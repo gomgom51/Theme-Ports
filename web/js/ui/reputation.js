@@ -139,7 +139,7 @@ export function reputationGuide(app) {
           IMAGE_CLIENTS.length ? li(`Chargeurs soucieux de leur image (${IMAGE_CLIENTS.length}, dont une major pétrolière) : leur fret va de −${pct(IMAGE_PAY.down * 100)} à vertu 0 à +${pct(IMAGE_PAY.up * 100)} à vertu 100, fixé à la signature.`, `Pour vous : ${signedPct(e.imagePay)}.`) : null,
           li(`Ports soucieux de leur image (${imagePorts}) : ils inspectent un navire usé × ${num1(INSPECT_VIRTUE.low)} plus souvent à vertu 0, × ${num1(INSPECT_VIRTUE.high)} à vertu 100.`, `Pour vous : × ${num1(e.inspectK)}.`),
         ].filter(Boolean),
-        'L\'aide d\'urgence, les marchandises utiles (céréales, café et cacao, fruits et viandes, bois), les affaires en or et appels d\'offres sur des marchandises ni fossiles ni polluantes, l\'allure économique, les chargeurs malhonnêtes dénoncés, et doucement chaque mois de conduite propre.',
+        'L\'aide d\'urgence, les marchandises utiles (céréales, café et cacao, fruits et viandes, bois, vaccins), les affaires en or et appels d\'offres sur des marchandises ni fossiles ni polluantes, l\'allure économique, les chargeurs malhonnêtes dénoncés, et doucement chaque mois de conduite propre.',
         'Chaque départ chargé de pétrole, les marées noires, la contrebande, les amendes d\'embargo, les pots-de-vin, les affaires noires, les coups bas.',
         h('p.small.good', `Rien n'est définitif : sous ${STANDING.forgiveTo}, on finit par oublier et elle y remonte d'elle-même.`)),
       scoreCard('★', 'Réputation', 'La plus basse des deux', Math.min(e.T, e.V), repCap(c),

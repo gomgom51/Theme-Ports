@@ -1,52 +1,185 @@
-// Jauge de carburant façon tableau de bord : aiguille, graduations 0 · ½ · 1/1, zone rouge.
-const ANGLE_MIN = -62, ANGLE_MAX = 62;
-export const gaugeAngle = (frac) => ANGLE_MIN + (ANGLE_MAX - ANGLE_MIN) * Math.max(0, Math.min(1, frac));
+import { SHIP_TYPES } from '../data/ships.js';
+import { PORTS } from '../data/ports.js';
+import * as eco from '../sim/economy.js';
+import * as act from '../sim/actions.js';
+import { inspectionThreshold, SEAWORTHY, SLOW_BELOW, STORM_SINK_BELOW } from '../sim/incidents.js';
+import { HOURS_PER_DAY } from '../sim/util.js';
+import { money, num, num1, pctOf } from '../sim/format.js';
+import { selfRepairs, autoFuel, tankOf, isElectric } from '../sim/tech.js';
+import { SELF_REPAIR } from '../data/tech.js';
 
-function arc(cx, cy, r, a0, a1) {
-  const p = (a) => [cx + r * Math.sin((a * Math.PI) / 180), cy - r * Math.cos((a * Math.PI) / 180)];
-  const [x0, y0] = p(a0), [x1, y1] = p(a1);
-  return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
-}
+// Jauges d'un navire : cuve graduée et barre de coque marquée (choix du propriétaire, option A).
+// La cuve : verre cerclé de laiton, graduations, niveau du fuel, trait bleu du besoin pour l'étape, manque
+// hachuré en rouge. La barre de coque : encoches aux seuils (inspections, vitesse, assurance, tempêtes),
+// part hachurée = l'usure attendue d'ici l'arrivée.
 
-export function fuelGaugeSVG(frac, { size = 120, compact = false } = {}) {
-  const cx = 60, cy = 60, r = 46;
-  const ticks = [];
-  for (let i = 0; i <= 8; i++) {
-    const a = ANGLE_MIN + ((ANGLE_MAX - ANGLE_MIN) * i) / 8, big = i % 4 === 0, rad = (a * Math.PI) / 180;
-    const r1 = big ? r - 10 : r - 6;
-    ticks.push(`<line x1="${(cx + r1 * Math.sin(rad)).toFixed(2)}" y1="${(cy - r1 * Math.cos(rad)).toFixed(2)}" x2="${(cx + (r - 1) * Math.sin(rad)).toFixed(2)}" y2="${(cy - (r - 1) * Math.cos(rad)).toFixed(2)}" stroke="#1c2a33" stroke-width="${big ? 2.2 : 1.2}"/>`);
+const AUTO_MARGIN = 1.12; // marge du plein automatique (actions.depart)
+
+// Ce que disent les deux jauges : carburant pour l'étape (en mer ou départ programmé) et seuils de la coque.
+export function gaugeInfo(state, ctx, ship) {
+  const T = SHIP_TYPES[ship.type], age = eco.ageYears(state, ship);
+  let need = null, legDays = null, speed = T.speed, to = null;
+  if (ship.status === 'sea' && ship.voyage) {
+    speed = ship.voyage.speed; to = ship.voyage.to;
+    need = act.fuelToFinish(state, ctx, ship, speed);
+    const route = ctx.shipRoute(ship);
+    legDays = route ? Math.max(0, route.nm - ship.voyage.progress) / (HOURS_PER_DAY * speed) : 0;
+  } else if (ship.plan && ship.port) {
+    const p = act.planVoyage(state, ctx, ship, ship.plan.to, ship.plan.speed);
+    if (!p.error) { need = p.needFuel; legDays = p.seaDays; to = ship.plan.to; speed = p.speed; }
   }
-  const lab = (a, t) => {
-    const rad = (a * Math.PI) / 180, rr = r - 19;
-    return `<text x="${(cx + rr * Math.sin(rad)).toFixed(1)}" y="${(cy - rr * Math.cos(rad) + 4).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="800" fill="#1c2a33">${t}</text>`;
+  const thr = inspectionThreshold(age);
+  const lines = [
+    { v: thr, ic: '🏛' }, { v: SLOW_BELOW, ic: '⏳' }, { v: SEAWORTHY, ic: '🛡' }, { v: STORM_SINK_BELOW, ic: '🌊' },
+  ];
+  const wearDay = eco.wearPerHour(age) * HOURS_PER_DAY;
+  return {
+    T, need, legDays, speed, to, thr, lines,
+    tank: tankOf(ship), electric: isElectric(ship), // batterie d'un navire électrique, en tonnes-équivalent fuel
+    dryDays: ship.fuel / eco.burnPerDay(T, speed, age),
+    after: legDays != null ? Math.max(0, ship.condition - wearDay * legDays) : null,
+    next: lines.find((l) => ship.condition >= l.v) || null, // prochain seuil sous l'état actuel
+    below: [...lines].reverse().find((l) => ship.condition < l.v) || null, // seuil franchi le plus grave
   };
-  const low = frac < 0.15;
-  return `<svg class="fuel-gauge" viewBox="0 0 120 ${compact ? 74 : 92}" width="${size}" height="${Math.round(size * (compact ? 74 : 92) / 120)}" role="img" aria-label="Carburant ${Math.round(frac * 100)} %">
-    <path d="${arc(cx, cy, r + 6, ANGLE_MIN - 14, ANGLE_MAX + 14)}" stroke="#d6ccb6" stroke-width="14" fill="none" stroke-linecap="round"/>
-    <path d="${arc(cx, cy, r - 2, ANGLE_MIN, ANGLE_MIN + (ANGLE_MAX - ANGLE_MIN) * 0.15)}" stroke="#c4362c" stroke-width="6" fill="none"/>
-    <path d="${arc(cx, cy, r - 2, ANGLE_MIN + (ANGLE_MAX - ANGLE_MIN) * 0.15, ANGLE_MAX)}" stroke="#2c7a4b" stroke-width="3" fill="none" opacity=".55"/>
-    ${ticks.join('')}
-    ${lab(ANGLE_MIN, '0')}${lab(0, '½')}${lab(ANGLE_MAX, '1/1')}
-    <g class="gauge-needle" style="transform: rotate(${gaugeAngle(frac).toFixed(1)}deg); transform-origin: ${cx}px ${cy}px">
-      <path d="M${cx - 2.2} ${cy} L${cx} ${cy - r + 4} L${cx + 2.2} ${cy} Z" fill="#c4362c"/>
-    </g>
-    <circle cx="${cx}" cy="${cy}" r="6" fill="#1c2a33"/>
-    ${compact ? '' : `<text x="${cx}" y="84" text-anchor="middle" font-size="13" fill="${low ? '#c4362c' : '#1c2a33'}">⛽</text>`}
-    ${low ? `<circle cx="${cx + 30}" cy="${cy + 2}" r="3.5" fill="#c4362c"/>` : ''}
-  </svg>`;
 }
 
-export function fuelGaugeEl(frac, opts) {
+// Une quantité de fuel en tonnes, ou la charge d'une batterie en pour cent.
+export const qtyText = (I, t) => (I.electric ? pctOf(t / I.tank) : `${num(t)} t`);
+
+const TANK_COLORS = { good: ['#4fae74', '#2c7a4b'], warn: ['#d99a3c', '#a8670b'], bad: ['#de6a5f', '#b8322a'] };
+let tankN = 0;
+function tankState(ship, I) {
+  const f = ship.fuel / I.tank;
+  if (I.need != null) return I.need > ship.fuel ? 'bad' : ship.fuel < I.need * 1.15 ? 'warn' : 'good';
+  return f < 0.15 ? 'bad' : 'good';
+}
+export function tankSVG(ship, I, { w = 30, h = 60, big = false } = {}) {
+  const f = Math.max(0, Math.min(1, ship.fuel / I.tank));
+  const n = I.need != null ? Math.min(1, I.need / I.tank) : null;
+  const short = n != null && I.need > ship.fuel;
+  const col = TANK_COLORS[tankState(ship, I)];
+  const id = `tk${tankN++}`;
+  // cerclages haut et bas, chiffres à gauche (grande cuve), place de la flèche du besoin à droite
+  const cap = big ? 8 : 3.5, gx = big ? 30 : 0, tx = gx + (big ? 6 : 2), tw = w - tx - (big ? 10 : 6);
+  const y0 = cap + 2, y1 = h - cap - 2, H = y1 - y0, y = (v) => y1 - v * H, rx = big ? 5 : 3;
+  let s = `<svg class="tank" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="Carburant ${Math.round(f * 100)} %" data-h="${H}">
+  <defs>
+    <linearGradient id="${id}l" x1="0" x2="1"><stop offset="0" stop-color="${col[1]}"/><stop offset=".45" stop-color="${col[0]}"/><stop offset="1" stop-color="${col[1]}"/></linearGradient>
+    <linearGradient id="${id}g" x1="0" x2="1"><stop offset="0" stop-color="#d8d0bd"/><stop offset=".5" stop-color="#f6f2e8"/><stop offset="1" stop-color="#d0c7b2"/></linearGradient>
+    <linearGradient id="${id}b" x1="0" x2="1"><stop offset="0" stop-color="#8a6420"/><stop offset=".45" stop-color="#e2b65a"/><stop offset="1" stop-color="#7a561a"/></linearGradient>
+    <pattern id="${id}h" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#f3d6d2"/><rect width="2.4" height="5" fill="#b8322a"/></pattern>
+    <clipPath id="${id}c"><rect x="${tx}" y="${y0}" width="${tw}" height="${H}" rx="${rx}"/></clipPath>
+  </defs>
+  <rect x="${tx}" y="${y0}" width="${tw}" height="${H}" rx="${rx}" fill="url(#${id}g)"/>
+  <g clip-path="url(#${id}c)">
+    <g class="tank-level" style="transform: translateY(${((1 - f) * H).toFixed(2)}px)">
+      <rect x="${tx}" y="${y0}" width="${tw}" height="${H}" fill="url(#${id}l)"/>
+      <rect x="${tx}" y="${y0 - 0.5}" width="${tw}" height="${big ? 2.5 : 1.5}" fill="rgba(255,255,255,.55)"/>
+    </g>`;
+  if (short) s += `\n    <rect x="${tx}" y="${y(n)}" width="${tw}" height="${(n - f) * H}" fill="url(#${id}h)" opacity=".85"/>`;
+  for (let i = 1; i < 8; i++) { // graduations : les huitièmes (grande cuve), les quarts (petite)
+    if (!big && i % 2) continue;
+    s += `\n    <rect x="${tx}" y="${y(i / 8) - 0.5}" width="${i % 2 === 0 ? tw * (big ? 0.42 : 0.45) : tw * 0.24}" height="${big ? 1.4 : 1}" fill="rgba(28,42,51,.55)"/>`;
+  }
+  s += `\n    <rect x="${tx + tw * 0.72}" y="${y0}" width="${tw * 0.1}" height="${H}" fill="rgba(255,255,255,.35)"/>
+  </g>
+  <rect x="${tx}" y="${y0}" width="${tw}" height="${H}" rx="${rx}" fill="none" stroke="#5d4a2a" stroke-width="${big ? 1.6 : 1.2}"/>
+  <rect x="${tx - (big ? 3 : 2)}" y="1" width="${tw + (big ? 6 : 4)}" height="${cap}" rx="${big ? 3 : 2}" fill="url(#${id}b)" stroke="#5d4a2a" stroke-width="1"/>
+  <rect x="${tx - (big ? 3 : 2)}" y="${h - cap - 1}" width="${tw + (big ? 6 : 4)}" height="${cap}" rx="${big ? 3 : 2}" fill="url(#${id}b)" stroke="#5d4a2a" stroke-width="1"/>`;
+  if (n != null) { // le besoin pour l'étape : trait et flèche bleus
+    const yn = y(n);
+    s += `\n  <rect x="${tx - 2}" y="${yn - (big ? 1.5 : 1)}" width="${tw + 4}" height="${big ? 3 : 2}" fill="#1e3a55"/>
+  <path d="M${tx + tw + 2} ${yn} l${big ? 7 : 4} ${big ? -5 : -3} v${big ? 10 : 6} z" fill="#1e3a55"/>`;
+  }
+  if (big) {
+    for (const [v, t] of [[0, 'E'], [0.25, '¼'], [0.5, '½'], [0.75, '¾'], [1, 'F']]) {
+      s += `\n  <text x="${gx}" y="${y(v) + 4}" text-anchor="end" font-size="11" font-weight="700" fill="#6e7a82" font-family="Inter, system-ui, sans-serif">${t}</text>`;
+    }
+  }
+  return `${s}\n</svg>`;
+}
+export function tankEl(ship, I, opts = {}) {
   const span = document.createElement('span');
-  span.className = 'gauge-wrap';
-  span.innerHTML = fuelGaugeSVG(frac, opts);
+  span.className = `tank-box${opts.big ? ' big' : ''}`;
+  span.innerHTML = tankSVG(ship, I, opts);
   return span;
 }
-
-// Fait monter l'aiguille d'une jauge déjà affichée.
-export function animateNeedle(root, toFrac, ms = 1600) {
-  const needle = root.querySelector('.gauge-needle');
-  if (!needle) return;
-  needle.style.transition = `transform ${ms}ms cubic-bezier(.3,.1,.3,1)`;
-  requestAnimationFrame(() => { needle.style.transform = `rotate(${gaugeAngle(toFrac).toFixed(1)}deg)`; });
+// Fait monter le niveau d'une cuve déjà affichée (plein à l'escale).
+export function animateTank(root, toFrac, ms = 1600) {
+  const svg = root.querySelector('svg.tank'), level = root.querySelector('.tank-level');
+  if (!svg || !level) return;
+  const H = +svg.dataset.h;
+  level.style.transition = `transform ${ms}ms cubic-bezier(.3,.1,.3,1)`;
+  requestAnimationFrame(() => { level.style.transform = `translateY(${((1 - Math.max(0, Math.min(1, toFrac))) * H).toFixed(2)}px)`; });
 }
+
+// Barre de coque : remplissage selon l'état, encoches aux seuils (rouges une fois franchis), usure du voyage hachurée.
+export function hullBarEl(ship, I, { big = false } = {}) {
+  const c = ship.condition;
+  const cls = c < I.thr ? 'bad' : c < I.thr + 6 ? 'warn' : 'good';
+  const bar = document.createElement('span');
+  bar.className = `hull-bar ${cls}${big ? ' big' : ''}`;
+  const part = (k, style) => { const e = document.createElement('span'); e.className = k; Object.assign(e.style, style); bar.append(e); };
+  part('hb-fill', { width: `${c}%` });
+  if (I.after != null && c - I.after > 0.4) part('hb-ghost', { left: `${I.after}%`, width: `${c - I.after}%` });
+  for (const l of I.lines) part(`hb-notch${c < l.v ? ' crossed' : ''}`, { left: `${l.v}%` });
+  return bar;
+}
+
+// Légendes courtes : carburant (arrivée, manque ou jours de mer) et coque (prochain seuil, ou seuil franchi).
+export function fuelCaption(state, ship, I) {
+  const cap = document.createElement('span');
+  cap.className = 'g-cap';
+  if (I.need != null) {
+    const left = ship.fuel - I.need;
+    if (left < 0) { cap.classList.add('bad'); cap.textContent = `manque ${qtyText(I, -left)}`; } else {
+      if (left < I.need * 0.15) cap.classList.add('warn');
+      cap.textContent = `arrivée +${qtyText(I, left)}`;
+    }
+    return cap;
+  }
+  const days = Math.floor(I.dryDays);
+  if (days < 3) cap.classList.add('bad');
+  cap.textContent = days < 1 ? 'à sec' : `${days} j de mer`;
+  return cap;
+}
+export function hullCaption(ship, I) {
+  const cap = document.createElement('span');
+  cap.className = 'g-cap';
+  const l = I.below || I.next;
+  if (!l) return cap;
+  if (I.below) cap.classList.add('bad'); else if (ship.condition < I.thr + 6) cap.classList.add('warn');
+  const ic = document.createElement('span');
+  ic.className = 'g-ic';
+  ic.textContent = l.ic;
+  cap.append(I.below ? 'sous ' : '', ic, ` ${l.v} %`);
+  return cap;
+}
+// Le détail, au survol : seuils, état à l'arrivée, carburant pour l'étape et la vitesse qui suffit.
+export function hullTitle(state, ship, I) {
+  const dest = I.to ? PORTS[I.to].name : null;
+  const parts = [`Seuils : ${I.thr} % inspections · ${SLOW_BELOW} % vitesse · ${SEAWORTHY} % assurance · ${STORM_SINK_BELOW} % tempêtes.`];
+  if (I.after != null) parts.push(`≈ ${Math.round(I.after)} % à l'arrivée à ${dest}.`);
+  if (ship.port && PORTS[ship.port].repair) {
+    const rc = eco.repairCost(state, ship, ship.port, Math.min(85, eco.REPAIR_MAX[PORTS[ship.port].repair]));
+    if (rc.points > 0) parts.push(rc.warranty ? `Réparer à ${rc.to} % ici : gratuit, sous garantie.` : `Réparer à ${rc.to} % ici : ${money(rc.cost)}.`);
+  }
+  if (selfRepairs(ship)) parts.push(`Nanomachines : la coque se répare seule jusqu'à ${SELF_REPAIR.max} %.`);
+  return parts.join(' ');
+}
+export function fuelTitle(state, ctx, ship, I) {
+  const dest = I.to ? PORTS[I.to].name : null;
+  const auto = autoFuel(ship) ? ' Plein automatique à chaque escale.' : '';
+  const q = (t) => qtyText(I, t);
+  if (I.need == null) {
+    return I.electric ? `Batterie ${q(ship.fuel)} · ${Math.floor(I.dryDays)} jours de mer à ${num1(I.speed)} nœuds. Recharge chère dans les petits ports (groupe électrogène).${auto}`
+      : `${num(ship.fuel)} / ${num(I.tank)} t · ${Math.floor(I.dryDays)} jours de mer à ${num1(I.speed)} nœuds.${auto}`;
+  }
+  if (I.need <= ship.fuel) return `Besoin ${q(I.need)} jusqu'à ${dest} : arrivée avec ${q(ship.fuel - I.need)}.`;
+  if (ship.status !== 'sea') return `Besoin ${q(I.need)} jusqu'à ${dest} : il manque ${q(I.need - ship.fuel)}.`;
+  let slow = null; // à sec avant l'arrivée : la vitesse qui suffit
+  for (let v = I.speed - 0.5; v >= 6; v -= 0.5) { if (act.fuelToFinish(state, ctx, ship, v) * 1.03 <= ship.fuel) { slow = v; break; } }
+  return slow ? `Il manque ${q(I.need - ship.fuel)} : ralentir à ${num1(slow)} nœuds suffit.` : `Il manque ${q(I.need - ship.fuel)}, même au ralenti.`;
+}
+// Ce qu'il faut acheter pour l'étape programmée (plein automatique : besoin + 12 %).
+export const fuelForLeg = (ship, I) => (I.need != null ? Math.max(0, Math.min(I.tank, I.need * AUTO_MARGIN) - ship.fuel) : 0);

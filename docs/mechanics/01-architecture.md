@@ -98,14 +98,14 @@ state = { version, seed, t (hours since 1 Jan 2027), rng (Rng state), nextId,
 Company: `id, name, human, homePort, flag, cash, debt, reputation, confidence, virtue, infamy,
 trust{port}, grudge{port}, clients{id:{loyalty,deliveries,grudgeUntil,incidents,last}},
 lenders{port:n}, lender (shadow lender), bans{flag:until}, insurance, level, hon{…},
-blacklisted, reprieve, repHold, creditCut, month/lastMonth/total books, history[], pastShips[],
+blacklisted, reprieve, repHold, creditCut, month/lastMonth/total books, history[], pastShips[], brokerAlerts[], futureDone[] (on-time future contracts, trust bonus),
 ai{skill, nextFleet, daring, leaning, noEmbargoUntil, pool, noTrade}`.
 
 Ship: `id, owner, type, name, builtT, condition, fuel, status, port, busyWhat, busyUntil,
 voyage{from,to,speed,closed,progress,departT,nm,eta,waitCanal,stalledUntil,storms,startCond,nsrEscort},
 cargo{good,qty,hold,contractId | cost,boughtAt,loan,floor, damage}, plan, pendingDelivery, crew,
 xp, skills, equipment[], taint, contraband, dark, seized, hijacked, iced, tip, detention,
-heldBogus, repairTo, st (results tracking), log[]`.
+heldBogus, repairTo, yardK, aid, gen, opts[], warrantyUntil, st (results tracking), log[]`.
 
 ## Runtime context (`sim/context.js`, not saved)
 
@@ -133,7 +133,7 @@ generation) push to `state.queuedNotes`, flushed into the next day's notes by `p
 sanction, patrol, pirates, hijack, seized, darkoffer, paid, aftermath, golden, goldenTaken, aid,
 tender, tenderCommit, tenderDelivered, lot, lotCommit, lotSold, lotBought, threat, scandal, sabotage, bid, takeover, absorbed,
 takeoverRisk, victoryAlert, level, deed, record, recordLost, evil, blacklistWarn, blacklisted,
-ice, iceSoon, icecaught, crew, prospect, banker, bank, bankrupt, standing, event, over, info`.
+ice, iceSoon, icecaught, crew, prospect, banker, bank, bankrupt, standing, event, over, info, broker, techshow`.
 When an `idle` or `prospect` note stops time, `openWaitingShip` opens that ship's sheet (and centres
 the map on it), unless the player is already giving orders to another waiting ship.
 Fewer interruptions (owner's call, with standing orders): ships on a regular line or under the captain's choice
@@ -177,6 +177,8 @@ Rivals' `lotCommit` / `lotSold` toasts show only for a lot whose card the viewer
 | `rivals.js`, `plots.js` | Rivals tab of the domination medal (takeover, attacks, parries), shady-deal UI (« La Mafia », EN "the underworld") |
 | `victory.js`, `codex.js`, `standing.js` | victory panel opened by the four medals under the side rail (`.vic-rail`, see [15](15-victories-honours.md)), trophies, victory guide, monthly trust/virtue summary |
 | `alerts.js` | important notifications panel |
+| `gauge.js` | ship gauges: graduated fuel tank and hull bar marked at the thresholds, with captions and hover details (ship sheet header, fleet rows, Port call pump; [07](07-ships-crew-equipment.md)) |
+| `tech.js` | technology race on screen: the January ship show (`techShowDialog`), the generation strip and build-option chips of the Neuf tab ([07](07-ships-crew-equipment.md)) |
 | `orders.js` | standing orders on the ship sheet: Orders row, regular-line tick on the Set sail card, captain's limits dialog, take-back confirmation ([08](08-voyages-routing-ice.md)) |
 | `screens.js`, `homebonus.js` | title, new game (home-port picker with perks), end screen |
 | `map.js`, `mapships.js`, `waters.js` | world map canvas, ship sprites, national waters. Layers: the base (sea, land, port dots) and the port names are cached and redrawn on a view change; every frame draws zones, routes and ships, then lays the port names over the ships, then the selected ship (ring and stencil name) and the dock badges on top. Port names are placed biggest ports first, on their `LABEL_PLACE` side or the first free side, and a small port with no room waits for a closer zoom; docked ships take the cheapest water spot near their port (`dockSlotsFor`: four rings around the port, land read from a quarter-resolution mask of the land as drawn, a spot on a name or far from the open-sea side costs more, overlapping another port's docked ship costs three rings, so in crowded areas they huddle instead of drifting far; never on land). Sizes (`mapSize()` in `mapships.js`): ships ×`MAP_SHIPS`, port names `CITY_PX` px at 1920 × 1080, both × `uiScale()`, like the other map text. Fine pixels redraw the sprite with more pixels; chunky blocks go from 2 to 3 screen pixels, never more |

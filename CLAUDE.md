@@ -93,7 +93,8 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   30-day offer, six-month reprieve odds, AI ratios and margins) in `web/js/sim/takeover.js`, rivalry moves (`ATTACKS`:
   cost, certain reputation loss, scandal odds, effects, parry prices; `AI_ATTACK_CHANCE`) in `web/js/sim/plots.js`,
   blacklist (`BLACKLIST`: infamy line, warning, shadow bank) in `web/js/sim/shadow.js`, AI leanings (`AI_LEANINGS`,
-  `AI_BUILDER_FLEET`) in `web/js/sim/ai.js`; ship cranes `GEAR_SIZE` (the smallest port size a geared ship loads at)
+  `AI_BUILDER_FLEET`, new-build cash threshold `AI_NEWBUILD_CASH`) in `web/js/sim/ai.js`; technology race (`TECH_STEPS`,
+  `TECH_YEARLY`, `SELF_REPAIR`, `WARRANTY_DAYS`, `BUILD_OPTIONS`, electric ships `ELECTRIC`: range, price, generator, virtue; future contracts `FUTURE_CONTRACTS`; trust bonuses `TECH_TRUST`, owner's maximums +10 recent fleet and +8 future contracts, never raise them) in `web/js/data/tech.js`, future goods and their routes (`future` on `GOODS`, `FUTURE_ROUTES`) in `web/js/data/goods.js`; ship cranes `GEAR_SIZE` (the smallest port size a geared ship loads at)
   in `economy.js`; standing orders (`ORDERS`: captain's fee as a multiple of one veteran sailor's wage, repair thresholds, call
   delays, default limits) in `web/js/sim/orders.js`.
 - Lessons (trade): trade estimates must use the price expected on arrival
@@ -235,7 +236,10 @@ year 9–10, no victory path dominating; 10-year runs: all AIs survive.
 
 - Lessons: used-ship prices must follow earning power (slow `AGING.dep`),
   otherwise cheap old hulls give runaway returns; the AI must price expected
-  embargo fines (it now does, `embargoCost` in `ai.js`) or it bleeds billions.
+  embargo fines (it now does, `embargoCost` in `ai.js`) or it bleeds billions. No ship may be worth more than it
+  costs the moment it is bought (playtest 2026-11-28): a new build is priced on the same `shipIndex` as its value,
+  keeps its yard factor, and pays its flag aid back if sold within `NEWBUILD_AID.years`; a used listing never sits
+  below its value (`LISTING_MARKUP` in `game.js`).
 
 ## Conventions
 

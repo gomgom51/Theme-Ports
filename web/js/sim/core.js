@@ -3,7 +3,7 @@ import { PORTS, FLAGS } from '../data/ports.js';
 import { SHIP_TYPES, SHIP_NAMES } from '../data/ships.js';
 import { shipNamePool } from '../data/names.js';
 import { HOURS_PER_DAY } from './util.js';
-import { shipValue } from './economy.js';
+import { shipValue, aidOwed } from './economy.js';
 
 // Postes comptables (positif = recette, négatif = dépense).
 export const BOOK_LABELS = {
@@ -90,7 +90,7 @@ export function isIdle(ship) {
 }
 
 export function fleetValue(state, companyId) {
-  return shipsOf(state, companyId).reduce((s, sh) => s + shipValue(state, sh), 0);
+  return shipsOf(state, companyId).reduce((s, sh) => s + shipValue(state, sh) - aidOwed(state, sh), 0); // aide du pavillon encore due : une dette
 }
 export function cargoValue(state, companyId) {
   return shipsOf(state, companyId).reduce((s, sh) => s + (sh.cargo && sh.cargo.cost ? sh.cargo.cost : 0), 0);
@@ -249,6 +249,8 @@ export function createShip(state, rng, owner, typeId, { port, age = 0, condition
     fuel: Math.round(T.tank * 0.4), status: 'port', port,
     busyUntil: 0, busyWhat: null, voyage: null, cargo: null, plan: null, pendingDelivery: null,
     earned: 0, spent: 0, log: [], boughtT: state.t, paid: null,
+    yardK: 1, aid: 0, // navire neuf : coefficient de cote de son chantier, aide du pavillon (economy.aidOwed)
+    gen: 0, opts: [], warrantyUntil: 0, // course technologique (sim/tech.js) : génération, options, garantie
     orders: null, captainLimits: null, // ordres permanents (sim/orders.js) : ligne régulière ou capitaine libre
     lotBuy: null, // lot soldé à acheter à l'arrivée (sim/trade.js)
   };

@@ -9,6 +9,8 @@
 //  hazard  : marchandise dangereuse (pavillon B hissé)
 //  pollution : gravité d'un déversement en mer (1 = pétrole brut)
 //  perishable : se gâte si le voyage traîne
+//  future  : marchandise d'avenir (course technologique, data/tech.js) : contrats seulement, au départ de quelques
+//            ports (FUTURE_ROUTES), réservés aux navires de cette génération ou plus récents ; absente des marchés
 export const GOODS = {
   cereales:    { name: 'Céréales',           icon: '🌾', price: 260,  holds: ['vrac'],                 spread: 0.22, vol: 0.010, depth: 400000, lot: 35000 },
   minerai:     { name: 'Minerai de fer',     icon: '⛰️', price: 110,  holds: ['vrac'],                 spread: 0.28, vol: 0.012, depth: 900000, lot: 150000 },
@@ -27,12 +29,32 @@ export const GOODS = {
   vehicules:   { name: 'Véhicules',          icon: '🚗', price: 9000, holds: ['vehicules'],            spread: 0.06, vol: 0.003, depth: 80000, lot: 15000 },
   fruits:      { name: 'Fruits et viandes',  icon: '🍌', price: 1600, holds: ['frigo'],                spread: 0.22, vol: 0.015, depth: 60000, lot: 6000, perishable: true },
   colis:       { name: 'Colis lourds',       icon: '🏭', price: 9000, holds: ['lourd'],                spread: 0.07, vol: 0.004, depth: 30000, lot: 7000 },
+  // Marchandises d'avenir (dessins dans tools/icons/more.mjs).
+  sable_silice: { name: 'Sable de silice pur', icon: '🏜', price: 420, holds: ['vrac'],                spread: 0.15, vol: 0.006, depth: 100000, lot: 30000, future: 2029 },
+  data_center:  { name: 'Conteneurs de centres de données', icon: '🖥', price: 14000, holds: ['conteneurs'], spread: 0.06, vol: 0.004, depth: 20000, lot: 4000, future: 2030 },
+  verre_metal:  { name: 'Verre métallique',  icon: '🪟', price: 8500, holds: ['divers'],                spread: 0.07, vol: 0.005, depth: 20000, lot: 3000, future: 2031 },
+  pales:        { name: 'Pales d\'éoliennes', icon: '🌬', price: 7000, holds: ['lourd'],                 spread: 0.07, vol: 0.004, depth: 20000, lot: 5000, future: 2031 },
+  hydrogene:    { name: 'Hydrogène liquide', icon: '🫧', price: 3200, holds: ['gnl'],                   spread: 0.15, vol: 0.010, depth: 100000, lot: 25000, hazard: true, future: 2032 },
+  methanol:     { name: 'Méthanol vert',     icon: '🌱', price: 950,  holds: ['chimique', 'liquide'],   spread: 0.12, vol: 0.010, depth: 100000, lot: 20000, pollution: 0.1, future: 2032 },
+  vaccins:      { name: 'Vaccins à ARN',     icon: '💉', price: 40000, holds: ['frigo'],                spread: 0.05, vol: 0.004, depth: 10000, lot: 1500, perishable: true, future: 2033 },
+  batteries:    { name: 'Batteries de réseau', icon: '🔋', price: 15000, holds: ['conteneurs', 'vehicules'], spread: 0.06, vol: 0.006, depth: 30000, lot: 5000, hazard: true, future: 2033 },
+};
+// Ports d'export et d'import des marchandises d'avenir (poids comme PORTS.exp / imp) : pas de pays sous embargo.
+export const FUTURE_ROUTES = {
+  sable_silice: { exp: { houston: 2, port_hedland: 1, sydney: 1 }, imp: { shanghai: 2, busan: 1, yokohama: 1, singapour: 1, hong_kong: 1 } },
+  data_center: { exp: { shanghai: 2, busan: 1, yokohama: 1, hong_kong: 1 }, imp: { rotterdam: 1, new_york: 1, los_angeles: 1, singapour: 1, dubai: 1, mumbai: 1 } },
+  verre_metal: { exp: { yokohama: 2, hambourg: 1, busan: 1 }, imp: { los_angeles: 1, shanghai: 1, le_havre: 1, genes: 1, santos: 1 } },
+  pales: { exp: { hambourg: 2, rotterdam: 1, shanghai: 1, gdansk: 1 }, imp: { new_york: 1, vancouver: 1, santos: 1, sydney: 1, mumbai: 1, durban: 1 } },
+  hydrogene: { exp: { ras_laffan: 1, houston: 1, arzew: 1, dubai: 1 }, imp: { yokohama: 2, busan: 1, rotterdam: 1, gdansk: 1 } },
+  methanol: { exp: { valparaiso: 1, houston: 1, jorf_lasfar: 1, djeddah: 1 }, imp: { rotterdam: 1, singapour: 2, shanghai: 1, piree: 1 } },
+  vaccins: { exp: { hambourg: 1, new_york: 1, le_havre: 1, mumbai: 1 }, imp: { lagos: 1, durban: 1, mombasa: 1, tema: 1, chittagong: 1, manille: 1, cartagena: 1 } },
+  batteries: { exp: { shanghai: 2, busan: 1, yokohama: 1 }, imp: { los_angeles: 1, rotterdam: 1, hambourg: 1, sydney: 1, santos: 1 } },
 };
 
 // Vertu : les énergies fossiles et les marchandises polluantes (☣) n'en rapportent jamais ; les
 // marchandises utiles en rapportent un peu sur tout contrat livré à l'heure.
 export const FOSSIL_GOODS = ['brut', 'raffines', 'charbon', 'gpl', 'gnl'];
-export const USEFUL_GOODS = ['cereales', 'cafe_cacao', 'fruits', 'bois'];
+export const USEFUL_GOODS = ['cereales', 'cafe_cacao', 'fruits', 'bois', 'vaccins'];
 // Le pétrole (brut et produits raffinés) : chaque départ chargé coûte un peu de vertu (sim/core.js, oilVirtueLoss).
 export const OIL_GOODS = ['brut', 'raffines'];
 export const isCleanGood = (g) => !FOSSIL_GOODS.includes(g) && (GOODS[g]?.pollution || 0) < 0.2;
@@ -51,3 +73,6 @@ export const HOLDS = {
 };
 
 export const GOOD_IDS = Object.keys(GOODS);
+// Marchandises des marchés (sans celles d'avenir, qui ne voyagent que sous contrat).
+export const MARKET_GOODS = GOOD_IDS.filter((g) => !GOODS[g].future);
+export const FUTURE_GOODS = GOOD_IDS.filter((g) => GOODS[g].future);

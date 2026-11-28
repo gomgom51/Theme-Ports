@@ -14,6 +14,7 @@ import { relationOf } from './clients.js';
 import { rank } from './crew.js';
 import { familyBlocked } from './home.js';
 import { num } from './format.js';
+import { shipDwt } from './tech.js';
 
 const D = HOURS_PER_DAY;
 export const PROSPECT = {
@@ -41,7 +42,7 @@ export const loadsAt = (port, type) => Object.keys(PORTS[port].exp).some((g) => 
 function nearbyPorts(state, ctx, ship) {
   const T = SHIP_TYPES[ship.type];
   const company = companyOf(state, ship);
-  return PORT_IDS.filter((q) => q !== ship.port && eco.fitsPort(q, ship.type) && loadsAt(q, ship.type) && !familyBlocked(state, company, q)) // pas de piste au port familial d'un concurrent qui nous vise
+  return PORT_IDS.filter((q) => q !== ship.port && eco.fitsPort(q, ship) && loadsAt(q, ship.type) && !familyBlocked(state, company, q)) // pas de piste au port familial d'un concurrent qui nous vise
     .map((q) => ({ q, nm: ctx.distanceInfo(ship.port, q, ctx.closedCanals(state, T.draft, ship))?.nm ?? Infinity }))
     .filter((x) => x.nm <= PROSPECT.leadNm);
 }
@@ -91,8 +92,8 @@ function tailored(state, ctx, rng, ship, from, until) {
     .sort((a, b) => Math.abs(a[1].dwt - T.dwt) - Math.abs(b[1].dwt - T.dwt))[0]?.[0] : ship.type;
   for (let k = 0; k < 10; k++) {
     const c = proxy && eco.makeContract(state, ctx, rng, from, proxy);
-    if (!c || !eco.holdFor(ship.type, c.good) || !eco.fitsPort(c.to, ship.type)) continue;
-    if (c.qty > T.dwt) { const k2 = Math.floor((T.dwt * 0.95) / 100) * 100 / c.qty; c.qty = Math.floor((T.dwt * 0.95) / 100) * 100; c.pay = Math.round((c.pay * k2) / 1000) * 1000; }
+    if (!c || !eco.holdFor(ship.type, c.good) || !eco.fitsPort(c.to, ship)) continue;
+    if (c.qty > shipDwt(ship)) { const k2 = Math.floor((shipDwt(ship) * 0.95) / 100) * 100 / c.qty; c.qty = Math.floor((shipDwt(ship) * 0.95) / 100) * 100; c.pay = Math.round((c.pay * k2) / 1000) * 1000; }
     c.minSpeed = c.minSpeed && T.maxSpeed < c.minSpeed ? 0 : c.minSpeed; // le chargeur a accepté ce navire
     const slow = SHIP_TYPES[proxy].speed / T.speed; // un vieux navire plus lent : le délai suit
     if (slow > 1) c.deadline = Math.round(state.t + (c.deadline - state.t) * slow);

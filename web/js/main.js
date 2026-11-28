@@ -39,6 +39,7 @@ import { sceneShipOf } from './ui/sceneship.js';
 import { shipStyle, setShipStyle } from './ui/pixelship.js';
 import { EVENT_SCENES } from './ui/scenes-world.js';
 import { escortFee } from './sim/ice.js';
+import { techShowDialog } from './ui/tech.js';
 import { onOrders, waitsForOrders } from './sim/orders.js';
 import { darkOfferDialog, seizedDialog } from './ui/dark.js';
 import { bidDialog } from './ui/rivals.js';
@@ -708,6 +709,17 @@ function handleNotes(notes) {
       const decide = async () => { if (cid !== app.ui.activeCompany) switchCompany(cid); await seizedDialog(app, n.shipId); return true; };
       if (scenes) playScene(n.seized?.by === 'justice' ? 'customs' : 'gang', sceneOpts(n, { title: n.seized?.by === 'justice' ? 'Navire confisqué' : n.seized?.kind === 'crew' ? 'Équipage enlevé' : 'Navire aux mains d\'un gang', buttons: [{ label: 'Décider', value: 'ok', kind: 'primary' }] }), decide);
       else popup(decide);
+      continue;
+    }
+    // Alerte du courtier : « Voir » ouvre l'onglet Occasion sur l'annonce trouvée.
+    if (n.kind === 'broker') {
+      const cid = n.company;
+      toast(`🔔 ${prefixOf(n)}${n.text}`, { timeout: 15000, action: 'Voir', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('broker', null, 'occasion', { focus: `listing-${n.listingId}` }); } });
+      continue;
+    }
+    // Salon naval de janvier (course technologique) : la fenêtre de l'année, « Voir » ouvre l'onglet Neuf.
+    if (n.kind === 'techshow') {
+      popup(async () => { if (await techShowDialog(app, n.year)) app.open('broker', null, 'neuf'); });
       continue;
     }
     if (n.kind === 'aftermath') { toast(`📰 ${prefixOf(n)}${n.text} ${n.hint}`, { kind: 'bad', timeout: 16000 }); continue; }

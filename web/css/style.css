@@ -2,7 +2,7 @@
 /* Icônes du jeu : une police en couleur qui dessine les émojis du code à la façon du jeu (tools/icons).
    La plage unicode limite la police à ces caractères : le texte n'attend jamais son chargement.
    Elle est en tête de chaque pile de polices (var(--icons)), y compris sur la carte (ui/map.js). */
-@font-face { font-family: 'PdaIcons'; font-display: block; src: url('../fonts/pda-icons.woff2') format('woff2'); unicode-range: U+200D, U+23ED, U+23F0, U+23F3, U+23F8-23F9, U+2605, U+2615, U+2620, U+2623, U+2665, U+2693-2694, U+2696-2697, U+2699, U+26A0, U+26AB, U+26D4, U+26F0, U+26FD, U+2708, U+2728, U+2744, U+2764, U+2B50, U+FE0E-FE0F, U+1F30A, U+1F310, U+1F31F, U+1F33E-1F33F, U+1F34C, U+1F396, U+1F3AC, U+1F3B2, U+1F3B5, U+1F3C6, U+1F3D7, U+1F3DB, U+1F3E2, U+1F3E6, U+1F3ED, U+1F442, U+1F480, U+1F48A, U+1F49A, U+1F4A3-1F4A4, U+1F4A7, U+1F4B0, U+1F4B3, U+1F4BC, U+1F4C8-1F4C9, U+1F4CB, U+1F4D6, U+1F4DE, U+1F4E1, U+1F4E3, U+1F4E6, U+1F4F0, U+1F501-1F502, U+1F507-1F508, U+1F50A, U+1F512, U+1F514, U+1F525, U+1F527, U+1F529, U+1F52B, U+1F573-1F575, U+1F5E1, U+1F5E3, U+1F694, U+1F697, U+1F6A2, U+1F6A7-1F6A9, U+1F6AB, U+1F6E1-1F6E2, U+1F6F0, U+1F91D, U+1F92B, U+1F947-1F949, U+1F9CA, U+1F9D1, U+1F9E8, U+1F9EA, U+1F9ED, U+1F9EF, U+1F9F1, U+1FA9D, U+1FAB5; }
+@font-face { font-family: 'PdaIcons'; font-display: block; src: url('../fonts/pda-icons.woff2') format('woff2'); unicode-range: U+200D, U+23ED, U+23F0, U+23F3, U+23F8-23F9, U+2605, U+2615, U+2620, U+2623, U+2665, U+2693-2694, U+2696-2697, U+2699, U+26A0-26A1, U+26AB, U+26D4, U+26F0, U+26F5, U+26FD, U+2708, U+2728, U+2744, U+2764, U+2B50, U+FE0E-FE0F, U+1F30A, U+1F310, U+1F31F, U+1F32C, U+1F331, U+1F33E-1F33F, U+1F34C, U+1F396, U+1F3AC, U+1F3B2, U+1F3B5, U+1F3C6, U+1F3D7, U+1F3DB-1F3DC, U+1F3E2, U+1F3E6, U+1F3ED, U+1F442, U+1F480, U+1F489-1F48A, U+1F49A, U+1F4A3-1F4A4, U+1F4A7, U+1F4B0, U+1F4B3, U+1F4BC, U+1F4C8-1F4C9, U+1F4CB, U+1F4D6, U+1F4DE, U+1F4E1, U+1F4E3, U+1F4E6, U+1F4F0, U+1F501-1F502, U+1F507-1F508, U+1F50A-1F50B, U+1F512, U+1F514, U+1F525, U+1F527, U+1F529, U+1F52B, U+1F573-1F575, U+1F5A5, U+1F5E1, U+1F5E3, U+1F694, U+1F697, U+1F6A2, U+1F6A7-1F6A9, U+1F6AB, U+1F6E1-1F6E2, U+1F6F0, U+1F91D, U+1F92B, U+1F947-1F949, U+1F9CA, U+1F9D1, U+1F9E8, U+1F9EA, U+1F9ED, U+1F9EF, U+1F9F1, U+1FA9D, U+1FA9F, U+1FAB5, U+1FAE7; }
 @font-face { font-family: 'Libre Baskerville'; font-weight: 700; font-style: normal; font-display: swap; src: url('../fonts/libre-baskerville-latin-700-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Libre Baskerville'; font-weight: 400; font-style: italic; font-display: swap; src: url('../fonts/libre-baskerville-latin-400-italic.woff2') format('woff2'); }
 /* Stardos Stencil : la police du logo (ui/brand.js), lettres de pochoir comme sur les caisses et les conteneurs. */
@@ -398,6 +398,29 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 /* En-tête de la fiche d'un navire : l'image, avec l'état et le carburant à côté. */
 .ship-glance { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; }
 .ship-gauges { flex: none; width: 132px; display: flex; flex-direction: column; gap: 6px; }
+/* Jauges (ui/gauge.js) : cuve graduée et barre de coque marquée aux seuils. */
+.tank-box { display: block; line-height: 0; flex: none; }
+.hull-bar { position: relative; display: block; height: 9px; background: var(--paper-3); border: 1px solid var(--line); border-radius: 3px; }
+.hull-bar.big { height: 14px; border-radius: 5px; }
+.hb-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: var(--good); }
+.hull-bar.warn .hb-fill { background: var(--warn); }
+.hull-bar.bad .hb-fill { background: var(--bad); }
+.hb-ghost { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, rgba(28, 42, 51, .45) 0 2px, transparent 2px 4px); }
+.hb-notch { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: rgba(28, 42, 51, .55); }
+.hb-notch.crossed { background: var(--bad); }
+.g-cap { font-size: 12px; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.g-cap.bad { color: var(--bad); font-weight: 700; }
+.g-cap.warn { color: var(--warn); font-weight: 700; }
+.g-ic { font-family: var(--icons), sans-serif; font-style: normal; }
+.g-hull .hull-bar { margin: 4px 0 3px; }
+.g-hull .g-cap { display: block; }
+.g-tankrow { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.g-tankinfo { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.g-tankinfo .g-cap { white-space: normal; }
+.fleet-gauges { display: grid; grid-template-columns: 26px 1fr; gap: 8px; align-items: center; width: 200px; flex: none; }
+.fg-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.fg-hull { display: grid; grid-template-columns: 16px 1fr auto; align-items: center; gap: 5px; }
+.fg-hull .g-ic { font-size: 13px; text-align: center; }
 /* La fiche complète (en haut d'Appareiller) : radar, points forts et faibles, chiffres. */
 .ship-sheet { margin: 0 0 10px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
 .ship-sheet-top { display: flex; gap: 12px; align-items: center; }
@@ -452,6 +475,59 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .card-title { font-weight: 800; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .card-sub { color: var(--ink-2); font-size: 12.5px; margin-top: 3px; }
 .card-why { color: var(--warn); font-size: 12.5px; margin-top: 3px; }
+/* Courtier : achat à crédit ou somme qui manque, revente sous le prix, alertes. */
+.buy-why { margin-top: 4px; color: var(--ink); }
+.buy-why.loan { color: var(--teal); }
+.resale { font-size: 11.5px; color: var(--muted); white-space: nowrap; margin-top: -4px; }
+.resale b { font-weight: 700; color: var(--ink-2); }
+.btn.loan { white-space: nowrap; background: var(--teal); color: #fff; border-color: transparent; }
+.broker-alerts { margin-bottom: 10px; padding: 8px 10px; background: var(--paper-2); border: 1px solid var(--line); border-radius: var(--radius); }
+.broker-alert-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ba-title { font-weight: 800; }
+.broker-alert-form select { flex: 1 1 180px; min-width: 0; }
+.ba-max { flex: 0 1 200px; min-width: 0; }
+.ba-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ba-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 2px 4px 2px 10px; }
+.ba-chip .tag { margin: 0 0 0 4px; }
+.ba-del { border: 0; background: none; font-size: 15px; line-height: 1; padding: 0 4px; color: var(--muted); cursor: var(--cursor-click, pointer); }
+.order-extra { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 8px; }
+.order-extra:empty { display: none; }
+.order-name { flex: 0 1 280px; }
+.order-opts { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.order-opts .tag { margin: 0; }
+/* Course technologique (ui/tech.js) : bandeau de l'onglet Neuf, options de construction, salon naval de janvier. */
+.tech-strip { margin-bottom: 10px; padding: 8px 10px; background: var(--paper-2); border: 1px solid var(--line); border-radius: var(--radius); }
+.tech-strip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.tech-strip-row .btn { margin-left: auto; }
+.tech-strip .warn-text { margin-top: 4px; }
+.tech-icons { font-size: 16px; letter-spacing: 2px; }
+.build-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 10px; }
+.build-opts .chip { font-size: 12.5px; }
+.build-progress { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex: none; min-width: 180px; }
+.build-progress .bar { width: 100%; }
+.tech-show { display: flex; flex-direction: column; gap: 14px; }
+.tech-line { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 4px; }
+.tech-step { flex: 1 0 74px; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; color: var(--muted); font-size: 12px; position: relative; }
+.tech-step::before { content: ''; position: absolute; top: 9px; left: -50%; right: 50%; height: 2px; background: var(--line); z-index: 0; }
+.tech-step:first-child::before { display: none; }
+.tech-step.done::before, .tech-step.now::before { background: var(--teal); }
+.tech-dot { width: 18px; height: 18px; border-radius: 50%; background: var(--paper); border: 2px solid var(--line-2); display: grid; place-items: center; font-size: 10px; color: #fff; position: relative; z-index: 1; }
+.tech-step.done .tech-dot { background: var(--teal); border-color: var(--teal); }
+.tech-step.now { color: var(--ink); }
+.tech-step.now .tech-dot { background: var(--star); border-color: var(--star); box-shadow: 0 0 0 4px rgba(201, 146, 31, 0.22); }
+.tech-step.next { color: var(--ink-2); }
+.tech-step.next .tech-dot { border-style: dashed; border-color: var(--teal); }
+.tech-head { display: flex; align-items: center; gap: 14px; }
+.tech-head h3 { margin: 0 0 2px; font-family: var(--stencil); font-size: 22px; }
+.tech-head p { margin: 0; }
+.tech-big { font-size: 44px; line-height: 1; flex: none; }
+.tech-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; font-size: 13.5px; }
+.tech-cols ul { list-style: none; margin: 0; padding: 0; }
+.tech-cols li { position: relative; padding-left: 16px; margin: 2px 0; }
+.tech-cols li::before { position: absolute; left: 0; font-weight: 800; }
+.tech-pros li::before { content: '+'; color: var(--good); }
+.tech-cons li::before { content: '−'; color: var(--bad); }
+.tech-next { padding: 6px 10px; background: var(--paper-2); border-radius: var(--radius); font-size: 13px; }
 .card-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
 .card-radar { line-height: 0; padding: 0; border: 0; background: none; border-radius: 8px; cursor: var(--cursor-click, pointer); }
 .card-radar:hover, .card-radar:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
@@ -517,7 +593,6 @@ button.row { border-color: transparent; }
 .row.selectable:hover { border-color: var(--line-2); background: var(--paper-3); }
 .row.selected { border-color: var(--teal); background: #e3efee; }
 .row.disabled { opacity: 0.5; }
-.mini { display: flex; flex-direction: column; width: 52px; gap: 2px; }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: middle; flex: none; }
 .rank { width: 20px; text-align: center; font-weight: 800; color: var(--teal); }
 .flag { display: inline-block; width: 21px; height: 14px; vertical-align: -2px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(28, 42, 51, 0.25); flex: none; overflow: hidden; }
@@ -876,9 +951,6 @@ select.input { width: auto; max-width: 100%; }
 }
 .stars-empty { color: var(--line); }
 /* Jauge et pompe à carburant. */
-.gauge-wrap { display: inline-block; line-height: 0; }
-.stat-gauge { display: flex; flex-direction: column; align-items: center; }
-.stat-gauge .stat-label { align-self: flex-start; }
 .pump { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; background: var(--paper-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
 .pump-screen { flex: 1; min-width: 200px; background: #1d2a24; border-radius: 8px; padding: 8px 12px; box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5); }
 .lcd-row { display: flex; justify-content: space-between; align-items: baseline; padding: 2px 0; border-bottom: 1px dashed rgba(168, 230, 160, 0.15); }

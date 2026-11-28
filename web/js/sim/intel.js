@@ -20,8 +20,8 @@ import { imageFactor } from './clients.js';
 import { familyDiscount } from './home.js';
 import { bannedUntil } from './pollution.js';
 import { closedPort } from './shadow.js';
-import { equipMod } from './equipment.js';
-import { skillSpeed } from './crew.js';
+import { burnMod } from './equipment.js';
+import { speedMod, shipDwt } from './tech.js';
 import { checkContract } from './actions.js';
 
 const D = HOURS_PER_DAY;
@@ -43,12 +43,12 @@ export function legEstimate(state, ctx, ship, from, to, { qty = 0, hold = null }
   const age = eco.ageYears(state, ship);
   const fixedDay = eco.fixedDayCost(T, company.flag, 'active', age, ship.crew);
   if (from === to) return { nm: 0, seaDays: 0, days: portH / 24, cost: fixedDay * portH / 24, canals: [] };
-  if (!eco.fitsPort(to, ship.type)) return null;
+  if (!eco.fitsPort(to, ship)) return null;
   if (bannedUntil(company, PORTS[to].flag) > state.t || closedPort(company, to)) return null;
   const info = ctx.distanceInfo(from, to, ctx.closedCanals(state, T.draft, ship));
   if (!info) return null;
-  const seaDays = info.nm / (24 * T.speed * skillSpeed(ship));
-  const fuel = (eco.burnPerDay(T, T.speed, age) * equipMod(ship, 'burn') * seaDays * 1.08 + T.idleBurn) * eco.fuelPrice(state, from);
+  const seaDays = info.nm / (24 * T.speed * speedMod(ship));
+  const fuel = (eco.burnPerDay(T, T.speed, age) * burnMod(ship) * seaDays * 1.08 + T.idleBurn) * eco.fuelPrice(state, from, ship);
   const fees = eco.portFee(T, to) + info.canals.reduce((s, c) => s + eco.canalFee(T, c), 0);
   const days = seaDays + portH / 24;
   return { nm: info.nm, seaDays, days, cost: fuel + fees + fixedDay * days, canals: info.canals };
@@ -77,7 +77,7 @@ export function contractOffers(state, ctx, ship) {
   const company = state.companies[ship.owner];
   const out = [];
   for (const c of state.contracts) {
-    if (c.takenBy !== null || c.qty > T.dwt) continue;
+    if (c.takenBy !== null || c.qty > shipDwt(ship)) continue;
     const hold = eco.holdFor(ship.type, c.good);
     if (!hold) continue;
     const rep = legEstimate(state, ctx, ship, at.port, c.from);
@@ -108,14 +108,14 @@ export function bestSources(state, ctx, cid, good, port, n = 3, opts = {}) {
   for (const ship of ships) {
     const at = freeAt(state, ship);
     const hold = eco.holdFor(ship.type, good);
-    if (!at || !hold || !eco.fitsPort(port, ship.type) || !eco.portHandles(port, hold)) continue;
+    if (!at || !hold || !eco.fitsPort(port, ship) || !eco.portHandles(port, hold)) continue;
     const T = SHIP_TYPES[ship.type];
     const room = tender ? (opts.arrival ? tenderRoom(tender, ship.id) : tender.left) : Infinity;
     for (const p of PORT_IDS) {
       if (p === port || !eco.portHandles(p, hold)) continue;
       const stock = buyableStock(state, p, good);
       if (stock < 100) continue;
-      const qty = Math.floor(Math.min(T.dwt, stock, room) / 100) * 100;
+      const qty = Math.floor(Math.min(shipDwt(ship), stock, room) / 100) * 100;
       if (qty < 100) continue;
       const rep = legEstimate(state, ctx, ship, at.port, p);
       if (!rep) continue;
@@ -174,10 +174,10 @@ export function tenderLeads(state, ctx, ship, opts = {}) {
   for (const t of state.tenders || []) {
     if (t.left <= 0 || t.until <= state.t) continue;
     const hold = eco.holdFor(ship.type, t.good);
-    if (!hold || !eco.fitsPort(t.port, ship.type) || !eco.portHandles(t.port, hold)) continue;
+    if (!hold || !eco.fitsPort(t.port, ship) || !eco.portHandles(t.port, hold)) continue;
     const sources = bestSources(state, ctx, ship.owner, t.good, t.port, opts.n ?? 3, { ship, arrival: opts.arrival });
     const rivals = t.commits.filter((c) => c.company !== ship.owner);
-    out.push({ tender: t, sources, rivals, room: tenderRoom(t, ship.id), dwt: T.dwt });
+    out.push({ tender: t, sources, rivals, room: tenderRoom(t, ship.id), dwt: shipDwt(ship) });
   }
   return out;
 }
@@ -198,7 +198,7 @@ export function bestOpportunity(state, ctx, ship, opts = {}) {
       const T = SHIP_TYPES[ship.type];
       for (const g of Object.keys(PORTS[at.port].exp)) {
         if (!eco.holdFor(ship.type, g)) continue;
-        const qty = Math.floor(Math.min(T.dwt, buyableStock(state, at.port, g)) / 100) * 100;
+        const qty = Math.floor(Math.min(shipDwt(ship), buyableStock(state, at.port, g)) / 100) * 100;
         const o = bestOutlets(state, ctx, ship, g, qty, 1, opts)[0];
         if (o) cands.push({ kind: 'trade', port: at.port, to: o.port, good: g, qty, toPort: at.wait, days: o.days, profit: o.net, perDay: o.perDay });
       }

@@ -25,6 +25,7 @@ import { onDarkDone, onStain, onDirty } from './honours.js';
 import { closedPort, crossesLine } from './shadow.js';
 import { money } from './format.js';
 import { oppsFull } from './trade.js';
+import { sealedTransponder } from './tech.js';
 
 const D = HOURS_PER_DAY;
 const fail = (msg) => ({ ok: false, msg });
@@ -67,14 +68,15 @@ export function addTrust(company, port) {
   (company.trust ??= {})[port] = trustAt(company, port) + 1;
 }
 // Navire capable : cales de marchandises diverses ou conteneurs, vides.
-export const darkCapable = (ship) => SHIP_TYPES[ship.type].holds.some((h) => h === 'divers' || h === 'conteneurs');
+// Transpondeur scellé (navires de 2030 et après, sim/tech.js) : jamais d'affaires noires.
+export const darkCapable = (ship) => !sealedTransponder(ship) && SHIP_TYPES[ship.type].holds.some((h) => h === 'divers' || h === 'conteneurs');
 export const grudgeAt = (state, company, port) => ((company?.grudge?.[port] || 0) > state.t ? company.grudge[port] : 0);
 export const darkDetect = (ship, port, home = null) => Math.min(0.9, detectionChance(ship, port, home) * DARK.detect);
 
 function makeDarkOffer(state, ctx, rng, ship, from) {
   const kind = rng.pick(DARK_IDS), K = DARK_KINDS[kind];
   const owner = companyOf(state, ship);
-  const dests = K.dests.filter((p) => p !== from && PORTS[p] && eco.fitsPort(p, ship.type) && ctx.distanceInfo(from, p) && !closedPort(owner, p)); // liste noire : pas vers un port fermé
+  const dests = K.dests.filter((p) => p !== from && PORTS[p] && eco.fitsPort(p, ship) && ctx.distanceInfo(from, p) && !closedPort(owner, p)); // liste noire : pas vers un port fermé
   if (!dests.length) return null;
   const to = rng.pick(dests), nm = ctx.distanceInfo(from, to).nm;
   const pay = Math.round((rng.range(...K.pay) + (nm / 5000) * 500000) / 10000) * 10000;
@@ -107,7 +109,7 @@ export function acceptDark(state, shipId, o) {
   const ship = shipById(state, shipId);
   if (!ship || ship.status !== 'port' || ship.port !== o.from) return fail('Le navire doit être à quai dans ce port.');
   if (ship.cargo || ship.dark || ship.contraband) return fail('Les cales doivent être vides.');
-  if (!darkCapable(ship)) return fail('Il faut des cales de marchandises diverses ou des conteneurs.');
+  if (!darkCapable(ship)) return fail(sealedTransponder(ship) ? 'Transpondeur scellé : ce navire est suivi en permanence.' : 'Il faut des cales de marchandises diverses ou des conteneurs.');
   const company = companyOf(state, ship);
   ship.dark = { ...o };
   company.crossed = true;
