@@ -98,7 +98,7 @@ state = { version, seed, t (hours since 1 Jan 2027), rng (Rng state), nextId,
 Company: `id, name, human, homePort, flag, cash, debt, reputation, confidence, virtue, infamy,
 trust{port}, grudge{port}, clients{id:{loyalty,deliveries,grudgeUntil,incidents,last}},
 lenders{port:n}, lender (shadow lender), bans{flag:until}, insurance, level, hon{…},
-blacklisted, reprieve, repHold, creditCut, month/lastMonth/total books, history[], pastShips[], brokerAlerts[],
+blacklisted, reprieve, repHold, creditCut, month/lastMonth/total books, history[], pastShips[], brokerAlerts[], futureDone[] (on-time future contracts, trust bonus),
 ai{skill, nextFleet, daring, leaning, noEmbargoUntil, pool, noTrade}`.
 
 Ship: `id, owner, type, name, builtT, condition, fuel, status, port, busyWhat, busyUntil,

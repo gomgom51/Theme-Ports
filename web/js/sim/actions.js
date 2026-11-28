@@ -262,6 +262,7 @@ export function checkContract(state, ctx, ship, contract) {
   if (ship.dark) return 'Les cales sont occupées par la cargaison noire.';
   const hold = eco.holdFor(ship.type, contract.good);
   if (!hold) return `Ce navire ne peut pas transporter : ${GOODS[contract.good].name.toLowerCase()}.`;
+  if (contract.minGen && (ship.gen || 0) < contract.minGen) return `Contrat d'avenir : réservé aux navires neufs de ${contract.minGen} ou plus récents.`;
   if (!eco.portHandles(contract.from, hold) || !eco.portHandles(contract.to, hold)) return 'Un des ports ne peut pas manutentionner ce chargement.';
   if (contract.qty > shipDwt(ship)) return `Capacité insuffisante (${num(shipDwt(ship))} t).`;
   if (bannedUntil(companyOf(state, ship), PORTS[contract.to].flag) > state.t) return `${FLAGS[PORTS[contract.to].flag].name} interdit ses ports à votre compagnie (pollution).`;

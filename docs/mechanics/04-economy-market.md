@@ -15,10 +15,12 @@ volatility), `depth` (t that moves a big port's price ~10 %), `lot` (typical car
 | Gas / chem | chimie (☣ 1.3, chimique), gpl, gnl |
 | General / boxes | manufactures, machines, cafe_cacao (conteneurs or divers) |
 | Special | vehicules, fruits (frigo, perishable), colis (lourd) |
+| Future (contracts only, from their year) | sable_silice 2029, data_center 2030, verre_metal and pales 2031, hydrogene and methanol 2032, vaccins and batteries 2033 (`future`, `FUTURE_GOODS`, routes in `FUTURE_ROUTES`) |
 
 Lists: `FOSSIL_GOODS` (brut, raffines, charbon, gpl, gnl), `USEFUL_GOODS` (cereales, cafe_cacao,
-fruits, bois → virtue), `OIL_GOODS` (virtue loss per loaded departure, refinery crisis), `isCleanGood` = not
-fossil and pollution < 0.2.
+fruits, bois, vaccins → virtue), `OIL_GOODS` (virtue loss per loaded departure, refinery crisis), `isCleanGood` = not
+fossil and pollution < 0.2. `MARKET_GOODS` = every good except the future ones (Markets shelves, records, trade);
+future goods still get a world price and port entries so cargo values work.
 
 ## World prices and cycle (`dailyMarketUpdate`)
 

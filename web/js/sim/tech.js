@@ -1,10 +1,10 @@
 // Course technologique : ce que chaque génération de navires neufs apporte (data/tech.js).
 // Tout se lit sur le navire (gen, opts) : changer un réglage de data/tech.js vaut aussi pour la flotte en service.
-import { TECH_START, TECH_STEPS, TECH_YEARLY, BUILD_OPTIONS, SELF_REPAIR, ELECTRIC } from '../data/tech.js';
+import { TECH_START, TECH_STEPS, TECH_YEARLY, BUILD_OPTIONS, SELF_REPAIR, ELECTRIC, TECH_TRUST } from '../data/tech.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { PORTS } from '../data/ports.js';
 import { EQUIPMENT } from '../data/equipment.js';
-import { yearOf } from './util.js';
+import { yearOf, HOURS_PER_DAY } from './util.js';
 import { skillSpeed } from './crew.js';
 
 // Génération proposée par les chantiers cette année (les navires d'occasion restent à 0).
@@ -63,4 +63,24 @@ export const underWarranty = (state, ship) => state.t < (ship.warrantyUntil || 0
 export function selfRepairDaily(ship) {
   if (!selfRepairs(ship) || ship.condition >= SELF_REPAIR.max) return;
   ship.condition = Math.min(SELF_REPAIR.max, ship.condition + SELF_REPAIR.perDay);
+}
+
+// Bonus de confiance de la flotte récente et des contrats d'avenir (TECH_TRUST), chacun en ligne { src, value } :
+// la cible de confiance (sim/core.js) les ajoute et le rapport trimestriel les affiche tels quels.
+export function techTrustBonuses(state, company) {
+  const T = TECH_TRUST, year = 365 * HOURS_PER_DAY;
+  let all = 0, recent = 0;
+  for (const s of state.ships) {
+    if (s.owner !== company.id) continue;
+    const dwt = SHIP_TYPES[s.type].dwt, age = (state.t - s.builtT) / year;
+    const w = age < T.newYears ? 1 : age < T.recentYears ? T.recentShare : 0;
+    all += dwt;
+    recent += dwt * w * (isElectric(s) ? T.electric : 1);
+  }
+  const done = (company.futureDone || []).filter((t) => state.t - t < T.futureDays * HOURS_PER_DAY).length;
+  const round = (v) => Math.round(v * 10) / 10;
+  const out = [];
+  if (recent > 0) out.push({ src: 'flotte récente', value: round(T.fleet * Math.min(1, recent / all)) });
+  if (done) out.push({ src: 'contrats d\'avenir', value: Math.min(T.futureMax, T.future * done) });
+  return out;
 }

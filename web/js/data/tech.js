@@ -31,6 +31,15 @@ export const WARRANTY_DAYS = 365;
 // Les gros navires (plus de bigDwt t) n'ont leur version électrique qu'à partir de bigFrom.
 export const ELECTRIC = { from: 2032, bigFrom: 2035, bigDwt: 60000, range: 6, rangeStep: 3, rangeMax: 30, minPortSize: 3, generator: 3, priceShare: 0.55, calm: 0.3, virtue: 0.5 };
 
+// Contrats d'avenir (marchandises `future` de data/goods.js) : fret × pay, contrats ouverts par port exportateur.
+export const FUTURE_CONTRACTS = { pay: 1.4, perPort: 1 };
+
+// Bonus de confiance des chargeurs (plafonds fixés par le propriétaire, à ne pas relever) : ajoutés à la cible de
+// confiance (sim/core.js). fleet : flotte récente, au prorata du port en lourd (moins de newYears ans : plein,
+// moins de recentYears : recentShare, électrique : × electric, part plafonnée à 1). future : par contrat d'avenir
+// livré à l'heure dans les futureDays derniers jours, jusqu'à futureMax.
+export const TECH_TRUST = { fleet: 10, newYears: 3, recentYears: 8, recentShare: 0.5, electric: 2, future: 2, futureMax: 8, futureDays: 365 };
+
 // Options de construction (Neuf) : prix en part du prix du navire, jours de chantier en plus.
 // glace : la coque renforcée de l'équipement « glace », posée au chantier à moitié prix.
 // electrique : à partir de ELECTRIC.from (voir ci-dessus).

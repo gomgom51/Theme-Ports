@@ -1,6 +1,6 @@
 // Moteur économique : cours mondiaux, marchés locaux (offre et demande),
 // carburant, réparations, valeur des navires, contrats de fret.
-import { GOODS, GOOD_IDS, OIL_GOODS } from '../data/goods.js';
+import { GOODS, GOOD_IDS, OIL_GOODS, FUTURE_GOODS, FUTURE_ROUTES } from '../data/goods.js';
 import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
 import { SHIP_TYPES, CREW_DAY_COST, CREW_LEVELS } from '../data/ships.js';
 import { CLIENTS } from '../data/clients.js';
@@ -8,8 +8,8 @@ import { clientRel, clientDown, clientDemand, reserveFor, RESERVE_DAYS, RESERVE_
 import { EMBARGOED } from '../data/sanctions.js';
 import { clamp, HOURS_PER_DAY } from './util.js';
 import { isSeasonal, iceOpen, iceRisk, ICE, ICE_SHIP } from './ice.js';
-import { techValueK, shipDraft, underWarranty, isElectric, canCharge } from './tech.js';
-import { ELECTRIC } from '../data/tech.js';
+import { techValueK, shipDraft, underWarranty, isElectric, canCharge, genNow } from './tech.js';
+import { ELECTRIC, FUTURE_CONTRACTS } from '../data/tech.js';
 
 export const FUEL_BASE = 620;          // $/t de fuel quand le cours des raffinés est à 1
 export const HOLD_TYPES = ['vrac', 'liquide', 'divers', 'conteneurs', 'chimique', 'gpl', 'gnl', 'vehicules', 'frigo', 'lourd'];
@@ -353,20 +353,27 @@ export function bigTarget(p) {
 // Crise mondiale du raffinage en cours (events.js) : jusqu'à state.oilCrisis.until.
 export const oilCrisis = (state) => (state.oilCrisis?.until || 0) > state.t;
 
-export function makeContract(state, ctx, rng, from, forType = null, { regional = false, big = false } = {}) {
+// Marchandises d'avenir que les chantiers savent déjà transporter cette année, au départ de ce port.
+const futureGoodsAt = (state, from) => FUTURE_GOODS.filter((g) => GOODS[g].future <= genNow(state) && FUTURE_ROUTES[g].exp[from]);
+export const futureTarget = (state, p) => (futureGoodsAt(state, p).length ? FUTURE_CONTRACTS.perPort : 0);
+
+// future : contrat d'avenir (marchandise réservée aux navires récents, data/goods.js FUTURE_ROUTES).
+export function makeContract(state, ctx, rng, from, forType = null, { regional = false, big = false, future = false } = {}) {
   const P = PORTS[from];
   // Port saisonnier : des offres seulement s'il est libre de glace pour quelques jours encore.
   if (isSeasonal(from) && iceRisk(state, from, state.t + 4 * HOURS_PER_DAY) > 0) return null;
   const sizeOk = (id) => (!regional || SHIP_TYPES[id].dwt <= REGIONAL_DWT) && (!big || (SHIP_TYPES[id].dwt >= BIG_DWT && fitsPort(from, id)));
-  const goods = Object.entries(P.exp).filter(([g, w]) => w > 0
+  const exports = future ? futureGoodsAt(state, from).map((g) => [g, FUTURE_ROUTES[g].exp[from]]) : Object.entries(P.exp);
+  const goods = exports.filter(([g, w]) => w > 0
     && (!forType || (holdFor(forType, g) && portHandles(from, holdFor(forType, g))))
     && (!(regional || big) || Object.keys(SHIP_TYPES).some((id) => sizeOk(id) && !SHIP_TYPES[id].vintage && holdFor(id, g) && portHandles(from, holdFor(id, g)))));
   if (!goods.length) return null;
   const good = rng.weighted(goods);
-  const dests = PORT_IDS.filter((p) => p !== from && (PORTS[p].imp[good] || 0) > 0
+  const imports = (p) => (future ? FUTURE_ROUTES[good].imp[p] : PORTS[p].imp[good]) || 0;
+  const dests = PORT_IDS.filter((p) => p !== from && imports(p) > 0
     && (!isSeasonal(p) || iceOpen(state, p, state.t, ICE_SHIP))
     && (!regional || (ctx.distanceInfo(from, p)?.nm ?? Infinity) <= REGIONAL_NM))
-    .map((p) => [p, PORTS[p].imp[good]]);
+    .map((p) => [p, imports(p)]);
   if (!dests.length) return null;
   const to = rng.weighted(dests);
   let refs = referenceTypes(from, to, good).filter(([id]) => (!forType || id === forType) && sizeOk(id));
@@ -418,7 +425,7 @@ export function makeContract(state, ctx, rng, from, forType = null, { regional =
   // Affaire en or (rare) : un chargeur pressé paie bien plus, mais l'offre ne dure pas.
   const golden = reservedFor == null && rng.chance(GOLDEN_CHANCE);
   const express = golden && rng.chance(GOLDEN_EXPRESS.share);
-  const pay = Math.round((est.total * ballast * margin * riskPremium * (urgent ? 1.18 : 1) * (embargo ? EMBARGO_PREMIUM : 1) * (reservedFor != null ? 1 + RESERVE_BONUS : 1) * (golden ? rng.range(1.6, 2.2) : 1) * (express ? GOLDEN_EXPRESS.pay : 1)) / 1000) * 1000;
+  const pay = Math.round((est.total * ballast * margin * riskPremium * (future ? FUTURE_CONTRACTS.pay : 1) * (urgent ? 1.18 : 1) * (embargo ? EMBARGO_PREMIUM : 1) * (reservedFor != null ? 1 + RESERVE_BONUS : 1) * (golden ? rng.range(1.6, 2.2) : 1) * (express ? GOLDEN_EXPRESS.pay : 1)) / 1000) * 1000;
   const deadlineDays = express ? est.days * GOLDEN_EXPRESS.deadline[0] + GOLDEN_EXPRESS.deadline[1] : est.days * (urgent ? 1.12 : 1.35) + 3;
   // Vers un port saisonnier : livrable avant les glaces, ou réservé (mieux payé) aux navires de
   // classe glace en fin de saison ; sinon, pas de contrat.
@@ -437,6 +444,7 @@ export function makeContract(state, ctx, rng, from, forType = null, { regional =
   const minRep = clamp(Math.round((margin - 0.96) * 117 + (pay > 1.5e6 ? 15 : 0) + (urgent ? 5 : 0)), 0, 75);
   return {
     id: state.nextId++, from, to, good, qty, hold, pay: ice ? Math.round((pay * ICE.iceContract) / 1000) * 1000 : pay, urgent, minRep, client, regional, big, minSpeed, embargo, ice,
+    future, minGen: future ? GOODS[good].future : 0, // contrat d'avenir : navire de cette génération ou plus récent
     clientRep: client ? clientDemand(state, client) : 0,
     reservedFor, reservedUntil: reservedFor != null ? Math.round(state.t + RESERVE_DAYS * HOURS_PER_DAY) : 0,
     fuelAtStart: Math.round(worldFuelPrice(state)), priceAtStart: state.market.world[good],
@@ -461,16 +469,16 @@ export function refreshContracts(state, ctx, rng, fill = false) {
   for (const c of state.contracts) {
     if (c.takenBy !== null) continue;
     if (c.reservedFor != null && c.reservedUntil > state.t) continue; // offre réservée : en plus du lot du port
-    const k = c.from + (c.regional ? ':regional' : c.big ? ':big' : ':normal');
+    const k = c.from + (c.future ? ':future' : c.regional ? ':regional' : c.big ? ':big' : ':normal');
     count[k] = (count[k] || 0) + 1;
   }
   for (const p of PORT_IDS) {
-    for (const kind of ['normal', 'regional', 'big']) {
+    for (const kind of ['normal', 'regional', 'big', 'future']) {
       const open = count[p + ':' + kind] || 0;
-      const target = kind === 'regional' ? regionalTarget(p) : kind === 'big' ? bigTarget(p) : contractTarget(p);
+      const target = kind === 'regional' ? regionalTarget(p) : kind === 'big' ? bigTarget(p) : kind === 'future' ? futureTarget(state, p) : contractTarget(p);
       for (let k = 0; k < target - open; k++) {
         if (!fill && k > 0 && !rng.chance(0.6)) break;
-        const c = makeContract(state, ctx, rng, p, null, { regional: kind === 'regional', big: kind === 'big' });
+        const c = makeContract(state, ctx, rng, p, null, { regional: kind === 'regional', big: kind === 'big', future: kind === 'future' });
         if (c) state.contracts.push(c);
       }
     }

@@ -8,7 +8,7 @@ import { jukeboxDialog } from './jukebox.js';
 import { trustEffects, virtueEffects, repQuote, reputationLink } from './reputation.js';
 import { PORTS, PORT_IDS, FLAGS, draftParts } from '../data/ports.js';
 import { SHIP_TYPES } from '../data/ships.js';
-import { GOODS, GOOD_IDS, HOLDS } from '../data/goods.js';
+import { GOODS, MARKET_GOODS, HOLDS } from '../data/goods.js';
 import * as eco from '../sim/economy.js';
 import * as act from '../sim/actions.js';
 import {
@@ -822,7 +822,7 @@ function goodsTab(app) {
   // Rayons par navire qui les porte (une couleur chacun) : on reconnaît une marchandise sans lire.
   const placed = new Set(GOOD_SHELVES.flatMap(([, ids]) => ids));
   const shelves = GOOD_SHELVES.map(([fam, ids, name]) => [fam, ids.filter((id) => GOODS[id]), name]);
-  shelves[shelves.length - 1][1].push(...GOOD_IDS.filter((id) => !placed.has(id))); // une marchandise ajoutée sans rayon
+  shelves[shelves.length - 1][1].push(...MARKET_GOODS.filter((id) => !placed.has(id))); // une marchandise ajoutée sans rayon (pas celles d'avenir : contrats seulement)
   box.append(h('div.goods-shelves', shelves.flatMap(([fam, ids, name]) => [h('div.goods-fam', { 'data-fam': fam }, name),
     h('div.chips', { 'data-fam': fam }, ids.map((id) => h('button.chip.good-tile', { class: id === g ? 'active' : '', onclick: () => { app.form.good = id; app.refresh(); } },
       [h('span.gi', { 'aria-hidden': 'true' }, GOODS[id].icon), h('span.gn', GOODS[id].name)])))])));

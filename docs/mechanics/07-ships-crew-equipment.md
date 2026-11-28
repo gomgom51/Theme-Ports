@@ -165,6 +165,21 @@ draught; con: sealed transponder, which also hides the discretion scale). The sh
 ("classique" for gen 0, "sous garantie" under it while the warranty runs). The AI orders the same way; the virtuous AI
 renews earlier (`AI_NEWBUILD_CASH`) with the economy engine.
 
+**Future goods and contracts** (owner's design: new goods reserved for newer ships, better paid). Eight goods appear
+one or two a year (`future` in `data/goods.js`, one per hold family): silica sand ⏳ 2029 (bulk), data centre
+containers 📡 2030, metallic glass 🧊 and wind turbine blades 🏗 2031, liquid hydrogen ❄ and green methanol 🌿 2032,
+mRNA vaccines ❤ (perishable, useful goods: virtue) and grid batteries ✨ 2033. They never reach the markets
+(`MARKET_GOODS`); each exporter in `FUTURE_ROUTES` (no embargoed country) offers one contract at a time
+(`FUTURE_CONTRACTS`: pay × 1.4), only for ships of that generation or newer (doc 05). Icons are placeholders until
+the owner picks drawings.
+
+**Trust bonuses** (`TECH_TRUST`, `techTrustBonuses(state, company)` → `[{ src, value }]`, the owner's maximums: do not
+raise them): recent fleet up to +10 (share of the fleet's capacity under 3 years old, half for 3–8 years, electric
+counts double, share capped at 1) and future contracts +2 per on-time delivery in the last 365 days, up to +8
+(`company.futureDone`, times of those deliveries, pruned at each new one). They feed the trust target of the "trust vs
+rivals" rule (`trustTargetBonuses` in `sim/core.js`, PR #50), which shows each line in the Guide and the quarterly
+report; until that rule ships, nothing reads them (kept in `KEEP_EXPORTS`).
+
 ## Selling, lay-up, reactivation
 
 - Sell in port or laid up: `salePrice` = `shipValue × 0.95` minus any new-build aid still owed. A **detained** ship can be sold on the spot (unused
