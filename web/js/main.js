@@ -17,7 +17,7 @@ import { playIntro } from './ui/intro.js';
 import { saveGame, loadGame, listSaves, savedStates, SLOT_LABEL, exportFile, importFile, isAndroid } from './ui/save.js';
 import { unlockEarned, unlockFromSaves, BLACKLIST_SONG_YEARS } from './ui/jukebox.js';
 import { AudioManager } from './ui/audio.js';
-import { renderOpps, pruneDismissed, goldenNear, tenderServable } from './ui/opps.js';
+import { renderOpps, pruneDismissed, tenderServable, lotServable } from './ui/opps.js';
 import { guideTick, startGuide, guideMenuLabel, toggleGuide } from './ui/guide.js';
 import { logoBadge } from './ui/logos.js';
 import { flagSVG } from './ui/flags.js';
@@ -80,7 +80,7 @@ const ctx = makeContext();
 const app = {
   state: null, ctx, speed: 0, mode: 'title',
   ui: { activeCompany: 0, selectedShip: null, panel: null },
-  form: { dest: {}, speed: {}, autoRefuel: {}, line: {} },
+  form: { dest: {}, speed: {}, autoRefuel: {}, line: {}, lotBuy: {} },
   canImport: !isAndroid(),
   audio: new AudioManager(),
 };
@@ -743,7 +743,8 @@ function handleNotes(notes) {
     if (n.kind === 'over') { app.speed = 0; unlockEarned(app.state); autoSave(app.state); endScreen(app); app.mode = 'end'; app.audio.setScene('end'); return true; }
     if (n.kind === 'event') {
       toast(`📰 ${n.text}`, { timeout: 9000 });
-      if (scenes && EVENT_SCENES[n.id]) playScene(EVENT_SCENES[n.id], { title: n.title, text: n.body, variant: n.variant, color: companyColor() });
+      // Sous l'image : l'événement, puis ce qu'il change pour vous (« Pour vous : … »).
+      if (scenes && EVENT_SCENES[n.id]) playScene(EVENT_SCENES[n.id], { title: n.title, text: n.body, content: n.you ? [h('p', n.body), h('p.scene-you', `Pour vous : ${n.you}`)] : null, variant: n.variant, color: companyColor() });
       else if (app.state.settings.autoPause) paused = true;
       continue;
     }
@@ -781,20 +782,7 @@ function handleNotes(notes) {
       else toast(`📰 ${n.text}`, { timeout: 9000 });
       continue;
     }
-    if (n.kind === 'golden') {
-      // Affaire en or : alerte (son et message) seulement si un navire libre est sur place ou à moins
-      // d'un jour ; sinon sa carte apparaît sans bruit dans la colonne des opportunités (si un navire
-      // peut la prendre à temps). Une alerte presque chaque jour, c'était du bruit.
-      const gc = app.state.contracts.find((c) => c.id === n.contractId);
-      if (!gc || !goldenNear(app.state, ctx, n.company, gc)) continue;
-      app.audio.play('cash');
-      toast(prefixOf(n) + n.text, { kind: 'money', timeout: 9000, action: 'Voir', onAction: () => {
-        if (n.company !== app.ui.activeCompany) switchCompany(n.company);
-        if (n.shipId != null && shipById(app.state, n.shipId)?.port === n.port) { app.open('ship', n.shipId, 'contrats'); app.focusShip(n.shipId); } else if (n.port) app.open('port', n.port);
-      } });
-      continue;
-    }
-    // Une affaire en or prise par un concurrent : la concurrence se voit.
+    // Une affaire en or vue sur la fiche d'un navire, puis prise par un concurrent : la concurrence se voit.
     if (n.kind === 'goldenTaken') {
       const viewer = app.state.companies[app.ui.activeCompany];
       if (n.by !== app.ui.activeCompany && viewer?.human && viewer.seenOpps?.[`golden:${n.contractId}`] != null) toast(n.text, { kind: 'warn', timeout: 8000 });
@@ -869,6 +857,36 @@ function handleNotes(notes) {
       if (n.by !== app.ui.activeCompany && viewer?.human && (viewer.seenOpps?.[`tender:${n.tenderId}`] != null || chasesTender(app.state, viewer.id, n.tenderId))) toast(n.text, { kind: n.kind === 'tenderCommit' ? 'warn' : 'info', timeout: 8000 });
       continue;
     }
+    // Lots soldés : l'annonce (seulement si l'un de vos navires peut le charger), puis les engagements et
+    // achats des concurrents (seulement pour un lot dont vous avez vu la carte, ou que vous visez).
+    if (n.kind === 'lot') {
+      const l = (app.state.lots || []).find((x) => x.id === n.lotId);
+      if (l && lotServable(app.state, n.company, l)) { app.audio.play('bell'); toast(prefixOf(n) + n.text, { timeout: 9000 }); }
+      continue;
+    }
+    if (n.kind === 'lotCommit' || n.kind === 'lotSold') {
+      const viewer = app.state.companies[app.ui.activeCompany];
+      const l = (app.state.lots || []).find((x) => x.id === n.lotId);
+      const mine = l && l.commits.some((c) => c.company === viewer?.id);
+      if (n.by !== app.ui.activeCompany && viewer?.human && (viewer.seenOpps?.[`lot:${n.lotId}`] != null || mine)) toast(n.text, { kind: n.kind === 'lotCommit' ? 'warn' : 'info', timeout: 8000 });
+      continue;
+    }
+    // Lot louche : seulement si l'un de vos navires peut le charger (rien dans les nouvelles, c'est discret).
+    if (n.kind === 'dubious') {
+      const l = (app.state.dubiousLots || []).find((x) => x.id === n.lotId);
+      if (l && lotServable(app.state, n.company, l)) toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 9000 });
+      continue;
+    }
+    // Vente aux enchères d'un navire (très rare) : un coup de cloche, la carte attend dans la colonne.
+    if (n.kind === 'auction') { app.audio.play('bell'); toast(prefixOf(n) + n.text, { timeout: 10000 }); continue; }
+    // Une ville vous remercie d'avoir servi son appel d'offres ; si elle était dans le besoin, la scène du quai.
+    if (n.kind === 'thanks') {
+      if (n.need && scenes) playScene('charity', sceneOpts(n, { title: `${portName(n.port)} vous remercie` }));
+      else toast(prefixOf(n) + n.text, { kind: 'money', timeout: 8000 });
+      continue;
+    }
+    // Votre navire charge le lot soldé choisi au départ : le son de l'arrivée et le message, sans pause.
+    if (n.kind === 'lotBought') { app.audio.play('arrive', shipById(app.state, n.shipId)); toast(prefixOf(n) + n.text, { kind: 'money', timeout: 9000 }); continue; }
     if (n.kind === 'held') {
       // Retenue abusive : attendre ou payer l'avocat (la fenêtre s'ouvre d'elle-même).
       toast(prefixOf(n) + n.text, { kind: 'bad', timeout: 15000, action: 'Décider', onAction: () => heldDialog(app, n.shipId) });
@@ -1058,7 +1076,7 @@ function enterGame(state) {
   app.mode = 'game';
   app.speed = 0;
   app.idleSeen = null;
-  app.form = { dest: {}, speed: {}, autoRefuel: {}, line: {} };
+  app.form = { dest: {}, speed: {}, autoRefuel: {}, line: {}, lotBuy: {} };
   app.ui = { activeCompany: state.companies.find((c) => c.human && !c.bankrupt)?.id ?? 0, selectedShip: null, panel: null };
   app.map.setGame(state, ctx, app.ui);
   app.unlockDay = null; // juke-box : ce que la partie a déjà mérité (anciennes sauvegardes comprises)

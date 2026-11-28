@@ -48,6 +48,8 @@ const SAMPLES = {
   // Confiance : deux battements de cœur quand elle monte, une porte qui claque quand elle baisse.
   // Vertu : harpe qui monte / qui retombe.
   trustUp: 'sons/confiance-plus.mp3', trustDown: 'sons/confiance-moins.mp3', virtueUp: 'sons/vertu-plus.mp3', virtueDown: 'sons/vertu-moins.mp3',
+  // Une affaire en or paraît pour la première fois sur la fiche d'un navire : une pluie de pièces.
+  gold: 'sons/pieces-or.mp3',
 };
 // Corne de départ : un son par famille de navires (même fonction), joué plus grave pour un
 // gros navire et plus aigu pour un petit (hauteur selon le port en lourd, par rapport au navire
@@ -339,6 +341,8 @@ export class AudioManager {
     } else if (name === 'nofuel') {
       // Pas de quoi payer le plein : la tasse vide.
       this.playSample('nofuel', { gain: 0.85, fadeOut: 0.3 });
+    } else if (name === 'gold') {
+      if (!this.playSample('gold', { gain: 0.75, fadeOut: 0.3 })) S.cashRegister(c, out, t, { gain: 0.42 });
     } else if (name === 'cash' || name === 'pay') {
       if (!this.playSample('cash', { gain: 0.8 })) S.cashRegister(c, out, t, { gain: 0.42 });
     } else if (name === 'trustUp' || name === 'trustDown' || name === 'virtueUp' || name === 'virtueDown') {

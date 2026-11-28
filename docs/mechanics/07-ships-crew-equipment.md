@@ -1,10 +1,17 @@
 # 07 · Ships, fleet, crew, equipment
 
-Files: `data/ships.js` (`SHIP_TYPES`, `CREW_LEVELS`, `CREW_DAY_COST`, `SHIP_NAMES`),
+Files: `data/ships.js` (`SHIP_TYPES`, `CREW_LEVELS`, `CREW_DAY_COST`, `SHIP_NAMES`), `data/names.js` (names by language),
 `game.refreshUsedMarket/makeListing/deliverOrder`, `actions.buyUsedShip/orderNewShip/sellShip/
 layUp/reactivate/setCrew/repair/renameShip`, `sim/crew.js`, `sim/equipment.js`, `data/equipment.js`,
 `data/sanctions.js` (`CONCEALMENT`). Ship sheet UI: `ui/panel-ship.js`, radar card `ui/radar.js`, pros and
 cons `ui/shiproles.js`.
+
+Names (`pickShipName(state, rng, flag)` in `core.js`): a name carried by no ship and no broker listing, from the pool
+of the owner's flag language (`SHIP_NAME_POOLS`: French, English, Spanish, Portuguese, Dutch/German/Polish, Russian,
+Greek, Italian, Turkish, Arabic, Persian, Chinese, Japanese, Korean, Malay/Indonesian), the listing port's flag for a
+broker listing; then the French pool, then a numbered name. A bought listing or an absorbed fleet never brings a
+second ship of the same name into a fleet (`fleetName`: « II », « III »…). Every pool is registered as untranslatable
+names (`ALL_SHIP_NAMES` in `i18n.js`).
 
 ## The 22 models
 
@@ -61,6 +68,21 @@ intended grey/black-trade tool. `darkCapable`: only ships with `divers` or `cont
   `broker` note (one per company) toasts "Alerte courtier : …" with **Voir**, which opens the Occasion tab on the listing
   (`focus: listing-<id>`). Form and alert chips sit at the top of the Occasion tab; matching cards come first with a
   "🔔 votre alerte" tag.
+
+## Ship auction (`sim/auction.js`, `ui/auction.js`, owner's design)
+
+Super rare (`AUCTION.chance` 0.3 %/day, about one a year, one at a time, within the open-opportunity cap `OPPS`). A
+ship with no owner in the game (seized by a port for unpaid dues, sold by court order after a foreign bankruptcy,
+abandoned, seized by a foreign bank: never another company's ship, owner's call) goes under the hammer at a quay:
+non-vintage type weighted `price^-0.3`, non-seasonal and non-embargoed port serving the type, age 5…life−6,
+condition 45–80 %. Value = `shipValue`; starting price 55 %, step 2.5 % (rounded to 10 k$); 2–4 outside bidders
+(`BIDDERS`), each with a hidden ceiling of 75–102 % of the value drawn at the announcement (saved). News and an
+`auction` note; the card (🏛) opens the auction room when clicked (`auctionDialog`): the ship, its value and what it
+would fetch resold at once (95 %, as `sellShip`), pros and cons, then bid by bid (`auctionBid`): bidders whose ceiling
+cannot follow drop out, the richest left outbids by one step; nobody left = sold, paid in cash, the ship is delivered at
+the quay in the stated condition (`createShip`, winter kit). The player can leave the room and come back before the
+date, or withdraw for good (`auctionQuit`, their last bid falls). Unsold to a player at the date: the best outside
+bidder wins (news). The AI does not take part. Ship name: `pickShipName`, registered as a name for translation.
 
 ## Broker cards (`ui/panels.js`, `ui/shiproles.js`)
 

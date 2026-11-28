@@ -6,9 +6,8 @@ import { SHIP_TYPES, CREW_DAY_COST, CREW_LEVELS } from '../data/ships.js';
 import { CLIENTS } from '../data/clients.js';
 import { clientRel, clientDown, clientDemand, reserveFor, RESERVE_DAYS, RESERVE_BONUS } from './clients.js';
 import { EMBARGOED } from '../data/sanctions.js';
-import { clamp, HOURS_PER_DAY, formatDate } from './util.js';
+import { clamp, HOURS_PER_DAY } from './util.js';
 import { isSeasonal, iceOpen, iceRisk, ICE, ICE_SHIP } from './ice.js';
-import { money, num } from './format.js';
 
 export const FUEL_BASE = 620;          // $/t de fuel quand le cours des raffinés est à 1
 export const HOLD_TYPES = ['vrac', 'liquide', 'divers', 'conteneurs', 'chimique', 'gpl', 'gnl', 'vehicules', 'frigo', 'lourd'];
@@ -408,8 +407,9 @@ export function makeContract(state, ctx, rng, from, forType = null, { regional =
   const ballast = TUNING.ballast + ((BALLAST_HOLD[hold] || 1) - 1) * 1.5;
   // Affaire en or (rare) : un chargeur pressé paie bien plus, mais l'offre ne dure pas.
   const golden = reservedFor == null && rng.chance(GOLDEN_CHANCE);
-  const pay = Math.round((est.total * ballast * margin * riskPremium * (urgent ? 1.18 : 1) * (embargo ? EMBARGO_PREMIUM : 1) * (reservedFor != null ? 1 + RESERVE_BONUS : 1) * (golden ? rng.range(1.6, 2.2) : 1)) / 1000) * 1000;
-  const deadlineDays = est.days * (urgent ? 1.12 : 1.35) + 3;
+  const express = golden && rng.chance(GOLDEN_EXPRESS.share);
+  const pay = Math.round((est.total * ballast * margin * riskPremium * (urgent ? 1.18 : 1) * (embargo ? EMBARGO_PREMIUM : 1) * (reservedFor != null ? 1 + RESERVE_BONUS : 1) * (golden ? rng.range(1.6, 2.2) : 1) * (express ? GOLDEN_EXPRESS.pay : 1)) / 1000) * 1000;
+  const deadlineDays = express ? est.days * GOLDEN_EXPRESS.deadline[0] + GOLDEN_EXPRESS.deadline[1] : est.days * (urgent ? 1.12 : 1.35) + 3;
   // Vers un port saisonnier : livrable avant les glaces, ou réservé (mieux payé) aux navires de
   // classe glace en fin de saison ; sinon, pas de contrat.
   let ice = false;
@@ -422,7 +422,8 @@ export function makeContract(state, ctx, rng, from, forType = null, { regional =
   }
   // Lignes régulières (conteneurs) et denrées réfrigérées : le chargeur exige un navire
   // presque aussi rapide que celui de référence. Un cargo lent ne peut pas les prendre.
-  const minSpeed = hold === 'conteneurs' || hold === 'frigo' ? Math.round(T.speed * 9) / 10 : 0;
+  // Affaire en or express : un navire plus rapide que celui de référence.
+  const minSpeed = express ? Math.round(T.speed * GOLDEN_EXPRESS.speed * 10) / 10 : hold === 'conteneurs' || hold === 'frigo' ? Math.round(T.speed * 9) / 10 : 0;
   const minRep = clamp(Math.round((margin - 0.96) * 117 + (pay > 1.5e6 ? 15 : 0) + (urgent ? 5 : 0)), 0, 75);
   return {
     id: state.nextId++, from, to, good, qty, hold, pay: ice ? Math.round((pay * ICE.iceContract) / 1000) * 1000 : pay, urgent, minRep, client, regional, big, minSpeed, embargo, ice,
@@ -432,21 +433,17 @@ export function makeContract(state, ctx, rng, from, forType = null, { regional =
     nm: Math.round(route.nm),
     deadline: Math.round(state.t + deadlineDays * HOURS_PER_DAY),
     expires: Math.round(state.t + (golden ? rng.range(2, 4) : rng.range(4, 12)) * HOURS_PER_DAY),
-    golden,
+    golden, express,
     takenBy: null,
   };
 }
 
 export const GOLDEN_CHANCE = 0.03;
-// Une affaire en or s'annonce à toutes les compagnies humaines, avec sa date limite : on peut y
-// envoyer un navire d'ailleurs, à condition d'arriver avant qu'elle expire ou qu'un autre la prenne.
-function announceGolden(state, c) {
-  for (const co of state.companies) {
-    if (!co.human || co.bankrupt) continue;
-    const ship = state.ships.find((s) => s.owner === co.id && s.status === 'port' && s.port === c.from);
-    (state.queuedNotes ??= []).push({ kind: 'golden', company: co.id, shipId: ship?.id ?? null, contractId: c.id, port: c.from, text: `Affaire en or à ${PORTS[c.from].name} : ${money(c.pay)} pour ${num(c.qty)} t de ${GOODS[c.good].name.toLowerCase()} vers ${PORTS[c.to].name}. Offre valable jusqu'au ${formatDate(c.expires, true)}.` });
-  }
-}
+// Affaire en or express (un tiers environ) : le chargeur exige un navire plus rapide que celui de référence
+// et un délai sans marge (le voyage du navire de référence, plus 3 jours : qui la prend tard doit forcer
+// l'allure), et paie encore un peu plus. Vitesse exigée et délai montrés sur le contrat (⏰). Une affaire en or ne
+// s'annonce pas : on la découvre au port, sur la fiche du navire (son de pièces, offre qui clignote).
+export const GOLDEN_EXPRESS = { share: 0.33, speed: 1.04, deadline: [1.0, 3], pay: 1.15 };
 export function refreshContracts(state, ctx, rng, fill = false) {
   state.contracts = state.contracts.filter((c) => c.takenBy !== null || c.expires > state.t);
   // Contrats ouverts par port et par catégorie, comptés en une seule passe.
@@ -464,7 +461,7 @@ export function refreshContracts(state, ctx, rng, fill = false) {
       for (let k = 0; k < target - open; k++) {
         if (!fill && k > 0 && !rng.chance(0.6)) break;
         const c = makeContract(state, ctx, rng, p, null, { regional: kind === 'regional', big: kind === 'big' });
-        if (c) { if (c.golden && !fill) c.announced = true; state.contracts.push(c); if (c.announced) announceGolden(state, c); }
+        if (c) state.contracts.push(c);
       }
     }
   }
