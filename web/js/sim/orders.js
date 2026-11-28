@@ -25,7 +25,7 @@ import { pirateBoost, hostilePort, payCut } from './plots.js';
 import { grudgeAt } from './dark.js';
 import { isPolluting } from './pollution.js';
 import { imageFactor } from './clients.js';
-import { quoteSellAt } from './trade.js';
+import { quoteSellAt, buyableStock } from './trade.js';
 import { jobOptions, bestOutlet, tripCost } from './ai.js';
 
 const D = HOURS_PER_DAY;
@@ -198,6 +198,8 @@ function lineStep(state, ctx, ship, o, call) {
   if (!canLine(ship)) { call('l\'équipage ne remplit plus les conditions de la ligne'); return; }
   const other = here === o.a ? o.b : here === o.b ? o.a : null;
   if (!other) { call(`le navire n'est à aucun des deux ports de la ligne (${portName(o.a)}, ${portName(o.b)})`); return; }
+  // Marchandise louche à bord : jamais vendue sous ordres (règle n° 1 : le risque se décide à la main).
+  if (ship.cargo?.dubious) { call('marchandise louche à bord : à vous de choisir où la vendre'); return; }
   // Marchandise de la ligne à bord : on la vend ici (le navire décharge, puis reprend la ligne).
   if (ship.cargo && !ship.cargo.contractId) {
     if (here === o.trade?.at) { if (!sail(state, ctx, ship, other, o.speed, call)) return; return; } // achetée ici, départ raté : on repart
@@ -231,7 +233,7 @@ function lineStep(state, ctx, ship, o, call) {
     const g = o.trade.good, hold = eco.holdFor(ship.type, g);
     const unit = eco.buyPrice(state, here, g);
     const budget = company.cash - T.tank * eco.fuelPrice(state, here) - 100000; // comptant, en gardant de quoi faire le plein
-    const qty = Math.floor(Math.min(o.trade.qty, T.dwt, eco.availableStock(state, here, g), Math.max(0, budget) / (unit * 1.05)) / 100) * 100;
+    const qty = Math.floor(Math.min(o.trade.qty, T.dwt, buyableStock(state, here, g), Math.max(0, budget) / (unit * 1.05)) / 100) * 100;
     if (hold && qty >= o.trade.qty * 0.4) {
       const loadH = eco.handlingHours(here, hold, qty, ship.type) + eco.handlingHours(other, hold, qty, ship.type);
       const trip = tripCost(state, ctx, ship, other, loadH);
@@ -296,7 +298,8 @@ function captainStep(state, ctx, ship, o, call) {
   }
   // Entretien : le chantier d'ici, sinon le plus proche si le navire est très usé.
   if (repairHere(state, ship, L.repairBelow, call)) return;
-  // Marchandise à bord : vendre ici, ou là où elle se vend mieux.
+  // Marchandise à bord : vendre ici, ou là où elle se vend mieux (une marchandise louche : à vous de choisir).
+  if (ship.cargo?.dubious) { call('marchandise louche à bord : à vous de choisir où la vendre'); return; }
   if (ship.cargo) {
     const best = bestOutlet(state, ctx, ship, { avoidEmbargo: !L.embargo, skip: (p, trip) => !routeOk(p, trip) });
     if (best.port !== here) { sail(state, ctx, ship, best.port, T.speed, call); return; }

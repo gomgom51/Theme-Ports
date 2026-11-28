@@ -41,6 +41,8 @@ AI conqueror prey choice, smear attack price.
 | Damaged cargo delivered | −8 × damage | game.deliverContract |
 | First call at a port | +0.5 × (1 − trust/110) | game.arrive |
 | City tender served | +1.5 (dégressive) | trade.deliverTender |
+| Bargain lot bought (the seller is helped) | +1 (dégressive) | trade.takeLot (`LOT.trust`) |
+| Caught selling dubious goods with rewritten papers | −3 | actions.sellDubious (`DUBIOUS.trust`) |
 | Arbitration won / lost | +1 / −1 | payments.dailyReceivables |
 | Collision / grounding | −2 | incidents |
 | Detention | −3 | game.arrive |
@@ -94,6 +96,7 @@ drift back to the target is silent in the top bar (`STANDING_DRIFT`): an on-time
 |---|---|---|
 | Useful goods (cereals, coffee/cacao, fruit/meat, wood) delivered on time | +0.8 dégressive | game.deliverContract |
 | Golden deal or tender on clean goods | +2 dégressive | game / trade |
+| Tender for a city in need (`need`), on top | +1 dégressive | trade.deliverTender (`VIRTUE_SOURCES.tenderNeed`) |
 | Emergency aid delivered on time | +6 | dark.charityDelivered |
 | Denouncing a dishonest shipper | +2 | clients.reportClient |
 | Slow steaming (≤ 95 % of service speed, full at 75 %, × sea days/10) | up to +1.2 dégressive | game.arrive |
@@ -102,6 +105,7 @@ drift back to the target is silent in the top bar (`STANDING_DRIFT`): an on-time
 | Oil loaded ship departs (contract or trade, once per cargo) | −1 × (0.2 + virtue/100) | actions.launch |
 | Oil spill | −(2 + liability/10 M$), max −20 | pollution.spill |
 | Sanctions fine | −8 | shady.checkSanctions |
+| Caught selling dubious goods with rewritten papers | −4 | actions.sellDubious (`DUBIOUS.virtue`) |
 | Parcel seized (customs or patrol) | −15 | shady / patrols |
 | Bribe success / failure | −2 / −5 more | shady.resolveCase |
 | Dark cargo caught | −25 (and infamy +10) | dark.darkOnArrival |

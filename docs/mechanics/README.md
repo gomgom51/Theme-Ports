@@ -20,11 +20,11 @@ It exists so that a new task can start here instead of re-reading 30 simulation 
 | 03 | [home-ports.md](03-home-ports.md) | Home port = flag; the four home-port perks (shadow, financial hub, winter, family first), shadow lender, embargo takeover fine, relocation, start ports, the 36 ports with no perk | `sim/home.js`, `actions.relocate` |
 | 04 | [economy-market.md](04-economy-market.md) | Goods, world prices, local prices and stocks, freight cycle, fuel, repairs, ship values, running costs, handling | `sim/economy.js`, `data/goods.js` |
 | 05 | [contracts-clients-payments.md](05-contracts-clients-payments.md) | Contract generation and pay formula, golden deals, reservations, shippers (reliability, loyalty, grudges, image), payment resolution and disputes, prospecting | `economy.makeContract`, `sim/clients.js`, `sim/payments.js`, `sim/prospect.js` |
-| 06 | [trade-tenders-finance.md](06-trade-tenders-finance.md) | Buying and selling cargo (quantity slider), city tenders, cargo loans, legacy price floors, intel estimates (best deal, sources, outlets) | `actions.buyCargo/sellCargo`, `sim/trade.js`, `sim/intel.js` |
-| 07 | [ships-crew-equipment.md](07-ships-crew-equipment.md) | 22 ship models, used market, new builds and yards, sale, lay-up, crew levels and XP skills, equipment | `data/ships.js`, `sim/crew.js`, `sim/equipment.js`, `data/equipment.js` |
+| 06 | [trade-tenders-finance.md](06-trade-tenders-finance.md) | Buying and selling cargo (quantity slider), city tenders (reasons, thanks), bargain and dubious lots, the open-opportunity cap, cargo loans, legacy price floors, intel estimates (best deal, sources, outlets) | `actions.buyCargo/sellCargo`, `sim/trade.js`, `sim/intel.js` |
+| 07 | [ships-crew-equipment.md](07-ships-crew-equipment.md) | 22 ship models, used market, ship auction, new builds and yards, sale, lay-up, crew levels and XP skills, equipment | `data/ships.js`, `data/names.js`, `sim/auction.js`, `sim/crew.js`, `sim/equipment.js`, `data/equipment.js` |
 | 08 | [voyages-routing-ice.md](08-voyages-routing-ice.md) | Planning a voyage, routing and distance tables, canals, the hourly sailing step, arrival sequence, seasonal ice and the Northern Sea Route, standing orders (regular line, captain's choice) | `actions.planVoyage`, `sim/routing.js`, `sim/ice.js`, `game.sailHour/arrive`, `sim/orders.js` |
 | 09 | [sea-risks.md](09-sea-risks.md) | Incidents, sinking, wear, port-state inspections and detention, insurance, pollution, piracy, coastguard patrols, storms | `sim/incidents.js`, `sim/insurance.js`, `sim/pollution.js`, `sim/piracy.js`, `sim/patrols.js`, `sim/events.js` (weather) |
-| 10 | [world-events.md](10-world-events.md) | Random world events (oil shocks, refinery crisis, canals, strikes, recession…) and disasters that spawn aid contracts | `sim/events.js`, `dark.darkDaily` |
+| 10 | [world-events.md](10-world-events.md) | Random world events (oil shocks, refinery crisis, canals, strikes, recession…), what each means for the player, the tenders and lots they bring, and disasters that spawn aid contracts | `sim/events.js`, `dark.darkDaily` |
 | 11 | [grey-black-trade.md](11-grey-black-trade.md) | Embargo taint and sanctions fines, discreet parcels and customs, bribes, dark jobs, gangs' trust and grudges, seizures, aftermath news, blacklist | `sim/shady.js`, `sim/dark.js`, `sim/shadow.js`, `data/sanctions.js` |
 | 12 | [finance-bank.md](12-finance-bank.md) | Cash, books, debt, credit limit, interest rate, overdraft, bank seizure, bankruptcy, taxes, net worth, shadow lender | `sim/core.js`, `game.checkBank/monthly`, `actions.borrow/repay` |
 | 13 | [reputation.md](13-reputation.md) | Trust 🤝 and virtue 💚, caps, infamy, every source of gain and loss, who reads what | `sim/core.js` (standing), all callers |
@@ -78,7 +78,9 @@ Key cross-links (each is explained in the target file):
 | A port's goods, draft, terminals, repair yard, fees | `web/js/data/ports.js` (then `npm run build:distances` if coordinates change) |
 | A flag's tax / wages / loan rate / rating | `FLAGS` in `web/js/data/ports.js` |
 | Home-port perks (lists, discounts, fines) | `HOME` in `web/js/sim/home.js` |
-| Which countries are embargoed / enforce / are shady | `web/js/data/sanctions.js` |
+| Which countries are embargoed / enforce / are shady, each shady port's gang | `web/js/data/sanctions.js` |
+| Ship names by language, AI company names, trading houses of bargain lots | `web/js/data/names.js` |
+| Opportunity frequencies (tenders, bargain and dubious lots, auctions, golden and express deals) and the open cap | `OPPS`, `TENDER`, `TENDER_WHY`, `LOT`, `DUBIOUS` in `sim/trade.js`; `AUCTION` in `sim/auction.js`; `GOLDEN_CHANCE`, `GOLDEN_EXPRESS` in `sim/economy.js`; event asks (`asks` on `EVENTS`) in `sim/events.js` |
 | Freight pay level | `BALLAST`, `BALLAST_HOLD`, `FREIGHT_*`, `CYCLE` in `sim/economy.js` |
 | Trade margins | `SPREAD`, `goodSpread`, `GOODS[].spread` |
 | Bank: credit limit, overdraft, seizure | `creditLimit`/`interestRate` in `sim/core.js`, `checkBank` in `sim/game.js` |
