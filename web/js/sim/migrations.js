@@ -43,10 +43,13 @@ function fillDefaults(state) {
   state.followUps ??= []; // fins d'histoires des événements (sim/events.js)
   for (const c of state.contracts) { c.express ??= false; c.future ??= false; c.minGen ??= 0; } // affaire en or express, contrat d'avenir
   state.market.cycle ??= 0;
+  state.trustReport ??= null;
   const logos = ['ancre', 'phare', 'barre', 'rose']; // les emblèmes de l'époque (avant le choix du logo)
   state.companies.forEach((c, i) => {
     c.logo ||= logos[i % logos.length];
     standing(c); // confiance et vertu
+    c.rel ??= { d: 0, s: 0 }; // fiabilité face au marché (core.js, TRUST)
+    c.trustQ ??= { start: c.confidence, onTime: 0, late: 0, byClient: {} }; // rapport de confiance du trimestre
     c.bans ??= {};
     c.insurance ??= 'complete';
     c.brokerAlerts ??= []; // alertes du courtier (actions.addBrokerAlert)

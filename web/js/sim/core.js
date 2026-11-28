@@ -174,8 +174,10 @@ function syncReputation(company) {
   company.reputation = Math.min(company.confidence, company.virtue);
 }
 // Bilan du mois : chaque variation (après plafonds) est notée par cause, pour le résumé mensuel.
-// Lente dérive quotidienne (conduite propre, oubli) : pas de son ni de chiffre à chaque pas.
-export const STANDING_DRIFT = new Set(['conduite propre', 'on oublie']);
+// Lente dérive (conduite propre, oubli, retour de la confiance vers sa cible) : pas de son ni de chiffre à
+// chaque pas. Une livraison à l'heure qui ramène la confiance vers une cible plus basse ne sonne pas comme une faute.
+export const ON_TIME = 'livraisons à l\'heure', BACK_TO_TARGET = 'retour vers votre cible';
+export const STANDING_DRIFT = new Set(['conduite propre', 'on oublie', BACK_TO_TARGET]);
 function logStanding(company, key, src, applied) {
   if (!src || Math.abs(applied) < 1e-6) return;
   const L = (company.standingMonth ??= { confidence: {}, virtue: {} });
@@ -193,7 +195,26 @@ export function changeTrust(company, delta, src) {
   company.confidence += delta;
   syncReputation(company);
   logStanding(company, 'confidence', src, company.confidence - b);
+  // Toute perte de confiance due à votre service compte comme un faux pas, pesé par sa gravité (un retard ≈ 1).
+  if (company.rel && !NOT_SLIPS.has(src) && company.confidence - b < -0.01) company.rel.s += Math.min(TRUST.maxSlip, (b - company.confidence) / TRUST.slip);
 }
+
+// Confiance face aux concurrents (choix du propriétaire, 2026-11-28) : les chargeurs comparent votre fiabilité à
+// celle du marché. Chaque livraison à l'heure rapproche la confiance d'une cible (step × l'écart) :
+//   cible = base + rivals × (votre fiabilité − celle du marché) + bonus (flotte récente, contrats d'avenir…),
+// bornée entre floor et le plafond. Fiabilité = 1 − faux pas / livraisons ; faux pas = pertes de confiance / slip,
+// maxSlip au plus pour un même coup dur (un naufrage ne vaut pas six retards) ; les deux s'effacent de (1 − memory)
+// chaque mois (les chargeurs se souviennent d'environ dix mois). Petit historique, jugement prudent : l'écart au
+// marché est pesé par d / (d + prior), comme si vous aviez aussi prior livraisons dans la moyenne. Sans cela, un
+// seul retard faisait chuter de 15 points la cible d'une compagnie de deux navires (règle 3 : les petites flottes
+// doivent rester viables). Avant cette règle, chaque livraison à l'heure ajoutait +1,5 : les gains grandissaient
+// avec la flotte et toute compagnie honnête touchait 95 en un an et demi.
+// La cible peut dépasser le plafond de overshoot points (choix du propriétaire, 2026-11-28) : la confiance s'arrête au
+// plafond, mais elle l'atteint vraiment. Bornée au plafond, elle n'en approchait qu'à l'infini (2,5 % de l'écart par
+// livraison, et les faux pas ordinaires la tenaient environ 4 points en dessous) : 100 restait hors d'atteinte.
+export const TRUST = { base: 82, rivals: 300, step: 0.025, slip: 2.5, maxSlip: 3, memory: 0.9, prior: 20, floor: 20, overshoot: 5 };
+// Pertes qui ne disent rien de votre service : le retour vers la cible, un rachat, un changement de pavillon.
+const NOT_SLIPS = new Set([ON_TIME, BACK_TO_TARGET, 'rachat', 'changement de pavillon']);
 // Gains dégressifs : de moins en moins près du haut.
 export const earnTrust = (company, base, src) => changeTrust(company, base * (1 - standing(company).confidence / 110), src);
 export const earnVirtue = (company, base, src) => changeVirtue(company, base * (1 - standing(company).virtue / 110), src);

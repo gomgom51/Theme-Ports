@@ -66,7 +66,7 @@ export function selfRepairDaily(ship) {
 }
 
 // Bonus de confiance de la flotte récente et des contrats d'avenir (TECH_TRUST), chacun en ligne { src, value } :
-// la cible de confiance (sim/core.js) les ajoute et le rapport trimestriel les affiche tels quels.
+// la cible de confiance (sim/trust.js) les ajoute et le rapport trimestriel les affiche tels quels.
 export function techTrustBonuses(state, company) {
   const T = TECH_TRUST, year = 365 * HOURS_PER_DAY;
   let all = 0, recent = 0;
