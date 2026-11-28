@@ -3,6 +3,19 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.013 (bundle 13)
+
+### Bug fixes
+
+- **A small event restarted time while a ship was waiting for orders.** A discreet parcel delivered at the same
+  moment a ship became free played its little scene, and closing it set time running again with the ship still
+  idle at the quay.
+  - Cause: every scene or window that opened by itself restarted time when it closed, without checking for ships
+    waiting for orders.
+  - Guard: the scene queue now asks the same count as the auto-resume (`awaitingOrders` in `main.js`): with
+    auto-pause on, no window restarts time while any ship waits for orders; time restarts when the last one gets
+    them (or when you press play yourself). Ships under standing orders don't count, as before.
+
 ## v0.012 (bundle 12)
 
 ### New
