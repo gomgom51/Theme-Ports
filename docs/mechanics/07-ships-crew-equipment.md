@@ -61,6 +61,21 @@ intended grey/black-trade tool. `darkCapable`: only ships with `divers` or `cont
 - Buying: pay listing price, ship appears in that port; winter-port perk adds ice class; rivals
   notified (≤ once a month for used ships).
 
+## Ship auction (`sim/auction.js`, `ui/auction.js`, owner's design)
+
+Super rare (`AUCTION.chance` 0.3 %/day, about one a year, one at a time, within the open-opportunity cap `OPPS`). A
+ship with no owner in the game (seized by a port for unpaid dues, sold by court order after a foreign bankruptcy,
+abandoned, seized by a foreign bank: never another company's ship, owner's call) goes under the hammer at a quay:
+non-vintage type weighted `price^-0.3`, non-seasonal and non-embargoed port serving the type, age 5…life−6,
+condition 45–80 %. Value = `shipValue`; starting price 55 %, step 2.5 % (rounded to 10 k$); 2–4 outside bidders
+(`BIDDERS`), each with a hidden ceiling of 75–102 % of the value drawn at the announcement (saved). News and an
+`auction` note; the card (🏛) opens the auction room when clicked (`auctionDialog`): the ship, its value and what it
+would fetch resold at once (95 %, as `sellShip`), pros and cons, then bid by bid (`auctionBid`): bidders whose ceiling
+cannot follow drop out, the richest left outbids by one step; nobody left = sold, paid in cash, the ship is delivered at
+the quay in the stated condition (`createShip`, winter kit). The player can leave the room and come back before the
+date, or withdraw for good (`auctionQuit`, their last bid falls). Unsold to a player at the date: the best outside
+bidder wins (news). The AI does not take part. Ship name: `pickShipName`, registered as a name for translation.
+
 ## Broker cards (`ui/panels.js`, `ui/shiproles.js`)
 
 Each card (used and new) and each ship sheet lists the model's pros (+) and cons (−) as scales, no figures

@@ -60,3 +60,15 @@ const COMPANY_STYLES = {
 export function companyNameFor(city, flag, pick) {
   return pick(COMPANY_STYLES[REGION_OF_FLAG[flag] || 'fr']).replace('{c}', city);
 }
+
+// Négociants qui soldent un lot (sim/trade.js) : une maison de commerce tirée de la ville, dans le style du pays.
+const TRADER_STYLES = {
+  fr: ['Négoce {c}', '{c} Commerce'], en: ['{c} Trading', '{c} Commodities'], es: ['Comercial {c}', '{c} Mercantil'],
+  pt: ['Comercial {c}', '{c} Mercantil'], nord: ['{c} Handel', '{c} Handelshuis'], ru: ['{c} Torg', '{c} Snab'],
+  gr: ['{c} Emporiki', '{c} Trading'], it: ['Commercio {c}', '{c} Mercantile'], tr: ['{c} Ticaret', '{c} Pazarlama'],
+  ar: ['{c} Trading', 'Dar {c}'], fa: ['{c} Bazargani', '{c} Tejarat'], zh: ['{c} Maoyi', '{c} Shangmao'],
+  ja: ['{c} Shoji', '{c} Bussan'], ko: ['{c} Sangsa', '{c} Muyeok'], ms: ['{c} Dagang', '{c} Niaga'],
+};
+export function traderNameFor(city, flag, pick) {
+  return pick(TRADER_STYLES[REGION_OF_FLAG[flag] || 'fr']).replace('{c}', city);
+}

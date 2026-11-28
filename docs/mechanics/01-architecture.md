@@ -10,7 +10,7 @@ web/                     static site (no build step), also wrapped by android/ (
                          generated text around names (« à Le Havre » → « au Havre », « du Écume » → « de l'Écume »)
   js/sim/                pure simulation (no DOM) — everything in these docs
   js/data/               static data: ports, flags, ships, goods, clients, equipment, offices,
-                         sanctions (and port gangs), names (ship names by language, AI company names), zones;
+                         sanctions (and port gangs), names (ship names by language, AI company names, trading houses), zones;
                          generated: world.js, distances.js, countries.js
   js/ui/                 panels, map, scenes (pixel art), audio, saves, guide, credits
 tests/                   balance tools (node), see CLAUDE.md; saves.test.mjs + saves/ (released games must load)
@@ -56,10 +56,10 @@ applied, pending detention / bogus hold started, prospect resolved, queued `plan
 ### Order of one day (`daily`)
 
 ```
-dailyMarketUpdate → dailyEvents → dailyStorms → yardDaily (yard discount) → refreshContracts → refreshOffers (parcels)
+dailyMarketUpdate → dailyEvents (+ eventOpps: tenders / lots an event asks for) → dailyStorms → refreshContracts → refreshOffers (parcels)
 → dailyReceivables → clientsDaily → plotsDaily (also flushes queuedNotes) → takeoverDaily
-→ shadowDaily (blacklist) → iceDaily → darkDaily (aftermath, disasters) → tradeDaily (tenders, bargain lots)
-→ loansDaily → homeDaily (family rival, family contracts, shadow lender)
+→ shadowDaily (blacklist) → iceDaily → darkDaily (aftermath, disasters) → tradeDaily (tenders, bargain and dubious lots)
+→ loansDaily → auctionDaily (ship auction) → homeDaily (family rival, family contracts, shadow lender)
 → per ship: insurance premium, crew + equipment upkeep, opex (laid up: crew ×0.2, opex ×0.3), captain's fee (`ordersDaily`)
 → per company: debt interest, overdraft interest (20 %/yr), checkBank, AI: aiDaily,
    aiPlots (day%30==15), aiTakeover (day%30==20)
@@ -89,7 +89,7 @@ state = { version, seed, t (hours since 1 Jan 2027), rng (Rng state), nextId,
   ports: { port: { good: { ou, imp, stock } } },
   companies[], ships[], contracts[], used[] (broker), orders[] (new builds),
   storms[], canals{suez|panama}, strikes{port:until}, news[], payments[], receivables[],
-  offers[] (parcels), cases[] (customs bribe choices), plots[], bids[], tenders[], lots[], yardSale,
+  offers[] (parcels), cases[] (customs bribe choices), plots[], bids[], tenders[], lots[], dubiousLots[], auction,
   aftermath[], goodwill[], clients{id:{rel,downUntil,named}}, disasters{}, ice{}, iceSeason,
   oilCrisis, records{}, evil{}, familyRival{}, spills[], wrecks[], stats{}, marketHistory[],
   queuedNotes[], victoryClaimed, over }
@@ -149,10 +149,14 @@ The **important notifications** panel (rule 1) is `ui/alerts.js`: it recomputes 
 Each alert carries its full sentence (`text`, shown on hover) and a one-line `short` = [who, what with the key figure]
 that the panel lists, one row per alert sorted by urgency (owner's call: bare minimum). A new alert needs both.
 Opportunity cards (`ui/opps.js`) follow the same idea: three or four lines (deal, nearest able ship with its type and
-days to get there, deadline), buttons on the right, details unfolding on hover. At most 5 cards, open ones first and
-the soonest deadline on top, "+N autres" for the rest; every kind but prospecting leads can be hidden from its detail
-("Ne plus montrer…", saved in `company.mutedOpps`), "Tout réafficher" under the cards brings them back. Rivals'
-`lotCommit` / `lotSold` toasts show only for a lot whose card the viewer saw or that it is heading for.
+days to get there, deadline), buttons on the right, details unfolding on hover. They are the world news the player can
+act on (owner's call: city tenders, bargain lots, dubious lots, a ship auction, emergency aid, prospecting leads), only
+cards one of the player's ships can use, soonest deadline on top, × closes one. No "+N" and no muting (owner's call: it
+is the news of the world): instead the world never has more than `OPPS.max` (5) open at once (`openOpps` /
+`oppsFull` in `sim/trade.js`, read before any tender, lot, dubious lot, auction or disaster appears). Golden deals are
+never announced (owner's call: discovered at the port); the ship sheet plays the coin sound (`gold`,
+`sons/pieces-or.mp3`) and blinks the card the first time it shows (`goldenFirstSight`, `seenOpps['golden:id']`).
+Rivals' `lotCommit` / `lotSold` toasts show only for a lot whose card the viewer saw or that it is heading for.
 
 ## UI map (`web/js/ui`)
 
@@ -163,7 +167,8 @@ the soonest deadline on top, "+N autres" for the rest; every kind but prospectin
 | `panel-ship.js` | ship sheet: contracts list, trade (buy/sell, financing, tenders), departure with risk lines, voyage, crew, equipment, log |
 | `risk.js`, `piracy.js`, `shady.js`, `dark.js` | risk lines shown before decisions (rule 1) and decision dialogs |
 | `payment.js` | collection window (accept / contest, denounce / stay discreet) |
-| `opps.js` | persistent opportunity cards (golden deals incl. express, tenders, bargain lots, yard discounts, aid, prospecting leads) |
+| `opps.js` | persistent opportunity cards (tenders, bargain lots, dubious lots, ship auction, aid, prospecting leads) |
+| `auction.js` | the auction room opened by the auction card: the ship, its value and resale, bid by bid against outside buyers ([07](07-ships-crew-equipment.md)) |
 | `rivals.js`, `plots.js` | Rivals tab of the domination medal (takeover, attacks, parries), shady-deal UI (« La Mafia », EN "the underworld") |
 | `victory.js`, `codex.js`, `standing.js` | victory panel opened by the four medals under the side rail (`.vic-rail`, see [15](15-victories-honours.md)), trophies, victory guide, monthly trust/virtue summary |
 | `alerts.js` | important notifications panel |

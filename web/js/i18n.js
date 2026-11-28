@@ -94,6 +94,8 @@ export function registerGameNames(state) {
   const list = [];
   for (const c of state.companies || []) list.push(c.name, c.captain);
   for (const s of state.ships || []) list.push(s.name, s.captainName);
+  for (const l of state.lots || []) if (l.seller) list.push(l.seller); // négociants des lots soldés
+  if (state.auction) list.push(state.auction.name); // navire mis aux enchères
   registerNames(list);
 }
 let nameReCI = null;

@@ -16,7 +16,7 @@
 import { shadowHome, homeOf } from './home.js';
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { SHIP_TYPES, CREW_LEVELS } from '../data/ships.js';
-import { SHADY_PORTS, GANGS } from '../data/sanctions.js';
+import { SHADY_PORTS, gangName } from '../data/sanctions.js';
 import { book, news, changeReputation, changeVirtue, portName, shipLog, shipById, companyOf, costStat, removeShip, repCap, lastTrip } from './core.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import * as eco from './economy.js';
@@ -24,6 +24,7 @@ import { isEmbargoed, detectionChance } from './shady.js';
 import { onDarkDone, onStain, onDirty } from './honours.js';
 import { closedPort, crossesLine } from './shadow.js';
 import { money } from './format.js';
+import { oppsFull } from './trade.js';
 
 const D = HOURS_PER_DAY;
 const fail = (msg) => ({ ok: false, msg });
@@ -61,8 +62,6 @@ export const DARK_IDS = Object.keys(DARK_KINDS);
 // Port de l'ombre : les gangs de chez vous vous connaissent déjà.
 export const trustAt = (company, port) => Math.max(company?.trust?.[port] || 0, shadowHome(company, port) ? DARK.trust : 0);
 export const darkPort = (port) => isEmbargoed(port) && SHADY_PORTS.includes(port);
-// Le gang du port, toujours le même (data/sanctions.js), au milieu d'une phrase : « aux mains de la Brigade de Tsemes ».
-export const gangName = (port) => GANGS[port] || 'la pègre locale';
 export function addTrust(company, port) {
   if (!darkPort(port)) return;
   (company.trust ??= {})[port] = trustAt(company, port) + 1;
@@ -323,6 +322,7 @@ function charityContract(state, ctx, rng, to, charity) {
 export function disaster(state, ctx, rng, port, cause) {
   state.disasters ??= {};
   if (state.t - (state.disasters[port] ?? -1e9) < CHARITY.cooldown * D) return;
+  if (oppsFull(state)) return; // déjà assez d'opportunités ouvertes dans le monde (trade.js)
   state.disasters[port] = state.t;
   const charity = rng.pick(CHARITIES);
   let n = 0;

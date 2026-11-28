@@ -178,7 +178,7 @@ const STEPS = [
     done: () => false,
     show: () => {
       const el = shown($('[data-guide="opps"]'));
-      return el ? { el, text: 'Les opportunités : affaires en or ★, appels d\'offres des villes 📣, lots soldés 💰, chantiers à prix cassés 🔧, aide d\'urgence ❤ et pistes de démarchage 📋. Elles n\'apparaissent que si l\'un de vos navires peut en profiter, les plus pressées en tête. Survolez une carte pour le détail ; × la ferme, et un genre qui ne vous intéresse pas se masque.' } : 'skip';
+      return el ? { el, text: 'Les opportunités, les nouvelles du monde sur lesquelles agir : appels d\'offres des villes 📣, lots soldés 💰, lots louches 🕴, ventes aux enchères 🏛, aide d\'urgence ❤ et pistes de démarchage 📋. Jamais plus de cinq à la fois, les plus pressées en tête. Survolez une carte pour le détail ; × la ferme. Les affaires en or, elles, se découvrent au port.' } : 'skip';
     },
   },
   {

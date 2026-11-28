@@ -13,9 +13,11 @@ Per port, three categories with target open counts (`CONTRACT_DENSITY 0.75`):
 
 Missing slots are filled (each extra one at 60 % chance unless initial fill). Reserved offers
 (loyal partner, family, prospect) are **extra**, not counted against the pool (CLAUDE.md lesson).
-Expired untaken contracts are dropped. New golden deals are announced to humans: a card in the opportunities
-column when one of their ships can take it in time (`goldenReach`), and a toast with a sound only when a free ship
-(empty holds) is on site or less than a day away (`goldenNear`, `ui/opps.js`).
+Expired untaken contracts are dropped. Golden deals are never announced (owner's call: no card, no toast before
+being there): they are discovered on the ship sheet's Contracts tab at the port, where the first sight plays the coin
+sound (`gold`, a 1.6 s cut of the author's clip, `sons/pieces-or.mp3`) and blinks the card for 2.4 s
+(`goldenFirstSight` in `ui/panel-ship.js`, remembered in `company.seenOpps['golden:<id>']`). Express golden deals
+(`GOLDEN_EXPRESS`, a third of them) show an `⏰ express` tag with the minimum speed.
 
 ## `makeContract(state, ctx, rng, from, forType?, {regional, big})`
 

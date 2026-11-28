@@ -1,20 +1,22 @@
 // Cartes d'opportunité : restent à l'écran (en bas à gauche, au-dessus du classement) tant que
-// le joueur ne les ferme pas. Affaires en or, appels d'offres des villes, lots soldés, chantiers en
-// mal de commandes, missions d'aide d'urgence et pistes de démarchage. Construites à partir de l'état
-// de la partie : elles survivent à un chargement et montrent toujours les chiffres du moment (prise par
-// un concurrent, date limite…). Cinq cartes au plus, les plus pressées d'abord ; un genre se masque.
+// le joueur ne les ferme pas. Les nouvelles du monde sur lesquelles vous pouvez agir : appels d'offres des
+// villes, lots soldés, lots louches, ventes aux enchères, missions d'aide d'urgence, et vos pistes de
+// démarchage. Une affaire en or ne s'annonce pas : on la découvre au port (fiche du navire). Construites à
+// partir de l'état de la partie : elles survivent à un chargement et montrent toujours les chiffres du moment.
+// Le monde n'en ouvre pas plus de cinq à la fois (sim/trade.js OPPS), les plus pressées d'abord.
 import { PORTS } from '../data/ports.js';
 import { GOODS, isCleanGood } from '../data/goods.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import * as eco from '../sim/economy.js';
 import { portName, shipsOf } from '../sim/core.js';
-import { lotPlan, bestSources } from '../sim/intel.js';
-import { rank } from '../sim/crew.js';
+import { lotStory, dubiousStory, DUBIOUS } from '../sim/trade.js';
+import { auctionOpen, nextBid } from '../sim/auction.js';
 import { h, money, tonnes, date, days, pct } from './dom.js';
 import { etaOf } from './panel-ship.js';
 import { logoBadge } from './logos.js';
 import { localRect, viewport } from './scale.js';
 import { KEYS, readFlag, writeFlag } from './storage.js';
+import { auctionDialog } from './auction.js';
 
 const D = 24;
 const TAKEN_SHOWN = 3 * D; // « prise par … » reste affiché trois jours (ou jusqu'à fermeture)
@@ -34,58 +36,26 @@ function reachList(state, ctx, ships, port) {
   return ships.map((ship) => ({ ship, days: reachDays(state, ctx, ship, port) })).filter((r) => r.days != null).sort((a, b) => a.days - b.days);
 }
 
-// Vos navires qui peuvent prendre une affaire en or à temps (capables, et au port de départ
-// avant qu'elle expire), avec leur délai d'arrivée en jours.
-export function goldenReach(state, ctx, cid, c) {
-  const free = shipsFor(state, cid, c).filter((s) => !(s.status === 'port' && (s.cargo || s.dark))); // occupé par une autre cargaison
-  return reachList(state, ctx, free, c.from).filter((r) => state.t + r.days * D <= c.expires);
-}
-
-// Un navire libre (cales vides) sur place ou à moins d'un jour : seule une affaire en or aussi proche
-// mérite une alerte sonore ; les autres apparaissent sans bruit dans la colonne.
-const GOLDEN_ALERT_DAYS = 1;
-export function goldenNear(state, ctx, cid, c) {
-  return goldenReach(state, ctx, cid, c).some((r) => r.days <= GOLDEN_ALERT_DAYS && !r.ship.cargo && !r.ship.dark);
-}
 // Un appel d'offres que l'un de vos navires peut servir (une cale pour cette marchandise, et il entre
 // dans le port acheteur). Sinon, ni carte, ni alerte : « Aucun navire pour cette cargaison » ne sert à rien.
 export function tenderServable(state, cid, t) {
   return usable(state, cid).some((s) => eco.holdFor(s.type, t.good) && eco.fitsPort(t.port, s.type));
 }
-// Un lot soldé que l'un de vos navires peut charger (cale adaptée, terminal du port, tirant d'eau).
+// Un lot soldé ou louche que l'un de vos navires peut charger (cale adaptée, terminal du port, tirant d'eau).
 const lotFits = (s, l) => { const hold = eco.holdFor(s.type, l.good); return !!hold && eco.fitsPort(l.port, s.type) && eco.portHandles(l.port, hold); };
 export function lotServable(state, cid, l) {
   return usable(state, cid).some((s) => lotFits(s, l));
 }
-// Vos navires usés qui peuvent entrer dans le port du chantier, du plus usé au moins usé.
-function wornFor(state, cid, port) {
-  return usable(state, cid).filter((s) => s.condition < eco.YARD.worn && eco.fitsPort(port, s.type)).sort((a, b) => a.condition - b.condition);
-}
 
-// Genres d'opportunités qu'on peut masquer (une piste de démarchage, on l'a demandée : elle reste).
-const KIND_NAMES = { golden: 'les affaires en or', tender: 'les appels d\'offres', lot: 'les lots soldés', yard: 'les chantiers à prix cassés', aid: 'l\'aide d\'urgence' };
-const MAX_CARDS = 5;
 // Échéance d'une carte (pour mettre les plus pressées en tête).
-const deadlineOf = (o) => (o.kind === 'golden' ? o.c.expires : o.kind === 'tender' ? o.t.until : o.kind === 'lot' ? o.l.until : o.kind === 'yard' ? o.y.until
+const deadlineOf = (o) => (o.kind === 'tender' ? o.t.until : o.kind === 'lot' || o.kind === 'dubious' ? o.l.until : o.kind === 'auction' ? o.a.until
   : o.kind === 'lead' ? o.c.reservedUntil : Math.max(...o.list.map((c) => c.expires)));
 
-// Les opportunités du moment pour une compagnie (sans celles qu'elle a fermées). Affaires en or :
-// seulement celles annoncées en cours de partie, qu'un de vos navires peut prendre à temps.
+// Les opportunités du moment pour une compagnie (sans celles qu'elle a fermées).
 export function opportunities(state, ctx, cid) {
   const co = state.companies[cid];
   const dismissed = co?.dismissedOpps || {};
   const out = [];
-  for (const c of state.contracts) {
-    if (!c.golden || !c.announced) continue;
-    const key = `golden:${c.id}`;
-    if (dismissed[key] != null || (c.takenBy !== null && c.takenCo === cid)) continue;
-    const open = c.takenBy === null && c.expires > state.t;
-    if (open) {
-      const reach = goldenReach(state, ctx, cid, c);
-      if (reach.length) out.push({ key, kind: 'golden', c, open, reach });
-      else if (co.seenOpps?.[key] != null) out.push({ key, kind: 'golden', c, open, reach }); // déjà montrée : elle reste
-    } else if (state.t - (c.takenAt ?? state.t) <= TAKEN_SHOWN && co.seenOpps?.[key] != null) out.push({ key, kind: 'golden', c, open });
-  }
   const aid = new Map();
   for (const c of state.contracts) {
     if (!c.charity || c.takenBy !== null || c.expires <= state.t) continue;
@@ -117,12 +87,17 @@ export function opportunities(state, ctx, cid) {
     const open = l.left > 0 && l.until > state.t;
     if ((open && lotServable(state, cid, l)) || co.seenOpps?.[key] != null) out.push({ key, kind: 'lot', l, open });
   }
-  // Chantier en mal de commandes : seulement si l'un de vos navires est usé et peut y entrer.
-  const y = state.yardSale;
-  if (y && y.until > state.t && dismissed[`yard:${y.id}`] == null && wornFor(state, cid, y.port).length) out.push({ key: `yard:${y.id}`, kind: 'yard', y, open: true });
-  const muted = co?.mutedOpps || {};
-  // Les ouvertes d'abord, les plus pressées en tête ; les cartes « prise » ou « complet » ensuite.
-  return out.filter((o) => !muted[o.kind]).sort((a, b) => (a.open === false) - (b.open === false) || deadlineOf(a) - deadlineOf(b));
+  // Lots louches : de même (ils disparaissent dès qu'ils sont partis : rien dans les nouvelles).
+  for (const l of state.dubiousLots || []) {
+    const key = `dubious:${l.id}`;
+    if (dismissed[key] != null || !(l.left > 0 && l.until > state.t) || !lotServable(state, cid, l)) continue;
+    out.push({ key, kind: 'dubious', l, open: true });
+  }
+  // Vente aux enchères : pas besoin de navire, sauf si vous vous en êtes retiré.
+  const a = state.auction;
+  if (auctionOpen(state) && dismissed[`auction:${a.id}`] == null && !a.out.includes(cid)) out.push({ key: `auction:${a.id}`, kind: 'auction', a, open: true });
+  // Les ouvertes d'abord, les plus pressées en tête ; les cartes « complet » ensuite.
+  return out.sort((a, b) => (a.open === false) - (b.open === false) || deadlineOf(a) - deadlineOf(b));
 }
 
 // Vos navires capables de transporter cette cargaison (type de cale, capacité, tirant d'eau, vitesse).
@@ -154,33 +129,6 @@ function shipsMore(list) {
 const usable = (state, cid) => shipsOf(state, cid).filter((s) => s.status !== 'laidup' && !s.seized && !s.hijacked);
 
 // Chaque carte : { head, lines, actions, more } — more = le détail qui se déplie au survol.
-function goldenCard(app, o) {
-  const { state } = app;
-  const c = o.c, G = GOODS[c.good];
-  const reach = o.reach || [];
-  const look = () => {
-    const here = reach.find((r) => r.ship.status === 'port' && r.ship.port === c.from)?.ship;
-    if (here) { app.open('ship', here.id, 'contrats'); app.focusShip(here.id); } else { app.open('port', c.from); app.map.centerOn(PORTS[c.from].lon, PORTS[c.from].lat, Math.max(app.map.view.scale, 4)); }
-  };
-  // Express : navire rapide exigé, délai sans marge (qui la prend tard doit forcer l'allure).
-  const express = c.express ? h('span.tag.warn', { title: `Express : navire de ${String(c.minSpeed).replace('.', ',')} nœuds au moins, livraison avant le ${date(c.deadline, true)}.` }, '⏰ express') : null;
-  return {
-    head: [h('span.opp-icon', '★'), h('b', `${portName(c.from)} → ${portName(c.to)}`)],
-    lines: [
-      h('div.opp-body', [h('span', `${G.icon} ${tonnes(c.qty)}`), ' · ', h('b.pos', money(c.pay)), express ? ' ' : null, express]),
-      o.open ? shipsRow(reach, 'Aucun navire à temps') : null,
-      o.open ? untilLine(state, c.expires) : h('div.opp-until.neg', `Prise par ${state.companies[c.takenCo]?.name || 'un concurrent'}`),
-    ],
-    actions: o.open ? [h('button.btn.small', { onclick: look }, 'Voir')] : [],
-    more: o.open ? [
-      h('b', c.express ? 'Affaire en or express' : 'Affaire en or'), h('div', `${G.name} · ${tonnes(c.qty)} de ${portName(c.from)} à ${portName(c.to)}`),
-      c.express ? h('div', `⏰ Navire de ${String(c.minSpeed).replace('.', ',')} nœuds au moins ; livraison avant le ${date(c.deadline, true)}, sans marge : prise tard, il faudra forcer l'allure.`) : null,
-      h('div', isCleanGood(c.good) ? '🤝 Confiance et 💚 vertu si elle arrive à l\'heure (marchandise ni fossile ni polluante).' : '🤝 Confiance si elle arrive à l\'heure.'),
-      ...shipsMore(reach),
-    ] : null,
-  };
-}
-
 function aidCard(app, o) {
   const { state } = app;
   const cid = app.ui.activeCompany;
@@ -247,13 +195,6 @@ function tenderCard(app, o) {
   // Vos navires qui transportent cette marchandise, et leur délai jusqu'au port acheteur.
   const able = reachList(state, app.ctx, usable(state, cid).filter((s) => eco.holdFor(s.type, t.good) && eco.fitsPort(t.port, s.type)), t.port);
   const look = () => { app.form.good = t.good; app.open('markets', null, 'produits'); };
-  // Où acheter : le savoir des vieux briscards (niveau 2, comme sur la fiche du navire), pour le navire le
-  // plus proche qui l'a ; sinon les Marchés. Même estimation partout (sim/intel.js).
-  const wise = o.open ? able.find((r) => rank(r.ship, 'briscard') >= 2 && !r.ship.cargo && !r.ship.dark) : null;
-  const src = wise ? bestSources(state, app.ctx, cid, t.good, t.port, 1, { ship: wise.ship, arrival: rank(wise.ship, 'briscard') >= 3 })[0] : null;
-  const where = !wise ? h('div.muted', 'Où en acheter : voyez les Marchés (un équipage aux vieux briscards vous le dirait).')
-    : src ? h('div', [h('span', 'Où acheter :'), ' ', h('b', portName(src.port)), h('span', ` · ${money(src.unit)}/t · marge ${money(src.marginPerT)}/t · `), h('span.muted', ['🧭 ', h('span', { 'data-no-tr': '' }, wise.ship.name)])])
-      : h('div.muted', 'Les vieux briscards ne voient aucun port d\'achat à portée avant la date limite.');
   return {
     head: [h('span.opp-icon', '📣'), h('b', `${portName(t.port)} · ${G.icon} ${G.name}`)],
     lines: [
@@ -268,33 +209,40 @@ function tenderCard(app, o) {
     more: o.open ? [
       h('b', 'Appel d\'offres'),
       h('div', `${portName(t.port)} achète ${G.name.toLowerCase()} à ${money(t.unit)}/t, premier arrivé premier servi.`),
+      t.why ? h('div', `Pourquoi : ${t.why}.`) : null,
       ...t.commits.map((c) => h('div', [h('b', { 'data-no-tr': '' }, state.companies[c.company]?.name || '?'), ' ', h('span', `livrera ${tonnes(c.qty)} vers le ${date(c.eta, true)}`)])),
       t.commits.length ? h('div', `Libre après ces livraisons : ${tonnes(Math.max(0, t.left - committed))}`) : null,
-      h('div', isCleanGood(t.good) ? '🤝 Confiance et 💚 vertu à chaque livraison (marchandise ni fossile ni polluante).' : '🤝 Confiance à chaque livraison.'),
-      where,
+      h('div', t.need ? '🤝 Confiance et 💚 vertu à chaque livraison (la ville est dans le besoin).' : isCleanGood(t.good) ? '🤝 Confiance et 💚 vertu à chaque livraison (marchandise ni fossile ni polluante).' : '🤝 Confiance à chaque livraison.'),
       ...shipsMore(able),
     ] : null,
   };
 }
 
-// Lot soldé : un port vend sous le cours, premier arrivé premier servi. Le navire le plus proche peut y
-// aller avec la case « acheter le lot à l'arrivée » déjà cochée ; le détail donne les meilleurs débouchés.
+// Navires libres (cales vides) qui peuvent charger ce lot et arriver avant la fin, du plus proche au plus lointain.
+const lotReach = (state, ctx, cid, l) => reachList(state, ctx, usable(state, cid).filter((s) => lotFits(s, l) && !(s.status === 'port' && (s.cargo || s.dark))), l.port).filter((r) => state.t + r.days * D <= l.until);
+// Le bouton d'un lot : acheter (navire sur place), y aller (navire à quai ailleurs), ou voir le port.
+function lotGo(app, l, first, tickLot) {
+  const here = first && first.status === 'port' && first.port === l.port;
+  const go = () => {
+    if (here) app.open('ship', first.id, 'negoce');
+    else if (first && first.status === 'port') { app.form.dest[first.id] = l.port; if (tickLot) app.form.lotBuy[first.id] = l.id; app.open('ship', first.id, 'depart'); }
+    else app.open('port', l.port);
+    if (first) app.focusShip(first.id); else app.map.centerOn(PORTS[l.port].lon, PORTS[l.port].lat, Math.max(app.map.view.scale, 4));
+  };
+  return h('button.btn.small', { onclick: go }, here ? 'Acheter' : first && first.status === 'port' ? 'Y aller' : 'Port');
+}
+
+// Lot soldé : un négociant solde un petit lot sous le cours, premier arrivé premier servi. Le navire le plus
+// proche peut y aller avec la case « acheter le lot à l'arrivée » déjà cochée.
 function lotCard(app, o) {
   const { state, ctx } = app;
   const l = o.l, G = GOODS[l.good], cid = app.ui.activeCompany;
   const market = eco.buyPrice(state, l.port, l.good);
   const diff = Math.round(market - l.unit);
   const committed = l.commits.reduce((s, c) => s + c.qty, 0);
-  const able = o.open ? reachList(state, ctx, usable(state, cid).filter((s) => lotFits(s, l) && !(s.status === 'port' && (s.cargo || s.dark))), l.port).filter((r) => state.t + r.days * D <= l.until) : [];
+  const able = o.open ? lotReach(state, ctx, cid, l) : [];
   const first = able[0]?.ship;
   const here = first && first.status === 'port' && first.port === l.port;
-  const go = () => {
-    if (here) app.open('ship', first.id, 'negoce');
-    else if (first && first.status === 'port') { app.form.dest[first.id] = l.port; app.form.lotBuy[first.id] = l.id; app.open('ship', first.id, 'depart'); }
-    else app.open('port', l.port);
-    if (first) app.focusShip(first.id); else app.map.centerOn(PORTS[l.port].lon, PORTS[l.port].lat, Math.max(app.map.view.scale, 4));
-  };
-  const plan = o.open && first ? lotPlan(state, ctx, cid, l, 3, { arrival: true }) : null;
   return {
     head: [h('span.opp-icon', '💰'), h('b', `${portName(l.port)} · ${G.icon} ${G.name}`)],
     lines: [
@@ -303,49 +251,65 @@ function lotCard(app, o) {
       o.open ? shipsRow(able, 'Aucun navire à temps') : null,
       o.open ? untilLine(state, l.until) : h('div.opp-until.muted', l.left <= 0 ? 'Épuisé.' : 'Terminé.'),
     ],
-    actions: o.open ? [h('button.btn.small', { onclick: go }, here ? 'Acheter' : first && first.status === 'port' ? 'Y aller' : 'Port')] : [],
+    actions: o.open ? [lotGo(app, l, first, true)] : [],
     more: o.open ? [
       h('b', 'Lot soldé'),
-      h('div', `${portName(l.port)} solde ${G.name.toLowerCase()} à ${money(l.unit)}/t au lieu de ${money(market)}/t, premier arrivé premier servi. La revente se fait au cours.`),
+      h('div', `${lotStory(l)}.`),
+      h('div', `Un petit lot (${tonnes(l.qty)}), à ${money(l.unit)}/t au lieu de ${money(market)}/t : une aubaine pour un petit navire, premier arrivé premier servi. La revente se fait au cours.`),
+      h('div', `🤝 Confiance + : le lui acheter rend service.`),
       ...l.commits.map((c) => h('div', [h('b', { 'data-no-tr': '' }, state.companies[c.company]?.name || '?'), ' ', h('span', `viendra acheter ${tonnes(c.qty)} vers le ${date(c.eta, true)}`)])),
       l.commits.length ? h('div', `Libre après ces achats : ${tonnes(Math.max(0, l.left - committed))}`) : null,
-      plan?.outlets.length ? h('div.muted', [h('span', `Revente de ${tonnes(plan.qty)} avec le`), ' ', h('b', { 'data-no-tr': '' }, plan.ship.name), h('span', ' (trajet à vide compris) :')]) : null,
-      ...(plan?.outlets || []).map((x, i) => h('div.opp-ship-line', [`${i + 1}. `, h('b', portName(x.port)), ` · ${days(x.days)} · `, h('b', { class: x.net >= 0 ? 'pos' : 'neg' }, money(x.net, true))])),
       first && first.status === 'port' && !here ? h('div.muted', '« Y aller » coche « Acheter le lot soldé à l\'arrivée » au départ : le navire achète en arrivant, s\'il en reste.') : null,
       ...shipsMore(able),
     ] : null,
   };
 }
 
-// Chantier en mal de commandes : réparations à prix cassés quelques jours, pour vos navires usés.
-function yardCard(app, o) {
+// Lot louche : le gang du port écoule un petit lot sans papiers. L'achat se décide à quai (onglet Négoce) :
+// tel quel ou avec des papiers réécrits ; le risque et la sanction sont dits ici et avant la vente.
+function dubiousCard(app, o) {
   const { state, ctx } = app;
-  const y = o.y, cid = app.ui.activeCompany;
-  const worn = wornFor(state, cid, y.port);
-  const reach = new Map(reachList(state, ctx, worn, y.port).map((r) => [r.ship.id, r.days]));
-  const list = worn.filter((s) => reach.has(s.id) && state.t + reach.get(s.id) * D <= y.until);
-  const first = list[0];
-  const rc = first ? eco.repairCost(state, first, y.port, eco.YARD.worn) : null;
-  const go = () => {
-    if (first && first.status === 'port' && first.port === y.port) app.open('ship', first.id, 'escale');
-    else if (first && first.status === 'port' && !first.cargo?.contractId) { app.form.dest[first.id] = y.port; app.open('ship', first.id, 'depart'); }
-    else app.open('port', y.port);
-    if (first) app.focusShip(first.id); else app.map.centerOn(PORTS[y.port].lon, PORTS[y.port].lat, Math.max(app.map.view.scale, 4));
-  };
-  const line = (s) => h('div.opp-ship-line', ['🚢 ', h('b', { 'data-no-tr': '' }, s.name), ` · ${pct(s.condition)} · `, h('span', when(reach.get(s.id)))]);
+  const l = o.l, G = GOODS[l.good], cid = app.ui.activeCompany;
+  const market = eco.buyPrice(state, l.port, l.good);
+  const able = lotReach(state, ctx, cid, l);
+  const first = able[0]?.ship;
   return {
-    head: [h('span.opp-icon', '🔧'), h('b', `Chantier · ${portName(y.port)}`)],
+    head: [h('span.opp-icon', '🕴'), h('b', `${portName(l.port)} · ${G.icon} ${G.name}`)],
     lines: [
-      h('div.opp-body', [h('span', 'Réparations'), ' ', h('b.pos', `−${pct(y.cut * 100)}`)]),
-      first ? h('div.opp-ships', ['🚢 ', h('b', { 'data-no-tr': '' }, first.name), ` · ${pct(first.condition)} · `, h('span', when(reach.get(first.id))), list.length > 1 ? h('span.muted', ` +${list.length - 1}`) : null]) : h('div.opp-ships.muted', 'Aucun navire usé à temps'),
-      untilLine(state, y.until),
+      h('div.opp-body', [h('b.pos', `${money(l.unit)}/t`), ' ', h('span.pos', `(−${money(Math.max(0, Math.round(market - l.unit)))}/t)`), ' · ', h('span', tonnes(l.left)), ' · ', h('span.warn-text', 'sans papiers')]),
+      shipsRow(able, 'Aucun navire à temps'),
+      untilLine(state, l.until),
     ],
-    actions: [h('button.btn.small', { onclick: go }, first && first.status === 'port' && first.port !== y.port && !first.cargo?.contractId ? 'Y aller' : first?.port === y.port ? 'Voir' : 'Port')],
+    actions: [lotGo(app, l, first, false)],
     more: [
-      h('b', 'Chantier en mal de commandes'),
-      h('div', `Le chantier de ${portName(y.port)} répare ${pct(y.cut * 100)} moins cher jusqu'au ${date(y.until, true)}.`),
-      rc && rc.points > 0 ? h('div', [h('span', 'Le'), ' ', h('b', { 'data-no-tr': '' }, first.name), ' ', h('span', `passerait de ${pct(first.condition)} à ${pct(rc.to)} pour ${money(rc.cost)} au lieu de ${money(rc.cost / (1 - y.cut))}.`)]) : null,
-      ...(list.length > 1 ? [h('div.muted', 'Vos navires usés :'), ...list.slice(0, 4).map(line)] : []),
+      h('b', 'Lot louche'),
+      h('div', `À ${portName(l.port)}, ${dubiousStory(l)}.`),
+      h('div', '• Tel quel : ne se revend que dans un port louche.'),
+      h('div', `• Papiers réécrits (+${pct(DUBIOUS.papers * 100)}) : se vend partout, mais hors des ports louches la douane peut découvrir la fraude (risque selon le port, dit avant la vente).`),
+      h('div.warn-text', `Pris : marchandise saisie, amende de la moitié de sa valeur, 🤝 −${DUBIOUS.trust}, 💚 −${DUBIOUS.virtue}.`),
+      h('div.muted', 'Payé comptant, cales vides. Le choix se fait à quai, onglet Négoce.'),
+      ...shipsMore(able),
+    ],
+  };
+}
+
+// Vente aux enchères : un navire sans armateur, à quai ; les enchères s'ouvrent quand on clique.
+function auctionCard(app, o) {
+  const { state } = app;
+  const a = o.a, T = SHIP_TYPES[a.type];
+  return {
+    head: [h('span.opp-icon', '🏛'), h('b', `Enchères · ${portName(a.port)}`)],
+    lines: [
+      h('div.opp-body', [h('span', T.name), ' · ', h('span', `${Math.round(a.age)} ans`), ' · ', h('span', `état ${pct(a.condition)}`)]),
+      h('div.opp-ships', [h('span', a.leader ? 'Enchère en cours' : 'Mise à prix'), ' ', h('b', money(a.leader ? a.price : a.start)), h('span.muted', ` · valeur ≈ ${money(a.value)}`)]),
+      untilLine(state, a.until),
+    ],
+    actions: [h('button.btn.small', { onclick: () => auctionDialog(app) }, 'Enchérir')],
+    more: [
+      h('b', 'Vente aux enchères'),
+      h('div', [h('span', 'Le'), ' ', h('b', { 'data-no-tr': '' }, a.name), ' ', h('span', `(${T.name.toLowerCase()}), ${a.why}.`)]),
+      h('div', `Les enchères s'ouvrent quand vous cliquez : vous enchérissez palier par palier contre d'autres acheteurs, à partir de ${money(nextBid(a))}. Vous pouvez quitter la salle et revenir avant la date, ou vous retirer.`),
+      h('div.muted', 'Payé comptant, livré à quai dans l\'état annoncé.'),
     ],
   };
 }
@@ -354,7 +318,6 @@ function yardCard(app, o) {
 // sauter la colonne). Elle reste dépliée si la carte est redessinée pendant le survol.
 const OPEN_DELAY = 140;
 let openKey = null, openTimer = 0;
-let showAll = false; // « +N » : la colonne montre toutes les cartes jusqu'au prochain clic
 
 let lastKey = '';
 export function renderOpps(app) {
@@ -364,7 +327,7 @@ export function renderOpps(app) {
   if (app.mode !== 'game' || !state) { root.hidden = true; lastKey = ''; return; }
   const cid = app.ui.activeCompany;
   const list = opportunities(state, app.ctx, cid);
-  // Mémorise les cartes montrées (une affaire déjà vue reste affichée, et sa prise est signalée).
+  // Mémorise les cartes montrées (un appel d'offres ou un lot déjà vu reste affiché jusqu'au bout).
   const co = state.companies[cid];
   for (const o of list) (co.seenOpps ??= {})[o.key] ??= state.t;
   // Toute la hauteur entre le bandeau des nouvelles et le classement, à la largeur du classement.
@@ -375,27 +338,20 @@ export function renderOpps(app) {
   const tk = tkEl ? localRect(tkEl) : null;
   root.style.top = `${tk && tk.height ? Math.round(tk.bottom + 10) : 64}px`;
   root.style.width = `${Math.max(372, Math.round(r?.width || 0))}px`;
-  let collapsed = false;
-  collapsed = readFlag(KEYS.oppsCollapsed, false);
-  const muted = Object.keys(co.mutedOpps || {}).filter((k) => co.mutedOpps[k]);
-  const key = `${cid}|${collapsed}|${showAll}|${muted.join('+')}|${Math.floor(state.t / 6)}|` + list.map((o) => `${o.key}:${o.open ?? ''}:${o.c?.takenBy ?? ''}:${o.list?.length ?? ''}:${o.t ? `${o.t.left}/${o.t.commits.length}` : ''}${o.l ? `${o.l.left}/${o.l.commits.length}` : ''}`).join(',');
-  root.hidden = !list.length && !muted.length;
+  const collapsed = readFlag(KEYS.oppsCollapsed, false);
+  const key = `${cid}|${collapsed}|${Math.floor(state.t / 6)}|` + list.map((o) => `${o.key}:${o.open ?? ''}:${o.list?.length ?? ''}:${o.t ? `${o.t.left}/${o.t.commits.length}` : ''}${o.l ? `${o.l.left}/${o.l.commits?.length ?? 0}` : ''}${o.a ? `${o.a.price}` : ''}`).join(',');
+  root.hidden = !list.length;
   if (key === lastKey) return;
   lastKey = key;
-  if (!list.length && !muted.length) { root.replaceChildren(); return; }
+  if (!list.length) { root.replaceChildren(); return; }
   const redraw = () => { lastKey = ''; renderOpps(app); };
   const toggle = () => { writeFlag(KEYS.oppsCollapsed, !collapsed); redraw(); };
   const dismiss = (k) => { (co.dismissedOpps ??= {})[k] = state.t; redraw(); };
-  // Masquer un genre (sauvegardé avec la compagnie) ; « Tout réafficher » en bas de la colonne.
-  const mute = (kind) => { (co.mutedOpps ??= {})[kind] = true; redraw(); };
-  const unmute = () => { co.mutedOpps = {}; redraw(); };
-  const shown = showAll ? list : list.slice(0, MAX_CARDS);
-  const hiddenN = list.length - shown.length;
+  const CARDS = { tender: tenderCard, lot: lotCard, dubious: dubiousCard, auction: auctionCard, lead: leadCard, aid: aidCard };
   root.replaceChildren(
     h('button.opps-toggle', { type: 'button', 'data-guide': 'opps', 'aria-expanded': collapsed ? 'false' : 'true', onclick: toggle }, [h('span', `Opportunités (${list.length})`), ' ', h('span', collapsed ? '▴' : '▾')]),
-    ...(collapsed ? [] : shown.map((o) => {
-      const k = o.kind === 'golden' ? goldenCard(app, o) : o.kind === 'tender' ? tenderCard(app, o) : o.kind === 'lot' ? lotCard(app, o) : o.kind === 'yard' ? yardCard(app, o) : o.kind === 'lead' ? leadCard(app, o) : aidCard(app, o);
-      if (k.more && KIND_NAMES[o.kind]) k.more.push(h('button.opp-mute', { type: 'button', onclick: () => mute(o.kind) }, `Ne plus montrer ${KIND_NAMES[o.kind]}`));
+    ...(collapsed ? [] : list.map((o) => {
+      const k = CARDS[o.kind](app, o);
       const card = h('div.opp', { class: `${o.kind}${o.open === false ? ' gone' : ''}${k.more && openKey === o.key ? ' open' : ''}` }, [
         h('div.opp-main', [h('div.opp-head', k.head), ...k.lines.filter(Boolean)]),
         h('div.opp-side', [h('button.opp-close', { type: 'button', 'aria-label': 'Fermer', title: 'Fermer', onclick: () => dismiss(o.key) }, '×'), ...k.actions]),
@@ -407,10 +363,6 @@ export function renderOpps(app) {
       }
       return card;
     })),
-    ...(collapsed ? [] : [
-      hiddenN > 0 || showAll && list.length > MAX_CARDS ? h('button.opps-more', { type: 'button', onclick: () => { showAll = !showAll; redraw(); } }, showAll ? 'Moins' : `+${hiddenN} autres`) : null,
-      muted.length ? h('button.opps-more.muted', { type: 'button', onclick: unmute }, muted.length > 1 ? `${muted.length} genres masqués · Tout réafficher` : '1 genre masqué · Tout réafficher') : null,
-    ].filter(Boolean)),
   );
 }
 

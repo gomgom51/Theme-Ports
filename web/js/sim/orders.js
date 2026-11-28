@@ -198,6 +198,8 @@ function lineStep(state, ctx, ship, o, call) {
   if (!canLine(ship)) { call('l\'équipage ne remplit plus les conditions de la ligne'); return; }
   const other = here === o.a ? o.b : here === o.b ? o.a : null;
   if (!other) { call(`le navire n'est à aucun des deux ports de la ligne (${portName(o.a)}, ${portName(o.b)})`); return; }
+  // Marchandise louche à bord : jamais vendue sous ordres (règle n° 1 : le risque se décide à la main).
+  if (ship.cargo?.dubious) { call('marchandise louche à bord : à vous de choisir où la vendre'); return; }
   // Marchandise de la ligne à bord : on la vend ici (le navire décharge, puis reprend la ligne).
   if (ship.cargo && !ship.cargo.contractId) {
     if (here === o.trade?.at) { if (!sail(state, ctx, ship, other, o.speed, call)) return; return; } // achetée ici, départ raté : on repart
@@ -296,7 +298,8 @@ function captainStep(state, ctx, ship, o, call) {
   }
   // Entretien : le chantier d'ici, sinon le plus proche si le navire est très usé.
   if (repairHere(state, ship, L.repairBelow, call)) return;
-  // Marchandise à bord : vendre ici, ou là où elle se vend mieux.
+  // Marchandise à bord : vendre ici, ou là où elle se vend mieux (une marchandise louche : à vous de choisir).
+  if (ship.cargo?.dubious) { call('marchandise louche à bord : à vous de choisir où la vendre'); return; }
   if (ship.cargo) {
     const best = bestOutlet(state, ctx, ship, { avoidEmbargo: !L.embargo, skip: (p, trip) => !routeOk(p, trip) });
     if (best.port !== here) { sail(state, ctx, ship, best.port, T.speed, call); return; }

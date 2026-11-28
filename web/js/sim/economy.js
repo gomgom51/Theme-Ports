@@ -6,9 +6,8 @@ import { SHIP_TYPES, CREW_DAY_COST, CREW_LEVELS } from '../data/ships.js';
 import { CLIENTS } from '../data/clients.js';
 import { clientRel, clientDown, clientDemand, reserveFor, RESERVE_DAYS, RESERVE_BONUS } from './clients.js';
 import { EMBARGOED } from '../data/sanctions.js';
-import { clamp, HOURS_PER_DAY, formatDate } from './util.js';
+import { clamp, HOURS_PER_DAY } from './util.js';
 import { isSeasonal, iceOpen, iceRisk, ICE, ICE_SHIP } from './ice.js';
-import { money, num } from './format.js';
 
 export const FUEL_BASE = 620;          // $/t de fuel quand le cours des raffinés est à 1
 export const HOLD_TYPES = ['vrac', 'liquide', 'divers', 'conteneurs', 'chimique', 'gpl', 'gnl', 'vehicules', 'frigo', 'lourd'];
@@ -183,17 +182,10 @@ export function repairCost(state, ship, p, target) {
   const T = SHIP_TYPES[ship.type];
   // Les dégâts profonds coûtent plus cher que l'entretien courant.
   const depthFactor = 1 + (100 - ship.condition) / 120;
-  const cut = yardCut(state, p); // chantier en mal de commandes : prix cassés quelques jours
-  const cost = points * T.price * 1e6 * 0.0011 * depthFactor * REPAIR_FACTOR[P.repair] * repairIndex(state) * (1 - cut);
+  const cost = points * T.price * 1e6 * 0.0011 * depthFactor * REPAIR_FACTOR[P.repair] * repairIndex(state);
   const days = points * 0.12 * (P.repair === 3 ? 0.8 : 1);
-  return { to, points, cost, hours: Math.ceil(days * HOURS_PER_DAY), cut };
+  return { to, points, cost, hours: Math.ceil(days * HOURS_PER_DAY) };
 }
-
-// Chantier en mal de commandes (opportunité) : un grand chantier (réparations de niveau 2 ou plus, hors
-// pays sous embargo et ports pris par les glaces) baisse ses prix quelques jours. Un seul à la fois ;
-// tirage quotidien dans events.js (yardDaily), remise lue ici par tous les devis de réparation.
-export const YARD = { chance: 0.035, cut: [0.25, 0.4], days: [10, 16], worn: 85 };
-export const yardCut = (state, p) => (state.yardSale && state.yardSale.port === p && state.yardSale.until > state.t ? state.yardSale.cut : 0);
 
 // ---------- Navires ----------
 export const ageYears = (state, ship) => (state.t - ship.builtT) / (HOURS_PER_DAY * 365);
@@ -435,17 +427,9 @@ export function makeContract(state, ctx, rng, from, forType = null, { regional =
 export const GOLDEN_CHANCE = 0.03;
 // Affaire en or express (un tiers environ) : le chargeur exige un navire plus rapide que celui de référence
 // et un délai sans marge (le voyage du navire de référence, plus 3 jours : qui la prend tard doit forcer
-// l'allure), et paie encore un peu plus. Vitesse exigée et délai montrés sur la carte (⏰).
+// l'allure), et paie encore un peu plus. Vitesse exigée et délai montrés sur le contrat (⏰). Une affaire en or ne
+// s'annonce pas : on la découvre au port, sur la fiche du navire (son de pièces, offre qui clignote).
 export const GOLDEN_EXPRESS = { share: 0.33, speed: 1.04, deadline: [1.0, 3], pay: 1.15 };
-// Une affaire en or s'annonce à toutes les compagnies humaines, avec sa date limite : on peut y
-// envoyer un navire d'ailleurs, à condition d'arriver avant qu'elle expire ou qu'un autre la prenne.
-function announceGolden(state, c) {
-  for (const co of state.companies) {
-    if (!co.human || co.bankrupt) continue;
-    const ship = state.ships.find((s) => s.owner === co.id && s.status === 'port' && s.port === c.from);
-    (state.queuedNotes ??= []).push({ kind: 'golden', company: co.id, shipId: ship?.id ?? null, contractId: c.id, port: c.from, text: `Affaire en or à ${PORTS[c.from].name} : ${money(c.pay)} pour ${num(c.qty)} t de ${GOODS[c.good].name.toLowerCase()} vers ${PORTS[c.to].name}. Offre valable jusqu'au ${formatDate(c.expires, true)}.` });
-  }
-}
 export function refreshContracts(state, ctx, rng, fill = false) {
   state.contracts = state.contracts.filter((c) => c.takenBy !== null || c.expires > state.t);
   // Contrats ouverts par port et par catégorie, comptés en une seule passe.
@@ -463,7 +447,7 @@ export function refreshContracts(state, ctx, rng, fill = false) {
       for (let k = 0; k < target - open; k++) {
         if (!fill && k > 0 && !rng.chance(0.6)) break;
         const c = makeContract(state, ctx, rng, p, null, { regional: kind === 'regional', big: kind === 'big' });
-        if (c) { if (c.golden && !fill) c.announced = true; state.contracts.push(c); if (c.announced) announceGolden(state, c); }
+        if (c) state.contracts.push(c);
       }
     }
   }

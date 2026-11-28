@@ -3,7 +3,8 @@
 import { homeOf } from '../sim/home.js';
 import { portName, shipById, repCap } from '../sim/core.js';
 import * as eco from '../sim/economy.js';
-import { DARK, DARK_KINDS, acceptDark, refuseDark, refusalRisk, resolveSeized, darkDetect, grudgeAt, gangName } from '../sim/dark.js';
+import { DARK, DARK_KINDS, acceptDark, refuseDark, refusalRisk, resolveSeized, darkDetect, grudgeAt } from '../sim/dark.js';
+import { gangName } from '../data/sanctions.js';
 import { h, money, num, date, dialog, confirmBox, toast, pctOf } from './dom.js';
 import { riskWords } from './shady.js';
 import { crewHint } from './risk.js';

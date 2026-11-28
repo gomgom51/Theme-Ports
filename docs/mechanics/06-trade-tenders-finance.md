@@ -1,7 +1,7 @@
 # 06 · Trading, city tenders, cargo loans
 
 Files: `actions.quoteBuy/buyCargo/quoteSale/sellCargo`, `sim/trade.js`, `sim/intel.js`,
-price model in [04](04-economy-market.md). UI: trade tab of `ui/panel-ship.js`, tender and bargain-lot cards in `ui/opps.js`.
+price model in [04](04-economy-market.md). UI: trade tab of `ui/panel-ship.js` (dubious lots too), tender, lot and dubious-lot cards in `ui/opps.js`.
 Quantity: one slider per good (`tradeSlider`), 100 t to a full hold (or the stock); the track shows how far cash,
 a cargo loan (best of this port's merchants and the best destination's buyers) and the bank go, grey beyond
 (Buy disabled with the reason). Profit at the best destination follows the slider; shortcuts Max in cash, Max
@@ -32,6 +32,14 @@ embargo taint, honours `onTradeSale`, oil virtue loss, unloading time.
 
 Taint on embargo trade happens on buy, on sell, and on contract load/delivery.
 
+## Open-opportunity cap (`OPPS`, owner's call)
+
+The world never has more than `OPPS.max` = 5 opportunities open at once: live tenders + bargain lots + dubious lots
++ the open auction + emergency-aid groups (one per disaster: `to:charity.t`), prospecting leads excluded
+(`openOpps`, `oppsFull`). When it is full, no tender, lot, dubious lot, auction or disaster appears (each roll is
+skipped), and an event's asks are cut short (only what was created is announced). It replaces "+N" and muting in the
+column (owner's call: the column is the news of the world).
+
 ## City tenders (`TENDER`, `tradeDaily`)
 
 - 9 %/day chance of a new one (≤ 3 open; it was 14 % and 4 before bargain lots, owner's call: fewer buying
@@ -48,19 +56,31 @@ Taint on embargo trade happens on buy, on sell, and on contract load/delivery.
   left − every *other* ship's commitment (own fleet included), so two ships don't chase the same lot.
   Commitments are dropped daily if the ship no longer heads there with the good.
 - Closed tenders stay visible 5 days.
-- Card detail "where to buy": the nearest able ship with the Vieux briscards skill at rank 2 or more names its best
-  source (`bestSources`, prices on arrival from rank 3), as on its ship sheet; without one, "see the Markets".
+- **A reason** (owner's design): each tender carries `why` and `thanks` drawn from `TENDER_WHY` per good (a mill
+  restocking, a bridge being built…), said in the announcement and on the card ("Pourquoi : …"). A few reasons are a
+  city in need (`need`: flour reserves at their lowest, flooded districts, empty markets after a storm; clean goods
+  only). Serving one brings the city's thanks once per company and tender (`t.thanked`): news "X remercie Y : …" and a
+  `thanks` note (toast; for a city in need, the aid quay scene titled "X vous remercie"), and a city in need adds
+  `VIRTUE_SOURCES.tenderNeed` virtue on top of the usual trust and clean-goods virtue.
+- An event can force tenders (`eventOpps`, see [10](10-world-events.md)): a shortage opens tenders for that good with
+  the event's own reason, beyond `TENDER.max` but within `OPPS`.
+- No "where to buy" line on the card (owner's call: the player searches; crew skills will cover it).
 
 ## Bargain lots (`LOT`, `lotsDaily`)
 
-The reverse of a tender, at lower stakes (owner's design): an exporting port sells off a lot below market.
-Easier than a tender (no source to find, every importer is an outlet), so it pays less.
+The reverse of a tender, at lower stakes (owner's design): a trading company of an exporting port sells off a small
+lot below market. A godsend for a small ship, of little interest to a big one (owner's call). Easier than a tender (no
+source to find, every importer is an outlet).
 - 8 %/day chance of a new one (≤ 3 open). Random port, not embargoed, not seasonal; good = one it exports
-  (weighted by export intensity); no oil during the refinery crisis.
-- Unit price = buy price × `clamp(1 − spread × U(0.3, 0.6), 0.88, 0.97)`: half a tender's premium, following
-  each good's natural spread like tenders. Resale is at market price: trading keeps its risk.
-- Qty = lot × U(0.4, 1.0), clamp 1 000–80 000 t; duration 10–18 days. Always in the news; card, bell and rivals'
-  toasts only for a company with a ship that can load it there (`lotServable`, `ui/opps.js`).
+  (weighted by export intensity), never crude or LNG (`LOT.never`); no oil during the refinery crisis.
+- Seller and story: a trading house named after the city in the flag's language (`traderNameFor`, `TRADER_STYLES` in
+  `data/names.js`: « Négoce Marseille », « Santos Mercantil »…) with a reason (`lotStory`: surplus before stocktaking,
+  cancelled order, debts, warehouse closing; a record harvest when an event brings it). Buying it does the seller a
+  favour: `LOT.trust` trust per purchase (`takeLot`).
+- Unit price = buy price × `clamp(1 − spread × U(0.6, 1.0), 0.80, 0.94)`, following each good's natural spread like
+  tenders. Resale is at market price: trading keeps its risk.
+- Qty = lot × U(0.15, 0.4) rounded to 500 t, clamp 1 000–8 000 t; duration 10–18 days. Always in the news; card, bell
+  and rivals' toasts only for a company with a ship that can load it there (`lotServable`, `ui/opps.js`).
 - **First come, first served**: purchases reduce `left` (`takeLot`). A ship whose player ticked "Acheter le lot
   soldé à l'arrivée" on the Set sail tab (`ship.lotBuy`, `setLotBuy`) **commits** at departure (`commitLot` in
   `depart` and `launch`), announced once with its ETA; `lotRoom(lot, shipId)` = left − other ships' commitments.
@@ -71,6 +91,24 @@ Easier than a tender (no source to find, every importer is an outlet), so it pay
 - AI: an idle ship with a trade budget may reposition to a lot it can reach in time (weight like two contracts),
   committing on departure; at the port its trade options price the lot through `quoteBuy`.
 - Knobs: `LOT` in `trade.js`.
+
+## Dubious lots (`DUBIOUS`, `lotsDaily`, owner's design)
+
+In a shady port (`SHADY_PORTS`, Marseille included), the local gang sells off a small lot with no papers, well below
+market (`dubiousStory`: a seized cargo, a damaged warehouse, goods diverted at sea, "fallen off a lorry").
+- 2.5 %/day, one open at a time, within `OPPS`; never in the news (discreet), a `dubious` note and card only for a
+  company with a ship that can load it there. Price = market × `clamp(1 − spread × U(1.2, 2.0), 0.6, 0.85)`;
+  qty = lot × U(0.15, 0.4), 1 000–6 000 t; 6–12 days. Kept in `state.dubiousLots`, never in `lotAt`, `buyableStock`,
+  the AI or a captain's choices.
+- Bought on the ship sheet's Trade tab (`buyDubious`), in cash, empty holds, `min(dwt, left)`, two ways:
+  **as is** (`cargo.dubious = 'raw'`): only sells in a shady port (`dubiousSellable`; sell button hidden elsewhere,
+  outlets list shady ports only); **rewritten papers** (`'papers'`, +`DUBIOUS.papers` 12 % on the lot price): sells
+  anywhere, but outside shady ports customs may uncover the fraud at the sale, risk = `DUBIOUS.check` 0.6 × the flag's
+  `customsLevel` (≈ 5 % lax to 21 % strict; 0 in a shady port).
+- Rule 1: the buy card shows the range (lax to strict) and the penalty; the cargo card, each outlet (`douane : …`)
+  and the sale confirmation show the risk here (`riskWords`, precise with a better crew). Caught (`sellDubious`):
+  cargo seized, fine = half its market value (`sinistres`, `costStat('douane')`), trust −3, virtue −4, news.
+- A ship under standing orders with dubious cargo calls instead of choosing where to sell (`orders.js`).
 ## Cargo loans (`FINANCE`)
 
 The cargo is the collateral. Lender = origin port traders (`source: 'origin'`) or destination buyers
@@ -98,7 +136,8 @@ owed(t) = amount × (1 + rate × max(1, days)/365)                 (simple inter
 
 ## Intel estimates (`sim/intel.js`)
 
-One estimator shared by the Vieux briscards advice, the Set sail list (veteran crew) and the opportunity cards,
+One estimator shared by the Vieux briscards advice and the Set sail list (veteran crew; the opportunity cards show no
+source or outlet, owner's call),
 so the numbers agree. Costs as a voyage estimate (fuel, port and canal fees, fixed costs over sea and handling time),
 distances from the tables (`legEstimate`). A ship is free where it is, or at its arrival port (`freeAt`).
 - `contractOffers(state, ctx, ship)`: every contract it can reach and take (`checkContract` at the loading port),
@@ -106,10 +145,7 @@ distances from the tables (`legEstimate`). A ship is free where it is, or at its
 - `bestSources(state, ctx, cid, good, port, n, { ship, arrival })` → `{ port, ship, unit, sell, toSource, days, qty,
   marginPerT, profit, perDay }`, closest first: where to buy a good to deliver to `port` (its tender price if any).
   Without `ship`, the company's closest empty ship for each source.
-- `bestOutlets(state, ctx, ship, good, qty, n, { arrival, at })` → `{ port, unit, days, net, perDay, tender }`;
-  `at: { port, wait }` buys elsewhere than where the ship is free (a bargain lot).
-- `lotPlan(state, ctx, cid, lot, n, opts)` → `{ ship, toLot, qty, outlets }`: the company's closest empty ship that
-  reaches the lot in time, and its best outlets with the empty run to the lot counted.
+- `bestOutlets(state, ctx, ship, good, qty, n, { arrival })` → `{ port, unit, days, net, perDay, tender }`.
 - `tenderLeads`, `bestOpportunity` (contract, tender, trade from here; by profit per day).
 Purchase prices (`buyUnit`) price an open bargain lot like `quoteBuy` does (its part at the lot price, if still
 open on arrival), and source stocks count it (`buyableStock`).

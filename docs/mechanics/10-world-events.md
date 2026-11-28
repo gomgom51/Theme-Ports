@@ -17,6 +17,16 @@ refinery breakdown → restart (14–30 d), drought → rains (60–120 d), stee
 closure keeps its cause (`canals.suez.why`) and reopens with the matching story (`SUEZ_CAUSES`). After an event freight is clamped
 to `FREIGHT_MIN/MAX` and cycle to ±0.45. Each event returns a title/text for news and a scene id.
 
+**What it means for you** (owner's request): every event also returns `you`, one sentence on what it changes for the
+player (good or bad to carry, buy or sell: "les céréales à bord se revendent plus cher, mais en acheter coûte plus ;
+le fret vrac paie un peu moins."), shown after "Pour vous :" in the news, the event scene (`.scene-you`) and the toast.
+
+**Shortages and surpluses bring opportunities** (`asks` on an event, `eventOpps` in `trade.js`): a drought opens two
+cereal tenders ("la sécheresse a vidé les silos", a city in need), a steel spike one steel tender, a refinery
+breakdown one refined-products tender, a record harvest two cereal bargain lots ("silos pleins"). Forced past
+`TENDER.max` / `LOT.max` but within the open cap `OPPS`; the ports actually opened are added to `you`
+("Appels d'offres : …", "Lots soldés : …"). Serving such a tender brings the city's thanks ([06](06-trade-tenders-finance.md)).
+
 | id | weight | Effect |
 |---|---|---|
 | petrole_hausse | 3 | crude ×1.2–1.45, refined follows ×0.85 of the move |
@@ -50,7 +60,8 @@ also avoids oil (`VIRTUOUS_OIL_PENALTY`).
   typhoon no longer strikes Vladivostok as a disaster.
 - 2–3 aid contracts to that port from size ≥ 3 non-ice ports within 4 500 nm, cereals /
   manufactures / refined, ships ≤ 60 000 dwt, **paid 45 % of cost**, urgent, `minRep 0`, expire in 6 days.
-  Announced in news and as opportunity cards.
+  Announced in news and as opportunity cards. No new disaster while the open-opportunity cap is reached
+  (`oppsFull`, [06](06-trade-tenders-finance.md)).
 - On-time delivery: virtue +6 (`CHARITY.rep`), "Main tendue" deed counter, good press. Late: no virtue.
 - AI: only the virtuous leaning values aid (rep × 300 k$ in its scoring).
 
@@ -77,8 +88,13 @@ a warning or an opportunity card:
    (`data/names.js`).
 4. **Actors stay in character.** Who may do what is filtered where the actor is picked: image-minded shippers
    never touch sanctioned ports (`makeContract`). Each shady port has one invented gang, always the same
-   (`GANGS` in `data/sanctions.js`, `gangName` in `dark.js`), named in offers, grudges, seizures and the news.
+   (`GANGS` and `gangName` in `data/sanctions.js`), named in offers, grudges, seizures, dubious lots and the news.
+   Marseille's is « Hauts l'un pique » (owner's name, kept as is in English).
 5. **Every story ends.** Anything that holds a ship, a port or a market (hijack, seizure, strike, canal closure,
-   crisis, yard discount) announces its end in the news; a story event without one declares `after`.
+   crisis) announces its end in the news; a story event without one declares `after`. A tender that has a reason
+   ends with the city's thanks.
 6. **Alerts only when you can act.** A sound or toast for an opportunity only when one of your ships can use it
-   (`goldenNear`, `tenderServable`); the rest goes to the news or quietly to the opportunities column.
+   (`tenderServable`, `lotServable`); the rest goes to the news or quietly to the opportunities column. Golden deals
+   are never announced: found at the port (coin sound and blink on first sight).
+7. **Say what it means.** An event that moves a price says in `you` whether it is good or bad for the player, and a
+   shortage it describes shows up as tenders (with the event's reason), not just a price.

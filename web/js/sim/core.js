@@ -155,7 +155,7 @@ export const STANDING = { cleanMonthly: 2.5, cleanDays: 180, forgiveTo: 50, forg
 //                au-dessus de slowStart, et proportionnel aux jours de mer jusqu'à slowDays.
 //  oil         : perte à chaque départ chargé de pétrole (contrat ou négoce, une fois par cargaison), × (oilFloor + vertu / 100) : elle mord
 //                tant que l'image est bonne, moins quand on est déjà connu comme transporteur de pétrole.
-export const VIRTUE_SOURCES = { useful: 0.8, opportunity: 2, tenderTrust: 1.5, slow: 1.2, slowStart: 0.95, slowFull: 0.75, slowDays: 10, oil: 1, oilFloor: 0.2 };
+export const VIRTUE_SOURCES = { useful: 0.8, opportunity: 2, tenderTrust: 1.5, tenderNeed: 1, slow: 1.2, slowStart: 0.95, slowFull: 0.75, slowDays: 10, oil: 1, oilFloor: 0.2 };
 export const oilVirtueLoss = (company) => VIRTUE_SOURCES.oil * (VIRTUE_SOURCES.oilFloor + standing(company).virtue / 100);
 const deedBonus = (company) => Math.min(5, Object.keys(company.hon?.deeds || {}).length);
 // L'infamie (affaires noires) abaisse pour toujours les deux plafonds : c'est le prix des affaires noires.
@@ -222,10 +222,10 @@ export function changeReputation(company, delta, src) {
 // Laquelle des deux retient la réputation (pour l'expliquer au joueur).
 export const repLimit = (company) => (standing(company).virtue < company.confidence ? 'virtue' : company.confidence < company.virtue ? 'trust' : null);
 
-// Un nom libre : porté par aucun navire ni aucune annonce du courtier, dans la langue du pavillon `flag`
-// (armateur, ou port de l'annonce) ; sinon un nom français, puis un nom numéroté.
+// Un nom libre : porté par aucun navire ni aucune annonce du courtier (ni le navire mis aux enchères), dans la
+// langue du pavillon `flag` (armateur, ou port de l'annonce) ; sinon un nom français, puis un nom numéroté.
 export function pickShipName(state, rng, flag = null) {
-  const used = new Set([...state.ships.map((s) => s.name), ...(state.used || []).map((l) => l.name)]);
+  const used = new Set([...state.ships.map((s) => s.name), ...(state.used || []).map((l) => l.name), state.auction?.name]);
   for (const pool of [shipNamePool(flag), SHIP_NAMES]) {
     const free = pool.filter((n) => !used.has(n));
     if (free.length) return rng.pick(free);

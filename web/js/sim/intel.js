@@ -140,9 +140,9 @@ export function bestSources(state, ctx, cid, good, port, n = 3, opts = {}) {
 
 // Meilleurs débouchés pour `qty` t d'une marchandise achetée au port où se trouve le navire, achat compris :
 // n ports, du plus rentable au moins rentable. Chaque entrée : { port, unit (vente, $/t), days, net, tender (t
-// payées au prix de l'appel d'offres) }. opts.at : { port, wait } pour acheter ailleurs (un lot soldé).
+// payées au prix de l'appel d'offres) }.
 export function bestOutlets(state, ctx, ship, good, qty, n = 3, opts = {}) {
-  const at = opts.at || freeAt(state, ship);
+  const at = freeAt(state, ship);
   const hold = eco.holdFor(ship.type, good);
   if (!at || !hold || qty < 100) return [];
   const company = state.companies[ship.owner];
@@ -180,30 +180,6 @@ export function tenderLeads(state, ctx, ship, opts = {}) {
     out.push({ tender: t, sources, rivals, room: tenderRoom(t, ship.id), dwt: T.dwt });
   }
   return out;
-}
-
-// Lot soldé : le navire de la compagnie `cid` le plus proche qui peut aller l'acheter à temps (cales vides,
-// cale adaptée, port accessible), et ses meilleurs débouchés (n), trajet à vide jusqu'au lot compris.
-// Null si aucun navire ne peut y être avant la fin. { ship, toLot (jours), qty, outlets: [{ port, days, net… }] }.
-export function lotPlan(state, ctx, cid, lot, n = 3, opts = {}) {
-  let best = null;
-  for (const ship of state.ships) {
-    if (ship.owner !== cid || ship.cargo || ship.dark) continue;
-    const hold = eco.holdFor(ship.type, lot.good);
-    const at = freeAt(state, ship);
-    if (!hold || !at || !eco.portHandles(lot.port, hold)) continue;
-    const rep = legEstimate(state, ctx, ship, at.port, lot.port);
-    if (!rep) continue;
-    const toLot = at.wait + rep.days;
-    if (state.t + toLot * D > lot.until || (best && toLot >= best.toLot)) continue;
-    best = { ship, toLot, cost: rep.cost };
-  }
-  if (!best) return null;
-  const room = opts.arrival ? lotRoom(lot, best.ship.id) : lot.left;
-  const qty = Math.floor(Math.min(SHIP_TYPES[best.ship.type].dwt, room) / 100) * 100;
-  const outlets = qty < 100 ? [] : bestOutlets(state, ctx, best.ship, lot.good, qty, n, { ...opts, at: { port: lot.port, wait: best.toLot } })
-    .map((o) => ({ ...o, net: o.net - best.cost, perDay: (o.net - best.cost) / Math.max(1, o.days) }));
-  return { ship: best.ship, toLot: best.toLot, qty, outlets };
 }
 
 // La meilleure affaire à portée de ce navire, par bénéfice par jour : contrat (affaire en or comprise),

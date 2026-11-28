@@ -11,7 +11,7 @@ import {
   changeTrust, changeVirtue, earnVirtue, slowVirtue, VIRTUE_SOURCES, standing, createShip, shipLog, portName, removeShip, contractById, pickShipName, costStat,
   shipTrack, shipBook, lastTrip, activityOf,
 } from './core.js';
-import { dailyEvents, dailyStorms, moveStorms, weatherAt, yardDaily } from './events.js';
+import { dailyEvents, dailyStorms, moveStorms, weatherAt } from './events.js';
 import { aiShipIdle, aiDaily } from './ai.js';
 import { ordersHour, ordersDaily, onOrders } from './orders.js';
 import { pointAlong } from './routing.js';
@@ -24,7 +24,8 @@ import { spill, isPolluting } from './pollution.js';
 import { taintShip, checkSanctions, contrabandOnArrival, refreshOffers } from './shady.js';
 import { equipMod, equipUpkeep } from './equipment.js';
 import { piracyHour } from './piracy.js';
-import { tradeDaily, loansDaily } from './trade.js';
+import { tradeDaily, loansDaily, eventOpps } from './trade.js';
+import { auctionDaily } from './auction.js';
 import { resolveProspect } from './prospect.js';
 import { coverage, premiumPerDay } from './insurance.js';
 import { patrolHour } from './patrols.js';
@@ -67,7 +68,7 @@ export function newGame(opts, ctx) {
     market, ports,
     companies: [], ships: [], contracts: [], used: [], orders: [],
     storms: [], canals: {}, strikes: {}, news: [], over: null, payments: [], receivables: [],
-    lots: [], yardSale: null, followUps: [], // lots soldés (trade.js), chantier en mal de commandes et fins d'histoires (events.js)
+    lots: [], dubiousLots: [], auction: null, followUps: [], // lots soldés et louches (trade.js), enchères (auction.js), fins d'histoires (events.js)
   };
   const diff = DIFFICULTIES[state.settings.difficulty];
   // Tempérament de chaque IA : le chemin de victoire qu'elle poursuit (variés dans une même partie).
@@ -92,7 +93,7 @@ export function newGame(opts, ctx) {
       id: i, name: c.name, captain: c.captain || '', color: c.color || COMPANY_COLORS[i], logo: c.logo || COMPANY_LOGOS[i], human: !!c.human,
       homePort: c.homePort, flag, cash: diff.cash, debt: 0,
       reputation: Math.round(FLAGS[flag].rating * 0.5 + 25), confidence: Math.round(FLAGS[flag].rating * 0.5 + 25), virtue: Math.round(FLAGS[flag].rating * 0.5 + 25),
-      portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, lowCashDays: 0, mutedOpps: {},
+      portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, lowCashDays: 0,
       month: emptyBook(), lastMonth: emptyBook(), total: emptyBook(), history: [],
       // Certaines compagnies de l'ordinateur sont « audacieuses » : elles prennent des colis discrets.
       ai: c.human ? null : { skill: diff.aiSkill, nextFleet: rng.int(1, 5) * D, daring: leaning === 'ombre' || (leaning !== 'vertueux' && rng.chance(0.5)), leaning },
@@ -634,10 +635,9 @@ function deliverOrder(state, rng, order, notes) {
 // ---------- Une fois par jour ----------
 function daily(state, ctx, rng, notes) {
   eco.dailyMarketUpdate(state, rng);
-  const ev = dailyEvents(state, rng);
-  if (ev) notes.push({ kind: 'event', id: ev.id, variant: ev.variant || null, title: ev.title, body: ev.text, text: `${ev.title} — ${ev.text}` });
+  const ev = dailyEvents(state, rng, (asks) => eventOpps(state, rng, asks)); // une pénurie amène des appels d'offres
+  if (ev) notes.push({ kind: 'event', id: ev.id, variant: ev.variant || null, title: ev.title, body: ev.text, you: ev.you || null, text: ev.you ? `${ev.title} — ${ev.text} Pour vous : ${ev.you}` : `${ev.title} — ${ev.text}` });
   dailyStorms(state, rng);
-  yardDaily(state, rng); // chantier en mal de commandes : réparations à prix cassés
   eco.refreshContracts(state, ctx, rng);
   refreshOffers(state, ctx, rng);
   dailyReceivables(state, notes);
@@ -648,6 +648,7 @@ function daily(state, ctx, rng, notes) {
   iceDaily(state, notes);
   darkDaily(state, ctx, rng, notes);
   tradeDaily(state, ctx, rng, notes); // appels d'offres des villes
+  auctionDaily(state, rng, notes); // vente aux enchères d'un navire (très rare)
   loansDaily(state, notes); // prêts sur cargaison échus
   homeDaily(state, ctx, rng, notes); // ports d'attache : famille d'abord, prêteur de l'ombre
 

@@ -6,7 +6,7 @@ import { SHIP_TYPES, CREW_LEVELS } from '../data/ships.js';
 import { GOODS, OIL_GOODS } from '../data/goods.js';
 import * as eco from './economy.js';
 import {
-  book, news, shipById, contractById, companyOf, creditLimit, createShip, shipLog, portName, changeReputation, changeTrust, standing, removeShip, shipTrack, lastTrip, TRIPS_KEPT, loanOwedAt, changeVirtue, oilVirtueLoss,
+  book, news, shipById, contractById, companyOf, creditLimit, createShip, shipLog, portName, changeReputation, changeTrust, standing, removeShip, shipTrack, lastTrip, TRIPS_KEPT, loanOwedAt, changeVirtue, oilVirtueLoss, costStat,
 } from './core.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import { CANAL_NAMES } from './context.js';
@@ -14,7 +14,7 @@ import { bannedUntil } from './pollution.js';
 import { taintShip, isEmbargoed } from './shady.js';
 import { equipMod } from './equipment.js';
 import { clientRefusal, imageFactor } from './clients.js';
-import { lenderTerms, openLoan, settleLoan, tenderShare, deliverTender, commitOnDeparture, FINANCE, financedShare, lotShare, takeLot, lotById, commitLot, buyableStock } from './trade.js';
+import { lenderTerms, openLoan, settleLoan, tenderShare, deliverTender, commitOnDeparture, FINANCE, financedShare, lotShare, takeLot, lotById, commitLot, buyableStock, DUBIOUS, dubiousById, dubiousRisk, dubiousSellable } from './trade.js';
 import { skillSpeed, skillHandling, rank, MAX_RANK } from './crew.js';
 import { isSeasonal, iceOpen, iceRisk, escortFee, iceClass, forecastText } from './ice.js';
 import { onTradeSale } from './honours.js';
@@ -364,7 +364,8 @@ export function buyCargo(state, ctx, shipId, good, qty, finance = null) {
   if (q.marketQty > 0) eco.applyTrade(state, ship.port, good, q.marketQty, 'buy');
   if (q.lot) takeLot(state, ship, { lot: lotById(state, q.lot.id), qty: q.lot.qty });
   book(state, company, -q.total, 'achats', ship);
-  ship.cargo = { good, qty: onboard + qty, hold, cost: (ship.cargo?.cost || 0) + q.total, boughtAt: ship.port, loan: ship.cargo?.loan || null };
+  // Compléter une cargaison louche : elle reste louche (toute la cale est vendue d'un bloc).
+  ship.cargo = { good, qty: onboard + qty, hold, cost: (ship.cargo?.cost || 0) + q.total, boughtAt: ship.port, loan: ship.cargo?.loan || null, dubious: ship.cargo?.dubious || null };
   if (terms) {
     ship.cargo.loan = openLoan(state, company, ship, terms, q.total);
     if (isEmbargoed(terms.port)) taintShip(state, ship, terms.port, ship.cargo.loan.amount); // argent d'un pays sous embargo
@@ -422,16 +423,21 @@ export function quoteSale(state, ship) {
     ...q, avg: sound ? total / sound : 0, total, handling, net, marketQty, tender: share,
     loan: loan ? { amount: loan.amount, interest, fee, lender: loan.lender, dest: loan.dest } : null,
     profit: net - ship.cargo.cost - interest - fee, possible: eco.portHandles(ship.port, ship.cargo.hold),
+    // Marchandise louche : sans papiers, invendable hors d'un port louche ; papiers réécrits, risque d'être pris.
+    dubious: ship.cargo.dubious ? { kind: ship.cargo.dubious, sellable: dubiousSellable(ship.cargo, ship.port), risk: dubiousRisk(ship.port), fine: Math.round((total * DUBIOUS.fine) / 1000) * 1000 } : null,
   };
 }
 
-export function sellCargo(state, ctx, shipId) {
+// checked : la douane a laissé passer une marchandise aux papiers réécrits (sellDubious).
+export function sellCargo(state, ctx, shipId, checked = false) {
   const ship = shipById(state, shipId);
   const err = notReady(ship);
   if (err) return fail(err);
   if (!ship.cargo || ship.cargo.contractId) return fail('Aucune marchandise à vendre.');
   const q = quoteSale(state, ship);
   if (!q.possible) return fail(`${portName(ship.port)} ne peut pas décharger cette cargaison.`);
+  if (q.dubious && !q.dubious.sellable) return fail('Marchandise sans papiers : personne ne l\'achète ici, seulement dans un port louche.');
+  if (q.dubious && q.dubious.risk > 0 && !checked) return fail('Marchandise aux papiers réécrits : la vente passe par la douane, à décider sur la fiche du navire.');
   const company = companyOf(state, ship);
   if (q.marketQty > 0) eco.applyTrade(state, ship.port, ship.cargo.good, q.marketQty, 'sell');
   book(state, company, q.net, 'negoce', ship);
@@ -446,6 +452,51 @@ export function sellCargo(state, ctx, shipId) {
   ship.cargo = null;
   startBusy(state, ship, 'déchargement', hours);
   return { ok: true, ...q };
+}
+
+// Lot louche (trade.js) : acheté comptant, cale vide, tel quel (papers false : ne se revend que dans un port
+// louche) ou avec des papiers réécrits (DUBIOUS.papers en plus : se vend partout, au risque de la douane).
+export function buyDubious(state, ctx, shipId, lotId, papers) {
+  const ship = shipById(state, shipId);
+  const err = notReady(ship);
+  if (err) return fail(err);
+  const lot = dubiousById(state, lotId);
+  if (!lot || lot.left <= 0 || lot.until <= state.t) return fail('Ce lot est parti.');
+  if (ship.port !== lot.port) return fail('Le navire doit être à quai dans ce port.');
+  if (ship.cargo || ship.dark) return fail('Il faut des cales vides pour ce lot.');
+  const hold = eco.holdFor(ship.type, lot.good);
+  if (!hold) return fail('Ce navire ne peut pas charger ce produit.');
+  if (!eco.portHandles(ship.port, hold)) return fail('Le port ne peut pas charger ce type de cargaison.');
+  const qty = Math.floor(Math.min(SHIP_TYPES[ship.type].dwt, lot.left) / 100) * 100;
+  if (qty <= 0) return fail('Plus de place à bord.');
+  const company = companyOf(state, ship);
+  const total = Math.round(qty * lot.unit * (papers ? 1 + DUBIOUS.papers : 1) + qty * (eco.HANDLING_COST[hold] || 0));
+  if (total > company.cash) return fail(`Il faut ${money(total)} en liquide pour ce lot.`);
+  book(state, company, -total, 'achats', ship);
+  lot.left -= qty;
+  ship.cargo = { good: lot.good, qty, hold, cost: total, boughtAt: ship.port, loan: null, dubious: papers ? 'papers' : 'raw' };
+  taintShip(state, ship, ship.port, total);
+  startBusy(state, ship, 'chargement', eco.handlingHours(ship.port, hold, qty, ship.type));
+  shipLog(state, ship, `Achat discret de ${num(qty)} t de ${GOODS[lot.good].name.toLowerCase()} à ${portName(ship.port)} (${money(total)}, ${papers ? 'papiers réécrits' : 'sans papiers'})`);
+  return { ok: true, qty, total };
+}
+// Vendre une marchandise louche : hors d'un port louche, des papiers réécrits passent la douane… ou non
+// (dubiousRisk, dit avant) : marchandise saisie, amende, confiance et vertu entamées. Sinon, vente normale.
+export function sellDubious(state, ctx, rng, shipId) {
+  const ship = shipById(state, shipId);
+  const q = ship?.cargo && !notReady(ship) ? quoteSale(state, ship) : null;
+  if (!q?.dubious || q.dubious.risk <= 0 || !q.dubious.sellable) return sellCargo(state, ctx, shipId);
+  if (!rng.chance(q.dubious.risk)) return sellCargo(state, ctx, shipId, true);
+  const company = companyOf(state, ship);
+  const G = GOODS[ship.cargo.good];
+  book(state, company, -q.dubious.fine, 'sinistres', ship);
+  costStat(state, 'douane', q.dubious.fine);
+  changeTrust(company, -DUBIOUS.trust, 'marchandise louche');
+  changeVirtue(company, -DUBIOUS.virtue, 'marchandise louche');
+  shipLog(state, ship, `Papiers réécrits découverts à ${portName(ship.port)} : ${G.name.toLowerCase()} saisi, amende de ${money(q.dubious.fine)}`);
+  news(state, `À ${portName(ship.port)}, la douane découvre des papiers réécrits à bord du ${ship.name} (${company.name}) : ${num(ship.cargo.qty)} t de ${G.name.toLowerCase()} saisies, amende de ${money(q.dubious.fine)}.`, { company: company.id, kind: 'event' });
+  ship.cargo = null;
+  return { ok: true, caught: true, fine: q.dubious.fine, msg: `La douane a découvert les papiers réécrits : marchandise saisie, amende de ${money(q.dubious.fine)}, 🤝 −${DUBIOUS.trust}, 💚 −${DUBIOUS.virtue}.` };
 }
 
 // ---------- Désarmement ----------

@@ -40,5 +40,9 @@ export const GANGS = {
   djibouti: 'la Confrérie du Sel', bandar_abbas: 'la Fraternité des Dhows', karachi: 'la Confrérie de Manora', mombasa: 'la Bande du Vieux-Port',
   manille: 'la Hermandad del Galeón', veracruz: 'la Cofradía de Ulúa', alexandrie: 'la Confrérie du Phare', nampo: 'la Maison du Barrage',
   es_sider: 'la Fraternité des Sables', chittagong: 'la Bande de la Karnaphuli', novorossiysk: 'la Brigade de Tsemes',
+  marseille: 'Hauts l\'un pique', // nom choisi par l'auteur du jeu
 };
-export const SHADY_PORTS = ['colon', 'cartagena', 'puerto_la_cruz', 'lagos', 'tema', 'abidjan', 'luanda', 'djibouti', 'bandar_abbas', 'karachi', 'mombasa', 'manille', 'veracruz', 'alexandrie', 'nampo', 'es_sider', 'chittagong', 'novorossiysk'];
+export const SHADY_PORTS = ['colon', 'cartagena', 'puerto_la_cruz', 'lagos', 'tema', 'abidjan', 'luanda', 'djibouti', 'bandar_abbas', 'karachi', 'mombasa', 'manille', 'veracruz', 'alexandrie', 'nampo', 'es_sider', 'chittagong', 'novorossiysk', 'marseille'];
+// Le gang du port, toujours le même, au milieu d'une phrase (« aux mains de la Brigade de Tsemes ») ; « la pègre
+// locale » là où aucun gang n'a de nom.
+export const gangName = (port) => GANGS[port] || 'la pègre locale';
