@@ -29,15 +29,17 @@ export function oddsWords(p, level) {
   return p >= 0.7 ? 'bonnes' : p >= 0.45 ? 'moyennes' : 'faibles';
 }
 
-// Lignes d'information sur les risques. opts : seaDays (voyage prévu), to (port d'arrivée).
-export function riskLines(state, ship, { seaDays = null, to = null, route = null } = {}) {
+// Lignes d'information sur les risques. opts : seaDays (voyage prévu), to (port d'arrivée),
+// short (en-tête de la fiche : une ligne courte chacune, la phrase complète au survol).
+export function riskLines(state, ship, { seaDays = null, to = null, route = null, short = false } = {}) {
   const crew = crewInfo(ship);
   const prof = riskProfile(state, ship);
   const out = [];
   // 1. L'assurance : un fait contractuel, toujours connu (formule choisie au Bureau).
   const company = state.companies[ship.owner];
   const plan = planOf(company);
-  if (plan.rate === 0) out.push(h('div.risk-line.warn-text', '✖ Sans assurance (votre choix, au Bureau) : un naufrage, une réclamation ou une pollution serait entièrement à vos frais.'));
+  if (short) out.push(insuranceShort(prof, plan));
+  else if (plan.rate === 0) out.push(h('div.risk-line.warn-text', '✖ Sans assurance (votre choix, au Bureau) : un naufrage, une réclamation ou une pollution serait entièrement à vos frais.'));
   else if (!prof.insured) out.push(h('div.risk-line.neg', `✖ Non assuré — sous ${SEAWORTHY} % d'état au départ, l'assureur ne couvre rien. Un naufrage ou une réclamation serait entièrement à vos frais.`));
   else if (!plan.pi) out.push(h('div.risk-line', [h('span.warn-text', '◐ Coque seule'), ` — la coque est remboursée à ${Math.round(plan.hull * 100)} %, mais réclamations des chargeurs et pollution sont à vos frais (tant que l'état au départ reste d'au moins ${SEAWORTHY} %).`]));
   else out.push(h('div.risk-line', [h('span.pos', '✔ Assuré'), ` (formule complète) — coque à ${Math.round(plan.hull * 100)} %, réclamations et pollution couvertes, tant que l'état au départ reste d'au moins ${SEAWORTHY} %.`]));
@@ -51,10 +53,16 @@ export function riskLines(state, ship, { seaDays = null, to = null, route = null
     const cost = w.insured
       ? `En cas de marée noire, nettoyage jusqu'à ${money(w.liability)} : l'assurance paie, il vous resterait ${money(w.due)} de franchise.`
       : `En cas de marée noire, nettoyage jusqu'à ${money(w.liability)}, à vos frais (jusqu'à ${money(w.due)})${w.seaworthy ? ', votre assurance ne couvrant pas la pollution.' : ' car le navire n\'est pas en état, et le pays touché vous fermerait ses ports un an.'}`;
-    out.push(h(`div.risk-line${w.insured ? '' : '.neg'}`, [h('span', '☣ Cargaison polluante.'), ' ', ...along, ' ', h('span', cost)]));
+    if (short) out.push(h(`div.risk-line${w.insured ? '' : '.neg'}`, { title: cost }, w.insured ? `☣ Cargaison polluante · franchise ${money(w.due)} en cas de marée noire` : `☣ Cargaison polluante · jusqu'à ${money(w.due)} à vos frais en cas de marée noire`));
+    else out.push(h(`div.risk-line${w.insured ? '' : '.neg'}`, [h('span', '☣ Cargaison polluante.'), ' ', ...along, ' ', h('span', cost)]));
   }
   // 2. L'avis de l'équipage sur les dangers.
-  if (crew.info === 0) {
+  if (short) {
+    const lv = { class: LEVEL_CLASS[prof.level] };
+    if (crew.info === 0) out.push(h('div.risk-line', { title: 'L\'avis du capitaine. Un équipage plus expérimenté saurait le chiffrer.' }, ['🧭 Risque d\'incident : ', h('b', lv, prof.label)]));
+    else if (crew.info === 1) out.push(h('div.risk-line', { title: `Vos officiers estiment ${dec(Math.max(0.1, prof.incidentsPerYear * 0.7), 1)} à ${dec(prof.incidentsPerYear * 1.4, 1)} incidents par an.` }, ['🧭 Risque de naufrage : ', h('b', lv, range(prof.sinkPerYear)), ' par an']));
+    else out.push(h('div.risk-line', { title: `Le chef mécanicien compte ${dec(prof.incidentsPerYear, 2)} incident${prof.incidentsPerYear >= 2 ? 's' : ''} par an.` }, ['🧭 Risque de naufrage : ', h('b', lv, chance(prof.sinkPerYear)), ' par an']));
+  } else if (crew.info === 0) {
     out.push(h('div.risk-line', ['🧭 Le capitaine juge le risque d\'incident ', h('b', { class: LEVEL_CLASS[prof.level] }, prof.label), '.',
       h('span.muted', ' Un équipage plus expérimenté saurait le chiffrer.')]));
   } else if (crew.info === 1) {
@@ -88,9 +96,18 @@ export function riskLines(state, ship, { seaDays = null, to = null, route = null
     const hl = hullLine(ship, to);
     if (hl) out.push(hl);
   } else if (ship.condition < threshold) {
-    out.push(h('div.risk-line.warn-text', `⚠ Sous ${threshold} %, les ports exigeants (Europe, Amérique du Nord, Japon, Corée, Australie, Singapour) peuvent retenir ce navire.`));
+    const full = `⚠ Sous ${threshold} %, les ports exigeants (Europe, Amérique du Nord, Japon, Corée, Australie, Singapour) peuvent retenir ce navire.`;
+    out.push(short ? h('div.risk-line.warn-text', { title: full }, `⚠ Sous ${threshold} % : détention possible dans les ports exigeants`) : h('div.risk-line.warn-text', full));
   }
   return out;
+}
+
+// L'assurance en quelques mots (en-tête de la fiche) ; la phrase complète au survol.
+function insuranceShort(prof, plan) {
+  if (plan.rate === 0) return h('div.risk-line.warn-text', { title: 'Sans assurance (votre choix, au Bureau) : un naufrage, une réclamation ou une pollution serait entièrement à vos frais.' }, '✖ Sans assurance');
+  if (!prof.insured) return h('div.risk-line.neg', { title: `Non assuré — sous ${SEAWORTHY} % d'état au départ, l'assureur ne couvre rien. Un naufrage ou une réclamation serait entièrement à vos frais.` }, `✖ Non assuré : état sous ${SEAWORTHY} %`);
+  if (!plan.pi) return h('div.risk-line', { title: `Coque seule — la coque est remboursée à ${Math.round(plan.hull * 100)} %, mais réclamations des chargeurs et pollution sont à vos frais (tant que l'état au départ reste d'au moins ${SEAWORTHY} %).` }, [h('span.warn-text', '◐ Coque seule'), ' · réclamations et pollution à vos frais']);
+  return h('div.risk-line', { title: `Assuré (formule complète) — coque à ${Math.round(plan.hull * 100)} %, réclamations et pollution couvertes, tant que l'état au départ reste d'au moins ${SEAWORTHY} %.` }, [h('span.pos', '✔ Assuré'), ' · formule complète']);
 }
 
 // Pétrolier à simple coque vers un port exigeant : risque de contrôle, dit avant le contrat et le départ.

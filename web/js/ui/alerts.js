@@ -159,7 +159,6 @@ export function computeAlerts(state, ctx, companyId) {
       const p = darkDetect(ship, ship.voyage.to, company.homePort);
       add(p >= 0.2 ? 'urgent' : 'watch', DARK_KINDS[ship.dark.kind].icon, `Cargaison noire à bord du ${ship.name} : la douane de ${PORTS[ship.voyage.to].name} la trouve dans ${Math.round(p * 100)} % des cas (confiscation, scandale).`, go, [ship.name, `cargaison noire · fouille ${Math.round(p * 100)} % à ${PORTS[ship.voyage.to].name}`]);
     }
-    if (crewPoints(ship) > 0) add('info', '🎖', `L'équipage du ${ship.name} peut choisir une spécialité.`, go, [ship.name, 'spécialité d\'équipage à choisir']);
     if (ship.status === 'laidup' && eco.freightLevel(state, ship.type) >= 1) {
       const cat = T.category.toLowerCase();
       add('info', '📈', `Le fret est remonté pour les ${cat.endsWith('s') ? cat : cat + 's'} : réarmer le ${ship.name} ?`, go, [ship.name, 'fret remonté · réarmer ?']);
@@ -184,6 +183,10 @@ export function computeAlerts(state, ctx, companyId) {
   else if (idle.length) add('info', '⚓', idle.length === 1 ? `Le ${idle[0].name} attend vos ordres.` : `${idle.length} navires attendent vos ordres.`, idle.length === 1 ? { ship: idle[0].id } : { panel: 'fleet' }, [idle.length === 1 ? idle[0].name : `${idle.length} navires`, idle.length === 1 ? 'attend vos ordres' : 'attendent vos ordres']);
   const pay = state.payments.filter((p) => p.company === companyId).length;
   if (pay) add('info', '💰', `${pay} paiement${pay > 1 ? 's' : ''} à encaisser.`, { panel: 'office' }, [pay > 1 ? `${pay} paiements` : '1 paiement', 'à encaisser']);
+  // Spécialités d'équipage à choisir : une seule ligne, tout en bas (rien ne presse).
+  const learners = ships.filter((s) => crewPoints(s) > 0);
+  if (learners.length) add('info', '🎖', learners.length === 1 ? `L'équipage du ${learners[0].name} peut choisir une spécialité.` : `Spécialité d'équipage à choisir : ${learners.map((s) => s.name).join(', ')}.`,
+    { ship: learners[0].id, tab: 'equipage' }, [learners.length === 1 ? learners[0].name : `${learners.length} équipages`, 'spécialité d\'équipage à choisir']);
   return out.sort((a, b) => a.level - b.level);
 }
 
@@ -195,7 +198,7 @@ export function alertsPanel(app) {
   // Les dates proches perdent leur année (« jusqu'au 9 févr. ») ; une date plus ancienne la garde.
   const yr = +(date(app.state.t).match(/\d{4}/) || [0])[0];
   const near = (txt) => txt.replace(new RegExp(` (${yr}|${yr + 1})\\b`, 'g'), '');
-  const go = (a) => { if (a.target.ransom != null) openRansom(app, a.target.ransom); else if (a.target.customs != null) openCase(app, a.target.customs); else if (a.target.held != null) heldDialog(app, a.target.held); else if (a.target.counter != null) counterDialog(app, a.target.counter); else if (a.target.bid != null) bidDialog(app, a.target.bid); else if (a.target.jettison != null) jettisonDialog(app, a.target.jettison); else if (a.target.seized != null) seizedDialog(app, a.target.seized); else if (a.target.ship != null) { app.open('ship', a.target.ship); app.focusShip(a.target.ship); } else app.open(a.target.panel, a.target.id ?? null, a.target.tab ?? null); };
+  const go = (a) => { if (a.target.ransom != null) openRansom(app, a.target.ransom); else if (a.target.customs != null) openCase(app, a.target.customs); else if (a.target.held != null) heldDialog(app, a.target.held); else if (a.target.counter != null) counterDialog(app, a.target.counter); else if (a.target.bid != null) bidDialog(app, a.target.bid); else if (a.target.jettison != null) jettisonDialog(app, a.target.jettison); else if (a.target.seized != null) seizedDialog(app, a.target.seized); else if (a.target.ship != null) { app.open('ship', a.target.ship, a.target.tab ?? null); app.focusShip(a.target.ship); } else app.open(a.target.panel, a.target.id ?? null, a.target.tab ?? null); };
   body.append(h('div.alert-list', alerts.map((a) => h(a.target ? 'button.alert-row' : 'div.alert-row', {
     type: a.target ? 'button' : null, class: `lv${a.level}${app.ui.newAlerts?.has(a.key) ? ' unread' : ''}`, title: a.text, onclick: a.target ? () => go(a) : null,
   }, [

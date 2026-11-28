@@ -19,9 +19,21 @@ const bailOf = (state, ship) => Math.round(Math.max(1e6, eco.shipValue(state, sh
 const ransomOf = (state, ship) => [Math.round(Math.max(500000, eco.shipValue(state, ship) * 0.35) / 10000) * 10000, Math.round((150000 + 120000 * (ship.crew || 0)) / 10000) * 10000];
 
 // Lignes de risque pour un navire (cargaison noire à bord) et une escale `to`.
-export function darkLines(state, ship, to) {
+export function darkLines(state, ship, to, { short = false } = {}) {
   const out = [];
   const company = state.companies[ship.owner];
+  // En-tête de la fiche : une ligne courte chacune, les conséquences au survol.
+  if (short) {
+    if (ship.dark) {
+      const K = DARK_KINDS[ship.dark.kind];
+      const p = to ? darkDetect(ship, to, homeOf(state, ship)) : 0;
+      out.push(h(`div.risk-line.${p >= 0.2 ? 'neg' : 'warn-text'}`, { title: `Si la douane la trouve : navire confisqué (caution ${money(bailOf(state, ship))}), amende de ${money(ship.dark.pay * 0.5)}, scandale (infamie +${DARK.caughtInfamy}, vertu −25).` },
+        to ? [h('span', `${K.icon} Cargaison noire · fouille à ${portName(to)} :`), ' ', h('b', riskWords(p, ship.crew || 0))] : `${K.icon} Cargaison noire pour ${portName(ship.dark.to)} · ${money(ship.dark.pay)} · avant le ${date(ship.dark.deadline, true)}`));
+    }
+    const g = to ? grudgeAt(state, company, to) : 0;
+    if (g) out.push(h('div.risk-line.neg', { title: `Un gang de ${portName(to)} en veut à votre compagnie jusqu'au ${date(g, true)} : à chaque escale, ${pctOf(DARK.grudgeSeize)} de risque qu'il s'empare du navire ou de l'équipage (rançon à payer).` }, `⚠ Gang de ${portName(to)} : ${pctOf(DARK.grudgeSeize)} de saisie à l'escale`));
+    return out;
+  }
   if (ship.dark) {
     const K = DARK_KINDS[ship.dark.kind], here = to === ship.dark.to;
     const p = to ? darkDetect(ship, to, homeOf(state, ship)) : null;

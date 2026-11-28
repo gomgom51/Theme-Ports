@@ -685,11 +685,11 @@ function handleNotes(notes) {
   const sceneOpts = (n, extra = {}) => ({ text: prefixOf(n) + n.text, color: companyColor(n.company), ship: noteShip(n), ...extra });
   // Un navire qui vient de livrer : le message de paiement suffit.
   const delivered = new Set(notes.filter((n) => n.kind === 'payment').map((n) => n.shipId));
-  const crewUps = []; // points de spécialité gagnés : une petite scène par compagnie, sans son
+  const crewUps = []; // points de spécialité gagnés : un message par compagnie, sans arrêter le temps
   const iceChanges = []; // gel et dégel du jour : une scène par sorte (port ou passage, gel ou dégel)
   const waiting = notes.filter((n) => n.kind === 'idle' || n.kind === 'prospect'); // navires qui attendent vos ordres
   for (const n of notes) {
-    if (n.kind === 'crew' && scenes) { crewUps.push(n); continue; }
+    if (n.kind === 'crew') { crewUps.push(n); continue; }
     if (n.kind === 'ice') { if (scenes) iceChanges.push(n); else toast(`❄ ${n.text}`, { timeout: 9000 }); continue; }
     if (n.kind === 'iceSoon') { toast(`❄ ${prefixOf(n)}${n.text}`, { kind: 'warn', timeout: 10000 }); continue; }
     // Bilan du mois : confiance et vertu, par cause (sans arrêter le temps).
@@ -956,16 +956,17 @@ function handleNotes(notes) {
     if (n) playScene(change, { title: change === 'freeze' ? 'Les glaces reviennent' : 'Le dégel', text: n.text, color: companyColor() });
   }
   for (const cid of new Set(crewUps.map((n) => n.company))) {
-    const list = crewUps.filter((n) => n.company === cid), first = list[0];
-    const names = list.map((n) => shipById(app.state, n.shipId)?.name).filter(Boolean);
-    const text = list.length === 1 ? first.text : `Les équipages de ${names.join(', ')} ont gagné en expérience : une spécialité à choisir pour chacun (fiche du navire → Équipage).`;
-    playScene('crewxp', { ...sceneOpts(first), text: prefixOf(first) + text, buttons: [{ label: 'Choisir la spécialité', value: 'go', kind: 'primary' }] }, async (v) => {
-      if (v !== 'go' || !shipById(app.state, first.shipId)) return false;
+    const list = crewUps.filter((n) => n.company === cid);
+    const up = list.map((n) => shipById(app.state, n.shipId)).filter(Boolean);
+    if (!up.length) continue;
+    const text = up.length === 1 ? `L'équipage du ${up[0].name} peut choisir une spécialité.` : `Spécialité d'équipage à choisir : ${up.map((s) => s.name).join(', ')}.`;
+    // Un message, pas une scène : le jeu continue ; la ligne reste dans les notifications importantes.
+    toast(`🎖 ${prefixOf(list[0])}${text}`, { timeout: 9000, action: 'Choisir', onAction: () => {
+      if (!shipById(app.state, up[0].id)) return;
       if (cid !== app.ui.activeCompany) switchCompany(cid);
-      app.open('ship', first.shipId, 'equipage');
-      app.focusShip(first.shipId);
-      return true; // le temps reste arrêté pendant le choix
-    });
+      app.open('ship', up[0].id, 'equipage');
+      app.focusShip(up[0].id);
+    } });
   }
   if (app.sceneQueue.length) paused = true; // une scène est ouverte : on n'avance plus
   if (paused) app.speed = 0;

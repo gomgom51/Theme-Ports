@@ -148,6 +148,11 @@ The **important notifications** panel (rule 1) is `ui/alerts.js`: it recomputes 
 (uninsured ships, held/seized ships, low fuel, overdraft, loans due, threats, lender quota…).
 Each alert carries its full sentence (`text`, shown on hover) and a one-line `short` = [who, what with the key figure]
 that the panel lists, one row per alert sorted by urgency (owner's call: bare minimum). A new alert needs both.
+Crew specialties to choose are one grouped row at the very bottom (`N équipages · spécialité d'équipage à choisir`,
+opening the first ship's Crew tab); the `crew` note is a toast with a "Choisir" button, never a pausing scene (owner's
+call: it must not stop the game). The `crewxp` scene is still drawn in the end credits.
+Long explanations follow the same rule (owner's call, "all long paragraphs reduced"): one short line on screen, the
+full sentence in its `title` tooltip. Decision dialogs keep the probability, consequence and way out on screen (rule 1).
 Opportunity cards (`ui/opps.js`) follow the same idea: three or four lines (deal, nearest able ship with its type and
 days to get there, deadline), buttons on the right, details unfolding on hover. They are the world news the player can
 act on (owner's call: city tenders, bargain lots, dubious lots, a ship auction, emergency aid, prospecting leads), only
@@ -164,7 +169,7 @@ Rivals' `lotCommit` / `lotSold` toasts show only for a lot whose card the viewer
 |---|---|
 | `main.js` | app state, speed/pause, HUD, panel routing, `handleNotes`, autosave |
 | `panels.js` | fleet, port, broker (used + new builds), office (company, finances incl. shadow lender, results), markets, news, help |
-| `panel-ship.js` | ship sheet: contracts list, trade (buy/sell, financing, tenders), departure with risk lines, voyage, crew, equipment, log |
+| `panel-ship.js` | ship sheet: contracts list, trade (buy/sell, financing, tenders), departure with risk lines, voyage, crew, equipment, log. Shared header on every tab (owner's call): picture with condition and fuel beside it, then one-liners (status, orders, route, port services, short risk lines, full sentence on hover: `short` option of `riskLines` / `shadyLines` / `darkLines`). The full sheet (`shipDetails`: radar, pros/cons, stat tiles) sits at the top of Appareiller while no destination is picked, under the departure card once one is (so « Appareiller » and its ticks stay in view), or at the bottom of the first tab when there is no Appareiller tab (at sea, laid up, under orders) |
 | `risk.js`, `piracy.js`, `shady.js`, `dark.js` | risk lines shown before decisions (rule 1) and decision dialogs |
 | `payment.js` | collection window (accept / contest, denounce / stay discreet) |
 | `opps.js` | persistent opportunity cards (tenders, bargain lots, dubious lots, ship auction, aid, prospecting leads) |
