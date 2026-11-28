@@ -31,7 +31,9 @@ export function embargoStamp(state, ship) {
 
 // Lignes de risque (colis caché à bord, navire marqué par un embargo) pour un départ vers `to`.
 // `general` : dire aussi le marquage quand la destination n'applique pas les sanctions (fiche du navire).
-export function shadyLines(state, ship, to, { general = true } = {}) {
+// `short` : en-tête de la fiche, une ligne courte chacune, la phrase complète au survol.
+export function shadyLines(state, ship, to, { general = true, short = false } = {}) {
+  if (short) return shadyShort(state, ship, to);
   const out = [];
   if (ship.contraband && to) {
     const p = detectionChance(ship, to, homeOf(state, ship));
@@ -63,6 +65,25 @@ export function shadyLines(state, ship, to, { general = true } = {}) {
   return out;
 }
 
+// Les mêmes risques en lignes courtes (en-tête de la fiche) ; le détail au survol.
+function shadyShort(state, ship, to) {
+  const out = [];
+  if (ship.contraband && to) {
+    const p = detectionChance(ship, to, homeOf(state, ship));
+    out.push(h(`div.risk-line.${levelClass(p) || 'x'}`, { title: `Si la douane le trouve : amende de ${money(seizureFine(ship.contraband.pay))} et 10 à 25 jours d'immobilisation.` }, [h('span', `🕵 Fouille du colis à ${portName(to)} :`), ' ', h('b', riskWords(p, ship.crew || 0))]));
+  }
+  const taint = taintActive(state, ship);
+  if (taint) {
+    const r = to ? sanctionRisk(state, ship, to) : null;
+    const p = r || sanctionPreview(state, ship, 0);
+    out.push(h('div.risk-line.warn-text', { title: `Le ${ship.name} a commercé avec un pays sous embargo (${FLAGS[PORTS[taint.port].flag].name}, le ${date(taint.t, true)}). Chaque escale en Europe, en Amérique du Nord, au Japon, en Corée ou en Océanie : risque d'amende ${riskWords(p.odds, 2)} (${money(p.fine)}).` },
+      r ? `⚖ Marqué par l'embargo : amende ${riskWords(r.odds, 2)} à ${portName(to)} (${money(r.fine)})` : `⚖ Marqué par l'embargo jusqu'au ${date(taint.t + TAINT_DAYS * 24, true)}`));
+  }
+  if (beaconIdle(ship) && to && (ship.contraband || (taint && sanctionRisk(state, ship, to)))) out.push(h('div.risk-line', { title: 'Allumé (onglet Équipement), il rend les amendes et les contrôles en mer plus rares, mais augmente le risque d\'abordage.' }, '📡 Transpondeur « discret » coupé'));
+  if (to && isEmbargoed(to)) out.push(h('div.risk-line.warn-text', { title: 'Pendant ce temps, chaque escale en Europe, en Amérique du Nord, au Japon, en Corée ou en Océanie peut coûter une amende.' }, `⚖ ${FLAGS[PORTS[to].flag].name} est sous embargo : le navire y sera marqué ${Math.round(TAINT_DAYS / 30)} mois`));
+  return out;
+}
+
 // Transpondeur « discret » installé mais coupé : le rappeler quand il servirait (règle n° 1 : le joueur
 // sait ce qu'il peut faire contre le risque).
 const beaconIdle = (ship) => hasEquip(ship, 'brouilleur') && equipOff(ship, 'brouilleur');
@@ -76,7 +97,7 @@ export function offersSection(app, ship) {
   const offers = (state.offers || []).filter((o) => o.from === here);
   const box = h('div');
   box.append(h('h3', '🤫 Propositions discrètes'));
-  box.append(h('p.hint', 'Un intermédiaire cherche un navire pour un petit colis, à cacher à bord en plus de votre cargaison. Payé en liquide à la livraison. Les cargos le cachent bien mieux que les pétroliers ; un équipage aguerri est plus discret.'));
+  box.append(h('p.hint', { title: 'Un intermédiaire cherche un navire pour un petit colis, à cacher à bord en plus de votre cargaison. Payé en liquide à la livraison. Les cargos le cachent bien mieux que les pétroliers ; un équipage aguerri est plus discret.' }, 'Un petit colis à cacher à bord, payé en liquide à la livraison.'));
   box.append(concealEl(ship));
   if (ship.contraband) { box.append(h('p.muted', `Un colis est déjà caché à bord (pour ${portName(ship.contraband.to)}).`)); return box; }
   if (!offers.length) { box.append(h('p.muted', 'Personne ne vous a approché aujourd\'hui.')); return box; }

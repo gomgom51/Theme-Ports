@@ -56,7 +56,7 @@ intended grey/black-trade tool. `darkCapable`: only ships with `divers` or `cont
 
 ## Broker cards (`ui/panels.js`, `ui/shiproles.js`)
 
-Each card (used and new) and each ship sheet lists the model's pros (+) and cons (−) as scales, no figures
+Each card (used and new) and each ship sheet (top of the Appareiller tab, `shipDetails`) lists the model's pros (+) and cons (−) as scales, no figures
 (`SHIP_ROLES`); every graded scale in the game (discretion, shipper loyalty, crew skill ranks) uses the same
 rising-bars icon (`ui/grade.js`), plus lines built from the data so they stay true: ship cranes, single hull (until a reinforced
 hull is fitted), transponder included, hull discretion level ≥ 3, and "over twenty years" on old used listings.

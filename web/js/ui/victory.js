@@ -29,11 +29,11 @@ export function raceTab(app, kind) {
   const on = shownOn(state, kind);
   const box = h('div.victories');
   box.append(codexLink(app, 'victoires'));
-  const end = years ? `La partie se termine le ${date(years * 365 * D, true)} : si personne n'a gagné d'ici là, la plus grande valeur nette l'emporte.` : 'Partie sans limite de temps : seule une victoire la termine.';
+  const end = years ? `Fin de partie le ${date(years * 365 * D, true)} : sans victoire, la plus grande valeur nette gagne.` : 'Partie sans limite de temps : seule une victoire la termine.';
   if (state.victoryClaimed) {
     box.append(h('p.vic-claimed', 'Une victoire a déjà été remportée dans cette partie : elle continue librement, sans nouvelle victoire.'));
   } else {
-    box.append(h('p.muted', [end, ` Chacun voit où en sont les autres ; tout le monde est prévenu quand une compagnie atteint ${pctOf(VICTORY.alerts[0])} puis ${pctOf(VICTORY.alerts[1])} d'une victoire.`]));
+    box.append(h('p.muted', { title: `Chacun voit où en sont les autres ; tout le monde est prévenu quand une compagnie atteint ${pctOf(VICTORY.alerts[0])} puis ${pctOf(VICTORY.alerts[1])} d'une victoire.` }, end));
   }
   const card = h('div.vic-card', { class: on ? '' : 'off' }, [
     h('div.vic-head', [h('span.vic-icon', info.icon), h('div.grow', [h('b', info.name), h('div.small.muted', info.text)]), on ? null : h('span.tag', 'désactivée')]),
@@ -50,10 +50,12 @@ export function raceTab(app, kind) {
         h('div.vic-parts', p.parts.map((x) => h('span.vic-part', { class: x.frac >= 1 ? 'done' : '' }, [`${x.frac >= 1 ? '✓ ' : ''}${x.label} : `, h('b', x.text)]))),
       ]),
     ]))));
-    if (kind === 'reputation') card.append(h('p.small.muted', [`Réputation ordinaire plafonnée à 95 ; chaque haut fait (onglet Hauts faits) relève le plafond d'un point, jusqu'à 100. Niveau ${VICTORY.repLevel + 1} : ${OFFICE_TIERS[VICTORY.repLevel].name.toLowerCase()} (${money(OFFICE_TIERS[VICTORY.repLevel].min)} de valeur nette, un niveau atteint est acquis).`, ` Une fois 100 atteint, le compte à rebours de ${VICTORY.repHoldDays} jours démarre ; sous ${VICTORY.repHoldFloor} (retards, scandale, dénigrement), il repart de zéro.`]));
-    if (kind === 'domination') card.append(h('p.small.muted', 'Un concurrent est éliminé quand il fait faillite ou que vous le rachetez (onglet Concurrents). Le rachat se paie comptant, sans emprunt. Quand il n\'en reste qu\'un, la victoire est en vue dès qu\'on a la moitié de son prix de rachat (75 %), puis les quatre cinquièmes (90 %).'));
+    // Une ligne chacune ; la règle complète au survol.
+    if (kind === 'reputation') card.append(h('p.small.muted', { title: `Réputation ordinaire plafonnée à 95 ; chaque haut fait (onglet Hauts faits) relève le plafond d'un point, jusqu'à 100. Niveau ${VICTORY.repLevel + 1} : ${OFFICE_TIERS[VICTORY.repLevel].name.toLowerCase()} (${money(OFFICE_TIERS[VICTORY.repLevel].min)} de valeur nette, un niveau atteint est acquis). Une fois 100 atteint, le compte à rebours de ${VICTORY.repHoldDays} jours démarre ; sous ${VICTORY.repHoldFloor} (retards, scandale, dénigrement), il repart de zéro.` },
+      `Plafond 95, +1 par haut fait · niveau ${VICTORY.repLevel + 1} · puis tenir ${VICTORY.repHoldDays} jours sans passer sous ${VICTORY.repHoldFloor}.`));
+    if (kind === 'domination') card.append(h('p.small.muted', { title: 'Un concurrent est éliminé quand il fait faillite ou que vous le rachetez (onglet Concurrents). Le rachat se paie comptant, sans emprunt. Quand il n\'en reste qu\'un, la victoire est en vue dès qu\'on a la moitié de son prix de rachat (75 %), puis les quatre cinquièmes (90 %).' }, 'Chaque rival ruiné ou racheté comptant (onglet Concurrents).'));
     if (kind === 'legend') card.append(h('p.small.muted', 'Les records chiffrés se battent : il suffit de faire mieux que leur détenteur pour les lui prendre (onglet Records).'));
-    if (kind === 'shadow') card.append(h('p.small.muted', `La liste noire tombe quand l'infamie atteint son maximum (affaires noires) : vous serez prévenu avant de franchir la ligne. Ses propriétaires se cachent derrière des sociétés-écrans : la démanteler coûte ${TK.TAKEOVER.dismantleK} fois sa valeur nette.`));
+    if (kind === 'shadow') card.append(h('p.small.muted', { title: `La liste noire tombe quand l'infamie atteint son maximum (affaires noires) : vous serez prévenu avant de franchir la ligne. Ses propriétaires se cachent derrière des sociétés-écrans : la démanteler coûte ${TK.TAKEOVER.dismantleK} fois sa valeur nette.` }, `Liste noire à l'infamie maximale (prévenu avant) · la démanteler coûte ${TK.TAKEOVER.dismantleK} fois sa valeur nette.`));
   } else {
     box.append(h('p.small.muted', 'Cette victoire est désactivée pour cette partie, mais ses autres onglets restent utiles.'));
   }
@@ -142,7 +144,7 @@ export function recordsTab(app, kind) {
     box.append(h('p.small.muted', 'Les records de l\'ombre, mêmes règles. Personne ne les applaudit, mais chacun sait qui les détient : leurs preuves sinistres s\'étalent sur le bureau.'));
   } else {
     box.append(h('h3', 'Records'));
-    box.append(h('p.small.muted', 'Un seul détenteur à la fois. Le premier qui atteint le seuil prend le record ; les records chiffrés se battent ensuite en faisant mieux que le détenteur. Les trophées trônent sur l\'étagère du bureau de leur détenteur.'));
+    box.append(h('p.small.muted', { title: 'Un seul détenteur à la fois. Le premier qui atteint le seuil prend le record ; les records chiffrés se battent ensuite en faisant mieux que le détenteur. Les trophées trônent sur l\'étagère du bureau de leur détenteur.' }, 'Un seul détenteur à la fois ; un record chiffré se prend en faisant mieux.'));
   }
   box.append(recordCards(app, kind));
   return box;
