@@ -1,7 +1,8 @@
 // Course technologique : ce que chaque génération de navires neufs apporte (data/tech.js).
 // Tout se lit sur le navire (gen, opts) : changer un réglage de data/tech.js vaut aussi pour la flotte en service.
-import { TECH_START, TECH_STEPS, TECH_YEARLY, BUILD_OPTIONS, SELF_REPAIR } from '../data/tech.js';
+import { TECH_START, TECH_STEPS, TECH_YEARLY, BUILD_OPTIONS, SELF_REPAIR, ELECTRIC } from '../data/tech.js';
 import { SHIP_TYPES } from '../data/ships.js';
+import { PORTS } from '../data/ports.js';
 import { EQUIPMENT } from '../data/equipment.js';
 import { yearOf } from './util.js';
 import { skillSpeed } from './crew.js';
@@ -34,6 +35,19 @@ export const selfRepairs = (ship) => stepsUpTo(ship.gen || 0).some((s) => s.self
 // Capacité et tirant d'eau du navire (options « cales agrandies », « faible tirant d'eau »).
 export const shipDwt = (ship) => Math.round(SHIP_TYPES[ship.type].dwt * (hasOpt(ship, 'cales') ? BUILD_OPTIONS.cales.dwt : 1));
 export const shipDraft = (ship) => Math.round((SHIP_TYPES[ship.type].draft + (hasOpt(ship, 'tirant') ? BUILD_OPTIONS.tirant.draft : 0)) * 10) / 10;
+
+// Navires électriques : batterie en « tonnes-équivalent fuel » (ship.fuel), pour que consommation, jauges et
+// voyages gardent les mêmes calculs ; seuls la contenance, le prix de l'énergie et les ports de recharge changent.
+export const isElectric = (ship) => hasOpt(ship, 'electrique');
+export const electricRange = (gen) => Math.min(ELECTRIC.rangeMax, ELECTRIC.range + ELECTRIC.rangeStep * Math.max(0, gen - ELECTRIC.from));
+// Jours de mer que tient la batterie, à la vitesse de service (plafonnés par les soutes du modèle).
+export const rangeDays = (ship) => Math.min(electricRange(ship.gen || 0), SHIP_TYPES[ship.type].tank / (SHIP_TYPES[ship.type].burn * techBurn(ship)));
+// Contenance des soutes, ou de la batterie (en tonnes-équivalent fuel).
+export const tankOf = (ship) => (isElectric(ship) ? Math.round(SHIP_TYPES[ship.type].burn * techBurn(ship) * rangeDays(ship)) : SHIP_TYPES[ship.type].tank);
+export const canCharge = (p) => (PORTS[p]?.size || 0) >= ELECTRIC.minPortSize;
+// Une option est-elle proposée pour ce modèle cette année ? (l'électrique : dès 2032, les gros dès 2035)
+export const optionOpen = (id, typeId, gen) => id !== 'electrique' || (gen >= ELECTRIC.from && (SHIP_TYPES[typeId].dwt <= ELECTRIC.bigDwt || gen >= ELECTRIC.bigFrom));
+export const optionVisible = (id, gen) => id !== 'electrique' || gen >= ELECTRIC.from;
 
 // Prix d'une génération (× sur le prix catalogue) : les surcoûts des étapes se cumulent.
 export const genPriceK = (gen) => stepsUpTo(gen).reduce((k, s) => k * (1 + (s.price || 0)), 1);

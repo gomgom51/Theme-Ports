@@ -12,14 +12,14 @@ import { quoteSellAt, tenderRoom, lenderTerms, FINANCE, financedShare, loanRoom,
 import { weatherAt } from '../sim/events.js';
 import { pointAlong } from '../sim/routing.js';
 import { CANAL_NAMES } from '../sim/context.js';
-import { h, money, tonnes, num, num1, pct, date, duration, days, bar, confirmBox, promptBox, dialog, searchBox } from './dom.js';
+import { h, money, tonnes, num, num1, pct, pctOf, date, duration, days, bar, confirmBox, promptBox, dialog, searchBox } from './dom.js';
 import { artForShip } from './shipart.js';
 import { SHIP_ART } from './shipshapes.js';
 import { shipStats, radarEl } from './radar.js';
 import { flagEl } from './flags.js';
 import { watersLabel } from './waters.js';
 import { clientLine, riskLine } from './payment.js';
-import { gaugeInfo, tankEl, animateTank, hullBarEl, fuelCaption, hullCaption, hullTitle, fuelTitle, fuelForLeg } from './gauge.js';
+import { gaugeInfo, tankEl, animateTank, hullBarEl, fuelCaption, hullCaption, hullTitle, fuelTitle, fuelForLeg, qtyText } from './gauge.js';
 import { riskLines, crewInfo, isStrict, hullLine } from './risk.js';
 import { shadyLines, offersSection, maybeProposeParcel, embargoStamp, riskWords } from './shady.js';
 import { piracyLine, patrolLine } from './piracy.js';
@@ -66,8 +66,8 @@ import { inspectionThreshold } from '../sim/incidents.js';
 import { onOrders } from '../sim/orders.js';
 import * as O from '../sim/orders.js';
 import { ordersRow, ordersTab, lineTick, lineWanted, startLine, takeBackFlow } from './orders.js';
-import { shipDwt, underWarranty, techKnots } from '../sim/tech.js';
-import { TECH_START } from '../data/tech.js';
+import { shipDwt, underWarranty, techKnots, techBurn, isElectric, tankOf, canCharge, rangeDays } from '../sim/tech.js';
+import { TECH_START, ELECTRIC } from '../data/tech.js';
 
 const STATUS_ICON = { sea: '🌊', port: '⚓', laidup: '💤' };
 
@@ -184,9 +184,11 @@ export function shipPanel(app, id, tab) {
       h('div.ship-hero-art', { html: artForShip(state, ship, { slot: 'hero' }), title: `${T.name} — ${SHIP_ART[ship.type].L} m` }),
       h('div.ship-gauges', [
         h('div.stat.g-hull', { title: hullTitle(state, ship, G) }, [h('div.stat-label', 'État'), h('div.stat-value', pct(ship.condition)), hullBarEl(ship, G), hullCaption(ship, G)]),
-        h('div.stat.g-fuel', { title: fuelTitle(state, ctx, ship, G) }, [h('div.stat-label', 'Carburant'), h('div.g-tankrow', [
+        h('div.stat.g-fuel', { title: fuelTitle(state, ctx, ship, G) }, [h('div.stat-label', G.electric ? 'Batterie' : 'Carburant'), h('div.g-tankrow', [
           tankEl(ship, G, { w: 34, h: 70 }),
-          h('div.g-tankinfo', [h('span.stat-value', `${num(ship.fuel)} t`), h('span.muted.small', `sur ${num(T.tank)} t`), fuelCaption(state, ship, G)]),
+          h('div.g-tankinfo', G.electric
+            ? [h('span.stat-value', qtyText(G, ship.fuel)), h('span.muted.small', { title: `Autonomie : ${num(rangeDays(ship))} jours de mer à la vitesse de service.` }, `sur ${num(rangeDays(ship))} j`), fuelCaption(state, ship, G)]
+            : [h('span.stat-value', `${num(ship.fuel)} t`), h('span.muted.small', `sur ${num(T.tank)} t`), fuelCaption(state, ship, G)]),
         ])]),
       ]),
     ]),
@@ -759,55 +761,62 @@ function portCallTab(app, ship) {
   const company = state.companies[ship.owner];
   const here = ship.port;
   const P = PORTS[here];
-  const price = eco.fuelPrice(state, here);
+  const price = eco.fuelPrice(state, here, ship);
   const world = eco.worldFuelPrice(state);
   const box = h('div');
+  // Navire électrique (sim/tech.js) : la même pompe, en borne de recharge ; quantités en pour cent de batterie.
+  const electric = isElectric(ship), tank = tankOf(ship);
+  const qty = (t) => (electric ? pctOf(t / tank) : `${num(t)} t`);
 
-  box.append(h('h3', 'Carburant'));
-  const diff = (price / world - 1) * 100;
-  // L'écran de la pompe : jauge, prix, quantité et montant qui défilent pendant le plein.
-  // La cuve graduée remplace l'ancien cadran (choix du propriétaire) : trait du besoin si un départ est programmé.
-  const G = gaugeInfo(state, ctx, ship);
-  const gauge = tankEl(ship, G, { w: 92, h: 150, big: true });
-  const qtyOut = h('span.lcd-value', '0 t'), costOut = h('span.lcd-value', '0 $');
-  const pump = h('div.pump', [
-    gauge,
-    h('div.pump-screen', [
-      h('div.lcd-row', [h('span.lcd-label', 'Prix / t'), h('span.lcd-value', `${num(price)} $`)]),
-      h('div.lcd-row', [h('span.lcd-label', 'Quantité'), qtyOut]),
-      h('div.lcd-row', [h('span.lcd-label', 'Montant'), costOut]),
-      h('div.pump-note', [`${num(ship.fuel)} / ${num(T.tank)} t à bord · moyenne mondiale ${num(world)} $/t `, h('span', { class: diff > 0 ? 'neg' : 'pos' }, `(${diff > 0 ? '+' : ''}${num(diff)} %)`)]),
-    ]),
-  ]);
-  box.append(pump);
-  const fills = [[0.25, '+25 %'], [0.5, '+50 %'], [1, 'Plein']].map(([f, label]) => {
-    const want = f === 1 ? T.tank - ship.fuel : Math.min(T.tank - ship.fuel, T.tank * f);
-    return { label, want };
-  }).filter((x) => x.want >= 1);
-  const fill = (want, btns) => {
-    const before = ship.fuel;
-    const r = app.act(() => act.buyFuel(state, ship.id, want), { refresh: false });
-    if (!r?.ok) return;
-    btns.forEach((b) => { b.disabled = true; });
-    app.audio.play('fuel');
-    animateTank(gauge, (before + r.qty) / T.tank, 1700);
-    const start = performance.now();
-    const tick = () => {
-      const k = Math.min(1, (performance.now() - start) / 1700);
-      qtyOut.textContent = `${num(r.qty * k)} t`;
-      costOut.textContent = money(r.cost * k);
-      if (k < 1) requestAnimationFrame(tick); else setTimeout(() => app.refresh(), 700);
+  box.append(h('h3', electric ? 'Recharge' : 'Carburant'));
+  {
+    const diff = (price / world - 1) * 100;
+    // L'écran de la pompe : jauge, prix, quantité et montant qui défilent pendant le plein.
+    // La cuve graduée remplace l'ancien cadran (choix du propriétaire) : trait du besoin si un départ est programmé.
+    const G = gaugeInfo(state, ctx, ship);
+    const gauge = tankEl(ship, G, { w: 92, h: 150, big: true });
+    const qtyOut = h('span.lcd-value', qty(0)), costOut = h('span.lcd-value', '0 $');
+    const pump = h('div.pump', [
+      gauge,
+      h('div.pump-screen', [
+        electric ? h('div.lcd-row', [h('span.lcd-label', 'Plein complet'), h('span.lcd-value', money(tank * price))]) : h('div.lcd-row', [h('span.lcd-label', 'Prix / t'), h('span.lcd-value', `${num(price)} $`)]),
+        h('div.lcd-row', [h('span.lcd-label', electric ? 'Charge' : 'Quantité'), qtyOut]),
+        h('div.lcd-row', [h('span.lcd-label', 'Montant'), costOut]),
+        electric ? h('div.pump-note', canCharge(here) ? `Batterie ${qty(ship.fuel)} · électricité : suit le fuel, en bien plus calme` : `Batterie ${qty(ship.fuel)} · pas de borne ici : groupe électrogène loué, prix ×${ELECTRIC.generator}`)
+          : h('div.pump-note', [`${num(ship.fuel)} / ${num(T.tank)} t à bord · moyenne mondiale ${num(world)} $/t `, h('span', { class: diff > 0 ? 'neg' : 'pos' }, `(${diff > 0 ? '+' : ''}${num(diff)} %)`)]),
+      ]),
+    ]);
+    box.append(pump);
+    const fills = [[0.25, '+25 %'], [0.5, '+50 %'], [1, 'Plein']].map(([f, label]) => {
+      const want = f === 1 ? tank - ship.fuel : Math.min(tank - ship.fuel, tank * f);
+      return { label, want };
+    }).filter((x) => x.want >= 1);
+    const fill = (want, btns) => {
+      const before = ship.fuel;
+      const r = app.act(() => act.buyFuel(state, ship.id, want), { refresh: false });
+      if (!r?.ok) return;
+      btns.forEach((b) => { b.disabled = true; });
+      app.audio.play('fuel');
+      animateTank(gauge, (before + r.qty) / tank, 1700);
+      const start = performance.now();
+      const tick = () => {
+        const k = Math.min(1, (performance.now() - start) / 1700);
+        qtyOut.textContent = qty(r.qty * k);
+        costOut.textContent = money(r.cost * k);
+        if (k < 1) requestAnimationFrame(tick); else setTimeout(() => app.refresh(), 700);
+      };
+      setTimeout(() => requestAnimationFrame(tick), 350);
     };
-    setTimeout(() => requestAnimationFrame(tick), 350);
-  };
-  // Juste assez pour l'étape programmée (besoin + la marge du plein automatique).
-  const leg = fuelForLeg(ship, G);
-  if (leg >= 1) fills.unshift({ label: `Assez pour ${portName(G.to)}`, want: leg });
-  if (fills.length) {
-    const btns = fills.map((x) => h('button.chip', {}, `${x.label} · ${num(x.want)} t · ${money(x.want * price)}`));
-    btns.forEach((b, i) => b.addEventListener('click', () => fill(fills[i].want, btns)));
-    box.append(h('div.chips', btns));
-  } else box.append(h('p.muted', 'Soutes pleines.'));
+    // Juste assez pour l'étape programmée (besoin + la marge du plein automatique).
+    const leg = fuelForLeg(ship, G);
+    if (leg >= 1) fills.unshift({ label: `Assez pour ${portName(G.to)}`, want: leg, leg: true });
+    if (fills.length) {
+      // Batterie : « +25 % » dit déjà la charge, seul le plein pour l'étape la précise.
+      const btns = fills.map((x) => h('button.chip', {}, electric && !x.leg ? `${x.label} · ${money(x.want * price)}` : `${x.label} · ${qty(x.want)} · ${money(x.want * price)}`));
+      btns.forEach((b, i) => b.addEventListener('click', () => fill(fills[i].want, btns)));
+      box.append(h('div.chips', btns));
+    } else box.append(h('p.muted', electric ? 'Batterie chargée.' : 'Soutes pleines.'));
+  }
 
   box.append(h('h3', 'Réparations'));
   if (!P.repair) box.append(h('p.muted', `Pas de chantier naval à ${P.name}.`));
@@ -931,7 +940,8 @@ function busyTab(app, ship) {
     box.append(h('div.card.highlight', [
       h('div.card-main', [
         h('div.card-title', `Départ programmé pour ${portName(ship.plan.to)}`),
-        h('div.card-sub', p.error ? p.error : `${num(p.nm)} milles à ${num1(ship.plan.speed)} nœuds · ${days(p.seaDays)} de mer · ${num(p.needFuel)} t de fuel${ship.plan.autoRefuel ? ' (plein automatique)' : ''}`),
+        h('div.card-sub', p.error ? p.error : isElectric(ship) ? `${num(p.nm)} milles à ${num1(ship.plan.speed)} nœuds · ${days(p.seaDays)} de mer · batterie ${pctOf(p.needFuel / tankOf(ship))}${ship.plan.autoRefuel ? ' (recharge automatique)' : ''}`
+          : `${num(p.nm)} milles à ${num1(ship.plan.speed)} nœuds · ${days(p.seaDays)} de mer · ${num(p.needFuel)} t de fuel${ship.plan.autoRefuel ? ' (plein automatique)' : ''}`),
       ]),
       h('div.card-side', [h('button.btn.small.ghost', { onclick: () => app.act(() => act.cancelPlan(state, ship.id)) }, 'Annuler le départ')]),
     ]));
@@ -991,7 +1001,8 @@ function departTab(app, ship) {
   if (dest) {
     const est = tripEstimate(app, ship, dest, speed, 0, null);
     app.setPreview(est.route || null);
-    const toBuy = est.needFuel ? Math.max(0, Math.min(T.tank, est.needFuel * 1.12) - ship.fuel) : 0;
+    const toBuy = est.needFuel ? Math.max(0, Math.min(tankOf(ship), est.needFuel * 1.12) - ship.fuel) : 0;
+    const charge = (t) => pctOf(t / tankOf(ship)); // batterie d'un navire électrique
     box.append(h('div.card.highlight', [
       h('div.card-main', [
         h('div.card-title', `Cap sur ${portName(dest)}`),
@@ -999,7 +1010,8 @@ function departTab(app, ship) {
         est.error ? h('div.card-why', est.error) : h('div.card-sub', [
           `${num(est.nm)} milles · ${days(est.seaDays)} de mer`,
           h('br'),
-          `Fuel nécessaire ${num(est.needFuel)} t (à bord ${num(ship.fuel)} t${toBuy > 1 ? `, à acheter ≈ ${num(toBuy)} t pour ${money(toBuy * eco.fuelPrice(state, ship.port))}` : ''})`,
+          isElectric(ship) ? `Batterie nécessaire ${charge(est.needFuel)} (à bord ${charge(ship.fuel)}${toBuy > 1 ? `, recharge ≈ ${money(toBuy * eco.fuelPrice(state, ship.port, ship))}` : ''})${canCharge(dest) ? '' : ` · pas de borne à ${portName(dest)} : recharge ×${ELECTRIC.generator}`}`
+            : `Fuel nécessaire ${num(est.needFuel)} t (à bord ${num(ship.fuel)} t${toBuy > 1 ? `, à acheter ≈ ${num(toBuy)} t pour ${money(toBuy * eco.fuelPrice(state, ship.port))}` : ''})`,
           h('br'),
           ...est.canals.flatMap((c) => [`🚧 Péage du ${CANAL_NAMES[c]} : ${money(eco.canalFee(T, c))}, payé au départ`, h('br')]),
           `Frais de port à l'arrivée ${money(est.fees - est.canals.reduce((s, c) => s + eco.canalFee(T, c), 0))} · frais fixes ≈ ${money(est.cost - est.fuelCost - est.fees)}`,
@@ -1047,8 +1059,8 @@ function departTab(app, ship) {
     else if (!info) why = 'inaccessible';
     const nm = info?.nm || 0;
     const seaDays = nm / (24 * speed);
-    const need = eco.burnPerDay(T, speed, eco.ageYears(state, ship)) * seaDays * 1.08;
-    if (!why && need > T.tank) why = 'autonomie insuffisante';
+    const need = eco.burnPerDay(T, speed, eco.ageYears(state, ship)) * techBurn(ship) * seaDays * 1.08;
+    if (!why && need > tankOf(ship)) why = 'autonomie insuffisante';
     const exp = Object.keys(PORTS[p].exp).filter((g) => eco.holdFor(ship.type, g)).length;
     const famBlock = familyBlocked(state, state.companies[ship.owner], p); // port familial d'un concurrent qui nous vise : rien pour nous
     const here = famBlock ? [] : state.contracts.filter((c) => c.from === p && c.takenBy === null && eco.holdFor(ship.type, c.good));

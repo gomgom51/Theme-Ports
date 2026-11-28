@@ -44,8 +44,8 @@ import { VICTORY_INFO } from '../sim/victory.js';
 import { rivalsTab } from './rivals.js';
 import { recordsHeld } from '../sim/honours.js';
 import { techStrip, buildOptionsEl, optionName } from './tech.js';
-import { genNow, optsDays, shipDwt, shipDraft, techBurn, techKnots } from '../sim/tech.js';
-import { BUILD_OPTIONS, TECH_START } from '../data/tech.js';
+import { genNow, optsDays, shipDwt, shipDraft, techBurn, techKnots, isElectric, rangeDays } from '../sim/tech.js';
+import { BUILD_OPTIONS, TECH_START, ELECTRIC } from '../data/tech.js';
 
 const badge = (c, size = 28) => h('span.badge-wrap', { html: logoBadge(c.logo, c.color, size) });
 
@@ -81,7 +81,8 @@ export function inspectShip({ typeId, condition = 100, age = 0, name = '', color
         h('div.ship-stats', [
           // Chiffres du navire réel ou commandé (génération, options), sinon ceux du modèle.
           ['Longueur', `${SHIP_ART[typeId].L} m`], ['Capacité', tonnes(ship ? shipDwt(ship) : T.dwt)], ['Vitesse', `${num1(T.speed + (ship ? techKnots(ship) : 0))} nœuds (max ${num1(T.maxSpeed + (ship ? techKnots(ship) : 0))})`],
-          ['Consommation', `${num1(T.burn * (ship ? techBurn(ship) : 1))} t/jour`], ['Soutes', tonnes(T.tank)], ['Tirant d\'eau', `${num1(ship ? shipDraft(ship) : T.draft)} m`],
+          ...(ship && isElectric(ship) ? [['Énergie', 'électrique'], ['Batterie', `${num(rangeDays(ship))} jours de mer`]]
+            : [['Consommation', `${num1(T.burn * (ship ? techBurn(ship) : 1))} t/jour`], ['Soutes', tonnes(T.tank)]]), ['Tirant d\'eau', `${num1(ship ? shipDraft(ship) : T.draft)} m`],
           ['Équipage', `${T.crew} marins`], ['Cales', T.holds.map((x) => HOLDS[x]).join(', ')],
           ['Âge', `${num1(age)} ans`], ['État', pct(condition)],
         ].map(([k, v]) => h('div.stat', [h('div.stat-label', k), h('div.stat-value', v)]))),
@@ -238,7 +239,9 @@ export function brokerPanel(app, _id, tab) {
 function typeSpecs(T, ship = null) {
   const dwt = ship ? shipDwt(ship) : T.dwt, speed = T.speed + (ship ? techKnots(ship) : 0);
   const burn = T.burn * (ship ? techBurn(ship) : 1), draft = ship ? shipDraft(ship) : T.draft;
-  return `${tonnes(dwt)} · ${num1(speed)} nœuds · ${num1(burn)} t/j · tirant d'eau ${num1(draft)} m · ${T.holds.map((x) => HOLDS[x].toLowerCase()).join(', ')}`;
+  const holds = T.holds.map((x) => HOLDS[x].toLowerCase()).join(', ');
+  if (ship && isElectric(ship)) return `${tonnes(dwt)} · ${num1(speed)} nœuds · électrique, ${num(rangeDays(ship))} j d'autonomie · tirant d'eau ${num1(draft)} m · ${holds}`;
+  return `${tonnes(dwt)} · ${num1(speed)} nœuds · ${num1(burn)} t/j · tirant d'eau ${num1(draft)} m · ${holds}`;
 }
 
 // Diagramme miniature d'une carte du courtier : la forme pour comparer, les notes au survol ;
@@ -376,24 +379,27 @@ function newTab(app) {
   box.append(buildOptionsEl(app));
   for (const [id, T] of Object.entries(SHIP_TYPES)) {
     if (T.vintage) continue; // plus construit
-    const { price, aid, days } = act.newBuildQuote(state, company, id, yard, opts);
+    // Les options que ce modèle a cette année (pas encore d'électrique pour les gros navires : dit sur la carte).
+    const o = act.buildOpts(state, id, opts), noElec = opts.includes('electrique') && !o.includes('electrique');
+    const { price, aid, days } = act.newBuildQuote(state, company, id, yard, o);
     const look = { typeId: id, condition: 100, age: 0, name: '', color: company.color, logo: company.logo, laden: true, seed: id };
     const p = purchase(app, price, true);
-    const resale = eco.resaleAt(state, id, { yardK: act.YARDS[yard].factor, aid, gen, opts });
+    const resale = eco.resaleAt(state, id, { yardK: act.YARDS[yard].factor, aid, gen, opts: o });
     const order = async () => {
       // Un nom dès la commande (facultatif) : sinon le chantier en choisit un à la livraison.
       const nameIn = p.ok ? h('input.input.order-name', { type: 'text', maxlength: 24, placeholder: 'Nom du navire (facultatif)', 'aria-label': 'Nom du navire (facultatif)', autocomplete: 'off' }) : null;
       // Les options choisies, une étiquette chacune (traduites une à une).
-      const what = opts.length ? h('div.order-opts', [h('span.muted.small', 'Options :'), ...opts.map((x) => h('span.tag', `${BUILD_OPTIONS[x].icon} ${optionName(x)}`))]) : null;
-      const v = await inspectShip({ ...look, compare: compareSets(app, id, false), subtitle: `Neuf, génération ${gen}, aux couleurs de ${company.name} : ${money(price)} payés à la commande, livraison à ${portName(yard)} dans ${days} jours.${aid ? ` L'aide de l'État (${money(aid)}) se rembourse en partie si vous le revendez avant ${eco.NEWBUILD_AID.years} ans.` : ''}`, ship: { type: id, gen, opts }, extra: h('div.order-extra', [what, p.why?.cloneNode(true), nameIn]), buy: p.ok ? { label: p.dialogLabel } : null });
-      if (v === 'buy') app.act(() => act.orderNewShip(state, company.id, id, yard, nameIn?.value, { loan: p.loan, opts }), { sound: 'pay' });
+      const what = o.length ? h('div.order-opts', [h('span.muted.small', 'Options :'), ...o.map((x) => h('span.tag', `${BUILD_OPTIONS[x].icon} ${optionName(x)}`))]) : null;
+      const v = await inspectShip({ ...look, compare: compareSets(app, id, false), subtitle: `Neuf, génération ${gen}, aux couleurs de ${company.name} : ${money(price)} payés à la commande, livraison à ${portName(yard)} dans ${days} jours.${aid ? ` L'aide de l'État (${money(aid)}) se rembourse en partie si vous le revendez avant ${eco.NEWBUILD_AID.years} ans.` : ''}`, ship: { type: id, gen, opts: o }, extra: h('div.order-extra', [what, p.why?.cloneNode(true), nameIn]), buy: p.ok ? { label: p.dialogLabel } : null });
+      if (v === 'buy') app.act(() => act.orderNewShip(state, company.id, id, yard, nameIn?.value, { loan: p.loan, opts: o }), { sound: 'pay' });
     };
     box.append(h('div.card.with-art', { class: p.ok ? '' : 'disabled' }, [
       h('button.card-art', { title: 'Inspecter', 'aria-label': `Inspecter : ${T.name}`, onclick: () => order(), html: shipMarkup(id, { ...look, slot: 'card' }) }),
       h('div.card-main', [
         h('div.card-title', [T.name, h('span.tag', T.category)]),
         h('div.card-sub', T.blurb),
-        h('div.card-sub.muted', typeSpecs(T, { type: id, gen, opts })),
+        h('div.card-sub.muted', typeSpecs(T, { type: id, gen, opts: o })),
+        noElec ? h('div.card-sub.warn-text', `Pas de version électrique avant ${ELECTRIC.bigFrom} pour ce modèle.`) : null,
         p.why,
       ]),
       h('div.card-side', [

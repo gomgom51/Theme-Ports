@@ -21,7 +21,7 @@ import { lenderTerms, quoteSellAt, loanRoom, buyableStock, lotRoom } from './tra
 import { canProspect, startProspect, PROSPECT } from './prospect.js';
 import { darkPort, darkCapable } from './dark.js';
 import { closedPort } from './shadow.js';
-import { shipDwt, sealedTransponder, genNow } from './tech.js';
+import { shipDwt, sealedTransponder, genNow, tankOf, electricRange, optionOpen } from './tech.js';
 
 const D = HOURS_PER_DAY;
 // Tempérament : bâtisseur (records), vertueux (hauts faits, réputation), conquérant (rachats, coups),
@@ -75,7 +75,7 @@ export function aiShipIdle(state, ctx, rng, ship) {
     if (c) {
       const p = act.planVoyage(state, ctx, ship, c.to, T.speed);
       if (!p.error && ship.fuel < p.needFuel) {
-        const cost = (Math.min(T.tank, p.needFuel * 1.12) - ship.fuel) * eco.fuelPrice(state, here);
+        const cost = (Math.min(tankOf(ship), p.needFuel * 1.12) - ship.fuel) * eco.fuelPrice(state, here, ship);
         if (cost > company.cash) act.borrow(state, company.id, cost - company.cash + 100000);
       }
       if (act.depart(state, ctx, ship.id, c.to, T.speed, true).ok) return;
@@ -118,7 +118,7 @@ export function aiShipIdle(state, ctx, rng, ship) {
 
   // 3. Évaluer les contrats et les occasions de négoce.
   // On garde de quoi faire le plein et payer quelques semaines de frais fixes.
-  const reserve = T.tank * eco.fuelPrice(state, here) + eco.fixedDayCost(T, company.flag, 'active') * 30 + 300000;
+  const reserve = tankOf(ship) * eco.fuelPrice(state, here, ship) + eco.fixedDayCost(T, company.flag, 'active') * 30 + 300000;
   const options = jobOptions(state, ctx, ship, {
     costNoise: (v) => noisy(rng, v, skill * 2),
     saleNoise: () => 1 + rng.normal() * 0.012 / skill,
@@ -133,7 +133,7 @@ export function aiShipIdle(state, ctx, rng, ship) {
     if (best.kind === 'contract') {
       // S'assurer de pouvoir payer le plein avant de s'engager.
       const p = act.planVoyage(state, ctx, ship, best.c.to, T.speed);
-      const fuelCost = Math.max(0, Math.min(T.tank, p.needFuel * 1.12) - ship.fuel) * eco.fuelPrice(state, here);
+      const fuelCost = Math.max(0, Math.min(tankOf(ship), p.needFuel * 1.12) - ship.fuel) * eco.fuelPrice(state, here, ship);
       if (fuelCost > company.cash - 100000 && !act.borrow(state, company.id, fuelCost - company.cash + 200000).ok) {
         ship.aiWait = state.t + 24;
         return;
@@ -433,18 +433,20 @@ export function aiDaily(state, ctx, rng, company) {
   const pending = state.orders.filter((o) => o.owner === company.id).length;
   // Course technologique : la compagnie vertueuse renouvelle sa flotte plus tôt, moteur économique compris.
   const virtuous = company.ai.leaning === 'vertueux';
-  const opts = virtuous ? ['eco'] : [];
+  // Elle passe à l'électrique dès que la batterie tient 12 jours (2034), sur les modèles qui l'ont.
+  const gen = genNow(state), electric = virtuous && electricRange(gen) >= 12;
+  const optsFor = (id) => (!virtuous ? [] : electric && optionOpen('electrique', id, gen) ? ['eco', 'electrique'] : ['eco']);
   // L'ombre ne commande plus de navires neufs une fois le transpondeur scellé (ni colis ni affaires noires).
   const sealed = company.ai.leaning === 'ombre' && sealedTransponder({ gen: genNow(state) });
   if (!pending && !sealed && avgFreight >= 0.95 && company.cash > (virtuous ? AI_NEWBUILD_CASH.vertueux : AI_NEWBUILD_CASH.base)) {
     const yard = 'shanghai';
     const options = Object.entries(SHIP_TYPES).filter(([id, T]) => !T.vintage && (!company.ai.pool || company.ai.pool.includes(id)) && !(virtuous && T.holds.includes('liquide'))
-      && act.newBuildPrice(state, company, id, yard, opts) < company.cash * 0.6)
+      && act.newBuildPrice(state, company, id, yard, optsFor(id)) < company.cash * 0.6)
       .map(([id, T]) => [id, Math.sqrt(T.dwt) / Math.sqrt(T.price) * Math.sqrt(PORT_IDS.filter((p) => eco.servesType(p, id)).length / 12)
         * (company.ai.leaning === 'batisseur' && !ships.some((s) => SHIP_TYPES[s.type].holds[0] === T.holds[0]) ? 4 : 1)]);
     if (options.length) {
       const typeId = rng.weighted(options);
-      if (act.orderNewShip(state, company.id, typeId, yard, null, { opts }).ok) return;
+      if (act.orderNewShip(state, company.id, typeId, yard, null, { opts: optsFor(typeId) }).ok) return;
     }
   }
   // Plusieurs petits navires d'un coup si le budget le permet (comme le ferait un joueur).

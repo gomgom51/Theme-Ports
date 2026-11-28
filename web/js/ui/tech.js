@@ -1,7 +1,7 @@
 // Course technologique à l'écran : le salon naval de janvier (une fenêtre par an, rouverte depuis le courtier),
 // le bandeau de génération et les options de construction de l'onglet Neuf, les atouts d'une génération.
 import { TECH_START, TECH_STEPS, TECH_YEARLY, BUILD_OPTIONS } from '../data/tech.js';
-import { stepOf, genNow, sealedTransponder, genPriceK } from '../sim/tech.js';
+import { stepOf, genNow, sealedTransponder, genPriceK, electricRange, optionVisible } from '../sim/tech.js';
 import { h, pct, dialog } from './dom.js';
 
 // Ce que chaque étape apporte et ce qu'elle coûte, en mots (pas de mur de chiffres : le détail au survol).
@@ -10,7 +10,7 @@ const STEP_TEXT = {
   moteurs: { desc: 'Des moteurs plus nerveux : un nœud de plus pour le même carburant.', gains: ['Plus rapide, même consommation'], catches: ['Un peu plus cher'] },
   avitaillement: { desc: 'Reliés en permanence aux terminaux, les navires neufs font le plein seuls à chaque escale.', gains: ['Plus jamais d\'arrêt carburant'], catches: ['Transpondeur scellé : ni colis discrets ni affaires noires'] },
   voiles: { desc: 'Des voiles rigides sur le pont : le vent fait une partie du travail.', gains: ['Consomme nettement moins'], catches: ['Un peu plus cher'] },
-  electrique: { desc: 'Batteries et panneaux solaires : les petits et moyens navires neufs se passent de fioul.', gains: ['Plus de fioul : l\'électricité suit son prix, en bien plus calme', 'De la vertu chaque mois en mer'], catches: ['Autonomie limitée, qui grandit chaque année', 'Recharge dans les ports moyens et grands seulement', 'Bien plus cher'] },
+  electrique: { desc: 'Batteries et panneaux solaires : les petits et moyens navires neufs se passent de fioul.', gains: ['Plus de fioul : l\'électricité suit son prix, en bien plus calme', 'De la vertu chaque mois en mer'], catches: ['Autonomie limitée, qui grandit chaque année', 'Recharge chère dans les petits ports', 'Bien plus cher'] },
   nanomachines: { desc: 'Des nanomachines entretiennent la coque : les navires neufs se réparent seuls.', gains: ['Se répare seul, sans chantier'], catches: ['Plus cher'] },
   annuel: { desc: 'Chaque année, un peu de progrès : les navires neufs consomment encore un peu moins.', gains: ['Consomme un peu moins'], catches: [] },
 };
@@ -73,14 +73,17 @@ const OPTION_TEXT = {
   cales: { name: 'Cales agrandies', what: 'capacité +8 %' },
   tirant: { name: 'Faible tirant d\'eau', what: 'tirant d\'eau −0,8 m' },
   glace: { name: 'Classe glace', what: 'coque renforcée pour les glaces, à moitié prix' },
+  electrique: { name: 'Électrique', what: 'plus de fioul ; recharge chère dans les petits ports' },
 };
 export const optionName = (id) => OPTION_TEXT[id].name;
 export function buildOptionsEl(app) {
-  const on = app.form.buildOpts || [];
+  const on = app.form.buildOpts || [], gen = genNow(app.state);
   const toggle = (id) => { app.form.buildOpts = on.includes(id) ? on.filter((x) => x !== id) : [...on, id]; app.refresh(); };
+  // L'électrique : sa batterie de l'année, en jours de mer (les gros navires plus tard, dit sur leur carte).
+  const what = (id) => (id === 'electrique' ? `batterie de ${electricRange(gen)} jours de mer ; ${OPTION_TEXT[id].what}` : OPTION_TEXT[id].what);
   return h('div.build-opts', [
     h('span.muted.small', 'Options :'),
-    ...Object.entries(BUILD_OPTIONS).map(([id, O]) => h('button.chip', { class: on.includes(id) ? 'active' : '', title: OPTION_TEXT[id].what, onclick: () => toggle(id) },
+    ...Object.entries(BUILD_OPTIONS).filter(([id]) => optionVisible(id, gen)).map(([id, O]) => h('button.chip', { class: on.includes(id) ? 'active' : '', title: what(id), onclick: () => toggle(id) },
       O.price ? `${O.icon} ${OPTION_TEXT[id].name} · +${pct(O.price * 100)} · +${O.days} j` : `${O.icon} ${OPTION_TEXT[id].name} · ½ prix · +${O.days} j`)),
   ]);
 }

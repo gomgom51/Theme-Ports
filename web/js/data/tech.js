@@ -23,12 +23,22 @@ export const SELF_REPAIR = { perDay: 0.25, max: 95 };
 // Garantie du chantier : réparations gratuites la première année.
 export const WARRANTY_DAYS = 365;
 
+// Navires électriques (option « electrique » dès 2032) : la batterie remplace le fuel. Elle se mesure en jours
+// de mer à la vitesse de service, selon la génération (range + rangeStep par an, plafonnée à rangeMax et aux soutes
+// du modèle) ; bornes de recharge dans les ports de taille minPortSize ou plus, ailleurs un groupe électrogène loué
+// (prix × generator) ; prix de l'énergie = priceShare du fuel de référence, ne suivant que `calm` de ses variations ;
+// vertu par mois de mer (moins près du sommet).
+// Les gros navires (plus de bigDwt t) n'ont leur version électrique qu'à partir de bigFrom.
+export const ELECTRIC = { from: 2032, bigFrom: 2035, bigDwt: 60000, range: 6, rangeStep: 3, rangeMax: 30, minPortSize: 3, generator: 3, priceShare: 0.55, calm: 0.3, virtue: 0.5 };
+
 // Options de construction (Neuf) : prix en part du prix du navire, jours de chantier en plus.
 // glace : la coque renforcée de l'équipement « glace », posée au chantier à moitié prix.
+// electrique : à partir de ELECTRIC.from (voir ci-dessus).
 export const BUILD_OPTIONS = {
   eco: { icon: '⛽', price: 0.06, days: 10, burn: 0.85 },
   moteur: { icon: '⚙', price: 0.05, days: 10, knots: 1 },
   cales: { icon: '📦', price: 0.05, days: 15, dwt: 1.08 },
   tirant: { icon: '⚓', price: 0.04, days: 15, draft: -0.8 },
   glace: { icon: '🧊', days: 10, equip: 'glace', share: 0.5 },
+  electrique: { icon: '✨', price: 0.25, days: 20 },
 };

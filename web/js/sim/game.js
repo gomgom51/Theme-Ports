@@ -30,8 +30,8 @@ import { resolveProspect } from './prospect.js';
 import { coverage, premiumPerDay } from './insurance.js';
 import { patrolHour } from './patrols.js';
 import { gainXp, aiTrain, skillWear } from './crew.js';
-import { speedMod, autoFuel, selfRepairDaily, genNow, stepOf, sealedTransponder } from './tech.js';
-import { WARRANTY_DAYS } from '../data/tech.js';
+import { speedMod, autoFuel, selfRepairDaily, genNow, stepOf, sealedTransponder, tankOf, isElectric } from './tech.js';
+import { WARRANTY_DAYS, ELECTRIC } from '../data/tech.js';
 import { iceDaily, isSeasonal, iceOpen, escortFee, forecastText } from './ice.js';
 import { darkOnArrival, darkDaily, maybeDarkOffer, darkPort, charityDelivered } from './dark.js';
 import { honoursDaily, onDelivered, onStain, onEliminated, onAid } from './honours.js';
@@ -422,16 +422,17 @@ function sailHour(state, ctx, rng, ship, notes) {
     return;
   }
 
-  // Panne sèche : soutage d'urgence en mer, très cher.
+  // Panne sèche : soutage d'urgence en mer, très cher (navire électrique : recharge par un navire-batterie).
   if (ship.fuel <= 0) {
-    const qty = Math.round(T.tank * 0.3);
-    const cost = qty * eco.worldFuelPrice(state) * 2.5 + 40000;
+    const electric = isElectric(ship);
+    const qty = Math.round(tankOf(ship) * 0.3);
+    const cost = qty * (electric ? eco.elecPrice(state) : eco.worldFuelPrice(state)) * 2.5 + 40000;
     book(state, company, -cost, 'carburant', ship);
     ship.fuel = qty;
     v.stalledUntil = state.t + 24;
     changeTrust(company, -1, 'pannes sèches');
-    note(state, notes, 'fuel', ship, `Panne sèche ! Le ${ship.name} a dû être ravitaillé en mer (${money(cost)}).`);
-    shipLog(state, ship, 'Panne sèche, soutage d\'urgence');
+    note(state, notes, 'fuel', ship, electric ? `Batterie à plat ! Le ${ship.name} a dû être rechargé en mer (${money(cost)}).` : `Panne sèche ! Le ${ship.name} a dû être ravitaillé en mer (${money(cost)}).`);
+    shipLog(state, ship, electric ? 'Batterie à plat, recharge d\'urgence' : 'Panne sèche, soutage d\'urgence');
   }
 
   if (v.progress >= route.nm) arrive(state, ctx, ship, notes, rng);
@@ -452,6 +453,8 @@ function arrive(state, ctx, ship, notes, rng) {
   // Allure économique : moins d'émissions, un peu de vertu (selon le ralentissement et la longueur du voyage).
   const sv = slowVirtue(company, ship.voyage.speed, T.speed, (ship.voyage.nm || 0) / (24 * ship.voyage.speed));
   if (sv > 0) changeVirtue(company, sv, 'allure économique');
+  // Navire électrique : de la vertu pour chaque mois passé en mer (data/tech.js ELECTRIC.virtue).
+  if (isElectric(ship)) earnVirtue(company, ELECTRIC.virtue * ((state.t - ship.voyage.departT) / (30 * D)), 'navire électrique');
   ship.status = 'port';
   ship.port = to;
   ship.voyage = null;
@@ -459,7 +462,7 @@ function arrive(state, ctx, ship, notes, rng) {
   const fee = eco.portFee(T, to);
   book(state, company, -fee, 'ports', ship);
   // Avitaillement automatique (navires de 2030 et après, sim/tech.js) : le plein à chaque escale, sans y penser.
-  if (autoFuel(ship)) act.buyFuel(state, ship.id, T.tank);
+  if (autoFuel(ship)) act.buyFuel(state, ship.id, tankOf(ship)); // sans borne (électrique, petit port) : rien
   const tr = lastTrip(state, ship);
   if (tr && tr.d1 == null) tr.d1 = state.t;
   if (!company.portsServed.includes(to)) { company.portsServed.push(to); changeTrust(company, 0.5, 'nouveaux ports'); }
@@ -668,7 +671,7 @@ function deliverOrder(state, rng, order, notes) {
   if (ship.opts.includes('glace') && !ship.equipment.includes('glace')) ship.equipment.push('glace');
   if (sealedTransponder(ship)) { ship.equipment = ship.equipment.filter((id) => id !== 'brouilleur'); ship.equipOff = (ship.equipOff || []).filter((id) => id !== 'brouilleur'); } // toujours suivi
   winterKit(company, ship); // port d'hiver : classe glace offerte
-  ship.fuel = SHIP_TYPES[order.type].tank * 0.6;
+  ship.fuel = tankOf(ship) * 0.6;
   shipLog(state, ship, `Livré neuf par le chantier de ${portName(order.yard)}`);
   news(state, `${company.name} prend livraison du ${ship.name}, ${SHIP_TYPES[order.type].name.toLowerCase()} neuf, à ${portName(order.yard)}.`, { company: company.id, kind: 'fleet' });
   const n0 = notes.length;

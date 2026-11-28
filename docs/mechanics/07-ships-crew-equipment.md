@@ -126,7 +126,7 @@ are read off the ship, so tuning `data/tech.js` also changes ships already in se
 | 2029 | Moteurs rapides ⚙ | +1 knot for the same fuel | +5 % |
 | 2030 | Avitaillement automatique ⛽ | refuels at every call (`autoFuel`: the automatic refuel on arrival), **sealed transponder** (no discreet parcels, no dark jobs, no jammer; the shadow AI stops ordering new ships from then) | — |
 | 2031 | Voiles rigides 🌿 | burn × 0.85 | +5 % |
-| 2032 | Propulsion électrique ✨ | electric models at the yard (step 4b, to come) | — |
+| 2032 | Propulsion électrique ✨ | the Électrique build option (below) | — |
 | 2033 | Nanomachines 🔧 | the hull repairs itself `SELF_REPAIR.perDay` (0.25) points a day up to 95 % | +8 % |
 | 2034+ | Progrès de l'année ⚙ | burn × 0.97 each year (`TECH_YEARLY`) | — |
 
@@ -139,6 +139,22 @@ ship keep its generation and options (`techValueK` in `shipValue` and `resaleAt`
 capacity × 1.08, `shipDwt`), Faible tirant d'eau (+4 %, +15 days, draft −0.8 m, `shipDraft`, so `fitsPort(p, ship)`
 opens more ports), Classe glace (the `glace` equipment fitted at the yard at half its price, +10 days). Every capacity
 and draft check reads `shipDwt` / `shipDraft` from the ship (`fitsPort` takes the ship, or a type id for a model).
+
+**Electric ships** (`ELECTRIC`, option `electrique`: +25 %, +20 yard days; models up to 60 000 t from 2032, bigger
+ones from 2035, `optionOpen`; the card says "Pas de version électrique avant 2035" otherwise). The battery replaces
+the fuel tank but keeps its units: `ship.fuel` is charge in tonnes-equivalent, so consumption, gauges, voyages and
+running dry use the same code. Capacity `tankOf(ship)` = service burn × `rangeDays` (6 days of sea for a 2032 ship,
++3 per later generation, at most 30 and never more than the model's tank); every tank check reads `tankOf`. Energy
+price `eco.fuelPrice(state, port, ship)` = `elecPrice` (55 % of the reference fuel price, following only 30 % of its
+moves), times `ELECTRIC.generator` (3) in ports without a charging station (size 1–2: a rented generator, so a ship is
+never stuck; said on the pump, in the gauge tooltip and on the departure card). A leg longer than the battery is
+refused by `planVoyage` ("Autonomie insuffisante : … la batterie en tient N"), and `checkContract` refuses contracts
+out of range at 85 % of service speed, so the AI and the captain never pick them. Each voyage earns virtue
+(`ELECTRIC.virtue` 0.5 per month at sea, `earnVirtue`, source "navire électrique"). Screens: "Batterie" tile with the
+charge in % "sur N j", the Port call pump becomes "Recharge" (full-charge price, charge in %), the departure card says
+"Batterie nécessaire", pros "Électrique : plus de fioul, de la vertu en mer", con "Autonomie N jours, recharge chère
+dans les petits ports". The virtuous AI orders electric ships (with the economy engine) once the battery lasts 12 days
+(2034).
 
 **Screens**: the January note `techshow` opens the ship show (`techShowDialog`: timeline of steps done, this year's
 and next year's, gains and catches in words, figures on hover; "Voir les navires neufs" opens the Neuf tab). The Neuf

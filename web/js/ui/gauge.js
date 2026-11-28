@@ -4,8 +4,8 @@ import * as eco from '../sim/economy.js';
 import * as act from '../sim/actions.js';
 import { inspectionThreshold, SEAWORTHY, SLOW_BELOW, STORM_SINK_BELOW } from '../sim/incidents.js';
 import { HOURS_PER_DAY } from '../sim/util.js';
-import { money, num, num1 } from '../sim/format.js';
-import { selfRepairs, autoFuel } from '../sim/tech.js';
+import { money, num, num1, pctOf } from '../sim/format.js';
+import { selfRepairs, autoFuel, tankOf, isElectric } from '../sim/tech.js';
 import { SELF_REPAIR } from '../data/tech.js';
 
 // Jauges d'un navire : cuve graduée et barre de coque marquée (choix du propriétaire, option A).
@@ -35,6 +35,7 @@ export function gaugeInfo(state, ctx, ship) {
   const wearDay = eco.wearPerHour(age) * HOURS_PER_DAY;
   return {
     T, need, legDays, speed, to, thr, lines,
+    tank: tankOf(ship), electric: isElectric(ship), // batterie d'un navire électrique, en tonnes-équivalent fuel
     dryDays: ship.fuel / eco.burnPerDay(T, speed, age),
     after: legDays != null ? Math.max(0, ship.condition - wearDay * legDays) : null,
     next: lines.find((l) => ship.condition >= l.v) || null, // prochain seuil sous l'état actuel
@@ -42,16 +43,19 @@ export function gaugeInfo(state, ctx, ship) {
   };
 }
 
+// Une quantité de fuel en tonnes, ou la charge d'une batterie en pour cent.
+export const qtyText = (I, t) => (I.electric ? pctOf(t / I.tank) : `${num(t)} t`);
+
 const TANK_COLORS = { good: ['#4fae74', '#2c7a4b'], warn: ['#d99a3c', '#a8670b'], bad: ['#de6a5f', '#b8322a'] };
 let tankN = 0;
 function tankState(ship, I) {
-  const f = ship.fuel / I.T.tank;
+  const f = ship.fuel / I.tank;
   if (I.need != null) return I.need > ship.fuel ? 'bad' : ship.fuel < I.need * 1.15 ? 'warn' : 'good';
   return f < 0.15 ? 'bad' : 'good';
 }
 export function tankSVG(ship, I, { w = 30, h = 60, big = false } = {}) {
-  const T = I.T, f = Math.max(0, Math.min(1, ship.fuel / T.tank));
-  const n = I.need != null ? Math.min(1, I.need / T.tank) : null;
+  const f = Math.max(0, Math.min(1, ship.fuel / I.tank));
+  const n = I.need != null ? Math.min(1, I.need / I.tank) : null;
   const short = n != null && I.need > ship.fuel;
   const col = TANK_COLORS[tankState(ship, I)];
   const id = `tk${tankN++}`;
@@ -128,9 +132,9 @@ export function fuelCaption(state, ship, I) {
   cap.className = 'g-cap';
   if (I.need != null) {
     const left = ship.fuel - I.need;
-    if (left < 0) { cap.classList.add('bad'); cap.textContent = `manque ${num(-left)} t`; } else {
+    if (left < 0) { cap.classList.add('bad'); cap.textContent = `manque ${qtyText(I, -left)}`; } else {
       if (left < I.need * 0.15) cap.classList.add('warn');
-      cap.textContent = `arrivée +${num(left)} t`;
+      cap.textContent = `arrivée +${qtyText(I, left)}`;
     }
     return cap;
   }
@@ -166,12 +170,16 @@ export function hullTitle(state, ship, I) {
 export function fuelTitle(state, ctx, ship, I) {
   const dest = I.to ? PORTS[I.to].name : null;
   const auto = autoFuel(ship) ? ' Plein automatique à chaque escale.' : '';
-  if (I.need == null) return `${num(ship.fuel)} / ${num(I.T.tank)} t · ${Math.floor(I.dryDays)} jours de mer à ${num1(I.speed)} nœuds.${auto}`;
-  if (I.need <= ship.fuel) return `Besoin ${num(I.need)} t jusqu'à ${dest} : arrivée avec ${num(ship.fuel - I.need)} t.`;
-  if (ship.status !== 'sea') return `Besoin ${num(I.need)} t jusqu'à ${dest} : il manque ${num(I.need - ship.fuel)} t.`;
+  const q = (t) => qtyText(I, t);
+  if (I.need == null) {
+    return I.electric ? `Batterie ${q(ship.fuel)} · ${Math.floor(I.dryDays)} jours de mer à ${num1(I.speed)} nœuds. Recharge chère dans les petits ports (groupe électrogène).${auto}`
+      : `${num(ship.fuel)} / ${num(I.tank)} t · ${Math.floor(I.dryDays)} jours de mer à ${num1(I.speed)} nœuds.${auto}`;
+  }
+  if (I.need <= ship.fuel) return `Besoin ${q(I.need)} jusqu'à ${dest} : arrivée avec ${q(ship.fuel - I.need)}.`;
+  if (ship.status !== 'sea') return `Besoin ${q(I.need)} jusqu'à ${dest} : il manque ${q(I.need - ship.fuel)}.`;
   let slow = null; // à sec avant l'arrivée : la vitesse qui suffit
   for (let v = I.speed - 0.5; v >= 6; v -= 0.5) { if (act.fuelToFinish(state, ctx, ship, v) * 1.03 <= ship.fuel) { slow = v; break; } }
-  return slow ? `Il manque ${num(I.need - ship.fuel)} t : ralentir à ${num1(slow)} nœuds suffit.` : `Il manque ${num(I.need - ship.fuel)} t, même au ralenti.`;
+  return slow ? `Il manque ${q(I.need - ship.fuel)} : ralentir à ${num1(slow)} nœuds suffit.` : `Il manque ${q(I.need - ship.fuel)}, même au ralenti.`;
 }
 // Ce qu'il faut acheter pour l'étape programmée (plein automatique : besoin + 12 %).
-export const fuelForLeg = (ship, I) => (I.need != null ? Math.max(0, Math.min(I.T.tank, I.need * AUTO_MARGIN) - ship.fuel) : 0);
+export const fuelForLeg = (ship, I) => (I.need != null ? Math.max(0, Math.min(I.tank, I.need * AUTO_MARGIN) - ship.fuel) : 0);

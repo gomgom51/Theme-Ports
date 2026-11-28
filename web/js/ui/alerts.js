@@ -25,6 +25,7 @@ import { pointsFree as crewPoints } from '../sim/crew.js';
 import { isSeasonal, iceRisk, iceForecast, forecastText, escortFee, ICE } from '../sim/ice.js';
 import { DARK, DARK_KINDS, darkDetect } from '../sim/dark.js';
 import { seizedDialog } from './dark.js';
+import { isElectric } from '../sim/tech.js';
 
 const LEVELS = { urgent: 0, watch: 1, info: 2 };
 
@@ -127,7 +128,8 @@ export function computeAlerts(state, ctx, companyId) {
     if (ship.status === 'sea' && ship.voyage) {
       const v = ship.voyage;
       const need = act.fuelToFinish(state, ctx, ship, v.speed);
-      if (need > ship.fuel) add('urgent', '⛽', `Le ${ship.name} n'a pas assez de fuel pour atteindre ${PORTS[v.to].name} : il faudra un soutage d'urgence en mer, très cher. Ralentissez-le.`, go, [ship.name, `fuel insuffisant pour ${PORTS[v.to].name}`]);
+      if (need > ship.fuel && isElectric(ship)) add('urgent', '⛽', `Le ${ship.name} n'a pas assez de batterie pour atteindre ${PORTS[v.to].name} : il faudra une recharge d'urgence en mer, très chère. Ralentissez-le.`, go, [ship.name, `batterie insuffisante pour ${PORTS[v.to].name}`]);
+      else if (need > ship.fuel) add('urgent', '⛽', `Le ${ship.name} n'a pas assez de fuel pour atteindre ${PORTS[v.to].name} : il faudra un soutage d'urgence en mer, très cher. Ralentissez-le.`, go, [ship.name, `fuel insuffisant pour ${PORTS[v.to].name}`]);
       const age = eco.ageYears(state, ship);
       if (isStrict(v.to) && ship.condition < inspectionThreshold(age)) {
         add('watch', '⚠', `Le ${ship.name} arrive usé (${pct(ship.condition)}) à ${PORTS[v.to].name}, port exigeant : risque de détention.`, go, [ship.name, `usé vers ${PORTS[v.to].name} · risque de détention`]);

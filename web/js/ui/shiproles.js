@@ -8,9 +8,9 @@ import { CONCEALMENT } from '../data/sanctions.js';
 import { concealFactor, concealLevel } from '../sim/shady.js';
 import { hasEquip } from '../sim/equipment.js';
 import { rank } from '../sim/crew.js';
-import { h } from './dom.js';
+import { h, num } from './dom.js';
 import { gradeEl } from './grade.js';
-import { sealedTransponder, techBurn, techKnots, autoFuel, selfRepairs } from '../sim/tech.js';
+import { sealedTransponder, techBurn, techKnots, autoFuel, selfRepairs, isElectric, rangeDays } from '../sim/tech.js';
 
 const OIL_VIRTUE = 'Le pétrole fait baisser la vertu';
 const OIL_CRISIS = 'Sans contrats pendant les crises du raffinage';
@@ -120,9 +120,13 @@ export function shipRoles(typeId, { ship = null, age = 0 } = {}) {
   const sealed = ship && sealedTransponder(ship);
   if (T.stock?.includes('brouilleur') && !sealed) pros.push('Transpondeur « discret » fourni');
   // Course technologique (sim/tech.js) : ce que la génération et les options du navire apportent.
-  if (ship && techBurn(ship) < 0.999) pros.push('Consomme moins (technologie récente)');
+  const electric = ship && isElectric(ship);
+  if (electric) {
+    pros.push('Électrique : plus de fioul, de la vertu en mer');
+    cons.push(`Autonomie ${num(rangeDays(ship))} jours, recharge chère dans les petits ports`);
+  } else if (ship && techBurn(ship) < 0.999) pros.push('Consomme moins (technologie récente)');
   if (ship && techKnots(ship) > 0) pros.push('Plus rapide pour le même carburant');
-  if (ship && autoFuel(ship)) pros.push('Fait le plein seul à chaque escale');
+  if (ship && autoFuel(ship)) pros.push(electric ? 'Se recharge seul à chaque escale' : 'Fait le plein seul à chaque escale');
   if (ship && selfRepairs(ship)) pros.push('Se répare seul, sans chantier');
   if (ship && (ship.opts || []).includes('cales')) pros.push('Cales agrandies');
   if (ship && (ship.opts || []).includes('tirant')) pros.push('Faible tirant d\'eau : plus de ports');

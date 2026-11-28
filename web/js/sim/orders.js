@@ -27,7 +27,7 @@ import { isPolluting } from './pollution.js';
 import { imageFactor } from './clients.js';
 import { quoteSellAt, buyableStock } from './trade.js';
 import { jobOptions, bestOutlet, tripCost } from './ai.js';
-import { shipDwt } from './tech.js';
+import { shipDwt, tankOf } from './tech.js';
 
 const D = HOURS_PER_DAY;
 
@@ -163,7 +163,7 @@ function sail(state, ctx, ship, to, speed, call) {
   const company = state.companies[ship.owner];
   const p = act.planVoyage(state, ctx, ship, to, speed);
   if (p.error) { call(p.error.replace(/\.$/, '').toLowerCase()); return false; }
-  const fuel = Math.max(0, Math.min(T.tank, p.needFuel * 1.12) - ship.fuel) * eco.fuelPrice(state, ship.port);
+  const fuel = Math.max(0, Math.min(tankOf(ship), p.needFuel * 1.12) - ship.fuel) * eco.fuelPrice(state, ship.port, ship);
   if (fuel > company.cash) { call('pas de quoi payer le plein'); return false; }
   const r = act.depart(state, ctx, ship.id, to, speed, true);
   if (!r.ok) { call(r.msg.replace(/\.$/, '').toLowerCase()); return false; }
@@ -233,7 +233,7 @@ function lineStep(state, ctx, ship, o, call) {
   if (o.trade && o.trade.at === here) {
     const g = o.trade.good, hold = eco.holdFor(ship.type, g);
     const unit = eco.buyPrice(state, here, g);
-    const budget = company.cash - T.tank * eco.fuelPrice(state, here) - 100000; // comptant, en gardant de quoi faire le plein
+    const budget = company.cash - tankOf(ship) * eco.fuelPrice(state, here, ship) - 100000; // comptant, en gardant de quoi faire le plein
     const qty = Math.floor(Math.min(o.trade.qty, shipDwt(ship), buyableStock(state, here, g), Math.max(0, budget) / (unit * 1.05)) / 100) * 100;
     if (hold && qty >= o.trade.qty * 0.4) {
       const loadH = eco.handlingHours(here, hold, qty, ship.type) + eco.handlingHours(other, hold, qty, ship.type);
@@ -251,7 +251,7 @@ function lineStep(state, ctx, ship, o, call) {
     o.idleSince = null;
     if (best.kind === 'contract') {
       const p = act.planVoyage(state, ctx, ship, other, o.speed);
-      const fuel = p.error ? 0 : Math.max(0, Math.min(T.tank, p.needFuel * 1.12) - ship.fuel) * eco.fuelPrice(state, here);
+      const fuel = p.error ? 0 : Math.max(0, Math.min(tankOf(ship), p.needFuel * 1.12) - ship.fuel) * eco.fuelPrice(state, here, ship);
       if (fuel > company.cash) { call('pas de quoi payer le plein'); return; }
       const r = act.acceptContract(state, ctx, ship.id, best.c.id, { speed: o.speed, autoRefuel: true });
       if (!r.ok) call(r.msg.replace(/\.$/, '').toLowerCase());
@@ -321,7 +321,7 @@ function captainStep(state, ctx, ship, o, call) {
     return;
   }
   // Les chargements d'ici, sans erreur d'estimation, sans prêt, dans les limites.
-  const reserve = T.tank * eco.fuelPrice(state, here) + eco.fixedDayCost(T, company.flag, 'active', 0, ship.crew) * 30 + 300000;
+  const reserve = tankOf(ship) * eco.fuelPrice(state, here, ship) + eco.fixedDayCost(T, company.flag, 'active', 0, ship.crew) * 30 + 300000;
   const options = jobOptions(state, ctx, ship, {
     costNoise: (v) => v, saleNoise: () => 1, avoidEmbargo: !L.embargo, virtuous: false, finance: false,
     tradeBudget: Math.min(L.trade, (company.cash - reserve) * 0.8),
@@ -332,7 +332,7 @@ function captainStep(state, ctx, ship, o, call) {
     o.idleSince = null; o.waited = false; o.cameFrom = null;
     if (best.kind === 'contract') {
       const p = act.planVoyage(state, ctx, ship, best.c.to, T.speed);
-      const fuel = p.error ? 0 : Math.max(0, Math.min(T.tank, p.needFuel * 1.12) - ship.fuel) * eco.fuelPrice(state, here);
+      const fuel = p.error ? 0 : Math.max(0, Math.min(tankOf(ship), p.needFuel * 1.12) - ship.fuel) * eco.fuelPrice(state, here, ship);
       if (fuel > company.cash) { call('pas de quoi payer le plein'); return; }
       const r = act.acceptContract(state, ctx, ship.id, best.c.id, { speed: T.speed, autoRefuel: true });
       if (!r.ok) call(r.msg.replace(/\.$/, '').toLowerCase());

@@ -8,7 +8,8 @@ import { clientRel, clientDown, clientDemand, reserveFor, RESERVE_DAYS, RESERVE_
 import { EMBARGOED } from '../data/sanctions.js';
 import { clamp, HOURS_PER_DAY } from './util.js';
 import { isSeasonal, iceOpen, iceRisk, ICE, ICE_SHIP } from './ice.js';
-import { techValueK, shipDraft, underWarranty } from './tech.js';
+import { techValueK, shipDraft, underWarranty, isElectric, canCharge } from './tech.js';
+import { ELECTRIC } from '../data/tech.js';
 
 export const FUEL_BASE = 620;          // $/t de fuel quand le cours des raffinés est à 1
 export const HOLD_TYPES = ['vrac', 'liquide', 'divers', 'conteneurs', 'chimique', 'gpl', 'gnl', 'vehicules', 'frigo', 'lourd'];
@@ -167,9 +168,14 @@ export function dailyMarketUpdate(state, rng) {
 export function worldFuelPrice(state) {
   return FUEL_BASE * state.market.world.raffines * state.market.fuelPremium;
 }
-export function fuelPrice(state, p) {
+// ship : un navire électrique paie l'électricité (indexée sur le fuel mais bien plus calme), au prix d'un groupe
+// électrogène loué dans un port sans borne (data/tech.js ELECTRIC.generator).
+export function fuelPrice(state, p, ship = null) {
+  if (ship && isElectric(ship)) return elecPrice(state) * (canCharge(p) ? 1 : ELECTRIC.generator);
   return worldFuelPrice(state) * PORTS[p].fuel * (1 + state.ports[p].raffines.ou * 0.4);
 }
+// Prix de l'énergie d'un navire électrique, par tonne-équivalent fuel (data/tech.js ELECTRIC).
+export const elecPrice = (state) => FUEL_BASE * ELECTRIC.priceShare * (1 + (worldFuelPrice(state) / FUEL_BASE - 1) * ELECTRIC.calm);
 export function repairIndex(state) {
   return (0.65 + 0.35 * state.market.world.acier) * state.market.repairLoad;
 }

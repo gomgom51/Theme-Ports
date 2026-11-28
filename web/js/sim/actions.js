@@ -16,7 +16,7 @@ import { burnMod } from './equipment.js';
 import { clientRefusal, imageFactor } from './clients.js';
 import { lenderTerms, openLoan, settleLoan, tenderShare, deliverTender, commitOnDeparture, FINANCE, financedShare, lotShare, takeLot, lotById, commitLot, buyableStock, DUBIOUS, dubiousById, dubiousRisk, dubiousSellable } from './trade.js';
 import { skillHandling, rank, MAX_RANK } from './crew.js';
-import { speedMod, genNow, genPriceK, optsShare, optsDays, iceOptPrice, shipDwt, shipDraft } from './tech.js';
+import { speedMod, genNow, genPriceK, optsShare, optsDays, iceOptPrice, shipDwt, shipDraft, isElectric, tankOf, rangeDays, optionOpen } from './tech.js';
 import { BUILD_OPTIONS } from '../data/tech.js';
 import { isSeasonal, iceOpen, iceRisk, escortFee, iceClass, forecastText } from './ice.js';
 import { onTradeSale } from './honours.js';
@@ -60,11 +60,11 @@ export function startBusy(state, ship, what, hours) {
 export function buyFuel(state, shipId, tonnes) {
   const ship = shipById(state, shipId);
   if (!ship || ship.status !== 'port') return fail('Le navire doit être au port pour faire le plein.');
-  const T = SHIP_TYPES[ship.type];
   const company = companyOf(state, ship);
-  const qty = Math.max(0, Math.min(tonnes, T.tank - ship.fuel));
-  if (qty < 1) return fail('Les soutes sont déjà pleines.');
-  const price = eco.fuelPrice(state, ship.port);
+  const electric = isElectric(ship);
+  const qty = Math.max(0, Math.min(tonnes, tankOf(ship) - ship.fuel));
+  if (qty < 1) return fail(electric ? 'La batterie est déjà chargée.' : 'Les soutes sont déjà pleines.');
+  const price = eco.fuelPrice(state, ship.port, ship);
   const cost = qty * price;
   if (cost > company.cash) return fail(`Il faut ${money(cost)} pour ce plein.`, 'carburant-fonds');
   book(state, company, -cost, 'carburant', ship);
@@ -126,7 +126,7 @@ export function planVoyage(state, ctx, ship, to, speed) {
   const res = {
     get route() { return ctx.route(from, to, closed); },
     speed, nm: route.nm, seaDays, needFuel, closed, canals: route.canals,
-    fuelCost: needFuel * eco.fuelPrice(state, from), fixed: est.fixed, fees: est.fees,
+    fuelCost: needFuel * eco.fuelPrice(state, from, ship), fixed: est.fixed, fees: est.fees,
     eta: state.t + Math.ceil(seaDays * HOURS_PER_DAY),
   };
   // Glaces : arrivée dans un port saisonnier (risque qu'il soit pris, escorte alors obligatoire)
@@ -136,10 +136,18 @@ export function planVoyage(state, ctx, ship, to, speed) {
     if (risk > 0) { res.iceRisk = risk; res.iceFee = escortFee(ship); res.iceText = forecastText(state, to, ship); }
   }
   if (isSeasonal(from) && !iceOpen(state, from, state.t, ship)) res.escortOut = escortFee(ship);
-  if (needFuel > T.tank) {
+  if (isElectric(ship)) electricLimits(ship, to, res);
+  else if (needFuel > T.tank) {
     res.error = `Autonomie insuffisante : il faudrait ${Math.round(needFuel)} t de fuel pour ${T.tank} t de soutes. Réduisez la vitesse ou faites escale.`;
   }
   return res;
+}
+
+// Navire électrique (sim/tech.js) : la batterie doit tenir l'étape. Sans borne de recharge (petits ports), un groupe
+// électrogène loué recharge au triple du prix (eco.fuelPrice) : jamais bloqué, et le surcoût est dit avant le départ.
+function electricLimits(ship, to, res) {
+  if (res.needFuel <= tankOf(ship)) return;
+  res.error = `Autonomie insuffisante : ${portName(to)} est à ${Math.round(res.seaDays)} jours de mer, la batterie en tient ${Math.floor(rangeDays(ship))}. Réduisez la vitesse ou faites escale.`;
 }
 
 function launch(state, ctx, ship, plan) {
@@ -148,8 +156,8 @@ function launch(state, ctx, ship, plan) {
   const p = planVoyage(state, ctx, ship, plan.to, plan.speed);
   if (p.error) return fail(p.error);
   if (ship.fuel < p.needFuel) {
-    if (!plan.autoRefuel) return fail(`Carburant insuffisant : ${Math.round(p.needFuel)} t nécessaires, ${Math.round(ship.fuel)} t à bord.`);
-    const want = Math.min(T.tank, p.needFuel * 1.12) - ship.fuel;
+    if (!plan.autoRefuel) return fail(isElectric(ship) ? 'Batterie insuffisante pour cette étape : rechargez avant de partir.' : `Carburant insuffisant : ${Math.round(p.needFuel)} t nécessaires, ${Math.round(ship.fuel)} t à bord.`);
+    const want = Math.min(tankOf(ship), p.needFuel * 1.12) - ship.fuel;
     const r = buyFuel(state, ship.id, want);
     if (!r.ok || ship.fuel < p.needFuel) return fail(`Carburant insuffisant et pas assez d'argent pour faire le plein (${Math.round(p.needFuel)} t nécessaires).`, r.why === 'carburant-fonds' ? r.why : null);
   }
@@ -261,6 +269,11 @@ export function checkContract(state, ctx, ship, contract) {
   if (contract.minSpeed && T.maxSpeed < contract.minSpeed) return `Le chargeur exige un navire de ${String(contract.minSpeed).replace('.', ',')} nœuds au moins.`;
   if (!eco.fitsPort(contract.to, ship)) return `Tirant d'eau trop important pour ${portName(contract.to)}.`;
   if (contract.ice && !iceClass(ship)) return `Fin de saison à ${portName(contract.to)} : le chargeur exige un navire de classe glace.`;
+  // Navire électrique : l'étape doit tenir dans la batterie (à l'allure économique, 85 % de la vitesse de service).
+  if (isElectric(ship)) {
+    const p = planVoyage(state, ctx, { ...ship, port: contract.from, cargo: null, plan: null }, contract.to, T.speed * 0.85);
+    if (p.error) return p.error;
+  }
   const refusal = clientRefusal(state, company, contract);
   if (refusal?.kind === 'rancune') return `${refusal.name} ne travaille plus avec vous depuis que vous l'avez dénoncé (jusqu'au ${formatDate(refusal.until)}).`;
   if (refusal?.kind === 'reserve') return `${refusal.name} réserve ce contrat à son partenaire le plus fidèle jusqu'au ${formatDate(refusal.until)}.`;
@@ -588,7 +601,10 @@ export function removeBrokerAlert(state, companyId, index) {
 // partie si le navire est revendu avant eco.NEWBUILD_AID.years ans).
 // La génération de l'année (sim/tech.js) et les options de construction s'ajoutent au prix ; la classe glace se
 // paie à part (moitié du prix de l'équipement), les autres options en part du prix.
+// Options proposées pour ce modèle cette année (l'électrique : dès 2032, les gros navires dès 2035).
+export const buildOpts = (state, typeId, opts = []) => [...new Set(opts)].filter((id) => BUILD_OPTIONS[id] && optionOpen(id, typeId, genNow(state)));
 export function newBuildQuote(state, company, typeId, yard, opts = []) {
+  opts = buildOpts(state, typeId, opts);
   const base = eco.newShipPrice(state, typeId) * YARDS[yard].factor * genPriceK(genNow(state));
   const gross = base * (1 + optsShare(opts)) + (opts.includes('glace') ? iceOptPrice(typeId) : 0);
   const aid = gross * (FLAGS[company.flag]?.subsidy || 0);
@@ -599,7 +615,7 @@ export const newBuildPrice = (state, company, typeId, yard, opts = []) => newBui
 export function orderNewShip(state, companyId, typeId, yard, name, { loan = false, opts = [] } = {}) {
   const company = state.companies[companyId];
   if (!YARDS[yard]) return fail('Chantier inconnu.');
-  opts = [...new Set(opts)].filter((id) => BUILD_OPTIONS[id]);
+  opts = buildOpts(state, typeId, opts);
   const { price, aid, days } = newBuildQuote(state, company, typeId, yard, opts);
   if (loan) { const b = borrowFor(state, companyId, price); if (!b.ok) return b; }
   if (price > company.cash) return fail(`Il faut ${money(price)} pour cette commande.`);

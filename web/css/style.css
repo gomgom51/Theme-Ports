@@ -416,6 +416,7 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .g-hull .g-cap { display: block; }
 .g-tankrow { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
 .g-tankinfo { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.g-tankinfo .g-cap { white-space: normal; }
 .fleet-gauges { display: grid; grid-template-columns: 26px 1fr; gap: 8px; align-items: center; width: 200px; flex: none; }
 .fg-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .fg-hull { display: grid; grid-template-columns: 16px 1fr auto; align-items: center; gap: 5px; }
