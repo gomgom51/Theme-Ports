@@ -22,6 +22,7 @@ import { waitsForOrders } from '../sim/orders.js';
 import { h, money, tonnes, num, num1, pct, date, bar, confirmBox, lineChart, dialog, searchBox } from './dom.js';
 import { shipMarkup, artForShip } from './shipart.js';
 import { SHIP_ART } from './shipshapes.js';
+import { artKey } from './futureships.js';
 import { shipStats, radarSVG, AXES } from './radar.js';
 import { rolesEl } from './shiproles.js';
 import { LOGO_IDS, logoBadge } from './logos.js';
@@ -72,7 +73,7 @@ export function inspectShip({ typeId, condition = 100, age = 0, name = '', color
   };
   drawChips();
   const body = h('div.inspect', [
-    h('div.inspect-art', { html: shipMarkup(typeId, { condition, age, color, logo, name, laden, seed: seed ?? name, slot: 'big' }) }),
+    h('div.inspect-art', { html: shipMarkup(typeId, { condition, age, color, logo, name, laden, seed: seed ?? name, gen: ship?.gen, buildOpts: ship?.opts, slot: 'big' }) }),
     h('div.inspect-row', [
       h('div', [radar, chips]),
       h('div.inspect-specs', [
@@ -382,7 +383,7 @@ function newTab(app) {
     // Les options que ce modèle a cette année (pas encore d'électrique pour les gros navires : dit sur la carte).
     const o = act.buildOpts(state, id, opts), noElec = opts.includes('electrique') && !o.includes('electrique');
     const { price, aid, days } = act.newBuildQuote(state, company, id, yard, o);
-    const look = { typeId: id, condition: 100, age: 0, name: '', color: company.color, logo: company.logo, laden: true, seed: id };
+    const look = { typeId: id, condition: 100, age: 0, name: '', color: company.color, logo: company.logo, laden: true, seed: id, gen, buildOpts: o };
     const p = purchase(app, price, true);
     const resale = eco.resaleAt(state, id, { yardK: act.YARDS[yard].factor, aid, gen, opts: o });
     const order = async () => {
@@ -446,7 +447,7 @@ function officeBackdrop(app) {
   const worth = netWorth(state, c.id);
   const tier = shownTier(c, worth), low = worth < MUSIC_LOW, N = OFFICE_TIERS.length;
   const best = shipsOf(state, c.id).sort((a, b) => eco.shipValue(state, b) - eco.shipValue(state, a))[0];
-  const model = best ? { typeId: best.type, color: c.color, logo: c.logo, name: best.name } : null;
+  const model = best ? { typeId: artKey(best.type, best.gen, best.opts), color: c.color, logo: c.logo, name: best.name } : null; // clé de dessin (futureships.js)
   const next = OFFICE_TIERS[tier + 1];
   const plate = {
     name: OFFICE_TIERS[tier].name,

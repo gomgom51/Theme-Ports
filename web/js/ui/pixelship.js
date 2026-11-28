@@ -10,7 +10,7 @@
 // Dans l'interface, shipMarkup() (shipart.js) rend un <span class="px-ship"> ; ce module y pose un canevas dès
 // que l'élément est affiché, à sa taille, avec un nombre entier de pixels d'écran par pixel
 // du dessin (net à 125 % ou 150 %). Seul le grand cadre (inspection, achat) s'anime.
-import { SHIP_ART } from './shipshapes.js';
+import { artOf } from './futureships.js';
 import { logoMarkup, emblemInk } from './logos.js';
 import { pixelRatio } from './scale.js';
 import { reducedMotion as reduceMotion } from './motion.js';
@@ -125,6 +125,8 @@ const R5 = {
   boiler: ramp('#e3b23c'),
 };
 // Conteneurs : couleurs de vraies boîtes, un peu sourdes pour ne pas voler la vedette à la cheminée.
+// Panneaux solaires (navires de demain) : cellules bleu nuit, grille claire.
+const SOLAR = ['#121f33', '#1b3150', '#264a73', '#3b6896', '#9cc0de'];
 const BOXES = ['#a2482f', '#3b6a8c', '#4a7d5c', '#c27a2e', '#7c878d', '#7b4a68', '#c9a443', '#4f7480', '#ddd6c4', '#8a3a2a', '#2f5f63'];
 // Ciel et mer : ceux des scènes du jeu (pixel.js, DAY).
 const SKY = ['#9fd0e8', '#b3dbee', '#cbe6f2', '#e2f0f5'];
@@ -252,10 +254,13 @@ function geometry(A, laden) {
     if (A.fc && fr > fcStart) y += A.fc * Math.min(1, (fr - fcStart) / 0.016);
     return y;
   };
-  const STEM = L * (A.box ? 0.035 : A.bow === 'straight' ? 0.06 : A.bow === 'flared' ? 0.058 : 0.049);
+  const xbow = A.bow === 'xbow';
+  const STEM = L * (A.box ? 0.035 : xbow ? 0.012 : A.bow === 'straight' ? 0.06 : A.bow === 'flared' ? 0.058 : 0.049);
+  const deckEnd = xbow ? L * 0.95 : L; // étrave inversée : le pont s'arrête en retrait, la coque avance en bas
   // Demi-largeur du pont (pointu à l'étrave) et à la flottaison (plus fine aux extrémités).
   const half = (x) => {
-    const fr = x / L, B2 = B / 2, from = A.box ? 0.88 : 0.8, ex = A.box ? 2.6 : 1.9;
+    const fr = x / deckEnd, B2 = B / 2, from = A.box ? 0.88 : 0.8, ex = A.box ? 2.6 : 1.9;
+    if (fr >= 1) return 0;
     if (fr > from) return B2 * Math.max(0, 1 - ((fr - from) / (1 - from)) ** ex);
     if (fr < 0.1) return A.stern === 'cruiser' ? B2 * (0.55 + 0.45 * Math.sqrt(fr / 0.1)) : B2 * (0.86 + 0.14 * (fr / 0.1));
     return B2;
@@ -268,8 +273,16 @@ function geometry(A, laden) {
     if (fr < 0.14) return B2 * Math.max(0.2, 0.42 + 0.58 * (fr / 0.14));
     return B2;
   };
-  const bootTop = Math.max(0.35, A.T + 0.35 - draft);
-  return { L, B, draft, fb, deckAt, topAt, half, halfWL, bootTop, STEM, sternWL, fcStart };
+  const bootTop = A.lift ? 1.3 : Math.max(0.35, A.T + 0.35 - draft);
+  // Coque portée (ailes, coussin d'air) : le dessous remonte vers l'étrave et un peu vers l'arrière.
+  const keel = (x) => {
+    if (!A.lift || A.lift.kind === 'hover') return 0;
+    const fr = x / L;
+    if (fr > 0.6) return fb * 0.55 * ((fr - 0.6) / 0.4) ** 1.7;
+    if (fr < 0.1) return fb * 0.22 * ((0.1 - fr) / 0.1) ** 1.5;
+    return 0;
+  };
+  return { keel, L, B, draft, fb, deckAt, topAt, half, halfWL, bootTop, STEM, sternWL, fcStart, deckEnd, xbow };
 }
 
 // Le point le plus haut du navire à vide (mètres), pour cadrer sans rien couper.
@@ -307,7 +320,7 @@ function funnelH(A, hsp) {
  *     tiny (forcer ou non le dessin simplifié des petites vignettes)
  */
 function buildShip(typeId, o) {
-  const A0 = SHIP_ART[typeId] || SHIP_ART.caboteur;
+  const A0 = artOf(typeId);
   const A = { ...A0, B: A0.B || A0.L * 0.15 };
   const fine = o.style !== 'chunky';
   const { W, H } = o;
@@ -319,13 +332,15 @@ function buildShip(typeId, o) {
   const exH = 2.1, ex = 1.6, sinA = 0.22, Href = A.D - A.Tb;
   const hm = (h) => (h <= Href ? h * exH : Href * exH + (h - Href) * ex); // hauteurs exagérées : c'est une illustration
   const C2 = B / 2;
-  const vert = Math.max(tallest(A, GE, hm) + 2 + C2 * sinA, hm(GE.fb) + B * sinA + 2);
+  // Navires de demain portés par des ailes (foil) ou un coussin d'air (hover) : la coque décolle de l'eau.
+  const LIFT = A.lift || null, liftE = LIFT ? LIFT.h * exH : 0;
+  const vert = Math.max(tallest(A, GE, hm) + 2 + C2 * sinA, hm(GE.fb) + B * sinA + 2) + liftE;
   const mpp = Math.max(L / (W * 0.93), vert / (H - water - 2));
   const vpm = 1 / mpp, kz = sinA / mpp;
   const x0 = Math.round((W - L / mpp) / 2);
   const WL = H - water;
   const X = (m) => x0 + m / mpp;
-  const Y = (h, z = C2) => WL - hm(h) * vpm - z * kz;
+  const Y = (h, z = C2) => WL - (liftE + hm(h)) * vpm - z * kz;
   const invH = (e) => (e <= Href * exH ? e / exH : Href + (e - Href * exH) / ex);
   const xmOf = (x) => Math.max(0, Math.min(L, (x + 0.5 - x0) * mpp));
   const nearZ = (x) => C2 - G.half(x);
@@ -341,6 +356,16 @@ function buildShip(typeId, o) {
   const CO = T3(ramp(o.color || '#3e8ef7'));
   const WIRE = fine ? '#39424a' : '#27323a';
   const glass = (k) => P.glass[k];
+  const SOL = T3(SOLAR);
+  // Toit couvert de panneaux solaires (rangées du dessus d'une boîte box3).
+  const solarRoof = (b, q) => {
+    const cw = fine ? 3 : 2;
+    for (let y = q.yRoof + 1; y < q.yTop; y++) for (let x = q.X1 + 1; x < q.X2; x++) {
+      const gx = (x - q.X1) % cw === 0, gy = fine && (y - q.yRoof) % 3 === 0;
+      b.set(x, y, gx || gy ? SOL[1] : fine && (x - q.X1) % cw === 1 && (y - q.yRoof) % 3 === 1 ? SOL[3] : SOL[2]);
+    }
+    if (q.yTop - q.yRoof > 1) for (let x = q.X1 + 1; x < q.X2; x++) b.set(x, q.yRoof, fine ? SOL[4] : SOL[3]);
+  };
 
   // ---------- Pièces : chaque élément a son contour (encre, ou ton sombre de sa matière) ----------
   const sh = new Buf(W, H);
@@ -393,7 +418,7 @@ function buildShip(typeId, o) {
   // ---------- Pont : bande vue d'en haut entre le bord proche et le bord lointain ----------
   piece((b) => {
     const near = [], far = [], step = mpp * 0.5;
-    for (let x = 0; x <= L; x += step) { near.push([X(x), Y(G.topAt(x), nearZ(x))]); far.push([X(x), Y(G.topAt(x), C2 + G.half(x))]); }
+    for (let x = 0; x <= G.deckEnd; x += step) { near.push([X(x), Y(G.topAt(x), nearZ(x))]); far.push([X(x), Y(G.topAt(x), C2 + G.half(x))]); }
     poly(b, [...far, ...near.reverse()], (x, y) => {
       const xm = xmOf(x), yf = Y(G.topAt(xm), C2 + G.half(xm));
       if (y < yf + 1) return A.box ? DECK[3] : P.white[3]; // lisse du pavois lointain
@@ -421,7 +446,7 @@ function buildShip(typeId, o) {
     const pts = [[X(x1), Y(base, z)], [X(x2), Y(base, z)], [X(x2 - rake), Y(base + h, z)], [X(x1 - rake * 0.9), Y(base + h, z)]];
     const xl = (ym) => Math.round(X(x1 - rake * 0.9 * ((ym - base) / h))), xr = (ym) => Math.round(X(x2 - rake * ((ym - base) / h))) - 1;
     poly(b, pts, (x, y) => {
-      const ym = invH((WL - z * kz - y - 0.5) / vpm);
+      const ym = invH((WL - liftE * vpm - z * kz - y - 0.5) / vpm);
       const lx = x - xl(ym), rx = xr(ym) - x;
       if (ym > band) return lx <= 0 ? P.black[3] : rx <= 0 ? P.black[0] : P.black[1];
       let c = CO[2];
@@ -512,12 +537,44 @@ function buildShip(typeId, o) {
       piece((b) => {
         const l0 = levels[0], lt = levels[n - 1];
         const q = box3(b, l0.x1, l0.x2, l0.h0, lt.h1, C2 - B * 0.45, B * 0.9, HOUSE, { roof: 4, wall: 2, edgeL: 3, edgeR: 1, foot: 1, roofEdge: 3 });
+        const enclosed = hsp.bridge === 'enclosed';
+        if (A.solar?.house) solarRoof(b, q);
         levels.forEach((l, i) => {
           const yl = Math.round(Y(l.h0, C2 - B * 0.45));
           if (i > 0 && lvPx >= 3) for (let x = q.X1 + 1; x < q.X2; x++) b.set(x, yl, HOUSE[fine ? 1 : 1]);
           const qi = { X1: q.X1, X2: q.X2, yTop: Math.round(Y(l.h1, C2 - B * 0.45)), yFoot: yl - 1 };
-          windows(b, qi, i, l.last);
-          if (l.last && bridge) wing(b, qi, l.x2);
+          if (l.last && bridge && enclosed) {
+            // Passerelle fermée : grand vitrage teinté, liseré d'accent, avant chanfreiné, sans ailerons.
+            for (let y = qi.yTop + 1; y < qi.yFoot; y++) for (let x = q.X1 + 1; x < q.X2; x++) {
+              const streak = fine && (x - y * 2) % 11 === 0;
+              b.set(x, y, streak ? glass(3) : y === qi.yTop + 1 ? glass(2) : glass(fine ? 0 : 1));
+            }
+            if (TRIM) for (let x = q.X1; x <= q.X2; x++) b.set(x, qi.yFoot, TRIM[fine ? 3 : 2]);
+            const span = qi.yFoot - q.yRoof;
+            for (let y = q.yRoof; y < qi.yFoot; y++) {
+              const cut = Math.round(((qi.yFoot - y) / Math.max(1, span)) * Math.min(span * 0.8, (q.X2 - q.X1) * 0.22));
+              for (let x = q.X2 - cut + 1; x <= q.X2; x++) b.c[y * W + x] = null;
+              if (cut > 0 && b.get(q.X2 - cut, y)) b.set(q.X2 - cut, y, y < qi.yTop ? HOUSE[3] : glass(fine ? 2 : 1));
+            }
+          } else windows(b, qi, i, l.last);
+          if (l.last && bridge && !enclosed) wing(b, qi, l.x2);
+          if (hsp.band && i === n - 2) {
+            // Bande aux couleurs de la compagnie (deux ponts), avec l'emblème : elle remplace la cheminée.
+            if (n >= 4) qi.yFoot = Math.round(Y(levels[n - 3].h0, C2 - B * 0.45)) - 1;
+            for (let y = qi.yTop; y <= qi.yFoot; y++) for (let x = q.X1; x <= q.X2; x++) {
+              let k = 2;
+              if (y === qi.yTop) k = 3; else if (y === qi.yFoot) k = 1;
+              if (x === q.X1) k = 3; else if (x === q.X2) k = 1;
+              b.set(x, y, CO[k]);
+            }
+            const wPx = q.X2 - q.X1 - 3, hPx = qi.yFoot - qi.yTop - 1;
+            const M = wPx >= 3 && hPx >= 3 ? emblemMask(o.logo || 'ancre', Math.min(wPx, fine ? 13 : 8), Math.min(hPx, fine ? 9 : 6)) : null;
+            if (M) {
+              const ink = emblemInk(o.color || '#3e8ef7');
+              const ax = Math.round((q.X1 + q.X2) / 2 - M[0].length / 2), ay = Math.round((qi.yTop + qi.yFoot) / 2 - M.length / 2 + 0.5);
+              M.forEach((row, j) => row.forEach((on, ii) => { if (on) b.set(ax + ii, ay + j, ink); }));
+            }
+          }
         });
         if (wear > 0.3) for (let k = 0; k < Math.round(wear * 7); k++) rust(b, q.X1 + 1 + Math.floor(r() * Math.max(1, q.X2 - q.X1 - 1)), q.yTop + 1 + Math.floor(r() * Math.max(1, q.yFoot - q.yTop - 2)), Math.round(lvPx * (1 + wear * 2)));
       }, HOUSE);
@@ -565,6 +622,7 @@ function buildShip(typeId, o) {
         for (let y = q.yTop + 1; y < q.yFoot; y++) b.set(x, y, HATCH[1]);
         if (fine) for (let y = q.yRoof + 1; y < q.yTop; y++) b.set(x + 1, y, HATCH[4]);
       }
+      if (A.solar?.hatches) solarRoof(b, q);
       if (wear > 0.3) for (let k = 0; k < Math.round(wear * 6); k++) {
         const x = q.X1 + 1 + Math.floor(r() * Math.max(1, q.X2 - q.X1 - 2));
         for (let y = q.yTop + 1; y <= q.yFoot && r() < 0.9; y++) b.set(x, y, P.rust[fine ? 2 + (y % 2) : 2]);
@@ -603,11 +661,13 @@ function buildShip(typeId, o) {
       piece((b) => { const base = G.topAt((xa + xb) / 2); box3(b, xa, xb, base, base + 1.2, C2 - (B / 2 - 0.8), B - 1.6, HATCH, { roof: 3, wall: 2, edgeL: 3, edgeR: 1, foot: 1 }); }, HATCH);
       const bayL = xb - xa < 12.8 ? 6.3 : 12.8;
       for (let xm = xa; xm + bayL - 0.2 <= xb + 0.1; xm += bayL) {
-        const tiers = laden ? c.tiers - (r() < 0.3 ? 1 : 0) : (r() < 0.3 ? 1 : 0);
+        const batt = c.battery && a === c.battery.at; // batteries (navire électrique) : toujours à bord
+        const tiers = batt ? 2 : laden ? c.tiers - (r() < 0.3 ? 1 : 0) : (r() < 0.3 ? 1 : 0);
         if (tiers <= 0) continue;
         const base = G.topAt(xm + bayL / 2) + 1.2, z = C2 - (B / 2 - 1), d = B - 2;
-        const cols = Array.from({ length: tiers }, () => BOXES[Math.floor(r() * BOXES.length)]);
-        const tops = Array.from({ length: 6 }, () => BOXES[Math.floor(r() * BOXES.length)]);
+        const pick = () => (batt ? c.battery.color : BOXES[Math.floor(r() * BOXES.length)]);
+        const cols = Array.from({ length: tiers }, pick);
+        const tops = Array.from({ length: 6 }, pick);
         piece((b) => {
           const X1 = Math.round(X(xm + 0.15)), X2 = Math.max(X1, Math.round(X(xm + bayL - 0.15)) - 1);
           const yRoof = Math.round(Y(base + tiers * 2.6, z + d)), yTop = Math.round(Y(base + tiers * 2.6, z));
@@ -850,6 +910,62 @@ function buildShip(typeId, o) {
         const wx = dir > 0 ? q.X2 - 2 : q.X1 + 1;
         b.set(wx, q.yTop + 1, glass(1)); b.set(wx + 1, q.yTop + 1, glass(1));
       }, GEAR);
+    } else if (g.kind === 'wing') {
+      // Voile rigide (aile) : socle d'acier, aile en panneaux composites, volet arrière,
+      // haut arrondi ; band : le haut de l'aile aux couleurs de la compagnie.
+      const base = G.deckAt(px), ped = base + 2, top = base + g.h, ch = g.chord || 10, th = Math.max(1.4, ch * 0.16);
+      const SAIL = T3(ramp(g.color || '#eef1ee'));
+      piece((b) => box3(b, px - 1.5, px + 1.5, base, ped, C2 - 1.5, 3, P.steel, { roof: 3, wall: 2, edgeL: 3, edgeR: 1, foot: 1 }), P.steel);
+      piece((b) => {
+        const z = C2 - th / 2;
+        const q = box3(b, px - ch / 2, px + ch / 2, ped, top, z, th, SAIL, { roof: 4, wall: 2, edgeL: 3, edgeR: 1, foot: 1, roofEdge: 4 });
+        const tall = Math.max(1, q.yFoot - q.yRoof);
+        const taper = Math.round((q.X2 - q.X1) * 0.18);
+        const yBand = g.band ? Math.round(Y(top - Math.max(2.2, g.h * 0.13), z)) : -1;
+        const flap = q.X1 + Math.round((q.X2 - q.X1) * 0.34);
+        for (let y = q.yRoof; y <= q.yFoot; y++) {
+          const f = (q.yFoot - y) / tall, cut = Math.round(f * taper);
+          for (let x = q.X1; x < q.X1 + cut; x++) b.c[y * W + x] = null;
+          const xL = q.X1 + cut;
+          for (let x = xL; x <= q.X2; x++) {
+            if (!b.get(x, y)) continue;
+            let c = b.get(x, y);
+            const roofRow = y < q.yTop;
+            if (!roofRow) {
+              let k = x === xL ? 3 : x === q.X2 ? 1 : x === flap ? 1 : x === flap + 1 && fine ? 3 : x > flap + 1 && fine && x < flap + 3 ? 3 : 2;
+              if (!tiny && fine && (q.yFoot - y) % Math.max(4, Math.round(4.5 * vpm * ex)) === 0 && x !== xL && x !== q.X2) k = Math.min(k, 1);
+              if (y === q.yFoot) k = 1;
+              c = SAIL[k];
+              if (y < yBand) c = CO[x === xL ? 3 : x === q.X2 ? 1 : x === flap ? 1 : 2];
+              else if (y === yBand && g.band) c = CO[0];
+            } else if (g.band) c = CO[y === q.yRoof ? 4 : 3];
+            b.set(x, y, c);
+          }
+        }
+        // Haut arrondi.
+        const xT = q.X1 + taper;
+        for (const [dy, n] of fine ? [[0, 1]] : []) {
+          const y = q.yRoof + dy;
+          for (let k = 0; k < n; k++) { b.c[y * W + xT + k] = null; b.c[y * W + q.X2 - k] = null; }
+        }
+        if (wear > 0.4) for (let k = 0; k < Math.round(wear * 3); k++) rust(b, xT + 1 + Math.floor(r() * Math.max(1, q.X2 - xT - 2)), q.yFoot - Math.round(tall * 0.35), Math.round(tall * 0.3 * wear));
+        b.set(Math.round((xT + q.X2) / 2), q.yRoof - 1, '#e8473c'); // feu d'obstacle
+      }, SAIL);
+    } else if (g.kind === 'duct') {
+      // Hélice carénée (aéroglisseur) : pylône, anneau aux couleurs de la compagnie, pales.
+      const base = G.topAt(px), r0 = g.r || 3.5, cyM = base + 1.4 + r0;
+      piece((b) => box3(b, px - 0.9, px + 0.9, base, cyM, C2 - 0.9, 1.8, P.steel, { roof: 3, wall: 2, edgeL: 3, edgeR: 1, foot: 1 }), P.steel);
+      piece((b) => {
+        const cx = X(px), cy = Y(cyM, C2), ry = Math.max(2.5, r0 * vpm * ex), rx = ry * 0.62, th = fine ? 2.2 : 1.3;
+        for (let y = Math.floor(cy - ry) - 1; y <= cy + ry + 1; y++) for (let x = Math.floor(cx - rx) - 1; x <= cx + rx + 1; x++) {
+          const dx = x + 0.5 - cx, dy = y + 0.5 - cy;
+          if ((dx / rx) ** 2 + (dy / ry) ** 2 > 1) continue;
+          const inner = (dx / Math.max(0.5, rx - th)) ** 2 + (dy / Math.max(0.5, ry - th)) ** 2;
+          if (inner > 1) b.set(x, y, CO[dy < -ry * 0.3 ? (dx < 0 ? 4 : 3) : dy > ry * 0.4 ? 1 : 2]);
+          else if (Math.abs(dx) < 0.6 || Math.abs(dy) < 0.6 || (fine && Math.abs(dx * ry / rx - dy) < 0.7)) b.set(x, y, P.steel[2]);
+          else b.set(x, y, P.black[(x + y) % 2 ? 1 : 0]);
+        }
+      }, CO);
     } else if (g.kind === 'mast') {
       const base = G.topAt(px), top = base + g.h, mx = Math.round(X(px));
       piece((b) => {
@@ -884,15 +1000,66 @@ function buildShip(typeId, o) {
     }, null, false);
   }
 
+  // ---------- Sous la coque : jambes et ailes portantes, ou jupe du coussin d'air ----------
+  let liftInfo = null;
+  if (LIFT) {
+    const seaTint = (c, k) => mix(c, '#2f6876', k);
+    if (LIFT.kind === 'foil') {
+      const xs = [];
+      const dep = (LIFT.depth || 2.6) * exH * vpm; // profondeur des ailes sous la surface (px)
+      for (const far of [true, false]) for (const fr of LIFT.struts) {
+        const xm = L * fr, half = Math.max(1.5, G.halfWL(xm) * 0.85 || B * 0.3);
+        const z = far ? C2 + half : C2 - half;
+        const sw = Math.max(fine ? 3 : 2, Math.round(1.8 / mpp)), x1 = Math.round(X(xm)) - (sw >> 1);
+        const yTop = Math.round(Y(G.keel(xm) + 0.4, z)), yWL = WL - Math.round(z * kz * 0.25), yBot = yWL + Math.round(dep);
+        const ST = T3(far ? ['#1b2328', '#263038', '#323d45', '#46525b', '#5f6c75'] : ['#26323a', '#3a4852', '#52626d', '#6f818c', '#9aabb5']);
+        piece((b) => {
+          for (let y = yTop; y < yWL; y++) for (let i = 0; i < sw; i++) b.set(x1 + i, y, ST[i === 0 ? 3 : i === sw - 1 ? 1 : 2]);
+        }, ST);
+        piece((b) => { // partie immergée : teintée par l'eau
+          for (let y = yWL; y <= yBot; y++) for (let i = 0; i < sw; i++) b.set(x1 + i, y, seaTint(ST[2], 0.45 + 0.4 * ((y - yWL) / Math.max(1, dep))));
+          if (!far) { // aile portante : une lame à plat au pied de la jambe
+            const half2 = Math.round((L * (LIFT.chord || 0.07)) / mpp / 2);
+            for (let x = x1 - half2; x <= x1 + sw + half2; x++) { b.set(x, yBot, seaTint(ST[3], 0.35)); b.set(x, yBot + 1, seaTint(ST[1], 0.45)); }
+            for (const e of [x1 - half2 - 1, x1 + sw + half2 + 1]) b.set(e, yBot, seaTint(ST[2], 0.5));
+          }
+        }, null, false);
+        if (!far) xs.push(x1 + (sw >> 1));
+      }
+      liftInfo = { kind: 'foil', xs, bow: Math.max(...xs), stern: Math.min(...xs) };
+    } else {
+      // Jupe souple du coussin d'air : boudin sombre, plis verticaux, arrondie aux deux bouts.
+      const RUB = T3(['#16191c', '#24292d', '#353b40', '#4a5258', '#6d777e']);
+      const x1m = L * 0.01, x2m = L - G.STEM * 0.6;
+      piece((b) => {
+        for (let x = Math.round(X(x1m)); x <= Math.round(X(x2m)); x++) {
+          const xm = xmOf(x), f = Math.min(1, Math.min(xm - x1m, x2m - xm) / (L * 0.035));
+          const zz = C2 - Math.max(G.halfWL(xm), B * 0.32 * f) - 0.6;
+          const yT = Math.round(Y(0.6, zz)), yB = WL - 1 + Math.round((1 - f) * -liftE * vpm * 0.45);
+          for (let y = yT; y <= yB; y++) {
+            const v = (y - yT) / Math.max(1, yB - yT);
+            let k = v < 0.18 ? 3 : v < 0.55 ? 2 : 1;
+            if ((x % (fine ? 4 : 3)) === 0 && v > 0.2) k = Math.max(0, k - 1);
+            b.set(x, y, RUB[k]);
+          }
+        }
+      }, RUB);
+      liftInfo = { kind: 'hover', bow: Math.round(X(x2m)), stern: Math.round(X(x1m)) };
+    }
+  }
+
   // ---------- Coque : flanc proche entre le liston et la flottaison ----------
   const topY = (xm) => Y(G.topAt(xm), nearZ(xm));
   let hawse = null;
   piece((b) => {
     const step = mpp * 0.5, top = [], wl = [], stern = [];
-    for (let x = 0; x <= L - 0.01; x += step) top.push([X(x), topY(x)]);
-    const bt = G.topAt(L) + 0.35, stemExp = A.bow === 'straight' ? 1.05 : A.bow === 'flared' ? 2 : 1.6;
-    for (let k = 0; k <= 10; k++) { const f = k / 10; top.push([X(L - G.STEM * f ** stemExp), Y(bt * (1 - f), C2)]); }
-    for (let x = L - G.STEM; x >= G.sternWL; x -= step) wl.push([X(x), Y(0, C2 - G.halfWL(x))]);
+    for (let x = 0; x <= G.deckEnd - 0.01; x += step) top.push([X(x), topY(x)]);
+    const bt = G.topAt(G.deckEnd) + 0.35, stemExp = A.bow === 'straight' ? 1.05 : A.bow === 'flared' ? 2 : 1.6;
+    // Profil d'étrave : f = 0 en haut, 1 à la flottaison. Étrave inversée : convexe, la pointe en bas.
+    const stemX = (f) => (G.xbow ? G.deckEnd + (L - G.STEM - G.deckEnd) * Math.sin((f * Math.PI) / 2) : L - G.STEM * f ** stemExp);
+    const kb = G.keel(L - G.STEM), stemH = (f) => bt - (bt - kb) * f;
+    for (let k = 0; k <= 10; k++) { const f = k / 10; top.push([X(stemX(f)), Y(stemH(f), C2)]); }
+    for (let x = L - G.STEM; x >= G.sternWL; x -= step) wl.push([X(x), Y(G.keel(x), C2 - G.halfWL(x))]);
     if (A.stern === 'cruiser') {
       for (let k = 1; k <= 8; k++) { const f = k / 8, xm = G.sternWL * (1 - f ** 0.55); stern.push([X(xm), Y(G.topAt(0) * f * 0.97, C2 - G.half(xm) * (0.75 + 0.25 * f))]); }
     } else stern.push([X(L * 0.009), Y(Math.min(0.8, G.fb * 0.3), C2 - G.half(L * 0.009) * 0.75)], [X(L * 0.001), Y(Math.min(2, G.fb * 0.6), nearZ(0))]);
@@ -900,8 +1067,8 @@ function buildShip(typeId, o) {
     poly(b, [...top, ...wl, ...stern], (x, y) => {
       const xm = xmOf(x);
       const tY = Math.round(topY(xm)), d = y - tY;
-      const wlY = Y(0, C2 - G.halfWL(xm));
-      const bootY = Math.round(Y(G.bootTop, nearZ(xm) * 0.5 + (C2 - G.halfWL(xm)) * 0.5));
+      const wlY = Y(G.keel(xm), C2 - G.halfWL(xm));
+      const bootY = Math.round(Y(G.keel(xm) + G.bootTop, nearZ(xm) * 0.5 + (C2 - G.halfWL(xm)) * 0.5));
       const turn = (C2 - G.half(xm)) / C2; // 0 sur le flanc droit, 1 à l'étrave
       if (y >= bootY && xm < L - G.STEM * 0.4) {
         if (y === bootY) return P.white[3];
@@ -914,21 +1081,22 @@ function buildShip(typeId, o) {
       if (d === trimRows + 1 && !TRIM2) k = 3;
       const low = (y - tY) / Math.max(1, bootY - tY), lo = lightHull ? 0.8 : fine ? 0.55 : 0.62;
       if (low > lo) k = (fine ? (low - lo) / (1 - lo) : 0.5) * (lightHull ? 0.6 : 1) > bay(x, y) ? 1 : k;
-      if (turn > 0.04 && xm > L * 0.5 && turn * (lightHull ? 0.9 : 1.6) > bay(x, y) + 0.2) k = Math.max(0, k - 1);
+      if (lightHull && G.xbow) { if (xm > L * 0.5 && turn > 0.55 && !(xm > G.deckEnd - L * 0.01 && d < (bootY - tY) * 0.6)) k = Math.max(0, k - 1); } // coque claire de demain : aplat, pas de trame
+      else if (turn > 0.04 && xm > L * 0.5 && turn * (lightHull ? 0.9 : 1.6) > bay(x, y) + 0.2) k = Math.max(0, k - 1);
       if (xm < L * 0.018) k = 1;
       if (fine && !lightHull && k >= 2 && d > trimRows + 1 && Math.abs((xm + 4) % 8.5) < mpp && y % 2 === 0) k = 1; // soudures des tôles
       return HULL[k];
     });
     // Arête d'étrave éclairée.
     for (let k = 0; k <= 30; k++) {
-      const f = k / 30, xm = L - G.STEM * f ** stemExp, hh = bt * (1 - f);
+      const f = k / 30, xm = stemX(f), hh = stemH(f);
       const x = Math.round(X(xm)) - 1, y = Math.round(Y(hh, C2));
-      if (hh > G.bootTop + 0.3 && b.get(x, y) && b.get(x, y) !== HULL[4]) b.set(x, y, HULL[fine ? 4 : 3]);
+      if (hh > kb + G.bootTop + 0.3 && b.get(x, y) && b.get(x, y) !== HULL[4]) b.set(x, y, HULL[fine ? 4 : 3]);
     }
     const hullH = Math.round(Y(G.bootTop) - Y(G.deckAt(L / 2)));
     // Transporteur de voitures : bande, aérations, passerelle à l'avant, porte de rampe.
     if (A.box) {
-      const BAND = T3(ramp(A.box.band));
+      const BAND = A.box.band === 'company' ? CO : T3(ramp(A.box.band)); // électrique : la bande aux couleurs de la compagnie
       for (let x = Math.round(X(L * 0.01)); x <= Math.round(X(L * 0.985)); x++) {
         const xm = xmOf(x), zz = nearZ(xm);
         const yb = Math.round(Y(G.fb * 0.34, zz)), bw = Math.max(2, Math.round(0.9 * vpm * exH));
@@ -946,7 +1114,7 @@ function buildShip(typeId, o) {
     // Hublots des navires anciens.
     if (A.era === 'classic' && !tiny) for (let xm = L * 0.06; xm < L * 0.22; xm += Math.max(2.6, 3 * mpp)) { const x = Math.round(X(xm)), y = Math.round(topY(xm)) + 3; if (b.get(x, y)) b.set(x, y, glass(0)); }
     // Écubier.
-    const hxm = L - G.STEM - L * 0.015, hx = Math.round(X(hxm)), hy = Math.round(topY(hxm)) + (fine ? 4 : 3);
+    const hxm = Math.min(L - G.STEM - L * 0.015, G.deckEnd - L * 0.02), hx = Math.round(X(hxm)), hy = Math.round(topY(hxm)) + (fine ? 4 : 3);
     hawse = [hx, hy];
     if (!tiny) { b.set(hx, hy, INK); b.set(hx + 1, hy, INK); if (fine) { b.set(hx, hy + 1, INK); b.set(hx + 1, hy + 1, P.steel[1]); } }
     // Marques de tirant d'eau.
@@ -989,11 +1157,11 @@ function buildShip(typeId, o) {
       const glyphs = nameGlyphs(o.name);
       const width = glyphs.reduce((s, g) => s + g.w + 1, -1);
       const hasAcc = glyphs.some((g) => g.accent), hasCed = glyphs.some((g) => g.cedil);
-      const endX = Math.round(X(L * (A.box ? 0.84 : 0.87)));
+      const endX = Math.round(X(L * (A.lift ? 0.8 : A.box ? 0.84 : 0.87))); // coque portée : le dessous remonte vers l'étrave
       const startX = endX - width;
       const light = luma(C.hull) > 0.55;
       const ink = light ? INK : P.white[fine ? 3 : 4];
-      const yRoom = (xm) => Math.round(Y(G.bootTop, nearZ(xm))) - Math.round(topY(xm)) - trimRows - 2;
+      const yRoom = (xm) => Math.round(Y(G.keel(xm) + G.bootTop, nearZ(xm))) - Math.round(topY(xm)) - trimRows - 2;
       const need = 5 + (hasAcc ? 2 : 0) + (hasCed ? 2 : 0);
       if (startX > X(L * 0.3) && yRoom(xmOf(startX)) >= need + 1 && yRoom(xmOf(endX)) >= need + 1) {
         nameStart = xmOf(startX);
@@ -1010,7 +1178,7 @@ function buildShip(typeId, o) {
     // Pictogramme de la cargaison (gaz, pétrole, chimie, fruits, voitures), devant le nom.
     if (A.emblem && !tiny && Math.min(L * 0.62, nameStart - (fine ? 8 : 10) * mpp) > L * 0.3) {
       const size = fine ? 7 : 5, xm = Math.min(L * 0.62, nameStart - (fine ? 8 : 10) * mpp), x = Math.round(X(xm));
-      const yTop = Math.round(topY(xm)) + trimRows + 2, yBot = Math.round(Y(G.bootTop, nearZ(xm))) - 1;
+      const yTop = Math.round(topY(xm)) + trimRows + 2, yBot = Math.round(Y(G.keel(xm) + G.bootTop, nearZ(xm))) - 1;
       if (yBot - yTop >= size + 2) {
         const pc = PICTO[A.emblem], cy = Math.round(A.box ? Y(G.fb * 0.62, nearZ(xm)) : (yTop + yBot) / 2), rr = size / 2 + 1.2;
         for (let yy = -Math.ceil(rr); yy <= Math.ceil(rr); yy++) for (let xx = -Math.ceil(rr); xx <= Math.ceil(rr); xx++) {
@@ -1069,7 +1237,7 @@ function buildShip(typeId, o) {
   const rimAt = (fr) => topY(Math.max(0, Math.min(1, fr)) * L);
   const br = houses.find((h) => h.hsp === A.house) || houses[0];
   const bridge = br ? { x1: X(br.hx1), x2: X(br.hx2), top: Y(br.base + br.levels.length * DK, C2), base: Y(br.base, C2) } : null;
-  return { W, H, fine, sh, WL, water, mpp, X, Y, C2, B, L, horizon: WL - Math.round(B * kz) - (fine ? 6 : 4), funnelTop, bowX: Math.round(X(L - G.STEM)), bowY: Math.round(Y(0, C2 - 0.2)), sternX: Math.round(X(G.sternWL)), smokeDark: wear > 0.45, halfWL: G.halfWL, hawse, tiny, deckAt, rimAt, bridge };
+  return { W, H, fine, sh, WL, water, mpp, X, Y, C2, B, L, horizon: WL - Math.round(B * kz) - (fine ? 6 : 4), funnelTop, bowX: Math.round(X(L - G.STEM)), bowY: Math.round(Y(0, C2 - 0.2)), sternX: Math.round(X(G.sternWL)), lift: liftInfo, smokeDark: wear > 0.45, halfWL: G.halfWL, hawse, tiny, deckAt, rimAt, bridge };
 }
 
 // ---------- Décor et animation : ciel, mer, fumée, reflet, écume, mouettes ----------
@@ -1153,17 +1321,28 @@ function compose(S, t, sky) {
   const foam1 = toInt('#f6f6f0'), foam2 = toInt('#cfe3ea'), foam3 = toInt('#d6e7ec');
   const put = (x, y, c) => { if (x >= 0 && y >= 0 && x < W && y < H) px[y * W + x] = c; };
   const nF = Math.max(6, Math.round((fine ? 18 : 11) * Math.min(1.5, H / 96)));
+  // Navire porté (ailes, coussin d'air) : l'écume naît là où il touche l'eau, pas sous l'étrave.
+  const wBow = S.lift ? S.lift.bow : S.bowX, wBowY = S.lift ? WL - 2 : S.bowY, wStern = S.lift ? S.lift.stern : S.sternX;
   for (let k = 0; k < nF; k++) {
     const ph = (t * 1.6 + k * 0.37) % 1;
-    put(S.bowX - 2 + Math.round(Math.sin(k * 2.1) * 2 + ph * (fine ? 8 : 5)), S.bowY + Math.round(ph * (WL - S.bowY + 1)), k % 2 ? foam1 : foam2);
+    put(wBow - 2 + Math.round(Math.sin(k * 2.1) * 2 + ph * (fine ? 8 : 5)), wBowY + Math.round(ph * (WL - wBowY + 1)), k % 2 ? foam1 : foam2);
   }
-  for (let x = S.sternX + 1; x < S.bowX - 1; x++) {
+  if (!S.lift) for (let x = S.sternX + 1; x < S.bowX - 1; x++) {
     const xm = Math.max(0, Math.min(S.L, (x + 0.5 - S.X(0)) * S.mpp));
     if ((x + Math.floor(t * 8)) % 7 < 4) put(x, Math.round(S.Y(0, S.C2 - S.halfWL(xm))), foam3);
   }
+  // Gerbes : derrière chaque jambe d'aile, ou un voile d'embruns sous la jupe du coussin d'air.
+  if (S.lift?.kind === 'foil') for (const sx of S.lift.xs) for (let k = 0; k < nF; k++) {
+    const ph = (t * 1.9 + k * 0.41) % 1;
+    put(sx - Math.round(ph * (fine ? 14 : 8)) + (k % 3) - 1, WL - 1 - Math.round(Math.sin(ph * Math.PI) * (fine ? 4 : 2.5)) + (k % 2), k % 3 ? foam1 : foam2);
+  }
+  if (S.lift?.kind === 'hover') for (let x = S.lift.stern - (fine ? 6 : 4); x <= S.lift.bow + (fine ? 4 : 2); x++) for (let dy = -3; dy <= 1; dy++) {
+    const v = bay(x + Math.floor(t * 9), WL + dy);
+    if (v < (dy === 0 ? 0.75 : dy === -1 ? 0.5 : dy === 1 ? 0.35 : 0.18)) put(x, WL + dy, v < 0.2 ? foam1 : v < 0.45 ? foam3 : foam2);
+  }
   for (let k = 0; k < nF; k++) {
     const ph = (t * 1.2 + k * 0.29) % 1;
-    put(S.sternX - Math.round(ph * (fine ? 30 : 18) * Math.min(1.5, H / 96) + Math.sin(k) * 2), WL - 2 + Math.round(Math.sin(k * 1.7) * 1.5 + ph * 2), ph < 0.5 ? foam1 : toInt('#a9cad5'));
+    put(wStern - Math.round(ph * (fine ? 30 : 18) * Math.min(1.5, H / 96) + Math.sin(k) * 2), WL - 2 + Math.round(Math.sin(k * 1.7) * 1.5 + ph * 2), ph < 0.5 ? foam1 : toInt('#a9cad5'));
   }
   if (sky && !S.tiny) {
     const gy = Math.round(H * 0.2), gx = Math.round((W * 0.6 + t * 5) % (W + 20)) - 10, flap = Math.floor(t * 3) % 2, gc = toInt('#3a464e');
