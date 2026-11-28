@@ -8,10 +8,11 @@ import * as eco from './economy.js';
 import * as act from './actions.js';
 import {
   book, news, emptyBook, bookTotal, companyOf, shipsOf, isIdle, fleetValue, netWorth, interestRate,
-  changeTrust, changeVirtue, earnVirtue, onTimeTrust, closeTrustQuarter, TRUST, slowVirtue, VIRTUE_SOURCES, standing, createShip, shipLog, portName, removeShip, contractById, pickShipName, costStat,
+  changeTrust, changeVirtue, earnVirtue, TRUST, slowVirtue, VIRTUE_SOURCES, standing, createShip, shipLog, portName, removeShip, contractById, pickShipName, costStat,
   shipTrack, shipBook, lastTrip, activityOf,
 } from './core.js';
 import { dailyEvents, dailyStorms, moveStorms, weatherAt } from './events.js';
+import { onTimeTrust, closeTrustQuarter } from './trust.js';
 import { aiShipIdle, aiDaily } from './ai.js';
 import { ordersHour, ordersDaily, onOrders } from './orders.js';
 import { pointAlong } from './routing.js';

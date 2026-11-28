@@ -1,8 +1,9 @@
 # 13 · Reputation: trust 🤝, virtue 💚, infamy
 
 File: `sim/core.js` (`standing`, `changeTrust`, `changeVirtue`, `changeReputation`, `earnTrust`,
-`earnVirtue`, caps, `STANDING`, `VIRTUE_SOURCES`, `slowVirtue`, `oilVirtueLoss`; trust vs rivals: `TRUST`,
-`trustTarget`, `onTimeTrust`, `rivalsGap`, `closeTrustQuarter`), `honours.cleanConduct`.
+`earnVirtue`, caps, `STANDING`, `VIRTUE_SOURCES`, `slowVirtue`, `oilVirtueLoss`, the `TRUST` knob and slip counting
+in `changeTrust`), `sim/trust.js` (trust vs rivals: `trustTarget`, `onTimeTrust`, `rivalsGap`, `closeTrustQuarter`,
+the bonus hook), `honours.cleanConduct`.
 UI: ★ next to the cash (limiting score in red), monthly summary `ui/standing.js`. Office → Company shows ★ with a
 flavour line per reputation band (`repQuote` in `ui/reputation.js`), today's effects of each score (the trust card
 starts with the target and "more / less reliable than the market") and, below, the quarterly trust report
@@ -74,7 +75,8 @@ honest company reached the cap of 95 within about eighteen months. Now shippers 
   also had 20 average deliveries. Without it one late delivery cut a two-ship company's target by 15 points
   (rule 3: small fleets must stay viable). A new company starts at the market's level.
 - **Market reliability**: all active companies, weighted by their deliveries.
-- **Bonuses** (`trustTargetBonuses` in `core.js`, returns `[{ src, value }]`, empty for now): the hook for the
+- **Bonuses** (`trustTargetBonuses` in `sim/trust.js`, returns `[{ src, value }]`, empty for now; once the ship
+  rework's `sim/tech.js` lands it returns `techTrustBonuses(state, company)`): the hook for the
   ship rework (new ships, "future" contracts). Each line is added to the target and shown as its own line wherever
   the target is shown (Guide, quarterly report).
 - Tenders served and first calls still add trust directly: they push trust above the target for a while, then

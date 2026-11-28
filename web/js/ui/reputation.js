@@ -5,7 +5,8 @@
 // Chaque chiffre du joueur est un nœud de texte à part (traduit seul par i18n.js).
 import { h, num, num1, pct, bar } from './dom.js';
 import { standingCauses } from './standing.js';
-import { standing, interestRate, trustCap, virtueCap, repCap, REP_BASE_CAP, STANDING, trustTarget } from '../sim/core.js';
+import { standing, interestRate, trustCap, virtueCap, repCap, REP_BASE_CAP, STANDING } from '../sim/core.js';
+import { trustTarget } from '../sim/trust.js';
 import { dateOf } from '../sim/util.js';
 import { gradeEl } from './grade.js';
 import { TAKEOVER } from '../sim/takeover.js';

@@ -1,0 +1,53 @@
+// Confiance face aux concurrents (règle dans core.js, TRUST) : la cible, la fiabilité face au marché et le rapport
+// de confiance du trimestre. Module à part : core.js ne doit pas importer d'autres modules de sim/ (docs/code-health.md),
+// et les bonus de cible (flotte récente, contrats d'avenir : sim/tech.js, refonte des navires neufs) se branchent ici.
+import { TRUST, ON_TIME, BACK_TO_TARGET, changeTrust, standing, trustCap } from './core.js';
+
+const reliability = (company) => (company.rel?.d >= 1 ? Math.max(0, 1 - company.rel.s / company.rel.d) : null);
+// Fiabilité du marché : moyenne de toutes les compagnies en activité, pesée par leurs livraisons.
+function marketReliability(state) {
+  let d = 0, w = 0;
+  for (const c of state.companies) {
+    const r = c.bankrupt ? null : reliability(c);
+    if (r != null) { d += c.rel.d; w += c.rel.d * r; }
+  }
+  return d ? w / d : null;
+}
+// Votre fiabilité face au marché, en points de cible (null : pas encore de livraison à comparer).
+function rivalsGap(state, company, m = marketReliability(state)) {
+  const r = reliability(company);
+  return r != null && m != null ? TRUST.rivals * (r - m) * company.rel.d / (company.rel.d + TRUST.prior) : null;
+}
+// Point d'accroche pour la refonte des navires neufs (fil « Rework ship buying and selling ») : chaque ligne
+// { src, value } relève la cible et s'affiche telle quelle dans le Guide et le rapport trimestriel (ex. « flotte
+// récente »). Une fois sim/tech.js livré : return techTrustBonuses(state, company).
+function trustTargetBonuses(_state, _company) {
+  return [];
+}
+// La cible et ses parts, pour la simulation et pour l'écran (mêmes chiffres).
+export function trustTarget(state, company) {
+  const gap = rivalsGap(state, company), rivals = gap ?? 0;
+  const bonuses = trustTargetBonuses(state, company);
+  const raw = TRUST.base + rivals + bonuses.reduce((s, b) => s + b.value, 0);
+  return { base: TRUST.base, rivals, known: gap != null, bonuses, value: Math.max(TRUST.floor, Math.min(trustCap(company) + TRUST.overshoot, raw)) };
+}
+// Rapport de confiance du trimestre (idée du propriétaire) : pour chaque compagnie, la confiance et sa variation,
+// la fiabilité face au marché et le chargeur qui lui a confié le plus de livraisons à l'heure.
+export function closeTrustQuarter(state) {
+  const m = marketReliability(state);
+  const rows = state.companies.filter((c) => !c.bankrupt).map((c) => {
+    const q = c.trustQ, T = trustTarget(state, c);
+    const best = Object.entries(q.byClient).sort((a, b) => b[1] - a[1])[0] || null;
+    return { id: c.id, trust: c.confidence, delta: c.confidence - q.start, vsMarket: rivalsGap(state, c, m),
+      target: { base: T.base, rivals: T.rivals, bonuses: T.bonuses, value: T.value }, // la cible et ses parts, figées à la clôture
+      onTime: q.onTime, late: q.late, best: best ? best[0] : null, bestN: best ? best[1] : 0 };
+  });
+  for (const c of state.companies) c.trustQ = { start: c.confidence, onTime: 0, late: 0, byClient: {} };
+  state.trustReport = { t: state.t, rows };
+  return state.trustReport;
+}
+// Livraison à l'heure : un pas vers la cible (vers le bas aussi, si les concurrents font mieux que vous).
+export function onTimeTrust(state, company) {
+  const d = TRUST.step * (trustTarget(state, company).value - standing(company).confidence);
+  changeTrust(company, d, d >= 0 ? ON_TIME : BACK_TO_TARGET); // au-dessus de la cible (appel d'offres, concurrents meilleurs), elle redescend
+}
