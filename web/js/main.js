@@ -666,7 +666,9 @@ async function nextScene() {
   if (app.sceneQueue.length) { nextScene(); return; }
   const hold = app.sceneHold;
   app.sceneHold = false;
-  if (!hold && app.mode === 'game' && !app.state.over) app.speed = defaultSpeed();
+  // Tant qu'un navire attend vos ordres (pause auto), aucune fenêtre ne relance le temps : il repart quand le
+  // dernier navire en attente reçoit les siens (autoResume), ou quand vous le relancez vous-même.
+  if (!hold && app.mode === 'game' && !app.state.over && !(app.state.settings.autoPause && awaitingOrders() > 0)) app.speed = defaultSpeed();
 }
 const companyColor = (id) => app.state.companies[id ?? app.ui.activeCompany]?.color || '#c0392b';
 // Le navire d'une notification, pour la scène : celui de la partie, ou sa fiche d'ancien navire
@@ -1017,8 +1019,9 @@ function timeSounds() {
 // ---------- Plus aucun navire en attente : le temps repart ----------
 // Quand le joueur donne ses ordres au dernier navire qui attendait (temps arrêté), le temps
 // repart à la vitesse par défaut. Si une fenêtre est ouverte, on attend qu'elle se ferme.
-function autoResume() {
-  if (app.mode !== 'game' || !app.state || app.state.over) { app.idleSeen = null; return; }
+// Navires des compagnies humaines qui attendent vos ordres (ceux sous ordres permanents repartent seuls et ne
+// comptent pas).
+function awaitingOrders() {
   const s = app.state;
   let idle = s.companies.filter((c) => c.human && !c.bankrupt).reduce((n, c) => n + shipsOf(s, c.id).filter(waitsForOrders).length, 0);
   // Cargaison achetée pour une destination, départ pas encore donné : le navire (en chargement)
@@ -1028,6 +1031,11 @@ function autoResume() {
     if (sh && sh.status === 'port' && sh.busyWhat && !sh.plan && p?.type === 'ship' && p.id === sh.id && p.shownTab === 'depart') idle++;
     else app.tradeHold = null;
   }
+  return idle;
+}
+function autoResume() {
+  if (app.mode !== 'game' || !app.state || app.state.over) { app.idleSeen = null; return; }
+  const idle = awaitingOrders();
   const blocked = app.sceneQueue.length > 0 || !!document.querySelector('.dialog-wrap');
   if (app.speed > 0 || app.idleSeen == null) { app.idleSeen = idle; return; }
   if (blocked) { if (idle > app.idleSeen) app.idleSeen = idle; return; } // on garde « il y en avait » jusqu'à la fermeture
