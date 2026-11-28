@@ -985,7 +985,7 @@ function departTab(app, ship) {
   slider.addEventListener('change', () => { app.form.speed[ship.id] = +slider.value; app.refresh(); });
   // Ralentir : la consommation suit le cube de la vitesse (dit au survol de la rangée).
   box.append(h('div.speed-row', { title: 'Ralentir économise beaucoup de carburant (consommation ∝ vitesse³) mais allonge le voyage et les frais fixes.' }, [h('span', 'Vitesse : '), speedOut, slider, h('span.muted.small', `service ${num1(T.speed)} · max ${num1(T.maxSpeed)}`),
-    techKnots(ship) > 0 ? h('span.small.good', { title: 'Moteurs de sa génération ou moteur renforcé : ce gain s\'ajoute en mer, pour le même carburant.' }, `+${num1(techKnots(ship))} nœud`) : null]));
+    techKnots(ship) > 0 ? h('span.small.good', { title: 'Moteurs de sa génération ou moteur renforcé : ce gain s\'ajoute en mer, pour le même carburant.' }, techKnots(ship) >= 2 ? `+${num(techKnots(ship))} nœuds` : `+${num(techKnots(ship))} nœud`) : null]));
   box.append(ecoLine);
 
   if (dest) {

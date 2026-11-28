@@ -3568,4 +3568,6 @@ export default {
   // Textes recomposés que le découpage ne retrouvait pas (enchères, départ annulé faute d'autonomie)
   "({0}), {1}.": "({0}), {1}.",
   "Départ annulé : Autonomie insuffisante : il faudrait {0} t de fuel pour {1} t de soutes. Réduisez la vitesse ou faites escale.": "Departure cancelled: not enough range: it would need {0} t of fuel for {1} t of bunkers. Reduce speed or make a port call.",
+  "{0} {1} · +{2} · +{3} j": "{0} {1} · +{2} · +{3} d",
+  "+{0} nœuds": "+{0} knots",
 };
