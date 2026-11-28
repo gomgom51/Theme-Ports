@@ -3,8 +3,8 @@
 Files: `data/ships.js` (`SHIP_TYPES`, `CREW_LEVELS`, `CREW_DAY_COST`, `SHIP_NAMES`), `data/names.js` (names by language),
 `game.refreshUsedMarket/makeListing/deliverOrder`, `actions.buyUsedShip/orderNewShip/sellShip/
 layUp/reactivate/setCrew/repair/renameShip`, `sim/crew.js`, `sim/equipment.js`, `data/equipment.js`,
-`data/sanctions.js` (`CONCEALMENT`). Ship sheet UI: `ui/panel-ship.js`, radar card `ui/radar.js`, pros and
-cons `ui/shiproles.js`.
+`data/sanctions.js` (`CONCEALMENT`), technology race `data/tech.js`, `sim/tech.js`, `ui/tech.js`. Ship sheet UI:
+`ui/panel-ship.js`, radar card `ui/radar.js`, pros and cons `ui/shiproles.js`.
 
 Names (`pickShipName(state, rng, flag)` in `core.js`): a name carried by no ship and no broker listing, from the pool
 of the owner's flag language (`SHIP_NAME_POOLS`: French, English, Spanish, Portuguese, Dutch/German/Polish, Russian,
@@ -109,6 +109,45 @@ delivered ship keeps its yard factor in its value (`ship.yardK`) and carries its
 meanwhile. Shown in the Neuf tab's hint, the order window and the Vendre tab.
 The Neuf tab opens on the company's own country's yard (`homeYard`: Rotterdam for NL, Shanghai for CN…), else the
 cheapest yard. The order window takes an optional ship name (24 characters; otherwise one is picked at delivery).
+The quote also multiplies by the generation's price (`genPriceK`) and adds the build options (below). Warranty: a
+delivered ship gets free repairs for `WARRANTY_DAYS` (365) days (`ship.warrantyUntil`; `repairCost` returns 0 and
+`warranty: true`, so the Port call chips, the hull tooltip, standing orders and the AI all see it; the log says
+"Réparations sous garantie"). The fleet list shows each order with its generation, option icons and a progress bar.
+
+## Technology race (`data/tech.js`, `sim/tech.js`, `ui/tech.js`, owner's design "direction II")
+
+Every 1 January from 2028 the yards show one step (`TECH_STEPS`); a ship ordered that year carries every step up to
+its order year for ever (`ship.gen`, set at order and delivery; used ships and starting fleets are `gen 0`). Effects
+are read off the ship, so tuning `data/tech.js` also changes ships already in service:
+
+| Year | Step | Effect on new ships | Price |
+|---|---|---|---|
+| 2028 | Coques profilées 🌊 | burn × 0.9 | — |
+| 2029 | Moteurs rapides ⚙ | +1 knot for the same fuel | +5 % |
+| 2030 | Avitaillement automatique ⛽ | refuels at every call (`autoFuel`: the automatic refuel on arrival), **sealed transponder** (no discreet parcels, no dark jobs, no jammer; the shadow AI stops ordering new ships from then) | — |
+| 2031 | Voiles rigides 🌿 | burn × 0.85 | +5 % |
+| 2032 | Propulsion électrique ✨ | electric models at the yard (step 4b, to come) | — |
+| 2033 | Nanomachines 🔧 | the hull repairs itself `SELF_REPAIR.perDay` (0.25) points a day up to 95 % | +8 % |
+| 2034+ | Progrès de l'année ⚙ | burn × 0.97 each year (`TECH_YEARLY`) | — |
+
+Knots are a factor on the real speed (`speedMod` = crew skill × `techSpeed`), shown as "+1 nœud" beside the speed
+slider and added to the ship's specs. Burn goes through `burnMod` (equipment × `techBurn`). The value and resale of a
+ship keep its generation and options (`techValueK` in `shipValue` and `resaleAt`), so a recent ship resells dearer.
+
+**Build options** (`BUILD_OPTIONS`, chips on the Neuf tab, kept in `app.form.buildOpts`, stored as `ship.opts`): Moteur
+économique (+6 %, +10 days, burn × 0.85), Moteur renforcé (+5 %, +10 days, +1 knot), Cales agrandies (+5 %, +15 days,
+capacity × 1.08, `shipDwt`), Faible tirant d'eau (+4 %, +15 days, draft −0.8 m, `shipDraft`, so `fitsPort(p, ship)`
+opens more ports), Classe glace (the `glace` equipment fitted at the yard at half its price, +10 days). Every capacity
+and draft check reads `shipDwt` / `shipDraft` from the ship (`fitsPort` takes the ship, or a type id for a model).
+
+**Screens**: the January note `techshow` opens the ship show (`techShowDialog`: timeline of steps done, this year's
+and next year's, gains and catches in words, figures on hover; "Voir les navires neufs" opens the Neuf tab). The Neuf
+tab starts with a strip (generation, step icons, price rise, a 🏗 button to reopen the show, the sealed-transponder
+warning in red), then the yards and the option chips; cards and the order window show the generation's real figures
+and its pros (`shipRoles` with `ship`: burns less, faster, refuels itself, repairs itself, enlarged holds, shallow
+draught; con: sealed transponder, which also hides the discretion scale). The ship sheet has a Génération tile
+("classique" for gen 0, "sous garantie" under it while the warranty runs). The AI orders the same way; the virtuous AI
+renews earlier (`AI_NEWBUILD_CASH`) with the economy engine.
 
 ## Selling, lay-up, reactivation
 
@@ -121,7 +160,8 @@ cheapest yard. The order window takes an optional ship name (24 characters; othe
 
 Condition 0–100 falls at sea (`wearPerHour`, storms ≥ force 9, incidents, sabotage). Effects:
 incidents (`wearRisk`), sinking, speed below 50 %, inspections (threshold 55, or 62 if > 20 y),
-insurance void below `SEAWORTHY` 40 at departure, value. Repair at a yard (`repairCost`, see [04](04-economy-market.md)).
+insurance void below `SEAWORTHY` 40 at departure, value. Repair at a yard (`repairCost`, see [04](04-economy-market.md));
+free during a new ship's first year (warranty), and ships of 2033 or later repair themselves up to 95 % (nanomachines).
 Thresholds have one definition each in `sim/incidents.js`: `inspectionThreshold`, `SLOW_BELOW` 50, `STORM_SINK_BELOW` 22
 (and `SEAWORTHY` from `insurance.js`).
 

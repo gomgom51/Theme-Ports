@@ -21,12 +21,15 @@ import { lenderTerms, quoteSellAt, loanRoom, buyableStock, lotRoom } from './tra
 import { canProspect, startProspect, PROSPECT } from './prospect.js';
 import { darkPort, darkCapable } from './dark.js';
 import { closedPort } from './shadow.js';
+import { shipDwt, sealedTransponder, genNow } from './tech.js';
 
 const D = HOURS_PER_DAY;
 // Tempérament : bâtisseur (records), vertueux (hauts faits, réputation), conquérant (rachats, coups),
 // ombre (affaires noires, liste noire).
 export const AI_LEANINGS = ['batisseur', 'vertueux', 'conquerant', 'ombre'];
 export const AI_BUILDER_FLEET = 1.35; // un bâtisseur vise une flotte plus grande
+// Trésorerie à partir de laquelle l'IA commande un navire neuf (la vertueuse renouvelle plus tôt : course technologique).
+const AI_NEWBUILD_CASH = { base: 15e6, vertueux: 10e6 };
 export const AI_CAPITAL_COST = 0.4; // par an : rendement attendu d'un navire, coût de l'argent bloqué dans une cargaison
 
 function noisy(rng, value, skill) {
@@ -106,7 +109,7 @@ export function aiShipIdle(state, ctx, rng, ship) {
   if (ship.condition < 52 && PORTS[here].repair < 2) {
     let best = null;
     for (const p of PORT_IDS) {
-      if (p === here || PORTS[p].repair < 2 || !eco.fitsPort(p, ship.type) || hullRisk(ship, p)) continue;
+      if (p === here || PORTS[p].repair < 2 || !eco.fitsPort(p, ship) || hullRisk(ship, p)) continue;
       const d = ctx.distanceInfo(here, p)?.nm;
       if (d && (!best || d < best.d)) best = { p, d };
     }
@@ -161,7 +164,7 @@ export function aiShipIdle(state, ctx, rng, ship) {
   // embargo (la confiance des gangs, puis une affaire dans chaque pays).
   if (company.ai?.leaning === 'ombre' && darkCapable(ship) && !ship.cargo && rng.chance(0.4)) {
     const H = company.hon || {};
-    const dark = PORT_IDS.filter((p) => p !== here && darkPort(p) && !grudgeAt(state, company, p) && eco.fitsPort(p, ship.type) && !closedPort(company, p) && ctx.distanceInfo(here, p))
+    const dark = PORT_IDS.filter((p) => p !== here && darkPort(p) && !grudgeAt(state, company, p) && eco.fitsPort(p, ship) && !closedPort(company, p) && ctx.distanceInfo(here, p))
       .map((p) => [p, (H.darkFrom?.[PORTS[p].flag] ? 1 : 3) / (ctx.distanceInfo(here, p).nm + 1500)]);
     if (dark.length && act.depart(state, ctx, ship.id, rng.weighted(dark), T.speed, true).ok) return;
   }
@@ -170,7 +173,7 @@ export function aiShipIdle(state, ctx, rng, ship) {
   //    le navire sait transporter (même loin s'il n'y a rien à proximité), ou attendre.
   const candidates = [];
   for (const p of PORT_IDS) {
-    if (p === here || !eco.fitsPort(p, ship.type) || hullRisk(ship, p)) continue;
+    if (p === here || !eco.fitsPort(p, ship) || hullRisk(ship, p)) continue;
     const d = ctx.distanceInfo(here, p)?.nm;
     if (!d) continue;
     if (isSeasonal(p) && act.planVoyage(state, ctx, ship, p, T.speed * 0.9).iceRisk > 0) continue; // pas vers les glaces
@@ -184,9 +187,9 @@ export function aiShipIdle(state, ctx, rng, ship) {
   if (!company.ai?.noTrade && (company.cash - reserve) * 0.8 > 300000) {
     for (const l of state.lots || []) {
       const hold = eco.holdFor(ship.type, l.good);
-      if (l.left <= 0 || l.port === here || !hold || !eco.portHandles(l.port, hold) || !eco.fitsPort(l.port, ship.type) || hullRisk(ship, l.port) || grudgeAt(state, company, l.port)) continue;
+      if (l.left <= 0 || l.port === here || !hold || !eco.portHandles(l.port, hold) || !eco.fitsPort(l.port, ship) || hullRisk(ship, l.port) || grudgeAt(state, company, l.port)) continue;
       const d = ctx.distanceInfo(here, l.port)?.nm;
-      if (!d || lotRoom(l, ship.id) < T.dwt * 0.4 || state.t + d / (T.speed * 0.9) + 12 > l.until) continue;
+      if (!d || lotRoom(l, ship.id) < shipDwt(ship) * 0.4 || state.t + d / (T.speed * 0.9) + 12 > l.until) continue;
       lotFor[l.port] = l.id;
       candidates.push([l.port, 2 / (d + 800)]);
     }
@@ -221,7 +224,7 @@ export function bestOutlet(state, ctx, ship, o = {}) {
   const sale = act.quoteSale(state, ship);
   let best = { port: here, value: sale && sale.possible ? sale.net : -Infinity };
   for (const p of PORT_IDS) {
-    if (p === here || !eco.portHandles(p, ship.cargo.hold) || !eco.fitsPort(p, ship.type) || hullRisk(ship, p)) continue;
+    if (p === here || !eco.portHandles(p, ship.cargo.hold) || !eco.fitsPort(p, ship) || hullRisk(ship, p)) continue;
     // Même prudence qu'à l'achat : pas de détour par un pays sous embargo si l'on s'en abstient,
     // et sinon l'amende possible est comptée (sans quoi l'IA y vend dès que le cours y est meilleur).
     const emb = eco.isEmbargoedPort(p);
@@ -287,14 +290,14 @@ export function jobOptions(state, ctx, ship, o) {
         if (cap > tradeBudget * 1.2) plans.push([cap, { ...terms, ltv: Math.min(terms.ltv, room / cap) }]);
       }
       for (const [budget, fin] of plans) {
-        const qty = Math.floor(Math.min(T.dwt, stock, budget / (unit * 1.05)) / 100) * 100;
-        if (qty < T.dwt * 0.4) continue;
+        const qty = Math.floor(Math.min(shipDwt(ship), stock, budget / (unit * 1.05)) / 100) * 100;
+        if (qty < shipDwt(ship) * 0.4) continue;
         const buy = act.quoteBuy(state, ship, g, qty);
         const loan = fin ? buy.total * fin.ltv : 0;
         for (const p of PORT_IDS) {
           if (eco.isEmbargoedPort(p) && o.avoidEmbargo) continue;
           if (grudgeAt(state, company, p)) continue; // un gang nous y attend
-          if (p === here || !(PORTS[p].imp[g] > 0) || !eco.portHandles(p, hold) || !eco.fitsPort(p, ship.type) || hullRisk(ship, p)) continue;
+          if (p === here || !(PORTS[p].imp[g] > 0) || !eco.portHandles(p, hold) || !eco.fitsPort(p, ship) || hullRisk(ship, p)) continue;
           const loadH = eco.handlingHours(here, hold, qty, ship.type) + eco.handlingHours(p, hold, qty, ship.type);
           const trip = tripCost(state, ctx, ship, p, loadH);
           if (!trip || trip.plan.error) continue;
@@ -428,15 +431,20 @@ export function aiDaily(state, ctx, rng, company) {
     : company.cash * 0.85 + Math.max(0, Math.min(creditLimit(state, company) - company.debt, company.cash * 0.6));
   // Riche et marché correct : commander un navire neuf au chantier (la flotte ne vieillit pas indéfiniment).
   const pending = state.orders.filter((o) => o.owner === company.id).length;
-  if (!pending && avgFreight >= 0.95 && company.cash > 15e6) {
+  // Course technologique : la compagnie vertueuse renouvelle sa flotte plus tôt, moteur économique compris.
+  const virtuous = company.ai.leaning === 'vertueux';
+  const opts = virtuous ? ['eco'] : [];
+  // L'ombre ne commande plus de navires neufs une fois le transpondeur scellé (ni colis ni affaires noires).
+  const sealed = company.ai.leaning === 'ombre' && sealedTransponder({ gen: genNow(state) });
+  if (!pending && !sealed && avgFreight >= 0.95 && company.cash > (virtuous ? AI_NEWBUILD_CASH.vertueux : AI_NEWBUILD_CASH.base)) {
     const yard = 'shanghai';
-    const options = Object.entries(SHIP_TYPES).filter(([id, T]) => !T.vintage && (!company.ai.pool || company.ai.pool.includes(id)) && !(company.ai.leaning === 'vertueux' && T.holds.includes('liquide'))
-      && act.newBuildPrice(state, company, id, yard) < company.cash * 0.6)
+    const options = Object.entries(SHIP_TYPES).filter(([id, T]) => !T.vintage && (!company.ai.pool || company.ai.pool.includes(id)) && !(virtuous && T.holds.includes('liquide'))
+      && act.newBuildPrice(state, company, id, yard, opts) < company.cash * 0.6)
       .map(([id, T]) => [id, Math.sqrt(T.dwt) / Math.sqrt(T.price) * Math.sqrt(PORT_IDS.filter((p) => eco.servesType(p, id)).length / 12)
         * (company.ai.leaning === 'batisseur' && !ships.some((s) => SHIP_TYPES[s.type].holds[0] === T.holds[0]) ? 4 : 1)]);
     if (options.length) {
       const typeId = rng.weighted(options);
-      if (act.orderNewShip(state, company.id, typeId, yard).ok) return;
+      if (act.orderNewShip(state, company.id, typeId, yard, null, { opts }).ok) return;
     }
   }
   // Plusieurs petits navires d'un coup si le budget le permet (comme le ferait un joueur).

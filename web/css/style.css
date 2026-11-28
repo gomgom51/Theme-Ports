@@ -492,6 +492,41 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .order-extra { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 8px; }
 .order-extra:empty { display: none; }
 .order-name { flex: 0 1 280px; }
+.order-opts { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.order-opts .tag { margin: 0; }
+/* Course technologique (ui/tech.js) : bandeau de l'onglet Neuf, options de construction, salon naval de janvier. */
+.tech-strip { margin-bottom: 10px; padding: 8px 10px; background: var(--paper-2); border: 1px solid var(--line); border-radius: var(--radius); }
+.tech-strip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.tech-strip-row .btn { margin-left: auto; }
+.tech-strip .warn-text { margin-top: 4px; }
+.tech-icons { font-size: 16px; letter-spacing: 2px; }
+.build-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 10px; }
+.build-opts .chip { font-size: 12.5px; }
+.build-progress { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex: none; min-width: 180px; }
+.build-progress .bar { width: 100%; }
+.tech-show { display: flex; flex-direction: column; gap: 14px; }
+.tech-line { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 4px; }
+.tech-step { flex: 1 0 74px; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; color: var(--muted); font-size: 12px; position: relative; }
+.tech-step::before { content: ''; position: absolute; top: 9px; left: -50%; right: 50%; height: 2px; background: var(--line); z-index: 0; }
+.tech-step:first-child::before { display: none; }
+.tech-step.done::before, .tech-step.now::before { background: var(--teal); }
+.tech-dot { width: 18px; height: 18px; border-radius: 50%; background: var(--paper); border: 2px solid var(--line-2); display: grid; place-items: center; font-size: 10px; color: #fff; position: relative; z-index: 1; }
+.tech-step.done .tech-dot { background: var(--teal); border-color: var(--teal); }
+.tech-step.now { color: var(--ink); }
+.tech-step.now .tech-dot { background: var(--star); border-color: var(--star); box-shadow: 0 0 0 4px rgba(201, 146, 31, 0.22); }
+.tech-step.next { color: var(--ink-2); }
+.tech-step.next .tech-dot { border-style: dashed; border-color: var(--teal); }
+.tech-head { display: flex; align-items: center; gap: 14px; }
+.tech-head h3 { margin: 0 0 2px; font-family: var(--stencil); font-size: 22px; }
+.tech-head p { margin: 0; }
+.tech-big { font-size: 44px; line-height: 1; flex: none; }
+.tech-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; font-size: 13.5px; }
+.tech-cols ul { list-style: none; margin: 0; padding: 0; }
+.tech-cols li { position: relative; padding-left: 16px; margin: 2px 0; }
+.tech-cols li::before { position: absolute; left: 0; font-weight: 800; }
+.tech-pros li::before { content: '+'; color: var(--good); }
+.tech-cons li::before { content: '−'; color: var(--bad); }
+.tech-next { padding: 6px 10px; background: var(--paper-2); border-radius: var(--radius); font-size: 13px; }
 .card-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
 .card-radar { line-height: 0; padding: 0; border: 0; background: none; border-radius: 8px; cursor: var(--cursor-click, pointer); }
 .card-radar:hover, .card-radar:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }

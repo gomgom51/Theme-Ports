@@ -8,6 +8,7 @@ import { clientRel, clientDown, clientDemand, reserveFor, RESERVE_DAYS, RESERVE_
 import { EMBARGOED } from '../data/sanctions.js';
 import { clamp, HOURS_PER_DAY } from './util.js';
 import { isSeasonal, iceOpen, iceRisk, ICE, ICE_SHIP } from './ice.js';
+import { techValueK, shipDraft, underWarranty } from './tech.js';
 
 export const FUEL_BASE = 620;          // $/t de fuel quand le cours des raffinés est à 1
 export const HOLD_TYPES = ['vrac', 'liquide', 'divers', 'conteneurs', 'chimique', 'gpl', 'gnl', 'vehicules', 'frigo', 'lourd'];
@@ -182,9 +183,11 @@ export function repairCost(state, ship, p, target) {
   const T = SHIP_TYPES[ship.type];
   // Les dégâts profonds coûtent plus cher que l'entretien courant.
   const depthFactor = 1 + (100 - ship.condition) / 120;
-  const cost = points * T.price * 1e6 * 0.0011 * depthFactor * REPAIR_FACTOR[P.repair] * repairIndex(state);
+  // Garantie du chantier (sim/tech.js) : réparations gratuites la première année d'un navire neuf.
+  const warranty = underWarranty(state, ship);
+  const cost = warranty ? 0 : points * T.price * 1e6 * 0.0011 * depthFactor * REPAIR_FACTOR[P.repair] * repairIndex(state);
   const days = points * 0.12 * (P.repair === 3 ? 0.8 : 1);
-  return { to, points, cost, hours: Math.ceil(days * HOURS_PER_DAY) };
+  return { to, points, cost, warranty, hours: Math.ceil(days * HOURS_PER_DAY) };
 }
 
 // ---------- Navires ----------
@@ -195,7 +198,7 @@ export function shipValue(state, ship) {
   const age = ageYears(state, ship);
   const dep = Math.max(0.06, Math.pow(Math.max(0, 1 - age / T.life), TUNING.dep));
   // En bon état ; un navire neuf garde la cote de son chantier (yardK : bon marché à Shanghai, cher à Rotterdam).
-  const sound = T.price * 1e6 * dep * state.market.shipIndex * (ship.yardK ?? 1);
+  const sound = T.price * 1e6 * dep * state.market.shipIndex * (ship.yardK ?? 1) * techValueK(ship); // génération et options (sim/tech.js)
   // L'acheteur déduit les réparations à prévoir : elles dépendent de la taille du
   // navire, pas de sa valeur, et peuvent dépasser ce que vaut une vieille coque.
   const repairs = Math.max(0, 90 - ship.condition) * T.price * 1e6 * 0.0011 * (1 + (100 - ship.condition) / 120);
@@ -217,8 +220,8 @@ export const aidOwed = (state, ship) => (ship.aid || 0) * Math.max(0, 1 - ageYea
 const SALE_SHARE = 0.95;
 export const salePrice = (state, ship) => Math.max(0, shipValue(state, ship) * SALE_SHARE - aidOwed(state, ship));
 // Revente immédiate d'un navire qu'on s'apprête à acheter (annonce ou commande) : affichée sous son prix.
-export const resaleAt = (state, type, { age = 0, condition = 100, yardK = 1, aid = 0 } = {}) =>
-  salePrice(state, { type, builtT: state.t - age * 365 * HOURS_PER_DAY, condition, yardK, aid });
+export const resaleAt = (state, type, { age = 0, condition = 100, yardK = 1, aid = 0, gen = 0, opts = [] } = {}) =>
+  salePrice(state, { type, builtT: state.t - age * 365 * HOURS_PER_DAY, condition, yardK, aid, gen, opts });
 
 // Un vieux navire consomme plus (coque encrassée, moteur fatigué) et coûte plus
 // cher à entretenir. `age` en années (0 pour un navire neuf ou une estimation).
@@ -260,7 +263,8 @@ export function portDraft(p, typeId) {
   if (P.deep) for (const h of SHIP_TYPES[typeId].holds) if (P.deep[h] > d) d = P.deep[h];
   return d;
 }
-export const fitsPort = (p, typeId) => SHIP_TYPES[typeId].draft <= portDraft(p, typeId);
+// who : un type de navire, ou un navire (son tirant d'eau à lui : option « faible tirant d'eau »).
+export const fitsPort = (p, who) => (typeof who === 'object' ? shipDraft(who) <= portDraft(p, who.type) : SHIP_TYPES[who].draft <= portDraft(p, who));
 // Port utilisable par ce type : assez profond et capable de manutentionner une de ses cales.
 // Niveau du fret (1 = normal) pour le meilleur type de cale d'un navire.
 export function freightLevel(state, typeId) {

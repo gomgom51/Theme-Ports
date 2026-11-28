@@ -39,6 +39,7 @@ import { sceneShipOf } from './ui/sceneship.js';
 import { shipStyle, setShipStyle } from './ui/pixelship.js';
 import { EVENT_SCENES } from './ui/scenes-world.js';
 import { escortFee } from './sim/ice.js';
+import { techShowDialog } from './ui/tech.js';
 import { onOrders, waitsForOrders } from './sim/orders.js';
 import { darkOfferDialog, seizedDialog } from './ui/dark.js';
 import { bidDialog } from './ui/rivals.js';
@@ -714,6 +715,11 @@ function handleNotes(notes) {
     if (n.kind === 'broker') {
       const cid = n.company;
       toast(`🔔 ${prefixOf(n)}${n.text}`, { timeout: 15000, action: 'Voir', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('broker', null, 'occasion', { focus: `listing-${n.listingId}` }); } });
+      continue;
+    }
+    // Salon naval de janvier (course technologique) : la fenêtre de l'année, « Voir » ouvre l'onglet Neuf.
+    if (n.kind === 'techshow') {
+      popup(async () => { if (await techShowDialog(app, n.year)) app.open('broker', null, 'neuf'); });
       continue;
     }
     if (n.kind === 'aftermath') { toast(`📰 ${prefixOf(n)}${n.text} ${n.hint}`, { kind: 'bad', timeout: 16000 }); continue; }

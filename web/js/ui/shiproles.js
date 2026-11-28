@@ -10,6 +10,7 @@ import { hasEquip } from '../sim/equipment.js';
 import { rank } from '../sim/crew.js';
 import { h } from './dom.js';
 import { gradeEl } from './grade.js';
+import { sealedTransponder, techBurn, techKnots, autoFuel, selfRepairs } from '../sim/tech.js';
 
 const OIL_VIRTUE = 'Le pétrole fait baisser la vertu';
 const OIL_CRISIS = 'Sans contrats pendant les crises du raffinage';
@@ -116,8 +117,17 @@ export function shipRoles(typeId, { ship = null, age = 0 } = {}) {
   const pros = [], cons = [];
   if (T.gear) pros.push('Grues de bord : charge vite même dans les petits ports');
   if (T.singleHull && !(ship && hasEquip(ship, 'double_coque'))) cons.push('Simple coque : amendes dans les ports exigeants, sauf avec une coque renforcée');
-  if (T.stock?.includes('brouilleur')) pros.push('Transpondeur « discret » fourni');
-  const lv = typeConcealLevel(typeId);
+  const sealed = ship && sealedTransponder(ship);
+  if (T.stock?.includes('brouilleur') && !sealed) pros.push('Transpondeur « discret » fourni');
+  // Course technologique (sim/tech.js) : ce que la génération et les options du navire apportent.
+  if (ship && techBurn(ship) < 0.999) pros.push('Consomme moins (technologie récente)');
+  if (ship && techKnots(ship) > 0) pros.push('Plus rapide pour le même carburant');
+  if (ship && autoFuel(ship)) pros.push('Fait le plein seul à chaque escale');
+  if (ship && selfRepairs(ship)) pros.push('Se répare seul, sans chantier');
+  if (ship && (ship.opts || []).includes('cales')) pros.push('Cales agrandies');
+  if (ship && (ship.opts || []).includes('tirant')) pros.push('Faible tirant d\'eau : plus de ports');
+  if (sealed) cons.push('Transpondeur scellé : ni colis discrets ni affaires noires');
+  const lv = sealed ? 0 : typeConcealLevel(typeId); // scellé : la discrétion ne sert plus à rien
   if (lv >= 4) pros.push({ t: 'Très discret à la douane', grade: lv });
   else if (lv === 3) pros.push({ t: 'Discret à la douane', grade: lv });
   pros.push(...R.pros);

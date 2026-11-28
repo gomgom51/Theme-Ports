@@ -5,6 +5,8 @@ import * as act from '../sim/actions.js';
 import { inspectionThreshold, SEAWORTHY, SLOW_BELOW, STORM_SINK_BELOW } from '../sim/incidents.js';
 import { HOURS_PER_DAY } from '../sim/util.js';
 import { money, num, num1 } from '../sim/format.js';
+import { selfRepairs, autoFuel } from '../sim/tech.js';
+import { SELF_REPAIR } from '../data/tech.js';
 
 // Jauges d'un navire : cuve graduée et barre de coque marquée (choix du propriétaire, option A).
 // La cuve : verre cerclé de laiton, graduations, niveau du fuel, trait bleu du besoin pour l'étape, manque
@@ -156,13 +158,15 @@ export function hullTitle(state, ship, I) {
   if (I.after != null) parts.push(`≈ ${Math.round(I.after)} % à l'arrivée à ${dest}.`);
   if (ship.port && PORTS[ship.port].repair) {
     const rc = eco.repairCost(state, ship, ship.port, Math.min(85, eco.REPAIR_MAX[PORTS[ship.port].repair]));
-    if (rc.cost > 0) parts.push(`Réparer à ${rc.to} % ici : ${money(rc.cost)}.`);
+    if (rc.points > 0) parts.push(rc.warranty ? `Réparer à ${rc.to} % ici : gratuit, sous garantie.` : `Réparer à ${rc.to} % ici : ${money(rc.cost)}.`);
   }
+  if (selfRepairs(ship)) parts.push(`Nanomachines : la coque se répare seule jusqu'à ${SELF_REPAIR.max} %.`);
   return parts.join(' ');
 }
 export function fuelTitle(state, ctx, ship, I) {
   const dest = I.to ? PORTS[I.to].name : null;
-  if (I.need == null) return `${num(ship.fuel)} / ${num(I.T.tank)} t · ${Math.floor(I.dryDays)} jours de mer à ${num1(I.speed)} nœuds.`;
+  const auto = autoFuel(ship) ? ' Plein automatique à chaque escale.' : '';
+  if (I.need == null) return `${num(ship.fuel)} / ${num(I.T.tank)} t · ${Math.floor(I.dryDays)} jours de mer à ${num1(I.speed)} nœuds.${auto}`;
   if (I.need <= ship.fuel) return `Besoin ${num(I.need)} t jusqu'à ${dest} : arrivée avec ${num(ship.fuel - I.need)} t.`;
   if (ship.status !== 'sea') return `Besoin ${num(I.need)} t jusqu'à ${dest} : il manque ${num(I.need - ship.fuel)} t.`;
   let slow = null; // à sec avant l'arrivée : la vitesse qui suffit

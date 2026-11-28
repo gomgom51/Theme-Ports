@@ -4,6 +4,7 @@ import { SHIP_TYPES } from '../data/ships.js';
 import { PORTS } from '../data/ports.js';
 import { book, shipById, companyOf, shipLog, portName } from './core.js';
 import { skillDefence, crewFight } from './crew.js';
+import { techBurn, sealedTransponder } from './tech.js';
 import { money } from './format.js';
 
 const fail = (msg) => ({ ok: false, msg });
@@ -17,6 +18,8 @@ export function equipMod(ship, key) {
   for (const id of ship?.equipment || []) if (!equipOff(ship, id)) m *= EQUIPMENT[id]?.mods?.[key] ?? 1;
   return m;
 }
+// Consommation × d'un navire : équipements (hélice) et génération ou moteur économique (sim/tech.js).
+export const burnMod = (ship) => equipMod(ship, 'burn') * techBurn(ship);
 export function toggleEquipment(state, shipId, id) {
   const ship = shipById(state, shipId);
   if (!ship || !hasEquip(ship, id) || !EQUIPMENT[id]?.switchable) return fail('Rien à allumer ici.');
@@ -38,6 +41,7 @@ export function equipUpkeep(ship) {
 export function equipPrice(ship, id) { return Math.round(EQUIPMENT[id].price(SHIP_TYPES[ship.type]) / 1000) * 1000; }
 export function canEquip(ship, id) {
   const E = EQUIPMENT[id];
+  if (id === 'brouilleur' && sealedTransponder(ship)) return false; // transpondeur scellé (sim/tech.js)
   if (!E.holds) return true;
   return SHIP_TYPES[ship.type].holds.some((h) => E.holds.includes(h));
 }

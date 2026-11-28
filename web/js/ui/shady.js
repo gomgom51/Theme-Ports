@@ -12,6 +12,7 @@ import { sceneShipOf } from './sceneship.js';
 import { concealEl } from './shiproles.js';
 import { hasEquip, equipOff } from '../sim/equipment.js';
 import { crewHint } from './risk.js';
+import { sealedTransponder } from '../sim/tech.js';
 
 // Le risque, dit par l'équipage : avis général, arrondi, ou précis selon son expérience.
 export function riskWords(p, crewLevel) {
@@ -98,6 +99,7 @@ export function offersSection(app, ship) {
   const box = h('div');
   box.append(h('h3', '🤫 Propositions discrètes'));
   box.append(h('p.hint', { title: 'Un intermédiaire cherche un navire pour un petit colis, à cacher à bord en plus de votre cargaison. Payé en liquide à la livraison. Les cargos le cachent bien mieux que les pétroliers ; un équipage aguerri est plus discret.' }, 'Un petit colis à cacher à bord, payé en liquide à la livraison.'));
+  if (sealedTransponder(ship)) { box.append(h('p.muted', '🔒 Transpondeur scellé : ce navire est suivi en permanence, aucun colis discret.')); return box; }
   box.append(concealEl(ship));
   if (ship.contraband) { box.append(h('p.muted', `Un colis est déjà caché à bord (pour ${portName(ship.contraband.to)}).`)); return box; }
   if (!offers.length) { box.append(h('p.muted', 'Personne ne vous a approché aujourd\'hui.')); return box; }

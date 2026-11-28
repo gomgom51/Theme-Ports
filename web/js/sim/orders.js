@@ -27,6 +27,7 @@ import { isPolluting } from './pollution.js';
 import { imageFactor } from './clients.js';
 import { quoteSellAt, buyableStock } from './trade.js';
 import { jobOptions, bestOutlet, tripCost } from './ai.js';
+import { shipDwt } from './tech.js';
 
 const D = HOURS_PER_DAY;
 
@@ -233,7 +234,7 @@ function lineStep(state, ctx, ship, o, call) {
     const g = o.trade.good, hold = eco.holdFor(ship.type, g);
     const unit = eco.buyPrice(state, here, g);
     const budget = company.cash - T.tank * eco.fuelPrice(state, here) - 100000; // comptant, en gardant de quoi faire le plein
-    const qty = Math.floor(Math.min(o.trade.qty, T.dwt, buyableStock(state, here, g), Math.max(0, budget) / (unit * 1.05)) / 100) * 100;
+    const qty = Math.floor(Math.min(o.trade.qty, shipDwt(ship), buyableStock(state, here, g), Math.max(0, budget) / (unit * 1.05)) / 100) * 100;
     if (hold && qty >= o.trade.qty * 0.4) {
       const loadH = eco.handlingHours(here, hold, qty, ship.type) + eco.handlingHours(other, hold, qty, ship.type);
       const trip = tripCost(state, ctx, ship, other, loadH);
@@ -310,7 +311,7 @@ function captainStep(state, ctx, ship, o, call) {
   if (ship.condition < 52 && PORTS[here].repair < 2) {
     let best = null;
     for (const p of PORT_IDS) {
-      if (p === here || PORTS[p].repair < 2 || !eco.fitsPort(p, ship.type) || hullRisk(ship, p)) continue;
+      if (p === here || PORTS[p].repair < 2 || !eco.fitsPort(p, ship) || hullRisk(ship, p)) continue;
       const trip = tripCost(state, ctx, ship, p);
       if (!trip || !routeOk(p, trip)) continue;
       if (!best || trip.days < best.days) best = { p, days: trip.days };
@@ -348,7 +349,7 @@ function captainStep(state, ctx, ship, o, call) {
   if (hereHasWork && !o.waited) { o.waited = true; o.next = state.t + 24; return; }
   let target = null;
   for (const p of PORT_IDS) {
-    if (p === here || p === o.cameFrom || !eco.fitsPort(p, ship.type) || hullRisk(ship, p)) continue;
+    if (p === here || p === o.cameFrom || !eco.fitsPort(p, ship) || hullRisk(ship, p)) continue;
     if (grudgeAt(state, company, p)) continue;
     const n = state.contracts.filter((c) => c.from === p && c.takenBy === null && goodOk(c.good) && (L.embargo || !c.embargo)
       && !act.checkContract(state, ctx, { ...ship, port: p, cargo: null }, c)).length;

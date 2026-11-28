@@ -66,6 +66,8 @@ import { inspectionThreshold } from '../sim/incidents.js';
 import { onOrders } from '../sim/orders.js';
 import * as O from '../sim/orders.js';
 import { ordersRow, ordersTab, lineTick, lineWanted, startLine, takeBackFlow } from './orders.js';
+import { shipDwt, underWarranty, techKnots } from '../sim/tech.js';
+import { TECH_START } from '../data/tech.js';
 
 const STATUS_ICON = { sea: '🌊', port: '⚓', laidup: '💤' };
 
@@ -147,14 +149,16 @@ function shipDetails(state, ship) {
     h('div.ship-sheet-top', [
       radarEl(shipStats(ship.type, { condition: ship.condition, age }), { color: company.color, size: 220 }),
       h('div.ship-sheet-side', [
-        h('div.ship-caption', [h('b', T.name), ` · ${SHIP_ART[ship.type].L} m · ${tonnes(T.dwt)} · ${num1(T.speed)} nœuds`]),
+        h('div.ship-caption', [h('b', T.name), ` · ${SHIP_ART[ship.type].L} m · ${tonnes(shipDwt(ship))} · ${num1(T.speed + techKnots(ship))} nœuds`]),
         rolesEl(ship.type, { ship, age }),
       ]),
     ]),
     h('div.ship-stats', [
       stat('Cargaison', ship.cargo ? [`${GOODS[ship.cargo.good].icon} ${tonnes(ship.cargo.qty)}`, ship.cargo.damage > 0.005 ? ' · ' : null, ship.cargo.damage > 0.005 ? h('span', `avariée ${pct(ship.cargo.damage * 100)}`) : null] : 'Cales vides'),
-      stat('Capacité', tonnes(T.dwt)),
+      stat('Capacité', tonnes(shipDwt(ship))),
       stat('Âge', `${num1(age)} ans`),
+      // Génération (course technologique) : l'année de commande d'un navire neuf, à vie ; la garantie du chantier.
+      stat('Génération', ship.gen > TECH_START ? String(ship.gen) : 'classique', underWarranty(state, ship) ? h('div.stat-sub', { title: `Réparations gratuites jusqu'au ${date(ship.warrantyUntil, true)}.` }, 'sous garantie') : null),
       stat('Valeur', money(eco.shipValue(state, ship))),
       stat('Équipage', crewInfo(ship).short, ship.captainName ? h('div.stat-sub', { 'data-no-tr': '' }, `🧑‍✈️ ${ship.captainName}`) : null),
       stat('Équipement', (ship.equipment || []).length ? (ship.equipment || []).filter((id) => !equipOff(ship, id)).map((id) => EQUIPMENT[id].icon).join(' ') || 'coupé' : 'aucun'),
@@ -404,7 +408,7 @@ function tradeTab(app, ship) {
     const outlets = [];
     const sound = ship.cargo.qty * (1 - (ship.cargo.damage || 0));
     for (const p of PORT_IDS) {
-      if (p === here || !eco.portHandles(p, ship.cargo.hold) || !eco.fitsPort(p, ship.type)) continue;
+      if (p === here || !eco.portHandles(p, ship.cargo.hold) || !eco.fitsPort(p, ship)) continue;
       if (dub && dub.kind === 'raw' && !SHADY_PORTS.includes(p)) continue; // sans papiers : ports louches seulement
       const est = tripEstimate(app, ship, p, T.speed);
       if (est.error || !est.nm) continue;
@@ -446,11 +450,11 @@ function tradeTab(app, ship) {
     const unit = eco.buyPrice(state, here, g) * (1 - fd);
     const stock = buyableStock(state, here, g); // lot soldé compris (acheté en premier, à son prix)
     const lot = lotAt(state, here, g);
-    const full = Math.floor(Math.min(T.dwt, stock) / 100) * 100;
+    const full = Math.floor(Math.min(shipDwt(ship), stock) / 100) * 100;
     // Meilleures destinations pour une cale pleine (appels d'offres compris).
     const dests = [];
     for (const p of PORT_IDS) {
-      if (p === here || !(PORTS[p].imp[g] > 0) || !eco.fitsPort(p, ship.type) || !eco.portHandles(p, hold)) continue;
+      if (p === here || !(PORTS[p].imp[g] > 0) || !eco.fitsPort(p, ship) || !eco.portHandles(p, hold)) continue;
       const qty = Math.max(100, full);
       const est = tripEstimate(app, ship, p, T.speed, qty, hold);
       if (est.error || !est.nm) continue;
@@ -814,7 +818,7 @@ function portCallTab(app, ship) {
     if (!levels.length) box.append(h('p.muted', 'Le navire est en bon état.'));
     box.append(h('div.chips', levels.map((lv) => {
       const rc = eco.repairCost(state, ship, here, lv);
-      return h('button.chip', { onclick: () => app.act(() => act.repair(state, ship.id, lv), { sound: 'pay' }) }, `${lv} % · ${money(rc.cost)} · ${duration(rc.hours)}`);
+      return h('button.chip', { onclick: () => app.act(() => act.repair(state, ship.id, lv), { sound: 'pay' }) }, `${lv} % · ${rc.warranty ? 'garantie' : money(rc.cost)} · ${duration(rc.hours)}`);
     })));
   }
   const insp = inspectionThreshold(eco.ageYears(state, ship));
@@ -977,7 +981,8 @@ function departTab(app, ship) {
   slider.addEventListener('input', () => { speedOut.textContent = `${num1(+slider.value)} nœuds`; showEco(+slider.value); });
   slider.addEventListener('change', () => { app.form.speed[ship.id] = +slider.value; app.refresh(); });
   // Ralentir : la consommation suit le cube de la vitesse (dit au survol de la rangée).
-  box.append(h('div.speed-row', { title: 'Ralentir économise beaucoup de carburant (consommation ∝ vitesse³) mais allonge le voyage et les frais fixes.' }, [h('span', 'Vitesse : '), speedOut, slider, h('span.muted.small', `service ${num1(T.speed)} · max ${num1(T.maxSpeed)}`)]));
+  box.append(h('div.speed-row', { title: 'Ralentir économise beaucoup de carburant (consommation ∝ vitesse³) mais allonge le voyage et les frais fixes.' }, [h('span', 'Vitesse : '), speedOut, slider, h('span.muted.small', `service ${num1(T.speed)} · max ${num1(T.maxSpeed)}`),
+    techKnots(ship) > 0 ? h('span.small.good', { title: 'Moteurs de sa génération ou moteur renforcé : ce gain s\'ajoute en mer, pour le même carburant.' }, `+${num1(techKnots(ship))} nœud`) : null]));
   box.append(ecoLine);
 
   if (dest) {
@@ -1033,7 +1038,7 @@ function departTab(app, ship) {
   const rows = PORT_IDS.filter((p) => p !== ship.port).map((p) => {
     const info = ctx.distanceInfo(ship.port, p, closed);
     let why = null;
-    if (!eco.fitsPort(p, ship.type)) why = `tirant d'eau ${num1(eco.portDraft(p, ship.type))} m`;
+    if (!eco.fitsPort(p, ship)) why = `tirant d'eau ${num1(eco.portDraft(p, ship.type))} m`;
     else if (ship.cargo && !eco.portHandles(p, ship.cargo.hold)) why = 'ne peut pas décharger';
     else if (!info) why = 'inaccessible';
     const nm = info?.nm || 0;

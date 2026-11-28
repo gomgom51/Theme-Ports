@@ -22,14 +22,16 @@ import { heldOnArrival, plotsDaily, aiPlots, hireLawyer } from './plots.js';
 import { rollIncident, incidentText, sinkChance, hullInsurance, inspection, hullCheck, SLOW_BELOW, STORM_SINK_BELOW } from './incidents.js';
 import { spill, isPolluting } from './pollution.js';
 import { taintShip, checkSanctions, contrabandOnArrival, refreshOffers } from './shady.js';
-import { equipMod, equipUpkeep } from './equipment.js';
+import { equipMod, equipUpkeep, burnMod } from './equipment.js';
 import { piracyHour } from './piracy.js';
 import { tradeDaily, loansDaily, eventOpps } from './trade.js';
 import { auctionDaily } from './auction.js';
 import { resolveProspect } from './prospect.js';
 import { coverage, premiumPerDay } from './insurance.js';
 import { patrolHour } from './patrols.js';
-import { gainXp, aiTrain, skillSpeed, skillWear } from './crew.js';
+import { gainXp, aiTrain, skillWear } from './crew.js';
+import { speedMod, autoFuel, selfRepairDaily, genNow, stepOf, sealedTransponder } from './tech.js';
+import { WARRANTY_DAYS } from '../data/tech.js';
 import { iceDaily, isSeasonal, iceOpen, escortFee, forecastText } from './ice.js';
 import { darkOnArrival, darkDaily, maybeDarkOffer, darkPort, charityDelivered } from './dark.js';
 import { honoursDaily, onDelivered, onStain, onEliminated, onAid } from './honours.js';
@@ -169,6 +171,15 @@ function refreshUsedMarket(state, rng, initial = false, notes = null) {
   if (notes) alertBroker(state, notes, state.used.filter((l) => l.id >= firstNew));
 }
 
+// Salon naval (course technologique, sim/tech.js) : chaque 1er janvier, les chantiers présentent le progrès de
+// l'année ; les navires commandés ensuite l'emportent. La fenêtre (ui/tech.js) dit aussi l'étape suivante.
+function techShow(state, notes) {
+  const today = dateOf(state.t), step = stepOf(genNow(state));
+  if (today.getUTCMonth() !== 0 || today.getUTCDate() !== 1 || !step) return;
+  news(state, `Salon naval ${step.year} : ${step.name.toLowerCase()} sur les navires neufs.`, { kind: 'event' });
+  notes.push({ kind: 'techshow', year: step.year });
+}
+
 // Alertes du courtier (actions.addBrokerAlert) : une notification par compagnie quand de nouvelles
 // annonces correspondent ; « Voir » ouvre le courtier sur la première.
 function alertBroker(state, notes, fresh) {
@@ -284,7 +295,7 @@ function sailHour(state, ctx, rng, ship, notes) {
   const wx = weatherAt(state, pos.lon, pos.lat);
   const speedFactor = wx.force >= 7 ? Math.max(0.45, 1 - (wx.force - 6) * 0.08) : 1;
   const condFactor = ship.condition < SLOW_BELOW ? 1 - (SLOW_BELOW - ship.condition) / 120 : 1;
-  const step = v.speed * speedFactor * condFactor * skillSpeed(ship); // mécaniciens experts : un peu plus vite
+  const step = v.speed * speedFactor * condFactor * speedMod(ship); // mécaniciens experts, moteurs rapides : un peu plus vite
   // L'équipage apprend en mer : un point de spécialité à chaque palier.
   if (gainXp(ship)) {
     if (companyOf(state, ship).human) note(state, notes, 'crew', ship, `L'équipage du ${ship.name} a gagné en expérience : une spécialité à choisir (fiche du navire → Équipage).`);
@@ -318,7 +329,7 @@ function sailHour(state, ctx, rng, ship, notes) {
 
   const age = eco.ageYears(state, ship);
   v.progress += step;
-  ship.fuel -= (eco.burnPerDay(T, v.speed, age) * equipMod(ship, 'burn') / D) * (1 + Math.max(0, wx.force - 6) * 0.06);
+  ship.fuel -= (eco.burnPerDay(T, v.speed, age) * burnMod(ship) / D) * (1 + Math.max(0, wx.force - 6) * 0.06);
 
   // Usure : plus rapide pour un vieux navire et par gros temps.
   let wear = eco.wearPerHour(age);
@@ -447,6 +458,8 @@ function arrive(state, ctx, ship, notes, rng) {
   ctx.forget(ship.id);
   const fee = eco.portFee(T, to);
   book(state, company, -fee, 'ports', ship);
+  // Avitaillement automatique (navires de 2030 et après, sim/tech.js) : le plein à chaque escale, sans y penser.
+  if (autoFuel(ship)) act.buyFuel(state, ship.id, T.tank);
   const tr = lastTrip(state, ship);
   if (tr && tr.d1 == null) tr.d1 = state.t;
   if (!company.portsServed.includes(to)) { company.portsServed.push(to); changeTrust(company, 0.5, 'nouveaux ports'); }
@@ -647,6 +660,13 @@ function deliverOrder(state, rng, order, notes) {
   ship.paid = order.paid;
   ship.yardK = act.YARDS[order.yard]?.factor ?? 1; // la cote garde le coefficient du chantier
   ship.aid = order.aid || 0; // aide du pavillon, remboursée en partie si revendu avant eco.NEWBUILD_AID.years ans
+  // Course technologique (sim/tech.js) : la génération de l'année de la commande, les options, un an de garantie.
+  ship.gen = order.gen || 0;
+  ship.opts = [...(order.opts || [])];
+  ship.warrantyUntil = state.t + WARRANTY_DAYS * D;
+  ship.equipment ??= [];
+  if (ship.opts.includes('glace') && !ship.equipment.includes('glace')) ship.equipment.push('glace');
+  if (sealedTransponder(ship)) { ship.equipment = ship.equipment.filter((id) => id !== 'brouilleur'); ship.equipOff = (ship.equipOff || []).filter((id) => id !== 'brouilleur'); } // toujours suivi
   winterKit(company, ship); // port d'hiver : classe glace offerte
   ship.fuel = SHIP_TYPES[order.type].tank * 0.6;
   shipLog(state, ship, `Livré neuf par le chantier de ${portName(order.yard)}`);
@@ -676,6 +696,7 @@ function daily(state, ctx, rng, notes) {
   auctionDaily(state, rng, notes); // vente aux enchères d'un navire (très rare)
   loansDaily(state, notes); // prêts sur cargaison échus
   homeDaily(state, ctx, rng, notes); // ports d'attache : famille d'abord, prêteur de l'ombre
+  techShow(state, notes); // chaque 1er janvier : le salon naval
 
   for (const ship of state.ships) {
     const T = SHIP_TYPES[ship.type];
@@ -689,6 +710,7 @@ function daily(state, ctx, rng, notes) {
     book(state, company, -crew, 'equipage', ship);
     book(state, company, -opex, 'exploitation', ship);
     ordersDaily(state, ship, company); // honoraires du capitaine libre
+    selfRepairDaily(ship); // nanomachines (navires de 2033 et après)
   }
 
   for (const company of state.companies) {

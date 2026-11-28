@@ -14,6 +14,7 @@ import { tipped, tipReward, TIP_DETECT } from './plots.js';
 import { skillConceal } from './crew.js';
 import { addTrust, parcelNature, scheduleAftermath } from './dark.js';
 import { money } from './format.js';
+import { sealedTransponder } from './tech.js';
 
 const D = HOURS_PER_DAY;
 export const TAINT_DAYS = 365;
@@ -117,6 +118,7 @@ export function acceptOffer(state, shipId, offerId) {
   if (!ship || !o) return fail('Proposition introuvable.');
   if (ship.status !== 'port' || ship.port !== o.from) return fail('Le navire doit être à quai dans ce port.');
   if (ship.contraband) return fail('Un colis est déjà caché à bord.');
+  if (sealedTransponder(ship)) return fail('Transpondeur scellé : ce navire est suivi en permanence, aucun colis discret.');
   ship.contraband = { ...o };
   onDirty(state, companyOf(state, ship));
   state.offers = state.offers.filter((x) => x !== o);
@@ -130,7 +132,7 @@ export function proposalChance(port) {
   return SHADY_PORTS.includes(port) ? 0.35 : corruption(PORTS[port].flag) > 0.15 ? 0.15 : 0.04;
 }
 export function proposeParcel(state, ctx, rng, ship, to) {
-  if (ship.contraband || ship.port === to || !rng.chance(proposalChance(ship.port))) return null;
+  if (ship.contraband || sealedTransponder(ship) || ship.port === to || !rng.chance(proposalChance(ship.port))) return null;
   const info = ctx.distanceInfo(ship.port, to);
   if (!info) return null;
   const cust = customsLevel(PORTS[to].flag);
@@ -141,6 +143,7 @@ export function proposeParcel(state, ctx, rng, ship, to) {
 export function acceptProposal(state, shipId, offer) {
   const ship = shipById(state, shipId);
   if (!ship || ship.contraband) return fail('Un colis est déjà caché à bord.');
+  if (sealedTransponder(ship)) return fail('Transpondeur scellé : ce navire est suivi en permanence, aucun colis discret.');
   ship.contraband = { ...offer };
   shipLog(state, ship, `Colis discret embarqué pour ${portName(offer.to)}`);
   return { ok: true };

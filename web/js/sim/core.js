@@ -250,6 +250,7 @@ export function createShip(state, rng, owner, typeId, { port, age = 0, condition
     busyUntil: 0, busyWhat: null, voyage: null, cargo: null, plan: null, pendingDelivery: null,
     earned: 0, spent: 0, log: [], boughtT: state.t, paid: null,
     yardK: 1, aid: 0, // navire neuf : coefficient de cote de son chantier, aide du pavillon (economy.aidOwed)
+    gen: 0, opts: [], warrantyUntil: 0, // course technologique (sim/tech.js) : génération, options, garantie
     orders: null, captainLimits: null, // ordres permanents (sim/orders.js) : ligne régulière ou capitaine libre
     lotBuy: null, // lot soldé à acheter à l'arrivée (sim/trade.js)
   };
