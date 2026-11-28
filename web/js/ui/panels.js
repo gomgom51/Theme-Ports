@@ -38,6 +38,7 @@ import { portShadyInfo, embargoStamp } from './shady.js';
 import { underworldSection, informantSection, partnerInfo } from './plots.js';
 import { PLANS, PLAN_IDS, fleetPremium, planOf } from '../sim/insurance.js';
 import { shipResults } from './shipresults.js';
+import { gaugeInfo, tankEl, hullBarEl, fuelCaption, hullCaption, hullTitle, fuelTitle } from './gauge.js';
 import { raceTab, deedsTab, recordsTab } from './victory.js';
 import { VICTORY_INFO } from '../sim/victory.js';
 import { rivalsTab } from './rivals.js';
@@ -125,8 +126,7 @@ export function fleetPanel(app) {
       return h('button.row.selectable.with-thumb', { onclick: () => { app.open('ship', s.id); app.focusShip(s.id); } }, [
         h('span.thumb', { html: artForShip(state, s, { sky: false, slot: 'thumb' }) }),
         h('span.grow', [h('b.nm', s.name), embargoStamp(state, s), ordersBadge(s), h('span.muted.small', ` ${T.name}`), h('div.small.muted', shipStatusText(state, ctx, s)), shipRoute(state, ctx, s, true)]),
-        h('span.mini', [h('span.muted.small', 'état'), bar(s.condition / 100, { good: 0.7, warn: 0.45 })]),
-        h('span.mini', [h('span.muted.small', 'fuel'), bar(s.fuel / T.tank, { good: 0.4, warn: 0.15 })]),
+        fleetGauges(state, ctx, s),
       ]);
     })));
   }
@@ -200,6 +200,18 @@ export function portPanel(app, id) {
     ]))));
   }
   return { title: P.name, subtitle: `${F.name} · ${SIZE_LABEL[P.size]}`, icon: flagEl(P.flag, F.name), body };
+}
+
+// Cuve et barre de coque d'une ligne de la flotte (ui/gauge.js) ; le détail au survol.
+function fleetGauges(state, ctx, s) {
+  const G = gaugeInfo(state, ctx, s);
+  return h('span.fleet-gauges', [
+    h('span', { title: fuelTitle(state, ctx, s, G) }, tankEl(s, G, { w: 26, h: 50 })),
+    h('span.fg-col', [
+      h('span', { title: fuelTitle(state, ctx, s, G) }, fuelCaption(state, s, G)),
+      h('span.fg-hull', { title: hullTitle(state, s, G) }, [h('span.g-ic', '🔧'), hullBarEl(s, G), hullCaption(s, G)]),
+    ]),
+  ]);
 }
 
 // ---------- Courtier ----------

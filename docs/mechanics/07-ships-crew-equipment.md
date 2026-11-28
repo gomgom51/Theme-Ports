@@ -100,6 +100,18 @@ cheapest yard. The order window takes an optional ship name (24 characters; othe
 Condition 0–100 falls at sea (`wearPerHour`, storms ≥ force 9, incidents, sabotage). Effects:
 incidents (`wearRisk`), sinking, speed below 50 %, inspections (threshold 55, or 62 if > 20 y),
 insurance void below `SEAWORTHY` 40 at departure, value. Repair at a yard (`repairCost`, see [04](04-economy-market.md)).
+Thresholds have one definition each in `sim/incidents.js`: `inspectionThreshold`, `SLOW_BELOW` 50, `STORM_SINK_BELOW` 22
+(and `SEAWORTHY` from `insurance.js`).
+
+**Gauges** (`ui/gauge.js`, owner's pick "option A"): the hull bar is marked with a notch at each threshold (red once
+crossed), its hatched end is the wear expected by arrival, and its caption names the next threshold (🏛 inspections,
+⏳ speed, 🛡 insurance, 🌊 storms) or the most serious one already crossed ("sous 🛡 40 %"). Fuel is a graduated
+vertical tank: the blue line and arrow are what the current leg needs (at sea: `fuelToFinish`; in port with a planned
+departure: `planVoyage`), a red hatch shows the shortfall, and the caption reads "arrivée +N t", "manque N t" or "N j de
+mer". Hovering gives the details (thresholds, condition on arrival, repair price here, the speed that is enough when
+short). Used in the ship sheet header (beside the picture), every fleet row, and the Port call pump, where the tank
+replaces the old dial, fills with an animation, and a chip "Assez pour <port>" buys the leg's need + 12 % (the
+automatic refuel's margin, `fuelForLeg`).
 
 ## Crew levels (`CREW_LEVELS`)
 

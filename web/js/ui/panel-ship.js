@@ -19,7 +19,7 @@ import { shipStats, radarEl } from './radar.js';
 import { flagEl } from './flags.js';
 import { watersLabel } from './waters.js';
 import { clientLine, riskLine } from './payment.js';
-import { fuelGaugeEl, animateNeedle } from './gauge.js';
+import { gaugeInfo, tankEl, animateTank, hullBarEl, fuelCaption, hullCaption, hullTitle, fuelTitle, fuelForLeg } from './gauge.js';
 import { riskLines, crewInfo, isStrict, hullLine } from './risk.js';
 import { shadyLines, offersSection, maybeProposeParcel, embargoStamp } from './shady.js';
 import { piracyLine, patrolLine } from './piracy.js';
@@ -172,12 +172,17 @@ export function shipPanel(app, id, tab) {
   // En-tête commun à tous les onglets : l'image, l'état et le carburant, puis des lignes courtes.
   // La fiche complète (radar, points forts, chiffres) vit sur Appareiller (shipDetails).
   const at = ship.status === 'sea' ? ship.voyage.to : null;
+  // Jauges (ui/gauge.js) : barre de coque marquée aux seuils, cuve graduée avec le besoin de l'étape ; le détail au survol.
+  const G = gaugeInfo(state, ctx, ship);
   const header = h('div.ship-head', [
     h('div.ship-glance', [
       h('div.ship-hero-art', { html: artForShip(state, ship, { slot: 'hero' }), title: `${T.name} — ${SHIP_ART[ship.type].L} m` }),
       h('div.ship-gauges', [
-        stat('État', pct(ship.condition), bar(ship.condition / 100, { good: 0.7, warn: 0.45 })),
-        h('div.stat.stat-gauge', [h('div.stat-label', 'Carburant'), fuelGaugeEl(ship.fuel / T.tank, { size: 92, compact: true }), h('div.stat-value', `${num(ship.fuel)} / ${num(T.tank)} t`)]),
+        h('div.stat.g-hull', { title: hullTitle(state, ship, G) }, [h('div.stat-label', 'État'), h('div.stat-value', pct(ship.condition)), hullBarEl(ship, G), hullCaption(ship, G)]),
+        h('div.stat.g-fuel', { title: fuelTitle(state, ctx, ship, G) }, [h('div.stat-label', 'Carburant'), h('div.g-tankrow', [
+          tankEl(ship, G, { w: 34, h: 70 }),
+          h('div.g-tankinfo', [h('span.stat-value', `${num(ship.fuel)} t`), h('span.muted.small', `sur ${num(T.tank)} t`), fuelCaption(state, ship, G)]),
+        ])]),
       ]),
     ]),
     h('p.status-line', [STATUS_ICON[ship.status] + ' ', shipStatusText(state, ctx, ship)]),
@@ -681,7 +686,9 @@ function portCallTab(app, ship) {
   box.append(h('h3', 'Carburant'));
   const diff = (price / world - 1) * 100;
   // L'écran de la pompe : jauge, prix, quantité et montant qui défilent pendant le plein.
-  const gauge = fuelGaugeEl(ship.fuel / T.tank, { size: 150 });
+  // La cuve graduée remplace l'ancien cadran (choix du propriétaire) : trait du besoin si un départ est programmé.
+  const G = gaugeInfo(state, ctx, ship);
+  const gauge = tankEl(ship, G, { w: 92, h: 150, big: true });
   const qtyOut = h('span.lcd-value', '0 t'), costOut = h('span.lcd-value', '0 $');
   const pump = h('div.pump', [
     gauge,
@@ -703,7 +710,7 @@ function portCallTab(app, ship) {
     if (!r?.ok) return;
     btns.forEach((b) => { b.disabled = true; });
     app.audio.play('fuel');
-    animateNeedle(gauge, (before + r.qty) / T.tank, 1700);
+    animateTank(gauge, (before + r.qty) / T.tank, 1700);
     const start = performance.now();
     const tick = () => {
       const k = Math.min(1, (performance.now() - start) / 1700);
@@ -713,6 +720,9 @@ function portCallTab(app, ship) {
     };
     setTimeout(() => requestAnimationFrame(tick), 350);
   };
+  // Juste assez pour l'étape programmée (besoin + la marge du plein automatique).
+  const leg = fuelForLeg(ship, G);
+  if (leg >= 1) fills.unshift({ label: `Assez pour ${portName(G.to)}`, want: leg });
   if (fills.length) {
     const btns = fills.map((x) => h('button.chip', {}, `${x.label} · ${num(x.want)} t · ${money(x.want * price)}`));
     btns.forEach((b, i) => b.addEventListener('click', () => fill(fills[i].want, btns)));

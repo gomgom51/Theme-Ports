@@ -19,7 +19,7 @@ import { CANAL_NAMES } from './context.js';
 import { createPayment, resolution, collect, dailyReceivables } from './payments.js';
 import { noteDelivery, reportClient, clientsDaily, aiDenounces } from './clients.js';
 import { heldOnArrival, plotsDaily, aiPlots, hireLawyer } from './plots.js';
-import { rollIncident, incidentText, sinkChance, hullInsurance, inspection, hullCheck } from './incidents.js';
+import { rollIncident, incidentText, sinkChance, hullInsurance, inspection, hullCheck, SLOW_BELOW, STORM_SINK_BELOW } from './incidents.js';
 import { spill, isPolluting } from './pollution.js';
 import { taintShip, checkSanctions, contrabandOnArrival, refreshOffers } from './shady.js';
 import { equipMod, equipUpkeep } from './equipment.js';
@@ -280,7 +280,7 @@ function sailHour(state, ctx, rng, ship, notes) {
   const pos = pointAlong(route, v.progress);
   const wx = weatherAt(state, pos.lon, pos.lat);
   const speedFactor = wx.force >= 7 ? Math.max(0.45, 1 - (wx.force - 6) * 0.08) : 1;
-  const condFactor = ship.condition < 50 ? 1 - (50 - ship.condition) / 120 : 1;
+  const condFactor = ship.condition < SLOW_BELOW ? 1 - (SLOW_BELOW - ship.condition) / 120 : 1;
   const step = v.speed * speedFactor * condFactor * skillSpeed(ship); // mécaniciens experts : un peu plus vite
   // L'équipage apprend en mer : un point de spécialité à chaque palier.
   if (gainXp(ship)) {
@@ -403,7 +403,7 @@ function sailHour(state, ctx, rng, ship, notes) {
   }
 
   // Naufrage : coque très usée prise dans une forte tempête.
-  if (ship.condition <= 0 || (ship.condition < 22 && wx.force >= 10 && rng.chance(0.004 * (wx.force - 9)))) {
+  if (ship.condition <= 0 || (ship.condition < STORM_SINK_BELOW && wx.force >= 10 && rng.chance(0.004 * (wx.force - 9)))) {
     sink(state, ctx, ship, notes, pos, wx, null, rng);
     return;
   }

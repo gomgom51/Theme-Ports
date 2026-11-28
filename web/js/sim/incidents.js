@@ -123,6 +123,9 @@ export const STRICT_FLAGS = new Set(['NL', 'DE', 'FR', 'GR', 'US', 'CA', 'JP', '
 export const DETENTION_REPAIR = 65;
 
 export const inspectionThreshold = (age) => (age > 20 ? 62 : 55);
+// Autres seuils de la coque (marqués sur la barre d'état, ui/gauge.js) : sous SLOW_BELOW le navire ralentit,
+// sous STORM_SINK_BELOW une tempête de force 10 ou plus peut le couler (game.js) ; SEAWORTHY : l'assurance.
+export const SLOW_BELOW = 50, STORM_SINK_BELOW = 22;
 // Ports attentifs à l'image : la vertu de l'armateur y module la probabilité d'inspection d'un navire
 // usé (× low à vertu 0, × 1 à 50, × high à 100). La détention, elle, ne dépend que de l'état du navire.
 export const IMAGE_PORT_FLAGS = new Set(['NL', 'DE', 'FR', 'CA', 'AU', 'SG', 'JP']);
