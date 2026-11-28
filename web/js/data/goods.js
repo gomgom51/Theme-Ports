@@ -29,15 +29,15 @@ export const GOODS = {
   vehicules:   { name: 'Véhicules',          icon: '🚗', price: 9000, holds: ['vehicules'],            spread: 0.06, vol: 0.003, depth: 80000, lot: 15000 },
   fruits:      { name: 'Fruits et viandes',  icon: '🍌', price: 1600, holds: ['frigo'],                spread: 0.22, vol: 0.015, depth: 60000, lot: 6000, perishable: true },
   colis:       { name: 'Colis lourds',       icon: '🏭', price: 9000, holds: ['lourd'],                spread: 0.07, vol: 0.004, depth: 30000, lot: 7000 },
-  // Marchandises d'avenir (icônes provisoires, en attendant leurs dessins).
-  sable_silice: { name: 'Sable de silice pur', icon: '⏳', price: 420, holds: ['vrac'],                spread: 0.15, vol: 0.006, depth: 100000, lot: 30000, future: 2029 },
-  data_center:  { name: 'Conteneurs de centres de données', icon: '📡', price: 14000, holds: ['conteneurs'], spread: 0.06, vol: 0.004, depth: 20000, lot: 4000, future: 2030 },
-  verre_metal:  { name: 'Verre métallique',  icon: '🧊', price: 8500, holds: ['divers'],                spread: 0.07, vol: 0.005, depth: 20000, lot: 3000, future: 2031 },
-  pales:        { name: 'Pales d\'éoliennes', icon: '🏗', price: 7000, holds: ['lourd'],                 spread: 0.07, vol: 0.004, depth: 20000, lot: 5000, future: 2031 },
-  hydrogene:    { name: 'Hydrogène liquide', icon: '❄', price: 3200, holds: ['gnl'],                   spread: 0.15, vol: 0.010, depth: 100000, lot: 25000, hazard: true, future: 2032 },
-  methanol:     { name: 'Méthanol vert',     icon: '🌿', price: 950,  holds: ['chimique', 'liquide'],   spread: 0.12, vol: 0.010, depth: 100000, lot: 20000, pollution: 0.1, future: 2032 },
-  vaccins:      { name: 'Vaccins à ARN',     icon: '❤', price: 40000, holds: ['frigo'],                spread: 0.05, vol: 0.004, depth: 10000, lot: 1500, perishable: true, future: 2033 },
-  batteries:    { name: 'Batteries de réseau', icon: '✨', price: 15000, holds: ['conteneurs', 'vehicules'], spread: 0.06, vol: 0.006, depth: 30000, lot: 5000, hazard: true, future: 2033 },
+  // Marchandises d'avenir (dessins dans tools/icons/more.mjs).
+  sable_silice: { name: 'Sable de silice pur', icon: '🏜', price: 420, holds: ['vrac'],                spread: 0.15, vol: 0.006, depth: 100000, lot: 30000, future: 2029 },
+  data_center:  { name: 'Conteneurs de centres de données', icon: '🖥', price: 14000, holds: ['conteneurs'], spread: 0.06, vol: 0.004, depth: 20000, lot: 4000, future: 2030 },
+  verre_metal:  { name: 'Verre métallique',  icon: '🪟', price: 8500, holds: ['divers'],                spread: 0.07, vol: 0.005, depth: 20000, lot: 3000, future: 2031 },
+  pales:        { name: 'Pales d\'éoliennes', icon: '🌬', price: 7000, holds: ['lourd'],                 spread: 0.07, vol: 0.004, depth: 20000, lot: 5000, future: 2031 },
+  hydrogene:    { name: 'Hydrogène liquide', icon: '🫧', price: 3200, holds: ['gnl'],                   spread: 0.15, vol: 0.010, depth: 100000, lot: 25000, hazard: true, future: 2032 },
+  methanol:     { name: 'Méthanol vert',     icon: '🌱', price: 950,  holds: ['chimique', 'liquide'],   spread: 0.12, vol: 0.010, depth: 100000, lot: 20000, pollution: 0.1, future: 2032 },
+  vaccins:      { name: 'Vaccins à ARN',     icon: '💉', price: 40000, holds: ['frigo'],                spread: 0.05, vol: 0.004, depth: 10000, lot: 1500, perishable: true, future: 2033 },
+  batteries:    { name: 'Batteries de réseau', icon: '🔋', price: 15000, holds: ['conteneurs', 'vehicules'], spread: 0.06, vol: 0.006, depth: 30000, lot: 5000, hazard: true, future: 2033 },
 };
 // Ports d'export et d'import des marchandises d'avenir (poids comme PORTS.exp / imp) : pas de pays sous embargo.
 export const FUTURE_ROUTES = {

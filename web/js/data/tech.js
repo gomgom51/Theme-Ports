@@ -11,8 +11,8 @@ export const TECH_STEPS = [
   { year: 2028, id: 'coques', name: 'Coques profilées', icon: '🌊', burn: 0.9 },
   { year: 2029, id: 'moteurs', name: 'Moteurs rapides', icon: '⚙', knots: 1, price: 0.05 },
   { year: 2030, id: 'avitaillement', name: 'Avitaillement automatique', icon: '⛽', autoFuel: true, sealed: true },
-  { year: 2031, id: 'voiles', name: 'Voiles rigides', icon: '🌿', burn: 0.85, price: 0.05 },
-  { year: 2032, id: 'electrique', name: 'Propulsion électrique', icon: '✨', electric: true },
+  { year: 2031, id: 'voiles', name: 'Voiles rigides', icon: '⛵', burn: 0.85, price: 0.05 },
+  { year: 2032, id: 'electrique', name: 'Propulsion électrique', icon: '⚡', electric: true },
   { year: 2033, id: 'nanomachines', name: 'Nanomachines', icon: '🔧', selfRepair: true, price: 0.08 },
 ];
 // Ensuite, un petit progrès chaque année (annoncé un an à l'avance comme les autres).
@@ -49,5 +49,5 @@ export const BUILD_OPTIONS = {
   cales: { icon: '📦', price: 0.05, days: 15, dwt: 1.08 },
   tirant: { icon: '⚓', price: 0.04, days: 15, draft: -0.8 },
   glace: { icon: '🧊', days: 10, equip: 'glace', share: 0.5 },
-  electrique: { icon: '✨', price: 0.25, days: 20 },
+  electrique: { icon: '⚡', price: 0.25, days: 20 },
 };

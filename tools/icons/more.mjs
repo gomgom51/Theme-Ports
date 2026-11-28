@@ -279,3 +279,95 @@ Object.assign(MORE, {
       { shade: 'M64 14C60 34 46 46 32 56L64 64Z', light: 'M11 22C11 15 15.5 12 20.5 12C24 12 26 13.5 27 15C21 15 15.5 18 15 26Z' }) +
     shape('M21 30L32 20L43 30V42H21Z', C.white, { shade: rect(32, 18, 13, 26), w: 2.6 }) + shape(rect(29, 34, 6, 8, 0.5), C.wood, { w: 2 }),
 });
+
+// Marchandises d'avenir (data/goods.js, `future`) et étapes de la course technologique (data/tech.js).
+const SILICA = ['#b8955a', '#e6d3a3', '#f8eed2'];
+const QUARTZ = ['#6f9fbe', '#b9dcec', '#f1fbff'];
+const LED = '#5df08a', LED2 = '#7fd6ff';
+const GLASS = ['#9fb3bd', '#dfe9ee', '#ffffff'];
+const PINK = ['#9c2f52', '#d8507a', '#f29ab4'];
+const MGLASS = ['#4f5f80', '#8fa2c6', '#dde8f8'];
+Object.assign(MORE, {
+  // Sable de silice pur : un tas de sable clair, un cristal de quartz planté dedans.
+  sable_silice: () =>
+    `<g transform="rotate(-24 21 42)">` + shape('M21 16L26.5 25V42H15.5V25Z', QUARTZ, { shade: 'M21 16L26.5 25V42H21Z', light: 'M17 26L19.5 22V40H17Z' }) +
+    `<path d="M21 16V42M15.5 25H26.5" fill="none" stroke="${QUARTZ[0]}" stroke-width="1.4"/></g>` +
+    `<g transform="rotate(14 38 40)">` + shape('M38 2L46 14V40H30V14Z', QUARTZ, { shade: 'M38 2L46 14V40H38Z', light: 'M32 15L35.5 9V38H32Z' }) +
+    `<path d="M38 2V40M30 14H46" fill="none" stroke="${QUARTZ[0]}" stroke-width="1.6"/></g>` +
+    shape('M3 58Q6 43 17 37Q25 33 32 37Q41 32 50 38Q60 45 61 58Z', SILICA, { shade: 'M38 30Q50 34 64 60H36Z', light: 'M9 51Q12 43 19 39.5Q14 45 12.5 51Z' }) +
+    `<g fill="${SILICA[0]}"><circle cx="21" cy="48" r="1.5"/><circle cx="29" cy="44" r="1.3"/><circle cx="15" cy="53" r="1.3"/><circle cx="27" cy="53" r="1.2"/><circle cx="45" cy="49" r="1.4"/></g>` +
+    sparkle(52, 10, 2, '#ffffff'),
+  // Conteneur de centre de données : conteneur bleu canard, porte ouverte sur une baie de serveurs aux voyants verts.
+  data_center: () =>
+    shape(rect(4, 16, 56, 34, 2), C.teal, { shade: rect(4, 41, 56, 12), light: rect(6, 18, 52, 2.4) }) +
+    `<path d="M11 20V46M17 20V46M23 20V46M29 20V46" stroke="${C.teal[0]}" stroke-width="2"/>` +
+    shape(rect(34, 20, 22, 26, 1.5), C.oil, { shade: rect(46, 18, 12, 30) }) +
+    [0, 1, 2, 3].map((i) => `<path d="M37 ${24.5 + i * 5.6}H53" stroke="${C.oil[2]}" stroke-width="1.2"/>` +
+      `<circle cx="39.5" cy="${27.3 + i * 5.6}" r="1.5" fill="${i % 2 ? LED2 : LED}"/><circle cx="44" cy="${27.3 + i * 5.6}" r="1.5" fill="${LED}"/><path d="M47.5 ${27.3 + i * 5.6}H51.5" stroke="${C.oil[2]}" stroke-width="1.6" stroke-linecap="round"/>`).join('') +
+    `<path d="M4 16H60M4 50H60" stroke="${K}" stroke-width="3" stroke-linecap="round"/>` +
+    shape(rect(3, 13, 7, 6, 1), C.steel) + shape(rect(54, 13, 7, 6, 1), C.steel) + shape(rect(3, 47, 7, 6, 1), C.steel) + shape(rect(54, 47, 7, 6, 1), C.steel),
+  // Hydrogène liquide : bouteille cryogénique blanche à bande bleue, « H₂ » dessiné, givre.
+  hydrogene: () =>
+    shape(rect(25, 3, 14, 8, 2), C.steel, { shade: rect(32, 2, 8, 10) }) +
+    shape('M16 22Q16 11 32 11Q48 11 48 22V54Q48 59 43 59H21Q16 59 16 54Z', C.white, { shade: 'M36 8H52V62H36Z', light: 'M19.5 23Q20 15.5 27 14.2Q22.5 18 22.5 24V52H19.5Z' }) +
+    shape(rect(16, 26, 32, 18), C.blue, { shade: rect(36, 24, 14, 22), light: rect(18, 28, 3, 14) }) +
+    `<path d="M16 22Q16 11 32 11Q48 11 48 22V54Q48 59 43 59H21Q16 59 16 54Z" fill="none" ${S(3)}/>` +
+    `<g fill="none" stroke="${C.white[2]}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M24 30V40M32 30V40M24 35H32"/><path d="M35.5 34.5Q35.5 32 38 32Q40.5 32 40.5 34.5Q40.5 36.5 35.5 40.5H41"/></g>` ,
+  // Vaccins à ARN : flacon en verre à capsule rouge, liquide rose, étiquette à croix, flocon (chaîne du froid).
+  vaccins: () =>
+    shape(rect(21, 4, 22, 9, 2.5), C.red, { shade: rect(32, 2, 12, 12), light: rect(23, 6, 12, 2) }) +
+    shape(rect(24, 12, 16, 5), C.steel, { shade: rect(32, 11, 9, 7) }) +
+    shape('M18 22Q18 17 24 17H40Q46 17 46 22V54Q46 59 41 59H23Q18 59 18 54Z', GLASS, { shade: 'M38 15H48V61H38Z', light: 'M21 23H24V53H21Z' }) +
+    `<clipPath id="vac"><path d="M18 22Q18 17 24 17H40Q46 17 46 22V54Q46 59 41 59H23Q18 59 18 54Z"/></clipPath>` +
+    `<path d="M0 44H64V64H0Z" fill="${PINK[1]}" clip-path="url(#vac)"/><path d="M38 44H64V64H38Z" fill="${PINK[0]}" clip-path="url(#vac)"/>` +
+    shape(rect(18, 27, 28, 14), C.white, { shade: rect(38, 26, 9, 16) }) +
+    `<path d="M32 29.5V38.5M27.5 34H36.5" stroke="${C.red[1]}" stroke-width="3.4" stroke-linecap="round"/>` +
+    `<path d="M18 22Q18 17 24 17H40Q46 17 46 22V54Q46 59 41 59H23Q18 59 18 54Z" fill="none" ${S(3)}/>` +
+    `<g stroke="${C.blue[1]}" stroke-width="2.4" stroke-linecap="round"><path d="M54 40V54M48 47H60M49.8 42.8L58.2 51.2M58.2 42.8L49.8 51.2"/></g>`,
+  // Verre métallique : deux plaques brillantes debout sur un tasseau, reflets en biais, chant d'acier.
+  verre_metal: () =>
+    shape('M14 12L40 6V48L14 54Z', MGLASS, { shade: 'M30 0H44V60H30Z', light: 'M16 22L30 12V17L16 27Z' }) +
+    shape('M26 16L52 10V52L26 58Z', MGLASS, { shade: 'M42 4H56V62H42Z', light: 'M28 27L44 15.5V21.5L28 33Z' }) +
+    `<path d="M28 40L42 30" stroke="${MGLASS[2]}" stroke-width="2" stroke-linecap="round"/>` +
+    shape(rect(8, 54, 50, 6, 1.5), C.wood, { shade: rect(34, 52, 26, 10), light: rect(10, 55.2, 20, 1.4) }),
+  // Pales d'éoliennes : une éolienne blanche, trois pales effilées, bouts rouges.
+  pales: () => {
+    const blade = (a) => `<g transform="rotate(${a} 32 24)">` + shape('M32 24Q36 20 35 6Q34 -1 32 -2Q30 -1 29.5 6Q29 18 32 24Z', C.white, { shade: 'M32 -4H38V26H32Z' }) +
+      `<path d="M30.2 1Q32 -3 33.8 1L34 4H30Z" fill="${C.red[1]}"/><path d="M32 24Q36 20 35 6Q34 -1 32 -2Q30 -1 29.5 6Q29 18 32 24Z" fill="none" ${S(2.6)}/></g>`;
+    return shape('M29.5 26H34.5L36.5 61H27.5Z', C.white, { shade: 'M32 24H40V63H32Z', light: rect(30, 30, 1.6, 28) }) +
+      shape(rect(20, 58, 24, 4, 1.5), C.steel) + blade(0) + blade(120) + blade(240) +
+      shape(circ(32, 24, 4.6), C.steel, { shade: 'M32 18H38V30H32Z' });
+  },
+  // Méthanol vert : fût vert à cerclages, feuille blanche dessus.
+  methanol: () =>
+    shape('M14 10Q14 6 18 6H46Q50 6 50 10V54Q50 58 46 58H18Q14 58 14 54Z', C.green, { shade: 'M38 2H54V62H38Z', light: rect(17, 10, 3, 42) }) +
+    `<path d="M14 18H50M14 46H50" stroke="${K}" stroke-width="3"/>` +
+    shape(rect(20, 3, 9, 5, 1.5), C.steel) +
+    shape('M22 42Q19 29 30 24Q36 21.5 43 21Q43.5 28 40.5 34Q35 43 22 42Z', C.white, { shade: 'M34 30L46 18V44H30Z' }) +
+    `<path d="M22.5 41.5Q30 33 39.5 25" fill="none" stroke="${C.green[0]}" stroke-width="2" stroke-linecap="round"/>`,
+  // Batteries de réseau : trois grosses piles debout sur une palette, capuchons d'acier, niveaux verts.
+  batteries: () => {
+    const cell = (x) => shape(rect(x + 3.5, 8, 7, 6, 1.5), C.steel) +
+      shape(rect(x, 12, 14, 38, 3), C.navy, { shade: rect(x + 9, 10, 7, 42), light: rect(x + 2, 15, 2, 30) }) +
+      `<path d="M${x + 1.5} 41H${x + 12.5}" stroke="${LED}" stroke-width="4"/><path d="M${x + 1.5} 34.5H${x + 12.5}" stroke="${LED}" stroke-width="3"/>` +
+      `<path d="M${x + 7} 18.5V25.5M${x + 3.5} 22H${x + 10.5}" stroke="${C.white[2]}" stroke-width="2.2" stroke-linecap="round"/>` +
+      `<path d="${rect(x, 12, 14, 38, 3)}" fill="none" ${S(3)}/>`;
+    return cell(9) + cell(25) + cell(41) +
+      shape(rect(4, 50, 56, 7, 1.5), C.wood, { shade: rect(32, 48, 30, 12), light: rect(6, 51.2, 22, 1.4) });
+  },
+  // Voiles rigides (étape 2031) : deux ailes rigides blanches à liserés bleu canard sur une coque.
+  voiles: () => {
+    const wing = (x, top, w) => shape(`M${x + 2} ${top}H${x + w - 2}Q${x + w} ${top} ${x + w} ${top + 3}L${x + w - 2} 46H${x + 2}L${x} ${top + 3}Q${x} ${top} ${x + 2} ${top}Z`, C.white,
+      { shade: `M${x + w / 2 + 1} ${top - 2}H${x + w + 2}V48H${x + w / 2 + 1}Z`, light: rect(x + 2.5, top + 3, 2, 40 - top) }) +
+      `<path d="M${x + 0.8} ${top + 12}H${x + w - 0.8}M${x + 1.3} ${top + 24}H${x + w - 1.3}" stroke="${C.teal[1]}" stroke-width="2.6"/>` +
+      `<path d="M${x + 2} ${top}H${x + w - 2}Q${x + w} ${top} ${x + w} ${top + 3}L${x + w - 2} 46H${x + 2}L${x} ${top + 3}Q${x} ${top} ${x + 2} ${top}Z" fill="none" ${S(2.8)}/>`;
+    return wing(12, 10, 16) + wing(34, 4, 18) +
+      shape('M3 46H54L62 41L55 58H10Z', C.navy, { shade: 'M0 53H64V64H0Z', light: rect(8, 47.4, 30, 1.6) }) +
+      `<path d="M4.5 46.5H54.5L60 43" fill="none" stroke="${C.teal[1]}" stroke-width="2" stroke-linecap="round"/>`;
+  },
+  // Propulsion électrique (étape 2032) : pile debout, éclair jaune.
+  electrique: () =>
+    shape(rect(25, 4, 14, 6, 1.5), C.steel, { shade: rect(32, 2, 8, 9) }) +
+    shape(rect(14, 9, 36, 51, 5), C.teal, { shade: rect(36, 6, 16, 56), light: rect(17, 13, 3, 42) }) +
+    shape('M35 14L20 36H31L27 55L44 30H33L37 14Z', YEL, { shade: 'M32 30H46V40H32Z', light: 'M34 17L24 33H27Z' }),
+});

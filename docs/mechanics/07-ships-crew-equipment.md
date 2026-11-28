@@ -125,8 +125,8 @@ are read off the ship, so tuning `data/tech.js` also changes ships already in se
 | 2028 | Coques profilées 🌊 | burn × 0.9 | — |
 | 2029 | Moteurs rapides ⚙ | +1 knot for the same fuel | +5 % |
 | 2030 | Avitaillement automatique ⛽ | refuels at every call (`autoFuel`: the automatic refuel on arrival), **sealed transponder** (no discreet parcels, no dark jobs, no jammer; the shadow AI stops ordering new ships from then) | — |
-| 2031 | Voiles rigides 🌿 | burn × 0.85 | +5 % |
-| 2032 | Propulsion électrique ✨ | the Électrique build option (below) | — |
+| 2031 | Voiles rigides ⛵ | burn × 0.85 | +5 % |
+| 2032 | Propulsion électrique ⚡ | the Électrique build option (below) | — |
 | 2033 | Nanomachines 🔧 | the hull repairs itself `SELF_REPAIR.perDay` (0.25) points a day up to 95 % | +8 % |
 | 2034+ | Progrès de l'année ⚙ | burn × 0.97 each year (`TECH_YEARLY`) | — |
 
@@ -166,12 +166,13 @@ draught; con: sealed transponder, which also hides the discretion scale). The sh
 renews earlier (`AI_NEWBUILD_CASH`) with the economy engine.
 
 **Future goods and contracts** (owner's design: new goods reserved for newer ships, better paid). Eight goods appear
-one or two a year (`future` in `data/goods.js`, one per hold family): silica sand ⏳ 2029 (bulk), data centre
-containers 📡 2030, metallic glass 🧊 and wind turbine blades 🏗 2031, liquid hydrogen ❄ and green methanol 🌿 2032,
-mRNA vaccines ❤ (perishable, useful goods: virtue) and grid batteries ✨ 2033. They never reach the markets
+one or two a year (`future` in `data/goods.js`, one per hold family): silica sand 🏜 2029 (bulk), data centre
+containers 🖥 2030, metallic glass 🪟 and wind turbine blades 🌬 2031, liquid hydrogen 🫧 and green methanol 🌱 2032,
+mRNA vaccines 💉 (perishable, useful goods: virtue) and grid batteries 🔋 2033. They never reach the markets
 (`MARKET_GOODS`); each exporter in `FUTURE_ROUTES` (no embargoed country) offers one contract at a time
-(`FUTURE_CONTRACTS`: pay × 1.4), only for ships of that generation or newer (doc 05). Icons are placeholders until
-the owner picks drawings.
+(`FUTURE_CONTRACTS`: pay × 1.4), only for ships of that generation or newer (doc 05). Their drawings, and the
+rigid sail ⛵ and electric ⚡ step icons (also the Électrique build option), are in `tools/icons/more.mjs` (owner's OK
+on samples, 2026-11-28); the emoji were picked so the system fallback still makes sense.
 
 **Trust bonuses** (`TECH_TRUST`, `techTrustBonuses(state, company)` → `[{ src, value }]`, the owner's maximums: do not
 raise them): recent fleet up to +10 (share of the fleet's capacity under 3 years old, half for 3–8 years, electric
