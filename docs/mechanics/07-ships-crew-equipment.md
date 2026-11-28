@@ -165,6 +165,19 @@ draught; con: sealed transponder, which also hides the discretion scale). The sh
 ("classique" for gen 0, "sous garantie" under it while the warranty runs). The AI orders the same way; the virtuous AI
 renews earlier (`AI_NEWBUILD_CASH`) with the economy engine.
 
+**Look of new ships** (`ui/futureships.js`, owner's pick "new generation", lifted step by step): the drawing follows
+the ship's generation and options through a drawing key, `artKey(type, gen, opts)` → `type` (gen 0 and anything
+before 2028: today's art, unchanged), `type@n` (2028–2030: X-bow, enclosed bridge, pale hull `#eef0ec` with teal
+boot and trim), `type@s` (2031 on: the same plus rigid wing sails with company-colour tops, `SAILS` per model; the
+containerships, the LNG carrier and the heavy-lift ship have none) or `type@e` (Électrique option: no funnel, company
+colour and emblem on a band across the house, solar panels on hatches and house roof, a teal battery bay, slim hull
+on hydrofoils `lift: { kind: 'foil' }`; the coaster hovers on an air cushion with ducted fans, `HOVER`). `artOf(key)`
+derives the `SHIP_ART` entry (cached), so every drawing path takes the key in place of the type id: broker cards and
+the order window (`gen`, `buildOpts` on `shipMarkup`), the ship sheet and fleet thumbnails (`artForShip`), the office
+model, map sprites (`map.js`: legs or skirt under the hull, sails as white blocks, one more house row with the band)
+and event scenes (`sceneShipOf` → `art`; a lifted ship shows no antifouling keel on a slipway or in a storm). Both
+styles (fine, chunky) draw them. Age shows as rust and dents only on electric ships (no smoke).
+
 **Future goods and contracts** (owner's design: new goods reserved for newer ships, better paid). Eight goods appear
 one or two a year (`future` in `data/goods.js`, one per hold family): silica sand 🏜 2029 (bulk), data centre
 containers 🖥 2030, metallic glass 🪟 and wind turbine blades 🌬 2031, liquid hydrogen 🫧 and green methanol 🌱 2032,

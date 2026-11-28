@@ -1,4 +1,4 @@
-// Navires sur la carte : petits sprites de profil en pixel art, un par modèle, tirés de SHIP_ART
+// Navires sur la carte : petits sprites de profil en pixel art, un par modèle, tirés de SHIP_ART (futureships.js)
 // (château, cheminée, grues, cuves, conteneurs…), dans le style choisi par le joueur :
 //  fine   : contours colorés (le ton sombre de chaque matière), trois tons ;
 //  chunky : contour encré partout, aplats.
@@ -6,7 +6,7 @@
 // de la couleur de la compagnie à la flottaison, plus haute sur l'eau. La cheminée porte
 // toujours la couleur de la compagnie. Les navires du joueur ont un liseré clair.
 // En mer, le sillage s'allonge avec la vitesse ; à quai, le navire est plus petit (cap à droite).
-import { SHIP_ART } from './shipshapes.js';
+import { artOf } from './futureships.js';
 import { shipStyle, ramp, mix, rng } from './pixelship.js';
 import { uiScale } from './scale.js';
 import { reducedMotion } from './motion.js';
@@ -42,7 +42,7 @@ export function mapShipSprite(typeId, color, laden, own, { docked = false, laidu
 }
 
 function build(typeId, color, laden, own, docked, laidup, fine, size = 1) {
-  const A = SHIP_ART[typeId] || SHIP_ART.caboteur;
+  const A = artOf(typeId);
   // Longueur en pixels du dessin. Gros pixels : moitié moins de pixels, affichés deux fois plus gros,
   // pour le même encombrement à l'écran. Plus grand (size) : plus de pixels (même dessin, plus
   // détaillé) ; les gros pixels passent aussi de 2 à 3 pixels d'écran, pas au-delà (voir px).
@@ -78,6 +78,10 @@ function build(typeId, color, laden, own, docked, laidup, fine, size = 1) {
     }
   }
   const deckTop = -1; // première rangée au-dessus du pont
+  // Navires de demain : jambes d'ailes portantes ou jupe de coussin d'air sous la coque.
+  const lr = A.lift ? V(1) + (A.lift.kind === 'foil' ? V(1) : 0) : 0;
+  if (A.lift?.kind === 'foil') for (const fr of A.lift.struts) for (let k = 0; k < lr; k++) for (let i = 0; i < (s >= 2 ? 2 : 1); i++) set(col(fr) + i, hr + k, '#5d6a72');
+  if (A.lift?.kind === 'hover') for (let k = 0; k < lr; k++) for (let x = col(0.02) + k; x <= col(0.97) - k; x++) set(x, hr + k, '#2b2f33');
 
   // ---------- Château et cheminée ----------
   let funnel = null;
@@ -85,13 +89,16 @@ function build(typeId, color, laden, own, docked, laidup, fine, size = 1) {
     let x1 = col(hsp.x), x2 = col(hsp.x + hsp.w);
     const minW = V(small ? 2 : 3);
     if (x2 - x1 + 1 < minW) x2 = x1 + minW - 1;
-    const hh = V(Math.max(2, Math.min(small ? 3 : L1 >= 30 ? 6 : 5, Math.round(hsp.decks * 0.5) + (small ? 0 : 1))));
+    const hh = V(Math.max(2, Math.min(small ? 3 : L1 >= 30 ? 6 : 5, Math.round(hsp.decks * 0.5) + (small ? 0 : 1))))
+      + (hsp.band ? V(1) : 0); // sans cheminée : un pont de plus pour que le château se lise
     for (let k = 0; k < hh; k++) {
       const y = deckTop - k, top = k === hh - 1;
       const a = hsp.style === 'classic' && k >= hh - V(1) && hh > 2 ? x1 + V(1) : x1;
       for (let x = a; x <= x2; x++) set(x, y, WHITE);
       if (bridge && k === hh - V(1) && x2 - a >= 2) for (let x = a + 1; x <= x2; x++) set(x, y, GLASS);
       else if (!small && k > 0 && k < hh - V(1) && fine && (s === 1 || k % 2 === 1)) for (let x = a + 1; x < x2; x += 2) set(x, y, GLASS);
+      // Sans cheminée : la bande aux couleurs de la compagnie, sous la passerelle.
+      if (hsp.band && k >= hh - 2 * V(1) && k < hh - V(1)) for (let x = a; x <= x2; x++) set(x, y, CO[2]);
     }
     if (!hsp.noFunnel) {
       const fw = x2 - x1 >= V(4) ? V(2) : V(1), fx = x1, fh = V(hsp.style === 'classic' ? (small ? 2 : 3) : L1 >= 30 ? 3 : 2);
@@ -173,6 +180,19 @@ function build(typeId, color, laden, own, docked, laidup, fine, size = 1) {
   // ---------- Apparaux ----------
   for (const g of A.gear || []) {
     const x = col(g.x);
+    if (g.kind === 'duct') { // hélice carénée : un anneau aux couleurs de la compagnie
+      const d = V(small ? 2 : 3);
+      for (let k = 0; k < d; k++) for (let i = 0; i < d; i++) set(x + i, deckTop - V(1) - k, (k === 0 || k === d - 1 || i === 0 || i === d - 1) ? CO[2] : SOOT);
+      for (let k = 0; k < V(1); k++) set(x + (d >> 1), deckTop - k, STEEL);
+      continue;
+    }
+    if (g.kind === 'wing') { // voile rigide : un pan blanc haut et étroit, haut aux couleurs de la compagnie
+      const w = Math.max(1, Math.round(((g.chord || 10) / A.L) * (Ls - 1) * 0.8)), hgt = V(small ? 3 : Math.min(7, Math.round(g.h / 5)));
+      const x1 = x - (w >> 1);
+      const y0 = deckTop - (A.box ? V(small ? 2 : 3) : 0); // transporteur de voitures : sur le toit
+      for (let k = 0; k < hgt; k++) for (let i = 0; i < w; i++) set(x1 + i, y0 - k, g.band && k >= hgt - V(1) ? CO[2] : fine && i === w - 1 && w > 1 ? '#d9ddd8' : '#f4f5f0');
+      continue;
+    }
     if (g.kind === 'mast') {
       const hgt = V(small ? 1 : 2);
       for (let k = 0; k < hgt; k++) set(x, deckTop - k, fine ? '#e8e4d6' : WHITE);
@@ -222,7 +242,7 @@ function build(typeId, color, laden, own, docked, laidup, fine, size = 1) {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const c = cell[y * w + x]; if (c) { g.fillStyle = c; g.fillRect(x, y, 1, 1); } }
   const ox = pad - minX, oy = pad - minY;
   return {
-    canvas: cv, w, h, px: fine ? 1 : cpx, size, waterline: hr - 1 + oy + 1, stern: ox, bow: Ls - 1 + ox,
+    canvas: cv, w, h, px: fine ? 1 : cpx, size, waterline: hr + lr - 1 + oy + 1, stern: ox, bow: Ls - 1 + ox,
     funnel: funnel ? [funnel[0] + ox, funnel[1] + oy] : null, house: H,
   };
 }
