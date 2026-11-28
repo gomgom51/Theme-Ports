@@ -86,7 +86,7 @@ export function shipResults(app) {
   const cid = app.ui.activeCompany, company = state.companies[cid];
   const ships = shipsOf(state, cid).map((s) => ({ ship: s, f: shipFigures(state, s) }));
   const box = h('div.ship-results');
-  box.append(h('p.hint', 'Ce que rapporte chaque navire depuis son achat : fret facturé, marges de négoce et affaires discrètes, moins tout ce qu\'il coûte (carburant, équipage, entretien et assurance, ports, réparations, sinistres). Sans les intérêts, les impôts ni le prix du navire.'));
+  box.append(h('p.hint', { title: 'Ce que rapporte chaque navire depuis son achat : fret facturé, marges de négoce et affaires discrètes, moins tout ce qu\'il coûte (carburant, équipage, entretien et assurance, ports, réparations, sinistres). Sans les intérêts, les impôts ni le prix du navire.' }, 'Ce que rapporte chaque navire depuis son achat, moins tout ce qu\'il coûte (hors intérêts, impôts et prix d\'achat).'));
   if (!ships.length) box.append(h('p.empty', 'Aucun navire pour l\'instant.'));
   else {
     // Vue d'ensemble de la flotte.

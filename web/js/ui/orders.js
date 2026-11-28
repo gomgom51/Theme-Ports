@@ -38,13 +38,12 @@ export function ordersRow(app, ship) {
   ]);
   const box = h('div.orders', [row]);
   if (o) {
+    // Une ligne chacune ; quand il vous appelle et ce que coûte de reprendre la main, au survol.
     box.append(h('div.risk-box.compact.orders-box', [
-      h('div.risk-line', [h('b', ordersText(state, ship))]),
-      o.calling
-        ? h('div.risk-line.warn-text', `📣 Il vous appelle : ${o.calling}. Réglez le problème puis relancez, ou reprenez la main : sans frais, puisqu'il vous a appelé.`)
-        : h('div.risk-line.muted', o.kind === 'line'
-          ? 'Il s\'arrête et vous appelle si la marge passe sous zéro, si un nouveau risque apparaît sur la route, si l\'argent manque ou si une décision vous revient.'
-          : `Il vous appelle si rien ne convient depuis ${O.ORDERS.callDays} jours ou si une décision vous revient. Reprendre la main sans qu'il vous ait appelé : le vieux briscard quitte le navire.`),
+      h('div.risk-line', { title: o.kind === 'line'
+        ? 'Il s\'arrête et vous appelle si la marge passe sous zéro, si un nouveau risque apparaît sur la route, si l\'argent manque ou si une décision vous revient.'
+        : `Il vous appelle si rien ne convient depuis ${O.ORDERS.callDays} jours ou si une décision vous revient. Reprendre la main sans qu'il vous ait appelé : le vieux briscard quitte le navire.` }, [h('b', ordersText(state, ship))]),
+      o.calling ? h('div.risk-line.warn-text', { title: 'Réglez le problème puis relancez, ou reprenez la main : sans frais, puisqu\'il vous a appelé.' }, `📣 Il vous appelle : ${o.calling}.`) : null,
       o.calling ? h('div.chips', [
         h('button.chip', { onclick: () => app.act(() => O.resumeOrders(state, ship.id)) }, '▶ Relancer'),
         o.kind === 'captain' ? h('button.chip', { onclick: () => captainDialog(app, ship) }, 'Modifier les limites') : null,
@@ -136,7 +135,7 @@ export async function captainDialog(app, ship) {
       h('label', ['Passage au chantier sous : ', select('repairBelow', [55, 60, 65, 70, 75], (v) => `${v} % d'état`)]),
     ]),
     h('p', [h('b', 'Honoraires : '), `${money(O.captainFeeDay(state, ship))} par jour tant qu'il commande, trois fois le salaire d'un marin chevronné (il fait le travail du patron).`]),
-    h('p.muted', `Il vous appelle si rien ne convient depuis ${O.ORDERS.callDays} jours ou si une décision vous revient (litige, douane, rançon, glaces). Reprendre la main sans qu'il vous ait appelé : le vieux briscard quitte le navire (un niveau de Vieux briscards perdu, à regagner en mer).`),
+    h('p.muted', { title: 'Litige, douane, rançon, glaces : ces décisions vous reviennent. Le niveau perdu se regagne en mer.' }, `Il vous appelle si rien ne convient depuis ${O.ORDERS.callDays} jours ou si une décision vous revient. Reprendre la main sans son appel : un niveau de Vieux briscards perdu.`),
   ]);
   const ok = await dialog({ title: '🧭 Capitaine libre', body, wide: true, buttons: [{ label: 'Annuler', value: false, kind: 'ghost' }, { label: ship.orders?.kind === 'captain' ? 'Enregistrer' : 'Confier le navire', value: true, kind: 'primary' }] });
   if (!ok) return;

@@ -82,15 +82,16 @@ export function portServicesLink(app, ship) {
   if (ship.owner !== app.ui.activeCompany || ship.status !== 'port' || ship.seized) return null;
   const port = ship.port;
   if (P.canPlotFrom(port) && rivalsOf(state, ship.owner).length) {
-    return h('button.services-link.zone', { type: 'button', onclick: () => app.open('port', port, null, { focus: 'informant underworld' }) }, [
+    // Une ligne ; ce qu'on y trouve, au survol.
+    return h('button.services-link.zone', { type: 'button', title: 'Pirates et fonctionnaires à acheter contre vos concurrents, informateur.', onclick: () => app.open('port', port, null, { focus: 'informant underworld' }) }, [
       h('span.services-icon', '🕴'),
-      h('span.grow', [h('b', `La Mafia opère à ${portName(port)}`), h('span.services-sub', 'Pirates et fonctionnaires à acheter contre vos concurrents, informateur.')]),
+      h('span.grow', h('b', `La Mafia opère à ${portName(port)}`)),
       h('span.services-go', 'Voir →'),
     ]);
   }
-  return h('button.services-link', { type: 'button', onclick: () => app.open('port', port, null, { focus: 'informant' }) }, [
+  return h('button.services-link', { type: 'button', title: 'Qui complote contre vous, quels navires rivaux cachent un colis.', onclick: () => app.open('port', port, null, { focus: 'informant' }) }, [
     h('span.services-icon', '👂'),
-    h('span.grow', [h('b', `Un informateur à ${portName(port)}`), h('span.services-sub', 'Qui complote contre vous, quels navires rivaux cachent un colis.')]),
+    h('span.grow', h('b', `Un informateur à ${portName(port)}`)),
     h('span.services-go', 'Voir →'),
   ]);
 }
@@ -135,7 +136,7 @@ export function informantSection(app, port) {
   const price = P.intelPrice(port);
   return h('div.informant', [
     h('h3', '👂 Informateur'),
-    h('p.hint', `Pour ${money(price)}, un informateur vous dit qui complote contre vous, et quels navires rivaux cachent un colis (vous pourrez les dénoncer à la douane : prime de ${pctOf(P.TIP_REWARD)} de l'amende si la saisie a lieu).`),
+    h('p.hint', { title: `Pour ${money(price)}, un informateur vous dit qui complote contre vous, et quels navires rivaux cachent un colis (vous pourrez les dénoncer à la douane : prime de ${pctOf(P.TIP_REWARD)} de l'amende si la saisie a lieu).` }, `${money(price)} : qui complote contre vous, quels rivaux cachent un colis (prime de ${pctOf(P.TIP_REWARD)} si vous les dénoncez).`),
     h('button.btn.small', { onclick: async () => {
       const r = app.act(() => P.buyIntel(state, me, port), { sound: 'pay' });
       if (r?.ok) await showIntel(app, r);

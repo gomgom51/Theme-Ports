@@ -18,7 +18,8 @@ export function rivalsTab(app) {
   const { state } = app;
   const me = state.companies[app.ui.activeCompany];
   const box = h('div.rivals');
-  box.append(h('p.small.muted', `Racheter un concurrent : prix = sa valeur nette × (1 + confiance ÷ ${TK.TAKEOVER.repK}), payé comptant avec votre trésorerie nette (liquidités moins dettes et prêts sur cargaison), sans emprunt, et seulement s'il n'est pas d'un niveau supérieur au vôtre. Une compagnie de l'ordinateur accepte aussitôt ; un joueur a ${TK.TAKEOVER.bidDays} jours pour réagir. Chaque coup contre un concurrent vous coûte de la vertu, peut faire scandale, et la victime en entend parler.`));
+  box.append(h('p.small.muted', { title: `Racheter un concurrent : prix = sa valeur nette × (1 + confiance ÷ ${TK.TAKEOVER.repK}), payé comptant avec votre trésorerie nette (liquidités moins dettes et prêts sur cargaison), sans emprunt, et seulement s'il n'est pas d'un niveau supérieur au vôtre. Une compagnie de l'ordinateur accepte aussitôt ; un joueur a ${TK.TAKEOVER.bidDays} jours pour réagir. Chaque coup contre un concurrent vous coûte de la vertu, peut faire scandale, et la victime en entend parler.` },
+    `Rachat comptant, sans emprunt : valeur nette × (1 + confiance ÷ ${TK.TAKEOVER.repK}), niveau égal ou inférieur au vôtre.`));
   const mine = TK.reprieveOf(state, me);
   if (mine) box.append(h('p.vic-claimed', `Vos actionnaires vous ont donné jusqu'au ${date(mine.until, true)} : aucun rachat de votre compagnie possible d'ici là.`));
   const bid = TK.pendingBid(state, me.id);

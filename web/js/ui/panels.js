@@ -169,7 +169,7 @@ export function portPanel(app, id) {
   if (under) body.append(under);
   const ban = app.company()?.bans?.[P.flag];
   if (ban > state.t) body.append(h('p.warn-text', `⛔ ${F.name} interdit ses ports à votre compagnie jusqu'au ${date(ban, true)} (pollution).`));
-  if (isStrict(id)) body.append(h('p.hint', 'Port exigeant : les navires usés (sous 55 %, 62 % après 20 ans) risquent d\'y être retenus, mis à l\'amende et réparés d\'office aux frais de l\'armateur.'));
+  if (isStrict(id)) body.append(h('p.hint', { title: 'Port exigeant : les navires usés (sous 55 %, 62 % après 20 ans) risquent d\'y être retenus, mis à l\'amende et réparés d\'office aux frais de l\'armateur.' }, 'Port exigeant : navires usés retenus (sous 55 %, 62 % après 20 ans).'));
   body.append(h('p', ['Terminaux : ', ...P.terminals.map((t) => h('span.tag', HOLDS[t]))]));
   if (state.strikes[id] > state.t) body.append(h('p.warn-text', `Grève des dockers jusqu'au ${date(state.strikes[id], true)}.`));
   // Icône à gauche, nom (le stock dessous, en petit), prix à droite sur une ligne : la colonne est étroite,
@@ -495,7 +495,8 @@ function clientsTab(app) {
   const rows = Object.keys(CLIENTS).map((id) => ({ id, r: relationOf(c, id), rel: clientRel(state, id) }))
     .sort((a, b) => (known(b.r) - known(a.r)) || (b.r.loyalty - a.r.loyalty) || (b.r.deliveries - a.r.deliveries) || (b.rel - a.rel));
   return h('div', [
-    h('p.hint', `Les livraisons à l'heure et sans avarie rendent un chargeur fidèle : moins de litiges et de retards de paiement, et à partir de ${RESERVE_LOYALTY}/10 il vous propose en priorité une partie de ses contrats. Les meilleurs payeurs exigent une bonne confiance, sauf de leurs partenaires fidèles (${LOYAL}/10). Un chargeur qui vous paie mal, vous pouvez le dénoncer… ou rester discret.`),
+    h('p.hint', { title: `Les livraisons à l'heure et sans avarie rendent un chargeur fidèle : moins de litiges et de retards de paiement, et à partir de ${RESERVE_LOYALTY}/10 il vous propose en priorité une partie de ses contrats. Les meilleurs payeurs exigent une bonne confiance, sauf de leurs partenaires fidèles (${LOYAL}/10). Un chargeur qui vous paie mal, vous pouvez le dénoncer… ou rester discret.` },
+      `Livrez à l'heure et sans avarie : un chargeur fidèle paie sans litige et vous réserve des contrats dès ${RESERVE_LOYALTY}/10.`),
     h('div.list.compact', rows.map(({ id, r, rel }) => {
       const C = CLIENTS[id], need = clientDemand(state, id), cs = clientState(state, id);
       const goods = C.goods.map((g) => GOODS[g].icon).join(' ');
@@ -518,17 +519,17 @@ function clientsTab(app) {
 function loanTerms(c) {
   const rate = interestRate(c);
   if (!c.debt) {
-    return h('p.loan-terms', [h('b', 'Prêts « intérêts seuls » : '), `vous ne payez que les intérêts, soit environ ${money(1e6 * rate / 12)} par mois pour 1 M$ emprunté. Le capital n'a pas d'échéance : vous le remboursez quand vous voulez.`]);
+    return h('p.loan-terms', [h('b', 'Prêts « intérêts seuls » : '), `environ ${money(1e6 * rate / 12)} par mois pour 1 M$ emprunté ; capital remboursable quand vous voulez.`]);
   }
   const profit = bookTotal(c.lastMonth);
   const months = profit > 0 ? Math.ceil(c.debt / profit) : null;
   const when = months == null ? 'Au rythme du mois dernier, vos bénéfices ne suffisent pas encore à le rembourser.'
     : months > 120 ? `Au rythme du mois dernier (${money(profit)} de bénéfice), il faudrait plus de dix ans pour le rembourser.`
       : `Au rythme du mois dernier (${money(profit)} de bénéfice), il serait remboursé en ${months} mois environ.`;
-  return h('p.loan-terms', [
+  // Une ligne ; le rythme de remboursement et la fin de partie au survol.
+  return h('p.loan-terms', { title: `${when} En fin de partie, la dette restante est déduite de votre valeur nette.` }, [
     h('b', 'Prêt « intérêts seuls » : '),
-    `vous payez seulement les intérêts, environ ${money(c.debt * rate / 12)} par mois. Le capital (${money(c.debt)}) n'a pas d'échéance : remboursez quand vous voulez.`,
-    ' ', when, ' ', 'En fin de partie, la dette restante est déduite de votre valeur nette.',
+    `environ ${money(c.debt * rate / 12)} d'intérêts par mois ; capital (${money(c.debt)}) remboursable quand vous voulez.`,
   ]);
 }
 
@@ -539,9 +540,10 @@ function lenderCard(app, c) {
   const L = c.lender, bank = FLAGS[c.flag].rate, rate = SHADOW_LENDER.rate;
   return h('div.card.lender-card', [h('div.card-main', [
     h('div.card-title', L ? '💀 Prêteur de l\'ombre' : '🏦 Banque de votre pays'),
-    h('div.card-sub', `Pays sous embargo : la banque prête à ${num1(bank * 100)} % de base. Un prêteur de l'ombre propose ${num1(rate * 100)} %, tant que vous lui livrez ${SHADOW_LENDER.quota} colis discrets tous les ${Math.round(SHADOW_LENDER.days / 30)} mois ; sinon, le taux de la banque jusqu'à ce que vous rattrapiez le quota.`),
+    h('div.card-sub', { title: `Pays sous embargo : la banque prête à ${num1(bank * 100)} % de base. Un prêteur de l'ombre propose ${num1(rate * 100)} %, tant que vous lui livrez ${SHADOW_LENDER.quota} colis discrets tous les ${Math.round(SHADOW_LENDER.days / 30)} mois ; sinon, le taux de la banque jusqu'à ce que vous rattrapiez le quota.` },
+      `Banque à ${num1(bank * 100)} % · prêteur de l'ombre à ${num1(rate * 100)} % contre ${SHADOW_LENDER.quota} colis discrets tous les ${Math.round(SHADOW_LENDER.days / 30)} mois.`),
     L ? h('div.card-sub', [h('span', 'Colis livrés :'), ' ', h('b', `${L.done} / ${SHADOW_LENDER.quota}`), ' ', h('span', `avant le ${date(L.due, true)}`), ' · ', h('span', { class: L.good ? 'pos' : 'neg' }, L.good ? `taux de ${num1(rate * 100)} %` : `quota manqué : taux de la banque, ${num1(bank * 100)} %`)]) : null,
-    L ? h('div.card-sub.muted', 'Les colis se trouvent dans les ports louches (onglet Contrats, propositions discrètes) : la douane peut les trouver, et ils coûtent de la vertu.') : null,
+    L ? h('div.card-sub.muted', { title: 'Les colis se trouvent dans les ports louches (onglet Contrats, propositions discrètes) : la douane peut les trouver, et ils coûtent de la vertu.' }, 'Colis dans les ports louches · risque de douane, coûte de la vertu.') : null,
   ]), h('div.card-side', [h('button.btn.small', { onclick: () => app.act(() => setLender(state, c, !L)) }, L ? 'Revenir à la banque' : 'Passer au prêteur')])]);
 }
 
@@ -559,7 +561,7 @@ function financeTab(app) {
     stat('Plafond de crédit', money(limit)),
     stat('Taux d\'intérêt', `${num1(interestRate(c) * 100)} %/an`),
   ]));
-  box.append(h('p.hint', 'La banque prête jusqu\'à 60 % de la valeur de votre flotte, plus une part selon votre confiance. Un découvert coûte 20 %/an ; trop profond, la banque saisit un navire.'));
+  box.append(h('p.hint', { title: 'La banque prête jusqu\'à 60 % de la valeur de votre flotte, plus une part selon votre confiance. Un découvert coûte 20 %/an ; trop profond, la banque saisit un navire.' }, 'Crédit : 60 % de la flotte, plus selon votre confiance · découvert à 20 %/an, saisie s\'il est trop profond.'));
   box.append(loanTerms(c));
   const lender = lenderCard(app, c);
   if (lender) box.append(lender);
@@ -807,7 +809,7 @@ function goodsTab(app) {
       h('td.muted', r.exp ? tonnes(r.stock) : '—'),
     ]))),
   ]));
-  box.append(h('p.hint', 'On ne peut acheter que dans les ports exportateurs. Vendre en masse fait baisser le prix local, acheter beaucoup le fait monter : les marchés se reconstituent en quelques semaines.'));
+  box.append(h('p.hint', { title: 'On ne peut acheter que dans les ports exportateurs. Vendre en masse fait baisser le prix local, acheter beaucoup le fait monter : les marchés se reconstituent en quelques semaines.' }, 'Achat dans les ports exportateurs · les gros volumes font bouger les prix.'));
   search.apply(box);
   return box;
 }
