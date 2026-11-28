@@ -58,8 +58,9 @@ HANDLING_COST $/t (paid by the trader on buy and sell): vrac 3, liquide 1.5, div
 - `worldFuelPrice = 620 × world.raffines × fuelPremium`; `fuelPrice(port) = world × PORTS.fuel × (1 + ou(raffines) × 0.4)`.
 - `repairIndex = (0.65 + 0.35 × world.acier) × repairLoad`.
 - `repairCost(state, ship, port, target)`: to = min(target, `REPAIR_MAX[repair]` = 70/100/100);
-  cost = points × price × 1e6 × 0.0011 × (1 + (100−cond)/120) × `REPAIR_FACTOR` (1.25/1.0/0.85) × repairIndex;
-  days = points × 0.12 (× 0.8 at a big yard).
+  cost = points × price × 1e6 × 0.0011 × (1 + (100−cond)/120) × `REPAIR_FACTOR` (1.25/1.0/0.85) × repairIndex
+  ; days = points × 0.12 (× 0.8 at a big yard). (The "yard short of orders" discount was dropped, owner's call: players
+  would not bother.)
 
 ## Ship value and running costs
 

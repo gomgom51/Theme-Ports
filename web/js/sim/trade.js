@@ -13,19 +13,34 @@
 // conditions de ce port. Tout est montré avant l'achat (règle 1).
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { GOODS, OIL_GOODS, isCleanGood } from '../data/goods.js';
-import { EMBARGOED, SHADY_PORTS } from '../data/sanctions.js';
+import { EMBARGOED, SHADY_PORTS, customsLevel, gangName } from '../data/sanctions.js';
+import { traderNameFor } from '../data/names.js';
 import { HOURS_PER_DAY, clamp, formatDate } from './util.js';
 import * as eco from './economy.js';
 import { news, portName, companyOf, shipLog, book, loanOwedAt, cargoLoans, netWorth, earnTrust, earnVirtue, VIRTUE_SOURCES, standing } from './core.js';
 import { isSeasonal } from './ice.js';
+import { SHIP_TYPES } from '../data/ships.js';
 import { money, num } from './format.js';
 
 const D = HOURS_PER_DAY;
 
+// ---------- Opportunités du monde ----------
+// Appels d'offres, lots soldés, lots louches, vente aux enchères et appels à l'aide d'urgence : au plus
+// OPPS.max ouverts en même temps dans le monde, pour que la colonne des opportunités reste lisible. Le
+// compte plein, rien de nouveau n'apparaît (pas même ce qu'un événement aurait amené) avant qu'une ferme.
+export const OPPS = { max: 5 };
+export function openOpps(state) {
+  const live = (list) => (list || []).filter((x) => x.left > 0 && x.until > state.t).length;
+  const aid = new Set(state.contracts.filter((c) => c.charity && c.takenBy === null && c.expires > state.t).map((c) => `${c.to}:${c.charity.t}`)).size;
+  const auction = state.auction && !state.auction.closed && state.auction.until > state.t ? 1 : 0;
+  return live(state.tenders) + live(state.lots) + live(state.dubiousLots) + auction + aid;
+}
+export const oppsFull = (state) => openOpps(state) >= OPPS.max;
+
 // ---------- Appels d'offres ----------
 export const TENDER = {
-  chance: 0.14,          // par jour : chance qu'une ville lance un appel d'offres (≈ un par semaine)
-  max: 4,                // appels d'offres ouverts en même temps, au plus
+  chance: 0.09,          // par jour : chance qu'une ville lance un appel d'offres (≈ un tous les 11 jours)
+  max: 3,                // appels d'offres ouverts en même temps, au plus (sans compter ceux d'un événement)
   // Prime offerte au-dessus du prix de vente du port, proportionnelle à l'écart de prix naturel de la
   // marchandise (GOODS.spread) : une prime uniforme rendait les biens chers (machines, manufacturés)
   // bien trop lucratifs pour les petits cargos, au détriment du vrac.
@@ -33,6 +48,28 @@ export const TENDER = {
   days: [24, 42],        // durée
   lots: [0.8, 2.0],      // quantité demandée, en lots typiques de la marchandise…
   minQty: 3000, maxQty: 150000, // … entre ces bornes (une course entre quelques navires, pas un puits sans fond)
+};
+// Pourquoi une ville lance un appel d'offres (dit sur la carte et dans les nouvelles), et le remerciement qui
+// suit chaque livraison. need : la ville est dans le besoin, la servir rapporte aussi un peu de vertu
+// (VIRTUE_SOURCES.tenderNeed) ; jamais pour une marchandise fossile ou polluante.
+const TENDER_WHY = {
+  cereales: [{ why: 'les réserves de farine sont au plus bas', thanks: 'les boulangeries ont de nouveau de la farine', need: true }, { why: 'les minoteries refont leurs stocks', thanks: 'les minoteries tournent à plein' }],
+  minerai: [{ why: 'une nouvelle aciérie démarre', thanks: 'les hauts-fourneaux sont allumés' }],
+  charbon: [{ why: 'la centrale électrique veut ses réserves avant l\'hiver', thanks: 'la centrale passera l\'hiver' }],
+  engrais: [{ why: 'les agriculteurs attendent l\'engrais avant les semis', thanks: 'les semis se feront à temps' }],
+  brut: [{ why: 'la raffinerie tourne à vide', thanks: 'la raffinerie redémarre' }],
+  raffines: [{ why: 'les stations-service sont à sec', thanks: 'les pompes sont de nouveau pleines' }],
+  manufactures: [{ why: 'les magasins se préparent pour les fêtes', thanks: 'les rayons sont pleins pour les fêtes' }],
+  machines: [{ why: 'une usine s\'équipe', thanks: 'la nouvelle usine démarre' }],
+  acier: [{ why: 'un grand pont est en chantier', thanks: 'le chantier du pont avance' }],
+  cafe_cacao: [{ why: 'les torréfacteurs sont à court', thanks: 'les cafés de la ville sont servis' }],
+  bois: [{ why: 'des quartiers inondés sont à reconstruire', thanks: 'la reconstruction avance', need: true }, { why: 'le bâtiment manque de bois', thanks: 'les chantiers reprennent' }],
+  chimie: [{ why: 'les usines chimiques manquent de matière', thanks: 'les usines chimiques tournent' }],
+  gpl: [{ why: 'les foyers manquent de bouteilles de gaz', thanks: 'les foyers ont de quoi cuisiner' }],
+  gnl: [{ why: 'le réseau de gaz est bas avant l\'hiver', thanks: 'le réseau de gaz est plein pour l\'hiver' }],
+  vehicules: [{ why: 'un grand concessionnaire ouvre', thanks: 'le concessionnaire a ses voitures' }],
+  fruits: [{ why: 'les marchés sont vides après une tempête', thanks: 'les étals sont de nouveau pleins', need: true }],
+  colis: [{ why: 'une centrale électrique est en construction', thanks: 'la centrale sort de terre' }],
 };
 
 export const tenderAt = (state, port, good) => (state.tenders || []).find((t) => t.port === port && t.good === good && t.left > 0 && t.until > state.t);
@@ -53,14 +90,16 @@ export function quoteSellAt(state, p, g, qty, days, shipId = null) {
   return { total: part * (tender?.unit || 0) + market.total, avg: qty ? (part * (tender?.unit || 0) + market.total) / qty : 0, tenderQty: part, tender: part ? tender : null };
 }
 
-function newTender(state, ctx, rng) {
+// Un appel d'offres. forced : { good, why, thanks, need } quand un événement le provoque (une pénurie) :
+// cette marchandise-là, chez un importateur, avec la raison de l'événement.
+function newTender(state, rng, forced = null) {
   const open = (state.tenders || []).filter((t) => t.left > 0 && t.until > state.t);
-  if (open.length >= TENDER.max) return null;
-  for (let tries = 0; tries < 12; tries++) {
+  if (!forced && open.length >= TENDER.max) return null;
+  for (let tries = 0; tries < 16; tries++) {
     const port = rng.pick(PORT_IDS);
     const P = PORTS[port];
     if (EMBARGOED[P.flag] || isSeasonal(port)) continue; // sous embargo : le négoce y paie déjà cher
-    const goods = Object.entries(P.imp).filter(([g, w]) => w > 0 && !open.some((t) => t.port === port && t.good === g) && !(OIL_GOODS.includes(g) && eco.oilCrisis(state))
+    const goods = Object.entries(P.imp).filter(([g, w]) => w > 0 && (!forced || g === forced.good) && !open.some((t) => t.port === port && t.good === g) && !(OIL_GOODS.includes(g) && eco.oilCrisis(state))
       && PORT_IDS.some((q) => q !== port && eco.exportsGood(q, g) && !EMBARGOED[PORTS[q].flag]));
     if (!goods.length) continue;
     const good = rng.weighted(goods);
@@ -68,7 +107,172 @@ function newTender(state, ctx, rng) {
     const unit = Math.round(eco.sellPrice(state, port, good) * clamp(1 + G.spread * rng.range(TENDER.premium[0], TENDER.premium[1]), TENDER.premiumMin, TENDER.premiumMax));
     const qty = clamp(Math.round((G.lot * rng.range(TENDER.lots[0], TENDER.lots[1])) / 1000) * 1000, TENDER.minQty, TENDER.maxQty);
     const days = rng.int(TENDER.days[0], TENDER.days[1]);
-    return { id: state.nextId++, port, good, unit, qty, left: qty, t0: state.t, until: Math.round(state.t + days * D), commits: [] };
+    const r = forced || rng.pick(TENDER_WHY[good] || [{ why: null, thanks: null }]);
+    return {
+      id: state.nextId++, port, good, unit, qty, left: qty, t0: state.t, until: Math.round(state.t + days * D), commits: [],
+      why: r.why, thanks: r.thanks, need: !!r.need && isCleanGood(good), thanked: [],
+    };
+  }
+  return null;
+}
+function announceTender(state, t, notes) {
+  const G = GOODS[t.good];
+  const text = t.why
+    ? `Appel d'offres : ${portName(t.port)} achète ${num(t.qty)} t de ${G.name.toLowerCase()} à ${num(t.unit)} $/t jusqu'au ${formatDate(t.until, true)} : ${t.why}.`
+    : `Appel d'offres : ${portName(t.port)} achète ${num(t.qty)} t de ${G.name.toLowerCase()} à ${num(t.unit)} $/t, jusqu'au ${formatDate(t.until, true)}.`;
+  news(state, text, { kind: 'event' });
+  for (const co of state.companies) if (co.human && !co.bankrupt) notes.push({ kind: 'tender', company: co.id, tenderId: t.id, text });
+}
+
+// ---------- Lots soldés ----------
+// L'inverse d'un appel d'offres, à moindre enjeu : un négociant d'un port exportateur solde un petit lot à
+// prix fixe sous le cours (surplus, commande annulée, entrepôt qui ferme). Petit (une aubaine pour un petit
+// navire, sans intérêt pour un gros), premier arrivé, premier servi ; les navires en route pour l'acheter
+// s'engagent et sont annoncés. L'acheter rend service au vendeur : un peu de confiance. La remise suit l'écart
+// naturel de la marchandise (même leçon que pour les appels d'offres : un pourcentage uniforme ferait la
+// fortune des petits cargos sur les biens chers), et la revente reste au cours (le négoce garde son risque).
+export const LOT = {
+  chance: 0.08,          // par jour : chance qu'un port mette un lot en vente
+  max: 3,                // lots ouverts en même temps, au plus
+  discount: [0.6, 1.0], discountMin: 0.8, discountMax: 0.94, // prix = cours × (1 − écart × U), entre −20 % et −6 %
+  days: [10, 18],        // durée (un lot soldé n'attend pas)
+  lots: [0.15, 0.4],     // quantité, en lots typiques de la marchandise…
+  minQty: 1000, maxQty: 8000, // … entre ces bornes : ce qu'un négociant a en trop, pas une cargaison de vraquier
+  trust: 1,              // confiance gagnée à l'achat (base, comme les autres gains de confiance)
+  never: ['brut', 'gnl'], // ne se vendent jamais en petits lots
+};
+// L'histoire du lot : pourquoi ce négociant solde, dite sur la carte et dans les nouvelles.
+const LOT_STORIES = ['surplus', 'annule', 'dettes', 'entrepot'];
+export function lotStory(l) {
+  const s = l.seller || 'Un négociant';
+  if (l.story === 'recolte') return `${s} n'a plus de place dans ses silos après une récolte record`;
+  if (l.story === 'annule') return `${s} a vu une commande annulée et revend la marchandise`;
+  if (l.story === 'dettes') return `${s}, en difficulté, vend son stock pour payer ses dettes`;
+  if (l.story === 'entrepot') return `${s} vide un entrepôt qui va fermer`;
+  return `${s} écoule un surplus avant son inventaire`;
+}
+export const lotAt = (state, port, good) => (state.lots || []).find((l) => l.port === port && l.good === good && l.left > 0 && l.until > state.t);
+export const lotById = (state, id) => (state.lots || []).find((l) => l.id === id) || null;
+// Part encore libre pour un navire : ce qui reste, moins les engagements des autres navires.
+export function lotRoom(lot, shipId = null) {
+  const others = lot.commits.filter((c) => c.shipId !== shipId).reduce((s, c) => s + c.qty, 0);
+  return Math.max(0, lot.left - others);
+}
+// Petite quantité tirée pour un lot (soldé ou louche).
+const smallQty = (rng, G, K) => clamp(Math.round((G.lot * rng.range(K.lots[0], K.lots[1])) / 500) * 500, K.minQty, K.maxQty);
+// Un lot soldé. forced : { good, story } quand un événement l'amène (récolte record : silos pleins).
+function newLot(state, rng, forced = null) {
+  const open = (state.lots || []).filter((l) => l.left > 0 && l.until > state.t);
+  if (!forced && open.length >= LOT.max) return null;
+  for (let tries = 0; tries < 16; tries++) {
+    const port = rng.pick(PORT_IDS);
+    const P = PORTS[port];
+    if (EMBARGOED[P.flag] || isSeasonal(port)) continue;
+    const goods = Object.entries(P.exp).filter(([g, w]) => w > 0 && (!forced || g === forced.good) && !LOT.never.includes(g) && !open.some((l) => l.port === port && l.good === g) && !(OIL_GOODS.includes(g) && eco.oilCrisis(state)));
+    if (!goods.length) continue;
+    const good = rng.weighted(goods);
+    const G = GOODS[good];
+    const unit = Math.round(eco.buyPrice(state, port, good) * clamp(1 - G.spread * rng.range(LOT.discount[0], LOT.discount[1]), LOT.discountMin, LOT.discountMax));
+    const qty = smallQty(rng, G, LOT);
+    const days = rng.int(LOT.days[0], LOT.days[1]);
+    const seller = traderNameFor(P.name, P.flag, (list) => rng.pick(list));
+    return { id: state.nextId++, port, good, unit, qty, left: qty, t0: state.t, until: Math.round(state.t + days * D), commits: [], seller, story: forced?.story || rng.pick(LOT_STORIES) };
+  }
+  return null;
+}
+function announceLot(state, l, notes) {
+  const G = GOODS[l.good];
+  const text = `Lot soldé à ${portName(l.port)} : ${lotStory(l)}. ${num(l.qty)} t de ${G.name.toLowerCase()} à ${num(l.unit)} $/t, jusqu'au ${formatDate(l.until, true)}.`;
+  news(state, text, { kind: 'event' });
+  for (const co of state.companies) if (co.human && !co.bankrupt) notes.push({ kind: 'lot', company: co.id, lotId: l.id, text });
+}
+// Un navire part vers un port pour y acheter le lot soldé (ship.lotBuy, choisi au départ) : il s'engage.
+// Ailleurs, ou cales occupées, l'intention tombe.
+export function commitLot(state, ship, to, eta) {
+  const lot = ship.lotBuy != null ? lotById(state, ship.lotBuy) : null;
+  const had = lot?.commits.some((c) => c.shipId === ship.id); // départ programmé, puis départ : une seule annonce
+  if (lot) lot.commits = lot.commits.filter((c) => c.shipId !== ship.id);
+  if (!lot || lot.port !== to || lot.left <= 0 || eta > lot.until || ship.cargo || ship.dark || !eco.holdFor(ship.type, lot.good)) { ship.lotBuy = null; return; }
+  const qty = Math.min(SHIP_TYPES[ship.type].dwt, lotRoom(lot, ship.id));
+  if (qty <= 0) return;
+  lot.commits.push({ company: ship.owner, shipId: ship.id, qty, eta: Math.round(eta) });
+  if (had) return;
+  const co = companyOf(state, ship);
+  const left = Math.max(0, lot.left - lot.commits.reduce((s, c) => s + c.qty, 0));
+  const text = `${co.name} viendra acheter ${num(qty)} t de ${GOODS[lot.good].name.toLowerCase()} soldé à ${portName(lot.port)} vers le ${formatDate(eta, true)} : il en resterait ${num(left)} t.`;
+  (state.queuedNotes ??= []).push({ kind: 'lotCommit', lotId: lot.id, by: ship.owner, text });
+}
+// Ce qu'un navire peut acheter ici : le stock du marché, plus le lot soldé (un surplus hors marché).
+export const buyableStock = (state, port, good) => eco.availableStock(state, port, good) + (lotAt(state, port, good)?.left || 0);
+// À l'achat : la part prise dans le lot (au prix soldé, premier arrivé premier servi).
+export function lotShare(state, port, good, qty) {
+  const lot = lotAt(state, port, good);
+  const part = lot ? Math.min(qty, lot.left) : 0;
+  return part > 0 ? { lot, qty: part } : null;
+}
+export function takeLot(state, ship, share) {
+  const lot = share.lot;
+  lot.left -= share.qty;
+  lot.commits = lot.commits.filter((c) => c.shipId !== ship.id);
+  if (lot.left <= 0) { lot.left = 0; lot.closedAt = state.t; }
+  if (ship.lotBuy === lot.id) ship.lotBuy = null;
+  const co = companyOf(state, ship);
+  earnTrust(co, LOT.trust, 'lots soldés'); // on a tiré le vendeur d'affaire
+  const text = lot.left > 0
+    ? `${co.name} a acheté ${num(share.qty)} t du lot soldé de ${portName(lot.port)} : il en reste ${num(lot.left)} t.`
+    : `${co.name} a acheté ${num(share.qty)} t du lot soldé de ${portName(lot.port)} : le lot est épuisé.`;
+  (state.queuedNotes ??= []).push({ kind: 'lotSold', lotId: lot.id, by: ship.owner, text });
+}
+
+// ---------- Lots louches ----------
+// Dans un port louche, le gang du coin écoule un petit lot sans papiers, bien sous le cours. Deux façons de
+// l'acheter, choisies à l'achat (fiche du navire, onglet Négoce) : tel quel, il ne se revend que dans un port
+// louche ; avec des papiers réécrits (plus cher), il se vend partout, mais hors des ports louches la douane
+// peut découvrir la fraude à la vente : marchandise saisie, amende, confiance et vertu entamées. Le risque et
+// la sanction sont dits avant l'achat et avant la vente (règle n° 1). Jamais de financement, jamais acheté ni
+// vendu par l'ordinateur ou par un capitaine sous ordres (le navire appelle).
+export const DUBIOUS = {
+  chance: 0.025,         // par jour : chance qu'un lot louche paraisse dans un port louche
+  max: 1,                // ouverts en même temps, au plus
+  discount: [1.2, 2.0], discountMin: 0.6, discountMax: 0.85, // prix = cours × (1 − écart × U), entre −40 % et −15 %
+  days: [6, 12], lots: [0.15, 0.4], minQty: 1000, maxQty: 6000,
+  papers: 0.12,          // papiers réécrits : 12 % du prix du lot en plus
+  check: 0.6,            // risque d'être pris en le vendant hors d'un port louche = check × sévérité de la douane
+  fine: 0.5,             // pris : marchandise saisie et amende de la moitié de sa valeur au cours
+  virtue: 4, trust: 3,   // pris : points perdus
+  never: ['brut', 'gnl'],
+};
+const DUBIOUS_STORIES = ['camion', 'saisie', 'sinistre', 'detourne'];
+export function dubiousStory(l) {
+  const g = gangName(l.port);
+  if (l.story === 'saisie') return `${g} revend le reste d'une cargaison saisie`;
+  if (l.story === 'sinistre') return `${g} écoule le stock d'un entrepôt sinistré`;
+  if (l.story === 'detourne') return `${g} écoule une marchandise détournée en mer`;
+  return `${g} écoule une marchandise « tombée du camion »`;
+}
+export const dubiousAt = (state, port) => (state.dubiousLots || []).filter((l) => l.port === port && l.left > 0 && l.until > state.t);
+export const dubiousById = (state, id) => (state.dubiousLots || []).find((l) => l.id === id) || null;
+// Risque d'être pris en vendant une marchandise aux papiers réécrits dans ce port (0 dans un port louche).
+export const dubiousRisk = (port) => (SHADY_PORTS.includes(port) ? 0 : DUBIOUS.check * customsLevel(PORTS[port].flag));
+// Où cette cargaison louche peut se vendre : 'raw' (sans papiers) seulement dans un port louche.
+export const dubiousSellable = (cargo, port) => !cargo?.dubious || cargo.dubious === 'papers' || SHADY_PORTS.includes(port);
+function newDubious(state, rng) {
+  const open = (state.dubiousLots || []).filter((l) => l.left > 0 && l.until > state.t);
+  if (open.length >= DUBIOUS.max) return null;
+  for (let tries = 0; tries < 8; tries++) {
+    const port = rng.pick(SHADY_PORTS);
+    if (isSeasonal(port)) continue;
+    // Marchandise volée ou détournée : n'importe quoi que le port sait charger, surtout des marchandises diverses.
+    const goods = Object.keys(GOODS).filter((g) => !DUBIOUS.never.includes(g) && GOODS[g].holds.some((hd) => eco.portHandles(port, hd)) && (PORTS[port].imp[g] || PORTS[port].exp[g]))
+      .map((g) => [g, GOODS[g].holds.some((hd) => hd === 'divers' || hd === 'conteneurs') ? 3 : 1]);
+    if (!goods.length) continue;
+    const good = rng.weighted(goods);
+    const G = GOODS[good];
+    const market = eco.buyPrice(state, port, good);
+    const unit = Math.round(market * clamp(1 - G.spread * rng.range(DUBIOUS.discount[0], DUBIOUS.discount[1]), DUBIOUS.discountMin, DUBIOUS.discountMax));
+    const qty = smallQty(rng, G, DUBIOUS);
+    const days = rng.int(DUBIOUS.days[0], DUBIOUS.days[1]);
+    return { id: state.nextId++, port, good, unit, qty, left: qty, t0: state.t, until: Math.round(state.t + days * D), story: rng.pick(DUBIOUS_STORIES) };
   }
   return null;
 }
@@ -85,16 +289,56 @@ export function tradeDaily(state, ctx, rng, notes) {
   }
   // Fin : complet ou échu (gardé quelques jours pour l'affichage, puis oublié).
   state.tenders = state.tenders.filter((t) => state.t - t.until < 5 * D && (t.left > 0 || state.t - (t.closedAt ?? state.t) < 5 * D));
-  if (rng.chance(TENDER.chance)) {
-    const t = newTender(state, ctx, rng);
-    if (t) {
-      state.tenders.push(t);
-      const G = GOODS[t.good];
-      const text = `Appel d'offres : ${portName(t.port)} achète ${num(t.qty)} t de ${G.name.toLowerCase()} à ${num(t.unit)} $/t, jusqu'au ${formatDate(t.until, true)}.`;
-      news(state, text, { kind: 'event' });
-      for (const co of state.companies) if (co.human && !co.bankrupt) notes.push({ kind: 'tender', company: co.id, tenderId: t.id, text });
+  if (!oppsFull(state) && rng.chance(TENDER.chance)) {
+    const t = newTender(state, rng);
+    if (t) { state.tenders.push(t); announceTender(state, t, notes); }
+  }
+  lotsDaily(state, rng, notes);
+}
+
+// Lots soldés et louches : engagements à jour (le navire doit toujours s'y rendre, cales vides), fin des lots,
+// nouveaux lots.
+function lotsDaily(state, rng, notes) {
+  state.lots ??= [];
+  for (const l of state.lots) {
+    l.commits = l.commits.filter((c) => {
+      const s = state.ships.find((x) => x.id === c.shipId);
+      return s && s.lotBuy === l.id && !s.cargo && ((s.status === 'sea' && s.voyage.to === l.port) || (s.status === 'port' && (s.port === l.port || s.plan?.to === l.port)));
+    });
+  }
+  state.lots = state.lots.filter((l) => state.t - l.until < 3 * D && (l.left > 0 || state.t - (l.closedAt ?? state.t) < 3 * D));
+  state.dubiousLots = (state.dubiousLots || []).filter((l) => l.until > state.t && l.left > 0);
+  if (!oppsFull(state) && rng.chance(LOT.chance)) {
+    const l = newLot(state, rng);
+    if (l) { state.lots.push(l); announceLot(state, l, notes); }
+  }
+  // Lot louche : rien dans les nouvelles (c'est discret) ; la carte paraît à qui peut s'en servir.
+  if (!oppsFull(state) && rng.chance(DUBIOUS.chance)) {
+    const l = newDubious(state, rng);
+    if (l) {
+      state.dubiousLots.push(l);
+      for (const co of state.companies) if (co.human && !co.bankrupt) notes.push({ kind: 'dubious', company: co.id, lotId: l.id, text: `À ${portName(l.port)}, ${dubiousStory(l)} : ${num(l.qty)} t de ${GOODS[l.good].name.toLowerCase()} à ${num(l.unit)} $/t, sans papiers, jusqu'au ${formatDate(l.until, true)}.` });
     }
   }
+}
+
+// Ce qu'un événement mondial amène (events.js) : appels d'offres d'une pénurie, lots d'un surplus. Dans la
+// limite des opportunités ouvertes (OPPS). Rend les ports concernés, pour le dire avec l'événement.
+export function eventOpps(state, rng, asks) {
+  const ports = [];
+  for (const a of asks || []) {
+    for (let i = 0; i < (a.n || 1); i++) {
+      if (oppsFull(state)) return ports;
+      if (a.kind === 'tender') {
+        const t = newTender(state, rng, a);
+        if (t) { (state.tenders ??= []).push(t); announceTender(state, t, (state.queuedNotes ??= [])); ports.push(t.port); }
+      } else if (a.kind === 'lot') {
+        const l = newLot(state, rng, a);
+        if (l) { (state.lots ??= []).push(l); announceLot(state, l, (state.queuedNotes ??= [])); ports.push(l.port); }
+      }
+    }
+  }
+  return ports;
 }
 
 // Un navire part avec une marchandise vers un port qui en demande : il s'engage (annoncé aux autres).
@@ -121,10 +365,12 @@ export function tenderShare(state, ship, qty) {
 }
 export function deliverTender(state, ship, share) {
   const t = share.tender;
-  // On a servi la ville : confiance, et vertu si la marchandise n'est ni fossile ni polluante.
+  // On a servi la ville : confiance ; vertu si la marchandise n'est ni fossile ni polluante, et un peu plus si
+  // la ville était dans le besoin.
   const co = companyOf(state, ship);
   earnTrust(co, VIRTUE_SOURCES.tenderTrust, 'appels d\'offres');
   if (isCleanGood(t.good)) earnVirtue(co, VIRTUE_SOURCES.opportunity, 'affaires propres');
+  if (t.need) earnVirtue(co, VIRTUE_SOURCES.tenderNeed, 'villes dans le besoin');
   t.left -= share.qty;
   t.commits = t.commits.filter((c) => c.shipId !== ship.id);
   if (t.left <= 0) { t.left = 0; t.closedAt = state.t; }
@@ -132,6 +378,13 @@ export function deliverTender(state, ship, share) {
     ? `${co.name} a livré ${num(share.qty)} t de ${GOODS[t.good].name.toLowerCase()} à ${portName(t.port)} : il en reste ${num(t.left)} t.`
     : `${co.name} a livré ${num(share.qty)} t de ${GOODS[t.good].name.toLowerCase()} à ${portName(t.port)} : l'appel d'offres est complet.`;
   (state.queuedNotes ??= []).push({ kind: 'tenderDelivered', tenderId: t.id, by: ship.owner, text });
+  // La ville remercie, une fois par compagnie et par appel d'offres (nouvelles, et un mot au joueur).
+  t.thanked ??= [];
+  if (!t.thanks || t.thanked.includes(co.id)) return;
+  t.thanked.push(co.id);
+  const thanks = `${portName(t.port)} remercie ${co.name} : ${t.thanks}.`;
+  news(state, thanks, { company: co.id, kind: 'event' });
+  if (co.human) (state.queuedNotes ??= []).push({ kind: 'thanks', company: co.id, shipId: ship.id, port: t.port, need: t.need, text: thanks });
 }
 
 // ---------- Financement des cargaisons ----------

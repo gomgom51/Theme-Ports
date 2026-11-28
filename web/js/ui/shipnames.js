@@ -11,9 +11,10 @@
 // quels : un capitaine Valdez ou une compagnie « Rotterdam Lines » ne deviennent pas des liens.
 import EN from '../i18n/en.js';
 import { PORTS } from '../data/ports.js';
+import { ALL_TRADER_NAMES } from '../data/names.js';
 
 const NAMES = new Set();
-const PLAIN = new Set(); // compagnies, capitaines : reconnus, jamais enveloppés
+const PLAIN = new Set(ALL_TRADER_NAMES); // compagnies, capitaines, négociants des lots : reconnus, jamais enveloppés
 let re = null;
 let list = [];
 
