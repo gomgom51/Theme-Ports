@@ -24,7 +24,8 @@ import { spill, isPolluting } from './pollution.js';
 import { taintShip, checkSanctions, contrabandOnArrival, refreshOffers } from './shady.js';
 import { equipMod, equipUpkeep } from './equipment.js';
 import { piracyHour } from './piracy.js';
-import { tradeDaily, loansDaily } from './trade.js';
+import { tradeDaily, loansDaily, eventOpps } from './trade.js';
+import { auctionDaily } from './auction.js';
 import { resolveProspect } from './prospect.js';
 import { coverage, premiumPerDay } from './insurance.js';
 import { patrolHour } from './patrols.js';
@@ -67,6 +68,7 @@ export function newGame(opts, ctx) {
     market, ports,
     companies: [], ships: [], contracts: [], used: [], orders: [],
     storms: [], canals: {}, strikes: {}, news: [], over: null, payments: [], receivables: [],
+    lots: [], dubiousLots: [], auction: null, followUps: [], // lots soldés et louches (trade.js), enchères (auction.js), fins d'histoires (events.js)
   };
   const diff = DIFFICULTIES[state.settings.difficulty];
   // Tempérament de chaque IA : le chemin de victoire qu'elle poursuit (variés dans une même partie).
@@ -125,7 +127,7 @@ function makeListing(state, rng, port, typeId, ageRange, condRange) {
   const price = Math.round((eco.shipValue(state, fake) * rng.range(0.92, 1.08)) / 10000) * 10000;
   return {
     id: state.nextId++, type: typeId, age: Math.round(age * 10) / 10, condition, port, price,
-    name: pickShipName(state, rng), until: state.t + rng.int(20, 45) * D,
+    name: pickShipName(state, rng, PORTS[port].flag), until: state.t + rng.int(20, 45) * D, // nom de la langue du port
   };
 }
 
@@ -228,6 +230,7 @@ function portHour(state, ctx, rng, ship, notes) {
       return;
     }
     const labels = { chargement: 'a terminé son chargement', 'déchargement': 'a terminé son déchargement', 'réparation': 'est réparé', 'réarmement': 'est réarmé', 'détention': 'est remis en état et libéré par les inspecteurs', saisie: 'est libéré par la douane', installation: 'a son nouvel équipement', retenue: 'est enfin autorisé à repartir', otages: 'est libéré par ses ravisseurs', 'confisqué': 'est rendu par la justice', recrutement: 'a un nouvel équipage' };
+    if (what !== 'chargement' && lotOnArrival(state, ctx, ship, notes)) return; // libéré : le lot soldé l'attendait
     familyContract(state, ctx, rng, ship); // famille d'abord : un contrat l'attend chez lui
     note(state, notes, 'idle', ship, `Le ${ship.name} ${labels[what] || 'est prêt'} à ${portName(ship.port)}.`);
   }
@@ -499,10 +502,20 @@ function arrive(state, ctx, ship, notes, rng) {
     act.startBusy(state, ship, 'retenue', ship.heldBogus.hours);
     ship.lawyer = ship.heldBogus.lawyer;
     ship.heldBogus = null;
-  } else {
+  } else if (!lotOnArrival(state, ctx, ship, notes)) {
     familyContract(state, ctx, rng, ship);
     note(state, notes, 'idle', ship, `Le ${ship.name} est arrivé à ${portName(to)}.`);
   }
+}
+
+// Lot soldé choisi au départ : le navire libre l'achète à l'arrivée (ou dit pourquoi il n'a pas pu).
+// Vrai s'il charge (il est occupé : pas de contrat de la famille, pas d'appel « en attente d'ordres »).
+function lotOnArrival(state, ctx, ship, notes) {
+  const msg = act.buyLotOnArrival(state, ctx, ship);
+  if (!msg) return false;
+  const loading = ship.busyWhat === 'chargement';
+  note(state, notes, loading ? 'lotBought' : 'idle', ship, msg);
+  return loading;
 }
 
 function deliverContract(state, ship, rng, notes) {
@@ -622,8 +635,8 @@ function deliverOrder(state, rng, order, notes) {
 // ---------- Une fois par jour ----------
 function daily(state, ctx, rng, notes) {
   eco.dailyMarketUpdate(state, rng);
-  const ev = dailyEvents(state, rng);
-  if (ev) notes.push({ kind: 'event', id: ev.id, variant: ev.variant || null, title: ev.title, body: ev.text, text: `${ev.title} — ${ev.text}` });
+  const ev = dailyEvents(state, rng, (asks) => eventOpps(state, rng, asks)); // une pénurie amène des appels d'offres
+  if (ev) notes.push({ kind: 'event', id: ev.id, variant: ev.variant || null, title: ev.title, body: ev.text, you: ev.you || null, text: ev.you ? `${ev.title} — ${ev.text} Pour vous : ${ev.you}` : `${ev.title} — ${ev.text}` });
   dailyStorms(state, rng);
   eco.refreshContracts(state, ctx, rng);
   refreshOffers(state, ctx, rng);
@@ -635,6 +648,7 @@ function daily(state, ctx, rng, notes) {
   iceDaily(state, notes);
   darkDaily(state, ctx, rng, notes);
   tradeDaily(state, ctx, rng, notes); // appels d'offres des villes
+  auctionDaily(state, rng, notes); // vente aux enchères d'un navire (très rare)
   loansDaily(state, notes); // prêts sur cargaison échus
   homeDaily(state, ctx, rng, notes); // ports d'attache : famille d'abord, prêteur de l'ombre
 

@@ -16,6 +16,8 @@ confiance-moins.mp3  la confiance baisse : une porte en bois qui claque (« wood
             freesound_community, Pixabay : utilisation libre), fourni par l'auteur du jeu
 vertu-plus.mp3 / vertu-moins.mp3  la vertu monte / baisse (« harp transition music cue »,
             freesound_community, Pixabay : utilisation libre, coupé en deux), fourni par l'auteur du jeu
+pieces-or.mp3  une affaire en or paraît pour la première fois sur la fiche d'un navire (1,6 s tirées de
+            « slot machine win coins », marcoconsoli, Pixabay : utilisation libre), fourni par l'auteur du jeu
 
 Les autres bruitages (mer, mouettes, caisses, corne…) sont synthétisés par le jeu.
 Si un fichier manque, le jeu utilise sa version synthétisée.

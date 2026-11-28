@@ -39,7 +39,7 @@ Derived from `rating` (`data/sanctions.js`):
 |---|---|---|
 | `EMBARGOED` (sanctions.js) | IR, VE, RU, KP | taint ships (365 d), thin markets (depth ×0.15), price factor (imports ×1.08, exports ×0.95), freight ×1.25 (`EMBARGO_PREMIUM`), no tenders, finance profile `embargo`, dark jobs (if also shady), shadow lender for home companies, oil contracts survive the refinery crisis |
 | `ENFORCING` | US, CA, NL, DE, FR, IT, ES, PL, RO, GR, JP, KR, AU, NZ | sanctions fine on tainted ships (35 %), coastguard patrols 200 nm around their ports, closed to blacklisted companies, enforcing-flag companies pay full fine and AI avoids embargo |
-| `SHADY_PORTS` | colon, cartagena, puerto_la_cruz, lagos, tema, abidjan, luanda, djibouti, bandar_abbas, karachi, mombasa, manille, veracruz, alexandrie, nampo, es_sider, chittagong, novorossiysk | parcel offers, more spontaneous parcel proposals (35 %), cargo-loan profile `louche`, plots can be ordered from there, blacklisted companies ignore reputation there |
+| `SHADY_PORTS` | colon, cartagena, puerto_la_cruz, lagos, tema, abidjan, luanda, djibouti, bandar_abbas, karachi, mombasa, manille, veracruz, alexandrie, nampo, es_sider, chittagong, novorossiysk, marseille (added with its gang « Hauts l'un pique », owner's name) | dubious lots (and selling them as is), parcel offers, more spontaneous parcel proposals (35 %), cargo-loan profile `louche`, plots can be ordered from there, blacklisted companies ignore reputation there |
 | dark ports = embargoed ∩ shady | bandar_abbas, puerto_la_cruz, novorossiysk, nampo | gangs' trust, dark jobs, grudges; = the 4 shadow home ports |
 | `STRICT_FLAGS` (incidents.js) | NL, DE, FR, GR, US, CA, JP, AU, KR, SG | high inspection odds on worn ships |
 | `IMAGE_PORT_FLAGS` | NL, DE, FR, CA, AU, SG, JP | inspection odds × (1.3 at virtue 0 … 0.6 at 100) |
@@ -56,7 +56,7 @@ F frigo, H lourd (heavy lift). Deep terminals in brackets.
 | rotterdam | Rotterdam | NL | 5 | 24 | 3 | 0.97 | 1.15 | VLDCChGNVeFH | financial hub, enforcing |
 | hambourg | Hambourg | DE | 4 | 15.1 | 2 | 1 | 1.1 | VLDCChVeFH | winter, enforcing |
 | le_havre | Le Havre | FR | 4 | 16 (L22) | 2 | 1.02 | 1.05 | VLDCChGVeFH | enforcing |
-| marseille | Marseille | FR | 3 | 14.5 (L22) | 2 | 1.03 | 1 | VLDCChGNVeF | enforcing |
+| marseille | Marseille | FR | 3 | 14.5 (L22) | 2 | 1.03 | 1 | VLDCChGNVeF | enforcing, shady |
 | piree | Le Pirée | GR | 4 | 18 | 2 | 0.96 | 0.9 | VLDCChGNVeF | enforcing |
 | alexandrie | Alexandrie | EG | 3 | 12 (L18) | 1 | 0.92 | 0.8 | VLDCChGVeFH | shady |
 | djeddah | Djeddah | SA | 4 | 16 (L18) | 1 | 0.85 | 0.9 | VLDCChGVeFH |  |

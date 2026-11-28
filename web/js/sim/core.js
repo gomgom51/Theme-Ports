@@ -1,6 +1,7 @@
 // Fonctions communes à toute la simulation : comptabilité, nouvelles, flotte.
 import { PORTS, FLAGS } from '../data/ports.js';
 import { SHIP_TYPES, SHIP_NAMES } from '../data/ships.js';
+import { shipNamePool } from '../data/names.js';
 import { HOURS_PER_DAY } from './util.js';
 import { shipValue } from './economy.js';
 
@@ -154,7 +155,7 @@ export const STANDING = { cleanMonthly: 2.5, cleanDays: 180, forgiveTo: 50, forg
 //                au-dessus de slowStart, et proportionnel aux jours de mer jusqu'à slowDays.
 //  oil         : perte à chaque départ chargé de pétrole (contrat ou négoce, une fois par cargaison), × (oilFloor + vertu / 100) : elle mord
 //                tant que l'image est bonne, moins quand on est déjà connu comme transporteur de pétrole.
-export const VIRTUE_SOURCES = { useful: 0.8, opportunity: 2, tenderTrust: 1.5, slow: 1.2, slowStart: 0.95, slowFull: 0.75, slowDays: 10, oil: 1, oilFloor: 0.2 };
+export const VIRTUE_SOURCES = { useful: 0.8, opportunity: 2, tenderTrust: 1.5, tenderNeed: 1, slow: 1.2, slowStart: 0.95, slowFull: 0.75, slowDays: 10, oil: 1, oilFloor: 0.2 };
 export const oilVirtueLoss = (company) => VIRTUE_SOURCES.oil * (VIRTUE_SOURCES.oilFloor + standing(company).virtue / 100);
 const deedBonus = (company) => Math.min(5, Object.keys(company.hon?.deeds || {}).length);
 // L'infamie (affaires noires) abaisse pour toujours les deux plafonds : c'est le prix des affaires noires.
@@ -221,22 +222,35 @@ export function changeReputation(company, delta, src) {
 // Laquelle des deux retient la réputation (pour l'expliquer au joueur).
 export const repLimit = (company) => (standing(company).virtue < company.confidence ? 'virtue' : company.confidence < company.virtue ? 'trust' : null);
 
-export function pickShipName(state, rng) {
-  const used = new Set(state.ships.map((s) => s.name));
-  const free = SHIP_NAMES.filter((n) => !used.has(n));
-  if (free.length) return rng.pick(free);
-  return `${rng.pick(SHIP_NAMES)} ${rng.int(2, 9)}`;
+// Un nom libre : porté par aucun navire ni aucune annonce du courtier (ni le navire mis aux enchères), dans la
+// langue du pavillon `flag` (armateur, ou port de l'annonce) ; sinon un nom français, puis un nom numéroté.
+export function pickShipName(state, rng, flag = null) {
+  const used = new Set([...state.ships.map((s) => s.name), ...(state.used || []).map((l) => l.name), state.auction?.name]);
+  for (const pool of [shipNamePool(flag), SHIP_NAMES]) {
+    const free = pool.filter((n) => !used.has(n));
+    if (free.length) return rng.pick(free);
+  }
+  for (let i = 0; i < 20; i++) { const n = `${rng.pick(SHIP_NAMES)} ${rng.int(2, 9)}`; if (!used.has(n)) return n; }
+  return `${rng.pick(SHIP_NAMES)} ${state.nextId}`;
+}
+// Deux navires d'une même flotte ne portent pas le même nom (un navire renommé, puis une annonce achetée) : « II », « III »…
+export function fleetName(state, owner, name, self = null) {
+  const mine = new Set(state.ships.filter((s) => s.owner === owner && s.id !== self).map((s) => s.name));
+  if (!mine.has(name)) return name;
+  for (const k of ['II', 'III', 'IV', 'V', 'VI']) if (!mine.has(`${name} ${k}`)) return `${name} ${k}`;
+  return `${name} ${state.nextId}`;
 }
 
 export function createShip(state, rng, owner, typeId, { port, age = 0, condition = 100, name } = {}) {
   const T = SHIP_TYPES[typeId];
   const ship = {
-    id: state.nextId++, owner, type: typeId, name: name || pickShipName(state, rng),
+    id: state.nextId++, owner, type: typeId, name: name ? fleetName(state, owner, name) : pickShipName(state, rng, state.companies[owner]?.flag),
     builtT: Math.round(state.t - age * 365 * HOURS_PER_DAY), condition,
     fuel: Math.round(T.tank * 0.4), status: 'port', port,
     busyUntil: 0, busyWhat: null, voyage: null, cargo: null, plan: null, pendingDelivery: null,
     earned: 0, spent: 0, log: [], boughtT: state.t, paid: null,
     orders: null, captainLimits: null, // ordres permanents (sim/orders.js) : ligne régulière ou capitaine libre
+    lotBuy: null, // lot soldé à acheter à l'arrivée (sim/trade.js)
   };
   // Équipement livré avec le navire (petits cargos : transpondeur « discret »), coupé à la livraison.
   if (T.stock) { ship.equipment = [...T.stock]; ship.equipOff = [...T.stock]; }

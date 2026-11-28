@@ -483,6 +483,12 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .underworld, .informant { border-top: 1px dashed var(--line); margin-top: 10px; padding-top: 6px; }
 .tag.gold { color: #8a5a00; border-color: #e0b84a; background: #fff4cf; }
 .card.contract.golden { border-color: #e0b84a; box-shadow: 0 0 0 2px rgba(224, 184, 74, 0.35); background: linear-gradient(180deg, #fffaf0, var(--paper)); }
+/* Première apparition d'une affaire en or sur la fiche du navire : quatre pulsations dorées (2,4 s). */
+.card.contract.golden.blink { animation: gold-blink 0.6s ease-in-out 4; }
+@keyframes gold-blink {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(224, 184, 74, 0.35); }
+  50% { box-shadow: 0 0 0 4px rgba(255, 200, 50, 0.95), 0 0 18px rgba(255, 200, 50, 0.75); background: #fff1bf; }
+}
 .xp-line { display: grid; gap: 4px; margin: 6px 0 10px; font-size: 13px; color: var(--ink-2); }
 /* Échelle de notation du jeu (ui/grade.js) : barres montantes, la même partout. */
 .grade { display: inline-flex; vertical-align: -1px; color: var(--teal); line-height: 0; }
@@ -683,6 +689,8 @@ select.input { width: auto; max-width: 100%; }
 }
 .scene-canvas.smooth { image-rendering: auto; }
 .scene-text { margin-top: 10px; font-size: 15px; color: var(--ink-2); }
+.scene-text p { margin: 0 0 6px; }
+.scene-text .scene-you { font-weight: 600; color: var(--ink); }
 
 /* ---------- Bannière « à vous de jouer » ---------- */
 .turn-banner {
@@ -996,6 +1004,12 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 .opp { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; background: var(--paper); border: 1px solid var(--line); border-left: 5px solid #e0b84a; border-radius: 10px; padding: 6px 7px 6px 10px; font-size: 13px; line-height: 1.32; box-shadow: var(--shadow); }
 .opp.aid { border-left-color: #d0607a; }
 .opp.tender { border-left-color: var(--teal); }
+.opp.lot { border-left-color: #5f9a4e; }
+.opp.dubious { border-left-color: #5b4a6b; }
+.opp.auction { border-left-color: #a2703a; }
+.opp.lot .opp-icon { color: #4d8a3c; }
+.opp.dubious .opp-icon { color: #5b4a6b; }
+.opp.auction .opp-icon { color: #8a5a28; }
 .opp.gone { opacity: 0.75; border-left-color: var(--muted); }
 .opp-main { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .opp-head { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1019,6 +1033,18 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 .opp-more-body > b:first-child { color: var(--ink); }
 .opp-ship-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Animations coupées (☰ → Animations, motion.js) */ html.no-motion .opp-more { transition: none; }
+/* Salle des ventes (ui/auction.js) */
+.auction-room { display: flex; flex-direction: column; gap: 10px; }
+.auction-ship { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 14px; align-items: center; }
+.auction-ship .card-art { min-height: 90px; }
+.auction-ship > div:last-child { display: flex; flex-direction: column; gap: 3px; }
+.auction-now { font-size: 17px; padding: 6px 10px; background: var(--paper-2); border: 1px solid var(--line); border-radius: 8px; }
+.auction-log { max-height: 130px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; font-size: 13px; padding: 0 2px; }
+.auction-log:empty { display: none; }
+.auction-log .mine { font-weight: 700; }
+.auction-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.card.dubious-lot { border-left: 4px solid #5b4a6b; }
+.card.dubious-lot .card-side { display: flex; flex-direction: column; gap: 6px; }
 
 /* ---------- Achat d'une cargaison : financement ---------- */
 .fin-options { display: grid; gap: 6px; }
