@@ -558,6 +558,7 @@ export function buyUsedShip(state, ctx, rng, companyId, listingId, { loan = fals
   if (l.price > company.cash) return fail(`Il faut ${money(l.price)} pour cet achat.`);
   company.cash -= l.price;
   const ship = createShip(state, rng, companyId, l.type, { port: l.port, age: l.age, condition: l.condition, name: l.name });
+  ship.gen = l.gen || 0; // génération de son année de construction (annonce)
   ship.paid = l.price;
   winterKit(company, ship); // port d'hiver : classe glace offerte
   state.used = state.used.filter((x) => x !== l);

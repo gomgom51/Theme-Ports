@@ -3,7 +3,7 @@ import { portKind, winterKit, startPort, homeDaily, familyContract } from './hom
 import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { GOODS, USEFUL_GOODS, isCleanGood } from '../data/goods.js';
-import { Rng, HOURS_PER_DAY, formatDate, dateOf } from './util.js';
+import { Rng, HOURS_PER_DAY, formatDate, dateOf, yearOf } from './util.js';
 import * as eco from './economy.js';
 import * as act from './actions.js';
 import {
@@ -32,7 +32,7 @@ import { coverage, premiumPerDay } from './insurance.js';
 import { patrolHour } from './patrols.js';
 import { gainXp, aiTrain, skillWear } from './crew.js';
 import { speedMod, autoFuel, selfRepairDaily, genNow, stepOf, sealedTransponder, tankOf, isElectric } from './tech.js';
-import { WARRANTY_DAYS, ELECTRIC, TECH_TRUST } from '../data/tech.js';
+import { WARRANTY_DAYS, ELECTRIC, TECH_TRUST, TECH_START } from '../data/tech.js';
 import { iceDaily, isSeasonal, iceOpen, escortFee, forecastText } from './ice.js';
 import { darkOnArrival, darkDaily, maybeDarkOffer, darkPort, charityDelivered } from './dark.js';
 import { honoursDaily, onDelivered, onStain, onEliminated, onAid } from './honours.js';
@@ -130,10 +130,12 @@ function makeListing(state, rng, port, typeId, ageRange, condRange) {
   const T = SHIP_TYPES[typeId];
   const age = rng.range(...ageRange);
   const condition = Math.round(rng.range(...condRange));
-  const fake = { type: typeId, builtT: state.t - age * 365 * D, condition };
+  // Génération de son année de construction (data/tech.js), sans options : un navire de 2031 revendu garde ses voiles.
+  const builtT = state.t - age * 365 * D, year = yearOf(builtT), gen = year > TECH_START ? year : 0;
+  const fake = { type: typeId, builtT, condition, gen };
   const price = Math.round((eco.shipValue(state, fake) * rng.range(...LISTING_MARKUP)) / 10000) * 10000;
   return {
-    id: state.nextId++, type: typeId, age: Math.round(age * 10) / 10, condition, port, price,
+    id: state.nextId++, type: typeId, age: Math.round(age * 10) / 10, condition, port, price, gen,
     name: pickShipName(state, rng, PORTS[port].flag), until: state.t + rng.int(20, 45) * D, // nom de la langue du port
   };
 }
