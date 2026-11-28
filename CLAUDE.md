@@ -200,7 +200,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   control back from the captain without a call costs one Vieux briscards rank (the old hand leaves). A basic
   crew means every order by hand. Receipts stay manual (cashing in is the fun part). Rule 1: a ship under orders never
   takes a risk the player did not see when giving the order; a new one makes it call and wait.
-- Ship readability (owner's design): broker cards and ship sheets (top of the Appareiller tab; the shared header keeps only picture, condition, fuel and one-liners, owner's call) list pros and cons as scales, never figures
+- Ship readability (owner's design): broker cards and ship sheets (Appareiller tab; the shared header keeps only picture, condition, fuel and one-liners, owner's call) list pros and cons as scales, never figures
   (`SHIP_ROLES` in `ui/shiproles.js`), so new players stop picking the biggest radar star (the radar's capacity,
   economy and range axes all grow with size). The ship's discretion at customs is shown as a 5-step scale with its
   sources on every parcel and dark-job offer; every graded scale uses one rising-bars icon (`ui/grade.js`, owner's call). Ship cranes (`gear`) load at medium-port speed in small ports, the

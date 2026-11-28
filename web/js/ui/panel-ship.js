@@ -433,7 +433,7 @@ function tradeTab(app, ship) {
     box.append(h('p.muted', `${portName(here)} n'exporte rien que ce navire puisse charger (${T.holds.map((x) => HOLDS[x].toLowerCase()).join(', ')}).`));
     return box;
   }
-  box.append(h('p.hint', 'Achetez une cargaison ici et revendez-la plus cher ailleurs. Les estimations tiennent compte des prix qui retombent pendant le voyage, mais le cours peut encore bouger : c\'est le risque, et la chance, du négoce. Les appels d\'offres des villes (📣) paient un prix fixé d\'avance au premier arrivé ; un lot soldé (💰) se vend sous le cours, au premier arrivé aussi. Pas assez de trésorerie ? Les négociants ou les acheteurs avancent une part de la cargaison.'));
+  box.append(h('p.hint', { title: 'Achetez une cargaison ici et revendez-la plus cher ailleurs. Les estimations tiennent compte des prix qui retombent pendant le voyage, mais le cours peut encore bouger : c\'est le risque, et la chance, du négoce. Les appels d\'offres des villes (📣) paient un prix fixé d\'avance au premier arrivé ; un lot soldé (💰) se vend sous le cours, au premier arrivé aussi. Pas assez de trésorerie ? Les négociants ou les acheteurs avancent une part de la cargaison.' }, 'Achetez ici, revendez plus cher ailleurs : le cours peut encore bouger. 📣 prix fixé, 💰 sous le cours, prêts possibles.'));
   for (const g of goods) {
     const G = GOODS[g];
     const hold = eco.holdFor(ship.type, g);
@@ -495,7 +495,7 @@ function dubiousBuyCard(app, ship, l, hold) {
       h('div.card-title', [h('span.good-icon', G.icon), G.name, h('span.price-inline', `${money(l.unit)}/t`), h('span.tag.warn', '🕴 lot louche')]),
       h('div.card-sub', `À ${portName(l.port)}, ${dubiousStory(l)} : ${tonnes(l.left)} sous le cours (${money(eco.buyPrice(state, l.port, l.good))}/t), jusqu'au ${date(l.until, true)}.`),
       h('div.card-sub', '• Tel quel : ne se revend que dans un port louche.'),
-      h('div.card-sub', `• Papiers réécrits (+${pct(DUBIOUS.papers * 100)}) : se vend partout. Hors des ports louches, la douane peut découvrir la fraude à la vente : risque ${riskWords(DUBIOUS.check * 0.08, crewLv)} (douane laxiste) à ${riskWords(DUBIOUS.check * 0.35, crewLv)} (douane stricte).`),
+      h('div.card-sub', { title: 'Hors des ports louches, la douane peut découvrir la fraude à la vente : du plus laxiste au plus strict.' }, `• Papiers réécrits (+${pct(DUBIOUS.papers * 100)}) : se vend partout ; douane hors ports louches : ${riskWords(DUBIOUS.check * 0.08, crewLv)} à ${riskWords(DUBIOUS.check * 0.35, crewLv)}.`),
       h('div.card-why', `Pris : marchandise saisie, amende de la moitié de sa valeur, 🤝 −${DUBIOUS.trust}, 💚 −${DUBIOUS.virtue}.`),
       price(false) > company.cash ? h('div.card-why', `Payé comptant : il faut ${money(price(false))} en caisse.`) : null,
     ]),
@@ -506,7 +506,7 @@ function dubiousBuyCard(app, ship, l, hold) {
 function dubiousCargoLine(ship, dub) {
   if (dub.kind === 'raw') return h('div.card-why', [h('span.tag.warn', '🕴 sans papiers'), dub.sellable ? ' Port louche : personne ne pose de questions.' : ' Invendable ici : seulement dans un port louche.']);
   return h('div.card-sub', [h('span.tag.warn', '🕴 papiers réécrits'), dub.risk > 0
-    ? ` Douane ici : risque ${riskWords(dub.risk, ship.crew || 0)}. Prise : marchandise saisie, amende de ${money(dub.fine)}, 🤝 −${DUBIOUS.trust}, 💚 −${DUBIOUS.virtue}. Aucun risque dans un port louche.`
+    ? ` Douane ici : ${riskWords(dub.risk, ship.crew || 0)} · prise : saisie, amende ${money(dub.fine)}, 🤝 −${DUBIOUS.trust}, 💚 −${DUBIOUS.virtue} · aucun risque en port louche`
     : ' Port louche : personne ne pose de questions.']);
 }
 // Vendre des papiers réécrits hors d'un port louche : la douane, dite avant de se décider.
@@ -947,7 +947,10 @@ function departTab(app, ship) {
   if (contract) dest = contract.to;
   const autoRefuel = app.form.autoRefuel[ship.id] ?? true;
 
-  const box = h('div', [shipDetails(state, ship)]);
+  // La fiche complète en tête tant qu'on cherche une destination ; une fois le cap choisi, sous la carte
+  // du départ, pour garder « Appareiller » et ses cases à cocher en vue.
+  const sheet = shipDetails(state, ship);
+  const box = h('div', dest ? [] : [sheet]);
   const speedOut = h('b', `${num1(speed)} nœuds`);
   const slider = h('input.range', { type: 'range', min: Math.max(6, Math.round(T.speed * 0.6)), max: T.maxSpeed, step: 0.5, value: speed, 'aria-label': 'Vitesse' });
   // Allure économique : moins d'émissions, un peu de vertu à l'arrivée (affiché en direct).
@@ -1011,6 +1014,7 @@ function departTab(app, ship) {
         app.refresh();
       } }, lineWanted(app, ship) ? 'Lancer la ligne' : 'Appareiller')]),
     ]));
+    box.append(sheet);
   } else {
     app.setPreview(null);
     box.append(h('p.muted', lineWanted(app, ship) ? '↻ Ligne régulière : choisissez l\'autre bout de la ligne.' : 'Choisissez une destination :'));

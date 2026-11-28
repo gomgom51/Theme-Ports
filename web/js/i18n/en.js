@@ -3442,4 +3442,11 @@ export default {
   "À {0}, {1}.": "In {0}, {1}.",
   "· revente ≈ {0}": "· resale ≈ {0}",
   "Achat discret de {0} t de {1} à {2} ({3}, {4})": "Discreet purchase of {0} t of {1} in {2} ({3}, {4})",
+  "Achetez ici, revendez plus cher ailleurs : le cours peut encore bouger. 📣 prix fixé, 💰 sous le cours, prêts possibles.": "Buy here, sell dearer elsewhere: prices can still move. 📣 fixed price, 💰 below market, loans available.",
+  "Hors des ports louches, la douane peut découvrir la fraude à la vente : du plus laxiste au plus strict.": "Outside shady ports, customs may uncover the fraud at the sale: from the laxest to the strictest.",
+  "• Papiers réécrits (+{0}) : se vend partout ; douane hors ports louches : {1} à {2}.": "• Rewritten papers (+{0}): sells anywhere; customs outside shady ports: {1} to {2}.",
+  "Douane ici : {0} · prise : saisie, amende {1}, 🤝 −{2}, 💚 −{3} · aucun risque en port louche": "Customs here: {0} · if caught: seized, fine {1}, 🤝 −{2}, 💚 −{3} · no risk in a shady port",
+  "Un petit lot ({0}), à {1}/t au lieu de {2}/t : premier arrivé, premier servi ; revente au cours.": "A small lot ({0}), at {1}/t instead of {2}/t: first come, first served; resale at market price.",
+  "• Papiers réécrits (+{0}) : se vend partout ; hors des ports louches, risque de douane dit avant la vente.": "• Rewritten papers (+{0}): sells anywhere; outside shady ports, the customs risk is shown before the sale.",
+  "Enchères palier par palier dès {0}, contre d'autres acheteurs ; sortez et revenez avant la date, ou retirez-vous.": "Bidding step by step from {0}, against other buyers; leave and come back before the date, or withdraw.",
 };

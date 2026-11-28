@@ -255,7 +255,7 @@ function lotCard(app, o) {
     more: o.open ? [
       h('b', 'Lot soldé'),
       h('div', `${lotStory(l)}.`),
-      h('div', `Un petit lot (${tonnes(l.qty)}), à ${money(l.unit)}/t au lieu de ${money(market)}/t : une aubaine pour un petit navire, premier arrivé premier servi. La revente se fait au cours.`),
+      h('div', `Un petit lot (${tonnes(l.qty)}), à ${money(l.unit)}/t au lieu de ${money(market)}/t : premier arrivé, premier servi ; revente au cours.`),
       h('div', `🤝 Confiance + : le lui acheter rend service.`),
       ...l.commits.map((c) => h('div', [h('b', { 'data-no-tr': '' }, state.companies[c.company]?.name || '?'), ' ', h('span', `viendra acheter ${tonnes(c.qty)} vers le ${date(c.eta, true)}`)])),
       l.commits.length ? h('div', `Libre après ces achats : ${tonnes(Math.max(0, l.left - committed))}`) : null,
@@ -285,7 +285,7 @@ function dubiousCard(app, o) {
       h('b', 'Lot louche'),
       h('div', `À ${portName(l.port)}, ${dubiousStory(l)}.`),
       h('div', '• Tel quel : ne se revend que dans un port louche.'),
-      h('div', `• Papiers réécrits (+${pct(DUBIOUS.papers * 100)}) : se vend partout, mais hors des ports louches la douane peut découvrir la fraude (risque selon le port, dit avant la vente).`),
+      h('div', `• Papiers réécrits (+${pct(DUBIOUS.papers * 100)}) : se vend partout ; hors des ports louches, risque de douane dit avant la vente.`),
       h('div.warn-text', `Pris : marchandise saisie, amende de la moitié de sa valeur, 🤝 −${DUBIOUS.trust}, 💚 −${DUBIOUS.virtue}.`),
       h('div.muted', 'Payé comptant, cales vides. Le choix se fait à quai, onglet Négoce.'),
       ...shipsMore(able),
@@ -308,7 +308,7 @@ function auctionCard(app, o) {
     more: [
       h('b', 'Vente aux enchères'),
       h('div', [h('span', 'Le'), ' ', h('b', { 'data-no-tr': '' }, a.name), ' ', h('span', `(${T.name.toLowerCase()}), ${a.why}.`)]),
-      h('div', `Les enchères s'ouvrent quand vous cliquez : vous enchérissez palier par palier contre d'autres acheteurs, à partir de ${money(nextBid(a))}. Vous pouvez quitter la salle et revenir avant la date, ou vous retirer.`),
+      h('div', `Enchères palier par palier dès ${money(nextBid(a))}, contre d'autres acheteurs ; sortez et revenez avant la date, ou retirez-vous.`),
       h('div.muted', 'Payé comptant, livré à quai dans l\'état annoncé.'),
     ],
   };
