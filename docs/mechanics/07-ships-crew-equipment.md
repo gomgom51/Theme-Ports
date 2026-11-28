@@ -177,7 +177,7 @@ the owner picks drawings.
 raise them): recent fleet up to +10 (share of the fleet's capacity under 3 years old, half for 3–8 years, electric
 counts double, share capped at 1) and future contracts +2 per on-time delivery in the last 365 days, up to +8
 (`company.futureDone`, times of those deliveries, pruned at each new one). They feed the trust target of the "trust vs
-rivals" rule (`trustTargetBonuses` in `sim/core.js`, PR #50), which shows each line in the Guide and the quarterly
+rivals" rule (`trustTargetBonuses` in `sim/trust.js`, PR #50), which shows each line in the Guide and the quarterly
 report; until that rule ships, nothing reads them (kept in `KEEP_EXPORTS`).
 
 ## Selling, lay-up, reactivation
