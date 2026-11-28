@@ -3449,4 +3449,7 @@ export default {
   "Un petit lot ({0}), à {1}/t au lieu de {2}/t : premier arrivé, premier servi ; revente au cours.": "A small lot ({0}), at {1}/t instead of {2}/t: first come, first served; resale at market price.",
   "• Papiers réécrits (+{0}) : se vend partout ; hors des ports louches, risque de douane dit avant la vente.": "• Rewritten papers (+{0}): sells anywhere; outside shady ports, the customs risk is shown before the sale.",
   "Enchères palier par palier dès {0}, contre d'autres acheteurs ; sortez et revenez avant la date, ou retirez-vous.": "Bidding step by step from {0}, against other buyers; leave and come back before the date, or withdraw.",
+  // Textes recomposés que le découpage ne retrouvait pas (enchères, départ annulé faute d'autonomie)
+  "({0}), {1}.": "({0}), {1}.",
+  "Départ annulé : Autonomie insuffisante : il faudrait {0} t de fuel pour {1} t de soutes. Réduisez la vitesse ou faites escale.": "Departure cancelled: not enough range: it would need {0} t of fuel for {1} t of bunkers. Reduce speed or make a port call.",
 };
