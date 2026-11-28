@@ -4,7 +4,7 @@
 // tard. Quitter la salle garde la vente ouverte jusqu'à sa date ; « Se retirer » y renonce pour de bon.
 import { SHIP_TYPES } from '../data/ships.js';
 import { portName } from '../sim/core.js';
-import { auctionBid, auctionQuit, auctionOpen, nextBid } from '../sim/auction.js';
+import { auctionBid, auctionQuit, auctionOpen, nextBid, auctionResale } from '../sim/auction.js';
 import { h, money, pct, num1, dialog, date } from './dom.js';
 import { shipMarkup } from './shipart.js';
 import { rolesEl } from './shiproles.js';
@@ -65,8 +65,7 @@ export async function auctionDialog(app) {
         h('div', [h('b', { 'data-no-tr': '' }, a.name), ' · ', h('span', T.name)]),
         h('div', `${num1(a.age)} ans · état ${pct(a.condition)} · à quai à ${portName(a.port)}`),
         h('div.muted', `Mis en vente : ${a.why}.`),
-        // Revente : la même part que la vente d'un navire (actions.js sellShip).
-        h('div', [h('span', 'Valeur estimée :'), ' ', h('b', money(a.value)), h('span.muted', ` · revendu aussitôt ≈ ${money(a.value * 0.95)}`)]),
+        h('div', [h('span', 'Valeur estimée :'), ' ', h('b', money(a.value)), h('span.muted', ` · revendu aussitôt ≈ ${money(auctionResale(state, a))}`)]),
         h('div.muted', `Vente le ${date(a.until, true)}. Trésorerie : ${money(company.cash)}.`),
       ]),
     ]),

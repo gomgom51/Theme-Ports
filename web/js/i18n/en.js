@@ -3356,6 +3356,6 @@ export default {
   "{0} remercie {1} : {2}.": "{0} thanks {1}: {2}.",
   "Appel d'offres : {0} achète {1} t de {2} à {3} $/t jusqu'au {4} : {5}.": "Tender: {0} is buying {1} t of {2} at ${3}/t until {4}: {5}.",
   "À {0}, {1}.": "In {0}, {1}.",
-  "· valeur ≈ {0}": "· value ≈ {0}",
+  "· revente ≈ {0}": "· resale ≈ {0}",
   "Achat discret de {0} t de {1} à {2} ({3}, {4})": "Discreet purchase of {0} t of {1} in {2} ({3}, {4})",
 };

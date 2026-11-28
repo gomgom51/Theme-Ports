@@ -35,6 +35,9 @@ const BIDDERS = ['un armateur grec', 'un ferrailleur', 'un fonds d\'investisseme
 const WHY = ['saisi par le port pour des droits impayés', 'vendu par la justice après la faillite de son armateur étranger', 'abandonné par son armateur, l\'équipage rapatrié', 'saisi par une banque étrangère'];
 
 export const auctionOpen = (state) => !!state.auction && !state.auction.closed && state.auction.until > state.t;
+// Ce que le navire rapporterait revendu aussitôt, au cours du jour : la même part que sa vente (actions.js
+// sellShip, onglet Vendre). Montré sur la carte et dans la salle : une enchère sous ce prix est une affaire connue.
+export const auctionResale = (state, a) => eco.shipValue(state, { type: a.type, builtT: state.t - a.age * 365 * D, condition: a.condition }) * 0.95;
 // Prochaine enchère possible pour le joueur (la mise à prix tant que personne n'a enchéri).
 export const nextBid = (a) => (a.leader == null ? a.start : a.price + a.step);
 

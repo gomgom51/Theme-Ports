@@ -10,7 +10,7 @@ import { SHIP_TYPES } from '../data/ships.js';
 import * as eco from '../sim/economy.js';
 import { portName, shipsOf } from '../sim/core.js';
 import { lotStory, dubiousStory, DUBIOUS } from '../sim/trade.js';
-import { auctionOpen, nextBid } from '../sim/auction.js';
+import { auctionOpen, nextBid, auctionResale } from '../sim/auction.js';
 import { h, money, tonnes, date, days, pct } from './dom.js';
 import { etaOf } from './panel-ship.js';
 import { logoBadge } from './logos.js';
@@ -301,7 +301,7 @@ function auctionCard(app, o) {
     head: [h('span.opp-icon', '🏛'), h('b', `Enchères · ${portName(a.port)}`)],
     lines: [
       h('div.opp-body', [h('span', T.name), ' · ', h('span', `${Math.round(a.age)} ans`), ' · ', h('span', `état ${pct(a.condition)}`)]),
-      h('div.opp-ships', [h('span', a.leader ? 'Enchère en cours' : 'Mise à prix'), ' ', h('b', money(a.leader ? a.price : a.start)), h('span.muted', ` · valeur ≈ ${money(a.value)}`)]),
+      h('div.opp-ships', [h('span', a.leader ? 'Enchère en cours' : 'Mise à prix'), ' ', h('b', money(a.leader ? a.price : a.start)), h('span.muted', ` · revente ≈ ${money(auctionResale(state, a))}`)]),
       untilLine(state, a.until),
     ],
     actions: [h('button.btn.small', { onclick: () => auctionDialog(app) }, 'Enchérir')],
