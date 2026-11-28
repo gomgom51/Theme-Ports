@@ -74,7 +74,8 @@ source to find, every importer is an outlet).
 - 8 %/day chance of a new one (≤ 3 open). Random port, not embargoed, not seasonal; good = one it exports
   (weighted by export intensity), never crude or LNG (`LOT.never`); no oil during the refinery crisis.
 - Seller and story: a trading house named after the city in the flag's language (`traderNameFor`, `TRADER_STYLES` in
-  `data/names.js`: « Négoce Marseille », « Santos Mercantil »…) with a reason (`lotStory`: surplus before stocktaking,
+  `data/names.js`: « Négoce Marseille », « Santos Mercantil »…; every possible name, `ALL_TRADER_NAMES`, is known from
+  loading as a proper name, so the English screen never translates it or splits it at the city link) with a reason (`lotStory`: surplus before stocktaking,
   cancelled order, debts, warehouse closing; a record harvest when an event brings it). Buying it does the seller a
   favour: `LOT.trust` trust per purchase (`takeLot`).
 - Unit price = buy price × `clamp(1 − spread × U(0.6, 1.0), 0.80, 0.94)`, following each good's natural spread like

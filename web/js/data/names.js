@@ -2,6 +2,7 @@
 // port où le courtier le propose) et noms des compagnies de l'ordinateur (tirés de leur ville). Des noms
 // inventés : jamais une vraie compagnie. Le pool français est SHIP_NAMES (data/ships.js), le défaut.
 import { SHIP_NAMES } from './ships.js';
+import { PORTS } from './ports.js';
 
 // Langue des noms de navires, par pavillon (les autres : français).
 const REGION_OF_FLAG = {
@@ -72,3 +73,6 @@ const TRADER_STYLES = {
 export function traderNameFor(city, flag, pick) {
   return pick(TRADER_STYLES[REGION_OF_FLAG[flag] || 'fr']).replace('{c}', city);
 }
+// Tous les négociants possibles, connus dès le chargement (i18n.js, ui/shipnames.js) : un lot qui vient
+// d'apparaître est déjà annoncé avec un nom propre, ni traduit ni coupé par le lien de sa ville.
+export const ALL_TRADER_NAMES = Object.values(PORTS).flatMap((P) => TRADER_STYLES[REGION_OF_FLAG[P.flag] || 'fr'].map((s) => s.replace('{c}', P.name)));
