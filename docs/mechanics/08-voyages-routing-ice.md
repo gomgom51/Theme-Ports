@@ -107,6 +107,11 @@ A locked chip says on click what is missing. `ship.orders` = `{kind: 'line' or '
   and the line trade at its buying end (sale − purchase − trip − empty return, cash only). Sails empty when a load
   waits at the other end; otherwise waits and calls after `lineWaitDays` 3. A negative line trade calls ("la marge
   passe sous zéro").
+- **Yard surveys under orders** (`surveyHere`, see [07](07-ships-crew-equipment.md)): both orders do the survey as soon as
+  its window is open at a yard here (the price is announced three months ahead); no cash → call. The end-of-life refit
+  is the player's decision: the ship calls 30 days before it. Within 30 days or overdue with no yard here, the line goes
+  to the other end (empty if overdue) or calls when neither end has a yard; the captain sails to the nearest yard within
+  his limits, or calls.
 - **Captain** (`setCaptain`, dialog with limits, remembered in `ship.captainLimits`): never pirates / embargo /
   polluting cargo / oil (each can be allowed), longest voyage (`MAX_DAYS_CHOICES`), cash trade budget without loans
   (`TRADE_CHOICES`), repair threshold. `captainStep` scores options with the AI's own `jobOptions` and `bestOutlet`
@@ -115,7 +120,7 @@ A locked chip says on click what is missing. `ship.orders` = `{kind: 'line' or '
   under 52 % with no yard here; when nothing fits, waits a day if this port has work, then repositions to the port
   with the most fitting contracts per distance (never back where it came from); calls after `callDays` 5.
 - **Rule 1**: a line accepts the route flags shown when it is set (`routeFlags` both ways: pirate zone, paid pirates,
-  embargo, gang grudge, bought authorities, single-hull check); a new flag, ice on arrival or a worn ship bound for a
+  embargo, gang grudge, bought authorities, single-hull check, fake survey certificate); a new flag, ice on arrival or a worn ship bound for a
   strict port makes it call (`newRisk`). The captain never takes a risk outside the limits. Seizures, hijacks, dark
   cargo: `ordersHour` does nothing, the usual decision windows apply.
 - **Calling** (`o.calling` = the reason): the ship stops, logs "Appel du capitaine", and emits an `idle` note

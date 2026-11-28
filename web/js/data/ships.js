@@ -159,6 +159,27 @@ export const SHIP_TYPES = {
 // Salaire moyen d'un marin par jour (avant le coefficient du pavillon).
 export const CREW_DAY_COST = 140;
 
+// Visites du chantier (sim/survey.js, choix du propriétaire, 2026-11-28) : tous les `every` ans depuis la construction,
+// dans un port à chantier, jusqu'à `early` jours en avance sans décaler le calendrier. Prix : une part du prix d'un
+// navire neuf qui grandit avec l'âge (`share`, l'âge ramené à une vie de `life` ans : les modèles anciens, prévus pour
+// 45 ans, vieillissent moins vite), au tarif du chantier (economy.js REPAIR_FACTOR, repairIndex). À la fin de sa vie
+// (âge ramené ≥ refitAge) : grande refonte (`refit` + `refitStep` par tranche de `every` ans au-delà, plus les
+// réparations jusqu'à `refitTo` %, `refitDays` jours, chantier complet) ou la casse. Rappels `alerts` jours avant ;
+// en retard, les chargeurs refusent le navire (ni contrat ni négoce : il navigue à vide jusqu'à un chantier).
+// Première échéance au plus tôt après : navire de départ `graceStarter` jours, occasion `graceBuy`, sauvegarde `graceSave`.
+// Les parts ont été divisées par trois environ par rapport à la première idée (1 % à 5 ans… 10 % à 20 ans) : les navires
+// de départ ont 22 à 26 ans, leur visite aurait coûté presque leur prix (règle 3 : les vieux navires bon marché restent jouables).
+// fake : certificat de complaisance acheté dans un port d'un pays sous embargo (`share` du prix de la visite, `hours`,
+// vertu) ; chaque port exigeant le découvre avec `odds` : détention le temps d'une vraie visite, payée `urgent` fois le
+// tarif, amende (fineMin, finePerGt de jauge brute) et confiance perdue (incidents.js certRisk).
+export const SURVEY = {
+  every: 5, early: 180, alerts: [90, 30], life: 25,
+  share: [[0, 0], [5, 0.005], [10, 0.012], [15, 0.022], [20, 0.035], [25, 0.05]],
+  refitAge: 25, refit: 0.05, refitStep: 0.015, refitTo: 90, refitDays: 30, days: 4, daysPerYear: 0.5,
+  graceStarter: 730, graceBuy: 45, graceSave: 180,
+  fake: { share: 1 / 3, hours: 24, virtue: -3, odds: 0.15, fineMin: 200000, finePerGt: 10, trust: -3, urgent: 1.25 },
+};
+
 // Qualité de l'équipage : un équipage plus aguerri coûte plus cher, provoque moins
 // d'incidents et sait mieux évaluer les dangers (le joueur voit des risques plus précis).
 //  wage   : coefficient sur les salaires

@@ -4,7 +4,7 @@
 // selon son expérience.
 import { CREW_LEVELS } from '../data/ships.js';
 import { PORTS, FLAGS } from '../data/ports.js';
-import { riskProfile, voyageRisk, inspectionOdds, inspectionThreshold, isStrict, isImagePort, inspectVirtueK, SEAWORTHY, hullRisk } from '../sim/incidents.js';
+import { riskProfile, voyageRisk, inspectionOdds, inspectionThreshold, isStrict, isImagePort, inspectVirtueK, SEAWORTHY, hullRisk, certRisk } from '../sim/incidents.js';
 import { ageYears } from '../sim/economy.js';
 import { worstCase, isPolluting } from '../sim/pollution.js';
 import { planOf } from '../sim/insurance.js';
@@ -95,6 +95,8 @@ export function riskLines(state, ship, { seaDays = null, to = null, route = null
     }
     const hl = hullLine(ship, to);
     if (hl) out.push(hl);
+    const cl = certLine(ship, to);
+    if (cl) out.push(cl);
   } else if (ship.condition < threshold) {
     const full = `⚠ Sous ${threshold} %, les ports exigeants (Europe, Amérique du Nord, Japon, Corée, Australie, Singapour) peuvent retenir ce navire.`;
     out.push(short ? h('div.risk-line.warn-text', { title: full }, `⚠ Sous ${threshold} % : détention possible dans les ports exigeants`) : h('div.risk-line.warn-text', full));
@@ -116,6 +118,13 @@ export function hullLine(ship, to) {
   if (!r) return null;
   const clean = r.clean ? ` ${PORTS[to].name}, sur une côte très protégée, double l'amende.` : '';
   return h('div.risk-line.warn-text', `🛢 Simple coque : ${FLAGS[r.flag].name} contrôle les vieux pétroliers. Risque ${Math.round(r.odds * 100)} % d'une amende de ${money(r.fine)} et d'une perte de confiance à chaque escale.${clean} Une coque renforcée, posée au chantier, l'évite.`);
+}
+
+// Faux certificat de visite (sim/survey.js) vers un port exigeant : risque d'être découvert, dit avant le contrat et le départ.
+export function certLine(ship, to) {
+  const r = certRisk(ship, to);
+  if (!r) return null;
+  return h('div.risk-line.warn-text', `🤫 Faux certificat : ${FLAGS[r.flag].name} contrôle les certificats de visite. Risque ${Math.round(r.odds * 100)} % d'être découvert : détention le temps d'une vraie visite au prix fort, amende de ${money(r.fine)} et confiance en baisse.`);
 }
 
 // Avis rapide d'un expert maritime sur un navire d'occasion (avant l'achat).

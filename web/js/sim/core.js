@@ -1,6 +1,6 @@
 // Fonctions communes à toute la simulation : comptabilité, nouvelles, flotte.
 import { PORTS, FLAGS } from '../data/ports.js';
-import { SHIP_TYPES, SHIP_NAMES } from '../data/ships.js';
+import { SHIP_TYPES, SHIP_NAMES, SURVEY } from '../data/ships.js';
 import { shipNamePool } from '../data/names.js';
 import { HOURS_PER_DAY } from './util.js';
 import { shipValue, aidOwed } from './economy.js';
@@ -52,7 +52,7 @@ export function lastTrip(state, ship) {
   return tr.length ? tr[tr.length - 1] : null;
 }
 // Emploi du temps, heure par heure.
-const STOPPED = new Set(['réparation', 'installation', 'détention', 'retenue', 'saisie', 'confisqué', 'otages', 'recrutement', 'réarmement']);
+const STOPPED = new Set(['réparation', 'installation', 'détention', 'retenue', 'saisie', 'confisqué', 'otages', 'recrutement', 'réarmement', 'visite', 'refonte']);
 export function activityOf(ship) {
   if (ship.status === 'laidup') return 'desarme';
   if (ship.hijacked || ship.seized) return 'immobile';
@@ -262,11 +262,21 @@ export function fleetName(state, owner, name, self = null) {
   return `${name} ${state.nextId}`;
 }
 
-export function createShip(state, rng, owner, typeId, { port, age = 0, condition = 100, name } = {}) {
+// Visite du chantier (sim/survey.js) : la prochaine échéance du calendrier (tous les SURVEY.every ans depuis la
+// construction), au plus tôt dans graceDays jours.
+export function firstSurveyDue(t, builtT, graceDays = 0) {
+  const Y = 365 * HOURS_PER_DAY, step = SURVEY.every * Y;
+  const mark = builtT + Math.max(1, Math.ceil((t - builtT) / step - 1e-6)) * step;
+  return Math.round(Math.max(mark, t + graceDays * HOURS_PER_DAY));
+}
+
+// grace : délai minimal avant la première visite du chantier (navire d'occasion, navire de départ).
+export function createShip(state, rng, owner, typeId, { port, age = 0, condition = 100, name, grace = 0 } = {}) {
   const T = SHIP_TYPES[typeId];
+  const builtT = Math.round(state.t - age * 365 * HOURS_PER_DAY);
   const ship = {
     id: state.nextId++, owner, type: typeId, name: name ? fleetName(state, owner, name) : pickShipName(state, rng, state.companies[owner]?.flag),
-    builtT: Math.round(state.t - age * 365 * HOURS_PER_DAY), condition,
+    builtT, condition,
     fuel: Math.round(T.tank * 0.4), status: 'port', port,
     busyUntil: 0, busyWhat: null, voyage: null, cargo: null, plan: null, pendingDelivery: null,
     earned: 0, spent: 0, log: [], boughtT: state.t, paid: null,
@@ -274,6 +284,7 @@ export function createShip(state, rng, owner, typeId, { port, age = 0, condition
     gen: 0, opts: [], warrantyUntil: 0, // course technologique (sim/tech.js) : génération, options, garantie
     orders: null, captainLimits: null, // ordres permanents (sim/orders.js) : ligne régulière ou capitaine libre
     lotBuy: null, // lot soldé à acheter à l'arrivée (sim/trade.js)
+    surveyDue: firstSurveyDue(state.t, builtT, grace), fakeCert: null, // visite du chantier (sim/survey.js), certificat de complaisance
   };
   // Équipement livré avec le navire (petits cargos : transpondeur « discret »), coupé à la livraison.
   if (T.stock) { ship.equipment = [...T.stock]; ship.equipOff = [...T.stock]; }

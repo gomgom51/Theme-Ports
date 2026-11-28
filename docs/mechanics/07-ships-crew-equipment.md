@@ -1,8 +1,8 @@
 # 07 · Ships, fleet, crew, equipment
 
-Files: `data/ships.js` (`SHIP_TYPES`, `CREW_LEVELS`, `CREW_DAY_COST`, `SHIP_NAMES`), `data/names.js` (names by language),
+Files: `data/ships.js` (`SHIP_TYPES`, `CREW_LEVELS`, `CREW_DAY_COST`, `SHIP_NAMES`, `SURVEY`), `data/names.js` (names by language),
 `game.refreshUsedMarket/makeListing/deliverOrder`, `actions.buyUsedShip/orderNewShip/sellShip/
-layUp/reactivate/setCrew/repair/renameShip`, `sim/crew.js`, `sim/equipment.js`, `data/equipment.js`,
+layUp/reactivate/setCrew/repair/survey/renameShip`, yard surveys `sim/survey.js`, `sim/crew.js`, `sim/equipment.js`, `data/equipment.js`,
 `data/sanctions.js` (`CONCEALMENT`), technology race `data/tech.js`, `sim/tech.js`, `ui/tech.js`. Ship sheet UI:
 `ui/panel-ship.js`, radar card `ui/radar.js`, pros and cons `ui/shiproles.js`.
 
@@ -211,6 +211,43 @@ insurance void below `SEAWORTHY` 40 at departure, value. Repair at a yard (`repa
 free during a new ship's first year (warranty), and ships of 2033 or later repair themselves up to 95 % (nanomachines).
 Thresholds have one definition each in `sim/incidents.js`: `inspectionThreshold`, `SLOW_BELOW` 50, `STORM_SINK_BELOW` 22
 (and `SEAWORTHY` from `insurance.js`).
+
+## Yard surveys and end-of-life refit (`sim/survey.js`, `SURVEY` in `data/ships.js`, owner's design 2026-11-28)
+
+Every 5 years from its build date a ship needs a yard survey (`ship.surveyDue`, set by `createShip` through
+`firstSurveyDue` in `core.js`: the next 5-year mark, at the earliest `grace` days away).
+- **Where and when**: any port with a repair yard (`repair ≥ 1`), from `SURVEY.early` (180) days before the date;
+  doing it early does not shift the calendar (`nextSurveyDue` = max(due, now) + 5 y). Action `actions.survey`, busy state
+  `'visite'` (stopped, `STOPPED` in `core.js`).
+- **Price**: a share of the new-ship price that rises with age (`SURVEY.share`: 0.5 % at 5 y, 1.2 % at 10, 2.2 % at 15,
+  3.5 % at 20, 5 % at 25, interpolated), times the yard's `REPAIR_FACTOR` and `repairIndex` (steel, yard load). Age is
+  "age at the due date, scaled to a 25-year life" (`surveyAge`), so the two vintage models (life 45) age slower. Days:
+  `4 + 0.5 × age` (× 0.8 at a level-3 yard): about one to two weeks. The shares are about a third of the first idea
+  (1 % … 10 %): starter ships are 22–26 years old and their survey would have cost nearly their price (rule 3).
+- **End of life** (scaled age ≥ `refitAge` 25, i.e. 25 years for most models): the survey becomes a **major refit**
+  (`refitDue`, busy `'refonte'`): `refit` 5 % + `refitStep` 1.5 % per 5 years beyond, plus the repairs up to
+  `refitTo` 90 % (`repairCost`), 30 days, only at a full yard (`repair ≥ 2`). The alternative is selling the ship (shown
+  next to it). The AI sells when the refit costs more than `AI_REFIT_MAX` (1.5) × the ship's value after it.
+- **Grace before the first date**: new builds 5 years; starter listings (`listing.for`) `graceStarter` 730 days (the seller
+  had it surveyed); other used ships and auctions `graceBuy` 45 days; saves from before v0.013 `graceSave` 180 days
+  (`fillDefaults`). `actions.listingGrace(l)` gives a listing's.
+- **Rule 1**: reminders in the important notifications at `SURVEY.alerts` 90 days (watch) and 30 days (urgent), then an
+  urgent "overdue" line (`surveyStage`); a header one-liner on the ship sheet, the date under Age on the sheet, a
+  "Visite du chantier" / "Grande refonte" section in the Port call tab (date, estimate, buttons when open), and the next
+  date and estimate on every broker card (orange under a year).
+- **Overdue**: shippers refuse the ship: `checkContract` returns `LATE_SURVEY` and `buyCargo` refuses (no contracts, no
+  trade, no bargain lots). Signed contracts and cargo already on board are honoured; the ship can sail empty to a yard.
+  Gangs do not care: parcels, dubious lots and dark jobs stay open (grey trade).
+- **Certificate of convenience** (`fakeQuote`, `actions.survey(…, { fake: true })`): in any port of an embargoed country,
+  no yard needed, one day, `SURVEY.fake.share` (a third) of the survey price (a refit "certified" this way repairs
+  nothing), virtue −3 (`'faux certificats'`) and `onDirty`. It counts as a survey (`surveyDue` moves on) but leaves
+  `ship.fakeCert {t, port, due, refit}` until a real survey. Every strict-flag call may find it (`certRisk` /
+  `certCheck` in `incidents.js`, `SURVEY.fake.odds` 15 % × `RISK.inspections`): detention while a real survey (or refit)
+  is done at `urgent` × 1.25 the price, fine `max(200 k, 10 × gt)`, trust −3 (`'détentions'`), stain; the detained ship
+  may still be sold (refund of the unused share, as for any detention). Shown before the contract and the departure
+  (`certLine` in `ui/risk.js`), on the ship sheet and in the notifications when bound for a strict port. AIs (only the
+  shadow leaning buys these) and standing orders avoid strict ports with a fake certificate (`strictRisk` = single hull or
+  fake certificate).
 
 **Gauges** (`ui/gauge.js`, owner's pick "option A"): the hull bar is marked with a notch at each threshold (red once
 crossed), its hatched end is the wear expected by arrival, and its caption names the next threshold (🏛 inspections,

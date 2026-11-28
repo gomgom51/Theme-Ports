@@ -1,7 +1,7 @@
 // Boucle de simulation : création d'une partie, avancée du temps heure par heure.
 import { portKind, winterKit, startPort, homeDaily, familyContract } from './home.js';
 import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
-import { SHIP_TYPES } from '../data/ships.js';
+import { SHIP_TYPES, SURVEY } from '../data/ships.js';
 import { GOODS, USEFUL_GOODS, isCleanGood } from '../data/goods.js';
 import { Rng, HOURS_PER_DAY, formatDate, dateOf, yearOf } from './util.js';
 import * as eco from './economy.js';
@@ -20,7 +20,8 @@ import { CANAL_NAMES } from './context.js';
 import { createPayment, resolution, collect, dailyReceivables } from './payments.js';
 import { noteDelivery, reportClient, clientsDaily, aiDenounces } from './clients.js';
 import { heldOnArrival, plotsDaily, aiPlots, hireLawyer } from './plots.js';
-import { rollIncident, incidentText, sinkChance, hullInsurance, inspection, hullCheck, SLOW_BELOW, STORM_SINK_BELOW } from './incidents.js';
+import { rollIncident, incidentText, sinkChance, hullInsurance, inspection, hullCheck, certCheck, SLOW_BELOW, STORM_SINK_BELOW } from './incidents.js';
+import { surveyQuote, surveyEstimate } from './survey.js';
 import { spill, isPolluting } from './pollution.js';
 import { taintShip, checkSanctions, contrabandOnArrival, refreshOffers } from './shady.js';
 import { equipMod, equipUpkeep, burnMod } from './equipment.js';
@@ -253,7 +254,7 @@ function portHour(state, ctx, rng, ship, notes) {
     if (what === 'déchargement' && ship.pendingDelivery) deliverContract(state, ship, rng, notes);
     // Cales vides dans un port louche sous embargo : les gangs peuvent proposer une affaire.
     if (what === 'déchargement' && darkPort(ship.port)) maybeDarkOffer(state, ctx, rng, ship, ship.port, notes, note);
-    if ((what === 'réparation' || what === 'détention') && ship.repairTo != null) { ship.condition = Math.max(ship.condition, ship.repairTo); ship.repairTo = null; }
+    if ((what === 'réparation' || what === 'détention' || what === 'refonte') && ship.repairTo != null) { ship.condition = Math.max(ship.condition, ship.repairTo); ship.repairTo = null; }
     // Navire retenu par les inspecteurs : la remise en état commence après le déchargement.
     if (ship.detention) { act.startBusy(state, ship, 'détention', ship.detention.hours); ship.detentionStart = state.t; ship.detention = null; return; }
     if (ship.heldBogus) { act.startBusy(state, ship, 'retenue', ship.heldBogus.hours); ship.lawyer = ship.heldBogus.lawyer; ship.heldBogus = null; return; }
@@ -267,7 +268,8 @@ function portHour(state, ctx, rng, ship, notes) {
       else note(state, notes, 'depart', ship, `Le ${ship.name} appareille.`);
       return;
     }
-    const labels = { chargement: 'a terminé son chargement', 'déchargement': 'a terminé son déchargement', 'réparation': 'est réparé', 'réarmement': 'est réarmé', 'détention': 'est remis en état et libéré par les inspecteurs', saisie: 'est libéré par la douane', installation: 'a son nouvel équipement', retenue: 'est enfin autorisé à repartir', otages: 'est libéré par ses ravisseurs', 'confisqué': 'est rendu par la justice', recrutement: 'a un nouvel équipage' };
+    const labels = { chargement: 'a terminé son chargement', 'déchargement': 'a terminé son déchargement', 'réparation': 'est réparé', 'réarmement': 'est réarmé', 'détention': 'est remis en état et libéré par les inspecteurs', saisie: 'est libéré par la douane', installation: 'a son nouvel équipement', retenue: 'est enfin autorisé à repartir', otages: 'est libéré par ses ravisseurs', 'confisqué': 'est rendu par la justice', recrutement: 'a un nouvel équipage', visite: 'a passé sa visite', refonte: 'sort de sa grande refonte' };
+    if (what === 'visite' && ship.fakeCert?.t >= state.t - SURVEY.fake.hours - 1) labels.visite = 'a ses nouveaux certificats';
     if (what !== 'chargement' && lotOnArrival(state, ctx, ship, notes)) return; // libéré : le lot soldé l'attendait
     familyContract(state, ctx, rng, ship); // famille d'abord : un contrat l'attend chez lui
     note(state, notes, 'idle', ship, `Le ${ship.name} ${labels[what] || 'est prêt'} à ${portName(ship.port)}.`);
@@ -521,6 +523,28 @@ function arrive(state, ctx, ship, notes, rng) {
     shipLog(state, ship, `Amende pour simple coque à ${portName(to)}`);
     news(state, `Le ${ship.name} (${company.name}), un pétrolier à simple coque, est verbalisé à ${portName(to)}.`, { company: company.id, kind: 'disaster' });
     note(state, notes, 'sanction', ship, `Contrôle à ${portName(to)} : le ${ship.name} est un pétrolier à simple coque. Amende de ${money(hull.fine)} et confiance en baisse. Une coque renforcée, posée au chantier, met fin à ces contrôles.`);
+  }
+  // Certificat de complaisance découvert : vraie visite imposée au prix fort, amende, confiance perdue (sim/survey.js).
+  const cert = rng && ship.busyWhat !== 'saisie' ? certCheck(rng, ship, to) : null;
+  if (cert) {
+    const real = { ...ship, surveyDue: ship.fakeCert.due };
+    const q = surveyQuote(state, real, to) || surveyEstimate(state, real);
+    const cost = Math.round(q.cost * SURVEY.fake.urgent / 1000) * 1000;
+    book(state, company, -cert.fine, 'sinistres', ship);
+    costStat(state, 'detentions', cert.fine);
+    book(state, company, -cost, 'reparations', ship);
+    changeTrust(company, cert.trust, 'détentions');
+    onStain(state, company);
+    ship.fakeCert = null;
+    if (q.refit) ship.repairTo = Math.max(ship.repairTo ?? 0, q.to);
+    const prevH = ship.detention?.hours || 0; // déjà retenu par une inspection : les deux à la suite
+    ship.detentionCost = (prevH ? ship.detentionCost || 0 : 0) + cost;
+    ship.detention = { hours: prevH + q.hours };
+    shipLog(state, ship, `Faux certificat découvert à ${portName(to)}`);
+    news(state, `Le ${ship.name} (${company.name}) est retenu à ${portName(to)} : son certificat de visite est un faux.`, { company: company.id, kind: 'disaster' });
+    const days = Math.round(q.hours / 24);
+    note(state, notes, 'detention', ship, q.refit ? `Le certificat de visite du ${ship.name} est un faux, découvert à ${portName(to)} : amende de ${money(cert.fine)} et vraie refonte imposée au prix fort (${money(cost)}, ${days} j).`
+      : `Le certificat de visite du ${ship.name} est un faux, découvert à ${portName(to)} : amende de ${money(cert.fine)} et vraie visite imposée au prix fort (${money(cost)}, ${days} j).`);
   }
   // Autorités achetées par un concurrent : le navire est retenu sans motif sérieux.
   const held = rng && !ship.detention && ship.busyWhat !== 'saisie' ? heldOnArrival(state, rng, ship, to) : null;

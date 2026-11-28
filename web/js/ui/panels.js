@@ -1,7 +1,8 @@
 // Panneaux : flotte, port, courtier, bureau, marchés, journal, aide.
 import { homeBonusBox } from './homebonus.js';
 import { homeKind, embargoedPort, setLender } from '../sim/home.js';
-import { SHADOW_LENDER } from '../sim/core.js';
+import { SHADOW_LENDER, firstSurveyDue } from '../sim/core.js';
+import { surveyEstimate, refitDue } from '../sim/survey.js';
 import { tr } from '../i18n.js';
 import { codexPanel } from './codex.js';
 import { jukeboxDialog } from './jukebox.js';
@@ -262,6 +263,15 @@ function compareSets(app, typeId, used) {
 }
 
 // Remise en état à 85 % à prévoir après l'achat (au prix d'un chantier courant).
+// Visite du chantier à prévoir (sim/survey.js) : la date et son prix, rouge sous un an.
+function listingSurvey(state, l) {
+  const builtT = state.t - l.age * 365 * 24;
+  const fake = { type: l.type, builtT, condition: l.condition, surveyDue: firstSurveyDue(state.t, builtT, act.listingGrace(l)), warrantyUntil: 0 };
+  const soon = fake.surveyDue - state.t < 365 * 24;
+  return h(`div.card-sub${soon ? '.warn-text' : '.muted'}`, { title: 'Visite du chantier : tous les cinq ans ; en fin de vie, une grande refonte. En retard, les chargeurs refusent le navire.' },
+    refitDue(fake) ? `🔧 Grande refonte avant le ${date(fake.surveyDue, true)} · ≈ ${money(surveyEstimate(state, fake).cost)}` : `🔧 Visite avant le ${date(fake.surveyDue, true)} · ≈ ${money(surveyEstimate(state, fake).cost)}`);
+}
+
 function repairsToExpect(state, l) {
   if (l.condition >= 84) return null;
   const T = SHIP_TYPES[l.type];
@@ -349,6 +359,7 @@ function usedTab(app) {
           h('div.card-sub', typeSpecs(T, l.gen ? { type: l.type, gen: l.gen, opts: [] } : null)),
           h('div.card-sub', [`${num1(l.age)} ans · état `, h('b', pct(l.condition)), ` · à ${portName(l.port)}`, l.port === company.homePort ? h('span.tag.good', 'votre port') : null]),
           h('div.card-sub', [surveyTag(state, look), repairsToExpect(state, l)]),
+          listingSurvey(state, l),
           bar(l.condition / 100, { good: 0.7, warn: 0.45 }),
           p.why,
           // Atouts et défauts : dans la fenêtre d'inspection seulement (choix du propriétaire, liste plus légère).
