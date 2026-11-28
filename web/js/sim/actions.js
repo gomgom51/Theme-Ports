@@ -470,18 +470,23 @@ export function notifyRivals(state, company, ship, text, newbuild) {
   (state.queuedNotes ??= []).push({ kind: 'rivalship', rival: company.id, color: company.color, shipId: ship.id, shipType: ship.type, newbuild, text });
 }
 
-export function newBuildPrice(state, company, typeId, yard) {
-  return eco.newShipPrice(state, typeId, company.flag) * YARDS[yard].factor;
+// Devis d'une commande : prix catalogue × coefficient du chantier, moins l'aide du pavillon (remboursable en
+// partie si le navire est revendu avant eco.NEWBUILD_AID.years ans).
+export function newBuildQuote(state, company, typeId, yard) {
+  const gross = eco.newShipPrice(state, typeId) * YARDS[yard].factor;
+  const aid = gross * (FLAGS[company.flag]?.subsidy || 0);
+  return { gross, aid, price: gross - aid };
 }
+export const newBuildPrice = (state, company, typeId, yard) => newBuildQuote(state, company, typeId, yard).price;
 
 export function orderNewShip(state, companyId, typeId, yard, name) {
   const company = state.companies[companyId];
   if (!YARDS[yard]) return fail('Chantier inconnu.');
-  const price = newBuildPrice(state, company, typeId, yard);
+  const { price, aid } = newBuildQuote(state, company, typeId, yard);
   if (price > company.cash) return fail(`Il faut ${money(price)} pour cette commande.`);
   company.cash -= price;
   const due = state.t + YARDS[yard].days * HOURS_PER_DAY;
-  state.orders.push({ id: state.nextId++, owner: companyId, type: typeId, yard, due, paid: price, name: name || null });
+  state.orders.push({ id: state.nextId++, owner: companyId, type: typeId, yard, due, paid: price, aid, name: name || null });
   news(state, `${company.name} commande un ${SHIP_TYPES[typeId].name.toLowerCase()} neuf à ${portName(yard)} (livraison le ${formatDate(due)}).`, { company: companyId, kind: 'fleet' });
   return { ok: true, due, price };
 }
@@ -501,7 +506,7 @@ export function sellShip(state, ctx, shipId) {
     refund = Math.round(ship.detentionCost * left);
     book(state, company, refund, 'reparations', ship);
   }
-  const price = eco.shipValue(state, ship) * 0.95;
+  const price = eco.salePrice(state, ship);
   company.cash += price;
   removeShip(state, ctx, ship, 'vendu', price);
   news(state, `${company.name} vend le ${ship.name} pour ${money(price)}.`, { company: company.id, kind: 'fleet' });

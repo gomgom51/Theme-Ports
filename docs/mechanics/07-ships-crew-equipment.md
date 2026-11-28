@@ -47,7 +47,8 @@ intended grey/black-trade tool. `darkCapable`: only ships with `divers` or `cont
 
 - Refreshed weekly; size ≥ 16 + companies. Type weight `price^-0.3` (vintage 0.7): more small ships.
   Port: any non-seasonal port serving the type. Age 2…life−4 (vintage 26–42), condition 45–96
-  (vintage 35–72). Price = `shipValue × U(0.92, 1.08)`, listing lasts 20–45 days.
+  (vintage 35–72). Price = `shipValue × U(LISTING_MARKUP 1.0, 1.1)`, never below the value (a listing under it
+  could be resold at once for a profit, and buying it raised net worth); listing lasts 20–45 days.
 - At game start each (start) home port gets a tired `caboteur` (22–26 y) and either a 1960s
   `cargo_ancien` (25 %), an old `petrolier_mr` (if the port has liquid terminals, 20 %), or a
   `polyvalent` — about 2.3 M$ and 4.5 M$.
@@ -65,12 +66,15 @@ compare with the same model new (used listings) or with one of the player's own 
 
 ## New builds (`YARDS`, `orderNewShip`)
 
-Price = `newShipPrice × yard factor` (flag `subsidy` off; e.g. CN 12 %, KR 10 %, JP 8 %). Paid up
-front, delivered after the yard delay with 60 % fuel; counts in net worth as `ordersValue` meanwhile.
+`newBuildQuote` = `newShipPrice × yard factor` (gross), minus the flag `subsidy` (aid; e.g. CN 12 %, KR 10 %, JP 8 %).
+Paid up front, delivered after the yard delay with 60 % fuel; counts in net worth as `ordersValue` meanwhile. The
+delivered ship keeps its yard factor in its value (`ship.yardK`) and carries its aid (`ship.aid`): sold within
+`NEWBUILD_AID.years` (5), it pays back the unexpired share (`aidOwed`), which is also deducted from the fleet value
+meanwhile. Shown in the Neuf tab's hint, the order window and the Vendre tab.
 
 ## Selling, lay-up, reactivation
 
-- Sell in port or laid up: `shipValue × 0.95`. A **detained** ship can be sold on the spot (unused
+- Sell in port or laid up: `salePrice` = `shipValue × 0.95` minus any new-build aid still owed. A **detained** ship can be sold on the spot (unused
   share of the forced repair refunded) — rule 2.
 - Lay up (empty holds): status `laidup`, crew × 0.2, opex × 0.3, no insurance change.
 - Reactivate: `20 000 + 3 × opex`, 48 h `réarmement`.

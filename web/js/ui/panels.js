@@ -290,16 +290,16 @@ function newTab(app) {
   const yard = app.form.yard || 'busan';
   const box = h('div');
   const F = FLAGS[company.flag];
-  box.append(h('p.hint', `Un navire neuf consomme moins, tombe rarement en panne et se revend bien. Livraison au chantier choisi.${F.subsidy ? ` Votre pavillon (${F.name}) subventionne ${pct(F.subsidy * 100)} du prix.` : ''}`));
+  box.append(h('p.hint', `Un navire neuf consomme moins, tombe rarement en panne et se revend bien. Livraison au chantier choisi.${F.subsidy ? ` Votre pavillon (${F.name}) paie ${pct(F.subsidy * 100)} du prix : revendu avant ${eco.NEWBUILD_AID.years} ans, le navire lui en rend une part.` : ''}`));
   box.append(h('div.chips', Object.entries(act.YARDS).map(([y, info]) => h('button.chip', {
     class: y === yard ? 'active' : '', onclick: () => { app.form.yard = y; app.refresh(); },
   }, `${portName(y)} · ${info.days} j`))));
   for (const [id, T] of Object.entries(SHIP_TYPES)) {
     if (T.vintage) continue; // plus construit
-    const price = act.newBuildPrice(state, company, id, yard);
+    const { price, aid } = act.newBuildQuote(state, company, id, yard);
     const look = { typeId: id, condition: 100, age: 0, name: '', color: company.color, logo: company.logo, laden: true, seed: id };
     const order = async () => {
-      const v = await inspectShip({ ...look, compare: compareSets(app, id, false), subtitle: `Neuf, aux couleurs de ${company.name} : ${money(price)} payés à la commande, livraison à ${portName(yard)} dans ${act.YARDS[yard].days} jours.`, buy: price <= company.cash ? { label: `Commander · ${money(price)}` } : null });
+      const v = await inspectShip({ ...look, compare: compareSets(app, id, false), subtitle: `Neuf, aux couleurs de ${company.name} : ${money(price)} payés à la commande, livraison à ${portName(yard)} dans ${act.YARDS[yard].days} jours.${aid ? ` L'aide de l'État (${money(aid)}) se rembourse en partie si vous le revendez avant ${eco.NEWBUILD_AID.years} ans.` : ''}`, buy: price <= company.cash ? { label: `Commander · ${money(price)}` } : null });
       if (v === 'buy') app.act(() => act.orderNewShip(state, company.id, id, yard), { sound: 'pay' });
     };
     box.append(h('div.card.with-art', { class: price > company.cash ? 'disabled' : '' }, [
@@ -325,11 +325,12 @@ function sellTab(app) {
   if (!ships.length) return h('p.muted', 'Aucun navire à vendre.');
   return h('div.list', ships.map((s) => {
     const can = (s.status === 'port' || s.status === 'laidup') && !s.busyWhat && !s.cargo;
-    const v = eco.shipValue(state, s) * 0.95;
+    const v = eco.salePrice(state, s), aid = eco.aidOwed(state, s);
     return h('div.card', { class: can ? '' : 'disabled' }, [
       h('div.card-main', [
         h('div.card-title', [h('span.nm', s.name), h('span.tag', SHIP_TYPES[s.type].name)]),
         h('div.card-sub', `${num1(eco.ageYears(state, s))} ans · état ${pct(s.condition)} · ${shipStatusText(state, ctx, s)}`),
+        aid > 0 ? h('div.card-sub.muted', `Aide de l'État à rembourser : ${money(aid)} (déjà déduite)`) : null,
         can ? null : h('div.card-why', 'Doit être à quai, inoccupé et vide.'),
       ]),
       h('div.card-side', [

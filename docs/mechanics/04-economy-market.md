@@ -65,9 +65,12 @@ HANDLING_COST $/t (paid by the trader on buy and sell): vrac 3, liquide 1.5, div
 
 ```
 shipValue = max(scrap, sound − 0.8 × repairsTo90)
-  sound   = price × 1e6 × max(0.06, (1 − age/life)^AGING.dep(0.75)) × shipIndex
+  sound   = price × 1e6 × max(0.06, (1 − age/life)^AGING.dep(0.75)) × shipIndex × yardK
   scrap   = price × 1e6 × 0.04 × shipIndex
-newShipPrice(type, flag) = price × 1e6 × √shipIndex × (1 − subsidy)    (× yard factor)
+  yardK   = the yard factor of a new build (1 for every other ship)
+newShipPrice(type) = price × 1e6 × shipIndex      (× yard factor, − flag aid: actions.newBuildQuote)
+aidOwed  = aid × max(0, 1 − age / NEWBUILD_AID.years(5))     (deducted from fleetValue, so from net worth and credit)
+salePrice = max(0, shipValue × 0.95 − aidOwed)
 burnPerDay  = burn × (speed/serviceSpeed)^3 × (1 + 0.006 age)          (× equipment 'burn')
 crewDayCost = crew × 140 × FLAGS.crew × CREW_LEVELS.wage
 opexDay     = opex × (1 + AGING.opex(0.015) × age)
@@ -77,7 +80,10 @@ wearPerHour = 0.0025 × (1 + age/15) condition points at sea
 upkeepPerSeaDay = wear × 24 × price × 1e6 × 0.0011 × 1.17 × repairIndex   (estimate only)
 ```
 
-Used ship sale = `shipValue × 0.95`; bank seizure = × 0.75.
+Ship sale = `salePrice` (every "Vendre" button reads it); bank seizure = `shipValue × 0.75`.
+A new build costs the same index as the value it is delivered at, and keeps its yard's factor in its value: with
+`√shipIndex` and the flag aid not paid back, ordering and reselling on delivery made +17 % with no risk
+(playtest 2026-11-28).
 
 ## Handling time
 

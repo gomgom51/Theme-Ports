@@ -195,17 +195,28 @@ export function shipValue(state, ship) {
   const T = SHIP_TYPES[ship.type];
   const age = ageYears(state, ship);
   const dep = Math.max(0.06, Math.pow(Math.max(0, 1 - age / T.life), TUNING.dep));
-  const sound = T.price * 1e6 * dep * state.market.shipIndex; // en bon état
+  // En bon état ; un navire neuf garde la cote de son chantier (yardK : bon marché à Shanghai, cher à Rotterdam).
+  const sound = T.price * 1e6 * dep * state.market.shipIndex * (ship.yardK ?? 1);
   // L'acheteur déduit les réparations à prévoir : elles dépendent de la taille du
   // navire, pas de sa valeur, et peuvent dépasser ce que vaut une vieille coque.
   const repairs = Math.max(0, 90 - ship.condition) * T.price * 1e6 * 0.0011 * (1 + (100 - ship.condition) / 120);
   const scrap = T.price * 1e6 * 0.04 * state.market.shipIndex; // valeur à la démolition
   return Math.max(scrap, sound - repairs * 0.8);
 }
-export function newShipPrice(state, typeId, flag) {
-  const T = SHIP_TYPES[typeId];
-  return T.price * 1e6 * Math.sqrt(state.market.shipIndex) * (1 - (FLAGS[flag]?.subsidy || 0));
+// Prix catalogue d'un navire neuf, avant chantier et aide du pavillon : le même indice que la cote, sinon
+// un navire livré vaut plus qu'il n'a coûté dès que l'indice dépasse 1 (commander puis revendre sans risque).
+export function newShipPrice(state, typeId) {
+  return SHIP_TYPES[typeId].price * 1e6 * state.market.shipIndex;
 }
+// Aide du pavillon aux navires neufs (FLAGS.subsidy) : elle baisse le prix payé, mais le navire revendu avant
+// `years` ans en rend une part (au prorata du temps restant). Sans cela, commander puis revendre à la livraison
+// rapportait 17 % sans risque (playtest du 28 novembre 2026).
+export const NEWBUILD_AID = { years: 5 };
+export const aidOwed = (state, ship) => (ship.aid || 0) * Math.max(0, 1 - ageYears(state, ship) / NEWBUILD_AID.years);
+// Ce que le courtier paie pour un navire : 95 % de sa cote, moins l'aide encore due (actions.sellShip et
+// tous les boutons « Vendre » lisent ce chiffre).
+const SALE_SHARE = 0.95;
+export const salePrice = (state, ship) => Math.max(0, shipValue(state, ship) * SALE_SHARE - aidOwed(state, ship));
 
 // Un vieux navire consomme plus (coque encrassée, moteur fatigué) et coûte plus
 // cher à entretenir. `age` en années (0 pour un navire neuf ou une estimation).

@@ -117,12 +117,15 @@ export function newGame(opts, ctx) {
 }
 
 // ---------- Marché de l'occasion ----------
+// Prix d'une annonce d'occasion, en part de la cote : jamais en dessous (une annonce sous la cote se revendait
+// aussitôt avec bénéfice, et l'achat faisait monter la valeur nette : playtest du 28 novembre 2026).
+const LISTING_MARKUP = [1.0, 1.1];
 function makeListing(state, rng, port, typeId, ageRange, condRange) {
   const T = SHIP_TYPES[typeId];
   const age = rng.range(...ageRange);
   const condition = Math.round(rng.range(...condRange));
   const fake = { type: typeId, builtT: state.t - age * 365 * D, condition };
-  const price = Math.round((eco.shipValue(state, fake) * rng.range(0.92, 1.08)) / 10000) * 10000;
+  const price = Math.round((eco.shipValue(state, fake) * rng.range(...LISTING_MARKUP)) / 10000) * 10000;
   return {
     id: state.nextId++, type: typeId, age: Math.round(age * 10) / 10, condition, port, price,
     name: pickShipName(state, rng), until: state.t + rng.int(20, 45) * D,
@@ -609,6 +612,8 @@ function deliverOrder(state, rng, order, notes) {
   if (company.bankrupt) return;
   const ship = createShip(state, rng, order.owner, order.type, { port: order.yard, name: order.name || undefined });
   ship.paid = order.paid;
+  ship.yardK = act.YARDS[order.yard]?.factor ?? 1; // la cote garde le coefficient du chantier
+  ship.aid = order.aid || 0; // aide du pavillon, remboursée en partie si revendu avant eco.NEWBUILD_AID.years ans
   winterKit(company, ship); // port d'hiver : classe glace offerte
   ship.fuel = SHIP_TYPES[order.type].tank * 0.6;
   shipLog(state, ship, `Livré neuf par le chantier de ${portName(order.yard)}`);

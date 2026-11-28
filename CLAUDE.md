@@ -230,7 +230,10 @@ year 9–10, no victory path dominating; 10-year runs: all AIs survive.
 
 - Lessons: used-ship prices must follow earning power (slow `AGING.dep`),
   otherwise cheap old hulls give runaway returns; the AI must price expected
-  embargo fines (it now does, `embargoCost` in `ai.js`) or it bleeds billions.
+  embargo fines (it now does, `embargoCost` in `ai.js`) or it bleeds billions. No ship may be worth more than it
+  costs the moment it is bought (playtest 2026-11-28): a new build is priced on the same `shipIndex` as its value,
+  keeps its yard factor, and pays its flag aid back if sold within `NEWBUILD_AID.years`; a used listing never sits
+  below its value (`LISTING_MARKUP` in `game.js`).
 
 ## Conventions
 

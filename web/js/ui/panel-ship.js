@@ -773,9 +773,9 @@ function portCallTab(app, ship) {
         app.act(() => act.layUp(state, ship.id));
       } }, 'Désarmer'),
       h('button.chip.danger', { disabled: !!ship.cargo, onclick: async () => {
-        const v = eco.shipValue(state, ship) * 0.95;
+        const v = eco.salePrice(state, ship);
         if (await confirmBox(`Vendre le ${ship.name} ?`, `Le courtier en offre ${money(v)}.`, 'Vendre')) app.act(() => act.sellShip(state, ctx, ship.id), { close: true });
-      } }, `Vendre (${money(eco.shipValue(state, ship) * 0.95)})`),
+      } }, `Vendre (${money(eco.salePrice(state, ship))})`),
     ]));
   }
   return box;
@@ -789,7 +789,7 @@ function laidUpTab(app, ship) {
     h('div.chips', [
       h('button.chip', { onclick: () => app.act(() => act.reactivate(state, ship.id)) }, `Réarmer (${money(20000 + T.opex * 3)}, 2 jours)`),
       h('button.chip.danger', { onclick: async () => {
-        const v = eco.shipValue(state, ship) * 0.95;
+        const v = eco.salePrice(state, ship);
         if (await confirmBox(`Vendre le ${ship.name} ?`, `Le courtier en offre ${money(v)}.`, 'Vendre')) app.act(() => act.sellShip(state, ctx, ship.id), { close: true });
       } }, 'Vendre'),
     ]),
@@ -804,7 +804,7 @@ function busyTab(app, ship) {
   if (ship.busyWhat === 'détention') {
     // Le joueur garde la main : réparer comme l'exigent les inspecteurs, ou vendre le navire en l'état.
     const refund = ship.detentionCost ? ship.detentionCost * left / Math.max(1, ship.busyUntil - (ship.detentionStart ?? state.t)) : 0;
-    const value = eco.shipValue(state, ship) * 0.95;
+    const value = eco.salePrice(state, ship);
     box.append(h('p.hint', `Les inspecteurs exigent une remise en état avant de laisser repartir le ${ship.name}. Vous pouvez aussi le vendre en l'état : la part des réparations pas encore faite (${money(refund)}) vous est remboursée.`));
     box.append(h('div.chips', [h('button.chip.danger', { disabled: !!ship.cargo, onclick: async () => {
       if (await confirmBox(`Vendre le ${ship.name} en l'état ?`, `Le courtier en offre ${money(value)}, plus ${money(refund)} de réparations remboursées.`, 'Vendre')) app.act(() => act.sellShip(state, ctx, ship.id), { close: true });
