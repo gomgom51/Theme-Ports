@@ -30,30 +30,38 @@ const recentlyBlocked = (state, e) => {
   return Object.entries(EVENT_MEMORY.against).some(([id, list]) => list.includes(e.id) && state.t - (last[id] ?? -1e9) < EVENT_MEMORY.opposite * D);
 };
 
-// Chaque événement modifie l'économie ; certains durent (canal fermé, grève).
+// Chaque événement modifie l'économie ; certains durent (canal fermé, grève). run rend son titre, son texte
+// et `you` : ce qu'il change pour un armateur (« Pour vous : … », règle n° 1 : bon ou mauvais pour qui ?).
+// `after` : la fin de l'histoire, annoncée dans les nouvelles quelques semaines plus tard (une tension finit
+// par retomber, une panne par être réparée) ; elle dit ce que fait déjà le marché, qui revient peu à peu à la
+// normale. `asks` : les opportunités qu'il amène (une pénurie : des appels d'offres ; un surplus : des lots),
+// dans la limite des opportunités ouvertes (trade.js OPPS).
 export const EVENTS = [
   {
     id: 'petrole_hausse', weight: 3,
     run(state, rng) {
       const f = rng.range(1.2, 1.45);
       state.market.world.brut *= f; state.market.world.raffines *= 1 + (f - 1) * 0.85;
-      return { title: 'Le pétrole s\'envole', text: `Tensions au Moyen-Orient : le baril prend ${Math.round((f - 1) * 100)} %. Le fuel suit.` };
+      return { title: 'Le pétrole s\'envole', text: `Tensions au Moyen-Orient : le baril prend ${Math.round((f - 1) * 100)} %. Le fuel suit.`, you: 'le plein coûte plus cher (ralentir économise) ; le pétrole déjà à bord se revend mieux.' };
     },
+    after: { days: [30, 60], text: 'Le calme revient au Moyen-Orient : le marché pétrolier se détend.' },
   },
   {
     id: 'petrole_baisse', weight: 3,
     run(state, rng) {
       const f = rng.range(0.7, 0.85);
       state.market.world.brut *= f; state.market.world.raffines *= 1 - (1 - f) * 0.85;
-      return { title: 'Surproduction pétrolière', text: `Les producteurs ouvrent les vannes : le baril perd ${Math.round((1 - f) * 100)} %.` };
+      return { title: 'Surproduction pétrolière', text: `Les producteurs ouvrent les vannes : le baril perd ${Math.round((1 - f) * 100)} %.`, you: 'le plein coûte moins cher ; le pétrole s\'achète moins cher, mais celui qui est à bord se revend moins bien.' };
     },
   },
   {
     id: 'raffinerie', weight: 2,
     run(state, rng) {
       state.market.fuelPremium *= rng.range(1.12, 1.25);
-      return { title: 'Panne de raffineries', text: 'Plusieurs raffineries à l\'arrêt : le fuel marine se raréfie et son prix grimpe.' };
+      return { title: 'Panne de raffineries', text: 'Plusieurs raffineries à l\'arrêt : le fuel marine se raréfie et son prix grimpe.', you: 'le plein coûte plus cher pendant quelques semaines : ralentir économise du carburant.' };
     },
+    after: { days: [14, 30], text: 'Les raffineries en panne redémarrent : le prix du fuel marine se détend peu à peu.' },
+    asks: [{ kind: 'tender', good: 'raffines', n: 1, why: 'les raffineries en panne ont vidé les cuves', thanks: 'les cuves se remplissent de nouveau' }],
   },
   {
     // Crise mondiale du raffinage : pendant deux à quatre semaines, plus aucun contrat ni appel d'offres
@@ -67,7 +75,7 @@ export const EVENTS = [
       state.oilCrisis = { since: state.t, until };
       state.market.fuelPremium *= rng.range(1.08, 1.15);
       state.contracts = state.contracts.filter((c) => c.takenBy !== null || !OIL_GOODS.includes(c.good) || c.embargo);
-      return { title: 'Crise mondiale du raffinage', text: `Pannes et accidents en série : les raffineries sont à l'arrêt. Plus aucun contrat de pétrole brut ni de produits raffinés hors des pays sous embargo jusqu'au ${formatDate(until, true)}. Les contrats déjà signés sont honorés ; le fuel marine renchérit.` };
+      return { title: 'Crise mondiale du raffinage', text: `Pannes et accidents en série : les raffineries sont à l'arrêt. Plus aucun contrat de pétrole brut ni de produits raffinés hors des pays sous embargo jusqu'au ${formatDate(until, true)}. Les contrats déjà signés sont honorés ; le fuel marine renchérit.`, you: 'vos pétroliers ne trouvent plus de contrat de pétrole hors des pays sous embargo : les désarmer, attendre la fin de la crise, ou tenter les pays sous embargo.' };
     },
   },
   {
@@ -77,23 +85,27 @@ export const EVENTS = [
       state.market.world.cereales *= rng.range(0.8, 0.9);
       state.market.freight.vrac *= rng.range(1.1, 1.22);
       for (const p of PORT_IDS) if (PORTS[p].exp.cereales) state.ports[p].cereales.stock *= 1.5;
-      return { title: 'Récolte record', text: `Moisson exceptionnelle ${where} : les céréales baissent, les vraquiers sont très demandés.` };
+      return { title: 'Récolte record', text: `Moisson exceptionnelle ${where} : les céréales baissent, les vraquiers sont très demandés.`, you: 'fret vrac mieux payé ; les céréales s\'achètent moins cher, mais se revendent moins cher aussi.' };
     },
+    asks: [{ kind: 'lot', good: 'cereales', n: 2, story: 'recolte' }],
   },
   {
     id: 'secheresse', weight: 2,
     run(state, rng) {
       state.market.world.cereales *= rng.range(1.15, 1.35);
       state.market.freight.vrac *= rng.range(0.88, 0.95);
-      return { title: 'Sécheresse', text: 'Mauvaises récoltes dans plusieurs pays : le prix des céréales grimpe.' };
+      return { title: 'Sécheresse', text: 'Mauvaises récoltes dans plusieurs pays : le prix des céréales grimpe.', you: 'les céréales à bord se revendent plus cher, mais en acheter coûte plus ; le fret vrac paie un peu moins.' };
     },
+    after: { days: [60, 120], text: 'Les pluies sont revenues : les prochaines récoltes de céréales s\'annoncent normales.' },
+    // Pénurie : des villes lancent des appels d'offres de céréales (dans la limite des opportunités ouvertes).
+    asks: [{ kind: 'tender', good: 'cereales', n: 2, why: 'la sécheresse a vidé les silos', thanks: 'la ville a de nouveau de quoi faire du pain', need: true }],
   },
   {
     id: 'chine_relance', weight: 2,
     run(state, rng) {
       state.market.world.minerai *= rng.range(1.12, 1.3); state.market.world.charbon *= rng.range(1.08, 1.2);
       state.market.freight.vrac *= rng.range(1.12, 1.3);
-      return { title: 'Plan de relance en Asie', text: 'Les aciéries tournent à plein : minerai, charbon et fret vrac s\'envolent.' };
+      return { title: 'Plan de relance en Asie', text: 'Les aciéries tournent à plein : minerai, charbon et fret vrac s\'envolent.', you: 'fret vrac bien mieux payé ; le minerai et le charbon à bord se revendent plus cher.' };
     },
   },
   {
@@ -101,22 +113,24 @@ export const EVENTS = [
     run(state, rng) {
       state.market.world.minerai *= rng.range(0.75, 0.88); state.market.world.charbon *= rng.range(0.82, 0.92);
       state.market.freight.vrac *= rng.range(0.8, 0.9);
-      return { title: 'Ralentissement industriel', text: 'La demande d\'acier recule : le minerai et le fret vrac baissent.' };
+      return { title: 'Ralentissement industriel', text: 'La demande d\'acier recule : le minerai et le fret vrac baissent.', you: 'fret vrac moins payé ; le minerai et le charbon valent moins.' };
     },
   },
   {
     id: 'acier', weight: 2,
     run(state, rng) {
       state.market.world.acier *= rng.range(1.15, 1.3);
-      return { title: 'Flambée de l\'acier', text: 'L\'acier coûte plus cher : les réparations navales aussi.' };
+      return { title: 'Flambée de l\'acier', text: 'L\'acier coûte plus cher : les réparations navales aussi.', you: 'réparer coûte plus cher ; l\'acier à bord se revend mieux.' };
     },
+    after: { days: [45, 90], text: 'Le prix de l\'acier se stabilise : les chantiers retrouvent leurs tarifs habituels.' },
+    asks: [{ kind: 'tender', good: 'acier', n: 1, why: 'l\'acier manque sur les chantiers', thanks: 'les chantiers ont de nouveau leur acier' }],
   },
   {
     id: 'boom_conteneurs', weight: 2,
     run(state, rng) {
       state.market.freight.conteneurs *= rng.range(1.2, 1.45);
       state.market.freight.divers *= rng.range(1.05, 1.15);
-      return { title: 'Ruée sur les conteneurs', text: 'La consommation repart : les taux de fret conteneurs explosent.' };
+      return { title: 'Ruée sur les conteneurs', text: 'La consommation repart : les taux de fret conteneurs explosent.', you: 'porte-conteneurs bien mieux payés, cargos un peu mieux.' };
     },
   },
   {
@@ -126,7 +140,7 @@ export const EVENTS = [
       state.market.cycle -= rng.range(0.15, 0.25);
       state.market.shipIndex *= 0.9;
       state.market.world.manufactures *= 0.92; state.market.world.machines *= 0.92;
-      return { title: 'Récession mondiale', text: 'Le commerce mondial recule : fret en baisse, navires d\'occasion moins chers.' };
+      return { title: 'Récession mondiale', text: 'Le commerce mondial recule : fret en baisse, navires d\'occasion moins chers.', you: 'fret moins payé partout, mais les navires coûtent moins cher : un moment pour acheter.' };
     },
   },
   {
@@ -134,14 +148,14 @@ export const EVENTS = [
     run(state, rng) {
       state.market.cycle -= rng.range(0.15, 0.3);
       state.market.shipIndex *= 0.93;
-      return { title: 'Trop de navires', text: 'Les chantiers livrent à tour de bras : la flotte mondiale dépasse la demande, les taux de fret vont plonger pour longtemps.' };
+      return { title: 'Trop de navires', text: 'Les chantiers livrent à tour de bras : la flotte mondiale dépasse la demande, les taux de fret vont plonger pour longtemps.', you: 'le fret va baisser pendant des mois ; les navires coûtent moins cher.' };
     },
   },
   {
     id: 'reprise', weight: 1,
     run(state, rng) {
       state.market.cycle += rng.range(0.15, 0.3);
-      return { title: 'Reprise du commerce mondial', text: 'Les commandes affluent et les navires manquent : les taux de fret repartent à la hausse.' };
+      return { title: 'Reprise du commerce mondial', text: 'Les commandes affluent et les navires manquent : les taux de fret repartent à la hausse.', you: 'le fret remonte : le moment de réarmer les navires désarmés.' };
     },
   },
   {
@@ -149,10 +163,11 @@ export const EVENTS = [
     possible: (state) => !state.canals.suez?.closed,
     run(state, rng) {
       const days = rng.int(6, 28);
-      state.canals.suez = { closed: true, until: state.t + days * D };
+      const why = rng.pick(Object.keys(SUEZ_CAUSES));
+      state.canals.suez = { closed: true, until: state.t + days * D, why }; // la réouverture finira la même histoire
       state.market.freight.liquide *= 1.12; state.market.freight.conteneurs *= 1.1;
-      const cause = rng.pick(['un porte-conteneurs échoué en travers du chenal', 'des tensions militaires en mer Rouge', 'un accident dans le chenal']);
-      return { title: 'Canal de Suez fermé', text: `Le canal de Suez est fermé pour environ ${days} jours (${cause}). Les navires qui l'atteignent devront attendre, les autres passeront par le cap de Bonne-Espérance.`, variant: /militaires/.test(cause) ? 'tension' : null };
+      const cause = SUEZ_CAUSES[why][0];
+      return { title: 'Canal de Suez fermé', text: `Le canal de Suez est fermé pour environ ${days} jours (${cause}). Les navires qui l'atteignent devront attendre, les autres passeront par le cap de Bonne-Espérance.`, variant: why === 'tensions' ? 'tension' : null, you: 'vos navires pour Suez attendent ou font le tour par le Cap (plus long, plus de carburant) ; fret pétrolier et conteneurs un peu mieux payé.' };
     },
   },
   {
@@ -162,7 +177,7 @@ export const EVENTS = [
       const days = rng.int(30, 90);
       const limit = rng.pick([10.5, 11, 11.5, 12]);
       state.canals.panama = { draftLimit: limit, until: state.t + days * D };
-      return { title: 'Sécheresse à Panama', text: `Le lac Gatún est trop bas : le canal de Panama n'accepte plus que les navires de moins de ${String(limit).replace('.', ',')} m de tirant d'eau pendant environ ${days} jours.` };
+      return { title: 'Sécheresse à Panama', text: `Le lac Gatún est trop bas : le canal de Panama n'accepte plus que les navires de moins de ${String(limit).replace('.', ',')} m de tirant d'eau pendant environ ${days} jours.`, you: `vos navires de plus de ${String(limit).replace('.', ',')} m de tirant d'eau font le détour par le cap Horn ou par Suez.` };
     },
   },
   {
@@ -171,19 +186,30 @@ export const EVENTS = [
       const p = rng.pick(PORT_IDS.filter((x) => !(state.strikes[x] > state.t)));
       const days = rng.int(4, 14);
       state.strikes[p] = state.t + days * D;
-      return { title: `Grève à ${portName(p)}`, text: `Les dockers de ${portName(p)} sont en grève pour environ ${days} jours : chargements et déchargements suspendus.` };
+      return { title: `Grève à ${portName(p)}`, text: `Les dockers de ${portName(p)} sont en grève pour environ ${days} jours : chargements et déchargements suspendus.`, you: `rien ne se charge ni ne se décharge à ${portName(p)} : évitez d'y aller, ou attendez à quai.` };
     },
   },
 ];
 
-export function dailyEvents(state, rng) {
+// Fermeture du canal de Suez : la cause annoncée, puis la réouverture qui va avec.
+const SUEZ_CAUSES = {
+  echoue: ['un porte-conteneurs échoué en travers du chenal', 'Le porte-conteneurs échoué a été dégagé : le canal de Suez est rouvert à la navigation.'],
+  tensions: ['des tensions militaires en mer Rouge', 'Les tensions en mer Rouge retombent : le canal de Suez est rouvert à la navigation.'],
+  accident: ['un accident dans le chenal', 'Le chenal est dégagé après l\'accident : le canal de Suez est rouvert à la navigation.'],
+};
+
+// spawn(asks) : les opportunités qu'un événement amène (trade.js eventOpps), rend leurs ports.
+export function dailyEvents(state, rng, spawn = null) {
   // Fin des événements durables.
   for (const [c, ev] of Object.entries(state.canals)) {
     if (ev && ev.until <= state.t) {
       delete state.canals[c];
-      news(state, c === 'suez' ? 'Le canal de Suez est rouvert à la navigation.' : 'Le canal de Panama retrouve son tirant d\'eau normal.', { kind: 'event' });
+      news(state, c === 'suez' ? SUEZ_CAUSES[ev.why]?.[1] || 'Le canal de Suez est rouvert à la navigation.' : 'Les pluies ont remonté le lac Gatún : le canal de Panama retrouve son tirant d\'eau normal.', { kind: 'event' });
     }
   }
+  // Fins d'histoires annoncées (`after` des événements).
+  for (const f of (state.followUps || []).filter((x) => x.t <= state.t)) news(state, f.text, { kind: 'event' });
+  state.followUps = (state.followUps || []).filter((x) => x.t > state.t);
   for (const [p, until] of Object.entries(state.strikes)) {
     if (until <= state.t) { delete state.strikes[p]; news(state, `Fin de la grève à ${portName(p)}.`, { kind: 'event' }); }
   }
@@ -199,9 +225,13 @@ export function dailyEvents(state, rng) {
     const ev = rng.weighted(list.map((e) => [e, e.weight]));
     const r = ev.run(state, rng);
     (state.lastEvents ??= {})[ev.id] = state.t;
+    // « Pour vous » : ce que l'événement change pour un armateur, et les opportunités qu'il amène.
+    const ports = ev.asks && spawn ? spawn(ev.asks) : [];
+    if (ports.length) r.you = `${r.you} ${ev.asks[0].kind === 'tender' ? `Appels d'offres : ${ports.map(portName).join(', ')}.` : `Lots soldés : ${ports.map(portName).join(', ')}.`}`;
+    if (ev.after) state.followUps.push({ t: Math.round(state.t + rng.int(ev.after.days[0], ev.after.days[1]) * D), text: ev.after.text });
     for (const h of HOLD_TYPES) state.market.freight[h] = clamp(state.market.freight[h], FREIGHT_MIN, FREIGHT_MAX);
     state.market.cycle = clamp(state.market.cycle, -0.45, 0.45);
-    news(state, `${r.title} — ${r.text}`, { kind: 'event' });
+    news(state, r.you ? `${r.title} — ${r.text} Pour vous : ${r.you}` : `${r.title} — ${r.text}`, { kind: 'event' });
     return { ...r, id: ev.id }; // l'identifiant choisit l'illustration de l'événement
   }
   return null;
