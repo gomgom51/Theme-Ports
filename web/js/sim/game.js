@@ -91,7 +91,7 @@ export function newGame(opts, ctx) {
       id: i, name: c.name, captain: c.captain || '', color: c.color || COMPANY_COLORS[i], logo: c.logo || COMPANY_LOGOS[i], human: !!c.human,
       homePort: c.homePort, flag, cash: diff.cash, debt: 0,
       reputation: Math.round(FLAGS[flag].rating * 0.5 + 25), confidence: Math.round(FLAGS[flag].rating * 0.5 + 25), virtue: Math.round(FLAGS[flag].rating * 0.5 + 25),
-      portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, lowCashDays: 0,
+      portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, lowCashDays: 0, brokerAlerts: [],
       month: emptyBook(), lastMonth: emptyBook(), total: emptyBook(), history: [],
       // Certaines compagnies de l'ordinateur sont « audacieuses » : elles prennent des colis discrets.
       ai: c.human ? null : { skill: diff.aiSkill, nextFleet: rng.int(1, 5) * D, daring: leaning === 'ombre' || (leaning !== 'vertueux' && rng.chance(0.5)), leaning },
@@ -132,21 +132,26 @@ function makeListing(state, rng, port, typeId, ageRange, condRange) {
   };
 }
 
-function refreshUsedMarket(state, rng, initial = false) {
+// Annonces de départ : réservées un mois à la compagnie du port d'attache (actions.listingOpen).
+const STARTER_DAYS = 30;
+
+function refreshUsedMarket(state, rng, initial = false, notes = null) {
   state.used = state.used.filter((l) => l.until > state.t);
+  const firstNew = state.nextId;
   if (initial) {
     // De quoi démarrer dans chaque port d'attache : un caboteur fatigué et un cargo plus grand.
     for (const c of state.companies) {
       // (des coques en fin de carrière : à peu près 2,3 M$ et 4,5 M$, à la portée d'un débutant)
       const home = startPort(c.homePort); // port saisonnier, gelé en janvier : au port ouvert le plus proche
-      state.used.push(makeListing(state, rng, home, 'caboteur', [22, 26], [62, 78]));
+      const starter = (l) => state.used.push(Object.assign(l, { for: c.id, forUntil: state.t + STARTER_DAYS * D, until: Math.max(l.until, state.t + STARTER_DAYS * D) }));
+      starter(makeListing(state, rng, home, 'caboteur', [22, 26], [62, 78]));
       const r = rng.next();
       if (r < 0.25) {
         // Un vieux cargo des années 60 : presque donné, mais assoiffé.
-        state.used.push(makeListing(state, rng, home, 'cargo_ancien', [38, 43], [52, 68]));
+        starter(makeListing(state, rng, home, 'cargo_ancien', [38, 43], [52, 68]));
       } else {
         const second = PORTS[home].terminals.includes('liquide') && r < 0.45 ? 'petrolier_mr' : 'polyvalent';
-        state.used.push(makeListing(state, rng, home, second, second === 'petrolier_mr' ? [22.5, 24] : [23, 26], [58, 75]));
+        starter(makeListing(state, rng, home, second, second === 'petrolier_mr' ? [22.5, 24] : [23, 26], [58, 75]));
       }
     }
   }
@@ -158,6 +163,21 @@ function refreshUsedMarket(state, rng, initial = false) {
     const ports = PORT_IDS.filter((p) => eco.servesType(p, typeId) && !isSeasonal(p)); // pas de navire à vendre dans les glaces
     if (T.vintage) state.used.push(makeListing(state, rng, rng.pick(ports), typeId, [26, 42], [35, 72]));
     else state.used.push(makeListing(state, rng, rng.pick(ports), typeId, [2, T.life - 4], [45, 96]));
+  }
+  if (notes) alertBroker(state, notes, state.used.filter((l) => l.id >= firstNew));
+}
+
+// Alertes du courtier (actions.addBrokerAlert) : une notification par compagnie quand de nouvelles
+// annonces correspondent ; « Voir » ouvre le courtier sur la première.
+function alertBroker(state, notes, fresh) {
+  for (const c of state.companies) {
+    if (!c.human || c.bankrupt || !c.brokerAlerts.length) continue;
+    const hits = fresh.filter((l) => act.listingOpen(state, l, c.id) && c.brokerAlerts.some((a) => act.matchesAlert(a, l)));
+    if (!hits.length) continue;
+    const l = hits[0], T = SHIP_TYPES[l.type];
+    notes.push({ kind: 'broker', company: c.id, listingId: l.id, text: hits.length > 1
+      ? `Alerte courtier : ${hits.length} navires trouvés, dont un ${T.name.toLowerCase()} à ${portName(l.port)} pour ${money(l.price)}.`
+      : `Alerte courtier : un ${T.name.toLowerCase()} à ${portName(l.port)} pour ${money(l.price)}.` });
   }
 }
 
@@ -670,7 +690,7 @@ function daily(state, ctx, rng, notes) {
   }
 
   const day = state.t / D;
-  if (day % 7 === 0) { refreshUsedMarket(state, rng); recordHistory(state); }
+  if (day % 7 === 0) { refreshUsedMarket(state, rng, false, notes); recordHistory(state); }
   const d = dateOf(state.t);
   if (d.getUTCDate() === 1) monthly(state, notes);
   levelsDaily(state, notes); // maturité des compagnies (niveaux acquis)

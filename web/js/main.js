@@ -710,6 +710,12 @@ function handleNotes(notes) {
       else popup(decide);
       continue;
     }
+    // Alerte du courtier : « Voir » ouvre l'onglet Occasion sur l'annonce trouvée.
+    if (n.kind === 'broker') {
+      const cid = n.company;
+      toast(`🔔 ${prefixOf(n)}${n.text}`, { timeout: 15000, action: 'Voir', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('broker', null, 'occasion', { focus: `listing-${n.listingId}` }); } });
+      continue;
+    }
     if (n.kind === 'aftermath') { toast(`📰 ${prefixOf(n)}${n.text} ${n.hint}`, { kind: 'bad', timeout: 16000 }); continue; }
     if (n.kind === 'charity') { app.audio.play('cash'); if (scenes) playScene('charity', sceneOpts(n)); else toast(prefixOf(n) + n.text, { kind: 'money', timeout: 9000 }); continue; }
     if (n.kind === 'icecaught') {

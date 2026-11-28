@@ -437,7 +437,7 @@ export function aiDaily(state, ctx, rng, company) {
 function buyOne(state, ctx, rng, company, budget) {
   // Une compagnie spécialisée (ai.pool) n'achète que ses types de navires.
   // L'IA vertueuse n'achète pas de pétroliers (le pétrole lui coûte de la vertu).
-  const affordable = state.used.filter((l) => l.price <= budget && l.condition > 45 && (!company.ai.pool || company.ai.pool.includes(l.type)) && !(company.ai.leaning === 'vertueux' && SHIP_TYPES[l.type].holds.includes('liquide')));
+  const affordable = state.used.filter((l) => l.price <= budget && l.condition > 45 && act.listingOpen(state, l, company.id) && (!company.ai.pool || company.ai.pool.includes(l.type)) && !(company.ai.leaning === 'vertueux' && SHIP_TYPES[l.type].holds.includes('liquide')));
   if (!affordable.length) return null;
   // Préférence pour les navires qui servent beaucoup de ports (un ULCC n'a que trois terminaux)
   // et qui coûtent peu à exploiter par rapport à un navire moderne de même taille.

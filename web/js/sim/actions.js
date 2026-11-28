@@ -6,7 +6,7 @@ import { SHIP_TYPES, CREW_LEVELS } from '../data/ships.js';
 import { GOODS, OIL_GOODS } from '../data/goods.js';
 import * as eco from './economy.js';
 import {
-  book, news, shipById, contractById, companyOf, creditLimit, createShip, shipLog, portName, changeReputation, changeTrust, standing, removeShip, shipTrack, lastTrip, TRIPS_KEPT, loanOwedAt, changeVirtue, oilVirtueLoss,
+  book, news, shipById, contractById, companyOf, creditLimit, interestRate, createShip, shipLog, portName, changeReputation, changeTrust, standing, removeShip, shipTrack, lastTrip, TRIPS_KEPT, loanOwedAt, changeVirtue, oilVirtueLoss,
 } from './core.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import { CANAL_NAMES } from './context.js';
@@ -443,10 +443,18 @@ export function reactivate(state, shipId) {
 }
 
 // ---------- Courtier ----------
-export function buyUsedShip(state, ctx, rng, companyId, listingId) {
+// Annonces de départ réservées à la compagnie du port d'attache pendant un mois (playtest : les rivaux
+// achetaient les cinq navires bon marché du jour 1 en quelques heures).
+export const reservedFor = (state, l) => (l.for != null && state.t < (l.forUntil || 0) ? l.for : null);
+export const listingOpen = (state, l, companyId) => { const r = reservedFor(state, l); return r == null || r === companyId; };
+
+// loan : emprunter d'abord ce qui manque (bouton « Emprunter X et acheter »).
+export function buyUsedShip(state, ctx, rng, companyId, listingId, { loan = false } = {}) {
   const company = state.companies[companyId];
   const l = state.used.find((x) => x.id === listingId);
   if (!l) return fail('Ce navire a déjà été vendu.');
+  if (!listingOpen(state, l, companyId)) return fail('Ce navire est réservé à une autre compagnie.');
+  if (loan) { const b = borrowFor(state, companyId, l.price); if (!b.ok) return b; }
   if (l.price > company.cash) return fail(`Il faut ${money(l.price)} pour cet achat.`);
   company.cash -= l.price;
   const ship = createShip(state, rng, companyId, l.type, { port: l.port, age: l.age, condition: l.condition, name: l.name });
@@ -470,6 +478,26 @@ export function notifyRivals(state, company, ship, text, newbuild) {
   (state.queuedNotes ??= []).push({ kind: 'rivalship', rival: company.id, color: company.color, shipId: ship.id, shipType: ship.type, newbuild, text });
 }
 
+// Chantier proposé par défaut : celui du pays de la compagnie, sinon le moins cher.
+export const homeYard = (company) => Object.keys(YARDS).find((y) => PORTS[y].flag === company.flag)
+  || Object.keys(YARDS).reduce((a, b) => (YARDS[b].factor < YARDS[a].factor ? b : a));
+
+// Alertes du courtier : un modèle, un prix maximum facultatif. Prévenu dès qu'une annonce correspond
+// (game.refreshUsedMarket), le joueur ouvre le courtier sur ce navire.
+export const BROKER_ALERTS_MAX = 6;
+export const matchesAlert = (a, l) => l.type === a.type && (!a.max || l.price <= a.max);
+export function addBrokerAlert(state, companyId, typeId, max = null) {
+  const company = state.companies[companyId];
+  if (!SHIP_TYPES[typeId]) return fail('Modèle inconnu.');
+  if (company.brokerAlerts.length >= BROKER_ALERTS_MAX) return fail(`${BROKER_ALERTS_MAX} alertes au plus.`);
+  company.brokerAlerts.push({ type: typeId, max: max > 0 ? Math.round(max) : null });
+  return { ok: true };
+}
+export function removeBrokerAlert(state, companyId, index) {
+  state.companies[companyId].brokerAlerts.splice(index, 1);
+  return { ok: true };
+}
+
 // Devis d'une commande : prix catalogue × coefficient du chantier, moins l'aide du pavillon (remboursable en
 // partie si le navire est revendu avant eco.NEWBUILD_AID.years ans).
 export function newBuildQuote(state, company, typeId, yard) {
@@ -479,14 +507,15 @@ export function newBuildQuote(state, company, typeId, yard) {
 }
 export const newBuildPrice = (state, company, typeId, yard) => newBuildQuote(state, company, typeId, yard).price;
 
-export function orderNewShip(state, companyId, typeId, yard, name) {
+export function orderNewShip(state, companyId, typeId, yard, name, { loan = false } = {}) {
   const company = state.companies[companyId];
   if (!YARDS[yard]) return fail('Chantier inconnu.');
   const { price, aid } = newBuildQuote(state, company, typeId, yard);
+  if (loan) { const b = borrowFor(state, companyId, price); if (!b.ok) return b; }
   if (price > company.cash) return fail(`Il faut ${money(price)} pour cette commande.`);
   company.cash -= price;
   const due = state.t + YARDS[yard].days * HOURS_PER_DAY;
-  state.orders.push({ id: state.nextId++, owner: companyId, type: typeId, yard, due, paid: price, aid, name: name || null });
+  state.orders.push({ id: state.nextId++, owner: companyId, type: typeId, yard, due, paid: price, aid, name: String(name || '').trim().slice(0, 24) || null });
   news(state, `${company.name} commande un ${SHIP_TYPES[typeId].name.toLowerCase()} neuf à ${portName(yard)} (livraison le ${formatDate(due)}).`, { company: companyId, kind: 'fleet' });
   return { ok: true, due, price };
 }
@@ -552,6 +581,22 @@ export function borrow(state, companyId, amount) {
   company.debt += amount;
   company.cash += amount;
   return { ok: true, amount };
+}
+
+// De quoi payer un achat : la trésorerie, puis la marge de crédit. `miss` = ce qu'il faudrait emprunter,
+// `short` = ce qui manque même avec le crédit (bouton grisé, avec sa raison).
+export function buyingPower(state, company, price) {
+  const room = Math.max(0, creditLimit(state, company) - company.debt);
+  const miss = Math.ceil(Math.max(0, price - company.cash) / 10000) * 10000; // la banque prête par tranches de 10 000
+  return { room, miss, short: Math.max(0, miss - Math.floor(room / 10000) * 10000), interestDay: (miss * interestRate(company)) / 365 };
+}
+// Emprunter juste ce qu'il manque pour un achat (bouton « Emprunter X et acheter »).
+export function borrowFor(state, companyId, price) {
+  const company = state.companies[companyId];
+  const p = buyingPower(state, company, price);
+  if (!p.miss) return { ok: true, amount: 0 };
+  if (p.short > 0) return fail(`Il manque ${money(p.short)}, même avec le crédit.`);
+  return borrow(state, companyId, p.miss);
 }
 
 export function repay(state, companyId, amount) {

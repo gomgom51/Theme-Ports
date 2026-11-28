@@ -49,7 +49,7 @@ const LIVERIES = ['#5d6b75', '#7a5c3e', '#3f5e4a', '#6b4f6b', '#4a5f7a', '#8a6d2
 
 // Grande fiche d'un navire : dessin, radar, atouts et défauts, caractéristiques.
 // compare : [{ label, stats }] : séries qu'on peut superposer au radar (en pointillés) pour comparer.
-export function inspectShip({ typeId, condition = 100, age = 0, name = '', color, logo, laden = false, seed, subtitle = '', buy = null, compare = [] }) {
+export function inspectShip({ typeId, condition = 100, age = 0, name = '', color, logo, laden = false, seed, subtitle = '', buy = null, compare = [], extra = null }) {
   const T = SHIP_TYPES[typeId];
   const stats = shipStats(typeId, { condition, age });
   const radar = h('div.radar-wrap', { html: radarSVG(stats, { color, size: 320 }) });
@@ -85,7 +85,7 @@ export function inspectShip({ typeId, condition = 100, age = 0, name = '', color
   ]);
   // buy : { label } → boutons « Annuler » et achat ; la promesse renvoie 'buy' si le joueur achète.
   const buttons = buy ? [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: buy.label, value: 'buy', kind: 'primary' }] : [{ label: 'Fermer', value: null, kind: 'primary' }];
-  return dialog({ title: name ? `${name} — ${T.name}` : T.name, body: h('div', [subtitle ? h('p.muted', subtitle) : null, body]), buttons, wide: true });
+  return dialog({ title: name ? `${name} — ${T.name}` : T.name, body: h('div', [subtitle ? h('p.muted', subtitle) : null, extra, body]), buttons, wide: true });
 }
 
 const REPAIR_LABEL = ['Aucun chantier', 'Petit chantier (jusqu\'à 70 %)', 'Chantier naval', 'Grand chantier naval'];
@@ -244,40 +244,95 @@ function repairsToExpect(state, l) {
   return h('span.muted', ` réparations à prévoir ≈ ${money(cost)}`);
 }
 
+// Bouton d'achat du courtier : comptant ; avec un prêt de la banque (« Emprunter X et acheter ») ;
+// ou grisé, avec la somme qui manque même avec le crédit et le temps qu'il faudrait pour la gagner.
+function purchase(app, price, order = false) {
+  const company = app.company();
+  const p = act.buyingPower(app.state, company, price);
+  const verb = order ? 'Commander' : 'Acheter';
+  if (!p.miss) return { ok: true, loan: false, label: verb, dialogLabel: `${verb} · ${money(price)}`, why: null };
+  if (!p.short) {
+    const label = order ? `Emprunter ${money(p.miss)} et commander` : `Emprunter ${money(p.miss)} et acheter`;
+    return { ok: true, loan: true, label, dialogLabel: label, why: h('div.card-sub.buy-why.loan', ['💳 Prêt de ', h('b', money(p.miss)), ` · ≈ ${money(p.interestDay)} d'intérêts par jour`]) };
+  }
+  const profit = bookTotal(company.lastMonth), months = profit > 0 ? Math.ceil(p.short / profit) : 0;
+  return { ok: false, label: verb, why: h('div.card-sub.buy-why', ['🔒 Il manque ', h('b', money(p.short)), ' même avec le crédit', months ? h('span.muted', ` · ≈ ${months} mois de bénéfices`) : null]) };
+}
+const resaleEl = (v) => h('div.resale', ['revente ', h('b', money(v))]);
+
+// Alertes du courtier : un modèle, un prix maximum facultatif (en M$) ; la liste des alertes en dessous.
+function brokerAlertBox(app) {
+  const { state } = app;
+  const company = app.company();
+  const types = Object.entries(SHIP_TYPES).sort((a, b) => a[1].price - b[1].price);
+  const type = app.form.alertType || types[0][0];
+  const create = () => {
+    const max = parseFloat(String(app.form.alertMax || '').replace(',', '.')) * 1e6;
+    const r = app.act(() => act.addBrokerAlert(state, company.id, type, max));
+    if (r?.ok) app.form.alertMax = '';
+  };
+  const full = company.brokerAlerts.length >= act.BROKER_ALERTS_MAX;
+  return h('div.broker-alerts', [
+    h('div.broker-alert-form', [
+      h('span.ba-title', '🔔 Alerte courtier'),
+      h('select.input', { 'aria-label': 'Modèle', onchange: (e) => { app.form.alertType = e.target.value; } }, types.map(([id, T]) => h('option', { value: id, selected: id === type }, T.name))),
+      h('input.input.ba-max', { type: 'text', inputmode: 'decimal', placeholder: 'Prix max. en M$ (facultatif)', 'aria-label': 'Prix maximum en M$ (facultatif)', value: app.form.alertMax || '', 'data-focus-key': 'alertMax', oninput: (e) => { app.form.alertMax = e.target.value; } }),
+      h('button.btn.small', { disabled: full, title: full ? `${act.BROKER_ALERTS_MAX} alertes au plus` : 'Le courtier vous prévient dès qu\'un navire de ce modèle est à vendre', onclick: create }, 'Créer l\'alerte'),
+    ]),
+    company.brokerAlerts.length ? h('div.ba-list', company.brokerAlerts.map((a, i) => {
+      const found = state.used.filter((l) => act.listingOpen(state, l, company.id) && act.matchesAlert(a, l)).length;
+      return h('span.ba-chip', [
+        h('b', SHIP_TYPES[a.type].name), a.max ? h('span.muted', ` · ${money(a.max)} max.`) : null,
+        found ? h('span.tag.good', `${found} à vendre`) : h('span.muted', ' · en veille'),
+        h('button.ba-del', { 'aria-label': 'Supprimer l\'alerte', title: 'Supprimer l\'alerte', onclick: () => app.act(() => act.removeBrokerAlert(state, company.id, i)) }, '×'),
+      ]);
+    })) : null,
+  ]);
+}
+
 // Noms abrégés des marchandises, là où la place manque (colonnes Exporte / Importe d'un port).
 const GOOD_SHORT = { raffines: 'P. raffinés', chimie: 'P. chimiques' };
 
 function usedTab(app) {
   const { state, ctx } = app;
   const company = app.company();
-  const list = [...state.used].sort((a, b) => ((b.port === company.homePort) - (a.port === company.homePort)) || a.price - b.price);
+  // Les annonces de départ d'un rival lui restent réservées un mois (actions.listingOpen).
+  const alerted = (l) => company.brokerAlerts.some((a) => act.matchesAlert(a, l));
+  const list = state.used.filter((l) => act.listingOpen(state, l, company.id))
+    .sort((a, b) => (alerted(b) - alerted(a)) || ((b.port === company.homePort) - (a.port === company.homePort)) || a.price - b.price);
+  const room = Math.max(0, creditLimit(state, company) - company.debt);
   return h('div', [
-    h('p.hint', `Trésorerie : ${money(company.cash)}. Un navire d'occasion vous attend dans le port où il est à vendre.`),
+    brokerAlertBox(app),
+    h('p.hint', `Trésorerie : ${money(company.cash)} · crédit disponible : ${money(room)}. Un navire d'occasion vous attend dans le port où il est à vendre.`),
     h('div.list', list.map((l) => {
       const T = SHIP_TYPES[l.type];
       // Livrée de l'ancien propriétaire.
       const look = { typeId: l.type, condition: l.condition, age: l.age, name: l.name, color: LIVERIES[l.id % LIVERIES.length], logo: LOGO_IDS[l.id % LOGO_IDS.length], seed: l.id + l.name };
-      const affordable = l.price <= company.cash;
+      const p = purchase(app, l.price);
+      const resale = eco.resaleAt(state, l.type, { age: l.age, condition: l.condition });
+      const mine = act.reservedFor(state, l) === company.id;
       const buy = async () => {
-        const v = await inspectShip({ ...look, compare: compareSets(app, l.type, true), subtitle: `À vendre à ${portName(l.port)} pour ${money(l.price)}. Il vous attend dans ce port.`, buy: affordable ? { label: `Acheter · ${money(l.price)}` } : null });
+        const v = await inspectShip({ ...look, compare: compareSets(app, l.type, true), subtitle: `À vendre à ${portName(l.port)} pour ${money(l.price)} (revente ${money(resale)}). Il vous attend dans ce port.`, extra: p.why?.cloneNode(true), buy: p.ok ? { label: p.dialogLabel } : null });
         if (v !== 'buy') return;
-        const r = app.act(() => app.withRng((rng) => act.buyUsedShip(state, ctx, rng, company.id, l.id)), { sound: 'pay' });
+        const r = app.act(() => app.withRng((rng) => act.buyUsedShip(state, ctx, rng, company.id, l.id, { loan: p.loan })), { sound: 'pay' });
         if (r?.ok) { app.open('ship', r.ship.id); app.focusShip(r.ship.id, { quiet: true }); app.boughtShip?.(r.ship); }
       };
-      return h('div.card.with-art', { class: affordable ? '' : 'disabled' }, [
+      return h(`div.card.with-art.listing-${l.id}`, { class: p.ok ? '' : 'disabled' }, [
         h('button.card-art', { title: 'Inspecter le navire', 'aria-label': `Inspecter le ${l.name}`, onclick: buy, html: shipMarkup(l.type, { ...look, slot: 'card' }) }),
         h('div.card-main', [
-          h('div.card-title', [h('span.nm', l.name), h('span.tag', T.name)]),
+          h('div.card-title', [alerted(l) ? h('span.tag.good', '🔔 votre alerte') : null, h('span.nm', l.name), h('span.tag', T.name), mine ? h('span.tag.good', `réservé pour vous · ${Math.ceil((l.forUntil - state.t) / 24)} j`) : null]),
           h('div.card-sub', typeSpecs(T)),
           h('div.card-sub', [`${num1(l.age)} ans · état `, h('b', pct(l.condition)), ` · à ${portName(l.port)}`, l.port === company.homePort ? h('span.tag.good', 'votre port') : null]),
           h('div.card-sub', [surveyTag(state, look), repairsToExpect(state, l)]),
           bar(l.condition / 100, { good: 0.7, warn: 0.45 }),
+          p.why,
           // Atouts et défauts : dans la fenêtre d'inspection seulement (choix du propriétaire, liste plus légère).
         ]),
         h('div.card-side', [
           miniRadar(shipStats(l.type, { condition: l.condition, age: l.age }), look.color, buy),
           h('div.price', money(l.price)),
-          h('button.btn.primary.small', { 'data-guide': 'buy', disabled: !affordable, onclick: buy }, 'Acheter'),
+          resaleEl(resale),
+          h('button.btn.primary.small', { 'data-guide': 'buy', class: p.loan ? 'loan' : '', disabled: !p.ok, onclick: buy }, p.label),
         ]),
       ]);
     })),
@@ -287,7 +342,7 @@ function usedTab(app) {
 function newTab(app) {
   const { state } = app;
   const company = app.company();
-  const yard = app.form.yard || 'busan';
+  const yard = app.form.yard || act.homeYard(company);
   const box = h('div');
   const F = FLAGS[company.flag];
   box.append(h('p.hint', `Un navire neuf consomme moins, tombe rarement en panne et se revend bien. Livraison au chantier choisi.${F.subsidy ? ` Votre pavillon (${F.name}) paie ${pct(F.subsidy * 100)} du prix : revendu avant ${eco.NEWBUILD_AID.years} ans, le navire lui en rend une part.` : ''}`));
@@ -298,21 +353,27 @@ function newTab(app) {
     if (T.vintage) continue; // plus construit
     const { price, aid } = act.newBuildQuote(state, company, id, yard);
     const look = { typeId: id, condition: 100, age: 0, name: '', color: company.color, logo: company.logo, laden: true, seed: id };
+    const p = purchase(app, price, true);
+    const resale = eco.resaleAt(state, id, { yardK: act.YARDS[yard].factor, aid });
     const order = async () => {
-      const v = await inspectShip({ ...look, compare: compareSets(app, id, false), subtitle: `Neuf, aux couleurs de ${company.name} : ${money(price)} payés à la commande, livraison à ${portName(yard)} dans ${act.YARDS[yard].days} jours.${aid ? ` L'aide de l'État (${money(aid)}) se rembourse en partie si vous le revendez avant ${eco.NEWBUILD_AID.years} ans.` : ''}`, buy: price <= company.cash ? { label: `Commander · ${money(price)}` } : null });
-      if (v === 'buy') app.act(() => act.orderNewShip(state, company.id, id, yard), { sound: 'pay' });
+      // Un nom dès la commande (facultatif) : sinon le chantier en choisit un à la livraison.
+      const nameIn = p.ok ? h('input.input.order-name', { type: 'text', maxlength: 24, placeholder: 'Nom du navire (facultatif)', 'aria-label': 'Nom du navire (facultatif)', autocomplete: 'off' }) : null;
+      const v = await inspectShip({ ...look, compare: compareSets(app, id, false), subtitle: `Neuf, aux couleurs de ${company.name} : ${money(price)} payés à la commande, livraison à ${portName(yard)} dans ${act.YARDS[yard].days} jours.${aid ? ` L'aide de l'État (${money(aid)}) se rembourse en partie si vous le revendez avant ${eco.NEWBUILD_AID.years} ans.` : ''}`, extra: h('div.order-extra', [p.why?.cloneNode(true), nameIn]), buy: p.ok ? { label: p.dialogLabel } : null });
+      if (v === 'buy') app.act(() => act.orderNewShip(state, company.id, id, yard, nameIn?.value, { loan: p.loan }), { sound: 'pay' });
     };
-    box.append(h('div.card.with-art', { class: price > company.cash ? 'disabled' : '' }, [
+    box.append(h('div.card.with-art', { class: p.ok ? '' : 'disabled' }, [
       h('button.card-art', { title: 'Inspecter', 'aria-label': `Inspecter : ${T.name}`, onclick: () => order(), html: shipMarkup(id, { ...look, slot: 'card' }) }),
       h('div.card-main', [
         h('div.card-title', [T.name, h('span.tag', T.category)]),
         h('div.card-sub', T.blurb),
         h('div.card-sub.muted', typeSpecs(T)),
+        p.why,
       ]),
       h('div.card-side', [
         miniRadar(shipStats(id), company.color, () => order()),
         h('div.price', money(price)),
-        h('button.btn.small', { disabled: price > company.cash, onclick: () => order() }, 'Commander'),
+        resaleEl(resale),
+        h('button.btn.small', { class: p.loan ? 'loan' : '', disabled: !p.ok, onclick: () => order() }, p.label),
       ]),
     ]));
   }

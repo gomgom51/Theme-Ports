@@ -43,6 +43,7 @@ function fillDefaults(state) {
     standing(c); // confiance et vertu
     c.bans ??= {};
     c.insurance ??= 'complete';
+    c.brokerAlerts ??= []; // alertes du courtier (actions.addBrokerAlert)
     if (c.ai && !c.ai.leaning) c.ai.leaning = AI_LEANINGS[c.id % AI_LEANINGS.length];
   });
   for (const s of state.ships) { s.orders ??= null; s.captainLimits ??= null; s.yardK ??= 1; s.aid ??= 0; } // ordres permanents (sim/orders.js) ; cote du chantier et aide due

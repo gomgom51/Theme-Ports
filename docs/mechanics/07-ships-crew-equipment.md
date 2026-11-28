@@ -51,9 +51,16 @@ intended grey/black-trade tool. `darkCapable`: only ships with `divers` or `cont
   could be resold at once for a profit, and buying it raised net worth); listing lasts 20–45 days.
 - At game start each (start) home port gets a tired `caboteur` (22–26 y) and either a 1960s
   `cargo_ancien` (25 %), an old `petrolier_mr` (if the port has liquid terminals, 20 %), or a
-  `polyvalent` — about 2.3 M$ and 4.5 M$.
+  `polyvalent` — about 2.3 M$ and 4.5 M$. These starter listings are reserved for that company for
+  `STARTER_DAYS` (30, `game.js`; `l.for`, `l.forUntil`, `listingOpen` / `reservedFor` in `actions.js`): rivals
+  (AI included) neither see nor buy them (playtest: AIs bought every cheap starter ship within hours).
 - Buying: pay listing price, ship appears in that port; winter-port perk adds ice class; rivals
   notified (≤ once a month for used ships).
+- **Broker alerts** (`company.brokerAlerts`, `addBrokerAlert` / `removeBrokerAlert` / `matchesAlert`, at most
+  `BROKER_ALERTS_MAX` 6): a model plus an optional maximum price. When the weekly refresh adds matching listings, a
+  `broker` note (one per company) toasts "Alerte courtier : …" with **Voir**, which opens the Occasion tab on the listing
+  (`focus: listing-<id>`). Form and alert chips sit at the top of the Occasion tab; matching cards come first with a
+  "🔔 votre alerte" tag.
 
 ## Broker cards (`ui/panels.js`, `ui/shiproles.js`)
 
@@ -64,6 +71,13 @@ hull is fitted), transponder included, hull discretion level ≥ 3, and "over tw
 The mini radar is a button opening the big sheet (labelled radar, pros/cons, specs), where a dashed outline can
 compare with the same model new (used listings) or with one of the player's own ships (`compareSets`).
 
+Buy buttons have three states (`purchase` in `ui/panels.js`, `buyingPower` / `borrowFor` in `actions.js`): enough cash →
+**Acheter / Commander**; cash plus the bank's free credit line covers it → **Emprunter X et acheter / commander** (teal,
+with "💳 Prêt de X · ≈ Y d'intérêts par jour"; `buyUsedShip` / `orderNewShip` take `{ loan: true }` and borrow exactly
+the missing amount, in 10 000 steps, after their own checks); out of reach → greyed, with "🔒 Il manque X même avec le
+crédit · ≈ N mois de bénéfices" (last month's result). Every price shows its immediate resale under it ("revente",
+`eco.resaleAt`: `salePrice` of the same ship, new builds with their yard factor and aid owed), so a flip visibly loses.
+
 ## New builds (`YARDS`, `orderNewShip`)
 
 `newBuildQuote` = `newShipPrice × yard factor` (gross), minus the flag `subsidy` (aid; e.g. CN 12 %, KR 10 %, JP 8 %).
@@ -71,6 +85,8 @@ Paid up front, delivered after the yard delay with 60 % fuel; counts in net wort
 delivered ship keeps its yard factor in its value (`ship.yardK`) and carries its aid (`ship.aid`): sold within
 `NEWBUILD_AID.years` (5), it pays back the unexpired share (`aidOwed`), which is also deducted from the fleet value
 meanwhile. Shown in the Neuf tab's hint, the order window and the Vendre tab.
+The Neuf tab opens on the company's own country's yard (`homeYard`: Rotterdam for NL, Shanghai for CN…), else the
+cheapest yard. The order window takes an optional ship name (24 characters; otherwise one is picked at delivery).
 
 ## Selling, lay-up, reactivation
 
