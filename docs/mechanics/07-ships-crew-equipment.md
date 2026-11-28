@@ -117,7 +117,9 @@ delivered ship gets free repairs for `WARRANTY_DAYS` (365) days (`ship.warrantyU
 ## Technology race (`data/tech.js`, `sim/tech.js`, `ui/tech.js`, owner's design "direction II")
 
 Every 1 January from 2028 the yards show one step (`TECH_STEPS`); a ship ordered that year carries every step up to
-its order year for ever (`ship.gen`, set at order and delivery; used ships and starting fleets are `gen 0`). Effects
+its order year for ever (`ship.gen`, set at order and delivery; starting fleets are `gen 0`, and a used listing carries
+the generation of its build year when it is after 2027, without options: `listing.gen`, priced in, shown as a
+"génération N" tag and in the specs, copied to the ship on purchase). Effects
 are read off the ship, so tuning `data/tech.js` also changes ships already in service:
 
 | Year | Step | Effect on new ships | Price |

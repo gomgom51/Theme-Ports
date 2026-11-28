@@ -7,7 +7,7 @@ import { EQUIPMENT } from '../data/equipment.js';
 import { yearOf, HOURS_PER_DAY } from './util.js';
 import { skillSpeed } from './crew.js';
 
-// Génération proposée par les chantiers cette année (les navires d'occasion restent à 0).
+// Génération proposée par les chantiers cette année (une annonce d'occasion garde celle de son année de construction).
 export const genNow = (state) => Math.max(TECH_START, yearOf(state.t));
 export const stepsUpTo = (gen) => TECH_STEPS.filter((s) => s.year <= gen);
 // Étape de l'année `year` : une des grandes étapes, ou le progrès annuel qui suit.
