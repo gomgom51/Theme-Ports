@@ -75,9 +75,8 @@ honest company reached the cap of 95 within about eighteen months. Now shippers 
   also had 20 average deliveries. Without it one late delivery cut a two-ship company's target by 15 points
   (rule 3: small fleets must stay viable). A new company starts at the market's level.
 - **Market reliability**: all active companies, weighted by their deliveries.
-- **Bonuses** (`trustTargetBonuses` in `sim/trust.js`, returns `[{ src, value }]`, empty for now; once the ship
-  rework's `sim/tech.js` lands it returns `techTrustBonuses(state, company)`): the hook for the
-  ship rework (new ships, "future" contracts). Each line is added to the target and shown as its own line wherever
+- **Bonuses** (`trustTargetBonuses` in `sim/trust.js` = `techTrustBonuses(state, company)` from `sim/tech.js`,
+  `[{ src, value }]`): recent fleet up to +10 and "future" contracts up to +8 (doc 07, `TECH_TRUST`). Each line is added to the target and shown as its own line wherever
   the target is shown (Guide, quarterly report).
 - Tenders served and first calls still add trust directly: they push trust above the target for a while, then
   on-time deliveries bring it back down.

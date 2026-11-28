@@ -3,6 +3,54 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.012 (bundle 12)
+
+### New
+
+- **Technology race:** every 1 January from 2028 the yards show a new step, presented in a short ship show. A ship
+  keeps the generation of its order year for ever: 2028 streamlined hulls (less fuel), 2029 faster engines, 2030
+  automatic bunkering with a sealed transponder (no discreet parcels or dark jobs), 2031 rigid sails, 2032 electric
+  ships (limited battery range, charging in every port, a rented generator in small ones), 2033 self-repairing
+  hulls, then a small gain each year.
+- **New ships look their year:** X-bow pale hulls from 2028, wing sails from 2031, electric ships riding on
+  hydrofoils, and the small electric coaster hovers on an air cushion.
+- **Build options** on new orders: economy engine, uprated engine, enlarged holds, shallow draught, ice class. Every
+  new ship comes with **one year of free repairs**.
+- **Future goods:** eight new cargoes from 2029 to 2033 (silica sand, data centre containers, metallic glass, wind
+  turbine blades, liquid hydrogen, green methanol, mRNA vaccines, grid batteries). Contracts only, better paid
+  (× 1.4), and only for ships recent enough ("avenir N" tag).
+- **Broker:** alerts on a model with an optional max price; a "borrow X and buy" button when credit covers the gap;
+  a greyed button says how much is missing; every price shows its immediate resale value. Starter listings are kept
+  30 days for their home company. New builds default to your own country's yard, and you can name the ship.
+- **Gauges:** the hull bar marks each threshold (inspections, speed, insurance, storms) and the wear expected on
+  arrival; fuel is a graduated tank showing the leg's need and any shortfall. The pump buys just enough for the leg.
+- **Trust vs rivals:** trust no longer climbs with fleet size alone. Each on-time delivery pulls it toward a target
+  set by your reliability compared with your rivals', plus bonuses for a recent fleet (up to +10) and for future
+  contracts delivered on time (up to +8). A **quarterly trust report** (Office → Compagnie) shows who gained the
+  shippers' trust.
+- **Lighter ship sheet:** the header keeps the picture, condition, fuel and one-line status and risk lines (full text
+  on hover). Radar, pros and cons and stat tiles move to the Appareiller tab. Long paragraphs everywhere are cut to
+  one line with the detail on hover; decision windows keep their odds on screen.
+- **Crew specialty without a pause:** a toast with a "Choisir" button replaces the scene that stopped the game.
+
+### Bug fixes
+
+- **Buying and reselling ships made free money.** Ordering a new ship at home and selling it on delivery made about
+  +17 %, and one used listing in five could be resold at once for a profit.
+  - Cause: new builds were priced on the square root of the ship index while their value followed the full index,
+    the yard and flag aid were lost from the value, and used listings could sit under their resale value.
+  - Guard: new builds use the same index as their value, keep the yard factor, and pay back flag aid pro rata if
+    sold within 5 years (`NEWBUILD_AID`); listings never sit below value (`LISTING_MARKUP`); every sell button and the
+    sale action share `eco.salePrice`.
+- **Trust shot up to the cap within about 18 months for every honest company.** Each on-time delivery added trust, so
+  gains grew with fleet size.
+  - Cause: a flat gain per delivery with no reference to rivals.
+  - Guard: the target rule above (`TRUST` in `sim/core.js`, `sim/trust.js`); each gain is a step toward a target, not
+    a flat bonus.
+- **Two English texts still showed French:** the auction details and "departure cancelled" for lack of range.
+  - Cause: texts recomposed at runtime that the code check could not see.
+  - Guard: both have English entries, and the English screen sweep (`tools/i18n-screens.mjs`) covers them.
+
 ## v0.011 (bundle 11)
 
 ### New
