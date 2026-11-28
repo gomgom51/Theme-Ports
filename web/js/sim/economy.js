@@ -1,6 +1,6 @@
 // Moteur économique : cours mondiaux, marchés locaux (offre et demande),
 // carburant, réparations, valeur des navires, contrats de fret.
-import { GOODS, GOOD_IDS, OIL_GOODS } from '../data/goods.js';
+import { GOODS, GOOD_IDS, OIL_GOODS, FUTURE_GOODS, FUTURE_ROUTES } from '../data/goods.js';
 import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
 import { SHIP_TYPES, CREW_DAY_COST, CREW_LEVELS } from '../data/ships.js';
 import { CLIENTS } from '../data/clients.js';
@@ -8,6 +8,8 @@ import { clientRel, clientDown, clientDemand, reserveFor, RESERVE_DAYS, RESERVE_
 import { EMBARGOED } from '../data/sanctions.js';
 import { clamp, HOURS_PER_DAY } from './util.js';
 import { isSeasonal, iceOpen, iceRisk, ICE, ICE_SHIP } from './ice.js';
+import { techValueK, shipDraft, underWarranty, isElectric, canCharge, genNow } from './tech.js';
+import { ELECTRIC, FUTURE_CONTRACTS } from '../data/tech.js';
 
 export const FUEL_BASE = 620;          // $/t de fuel quand le cours des raffinés est à 1
 export const HOLD_TYPES = ['vrac', 'liquide', 'divers', 'conteneurs', 'chimique', 'gpl', 'gnl', 'vehicules', 'frigo', 'lourd'];
@@ -166,9 +168,14 @@ export function dailyMarketUpdate(state, rng) {
 export function worldFuelPrice(state) {
   return FUEL_BASE * state.market.world.raffines * state.market.fuelPremium;
 }
-export function fuelPrice(state, p) {
+// ship : un navire électrique paie l'électricité (indexée sur le fuel mais bien plus calme), au prix d'un groupe
+// électrogène loué dans un port sans borne (data/tech.js ELECTRIC.generator).
+export function fuelPrice(state, p, ship = null) {
+  if (ship && isElectric(ship)) return elecPrice(state) * (canCharge(p) ? 1 : ELECTRIC.generator);
   return worldFuelPrice(state) * PORTS[p].fuel * (1 + state.ports[p].raffines.ou * 0.4);
 }
+// Prix de l'énergie d'un navire électrique, par tonne-équivalent fuel (data/tech.js ELECTRIC).
+export const elecPrice = (state) => FUEL_BASE * ELECTRIC.priceShare * (1 + (worldFuelPrice(state) / FUEL_BASE - 1) * ELECTRIC.calm);
 export function repairIndex(state) {
   return (0.65 + 0.35 * state.market.world.acier) * state.market.repairLoad;
 }
@@ -182,9 +189,11 @@ export function repairCost(state, ship, p, target) {
   const T = SHIP_TYPES[ship.type];
   // Les dégâts profonds coûtent plus cher que l'entretien courant.
   const depthFactor = 1 + (100 - ship.condition) / 120;
-  const cost = points * T.price * 1e6 * 0.0011 * depthFactor * REPAIR_FACTOR[P.repair] * repairIndex(state);
+  // Garantie du chantier (sim/tech.js) : réparations gratuites la première année d'un navire neuf.
+  const warranty = underWarranty(state, ship);
+  const cost = warranty ? 0 : points * T.price * 1e6 * 0.0011 * depthFactor * REPAIR_FACTOR[P.repair] * repairIndex(state);
   const days = points * 0.12 * (P.repair === 3 ? 0.8 : 1);
-  return { to, points, cost, hours: Math.ceil(days * HOURS_PER_DAY) };
+  return { to, points, cost, warranty, hours: Math.ceil(days * HOURS_PER_DAY) };
 }
 
 // ---------- Navires ----------
@@ -194,17 +203,31 @@ export function shipValue(state, ship) {
   const T = SHIP_TYPES[ship.type];
   const age = ageYears(state, ship);
   const dep = Math.max(0.06, Math.pow(Math.max(0, 1 - age / T.life), TUNING.dep));
-  const sound = T.price * 1e6 * dep * state.market.shipIndex; // en bon état
+  // En bon état ; un navire neuf garde la cote de son chantier (yardK : bon marché à Shanghai, cher à Rotterdam).
+  const sound = T.price * 1e6 * dep * state.market.shipIndex * (ship.yardK ?? 1) * techValueK(ship); // génération et options (sim/tech.js)
   // L'acheteur déduit les réparations à prévoir : elles dépendent de la taille du
   // navire, pas de sa valeur, et peuvent dépasser ce que vaut une vieille coque.
   const repairs = Math.max(0, 90 - ship.condition) * T.price * 1e6 * 0.0011 * (1 + (100 - ship.condition) / 120);
   const scrap = T.price * 1e6 * 0.04 * state.market.shipIndex; // valeur à la démolition
   return Math.max(scrap, sound - repairs * 0.8);
 }
-export function newShipPrice(state, typeId, flag) {
-  const T = SHIP_TYPES[typeId];
-  return T.price * 1e6 * Math.sqrt(state.market.shipIndex) * (1 - (FLAGS[flag]?.subsidy || 0));
+// Prix catalogue d'un navire neuf, avant chantier et aide du pavillon : le même indice que la cote, sinon
+// un navire livré vaut plus qu'il n'a coûté dès que l'indice dépasse 1 (commander puis revendre sans risque).
+export function newShipPrice(state, typeId) {
+  return SHIP_TYPES[typeId].price * 1e6 * state.market.shipIndex;
 }
+// Aide du pavillon aux navires neufs (FLAGS.subsidy) : elle baisse le prix payé, mais le navire revendu avant
+// `years` ans en rend une part (au prorata du temps restant). Sans cela, commander puis revendre à la livraison
+// rapportait 17 % sans risque (playtest du 28 novembre 2026).
+export const NEWBUILD_AID = { years: 5 };
+export const aidOwed = (state, ship) => (ship.aid || 0) * Math.max(0, 1 - ageYears(state, ship) / NEWBUILD_AID.years);
+// Ce que le courtier paie pour un navire : 95 % de sa cote, moins l'aide encore due (actions.sellShip et
+// tous les boutons « Vendre » lisent ce chiffre).
+const SALE_SHARE = 0.95;
+export const salePrice = (state, ship) => Math.max(0, shipValue(state, ship) * SALE_SHARE - aidOwed(state, ship));
+// Revente immédiate d'un navire qu'on s'apprête à acheter (annonce ou commande) : affichée sous son prix.
+export const resaleAt = (state, type, { age = 0, condition = 100, yardK = 1, aid = 0, gen = 0, opts = [] } = {}) =>
+  salePrice(state, { type, builtT: state.t - age * 365 * HOURS_PER_DAY, condition, yardK, aid, gen, opts });
 
 // Un vieux navire consomme plus (coque encrassée, moteur fatigué) et coûte plus
 // cher à entretenir. `age` en années (0 pour un navire neuf ou une estimation).
@@ -246,7 +269,8 @@ export function portDraft(p, typeId) {
   if (P.deep) for (const h of SHIP_TYPES[typeId].holds) if (P.deep[h] > d) d = P.deep[h];
   return d;
 }
-export const fitsPort = (p, typeId) => SHIP_TYPES[typeId].draft <= portDraft(p, typeId);
+// who : un type de navire, ou un navire (son tirant d'eau à lui : option « faible tirant d'eau »).
+export const fitsPort = (p, who) => (typeof who === 'object' ? shipDraft(who) <= portDraft(p, who.type) : SHIP_TYPES[who].draft <= portDraft(p, who));
 // Port utilisable par ce type : assez profond et capable de manutentionner une de ses cales.
 // Niveau du fret (1 = normal) pour le meilleur type de cale d'un navire.
 export function freightLevel(state, typeId) {
@@ -329,20 +353,27 @@ export function bigTarget(p) {
 // Crise mondiale du raffinage en cours (events.js) : jusqu'à state.oilCrisis.until.
 export const oilCrisis = (state) => (state.oilCrisis?.until || 0) > state.t;
 
-export function makeContract(state, ctx, rng, from, forType = null, { regional = false, big = false } = {}) {
+// Marchandises d'avenir que les chantiers savent déjà transporter cette année, au départ de ce port.
+const futureGoodsAt = (state, from) => FUTURE_GOODS.filter((g) => GOODS[g].future <= genNow(state) && FUTURE_ROUTES[g].exp[from]);
+export const futureTarget = (state, p) => (futureGoodsAt(state, p).length ? FUTURE_CONTRACTS.perPort : 0);
+
+// future : contrat d'avenir (marchandise réservée aux navires récents, data/goods.js FUTURE_ROUTES).
+export function makeContract(state, ctx, rng, from, forType = null, { regional = false, big = false, future = false } = {}) {
   const P = PORTS[from];
   // Port saisonnier : des offres seulement s'il est libre de glace pour quelques jours encore.
   if (isSeasonal(from) && iceRisk(state, from, state.t + 4 * HOURS_PER_DAY) > 0) return null;
   const sizeOk = (id) => (!regional || SHIP_TYPES[id].dwt <= REGIONAL_DWT) && (!big || (SHIP_TYPES[id].dwt >= BIG_DWT && fitsPort(from, id)));
-  const goods = Object.entries(P.exp).filter(([g, w]) => w > 0
+  const exports = future ? futureGoodsAt(state, from).map((g) => [g, FUTURE_ROUTES[g].exp[from]]) : Object.entries(P.exp);
+  const goods = exports.filter(([g, w]) => w > 0
     && (!forType || (holdFor(forType, g) && portHandles(from, holdFor(forType, g))))
     && (!(regional || big) || Object.keys(SHIP_TYPES).some((id) => sizeOk(id) && !SHIP_TYPES[id].vintage && holdFor(id, g) && portHandles(from, holdFor(id, g)))));
   if (!goods.length) return null;
   const good = rng.weighted(goods);
-  const dests = PORT_IDS.filter((p) => p !== from && (PORTS[p].imp[good] || 0) > 0
+  const imports = (p) => (future ? FUTURE_ROUTES[good].imp[p] : PORTS[p].imp[good]) || 0;
+  const dests = PORT_IDS.filter((p) => p !== from && imports(p) > 0
     && (!isSeasonal(p) || iceOpen(state, p, state.t, ICE_SHIP))
     && (!regional || (ctx.distanceInfo(from, p)?.nm ?? Infinity) <= REGIONAL_NM))
-    .map((p) => [p, PORTS[p].imp[good]]);
+    .map((p) => [p, imports(p)]);
   if (!dests.length) return null;
   const to = rng.weighted(dests);
   let refs = referenceTypes(from, to, good).filter(([id]) => (!forType || id === forType) && sizeOk(id));
@@ -394,7 +425,7 @@ export function makeContract(state, ctx, rng, from, forType = null, { regional =
   // Affaire en or (rare) : un chargeur pressé paie bien plus, mais l'offre ne dure pas.
   const golden = reservedFor == null && rng.chance(GOLDEN_CHANCE);
   const express = golden && rng.chance(GOLDEN_EXPRESS.share);
-  const pay = Math.round((est.total * ballast * margin * riskPremium * (urgent ? 1.18 : 1) * (embargo ? EMBARGO_PREMIUM : 1) * (reservedFor != null ? 1 + RESERVE_BONUS : 1) * (golden ? rng.range(1.6, 2.2) : 1) * (express ? GOLDEN_EXPRESS.pay : 1)) / 1000) * 1000;
+  const pay = Math.round((est.total * ballast * margin * riskPremium * (future ? FUTURE_CONTRACTS.pay : 1) * (urgent ? 1.18 : 1) * (embargo ? EMBARGO_PREMIUM : 1) * (reservedFor != null ? 1 + RESERVE_BONUS : 1) * (golden ? rng.range(1.6, 2.2) : 1) * (express ? GOLDEN_EXPRESS.pay : 1)) / 1000) * 1000;
   const deadlineDays = express ? est.days * GOLDEN_EXPRESS.deadline[0] + GOLDEN_EXPRESS.deadline[1] : est.days * (urgent ? 1.12 : 1.35) + 3;
   // Vers un port saisonnier : livrable avant les glaces, ou réservé (mieux payé) aux navires de
   // classe glace en fin de saison ; sinon, pas de contrat.
@@ -413,6 +444,7 @@ export function makeContract(state, ctx, rng, from, forType = null, { regional =
   const minRep = clamp(Math.round((margin - 0.96) * 117 + (pay > 1.5e6 ? 15 : 0) + (urgent ? 5 : 0)), 0, 75);
   return {
     id: state.nextId++, from, to, good, qty, hold, pay: ice ? Math.round((pay * ICE.iceContract) / 1000) * 1000 : pay, urgent, minRep, client, regional, big, minSpeed, embargo, ice,
+    future, minGen: future ? GOODS[good].future : 0, // contrat d'avenir : navire de cette génération ou plus récent
     clientRep: client ? clientDemand(state, client) : 0,
     reservedFor, reservedUntil: reservedFor != null ? Math.round(state.t + RESERVE_DAYS * HOURS_PER_DAY) : 0,
     fuelAtStart: Math.round(worldFuelPrice(state)), priceAtStart: state.market.world[good],
@@ -437,16 +469,16 @@ export function refreshContracts(state, ctx, rng, fill = false) {
   for (const c of state.contracts) {
     if (c.takenBy !== null) continue;
     if (c.reservedFor != null && c.reservedUntil > state.t) continue; // offre réservée : en plus du lot du port
-    const k = c.from + (c.regional ? ':regional' : c.big ? ':big' : ':normal');
+    const k = c.from + (c.future ? ':future' : c.regional ? ':regional' : c.big ? ':big' : ':normal');
     count[k] = (count[k] || 0) + 1;
   }
   for (const p of PORT_IDS) {
-    for (const kind of ['normal', 'regional', 'big']) {
+    for (const kind of ['normal', 'regional', 'big', 'future']) {
       const open = count[p + ':' + kind] || 0;
-      const target = kind === 'regional' ? regionalTarget(p) : kind === 'big' ? bigTarget(p) : contractTarget(p);
+      const target = kind === 'regional' ? regionalTarget(p) : kind === 'big' ? bigTarget(p) : kind === 'future' ? futureTarget(state, p) : contractTarget(p);
       for (let k = 0; k < target - open; k++) {
         if (!fill && k > 0 && !rng.chance(0.6)) break;
-        const c = makeContract(state, ctx, rng, p, null, { regional: kind === 'regional', big: kind === 'big' });
+        const c = makeContract(state, ctx, rng, p, null, { regional: kind === 'regional', big: kind === 'big', future: kind === 'future' });
         if (c) state.contracts.push(c);
       }
     }

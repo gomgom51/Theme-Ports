@@ -64,7 +64,7 @@ dailyMarketUpdate → dailyEvents (+ eventOpps: tenders / lots an event asks for
 → per company: debt interest, overdraft interest (20 %/yr), checkBank, AI: aiDaily,
    aiPlots (day%30==15), aiTakeover (day%30==20)
 → weekly (day%7==0): refreshUsedMarket, recordHistory
-→ 1st of month: monthly (tax, books roll, standing summary note)
+→ 1st of month: monthly (quarterly trust report on the 1st of Jan/Apr/Jul/Oct, tax, books roll, standing summary note, reliability memory fades)
 → levelsDaily → honoursDaily → victoryDaily → checkEnd
 ```
 
@@ -91,21 +91,21 @@ state = { version, seed, t (hours since 1 Jan 2027), rng (Rng state), nextId,
   storms[], canals{suez|panama}, strikes{port:until}, news[], payments[], receivables[],
   offers[] (parcels), cases[] (customs bribe choices), plots[], bids[], tenders[], lots[], dubiousLots[], auction,
   aftermath[], goodwill[], clients{id:{rel,downUntil,named}}, disasters{}, ice{}, iceSeason,
-  oilCrisis, records{}, evil{}, familyRival{}, spills[], wrecks[], stats{}, marketHistory[],
+  oilCrisis, records{}, evil{}, familyRival{}, spills[], wrecks[], stats{}, marketHistory[], trustReport,
   queuedNotes[], victoryClaimed, over }
 ```
 
 Company: `id, name, human, homePort, flag, cash, debt, reputation, confidence, virtue, infamy,
 trust{port}, grudge{port}, clients{id:{loyalty,deliveries,grudgeUntil,incidents,last}},
-lenders{port:n}, lender (shadow lender), bans{flag:until}, insurance, level, hon{…},
-blacklisted, reprieve, repHold, creditCut, month/lastMonth/total books, history[], pastShips[],
+lenders{port:n}, lender (shadow lender), bans{flag:until}, insurance, level, hon{…}, rel{d,s} (reliability), trustQ (quarter),
+blacklisted, reprieve, repHold, creditCut, month/lastMonth/total books, history[], pastShips[], brokerAlerts[], futureDone[] (on-time future contracts, trust bonus),
 ai{skill, nextFleet, daring, leaning, noEmbargoUntil, pool, noTrade}`.
 
 Ship: `id, owner, type, name, builtT, condition, fuel, status, port, busyWhat, busyUntil,
 voyage{from,to,speed,closed,progress,departT,nm,eta,waitCanal,stalledUntil,storms,startCond,nsrEscort},
 cargo{good,qty,hold,contractId | cost,boughtAt,loan,floor, damage}, plan, pendingDelivery, crew,
 xp, skills, equipment[], taint, contraband, dark, seized, hijacked, iced, tip, detention,
-heldBogus, repairTo, st (results tracking), log[]`.
+heldBogus, repairTo, yardK, aid, gen, opts[], warrantyUntil, st (results tracking), log[]`.
 
 ## Runtime context (`sim/context.js`, not saved)
 
@@ -133,7 +133,7 @@ generation) push to `state.queuedNotes`, flushed into the next day's notes by `p
 sanction, patrol, pirates, hijack, seized, darkoffer, paid, aftermath, golden, goldenTaken, aid,
 tender, tenderCommit, tenderDelivered, lot, lotCommit, lotSold, lotBought, threat, scandal, sabotage, bid, takeover, absorbed,
 takeoverRisk, victoryAlert, level, deed, record, recordLost, evil, blacklistWarn, blacklisted,
-ice, iceSoon, icecaught, crew, prospect, banker, bank, bankrupt, standing, event, over, info`.
+ice, iceSoon, icecaught, crew, prospect, banker, bank, bankrupt, standing, trustReport, event, over, info, broker, techshow`.
 When an `idle` or `prospect` note stops time, `openWaitingShip` opens that ship's sheet (and centres
 the map on it), unless the player is already giving orders to another waiting ship.
 Fewer interruptions (owner's call, with standing orders): ships on a regular line or under the captain's choice
@@ -148,6 +148,11 @@ The **important notifications** panel (rule 1) is `ui/alerts.js`: it recomputes 
 (uninsured ships, held/seized ships, low fuel, overdraft, loans due, threats, lender quota…).
 Each alert carries its full sentence (`text`, shown on hover) and a one-line `short` = [who, what with the key figure]
 that the panel lists, one row per alert sorted by urgency (owner's call: bare minimum). A new alert needs both.
+Crew specialties to choose are one grouped row at the very bottom (`N équipages · spécialité d'équipage à choisir`,
+opening the first ship's Crew tab); the `crew` note is a toast with a "Choisir" button, never a pausing scene (owner's
+call: it must not stop the game). The `crewxp` scene is still drawn in the end credits.
+Long explanations follow the same rule (owner's call, "all long paragraphs reduced"): one short line on screen, the
+full sentence in its `title` tooltip. Decision dialogs keep the probability, consequence and way out on screen (rule 1).
 Opportunity cards (`ui/opps.js`) follow the same idea: three or four lines (deal, nearest able ship with its type and
 days to get there, deadline), buttons on the right, details unfolding on hover. They are the world news the player can
 act on (owner's call: city tenders, bargain lots, dubious lots, a ship auction, emergency aid, prospecting leads), only
@@ -164,7 +169,7 @@ Rivals' `lotCommit` / `lotSold` toasts show only for a lot whose card the viewer
 |---|---|
 | `main.js` | app state, speed/pause, HUD, panel routing, `handleNotes`, autosave |
 | `panels.js` | fleet, port, broker (used + new builds), office (company, finances incl. shadow lender, results), markets, news, help |
-| `panel-ship.js` | ship sheet: contracts list, trade (buy/sell, financing, tenders), departure with risk lines, voyage, crew, equipment, log |
+| `panel-ship.js` | ship sheet: contracts list, trade (buy/sell, financing, tenders), departure with risk lines, voyage, crew, equipment, log. Shared header on every tab (owner's call): picture with condition and fuel beside it, then one-liners (status, orders, route, port services, short risk lines, full sentence on hover: `short` option of `riskLines` / `shadyLines` / `darkLines`). The full sheet (`shipDetails`: radar, pros/cons, stat tiles) sits at the top of Appareiller while no destination is picked, under the departure card once one is (so « Appareiller » and its ticks stay in view), or at the bottom of the first tab when there is no Appareiller tab (at sea, laid up, under orders) |
 | `risk.js`, `piracy.js`, `shady.js`, `dark.js` | risk lines shown before decisions (rule 1) and decision dialogs |
 | `payment.js` | collection window (accept / contest, denounce / stay discreet) |
 | `opps.js` | persistent opportunity cards (tenders, bargain lots, dubious lots, ship auction, aid, prospecting leads) |
@@ -172,10 +177,12 @@ Rivals' `lotCommit` / `lotSold` toasts show only for a lot whose card the viewer
 | `rivals.js`, `plots.js` | Rivals tab of the domination medal (takeover, attacks, parries), shady-deal UI (« La Mafia », EN "the underworld") |
 | `victory.js`, `codex.js`, `standing.js` | victory panel opened by the four medals under the side rail (`.vic-rail`, see [15](15-victories-honours.md)), trophies, victory guide, monthly trust/virtue summary |
 | `alerts.js` | important notifications panel |
+| `gauge.js` | ship gauges: graduated fuel tank and hull bar marked at the thresholds, with captions and hover details (ship sheet header, fleet rows, Port call pump; [07](07-ships-crew-equipment.md)) |
+| `tech.js` | technology race on screen: the January ship show (`techShowDialog`), the generation strip and build-option chips of the Neuf tab ([07](07-ships-crew-equipment.md)) |
 | `orders.js` | standing orders on the ship sheet: Orders row, regular-line tick on the Set sail card, captain's limits dialog, take-back confirmation ([08](08-voyages-routing-ice.md)) |
 | `screens.js`, `homebonus.js` | title, new game (home-port picker with perks), end screen |
 | `map.js`, `mapships.js`, `waters.js` | world map canvas, ship sprites, national waters. Layers: the base (sea, land, port dots) and the port names are cached and redrawn on a view change; every frame draws zones, routes and ships, then lays the port names over the ships, then the selected ship (ring and stencil name) and the dock badges on top. Port names are placed biggest ports first, on their `LABEL_PLACE` side or the first free side, and a small port with no room waits for a closer zoom; docked ships take the cheapest water spot near their port (`dockSlotsFor`: four rings around the port, land read from a quarter-resolution mask of the land as drawn, a spot on a name or far from the open-sea side costs more, overlapping another port's docked ship costs three rings, so in crowded areas they huddle instead of drifting far; never on land). Sizes (`mapSize()` in `mapships.js`): ships ×`MAP_SHIPS`, port names `CITY_PX` px at 1920 × 1080, both × `uiScale()`, like the other map text. Fine pixels redraw the sprite with more pixels; chunky blocks go from 2 to 3 screen pixels, never more |
-| `scenes*.js` (ships from `sceneship.js`, office from `officescene.js`), `pixel.js`, `shipart.js`, `trophyart.js`, `logos.js`, `flags.js` | art (`logos.js` = company emblems, shipowner-flag style) |
+| `scenes*.js` (ships from `sceneship.js`, office from `officescene.js`), `pixel.js`, `shipart.js`, `futureships.js`, `trophyart.js`, `logos.js`, `flags.js` | art (`logos.js` = company emblems, shipowner-flag style; `futureships.js` = the look of new ships by generation, drawing keys `type@n/s/e`, doc [07](07-ships-crew-equipment.md)) |
 | `brand.js` | game logo (owner's pick): master anchor `anchorShapes`, sunset-anchor seal, sea-chart plaque with the name in Stardos Stencil (`brandTitle`); title card, intro, credits, app icon and Steam assets (`tools/brand/render.mjs`). Not the « Ancre » company emblem in `logos.js` |
 | `tooltip.js` | the game's own tooltips: replace the browser's, read any element's `title` (nothing to change elsewhere), shown after 200 ms on hover or a long press on touch, positioned with `localRect()` / `viewport()` |
 | `grade.js` | the one graded scale (rising bars) used by every 1–5 rating (ship roles, discretion) |

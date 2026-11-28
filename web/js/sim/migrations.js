@@ -41,17 +41,24 @@ function fillDefaults(state) {
   state.auction ??= null; // vente aux enchères d'un navire (sim/auction.js)
   for (const t of state.tenders || []) { t.why ??= null; t.thanks ??= null; t.need ??= false; t.thanked ??= []; } // raison et remerciement
   state.followUps ??= []; // fins d'histoires des événements (sim/events.js)
-  for (const c of state.contracts) c.express ??= false; // affaire en or express
+  for (const c of state.contracts) { c.express ??= false; c.future ??= false; c.minGen ??= 0; } // affaire en or express, contrat d'avenir
   state.market.cycle ??= 0;
+  state.trustReport ??= null;
   const logos = ['ancre', 'phare', 'barre', 'rose']; // les emblèmes de l'époque (avant le choix du logo)
   state.companies.forEach((c, i) => {
     c.logo ||= logos[i % logos.length];
     standing(c); // confiance et vertu
+    c.rel ??= { d: 0, s: 0 }; // fiabilité face au marché (core.js, TRUST)
+    c.trustQ ??= { start: c.confidence, onTime: 0, late: 0, byClient: {} }; // rapport de confiance du trimestre
     c.bans ??= {};
     c.insurance ??= 'complete';
+    c.brokerAlerts ??= []; // alertes du courtier (actions.addBrokerAlert)
+    c.futureDone ??= []; // contrats d'avenir livrés à l'heure (bonus de confiance, sim/tech.js)
     if (c.ai && !c.ai.leaning) c.ai.leaning = AI_LEANINGS[c.id % AI_LEANINGS.length];
   });
-  for (const s of state.ships) { s.orders ??= null; s.captainLimits ??= null; s.lotBuy ??= null; if (s.cargo) s.cargo.dubious ??= null; } // ordres permanents (sim/orders.js), lot soldé à acheter, marchandise louche
+  for (const s of state.ships) { s.orders ??= null; s.captainLimits ??= null; s.lotBuy ??= null; if (s.cargo) s.cargo.dubious ??= null; s.yardK ??= 1; s.aid ??= 0; s.gen ??= 0; s.opts ??= []; s.warrantyUntil ??= 0; } // ordres permanents (sim/orders.js), lot soldé à acheter, marchandise louche ; cote du chantier et aide due
+  for (const l of state.used || []) l.gen ??= 0; // annonces d'avant la course technologique : navires classiques
+  for (const o of state.orders || []) { o.aid ??= 0; o.gen ??= 0; o.opts ??= []; o.start ??= o.due - 90 * 24; } // commandes d'avant l'aide remboursable et la course technologique
   for (const h of eco.HOLD_TYPES) state.market.freight[h] ??= rng.range(1.18, 1.42);
   for (const g of Object.keys(GOODS)) state.market.world[g] ??= rng.range(0.94, 1.06);
   for (const p of PORT_IDS) {

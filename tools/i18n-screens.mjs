@@ -162,6 +162,13 @@ for (let d = 0; d < DAYS; d += 10) {
 }
 await page.evaluate(() => window.__app.refresh());
 await scan('carte et barre du haut');
+// Les fenêtres en file (popup) s'ouvrent une à une après la fermeture de la précédente : une fenêtre de la
+// dernière journée (ex. salon naval du 1er janvier) peut s'ouvrir après __closeAll et masquer le menu.
+for (let k = 0; k < 10 && await page.locator('#dialogs .dialog-wrap').count(); k++) {
+  await scan('fenêtre en file');
+  await page.evaluate(() => window.__closeAll());
+  await page.waitForTimeout(150);
+}
 await page.click('#hud-menu');
 await page.waitForTimeout(100);
 await scan('menu ☰');

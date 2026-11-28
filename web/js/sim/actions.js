@@ -6,16 +6,18 @@ import { SHIP_TYPES, CREW_LEVELS } from '../data/ships.js';
 import { GOODS, OIL_GOODS } from '../data/goods.js';
 import * as eco from './economy.js';
 import {
-  book, news, shipById, contractById, companyOf, creditLimit, createShip, shipLog, portName, changeReputation, changeTrust, standing, removeShip, shipTrack, lastTrip, TRIPS_KEPT, loanOwedAt, changeVirtue, oilVirtueLoss, costStat,
+  book, news, shipById, contractById, companyOf, creditLimit, interestRate, createShip, shipLog, portName, changeReputation, changeTrust, standing, removeShip, shipTrack, lastTrip, TRIPS_KEPT, loanOwedAt, changeVirtue, oilVirtueLoss, costStat,
 } from './core.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import { CANAL_NAMES } from './context.js';
 import { bannedUntil } from './pollution.js';
 import { taintShip, isEmbargoed } from './shady.js';
-import { equipMod } from './equipment.js';
+import { burnMod } from './equipment.js';
 import { clientRefusal, imageFactor } from './clients.js';
 import { lenderTerms, openLoan, settleLoan, tenderShare, deliverTender, commitOnDeparture, FINANCE, financedShare, lotShare, takeLot, lotById, commitLot, buyableStock, DUBIOUS, dubiousById, dubiousRisk, dubiousSellable } from './trade.js';
-import { skillSpeed, skillHandling, rank, MAX_RANK } from './crew.js';
+import { skillHandling, rank, MAX_RANK } from './crew.js';
+import { speedMod, genNow, genPriceK, optsShare, optsDays, iceOptPrice, shipDwt, shipDraft, isElectric, tankOf, rangeDays, optionOpen } from './tech.js';
+import { BUILD_OPTIONS } from '../data/tech.js';
 import { isSeasonal, iceOpen, iceRisk, escortFee, iceClass, forecastText } from './ice.js';
 import { onTradeSale } from './honours.js';
 import { payCut } from './plots.js';
@@ -58,11 +60,11 @@ export function startBusy(state, ship, what, hours) {
 export function buyFuel(state, shipId, tonnes) {
   const ship = shipById(state, shipId);
   if (!ship || ship.status !== 'port') return fail('Le navire doit être au port pour faire le plein.');
-  const T = SHIP_TYPES[ship.type];
   const company = companyOf(state, ship);
-  const qty = Math.max(0, Math.min(tonnes, T.tank - ship.fuel));
-  if (qty < 1) return fail('Les soutes sont déjà pleines.');
-  const price = eco.fuelPrice(state, ship.port);
+  const electric = isElectric(ship);
+  const qty = Math.max(0, Math.min(tonnes, tankOf(ship) - ship.fuel));
+  if (qty < 1) return fail(electric ? 'La batterie est déjà chargée.' : 'Les soutes sont déjà pleines.');
+  const price = eco.fuelPrice(state, ship.port, ship);
   const cost = qty * price;
   if (cost > company.cash) return fail(`Il faut ${money(cost)} pour ce plein.`, 'carburant-fonds');
   book(state, company, -cost, 'carburant', ship);
@@ -80,10 +82,10 @@ export function repair(state, shipId, target) {
   if (rc.points <= 0) return fail('Rien à réparer à ce niveau.');
   const company = companyOf(state, ship);
   if (rc.cost > company.cash) return fail(`Il faut ${money(rc.cost)} pour ces réparations.`);
-  book(state, company, -rc.cost, 'reparations', ship);
+  if (rc.cost) book(state, company, -rc.cost, 'reparations', ship);
   ship.repairTo = rc.to;
   startBusy(state, ship, 'réparation', rc.hours);
-  shipLog(state, ship, `Réparations à ${portName(ship.port)} (${Math.round(ship.condition)} → ${rc.to} %)`);
+  shipLog(state, ship, !rc.warranty ? `Réparations à ${portName(ship.port)} (${Math.round(ship.condition)} → ${rc.to} %)` : `Réparations sous garantie à ${portName(ship.port)} (${Math.round(ship.condition)} → ${rc.to} %)`);
   return { ok: true, ...rc };
 }
 
@@ -95,8 +97,8 @@ export function planVoyage(state, ctx, ship, to, speed) {
   speed = Math.max(6, Math.min(T.maxSpeed, speed || T.speed));
   if (!from) return { error: 'Le navire n\'est pas au port.' };
   if (to === from) return { error: 'Le navire est déjà dans ce port.' };
-  if (!eco.fitsPort(to, ship.type)) {
-    return { error: `Tirant d'eau trop important : ${T.draft} m pour ${eco.portDraft(to, ship.type)} m maximum à ${portName(to)}.` };
+  if (!eco.fitsPort(to, ship)) {
+    return { error: `Tirant d'eau trop important : ${shipDraft(ship)} m pour ${eco.portDraft(to, ship.type)} m maximum à ${portName(to)}.` };
   }
   if (bannedUntil(company, PORTS[to].flag) > state.t) {
     return { error: `${FLAGS[PORTS[to].flag].name} interdit ses ports à votre compagnie jusqu'au ${formatDate(bannedUntil(company, PORTS[to].flag))} (pollution).` };
@@ -115,16 +117,16 @@ export function planVoyage(state, ctx, ship, to, speed) {
   const info = ctx.distanceInfo(from, to, closed);
   if (!info) return { error: 'Aucune route maritime praticable.' };
   const route = { nm: info.nm, canals: info.canals };
-  const seaDays = route.nm / (24 * speed * skillSpeed(ship)); // mécaniciens experts
+  const seaDays = route.nm / (24 * speed * speedMod(ship)); // mécaniciens experts, moteurs rapides
   const age = eco.ageYears(state, ship);
-  const needFuel = eco.burnPerDay(T, speed, age) * equipMod(ship, 'burn') * seaDays * 1.08 + T.idleBurn;
+  const needFuel = eco.burnPerDay(T, speed, age) * burnMod(ship) * seaDays * 1.08 + T.idleBurn;
   const est = eco.voyageEstimate(state, {
     typeId: ship.type, flag: company.flag, from, to, speed, nm: route.nm, canals: route.canals, age,
   });
   const res = {
     get route() { return ctx.route(from, to, closed); },
     speed, nm: route.nm, seaDays, needFuel, closed, canals: route.canals,
-    fuelCost: needFuel * eco.fuelPrice(state, from), fixed: est.fixed, fees: est.fees,
+    fuelCost: needFuel * eco.fuelPrice(state, from, ship), fixed: est.fixed, fees: est.fees,
     eta: state.t + Math.ceil(seaDays * HOURS_PER_DAY),
   };
   // Glaces : arrivée dans un port saisonnier (risque qu'il soit pris, escorte alors obligatoire)
@@ -134,10 +136,18 @@ export function planVoyage(state, ctx, ship, to, speed) {
     if (risk > 0) { res.iceRisk = risk; res.iceFee = escortFee(ship); res.iceText = forecastText(state, to, ship); }
   }
   if (isSeasonal(from) && !iceOpen(state, from, state.t, ship)) res.escortOut = escortFee(ship);
-  if (needFuel > T.tank) {
+  if (isElectric(ship)) electricLimits(ship, to, res);
+  else if (needFuel > T.tank) {
     res.error = `Autonomie insuffisante : il faudrait ${Math.round(needFuel)} t de fuel pour ${T.tank} t de soutes. Réduisez la vitesse ou faites escale.`;
   }
   return res;
+}
+
+// Navire électrique (sim/tech.js) : la batterie doit tenir l'étape. Sans borne de recharge (petits ports), un groupe
+// électrogène loué recharge au triple du prix (eco.fuelPrice) : jamais bloqué, et le surcoût est dit avant le départ.
+function electricLimits(ship, to, res) {
+  if (res.needFuel <= tankOf(ship)) return;
+  res.error = `Autonomie insuffisante : ${portName(to)} est à ${Math.round(res.seaDays)} jours de mer, la batterie en tient ${Math.floor(rangeDays(ship))}. Réduisez la vitesse ou faites escale.`;
 }
 
 function launch(state, ctx, ship, plan) {
@@ -146,8 +156,8 @@ function launch(state, ctx, ship, plan) {
   const p = planVoyage(state, ctx, ship, plan.to, plan.speed);
   if (p.error) return fail(p.error);
   if (ship.fuel < p.needFuel) {
-    if (!plan.autoRefuel) return fail(`Carburant insuffisant : ${Math.round(p.needFuel)} t nécessaires, ${Math.round(ship.fuel)} t à bord.`);
-    const want = Math.min(T.tank, p.needFuel * 1.12) - ship.fuel;
+    if (!plan.autoRefuel) return fail(isElectric(ship) ? 'Batterie insuffisante pour cette étape : rechargez avant de partir.' : `Carburant insuffisant : ${Math.round(p.needFuel)} t nécessaires, ${Math.round(ship.fuel)} t à bord.`);
+    const want = Math.min(tankOf(ship), p.needFuel * 1.12) - ship.fuel;
     const r = buyFuel(state, ship.id, want);
     if (!r.ok || ship.fuel < p.needFuel) return fail(`Carburant insuffisant et pas assez d'argent pour faire le plein (${Math.round(p.needFuel)} t nécessaires).`, r.why === 'carburant-fonds' ? r.why : null);
   }
@@ -231,7 +241,7 @@ export function fuelToFinish(state, ctx, ship, speed) {
   if (!route) return 0;
   const T = SHIP_TYPES[ship.type];
   const left = Math.max(0, route.nm - ship.voyage.progress);
-  return eco.burnPerDay(T, speed, eco.ageYears(state, ship)) * equipMod(ship, 'burn') * left / (24 * speed);
+  return eco.burnPerDay(T, speed, eco.ageYears(state, ship)) * burnMod(ship) * left / (24 * speed);
 }
 
 export function cancelPlan(state, shipId) {
@@ -252,13 +262,19 @@ export function checkContract(state, ctx, ship, contract) {
   if (ship.dark) return 'Les cales sont occupées par la cargaison noire.';
   const hold = eco.holdFor(ship.type, contract.good);
   if (!hold) return `Ce navire ne peut pas transporter : ${GOODS[contract.good].name.toLowerCase()}.`;
+  if (contract.minGen && (ship.gen || 0) < contract.minGen) return `Contrat d'avenir : réservé aux navires neufs de ${contract.minGen} ou plus récents.`;
   if (!eco.portHandles(contract.from, hold) || !eco.portHandles(contract.to, hold)) return 'Un des ports ne peut pas manutentionner ce chargement.';
-  if (contract.qty > T.dwt) return `Capacité insuffisante (${num(T.dwt)} t).`;
+  if (contract.qty > shipDwt(ship)) return `Capacité insuffisante (${num(shipDwt(ship))} t).`;
   if (bannedUntil(companyOf(state, ship), PORTS[contract.to].flag) > state.t) return `${FLAGS[PORTS[contract.to].flag].name} interdit ses ports à votre compagnie (pollution).`;
   if (closedPort(companyOf(state, ship), contract.to)) return `Liste noire : ${FLAGS[PORTS[contract.to].flag].name} saisirait le navire à son arrivée.`;
   if (contract.minSpeed && T.maxSpeed < contract.minSpeed) return `Le chargeur exige un navire de ${String(contract.minSpeed).replace('.', ',')} nœuds au moins.`;
-  if (!eco.fitsPort(contract.to, ship.type)) return `Tirant d'eau trop important pour ${portName(contract.to)}.`;
+  if (!eco.fitsPort(contract.to, ship)) return `Tirant d'eau trop important pour ${portName(contract.to)}.`;
   if (contract.ice && !iceClass(ship)) return `Fin de saison à ${portName(contract.to)} : le chargeur exige un navire de classe glace.`;
+  // Navire électrique : l'étape doit tenir dans la batterie (à l'allure économique, 85 % de la vitesse de service).
+  if (isElectric(ship)) {
+    const p = planVoyage(state, ctx, { ...ship, port: contract.from, cargo: null, plan: null }, contract.to, T.speed * 0.85);
+    if (p.error) return p.error;
+  }
   const refusal = clientRefusal(state, company, contract);
   if (refusal?.kind === 'rancune') return `${refusal.name} ne travaille plus avec vous depuis que vous l'avez dénoncé (jusqu'au ${formatDate(refusal.until)}).`;
   if (refusal?.kind === 'reserve') return `${refusal.name} réserve ce contrat à son partenaire le plus fidèle jusqu'au ${formatDate(refusal.until)}.`;
@@ -346,7 +362,7 @@ export function buyCargo(state, ctx, shipId, good, qty, finance = null) {
   if (!eco.portHandles(ship.port, hold)) return fail('Le port ne peut pas charger ce type de cargaison.');
   if (ship.cargo && (ship.cargo.contractId || ship.cargo.good !== good)) return fail('Les cales contiennent déjà une autre cargaison.');
   const onboard = ship.cargo ? ship.cargo.qty : 0;
-  qty = Math.floor(Math.min(qty, T.dwt - onboard, buyableStock(state, ship.port, good)) / 100) * 100;
+  qty = Math.floor(Math.min(qty, shipDwt(ship) - onboard, buyableStock(state, ship.port, good)) / 100) * 100;
   if (qty <= 0) return fail('Plus de place à bord ou plus de stock disponible.');
   const q = quoteBuy(state, ship, good, qty);
   let terms = null;
@@ -527,13 +543,22 @@ export function reactivate(state, shipId) {
 }
 
 // ---------- Courtier ----------
-export function buyUsedShip(state, ctx, rng, companyId, listingId) {
+// Annonces de départ réservées à la compagnie du port d'attache pendant un mois (playtest : les rivaux
+// achetaient les cinq navires bon marché du jour 1 en quelques heures).
+export const reservedFor = (state, l) => (l.for != null && state.t < (l.forUntil || 0) ? l.for : null);
+export const listingOpen = (state, l, companyId) => { const r = reservedFor(state, l); return r == null || r === companyId; };
+
+// loan : emprunter d'abord ce qui manque (bouton « Emprunter X et acheter »).
+export function buyUsedShip(state, ctx, rng, companyId, listingId, { loan = false } = {}) {
   const company = state.companies[companyId];
   const l = state.used.find((x) => x.id === listingId);
   if (!l) return fail('Ce navire a déjà été vendu.');
+  if (!listingOpen(state, l, companyId)) return fail('Ce navire est réservé à une autre compagnie.');
+  if (loan) { const b = borrowFor(state, companyId, l.price); if (!b.ok) return b; }
   if (l.price > company.cash) return fail(`Il faut ${money(l.price)} pour cet achat.`);
   company.cash -= l.price;
   const ship = createShip(state, rng, companyId, l.type, { port: l.port, age: l.age, condition: l.condition, name: l.name });
+  ship.gen = l.gen || 0; // génération de son année de construction (annonce)
   ship.paid = l.price;
   winterKit(company, ship); // port d'hiver : classe glace offerte
   state.used = state.used.filter((x) => x !== l);
@@ -554,18 +579,51 @@ export function notifyRivals(state, company, ship, text, newbuild) {
   (state.queuedNotes ??= []).push({ kind: 'rivalship', rival: company.id, color: company.color, shipId: ship.id, shipType: ship.type, newbuild, text });
 }
 
-export function newBuildPrice(state, company, typeId, yard) {
-  return eco.newShipPrice(state, typeId, company.flag) * YARDS[yard].factor;
+// Chantier proposé par défaut : celui du pays de la compagnie, sinon le moins cher.
+export const homeYard = (company) => Object.keys(YARDS).find((y) => PORTS[y].flag === company.flag)
+  || Object.keys(YARDS).reduce((a, b) => (YARDS[b].factor < YARDS[a].factor ? b : a));
+
+// Alertes du courtier : un modèle, un prix maximum facultatif. Prévenu dès qu'une annonce correspond
+// (game.refreshUsedMarket), le joueur ouvre le courtier sur ce navire.
+export const BROKER_ALERTS_MAX = 6;
+export const matchesAlert = (a, l) => l.type === a.type && (!a.max || l.price <= a.max);
+export function addBrokerAlert(state, companyId, typeId, max = null) {
+  const company = state.companies[companyId];
+  if (!SHIP_TYPES[typeId]) return fail('Modèle inconnu.');
+  if (company.brokerAlerts.length >= BROKER_ALERTS_MAX) return fail(`${BROKER_ALERTS_MAX} alertes au plus.`);
+  company.brokerAlerts.push({ type: typeId, max: max > 0 ? Math.round(max) : null });
+  return { ok: true };
+}
+export function removeBrokerAlert(state, companyId, index) {
+  state.companies[companyId].brokerAlerts.splice(index, 1);
+  return { ok: true };
 }
 
-export function orderNewShip(state, companyId, typeId, yard, name) {
+// Devis d'une commande : prix catalogue × coefficient du chantier, moins l'aide du pavillon (remboursable en
+// partie si le navire est revendu avant eco.NEWBUILD_AID.years ans).
+// La génération de l'année (sim/tech.js) et les options de construction s'ajoutent au prix ; la classe glace se
+// paie à part (moitié du prix de l'équipement), les autres options en part du prix.
+// Options proposées pour ce modèle cette année (l'électrique : dès 2032, les gros navires dès 2035).
+export const buildOpts = (state, typeId, opts = []) => [...new Set(opts)].filter((id) => BUILD_OPTIONS[id] && optionOpen(id, typeId, genNow(state)));
+export function newBuildQuote(state, company, typeId, yard, opts = []) {
+  opts = buildOpts(state, typeId, opts);
+  const base = eco.newShipPrice(state, typeId) * YARDS[yard].factor * genPriceK(genNow(state));
+  const gross = base * (1 + optsShare(opts)) + (opts.includes('glace') ? iceOptPrice(typeId) : 0);
+  const aid = gross * (FLAGS[company.flag]?.subsidy || 0);
+  return { gross, aid, price: gross - aid, days: YARDS[yard].days + optsDays(opts) };
+}
+export const newBuildPrice = (state, company, typeId, yard, opts = []) => newBuildQuote(state, company, typeId, yard, opts).price;
+
+export function orderNewShip(state, companyId, typeId, yard, name, { loan = false, opts = [] } = {}) {
   const company = state.companies[companyId];
   if (!YARDS[yard]) return fail('Chantier inconnu.');
-  const price = newBuildPrice(state, company, typeId, yard);
+  opts = buildOpts(state, typeId, opts);
+  const { price, aid, days } = newBuildQuote(state, company, typeId, yard, opts);
+  if (loan) { const b = borrowFor(state, companyId, price); if (!b.ok) return b; }
   if (price > company.cash) return fail(`Il faut ${money(price)} pour cette commande.`);
   company.cash -= price;
-  const due = state.t + YARDS[yard].days * HOURS_PER_DAY;
-  state.orders.push({ id: state.nextId++, owner: companyId, type: typeId, yard, due, paid: price, name: name || null });
+  const due = state.t + days * HOURS_PER_DAY;
+  state.orders.push({ id: state.nextId++, owner: companyId, type: typeId, yard, start: state.t, due, paid: price, aid, gen: genNow(state), opts, name: String(name || '').trim().slice(0, 24) || null });
   news(state, `${company.name} commande un ${SHIP_TYPES[typeId].name.toLowerCase()} neuf à ${portName(yard)} (livraison le ${formatDate(due)}).`, { company: companyId, kind: 'fleet' });
   return { ok: true, due, price };
 }
@@ -585,7 +643,7 @@ export function sellShip(state, ctx, shipId) {
     refund = Math.round(ship.detentionCost * left);
     book(state, company, refund, 'reparations', ship);
   }
-  const price = eco.shipValue(state, ship) * 0.95;
+  const price = eco.salePrice(state, ship);
   company.cash += price;
   removeShip(state, ctx, ship, 'vendu', price);
   news(state, `${company.name} vend le ${ship.name} pour ${money(price)}.`, { company: company.id, kind: 'fleet' });
@@ -631,6 +689,22 @@ export function borrow(state, companyId, amount) {
   company.debt += amount;
   company.cash += amount;
   return { ok: true, amount };
+}
+
+// De quoi payer un achat : la trésorerie, puis la marge de crédit. `miss` = ce qu'il faudrait emprunter,
+// `short` = ce qui manque même avec le crédit (bouton grisé, avec sa raison).
+export function buyingPower(state, company, price) {
+  const room = Math.max(0, creditLimit(state, company) - company.debt);
+  const miss = Math.ceil(Math.max(0, price - company.cash) / 10000) * 10000; // la banque prête par tranches de 10 000
+  return { room, miss, short: Math.max(0, miss - Math.floor(room / 10000) * 10000), interestDay: (miss * interestRate(company)) / 365 };
+}
+// Emprunter juste ce qu'il manque pour un achat (bouton « Emprunter X et acheter »).
+export function borrowFor(state, companyId, price) {
+  const company = state.companies[companyId];
+  const p = buyingPower(state, company, price);
+  if (!p.miss) return { ok: true, amount: 0 };
+  if (p.short > 0) return fail(`Il manque ${money(p.short)}, même avec le crédit.`);
+  return borrow(state, companyId, p.miss);
 }
 
 export function repay(state, companyId, amount) {

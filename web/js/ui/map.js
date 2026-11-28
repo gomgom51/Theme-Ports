@@ -13,6 +13,7 @@ import { ZONES } from '../data/zones.js';
 import { zoneRings } from '../sim/pollution.js';
 import { PIRACY_ZONES } from '../sim/piracy.js';
 import { mapShipSprite, drawMapShip, mapSize } from './mapships.js';
+import { artKey } from './futureships.js';
 import { reducedMotion } from './motion.js';
 
 // Étiquettes des ports voisins qui se chevaucheraient : côté du point et décalage vertical (px).
@@ -953,7 +954,7 @@ export class MapView {
   // Navire en mer : sprite de profil en pixel art (mapships.js), tourné vers l'est ou l'ouest
   // selon le cap, avec un sillage qui s'allonge avec la vitesse (nœuds, 0 à l'arrêt).
   drawShip(g, x, y, ship, heading, color, own, selected, speed) {
-    const spr = mapShipSprite(ship.type, color, !!ship.cargo, own);
+    const spr = mapShipSprite(artKey(ship.type, ship.gen, ship.opts), color, !!ship.cargo, own);
     // Cap nord ou sud : on garde le sens d'avant, pour que le sprite ne clignote pas.
     const s = Math.sin(heading), facing = this.facing || (this.facing = new Map());
     let left = facing.get(ship.id);
@@ -1006,7 +1007,7 @@ export class MapView {
 
   // Navire à quai : petit sprite de profil (cap à droite) ; désarmé : grisé.
   drawDocked(g, x, y, ship, color, own, laidup, selected) {
-    const spr = mapShipSprite(ship.type, color, !!ship.cargo, own, { docked: true, laidup });
+    const spr = mapShipSprite(artKey(ship.type, ship.gen, ship.opts), color, !!ship.cargo, own, { docked: true, laidup });
     const half = drawMapShip(g, this.dpr, x, y, spr);
     if (selected) { g.beginPath(); g.arc(x, y, Math.max(14, half.r + 3), 0, Math.PI * 2); g.strokeStyle = C.portHl; g.lineWidth = 2.4; g.stroke(); }
     return half;

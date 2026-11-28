@@ -17,6 +17,7 @@ import { logoBadge } from './logos.js';
 import { localRect, viewport } from './scale.js';
 import { KEYS, readFlag, writeFlag } from './storage.js';
 import { auctionDialog } from './auction.js';
+import { shipDwt } from '../sim/tech.js';
 
 const D = 24;
 const TAKEN_SHOWN = 3 * D; // « prise par … » reste affiché trois jours (ou jusqu'à fermeture)
@@ -39,10 +40,10 @@ function reachList(state, ctx, ships, port) {
 // Un appel d'offres que l'un de vos navires peut servir (une cale pour cette marchandise, et il entre
 // dans le port acheteur). Sinon, ni carte, ni alerte : « Aucun navire pour cette cargaison » ne sert à rien.
 export function tenderServable(state, cid, t) {
-  return usable(state, cid).some((s) => eco.holdFor(s.type, t.good) && eco.fitsPort(t.port, s.type));
+  return usable(state, cid).some((s) => eco.holdFor(s.type, t.good) && eco.fitsPort(t.port, s));
 }
 // Un lot soldé ou louche que l'un de vos navires peut charger (cale adaptée, terminal du port, tirant d'eau).
-const lotFits = (s, l) => { const hold = eco.holdFor(s.type, l.good); return !!hold && eco.fitsPort(l.port, s.type) && eco.portHandles(l.port, hold); };
+const lotFits = (s, l) => { const hold = eco.holdFor(s.type, l.good); return !!hold && eco.fitsPort(l.port, s) && eco.portHandles(l.port, hold); };
 export function lotServable(state, cid, l) {
   return usable(state, cid).some((s) => lotFits(s, l));
 }
@@ -104,7 +105,7 @@ export function opportunities(state, ctx, cid) {
 function shipsFor(state, cid, c) {
   return shipsOf(state, cid).filter((s) => {
     const T = SHIP_TYPES[s.type], hold = eco.holdFor(s.type, c.good);
-    return hold && T.dwt >= c.qty && eco.fitsPort(c.from, s.type) && eco.fitsPort(c.to, s.type)
+    return hold && shipDwt(s) >= c.qty && eco.fitsPort(c.from, s) && eco.fitsPort(c.to, s)
       && eco.portHandles(c.from, hold) && eco.portHandles(c.to, hold) && (!c.minSpeed || T.maxSpeed >= c.minSpeed);
   });
 }
@@ -193,7 +194,7 @@ function tenderCard(app, o) {
   const diff = Math.round(t.unit - market);
   const committed = t.commits.reduce((s, c) => s + c.qty, 0);
   // Vos navires qui transportent cette marchandise, et leur délai jusqu'au port acheteur.
-  const able = reachList(state, app.ctx, usable(state, cid).filter((s) => eco.holdFor(s.type, t.good) && eco.fitsPort(t.port, s.type)), t.port);
+  const able = reachList(state, app.ctx, usable(state, cid).filter((s) => eco.holdFor(s.type, t.good) && eco.fitsPort(t.port, s)), t.port);
   const look = () => { app.form.good = t.good; app.open('markets', null, 'produits'); };
   return {
     head: [h('span.opp-icon', '📣'), h('b', `${portName(t.port)} · ${G.icon} ${G.name}`)],
@@ -255,7 +256,7 @@ function lotCard(app, o) {
     more: o.open ? [
       h('b', 'Lot soldé'),
       h('div', `${lotStory(l)}.`),
-      h('div', `Un petit lot (${tonnes(l.qty)}), à ${money(l.unit)}/t au lieu de ${money(market)}/t : une aubaine pour un petit navire, premier arrivé premier servi. La revente se fait au cours.`),
+      h('div', `Un petit lot (${tonnes(l.qty)}), à ${money(l.unit)}/t au lieu de ${money(market)}/t : premier arrivé, premier servi ; revente au cours.`),
       h('div', `🤝 Confiance + : le lui acheter rend service.`),
       ...l.commits.map((c) => h('div', [h('b', { 'data-no-tr': '' }, state.companies[c.company]?.name || '?'), ' ', h('span', `viendra acheter ${tonnes(c.qty)} vers le ${date(c.eta, true)}`)])),
       l.commits.length ? h('div', `Libre après ces achats : ${tonnes(Math.max(0, l.left - committed))}`) : null,
@@ -285,7 +286,7 @@ function dubiousCard(app, o) {
       h('b', 'Lot louche'),
       h('div', `À ${portName(l.port)}, ${dubiousStory(l)}.`),
       h('div', '• Tel quel : ne se revend que dans un port louche.'),
-      h('div', `• Papiers réécrits (+${pct(DUBIOUS.papers * 100)}) : se vend partout, mais hors des ports louches la douane peut découvrir la fraude (risque selon le port, dit avant la vente).`),
+      h('div', `• Papiers réécrits (+${pct(DUBIOUS.papers * 100)}) : se vend partout ; hors des ports louches, risque de douane dit avant la vente.`),
       h('div.warn-text', `Pris : marchandise saisie, amende de la moitié de sa valeur, 🤝 −${DUBIOUS.trust}, 💚 −${DUBIOUS.virtue}.`),
       h('div.muted', 'Payé comptant, cales vides. Le choix se fait à quai, onglet Négoce.'),
       ...shipsMore(able),
@@ -308,7 +309,7 @@ function auctionCard(app, o) {
     more: [
       h('b', 'Vente aux enchères'),
       h('div', [h('span', 'Le'), ' ', h('b', { 'data-no-tr': '' }, a.name), ' ', h('span', `(${T.name.toLowerCase()}), ${a.why}.`)]),
-      h('div', `Les enchères s'ouvrent quand vous cliquez : vous enchérissez palier par palier contre d'autres acheteurs, à partir de ${money(nextBid(a))}. Vous pouvez quitter la salle et revenir avant la date, ou vous retirer.`),
+      h('div', `Enchères palier par palier dès ${money(nextBid(a))}, contre d'autres acheteurs ; sortez et revenez avant la date, ou retirez-vous.`),
       h('div.muted', 'Payé comptant, livré à quai dans l\'état annoncé.'),
     ],
   };

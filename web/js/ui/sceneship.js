@@ -4,7 +4,7 @@
 // Le navire est posé par son étrave, à la flottaison ; une pente décale les colonnes de
 // pixels au lieu de faire tourner l'image (une rotation brouille le pixel art).
 import { shipLayer } from './pixelship.js';
-import { SHIP_ART } from './shipshapes.js';
+import { artKey, artOf } from './futureships.js';
 import { wearOf } from './shipart.js';
 
 export const PX_PER_M = 0.55; // pixels de scène par mètre de navire
@@ -17,7 +17,7 @@ export function sceneShipOf(state, ship) {
   const c = state.companies[ship.owner] || {};
   const age = Math.max(0, (state.t - (ship.builtT ?? state.t)) / (24 * 365));
   const condition = ship.condition ?? 100;
-  return { type: ship.type, name: ship.name, wear: wearOf(ship.type, condition, age), dmg: (100 - condition) / 100, laden: !!ship.cargo, color: c.color, logo: c.logo, seed: `${ship.id}${ship.name}` };
+  return { type: ship.type, art: artKey(ship.type, ship.gen, ship.opts), name: ship.name, wear: wearOf(ship.type, condition, age), dmg: (100 - condition) / 100, laden: !!ship.cargo, color: c.color, logo: c.logo, seed: `${ship.id}${ship.name}` };
 }
 
 const keels = new WeakMap();
@@ -57,9 +57,10 @@ export function sceneShip(o, kind = 'box', opts = {}) {
   const s = opts.ship !== undefined ? opts.ship : o.ship || null;
   const k = STAND_IN[o.variant] ? o.variant : kind;
   const type = opts.type || s?.type || STAND_IN[k] || STAND_IN.box;
-  const A = SHIP_ART[type] || SHIP_ART.caboteur;
+  const art = opts.type ? opts.type : s?.art || type; // dessin de demain d'un navire neuf (futureships.js)
+  const A = artOf(art);
   const far = opts.far || 1;
-  const lay = shipLayer(type, {
+  const lay = shipLayer(art, {
     style: 'chunky', len: Math.max(14, Math.round(A.L * PX_PER_M * far)),
     color: opts.color || o.color || s?.color || '#c0392b', logo: s?.logo, name: opts.name ?? (far < 1 ? '' : s?.name || ''),
     wear: opts.wear ?? s?.wear ?? 0, dmg: opts.dmg ?? s?.dmg ?? 0, laden: opts.laden ?? !!s?.laden, seed: s?.seed ?? type,
@@ -80,9 +81,10 @@ export function sceneShip(o, kind = 'box', opts = {}) {
     // Point du navire (ux, uy relatifs à l'étrave) une fois posé en (x, y) avec sa pente.
     at(x, y, ux, uy, { slope = 0, flip = false } = {}) { return [x + (flip ? -ux : ux), y + uy + Math.tan(slope) * ux]; },
     // Pose le navire : étrave et flottaison en (x, y) ; slope (radians, < 0 : étrave levée) ;
-    // flip : cap à gauche ; keel : carène visible (sur cale, hors de l'eau).
+    // flip : cap à gauche ; keel : carène visible (sur cale, hors de l'eau) ; un navire de demain
+    // sur ailes ou coussin d'air n'en a pas (il repose sur ses jambes ou sa jupe).
     draw(g, x, y, { slope = 0, flip = false, keel = false } = {}) {
-      const img = keel ? keeled(lay, S, depth) : lay.canvas;
+      const img = keel && !S.lift ? keeled(lay, S, depth) : lay.canvas;
       const X0 = Math.round(x), Y0 = Math.round(y), ox = lay.x0 - bx, oy = lay.y0 - wl, tn = Math.tan(slope);
       if (!tn) {
         if (!flip) { g.drawImage(img, X0 + ox, Y0 + oy); return; }

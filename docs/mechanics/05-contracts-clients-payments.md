@@ -10,6 +10,10 @@ Per port, three categories with target open counts (`CONTRACT_DENSITY 0.75`):
 - normal: `round((3 + 1.7 size) × 0.75)`
 - regional (cabotage, ships ≤ 15 000 dwt, destination ≤ 3 200 nm): `round((1 + 0.7 size) × 0.75)`
 - big (ships ≥ 50 000 dwt, only ports with ≥ 14 m somewhere): `round(0.6 size × 0.75)`
+- future (`FUTURE_CONTRACTS.perPort` = 1 per exporter of a future good whose year has come, `futureTarget`): a
+  future good to one of its `FUTURE_ROUTES` importers, pay × `FUTURE_CONTRACTS.pay` (1.4), `minGen` = the good's year;
+  `checkContract` refuses older ships ("Contrat d'avenir : réservé aux navires neufs de N ou plus récents"), the card
+  shows an `avenir N` tag. Delivered on time, it counts for the trust bonus (doc 07, `company.futureDone`).
 
 Missing slots are filled (each extra one at 60 % chance unless initial fill). Reserved offers
 (loyal partner, family, prospect) are **extra**, not counted against the pool (CLAUDE.md lesson).
@@ -19,7 +23,7 @@ sound (`gold`, a 1.6 s cut of the author's clip, `sons/pieces-or.mp3`) and blink
 (`goldenFirstSight` in `ui/panel-ship.js`, remembered in `company.seenOpps['golden:<id>']`). Express golden deals
 (`GOLDEN_EXPRESS`, a third of them) show an `⏰ express` tag with the minimum speed.
 
-## `makeContract(state, ctx, rng, from, forType?, {regional, big})`
+## `makeContract(state, ctx, rng, from, forType?, {regional, big, future})`
 
 1. Seasonal origin must be ice-free for 4 more days.
 2. Good: weighted by `exp` (and fitting the forced type / category).

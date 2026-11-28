@@ -89,11 +89,12 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   odds per port size / reputation / loyalty / office / negotiation skill, lead share and range, pay) in
   `web/js/sim/prospect.js`; victories (`VICTORY`: alert steps, reputation level and deed count, legend record count,
   shadow years and fleet) in `web/js/sim/victory.js`, deed and record thresholds (`HONOURS`) in `web/js/sim/honours.js`,
-  ordinary reputation cap `REP_BASE_CAP`, clean-conduct virtue gain `STANDING` and virtue sources `VIRTUE_SOURCES` in `core.js`, takeovers (`TAKEOVER`: price = net worth × (1 + reputation / 50),
+  ordinary reputation cap `REP_BASE_CAP`, clean-conduct virtue gain `STANDING`, virtue sources `VIRTUE_SOURCES` and trust vs rivals `TRUST` (base, weight of the reliability gap, step, slip size and cap, memory, small-record prior, target overshoot above the cap) in `core.js`, takeovers (`TAKEOVER`: price = net worth × (1 + reputation / 50),
   30-day offer, six-month reprieve odds, AI ratios and margins) in `web/js/sim/takeover.js`, rivalry moves (`ATTACKS`:
   cost, certain reputation loss, scandal odds, effects, parry prices; `AI_ATTACK_CHANCE`) in `web/js/sim/plots.js`,
   blacklist (`BLACKLIST`: infamy line, warning, shadow bank) in `web/js/sim/shadow.js`, AI leanings (`AI_LEANINGS`,
-  `AI_BUILDER_FLEET`) in `web/js/sim/ai.js`; ship cranes `GEAR_SIZE` (the smallest port size a geared ship loads at)
+  `AI_BUILDER_FLEET`, new-build cash threshold `AI_NEWBUILD_CASH`) in `web/js/sim/ai.js`; technology race (`TECH_STEPS`,
+  `TECH_YEARLY`, `SELF_REPAIR`, `WARRANTY_DAYS`, `BUILD_OPTIONS`, electric ships `ELECTRIC`: range, price, generator, virtue; future contracts `FUTURE_CONTRACTS`; trust bonuses `TECH_TRUST`, owner's maximums +10 recent fleet and +8 future contracts, never raise them) in `web/js/data/tech.js`, future goods and their routes (`future` on `GOODS`, `FUTURE_ROUTES`) in `web/js/data/goods.js`; ship cranes `GEAR_SIZE` (the smallest port size a geared ship loads at)
   in `economy.js`; standing orders (`ORDERS`: captain's fee as a multiple of one veteran sailor's wage, repair thresholds, call
   delays, default limits) in `web/js/sim/orders.js`.
 - Lessons (trade): trade estimates must use the price expected on arrival
@@ -146,7 +147,11 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
 - Reputation (owner's design): two scores, to make the reputation victory harder. Trust 🤝 (`confidence`): you can be
   counted on — the whole economy reads it (premium contracts, shippers' requirements, disputes, credit, cargo loans,
   prospecting, takeover price): on-time deliveries, golden deals and city tenders served, new ports; late or damaged
-  cargo, detentions, running dry, abandoned contracts, wrecks, lost disputes, hijacks. Virtue 💚 (`virtue`): the
+  cargo, detentions, running dry, abandoned contracts, wrecks, lost disputes, hijacks. Trust vs rivals (owner's choice): an on-time delivery
+  no longer adds a fixed amount (gains grew with the fleet, every honest company hit 95 in 18 months); it pulls trust
+  toward a target = 82 + 300 × (own reliability − market reliability) + bonuses (it may sit up to 5 above the cap, so
+  trust really reaches the cap), reliability = 1 − slips / deliveries over about ten months. A quarterly trust report (Office → Compagnie) shows who gained shippers' trust. Alone it
+  keeps everyone under ~90: new-ship and "future" contract bonuses (`techTrustBonuses`, `TECH_TRUST` in `sim/tech.js`) feed it through `trustTargetBonuses` in `sim/trust.js`. Virtue 💚 (`virtue`): the
   greater good, or at least the press image ("you cannot win just by being efficient") — emergency aid, reporting
   dishonest shippers, useful goods (cereals, coffee and cacao, fruit and meat, wood), golden deals and tenders on cargo
   neither fossil nor polluting, slow steaming (bonus shown under the speed slider), a slow monthly gain for clean
@@ -200,7 +205,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   control back from the captain without a call costs one Vieux briscards rank (the old hand leaves). A basic
   crew means every order by hand. Receipts stay manual (cashing in is the fun part). Rule 1: a ship under orders never
   takes a risk the player did not see when giving the order; a new one makes it call and wait.
-- Ship readability (owner's design): broker cards and ship sheets list pros and cons as scales, never figures
+- Ship readability (owner's design): broker cards and ship sheets (Appareiller tab; the shared header keeps only picture, condition, fuel and one-liners, owner's call) list pros and cons as scales, never figures
   (`SHIP_ROLES` in `ui/shiproles.js`), so new players stop picking the biggest radar star (the radar's capacity,
   economy and range axes all grow with size). The ship's discretion at customs is shown as a 5-step scale with its
   sources on every parcel and dark-job offer; every graded scale uses one rising-bars icon (`ui/grade.js`, owner's call). Ship cranes (`gear`) load at medium-port speed in small ports, the
@@ -235,7 +240,10 @@ year 9–10, no victory path dominating; 10-year runs: all AIs survive.
 
 - Lessons: used-ship prices must follow earning power (slow `AGING.dep`),
   otherwise cheap old hulls give runaway returns; the AI must price expected
-  embargo fines (it now does, `embargoCost` in `ai.js`) or it bleeds billions.
+  embargo fines (it now does, `embargoCost` in `ai.js`) or it bleeds billions. No ship may be worth more than it
+  costs the moment it is bought (playtest 2026-11-28): a new build is priced on the same `shipIndex` as its value,
+  keeps its yard factor, and pays its flag aid back if sold within `NEWBUILD_AID.years`; a used listing never sits
+  below its value (`LISTING_MARKUP` in `game.js`).
 
 ## Conventions
 
@@ -281,6 +289,8 @@ year 9–10, no victory path dominating; 10-year runs: all AIs survive.
   draw the player's real ship, always chunky, to scale on the 200 × 112 scene grid (0.55 px per metre: a coaster stays
   small, a Capesize fills the frame, a giant overflows), anchored by the bow, slopes by shifting pixel columns, never
   rotating (`sceneShip` / `sceneShipOf` in `ui/sceneship.js`; scenes with no ship of the game use a stand-in model).
+  New ships look newer by generation (owner's pick, `ui/futureships.js`): pass the drawing key `artKey(type, gen, opts)`
+  wherever a ship is drawn; 2028 X-bow and pale hull, 2031 wing sails, electric ships on hydrofoils (small ones hover).
   The level-up, record and misdeed scenes paint the pixel office (`ui/officescene.js`). Map sizes (owner's pick): ships ×1.5 and port names 13 px
   at 1920 × 1080, times `uiScale()` (`MAP_SHIPS`, `CITY_PX` in `mapships.js`); port names are drawn over the ships,
   under the selected ship and the dock badges; chunky blocks stop at 3 screen pixels.
