@@ -208,7 +208,10 @@ export function changeTrust(company, delta, src) {
 // seul retard faisait chuter de 15 points la cible d'une compagnie de deux navires (règle 3 : les petites flottes
 // doivent rester viables). Avant cette règle, chaque livraison à l'heure ajoutait +1,5 : les gains grandissaient
 // avec la flotte et toute compagnie honnête touchait 95 en un an et demi.
-export const TRUST = { base: 82, rivals: 300, step: 0.025, slip: 2.5, maxSlip: 3, memory: 0.9, prior: 20, floor: 20 };
+// La cible peut dépasser le plafond de overshoot points (choix du propriétaire, 2026-11-28) : la confiance s'arrête au
+// plafond, mais elle l'atteint vraiment. Bornée au plafond, elle n'en approchait qu'à l'infini (2,5 % de l'écart par
+// livraison, et les faux pas ordinaires la tenaient environ 4 points en dessous) : 100 restait hors d'atteinte.
+export const TRUST = { base: 82, rivals: 300, step: 0.025, slip: 2.5, maxSlip: 3, memory: 0.9, prior: 20, floor: 20, overshoot: 5 };
 // Pertes qui ne disent rien de votre service : le retour vers la cible, un rachat, un changement de pavillon.
 const NOT_SLIPS = new Set([ON_TIME, BACK_TO_TARGET, 'rachat', 'changement de pavillon']);
 const reliability = (company) => (company.rel?.d >= 1 ? Math.max(0, 1 - company.rel.s / company.rel.d) : null);
@@ -236,7 +239,7 @@ export function trustTarget(state, company) {
   const gap = rivalsGap(state, company), rivals = gap ?? 0;
   const bonuses = trustTargetBonuses(state, company);
   const raw = TRUST.base + rivals + bonuses.reduce((s, b) => s + b.value, 0);
-  return { base: TRUST.base, rivals, known: gap != null, bonuses, value: Math.max(TRUST.floor, Math.min(trustCap(company), raw)) };
+  return { base: TRUST.base, rivals, known: gap != null, bonuses, value: Math.max(TRUST.floor, Math.min(trustCap(company) + TRUST.overshoot, raw)) };
 }
 // Rapport de confiance du trimestre (idée du propriétaire) : pour chaque compagnie, la confiance et sa variation,
 // la fiabilité face au marché et le chargeur qui lui a confié le plus de livraisons à l'heure.

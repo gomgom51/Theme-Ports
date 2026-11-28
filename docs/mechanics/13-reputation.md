@@ -59,8 +59,11 @@ Before, each on-time delivery added +1.5 × (1 − trust/110). Gains grew with t
 honest company reached the cap of 95 within about eighteen months. Now shippers judge you against the market.
 
 - **Target** = `TRUST.base` 82 + `TRUST.rivals` 300 × (your reliability − market reliability) + bonuses, kept
-  between `TRUST.floor` 20 and the trust cap. Each on-time delivery moves trust `TRUST.step` (2.5 %) of the way to
-  it. A bigger fleet reaches its target sooner, not a higher one.
+  between `TRUST.floor` 20 and the trust cap + `TRUST.overshoot` 5. Each on-time delivery moves trust `TRUST.step`
+  (2.5 %) of the way to it. A bigger fleet reaches its target sooner, not a higher one.
+- **Overshoot** (owner's choice, 2026-11-28): trust itself stops at the cap, but a target above the cap lets it
+  really reach it. Clamped at the cap, trust only crept toward it (2.5 % of the gap per delivery, ordinary slips
+  kept it about 4 points under), so 100 was out of reach even with the full new-ship bonuses.
 - **Reliability** = 1 − slips / deliveries (`company.rel = { d, s }`). Every trust loss from your service counts as
   a slip weighed by its size (`loss / TRUST.slip`, a late delivery ≈ 1, at most `TRUST.maxSlip` 3 for one mishap: a
   wreck is not six late deliveries). Not slips: the drift back to the target, a takeover, a change of flag. Both
