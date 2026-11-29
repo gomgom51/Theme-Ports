@@ -316,6 +316,11 @@ b.nm, .panel-sub.nm { font-weight: 700; }
   transform: rotate(-6deg); opacity: 0.88; white-space: nowrap; cursor: help; vertical-align: 1px;
 }
 .panel-title-row .embargo-stamp { font-size: 14px; padding: 4px 8px 3px; }
+/* Dessin juste après le nom et le sous-titre (plaque d'un port) : le bloc du nom ne s'étire plus, les boutons restent à droite. */
+.panel-head.has-art .panel-titles { flex: 0 1 auto; }
+.panel-head.has-art .panel-actions { margin-left: auto; }
+.port-plaque { display: inline-flex; flex: none; margin-left: 4px; cursor: help; }
+.port-plaque svg { display: block; width: 81px; height: 52px; }
 .row .embargo-stamp { margin: 0 6px 0 8px; font-size: 10.5px; padding: 2px 5px 1px; }
 .panel-sub { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .panel-actions { display: flex; gap: 6px; }

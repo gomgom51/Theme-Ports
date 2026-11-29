@@ -9,6 +9,7 @@ export const KEYS = {
   animations: 'pda-animations', // ui/motion.js
   scenes: 'pda-scenes', // ui/scenes.js (scènes d'événements)
   shipStyle: 'pda-ship-style', // ui/pixelship.js (fin ou gros pixels)
+  mapNight: 'pda-map-night', // ui/mapambient.js (nuit à l'heure réelle sur la carte)
   panelWidth: 'pda-panel-w', // ui/panelsize.js
   oppsCollapsed: 'pda-opps-collapsed', // ui/opps.js
   guideDone: 'pda-guide-done', // ui/guide.js
