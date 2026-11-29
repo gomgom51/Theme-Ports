@@ -156,6 +156,10 @@ that the panel lists, one row per alert sorted by urgency (owner's call: bare mi
 Crew specialties to choose are one grouped row at the very bottom (`N équipages · spécialité d'équipage à choisir`,
 opening the first ship's Crew tab); the `crew` note is a toast with a "Choisir" button, never a pausing scene (owner's
 call: it must not stop the game). The `crewxp` scene is still drawn in the end credits.
+A rival's new or bought ship (`rivalship`, from `act.notifyRivals`: every new build, used purchases at most once a
+month) plays its scene with a "Ne plus montrer ces scènes" checkbox (owner's call, since rivals now renew their fleets);
+ticked, it becomes a 📰 news toast. The choice is a device setting (`KEYS.rivalScenes`, `rivalScenesOn` in
+`ui/scenes.js`) and the ☰ menu line "Navires des concurrents : scène / nouvelle" turns it back.
 Long explanations follow the same rule (owner's call, "all long paragraphs reduced"): one short line on screen, the
 full sentence in its `title` tooltip. Decision dialogs keep the probability, consequence and way out on screen (rule 1).
 Opportunity cards (`ui/opps.js`) follow the same idea: three or four lines (deal, nearest able ship with its type and
