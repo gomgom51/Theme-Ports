@@ -359,6 +359,14 @@ Object.assign(MORE, {
       shape('M3 46H54L62 41L55 58H10Z', C.navy, { shade: 'M0 53H64V64H0Z', light: rect(8, 47.4, 30, 1.6) }) +
       `<path d="M4.5 46.5H54.5L60 43" fill="none" stroke="${C.teal[1]}" stroke-width="2" stroke-linecap="round"/>`;
   },
+  // Longue-vue (menu ☰ → Affichage, émoji 👁 : ce que l'on voit à l'écran) : tubes de laiton qui coulissent, fût
+  // de bois cerclé de laiton, pare-soleil au bout ; pointée vers le haut, à droite.
+  longue_vue: () => rot(-35, 32, 32,
+    shape(rect(3, 26.5, 15, 11, 2), C.brass, { shade: rect(0, 32.8, 64, 14), light: rect(5.5, 28.6, 10, 1.8) }) +
+    shape(rect(16, 24.5, 18, 15, 2), C.brass, { shade: rect(0, 33.4, 64, 14), light: rect(18.5, 26.8, 13, 2) }) +
+    shape(rect(32, 21.5, 19, 21, 3), C.wood, { shade: rect(0, 34, 64, 14), light: rect(34.5, 24.2, 14, 2.2) }) +
+    shape(rect(36, 20.5, 4.5, 23, 1.2), C.brass, { shade: rect(0, 34, 64, 14), w: 2.4 }) +
+    shape(rect(49.5, 19, 11, 26, 3), C.brass, { shade: rect(0, 34, 64, 14), light: rect(51.8, 21.6, 6.4, 2) })),
   // Propulsion électrique (étape 2032) : pile debout, éclair jaune.
   electrique: () =>
     shape(rect(25, 4, 14, 6, 1.5), C.steel, { shade: rect(32, 2, 8, 9) }) +

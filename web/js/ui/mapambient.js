@@ -1,4 +1,4 @@
-// Ambiance de la carte (choix du propriétaire) : la nuit à l'heure réelle, en option (☰ → Nuit réelle), et des
+// Ambiance de la carte (choix du propriétaire) : la nuit à l'heure réelle, en option (☰ → Affichage → Nuit à l'heure réelle), et des
 // vagues qui naissent et s'effacent sur la mer ouverte (avec ☰ → Animations).
 // La nuit suit l'horloge de l'ordinateur, pas le temps du jeu : une journée de jeu passe en 8 s (1 s au plus vite),
 // la nuit clignoterait. Elle est un décor : la simulation ne la lit jamais.

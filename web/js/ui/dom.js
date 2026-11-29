@@ -94,14 +94,16 @@ function stampDialog(wrap, shake = true) {
 const unstamp = (wrap) => { stampOut(wrap); wrap.remove(); };
 
 // Boîte de dialogue simple (confirmation ou information). dark : thème sombre de la Mafia (ses trois commandes).
-export function dialog({ title, body, buttons, vertical = false, wide = false, shake = true, dark = false }) {
+// body : texte, élément, ou fonction (close) => élément, pour un bouton du corps qui ferme la boîte avec sa valeur
+// (menu ☰). cls : classe de plus sur la boîte.
+export function dialog({ title, body, buttons, vertical = false, wide = false, shake = true, dark = false, cls = '' }) {
   return new Promise((resolve) => {
     const root = document.getElementById('dialogs');
     const close = (v) => { unstamp(wrap); resolve(v); };
     const wrap = h('div.dialog-wrap', { onclick: (e) => { if (e.target === wrap) close(null); } }, [
-      h('div.dialog', { class: [wide ? 'wide' : '', dark ? 'dark' : ''].filter(Boolean).join(' ') }, [
+      h('div.dialog', { class: [wide ? 'wide' : '', dark ? 'dark' : '', cls].filter(Boolean).join(' ') }, [
         title ? h('h2', title) : null,
-        typeof body === 'string' ? h('p', body) : body,
+        typeof body === 'string' ? h('p', body) : typeof body === 'function' ? body(close) : body,
         h('div.dialog-buttons', { class: vertical ? 'vertical' : '' }, buttons.map((b) => h('button.btn', { ...(b.attrs || {}), class: b.kind || '', onclick: () => close(b.value) }, b.label))),
       ]),
     ]);
