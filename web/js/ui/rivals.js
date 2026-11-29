@@ -100,7 +100,7 @@ export async function takeoverDialog(app, targetId) {
     h('p', `Prix : ${money(pv.price)} payés comptant (valeur nette ${money(pv.worth)} × ${dec(1 + (c.confidence ?? c.reputation) / TK.TAKEOVER.repK, 2)} pour sa confiance).`),
     h('p', `Vous reprenez ${pv.ships} navire(s), ses commandes et ses contrats, ${money(pv.cash)} de liquidités et ${money(pv.debt)} de dettes.`),
     h('p', [`Votre confiance passerait de ${Math.floor(state.companies[me].confidence ?? 0)} à environ ${Math.floor(pv.confidence)}, votre vertu de ${Math.floor(state.companies[me].virtue ?? 0)} à environ ${Math.floor(pv.virtue)}.`, pv.infamy > (state.companies[me].infamy || 0) + 0.5 ? ' Vous hériteriez aussi d\'une part de son infamie.' : null]),
-    crossesLine(state.companies[me], pv.infamy - (state.companies[me].infamy || 0)) ? h('p.warn-text', `⛔ Son infamie porterait la vôtre à ${Math.round(pv.infamy)} : à ${BLACKLIST.infamy}, votre compagnie entrerait sur la liste noire internationale, pour toujours.`) : null,
+    crossesLine(state.companies[me], pv.infamy - (state.companies[me].infamy || 0)) ? h('p.warn-text', `⛔ Son infamie porterait la vôtre à ${Math.round(pv.infamy + (state.companies[me].secretInfamy || 0))} : à ${BLACKLIST.infamy}, votre compagnie entrerait sur la liste noire internationale, pour toujours.`) : null,
     c.human ? h('p.warn-text', `${c.name} est dirigée par un joueur : il aura ${TK.TAKEOVER.bidDays} jours pour réagir (demander un délai à ses actionnaires).`) : null,
     chk.embargo ? embargoWarning(state, chk.embargo) : null,
   ]), c.human ? 'Faire l\'offre' : `Racheter · ${money(pv.price + (chk.embargo?.fine || 0))}`);

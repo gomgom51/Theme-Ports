@@ -162,6 +162,8 @@ const deedBonus = (company) => Math.min(5, Object.keys(company.hon?.deeds || {})
 export const trustCap = (company) => Math.min(100 - Math.min(80, company.infamy || 0), REP_BASE_CAP + deedBonus(company));
 export const virtueCap = (company) => Math.min(100 - Math.min(80, company.infamy || 0), REP_BASE_CAP + deedBonus(company));
 export const repCap = (company) => Math.min(trustCap(company), virtueCap(company));
+// Infamie publique + dossier secret (sim/shadow.js) : la ligne de la liste noire se juge sur le total.
+export const infamyTotal = (company) => (company?.infamy || 0) + (company?.secretInfamy || 0);
 // Anciennes sauvegardes : les deux notes partent de la réputation d'alors.
 export function standing(company) {
   company.confidence ??= company.reputation ?? 50;
@@ -182,6 +184,7 @@ function logStanding(company, key, src, applied) {
   if (!src || Math.abs(applied) < 1e-6) return;
   const L = (company.standingMonth ??= { confidence: {}, virtue: {} });
   (L[key] ??= {})[src] = (L[key][src] || 0) + applied;
+  if (key === 'virtue' && company.trustQ) (company.trustQ.vBy ??= {})[src] = (company.trustQ.vBy[src] || 0) + applied; // rapport du trimestre
   // Événement ponctuel chez un joueur : la barre du haut le montre aussitôt (chiffre et son),
   // même pour moins d'un point (ex. pétrole : −0,7 vertu au départ).
   if (company.human && !STANDING_DRIFT.has(src)) {

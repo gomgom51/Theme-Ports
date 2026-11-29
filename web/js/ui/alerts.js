@@ -5,7 +5,7 @@ import { SHADOW_LENDER } from '../sim/core.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { PORTS } from '../data/ports.js';
 import { GOODS, OIL_GOODS } from '../data/goods.js';
-import { shipsOf, fleetValue, creditLimit, contractById } from '../sim/core.js';
+import { shipsOf, fleetValue, creditLimit, contractById, infamyTotal } from '../sim/core.js';
 import { waitsForOrders } from '../sim/orders.js';
 import { isStrict, inspectionThreshold, SEAWORTHY, certRisk } from '../sim/incidents.js';
 import { surveyStage, surveyEstimate, refitDue } from '../sim/survey.js';
@@ -188,6 +188,7 @@ export function computeAlerts(state, ctx, companyId) {
   plotAlerts(state, companyId, (level, icon, text, target, short) => add(level, icon, text, target?.plot != null ? null : target, short));
   // Liste noire : ce qu'elle ferme ; ou l'infamie qui s'en approche.
   if (company.blacklisted) add('info', '⛔', `Liste noire internationale depuis le ${date(company.blacklisted.t, true)} : ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie fermés à vos navires ; seule la banque de l'ombre vous prête (deux fois moins, 15 points plus cher).`, null, ['Liste noire', `depuis le ${date(company.blacklisted.t, true)}`]);
+  else if (company.secretInfamy && infamyTotal(company) >= BLACKLIST.warn) add('watch', '⛔', `Dossier secret : infamie ${Math.round(infamyTotal(company))}. À ${BLACKLIST.infamy}, il sort au grand jour et c'est la liste noire internationale pour toujours (ports des pays qui appliquent les sanctions et banques régulières fermés).`, null, [`Dossier secret ${Math.round(infamyTotal(company))}`, `liste noire à ${BLACKLIST.infamy}`]);
   else if ((company.infamy || 0) >= BLACKLIST.warn) add('watch', '⛔', `Infamie ${Math.round(company.infamy)} : à ${BLACKLIST.infamy}, liste noire internationale pour toujours (ports des pays qui appliquent les sanctions et banques régulières fermés).`, null, [`Infamie ${Math.round(company.infamy)}`, `liste noire à ${BLACKLIST.infamy}`]);
   // Rachat : une offre sur la table, ou des concurrents qui en ont les moyens.
   const bid = pendingBid(state, companyId);
