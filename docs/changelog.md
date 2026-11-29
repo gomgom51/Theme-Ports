@@ -3,6 +3,58 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.016 (bundle 16)
+
+### New
+
+- **News line in the top bar:** the last six news items glide from right to left in the middle of the top bar. A
+  brass dot marks news less than three days old, the 📰 tag glints when one arrives, hovering pauses the line and a
+  click opens the Journal. With ☰ → Animations off, the latest item stays still. It replaces the news pill on the map,
+  and world events and muted rival-ship announcements no longer pop a 📰 bubble (the line shows them).
+- **Real-time night on the map:** an option, off by default (☰ → Affichage → Nuit à l'heure réelle). The night
+  follows your computer's clock, not game time: a veil over sea and land, warm port lights. Decoration only.
+- **Waves:** small waves appear and fade on the open sea, never near a coast, while ☰ → Animations is on.
+- **Port plaque:** the port panel shows a backlit drawing right after the port's name, in the intro's sunset colours:
+  its size on the left (from a lighthouse to a city of towers) and its shipyard in the corner (sparks mean repairs).
+  It replaces the Size and Shipyard tiles; the words show on hover.
+- **"Searched, nothing found!" scene:** when a coast guard patrol searches one of your ships and leaves empty-handed,
+  a short scene shows the patrol boat, then the crew laughing at the rail. It follows ☰ → Illustrations.
+- **Three new legend records** you go after, in place of three that grew with fleet size (Le mois du siècle, Le géant
+  du fret, Les loups de mer, now retired; an old game no longer counts them):
+  - L'ami des villes: 20 city tenders won. A tender counts, when it closes, for the company that delivered the most
+    into it (at least 25 % of the quantity).
+  - Le coup de l'année: 20 M$ profit on one laden voyage (freight or trade margin, minus fuel, port, canal and
+    icebreaker fees). Dark jobs, emergency aid and embargoed countries don't count.
+  - Le brise-glace: 30 laden voyages to or from the four seasonal ice ports.
+  Each has its own trophy on the office shelf (a key to the city, a sealed bill of lading on coins, an icebreaker).
+- **Rivals make mistakes, by difficulty:** on Easy a rival misses a smart move 40 % of the time, on Normal 20 %, on
+  Hard never. A miss means taking the second-best freight, replacing its oldest ship 180 days late, or letting an
+  attack on it through without parrying.
+- **A wider office:** the Office panel opens wider (and remembers its own width), and every level spreads out with one
+  new piece: a workbench and tool board, a chart corner, a drinks sideboard, a floor-to-ceiling aquarium (with a shark
+  when blacklisted). Deed medals lie in a sloped vitrine, each case has its plaque (Hauts faits, Trophées, Méfaits),
+  trophies and misdeeds are drawn smooth so they stand out, and hovering any of them shows a card with the drawing,
+  its name and its line. Every level has its blacklisted version.
+
+### Changed
+
+- **Port dots:** ports are now cream dots ringed in ink, with no colour (never mistaken for a company). They grow with
+  the port's size, giant ports get a second ring, and big ports' names are a little larger and bolder.
+- **☰ menu in tabs:** ⚓ Partie (save, load, export, auto-pause, parcel offers), 👁 Affichage (interface size,
+  animations, ship pixels, real-time night, event scenes, rival ship scenes), 🔊 Son (the four volume sliders, right in
+  the menu) and 📖 Aide (how to play, guided tour). The language button sits in the corner. Settings switch in place
+  and the menu stays open.
+- **Pioneer rivals** show ✨ instead of ⚡ (⚡ is the electric ship).
+- **Rivals renew before a yard survey:** a rival at its fleet cap now replaces a ship as soon as its survey window
+  opens if the ship would reach its renewal age before the survey date, instead of paying for a survey and selling the
+  ship soon after.
+
+### Bug fixes
+
+- **Storm labels on the map could show a fraction for the force** outside the tropics.
+  - Cause: a storm's force decays by fractions once it leaves the tropics, and the label printed the raw value.
+  - Guard: both storm drawings round the force before showing it (`map.js`).
+
 ## v0.015 (bundle 15)
 
 ### New
