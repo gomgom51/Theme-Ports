@@ -162,7 +162,7 @@ ticked, it is only a line of the top bar's news line (`ui/newsline.js`). The cho
 `ui/scenes.js`) and the ☰ menu line "Navires des concurrents : scène / nouvelle" turns it back.
 The **news line** (`ui/newsline.js`, owner's pick 2026-11-29, replacing the still news pill on the map): the top bar's
 empty middle shows the latest `RECENT` (6) news gliding slowly right to left in a loop (`SPEED` 60 interface px a
-second), teal date, ⚠️ for a disaster, the company's logo on company news, a teal diamond between items. A new item
+second), teal date, ⚠️ for a disaster, the company's logo on company news, a dash between items (owner's call: classic, as in the press; longer, paler and more spaced than the text's em dash). A new item
 goes right after the one entering (anything waiting off screen is put back in the loop), with a brass dot while under
 `FRESH_H` (72 h) old (not red: red means it costs you) and a brief brass glint on the 📰 tag. Hover pauses, a click opens
 the Journal (a city name still blinks its city). A selected ship's info comes first and the line takes the rest of the

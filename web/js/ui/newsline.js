@@ -1,7 +1,7 @@
 // Fil des nouvelles dans la barre du haut (choix du propriétaire, 2026-11-29 : « que les nouvelles défilent
 // doucement dans le grand bandeau vide, pour qu'on voie ce qui se passe »). Il remplace la ligne immobile posée
 // sur la carte et les bulles 📰 des nouvelles du monde.
-// - Les dernières nouvelles (RECENT) glissent lentement de droite à gauche, en boucle, séparées par un losange.
+// - Les dernières nouvelles (RECENT) glissent lentement de droite à gauche, en boucle, séparées par un tiret.
 // - Une nouvelle arrivée passe en tête de file, juste après celle qui entre ; point laiton tant qu'elle a moins
 //   de FRESH_H heures (le rouge veut dire « ça vous coûte » : pas pour une simple nouveauté), et l'étiquette
 //   📰 luit un instant. Survol : pause. Clic : le Journal (un clic sur un nom de ville la montre sur la carte).
@@ -77,7 +77,7 @@ function arrivals(state) {
   cursor = 0;
   const edge = offset + win.offsetWidth;
   while (track.lastChild && track.lastChild.offsetLeft > edge) track.lastChild.remove();
-  if (track.lastChild && !track.lastChild._news) track.lastChild.remove(); // losange ou blanc resté en bout de fil
+  if (track.lastChild && !track.lastChild._news) track.lastChild.remove(); // tiret ou blanc resté en bout de fil
   tag.classList.remove('glint');
   void tag.offsetWidth; // relance l'animation
   tag.classList.add('glint');

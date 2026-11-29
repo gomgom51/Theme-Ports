@@ -277,8 +277,9 @@ html.no-motion .hud-news-tag.glint { animation: none; }
 .nw-date { font-weight: 800; font-size: 13.5px; color: var(--teal); font-variant-numeric: tabular-nums; }
 .nw-new { width: 8px; height: 8px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #f3d58a, #b07a16); box-shadow: 0 0 0 2px rgba(176, 122, 22, 0.25); }
 .nw .badge-wrap { display: inline-flex; }
-/* Losange sarcelle entre deux nouvelles (celui de la plaque du logo). */
-.nw-sep { flex: none; width: 7px; height: 7px; margin: 0 17px; background: var(--teal); opacity: 0.85; transform: rotate(45deg); border-radius: 1px; }
+/* Un tiret entre deux nouvelles, comme dans la presse (choix du propriétaire) : plus long, plus clair et plus espacé
+   que le tiret cadratin du texte (« Grève à Sydney — Les dockers… »), pour ne pas s'y confondre. */
+.nw-sep { flex: none; width: 26px; height: 2px; margin: 0 20px; background: var(--ink-2); opacity: 0.5; border-radius: 1px; }
 .nw-gap { flex: none; }
 @media (max-width: 600px) { .hud-news { display: none; } }
 
