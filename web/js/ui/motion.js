@@ -137,7 +137,7 @@ export function slideTabLine(tabsEl, fromId, toId) {
 
 // Le tampon : le voile tombe en deux crans, la boîte est pressée sur la carte, et la carte encaisse le choc.
 // Renvoie le délai (s) jusqu'au contact, pour caler le bruit ; null sans animation.
-const JOLTED = ['#map', '#hud', '.rail', '#panel', '#ticker', '#standings', '.opps'];
+const JOLTED = ['#map', '#hud', '.rail', '#panel', '#standings', '.opps'];
 export function stampIn(wrap, box, { jolt = true } = {}) {
   if (reducedMotion()) return null;
   wrap.animate([{ opacity: 0, easing: 'steps(3, end)' }, { opacity: 1 }], { duration: 120 });
