@@ -180,8 +180,8 @@ export function reputationGuide(app) {
   ]);
 }
 
-// Rapport de confiance du trimestre (idée du propriétaire) : qui a gagné la confiance des chargeurs, avec quel
-// chargeur, et d'où vient votre cible. Bureau → Compagnie ; la notification du trimestre y mène.
+// Rapport du trimestre (idée du propriétaire) : qui a gagné la confiance des chargeurs, avec quel chargeur, d'où
+// vient votre cible, puis la vertu de chacun et ce qui l'a fait bouger. Bureau → Compagnie ; la notification y mène.
 function quarterLabel(t) {
   const d = dateOf(t - 24); // le rapport tombe le premier jour du trimestre suivant
   return `T${Math.floor(d.getUTCMonth() / 3) + 1} ${d.getUTCFullYear()}`;
@@ -191,10 +191,10 @@ export function trustReportBox(app) {
   const rows = R ? [...R.rows].sort((a, b) => b.trust - a.trust) : [];
   const mine = rows.find((r) => r.id === me.id);
   return h('div.trust-report', [
-    h('div.trust-report-head', [h('span', '🤝'), ' ', h('b', 'Rapport de confiance'), R ? h('span.muted.small', quarterLabel(R.t)) : null]),
+    h('div.trust-report-head', [h('span', '🤝 💚'), ' ', h('b', 'Rapport du trimestre'), R ? h('span.muted.small', quarterLabel(R.t)) : null]),
     mine?.target ? trustTargetEl(mine.target, 'Votre cible à la clôture :') : null, // figée avec le reste du rapport
     R ? h('table.table.trust-report-table', [
-      h('thead', h('tr', [h('th', 'Compagnie'), h('th.num', 'Confiance'), h('th', 'Fiabilité face au marché'), h('th', 'Meilleur partenaire')])),
+      h('thead', h('tr', [h('th', 'Compagnie'), h('th.num', 'Confiance'), h('th', 'Fiabilité face au marché'), h('th', 'Meilleur partenaire'), h('th.num', 'Vertu'), h('th', 'Ce qui a pesé')])),
       h('tbody', rows.map((r) => {
         const co = state.companies[r.id], vs = vsMarket(r.vsMarket);
         return h('tr', { class: r.id === me.id ? 'me' : null }, [
@@ -202,6 +202,8 @@ export function trustReportBox(app) {
           h('td.num', [h('span', num(Math.floor(r.trust))), ' ', h('span.small', { class: r.delta >= 0 ? 'pos' : 'neg' }, `${r.delta >= 0 ? '▲' : '▼'} ${num1(Math.abs(r.delta))}`)]),
           h('td', [gradeEl(vs.g, { title: vs.label }), ' ', h('span.small', vs.label)]),
           h('td', r.best && CLIENTS[r.best] ? [h('span', CLIENTS[r.best].name), ' ', h('span.muted.small', `(${r.bestN})`)] : h('span.muted', '—')),
+          r.virtue != null ? h('td.num', [h('span', num(Math.floor(r.virtue))), ' ', h('span.small', { class: r.vDelta >= 0 ? 'pos' : 'neg' }, `${r.vDelta >= 0 ? '▲' : '▼'} ${num1(Math.abs(r.vDelta))}`)]) : h('td.num.muted', '—'),
+          h('td', r.vCause ? [h('span', r.vCause.src), ' ', h('span.small', { class: r.vCause.v >= 0 ? 'pos' : 'neg' }, `${r.vCause.v >= 0 ? '+' : '−'}${num1(Math.abs(r.vCause.v))}`)] : h('span.muted', '—')), // rapport d'avant la vertu : tirets
         ]);
       })),
     ]) : h('p.small.muted', 'Premier rapport au début du prochain trimestre.'),

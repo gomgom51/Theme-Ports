@@ -3269,7 +3269,6 @@ export default {
   "Liste noire à l'infamie maximale (prévenu avant) · la démanteler coûte {0} fois sa valeur nette.": "Blacklist at maximum infamy (warned first) · dismantling it costs {0} times its net worth.",
   "Un seul détenteur à la fois ; un record chiffré se prend en faisant mieux.": "One holder at a time; a numbered record is taken by doing better.",
   "retour vers votre cible": "back toward your target",
-  "Rapport de confiance du trimestre : {0} ({1}).": "Quarterly trust report: {0} ({1}).",
   "Voir le rapport": "See the report",
   "bien moins fiable": "much less reliable",
   "moins fiable": "less reliable",
@@ -3282,7 +3281,6 @@ export default {
   "base": "base",
   "fiabilité face aux concurrents": "reliability vs rivals",
   "Cible": "Target",
-  "Rapport de confiance": "Trust report",
   "T{0} {1}": "Q{0} {1}",
   "Fiabilité face au marché": "Reliability vs market",
   "Meilleur partenaire": "Best partner",
@@ -3741,4 +3739,8 @@ export default {
   "☠ Dossier secret : infamie {0}. Personne ne sait encore : il sort si la douane trouve une cargaison noire, ou de lui-même à {1}.": "☠ Secret file: infamy {0}. Nobody knows yet: it comes out if customs find a dark cargo, or by itself at {1}.",
   "Dossier secret : infamie {0}. Personne ne sait encore : il sort si la douane trouve une cargaison noire, ou de lui-même à {1}.": "Secret file: infamy {0}. Nobody knows yet: it comes out if customs find a dark cargo, or by itself at {1}.",
   "Aucune infamie publique.": "No public infamy.",
+  // Rapport du trimestre : la vertu à côté de la confiance
+  "Rapport du trimestre : 🤝 {0} {1} {2} · 💚 {3} {4} {5}": "Quarterly report: 🤝 {0} {1} {2} · 💚 {3} {4} {5}",
+  "Rapport du trimestre": "Quarterly report",
+  "Ce qui a pesé": "What weighed most",
 };

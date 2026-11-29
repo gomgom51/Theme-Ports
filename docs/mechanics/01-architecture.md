@@ -64,7 +64,7 @@ dailyMarketUpdate → dailyEvents (+ eventOpps: tenders / lots an event asks for
 → per company: debt interest, overdraft interest (20 %/yr), checkBank, AI: aiDaily,
    aiPlots (day%30==15), aiTakeover (day%30==20)
 → weekly (day%7==0): refreshUsedMarket, recordHistory
-→ 1st of month: monthly (quarterly trust report on the 1st of Jan/Apr/Jul/Oct, tax, books roll, standing summary note, reliability memory fades)
+→ 1st of month: monthly (quarterly report, trust and virtue, on the 1st of Jan/Apr/Jul/Oct, tax, books roll, standing summary note, reliability memory fades)
 → levelsDaily → honoursDaily → victoryDaily → checkEnd
 ```
 
@@ -97,7 +97,7 @@ state = { version, seed, t (hours since 1 Jan 2027), rng (Rng state), nextId,
 
 Company: `id, name, human, homePort, flag, cash, debt, reputation, confidence, virtue, infamy, secretInfamy (hidden dark-job file),
 trust{port}, grudge{port}, clients{id:{loyalty,deliveries,grudgeUntil,incidents,last}},
-lenders{port:n}, lender (shadow lender), bans{flag:until}, insurance, level, hon{…}, rel{d,s} (reliability), trustQ (quarter),
+lenders{port:n}, lender (shadow lender), bans{flag:until}, insurance, level, hon{…}, rel{d,s} (reliability), trustQ (quarter: trust start, on-time, by client, virtue start `vStart` and causes `vBy`),
 blacklisted, reprieve, repHold, creditCut, month/lastMonth/total books, history[], pastShips[], brokerAlerts[], futureDone[] (on-time future contracts, trust bonus),
 ai{skill, nextFleet, daring, leaning, style (play style, `data/aistyles.js`), noEmbargoUntil, pool, noTrade}`.
 

@@ -184,6 +184,7 @@ function logStanding(company, key, src, applied) {
   if (!src || Math.abs(applied) < 1e-6) return;
   const L = (company.standingMonth ??= { confidence: {}, virtue: {} });
   (L[key] ??= {})[src] = (L[key][src] || 0) + applied;
+  if (key === 'virtue' && company.trustQ) (company.trustQ.vBy ??= {})[src] = (company.trustQ.vBy[src] || 0) + applied; // rapport du trimestre
   // Événement ponctuel chez un joueur : la barre du haut le montre aussitôt (chiffre et son),
   // même pour moins d'un point (ex. pétrole : −0,7 vertu au départ).
   if (company.human && !STANDING_DRIFT.has(src)) {

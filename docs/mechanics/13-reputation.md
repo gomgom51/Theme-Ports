@@ -6,8 +6,8 @@ in `changeTrust`), `sim/trust.js` (trust vs rivals: `trustTarget`, `onTimeTrust`
 the bonus hook), `honours.cleanConduct`.
 UI: ★ next to the cash (limiting score in red), monthly summary `ui/standing.js`. Office → Company shows ★ with a
 flavour line per reputation band (`repQuote` in `ui/reputation.js`), today's effects of each score (the trust card
-starts with the target and "more / less reliable than the market") and, below, the quarterly trust report
-(`trustReportBox`); Guide → Réputation holds the cause-by-cause breakdown (this month / last month), the explanation
+starts with the target and "more / less reliable than the market") and, below, the quarterly report, trust and
+virtue (`trustReportBox`); Guide → Réputation holds the cause-by-cause breakdown (this month / last month), the explanation
 cards and today's target with its parts.
 
 ## The two scores
@@ -85,10 +85,13 @@ honest company reached the cap of 95 within about eighteen months. Now shippers 
   48 passes 90 (main: 42); bankruptcies 8 (main: 9). Until the ship rework adds its bonuses, the reputation victory
   (100) is out of reach.
 
-**Quarterly trust report** (owner's idea): on the first day of each quarter `monthly` calls `closeTrustQuarter`,
-which stores `state.trustReport = { t, rows }`: per company the trust, its change over the quarter, reliability vs
-the market, the shipper with the most on-time deliveries (`company.trustQ` counts the quarter), and its target with
-its parts, frozen at the close. Humans get a `trustReport` note (toast "Voir le rapport" → Office → Compagnie). The
+**Quarterly report** ("Rapport du trimestre", owner's idea; virtue added at his request 2026-11-29): on the first day
+of each quarter `monthly` calls `closeTrustQuarter`, which stores `state.trustReport = { t, rows }`: per company the
+trust, its change over the quarter, reliability vs the market, the shipper with the most on-time deliveries, its
+target with its parts (frozen at the close), then the virtue, its change and the cause that weighed most, signed
+(`company.trustQ` counts the quarter: `vStart`, and `vBy` per virtue cause, fed by `logStanding` in `core.js`).
+Virtue is the press image, so every company's line is public like trust. Reports saved before show dashes in the
+virtue columns. Humans get a `trustReport` note (toast 📋 with both scores, "Voir le rapport" → Office → Compagnie). The
 drift back to the target is silent in the top bar (`STANDING_DRIFT`): an on-time delivery never sounds like a fault.
 
 ## Virtue sources

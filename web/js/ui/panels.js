@@ -719,7 +719,7 @@ function companyTab(app) {
     c.infamy ? h('p.warn-text.small', `☠ Infamie ${num(c.infamy)} : vos deux notes ne pourront plus dépasser ${100 - Math.min(80, c.infamy)}, pour toujours.`) : null,
     c.secretInfamy ? h('p.warn-text.small', `☠ Dossier secret : infamie ${num(c.secretInfamy)}. Personne ne sait encore : il sort si la douane trouve une cargaison noire, ou de lui-même à ${BLACKLIST.infamy}.`) : null,
   ]));
-  box.append(trustReportBox(app)); // rapport de confiance du trimestre
+  box.append(trustReportBox(app)); // rapport du trimestre (confiance et vertu)
   // Déménager : replié, on s'en sert rarement.
   const cost = act.relocateCost(state, c.id);
   const others = PORT_IDS.filter((p) => p !== c.homePort);

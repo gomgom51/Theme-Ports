@@ -161,7 +161,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   cargo, detentions, running dry, abandoned contracts, wrecks, lost disputes, hijacks. Trust vs rivals (owner's choice): an on-time delivery
   no longer adds a fixed amount (gains grew with the fleet, every honest company hit 95 in 18 months); it pulls trust
   toward a target = 82 + 300 × (own reliability − market reliability) + bonuses (it may sit up to 5 above the cap, so
-  trust really reaches the cap), reliability = 1 − slips / deliveries over about ten months. A quarterly trust report (Office → Compagnie) shows who gained shippers' trust. Alone it
+  trust really reaches the cap), reliability = 1 − slips / deliveries over about ten months. A quarterly report (Office → Compagnie) shows who gained shippers' trust, and each company's virtue with the cause that weighed most. Alone it
   keeps everyone under ~90: new-ship and "future" contract bonuses (`techTrustBonuses`, `TECH_TRUST` in `sim/tech.js`) feed it through `trustTargetBonuses` in `sim/trust.js`. Virtue 💚 (`virtue`): the
   greater good, or at least the press image ("you cannot win just by being efficient") — emergency aid, reporting
   dishonest shippers, useful goods (cereals, coffee and cacao, fruit and meat, wood), golden deals and tenders on cargo

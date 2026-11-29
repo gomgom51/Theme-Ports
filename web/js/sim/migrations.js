@@ -52,7 +52,8 @@ function fillDefaults(state) {
     c.logo ||= logos[i % logos.length];
     standing(c); // confiance et vertu
     c.rel ??= { d: 0, s: 0 }; // fiabilité face au marché (core.js, TRUST)
-    c.trustQ ??= { start: c.confidence, onTime: 0, late: 0, byClient: {} }; // rapport de confiance du trimestre
+    c.trustQ ??= { start: c.confidence, onTime: 0, late: 0, byClient: {} }; // rapport du trimestre
+    c.trustQ.vStart ??= c.virtue; c.trustQ.vBy ??= {}; // sa vertu (départ, causes)
     c.bans ??= {};
     c.insurance ??= 'complete';
     c.brokerAlerts ??= []; // alertes du courtier (actions.addBrokerAlert)
