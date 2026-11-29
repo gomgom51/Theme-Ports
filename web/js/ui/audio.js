@@ -50,6 +50,8 @@ const SAMPLES = {
   trustUp: 'sons/confiance-plus.mp3', trustDown: 'sons/confiance-moins.mp3', virtueUp: 'sons/vertu-plus.mp3', virtueDown: 'sons/vertu-moins.mp3',
   // Une affaire en or paraît pour la première fois sur la fiche d'un navire : une pluie de pièces.
   gold: 'sons/pieces-or.mp3',
+  // Une opportunité du monde paraît (appel d'offres, lot, enchère, piste de prospection) : son à elle, pas la cloche.
+  opportunity: 'sons/opportunite.mp3',
 };
 // Corne de départ : un son par famille de navires (même fonction), joué plus grave pour un
 // gros navire et plus aigu pour un petit (hauteur selon le port en lourd, par rapport au navire
@@ -326,6 +328,9 @@ export class AudioManager {
     } else if (name === 'bell') {
       // Un seul coup de cloche : une nouvelle qui mérite l'attention, sans arrêter le temps.
       this.playSample('bell', { gain: 0.32, duration: 1.3, fadeOut: 0.4 });
+    } else if (name === 'opportunity') {
+      // Une affaire à saisir : son des opportunités ; la cloche tant que le fichier manque.
+      if (!this.playSample('opportunity', { gain: 0.7, duration: 2, fadeOut: 0.4 })) this.playSample('bell', { gain: 0.32, duration: 1.3, fadeOut: 0.4 });
     } else if (name === 'time') {
       // Le temps repart : un tic-tac, d'autant plus rapide que la vitesse est grande.
       const rate = [1, 1, 1.4, 1.9][arg] || 1;
