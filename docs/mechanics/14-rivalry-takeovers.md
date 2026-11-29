@@ -5,6 +5,11 @@ UI: `ui/plots.js` (shady deals, sold by « La Mafia », EN "the underworld": sha
 shady port's sheet), `ui/rivals.js` (domination medal 🚩 under the side rail → Rivals tab). Every move against a rival is announced to the
 victim as a rumour with what threatens it, until when, and how to parry (rule 1).
 
+Look (owner's call): everything sold by « La Mafia » uses one dark theme, the plum, cream and gold of the ship sheet's
+"La Mafia opère à…" box (CSS tokens `--shady`, `--shady-ink`, `--shady-gold` in `style.css`): its section on the port
+sheet (`.underworld`) and its three confirm boxes (pirates, officials, sabotage: `confirmBox(…, { dark: true })`, a red
+top edge keeps the risk cue since the action buttons turn gold). The informant and parcel offers keep the paper look.
+
 ## Shady deals (`orderPlot`, ordered from a ship docked in a shady port)
 
 | Kind | Price | Duration | Effect | Exposure risk | Scandal |
@@ -64,14 +69,18 @@ a blacklisted buyer can only buy blacklisted companies.
 - Preview (`takeoverPreview`) shows resulting scores and infamy (warned if it would cross the
   blacklist line).
 
-AI (`aiTakeover`, monthly day 20, 30 % chance, conqueror 60 %): keeps a cash reserve (×1.3, conqueror
+AI (`aiTakeover`, monthly day 20, 30 % chance, conqueror 60 %, times the style's `takeover`: Old firm and Scrapper ×0.8,
+Gambler and Shark ×1.5, at most 90 %; styles in [16](16-ai.md)): keeps a cash reserve (×1.3, conqueror
 ×1.1), pays at most 1.8× net worth (conqueror 2.9×), skips purchases that would blacklist it, only
 dismantles a shadow fleet after the official 75 % shadow-victory alert (or if conqueror), hub
 embargo buys only for the last rival or as shadow AI.
 
 ## AI plots (`aiPlots`, monthly day 15)
 
-Parries anything it can afford ×8 (60 %). Vertueux never attacks. Needs cash ≥ 2.5 M$. Target:
+Parries anything it can afford × the style's `parry` (8 for most; Old firm 3 and 95 % of the time, Pioneer 6,
+Gambler 15; otherwise 60 %). Vertueux never attacks. Needs cash ≥ 2.5 M$. Target:
 conqueror → cheapest prey at or below its level; others → the rival closest to a victory (≥ 60 %),
 else the richest if ≥ 80 % of its own worth. 5 % shady deal (if it has a ship in/to a shady port),
-4 % poach, 6 % attack (conqueror 18 %), each only if cash > 3–4× price.
+4 % poach, 6 % attack (conqueror 18 %), poach and attack times the style's `attack` (Shark ×2.5, Gambler ×1.3,
+Pioneer ×0.8, Old firm ×0.5; attack at most `AI_ATTACK_MAX` 33 % a month), each only if cash > 3–4× price.
+The rival card (Victoire → Concurrents) shows each computer rival's style, so a Shark's attacks are no surprise.

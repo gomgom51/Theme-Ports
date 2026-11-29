@@ -6,7 +6,7 @@ import { SHIP_TYPES, SURVEY } from '../data/ships.js';
 import { GOODS, OIL_GOODS } from '../data/goods.js';
 import * as eco from './economy.js';
 import * as act from './actions.js';
-import { shipsOf, fleetValue, creditLimit, contractById, bookTotal, netWorth } from './core.js';
+import { shipsOf, fleetValue, ordersValue, creditLimit, contractById, bookTotal, netWorth } from './core.js';
 import { HOURS_PER_DAY } from './util.js';
 import { INCIDENT_BASE, wearRisk, inspectionThreshold, strictRisk } from './incidents.js';
 import { surveyOpen, surveyLate, surveyDaysLeft, surveyQuote, surveyEstimate, fakeQuote, refitDue } from './survey.js';
@@ -23,14 +23,22 @@ import { canProspect, startProspect, PROSPECT } from './prospect.js';
 import { darkPort, darkCapable } from './dark.js';
 import { closedPort } from './shadow.js';
 import { shipDwt, sealedTransponder, genNow, tankOf, electricRange, optionOpen } from './tech.js';
+import { styleOf, AI_STYLE_NEUTRAL } from '../data/aistyles.js';
 
 const D = HOURS_PER_DAY;
 // Tempérament : bâtisseur (records), vertueux (hauts faits, réputation), conquérant (rachats, coups),
 // ombre (affaires noires, liste noire).
 export const AI_LEANINGS = ['batisseur', 'vertueux', 'conquerant', 'ombre'];
 export const AI_BUILDER_FLEET = 1.35; // un bâtisseur vise une flotte plus grande
-// Trésorerie à partir de laquelle l'IA commande un navire neuf (la vertueuse renouvelle plus tôt : course technologique).
-const AI_NEWBUILD_CASH = { base: 15e6, vertueux: 10e6 };
+// Navires neufs (course technologique) : le style (data/aistyles.js) dit à partir de quelle trésorerie la compagnie
+// grandit avec du neuf (newCash) et à quel âge elle remplace un navire une fois sa flotte au plafond (renewAge).
+// La vertueuse (victoire de la réputation, bonus de la flotte récente) renouvelle au plus tard à virtuousAge ans,
+// commande dès virtuousCash et passe à l'électrique dès virtuousElectric jours de batterie. Une commande à la fois,
+// une de plus par cashPerOrder de trésorerie (maxOrders au plus) ; yard : le chantier où elle commande.
+// family : un remplaçant de la même famille, entre min et max fois le port en lourd du navire remplacé.
+// starter : sous ce nombre de navires, la compagnie démarre comme tout le monde (pas de neuf, toutes les annonces
+// d'occasion, emprunt permis) : un style ne doit pas la laisser sans navire au départ.
+export const AI_RENEW = { virtuousAge: 12, virtuousCash: 10e6, virtuousElectric: 12, cashPerOrder: 60e6, maxOrders: 3, yard: 'shanghai', family: [0.4, 2.5], starter: 3 };
 export const AI_CAPITAL_COST = 0.4; // par an : rendement attendu d'un navire, coût de l'argent bloqué dans une cargaison
 // Grande refonte (sim/survey.js) : l'IA vend plutôt à la casse si elle coûte plus de tant de fois ce que vaudra le navire.
 export const AI_REFIT_MAX = 1.5;
@@ -87,14 +95,19 @@ export function aiShipIdle(state, ctx, rng, ship) {
   // Cargaison noire à bord : droit au port de livraison.
   if (ship.dark) { if (!act.depart(state, ctx, ship.id, ship.dark.to, T.speed, true).ok) ship.aiWait = state.t + 24; return; }
 
+  // Navire remplacé par un neuf (aiNewBuild) : vendu dès que le nouveau est livré et qu'il est vide.
+  if (ship.aiRetire && !ship.cargo && !state.orders.some((o) => o.id === ship.aiRetire) && act.sellShip(state, ctx, ship.id).ok) return;
+  const S = styleOf(company);
+
   // 0 bis. Près du seuil des inspecteurs et chantier sur place : réparer avant de repartir, même
   // cargaison à bord. Sinon un vieux navire remis à 65 % après une détention se fait retenir à
   // chaque escale dans un port exigeant (amende, réparations d'office, prêt sur cargaison échu).
   if (ship.condition < inspectionThreshold(eco.ageYears(state, ship)) + 6 && PORTS[here].repair >= 1) {
-    const rc = eco.repairCost(state, ship, here, 92);
+    const to = Math.max(S.repairTo, inspectionThreshold(eco.ageYears(state, ship)) + 12);
+    const rc = eco.repairCost(state, ship, here, to);
     if (rc && rc.points > 5) {
       if (rc.cost > company.cash - 100000) act.borrow(state, company.id, rc.cost - company.cash + 200000);
-      if (act.repair(state, ship.id, 92).ok) return;
+      if (act.repair(state, ship.id, to).ok) return;
     }
   }
 
@@ -116,22 +129,22 @@ export function aiShipIdle(state, ctx, rng, ship) {
   // 1. Marchandise à bord : vendre ici ou aller la vendre ailleurs.
   if (ship.cargo && !ship.cargo.contractId) {
     const best = bestOutlet(state, ctx, ship, { avoidEmbargo: avoidsEmbargo(state, company) });
-    if (best.port !== here && act.depart(state, ctx, ship.id, best.port, T.speed, true).ok) return;
+    if (best.port !== here && act.depart(state, ctx, ship.id, best.port, T.speed, true).ok) { carryCargo(ship, here); return; }
     if (!act.sellCargo(state, ctx, ship.id).ok) ship.aiWait = state.t + 24;
     return;
   }
 
   // 2. Entretien : un navire usé coule, se fait retenir par les inspecteurs et
   //    n'est plus assuré. On répare, quitte à emprunter.
-  if (ship.condition < 66 && PORTS[here].repair >= 1) {
-    const rc = eco.repairCost(state, ship, here, 92);
+  if (ship.condition < S.repair && PORTS[here].repair >= 1) {
+    const rc = eco.repairCost(state, ship, here, S.repairTo);
     // Une vieille coque dont la remise en état coûte plus qu'elle ne vaudrait : à la casse (au courtier).
     if (rc && rc.cost > eco.shipValue(state, { ...ship, condition: 92 }) * 2 && eco.ageYears(state, ship) > T.life - 3 && shipsOf(state, company.id).length > 1) {
       if (act.sellShip(state, ctx, ship.id).ok) return;
     }
     if (rc && rc.points > 5) {
       if (rc.cost > company.cash - 100000) act.borrow(state, company.id, rc.cost - company.cash + 200000);
-      if (act.repair(state, ship.id, 92).ok) return;
+      if (act.repair(state, ship.id, S.repairTo).ok) return;
     }
   }
   // Très usé et pas de chantier ici : aller au chantier le plus proche avant tout.
@@ -157,8 +170,8 @@ export function aiShipIdle(state, ctx, rng, ship) {
     saleNoise: () => 1 + rng.normal() * 0.012 / skill,
     avoidEmbargo: avoidsEmbargo(state, company),
     virtuous: company.ai?.leaning === 'vertueux',
-    tradeBudget: company.ai?.noTrade ? 0 : (company.cash - reserve) * 0.8,
-    finance: true,
+    tradeBudget: company.ai?.noTrade ? 0 : (company.cash - reserve) * S.trade,
+    finance: S.finance,
   });
   const best = options[0];
   if (best && best.profit > 0) {
@@ -217,7 +230,7 @@ export function aiShipIdle(state, ctx, rng, ship) {
   // Lots soldés : un port qui solde ce que le navire sait charger vaut le détour, s'il a de quoi
   // l'acheter et peut y être à temps (il s'y engage au départ : les autres le voient venir).
   const lotFor = {};
-  if (!company.ai?.noTrade && (company.cash - reserve) * 0.8 > 300000) {
+  if (!company.ai?.noTrade && (company.cash - reserve) * S.trade > 300000) {
     for (const l of state.lots || []) {
       const hold = eco.holdFor(ship.type, l.good);
       if (l.left <= 0 || l.port === here || !hold || !eco.portHandles(l.port, hold) || !eco.fitsPort(l.port, ship) || strictRisk(ship, l.port) || grudgeAt(state, company, l.port)) continue;
@@ -239,7 +252,7 @@ export function aiShipIdle(state, ctx, rng, ship) {
   // 5. Marché déprimé et rien à faire depuis deux semaines : on désarme le navire
   //    (l'équipage débarque, les frais fixes tombent à un tiers) en attendant la reprise.
   ship.aiIdleSince ??= state.t;
-  if (state.t - ship.aiIdleSince > 14 * D && eco.freightLevel(state, ship.type) < 0.9 && !ship.cargo) {
+  if (state.t - ship.aiIdleSince > 14 * D && eco.freightLevel(state, ship.type) < S.layup && !ship.cargo) {
     if (act.layUp(state, ship.id).ok) { ship.aiIdleSince = null; return; }
   }
   ship.aiWait = state.t + rng.int(18, 48);
@@ -250,14 +263,20 @@ export function aiShipIdle(state, ctx, rng, ship) {
 // saleNoise : son erreur d'estimation), le capitaine voit juste et reste dans les limites du joueur (skip).
 
 // Meilleur débouché pour la marchandise à bord (sans contrat) : ici, ou un autre port après le voyage.
-// o : { avoidEmbargo, skip(port, trip) }.
+// Jamais un port où elle est déjà passée sans être vendue, ni celui où elle a été achetée (deux ports dont les cours
+// se croisent la faisaient naviguer sans fin de l'un à l'autre) ; après OUTLET_HOPS détours, elle se vend où elle est.
+// Qui l'emmène ailleurs le note avec carryCargo. o : { avoidEmbargo, skip(port, trip) }.
+export const OUTLET_HOPS = 2;
 export function bestOutlet(state, ctx, ship, o = {}) {
   const company = state.companies[ship.owner];
   const here = ship.port;
   const sale = act.quoteSale(state, ship);
   let best = { port: here, value: sale && sale.possible ? sale.net : -Infinity };
+  const passed = ship.cargo.passed || [];
+  if (passed.length >= OUTLET_HOPS && best.value > -Infinity) return best;
   for (const p of PORT_IDS) {
-    if (p === here || !eco.portHandles(p, ship.cargo.hold) || !eco.fitsPort(p, ship) || strictRisk(ship, p)) continue;
+    if (p === here || p === ship.cargo.boughtAt || passed.includes(p)) continue;
+    if (!eco.portHandles(p, ship.cargo.hold) || !eco.fitsPort(p, ship) || strictRisk(ship, p)) continue;
     // Même prudence qu'à l'achat : pas de détour par un pays sous embargo si l'on s'en abstient,
     // et sinon l'amende possible est comptée (sans quoi l'IA y vend dès que le cours y est meilleur).
     const emb = eco.isEmbargoedPort(p);
@@ -271,6 +290,11 @@ export function bestOutlet(state, ctx, ship, o = {}) {
     if (net > best.value * 1.05) best = { port: p, value: net };
   }
   return best;
+}
+
+// La marchandise est partie de `from` vers un meilleur débouché : ce port est noté (bestOutlet ne l'y ramène plus).
+export function carryCargo(ship, from) {
+  if (ship.cargo && !ship.cargo.contractId && !ship.cargo.passed.includes(from)) ship.cargo.passed.push(from);
 }
 
 // Les chargements possibles au port (contrats, puis négoce), triés par bénéfice par jour.
@@ -411,6 +435,7 @@ function efficiency(state, company, listing) {
 export function aiDaily(state, ctx, rng, company) {
   if (company.bankrupt) return;
   const ships = shipsOf(state, company.id);
+  const S = styleOf(company);
   const monthlyFixed = ships.reduce((s, sh) => s + eco.fixedDayCost(SHIP_TYPES[sh.type], company.flag, sh.status, 0, sh.crew) * 30, 0);
 
   // Trésorerie : couvrir un découvert, rembourser quand on est à l'aise.
@@ -419,12 +444,12 @@ export function aiDaily(state, ctx, rng, company) {
     act.repay(state, company.id, company.cash - (3e6 + monthlyFixed * 2));
   }
 
-  // Équipage : un équipage aguerri se rentabilise sur un navire cher ou vieux.
+  // Équipage : un équipage aguerri se rentabilise sur un navire cher ou vieux (un cran de plus ou de moins selon le style).
   for (const sh of ships) {
     if (sh.status !== 'port') continue;
     const T = SHIP_TYPES[sh.type], age = eco.ageYears(state, sh);
-    const want = T.price >= 120 ? 2 : T.price >= 55 && age < 20 ? 1 : 0;
-    if ((sh.crew || 0) !== want && company.cash > 2e6) act.setCrew(state, sh.id, want);
+    const want = Math.max(0, Math.min(2, (T.price >= 120 ? 2 : T.price >= 55 && age < 20 ? 1 : 0) + S.crew));
+    if ((sh.crew || 0) !== want && (sh.crew || 0) < 3 && company.cash > 2e6) act.setCrew(state, sh.id, want);
   }
   // Un minimum de protection contre les pirates quand on passe au chantier.
   for (const sh of ships) {
@@ -438,7 +463,9 @@ export function aiDaily(state, ctx, rng, company) {
     if (sh.status !== 'laidup') continue;
     sh.laidAt ??= state.t;
     const cost = 20000 + SHIP_TYPES[sh.type].opex * 3;
-    if (eco.freightLevel(state, sh.type) >= 0.97 && company.cash > cost + 400000) act.reactivate(state, sh.id);
+    // Remplacé par un neuf déjà livré : vendu tel quel.
+    if (sh.aiRetire && !state.orders.some((o) => o.id === sh.aiRetire)) act.sellShip(state, ctx, sh.id);
+    else if (eco.freightLevel(state, sh.type) >= 0.97 && company.cash > cost + 400000) act.reactivate(state, sh.id);
     // Désarmé depuis plus d'un an et compagnie endettée : capital mort, on le vend.
     else if (company.debt > 0 && state.t - sh.laidAt > 365 * D && ships.length > 1) act.sellShip(state, ctx, sh.id);
   }
@@ -452,51 +479,76 @@ export function aiDaily(state, ctx, rng, company) {
   // Achat d'un navire environ une fois par mois si les finances le permettent.
   if (state.t < (company.ai.nextFleet || 0)) return;
   company.ai.nextFleet = state.t + rng.int(30, 60) * D;
-  const value = fleetValue(state, company.id);
-  if (company.debt > value * 0.5 && ships.length) return; // sans navire, on rachète de quoi repartir (sinon la compagnie reste à quai pour toujours)
-  // Taille de flotte en « points » : un petit cargo compte moins qu'un géant.
-  const points = ships.reduce((s, sh) => s + Math.max(0.4, Math.sqrt(SHIP_TYPES[sh.type].dwt / 50000)), 0);
+  // Valeur de la flotte, commandes au chantier comprises (un navire neuf payé à crédit n'est pas encore livré).
+  const value = fleetValue(state, company.id) + ordersValue(state, company.id);
+  if (company.debt > value * (ships.length < AI_RENEW.starter ? AI_STYLE_NEUTRAL.debt : S.debt) && ships.length) return; // sans navire, on rachète de quoi repartir (sinon la compagnie reste à quai pour toujours)
+  // Taille de flotte en « points » : un petit cargo compte moins qu'un géant (un navire déjà remplacé ne compte plus).
+  const points = ships.filter((sh) => !sh.aiRetire).reduce((s, sh) => s + fleetPoints(sh.type), 0);
   const cap = eco.TUNING.aiFleet * (0.5 + 0.5 * (company.ai.skill || 1)) * (company.ai.leaning === 'batisseur' ? AI_BUILDER_FLEET : 1);
-  if (points >= cap) return;
   // En marché déprimé ou après un mois déficitaire : pas d'emprunt, et une réserve de trois mois.
   const avgFreight = eco.HOLD_TYPES.reduce((x, h) => x + state.market.freight[h], 0) / eco.HOLD_TYPES.length / eco.FREIGHT_NORMAL;
   const prudent = avgFreight < 0.88 || bookTotal(company.lastMonth) < 0;
-  const budget = prudent ? company.cash - monthlyFixed * 3
-    : company.cash * 0.85 + Math.max(0, Math.min(creditLimit(state, company) - company.debt, company.cash * 0.6));
-  // Riche et marché correct : commander un navire neuf au chantier (la flotte ne vieillit pas indéfiniment).
-  const pending = state.orders.filter((o) => o.owner === company.id).length;
-  // Course technologique : la compagnie vertueuse renouvelle sa flotte plus tôt, moteur économique compris.
-  const virtuous = company.ai.leaning === 'vertueux';
-  // Elle passe à l'électrique dès que la batterie tient 12 jours (2034), sur les modèles qui l'ont.
-  const gen = genNow(state), electric = virtuous && electricRange(gen) >= 12;
-  const optsFor = (id) => (!virtuous ? [] : electric && optionOpen('electrique', id, gen) ? ['eco', 'electrique'] : ['eco']);
-  // L'ombre ne commande plus de navires neufs une fois le transpondeur scellé (ni colis ni affaires noires).
-  const sealed = company.ai.leaning === 'ombre' && sealedTransponder({ gen: genNow(state) });
-  if (!pending && !sealed && avgFreight >= 0.95 && company.cash > (virtuous ? AI_NEWBUILD_CASH.vertueux : AI_NEWBUILD_CASH.base)) {
-    const yard = 'shanghai';
-    const options = Object.entries(SHIP_TYPES).filter(([id, T]) => !T.vintage && (!company.ai.pool || company.ai.pool.includes(id)) && !(virtuous && T.holds.includes('liquide'))
-      && act.newBuildPrice(state, company, id, yard, optsFor(id)) < company.cash * 0.6)
-      .map(([id, T]) => [id, Math.sqrt(T.dwt) / Math.sqrt(T.price) * Math.sqrt(PORT_IDS.filter((p) => eco.servesType(p, id)).length / 12)
-        * (company.ai.leaning === 'batisseur' && !ships.some((s) => SHIP_TYPES[s.type].holds[0] === T.holds[0]) ? 4 : 1)]);
-    if (options.length) {
-      const typeId = rng.weighted(options);
-      if (act.orderNewShip(state, company.id, typeId, yard, null, { opts: optsFor(typeId) }).ok) return;
-    }
-  }
+  // Navires neufs : remplacer le plus vieux une fois la flotte au plafond, ou grandir avec du neuf.
+  if (aiNewBuild(state, rng, company, ships, { atCap: points >= cap, avgFreight, prudent, value, S })) return;
+  if (points >= cap) return;
+  const credit = S.borrow || ships.length < AI_RENEW.starter ? Math.max(0, Math.min(creditLimit(state, company) - company.debt, company.cash * 0.6)) : 0;
+  const budget = prudent ? company.cash - monthlyFixed * 3 : company.cash * 0.85 + credit;
   // Plusieurs petits navires d'un coup si le budget le permet (comme le ferait un joueur).
   let left = budget, pts = points;
   for (let n = 0; n < 3 && left >= 1.5e6 && pts < cap; n++) {
     const bought = buyOne(state, ctx, rng, company, left);
     if (!bought) break;
     left -= bought.price;
-    pts += Math.max(0.4, Math.sqrt(SHIP_TYPES[bought.type].dwt / 50000));
+    pts += fleetPoints(bought.type);
   }
+}
+const fleetPoints = (typeId) => Math.max(0.4, Math.sqrt(SHIP_TYPES[typeId].dwt / 50000));
+
+// Navires neufs (course technologique). Flotte au plafond : la compagnie remplace son plus vieux navire, une fois
+// l'âge de son style atteint, par un neuf de la même famille (le vieux est vendu à la livraison). Sous le plafond :
+// elle grandit avec du neuf quand sa trésorerie dépasse le seuil de son style. Elle emprunte au chantier comme le joueur
+// (« Emprunter et acheter ») si son style emprunte, sans dépasser sa dette maximale, et prend les options de son style.
+function aiNewBuild(state, rng, company, ships, { atCap, avgFreight, prudent, value, S }) {
+  if (company.ai.leaning === 'ombre' && sealedTransponder({ gen: genNow(state) })) return false; // ni colis ni affaires noires
+  if (avgFreight < 0.88) return false; // marché déprimé : on attend la reprise
+  const R = AI_RENEW, virtuous = company.ai.leaning === 'vertueux';
+  const orders = state.orders.filter((o) => o.owner === company.id).length;
+  if (orders >= Math.min(R.maxOrders, 1 + Math.floor(company.cash / R.cashPerOrder))) return false;
+  let old = null;
+  if (atCap) {
+    const age = virtuous ? Math.min(S.renewAge ?? Infinity, R.virtuousAge) : S.renewAge;
+    if (age == null) return false;
+    old = ships.filter((sh) => !sh.aiRetire && sh.status !== 'laidup').sort((a, b) => a.builtT - b.builtT)[0];
+    if (!old || eco.ageYears(state, old) < age) return false;
+  } else if (ships.length < R.starter || prudent || avgFreight < 0.95 || company.cash < (virtuous ? Math.min(S.newCash, R.virtuousCash) : S.newCash)) return false;
+  // Renouveler (ou grandir à crédit, pour un style qui veut du neuf d'abord) : trésorerie et prêt du chantier. Grandir
+  // sinon : un navire d'au plus 60 % de la trésorerie, sans emprunt (le neuf rapporte moins par dollar que l'occasion).
+  const room = S.borrow && !prudent ? Math.max(0, Math.min(creditLimit(state, company) - company.debt, value * S.debt - company.debt)) : 0;
+  const budget = atCap || S.newFirst ? company.cash * 0.85 + room : company.cash * 0.6;
+  const gen = genNow(state);
+  const electric = (S.electric != null && electricRange(gen) >= S.electric) || (virtuous && electricRange(gen) >= R.virtuousElectric);
+  const optsFor = (id) => [...new Set([...S.opts, ...(virtuous ? ['eco'] : []), ...(electric && optionOpen('electrique', id, gen) ? ['electrique'] : [])])];
+  const O = old && SHIP_TYPES[old.type];
+  const options = Object.entries(SHIP_TYPES).filter(([id, T]) => !T.vintage && (!company.ai.pool || company.ai.pool.includes(id)) && !(virtuous && T.holds.includes('liquide'))
+    && (!O || (T.holds[0] === O.holds[0] && T.dwt >= O.dwt * R.family[0] && T.dwt <= O.dwt * R.family[1]))
+    && act.newBuildPrice(state, company, id, R.yard, optsFor(id)) <= budget)
+    .map(([id, T]) => [id, Math.pow(T.dwt, S.size - 0.15) / Math.pow(T.price, S.thrift) * Math.sqrt(PORT_IDS.filter((p) => eco.servesType(p, id)).length / 12)
+      * (company.ai.leaning === 'batisseur' && !ships.some((sh) => SHIP_TYPES[sh.type].holds[0] === T.holds[0]) ? 4 : 1)]);
+  if (!options.length) return false;
+  const typeId = rng.weighted(options), opts = optsFor(typeId);
+  const r = act.orderNewShip(state, company.id, typeId, R.yard, null, { opts, loan: act.newBuildPrice(state, company, typeId, R.yard, opts) > company.cash });
+  if (!r.ok) return false;
+  if (old) old.aiRetire = state.orders[state.orders.length - 1].id; // vendu à la livraison du remplaçant
+  return true;
 }
 
 function buyOne(state, ctx, rng, company, budget) {
-  // Une compagnie spécialisée (ai.pool) n'achète que ses types de navires.
-  // L'IA vertueuse n'achète pas de pétroliers (le pétrole lui coûte de la vertu).
-  const affordable = state.used.filter((l) => l.price <= budget && l.condition > 45 && act.listingOpen(state, l, company.id) && (!company.ai.pool || company.ai.pool.includes(l.type)) && !(company.ai.leaning === 'vertueux' && SHIP_TYPES[l.type].holds.includes('liquide')));
+  const S = styleOf(company);
+  // Une compagnie spécialisée (ai.pool) n'achète que ses types de navires ; son style dit quelles annonces elle regarde
+  // (pas au départ : avec ses premiers navires, elle prend ce qu'elle trouve). L'IA vertueuse n'achète pas de pétroliers.
+  const starter = shipsOf(state, company.id).length < AI_RENEW.starter;
+  const minCond = starter ? Math.min(S.minCond, AI_STYLE_NEUTRAL.minCond) : S.minCond, maxAge = starter ? AI_STYLE_NEUTRAL.maxAge : S.maxAge;
+  const affordable = state.used.filter((l) => l.price <= budget && l.condition > minCond && l.age <= maxAge && act.listingOpen(state, l, company.id) && (!company.ai.pool || company.ai.pool.includes(l.type)) && !(company.ai.leaning === 'vertueux' && SHIP_TYPES[l.type].holds.includes('liquide')));
   if (!affordable.length) return null;
   // Préférence pour les navires qui servent beaucoup de ports (un ULCC n'a que trois terminaux)
   // et qui coûtent peu à exploiter par rapport à un navire moderne de même taille.
@@ -509,8 +561,9 @@ function buyOne(state, ctx, rng, company, budget) {
   // Un bâtisseur veut un navire de chaque famille (record « La flotte complète »).
   const have = new Set(shipsOf(state, company.id).map((s) => SHIP_TYPES[s.type].holds[0]));
   const novelty = (l) => (company.ai.leaning === 'batisseur' && !have.has(SHIP_TYPES[l.type].holds[0]) ? 3 : 1);
-  const pick = rng.weighted(affordable.map((l) => [l, Math.pow(SHIP_TYPES[l.type].dwt, 0.65) / Math.sqrt(l.price + fix(l))
-    * reach(l.type) * Math.pow(efficiency(state, company, l), 3) * novelty(l)]));
+  // Goûts du style : la taille (size), le prix (thrift), l'économie de carburant (eff).
+  const pick = rng.weighted(affordable.map((l) => [l, Math.pow(SHIP_TYPES[l.type].dwt, S.size) / Math.pow(l.price + fix(l), S.thrift)
+    * reach(l.type) * Math.pow(efficiency(state, company, l), S.eff) * novelty(l)]));
   if (pick.price > company.cash) act.borrow(state, company.id, pick.price - company.cash + 300000);
   return act.buyUsedShip(state, ctx, rng, company.id, pick.id).ok ? { price: pick.price, type: pick.type } : null;
 }

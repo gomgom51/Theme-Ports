@@ -726,7 +726,7 @@ function handleNotes(notes) {
       popup(async () => { if (await techShowDialog(app, n.year)) app.open('broker', null, 'neuf'); });
       continue;
     }
-    if (n.kind === 'aftermath') { toast(`📰 ${prefixOf(n)}${n.text} ${n.hint}`, { kind: 'bad', timeout: 16000 }); continue; }
+    if (n.kind === 'aftermath') { toast(`📰 ${prefixOf(n)}${n.text}${n.hint ? ` ${n.hint}` : ''}`, { kind: 'bad', timeout: 16000 }); continue; }
     if (n.kind === 'charity') { app.audio.play('cash'); if (scenes) playScene('charity', sceneOpts(n)); else toast(prefixOf(n) + n.text, { kind: 'money', timeout: 9000 }); continue; }
     if (n.kind === 'icecaught') {
       // Navire pris par les glaces : attendre (désarmé pour l'hiver) ou partir avec un brise-glace.

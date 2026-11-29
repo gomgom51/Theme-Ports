@@ -93,13 +93,13 @@ function stampDialog(wrap, shake = true) {
 }
 const unstamp = (wrap) => { stampOut(wrap); wrap.remove(); };
 
-// Boîte de dialogue simple (confirmation ou information).
-export function dialog({ title, body, buttons, vertical = false, wide = false, shake = true }) {
+// Boîte de dialogue simple (confirmation ou information). dark : thème sombre de la Mafia (ses trois commandes).
+export function dialog({ title, body, buttons, vertical = false, wide = false, shake = true, dark = false }) {
   return new Promise((resolve) => {
     const root = document.getElementById('dialogs');
     const close = (v) => { unstamp(wrap); resolve(v); };
     const wrap = h('div.dialog-wrap', { onclick: (e) => { if (e.target === wrap) close(null); } }, [
-      h('div.dialog', { class: wide ? 'wide' : '' }, [
+      h('div.dialog', { class: [wide ? 'wide' : '', dark ? 'dark' : ''].filter(Boolean).join(' ') }, [
         title ? h('h2', title) : null,
         typeof body === 'string' ? h('p', body) : body,
         h('div.dialog-buttons', { class: vertical ? 'vertical' : '' }, buttons.map((b) => h('button.btn', { ...(b.attrs || {}), class: b.kind || '', onclick: () => close(b.value) }, b.label))),
@@ -109,8 +109,8 @@ export function dialog({ title, body, buttons, vertical = false, wide = false, s
     stampDialog(wrap, shake);
   });
 }
-export const confirmBox = (title, body, ok = 'Confirmer') =>
-  dialog({ title, body, buttons: [{ label: 'Annuler', value: false, kind: 'ghost' }, { label: ok, value: true, kind: 'primary' }] });
+export const confirmBox = (title, body, ok = 'Confirmer', { dark = false } = {}) =>
+  dialog({ title, body, dark, buttons: [{ label: 'Annuler', value: false, kind: 'ghost' }, { label: ok, value: true, kind: 'primary' }] });
 
 export function promptBox(title, value = '', label = '') {
   return new Promise((resolve) => {

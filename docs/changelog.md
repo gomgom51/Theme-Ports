@@ -3,6 +3,44 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.014 (bundle 14)
+
+### New
+
+- **Rivals have a play style:** each rival company now plays one of six styles, shown in one line on its card
+  (Victory → Rivals): 🏛 Vieille maison (old firm, prudent), 🎲 Flambeur (gambler, heavy debt), ⚡ Pionnier (new and
+  electric ships), 🔩 Ferrailleur (old cheap hulls), ⛰ Armateur de géants (giant ships) and ⚔ Requin (shark: attacks and
+  takeovers). Styles fit each rival's leaning, and no two rivals share one while another is free.
+- **Rivals renew their fleets:** at their fleet cap, rivals now replace their oldest ship with a new build of the same
+  family and sell the old one at delivery. Their fleets stay young (about 5 to 9 years old after ten years instead of
+  25 to 30), so they also earn the new-ship trust bonuses. They start a little slower and finish stronger.
+
+### Changed
+
+- **La Mafia looks the part:** the Mafia section of the port sheet and its three confirm boxes (pirates, officials,
+  sabotage) open dark, in plum, cream and gold, with a red top edge as a risk signal.
+- **Tonnage records are harder:** Le mois du siècle needs 1.4 Mt in 30 days (was 1.1), Le géant du fret 55 Mt (was 45).
+  Modern rival fleets reached both too early and the legend victory won almost every rivals-only game.
+
+- **What's yours stands out:** installed equipment, the crew level aboard, learned crew skills and your insurance plan
+  share one look (green frame, filled "✓" tag). Equipment you don't have is a pale dashed card; switched-off
+  gear has a grey frame and gear being fitted a teal one.
+- **News after a parcel delivery:** the news story no longer says your parcel may be behind it. You get the news
+  alone, and it's up to you to make the connection.
+
+### Bug fixes
+
+- **Traded cargo bounced between two ports forever.** A rival (or a ship under the captain's choice) could carry a
+  trade cargo back and forth between two ports without ever selling it.
+  - Cause: the best-outlet pick was symmetric, so two ports whose expected arrival prices beat each other kept
+    sending the cargo to the other one.
+  - Guard: a cargo now remembers the ports it left (`cargo.passed`), never goes back to one of them or to where it was
+    bought, and is sold where it lands after two moves (`OUTLET_HOPS`).
+- **Rival fleets aged to about 30 years and never bought new ships.**
+  - Cause: the daily AI returned at its fleet cap before reaching the new-build branch, so cash piled up idle.
+  - Guard: fleet renewal (`aiNewBuild`, `AI_RENEW` in `sim/ai.js`) runs at the cap, checked on 16 rivals-only games
+    (fleet age and new builds per rival, see PR #60).
+
 ## v0.013 (bundle 13)
 
 ### New

@@ -27,6 +27,10 @@
   --good: #2c7a4b;
   --warn: #a8670b;
   --bad: #b8322a;
+  /* La Mafia : l'encart « La Mafia opère à… » (fiche d'un navire), sa section (fiche du port) et ses boîtes */
+  --shady: #2b2630;
+  --shady-ink: #f3eee2;
+  --shady-gold: #f5c26b;
   --shadow: 0 6px 22px rgba(28, 42, 51, 0.16);
   --radius: 10px;
   --hud-h: 62px;
@@ -563,7 +567,18 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .tag.good { color: var(--good); border-color: #a9d1b8; }
 .form-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
 .form-row .input { width: auto; flex: 1 1 140px; min-width: 0; }
-.underworld, .informant { border-top: 1px dashed var(--line); margin-top: 10px; padding-top: 6px; }
+.informant { border-top: 1px dashed var(--line); margin-top: 10px; padding-top: 6px; }
+/* La Mafia : même thème sombre que l'encart de la fiche d'un navire ; ses boutons en or, le risque en rouge (bord des boîtes). */
+.underworld { margin-top: 14px; padding: 4px 14px 12px; background: var(--shady); color: var(--shady-ink); border-radius: 8px; }
+.underworld h3 { color: var(--shady-gold); }
+.underworld .hint { color: rgba(243, 238, 226, 0.72); }
+.underworld .input { background: rgba(243, 238, 226, 0.08); color: var(--shady-ink); border-color: rgba(243, 238, 226, 0.28); }
+.underworld option { background: var(--shady); color: var(--shady-ink); }
+.underworld .btn.danger { background: transparent; color: var(--shady-gold); border-color: rgba(245, 194, 107, 0.55); }
+.underworld .btn.danger:hover:not(:disabled) { border-color: var(--shady-gold); background: rgba(245, 194, 107, 0.12); }
+/* La surbrillance garde le fond sombre (l'animation commune efface le fond). */
+.underworld.focus-flash { animation-name: focus-flash-dark; }
+@keyframes focus-flash-dark { 0%, 30% { box-shadow: 0 0 0 6px rgba(245, 194, 107, 0.55); } 100% { box-shadow: 0 0 0 6px transparent; } }
 .tag.gold { color: #8a5a00; border-color: #e0b84a; background: #fff4cf; }
 .card.contract.golden { border-color: #e0b84a; box-shadow: 0 0 0 2px rgba(224, 184, 74, 0.35); background: linear-gradient(180deg, #fffaf0, var(--paper)); }
 /* Première apparition d'une affaire en or sur la fiche du navire : quatre pulsations dorées (2,4 s). */
@@ -662,6 +677,19 @@ select.input { width: auto; max-width: 100%; }
 .trade-zones .z-out::before { background: var(--line); border: 1px solid var(--line-2); }
 .trade-qty .chips .btn { margin-left: auto; }
 .card.locked { opacity: 0.8; }
+/* « C'est à vous » se lit d'un coup d'œil, partout pareil (demande du propriétaire) : équipement installé, niveau
+   d'équipage à bord, spécialités acquises, formule d'assurance choisie. Cadre vert sans liseré (choix du
+   propriétaire), étiquette pleine ;
+   coupé = même cadre en gris ; pose en cours = cadre sarcelle avec son étiquette « pose en cours ». */
+.card.owned { background: #e1f0e6; border: 2px solid var(--good); padding: 9px 11px; } /* bord de 2 px : texte aligné sur les autres cartes */
+.card.owned .tag.good { background: var(--good); border-color: var(--good); color: #fff; }
+.card.owned .tag.good::before { content: '✓ '; }
+.card.owned.cut { background: var(--paper-2); border-color: var(--line-2); }
+.card.owned.job { background: #e7f0ef; border-color: var(--teal); } /* trait plein : le pointillé veut dire « absent » */
+/* Équipement absent (seul cas où l'on « manque » de quelque chose) : carte pâle en pointillé ; l'icône garde ses
+   couleurs (grise, elle aurait l'air indisponible à côté d'« Installer »). */
+.card.lacking { background: var(--paper); border-style: dashed; border-color: var(--line-2); }
+.card.lacking .card-title { color: var(--ink-2); font-weight: 700; }
 /* Conseil des vieux briscards (fiche du navire) : une ligne par port d'achat, bouton au bout. */
 .card.intel .intel-tender { margin-top: 8px; }
 .card.intel .intel-row { display: flex; align-items: center; gap: 8px; padding-left: 18px; font-size: 13px; min-height: 30px; }
@@ -743,6 +771,11 @@ select.input { width: auto; max-width: 100%; }
   box-shadow: 0 20px 50px rgba(28, 42, 51, 0.3);
 }
 .dialog.wide { width: min(760px, 100%); }
+/* Boîtes de la Mafia (dialog({ dark: true })) : fond sombre, bord rouge du risque. */
+.dialog.dark { background: var(--shady); color: var(--shady-ink); border-color: var(--shady); border-top-color: var(--bad); }
+.dialog.dark h2 { color: var(--shady-gold); }
+.dialog.dark .btn.ghost { color: var(--shady-ink); border-color: rgba(243, 238, 226, 0.35); }
+.dialog.dark .btn.primary { background: var(--shady-gold); color: var(--shady); border-color: var(--shady-gold); }
 .dialog h2 { font-size: 19px; margin-bottom: 8px; }
 .dialog ol { padding-left: 20px; color: var(--ink-2); }
 .dialog li { margin: 6px 0; }
@@ -1059,9 +1092,9 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 .services-link .grow { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .services-icon { font-size: 18px; flex: none; }
 .services-go { flex: none; font-weight: 800; color: var(--teal); white-space: nowrap; }
-.services-link.zone { background: #2b2630; border-color: #2b2630; color: #f3eee2; }
-.services-link.zone .services-go { color: #f5c26b; }
-.services-link.zone:hover { border-color: #f5c26b; }
+.services-link.zone { background: var(--shady); border-color: var(--shady); color: var(--shady-ink); }
+.services-link.zone .services-go { color: var(--shady-gold); }
+.services-link.zone:hover { border-color: var(--shady-gold); }
 .focus-flash { animation: focus-flash 2.2s ease-out; border-radius: 8px; }
 @keyframes focus-flash { 0%, 30% { background: rgba(245, 194, 107, 0.45); box-shadow: 0 0 0 6px rgba(245, 194, 107, 0.45); } 100% { background: transparent; box-shadow: 0 0 0 6px transparent; } }
 /* Animations coupées (☰ → Animations, motion.js) */ html.no-motion .focus-flash { animation: none; outline: 2px solid #f5c26b; }

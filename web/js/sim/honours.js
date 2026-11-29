@@ -34,7 +34,7 @@ export const HONOURS = {
   cleanDays: 540, cleanShips: 12, cleanDeliveries: 150,
   handsYears: 8,
   seasYears: 4, seasDeliveries: 100, // des années sans transporter de cargaison polluante (avec de l'activité)
-  armada: 26, month: 1.1e6, tons: 45e6, streak: 320, crew: 130, families: 7, goods: 15,
+  armada: 26, month: 1.4e6, tons: 55e6, streak: 320, crew: 130, families: 7, goods: 15,
   dark: 30, parcels: 60, embargo: 300e6, hostile: 25, eliminated: 2,
 };
 

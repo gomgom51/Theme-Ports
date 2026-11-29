@@ -277,9 +277,10 @@ function aftermathDaily(state, notes) {
     const text = a.text.replace('{p}', portName(a.port));
     news(state, text, { kind: 'disaster' });
     if (state.companies[a.company]?.human) {
+      // Colis ordinaire : la nouvelle seule, sans lien explicite ; au joueur de faire le rapprochement.
       notes.push({ kind: 'aftermath', company: a.company, port: a.port, dark: a.dark, text, hint: a.dark
         ? `C'est votre cargaison, livrée à ${portName(a.port)} le ${formatDate(a.delivered, true)}.`
-        : `Le colis livré à ${portName(a.port)} le ${formatDate(a.delivered, true)} y est peut-être pour quelque chose.` });
+        : null });
     }
   }
 }

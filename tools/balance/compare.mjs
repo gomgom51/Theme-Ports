@@ -143,6 +143,10 @@ if (only.includes('pop')) {
   L.push('', '### Par tempérament (médiane des survivantes)', '', `| Tempérament | ${names.join(' | ')} |`, `|---|${names.map(() => '---').join('|')}|`);
   const leanings = [...new Set(names.flatMap((n) => R[n].pop.flatMap((g) => g.companies.map((c) => c.leaning))))].sort();
   for (const l of leanings) L.push(`| ${l} | ${names.map((n) => { const v = R[n].pop.flatMap((g) => g.companies).filter((c) => c.leaning === l && !c.bankrupt && !c.absorbed).map((c) => c.multiple); return `×${f1(q(v, 0.5))} (${v.length})`; }).join(' | ')} |`);
+  // Par style de jeu (data/aistyles.js ; les versions d'avant les styles n'en ont pas : « aucun »).
+  L.push('', '### Par style (médiane des survivantes, faillites et rachats)', '', `| Style | ${names.join(' | ')} |`, `|---|${names.map(() => '---').join('|')}|`);
+  const styles = [...new Set(names.flatMap((n) => R[n].pop.flatMap((g) => g.companies.map((c) => c.style || 'aucun'))))].sort();
+  for (const st of styles) L.push(`| ${st} | ${names.map((n) => { const all = R[n].pop.flatMap((g) => g.companies).filter((c) => (c.style || 'aucun') === st); const v = all.filter((c) => !c.bankrupt && !c.absorbed).map((c) => c.multiple); return all.length ? `×${f1(q(v, 0.5))} (${v.length}/${all.length} ; ${all.filter((c) => c.bankrupt).length} f, ${all.filter((c) => c.absorbed).length} r)` : '–'; }).join(' | ')} |`);
   // Par modèle et par catégorie.
   const agg = (n, keyOf) => {
     const o = {};
