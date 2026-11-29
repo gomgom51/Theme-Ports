@@ -65,8 +65,9 @@ intended grey/black-trade tool. `darkCapable`: only ships with `divers` or `cont
   notified (≤ once a month for used ships).
 - **Broker alerts** (`company.brokerAlerts`, `addBrokerAlert` / `removeBrokerAlert` / `matchesAlert`, at most
   `BROKER_ALERTS_MAX` 6): a model plus an optional maximum price. When the weekly refresh adds matching listings, a
-  `broker` note (one per company) toasts "Alerte courtier : …" with **Voir**, which opens the Occasion tab on the listing
-  (`focus: listing-<id>`). Form and alert chips sit at the top of the Occasion tab; matching cards come first with a
+  `broker` note (one per company) plays the `brokerfound` scene (the listed ship at the quay, doc
+  [01](01-architecture.md)) with **Voir l'annonce**, which opens the Occasion tab on the listing (`focus: listing-<id>`);
+  with that scene turned off (its checkbox or ☰ → Affichage) it toasts "Alerte courtier : …" with **Voir**. Form and alert chips sit at the top of the Occasion tab; matching cards come first with a
   "🔔 votre alerte" tag.
 
 ## Ship auction (`sim/auction.js`, `ui/auction.js`, owner's design)

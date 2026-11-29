@@ -35,8 +35,8 @@ import { initI18n, getLang, registerGameNames } from './i18n.js';
 import { registerStateShips, watchShipNames, onCityClick } from './ui/shipnames.js';
 import { initPanelSize, gripAfter } from './ui/panelsize.js';
 import { initNewsLine, stepNewsLine } from './ui/newsline.js';
-import { showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, shipKind } from './ui/scenes.js';
-import { sceneShipOf } from './ui/sceneship.js';
+import { showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, shipKind } from './ui/scenes.js';
+import { sceneShipOf, sceneListing, LISTING_COLOR } from './ui/sceneship.js';
 import { EVENT_SCENES } from './ui/scenes-world.js';
 import { escortFee } from './sim/ice.js';
 import { techShowDialog } from './ui/tech.js';
@@ -718,8 +718,17 @@ function handleNotes(notes) {
     }
     // Alerte du courtier : « Voir » ouvre l'onglet Occasion sur l'annonce trouvée.
     if (n.kind === 'broker') {
-      const cid = n.company;
-      toast(`🔔 ${prefixOf(n)}${n.text}`, { timeout: 15000, action: 'Voir', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('broker', null, 'occasion', { focus: `listing-${n.listingId}` }); } });
+      // Alerte du courtier : la scène du quai avec le navire de l'annonce (choix du propriétaire : l'avis passait
+      // inaperçu) ; « Voir l'annonce » ouvre le courtier dessus, le temps reste arrêté. Case « ne plus montrer » :
+      // l'alerte revient en notification (une alerte est privée : elle ne va pas dans le fil des nouvelles, public).
+      const cid = n.company, listing = app.state.used.find((l) => l.id === n.listingId);
+      const see = () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('broker', null, 'occasion', { focus: `listing-${n.listingId}` }); };
+      if (scenes && listing && brokerScenesOn()) {
+        const mute = h('label.check', { title: 'À réactiver dans le menu ☰ (Alertes du courtier).' }, [
+          h('input', { type: 'checkbox', onchange: (e) => setBrokerScenesOn(!e.target.checked) }), ' Ne plus montrer ces scènes (juste une notification)']);
+        playScene('brokerfound', { content: [h('p', `${prefixOf(n)}${n.text}`), mute], color: LISTING_COLOR, ship: sceneListing(listing), buttons: [{ label: 'Voir l\'annonce', value: 'see', kind: 'primary' }] },
+          async (v) => { if (v !== 'see') return false; see(); return true; });
+      } else toast(`🔔 ${prefixOf(n)}${n.text}`, { timeout: 15000, action: 'Voir', onAction: see });
       continue;
     }
     // Salon naval de janvier (course technologique) : la fenêtre de l'année, « Voir » ouvre l'onglet Neuf.

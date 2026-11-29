@@ -8,6 +8,7 @@ export const KEYS = {
   audio: 'portdattache.audio', // ui/audio.js (volumes, morceaux)
   animations: 'pda-animations', // ui/motion.js
   scenes: 'pda-scenes', // ui/scenes.js (scènes d'événements)
+  brokerScenes: 'pda-broker-scenes', // ui/scenes.js (scène des alertes du courtier, ou une notification)
   rivalScenes: 'pda-rival-scenes', // ui/scenes.js (scène des navires des concurrents, ou une ligne de nouvelles)
   crewUps: 'pda-crew-ups', // ui/scenes.js (point d'équipage : scène, ou une ligne de nouvelles)
   shipStyle: 'pda-ship-style', // ui/pixelship.js (fin ou gros pixels)

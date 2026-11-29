@@ -167,6 +167,12 @@ A rival's new or bought ship (`rivalship`, from `act.notifyRivals`: every new bu
 month) plays its scene with a "Ne plus montrer ces scènes" checkbox (owner's call, since rivals now renew their fleets);
 ticked, it is only a line of the top bar's news line (`ui/newsline.js`). The choice is a device setting (`KEYS.rivalScenes`, `rivalScenesOn` in
 `ui/scenes.js`) and the ☰ menu line "Navires des concurrents : scène / nouvelle" turns it back.
+A broker alert match (`broker` note) plays the `brokerfound` scene (owner's pick 2026-11-29, the toast was easy to miss):
+the listed ship at the quay, drawn from the listing (`sceneListing` in `ui/sceneship.js`, seller grey `LISTING_COLOR`),
+a blank for-sale board, a price tag on the gangway and the broker ringing a bell; nothing reads as bought (no papers, no
+stamp). "Voir l'annonce" opens the broker on it with time still stopped. Its "Ne plus montrer ces scènes" checkbox
+(`KEYS.brokerScenes`, `brokerScenesOn`) and the ☰ → Affichage line "Alertes du courtier : scène / notification" bring
+back the toast with **Voir**, not the news line: an alert is private and the news line is public.
 The **news line** (`ui/newsline.js`, owner's pick 2026-11-29, replacing the still news pill on the map): the top bar's
 empty middle shows the latest `RECENT` (6) news gliding slowly right to left in a loop (`SPEED` 60 interface px a
 second), teal date, ⚠️ for a disaster, the company's logo on company news, a row of three dashes between items (owner's call: classic, as in the press; a single dash would blend with the text's em dash). A new item
