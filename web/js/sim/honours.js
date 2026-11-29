@@ -12,7 +12,7 @@ import { GOODS, HOLDS, MARKET_GOODS } from '../data/goods.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { EMBARGOED } from '../data/sanctions.js';
 import { HOURS_PER_DAY } from './util.js';
-import { news, changeReputation, changeVirtue, standing, shipsOf, STANDING } from './core.js';
+import { news, changeReputation, changeVirtue, standing, shipsOf, STANDING, infamyTotal } from './core.js';
 import { pointsEarned, XP_STEPS } from './crew.js';
 import { MAX_LOYALTY } from './clients.js';
 import { money, num, num1, pctOf } from './format.js';
@@ -136,7 +136,7 @@ export const DEEDS = {
   mainspropres: {
     name: 'Le Juste', icon: '⚖️', get text() { return `${HONOURS.handsYears} ans sans commerce sous embargo, colis discret, affaire noire ni coup bas, et jamais d'infamie.`; },
     progress: (s, c) => {
-      if (c.infamy > 0) return { frac: 0, text: 'Impossible : votre compagnie porte une infamie.', impossible: true };
+      if (infamyTotal(c) > 0) return { frac: 0, text: 'Impossible : votre compagnie porte une infamie.', impossible: true }; // dossier secret compris
       const y = (s.t - hon(c).lastDirty) / YEAR;
       return { frac: frac(y, HONOURS.handsYears), text: `${num1(Math.min(y, HONOURS.handsYears))} / ${HONOURS.handsYears} ans` };
     },

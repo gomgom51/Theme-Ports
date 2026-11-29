@@ -55,8 +55,9 @@ best tools for grey and black trade (`CONCEALMENT`, `darkCapable`).
 | drogue (industrial drugs) | 5–10 M$ + … | +15 | rich ports (rotterdam, le_havre, new_york, …) |
 | migrants (people smuggling) | 2–4.5 M$ + … | +20 | marseille, algesiras, genes, piree, mersin, constanta, new_york |
 
-- **Accept**: whole hold taken (`ship.dark`), infamy added at once (caps drop), `crossed = true`.
-  Detection at each call = `min(0.9, detectionChance × 1.7)`. Caught → infamy +10, virtue −25, fine
+- **Accept**: whole hold taken (`ship.dark`), `crossed = true`, infamy added at once: into the **secret file**
+  (`company.secretInfamy`, no effect on the caps) while the company has no public infamy, else public (caps drop).
+  Detection at each call = `min(0.9, detectionChance × 1.7)`. Caught → the secret file goes public (`revealFile`), infamy +10, virtue −25, fine
   50 % of pay, ship **confiscated by justice** (bail `max(1 M, 60 % value)` or abandon). Delivered →
   cash, "Le couteau" counter, dark country recorded for the shadow victory, aftermath news (always).
   Late → no pay and a grudge at the origin.
@@ -88,8 +89,16 @@ tricks, a different thing.
 ## Infamy and the blacklist (`shadow.js`)
 
 - Infamy only grows (dark jobs, caught cargo, takeover inheritance). Both reputation caps =
-  `min(100 − min(80, infamy), 95 + deeds)`.
-- Warning at `BLACKLIST.warn` 60. At 80 → **blacklisted forever**: ships cannot enter enforcing
+  `min(100 − min(80, infamy), 95 + deeds)`, public infamy only.
+- **Secret file** (owner's call 2026-11-29: infamy strikes when you are found out). While nobody knows (public
+  infamy 0), dark jobs fill `company.secretInfamy` (`addInfamy`). It goes public all at once (`revealFile`, news)
+  at the first dark cargo customs find, or by itself when public + secret reaches the blacklist line (a shadow fleet
+  cannot hide). From then on every job counts at once. The line, the warning at 60, `crossesLine` (offer window, AI
+  refusals, takeover checks) and "Le Juste" read public + secret (`infamyTotal` in `core.js`), so the blacklist and
+  the shadow victory come at the same total as before. Only its owner sees the file (offer window, ship risk lines,
+  Office → Compagnie, Guide, shadow victory page, important notifications at 60). A takeover does not pass the
+  target's file to the buyer (nobody could see it before buying).
+- Warning at `BLACKLIST.warn` 60. At 80 (secret file included, which then goes public) → **blacklisted forever**: ships cannot enter enforcing
   ports (planning and contracts refuse), bank = shadow bank (credit ×0.5, rate +15 points), but in
   shady ports shippers ignore reputation (the shadow network). Can only buy other blacklisted
   companies; clean buyers can only buy it to dismantle it at 2× net worth (`TAKEOVER.dismantleK`).

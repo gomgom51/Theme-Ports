@@ -63,11 +63,11 @@ a blacklisted buyer can only buy blacklisted companies.
   themselves (higher trust, higher level, faster-growing net worth).
 - Execution: buyer pays price, takes target cash and debt, ships, orders, contracts, payments,
   receivables, shipper loyalties (best of both), ports served, lender track records; trust/virtue
-  blend toward the target weighted by fleet value (50 %); infamy inherited (weighted). Plots and bids
+  blend toward the target weighted by fleet value (50 %); public infamy inherited (weighted), never the target's secret file. Plots and bids
   involving the target end. Target eliminated (buyer credited as "fossoyeur").
 - Dismantle: buyer pays, target fleet scrapped, company gone.
 - Preview (`takeoverPreview`) shows resulting scores and infamy (warned if it would cross the
-  blacklist line).
+  blacklist line, the buyer's own secret file included).
 
 AI (`aiTakeover`, monthly day 20, 30 % chance, conqueror 60 %, times the style's `takeover`: Old firm and Scrapper ×0.8,
 Gambler and Shark ×1.5, at most 90 %; styles in [16](16-ai.md)): keeps a cash reserve (×1.3, conqueror

@@ -31,7 +31,7 @@ import { auctionDaily } from './auction.js';
 import { resolveProspect } from './prospect.js';
 import { coverage, premiumPerDay } from './insurance.js';
 import { patrolHour } from './patrols.js';
-import { gainXp, aiTrain, skillWear } from './crew.js';
+import { gainXp, aiTrain, skillWear, pointsEarned, XP_STEPS } from './crew.js';
 import { speedMod, autoFuel, selfRepairDaily, genNow, stepOf, sealedTransponder, tankOf, isElectric } from './tech.js';
 import { WARRANTY_DAYS, ELECTRIC, TECH_TRUST, TECH_START } from '../data/tech.js';
 import { iceDaily, isSeasonal, iceOpen, escortFee, forecastText } from './ice.js';
@@ -103,7 +103,7 @@ export function newGame(opts, ctx) {
       homePort: c.homePort, flag, cash: diff.cash, debt: 0,
       reputation: Math.round(FLAGS[flag].rating * 0.5 + 25), confidence: Math.round(FLAGS[flag].rating * 0.5 + 25), virtue: Math.round(FLAGS[flag].rating * 0.5 + 25),
       portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, lowCashDays: 0, brokerAlerts: [], futureDone: [],
-      rel: { d: 0, s: 0 }, trustQ: { start: Math.round(FLAGS[flag].rating * 0.5 + 25), onTime: 0, late: 0, byClient: {} },
+      rel: { d: 0, s: 0 }, secretInfamy: 0, trustQ: { start: Math.round(FLAGS[flag].rating * 0.5 + 25), vStart: Math.round(FLAGS[flag].rating * 0.5 + 25), onTime: 0, late: 0, byClient: {}, vBy: {} },
       month: emptyBook(), lastMonth: emptyBook(), total: emptyBook(), history: [],
       // Certaines compagnies de l'ordinateur sont « audacieuses » : elles prennent des colis discrets (selon leur style).
       ai: c.human ? null : { skill: diff.aiSkill, nextFleet: rng.int(1, 5) * D, daring: leaning === 'ombre' || (leaning !== 'vertueux' && rng.chance(styleOf({ ai: { style } }).daring)), leaning, style },
@@ -308,9 +308,13 @@ function sailHour(state, ctx, rng, ship, notes) {
   const condFactor = ship.condition < SLOW_BELOW ? 1 - (SLOW_BELOW - ship.condition) / 120 : 1;
   const step = v.speed * speedFactor * condFactor * speedMod(ship); // mécaniciens experts, moteurs rapides : un peu plus vite
   // L'équipage apprend en mer : un point de spécialité à chaque palier.
+  // Équipage d'un joueur : un message animé (main.js) et une ligne dans le fil des nouvelles, comme un achat de navire.
   if (gainXp(ship)) {
-    if (companyOf(state, ship).human) note(state, notes, 'crew', ship, `L'équipage du ${ship.name} a gagné en expérience : une spécialité à choisir (fiche du navire → Équipage).`);
-    else aiTrain(ship, T.holds);
+    const co = companyOf(state, ship);
+    if (co.human) {
+      note(state, notes, 'crew', ship, `L'équipage du ${ship.name} a gagné en expérience : une spécialité à choisir (fiche du navire → Équipage).`);
+      news(state, `L'équipage du ${ship.name} (${co.name}) gagne un point d'expérience : ${pointsEarned(ship)} sur ${XP_STEPS.length}.`, { company: co.id, kind: 'fleet' });
+    } else aiTrain(ship, T.holds);
   }
 
   // Canal fermé pendant le voyage : on s'arrête devant.
@@ -784,12 +788,12 @@ function daily(state, ctx, rng, notes) {
 }
 
 function monthly(state, notes) {
-  // Rapport de confiance au début de chaque trimestre (janvier, avril, juillet, octobre), sauf au lancement.
+  // Rapport du trimestre (confiance et vertu) au début de chaque trimestre (janvier, avril, juillet, octobre), sauf au lancement.
   if (dateOf(state.t).getUTCMonth() % 3 === 0 && state.t > 0) {
     const R = closeTrustQuarter(state);
     for (const c of state.companies) {
       const row = R.rows.find((x) => x.id === c.id);
-      if (c.human && row && notes) notes.push({ kind: 'trustReport', company: c.id, text: `Rapport de confiance du trimestre : ${Math.floor(row.trust)} (${row.delta >= 0 ? '+' : '−'}${num1(Math.abs(row.delta))}).` });
+      if (c.human && row && notes) notes.push({ kind: 'trustReport', company: c.id, text: `Rapport du trimestre : 🤝 ${Math.floor(row.trust)} ${row.delta >= 0 ? '▲' : '▼'} ${num1(Math.abs(row.delta))} · 💚 ${Math.floor(row.virtue)} ${row.vDelta >= 0 ? '▲' : '▼'} ${num1(Math.abs(row.vDelta))}` });
     }
   }
   for (const company of state.companies) {

@@ -6,6 +6,11 @@ Quantity: one slider per good (`tradeSlider`), 100 t to a full hold (or the stoc
 a cargo loan (best of this port's merchants and the best destination's buyers) and the bank go, grey beyond
 (Buy disabled with the reason). Profit at the best destination follows the slider; shortcuts Max in cash, Max
 with a loan, Full hold; the last quantity per ship and good is remembered for the session (`app.form.tradeQty`).
+The buy dialog (`buyDialog`) asks for the target destination (estimate, destination buyers' loan) on an always-open
+board (owner's pick, v0.017; it was a drop-down cut at the 8 best): every importer this ship can reach, one row each
+with flag, 📣 / ⚖ embargo tags, a result bar (a scale, green gain or red loss from a zero line), sailing days and the
+expected result. Sort by result (default), duration or name (`DEST_SORTS`, kept for the session); after a sort change the
+chosen row is scrolled into view. The selected row is navy; picking one updates the sale line and the buyers' loan.
 After a purchase the panel jumps to the Appareiller tab with the destination chosen in the buy dialog
 already set (still editable); while that screen stays open and no departure is given, the loading ship
 counts as awaiting orders, so auto-pause time does not restart (`app.tradeHold` in `main.js`).
@@ -47,8 +52,9 @@ column (owner's call: the column is the news of the world).
   exports; no oil during the refinery crisis.
 - Unit price = sell price × `clamp(1 + spread × U(0.6, 1.2), 1.04, 1.3)` (premium follows each good's
   natural spread — the CLAUDE.md lesson about machines/manufactures).
-- Qty = lot × U(0.8, 2.0), clamp 3 000–150 000 t; duration 24–42 days. Always in the news; the card, its bell
-  and rivals' commitment toasts only reach a company with a ship that can carry the good into that port
+- Qty = lot × U(0.8, 2.0), clamp 3 000–150 000 t; duration 24–42 days. Always in the news; the card, its sound
+  (`opportunity`: tenders, lots, auction and prospecting leads share one sound, not the bell; `sons/opportunite.mp3`,
+  cello plucks, 1.7 s cut from the author's Suno clip and levelled to the bell; the bell if that file is missing) and rivals' commitment toasts only reach a company with a ship that can carry the good into that port
   (`tenderServable`, `ui/opps.js`).
 - **First come, first served**: deliveries reduce `left`. A ship **commits** as soon as its
   departure toward the tender port with that good is decided (even queued behind loading:
@@ -81,7 +87,7 @@ source to find, every importer is an outlet).
   favour: `LOT.trust` trust per purchase (`takeLot`).
 - Unit price = buy price × `clamp(1 − spread × U(0.6, 1.0), 0.80, 0.94)`, following each good's natural spread like
   tenders. Resale is at market price: trading keeps its risk.
-- Qty = lot × U(0.15, 0.4) rounded to 500 t, clamp 1 000–8 000 t; duration 10–18 days. Always in the news; card, bell
+- Qty = lot × U(0.15, 0.4) rounded to 500 t, clamp 1 000–8 000 t; duration 10–18 days. Always in the news; card, opportunity sound
   and rivals' toasts only for a company with a ship that can load it there (`lotServable`, `ui/opps.js`).
 - **First come, first served**: purchases reduce `left` (`takeLot`). A ship whose player ticked "Acheter le lot
   soldé à l'arrivée" on the Set sail tab (`ship.lotBuy`, `setLotBuy`) **commits** at departure (`commitLot` in

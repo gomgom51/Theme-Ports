@@ -6,8 +6,8 @@ in `changeTrust`), `sim/trust.js` (trust vs rivals: `trustTarget`, `onTimeTrust`
 the bonus hook), `honours.cleanConduct`.
 UI: ★ next to the cash (limiting score in red), monthly summary `ui/standing.js`. Office → Company shows ★ with a
 flavour line per reputation band (`repQuote` in `ui/reputation.js`), today's effects of each score (the trust card
-starts with the target and "more / less reliable than the market") and, below, the quarterly trust report
-(`trustReportBox`); Guide → Réputation holds the cause-by-cause breakdown (this month / last month), the explanation
+starts with the target and "more / less reliable than the market") and, below, the quarterly report, trust and
+virtue (`trustReportBox`); Guide → Réputation holds the cause-by-cause breakdown (this month / last month), the explanation
 cards and today's target with its parts.
 
 ## The two scores
@@ -85,10 +85,13 @@ honest company reached the cap of 95 within about eighteen months. Now shippers 
   48 passes 90 (main: 42); bankruptcies 8 (main: 9). Until the ship rework adds its bonuses, the reputation victory
   (100) is out of reach.
 
-**Quarterly trust report** (owner's idea): on the first day of each quarter `monthly` calls `closeTrustQuarter`,
-which stores `state.trustReport = { t, rows }`: per company the trust, its change over the quarter, reliability vs
-the market, the shipper with the most on-time deliveries (`company.trustQ` counts the quarter), and its target with
-its parts, frozen at the close. Humans get a `trustReport` note (toast "Voir le rapport" → Office → Compagnie). The
+**Quarterly report** ("Rapport du trimestre", owner's idea; virtue added at his request 2026-11-29): on the first day
+of each quarter `monthly` calls `closeTrustQuarter`, which stores `state.trustReport = { t, rows }`: per company the
+trust, its change over the quarter, reliability vs the market, the shipper with the most on-time deliveries, its
+target with its parts (frozen at the close), then the virtue, its change and the cause that weighed most, signed
+(`company.trustQ` counts the quarter: `vStart`, and `vBy` per virtue cause, fed by `logStanding` in `core.js`).
+Virtue is the press image, so every company's line is public like trust. Reports saved before show dashes in the
+virtue columns. Humans get a `trustReport` note (toast 📋 with both scores, "Voir le rapport" → Office → Compagnie). The
 drift back to the target is silent in the top bar (`STANDING_DRIFT`): an on-time delivery never sounds like a fault.
 
 ## Virtue sources
@@ -123,8 +126,11 @@ seizure, bank seizure.
 
 ## Infamy
 
-Dark jobs +15/+15/+20, caught dark cargo +10, takeover inheritance (target infamy × weight).
+Dark jobs +15/+15/+20, caught dark cargo +10, takeover inheritance (target public infamy × weight).
 Permanent. Caps both scores; blacklist at 80; makes "Le Juste" impossible. See [11](11-grey-black-trade.md).
+Secret file (owner's call): until a company is found out, dark-job infamy waits in `company.secretInfamy` with no
+effect on the caps; the first dark cargo found by customs, or reaching 80 in all, makes it public at once
+(`addInfamy` / `revealFile` in `sim/shadow.js`).
 
 ## Design notes (CLAUDE.md)
 
@@ -140,5 +146,5 @@ the date, is the news line (`ui/newsline.js`, [01](01-architecture.md)).
 
 HUD feedback (`main.js` `standingFloats`): each one-off change (any source except the daily drift
 `STANDING_DRIFT` = clean conduct, forgetting) is queued in `company.standingPings` (humans only) and
-shown at once as a floating "±x 🤝/💚" with its sound (trust: heartbeat / door; virtue: harp up / down),
+shown at once as a floating "±x 🤝/💚" with its sound (trust: heartbeat / two falling cello plucks, `sons/confiance-moins.mp3`; virtue: harp up / down),
 even under one point. The daily drift stays silent and only floats a number per whole point.

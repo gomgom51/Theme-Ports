@@ -29,18 +29,21 @@ export function trustTarget(state, company) {
   const raw = TRUST.base + rivals + bonuses.reduce((s, b) => s + b.value, 0);
   return { base: TRUST.base, rivals, known: gap != null, bonuses, value: Math.max(TRUST.floor, Math.min(trustCap(company) + TRUST.overshoot, raw)) };
 }
-// Rapport de confiance du trimestre (idée du propriétaire) : pour chaque compagnie, la confiance et sa variation,
-// la fiabilité face au marché et le chargeur qui lui a confié le plus de livraisons à l'heure.
+// Rapport du trimestre (idée du propriétaire) : pour chaque compagnie, la confiance et sa variation, la fiabilité face
+// au marché, le chargeur qui lui a confié le plus de livraisons à l'heure, puis la vertu, sa variation et la cause qui
+// a le plus pesé (l'image dans la presse : publique, comme la confiance).
 export function closeTrustQuarter(state) {
   const m = marketReliability(state);
   const rows = state.companies.filter((c) => !c.bankrupt).map((c) => {
     const q = c.trustQ, T = trustTarget(state, c);
     const best = Object.entries(q.byClient).sort((a, b) => b[1] - a[1])[0] || null;
+    const cause = Object.entries(q.vBy || {}).filter(([, v]) => Math.abs(v) >= 0.05).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0] || null;
     return { id: c.id, trust: c.confidence, delta: c.confidence - q.start, vsMarket: rivalsGap(state, c, m),
       target: { base: T.base, rivals: T.rivals, bonuses: T.bonuses, value: T.value }, // la cible et ses parts, figées à la clôture
-      onTime: q.onTime, late: q.late, best: best ? best[0] : null, bestN: best ? best[1] : 0 };
+      onTime: q.onTime, late: q.late, best: best ? best[0] : null, bestN: best ? best[1] : 0,
+      virtue: c.virtue, vDelta: c.virtue - (q.vStart ?? c.virtue), vCause: cause ? { src: cause[0], v: cause[1] } : null };
   });
-  for (const c of state.companies) c.trustQ = { start: c.confidence, onTime: 0, late: 0, byClient: {} };
+  for (const c of state.companies) c.trustQ = { start: c.confidence, vStart: c.virtue, onTime: 0, late: 0, byClient: {}, vBy: {} };
   state.trustReport = { t: state.t, rows };
   return state.trustReport;
 }

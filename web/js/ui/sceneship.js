@@ -20,6 +20,14 @@ export function sceneShipOf(state, ship) {
   return { type: ship.type, art: artKey(ship.type, ship.gen, ship.opts), name: ship.name, wear: wearOf(ship.type, condition, age), dmg: (100 - condition) / 100, laden: !!ship.cargo, color: c.color, logo: c.logo, seed: `${ship.id}${ship.name}` };
 }
 
+// Une annonce du courtier (sans armateur) : son modèle, sa génération, son usure (état et âge), son nom actuel ;
+// la coque aux couleurs neutres du vendeur.
+export function sceneListing(l) {
+  if (!l) return null;
+  return { type: l.type, art: artKey(l.type, l.gen, l.opts), name: l.name || '', wear: wearOf(l.type, l.condition, l.age), dmg: (100 - l.condition) / 100, laden: false, color: LISTING_COLOR, logo: null, seed: `l${l.id}` };
+}
+export const LISTING_COLOR = '#8a8f96';
+
 const keels = new WeakMap();
 // Carène sous la flottaison, pour un navire sur sa cale : antifouling rouge, effilé aux bouts.
 function keeled(lay, S, depth) {

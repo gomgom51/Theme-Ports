@@ -626,6 +626,14 @@ function tradeSlider(app, ship, g, full, dests) {
   ]);
 }
 
+// Tris du tableau des destinations (fenêtre d'achat) ; le dernier choix reste pour la session.
+const DEST_SORTS = {
+  net: { label: 'Résultat', title: 'Le plus rentable en tête', cmp: (a, b) => b.net - a.net },
+  days: { label: 'Durée', title: 'Le plus proche en tête', cmp: (a, b) => a.est.totalDays - b.est.totalDays },
+  name: { label: 'Nom', title: 'Par ordre alphabétique', cmp: (a, b) => portName(a.p).localeCompare(portName(b.p), 'fr') },
+};
+let destSort = 'net';
+
 // Achat d'une cargaison : destination visée (pour l'estimation et le financement par ses
 // acheteurs), puis mode de paiement : comptant, négociants du port, acheteurs de la destination,
 // ou emprunt à votre banque. Tout ce que coûte chaque option est dit avant d'acheter.
@@ -640,7 +648,7 @@ async function buyDialog(app, ship, g, q, dests) {
     const fq = quoteSellAt(state, p, g, q, d.est.totalDays, ship.id);
     return { d, sell: fq.total - q * eco.HANDLING_COST[quote.hold], tender: fq.tenderQty };
   };
-  let dest = dests[0].p, mode = null, buyBtn = null;
+  let dest = dests[0].p, mode = null, buyBtn = null, reveal = false;
   const body = h('div.buy-dialog');
   const render = () => {
     const e = est(dest), days0 = e.d.est.totalDays;
@@ -677,10 +685,31 @@ async function buyDialog(app, ship, g, q, dests) {
       mode = first?.value || null;
       if (first) first.checked = true;
     }
-    const sel = h('select.input', { 'aria-label': 'Destination visée', onchange: (ev) => { dest = ev.target.value; render(); } }, dests.slice(0, 8).map((d) => h('option', { value: d.p, selected: d.p === dest }, `${portName(d.p)}${d.tender ? ' 📣' : ''}${isEmbargoed(d.p) ? ' ⚖' : ''} — ${money(d.net, true)}`)));
+    // Tableau des destinations : tous les ports importateurs accessibles, toujours ouvert, une barre de
+    // résultat par port (une échelle plutôt qu'une colonne de chiffres) et un tri au choix (résultat, durée, nom).
+    const prevList = body.querySelector('.dest-list');
+    const scroll = prevList ? prevList.scrollTop : 0;
+    const sorted = [...dests].sort(DEST_SORTS[destSort].cmp);
+    const hi = Math.max(0, ...dests.map((d) => d.net)), lo = Math.max(0, ...dests.map((d) => -d.net));
+    const span = hi + lo || 1, zero = (lo / span) * 100; // position du zéro sur la barre, en %
+    const destRow = (d) => h('button.dest-row', { type: 'button', class: d.p === dest ? 'on' : '', 'aria-pressed': d.p === dest ? 'true' : 'false', onclick: () => { dest = d.p; render(); } }, [
+      flagEl(PORTS[d.p].flag),
+      h('span.dest-name', [portName(d.p), d.tender ? ' ' : null, d.tender ? h('span.tag.good', { title: 'Appel d\'offres : une partie payée au prix promis.' }, '📣') : null, isEmbargoed(d.p) ? ' ' : null, isEmbargoed(d.p) ? EMBARGO_TAG() : null].filter(Boolean)),
+      h('span.dest-bar', { style: `--zero: ${zero}%` }, h('i', { class: d.net >= 0 ? 'pos' : 'neg', style: d.net >= 0 ? { left: `${zero}%`, width: `${(d.net / span) * 100}%` } : { right: `${100 - zero}%`, width: `${(-d.net / span) * 100}%` } })),
+      h('span.dest-days', days(d.est.totalDays)),
+      h('b', { class: d.net >= 0 ? 'pos' : 'neg' }, money(d.net, true)),
+    ]);
+    const board = h('div.dest-board', [
+      h('div.dest-head', [
+        h('b', 'Destination visée'),
+        h('span.muted.grow', dests.length > 1 ? `${dests.length} ports importateurs à portée` : '1 port importateur à portée'),
+        h('div.seg', Object.entries(DEST_SORTS).map(([id, o]) => h('button', { type: 'button', class: id === destSort ? 'active' : '', title: o.title, onclick: () => { destSort = id; reveal = true; render(); } }, o.label))),
+      ]),
+      h('div.dest-list', sorted.map(destRow)),
+    ]);
     body.replaceChildren(...[
       h('p', `Prix moyen ${money(quote.avg)}/t, manutention comprise : ${money(quote.total)}.`),
-      h('div.form-row', [h('b', 'Destination visée : '), sel]),
+      board,
       h('p.small', [
         `Vente attendue à ${portName(dest)} : ${money(e.sell)}`,
         e.tender ? ` (dont ${tonnes(e.tender)} au prix de l'appel d'offres)` : null,
@@ -694,6 +723,10 @@ async function buyDialog(app, ship, g, q, dests) {
       h('p.small.muted', `Vos prêts sur cargaison en cours : ${money(exposure.used)}, pour un plafond de ${money(exposure.cap)} (la moitié de votre valeur nette).`),
       h('p.hint', { title: `Un prêt sur cargaison doit être remboursé dans les ${FINANCE.dueDays} jours (par la vente) ; au-delà, il devient une dette bancaire, majorée de ${pct(FINANCE.lateFee * 100)}. Si la cargaison est perdue, le prêt reste dû (l'assurance rembourse sa part de la marchandise).` }, `Prêt à rembourser sous ${FINANCE.dueDays} jours, par la vente ; dû même si la cargaison est perdue.`),
     ].filter(Boolean));
+    // Après un changement de tri, la destination choisie reste en vue ; sinon le défilement ne bouge pas.
+    const list = body.querySelector('.dest-list'), on = list.querySelector('.dest-row.on');
+    list.scrollTop = reveal && on ? on.offsetTop - (list.clientHeight - on.offsetHeight) / 2 : scroll;
+    reveal = false;
   };
   render();
   const pending = dialog({ title: `Acheter ${tonnes(q)} de ${G.name.toLowerCase()} ?`, body, wide: true, buttons: [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: 'Acheter', value: 'buy', kind: 'primary', attrs: { 'data-buy': '' } }] });

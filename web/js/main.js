@@ -35,8 +35,8 @@ import { initI18n, getLang, registerGameNames } from './i18n.js';
 import { registerStateShips, watchShipNames, onCityClick } from './ui/shipnames.js';
 import { initPanelSize, gripAfter } from './ui/panelsize.js';
 import { initNewsLine, stepNewsLine } from './ui/newsline.js';
-import { showScene, scenesOn, rivalScenesOn, setRivalScenesOn, shipKind } from './ui/scenes.js';
-import { sceneShipOf } from './ui/sceneship.js';
+import { showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, shipKind } from './ui/scenes.js';
+import { sceneShipOf, sceneListing, LISTING_COLOR } from './ui/sceneship.js';
 import { EVENT_SCENES } from './ui/scenes-world.js';
 import { escortFee } from './sim/ice.js';
 import { techShowDialog } from './ui/tech.js';
@@ -689,7 +689,7 @@ function handleNotes(notes) {
   const sceneOpts = (n, extra = {}) => ({ text: prefixOf(n) + n.text, color: companyColor(n.company), ship: noteShip(n), ...extra });
   // Un navire qui vient de livrer : le message de paiement suffit.
   const delivered = new Set(notes.filter((n) => n.kind === 'payment').map((n) => n.shipId));
-  const crewUps = []; // points de spécialité gagnés : un message par compagnie, sans arrêter le temps
+  const crewUps = []; // points de spécialité gagnés : une scène par compagnie (ou rien de plus que la ligne de nouvelles)
   const iceChanges = []; // gel et dégel du jour : une scène par sorte (port ou passage, gel ou dégel)
   const waiting = notes.filter((n) => n.kind === 'idle' || n.kind === 'prospect'); // navires qui attendent vos ordres
   for (const n of notes) {
@@ -699,7 +699,7 @@ function handleNotes(notes) {
     // Bilan du mois : confiance et vertu, par cause (sans arrêter le temps).
     if (n.kind === 'standing') { toast(standingSummary(n.log, prefixOf(n)), { timeout: 15000, tag: `standing-${n.company}` }); continue; }
     // Rapport de confiance du trimestre : un mot, et le rapport complet dans Bureau → Compagnie.
-    if (n.kind === 'trustReport') { toast(h('span', [h('span', '🤝'), ' ', prefixOf(n) ? h('span', prefixOf(n)) : null, h('span', n.text)]), { timeout: 15000, tag: `trust-${n.company}`, action: 'Voir le rapport', onAction: () => app.open('office', null, 'compagnie') }); continue; }
+    if (n.kind === 'trustReport') { toast(h('span', [h('span', '📋'), ' ', prefixOf(n) ? h('span', prefixOf(n)) : null, h('span', n.text)]), { timeout: 15000, tag: `trust-${n.company}`, action: 'Voir le rapport', onAction: () => app.open('office', null, 'compagnie') }); continue; }
     // Affaires noires : la proposition, les saisies, et ce qu'on lit ensuite dans les nouvelles.
     if (n.kind === 'darkoffer') {
       const cid = n.company;
@@ -718,8 +718,17 @@ function handleNotes(notes) {
     }
     // Alerte du courtier : « Voir » ouvre l'onglet Occasion sur l'annonce trouvée.
     if (n.kind === 'broker') {
-      const cid = n.company;
-      toast(`🔔 ${prefixOf(n)}${n.text}`, { timeout: 15000, action: 'Voir', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('broker', null, 'occasion', { focus: `listing-${n.listingId}` }); } });
+      // Alerte du courtier : la scène du quai avec le navire de l'annonce (choix du propriétaire : l'avis passait
+      // inaperçu) ; « Voir l'annonce » ouvre le courtier dessus, le temps reste arrêté. Case « ne plus montrer » :
+      // l'alerte revient en notification (une alerte est privée : elle ne va pas dans le fil des nouvelles, public).
+      const cid = n.company, listing = app.state.used.find((l) => l.id === n.listingId);
+      const see = () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('broker', null, 'occasion', { focus: `listing-${n.listingId}` }); };
+      if (scenes && listing && brokerScenesOn()) {
+        const mute = h('label.check', { title: 'À réactiver dans le menu ☰ (Alertes du courtier).' }, [
+          h('input', { type: 'checkbox', onchange: (e) => setBrokerScenesOn(!e.target.checked) }), ' Ne plus montrer ces scènes (juste une notification)']);
+        playScene('brokerfound', { content: [h('p', `${prefixOf(n)}${n.text}`), mute], color: LISTING_COLOR, ship: sceneListing(listing), buttons: [{ label: 'Voir l\'annonce', value: 'see', kind: 'primary' }] },
+          async (v) => { if (v !== 'see') return false; see(); return true; });
+      } else toast(`🔔 ${prefixOf(n)}${n.text}`, { timeout: 15000, action: 'Voir', onAction: see });
       continue;
     }
     // Salon naval de janvier (course technologique) : la fenêtre de l'année, « Voir » ouvre l'onglet Neuf.
@@ -851,7 +860,7 @@ function handleNotes(notes) {
     // Fin du démarchage : un contrat (ici ou dans un port proche), ou rien.
     if (n.kind === 'prospect') {
       const cid = n.company;
-      if (n.contractId) app.audio.play('bell');
+      if (n.contractId) app.audio.play('opportunity');
       toast(prefixOf(n) + n.text, { kind: n.contractId ? 'money' : 'info', timeout: 10000, action: 'Voir', onAction: () => {
         if (cid !== app.ui.activeCompany) switchCompany(cid);
         if (n.port && n.port !== shipById(app.state, n.shipId)?.port) app.open('port', n.port); else { app.open('ship', n.shipId, 'contrats'); app.focusShip(n.shipId); }
@@ -863,7 +872,7 @@ function handleNotes(notes) {
     // Appel d'offres : alerte seulement si l'un de vos navires peut le servir (il reste dans les nouvelles).
     if (n.kind === 'tender') {
       const t = (app.state.tenders || []).find((x) => x.id === n.tenderId);
-      if (t && tenderServable(app.state, n.company, t)) { app.audio.play('bell'); toast(prefixOf(n) + n.text, { timeout: 9000 }); }
+      if (t && tenderServable(app.state, n.company, t)) { app.audio.play('opportunity'); toast(prefixOf(n) + n.text, { timeout: 9000 }); }
       continue;
     }
     // Un concurrent s'engage sur un appel d'offres ou le livre : seulement si vous en avez vu la carte.
@@ -877,7 +886,7 @@ function handleNotes(notes) {
     // achats des concurrents (seulement pour un lot dont vous avez vu la carte, ou que vous visez).
     if (n.kind === 'lot') {
       const l = (app.state.lots || []).find((x) => x.id === n.lotId);
-      if (l && lotServable(app.state, n.company, l)) { app.audio.play('bell'); toast(prefixOf(n) + n.text, { timeout: 9000 }); }
+      if (l && lotServable(app.state, n.company, l)) { app.audio.play('opportunity'); toast(prefixOf(n) + n.text, { timeout: 9000 }); }
       continue;
     }
     if (n.kind === 'lotCommit' || n.kind === 'lotSold') {
@@ -894,7 +903,7 @@ function handleNotes(notes) {
       continue;
     }
     // Vente aux enchères d'un navire (très rare) : un coup de cloche, la carte attend dans la colonne.
-    if (n.kind === 'auction') { app.audio.play('bell'); toast(prefixOf(n) + n.text, { timeout: 10000 }); continue; }
+    if (n.kind === 'auction') { app.audio.play('opportunity'); toast(prefixOf(n) + n.text, { timeout: 10000 }); continue; }
     // Une ville vous remercie d'avoir servi son appel d'offres ; si elle était dans le besoin, la scène du quai.
     if (n.kind === 'thanks') {
       if (n.need && scenes) playScene('charity', sceneOpts(n, { title: `${portName(n.port)} vous remercie` }));
@@ -977,18 +986,23 @@ function handleNotes(notes) {
     const n = iceChanges.find((x) => x.change === change);
     if (n) playScene(change, { title: change === 'freeze' ? 'Les glaces reviennent' : 'Le dégel', text: n.text, color: companyColor() });
   }
-  for (const cid of new Set(crewUps.map((n) => n.company))) {
-    const list = crewUps.filter((n) => n.company === cid);
-    const up = list.map((n) => shipById(app.state, n.shipId)).filter(Boolean);
-    if (!up.length) continue;
-    const text = up.length === 1 ? `L'équipage du ${up[0].name} peut choisir une spécialité.` : `Spécialité d'équipage à choisir : ${up.map((s) => s.name).join(', ')}.`;
-    // Un message, pas une scène : le jeu continue ; la ligne reste dans les notifications importantes.
-    toast(`🎖 ${prefixOf(list[0])}${text}`, { timeout: 9000, action: 'Choisir', onAction: () => {
-      if (!shipById(app.state, up[0].id)) return;
+  // Point d'équipage : la scène de l'équipage décoré (une par compagnie), comme celle des navires des concurrents (choix
+  // du propriétaire, 2026-11-29). Une case pour ne plus la montrer ; coupée (case, menu ☰ ou Illustrations), le point
+  // n'est plus qu'une ligne du fil des nouvelles (sim/game.js) et reste dans les notifications importantes.
+  for (const cid of scenes && crewUpsOn() ? new Set(crewUps.map((n) => n.company)) : []) {
+    const list = crewUps.filter((n) => n.company === cid), first = list[0];
+    const names = list.map((n) => shipById(app.state, n.shipId)?.name).filter(Boolean);
+    if (!names.length) continue;
+    const text = names.length === 1 ? first.text : `Les équipages de ${names.join(', ')} ont gagné en expérience : une spécialité à choisir pour chacun (fiche du navire → Équipage).`;
+    const mute = h('label.check', { title: 'À réactiver dans le menu ☰ (Points d\'équipage).' }, [
+      h('input', { type: 'checkbox', onchange: (e) => setCrewUpsOn(!e.target.checked) }), ' Ne plus montrer ces scènes (juste une ligne de nouvelles)']);
+    playScene('crewxp', { ...sceneOpts(first), content: [h('p', prefixOf(first) + text), mute], buttons: [{ label: 'Choisir la spécialité', value: 'go', kind: 'primary' }] }, async (v) => {
+      if (v !== 'go' || !shipById(app.state, first.shipId)) return false;
       if (cid !== app.ui.activeCompany) switchCompany(cid);
-      app.open('ship', up[0].id, 'equipage');
-      app.focusShip(up[0].id);
-    } });
+      app.open('ship', first.shipId, 'equipage');
+      app.focusShip(first.shipId);
+      return true; // le temps reste arrêté pendant le choix
+    });
   }
   if (app.sceneQueue.length) paused = true; // une scène est ouverte : on n'avance plus
   if (paused) app.speed = 0;
