@@ -247,6 +247,8 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   when safe (never a gamble); seasonal ports may be a gamble, with the risk shown.
 - Dark jobs (owner's choice: "insane advantage, but tarnish forever"): very high pay is
   balanced by permanent infamy (reputation cap → fewer premium contracts, dearer credit),
+  which strikes when you are found out (owner's call 2026-11-29): until then it fills a secret file with no effect,
+  made public at the first dark cargo customs find or at the blacklist line (`addInfamy` / `revealFile` in `sim/shadow.js`),
   tougher customs (impoundment), seizure risk on refusal (ransom or abandon, rule 2) and
   a gang grudge shown on the map. People smuggling, not human trafficking (store policies).
   Aftermath news never names real groups. Winks at real brands only on reliable shippers.

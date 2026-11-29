@@ -95,7 +95,7 @@ state = { version, seed, t (hours since 1 Jan 2027), rng (Rng state), nextId,
   queuedNotes[], victoryClaimed, over }
 ```
 
-Company: `id, name, human, homePort, flag, cash, debt, reputation, confidence, virtue, infamy,
+Company: `id, name, human, homePort, flag, cash, debt, reputation, confidence, virtue, infamy, secretInfamy (hidden dark-job file),
 trust{port}, grudge{port}, clients{id:{loyalty,deliveries,grudgeUntil,incidents,last}},
 lenders{port:n}, lender (shadow lender), bans{flag:until}, insurance, level, hon{…}, rel{d,s} (reliability), trustQ (quarter),
 blacklisted, reprieve, repHold, creditCut, month/lastMonth/total books, history[], pastShips[], brokerAlerts[], futureDone[] (on-time future contracts, trust bonus),

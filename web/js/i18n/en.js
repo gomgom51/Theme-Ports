@@ -2905,7 +2905,6 @@ export default {
   "La victoire demande 100 aux deux notes (la conduite ordinaire s'arrête à {0}, chacun des {1} premiers hauts faits ajoute un point), le bureau niveau {2}, puis tenir {3} mois sans repasser sous {4}.": "The victory needs 100 on both scores (ordinary conduct stops at {0}, each of the first {1} deeds adds a point), office level {2}, then holding it {3} months without falling below {4}.",
   "Infamie": "Infamy",
   "Le prix des affaires noires": "The price of dark jobs",
-  "Chaque affaire noire ajoute de l'infamie, pour toujours. Elle abaisse le plafond de la confiance et de la vertu (100 − infamie) : moins de bons contrats, un crédit plus cher. À {0}, liste noire internationale. Le jeu prévient avant chaque affaire.": "Every dark job adds infamy, forever. It lowers the cap on trust and virtue (100 − infamy): fewer good contracts, dearer credit. At {0}, the international blacklist. The game warns you before each job.",
   "Votre infamie : {0}. Plafond de vos deux notes : {1}.": "Your infamy: {0}. Cap on both your scores: {1}.",
   "Votre infamie : aucune.": "Your infamy: none.",
   // Bureau → Compagnie remanié : identité, réputation en un coup d'œil, bilan des points.
@@ -3728,4 +3727,18 @@ export default {
   "Peu de navires, mais énormes ; désarme dans les creux.": "Few ships, but huge; lays up in slumps.",
   "Requin": "Shark",
   "Attaque souvent ses concurrents, guerre des prix comprise.": "Often attacks its rivals, price wars included.",
+  // Dossier secret des affaires noires (sim/shadow.js)
+  "Chaque affaire noire ajoute de l'infamie, pour toujours, d'abord dans un dossier secret sans effet. La première cargaison noire trouvée par la douane le rend public (il sort aussi de lui-même à {0}) : le plafond de la confiance et de la vertu tombe à 100 − infamie, moins de bons contrats, un crédit plus cher. À {1}, liste noire internationale. Le jeu prévient avant chaque affaire.": "Every dark job adds infamy, forever, first into a secret file with no effect. The first dark cargo found by customs makes it public (it also comes out by itself at {0}): the cap on trust and virtue drops to 100 − infamy, fewer good contracts, dearer credit. At {1}, the international blacklist. The game warns you before each job.",
+  "Votre dossier secret : infamie {0}. Personne ne sait encore.": "Your secret file: infamy {0}. Nobody knows yet.",
+  "Les enquêteurs remontent le fil : {0} avait déjà trempé dans d'autres affaires noires. Tout sort dans la presse.": "Investigators follow the trail: {0} had already been involved in other dark jobs. It is all over the papers.",
+  "Trop d'affaires noires pour rester secrètes : le dossier de {0} sort dans la presse.": "Too many dark jobs to stay secret: the file on {0} reaches the papers.",
+  "Votre dossier secret porte votre infamie à {0} : à {1}, il sortira au grand jour et votre compagnie entrera sur la liste noire internationale, pour toujours (ports des pays qui appliquent les sanctions fermés, banques régulières fermées). Chaque affaire noire qui ferait franchir la ligne vous sera signalée avant.": "Your secret file brings your infamy to {0}: at {1}, it will come out and your company will go on the international blacklist, forever (ports of sanction-enforcing countries closed, regular banks closed). Any dark job that would cross the line will be flagged to you first.",
+  "Si la douane la trouve : navire confisqué (caution {0}), amende de {1}, scandale (infamie +{2}, vertu −25), et votre dossier secret sort avec (infamie +{3}).": "If customs find it: ship impounded (bail {0}), a fine of {1}, scandal (infamy +{2}, virtue −25), and your secret file comes out with it (infamy +{3}).",
+  "Votre dossier secret sortirait avec : confiance et vertu plafonnées à {0}/100.": "Your secret file would come out with it: trust and virtue capped at {0}/100.",
+  "☠ Point de non-retour : infamie +{0} dans votre dossier secret ({1} en tout). Tant que personne ne sait, vos notes ne bougent pas. Si la douane trouve une cargaison noire, tout sort : confiance et vertu plafonnées à {2}/100, pour toujours.": "☠ Point of no return: infamy +{0} in your secret file ({1} in all). As long as nobody knows, your scores do not move. If customs find a dark cargo, it all comes out: trust and virtue capped at {2}/100, forever.",
+  "Dossier secret : infamie {0}. À {1}, il sort au grand jour et c'est la liste noire internationale pour toujours (ports des pays qui appliquent les sanctions et banques régulières fermés).": "Secret file: infamy {0}. At {1}, it comes out and it is the international blacklist forever (ports of sanction-enforcing countries and regular banks closed).",
+  "Dossier secret {0}": "Secret file {0}",
+  "☠ Dossier secret : infamie {0}. Personne ne sait encore : il sort si la douane trouve une cargaison noire, ou de lui-même à {1}.": "☠ Secret file: infamy {0}. Nobody knows yet: it comes out if customs find a dark cargo, or by itself at {1}.",
+  "Dossier secret : infamie {0}. Personne ne sait encore : il sort si la douane trouve une cargaison noire, ou de lui-même à {1}.": "Secret file: infamy {0}. Nobody knows yet: it comes out if customs find a dark cargo, or by itself at {1}.",
+  "Aucune infamie publique.": "No public infamy.",
 };

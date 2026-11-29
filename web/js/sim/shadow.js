@@ -7,9 +7,14 @@
 //  ferait franchir la ligne (règle n° 1).
 //  Victoire « La flotte fantôme » : des années sur la liste (VICTORY.shadowYears), une flotte, une affaire noire dans
 //  chaque pays sous embargo (sim/victory.js).
+//  Dossier secret (choix du propriétaire : l'infamie frappe quand on est découvert) : tant que personne ne sait
+//  (aucune infamie publique), les affaires noires remplissent un dossier caché (company.secretInfamy), sans effet sur
+//  les plafonds. La première cargaison noire trouvée par la douane le rend public d'un coup (sim/dark.js) ; il sort
+//  aussi de lui-même à la ligne de la liste noire (une flotte fantôme ne se cache pas). Une fois connue, chaque
+//  nouvelle affaire compte tout de suite. Il ne passe pas au repreneur d'une compagnie (on ne pouvait pas le voir).
 import { PORTS } from '../data/ports.js';
 import { ENFORCING } from '../data/sanctions.js';
-import { news } from './core.js';
+import { news, changeReputation, infamyTotal } from './core.js';
 import { VICTORY } from './victory.js';
 
 export const BLACKLIST = {
@@ -21,20 +26,40 @@ export const BLACKLIST = {
 export const isBlacklisted = (c) => !!c?.blacklisted;
 // Ports fermés à une compagnie sur la liste noire : ceux des pays qui appliquent les sanctions.
 export const closedPort = (company, port) => isBlacklisted(company) && ENFORCING.has(PORTS[port]?.flag);
-// Cette infamie en plus ferait-elle franchir la ligne ?
-export const crossesLine = (company, add) => !isBlacklisted(company) && (company.infamy || 0) + add >= BLACKLIST.infamy;
+// Cette infamie en plus ferait-elle franchir la ligne ? (dossier secret compris : il sortirait à la ligne)
+export const crossesLine = (company, add) => !isBlacklisted(company) && infamyTotal(company) + add >= BLACKLIST.infamy;
+// Infamie d'une affaire noire : publique si la compagnie est déjà connue, sinon dans le dossier secret.
+export function addInfamy(company, n) {
+  if ((company.infamy || 0) > 0) company.infamy += n;
+  else company.secretInfamy = (company.secretInfamy || 0) + n;
+}
+// Le dossier secret sort au grand jour : 'douane' (cargaison noire trouvée) ou 'ligne' (trop d'affaires pour rester cachées).
+export function revealFile(state, company, why) {
+  const n = company.secretInfamy || 0;
+  if (!n) return 0;
+  company.secretInfamy = 0;
+  company.infamy = (company.infamy || 0) + n;
+  changeReputation(company, 0, 'infamie'); // les plafonds tombent
+  news(state, why === 'douane'
+    ? `Les enquêteurs remontent le fil : ${company.name} avait déjà trempé dans d'autres affaires noires. Tout sort dans la presse.`
+    : `Trop d'affaires noires pour rester secrètes : le dossier de ${company.name} sort dans la presse.`, { company: company.id, kind: 'disaster' });
+  return n;
+}
 
 export function shadowDaily(state, notes) {
   for (const c of state.companies) {
     if (c.bankrupt) continue;
-    const inf = c.infamy || 0;
+    const inf = infamyTotal(c);
     if (!c.blacklisted && inf >= BLACKLIST.infamy) {
+      revealFile(state, c, 'ligne'); // le dossier secret sort avec
       c.blacklisted = { t: state.t };
       news(state, `${c.name} est placée sur la liste noire internationale : ses navires n'entreront plus dans les ports des pays qui appliquent les sanctions.`, { company: c.id, kind: 'disaster' });
       if (c.human) notes.push({ kind: 'blacklisted', company: c.id, text: `${c.name} est sur la liste noire internationale, pour toujours. Vos navires n'entreront plus dans les ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie (ils y seraient saisis) ; les banques régulières ferment la porte (la banque de l'ombre prête deux fois moins, 15 points plus cher). La victoire « La flotte fantôme » vous tend les bras : tenez ${VICTORY.shadowYears} ans avec ${VICTORY.shadowShips} navires.` });
     } else if (!c.blacklisted && inf >= BLACKLIST.warn && !c.blacklistWarned) {
       c.blacklistWarned = true;
-      if (c.human) notes.push({ kind: 'blacklistWarn', company: c.id, text: `Votre infamie atteint ${Math.round(inf)} : à ${BLACKLIST.infamy}, votre compagnie entrera sur la liste noire internationale, pour toujours (ports des pays qui appliquent les sanctions fermés, banques régulières fermées). Chaque affaire noire qui ferait franchir la ligne vous sera signalée avant.` });
+      if (c.human) notes.push({ kind: 'blacklistWarn', company: c.id, text: c.secretInfamy
+        ? `Votre dossier secret porte votre infamie à ${Math.round(inf)} : à ${BLACKLIST.infamy}, il sortira au grand jour et votre compagnie entrera sur la liste noire internationale, pour toujours (ports des pays qui appliquent les sanctions fermés, banques régulières fermées). Chaque affaire noire qui ferait franchir la ligne vous sera signalée avant.`
+        : `Votre infamie atteint ${Math.round(inf)} : à ${BLACKLIST.infamy}, votre compagnie entrera sur la liste noire internationale, pour toujours (ports des pays qui appliquent les sanctions fermés, banques régulières fermées). Chaque affaire noire qui ferait franchir la ligne vous sera signalée avant.` });
     }
   }
 }

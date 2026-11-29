@@ -4,7 +4,8 @@
 //  Affaires noires (point de non-retour) : armes pour une milice, drogue en quantité
 //              industrielle, passagers clandestins. Énormément payées, elles occupent toute la
 //              cale (cargos et porte-conteneurs seulement), se cachent mal à la douane et
-//              ajoutent de l'infamie : une tache définitive qui abaisse le plafond de réputation.
+//              ajoutent de l'infamie : une tache définitive qui abaisse le plafond de réputation, d'abord
+//              dans un dossier secret tant que personne ne sait (sim/shadow.js, addInfamy / revealFile).
 //  Refus : le gang peut s'emparer du navire ou de l'équipage (rançon, ou abandon), puis garde
 //              rancune à la compagnie : ses navires risquent d'être saisis à chaque escale.
 //  Conséquences : quelques jours après une livraison, les nouvelles parlent de ce qui est
@@ -22,7 +23,7 @@ import { HOURS_PER_DAY, formatDate } from './util.js';
 import * as eco from './economy.js';
 import { isEmbargoed, detectionChance } from './shady.js';
 import { onDarkDone, onStain, onDirty } from './honours.js';
-import { closedPort, crossesLine } from './shadow.js';
+import { closedPort, crossesLine, addInfamy, revealFile } from './shadow.js';
 import { money } from './format.js';
 import { oppsFull } from './trade.js';
 import { sealedTransponder } from './tech.js';
@@ -114,10 +115,10 @@ export function acceptDark(state, shipId, o) {
   ship.dark = { ...o };
   company.crossed = true;
   onDirty(state, company);
-  company.infamy = (company.infamy || 0) + DARK_KINDS[o.kind].infamy;
-  changeReputation(company, 0, 'infamie'); // le plafond baisse
+  addInfamy(company, DARK_KINDS[o.kind].infamy); // dossier secret tant que personne ne sait (sim/shadow.js)
+  changeReputation(company, 0, 'infamie'); // le plafond baisse (infamie publique)
   shipLog(state, ship, `Cargaison noire embarquée pour ${portName(o.to)}`);
-  return { ok: true, infamy: company.infamy, cap: repCap(company) };
+  return { ok: true, infamy: company.infamy || 0, secret: company.secretInfamy || 0, cap: repCap(company) };
 }
 // Ce que coûte un refus dans ce port : null si rien (port de l'ombre de la compagnie : chez vous, on peut
 // dire non sans rancune ni saisie). Seule source de vérité, lue par la simulation ET par la fenêtre de
@@ -212,6 +213,7 @@ export function darkOnArrival(state, ctx, rng, ship, port, notes, note) {
       if (company.human) note(state, notes, 'info', ship, `La cargaison noire du ${ship.name} arrive trop tard : les acheteurs ne veulent plus en entendre parler, et vos contacts de ${portName(dk.from)} vous en veulent.`);
     } else if (rng.chance(darkDetect(ship, port, homeOf(state, ship)))) {
       ship.dark = null;
+      revealFile(state, company, 'douane'); // découverte : le dossier secret sort avec le scandale
       company.infamy = (company.infamy || 0) + DARK.caughtInfamy;
       changeVirtue(company, -25, 'affaires noires');
       onStain(state, company);

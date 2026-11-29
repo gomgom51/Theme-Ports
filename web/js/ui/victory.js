@@ -70,7 +70,8 @@ function shadowStatus(state, c) {
     h('h3', 'Votre compagnie'),
     h('p', c.blacklisted ? `☠ Sur la liste noire depuis le ${date(c.blacklisted.t, true)}. Infamie : ${inf}.`
       : inf ? `Infamie : ${inf} (la liste noire tombe à ${BLACKLIST.infamy}). Votre confiance et votre vertu ne pourront plus dépasser ${100 - Math.min(80, inf)}/100.`
-      : 'Aucune infamie : votre compagnie n\'a jamais trempé dans une affaire noire.'),
+      : c.secretInfamy ? 'Aucune infamie publique.' : 'Aucune infamie : votre compagnie n\'a jamais trempé dans une affaire noire.'),
+    c.secretInfamy ? h('p', `Dossier secret : infamie ${Math.floor(c.secretInfamy)}. Personne ne sait encore : il sort si la douane trouve une cargaison noire, ou de lui-même à ${BLACKLIST.infamy}.`) : null,
   ]);
 }
 

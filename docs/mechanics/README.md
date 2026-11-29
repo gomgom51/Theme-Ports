@@ -63,7 +63,7 @@ Key cross-links (each is explained in the target file):
 | **Flag** (`company.flag`, from the home port) | tax (monthly), crew wages, new-build subsidy, starting trust/virtue (`rating`), bank `rate`, embargo stance (`ENFORCING`), AI `avoidsEmbargo` |
 | **Trust** (`confidence`) | contract `minRep`, shipper `clientRep`, payment dispute odds, arbitration, credit limit, interest rate, cargo-loan LTV and access, prospecting odds, takeover price, financial-hub discount, reprieve odds |
 | **Virtue** (`virtue`) | reputation victory, image shippers' pay (`imageFactor`), inspection odds in image ports (`inspectVirtueK`) |
-| **Infamy** (`company.infamy`) | caps both scores (`trustCap`/`virtueCap`), blacklist at 80, "Le Juste" deed impossible, takeover inheritance |
+| **Infamy** (`company.infamy`, hidden part `secretInfamy` until found out) | caps both scores (`trustCap`/`virtueCap`, public part), blacklist at 80 (public + secret), "Le Juste" deed impossible, takeover inheritance (public part) |
 | **Net worth** (`netWorth`) | office level → takeover eligibility, attack `minLevel`, reputation victory level, prospecting; cargo-loan cap; AI embargo-fine ceiling; takeover price; family-first "biggest rival" |
 | **Ship condition** | incident rate, sinking, speed, inspection/detention, insurance validity (`SEAWORTHY` 40), ship value, AI repair decisions |
 | **Embargo taint** (`ship.taint`) | sanctions fine on arrival in an enforcing port; feeds "Briseur d'embargo" misdeed |
@@ -97,7 +97,7 @@ Key cross-links (each is explained in the target file):
 |---|---|
 | `confidence` / `virtue` / `reputation` | trust / virtue / min of the two |
 | `trust[port]` | gangs' trust per port (not reputation!) |
-| `infamy`, `blacklisted`, `crossed` | dark-job stain, international blacklist, has done a dark job |
+| `infamy`, `secretInfamy`, `blacklisted`, `crossed` | dark-job stain (public, secret file), international blacklist, has done a dark job |
 | `taint` | embargo mark on a ship (365 days) |
 | `contraband` / `dark` | discreet parcel on board / full dark cargo on board |
 | `busyWhat` | port activity: `chargement`, `déchargement`, `réparation`, `détention`, `saisie`, `retenue`, `otages`, `confisqué`, `recrutement`, `réarmement`, `installation`, `démarchage` |

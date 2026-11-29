@@ -162,6 +162,8 @@ const deedBonus = (company) => Math.min(5, Object.keys(company.hon?.deeds || {})
 export const trustCap = (company) => Math.min(100 - Math.min(80, company.infamy || 0), REP_BASE_CAP + deedBonus(company));
 export const virtueCap = (company) => Math.min(100 - Math.min(80, company.infamy || 0), REP_BASE_CAP + deedBonus(company));
 export const repCap = (company) => Math.min(trustCap(company), virtueCap(company));
+// Infamie publique + dossier secret (sim/shadow.js) : la ligne de la liste noire se juge sur le total.
+export const infamyTotal = (company) => (company?.infamy || 0) + (company?.secretInfamy || 0);
 // Anciennes sauvegardes : les deux notes partent de la réputation d'alors.
 export function standing(company) {
   company.confidence ??= company.reputation ?? 50;

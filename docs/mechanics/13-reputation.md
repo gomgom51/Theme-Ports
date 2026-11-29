@@ -123,8 +123,11 @@ seizure, bank seizure.
 
 ## Infamy
 
-Dark jobs +15/+15/+20, caught dark cargo +10, takeover inheritance (target infamy × weight).
+Dark jobs +15/+15/+20, caught dark cargo +10, takeover inheritance (target public infamy × weight).
 Permanent. Caps both scores; blacklist at 80; makes "Le Juste" impossible. See [11](11-grey-black-trade.md).
+Secret file (owner's call): until a company is found out, dark-job infamy waits in `company.secretInfamy` with no
+effect on the caps; the first dark cargo found by customs, or reaching 80 in all, makes it public at once
+(`addInfamy` / `revealFile` in `sim/shadow.js`).
 
 ## Design notes (CLAUDE.md)
 

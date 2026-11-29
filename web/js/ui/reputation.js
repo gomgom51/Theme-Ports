@@ -171,9 +171,10 @@ export function reputationGuide(app) {
         h('p.small', { title: `La victoire demande 100 aux deux notes (la conduite ordinaire s'arrête à ${REP_BASE_CAP}, chacun des ${VICTORY.repDeeds} premiers hauts faits ajoute un point), le bureau niveau ${VICTORY.repLevel + 1}, puis tenir ${Math.round(VICTORY.repHoldDays / 30)} mois sans repasser sous ${VICTORY.repHoldFloor}.` },
           `Victoire : 100 aux deux notes, bureau niveau ${VICTORY.repLevel + 1}, puis ${Math.round(VICTORY.repHoldDays / 30)} mois sans passer sous ${VICTORY.repHoldFloor}.`)),
       scoreCard('☠', 'Infamie', 'Le prix des affaires noires', null, null,
-        `Chaque affaire noire ajoute de l'infamie, pour toujours. Elle abaisse le plafond de la confiance et de la vertu (100 − infamie) : moins de bons contrats, un crédit plus cher. À ${BLACKLIST.infamy}, liste noire internationale. Le jeu prévient avant chaque affaire.`,
+        `Chaque affaire noire ajoute de l'infamie, pour toujours, d'abord dans un dossier secret sans effet. La première cargaison noire trouvée par la douane le rend public (il sort aussi de lui-même à ${BLACKLIST.infamy}) : le plafond de la confiance et de la vertu tombe à 100 − infamie, moins de bons contrats, un crédit plus cher. À ${BLACKLIST.infamy}, liste noire internationale. Le jeu prévient avant chaque affaire.`,
         [], null, null,
-        h('p.small', c.infamy ? `Votre infamie : ${num(c.infamy)}. Plafond de vos deux notes : ${num(repCap(c))}.` : 'Votre infamie : aucune.')),
+        h('div', [h('p.small', c.infamy ? `Votre infamie : ${num(c.infamy)}. Plafond de vos deux notes : ${num(repCap(c))}.` : 'Votre infamie : aucune.'),
+          c.secretInfamy ? h('p.small', `Votre dossier secret : infamie ${num(c.secretInfamy)}. Personne ne sait encore.`) : null])),
     ]),
     h('p.hint', 'Ne pas confondre avec la confiance des gangs, port par port, qui ne compte que dans l\'ombre.'),
   ]);
