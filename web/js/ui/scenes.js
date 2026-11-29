@@ -772,7 +772,8 @@ export const SCENES = {
       const cx0 = 64;
       person(g, cx0, 43, '#1d2f55', { hat: '#f4f4f4' }); // votre capitaine, au pied de la passerelle
       const inB = ease(t / 1.6), bxB = 100 - inB * 30; // le courtier arrive avec les papiers
-      person(g, bxB, 43, '#5a5f66', { hat: '#2b2b30', step: inB < 1 ? Math.floor(t * 5) % 2 : 0 });
+      person(g, bxB, 43, '#3d424a', { hat: '#2b2b30', step: inB < 1 ? Math.floor(t * 5) % 2 : 0 }); // costume gris foncé : il se détache du quai
+      R(g, Math.round(bxB) + 1, 45, 1, 1, '#f4f1e6'); // le col de chemise, comme dans la scène des alertes
       R(g, bxB + 3, 46, 2, 2, '#6b4320'); // sa serviette
       const x = clamp01((t - 1.7) / 0.7); // échange : le chèque passe à droite, les papiers à gauche
       if (t < 1.7) { papers(bxB - 2, 45); cash(cx0 + 2, 45); }
