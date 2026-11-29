@@ -37,6 +37,7 @@ import { initPanelSize, gripAfter } from './ui/panelsize.js';
 import { showScene, scenesOn, setScenesOn, rivalScenesOn, setRivalScenesOn, shipKind } from './ui/scenes.js';
 import { sceneShipOf } from './ui/sceneship.js';
 import { shipStyle, setShipStyle } from './ui/pixelship.js';
+import { nightShown, setNightShown } from './ui/mapambient.js';
 import { EVENT_SCENES } from './ui/scenes-world.js';
 import { escortFee } from './sim/ice.js';
 import { techShowDialog } from './ui/tech.js';
@@ -250,10 +251,11 @@ function renderPanel() {
   if (content) body.append(def.room ? h('div.panel-sheet', [content]) : content);
 
   panelEl.replaceChildren(...[
-    h('div.panel-head', { style: def.color ? { borderTopColor: def.color } : {} }, [
+    h('div.panel-head', { class: def.headArt ? 'has-art' : null, style: def.color ? { borderTopColor: def.color } : {} }, [
       app.ui.history?.length ? h('button.icon-btn.panel-back', { 'aria-label': 'Retour', title: 'Retour au panneau précédent', onclick: () => app.back() }, '←') : null,
       def.icon || (def.badge ? h('span.badge-wrap', { html: logoBadge(def.badge[0], def.badge[1], 44) }) : null),
       h('div.panel-titles', [def.titleStamp ? h('div.panel-title-row', [h('h2', def.title), def.titleStamp]) : h('h2', def.title), def.subtitle ? h('div.panel-sub', { class: def.nameSub ? 'nm' : '' }, def.subtitle) : null]),
+      def.headArt || null, // dessin juste après le nom (plaque d'un port)
       h('div.panel-actions', [...(def.headerActions || []), h('button.icon-btn', { 'aria-label': 'Fermer', title: 'Fermer', onclick: app.close }, '✕')]),
     ]),
     tabs ? h('div.tabs', { role: 'tablist' }, tabs.map(([id, label]) => h('button.tab', {
@@ -1220,6 +1222,7 @@ async function gameMenu() {
       { label: rivalScenesOn() ? 'Navires des concurrents : scène' : 'Navires des concurrents : nouvelle', value: 'rivals' },
       { label: animationsOn() ? 'Animations : oui' : 'Animations : non', value: 'anim' },
       { label: shipStyle() === 'chunky' ? 'Navires : gros pixels' : 'Navires : pixels fins', value: 'ships' },
+      { label: nightShown() ? 'Nuit à l\'heure réelle : oui' : 'Nuit à l\'heure réelle : non', value: 'night' },
       { label: `Interface : ${uiSize().label}`, value: 'uisize' },
       { label: app.state.settings.noParcelOffers ? 'Colis proposés : non' : 'Colis proposés : oui', value: 'parcels' },
       { label: getLang() === 'fr' ? 'Langue : Français' : 'Langue : English', value: 'lang' },
@@ -1245,6 +1248,7 @@ async function gameMenu() {
   else if (v === 'rivals') { setRivalScenesOn(!rivalScenesOn()); app.speed = wasSpeed; }
   else if (v === 'anim') { setAnimationsOn(!animationsOn()); app.speed = wasSpeed; } // ne suit plus le réglage de Windows
   else if (v === 'ships') { setShipStyle(shipStyle() === 'chunky' ? 'fine' : 'chunky'); app.speed = wasSpeed; }
+  else if (v === 'night') { setNightShown(!nightShown()); app.map.dirty = true; app.speed = wasSpeed; } // l'horloge de l'ordinateur
   else if (v === 'uisize') {
     // Taille de l'interface : « Normale » suit la taille de l'écran (pensé pour 1920 × 1080), les autres l'ajustent.
     const cur = uiSize().id;

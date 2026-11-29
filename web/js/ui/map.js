@@ -15,6 +15,7 @@ import { PIRACY_ZONES } from '../sim/piracy.js';
 import { mapShipSprite, drawMapShip, mapSize } from './mapships.js';
 import { artKey } from './futureships.js';
 import { reducedMotion } from './motion.js';
+import { nightShown, drawNight, nightStale, drawWaves } from './mapambient.js';
 
 // Étiquettes des ports voisins qui se chevaucheraient : côté du point et décalage vertical (px).
 // Animations d'ambiance (pavillons pirates) : figées si le joueur a demandé moins de mouvement.
@@ -33,8 +34,15 @@ const LABEL_PLACE = {
 const C = {
   seaTop: '#c2d9e4', seaBottom: '#b5cfdc', land: '#efe5c9', coast: '#7c8986', border: '#b29c74',
   grid: 'rgba(30,58,85,0.08)', equator: 'rgba(30,58,85,0.18)', ink: '#1c2a33', halo: 'rgba(251,248,241,0.92)',
-  port: '#c4362c', portHl: '#0f6f76', ocean: 'rgba(30,58,85,0.5)', country: 'rgba(110,92,60,0.55)',
+  portHl: '#0f6f76', ocean: 'rgba(30,58,85,0.5)', country: 'rgba(110,92,60,0.55)', dot: '#fbf8f1',
 };
+
+// Points des ports (choix du propriétaire) : pastille crème cerclée d'encre, sans couleur (elle ne se confond avec
+// aucune compagnie et se lit sur la mer, la terre et la nuit). Plus le port est grand, plus la pastille et son anneau
+// grandissent ; les ports géants ont un second anneau. Rayon et épaisseur en px à 1920 × 1080, par taille de port.
+const PORT_DOT = { r: [0, 2.2, 3, 4, 5.2, 6.6], ring: [0, 1.4, 1.7, 2.1, 2.6, 3] };
+// Noms des ports : un peu plus grands et plus gras pour les grands ports (hiérarchie d'une carte).
+const CITY_BY_SIZE = { k: [0, 0.9, 0.95, 1, 1.08, 1.18], weight: [0, 600, 600, 600, 700, 700] };
 
 // Tempêtes tournantes des tropiques : dessinées avec un œil.
 const TROPICAL = new Set(['Ouragan', 'Typhon', 'Cyclone']);
@@ -483,17 +491,23 @@ export class MapView {
       }
     });
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // Nuit à l'heure réelle (option) : le voile sur la mer et la terre, sous les noms et les ports.
+    const night = nightShown();
+    if (night) drawNight(this, g);
 
-    // Noms des pays (les grands d'abord visibles, les petits en zoomant).
+    // Noms des pays (les grands d'abord visibles, les petits en zoomant) ; liserés clairs la nuit.
     g.font = `700 ${T(9.5)}px PdaIcons, system-ui, sans-serif`;
     g.fillStyle = C.country;
     g.textAlign = 'center';
+    g.lineJoin = 'round';
     if ('letterSpacing' in g) g.letterSpacing = '1.5px';
     for (const c of COUNTRIES) {
       if (Math.sqrt(c.a) * scale < 70) continue;
       const [x, y] = this.toScreen(c.x, c.y);
       if (x < -80 || x > this.w + 80 || y < -10 || y > this.h + 10) continue;
-      g.fillText(tr(c.n).toUpperCase(), x, y);
+      const name = tr(c.n).toUpperCase();
+      if (night) { g.lineWidth = 3; g.strokeStyle = 'rgba(251,248,241,0.6)'; g.strokeText(name, x, y); }
+      g.fillText(name, x, y);
     }
     if ('letterSpacing' in g) g.letterSpacing = '0px';
     g.textAlign = 'left';
@@ -501,10 +515,9 @@ export class MapView {
     // Touche patron : la carte seule, sans ports ni noms de ports.
     if (this.bare) { this.dirty = false; return; }
     // Ports. Leurs noms vont sur le calque du dessus (this.names).
-    const ng = this.nctx, fs = mapSize().city, k = fs / 11;
+    const ng = this.nctx, fs = mapSize().city, k = fs / 11, u = mapSize().ui;
     ng.setTransform(dpr, 0, 0, dpr, 0, 0);
     ng.clearRect(0, 0, this.w, this.h);
-    ng.font = `600 ${fs}px PdaIcons, system-ui, sans-serif`;
     ng.textBaseline = 'middle';
     ng.lineJoin = 'round';
     const FW = Math.round(15 * k), FH = Math.round(10 * k); // drapeau à la taille du texte
@@ -513,46 +526,42 @@ export class MapView {
       const P = PORTS[id];
       const [x, y] = this.toScreen(P.lon, P.lat);
       if (x < -60 || x > this.w + 60 || y < -20 || y > this.h + 20) continue;
-      const r = 2 + P.size * 0.55 + Math.min(2, scale / 12);
-      const hl = this.highlightPorts?.has(id);
-      g.beginPath();
-      g.arc(x, y, r + (hl ? 2 : 0), 0, Math.PI * 2);
-      g.fillStyle = hl ? C.portHl : C.port;
-      g.fill();
-      g.lineWidth = 1.6;
-      g.strokeStyle = '#fff';
-      g.stroke();
-      // Pays sous embargo : halo rouge, anneau rouge continu liseré de blanc, point rouge, et ⚖ devant le nom.
-      const emb = !!EMBARGOED[P.flag];
-      dots.push({ id, P, x, y, r: r + (emb ? 7 : hl ? 2 : 0), hl, emb });
+      const hl = this.highlightPorts?.has(id), emb = !!EMBARGOED[P.flag];
+      const { R, w, r } = this.portDot(P, hl), giant = P.size >= 5;
+      // Pays sous embargo : halo rouge, anneau rouge continu liseré de blanc autour du point, et ⚖ devant le nom.
       if (emb) {
-        g.save();
-        const hg = g.createRadialGradient(x, y, r + 2, x, y, r + 13);
+        const hg = g.createRadialGradient(x, y, r, x, y, r + 11 * u);
         hg.addColorStop(0, 'rgba(196,54,44,0.42)'); hg.addColorStop(1, 'rgba(196,54,44,0)');
-        g.fillStyle = hg; g.beginPath(); g.arc(x, y, r + 13, 0, Math.PI * 2); g.fill();
-        g.beginPath(); g.arc(x, y, r + 5, 0, Math.PI * 2); g.lineWidth = 2.4; g.strokeStyle = '#b8322a'; g.stroke();
-        g.beginPath(); g.arc(x, y, r + 6.6, 0, Math.PI * 2); g.lineWidth = 1; g.strokeStyle = 'rgba(255,255,255,0.9)'; g.stroke();
-        g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = '#b8322a'; g.fill(); g.lineWidth = 1.6; g.strokeStyle = '#fff'; g.stroke();
-        g.restore();
+        g.fillStyle = hg; g.beginPath(); g.arc(x, y, r + 11 * u, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(x, y, r + 3 * u, 0, Math.PI * 2); g.lineWidth = 2.4 * u; g.strokeStyle = '#b8322a'; g.stroke();
+        g.beginPath(); g.arc(x, y, r + 4.6 * u, 0, Math.PI * 2); g.lineWidth = u; g.strokeStyle = 'rgba(255,255,255,0.9)'; g.stroke();
       }
+      g.beginPath(); g.arc(x, y, R + w / 2 + 1.2 * u, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,0.9)'; g.fill(); // liseré blanc
+      g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fillStyle = C.dot; g.fill();
+      g.lineWidth = w; g.strokeStyle = hl ? C.portHl : C.ink; g.stroke();
+      if (giant) { g.beginPath(); g.arc(x, y, R + w / 2 + 2.4 * u, 0, Math.PI * 2); g.lineWidth = 1.3 * u; g.stroke(); }
+      dots.push({ id, P, x, y, r: r + (emb ? 5 * u : 0), hl, emb });
     }
     // Noms : les ports les plus importants d'abord, chacun du côté prévu (LABEL_PLACE), sinon à la
     // première place libre autour du point ; un petit port sans place libre n'est pas nommé
     // (il le sera en zoomant).
     const placed = dots.map((d) => ({ x1: d.x - d.r - 1, x2: d.x + d.r + 1, y1: d.y - d.r - 1, y2: d.y + d.r + 1, id: d.id }));
     const free = (b, id) => !placed.some((o) => o.id !== id && b.x1 < o.x2 && b.x2 > o.x1 && b.y1 < o.y2 && b.y2 > o.y1);
-    const gap = Math.round(4 * k), half = Math.ceil(Math.max(FH, fs) / 2) + 1;
+    const gap = Math.round(4 * k);
+    const cityFont = (size) => { const px = Math.round(fs * CITY_BY_SIZE.k[size]); return [px, `${CITY_BY_SIZE.weight[size]} ${px}px PdaIcons, system-ui, sans-serif`]; };
     const order = dots.filter((d) => d.hl || d.P.size >= 5 || scale > (d.P.size >= 4 ? 3 : 4.2))
       .sort((a, b) => (b.hl - a.hl) || (b.P.size - a.P.size));
     for (const d of order) {
       const { id, P, x, y, r, hl, emb } = d;
+      const [px, font] = cityFont(P.size), half = Math.ceil(Math.max(FH, px) / 2) + 1;
+      ng.font = font;
       const flag = flagImage(P.flag);
       const hasFlag = flag.complete && flag.naturalWidth;
       const label = emb ? `⚖ ${tr(P.name)}` : tr(P.name);
       const tw = ng.measureText(label).width, bw = (hasFlag ? FW + gap : 0) + tw + 2;
       const [pside, pdy] = LABEL_PLACE[id] || ['right', 0];
       const other = pside === 'left' ? 'right' : 'left';
-      const tries = [[pside, pdy * k * Math.max(0.4, Math.min(1, 6 / scale))], [other, 0], [pside, -fs], [pside, fs], [other, -fs], [other, fs]];
+      const tries = [[pside, pdy * k * Math.max(0.4, Math.min(1, 6 / scale))], [other, 0], [pside, -px], [pside, px], [other, -px], [other, px]];
       const box = (side, dy) => {
         const ly = y + dy, x1 = side === 'left' ? x - r - gap - bw : x + r + gap - 1;
         return { x1, x2: x1 + bw, y1: ly - half, y2: ly + half, ly, side };
@@ -581,6 +590,13 @@ export class MapView {
     }
     this.labelBoxes = placed;
     this.dirty = false;
+  }
+
+  // Pastille d'un port à l'échelle actuelle : rayon R, épaisseur de l'anneau w, bord extérieur r (px d'écran).
+  portDot(P, hl = false) {
+    const u = mapSize().ui;
+    const R = (PORT_DOT.r[P.size] + Math.min(1.5, this.view.scale / 16) + (hl ? 1.5 : 0)) * u, w = PORT_DOT.ring[P.size] * u;
+    return { R, w, r: R + w / 2 + (P.size >= 5 ? 3 : 0.8) * u };
   }
 
   // Un point de l'écran est-il en mer ? La terre telle qu'elle est dessinée à cette échelle, lue sur
@@ -647,6 +663,7 @@ export class MapView {
     if (this.bare) return; // touche patron : ni navires, ni routes, ni zones, ni glaces
     const names = () => { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(this.names, 0, 0); g.restore(); };
     if (!state) { names(); return; }
+    drawWaves(this, g); // vagues d'ambiance, sous tout le reste
     const { scale } = this.view;
     const ui = this.ui || {};
     const late = []; // dessiné après les noms des ports : navire choisi, pastilles
@@ -740,10 +757,10 @@ export class MapView {
       if (co.bankrupt || !P) continue;
       const [x, y] = this.toScreen(P.lon, P.lat);
       if (x < -30 || x > this.w + 30 || y < -40 || y > this.h + 20) continue;
-      const mine = co.id === ui.activeCompany, r = 2 + P.size * 0.55 + Math.min(2, scale / 12);
-      g.beginPath(); g.arc(x, y, r + (mine ? 7 : 5.5), 0, Math.PI * 2);
-      g.lineWidth = mine ? 3 : 1.8; g.strokeStyle = co.color; g.stroke();
-      if (mine) this.homePin(g, x, y - r - 4, co.color);
+      const mine = co.id === ui.activeCompany, { r } = this.portDot(P), u = mapSize().ui;
+      g.beginPath(); g.arc(x, y, r + (mine ? 4 : 3) * u, 0, Math.PI * 2);
+      g.lineWidth = (mine ? 2.6 : 1.6) * u; g.strokeStyle = co.color; g.stroke();
+      if (mine) this.homePin(g, x, y - r - 5 * u, co.color);
     }
 
     // Tempêtes : vues du ciel, elles tournent doucement (même à l'arrêt, pour l'œil).
@@ -1077,7 +1094,7 @@ export class MapView {
         g.stroke();
       }
       g.restore();
-      this.badge(g, x, y, String(s.force), `rgb(${hue})`);
+      this.badge(g, x, y, String(Math.round(s.force)), `rgb(${hue})`);
       return;
     }
 
@@ -1125,7 +1142,8 @@ export class MapView {
     }
 
     // Force (et nom quand la place le permet), sous le centre pour laisser voir l'œil.
-    const text = r >= 46 ? `${tr(s.name)} · ${s.force}` : String(s.force);
+    const force = Math.round(s.force); // la force décroît par fractions hors des tropiques (events.js)
+    const text = r >= 46 ? `${tr(s.name)} · ${force}` : String(force);
     this.badge(g, x, y + Math.min(r * 0.6, core + 16), text, `rgb(${hue})`);
   }
 
@@ -1182,7 +1200,7 @@ export class MapView {
     const now = performance.now() / 1000;
     if (running) this.animT = (this.animT || 0) + Math.min(0.1, now - (this.lastT || now));
     this.lastT = now;
-    if (this.dirty) this.drawBase();
+    if (this.dirty || nightStale(this)) this.drawBase();
     this.drawOverlay(frac);
   }
 }

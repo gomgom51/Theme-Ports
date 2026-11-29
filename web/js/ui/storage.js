@@ -10,6 +10,7 @@ export const KEYS = {
   scenes: 'pda-scenes', // ui/scenes.js (scènes d'événements)
   rivalScenes: 'pda-rival-scenes', // ui/scenes.js (scène des navires des concurrents, ou une ligne de nouvelles)
   shipStyle: 'pda-ship-style', // ui/pixelship.js (fin ou gros pixels)
+  mapNight: 'pda-map-night', // ui/mapambient.js (nuit à l'heure réelle sur la carte)
   panelWidth: 'pda-panel-w', // ui/panelsize.js
   oppsCollapsed: 'pda-opps-collapsed', // ui/opps.js
   guideDone: 'pda-guide-done', // ui/guide.js
