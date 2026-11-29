@@ -41,6 +41,7 @@ import { levelsDaily, victoryDaily } from './victory.js';
 import { takeoverDaily, aiTakeover } from './takeover.js';
 import { shadowDaily } from './shadow.js';
 import { AI_LEANINGS } from './ai.js';
+import { pickStyle, styleOf } from '../data/aistyles.js';
 import { money, num1 } from './format.js';
 import { SAVE_VERSION } from './migrations.js';
 
@@ -89,9 +90,13 @@ export function newGame(opts, ctx) {
   want('ombre', 'ombre');
   want('place', 'conquerant');
   let nextLeaning = 0;
+  // Style de jeu de chaque IA (data/aistyles.js), tiré à part pour ne pas décaler la suite aléatoire de la partie.
+  const styleRng = new Rng((seed ^ 0x5717e5) >>> 0), stylesTaken = [];
   opts.companies.forEach((c, i) => {
-    // c.leaning : imposé (tests) ; 'neutre' : aucun chemin particulier.
+    // c.leaning : imposé (tests) ; 'neutre' : aucun chemin particulier (et pas de style, sauf c.style imposé).
     const leaning = c.human ? null : c.leaning === 'neutre' ? null : (c.leaning || leanings[nextLeaning++ % leanings.length]);
+    const style = c.human ? null : c.style || (leaning ? pickStyle(styleRng, leaning, stylesTaken) : null);
+    if (style) stylesTaken.push(style);
     const flag = PORTS[c.homePort].flag;
     state.companies.push({
       id: i, name: c.name, captain: c.captain || '', color: c.color || COMPANY_COLORS[i], logo: c.logo || COMPANY_LOGOS[i], human: !!c.human,
@@ -100,8 +105,8 @@ export function newGame(opts, ctx) {
       portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, lowCashDays: 0, brokerAlerts: [], futureDone: [],
       rel: { d: 0, s: 0 }, trustQ: { start: Math.round(FLAGS[flag].rating * 0.5 + 25), onTime: 0, late: 0, byClient: {} },
       month: emptyBook(), lastMonth: emptyBook(), total: emptyBook(), history: [],
-      // Certaines compagnies de l'ordinateur sont « audacieuses » : elles prennent des colis discrets.
-      ai: c.human ? null : { skill: diff.aiSkill, nextFleet: rng.int(1, 5) * D, daring: leaning === 'ombre' || (leaning !== 'vertueux' && rng.chance(0.5)), leaning },
+      // Certaines compagnies de l'ordinateur sont « audacieuses » : elles prennent des colis discrets (selon leur style).
+      ai: c.human ? null : { skill: diff.aiSkill, nextFleet: rng.int(1, 5) * D, daring: leaning === 'ombre' || (leaning !== 'vertueux' && rng.chance(styleOf({ ai: { style } }).daring)), leaning, style },
     });
   });
   for (let d = 0; d < 3; d++) eco.dailyMarketUpdate(state, rng);

@@ -17,6 +17,7 @@ import { crossesLine } from './shadow.js';
 import { victoryProgress, VICTORY } from './victory.js';
 import { OFFICE_TIERS } from '../data/offices.js';
 import { money } from './format.js';
+import { styleOf } from '../data/aistyles.js';
 
 const D = HOURS_PER_DAY;
 export const TAKEOVER = {
@@ -115,7 +116,7 @@ export function executeTakeover(state, buyerId, targetId, notes = null) {
   book(state, buyer, target.cash, 'rachats');
   buyer.debt += target.debt;
   // Navires, commandes, contrats en cours, paiements à encaisser.
-  for (const s of state.ships) if (s.owner === target.id) { s.owner = buyer.id; s.name = fleetName(state, buyer.id, s.name, s.id); } // pas deux noms pareils dans la flotte
+  for (const s of state.ships) if (s.owner === target.id) { s.owner = buyer.id; s.name = fleetName(state, buyer.id, s.name, s.id); s.aiRetire = null; } // pas deux noms pareils dans la flotte ; le racheteur décide seul de ses ventes
   for (const o of state.orders || []) if (o.owner === target.id) o.owner = buyer.id;
   for (const c of state.contracts) { if (c.takenCo === target.id) c.takenCo = buyer.id; if (c.reservedFor === target.id) c.reservedFor = buyer.id; } // takenBy désigne le navire, qui change de main
   for (const p of state.payments || []) if (p.company === target.id) p.company = buyer.id;
@@ -227,7 +228,7 @@ export function takeoverDaily(state, notes) {
 export function aiTakeover(state, rng, company, notes = null) {
   if (company.bankrupt || company.human) return;
   const bold = company.ai?.leaning === 'conquerant';
-  if (!rng.chance(bold ? TAKEOVER.aiChance * 2 : TAKEOVER.aiChance)) return;
+  if (!rng.chance(Math.min(0.9, (bold ? TAKEOVER.aiChance * 2 : TAKEOVER.aiChance) * styleOf(company).takeover))) return; // selon son style
   const cash = netCash(state, company);
   let best = null;
   for (const t of state.companies) {

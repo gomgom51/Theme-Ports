@@ -10,6 +10,7 @@ import * as TK from '../sim/takeover.js';
 import { crossesLine, BLACKLIST } from '../sim/shadow.js';
 import { h, money, dec, date, pct, dialog, confirmBox, toast } from './dom.js';
 import { logoBadge } from './logos.js';
+import { AI_STYLES } from '../data/aistyles.js';
 
 const badge = (c, size = 34) => h('span.badge-wrap', { html: logoBadge(c.logo, c.color, size) });
 
@@ -35,6 +36,7 @@ export function rivalsTab(app) {
         h('div.grow', [
           h('b', { 'data-no-tr': '' }, c.name), c.human ? null : h('span.muted.small', ' (ordinateur)'),
           h('div.small.muted', `Niveau ${lv + 1} · ${shipsOf(state, c.id).length} navires · réputation ${Math.floor(c.reputation)} (🤝 ${Math.floor(c.confidence ?? c.reputation)} · 💚 ${Math.floor(c.virtue ?? c.reputation)}) · valeur nette ${money(netWorth(state, c.id))}`),
+          styleLine(c),
         ]),
       ]),
       h('div.rival-buy', [
@@ -54,6 +56,11 @@ export function rivalsTab(app) {
   }
   if (!rivalsOf(state, me.id).length) box.append(h('p.muted', 'Plus aucun concurrent en lice.'));
   return box;
+}
+// Style de jeu d'un concurrent de l'ordinateur (data/aistyles.js) : à qui l'on a affaire.
+function styleLine(c) {
+  const S = AI_STYLES[c.ai?.style];
+  return S ? h('div.small.rival-style', [h('span', S.icon), ' ', h('b', S.name), h('span.muted', ' · '), h('span.muted', S.line)]) : null;
 }
 function plotsByMeAgainst(app, c) {
   const { state } = app;
