@@ -39,16 +39,29 @@ Each of the first five raises both reputation caps by 1 (95 → 100) and both sc
 | id | Name | Threshold |
 |---|---|---|
 | armada | L'Armada | 26 ships (best fleet) |
-| mois | Le mois du siècle | 1.4 Mt delivered in 30 days |
-| tonnes | Le géant du fret | 55 Mt delivered in total |
+| villes | L'ami des villes | 20 city tenders won (`cities`) |
+| coup | Le coup de l'année | 20 M$ profit on one voyage (`coup`) |
 | ponctuel | Réglé comme une horloge | 320 on-time deliveries in a row |
-| equipages | Les loups de mer | 130 crew points in the fleet |
+| glace | Le brise-glace | 30 laden voyages to or from an ice port (`ice`) |
 | produits (complete) | Tout ce qui flotte | 15 of 17 goods carried |
 | ports (complete) | Toutes les escales | all 66 ports served |
 | familles (complete) | La flotte complète | 7 of 10 ship families at once |
 
-Tonnage thresholds raised from 1.1 Mt and 45 Mt once rivals renewed their fleets (rival AI PR, 2026-11-29): with
-modern ships they reached both by year 6–8 and the legend path won 9 of 10 AI games; at 1.4 / 55 Mt it is back to 4 of 8.
+Owner's pick (2026-11-29): records you go after rather than ones that grow with the fleet. Le mois du siècle (tonnes in
+30 days), Le géant du fret (total tonnes) and Les loups de mer (crew experience) followed fleet size, so the biggest
+fleet took them along with L'Armada. Their replacements, in the same shelf slots:
+- **L'ami des villes** (`hon.cities`): when a city tender closes (full or expired, `tradeDaily` in `sim/trade.js`), it
+  counts for the company that delivered the most tonnes into it (`tender.by`), if that is at least `cityShare` (25 %) of
+  the quantity asked, so token deliveries win nothing. Ties go to the first deliverer.
+- **Le coup de l'année** (`hon.bestTrip`): best profit of one laden voyage = the trip's revenue (contract freight after
+  penalties, or trading margin: sale minus purchase) minus its voyage costs (`trip.cost`: fuel at the departure price,
+  port and canal fees, icebreaker escort out). Dark jobs, emergency aid and anything touching an embargoed country
+  (contract origin or destination, trade bought or sold there) don't count: they have their own misdeeds. Leans toward
+  big ships (absolute profit), on purpose balanced by the other records.
+- **Le brise-glace** (`hon.iceTrips`): laden voyages (contract, trade or aid, no dark job) arriving to or leaving one of
+  the four seasonal ports (Churchill, Nome, Sabetta, Prudhoe Bay). Winter home ports get a head start (regional opportunity).
+Old saves keep their counters at zero for the new records; a replaced record still in an old save's book no longer
+counts (`recordsHeld` reads only today's records).
 
 ## Misdeeds (grim proofs, same rules)
 
@@ -56,7 +69,8 @@ couteau (30 dark jobs), passeur (60 parcels), embargo (300 M$ embargo trade), ma
 (25 hostile moves), ennemi (first blacklisted, complete), fossoyeur (2 rivals bought or ruined).
 
 Counters are updated by hooks: `onDelivered`, `onTradeSale`, `onEmbargoTrade`, `onStain`, `onDirty`,
-`onAid`, `onDenounce`, `onRepelled`, `onSpill`, `onDarkDone`, `onParcel`, `onHostile`, `onEliminated`;
+`onAid`, `onTenderWon`, `onVoyageProfit`, `onIceTrip`, `onDenounce`, `onRepelled`, `onSpill`, `onDarkDone`, `onParcel`,
+`onHostile`, `onEliminated`;
 checked daily in `honoursDaily` (which also applies clean-conduct virtue).
 
 ## Victories (`VICTORY`)

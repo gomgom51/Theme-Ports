@@ -19,7 +19,7 @@ import { skillHandling, rank, MAX_RANK } from './crew.js';
 import { speedMod, genNow, genPriceK, optsShare, optsDays, iceOptPrice, shipDwt, shipDraft, isElectric, tankOf, rangeDays, optionOpen } from './tech.js';
 import { BUILD_OPTIONS } from '../data/tech.js';
 import { isSeasonal, iceOpen, iceRisk, escortFee, iceClass, forecastText } from './ice.js';
-import { onTradeSale, onDirty } from './honours.js';
+import { onTradeSale, onDirty, onVoyageProfit } from './honours.js';
 import { surveyOpen, surveyLate, surveyQuote, fakeQuote, refitDue, nextSurveyDue } from './survey.js';
 import { payCut } from './plots.js';
 import { SHADY_PORTS } from '../data/sanctions.js';
@@ -213,6 +213,7 @@ function launch(state, ctx, ship, plan) {
     from: ship.port, to: plan.to, d0: state.t, d1: null, nm: Math.round(p.nm),
     kind: ship.dark ? 'noir' : ctr ? (ctr.charity ? 'aide' : 'contrat') : ship.cargo ? 'negoce' : 'lest',
     good: ship.dark ? null : ship.cargo?.good || null, rev: null,
+    cost: Math.round(p.fuelCost + p.fees + (p.escortOut || 0)), // frais du voyage (record « Le coup de l'année »)
   });
   if (st.trips.length > TRIPS_KEPT) st.trips.shift();
   st.n++;
@@ -494,7 +495,10 @@ export function sellCargo(state, ctx, shipId, checked = false) {
   if (q.tender) deliverTender(state, ship, q.tender);
   settleLoan(state, company, ship, ship.port); // remboursement du prêt sur la cargaison
   const tr = lastTrip(state, ship);
-  if (tr && tr.rev == null && tr.to === ship.port) tr.rev = Math.round(q.net - (ship.cargo.cost || 0)); // marge du négoce
+  if (tr && tr.rev == null && tr.to === ship.port) {
+    tr.rev = Math.round(q.net - (ship.cargo.cost || 0)); // marge du négoce
+    if (!isEmbargoed(ship.port) && !isEmbargoed(ship.cargo.boughtAt)) onVoyageProfit(company, tr.rev - (tr.cost || 0));
+  }
   taintShip(state, ship, ship.port, q.net);
   onTradeSale(state, company, { qty: ship.cargo.qty, good: ship.cargo.good, value: q.net });
   shipLog(state, ship, `Vente de ${num(ship.cargo.qty)} t de ${GOODS[ship.cargo.good].name.toLowerCase()} à ${portName(ship.port)} : ${q.profit >= 0 ? 'bénéfice' : 'perte'} de ${money(Math.abs(q.profit))}`);

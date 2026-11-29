@@ -55,7 +55,8 @@ column (owner's call: the column is the news of the world).
   `commitOnDeparture` in `depart` and `launch`), announced with its ETA. `tenderRoom(t, shipId)` =
   left − every *other* ship's commitment (own fleet included), so two ships don't chase the same lot.
   Commitments are dropped daily if the ship no longer heads there with the good.
-- Closed tenders stay visible 5 days.
+- Closed tenders stay visible 5 days. When one closes (full or expired) it counts for the "L'ami des villes" record
+  of the company that delivered the most into it (`tender.by`, at least 25 % of the quantity; [15](15-victories-honours.md)).
 - **A reason** (owner's design): each tender carries `why` and `thanks` drawn from `TENDER_WHY` per good (a mill
   restocking, a bridge being built…), said in the announcement and on the card ("Pourquoi : …"). A few reasons are a
   city in need (`need`: flour reserves at their lowest, flooded districts, empty markets after a storm; clean goods

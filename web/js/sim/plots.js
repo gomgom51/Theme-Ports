@@ -22,7 +22,7 @@ import { relationOf, clientRel, LOYAL } from './clients.js';
 import { PIRACY_ZONES, piracyZoneAt } from './piracy.js';
 import { onHostile } from './honours.js';
 import { money } from './format.js';
-import { styleOf, AI_STYLE_NEUTRAL, STYLE_SAFE_CASH } from '../data/aistyles.js';
+import { styleOf, aiMisses, AI_STYLE_NEUTRAL, STYLE_SAFE_CASH } from '../data/aistyles.js';
 
 const D = HOURS_PER_DAY;
 export const PIRATE_DAYS = 60;
@@ -86,7 +86,7 @@ export function orderPlot(state, rng, byId, { kind, target, zone, port }) {
   const plot = {
     id: state.nextId++, kind, by: byId, target, zone: zone || null, port: port || null,
     start: state.t, until: state.t + days * D, exposeAt: rng.chance(EXPOSE[kind]) ? state.t + rng.int(5, days - 5) * D : 0,
-    known: [byId], announced: false, price,
+    known: [byId], announced: false, price, aiMissed: null,
   };
   (state.plots ??= []).push(plot);
   return { ok: true, plot, price };
@@ -303,7 +303,7 @@ export function orderAttack(state, rng, byId, opts) {
   const plot = {
     id: state.nextId++, kind, by: byId, target, ship, client, port, toShip, strikeAt,
     start: state.t, until: state.t + A.days * D, exposeAt: rng.chance(A.expose) ? state.t + rng.int(3, Math.max(4, A.days - 3)) * D : 0,
-    known: [byId], announced: false, price,
+    known: [byId], announced: false, price, aiMissed: null,
   };
   plot.counter = counterPrice(state, plot);
   if (kind === 'bank') tg.creditCut = { until: plot.until, k: BANK_CUT, plot: plot.id };
@@ -415,7 +415,9 @@ export function aiPlots(state, rng, company, netWorthOf) {
   // Parer ce qui la vise, quand elle en a largement les moyens (une vieille maison pare presque tout, un flambeur peu).
   const S = styleOf(company);
   for (const p of plotsAgainst(state, company.id)) {
-    if (p.counter && !p.countered && company.cash > p.counter * S.parry && rng.chance(S.parry <= AI_STYLE_NEUTRAL.parry / 2 ? 0.95 : 0.6)) counterPlot(state, company.id, p.id);
+    if (!p.counter || p.countered || company.cash <= p.counter * S.parry || !rng.chance(S.parry <= AI_STYLE_NEUTRAL.parry / 2 ? 0.95 : 0.6)) continue;
+    if (p.aiMissed == null) p.aiMissed = aiMisses(state, rng); // raté (difficulté) : ce coup-là passe, une fois pour toutes
+    if (!p.aiMissed) counterPlot(state, company.id, p.id);
   }
   if (company.cash < 2.5e6 || company.ai?.leaning === 'vertueux') return; // un vertueux pare, mais n'attaque pas
   const rivals = rivalsOf(state, company.id);
