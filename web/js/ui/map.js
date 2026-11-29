@@ -35,7 +35,7 @@ const C = {
   seaTop: '#c2d9e4', seaBottom: '#b5cfdc', land: '#efe5c9', coast: '#7c8986', border: '#b29c74',
   grid: 'rgba(30,58,85,0.08)', equator: 'rgba(30,58,85,0.18)', ink: '#1c2a33', halo: 'rgba(251,248,241,0.92)',
   portHl: '#0f6f76', ocean: 'rgba(30,58,85,0.5)', country: 'rgba(110,92,60,0.55)', dot: '#fbf8f1',
-  iceEdge: 'rgba(24,52,92,0.9)',
+  iceEdge: '#4aa8dc', iceFrost: 'rgba(255,255,255,0.8)', // contour des glaces : bleu glace sur un liseré de givre
 };
 
 // Points des ports (choix du propriétaire) : pastille crème cerclée d'encre, sans couleur (elle ne se confond avec
@@ -812,8 +812,8 @@ export class MapView {
         this.seaClip = { land, sea };
       }
       g.save();
-      g.strokeStyle = C.iceEdge; g.lineJoin = 'round'; g.lineCap = 'round';
-      g.lineWidth = 1.6 * mapSize().ui / scale;
+      g.lineJoin = 'round'; g.lineCap = 'round';
+      const px = mapSize().ui / scale;
       const span = this.w / scale / 2 + 5;
       for (let k = -2; k <= 2 && edge; k++) {
         const off = k * 360;
@@ -821,7 +821,8 @@ export class MapView {
         g.save();
         g.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * (this.w / 2 + (off - cx) * scale), dpr * (this.h / 2 - cy * scale));
         g.clip(this.seaClip.sea, 'evenodd');
-        g.stroke(edge.path);
+        g.strokeStyle = C.iceFrost; g.lineWidth = 4.5 * px; g.stroke(edge.path); // givre clair côté mer
+        g.strokeStyle = C.iceEdge; g.lineWidth = 2 * px; g.stroke(edge.path);
         g.restore();
       }
       g.restore();
