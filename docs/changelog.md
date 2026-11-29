@@ -3,6 +3,16 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.014 (bundle 14)
+
+### Changed
+
+- **What's yours stands out:** installed equipment, the crew level aboard, learned crew skills and your insurance plan
+  share one look (green frame, filled "✓" tag). Equipment you don't have is a pale dashed card; switched-off
+  gear has a grey frame and gear being fitted a teal one.
+- **News after a parcel delivery:** the news story no longer says your parcel may be behind it. You get the news
+  alone, and it's up to you to make the connection.
+
 ## v0.013 (bundle 13)
 
 ### New
