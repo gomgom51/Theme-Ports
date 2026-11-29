@@ -768,9 +768,11 @@ function handleNotes(notes) {
       continue;
     }
     if (n.kind === 'patrol') {
-      if (n.report?.outcome === 'seized') { app.speed = 0; app.audio.play('sunk'); }
-      toast(n.text, { kind: n.report?.outcome === 'seized' ? 'bad' : 'info', timeout: 12000, action: 'Le contrôle', onAction: () => showPatrol(app, n) });
-      if (scenes && n.report?.outcome === 'seized') playScene('patrol', sceneOpts(n, { buttons: [{ label: 'Le contrôle', value: 'more', kind: 'ghost' }] }), async (v) => { if (v === 'more') await showPatrol(app, n); return false; });
+      const out = n.report?.outcome;
+      if (out === 'seized') { app.speed = 0; app.audio.play('sunk'); }
+      toast(n.text, { kind: out === 'seized' ? 'bad' : 'info', timeout: 12000, action: 'Le contrôle', onAction: () => showPatrol(app, n) });
+      // Colis saisi : la scène de la saisie ; fouille sans résultat : l'équipage éclate de rire (choix du propriétaire).
+      if (scenes && (out === 'seized' || out === 'searched')) playScene(out === 'seized' ? 'patrol' : 'searched', sceneOpts(n, { buttons: [{ label: 'Le contrôle', value: 'more', kind: 'ghost' }] }), async (v) => { if (v === 'more') await showPatrol(app, n); return false; });
       continue;
     }
     if (n.kind === 'pirates') {
