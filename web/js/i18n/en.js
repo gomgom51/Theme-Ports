@@ -3711,4 +3711,17 @@ export default {
   "faux certificat · contrôle {0} % à {1}": "fake certificate · {0} % check in {1}",
   "Visite du chantier : tous les cinq ans ; en fin de vie, une grande refonte. En retard, les chargeurs refusent le navire.": "Yard survey: every five years; at the end of its life, a major refit. If overdue, shippers refuse the ship.",
   "🔧 Visite avant le {0} · ≈ {1}": "🔧 Survey by {0} · ≈ {1}",
+  // Styles de jeu des concurrents (data/aistyles.js)
+  "Vieille maison": "Old firm",
+  "Peu de dettes, navires récents, pare chaque coup.": "Little debt, recent ships, parries every blow.",
+  "Flambeur": "Gambler",
+  "S'endette pour voir grand, négocie à crédit, prend des risques.": "Borrows to think big, trades on credit, takes risks.",
+  "Pionnier": "Pioneer",
+  "Navires neufs au plus tôt, premier à l'électrique.": "New ships as early as it can, first to go electric.",
+  "Ferrailleur": "Scrapper",
+  "Vieilles coques à bas prix, rafistolées : plus d'avaries.": "Cheap old hulls, patched up: more breakdowns.",
+  "Armateur de géants": "Giant owner",
+  "Peu de navires, mais énormes ; désarme dans les creux.": "Few ships, but huge; lays up in slumps.",
+  "Requin": "Shark",
+  "Attaque souvent ses concurrents, guerre des prix comprise.": "Often attacks its rivals, price wars included.",
 };

@@ -415,7 +415,7 @@ export function buyCargo(state, ctx, shipId, good, qty, finance = null) {
   if (q.lot) takeLot(state, ship, { lot: lotById(state, q.lot.id), qty: q.lot.qty });
   book(state, company, -q.total, 'achats', ship);
   // Compléter une cargaison louche : elle reste louche (toute la cale est vendue d'un bloc).
-  ship.cargo = { good, qty: onboard + qty, hold, cost: (ship.cargo?.cost || 0) + q.total, boughtAt: ship.port, loan: ship.cargo?.loan || null, dubious: ship.cargo?.dubious || null };
+  ship.cargo = { good, qty: onboard + qty, hold, cost: (ship.cargo?.cost || 0) + q.total, boughtAt: ship.port, loan: ship.cargo?.loan || null, dubious: ship.cargo?.dubious || null, passed: [] }; // passed : ports où l'IA ou le capitaine ne l'a pas vendue (ai.bestOutlet)
   if (terms) {
     ship.cargo.loan = openLoan(state, company, ship, terms, q.total);
     if (isEmbargoed(terms.port)) taintShip(state, ship, terms.port, ship.cargo.loan.amount); // argent d'un pays sous embargo
@@ -524,7 +524,7 @@ export function buyDubious(state, ctx, shipId, lotId, papers) {
   if (total > company.cash) return fail(`Il faut ${money(total)} en liquide pour ce lot.`);
   book(state, company, -total, 'achats', ship);
   lot.left -= qty;
-  ship.cargo = { good: lot.good, qty, hold, cost: total, boughtAt: ship.port, loan: null, dubious: papers ? 'papers' : 'raw' };
+  ship.cargo = { good: lot.good, qty, hold, cost: total, boughtAt: ship.port, loan: null, dubious: papers ? 'papers' : 'raw', passed: [] };
   taintShip(state, ship, ship.port, total);
   startBusy(state, ship, 'chargement', eco.handlingHours(ship.port, hold, qty, ship.type));
   shipLog(state, ship, `Achat discret de ${num(qty)} t de ${GOODS[lot.good].name.toLowerCase()} à ${portName(ship.port)} (${money(total)}, ${papers ? 'papiers réécrits' : 'sans papiers'})`);

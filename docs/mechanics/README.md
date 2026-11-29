@@ -30,7 +30,7 @@ It exists so that a new task can start here instead of re-reading 30 simulation 
 | 13 | [reputation.md](13-reputation.md) | Trust 🤝 and virtue 💚, caps, infamy, every source of gain and loss, who reads what | `sim/core.js` (standing), `sim/trust.js` (trust vs rivals, quarterly report), all callers |
 | 14 | [rivalry-takeovers.md](14-rivalry-takeovers.md) | Shady deals (pirates, corruption, poaching, intel, tip-off), rivalry attacks and parries, takeovers and bids | `sim/plots.js`, `sim/takeover.js` |
 | 15 | [victories-honours.md](15-victories-honours.md) | Office levels, deeds, records, misdeeds, the four victories and their alerts, end of game | `sim/victory.js`, `sim/honours.js`, `data/offices.js` |
-| 16 | [ai.md](16-ai.md) | How AI companies decide (ship idle loop, daily fleet/treasury, leanings), every AI-only knob | `sim/ai.js` + AI branches elsewhere |
+| 16 | [ai.md](16-ai.md) | How AI companies decide (ship idle loop, daily fleet/treasury, new ships and fleet renewal, leanings, play styles), every AI-only knob | `sim/ai.js`, `data/aistyles.js` + AI branches elsewhere |
 | — | [../balance/README.md](../balance/README.md) | Balance simulation: comparing two versions of the game on the same seeds (population, strategies, fleet, victories) | `tools/balance/compare.mjs`, `tools/balance/population.mjs` |
 | — | [../code-health.md](../code-health.md) | Code rules: where shared helpers live (formats, storage, save upgrades), what `tools/code-check.mjs` enforces, known debt | `sim/format.js`, `ui/storage.js`, `sim/migrations.js`, `tools/code-check.mjs` |
 | — | [../changelog.md](../changelog.md) | What each release changed for players: new features and bug fixes (cause and guard) | — |
@@ -88,7 +88,7 @@ Key cross-links (each is explained in the target file):
 | Incident / inspection / sinking rates | `RISK`, `INCIDENT_BASE`, `STRICT_FLAGS`, `IMAGE_PORT_FLAGS` in `sim/incidents.js` |
 | Victory thresholds | `VICTORY` in `sim/victory.js`, `HONOURS` in `sim/honours.js` |
 | Standing orders (gates, captain's fee, repair thresholds, call delays) | `ORDERS`, `canLine`, `canCaptain` in `sim/orders.js` |
-| AI behaviour | `sim/ai.js` (+ `aiTakeover` in takeover.js, `aiPlots` in plots.js, dark-job AI in dark.js) |
+| AI behaviour | `sim/ai.js` (+ `aiTakeover` in takeover.js, `aiPlots` in plots.js, dark-job AI in dark.js); play styles `AI_STYLES` in `data/aistyles.js`, fleet renewal `AI_RENEW` in `sim/ai.js` |
 | Player-facing text | French string in code + English entry in `web/js/i18n/en.js`, then `node tools/i18n-check.mjs` (fails on any French left in English, glued fragments included) and `node tools/i18n-screens.mjs` (same, on the real screens) |
 
 ## Glossary (French identifiers)
@@ -106,7 +106,8 @@ Key cross-links (each is explained in the target file):
 | `orders` | standing orders: `{kind, calling, …}` with kind `line` or `captain`, or `null` (by hand) |
 | `pendingDelivery` | contract id waiting for unloading to finish |
 | `hon` | honours counters (deeds, records, misdeeds) |
-| `leaning` | AI temperament: `batisseur`, `vertueux`, `conquerant`, `ombre` |
+| `leaning` | AI temperament (the victory it aims at): `batisseur`, `vertueux`, `conquerant`, `ombre` |
+| `style` | AI play style (how it plays): `maison`, `flambeur`, `pionnier`, `ferrailleur`, `geants`, `requin` (`data/aistyles.js`) |
 | `portKind` | home-port perk: `ombre`, `place`, `hiver`, `famille` |
 | `negoce`, `fret`, `sinistres`, `discret`… | accounting books (`BOOK_LABELS` in `core.js`) |
 | `queuedNotes` | UI notifications produced outside the daily `notes` array, flushed by `plotsDaily` |

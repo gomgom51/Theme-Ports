@@ -58,7 +58,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
 - `node tests/strategies.test.mjs` — no strategy dominates across seeds; each
   one wins in some markets.
 - `node tests/sim.test.mjs 3 12345` and a 10-year run — no NaN, AI neither
-  runaway nor wiped out.
+  runaway nor bankrupt (takeovers are counted apart).
 - `node tests/victories.test.mjs 13 1,2,…` — AI-only games (one company per leaning) stopped at the first
   victory: when it comes and which path wins (target below).
 - Tuning knobs: `BALLAST` / `BALLAST_HOLD` / `FREIGHT_*`, `SPREAD` (trade
@@ -95,7 +95,10 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   30-day offer, six-month reprieve odds, AI ratios and margins) in `web/js/sim/takeover.js`, rivalry moves (`ATTACKS`:
   cost, certain reputation loss, scandal odds, effects, parry prices; `AI_ATTACK_CHANCE`) in `web/js/sim/plots.js`,
   blacklist (`BLACKLIST`: infamy line, warning, shadow bank) in `web/js/sim/shadow.js`, AI leanings (`AI_LEANINGS`,
-  `AI_BUILDER_FLEET`, new-build cash threshold `AI_NEWBUILD_CASH`) in `web/js/sim/ai.js`; technology race (`TECH_STEPS`,
+  `AI_BUILDER_FLEET`, new ships and fleet renewal `AI_RENEW`: virtuous renewal age, cash and electric threshold, orders per
+  cash, yard, replacement family) in `web/js/sim/ai.js`, AI play styles (`AI_STYLES`, `AI_STYLE_NEUTRAL`, `AI_STYLE_FIT`:
+  debt, borrowing, trade share, new-ship cash, renewal age, options, used listings, size/price/fuel tastes, repairs,
+  lay-up, parcels, crew, attack, parry, takeover) in `web/js/data/aistyles.js`, attack ceiling `AI_ATTACK_MAX` in `plots.js`; technology race (`TECH_STEPS`,
   `TECH_YEARLY`, `SELF_REPAIR`, `WARRANTY_DAYS`, `BUILD_OPTIONS`, electric ships `ELECTRIC`: range, price, generator, virtue; future contracts `FUTURE_CONTRACTS`; trust bonuses `TECH_TRUST`, owner's maximums +10 recent fleet and +8 future contracts, never raise them) in `web/js/data/tech.js`, future goods and their routes (`future` on `GOODS`, `FUTURE_ROUTES`) in `web/js/data/goods.js`; ship cranes `GEAR_SIZE` (the smallest port size a geared ship loads at)
   in `economy.js`; standing orders (`ORDERS`: captain's fee as a multiple of one veteran sailor's wage, repair thresholds, call
   delays, default limits) in `web/js/sim/orders.js`.
@@ -200,6 +203,15 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   thresholds sit high; a shadow AI must ignore its flag's embargo stance, seek dark ports, avoid gang grudges and refuse
   jobs over 22 % customs risk, or it either never gets dark jobs or loses its fleet to seizures; an AI with no ship
   must be allowed to buy one despite its debt, or it idles forever.
+- Rival play styles (owner's pick, `data/aistyles.js`, mechanics doc 16): the leaning says which victory an AI aims for,
+  the style how it plays (🏛 Old firm, 🎲 Gambler, ⚡ Pioneer, 🔩 Scrapper, ⛰ Giant owner, ⚔ Shark: ships, debt, trade,
+  repairs, attacks), shown in one line on its rival card. No two rivals share a style while one is free, and styles fit
+  the leaning (no shark among the virtuous, no pioneer in the shadow). Lessons: an AI at its fleet cap must keep
+  renewing (oldest ship past its style's age → a new one of the same family, the old one sold at delivery), or fleets
+  age to 30 years, cash idles by the hundred million, the new-ship trust bonuses never reach the AI and almost no AI
+  game is won (v0.012: 1 of 16); a company under 3 ships plays neutral (filters, borrowing, debt) or a picky style
+  never gets going; a poor shark attacks no more than average or it ruins itself. Traded cargo never goes back to a
+  port it left (`cargo.passed`, `OUTLET_HOPS`): the outlet test is symmetric and could bounce a cargo forever.
 - Standing orders (owner's design, `sim/orders.js`, mechanics doc 08): automation is earned and paid for. The regular
   line ↻ needs a crew confirmé or better with all 6 XP points; the captain's choice 🧭 needs the vieux briscards crew,
   costs 3 × one veteran sailor's wage a day (marginal next to what the ship makes, owner's call) and picks like the AI
@@ -238,7 +250,8 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
 Full results and their history: `docs/balance/history.md` (add new runs there, not here). Targets: population runs
 (5 years, 96 companies) with no bankruptcy and every home port viable; no strategy dominant over 16 seeds (each wins
 some markets); every ship model profitable; AI-only victory games won about half the time, first victory around
-year 9–10, no victory path dominating; 10-year runs: all AIs survive.
+year 9–10, no victory path dominating; 10-year runs: no AI goes bankrupt (a rival bought out is the domination path at
+work, not a failure: `tests/sim.test.mjs` prints the two apart; seeds 1 and 2 lose one or two companies to takeovers on v0.013 too).
 
 - Lessons: used-ship prices must follow earning power (slow `AGING.dep`),
   otherwise cheap old hulls give runaway returns; the AI must price expected

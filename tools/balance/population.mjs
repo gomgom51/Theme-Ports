@@ -59,7 +59,7 @@ const res = {
   seed, years, homes, nan,
   wrecks: (state.wrecks || []).length,
   companies: state.companies.map((c, i) => ({
-    home: c.homePort, leaning: c.ai?.leaning || 'neutre',
+    home: c.homePort, leaning: c.ai?.leaning || 'neutre', style: c.ai?.style || 'aucun', // style de jeu (data/aistyles.js)
     multiple: netWorth(state, c.id) / nw0[i],
     bankrupt: !!c.bankrupt && !c.absorbed, absorbed: !!c.absorbed,
     ships: state.ships.filter((s) => s.owner === c.id).length,

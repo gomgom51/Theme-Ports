@@ -22,6 +22,7 @@ import { relationOf, clientRel, LOYAL } from './clients.js';
 import { PIRACY_ZONES, piracyZoneAt } from './piracy.js';
 import { onHostile } from './honours.js';
 import { money } from './format.js';
+import { styleOf, AI_STYLE_NEUTRAL, STYLE_SAFE_CASH } from '../data/aistyles.js';
 
 const D = HOURS_PER_DAY;
 export const PIRATE_DAYS = 60;
@@ -392,7 +393,7 @@ export function plotsDaily(state, notes, rng = null) {
 // ---------- IA ----------
 // Rarement (une fois par mois au plus), une IA à l'aise qui a un navire dans un port louche
 // (ou en route vers lui) vise le plus riche de ses concurrents, ou lui débauche un chargeur.
-export const AI_PLOT_CHANCE = 0.05, AI_POACH_CHANCE = 0.04, AI_ATTACK_CHANCE = 0.06, AI_COUNTER = 8;
+export const AI_PLOT_CHANCE = 0.05, AI_POACH_CHANCE = 0.04, AI_ATTACK_CHANCE = 0.06, AI_ATTACK_MAX = 0.33;
 // Le concurrent à abattre : celui qui approche d'une victoire, sinon le plus riche.
 function aiTarget(state, company, rivals, netWorthOf) {
   if (company.ai?.leaning === 'conquerant') {
@@ -411,9 +412,10 @@ function aiTarget(state, company, rivals, netWorthOf) {
 }
 export function aiPlots(state, rng, company, netWorthOf) {
   if (company.bankrupt) return;
-  // Parer ce qui la vise, quand elle en a largement les moyens.
+  // Parer ce qui la vise, quand elle en a largement les moyens (une vieille maison pare presque tout, un flambeur peu).
+  const S = styleOf(company);
   for (const p of plotsAgainst(state, company.id)) {
-    if (p.counter && !p.countered && company.cash > p.counter * AI_COUNTER && rng.chance(0.6)) counterPlot(state, company.id, p.id);
+    if (p.counter && !p.countered && company.cash > p.counter * S.parry && rng.chance(S.parry <= AI_STYLE_NEUTRAL.parry / 2 ? 0.95 : 0.6)) counterPlot(state, company.id, p.id);
   }
   if (company.cash < 2.5e6 || company.ai?.leaning === 'vertueux') return; // un vertueux pare, mais n'attaque pas
   const rivals = rivalsOf(state, company.id);
@@ -430,12 +432,14 @@ export function aiPlots(state, rng, company, netWorthOf) {
     if (zone && company.cash > piratePrice(zone) * 3) orderPlot(state, rng, company.id, { kind: 'pirates', target: target.id, zone: zone.id });
     else if (port && company.cash > corruptPrice(port) * 3) orderPlot(state, rng, company.id, { kind: 'corruption', target: target.id, port });
   }
-  if (rng.chance(AI_POACH_CHANCE)) {
+  const attack = company.cash > STYLE_SAFE_CASH ? S.attack : Math.min(1, S.attack); // un requin fragile ne se ruine pas en coups
+  if (rng.chance(AI_POACH_CHANCE * attack)) {
     const ids = Object.keys(CLIENTS).filter((id) => { const tp = topPartner(state, id, company.id); return tp && tp.id === target.id && tp.loyalty >= 6; });
     if (ids.length) poachClient(state, rng, company.id, rng.pick(ids));
   }
   // Coups de concurrence : un au plus par mois, choisi selon ce qui est possible.
-  if (!rng.chance(bold ? AI_ATTACK_CHANCE * 3 : AI_ATTACK_CHANCE)) return;
+  // (le style multiplie la chance : un requin attaque souvent, une vieille maison rarement ; un mois sur trois au plus)
+  if (!rng.chance(Math.min(AI_ATTACK_MAX, (bold ? AI_ATTACK_CHANCE * 3 : AI_ATTACK_CHANCE) * attack))) return;
   const theirs = shipsOf(state, target.id);
   const options = [];
   if ((target.confidence ?? target.reputation) >= 60) options.push({ kind: 'smear', target: target.id });
