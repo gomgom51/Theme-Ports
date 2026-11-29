@@ -1746,7 +1746,6 @@ export default {
   "Explosion meurtrière à {0} : les enquêteurs parlent d'un engin fabriqué avec du matériel arrivé récemment.": "Deadly explosion in {0}: investigators speak of a device built with material that arrived recently.",
   "{0} : des médicaments contrefaits retrouvés en pharmacie, plusieurs malades hospitalisés.": "{0}: counterfeit medicines found in pharmacies, several patients hospitalised.",
   "C'est votre cargaison, livrée à {0} le {1}.": "It was your cargo, delivered at {0} on {1}.",
-  "Le colis livré à {0} le {1} y est peut-être pour quelque chose.": "The parcel delivered at {0} on {1} may have had something to do with it.",
   "{0} à {1} : {2} cherche des navires pour l'aide d'urgence (contrats à prix coûtant, partiels).": "{0} in {1}: {2} is looking for ships for emergency aid (contracts at partial cost).",
   "{0} sur la côte": "{0} on the coast",
   "Séisme": "Earthquake",

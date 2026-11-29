@@ -293,3 +293,7 @@ can be cancelled and refunded, the later ones move up; removing the item being f
 remaining time. `installBlock` gives the reason when Install is unavailable (at sea, no yard, ship busy with something
 else, not enough cash), shown on the button and, for cash, under the card. The AI never queues (it installs only on an idle ship).
 AI installs barbeles (cash > 3 M$), citadelle (> 8 M$), cachettes (shadow AI).
+
+On screen (Port call tab, `portCallTab` in `ui/panel-ship.js`, `.card.equip` in `style.css`): installed or not reads at
+a glance (owner's request). Installed = green frame and left bar, filled "✓ installé" tag; installed but switched off =
+the same frame in grey; being fitted = teal dashed frame; not installed = pale dashed card with a greyed icon.

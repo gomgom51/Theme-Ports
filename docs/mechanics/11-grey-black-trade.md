@@ -73,8 +73,9 @@ best tools for grey and black trade (`CONCEALMENT`, `darkCapable`).
 ## Aftermath news
 
 `scheduleAftermath`: 5–18 days after delivery a generic news item ("combats", "overdoses", "drame de
-migrants", fake notes, counterfeit medicines…) in that city; humans get a note linking it to their
-delivery. Never names real groups (store policy: people smuggling, not trafficking). None at an isolated
+migrants", fake notes, counterfeit medicines…) in that city; humans get it as a toast too. After a dark job the
+toast says it was their cargo; after an ordinary parcel it is the news alone, with no link to the delivery (owner's
+call: the player makes the connection). Never names real groups (store policy: people smuggling, not trafficking). None at an isolated
 terminal with no town (`NO_TOWN`: Sabetta, Prudhoe Bay, Nome, Churchill, Ras Laffan, Ras Tanura).
 
 Each shady port has its own invented gang (`GANGS` in `data/sanctions.js`, read with `gangName(port)`), the same

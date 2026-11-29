@@ -869,9 +869,12 @@ function portCallTab(app, ship) {
     const toggle = on && E.switchable
       ? h('button.btn.small', { class: off ? '' : 'primary', onclick: () => app.act(() => toggleEquipment(state, ship.id, id)) }, off ? 'Allumer' : 'Couper')
       : null;
-    return h('div.card', { class: on ? 'highlight' : '' }, [
+    // Installé ou non doit se lire d'un coup d'œil (demande du propriétaire) : liseré vert plein si installé,
+    // gris si coupé, sarcelle en pointillé pendant la pose ; carte pâle en pointillé et icône éteinte sinon.
+    const look = on ? `equip is-on${off ? ' cut' : ''}${job ? ' job' : ''}` : 'equip is-off';
+    return h('div.card', { class: look }, [
       h('div.card-main', [
-        h('div.card-title', [`${E.icon} ${E.name}`, job ? h('span.tag', waiting ? `en file · posé le ${date(job.until)}` : `pose en cours · prêt le ${date(job.until)}`)
+        h('div.card-title', [h('span.equip-icon', E.icon), E.name, job ? h('span.tag', waiting ? `en file · posé le ${date(job.until)}` : `pose en cours · prêt le ${date(job.until)}`)
           : on ? h('span.tag', { class: off ? '' : 'good' }, off ? 'installé, coupé' : E.switchable ? 'en service' : 'installé') : null]),
         h('div.card-sub', E.blurb),
         E.switchable && on ? h('div.card-sub.muted', 'S\'allume ou se coupe à tout moment, même en mer. Coupé, il n\'a aucun effet.') : null,
