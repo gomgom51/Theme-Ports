@@ -3,6 +3,49 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.017 (bundle 17)
+
+### New
+
+- **Destination board in the buy window:** buying a cargo now shows every importing port this ship can reach, not
+  just the best eight in a drop-down. One row per port with its flag, 📣 (city tender) and ⚖ (embargo) tags, a result
+  bar (green gain or red loss from a zero line), the sailing days and the expected result. Sort by result, duration or
+  name (kept for the session); picking a row updates the sale line and the buyers' loan.
+- **Secret file for dark jobs:** while nobody knows about your dark jobs, their infamy goes into a secret file that
+  does not touch your trust and virtue caps. The first dark cargo found by customs makes the whole file public at
+  once (with a press scandal); it also comes out by itself when your infamy reaches the blacklist line (80). From then
+  on every new job counts at once. The blacklist, its warning at 60 and "Le Juste" still count the secret file, so the
+  blacklist and the shadow victory come at the same total as before. Only you see your file: on the dark-job offer,
+  the ship's risk lines, Office → Compagnie, the Guide and the shadow victory page. A takeover does not pass the
+  target's secret file to the buyer.
+- **Virtue in the quarterly report:** the quarterly trust report becomes the "Rapport du trimestre": next to each
+  company's trust, its virtue, its change over the quarter and the cause that weighed most. The quarter's toast shows
+  both scores (📋 🤝 ▲ · 💚 ▼).
+- **Crew point scene:** when one of your crews earns an experience point, a pixel scene shows the captain pinning a
+  medal on the crew lined up on deck, with a "Choisir la spécialité" button that opens the ship's Crew tab. It stops
+  the clock like other scenes. A "Ne plus montrer ces scènes" box on the scene, or ☰ → Affichage → Points d'équipage,
+  turns it into a news line item only. Every point your crews earn now also passes in the news line.
+- **Broker alert scene:** when the broker finds a ship matching one of your alerts, a quay scene shows the listed ship
+  with a blank for-sale board and a price tag, and the broker running up with a bell. "Voir l'annonce" opens the
+  listing. Its "Ne plus montrer ces scènes" box, or ☰ → Affichage → Alertes du courtier, brings back the old
+  notification with **Voir** (an alert is private, so it never goes to the public news line).
+
+### Changed
+
+- **Ice outline on the map:** frozen seasonal ports and the Northern Sea Route in winter now have an ice-blue outline
+  on a white frost rim along their edge with open sea (never along a coast), so the ice reads at a glance.
+- **Opportunity sound:** city tenders, bargain lots, ship auctions and prospecting leads now play their own cello
+  plucks instead of the bell.
+- **Trust going down** plays two falling cello plucks instead of the slamming door. Both new sounds were made by the
+  author with Suno; the end credits list them.
+- **New news marker:** news less than three days old in the top bar's news line is marked with a teal diamond (and
+  the 📰 tag glints teal) instead of a brass dot.
+- **Broker in the purchase scene** wears a darker grey suit with a white collar, so he stands out from the quay.
+
+### Bug fixes
+
+- None in this release.
+
 ## v0.016 (bundle 16)
 
 ### New
