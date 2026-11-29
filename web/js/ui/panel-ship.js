@@ -4,7 +4,7 @@ import { eggFor } from '../data/eggs.js';
 import { searchText } from './panels.js';
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { SHIP_TYPES, CAPTAIN_NAMES, SURVEY } from '../data/ships.js';
-import { surveyOpen, surveyLate, surveyStage, surveyQuote, surveyEstimate, fakeQuote, refitDue } from '../sim/survey.js';
+import { surveyOpen, surveyLate, surveyStage, surveyDaysLeft, surveyQuote, surveyEstimate, fakeQuote, refitDue } from '../sim/survey.js';
 import { certFine, certOdds } from '../sim/incidents.js';
 import { GOODS, HOLDS, USEFUL_GOODS, OIL_GOODS, isCleanGood } from '../data/goods.js';
 import * as eco from '../sim/economy.js';
@@ -179,7 +179,7 @@ function surveyLines(state, ship) {
       : h('div.risk-line.neg', { title: `Visite du chantier en retard depuis le ${due} : les chargeurs refusent le navire (ni contrat ni négoce). Il peut naviguer à vide jusqu'à un chantier.` }, '🔧 Visite du chantier en retard · chargeurs refusés'));
   } else if (stage) {
     const due = date(ship.surveyDue, true), cost = money((surveyQuote(state, ship) || surveyEstimate(state, ship)).cost);
-    out.push(h(`div.risk-line${stage === 'soon' ? '.warn-text' : ''}`, { title: 'À faire dans un port à chantier (onglet Escale). En retard, les chargeurs refuseront le navire.' },
+    out.push(h(`div.risk-line${surveyDaysLeft(state, ship) <= SURVEY.sail ? '.warn-text' : ''}`, { title: `À faire dans un port à chantier (onglet Escale), ou vendez le navire avant (${money(eco.salePrice(state, ship))} aujourd'hui). En retard, les chargeurs le refuseront.` },
       refitDue(ship) ? `🔧 Grande refonte avant le ${due} · ≈ ${cost}` : `🔧 Visite du chantier avant le ${due} · ≈ ${cost}`));
   }
   if (ship.fakeCert) out.push(h('div.risk-line.warn-text', { title: `Certificat de complaisance acheté à ${portName(ship.fakeCert.port)}. Chaque port exigeant peut le découvrir : détention le temps d'une vraie visite au prix fort, amende de ${money(certFine(ship))} et confiance en baisse. Une vraie visite le remplace.` }, `🤫 Faux certificat · ${pctOf(certOdds())} de risque par port exigeant`));

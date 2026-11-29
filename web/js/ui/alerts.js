@@ -33,7 +33,9 @@ const LEVELS = { urgent: 0, watch: 1, info: 2 };
 // Limite de découvert au-delà de laquelle la banque saisit un navire (même règle que la simulation).
 export const seizureLimit = (state, company) => 300000 + 0.1 * fleetValue(state, company.id);
 
-const alertKey = (level, icon, text, t) => `${level}|${icon}|${t ? (t.ship ?? t.ransom ?? t.customs ?? t.held ?? t.jettison ?? t.seized ?? t.panel ?? '') : ''}|${text.replace(/[\d\s.,%$−+-]+/g, '')}`;
+// Les nombres et unités de somme (k$, M$, Md$) sont retirés : une valeur qui passe de « 998 k$ » à « 1 M$ » ne refait pas
+// une alerte non lue.
+const alertKey = (level, icon, text, t) => `${level}|${icon}|${t ? (t.ship ?? t.ransom ?? t.customs ?? t.held ?? t.jettison ?? t.seized ?? t.panel ?? '') : ''}|${text.replace(/(Md|M|k)\$/g, '$').replace(/[\d\s.,%$−+-]+/g, '')}`;
 
 // ---------- Lu / non lu, comme des courriels ----------
 // Les compteurs rouges ne comptent que ce que vous n'avez pas encore vu. Une alerte vue
@@ -162,17 +164,18 @@ export function computeAlerts(state, ctx, companyId) {
       const p = darkDetect(ship, ship.voyage.to, company.homePort);
       add(p >= 0.2 ? 'urgent' : 'watch', DARK_KINDS[ship.dark.kind].icon, `Cargaison noire à bord du ${ship.name} : la douane de ${PORTS[ship.voyage.to].name} la trouve dans ${Math.round(p * 100)} % des cas (confiscation, scandale).`, go, [ship.name, `cargaison noire · fouille ${Math.round(p * 100)} % à ${PORTS[ship.voyage.to].name}`]);
     }
-    // Visite du chantier (sim/survey.js) : rappels trois mois et un mois avant, puis le retard.
+    // Visite du chantier (sim/survey.js) : un seul rappel, deux mois avant (SURVEY.remind), avec la valeur de revente
+    // (vendre avant la visite est un choix), puis le retard.
     const stage = ship.status === 'laidup' ? null : surveyStage(state, ship);
     if (stage) {
       const refit = refitDue(ship), due = date(ship.surveyDue, true), at = { ship: ship.id, tab: 'escale' };
       if (stage === 'late') {
         if (refit) add('urgent', '🔧', `Le ${ship.name} a passé la date de sa grande refonte (${due}) : les chargeurs le refusent. Refondez-le dans un grand chantier, ou vendez-le.`, at, [ship.name, 'grande refonte en retard · chargeurs refusés']);
-        else add('urgent', '🔧', `Le ${ship.name} a passé la date de sa visite du chantier (${due}) : les chargeurs le refusent. Faites-la dans un port à chantier.`, at, [ship.name, 'visite du chantier en retard · chargeurs refusés']);
+        else add('urgent', '🔧', `Le ${ship.name} a passé la date de sa visite du chantier (${due}) : les chargeurs le refusent. Faites-la dans un port à chantier, ou vendez-le.`, at, [ship.name, 'visite du chantier en retard · chargeurs refusés']);
       } else {
-        const cost = money(surveyEstimate(state, ship).cost), level = stage === 'soon' ? 'urgent' : 'watch';
-        if (refit) add(level, '🔧', `Grande refonte du ${ship.name} avant le ${due} (≈ ${cost}), dans un grand chantier ; sinon, vendez-le. En retard, les chargeurs le refuseront.`, at, [ship.name, `grande refonte avant le ${due}`]);
-        else add(level, '🔧', `Visite du chantier du ${ship.name} avant le ${due} (≈ ${cost}), dans un port à chantier. En retard, les chargeurs le refuseront.`, at, [ship.name, `visite du chantier avant le ${due}`]);
+        const cost = money(surveyEstimate(state, ship).cost), value = money(eco.salePrice(state, ship));
+        if (refit) add('watch', '🔧', `Grande refonte du ${ship.name} avant le ${due} (≈ ${cost}) dans un grand chantier, ou vendez-le avant (${value} aujourd'hui). En retard, les chargeurs le refuseront.`, at, [ship.name, `grande refonte avant le ${due}`]);
+        else add('watch', '🔧', `Visite du chantier du ${ship.name} avant le ${due} (≈ ${cost}) dans un port à chantier, ou vendez-le avant (${value} aujourd'hui). En retard, les chargeurs le refuseront.`, at, [ship.name, `visite du chantier avant le ${due}`]);
       }
     }
     const cert = ship.status === 'sea' && ship.voyage ? certRisk(ship, ship.voyage.to) : null;

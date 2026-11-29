@@ -22,13 +22,11 @@ export const refitDue = (ship) => surveyAge(ship) >= SURVEY.refitAge - 0.01;
 export const surveyOpen = (state, ship) => ship.surveyDue - state.t <= SURVEY.early * D;
 export const surveyLate = (state, ship) => state.t > ship.surveyDue;
 export const surveyDaysLeft = (state, ship) => (ship.surveyDue - state.t) / D;
-// Rappel à afficher : 'late', 'soon' (dernier rappel), 'near' (premier rappel) ou null.
+// Rappel à afficher : 'late' (en retard), 'soon' (le rappel unique, SURVEY.remind jours avant) ou null.
 export function surveyStage(state, ship) {
   const left = surveyDaysLeft(state, ship);
   if (left < 0) return 'late';
-  if (left <= SURVEY.alerts[1]) return 'soon';
-  if (left <= SURVEY.alerts[0]) return 'near';
-  return null;
+  return left <= SURVEY.remind ? 'soon' : null;
 }
 // Prochaine échéance après une visite faite maintenant (en avance : le calendrier ne bouge pas).
 export const nextSurveyDue = (state, ship) => Math.max(ship.surveyDue, state.t) + SURVEY.every * Y;
