@@ -68,7 +68,7 @@ function panes(app, act) {
       // Un concurrent lance ou achète un navire : petite scène, ou une ligne de nouvelles (case de la scène).
       choice('Navires des concurrents', [[true, 'scène'], [false, 'nouvelle']], rivalScenesOn, setRivalScenesOn),
       // Un équipage gagne un point d'expérience : message animé, ou une ligne de nouvelles (case du message).
-      choice('Points d\'équipage', [[true, 'animation'], [false, 'nouvelle']], crewUpsOn, setCrewUpsOn),
+      choice('Points d\'équipage', [[true, 'scène'], [false, 'nouvelle']], crewUpsOn, setCrewUpsOn),
     ],
     son: SOUND_ROWS.map(([kind, label]) => volume(app.audio, kind, label)),
     aide: [

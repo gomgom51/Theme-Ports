@@ -23,8 +23,7 @@ import { logoBadge } from './ui/logos.js';
 import { flagSVG } from './ui/flags.js';
 import * as eco from './sim/economy.js';
 import * as act from './sim/actions.js';
-import { SHIP_TYPES, CREW_LEVELS } from './data/ships.js';
-import { crewPic } from './ui/intel.js';
+import { SHIP_TYPES } from './data/ships.js';
 import { etaOf } from './ui/panel-ship.js';
 import { openPayment } from './ui/payment.js';
 import { unreadCounts, markSeen } from './ui/alerts.js';
@@ -690,7 +689,7 @@ function handleNotes(notes) {
   const sceneOpts = (n, extra = {}) => ({ text: prefixOf(n) + n.text, color: companyColor(n.company), ship: noteShip(n), ...extra });
   // Un navire qui vient de livrer : le message de paiement suffit.
   const delivered = new Set(notes.filter((n) => n.kind === 'payment').map((n) => n.shipId));
-  const crewUps = []; // points de spécialité gagnés : un message par compagnie, sans arrêter le temps
+  const crewUps = []; // points de spécialité gagnés : une scène par compagnie (ou rien de plus que la ligne de nouvelles)
   const iceChanges = []; // gel et dégel du jour : une scène par sorte (port ou passage, gel ou dégel)
   const waiting = notes.filter((n) => n.kind === 'idle' || n.kind === 'prospect'); // navires qui attendent vos ordres
   for (const n of notes) {
@@ -978,27 +977,23 @@ function handleNotes(notes) {
     const n = iceChanges.find((x) => x.change === change);
     if (n) playScene(change, { title: change === 'freeze' ? 'Les glaces reviennent' : 'Le dégel', text: n.text, color: companyColor() });
   }
-  // Message coupé (case du message ou menu ☰) : le point n'est plus qu'une ligne du fil des nouvelles (sim/game.js).
-  for (const cid of crewUpsOn() ? new Set(crewUps.map((n) => n.company)) : []) {
-    const list = crewUps.filter((n) => n.company === cid);
-    const up = list.map((n) => shipById(app.state, n.shipId)).filter(Boolean);
-    if (!up.length) continue;
-    const text = up.length === 1 ? `L'équipage du ${up[0].name} peut choisir une spécialité.` : `Spécialité d'équipage à choisir : ${up.map((s) => s.name).join(', ')}.`;
-    // Un message, pas une scène : le jeu continue ; la ligne reste dans les notifications importantes. Animé (choix du
-    // propriétaire, 2026-11-29) : le portrait de l'équipage (son niveau, onglet Escale), une médaille vient s'y épingler,
-    // une étoile s'élève (CSS .crew-up, immobile si ☰ → Animations est coupé). Une case pour ne plus le montrer, comme la
-    // scène des navires des concurrents.
-    const pic = h('span.crew-up-pic', { 'aria-hidden': 'true' }, [crewPic(CREW_LEVELS[up[0].crew || 0].icon), h('span.crew-up-star', '★'),
-      h('span.crew-up-medal', '🎖'), ...[1, 2, 3, 4].map((i) => h(`span.crew-up-spark.s${i}`))]);
-    const mute = h('label.check.crew-up-mute', { title: 'À réactiver dans le menu ☰ (Points d\'équipage).' }, [
-      h('input', { type: 'checkbox', onchange: (e) => setCrewUpsOn(!e.target.checked) }), ' Ne plus montrer (juste une ligne de nouvelles)']);
-    const el = toast(h('span.crew-up-line', [pic, h('span.crew-up-text', [h('span', `${prefixOf(list[0])}${text}`), mute])]), { timeout: 9000, action: 'Choisir', onAction: () => {
-      if (!shipById(app.state, up[0].id)) return;
+  // Point d'équipage : la scène de l'équipage décoré (une par compagnie), comme celle des navires des concurrents (choix
+  // du propriétaire, 2026-11-29). Une case pour ne plus la montrer ; coupée (case, menu ☰ ou Illustrations), le point
+  // n'est plus qu'une ligne du fil des nouvelles (sim/game.js) et reste dans les notifications importantes.
+  for (const cid of scenes && crewUpsOn() ? new Set(crewUps.map((n) => n.company)) : []) {
+    const list = crewUps.filter((n) => n.company === cid), first = list[0];
+    const names = list.map((n) => shipById(app.state, n.shipId)?.name).filter(Boolean);
+    if (!names.length) continue;
+    const text = names.length === 1 ? first.text : `Les équipages de ${names.join(', ')} ont gagné en expérience : une spécialité à choisir pour chacun (fiche du navire → Équipage).`;
+    const mute = h('label.check', { title: 'À réactiver dans le menu ☰ (Points d\'équipage).' }, [
+      h('input', { type: 'checkbox', onchange: (e) => setCrewUpsOn(!e.target.checked) }), ' Ne plus montrer ces scènes (juste une ligne de nouvelles)']);
+    playScene('crewxp', { ...sceneOpts(first), content: [h('p', prefixOf(first) + text), mute], buttons: [{ label: 'Choisir la spécialité', value: 'go', kind: 'primary' }] }, async (v) => {
+      if (v !== 'go' || !shipById(app.state, first.shipId)) return false;
       if (cid !== app.ui.activeCompany) switchCompany(cid);
-      app.open('ship', up[0].id, 'equipage');
-      app.focusShip(up[0].id);
-    } });
-    el.classList.add('crew-up');
+      app.open('ship', first.shipId, 'equipage');
+      app.focusShip(first.shipId);
+      return true; // le temps reste arrêté pendant le choix
+    });
   }
   if (app.sceneQueue.length) paused = true; // une scène est ouverte : on n'avance plus
   if (paused) app.speed = 0;

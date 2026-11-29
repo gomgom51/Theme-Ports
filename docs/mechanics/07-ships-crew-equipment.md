@@ -315,7 +315,7 @@ with a spanner between an officer and the captain), 👴 vieux briscards (two be
 colour reads: the skill emoji stay out of running text (🧑‍✈️ still marks the captain's name in the Équipage stat of
 the Appareiller tab, as a small dusk badge).
 
-A point earned by a player's crew shows an animated toast (portrait, medal, star) and a news line item, see
+A point earned by a player's crew plays the `crewxp` scene (optional, ☰ → Affichage) and adds a news line item, see
 [01](01-architecture.md).
 
 Crew XP is lost if the crew is abandoned to kidnappers or poached by the `crew` attack (−1 point).

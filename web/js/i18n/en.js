@@ -59,8 +59,6 @@ export default {
   "Visite guidée": "Guided tour",
   "Navires des concurrents": "Rival ships",
   "Points d'équipage": "Crew points",
-  "animation": "animation",
-  "Ne plus montrer (juste une ligne de nouvelles)": "Don't show again (just a news line)",
   "À réactiver dans le menu ☰ (Points d'équipage).": "Turn back on in the ☰ menu (Crew points).",
   "scène": "scene",
   "nouvelle": "news line",
