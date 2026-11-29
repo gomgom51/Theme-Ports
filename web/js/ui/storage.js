@@ -11,6 +11,7 @@ export const KEYS = {
   rivalScenes: 'pda-rival-scenes', // ui/scenes.js (scène des navires des concurrents, ou une ligne de nouvelles)
   shipStyle: 'pda-ship-style', // ui/pixelship.js (fin ou gros pixels)
   panelWidth: 'pda-panel-w', // ui/panelsize.js
+  panelRoomWidth: 'pda-panel-room-w', // ui/panelsize.js (largeur du Bureau)
   oppsCollapsed: 'pda-opps-collapsed', // ui/opps.js
   guideDone: 'pda-guide-done', // ui/guide.js
   speed: 'port-dattache-speed', // main.js (vitesse par défaut)
