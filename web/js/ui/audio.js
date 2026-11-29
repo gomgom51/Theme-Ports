@@ -45,7 +45,7 @@ const MOOD_FALLBACK = { blacklistb: 'blacklist' };
 // Sons enregistrés (prioritaires sur les versions synthétisées quand ils existent).
 const SAMPLES = {
   fuel: 'sons/pompe.mp3', cash: 'sons/caisse.mp3', bell: 'sons/cloche.mp3', tick: 'sons/tic-tac.mp3', nofuel: 'sons/tasse-vide.mp3',
-  // Confiance : deux battements de cœur quand elle monte, une porte qui claque quand elle baisse.
+  // Confiance : deux battements de cœur quand elle monte, deux pizzicati de violoncelle qui retombent quand elle baisse.
   // Vertu : harpe qui monte / qui retombe.
   trustUp: 'sons/confiance-plus.mp3', trustDown: 'sons/confiance-moins.mp3', virtueUp: 'sons/vertu-plus.mp3', virtueDown: 'sons/vertu-moins.mp3',
   // Une affaire en or paraît pour la première fois sur la fiche d'un navire : une pluie de pièces.
@@ -352,7 +352,7 @@ export class AudioManager {
       if (!this.playSample('cash', { gain: 0.8 })) S.cashRegister(c, out, t, { gain: 0.42 });
     } else if (name === 'trustUp' || name === 'trustDown' || name === 'virtueUp' || name === 'virtueDown') {
       // Confiance et vertu : fichiers de SAMPLES (sons/confiance-plus.mp3…) ; synthèse si l'un manque.
-      if (!this.playSample(name, { gain: name === 'trustUp' ? 0.6 : 0.5, fadeOut: 0.3 })) S.standingCue(c, out, t, { kind: name.startsWith('trust') ? 'trust' : 'virtue', up: name.endsWith('Up') });
+      if (!this.playSample(name, { gain: { trustUp: 0.6, trustDown: 0.8 }[name] ?? 0.5, fadeOut: 0.3 })) S.standingCue(c, out, t, { kind: name.startsWith('trust') ? 'trust' : 'virtue', up: name.endsWith('Up') });
     } else if (name === 'stamp') {
       // Une boîte de dialogue est pressée sur la carte : arg = délai (s) jusqu'au contact.
       S.stamp(c, out, t + (arg || 0), { gain: 0.22 });
