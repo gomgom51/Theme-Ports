@@ -301,7 +301,7 @@ auto-assigns by ship family (`aiPriority`) and never takes Vieux briscards.
 Crew XP is lost if the crew is abandoned to kidnappers or poached by the `crew` attack (−1 point).
 `loseBriscardPoint(ship)`: −1 Vieux briscards rank and XP back one step (to earn again at sea); used when the player
 takes control back from the captain's choice (automation).
-Fully trained crews feed the "École de la mer" deed and "Les loups de mer" record.
+Fully trained crews feed the "École de la mer" deed.
 
 ## Equipment (`data/equipment.js`, installed at a yard)
 

@@ -23,7 +23,7 @@ import { canProspect, startProspect, PROSPECT } from './prospect.js';
 import { darkPort, darkCapable } from './dark.js';
 import { closedPort } from './shadow.js';
 import { shipDwt, sealedTransponder, genNow, tankOf, electricRange, optionOpen } from './tech.js';
-import { styleOf, AI_STYLE_NEUTRAL } from '../data/aistyles.js';
+import { styleOf, aiMisses, AI_STYLE_NEUTRAL, AI_LATE_DAYS } from '../data/aistyles.js';
 
 const D = HOURS_PER_DAY;
 // Tempérament : bâtisseur (records), vertueux (hauts faits, réputation), conquérant (rachats, coups),
@@ -49,6 +49,7 @@ function noisy(rng, value, skill) {
 
 // Visite du chantier d'un navire libre (fenêtre ouverte) : vrai si le navire est occupé, parti ou vendu.
 function aiSurvey(state, ctx, ship, company) {
+  if (ship.aiRetire && !surveyLate(state, ship)) return false; // remplacé par un neuf : vendu à sa livraison, pas de visite payée pour rien
   const T = SHIP_TYPES[ship.type];
   if (refitDue(ship) && shipsOf(state, company.id).length > 1) {
     const est = surveyEstimate(state, ship);
@@ -173,7 +174,7 @@ export function aiShipIdle(state, ctx, rng, ship) {
     tradeBudget: company.ai?.noTrade ? 0 : (company.cash - reserve) * S.trade,
     finance: S.finance,
   });
-  const best = options[0];
+  const best = options[1]?.profit > 0 && aiMisses(state, rng) ? options[1] : options[0]; // raté (difficulté) : le deuxième meilleur fret
   if (best && best.profit > 0) {
     ship.aiIdleSince = null;
     if (best.kind === 'contract') {
@@ -518,8 +519,14 @@ function aiNewBuild(state, rng, company, ships, { atCap, avgFreight, prudent, va
   if (atCap) {
     const age = virtuous ? Math.min(S.renewAge ?? Infinity, R.virtuousAge) : S.renewAge;
     if (age == null) return false;
-    old = ships.filter((sh) => !sh.aiRetire && sh.status !== 'laidup').sort((a, b) => a.builtT - b.builtT)[0];
-    if (!old || eco.ageYears(state, old) < age) return false;
+    // Le plus vieux navire à l'âge de son remplacement, ou qui l'aura avant sa visite du chantier (fenêtre ouverte) :
+    // remplacé tout de suite plutôt que de payer une visite pour un navire vendu peu après.
+    const due = (sh) => { const a = eco.ageYears(state, sh); return a >= age || (surveyOpen(state, sh) && !surveyLate(state, sh) && a + (sh.surveyDue - state.t) / (365 * D) >= age); };
+    old = ships.filter((sh) => !sh.aiRetire && sh.status !== 'laidup' && due(sh)).sort((a, b) => a.builtT - b.builtT)[0];
+    if (!old) return false;
+    // Raté (difficulté), tiré une fois par navire : remplacé AI_LATE_DAYS plus tard (sa visite payée entre-temps).
+    if (old.aiLate == null) old.aiLate = aiMisses(state, rng) ? state.t + AI_LATE_DAYS * D : 0;
+    if (old.aiLate > state.t) return false;
   } else if (ships.length < R.starter || prudent || avgFreight < 0.95 || company.cash < (virtuous ? Math.min(S.newCash, R.virtuousCash) : S.newCash)) return false;
   // Renouveler (ou grandir à crédit, pour un style qui veut du neuf d'abord) : trésorerie et prêt du chantier. Grandir
   // sinon : un navire d'au plus 60 % de la trésorerie, sans emprunt (le neuf rapporte moins par dollar que l'occasion).

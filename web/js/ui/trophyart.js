@@ -56,24 +56,42 @@ export const TROPHY_ART = {
     </g>
     <circle cx="24" cy="23" r="17.2" fill="none" stroke="#fff4b8" stroke-width=".8" opacity=".7"/>
     <path d="M9 13 a17 17 0 0 1 12 -8" stroke="#fff" stroke-width="1.2" fill="none" opacity=".55" stroke-linecap="round"/>`,
-  // Le mois du siècle : un poids d'autrefois en laiton, gravé « 30 ».
-  mois: (u) => `${plinth(u)}
-    <ellipse cx="24" cy="11" rx="7.5" ry="6" fill="none" stroke="${G(u)}" stroke-width="3"/><ellipse cx="22.6" cy="9.5" rx="4" ry="2.6" fill="none" stroke="#fff4b8" stroke-width=".7" opacity=".7"/>
-    <rect x="20" y="15.5" width="8" height="4" rx="1" fill="${GV(u)}"/>
-    <path d="M14.5 19.5 h19 q2 0 2.4 2 l3.8 25 q.3 2.2 -2 2.2 h-27.4 q-2.3 0 -2 -2.2 l3.8 -25 q.4 -2 2.4 -2 z" fill="${G(u)}"/>
-    <path d="M15.6 22 l-3.4 23.6" stroke="#fff4b8" stroke-width="1.6" opacity=".6" stroke-linecap="round"/>
-    <path d="M10.4 46.6 h27.2" stroke="#7d5410" stroke-width="1" opacity=".7"/>
-    <text x="24" y="40" font-family="Georgia, 'Times New Roman', serif" font-size="13" font-weight="700" text-anchor="middle" fill="#7d5410">30</text>
-    <text x="24" y="39.4" font-family="Georgia, 'Times New Roman', serif" font-size="13" font-weight="700" text-anchor="middle" fill="#fff0a8" opacity=".35">30</text>`,
-  // Le géant du fret : une barre d'haltérophile en or, posée au sol sur ses disques.
-  tonnes: (u) => `${plinth(u)}
-    <ellipse cx="24" cy="49.2" rx="21" ry="1.3" fill="#000" opacity=".22"/>
-    <rect x="1" y="30.4" width="46" height="3.2" rx="1.2" fill="${SV(u)}" stroke="#4a5058" stroke-width=".4"/>
-    <rect x="18" y="31.1" width="12" height="1.8" fill="#9aa3ae"/>
-    ${Array.from({ length: 8 }, (_, k) => `<path d="M${f(18.8 + k * 1.4)} 31.1 l.8 1.8" stroke="#5c6470" stroke-width=".35"/>`).join('')}
-    ${[[4.2, 10.8, 15, 34, 2.2], [10.8, 14.8, 20.5, 23, 1.6], [14.8, 17, 26, 12, 1], [17, 18.4, 29.4, 5.2, .6]].map(([a, b, y, hh, r]) => [a, 48 - b].map((x) => `<rect x="${f(x)}" y="${y}" width="${f(b - a)}" height="${hh}" rx="${r}" fill="${G(u)}" stroke="#7d5410" stroke-width=".6"/><rect x="${f(x + (b - a) * 0.18)}" y="${f(y + 1.4)}" width="${f((b - a) * 0.28)}" height="${f(hh - 2.8)}" rx="${f(r * 0.5)}" fill="#fff4b8" opacity=".5"/>`).join('')).join('')}
-    <path d="M7.5 17 v30 M40.5 17 v30" stroke="#7d5410" stroke-width=".5" opacity=".6"/>
-    <path d="M5.8 17.6 a3 3 0 0 1 3 -1.8" stroke="#fff" stroke-width=".9" fill="none" opacity=".6" stroke-linecap="round"/>`,
+  // L'ami des villes : la clé de la ville, sa couronne murale ciselée dans l'anneau, un ruban bleu canard noué au cou,
+  // dressée sur une coupelle de laiton.
+  villes: (u) => `${plinth(u)}
+    <rect x="21.6" y="43" width="4.8" height="6.4" fill="${GV(u)}"/><ellipse cx="24" cy="49" rx="5.4" ry="1.4" fill="${G(u)}"/>
+    <path d="M17.4 41.2 q6.6 3.6 13.2 0 l-1 2.4 q-5.6 2.4 -11.2 0 z" fill="${G(u)}" stroke="#7d5410" stroke-width=".4"/>
+    <rect x="22.6" y="19" width="2.8" height="22.6" rx=".6" fill="${GV(u)}"/><rect x="23.1" y="19" width=".8" height="22" fill="#fff4b8" opacity=".7"/>
+    <path d="M25.4 32.4 h5.6 v2 h-1.6 v1.6 h1.6 v2.2 h-2.4 v1.6 h2.4 v1.8 h-5.6 z" fill="${G(u)}" stroke="#7d5410" stroke-width=".4"/>
+    <rect x="21.2" y="29.6" width="5.6" height="1.8" rx=".6" fill="${G(u)}" stroke="#7d5410" stroke-width=".3"/>
+    ${[[24 - 6.7, 4.3], [24 + 6.7, 4.3], [24 - 6.7, 17.7], [24 + 6.7, 17.7]].map(([x, y]) => `<circle cx="${f(x)}" cy="${y}" r="2.1" fill="${G(u)}" stroke="#7d5410" stroke-width=".35"/><circle cx="${f(x - 0.6)}" cy="${f(y - 0.6)}" r=".6" fill="#fff4b8" opacity=".8"/>`).join('')}
+    <circle cx="24" cy="1.8" r="1.5" fill="${G(u)}" stroke="#7d5410" stroke-width=".3"/>
+    <circle cx="24" cy="11" r="8.6" fill="${G(u)}" stroke="#7d5410" stroke-width=".5"/>
+    <circle cx="24" cy="11" r="6.3" fill="#1f3a6e" stroke="#7d5410" stroke-width=".5"/>
+    <path d="M19.4 15.2 v-4.6 h1 v-1 h1 v1 h.6 v-1 h1 v1 h.4 v-2.4 h1 v-1 h1 v1 h1 v-1 h1 v1 h.4 v2.4 h.6 v-1 h1 v1 h1 v-1 h1 v1 h.4 v4.6 z" fill="${G(u)}"/>
+    <path d="M23.2 15.2 v-2 a.8 .8 0 0 1 1.6 0 v2 z" fill="#1f3a6e"/>
+    <rect x="19.4" y="15.2" width="9.2" height=".9" fill="${GV(u)}"/>
+    <path d="M17.6 8.2 a6.6 6.6 0 0 1 5 -3.6" stroke="#fff4b8" stroke-width="1" fill="none" opacity=".8" stroke-linecap="round"/>
+    <path d="M24 22 q-5 -4.6 -7.4 -2.4 q-1.2 2 1.4 3.2 q3 1 6 -.8 z" fill="#1f7f86" stroke="#0f4f54" stroke-width=".4"/>
+    <path d="M24 22 q5 -4.6 7.4 -2.4 q1.2 2 -1.4 3.2 q-3 1 -6 -.8 z" fill="#1f7f86" stroke="#0f4f54" stroke-width=".4"/>
+    <path d="M23.4 22.4 l-3.4 6.2 l1.6 -.7 l.6 1.5 l2.2 -6.6 z M24.6 22.4 l3.2 5.8 l-1.7 -.5 l-.5 1.5 l-2 -6.4 z" fill="#1f7f86" stroke="#0f4f54" stroke-width=".35"/>
+    <path d="M18.2 20.6 q2 -.8 4.6 .8" stroke="#7fd0d4" stroke-width=".6" fill="none" opacity=".7"/>
+    <rect x="22.8" y="20.8" width="2.4" height="2.4" rx=".7" fill="#16666c" stroke="#0f4f54" stroke-width=".35"/>`,
+  // Le coup de l'année : un connaissement en or roulé, scellé de cire, sur une pile de pièces.
+  coup: (u) => `${plinth(u)}
+    ${[0, 1, 2, 3].map((k) => { const y = 46.6 - k * 2.3, x = 24 + [0.3, -0.6, 0.7, -0.2][k]; return `<rect x="${f(x - 9)}" y="${f(y)}" width="18" height="2.2" fill="#b07c18"/>${Array.from({ length: 9 }, (_, i) => `<rect x="${f(x - 8.4 + i * 2)}" y="${f(y + 0.3)}" width=".5" height="1.6" fill="#7d5410" opacity=".55"/>`).join('')}<ellipse cx="${f(x)}" cy="${f(y)}" rx="9" ry="2.2" fill="${G(u)}" stroke="#7d5410" stroke-width=".4"/><ellipse cx="${f(x)}" cy="${f(y)}" rx="6.4" ry="1.4" fill="none" stroke="#7d5410" stroke-width=".3" opacity=".6"/>`; }).join('')}
+    <path d="M16 8.6 h16 v26 h-16 z" fill="${GV(u)}" stroke="#7d5410" stroke-width=".45"/>
+    <path d="M17 9.6 v24" stroke="#fff4b8" stroke-width="1.1" opacity=".55"/>
+    <path d="M19.4 14.6 q4.6 1.4 9.2 0 l-.9 1.8 h-7.4 z" fill="#7d5410" opacity=".75"/><path d="M21.4 14.6 v-2.4 h3.2 v2.4 M25.4 13.6 v-2.6" stroke="#7d5410" stroke-width=".55" fill="none" opacity=".75"/>
+    ${[18.6, 20.6, 22.6, 24.6, 26.6, 28.6].map((y, k) => `<rect x="18.6" y="${y}" width="${[10.8, 8.4, 10.8, 6.6, 10.8, 7.8][k]}" height=".55" fill="#7d5410" opacity=".55"/>`).join('')}
+    <rect x="24.4" y="30.4" width="5" height=".55" fill="#7d5410" opacity=".55"/><path d="M18.6 31.6 q1.4 -1.6 2.6 0 t2.6 0" stroke="#7d5410" stroke-width=".45" fill="none" opacity=".7"/>
+    <rect x="14" y="5" width="20" height="4.4" rx="2.2" fill="${G(u)}" stroke="#7d5410" stroke-width=".45"/><rect x="15" y="5.7" width="18" height="1" rx=".5" fill="#fff4b8" opacity=".7"/>
+    <circle cx="14.2" cy="7.2" r="2.2" fill="${GV(u)}" stroke="#7d5410" stroke-width=".4"/><circle cx="14.2" cy="7.2" r=".9" fill="none" stroke="#7d5410" stroke-width=".35"/>
+    <circle cx="33.8" cy="7.2" r="2.2" fill="${GV(u)}" stroke="#7d5410" stroke-width=".4"/><circle cx="33.8" cy="7.2" r=".9" fill="none" stroke="#7d5410" stroke-width=".35"/>
+    <rect x="14" y="34" width="20" height="3.8" rx="1.9" fill="${G(u)}" stroke="#7d5410" stroke-width=".45"/>
+    <path d="M28.2 36.4 l1.6 4.8 M30.4 36.4 l.4 4.6" stroke="#1f3a6e" stroke-width="1" stroke-linecap="round"/>
+    <circle cx="30.6" cy="42.2" r="3.3" fill="#2a4f8f" stroke="#142a52" stroke-width=".5"/><circle cx="30" cy="41.6" r="1.4" fill="#4f78bd" opacity=".55"/>
+    <path d="M30.6 40.2 v3.6 M29.4 41 h2.4 M28.9 42.6 q1.7 1.9 3.4 0" stroke="#e9c75a" stroke-width=".55" fill="none" stroke-linecap="round"/>`,
   // Réglé comme une horloge : une montre de gousset ouvragée, sur des branches de laurier.
   ponctuel: (u) => `${plinth(u)}
     <path d="M24 49 v-9" stroke="${GV(u)}" stroke-width="3"/>
@@ -86,23 +104,28 @@ export const TROPHY_ART = {
     <path d="M24 24 L24 16" stroke="#1d1d1d" stroke-width="1.4" stroke-linecap="round"/><path d="M24 24 L30 27.5" stroke="#1d1d1d" stroke-width="1.1" stroke-linecap="round"/>
     <path d="M24 26 L24 14.5" stroke="#c4362c" stroke-width=".5"/><circle cx="24" cy="24" r="1.1" fill="#1d1d1d"/>
     <path d="M15.5 17 a11 11 0 0 1 9 -4.6" stroke="#fff" stroke-width="1.6" fill="none" opacity=".6" stroke-linecap="round"/>`,
-  // Les loups de mer : une casquette de capitaine en or à visière bleu marine, insigne à l'ancre, sur un coussin de velours.
-  equipages: (u) => `${plinth(u)}
-    <ellipse cx="24" cy="46" rx="15" ry="4.6" fill="#8c1f2a"/><ellipse cx="24" cy="44.6" rx="14" ry="3.6" fill="#b5303e"/>
-    <path d="M10 46 l-1.6 3 M38 46 l1.6 3" stroke="${G(u)}" stroke-width="1.2"/><circle cx="8.2" cy="49.4" r="1" fill="${G(u)}"/><circle cx="39.8" cy="49.4" r="1" fill="${G(u)}"/>
-    <path d="M6 22 q18 -14 36 0 q-2 6 -6 8 h-24 q-4 -2 -6 -8 z" fill="${G(u)}"/>
-    <path d="M9 21 q15 -10 30 0" stroke="#fff4b8" stroke-width="1.2" fill="none" opacity=".7"/>
-    <path d="M11.2 35.2 Q24 40.2 36.8 35.2 Q38 43.4 24 45 Q10 43.4 11.2 35.2 Z" fill="#1f3a6e" stroke="#0e1f3f" stroke-width=".5"/>
-    <path d="M13.4 40.4 Q24 44.6 34.6 40.4" stroke="#5f82c0" stroke-width="1.1" fill="none" opacity=".7" stroke-linecap="round"/>
-    <path d="M11.6 36.6 Q24 41.6 36.4 36.6" stroke="#0e1f3f" stroke-width=".9" fill="none" opacity=".55"/>
-    ${Array.from({ length: 7 }, (_, k) => { const t = (k + 0.5) / 7, x = (1 - t) ** 2 * 14 + 2 * (1 - t) * t * 24 + t * t * 34, y = (1 - t) ** 2 * 39.4 + 2 * (1 - t) * t * 44 + t * t * 39.4, a = Math.atan2(2 * (1 - t) * (44 - 39.4) + 2 * t * (39.4 - 44), 2 * (1 - t) * 10 + 2 * t * 10) * 180 / Math.PI; return `<ellipse cx="${f(x)}" cy="${f(y)}" rx="1.45" ry=".72" transform="rotate(${f(a + (k % 2 ? 22 : -22))} ${f(x)} ${f(y)})" fill="#f3c94a" stroke="#9a6e14" stroke-width=".2"/>`; }).join('')}
-    <path d="M12 29 H36 V35.4 Q24 40 12 35.4 Z" fill="#5c3e0c"/><rect x="12" y="29" width="24" height="1.2" fill="#e2b23a"/>
-    <path d="M12 35.1 Q24 39.7 36 35.1" stroke="#e2b23a" stroke-width="1.2" fill="none"/>
-    <path d="M12.8 33 Q24 35.8 35.2 33" stroke="#f3c94a" stroke-width=".9" fill="none"/><path d="M12.8 33.6 Q24 36.4 35.2 33.6" stroke="#c9921f" stroke-width=".5" fill="none"/>
-    <circle cx="12.9" cy="33.2" r="1.1" fill="${G(u)}" stroke="#7d5410" stroke-width=".3"/><circle cx="35.1" cy="33.2" r="1.1" fill="${G(u)}" stroke="#7d5410" stroke-width=".3"/>
-    <circle cx="24" cy="25" r="5.2" fill="#5c3e0c"/><circle cx="24" cy="25" r="4.6" fill="none" stroke="#f3c94a" stroke-width=".7"/>
-    <path d="M24 21.6 v7 M21.6 23.2 h4.8 M21 26.4 q3 3.2 6 0" stroke="#fff0a8" stroke-width=".9" fill="none" stroke-linecap="round"/><circle cx="24" cy="21.2" r=".8" fill="none" stroke="#fff0a8" stroke-width=".6"/>
-    <path d="M17 27 q-2 -3 0 -6 M31 27 q2 -3 0 -6" stroke="#7da24a" stroke-width="1.1" fill="none"/>`,
+  // Le brise-glace : un brise-glace en or vu de profil, l'étrave montée sur la banquise qu'il fend, la poupe dans l'eau libre.
+  glace: (u) => `${plinth(u)}
+    <rect x="3" y="42.4" width="42" height="6.8" rx="1" fill="#1d4a72"/>
+    <path d="M5 44.4 q3 -.8 6 0 M8 46.8 q3 -.8 6 0" stroke="#7fb3d6" stroke-width=".5" fill="none" opacity=".7"/>
+    <path d="M21 49.2 L21 43.2 L25 40.8 L45 37.4 L45 49.2 Z" fill="#cfe9f8" stroke="#5f8fb0" stroke-width=".5"/>
+    <path d="M21 43.2 L25 40.8 L45 37.4 L45 38.8 L25.4 42.2 L21 44.6 Z" fill="#f6fcff"/>
+    <path d="M36.4 39.6 l-2.6 4.4 l1.2 2.6 M36.4 39.6 l3.4 3.6 l-.6 3.4 M36.4 39.6 l-6 2.2" stroke="#7fb3d6" stroke-width=".55" fill="none"/>
+    <path d="M9 43.2 l3 -.8 l2.4 .6 l-1 1 l-3.6 .2 z M15.6 43.4 l2.4 -.4 l1.4 .7 l-2 .6 z" fill="#e6f4fc" stroke="#7fb3d6" stroke-width=".3"/>
+    <g transform="translate(0 2) rotate(-9 10 41)">
+      <path d="M5 30.4 L38 28.6 Q41.2 28.6 42.6 30.6 L37.6 40.4 Q36.6 41.8 34 41.8 L8.2 41.8 Q6 41.8 5.6 39.8 Z" fill="${G(u)}" stroke="#5c3e0c" stroke-width=".55" stroke-linejoin="round"/>
+      <path d="M5.9 37.4 L39.4 36.6 L37.6 40.4 Q36.6 41.8 34 41.8 L8.2 41.8 Q6 41.8 5.6 39.8 Z" fill="#8c6014"/>
+      <path d="M6 32 L38.6 30.2" stroke="#fff4b8" stroke-width=".8" opacity=".7"/><path d="M5.8 34.6 L40.6 33.2" stroke="#7d5410" stroke-width=".45" opacity=".6"/>
+      <circle cx="37.6" cy="31.8" r=".7" fill="#3a2a10"/>
+      <rect x="8" y="22" width="4.4" height="7.6" fill="${GV(u)}" stroke="#5c3e0c" stroke-width=".4"/><rect x="8" y="22" width="4.4" height="1.8" fill="#1f3a6e"/>
+      <rect x="14" y="21" width="13" height="8.4" fill="#f6f2e6" stroke="#0b1624" stroke-width=".45"/>
+      <rect x="15.6" y="16.8" width="10" height="4.4" fill="#f6f2e6" stroke="#0b1624" stroke-width=".45"/><rect x="14.6" y="16.8" width="12" height="1" fill="#1f3a6e"/>
+      ${[16.6, 18.6, 20.6, 22.6, 24.4].map((x) => `<rect x="${x}" y="18.6" width="1.2" height="1.2" fill="#1d3550"/>`).join('')}
+      ${[15.4, 17.6, 19.8, 22, 24.2].map((x) => `<rect x="${x}" y="23.2" width="1.3" height="1.2" fill="#1d3550"/><rect x="${x}" y="26" width="1.3" height="1.2" fill="#1d3550"/>`).join('')}
+      <path d="M21 16.8 V9.4 M18.6 11.6 h4.8" stroke="#3a2a10" stroke-width=".6"/><ellipse cx="21" cy="9.2" rx="1.8" ry=".6" fill="${G(u)}" stroke="#5c3e0c" stroke-width=".3"/>
+    </g>
+    <path d="M33.6 39.4 q1.6 -2.6 3.2 -1.4 q1 -2 2.6 -.4 q1.6 -.6 1.4 1.4 z" fill="#ffffff" opacity=".95"/>
+    <path d="M6 43.6 q2 -1.4 4 -.4" stroke="#ffffff" stroke-width=".8" fill="none" opacity=".85" stroke-linecap="round"/>`,
   // Tout ce qui flotte : un atome doré, son noyau et ses électrons.
   produits: (u) => `${plinth(u)}
     <path d="M24 49 v-10" stroke="${GV(u)}" stroke-width="2.4"/><ellipse cx="24" cy="49" rx="5" ry="1.4" fill="${G(u)}"/>

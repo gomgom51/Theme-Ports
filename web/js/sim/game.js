@@ -23,7 +23,7 @@ import { heldOnArrival, plotsDaily, aiPlots, hireLawyer } from './plots.js';
 import { rollIncident, incidentText, sinkChance, hullInsurance, inspection, hullCheck, certCheck, SLOW_BELOW, STORM_SINK_BELOW } from './incidents.js';
 import { surveyQuote, surveyEstimate } from './survey.js';
 import { spill, isPolluting } from './pollution.js';
-import { taintShip, checkSanctions, contrabandOnArrival, refreshOffers } from './shady.js';
+import { taintShip, checkSanctions, contrabandOnArrival, refreshOffers, isEmbargoed } from './shady.js';
 import { equipMod, equipUpkeep, burnMod } from './equipment.js';
 import { piracyHour } from './piracy.js';
 import { tradeDaily, loansDaily, eventOpps } from './trade.js';
@@ -36,7 +36,7 @@ import { speedMod, autoFuel, selfRepairDaily, genNow, stepOf, sealedTransponder,
 import { WARRANTY_DAYS, ELECTRIC, TECH_TRUST, TECH_START } from '../data/tech.js';
 import { iceDaily, isSeasonal, iceOpen, escortFee, forecastText } from './ice.js';
 import { darkOnArrival, darkDaily, maybeDarkOffer, darkPort, charityDelivered } from './dark.js';
-import { honoursDaily, onDelivered, onStain, onEliminated, onAid } from './honours.js';
+import { honoursDaily, onDelivered, onStain, onEliminated, onAid, onVoyageProfit, onIceTrip } from './honours.js';
 import { levelsDaily, victoryDaily } from './victory.js';
 import { takeoverDaily, aiTakeover } from './takeover.js';
 import { shadowDaily } from './shadow.js';
@@ -475,7 +475,10 @@ function arrive(state, ctx, ship, notes, rng) {
   // Avitaillement automatique (navires de 2030 et après, sim/tech.js) : le plein à chaque escale, sans y penser.
   if (autoFuel(ship)) act.buyFuel(state, ship.id, tankOf(ship)); // sans borne (électrique, petit port) : rien
   const tr = lastTrip(state, ship);
-  if (tr && tr.d1 == null) tr.d1 = state.t;
+  if (tr && tr.d1 == null) {
+    tr.d1 = state.t;
+    if (tr.kind !== 'lest' && tr.kind !== 'noir' && (isSeasonal(tr.from) || isSeasonal(tr.to))) onIceTrip(company); // record « Le brise-glace »
+  }
   if (!company.portsServed.includes(to)) { company.portsServed.push(to); changeTrust(company, 0.5 * (1 - standing(company).confidence / 110), 'nouveaux ports'); } // dégressif, comme les autres gains
   shipLog(state, ship, `Arrivée à ${portName(to)}`);
   // Port saisonnier déjà pris par les glaces : un brise-glace escorte le navire jusqu'au quai.
@@ -603,7 +606,10 @@ function deliverContract(state, ship, rng, notes) {
   const pay = c.pay * (1 - penalty) * (1 - Math.min(0.85, damage * 1.15));
   shipBook(state, ship, pay, 'fret'); // fret facturé (l'encaissement passe par le client)
   const st = shipTrack(state, ship), tr = lastTrip(state, ship);
-  if (tr && tr.rev == null) tr.rev = Math.round(pay);
+  if (tr && tr.rev == null) {
+    tr.rev = Math.round(pay);
+    if (!c.charity && !isEmbargoed(c.from) && !isEmbargoed(c.to)) onVoyageProfit(company, tr.rev - (tr.cost || 0));
+  }
   if (penalty > 0) st.late++; else st.onTime++;
   company.delivered++;
   company.rel.d += 1; // fiabilité face au marché (sim/core.js, TRUST)

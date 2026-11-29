@@ -286,6 +286,7 @@ export function createShip(state, rng, owner, typeId, { port, age = 0, condition
     lotBuy: null, // lot soldé à acheter à l'arrivée (sim/trade.js)
     surveyDue: firstSurveyDue(state.t, builtT, grace), fakeCert: null, // visite du chantier (sim/survey.js), certificat de complaisance
     aiRetire: null, // IA : commande du navire neuf qui le remplace (vendu à sa livraison, sim/ai.js)
+    aiLate: null, // IA : tirage du raté de renouvellement (null : pas encore ; 0 : à l'heure ; sinon remplacé à partir de cette date)
   };
   // Équipement livré avec le navire (petits cargos : transpondeur « discret »), coupé à la livraison.
   if (T.stock) { ship.equipment = [...T.stock]; ship.equipOff = [...T.stock]; }

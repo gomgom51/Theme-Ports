@@ -15,9 +15,7 @@ import { HOURS_PER_DAY } from './util.js';
 import { news, changeReputation, changeVirtue, standing, shipsOf, STANDING } from './core.js';
 import { pointsEarned, XP_STEPS } from './crew.js';
 import { MAX_LOYALTY } from './clients.js';
-import { money, num, num1 } from './format.js';
-
-const megatonnes = (v) => `${num1(v / 1e6)} Mt`;
+import { money, num, num1, pctOf } from './format.js';
 
 const D = HOURS_PER_DAY;
 const YEAR = 365 * D;
@@ -26,6 +24,7 @@ const YEAR = 365 * D;
 export const FAMILIES = [...new Set(Object.values(SHIP_TYPES).map((T) => T.holds[0]))];
 export const LEGAL_GOODS = MARKET_GOODS; // sans les marchandises d'avenir (contrats des navires récents)
 export const DARK_COUNTRIES = Object.keys(EMBARGOED);
+const ICE_PORTS = PORT_IDS.filter((p) => PORTS[p].ice); // ports saisonniers (Le brise-glace)
 
 // Réglages (équilibrage : une victoire difficile mais atteignable vers dix ans).
 export const HONOURS = {
@@ -34,17 +33,21 @@ export const HONOURS = {
   cleanDays: 540, cleanShips: 12, cleanDeliveries: 150,
   handsYears: 8,
   seasYears: 4, seasDeliveries: 100, // des années sans transporter de cargaison polluante (avec de l'activité)
-  armada: 26, month: 1.4e6, tons: 55e6, streak: 320, crew: 130, families: 7, goods: 15,
+  armada: 26, streak: 320, families: 7, goods: 15,
+  // L'ami des villes, Le coup de l'année, Le brise-glace (proposés au propriétaire le 2026-11-29, mesurés sur 16 parties
+  // entre IA : 7 gagnées, médiane 9,7 ans, légende 5, réputation 2).
+  cities: 20, cityShare: 0.25, coup: 20e6, ice: 30,
   dark: 30, parcels: 60, embargo: 300e6, hostile: 25, eliminated: 2,
 };
 
 // Compteurs de la compagnie (créés à la demande, anciennes sauvegardes comprises).
 export function hon(company) {
   return (company.hon ??= {
-    tons: 0, tonsLog: [], streak: 0, goods: {}, aid: 0, denounced: 0, repelled: 0,
+    tons: 0, streak: 0, goods: {}, aid: 0, denounced: 0, repelled: 0,
     lastPolluting: 0, seasDeliveries: 0, cleanSince: 0, cleanDeliveries: 0, lastDirty: 0,
     darkDone: 0, darkFrom: {}, parcels: 0, embargoValue: 0, hostile: 0, eliminated: 0,
-    best: { fleet: 0, month: 0, streak: 0, crew: 0 }, deeds: {},
+    cities: 0, bestTrip: 0, iceTrips: 0, // appels d'offres remportés, meilleur bénéfice d'un voyage, voyages chargés des glaces
+    best: { fleet: 0, streak: 0, crew: 0 }, deeds: {},
   });
 }
 export const deedCount = (company) => Object.keys(company.hon?.deeds || {}).length;
@@ -53,7 +56,6 @@ export const deedCount = (company) => Object.keys(company.hon?.deeds || {}).leng
 export function onDelivered(state, company, { qty, good, late }) {
   const H = hon(company);
   H.tons += qty;
-  H.tonsLog.push([state.t, qty]);
   H.goods[good] = true;
   if (late) { H.streak = 0; onStain(state, company); } else { H.streak++; H.cleanDeliveries++; }
   H.best.streak = Math.max(H.best.streak, H.streak);
@@ -62,7 +64,6 @@ export function onDelivered(state, company, { qty, good, late }) {
 export function onTradeSale(state, company, { qty, good, value, embargo }) {
   const H = hon(company);
   H.tons += qty;
-  H.tonsLog.push([state.t, qty]);
   H.goods[good] = true;
   if (embargo) H.embargoValue += value;
   seasCount(state, H, good);
@@ -78,6 +79,12 @@ export function onStain(state, company) { const H = hon(company); H.cleanSince =
 // Un geste gris ou noir : commerce sous embargo, colis discret, affaire noire, coup bas.
 export function onDirty(state, company) { hon(company).lastDirty = state.t; }
 export function onAid(company) { hon(company).aid++; }
+// L'ami des villes : un appel d'offres clos ou échu revient à la compagnie qui y a livré le plus (sim/trade.js).
+export function onTenderWon(company) { hon(company).cities++; }
+// Le coup de l'année : bénéfice d'un voyage chargé, livré ou vendu (ni affaire noire, ni aide, ni pays sous embargo).
+export function onVoyageProfit(company, profit) { const H = hon(company); H.bestTrip = Math.max(H.bestTrip, Math.round(profit)); }
+// Le brise-glace : un voyage chargé vers ou depuis un port des glaces, arrivé à bon port.
+export function onIceTrip(company) { hon(company).iceTrips++; }
 export function onDenounce(company) { hon(company).denounced++; }
 export function onRepelled(company) { hon(company).repelled++; }
 export function onSpill(state, company) { onStain(state, company); hon(company).lastSpill = state.t; }
@@ -159,10 +166,10 @@ export const DEED_IDS = Object.keys(DEEDS);
 // missing : ce qui manque encore à la compagnie (liste affichée, pour ne pas avoir à s'en souvenir).
 export const RECORDS = {
   armada: { name: 'L\'Armada', text: 'La plus grande flotte jamais réunie', unit: 'navires', min: () => HONOURS.armada, value: (s, c) => hon(c).best.fleet, fmt: (v) => `${v} navires` },
-  mois: { name: 'Le mois du siècle', text: 'Le plus de tonnes livrées en trente jours', min: () => HONOURS.month, value: (s, c) => hon(c).best.month, fmt: megatonnes },
-  tonnes: { name: 'Le géant du fret', text: 'Le plus de tonnes livrées depuis la création', min: () => HONOURS.tons, value: (s, c) => hon(c).tons, fmt: megatonnes },
+  villes: { name: 'L\'ami des villes', get text() { return `Le plus d'appels d'offres remportés : chacun revient à la compagnie qui y a livré le plus, au moins ${pctOf(HONOURS.cityShare)} de la quantité demandée`; }, min: () => HONOURS.cities, value: (s, c) => hon(c).cities, fmt: (v) => `${v} appels d'offres` },
+  coup: { name: 'Le coup de l\'année', text: 'Le plus gros bénéfice sur un seul voyage : fret ou marge du négoce, moins carburant, ports, canaux et brise-glace (ni affaire noire, ni aide d\'urgence, ni pays sous embargo)', min: () => HONOURS.coup, value: (s, c) => hon(c).bestTrip, fmt: money },
   ponctuel: { name: 'Réglé comme une horloge', text: 'La plus longue série de livraisons à l\'heure', min: () => HONOURS.streak, value: (s, c) => hon(c).best.streak, fmt: (v) => `${num(v)} livraisons` },
-  equipages: { name: 'Les loups de mer', text: 'Le plus d\'expérience d\'équipage réunie dans une flotte', min: () => HONOURS.crew, value: (s, c) => hon(c).best.crew, fmt: (v) => `${num(v)} points` },
+  glace: { name: 'Le brise-glace', get text() { return `Le plus de voyages chargés vers ou depuis un port des glaces (${ICE_PORTS.map((p) => PORTS[p].name).join(', ')})`; }, min: () => HONOURS.ice, value: (s, c) => hon(c).iceTrips, fmt: (v) => `${v} voyages` },
   produits: { missing: (s, c) => LEGAL_GOODS.filter((g) => !hon(c).goods[g]).map((g) => GOODS[g].name),  name: 'Tout ce qui flotte', get text() { return `Avoir transporté ${HONOURS.goods} des ${LEGAL_GOODS.length} marchandises légales`; }, binary: true, min: () => HONOURS.goods, value: (s, c) => LEGAL_GOODS.filter((g) => hon(c).goods[g]).length, fmt: (v) => `${v} / ${LEGAL_GOODS.length} marchandises` },
   ports: { missing: (s, c) => PORT_IDS.filter((p) => !(c.portsServed || []).includes(p)).map((p) => PORTS[p].name).sort((a, b) => a.localeCompare(b, 'fr')),  name: 'Toutes les escales', text: 'Avoir desservi tous les ports du monde', binary: true, min: () => PORT_IDS.length, value: (s, c) => (c.portsServed || []).length, fmt: (v) => `${v} / ${PORT_IDS.length} ports` },
   familles: { missing: (s, c) => { const have = new Set(shipsOf(s, c.id).map((sh) => SHIP_TYPES[sh.type].holds[0])); return FAMILIES.filter((f) => !have.has(f)).map((f) => HOLDS[f] || f); },  name: 'La flotte complète', get text() { return `${HONOURS.families} familles de navires sur les ${FAMILIES.length} en même temps`; }, binary: true, min: () => HONOURS.families, value: (s, c) => new Set(shipsOf(s, c.id).map((sh) => SHIP_TYPES[sh.type].holds[0])).size, fmt: (v) => `${v} / ${FAMILIES.length} familles` },
@@ -180,16 +187,15 @@ export const EVIL_IDS = Object.keys(EVIL);
 
 const book = (state, kind) => (kind === 'evil' ? (state.evil ??= {}) : (state.records ??= {}));
 export const recordHolder = (state, id, kind = 'record') => book(state, kind)[id] || null;
-export const recordsHeld = (state, cid, kind = 'record') => Object.entries(book(state, kind)).filter(([, r]) => r.holder === cid).map(([id]) => id);
+// (seulement les records d'aujourd'hui : une ancienne partie garde ceux qui ont été remplacés, sans qu'ils comptent)
+export const recordsHeld = (state, cid, kind = 'record') => Object.entries(book(state, kind)).filter(([id, r]) => r.holder === cid && (kind === 'evil' ? EVIL : RECORDS)[id]).map(([id]) => id);
 
 // ---------- Chaque jour ----------
 function refreshBest(state, company) {
   const H = hon(company);
   const ships = shipsOf(state, company.id);
   H.best.fleet = Math.max(H.best.fleet, ships.length);
-  H.best.crew = Math.max(H.best.crew, ships.reduce((n, sh) => n + pointsEarned(sh), 0));
-  H.tonsLog = H.tonsLog.filter(([t]) => state.t - t < 30 * D);
-  H.best.month = Math.max(H.best.month, H.tonsLog.reduce((n, [, q]) => n + q, 0));
+  H.best.crew = Math.max(H.best.crew, ships.reduce((n, sh) => n + pointsEarned(sh), 0)); // (générique de fin)
 }
 function say(state, notes, company, kind, text, extra = {}) {
   if (company.human) notes.push({ kind, company: company.id, text, ...extra });

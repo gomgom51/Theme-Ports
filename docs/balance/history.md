@@ -51,3 +51,18 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   The cargo jump comes from the fix that stops AI traders bouncing a cargo between two ports (same code without it:
   cargos 3, bulk 6, liners 7): the bug hid how well trading pays. Owner's call: leave it for later; find which profit
   source carries the cargo ships (plain trade, tenders or bargain lots) during the next test run.
+- Rival misses and new legend records (2026-11-29, owner-approved run; scratch probe, not a repo tool). Misses at 20 %
+  (Normal). AI-only games, 16 seeds × 12 years with legend switched off and record values logged monthly, legend then
+  replayed offline for candidate thresholds. Reputation: 3 rivals reached 100 (all virtuous, 10.3–11.2 years); only one
+  countdown reset in 16 games (a late delivery after 31 days), so pausing the countdown under 95 would have changed one
+  win by two months: the owner's question answered, rule kept. Most leading rivals stall at 99 with 4 deeds: the fifth
+  deed is the real gate. Best values of the new records (top company): city tenders 15 / 33 / 45 at 5 / 8 / 10 years;
+  best single voyage 8.4 / 16.6 / 17.4 M$; laden ice-port voyages 12 / 31 / 41. Thresholds 20 tenders, 20 M$, 30
+  voyages: 7 games won, median 9.7 years, legend 5 (4 builders), reputation 2 (8, 10.1, 4 + 4 on v0.014); the tender and
+  ice values barely move the result between 15–35 and 20–30, the 20 M$ voyage sets the pace (25–30 M$: 9.9 years). Among
+  rivals, which do not chase records, the biggest fleet still holds the tender record in 12 of 16 games and the ice one
+  in 13 (best voyage 8). Strategies over 16 seeds with misses: cargos 7, bulk 6, liners 2, tankers 1 (medians ×51, ×42,
+  ×18, ×19), back under the 60 % line. Where the cargo ships' money comes from: trade is 47 % of their earnings (bulk
+  26 %, tankers 18 %, liners 21 %); of that margin, plain market trading 81 %, city tenders 17 %, bargain lots 2 %;
+  manufactured goods and machines make 73 % of it, and 69 % rides on cargo loans. Cargo sold after a detour (the
+  ping-pong path) loses money (−73 M$ over 16 markets): the fix pays because capital no longer sits on a bouncing cargo.

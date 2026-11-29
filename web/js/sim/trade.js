@@ -20,6 +20,7 @@ import * as eco from './economy.js';
 import { news, portName, companyOf, shipLog, book, loanOwedAt, cargoLoans, netWorth, earnTrust, earnVirtue, VIRTUE_SOURCES, standing } from './core.js';
 import { isSeasonal } from './ice.js';
 import { SHIP_TYPES } from '../data/ships.js';
+import { HONOURS, onTenderWon } from './honours.js';
 import { money, num } from './format.js';
 
 const D = HOURS_PER_DAY;
@@ -111,6 +112,7 @@ function newTender(state, rng, forced = null) {
     return {
       id: state.nextId++, port, good, unit, qty, left: qty, t0: state.t, until: Math.round(state.t + days * D), commits: [],
       why: r.why, thanks: r.thanks, need: !!r.need && isCleanGood(good), thanked: [],
+      by: {}, credited: false, // tonnes livrées par compagnie ; compté pour « L'ami des villes » à la clôture
     };
   }
   return null;
@@ -287,6 +289,15 @@ export function tradeDaily(state, ctx, rng, notes) {
       return s && s.cargo && !s.cargo.contractId && s.cargo.good === t.good && ((s.status === 'sea' && s.voyage.to === t.port) || (s.status === 'port' && s.plan?.to === t.port));
     });
   }
+  // Record « L'ami des villes » : un appel d'offres complet ou échu revient à la compagnie qui y a livré le plus, si
+  // elle en a livré au moins HONOURS.cityShare (à égalité, la première arrivée).
+  for (const t of state.tenders) {
+    if (t.credited || (t.left > 0 && t.until > state.t)) continue;
+    t.credited = true;
+    const top = Object.entries(t.by).reduce((a, e) => (!a || e[1] > a[1] ? e : a), null);
+    const co = top && top[1] >= t.qty * HONOURS.cityShare ? state.companies[top[0]] : null;
+    if (co && !co.bankrupt) onTenderWon(co);
+  }
   // Fin : complet ou échu (gardé quelques jours pour l'affichage, puis oublié).
   state.tenders = state.tenders.filter((t) => state.t - t.until < 5 * D && (t.left > 0 || state.t - (t.closedAt ?? state.t) < 5 * D));
   if (!oppsFull(state) && rng.chance(TENDER.chance)) {
@@ -372,6 +383,7 @@ export function deliverTender(state, ship, share) {
   if (isCleanGood(t.good)) earnVirtue(co, VIRTUE_SOURCES.opportunity, 'affaires propres');
   if (t.need) earnVirtue(co, VIRTUE_SOURCES.tenderNeed, 'villes dans le besoin');
   t.left -= share.qty;
+  t.by[co.id] = (t.by[co.id] || 0) + share.qty;
   t.commits = t.commits.filter((c) => c.shipId !== ship.id);
   if (t.left <= 0) { t.left = 0; t.closedAt = state.t; }
   const text = t.left > 0
