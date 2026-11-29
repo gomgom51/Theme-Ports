@@ -29,7 +29,7 @@ import { attackTags, hostileTag, hostileLine, heldDialog, portServicesLink } fro
 import { isEmbargoed, taintActive, TAINT_DAYS, sanctionPreview } from '../sim/shady.js';
 import { SHADY_PORTS } from '../data/sanctions.js';
 import * as crew from '../sim/crew.js';
-import { briscardCard, destPayInfo } from './intel.js';
+import { briscardCard, destPayInfo, crewPic } from './intel.js';
 import { isSeasonal, iceRisk, forecastText, escortFee, iceClass } from '../sim/ice.js';
 import { darkLines, seizedDialog } from './dark.js';
 import { routeChip } from './route.js';
@@ -722,13 +722,13 @@ async function buyDialog(app, ship, g, q, dests) {
 // Nom du capitaine : proposé dès le premier point gagné (jamais imposé), modifiable à tout moment.
 function captainCard(app, ship) {
   const { state } = app;
-  if (ship.owner !== app.ui.activeCompany) return ship.captainName ? h('p.captain-line', [h('span', '🧑‍✈️ Capitaine '), h('b', { 'data-no-tr': '' }, ship.captainName)]) : null;
+  if (ship.owner !== app.ui.activeCompany) return ship.captainName ? h('p.captain-line', [crewPic('🧑‍✈️'), h('span', 'Capitaine'), h('b', { 'data-no-tr': '' }, ship.captainName)]) : null;
   const rename = async () => {
     const v = await promptBox('Nom du capitaine', ship.captainName || '', `Capitaine du ${ship.name}`);
     if (v) { ship.captainName = v.slice(0, 30); app.refresh(); }
   };
   if (ship.captainName) {
-    return h('p.captain-line', [h('span', '🧑‍✈️ Capitaine '), h('b', { 'data-no-tr': '' }, ship.captainName), ' ',
+    return h('p.captain-line', [crewPic('🧑‍✈️'), h('span', 'Capitaine'), h('b', { 'data-no-tr': '' }, ship.captainName),
       h('button.icon-btn.small', { title: 'Renommer le capitaine', 'aria-label': 'Renommer le capitaine', onclick: rename }, '✎')]);
   }
   if ((ship.xp || 0) < crew.XP_STEPS[0]) return null; // pas encore de premier point : rien à proposer
@@ -737,8 +737,8 @@ function captainCard(app, ship) {
   const input = h('input.input', { maxlength: 30, placeholder: 'Nom du capitaine', 'aria-label': 'Nom du capitaine' });
   const save = () => { const v = input.value.trim(); if (v) { ship.captainName = v; app.refresh(); } };
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') save(); });
-  return h('div.card.captain-card', [h('div.card-main', [
-    h('div.card-title', '🧑‍✈️ Un capitaine qui a fait ses preuves'),
+  return h('div.card.captain-card', [crewPic('🧑‍✈️'), h('div.card-main', [
+    h('div.card-title', 'Un capitaine qui a fait ses preuves'),
     h('div.card-sub', 'Son équipage vient de gagner son premier point d\'expérience : donnez-lui un nom (facultatif, modifiable plus tard).'),
     h('div.captain-form', [input,
       h('button.btn.small', { title: 'Proposer un nom', onclick: () => { input.value = (free.length ? free : CAPTAIN_NAMES)[Math.floor(Math.random() * (free.length || CAPTAIN_NAMES.length))]; input.focus(); } }, '🎲'),
@@ -762,14 +762,14 @@ function crewSkillsTab(app, ship) {
   if (free) box.append(h('p.pos', free === 1 ? 'Un point à attribuer : choisissez une spécialité.' : `${free} points à attribuer : choisissez des spécialités.`));
   box.append(h('div.list', crew.SKILL_IDS.map((id) => {
     const S = crew.SKILLS[id], r = crew.rank(ship, id);
-    return h('div.card', { class: r ? 'owned' : '' }, [
+    return h('div.card', { class: r ? 'owned' : '' }, [crewPic(S.icon),
       h('div.card-main', [
-        h('div.card-title', [`${S.icon} ${S.name}`, gradeEl(r, { max: crew.MAX_RANK, title: `Niveau ${r} sur ${crew.MAX_RANK}` })]),
+        h('div.card-title', [h('span', S.name), gradeEl(r, { max: crew.MAX_RANK, title: `Niveau ${r} sur ${crew.MAX_RANK}` })]),
         h('div.card-sub', S.text),
       ]),
       h('div.card-side', free && r < crew.MAX_RANK ? [h('button.btn.small.primary', { onclick: () => {
         const res = app.act(() => crew.train(state, ship.id, id));
-        if (res?.promoted) app.toast(`🧭 L'équipage du ${ship.name} devient vieux briscards : 4e niveau d'équipage, sans hausse de salaire.`, { kind: 'money', timeout: 6000 });
+        if (res?.promoted) app.toast(`🧔 L'équipage du ${ship.name} devient vieux briscards : 4e niveau d'équipage, sans hausse de salaire.`, { kind: 'money', timeout: 6000 });
       } }, 'Former')] : []),
     ]);
   })));

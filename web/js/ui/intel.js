@@ -3,7 +3,7 @@
 import { GOODS } from '../data/goods.js';
 import { CREW_LEVELS } from '../data/ships.js';
 import { portName } from '../sim/core.js';
-import { rank, MAX_RANK } from '../sim/crew.js';
+import { rank, MAX_RANK, SKILLS } from '../sim/crew.js';
 import { bestOpportunity, tenderLeads, contractOffers } from '../sim/intel.js';
 import { isEmbargoed } from '../sim/shady.js';
 import { h, money, tonnes, date, days } from './dom.js';
@@ -30,6 +30,10 @@ function oppLine(o) {
   return [head, ' ', h('span', what), embargoTag(o.port, o.to) ? ' ' : null, embargoTag(o.port, o.to), ' → ', h('b.pos', money(o.profit, true)), ' ', h('span.muted', `(${money(o.perDay, true)}/j, ${days(o.days)} en tout)`)];
 }
 
+// Portrait d'équipage à contre-jour (tools/icons/crew.mjs), en grand à gauche d'une carte : en ligne, la silhouette
+// ne se lit pas. Cartes des spécialités et du capitaine (onglet Équipage), conseil des vieux briscards.
+export const crewPic = (icon) => h('span.crew-pic', { 'aria-hidden': 'true' }, icon);
+
 // Le conseil des vieux briscards : niveau 1, la meilleure affaire à portée ; niveau 2, les 3 ports d'achat les
 // plus proches pour chaque appel d'offres ; niveau 3, cours à l'arrivée et concurrents déjà en route.
 export function briscardCard(app, ship) {
@@ -40,7 +44,7 @@ export function briscardCard(app, ship) {
   const best = bestOpportunity(state, ctx, ship, { arrival });
   const tab = best?.kind === 'contract' ? 'contrats' : 'negoce';
   const parts = [
-    h('div.card-title', ['🧭 ', h('span', 'Le conseil des vieux briscards'), gradeEl(r, { max: MAX_RANK, title: `Niveau ${r} sur ${MAX_RANK}` })]),
+    h('div.card-title', [h('span', 'Le conseil des vieux briscards'), gradeEl(r, { max: MAX_RANK, title: `Niveau ${r} sur ${MAX_RANK}` })]),
     best
       ? h('div.card-sub', [h('span', 'Meilleure affaire à portée :'), ' ', ...oppLine(best), ' ',
         h('button.btn.small.ghost', { onclick: () => goTo(app, ship, best.port, tab) }, best.port === ship.port ? 'Voir' : 'Y aller')])
@@ -66,7 +70,7 @@ export function briscardCard(app, ship) {
     if (!leads.length) parts.push(h('div.card-sub.muted', 'Aucun appel d\'offres que ce navire puisse servir.'));
   }
   if (r < MAX_RANK) parts.push(h('div.card-sub.muted', r === 1 ? 'Au niveau 2 : où acheter pour chaque appel d\'offres.' : 'Au niveau 3 : cours à l\'arrivée, concurrents en route, et l\'équipage devient vieux briscards.'));
-  return h('div.card.intel', [h('div.card-main', parts)]);
+  return h('div.card.intel', [crewPic(SKILLS.briscard.icon), h('div.card-main', parts)]);
 }
 
 // Ce que rapporte chaque destination, selon l'équipage : rien de plus que le nombre de contrats (équipage de base),

@@ -4,14 +4,14 @@
 import { CREW_LEVELS } from '../data/ships.js';
 
 export const SKILLS = {
-  combat: { name: 'Combattants', icon: '⚔', text: 'Défense contre les pirates : +0,6 à l\'abordage et au combat à bord, par niveau.' },
-  entretien: { name: 'Spécialistes de l\'entretien', icon: '🔧', text: 'Le navire s\'use 6 % moins vite, par niveau.' },
-  mecanique: { name: 'Mécaniciens experts', icon: '⚙', text: '+1,5 % de vitesse au même régime (le voyage consomme donc moins), par niveau.' },
-  contrebande: { name: 'Contrebandiers', icon: '🤫', text: 'Les colis cachés sont 12 % moins souvent trouvés, par niveau.' },
-  logistique: { name: 'Logisticiens', icon: '📦', text: 'Chargement et déchargement 8 % plus rapides, par niveau.' },
-  negociation: { name: 'Beaux parleurs', icon: '🗣', text: 'Pénalités, réserves, retenues et renégociations à l\'encaissement réduites de 12 %, par niveau.' },
+  combat: { name: 'Combattants', icon: '🪖', text: 'Défense contre les pirates : +0,6 à l\'abordage et au combat à bord, par niveau.' },
+  entretien: { name: 'Spécialistes de l\'entretien', icon: '🧹', text: 'Le navire s\'use 6 % moins vite, par niveau.' },
+  mecanique: { name: 'Mécaniciens experts', icon: '🛠', text: '+1,5 % de vitesse au même régime (le voyage consomme donc moins), par niveau.' },
+  contrebande: { name: 'Contrebandiers', icon: '🥷', text: 'Les colis cachés sont 12 % moins souvent trouvés, par niveau.' },
+  logistique: { name: 'Logisticiens', icon: '🦺', text: 'Chargement et déchargement 8 % plus rapides, par niveau.' },
+  negociation: { name: 'Beaux parleurs', icon: '💬', text: 'Pénalités, réserves, retenues et renégociations à l\'encaissement réduites de 12 %, par niveau.' },
   // Renseignements (sim/intel.js), affichés sur la fiche du navire. Les IA ne la prennent pas : elles voient déjà le marché.
-  briscard: { name: 'Vieux briscards', icon: '🧭', text: 'Niveau 1 : la meilleure affaire à portée. Niveau 2 : les 3 ports d\'achat les plus proches pour chaque appel d\'offres. Niveau 3 : cours à l\'arrivée, concurrents en route, et l\'équipage devient vieux briscards (4e niveau d\'équipage, salaire de base).' },
+  briscard: { name: 'Vieux briscards', icon: '🧔', text: 'Niveau 1 : la meilleure affaire à portée. Niveau 2 : les 3 ports d\'achat les plus proches pour chaque appel d\'offres. Niveau 3 : cours à l\'arrivée, concurrents en route, et l\'équipage devient vieux briscards (4e niveau d\'équipage, salaire de base).' },
 };
 export const BRISCARD_LEVEL = 3; // le 4e niveau d'équipage (data/ships.js), débloqué au niveau 3 de la spécialité
 export const SKILL_IDS = Object.keys(SKILLS);
