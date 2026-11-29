@@ -2,13 +2,14 @@
 // les mêmes actions que les joueurs humains.
 import { imageFactor } from './clients.js';
 import { PORTS, PORT_IDS } from '../data/ports.js';
-import { SHIP_TYPES } from '../data/ships.js';
+import { SHIP_TYPES, SURVEY } from '../data/ships.js';
 import { GOODS, OIL_GOODS } from '../data/goods.js';
 import * as eco from './economy.js';
 import * as act from './actions.js';
 import { shipsOf, fleetValue, creditLimit, contractById, bookTotal, netWorth } from './core.js';
 import { HOURS_PER_DAY } from './util.js';
-import { INCIDENT_BASE, wearRisk, inspectionThreshold, hullRisk } from './incidents.js';
+import { INCIDENT_BASE, wearRisk, inspectionThreshold, strictRisk } from './incidents.js';
+import { surveyOpen, surveyLate, surveyDaysLeft, surveyQuote, surveyEstimate, fakeQuote, refitDue } from './survey.js';
 import { ENFORCING } from '../data/sanctions.js';
 import { hasEquip, installEquipment } from './equipment.js';
 import { acceptOffer, detectionChance, sanctionFine, taintActive } from './shady.js';
@@ -31,9 +32,37 @@ export const AI_BUILDER_FLEET = 1.35; // un bâtisseur vise une flotte plus gran
 // Trésorerie à partir de laquelle l'IA commande un navire neuf (la vertueuse renouvelle plus tôt : course technologique).
 const AI_NEWBUILD_CASH = { base: 15e6, vertueux: 10e6 };
 export const AI_CAPITAL_COST = 0.4; // par an : rendement attendu d'un navire, coût de l'argent bloqué dans une cargaison
+// Grande refonte (sim/survey.js) : l'IA vend plutôt à la casse si elle coûte plus de tant de fois ce que vaudra le navire.
+export const AI_REFIT_MAX = 1.5;
 
 function noisy(rng, value, skill) {
   return value * (1 + rng.normal() * 0.12 / skill);
+}
+
+// Visite du chantier d'un navire libre (fenêtre ouverte) : vrai si le navire est occupé, parti ou vendu.
+function aiSurvey(state, ctx, ship, company) {
+  const T = SHIP_TYPES[ship.type];
+  if (refitDue(ship) && shipsOf(state, company.id).length > 1) {
+    const est = surveyEstimate(state, ship);
+    if (est && est.cost > eco.shipValue(state, { ...ship, condition: SURVEY.refitTo }) * AI_REFIT_MAX && act.sellShip(state, ctx, ship.id).ok) return true;
+  }
+  const fake = company.ai?.leaning === 'ombre' ? fakeQuote(state, ship) : null;
+  const q = fake || surveyQuote(state, ship);
+  if (q) {
+    if (q.cost > company.cash - 100000) act.borrow(state, company.id, q.cost - company.cash + 200000);
+    if (act.survey(state, ship.id, { fake: !!fake }).ok) return true;
+    if (surveyLate(state, ship)) { ship.aiWait = state.t + 72; return true; } // pas de quoi payer : attendre ici plutôt qu'errer
+    return false;
+  }
+  if (!surveyLate(state, ship) && surveyDaysLeft(state, ship) > SURVEY.alerts[1]) return false;
+  const need = refitDue(ship) ? 2 : 1;
+  let best = null;
+  for (const p of PORT_IDS) {
+    if (p === ship.port || PORTS[p].repair < need || !eco.fitsPort(p, ship) || strictRisk(ship, p)) continue;
+    const d = ctx.distanceInfo(ship.port, p)?.nm;
+    if (d && (!best || d < best.d)) best = { p, d };
+  }
+  return !!best && act.depart(state, ctx, ship.id, best.p, T.speed, true).ok;
 }
 
 // Coût d'un trajet (sans la cargaison) pour comparer les options.
@@ -109,12 +138,16 @@ export function aiShipIdle(state, ctx, rng, ship) {
   if (ship.condition < 52 && PORTS[here].repair < 2) {
     let best = null;
     for (const p of PORT_IDS) {
-      if (p === here || PORTS[p].repair < 2 || !eco.fitsPort(p, ship) || hullRisk(ship, p)) continue;
+      if (p === here || PORTS[p].repair < 2 || !eco.fitsPort(p, ship) || strictRisk(ship, p)) continue;
       const d = ctx.distanceInfo(here, p)?.nm;
       if (d && (!best || d < best.d)) best = { p, d };
     }
     if (best && act.depart(state, ctx, ship.id, best.p, T.speed, true).ok) return;
   }
+
+  // 2 bis. Visite du chantier : faite au premier chantier de la fenêtre (l'ombre achète un certificat dans un pays sous
+  //        embargo) ; en fin de vie, refonte ou casse ; en retard sans chantier ici, au plus proche, à vide.
+  if (!ship.cargo && surveyOpen(state, ship) && aiSurvey(state, ctx, ship, company)) return;
 
   // 3. Évaluer les contrats et les occasions de négoce.
   // On garde de quoi faire le plein et payer quelques semaines de frais fixes.
@@ -173,7 +206,7 @@ export function aiShipIdle(state, ctx, rng, ship) {
   //    le navire sait transporter (même loin s'il n'y a rien à proximité), ou attendre.
   const candidates = [];
   for (const p of PORT_IDS) {
-    if (p === here || !eco.fitsPort(p, ship) || hullRisk(ship, p)) continue;
+    if (p === here || !eco.fitsPort(p, ship) || strictRisk(ship, p)) continue;
     const d = ctx.distanceInfo(here, p)?.nm;
     if (!d) continue;
     if (isSeasonal(p) && act.planVoyage(state, ctx, ship, p, T.speed * 0.9).iceRisk > 0) continue; // pas vers les glaces
@@ -187,7 +220,7 @@ export function aiShipIdle(state, ctx, rng, ship) {
   if (!company.ai?.noTrade && (company.cash - reserve) * 0.8 > 300000) {
     for (const l of state.lots || []) {
       const hold = eco.holdFor(ship.type, l.good);
-      if (l.left <= 0 || l.port === here || !hold || !eco.portHandles(l.port, hold) || !eco.fitsPort(l.port, ship) || hullRisk(ship, l.port) || grudgeAt(state, company, l.port)) continue;
+      if (l.left <= 0 || l.port === here || !hold || !eco.portHandles(l.port, hold) || !eco.fitsPort(l.port, ship) || strictRisk(ship, l.port) || grudgeAt(state, company, l.port)) continue;
       const d = ctx.distanceInfo(here, l.port)?.nm;
       if (!d || lotRoom(l, ship.id) < shipDwt(ship) * 0.4 || state.t + d / (T.speed * 0.9) + 12 > l.until) continue;
       lotFor[l.port] = l.id;
@@ -224,7 +257,7 @@ export function bestOutlet(state, ctx, ship, o = {}) {
   const sale = act.quoteSale(state, ship);
   let best = { port: here, value: sale && sale.possible ? sale.net : -Infinity };
   for (const p of PORT_IDS) {
-    if (p === here || !eco.portHandles(p, ship.cargo.hold) || !eco.fitsPort(p, ship) || hullRisk(ship, p)) continue;
+    if (p === here || !eco.portHandles(p, ship.cargo.hold) || !eco.fitsPort(p, ship) || strictRisk(ship, p)) continue;
     // Même prudence qu'à l'achat : pas de détour par un pays sous embargo si l'on s'en abstient,
     // et sinon l'amende possible est comptée (sans quoi l'IA y vend dès que le cours y est meilleur).
     const emb = eco.isEmbargoedPort(p);
@@ -248,13 +281,14 @@ export function jobOptions(state, ctx, ship, o) {
   const T = SHIP_TYPES[ship.type];
   const here = ship.port;
   const options = [];
+  if (surveyLate(state, ship)) return options; // visite du chantier en retard : ni contrat ni négoce
   for (const c of state.contracts) {
     if (c.from !== here || c.takenBy !== null) continue;
     if (c.embargo && o.avoidEmbargo) continue; // pavillon qui applique les sanctions, ou déjà sanctionnée : on s'abstient
     if (act.checkContract(state, ctx, ship, c)) continue;
     if (hostilePort(state, company.id, c.to)) continue; // autorités achetées contre nous : on évite
     if (grudgeAt(state, company, c.to)) continue; // un gang nous y attend
-    if (hullRisk(ship, c.to)) continue; // simple coque : on évite les ports exigeants plutôt que de risquer l'amende
+    if (strictRisk(ship, c.to)) continue; // simple coque, faux certificat : on évite les ports exigeants plutôt que de risquer l'amende
     const loadH = eco.handlingHours(here, c.hold, c.qty, ship.type) + eco.handlingHours(c.to, c.hold, c.qty, ship.type);
     const trip = tripCost(state, ctx, ship, c.to, loadH);
     if (!trip || trip.plan.error) continue;
@@ -297,7 +331,7 @@ export function jobOptions(state, ctx, ship, o) {
         for (const p of PORT_IDS) {
           if (eco.isEmbargoedPort(p) && o.avoidEmbargo) continue;
           if (grudgeAt(state, company, p)) continue; // un gang nous y attend
-          if (p === here || !(PORTS[p].imp[g] > 0) || !eco.portHandles(p, hold) || !eco.fitsPort(p, ship) || hullRisk(ship, p)) continue;
+          if (p === here || !(PORTS[p].imp[g] > 0) || !eco.portHandles(p, hold) || !eco.fitsPort(p, ship) || strictRisk(ship, p)) continue;
           const loadH = eco.handlingHours(here, hold, qty, ship.type) + eco.handlingHours(p, hold, qty, ship.type);
           const trip = tripCost(state, ctx, ship, p, loadH);
           if (!trip || trip.plan.error) continue;

@@ -3,6 +3,35 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.013 (bundle 13)
+
+### New
+
+- **Yard surveys:** every five years from its build date a ship needs a survey in a port with a repair yard, up to six
+  months early. The price grows with age (about 0.5 % of a new ship's price at 5 years, 3.5 % at 20), one to two
+  weeks in the yard. Reminders arrive in the important notifications three months and one month ahead; the next date
+  shows on the ship sheet, the Port call tab and every broker card. An overdue ship is refused by shippers (no
+  contracts, no trade) until it is surveyed.
+- **End-of-life refit:** at the end of its design life (25 years for most models) the survey becomes a major refit,
+  repairs to 90 % included, one month in a large yard. Or sell the ship.
+- **Certificate of convenience:** in embargoed countries, a fake survey certificate costs a third of the price and
+  takes one day, at a small cost in virtue. Strict ports may find it (15 % per call, shown before sailing): detention
+  while a real survey is done at a premium, a fine and lost trust.
+- Starter ships come freshly surveyed (first survey in two years at the earliest); saved games get six months before
+  any survey falls due. Rivals, regular lines and the captain's choice handle surveys themselves; the captain calls
+  you a month before a refit, because refitting or selling is your decision.
+
+### Bug fixes
+
+- **A small event restarted time while a ship was waiting for orders.** A discreet parcel delivered at the same
+  moment a ship became free played its little scene, and closing it set time running again with the ship still
+  idle at the quay.
+  - Cause: every scene or window that opened by itself restarted time when it closed, without checking for ships
+    waiting for orders.
+  - Guard: the scene queue now asks the same count as the auto-resume (`awaitingOrders` in `main.js`): with
+    auto-pause on, no window restarts time while any ship waits for orders; time restarts when the last one gets
+    them (or when you press play yourself). Ships under standing orders don't count, as before.
+
 ## v0.012 (bundle 12)
 
 ### New

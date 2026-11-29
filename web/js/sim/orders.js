@@ -11,15 +11,16 @@
 // Règle 1 : un navire sous ordres ne prend jamais un risque que le joueur n'a pas vu en donnant l'ordre ;
 // dès qu'un risque nouveau apparaît, ou qu'une décision lui revient, il appelle le joueur et attend.
 import { PORTS, PORT_IDS } from '../data/ports.js';
-import { SHIP_TYPES } from '../data/ships.js';
+import { SHIP_TYPES, SURVEY } from '../data/ships.js';
 import { OIL_GOODS } from '../data/goods.js';
 import * as eco from './economy.js';
 import * as act from './actions.js';
 import { shipLog, portName, contractById, book } from './core.js';
-import { HOURS_PER_DAY } from './util.js';
+import { HOURS_PER_DAY, formatDate } from './util.js';
 import { money } from './format.js';
 import { crewMaxed, BRISCARD_LEVEL, loseBriscardPoint } from './crew.js';
-import { inspectionThreshold, isStrict, hullRisk } from './incidents.js';
+import { inspectionThreshold, isStrict, hullRisk, certRisk, strictRisk } from './incidents.js';
+import { surveyOpen, surveyLate, surveyDaysLeft, surveyQuote, refitDue } from './survey.js';
 import { piracyAlong } from './piracy.js';
 import { pirateBoost, hostilePort, payCut } from './plots.js';
 import { grudgeAt } from './dark.js';
@@ -83,11 +84,13 @@ function routeFlags(state, ctx, ship, from, to) {
   if (grudgeAt(state, company, to)) out.push('gang');
   if (hostilePort(state, company.id, to)) out.push('authorities');
   if (hullRisk(ship, to)) out.push('single-hull');
+  if (certRisk(ship, to)) out.push('fake-cert');
   return out;
 }
 const FLAG_TEXT = {
   pirates: 'une zone de pirates sur la route', 'paid-pirates': 'des pirates payés contre vous sur la route', embargo: 'un pays sous embargo',
   gang: 'un gang qui vous en veut à destination', authorities: 'des autorités achetées contre vous à destination', 'single-hull': 'un contrôle des pétroliers à simple coque',
+  'fake-cert': 'un contrôle des certificats de visite',
   ice: 'les glaces à l\'arrivée', worn: 'un navire usé dans un port exigeant',
 };
 const flagText = (f) => FLAG_TEXT[f.split(':')[0]] || f;
@@ -181,6 +184,24 @@ function repairHere(state, ship, below, call) {
   return act.repair(state, ship.id, ORDERS.repairTo).ok;
 }
 
+// Visite du chantier (sim/survey.js) : faite dès qu'elle est ouverte, au chantier d'ici (son prix est annoncé trois
+// mois avant). La grande refonte de fin de vie revient au joueur (refondre ou vendre) : il appelle un mois avant.
+// Renvoie true si le navire reste (au chantier, ou en appel).
+function surveyHere(state, ship, call) {
+  if (!surveyOpen(state, ship)) return false;
+  if (refitDue(ship)) {
+    if (surveyDaysLeft(state, ship) > SURVEY.alerts[1]) return false;
+    call(`grande refonte de fin de vie due le ${formatDate(ship.surveyDue)} : refondre ou vendre, à vous de choisir`);
+    return true;
+  }
+  const q = surveyQuote(state, ship);
+  if (!q) return false;
+  if (q.cost > state.companies[ship.owner].cash) { call(`pas de quoi payer la visite du chantier (${money(q.cost)})`); return true; }
+  return act.survey(state, ship.id).ok;
+}
+// La visite presse (un mois ou moins, ou en retard) : il faut un chantier.
+const surveyPressing = (state, ship) => surveyOpen(state, ship) && (surveyLate(state, ship) || surveyDaysLeft(state, ship) <= SURVEY.alerts[1]);
+
 // Un risque nouveau, absent quand l'ordre a été donné ? (règle 1)
 function newRisk(state, ctx, ship, to, accepted) {
   const flags = routeFlags(state, ctx, ship, ship.port, to);
@@ -215,6 +236,11 @@ function lineStep(state, ctx, ship, o, call) {
   }
   // Entretien aux bouts de la ligne.
   if (repairHere(state, ship, ORDERS.repairBelow, call)) return;
+  if (surveyHere(state, ship, call)) return;
+  if (surveyPressing(state, ship)) { // pas de chantier ici (sinon la visite serait faite) : celui de l'autre bout
+    if (!surveyQuote(state, ship, other)) { call(`visite du chantier due le ${formatDate(ship.surveyDue)} et aucun chantier aux deux bouts de la ligne`); return; }
+    if (surveyLate(state, ship)) { sail(state, ctx, ship, other, o.speed, call); return; } // en retard, personne ne le charge : à vide
+  }
   if (ship.condition < ORDERS.callWorn && PORTS[o.a].repair < 1 && PORTS[o.b].repair < 1) { call(`état ${Math.round(ship.condition)} % et aucun chantier aux deux bouts de la ligne`); return; }
   const risk = newRisk(state, ctx, ship, other, o.accepted);
   if (risk) { call(`nouveau risque sur la route de ${portName(other)} : ${flagText(risk)}`); return; }
@@ -308,10 +334,23 @@ function captainStep(state, ctx, ship, o, call) {
     if (!r.ok) call(r.msg.replace(/\.$/, '').toLowerCase());
     return;
   }
+  if (surveyHere(state, ship, call)) return;
+  if (surveyPressing(state, ship)) {
+    let best = null;
+    for (const p of PORT_IDS) {
+      if (p === here || !surveyQuote(state, ship, p) || !eco.fitsPort(p, ship) || strictRisk(ship, p)) continue;
+      const trip = tripCost(state, ctx, ship, p);
+      if (!trip || !routeOk(p, trip)) continue;
+      if (!best || trip.days < best.days) best = { p, days: trip.days };
+    }
+    if (best) { sail(state, ctx, ship, best.p, T.speed, call); return; }
+    call(`visite du chantier due le ${formatDate(ship.surveyDue)} et aucun chantier à portée dans vos limites`);
+    return;
+  }
   if (ship.condition < 52 && PORTS[here].repair < 2) {
     let best = null;
     for (const p of PORT_IDS) {
-      if (p === here || PORTS[p].repair < 2 || !eco.fitsPort(p, ship) || hullRisk(ship, p)) continue;
+      if (p === here || PORTS[p].repair < 2 || !eco.fitsPort(p, ship) || strictRisk(ship, p)) continue;
       const trip = tripCost(state, ctx, ship, p);
       if (!trip || !routeOk(p, trip)) continue;
       if (!best || trip.days < best.days) best = { p, days: trip.days };
@@ -349,7 +388,7 @@ function captainStep(state, ctx, ship, o, call) {
   if (hereHasWork && !o.waited) { o.waited = true; o.next = state.t + 24; return; }
   let target = null;
   for (const p of PORT_IDS) {
-    if (p === here || p === o.cameFrom || !eco.fitsPort(p, ship) || hullRisk(ship, p)) continue;
+    if (p === here || p === o.cameFrom || !eco.fitsPort(p, ship) || strictRisk(ship, p)) continue;
     if (grudgeAt(state, company, p)) continue;
     const n = state.contracts.filter((c) => c.from === p && c.takenBy === null && goodOk(c.good) && (L.embargo || !c.embargo)
       && !act.checkContract(state, ctx, { ...ship, port: p, cargo: null }, c)).length;

@@ -105,7 +105,7 @@ Ship: `id, owner, type, name, builtT, condition, fuel, status, port, busyWhat, b
 voyage{from,to,speed,closed,progress,departT,nm,eta,waitCanal,stalledUntil,storms,startCond,nsrEscort},
 cargo{good,qty,hold,contractId | cost,boughtAt,loan,floor, damage}, plan, pendingDelivery, crew,
 xp, skills, equipment[], taint, contraband, dark, seized, hijacked, iced, tip, detention,
-heldBogus, repairTo, yardK, aid, gen, opts[], warrantyUntil, st (results tracking), log[]`.
+heldBogus, repairTo, yardK, aid, gen, opts[], warrantyUntil, surveyDue, fakeCert (yard survey, sim/survey.js), st (results tracking), log[]`.
 
 ## Runtime context (`sim/context.js`, not saved)
 
@@ -141,7 +141,11 @@ send no `idle` note (only a call: "Le X vous appelle : …"), and the time stopp
 collected (the receipt itself stays manual). The `arrival` note ("arrivé et décharge") only plays its sound, its
 toast kept during a strike at that port. Rivals' `tenderCommit` / `tenderDelivered` toasts show only for a tender the
 viewer chases (a commitment, or that good on board one of its ships; `chasesTender` in main.js). Ships waiting for the
-player are counted with `waitsForOrders` (`sim/orders.js`). **Tab** opens the next waiting ship (Shift+Tab the
+player are counted with `waitsForOrders` (`sim/orders.js`), summed over human companies by `awaitingOrders` in
+`main.js` (plus a ship whose bought cargo waits on its open Appareiller tab, `app.tradeHold`). Owner's rule: with
+auto-pause on, nothing restarts time while that count is above zero. Scenes and windows that open by themselves
+(`popup` / `playScene` → `nextScene`) restart time when the last one closes only if no ship is waiting; otherwise
+`autoResume` restarts it once the last waiting ship gets its orders. Only the player's own ▶ / Space overrides it. **Tab** opens the next waiting ship (Shift+Tab the
 previous; not while typing or with a window open), or says none is waiting.
 
 The **important notifications** panel (rule 1) is `ui/alerts.js`: it recomputes from state

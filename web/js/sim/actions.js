@@ -2,7 +2,7 @@
 // ou { ok: false, msg } avec un message lisible par le joueur.
 import { winterKit, familyBlocked, familyDiscount } from './home.js';
 import { PORTS, FLAGS } from '../data/ports.js';
-import { SHIP_TYPES, CREW_LEVELS } from '../data/ships.js';
+import { SHIP_TYPES, CREW_LEVELS, SURVEY } from '../data/ships.js';
 import { GOODS, OIL_GOODS } from '../data/goods.js';
 import * as eco from './economy.js';
 import {
@@ -19,7 +19,8 @@ import { skillHandling, rank, MAX_RANK } from './crew.js';
 import { speedMod, genNow, genPriceK, optsShare, optsDays, iceOptPrice, shipDwt, shipDraft, isElectric, tankOf, rangeDays, optionOpen } from './tech.js';
 import { BUILD_OPTIONS } from '../data/tech.js';
 import { isSeasonal, iceOpen, iceRisk, escortFee, iceClass, forecastText } from './ice.js';
-import { onTradeSale } from './honours.js';
+import { onTradeSale, onDirty } from './honours.js';
+import { surveyOpen, surveyLate, surveyQuote, fakeQuote, refitDue, nextSurveyDue } from './survey.js';
 import { payCut } from './plots.js';
 import { SHADY_PORTS } from '../data/sanctions.js';
 import { closedPort } from './shadow.js';
@@ -87,6 +88,37 @@ export function repair(state, shipId, target) {
   startBusy(state, ship, 'réparation', rc.hours);
   shipLog(state, ship, !rc.warranty ? `Réparations à ${portName(ship.port)} (${Math.round(ship.condition)} → ${rc.to} %)` : `Réparations sous garantie à ${portName(ship.port)} (${Math.round(ship.condition)} → ${rc.to} %)`);
   return { ok: true, ...rc };
+}
+
+// ---------- Visite du chantier (sim/survey.js) ----------
+// fake : certificat de complaisance, acheté dans un port d'un pays sous embargo (un jour, sans chantier).
+export const LATE_SURVEY = 'Visite du chantier en retard : les chargeurs refusent le navire.';
+export function survey(state, shipId, { fake = false } = {}) {
+  const ship = shipById(state, shipId);
+  const err = notReady(ship);
+  if (err) return fail(err);
+  if (!surveyOpen(state, ship)) return fail(`La prochaine visite se fait à partir du ${formatDate(ship.surveyDue - SURVEY.early * HOURS_PER_DAY)}.`);
+  const q = fake ? fakeQuote(state, ship) : surveyQuote(state, ship);
+  if (!q) return fail(fake ? 'Seuls les ports des pays sous embargo vendent ces certificats.'
+    : refitDue(ship) ? `Une grande refonte demande un grand chantier : pas à ${portName(ship.port)}.` : `Pas de chantier à ${portName(ship.port)}.`);
+  const company = companyOf(state, ship);
+  if (q.cost > company.cash) return fail(fake ? `Il faut ${money(q.cost)} pour ce certificat.` : q.refit ? `Il faut ${money(q.cost)} pour cette refonte.` : `Il faut ${money(q.cost)} pour cette visite.`);
+  book(state, company, -q.cost, 'reparations', ship);
+  const due = ship.surveyDue;
+  ship.surveyDue = nextSurveyDue(state, ship);
+  if (fake) {
+    ship.fakeCert = { t: state.t, port: ship.port, due, refit: q.refit };
+    changeVirtue(company, SURVEY.fake.virtue, 'faux certificats');
+    onDirty(state, company);
+    startBusy(state, ship, 'visite', q.hours);
+    shipLog(state, ship, `Certificat de complaisance acheté à ${portName(ship.port)} (${money(q.cost)})`);
+  } else {
+    ship.fakeCert = null;
+    if (q.refit) ship.repairTo = Math.max(ship.repairTo ?? 0, q.to);
+    startBusy(state, ship, q.refit ? 'refonte' : 'visite', q.hours);
+    shipLog(state, ship, q.refit ? `Grande refonte à ${portName(ship.port)} (${money(q.cost)})` : `Visite du chantier à ${portName(ship.port)} (${money(q.cost)})`);
+  }
+  return { ok: true, ...q };
 }
 
 // ---------- Préparation d'un voyage ----------
@@ -260,6 +292,7 @@ export function checkContract(state, ctx, ship, contract) {
   if (fam) return `Port familial de ${fam.name} : son plus grand concurrent n'y trouve aucun contrat.`;
   if (ship.cargo) return 'Les cales ne sont pas vides.';
   if (ship.dark) return 'Les cales sont occupées par la cargaison noire.';
+  if (surveyLate(state, ship)) return LATE_SURVEY;
   const hold = eco.holdFor(ship.type, contract.good);
   if (!hold) return `Ce navire ne peut pas transporter : ${GOODS[contract.good].name.toLowerCase()}.`;
   if (contract.minGen && (ship.gen || 0) < contract.minGen) return `Contrat d'avenir : réservé aux navires neufs de ${contract.minGen} ou plus récents.`;
@@ -357,6 +390,7 @@ export function buyCargo(state, ctx, shipId, good, qty, finance = null) {
   const company = companyOf(state, ship);
   if (!eco.exportsGood(ship.port, good)) return fail(`${portName(ship.port)} n'exporte pas ce produit.`);
   if (ship.dark) return fail('Les cales sont occupées par la cargaison noire.');
+  if (surveyLate(state, ship)) return fail('Visite du chantier en retard : aucun vendeur ne charge ce navire.');
   const hold = eco.holdFor(ship.type, good);
   if (!hold) return fail('Ce navire ne peut pas charger ce produit.');
   if (!eco.portHandles(ship.port, hold)) return fail('Le port ne peut pas charger ce type de cargaison.');
@@ -548,6 +582,8 @@ export function reactivate(state, shipId) {
 export const reservedFor = (state, l) => (l.for != null && state.t < (l.forUntil || 0) ? l.for : null);
 export const listingOpen = (state, l, companyId) => { const r = reservedFor(state, l); return r == null || r === companyId; };
 
+// Délai avant la première visite du chantier d'un navire d'occasion (une annonce de départ : le vendeur l'a fait visiter).
+export const listingGrace = (l) => (l.for != null ? SURVEY.graceStarter : SURVEY.graceBuy);
 // loan : emprunter d'abord ce qui manque (bouton « Emprunter X et acheter »).
 export function buyUsedShip(state, ctx, rng, companyId, listingId, { loan = false } = {}) {
   const company = state.companies[companyId];
@@ -557,7 +593,7 @@ export function buyUsedShip(state, ctx, rng, companyId, listingId, { loan = fals
   if (loan) { const b = borrowFor(state, companyId, l.price); if (!b.ok) return b; }
   if (l.price > company.cash) return fail(`Il faut ${money(l.price)} pour cet achat.`);
   company.cash -= l.price;
-  const ship = createShip(state, rng, companyId, l.type, { port: l.port, age: l.age, condition: l.condition, name: l.name });
+  const ship = createShip(state, rng, companyId, l.type, { port: l.port, age: l.age, condition: l.condition, name: l.name, grace: listingGrace(l) });
   ship.gen = l.gen || 0; // génération de son année de construction (annonce)
   ship.paid = l.price;
   winterKit(company, ship); // port d'hiver : classe glace offerte

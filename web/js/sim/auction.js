@@ -8,7 +8,7 @@
 // Le prix suit la valeur du navire (shipValue) : les acheteurs s'arrêtent entre 75 % et 102 % de cette valeur,
 // autour de ce qu'on en tirerait en le revendant (95 %) ; une affaire reste possible quand ils sont peu nombreux.
 import { PORTS, PORT_IDS } from '../data/ports.js';
-import { SHIP_TYPES } from '../data/ships.js';
+import { SHIP_TYPES, SURVEY } from '../data/ships.js';
 import { EMBARGOED } from '../data/sanctions.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import * as eco from './economy.js';
@@ -113,7 +113,7 @@ export function auctionBid(state, rng, companyId) {
   }
   // Adjugé : payé comptant, livré à quai dans l'état annoncé.
   company.cash -= bid;
-  const ship = createShip(state, rng, companyId, a.type, { port: a.port, age: a.age, condition: a.condition, name: a.name });
+  const ship = createShip(state, rng, companyId, a.type, { port: a.port, age: a.age, condition: a.condition, name: a.name, grace: SURVEY.graceBuy });
   ship.paid = bid;
   winterKit(company, ship); // port d'hiver : classe glace offerte
   a.closed = true;

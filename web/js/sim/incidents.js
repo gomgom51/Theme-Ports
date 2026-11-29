@@ -1,7 +1,7 @@
 // Incidents en mer : avaries, incendies, abordages, échouements, voies d'eau,
 // cargaisons abîmées par le gros temps… Un navire vieux ou mal entretenu en subit
 // bien plus, mais même un bon navire n'est jamais à l'abri d'un naufrage.
-import { SHIP_TYPES, CREW_LEVELS } from '../data/ships.js';
+import { SHIP_TYPES, CREW_LEVELS, SURVEY } from '../data/ships.js';
 import { GOODS } from '../data/goods.js';
 import { PORTS } from '../data/ports.js';
 import { HOURS_PER_DAY } from './util.js';
@@ -154,6 +154,20 @@ export function hullCheck(rng, ship, port) {
   const r = hullRisk(ship, port);
   return r && rng.chance(r.odds) ? r : null;
 }
+// Certificat de complaisance (sim/survey.js, acheté dans un pays sous embargo) : chaque port exigeant peut le
+// découvrir (SURVEY.fake.odds). Détention le temps d'une vraie visite payée au prix fort, amende, confiance perdue.
+export const certFine = (ship) => Math.round(Math.max(SURVEY.fake.fineMin, SURVEY.fake.finePerGt * SHIP_TYPES[ship.type].gt) / 1000) * 1000;
+export const certOdds = () => Math.min(0.95, SURVEY.fake.odds * RISK.inspections);
+export function certRisk(ship, port) {
+  if (!ship.fakeCert || !isStrict(port)) return null;
+  return { odds: certOdds(), fine: certFine(ship), trust: SURVEY.fake.trust, flag: PORTS[port].flag };
+}
+export function certCheck(rng, ship, port) {
+  const r = certRisk(ship, port);
+  return r && rng.chance(r.odds) ? r : null;
+}
+// Un contrôle de port exigeant à craindre (simple coque, faux certificat) : l'IA et les ordres évitent ces ports.
+export const strictRisk = (ship, port) => hullRisk(ship, port) || certRisk(ship, port);
 // Probabilités d'inspection et de détention à l'arrivée (affichées au joueur avant le départ).
 export function inspectionOdds(condition, port, age, virtue = 50) {
   const threshold = inspectionThreshold(age);

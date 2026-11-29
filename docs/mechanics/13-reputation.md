@@ -109,6 +109,7 @@ drift back to the target is silent in the top bar (`STANDING_DRIFT`): an on-time
 | Caught selling dubious goods with rewritten papers | −4 | actions.sellDubious (`DUBIOUS.virtue`) |
 | Parcel seized (customs or patrol) | −15 | shady / patrols |
 | Bribe success / failure | −2 / −5 more | shady.resolveCase |
+| Certificate of convenience bought (fake yard survey, embargoed port) | −3 (`SURVEY.fake.virtue`), also `onDirty` | actions.survey |
 | Dark cargo caught | −25 (and infamy +10) | dark.darkOnArrival |
 | Abandoning a ship or crew to a gang | −8 | dark.resolveSeized |
 | Rivalry attack ordered | −2…−4 (certain) | plots.orderAttack |
@@ -117,7 +118,7 @@ drift back to the target is silent in the top bar (`STANDING_DRIFT`): an on-time
 | Hub buying an embargoed company | −10 + flag blend | takeover.executeTakeover |
 
 Dirty acts that stop clean conduct (`onDirty`): embargo trade, parcel taken/delivered, dark job,
-any hostile move. Stains (`onStain`, reset "Sans tache"): late delivery, detention, spill, fine,
+a certificate of convenience, any hostile move. Stains (`onStain`, reset "Sans tache"): late delivery, detention, spill, fine,
 seizure, bank seizure.
 
 ## Infamy

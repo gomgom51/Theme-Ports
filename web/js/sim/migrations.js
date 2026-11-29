@@ -9,11 +9,12 @@
 //   à chaque test : avant de changer le format, en ajouter une faite par la version publiée
 //   (tools/save-fixture.mjs).
 import { Rng } from './util.js';
-import { standing } from './core.js';
+import { standing, firstSurveyDue } from './core.js';
 import { AI_LEANINGS } from './ai.js';
 import * as eco from './economy.js';
 import { GOODS } from '../data/goods.js';
 import { PORT_IDS } from '../data/ports.js';
+import { SURVEY } from '../data/ships.js';
 
 export const SAVE_VERSION = 3;
 
@@ -56,7 +57,7 @@ function fillDefaults(state) {
     c.futureDone ??= []; // contrats d'avenir livrés à l'heure (bonus de confiance, sim/tech.js)
     if (c.ai && !c.ai.leaning) c.ai.leaning = AI_LEANINGS[c.id % AI_LEANINGS.length];
   });
-  for (const s of state.ships) { s.orders ??= null; s.captainLimits ??= null; s.lotBuy ??= null; if (s.cargo) s.cargo.dubious ??= null; s.yardK ??= 1; s.aid ??= 0; s.gen ??= 0; s.opts ??= []; s.warrantyUntil ??= 0; } // ordres permanents (sim/orders.js), lot soldé à acheter, marchandise louche ; cote du chantier et aide due
+  for (const s of state.ships) { s.orders ??= null; s.captainLimits ??= null; s.lotBuy ??= null; if (s.cargo) s.cargo.dubious ??= null; s.yardK ??= 1; s.aid ??= 0; s.gen ??= 0; s.opts ??= []; s.warrantyUntil ??= 0; s.surveyDue ??= firstSurveyDue(state.t, s.builtT, SURVEY.graceSave); s.fakeCert ??= null; } // ordres permanents (sim/orders.js), lot soldé à acheter, marchandise louche ; cote du chantier et aide due ; visite du chantier (sim/survey.js)
   for (const l of state.used || []) l.gen ??= 0; // annonces d'avant la course technologique : navires classiques
   for (const o of state.orders || []) { o.aid ??= 0; o.gen ??= 0; o.opts ??= []; o.start ??= o.due - 90 * 24; } // commandes d'avant l'aide remboursable et la course technologique
   for (const h of eco.HOLD_TYPES) state.market.freight[h] ??= rng.range(1.18, 1.42);

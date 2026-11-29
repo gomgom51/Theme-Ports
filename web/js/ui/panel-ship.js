@@ -3,7 +3,9 @@ import { familyDiscount, familyBlocked } from '../sim/home.js';
 import { eggFor } from '../data/eggs.js';
 import { searchText } from './panels.js';
 import { PORTS, PORT_IDS } from '../data/ports.js';
-import { SHIP_TYPES, CAPTAIN_NAMES } from '../data/ships.js';
+import { SHIP_TYPES, CAPTAIN_NAMES, SURVEY } from '../data/ships.js';
+import { surveyOpen, surveyLate, surveyStage, surveyQuote, surveyEstimate, fakeQuote, refitDue } from '../sim/survey.js';
+import { certFine, certOdds } from '../sim/incidents.js';
 import { GOODS, HOLDS, USEFUL_GOODS, OIL_GOODS, isCleanGood } from '../data/goods.js';
 import * as eco from '../sim/economy.js';
 import * as act from '../sim/actions.js';
@@ -20,7 +22,7 @@ import { flagEl } from './flags.js';
 import { watersLabel } from './waters.js';
 import { clientLine, riskLine } from './payment.js';
 import { gaugeInfo, tankEl, animateTank, hullBarEl, fuelCaption, hullCaption, hullTitle, fuelTitle, fuelForLeg, qtyText } from './gauge.js';
-import { riskLines, crewInfo, isStrict, hullLine } from './risk.js';
+import { riskLines, crewInfo, isStrict, hullLine, certLine } from './risk.js';
 import { shadyLines, offersSection, maybeProposeParcel, embargoStamp, riskWords } from './shady.js';
 import { piracyLine, patrolLine } from './piracy.js';
 import { attackTags, hostileTag, hostileLine, heldDialog, portServicesLink } from './plots.js';
@@ -156,7 +158,7 @@ function shipDetails(state, ship) {
     h('div.ship-stats', [
       stat('Cargaison', ship.cargo ? [`${GOODS[ship.cargo.good].icon} ${tonnes(ship.cargo.qty)}`, ship.cargo.damage > 0.005 ? ' · ' : null, ship.cargo.damage > 0.005 ? h('span', `avariée ${pct(ship.cargo.damage * 100)}`) : null] : 'Cales vides'),
       stat('Capacité', tonnes(shipDwt(ship))),
-      stat('Âge', `${num1(age)} ans`),
+      stat('Âge', `${num1(age)} ans`, h('div.stat-sub', { title: 'Visite du chantier : tous les cinq ans, dans un port à chantier (onglet Escale).' }, refitDue(ship) ? `refonte le ${date(ship.surveyDue, true)}` : `visite le ${date(ship.surveyDue, true)}`)),
       // Génération (course technologique) : l'année de commande d'un navire neuf, à vie ; la garantie du chantier.
       stat('Génération', ship.gen > TECH_START ? String(ship.gen) : 'classique', underWarranty(state, ship) ? h('div.stat-sub', { title: `Réparations gratuites jusqu'au ${date(ship.warrantyUntil, true)}.` }, 'sous garantie') : null),
       stat('Valeur', money(eco.shipValue(state, ship))),
@@ -164,6 +166,24 @@ function shipDetails(state, ship) {
       stat('Équipement', (ship.equipment || []).length ? (ship.equipment || []).filter((id) => !equipOff(ship, id)).map((id) => EQUIPMENT[id].icon).join(' ') || 'coupé' : 'aucun'),
     ]),
   ]);
+}
+
+// Visite du chantier (sim/survey.js) : une ligne courte quand elle approche ou est en retard, et le faux certificat.
+function surveyLines(state, ship) {
+  const out = [];
+  const stage = ship.status === 'laidup' ? null : surveyStage(state, ship);
+  if (stage === 'late') {
+    const due = date(ship.surveyDue, true);
+    out.push(refitDue(ship)
+      ? h('div.risk-line.neg', { title: `Grande refonte en retard depuis le ${due} : les chargeurs refusent le navire (ni contrat ni négoce). Il peut naviguer à vide jusqu'à un chantier.` }, '🔧 Grande refonte en retard · chargeurs refusés')
+      : h('div.risk-line.neg', { title: `Visite du chantier en retard depuis le ${due} : les chargeurs refusent le navire (ni contrat ni négoce). Il peut naviguer à vide jusqu'à un chantier.` }, '🔧 Visite du chantier en retard · chargeurs refusés'));
+  } else if (stage) {
+    const due = date(ship.surveyDue, true), cost = money((surveyQuote(state, ship) || surveyEstimate(state, ship)).cost);
+    out.push(h(`div.risk-line${stage === 'soon' ? '.warn-text' : ''}`, { title: 'À faire dans un port à chantier (onglet Escale). En retard, les chargeurs refuseront le navire.' },
+      refitDue(ship) ? `🔧 Grande refonte avant le ${due} · ≈ ${cost}` : `🔧 Visite du chantier avant le ${due} · ≈ ${cost}`));
+  }
+  if (ship.fakeCert) out.push(h('div.risk-line.warn-text', { title: `Certificat de complaisance acheté à ${portName(ship.fakeCert.port)}. Chaque port exigeant peut le découvrir : détention le temps d'une vraie visite au prix fort, amende de ${money(certFine(ship))} et confiance en baisse. Une vraie visite le remplace.` }, `🤫 Faux certificat · ${pctOf(certOdds())} de risque par port exigeant`));
+  return out;
 }
 
 export function shipPanel(app, id, tab) {
@@ -199,6 +219,7 @@ export function shipPanel(app, id, tab) {
     mine ? h('div.risk-box.oneliners', [...riskLines(state, ship, { route: at != null ? ctx.shipRoute(ship) : null, short: true }), ...shadyLines(state, ship, at, { short: true }),
       ship.contraband ? h('div.risk-line', { title: `Colis discret à bord pour ${portName(ship.contraband.to)} : ${money(ship.contraband.pay)} à la livraison, avant le ${date(ship.contraband.deadline, true)}.` }, `📦 Colis pour ${portName(ship.contraband.to)} · ${money(ship.contraband.pay)} · avant le ${date(ship.contraband.deadline, true)}`) : null,
       ...darkLines(state, ship, at, { short: true }),
+      ...surveyLines(state, ship),
       ship.iced && ship.status !== 'sea' ? h('div.risk-line.warn-text', { title: `Pris par les glaces à ${portName(ship.port)} (${forecastText(state, ship.port, ship)}) : pour partir avant, un brise-glace coûte ${money(escortFee(ship))}${iceClass(ship) ? ' (classe glace)' : ''}. Sinon, le désarmer pour l'hiver réduit les frais.` }, `🧊 Pris par les glaces · brise-glace ${money(escortFee(ship))}`) : null]) : null,
   ]);
 
@@ -339,6 +360,7 @@ function contractsBase(app, ship) {
         c.charity ? h('div.card-sub', [`❤ ${c.charity.name} : aide d'urgence, payée à prix coûtant partiel. Réputation +${c.charity.rep} si elle arrive à l'heure.`, repCap(company) < 100 ? ` Plafond de votre réputation : ${repCap(company)}.` : null]) : null,
         c.client ? riskLine(state, company, c.client, c.pay) : null,
         hullLine(ship, c.to),
+        certLine(ship, c.to),
         why ? h('div.card-why', why) : h('div.card-sub', [
           `Voyage ≈ ${days(est.totalDays)} · coûts ≈ ${money(est.cost)} · `,
           h('b', { class: profit >= 0 ? 'pos' : 'neg' }, `bénéfice ${money(profit, true)}`),
@@ -830,6 +852,7 @@ function portCallTab(app, ship) {
       return h('button.chip', { onclick: () => app.act(() => act.repair(state, ship.id, lv), { sound: 'pay' }) }, `${lv} % · ${rc.warranty ? 'garantie' : money(rc.cost)} · ${duration(rc.hours)}`);
     })));
   }
+  box.append(...surveySection(app, ship));
   const insp = inspectionThreshold(eco.ageYears(state, ship));
   box.append(h('p.hint', { title: `Seuils à retenir : sous ${insp} %, les ports exigeants peuvent retenir le navire ; sous 40 %, l'assurance ne le couvre plus ; sous 50 %, il ralentit ; sous 22 %, une tempête de force 10 ou plus peut le couler ; et à tout état, un incident grave peut l'envoyer par le fond, d'autant plus souvent que la coque est usée.` },
     `Seuils : ${insp} % inspections · 50 % vitesse · 40 % assurance · 22 % tempêtes`));
@@ -899,6 +922,35 @@ function portCallTab(app, ship) {
     ]));
   }
   return box;
+}
+
+// Visite du chantier (sim/survey.js) : l'échéance, son prix, et les boutons quand la fenêtre est ouverte.
+function surveySection(app, ship) {
+  const { state } = app;
+  const refit = refitDue(ship), q = surveyQuote(state, ship);
+  const open = surveyOpen(state, ship), due = date(ship.surveyDue, true), cost = money((q || surveyEstimate(state, ship)).cost);
+  const out = [h('h3', refit ? 'Grande refonte' : 'Visite du chantier')];
+  if (surveyLate(state, ship)) out.push(h('p.neg', `En retard depuis le ${due} : les chargeurs refusent le navire.`));
+  else out.push(h('p', [h('span', refit ? `Fin de vie : avant le ${due} · ≈ ${cost}` : `Tous les cinq ans : avant le ${due} · ≈ ${cost}`),
+    open ? null : h('span.muted', ` · possible dès le ${date(ship.surveyDue - SURVEY.early * 24, true)}`)]));
+  if (refit) out.push(h('p.hint', `Réparations à ${SURVEY.refitTo} % comprises, un mois au chantier. Sinon, vendez-le (plus bas).`));
+  if (!open) return out;
+  if (ship.busyWhat) { out.push(h('p.muted', 'Impossible pendant une opération en cours.')); return out; }
+  const chips = [];
+  if (q) chips.push(h('button.chip', { onclick: () => app.act(() => act.survey(state, ship.id), { sound: 'pay' }) }, refit ? `Refondre · ${money(q.cost)} · ${duration(q.hours)}` : `Faire la visite · ${money(q.cost)} · ${duration(q.hours)}`));
+  else out.push(h('p.muted', refit ? 'Une refonte demande un grand chantier.' : `Pas de chantier à ${PORTS[ship.port].name}.`));
+  // Pays sous embargo : un certificat de complaisance, en un jour (le risque est dit avant de payer).
+  const fq = fakeQuote(state, ship);
+  if (fq) {
+    const odds = pctOf(certOdds()), fine = money(certFine(ship)), virtue = -SURVEY.fake.virtue;
+    const risk = refit ? `Vertu −${virtue}. Chaque port exigeant peut le découvrir (${odds}) : détention le temps d'une vraie refonte au prix fort, amende de ${fine} et confiance en baisse. Il ne répare rien.`
+      : `Vertu −${virtue}. Chaque port exigeant peut le découvrir (${odds}) : détention le temps d'une vraie visite au prix fort, amende de ${fine} et confiance en baisse.`;
+    chips.push(h('button.chip', { title: risk, onclick: async () => {
+      if (await confirmBox('Certificat de complaisance ?', [h('p', `${money(fq.cost)}, un jour.`), h('p', risk)], 'Payer')) app.act(() => act.survey(state, ship.id, { fake: true }), { sound: 'pay' });
+    } }, `🤫 Certificat de complaisance · ${money(fq.cost)} · 1 j`));
+  }
+  if (chips.length) out.push(h('div.chips', chips));
+  return out;
 }
 
 function laidUpTab(app, ship) {

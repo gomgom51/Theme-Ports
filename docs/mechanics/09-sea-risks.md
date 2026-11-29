@@ -48,6 +48,9 @@ becomes debt; contract removed.
 - Single-hull tankers (`singleHull`, vieux pétrolier) without a reinforced hull: at every strict-flag call, 49 %
   chance of a check (`HULL_CHECK`): fine `max(250 k, 12 × gt)`, doubled at Valdez, Le Havre and Yokohama, trust −3, stain; shown before the contract and the
   departure (`hullLine` in `ui/risk.js`).
+- Fake survey certificate (`ship.fakeCert`, bought in an embargoed country, see [07](07-ships-crew-equipment.md)): at every
+  strict-flag call, 15 % chance it is found (`certRisk`, `SURVEY.fake`): detention for a real survey at 1.25 × the price,
+  fine `max(200 k, 10 × gt)`, trust −3, stain; shown before the contract and the departure (`certLine`).
 - `inspect = min(0.95, RISK.inspections × (strict ? min(0.95, 0.3 + gap/50) : min(0.5, 0.06 + gap/150)) × inspectVirtueK)`;
   `detainIfInspected = clamp(gap/35, 0.08, 0.95)`. Strict flags: NL DE FR GR US CA JP AU KR SG.
   Image ports (NL DE FR CA AU SG JP) scale inspection by virtue (×1.3 at 0 … ×0.6 at 100).
