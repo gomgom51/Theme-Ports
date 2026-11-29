@@ -1321,6 +1321,7 @@ export default {
   "Attaque repoussée": "Attack repelled",
   "Navire pillé, équipage à l'abri": "Ship looted, crew safe",
   "Colis saisi par les garde-côtes": "Parcel seized by the coast guard",
+  "Fouillé, rien trouvé !": "Searched, nothing found!",
   "Colis livré": "Parcel delivered",
   "Navire retenu par les inspecteurs": "Ship detained by the inspectors",
   "Marée noire": "Oil spill",
