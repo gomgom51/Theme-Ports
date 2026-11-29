@@ -35,6 +35,7 @@ const C = {
   seaTop: '#c2d9e4', seaBottom: '#b5cfdc', land: '#efe5c9', coast: '#7c8986', border: '#b29c74',
   grid: 'rgba(30,58,85,0.08)', equator: 'rgba(30,58,85,0.18)', ink: '#1c2a33', halo: 'rgba(251,248,241,0.92)',
   portHl: '#0f6f76', ocean: 'rgba(30,58,85,0.5)', country: 'rgba(110,92,60,0.55)', dot: '#fbf8f1',
+  iceEdge: 'rgba(24,52,92,0.9)',
 };
 
 // Points des ports (choix du propriétaire) : pastille crème cerclée d'encre, sans couleur (elle ne se confond avec
@@ -352,13 +353,102 @@ export class MapView {
     const c = document.createElement('canvas');
     c.width = GRID.w; c.height = GRID.h;
     const g = c.getContext('2d'), img = g.createImageData(GRID.w, GRID.h);
+    const ice = new Uint8Array(GRID.w * GRID.h);
     for (const id of frozen) for (const cell of this.iceCells(id)) {
       const o = cell * 4; img.data[o] = 236; img.data[o + 1] = 246; img.data[o + 2] = 252; img.data[o + 3] = 255;
+      ice[cell] = 1;
     }
     g.putImageData(img, 0, 0);
     this.iceCanvas = c;
+    this.iceEdgePath = this.iceEdge(ice);
     return c;
   }
+
+  // Contour des glaces (choix du propriétaire : un trait bleu nuit pour bien les voir). Limite entre la glace et la
+  // mer libre, en coordonnées du monde (x = longitude, y = −latitude) : carrés marchants sur les centres des cellules,
+  // puis lissé. La terre compte comme de la glace : le trait ne longe jamais une côte, il s'arrête où la glace la
+  // touche.
+  iceEdge(ice) {
+    const W = GRID.w, H = GRID.h, R = 360 / W, land = this.iceShore();
+    if (!land) return null;
+    const links = new Map(); // extrémité → extrémités voisines (deux au plus)
+    const link = (a, b) => {
+      for (const [k, n] of [[a, b], [b, a]]) { if (!links.has(k)) links.set(k, []); links.get(k).push(n); }
+    };
+    // Une extrémité est le milieu d'une arête entre deux centres voisins : vers la droite (paire) ou vers le bas.
+    const right = (i, j) => (j * W + (i % W)) * 2, down = (i, j) => (j * W + (i % W)) * 2 + 1;
+    for (let j = 0; j < H - 1; j++) for (let i = 0; i < W; i++) {
+      const a = j * W + i, b = j * W + (i + 1) % W, c = b + W, d = a + W;
+      if (!(ice[a] || ice[b] || ice[c] || ice[d])) continue; // loin de la glace : pas de trait (les côtes)
+      const A = ice[a] || land[a], B = ice[b] || land[b], C2 = ice[c] || land[c], D = ice[d] || land[d];
+      const top = A !== B && right(i, j), rgt = B !== C2 && down(i + 1, j), bot = D !== C2 && right(i, j + 1), lft = A !== D && down(i, j);
+      const cut = [top, rgt, bot, lft].filter((e) => e !== false);
+      if (cut.length === 2) link(cut[0], cut[1]);
+      else if (cut.length === 4) {
+        if (A) { link(top, rgt); link(bot, lft); } // la glace passe par le centre : on coupe les coins de mer
+        else { link(top, lft); link(rgt, bot); }
+      }
+    }
+    const at = (k) => {
+      const n = k >> 1, col = n % W, row = (n / W) | 0;
+      return k & 1 ? [-180 + (col + 0.5) * R, -90 + (row + 1) * R] : [-180 + (col + 1) * R, -90 + (row + 0.5) * R];
+    };
+    // Enchaîner les segments en lignes (ouvertes au bord d'une côte, fermées sinon), d'un seul tenant autour de
+    // l'antiméridien, puis les lisser (Chaikin, deux passes).
+    const path = new Path2D();
+    let x0 = Infinity, x1 = -Infinity;
+    const follow = (start) => {
+      const keys = [start];
+      for (let cur = start; ;) {
+        const next = links.get(cur)?.pop();
+        if (next === undefined) break;
+        const back = links.get(next); back.splice(back.indexOf(cur), 1);
+        keys.push(next); cur = next;
+        if (next === start) break;
+      }
+      let closed = keys.length > 2 && keys[0] === keys[keys.length - 1];
+      let pts = [];
+      for (const k of closed ? keys.slice(0, -1) : keys) {
+        const p = at(k), last = pts[pts.length - 1];
+        if (last) p[0] += Math.round((last[0] - p[0]) / 360) * 360;
+        pts.push(p);
+      }
+      // Une boucle qui ferait le tour du pôle ne se referme pas sur elle-même une fois déroulée.
+      if (closed && Math.abs(pts[pts.length - 1][0] - pts[0][0]) > 180) closed = false;
+      for (let pass = 0; pass < 2 && pts.length > 2; pass++) {
+        const out = closed ? [] : [pts[0]], n = pts.length;
+        for (let i = 0; i < (closed ? n : n - 1); i++) {
+          const [x0, y0] = pts[i], [x1, y1] = pts[(i + 1) % n];
+          out.push([x0 * 0.75 + x1 * 0.25, y0 * 0.75 + y1 * 0.25], [x0 * 0.25 + x1 * 0.75, y0 * 0.25 + y1 * 0.75]);
+        }
+        if (!closed) out.push(pts[n - 1]);
+        pts = out;
+      }
+      pts.forEach(([x, y], i) => {
+        if (i) path.lineTo(x, y); else path.moveTo(x, y);
+        x0 = Math.min(x0, x); x1 = Math.max(x1, x);
+      });
+      if (closed) path.closePath();
+    };
+    for (const [k, n] of links) if (n.length === 1) follow(k);
+    for (const [k, n] of links) if (n.length) follow(k);
+    return x0 <= x1 ? { path, x0, x1 } : null;
+  }
+  // Ce qui borde la glace sans contour, une valeur par cellule : la terre du routage (côtes comprises, un peu plus
+  // large que la terre dessinée, donc ni boucle le long d'un rivage ni îlot oublié), sauf la banquise permanente
+  // que tools/build_world.mjs ferme au nord des trois couloirs arctiques : de la mer sur la carte, le trait la borde.
+  iceShore() {
+    if (this.shoreGrid) return this.shoreGrid;
+    const land = this.ctx?.router?.land;
+    if (!land) return null;
+    const W = GRID.w, R = 360 / W;
+    const lane = (lon, lat) => lat <= 66 || (lat <= 78 && (lon >= -12 || lon < -172)) || (lat <= 73 && lon >= -172 && lon < -140);
+    return (this.shoreGrid = Uint8Array.from(land, (v, i) => {
+      const lon = -180 + ((i % W) + 0.5) * R, lat = 90 - (((i / W) | 0) + 0.5) * R;
+      return v && lat >= -62 && lane(lon, lat) ? 1 : 0;
+    }));
+  }
+
   // Cellules de mer qui gèlent : le passage du Nord-Est, ou la mer autour d'un port saisonnier.
   iceCells(id) {
     this.iceCache ??= {};
@@ -710,6 +800,30 @@ export class MapView {
       const { cx, cy } = this.view;
       g.save(); g.globalAlpha = 0.78; g.imageSmoothingEnabled = true;
       this.copies((off) => g.drawImage(ice, this.w / 2 + (-180 + off - cx) * scale, this.h / 2 + (-90 - cy) * scale, 360 * scale, 180 * scale));
+      g.restore();
+      // Contour bleu nuit, sur la mer seulement (la terre le coupe net là où la glace touche la côte). Le contour
+      // passe l'antiméridien d'un seul tenant (x au-delà de 180) : la terre est retirée sur trois tours du monde, et
+      // les copies se choisissent sur l'étendue du contour, pas sur celle d'un monde.
+      const land = this.landPath || this.paths.coarse, edge = this.iceEdgePath;
+      if (edge && this.seaClip?.land !== land) {
+        const sea = new Path2D();
+        sea.rect(-540, -100, 1080, 200);
+        for (const k of [-360, 0, 360]) sea.addPath(land, new DOMMatrix([1, 0, 0, 1, k, 0]));
+        this.seaClip = { land, sea };
+      }
+      g.save();
+      g.strokeStyle = C.iceEdge; g.lineJoin = 'round'; g.lineCap = 'round';
+      g.lineWidth = 1.6 * mapSize().ui / scale;
+      const span = this.w / scale / 2 + 5;
+      for (let k = -2; k <= 2 && edge; k++) {
+        const off = k * 360;
+        if (edge.x0 + off > cx + span || edge.x1 + off < cx - span) continue;
+        g.save();
+        g.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * (this.w / 2 + (off - cx) * scale), dpr * (this.h / 2 - cy * scale));
+        g.clip(this.seaClip.sea, 'evenodd');
+        g.stroke(edge.path);
+        g.restore();
+      }
       g.restore();
       g.font = `700 ${T(12)}px PdaIcons, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
       for (const id of ICE_PLACES) {
