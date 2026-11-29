@@ -23,7 +23,8 @@ import { logoBadge } from './ui/logos.js';
 import { flagSVG } from './ui/flags.js';
 import * as eco from './sim/economy.js';
 import * as act from './sim/actions.js';
-import { SHIP_TYPES } from './data/ships.js';
+import { SHIP_TYPES, CREW_LEVELS } from './data/ships.js';
+import { crewPic } from './ui/intel.js';
 import { etaOf } from './ui/panel-ship.js';
 import { openPayment } from './ui/payment.js';
 import { unreadCounts, markSeen } from './ui/alerts.js';
@@ -982,13 +983,18 @@ function handleNotes(notes) {
     const up = list.map((n) => shipById(app.state, n.shipId)).filter(Boolean);
     if (!up.length) continue;
     const text = up.length === 1 ? `L'équipage du ${up[0].name} peut choisir une spécialité.` : `Spécialité d'équipage à choisir : ${up.map((s) => s.name).join(', ')}.`;
-    // Un message, pas une scène : le jeu continue ; la ligne reste dans les notifications importantes.
-    toast(`🎖 ${prefixOf(list[0])}${text}`, { timeout: 9000, action: 'Choisir', onAction: () => {
+    // Un message, pas une scène : le jeu continue ; la ligne reste dans les notifications importantes. Animé (choix du
+    // propriétaire, 2026-11-29) : le portrait de l'équipage (son niveau, onglet Escale), une médaille vient s'y épingler,
+    // une étoile s'élève (CSS .crew-up, immobile si ☰ → Animations est coupé).
+    const pic = h('span.crew-up-pic', { 'aria-hidden': 'true' }, [crewPic(CREW_LEVELS[up[0].crew || 0].icon), h('span.crew-up-star', '★'),
+      h('span.crew-up-medal', '🎖'), ...[1, 2, 3, 4].map((i) => h(`span.crew-up-spark.s${i}`))]);
+    const el = toast(h('span.crew-up-line', [pic, h('span', `${prefixOf(list[0])}${text}`)]), { timeout: 9000, action: 'Choisir', onAction: () => {
       if (!shipById(app.state, up[0].id)) return;
       if (cid !== app.ui.activeCompany) switchCompany(cid);
       app.open('ship', up[0].id, 'equipage');
       app.focusShip(up[0].id);
     } });
+    el.classList.add('crew-up');
   }
   if (app.sceneQueue.length) paused = true; // une scène est ouverte : on n'avance plus
   if (paused) app.speed = 0;

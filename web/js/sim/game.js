@@ -31,7 +31,7 @@ import { auctionDaily } from './auction.js';
 import { resolveProspect } from './prospect.js';
 import { coverage, premiumPerDay } from './insurance.js';
 import { patrolHour } from './patrols.js';
-import { gainXp, aiTrain, skillWear } from './crew.js';
+import { gainXp, aiTrain, skillWear, pointsEarned, XP_STEPS } from './crew.js';
 import { speedMod, autoFuel, selfRepairDaily, genNow, stepOf, sealedTransponder, tankOf, isElectric } from './tech.js';
 import { WARRANTY_DAYS, ELECTRIC, TECH_TRUST, TECH_START } from '../data/tech.js';
 import { iceDaily, isSeasonal, iceOpen, escortFee, forecastText } from './ice.js';
@@ -308,9 +308,13 @@ function sailHour(state, ctx, rng, ship, notes) {
   const condFactor = ship.condition < SLOW_BELOW ? 1 - (SLOW_BELOW - ship.condition) / 120 : 1;
   const step = v.speed * speedFactor * condFactor * speedMod(ship); // mécaniciens experts, moteurs rapides : un peu plus vite
   // L'équipage apprend en mer : un point de spécialité à chaque palier.
+  // Équipage d'un joueur : un message animé (main.js) et une ligne dans le fil des nouvelles, comme un achat de navire.
   if (gainXp(ship)) {
-    if (companyOf(state, ship).human) note(state, notes, 'crew', ship, `L'équipage du ${ship.name} a gagné en expérience : une spécialité à choisir (fiche du navire → Équipage).`);
-    else aiTrain(ship, T.holds);
+    const co = companyOf(state, ship);
+    if (co.human) {
+      note(state, notes, 'crew', ship, `L'équipage du ${ship.name} a gagné en expérience : une spécialité à choisir (fiche du navire → Équipage).`);
+      news(state, `L'équipage du ${ship.name} (${co.name}) gagne un point d'expérience : ${pointsEarned(ship)} sur ${XP_STEPS.length}.`, { company: co.id, kind: 'fleet' });
+    } else aiTrain(ship, T.holds);
   }
 
   // Canal fermé pendant le voyage : on s'arrête devant.

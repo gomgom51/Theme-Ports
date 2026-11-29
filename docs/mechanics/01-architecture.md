@@ -155,7 +155,12 @@ Each alert carries its full sentence (`text`, shown on hover) and a one-line `sh
 that the panel lists, one row per alert sorted by urgency (owner's call: bare minimum). A new alert needs both.
 Crew specialties to choose are one grouped row at the very bottom (`N équipages · spécialité d'équipage à choisir`,
 opening the first ship's Crew tab); the `crew` note is a toast with a "Choisir" button, never a pausing scene (owner's
-call: it must not stop the game). The `crewxp` scene is still drawn in the end credits.
+call: it must not stop the game). The toast is animated (owner's pick 2026-11-29, `.crew-up` in `style.css`): the
+crew's level portrait (`CREW_LEVELS[].icon`, the Escale tab's picture), a 🎖 medal that drops and pins onto it, a gold
+star rising with four sparks, about 2 s; with animations off the medal is already pinned. Each point earned by a
+player's crew is also a `fleet` news item (`sim/game.js`), so it passes in the news line like a rival's ship purchase;
+rivals' crews make no news (dozens of points a year would drown the line). The `crewxp` scene is still drawn in the
+end credits.
 A rival's new or bought ship (`rivalship`, from `act.notifyRivals`: every new build, used purchases at most once a
 month) plays its scene with a "Ne plus montrer ces scènes" checkbox (owner's call, since rivals now renew their fleets);
 ticked, it is only a line of the top bar's news line (`ui/newsline.js`). The choice is a device setting (`KEYS.rivalScenes`, `rivalScenesOn` in
