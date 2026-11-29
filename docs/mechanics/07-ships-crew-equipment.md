@@ -231,8 +231,11 @@ Every 5 years from its build date a ship needs a yard survey (`ship.surveyDue`, 
 - **Grace before the first date**: new builds 5 years; starter listings (`listing.for`) `graceStarter` 730 days (the seller
   had it surveyed); other used ships and auctions `graceBuy` 45 days; saves from before v0.013 `graceSave` 180 days
   (`fillDefaults`). `actions.listingGrace(l)` gives a listing's.
-- **Rule 1**: reminders in the important notifications at `SURVEY.alerts` 90 days (watch) and 30 days (urgent), then an
-  urgent "overdue" line (`surveyStage`); a header one-liner on the ship sheet, the date under Age on the sheet, a
+- **Rule 1**: one reminder in the important notifications `SURVEY.remind` 60 days ahead (watch, owner's call: two was one
+  too many), which offers "or sell it before" with the ship's sale value today (`eco.salePrice`), then an urgent
+  "overdue" line (`surveyStage`). The alert key ignores money units, so a value moving from "998 k$" to "1 M$" does not
+  bring the reminder back as unread. Automation (rivals, regular line, captain) heads for a yard `SURVEY.sail` 30 days
+  ahead; a header one-liner on the ship sheet, the date under Age on the sheet, a
   "Visite du chantier" / "Grande refonte" section in the Port call tab (date, estimate, buttons when open), and the next
   date and estimate on every broker card (orange under a year).
 - **Overdue**: shippers refuse the ship: `checkContract` returns `LATE_SURVEY` and `buyCargo` refuses (no contracts, no

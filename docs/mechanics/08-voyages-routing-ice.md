@@ -108,10 +108,10 @@ A locked chip says on click what is missing. `ship.orders` = `{kind: 'line' or '
   waits at the other end; otherwise waits and calls after `lineWaitDays` 3. A negative line trade calls ("la marge
   passe sous zéro").
 - **Yard surveys under orders** (`surveyHere`, see [07](07-ships-crew-equipment.md)): both orders do the survey as soon as
-  its window is open at a yard here (the price is announced three months ahead); no cash → call. The end-of-life refit
-  is the player's decision: the ship calls 30 days before it. Within 30 days or overdue with no yard here, the line goes
-  to the other end (empty if overdue) or calls when neither end has a yard; the captain sails to the nearest yard within
-  his limits, or calls.
+  its window is open at a yard here (the price is announced two months ahead); no cash → call. The end-of-life refit
+  is the player's decision: the ship calls `SURVEY.sail` 30 days before it. Within those 30 days or overdue with no yard
+  here, the line goes to the other end (empty if overdue) or calls when neither end has a yard; the captain sails to the
+  nearest yard within his limits, or calls.
 - **Captain** (`setCaptain`, dialog with limits, remembered in `ship.captainLimits`): never pirates / embargo /
   polluting cargo / oil (each can be allowed), longest voyage (`MAX_DAYS_CHOICES`), cash trade budget without loans
   (`TRADE_CHOICES`), repair threshold. `captainStep` scores options with the AI's own `jobOptions` and `bestOutlet`

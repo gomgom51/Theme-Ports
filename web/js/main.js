@@ -34,7 +34,7 @@ import { officeShot, honourSpot } from './ui/officescene.js';
 import { initI18n, setLang, getLang, registerGameNames } from './i18n.js';
 import { registerStateShips, watchShipNames, onCityClick } from './ui/shipnames.js';
 import { initPanelSize, gripAfter } from './ui/panelsize.js';
-import { showScene, scenesOn, setScenesOn, shipKind } from './ui/scenes.js';
+import { showScene, scenesOn, setScenesOn, rivalScenesOn, setRivalScenesOn, shipKind } from './ui/scenes.js';
 import { sceneShipOf } from './ui/sceneship.js';
 import { shipStyle, setShipStyle } from './ui/pixelship.js';
 import { EVENT_SCENES } from './ui/scenes-world.js';
@@ -786,9 +786,12 @@ function handleNotes(notes) {
       continue;
     }
     if (n.kind === 'rivalship') {
-      // Un concurrent agrandit sa flotte (navire neuf, ou occasion au plus une fois par mois).
+      // Un concurrent agrandit ou renouvelle sa flotte (navire neuf, ou occasion au plus une fois par mois). La scène a une
+      // case « ne plus montrer » (choix du propriétaire) : cochée, ces annonces deviennent une ligne de nouvelles.
       const rival = app.state.companies[n.rival];
-      if (scenes && rival) playScene('rivalship', { title: n.newbuild ? 'Un concurrent lance un navire neuf' : 'Un concurrent agrandit sa flotte', text: n.text, color: rival.color || n.color, ship: noteShip({ ...n, company: n.rival }) || { type: n.shipType, logo: rival.logo }, variant: shipKind(n.shipType) + (n.newbuild ? '/new' : '') });
+      const mute = h('label.check', { title: 'À réactiver dans le menu ☰ (Navires des concurrents).' }, [
+        h('input', { type: 'checkbox', onchange: (e) => setRivalScenesOn(!e.target.checked) }), ' Ne plus montrer ces scènes (juste une ligne de nouvelles)']);
+      if (scenes && rival && rivalScenesOn()) playScene('rivalship', { title: n.newbuild ? 'Un concurrent lance un navire neuf' : 'Un concurrent agrandit sa flotte', content: [h('p', n.text), mute], color: rival.color || n.color, ship: noteShip({ ...n, company: n.rival }) || { type: n.shipType, logo: rival.logo }, variant: shipKind(n.shipType) + (n.newbuild ? '/new' : '') });
       else toast(`📰 ${n.text}`, { timeout: 9000 });
       continue;
     }
@@ -1214,6 +1217,7 @@ async function gameMenu() {
       { label: app.state.settings.autoPause ? 'Pause auto : oui' : 'Pause auto : non', value: 'pause' },
       { label: `Son : ${soundLabel()}`, value: 'sound' },
       { label: scenesOn() ? 'Illustrations : oui' : 'Illustrations : non', value: 'scenes' },
+      { label: rivalScenesOn() ? 'Navires des concurrents : scène' : 'Navires des concurrents : nouvelle', value: 'rivals' },
       { label: animationsOn() ? 'Animations : oui' : 'Animations : non', value: 'anim' },
       { label: shipStyle() === 'chunky' ? 'Navires : gros pixels' : 'Navires : pixels fins', value: 'ships' },
       { label: `Interface : ${uiSize().label}`, value: 'uisize' },
@@ -1238,6 +1242,7 @@ async function gameMenu() {
   else if (v === 'sound') { await soundDialog(); app.speed = wasSpeed; }
   else if (v === 'lang') { setLang(getLang() === 'fr' ? 'en' : 'fr'); app.speed = wasSpeed; }
   else if (v === 'scenes') { setScenesOn(!scenesOn()); app.speed = wasSpeed; }
+  else if (v === 'rivals') { setRivalScenesOn(!rivalScenesOn()); app.speed = wasSpeed; }
   else if (v === 'anim') { setAnimationsOn(!animationsOn()); app.speed = wasSpeed; } // ne suit plus le réglage de Windows
   else if (v === 'ships') { setShipStyle(shipStyle() === 'chunky' ? 'fine' : 'chunky'); app.speed = wasSpeed; }
   else if (v === 'uisize') {

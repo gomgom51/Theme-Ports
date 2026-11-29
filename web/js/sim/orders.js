@@ -190,7 +190,7 @@ function repairHere(state, ship, below, call) {
 function surveyHere(state, ship, call) {
   if (!surveyOpen(state, ship)) return false;
   if (refitDue(ship)) {
-    if (surveyDaysLeft(state, ship) > SURVEY.alerts[1]) return false;
+    if (surveyDaysLeft(state, ship) > SURVEY.sail) return false;
     call(`grande refonte de fin de vie due le ${formatDate(ship.surveyDue)} : refondre ou vendre, à vous de choisir`);
     return true;
   }
@@ -200,7 +200,7 @@ function surveyHere(state, ship, call) {
   return act.survey(state, ship.id).ok;
 }
 // La visite presse (un mois ou moins, ou en retard) : il faut un chantier.
-const surveyPressing = (state, ship) => surveyOpen(state, ship) && (surveyLate(state, ship) || surveyDaysLeft(state, ship) <= SURVEY.alerts[1]);
+const surveyPressing = (state, ship) => surveyOpen(state, ship) && (surveyLate(state, ship) || surveyDaysLeft(state, ship) <= SURVEY.sail);
 
 // Un risque nouveau, absent quand l'ordre a été donné ? (règle 1)
 function newRisk(state, ctx, ship, to, accepted) {
