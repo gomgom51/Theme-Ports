@@ -5,6 +5,11 @@ UI: `ui/plots.js` (shady deals, sold by « La Mafia », EN "the underworld": sha
 shady port's sheet), `ui/rivals.js` (domination medal 🚩 under the side rail → Rivals tab). Every move against a rival is announced to the
 victim as a rumour with what threatens it, until when, and how to parry (rule 1).
 
+Look (owner's call): everything sold by « La Mafia » uses one dark theme, the plum, cream and gold of the ship sheet's
+"La Mafia opère à…" box (CSS tokens `--shady`, `--shady-ink`, `--shady-gold` in `style.css`): its section on the port
+sheet (`.underworld`) and its three confirm boxes (pirates, officials, sabotage: `confirmBox(…, { dark: true })`, a red
+top edge keeps the risk cue since the action buttons turn gold). The informant and parcel offers keep the paper look.
+
 ## Shady deals (`orderPlot`, ordered from a ship docked in a shady port)
 
 | Kind | Price | Duration | Effect | Exposure risk | Scandal |
