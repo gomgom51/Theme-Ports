@@ -116,7 +116,7 @@ A locked chip says on click what is missing. `ship.orders` = `{kind: 'line' or '
   polluting cargo / oil (each can be allowed), longest voyage (`MAX_DAYS_CHOICES`), cash trade budget without loans
   (`TRADE_CHOICES`), repair threshold. `captainStep` scores options with the AI's own `jobOptions` and `bestOutlet`
   (see [16](16-ai.md)) with no estimation noise and no cargo loan, filtered by the limits, hostile ports, paid pirates
-  and worn-ship-to-strict-port (detention). Sells traded cargo at the best outlet, repairs, goes to the nearest yard
+  and worn-ship-to-strict-port (detention). Sells traded cargo at the best outlet (never back to a port the cargo already left, see [16](16-ai.md)), repairs, goes to the nearest yard
   under 52 % with no yard here; when nothing fits, waits a day if this port has work, then repositions to the port
   with the most fitting contracts per distance (never back where it came from); calls after `callDays` 5.
 - **Rule 1**: a line accepts the route flags shown when it is set (`routeFlags` both ways: pirate zone, paid pirates,

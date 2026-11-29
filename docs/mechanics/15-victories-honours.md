@@ -39,13 +39,16 @@ Each of the first five raises both reputation caps by 1 (95 → 100) and both sc
 | id | Name | Threshold |
 |---|---|---|
 | armada | L'Armada | 26 ships (best fleet) |
-| mois | Le mois du siècle | 1.1 Mt delivered in 30 days |
-| tonnes | Le géant du fret | 45 Mt delivered in total |
+| mois | Le mois du siècle | 1.4 Mt delivered in 30 days |
+| tonnes | Le géant du fret | 55 Mt delivered in total |
 | ponctuel | Réglé comme une horloge | 320 on-time deliveries in a row |
 | equipages | Les loups de mer | 130 crew points in the fleet |
 | produits (complete) | Tout ce qui flotte | 15 of 17 goods carried |
 | ports (complete) | Toutes les escales | all 66 ports served |
 | familles (complete) | La flotte complète | 7 of 10 ship families at once |
+
+Tonnage thresholds raised from 1.1 Mt and 45 Mt once rivals renewed their fleets (rival AI PR, 2026-11-29): with
+modern ships they reached both by year 6–8 and the legend path won 9 of 10 AI games; at 1.4 / 55 Mt it is back to 4 of 8.
 
 ## Misdeeds (grim proofs, same rules)
 
