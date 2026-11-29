@@ -294,6 +294,8 @@ remaining time. `installBlock` gives the reason when Install is unavailable (at 
 else, not enough cash), shown on the button and, for cash, under the card. The AI never queues (it installs only on an idle ship).
 AI installs barbeles (cash > 3 M$), citadelle (> 8 M$), cachettes (shadow AI).
 
-On screen (Port call tab, `portCallTab` in `ui/panel-ship.js`, `.card.equip` in `style.css`): installed or not reads at
-a glance (owner's request). Installed = green frame and left bar, filled "✓ installé" tag; installed but switched off =
-the same frame in grey; being fitted = teal dashed frame; not installed = pale dashed card with a greyed icon.
+On screen (Port call tab, `portCallTab` in `ui/panel-ship.js`): installed or not reads at a glance (owner's request).
+Installed gear uses the shared "yours" card style `.card.owned` in `style.css` (green frame and left bar, filled "✓" tag),
+also used for the crew level aboard, learned crew skills and the chosen insurance plan; installed but switched off = the
+same frame in grey (`.cut`); being fitted = teal frame with its "pose en cours" tag (`.job`); not installed = pale dashed
+card, icon kept in colour (`.card.lacking`, equipment only: dashed means "not installed" and nothing else).

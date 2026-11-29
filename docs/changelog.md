@@ -7,8 +7,9 @@ included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their 
 
 ### Changed
 
-- **Port call tab:** installed equipment now stands out (green frame, filled "✓ installé" tag); equipment you don't
-  have is a pale dashed card with a greyed icon; switched-off gear has a grey frame.
+- **What's yours stands out:** installed equipment, the crew level aboard, learned crew skills and your insurance plan
+  share one look (green frame and bar, filled "✓" tag). Equipment you don't have is a pale dashed card; switched-off
+  gear has a grey frame and gear being fitted a teal one.
 - **News after a parcel delivery:** the news story no longer says your parcel may be behind it. You get the news
   alone, and it's up to you to make the connection.
 

@@ -740,7 +740,7 @@ function crewSkillsTab(app, ship) {
   if (free) box.append(h('p.pos', free === 1 ? 'Un point à attribuer : choisissez une spécialité.' : `${free} points à attribuer : choisissez des spécialités.`));
   box.append(h('div.list', crew.SKILL_IDS.map((id) => {
     const S = crew.SKILLS[id], r = crew.rank(ship, id);
-    return h('div.card', { class: r ? 'highlight' : '' }, [
+    return h('div.card', { class: r ? 'owned' : '' }, [
       h('div.card-main', [
         h('div.card-title', [`${S.icon} ${S.name}`, gradeEl(r, { max: crew.MAX_RANK, title: `Niveau ${r} sur ${crew.MAX_RANK}` })]),
         h('div.card-sub', S.text),
@@ -842,7 +842,7 @@ function portCallTab(app, ship) {
     const fee = act.crewChangeFee(state, ship, lv);
     // 4e niveau : on ne l'engage pas, la spécialité Vieux briscards au niveau 3 le débloque (montré d'avance).
     const locked = L.unlock && !crew.briscardsUnlocked(ship);
-    return h('div.card', { class: cur ? 'highlight' : locked ? 'locked' : '' }, [
+    return h('div.card', { class: cur ? 'owned' : locked ? 'locked' : '' }, [
       h('div.card-main', [
         h('div.card-title', [L.name, cur ? h('span.tag.good', 'à bord') : null, locked ? h('span.tag', '🔒 spécialité') : null]),
         h('div.card-sub', L.blurb),
@@ -869,12 +869,12 @@ function portCallTab(app, ship) {
     const toggle = on && E.switchable
       ? h('button.btn.small', { class: off ? '' : 'primary', onclick: () => app.act(() => toggleEquipment(state, ship.id, id)) }, off ? 'Allumer' : 'Couper')
       : null;
-    // Installé ou non doit se lire d'un coup d'œil (demande du propriétaire) : liseré vert plein si installé,
-    // gris si coupé, sarcelle en pointillé pendant la pose ; carte pâle en pointillé et icône éteinte sinon.
-    const look = on ? `equip is-on${off ? ' cut' : ''}${job ? ' job' : ''}` : 'equip is-off';
+    // Installé ou non se lit d'un coup d'œil : style « à vous » commun (.card.owned), gris si coupé, sarcelle
+    // pendant la pose ; carte pâle en pointillé sinon (.card.lacking).
+    const look = on ? `owned${off ? ' cut' : ''}${job ? ' job' : ''}` : 'lacking';
     return h('div.card', { class: look }, [
       h('div.card-main', [
-        h('div.card-title', [h('span.equip-icon', E.icon), E.name, job ? h('span.tag', waiting ? `en file · posé le ${date(job.until)}` : `pose en cours · prêt le ${date(job.until)}`)
+        h('div.card-title', [`${E.icon} ${E.name}`, job ? h('span.tag', waiting ? `en file · posé le ${date(job.until)}` : `pose en cours · prêt le ${date(job.until)}`)
           : on ? h('span.tag', { class: off ? '' : 'good' }, off ? 'installé, coupé' : E.switchable ? 'en service' : 'installé') : null]),
         h('div.card-sub', E.blurb),
         E.switchable && on ? h('div.card-sub.muted', 'S\'allume ou se coupe à tout moment, même en mer. Coupé, il n\'a aucun effet.') : null,

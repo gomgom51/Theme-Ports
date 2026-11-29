@@ -662,16 +662,20 @@ select.input { width: auto; max-width: 100%; }
 .trade-zones .z-out::before { background: var(--line); border: 1px solid var(--line-2); }
 .trade-qty .chips .btn { margin-left: auto; }
 .card.locked { opacity: 0.8; }
-/* Équipement (onglet Escale) : installé ou non se lit d'un coup d'œil. Installé = liseré et cadre verts, étiquette pleine ;
-   coupé = même cadre en gris ; pose en cours = sarcelle en pointillé ; non installé = carte pâle en pointillé, icône éteinte. */
-.card.equip.is-on { background: #e1f0e6; border: 2px solid var(--good); box-shadow: inset 6px 0 0 var(--good); padding: 9px 11px 9px 18px; }
-.card.equip.is-on .tag.good { background: var(--good); border-color: var(--good); color: #fff; }
-.card.equip.is-on .tag.good::before { content: '✓ '; }
-.card.equip.is-on.cut { background: var(--paper-2); border-color: var(--line-2); box-shadow: inset 6px 0 0 var(--line-2); }
-.card.equip.is-on.job { background: #e7f0ef; border-color: var(--teal); border-style: dashed; box-shadow: inset 6px 0 0 var(--teal); }
-.card.equip.is-off { background: var(--paper); border-style: dashed; border-color: var(--line-2); padding-left: 19px; } /* texte aligné sur les cartes installées */
-.card.equip.is-off .card-title { color: var(--ink-2); font-weight: 700; }
-.card.equip.is-off .equip-icon { filter: grayscale(1); opacity: 0.55; }
+/* « C'est à vous » se lit d'un coup d'œil, partout pareil (demande du propriétaire) : équipement installé, niveau
+   d'équipage à bord, spécialités acquises, formule d'assurance choisie. Cadre et liseré verts, étiquette pleine ;
+   coupé = même cadre en gris ; pose en cours = cadre sarcelle avec son étiquette « pose en cours ». */
+.card.owned { background: #e1f0e6; border: 2px solid var(--good); box-shadow: inset 6px 0 0 var(--good); padding: 9px 11px 9px 18px; }
+.card.owned .tag.good { background: var(--good); border-color: var(--good); color: #fff; }
+.card.owned .tag.good::before { content: '✓ '; }
+.card.owned.cut { background: var(--paper-2); border-color: var(--line-2); box-shadow: inset 6px 0 0 var(--line-2); }
+.card.owned.job { background: #e7f0ef; border-color: var(--teal); box-shadow: inset 6px 0 0 var(--teal); } /* trait plein : le pointillé veut dire « absent » */
+/* Dans une liste qui en contient une, les autres cartes gardent le texte aligné sur elle. */
+.list:has(> .card.owned) > .card:not(.owned) { padding-left: 19px; }
+/* Équipement absent (seul cas où l'on « manque » de quelque chose) : carte pâle en pointillé ; l'icône garde ses
+   couleurs (grise, elle aurait l'air indisponible à côté d'« Installer »). */
+.card.lacking { background: var(--paper); border-style: dashed; border-color: var(--line-2); }
+.card.lacking .card-title { color: var(--ink-2); font-weight: 700; }
 /* Conseil des vieux briscards (fiche du navire) : une ligne par port d'achat, bouton au bout. */
 .card.intel .intel-tender { margin-top: 8px; }
 .card.intel .intel-row { display: flex; align-items: center; gap: 8px; padding-left: 18px; font-size: 13px; min-height: 30px; }

@@ -475,7 +475,7 @@ function insuranceSection(app) {
   for (const id of PLAN_IDS) {
     const P = PLANS[id], cur = (c.insurance || 'complete') === id;
     const prem = fleetPremium(state, c, ships, id);
-    box.append(h('div.card', { class: cur ? 'highlight' : '' }, [
+    box.append(h('div.card', { class: cur ? 'owned' : '' }, [
       h('div.card-main', [
         h('div.card-title', [P.name, cur ? h('span.tag.good', 'votre formule') : null]),
         h('div.card-sub', P.blurb),
