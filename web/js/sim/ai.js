@@ -129,7 +129,7 @@ export function aiShipIdle(state, ctx, rng, ship) {
   // 1. Marchandise à bord : vendre ici ou aller la vendre ailleurs.
   if (ship.cargo && !ship.cargo.contractId) {
     const best = bestOutlet(state, ctx, ship, { avoidEmbargo: avoidsEmbargo(state, company) });
-    if (best.port !== here && act.depart(state, ctx, ship.id, best.port, T.speed, true).ok) return;
+    if (best.port !== here && act.depart(state, ctx, ship.id, best.port, T.speed, true).ok) { carryCargo(ship, here); return; }
     if (!act.sellCargo(state, ctx, ship.id).ok) ship.aiWait = state.t + 24;
     return;
   }
@@ -263,14 +263,20 @@ export function aiShipIdle(state, ctx, rng, ship) {
 // saleNoise : son erreur d'estimation), le capitaine voit juste et reste dans les limites du joueur (skip).
 
 // Meilleur débouché pour la marchandise à bord (sans contrat) : ici, ou un autre port après le voyage.
-// o : { avoidEmbargo, skip(port, trip) }.
+// Jamais un port où elle est déjà passée sans être vendue, ni celui où elle a été achetée (deux ports dont les cours
+// se croisent la faisaient naviguer sans fin de l'un à l'autre) ; après OUTLET_HOPS détours, elle se vend où elle est.
+// Qui l'emmène ailleurs le note avec carryCargo. o : { avoidEmbargo, skip(port, trip) }.
+export const OUTLET_HOPS = 2;
 export function bestOutlet(state, ctx, ship, o = {}) {
   const company = state.companies[ship.owner];
   const here = ship.port;
   const sale = act.quoteSale(state, ship);
   let best = { port: here, value: sale && sale.possible ? sale.net : -Infinity };
+  const passed = ship.cargo.passed || [];
+  if (passed.length >= OUTLET_HOPS && best.value > -Infinity) return best;
   for (const p of PORT_IDS) {
-    if (p === here || !eco.portHandles(p, ship.cargo.hold) || !eco.fitsPort(p, ship) || strictRisk(ship, p)) continue;
+    if (p === here || p === ship.cargo.boughtAt || passed.includes(p)) continue;
+    if (!eco.portHandles(p, ship.cargo.hold) || !eco.fitsPort(p, ship) || strictRisk(ship, p)) continue;
     // Même prudence qu'à l'achat : pas de détour par un pays sous embargo si l'on s'en abstient,
     // et sinon l'amende possible est comptée (sans quoi l'IA y vend dès que le cours y est meilleur).
     const emb = eco.isEmbargoedPort(p);
@@ -284,6 +290,11 @@ export function bestOutlet(state, ctx, ship, o = {}) {
     if (net > best.value * 1.05) best = { port: p, value: net };
   }
   return best;
+}
+
+// La marchandise est partie de `from` vers un meilleur débouché : ce port est noté (bestOutlet ne l'y ramène plus).
+export function carryCargo(ship, from) {
+  if (ship.cargo && !ship.cargo.contractId && !ship.cargo.passed.includes(from)) ship.cargo.passed.push(from);
 }
 
 // Les chargements possibles au port (contrats, puis négoce), triés par bénéfice par jour.

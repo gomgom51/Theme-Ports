@@ -27,7 +27,7 @@ import { grudgeAt } from './dark.js';
 import { isPolluting } from './pollution.js';
 import { imageFactor } from './clients.js';
 import { quoteSellAt, buyableStock } from './trade.js';
-import { jobOptions, bestOutlet, tripCost } from './ai.js';
+import { jobOptions, bestOutlet, carryCargo, tripCost } from './ai.js';
 import { shipDwt, tankOf } from './tech.js';
 
 const D = HOURS_PER_DAY;
@@ -329,7 +329,7 @@ function captainStep(state, ctx, ship, o, call) {
   if (ship.cargo?.dubious) { call('marchandise louche à bord : à vous de choisir où la vendre'); return; }
   if (ship.cargo) {
     const best = bestOutlet(state, ctx, ship, { avoidEmbargo: !L.embargo, skip: (p, trip) => !routeOk(p, trip) });
-    if (best.port !== here) { sail(state, ctx, ship, best.port, T.speed, call); return; }
+    if (best.port !== here) { if (sail(state, ctx, ship, best.port, T.speed, call)) carryCargo(ship, here); return; }
     const r = act.sellCargo(state, ctx, ship.id);
     if (!r.ok) call(r.msg.replace(/\.$/, '').toLowerCase());
     return;

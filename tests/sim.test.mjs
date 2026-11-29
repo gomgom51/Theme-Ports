@@ -14,6 +14,8 @@ const state = newGame({
   companies: homes.map((h, i) => ({ name: 'IA ' + h, human: false, homePort: h })),
 }, ctx);
 
+// Une compagnie rachetée par un concurrent (chemin de la domination) n'a pas fait faillite : les deux sont distingués.
+const fate = (c) => (!c.bankrupt ? '' : c.absorbed ? ` RACHETÉE par ${state.companies[c.absorbed.by]?.name.slice(3, 9)}` : ' FAILLITE');
 const t0 = Date.now();
 let bad = 0;
 for (let m = 0; m < years * 12; m++) {
@@ -22,7 +24,7 @@ for (let m = 0; m < years * 12; m++) {
     if (!Number.isFinite(c.cash) || !Number.isFinite(c.reputation)) { console.log('NaN!', c.name, c.cash); bad++; }
   }
   if (m % 6 === 5) {
-    const line = state.companies.map((c) => `${c.name.slice(3, 9)} nw=${(netWorth(state, c.id) / 1e6).toFixed(1)} cash=${(c.cash / 1e6).toFixed(1)} debt=${(c.debt / 1e6).toFixed(1)} ships=${shipsOf(state, c.id).length} rep=${c.reputation.toFixed(0)} deliv=${c.delivered}/${c.late}${c.bankrupt ? ' FAILLITE' : ''}`).join(' | ');
+    const line = state.companies.map((c) => `${c.name.slice(3, 9)} nw=${(netWorth(state, c.id) / 1e6).toFixed(1)} cash=${(c.cash / 1e6).toFixed(1)} debt=${(c.debt / 1e6).toFixed(1)} ships=${shipsOf(state, c.id).length} rep=${c.reputation.toFixed(0)} deliv=${c.delivered}/${c.late}${fate(c)}`).join(' | ');
     console.log(`mois ${m + 1} fuel=${worldFuelPrice(state).toFixed(0)} storms=${state.storms.length} contrats=${state.contracts.length}\n  ${line}`);
   }
 }
@@ -45,4 +47,5 @@ for (const [k, v] of Object.entries(byType)) {
 console.log('par type:', Object.entries(byType).map(([k, v]) => `${k} n=${v.n} net=${((v.earned - v.spent) / 1e6 / v.n).toFixed(1)}M/navire`).join(' | '));
 console.log('naufrages:', (state.wrecks || []).length, 'news:', state.news.slice(0, 6).map((n) => n.text.slice(0, 90)));
 console.log('classement:', ranking(state).map((r) => `${r.company.name} ${(r.worth / 1e6).toFixed(1)}M`).join(', '));
+console.log(`faillites : ${state.companies.filter((c) => c.bankrupt && !c.absorbed).length} · rachetées : ${state.companies.filter((c) => c.absorbed).length}`);
 if (bad) process.exit(1);
