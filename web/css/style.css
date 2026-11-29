@@ -806,6 +806,8 @@ select.input { width: auto; max-width: 100%; }
 /* Point d'expérience d'un équipage (main.js) : son portrait, une médaille qui vient s'épingler, une étoile qui s'élève. */
 .toast.crew-up { border-left-color: var(--star); }
 .crew-up-line { display: flex; align-items: center; gap: 12px; }
+.crew-up-text { display: flex; flex-direction: column; gap: 4px; }
+.crew-up-mute { margin-top: 0; font-size: 12.5px; color: var(--muted); }
 .crew-up-pic { position: relative; flex: none; width: 44px; height: 44px; }
 .crew-up-medal { position: absolute; right: -7px; bottom: -5px; font: 21px/1 var(--icons); transform: rotate(-12deg); animation: crew-medal 0.6s 0.3s both cubic-bezier(.3, 1.6, .5, 1); }
 .crew-up-star { position: absolute; left: 50%; top: -4px; color: var(--star); font: 19px/1 var(--icons); opacity: 0; animation: crew-star 1.4s 0.9s both ease-out; }
