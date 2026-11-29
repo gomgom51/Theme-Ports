@@ -257,16 +257,16 @@ b.nm, .panel-sub.nm { font-weight: 700; }
 
 /* ---------- Fil des nouvelles, dans la barre du haut (ui/newsline.js) ----------
    Un creux de papier au milieu de la barre : l'étiquette 📰 (le Journal), puis les dernières nouvelles qui glissent
-   de droite à gauche, fondues aux deux bouts. Point laiton = nouvelle de moins de trois jours. */
+   de droite à gauche, fondues aux deux bouts. Losange sarcelle = nouvelle de moins de trois jours. */
 .hud-news { flex: 1 1 0; min-width: 120px; height: 38px; display: flex; align-items: stretch; position: relative; overflow: hidden;
   background: #efe8d7; border: 1px solid var(--line); border-radius: 9px; cursor: var(--cursor-click);
   box-shadow: inset 0 1px 3px rgba(28, 42, 51, 0.16), inset 0 -1px 0 rgba(255, 255, 255, 0.6); }
 .hud-news[hidden] { display: none; }
 .hud-news-tag { flex: none; display: flex; align-items: center; padding: 0 10px 0 9px; font-size: 19px; line-height: 1;
   background: var(--navy); border-right: 1px solid #13283c; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12); }
-/* Une nouvelle arrive : l'étiquette luit un instant, couleur laiton. */
+/* Une nouvelle arrive : l'étiquette luit un instant, en sarcelle comme le losange des nouvelles. */
 .hud-news-tag.glint { animation: news-glint 1.3s ease-out; }
-@keyframes news-glint { 0% { background: #c79a3a; } 100% { background: var(--navy); } }
+@keyframes news-glint { 0% { background: #1b9aa3; } 100% { background: var(--navy); } }
 html.no-motion .hud-news-tag.glint { animation: none; }
 .hud-news-win { position: relative; flex: 1; min-width: 0; overflow: hidden;
   -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 22px, #000 calc(100% - 36px), transparent 100%);
@@ -276,7 +276,9 @@ html.no-motion .hud-news-tag.glint { animation: none; }
 .hud-news.still .hud-news-track { left: 12px; will-change: auto; }
 .nw { flex: none; display: inline-flex; align-items: center; gap: 7px; padding: 0 4px; font-size: 14.5px; font-weight: 600; color: var(--ink); }
 .nw-date { font-weight: 800; font-size: 13.5px; color: var(--teal); font-variant-numeric: tabular-nums; }
-.nw-new { width: 8px; height: 8px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #f3d58a, #b07a16); box-shadow: 0 0 0 2px rgba(176, 122, 22, 0.25); }
+/* Nouvelle de moins de trois jours : le losange sarcelle (celui de la plaque du logo ; choix du propriétaire, ni rouge
+   « ça vous coûte » ni l'or de l'étoile). */
+.nw-new { flex: none; width: 7px; height: 7px; margin: 0 2px; background: var(--teal); transform: rotate(45deg); border-radius: 1px; }
 .nw .badge-wrap { display: inline-flex; }
 /* Entre deux nouvelles, une ligne de trois tirets, comme dans la presse (choix du propriétaire) : un seul tiret se
    confondrait avec le tiret cadratin du texte (« Grève à Sydney — Les dockers… »). */

@@ -176,8 +176,9 @@ back the toast with **Voir**, not the news line: an alert is private and the new
 The **news line** (`ui/newsline.js`, owner's pick 2026-11-29, replacing the still news pill on the map): the top bar's
 empty middle shows the latest `RECENT` (6) news gliding slowly right to left in a loop (`SPEED` 60 interface px a
 second), teal date, ⚠️ for a disaster, the company's logo on company news, a row of three dashes between items (owner's call: classic, as in the press; a single dash would blend with the text's em dash). A new item
-goes right after the one entering (anything waiting off screen is put back in the loop), with a brass dot while under
-`FRESH_H` (72 h) old (not red: red means it costs you) and a brief brass glint on the 📰 tag. Hover pauses, a click opens
+goes right after the one entering (anything waiting off screen is put back in the loop), with a teal diamond while under
+`FRESH_H` (72 h) old (owner's pick: not red, which means it costs you, nor the star's gold) and a brief teal glint on the
+📰 tag. Hover pauses, a click opens
 the Journal (a city name still blinks its city). A selected ship's info comes first and the line takes the rest of the
 bar (it is the flexible element: it gives up its right quarter when online play comes). With ☰ → Animations off, the
 latest item stands still, whole in its hover bubble. World events (`event` notes) and rivals' ships (`rivalship`
