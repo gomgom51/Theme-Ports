@@ -18,6 +18,9 @@ vertu-plus.mp3 / vertu-moins.mp3  la vertu monte / baisse (« harp transition mu
             freesound_community, Pixabay : utilisation libre, coupé en deux), fourni par l'auteur du jeu
 pieces-or.mp3  une affaire en or paraît pour la première fois sur la fiche d'un navire (1,6 s tirées de
             « slot machine win coins », marcoconsoli, Pixabay : utilisation libre), fourni par l'auteur du jeu
+opportunite.mp3  une opportunité du monde paraît : appel d'offres, lot soldé, enchère, piste de prospection
+            (pizzicati de violoncelle, 1,7 s tirées d'un morceau créé avec Suno, abonnement Premium :
+            usage commercial permis), fourni par l'auteur du jeu
 
 Les autres bruitages (mer, mouettes, caisses, corne…) sont synthétisés par le jeu.
 Si un fichier manque, le jeu utilise sa version synthétisée.

@@ -329,8 +329,8 @@ export class AudioManager {
       // Un seul coup de cloche : une nouvelle qui mérite l'attention, sans arrêter le temps.
       this.playSample('bell', { gain: 0.32, duration: 1.3, fadeOut: 0.4 });
     } else if (name === 'opportunity') {
-      // Une affaire à saisir : son des opportunités ; la cloche tant que le fichier manque.
-      if (!this.playSample('opportunity', { gain: 0.7, duration: 2, fadeOut: 0.4 })) this.playSample('bell', { gain: 0.32, duration: 1.3, fadeOut: 0.4 });
+      // Une affaire à saisir : pizzicati de violoncelle (fichier calé au volume de la cloche) ; la cloche s'il manque.
+      if (!this.playSample('opportunity', { gain: 0.7, fadeOut: 0.2 })) this.playSample('bell', { gain: 0.32, duration: 1.3, fadeOut: 0.4 });
     } else if (name === 'time') {
       // Le temps repart : un tic-tac, d'autant plus rapide que la vitesse est grande.
       const rate = [1, 1, 1.4, 1.9][arg] || 1;
