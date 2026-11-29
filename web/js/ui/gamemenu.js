@@ -7,7 +7,7 @@ import { slideTabLine, animationsOn, setAnimationsOn } from './motion.js';
 import { formatDate } from '../sim/util.js';
 import { netWorth } from '../sim/core.js';
 import { saveGame, listSaves, SLOT_LABEL, exportFile } from './save.js';
-import { scenesOn, setScenesOn, rivalScenesOn, setRivalScenesOn } from './scenes.js';
+import { scenesOn, setScenesOn, rivalScenesOn, setRivalScenesOn, brokerScenesOn, setBrokerScenesOn } from './scenes.js';
 import { shipStyle, setShipStyle } from './pixelship.js';
 import { nightShown, setNightShown } from './mapambient.js';
 import { UI_SIZES, uiSize, setUiSize } from './scale.js';
@@ -67,6 +67,8 @@ function panes(app, act) {
       choice('Illustrations', YES_NO, scenesOn, setScenesOn),
       // Un concurrent lance ou achète un navire : petite scène, ou une ligne de nouvelles (case de la scène).
       choice('Navires des concurrents', [[true, 'scène'], [false, 'nouvelle']], rivalScenesOn, setRivalScenesOn),
+      // Le courtier trouve un navire de vos alertes : la scène du quai, ou la notification avec « Voir » (case de la scène).
+      choice('Alertes du courtier', [[true, 'scène'], [false, 'notification']], brokerScenesOn, setBrokerScenesOn),
     ],
     son: SOUND_ROWS.map(([kind, label]) => volume(app.audio, kind, label)),
     aide: [

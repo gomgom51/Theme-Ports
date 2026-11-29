@@ -785,6 +785,47 @@ export const SCENES = {
       g.restore();
     },
   },
+  // Le courtier a trouvé un navire de vos alertes (choix du propriétaire, piste A) : le navire de l'annonce au quai, une
+  // planche vierge à son bastingage (pièce dorée, sans lettres) et une étiquette de prix au bas de la passerelle ; le
+  // courtier de la scène d'achat arrive en courant sur le quai, clochette à la main. Ni papiers ni poignée de main : rien
+  // n'est encore acheté. Le navire est celui de l'annonce (sceneListing), à son échelle.
+  brokerfound: {
+    title: 'Le courtier a trouvé votre navire', mood: 'info', loop: [2.6, 4.6],
+    draw(g, t, o) {
+      g.drawImage(bands('sky-buy', ['#78b3d6', '#8fc1de', '#a8d0e6', '#c4e1ef'], 50), 0, 0);
+      for (let i = 0; i < 3; i++) cloud(g, ((t * 3 + i * 74) % (W + 50)) - 40, 8 + (i % 2) * 8, 22 + i * 4);
+      sea_(g, t, DAY, 44, 44, 84);
+      gulls(g, t % 4, 2, [190, 30]);
+      const sh = sceneShip(o, 'box', { laden: false }), wy = 82, bx = bowAt(sh, 88, 150);
+      sh.draw(g, bx, wy);
+      quay(g, 84);
+      R(g, 160, 84, 6, 4, '#3c434c'); // bitte d'amarrage
+      // La planche « à vendre », vierge, pendue au milieu du bastingage.
+      const mx = Math.round(bx + sh.x(0.5)), my = Math.round(wy + sh.rim(0.5));
+      line(g, mx - 6, my, mx - 5, my + 2, '#d8d3c6'); line(g, mx + 6, my, mx + 5, my + 2, '#d8d3c6');
+      R(g, mx - 8, my + 2, 16, 8, '#f4f1e6'); R(g, mx - 8, my + 9, 16, 1, '#cfc8b4');
+      disc(g, mx, my + 6, 2.5, '#e3b33b'); R(g, mx, my + 4, 1, 4, '#9a7a34');
+      // La passerelle, et l'étiquette de prix qui se balance à son garde-corps.
+      const gx = Math.round(bx + sh.x(0.86)), gy = Math.round(wy + sh.rim(0.86));
+      gangway(g, gx, gy, 84);
+      const sw = Math.round(Math.sin(t * 3) * 2), tx = gx + 3, ty = gy + 3;
+      line(g, tx, ty, tx + sw, ty + 4, '#d8d3c6');
+      R(g, tx + sw - 3, ty + 4, 7, 9, '#f4f1e6'); R(g, tx + sw - 3, ty + 4, 7, 1, '#cfc8b4'); R(g, tx + sw, ty + 5, 1, 1, '#8a8478');
+      disc(g, tx + sw + 0.5, ty + 9.5, 2, '#e3b33b'); R(g, tx + sw, ty + 8, 1, 3, '#9a7a34');
+      // Le courtier (costume gris foncé pour se détacher du quai, chemise blanche, chapeau sombre, serviette) arrive par
+      // la droite en sonnant, et s'arrête au pied de la passerelle ; la clochette sonne toujours.
+      g.save(); g.scale(2, 2);
+      const foot = (gx + (84 - gy)) / 2, k = ease(t / 2.2), x = Math.max(foot + 4, 104 - k * (104 - foot - 4));
+      const walking = k < 1, ring = Math.floor(t * 8) % 2;
+      person(g, x, 43, '#3d424a', { hat: '#2b2b30', step: walking ? Math.floor(t * 6) % 2 : 0 });
+      R(g, Math.round(x) + 1, 45, 1, 1, '#f4f1e6'); // le col de chemise
+      R(g, x + 3, 46, 2, 2, '#6b4320'); // sa serviette
+      R(g, x - 1, 44 - ring, 1, 1, '#e8b98f'); // la main levée
+      R(g, x - 2 - ring, 42 - ring, 2, 2, '#e3b33b'); R(g, x - 2 - ring, 44 - ring, 2, 0.5, '#9a7a34'); // la clochette
+      if (ring) { R(g, x - 5, 40, 1, 1, '#fff6c8'); R(g, x - 4, 39, 1, 1, '#fff6c8'); R(g, x, 39, 1, 1, '#fff6c8'); }
+      g.restore();
+    },
+  },
   // Navire neuf : la marraine lâche la bouteille, qui se brise sur l'étrave ; le navire glisse
   // sur la cale de lancement, la sirène retentit et le feu d'artifice éclate.
   newbuild: {
@@ -1451,3 +1492,7 @@ export const setScenesOn = (on) => writeFlag(KEYS.scenes, on);
 // case « ne plus montrer » ; cochée, ces annonces arrivent en une ligne de nouvelles (réglable aussi dans le menu ☰).
 export const rivalScenesOn = () => readFlag(KEYS.rivalScenes, true);
 export const setRivalScenesOn = (on) => writeFlag(KEYS.rivalScenes, on);
+// Préférence : la scène « le courtier a trouvé votre navire » (oui par défaut ; choix du propriétaire, 2026-11-29 : l'avis
+// passait inaperçu). Case « ne plus montrer » dans la scène ; cochée, l'alerte revient en notification avec « Voir ».
+export const brokerScenesOn = () => readFlag(KEYS.brokerScenes, true);
+export const setBrokerScenesOn = (on) => writeFlag(KEYS.brokerScenes, on);
