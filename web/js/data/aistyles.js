@@ -36,7 +36,7 @@ export const AI_STYLES = {
     size: 0.8, eff: 2, repair: 60, repairTo: 88, layup: 0.82, daring: 0.9, attack: 1.3, parry: 15, takeover: 1.5,
   },
   pionnier: {
-    icon: '⚡', name: 'Pionnier', line: 'Navires neufs au plus tôt, premier à l\'électrique.',
+    icon: '✨', name: 'Pionnier', line: 'Navires neufs au plus tôt, premier à l\'électrique.',
     trade: 0.6, newCash: 8e6, newFirst: true, renewAge: 8, opts: ['eco', 'moteur'], electric: 9,
     minCond: 65, maxAge: 15, thrift: 0.4, eff: 4, repair: 70, repairTo: 95, daring: 0.2, crew: 1, attack: 0.8, parry: 6,
   },

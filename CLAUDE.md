@@ -204,7 +204,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   jobs over 22 % customs risk, or it either never gets dark jobs or loses its fleet to seizures; an AI with no ship
   must be allowed to buy one despite its debt, or it idles forever.
 - Rival play styles (owner's pick, `data/aistyles.js`, mechanics doc 16): the leaning says which victory an AI aims for,
-  the style how it plays (🏛 Old firm, 🎲 Gambler, ⚡ Pioneer, 🔩 Scrapper, ⛰ Giant owner, ⚔ Shark: ships, debt, trade,
+  the style how it plays (🏛 Old firm, 🎲 Gambler, ✨ Pioneer, 🔩 Scrapper, ⛰ Giant owner, ⚔ Shark: ships, debt, trade,
   repairs, attacks), shown in one line on its rival card. No two rivals share a style while one is free, and styles fit
   the leaning (no shark among the virtuous, no pioneer in the shadow). Lessons: an AI at its fleet cap must keep
   renewing (oldest ship past its style's age → a new one of the same family, the old one sold at delivery), or fleets

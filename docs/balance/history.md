@@ -42,3 +42,12 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   `TAKEOVER.dismantleK` (×1 → 2 wins, ×1.5 → 2, ×2 with 6 years → 6, ×2 with 7 years → 3). With leanings: population survivors median
   ×27, bottom 10 % ×10, no bankruptcy; most shadow fleets are bought or dismantled within five years. Strategies over
   16 seeds (neutral leanings, victories off): tankers 5, cargos 4, bulk 4, liners 3. Fleet test OK.
+- Rival play styles and fleet renewal (v0.014, PR #60). AI-only victory games, one company per leaning, 16 seeds × 12
+  years against v0.013: 8 won (5), median 10.1 years (10.3), reputation 4 and legend 4 (v0.013: shadow 2, legend 2,
+  domination 1); rival fleets 4.5–9 years old at year 10 (25–29), trust 86–92 (78), no bankruptcy. Before the tonnage
+  records were raised (1.4 Mt in a month, 55 Mt), legend won 9 of 10 AI games. Population (24 × 4 companies, 5 years,
+  `reports/2026-11-29-main-vs-pr/`): median ×11.8 (×13.5), bottom 10 % ×3.1 (×3.0), no bankruptcy (1); every model still
+  profitable. Strategies over 16 seeds: cargos 11, bulk 3, liners 2, tankers 0 (v0.013: bulk 6, liners 6, cargos 4).
+  The cargo jump comes from the fix that stops AI traders bouncing a cargo between two ports (same code without it:
+  cargos 3, bulk 6, liners 7): the bug hid how well trading pays. Owner's call: leave it for later; find which profit
+  source carries the cargo ships (plain trade, tenders or bargain lots) during the next test run.
