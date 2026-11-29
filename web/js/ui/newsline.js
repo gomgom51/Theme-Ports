@@ -2,9 +2,8 @@
 // doucement dans le grand bandeau vide, pour qu'on voie ce qui se passe »). Il remplace la ligne immobile posée
 // sur la carte et les bulles 📰 des nouvelles du monde.
 // - Les dernières nouvelles (RECENT) glissent lentement de droite à gauche, en boucle, séparées par une ligne de trois tirets.
-// - Une nouvelle arrivée passe en tête de file, juste après celle qui entre ; point laiton tant qu'elle a moins
-//   de FRESH_H heures (le rouge veut dire « ça vous coûte » : pas pour une simple nouveauté), et l'étiquette
-//   📰 luit un instant. Survol : pause. Clic : le Journal (un clic sur un nom de ville la montre sur la carte).
+// - Une nouvelle arrivée passe en tête de file, juste après celle qui entre ; losange sarcelle tant qu'elle a moins
+//   de FRESH_H heures (ni le rouge « ça vous coûte », ni l'or de l'étoile), et l'étiquette 📰 luit un instant. Survol : pause. Clic : le Journal (un clic sur un nom de ville la montre sur la carte).
 // - Animations coupées (☰ → Animations) : la dernière nouvelle, immobile, entière au survol.
 // - C'est l'élément souple de la barre : il raccourcit à côté du navire sélectionné, et laissera son quart
 //   droit aux autres capitaines quand le jeu en ligne viendra.
@@ -17,7 +16,7 @@ import { formatDay } from '../sim/util.js';
 
 const SPEED = 60;     // px de l'interface par seconde
 const RECENT = 6;     // nouvelles qui tournent en boucle
-const FRESH_H = 72;   // heures de jeu : point laiton « nouveau »
+const FRESH_H = 72;   // heures de jeu : losange sarcelle « nouveau »
 const AHEAD = 40;     // px : la suivante s'accroche avant que la queue de la précédente n'entre
 const LEAD = 14;      // px : au départ, la plus récente commence juste après le fondu de gauche
 
