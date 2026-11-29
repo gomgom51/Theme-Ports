@@ -164,8 +164,9 @@ export const CREW_DAY_COST = 140;
 // navire neuf qui grandit avec l'âge (`share`, l'âge ramené à une vie de `life` ans : les modèles anciens, prévus pour
 // 45 ans, vieillissent moins vite), au tarif du chantier (economy.js REPAIR_FACTOR, repairIndex). À la fin de sa vie
 // (âge ramené ≥ refitAge) : grande refonte (`refit` + `refitStep` par tranche de `every` ans au-delà, plus les
-// réparations jusqu'à `refitTo` %, `refitDays` jours, chantier complet) ou la casse. Rappels `alerts` jours avant ;
-// en retard, les chargeurs refusent le navire (ni contrat ni négoce : il navigue à vide jusqu'à un chantier).
+// réparations jusqu'à `refitTo` %, `refitDays` jours, chantier complet) ou la casse. Un seul rappel, `remind` jours
+// avant (choix du propriétaire : « ou vendez-le avant », avec sa valeur de revente) ; les automatismes (concurrents,
+// ligne régulière, capitaine) partent vers un chantier `sail` jours avant ; en retard, les chargeurs refusent le navire (ni contrat ni négoce : il navigue à vide jusqu'à un chantier).
 // Première échéance au plus tôt après : navire de départ `graceStarter` jours, occasion `graceBuy`, sauvegarde `graceSave`.
 // Les parts ont été divisées par trois environ par rapport à la première idée (1 % à 5 ans… 10 % à 20 ans) : les navires
 // de départ ont 22 à 26 ans, leur visite aurait coûté presque leur prix (règle 3 : les vieux navires bon marché restent jouables).
@@ -173,7 +174,7 @@ export const CREW_DAY_COST = 140;
 // vertu) ; chaque port exigeant le découvre avec `odds` : détention le temps d'une vraie visite, payée `urgent` fois le
 // tarif, amende (fineMin, finePerGt de jauge brute) et confiance perdue (incidents.js certRisk).
 export const SURVEY = {
-  every: 5, early: 180, alerts: [90, 30], life: 25,
+  every: 5, early: 180, remind: 60, sail: 30, life: 25,
   share: [[0, 0], [5, 0.005], [10, 0.012], [15, 0.022], [20, 0.035], [25, 0.05]],
   refitAge: 25, refit: 0.05, refitStep: 0.015, refitTo: 90, refitDays: 30, days: 4, daysPerYear: 0.5,
   graceStarter: 730, graceBuy: 45, graceSave: 180,
@@ -187,15 +188,16 @@ export const SURVEY = {
 //  info   : 0 avis qualitatif, 1 fourchettes, 2 chiffres précis et risque du voyage
 //  fight  : points de défense à l'abordage et au combat à bord (sim/piracy.js)
 //  unlock : niveau qu'on n'engage pas, débloqué par une spécialité de l'équipage (sim/crew.js)
+//  icon   : portrait à contre-jour (tools/icons/crew.mjs), en grand à gauche des cartes de l'onglet Escale
 export const CREW_LEVELS = [
-  { name: 'Équipage de base', short: 'de base', wage: 1, safety: 1, info: 0, fight: 0,
+  { name: 'Équipage de base', short: 'de base', icon: '👷', wage: 1, safety: 1, info: 0, fight: 0,
     blurb: 'Le minimum réglementaire. Le capitaine ne vous donne qu\'un avis général sur les dangers.' },
-  { name: 'Équipage confirmé', short: 'confirmé', wage: 1.35, safety: 0.85, info: 1, fight: 0.8,
+  { name: 'Équipage confirmé', short: 'confirmé', icon: '🔭', wage: 1.35, safety: 0.85, info: 1, fight: 0.8,
     blurb: 'Des officiers expérimentés : moins d\'incidents, et une estimation chiffrée des risques.' },
-  { name: 'Équipage chevronné', short: 'chevronné', wage: 1.8, safety: 0.7, info: 2, fight: 1,
+  { name: 'Équipage chevronné', short: 'chevronné', icon: '🧰', wage: 1.8, safety: 0.7, info: 2, fight: 1,
     blurb: 'Le chef mécanicien connaît chaque boulon : beaucoup moins d\'incidents, risques évalués précisément, voyage par voyage.' },
   // Débloqué par la spécialité « Vieux briscards » au niveau 3 : sans prime d'embauche, au salaire de base.
-  { name: 'Équipage de vieux briscards', short: 'de vieux briscards', wage: 1, safety: 0.6, info: 2, fight: 1.3, unlock: 'briscard',
+  { name: 'Équipage de vieux briscards', short: 'de vieux briscards', icon: '👴', wage: 1, safety: 0.6, info: 2, fight: 1.3, unlock: 'briscard',
     blurb: 'Ils ont tout vu : le moins d\'incidents, la meilleure défense, des risques chiffrés précisément. Ils restent pour le navire, pas pour la paie.' },
 ];
 

@@ -231,8 +231,11 @@ Every 5 years from its build date a ship needs a yard survey (`ship.surveyDue`, 
 - **Grace before the first date**: new builds 5 years; starter listings (`listing.for`) `graceStarter` 730 days (the seller
   had it surveyed); other used ships and auctions `graceBuy` 45 days; saves from before v0.013 `graceSave` 180 days
   (`fillDefaults`). `actions.listingGrace(l)` gives a listing's.
-- **Rule 1**: reminders in the important notifications at `SURVEY.alerts` 90 days (watch) and 30 days (urgent), then an
-  urgent "overdue" line (`surveyStage`); a header one-liner on the ship sheet, the date under Age on the sheet, a
+- **Rule 1**: one reminder in the important notifications `SURVEY.remind` 60 days ahead (watch, owner's call: two was one
+  too many), which offers "or sell it before" with the ship's sale value today (`eco.salePrice`), then an urgent
+  "overdue" line (`surveyStage`). The alert key ignores money units, so a value moving from "998 k$" to "1 M$" does not
+  bring the reminder back as unread. Automation (rivals, regular line, captain) heads for a yard `SURVEY.sail` 30 days
+  ahead; a header one-liner on the ship sheet, the date under Age on the sheet, a
   "Visite du chantier" / "Grande refonte" section in the Port call tab (date, estimate, buttons when open), and the next
   date and estimate on every broker card (orange under a year).
 - **Overdue**: shippers refuse the ship: `checkContract` returns `LATE_SURVEY` and `buyCargo` refuses (no contracts, no
@@ -297,6 +300,20 @@ auto-assigns by ship family (`aiPriority`) and never takes Vieux briscards.
 | logistique | loading/unloading −8 % |
 | negociation | penalties, reserves, withholding, renegotiation −12 % at collection; +0.05 prospecting |
 | briscard (Vieux briscards) | rank 1: the ship sheet (Contracts tab) names the best deal within reach (contract or golden deal anywhere, tender via its best source, trade from here) by profit per day; rank 2: for each city tender the ship can serve, the 3 closest ports to buy from (price, days, margin); rank 3: arrival prices and room left after rivals' commitments, rivals on their way named, and the crew becomes level 3. Estimates from `sim/intel.js` ([06](06-trade-tenders-finance.md)) |
+
+Screen (Ship → Équipage tab, owner's pick 2026-11-29): each skill card, the captain's naming card and the named
+captain's line show a backlit portrait in a 44 px slot on the left (`crewPic` in `ui/intel.js`, `.crew-pic` in
+`style.css`; about 59 px at 2560 × 1440), the name alone in the card title. The portraits are glyphs of the icon font
+(`tools/icons/crew.mjs`, intro colours from `tools/icons/dusk.mjs`): a dark silhouette doing the job on a banded sky
+disc, one time of day per skill. Skill emoji (`SKILLS[].icon`): 🪖 combat (rifle aimed), 🧹 entretien (deck brush),
+🛠 mecanique (kneeling at a valve), 🥷 contrebande (moonlit creep, parcel), 🦺 logistique (signalman under a hanging
+container), 💬 negociation (officer, speech bubble), 🧔 briscard (old hand on a bollard with a pipe; also on the
+Vieux briscards advice card and the promotion toast); the captain 🧑‍✈️ stands fists on hips. The crew level cards
+(Escale tab) carry the same portraits (`CREW_LEVELS[].icon`), the crew growing from level to level: 👷 basic (a lone
+deckhand with a coiled line), 🔭 confirmé (officer with binoculars, deckhand pointing), 🧰 chevronné (chief engineer
+with a spanner between an officer and the captain), 👴 vieux briscards (two bearded old hands at nightfall, pipe and mug). Inline only the sky
+colour reads: the skill emoji stay out of running text (🧑‍✈️ still marks the captain's name in the Équipage stat of
+the Appareiller tab, as a small dusk badge).
 
 Crew XP is lost if the crew is abandoned to kidnappers or poached by the `crew` attack (−1 point).
 `loseBriscardPoint(ship)`: −1 Vieux briscards rank and XP back one step (to earn again at sea); used when the player

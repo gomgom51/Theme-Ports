@@ -62,7 +62,7 @@ function aiSurvey(state, ctx, ship, company) {
     if (surveyLate(state, ship)) { ship.aiWait = state.t + 72; return true; } // pas de quoi payer : attendre ici plutôt qu'errer
     return false;
   }
-  if (!surveyLate(state, ship) && surveyDaysLeft(state, ship) > SURVEY.alerts[1]) return false;
+  if (!surveyLate(state, ship) && surveyDaysLeft(state, ship) > SURVEY.sail) return false;
   const need = refitDue(ship) ? 2 : 1;
   let best = null;
   for (const p of PORT_IDS) {
