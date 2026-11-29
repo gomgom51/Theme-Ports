@@ -6,6 +6,9 @@ Quantity: one slider per good (`tradeSlider`), 100 t to a full hold (or the stoc
 a cargo loan (best of this port's merchants and the best destination's buyers) and the bank go, grey beyond
 (Buy disabled with the reason). Profit at the best destination follows the slider; shortcuts Max in cash, Max
 with a loan, Full hold; the last quantity per ship and good is remembered for the session (`app.form.tradeQty`).
+The buy dialog (`buyDialog`) asks for the target destination (estimate, destination buyers' loan): every
+importer this ship can reach, the 8 best by expected result first, then the others under "Autres ports importateurs"
+in alphabetical order (a farther port the player spotted must stay pickable; it was cut at 8 before v0.017).
 After a purchase the panel jumps to the Appareiller tab with the destination chosen in the buy dialog
 already set (still editable); while that screen stays open and no departure is given, the loading ship
 counts as awaiting orders, so auto-pause time does not restart (`app.tradeHold` in `main.js`).

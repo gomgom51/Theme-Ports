@@ -1973,6 +1973,7 @@ export default {
   "({0}/t, {1}) →": "({0}/t, {1}) →",
   "un concurrent": "a rival",
   "Destination visée": "Target destination",
+  "Autres ports importateurs": "Other importing ports",
   "Aucun paiement possible pour cette quantité : choisissez-en une plus petite.": "No payment is possible for this quantity: choose a smaller one.",
   // Démarchage des chargeurs
   "Le navire doit être à quai, cales vides et sans ordre en cours.": "The ship must be alongside, holds empty and with no order under way.",

@@ -677,7 +677,14 @@ async function buyDialog(app, ship, g, q, dests) {
       mode = first?.value || null;
       if (first) first.checked = true;
     }
-    const sel = h('select.input', { 'aria-label': 'Destination visée', onchange: (ev) => { dest = ev.target.value; render(); } }, dests.slice(0, 8).map((d) => h('option', { value: d.p, selected: d.p === dest }, `${portName(d.p)}${d.tender ? ' 📣' : ''}${isEmbargoed(d.p) ? ' ⚖' : ''} — ${money(d.net, true)}`)));
+    // Tous les ports importateurs accessibles : les 8 meilleurs en tête, les autres ensuite (un port plus
+    // lointain que le joueur a repéré doit pouvoir être choisi, avec le financement de ses acheteurs).
+    const destOption = (d) => h('option', { value: d.p, selected: d.p === dest }, `${portName(d.p)}${d.tender ? ' 📣' : ''}${isEmbargoed(d.p) ? ' ⚖' : ''} — ${money(d.net, true)}`);
+    const sel = h('select.input', { 'aria-label': 'Destination visée', onchange: (ev) => { dest = ev.target.value; render(); } }, [
+      ...dests.slice(0, 8).map(destOption),
+      dests.length > 8 ? h('option', { disabled: true, value: '' }, 'Autres ports importateurs') : null,
+      ...dests.slice(8).sort((a, b) => portName(a.p).localeCompare(portName(b.p), 'fr')).map(destOption),
+    ].filter(Boolean));
     body.replaceChildren(...[
       h('p', `Prix moyen ${money(quote.avg)}/t, manutention comprise : ${money(quote.total)}.`),
       h('div.form-row', [h('b', 'Destination visée : '), sel]),
