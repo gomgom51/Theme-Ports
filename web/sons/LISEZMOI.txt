@@ -12,12 +12,16 @@ tasse-vide.mp3  pas de quoi payer le plein d'un navire (« empty cup », freesou
             Pixabay : utilisation libre), fourni par l'auteur du jeu
 confiance-plus.mp3  la confiance monte : deux battements de cœur (« heartbeat sound effect »,
             shidenbeatsmusic, Pixabay : utilisation libre, 2 s), fourni par l'auteur du jeu
-confiance-moins.mp3  la confiance baisse : une porte en bois qui claque (« wooden door slamming close »,
-            freesound_community, Pixabay : utilisation libre), fourni par l'auteur du jeu
+confiance-moins.mp3  la confiance baisse : deux pizzicati de violoncelle qui retombent d'un demi-ton (1,3 s
+            tirées d'un morceau créé avec Suno, abonnement Premium : usage commercial permis), fourni par
+            l'auteur du jeu
 vertu-plus.mp3 / vertu-moins.mp3  la vertu monte / baisse (« harp transition music cue »,
             freesound_community, Pixabay : utilisation libre, coupé en deux), fourni par l'auteur du jeu
 pieces-or.mp3  une affaire en or paraît pour la première fois sur la fiche d'un navire (1,6 s tirées de
             « slot machine win coins », marcoconsoli, Pixabay : utilisation libre), fourni par l'auteur du jeu
+opportunite.mp3  une opportunité du monde paraît : appel d'offres, lot soldé, enchère, piste de prospection
+            (pizzicati de violoncelle, 1,7 s tirées d'un morceau créé avec Suno, abonnement Premium :
+            usage commercial permis), fourni par l'auteur du jeu
 
 Les autres bruitages (mer, mouettes, caisses, corne…) sont synthétisés par le jeu.
 Si un fichier manque, le jeu utilise sa version synthétisée.

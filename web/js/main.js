@@ -851,7 +851,7 @@ function handleNotes(notes) {
     // Fin du démarchage : un contrat (ici ou dans un port proche), ou rien.
     if (n.kind === 'prospect') {
       const cid = n.company;
-      if (n.contractId) app.audio.play('bell');
+      if (n.contractId) app.audio.play('opportunity');
       toast(prefixOf(n) + n.text, { kind: n.contractId ? 'money' : 'info', timeout: 10000, action: 'Voir', onAction: () => {
         if (cid !== app.ui.activeCompany) switchCompany(cid);
         if (n.port && n.port !== shipById(app.state, n.shipId)?.port) app.open('port', n.port); else { app.open('ship', n.shipId, 'contrats'); app.focusShip(n.shipId); }
@@ -863,7 +863,7 @@ function handleNotes(notes) {
     // Appel d'offres : alerte seulement si l'un de vos navires peut le servir (il reste dans les nouvelles).
     if (n.kind === 'tender') {
       const t = (app.state.tenders || []).find((x) => x.id === n.tenderId);
-      if (t && tenderServable(app.state, n.company, t)) { app.audio.play('bell'); toast(prefixOf(n) + n.text, { timeout: 9000 }); }
+      if (t && tenderServable(app.state, n.company, t)) { app.audio.play('opportunity'); toast(prefixOf(n) + n.text, { timeout: 9000 }); }
       continue;
     }
     // Un concurrent s'engage sur un appel d'offres ou le livre : seulement si vous en avez vu la carte.
@@ -877,7 +877,7 @@ function handleNotes(notes) {
     // achats des concurrents (seulement pour un lot dont vous avez vu la carte, ou que vous visez).
     if (n.kind === 'lot') {
       const l = (app.state.lots || []).find((x) => x.id === n.lotId);
-      if (l && lotServable(app.state, n.company, l)) { app.audio.play('bell'); toast(prefixOf(n) + n.text, { timeout: 9000 }); }
+      if (l && lotServable(app.state, n.company, l)) { app.audio.play('opportunity'); toast(prefixOf(n) + n.text, { timeout: 9000 }); }
       continue;
     }
     if (n.kind === 'lotCommit' || n.kind === 'lotSold') {
@@ -894,7 +894,7 @@ function handleNotes(notes) {
       continue;
     }
     // Vente aux enchères d'un navire (très rare) : un coup de cloche, la carte attend dans la colonne.
-    if (n.kind === 'auction') { app.audio.play('bell'); toast(prefixOf(n) + n.text, { timeout: 10000 }); continue; }
+    if (n.kind === 'auction') { app.audio.play('opportunity'); toast(prefixOf(n) + n.text, { timeout: 10000 }); continue; }
     // Une ville vous remercie d'avoir servi son appel d'offres ; si elle était dans le besoin, la scène du quai.
     if (n.kind === 'thanks') {
       if (n.need && scenes) playScene('charity', sceneOpts(n, { title: `${portName(n.port)} vous remercie` }));
