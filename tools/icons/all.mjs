@@ -1,9 +1,10 @@
-// Toutes les icônes : dessins (icons.mjs, more.mjs), émojis servis (cps.mjs) et plage unicode de la police.
+// Toutes les icônes : dessins (icons.mjs, more.mjs, crew.mjs), émojis servis (cps.mjs) et plage unicode de la police.
 import { EM, svgOf } from './icons.mjs';
 import { MORE } from './more.mjs';
+import { CREW } from './crew.mjs';
 import { CPS } from './cps.mjs';
 
-Object.assign(EM, MORE);
+Object.assign(EM, MORE, CREW);
 
 // Caractères sans dessin propre, servis vides et sans chasse : sélecteurs de variante, ZWJ,
 // et ✈ (il n'apparaît que dans 🧑‍✈️, le capitaine, dessiné par 🧑).

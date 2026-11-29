@@ -301,6 +301,20 @@ auto-assigns by ship family (`aiPriority`) and never takes Vieux briscards.
 | negociation | penalties, reserves, withholding, renegotiation −12 % at collection; +0.05 prospecting |
 | briscard (Vieux briscards) | rank 1: the ship sheet (Contracts tab) names the best deal within reach (contract or golden deal anywhere, tender via its best source, trade from here) by profit per day; rank 2: for each city tender the ship can serve, the 3 closest ports to buy from (price, days, margin); rank 3: arrival prices and room left after rivals' commitments, rivals on their way named, and the crew becomes level 3. Estimates from `sim/intel.js` ([06](06-trade-tenders-finance.md)) |
 
+Screen (Ship → Équipage tab, owner's pick 2026-11-29): each skill card, the captain's naming card and the named
+captain's line show a backlit portrait in a 44 px slot on the left (`crewPic` in `ui/intel.js`, `.crew-pic` in
+`style.css`; about 59 px at 2560 × 1440), the name alone in the card title. The portraits are glyphs of the icon font
+(`tools/icons/crew.mjs`, intro colours from `tools/icons/dusk.mjs`): a dark silhouette doing the job on a banded sky
+disc, one time of day per skill. Skill emoji (`SKILLS[].icon`): 🪖 combat (rifle aimed), 🧹 entretien (deck brush),
+🛠 mecanique (kneeling at a valve), 🥷 contrebande (moonlit creep, parcel), 🦺 logistique (signalman under a hanging
+container), 💬 negociation (officer, speech bubble), 🧔 briscard (old hand on a bollard with a pipe; also on the
+Vieux briscards advice card and the promotion toast); the captain 🧑‍✈️ stands fists on hips. The crew level cards
+(Escale tab) carry the same portraits (`CREW_LEVELS[].icon`), the crew growing from level to level: 👷 basic (a lone
+deckhand with a coiled line), 🔭 confirmé (officer with binoculars, deckhand pointing), 🧰 chevronné (chief engineer
+with a spanner between an officer and the captain), 👴 vieux briscards (two bearded old hands at nightfall, pipe and mug). Inline only the sky
+colour reads: the skill emoji stay out of running text (🧑‍✈️ still marks the captain's name in the Équipage stat of
+the Appareiller tab, as a small dusk badge).
+
 Crew XP is lost if the crew is abandoned to kidnappers or poached by the `crew` attack (−1 point).
 `loseBriscardPoint(ship)`: −1 Vieux briscards rank and XP back one step (to earn again at sea); used when the player
 takes control back from the captain's choice (automation).
