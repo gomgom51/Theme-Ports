@@ -305,7 +305,10 @@ captain's line show a backlit portrait in a 44 px slot on the left (`crewPic` in
 disc, one time of day per skill. Skill emoji (`SKILLS[].icon`): 🪖 combat (rifle aimed), 🧹 entretien (deck brush),
 🛠 mecanique (kneeling at a valve), 🥷 contrebande (moonlit creep, parcel), 🦺 logistique (signalman under a hanging
 container), 💬 negociation (officer, speech bubble), 🧔 briscard (old hand on a bollard with a pipe; also on the
-Vieux briscards advice card and the promotion toast); the captain 🧑‍✈️ stands fists on hips. Inline only the sky
+Vieux briscards advice card and the promotion toast); the captain 🧑‍✈️ stands fists on hips. The crew level cards
+(Escale tab) carry the same portraits (`CREW_LEVELS[].icon`), the crew growing from level to level: 👷 basic (a lone
+deckhand with a coiled line), 🔭 confirmé (officer with binoculars, deckhand pointing), 🧰 chevronné (chief engineer
+with a spanner between an officer and the captain), 👴 vieux briscards (two bearded old hands at nightfall, pipe and mug). Inline only the sky
 colour reads: the skill emoji stay out of running text (🧑‍✈️ still marks the captain's name in the Équipage stat of
 the Appareiller tab, as a small dusk badge).
 

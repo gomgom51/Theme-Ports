@@ -1,6 +1,7 @@
 // Équipage à contre-jour (choix du propriétaire, 2026-11-29) : une silhouette sombre de l'intro fait son métier sur
 // un disque de ciel en bandes, une heure du jour par spécialité ; pont, garde-corps et anneau dans la même ombre.
-// Montrées en grand à gauche des cartes de l'onglet Équipage (.crew-pic) ; en ligne, seule la couleur se lit.
+// Montrées en grand à gauche des cartes (.crew-pic) : spécialités et capitaine (onglet Équipage), niveaux d'équipage
+// (onglet Escale : l'équipage s'étoffe, 1, 2, 3 personnes, puis les vieux briscards). En ligne, seule la couleur se lit.
 import { rect, circ } from './icons.mjs';
 import { SKY, SEA, D, CREAM, SUN, MOON } from './dusk.mjs';
 
@@ -41,6 +42,20 @@ function bubble(x, y, w, h, tx, ty) {
     [-1, 0, 1].map((i) => `<circle cx="${x + w / 2 + i * 4.6}" cy="${y + h / 2}" r="1.6" fill="${D}"/>`).join('');
 }
 
+// Personnage en repère local : pieds sur y = 0, tourné vers la droite, 40 de haut ; placé et mis à l'échelle sur le pont.
+const at = (x, s, body, flip = false) => `<g transform="translate(${x} ${DECK}) scale(${flip ? -s : s} ${s})">${body}</g>`;
+const lboot = (x) => f(`M${x - 3.4} 1.4V-1.8Q${x - 3} -3.4 ${x - 0.8} -3.2L${x + 3.8} -2.2Q${x + 4.8} -1.4 ${x + 4.2} 1.4Z`);
+// Jambes écartées : le ciel passe entre elles.
+const legs = (a = -3.6, b = 3.6) => l(`M-1.6 -15.6L${a} -0.4`, 6) + l(`M1.6 -15.6L${b} -0.4`, 6) + lboot(a) + lboot(b);
+const torso = (lean = 0.8) => l(`M0 -16L${lean} -28.6`, 9.4);
+const head = (x = 1.8, y = -34.6) => o(x, y, 4.7);
+const hat = { // coiffes, posées sur une tête en (1.8, -34.6)
+  hard: f('M-3.4 -34Q-3.2 -41 2 -41.2Q7.2 -41 7.4 -35.8L10 -34.6Q10.2 -33.2 8.8 -33.2H-2.8Z'),
+  cap: f('M-3.2 -36.4Q-3 -41.8 2 -42Q6.6 -41.8 7 -37.8L10.4 -37Q10.6 -35.8 9.4 -35.8H-2.6Z'),
+};
+
+// Clé plate, mâchoire ouverte vers le haut.
+const spanner = (x, y, r = 3.4) => `<path d="M${x + r * 0.5} ${y - r * 0.87}A${r} ${r} 0 1 1 ${x - r * 0.5} ${y - r * 0.87}" fill="none" stroke="${D}" stroke-width="2.6" stroke-linecap="butt"/>`;
 export const CREW = {
   // Combattants : en fente, fusil épaulé.
   crew_combat: () => seal([4, 5, 5, 6], { sun: [24, 56, 12, SKY[8]] },
@@ -99,4 +114,37 @@ export const CREW = {
     l('M24.4 25L17.6 31.4L25.4 35.6', 4.6) + l('M39.6 25L46.4 31.4L38.6 35.6', 4.6) +
     o(32, 16.6, 4.9) + f('M27 17.4Q27.4 23.6 32 23.8Q36.6 23.6 37 17.4Q34.8 19.6 32 19.6Q29.2 19.6 27 17.4Z') +
     f('M25.4 13.4Q25.8 8.4 32 8Q38.2 8.4 38.6 13.4Q38.8 14.6 37.4 14.6H26.6Q25.2 14.6 25.4 13.4Z') + f('M26.4 14H37.6Q38.2 16.2 36 16.4H28Q25.8 16.2 26.4 14Z')),
+  // Niveaux d'équipage (CREW_LEVELS, onglet Escale).
+  // Équipage de base : le minimum réglementaire, un matelot seul, une aussière lovée à la main.
+  crew_niv0: () => seal([5, 6, 7, 8], { sun: [44, 56, 11, SKY[9]] },
+    at(26, 1, legs(-5, 5) + torso(0.6) + head() + hat.hard +
+      l('M0.4 -26.6L-4.8 -20.6L-6.4 -14.6', 4.4) + l('M1.2 -26.6L7.6 -22.8L12.6 -24.2', 4.4) +
+      `<ellipse cx="14" cy="-17.6" rx="3.6" ry="6.6" fill="none" stroke="${D}" stroke-width="1.8"/><ellipse cx="15.4" cy="-17" rx="3.2" ry="6.2" fill="none" stroke="${D}" stroke-width="1.6"/><ellipse cx="16.8" cy="-17.6" rx="3.4" ry="6.6" fill="none" stroke="${D}" stroke-width="1.6"/>` + l('M17.4 -11.2Q19 -5 21.4 -3', 1.6))),
+  // Équipage confirmé : l'officier (casquette) scrute à la jumelle, le matelot (casque) montre le danger.
+  crew_niv1: () => seal([6, 7, 8, 9], { sun: [32, 56, 12, SUN] },
+    at(19, 0.9, legs(-4.6, 4) + l('M0 -16L0.6 -28.6', 8.8) + head() + hat.cap +
+      l('M0.4 -27.4L-2.6 -32L5.4 -35', 3.8) + l('M1.2 -26.6L7.6 -27.6L8.4 -33.2', 3.8) +
+      f(rect(5.6, -38.4, 8.4, 2.6, 1.2)) + f(rect(5.6, -35.4, 8.4, 2.6, 1.2)) + `<circle cx="13.6" cy="-37.1" r="0.8" fill="${SKY[9]}"/>`) +
+    at(44, 0.8, legs(-5, 5) + l('M0 -16L0.4 -28.2', 10) + head(1.4) + hat.hard +
+      l('M0.4 -26.6L-4.4 -21.2L-5.2 -15', 4.4) + l('M1 -27L8.6 -31.4L15.4 -33.4', 4.4))),
+  // Équipage chevronné : le chef mécanicien, clé sur l'épaule, entre l'officière (tablette) et le capitaine (poings sur les hanches).
+  crew_niv2: () => seal([7, 8, 9, 9], { sun: [32, 29, 13.5, SUN] },
+    at(14.6, 0.78, legs(-4.4, 3.8) + l('M0 -16L0.4 -28.6', 8.6) + head(1.6) + f('M-3 -36.4Q-3.2 -42 1.8 -42Q6.8 -42 6.4 -36.8Q4 -38.2 1 -37.4Z') + o(-3.2, -39.4, 2.6) +
+      l('M0.4 -26.6L-3.4 -20.4L-3 -15', 3.8) + l('M0.8 -26.6L6.4 -23.6L10 -25.6', 3.8) + f(rect(8, -31.4, 5, 7, 1))) +
+    at(32, 0.86, legs(-5, 5) + l('M0 -16L0 -28.6', 9.6) + head(0.4) + f('M-4.8 -34Q-4.6 -41 0.4 -41.2Q5.4 -41 5.6 -34Z') + f(rect(-5.6, -35.6, 11.6, 2.2, 1.1)) +
+      l('M-1.6 -26.4L-7 -21.4L-4.4 -16.2', 4.2) + l('M1.6 -26.4L7.4 -30.4L4.8 -38.6', 4.2) +
+      l('M5.8 -37.6L-3.4 -49', 2.8) + spanner(-5.2, -51.6, 3.6)) +
+    at(49.6, 0.8, legs(-4.6, 4.6) + f('M-5.4 -27.6Q-5 -30.2 -1.6 -30.4H1.6Q5 -30.2 5.4 -27.6L3.6 -15.4H-3.6Z') + head(0) + f('M-4.6 -36.6Q-4.4 -41.8 0 -42Q4.6 -41.8 4.8 -36.6Z') + f(rect(-5.4, -37.2, 10.8, 2.2, 1.1)) + f('M-3.8 -33.6Q-3.4 -28.4 0 -28.4Q3.4 -28.4 3.8 -33.6Q2 -32 0 -32Q-2 -32 -3.8 -33.6Z') +
+      l('M-4 -28.6L-10 -22.4L-3.6 -18.4', 3.8) + l('M4 -28.6L10 -22.4L3.6 -18.4', 3.8))),
+  // Équipage de vieux briscards : à la nuit tombante, l'un assis la pipe au bec, l'autre accoudé, tasse en main ; une lanterne.
+  crew_niv3: () => seal([1, 2, 4, 6], { sun: [44, 56, 10, SKY[7]], stars: [[16, 12], [24, 7], [42, 9], [50, 15]] },
+    f('M13 53.6V45H25V53.6Z') + f(rect(11.6, 43, 14.8, 2.8, 1.2)) +
+    at(19.4, 0.84, f('M-4.4 -14Q-5.4 -22 -3.6 -26Q-1.6 -29.6 2 -29.8Q5.6 -29.6 6.4 -26Q7.4 -21 5.6 -13.6Z') + l('M2 -13L11.6 -11.6L11.4 0', 5.6) + lboot(11.6) +
+      head(2.4, -35) + f('M-2.4 -35.4Q-2.6 -41.6 2.6 -41.8Q7.6 -41.6 7.6 -35.6Z') + f(rect(-2.9, -37.4, 11, 2.8, 1.2)) + f('M0.4 -34Q1 -28.4 4.8 -28.8Q7.6 -29.6 7.2 -34.4Q5.4 -32.4 0.4 -34Z') +
+      l('M6.6 -32.2L10.8 -30.8', 1.6) + f('M10.2 -34.4H13.4V-30.6Q13.4 -29.4 12.2 -29.4H11.4Q10.2 -29.4 10.2 -30.6Z') +
+      l('M1.6 -26.2L5 -19.6L9.6 -16.6', 4.2)) +
+    at(42, 0.86, legs(-3.8, 4.6) + l('M0 -16L0.8 -28.6', 9.6) + head(-0.4, -34.6) + f('M-5.2 -35Q-5.4 -41.6 -0.2 -41.8Q4.8 -41.6 4.8 -35Z') + f(rect(-5.8, -37, 11.4, 2.8, 1.2)) + f('M-6.2 -33.2Q-5.6 -27.4 -2 -27.8Q1 -28.6 0.4 -33.6Q-1.8 -31.6 -6.2 -33.2Z') +
+      l('M-0.4 -26.6L-5.6 -21.4L-8.2 -26.2', 4.2) + f(rect(-11.6, -31, 4.6, 5.4, 1)) + l('M1.6 -26.6L8.4 -18.4L10.4 -9', 4.2)) +
+    f(rect(51.2, 37.4, 5.6, 1.6, 0.7)) + `<circle cx="54" cy="41.6" r="3.2" fill="${SKY[8]}"/>` + f(rect(51.4, 44.4, 5.2, 1.8, 0.6)) + l('M54 35.4V37.4', 1.2),
+    `<path d="M31.2 20.4Q29 17.6 31.4 15.2Q33.8 12.8 31.6 9.8M34 19.6Q33.2 18 34.6 16.6" fill="none" stroke="${CREAM}" stroke-width="1.6" stroke-linecap="round"/>`),
 };

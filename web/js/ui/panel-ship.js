@@ -865,7 +865,7 @@ function portCallTab(app, ship) {
     const fee = act.crewChangeFee(state, ship, lv);
     // 4e niveau : on ne l'engage pas, la spécialité Vieux briscards au niveau 3 le débloque (montré d'avance).
     const locked = L.unlock && !crew.briscardsUnlocked(ship);
-    return h('div.card', { class: cur ? 'owned' : locked ? 'locked' : '' }, [
+    return h('div.card', { class: cur ? 'owned' : locked ? 'locked' : '' }, [crewPic(L.icon),
       h('div.card-main', [
         h('div.card-title', [L.name, cur ? h('span.tag.good', 'à bord') : null, locked ? h('span.tag', '🔒 spécialité') : null]),
         h('div.card-sub', L.blurb),
