@@ -35,7 +35,7 @@ import { initI18n, getLang, registerGameNames } from './i18n.js';
 import { registerStateShips, watchShipNames, onCityClick } from './ui/shipnames.js';
 import { initPanelSize, gripAfter } from './ui/panelsize.js';
 import { initNewsLine, stepNewsLine } from './ui/newsline.js';
-import { showScene, scenesOn, rivalScenesOn, setRivalScenesOn, shipKind } from './ui/scenes.js';
+import { showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, shipKind } from './ui/scenes.js';
 import { sceneShipOf } from './ui/sceneship.js';
 import { EVENT_SCENES } from './ui/scenes-world.js';
 import { escortFee } from './sim/ice.js';
@@ -689,7 +689,7 @@ function handleNotes(notes) {
   const sceneOpts = (n, extra = {}) => ({ text: prefixOf(n) + n.text, color: companyColor(n.company), ship: noteShip(n), ...extra });
   // Un navire qui vient de livrer : le message de paiement suffit.
   const delivered = new Set(notes.filter((n) => n.kind === 'payment').map((n) => n.shipId));
-  const crewUps = []; // points de spécialité gagnés : un message par compagnie, sans arrêter le temps
+  const crewUps = []; // points de spécialité gagnés : une scène par compagnie (ou rien de plus que la ligne de nouvelles)
   const iceChanges = []; // gel et dégel du jour : une scène par sorte (port ou passage, gel ou dégel)
   const waiting = notes.filter((n) => n.kind === 'idle' || n.kind === 'prospect'); // navires qui attendent vos ordres
   for (const n of notes) {
@@ -977,18 +977,23 @@ function handleNotes(notes) {
     const n = iceChanges.find((x) => x.change === change);
     if (n) playScene(change, { title: change === 'freeze' ? 'Les glaces reviennent' : 'Le dégel', text: n.text, color: companyColor() });
   }
-  for (const cid of new Set(crewUps.map((n) => n.company))) {
-    const list = crewUps.filter((n) => n.company === cid);
-    const up = list.map((n) => shipById(app.state, n.shipId)).filter(Boolean);
-    if (!up.length) continue;
-    const text = up.length === 1 ? `L'équipage du ${up[0].name} peut choisir une spécialité.` : `Spécialité d'équipage à choisir : ${up.map((s) => s.name).join(', ')}.`;
-    // Un message, pas une scène : le jeu continue ; la ligne reste dans les notifications importantes.
-    toast(`🎖 ${prefixOf(list[0])}${text}`, { timeout: 9000, action: 'Choisir', onAction: () => {
-      if (!shipById(app.state, up[0].id)) return;
+  // Point d'équipage : la scène de l'équipage décoré (une par compagnie), comme celle des navires des concurrents (choix
+  // du propriétaire, 2026-11-29). Une case pour ne plus la montrer ; coupée (case, menu ☰ ou Illustrations), le point
+  // n'est plus qu'une ligne du fil des nouvelles (sim/game.js) et reste dans les notifications importantes.
+  for (const cid of scenes && crewUpsOn() ? new Set(crewUps.map((n) => n.company)) : []) {
+    const list = crewUps.filter((n) => n.company === cid), first = list[0];
+    const names = list.map((n) => shipById(app.state, n.shipId)?.name).filter(Boolean);
+    if (!names.length) continue;
+    const text = names.length === 1 ? first.text : `Les équipages de ${names.join(', ')} ont gagné en expérience : une spécialité à choisir pour chacun (fiche du navire → Équipage).`;
+    const mute = h('label.check', { title: 'À réactiver dans le menu ☰ (Points d\'équipage).' }, [
+      h('input', { type: 'checkbox', onchange: (e) => setCrewUpsOn(!e.target.checked) }), ' Ne plus montrer ces scènes (juste une ligne de nouvelles)']);
+    playScene('crewxp', { ...sceneOpts(first), content: [h('p', prefixOf(first) + text), mute], buttons: [{ label: 'Choisir la spécialité', value: 'go', kind: 'primary' }] }, async (v) => {
+      if (v !== 'go' || !shipById(app.state, first.shipId)) return false;
       if (cid !== app.ui.activeCompany) switchCompany(cid);
-      app.open('ship', up[0].id, 'equipage');
-      app.focusShip(up[0].id);
-    } });
+      app.open('ship', first.shipId, 'equipage');
+      app.focusShip(first.shipId);
+      return true; // le temps reste arrêté pendant le choix
+    });
   }
   if (app.sceneQueue.length) paused = true; // une scène est ouverte : on n'avance plus
   if (paused) app.speed = 0;

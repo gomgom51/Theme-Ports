@@ -1451,3 +1451,7 @@ export const setScenesOn = (on) => writeFlag(KEYS.scenes, on);
 // case « ne plus montrer » ; cochée, ces annonces arrivent en une ligne de nouvelles (réglable aussi dans le menu ☰).
 export const rivalScenesOn = () => readFlag(KEYS.rivalScenes, true);
 export const setRivalScenesOn = (on) => writeFlag(KEYS.rivalScenes, on);
+// Préférence : la scène d'un point d'équipage (oui par défaut), même principe (choix du propriétaire, 2026-11-29) :
+// case « ne plus montrer » sur la scène, ou menu ☰ ; coupée, le point n'est plus qu'une ligne du fil des nouvelles.
+export const crewUpsOn = () => readFlag(KEYS.crewUps, true);
+export const setCrewUpsOn = (on) => writeFlag(KEYS.crewUps, on);
