@@ -344,7 +344,6 @@ function run(app) {
 
 // Nouvelle partie avec visite, ou reprise depuis le menu.
 export function startGuide(state) { state.guide = { on: true, done: {}, t0: state.t }; }
-export function guideMenuLabel(state) { return state.guide?.on ? 'Visite guidée : oui' : 'Visite guidée : non'; }
 export function toggleGuide(app) {
   const g = app.state.guide;
   if (g?.on) { finish(app, false); toast('Visite guidée arrêtée.', { timeout: 2500 }); return; }

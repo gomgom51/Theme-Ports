@@ -63,8 +63,8 @@ function soundToggle(app) {
   return btn;
 }
 
-// Bouton de langue : affiche la langue vers laquelle il bascule, dans cette langue.
-function langToggle() {
+// Bouton de langue : affiche la langue vers laquelle il bascule, dans cette langue (écran d'accueil, menu ☰).
+export function langToggle() {
   const label = () => (getLang() === 'fr' ? '🌐 English' : '🌐 Français');
   const btn = h('button.lang-toggle', {
     'data-no-tr': '', title: 'Language / Langue',

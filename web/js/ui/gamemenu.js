@@ -1,0 +1,119 @@
+// Menu ☰ du jeu (bouton en haut à droite). Choix du propriétaire (2026-11-29) : des onglets en haut, comme les
+// panneaux. Partie, Affichage, Son, Aide ; la langue en bouton dans le coin, comme sur l'écran d'accueil.
+// Les réglages basculent sur place et le menu reste ouvert ; Sauvegarder, Charger, Exporter, Comment jouer et
+// Menu principal ferment le menu, puis agissent. Un nouveau réglage : une ligne dans l'onglet qui lui va.
+import { h, dialog, confirmBox, toast, money, pctOf } from './dom.js';
+import { slideTabLine, animationsOn, setAnimationsOn } from './motion.js';
+import { formatDate } from '../sim/util.js';
+import { netWorth } from '../sim/core.js';
+import { saveGame, listSaves, SLOT_LABEL, exportFile } from './save.js';
+import { scenesOn, setScenesOn } from './scenes.js';
+import { shipStyle, setShipStyle } from './pixelship.js';
+import { UI_SIZES, uiSize, setUiSize } from './scale.js';
+import { toggleGuide } from './guide.js';
+import { langToggle } from './screens.js';
+
+// Onglets : id, icône (longue-vue = ce que l'on voit à l'écran), nom. Le menu s'ouvre sur le premier.
+const TABS = [['partie', '⚓', 'Partie'], ['affichage', '🔭', 'Affichage'], ['son', '🔊', 'Son'], ['aide', '📖', 'Aide']];
+// Son : volume général, puis musique, ambiance et bruitages (à zéro, la piste est coupée).
+const SOUND_ROWS = [['master', 'Général'], ['music', 'Musique'], ['ambience', 'Ambiance'], ['sfx', 'Bruitages']];
+const YES_NO = [[true, 'oui'], [false, 'non']];
+
+// Une ligne de réglage : son nom, puis le sélecteur à cases du jeu (.seg, comme « Joueur / Ordinateur » de la
+// nouvelle partie ; la case choisie en bleu marine), qui bascule sur place.
+function choice(label, options, get, set) {
+  const seg = h('span.seg', { role: 'radiogroup', 'aria-label': label });
+  const paint = () => seg.replaceChildren(...options.map(([value, text]) => h('button', {
+    type: 'button', role: 'radio', class: value === get() ? 'active' : '', 'aria-checked': value === get() ? 'true' : 'false',
+    onclick: () => { if (value !== get()) { set(value); paint(); } },
+  }, text)));
+  paint();
+  return h('div.menu-row', [h('span.menu-label', label), seg]);
+}
+
+// Une piste du son : curseur et valeur ; aperçu (la cloche) au relâché pour le général et les bruitages.
+function volume(audio, kind, label) {
+  const out = h('span.vol-val', pctOf(audio.level(kind)));
+  const slider = h('input.range', {
+    type: 'range', min: 0, max: 100, step: 5, value: Math.round(audio.level(kind) * 100), 'aria-label': label,
+    oninput: () => { audio.setLevel(kind, slider.value / 100); out.textContent = pctOf(audio.level(kind)); },
+    onchange: () => { if (kind === 'sfx' || kind === 'master') audio.play('bell'); },
+  });
+  return h('div.menu-row', [h('span.menu-label', label), slider, out]);
+}
+
+// Le contenu de chaque onglet. act(v) ferme le menu avec l'action v.
+function panes(app, act) {
+  const st = app.state.settings;
+  return {
+    partie: [
+      h('div.menu-btns', [
+        h('button.btn', { onclick: () => act('save') }, 'Sauvegarder'),
+        h('button.btn', { onclick: () => act('load') }, 'Charger'),
+        app.canImport ? h('button.btn', { title: 'Exporter la partie dans un fichier', onclick: () => act('export') }, 'Exporter') : null,
+      ]),
+      choice('Pause auto', YES_NO, () => !!st.autoPause, (v) => { st.autoPause = v; }),
+      choice('Colis proposés', YES_NO, () => !st.noParcelOffers, (v) => { st.noParcelOffers = !v; }),
+    ],
+    affichage: [
+      // « Normale » suit la taille de l'écran (pensé pour 1920 × 1080), les autres l'ajustent.
+      choice('Interface', UI_SIZES.map((s) => [s.id, s.label]), () => uiSize().id, setUiSize),
+      choice('Animations', YES_NO, animationsOn, setAnimationsOn), // ne suit plus le réglage de Windows
+      choice('Navires', [['fine', 'Pixels fins'], ['chunky', 'Gros pixels']], shipStyle, setShipStyle),
+      choice('Illustrations', YES_NO, scenesOn, setScenesOn),
+    ],
+    son: SOUND_ROWS.map(([kind, label]) => volume(app.audio, kind, label)),
+    aide: [
+      h('div.menu-btns', [h('button.btn', { onclick: () => act('help') }, 'Comment jouer')]),
+      choice('Visite guidée', YES_NO, () => !!app.state.guide?.on, () => toggleGuide(app)),
+    ],
+  };
+}
+
+// Le corps du menu : en-tête (titre, langue, date et valeur nette), onglets, puis les pages empilées. Les pages
+// cachées gardent leur place (visibility) : la boîte prend la hauteur de la plus grande et ne saute pas d'un onglet à
+// l'autre.
+function menuBody(app, close) {
+  const content = panes(app, close);
+  let cur = TABS[0][0];
+  const pages = Object.fromEntries(TABS.map(([id]) => [id, h('div.menu-pane', { role: 'tabpanel', class: id === cur ? 'on' : '' }, content[id])]));
+  const tabs = h('div.tabs.menu-tabs', { role: 'tablist' }, TABS.map(([id, icon, label]) => h('button.tab', {
+    type: 'button', 'data-tab': id, role: 'tab', class: id === cur ? 'active' : '', 'aria-selected': id === cur ? 'true' : 'false',
+    onclick: () => show(id),
+  }, [h('span.menu-tab-icon', { 'aria-hidden': 'true' }, icon), label])));
+  function show(id) {
+    if (id === cur) return;
+    const prev = cur;
+    cur = id;
+    for (const b of tabs.children) { const on = b.dataset.tab === id; b.classList.toggle('active', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); }
+    for (const [k, page] of Object.entries(pages)) page.classList.toggle('on', k === id);
+    slideTabLine(tabs, prev, id);
+  }
+  return h('div.menu-body', [
+    h('div.menu-head', [h('h2', 'Menu'), langToggle()]),
+    h('p.menu-sub', `${formatDate(app.state.t)} · ${app.company().name} · valeur nette ${money(netWorth(app.state, app.ui.activeCompany))}`),
+    tabs,
+    h('div.menu-panes', Object.values(pages)),
+  ]);
+}
+
+export async function gameMenu(app) {
+  const wasSpeed = app.speed;
+  app.speed = 0;
+  const v = await dialog({
+    cls: 'game-menu',
+    body: (close) => menuBody(app, close),
+    buttons: [{ label: 'Menu principal', value: 'title', kind: 'ghost' }, { label: 'Reprendre', value: 'resume', kind: 'primary' }],
+  });
+  if (v === 'save') {
+    const slot = await dialog({ title: 'Sauvegarder', body: 'Choisissez un emplacement.', vertical: true, buttons: ['1', '2', '3'].map((s) => ({ label: SLOT_LABEL[s], value: s })).concat([{ label: 'Annuler', value: null, kind: 'ghost' }]) });
+    if (slot) toast(saveGame(app.state, slot) ? `Partie sauvegardée (${SLOT_LABEL[slot]}).` : 'Échec de la sauvegarde.', { timeout: 3000 });
+  } else if (v === 'load') {
+    const saves = listSaves();
+    const slot = await dialog({ title: 'Charger', body: saves.length ? 'Choisissez une sauvegarde.' : 'Aucune sauvegarde.', vertical: true, buttons: saves.map((s) => ({ label: `${SLOT_LABEL[s.slot]} — ${s.meta.date}`, value: s.slot })).concat([{ label: 'Annuler', value: null, kind: 'ghost' }]) });
+    if (slot && (await confirmBox('Charger cette partie ?', 'La partie en cours non sauvegardée sera perdue.', 'Charger'))) app.loadSlot(slot);
+  } else if (v === 'export') exportFile(app.state);
+  else if (v === 'help') app.open('help');
+  else if (v === 'title') { if (await confirmBox('Retour au menu principal ?', 'La partie est sauvegardée automatiquement.', 'Quitter')) app.toTitle(); }
+  else if (v === 'resume') app.speed = wasSpeed;
+}
