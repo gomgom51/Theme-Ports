@@ -1973,6 +1973,13 @@ export default {
   "({0}/t, {1}) →": "({0}/t, {1}) →",
   "un concurrent": "a rival",
   "Destination visée": "Target destination",
+  "{0} ports importateurs à portée": "{0} importing ports in reach",
+  "1 port importateur à portée": "1 importing port in reach",
+  "Le plus rentable en tête": "Most profitable first",
+  "Le plus proche en tête": "Closest first",
+  "Par ordre alphabétique": "Alphabetical order",
+  "Nom": "Name",
+  "Appel d'offres : une partie payée au prix promis.": "Tender: part of it paid at the promised price.",
   "Aucun paiement possible pour cette quantité : choisissez-en une plus petite.": "No payment is possible for this quantity: choose a smaller one.",
   // Démarchage des chargeurs
   "Le navire doit être à quai, cales vides et sans ordre en cours.": "The ship must be alongside, holds empty and with no order under way.",
