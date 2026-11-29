@@ -8,17 +8,17 @@ import { shipsOf, shipById, netWorth, standing, repLimit, portName, trustCap, vi
 import { repQuote } from './ui/reputation.js';
 import { PORTS } from './data/ports.js';
 import { MapView } from './ui/map.js';
-import { h, $, money, toast, dialog, confirmBox, num1, dialogHooks, pctOf } from './ui/dom.js';
-import { drawerIn, drawerOutCopy, panelSwapBegin, wipeTab, slideTabLine, animationsOn, setAnimationsOn, applyMotionClass } from './ui/motion.js';
+import { h, $, money, toast, dialog, num1, dialogHooks } from './ui/dom.js';
+import { drawerIn, drawerOutCopy, panelSwapBegin, wipeTab, slideTabLine, applyMotionClass } from './ui/motion.js';
 import { shipPanel } from './ui/panel-ship.js';
 import { PANELS } from './ui/panels.js';
 import { titleScreen, hideScreen, endScreen } from './ui/screens.js';
 import { playIntro } from './ui/intro.js';
-import { saveGame, loadGame, listSaves, savedStates, SLOT_LABEL, exportFile, importFile, isAndroid } from './ui/save.js';
+import { saveGame, loadGame, savedStates, exportFile, importFile, isAndroid } from './ui/save.js';
 import { unlockEarned, unlockFromSaves, BLACKLIST_SONG_YEARS } from './ui/jukebox.js';
 import { AudioManager } from './ui/audio.js';
 import { renderOpps, pruneDismissed, tenderServable, lotServable } from './ui/opps.js';
-import { guideTick, startGuide, guideMenuLabel, toggleGuide } from './ui/guide.js';
+import { guideTick, startGuide } from './ui/guide.js';
 import { logoBadge } from './ui/logos.js';
 import { flagSVG } from './ui/flags.js';
 import * as eco from './sim/economy.js';
@@ -31,12 +31,12 @@ import { openCase } from './ui/shady.js';
 import { showBattle, openRansom, showPatrol } from './ui/piracy.js';
 import { officeTier, OFFICE_TIERS, musicStep, reachedTier, shownTier, MUSIC_LOW } from './data/offices.js';
 import { officeShot, honourSpot } from './ui/officescene.js';
-import { initI18n, setLang, getLang, registerGameNames } from './i18n.js';
+import { initI18n, getLang, registerGameNames } from './i18n.js';
 import { registerStateShips, watchShipNames, onCityClick } from './ui/shipnames.js';
 import { initPanelSize, gripAfter } from './ui/panelsize.js';
-import { showScene, scenesOn, setScenesOn, rivalScenesOn, setRivalScenesOn, shipKind } from './ui/scenes.js';
+import { initNewsLine, stepNewsLine } from './ui/newsline.js';
+import { showScene, scenesOn, rivalScenesOn, setRivalScenesOn, shipKind } from './ui/scenes.js';
 import { sceneShipOf } from './ui/sceneship.js';
-import { shipStyle, setShipStyle } from './ui/pixelship.js';
 import { EVENT_SCENES } from './ui/scenes-world.js';
 import { escortFee } from './sim/ice.js';
 import { techShowDialog } from './ui/tech.js';
@@ -49,7 +49,8 @@ import { VICTORY, VICTORY_KINDS, VICTORY_INFO, victoryOn, victoryProgress } from
 import { heldDialog } from './ui/plots.js';
 import { initTooltips } from './ui/tooltip.js';
 import { initBossKey } from './ui/boss.js';
-import { initScale, localRect, UI_SIZES, uiSize, setUiSize } from './ui/scale.js';
+import { initScale, localRect } from './ui/scale.js';
+import { gameMenu } from './ui/gamemenu.js';
 import { KEYS, read, write } from './ui/storage.js';
 
 const HOURS_PER_SECOND = [0, 3, 8, 24];
@@ -215,7 +216,7 @@ function renderPanel() {
   const p = app.ui.panel;
   if (!p || app.mode !== 'game') {
     if (app.mode === 'game') drawerOutCopy(panelEl); // le tiroir rentre sous le rail
-    panelEl.hidden = true; panelEl.replaceChildren(); panelEl.dataset.ident = ''; document.body.classList.remove('panel-open'); app.ui.openedType = null; return;
+    panelEl.hidden = true; panelEl.replaceChildren(); panelEl.dataset.ident = ''; document.body.classList.remove('panel-open', 'room-open'); app.ui.openedType = null; return;
   }
   // Ouvrir un panneau, c'est lire : les alertes, la flotte, un navire, les paiements.
   const cid = app.ui.activeCompany;
@@ -250,10 +251,11 @@ function renderPanel() {
   if (content) body.append(def.room ? h('div.panel-sheet', [content]) : content);
 
   panelEl.replaceChildren(...[
-    h('div.panel-head', { style: def.color ? { borderTopColor: def.color } : {} }, [
+    h('div.panel-head', { class: def.headArt ? 'has-art' : null, style: def.color ? { borderTopColor: def.color } : {} }, [
       app.ui.history?.length ? h('button.icon-btn.panel-back', { 'aria-label': 'Retour', title: 'Retour au panneau précédent', onclick: () => app.back() }, '←') : null,
       def.icon || (def.badge ? h('span.badge-wrap', { html: logoBadge(def.badge[0], def.badge[1], 44) }) : null),
       h('div.panel-titles', [def.titleStamp ? h('div.panel-title-row', [h('h2', def.title), def.titleStamp]) : h('h2', def.title), def.subtitle ? h('div.panel-sub', { class: def.nameSub ? 'nm' : '' }, def.subtitle) : null]),
+      def.headArt || null, // dessin juste après le nom (plaque d'un port)
       h('div.panel-actions', [...(def.headerActions || []), h('button.icon-btn', { 'aria-label': 'Fermer', title: 'Fermer', onclick: app.close }, '✕')]),
     ]),
     tabs ? h('div.tabs', { role: 'tablist' }, tabs.map(([id, label]) => h('button.tab', {
@@ -267,6 +269,7 @@ function renderPanel() {
   panelEl.dataset.tab = curTab;
   panelEl.hidden = false;
   panelEl.classList.toggle('panel-room', !!def.room);
+  document.body.classList.toggle('room-open', !!def.room); // le Bureau s'ouvre plus large (sa pièce, panelsize.js)
   document.body.classList.add('panel-open');
   panelEl._mount = def.mount ? () => def.mount(body) : null;
   panelEl._mount?.(); // la pièce se mesure une fois le panneau affiché
@@ -534,8 +537,6 @@ function updateHud() {
   }
   const humans = s.companies.filter((x) => x.human);
   $('#hud-company').classList.toggle('switchable', humans.length > 1);
-  const news = s.news[0];
-  $('#ticker').textContent = news ? `${formatDate(news.t, true)} · ${news.text}` : '';
 }
 
 // Informations du navire sélectionné dans la barre du haut : port, plein, réparations.
@@ -610,7 +611,7 @@ $('#hud-quote').addEventListener('pointerout', (e) => {
 });
 $('#hud-rep').addEventListener('click', openStanding);
 $('#hud-rep').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openStanding(e); } });
-$('#hud-menu').addEventListener('click', () => gameMenu());
+$('#hud-menu').addEventListener('click', () => gameMenu(app)); // menu ☰ : ui/gamemenu.js
 document.querySelectorAll('[data-panel]').forEach((b) => b.addEventListener('click', () => {
   const type = b.dataset.panel;
   if (app.ui.panel?.type === type) app.close(); else app.open(type);
@@ -752,7 +753,7 @@ function handleNotes(notes) {
     }
     if (n.kind === 'over') { app.speed = 0; unlockEarned(app.state); autoSave(app.state); endScreen(app); app.mode = 'end'; app.audio.setScene('end'); return true; }
     if (n.kind === 'event') {
-      toast(`📰 ${n.text}`, { timeout: 9000 });
+      // Pas de bulle : la nouvelle passe en tête du fil de la barre du haut (ui/newsline.js).
       // Sous l'image : l'événement, puis ce qu'il change pour vous (« Pour vous : … »).
       if (scenes && EVENT_SCENES[n.id]) playScene(EVENT_SCENES[n.id], { title: n.title, text: n.body, content: n.you ? [h('p', n.body), h('p.scene-you', `Pour vous : ${n.you}`)] : null, variant: n.variant, color: companyColor() });
       else if (app.state.settings.autoPause) paused = true;
@@ -768,9 +769,11 @@ function handleNotes(notes) {
       continue;
     }
     if (n.kind === 'patrol') {
-      if (n.report?.outcome === 'seized') { app.speed = 0; app.audio.play('sunk'); }
-      toast(n.text, { kind: n.report?.outcome === 'seized' ? 'bad' : 'info', timeout: 12000, action: 'Le contrôle', onAction: () => showPatrol(app, n) });
-      if (scenes && n.report?.outcome === 'seized') playScene('patrol', sceneOpts(n, { buttons: [{ label: 'Le contrôle', value: 'more', kind: 'ghost' }] }), async (v) => { if (v === 'more') await showPatrol(app, n); return false; });
+      const out = n.report?.outcome;
+      if (out === 'seized') { app.speed = 0; app.audio.play('sunk'); }
+      toast(n.text, { kind: out === 'seized' ? 'bad' : 'info', timeout: 12000, action: 'Le contrôle', onAction: () => showPatrol(app, n) });
+      // Colis saisi : la scène de la saisie ; fouille sans résultat : l'équipage éclate de rire (choix du propriétaire).
+      if (scenes && (out === 'seized' || out === 'searched')) playScene(out === 'seized' ? 'patrol' : 'searched', sceneOpts(n, { buttons: [{ label: 'Le contrôle', value: 'more', kind: 'ghost' }] }), async (v) => { if (v === 'more') await showPatrol(app, n); return false; });
       continue;
     }
     if (n.kind === 'pirates') {
@@ -791,8 +794,8 @@ function handleNotes(notes) {
       const rival = app.state.companies[n.rival];
       const mute = h('label.check', { title: 'À réactiver dans le menu ☰ (Navires des concurrents).' }, [
         h('input', { type: 'checkbox', onchange: (e) => setRivalScenesOn(!e.target.checked) }), ' Ne plus montrer ces scènes (juste une ligne de nouvelles)']);
+      // Sans la scène : rien de plus, la nouvelle passe dans le fil de la barre du haut (ui/newsline.js).
       if (scenes && rival && rivalScenesOn()) playScene('rivalship', { title: n.newbuild ? 'Un concurrent lance un navire neuf' : 'Un concurrent agrandit sa flotte', content: [h('p', n.text), mute], color: rival.color || n.color, ship: noteShip({ ...n, company: n.rival }) || { type: n.shipType, logo: rival.logo }, variant: shipKind(n.shipType) + (n.newbuild ? '/new' : '') });
-      else toast(`📰 ${n.text}`, { timeout: 9000 });
       continue;
     }
     // Une affaire en or vue sur la fiche d'un navire, puis prise par un concurrent : la concurrence se voit.
@@ -1081,6 +1084,7 @@ function loop(now) {
   timeSounds();
   app.map.frame(app.mode === 'game' && app.speed > 0 ? acc : 0, app.mode === 'game' && app.speed > 0);
   updateHud();
+  stepNewsLine(app, now);
   if (app.mode === 'game') guideTick(app);
   requestAnimationFrame(loop);
 }
@@ -1183,82 +1187,6 @@ app.continueEndless = () => {
   app.refresh();
 };
 
-// ---------- Menu ----------
-// Son : volume général, puis musique, ambiance et bruitages (à zéro, la piste est coupée).
-const SOUND_ROWS = [['master', 'Général'], ['music', 'Musique'], ['ambience', 'Ambiance'], ['sfx', 'Bruitages']];
-function soundLabel() {
-  const a = app.audio;
-  return a.level('master') && ['music', 'ambience', 'sfx'].some((k) => a.level(k)) ? pctOf(a.level('master')) : 'coupé';
-}
-function soundDialog() {
-  const a = app.audio;
-  const rows = SOUND_ROWS.map(([kind, label]) => {
-    const out = h('span.vol-val', pctOf(a.level(kind)));
-    const slider = h('input.range', {
-      type: 'range', min: 0, max: 100, step: 5, value: Math.round(a.level(kind) * 100), 'aria-label': label,
-      oninput: () => { a.setLevel(kind, slider.value / 100); out.textContent = pctOf(a.level(kind)); },
-      onchange: () => { if (kind === 'sfx' || kind === 'master') a.play('bell'); }, // aperçu au relâché
-    });
-    return [h('span', label), slider, out];
-  });
-  return dialog({ title: 'Son', body: h('div.vol-grid', rows.flat()), buttons: [{ label: 'OK', value: true, kind: 'primary' }] });
-}
-
-async function gameMenu() {
-  const wasSpeed = app.speed;
-  app.speed = 0;
-  const v = await dialog({
-    title: 'Menu',
-    body: h('div.menu-info', [h('p.muted', `${formatDate(app.state.t)} · ${app.company().name} · valeur nette ${money(netWorth(app.state, app.ui.activeCompany))}`)]),
-    buttons: [
-      { label: 'Sauvegarder', value: 'save' },
-      { label: 'Charger', value: 'load' },
-      ...(app.canImport ? [{ label: 'Exporter un fichier', value: 'export' }] : []),
-      { label: app.state.settings.autoPause ? 'Pause auto : oui' : 'Pause auto : non', value: 'pause' },
-      { label: `Son : ${soundLabel()}`, value: 'sound' },
-      { label: scenesOn() ? 'Illustrations : oui' : 'Illustrations : non', value: 'scenes' },
-      { label: rivalScenesOn() ? 'Navires des concurrents : scène' : 'Navires des concurrents : nouvelle', value: 'rivals' },
-      { label: animationsOn() ? 'Animations : oui' : 'Animations : non', value: 'anim' },
-      { label: shipStyle() === 'chunky' ? 'Navires : gros pixels' : 'Navires : pixels fins', value: 'ships' },
-      { label: `Interface : ${uiSize().label}`, value: 'uisize' },
-      { label: app.state.settings.noParcelOffers ? 'Colis proposés : non' : 'Colis proposés : oui', value: 'parcels' },
-      { label: getLang() === 'fr' ? 'Langue : Français' : 'Langue : English', value: 'lang' },
-      { label: 'Comment jouer', value: 'help' },
-      { label: guideMenuLabel(app.state), value: 'guide' },
-      { label: 'Menu principal', value: 'title', kind: 'ghost' },
-      { label: 'Reprendre', value: 'resume', kind: 'primary' },
-    ],
-    vertical: true,
-  });
-  if (v === 'save') {
-    const slot = await dialog({ title: 'Sauvegarder', body: 'Choisissez un emplacement.', vertical: true, buttons: ['1', '2', '3'].map((s) => ({ label: SLOT_LABEL[s], value: s })).concat([{ label: 'Annuler', value: null, kind: 'ghost' }]) });
-    if (slot) toast(saveGame(app.state, slot) ? `Partie sauvegardée (${SLOT_LABEL[slot]}).` : 'Échec de la sauvegarde.', { timeout: 3000 });
-  } else if (v === 'load') {
-    const saves = listSaves();
-    const slot = await dialog({ title: 'Charger', body: saves.length ? 'Choisissez une sauvegarde.' : 'Aucune sauvegarde.', vertical: true, buttons: saves.map((s) => ({ label: `${SLOT_LABEL[s.slot]} — ${s.meta.date}`, value: s.slot })).concat([{ label: 'Annuler', value: null, kind: 'ghost' }]) });
-    if (slot && (await confirmBox('Charger cette partie ?', 'La partie en cours non sauvegardée sera perdue.', 'Charger'))) app.loadSlot(slot);
-  } else if (v === 'export') exportFile(app.state);
-  else if (v === 'pause') { app.state.settings.autoPause = !app.state.settings.autoPause; toast(`Pause automatique ${app.state.settings.autoPause ? 'activée' : 'désactivée'}.`, { timeout: 2500 }); }
-  else if (v === 'sound') { await soundDialog(); app.speed = wasSpeed; }
-  else if (v === 'lang') { setLang(getLang() === 'fr' ? 'en' : 'fr'); app.speed = wasSpeed; }
-  else if (v === 'scenes') { setScenesOn(!scenesOn()); app.speed = wasSpeed; }
-  else if (v === 'rivals') { setRivalScenesOn(!rivalScenesOn()); app.speed = wasSpeed; }
-  else if (v === 'anim') { setAnimationsOn(!animationsOn()); app.speed = wasSpeed; } // ne suit plus le réglage de Windows
-  else if (v === 'ships') { setShipStyle(shipStyle() === 'chunky' ? 'fine' : 'chunky'); app.speed = wasSpeed; }
-  else if (v === 'uisize') {
-    // Taille de l'interface : « Normale » suit la taille de l'écran (pensé pour 1920 × 1080), les autres l'ajustent.
-    const cur = uiSize().id;
-    const id = await dialog({ title: 'Taille de l\'interface', vertical: true, buttons: UI_SIZES.map((s) => ({ label: s.label, value: s.id, kind: s.id === cur ? 'primary' : '' })) });
-    if (id) setUiSize(id);
-    app.speed = wasSpeed;
-  }
-  else if (v === 'parcels') { app.state.settings.noParcelOffers = !app.state.settings.noParcelOffers; app.speed = wasSpeed; }
-  else if (v === 'help') app.open('help');
-  else if (v === 'guide') { toggleGuide(app); app.speed = wasSpeed; }
-  else if (v === 'title') { if (await confirmBox('Retour au menu principal ?', 'La partie est sauvegardée automatiquement.', 'Quitter')) app.toTitle(); }
-  else if (v === 'resume') app.speed = wasSpeed;
-}
-
 // ---------- Clavier, bouton retour Android, mise en veille ----------
 document.addEventListener('keydown', (e) => {
   if (e.target.closest('input, select, textarea')) return;
@@ -1291,7 +1219,7 @@ window.handleBack = () => {
   const d = document.querySelector('.dialog-wrap');
   if (d) { d.remove(); return true; }
   if (app.mode === 'game' && app.ui.panel) { app.back(); return true; } // panneau précédent, ou fermer
-  if (app.mode === 'game') { gameMenu(); return true; }
+  if (app.mode === 'game') { gameMenu(app); return true; }
   if (app.mode === 'end') { app.toTitle(); return true; }
   const scr = document.getElementById('screen');
   if (scr.classList.contains('setup')) { titleScreen(app); return true; }
@@ -1322,6 +1250,7 @@ applyMotionClass(); // animations coupées par le joueur : CSS aussi (html.no-mo
 let refitting = 0;
 const refitRoom = () => { if (!refitting) refitting = requestAnimationFrame(() => { refitting = 0; panelEl._mount?.(); }); };
 initPanelSize(refitRoom);
+initNewsLine(app); // fil des nouvelles dans la barre du haut
 window.addEventListener('uiscale', refitRoom);
 window.addEventListener('resize', refitRoom);
 window.addEventListener('langchange', () => { app.map.dirty = true; });

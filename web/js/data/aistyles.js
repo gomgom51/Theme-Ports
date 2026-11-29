@@ -36,7 +36,7 @@ export const AI_STYLES = {
     size: 0.8, eff: 2, repair: 60, repairTo: 88, layup: 0.82, daring: 0.9, attack: 1.3, parry: 15, takeover: 1.5,
   },
   pionnier: {
-    icon: '⚡', name: 'Pionnier', line: 'Navires neufs au plus tôt, premier à l\'électrique.',
+    icon: '✨', name: 'Pionnier', line: 'Navires neufs au plus tôt, premier à l\'électrique.',
     trade: 0.6, newCash: 8e6, newFirst: true, renewAge: 8, opts: ['eco', 'moteur'], electric: 9,
     minCond: 65, maxAge: 15, thrift: 0.4, eff: 4, repair: 70, repairTo: 95, daring: 0.2, crew: 1, attack: 0.8, parry: 6,
   },
@@ -86,3 +86,15 @@ export const defaultStyle = (company, taken = []) => {
 // Réglages d'une compagnie : son style sur le fond neutre (une compagnie humaine ou sans style : neutre).
 const FULL = Object.fromEntries(AI_STYLE_IDS.map((id) => [id, { ...AI_STYLE_NEUTRAL, ...AI_STYLES[id] }]));
 export const styleOf = (company) => FULL[company?.ai?.style] || AI_STYLE_NEUTRAL;
+
+// Ratés des concurrents (choix du propriétaire : « les joueurs humains sont censés gagner ; pour du hardcore, un
+// niveau de difficulté »). Sur quelques coups malins, un concurrent se trompe une fois sur tant selon la difficulté :
+// vendre ou remplacer un navire avant sa visite du chantier, le renouveler à temps (raté : AI_LATE_DAYS de retard),
+// parer une attaque (raté : il laisse passer ce coup-là), prendre le meilleur fret plutôt que le deuxième.
+// Le mode difficile ne rate rien.
+export const AI_MISS = { facile: 0.4, normal: 0.2, difficile: 0 };
+export const AI_LATE_DAYS = 180;
+export function aiMisses(state, rng) {
+  const p = AI_MISS[state.settings?.difficulty] ?? AI_MISS.normal;
+  return p > 0 && rng.chance(p); // sans tirage en difficile : son hasard reste celui d'avant les ratés
+}

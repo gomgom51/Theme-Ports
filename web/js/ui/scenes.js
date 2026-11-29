@@ -1,5 +1,5 @@
 // Scènes d'événements : petites animations en pixel art, dessinées dans le code, montrées
-// dans une fenêtre qui arrête le temps (naufrage, pirates, douane, garde-côtes, colis livré,
+// dans une fenêtre qui arrête le temps (naufrage, pirates, douane, garde-côtes, fouille sans résultat, colis livré,
 // détention, marée noire, et les événements mondiaux de scenes-world.js).
 // Un son facultatif par scène : sons/scene-<nom>.mp3.
 import { h } from './dom.js';
@@ -132,6 +132,118 @@ function burst(g, x, y, k, n, cols, spread = 18, up = 16, seed = 0) {
     const vx = ((hash(i, seed) % 200) / 100 - 1) * spread, vy = (0.3 + (hash(i, seed + 1) % 100) / 140) * up;
     R(g, x + vx * k, y - vy * k + 20 * k * k, 1 + (i % 3 === 0), 1, cols[i % cols.length]);
   }
+}
+
+// Le colis discret : carton brun, sangle crème (colis livré, proposition, fouille sans résultat).
+function parcel(g, x, y) { R(g, x, y, 4, 3, '#c89a5a'); R(g, x, y + 1, 4, 1, '#e8dcc0'); R(g, x + 2, y, 1, 3, '#e8dcc0'); }
+
+// ---------- Fouille sans résultat : l'équipage rit ----------
+// Choix du propriétaire (2026-11-29) : plan large du vrai navire, puis gros plan sur le pont. Les marins restent
+// les silhouettes de person(), agrandies, sans visage : le rire passe par le mouvement.
+const SKIN = '#e8b98f', LEGS = '#2a2f38';
+// Un marin qui rit (3 × 7 unités, comme person()). mode : still, wipe (s'essuie le front), reach (tend le bras),
+// laugh (tête renversée, épaules qui sautent, main sur le ventre), cheer (saute, bras en l'air), bent (plié en deux,
+// main sur la cuisse). k : 0 ou 1, le rythme du rire ; dir : 1 tourné vers la droite ; bare : sans couvre-chef
+// (lancé en l'air) ; onLaugh(x, y) : la tête secouée de rire, pour y dessiner des traits (en unités du marin).
+function laugher(g, x, y, body, { hat = null, mode = 'still', k = 0, dir = 1, bare = false, onLaugh = null } = {}) {
+  x = Math.round(x); y = Math.round(y);
+  const cap = bare ? null : hat;
+  // Un rectangle en coordonnées du marin (dx vers l'avant), retourné quand il regarde à gauche.
+  const P = (dx, dy, w, hh, c) => R(g, dir > 0 ? x + dx : x + 2 - dx - w + 1, y + dy, w, hh, c);
+  const head = (dx, dy) => { P(dx, dy, 1, 1, cap || SKIN); if (cap) P(dx - 1, dy, 3, 1, cap); P(dx, dy + 1, 1, 1, SKIN); };
+  const laughs = (dx, dy) => { if (k && onLaugh) onLaugh(dir > 0 ? x + dx : x + 2 - dx, y + dy); };
+  if (mode === 'cheer') {
+    const up = k ? -2 : 0;
+    P(0, 5 + up, 1, 2, LEGS); P(2, 5 + up, 1, 2, LEGS);
+    head(1, up); P(0, 2 + up, 3, 3, body);
+    P(-1, 2 + up, 1, 1, body); P(3, 2 + up, 1, 1, body); P(-1, 1 + up, 1, 1, SKIN); P(3, 1 + up, 1, 1, SKIN);
+    return;
+  }
+  P(0, 5, 1, 2, LEGS); P(2, 5, 1, 2, LEGS);
+  if (mode === 'laugh') { // les épaules sautent, les pieds restent ; la tête part en arrière
+    if (k) { P(0, 4, 1, 1, LEGS); P(2, 4, 1, 1, LEGS); }
+    P(0, 2 - k, 3, 3, body);
+    if (k) { P(0, -1, 1, 1, cap || SKIN); if (cap) P(-1, -1, 3, 1, cap); P(1, 0, 1, 1, SKIN); laughs(1, 0); }
+    else head(1, 0);
+    P(2, 3 - k, 1, 1, SKIN);
+    return;
+  }
+  if (mode === 'bent') { // buste à l'horizontale, tête baissée en avant
+    P(0, 3 + k, 3, 2 - k, body); P(3, 3 + k, 1, 1, body); if (k) P(0, 3, 1, 1, body);
+    P(4, 3 + k, 1, 2, SKIN); P(4, 2 + k, 1, 1, cap || SKIN); if (cap) P(3, 2 + k, 1, 1, cap);
+    P(3, 4 + k, 1, 1, SKIN);
+    laughs(4, 2 + k);
+    return;
+  }
+  head(1, 0); P(0, 2, 3, 3, body);
+  if (mode === 'wipe') { P(3, 2, 1, 1, body); P(2, 1, 1, 1, SKIN); }
+  if (mode === 'reach') { P(3, 2, 2, 1, body); P(5, 2, 1, 1, SKIN); }
+}
+// Traits de rire autour d'une tête (cx, cy en pixels de scène), dessinés à un pixel, de part et d'autre (écart r).
+function laughStrokes(g, cx, cy, r) {
+  for (const sd of [-1, 1]) {
+    const x = Math.round(cx + sd * r);
+    R(g, x + sd * 2, cy - 6, 2, 2, '#fff3d6'); R(g, x + sd, cy - 4, 2, 1, '#fff3d6');
+    R(g, x + sd * 3 - (sd < 0 ? 1 : 0), cy - 1, 3, 1, '#fff3d6');
+  }
+}
+// Couvre-chef lancé en l'air (p : 0 → 1 sur le vol), qui tourne ; renvoie true pendant le vol.
+function flyingCap(g, x, y, p, c, height) {
+  if (p <= 0 || p >= 1) return false;
+  const spin = Math.floor(p * 10) % 2;
+  R(g, x + (spin ? 0 : 1), y - Math.sin(p * PI) * height, spin ? 3 : 1, spin ? 1 : 2, c);
+  return true;
+}
+// Éclat qui clignote : le colis, bien caché, fait un clin d'œil.
+function glint(g, x, y, t) {
+  const k = Math.floor(t * 6) % 3;
+  if (k === 2) return;
+  R(g, x, y, 1, 1, '#ffffff');
+  if (!k) { R(g, x - 1, y, 1, 1, '#fff6c8'); R(g, x + 1, y, 1, 1, '#fff6c8'); R(g, x, y - 1, 1, 1, '#fff6c8'); R(g, x, y + 1, 1, 1, '#fff6c8'); }
+}
+const DUSK = { sky: ['#241a36', '#43284a', '#73384f', '#a9504a', '#d3834f'], sea: { cols: ['#3a3552', '#2f2c47', '#26243c', '#1d1c31'], crest: '#8a7aa3' } };
+const SEARCH_CREW = [{ body: '#1d2f55', hat: '#f4f4f4' }, { body: '#ff8c1a', hat: '#ffffff' }, { body: '#2b4d6e', hat: '#b8322a' }]; // capitaine, deux marins
+const CUT = 2.5; // passage du plan large au gros plan
+// Gros plan : le pont au soleil couchant, la vedette minuscule à l'horizon, l'équipage au bastingage.
+function searchedDeck(g, t) {
+  g.drawImage(bands('sky-dusk-deck', ['#43284a', '#73384f', '#a9504a', '#d3834f', '#e7a25c'], 62), 0, 0);
+  disc(g, 160, 60, 9, '#f6c46a');
+  sea(g, t, DUSK.sea, 60, 60, 92);
+  const vx = 120 + (t - CUT) * 6, blue = Math.floor(t * 3.3) % 2 === 0;
+  if (vx < W) { R(g, vx, 60, 7, 1, '#e8ecef'); R(g, vx + 2, 59, 3, 1, '#f4f6f8'); R(g, vx + 3, 58, 1, 1, blue ? '#3a7bff' : '#ff3b3b'); }
+  gulls(g, t - CUT, 2, [70, 34], 1);
+  // Le pont et le bastingage blanc.
+  R(g, 0, 92, W, 20, '#5f6c66'); R(g, 0, 92, W, 1, '#7e8b84');
+  for (let x = 0; x < W; x += 16) R(g, x, 93, 1, 19, '#52605a');
+  R(g, 0, 74, W, 2, '#eeeae0'); R(g, 0, 76, W, 1, '#a9a596'); R(g, 0, 83, W, 1, '#d8d4c8');
+  for (let x = 44; x < W; x += 14) { R(g, x, 74, 2, 18, '#e2ddd0'); R(g, x + 2, 76, 1, 16, '#a9a596'); }
+  // La cloison de la passerelle : fenêtres, porte et hublot, bouée, armoire à incendie (le colis y est caché).
+  R(g, 0, 30, 42, 62, '#e9e6dc'); R(g, 40, 30, 2, 62, '#bdb8a8'); R(g, 0, 30, 42, 2, '#f7f4ec');
+  R(g, 0, 36, 40, 6, '#2a3240'); for (let x = 2; x < 40; x += 10) R(g, x, 37, 8, 4, '#f3c46a');
+  R(g, 6, 52, 14, 40, '#cfcabb'); R(g, 7, 53, 12, 38, '#d9d4c5'); disc(g, 13, 60, 3, '#3b4656'); disc(g, 13, 60, 2, '#6d8aa8');
+  disc(g, 31, 58, 6, '#e4572e'); disc(g, 31, 58, 3, '#e9e6dc');
+  R(g, 25, 57, 2, 2, '#f4f4f4'); R(g, 35, 57, 2, 2, '#f4f4f4'); R(g, 30, 52, 2, 2, '#f4f4f4'); R(g, 30, 62, 2, 2, '#f4f4f4');
+  const lx = 26, ly = 68, open = t > 5 && t < 6.9 ? Math.min(1, (t - 5) / 0.3, (6.9 - t) / 0.3) : 0;
+  R(g, lx, ly, 12, 14, '#b8322a'); R(g, lx, ly, 12, 1, '#d65a4c'); R(g, lx + 11, ly, 1, 14, '#8e2620');
+  if (open > 0) {
+    R(g, lx + 1, ly + 1, 10, 12, '#3a1512');
+    parcel(g, lx + 3, ly + 8);
+    R(g, lx + 1 - Math.round(open * 3), ly + 1, Math.max(2, Math.round(10 * (1 - open * 0.8))), 12, '#d65a4c'); // la porte s'ouvre
+    if (open >= 1) glint(g, lx + 8, ly + 7, t);
+  } else R(g, lx + 9, ly + 6, 1, 2, '#f3c46a');
+  // L'équipage, trois fois plus grand : figé, le capitaine souffle, puis tous éclatent de rire.
+  const K = 3, fy = 24, burst = t > 3.4, beat = Math.floor(t * 7), heads = [];
+  const onLaugh = (hx, hy) => heads.push([hx * K + K / 2, hy * K + K / 2]);
+  const [capt, s1, s2] = SEARCH_CREW;
+  g.save(); g.scale(K, K);
+  const cMode = t < 2.9 ? 'still' : t < 3.4 ? 'wipe' : t > 4.8 && t < 7 ? 'reach' : 'laugh';
+  laugher(g, 16, fy, capt.body, { hat: capt.hat, mode: cMode, k: (beat + 1) % 2, dir: cMode === 'reach' ? -1 : 1, onLaugh });
+  if (t > 3 && t < 3.5) { const d = (t - 3) / 0.5; R(g, 19 + d * 3, fy - d * 2 + d * d * 4, 1, 1, '#bfe3ff'); } // la goutte de sueur
+  const capUp = burst && flyingCap(g, 25, fy - 1, ((t - 3.6) % 3.2) / 1.1, s1.hat, 9);
+  laugher(g, 25, fy, s1.body, { hat: s1.hat, mode: burst ? 'cheer' : 'still', k: beat % 2, bare: capUp, onLaugh });
+  laugher(g, 33, fy, s2.body, { hat: s2.hat, mode: !burst ? 'still' : Math.floor((t - 3.4) / 1.6) % 2 ? 'bent' : 'laugh', k: (beat + 1) % 2, dir: -1, onLaugh });
+  g.restore();
+  for (const [hx, hy] of heads) laughStrokes(g, hx, hy, 6);
 }
 
 export const SCENES = {
@@ -325,6 +437,30 @@ export const SCENES = {
       seal(g, 100, 32, clamp01((t - 3) / 0.8));
     },
   },
+  // Fouille sans résultat : la vedette repart bredouille, gros plan sur l'équipage qui rit, le colis fait un clin d'œil.
+  searched: {
+    title: 'Fouillé, rien trouvé !', mood: 'good', loop: [4.4, 7.6],
+    draw(g, t, o) {
+      if (t < CUT) {
+        g.drawImage(bands('sky-dusk', DUSK.sky, 58), 0, 0);
+        sea(g, t, DUSK.sea, 58);
+        const sh = sceneShip(o), bx = Math.min(118, Math.round(26 + sh.len)), wy = 77;
+        sh.draw(g, bx, wy);
+        const p = clamp01(t / 2.3), px = Math.round(bx + sh.x(0.88)) - 14 + p * p * 120;
+        patrolBoat(g, px, 81, t); wake(g, px, 83, 1, t, 10 + Math.round(p * 10));
+        const c0 = Math.round(bx + Math.max(sh.x(0.3), (sh.bridge ? sh.bridge.x2 : sh.x(0.15)) + 3));
+        SEARCH_CREW.forEach((c, i) => person(g, c0 + i * 6, stand(deckUnder(sh, bx, wy, c0 + i * 6 + 1)), c.body, { hat: c.hat }));
+      } else searchedDeck(g, t);
+      // Volets mécaniques : ils se ferment sur le plan large et s'ouvrent sur le gros plan.
+      const v = t < CUT ? clamp01((t - CUT + 0.2) / 0.2) : clamp01((CUT + 0.25 - t) / 0.25);
+      if (v > 0) {
+        const hh = Math.round(ease(v) * H / 2);
+        R(g, 0, 0, W, hh, '#1d1724'); R(g, 0, H - hh, W, hh, '#1d1724');
+        R(g, 0, hh - 1, W, 1, '#8a7aa3'); R(g, 0, H - hh, W, 1, '#8a7aa3');
+      }
+      vignette(g, 'rgba(40,120,60,A)', 0.2 * clamp01((t - 3.4) / 0.8));
+    },
+  },
   // Colis livré : la nuit, sous la lanterne du quai, le capitaine remet le colis à l'acheteur
   // contre une mallette ; il l'entrouvre : les billets y sont.
   paid: {
@@ -348,7 +484,6 @@ export const SCENES = {
       const cx = 25 + inP * 19; // le capitaine, descendu du navire
       const bx = out > 0 ? 54 + out * 52 : 105 - inP * 51; // l'acheteur, venu de la nuit
       const swap = clamp01((t - 2.3) / 0.8), sw = ease(swap);
-      const parcel = (x, y) => { R(g, x, y, 4, 3, '#c89a5a'); R(g, x, y + 1, 4, 1, '#e8dcc0'); R(g, x + 2, y, 1, 3, '#e8dcc0'); };
       const suitcase = (x, y, open = 0) => {
         if (open > 0) R(g, x, y - 1 - Math.round(open), 5, 1 + Math.round(open), '#45454d'); // couvercle relevé
         else R(g, x + 2, y - 1, 2, 1, '#9aa1a8'); // poignée
@@ -360,9 +495,9 @@ export const SCENES = {
       // L'échange : le colis passe par-dessus, la mallette par-dessous.
       const px = swap > 0 ? 46 + sw * 7 : cx + 2, py = 46 - Math.sin(sw * Math.PI) * 3;
       const mx = swap > 0 ? 52 - sw * 7 : bx - 4, my = 46 + Math.sin(sw * Math.PI) * 1.5;
-      if (swap < 1) { parcel(px, py); suitcase(mx, my); }
+      if (swap < 1) { parcel(g, px, py); suitcase(mx, my); }
       else {
-        if (out < 1) parcel(bx + 3, 46);
+        if (out < 1) parcel(g, bx + 3, 46);
         const op = clamp01((t - 3.6) / 0.4);
         suitcase(cx + 3, 46, op);
       }
@@ -397,7 +532,6 @@ export const SCENES = {
         for (const gx of [186, 194]) { person(g, gx, 86, '#1b1b1f', { hat: '#111111', head: '#c99a74' }); line(g, gx - 1, 89, gx + 4, 92, '#5b5b5b'); }
       } else { crate(g, 156, 94); crate(g, 165, 94); crate(g, 160, 87); } // caisses : de quoi se cacher
       g.save(); g.scale(2, 2);
-      const parcel = (x, y) => { R(g, x, y, 4, 3, '#c89a5a'); R(g, x, y + 1, 4, 1, '#e8dcc0'); R(g, x + 2, y, 1, 3, '#e8dcc0'); };
       person(g, 26, 43, '#1d2f55', { hat: '#f4f4f4' }); // le capitaine, au pied de la passerelle
       const inP = ease(t / 2.2), mx = 88 - inP * 46; // l'homme au manteau arrive de la droite
       person(g, mx, 43, '#2b2b30', { hat: '#111111', step: inP < 1 ? Math.floor(t * 5) % 2 : 0 });
@@ -406,7 +540,7 @@ export const SCENES = {
       if (t > 2.2 && t < 3.2) R(g, Math.floor((t - 2.2) * 4) % 2 ? mx + 3 : mx - 1, 43, 1, 1, '#111111');
       // … puis sort le colis de son manteau et le tend.
       const out = clamp01((t - 3.2) / 0.5);
-      if (out > 0) parcel(mx - 1 - out * 3.5, 45 - (out >= 1 ? Math.round(Math.sin(t * 3)) * 0.5 : 0));
+      if (out > 0) parcel(g, mx - 1 - out * 3.5, 45 - (out >= 1 ? Math.round(Math.sin(t * 3)) * 0.5 : 0));
       if (o.variant === 'insist' && t > 3.4) { // une liasse de billets dans l'autre main
         const by = 41 + Math.round(Math.sin(t * 4));
         R(g, mx + 3, by, 5, 2, '#3f8f4f'); R(g, mx + 3, by - 2, 5, 2, '#57a86a'); R(g, mx + 5, by - 2, 1, 4, '#e8f5d0');

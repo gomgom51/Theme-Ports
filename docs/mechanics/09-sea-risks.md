@@ -114,6 +114,12 @@ the Caribbean anti-drug zone (0.18/day); × equip `sanction`. Phases: evade
 `clamp(1 − 0.75 × CONCEALMENT × crewDiscretion × conceal, 0.05, 0.9)`. Caught: fine `max(500 k, 3 × parcel pay)`,
 virtue −15, ship stalled 10–25 days.
 
+On screen (`main.js`, note `patrol` with its `report`): every outcome is a toast with a "Le contrôle" button
+(`showPatrol` in `ui/piracy.js`: the phases and the result). With ☰ → Illustrations on, a seizure also plays the
+`patrol` scene (seal), and a search that finds nothing plays `searched` (owner's pick, 2026-11-29): the real ship as
+the launch leaves, a shutter cut to a close-up on deck where the crew bursts out laughing (person() figures at 3×, no
+faces, the laugh in the motion), and the parcel winks from the fire locker. An evaded check stays a toast.
+
 ## Weather (`sim/events.js`)
 
 10 storm zones with season, area, force, drift, radius, life, daily rate (winter Atlantic, North

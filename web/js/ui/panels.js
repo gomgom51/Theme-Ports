@@ -37,6 +37,7 @@ import { clientRel, clientDown, relationOf, clientDemand, clientState, LOYAL, RE
 import { surveyTag, isStrict } from './risk.js';
 import { alertsPanel } from './alerts.js';
 import { portShadyInfo, embargoStamp } from './shady.js';
+import { portPlaque } from './portplaque.js';
 import { underworldSection, informantSection, partnerInfo } from './plots.js';
 import { PLANS, PLAN_IDS, fleetPremium, planOf } from '../sim/insurance.js';
 import { shipResults } from './shipresults.js';
@@ -165,10 +166,8 @@ export function portPanel(app, id) {
   body.append(h('p.blurb', P.blurb));
   body.append(h('div.ship-stats', [
     stat('Pays', F.name),
-    stat('Taille', SIZE_LABEL[P.size]),
     stat('Tirant d\'eau max', draftParts(P)),
     stat('Fuel', `${num(eco.fuelPrice(state, id))} $/t`),
-    stat('Chantier', REPAIR_LABEL[P.repair]),
     stat('Taxes portuaires', P.fees > 1.05 ? 'élevées' : P.fees < 0.92 ? 'faibles' : 'moyennes'),
     stat('Inspections', isStrict(id) ? 'sévères' : 'rares'),
   ]));
@@ -208,7 +207,9 @@ export function portPanel(app, id) {
       h('span.muted.small', state.companies[s.owner].name),
     ]))));
   }
-  return { title: P.name, subtitle: `${F.name} · ${SIZE_LABEL[P.size]}`, icon: flagEl(P.flag, F.name), body };
+  // La plaque dit la taille et le chantier (les mots au survol) : plus besoin de leurs cases.
+  const headArt = portPlaque(P, `${SIZE_LABEL[P.size]} · ${REPAIR_LABEL[P.repair]}`);
+  return { title: P.name, subtitle: `${F.name} · ${SIZE_LABEL[P.size]}`, icon: flagEl(P.flag, F.name), headArt, body };
 }
 
 // Cuve et barre de coque d'une ligne de la flotte (ui/gauge.js) ; le détail au survol.
@@ -469,7 +470,7 @@ function officeBackdrop(app) {
   };
   onOfficeArt(() => { if (app.ui.panel?.type === 'office') app.refresh(); }); // emblème et trophées chargés : on repeint
   return officeRoom(
-    { tier, shadow: !!c.blacklisted, color: c.color, logo: c.logo, model, held: { record: recordsHeld(state, c.id), evil: recordsHeld(state, c.id, 'evil') } },
+    { tier, shadow: !!c.blacklisted, color: c.color, logo: c.logo, model, held: { record: recordsHeld(state, c.id), evil: recordsHeld(state, c.id, 'evil'), deed: Object.keys(c.hon?.deeds || {}) } },
     plate,
     { on: !!app.audio.juke, open: () => jukeboxDialog(app) },
   );

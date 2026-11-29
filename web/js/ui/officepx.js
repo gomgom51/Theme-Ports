@@ -6,8 +6,8 @@
 // Le décor tient dans CORE_W pixels au centre ; au-delà, murs et sol continuent.
 import { ramp, mix, renderShipCanvas } from './pixelship.js';
 import { logoMarkup, emblemInk, isLightColor, shade } from './logos.js';
-import { honourSVG } from './trophyart.js';
-import { RECORD_IDS, EVIL_IDS } from '../sim/honours.js';
+import { honourSVG, DEED_ART } from './trophyart.js';
+import { RECORD_IDS, EVIL_IDS, DEEDS } from '../sim/honours.js';
 
 export const CORE_W = 320;
 export const FLOOR_GAP = 10; // pixels de sol visibles sous le mur, au-dessus de la feuille
@@ -85,7 +85,7 @@ function logoMask(id, size) {
 // Trophées et preuves : les dessins vectoriels (trophyart.js) réduits en pixels pleins, cernés comme le reste.
 const honourImgs = new Map(); // kind:id → Image | 'loading' | null
 const honourPx = new Map(); // kind:id:h → { w, h, px }
-function honourSprite(kind, id, h) {
+function honourSprite(kind, id, h, smooth = false) {
   const key = `${kind}:${id}`;
   const img = honourImgs.get(key);
   if (img === undefined) {
@@ -94,15 +94,19 @@ function honourSprite(kind, id, h) {
     return null;
   }
   if (!img || img === 'loading') return null;
-  const k2 = `${key}:${h}`;
+  const k2 = `${key}:${h}:${smooth}`;
   let s = honourPx.get(k2);
   if (!s) {
     const w = Math.max(3, Math.round(h * 0.75));
     const c = document.createElement('canvas'); c.width = w; c.height = h;
-    const g = c.getContext('2d'); g.drawImage(img, 0, 0, w, h);
-    const d = g.getImageData(0, 0, w, h).data, px = new Uint32Array(w * h);
-    for (let i = 0; i < w * h; i++) if (d[i * 4 + 3] > 120) px[i] = ((255 << 24) | (d[i * 4 + 2] << 16) | (d[i * 4 + 1] << 8) | d[i * 4]) >>> 0;
-    s = { w, h, px }; honourPx.set(k2, s);
+    const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h).data;
+    // lisse : le dessin tel quel, bords adoucis ; sinon pixels pleins (cernés plus loin)
+    // (les voiles très transparents, faisceau du phare ou halo, disparaissent : posés sur la pièce, ils feraient une bande grise)
+    const px = smooth ? new Uint32Array(d.buffer.slice(0)) : new Uint32Array(w * h);
+    if (smooth) { for (let i = 0; i < w * h; i++) if (d[i * 4 + 3] < 100) px[i] = 0; }
+    else for (let i = 0; i < w * h; i++) if (d[i * 4 + 3] > 120) px[i] = ((255 << 24) | (d[i * 4 + 2] << 16) | (d[i * 4 + 1] << 8) | d[i * 4]) >>> 0;
+    s = { w, h, px, smooth }; honourPx.set(k2, s);
   }
   return s;
 }
@@ -143,6 +147,85 @@ const SLOTS = [
 // Place d'un trophée (kind 'record') ou d'un méfait ('evil') au niveau tier : { x, b, h } (coordonnées du décor).
 export const honourSpot = (tier, kind, id) => SLOTS[tier]?.[kind === 'evil' ? 'evil' : 'record'][(kind === 'evil' ? EVIL_IDS : RECORD_IDS).indexOf(id)] || null;
 
+// Pièce large : quand le panneau du Bureau tient WIDE_W pixels, le décor s'étale et la vitrine inclinée des hauts
+// faits trouve sa place, tout à l'échelle de la pièce étroite ; chaque distinction s'affiche en grand au survol.
+// g : décalages des groupes de meubles de la pièce étroite (gauche, milieu, droite) ; record, evil : groupe des
+// trophées et des méfaits ; deed : bord gauche de la vitrine des hauts faits.
+const WIDE_W = 480;
+const WIDE = [
+  { g: [0, 60, 160], record: 2, evil: 0, deed: 98 },
+  { g: [0, 60, 160], record: 2, evil: 2, deed: 108 },
+  { g: [0, 80, 160], record: 2, evil: 0, deed: 112 },
+  { g: [0, 92, 160], deed: 66 }, // l'étage de direction a sa propre pièce large
+  { g: [0, 80, 160], record: 2, evil: 0, deed: 114 },
+];
+const deedRows = (x) => [...row(4, x + 13.5, 11, -42, 11), ...row(4, x + 12, 12, -33, 11)]; // couchées sur la vitrine
+const shifted = (list, dx) => list.map((sl) => ({ ...sl, x: sl.x + dx }));
+const SLOTS_WIDE = WIDE.map((wd, t) => (t === 3 ? {
+  record: [...row(4, 392, 15, -48, 16), ...row(4, 392, 15, -22, 16)],
+  evil: [...row(3, 151, 11, -27, 14), ...row(3, 151, 11, -9, 14)],
+  deed: deedRows(wd.deed), tilt: 0.6,
+} : {
+  record: shifted(SLOTS[t].record, wd.g[wd.record]), evil: shifted(SLOTS[t].evil, wd.g[wd.evil]), deed: deedRows(wd.deed), tilt: 0.6,
+}));
+// Médaille d'un haut fait (comme .deed-medal de la page des victoires) : ruban bleu-blanc-rouge, disque d'or et son
+// dessin. Lisse dans le navigateur ; en pixels pleins (étoile) sans canvas.
+const deedImgs = new Map(); // id → Image | 'loading' | null
+function medalSprite(id, h, smooth, tilt = 1) {
+  const w = Math.max(6, Math.round(h * 0.8)), H0 = h;
+  h = Math.max(4, Math.round(h * tilt)); // couchée, vue d'en haut : seulement plus basse
+  if (smooth && typeof document !== 'undefined') {
+    const art = Object.prototype.hasOwnProperty.call(DEED_ART, id), emoji = DEEDS[id]?.icon || '★';
+    let img = null;
+    if (art) {
+      img = deedImgs.get(id);
+      if (img === undefined) {
+        deedImgs.set(id, 'loading');
+        svgImage(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="96" height="96">${DEED_ART[id]()}</svg>`, (im) => { deedImgs.set(id, im); if (im) bump(); });
+        return null;
+      }
+      if (img === 'loading') return null;
+    }
+    const font = `${Math.round(w * 0.5)}px PdaIcons, sans-serif`;
+    const fontOk = art || !document.fonts || document.fonts.check(font, emoji);
+    if (!fontOk) document.fonts.load(font, emoji).then(bump, () => {});
+    const k2 = `deed:${id}:${H0}:${h}`;
+    let s = fontOk ? honourPx.get(k2) : null;
+    if (s) return s;
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d');
+    g.scale(1, h / H0); h = H0;
+    const rw = w * 0.45, rx = (w - rw) / 2, rh = h * 0.4;
+    g.save(); g.beginPath(); g.moveTo(rx, 0); g.lineTo(rx + rw, 0); g.lineTo(rx + rw, rh); g.lineTo(w / 2, rh * 0.8); g.lineTo(rx, rh); g.closePath(); g.clip();
+    ['#2c5d8a', '#f4f0e6', '#b5402f'].forEach((col, n) => { g.fillStyle = col; g.fillRect(rx + (n * rw) / 3, 0, rw / 3 + 0.5, rh); });
+    g.restore();
+    const r = w * 0.45, cx = w / 2, cy = h - r - 0.5;
+    g.fillStyle = 'rgba(0, 0, 0, 0.3)'; g.beginPath(); g.arc(cx, cy + Math.max(0.6, r * 0.06), r, 0, Math.PI * 2); g.fill();
+    const gr = g.createRadialGradient(cx - r * 0.3, cy - r * 0.4, 0, cx, cy, r * 1.05);
+    gr.addColorStop(0, '#f8e08a'); gr.addColorStop(0.6, '#d9a92e'); gr.addColorStop(1, '#a8801c');
+    g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#a8801c'; g.lineWidth = Math.max(1, r * 0.11); g.beginPath(); g.arc(cx, cy, r - g.lineWidth / 2, 0, Math.PI * 2); g.stroke();
+    if (art && img) { const z = r * 1.45; g.drawImage(img, cx - z / 2, cy - z / 2, z, z); }
+    else { g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(emoji, cx, cy + r * 0.06); }
+    h = c.height;
+    const d = g.getImageData(0, 0, w, h).data, px = new Uint32Array(d.buffer.slice(0));
+    for (let i = 0; i < w * h; i++) if (d[i * 4 + 3] < 60) px[i] = 0;
+    s = { w, h, px, smooth: true };
+    if (fontOk) honourPx.set(k2, s);
+    return s;
+  }
+  const px = new Uint32Array(w * h), rh = Math.round(h * 0.4), r = w / 2 - 0.5, cy = h - r - 1;
+  const g = RP('#d9a636'), st = [I('#1f3f6f'), I('#f2ead6'), I('#b8323a')];
+  for (let y = 0; y < rh + 2; y++) { const ins = Math.round((y / rh) * w * 0.12); for (let x = ins; x < w - ins; x++) px[y * w + x] = st[Math.min(2, Math.floor(((x - ins) / (w - 2 * ins)) * 3))]; }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const d = Math.hypot(x + 0.5 - w / 2, y + 0.5 - cy - 0.5) / r;
+    if (d > 1) continue;
+    const a = Math.atan2(y - cy, x - w / 2 + 0.5), star = Math.abs(Math.cos(a * 2.5 + Math.PI / 2)) * 0.32 + 0.22 > d;
+    px[y * w + x] = d > 0.86 ? (x < w / 2 && y < cy ? g[4] : g[1]) : star ? (x < w / 2 ? g[4] : g[3]) : x + y < w * 0.9 ? g[3] : g[2];
+  }
+  return { w, h, px };
+}
+
 // ---------- Ambiances de fenêtre ----------
 const MOODS = {
   day: { sky: ['#7fb6d6', '#a6cde2', '#cfe4ec', '#e6f0ee'], sea: ['#5d93ab', '#4b819b', '#3e718a'], far: '#a9bec6', city: '#9aa9ae', crane: '#c9572f', box: true, glint: '#e8f4f6', cloud: '#fbfdfc' },
@@ -161,7 +244,13 @@ const MOODS = {
 export function paintOffice(o) {
   const { tier, shadow = false, color = '#1e3a55', logo = 'ancre', model = null, held = null } = o;
   const W = Math.max(40, Math.round(o.W)), H = Math.max(60, Math.round(o.H)), S = Math.max(1, Math.min(4, Math.round(o.S || 2)));
-  const F = H - FLOOR_GAP, ox = Math.floor((W - CORE_W) / 2);
+  const CW = W >= WIDE_W + 16 ? WIDE_W : CORE_W, wide = CW > CORE_W; // pièce large quand le panneau la tient
+  const F = H - FLOOR_GAP;
+  let ox = Math.floor((W - CW) / 2); // décalé un moment par at() pour poser un groupe de meubles ailleurs
+  const plates = []; // plaques sous les vitrines (pixels du dessin) : le panneau y écrit le nom
+  const [gA, gB, gC] = wide ? WIDE[tier].g : [0, 0, 0];
+  const at = (dx, fn) => { ox += dx; try { fn(); } finally { ox -= dx; } };
+  const plate = (kind, x, y, look) => plates.push({ kind, x: x + ox, y, h: 7, look });
   const L = -ox, R = W - ox; // bords du canevas, en coordonnées du décor
   const room = new Uint32Array(W * H), jukeBuf = new Uint32Array(W * H), tmp = new Uint32Array(W * H);
   let dest = room, T = room, bx0 = 0, by0 = 0, bx1 = -1, by1 = -1, clip = null;
@@ -604,6 +693,146 @@ export function paintOffice(o) {
   };
 
   // ---------- Décor des étages ----------
+  // La colonne d'eau de la tour de verre (pièce large) : un aquarium cylindrique du sol au plafond, coiffé d'acier,
+  // poissons des récifs, herbes et bulles ; chez l'armateur de l'ombre, un requin y tourne en rond.
+  const aquarium = (x, top) => {
+    const w = 26, y0 = top + 4, y1 = F - 6, st = RP(shadow ? '#2a2620' : '#3a3e46');
+    grad(x, y0, w, y1 - y0, shadow ? ['#0e2a3a', '#0a1e2c', '#06121c'] : ['#5ac8e0', '#2a8ab8', '#1a5a8a']);
+    for (let j = y0; j < y1; j++) { set(x, j, mixI(get(x, j), DEEP, 0.35)); set(x + 1, j, mixI(get(x + 1, j), DEEP, 0.15)); set(x + w - 1, j, mixI(get(x + w - 1, j), DEEP, 0.4)); set(x + 4, j, mixI(get(x + 4, j), I('#ffffff'), 0.25)); }
+    for (let k = 0; k < 7; k++) { const hx = x + 4 + ((k * 7) % (w - 8)), hh = 10 + ((k * 5) % 12); for (let j = 0; j < hh; j++) set(hx + Math.round(Math.sin((j + k) * 0.5)), y1 - 4 - j, I(k % 2 ? '#3a8a3a' : '#2a6a3a')); }
+    rect(x, y1 - 4, w, 4, I(shadow ? '#5a5040' : '#e8d8a8')); for (let i = 0; i < w; i += 3) set(x + i, y1 - 4, I(shadow ? '#7a6a52' : '#f4e8c4'));
+    const fish = shadow ? [] : [[x + 6, y0 + 30, '#ff8a2a'], [x + 15, y0 + 52, '#ffd23a'], [x + 9, y0 + 74, '#3ab8ff'], [x + 17, y0 + 18, '#ff5a8a'], [x + 7, y0 + 96, '#ffd23a']];
+    for (const [fx, fy, c] of fish) if (fy < y1 - 10) { rect(fx, fy, 4, 2, I(c)); set(fx + 4, fy - 1, I(c)); set(fx + 4, fy + 2, I(c)); set(fx, fy, I('#1c1c1c')); }
+    if (shadow) { const sy = y0 + Math.round((y1 - y0) * 0.45), sx = x + 4; poly([[sx, sy + 2], [sx + 14, sy], [sx + 18, sy + 3], [sx + 14, sy + 5], [sx, sy + 4]], I('#7a8a96')); poly([[sx + 7, sy], [sx + 10, sy - 4], [sx + 11, sy]], I('#6a7a86')); poly([[sx + 17, sy + 3], [sx + 21, sy - 1], [sx + 21, sy + 7]], I('#6a7a86')); rect(sx + 2, sy + 4, 10, 1, I('#c8d0d6')); set(sx + 2, sy + 2, I('#ffffff')); }
+    for (let k = 0; k < 9; k++) { const bx = x + 18 + (k % 2) * 2, by = y1 - 10 - k * 11; if (by > y0 + 2) set(bx, by, I('#dff4ff')); }
+    piece(() => { rect(x - 3, y0 - 4, w + 6, 5, st[2]); rect(x - 3, y0 - 4, w + 6, 1, st[4]); rect(x - 3, y1, w + 6, F - y1, st[2]); rect(x - 3, y1, w + 6, 1, st[4]); rect(x - 3, F - 1, w + 6, 1, st[0]); });
+    glow(x + w / 2, y0 + 2, 10, shadow ? '#4ab0ff' : '#e8fbff', 0.2);
+    shadowUnder(x - 3, w + 6);
+  };
+  // Le buffet du siège (pièce large) : noyer à deux portes, carafe de cristal, seau à glace et champagne, deux
+  // verres, la boîte à cigares ; trois bouteilles de plus chez l'armateur de l'ombre.
+  const drinks = (x) => {
+    const wood = shadow ? '#3a2014' : '#5a3620';
+    piece(() => {
+      const r = box(x, F - 30, 66, 30, wood, { d: 3 });
+      for (const dx of [3, 34]) { rect(x + dx, F - 26, 29, 20, r[1]); rect(x + dx + 1, F - 25, 27, 18, r[2]); rect(x + dx + 1, F - 25, 27, 1, r[3]); rect(x + dx + (dx === 3 ? 25 : 2), F - 17, 2, 3, I('#c9a24a')); }
+      rect(x, F - 30, 66, 1, I('#c9a24a')); rect(x + 2, F - 4, 6, 4, r[1]); rect(x + 58, F - 4, 6, 4, r[1]);
+    });
+    shadowUnder(x, 66);
+    const amber = shadow ? '#c47a1a' : '#b8721e';
+    piece(() => { // la carafe : cristal, whisky ambré, bouchon taillé
+      rect(x + 8, F - 44, 9, 11, I('#d8e8ee')); rect(x + 9, F - 40, 7, 7, I(amber)); rect(x + 9, F - 40, 1, 7, I(mix(amber, '#ffffff', 0.4)));
+      rect(x + 11, F - 47, 3, 3, I('#d8e8ee')); rect(x + 10, F - 49, 5, 2, I('#eef6f8'));
+    });
+    piece(() => { // le seau à glace d'argent et sa bouteille de champagne
+      const ag = RP('#c4ccd4'); poly([[x + 22, F - 41], [x + 35, F - 41], [x + 33, F - 33], [x + 24, F - 33]], ag[2]);
+      rect(x + 22, F - 41, 13, 1, ag[4]); rect(x + 23, F - 40, 2, 7, ag[3]); rect(x + 21, F - 39, 1, 2, ag[1]); rect(x + 35, F - 39, 1, 2, ag[1]);
+      rect(x + 27, F - 50, 4, 9, I('#1f4a2a')); rect(x + 28, F - 53, 2, 3, I('#d9b25a')); rect(x + 27, F - 50, 1, 9, I('#3a6a44'));
+    });
+    for (const gx of [x + 40, x + 46]) piece(() => { rect(gx, F - 37, 4, 4, I('#d8e8ee')); rect(gx + 1, F - 35, 2, 2, I(amber)); });
+    piece(() => { const b = RP(shadow ? '#5a2a14' : '#7a4a22'); rect(x + 52, F - 37, 12, 4, b[2]); rect(x + 52, F - 37, 12, 1, b[4]); rect(x + 56, F - 36, 4, 2, I('#c4362c')); rect(x + 57, F - 36, 2, 1, I('#e8c43a')); }); // les cigares
+    if (shadow) for (const [bx, c] of [[x + 2, '#2a5a2a'], [x + 60, '#5a1414'], [x + 64, '#c9a24a']]) piece(() => { rect(bx, F - 44, 4, 11, I(c)); rect(bx + 1, F - 47, 2, 3, I(c)); set(bx, F - 42, I('#f2efe6')); });
+  };
+  // Le coin des cartes du bureau sur le port (pièce large) : un meuble à plans aux tiroirs plats, une carte dépliée,
+  // compas à pointes sèches et règle parallèle de laiton ; des cartes roulées dans un panier ; au mur, une guirlande
+  // de pavillons du code international.
+  const chartRoom = (x, top) => {
+    const fy = Math.max(top + 14, F - 124), x0 = x + 26, x1 = x + 120, n = 9;
+    for (let k = 0; k <= 40; k++) { const t = k / 40; set(x0 + (x1 - x0) * t, fy + Math.sin(t * Math.PI) * 8, I('#6a5a48')); }
+    const flags = [['#c4362c', '#f2efe6'], ['#2a5aa8', '#f2efe6'], ['#e8c43a', '#1c2a44'], ['#f2efe6', '#c4362c'], ['#1c2a44', '#e8c43a'], ['#c4362c', '#e8c43a'], ['#2a5aa8', '#e8c43a'], ['#f2efe6', '#2a5aa8']];
+    for (let k = 0; k < n - 1; k++) {
+      const t = (k + 0.5) / n, cx = x0 + (x1 - x0) * t, cy = Math.round(fy + Math.sin(t * Math.PI) * 8) + 1, [a, b] = flags[(k + (shadow ? 3 : 0)) % flags.length];
+      piece(() => { rect(cx - 4, cy, 9, 8, I(shadow ? mix(a, '#000000', 0.45) : a)); if (k % 3 === 0) rect(cx - 4, cy + 3, 9, 2, I(shadow ? mix(b, '#000000', 0.45) : b)); else if (k % 3 === 1) rect(cx - 1, cy, 3, 8, I(shadow ? mix(b, '#000000', 0.45) : b)); else rect(cx - 4, cy, 4, 4, I(shadow ? mix(b, '#000000', 0.45) : b)); });
+    }
+    const wood = shadow ? '#4a2716' : '#8a6440';
+    piece(() => {
+      box(x, F - 28, 74, 28, wood, { d: 3 });
+      for (let k = 0; k < 5; k++) drawer(x + 2, F - 26 + k * 5, 70, 5, wood);
+      rect(x + 1, F - 2, 72, 2, RP(wood)[1]);
+    });
+    shadowUnder(x, 74);
+    piece(() => { // la carte dépliée qui déborde, ses poids de plomb
+      rect(x + 4, F - 32, 60, 2, I(shadow ? '#a89a7a' : '#efe6c8')); rect(x + 4, F - 32, 60, 1, I(shadow ? '#bcae8a' : '#fbf4dc'));
+      rect(x + 60, F - 30, 4, 5, I(shadow ? '#a89a7a' : '#efe6c8')); rect(x + 63, F - 30, 1, 5, I(shadow ? '#8a7e62' : '#d8ceb0'));
+      rect(x + 8, F - 34, 3, 2, I('#4a4a4a')); rect(x + 52, F - 34, 3, 2, I('#4a4a4a'));
+    });
+    piece(() => { const g = RP('#c9a24a'); line(x + 22, F - 33, x + 26, F - 42, g[2]); line(x + 30, F - 33, x + 26, F - 42, g[1]); set(x + 26, F - 43, g[4]); rect(x + 34, F - 34, 14, 2, g[2]); rect(x + 34, F - 34, 14, 1, g[4]); }); // compas et règle
+    piece(() => { const g = RP('#c9a24a'); rect(x + 66, F - 40, 6, 8, g[2]); rect(x + 66, F - 40, 1, 8, g[3]); rect(x + 67, F - 38, 4, 4, I('#fff3c0')); rect(x + 65, F - 41, 8, 1, g[1]); rect(x + 68, F - 43, 2, 2, g[1]); }); // la lampe tempête
+    glow(x + 69, F - 36, 12, '#fff1c0', shadow ? 0.35 : 0.15);
+    piece(() => { // le panier de cartes roulées
+      const b = RP('#b08a5a'); poly([[x + 82, F - 18], [x + 98, F - 18], [x + 96, F], [x + 84, F]], b[2]);
+      for (let k = 0; k < 4; k++) rect(x + 83, F - 15 + k * 4, 14, 1, b[1]);
+      for (const [dx, h, c] of [[85, 30, '#efe6c8'], [88, 36, '#e2d6b0'], [92, 32, '#f4ecd2'], [95, 26, '#d8caa0']]) { rect(x + dx, F - h, 3, h - 18, I(shadow ? mix(c, '#000000', 0.4) : c)); set(x + dx + 1, F - h, I('#a89a7a')); }
+    });
+    shadowUnder(x + 82, 16);
+  };
+  // L'établi du cagibi (pièce large) : planche sur tréteaux, étau, moteur hors-bord serré sur le bord en réparation,
+  // burette et chiffon ; un rouleau de cordage dessous ; au mur, le panneau d'outils.
+  const workbench = (x) => {
+    piece(() => {
+      const p = RP(shadow ? '#7a6448' : '#c9a878'); rect(x + 6, F - 104, 62, 34, p[2]); rect(x + 6, F - 104, 62, 1, p[3]); rect(x + 6, F - 104, 1, 34, p[3]);
+      for (let j = 3; j < 33; j += 4) for (let i = 3; i < 61; i += 4) set(x + 6 + i, F - 104 + j, p[0]);
+    });
+    piece(() => {
+      const st = RP('#8a9396'), wd = RP('#7a5a3a');
+      line(x + 12, F - 98, x + 12, F - 80, st[2]); rect(x + 10, F - 99, 5, 3, st[2]); rect(x + 10, F - 81, 5, 3, st[2]); // la clé plate
+      line(x + 20, F - 99, x + 20, F - 82, st[3]); ellipse(x + 20, F - 99, 2.5, 2.5, st[2], (px, py) => (Math.hypot(px - x - 20, py - F + 99) < 1.2 ? 0 : st[2])); // la clé à œil
+      rect(x + 28, F - 100, 10, 4, st[1]); rect(x + 28, F - 100, 10, 1, st[3]); rect(x + 32, F - 96, 2, 14, wd[2]); // le marteau
+      rect(x + 44, F - 99, 3, 8, wd[3]); poly([[x + 42, F - 91], [x + 49, F - 91], [x + 50, F - 76], [x + 41, F - 76]], st[3]); for (let k = 0; k < 4; k++) set(x + 41 + k * 3, F - 76, st[1]); // la scie
+      rect(x + 56, F - 100, 2, 14, I('#c4362c')); rect(x + 55, F - 86, 4, 6, st[2]); // le tournevis
+    });
+    piece(() => {
+      const wd = RP('#9b7a52');
+      box(x, F - 30, 78, 4, '#9b7a52', { d: 3 });
+      for (const lx of [x + 6, x + 66]) { line(lx, F - 26, lx - 4, F - 1, wd[1]); line(lx + 1, F - 26, lx + 5, F - 1, wd[1]); line(lx, F - 26, lx - 4, F - 1, wd[2]); }
+      rect(x + 4, F - 12, 70, 2, wd[2]); rect(x + 4, F - 12, 70, 1, wd[3]);
+    });
+    shadowUnder(x, 78);
+    piece(() => { const st = RP('#5a6a72'); rect(x + 4, F - 38, 12, 5, st[2]); rect(x + 4, F - 38, 12, 1, st[3]); rect(x + 8, F - 33, 4, 7, st[1]); rect(x + 15, F - 37, 4, 1, st[3]); }); // l'étau
+    piece(() => { // le moteur hors-bord, capot rouge et blanc, l'arbre et l'hélice devant le bord de l'établi
+      const c = RP('#c4362c'), w = RP('#efeae0'), st = RP('#4a5258'), cx = x + 46;
+      ellipse(cx, F - 44, 9, 7, c[2], (px, py) => (py > F - 42 ? w[2] : px < cx - 3 && py < F - 47 ? c[4] : c[2]));
+      rect(cx - 9, F - 40, 18, 3, st[2]); rect(cx - 3, F - 37, 6, 6, st[2]); rect(cx - 6, F - 33, 12, 2, st[1]); // le bloc et la bride
+      rect(cx - 1, F - 31, 3, 23, st[2]); rect(cx - 1, F - 31, 1, 23, st[3]);
+      ellipse(cx, F - 7, 4, 2, st[2]); rect(cx - 6, F - 9, 3, 5, st[3]); rect(cx + 4, F - 6, 3, 5, st[1]); // l'hélice
+      set(cx + 5, F - 46, I('#f2efe6')); rect(cx - 5, F - 45, 6, 1, I('#f2efe6'));
+    });
+    piece(() => { const g = RP('#c9a24a'); rect(x + 64, F - 38, 6, 5, g[2]); rect(x + 64, F - 38, 1, 5, g[3]); line(x + 69, F - 37, x + 74, F - 41, g[1]); }); // la burette
+    piece(() => { rect(x + 22, F - 33, 10, 2, I('#d84a3a')); rect(x + 24, F - 34, 6, 1, I('#e8705e')); }); // le chiffon
+    piece(() => { const r = RP('#c8b07a'); ellipse(x + 30, F - 6, 12, 5, r[2], (px, py) => { const d = Math.hypot((px - x - 30) / 12, (py - F + 6) / 5); return d < 0.35 ? 0 : Math.floor(d * 6) % 2 ? r[3] : r[1]; }); }); // le cordage
+  };
+  // La vitrine inclinée des hauts faits (60 × 52, x à gauche) : plateau de feutre en pente sous le verre, étroit au fond
+  // et large devant, sur son meuble ; les médailles y sont couchées (SLOTS_WIDE.tilt), le détail se voit au survol.
+  // look : wood, felt, trim (couleurs), base 'legs' | 'crates' | 'plinth', tag (style de la plaque).
+  const deedCase = (x, { wood, felt, trim, base = 'legs', tag = 'brass' }) => {
+    const w = 60, top = F - 52, front = F - 31, hg = front - top, wd = RP(wood), fl = RP(felt), tr = RP(trim);
+    if (base === 'crates') {
+      for (const cx of [x + 1, x + 31]) piece(() => { box(cx, F - 21, 28, 21, '#a07a4a', { d: 0 }); rect(cx, F - 11, 28, 2, I('#c9ae7a')); rect(cx + 2, F - 18, 24, 1, I('#86643c')); rect(cx + 8, F - 8, 10, 4, I('#f2efe6')); });
+    }
+    piece(() => {
+      if (base === 'legs') {
+        for (const lx of [x + 3, x + w - 6]) { rect(lx, front + 9, 3, F - front - 9, wd[2]); rect(lx, front + 9, 1, F - front - 9, wd[3]); rect(lx - 1, F - 2, 5, 2, tr[2]); }
+        rect(x + 6, F - 9, w - 12, 2, wd[1]); rect(x + 6, F - 9, w - 12, 1, wd[2]);
+      } else if (base === 'plinth') {
+        rect(x + 2, front + 9, w - 4, F - front - 9, wd[2]); rect(x + 2, front + 9, 1, F - front - 9, wd[3]); rect(x + w - 3, front + 9, 1, F - front - 9, wd[1]);
+        rect(x, F - 3, w, 3, wd[3]); rect(x, F - 3, w, 1, tr[3]);
+      }
+      rect(x, front, w, 9, wd[2]); rect(x, front, 1, 9, wd[3]); rect(x + w - 1, front, 1, 9, wd[1]); rect(x, front + 8, w, 1, wd[1]); rect(x + 1, front + 1, w - 2, 1, tr[1]);
+      rect(x + 4, top - 2, w - 8, 2, wd[3]); rect(x + 4, top - 2, w - 8, 1, wd[4]);
+      for (let j = 0; j <= hg; j++) {
+        const t = j / hg, l = Math.round(x + 4 - 4 * t), r = Math.round(x + w - 4 + 4 * t), y = top + j;
+        for (let i = l; i < r; i++) {
+          const c = i === l ? tr[3] : i === r - 1 ? tr[1] : j === 0 ? tr[4] : j === hg ? tr[2]
+            : (i * 2 + j * 3) % 13 === 0 ? fl[3] : bay(i, y) < 0.2 + 0.55 * t ? fl[2] : fl[3];
+          set(i, y, c);
+        }
+      }
+      rect(x + 1, front - 2, w - 2, 1, fl[1]);
+    });
+    for (const [x0, len] of [[x + 8, 14], [x + 30, 10]]) for (let k = 0; k < len; k++) set(x0 + k * 2, F - 33 - k, mixI(get(x0 + k * 2, F - 33 - k), I('#ffffff'), 0.22)); // le verre
+    shadowUnder(x - 2, w + 4);
+    plate('deed', x + w / 2, F - 30, tag);
+  };
   // Un navire du jeu sur l'eau d'une vue (le dessin des navires, à la couleur de la compagnie), teinté par la
   // lumière : tone et k le fondent dans le couchant ou la brume ; la nuit, ses hublots s'allument.
   const seaShip = (typeId, x, wl, w, tone, k, night = false) => {
@@ -1302,7 +1531,7 @@ export function paintOffice(o) {
     grad(L, 0, R - L, wain, pl);
     dith(L, 0, R - L, wain, I(pl[1]), I(mix(pl[1], '#000000', 0.06)), (i, j) => (Math.sin(i * 0.11 + j * 0.07) + Math.sin(j * 0.23 - i * 0.05) > 1.2 ? 0.5 : 0.06));
     // auréoles d'humidité sous la fuite, plâtre écaillé
-    tint(206, top, 50, 46, shadow ? '#141510' : '#8d8c74', (i, j) => { const d = Math.hypot((i - 25) / 25, (j - 6) / 40); return d < 1 ? 0.35 * (1 - d) * (Math.sin(d * 14) > 0 ? 1 : 0.7) : 0; });
+    at(gB, () => tint(206, top, 50, 46, shadow ? '#141510' : '#8d8c74', (i, j) => { const d = Math.hypot((i - 25) / 25, (j - 6) / 40); return d < 1 ? 0.35 * (1 - d) * (Math.sin(d * 14) > 0 ? 1 : 0.7) : 0; }));
     tint(8, wain - 30, 46, 30, shadow ? '#141510' : '#9a9a82', (i, j) => { const d = Math.hypot((i - 23) / 23, (j - 30) / 30); return d < 1 ? 0.3 * (1 - d) : 0; });
     for (const [x, y] of [[72, wain - 22], [96, F - 140], [250, wain - 12], [30, F - 132]]) { rect(x, y, 6, 3, I(mix(pl[1], '#f0efe0', 0.45))); rect(x + 1, y + 3, 4, 1, I(mix(pl[1], '#5e5d4c', 0.5))); set(x - 1, y + 1, I(mix(pl[1], '#5e5d4c', 0.4))); }
     // lambris de planches peintes, la peinture part par plaques
@@ -1322,6 +1551,7 @@ export function paintOffice(o) {
       tint(L, top + 2, R - L, 3, DEEP, 0.15);
     }
     // la fenêtre d'atelier : châssis d'acier à petits carreaux, un carreau fêlé scotché
+    at(gB, () => {
     const wx = 110, ww = 130, wy = top + 10, wb = wain - 4, wh = wb - wy;
     rainyQuay(wx, wy, ww, wh, shadow);
     piece(() => {
@@ -1338,6 +1568,7 @@ export function paintOffice(o) {
       line(cx + 2, cy - 1, cx + 9, cy + 2, mixI(get(cx, cy), I('#ffffff'), 0.5));
     }
     if (shadow) curtains(wx - 2, wy - 2, ww + 4, wh + 8);
+    });
     // affiche de navire (portrait du patron chez l'armateur de l'ombre), calendrier, table des marées
     if (shadow) portrait(72, F - 128, 28, 34);
     else {
@@ -1354,13 +1585,13 @@ export function paintOffice(o) {
     // enseigne : une feuille scotchée avec l'écusson, au-dessus du classeur
     sign(13, F - 104, 22, '#f6f2e6', 'paper');
     // ampoule nue (lustre ridicule chez l'armateur de l'ombre)
-    if (shadow) chandelier(174, 0, 0.8);
-    else {
+    if (shadow) at(gB, () => chandelier(174, 0, 0.8));
+    else at(gB, () => {
       const by = Math.min(F - 132, 40);
       rect(174, 0, 1, Math.max(2, by), I('#2f2f2f'));
       glow(174, by + 4, 34, '#fff3c0', 0.4);
       piece(() => { rect(173, by, 3, 3, I('#5a5a5a')); ellipse(174.5, by + 6, 3, 3.5, I('#fff8d8')); set(174, by + 5, I('#ffffff')); });
-    }
+    });
     // armoire de classement, bouilloire et tasses
     piece(() => {
       const r = box(8, F - 60, 32, 60, shadow ? '#5a6264' : '#7f8a8c');
@@ -1398,8 +1629,12 @@ export function paintOffice(o) {
         for (const wx2 of [55, 85]) { ellipse(wx2, F - 2, 2, 2, I('#1c1c1c')); }
       });
       shadowUnder(52, 38);
+      plate('evil', 71, F - 9, 'evil');
     }
+    // la vitrine des hauts faits, de contreplaqué sur deux caisses, feutre vert
+    if (wide) deedCase(WIDE[0].deed, { wood: shadow ? '#4a4038' : '#9a8460', felt: shadow ? '#3a1a1a' : '#2f5a3a', trim: shadow ? '#6a6050' : '#b8a27a', base: 'crates', tag: 'paper' });
     // bureau de tôle
+    at(gB, () => {
     chair(150, F - 56, F - 30, shadow ? '#5a2a1c' : '#4f6272', { w: 18 });
     chairBase(150, F - 30, '#3a3a3a');
     piece(() => {
@@ -1420,7 +1655,10 @@ export function paintOffice(o) {
     piece(() => { const b = RP('#8a9aa2'); poly([[232, F - 12], [246, F - 12], [244, F - 1], [234, F - 1]], b[2]); rect(232, F - 12, 14, 1, b[4]); rect(233, F - 11, 2, 9, b[3]); rect(234, F - 11, 10, 1, I('#5a7a8a')); line(232, F - 12, 239, F - 18, b[1]); line(246, F - 12, 239, F - 18, b[1]); });
     shadowUnder(232, 14);
     for (const dy of [top + 4, top + 30, top + 62, F - 40]) if (dy < F - 16) { set(239, dy, I('#cfe2ea')); set(239, dy + 1, I('#9cc0d0')); }
+    });
+    if (wide) workbench(318);
     // radio sur sa caisse (le juke-box du cagibi)
+    at(gC, () => {
     juke(() => {
       piece(() => { const r = box(258, F - 22, 34, 22, '#9b7a52'); for (let k = 0; k < 3; k++) rect(259, F - 21 + k * 7, 32, 1, r[1]); rect(262, F - 16, 26, 4, I('#3a2a1a')); });
       piece(() => {
@@ -1437,7 +1675,9 @@ export function paintOffice(o) {
     for (const sy of [-80, -110]) piece(() => { const r = RP('#8a6440'); rect(250, F + sy, 64, 3, r[2]); rect(250, F + sy, 64, 1, r[4]); rect(254, F + sy + 3, 2, 5, r[1]); rect(308, F + sy + 3, 2, 5, r[1]); });
     // serpillière
     piece(() => { line(306, F - 2, 314, F - 46, I('#b8936a')); line(307, F - 2, 315, F - 46, I('#8a6a46')); for (let k = 0; k < 5; k++) line(303 + k * 2, F - 1, 305 + k, F - 6, I('#d8d0b8')); });
-    if (shadow) leopard(110, 250);
+    plate('record', 282, F - 79, 'paper');
+    });
+    if (shadow) at(gB, () => leopard(110, 250));
   } else if (tier === 1) {
     // ---- Le bureau sur le port : à l'étage de la capitainerie. Chaux blanche, lambris bleu, poutres, une grande
     // fenêtre à petits carreaux sur le port de pêche au petit matin ; bibliothèque, carte marine, baromètre,
@@ -1461,6 +1701,7 @@ export function paintOffice(o) {
       for (let x = L - ((L % 48) + 48) % 48 + 24; x < R; x += 48) { rect(x, 0, 6, top - 4, w[2]); rect(x, 0, 1, top - 4, w[3]); rect(x + 5, 0, 1, top - 4, w[1]); }
     }
     // la grande fenêtre : deux battants à petits carreaux, ouverte sur le port de pêche
+    at(gB, () => {
     const wx = 126, ww = 120, wy = top + 9, wb = F - 40, wh = wb - wy;
     fishingHarbour(wx, wy, ww, wh, shadow);
     piece(() => {
@@ -1479,14 +1720,15 @@ export function paintOffice(o) {
     for (let k = 0; k < Math.min(wh, ww) * 0.4; k++) { const gx = wx + 4 + k, gy = wb - 4 - k * 2; if (gy > wy) set(gx, gy, mixI(get(gx, gy), I('#ffffff'), 0.22)); }
     if (shadow) curtains(wx - 3, wy - 3, ww + 6, wh + 8);
     else tint(wx - 4, wb + 7, ww + 30, F - wb - 7, '#fff1c8', (i, j) => (i > j * 0.9 && i < ww + j * 0.9 ? 0.12 : 0)); // le soleil du matin entre
+    });
     // ventilateur au plafond (lustre chez l'armateur de l'ombre)
-    if (shadow) chandelier(186, 0, 1);
-    else if (top > 3) piece(() => {
+    if (shadow) at(gB, () => chandelier(186, 0, 1));
+    else if (top > 3) at(gB, () => piece(() => {
       const m = RP('#3a3632'), y = top + 3;
       rect(186, top - 2, 1, 5, m[1]); rect(183, y, 7, 3, m[2]); rect(183, y, 7, 1, m[3]);
       rect(166, y + 1, 17, 1, I('#6b4a2e')); rect(190, y + 1, 17, 1, I('#6b4a2e')); rect(168, y + 2, 12, 1, I('#4a321e')); rect(192, y + 2, 12, 1, I('#4a321e'));
       ellipse(186.5, y + 5, 3, 2, I('#f4ead0')); set(186, y + 4, I('#ffffff'));
-    });
+    }));
     // bibliothèque, bouteille à la mer sur le dessus
     piece(() => books(8, F - 110, 44, 110, 5, shadow ? '#4a2716' : '#7a5434'));
     shadowUnder(8, 44);
@@ -1511,7 +1753,10 @@ export function paintOffice(o) {
       piece(() => { const r = RP('#6b4a2e'); rect(gx - 11, gTop - 9, 22, 9, r[2]); rect(gx - 11, gTop - 9, 22, 1, r[4]); rect(gx - 11, gTop - 9, 1, 9, r[3]); rect(gx + 10, gTop - 9, 1, 9, r[1]); rect(gx - 6, gTop - 5, 12, 1, r[1]); ellipse(gx - 2, gTop - 10, 9, 1.5, I('#1b1b1b')); set(gx - 2, gTop - 10, I('#c4362c')); });
       piece(() => { const b2 = RP('#d4a64a'); line(gx + 7, gTop - 11, gx + 10, gTop - 20, b2[1]); line(gx + 8, gTop - 11, gx + 11, gTop - 20, b2[2]); poly([[gx + 9, gTop - 20], [gx + 12, gTop - 20], [gx + 26, gTop - 38], [gx + 14, gTop - 44]], b2[2]); poly([[gx + 9, gTop - 20], [gx + 10, gTop - 21], [gx + 15, gTop - 43], [gx + 14, gTop - 44]], b2[4]); ellipse(gx + 20, gTop - 41, 7, 3, b2[1]); ellipse(gx + 20, gTop - 41, 5, 1.6, I('#5a3a12')); });
     });
+    // la vitrine des hauts faits, de chêne ciré, feutre marine
+    if (wide) deedCase(WIDE[1].deed, { wood: shadow ? '#4a2716' : '#8a6440', felt: shadow ? '#5a1420' : '#24406a', trim: '#c9a24a' });
     // bureau de chêne, fauteuil de capitaine
+    at(gB, () => {
     chair(162, F - 56, F - 30, shadow ? '#5a1420' : '#8a5a34', { w: 20, studs: shadow ? '#d9b46a' : null });
     chairBase(162, F - 30, '#4a4540');
     piece(() => {
@@ -1530,7 +1775,10 @@ export function paintOffice(o) {
     piece(() => { rect(170, F - 33, 18, 3, I('#2f4a6a')); rect(170, F - 33, 18, 1, I('#4a6a8a')); rect(171, F - 31, 16, 1, I('#f2eee2')); });
     if (shadow) whisky(192, F - 33); else phone(192, F - 33, '#1c1c1c');
     mug(204, F - 33, '#f2efe6');
+    });
+    if (wide) chartRoom(288, top);
     // la bouée de sauvetage accrochée près de la fenêtre
+    at(gC, () => {
     piece(() => {
       const cx = 262, cy = F - 60;
       ellipse(cx, cy, 9, 9, I('#f2efe6'), (x, y) => {
@@ -1546,11 +1794,14 @@ export function paintOffice(o) {
     if (anyEvil) {
       piece(() => { const r = box(266, F - 26, 44, 3, '#2a1d14', { d: 2 }); rect(268, F - 23, 2, 23, r[1]); rect(306, F - 23, 2, 23, r[1]); rect(266, F - 8, 44, 2, r[2]); });
       shadowUnder(266, 44);
+      plate('evil', 288, F - 8, 'evil');
     } else if (shadow) bust(296, F, 1);
     else { plant(298, F, 1.25); shadowUnder(290, 16); }
+    plate('record', 290, F - 84, 'brass');
+    });
     // tapis de chiffons rayé (léopard chez l'armateur de l'ombre)
-    if (shadow) leopard(100, 230);
-    else for (let y = F + 2; y < H; y++) for (let x = 104; x < 224; x++) set(x, y, Math.floor((x - 104) / 6) % 3 === 0 ? I('#f2ede0') : Math.floor((x - 104) / 6) % 3 === 1 ? I('#3d6f9a') : (x + y) % 3 ? I('#6a9cbc') : I('#5a8cac'));
+    if (shadow) at(gB, () => leopard(100, 230));
+    else at(gB, () => { for (let y = F + 2; y < H; y++) for (let x = 104; x < 224; x++) set(x, y, Math.floor((x - 104) / 6) % 3 === 0 ? I('#f2ede0') : Math.floor((x - 104) / 6) % 3 === 1 ? I('#3d6f9a') : (x + y) % 3 ? I('#6a9cbc') : I('#5a8cac')); });
   } else if (tier === 2) {
     // ---- Le siège de la compagnie : murs bleu marine, boiseries de noyer, grande baie sur l'entrée du port
     // (couchant ; la nuit, le phare tourne), longue-vue, radiogramme, vitrine des records.
@@ -1571,7 +1822,7 @@ export function paintOffice(o) {
     }
     rect(L, F - 4, R - L, 4, nut[0]); rect(L, F - 4, R - L, 1, nut[1]);
     // la baie : trois grands carreaux, dormant de noyer, appui de laiton
-    const wx = 104, ww = 210, wy = top + 8, wh = wain - 8 - wy;
+    const wx = wide ? 112 : 104, ww = wide ? 300 : 210, wy = top + 8, wh = wain - 8 - wy;
     harbourMouth(wx, wy, ww, wh, shadow);
     piece(() => {
       const r = nut;
@@ -1587,16 +1838,19 @@ export function paintOffice(o) {
     if (F > 150) { if (shadow) portrait(30, F - 128, 34, 40); else halfHull(12, F - 112, 80); } // sous la plaque de laiton
     for (let k = 0; k < 3; k++) worldClock(28 + k * 24, F - 70, k);
     // éclairage : lustre (ombre) ou appliques de laiton
-    if (shadow) chandelier(209, 0, 1.2);
+    if (shadow) at(gB, () => chandelier(209, 0, 1.2));
     else for (const x of [6, 96]) sconce(x, F - 92);
     // radiogramme de noyer (le juke-box de l'étage)
     juke(() => radiogram(6, F));
     shadowUnder(6, 62);
     // table des méfaits ou globe
-    if (anyEvil) { piece(() => { const r = box(72, F - 26, 34, 3, '#1d1916', { d: 2 }); rect(73, F - 23, 2, 23, r[1]); rect(103, F - 23, 2, 23, r[1]); rect(72, F - 8, 34, 2, r[2]); }); shadowUnder(72, 34); }
+    if (anyEvil) { piece(() => { const r = box(72, F - 26, 34, 3, '#1d1916', { d: 2 }); rect(73, F - 23, 2, 23, r[1]); rect(103, F - 23, 2, 23, r[1]); rect(72, F - 8, 34, 2, r[2]); }); shadowUnder(72, 34); plate('evil', 89, F - 8, 'evil'); }
     else if (shadow) safe(76, F, 1);
     else globe(88, F);
+    // la vitrine des hauts faits, de noyer, drap vert comme le sous-main
+    if (wide) deedCase(WIDE[2].deed, { wood: shadow ? '#3a2014' : '#5e3a22', felt: shadow ? '#5a1420' : '#2f5a3e', trim: '#c9a24a' });
     // bureau des associés : noyer, cuir vert, écusson sur le panneau avant ; fauteuil à oreilles en cuir fauve
+    at(gB, () => {
     chair(178, F - 74, F - 32, shadow ? '#5a1420' : '#9a5a2e', { wing: true, studs: '#d9b46a', w: 26, tuft: 'buttons' });
     piece(() => {
       const wood = shadow ? '#3a2014' : '#5a3620';
@@ -1613,7 +1867,10 @@ export function paintOffice(o) {
     shipModel(140, F - 36, 50);
     papers(196, F - 36, 13);
     if (shadow) whisky(212, F - 36); else phone(214, F - 36, '#2a2a2a');
+    });
+    if (wide) drinks(328);
     // longue-vue de laiton sur trépied, braquée sur la passe
+    at(gC, () => {
     telescope(248, F);
     // vitrine haute des records
     piece(() => {
@@ -1625,7 +1882,10 @@ export function paintOffice(o) {
     });
     for (let k = 0; k < 20; k++) set(268 + k, F - 24 - k * 2, mixI(get(268 + k, F - 24 - k * 2), I('#ffffff'), 0.18));
     shadowUnder(262, 52);
-    if (shadow) { bust(288, F - 79, 0.8); leopard(110, 250); } else persian(112, 246);
+    plate('record', 288, F - 13, 'brass');
+    if (shadow) bust(288, F - 79, 0.8);
+    });
+    at(gB, () => (shadow ? leopard(110, 250) : persian(112, 246)));
   } else if (tier === 3) {
     // ---- L'étage de direction : haut dans une tour, les gratte-ciel et la mer plus loin. Acajou verni filé d'or,
     // velours bleu roi capitonné, stores bateau bleus à franges, juke-box d'acajou aux néons bleus, écussons d'or.
@@ -1652,61 +1912,153 @@ export function paintOffice(o) {
     if (L < ex0) rect(L, wy - 1, ex0 - L, wb - wy + 1, mh[1]);
     if (ex1 + 5 < R) rect(ex1 + 5, wy - 1, R - ex1 - 5, wb - wy + 1, mh[1]);
     for (let k = 0; k + 1 < posts.length; k++) valance(posts[k] + 4, wy - 1, posts[k + 1] - posts[k] - 3, shadow);
-    if (shadow) { curtains(ex0 + 8, wy, ex1 - ex0 - 11, wb - wy - 2); chandelier(182, 0, 1.2); }
-    // juke-box d'acajou aux néons bleus
-    glow(24, F - 34, 26, shadow ? '#ffb040' : '#7ab8ff', 0.22);
-    juke(() => jukeLux(5, F));
-    shadowUnder(5, 38);
-    // table des méfaits, coffre plein (ombre) ou bergère de velours bleu
-    if (anyEvil) { piece(() => { const r = box(56, F - 26, 34, 3, '#1d1916', { d: 2 }); rect(57, F - 23, 2, 23, r[1]); rect(87, F - 23, 2, 23, r[1]); rect(56, F - 8, 34, 2, r[2]); rect(56, F - 26, 34, 1, gold[2]); }); shadowUnder(56, 34); }
-    else if (shadow) safe(62, F, 1);
-    else armchairLux(74, F);
-    // le bureau d'acajou verni aux angles arrondis, écussons d'or ; fauteuil capitonné de velours bleu à cadre doré
-    chair(182, F - 72, F - 34, shadow ? '#6a1626' : '#1f3f8f', { w: 26, tuft: 'buttons', gilt: '#d9b25a' });
-    piece(() => {
-      const x = 118, w = 128, y = F - 34;
-      for (let j = 0; j < 34; j++) {
-        const ins = j > 30 ? 2 : 0;
-        for (let i = ins; i < w - ins; i++) {
-          const edge = i < 6 || i >= w - 6, rnd = edge ? Math.abs((i < 6 ? 6 - i : i - w + 7) / 6) : 0; // les bouts arrondis
-          set(x + i, y + j, rnd > 0.6 ? mh[1] : rnd > 0.25 ? mh[2] : i < w * 0.3 ? mixI(mh[2], mh[3], 0.3) : mh[2]);
+    if (shadow) { curtains(ex0 + 8, wy, ex1 - ex0 - 11, wb - wy - 2); chandelier(wide ? 274 : 182, 0, 1.2); }
+    if (wide) {
+      // ---- Pièce large : juke-box, palmier, vitrine des hauts faits, bergère (table des méfaits), le bureau au centre,
+      // le yacht sous globe, la vitrine des records, la barre à roue. Tout reste à l'échelle de la pièce étroite ;
+      // au survol, chaque médaille, trophée ou méfait s'affiche en grand (officeroom.js).
+      glow(24, F - 34, 26, shadow ? '#ffb040' : '#7ab8ff', 0.22);
+      // palmier en pot de laiton (derrière le juke-box et la vitrine)
+      piece(() => {
+        const lf = RP(shadow ? '#2a4a2a' : '#3f7a3a'), cx = 58, top = F - 74;
+        for (const [a, len] of [[-2.5, 26], [-2.0, 30], [-1.4, 28], [-0.9, 24], [-0.4, 18], [-3.0, 18], [0.0, 14]]) {
+          for (let t = 0; t < len; t++) {
+            const x = cx + Math.cos(a) * t * 0.9, y = top + 8 + Math.sin(a) * t * 0.55 + (t * t) / 70;
+            set(x, y, lf[2]); set(x, y + 1, lf[1]);
+            if (t > 4 && t % 2 === 0) { line(x, y, x + Math.cos(a + 1.2) * 4, y + 3, lf[3]); line(x, y + 1, x + Math.cos(a - 1.2) * 4, y + 4, lf[1]); }
+          }
         }
-      }
-      rect(x - 1, y - 4, w + 2, 4, mh[3]); rect(x - 1, y - 4, w + 2, 1, mh[4]); rect(x - 1, y - 1, w + 2, 1, gold[2]); // plateau verni, jonc d'or
-      rect(x + 2, y + 2, w - 4, 1, gold[1]); rect(x + 2, F - 4, w - 4, 1, gold[1]);
-      for (const px of [x + 8, x + 46, x + 84]) { rect(px, y + 5, 36, 23, mh[1]); rect(px + 1, y + 6, 34, 21, mh[2]); rect(px + 1, y + 6, 34, 1, gold[3]); rect(px + 1, y + 6, 1, 21, gold[3]); rect(px + 34, y + 6, 1, 21, gold[1]); rect(px + 1, y + 26, 34, 1, gold[1]); for (let k = 0; k < 4; k++) line(px + 4 + k * 8, y + 25, px + 10 + k * 8, y + 8, mh[3]); }
-      rect(x + 3, F - 2, 6, 2, gold[2]); rect(x + w - 9, F - 2, 6, 2, gold[2]);
-    });
-    crest(144, F - 17); crest(220, F - 17);
-    shadowUnder(118, 128);
-    tint(120, F - 38, 124, 3, '#ffffff', (i, j) => (j === 0 && i % 9 < 4 ? 0.25 : 0)); // reflet du verni
-    lampGreen(126, F - 38);
-    shipModel(150, F - 38, 52);
-    piece(() => { rect(210, F - 41, 18, 3, I('#f2eee2')); rect(210, F - 41, 18, 1, I('#ffffff')); rect(211, F - 38, 16, 1, I('#2a3a5a')); }); // le livre de bord
-    if (shadow) whisky(232, F - 38); else phone(232, F - 38, '#1c1c1c');
-    // vitrine d'acajou des records
-    piece(() => {
-      const x = 260, w = 54, h = 74;
-      rect(x, F - h, w, h, mh[2]); rect(x, F - h - 3, w, 3, mh[3]); rect(x, F - h - 3, w, 1, gold[3]); rect(x, F - h, 1, h, mh[3]); rect(x + w - 1, F - h, 1, h, mh[1]);
-      rect(x + 3, F - h + 3, w - 6, 52, I('#2a1610'));
-      grad(x + 4, F - h + 4, w - 8, 50, shadow ? ['#3a2a1e', '#2a1e16'] : ['#4a3a4a', '#2e2430']);
-      for (const sy of [-47, -21]) { rect(x + 3, F + sy, w - 6, 2, I('#d8e6ea')); rect(x + 3, F + sy + 2, w - 6, 1, I('#8fa9b2')); }
-      rect(x + 3, F - h + 3, w - 6, 1, gold[3]); rect(x + 3, F - 19, w - 6, 1, gold[2]);
-      for (let k = 0; k < 2; k++) { drawer(x + 3 + k * 24, F - 17, 24, 15, shadow ? '#4a1a12' : '#7a3020', '#d9b25a'); }
-    });
-    for (let k = 0; k < 20; k++) set(266 + k, F - 24 - k * 2, mixI(get(266 + k, F - 24 - k * 2), I('#ffffff'), 0.18));
-    shadowUnder(260, 54);
-    if (shadow) { bust(287, F - 77, 0.8); leopard(110, 250); }
+        rect(cx - 1, top + 8, 2, F - 22 - top - 8, I('#6b5a3a'));
+        const b = RP('#c9a24a'); poly([[cx - 8, F - 22], [cx + 8, F - 22], [cx + 6, F], [cx - 6, F]], b[2]); rect(cx - 8, F - 22, 16, 2, b[3]); rect(cx - 6, F - 2, 12, 2, b[1]);
+      });
+      shadowUnder(51, 14);
+      juke(() => jukeLux(6, F));
+      shadowUnder(6, 38);
+      // la vitrine inclinée des hauts faits, d'acajou filé d'or, velours bleu roi (bordeaux chez l'armateur de l'ombre)
+      deedCase(WIDE[3].deed, { wood: shadow ? '#4a1a12' : '#7a3020', felt: shadow ? '#5a1424' : '#1f3f8f', trim: '#d9b25a' });
+      // table des méfaits, coffre plein (ombre) ou bergère de velours bleu
+      if (anyEvil) {
+        piece(() => { const r = box(140, F - 26, 44, 3, '#1d1916', { d: 2 }); rect(141, F - 23, 2, 23, r[1]); rect(181, F - 23, 2, 23, r[1]); rect(140, F - 8, 44, 2, r[2]); rect(140, F - 26, 44, 1, gold[2]); });
+        shadowUnder(140, 44);
+        plate('evil', 162, F - 8, 'evil');
+      } else if (shadow) safe(150, F, 1);
+      else armchairLux(164, F);
+      // le bureau d'acajou verni aux angles arrondis, écussons d'or ; fauteuil capitonné de velours bleu à cadre doré
+      chair(274, F - 72, F - 34, shadow ? '#6a1626' : '#1f3f8f', { w: 26, tuft: 'buttons', gilt: '#d9b25a' });
+      piece(() => {
+        const x = 210, w = 128, y = F - 34;
+        for (let j = 0; j < 34; j++) {
+          const ins = j > 30 ? 2 : 0;
+          for (let i = ins; i < w - ins; i++) {
+            const edge = i < 6 || i >= w - 6, rnd = edge ? Math.abs((i < 6 ? 6 - i : i - w + 7) / 6) : 0;
+            set(x + i, y + j, rnd > 0.6 ? mh[1] : rnd > 0.25 ? mh[2] : i < w * 0.3 ? mixI(mh[2], mh[3], 0.3) : mh[2]);
+          }
+        }
+        rect(x - 1, y - 4, w + 2, 4, mh[3]); rect(x - 1, y - 4, w + 2, 1, mh[4]); rect(x - 1, y - 1, w + 2, 1, gold[2]);
+        rect(x + 2, y + 2, w - 4, 1, gold[1]); rect(x + 2, F - 4, w - 4, 1, gold[1]);
+        for (const px of [x + 8, x + 46, x + 84]) { rect(px, y + 5, 36, 23, mh[1]); rect(px + 1, y + 6, 34, 21, mh[2]); rect(px + 1, y + 6, 34, 1, gold[3]); rect(px + 1, y + 6, 1, 21, gold[3]); rect(px + 34, y + 6, 1, 21, gold[1]); rect(px + 1, y + 26, 34, 1, gold[1]); for (let k = 0; k < 4; k++) line(px + 4 + k * 8, y + 25, px + 10 + k * 8, y + 8, mh[3]); }
+        rect(x + 3, F - 2, 6, 2, gold[2]); rect(x + w - 9, F - 2, 6, 2, gold[2]);
+      });
+      crest(236, F - 17); crest(312, F - 17);
+      shadowUnder(210, 128);
+      tint(212, F - 38, 124, 3, '#ffffff', (i, j) => (j === 0 && i % 9 < 4 ? 0.25 : 0));
+      lampGreen(218, F - 38);
+      shipModel(242, F - 38, 52);
+      piece(() => { rect(302, F - 41, 18, 3, I('#f2eee2')); rect(302, F - 41, 18, 1, I('#ffffff')); rect(303, F - 38, 16, 1, I('#2a3a5a')); });
+      if (shadow) whisky(324, F - 38); else phone(324, F - 38, '#1c1c1c');
+      // le yacht sous globe, sur sa colonne d'acajou
+      piece(() => { rect(350, F - 24, 14, 24, mh[2]); rect(350, F - 24, 1, 24, mh[3]); rect(363, F - 24, 1, 24, mh[1]); rect(347, F - 27, 20, 3, mh[3]); rect(347, F - 27, 20, 1, gold[3]); rect(348, F - 3, 18, 3, mh[1]); rect(348, F - 3, 18, 1, gold[2]); });
+      piece(() => {
+        const bx = 348, by = F - 52;
+        rect(bx, by, 18, 25, I('#cfe4ec')); rect(bx + 1, by + 1, 16, 23, mixI(get(357, by + 8), I('#e8f4f8'), 0.25));
+        rect(bx - 1, F - 29, 20, 2, gold[2]);
+        const hull = RP('#2f6fb0'); poly([[bx + 2, F - 35], [bx + 16, F - 35], [bx + 13, F - 32], [bx + 5, F - 32]], hull[2]); rect(bx + 2, F - 35, 14, 1, I('#f6f2e8'));
+        rect(bx + 8, F - 51, 1, 16, I('#6b4a2e')); poly([[bx + 9, F - 50], [bx + 9, F - 37], [bx + 15, F - 37]], I('#f6f2e8')); poly([[bx + 7, F - 48], [bx + 7, F - 37], [bx + 3, F - 37]], I('#ece6d6'));
+        rect(bx + 8, F - 32, 2, 3, gold[1]);
+      }, false);
+      for (let k = 0; k < 8; k++) set(350 + Math.floor(k / 3), F - 49 + k * 2, mixI(get(350, F - 49 + k * 2), I('#ffffff'), 0.45));
+      shadowUnder(348, 18);
+      // la vitrine d'acajou des records
+      piece(() => {
+        const x = 378, w = 72, h = 76;
+        rect(x, F - h, w, h, mh[2]); rect(x, F - h - 3, w, 3, mh[3]); rect(x, F - h - 3, w, 1, gold[3]); rect(x, F - h, 1, h, mh[3]); rect(x + w - 1, F - h, 1, h, mh[1]);
+        rect(x + 3, F - h + 3, w - 6, 54, I('#2a1610'));
+        grad(x + 4, F - h + 4, w - 8, 52, shadow ? ['#3a2a1e', '#2a1e16'] : ['#4a3a4a', '#2e2430']);
+        for (const sy of [-48, -22]) { rect(x + 3, F + sy, w - 6, 2, I('#d8e6ea')); rect(x + 3, F + sy + 2, w - 6, 1, I('#8fa9b2')); }
+        rect(x + 3, F - h + 3, w - 6, 1, gold[3]); rect(x + 3, F - 19, w - 6, 1, gold[2]);
+        for (let k = 0; k < 3; k++) drawer(x + 3 + k * 22, F - 17, 22, 15, shadow ? '#4a1a12' : '#7a3020', '#d9b25a');
+      });
+      for (let k = 0; k < 22; k++) set(384 + k, F - 24 - k * 2, mixI(get(384 + k, F - 24 - k * 2), I('#ffffff'), 0.16));
+      shadowUnder(378, 72);
+      plate('record', 414, F - 13, 'brass');
+      // la barre à roue d'un vieux yacht, montée sur sa colonne d'acajou
+      piece(() => { rect(463, F - 30, 4, 30, mh[2]); rect(463, F - 30, 1, 30, mh[3]); rect(459, F - 3, 12, 3, mh[1]); rect(459, F - 3, 12, 1, gold[2]); });
+      piece(() => {
+        const cx = 465, cy = F - 40, w2 = RP('#8a5226'), b = RP('#d9a636');
+        ellipse(cx, cy, 9.5, 9.5, w2[2], (x, y) => (Math.hypot(x + 0.5 - cx, y + 0.5 - cy) < 7.5 ? 0 : x < cx && y < cy ? w2[3] : w2[1]));
+        for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4; line(cx, cy, cx + Math.cos(a) * 13, cy + Math.sin(a) * 13, w2[2]); rect(Math.round(cx + Math.cos(a) * 13) - 1, Math.round(cy + Math.sin(a) * 13) - 1, 2, 2, w2[3]); }
+        ellipse(cx, cy, 2.5, 2.5, b[2]); set(cx - 1, cy - 1, b[4]);
+      });
+      shadowUnder(459, 12);
+      if (shadow) { bust(414, F - 79, 0.8); leopard(200, 348); }
+    } else {
+      // juke-box d'acajou aux néons bleus
+      glow(24, F - 34, 26, shadow ? '#ffb040' : '#7ab8ff', 0.22);
+      juke(() => jukeLux(5, F));
+      shadowUnder(5, 38);
+      // table des méfaits, coffre plein (ombre) ou bergère de velours bleu
+      if (anyEvil) { piece(() => { const r = box(56, F - 26, 34, 3, '#1d1916', { d: 2 }); rect(57, F - 23, 2, 23, r[1]); rect(87, F - 23, 2, 23, r[1]); rect(56, F - 8, 34, 2, r[2]); rect(56, F - 26, 34, 1, gold[2]); }); shadowUnder(56, 34); plate('evil', 73, F - 8, 'evil'); }
+      else if (shadow) safe(62, F, 1);
+      else armchairLux(74, F);
+      // le bureau d'acajou verni aux angles arrondis, écussons d'or ; fauteuil capitonné de velours bleu à cadre doré
+      chair(182, F - 72, F - 34, shadow ? '#6a1626' : '#1f3f8f', { w: 26, tuft: 'buttons', gilt: '#d9b25a' });
+      piece(() => {
+        const x = 118, w = 128, y = F - 34;
+        for (let j = 0; j < 34; j++) {
+          const ins = j > 30 ? 2 : 0;
+          for (let i = ins; i < w - ins; i++) {
+            const edge = i < 6 || i >= w - 6, rnd = edge ? Math.abs((i < 6 ? 6 - i : i - w + 7) / 6) : 0; // les bouts arrondis
+            set(x + i, y + j, rnd > 0.6 ? mh[1] : rnd > 0.25 ? mh[2] : i < w * 0.3 ? mixI(mh[2], mh[3], 0.3) : mh[2]);
+          }
+        }
+        rect(x - 1, y - 4, w + 2, 4, mh[3]); rect(x - 1, y - 4, w + 2, 1, mh[4]); rect(x - 1, y - 1, w + 2, 1, gold[2]); // plateau verni, jonc d'or
+        rect(x + 2, y + 2, w - 4, 1, gold[1]); rect(x + 2, F - 4, w - 4, 1, gold[1]);
+        for (const px of [x + 8, x + 46, x + 84]) { rect(px, y + 5, 36, 23, mh[1]); rect(px + 1, y + 6, 34, 21, mh[2]); rect(px + 1, y + 6, 34, 1, gold[3]); rect(px + 1, y + 6, 1, 21, gold[3]); rect(px + 34, y + 6, 1, 21, gold[1]); rect(px + 1, y + 26, 34, 1, gold[1]); for (let k = 0; k < 4; k++) line(px + 4 + k * 8, y + 25, px + 10 + k * 8, y + 8, mh[3]); }
+        rect(x + 3, F - 2, 6, 2, gold[2]); rect(x + w - 9, F - 2, 6, 2, gold[2]);
+      });
+      crest(144, F - 17); crest(220, F - 17);
+      shadowUnder(118, 128);
+      tint(120, F - 38, 124, 3, '#ffffff', (i, j) => (j === 0 && i % 9 < 4 ? 0.25 : 0)); // reflet du verni
+      lampGreen(126, F - 38);
+      shipModel(150, F - 38, 52);
+      piece(() => { rect(210, F - 41, 18, 3, I('#f2eee2')); rect(210, F - 41, 18, 1, I('#ffffff')); rect(211, F - 38, 16, 1, I('#2a3a5a')); }); // le livre de bord
+      if (shadow) whisky(232, F - 38); else phone(232, F - 38, '#1c1c1c');
+      // vitrine d'acajou des records
+      piece(() => {
+        const x = 260, w = 54, h = 74;
+        rect(x, F - h, w, h, mh[2]); rect(x, F - h - 3, w, 3, mh[3]); rect(x, F - h - 3, w, 1, gold[3]); rect(x, F - h, 1, h, mh[3]); rect(x + w - 1, F - h, 1, h, mh[1]);
+        rect(x + 3, F - h + 3, w - 6, 52, I('#2a1610'));
+        grad(x + 4, F - h + 4, w - 8, 50, shadow ? ['#3a2a1e', '#2a1e16'] : ['#4a3a4a', '#2e2430']);
+        for (const sy of [-47, -21]) { rect(x + 3, F + sy, w - 6, 2, I('#d8e6ea')); rect(x + 3, F + sy + 2, w - 6, 1, I('#8fa9b2')); }
+        rect(x + 3, F - h + 3, w - 6, 1, gold[3]); rect(x + 3, F - 19, w - 6, 1, gold[2]);
+        for (let k = 0; k < 2; k++) { drawer(x + 3 + k * 24, F - 17, 24, 15, shadow ? '#4a1a12' : '#7a3020', '#d9b25a'); }
+      });
+      for (let k = 0; k < 20; k++) set(266 + k, F - 24 - k * 2, mixI(get(266 + k, F - 24 - k * 2), I('#ffffff'), 0.18));
+      shadowUnder(260, 54);
+      plate('record', 287, F - 13, 'brass');
+      if (shadow) { bust(287, F - 77, 0.8); leopard(110, 250); }
+    }
   } else {
     // ---- La tour de verre : au-dessus des nuages. Plus de bois (choix du propriétaire) : piliers de marbre blanc,
     // mur-rideau d'acier, bureau monolithe de marbre noir, lustre de points de lumière, niches creusées dans le marbre.
     // Chez l'armateur de l'ombre : marbre noir veiné d'or, rideaux de velours, lustres de cristal, buste, coffre.
-    const top = F > 150 ? 8 : 3, base = F - 4, px0 = 46, px1 = 254;
+    const top = F > 150 ? 8 : 3, base = F - 4, px0 = 46, px1 = wide ? 414 : 254;
     aboveClouds(L, top, R - L, base - top, shadow);
     // mur-rideau : cadre et meneaux d'acier graphite
     const st = RP('#3a3e46');
-    for (const x of [px0, 116, 184, px1 - 3]) { rect(x, top, 3, base - top, st[2]); rect(x, top, 1, base - top, st[4]); rect(x + 2, top, 1, base - top, st[1]); }
-    for (const x of [px0 + 8, 124, 192]) for (let k = 0; k < 30; k++) { const gx = x + k, gy = base - 8 - k * 3; if (gy > top + 4) { set(gx, gy, mixI(get(gx, gy), I('#ffffff'), 0.16)); set(gx + 1, gy, mixI(get(gx + 1, gy), I('#ffffff'), 0.08)); } } // reflets
+    const mul = wide ? [px0, 120, 193, 267, 340, px1 - 3] : [px0, 116, 184, px1 - 3];
+    for (const x of mul) { rect(x, top, 3, base - top, st[2]); rect(x, top, 1, base - top, st[4]); rect(x + 2, top, 1, base - top, st[1]); }
+    for (const x of mul.slice(0, -1).map((m) => m + 8)) for (let k = 0; k < 30; k++) { const gx = x + k, gy = base - 8 - k * 3; if (gy > top + 4) { set(gx, gy, mixI(get(gx, gy), I('#ffffff'), 0.16)); set(gx + 1, gy, mixI(get(gx + 1, gy), I('#ffffff'), 0.08)); } } // reflets
     // piliers de marbre, éclairés par le haut
     marbleWall(L, top, px0 - L, base - top, shadow);
     marbleWall(px1, top, R - px1, base - top, shadow);
@@ -1714,16 +2066,19 @@ export function paintOffice(o) {
     // plafond noir, spots ; plinthe d'acier
     if (top > 3) { const c = RP('#1c1d22'); rect(L, 0, R - L, top, c[2]); rect(L, top - 1, R - L, 1, c[0]); for (let x = L - ((L % 40) + 40) % 40 + 20; x < R; x += 40) { rect(x - 2, top - 2, 5, 1, I('#fff6dc')); glow(x, top + 1, 9, '#fff6dc', 0.22); } }
     rect(L, base, R - L, 4, st[1]); rect(L, base, R - L, 1, st[4]);
-    if (shadow) { curtains(px0 + 4, top + 4, px1 - px0 - 8, base - top - 6); chandelier(110, top, 1.1); chandelier(222, top, 1.1); }
-    else if (F > 150) lightCluster(166, top, 20);
+    if (shadow) { curtains(px0 + 4, top + 4, px1 - px0 - 8, base - top - 6); for (const cx of wide ? [150, 330] : [110, 222]) chandelier(cx, top, 1.1); }
+    else if (F > 150) at(gB, () => lightCluster(166, top, 20));
     // piano à queue (le juke-box de la tour)
     juke(() => grandPiano(4, F));
     shadowUnder(2, 70, F, 3, 0.5);
     // table des méfaits, coffre plein (ombre) ou figuier
-    if (anyEvil) { piece(() => { const r = box(76, F - 26, 34, 3, '#0d0d10', { d: 2 }); rect(77, F - 23, 2, 23, r[1]); rect(107, F - 23, 2, 23, r[1]); rect(76, F - 8, 34, 2, r[2]); rect(76, F - 26, 34, 1, I('#c9a24a')); }); shadowUnder(76, 34); }
+    if (anyEvil) { piece(() => { const r = box(76, F - 26, 34, 3, '#0d0d10', { d: 2 }); rect(77, F - 23, 2, 23, r[1]); rect(107, F - 23, 2, 23, r[1]); rect(76, F - 8, 34, 2, r[2]); rect(76, F - 26, 34, 1, I('#c9a24a')); }); shadowUnder(76, 34); plate('evil', 93, F - 8, 'evil'); }
     else if (shadow) safe(80, F, 1);
     else ficus(93, F);
+    // la vitrine des hauts faits sur son socle de marbre blanc, velours noir, filet d'acier (marbre noir et or chez l'ombre)
+    if (wide) deedCase(WIDE[4].deed, { wood: shadow ? '#1e1d22' : '#e2ded8', felt: shadow ? '#5a1424' : '#1c1c24', trim: shadow ? '#c9a24a' : '#c4ccd4', base: 'plinth', tag: shadow ? 'brass' : 'steel' });
     // fauteuil de cuir noir sur piètement chromé, derrière un monolithe de marbre noir
+    at(gB, () => {
     chair(166, F - 70, F - 34, shadow ? '#6a1626' : '#26262c', { w: 20, tuft: 'pads', arms: true, rails: '#c4ccd4' });
     neroBlock(110, F - 34, 112, 34, shadow);
     tint(110, F, 112, 6, '#000000', (i, j) => 0.3 * (1 - j / 6)); // reflet sur le marbre poli
@@ -1734,6 +2089,9 @@ export function paintOffice(o) {
     if (shadow) whisky(202, F - 37); else phone(206, F - 37, '#1c1c1c');
     // hélice de bronze (buste d'or chez l'armateur de l'ombre)
     if (shadow) bust(239, F, 1.15); else propeller(239, F);
+    });
+    if (wide) aquarium(352, top);
+    at(gC, () => {
     // niches éclairées creusées dans le pilier de marbre
     for (const [sy, nh] of [[-68, 24], [-41, 24]]) {
       const ny = F + sy, fr = RP(shadow ? '#c9a24a' : '#c4ccd4');
@@ -1743,26 +2101,30 @@ export function paintOffice(o) {
       rect(260, ny - 1, 52, 1, fr[3]); rect(260, ny + nh, 52, 1, fr[1]); rect(260, ny - 1, 1, nh + 1, fr[3]); rect(311, ny - 1, 1, nh + 1, fr[1]);
       for (let i = 0; i < 50; i += 12) glow(267 + i, ny + 1, 6, '#fff8e0', 0.25);
     }
-    if (shadow) leopard(100, 250);
+    plate('record', 286, F - 15, shadow ? 'brass' : 'steel');
+    });
+    if (shadow) at(gB, () => leopard(100, 250));
   }
 
   // ---------- Trophées et méfaits ----------
   // Exprès plus fins que la pièce (choix du propriétaire) : dessinés S fois plus fin, un pixel du trophée pour un
   // pixel de l'écran, sur une couche à part (hi) posée par-dessus la pièce ; seule leur ombre reste dans la pièce.
-  const honours = [];
+  const honours = [], spots = []; // spots : où survoler chaque distinction (pixels du dessin)
   if (held) {
-    const slots = SLOTS[tier];
-    const place = (kind, ids, list) => ids.forEach((id) => {
-      const k = (kind === 'evil' ? EVIL_IDS : RECORD_IDS).indexOf(id), sl = list[k];
+    const slots = (wide ? SLOTS_WIDE : SLOTS)[tier];
+    const place = (kind, ids, list) => ids.forEach((id, n) => {
+      const k = kind === 'deed' ? n : (kind === 'evil' ? EVIL_IDS : RECORD_IDS).indexOf(id), sl = list?.[k];
       if (!sl) return;
-      const s = honourSprite(kind, id, Math.round(sl.h * S));
+      const s = kind === 'deed' ? medalSprite(id, Math.round(sl.h * S), !!o.smooth, slots.tilt || 1) : honourSprite(kind, id, Math.round(sl.h * S), !!o.smooth);
       if (!s) return;
-      const wa = s.w / S;
+      const wa = s.w / S, ha = s.h / S;
       tint(Math.round(sl.x - wa / 2), F + sl.b, Math.ceil(wa), 1, DEEP, 0.4);
       honours.push({ s, X: Math.round((sl.x + ox) * S - s.w / 2), Y: (F + sl.b) * S - s.h });
+      spots.push({ kind, id, x: sl.x + ox - wa / 2, y: F + sl.b - ha, w: wa, h: ha });
     });
     place('record', held.record || [], slots.record);
     place('evil', held.evil || [], slots.evil);
+    place('deed', held.deed || [], slots.deed);
   }
 
   // ---------- Sorties ----------
@@ -1787,6 +2149,7 @@ export function paintOffice(o) {
         const c = at(x, y), X2 = ox2 + x, Y2 = oy2 + y;
         if (X2 < 0 || Y2 < 0 || X2 >= hw || Y2 >= hh) continue;
         if (c) { hb[Y2 * hw + X2] = c; continue; }
+        if (s.smooth) continue;
         const dn = at(x, y + 1), up = at(x, y - 1), rt = at(x + 1, y), lf = at(x - 1, y), nb = dn || rt || up || lf; // cerne fin
         if (nb && !hb[Y2 * hw + X2]) hb[Y2 * hw + X2] = outlineOf(nb, (dn || rt) && !up && !lf);
       }
@@ -1795,7 +2158,7 @@ export function paintOffice(o) {
   }
   const TILE = 16, fl = new Uint32Array(W * TILE);
   for (let y = 0; y < TILE; y++) for (let x = 0; x < W; x++) fl[y * W + x] = floorFill(x - ox, H - F + y);
-  return { room: toImage(room, W, H), floor: toImage(fl, W, TILE), juke: jukeOut, hi, F, ox };
+  return { room: toImage(room, W, H), floor: toImage(fl, W, TILE), juke: jukeOut, hi, spots, plates, F, ox };
 
   // Damas doré sur un mur sombre (bureaux de l'ombre).
   function damask(x, y, w, h, gold) {

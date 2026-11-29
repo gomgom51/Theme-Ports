@@ -1,0 +1,120 @@
+// Ambiance de la carte (choix du propriétaire) : la nuit à l'heure réelle, en option (☰ → Affichage → Nuit à l'heure réelle), et des
+// vagues qui naissent et s'effacent sur la mer ouverte (avec ☰ → Animations).
+// La nuit suit l'horloge de l'ordinateur, pas le temps du jeu : une journée de jeu passe en 8 s (1 s au plus vite),
+// la nuit clignoterait. Elle est un décor : la simulation ne la lit jamais.
+import { KEYS, readFlag, writeFlag } from './storage.js';
+import { reducedMotion } from './motion.js';
+import { mapSize } from './mapships.js';
+import { PORTS, PORT_IDS } from '../data/ports.js';
+
+// ---------- Nuit à l'heure réelle ----------
+const NIGHT = {
+  veil: 0.47, // opacité du voile au cœur de la nuit
+  dusk: 0.2, // largeur du crépuscule (hauteur du soleil, en sinus : ~11°)
+  refresh: 60, // secondes entre deux mises à jour de la ligne jour/nuit
+  cell: 8, // pixels d'écran par point calculé (le voile est lissé)
+};
+let nightOn = null;
+export function nightShown() {
+  if (nightOn == null) nightOn = readFlag(KEYS.mapNight, false);
+  return nightOn;
+}
+export function setNightShown(on) {
+  nightOn = !!on;
+  writeFlag(KEYS.mapNight, nightOn);
+}
+
+const D2R = Math.PI / 180;
+// Position du soleil : déclinaison (saison) et longitude où il est au zénith (heure UTC).
+function sunNow(now = new Date()) {
+  const y0 = Date.UTC(now.getUTCFullYear(), 0, 0);
+  const doy = (Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - y0) / 864e5;
+  const decl = -23.44 * Math.cos((2 * Math.PI / 365) * (doy + 10)) * D2R;
+  const hours = now.getUTCHours() + now.getUTCMinutes() / 60;
+  return { sd: Math.sin(decl), cd: Math.cos(decl), lon: (12 - hours) * 15 };
+}
+// Hauteur du soleil (sinus) en un point : > 0 de jour, < 0 de nuit.
+const elevation = (s, lon, lat) => Math.sin(lat * D2R) * s.sd + Math.cos(lat * D2R) * s.cd * Math.cos((lon - s.lon) * D2R);
+
+// Le voile de la nuit et les lumières des ports, sur le fond de la carte (sous les noms des pays, les points des
+// ports, les navires et les routes, qui restent nets).
+export function drawNight(map, g) {
+  const s = sunNow(), q = NIGHT.cell, W = Math.ceil(map.w / q), H = Math.ceil(map.h / q);
+  const c = (map.nightCanvas ||= document.createElement('canvas'));
+  if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+  const cg = c.getContext('2d'), im = cg.createImageData(W, H), a = 255 * NIGHT.veil;
+  // Projection équirectangulaire : la longitude ne dépend que de la colonne, la latitude que de la ligne.
+  const cosLon = Float32Array.from({ length: W }, (_, x) => Math.cos((map.toWorld(x * q + q / 2, 0)[0] - s.lon) * D2R));
+  for (let y = 0; y < H; y++) {
+    const lat = map.toWorld(0, y * q + q / 2)[1] * D2R, sl = Math.sin(lat) * s.sd, cl = Math.cos(lat) * s.cd;
+    for (let x = 0; x < W; x++) {
+      const k = Math.max(0, Math.min(1, (0.05 - (sl + cl * cosLon[x])) / NIGHT.dusk));
+      const o = (y * W + x) * 4;
+      im.data[o] = 18; im.data[o + 1] = 30; im.data[o + 2] = 64; im.data[o + 3] = k * a;
+    }
+  }
+  cg.putImageData(im, 0, 0);
+  g.save();
+  g.setTransform(map.dpr, 0, 0, map.dpr, 0, 0);
+  g.imageSmoothingEnabled = true;
+  g.drawImage(c, 0, 0, map.w, map.h);
+  // Les ports allumés côté nuit, plus grands pour les grands ports.
+  g.globalCompositeOperation = 'lighter';
+  const ui = mapSize().ui;
+  for (const id of PORT_IDS) {
+    const P = PORTS[id];
+    if (elevation(s, P.lon, P.lat) > 0.02) continue;
+    const [x, y] = map.toScreen(P.lon, P.lat), R = (8 + P.size * 5) * ui;
+    if (x < -R || y < -R || x > map.w + R || y > map.h + R) continue;
+    const glow = g.createRadialGradient(x, y, 0, x, y, R);
+    glow.addColorStop(0, 'rgba(255,200,110,0.5)'); glow.addColorStop(1, 'rgba(255,170,60,0)');
+    g.fillStyle = glow; g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fill();
+  }
+  g.restore();
+  map.nightAt = performance.now() / 1000;
+}
+
+// La ligne jour/nuit avance : refaire le fond de temps en temps.
+export function nightStale(map) {
+  return nightShown() && performance.now() / 1000 - (map.nightAt || 0) > NIGHT.refresh;
+}
+
+// ---------- Vagues ----------
+// Un tilde à l'encre et sa crête claire, posés sur une grille du monde (ils glissent avec la carte), chacun avec sa
+// phase : il naît, dérive un peu vers l'est et s'efface. Des trous dans la grille, jamais près des côtes.
+const WAVES = {
+  period: 4, // secondes de vie d'une vague
+  spacing: 95, // pixels entre deux vagues (× taille de l'interface), à tous les zooms
+  holes: 0.28, // part des places laissées vides
+  coast: 22, // distance minimale à la terre (px × taille de l'interface)
+};
+export function drawWaves(map, g) {
+  if (reducedMotion()) return;
+  const t = performance.now() / 1000, { cx, cy, scale } = map.view, ui = mapSize().ui;
+  const step = WAVES.spacing * ui / scale;
+  const lon0 = cx - map.w / 2 / scale - step, lon1 = cx + map.w / 2 / scale + step;
+  const lat0 = -(cy + map.h / 2 / scale) - step, lat1 = -(cy - map.h / 2 / scale) + step;
+  const L = 8 * ui, A = 2 * ui, near = WAVES.coast * ui;
+  const frac = (v) => v - Math.floor(v);
+  g.save();
+  g.lineCap = 'round';
+  for (let la = Math.floor(lat0 / step) * step; la < lat1; la += step) {
+    for (let lo = Math.floor(lon0 / step) * step; lo < lon1; lo += step) {
+      const hs = Math.sin(lo * 12.9898 + la * 78.233) * 43758.5453;
+      if (frac(hs * 13.7) < WAVES.holes) continue;
+      const ph = frac(t / WAVES.period + frac(hs * 3.17)), a = Math.sin(Math.PI * ph);
+      const [x0, y] = map.toScreen(lo + (frac(hs) - 0.5) * step * 1.3, la + (frac(hs * 7.31) - 0.5) * step * 1.3);
+      const x = x0 + ph * 9 * ui;
+      if (x < -20 || y < -20 || x > map.w + 20 || y > map.h + 20) continue;
+      if (!map.atSea(x, y) || !map.atSea(x - near, y) || !map.atSea(x + near, y) || !map.atSea(x, y - near * 0.64) || !map.atSea(x, y + near * 0.64)) continue;
+      const tilde = (dy) => {
+        g.beginPath(); g.moveTo(x - L, y + dy);
+        g.bezierCurveTo(x - L / 2, y + dy - A * 2, x - L / 6, y + dy - A * 2, x, y + dy);
+        g.bezierCurveTo(x + L / 6, y + dy + A * 2, x + L / 2, y + dy + A * 2, x + L, y + dy);
+      };
+      g.lineWidth = 1.5 * ui; g.strokeStyle = `rgba(30,70,100,${0.45 * a})`; tilde(0); g.stroke();
+      g.lineWidth = 1.1 * ui; g.strokeStyle = `rgba(255,255,255,${0.7 * a})`; tilde(-1.4 * ui); g.stroke();
+    }
+  }
+  g.restore();
+}

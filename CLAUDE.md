@@ -98,7 +98,8 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   `AI_BUILDER_FLEET`, new ships and fleet renewal `AI_RENEW`: virtuous renewal age, cash and electric threshold, orders per
   cash, yard, replacement family) in `web/js/sim/ai.js`, AI play styles (`AI_STYLES`, `AI_STYLE_NEUTRAL`, `AI_STYLE_FIT`:
   debt, borrowing, trade share, new-ship cash, renewal age, options, used listings, size/price/fuel tastes, repairs,
-  lay-up, parcels, crew, attack, parry, takeover) in `web/js/data/aistyles.js`, attack ceiling `AI_ATTACK_MAX` in `plots.js`; technology race (`TECH_STEPS`,
+  lay-up, parcels, crew, attack, parry, takeover) and rival misses by difficulty (`AI_MISS`, `AI_LATE_DAYS`) in
+  `web/js/data/aistyles.js`, attack ceiling `AI_ATTACK_MAX` in `plots.js`; technology race (`TECH_STEPS`,
   `TECH_YEARLY`, `SELF_REPAIR`, `WARRANTY_DAYS`, `BUILD_OPTIONS`, electric ships `ELECTRIC`: range, price, generator, virtue; future contracts `FUTURE_CONTRACTS`; trust bonuses `TECH_TRUST`, owner's maximums +10 recent fleet and +8 future contracts, never raise them) in `web/js/data/tech.js`, future goods and their routes (`future` on `GOODS`, `FUTURE_ROUTES`) in `web/js/data/goods.js`; ship cranes `GEAR_SIZE` (the smallest port size a geared ship loads at)
   in `economy.js`; standing orders (`ORDERS`: captain's fee as a multiple of one veteran sailor's wage, repair thresholds, call
   delays, default limits) in `web/js/sim/orders.js`.
@@ -129,7 +130,9 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   then four fifths, of its takeover price in net cash — the last rival gets its own warning), the most respected (reputation 100: ordinary gains stop at 95,
   each of the first five of eight deeds raises the cap by one; level 4; then held six months without falling below 95,
   so rivals warned at 75–90 % have a window to strike), legendary (hold 5 of 8 exclusive records;
-  numbered records can be broken, "complete" ones stay with the first), shadow fleet (years on the international
+  numbered records can be broken, "complete" ones stay with the first; owner's pick 2026-11-29: records you go after,
+  not ones that grow with fleet size: city tenders won, best single-voyage profit, laden ice-port voyages replaced the
+  30-day tonnage, total tonnage and crew experience records), shadow fleet (years on the international
   blacklist with a fleet and a dark job in every embargoed country). Everyone sees everyone's progress (one medal
   per victory under the side rail, opening that path's page) and is warned at 75 % and 90 % (rule 1). Deeds are badges, records are trophies on the office shelf
   (award scene), misdeeds are grim proofs on a dark side table; a blacklisted company's office turns ostentatious
@@ -138,8 +141,11 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   figures on a paper sheet that slides over the room (`ui/officeroom.js`). Each level has its own view and furniture (owner's
   picks): rain on the quay, a fishing harbour at dawn, the harbour mouth at sunset, skyscrapers and the sea from a
   mahogany-and-blue-velvet floor (windows only, no paintings), above the clouds in white and black marble (no wood).
-  Trophies, deeds and misdeeds are painted at screen resolution on their own layer so they stand out on purpose (`hi`
-  output of `paintOffice`, option `S`). Office levels are sticky (company maturity) and gate
+  Trophies, deeds and misdeeds are painted smooth at screen resolution on their own layer so they stand out on purpose (`hi`
+  output of `paintOffice`, options `S`, `smooth`). The Office opens wide (owner's pick, `--panel-room-w`): each level spreads
+  out (`WIDE` in `officepx.js`), deeds lie as small medals in a sloped vitrine at the room's scale, each case has a small
+  plaque (Hauts faits, Trophées, Méfaits) and hovering any honour shows it large on a paper card; a narrow panel keeps the
+  320-pixel room. Office levels are sticky (company maturity) and gate
   takeovers (buy only a company of your level or below), the reputation victory, and bank pressure.
 - Takeovers: paid from net cash (cash − debt − cargo loans), never borrowed. A human target gets a 30-day offer, can
   ask for six months (odds from reputation) and is warned whenever a rival can afford it. A blacklisted company can only
@@ -204,7 +210,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   jobs over 22 % customs risk, or it either never gets dark jobs or loses its fleet to seizures; an AI with no ship
   must be allowed to buy one despite its debt, or it idles forever.
 - Rival play styles (owner's pick, `data/aistyles.js`, mechanics doc 16): the leaning says which victory an AI aims for,
-  the style how it plays (🏛 Old firm, 🎲 Gambler, ⚡ Pioneer, 🔩 Scrapper, ⛰ Giant owner, ⚔ Shark: ships, debt, trade,
+  the style how it plays (🏛 Old firm, 🎲 Gambler, ✨ Pioneer, 🔩 Scrapper, ⛰ Giant owner, ⚔ Shark: ships, debt, trade,
   repairs, attacks), shown in one line on its rival card. No two rivals share a style while one is free, and styles fit
   the leaning (no shark among the virtuous, no pioneer in the shadow). Lessons: an AI at its fleet cap must keep
   renewing (oldest ship past its style's age → a new one of the same family, the old one sold at delivery), or fleets
@@ -212,6 +218,9 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   game is won (v0.012: 1 of 16); a company under 3 ships plays neutral (filters, borrowing, debt) or a picky style
   never gets going; a poor shark attacks no more than average or it ruins itself. Traded cargo never goes back to a
   port it left (`cargo.passed`, `OUTLET_HOPS`): the outlet test is symmetric and could bounce a cargo forever.
+  Misses (owner's call: "the human players are supposed to win; for hardcore, a difficulty level"): on a few smart
+  moves (best freight, renewing on time or before a survey, parrying) a rival gets it wrong 40 % of the time in Easy,
+  20 % in Normal, never in Hard (`AI_MISS`, mechanics doc 16). The balance tests play Normal, misses included.
 - Standing orders (owner's design, `sim/orders.js`, mechanics doc 08): automation is earned and paid for. The regular
   line ↻ needs a crew confirmé or better with all 6 XP points; the captain's choice 🧭 needs the vieux briscards crew,
   costs 3 × one veteran sailor's wage a day (marginal next to what the ship makes, owner's call) and picks like the AI
@@ -312,6 +321,8 @@ work, not a failure: `tests/sim.test.mjs` prints the two apart; seeds 1 and 2 lo
 - Guided tour (`web/js/ui/guide.js`): bubbles point at real buttons through stable markers
   (`data-guide="buy|accept|dest|sail|collect"`, panel tabs' `data-tab`, rail `data-panel`).
   Keep these attributes when reworking those buttons, or the tour silently loses its targets.
+- ☰ menu (owner's pick, `ui/gamemenu.js`): tabs at the top like the panels, ⚓ Partie, 👁 Affichage, 🔊 Son, 📖 Aide, language
+  button in the corner; settings switch in place (the menu stays open). A new setting goes in the tab that fits, not a new button.
 - Office keeps 4 tabs (Finances with insurance at the bottom, Résultats, Compagnie, Chargeurs). Each victory has a
   medal button under the side rail (🚩 🌟 🏆 🗡, own colour, progress ring around it) (`.vic-rail`, `data-victory`) opening panel `victory` with tabs: `course` plus
   domination → `concurrents`, `classement`; reputation → `hauts-faits`; legend → `records`; shadow → `mefaits`.

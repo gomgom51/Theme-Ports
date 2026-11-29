@@ -8,11 +8,11 @@ import { h } from './dom.js';
 import { brandTitle } from './brand.js';
 import { reducedMotion } from './motion.js';
 
-// Ciel du zénith à l'horizon, mer de l'horizon vers le rivage.
-const SKY = ['#1b1035', '#2b1544', '#461b55', '#6c2459', '#982f53', '#c44a44', '#e7783c', '#f6aa4c', '#fbd06a'];
-const SEA = ['#5a3566', '#43295d', '#322253', '#251c47', '#1b163a', '#141130'];
-const DARK = '#120b1e';
-const LIT = '#ffd877';
+// Ciel du zénith à l'horizon, mer de l'horizon vers le rivage. Les plaques des ports (portplaque.js) les reprennent.
+export const SKY = ['#1b1035', '#2b1544', '#461b55', '#6c2459', '#982f53', '#c44a44', '#e7783c', '#f6aa4c', '#fbd06a'];
+export const SEA = ['#5a3566', '#43295d', '#322253', '#251c47', '#1b163a', '#141130'];
+export const DARK = '#120b1e';
+export const LIT = '#ffd877';
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
 // Caboteur vu de profil, cap à droite : # coque et superstructures, o hublots allumés.

@@ -331,13 +331,13 @@ export function renderOpps(app) {
   // Mémorise les cartes montrées (un appel d'offres ou un lot déjà vu reste affiché jusqu'au bout).
   const co = state.companies[cid];
   for (const o of list) (co.seenOpps ??= {})[o.key] ??= state.t;
-  // Toute la hauteur entre le bandeau des nouvelles et le classement, à la largeur du classement.
+  // Toute la hauteur entre la barre du haut (qui porte le fil des nouvelles) et le classement, à la largeur du classement.
   const st = document.getElementById('standings');
   const r = st && !st.hidden ? localRect(st) : null; // en px de l'interface (zoom de ui/scale.js)
   root.style.bottom = `${r && r.height ? Math.round(viewport().h - r.top + 8) : 46}px`;
-  const tkEl = document.getElementById('ticker');
-  const tk = tkEl ? localRect(tkEl) : null;
-  root.style.top = `${tk && tk.height ? Math.round(tk.bottom + 10) : 64}px`;
+  const hudEl = document.getElementById('hud');
+  const hud = hudEl ? localRect(hudEl) : null;
+  root.style.top = `${hud && hud.height ? Math.round(hud.bottom + 8) : 70}px`;
   root.style.width = `${Math.max(372, Math.round(r?.width || 0))}px`;
   const collapsed = readFlag(KEYS.oppsCollapsed, false);
   const key = `${cid}|${collapsed}|${Math.floor(state.t / 6)}|` + list.map((o) => `${o.key}:${o.open ?? ''}:${o.list?.length ?? ''}:${o.t ? `${o.t.left}/${o.t.commits.length}` : ''}${o.l ? `${o.l.left}/${o.l.commits?.length ?? 0}` : ''}${o.a ? `${o.a.price}` : ''}`).join(',');
