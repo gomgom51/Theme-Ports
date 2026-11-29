@@ -18,6 +18,9 @@ scenes `ui/scenes-honours.js`.
 Sticky (`company.level` never goes down). Gates: takeovers (buy only your level or below), attack
 `minLevel`, bank-pressure attack (target ≤ your level), reputation victory (level 4), prospecting
 (+0.04 per level). A blacklisted company's office turns ostentatious (`paintOffice` option `shadow`).
+In the Office panel's room, records stand in the trophy case, misdeeds on a dark side table and, in the wide room,
+deeds lie as small medals in a sloped vitrine, each case with its plaque; hovering any of them shows it large with its
+name and line (`ui/officepx.js` `spots` and `plates`, `ui/officeroom.js`).
 
 ## Deeds (badges, everyone can earn all 8)
 

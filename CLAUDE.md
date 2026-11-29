@@ -141,8 +141,11 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   figures on a paper sheet that slides over the room (`ui/officeroom.js`). Each level has its own view and furniture (owner's
   picks): rain on the quay, a fishing harbour at dawn, the harbour mouth at sunset, skyscrapers and the sea from a
   mahogany-and-blue-velvet floor (windows only, no paintings), above the clouds in white and black marble (no wood).
-  Trophies, deeds and misdeeds are painted at screen resolution on their own layer so they stand out on purpose (`hi`
-  output of `paintOffice`, option `S`). Office levels are sticky (company maturity) and gate
+  Trophies, deeds and misdeeds are painted smooth at screen resolution on their own layer so they stand out on purpose (`hi`
+  output of `paintOffice`, options `S`, `smooth`). The Office opens wide (owner's pick, `--panel-room-w`): each level spreads
+  out (`WIDE` in `officepx.js`), deeds lie as small medals in a sloped vitrine at the room's scale, each case has a small
+  plaque (Hauts faits, Trophées, Méfaits) and hovering any honour shows it large on a paper card; a narrow panel keeps the
+  320-pixel room. Office levels are sticky (company maturity) and gate
   takeovers (buy only a company of your level or below), the reputation victory, and bank pressure.
 - Takeovers: paid from net cash (cash − debt − cargo loans), never borrowed. A human target gets a 30-day offer, can
   ask for six months (odds from reputation) and is warned whenever a rival can afford it. A blacklisted company can only

@@ -8,6 +8,8 @@
 import { paintOffice, officeArtVersion } from './officepx.js';
 import { pixelRatio } from './scale.js';
 import { h } from './dom.js';
+import { honourSVG, deedIcon } from './trophyart.js';
+import { RECORDS, EVIL, DEEDS } from '../sim/honours.js';
 
 const ROOM_H = 172; // hauteur du dessin (pixels du dessin), plancher compris
 const SHEET_FLOOR = 5; // pixels de sol visibles entre les meubles et la feuille
@@ -23,13 +25,35 @@ function art(o, W, H, S) {
   const key = JSON.stringify([o.tier, o.shadow, o.color, o.logo, o.model, o.held, W, H, S, officeArtVersion()]);
   let a = cache.get(key);
   if (!a) {
-    const r = paintOffice({ ...o, W, H, S });
+    const r = paintOffice({ ...o, W, H, S, smooth: true });
     const part = (p) => (p ? { x: p.x, y: p.y, w: p.w, h: p.h, url: toURL(p.img) } : null);
-    a = { room: toURL(r.room), floor: toURL(r.floor), F: r.F, juke: part(r.juke), hi: part(r.hi) };
+    a = { room: toURL(r.room), floor: toURL(r.floor), F: r.F, juke: part(r.juke), hi: part(r.hi), spots: r.spots || [], plates: r.plates || [] };
     cache.set(key, a);
     if (cache.size > 12) cache.delete(cache.keys().next().value);
   } else { cache.delete(key); cache.set(key, a); }
   return a;
+}
+
+// Plaques de laiton sous les vitrines.
+const TAGS = { deed: 'Hauts faits', evil: 'Méfaits', record: 'Trophées' };
+
+// Au survol d'une distinction dans la pièce : son dessin en grand, son nom et sa ligne, sur une fiche de papier.
+const BOOK = { record: RECORDS, evil: EVIL, deed: DEEDS };
+function honourCard(kind, id) {
+  const d = BOOK[kind]?.[id];
+  if (!d) return null;
+  const art = kind === 'deed'
+    ? h('span.office-pop-medal', [h('span.deed-medal', [h('span.deed-ribbon'), h('span.deed-disc', { html: deedIcon(id, d.icon) })])])
+    : h('span.office-pop-art', { html: honourSVG(kind, id, { size: 120 }) });
+  return [art, h('b', d.name), h('small', d.text)];
+}
+// La fiche se pose au-dessus de la distinction, ou à côté quand le haut de la pièce manque, sans jamais en sortir.
+function placeCard(card, layer, r) {
+  const W = layer.clientWidth, H = layer.clientHeight, pw = card.offsetWidth, ph = card.offsetHeight;
+  let x = r.x + r.w / 2 - pw / 2, y = r.y - ph - 10;
+  if (y < 4) { x = r.x + r.w + 10 + pw <= W - 4 ? r.x + r.w + 10 : r.x - 10 - pw; y = r.y + r.h / 2 - ph / 2; }
+  card.style.left = `${Math.max(4, Math.min(W - pw - 4, x))}px`;
+  card.style.top = `${Math.max(4, Math.min(H - ph - 4, y))}px`;
 }
 
 // Taille du dessin pour un corps de panneau de bw × bh px (interface).
@@ -66,6 +90,8 @@ export function officeRoom(o, plate, juke) {
       ]),
     ]),
     spot,
+    h('div.office-tags'),
+    h('div.office-honours'),
   ]);
   const mount = (body) => {
     const bw = body.clientWidth, bh = body.clientHeight;
@@ -84,6 +110,21 @@ export function officeRoom(o, plate, juke) {
     });
     top.style.height = `${roomH}px`;
     body.style.setProperty('--sheet-min', `${Math.max(0, bh - roomH)}px`);
+    top.querySelector('.office-tags').replaceChildren(...a.plates.map((p) => h(`span.office-tag.${p.look || 'brass'}`, {
+      style: { left: `${g.left + p.x * g.k}px`, top: `${p.y * g.k}px`, height: `${p.h * g.k}px`, fontSize: `${(p.h * g.k * 0.62).toFixed(1)}px` },
+    }, TAGS[p.kind])));
+    const layer = top.querySelector('.office-honours'), card = h('div.office-honour-pop', { 'aria-hidden': 'true' });
+    const hide = () => card.classList.remove('on');
+    layer.replaceChildren(...a.spots.map((p) => {
+      const r = { x: g.left + p.x * g.k, y: p.y * g.k, w: p.w * g.k, h: p.h * g.k };
+      const show = () => {
+        const kids = honourCard(p.kind, p.id);
+        if (!kids) return;
+        card.className = `office-honour-pop ${p.kind} on`; card.replaceChildren(...kids);
+        placeCard(card, layer, r);
+      };
+      return h(`span.office-honour.${p.kind}`, { tabindex: 0, style: { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` }, onpointerenter: show, onpointerleave: hide, onfocus: show, onblur: hide });
+    }), card);
     if (a.juke) {
       Object.assign(spot.style, { left: `${g.left + a.juke.x * g.k}px`, top: `${a.juke.y * g.k}px`, width: `${a.juke.w * g.k}px`, height: `${a.juke.h * g.k}px`, display: '' });
       spot.firstChild.style.backgroundImage = `url(${a.juke.url})`;

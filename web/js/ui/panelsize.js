@@ -1,6 +1,7 @@
 // Largeur du panneau latéral : environ 40 % de l'écran par défaut, et une poignée de laiton sur son bord
 // gauche (le panneau est un tiroir) pour l'élargir ou le rétrécir à la main. La largeur choisie est retenue ;
-// un double-clic sur la poignée revient à la largeur par défaut. Largeurs en px de l'interface (zoom de ui/scale.js).
+// un double-clic sur la poignée revient à la largeur par défaut. Le Bureau (body.room-open) a sa propre largeur,
+// plus grande, pour que sa pièce s'étale : la poignée la règle à part quand il est ouvert. Largeurs en px de l'interface (zoom de ui/scale.js).
 
 import { toLocal, viewport } from './scale.js';
 import { KEYS, read, write, remove } from './storage.js';
@@ -12,12 +13,15 @@ const root = document.documentElement;
 const px = (v) => parseFloat(getComputedStyle(root).getPropertyValue(v)) || 0;
 
 function maxWidth() { return viewport().w - px('--rail-w') - 24 - MAP_MIN; }
-function apply(w) {
-  if (!w) { root.style.removeProperty('--panel-w'); return; }
-  root.style.setProperty('--panel-w', `${Math.round(Math.max(MIN, Math.min(maxWidth(), w)))}px`);
+const room = () => document.body.classList.contains('room-open');
+const SIZES = { panel: ['--panel-w', KEYS.panelWidth], room: ['--panel-room-w', KEYS.panelRoomWidth] };
+function apply(w, which = room() ? 'room' : 'panel') {
+  const v = SIZES[which][0];
+  if (!w) { root.style.removeProperty(v); return; }
+  root.style.setProperty(v, `${Math.round(Math.max(MIN, Math.min(maxWidth(), w)))}px`);
 }
-function load() { return +read(KEYS.panelWidth) || 0; }
-function save(w) { if (w) write(KEYS.panelWidth, Math.round(w)); else remove(KEYS.panelWidth); }
+function load(which) { return +read(SIZES[which][1]) || 0; }
+function save(w, which = room() ? 'room' : 'panel') { const k = SIZES[which][1]; if (w) write(k, Math.round(w)); else remove(k); }
 
 // La poignée se cache pendant que le tiroir sort (elle apparaît quand il est en place).
 let grip = null, token = 0;
@@ -29,7 +33,7 @@ export function gripAfter(done) {
 }
 
 export function initPanelSize(onResize) {
-  apply(load());
+  for (const which of ['panel', 'room']) apply(load(which), which);
   grip = document.createElement('div');
   grip.className = 'panel-grip';
   grip.innerHTML = '<span class="panel-pull"></span>';
@@ -52,14 +56,14 @@ export function initPanelSize(onResize) {
   });
   const end = () => {
     if (!drag) return;
-    if (drag.w) save(px('--panel-w'));
+    if (drag.w) save(px(SIZES[room() ? 'room' : 'panel'][0]));
     drag = null;
     document.body.classList.remove('panel-resizing');
   };
   grip.addEventListener('pointerup', end);
   grip.addEventListener('pointercancel', end);
   grip.addEventListener('dblclick', () => { apply(0); save(0); onResize?.(); });
-  const refit = () => { const w = load(); if (w) apply(w); };
+  const refit = () => { for (const which of ['panel', 'room']) { const w = load(which); if (w) apply(w, which); } };
   window.addEventListener('resize', refit);
   window.addEventListener('uiscale', refit);
 }
