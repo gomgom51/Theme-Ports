@@ -1313,3 +1313,7 @@ export function showScene(app, kind, { title, text = '', content = null, color =
 // Préférence : illustrations des événements (oui par défaut).
 export const scenesOn = () => readFlag(KEYS.scenes, true);
 export const setScenesOn = (on) => writeFlag(KEYS.scenes, on);
+// Préférence : la scène « un concurrent lance un navire » (oui par défaut). Choix du propriétaire : la scène garde une
+// case « ne plus montrer » ; cochée, ces annonces arrivent en une ligne de nouvelles (réglable aussi dans le menu ☰).
+export const rivalScenesOn = () => readFlag(KEYS.rivalScenes, true);
+export const setRivalScenesOn = (on) => writeFlag(KEYS.rivalScenes, on);

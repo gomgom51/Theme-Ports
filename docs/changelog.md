@@ -3,6 +3,34 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.015 (bundle 15)
+
+### New
+
+- **Crew portraits:** the seven crew skills, the captain and the four crew levels now have their own pictures, dark
+  silhouettes doing the job against a dusk sky (the intro's colours). Each one sits in a large slot on the left of its
+  card: skill cards and the captain (Ship → Équipage), the Vieux briscards advice card (Contracts tab) and the crew
+  level cards (Escale tab). Card titles show the name only. No numbers or rules change.
+- **Rival ship scenes can be turned off:** the "a rival launches a ship" scene has a "Ne plus montrer ces scènes"
+  checkbox. Ticked, these announcements arrive as a 📰 news line instead. The ☰ menu line "Navires des concurrents :
+  scène / nouvelle" turns the scene back on. It is a setting of the device, like Illustrations.
+
+### Changed
+
+- **One yard survey reminder:** the important notifications now remind you once, 60 days before a yard survey or a
+  major refit (it used to be 90 and 30 days). The reminder offers selling the ship first and shows its sale value
+  today. The overdue line also ends with "or sell it". The ship sheet's survey line turns orange 30 days before the
+  date. Rivals and ships under standing orders still head for a yard 30 days ahead, as before (`SURVEY.remind`,
+  `SURVEY.sail`).
+
+### Bug fixes
+
+- **A notification could come back as unread when only the unit of its amount changed.** For example, a sale value
+  moving from "998 k$" to "1 M$" would have made the survey reminder look new again.
+  - Cause: the key that remembers read notifications stripped the digits but kept the unit letters (k, M, Md).
+  - Guard: the key now drops money units too (`alertKey` in `ui/alerts.js`), for every notification. After the update,
+    notifications showing an amount may appear unread once in a saved game.
+
 ## v0.014 (bundle 14)
 
 ### New

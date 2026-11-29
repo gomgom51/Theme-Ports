@@ -7,14 +7,15 @@ import { slideTabLine, animationsOn, setAnimationsOn } from './motion.js';
 import { formatDate } from '../sim/util.js';
 import { netWorth } from '../sim/core.js';
 import { saveGame, listSaves, SLOT_LABEL, exportFile } from './save.js';
-import { scenesOn, setScenesOn } from './scenes.js';
+import { scenesOn, setScenesOn, rivalScenesOn, setRivalScenesOn } from './scenes.js';
 import { shipStyle, setShipStyle } from './pixelship.js';
 import { UI_SIZES, uiSize, setUiSize } from './scale.js';
 import { toggleGuide } from './guide.js';
 import { langToggle } from './screens.js';
 
-// Onglets : id, icône (longue-vue = ce que l'on voit à l'écran), nom. Le menu s'ouvre sur le premier.
-const TABS = [['partie', '⚓', 'Partie'], ['affichage', '🔭', 'Affichage'], ['son', '🔊', 'Son'], ['aide', '📖', 'Aide']];
+// Onglets : id, icône, nom. Le menu s'ouvre sur le premier. Affichage : 👁, dessiné en longue-vue dans la police
+// d'icônes (ce que l'on voit à l'écran ; 🔭 est l'équipage confirmé).
+const TABS = [['partie', '⚓', 'Partie'], ['affichage', '👁', 'Affichage'], ['son', '🔊', 'Son'], ['aide', '📖', 'Aide']];
 // Son : volume général, puis musique, ambiance et bruitages (à zéro, la piste est coupée).
 const SOUND_ROWS = [['master', 'Général'], ['music', 'Musique'], ['ambience', 'Ambiance'], ['sfx', 'Bruitages']];
 const YES_NO = [[true, 'oui'], [false, 'non']];
@@ -61,6 +62,8 @@ function panes(app, act) {
       choice('Animations', YES_NO, animationsOn, setAnimationsOn), // ne suit plus le réglage de Windows
       choice('Navires', [['fine', 'Pixels fins'], ['chunky', 'Gros pixels']], shipStyle, setShipStyle),
       choice('Illustrations', YES_NO, scenesOn, setScenesOn),
+      // Un concurrent lance ou achète un navire : petite scène, ou une ligne de nouvelles (case de la scène).
+      choice('Navires des concurrents', [[true, 'scène'], [false, 'nouvelle']], rivalScenesOn, setRivalScenesOn),
     ],
     son: SOUND_ROWS.map(([kind, label]) => volume(app.audio, kind, label)),
     aide: [

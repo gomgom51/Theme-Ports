@@ -8,6 +8,11 @@ contour encre, un aplat, une ombre et un reflet, sur une grille de 64 ; lisible 
 - `icons.mjs` : premiers dessins (boutons latéraux, scores, marchandises, médailles, signes de carte) et les aides
   `shape` (forme + ombre + reflet découpés dedans), `rect`, `circ`, `sparkle`.
 - `more.mjs` : le reste (risques, affaires, personnes, équipement, temps, son).
+- `crew.mjs` : l'équipage à contre-jour (choix du propriétaire, 2026-11-29), autre style voulu : silhouette sombre
+  qui fait son métier sur un disque de ciel en bandes, sans contour encre. Les sept spécialités (🪖 🧹 🛠 🥷 🦺 💬 🧔),
+  le capitaine (🧑) et les quatre niveaux d'équipage (👷 🔭 🧰 👴, groupes dessinés en repère local puis placés par
+  `transform`). Faits pour la case de 44 px à gauche des cartes (`.crew-pic`), pas pour le texte courant.
+- `dusk.mjs` : les couleurs du crépuscule de l'intro (`web/js/ui/intro.js`), pour les dessins à contre-jour.
 - `cps.mjs` : quels émojis chaque dessin remplace. Un dessin sans émoji n'a qu'un point de code privé (U+E000…).
 - `build.mjs` : construit la police et met à jour la `unicode-range` de sa `@font-face` dans `web/css/style.css`.
 - `build_colr.py` : aplatit chaque SVG (picosvg), un calque COLR par aplat, palette CPAL, chaque dessin cadré et

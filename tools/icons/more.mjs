@@ -135,12 +135,6 @@ Object.assign(MORE, {
   parole: () => shape('M10 59V49C5 45 4 39 4 33C4 21 13 12 25 12C36 12 43 20 43 29L47 37Q48 39 45 39H43V44Q43 48 39 48H33V59Z', C.navy, { light: 'M9 33C9 24 14 18 21 16.5C16 21 13 26 13 33Z' }) +
     `<g fill="none" stroke-linecap="round"><path d="M50 26Q54 31 50 36M55 21Q62 31 55 41M60 16Q69 31 60 46" stroke="${K}" stroke-width="5"/>` +
     `<path d="M50 26Q54 31 50 36M55 21Q62 31 55 41M60 16Q69 31 60 46" stroke="${C.brass[1]}" stroke-width="2"/></g>`,
-  capitaine: () => shape(circ(32, 37, 15), SKIN, { shade: 'M33 20H50V56H33Z' }) +
-    shape('M17 37Q16 55 32 57Q48 55 47 37Q44 47 32 47Q20 47 17 37Z', C.white, { shade: 'M33 36H50V60H33Z' }) +
-    `<path d="M26 47Q32 44 38 47" fill="none" stroke="${C.white[0]}" stroke-width="3" stroke-linecap="round"/>` +
-    `<circle cx="26.5" cy="37" r="2" fill="${K}"/><circle cx="37.5" cy="37" r="2" fill="${K}"/>` +
-    shape('M12 22Q11 11 32 9Q53 11 52 22Z', C.white, { shade: 'M34 6H56V24H34Z' }) + shape(rect(15, 21, 34, 6, 1), C.navy, {}) +
-    shape(circ(32, 20, 4), C.brass, { w: 2.2 }) + shape('M16 27H48Q45 32 32 32Q19 32 16 27Z', C.oil, { light: 'M20 28H30V29.4H20Z' }),
   haut_fait: () => shape('M21 5H43L39 31H25Z', C.blue, {}) + `<path d="M28.5 5.5L28 31M35.5 5.5L36 31" stroke="${C.red[1]}" stroke-width="3.6"/><path d="M32 5.5V31" stroke="${C.white[1]}" stroke-width="2.6"/>` +
     `<path d="M21 5H43L39 31H25Z" fill="none" ${S(3)}/>` + shape(rect(23, 29, 18, 5, 1.5), C.brass, { w: 2.4 }) +
     shape(star5(32, 46, 15, 7), C.brass, { shade: 'M32 30L50 40L46 62L32 52Z', light: 'M32 34L29 43L22 44L29 45L32 38Z' }),
@@ -365,8 +359,8 @@ Object.assign(MORE, {
       shape('M3 46H54L62 41L55 58H10Z', C.navy, { shade: 'M0 53H64V64H0Z', light: rect(8, 47.4, 30, 1.6) }) +
       `<path d="M4.5 46.5H54.5L60 43" fill="none" stroke="${C.teal[1]}" stroke-width="2" stroke-linecap="round"/>`;
   },
-  // Longue-vue (menu ☰ → Affichage : ce que l'on voit à l'écran) : tubes de laiton qui coulissent, fût de bois
-  // cerclé de laiton, pare-soleil au bout ; pointée vers le haut, à droite.
+  // Longue-vue (menu ☰ → Affichage, émoji 👁 : ce que l'on voit à l'écran) : tubes de laiton qui coulissent, fût
+  // de bois cerclé de laiton, pare-soleil au bout ; pointée vers le haut, à droite.
   longue_vue: () => rot(-35, 32, 32,
     shape(rect(3, 26.5, 15, 11, 2), C.brass, { shade: rect(0, 32.8, 64, 14), light: rect(5.5, 28.6, 10, 1.8) }) +
     shape(rect(16, 24.5, 18, 15, 2), C.brass, { shade: rect(0, 33.4, 64, 14), light: rect(18.5, 26.8, 13, 2) }) +

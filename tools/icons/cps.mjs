@@ -14,6 +14,8 @@ export const CPS = {
   reparation: ['🔧'], verrou: ['🔒'], transpondeur: ['📡'], satellite: ['🛰'], grappin: ['🪝'], extincteur: ['🧯'], coque: ['🧱'], cache: ['🕳'],
   brise_glace: ['🧊'], desarme: ['💤'], travaux: ['🚧'], aleas: ['🎲'], boussole: ['🧭'], reveil: ['⏰'], sablier: ['⏳'],
   sable_silice: ['🏜'], data_center: ['🖥'], verre_metal: ['🪟'], pales: ['🌬'], hydrogene: ['🫧'], methanol: ['🌱'], vaccins: ['💉'], batteries: ['🔋'],
-  voiles: ['⛵'], electrique: ['⚡'], longue_vue: ['🔭'],
+  voiles: ['⛵'], electrique: ['⚡'], longue_vue: ['👁'],
+  crew_niv0: ['👷'], crew_niv1: ['🔭'], crew_niv2: ['🧰'], crew_niv3: ['👴'],
+  crew_combat: ['🪖'], crew_entretien: ['🧹'], crew_mecanique: ['🛠'], crew_contrebande: ['🥷'], crew_logistique: ['🦺'], crew_negociation: ['💬'], crew_briscard: ['🧔'],
   langue: ['🌐'], generique: ['🎬'], musique: ['🎵'], muet: ['🔇'], son1: ['🔈'], son3: ['🔊'], boucle: ['🔁'], boucle1: ['🔂'], pause: ['⏸'], stop: ['⏹'], suivant: ['⏭'],
 };

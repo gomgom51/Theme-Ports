@@ -34,7 +34,7 @@ import { officeShot, honourSpot } from './ui/officescene.js';
 import { initI18n, getLang, registerGameNames } from './i18n.js';
 import { registerStateShips, watchShipNames, onCityClick } from './ui/shipnames.js';
 import { initPanelSize, gripAfter } from './ui/panelsize.js';
-import { showScene, scenesOn, shipKind } from './ui/scenes.js';
+import { showScene, scenesOn, rivalScenesOn, setRivalScenesOn, shipKind } from './ui/scenes.js';
 import { sceneShipOf } from './ui/sceneship.js';
 import { EVENT_SCENES } from './ui/scenes-world.js';
 import { escortFee } from './sim/ice.js';
@@ -786,9 +786,12 @@ function handleNotes(notes) {
       continue;
     }
     if (n.kind === 'rivalship') {
-      // Un concurrent agrandit sa flotte (navire neuf, ou occasion au plus une fois par mois).
+      // Un concurrent agrandit ou renouvelle sa flotte (navire neuf, ou occasion au plus une fois par mois). La scène a une
+      // case « ne plus montrer » (choix du propriétaire) : cochée, ces annonces deviennent une ligne de nouvelles.
       const rival = app.state.companies[n.rival];
-      if (scenes && rival) playScene('rivalship', { title: n.newbuild ? 'Un concurrent lance un navire neuf' : 'Un concurrent agrandit sa flotte', text: n.text, color: rival.color || n.color, ship: noteShip({ ...n, company: n.rival }) || { type: n.shipType, logo: rival.logo }, variant: shipKind(n.shipType) + (n.newbuild ? '/new' : '') });
+      const mute = h('label.check', { title: 'À réactiver dans le menu ☰ (Navires des concurrents).' }, [
+        h('input', { type: 'checkbox', onchange: (e) => setRivalScenesOn(!e.target.checked) }), ' Ne plus montrer ces scènes (juste une ligne de nouvelles)']);
+      if (scenes && rival && rivalScenesOn()) playScene('rivalship', { title: n.newbuild ? 'Un concurrent lance un navire neuf' : 'Un concurrent agrandit sa flotte', content: [h('p', n.text), mute], color: rival.color || n.color, ship: noteShip({ ...n, company: n.rival }) || { type: n.shipType, logo: rival.logo }, variant: shipKind(n.shipType) + (n.newbuild ? '/new' : '') });
       else toast(`📰 ${n.text}`, { timeout: 9000 });
       continue;
     }
