@@ -158,7 +158,7 @@ function shipDetails(state, ship) {
     h('div.ship-stats', [
       stat('Cargaison', ship.cargo ? [`${GOODS[ship.cargo.good].icon} ${tonnes(ship.cargo.qty)}`, ship.cargo.damage > 0.005 ? ' · ' : null, ship.cargo.damage > 0.005 ? h('span', `avariée ${pct(ship.cargo.damage * 100)}`) : null] : 'Cales vides'),
       stat('Capacité', tonnes(shipDwt(ship))),
-      stat('Âge', `${num1(age)} ans`, h('div.stat-sub', { title: 'Visite du chantier : tous les cinq ans, dans un port à chantier (onglet Escale).' }, refitDue(ship) ? `refonte : ${date(ship.surveyDue, true)}` : `visite : ${date(ship.surveyDue, true)}`)),
+      stat('Âge', `${num1(age)} ans`, h('div.stat-sub', { title: 'Visite du chantier : tous les cinq ans, dans un port à chantier (onglet Escale).' }, refitDue(ship) ? `refonte le ${date(ship.surveyDue, true)}` : `visite le ${date(ship.surveyDue, true)}`)),
       // Génération (course technologique) : l'année de commande d'un navire neuf, à vie ; la garantie du chantier.
       stat('Génération', ship.gen > TECH_START ? String(ship.gen) : 'classique', underWarranty(state, ship) ? h('div.stat-sub', { title: `Réparations gratuites jusqu'au ${date(ship.warrantyUntil, true)}.` }, 'sous garantie') : null),
       stat('Valeur', money(eco.shipValue(state, ship))),
