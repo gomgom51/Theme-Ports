@@ -135,7 +135,8 @@ Top bar (`main.js` `hudGauge`, owner's pick): ★ reputation in large, then one 
 💚 virtue) with a gold tick at its cap (`trustCap` / `virtueCap`), the score (the limiting one in red) and this
 month's change (sum of `company.standingMonth`, drift included). Under them, the reputation sentence (`repQuote`)
 on one line, cut with "…" and shown whole in the hover bubble when cut; a click opens Office → Compagnie. Under
-the cash: what is borrowed (bank debt + cargo loans, split on hover), hidden without debt.
+the cash: what is borrowed (bank debt + cargo loans, split on hover), hidden without debt. The rest of the bar, up to
+the date, is the news line (`ui/newsline.js`, [01](01-architecture.md)).
 
 HUD feedback (`main.js` `standingFloats`): each one-off change (any source except the daily drift
 `STANDING_DRIFT` = clean conduct, forgetting) is queued in `company.standingPings` (humans only) and

@@ -36,6 +36,8 @@
       <span class="hud-switch" aria-hidden="true">⇄</span>
     </button>
     <div id="hud-context" class="hud-context" aria-live="polite"></div>
+    <!-- Fil des nouvelles (ui/newsline.js) : les dernières nouvelles défilent ; survol : pause, clic : le Journal. -->
+    <div id="hud-news" class="hud-news" role="marquee" hidden></div>
     <div class="hud-time">
       <span id="hud-date" class="hud-date"></span>
       <div class="speed" role="group" aria-label="Vitesse du temps">
@@ -64,7 +66,6 @@
     </div>
   </nav>
 
-  <div id="ticker" class="ticker"></div>
   <button type="button" id="standings" class="standings" title="Classement" hidden></button>
   <aside id="panel" class="panel" hidden></aside>
   <div id="toasts" class="toasts" aria-live="polite"></div>

@@ -34,6 +34,7 @@ import { officeShot, honourSpot } from './ui/officescene.js';
 import { initI18n, setLang, getLang, registerGameNames } from './i18n.js';
 import { registerStateShips, watchShipNames, onCityClick } from './ui/shipnames.js';
 import { initPanelSize, gripAfter } from './ui/panelsize.js';
+import { initNewsLine, stepNewsLine } from './ui/newsline.js';
 import { showScene, scenesOn, setScenesOn, rivalScenesOn, setRivalScenesOn, shipKind } from './ui/scenes.js';
 import { sceneShipOf } from './ui/sceneship.js';
 import { shipStyle, setShipStyle } from './ui/pixelship.js';
@@ -534,8 +535,6 @@ function updateHud() {
   }
   const humans = s.companies.filter((x) => x.human);
   $('#hud-company').classList.toggle('switchable', humans.length > 1);
-  const news = s.news[0];
-  $('#ticker').textContent = news ? `${formatDate(news.t, true)} · ${news.text}` : '';
 }
 
 // Informations du navire sélectionné dans la barre du haut : port, plein, réparations.
@@ -752,7 +751,7 @@ function handleNotes(notes) {
     }
     if (n.kind === 'over') { app.speed = 0; unlockEarned(app.state); autoSave(app.state); endScreen(app); app.mode = 'end'; app.audio.setScene('end'); return true; }
     if (n.kind === 'event') {
-      toast(`📰 ${n.text}`, { timeout: 9000 });
+      // Pas de bulle : la nouvelle passe en tête du fil de la barre du haut (ui/newsline.js).
       // Sous l'image : l'événement, puis ce qu'il change pour vous (« Pour vous : … »).
       if (scenes && EVENT_SCENES[n.id]) playScene(EVENT_SCENES[n.id], { title: n.title, text: n.body, content: n.you ? [h('p', n.body), h('p.scene-you', `Pour vous : ${n.you}`)] : null, variant: n.variant, color: companyColor() });
       else if (app.state.settings.autoPause) paused = true;
@@ -791,8 +790,8 @@ function handleNotes(notes) {
       const rival = app.state.companies[n.rival];
       const mute = h('label.check', { title: 'À réactiver dans le menu ☰ (Navires des concurrents).' }, [
         h('input', { type: 'checkbox', onchange: (e) => setRivalScenesOn(!e.target.checked) }), ' Ne plus montrer ces scènes (juste une ligne de nouvelles)']);
+      // Sans la scène : rien de plus, la nouvelle passe dans le fil de la barre du haut (ui/newsline.js).
       if (scenes && rival && rivalScenesOn()) playScene('rivalship', { title: n.newbuild ? 'Un concurrent lance un navire neuf' : 'Un concurrent agrandit sa flotte', content: [h('p', n.text), mute], color: rival.color || n.color, ship: noteShip({ ...n, company: n.rival }) || { type: n.shipType, logo: rival.logo }, variant: shipKind(n.shipType) + (n.newbuild ? '/new' : '') });
-      else toast(`📰 ${n.text}`, { timeout: 9000 });
       continue;
     }
     // Une affaire en or vue sur la fiche d'un navire, puis prise par un concurrent : la concurrence se voit.
@@ -1081,6 +1080,7 @@ function loop(now) {
   timeSounds();
   app.map.frame(app.mode === 'game' && app.speed > 0 ? acc : 0, app.mode === 'game' && app.speed > 0);
   updateHud();
+  stepNewsLine(app, now);
   if (app.mode === 'game') guideTick(app);
   requestAnimationFrame(loop);
 }
@@ -1322,6 +1322,7 @@ applyMotionClass(); // animations coupées par le joueur : CSS aussi (html.no-mo
 let refitting = 0;
 const refitRoom = () => { if (!refitting) refitting = requestAnimationFrame(() => { refitting = 0; panelEl._mount?.(); }); };
 initPanelSize(refitRoom);
+initNewsLine(app); // fil des nouvelles dans la barre du haut
 window.addEventListener('uiscale', refitRoom);
 window.addEventListener('resize', refitRoom);
 window.addEventListener('langchange', () => { app.map.dirty = true; });
