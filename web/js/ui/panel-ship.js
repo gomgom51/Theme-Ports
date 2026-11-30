@@ -876,16 +876,15 @@ function portCallTab(app, ship) {
   }
 
   box.append(h('h3', 'Réparations'));
+  const held = act.heldForRepair(ship);
+  if (held) box.append(h('p.hint', heldRepairText(ship)));
   if (!P.repair) box.append(h('p.muted', `Pas de chantier naval à ${P.name}.`));
-  else if (ship.busyWhat) box.append(h('p.muted', 'Impossible pendant une opération en cours.'));
+  else if (ship.busyWhat && !held) box.append(h('p.muted', 'Impossible pendant une opération en cours.'));
   else {
-    const levels = [70, 85, 100].filter((x) => x > ship.condition + 1 && x <= eco.REPAIR_MAX[P.repair]);
     if (P.repair === 1) box.append(h('p.hint', 'Petit chantier : remise en état limitée à 70 %.'));
-    if (!levels.length) box.append(h('p.muted', 'Le navire est en bon état.'));
-    box.append(h('div.chips', levels.map((lv) => {
-      const rc = eco.repairCost(state, ship, here, lv);
-      return h('button.chip', { onclick: () => app.act(() => act.repair(state, ship.id, lv), { sound: 'pay' }) }, `${lv} % · ${rc.warranty ? 'garantie' : money(rc.cost)} · ${duration(rc.hours)}`);
-    })));
+    const chips = repairChips(app, ship);
+    if (chips.length) box.append(h('div.chips', chips));
+    else if (!held) box.append(h('p.muted', 'Le navire est en bon état.'));
   }
   box.append(...surveySection(app, ship));
   const insp = inspectionThreshold(eco.ageYears(state, ship));
@@ -1006,19 +1005,38 @@ function laidUpTab(app, ship) {
   ]);
 }
 
+// Boutons de réparation au chantier du port (70, 85, 100 %). Retenu par les inspecteurs, ils partent de l'état qu'ils
+// exigent et prolongent la détention (act.repairQuote).
+function repairChips(app, ship) {
+  const { state } = app;
+  const from = act.repairFrom(ship), max = eco.REPAIR_MAX[PORTS[ship.port].repair];
+  return [70, 85, 100].filter((lv) => lv > from + 1 && lv <= max).map((lv) => {
+    const rc = act.repairQuote(state, ship, lv);
+    return h('button.chip', { onclick: () => app.act(() => act.repair(state, ship.id, lv), { sound: 'pay' }) }, `${lv} % · ${rc.warranty ? 'garantie' : money(rc.cost)} · ${duration(rc.hours)}`);
+  });
+}
+// Retenu par les inspecteurs : ce qu'ils exigent est payé et en cours.
+const heldRepairText = (ship) => (ship.repairTo != null ? `Remise en état à ${pct(ship.repairTo)} exigée par les inspecteurs : déjà payée, en cours.`
+  : 'Visite imposée par les inspecteurs : déjà payée, en cours.');
+
 function busyTab(app, ship) {
   const { state, ctx } = app;
   const left = Math.max(0, ship.busyUntil - state.t);
   if (ship.seized) return h('div', [h('p', shipStatusText(state, ctx, ship) + '.'), h('div.chips', [h('button.chip.danger', { onclick: () => seizedDialog(app, ship.id) }, 'Décider')])]);
   const box = h('div', [h('p', `${cap(ship.busyWhat)} : encore ${duration(left)} (fin le ${date(ship.busyUntil, true)}).`)]);
-  if (ship.busyWhat === 'détention') {
-    // Le joueur garde la main : réparer comme l'exigent les inspecteurs, ou vendre le navire en l'état.
-    const refund = ship.detentionCost ? ship.detentionCost * left / Math.max(1, ship.busyUntil - (ship.detentionStart ?? state.t)) : 0;
-    const value = eco.salePrice(state, ship);
-    box.append(h('p.hint', `Remise en état exigée par les inspecteurs, ou vente en l'état : ${money(refund)} de réparations remboursées.`));
-    box.append(h('div.chips', [h('button.chip.danger', { disabled: !!ship.cargo, onclick: async () => {
-      if (await confirmBox(`Vendre le ${ship.name} en l'état ?`, `Le courtier en offre ${money(value)}, plus ${money(refund)} de réparations remboursées.`, 'Vendre')) app.act(() => act.sellShip(state, ctx, ship.id), { close: true });
-    } }, `Vendre en l'état · ${money(value + refund)}`)]));
+  if (act.heldForRepair(ship)) {
+    // Le joueur garde la main : les travaux exigés sont en cours, il peut en demander plus ou vendre le navire en l'état.
+    const chips = repairChips(app, ship), detained = ship.busyWhat === 'détention';
+    const then = chips.length ? (detained ? 'Réparer plus haut, ou vendre en l\'état :' : 'Réparer plus haut :') : detained ? 'Vous pouvez aussi le vendre en l\'état.' : null;
+    box.append(h('p.hint', [h('span', heldRepairText(ship)), then ? ' ' : null, then ? h('span', then) : null]));
+    if (detained) {
+      const refund = ship.detentionCost ? ship.detentionCost * left / Math.max(1, ship.busyUntil - (ship.detentionStart ?? state.t)) : 0;
+      const value = eco.salePrice(state, ship);
+      chips.push(h('button.chip.danger', { disabled: !!ship.cargo, onclick: async () => {
+        if (await confirmBox(`Vendre le ${ship.name} en l'état ?`, `Le courtier en offre ${money(value)}, plus ${money(refund)} de réparations remboursées.`, 'Vendre')) app.act(() => act.sellShip(state, ctx, ship.id), { close: true });
+      } }, `Vendre en l'état · ${money(value + refund)}`));
+    }
+    if (chips.length) box.append(h('div.chips', chips));
   }
   if (ship.busyWhat === 'retenue') {
     box.append(h('p.hint', `Les autorités de ${portName(ship.port)} retiennent le ${ship.name} sur un prétexte. Un avocat peut obtenir sa libération sous 24 heures.`));

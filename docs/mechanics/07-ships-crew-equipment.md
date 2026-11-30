@@ -201,7 +201,7 @@ report.
 ## Selling, lay-up, reactivation
 
 - Sell in port or laid up: `salePrice` = `shipValue × 0.95` minus any new-build aid still owed. A **detained** ship can be sold on the spot (unused
-  share of the forced repair refunded) — rule 2.
+  share of the forced repair refunded, extra repairs ordered during the detention included) — rule 2.
 - Lay up (empty holds): status `laidup`, crew × 0.2, opex × 0.3, no insurance change.
 - Reactivate: `20 000 + 3 × opex`, 48 h `réarmement`.
 
@@ -211,6 +211,8 @@ Condition 0–100 falls at sea (`wearPerHour`, storms ≥ force 9, incidents, sa
 incidents (`wearRisk`), sinking, speed below 50 %, inspections (threshold 55, or 62 if > 20 y),
 insurance void below `SEAWORTHY` 40 at departure, value. Repair at a yard (`repairCost`, see [04](04-economy-market.md));
 free during a new ship's first year (warranty), and ships of 2033 or later repair themselves up to 95 % (nanomachines).
+A ship held by port-state inspectors can be repaired above their forced target without waiting for release
+(`repairQuote`, see [09](09-sea-risks.md)).
 Thresholds have one definition each in `sim/incidents.js`: `inspectionThreshold`, `SLOW_BELOW` 50, `STORM_SINK_BELOW` 22
 (and `SEAWORTHY` from `insurance.js`).
 
