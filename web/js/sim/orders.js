@@ -27,6 +27,7 @@ import { grudgeAt } from './dark.js';
 import { papersActive, papersRisk } from './shady.js';
 import { isPolluting } from './pollution.js';
 import { imageFactor } from './clients.js';
+import { winterPayK } from './home.js';
 import { quoteSellAt, buyableStock } from './trade.js';
 import { jobOptions, bestOutlet, carryCargo, tripCost } from './ai.js';
 import { shipDwt, tankOf } from './tech.js';
@@ -255,7 +256,7 @@ function lineStep(state, ctx, ship, o, call) {
     const loadH = eco.handlingHours(here, c.hold, c.qty, ship.type) + eco.handlingHours(other, c.hold, c.qty, ship.type);
     const trip = tripCost(state, ctx, ship, other, loadH);
     if (!trip || state.t + (trip.days + 1) * D > c.deadline) continue;
-    const pay = c.pay * payCut(state, company.id, c.from) * imageFactor(company, c.client);
+    const pay = c.pay * payCut(state, company.id, c.from) * imageFactor(company, c.client) * winterPayK(company, c);
     options.push({ kind: 'contract', c, profit: pay - trip.cost });
   }
   if (o.trade && o.trade.at === here) {

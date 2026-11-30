@@ -1,5 +1,5 @@
 // Fiche d'un navire : contrats, négoce, escale, départ, voyage en cours, journal.
-import { familyDiscount, familyBlocked } from '../sim/home.js';
+import { familyDiscount, familyBlocked, winterPayK, gradeBonus, seaLearnK, greenVirtueK } from '../sim/home.js';
 import { eggFor } from '../data/eggs.js';
 import { searchText } from './panels.js';
 import { PORTS, PORT_IDS } from '../data/ports.js';
@@ -10,7 +10,7 @@ import { GOODS, HOLDS, USEFUL_GOODS, OIL_GOODS, isCleanGood } from '../data/good
 import * as eco from '../sim/economy.js';
 import * as act from '../sim/actions.js';
 import { shipById, contractById, portName, creditLimit, interestRate, loanOwedAt } from '../sim/core.js';
-import { quoteSellAt, tenderRoom, lenderTerms, FINANCE, financedShare, loanRoom, lotAt, lotRoom, buyableStock, DUBIOUS, dubiousAt, dubiousStory, dubiousRisk } from '../sim/trade.js';
+import { quoteSellAt, tenderRoom, tenderSeen, lenderTerms, FINANCE, financedShare, loanRoom, lotAt, lotRoom, buyableStock, DUBIOUS, dubiousAt, dubiousStory, dubiousRisk } from '../sim/trade.js';
 import { weatherAt } from '../sim/events.js';
 import { pointAlong } from '../sim/routing.js';
 import { CANAL_NAMES } from '../sim/context.js';
@@ -338,7 +338,7 @@ function contractsBase(app, ship) {
       est = tripEstimate(app, ship, c.to, T.speed, c.qty, c.hold);
       if (est.error) est = { ...est, why: est.error };
     }
-    const profit = est && !est.why ? c.pay * imageFactor(state.companies[ship.owner], c.client) - est.cost : null;
+    const profit = est && !est.why ? c.pay * imageFactor(state.companies[ship.owner], c.client) * winterPayK(state.companies[ship.owner], c) - est.cost : null;
     const lateRisk = est && !est.why && state.t + est.totalDays * 24 > c.deadline;
     return { c, why: why || est?.why, est, profit, perDay: profit != null ? profit / Math.max(1, est.totalDays) : -Infinity, lateRisk };
   }).sort((a, b) => (!!a.why - !!b.why) || b.perDay - a.perDay);
@@ -353,7 +353,7 @@ function contractsBase(app, ship) {
     const blink = c.golden ? goldenFirstSight(app, ship, c) : null;
     return h('div.card.contract', { class: (why ? 'disabled ' : '') + (c.golden ? 'golden' : '') + (blink ? ' blink' : ''), style: blink, onmouseenter: () => app.hoverRoute(routeOf()), onmouseleave: () => app.hoverRoute(null) }, [
       h('div.card-main', [
-        h('div.card-title', [h('span.good-icon', G.icon), `${G.name} — ${tonnes(c.qty)}`, c.golden ? h('span.tag.gold', { title: `Rare : un chargeur pressé paie bien plus que d'habitude. L'offre expire le ${date(c.expires, true)}.` }, '★ affaire en or') : null, c.express ? h('span.tag.warn', { title: `Express : navire de ${num1(c.minSpeed)} nœuds au moins, livraison avant le ${date(c.deadline, true)}, sans marge (prise tard, il faudra forcer l'allure).` }, '⏰ express') : null, c.urgent ? h('span.tag.warn', 'urgent') : null, c.regional ? h('span.tag', 'cabotage') : null, c.future ? h('span.tag.good', { title: `Contrat d'avenir : réservé aux navires neufs de ${c.minGen} ou plus récents. Fret mieux payé ; livré à l'heure, il relève la confiance des chargeurs.` }, `avenir ${c.minGen}`) : null, c.minSpeed ? h('span.tag', `≥ ${num1(c.minSpeed)} nœuds`) : null, G.perishable ? h('span.tag.warn', { title: 'Chaque jour de retard en gâte 4 %.' }, 'périssable') : null, c.embargo ? h('span.tag.warn', { title: 'Pays sous embargo : fret bien payé, mais le navire sera marqué un an (amendes possibles dans les pays qui appliquent les sanctions).' }, '⚖ embargo') : null, (G.pollution || 0) >= 0.2 ? h('span.tag.warn', { title: 'En cas de naufrage ou d\'échouement, risque de marée noire (coût de nettoyage, couvert par l\'assurance si le navire est en état).' }, '☣ polluant') : null, c.minRep >= 40 ? h('span.tag', { title: `Le chargeur exige une confiance de ${c.minRep}.` }, 'contrat premium') : null, imageTag(company, c.client), OIL_GOODS.includes(c.good) ? h('span.tag.warn', { title: 'Pétrole : chaque départ chargé coûte un peu de vertu (l\'image d\'un transporteur de pétrole).' }, '💚 vertu −') : null, USEFUL_GOODS.includes(c.good) || (c.golden && isCleanGood(c.good)) ? h('span.tag.good', { title: c.golden && isCleanGood(c.good) ? 'Affaire en or sur une marchandise ni fossile ni polluante : livrée à l\'heure, elle rapporte aussi de la vertu.' : 'Marchandise utile (céréales, café et cacao, fruits et viandes, bois, vaccins) : livrée à l\'heure, elle rapporte aussi un peu de vertu.' }, '💚 vertu') : null, reserved ? h('span.tag.good', { title: reservedTip(c) }, 'réservé pour vous') : null, c.ice ? h('span.tag.warn', { title: 'Fin de saison : livrable seulement par un navire de classe glace (fret mieux payé).' }, '🧊 classe glace') : null, c.charity ? h('span.tag.good', { title: 'Aide d\'urgence : payée à prix coûtant partiel (vous perdrez de l\'argent), mais elle rend de la vertu.' }, '❤ aide d\'urgence') : null, hostileTag(state, ship.owner, c.to), ...attackTags(state, ship.owner, c)]),
+        h('div.card-title', [h('span.good-icon', G.icon), `${G.name} — ${tonnes(c.qty)}`, c.golden ? h('span.tag.gold', { title: `Rare : un chargeur pressé paie bien plus que d'habitude. L'offre expire le ${date(c.expires, true)}.` }, '★ affaire en or') : null, c.express ? h('span.tag.warn', { title: `Express : navire de ${num1(c.minSpeed)} nœuds au moins, livraison avant le ${date(c.deadline, true)}, sans marge (prise tard, il faudra forcer l'allure).` }, '⏰ express') : null, c.urgent ? h('span.tag.warn', 'urgent') : null, c.regional ? h('span.tag', 'cabotage') : null, c.future ? h('span.tag.good', { title: `Contrat d'avenir : réservé aux navires neufs de ${c.minGen} ou plus récents. Fret mieux payé ; livré à l'heure, il relève la confiance des chargeurs.` }, `avenir ${c.minGen}`) : null, c.minSpeed ? h('span.tag', `≥ ${num1(c.minSpeed)} nœuds`) : null, G.perishable ? h('span.tag.warn', { title: 'Chaque jour de retard en gâte 4 %.' }, 'périssable') : null, c.embargo ? h('span.tag.warn', { title: 'Pays sous embargo : fret bien payé, mais le navire sera marqué un an (amendes possibles dans les pays qui appliquent les sanctions).' }, '⚖ embargo') : null, (G.pollution || 0) >= 0.2 ? h('span.tag.warn', { title: 'En cas de naufrage ou d\'échouement, risque de marée noire (coût de nettoyage, couvert par l\'assurance si le navire est en état).' }, '☣ polluant') : null, c.minRep >= 40 ? h('span.tag', { title: `Le chargeur exige une confiance de ${c.minRep}.` }, 'contrat premium') : null, imageTag(company, c.client), winterTag(company, c), OIL_GOODS.includes(c.good) ? h('span.tag.warn', { title: 'Pétrole : chaque départ chargé coûte un peu de vertu (l\'image d\'un transporteur de pétrole).' }, '💚 vertu −') : null, USEFUL_GOODS.includes(c.good) || (c.golden && isCleanGood(c.good)) ? h('span.tag.good', { title: c.golden && isCleanGood(c.good) ? 'Affaire en or sur une marchandise ni fossile ni polluante : livrée à l\'heure, elle rapporte aussi de la vertu.' : 'Marchandise utile (céréales, café et cacao, fruits et viandes, bois, vaccins) : livrée à l\'heure, elle rapporte aussi un peu de vertu.' }, '💚 vertu') : null, greenTag(company, c), reserved ? h('span.tag.good', { title: reservedTip(c) }, 'réservé pour vous') : null, c.ice ? h('span.tag.warn', { title: 'Fin de saison : livrable seulement par un navire de classe glace (fret mieux payé).' }, '🧊 classe glace') : null, c.charity ? h('span.tag.good', { title: 'Aide d\'urgence : payée à prix coûtant partiel (vous perdrez de l\'argent), mais elle rend de la vertu.' }, '❤ aide d\'urgence') : null, hostileTag(state, ship.owner, c.to), ...attackTags(state, ship.owner, c)]),
         routeChip(c.to, { eta: est && !est.why ? state.t + est.totalDays * 24 : null, estimate: true, deadline: c.deadline, late: lateRisk }),
         h('div.card-sub.muted', `${num(c.nm)} milles · délai ${days(daysLeft)}`),
         ...(isSeasonal(c.to) || est?.canals?.includes('nsr') ? iceLines(state, ship, c.to, est && !est.why ? est : null) : []),
@@ -371,7 +371,7 @@ function contractsBase(app, ship) {
         ]),
       ]),
       h('div.card-side', [
-        h('div.price', money(c.pay * payCut(state, ship.owner, c.from) * imageFactor(company, c.client))),
+        h('div.price', money(c.pay * payCut(state, ship.owner, c.from) * imageFactor(company, c.client) * winterPayK(company, c))),
         why ? null : h('button.btn.primary.small', { 'data-guide': 'accept', onclick: async () => {
           if (c.embargo && !(await embargoOk(app, ship, isEmbargoed(c.from) ? c.from : c.to, c.pay))) return;
           const r = app.act(() => act.acceptContract(state, ctx, ship.id, c.id, { speed: T.speed, autoRefuel: true }), { sound: 'crates' });
@@ -403,7 +403,7 @@ function tradeTab(app, ship) {
     const loan = ship.cargo.loan;
     box.append(h('div.card.highlight', [
       h('div.card-main', [
-        h('div.card-title', [h('span.good-icon', G.icon), `${G.name} — ${tonnes(ship.cargo.qty)} à bord`]),
+        h('div.card-title', [h('span.good-icon', G.icon), `${G.name} — ${tonnes(ship.cargo.qty)} à bord`, ship.cargo.grade ? gradeTag(G, ship.cargo.grade) : null]),
         ship.cargo.damage > 0.005 ? h('div.card-why', `${pct(ship.cargo.damage * 100)} de la cargaison est perdue ou avariée : elle se vendra d'autant moins.`) : null,
         dub ? dubiousCargoLine(ship, dub) : null,
         // Prix d'achat, prix de vente ici et résultat, côte à côte.
@@ -490,10 +490,10 @@ function tradeTab(app, ship) {
       dests.push({ p, net: sell - buy - est.cost, unit: fq.avg, est, qty, tender: fq.tender });
     }
     dests.sort((a, b) => b.net - a.net);
-    const tender = (state.tenders || []).find((t) => t.good === g && t.left > 0 && t.until > state.t);
+    const tender = (state.tenders || []).find((t) => t.good === g && t.left > 0 && t.until > state.t && tenderSeen(state, t, company));
     box.append(h('div.card', [
       h('div.card-main', [
-        h('div.card-title', [h('span.good-icon', G.icon), G.name, h('span.price-inline', `${money(unit)}/t`), fd ? h('span.tag.good', { title: 'Famille d\'abord : vos achats de marchandises coûtent 5 % de moins à votre port d\'attache.' }, '♥ −5 % chez vous') : null, OIL_GOODS.includes(g) ? h('span.tag.warn', { title: 'Pétrole : chaque départ chargé coûte un peu de vertu (l\'image d\'un transporteur de pétrole).' }, '💚 vertu −') : null]),
+        h('div.card-title', [h('span.good-icon', G.icon), G.name, h('span.price-inline', `${money(unit)}/t`), fd ? h('span.tag.good', { title: 'Famille d\'abord : vos achats de marchandises coûtent 5 % de moins à votre port d\'attache.' }, '♥ −5 % chez vous') : null, gradeBonus(company, here, g) ? gradeTag(G, gradeBonus(company, here, g)) : null, OIL_GOODS.includes(g) ? h('span.tag.warn', { title: 'Pétrole : chaque départ chargé coûte un peu de vertu (l\'image d\'un transporteur de pétrole).' }, '💚 vertu −') : null]),
         h('div.card-sub', `Stock disponible : ${tonnes(stock)} · cours mondial ${money(G.price * state.market.world[g])}/t`),
         tender ? h('div.card-sub', [h('span.tag.good', '📣 appel d\'offres'), ` ${portName(tender.port)} achète à ${money(tender.unit)}/t jusqu'au ${date(tender.until, true)} (${tonnes(tenderRoom(tender, ship.id))} encore libres).`]) : null,
         lot ? h('div.card-sub', [h('span.tag.good', '💰 lot soldé'), ` ${tonnes(lot.left)} à ${money(lot.unit)}/t jusqu'au ${date(lot.until, true)}, achetées en premier (le reste au cours).`]) : null,
@@ -787,6 +787,7 @@ function crewSkillsTab(app, ship) {
   const prev = [0, ...crew.XP_STEPS].filter((x) => x <= xp).pop();
   box.append(h('p.hint', [
     ship.crew ? `L'équipage apprend en mer, d'autant plus vite qu'il est expérimenté (${CREW_LEVELS[ship.crew].name}). ` : 'L\'équipage apprend en mer. ',
+    seaLearnK(state.companies[ship.owner]) > 1 ? `Nation de marins : vos équipages apprennent ${Math.round((seaLearnK(state.companies[ship.owner]) - 1) * 100)} % plus vite. ` : '',
     `À chaque palier, choisissez une spécialité : ${crew.MAX_RANK} niveaux au plus par spécialité, ${crew.XP_STEPS.length} points en tout. L'équipage reste avec le navire (on change son niveau au port, onglet Escale).`,
   ]));
   box.append(captainCard(app, ship));
@@ -1047,6 +1048,24 @@ function imageTag(company, clientId) {
   const k = imageFactor(company, clientId), d = Math.round((k - 1) * 100);
   const title = `${CLIENTS[clientId].name} soigne son image : son fret suit votre vertu, de −${Math.round(IMAGE_PAY.down * 100)} % à vertu 0 à +${Math.round(IMAGE_PAY.up * 100)} % à vertu 100. Compris dans le prix affiché, fixé à la signature.`;
   return h('span.tag', { class: d > 0 ? 'good' : d < 0 ? 'warn' : '', title }, d ? `💚 image ${d > 0 ? '+' : '−'}${Math.abs(d)} %` : '💚 image');
+}
+
+// Premier choix (port d'attache) : la marchandise phare achetée chez soi se revend plus cher, partout.
+function gradeTag(G, k) {
+  return h('span.tag.home-tag.pk-grade', { title: `Premier choix (${G.name}) : acheté à votre port d'attache, le producteur vous garde le meilleur. Revendu ${Math.round(k * 100)} % plus cher, au marché comme aux appels d'offres (compris dans les estimations).` }, `${G.icon} premier choix +${Math.round(k * 100)} %`);
+}
+
+// Ville verte (port d'attache) : marchandise utile depuis ou vers chez soi, plus de vertu à la livraison.
+function greenTag(company, c) {
+  const k = USEFUL_GOODS.includes(c.good) ? greenVirtueK(company, c) : 1;
+  return k > 1 ? h('span.tag.home-tag.pk-green', { title: `Ville verte : une marchandise utile livrée à l'heure depuis ou vers votre port d'attache rapporte ${k} fois plus de vertu.` }, `🌿 vertu × ${k}`) : null;
+}
+
+// Port d'hiver : contrat depuis ou vers un port d'hiver mieux payé (déjà compris dans le prix affiché).
+function winterTag(company, c) {
+  const k = winterPayK(company, c);
+  if (k === 1) return null;
+  return h('span.tag.good', { title: `Avantage de votre port d'hiver : les contrats depuis ou vers un port d'hiver vous paient ${Math.round((winterPayK(company, { ...c, ice: false }) - 1) * 100)} % de plus${c.ice ? ', sans cumul avec la prime de fin de saison (la plus forte des deux)' : ''}. Compris dans le prix affiché, fixé à la signature.` }, `❄ port d'hiver +${Math.round((k - 1) * 100)} %`);
 }
 
 // ---------- Appareiller ----------

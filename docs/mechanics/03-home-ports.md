@@ -1,7 +1,12 @@
 # 03 · Home ports, flags and perks
 
 Files: `web/js/sim/home.js` (`HOME`, `START_PORT`, perk functions), `actions.relocate`,
-`game.newGame`, `ui/homebonus.js` (perk label/box), `ui/screens.js` (picker).
+`game.newGame`, `ui/homebonus.js` (perk label/box, chip colours `.home-tag.pk-*` in `style.css`), `ui/screens.js`
+(picker), Office → Compagnie chip and relocation list (`KIND_CHIP` in `ui/panels.js`).
+
+**Every port has exactly one perk** (port review, owner's rules 2026-11-30): a perk hints at a strategy, gives the home
+port some flavour and balances the map (ports weak on paper get the big version). One perk per port, nothing stacks,
+home company only: a perk follows the head office (`perkHome(company, kind)` reads `company.homePort`).
 
 ## Home port = flag
 
@@ -18,12 +23,26 @@ restriction (an embargoed home port can be chosen; the AI cannot pick a seasonal
 `portKind(port)` checks in this order (first match wins):
 1. `'ombre'` — embargoed flag **and** in `SHADY_PORTS` → bandar_abbas, puerto_la_cruz, novorossiysk, nampo
 2. `'place'` — `HOME.hubs` → rotterdam, dubai, singapour, shanghai, new_york, houston, los_angeles, hong_kong (the 8 size-5 ports)
-3. `'hiver'` — `HOME.winter` → murmansk, valdez, ust_luga, gdansk, hambourg, sabetta, prudhoe_bay, nome, churchill
-4. `'famille'` — `HOME.family` → buenos_aires, luanda, lagos, cartagena, veracruz, arzew, durban, richards_bay, djibouti
+3. `'choix'` — keys of `HOME.grade` (grade-A goods, 10 ports)
+4. `'hiver'` — `HOME.winter` → murmansk, valdez, ust_luga, sabetta, prudhoe_bay, nome, churchill
+5. `'famille'` — `HOME.family` → buenos_aires, luanda, lagos, cartagena, veracruz, arzew, durban, richards_bay, djibouti
+6. `'mafia'` — `HOME.mafia` → es_sider, manille, tema, chittagong, mombasa, abidjan, karachi, colon, alexandrie, marseille
+7. `'marins'` — `HOME.sea` → vladivostok, jakarta, constanta, piree, mumbai
+8. `'oreille'` — `HOME.tender` → algesiras, port_klang, genes, djeddah, hambourg
+9. `'chantier'` — `HOME.yard` → ras_laffan, haifa, yokohama, busan, gdansk
+10. `'verte'` — `HOME.green` → auckland, vancouver, sydney
+
+(4 + 8 + 10 + 7 + 9 + 10 + 5 + 5 + 5 + 3 = 66.) Kinds 6 to 10 come from `KIND_LISTS`.
+
+**Big version** (`HOME.big`, `bigPerk(port)`, `perkVal([standard, big], port)`): the weakest ports on paper (flag, port
+size, trade, location) get the stronger value of their perk: auckland, port_hedland, valparaiso, vladivostok,
+vancouver, tubarao, es_sider, sydney, manille, tema, chittagong, mombasa (the 12 weakest of the 36 new ones) and
+prudhoe_bay, nome, valdez, sabetta, churchill (the 5 weakest winter ports).
 
 `homeKind(port)` = `portKind` unless `HOME.off` (test switch; AI leanings still follow `portKind`).
-Overlaps resolved by order: hambourg is a winter port (not a hub, it is size 4); murmansk/ust_luga/
-sabetta are winter even though embargoed (not shady, so not "ombre").
+Overlaps resolved by order: murmansk/ust_luga/sabetta are winter even though embargoed (not shady, so not "ombre").
+Hamburg and Gdańsk left the winter ports in the port review (owner's call: they did not fit): Hamburg is a tender
+insider, Gdańsk a national yard.
 
 ### 1. Shadow port (`ombre`) — toward the shadow-fleet victory
 
@@ -52,7 +71,13 @@ Handicaps kept: low starting trust/virtue (ratings 5–25), expensive bank, trad
 ### 3. Winter port (`hiver`)
 
 - `winterKit(company, ship)`: every ship bought (used or new build) gets the `glace` (ice class)
-  equipment for free (`buyUsedShip`, `deliverOrder`).
+  equipment for free (`buyUsedShip`, `deliverOrder`). Ice class has no fuel malus any more (owner's call, for
+  everyone).
+- **Arctic premium** (`winterPayK(company, c)`, `HOME.winterPay` [0.3, 0.5]): a contract from or to any winter port
+  pays the home company +30 % (+50 % in the big version: prudhoe_bay, nome, valdez, sabetta, churchill). Applied at
+  signing in `acceptContract` (`c.pay`, `c.winterK`) and in every estimate (ship sheet, `intel.js`, standing orders,
+  AI). It does not stack with the ×`ICE.iceContract` end-of-season premium of an ice contract: the higher wins.
+  Shown on the contract card ("❄ port d'hiver +N %").
 - Seasonal home ports (sabetta, prudhoe_bay, nome, churchill), frozen at the January start, put the
   first ships and contracts at `START_PORT`: sabetta→murmansk, prudhoe_bay→valdez, nome→valdez,
   churchill→new_york. The AI never starts there.
@@ -66,6 +91,50 @@ Handicaps kept: low starting trust/virtue (ratings 5–25), expensive bank, trad
   into `state.familyRival[homeCompanyId]`) gets no contract (`checkContract`) and cannot prospect
   there or receive leads there (`prospect.js`). Shown on its screens.
 - `familyDiscount`: goods bought at home cost 5 % less (`quoteBuy`).
+
+### 5. Grade-A goods (`choix`) — toward trading
+
+- `gradeBonus(company, port, good)`: a flagship good of the home port (`HOME.grade[port]`), bought there by the home
+  company, sells for +10 % (+15 % big) anywhere, on the market and to city tenders. Carried on the cargo
+  (`cargo.grade`, set in `buyCargo`; a top-up keeps it only if the cargo already had it) and counted in `quoteSale`,
+  `quoteSellAt` and the outlet estimates (`intel.bestSources/bestOutlets`). Tag "<icon> premier choix +N %" on the buy
+  card and the cargo card.
+
+### 6. La Mafia (`mafia`) — toward embargo trade
+
+- `mafiaPapers(company, port)`: rewritten papers ([11](11-grey-black-trade.md), `shady.papersQuote`) bought at home are
+  never traced (`papers.home`, `papersRisk` returns null), at full price, or half price in the big version
+  (`HOME.mafiaPapers` [1, 0.5]). Every other papers rule stays (a new embargo trade drops them). The French name is
+  always « la Mafia » (English: the underworld).
+
+### 7. Seafaring nation (`marins`)
+
+- `seaLearnK(company)`: crews learn `HOME.seaLearn` [+25 %, +50 % big] faster at sea (`crew.learnRate(ship, k)`,
+  `gainXp(ship, hours, k)` from `game.sailHour`), so specialities and standing orders come sooner. Shown on the crew
+  tab. Chip icon 👨: the old smooth captain face (white cap, beard), its own glyph (`capitaine_face` in
+  `tools/icons/more.mjs`); the crew cards keep the backlit 🧑 captain.
+
+### 8. Tender insider (`oreille`)
+
+- `tenderLead(company)`: `HOME.tenderDays` [3, 5] days. Every tender gets a public date `t.pub = t0 + the largest lead`;
+  before it, only companies whose lead covers the gap see it (`tenderSeen(state, t, company)`, private note
+  "L'oreille des villes, avant tout le monde…", card tag "📣 avant tout le monde, public le …"); the news and
+  everyone else's note come at `pub` (`announceTender`, `t.announced`). Rivals' commitment notes also wait for `pub`.
+  Hidden tenders are skipped by `tenderAt`/`tenderShare` for companies that cannot see them (no tender price when
+  selling into one you could not know about).
+
+### 9. National yard (`chantier`)
+
+- `nationalYard(company)` → `actions.yardsFor(company)` adds the home port to `YARDS` (a yard opens there at list
+  price, `HOME.yardNew`, if there was none), delivered `HOME.yardSooner` [25 %, 40 % big] sooner, with a
+  `HOME.yardWarranty` (730-day) warranty instead of `WARRANTY_DAYS` (order fields `yardK`, `warranty`). Default yard
+  in the New tab (`homeYard`), 🏗 chip there; the AI orders at home too.
+
+### 10. Green city (`verte`) — toward "La plus respectée"
+
+- `greenVirtueK(company, c)`: a useful-goods contract (`USEFUL_GOODS`) from or to the home port, delivered on time,
+  earns `HOME.greenVirtue` [×2, ×3 big] the usual virtue (`deliverContract`). Tag "🌿 vertu × N" on the contract card.
+- AI leanings also follow these two perks (`game.newGame`): green city → `vertueux`, national yard → `batisseur`.
 
 ## Shadow lender (embargoed home countries)
 
@@ -81,15 +150,8 @@ Files: `SHADOW_LENDER` in `core.js` (`rate 0.08, quota 2, days 180`), `setLender
 - Alert 45 days ahead (important notifications). The `ombre` AI opts in automatically.
 - Leaving an embargoed home removes the lender.
 
-## Ports with no perk (36 of 66)
-
-le_havre, marseille, piree, alexandrie, djeddah, ras_tanura, mumbai, busan, yokohama,
-port_hedland, sydney, abidjan, santos, colon, vancouver, ras_laffan, tubarao, genes, algesiras,
-mersin, constanta, mombasa, tema, karachi, colombo, port_klang, jakarta, manille, ho_chi_minh,
-auckland, valparaiso, vladivostok, chittagong, jorf_lasfar, haifa, es_sider.
-
-(Open design topic in project memory: whether to give these a rule. Note vladivostok is embargoed
-but not shady, so it gets the embargo handicaps and the shadow lender but no shadow perk.)
+Note: vladivostok is embargoed but not shady, so it keeps the embargo handicaps and the shadow lender, with the
+seafaring perk (big version).
 
 ## Interactions to keep in mind
 

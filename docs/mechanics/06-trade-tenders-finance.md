@@ -22,6 +22,7 @@ port handles it; holds empty or same good (top-up, not on a financed cargo). Qty
 dwt and `buyableStock` (market stock plus an open bargain lot). Price (`quoteBuy`): the bargain-lot part
 first, at the lot's fixed price and outside the market (no price impact, no stock taken), then the rest at
 `quoteTrade(buy)` (market impact included) × (1 − family discount 5 % at a family home); plus handling cost.
+A grade-A home good ([03](03-home-ports.md)) is marked `cargo.grade` and sells for that much more anywhere.
 Effects: `applyTrade` on the market part (price up, stock down), `takeLot` on the lot part, cash out
 (`achats`), cargo `{good, qty, hold, cost, boughtAt, loan}`, embargo taint (port, and lender port if
 embargoed), loading time.
@@ -29,7 +30,7 @@ embargoed), loading time.
 ## Selling (`quoteSale` → `sellCargo`)
 
 Sound quantity = qty × (1 − damage). If the port has an open **tender** for that good, the tender
-part (`tenderShare`) is paid at the tender price, the rest at market (`quoteTrade(sell)`). Old
+part (`tenderShare`) is paid at the tender price, the rest at market (`quoteTrade(sell)`), the whole × (1 + `cargo.grade`). Old
 saves: guaranteed floor. Net = total − handling. Loan repaid from the proceeds (interest, plus 4 %
 fee if sold elsewhere than the promised destination). Effects: `applyTrade`, cash (`negoce`),
 tender delivery (trust + clean-goods virtue), loan settled (lender track record +1 if no fee),
@@ -56,6 +57,8 @@ column (owner's call: the column is the news of the world).
   (`opportunity`: tenders, lots, auction and prospecting leads share one sound, not the bell; `sons/opportunite.mp3`,
   cello plucks, 1.7 s cut from the author's Suno clip and levelled to the bell; the bell if that file is missing) and rivals' commitment toasts only reach a company with a ship that can carry the good into that port
   (`tenderServable`, `ui/opps.js`).
+- **Public date** (`t.pub`, tender insider perk in [03](03-home-ports.md)): the news and the card come at
+  `t0 + max(HOME.tenderDays)`; a tender insider sees it `tenderLead` days earlier (`tenderSeen`, `tenderAt(…, company)`).
 - **First come, first served**: deliveries reduce `left`. A ship **commits** as soon as its
   departure toward the tender port with that good is decided (even queued behind loading:
   `commitOnDeparture` in `depart` and `launch`), announced with its ETA. `tenderRoom(t, shipId)` =

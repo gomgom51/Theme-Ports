@@ -5,9 +5,18 @@
 //   restent : réputation de départ basse, crédit cher, et commercer chez soi marque le navire.
 // - Place financière (grand port) : vers « Seul maître à bord ». Banquiers et avocats sur place :
 //   un rachat coûte moins cher quand on a la confiance des marchés (0 % à 50, jusqu'à 25 % à 100).
-// - Port d'hiver (près des glaces) : chaque navire acheté est livré avec la classe glace, gratuite.
-//   Les ports saisonniers en font partie : pris par les glaces en janvier, ils envoient les premiers
-//   navires et contrats de la partie au port ouvert le plus proche (START_PORT).
+// - Port d'hiver (près des glaces) : chaque navire acheté est livré avec la classe glace, gratuite, et les
+//   contrats depuis ou vers un port d'hiver paient davantage (winterPay). Les ports saisonniers en font partie :
+//   pris par les glaces en janvier, ils envoient les premiers navires et contrats au port ouvert le plus proche
+//   (START_PORT).
+// Les 36 autres ports (choix du propriétaire, 30 nov. 2026) : un avantage chacun, jamais deux, en version forte
+// (big) pour les plus faibles sur le papier (pavillon, port, commerce, situation).
+// - Premier choix : les marchandises phares du port, achetées chez soi, se revendent plus cher partout.
+// - La Mafia (port louche hors embargo) : des papiers réécrits chez soi ne laissent aucune trace.
+// - Nation de marins : les équipages apprennent plus vite.
+// - L'oreille des villes : chaque nouvel appel d'offres se voit quelques jours avant les concurrents.
+// - Chantier national : commander chez soi (un chantier s'y ouvre au besoin), livré plus tôt, deux ans de garantie.
+// - Ville verte : les marchandises utiles depuis ou vers chez soi rapportent plus de vertu.
 import { PORTS } from '../data/ports.js';
 import { EMBARGOED, SHADY_PORTS } from '../data/sanctions.js';
 import { standing, netWorth, SHADOW_LENDER } from './core.js';
@@ -15,6 +24,7 @@ import { SHIP_TYPES } from '../data/ships.js';
 import * as eco from './economy.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import { shipDwt } from './tech.js';
+import { ICE } from './ice.js';
 
 export const HOME = {
   hubs: ['rotterdam', 'dubai', 'singapour', 'shanghai', 'new_york', 'houston', 'los_angeles', 'hong_kong'],
@@ -23,11 +33,32 @@ export const HOME = {
   takeoverFrom: 50,    // place financière : la remise sur les rachats part de cette confiance…
   takeoverMax: 0.25,   // … et atteint 25 % à 100
   off: false,          // tests : coupe les avantages (le tempérament des IA suit toujours le port)
-  winter: ['murmansk', 'valdez', 'ust_luga', 'gdansk', 'hambourg', 'sabetta', 'prudhoe_bay', 'nome', 'churchill'],
+  winter: ['murmansk', 'valdez', 'ust_luga', 'sabetta', 'prudhoe_bay', 'nome', 'churchill'],
+  winterPay: [0.3, 0.5], // port d'hiver : fret des contrats depuis ou vers un port d'hiver (+30 %, +50 % en version forte)
   // Famille d'abord : les ports sans autre atout (pavillons défavorisés).
   family: ['buenos_aires', 'luanda', 'lagos', 'cartagena', 'veracruz', 'arzew', 'durban', 'richards_bay', 'djibouti'],
   familyDays: 5,       // le contrat familial reste réservé ce nombre de jours
   familyDiscount: 0.05, // marchandises achetées 5 % moins cher chez soi
+  // Un avantage par port, [version normale, version forte] (big : les ports les plus faibles sur le papier).
+  grade: { // premier choix : marchandises phares du port
+    port_hedland: ['minerai'], valparaiso: ['fruits', 'minerai'], tubarao: ['minerai'], ras_tanura: ['brut'], jorf_lasfar: ['engrais'],
+    colombo: ['cafe_cacao'], mersin: ['fruits'], ho_chi_minh: ['cafe_cacao'], santos: ['cafe_cacao', 'cereales'], le_havre: ['cereales'],
+  },
+  gradeBonus: [0.1, 0.15], // achetées chez soi, revendues tant de plus (marché ou appel d'offres)
+  mafia: ['es_sider', 'manille', 'tema', 'chittagong', 'mombasa', 'abidjan', 'karachi', 'colon', 'alexandrie', 'marseille'],
+  mafiaPapers: [1, 0.5], // la Mafia : prix des papiers réécrits chez soi (jamais de trace)
+  sea: ['vladivostok', 'jakarta', 'constanta', 'piree', 'mumbai'],
+  seaLearn: [0.25, 0.5], // nation de marins : les équipages apprennent tant plus vite
+  tender: ['algesiras', 'port_klang', 'genes', 'djeddah', 'hambourg'],
+  tenderDays: [3, 5],    // l'oreille des villes : jours d'avance sur chaque nouvel appel d'offres
+  yard: ['ras_laffan', 'haifa', 'yokohama', 'busan', 'gdansk'],
+  yardSooner: [0.25, 0.4], // chantier national : livraison chez soi tant plus tôt…
+  yardWarranty: 730,     // … garantie (jours) des navires construits chez soi
+  yardNew: { factor: 1, days: 90 }, // chantier ouvert chez soi là où il n'y en avait pas : prix catalogue
+  green: ['auckland', 'vancouver', 'sydney'],
+  greenVirtue: [2, 3],   // ville verte : vertu des marchandises utiles livrées depuis ou vers chez soi, × tant
+  big: ['auckland', 'port_hedland', 'valparaiso', 'vladivostok', 'vancouver', 'tubarao', 'es_sider', 'sydney', 'manille', 'tema',
+    'chittagong', 'mombasa', 'prudhoe_bay', 'nome', 'valdez', 'sabetta', 'churchill'],
   // Racheter une compagnie d'un pays sous embargo depuis un pays en règle : amende et expulsion.
   embargoFine: 0.5,    // part du prix de rachat
   embargoFineMin: 5e6,
@@ -37,8 +68,21 @@ export const HOME = {
 export const START_PORT = { sabetta: 'murmansk', prudhoe_bay: 'valdez', nome: 'valdez', churchill: 'new_york' };
 export const startPort = (home) => START_PORT[home] || home;
 
-// 'ombre', 'place' ou null (portKind : la nature du port, même avantages coupés).
-export const portKind = (port) => (EMBARGOED[PORTS[port]?.flag] && SHADY_PORTS.includes(port) ? 'ombre' : HOME.hubs.includes(port) ? 'place' : HOME.winter.includes(port) ? 'hiver' : HOME.family.includes(port) ? 'famille' : null);
+// La nature du port (portKind, même avantages coupés) : 'ombre', 'place', 'hiver', 'famille', 'choix' (premier choix),
+// 'mafia', 'marins', 'oreille', 'chantier', 'verte', ou null.
+const KIND_LISTS = [['hiver', 'winter'], ['famille', 'family'], ['mafia', 'mafia'], ['marins', 'sea'], ['oreille', 'tender'], ['chantier', 'yard'], ['verte', 'green']];
+export function portKind(port) {
+  if (EMBARGOED[PORTS[port]?.flag] && SHADY_PORTS.includes(port)) return 'ombre';
+  if (HOME.hubs.includes(port)) return 'place';
+  if (HOME.grade[port]) return 'choix';
+  for (const [kind, list] of KIND_LISTS) if (HOME[list].includes(port)) return kind;
+  return null;
+}
+// Version forte de l'avantage (ports les plus faibles sur le papier) : vals = [normale, forte].
+export const bigPerk = (port) => HOME.big.includes(port);
+export const perkVal = (vals, port) => vals[bigPerk(port) ? 1 : 0];
+// L'avantage de cette compagnie, s'il est de ce genre (sinon null) : son port d'attache.
+const perkHome = (company, kind) => (company && !company.bankrupt && homeKind(company.homePort) === kind ? company.homePort : null);
 export const embargoedPort = (port) => !!EMBARGOED[PORTS[port]?.flag];
 export const homeKind = (port) => (HOME.off ? null : portKind(port));
 export const homeOf = (state, ship) => state?.companies?.[ship?.owner]?.homePort || null;
@@ -50,6 +94,42 @@ export function winterKit(company, ship) {
   ship.equipment ??= [];
   if (!ship.equipment.includes('glace')) ship.equipment.push('glace');
 }
+// Port d'hiver : fret d'un contrat depuis ou vers un port d'hiver, × (1 + winterPay). Sans cumul avec la prime de fin
+// de saison des navires de classe glace (contrat c.ice, déjà × ICE.iceContract) : la plus forte des deux.
+export function winterPayK(company, c) {
+  const home = perkHome(company, 'hiver');
+  if (!home || !c || !(HOME.winter.includes(c.from) || HOME.winter.includes(c.to))) return 1;
+  const k = 1 + perkVal(HOME.winterPay, home);
+  return c.ice ? Math.max(1, k / ICE.iceContract) : k;
+}
+// Premier choix : bonus de revente (0,1…) d'une marchandise achetée à `port` par cette compagnie, 0 sinon.
+export function gradeBonus(company, port, good) {
+  const home = perkHome(company, 'choix');
+  return home && home === port && HOME.grade[home].includes(good) ? perkVal(HOME.gradeBonus, home) : 0;
+}
+// La Mafia : papiers réécrits chez soi, sans trace ; leur prix × (1 ou 0,5). null si ce n'est pas chez soi.
+export function mafiaPapers(company, port) {
+  const home = perkHome(company, 'mafia');
+  return home && home === port ? perkVal(HOME.mafiaPapers, home) : null;
+}
+// Nation de marins : vitesse d'apprentissage des équipages (× 1,25…).
+export function seaLearnK(company) {
+  const home = perkHome(company, 'marins');
+  return home ? 1 + perkVal(HOME.seaLearn, home) : 1;
+}
+// L'oreille des villes : jours d'avance de cette compagnie sur les nouveaux appels d'offres (0 sinon).
+export function tenderLead(company) {
+  const home = perkHome(company, 'oreille');
+  return home ? perkVal(HOME.tenderDays, home) : 0;
+}
+// Ville verte : la vertu d'une marchandise utile livrée depuis ou vers chez soi, × tant (1 sinon).
+export function greenVirtueK(company, c) {
+  const home = perkHome(company, 'verte');
+  return home && c && (c.from === home || c.to === home) ? perkVal(HOME.greenVirtue, home) : 1;
+}
+// Chantier national : le port d'attache où commander ses navires (null sinon). Les chantiers : actions.yardsFor.
+export const nationalYard = (company) => perkHome(company, 'chantier');
+
 // Remise sur les rachats (0 à 0,25) pour une compagnie basée sur une place financière.
 export function takeoverDiscount(company) {
   if (!company || homeKind(company.homePort) !== 'place') return 0;

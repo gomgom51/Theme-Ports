@@ -74,7 +74,8 @@ NSR (`ICE_PASSAGES.nsr`: open day 200, close 315, ±10).
 
 - Each year's thaw/freeze date is random within the window (reproducible hash of seed/place/year).
   Everyone sees the window; the exact date is announced `ICE.announce` (14) days ahead
-  (`iceForecast`, `forecastText`). Ice class adds `ICE.iceClass` (21) days at both ends.
+  (`iceForecast`, `forecastText`). Ice class adds `ICE.iceClass` (21) days at both ends (no fuel malus since the port
+  review).
 - `iceRisk(state, id, tArr, ship)` = probability the place is frozen at arrival, from the known
   window — shown before departure.
 - Escort fee `(60 000 + 2.5 × dwt) × (ice class ? 0.4 : 1)`, paid to enter a frozen port, to leave

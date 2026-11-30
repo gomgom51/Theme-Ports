@@ -9,7 +9,7 @@ import { GOODS, isCleanGood } from '../data/goods.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import * as eco from '../sim/economy.js';
 import { portName, shipsOf } from '../sim/core.js';
-import { lotStory, dubiousStory, DUBIOUS } from '../sim/trade.js';
+import { lotStory, dubiousStory, DUBIOUS, tenderSeen } from '../sim/trade.js';
 import { auctionOpen, nextBid, auctionResale } from '../sim/auction.js';
 import { h, money, tonnes, date, days, pct } from './dom.js';
 import { etaOf } from './panel-ship.js';
@@ -40,6 +40,7 @@ function reachList(state, ctx, ships, port) {
 // Un appel d'offres que l'un de vos navires peut servir (une cale pour cette marchandise, et il entre
 // dans le port acheteur). Sinon, ni carte, ni alerte : « Aucun navire pour cette cargaison » ne sert à rien.
 export function tenderServable(state, cid, t) {
+  if (!tenderSeen(state, t, state.companies[cid])) return false; // l'oreille des villes : pas encore public
   return usable(state, cid).some((s) => eco.holdFor(s.type, t.good) && eco.fitsPort(t.port, s));
 }
 // Un lot soldé ou louche que l'un de vos navires peut charger (cale adaptée, terminal du port, tirant d'eau).
@@ -201,6 +202,8 @@ function tenderCard(app, o) {
     lines: [
       // 2 816 $/t (+312 $/t) · 16 000 / 16 000 t
       h('div.opp-body', [h('b.pos', `${money(t.unit)}/t`), ' ', h('span', { class: diff >= 0 ? 'pos' : 'neg' }, `(${diff >= 0 ? '+' : '−'}${money(Math.abs(diff))}/t)`), ' · ', h('span', `${tonnes(t.left).replace(/\s?t$/, '')} / ${tonnes(t.qty)}`)]),
+      // L'oreille des villes (port d'attache) : vu avant les concurrents, jusqu'à sa date publique.
+      t.pub > state.t ? h('div.opp-early', [h('span.tag.home-tag.pk-tender', { title: 'L\'oreille des villes : vos concurrents ne le voient pas encore.' }, '📣 avant tout le monde'), ' ', h('span.muted', `public le ${date(t.pub, true)}`)]) : null,
       // [logo] 4 232 t · 7 janv. (chaque concurrent engagé, sa quantité, son arrivée)
       t.commits.length ? h('div.opp-commits', [...t.commits.slice(0, 2).map((c) => h('span.opp-commit', [logo(state.companies[c.company]), h('span', tonnes(c.qty)), h('span.muted', '·'), h('span', dshort(c.eta))])), t.commits.length > 2 ? h('span.muted', `+${t.commits.length - 2}`) : null]) : null,
       o.open ? shipsRow(able, 'Aucun navire pour cette cargaison') : null,

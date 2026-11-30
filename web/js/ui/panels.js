@@ -1,6 +1,6 @@
 // Panneaux : flotte, port, courtier, bureau, marchés, journal, aide.
 import { homeBonusBox } from './homebonus.js';
-import { homeKind, embargoedPort, setLender } from '../sim/home.js';
+import { HOME, homeKind, embargoedPort, setLender } from '../sim/home.js';
 import { SHADOW_LENDER, firstSurveyDue } from '../sim/core.js';
 import { BLACKLIST } from '../sim/shadow.js';
 import { surveyEstimate, refitDue } from '../sim/survey.js';
@@ -390,16 +390,19 @@ function usedTab(app) {
 function newTab(app) {
   const { state } = app;
   const company = app.company();
-  const yard = app.form.yard || act.homeYard(company);
+  const yards = act.yardsFor(company); // chantier national : le port d'attache en plus (sim/home.js)
+  const yard = yards[app.form.yard] ? app.form.yard : act.homeYard(company);
   const box = h('div');
   const F = FLAGS[company.flag];
   // Course technologique (ui/tech.js) : génération de l'année, salon naval à rouvrir, options de construction.
   const gen = genNow(state), opts = app.form.buildOpts || [];
   box.append(techStrip(app));
   box.append(h('p.hint', `Un navire neuf consomme moins, tombe rarement en panne et se revend bien. Réparations gratuites la première année. Livraison au chantier choisi.${F.subsidy ? ` Votre pavillon (${F.name}) paie ${pct(F.subsidy * 100)} du prix : revendu avant ${eco.NEWBUILD_AID.years} ans, le navire lui en rend une part.` : ''}`));
-  box.append(h('div.chips', Object.entries(act.YARDS).map(([y, info]) => h('button.chip', {
+  box.append(h('div.chips', Object.entries(yards).map(([y, info]) => h('button.chip', {
     class: y === yard ? 'active' : '', onclick: () => { app.form.yard = y; app.refresh(); },
-  }, `${portName(y)} · ${info.days + optsDays(opts)} j`))));
+    title: info.home ? `Chantier national : livré plus tôt, ${Math.round(HOME.yardWarranty / 365)} ans de garantie.` : null,
+  }, info.home ? `🏗 ${portName(y)} · ${info.days + optsDays(opts)} j` : `${portName(y)} · ${info.days + optsDays(opts)} j`))));
+  if (yards[yard].home) box.append(h('p.hint', `🏗 Chantier national : construit chez vous, ${Math.round(HOME.yardWarranty / 365)} ans de garantie au lieu d'un.`));
   box.append(buildOptionsEl(app));
   for (const [id, T] of Object.entries(SHIP_TYPES)) {
     if (T.vintage) continue; // plus construit
@@ -408,7 +411,7 @@ function newTab(app) {
     const { price, aid, days } = act.newBuildQuote(state, company, id, yard, o);
     const look = { typeId: id, condition: 100, age: 0, name: '', color: company.color, logo: company.logo, laden: true, seed: id, gen, buildOpts: o };
     const p = purchase(app, price, true);
-    const resale = eco.resaleAt(state, id, { yardK: act.YARDS[yard].factor, aid, gen, opts: o });
+    const resale = eco.resaleAt(state, id, { yardK: yards[yard].factor, aid, gen, opts: o });
     const order = async () => {
       // Un nom dès la commande (facultatif) : sinon le chantier en choisit un à la livraison.
       const nameIn = p.ok ? h('input.input.order-name', { type: 'text', maxlength: 24, placeholder: 'Nom du navire (facultatif)', 'aria-label': 'Nom du navire (facultatif)', autocomplete: 'off' }) : null;
@@ -666,7 +669,8 @@ function resultsTab(app) {
 // Bureau → Compagnie : qui vous êtes (pavillon, activité, avantage du port), votre réputation en un
 // coup d'œil (phrase d'ambiance, effets du jour ; le détail est dans le guide), et le déménagement.
 const kv = (label, value, sub = null) => h('div.kv', [h('span.kv-label', label), h('span.kv-value', value), sub ? h('span.kv-sub', sub) : null]);
-const KIND_CHIP = { ombre: '💀 Port de l\'ombre', place: '$ Place financière', hiver: '❄ Port d\'hiver', famille: '♥ Famille d\'abord' };
+const KIND_CHIP = { ombre: '💀 Port de l\'ombre', place: '$ Place financière', hiver: '❄ Port d\'hiver', famille: '♥ Famille d\'abord', mafia: '🕴 La Mafia', marins: '👨 Nation de marins', oreille: '📣 L\'oreille des villes', chantier: '🏗 Chantier national', verte: '🌿 Ville verte' };
+const kindChip = (p) => (homeKind(p) === 'choix' ? `${HOME.grade[p].map((g) => GOODS[g].icon).join('')} Premier choix` : KIND_CHIP[homeKind(p)]);
 function companyTab(app) {
   const { state } = app;
   const c = app.company();
@@ -682,7 +686,7 @@ function companyTab(app) {
         h('div.co-name', c.name),
         h('div.co-where', [flagEl(c.flag, F.name), ' ', h('span', `${portName(c.homePort)} · pavillon ${F.name}`)]),
       ]),
-      kind ? h('span.tag.co-kind', KIND_CHIP[kind]) : null,
+      kind ? h('span.tag.co-kind', kindChip(c.homePort)) : null,
     ]),
     h('div.co-cols', [
       h('div.co-col', [
@@ -733,7 +737,7 @@ function companyTab(app) {
   // Déménager : replié, on s'en sert rarement.
   const cost = act.relocateCost(state, c.id);
   const others = PORT_IDS.filter((p) => p !== c.homePort);
-  const sel = h('select.input', { 'aria-label': 'Nouveau port d\'attache' }, others.map((p) => h('option', { value: p }, `${PORTS[p].name} — ${FLAGS[PORTS[p].flag].name}${homeKind(p) ? ` · ${KIND_CHIP[homeKind(p)]}` : ''}`)));
+  const sel = h('select.input', { 'aria-label': 'Nouveau port d\'attache' }, others.map((p) => h('option', { value: p }, `${PORTS[p].name} — ${FLAGS[PORTS[p].flag].name}${homeKind(p) ? ` · ${kindChip(p)}` : ''}`)));
   const flagLine = (p) => { const nf = FLAGS[PORTS[p].flag]; return h('p.small.muted', `Pavillon ${nf.name} : impôt ${pct(nf.tax * 100)} · équipages × ${num1(nf.crew)} · registre ${nf.rating}/100`); };
   const preview = h('div');
   const showPreview = (p) => preview.replaceChildren(flagLine(p), homeKind(p) ? homeBonusBox(p, null) : '');

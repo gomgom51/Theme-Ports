@@ -285,7 +285,7 @@ about your own company (books, values, records, loan room) are always exact.
 
 ## Crew experience and skills (`sim/crew.js`)
 
-XP = days at sea × learnRate; points at `XP_STEPS` 60, 150, 270, 420, 600, 810 days (6 points, enough to max
+XP = days at sea × learnRate × the seafaring-nation home perk (`seaLearnK`, [03](03-home-ports.md)); points at `XP_STEPS` 60, 150, 270, 420, 600, 810 days (6 points, enough to max
 two skills; max rank 3 per skill). `crewMaxed` = all 6 earned (an automation gate).
 Automation gates (owner's call, [08](08-voyages-routing-ice.md) standing orders): the regular line needs a crew
 confirmé or better with `crewMaxed`; the captain's choice needs crew level 3 (vieux briscards). A basic crew means
@@ -338,7 +338,7 @@ Fully trained crews feed the "École de la mer" deed.
 | cachettes | parcel detection ×0.55 | 70 k | — |
 | economiseur | fuel ×0.92 | 3.5 % of new price | — |
 | brouilleur | sanctions/patrol odds ×0.5, collision ×1.3, patrol evasion +0.2; switchable | 25 k (free on caboteur, vieux cargo, polyvalent) | — |
-| glace (ice class) | +21 days each end of ice season, escort at 40 %, fuel ×1.03 | 150 k + 9 gt | — |
+| glace (ice class) | +21 days each end of ice season, escort at 40 % (no fuel malus since the port review) | 150 k + 9 gt | — |
 
 `equipMod(ship, key)` multiplies the `mods` of all installed items that are switched on. A `switchable` item
 (transponder) is switched on or off anywhere, even at sea (`toggleEquipment`, `ship.equipOff`): off, it has no

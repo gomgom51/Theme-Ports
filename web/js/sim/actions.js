@@ -1,6 +1,6 @@
 // Actions des joueurs (et de l'IA). Chaque action renvoie { ok: true, ... }
 // ou { ok: false, msg } avec un message lisible par le joueur.
-import { winterKit, familyBlocked, familyDiscount } from './home.js';
+import { HOME, winterKit, familyBlocked, familyDiscount, gradeBonus, nationalYard, perkVal, winterPayK } from './home.js';
 import { PORTS, FLAGS } from '../data/ports.js';
 import { SHIP_TYPES, CREW_LEVELS, SURVEY } from '../data/ships.js';
 import { GOODS, OIL_GOODS } from '../data/goods.js';
@@ -347,6 +347,9 @@ export function acceptContract(state, ctx, shipId, contractId, opts = {}) {
   // Chargeur soucieux de son image : le fret suit la vertu du transporteur (affiché avant).
   const img = imageFactor(companyOf(state, ship), c.client);
   if (img !== 1) { c.pay = Math.round((c.pay * img) / 1000) * 1000; c.imageK = img; }
+  // Port d'hiver : contrat depuis ou vers un port d'hiver mieux payé (affiché avant).
+  const wk = winterPayK(companyOf(state, ship), c);
+  if (wk !== 1) { c.pay = Math.round((c.pay * wk) / 1000) * 1000; c.winterK = wk; }
   // Affaire en or prise : les joueurs humains le savent (la concurrence se voit).
   if (c.golden) (state.queuedNotes ??= []).push({ kind: 'goldenTaken', contractId: c.id, by: ship.owner, text: `${companyOf(state, ship).name} a pris l'affaire en or de ${portName(c.from)} (${GOODS[c.good].name.toLowerCase()} pour ${portName(c.to)}).` });
   ship.cargo = { good: c.good, qty: c.qty, hold, contractId: c.id };
@@ -424,7 +427,10 @@ export function buyCargo(state, ctx, shipId, good, qty, finance = null) {
   if (q.lot) takeLot(state, ship, { lot: lotById(state, q.lot.id), qty: q.lot.qty });
   book(state, company, -q.total, 'achats', ship);
   // Compléter une cargaison louche : elle reste louche (toute la cale est vendue d'un bloc).
-  ship.cargo = { good, qty: onboard + qty, hold, cost: (ship.cargo?.cost || 0) + q.total, boughtAt: ship.port, loan: ship.cargo?.loan || null, dubious: ship.cargo?.dubious || null, passed: [] }; // passed : ports où l'IA ou le capitaine ne l'a pas vendue (ai.bestOutlet)
+  // Premier choix (port d'attache) : marchandise phare achetée chez soi, revendue plus cher ; une cale mêlée ne l'est plus.
+  const gb = gradeBonus(company, ship.port, good);
+  const grade = gb && (!onboard || ship.cargo.grade) ? gb : null;
+  ship.cargo = { good, qty: onboard + qty, hold, cost: (ship.cargo?.cost || 0) + q.total, boughtAt: ship.port, loan: ship.cargo?.loan || null, dubious: ship.cargo?.dubious || null, grade, passed: [] }; // passed : ports où l'IA ou le capitaine ne l'a pas vendue (ai.bestOutlet)
   if (terms) {
     ship.cargo.loan = openLoan(state, company, ship, terms, q.total);
     if (isEmbargoed(terms.port)) taintShip(state, ship, terms.port, ship.cargo.loan.amount); // argent d'un pays sous embargo
@@ -471,7 +477,8 @@ export function quoteSale(state, ship) {
   // Prix garanti à ce port (anciennes parties) : jamais moins que le cours promis.
   const fl = ship.cargo.floor;
   if (fl && fl.port === ship.port && state.t <= fl.until && fl.unit * marketQty > q.total) q = { ...q, avg: fl.unit, total: fl.unit * marketQty, guaranteed: true };
-  const total = q.total + (share ? share.qty * share.tender.unit : 0);
+  // Premier choix : la marchandise phare achetée au port d'attache se paie plus cher (marché comme appel d'offres).
+  const total = (q.total + (share ? share.qty * share.tender.unit : 0)) * (1 + (ship.cargo.grade || 0));
   const handling = ship.cargo.qty * (eco.HANDLING_COST[ship.cargo.hold] || 0);
   const net = total - handling;
   // Prêt sur la cargaison : remboursé sur la vente (intérêts, et frais si ce n'est pas le port promis).
@@ -479,7 +486,7 @@ export function quoteSale(state, ship) {
   const interest = loan ? loanOwedAt(loan, state.t) - loan.amount : 0;
   const fee = loan?.dest && loan.dest !== ship.port ? loan.amount * FINANCE.destFee : 0;
   return {
-    ...q, avg: sound ? total / sound : 0, total, handling, net, marketQty, tender: share,
+    ...q, avg: sound ? total / sound : 0, total, handling, net, marketQty, tender: share, grade: ship.cargo.grade || 0,
     loan: loan ? { amount: loan.amount, interest, fee, lender: loan.lender, dest: loan.dest } : null,
     profit: net - ship.cargo.cost - interest - fee, possible: eco.portHandles(ship.port, ship.cargo.hold),
     // Marchandise louche : sans papiers, invendable hors d'un port louche ; papiers réécrits, risque d'être pris.
@@ -627,8 +634,16 @@ export function notifyRivals(state, company, ship, text, newbuild) {
   (state.queuedNotes ??= []).push({ kind: 'rivalship', rival: company.id, color: company.color, shipId: ship.id, shipType: ship.type, newbuild, text });
 }
 
-// Chantier proposé par défaut : celui du pays de la compagnie, sinon le moins cher.
-export const homeYard = (company) => Object.keys(YARDS).find((y) => PORTS[y].flag === company.flag)
+// Les chantiers où cette compagnie peut commander : YARDS, plus le sien si son port d'attache est un chantier
+// national (home.js) : ouvert au prix catalogue là où il n'y en avait pas, livraison plus tôt, deux ans de garantie.
+export function yardsFor(company) {
+  const home = nationalYard(company);
+  if (!home) return YARDS;
+  const base = YARDS[home] || HOME.yardNew;
+  return { ...YARDS, [home]: { ...base, days: Math.round(base.days * (1 - perkVal(HOME.yardSooner, home))), home: true } };
+}
+// Chantier proposé par défaut : le chantier national, sinon celui du pays de la compagnie, sinon le moins cher.
+export const homeYard = (company) => nationalYard(company) || Object.keys(YARDS).find((y) => PORTS[y].flag === company.flag)
   || Object.keys(YARDS).reduce((a, b) => (YARDS[b].factor < YARDS[a].factor ? b : a));
 
 // Alertes du courtier : un modèle, un prix maximum facultatif. Prévenu dès qu'une annonce correspond
@@ -655,23 +670,24 @@ export function removeBrokerAlert(state, companyId, index) {
 export const buildOpts = (state, typeId, opts = []) => [...new Set(opts)].filter((id) => BUILD_OPTIONS[id] && optionOpen(id, typeId, genNow(state)));
 export function newBuildQuote(state, company, typeId, yard, opts = []) {
   opts = buildOpts(state, typeId, opts);
-  const base = eco.newShipPrice(state, typeId) * YARDS[yard].factor * genPriceK(genNow(state));
+  const Y = yardsFor(company)[yard];
+  const base = eco.newShipPrice(state, typeId) * Y.factor * genPriceK(genNow(state));
   const gross = base * (1 + optsShare(opts)) + (opts.includes('glace') ? iceOptPrice(typeId) : 0);
   const aid = gross * (FLAGS[company.flag]?.subsidy || 0);
-  return { gross, aid, price: gross - aid, days: YARDS[yard].days + optsDays(opts) };
+  return { gross, aid, price: gross - aid, days: Y.days + optsDays(opts), yardK: Y.factor, warranty: Y.home ? HOME.yardWarranty : null };
 }
 export const newBuildPrice = (state, company, typeId, yard, opts = []) => newBuildQuote(state, company, typeId, yard, opts).price;
 
 export function orderNewShip(state, companyId, typeId, yard, name, { loan = false, opts = [] } = {}) {
   const company = state.companies[companyId];
-  if (!YARDS[yard]) return fail('Chantier inconnu.');
+  if (!yardsFor(company)[yard]) return fail('Chantier inconnu.');
   opts = buildOpts(state, typeId, opts);
-  const { price, aid, days } = newBuildQuote(state, company, typeId, yard, opts);
+  const { price, aid, days, yardK, warranty } = newBuildQuote(state, company, typeId, yard, opts);
   if (loan) { const b = borrowFor(state, companyId, price); if (!b.ok) return b; }
   if (price > company.cash) return fail(`Il faut ${money(price)} pour cette commande.`);
   company.cash -= price;
   const due = state.t + days * HOURS_PER_DAY;
-  state.orders.push({ id: state.nextId++, owner: companyId, type: typeId, yard, start: state.t, due, paid: price, aid, gen: genNow(state), opts, name: String(name || '').trim().slice(0, 24) || null });
+  state.orders.push({ id: state.nextId++, owner: companyId, type: typeId, yard, yardK, warranty, start: state.t, due, paid: price, aid, gen: genNow(state), opts, name: String(name || '').trim().slice(0, 24) || null });
   news(state, `${company.name} commande un ${SHIP_TYPES[typeId].name.toLowerCase()} neuf à ${portName(yard)} (livraison le ${formatDate(due)}).`, { company: companyId, kind: 'fleet' });
   return { ok: true, due, price };
 }
