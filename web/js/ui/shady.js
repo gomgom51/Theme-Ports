@@ -9,6 +9,8 @@ import { Rng } from '../sim/util.js';
 import { h, money, date, dialog, toast, dec } from './dom.js';
 import { flagEl } from './flags.js';
 import { crewPic } from './intel.js';
+import { showScene, scenesOn } from './scenes.js';
+import { sceneShipOf } from './sceneship.js';
 import { SKILLS } from '../sim/crew.js';
 import { concealEl } from './shiproles.js';
 import { hasEquip, equipOff } from '../sim/equipment.js';
@@ -187,8 +189,7 @@ export async function maybeProposeParcel(app, ship, to) {
   const ask = async (offer, insisting) => {
     const p = detectionChance(ship, offer.to, homeOf(state, ship));
     const title = insisting ? 'Il insiste' : 'Une proposition discrète';
-    // Le contrebandier de l'équipage (onglet Équipage), en grand à gauche du texte (choix du propriétaire, 2026-11-30 :
-    // il remplace la scène de l'homme au manteau sur le quai).
+    // Le contrebandier de l'équipage (onglet Équipage), en grand à gauche du texte (choix du propriétaire, 2026-11-30).
     const body = h('div.offer-body', [crewPic(SKILLS.contrebande.icon), h('div', [
       h('p', insisting
         ? `L'intermédiaire revient à la charge : il double la mise, ${money(offer.pay)} en liquide pour le même colis.`
@@ -201,6 +202,8 @@ export async function maybeProposeParcel(app, ship, to) {
       { label: 'Refuser', value: 'non', kind: 'ghost' },
       { label: `Accepter (${money(offer.pay)})`, value: 'oui', kind: 'primary' },
     ];
+    // Avec les illustrations, la scène de l'homme au manteau sur le quai annonce la proposition (pas quand il insiste).
+    if (!insisting && scenesOn()) await showScene(app, 'offer', { color: state.companies[ship.owner]?.color, ship: sceneShipOf(state, ship) });
     return dialog({ title, body, buttons, wide: true });
   };
   let choice = await ask(o, false);

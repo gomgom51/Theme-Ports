@@ -307,13 +307,16 @@ function gangClose(g, t, o) {
   // La fumée de la cigarette.
   for (let i = 0; i < 4; i++) { const k = (t * 0.5 + i / 4) % 1; R(g, 61 - k * 6 + Math.sin(k * 6 + i) * 2, 69 - k * 18, 1, 1, `rgba(200,205,215,${0.5 * (1 - k)})`); }
 }
-// Bulle de pensée du capitaine (24 × 18, pointe vers sa tête en bas à gauche) avec un petit colis ; p : apparition.
+// Bulle de pensée du capitaine (24 × 18, pointe vers sa tête en bas à gauche) : un petit colis et un « ? » ; p : apparition.
 function parcelBubble(g, x, y, p) {
   if (p < 1) { R(g, x + 6, y + 14, 3, 3, '#f4f1e6'); return; }
   R(g, x + 1, y, 22, 14, '#f4f1e6'); R(g, x, y + 1, 24, 12, '#f4f1e6'); // la bulle, coins arrondis
   R(g, x + 1, y + 14, 1, 1, '#f4f1e6'); R(g, x + 5, y + 14, 4, 2, '#f4f1e6'); R(g, x + 5, y + 16, 2, 2, '#f4f1e6'); // la pointe
-  R(g, x + 7, y + 3, 10, 8, '#c89a5a'); R(g, x + 7, y + 5, 10, 1, '#e8dcc0'); R(g, x + 11, y + 3, 2, 8, '#e8dcc0'); // le colis, scotché
-  R(g, x + 7, y + 10, 10, 1, '#9a6f3a');
+  R(g, x + 4, y + 3, 10, 8, '#c89a5a'); R(g, x + 4, y + 5, 10, 1, '#e8dcc0'); R(g, x + 8, y + 3, 2, 8, '#e8dcc0'); // le colis, scotché
+  R(g, x + 4, y + 10, 10, 1, '#9a6f3a');
+  const q = '#2a2f38'; // et un point d'interrogation (choix du propriétaire)
+  R(g, x + 17, y + 2, 3, 1, q); R(g, x + 16, y + 3, 1, 1, q); R(g, x + 20, y + 3, 1, 2, q); R(g, x + 19, y + 5, 1, 1, q);
+  R(g, x + 18, y + 6, 1, 2, q); R(g, x + 18, y + 9, 1, 2, q);
 }
 // Gros camion vu de profil, tourné vers la gauche, roues sur la rangée y : cabine (40 de haut, deux fois un homme du gros
 // plan) et remorque-conteneur qui file hors champ à droite.
@@ -638,9 +641,8 @@ export const SCENES = {
       vignette(g, 'rgba(40,120,60,A)', 0.18);
     },
   },
-  // L'homme au manteau : à la tombée du jour, il rejoint le capitaine au pied de la passerelle, regarde autour de lui
-  // et sort un petit colis de son manteau. Plus montrée en jeu depuis le 2026-11-30 (choix du propriétaire : la
-  // proposition discrète montre le contrebandier de l'équipage, ui/shady.js) ; reste au générique de fin.
+  // Proposition discrète (ui/shady.js, avant la fenêtre du choix) : à la tombée du jour, un homme en long manteau rejoint
+  // le capitaine au pied de la passerelle, regarde autour de lui et sort un petit colis de son manteau.
   offer: {
     title: 'Une proposition discrète', mood: 'info', loop: [3.8, 5.8],
     draw(g, t, o) {
