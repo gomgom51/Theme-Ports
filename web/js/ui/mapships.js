@@ -29,6 +29,15 @@ export function mapSize() {
   return { ship: MAP_SHIPS * ui, city: Math.round(CITY_PX * ui), ui };
 }
 
+// Les navires grandissent quand on zoome (choix du propriétaire, 2026-11-30 : « pixels doublés ») : même dessin,
+// pixels ×1, ×2 puis ×3 (toujours entiers, donc nets), moins vite que la carte (la racine du zoom arrondie) :
+// ×1 jusqu'à 2,25 fois le zoom de la vue du monde, ×2 jusqu'à 6,25 fois, ×SHIP_ZOOM_MAX au-delà.
+const SHIP_ZOOM_MAX = 3;
+export function shipZoom(scale, minScale) {
+  const r = Math.max(1, scale / (minScale || scale));
+  return Math.min(SHIP_ZOOM_MAX, Math.round(Math.sqrt(r)));
+}
+
 /**
  * Sprite (canevas, 1 pixel = 1 pixel du dessin) et repères : waterline (ligne de flottaison),
  * stern / bow (colonnes de la poupe et de l'étrave), funnel ([x, y] du haut de la cheminée).
@@ -251,7 +260,7 @@ function build(typeId, color, laden, own, docked, laidup, fine, size = 1) {
 /**
  * Dessine un navire sur la carte, centré sur (x, y) (pixels CSS), en pixels d'écran entiers.
  * opts : left (cap vers l'ouest : sprite retourné), moving, speed (nœuds), t (s), seed, smoke,
- * zoom (1 ou 2 : taille des pixels quand on zoome fort).
+ * zoom (1, 2 ou 3 : taille des pixels selon le zoom de la carte, shipZoom).
  * Renvoie le demi-encombrement en pixels CSS : { hw, hh, r } (r pour l'anneau de sélection).
  */
 export function drawMapShip(g, dpr, x, y, spr, { left = false, moving = false, speed = 0, t = 0, seed = 0, smoke = false, zoom = 1 } = {}) {
