@@ -1,6 +1,7 @@
 // États d'un port sur la carte (règle n° 1, choix du propriétaire 2026-11-30) : un trait fin et plein sous le drapeau
 // et le nom, une couleur franche par état, un trait de plus collé en dessous pour chaque autre état ; au survol du nom ou du
-// point, une bulle donne chaque état : son pictogramme et son nom (le détail et les dates restent sur la fiche du port).
+// point, une étiquette par état : son pictogramme sur un carré de sa couleur et son nom (le détail et les dates restent
+// sur la fiche du port).
 //   glaces = bleu, embargo = rouge, côte fragile = vert, gang hostile = noir, grève des dockers = moutarde,
 //   marée noire = gris ardoise.
 import { PORTS, PORT_IDS } from '../data/ports.js';
@@ -39,7 +40,7 @@ export function marksKey(state, me) {
   return k;
 }
 
-// Le nom de l'état dans la bulle.
+// Le mot-clé de l'état sur son étiquette (en capitales à l'écran).
 const LABEL = { ice: 'Pris par les glaces', embargo: 'Embargo', fragile: 'Côte fragile', grudge: 'Gang hostile', strike: 'Grève des dockers', ban: 'Marée noire' };
 
 // Les traits sous le nom, empilés (un par état, toute la largeur), sur un liseré crème.
@@ -57,10 +58,9 @@ export function drawUnderline(g, x1, x2, y, u, marks) {
 }
 
 
-// Pictogrammes de la bulle, dans un carré de ±12 unités : flocon, balance, corail, chapeau mou du gang, pancarte de grève,
-// goéland mazouté. Liseré crème, encre, puis la couleur de l'état.
-const INK = '#1c2a33';
-const FILL = { ice: '#7cc4ee', embargo: '#d2463b', fragile: '#43b06a', grudge: '#2b1d1a', strike: '#f2c14a' };
+// Pictogrammes des étiquettes, dans un carré de ±12 unités : flocon, balance, corail, chapeau mou du gang, pancarte de
+// grève, goéland mazouté. Dessinés d'une seule couleur claire sur le carré plein de la couleur de l'état.
+const INK = '#1c2a33', LIGHT = '#fbf8f1';
 const P2 = (f) => { const p = new Path2D(); f(p); return p; };
 const seg = (a, b, c, d) => P2((p) => { p.moveTo(a, b); p.lineTo(c, d); });
 const SHAPES = {
@@ -100,12 +100,13 @@ const SHAPES = {
     lines: [seg(-6.5, -6.5, 6.5, -6.5), seg(-6.5, -2.5, 3, -2.5)],
   },
 };
+// Le goéland garde ses couleurs (blanc, bec jaune, pattes orange) dans sa flaque de pétrole.
 function gull(g) {
   g.save(); g.scale(2.05, 2.05); g.lineJoin = 'round'; g.lineCap = 'round';
   g.beginPath(); g.moveTo(-6.4, 4.2); g.bezierCurveTo(-5.6, 2.6, -2.5, 3, -0.6, 3.1); g.bezierCurveTo(1.8, 3.2, 5.6, 2.4, 6.4, 4); g.bezierCurveTo(5.4, 6.2, -5.2, 6.4, -6.4, 4.2);
-  g.fillStyle = '#141414'; g.fill();
-  g.strokeStyle = '#d9822b'; g.lineWidth = 1; g.beginPath(); g.moveTo(-0.9, 1.2); g.lineTo(-1.1, 3.2); g.moveTo(0.8, 1.2); g.lineTo(0.9, 3.2); g.stroke();
-  g.fillStyle = '#ffffff'; g.strokeStyle = INK; g.lineWidth = 1.05;
+  g.fillStyle = 'rgba(10,10,10,0.85)'; g.fill();
+  g.strokeStyle = '#e9a13b'; g.lineWidth = 1; g.beginPath(); g.moveTo(-0.9, 1.2); g.lineTo(-1.1, 3.2); g.moveTo(0.8, 1.2); g.lineTo(0.9, 3.2); g.stroke();
+  g.fillStyle = '#ffffff'; g.strokeStyle = INK; g.lineWidth = 0.6;
   g.beginPath(); g.moveTo(-5.6, -1.6); g.quadraticCurveTo(-3, -0.6, -1.6, -2.6); g.quadraticCurveTo(0.4, -3.6, 2.4, -2.6); g.quadraticCurveTo(2.6, 1.6, -0.4, 1.6); g.quadraticCurveTo(-3.2, 1.4, -5.6, -1.6); g.closePath(); g.fill(); g.stroke();
   g.fillStyle = '#9aa7b2'; g.beginPath(); g.moveTo(-4.4, -1.2); g.quadraticCurveTo(-1.6, -2.2, 1, -1.4); g.quadraticCurveTo(-1, 0.6, -4.4, -1.2); g.fill();
   g.fillStyle = '#ffffff'; g.beginPath(); g.arc(2.9, -4, 1.75, 0, Math.PI * 2); g.fill(); g.stroke();
@@ -114,31 +115,23 @@ function gull(g) {
   g.fillStyle = '#141414'; g.beginPath(); g.arc(-0.6, 1.1, 0.75, 0, Math.PI * 2); g.arc(1.3, 0.6, 0.55, 0, Math.PI * 2); g.fill();
   g.restore();
 }
-// Pictogramme de taille s (px), centré en (x, y).
-function drawPicto(g, x, y, kind, s) {
-  g.save(); g.translate(x, y); g.scale(s / 24, s / 24); g.lineCap = 'round'; g.lineJoin = 'round';
-  if (kind === 'ban') { // liseré crème autour du goéland : le dessin décalé tout autour, en crème
-    const c = document.createElement('canvas'); c.width = c.height = 64; const h = c.getContext('2d');
-    h.translate(32, 32); gull(h);
-    h.globalCompositeOperation = 'source-in'; h.fillStyle = CREAM; h.fillRect(-32, -32, 64, 64);
-    for (let a = 0; a < 12; a++) g.drawImage(c, -32 + Math.cos(a * Math.PI / 6) * 2.8, -32 + Math.sin(a * Math.PI / 6) * 2.8);
-    gull(g); g.restore(); return;
-  }
+// Carré de l'étiquette, côté w (px) : la couleur de l'état, le pictogramme en clair par-dessus.
+function drawSquare(g, kind, w) {
+  g.fillStyle = COLOR[kind]; g.fillRect(0, 0, w, w);
+  g.save(); g.translate(w / 2, w / 2); g.scale((w * 0.78) / 24, (w * 0.78) / 24); g.lineCap = 'round'; g.lineJoin = 'round';
+  if (kind === 'ban') { gull(g); g.restore(); return; }
   const S = SHAPES[kind];
-  const pass = (style, extra) => {
-    g.strokeStyle = style; g.fillStyle = style;
-    for (const [p, w] of S.strokes) { g.lineWidth = w + extra; g.stroke(p); }
-    for (const p of S.fills) { if (extra) { g.lineWidth = extra; g.stroke(p); } g.fill(p); }
-  };
-  pass(CREAM, kind === 'ice' ? 4.6 : 6);
-  pass(INK, kind === 'ice' ? 2 : 2.6);
-  pass(FILL[kind], 0);
+  g.strokeStyle = LIGHT; g.fillStyle = LIGHT;
+  for (const [p, lw] of S.strokes) { g.lineWidth = lw + 0.4; g.stroke(p); }
+  for (const p of S.fills) g.fill(p);
   if (S.band) { g.fillStyle = '#e8a630'; g.fill(S.band); }
-  if (S.lines) { g.strokeStyle = INK; g.lineWidth = 1.6; for (const p of S.lines) g.stroke(p); }
+  if (S.lines) { g.strokeStyle = COLOR[kind]; g.lineWidth = 1.8; for (const p of S.lines) g.stroke(p); }
   g.restore();
 }
 
-// Bulle au survol : une ligne par état, son pictogramme puis son nom.
+// Bulle au survol (choix du propriétaire) : une étiquette par état, fond blanc bordé de sa couleur, le pictogramme à
+// gauche sur un carré plein, le mot-clé dans la couleur de l'état.
+const TEXT = { fragile: '#24703f', strike: '#8a5c08' }; // plus sombres que le trait, pour se lire sur le blanc
 let tip = null;
 export function showPortTip(kinds, clientX, clientY) {
   if (!kinds.length) { hidePortTip(); return; }
@@ -150,14 +143,16 @@ export function showPortTip(kinds, clientX, clientY) {
     document.body.append(tip);
   }
   tip.replaceChildren(...kinds.map((kind) => {
-    const row = document.createElement('div'), c = document.createElement('canvas'), k = pixelRatio(), W = 22;
-    row.className = 'port-tip-row';
+    const tag = document.createElement('div'), c = document.createElement('canvas'), k = pixelRatio(), W = 22;
+    tag.className = 'port-tag';
+    tag.style.setProperty('--c', COLOR[kind]);
+    tag.style.setProperty('--t', TEXT[kind] || COLOR[kind]);
     c.width = c.height = Math.round(W * k); c.style.width = c.style.height = `${W}px`;
     const g = c.getContext('2d'); g.scale(k, k);
-    drawPicto(g, W / 2, W / 2, kind, W - 3);
+    drawSquare(g, kind, W);
     const t = document.createElement('span'); t.textContent = tr(LABEL[kind]);
-    row.append(c, t);
-    return row;
+    tag.append(c, t);
+    return tag;
   }));
   tip.classList.add('show');
   const { w: VW, h: VH } = viewport(), m = 8;

@@ -1528,11 +1528,20 @@ span.juke-btn { cursor: default; border-style: dashed; }
   pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.12s;
 }
 .game-tip.show { opacity: 1; visibility: visible; }
-/* Survol d'un port souligné sur la carte (ui/portmarks.js) : une ligne par état, l'échantillon du trait puis les mots-clés. */
-.port-tip { white-space: nowrap; max-width: none; }
-.port-tip-row { display: flex; align-items: center; gap: 8px; }
-.port-tip-row + .port-tip-row { margin-top: 4px; }
-.port-tip-row canvas { flex: none; }
+/* Survol d'un port souligné sur la carte (ui/portmarks.js) : une étiquette par état, empilées, sans fond de bulle. */
+.port-tip {
+  background: none; box-shadow: none; padding: 0; white-space: nowrap; max-width: none;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+}
+.port-tag {
+  display: flex; align-items: center; border: 1.5px solid var(--c); border-radius: 5px; overflow: hidden;
+  background: #fff; box-shadow: 0 1px 4px rgba(20, 30, 40, 0.3);
+}
+.port-tag canvas { flex: none; display: block; }
+.port-tag span {
+  padding: 0 9px 0 7px; color: var(--t); font-size: 13px; font-weight: 700; line-height: 1;
+  letter-spacing: 0.05em; text-transform: uppercase;
+}
 
 /* ---------- Marchés → Marchandises : rayons par navire, tuiles de 32 px ---------- */
 .goods-shelves { margin: 4px 0 10px; }
