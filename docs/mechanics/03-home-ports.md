@@ -7,7 +7,7 @@ Files: `web/js/sim/home.js` (`HOME`, `START_PORT`, perk functions), `actions.rel
 **Picker** (`choosePorts` in `ui/screens.js`, owner's pick 2026-11-30, for a first game): the five starter ports
 (`STARTER_PORTS` in `data/ports.js`: Rotterdam, Singapore, Le Havre, Piraeus, Hamburg) open on top, then every port in a
 folded list, continents → regions → ports (`PORT_REGIONS`, each port once; a one-region continent lists its ports
-directly), opened by click. The flag shows as three grade scales (more bars = better: low running costs from tax and
+directly), opened by click, with one "Tout déplier / Tout replier" button (owner's ask). The flag shows as three grade scales (more bars = better: low running costs from tax and
 crew wages, cheap loans, starting reputation), exact figures on hover; terminals are chips.
 
 **Every port has exactly one perk** (port review, owner's rules 2026-11-30): a perk hints at a strategy, gives the home

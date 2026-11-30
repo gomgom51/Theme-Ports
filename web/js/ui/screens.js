@@ -196,6 +196,8 @@ function choosePorts(app, cfg, index) {
       onclick: () => { if (isOpen) open.delete(key); else open.add(key); toSel = false; render(); },
     }, [h('span.fold-arrow', '▾'), h('span.grow', label), h('span.fold-count', String(ports.length))]), isOpen ? body() : null];
   };
+  // Tout déplier : chaque continent et chaque région (un continent d'une seule région n'en a pas).
+  const foldKeys = PORT_REGIONS.flatMap(([cont, regions]) => [cont, ...(regions.length > 1 ? regions.map(([reg]) => `${cont}/${reg}`) : [])]);
   const regionTree = () => PORT_REGIONS.flatMap(([cont, regions]) => fold(cont, cont, regions.flatMap(([, ps]) => ps), 0, () => h('div.fold-body',
     regions.length === 1 ? h('div.list.compact', regions[0][1].map(portRow))
       : regions.flatMap(([reg, ps]) => fold(`${cont}/${reg}`, reg, ps, 1, () => h('div.fold-body', h('div.list.compact', ps.map(portRow))))))));
@@ -210,7 +212,9 @@ function choosePorts(app, cfg, index) {
         h('h2', [h('span.badge-wrap', { html: logoBadge(slot.logo, slot.color, 40) }), ` ${slot.name || 'Compagnie'} : port d'attache`]),
         h('div.port-group', 'Pour débuter'),
         h('div.list.compact', STARTER_PORTS.map(portRow)),
-        h('div.port-group', 'Tous les ports'),
+        h('div.port-group.with-toggle', [h('span', 'Tous les ports'), h('button.btn.ghost.small.fold-all', {
+          onclick: () => { if (open.size) open.clear(); else for (const k of foldKeys) open.add(k); toSel = false; render(); },
+        }, open.size ? 'Tout replier' : 'Tout déplier')]),
         ...regionTree(),
       ]),
       h('div.port-detail', [

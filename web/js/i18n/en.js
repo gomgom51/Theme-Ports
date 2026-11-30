@@ -3902,4 +3902,6 @@ export default {
   "Alaska et Canada": "Alaska and Canada",
   "Moyen-Orient": "Middle East",
   "Europe": "Europe",
+  "Tout déplier": "Unfold all",
+  "Tout replier": "Fold all",
 };

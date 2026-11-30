@@ -1000,6 +1000,8 @@ html.no-motion .menu-pane.on { animation: none; } /* animations coupées (☰ �
 .port-detail h2 { font-size: 23px; color: var(--navy); display: flex; align-items: center; gap: 10px; }
 /* Liste repliée : continents → régions → ports ; les bons premiers ports ouverts en tête. */
 .port-group { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 12px 4px 6px; }
+.port-group.with-toggle { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.port-group .fold-all { text-transform: none; letter-spacing: 0; font-size: 12px; padding: 3px 10px; }
 .port-fold { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 9px 6px; font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; }
 .port-fold:hover { background: var(--paper-3); }
 .port-fold.d1 { padding-left: 20px; font-weight: 600; border-bottom-style: dashed; }
