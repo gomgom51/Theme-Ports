@@ -707,6 +707,7 @@ button.row { border-color: transparent; }
 .orders-row { align-items: center; margin: 4px 0 2px; }
 .orders-label { font-weight: 600; color: var(--muted); margin-right: 2px; }
 .orders-hold { margin-left: auto; display: inline-flex; gap: 5px; align-items: center; font-size: 13px; padding: 4px 10px; }
+.orders-hold-label { color: var(--muted); font-weight: 600; }
 .orders-hold.vide { color: var(--muted); }
 .orders-box { margin: 4px 0 8px; }
 .orders-box .chips { margin: 4px 0 0; }

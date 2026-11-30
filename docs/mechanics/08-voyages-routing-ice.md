@@ -92,8 +92,8 @@ NSR (`ICE_PASSAGES.nsr`: open day 200, close 315, ±10).
 Owner's design: automation is earned and paid for, receipts stay manual ("cashing in gives dopamine"). Two modes,
 picked in the ship sheet's "Ordres" row under the status line (Joueur à la barre · ↻ Ligne régulière · 🧭 Capitaine à la
 barre; owner's names, 2026-11-30, EN "Player at the helm" / "Captain at the helm"). A locked chip says on click what is
-missing. The same row ends with what is in the holds (`holdTag`: goods icon, name and tonnage, or a grey "Vide"; fill
-share on hover), so the cargo shows on every tab of the sheet. `ship.orders` = `{kind: 'line' or 'captain', …, calling, since}`; `null`
+missing. The same row ends with what is in the holds (`holdTag`: "À bord :" then the goods icon and tonnage, or "vide";
+the goods name and fill share on hover, owner's pick), so the cargo shows on every tab of the sheet. `ship.orders` = `{kind: 'line' or 'captain', …, calling, since}`; `null`
 = by hand.
 
 | Mode | Gate | Cost | Taking control back |

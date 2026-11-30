@@ -3830,7 +3830,8 @@ export default {
   "Côte fragile": "Fragile coast",
   "❄ Pris par les glaces : {0}.": "❄ Icebound: {0}.",
   "⚠ Un gang de {0} en veut à votre compagnie jusqu'au {1} : {2} de risque de saisie à chaque escale.": "⚠ A gang in {0} holds a grudge against your company until {1}: {2} risk of seizure at every call.",
-  "Vide": "Empty",
+  "À bord :": "On board:",
+  "vide": "empty",
   "Cales vides : {0} de capacité.": "Holds empty: {0} capacity.",
-  "Cales remplies à {0} : {1} sur {2}.": "Holds {0} full: {1} of {2}.",
+  "{0} · cales remplies à {1} : {2} sur {3}.": "{0} · holds {1} full: {2} of {3}.",
 };

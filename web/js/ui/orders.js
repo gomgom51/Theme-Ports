@@ -21,14 +21,15 @@ export function ordersText(state, ship) {
   return no.length ? `🧭 Capitaine à la barre · ${fee}/jour · jamais : ${no.join(', ')}` : `🧭 Capitaine à la barre · ${fee}/jour`;
 }
 
-// Ce qu'il y a dans les cales, au bout de la rangée Ordres : l'icône de la marchandise et le tonnage, ou « Vide »
-// (le remplissage au survol). Icône, nom et tonnage en nœuds séparés, pour que la traduction voie le nom seul.
+// Ce qu'il y a dans les cales, au bout de la rangée Ordres : « À bord : » puis l'icône de la marchandise et le
+// tonnage, ou « vide » (choix du propriétaire, 2026-11-30 : l'icône suffit, le nom et le remplissage au survol).
 function holdTag(ship) {
   const cap = shipDwt(ship), c = ship.cargo;
-  if (!c) return h('span.tag.orders-hold.vide', { title: `Cales vides : ${tonnes(cap)} de capacité.` }, 'Vide');
+  const label = h('span.orders-hold-label', 'À bord :');
+  if (!c) return h('span.tag.orders-hold.vide', { title: `Cales vides : ${tonnes(cap)} de capacité.` }, [label, h('span', 'vide')]);
   const G = GOODS[c.good];
-  return h('span.tag.orders-hold', { title: `Cales remplies à ${pctOf(c.qty / cap)} : ${tonnes(c.qty)} sur ${tonnes(cap)}.` },
-    [h('span', G.icon), h('span', G.name), h('b', tonnes(c.qty))]);
+  return h('span.tag.orders-hold', { title: `${G.name} · cales remplies à ${pctOf(c.qty / cap)} : ${tonnes(c.qty)} sur ${tonnes(cap)}.` },
+    [label, h('span', G.icon), h('b', tonnes(c.qty))]);
 }
 
 // La rangée « Ordres » : joueur à la barre, ligne régulière, capitaine à la barre ; les conditions au survol ; la cargaison au bout.
