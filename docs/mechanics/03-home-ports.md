@@ -4,6 +4,12 @@ Files: `web/js/sim/home.js` (`HOME`, `START_PORT`, perk functions), `actions.rel
 `game.newGame`, `ui/homebonus.js` (perk label/box, chip colours `.home-tag.pk-*` in `style.css`), `ui/screens.js`
 (picker), Office → Compagnie chip and relocation list (`KIND_CHIP` in `ui/panels.js`).
 
+**Picker** (`choosePorts` in `ui/screens.js`, owner's pick 2026-11-30, for a first game): the five starter ports
+(`STARTER_PORTS` in `data/ports.js`: Rotterdam, Singapore, Le Havre, Piraeus, Hamburg) open on top, then every port in a
+folded list, continents → regions → ports (`PORT_REGIONS`, each port once; a one-region continent lists its ports
+directly), opened by click. The flag shows as three grade scales (more bars = better: low running costs from tax and
+crew wages, cheap loans, starting reputation), exact figures on hover; terminals are chips.
+
 **Every port has exactly one perk** (port review, owner's rules 2026-11-30): a perk hints at a strategy, gives the home
 port some flavour and balances the map (ports weak on paper get the big version). One perk per port, nothing stacks,
 home company only: a perk follows the head office (`perkHome(company, kind)` reads `company.homePort`).

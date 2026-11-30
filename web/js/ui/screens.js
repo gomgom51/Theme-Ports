@@ -1,7 +1,7 @@
 // Écrans plein écran : accueil, nouvelle partie (choix du port d'attache), fin de partie.
 import { homeTag, homeBonusBox } from './homebonus.js';
 import { getLang, setLang, registerNames } from '../i18n.js';
-import { PORTS, PORT_IDS, FLAGS, draftParts } from '../data/ports.js';
+import { PORTS, PORT_IDS, FLAGS, draftParts, PORT_REGIONS, STARTER_PORTS } from '../data/ports.js';
 import { companyNameFor } from '../data/names.js';
 import { HOLDS, GOODS } from '../data/goods.js';
 import { COMPANY_COLORS, COMPANY_LOGOS, DIFFICULTIES, DURATIONS, ranking } from '../sim/game.js';
@@ -11,6 +11,7 @@ import { guideDefault } from './guide.js';
 import { flagEl } from './flags.js';
 import { yearOf } from '../sim/util.js';
 import { fuelPrice } from '../sim/economy.js';
+import { gradeEl } from './grade.js';
 // Ports d'attache possibles : pas les ports saisonniers (on ne démarre pas dans les glaces).
 // Tous les ports, saisonniers compris (premiers navires au port ouvert le plus proche : sim/home.js).
 const HOME_PORTS = [...PORT_IDS];
@@ -180,39 +181,58 @@ function choosePorts(app, cfg, index) {
   const slot = humans[index];
   const taken = humans.slice(0, index).map((s) => s.port);
   let sel = slot.port && !taken.includes(slot.port) && HOME_PORTS.includes(slot.port) ? slot.port : HOME_PORTS.find((p) => !taken.includes(p));
+  // Liste repliée (choix du propriétaire) : les bons premiers ports ouverts en tête, puis continents → régions → ports.
+  const open = new Set();
+  let toSel = true; // ramener le port choisi en vue (pas quand on déplie un continent)
+  const portRow = (p) => h('button.row.selectable', {
+    class: (p === sel ? 'selected ' : '') + (taken.includes(p) ? 'disabled' : ''),
+    disabled: taken.includes(p),
+    onclick: () => { sel = p; toSel = true; render(); },
+  }, [flagEl(PORTS[p].flag, FLAGS[PORTS[p].flag].name), h('span.grow', PORTS[p].name), homeTag(p)]);
+  const fold = (key, label, ports, depth, body) => {
+    const isOpen = open.has(key);
+    return [h('button.port-fold', {
+      class: `d${depth}${isOpen ? ' open' : ''}${ports.includes(sel) ? ' has-sel' : ''}`, 'aria-expanded': isOpen ? 'true' : 'false',
+      onclick: () => { if (isOpen) open.delete(key); else open.add(key); toSel = false; render(); },
+    }, [h('span.fold-arrow', '▾'), h('span.grow', label), h('span.fold-count', String(ports.length))]), isOpen ? body() : null];
+  };
+  const regionTree = () => PORT_REGIONS.flatMap(([cont, regions]) => fold(cont, cont, regions.flatMap(([, ps]) => ps), 0, () => h('div.fold-body',
+    regions.length === 1 ? h('div.list.compact', regions[0][1].map(portRow))
+      : regions.flatMap(([reg, ps]) => fold(`${cont}/${reg}`, reg, ps, 1, () => h('div.fold-body', h('div.list.compact', ps.map(portRow))))))));
   const render = () => {
     const P = PORTS[sel], F = FLAGS[P.flag];
+    const keep = document.querySelector('.port-list')?.scrollTop;
     app.map.highlightPorts = new Set([sel]);
     app.map.centerOn(P.lon, P.lat, Math.max(app.map.minScale, 2.4));
     const startRep = Math.round(F.rating * 0.5 + 25);
     screen('setup ports', h('div.port-choice', [
       h('div.port-list', [
         h('h2', [h('span.badge-wrap', { html: logoBadge(slot.logo, slot.color, 40) }), ` ${slot.name || 'Compagnie'} : port d'attache`]),
-        h('div.list.compact', HOME_PORTS.map((p) => h('button.row.selectable', {
-          class: (p === sel ? 'selected ' : '') + (taken.includes(p) ? 'disabled' : ''),
-          disabled: taken.includes(p),
-          onclick: () => { sel = p; render(); },
-        }, [flagEl(PORTS[p].flag, FLAGS[PORTS[p].flag].name), h('span.grow', PORTS[p].name), homeTag(p)]))),
+        h('div.port-group', 'Pour débuter'),
+        h('div.list.compact', STARTER_PORTS.map(portRow)),
+        h('div.port-group', 'Tous les ports'),
+        ...regionTree(),
       ]),
       h('div.port-detail', [
         h('h2', [flagEl(P.flag, F.name), P.name]),
         h('p.blurb', P.blurb),
+        STARTER_PORTS.includes(sel) ? h('p.easy-line', 'Bon premier port pour apprendre.') : null,
         homeBonusBox(sel), // avantage du port d'attache, avant le choix (règle n° 1)
         h('h3', `Pavillon : ${F.name}`),
-        h('div.ship-stats', [
-          kv('Impôt sur les bénéfices', pct(F.tax * 100), F.tax <= 0.03 ? 'good' : F.tax >= 0.15 ? 'bad' : ''),
-          kv('Salaires des équipages', `× ${num1(F.crew)}`, F.crew <= 0.9 ? 'good' : F.crew >= 1.2 ? 'bad' : ''),
-          kv('Aide aux navires neufs', F.subsidy ? pct(F.subsidy * 100) : 'aucune', F.subsidy ? 'good' : ''),
-          kv('Réputation de départ', `${startRep}/100`, startRep >= 65 ? 'good' : startRep < 45 ? 'bad' : ''),
-          kv('Taux des prêts', `${num1(F.rate * 100)} %`, F.rate <= 0.045 ? 'good' : F.rate >= 0.1 ? 'bad' : ''),
+        // Trois échelles plutôt que cinq chiffres (plus de barres = mieux), les chiffres au survol.
+        h('div.flag-scales', [
+          flagScale('Charges légères', 1 + 4 * (0.5 * (1 - F.tax / 0.21) + 0.5 * (1 - (F.crew - 0.8) / 0.625)), `Impôt sur les bénéfices ${pct(F.tax * 100)} · salaires des équipages × ${num1(F.crew)}`),
+          flagScale('Prêts bon marché', 1 + 4 * (1 - (F.rate - 0.02) / 0.13), `Taux des prêts ${num1(F.rate * 100)} %`),
+          flagScale('Réputation de départ', 1 + (4 * (startRep - 25)) / 45, `Réputation de départ ${startRep}/100`),
         ]),
+        F.subsidy ? h('p.small.muted', `Aide aux navires neufs : ${pct(F.subsidy * 100)} du prix.`) : null,
         h('h3', 'Le port'),
         h('div.ship-stats', [
           kv('Tirant d\'eau max', draftParts(P)),
           kv('Chantier', REPAIR[P.repair], P.repair >= 3 ? 'good' : P.repair === 0 ? 'bad' : ''),
           kv('Fuel', `${Math.round(fuelPrice(app.previewState, sel))} $/t`),
-          kv('Terminaux', P.terminals.map((t) => HOLDS[t]).join(', ')),
         ]),
+        h('p', ['Terminaux : ', ...P.terminals.map((t) => h('span.tag', HOLDS[t]))]),
         h('p', ['Exporte : ', ...Object.keys(P.exp).map((g) => h('span.tag.good', `${GOODS[g].icon} ${GOODS[g].name}`)), Object.keys(P.exp).length ? '' : 'rien']),
         h('p', ['Importe : ', ...Object.keys(P.imp).map((g) => h('span.tag', `${GOODS[g].icon} ${GOODS[g].name}`)), Object.keys(P.imp).length ? '' : 'rien']),
         h('div.setup-buttons', [
@@ -221,12 +241,18 @@ function choosePorts(app, cfg, index) {
         ]),
       ]),
     ]));
-    const selected = document.querySelector('.port-list .selected');
-    selected?.scrollIntoView({ block: 'nearest' });
+    const list = document.querySelector('.port-list');
+    if (keep != null && list) list.scrollTop = keep; // l'écran est redessiné : la liste garde sa position
+    if (toSel) document.querySelector('.port-list .selected')?.scrollIntoView({ block: 'nearest' });
   };
   render();
 }
 
+// Une échelle du pavillon, de 1 à 5 crans (demi-crans), les chiffres dans la bulle.
+function flagScale(label, v, tip) {
+  const g = Math.max(1, Math.min(5, Math.round(v * 2) / 2));
+  return h('div.flag-scale', { title: tip }, [h('span.flag-scale-label', label), gradeEl(g, { title: tip, cls: g >= 4 ? 'good' : g <= 2 ? 'bad' : '' })]);
+}
 function kv(label, value, cls = '') {
   return h('div.stat', [h('div.stat-label', label), h('div.stat-value', { class: cls }, value)]);
 }

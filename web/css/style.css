@@ -998,6 +998,22 @@ html.no-motion .menu-pane.on { animation: none; } /* animations coupées (☰ �
 .port-list, .port-detail { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; overflow-y: auto; min-height: 0; box-shadow: var(--shadow); }
 .port-list h2 { font-size: 16px; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
 .port-detail h2 { font-size: 23px; color: var(--navy); display: flex; align-items: center; gap: 10px; }
+/* Liste repliée : continents → régions → ports ; les bons premiers ports ouverts en tête. */
+.port-group { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 12px 4px 6px; }
+.port-fold { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 9px 6px; font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; }
+.port-fold:hover { background: var(--paper-3); }
+.port-fold.d1 { padding-left: 20px; font-weight: 600; border-bottom-style: dashed; }
+.port-fold.has-sel { color: var(--teal); }
+.port-fold .fold-arrow { display: inline-block; transition: transform 0.15s; transform: rotate(-90deg); color: var(--muted); }
+.port-fold.open .fold-arrow { transform: none; }
+.port-fold .fold-count { font-size: 12px; font-weight: 600; color: var(--muted); }
+.fold-body { padding: 4px 0 6px; }
+.fold-body .fold-body { padding-left: 6px; }
+.easy-line { color: var(--good); font-size: 14px; margin: 2px 0 6px; }
+.flag-scales { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 8px; }
+.flag-scale { background: var(--paper-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+.flag-scale-label { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; line-height: 1.25; }
+.flag-scale .grade svg { width: 40px; height: 22px; }
 
 /* ---------- Petits écrans ---------- */
 @media (max-height: 460px) {
