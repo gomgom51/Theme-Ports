@@ -344,19 +344,17 @@ html.no-motion .hud-news-tag.glint { animation: none; }
 .port-plaque { display: inline-flex; flex: none; margin-left: 4px; cursor: help; }
 .port-plaque svg { display: block; width: 81px; height: 52px; }
 .row .embargo-stamp { margin: 0 6px 0 8px; font-size: 10.5px; padding: 2px 5px 1px; }
-/* Papiers réécrits : une bande de papier collée de travers sur le tampon Embargo (bords déchirés, deux lignes
-   d'écriture, ombre portée) ; le haut et le bas des lettres rouges dépassent : on comprend ce qu'elle cache. */
+/* Papiers réécrits : une bande de papier collée de travers sur le tampon Embargo (bords déchirés, ombre portée),
+   « Totalement réglo ! » écrit à l'encre ; le haut et le bas des lettres rouges dépassent : on comprend ce qu'elle cache. */
 .embargo-stamp.papered { position: relative; }
-.embargo-stamp.papered::before, .embargo-stamp.papered::after {
-  content: ''; position: absolute; left: -10%; right: -10%; top: 50%; height: 0.72em; transform: translateY(-50%) rotate(9deg);
+.embargo-stamp.papered::before, .papers-strip {
+  position: absolute; left: -10%; right: -10%; top: 50%; height: 0.8em; transform: translateY(-50%) rotate(9deg);
   clip-path: polygon(0 8%, 3% 0, 6% 14%, 94% 0, 97% 12%, 100% 4%, 98% 52%, 100% 96%, 96% 86%, 92% 100%, 5% 92%, 2% 100%, 0 88%, 2% 46%);
 }
-.embargo-stamp.papered::before { background: rgba(40, 30, 10, 0.4); transform: translate(1px, calc(1px - 50%)) rotate(9deg); } /* ombre portée */
-.embargo-stamp.papered::after {
-  background:
-    linear-gradient(#5d6b78, #5d6b78) 12% 32% / 46% 1px no-repeat,
-    linear-gradient(#5d6b78, #5d6b78) 18% 72% / 58% 1px no-repeat,
-    linear-gradient(#f7f1de, #ece3c8);
+.embargo-stamp.papered::before { content: ''; background: rgba(40, 30, 10, 0.4); transform: translate(1px, calc(1px - 50%)) rotate(9deg); } /* ombre portée */
+.papers-strip {
+  font: italic 400 0.64em/1.25em var(--serif); height: 1.25em; text-transform: none; letter-spacing: 0; text-align: center;
+  color: #26446b; background: linear-gradient(#f7f1de, #ece3c8); overflow: hidden; white-space: nowrap;
 }
 .panel-sub { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .panel-actions { display: flex; gap: 6px; }

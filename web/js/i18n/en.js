@@ -3782,6 +3782,7 @@ export default {
   "Le {0}, aux papiers réécrits, fait route vers {1} qui applique les sanctions : {2} % de risque qu'on remonte son numéro OMI (amende de {3}, navire retenu).": "The {0}, sailing on rewritten papers, is heading for {1}, which enforces sanctions: {2} % risk its IMO number is traced (fine of {3}, ship held).",
   "papiers réécrits · piste {0} % à {1}": "rewritten papers · trace {0} % in {1}",
   "Après le {0}, l'embargo est oublié et le nouveau nom reste. Un nouveau commerce sous embargo fait tomber les papiers.": "After {0}, the embargo is forgotten and the new name stays. New trade under embargo makes the papers fall off.",
+  "Totalement réglo !": "Totally Legit!",
   "Ses papiers réécrits tomberont : le tampon revient, ancienne piste comprise.": "Its rewritten papers will fall off: the stamp comes back, old trail included.",
   "Papiers réécrits (ancien {0}) jusqu'au {1} : à chaque escale en Europe, en Amérique du Nord, au Japon, en Corée ou en Océanie, risque de {2} % que les inspecteurs remontent le numéro OMI. Alors : amende de {3}, navire retenu {4} à {5} jours, vertu −{6} et le tampon revient.": "Rewritten papers (formerly the {0}) until {1}: at each call in Europe, North America, Japan, Korea or Oceania, {2} % risk that inspectors trace the IMO number. Then: fine of {3}, ship held {4} to {5} days, virtue −{6} and the stamp comes back.",
   "🕴 Papiers réécrits : {0} applique les sanctions.": "🕴 Rewritten papers: {0} enforces sanctions.",

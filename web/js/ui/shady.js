@@ -25,11 +25,12 @@ const levelClass = (p) => (p >= 0.2 ? 'neg' : p >= 0.1 ? 'warn-text' : '');
 export const customsWord = (flag) => { const c = customsLevel(flag); return c >= 0.3 ? 'stricte' : c >= 0.2 ? 'sérieuse' : c >= 0.12 ? 'moyenne' : 'laxiste'; };
 
 // Tampon « Embargo » à côté du nom d'un navire marqué (un an après un commerce sous embargo), et lui seul.
-// Papiers réécrits : le même tampon, une bande de papier collée par-dessus (le risque restant au survol, règle n° 1).
+// Papiers réécrits : le même tampon, une bande de papier collée par-dessus, « Totalement réglo ! » écrit à la main
+// (clin d'œil de l'auteur) ; le risque restant au survol (règle n° 1).
 export function embargoStamp(state, ship) {
   const taint = taintActive(state, ship);
   if (taint) return h('span.embargo-stamp', { title: `Marqué par l'embargo jusqu'au ${date(taint.t + TAINT_DAYS * 24, true)} : risque d'amende à chaque escale dans un pays qui applique les sanctions.` }, 'Embargo');
-  return papersActive(state, ship) ? h('span.embargo-stamp.papered', { title: papersText(state, ship) }, 'Embargo') : null;
+  return papersActive(state, ship) ? h('span.embargo-stamp.papered', { title: papersText(state, ship) }, ['Embargo', h('span.papers-strip', 'Totalement réglo !')]) : null;
 }
 // Papiers réécrits : la piste, ce qu'elle coûte si on la remonte, et quand elle s'éteint.
 function papersText(state, ship) {

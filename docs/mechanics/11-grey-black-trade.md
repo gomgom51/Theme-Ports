@@ -41,8 +41,8 @@ offers (Contracts tab, `papersCard` in `ui/shady.js`).
   country makes the papers fall off: `taintShip` stamps the ship again with the old trail's value folded in
   (`markedValue`, also used by `sanctionPreview` and the AI's `embargoCost`), said in the trade confirm window.
 - Shown (rule 1): the confirm window (price, days, trace odds, consequence, end date, what happens after), the same
-  red EMBARGO stamp next to the name with a paper strip stuck across it (`.embargo-stamp.papered`, torn edges, two
-  pencil lines; the risk sentence on hover, `embargoStamp`), a header line and a departure line when the destination
+  red EMBARGO stamp next to the name with a paper strip stuck across it (`.embargo-stamp.papered`, torn edges, « Totalement
+  réglo ! » / "Totally Legit!" written in ink on it, owner's wink, `.papers-strip`; the risk sentence on hover, `embargoStamp`), a header line and a departure line when the destination
   enforces sanctions (`shadyLines`), and an important notification while sailing to one (`alerts.js`).
 
 ## Black: discreet parcels
