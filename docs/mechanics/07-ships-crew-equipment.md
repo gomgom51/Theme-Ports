@@ -288,7 +288,7 @@ about your own company (books, values, records, loan room) are always exact.
 XP = days at sea × learnRate; points at `XP_STEPS` 60, 150, 270, 420, 600, 810 days (6 points, enough to max
 two skills; max rank 3 per skill). `crewMaxed` = all 6 earned (an automation gate).
 Automation gates (owner's call, [08](08-voyages-routing-ice.md) standing orders): the regular line needs a crew
-confirmé or better with `crewMaxed`; the captain's choice needs crew level 3 (vieux briscards). A basic crew means
+confirmé or better with `crewMaxed`; the captain at the helm needs crew level 3 (vieux briscards). A basic crew means
 every order by hand. Player assigns; AI
 auto-assigns by ship family (`aiPriority`) and never takes Vieux briscards.
 
@@ -322,7 +322,7 @@ A point earned by a player's crew plays the `crewxp` scene, its crew lined up by
 
 Crew XP is lost if the crew is abandoned to kidnappers or poached by the `crew` attack (−1 point).
 `loseBriscardPoint(ship)`: −1 Vieux briscards rank and XP back one step (to earn again at sea); used when the player
-takes control back from the captain's choice (automation).
+takes control back from the captain at the helm (automation).
 Fully trained crews feed the "École de la mer" deed.
 
 ## Equipment (`data/equipment.js`, installed at a yard)
