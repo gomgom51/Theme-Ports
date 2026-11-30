@@ -225,7 +225,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   moves (best freight, renewing on time or before a survey, parrying) a rival gets it wrong 40 % of the time in Easy,
   20 % in Normal, never in Hard (`AI_MISS`, mechanics doc 16). The balance tests play Normal, misses included.
 - Standing orders (owner's design, `sim/orders.js`, mechanics doc 08): automation is earned and paid for. The regular
-  line ↻ needs a crew confirmé or better with all 6 XP points; the captain's choice 🧭 needs the vieux briscards crew,
+  line ↻ needs a crew confirmé or better with all 6 XP points; the captain at the helm 🧭 needs the vieux briscards crew,
   costs 3 × one veteran sailor's wage a day (marginal next to what the ship makes, owner's call) and picks like the AI
   with no estimation error, within the player's limits. Taking
   control back from the captain without a call costs one Vieux briscards rank (the old hand leaves). A basic

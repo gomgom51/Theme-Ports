@@ -214,7 +214,7 @@ export function shipPanel(app, id, tab) {
       ]),
     ]),
     h('p.status-line', [STATUS_ICON[ship.status] + ' ', shipStatusText(state, ctx, ship)]),
-    mine ? ordersRow(app, ship) : null, // ordres permanents : à la main, ligne régulière, capitaine libre
+    mine ? ordersRow(app, ship) : null, // ordres permanents : joueur à la barre, ligne régulière, capitaine à la barre ; la cargaison au bout
     shipRoute(state, ctx, ship), // destination et dates bien en vue
     mine ? portServicesLink(app, ship) : null, // services du port (la Mafia, l'informateur) : un clic mène à la fiche du port
     mine ? h('div.risk-box.oneliners', [...riskLines(state, ship, { route: at != null ? ctx.shipRoute(ship) : null, short: true }), ...shadyLines(state, ship, at, { short: true }),

@@ -140,7 +140,7 @@ takeoverRisk, victoryAlert, level, deed, record, recordLost, evil, blacklistWarn
 ice, iceSoon, icecaught, crew, prospect, banker, bank, bankrupt, standing, trustReport, event, over, info, broker, techshow`.
 When an `idle` or `prospect` note stops time, `openWaitingShip` opens that ship's sheet (and centres
 the map on it), unless the player is already giving orders to another waiting ship.
-Fewer interruptions (owner's call, with standing orders): ships on a regular line or under the captain's choice
+Fewer interruptions (owner's call, with standing orders): ships on a regular line or under the captain at the helm
 send no `idle` note (only a call: "Le X vous appelle : …"), and the time stopped by their receipt resumes once it is
 collected (the receipt itself stays manual). The `arrival` note ("arrivé et décharge") only plays its sound, its
 toast kept during a strike at that port. Rivals' `tenderCommit` / `tenderDelivered` toasts show only for a tender the
