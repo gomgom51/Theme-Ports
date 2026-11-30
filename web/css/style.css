@@ -1332,6 +1332,10 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
    chasse (1,285 em) déborde des deux côtés à parts égales grâce au centrage flex. */
 .crew-pic { flex: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; font: 38.5px/1 var(--icons); }
 .card.intel .crew-pic { align-self: flex-start; }
+/* Proposition discrète (ui/shady.js) : le contrebandier de l'équipage en grand à gauche du texte. */
+.offer-body { display: flex; gap: 18px; align-items: flex-start; }
+.offer-body > .crew-pic { width: 132px; height: 132px; font-size: 115.5px; }
+.offer-body p { margin: 0 0 8px; }
 /* Capitaine (onglet Équipage). */
 .captain-line { margin: 4px 0 8px; padding-left: 13px; display: flex; align-items: center; gap: 6px; } /* portrait aligné sur ceux des cartes */
 .captain-line .crew-pic { margin-right: 4px; }

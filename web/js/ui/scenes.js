@@ -522,9 +522,9 @@ export const SCENES = {
       vignette(g, 'rgba(40,120,60,A)', 0.18);
     },
   },
-  // Proposition discrète : à la tombée du jour, un homme en long manteau rejoint le capitaine
-  // au pied de la passerelle, regarde autour de lui et sort un petit colis de son manteau.
-  // Variante « insist » : il brandit aussi une liasse de billets.
+  // Affaire noire (ui/dark.js) : à la nuit, un homme en long manteau rejoint le capitaine au pied de la passerelle,
+  // regarde autour de lui et sort un petit colis de son manteau. (Les colis discrets montrent le contrebandier de
+  // l'équipage depuis le 2026-11-30, choix du propriétaire.)
   offer: {
     title: 'Une proposition discrète', mood: 'info', loop: [3.8, 5.8],
     draw(g, t, o) {
@@ -556,12 +556,7 @@ export const SCENES = {
       // … puis sort le colis de son manteau et le tend.
       const out = clamp01((t - 3.2) / 0.5);
       if (out > 0) parcel(g, mx - 1 - out * 3.5, 45 - (out >= 1 ? Math.round(Math.sin(t * 3)) * 0.5 : 0));
-      if (o.variant === 'insist' && t > 3.4) { // une liasse de billets dans l'autre main
-        const by = 41 + Math.round(Math.sin(t * 4));
-        R(g, mx + 3, by, 5, 2, '#3f8f4f'); R(g, mx + 3, by - 2, 5, 2, '#57a86a'); R(g, mx + 5, by - 2, 1, 4, '#e8f5d0');
-      }
       g.restore();
-      if (o.variant === 'insist' && t > 3.6) for (let i = 0; i < 5; i++) { const k = (t * 1.2 + i / 5) % 1; R(g, 96 + Math.sin(i * 2.3) * 6, 80 - k * 12, 1, 1, i % 2 ? '#ffd34d' : '#e8f5d0'); }
       vignette(g, 'rgba(60,20,70,A)', 0.25);
     },
   },
