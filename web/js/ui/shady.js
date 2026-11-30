@@ -37,6 +37,7 @@ export function embargoStamp(state, ship) {
 // Papiers réécrits : la piste, ce qu'elle coûte si on la remonte, et quand elle s'éteint.
 function papersText(state, ship) {
   const P = papersActive(state, ship), fine = money(Math.round((P.fine * PAPERS.fineK) / 10000) * 10000);
+  if (P.home) return `Papiers réécrits par la Mafia de votre port d'attache (ancien ${P.oldName}) jusqu'au ${date(P.until, true)} : du travail propre, les inspecteurs ne remontent aucune piste.`;
   return `Papiers réécrits (ancien ${P.oldName}) jusqu'au ${date(P.until, true)} : à chaque escale en Europe, en Amérique du Nord, au Japon, en Corée ou en Océanie, risque de ${dec(PAPERS.trace * 100)} % que les inspecteurs remontent le numéro OMI. Alors : amende de ${fine}, navire retenu ${PAPERS.held[0]} à ${PAPERS.held[1]} jours, vertu −${-PAPERS.virtue} et le tampon revient.`;
 }
 
@@ -142,14 +143,14 @@ export function papersCard(app, ship) {
   const q = papersQuote(state, ship);
   if (!q || state.companies[ship.owner]?.blacklisted) return null;
   const odds = `${dec(PAPERS.trace * 100)} %`, fine = money(Math.round((q.fine * PAPERS.fineK) / 10000) * 10000);
-  const risk = `Le numéro OMI ne change jamais : jusqu'au ${date(q.until, true)}, à chaque escale en Europe, en Amérique du Nord, au Japon, en Corée ou en Océanie, risque de ${odds} que les inspecteurs remontent la piste. Alors : amende de ${fine}, navire retenu ${PAPERS.held[0]} à ${PAPERS.held[1]} jours, vertu −${-PAPERS.virtue} et le tampon revient.`;
+  const risk = q.home ? `🕴 La Mafia, chez vous : du travail propre. Jusqu'au ${date(q.until, true)}, les inspecteurs ne remontent aucune piste.` : `Le numéro OMI ne change jamais : jusqu'au ${date(q.until, true)}, à chaque escale en Europe, en Amérique du Nord, au Japon, en Corée ou en Océanie, risque de ${odds} que les inspecteurs remontent la piste. Alors : amende de ${fine}, navire retenu ${PAPERS.held[0]} à ${PAPERS.held[1]} jours, vertu −${-PAPERS.virtue} et le tampon revient.`;
   const open = async () => {
     const input = h('input.input', { value: pickShipName(state, new Rng(Date.now()), PORTS[ship.port].flag), maxlength: 24, 'aria-label': 'Nouveau nom' });
     const ok = await dialog({
       title: 'Faire réécrire les papiers ?',
       body: h('div', [
         h('p', `À ${portName(ship.port)}, ${q.gang} rebaptise le ${ship.name} et le passe sous un pavillon de complaisance : ${money(q.cost)}, ${Math.round(q.hours / 24)} jours à quai. Le tampon Embargo est recouvert (amende en jeu aujourd'hui : ${money(q.fine)}).`),
-        h('p.warn-text', risk),
+        h(q.home ? 'p.hint' : 'p.warn-text', risk),
         h('p.muted', `Après le ${date(q.until, true)}, l'embargo est oublié et le nouveau nom reste. Un nouveau commerce sous embargo fait tomber les papiers.`),
         h('label.field-label', 'Nouveau nom'), input,
       ]),
@@ -162,7 +163,7 @@ export function papersCard(app, ship) {
     h('div.card', [
       h('div.card-main', [
         h('div.card-title', `À ${portName(ship.port)}, ${q.gang} peut rebaptiser le ${ship.name}`),
-        h('div.card-sub', `Le tampon Embargo est recouvert, mais il reste une piste : ${odds} à chaque escale dans un pays qui applique les sanctions, jusqu'au ${date(q.until, true)}.`),
+        h('div.card-sub', q.home ? `🕴 La Mafia, chez vous : le tampon Embargo est recouvert et aucune piste ne reste.` : `Le tampon Embargo est recouvert, mais il reste une piste : ${odds} à chaque escale dans un pays qui applique les sanctions, jusqu'au ${date(q.until, true)}.`),
       ]),
       h('div.card-side', [h('div.price', money(q.cost)), h('button.btn.small', { title: risk, disabled: !!ship.busyWhat, onclick: open }, 'Réécrire')]),
     ]),

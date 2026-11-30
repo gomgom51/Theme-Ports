@@ -42,7 +42,7 @@ function fillDefaults(state) {
   for (const l of state.lots) l.trusted ??= []; // compagnies déjà remerciées par le vendeur (takeLot)
   state.dubiousLots ??= []; // lots louches (sim/trade.js)
   state.auction ??= null; // vente aux enchères d'un navire (sim/auction.js)
-  for (const t of state.tenders || []) { t.why ??= null; t.thanks ??= null; t.need ??= false; t.thanked ??= []; t.by ??= {}; t.credited ??= false; } // raison et remerciement ; livraisons par compagnie (record « L'ami des villes »)
+  for (const t of state.tenders || []) { t.why ??= null; t.thanks ??= null; t.need ??= false; t.thanked ??= []; t.by ??= {}; t.credited ??= false; t.pub ??= t.t0; t.announced ??= true; } // raison et remerciement ; livraisons par compagnie (record « L'ami des villes ») ; date publique (l'oreille des villes)
   state.followUps ??= []; // fins d'histoires des événements (sim/events.js)
   state.hullBans ??= {}; // côtes fragiles fermées aux pétroliers sans coque renforcée (sim/pollution.js)
   for (const p of state.plots || []) p.aiMissed ??= null; // raté d'une IA visée (data/aistyles.js, AI_MISS)

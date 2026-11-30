@@ -23,7 +23,8 @@ best tools for grey and black trade (`CONCEALMENT`, `darkCapable`).
 
 `PAPERS` in `sim/shady.js` (`share 1/3, min 100 k, hours 48, trace 0.05, fineK 1.5, held [5, 10], virtue −10`),
 `papersQuote` / `buyPapers` / `papersRisk` / `checkPapers`; UI card « 🕴 Papiers réécrits » at the top of the discreet
-offers (Contracts tab, `papersCard` in `ui/shady.js`).
+offers (Contracts tab, `papersCard` in `ui/shady.js`). La Mafia home port ([03](03-home-ports.md)): papers bought at
+home are never traced (`papers.home`), half price in the big version (`mafiaPapers`).
 
 - In any `SHADY_PORTS` port, a stamped ship (active taint) can have its papers rewritten by the local gang: a third of
   the fine at stake today (at least 100 k$, `discret` book), 48 h at the quay (`busyWhat 'papiers réécrits'`). The

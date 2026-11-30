@@ -193,10 +193,19 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   (smugglers' port of an embargoed country: Bandar Abbas, Puerto La Cruz, Novorossiysk, Nampo) has gang trust from day
   one, home customs × 0.3, refusals at home without grudge or seizure, and up to 3 parcels on offer; a financial hub
   (the 8 size-5 ports) cuts takeover prices by 0 % at trust 50 up to 25 % at trust 100. Shown on the home-port picker,
-  Office → Company and the relocation list; AI leanings follow the home port (shadow port → shadow AI, hub → conqueror).
-  A winter port (Murmansk, Valdez, Ust-Luga, Gdańsk, Hamburg and the four seasonal ports, now pickable as home) fits a
-  free ice-class hull on every ship bought (`winterKit`); a seasonal home port, frozen at the January start, puts the
-  first ships and contracts in the nearest open port (`START_PORT`), and the AI never starts there.
+  Office → Company and the relocation list; AI leanings follow the home port (shadow port → shadow AI, hub → conqueror, green city → virtuous, national yard → builder).
+  A winter port (Murmansk, Valdez, Ust-Luga and the four seasonal ports, pickable as home) fits a free ice-class hull
+  (no fuel malus, owner's call) on every ship bought (`winterKit`) and is paid +30 % on contracts from or to any winter
+  port, +50 % in the five weakest (`winterPayK`, `HOME.winterPay`, not stacked with the end-of-season ice premium); a
+  seasonal home port, frozen at the January start, puts the first ships and contracts in the nearest open port
+  (`START_PORT`), and the AI never starts there.
+  Port review (owner's rules 2026-11-30, mechanics doc 03): every port has exactly one perk, home company only (it
+  follows the head office), nothing stacks; the 36 ports that had none got grade-A goods (`HOME.grade`, resale bonus
+  carried on `cargo.grade`), la Mafia (papers rewritten at home never traced; always « la Mafia », never « le milieu »),
+  seafaring nation (crews learn faster; chip icon 👨 = the old captain face), tender insider (tenders seen days before
+  the public date `t.pub`), national yard (`yardsFor`: order at home, sooner, two-year warranty; Gdańsk) and green city
+  (useful goods from or to home earn more virtue). Hamburg is a tender insider. The weakest ports on paper get the big
+  version (`HOME.big`, `perkVal`). Knobs: `HOME` in `home.js`.
   Owner's rules (round 2): a company based in a financial hub that buys a company based in an embargoed country pays a
   fine (half the price, at least 5 M$, `HOME.embargoFine*`) and is expelled: its head office moves to the bought
   company's port (warned on the rival card and in the confirmation; the AI does it only for its very last rival, or as a

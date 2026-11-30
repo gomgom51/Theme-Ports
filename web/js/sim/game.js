@@ -1,5 +1,5 @@
 // Boucle de simulation : création d'une partie, avancée du temps heure par heure.
-import { portKind, winterKit, startPort, homeDaily, familyContract } from './home.js';
+import { portKind, winterKit, startPort, homeDaily, familyContract, seaLearnK, greenVirtueK } from './home.js';
 import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
 import { SHIP_TYPES, SURVEY } from '../data/ships.js';
 import { GOODS, USEFUL_GOODS, isCleanGood } from '../data/goods.js';
@@ -81,15 +81,19 @@ export function newGame(opts, ctx) {
   const leanings = [...AI_LEANINGS];
   for (let i = leanings.length - 1; i > 0; i--) { const j = rng.int(0, i); [leanings[i], leanings[j]] = [leanings[j], leanings[i]]; }
   // Le tempérament suit le port d'attache : l'IA d'un port de l'ombre vise la flotte fantôme, celle d'une
-  // place financière la domination (échanges sans tirage : la suite aléatoire ne change pas).
-  const aiSlots = opts.companies.filter((c) => !c.human && !c.leaning);
+  // place financière la domination, celle d'une ville verte la réputation, celle d'un chantier national bâtit
+  // (échanges sans tirage : la suite aléatoire ne change pas ; un tempérament déjà placé n'est plus déplacé).
+  const aiSlots = opts.companies.filter((c) => !c.human && !c.leaning), fixed = new Set();
   const want = (kind, lean) => {
     const k = aiSlots.findIndex((c) => portKind(c.homePort) === kind), cur = leanings.indexOf(lean);
-    if (k < 0 || cur < 0 || k >= leanings.length || portKind(aiSlots[cur]?.homePort) === kind) return;
+    if (k < 0 || cur < 0 || k >= leanings.length || portKind(aiSlots[cur]?.homePort) === kind || fixed.has(k) || fixed.has(cur)) return;
     [leanings[k], leanings[cur]] = [leanings[cur], leanings[k]];
+    fixed.add(k);
   };
   want('ombre', 'ombre');
   want('place', 'conquerant');
+  want('verte', 'vertueux');
+  want('chantier', 'batisseur');
   let nextLeaning = 0;
   // Style de jeu de chaque IA (data/aistyles.js), tiré à part pour ne pas décaler la suite aléatoire de la partie.
   const styleRng = new Rng((seed ^ 0x5717e5) >>> 0), stylesTaken = [];
@@ -310,7 +314,7 @@ function sailHour(state, ctx, rng, ship, notes) {
   const step = v.speed * speedFactor * condFactor * speedMod(ship); // mécaniciens experts, moteurs rapides : un peu plus vite
   // L'équipage apprend en mer : un point de spécialité à chaque palier.
   // Équipage d'un joueur : un message animé (main.js) et une ligne dans le fil des nouvelles, comme un achat de navire.
-  if (gainXp(ship)) {
+  if (gainXp(ship, 1, seaLearnK(companyOf(state, ship)))) { // nation de marins : plus vite
     const co = companyOf(state, ship);
     if (co.human) {
       note(state, notes, 'crew', ship, `L'équipage du ${ship.name} a gagné en expérience : une spécialité à choisir (fiche du navire → Équipage).`);
@@ -646,7 +650,7 @@ function deliverContract(state, ship, rng, notes) {
     onTimeTrust(state, company); // un pas vers la cible : fiabilité face aux concurrents
     company.trustQ.onTime++;
     if (c.client) company.trustQ.byClient[c.client] = (company.trustQ.byClient[c.client] || 0) + 1;
-    if (USEFUL_GOODS.includes(c.good)) earnVirtue(company, VIRTUE_SOURCES.useful, 'marchandises utiles'); // marchandise utile
+    if (USEFUL_GOODS.includes(c.good)) earnVirtue(company, VIRTUE_SOURCES.useful * greenVirtueK(company, c), 'marchandises utiles'); // marchandise utile (ville verte : × 2 ou 3 depuis ou vers chez soi)
     if (c.golden && isCleanGood(c.good)) earnVirtue(company, VIRTUE_SOURCES.opportunity, 'affaires propres'); // affaire en or propre
     // Contrat d'avenir livré à l'heure : compte pour le bonus de confiance (sim/tech.js techTrustBonuses), un an.
     if (c.future) company.futureDone = [...company.futureDone.filter((t) => state.t - t < TECH_TRUST.futureDays * D), state.t];
@@ -711,12 +715,12 @@ function deliverOrder(state, rng, order, notes) {
   if (company.bankrupt) return;
   const ship = createShip(state, rng, order.owner, order.type, { port: order.yard, name: order.name || undefined });
   ship.paid = order.paid;
-  ship.yardK = act.YARDS[order.yard]?.factor ?? 1; // la cote garde le coefficient du chantier
+  ship.yardK = order.yardK ?? act.YARDS[order.yard]?.factor ?? 1; // la cote garde le coefficient du chantier
   ship.aid = order.aid || 0; // aide du pavillon, remboursée en partie si revendu avant eco.NEWBUILD_AID.years ans
   // Course technologique (sim/tech.js) : la génération de l'année de la commande, les options, un an de garantie.
   ship.gen = order.gen || 0;
   ship.opts = [...(order.opts || [])];
-  ship.warrantyUntil = state.t + WARRANTY_DAYS * D;
+  ship.warrantyUntil = state.t + (order.warranty || WARRANTY_DAYS) * D; // chantier national : deux ans
   ship.equipment ??= [];
   if (ship.opts.includes('glace') && !ship.equipment.includes('glace')) ship.equipment.push('glace');
   if (sealedTransponder(ship)) { ship.equipment = ship.equipment.filter((id) => id !== 'brouilleur'); ship.equipOff = (ship.equipOff || []).filter((id) => id !== 'brouilleur'); } // toujours suivi

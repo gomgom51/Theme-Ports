@@ -1,6 +1,7 @@
 // Compagnies gérées par l'ordinateur. Elles jouent avec les mêmes règles et
 // les mêmes actions que les joueurs humains.
 import { imageFactor } from './clients.js';
+import { nationalYard, winterPayK } from './home.js';
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { SHIP_TYPES, SURVEY } from '../data/ships.js';
 import { GOODS, OIL_GOODS } from '../data/goods.js';
@@ -338,7 +339,7 @@ export function jobOptions(state, ctx, ship, o) {
     // Aide d'urgence : à perte ; seule l'IA vertueuse (qui vise la victoire de la réputation) y gagne de la vertu utile.
     const virtuous = !!o.virtuous;
     const repValue = c.charity && virtuous ? c.charity.rep * (virtuous ? 300000 : 150000) : 0;
-    const pay = c.pay * payCut(state, company.id, c.from) * imageFactor(company, c.client); // guerre des prix contre elle ; chargeur soucieux de son image
+    const pay = c.pay * payCut(state, company.id, c.from) * imageFactor(company, c.client) * winterPayK(company, c); // guerre des prix contre elle ; chargeur soucieux de son image ; port d'hiver
     // L'IA vertueuse (victoire de la réputation) fuit le pétrole, qui lui coûte de la vertu : elle n'en
     // transporte que faute de mieux.
     const oilShame = virtuous && OIL_GOODS.includes(c.good) ? pay * VIRTUOUS_OIL_PENALTY : 0;
@@ -549,14 +550,15 @@ function aiNewBuild(state, rng, company, ships, { atCap, avgFreight, prudent, va
   const electric = (S.electric != null && electricRange(gen) >= S.electric) || (virtuous && electricRange(gen) >= R.virtuousElectric);
   const optsFor = (id) => [...new Set([...S.opts, ...(virtuous ? ['eco'] : []), ...(electric && optionOpen('electrique', id, gen) ? ['electrique'] : [])])];
   const O = old && SHIP_TYPES[old.type];
+  const yard = nationalYard(company) || R.yard; // chantier national : chez soi (plus tôt, deux ans de garantie)
   const options = Object.entries(SHIP_TYPES).filter(([id, T]) => !T.vintage && (!company.ai.pool || company.ai.pool.includes(id)) && !(virtuous && T.holds.includes('liquide'))
     && (!O || (T.holds[0] === O.holds[0] && T.dwt >= O.dwt * R.family[0] && T.dwt <= O.dwt * R.family[1]))
-    && act.newBuildPrice(state, company, id, R.yard, optsFor(id)) <= budget)
+    && act.newBuildPrice(state, company, id, yard, optsFor(id)) <= budget)
     .map(([id, T]) => [id, Math.pow(T.dwt, S.size - 0.15) / Math.pow(T.price, S.thrift) * Math.sqrt(PORT_IDS.filter((p) => eco.servesType(p, id)).length / 12)
       * (company.ai.leaning === 'batisseur' && !ships.some((sh) => SHIP_TYPES[sh.type].holds[0] === T.holds[0]) ? 4 : 1)]);
   if (!options.length) return false;
   const typeId = rng.weighted(options), opts = optsFor(typeId);
-  const r = act.orderNewShip(state, company.id, typeId, R.yard, null, { opts, loan: act.newBuildPrice(state, company, typeId, R.yard, opts) > company.cash });
+  const r = act.orderNewShip(state, company.id, typeId, yard, null, { opts, loan: act.newBuildPrice(state, company, typeId, yard, opts) > company.cash });
   if (!r.ok) return false;
   if (old) old.aiRetire = state.orders[state.orders.length - 1].id; // vendu à la livraison du remplaçant
   return true;

@@ -65,7 +65,7 @@ export const EQUIPMENT = {
 EQUIPMENT.glace = {
   name: 'Coque de classe glace', icon: '🧊', defence: 0, upkeep: 0, hours: 168,
   price: (T) => 150000 + T.gt * 9,
-  mods: { burn: 1.03 },
-  blurb: 'Coque et hélice renforcées contre la glace : trois semaines de plus à chaque bout de la saison dans les ports arctiques et le passage du Nord-Est, et l\'escorte d\'un brise-glace à 40 % du prix. Plus lourd : 3 % de carburant en plus.',
+  mods: {}, // plus de surconsommation (choix du propriétaire, 2026-11-30)
+  blurb: 'Coque et hélice renforcées contre la glace : trois semaines de plus à chaque bout de la saison dans les ports arctiques et le passage du Nord-Est, et l\'escorte d\'un brise-glace à 40 % du prix.',
 };
 export const EQUIPMENT_IDS = Object.keys(EQUIPMENT);

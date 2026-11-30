@@ -3,7 +3,7 @@
 //         fait ensuite escale dans un pays qui applique les sanctions, il risque une amende.
 //  Noir : des intermédiaires confient un colis à cacher à bord, payé à la livraison.
 //         La douane de chaque port d'escale peut le trouver : saisie, amende, immobilisation.
-import { HOME, homeKind, homeOf, shadowHome, lenderParcel } from './home.js';
+import { HOME, homeKind, homeOf, shadowHome, lenderParcel, mafiaPapers } from './home.js';
 import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
 import { EMBARGOED, ENFORCING, customsLevel, corruption, CONCEALMENT, SHADY_PORTS, gangName } from '../data/sanctions.js';
 import { book, news, changeVirtue, portName, shipLog, shipById, companyOf, costStat, fleetName } from './core.js';
@@ -81,16 +81,18 @@ export function checkSanctions(state, rng, ship, port, onNote) {
 export const PAPERS = { share: 1 / 3, min: 100000, hours: 48, trace: 0.05, fineK: 1.5, held: [5, 10], virtue: -10 };
 export const papersActive = (state, ship) => (ship.papers && state.t < ship.papers.until ? ship.papers : null);
 // Le prix des papiers ici, pour ce navire (null si ce port n'en vend pas ou si le navire n'est pas marqué).
+// La Mafia (port d'attache, home.js) : chez soi, jamais de trace (home), et moitié prix en version forte.
 export function papersQuote(state, ship, port = ship.port) {
   const t = taintActive(state, ship);
   if (!t || !SHADY_PORTS.includes(port)) return null;
-  const fine = sanctionFine(companyOf(state, ship), t);
-  return { cost: Math.max(PAPERS.min, Math.round((fine * PAPERS.share) / 10000) * 10000), fine, hours: PAPERS.hours, until: t.t + TAINT_DAYS * D, gang: gangName(port) };
+  const company = companyOf(state, ship), fine = sanctionFine(company, t), k = mafiaPapers(company, port);
+  const cost = Math.max(PAPERS.min, Math.round((fine * PAPERS.share) / 10000) * 10000) * (k ?? 1);
+  return { cost: Math.round(cost / 10000) * 10000, fine, hours: PAPERS.hours, until: t.t + TAINT_DAYS * D, gang: gangName(port), home: k != null };
 }
 // Le risque qu'on remonte la piste à l'arrivée dans un port (affiché avant le départ, null s'il n'y en a pas).
 export function papersRisk(state, ship, port) {
   const P = papersActive(state, ship);
-  if (!P || !enforces(port)) return null;
+  if (!P || P.home || !enforces(port)) return null; // la Mafia chez soi : aucune piste à remonter
   return { odds: PAPERS.trace, fine: Math.round((P.fine * PAPERS.fineK) / 10000) * 10000, held: PAPERS.held, virtue: -PAPERS.virtue, until: P.until, oldName: P.oldName };
 }
 export function buyPapers(state, shipId, name) {
@@ -106,7 +108,7 @@ export function buyPapers(state, shipId, name) {
   if (q.cost > company.cash) return fail(`Il faut ${money(q.cost)} pour ces papiers.`);
   book(state, company, -q.cost, 'discret', ship);
   onDirty(state, company);
-  ship.papers = { t: state.t, port: ship.port, until: q.until, fine: q.fine, taint: ship.taint, oldName: ship.name };
+  ship.papers = { t: state.t, port: ship.port, until: q.until, fine: q.fine, taint: ship.taint, oldName: ship.name, home: q.home };
   ship.taint = null;
   const old = ship.name;
   ship.name = fleetName(state, ship.owner, clean, ship.id);

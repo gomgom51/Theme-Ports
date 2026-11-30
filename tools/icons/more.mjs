@@ -396,4 +396,11 @@ Object.assign(MORE, {
     shape(rect(25, 4, 14, 6, 1.5), C.steel, { shade: rect(32, 2, 8, 9) }) +
     shape(rect(14, 9, 36, 51, 5), C.teal, { shade: rect(36, 6, 16, 56), light: rect(17, 13, 3, 42) }) +
     shape('M35 14L20 36H31L27 55L44 30H33L37 14Z', YEL, { shade: 'M32 30H46V40H32Z', light: 'M34 17L24 33H27Z' }),
+  // Visage du capitaine (casquette blanche, barbe) : l'ancien dessin de 🧑, gardé pour « nation de marins » (port d'attache).
+  capitaine_face: () => shape(circ(32, 37, 15), SKIN, { shade: 'M33 20H50V56H33Z' }) +
+    shape('M17 37Q16 55 32 57Q48 55 47 37Q44 47 32 47Q20 47 17 37Z', C.white, { shade: 'M33 36H50V60H33Z' }) +
+    `<path d="M26 47Q32 44 38 47" fill="none" stroke="${C.white[0]}" stroke-width="3" stroke-linecap="round"/>` +
+    `<circle cx="26.5" cy="37" r="2" fill="${K}"/><circle cx="37.5" cy="37" r="2" fill="${K}"/>` +
+    shape('M12 22Q11 11 32 9Q53 11 52 22Z', C.white, { shade: 'M34 6H56V24H34Z' }) + shape(rect(15, 21, 34, 6, 1), C.navy, {}) +
+    shape(circ(32, 20, 4), C.brass, { w: 2.2 }) + shape('M16 27H48Q45 32 32 32Q19 32 16 27Z', C.oil, { light: 'M20 28H30V29.4H20Z' }),
 });

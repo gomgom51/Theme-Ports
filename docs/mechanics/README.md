@@ -17,7 +17,7 @@ It exists so that a new task can start here instead of re-reading 30 simulation 
 |---|---|---|---|
 | 01 | [architecture.md](01-architecture.md) | Folder layout, game loop order (hour / day / month), state shape, `ctx`, RNG, saves, notes to the UI, UI and i18n map, tests and tools | `sim/game.js`, `sim/context.js`, `sim/util.js`, `main.js`, `ui/*` |
 | 02 | [ports-and-flags.md](02-ports-and-flags.md) | The 66 ports and 51 flags: fields, tables, lists (embargoed, enforcing, shady, strict, image, seasonal) | `data/ports.js`, `data/sanctions.js` |
-| 03 | [home-ports.md](03-home-ports.md) | Home port = flag; the four home-port perks (shadow, financial hub, winter, family first), shadow lender, embargo takeover fine, relocation, start ports, the 36 ports with no perk | `sim/home.js`, `actions.relocate` |
+| 03 | [home-ports.md](03-home-ports.md) | Home port = flag; one perk per port (shadow, financial hub, winter with Arctic premium, family first, grade-A goods, la Mafia, seafaring nation, tender insider, national yard, green city; big version for the weakest), shadow lender, embargo takeover fine, relocation, start ports | `sim/home.js`, `actions.relocate` |
 | 04 | [economy-market.md](04-economy-market.md) | Goods, world prices, local prices and stocks, freight cycle, fuel, repairs, ship values, running costs, handling | `sim/economy.js`, `data/goods.js` |
 | 05 | [contracts-clients-payments.md](05-contracts-clients-payments.md) | Contract generation and pay formula, golden deals, reservations, shippers (reliability, loyalty, grudges, image), payment resolution and disputes, prospecting | `economy.makeContract`, `sim/clients.js`, `sim/payments.js`, `sim/prospect.js` |
 | 06 | [trade-tenders-finance.md](06-trade-tenders-finance.md) | Buying and selling cargo (quantity slider), city tenders (reasons, thanks), bargain and dubious lots, the open-opportunity cap, cargo loans, legacy price floors, intel estimates (best deal, sources, outlets) | `actions.buyCargo/sellCargo`, `sim/trade.js`, `sim/intel.js` |
@@ -108,6 +108,6 @@ Key cross-links (each is explained in the target file):
 | `hon` | honours counters (deeds, records, misdeeds) |
 | `leaning` | AI temperament (the victory it aims at): `batisseur`, `vertueux`, `conquerant`, `ombre` |
 | `style` | AI play style (how it plays): `maison`, `flambeur`, `pionnier`, `ferrailleur`, `geants`, `requin` (`data/aistyles.js`) |
-| `portKind` | home-port perk: `ombre`, `place`, `hiver`, `famille` |
+| `portKind` | home-port perk: `ombre`, `place`, `choix`, `hiver`, `famille`, `mafia`, `marins`, `oreille`, `chantier`, `verte` |
 | `negoce`, `fret`, `sinistres`, `discret`… | accounting books (`BOOK_LABELS` in `core.js`) |
 | `queuedNotes` | UI notifications produced outside the daily `notes` array, flushed by `plotsDaily` |
