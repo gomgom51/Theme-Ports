@@ -1081,13 +1081,13 @@ export class MapView {
   // Navire en mer : sprite de profil en pixel art (mapships.js), tourné vers l'est ou l'ouest
   // selon le cap, avec un sillage qui s'allonge avec la vitesse (nœuds, 0 à l'arrêt).
   drawShip(g, x, y, ship, heading, color, own, selected, speed) {
-    const spr = mapShipSprite(artKey(ship.type, ship.gen, ship.opts), color, !!ship.cargo, own, { zoom: this.shipZ });
+    const spr = mapShipSprite(artKey(ship.type, ship.gen, ship.opts), color, !!ship.cargo, own);
     // Cap nord ou sud : on garde le sens d'avant, pour que le sprite ne clignote pas.
     const s = Math.sin(heading), facing = this.facing || (this.facing = new Map());
     let left = facing.get(ship.id);
     if (left === undefined || Math.abs(s) > 0.25) left = s < 0;
     facing.set(ship.id, left);
-    const half = drawMapShip(g, this.dpr, x, y, spr, { left, moving: speed > 0, speed, t: this.animT || 0, seed: (ship.id * 0.618) % 1 * 6.28, smoke: this.view.scale >= 10 });
+    const half = drawMapShip(g, this.dpr, x, y, spr, { left, moving: speed > 0, speed, t: this.animT || 0, seed: (ship.id * 0.618) % 1 * 6.28, smoke: this.view.scale >= 10, zoom: this.shipZ });
     if (selected) {
       g.beginPath(); g.arc(x, y, Math.max(13, half.r + 3), 0, Math.PI * 2);
       g.strokeStyle = C.portHl; g.lineWidth = 2.2; g.stroke();
@@ -1133,8 +1133,8 @@ export class MapView {
 
   // Navire à quai : petit sprite de profil (cap à droite) ; désarmé : grisé.
   drawDocked(g, x, y, ship, color, own, laidup, selected) {
-    const spr = mapShipSprite(artKey(ship.type, ship.gen, ship.opts), color, !!ship.cargo, own, { docked: true, laidup, zoom: this.shipZ });
-    const half = drawMapShip(g, this.dpr, x, y, spr);
+    const spr = mapShipSprite(artKey(ship.type, ship.gen, ship.opts), color, !!ship.cargo, own, { docked: true, laidup });
+    const half = drawMapShip(g, this.dpr, x, y, spr, { zoom: this.shipZ });
     if (selected) { g.beginPath(); g.arc(x, y, Math.max(14, half.r + 3), 0, Math.PI * 2); g.strokeStyle = C.portHl; g.lineWidth = 2.4; g.stroke(); }
     return half;
   }
