@@ -102,8 +102,8 @@ pollution scene the figures stand out in boxes (owner's ask; `spillReport` in `u
 red like every loss) and the closed port with its end date; the toast keeps the plain sentence.
 Shown before the decision: the contract card (`fragileLine`), the departure line (`riskLines`, worst case at the most
 fragile end of the trip), the port card (a "Côte fragile" line; a 🐦 line during a ban: the oiled seagull, owner's idea, drawn in the icon font), the important notifications for any company
-owning a tanker that could be turned away (🐦), and on the map an oil-black bar with drips under the city's name during a ban, with
-its end date on hover (`ui/portmarks.js`). Gas carriers and bulk carriers are never turned away (fertiliser still
+owning a tanker that could be turned away (🐦), and on the map a thin oil-black line with drips under the city's name during a ban, the gull and "Marée noire"
+on hover (`ui/portmarks.js`). Gas carriers and bulk carriers are never turned away (fertiliser still
 counts for the spill itself).
 
 ## Piracy (`sim/piracy.js`)

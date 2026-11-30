@@ -3792,11 +3792,9 @@ export default {
   "Rapport du trimestre : 🤝 {0} {1} {2} · 💚 {3} {4} {5}": "Quarterly report: 🤝 {0} {1} {2} · 💚 {3} {4} {5}",
   "Rapport du trimestre": "Quarterly report",
   "Ce qui a pesé": "What weighed most",
-  // Carte : états d'un port soulignés sous son nom, mots-clés au survol (ui/portmarks.js)
-  "Glaces · dégel le {0}": "Frozen · thaw on {0}",
-  "Glaces · dégel {0} – {1}": "Frozen · thaw {0} – {1}",
-  "Embargo · navire marqué un an": "Embargo · ship marked for a year",
-  "Gang hostile · {0} % de saisie · jusqu'au {1}": "Hostile gang · {0}% seizure · until {1}",
-  "Grève des dockers · jusqu'au {0}": "Dock strike · until {0}",
-  "Marée noire · coque renforcée exigée des pétroliers · jusqu'au {0}": "Oil spill · tankers need a reinforced hull · until {0}",
+  // Carte : états d'un port soulignés sous son nom, pictogramme et nom au survol (ui/portmarks.js)
+  "Gang hostile": "Hostile gang",
+  "Grève des dockers": "Dock strike",
+  "❄ Pris par les glaces : {0}.": "❄ Icebound: {0}.",
+  "⚠ Un gang de {0} en veut à votre compagnie jusqu'au {1} : {2} de risque de saisie à chaque escale.": "⚠ A gang in {0} holds a grudge against your company until {1}: {2} risk of seizure at every call.",
 };

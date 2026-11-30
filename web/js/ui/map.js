@@ -9,7 +9,7 @@ import { PORTS, PORT_IDS } from '../data/ports.js';
 import { pointAlong } from '../sim/routing.js';
 import { flagImage } from './flags.js';
 import { EMBARGOED } from '../data/sanctions.js';
-import { portMarks, marksKey, markWords, drawUnderline, showPortTip, hidePortTip, MARK } from './portmarks.js';
+import { portMarks, marksKey, drawUnderline, showPortTip, hidePortTip, marksBelow } from './portmarks.js';
 import { PIRACY_ZONES } from '../sim/piracy.js';
 import { mapShipSprite, drawMapShip, mapSize } from './mapships.js';
 import { artKey } from './futureships.js';
@@ -690,9 +690,9 @@ export class MapView {
       ng.font = font;
       const flag = flagImage(P.flag);
       const hasFlag = flag.complete && flag.naturalWidth;
-      const label = tr(P.name), segW = marks.length * MARK.seg * u; // chaque état garde un tronçon lisible
-      const tw = ng.measureText(label).width, bw = Math.max((hasFlag ? FW + gap : 0) + tw + 2, segW);
-      const below = marks.length ? (MARK.below + (marks.includes('ban') ? MARK.drips : 0)) * u : 0;
+      const label = tr(P.name);
+      const tw = ng.measureText(label).width, bw = (hasFlag ? FW + gap : 0) + tw + 2;
+      const below = marksBelow(marks) * u;
       const [pside, pdy] = LABEL_PLACE[id] || ['right', 0];
       const other = pside === 'left' ? 'right' : 'left';
       const tries = [[pside, pdy * k * Math.max(0.4, Math.min(1, 6 / scale))], [other, 0], [pside, -px], [pside, px], [other, -px], [other, px]];
@@ -721,9 +721,8 @@ export class MapView {
       ng.strokeText(label, tx, ly);
       ng.fillStyle = hl ? C.portHl : C.ink;
       ng.fillText(label, tx, ly);
-      if (marks.length) { // le trait sous le drapeau et le nom, du côté du point s'il dépasse un nom court
-        let ux1 = Math.min(tx, hasFlag ? fx : tx) - 1, ux2 = Math.max(tx + tw, hasFlag ? fx + FW : 0) + 1;
-        if (ux2 - ux1 < segW) { if (pick.side === 'left') ux1 = ux2 - segW; else ux2 = ux1 + segW; }
+      if (marks.length) { // les traits sous le drapeau et le nom, un par état
+        const ux1 = Math.min(tx, hasFlag ? fx : tx) - 1, ux2 = Math.max(tx + tw, hasFlag ? fx + FW : 0) + 1;
         drawUnderline(ng, ux1, ux2, ly + Math.max(FH, px) / 2 + 1.5 * u, u, marks);
       }
     }
@@ -1342,8 +1341,7 @@ export class MapView {
     const r = this.over.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     const b = (this.labelBoxes || []).find((o) => x >= o.x1 - 2 && x <= o.x2 + 2 && y >= o.y1 - 2 && y <= o.y2 + 2);
     const me = this.state.companies[this.ui?.activeCompany];
-    const marks = b ? portMarks(this.state, b.id, me) : [];
-    showPortTip(marks.map((kind) => [kind, markWords(this.state, b.id, kind, me)]), e.clientX, e.clientY);
+    showPortTip(b ? portMarks(this.state, b.id, me) : [], e.clientX, e.clientY);
   }
 
   frame(frac, running = frac > 0) {

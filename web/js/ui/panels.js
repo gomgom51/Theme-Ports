@@ -51,6 +51,9 @@ import { techStrip, buildOptionsEl, optionName } from './tech.js';
 import { genNow, optsDays, shipDwt, shipDraft, techBurn, techKnots, isElectric, rangeDays } from '../sim/tech.js';
 import { BUILD_OPTIONS, TECH_START, ELECTRIC } from '../data/tech.js';
 import { FRAGILE, hullBanUntil } from '../sim/pollution.js';
+import { iceOpen, forecastText } from '../sim/ice.js';
+import { DARK, grudgeAt } from '../sim/dark.js';
+import { pctOf } from '../sim/format.js';
 
 const badge = (c, size = 28) => h('span.badge-wrap', { html: logoBadge(c.logo, c.color, size) });
 
@@ -184,6 +187,10 @@ export function portPanel(app, id) {
   if (isStrict(id)) body.append(h('p.hint', { title: 'Port exigeant : les navires usés (sous 55 %, 62 % après 20 ans) risquent d\'y être retenus, mis à l\'amende et réparés d\'office aux frais de l\'armateur.' }, 'Port exigeant : navires usés retenus (sous 55 %, 62 % après 20 ans).'));
   body.append(h('p', ['Terminaux : ', ...P.terminals.map((t) => h('span.tag', HOLDS[t]))]));
   if (state.strikes[id] > state.t) body.append(h('p.warn-text', `Grève des dockers jusqu'au ${date(state.strikes[id], true)}.`));
+  // Le détail des états soulignés sur la carte (la bulle de la carte n'en donne que le nom) : glaces et gang hostile.
+  if (P.ice && !iceOpen(state, id)) body.append(h('p.warn-text', `❄ Pris par les glaces : ${forecastText(state, id)}.`));
+  const grudge = grudgeAt(state, app.company(), id);
+  if (grudge) body.append(h('p.warn-text', `⚠ Un gang de ${P.name} en veut à votre compagnie jusqu'au ${date(grudge, true)} : ${pctOf(DARK.grudgeSeize)} de risque de saisie à chaque escale.`));
   // Icône à gauche, nom (le stock dessous, en petit), prix à droite sur une ligne : la colonne est étroite,
   // les noms longs sont abrégés (le nom entier au survol).
   const goodRow = (g, kind) => h('div.row.goods-row', [
