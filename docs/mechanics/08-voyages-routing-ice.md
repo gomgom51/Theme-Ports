@@ -120,8 +120,9 @@ A locked chip says on click what is missing. `ship.orders` = `{kind: 'line' or '
   under 52 % with no yard here; when nothing fits, waits a day if this port has work, then repositions to the port
   with the most fitting contracts per distance (never back where it came from); calls after `callDays` 5.
 - **Rule 1**: a line accepts the route flags shown when it is set (`routeFlags` both ways: pirate zone, paid pirates,
-  embargo, gang grudge, bought authorities, single-hull check, fake survey certificate); a new flag, ice on arrival or a worn ship bound for a
-  strict port makes it call (`newRisk`). The captain never takes a risk outside the limits. Seizures, hijacks, dark
+  embargo, gang grudge, bought authorities, single-hull check, fake survey certificate, rewritten papers); a new flag, ice on arrival or a worn ship bound for a
+  strict port makes it call (`newRisk`). The captain never takes a risk outside the limits, and skips enforcing ports
+  when the ship's papers were rewritten after the order was given. Seizures, hijacks, dark
   cargo: `ordersHour` does nothing, the usual decision windows apply.
 - **Calling** (`o.calling` = the reason): the ship stops, logs "Appel du capitaine", and emits an `idle` note
   "Le X vous appelle : …" so time stops and its sheet opens. The orders box shows the reason with ▶ Relancer

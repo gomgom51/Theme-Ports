@@ -524,5 +524,5 @@ export const EVENT_SCENES = {
   recolte_record: 'harvest', secheresse: 'drought',
   chine_relance: 'steelBoom', chine_ralenti: 'steelDown', acier: 'steelPrice',
   boom_conteneurs: 'containers', recession: 'recession', surcapacite: 'overcapacity', reprise: 'recovery',
-  suez_ferme: 'suez', panama_secheresse: 'panama', greve: 'strike',
+  suez_ferme: 'suez', panama_secheresse: 'panama', greve: 'strike', maree_noire: 'pollution',
 };

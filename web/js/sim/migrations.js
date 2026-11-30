@@ -43,6 +43,7 @@ function fillDefaults(state) {
   state.auction ??= null; // vente aux enchères d'un navire (sim/auction.js)
   for (const t of state.tenders || []) { t.why ??= null; t.thanks ??= null; t.need ??= false; t.thanked ??= []; t.by ??= {}; t.credited ??= false; } // raison et remerciement ; livraisons par compagnie (record « L'ami des villes »)
   state.followUps ??= []; // fins d'histoires des événements (sim/events.js)
+  state.hullBans ??= {}; // côtes fragiles fermées aux pétroliers sans coque renforcée (sim/pollution.js)
   for (const p of state.plots || []) p.aiMissed ??= null; // raté d'une IA visée (data/aistyles.js, AI_MISS)
   for (const c of state.contracts) { c.express ??= false; c.future ??= false; c.minGen ??= 0; } // affaire en or express, contrat d'avenir
   state.market.cycle ??= 0;
@@ -63,7 +64,7 @@ function fillDefaults(state) {
     if (c.ai && !c.ai.leaning) c.ai.leaning = AI_LEANINGS[c.id % AI_LEANINGS.length];
     if (c.ai && c.ai.style === undefined) c.ai.style = defaultStyle(c, state.companies.map((o) => o.ai?.style).filter(Boolean)); // style de jeu (data/aistyles.js), sans tirage
   });
-  for (const s of state.ships) { s.orders ??= null; s.captainLimits ??= null; s.lotBuy ??= null; if (s.cargo) s.cargo.dubious ??= null; if (s.cargo && !s.cargo.contractId) s.cargo.passed ??= []; s.yardK ??= 1; s.aid ??= 0; s.gen ??= 0; s.opts ??= []; s.warrantyUntil ??= 0; s.surveyDue ??= firstSurveyDue(state.t, s.builtT, SURVEY.graceSave); s.fakeCert ??= null; s.aiRetire ??= null; s.aiLate ??= null; } // ordres permanents (sim/orders.js), lot soldé à acheter, marchandise louche ; cote du chantier et aide due ; visite du chantier (sim/survey.js)
+  for (const s of state.ships) { s.orders ??= null; s.captainLimits ??= null; s.lotBuy ??= null; if (s.cargo) s.cargo.dubious ??= null; if (s.cargo && !s.cargo.contractId) s.cargo.passed ??= []; s.yardK ??= 1; s.aid ??= 0; s.gen ??= 0; s.opts ??= []; s.warrantyUntil ??= 0; s.surveyDue ??= firstSurveyDue(state.t, s.builtT, SURVEY.graceSave); s.fakeCert ??= null; s.aiRetire ??= null; s.aiLate ??= null; s.papers ??= null; } // ordres permanents (sim/orders.js), lot soldé à acheter, marchandise louche ; cote du chantier et aide due ; visite du chantier (sim/survey.js) ; papiers réécrits (sim/shady.js)
   for (const l of state.used || []) l.gen ??= 0; // annonces d'avant la course technologique : navires classiques
   for (const o of state.orders || []) { o.aid ??= 0; o.gen ??= 0; o.opts ??= []; o.start ??= o.due - 90 * 24; } // commandes d'avant l'aide remboursable et la course technologique
   for (const h of eco.HOLD_TYPES) state.market.freight[h] ??= rng.range(1.18, 1.42);

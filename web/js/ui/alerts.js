@@ -13,8 +13,8 @@ import * as eco from '../sim/economy.js';
 import * as act from '../sim/actions.js';
 import { h, money, pct, date } from './dom.js';
 import { FLAGS } from '../data/ports.js';
-import { isPolluting } from '../sim/pollution.js';
-import { sanctionRisk, detectionChance } from '../sim/shady.js';
+import { isPolluting, hullBanShip, hullBanUntil } from '../sim/pollution.js';
+import { sanctionRisk, detectionChance, papersRisk } from '../sim/shady.js';
 import { etaOf } from './panel-ship.js';
 import { openCase } from './shady.js';
 import { openRansom } from './piracy.js';
@@ -79,6 +79,14 @@ export function computeAlerts(state, ctx, companyId) {
     add('watch', '🛢', `Crise mondiale du raffinage : plus aucun contrat ni appel d'offres de pétrole hors des pays sous embargo jusqu'au ${date(state.oilCrisis.until, true)}. Les contrats signés sont honorés ; désarmer un pétrolier coûte moins cher que l'attente.`, { panel: 'fleet' }, ['Crise du raffinage', `aucun contrat pétrolier jusqu'au ${date(state.oilCrisis.until, true)}`]);
   }
 
+  // Côtes fragiles fermées aux pétroliers sans coque renforcée après une marée noire (règle n° 1).
+  if (shipsOf(state, companyId).some(hullBanShip)) {
+    for (const port of Object.keys(state.hullBans)) {
+      const until = hullBanUntil(state, port);
+      if (until > state.t) add('watch', '🐦', `Marée noire à ${PORTS[port].name} : la ville refuse les pétroliers sans coque renforcée jusqu'au ${date(until, true)}. Les navires déjà en route et les contrats signés passent ; une coque renforcée se pose au chantier.`, null, [`Marée noire à ${PORTS[port].name}`, `pétroliers sans coque renforcée · jusqu'au ${date(until, true)}`]);
+    }
+  }
+
   // Trésorerie.
   const limit = seizureLimit(state, company);
   if (company.cash < 0) {
@@ -139,6 +147,8 @@ export function computeAlerts(state, ctx, companyId) {
       }
       const sr = sanctionRisk(state, ship, v.to);
       if (sr) add('watch', '⚖', `Le ${ship.name}, passé par un pays sous embargo, fait route vers ${PORTS[v.to].name} qui applique les sanctions : risque d'amende de ${money(sr.fine)}.`, go, [ship.name, `amende possible à ${PORTS[v.to].name} : ${money(sr.fine)}`]);
+      const pr = papersRisk(state, ship, v.to); // papiers réécrits : la piste du numéro OMI (sim/shady.js)
+      if (pr) add('watch', '🕴', `Le ${ship.name}, aux papiers réécrits, fait route vers ${PORTS[v.to].name} qui applique les sanctions : ${Math.round(pr.odds * 100)} % de risque qu'on remonte son numéro OMI (amende de ${money(pr.fine)}, navire retenu).`, go, [ship.name, `papiers réécrits · piste ${Math.round(pr.odds * 100)} % à ${PORTS[v.to].name}`]);
       if (ship.contraband) {
         const p = detectionChance(ship, v.to, company.homePort);
         if (p >= 0.15) add('watch', '📦', `Le ${ship.name} transporte un colis caché vers ${PORTS[v.to].name}, où la douane est sévère.`, go, [ship.name, `colis caché · fouille ${Math.round(p * 100)} % à ${PORTS[v.to].name}`]);

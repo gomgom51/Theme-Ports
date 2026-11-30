@@ -6,13 +6,13 @@ import { SHIP_TYPES, SURVEY } from '../data/ships.js';
 import { GOODS, OIL_GOODS } from '../data/goods.js';
 import * as eco from './economy.js';
 import * as act from './actions.js';
-import { shipsOf, fleetValue, ordersValue, creditLimit, contractById, bookTotal, netWorth } from './core.js';
+import { shipsOf, fleetValue, ordersValue, creditLimit, contractById, bookTotal, netWorth, pickShipName } from './core.js';
 import { HOURS_PER_DAY } from './util.js';
 import { INCIDENT_BASE, wearRisk, inspectionThreshold, strictRisk } from './incidents.js';
 import { surveyOpen, surveyLate, surveyDaysLeft, surveyQuote, surveyEstimate, fakeQuote, refitDue } from './survey.js';
 import { ENFORCING } from '../data/sanctions.js';
 import { hasEquip, installEquipment } from './equipment.js';
-import { acceptOffer, detectionChance, sanctionFine, taintActive } from './shady.js';
+import { acceptOffer, detectionChance, sanctionFine, taintActive, markedValue, papersQuote, buyPapers, TAINT_DAYS } from './shady.js';
 import { patrolRisk } from './patrols.js';
 import { hostilePort, pirateBoost, payCut } from './plots.js';
 import { piracyAlong } from './piracy.js';
@@ -24,6 +24,7 @@ import { darkPort, darkCapable } from './dark.js';
 import { closedPort } from './shadow.js';
 import { shipDwt, sealedTransponder, genNow, tankOf, electricRange, optionOpen } from './tech.js';
 import { styleOf, aiMisses, AI_STYLE_NEUTRAL, AI_LATE_DAYS } from '../data/aistyles.js';
+import { hullBanned } from './pollution.js';
 
 const D = HOURS_PER_DAY;
 // Tempérament : bâtisseur (records), vertueux (hauts faits, réputation), conquérant (rachats, coups),
@@ -85,6 +86,14 @@ export function tripCost(state, ctx, ship, to, extraHours = 0) {
   const age = eco.ageYears(state, ship);
   const upkeep = eco.upkeepPerSeaDay(state, T, age) * p.seaDays;
   return { cost: p.fuelCost + p.fees + (p.escortOut || 0) + upkeep + eco.fixedDayCost(T, company.flag, 'active', age, ship.crew) * days, days, plan: p };
+}
+
+// L'ombre et les papiers réécrits : au moins `days` jours de marquage à courir, et `cash` fois leur prix en caisse.
+export const AI_PAPERS = { days: 180, cash: 3 };
+function aiPapers(state, rng, ship, company) {
+  const t = taintActive(state, ship), q = t && !company.blacklisted ? papersQuote(state, ship) : null;
+  if (!q || (t.t + TAINT_DAYS * HOURS_PER_DAY - state.t) / HOURS_PER_DAY < AI_PAPERS.days || company.cash < q.cost * AI_PAPERS.cash) return false;
+  return buyPapers(state, ship.id, pickShipName(state, rng, PORTS[ship.port].flag)).ok;
 }
 
 export function aiShipIdle(state, ctx, rng, ship) {
@@ -162,6 +171,10 @@ export function aiShipIdle(state, ctx, rng, ship) {
   // 2 bis. Visite du chantier : faite au premier chantier de la fenêtre (l'ombre achète un certificat dans un pays sous
   //        embargo) ; en fin de vie, refonte ou casse ; en retard sans chantier ici, au plus proche, à vide.
   if (!ship.cargo && surveyOpen(state, ship) && aiSurvey(state, ctx, ship, company)) return;
+
+  // 2 ter. L'ombre fait réécrire les papiers d'un navire marqué par l'embargo, dans un port louche, s'il reste
+  //        longtemps à courir et que la caisse le permet (sim/shady.js : PAPERS).
+  if (company.ai?.leaning === 'ombre' && aiPapers(state, rng, ship, company)) return;
 
   // 3. Évaluer les contrats et les occasions de négoce.
   // On garde de quoi faire le plein et payer quelques semaines de frais fixes.
@@ -333,7 +346,7 @@ export function jobOptions(state, ctx, ship, o) {
     options.push({ kind: 'contract', c, to: c.to, profit, perDay: profit / Math.max(1, trip.days), days: trip.days });
   }
   const tradeBudget = o.tradeBudget || 0;
-  if (tradeBudget > 300000 && !(eco.isEmbargoedPort(here) && o.avoidEmbargo)) {
+  if (tradeBudget > 300000 && !(eco.isEmbargoedPort(here) && o.avoidEmbargo) && !hullBanned(state, ship, here)) { // côte fragile fermée : pas de chargement
     for (const g of Object.keys(PORTS[here].exp)) {
       const hold = eco.holdFor(ship.type, g);
       if (!hold || !eco.portHandles(here, hold)) continue;
@@ -393,8 +406,8 @@ const avoidsEmbargo = (state, company) => company.ai?.leaning !== 'ombre' && (EN
 // Amende attendue pour un commerce sous embargo (le navire finira presque toujours
 // par faire escale dans un pays qui applique les sanctions dans l'année).
 function embargoCost(state, company, ship, value) {
-  const prev = taintActive(state, ship)?.value || 0;
-  const fine = sanctionFine(company, { value: prev + value });
+  const prev = taintActive(state, ship)?.value || 0; // amende déjà en jeu (des papiers réécrits, eux, tomberaient)
+  const fine = sanctionFine(company, { value: markedValue(state, ship) + value });
   // Une amende possible que la compagnie ne pourrait pas encaisser : on s'abstient (sinon une seule
   // amende met une petite compagnie à découvert et la banque saisit ses navires).
   if (fine > Math.max(0, netWorth(state, company.id)) * EMBARGO_FINE_MAX) return Infinity;

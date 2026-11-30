@@ -72,6 +72,8 @@ export const FLAGS = {
 //  blurb     : avantages et inconvénients, affichés au choix du port d'attache
 //  ice       : port saisonnier (voir sim/ice.js) : jour de l'année du dégel (open) et du gel
 //              (close), à quelques jours près chaque année (spread)
+//  fragile   : côte fragile (nom de la côte) : une marée noire à l'approche y coûte très cher, et la ville
+//              ferme alors son port aux pétroliers sans coque renforcée (voir sim/pollution.js, FRAGILE)
 const STD = ['vrac', 'liquide', 'divers', 'conteneurs'];
 
 export const PORTS = {
@@ -94,6 +96,7 @@ export const PORTS = {
     terminals: [...STD, 'chimique', 'gpl', 'vehicules', 'frigo', 'lourd'], deep: { liquide: 22 }, fuel: 1.02, repair: 2, fees: 1.05,
     exp: { cereales: 0.9, machines: 0.5, raffines: 0.4, vehicules: 0.3, chimie: 0.3 },
     imp: { brut: 0.7, manufactures: 0.6, cafe_cacao: 0.4, bois: 0.4, fruits: 0.5, gpl: 0.2 },
+    fragile: 'Côtes de Bretagne et Manche',
     blurb: 'Grand port céréalier. Pavillon solide mais équipages coûteux.',
   },
   marseille: {
@@ -101,6 +104,7 @@ export const PORTS = {
     terminals: [...STD, 'chimique', 'gpl', 'gnl', 'vehicules', 'frigo'], deep: { liquide: 22 }, fuel: 1.03, repair: 2, fees: 1.0,
     exp: { raffines: 0.8, acier: 0.4, chimie: 0.3 },
     imp: { brut: 0.9, manufactures: 0.5, cereales: 0.2, gnl: 0.4, gpl: 0.3, fruits: 0.4 },
+    fragile: 'Côte d\'Azur et Ligurie',
     blurb: 'Au cœur de la Méditerranée, à deux pas du canal de Suez.',
   },
   piree: {
@@ -108,6 +112,7 @@ export const PORTS = {
     terminals: [...STD, 'chimique', 'gpl', 'gnl', 'vehicules', 'frigo'], fuel: 0.96, repair: 2, fees: 0.9,
     exp: { raffines: 0.4, manufactures: 0.3 },
     imp: { cereales: 0.6, brut: 0.5, manufactures: 0.4, bois: 0.3, vehicules: 0.3, fruits: 0.3, chimie: 0.3, gnl: 0.2, gpl: 0.2 },
+    fragile: 'Îles de la mer Égée',
     blurb: 'Nation d\'armateurs : impôts légers et équipages expérimentés.',
   },
   alexandrie: {
@@ -171,6 +176,7 @@ export const PORTS = {
     terminals: [...STD, 'chimique', 'gpl', 'gnl', 'vehicules', 'frigo', 'lourd'], deep: { vrac: 20, liquide: 24.5 }, fuel: 1.02, repair: 3, fees: 1.15,
     exp: { machines: 1, manufactures: 0.5, acier: 0.4, vehicules: 1, colis: 0.6 },
     imp: { charbon: 0.7, minerai: 0.6, brut: 0.7, cereales: 0.6, bois: 0.5, gnl: 1, gpl: 0.7, fruits: 0.7, chimie: 0.4, manufactures: 0.5 },
+    fragile: 'Baie de Tokyo',
     blurb: 'Crédit presque gratuit et réputation impeccable, mais tout est cher.',
   },
   port_hedland: {
@@ -283,6 +289,7 @@ export const PORTS = {
     terminals: [...STD, 'chimique', 'vehicules', 'frigo', 'lourd'], fuel: 1.02, repair: 2, fees: 1.05,
     exp: { machines: 0.5, manufactures: 0.4, acier: 0.3, colis: 0.2 },
     imp: { brut: 0.6, cereales: 0.4, cafe_cacao: 0.3, fruits: 0.4, manufactures: 0.3, charbon: 0.2 },
+    fragile: 'Côte d\'Azur et Ligurie',
     blurb: 'Porte maritime de l\'Italie du Nord : de l\'industrie à exporter, mais taxes et salaires élevés.',
   },
   algesiras: {
@@ -304,6 +311,7 @@ export const PORTS = {
     terminals: [...STD, 'chimique', 'gnl', 'lourd'], fuel: 0.98, repair: 2, fees: 0.9,
     exp: { charbon: 0.6, engrais: 0.3, manufactures: 0.2, acier: 0.2 },
     imp: { brut: 0.5, minerai: 0.3, manufactures: 0.3, gnl: 0.3, fruits: 0.2 },
+    fragile: 'Mer Baltique',
     blurb: 'Porte de la Baltique et vieux chantier naval, au-delà des détroits danois.',
   },
   constanta: {
@@ -402,6 +410,7 @@ export const PORTS = {
     terminals: [...STD, 'frigo', 'vehicules'], fuel: 1.1, repair: 1, fees: 1.1,
     exp: { fruits: 0.8, bois: 0.6 },
     imp: { vehicules: 0.6, manufactures: 0.6, raffines: 0.5, machines: 0.4 },
+    fragile: 'Golfe d\'Hauraki',
     blurb: 'Viande, produits laitiers et bois : le bout du monde, loin de tout, salaires élevés.',
   },
   cartagena: {
@@ -409,6 +418,7 @@ export const PORTS = {
     terminals: [...STD, 'chimique', 'frigo'], deep: { vrac: 19 }, fuel: 0.97, repair: 2, fees: 0.95,
     exp: { charbon: 0.9, cafe_cacao: 0.6, fruits: 0.5, brut: 0.3 },
     imp: { cereales: 0.4, raffines: 0.4, machines: 0.4, manufactures: 0.4, vehicules: 0.3 },
+    fragile: 'Récifs des Caraïbes',
     blurb: 'Charbon, café et bananes de Colombie, à deux pas du canal de Panama.',
   },
   veracruz: {
@@ -500,6 +510,7 @@ export const PORTS = {
     terminals: ['liquide'], fuel: 1.15, repair: 0, fees: 1.1,
     exp: { brut: 1 },
     imp: {},
+    fragile: 'Détroit du Prince-William',
     blurb: 'Le terminal de l\'oléoduc d\'Alaska, au fond d\'un fjord : du brut pour la côte ouest et l\'Asie. Une côte sauvage, où une marée noire coûte une fortune.',
   },
   churchill: {
@@ -508,6 +519,7 @@ export const PORTS = {
     exp: { cereales: 1 },
     imp: { raffines: 0.5, manufactures: 0.3 },
     ice: { open: 196, close: 309, spread: 10 },
+    fragile: 'Baie d\'Hudson',
     blurb: 'Sur la baie d\'Hudson : le blé des Prairies au plus court vers l\'Europe. Mais le port n\'ouvre que l\'été, entre la débâcle et le retour des glaces.',
   },
   nome: {
@@ -530,6 +542,7 @@ export const PORTS = {
     exp: { gnl: 1, brut: 0.3 },
     imp: { machines: 0.5, raffines: 0.4 },
     ice: { open: 182, close: 320, spread: 10 },
+    fragile: 'Mer de Kara',
     blurb: 'Le gaz de la péninsule de Yamal, au bout du monde : des méthaniers pleins, l\'été seulement, depuis un pays sous sanctions. Un navire de classe glace y gagne des semaines.',
   },
   prudhoe_bay: {
@@ -538,6 +551,7 @@ export const PORTS = {
     exp: {},
     imp: { colis: 1, machines: 0.6, raffines: 0.4 },
     ice: { open: 205, close: 280, spread: 8 },
+    fragile: 'Mer de Beaufort',
     blurb: 'Les champs pétroliers du versant nord de l\'Alaska : modules et machines y arrivent pendant le court été arctique. Le brut, lui, repart par l\'oléoduc jusqu\'à Valdez.',
   },
 };

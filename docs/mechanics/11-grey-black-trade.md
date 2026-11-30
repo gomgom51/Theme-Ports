@@ -19,6 +19,32 @@ best tools for grey and black trade (`CONCEALMENT`, `darkCapable`).
   flag is not enforcing), virtue −8, stain, taint cleared, AI avoids embargo for a year.
   `sanctionPreview` / `sanctionRisk` show odds and fine before trading and before departure.
 
+### Rewritten papers (owner's pick 2026-11-30: removing the stamp must be imperfect and risky)
+
+`PAPERS` in `sim/shady.js` (`share 1/3, min 100 k, hours 48, trace 0.05, fineK 1.5, held [5, 10], virtue −10`),
+`papersQuote` / `buyPapers` / `papersRisk` / `checkPapers`; UI card « 🕴 Papiers réécrits » at the top of the discreet
+offers (Contracts tab, `papersCard` in `ui/shady.js`).
+
+- In any `SHADY_PORTS` port, a stamped ship (active taint) can have its papers rewritten by the local gang: a third of
+  the fine at stake today (at least 100 k$, `discret` book), 48 h at the quay (`busyWhat 'papiers réécrits'`). The
+  player picks the new name (a free name in the port's language is suggested; `fleetName` avoids a duplicate in the
+  fleet). The taint is cleared and kept in `ship.papers {t, port, until, fine, taint, oldName}`. Counts as a grey act
+  (`onDirty`). Refused for a blacklisted company (useless: its ports stay closed).
+- Imperfect: the IMO number never changes. Until the original mark's end (`until`), every arrival in an enforcing port
+  rolls `trace` 5 % (the transponder does not help: it is the papers, not the position). Traced: fine = the fine at
+  stake when bought × 1.5, ship held 5–10 days (`busyWhat 'saisie'`, unloading waits), virtue −10, stain, news naming
+  the old name, the stamp comes back for the rest of the original year (`ship.taint = papers.taint`), papers cleared.
+  No RNG is drawn when a ship has no papers (random streams unchanged).
+- Simple (owner's call 2026-11-30): only a stamped ship can buy papers, so a stamp and papers never coexist. At the end
+  of the original mark everything is forgotten: no stamp, no trace, no line, and the new name is the ship's name for good
+  (`papersActive` returns null; `checkPapers` clears the record at the next arrival). New trade with an embargoed
+  country makes the papers fall off: `taintShip` stamps the ship again with the old trail's value folded in
+  (`markedValue`, also used by `sanctionPreview` and the AI's `embargoCost`), said in the trade confirm window.
+- Shown (rule 1): the confirm window (price, days, trace odds, consequence, end date, what happens after), the same
+  red EMBARGO stamp next to the name with a paper strip stuck across it (`.embargo-stamp.papered`, torn edges, « Totalement
+  réglo ! » / "Totally Legit!" written in ink on it, owner's wink, `.papers-strip`; the risk sentence on hover, `embargoStamp`), a header line and a departure line when the destination
+  enforces sanctions (`shadyLines`), and an important notification while sailing to one (`alerts.js`).
+
 ## Black: discreet parcels
 
 - Offers in each `SHADY_PORTS` port (≤ 2, ≤ 3 at a company's shadow home), 40 %/day when empty,
@@ -64,7 +90,8 @@ best tools for grey and black trade (`CONCEALMENT`, `darkCapable`).
 - **Refuse**: grudge at that port for 150 days, and 30 % chance the gang seizes the ship (55 %) or
   its crew (45 %) on the spot — except at your own shadow home (no grudge, no seizure). `refusalRisk(company, port)`
   returns these terms (or null at home) for both the simulation and the offer window.
-- **Grudge**: each call at that port → 30 % seizure. Shown on the map; AI avoids those ports.
+- **Grudge**: each call at that port → 30 % seizure. Shown on the map (thin black line under the port's name, a fedora and "Gang hostile" on
+  hover) and on the port card with its end date; AI avoids those ports.
 - **Seizure choice** (rule 2, `resolveSeized`): pay ransom (ship `max(500 k, 35 % value)`, crew
   `150 k + 120 k × crew level`, justice bail as above; freed in 2–5 / 10–20 days) or abandon (ship
   lost; abandoning a crew hires a new level-0 crew for 60 k$, XP lost; both cost virtue −8 for gangs).

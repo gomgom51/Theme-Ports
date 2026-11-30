@@ -93,7 +93,7 @@ export function registerGameNames(state) {
   if (!state) return;
   const list = [];
   for (const c of state.companies || []) list.push(c.name, c.captain);
-  for (const s of state.ships || []) list.push(s.name, s.captainName);
+  for (const s of state.ships || []) list.push(s.name, s.captainName, s.papers?.oldName); // papiers réécrits : l'ancien nom (sim/shady.js)
   if (state.auction) list.push(state.auction.name); // navire mis aux enchères
   registerNames(list);
 }

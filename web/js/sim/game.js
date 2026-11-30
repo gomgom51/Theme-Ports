@@ -20,9 +20,9 @@ import { CANAL_NAMES } from './context.js';
 import { createPayment, resolution, collect, dailyReceivables } from './payments.js';
 import { noteDelivery, reportClient, clientsDaily, aiDenounces } from './clients.js';
 import { heldOnArrival, plotsDaily, aiPlots, hireLawyer } from './plots.js';
-import { rollIncident, incidentText, sinkChance, hullInsurance, inspection, hullCheck, certCheck, SLOW_BELOW, STORM_SINK_BELOW } from './incidents.js';
+import { rollIncident, incidentText, sinkChance, hullInsurance, inspection, hullCheck, certCheck, SLOW_BELOW, STORM_SINK_BELOW, coastPort } from './incidents.js';
 import { surveyQuote, surveyEstimate } from './survey.js';
-import { spill, isPolluting } from './pollution.js';
+import { spill, isPolluting, endHullBans } from './pollution.js';
 import { taintShip, checkSanctions, contrabandOnArrival, refreshOffers, isEmbargoed } from './shady.js';
 import { equipMod, equipUpkeep, burnMod } from './equipment.js';
 import { piracyHour } from './piracy.js';
@@ -74,6 +74,7 @@ export function newGame(opts, ctx) {
     companies: [], ships: [], contracts: [], used: [], orders: [],
     storms: [], canals: {}, strikes: {}, news: [], over: null, payments: [], receivables: [], trustReport: null,
     lots: [], dubiousLots: [], auction: null, followUps: [], // lots soldés et louches (trade.js), enchères (auction.js), fins d'histoires (events.js)
+    hullBans: {}, // ports de côte fragile fermés aux pétroliers sans coque renforcée après une marée noire (pollution.js)
   };
   const diff = DIFFICULTIES[state.settings.difficulty];
   // Tempérament de chaque IA : le chemin de victoire qu'elle poursuit (variés dans une même partie).
@@ -273,7 +274,7 @@ function portHour(state, ctx, rng, ship, notes) {
       else note(state, notes, 'depart', ship, `Le ${ship.name} appareille.`);
       return;
     }
-    const labels = { chargement: 'a terminé son chargement', 'déchargement': 'a terminé son déchargement', 'réparation': 'est réparé', 'réarmement': 'est réarmé', 'détention': 'est remis en état et libéré par les inspecteurs', saisie: 'est libéré par la douane', installation: 'a son nouvel équipement', retenue: 'est enfin autorisé à repartir', otages: 'est libéré par ses ravisseurs', 'confisqué': 'est rendu par la justice', recrutement: 'a un nouvel équipage', visite: 'a passé sa visite', refonte: 'sort de sa grande refonte' };
+    const labels = { chargement: 'a terminé son chargement', 'déchargement': 'a terminé son déchargement', 'réparation': 'est réparé', 'réarmement': 'est réarmé', 'détention': 'est remis en état et libéré par les inspecteurs', saisie: 'est libéré par la douane', installation: 'a son nouvel équipement', retenue: 'est enfin autorisé à repartir', otages: 'est libéré par ses ravisseurs', 'confisqué': 'est rendu par la justice', recrutement: 'a un nouvel équipage', visite: 'a passé sa visite', refonte: 'sort de sa grande refonte', 'papiers réécrits': 'a ses papiers réécrits' };
     if (what === 'visite' && ship.fakeCert?.t >= state.t - SURVEY.fake.hours - 1) labels.visite = 'a ses nouveaux certificats';
     if (what !== 'chargement' && lotOnArrival(state, ctx, ship, notes)) return; // libéré : le lot soldé l'attendait
     familyContract(state, ctx, rng, ship); // famille d'abord : un contrat l'attend chez lui
@@ -371,8 +372,8 @@ function sailHour(state, ctx, rng, ship, notes) {
 
   // Incidents : avarie, incendie, abordage, échouement, voie d'eau, gros temps…
   v.startCond ??= ship.condition;
-  const nearCoast = v.progress < 150 || route.nm - v.progress < 150;
-  const inc = rollIncident(rng, ship, { age, force: wx.force, nearCoast });
+  const nearPort = coastPort(v, route.nm);
+  const inc = rollIncident(rng, ship, { age, force: wx.force, nearCoast: !!nearPort });
   if (inc) {
     const st = (state.stats ??= { incidents: {}, detentions: 0, inspections: 0, sinkings: 0, uninsured: 0 });
     st.incidents[inc.kind] = (st.incidents[inc.kind] || 0) + 1;
@@ -389,7 +390,7 @@ function sailHour(state, ctx, rng, ship, notes) {
     // Échouement, abordage, voie d'eau ou incendie avec une cargaison polluante : une partie se déverse.
     if (inc.severe && inc.kind !== 'gros_temps' && ship.cargo && isPolluting(ship.cargo.good)) {
       const share = inc.kind === 'echouement' ? rng.range(0.03, 0.15) : rng.range(0.01, 0.08);
-      spill(state, ship, company, pos, share, { nearCoast, notes, note });
+      spill(state, ship, company, pos, share, { coastPort: nearPort, notes, note });
       ship.cargo.qty = Math.round(ship.cargo.qty * (1 - share));
     }
     // Première phrase seulement, sans couper un nom de navire qui contient un point (« St. Malo »).
@@ -658,10 +659,10 @@ function sink(state, ctx, ship, notes, pos, wx, inc = null, rng = null) {
   const company = companyOf(state, ship);
   const T = SHIP_TYPES[ship.type];
   const startCond = ship.voyage?.startCond ?? ship.condition;
-  // La cargaison et le fuel des soutes se répandent : pollution, surtout près des côtes sensibles.
+  // La cargaison et le fuel des soutes se répandent : pollution, plus chère près des côtes (et des côtes fragiles).
   const route = ctx.shipRoute(ship);
-  const nearCoast = !!(ship.voyage && route && (ship.voyage.progress < 150 || route.nm - ship.voyage.progress < 150));
-  if (pos) spill(state, ship, company, pos, rng ? rng.range(0.4, 1) : 0.7, { sinking: true, nearCoast, notes, note });
+  const nearPort = route ? coastPort(ship.voyage, route.nm) : null;
+  if (pos) spill(state, ship, company, pos, rng ? rng.range(0.4, 1) : 0.7, { sinking: true, coastPort: nearPort, notes, note });
   // L'assureur ne paie que si le navire était en état de naviguer au départ.
   const insurance = hullInsurance(state, ship, startCond, company);
   const cov = coverage(company, startCond);
@@ -743,6 +744,7 @@ function daily(state, ctx, rng, notes) {
   takeoverDaily(state, notes); // offres de rachat, compagnies rachetables prévenues
   shadowDaily(state, notes); // liste noire internationale
   iceDaily(state, notes);
+  endHullBans(state); // côtes fragiles : fin des fermetures aux pétroliers sans coque renforcée
   darkDaily(state, ctx, rng, notes);
   tradeDaily(state, ctx, rng, notes); // appels d'offres des villes
   auctionDaily(state, rng, notes); // vente aux enchères d'un navire (très rare)

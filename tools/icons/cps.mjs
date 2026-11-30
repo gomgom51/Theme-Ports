@@ -7,7 +7,7 @@ export const CPS = {
   acier: ['🔩'], bois: ['🪵'], chimie: ['⚗'], gpl: ['🔥'], gnl: ['💧'], vehicules: ['🚗'], colis: ['🏭'], ancre: ['⚓'],
   vic_domination: ['🚩'], vic_reputation: ['🌟'], vic_legend: ['🏆'], vic_shadow: ['🗡'], aide: ['❤'], famille: ['♥'], appel: ['📣'], dossier: ['📋'],
   medaille1: ['🥇'], medaille2: ['🥈'], medaille3: ['🥉'], eco: ['🌿'], glace: ['❄'], danger: ['⚠'],
-  pirates: ['☠'], infamie: ['💀'], interdit: ['⛔'], refus: ['🚫'], toxique: ['☣'], police: ['🚔'], alarme: ['🚨'], gardes: ['🔫'], combat: ['⚔'],
+  pirates: ['☠'], infamie: ['💀'], interdit: ['⛔'], refus: ['🚫'], toxique: ['☣'], goeland: ['🐦'], police: ['🚔'], alarme: ['🚨'], gardes: ['🔫'], combat: ['⚔'],
   defense: ['🛡'], bombe: ['💣'], sabotage: ['🧨'], drogue: ['💊'],
   banque: ['🏦'], autorites: ['🏛'], credit: ['💳'], argent: ['💰'], baisse: ['📉'], codex: ['📖'], telephone: ['📞'], louche: ['🕴'], espion: ['🕵'],
   discret: ['🤫'], rumeur: ['👂'], parole: ['🗣'], capitaine: ['🧑'], haut_fait: ['🎖'], etincelles: ['✨'], vague: ['🌊'],

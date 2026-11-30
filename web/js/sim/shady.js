@@ -5,8 +5,8 @@
 //         La douane de chaque port d'escale peut le trouver : saisie, amende, immobilisation.
 import { HOME, homeKind, homeOf, shadowHome, lenderParcel } from './home.js';
 import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
-import { EMBARGOED, ENFORCING, customsLevel, corruption, CONCEALMENT, SHADY_PORTS } from '../data/sanctions.js';
-import { book, news, changeVirtue, portName, shipLog, shipById, companyOf, costStat } from './core.js';
+import { EMBARGOED, ENFORCING, customsLevel, corruption, CONCEALMENT, SHADY_PORTS, gangName } from '../data/sanctions.js';
+import { book, news, changeVirtue, portName, shipLog, shipById, companyOf, costStat, fleetName } from './core.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import { equipMod } from './equipment.js';
 import { onDirty, onEmbargoTrade, onStain, onParcel } from './honours.js';
@@ -26,7 +26,9 @@ const fail = (msg) => ({ ok: false, msg });
 // ---------- Embargo ----------
 export function taintShip(state, ship, port, value) {
   if (!isEmbargoed(port)) return;
-  ship.taint = { t: state.t, port, value: Math.round((taintActive(state, ship)?.value || 0) + value) };
+  // Des papiers réécrits tombent au premier nouveau commerce sous embargo : le tampon revient, ancienne piste comprise.
+  ship.taint = { t: state.t, port, value: Math.round(markedValue(state, ship) + value) };
+  ship.papers = null;
   const owner = companyOf(state, ship);
   if (owner) { onEmbargoTrade(owner, value); onDirty(state, owner); }
   shipLog(state, ship, `Commerce avec un pays sous embargo (${FLAGS[PORTS[port].flag].name})`);
@@ -34,6 +36,8 @@ export function taintShip(state, ship, port, value) {
 export function taintActive(state, ship) {
   return ship.taint && state.t - ship.taint.t < TAINT_DAYS * D ? ship.taint : null;
 }
+// Valeur déjà marquée : le tampon, ou la piste de papiers réécrits (qu'un nouveau commerce sous embargo ferait tomber).
+export const markedValue = (state, ship) => (taintActive(state, ship)?.value || 0) + (papersActive(state, ship)?.taint.value || 0);
 export function sanctionFine(company, taint) {
   const base = Math.min(12e6, Math.max(500000, taint.value * 0.25));
   return ENFORCING.has(company.flag) ? base : base * 0.7; // les compagnies sous pavillon « sanctionneur » paient plein tarif
@@ -46,12 +50,11 @@ export function sanctionRisk(state, ship, port) {
 }
 // Avant de commercer : le risque d'amende qu'on prendrait (montant pour la valeur ajoutée au marquage).
 export function sanctionPreview(state, ship, value) {
-  const prev = taintActive(state, ship)?.value || 0;
-  return { odds: SANCTION_ODDS * equipMod(ship, 'sanction'), fine: sanctionFine(companyOf(state, ship), { value: prev + value }) };
+  return { odds: SANCTION_ODDS * equipMod(ship, 'sanction'), fine: sanctionFine(companyOf(state, ship), { value: markedValue(state, ship) + value }) };
 }
 export function checkSanctions(state, rng, ship, port, onNote) {
   const risk = sanctionRisk(state, ship, port);
-  if (!risk || !rng.chance(risk.odds)) return null;
+  if (!risk || !rng.chance(risk.odds)) return checkPapers(state, rng, ship, port, onNote);
   const company = companyOf(state, ship);
   book(state, company, -risk.fine, 'sinistres', ship);
   costStat(state, 'sanctions', risk.fine);
@@ -63,6 +66,74 @@ export function checkSanctions(state, rng, ship, port, onNote) {
   // Le port plutôt que le pays : un nom de pays demande son article (« la Pologne », « les Pays-Bas »).
   const text = `Sanctions à ${portName(port)} : le ${ship.name} a commercé avec un pays sous embargo (${from}), amende de ${money(risk.fine)}.`;
   news(state, text, { company: company.id, kind: 'disaster' });
+  onNote?.('sanction', text);
+  return risk;
+}
+
+// ---------- Papiers réécrits (choix de l'auteur, 2026-11-30 : « new papers ») ----------
+// Dans un port louche, le gang rebaptise un navire marqué par l'embargo et le passe sous un pavillon de
+// complaisance : le tampon disparaît. Imparfait : le numéro OMI, lui, ne change jamais. Jusqu'à la fin du
+// marquage d'origine, chaque escale dans un pays qui applique les sanctions peut remonter la piste (trace) :
+// amende d'origine × fineK, navire retenu (held, en jours), vertu, et le tampon revient. Tout est dit avant.
+// Simple (choix de l'auteur) : seul un navire marqué en achète ; à la fin du marquage d'origine, tout est oublié
+// et le nouveau nom reste ; un nouveau commerce sous embargo fait tomber les papiers (le tampon revient).
+//  share : part de l'amende en jeu (au moins min) ; hours : temps à quai.
+export const PAPERS = { share: 1 / 3, min: 100000, hours: 48, trace: 0.05, fineK: 1.5, held: [5, 10], virtue: -10 };
+export const papersActive = (state, ship) => (ship.papers && state.t < ship.papers.until ? ship.papers : null);
+// Le prix des papiers ici, pour ce navire (null si ce port n'en vend pas ou si le navire n'est pas marqué).
+export function papersQuote(state, ship, port = ship.port) {
+  const t = taintActive(state, ship);
+  if (!t || !SHADY_PORTS.includes(port)) return null;
+  const fine = sanctionFine(companyOf(state, ship), t);
+  return { cost: Math.max(PAPERS.min, Math.round((fine * PAPERS.share) / 10000) * 10000), fine, hours: PAPERS.hours, until: t.t + TAINT_DAYS * D, gang: gangName(port) };
+}
+// Le risque qu'on remonte la piste à l'arrivée dans un port (affiché avant le départ, null s'il n'y en a pas).
+export function papersRisk(state, ship, port) {
+  const P = papersActive(state, ship);
+  if (!P || !enforces(port)) return null;
+  return { odds: PAPERS.trace, fine: Math.round((P.fine * PAPERS.fineK) / 10000) * 10000, held: PAPERS.held, virtue: -PAPERS.virtue, until: P.until, oldName: P.oldName };
+}
+export function buyPapers(state, shipId, name) {
+  const ship = shipById(state, shipId);
+  if (!ship) return fail('Navire introuvable.');
+  if (ship.status !== 'port' || ship.busyWhat) return fail('Le navire doit être à quai, libre.');
+  const q = papersQuote(state, ship);
+  if (!q) return fail(taintActive(state, ship) ? 'Seuls les ports louches refont des papiers.' : 'Ce navire n\'est pas marqué par l\'embargo.');
+  const company = companyOf(state, ship);
+  if (company.blacklisted) return fail('Liste noire : des papiers réécrits ne rouvrent pas les ports qui appliquent les sanctions.');
+  const clean = String(name || '').trim().slice(0, 24);
+  if (!clean || clean === ship.name) return fail('Il faut un nouveau nom.');
+  if (q.cost > company.cash) return fail(`Il faut ${money(q.cost)} pour ces papiers.`);
+  book(state, company, -q.cost, 'discret', ship);
+  onDirty(state, company);
+  ship.papers = { t: state.t, port: ship.port, until: q.until, fine: q.fine, taint: ship.taint, oldName: ship.name };
+  ship.taint = null;
+  const old = ship.name;
+  ship.name = fleetName(state, ship.owner, clean, ship.id);
+  ship.busyWhat = 'papiers réécrits';
+  ship.busyUntil = state.t + q.hours;
+  shipLog(state, ship, `Papiers réécrits à ${portName(ship.port)} : l'ancien ${old} navigue désormais sous le nom de ${ship.name} (${money(q.cost)})`);
+  return { ok: true, ...q, name: ship.name };
+}
+// À l'arrivée dans un pays qui applique les sanctions : la piste du numéro OMI est-elle remontée ?
+function checkPapers(state, rng, ship, port, onNote) {
+  if (ship.papers && !papersActive(state, ship)) ship.papers = null; // fin du marquage d'origine : plus rien
+  const risk = papersRisk(state, ship, port);
+  if (!risk || !rng.chance(risk.odds)) return null;
+  const company = companyOf(state, ship), P = ship.papers;
+  const days = rng.int(risk.held[0], risk.held[1]);
+  book(state, company, -risk.fine, 'sinistres', ship);
+  costStat(state, 'sanctions', risk.fine);
+  onStain(state, company);
+  if (company.ai) company.ai.noEmbargoUntil = state.t + 365 * D;
+  changeVirtue(company, PAPERS.virtue, 'douanes et amendes');
+  ship.busyWhat = 'saisie'; // retenu : le déchargement attendra (comme une saisie de la douane)
+  ship.busyUntil = Math.max(ship.busyUntil || 0, state.t) + days * D;
+  ship.taint = P.taint; // le tampon revient, jusqu'à la fin du marquage d'origine
+  ship.papers = null;
+  const text = `Sanctions à ${portName(port)} : les inspecteurs ont remonté le numéro OMI du ${ship.name}, l'ancien ${P.oldName}, passé par un pays sous embargo. Amende de ${money(risk.fine)}, navire retenu ${days} jours.`;
+  news(state, text, { company: company.id, kind: 'disaster' });
+  shipLog(state, ship, `Papiers réécrits découverts à ${portName(port)}`);
   onNote?.('sanction', text);
   return risk;
 }

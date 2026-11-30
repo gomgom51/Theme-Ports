@@ -2,7 +2,7 @@
 /* Icônes du jeu : une police en couleur qui dessine les émojis du code à la façon du jeu (tools/icons).
    La plage unicode limite la police à ces caractères : le texte n'attend jamais son chargement.
    Elle est en tête de chaque pile de polices (var(--icons)), y compris sur la carte (ui/map.js). */
-@font-face { font-family: 'PdaIcons'; font-display: block; src: url('../fonts/pda-icons.woff2') format('woff2'); unicode-range: U+200D, U+23ED, U+23F0, U+23F3, U+23F8-23F9, U+2605, U+2615, U+2620, U+2623, U+2665, U+2693-2694, U+2696-2697, U+2699, U+26A0-26A1, U+26AB, U+26D4, U+26F0, U+26F5, U+26FD, U+2708, U+2728, U+2744, U+2764, U+2B50, U+FE0E-FE0F, U+1F30A, U+1F310, U+1F31F, U+1F32C, U+1F331, U+1F33E-1F33F, U+1F34C, U+1F396, U+1F3AC, U+1F3B2, U+1F3B5, U+1F3C6, U+1F3D7, U+1F3DB-1F3DC, U+1F3E2, U+1F3E6, U+1F3ED, U+1F441-1F442, U+1F474, U+1F477, U+1F480, U+1F489-1F48A, U+1F49A, U+1F4A3-1F4A4, U+1F4A7, U+1F4AC, U+1F4B0, U+1F4B3, U+1F4BC, U+1F4C8-1F4C9, U+1F4CB, U+1F4D6, U+1F4DE, U+1F4E1, U+1F4E3, U+1F4E6, U+1F4F0, U+1F501-1F502, U+1F507-1F508, U+1F50A-1F50B, U+1F512, U+1F514, U+1F525, U+1F527, U+1F529, U+1F52B, U+1F52D, U+1F573-1F575, U+1F5A5, U+1F5E1, U+1F5E3, U+1F694, U+1F697, U+1F6A2, U+1F6A7-1F6A9, U+1F6AB, U+1F6E0-1F6E2, U+1F6F0, U+1F91D, U+1F92B, U+1F947-1F949, U+1F977, U+1F9BA, U+1F9CA, U+1F9D1, U+1F9D4, U+1F9E8, U+1F9EA, U+1F9ED, U+1F9EF-1F9F1, U+1F9F9, U+1FA96, U+1FA9D, U+1FA9F, U+1FAB5, U+1FAE7; }
+@font-face { font-family: 'PdaIcons'; font-display: block; src: url('../fonts/pda-icons.woff2') format('woff2'); unicode-range: U+200D, U+23ED, U+23F0, U+23F3, U+23F8-23F9, U+2605, U+2615, U+2620, U+2623, U+2665, U+2693-2694, U+2696-2697, U+2699, U+26A0-26A1, U+26AB, U+26D4, U+26F0, U+26F5, U+26FD, U+2708, U+2728, U+2744, U+2764, U+2B50, U+FE0E-FE0F, U+1F30A, U+1F310, U+1F31F, U+1F32C, U+1F331, U+1F33E-1F33F, U+1F34C, U+1F396, U+1F3AC, U+1F3B2, U+1F3B5, U+1F3C6, U+1F3D7, U+1F3DB-1F3DC, U+1F3E2, U+1F3E6, U+1F3ED, U+1F426, U+1F441-1F442, U+1F474, U+1F477, U+1F480, U+1F489-1F48A, U+1F49A, U+1F4A3-1F4A4, U+1F4A7, U+1F4AC, U+1F4B0, U+1F4B3, U+1F4BC, U+1F4C8-1F4C9, U+1F4CB, U+1F4D6, U+1F4DE, U+1F4E1, U+1F4E3, U+1F4E6, U+1F4F0, U+1F501-1F502, U+1F507-1F508, U+1F50A-1F50B, U+1F512, U+1F514, U+1F525, U+1F527, U+1F529, U+1F52B, U+1F52D, U+1F573-1F575, U+1F5A5, U+1F5E1, U+1F5E3, U+1F694, U+1F697, U+1F6A2, U+1F6A7-1F6A9, U+1F6AB, U+1F6E0-1F6E2, U+1F6F0, U+1F91D, U+1F92B, U+1F947-1F949, U+1F977, U+1F9BA, U+1F9CA, U+1F9D1, U+1F9D4, U+1F9E8, U+1F9EA, U+1F9ED, U+1F9EF-1F9F1, U+1F9F9, U+1FA96, U+1FA9D, U+1FA9F, U+1FAB5, U+1FAE7; }
 @font-face { font-family: 'Libre Baskerville'; font-weight: 700; font-style: normal; font-display: swap; src: url('../fonts/libre-baskerville-latin-700-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Libre Baskerville'; font-weight: 400; font-style: italic; font-display: swap; src: url('../fonts/libre-baskerville-latin-400-italic.woff2') format('woff2'); }
 /* Stardos Stencil : la police du logo (ui/brand.js), lettres de pochoir comme sur les caisses et les conteneurs. */
@@ -27,6 +27,8 @@
   --good: #2c7a4b;
   --warn: #a8670b;
   --bad: #b8322a;
+  /* Couleur propre de la vertu 💚 (jauge, case de la vertu), distincte de --good (« bon pour vous »). */
+  --virtue: #3c955a;
   /* La Mafia : l'encart « La Mafia opère à… » (fiche d'un navire), sa section (fiche du port) et ses boîtes */
   --shady: #2b2630;
   --shady-ink: #f3eee2;
@@ -164,7 +166,7 @@ b.nm, .panel-sub.nm { font-weight: 700; }
 .hud-rep-sub .low b { color: var(--bad); }
 .hud-ico { font-size: 14px; line-height: 1; }
 .hud-trust { --seg: #2f6c90; }
-.hud-virtue { --seg: #3c955a; }
+.hud-virtue { --seg: var(--virtue); }
 .hud-seg { position: relative; display: flex; gap: 2px; }
 .hud-seg i { width: 9px; height: 9px; border-radius: 2px; background: var(--paper-3); box-shadow: inset 0 0 0 1px rgba(28, 42, 51, 0.12); }
 .hud-trust .hud-seg i.on { background: linear-gradient(#3d7fa3, #24597a); }
@@ -344,6 +346,16 @@ html.no-motion .hud-news-tag.glint { animation: none; }
 .port-plaque { display: inline-flex; flex: none; margin-left: 4px; cursor: help; }
 .port-plaque svg { display: block; width: 81px; height: 52px; }
 .row .embargo-stamp { margin: 0 6px 0 8px; font-size: 10.5px; padding: 2px 5px 1px; }
+/* Papiers réécrits : une bande de papier collée bien de travers sur le tampon Embargo (bords déchirés, ombre portée),
+   « Totalement réglo ! » écrit à l'encre ; les lettres rouges dépassent aux deux bouts : on comprend ce qu'elle cache.
+   L'ombre est sur la bande (filter), le papier déchiré dans l'élément intérieur (clip-path couperait l'ombre). */
+.embargo-stamp.papered { position: relative; }
+.papers-strip { position: absolute; left: 52%; top: 50%; transform: translate(-50%, -50%) rotate(19deg); filter: drop-shadow(1px 1.5px 0.5px rgba(40, 30, 10, 0.45)); }
+.papers-strip > span {
+  display: block; padding: 0.05em 0.9em 0; font: italic 400 0.8em/1.45 var(--serif); text-transform: none; letter-spacing: 0;
+  white-space: nowrap; color: #26446b; background: linear-gradient(#f8f2df, #ebe2c6);
+  clip-path: polygon(0 8%, 2% 0, 4% 14%, 95% 0, 98% 12%, 100% 4%, 98.5% 52%, 100% 96%, 97% 86%, 94% 100%, 4% 92%, 1.5% 100%, 0 88%, 1.5% 46%);
+}
 .panel-sub { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .panel-actions { display: flex; gap: 6px; }
 /* Les onglets passent à la ligne quand ils ne tiennent pas : un onglet caché hors de l'écran,
@@ -883,6 +895,15 @@ html.no-motion .menu-pane.on { animation: none; } /* animations coupées (☰ �
 .scene-text { margin-top: 10px; font-size: 15px; color: var(--ink-2); }
 .scene-text p { margin: 0 0 6px; }
 .scene-text .scene-you { font-weight: 600; color: var(--ink); }
+/* Marée noire de votre navire : les chiffres en cases (ui/risk.js spillReport). Rouge = ce qui vous coûte ; la case de
+   la vertu garde sa couleur (💚, étiquette, teinte) mais le chiffre perdu est rouge comme toute perte. */
+.spill-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; margin: 8px 0; }
+.spill-stats .stat-value { font-size: 18px; }
+.spill-stats .stat-sub { white-space: normal; }
+.stat.loss .stat-value { color: var(--bad); }
+.stat.virtue { background: #e9f3ec; border-color: #b7d8c1; }
+.stat.virtue .stat-label { color: var(--virtue); }
+.stat.virtue .stat-value { color: var(--bad); }
 
 /* ---------- Bannière « à vous de jouer » ---------- */
 .turn-banner {
@@ -1517,6 +1538,20 @@ span.juke-btn { cursor: default; border-style: dashed; }
   pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.12s;
 }
 .game-tip.show { opacity: 1; visibility: visible; }
+/* Survol d'un port souligné sur la carte (ui/portmarks.js) : une étiquette par état, empilées, sans fond de bulle. */
+.port-tip {
+  background: none; box-shadow: none; padding: 0; white-space: nowrap; max-width: none;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+}
+.port-tag {
+  display: flex; align-items: center; border: 1.5px solid var(--c); border-radius: 5px; overflow: hidden;
+  background: #fff; box-shadow: 0 1px 4px rgba(20, 30, 40, 0.3);
+}
+.port-tag canvas { flex: none; display: block; }
+.port-tag span {
+  padding: 0 9px 0 7px; color: var(--t); font-size: 13px; font-weight: 700; line-height: 1;
+  letter-spacing: 0.05em; text-transform: uppercase;
+}
 
 /* ---------- Marchés → Marchandises : rayons par navire, tuiles de 32 px ---------- */
 .goods-shelves { margin: 4px 0 10px; }

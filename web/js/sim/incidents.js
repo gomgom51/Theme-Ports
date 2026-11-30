@@ -31,7 +31,13 @@ export function sinkChance(condition, force, crewLevel = 0) {
 }
 
 // Tire un incident pour cette heure de mer (ou null).
-// nearCoast : moins de 150 milles du départ ou de l'arrivée (abordages, échouements).
+// nearCoast : moins de NEAR_COAST_NM milles du départ ou de l'arrivée (abordages, échouements ; marée noire « près des côtes »).
+export const NEAR_COAST_NM = 150;
+// Port dont un navire en mer est proche (départ ou arrivée, à moins de NEAR_COAST_NM), ou null au large.
+export function coastPort(voyage, routeNm) {
+  if (!voyage) return null;
+  return voyage.progress < NEAR_COAST_NM ? voyage.from : routeNm - voyage.progress < NEAR_COAST_NM ? voyage.to : null;
+}
 // Poids des différents incidents ; l'équipement (radar, anti-incendie…) en réduit certains.
 function incidentKinds(ship, age, force, nearCoast, mods = true) {
   const m = (k) => (mods ? equipMod(ship, k) : 1);
@@ -139,7 +145,7 @@ export const isStrict = (port) => STRICT_FLAGS.has(PORTS[port].flag);
 // Simple coque (SHIP_TYPES.singleHull) : à chaque escale dans un port exigeant, un vieux pétrolier
 // risque un contrôle : amende et confiance perdue (comme une détention). Une coque renforcée
 // (double_coque) lève le risque. Annoncé au courtier, sur les contrats et dans les risques du départ.
-// cleanPorts : les trois ports exigeants les plus propres, sur les côtes les plus sensibles (ZONES : Valdez
+// cleanPorts : les trois ports exigeants les plus propres, sur des côtes fragiles (PORTS.fragile : Valdez
 // au détroit du Prince-William, Le Havre en Manche, Yokohama en baie de Tokyo) : amende × cleanK.
 export const HULL_CHECK = { odds: 0.49, fineMin: 250000, finePerGt: 12, trust: -3, cleanPorts: ['valdez', 'le_havre', 'yokohama'], cleanK: 2 };
 export const singleHull = (ship) => !!SHIP_TYPES[ship.type]?.singleHull && !hasEquip(ship, 'double_coque');
