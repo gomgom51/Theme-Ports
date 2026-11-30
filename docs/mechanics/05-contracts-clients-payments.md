@@ -77,7 +77,8 @@ On accept: price war cut (×0.8 if a rival's `pricewar` targets you in that port
 factor (`imageFactor`, fixed at signing), golden-taken note, cargo loaded (taints if embargoed),
 loading time, departure queued.
 
-Abandoning in port: 25 % of pay penalty, trust −8.
+Abandoning in port (`abandonContract`): 25 % of pay penalty, trust −8. No button calls it yet (the owner has not
+decided whether players get an abandon button), so today a signed contract is always carried.
 
 ## Delivery (`deliverContract`, after unloading)
 
@@ -87,8 +88,8 @@ perishables late: damage += 4 %/day late
 invoiced pay = pay × (1 − penalty) × (1 − min(0.85, damage × 1.15))
 ```
 
-Then: payment created (collected later), embargo taint on destination, trust (on time:
-`+1.5 × (1 − trust/110)`; late `−(2 + 10 × penalty)`; damage `−8 × damage`), useful-good virtue,
+Then: payment created (collected later), embargo taint on destination, trust (on time: one step toward the trust
+target, `onTimeTrust` in `sim/trust.js`, see [13](13-reputation.md); late `−(2 + 10 × penalty)`; damage `−8 × damage`), useful-good virtue,
 clean golden-deal virtue, oil virtue loss, charity virtue, shipper loyalty (`noteDelivery`),
 honours (`onDelivered`).
 

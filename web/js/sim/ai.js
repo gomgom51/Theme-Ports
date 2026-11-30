@@ -273,8 +273,8 @@ export function aiShipIdle(state, ctx, rng, ship) {
   ship.aiWait = state.t + rng.int(18, 48);
 }
 
-// ---------- Évaluation partagée avec le capitaine libre des joueurs (sim/orders.js) ----------
-// Les mêmes calculs servent à l'IA et au « capitaine libre » : l'IA se trompe un peu (costNoise,
+// ---------- Évaluation partagée avec le capitaine à la barre des joueurs (sim/orders.js) ----------
+// Les mêmes calculs servent à l'IA et au « capitaine à la barre » : l'IA se trompe un peu (costNoise,
 // saleNoise : son erreur d'estimation), le capitaine voit juste et reste dans les limites du joueur (skip).
 
 // Meilleur débouché pour la marchandise à bord (sans contrat) : ici, ou un autre port après le voyage.
@@ -314,7 +314,7 @@ export function carryCargo(ship, from) {
 
 // Les chargements possibles au port (contrats, puis négoce), triés par bénéfice par jour.
 // o : { costNoise(v), saleNoise(), avoidEmbargo, virtuous, tradeBudget, finance (prêts des négociants),
-//       skip(kind, good, to, trip) : filtre en plus (les limites du capitaine libre) }.
+//       skip(kind, good, to, trip) : filtre en plus (les limites du capitaine à la barre) }.
 export function jobOptions(state, ctx, ship, o) {
   const company = state.companies[ship.owner];
   const T = SHIP_TYPES[ship.type];

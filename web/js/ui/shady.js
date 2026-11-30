@@ -8,8 +8,10 @@ import { detectionChance, seizureFine, sanctionRisk, sanctionPreview, taintActiv
 import { Rng } from '../sim/util.js';
 import { h, money, date, dialog, toast, dec } from './dom.js';
 import { flagEl } from './flags.js';
+import { crewPic } from './intel.js';
 import { showScene, scenesOn } from './scenes.js';
 import { sceneShipOf } from './sceneship.js';
+import { SKILLS } from '../sim/crew.js';
 import { concealEl } from './shiproles.js';
 import { hasEquip, equipOff } from '../sim/equipment.js';
 import { crewHint } from './risk.js';
@@ -188,21 +190,22 @@ export async function maybeProposeParcel(app, ship, to) {
   const ask = async (offer, insisting) => {
     const p = detectionChance(ship, offer.to, homeOf(state, ship));
     const title = insisting ? 'Il insiste' : 'Une proposition discrète';
-    const body = h('div', [
+    // Le contrebandier de l'équipage (onglet Équipage), en grand à gauche du texte (choix du propriétaire, 2026-11-30).
+    const body = h('div.offer-body', [crewPic(SKILLS.contrebande.icon), h('div', [
       h('p', insisting
         ? `L'intermédiaire revient à la charge : il double la mise, ${money(offer.pay)} en liquide pour le même colis.`
         : `Sur le quai, un intermédiaire vous aborde : un petit colis à glisser dans la cargaison du ${ship.name}, pour ${portName(offer.to)}, payé ${money(offer.pay)} en liquide à la livraison (avant le ${date(offer.deadline, true)}).`),
       h('p', [`Risque de fouille à l'arrivée : `, h('b', { class: levelClass(p) }, riskWords(p, ship.crew || 0)), ` (et à chaque escale en route). Si la douane le trouve : amende de ${money(seizureFine(offer.pay))}, 10 à 25 jours d'immobilisation, vertu entachée.`, crewHint(ship.crew)]),
       concealEl(ship),
-    ]);
+    ])]);
     const buttons = [
       ...(insisting ? [] : [{ label: 'Ne plus me proposer', value: 'jamais', kind: 'ghost' }]),
       { label: 'Refuser', value: 'non', kind: 'ghost' },
       { label: `Accepter (${money(offer.pay)})`, value: 'oui', kind: 'primary' },
     ];
-    // Avec les illustrations : la scène de l'homme au manteau sur le quai.
-    if (scenesOn()) return showScene(app, 'offer', { title, content: body, buttons, clickClose: false, variant: insisting ? 'insist' : null, color: state.companies[ship.owner]?.color, ship: sceneShipOf(state, ship) });
-    return dialog({ title, body, buttons });
+    // Avec les illustrations, la scène de l'homme au manteau sur le quai annonce la proposition (pas quand il insiste).
+    if (!insisting && scenesOn()) await showScene(app, 'offer', { color: state.companies[ship.owner]?.color, ship: sceneShipOf(state, ship) });
+    return dialog({ title, body, buttons, wide: true });
   };
   let choice = await ask(o, false);
   if (choice === 'jamais') { state.settings.noParcelOffers = true; toast('Plus de propositions spontanées (réactivables dans le menu).', { timeout: 4000 }); return; }

@@ -3,6 +3,30 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.021 (bundle 21)
+
+### New
+
+- **A "real" deal has its own scene.** Before the dark-job window, with Illustrations on, a black car brings the gang
+  boss and three goons to your ship's gangway at night; the captain pictures a small parcel, then a big truck rolls in.
+  The discreet-parcel window and the dark-job window now show the crew's smuggler picture next to the text.
+- **Standing orders renamed:** Joueur à la barre · ↻ Ligne régulière · 🧭 Capitaine à la barre ("Take the helm back"
+  to cancel the captain). The Orders row also shows what is in the holds ("À bord : 🌾 3 000 t" or "vide").
+- **Click a city's name on the map** (flag, name or status lines) to open its panel, like its dot. The cursor shows it.
+- **Informant icon:** a small dock rat replaces the ear.
+- **Map ice:** seasonal ice is a white snowfield with drifts and rows of pressure ridges, cut cleanly by the coast,
+  dimmed at night, on all three map styles; no waves on it. It is also cheaper to draw.
+- **Docs:** the whole documentation was checked against the game and brought up to date.
+
+### Fixes
+
+- **Detained ships could not be repaired further.** Symptom: the ship sheet said "Remise en état exigée" but locked the
+  repair buttons as "opération en cours", so it looked like you were told to repair and then blocked. Cause: any busy
+  ship refused repairs, including one held by inspectors whose required repair was already paid and under way. Now
+  both tabs say the required repair is paid and in progress, and you can order more (70 / 85 / 100 %) at the normal
+  yard price and time, which extends the detention; selling as is still refunds the unused share. Guard: `repair`
+  accepts a held ship only through `heldForRepair` and quotes from the inspectors' target (`repairQuote`).
+
 ## v0.020 (bundle 20)
 
 ### New

@@ -1,5 +1,5 @@
 // Ordres permanents sur la fiche du navire (sim/orders.js) : la rangée « Ordres » sous la ligne d'état,
-// la case « ligne régulière » de la carte d'appareillage, la fenêtre du capitaine libre, et la reprise
+// la case « ligne régulière » de la carte d'appareillage, la fenêtre du capitaine à la barre, et la reprise
 // en main (son prix est dit avant de confirmer : règle 1).
 import { SHIP_TYPES, CREW_LEVELS } from '../data/ships.js';
 import { GOODS } from '../data/goods.js';
@@ -7,7 +7,8 @@ import { portName } from '../sim/core.js';
 import * as O from '../sim/orders.js';
 import * as crew from '../sim/crew.js';
 import { seaLearnK } from '../sim/home.js';
-import { h, money, tonnes, dialog } from './dom.js';
+import { shipDwt } from '../sim/tech.js';
+import { h, money, tonnes, pctOf, dialog } from './dom.js';
 
 const linePorts = (o) => `${portName(o.a)} ⇄ ${portName(o.b)}`;
 const refusals = (L) => [!L.pirates && 'pirates', !L.embargo && 'embargo', !L.polluting && 'cargaisons polluantes', !L.oil && 'pétrole'].filter(Boolean);
@@ -18,10 +19,21 @@ export function ordersText(state, ship) {
   if (!o) return null;
   if (o.kind === 'line') return o.trade ? `↻ Ligne ${linePorts(o)} · ${GOODS[o.trade.good].name.toLowerCase()} au départ de ${portName(o.trade.at)}` : `↻ Ligne ${linePorts(o)} · contrats`;
   const no = refusals(o.limits), fee = money(O.captainFeeDay(state, ship));
-  return no.length ? `🧭 Capitaine libre · ${fee}/jour · jamais : ${no.join(', ')}` : `🧭 Capitaine libre · ${fee}/jour`;
+  return no.length ? `🧭 Capitaine à la barre · ${fee}/jour · jamais : ${no.join(', ')}` : `🧭 Capitaine à la barre · ${fee}/jour`;
 }
 
-// La rangée « Ordres » : à la main, ligne régulière, capitaine libre ; les conditions au survol.
+// Ce qu'il y a dans les cales, au bout de la rangée Ordres : « À bord : » puis l'icône de la marchandise et le
+// tonnage, ou « vide » (choix du propriétaire, 2026-11-30 : l'icône suffit, le nom et le remplissage au survol).
+function holdTag(ship) {
+  const cap = shipDwt(ship), c = ship.cargo;
+  const label = h('span.orders-hold-label', 'À bord :');
+  if (!c) return h('span.tag.orders-hold.vide', { title: `Cales vides : ${tonnes(cap)} de capacité.` }, [label, h('span', 'vide')]);
+  const G = GOODS[c.good];
+  return h('span.tag.orders-hold', { title: `${G.name} · cales remplies à ${pctOf(c.qty / cap)} : ${tonnes(c.qty)} sur ${tonnes(cap)}.` },
+    [label, h('span', G.icon), h('b', tonnes(c.qty))]);
+}
+
+// La rangée « Ordres » : joueur à la barre, ligne régulière, capitaine à la barre ; les conditions au survol ; la cargaison au bout.
 export function ordersRow(app, ship) {
   const { state } = app;
   if (ship.status === 'laidup') return null;
@@ -33,22 +45,23 @@ export function ordersRow(app, ship) {
     onclick: locked ? () => app.toast(title, { kind: 'warn', timeout: 7000 }) : onclick }, label);
   const row = h('div.chips.orders-row', [
     h('span.orders-label', 'Ordres :'),
-    chip('main', 'À la main', 'Vous donnez vous-même chaque ordre.', false, () => { if (o) takeBackFlow(app, ship); }),
+    chip('main', 'Joueur à la barre', 'Vous donnez vous-même chaque ordre.', false, () => { if (o) takeBackFlow(app, ship); }),
     chip('line', '↻ Ligne régulière', lineNo || 'Le navire fait la navette entre deux ports, sans vous : cochez « ligne régulière » au moment d\'appareiller.', !!lineNo && kind !== 'line', () => lineFlow(app, ship)),
-    chip('captain', '🧭 Capitaine libre', capNo || 'Le capitaine choisit lui-même contrats et cargaisons, dans vos limites, contre des honoraires.', !!capNo && kind !== 'captain', () => captainDialog(app, ship)),
+    chip('captain', '🧭 Capitaine à la barre', capNo || 'Le capitaine choisit lui-même contrats et cargaisons, dans vos limites, contre des honoraires.', !!capNo && kind !== 'captain', () => captainDialog(app, ship)),
+    holdTag(ship),
   ]);
   const box = h('div.orders', [row]);
   if (o) {
-    // Une ligne chacune ; quand il vous appelle et ce que coûte de reprendre la main, au survol.
+    // Une ligne chacune ; quand il vous appelle et ce que coûte de reprendre la barre, au survol.
     box.append(h('div.risk-box.compact.orders-box', [
       h('div.risk-line', { title: o.kind === 'line'
         ? 'Il s\'arrête et vous appelle si la marge passe sous zéro, si un nouveau risque apparaît sur la route, si l\'argent manque ou si une décision vous revient.'
-        : `Il vous appelle si rien ne convient depuis ${O.ORDERS.callDays} jours ou si une décision vous revient. Reprendre la main sans qu'il vous ait appelé : le vieux briscard quitte le navire.` }, [h('b', ordersText(state, ship))]),
-      o.calling ? h('div.risk-line.warn-text', { title: 'Réglez le problème puis relancez, ou reprenez la main : sans frais, puisqu\'il vous a appelé.' }, `📣 Il vous appelle : ${o.calling}.`) : null,
+        : `Il vous appelle si rien ne convient depuis ${O.ORDERS.callDays} jours ou si une décision vous revient. Reprendre la barre sans qu'il vous ait appelé : le vieux briscard quitte le navire.` }, [h('b', ordersText(state, ship))]),
+      o.calling ? h('div.risk-line.warn-text', { title: 'Réglez le problème puis relancez, ou reprenez la barre : sans frais, puisqu\'il vous a appelé.' }, `📣 Il vous appelle : ${o.calling}.`) : null,
       o.calling ? h('div.chips', [
         h('button.chip', { onclick: () => app.act(() => O.resumeOrders(state, ship.id)) }, '▶ Relancer'),
         o.kind === 'captain' ? h('button.chip', { onclick: () => captainDialog(app, ship) }, 'Modifier les limites') : null,
-        h('button.chip', { onclick: () => takeBackFlow(app, ship) }, 'Reprendre la main'),
+        h('button.chip', { onclick: () => takeBackFlow(app, ship) }, 'Reprendre la barre'),
       ]) : o.kind === 'captain' ? h('div.chips', [h('button.chip', { onclick: () => captainDialog(app, ship) }, 'Modifier les limites')]) : null,
     ]));
   }
@@ -61,7 +74,7 @@ export function ordersTab(app, ship) {
     h('p.hint', ship.orders?.kind === 'line'
       ? 'Ce navire est sur sa ligne régulière : il choisit ses chargements et repart seul. Les encaissements restent pour vous.'
       : 'Le capitaine choisit lui-même ses chargements et repart seul. Les encaissements restent pour vous.'),
-    h('p.muted.small', 'Pour donner vos ordres vous-même : « À la main » dans la rangée Ordres.'),
+    h('p.muted.small', 'Pour donner vos ordres vous-même : « Joueur à la barre » dans la rangée Ordres.'),
   ]);
 }
 
@@ -118,7 +131,7 @@ async function lineFlow(app, ship) {
   if (ok) app.act(() => O.setLine(state, ctx, ship.id, { from, to, speed: v?.speed || ship.plan?.speed || SHIP_TYPES[ship.type].speed, trade }));
 }
 
-// ---------- Capitaine libre ----------
+// ---------- Capitaine à la barre ----------
 export async function captainDialog(app, ship) {
   const { state } = app;
   if (!O.canCaptain(ship)) return;
@@ -136,14 +149,14 @@ export async function captainDialog(app, ship) {
       h('label', ['Passage au chantier sous : ', select('repairBelow', [55, 60, 65, 70, 75], (v) => `${v} % d'état`)]),
     ]),
     h('p', [h('b', 'Honoraires : '), `${money(O.captainFeeDay(state, ship))} par jour tant qu'il commande, trois fois le salaire d'un marin chevronné (il fait le travail du patron).`]),
-    h('p.muted', { title: 'Litige, douane, rançon, glaces : ces décisions vous reviennent. Le niveau perdu se regagne en mer.' }, `Il vous appelle si rien ne convient depuis ${O.ORDERS.callDays} jours ou si une décision vous revient. Reprendre la main sans son appel : un niveau de Vieux briscards perdu.`),
+    h('p.muted', { title: 'Litige, douane, rançon, glaces : ces décisions vous reviennent. Le niveau perdu se regagne en mer.' }, `Il vous appelle si rien ne convient depuis ${O.ORDERS.callDays} jours ou si une décision vous revient. Reprendre la barre sans son appel : un niveau de Vieux briscards perdu.`),
   ]);
-  const ok = await dialog({ title: '🧭 Capitaine libre', body, wide: true, buttons: [{ label: 'Annuler', value: false, kind: 'ghost' }, { label: ship.orders?.kind === 'captain' ? 'Enregistrer' : 'Confier le navire', value: true, kind: 'primary' }] });
+  const ok = await dialog({ title: '🧭 Capitaine à la barre', body, wide: true, buttons: [{ label: 'Annuler', value: false, kind: 'ghost' }, { label: ship.orders?.kind === 'captain' ? 'Enregistrer' : 'Confier le navire', value: true, kind: 'primary' }] });
   if (!ok) return;
   app.act(() => O.setCaptain(state, ship.id, L));
 }
 
-// ---------- Reprendre la main ----------
+// ---------- Reprendre la barre ----------
 // Une ligne s'arrête sans frais ; le capitaine aussi s'il vous a appelé. Sinon le prix est dit avant.
 export async function takeBackFlow(app, ship) {
   const { state } = app;
@@ -154,12 +167,12 @@ export async function takeBackFlow(app, ship) {
     const k = crew.pointsEarned(ship);
     const days = Math.round((crew.XP_STEPS[k - 1] - (k >= 2 ? crew.XP_STEPS[k - 2] : 0)) / crew.learnRate({ crew: ship.crewWas || 0 }, seaLearnK(state.companies[ship.owner])));
     const ok = await dialog({
-      title: 'Reprendre la main ?',
+      title: 'Reprendre la barre ?',
       body: h('div', [
-        h('p', 'Le capitaine ne vous a pas appelé : s\'il perd la main, le vieux briscard quitte le navire.'),
-        h('p', `La spécialité Vieux briscards perd un niveau, l'équipage redevient ${was} et ce point est à regagner en mer (environ ${days} jours de mer). Le capitaine libre ne revient qu'avec lui.`),
+        h('p', 'Le capitaine ne vous a pas appelé : si vous reprenez la barre, le vieux briscard quitte le navire.'),
+        h('p', `La spécialité Vieux briscards perd un niveau, l'équipage redevient ${was} et ce point est à regagner en mer (environ ${days} jours de mer). Le capitaine à la barre ne revient qu'avec lui.`),
       ]),
-      buttons: [{ label: 'Garder le capitaine', value: false, kind: 'ghost' }, { label: 'Reprendre la main', value: true, kind: 'danger' }],
+      buttons: [{ label: 'Garder le capitaine', value: false, kind: 'ghost' }, { label: 'Reprendre la barre', value: true, kind: 'danger' }],
     });
     if (!ok) return false;
   }

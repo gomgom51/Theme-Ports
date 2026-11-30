@@ -7,6 +7,7 @@ import { reducedMotion } from './motion.js';
 import { mapSize } from './mapships.js';
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { mapStyle, pixelSize, CREST } from './mapstyle.js';
+import { onIce } from './mapice.js';
 
 // ---------- Nuit à l'heure réelle ----------
 const NIGHT = {
@@ -116,6 +117,7 @@ export function drawWaves(map, g) {
       const y = map.h / 2 + (-(la + (frac(hs * 7.31) - 0.5) * step * 1.3) - cy) * scale;
       if (x < -20 || y < -20 || x > map.w + 20 || y > map.h + 20) continue;
       if (!map.atSea(x, y) || !map.atSea(x - near, y) || !map.atSea(x + near, y) || !map.atSea(x, y - near * 0.64) || !map.atSea(x, y + near * 0.64)) continue;
+      if (onIce(map, x, y) || onIce(map, x - near, y) || onIce(map, x + near, y)) continue; // pas de vagues sur la banquise
       if (pix) {
         const X = snap(x, ox), Y = snap(y, oy);
         g.fillStyle = `rgba(${CREST},${0.9 * a})`;

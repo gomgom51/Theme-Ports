@@ -23,7 +23,8 @@ Other shady tools:
 - **Poach a shipper** (`poachClient`): `(150 k + 60 k × loyalty) × rel/70`; the rival's loyalty → 0,
   its reservations cancelled, yours +2; 15 % leak (virtue −6).
 - **Informant** (`buyIntel`, ship in that port): `60 k + 60 k × (1 − corruption)`; reveals plots
-  against you (with who) and rival ships carrying parcels.
+  against you (with who) and rival ships carrying parcels. Icon 🐀, the dock rat (owner's pick 2026-11-30, "a rat" =
+  a snitch; replaced the 👂 ear), on the docked ship's "Un informateur à …" link and the port page heading (`ui/plots.js`).
 - **Tip-off** (`tipOff`): rival parcel ship searched at ≥ 80 % for 60 days; informant reward 15 % of
   the fine. The victim hears a rumour and may jettison.
 

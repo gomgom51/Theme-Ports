@@ -1,9 +1,9 @@
-// Ordres permanents des joueurs : la ligne régulière (↻) et le capitaine libre (🧭).
+// Ordres permanents des joueurs : la ligne régulière (↻) et le capitaine à la barre (🧭).
 // Choix du propriétaire : l'automatisation se mérite et se paie.
 //  - Ligne régulière : équipage confirmé ou mieux, expérience au maximum (les six points). Le navire fait
 //    la navette entre deux ports ; à chaque escale il prend le meilleur chargement pour l'autre bout
 //    (contrat, ou la marchandise de la ligne achetée comptant), sinon repart à vide si la boucle paie.
-//  - Capitaine libre : équipage de vieux briscards (4e niveau). Le capitaine choisit lui-même contrats et
+//  - Capitaine à la barre : équipage de vieux briscards (4e niveau). Le capitaine choisit lui-même contrats et
 //    cargaisons, avec les calculs des concurrents mais sans erreur d'estimation, dans les limites fixées
 //    par le joueur. Ses honoraires se paient chaque jour. Reprendre la main sans qu'il vous ait appelé :
 //    le vieux briscard quitte le navire (un point de la spécialité perdu, à regagner en mer).
@@ -39,11 +39,11 @@ export const ORDERS = {
   repairTo: 92, // état visé par les réparations
   callWorn: 45, // ligne : trop usé et aucun chantier aux deux bouts : il appelle
   lineWaitDays: 3, // ligne : aucun chargement depuis tant de jours : il appelle
-  // Capitaine libre : honoraires par jour = captainFee fois le salaire d'un seul marin du niveau captainLevel (chevronné).
+  // Capitaine à la barre : honoraires par jour = captainFee fois le salaire d'un seul marin du niveau captainLevel (chevronné).
   // Choix du propriétaire : « il fait le travail du patron », mais la somme reste marginale face à ce que rapporte le navire.
   captainFee: 3,
   captainLevel: 2,
-  callDays: 5, // capitaine libre : rien ne convient depuis tant de jours : il appelle
+  callDays: 5, // capitaine à la barre : rien ne convient depuis tant de jours : il appelle
   recheckH: 12, // heures avant de réessayer quand rien ne convient
   limits: { pirates: false, embargo: false, polluting: false, oil: false, maxDays: 30, trade: 2e6, repairBelow: 65 },
 };
@@ -301,7 +301,7 @@ function lineStep(state, ctx, ship, o, call) {
   o.next = state.t + ORDERS.recheckH;
 }
 
-// ---------- Capitaine libre ----------
+// ---------- Capitaine à la barre ----------
 function captainStep(state, ctx, ship, o, call) {
   const T = SHIP_TYPES[ship.type];
   const company = state.companies[ship.owner];
@@ -412,7 +412,7 @@ function captainStep(state, ctx, ship, o, call) {
   o.next = state.t + ORDERS.recheckH;
 }
 
-// Honoraires du capitaine libre, chaque jour (même quand il attend : il reste à bord).
+// Honoraires du capitaine à la barre, chaque jour (même quand il attend : il reste à bord).
 export function ordersDaily(state, ship, company) {
   if (ship.orders && !company.human) { ship.orders = null; return; } // navire passé à une IA (rachat) : ses ordres s'arrêtent
   if (ship.orders?.kind !== 'captain' || ship.status === 'laidup') return;

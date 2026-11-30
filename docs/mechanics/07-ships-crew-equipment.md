@@ -166,7 +166,8 @@ warning in red), then the yards and the option chips; cards and the order window
 and its pros (`shipRoles` with `ship`: burns less, faster, refuels itself, repairs itself, enlarged holds, shallow
 draught; con: sealed transponder, which also hides the discretion scale). The ship sheet has a Génération tile
 ("classique" for gen 0, "sous garantie" under it while the warranty runs). The AI orders the same way; the virtuous AI
-renews earlier (`AI_NEWBUILD_CASH`) with the economy engine.
+renews earlier (`AI_RENEW`: ships replaced from 12 years, new ships ordered from 10 M$ of cash, see [16](16-ai.md))
+with the economy engine.
 
 **Look of new ships** (`ui/futureships.js`, owner's pick "new generation", lifted step by step): the drawing follows
 the ship's generation and options through a drawing key, `artKey(type, gen, opts)` → `type` (gen 0 and anything
@@ -200,7 +201,7 @@ report.
 ## Selling, lay-up, reactivation
 
 - Sell in port or laid up: `salePrice` = `shipValue × 0.95` minus any new-build aid still owed. A **detained** ship can be sold on the spot (unused
-  share of the forced repair refunded) — rule 2.
+  share of the forced repair refunded, extra repairs ordered during the detention included) — rule 2.
 - Lay up (empty holds): status `laidup`, crew × 0.2, opex × 0.3, no insurance change.
 - Reactivate: `20 000 + 3 × opex`, 48 h `réarmement`.
 
@@ -210,6 +211,8 @@ Condition 0–100 falls at sea (`wearPerHour`, storms ≥ force 9, incidents, sa
 incidents (`wearRisk`), sinking, speed below 50 %, inspections (threshold 55, or 62 if > 20 y),
 insurance void below `SEAWORTHY` 40 at departure, value. Repair at a yard (`repairCost`, see [04](04-economy-market.md));
 free during a new ship's first year (warranty), and ships of 2033 or later repair themselves up to 95 % (nanomachines).
+A ship held by port-state inspectors can be repaired above their forced target without waiting for release
+(`repairQuote`, see [09](09-sea-risks.md)).
 Thresholds have one definition each in `sim/incidents.js`: `inspectionThreshold`, `SLOW_BELOW` 50, `STORM_SINK_BELOW` 22
 (and `SEAWORTHY` from `insurance.js`).
 
@@ -288,7 +291,7 @@ about your own company (books, values, records, loan room) are always exact.
 XP = days at sea × learnRate × the seafaring-nation home perk (`seaLearnK`, [03](03-home-ports.md)); points at `XP_STEPS` 60, 150, 270, 420, 600, 810 days (6 points, enough to max
 two skills; max rank 3 per skill). `crewMaxed` = all 6 earned (an automation gate).
 Automation gates (owner's call, [08](08-voyages-routing-ice.md) standing orders): the regular line needs a crew
-confirmé or better with `crewMaxed`; the captain's choice needs crew level 3 (vieux briscards). A basic crew means
+confirmé or better with `crewMaxed`; the captain at the helm needs crew level 3 (vieux briscards). A basic crew means
 every order by hand. Player assigns; AI
 auto-assigns by ship family (`aiPriority`) and never takes Vieux briscards.
 
@@ -322,7 +325,7 @@ A point earned by a player's crew plays the `crewxp` scene, its crew lined up by
 
 Crew XP is lost if the crew is abandoned to kidnappers or poached by the `crew` attack (−1 point).
 `loseBriscardPoint(ship)`: −1 Vieux briscards rank and XP back one step (to earn again at sea); used when the player
-takes control back from the captain's choice (automation).
+takes control back from the captain at the helm (automation).
 Fully trained crews feed the "École de la mer" deed.
 
 ## Equipment (`data/equipment.js`, installed at a yard)

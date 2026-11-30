@@ -95,6 +95,8 @@ export const MORE = {
 const SKIN = ['#b97a52', '#e2a878', '#f3c9a0'];
 const STONE = ['#a99b7c', '#ddd2b6', '#f3ecd9'];
 const FACE = ['#c48f25', '#f2c230', '#fbe38a'];
+const RAT_GREY = ['#5f676d', '#9aa3a8', '#c9d0d3'];
+const RAT_PINK = ['#b5636d', '#e8939b', '#f6c3c6'];
 const columns = (xs, y, h) => xs.map((x) => shape(rect(x, y, 6, h, 0.5), STONE, { shade: rect(x + 3.2, y - 2, 4, h + 4), w: 2.4 })).join('');
 const star4 = (x, y, r, col) => `<path d="M${x} ${y - r}Q${x + r * 0.22} ${y - r * 0.22} ${x + r} ${y}Q${x + r * 0.22} ${y + r * 0.22} ${x} ${y + r}Q${x - r * 0.22} ${y + r * 0.22} ${x - r} ${y}Q${x - r * 0.22} ${y - r * 0.22} ${x} ${y - r}Z" fill="${col}" ${S(2.4)}/>`;
 const star5 = (cx, cy, R, r) => 'M' + Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r : R; return `${(cx + q * Math.cos(a)).toFixed(2)} ${(cy + q * Math.sin(a)).toFixed(2)}`; }).join('L') + 'Z';
@@ -140,11 +142,20 @@ Object.assign(MORE, {
     `<path d="M18 26Q22 29 26 26M38 26Q42 29 46 26" fill="none" stroke="${K}" stroke-width="2.8" stroke-linecap="round"/>` +
     `<path d="M24 43Q32 46 40 43" fill="none" stroke="${K}" stroke-width="2.6" stroke-linecap="round"/>` +
     shape('M29 58V36Q29 32 32 32Q35 32 35 36V58Z', SKIN, { shade: rect(32.5, 30, 4, 30), w: 2.6 }) + `<path d="M30.4 37H33.6" stroke="${SKIN[0]}" stroke-width="1.4"/>`,
-  rumeur: () => shape('M18 26C18 13 27 6 37 6C47 6 54 14 54 24C54 33 47 36 45 41C43 48 41 58 31 58C24 58 19 53 19 47C19 40 24 37 22 33C20 30 18 29 18 26Z', SKIN,
-    { shade: 'M44 8L60 8V40L44 46Z', light: 'M22 23C22 15 27 10 33 8.8C28 13 25.5 18 25.5 24Z' }) +
-    `<g fill="none" stroke="${K}" stroke-width="2.6" stroke-linecap="round"><path d="M26 25C26 17 31 13 37 13C43 13 47 17 47 23C47 29 42 31 40 37C39 41 38 46 34 48"/>` +
-    `<path d="M32 28Q32 21 37 21Q41 21 41 25Q41 29 37 31Q33 32 33 36"/></g>` +
-    `<path d="M10 22Q6 28 10 34M5 18Q-1 28 5 38" fill="none" stroke="${C.steel[0]}" stroke-width="2.6" stroke-linecap="round"/>`,
+  // Le rat du port (l'informateur : « a rat », la balance), assis, pattes avant repliées, queue enroulée.
+  rat: () =>
+    `<path d="M42 54Q60 57 57 42Q55 33 47 36" fill="none" stroke="${K}" stroke-width="6.4" stroke-linecap="round"/>` +
+    `<path d="M42 54Q60 57 57 42Q55 33 47 36" fill="none" stroke="${RAT_PINK[1]}" stroke-width="2.8" stroke-linecap="round"/>` +
+    shape('M24 30C24 22 31 18 37 20C47 24 51 36 49 46C47 54 41 57 33 57C25 57 21 52 23 44Z', RAT_GREY,
+      { shade: 'M38 18L56 30V60H36Z', light: 'M27 30Q28 24 33 22Q29 27 29.5 33Z' }) +
+    shape('M26 52Q22 52 21 56Q24 58 29 57Z', RAT_PINK, { w: 2.2 }) + shape('M38 52Q42 52 44 56Q41 58 36 57Z', RAT_PINK, { w: 2.2 }) +
+    shape('M11 26C13 20 21 14 29 15.5C36 17 39 23 37 29C35 34 27 35 20 33C15 32 11 30 11 26Z', RAT_GREY,
+      { shade: 'M10 30H40V40H10Z', light: 'M15 23Q19 18 25 17.5Q19 21 17.5 25Z' }) +
+    shape(circ(31, 14, 6.4), RAT_GREY, { shade: 'M32 6H40V22H32Z', w: 2.6 }) + `<circle cx="31" cy="14.5" r="3.2" fill="${RAT_PINK[1]}"/>` +
+    `<circle cx="22.5" cy="22.5" r="2.4" fill="${K}"/><circle cx="21.8" cy="21.7" r="0.8" fill="#fff"/>` +
+    shape(circ(11, 26.5, 2.4), RAT_PINK, { w: 1.8 }) +
+    `<path d="M14 29L5 31M14 30.5L6 35" stroke="${K}" stroke-width="1.2" stroke-linecap="round"/>` +
+    shape('M23 37.5Q19 38.5 20 42Q23 43 25 40Z', RAT_PINK, { w: 1.8 }) + shape('M28.5 39Q25.5 41 27 44Q30 44.5 31 41.5Z', RAT_PINK, { w: 1.8 }),
   parole: () => shape('M10 59V49C5 45 4 39 4 33C4 21 13 12 25 12C36 12 43 20 43 29L47 37Q48 39 45 39H43V44Q43 48 39 48H33V59Z', C.navy, { light: 'M9 33C9 24 14 18 21 16.5C16 21 13 26 13 33Z' }) +
     `<g fill="none" stroke-linecap="round"><path d="M50 26Q54 31 50 36M55 21Q62 31 55 41M60 16Q69 31 60 46" stroke="${K}" stroke-width="5"/>` +
     `<path d="M50 26Q54 31 50 36M55 21Q62 31 55 41M60 16Q69 31 60 46" stroke="${C.brass[1]}" stroke-width="2"/></g>`,

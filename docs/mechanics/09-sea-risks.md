@@ -55,7 +55,11 @@ becomes debt; contract removed.
   `detainIfInspected = clamp(gap/35, 0.08, 0.95)`. Strict flags: NL DE FR GR US CA JP AU KR SG.
   Image ports (NL DE FR CA AU SG JP) scale inspection by virtue (×1.3 at 0 … ×0.6 at 100).
 - Detention: fine `(30–120 k) × √(gt/5000)`, forced repair to 65 % at the port yard ×1.25 (+48 h) or
-  by a flown-in team (+8 points, ×2.2, max 50 %), trust −3, stain. The ship may be sold on the spot.
+  by a flown-in team (+8 points, ×2.2, max 50 %), trust −3, stain. The forced repair is paid at once and runs on its
+  own (busy state `'détention'`). The ship may be sold on the spot, or repaired further at the port yard while held
+  (owner's pick 2026-11-30, `heldForRepair` / `repairQuote` in `actions.js`): the extra points are priced and timed like a
+  repair right after release (normal yard rate, counted from the forced target) and extend the detention by that time.
+  The repair buttons sit in the ship's "En cours" and "Escale" tabs; also open while a detained ship is still unloading.
 - Inspection with only remarks: no cost.
 
 ## Insurance (`sim/insurance.js`)

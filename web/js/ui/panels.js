@@ -950,10 +950,10 @@ export const PANELS = {
   markets: marketsPanel, news: newsPanel, help: helpPanel, alerts: alertsPanel, codex: codexPanel, victory: victoryPanel,
 };
 
-// Ordres permanents dans la liste de la flotte : ↻ ligne régulière, 🧭 capitaine libre (📣 s'il vous appelle).
+// Ordres permanents dans la liste de la flotte : ↻ ligne régulière, 🧭 capitaine à la barre (📣 s'il vous appelle).
 function ordersBadge(s) {
   if (!s.orders) return null;
   const line = s.orders.kind === 'line';
-  return h('span.tag.orders-tag', { title: s.orders.calling ? `Il vous appelle : ${s.orders.calling}.` : line ? 'Ligne régulière' : 'Capitaine libre' },
+  return h('span.tag.orders-tag', { title: s.orders.calling ? `Il vous appelle : ${s.orders.calling}.` : line ? 'Ligne régulière' : 'Capitaine à la barre' },
     `${s.orders.calling ? '📣 ' : ''}${line ? '↻' : '🧭'}`);
 }
