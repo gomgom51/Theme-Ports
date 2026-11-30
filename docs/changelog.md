@@ -3,6 +3,16 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.020 (bundle 20)
+
+### New
+
+- **The office scenes have their sounds.** A promotion now plays a freight elevator cut to the animation: a clank as
+  the cabin leaves, the motor, a clunk on arrival at the new floor and the gate opening. The blacklist departure board
+  plays split-flap tiles under a dark music cue whose last hit lands as the final tiles turn. With Illustrations off,
+  the notice keeps its old sounds (cash register, dull thud).
+- **Credits:** the three source sounds (Pixabay) are listed in the end credits.
+
 ## v0.019 (bundle 19)
 
 ### New
