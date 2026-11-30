@@ -1,6 +1,6 @@
 # 12 · Finance, bank, books, net worth
 
-Files: `sim/core.js` (`money`, books, `netWorth`, `creditLimit`, `interestRate`, `SHADOW_LENDER`),
+Files: `sim/core.js` (`book`, books, `netWorth`, `creditLimit`, `interestRate`, `SHADOW_LENDER`),
 `game.daily/monthly/checkBank`, `actions.borrow/repay`, `sim/home.js` (shadow lender),
 `sim/trade.js` (cargo loans), UI Office → Finances (`ui/panels.js`), results `ui/shipresults.js`
 (Office → Results → By ship: goods bought and not yet sold count at their purchase price, `ship.cargo.cost`, not as a
@@ -8,8 +8,8 @@ loss, so a ship carrying its own trade cargo doesn't show « −1 908 %/yr » un
 
 ## Books (`BOOK_LABELS`)
 
-`money(state, company, amount, category, ship?)` moves cash and records it in `month`, `total` and the
-ship's own book. Categories: `fret, negoce, achats, carburant, equipage, exploitation (upkeep +
+`book(state, company, amount, category, ship?)` moves cash and records it in `month`, `total` and the
+ship's own book (`money` in `sim/format.js` only writes amounts, see [code-health](../code-health.md)). Categories: `fret, negoce, achats, carburant, equipage, exploitation (upkeep +
 insurance), ports (fees, canals, escorts), reparations, sinistres (claims, fines, ransoms), discret
 (parcels, dark jobs, bribes), interets, impots, rachats, divers`. Some flows bypass books on purpose
 (ship purchase/sale, borrowing, loan principal).
@@ -17,7 +17,7 @@ insurance), ports (fees, canals, escorts), reparations, sinistres (claims, fines
 ## Net worth
 
 ```
-netWorth = cash + fleetValue + cargoValue (traded cargo cost) + ordersValue (paid new builds)
+netWorth = cash + fleetValue (ship values − new-build aid still owed) + cargoValue (traded cargo cost) + ordersValue (paid new builds)
          + pendingValue (payments to collect + receivables) − debt − cargoLoans
 netCash  = cash − debt − cargoLoans            (takeovers are paid from this, never borrowed)
 ```

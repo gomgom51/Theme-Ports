@@ -52,7 +52,14 @@ offers (Contracts tab, `papersCard` in `ui/shady.js`).
   `120 k + 3.2 M × customs^1.5 × U(0.7, 1.3) + 150 k × nm/5000`; deadline `days × 1.6 + 6`; offer
   expires in 5–14 days. A hidden `nature` (60 % nothing, else fake notes, drugs, arms, medicines).
 - Spontaneous proposal when accepting a contract: 35 % in shady ports, 15 % in corrupt ports, 4 %
-  elsewhere; same destination; 30 % "insist".
+  elsewhere; same destination; 30 % "insist". The window ("Une proposition discrète", `maybeProposeParcel` in
+  `ui/shady.js`) shows the crew's smuggler picture (🥷, the Contrebandiers skill) large left of the text, scenes on
+  or off (owner's pick 2026-11-30); with Illustrations on, the dusk quay scene `offer` (man in a long coat) plays first
+  (not before "Il insiste"). The dark-job window ("Une « vraie » affaire", `darkOfferDialog` in `ui/dark.js`)
+  shows the same picture. With Illustrations on, it is preceded by scene `deal` (`ui/scenes.js`, owner's design
+  2026-11-30, a big moment): wide night shot of the real ship, a black car brings the boss (black hat, amber band like
+  the map's gang marker) and 3 goons to the gangway, cut to a close-up, the captain pictures a small parcel (bubble,
+  1 s), then a big truck rolls in from the right (the job is a whole truckload).
 - At **every** arrival with a parcel (`contrabandOnArrival`):
   `detectionChance = customsLevel(flag) × concealFactor(ship) × (own shadow home ? 0.3 : 1)`, with
   `concealFactor = CONCEALMENT[type] × crewDiscretion × equip conceal × skillConceal`; a rival's tip-off
