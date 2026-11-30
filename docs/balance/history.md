@@ -66,3 +66,11 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   26 %, tankers 18 %, liners 21 %); of that margin, plain market trading 81 %, city tenders 17 %, bargain lots 2 %;
   manufactured goods and machines make 73 % of it, and 69 % rides on cargo loans. Cargo sold after a detour (the
   ping-pong path) loses money (−73 M$ over 16 markets): the fix pays because capital no longer sits on a bouncing cargo.
+- v0.022 as is (2026-12-01, owner-approved baseline before the next balance work, `reports/2026-12-01-v0.022/`, full
+  suite, one version, 17 min on 4 cores). Owner's goals for this round: most strategies viable, a victory between year
+  8 and 10 (games rescaled shorter later). Population: median ×8.4 (v0.014: ×11.8), bottom 10 % ×2.0 (×3.1), best ×34,
+  no bankruptcy, no NaN, 11 companies bought, all of them shadow-leaning (shadow survivors ×3.1). Strategies over 16
+  seeds: bulk 8, cargos 7, liners 1, tankers 0 (medians ×33, ×35, ×16, ×3.6); tanker companies end near zero in 6 of
+  16 markets, liners in 3 (tankers already 0/16 at ×5–8 on v0.013/v0.014). Fleet test: every model profitable alone.
+  Victories (16 AI games, 14 years): 10 won, median 10.9 years, 4 before year 10; reputation 6 (always the virtuous
+  AI), legend 4; domination and shadow fleet never won.
