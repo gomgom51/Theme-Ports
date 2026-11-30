@@ -1,8 +1,8 @@
-// États d'un port sur la carte (règle n° 1, choix du propriétaire 2026-11-30) : un trait fin sous le drapeau et le nom,
-// une couleur et un motif par état (pour les daltoniens), un trait de plus en dessous pour chaque autre état ;
-// au survol du nom ou du point, une bulle donne chaque état : son pictogramme et un mot souligné comme sur la carte.
-//   glaces = bleu glacier, embargo = rouge plein, gang hostile = pointillé violet,
-//   grève des dockers = tirets magenta (le piquet), marée noire = noir qui goutte.
+// États d'un port sur la carte (règle n° 1, choix du propriétaire 2026-11-30) : un trait fin et plein sous le drapeau
+// et le nom, une couleur franche par état, un trait de plus en dessous pour chaque autre état ; au survol du nom ou du
+// point, une bulle donne chaque état : son pictogramme et son nom (le détail et les dates restent sur la fiche du port).
+//   glaces = bleu, embargo = rouge, côte fragile = vert, gang hostile = noir, grève des dockers = moutarde,
+//   marée noire = gris ardoise.
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { EMBARGOED } from '../data/sanctions.js';
 import { iceOpen } from '../sim/ice.js';
@@ -10,18 +10,19 @@ import { hullBanUntil } from '../sim/pollution.js';
 import { tr } from '../i18n.js';
 import { pixelRatio, toLocal, viewport } from './scale.js';
 
-const COLOR = { ice: '#3a9ad6', embargo: '#c4372c', grudge: '#6b2fa0', strike: '#c8287a', ban: '#191512' };
+const COLOR = { ice: '#2c83c4', embargo: '#b8322a', fragile: '#2e8c4e', grudge: '#2b1d1a', strike: '#c98a12', ban: '#4f6d86' };
 const CREAM = 'rgba(251,248,241,0.95)';
-// Épaisseur d'un trait, écart entre deux traits empilés, longueur des gouttes : en px à 1920 × 1080.
-export const MARK = { h: 2.2, gap: 1.4, drips: 2.8 };
-// Place sous le nom pour n traits (et les gouttes de la marée noire, toujours le dernier trait).
-export const marksBelow = (marks) => (marks.length ? marks.length * (MARK.h + MARK.gap) + 2 + (marks.includes('ban') ? MARK.drips : 0) : 0);
+// Épaisseur d'un trait et écart entre deux traits empilés : en px à 1920 × 1080.
+export const MARK = { h: 2.2, gap: 1.4 };
+// Place sous le nom pour ses traits.
+export const marksBelow = (marks) => (marks.length ? marks.length * (MARK.h + MARK.gap) + 2 : 0);
 
-// Les états d'un port pour la compagnie qui regarde (le gang n'en veut qu'à elle), dans l'ordre des tronçons.
+// Les états d'un port pour la compagnie qui regarde (le gang n'en veut qu'à elle), du trait du haut à celui du bas.
 export function portMarks(state, id, me) {
   const P = PORTS[id], t = state.t, out = [];
   if (P.ice && !iceOpen(state, id)) out.push('ice');
   if (EMBARGOED[P.flag]) out.push('embargo');
+  if (P.fragile) out.push('fragile');
   if ((me?.grudge?.[id] || 0) > t) out.push('grudge');
   if ((state.strikes?.[id] || 0) > t) out.push('strike');
   if (hullBanUntil(state, id) > t) out.push('ban');
@@ -38,43 +39,8 @@ export function marksKey(state, me) {
   return k;
 }
 
-// Le nom de l'état dans la bulle (choix du propriétaire : le pictogramme et un mot ; le détail et les dates restent
-// sur la fiche du port).
-// Le trait de la carte, en bordure CSS sous le nom (même motif : plein, pointillé, tirets).
-const BORDER = { ice: 'solid', embargo: 'solid', grudge: 'dotted', strike: 'dashed', ban: 'solid' };
-const ON_NAVY = { ice: '#5fb2e6', embargo: '#e0574b', grudge: '#a77ad8', strike: '#e7609f', ban: '#8b97a0' }; // éclaircis sur la bulle marine
-const LABEL = { ice: 'Pris par les glaces', embargo: 'Embargo', grudge: 'Gang hostile', strike: 'Grève des dockers', ban: 'Marée noire' };
-
-// Gouttes de pétrole sous le trait (y = bas du trait).
-function drips(g, x1, x2, y, u) {
-  g.fillStyle = COLOR.ban;
-  let i = 0;
-  for (let x = x1 + 3.5 * u; x < x2 - 1.5 * u; x += 7 * u, i++) {
-    const l = (i % 2 ? 0.65 : 1) * MARK.drips * u, w = 1.1 * u;
-    g.beginPath();
-    g.moveTo(x - w, y - 0.5);
-    g.quadraticCurveTo(x - w * 1.1, y + l * 0.7, x, y + l);
-    g.quadraticCurveTo(x + w * 1.1, y + l * 0.7, x + w, y - 0.5);
-    g.closePath(); g.fill();
-  }
-}
-
-// Un trait [x1, x2] × [y, y + h] dans le motif de l'état.
-function piece(g, kind, x1, x2, y, h, u) {
-  g.fillStyle = COLOR[kind];
-  if (kind === 'strike') {
-    const d = 5 * u, s = 2.6 * u;
-    for (let x = x1; x < x2; x += d + s) g.fillRect(x, y, Math.min(d, x2 - x), h);
-    return;
-  }
-  if (kind === 'grudge') {
-    const n = Math.max(2, Math.round((x2 - x1) / (h * 2))), step = (x2 - x1 - h) / (n - 1);
-    for (let i = 0; i < n; i++) { g.beginPath(); g.arc(x1 + h / 2 + i * step, y + h / 2, h * 0.56, 0, Math.PI * 2); g.fill(); }
-    return;
-  }
-  g.fillRect(x1, y, x2 - x1, h);
-  if (kind === 'ban') drips(g, x1, x2, y + h, u);
-}
+// Le nom de l'état dans la bulle.
+const LABEL = { ice: 'Pris par les glaces', embargo: 'Embargo', fragile: 'Côte fragile', grudge: 'Gang hostile', strike: 'Grève des dockers', ban: 'Marée noire' };
 
 // Les traits sous le nom, empilés (un par état, toute la largeur), sur un liseré crème.
 export function drawUnderline(g, x1, x2, y, u, marks) {
@@ -82,15 +48,15 @@ export function drawUnderline(g, x1, x2, y, u, marks) {
   g.save();
   g.fillStyle = CREAM;
   g.beginPath(); g.roundRect(x1 - 1.3 * u, y - 1.2 * u, x2 - x1 + 2.6 * u, n * step - MARK.gap * u + 2.4 * u, 1.5 * u); g.fill();
-  marks.forEach((kind, i) => piece(g, kind, x1, x2, y + i * step, h, u));
+  marks.forEach((kind, i) => { g.fillStyle = COLOR[kind]; g.fillRect(x1, y + i * step, x2 - x1, h); });
   g.restore();
 }
 
 
-// Pictogrammes de la bulle, dans un carré de ±12 unités : flocon, balance, chapeau mou du gang, pancarte de grève,
+// Pictogrammes de la bulle, dans un carré de ±12 unités : flocon, balance, corail, chapeau mou du gang, pancarte de grève,
 // goéland mazouté. Liseré crème, encre, puis la couleur de l'état.
 const INK = '#1c2a33';
-const FILL = { ice: '#8cc8ee', embargo: '#d2463b', grudge: '#2b1d1a', strike: '#e7609f' };
+const FILL = { ice: '#7cc4ee', embargo: '#d2463b', fragile: '#43b06a', grudge: '#2b1d1a', strike: '#f2c14a' };
 const P2 = (f) => { const p = new Path2D(); f(p); return p; };
 const seg = (a, b, c, d) => P2((p) => { p.moveTo(a, b); p.lineTo(c, d); });
 const SHAPES = {
@@ -112,6 +78,11 @@ const SHAPES = {
     fills: [P2((p) => { p.moveTo(-13.4, 1.4); p.lineTo(-5.6, 1.4); p.arc(-9.5, 1.4, 3.9, 0, Math.PI); p.closePath(); }),
       P2((p) => { p.moveTo(5.6, 1.4); p.lineTo(13.4, 1.4); p.arc(9.5, 1.4, 3.9, 0, Math.PI); p.closePath(); }),
       P2((p) => p.arc(0, -8.8, 2, 0, Math.PI * 2))],
+  },
+  fragile: { // corail : un tronc et ses branches, bouts arrondis, sur un rocher
+    strokes: [[P2((p) => { p.moveTo(0, 9); p.lineTo(0, -1); p.lineTo(-5, -6); p.lineTo(-6, -10); p.moveTo(-5, -6); p.lineTo(-9, -5);
+      p.moveTo(0, -1); p.lineTo(5, -5); p.lineTo(6, -10); p.moveTo(5, -5); p.lineTo(9.5, -3); p.moveTo(0, 3); p.lineTo(-4, 1); p.moveTo(0, -1); p.lineTo(0.5, -9); }), 3.2]],
+    fills: [P2((p) => p.ellipse(0, 9.5, 8.5, 2.6, 0, 0, Math.PI * 2))],
   },
   grudge: {
     strokes: [],
@@ -158,12 +129,12 @@ function drawPicto(g, x, y, kind, s) {
   pass(CREAM, kind === 'ice' ? 4.6 : 6);
   pass(INK, kind === 'ice' ? 2 : 2.6);
   pass(FILL[kind], 0);
-  if (S.band) { g.fillStyle = '#9b5fd0'; g.fill(S.band); } // ruban violet, la couleur du gang sur la carte
+  if (S.band) { g.fillStyle = '#e8a630'; g.fill(S.band); }
   if (S.lines) { g.strokeStyle = INK; g.lineWidth = 1.6; for (const p of S.lines) g.stroke(p); }
   g.restore();
 }
 
-// Bulle au survol : une ligne par état, son pictogramme puis son nom souligné comme sur la carte.
+// Bulle au survol : une ligne par état, son pictogramme puis son nom.
 let tip = null;
 export function showPortTip(kinds, clientX, clientY) {
   if (!kinds.length) { hidePortTip(); return; }
@@ -181,7 +152,6 @@ export function showPortTip(kinds, clientX, clientY) {
     const g = c.getContext('2d'); g.scale(k, k);
     drawPicto(g, W / 2, W / 2, kind, W - 3);
     const t = document.createElement('span'); t.textContent = tr(LABEL[kind]);
-    t.style.borderBottom = `2px ${BORDER[kind]} ${ON_NAVY[kind]}`;
     row.append(c, t);
     return row;
   }));

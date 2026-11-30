@@ -45,7 +45,7 @@ breakdown one refined-products tender, a record harvest two cereal bargain lots 
 | reprise | 1 | cycle +0.15…+0.3 |
 | suez_ferme | 1 | Suez closed 6–28 days, liquid ×1.12, container ×1.1 freight |
 | panama_secheresse | 1 | Panama draft limit 10.5–12 m for 30–90 days |
-| greve | 2 | dock strike at a random port 4–14 days: loading/unloading wait for the end (map: thin magenta dashed line under the port's name; date on the port card) |
+| greve | 2 | dock strike at a random port 4–14 days: loading/unloading wait for the end (map: thin mustard line under the port's name; date on the port card) |
 
 **Outside tanker's oil spill** (`maree_noire`, owner's pick 2026-11-30): a foreign tanker runs aground near a random
 fragile-coast port (not frozen, not already closed), which closes its port to tankers without a reinforced hull for a

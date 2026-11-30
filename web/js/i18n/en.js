@@ -3795,6 +3795,7 @@ export default {
   // Carte : états d'un port soulignés sous son nom, pictogramme et nom au survol (ui/portmarks.js)
   "Gang hostile": "Hostile gang",
   "Grève des dockers": "Dock strike",
+  "Côte fragile": "Fragile coast",
   "❄ Pris par les glaces : {0}.": "❄ Icebound: {0}.",
   "⚠ Un gang de {0} en veut à votre compagnie jusqu'au {1} : {2} de risque de saisie à chaque escale.": "⚠ A gang in {0} holds a grudge against your company until {1}: {2} risk of seizure at every call.",
 };
