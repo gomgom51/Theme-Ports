@@ -89,9 +89,14 @@ export function resolution(state, rng, p) {
     total += cut;
     event = { kind: 'faillite', loss: Math.round(-cut) };
   } else if (roll < pBankrupt + pDispute) {
+    // Toujours de mauvaise foi : rien de réel ne la déclenche (navire, équipage, voyage), et les vraies
+    // avaries sont déjà déduites plus haut (réserves). Le reçu le dit, sans détour.
     const share = rng.range(0.05, 0.2) * soft;
     event = { kind: 'contestation', withheld: Math.round(total * share), share };
-    lines.push({ label: `${C.name} conteste l'état de la marchandise et retient ${pctOf(share)}`, amount: -event.withheld, kind: 'bad-event' });
+    const label = p.damage > 0.005
+      ? `${C.name} conteste en plus le reste de la cargaison, pourtant intact, et retient ${pctOf(share)}`
+      : `${C.name} conteste l'état de la marchandise, pourtant livrée intacte, et retient ${pctOf(share)}`;
+    lines.push({ label, amount: -event.withheld, kind: 'bad-event' });
   } else if (stalledBy(state, p.company, p.client)) {
     // Un concurrent a demandé à ce chargeur de faire traîner (la rumeur l'avait annoncé).
     const days = rng.int(PAYMENT_DELAY[0], PAYMENT_DELAY[1]);

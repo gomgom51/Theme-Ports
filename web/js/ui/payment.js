@@ -39,7 +39,7 @@ export function riskLine(state, company, clientId, pay) {
     'À l\'encaissement : ',
     h('span', { class: r.bankrupt >= 0.02 ? 'neg' : '', title: 'Le chargeur fait faillite : vous ne touchez que 20 à 50 % du fret.' },
       r.bankrupt >= 0.005 ? `impayé ${chance(r.bankrupt)} (perte de ${money(pay * 0.5)} à ${money(pay * 0.8)})` : `impayé ${chance(r.bankrupt)}`),
-    ' · ', h('span', { title: 'Le chargeur conteste et retient 5 à 20 % du fret ; vous pouvez porter l\'affaire en arbitrage.' }, `litige ${chance(r.dispute)}`),
+    ' · ', h('span', { title: 'Retenue abusive : le chargeur prétexte l\'état de la marchandise pour retenir 5 à 20 % du fret ; vous pouvez porter l\'affaire en arbitrage.' }, `litige ${chance(r.dispute)}`),
     ' · ', h('span', { title: 'Le chargeur paie 15 à 45 jours plus tard.' }, `retard de paiement ${chance(r.defer)}`),
   ]);
 }
@@ -50,7 +50,7 @@ async function incidentDialog(app, company, incident) {
   const g = Math.round(gratitudeChance(company, incident.client) * 20) * 5;
   const what = {
     faillite: `${C.name}, en redressement judiciaire, ne vous a réglé qu'une partie de sa facture : ${money(incident.loss)} perdus.`,
-    contestation: `${C.name} a retenu ${money(incident.loss)} sur votre fret.`,
+    contestation: `${C.name} a retenu ${money(incident.loss)} sur votre fret, sans fondement.`,
     differe: `${C.name} paiera sa facture en retard.`,
   }[incident.kind];
   const reward = incident.kind === 'differe'
@@ -79,9 +79,15 @@ export async function openPayment(app, paymentId) {
   const res = app.withRng((rng) => resolution(state, rng, p));
   const C = CLIENTS[p.client];
   const ev = res.event;
+  // La contestation est toujours le dernier imprévu (un seul au plus) et toujours de mauvaise foi :
+  // l'étiquette le dit, y compris sur un reçu tiré avant cette version.
+  const abusive = ev?.kind === 'contestation' ? res.lines.length - 1 : -1;
   const lines = h('div.pay-lines', res.lines.map((l, i) => h('div.pay-line', {
     class: l.kind === 'base' ? '' : l.kind, style: { animationDelay: `${0.15 + i * 0.45}s` },
-  }, [h('span', l.label), h('b', l.amount ? money(l.amount, l.kind !== 'base') : '—')])));
+  }, [
+    h('span', i === abusive ? [h('span', l.label), ' ', h('span.tag.bad', { title: 'Réclamation sans fondement : les vraies avaries sont déjà déduites dans les réserves.' }, 'abusif')] : l.label),
+    h('b', l.amount ? money(l.amount, l.kind !== 'base') : '—'),
+  ])));
   const finalAmount = ev?.kind === 'contestation' ? res.total - ev.withheld : res.total;
   const total = h('div.pay-total', { style: { animation: 'pay-in .35s ease-out both', animationDelay: `${0.15 + res.lines.length * 0.45}s` } }, [
     h('span', ev?.kind === 'differe' ? 'À recevoir plus tard' : 'À encaisser'), h('span', money(finalAmount)),
