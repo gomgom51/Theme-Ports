@@ -585,13 +585,14 @@ export const SCENES = {
       R(g, 143, 85, 3, 3, '#f4f4f4'); R(g, 144, 86, 1, 1, '#888');
     },
   },
-  // Marée noire : la nappe gagne la côte, les oiseaux s'enfuient.
+  // Marée noire : la nappe gagne la côte, les oiseaux s'enfuient. Variante 'etranger' (événement mondial) :
+  // le pétrolier d'un autre, coque neutre.
   pollution: {
     title: 'Marée noire', mood: 'bad', loop: [4.5, 6.5],
     draw(g, t, o) {
       g.drawImage(bands('sky-pale', ['#cfe0e8', '#bcd3de', '#aac7d5'], 44), 0, 0);
       sea(g, t, DAY, 44);
-      const sh = sceneShip(o, 'tank', { far: 0.6 });
+      const sh = o.variant === 'etranger' ? sceneShip({}, 'tank', { color: '#2c3e50', laden: true, far: 0.6 }) : sceneShip(o, 'tank', { far: 0.6 });
       sh.draw(g, 188, 63, { slope: Math.atan(Math.min(0.1, 5 / sh.len)) }); // au loin, l'étrave sur les cailloux
       const p = ease(t / 4.5);
       g.save(); g.globalAlpha = 0.9; g.fillStyle = '#111316';

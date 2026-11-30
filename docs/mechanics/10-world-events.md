@@ -1,6 +1,6 @@
 # 10 · World events and disasters
 
-Files: `sim/events.js` (`EVENTS`, `OIL_CRISIS`, `dailyEvents`), `dark.js` (`disaster`, `darkDaily`,
+Files: `sim/events.js` (`EVENTS`, `OIL_CRISIS`, `OUTSIDE_SPILL`, `dailyEvents`), `dark.js` (`disaster`, `darkDaily`,
 `CHARITY`), scenes in `ui/scenes-world.js`.
 
 ## Random world events (`dailyEvents`)
@@ -46,6 +46,15 @@ breakdown one refined-products tender, a record harvest two cereal bargain lots 
 | suez_ferme | 1 | Suez closed 6–28 days, liquid ×1.12, container ×1.1 freight |
 | panama_secheresse | 1 | Panama draft limit 10.5–12 m for 30–90 days |
 | greve | 2 | dock strike at a random port 4–14 days: loading/unloading wait for the end |
+
+**Outside tanker's oil spill** (`maree_noire`, owner's pick 2026-11-30): a foreign tanker runs aground near a random
+fragile-coast port (not frozen, not already closed), which closes its port to tankers without a reinforced hull for a
+year (`startHullBan`, [09](09-sea-risks.md)). Nobody loses virtue. It is drawn apart from the table above, every day
+once its 180 days of memory have passed (`OUTSIDE_SPILL.perDay` = 1/185, so about one a year: 180 + 185 days), so it
+adds to the other events without making them rarer. Announced in the news with its end date ("Pour vous": tankers
+without a reinforced hull can no longer call there, except those under way and signed contracts), in the important
+notifications of any company owning such a tanker, on the port card and the map; scene `pollution`, variant `etranger`
+(a neutral hull, not the player's colours).
 
 The refinery crisis was the owner's call to make tankers less of a safe default (CLAUDE.md); it is
 shown in news, important notifications and the tankers' Contracts tab. The AI's virtuous leaning

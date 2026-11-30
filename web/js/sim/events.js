@@ -5,6 +5,8 @@ import { OIL_GOODS } from '../data/goods.js';
 import { news, portName } from './core.js';
 import { haversineNm } from './routing.js';
 import { HOLD_TYPES, FREIGHT_MIN, FREIGHT_MAX } from './economy.js';
+import { isFragile, hullBanUntil, startHullBan } from './pollution.js';
+import { iceOpen } from './ice.js';
 
 const D = HOURS_PER_DAY;
 
@@ -191,6 +193,23 @@ export const EVENTS = [
   },
 ];
 
+// Marée noire d'un pétrolier étranger (choix du propriétaire) : environ une fois par an, près d'un port de côte
+// fragile pris au hasard (ni gelé, ni déjà fermé), qui ferme son port un an aux pétroliers sans coque renforcée
+// (pollution.js FRAGILE.banDays). Personne ne perd de vertu. Tirée à part chaque jour, une fois passés les six mois
+// de mémoire (EVENT_MEMORY.repeat), pour s'ajouter aux autres événements sans les raréfier : 180 jours + 185 en
+// moyenne, environ un an.
+export const OUTSIDE_SPILL = { perDay: 1 / 185 };
+const spillPorts = (state) => PORT_IDS.filter((p) => isFragile(p) && iceOpen(state, p) && !(hullBanUntil(state, p) > state.t));
+const OUTSIDE_SPILL_EVENT = {
+  id: 'maree_noire',
+  possible: (state) => spillPorts(state).length > 0,
+  run(state, rng) {
+    const p = rng.pick(spillPorts(state));
+    const until = formatDate(startHullBan(state, p), true);
+    return { variant: 'etranger', title: `Marée noire près de ${portName(p)}`, text: `Un pétrolier étranger s'est échoué : sa cargaison souille la côte (${PORTS[p].fragile}). ${portName(p)} ferme son port aux pétroliers sans coque renforcée jusqu'au ${until}.`, you: 'vos pétroliers sans coque renforcée n\'y entrent plus, sauf ceux déjà en route et les contrats signés ; une coque renforcée se pose au chantier.' };
+  },
+};
+
 // Fermeture du canal de Suez : la cause annoncée, puis la réouverture qui va avec.
 const SUEZ_CAUSES = {
   echoue: ['un porte-conteneurs échoué en travers du chenal', 'Le porte-conteneurs échoué a été dégagé : le canal de Suez est rouvert à la navigation.'],
@@ -218,11 +237,14 @@ export function dailyEvents(state, rng, spawn = null) {
     state.oilCrisis.ended = true;
     news(state, 'Fin de la crise du raffinage : les raffineries redémarrent, les contrats de pétrole reviennent.', { kind: 'event' });
   }
-  // Un nouvel événement environ toutes les cinq semaines.
-  if (rng.chance(1 / 35)) {
+  // Un nouvel événement environ toutes les cinq semaines, et la marée noire d'un pétrolier étranger à part.
+  let ev = null;
+  if (!recentlyBlocked(state, OUTSIDE_SPILL_EVENT) && OUTSIDE_SPILL_EVENT.possible(state) && rng.chance(OUTSIDE_SPILL.perDay)) ev = OUTSIDE_SPILL_EVENT;
+  else if (rng.chance(1 / 35)) {
     const list = EVENTS.filter((e) => (!e.possible || e.possible(state)) && !recentlyBlocked(state, e));
-    if (!list.length) return null;
-    const ev = rng.weighted(list.map((e) => [e, e.weight]));
+    if (list.length) ev = rng.weighted(list.map((e) => [e, e.weight]));
+  }
+  if (ev) {
     const r = ev.run(state, rng);
     (state.lastEvents ??= {})[ev.id] = state.t;
     // « Pour vous » : ce que l'événement change pour un armateur, et les opportunités qu'il amène.
