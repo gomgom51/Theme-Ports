@@ -1488,7 +1488,7 @@ export default {
   "Payer les pirates": "Pay the pirates",
   "Fonctionnaires :": "Officials:",
   "Les acheter": "Buy them",
-  "👂 Informateur": "👂 Informant",
+  "🐀 Informateur": "🐀 Informant",
   "Pour {0}, un informateur vous dit qui complote contre vous, et quels navires rivaux cachent un colis (vous pourrez les dénoncer à la douane : prime de {1} de l'amende si la saisie a lieu).": "For {0}, an informant tells you who is plotting against you, and which rival ships hide a parcel (you can report them to customs: a reward of {1} of the fine if they are seized).",
   "Payer l'informateur · {0}": "Pay the informant · {0}",
   "☠ {0} paie des pirates contre vos navires dans la zone {1}, jusqu'au {2}.": "☠ {0} is paying pirates against your ships in the {1} area, until {2}.",
