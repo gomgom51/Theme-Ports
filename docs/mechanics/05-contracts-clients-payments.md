@@ -98,6 +98,10 @@ honours (`onDelivered`).
 fragile), `image` (6 image-minded: beauce, gulfcrest, hansa, rheinwerk, lebrun, coastal). Image-minded
 shippers never ship from or to an embargoed port (`makeContract`).
 
+On contracts and receipts a shipper shows its live reliability as 1–5 stars (`stars` = reliability / 20, `clientLine`
+in `ui/payment.js`). The icon font draws ★ in gold whatever the colour, so the empty stars are greyed by a CSS filter
+(`.stars-empty`); before v0.018 every shipper looked like five stars.
+
 - Live reliability `state.clients[id].rel` drifts back to nature (1/240 per day); −10 on a client
   bankruptcy (out 60–120 days: no new contracts); −`DENOUNCE_HIT` when denounced
   (faillite 12, contestation 10, differe 4); floor 15.
@@ -129,7 +133,13 @@ market move > 5 %: 25 % chance of renegotiation (−6 % max) or bonus (+5 % max)
 
 Dispute: accept the 5–20 % withholding, or **contest** (fees 3 %, win odds `arbitrationOdds` =
 `0.45 + trust/250 − R/500`, trust ±1, paid in 20–40 days). The receipt shows the odds as precisely as the
-delivering ship's crew can tell (`payment.crew`: good/average/low, ≈ rounded to 10 %, exact). Charity payments never have events.
+delivering ship's crew can tell (`payment.crew`: good/average/low, ≈ rounded to 10 %, exact).
+A dispute is always in bad faith: nothing real triggers it (ship, crew, voyage and cargo play no part) and real damage
+is already the separate "réserves" line, which cannot be contested. The receipt says so plainly (playtest 2026-11-30,
+owner's pick): the line reads "conteste l'état de la marchandise, pourtant livrée intacte" (or "conteste en plus le
+reste de la cargaison, pourtant intact" after reserves) with a red **abusif** tag (`openPayment` tags the dispute line,
+always the last one, so receipts drawn before v0.018 get it too); the contract's "litige" tooltip and the denounce
+window say the same. Charity payments never have events.
 Pending payments and receivables count in net worth.
 
 ## Prospecting (`prospect.js`)
