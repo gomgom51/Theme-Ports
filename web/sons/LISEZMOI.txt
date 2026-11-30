@@ -22,6 +22,16 @@ pieces-or.mp3  une affaire en or paraît pour la première fois sur la fiche d'u
 opportunite.mp3  une opportunité du monde paraît : appel d'offres, lot soldé, enchère, piste de prospection
             (pizzicati de violoncelle, 1,7 s tirées d'un morceau créé avec Suno, abonnement Premium :
             usage commercial permis), fourni par l'auteur du jeu
+scene-office.mp3  nouveau niveau du bureau, l'ascenseur (4,3 s montées à partir de « freight elevator », Pixabay :
+            utilisation libre), fourni par l'auteur du jeu. Montage : le claquement de mise en route à 0,45 s
+            (la cabine part à 0,6 s), le moteur qui tourne puis s'arrête vers 2,1 s, le choc d'arrêt à 2,4 s
+            (arrivée de la cabine), la grille qui s'ouvre vers 3,3 s, fondu jusqu'à 4,3 s. Volume égalisé sur la
+            caisse qu'il remplace.
+scene-blacklist.mp3  entrée sur la liste noire, le tableau des départs (5,7 s montées à partir de « split flap
+            display » et « dark mystery intro », Pixabay : utilisation libre), fournis par l'auteur du jeu. Montage :
+            la musique sombre dès 0,35 s (ses coups à 0,4 s, 1,4 s, 3,07 s quand le bureau noir est là, 4,07 s), les
+            palettes de 0,65 s à 3,2 s (début d'une rafale raccordé à la fin d'une autre qui ralentit), fondu jusqu'à
+            5,7 s.
 
 Les autres bruitages (mer, mouettes, caisses, corne…) sont synthétisés par le jeu.
 Si un fichier manque, le jeu utilise sa version synthétisée.
@@ -104,12 +114,13 @@ vos propres sons, déposer ces fichiers puis les ajouter à SAMPLES dans web/js/
   (les deux viennent d'un même effet de harpe, « harp transition music cue », coupé en deux)
 
 Bureau (facultatifs)
-  scene-office.mp3     nouveau niveau : l'ascenseur. La cabine part à 0,6 s et arrive à 2,4 s (0,7 s de plus par
+  scene-office.mp3     (fourni) nouveau niveau : l'ascenseur. La cabine part à 0,6 s et arrive à 2,4 s (0,7 s de plus par
                        niveau franchi en plus) : le « ding » de l'arrivée, puis les confettis. Remplace la caisse.
-  scene-blacklist.mp3  entrée sur la liste noire : le tableau des départs. Les palettes tombent de 0,7 s à 3 s environ,
+  scene-blacklist.mp3  (fourni) entrée sur la liste noire : le tableau des départs. Les palettes tombent de 0,7 s à 3 s environ,
                        en vague de gauche à droite. Remplace le coup sourd.
   Comme les autres : déposer le fichier, puis ajouter « office » ou « blacklist » à SCENE_SOUNDS dans
-  web/js/ui/audio.js. Sans fichier, la caisse et le coup sourd restent.
+  web/js/ui/audio.js (les deux y sont). Sans fichier, la caisse et le coup sourd restent.
+  Saut de plusieurs niveaux d'un coup (rare) : la cabine arrive 0,7 s plus tard par niveau, le son ne s'allonge pas.
 
 Scène du scandale (facultatif) : scene-scandal.mp3 (rotatives, flashes, brouhaha), puis ajouter
 « scandal » à SCENE_SOUNDS dans web/js/ui/audio.js.

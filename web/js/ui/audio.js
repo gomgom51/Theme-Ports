@@ -90,7 +90,7 @@ export const HORN_SYNTH = {
 
 // Sons des scènes d'événements fournis (sons/scene-<nom>.mp3, liste dans sons/LISEZMOI.txt) :
 // chargés à la première scène qui les joue. Une scène sans son reste silencieuse.
-const SCENE_SOUNDS = new Set([]);
+const SCENE_SOUNDS = new Set(['office', 'blacklist']);
 
 function loadSettings() {
   // volume : réserve fixe du mélange ; master, musicVol, ambVol, sfxVol : réglages du joueur (0 à 1, menu ☰).
