@@ -12,7 +12,7 @@ import { INCIDENT_BASE, wearRisk, inspectionThreshold, strictRisk } from './inci
 import { surveyOpen, surveyLate, surveyDaysLeft, surveyQuote, surveyEstimate, fakeQuote, refitDue } from './survey.js';
 import { ENFORCING } from '../data/sanctions.js';
 import { hasEquip, installEquipment } from './equipment.js';
-import { acceptOffer, detectionChance, sanctionFine, taintActive, papersQuote, buyPapers, TAINT_DAYS } from './shady.js';
+import { acceptOffer, detectionChance, sanctionFine, taintActive, markedValue, papersQuote, buyPapers, TAINT_DAYS } from './shady.js';
 import { patrolRisk } from './patrols.js';
 import { hostilePort, pirateBoost, payCut } from './plots.js';
 import { piracyAlong } from './piracy.js';
@@ -405,8 +405,8 @@ const avoidsEmbargo = (state, company) => company.ai?.leaning !== 'ombre' && (EN
 // Amende attendue pour un commerce sous embargo (le navire finira presque toujours
 // par faire escale dans un pays qui applique les sanctions dans l'année).
 function embargoCost(state, company, ship, value) {
-  const prev = taintActive(state, ship)?.value || 0;
-  const fine = sanctionFine(company, { value: prev + value });
+  const prev = taintActive(state, ship)?.value || 0; // amende déjà en jeu (des papiers réécrits, eux, tomberaient)
+  const fine = sanctionFine(company, { value: markedValue(state, ship) + value });
   // Une amende possible que la compagnie ne pourrait pas encaisser : on s'abstient (sinon une seule
   // amende met une petite compagnie à découvert et la banque saisit ses navires).
   if (fine > Math.max(0, netWorth(state, company.id)) * EMBARGO_FINE_MAX) return Infinity;

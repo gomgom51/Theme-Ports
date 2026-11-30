@@ -33,12 +33,17 @@ offers (Contracts tab, `papersCard` in `ui/shady.js`).
 - Imperfect: the IMO number never changes. Until the original mark's end (`until`), every arrival in an enforcing port
   rolls `trace` 5 % (the transponder does not help: it is the papers, not the position). Traced: fine = the fine at
   stake when bought × 1.5, ship held 5–10 days (`busyWhat 'saisie'`, unloading waits), virtue −10, stain, news naming
-  the old name, the stamp comes back for the rest of the original year (merged with any newer taint), papers cleared.
+  the old name, the stamp comes back for the rest of the original year (`ship.taint = papers.taint`), papers cleared.
   No RNG is drawn when a ship has no papers (random streams unchanged).
-- Rewriting again while papers are active keeps the old trail and adds the new one (fines summed, latest end).
-- Shown (rule 1): the confirm window (price, days, trace odds, consequence, end date), a pale dashed « Papiers » stamp
-  next to the name with the same sentence on hover (`embargoStamp`), a header line and a departure line when the
-  destination enforces sanctions (`shadyLines`), and an important notification while sailing to one (`alerts.js`).
+- Simple (owner's call 2026-11-30): only a stamped ship can buy papers, so a stamp and papers never coexist. At the end
+  of the original mark everything is forgotten: no stamp, no trace, no line, and the new name is the ship's name for good
+  (`papersActive` returns null; `checkPapers` clears the record at the next arrival). New trade with an embargoed
+  country makes the papers fall off: `taintShip` stamps the ship again with the old trail's value folded in
+  (`markedValue`, also used by `sanctionPreview` and the AI's `embargoCost`), said in the trade confirm window.
+- Shown (rule 1): the confirm window (price, days, trace odds, consequence, end date, what happens after), the same
+  red EMBARGO stamp next to the name with a paper strip stuck across it (`.embargo-stamp.papered`, torn edges, two
+  pencil lines; the risk sentence on hover, `embargoStamp`), a header line and a departure line when the destination
+  enforces sanctions (`shadyLines`), and an important notification while sailing to one (`alerts.js`).
 
 ## Black: discreet parcels
 

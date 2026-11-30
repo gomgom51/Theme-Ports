@@ -26,7 +26,9 @@ const fail = (msg) => ({ ok: false, msg });
 // ---------- Embargo ----------
 export function taintShip(state, ship, port, value) {
   if (!isEmbargoed(port)) return;
-  ship.taint = { t: state.t, port, value: Math.round((taintActive(state, ship)?.value || 0) + value) };
+  // Des papiers réécrits tombent au premier nouveau commerce sous embargo : le tampon revient, ancienne piste comprise.
+  ship.taint = { t: state.t, port, value: Math.round(markedValue(state, ship) + value) };
+  ship.papers = null;
   const owner = companyOf(state, ship);
   if (owner) { onEmbargoTrade(owner, value); onDirty(state, owner); }
   shipLog(state, ship, `Commerce avec un pays sous embargo (${FLAGS[PORTS[port].flag].name})`);
@@ -34,6 +36,8 @@ export function taintShip(state, ship, port, value) {
 export function taintActive(state, ship) {
   return ship.taint && state.t - ship.taint.t < TAINT_DAYS * D ? ship.taint : null;
 }
+// Valeur déjà marquée : le tampon, ou la piste de papiers réécrits (qu'un nouveau commerce sous embargo ferait tomber).
+export const markedValue = (state, ship) => (taintActive(state, ship)?.value || 0) + (papersActive(state, ship)?.taint.value || 0);
 export function sanctionFine(company, taint) {
   const base = Math.min(12e6, Math.max(500000, taint.value * 0.25));
   return ENFORCING.has(company.flag) ? base : base * 0.7; // les compagnies sous pavillon « sanctionneur » paient plein tarif
@@ -46,8 +50,7 @@ export function sanctionRisk(state, ship, port) {
 }
 // Avant de commercer : le risque d'amende qu'on prendrait (montant pour la valeur ajoutée au marquage).
 export function sanctionPreview(state, ship, value) {
-  const prev = taintActive(state, ship)?.value || 0;
-  return { odds: SANCTION_ODDS * equipMod(ship, 'sanction'), fine: sanctionFine(companyOf(state, ship), { value: prev + value }) };
+  return { odds: SANCTION_ODDS * equipMod(ship, 'sanction'), fine: sanctionFine(companyOf(state, ship), { value: markedValue(state, ship) + value }) };
 }
 export function checkSanctions(state, rng, ship, port, onNote) {
   const risk = sanctionRisk(state, ship, port);
@@ -72,6 +75,8 @@ export function checkSanctions(state, rng, ship, port, onNote) {
 // complaisance : le tampon disparaît. Imparfait : le numéro OMI, lui, ne change jamais. Jusqu'à la fin du
 // marquage d'origine, chaque escale dans un pays qui applique les sanctions peut remonter la piste (trace) :
 // amende d'origine × fineK, navire retenu (held, en jours), vertu, et le tampon revient. Tout est dit avant.
+// Simple (choix de l'auteur) : seul un navire marqué en achète ; à la fin du marquage d'origine, tout est oublié
+// et le nouveau nom reste ; un nouveau commerce sous embargo fait tomber les papiers (le tampon revient).
 //  share : part de l'amende en jeu (au moins min) ; hours : temps à quai.
 export const PAPERS = { share: 1 / 3, min: 100000, hours: 48, trace: 0.05, fineK: 1.5, held: [5, 10], virtue: -10 };
 export const papersActive = (state, ship) => (ship.papers && state.t < ship.papers.until ? ship.papers : null);
@@ -101,11 +106,7 @@ export function buyPapers(state, shipId, name) {
   if (q.cost > company.cash) return fail(`Il faut ${money(q.cost)} pour ces papiers.`);
   book(state, company, -q.cost, 'discret', ship);
   onDirty(state, company);
-  const t = ship.taint, prev = papersActive(state, ship); // papiers déjà refaits : la vieille piste reste, s'y ajoute la nouvelle
-  ship.papers = {
-    t: state.t, port: ship.port, until: Math.max(prev?.until || 0, q.until), fine: (prev?.fine || 0) + q.fine,
-    taint: { t: Math.max(prev?.taint.t || 0, t.t), port: t.port, value: (prev?.taint.value || 0) + t.value }, oldName: prev?.oldName || ship.name,
-  };
+  ship.papers = { t: state.t, port: ship.port, until: q.until, fine: q.fine, taint: ship.taint, oldName: ship.name };
   ship.taint = null;
   const old = ship.name;
   ship.name = fleetName(state, ship.owner, clean, ship.id);
@@ -116,6 +117,7 @@ export function buyPapers(state, shipId, name) {
 }
 // À l'arrivée dans un pays qui applique les sanctions : la piste du numéro OMI est-elle remontée ?
 function checkPapers(state, rng, ship, port, onNote) {
+  if (ship.papers && !papersActive(state, ship)) ship.papers = null; // fin du marquage d'origine : plus rien
   const risk = papersRisk(state, ship, port);
   if (!risk || !rng.chance(risk.odds)) return null;
   const company = companyOf(state, ship), P = ship.papers;
@@ -127,9 +129,7 @@ function checkPapers(state, rng, ship, port, onNote) {
   changeVirtue(company, PAPERS.virtue, 'douanes et amendes');
   ship.busyWhat = 'saisie'; // retenu : le déchargement attendra (comme une saisie de la douane)
   ship.busyUntil = Math.max(ship.busyUntil || 0, state.t) + days * D;
-  // Le tampon revient, jusqu'à la fin du marquage d'origine (avec un éventuel nouveau marquage).
-  const cur = taintActive(state, ship);
-  ship.taint = { t: Math.max(cur?.t || 0, P.taint.t), port: cur?.port || P.taint.port, value: (cur?.value || 0) + P.taint.value };
+  ship.taint = P.taint; // le tampon revient, jusqu'à la fin du marquage d'origine
   ship.papers = null;
   const text = `Sanctions à ${portName(port)} : les inspecteurs ont remonté le numéro OMI du ${ship.name}, l'ancien ${P.oldName}, passé par un pays sous embargo. Amende de ${money(risk.fine)}, navire retenu ${days} jours.`;
   news(state, text, { company: company.id, kind: 'disaster' });
