@@ -1,5 +1,5 @@
 // États d'un port sur la carte (règle n° 1, choix du propriétaire 2026-11-30) : un trait fin et plein sous le drapeau
-// et le nom, une couleur franche par état, un trait de plus en dessous pour chaque autre état ; au survol du nom ou du
+// et le nom, une couleur franche par état, un trait de plus collé en dessous pour chaque autre état ; au survol du nom ou du
 // point, une bulle donne chaque état : son pictogramme et son nom (le détail et les dates restent sur la fiche du port).
 //   glaces = bleu, embargo = rouge, côte fragile = vert, gang hostile = noir, grève des dockers = moutarde,
 //   marée noire = gris ardoise.
@@ -12,10 +12,10 @@ import { pixelRatio, toLocal, viewport } from './scale.js';
 
 const COLOR = { ice: '#2c83c4', embargo: '#b8322a', fragile: '#2e8c4e', grudge: '#2b1d1a', strike: '#c98a12', ban: '#4f6d86' };
 const CREAM = 'rgba(251,248,241,0.95)';
-// Épaisseur d'un trait et écart entre deux traits empilés : en px à 1920 × 1080.
-export const MARK = { h: 2.2, gap: 1.4 };
+// Épaisseur d'un trait (traits empilés jointifs) : en px à 1920 × 1080.
+export const MARK = { h: 2.2 };
 // Place sous le nom pour ses traits.
-export const marksBelow = (marks) => (marks.length ? marks.length * (MARK.h + MARK.gap) + 2 : 0);
+export const marksBelow = (marks) => (marks.length ? marks.length * MARK.h + 2 : 0);
 
 // Les états d'un port pour la compagnie qui regarde (le gang n'en veut qu'à elle), du trait du haut à celui du bas.
 export function portMarks(state, id, me) {
@@ -44,11 +44,15 @@ const LABEL = { ice: 'Pris par les glaces', embargo: 'Embargo', fragile: 'Côte 
 
 // Les traits sous le nom, empilés (un par état, toute la largeur), sur un liseré crème.
 export function drawUnderline(g, x1, x2, y, u, marks) {
-  const h = MARK.h * u, step = (MARK.h + MARK.gap) * u, n = marks.length;
+  // Traits jointifs (choix du propriétaire) : bords calés sur les pixels de l'écran, sans liseré entre deux traits.
+  const h = MARK.h * u, n = marks.length, k = g.getTransform().d || 1, snap = (v) => Math.round(v * k) / k;
   g.save();
   g.fillStyle = CREAM;
-  g.beginPath(); g.roundRect(x1 - 1.3 * u, y - 1.2 * u, x2 - x1 + 2.6 * u, n * step - MARK.gap * u + 2.4 * u, 1.5 * u); g.fill();
-  marks.forEach((kind, i) => { g.fillStyle = COLOR[kind]; g.fillRect(x1, y + i * step, x2 - x1, h); });
+  g.beginPath(); g.roundRect(x1 - 1.3 * u, y - 1.2 * u, x2 - x1 + 2.6 * u, n * h + 2.4 * u, 1.5 * u); g.fill();
+  marks.forEach((kind, i) => {
+    const top = snap(y + i * h), bot = snap(y + (i + 1) * h);
+    g.fillStyle = COLOR[kind]; g.fillRect(x1, top, x2 - x1, bot - top);
+  });
   g.restore();
 }
 
