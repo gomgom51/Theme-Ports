@@ -103,5 +103,13 @@ vos propres sons, déposer ces fichiers puis les ajouter à SAMPLES dans web/js/
   vertu-moins.mp3       la vertu baisse      (fourni : harpe qui retombe, 4,2 s)
   (les deux viennent d'un même effet de harpe, « harp transition music cue », coupé en deux)
 
+Bureau (facultatifs)
+  scene-office.mp3     nouveau niveau : l'ascenseur. La cabine part à 0,6 s et arrive à 2,4 s (0,7 s de plus par
+                       niveau franchi en plus) : le « ding » de l'arrivée, puis les confettis. Remplace la caisse.
+  scene-blacklist.mp3  entrée sur la liste noire : le tableau des départs. Les palettes tombent de 0,7 s à 3 s environ,
+                       en vague de gauche à droite. Remplace le coup sourd.
+  Comme les autres : déposer le fichier, puis ajouter « office » ou « blacklist » à SCENE_SOUNDS dans
+  web/js/ui/audio.js. Sans fichier, la caisse et le coup sourd restent.
+
 Scène du scandale (facultatif) : scene-scandal.mp3 (rotatives, flashes, brouhaha), puis ajouter
 « scandal » à SCENE_SOUNDS dans web/js/ui/audio.js.

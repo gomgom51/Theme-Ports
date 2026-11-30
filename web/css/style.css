@@ -449,9 +449,11 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 /* Navire en pixel art (pixelship.js) : le canevas est posé à la taille du cadre, en pixels entiers. */
 .px-ship { position: relative; aspect-ratio: 400 / 110; overflow: hidden; }
 .px-ship canvas { position: absolute; image-rendering: pixelated; }
-.ship-hero-art { flex: 1; min-width: 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); line-height: 0; }
+/* L'image grandit avec le panneau jusqu'à sa largeur d'origine (panneau de 820 px), pas au-delà : un panneau élargi
+   donne la place aux listes, l'en-tête reste centré. */
+.ship-hero-art { flex: 1; min-width: 0; max-width: 680px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); line-height: 0; }
 /* En-tête de la fiche d'un navire : l'image, avec l'état et le carburant à côté. */
-.ship-glance { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; }
+.ship-glance { display: flex; gap: 10px; align-items: center; justify-content: center; margin-bottom: 6px; }
 .ship-gauges { flex: none; width: 132px; display: flex; flex-direction: column; gap: 6px; }
 /* Jauges (ui/gauge.js) : cuve graduée et barre de coque marquée aux seuils. */
 .tank-box { display: block; line-height: 0; flex: none; }
@@ -778,6 +780,7 @@ select.input { width: auto; max-width: 100%; }
 .pay-line.event { background: #fbf1dc; border-left: 3px solid var(--warn); }
 .pay-line.good-event { background: #e5f2e9; border-left: 3px solid var(--good); }
 .pay-line.bad-event { background: #f8e4e1; border-left: 3px solid var(--bad); }
+.pay-line b { white-space: nowrap; }
 .pay-total { display: flex; justify-content: space-between; font-size: 18px; font-weight: 800; padding: 8px 10px; border-top: 2px solid var(--ink); margin-top: 4px; }
 @keyframes pay-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
@@ -853,6 +856,9 @@ html.no-motion .menu-pane.on { animation: none; } /* animations coupées (☰ �
 .menu-btns .btn { flex: 1; }
 .menu-row { display: flex; align-items: center; gap: 10px; min-height: 36px; }
 .menu-label { flex: 1; font-size: 14px; white-space: nowrap; }
+/* Scène coupée par Illustrations : la ligne entière grisée, comme .chip:disabled ; ses cases ne s'éteignent pas deux fois. */
+.menu-row.off { opacity: 0.45; }
+.menu-row.off .seg button:disabled { opacity: 1; cursor: default; }
 .menu-row .range { flex: 0 1 170px; min-width: 0; height: 24px; }
 .vol-val { width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); }
 .game-menu .dialog-buttons { justify-content: space-between; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
@@ -1053,7 +1059,8 @@ html.no-motion .menu-pane.on { animation: none; } /* animations coupées (☰ �
 .dialog:has(.pay-lines) .dialog-buttons { animation: pay-in 0.4s ease-out 1.8s both; }
 @media (max-height: 460px) {
 }
-.stars-empty { color: var(--line); }
+/* La police d'icônes dessine ★ en or quelle que soit la couleur : les étoiles vides sont grisées par un filtre. */
+.stars-empty { color: var(--line); filter: grayscale(1) opacity(0.35); }
 /* Jauge et pompe à carburant. */
 .pump { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; background: var(--paper-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
 .pump-screen { flex: 1; min-width: 200px; background: #1d2a24; border-radius: 8px; padding: 8px 12px; box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5); }

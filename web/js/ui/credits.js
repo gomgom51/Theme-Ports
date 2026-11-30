@@ -27,7 +27,7 @@ const SECTIONS = [
     ['Tous sur Pixabay', 'la mer, les mouettes, les cornes et le reste sont synthétisés par le jeu'],
     ['Violoncelle pincé', 'opportunités et confiance en baisse, créés avec Suno'],
   ]],
-  ['Carte', [['Natural Earth', 'domaine public, via world-atlas'], ['Noms des pays', 'i18n-iso-countries']]],
+  ['Carte', [['Natural Earth', 'domaine public, via world-atlas'], ['NASA Blue Marble', 'cartes peinte et pixel, domaine public'], ['Noms des pays', 'i18n-iso-countries']]],
   ['Polices', [['Stardos Stencil', 'logo, par Vernon Adams, SIL Open Font License'], ['Libre Baskerville', 'titres du jeu, SIL Open Font License']]],
   ['Tests', ['Les testeurs insomniaques de la Galaxie']],
   ['', ['Aucun pétrolier n\'a été coulé pendant le tournage.', 'Toute ressemblance avec des armateurs existants serait purement fortuite.']],
@@ -35,7 +35,7 @@ const SECTIONS = [
 
 // Les extraits : toutes les animations du jeu, chacune une fois. D'abord l'histoire de la compagnie
 // (légendée avec ses chiffres), puis les autres scènes dans un ordre tiré au hasard.
-const NOT_ALONE = new Set(['office', 'trophy', 'grim']); // dessinées avec les images d'une partie (bureau, trophée, méfait)
+const NOT_ALONE = new Set(['office', 'blacklist', 'trophy', 'grim']); // dessinées avec les images d'une partie (bureau, trophée, méfait)
 function clipsFor(company) {
   const H_ = company?.hon || {};
   const clips = [], used = new Set();

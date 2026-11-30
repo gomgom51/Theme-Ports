@@ -6,6 +6,7 @@ import { KEYS, readFlag, writeFlag } from './storage.js';
 import { reducedMotion } from './motion.js';
 import { mapSize } from './mapships.js';
 import { PORTS, PORT_IDS } from '../data/ports.js';
+import { mapStyle, pixelSize, CREST } from './mapstyle.js';
 
 // ---------- Nuit à l'heure réelle ----------
 const NIGHT = {
@@ -61,15 +62,17 @@ export function drawNight(map, g) {
   // Les ports allumés côté nuit, plus grands pour les grands ports.
   g.globalCompositeOperation = 'lighter';
   const ui = mapSize().ui;
-  for (const id of PORT_IDS) {
-    const P = PORTS[id];
-    if (elevation(s, P.lon, P.lat) > 0.02) continue;
-    const [x, y] = map.toScreen(P.lon, P.lat), R = (8 + P.size * 5) * ui;
-    if (x < -R || y < -R || x > map.w + R || y > map.h + R) continue;
-    const glow = g.createRadialGradient(x, y, 0, x, y, R);
-    glow.addColorStop(0, 'rgba(255,200,110,0.5)'); glow.addColorStop(1, 'rgba(255,170,60,0)');
-    g.fillStyle = glow; g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fill();
-  }
+  map.eachCopy(() => { // le monde peut se répéter sur un écran très large
+    for (const id of PORT_IDS) {
+      const P = PORTS[id];
+      if (elevation(s, P.lon, P.lat) > 0.02) continue;
+      const [x, y] = map.toScreen(P.lon, P.lat), R = (8 + P.size * 5) * ui;
+      if (x < -R || y < -R || x > map.w + R || y > map.h + R) continue;
+      const glow = g.createRadialGradient(x, y, 0, x, y, R);
+      glow.addColorStop(0, 'rgba(255,200,110,0.5)'); glow.addColorStop(1, 'rgba(255,170,60,0)');
+      g.fillStyle = glow; g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fill();
+    }
+  });
   g.restore();
   map.nightAt = performance.now() / 1000;
 }
@@ -81,7 +84,8 @@ export function nightStale(map) {
 
 // ---------- Vagues ----------
 // Un tilde à l'encre et sa crête claire, posés sur une grille du monde (ils glissent avec la carte), chacun avec sa
-// phase : il naît, dérive un peu vers l'est et s'efface. Des trous dans la grille, jamais près des côtes.
+// phase : il naît, dérive un peu vers l'est et s'efface. Des trous dans la grille, jamais près des côtes. Sur la carte
+// pixel, une petite crête en pixels de la carte, calée sur leur grille.
 const WAVES = {
   period: 4, // secondes de vie d'une vague
   spacing: 95, // pixels entre deux vagues (× taille de l'interface), à tous les zooms
@@ -96,6 +100,9 @@ export function drawWaves(map, g) {
   const lat0 = -(cy + map.h / 2 / scale) - step, lat1 = -(cy - map.h / 2 / scale) + step;
   const L = 8 * ui, A = 2 * ui, near = WAVES.coast * ui;
   const frac = (v) => v - Math.floor(v);
+  const pix = mapStyle() === 'pixel' ? pixelSize(map) / map.dpr : 0;
+  const snap = (v, o) => o + Math.round((v - o) / pix) * pix;
+  const ox = pix && frac((map.w / 2 - cx * scale) / pix) * pix, oy = pix && frac((map.h / 2 - cy * scale) / pix) * pix;
   g.save();
   g.lineCap = 'round';
   for (let la = Math.floor(lat0 / step) * step; la < lat1; la += step) {
@@ -103,10 +110,18 @@ export function drawWaves(map, g) {
       const hs = Math.sin(lo * 12.9898 + la * 78.233) * 43758.5453;
       if (frac(hs * 13.7) < WAVES.holes) continue;
       const ph = frac(t / WAVES.period + frac(hs * 3.17)), a = Math.sin(Math.PI * ph);
-      const [x0, y] = map.toScreen(lo + (frac(hs) - 0.5) * step * 1.3, la + (frac(hs * 7.31) - 0.5) * step * 1.3);
-      const x = x0 + ph * 9 * ui;
+      // Position sans ramener la longitude sur un seul tour du monde : sur un écran très large, le monde se répète
+      // et chaque copie a ses vagues.
+      const x = map.w / 2 + (lo + (frac(hs) - 0.5) * step * 1.3 - cx) * scale + ph * 9 * ui;
+      const y = map.h / 2 + (-(la + (frac(hs * 7.31) - 0.5) * step * 1.3) - cy) * scale;
       if (x < -20 || y < -20 || x > map.w + 20 || y > map.h + 20) continue;
       if (!map.atSea(x, y) || !map.atSea(x - near, y) || !map.atSea(x + near, y) || !map.atSea(x, y - near * 0.64) || !map.atSea(x, y + near * 0.64)) continue;
+      if (pix) {
+        const X = snap(x, ox), Y = snap(y, oy);
+        g.fillStyle = `rgba(${CREST},${0.9 * a})`;
+        for (const [dx, dy] of [[0, 0], [1, -1], [2, -1], [3, 0], [4, 0], [5, -1]]) g.fillRect(X + dx * pix, Y + dy * pix, pix, pix);
+        continue;
+      }
       const tilde = (dy) => {
         g.beginPath(); g.moveTo(x - L, y + dy);
         g.bezierCurveTo(x - L / 2, y + dy - A * 2, x - L / 6, y + dy - A * 2, x, y + dy);

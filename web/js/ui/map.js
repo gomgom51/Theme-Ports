@@ -16,6 +16,7 @@ import { mapShipSprite, drawMapShip, mapSize } from './mapships.js';
 import { artKey } from './futureships.js';
 import { reducedMotion } from './motion.js';
 import { nightShown, drawNight, nightStale, drawWaves } from './mapambient.js';
+import { drawStyledGround, mapStyle, SEA_INK } from './mapstyle.js';
 
 // Étiquettes des ports voisins qui se chevaucheraient : côté du point et décalage vertical (px).
 // Animations d'ambiance (pavillons pirates) : figées si le joueur a demandé moins de mouvement.
@@ -150,6 +151,7 @@ export class MapView {
       if (!img.complete) img.addEventListener('load', () => { this.dirty = true; }, { once: true });
     }
     this.view = { cx: 20, cy: -22, scale: 3 };
+    this.shiftX = 0; // décalage de la copie du monde en cours de dessin (eachCopy), en px d'écran
     this.dirty = true;
     // Icônes (police PdaIcons, limitée aux émojis du jeu) : redessiner quand elle est chargée.
     document.fonts?.load('16px PdaIcons', '⚓☠🌿❄').then(() => { this.dirty = true; }, () => {});
@@ -175,7 +177,9 @@ export class MapView {
       c.width = Math.round(this.w * this.dpr); c.height = Math.round(this.h * this.dpr);
       c.style.width = this.w + 'px'; c.style.height = this.h + 'px';
     }
-    this.minScale = Math.max(this.w / 360, this.h / (LAT_TOP - LAT_BOTTOM));
+    // Tout dézoomé, le monde tient de haut en bas, quel que soit le format de l'écran. Sur un écran très large
+    // (32:9), il est alors plus large qu'un tour du monde : il se répète sur les côtés (eachCopy), deux tours au plus.
+    this.minScale = Math.max(this.h / (LAT_TOP - LAT_BOTTOM), this.w / 720);
     this.setView(this.view.cx, this.view.cy, Math.max(this.view.scale, this.minScale));
   }
 
@@ -250,12 +254,26 @@ export class MapView {
   }
   fitWorld() { this.setView(15, -18, this.minScale); }
 
-  // Coordonnées écran d'un point ; la copie du monde la plus proche du centre est choisie.
+  // Coordonnées écran d'un point ; la copie du monde la plus proche du centre est choisie (décalée d'un tour du
+  // monde pendant eachCopy).
   toScreen(lon, lat) {
     const { cx, cy, scale } = this.view;
     let dx = lon - cx;
     dx = ((dx + 540) % 360) - 180;
-    return [this.w / 2 + dx * scale, this.h / 2 + (-lat - cy) * scale];
+    return [this.w / 2 + dx * scale + this.shiftX, this.h / 2 + (-lat - cy) * scale];
+  }
+  // Écran plus large qu'un tour du monde (32:9 tout dézoomé) : le monde se répète sur les côtés, comme une carte
+  // en ligne. Rejoue fn pour chaque copie visible, toScreen décalé d'un tour du monde à chaque fois ; une seule
+  // copie (sans décalage) dès qu'un tour du monde déborde de l'écran, soit sur tous les écrans habituels.
+  eachCopy(fn) {
+    const band = 360 * this.view.scale, M = 60; // M : marge pour ce qui dépasse du bord (noms, navires)
+    if (band >= this.w + 2 * M) { fn(); return; }
+    for (let k = -2; k <= 2; k++) {
+      const left = this.w / 2 - band / 2 + k * band;
+      if (left > this.w + M || left + band < -M) continue;
+      this.shiftX = k * band;
+      try { fn(); } finally { this.shiftX = 0; }
+    }
   }
   toWorld(x, y) {
     const { cx, cy, scale } = this.view;
@@ -330,8 +348,11 @@ export class MapView {
       if (d < bestD) { bestD = d; best = { kind: 'ship', id: s.id }; }
     }
     if (!best) {
+      // La copie du port la plus proche du point touché (le monde peut se répéter sur un écran très large).
+      const [lon0] = this.toWorld(x, y), { cy, scale } = this.view;
       for (const id of PORT_IDS) {
-        const [px, py] = this.toScreen(PORTS[id].lon, PORTS[id].lat);
+        const P = PORTS[id], dl = P.lon - lon0;
+        const px = x + (dl - 360 * Math.round(dl / 360)) * scale, py = this.h / 2 + (-P.lat - cy) * scale;
         const d = Math.hypot(px - x, py - y);
         if (d < bestD) { bestD = d; best = { kind: 'port', id }; }
       }
@@ -514,73 +535,86 @@ export class MapView {
   drawBase() {
     const g = this.bctx, { cx, cy, scale } = this.view, dpr = this.dpr;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const grad = g.createLinearGradient(0, 0, 0, this.h);
-    grad.addColorStop(0, C.seaTop);
-    grad.addColorStop(1, C.seaBottom);
-    g.fillStyle = grad;
-    g.fillRect(0, 0, this.w, this.h);
-    // Eaux nationales et eaux internationales.
-    g.imageSmoothingEnabled = true;
-    this.copies((off) => {
-      g.drawImage(this.waters.canvas, this.w / 2 + (off - 180 - cx) * scale, this.h / 2 + (-90 - cy) * scale, 360 * scale, 180 * scale);
-    });
-
-    // Graticule tous les 30°.
-    g.strokeStyle = C.grid;
-    g.lineWidth = 1;
-    g.beginPath();
-    for (let lon = -540; lon <= 540; lon += 30) {
-      const x = this.w / 2 + (lon - cx) * scale;
-      if (x < -2 || x > this.w + 2) continue;
-      g.moveTo(x, 0); g.lineTo(x, this.h);
-    }
-    for (let lat = -60; lat <= 60; lat += 30) {
-      const y = this.h / 2 + (-lat - cy) * scale;
-      g.moveTo(0, y); g.lineTo(this.w, y);
-    }
-    g.stroke();
-    // Équateur en tirets.
-    g.strokeStyle = C.equator;
-    g.setLineDash([6, 6]);
-    g.beginPath();
-    const ye = this.h / 2 - cy * scale;
-    g.moveTo(0, ye); g.lineTo(this.w, ye); g.stroke();
-    g.setLineDash([]);
-
-    // Noms des mers.
-    const T = (n) => Math.round(n * mapSize().ui * 2) / 2; // textes de la carte : suivent la taille de l'écran
-    g.font = `italic ${T(scale > 6 ? 14 : 12)}px PdaIcons, 'Libre Baskerville', Georgia, serif`;
-    g.fillStyle = C.ocean;
-    g.textAlign = 'center';
-    if ('letterSpacing' in g) g.letterSpacing = '2px';
-    for (const [name, lon, lat, minScale] of SEAS) {
-      if (scale < minScale) continue;
-      const [x, y] = this.toScreen(lon, lat);
-      if (x > -100 && x < this.w + 100 && y > -20 && y < this.h + 20) g.fillText(tr(name), x, y);
-    }
-    if ('letterSpacing' in g) g.letterSpacing = '0px';
-    g.textAlign = 'left';
-
     const path = scale >= 4.5 ? this.paths.detailed : this.paths.coarse;
     this.landPath = path; // pour poser les navires à quai sur l'eau (dockSlotsFor)
     this.dockSlots = new Map();
     this.mask = null;
-    this.copies((off) => {
-      g.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * (this.w / 2 + (off - cx) * scale), dpr * (this.h / 2 - cy * scale));
-      g.fillStyle = C.land;
-      g.fill(path);
-      g.lineWidth = 1.1 / scale;
-      g.strokeStyle = C.coast;
-      g.stroke(path);
-      if (scale >= 2.2) {
-        g.setLineDash([3 / scale, 2.5 / scale]);
-        g.lineWidth = 0.9 / scale;
-        g.strokeStyle = C.border;
-        g.stroke(this.paths.borders);
-        g.setLineDash([]);
+    const sea = () => {
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const grad = g.createLinearGradient(0, 0, 0, this.h);
+      grad.addColorStop(0, C.seaTop);
+      grad.addColorStop(1, C.seaBottom);
+      g.fillStyle = grad;
+      g.fillRect(0, 0, this.w, this.h);
+      // Eaux nationales et eaux internationales.
+      g.imageSmoothingEnabled = true;
+      this.copies((off) => {
+        g.drawImage(this.waters.canvas, this.w / 2 + (off - 180 - cx) * scale, this.h / 2 + (-90 - cy) * scale, 360 * scale, 180 * scale);
+      });
+
+      // Graticule tous les 30°.
+      g.strokeStyle = C.grid;
+      g.lineWidth = 1;
+      g.beginPath();
+      for (let lon = -540; lon <= 540; lon += 30) {
+        const x = this.w / 2 + (lon - cx) * scale;
+        if (x < -2 || x > this.w + 2) continue;
+        g.moveTo(x, 0); g.lineTo(x, this.h);
+      }
+      for (let lat = -60; lat <= 60; lat += 30) {
+        const y = this.h / 2 + (-lat - cy) * scale;
+        g.moveTo(0, y); g.lineTo(this.w, y);
+      }
+      g.stroke();
+      // Équateur en tirets.
+      g.strokeStyle = C.equator;
+      g.setLineDash([6, 6]);
+      g.beginPath();
+      const ye = this.h / 2 - cy * scale;
+      g.moveTo(0, ye); g.lineTo(this.w, ye); g.stroke();
+      g.setLineDash([]);
+    };
+    const land = () => {
+      this.copies((off) => {
+        g.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * (this.w / 2 + (off - cx) * scale), dpr * (this.h / 2 - cy * scale));
+        g.fillStyle = C.land;
+        g.fill(path);
+        g.lineWidth = 1.1 / scale;
+        g.strokeStyle = C.coast;
+        g.stroke(path);
+        if (scale >= 2.2) {
+          g.setLineDash([3 / scale, 2.5 / scale]);
+          g.lineWidth = 0.9 / scale;
+          g.strokeStyle = C.border;
+          g.stroke(this.paths.borders);
+          g.setLineDash([]);
+        }
+      });
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    // Style de carte (☰ → Affichage) : la carte peinte ou pixel pose son propre fond (mer, terre, relief) ; la
+    // classique, en secours, sous les tuiles qui se calculent encore.
+    const styled = drawStyledGround(this, g, path, () => { sea(); land(); }, SEAS.filter((sn) => scale >= sn[3]));
+    if (!styled) sea();
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Noms des mers.
+    const T = (n) => Math.round(n * mapSize().ui * 2) / 2; // textes de la carte : suivent la taille de l'écran
+    g.font = `italic ${T(scale > 6 ? 14 : 12)}px PdaIcons, 'Libre Baskerville', Georgia, serif`;
+    g.fillStyle = (styled && SEA_INK[mapStyle()]) || C.ocean;
+    g.textAlign = 'center';
+    if ('letterSpacing' in g) g.letterSpacing = '2px';
+    this.eachCopy(() => {
+      for (const [name, lon, lat, minScale] of SEAS) {
+        if (scale < minScale) continue;
+        const [x, y] = this.toScreen(lon, lat);
+        if (x > -100 && x < this.w + 100 && y > -20 && y < this.h + 20) g.fillText(tr(name), x, y);
       }
     });
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if ('letterSpacing' in g) g.letterSpacing = '0px';
+    g.textAlign = 'left';
+
+    if (!styled) land();
     // Nuit à l'heure réelle (option) : le voile sur la mer et la terre, sous les noms et les ports.
     const night = nightShown();
     if (night) drawNight(this, g);
@@ -591,19 +625,21 @@ export class MapView {
     g.textAlign = 'center';
     g.lineJoin = 'round';
     if ('letterSpacing' in g) g.letterSpacing = '1.5px';
-    for (const c of COUNTRIES) {
-      if (Math.sqrt(c.a) * scale < 70) continue;
-      const [x, y] = this.toScreen(c.x, c.y);
-      if (x < -80 || x > this.w + 80 || y < -10 || y > this.h + 10) continue;
-      const name = tr(c.n).toUpperCase();
-      if (night) { g.lineWidth = 3; g.strokeStyle = 'rgba(251,248,241,0.6)'; g.strokeText(name, x, y); }
-      g.fillText(name, x, y);
-    }
+    this.eachCopy(() => {
+      for (const c of COUNTRIES) {
+        if (Math.sqrt(c.a) * scale < 70) continue;
+        const [x, y] = this.toScreen(c.x, c.y);
+        if (x < -80 || x > this.w + 80 || y < -10 || y > this.h + 10) continue;
+        const name = tr(c.n).toUpperCase();
+        if (night) { g.lineWidth = 3; g.strokeStyle = 'rgba(251,248,241,0.6)'; g.strokeText(name, x, y); }
+        g.fillText(name, x, y);
+      }
+    });
     if ('letterSpacing' in g) g.letterSpacing = '0px';
     g.textAlign = 'left';
 
     // Touche patron : la carte seule, sans ports ni noms de ports.
-    if (this.bare) { this.dirty = false; return; }
+    if (this.bare) { this.dirty = !!this.groundPending; return; }
     // Ports. Leurs noms vont sur le calque du dessus (this.names).
     const ng = this.nctx, fs = mapSize().city, k = fs / 11, u = mapSize().ui;
     ng.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -611,27 +647,29 @@ export class MapView {
     ng.textBaseline = 'middle';
     ng.lineJoin = 'round';
     const FW = Math.round(15 * k), FH = Math.round(10 * k); // drapeau à la taille du texte
-    const dots = [];
-    for (const id of PORT_IDS) {
-      const P = PORTS[id];
-      const [x, y] = this.toScreen(P.lon, P.lat);
-      if (x < -60 || x > this.w + 60 || y < -20 || y > this.h + 20) continue;
-      const hl = this.highlightPorts?.has(id), emb = !!EMBARGOED[P.flag];
-      const { R, w, r } = this.portDot(P, hl), giant = P.size >= 5;
-      // Pays sous embargo : halo rouge, anneau rouge continu liseré de blanc autour du point, et ⚖ devant le nom.
-      if (emb) {
-        const hg = g.createRadialGradient(x, y, r, x, y, r + 11 * u);
-        hg.addColorStop(0, 'rgba(196,54,44,0.42)'); hg.addColorStop(1, 'rgba(196,54,44,0)');
-        g.fillStyle = hg; g.beginPath(); g.arc(x, y, r + 11 * u, 0, Math.PI * 2); g.fill();
-        g.beginPath(); g.arc(x, y, r + 3 * u, 0, Math.PI * 2); g.lineWidth = 2.4 * u; g.strokeStyle = '#b8322a'; g.stroke();
-        g.beginPath(); g.arc(x, y, r + 4.6 * u, 0, Math.PI * 2); g.lineWidth = u; g.strokeStyle = 'rgba(255,255,255,0.9)'; g.stroke();
+    const dots = []; // une entrée par copie visible du port (le monde peut se répéter)
+    this.eachCopy(() => {
+      for (const id of PORT_IDS) {
+        const P = PORTS[id];
+        const [x, y] = this.toScreen(P.lon, P.lat);
+        if (x < -60 || x > this.w + 60 || y < -20 || y > this.h + 20) continue;
+        const hl = this.highlightPorts?.has(id), emb = !!EMBARGOED[P.flag];
+        const { R, w, r } = this.portDot(P, hl), giant = P.size >= 5;
+        // Pays sous embargo : halo rouge, anneau rouge continu liseré de blanc autour du point, et ⚖ devant le nom.
+        if (emb) {
+          const hg = g.createRadialGradient(x, y, r, x, y, r + 11 * u);
+          hg.addColorStop(0, 'rgba(196,54,44,0.42)'); hg.addColorStop(1, 'rgba(196,54,44,0)');
+          g.fillStyle = hg; g.beginPath(); g.arc(x, y, r + 11 * u, 0, Math.PI * 2); g.fill();
+          g.beginPath(); g.arc(x, y, r + 3 * u, 0, Math.PI * 2); g.lineWidth = 2.4 * u; g.strokeStyle = '#b8322a'; g.stroke();
+          g.beginPath(); g.arc(x, y, r + 4.6 * u, 0, Math.PI * 2); g.lineWidth = u; g.strokeStyle = 'rgba(255,255,255,0.9)'; g.stroke();
+        }
+        g.beginPath(); g.arc(x, y, R + w / 2 + 1.2 * u, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,0.9)'; g.fill(); // liseré blanc
+        g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fillStyle = C.dot; g.fill();
+        g.lineWidth = w; g.strokeStyle = hl ? C.portHl : C.ink; g.stroke();
+        if (giant) { g.beginPath(); g.arc(x, y, R + w / 2 + 2.4 * u, 0, Math.PI * 2); g.lineWidth = 1.3 * u; g.stroke(); }
+        dots.push({ id, P, x, y, r: r + (emb ? 5 * u : 0), hl, emb });
       }
-      g.beginPath(); g.arc(x, y, R + w / 2 + 1.2 * u, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,0.9)'; g.fill(); // liseré blanc
-      g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fillStyle = C.dot; g.fill();
-      g.lineWidth = w; g.strokeStyle = hl ? C.portHl : C.ink; g.stroke();
-      if (giant) { g.beginPath(); g.arc(x, y, R + w / 2 + 2.4 * u, 0, Math.PI * 2); g.lineWidth = 1.3 * u; g.stroke(); }
-      dots.push({ id, P, x, y, r: r + (emb ? 5 * u : 0), hl, emb });
-    }
+    });
     // Noms : les ports les plus importants d'abord, chacun du côté prévu (LABEL_PLACE), sinon à la
     // première place libre autour du point ; un petit port sans place libre n'est pas nommé
     // (il le sera en zoomant).
@@ -679,7 +717,7 @@ export class MapView {
       ng.fillText(label, tx, ly);
     }
     this.labelBoxes = placed;
-    this.dirty = false;
+    this.dirty = !!this.groundPending; // tuiles du style de carte encore à calculer : on y revient à l'image suivante
   }
 
   // Pastille d'un port à l'échelle actuelle : rayon R, épaisseur de l'anneau w, bord extérieur r (px d'écran).
@@ -714,7 +752,8 @@ export class MapView {
   // cercles au plus), chacune avec un coût : plus loin, sur un nom ou loin du côté du large coûte
   // plus. Gardées jusqu'au prochain changement de vue (le fond les remet à zéro).
   dockSlotsFor(port, px, py) {
-    let list = this.dockSlots?.get(port);
+    const key = this.shiftX ? `${port}@${Math.round(this.shiftX)}` : port; // une liste par copie du monde
+    let list = this.dockSlots?.get(key);
     if (list) return list;
     const zs = mapSize().ship, hx = 14 * zs, hy = 7 * zs, step = 30 * zs;
     const boxes = this.labelBoxes || [];
@@ -742,7 +781,7 @@ export class MapView {
     }
     list.sort((a, b) => a.cost - b.cost);
     Object.assign(list, { hx, hy });
-    this.dockSlots.set(port, list);
+    this.dockSlots.set(key, list);
     return list;
   }
 
@@ -761,6 +800,9 @@ export class MapView {
     const kmToPx = scale / 60; // 1 mille nautique ≈ 1/60 de degré
 
     // Côtes sensibles : leur vrai contour, teinte verte unie, bord continu (une pollution y coûte bien plus cher).
+    // Carte peinte ou pixel (mer bleu-vert, aplats) : un liseré clair sous le bord et une teinte plus franche, pour que
+    // ces zones (et celles des pirates) restent aussi visibles que sur la carte classique.
+    const styled = mapStyle() !== 'classic', halo = () => { if (styled) { g.lineWidth = 4.5; g.strokeStyle = 'rgba(250,246,232,0.85)'; g.stroke(); } };
     g.save();
     for (const z of ZONES) {
       // Vrai contour (celui que lit la simulation), lissé ; lon/lat placent le nom.
@@ -768,30 +810,34 @@ export class MapView {
       let drawn = 0;
       for (const ring of zoneRings(z)) drawn += this.zonePath(g, ring);
       if (!drawn) continue;
-      const [x, y] = this.toScreen(z.lon, z.lat);
-      g.fillStyle = `rgba(46,140,110,${0.1 + z.factor * 0.012})`; g.fill();
-      g.lineWidth = 1.6; g.strokeStyle = 'rgba(30,110,85,0.7)'; g.stroke();
-      if (scale > 7) {
+      g.fillStyle = `rgba(46,140,110,${(0.1 + z.factor * 0.012) * (styled ? 1.8 : 1)})`; g.fill();
+      halo();
+      g.lineWidth = styled ? 2 : 1.6; g.strokeStyle = styled ? 'rgba(20,92,68,0.95)' : 'rgba(30,110,85,0.7)'; g.stroke();
+      if (scale > 7) this.eachCopy(() => {
+        const [x, y] = this.toScreen(z.lon, z.lat);
         g.font = `italic 600 ${T(10)}px PdaIcons, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
         g.lineWidth = 3; g.strokeStyle = 'rgba(244,239,227,0.85)'; g.strokeText(`🌿 ${tr(z.name)}`, x, y);
         g.fillStyle = 'rgba(22,95,72,0.95)'; g.fillText(`🌿 ${tr(z.name)}`, x, y);
-      }
+      });
     }
     // Zones de piraterie : leur vrai contour (celui que lit la simulation), lissé, teinte rouge unie et bord continu.
     const flagT = reducedMotion() ? 0 : performance.now() / 1000;
     for (const [zi, z] of PIRACY_ZONES.entries()) {
       g.beginPath();
       if (!this.zonePath(g, z.poly)) continue;
-      const [x, y] = this.toScreen(z.lon, z.lat);
-      g.fillStyle = `rgba(200,50,40,${0.1 + z.rate * 3})`; g.fill();
-      g.lineWidth = 1.8; g.strokeStyle = 'rgba(170,40,32,0.8)'; g.stroke();
+      g.fillStyle = `rgba(200,50,40,${(0.1 + z.rate * 3) * (styled ? 1.4 : 1)})`; g.fill();
+      halo();
+      g.lineWidth = styled ? 2.2 : 1.8; g.strokeStyle = styled ? 'rgba(160,34,28,0.95)' : 'rgba(170,40,32,0.8)'; g.stroke();
       const bs = (scale > 4 ? 1.15 : 0.85) * mapSize().ui;
-      this.pirateBadge(g, x, y, bs, flagT && flagT + zi * 1.7);
-      if (scale > 4) {
-        g.font = `700 ${T(12)}px PdaIcons, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.lineWidth = 3.5; g.strokeStyle = 'rgba(244,239,227,0.9)'; g.strokeText(tr(z.name), x, y + 17 * bs + 4);
-        g.fillStyle = 'rgba(150,32,26,0.98)'; g.fillText(tr(z.name), x, y + 17 * bs + 4);
-      }
+      this.eachCopy(() => {
+        const [x, y] = this.toScreen(z.lon, z.lat);
+        this.pirateBadge(g, x, y, bs, flagT && flagT + zi * 1.7);
+        if (scale > 4) {
+          g.font = `700 ${T(12)}px PdaIcons, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.lineWidth = 3.5; g.strokeStyle = 'rgba(244,239,227,0.9)'; g.strokeText(tr(z.name), x, y + 17 * bs + 4);
+          g.fillStyle = 'rgba(150,32,26,0.98)'; g.fillText(tr(z.name), x, y + 17 * bs + 4);
+        }
+      });
     }
     g.restore();
     // Glaces : banquise sur le passage du Nord-Est et autour des ports saisonniers pris.
@@ -827,184 +873,194 @@ export class MapView {
       }
       g.restore();
       g.font = `700 ${T(12)}px PdaIcons, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-      for (const id of ICE_PLACES) {
-        if (!PORTS[id] || iceOpen(state, id)) continue;
-        const [x, y] = this.toScreen(PORTS[id].lon, PORTS[id].lat);
-        g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,0.95)'; g.strokeText('❄', x - 9, y - 9);
-        g.fillStyle = '#2f7fb5'; g.fillText('❄', x - 9, y - 9);
-      }
+      this.eachCopy(() => {
+        for (const id of ICE_PLACES) {
+          if (!PORTS[id] || iceOpen(state, id)) continue;
+          const [x, y] = this.toScreen(PORTS[id].lon, PORTS[id].lat);
+          g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,0.95)'; g.strokeText('❄', x - 9, y - 9);
+          g.fillStyle = '#2f7fb5'; g.fillText('❄', x - 9, y - 9);
+        }
+      });
     }
-    // Ports où un gang en veut à la compagnie active.
-    const me = state.companies[ui.activeCompany];
-    for (const [port, until] of Object.entries(me?.grudge || {})) {
-      if (until <= state.t || !PORTS[port]) continue;
-      const [x, y] = this.toScreen(PORTS[port].lon, PORTS[port].lat);
-      g.font = `800 ${T(12)}px PdaIcons, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,0.95)'; g.strokeText('⚠', x + 9, y - 9);
-      g.fillStyle = '#b8322a'; g.fillText('⚠', x + 9, y - 9);
-    }
-    // Marées noires (s'estompent en deux ans).
-    for (const sp of state.spills || []) {
-      const age = (state.t - sp.t) / (24 * 365);
-      if (age > 2) continue;
-      const [x, y] = this.toScreen(sp.lon, sp.lat);
-      const r = Math.min(22, 3 + Math.sqrt(sp.tonnes) * 0.008 * scale);
-      g.fillStyle = `rgba(25,25,28,${0.42 * (1 - age / 2)})`;
-      // Tache irrégulière et arrondie, allongée par le courant.
-      const pts = [];
-      for (let k = 0; k < 9; k++) {
-        const a = (k / 9) * Math.PI * 2, rr = r * (0.75 + 0.25 * Math.sin(k * 2.7 + sp.t % 7));
-        pts.push([x + Math.cos(a) * rr * 1.5, y + Math.sin(a) * rr * 0.8]);
-      }
-      g.beginPath();
-      g.moveTo((pts[0][0] + pts[8][0]) / 2, (pts[0][1] + pts[8][1]) / 2);
-      for (let k = 0; k < 9; k++) {
-        const p = pts[k], q = pts[(k + 1) % 9];
-        g.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2);
-      }
-      g.fill();
-    }
-
-    // Ports d'attache : un anneau aux couleurs de chaque compagnie (où sont basés les concurrents),
-    // et une épingle « siège » au-dessus du vôtre, visible à toutes les échelles.
-    for (const co of state.companies) {
-      const P = PORTS[co.homePort];
-      if (co.bankrupt || !P) continue;
-      const [x, y] = this.toScreen(P.lon, P.lat);
-      if (x < -30 || x > this.w + 30 || y < -40 || y > this.h + 20) continue;
-      const mine = co.id === ui.activeCompany, { r } = this.portDot(P), u = mapSize().ui;
-      g.beginPath(); g.arc(x, y, r + (mine ? 4 : 3) * u, 0, Math.PI * 2);
-      g.lineWidth = (mine ? 2.6 : 1.6) * u; g.strokeStyle = co.color; g.stroke();
-      if (mine) this.homePin(g, x, y - r - 5 * u, co.color);
-    }
-
-    // Tempêtes : vues du ciel, elles tournent doucement (même à l'arrêt, pour l'œil).
-    const spin = performance.now() / 1000;
-    for (const s of state.storms) {
-      const [x, y] = this.toScreen(s.lon, s.lat);
-      const r = Math.max(10, s.radius * kmToPx);
-      if (x + r < 0 || x - r > this.w || y + r < 0 || y - r > this.h) continue;
-      this.drawStorm(g, x, y, r, s, spin);
-    }
-
-    // Épaves.
-    for (const w of state.wrecks || []) {
-      const [x, y] = this.toScreen(w.lon, w.lat);
-      g.strokeStyle = 'rgba(70,52,38,0.75)'; g.lineWidth = 1.5;
-      g.beginPath(); g.moveTo(x - 4, y - 4); g.lineTo(x + 4, y + 4); g.moveTo(x + 4, y - 4); g.lineTo(x - 4, y + 4); g.stroke();
-    }
-
-    // Route prévisualisée (onglet « Appareiller »).
-    if (this.preview) {
-      this.polyline(g, this.preview.points, 0, 'rgba(15,111,118,0.95)', [7, 5], 2.4);
-      // Port d'arrivée : un anneau pour le repérer d'un coup d'œil.
-      const end = this.preview.points[this.preview.points.length - 1];
-      if (end) {
-        const [x, y] = this.toScreen(end[0], end[1]);
-        g.beginPath(); g.arc(x, y, 10, 0, Math.PI * 2);
-        g.lineWidth = 4; g.strokeStyle = 'rgba(251,248,241,0.9)'; g.stroke();
-        g.lineWidth = 2.4; g.strokeStyle = 'rgba(15,111,118,0.95)'; g.stroke();
-      }
-    }
-
-    // Routes des navires du joueur actif.
-    const active = ui.activeCompany;
-    for (const ship of state.ships) {
-      if (ship.status !== 'sea') continue;
-      const mine = ship.owner === active;
-      const selected = ship.id === ui.selectedShip;
-      if (!mine && !selected) continue;
-      const route = ctx.shipRoute(ship);
-      if (!route) continue;
-      // Tirets carrés aux couleurs de la compagnie ; plus marqués pour le navire choisi.
-      const co = state.companies[ship.owner].color;
-      this.polyline(g, route.points, ship.voyage.progress, alpha(co, selected ? 0.95 : 0.5), selected ? [6, 4] : [4, 4], selected ? 2.2 : 1.4, route);
-    }
-
-    // Navires.
-    this.shipScreenPos = [];
+    // Navires à quai, rangés par port (une fois pour toutes les copies du monde).
     const inPort = new Map();
     for (const ship of state.ships) {
-      const company = state.companies[ship.owner];
-      if (ship.status !== 'sea') {
-        const list = inPort.get(ship.port) || [];
-        list.push(ship);
-        inPort.set(ship.port, list);
-        continue;
-      }
-      const route = ctx.shipRoute(ship);
-      if (!route) continue;
-      const v = ship.voyage;
-      const moving = !v.waitCanal && !(v.stalledUntil > state.t);
-      const pos = pointAlong(route, Math.min(route.nm, v.progress + (moving ? v.speed * frac : 0)));
-      const [x, y] = this.toScreen(pos.lon, pos.lat);
-      if (x < -60 || x > this.w + 60 || y < -40 || y > this.h + 40) continue;
-      const own = ship.owner === active;
-      const half = this.drawShip(g, x, y, ship, pos.heading, company.color, own, false, moving ? v.speed : 0);
-      this.shipScreenPos.push({ id: ship.id, x, y, own });
-      if (ship.id === ui.selectedShip) late.push(() => {
-        // Le navire choisi repasse au-dessus des noms des ports, avec son anneau et son nom.
-        this.drawShip(g, x, y, ship, pos.heading, company.color, own, true, moving ? v.speed : 0);
-        this.label(g, x + Math.min(9, half.hw * 0.5), y - half.hh - 7, ship.name);
-      });
+      if (ship.status === 'sea') continue;
+      const list = inPort.get(ship.port) || [];
+      list.push(ship);
+      inPort.set(ship.port, list);
     }
-    // Navires à quai : pictogramme aux couleurs de la compagnie, et pour les vôtres une
-    // pastille qui dit ce qu'ils font (chargement, déchargement, réparation, attente…).
-    const now = performance.now() / 1000, docked = [];
-    for (const [port, ships] of inPort) {
-      const P = PORTS[port];
-      if (!P) continue;
-      const [px, py] = this.toScreen(P.lon, P.lat);
-      if (px < -60 || px > this.w + 60 || py < -60 || py > this.h + 60) continue;
-      ships.sort((a, b) => (b.owner === active) - (a.owner === active));
-      // Sur l'eau autour du port, hors des noms, sans chevaucher les navires d'un port voisin.
-      // Chaque navire prend la place libre la moins chère ; chevaucher un navire déjà posé (d'un port
-      // voisin) coûte trois cercles : près du port, ils finissent par se serrer plutôt que s'éloigner.
-      const slots = this.dockSlotsFor(port, px, py), { hx, hy } = slots, used = new Set();
-      ships.forEach((ship, n) => {
-        let best = -1, bestCost = Infinity;
-        slots.forEach((s, i) => {
-          if (used.has(i)) return;
-          const cost = s.cost + (docked.some((o) => Math.abs(o.x - s.x) < 1.7 * hx && Math.abs(o.y - s.y) < 1.6 * hy) ? 3 : 0);
-          if (cost < bestCost) { bestCost = cost; best = i; }
-        });
-        if (best < 0) best = n % slots.length; // plus de place : on réutilise
-        used.add(best);
-        const { x, y } = slots[best];
-        docked.push({ x, y });
+    this.shipScreenPos = []; // une entrée par copie visible d'un navire (pour le toucher)
+    const now = performance.now() / 1000;
+    // Tout ce qui est posé en un point du monde, sur chaque copie visible (le monde peut se répéter sur un écran
+    // très large).
+    this.eachCopy(() => {
+      // Ports où un gang en veut à la compagnie active.
+      const me = state.companies[ui.activeCompany];
+      for (const [port, until] of Object.entries(me?.grudge || {})) {
+        if (until <= state.t || !PORTS[port]) continue;
+        const [x, y] = this.toScreen(PORTS[port].lon, PORTS[port].lat);
+        g.font = `800 ${T(12)}px PdaIcons, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,0.95)'; g.strokeText('⚠', x + 9, y - 9);
+        g.fillStyle = '#b8322a'; g.fillText('⚠', x + 9, y - 9);
+      }
+      // Marées noires (s'estompent en deux ans).
+      for (const sp of state.spills || []) {
+        const age = (state.t - sp.t) / (24 * 365);
+        if (age > 2) continue;
+        const [x, y] = this.toScreen(sp.lon, sp.lat);
+        const r = Math.min(22, 3 + Math.sqrt(sp.tonnes) * 0.008 * scale);
+        g.fillStyle = `rgba(25,25,28,${0.42 * (1 - age / 2)})`;
+        // Tache irrégulière et arrondie, allongée par le courant.
+        const pts = [];
+        for (let k = 0; k < 9; k++) {
+          const a = (k / 9) * Math.PI * 2, rr = r * (0.75 + 0.25 * Math.sin(k * 2.7 + sp.t % 7));
+          pts.push([x + Math.cos(a) * rr * 1.5, y + Math.sin(a) * rr * 0.8]);
+        }
+        g.beginPath();
+        g.moveTo((pts[0][0] + pts[8][0]) / 2, (pts[0][1] + pts[8][1]) / 2);
+        for (let k = 0; k < 9; k++) {
+          const p = pts[k], q = pts[(k + 1) % 9];
+          g.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2);
+        }
+        g.fill();
+      }
+
+      // Ports d'attache : un anneau aux couleurs de chaque compagnie (où sont basés les concurrents),
+      // et une épingle « siège » au-dessus du vôtre, visible à toutes les échelles.
+      for (const co of state.companies) {
+        const P = PORTS[co.homePort];
+        if (co.bankrupt || !P) continue;
+        const [x, y] = this.toScreen(P.lon, P.lat);
+        if (x < -30 || x > this.w + 30 || y < -40 || y > this.h + 20) continue;
+        const mine = co.id === ui.activeCompany, { r } = this.portDot(P), u = mapSize().ui;
+        g.beginPath(); g.arc(x, y, r + (mine ? 4 : 3) * u, 0, Math.PI * 2);
+        g.lineWidth = (mine ? 2.6 : 1.6) * u; g.strokeStyle = co.color; g.stroke();
+        if (mine) this.homePin(g, x, y - r - 5 * u, co.color);
+      }
+
+      // Tempêtes : vues du ciel, elles tournent doucement (même à l'arrêt, pour l'œil).
+      const spin = performance.now() / 1000;
+      for (const s of state.storms) {
+        const [x, y] = this.toScreen(s.lon, s.lat);
+        const r = Math.max(10, s.radius * kmToPx);
+        if (x + r < 0 || x - r > this.w || y + r < 0 || y - r > this.h) continue;
+        this.drawStorm(g, x, y, r, s, spin);
+      }
+
+      // Épaves.
+      for (const w of state.wrecks || []) {
+        const [x, y] = this.toScreen(w.lon, w.lat);
+        g.strokeStyle = 'rgba(70,52,38,0.75)'; g.lineWidth = 1.5;
+        g.beginPath(); g.moveTo(x - 4, y - 4); g.lineTo(x + 4, y + 4); g.moveTo(x + 4, y - 4); g.lineTo(x - 4, y + 4); g.stroke();
+      }
+
+      // Route prévisualisée (onglet « Appareiller »).
+      if (this.preview) {
+        this.polyline(g, this.preview.points, 0, 'rgba(15,111,118,0.95)', [7, 5], 2.4);
+        // Port d'arrivée : un anneau pour le repérer d'un coup d'œil.
+        const end = this.preview.points[this.preview.points.length - 1];
+        if (end) {
+          const [x, y] = this.toScreen(end[0], end[1]);
+          g.beginPath(); g.arc(x, y, 10, 0, Math.PI * 2);
+          g.lineWidth = 4; g.strokeStyle = 'rgba(251,248,241,0.9)'; g.stroke();
+          g.lineWidth = 2.4; g.strokeStyle = 'rgba(15,111,118,0.95)'; g.stroke();
+        }
+      }
+
+      // Routes des navires du joueur actif.
+      const active = ui.activeCompany;
+      for (const ship of state.ships) {
+        if (ship.status !== 'sea') continue;
+        const mine = ship.owner === active;
+        const selected = ship.id === ui.selectedShip;
+        if (!mine && !selected) continue;
+        const route = ctx.shipRoute(ship);
+        if (!route) continue;
+        // Tirets carrés aux couleurs de la compagnie ; plus marqués pour le navire choisi.
+        const co = state.companies[ship.owner].color;
+        this.polyline(g, route.points, ship.voyage.progress, alpha(co, selected ? 0.95 : 0.5), selected ? [6, 4] : [4, 4], selected ? 2.2 : 1.4, route);
+      }
+
+      // Navires.
+      for (const ship of state.ships) {
+        if (ship.status !== 'sea') continue;
+        const company = state.companies[ship.owner];
+        const route = ctx.shipRoute(ship);
+        if (!route) continue;
+        const v = ship.voyage;
+        const moving = !v.waitCanal && !(v.stalledUntil > state.t);
+        const pos = pointAlong(route, Math.min(route.nm, v.progress + (moving ? v.speed * frac : 0)));
+        const [x, y] = this.toScreen(pos.lon, pos.lat);
+        if (x < -60 || x > this.w + 60 || y < -40 || y > this.h + 40) continue;
         const own = ship.owner === active;
-        const kind = portActivity(ship);
-        const color = state.companies[ship.owner].color, laidup = kind === 'laidup';
-        const half = this.drawDocked(g, x, y, ship, color, own, laidup, false);
-        if (own) late.push(() => this.statusBadge(g, x + Math.max(9, half.hw * 0.7), y - Math.max(8, half.hh + 2), kind, now));
+        const half = this.drawShip(g, x, y, ship, pos.heading, company.color, own, false, moving ? v.speed : 0);
         this.shipScreenPos.push({ id: ship.id, x, y, own });
         if (ship.id === ui.selectedShip) late.push(() => {
-          this.drawDocked(g, x, y, ship, color, own, laidup, true);
-          this.label(g, x + half.hw + 5, y + 2, ship.name);
+          // Le navire choisi repasse au-dessus des noms des ports, avec son anneau et son nom.
+          this.drawShip(g, x, y, ship, pos.heading, company.color, own, true, moving ? v.speed : 0);
+          this.label(g, x + Math.min(9, half.hw * 0.5), y - half.hh - 7, ship.name);
         });
-      });
-    }
+      }
+      // Navires à quai : pictogramme aux couleurs de la compagnie, et pour les vôtres une
+      // pastille qui dit ce qu'ils font (chargement, déchargement, réparation, attente…).
+      const docked = [];
+      for (const [port, ships] of inPort) {
+        const P = PORTS[port];
+        if (!P) continue;
+        const [px, py] = this.toScreen(P.lon, P.lat);
+        if (px < -60 || px > this.w + 60 || py < -60 || py > this.h + 60) continue;
+        ships.sort((a, b) => (b.owner === active) - (a.owner === active));
+        // Sur l'eau autour du port, hors des noms, sans chevaucher les navires d'un port voisin.
+        // Chaque navire prend la place libre la moins chère ; chevaucher un navire déjà posé (d'un port
+        // voisin) coûte trois cercles : près du port, ils finissent par se serrer plutôt que s'éloigner.
+        const slots = this.dockSlotsFor(port, px, py), { hx, hy } = slots, used = new Set();
+        ships.forEach((ship, n) => {
+          let best = -1, bestCost = Infinity;
+          slots.forEach((s, i) => {
+            if (used.has(i)) return;
+            const cost = s.cost + (docked.some((o) => Math.abs(o.x - s.x) < 1.7 * hx && Math.abs(o.y - s.y) < 1.6 * hy) ? 3 : 0);
+            if (cost < bestCost) { bestCost = cost; best = i; }
+          });
+          if (best < 0) best = n % slots.length; // plus de place : on réutilise
+          used.add(best);
+          const { x, y } = slots[best];
+          docked.push({ x, y });
+          const own = ship.owner === active;
+          const kind = portActivity(ship);
+          const color = state.companies[ship.owner].color, laidup = kind === 'laidup';
+          const half = this.drawDocked(g, x, y, ship, color, own, laidup, false);
+          if (own) late.push(() => this.statusBadge(g, x + Math.max(9, half.hw * 0.7), y - Math.max(8, half.hh + 2), kind, now));
+          this.shipScreenPos.push({ id: ship.id, x, y, own });
+          if (ship.id === ui.selectedShip) late.push(() => {
+            this.drawDocked(g, x, y, ship, color, own, laidup, true);
+            this.label(g, x + half.hw + 5, y + 2, ship.name);
+          });
+        });
+      }
+    });
     names();
     for (const f of late) f();
     // Navire recherché (« Centrer sur la carte », liste de la flotte) : il clignote un instant.
     if (this.flash) {
       const f = this.flash, el = performance.now() - f.t0;
-      const p = el > f.ms ? null : this.shipScreenPos.find((s) => s.id === f.id);
       if (el > f.ms) this.flash = null;
-      else if (p) this.drawFlash(g, p.x, p.y, el, f.ms);
+      else for (const p of this.shipScreenPos) if (p.id === f.id) this.drawFlash(g, p.x, p.y, el, f.ms);
     }
     // Ville dont on a cliqué le nom (dans un panneau, un message…) : elle clignote en vert.
     if (this.cityFlash) {
       const f = this.cityFlash, el = performance.now() - f.t0, port = PORTS[f.id];
       if (el > f.ms || !port) this.cityFlash = null;
-      else { const [x, y] = this.toScreen(port.lon, port.lat); this.drawFlash(g, x, y, el, f.ms, CITY_FLASH); }
+      else this.eachCopy(() => { const [x, y] = this.toScreen(port.lon, port.lat); this.drawFlash(g, x, y, el, f.ms, CITY_FLASH); });
     }
     // Ports en grève.
-    for (const [p, until] of Object.entries(state.strikes)) {
-      if (until <= state.t) continue;
-      const [x, y] = this.toScreen(PORTS[p].lon, PORTS[p].lat);
-      this.badge(g, x - 14, y + 12, 'grève', '#ef5350', 9);
-    }
+    this.eachCopy(() => {
+      for (const [p, until] of Object.entries(state.strikes)) {
+        if (until <= state.t) continue;
+        const [x, y] = this.toScreen(PORTS[p].lon, PORTS[p].lat);
+        this.badge(g, x - 14, y + 12, 'grève', '#ef5350', 9);
+      }
+    });
   }
 
   // Fait clignoter un navire : halo doré et ondes qui s'élargissent, pendant `ms` millisecondes.

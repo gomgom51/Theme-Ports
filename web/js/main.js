@@ -393,26 +393,31 @@ function honourNote(n, scenes, prefix) {
   if (!scenes || n.kind === 'deed' || !co) return;
   const kind = n.kind === 'evil' ? 'evil' : 'record';
   const tier = shownTier(co, netWorth(app.state, co.id));
-  const best = shipsOf(app.state, co.id).sort((a, b) => eco.shipValue(app.state, b) - eco.shipValue(app.state, a))[0];
-  const model = best ? { typeId: best.type, color: co.color, logo: co.logo, name: best.name } : null;
   const held = { record: recordsHeld(app.state, co.id), evil: recordsHeld(app.state, co.id, 'evil') };
   held[kind] = held[kind].filter((id) => id !== n.record); // l'objet n'est pas encore à sa place : il y vole
-  const office = officeShot({ tier, shadow: !!co.blacklisted, color: co.color, logo: co.logo, model, held });
+  const office = officeOf(co, tier, !!co.blacklisted, held);
   const item = new Image(); item.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(honourSVG(kind, n.record, { size: 192 }));
   const logo = new Image(); logo.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(logoBadge(co.logo, co.color, 96).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
   const name = (kind === 'evil' ? EVIL : RECORDS)[n.record]?.name || '';
   playScene(kind === 'evil' ? 'grim' : 'trophy', { title: kind === 'evil' ? `Méfait : « ${name} »` : `Record : « ${name} »`, text: prefix + n.text, color: co.color, variant: { office, item, logo, slot: honourSpot(tier, kind, n.record), id: n.record } });
 }
+// Le bureau d'une compagnie à un niveau donné, pour une scène (la maquette : son navire le plus cher).
+// held : les records et méfaits exposés (par défaut, tous ceux de la compagnie).
+function officeOf(co, tier, shadow = !!co.blacklisted, held = { record: recordsHeld(app.state, co.id), evil: recordsHeld(app.state, co.id, 'evil') }) {
+  const best = shipsOf(app.state, co.id).sort((a, b) => eco.shipValue(app.state, b) - eco.shipValue(app.state, a))[0];
+  const model = best ? { typeId: best.type, color: co.color, logo: co.logo, name: best.name } : null;
+  return officeShot({ tier, shadow, color: co.color, logo: co.logo, model, held });
+}
+// Nouveau niveau : la scène de l'ascenseur (scenes-office.js), qui passe par les pièces des niveaux franchis. Le son
+// de la scène, s'il est fourni (sons/scene-office.mp3), remplace la caisse.
 function levelUp(co, from, to) {
   const T = OFFICE_TIERS[to], n = OFFICE_TIERS.length;
   const several = app.state.companies.filter((c) => c.human).length > 1; // partie à plusieurs : à qui est le bureau
-  app.audio.play('cash');
-  if (!scenesOn()) { toast(several ? `🏢 ${co.name} atteint le niveau ${to + 1}/${n} : ${T.name}.` : `🏢 Niveau ${to + 1}/${n} atteint : ${T.name}.`, { kind: 'money', timeout: 9000 }); return; }
-  const best = shipsOf(app.state, co.id).sort((a, b) => eco.shipValue(app.state, b) - eco.shipValue(app.state, a))[0]; // la maquette du bureau
-  const model = best ? { typeId: best.type, color: co.color, logo: co.logo, name: best.name } : null;
-  const held = { record: recordsHeld(app.state, co.id), evil: recordsHeld(app.state, co.id, 'evil') };
-  const img = (tier) => officeShot({ tier, shadow: !!co.blacklisted, color: co.color, logo: co.logo, model, held });
-  playScene('office', { title: several ? `Un nouveau bureau pour ${co.name} !` : 'Un nouveau bureau !', text: `Niveau ${to + 1}/${n} atteint : ${T.name}. ${T.text}`, color: co.color, variant: { from: img(from), to: img(to), level: to + 1 } });
+  if (!scenesOn()) { app.audio.play('cash'); toast(several ? `🏢 ${co.name} atteint le niveau ${to + 1}/${n} : ${T.name}.` : `🏢 Niveau ${to + 1}/${n} atteint : ${T.name}.`, { kind: 'money', timeout: 9000 }); return; }
+  if (!app.audio.hasSceneSound('office')) app.audio.play('cash');
+  const rooms = [];
+  for (let t = from; t <= to; t++) rooms.push(officeOf(co, t));
+  playScene('office', { title: several ? `Un nouveau bureau pour ${co.name} !` : 'Un nouveau bureau !', text: `Niveau ${to + 1}/${n} atteint : ${T.name}. ${T.text}`, color: co.color, variant: { rooms, from, to, levels: n } });
 }
 
 // Confiance et vertu : chaque événement ponctuel (pétrole au départ, amende, aide…) fait s'envoler
@@ -841,9 +846,15 @@ function handleNotes(notes) {
     // Liste noire : l'avertissement à 60 d'infamie, puis l'entrée sur la liste (pour toujours).
     if (n.kind === 'blacklistWarn') { app.audio.play('bell'); toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 16000 }); if (app.state.settings.autoPause) paused = true; continue; }
     if (n.kind === 'blacklisted') {
+      // La scène du tableau des départs : le bureau se retourne vers sa version de la liste noire (choix du
+      // propriétaire, 2026-11-30). Son fourni (sons/scene-blacklist.mp3) : il remplace le coup sourd.
+      const co = app.state.companies[n.company];
       app.speed = 0;
-      app.audio.play('sunk');
-      popup(() => dialog({ title: '⛔ Liste noire internationale', body: h('p', prefixOf(n) + n.text), buttons: [{ label: 'Compris', value: 'ok', kind: 'primary' }] }));
+      if (!scenes || !co || !app.audio.hasSceneSound('blacklist')) app.audio.play('sunk');
+      if (scenes && co) {
+        const tier = shownTier(co, netWorth(app.state, co.id));
+        playScene('blacklist', { content: [h('p', prefixOf(n) + n.text)], color: co.color, variant: { from: officeOf(co, tier, false), to: officeOf(co, tier, true) }, buttons: [{ label: 'Compris', value: 'ok', kind: 'primary' }] });
+      } else popup(() => dialog({ title: '⛔ Liste noire internationale', body: h('p', prefixOf(n) + n.text), buttons: [{ label: 'Compris', value: 'ok', kind: 'primary' }] }));
       continue;
     }
     if (n.kind === 'recordLost') {
@@ -996,7 +1007,8 @@ function handleNotes(notes) {
     const text = names.length === 1 ? first.text : `Les équipages de ${names.join(', ')} ont gagné en expérience : une spécialité à choisir pour chacun (fiche du navire → Équipage).`;
     const mute = h('label.check', { title: 'À réactiver dans le menu ☰ (Points d\'équipage).' }, [
       h('input', { type: 'checkbox', onchange: (e) => setCrewUpsOn(!e.target.checked) }), ' Ne plus montrer ces scènes (juste une ligne de nouvelles)']);
-    playScene('crewxp', { ...sceneOpts(first), content: [h('p', prefixOf(first) + text), mute], buttons: [{ label: 'Choisir la spécialité', value: 'go', kind: 'primary' }] }, async (v) => {
+    const crewLevel = shipById(app.state, first.shipId)?.crew || 0; // l'équipage se range sur le pont selon son niveau
+    playScene('crewxp', { ...sceneOpts(first), variant: String(crewLevel), content: [h('p', prefixOf(first) + text), mute], buttons: [{ label: 'Choisir la spécialité', value: 'go', kind: 'primary' }] }, async (v) => {
       if (v !== 'go' || !shipById(app.state, first.shipId)) return false;
       if (cid !== app.ui.activeCompany) switchCompany(cid);
       app.open('ship', first.shipId, 'equipage');

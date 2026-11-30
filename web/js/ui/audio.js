@@ -239,6 +239,10 @@ export class AudioManager {
     if (delay > 0) setTimeout(go, delay * 1000); else go();
   }
 
+  // La scène a-t-elle son propre son (fourni et listé dans SCENE_SOUNDS) ? Il remplace alors le bruitage d'avant
+  // (caisse du nouveau niveau, coup de la liste noire).
+  hasSceneSound(kind) { return SCENE_SOUNDS.has(kind); }
+
   // Son d'une scène d'événement, chargé à la demande.
   async playScene(kind) {
     const c = this.ctx, name = `scene-${kind}`;

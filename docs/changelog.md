@@ -3,6 +3,51 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.018 (bundle 18)
+
+### New
+
+- **Map styles:** two new looks for the map in ☰ → Affichage → Style de carte. Peinte is a sea chart (depth in flat
+  bands, a water line off the coasts, cream land with a relief wash, paper grain, compass rose); Pixel draws the world
+  in dithered flat colours with foam on the coasts and pixel wave crests. Classique stays the default. Only the ground
+  changes: ports, names, zones, ice, routes, ships and the night stay as they were. Textures from NASA Blue Marble
+  (public domain), credited in the end credits.
+- **New office level scene:** an elevator ride. The old room slides down a floor per level gained (passing the rooms
+  in between on a jump), the new room comes down from above, a brass floor dial lights the new level, then confetti.
+  It replaces the scaffolding wipe and its gold stars (gold belongs to reputation).
+- **Blacklist scene:** when a company lands on the international blacklist, its office flips tile by tile into its
+  blacklisted version, like a departure board, with the notice and **Compris** underneath. With scenes off, the old
+  notice window stays. Both office scenes have a sound slot for their own music; until it is filled they keep the
+  current sounds (cash register, dull thud).
+- **🎬 Scènes tab in the ☰ menu:** the scene switches (Illustrations, rival ships, crew points, broker alerts) move
+  from Affichage to their own tab. With Illustrations off, the rows below it are greyed, since every scene is off.
+  Affichage's "Interface" row is now called "Taille".
+
+### Changed
+
+- **Crew point scene redrawn:** a close-up of your own ship's deck in its livery, the crew lined up by level like the
+  Escale portraits (deckhands, then the officer, the chief engineer, and the old hands at nightfall). The captain pins
+  a medal on the first one, a hard hat flies, the funnel whistle blows steam. No gold star any more.
+- **Cargo disputes are called what they are:** a shipper contesting the cargo's condition always does it in bad faith
+  (real damage is the separate reserves line). The receipt now says the cargo was delivered intact and tags the line
+  **abusif** in red; the contract's dispute tooltip and the denounce window say so too. No odds or amounts change.
+
+### Bug fixes
+
+- **Ultra-wide screens (32:9): map stuck zoomed in.** On a 3840 × 1080 screen the map could not zoom out past 85° N to
+  about 15° S, so Cape Town, Santos, Buenos Aires and Australia always needed dragging. Cause: the zoom-out limit made
+  one world fill the screen width. Now the whole world height always fits and the world repeats at the sides like an
+  online map. Guard: the zoom-out limit is set by the height, and everything drawn at a point of the world goes through
+  one helper (`eachCopy`) that draws each visible copy; usual screens are unchanged (one copy).
+- **Ultra-wide screens: contracts pushed off the screen.** The side panel could be dragged to about 3,300 px wide, the
+  ship picture grew with it and pushed the contracts below the screen, and the width was remembered. Cause: the
+  panel's drag limit and the picture followed the screen width. Guard: the panel can't be wider than on a 16:9 screen
+  of the same height, and a saved width beyond that is cut back on load.
+- **Every shipper showed five gold stars.** The icon font draws ★ in gold whatever the text colour, so empty stars
+  looked full. Empty stars are now greyed, so a 2/5 shipper reads 2/5. Guard: the grey comes from a filter, which the
+  icon font cannot override.
+- **Receipt amounts wrapped onto two lines** on narrow panels; they now stay on one line.
+
 ## v0.017 (bundle 17)
 
 ### New

@@ -12,7 +12,9 @@ const MAP_MIN = 420;  // px : la carte garde toujours au moins cette largeur
 const root = document.documentElement;
 const px = (v) => parseFloat(getComputedStyle(root).getPropertyValue(v)) || 0;
 
-function maxWidth() { return viewport().w - px('--rail-w') - 24 - MAP_MIN; }
+// Pas plus large que sur un écran 16:9 de même hauteur : sur un ultralarge (32:9), l'interface garde la taille du
+// 16:9 et la carte prend le reste (ui/scale.js) ; un panneau étiré sur 3 000 px repoussait les listes sous l'écran.
+function maxWidth() { const v = viewport(); return Math.min(v.w, v.h * 16 / 9) - px('--rail-w') - 24 - MAP_MIN; }
 const room = () => document.body.classList.contains('room-open');
 const SIZES = { panel: ['--panel-w', KEYS.panelWidth], room: ['--panel-room-w', KEYS.panelRoomWidth] };
 function apply(w, which = room() ? 'room' : 'panel') {
