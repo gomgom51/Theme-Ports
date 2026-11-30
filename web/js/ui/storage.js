@@ -11,6 +11,7 @@ export const KEYS = {
   brokerScenes: 'pda-broker-scenes', // ui/scenes.js (scène des alertes du courtier, ou une notification)
   rivalScenes: 'pda-rival-scenes', // ui/scenes.js (scène des navires des concurrents, ou une ligne de nouvelles)
   crewUps: 'pda-crew-ups', // ui/scenes.js (point d'équipage : scène, ou une ligne de nouvelles)
+  worldScenes: 'pda-world-scenes', // ui/scenes.js (événements du monde, gel et dégel : scène, ou une ligne de nouvelles)
   shipStyle: 'pda-ship-style', // ui/pixelship.js (fin ou gros pixels)
   mapNight: 'pda-map-night', // ui/mapambient.js (nuit à l'heure réelle sur la carte)
   mapStyle: 'pda-map-style', // ui/mapstyle.js (carte classique, peinte ou pixel)

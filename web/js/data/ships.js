@@ -188,7 +188,7 @@ export const SURVEY = {
 //  info   : 0 avis qualitatif, 1 fourchettes, 2 chiffres précis et risque du voyage
 //  fight  : points de défense à l'abordage et au combat à bord (sim/piracy.js)
 //  unlock : niveau qu'on n'engage pas, débloqué par une spécialité de l'équipage (sim/crew.js)
-//  icon   : portrait à contre-jour (tools/icons/crew.mjs), en grand à gauche des cartes de l'onglet Escale
+//  icon   : portrait à contre-jour (tools/icons/crew.mjs), en grand à gauche des cartes de l'onglet Équipage
 export const CREW_LEVELS = [
   { name: 'Équipage de base', short: 'de base', icon: '👷', wage: 1, safety: 1, info: 0, fight: 0,
     blurb: 'Le minimum réglementaire. Le capitaine ne vous donne qu\'un avis général sur les dangers.' },

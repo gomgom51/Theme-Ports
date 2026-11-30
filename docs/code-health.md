@@ -19,6 +19,7 @@ It runs in about a second, and `npm test` and CI run it on every PR. The tool pr
 | Store a setting, the player profile, a save | `KEYS` + `read` / `readJSON` / `write` / `writeJSON` / `readFlag` / `writeFlag` / `remove` | `ui/storage.js` |
 | Load an old save | `migrate(state)`, `SAVE_VERSION`, numbered `STEPS`, `fillDefaults` | `sim/migrations.js` |
 | Build the interface | `h()`, `dialog`, `confirmBox`, `toast` | `ui/dom.js` |
+| Fold away a section that stays open across panel refreshes (one look for every fold) | `fold(key, summary, children)`, `setFold(key, open)` to open it before showing its panel | `ui/dom.js` |
 | A 1–5 rating | `gradeEl` (one rising-bars icon) | `ui/grade.js` |
 | Rivals of a company, office level of a company | `rivalsOf`, `levelOf` | `sim/core.js` |
 | Office level rules (tiers, music steps) | `OFFICE_TIERS`, `officeTier`, `musicStep`, `reachedTier`, `shownTier` | `data/offices.js` |

@@ -172,13 +172,14 @@ const STEPS = [
     },
   },
   {
-    // La colonne des opportunités (en bas à gauche), dès qu'une première carte s'y montre.
+    // La colonne des opportunités (en bas à gauche), dès qu'une première carte s'y montre. Une seule sorte expliquée
+    // (les appels d'offres, les plus courants) : chaque carte dit le reste au survol.
     id: 'opportunites', title: 'Les opportunités', after: ['temps'], ok: true,
     when: () => !dialogOpen() && !!shown($('[data-guide="opps"]')),
     done: () => false,
     show: () => {
       const el = shown($('[data-guide="opps"]'));
-      return el ? { el, text: 'Les opportunités, les nouvelles du monde sur lesquelles agir : appels d\'offres des villes 📣, lots soldés 💰, lots louches 🕴, ventes aux enchères 🏛, aide d\'urgence ❤ et pistes de démarchage 📋. Jamais plus de cinq à la fois, les plus pressées en tête. Survolez une carte pour le détail ; × la ferme. Les affaires en or, elles, se découvrent au port.' } : 'skip';
+      return el ? { el, text: 'Les opportunités : des affaires à saisir, les plus pressées en tête. La plus courante, l\'appel d\'offres 📣 : une ville paie un prix fixé pour une marchandise, au premier qui la livre. Survolez une carte pour le détail ; × la ferme.' } : 'skip';
     },
   },
   {

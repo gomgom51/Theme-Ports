@@ -8,7 +8,7 @@ import { slideTabLine, animationsOn, setAnimationsOn } from './motion.js';
 import { formatDate } from '../sim/util.js';
 import { netWorth } from '../sim/core.js';
 import { saveGame, listSaves, SLOT_LABEL, exportFile } from './save.js';
-import { scenesOn, setScenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn } from './scenes.js';
+import { scenesOn, setScenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, setWorldScenesOn } from './scenes.js';
 import { shipStyle, setShipStyle } from './pixelship.js';
 import { nightShown, setNightShown } from './mapambient.js';
 import { MAP_STYLES, mapStyle, setMapStyle } from './mapstyle.js';
@@ -50,6 +50,8 @@ function volume(audio, kind, label) {
 // la scène et une ligne discrète. Illustrations coupées, elles n'ont plus d'effet : grisées et inactives.
 function sceneRows() {
   const rows = [
+    // Événements du monde, grand gel et dégel : la scène, ou une ligne de nouvelles sans pause (seules vos scènes restent).
+    choice('Événements du monde', [[true, 'scène'], [false, 'nouvelle']], worldScenesOn, setWorldScenesOn),
     // Un concurrent lance ou achète un navire : petite scène, ou une ligne de nouvelles (case de la scène).
     choice('Navires des concurrents', [[true, 'scène'], [false, 'nouvelle']], rivalScenesOn, setRivalScenesOn),
     // Un équipage gagne un point d'expérience : message animé, ou une ligne de nouvelles (case du message).

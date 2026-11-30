@@ -1621,3 +1621,7 @@ export const setCrewUpsOn = (on) => writeFlag(KEYS.crewUps, on);
 // passait inaperçu). Case « ne plus montrer » dans la scène ; cochée, l'alerte revient en notification avec « Voir ».
 export const brokerScenesOn = () => readFlag(KEYS.brokerScenes, true);
 export const setBrokerScenesOn = (on) => writeFlag(KEYS.brokerScenes, on);
+// Préférence : les scènes des événements du monde, du grand gel et du dégel (oui par défaut ; choix du propriétaire,
+// 2026-11-30 : « garder seulement les scènes de mes navires »). Coupées, la nouvelle passe dans le fil, sans pause.
+export const worldScenesOn = () => readFlag(KEYS.worldScenes, true);
+export const setWorldScenesOn = (on) => writeFlag(KEYS.worldScenes, on);

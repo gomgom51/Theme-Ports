@@ -3,7 +3,7 @@
 // Onglet « Réputation » du guide (codex.js, avec le bilan des points cause par cause) et bloc
 // réputation de Bureau → Compagnie (phrase d'ambiance, effets du jour en deux colonnes).
 // Chaque chiffre du joueur est un nœud de texte à part (traduit seul par i18n.js).
-import { h, num, num1, pct, bar } from './dom.js';
+import { h, num, num1, pct, bar, fold } from './dom.js';
 import { standingCauses } from './standing.js';
 import { standing, interestRate, trustCap, virtueCap, repCap, REP_BASE_CAP, STANDING } from '../sim/core.js';
 import { trustTarget } from '../sim/trust.js';
@@ -190,8 +190,8 @@ export function trustReportBox(app) {
   const { state } = app, me = app.company(), R = state.trustReport;
   const rows = R ? [...R.rows].sort((a, b) => b.trust - a.trust) : [];
   const mine = rows.find((r) => r.id === me.id);
-  return h('div.trust-report', [
-    h('div.trust-report-head', [h('span', '🤝 💚'), ' ', h('b', 'Rapport du trimestre'), R ? h('span.muted.small', quarterLabel(R.t)) : null]),
+  // Replié (le détail sert à qui le cherche) ; « Voir le rapport » de la notification l'ouvre.
+  return fold('rapport-trimestre', R ? `Rapport du trimestre · ${quarterLabel(R.t)}` : 'Rapport du trimestre', h('div.trust-report', [
     mine?.target ? trustTargetEl(mine.target, 'Votre cible à la clôture :') : null, // figée avec le reste du rapport
     R ? h('table.table.trust-report-table', [
       h('thead', h('tr', [h('th', 'Compagnie'), h('th.num', 'Confiance'), h('th', 'Fiabilité face au marché'), h('th', 'Meilleur partenaire'), h('th.num', 'Vertu'), h('th', 'Ce qui a pesé')])),
@@ -207,5 +207,5 @@ export function trustReportBox(app) {
         ]);
       })),
     ]) : h('p.small.muted', 'Premier rapport au début du prochain trimestre.'),
-  ]);
+  ]));
 }

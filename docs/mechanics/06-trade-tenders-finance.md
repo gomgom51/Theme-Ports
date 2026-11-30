@@ -2,6 +2,9 @@
 
 Files: `actions.quoteBuy/buyCargo/quoteSale/sellCargo`, `sim/trade.js`, `sim/intel.js`,
 price model in [04](04-economy-market.md). UI: trade tab of `ui/panel-ship.js` (dubious lots too), tender, lot and dubious-lot cards in `ui/opps.js`.
+A « ⚖ Sans ports sous embargo » chip on the Trade tab (`embargoFilter`, `app.form.noEmbargo`, for the session; owner's
+pick 2026-11-30) leaves embargoed ports out of the suggested destinations and outlets, so a « best destination » is never a
+sanctioned port the player did not notice; prices and fines are unchanged and the ports stay on the map.
 Quantity: one slider per good (`tradeSlider`), 100 t to a full hold (or the stock); the track shows how far cash,
 a cargo loan (best of this port's merchants and the best destination's buyers) and the bank go, grey beyond
 (Buy disabled with the reason). Profit at the best destination follows the slider; shortcuts Max in cash, Max

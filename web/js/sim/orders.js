@@ -53,7 +53,7 @@ export const TRADE_CHOICES = [0, 1e6, 2e6, 5e6, 10e6];
 export const canLine = (ship) => (ship.crew || 0) > 0 && crewMaxed(ship);
 export const canCaptain = (ship) => (ship.crew || 0) === BRISCARD_LEVEL;
 export const lineWhy = (ship) => (canLine(ship) ? null : (ship.crew || 0) === 0
-  ? 'Il faut un équipage confirmé ou mieux (onglet Escale), avec l\'expérience au maximum (six points).'
+  ? 'Il faut un équipage confirmé ou mieux (onglet Équipage), avec l\'expérience au maximum (six points).'
   : 'Il faut un équipage à l\'expérience maximale : les six points gagnés en mer.');
 export const captainWhy = (ship) => (canCaptain(ship) ? null
   : 'Il faut un équipage de vieux briscards : la spécialité Vieux briscards au niveau 3 (onglet Équipage).');
