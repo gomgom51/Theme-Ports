@@ -302,10 +302,14 @@ work, not a failure: `tests/sim.test.mjs` prints the two apart; seeds 1 and 2 lo
   French (`window.__i18nMissing`). Mark an element `data-no-tr` to leave it untouched.
 - Vanilla JS ES modules, no build step (`web/`), Android WebView wrapper in `android/`.
 - Interface size (`web/js/ui/scale.js`, owner's pick): one reference format, 16:9 at 2560 × 1440 (the owner's screen); check
-  every screen change there first, then 1920 × 1080, 2560 × 1600 (16:10) and 3440 × 1440 (21:9). The page is zoomed by
+  every screen change there first, then 1920 × 1080, 2560 × 1600 (16:10), 3440 × 1440 (21:9) and, for the map and the side
+  panel, 3840 × 1080 (32:9, two 1080p screens side by side). The page is zoomed by
   `uiScale()` = the largest 16:9 that fits the screen (the code counts in 1920 × 1080 px: 1 at 1080p, 1.33 at 1440p), never
   below 0.75 on small screens (`MIN`), adjustable in the ☰ menu. On other shapes the interface keeps that 16:9 size, anchored
-  to the edges, and the map fills the rest (no black bars); dialogs and scenes stay centred cards of bounded width. Write `calc(N * var(--vw))` / `var(--vh)` instead of `vw` / `vh`, convert screen coordinates with `localRect()` /
+  to the edges, and the map fills the rest (no black bars); dialogs and scenes stay centred cards of bounded width. On a screen
+  wider than about 2.5:1 (32:9), the fully zoomed-out map still shows the whole world top to bottom and repeats at the sides
+  like an online map (owner's pick 2026-11-30): anything drawn at a point of the world goes through `eachCopy` in `map.js`.
+  The side panel can't be dragged wider than on a 16:9 screen of the same height. Write `calc(N * var(--vw))` / `var(--vh)` instead of `vw` / `vh`, convert screen coordinates with `localRect()` /
   `viewport()` before positioning an element, and size a canvas with `pixelRatio()`; the map stays `.unzoom` and scales its own drawings.
 - Ship art (owner's pick): hand-pixel look, drawn procedurally from `SHIP_ART` (`ui/shipshapes.js`, proportions in metres, beam `B`). Detail
   views (inspect, ship sheet, broker cards, thumbnails) use `ui/pixelship.js` (a `<span class="px-ship">` that gets a
