@@ -1,5 +1,6 @@
 // Menu ☰ du jeu (bouton en haut à droite). Choix du propriétaire (2026-11-29) : des onglets en haut, comme les
-// panneaux. Partie, Affichage, Son, Aide ; la langue en bouton dans le coin, comme sur l'écran d'accueil.
+// panneaux. Partie, Affichage, Scènes, Son, Aide ; la langue en bouton dans le coin, comme sur l'écran d'accueil.
+// Scènes à part (choix du propriétaire, 2026-11-30) : chaque nouvelle scène qu'un joueur peut couper y ajoute sa ligne.
 // Les réglages basculent sur place et le menu reste ouvert ; Sauvegarder, Charger, Exporter, Comment jouer et
 // Menu principal ferment le menu, puis agissent. Un nouveau réglage : une ligne dans l'onglet qui lui va.
 import { h, dialog, confirmBox, toast, money, pctOf } from './dom.js';
@@ -15,8 +16,8 @@ import { toggleGuide } from './guide.js';
 import { langToggle } from './screens.js';
 
 // Onglets : id, icône, nom. Le menu s'ouvre sur le premier. Affichage : 👁, dessiné en longue-vue dans la police
-// d'icônes (ce que l'on voit à l'écran ; 🔭 est l'équipage confirmé).
-const TABS = [['partie', '⚓', 'Partie'], ['affichage', '👁', 'Affichage'], ['son', '🔊', 'Son'], ['aide', '📖', 'Aide']];
+// d'icônes (ce que l'on voit à l'écran ; 🔭 est l'équipage confirmé). Scènes : 🎬, le clap du générique.
+const TABS = [['partie', '⚓', 'Partie'], ['affichage', '👁', 'Affichage'], ['scenes', '🎬', 'Scènes'], ['son', '🔊', 'Son'], ['aide', '📖', 'Aide']];
 // Son : volume général, puis musique, ambiance et bruitages (à zéro, la piste est coupée).
 const SOUND_ROWS = [['master', 'Général'], ['music', 'Musique'], ['ambience', 'Ambiance'], ['sfx', 'Bruitages']];
 const YES_NO = [[true, 'oui'], [false, 'non']];
@@ -44,6 +45,27 @@ function volume(audio, kind, label) {
   return h('div.menu-row', [h('span.menu-label', label), slider, out]);
 }
 
+// Onglet Scènes : Illustrations coupe toutes les scènes ; les lignes en dessous choisissent, scène par scène, entre
+// la scène et une ligne discrète. Illustrations coupées, elles n'ont plus d'effet : grisées et inactives.
+function sceneRows() {
+  const rows = [
+    // Un concurrent lance ou achète un navire : petite scène, ou une ligne de nouvelles (case de la scène).
+    choice('Navires des concurrents', [[true, 'scène'], [false, 'nouvelle']], rivalScenesOn, setRivalScenesOn),
+    // Un équipage gagne un point d'expérience : message animé, ou une ligne de nouvelles (case du message).
+    choice('Points d\'équipage', [[true, 'scène'], [false, 'nouvelle']], crewUpsOn, setCrewUpsOn),
+    // Le courtier trouve un navire de vos alertes : la scène du quai, ou la notification avec « Voir » (case de la scène).
+    choice('Alertes du courtier', [[true, 'scène'], [false, 'notification']], brokerScenesOn, setBrokerScenesOn),
+  ];
+  const sync = () => {
+    for (const row of rows) {
+      row.classList.toggle('off', !scenesOn());
+      for (const b of row.querySelectorAll('button')) b.disabled = !scenesOn();
+    }
+  };
+  sync();
+  return [choice('Illustrations', YES_NO, scenesOn, (v) => { setScenesOn(v); sync(); }), ...rows];
+}
+
 // Le contenu de chaque onglet. act(v) ferme le menu avec l'action v.
 function panes(app, act) {
   const st = app.state.settings;
@@ -58,20 +80,14 @@ function panes(app, act) {
       choice('Colis proposés', YES_NO, () => !st.noParcelOffers, (v) => { st.noParcelOffers = !v; }),
     ],
     affichage: [
-      // « Normale » suit la taille de l'écran (pensé pour 1920 × 1080), les autres l'ajustent.
-      choice('Interface', UI_SIZES.map((s) => [s.id, s.label]), () => uiSize().id, setUiSize),
+      // Taille de l'interface : « Normale » suit la taille de l'écran (pensé pour 1920 × 1080), les autres l'ajustent.
+      choice('Taille', UI_SIZES.map((s) => [s.id, s.label]), () => uiSize().id, setUiSize),
       choice('Animations', YES_NO, animationsOn, setAnimationsOn), // ne suit plus le réglage de Windows
       choice('Navires', [['fine', 'Pixels fins'], ['chunky', 'Gros pixels']], shipStyle, setShipStyle),
       // Nuit sur la carte à l'heure de l'ordinateur (ui/mapambient.js) ; le fond de la carte est redessiné.
       choice('Nuit à l\'heure réelle', YES_NO, nightShown, (v) => { setNightShown(v); app.map.dirty = true; }),
-      choice('Illustrations', YES_NO, scenesOn, setScenesOn),
-      // Un concurrent lance ou achète un navire : petite scène, ou une ligne de nouvelles (case de la scène).
-      choice('Navires des concurrents', [[true, 'scène'], [false, 'nouvelle']], rivalScenesOn, setRivalScenesOn),
-      // Un équipage gagne un point d'expérience : message animé, ou une ligne de nouvelles (case du message).
-      choice('Points d\'équipage', [[true, 'scène'], [false, 'nouvelle']], crewUpsOn, setCrewUpsOn),
-      // Le courtier trouve un navire de vos alertes : la scène du quai, ou la notification avec « Voir » (case de la scène).
-      choice('Alertes du courtier', [[true, 'scène'], [false, 'notification']], brokerScenesOn, setBrokerScenesOn),
     ],
+    scenes: sceneRows(),
     son: SOUND_ROWS.map(([kind, label]) => volume(app.audio, kind, label)),
     aide: [
       h('div.menu-btns', [h('button.btn', { onclick: () => act('help') }, 'Comment jouer')]),
