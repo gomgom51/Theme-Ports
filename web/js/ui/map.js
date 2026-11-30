@@ -349,6 +349,10 @@ export class MapView {
       const d = Math.hypot(s.x - x, s.y - y) - (s.own ? 4 : 0);
       if (d < bestD) { bestD = d; best = { kind: 'ship', id: s.id }; }
     }
+    // Le nom d'une ville (ou son point) touché : son port, même loin du point, sauf un navire juste sous
+    // le doigt (les noms passent au-dessus des navires, mais un navire visé reste à lui).
+    const name = this.nameAt(x, y);
+    if (name && !(best && bestD < 8 * mapSize().ship)) best = { kind: 'port', id: name.id };
     if (!best) {
       // La copie du port la plus proche du point touché (le monde peut se répéter sur un écran très large).
       const [lon0] = this.toWorld(x, y), { cy, scale } = this.view;
@@ -1335,11 +1339,18 @@ export class MapView {
     g.restore();
   }
 
-  // Survol à la souris, sans bouton : la bulle des états du port sous le pointeur (son nom ou son point).
+  // Le nom d'une ville (drapeau et traits compris) ou son point sous ce point de l'écran.
+  nameAt(x, y) {
+    return (this.labelBoxes || []).find((o) => x >= o.x1 - 2 && x <= o.x2 + 2 && y >= o.y1 - 2 && y <= o.y2 + 2);
+  }
+
+  // Survol à la souris, sans bouton : la bulle des états du port sous le pointeur (son nom ou son point),
+  // et la main du clic : un clic sur le nom ouvre la ville.
   hoverAt(e) {
     if (e.pointerType !== 'mouse' || !this.state) return;
     const r = this.over.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-    const b = (this.labelBoxes || []).find((o) => x >= o.x1 - 2 && x <= o.x2 + 2 && y >= o.y1 - 2 && y <= o.y2 + 2);
+    const b = this.bare ? null : this.nameAt(x, y);
+    this.over.style.cursor = b ? 'var(--cursor-click)' : '';
     const me = this.state.companies[this.ui?.activeCompany];
     showPortTip(b ? portMarks(this.state, b.id, me) : [], e.clientX, e.clientY);
   }
