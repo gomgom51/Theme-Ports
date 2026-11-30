@@ -41,13 +41,15 @@ export const oppsFull = (state) => openOpps(state) >= OPPS.max;
 
 // ---------- Appels d'offres ----------
 export const TENDER = {
-  chance: 0.09,          // par jour : chance qu'une ville lance un appel d'offres (≈ un tous les 11 jours)
+  // Moitié moins d'opportunités, deux fois plus longues (choix du propriétaire, 2026-12-01 : « on est bombardés ») :
+  // 0.09 et 24–42 jours avant.
+  chance: 0.045,         // par jour : chance qu'une ville lance un appel d'offres (≈ un tous les 22 jours)
   max: 3,                // appels d'offres ouverts en même temps, au plus (sans compter ceux d'un événement)
   // Prime offerte au-dessus du prix de vente du port, proportionnelle à l'écart de prix naturel de la
   // marchandise (GOODS.spread) : une prime uniforme rendait les biens chers (machines, manufacturés)
   // bien trop lucratifs pour les petits cargos, au détriment du vrac.
   premium: [0.6, 1.2], premiumMin: 1.04, premiumMax: 1.3,
-  days: [24, 42],        // durée
+  days: [42, 70],        // durée (6 à 10 semaines)
   lots: [0.8, 2.0],      // quantité demandée, en lots typiques de la marchandise…
   minQty: 3000, maxQty: 150000, // … entre ces bornes (une course entre quelques navires, pas un puits sans fond)
 };
@@ -155,10 +157,10 @@ function announceTender(state, t, notes) {
 // naturel de la marchandise (même leçon que pour les appels d'offres : un pourcentage uniforme ferait la
 // fortune des petits cargos sur les biens chers), et la revente reste au cours (le négoce garde son risque).
 export const LOT = {
-  chance: 0.08,          // par jour : chance qu'un port mette un lot en vente
+  chance: 0.04,          // par jour : chance qu'un port mette un lot en vente (≈ un tous les 25 jours ; 0.08 avant)
   max: 3,                // lots ouverts en même temps, au plus
   discount: [0.6, 1.0], discountMin: 0.8, discountMax: 0.94, // prix = cours × (1 − écart × U), entre −20 % et −6 %
-  days: [10, 18],        // durée (un lot soldé n'attend pas)
+  days: [21, 35],        // durée (3 à 5 semaines ; 10–18 jours avant)
   lots: [0.15, 0.4],     // quantité, en lots typiques de la marchandise…
   minQty: 1000, maxQty: 8000, // … entre ces bornes : ce qu'un négociant a en trop, pas une cargaison de vraquier
   trust: 1,              // confiance gagnée au premier achat d'une compagnie dans ce lot (base, comme les autres gains)
@@ -256,10 +258,10 @@ export function takeLot(state, ship, share) {
 // la sanction sont dits avant l'achat et avant la vente (règle n° 1). Jamais de financement, jamais acheté ni
 // vendu par l'ordinateur ou par un capitaine sous ordres (le navire appelle).
 export const DUBIOUS = {
-  chance: 0.025,         // par jour : chance qu'un lot louche paraisse dans un port louche
+  chance: 0.0125,        // par jour : chance qu'un lot louche paraisse dans un port louche (≈ un tous les 80 jours ; 0.025 avant)
   max: 1,                // ouverts en même temps, au plus
   discount: [1.2, 2.0], discountMin: 0.6, discountMax: 0.85, // prix = cours × (1 − écart × U), entre −40 % et −15 %
-  days: [6, 12], lots: [0.15, 0.4], minQty: 1000, maxQty: 6000,
+  days: [14, 21], lots: [0.15, 0.4], minQty: 1000, maxQty: 6000, // 2 à 3 semaines (6–12 jours avant)
   papers: 0.12,          // papiers réécrits : 12 % du prix du lot en plus
   check: 0.6,            // risque d'être pris en le vendant hors d'un port louche = check × sévérité de la douane
   fine: 0.5,             // pris : marchandise saisie et amende de la moitié de sa valeur au cours

@@ -60,14 +60,19 @@ The world never has more than `OPPS.max` = 5 opportunities open at once: live te
 skipped), and an event's asks are cut short (only what was created is announced). It replaces "+N" and muting in the
 column (owner's call: the column is the news of the world).
 
+Flow (owner's pick 2026-12-01, "half as many, twice as long": players felt bombarded): about one new card every 9
+days in the world instead of 5 (tenders ≈ 22 days apart, lots ≈ 25, dubious lots ≈ 80, plus the rare auction and
+aid), each open about twice as long, so the column holds as many cards as before but alerts half as often.
+
 ## City tenders (`TENDER`, `tradeDaily`)
 
-- 9 %/day chance of a new one (≤ 3 open; it was 14 % and 4 before bargain lots, owner's call: fewer buying
-  opportunities). Random port, not embargoed, not seasonal; good = one it imports that some non-embargoed port
+- 4.5 %/day chance of a new one, about one every 22 days (≤ 3 open; it was 14 % and 4 before bargain lots, then 9 %;
+  owner's calls: fewer buying opportunities, then on 2026-12-01 "half as many, twice as long" because players felt
+  bombarded). Random port, not embargoed, not seasonal; good = one it imports that some non-embargoed port
   exports; no oil during the refinery crisis.
 - Unit price = sell price × `clamp(1 + spread × U(0.6, 1.2), 1.04, 1.3)` (premium follows each good's
   natural spread — the CLAUDE.md lesson about machines/manufactures).
-- Qty = lot × U(0.8, 2.0), clamp 3 000–150 000 t; duration 24–42 days. Always in the news; the card, its sound
+- Qty = lot × U(0.8, 2.0), clamp 3 000–150 000 t; duration 42–70 days (24–42 before 2026-12-01). Always in the news; the card, its sound
   (`opportunity`: tenders, lots, auction and prospecting leads share one sound, not the bell; `sons/opportunite.mp3`,
   a sheet of paper sliding onto the desk, 0.5 s and very light (-24 LUFS, owner's pick 2026-12-01: the cello made a
   mish-mash with the bells and horns), made by `tools/sounds/office.py`; the bell if that file is missing) and rivals' commitment toasts only reach a company with a ship that can carry the good into that port
@@ -96,7 +101,7 @@ column (owner's call: the column is the news of the world).
 The reverse of a tender, at lower stakes (owner's design): a trading company of an exporting port sells off a small
 lot below market. A godsend for a small ship, of little interest to a big one (owner's call). Easier than a tender (no
 source to find, every importer is an outlet).
-- 8 %/day chance of a new one (≤ 3 open). Random port, not embargoed, not seasonal; good = one it exports
+- 4 %/day chance of a new one, about one every 25 days (≤ 3 open; 8 % before 2026-12-01). Random port, not embargoed, not seasonal; good = one it exports
   (weighted by export intensity), never crude or LNG (`LOT.never`); no oil during the refinery crisis.
 - Seller and story: a trading house named after the city in the flag's language (`traderNameFor`, `TRADER_STYLES` in
   `data/names.js`: « Négoce Marseille », « Santos Mercantil »…; every possible name, `ALL_TRADER_NAMES`, is known from
@@ -107,7 +112,7 @@ source to find, every importer is an outlet).
 - Unit price = buy price × `clamp(1 − spread × U(0.6, 1.0), 0.80, 0.94)`, following each good's natural spread like
   tenders. Resale is at market price elsewhere (trading keeps its risk), and at no more than the lot price in the
   lot's own port (buy-back above).
-- Qty = lot × U(0.15, 0.4) rounded to 500 t, clamp 1 000–8 000 t; duration 10–18 days. Always in the news; card, opportunity sound
+- Qty = lot × U(0.15, 0.4) rounded to 500 t, clamp 1 000–8 000 t; duration 21–35 days (10–18 before 2026-12-01). Always in the news; card, opportunity sound
   and rivals' toasts only for a company with a ship that can load it there (`lotServable`, `ui/opps.js`).
 - **First come, first served**: purchases reduce `left` (`takeLot`). A ship whose player ticked "Acheter le lot
   soldé à l'arrivée" on the Set sail tab (`ship.lotBuy`, `setLotBuy`) **commits** at departure (`commitLot` in
@@ -124,9 +129,9 @@ source to find, every importer is an outlet).
 
 In a shady port (`SHADY_PORTS`, Marseille included), the local gang sells off a small lot with no papers, well below
 market (`dubiousStory`: a seized cargo, a damaged warehouse, goods diverted at sea, "fallen off a lorry").
-- 2.5 %/day, one open at a time, within `OPPS`; never in the news (discreet), a `dubious` note and card only for a
+- 1.25 %/day (about one every 80 days; 2.5 % before 2026-12-01), one open at a time, within `OPPS`; never in the news (discreet), a `dubious` note and card only for a
   company with a ship that can load it there. Price = market × `clamp(1 − spread × U(1.2, 2.0), 0.6, 0.85)`;
-  qty = lot × U(0.15, 0.4), 1 000–6 000 t; 6–12 days. Kept in `state.dubiousLots`, never in `lotAt`, `buyableStock`,
+  qty = lot × U(0.15, 0.4), 1 000–6 000 t; 14–21 days (6–12 before 2026-12-01). Kept in `state.dubiousLots`, never in `lotAt`, `buyableStock`,
   the AI or a captain's choices.
 - Bought on the ship sheet's Trade tab (`buyDubious`), in cash, empty holds, `min(dwt, left)`, two ways:
   **as is** (`cargo.dubious = 'raw'`): only sells in a shady port (`dubiousSellable`; sell button hidden elsewhere,
