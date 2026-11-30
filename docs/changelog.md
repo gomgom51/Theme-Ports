@@ -28,10 +28,12 @@ included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their 
   "Totalement réglo !", with the risk on hover, a departure line and an important notification while sailing to an
   enforcing port. New trade with an embargoed country makes the papers fall off. Regular lines call you when the risk
   appears; shadow rivals buy papers too.
-- **Port statuses underlined on the map:** frozen, embargo, hostile gang, dock strike and spill ban each draw a thin
-  coloured bar with its own pattern under the city's name (colour-blind safe), stacked when a port has several.
-  Hovering the name or dot shows key words only ("Grève des dockers · jusqu'au 2 mars"). This replaces the ❄, ⚠ and
-  ☣ glyphs, the "grève" pill and the ⚖ before embargoed names; a port with a status always keeps its name on the map.
+- **Port statuses underlined on the map:** frozen (blue), embargo (red), fragile coast (green), hostile gang (black),
+  dock strike (mustard) and spill ban (slate grey) each draw a thin solid line under the city's flag and name, stacked
+  when a port has several. Hovering the name or dot shows each status's marker and name (snowflake, scales, coral,
+  fedora, picket sign, oiled seagull); the details stay on the port's page, which now also lists ice and a gang
+  grudge. This replaces the ❄, ⚠ and ☣ glyphs, the "grève" pill and the ⚖ before embargoed names; a port with a status
+  always keeps its name on the map.
 - **Oiled seagull 🐦** in the icon set, for the spill ban in the port card and the important notifications.
 
 ## v0.018 (bundle 18)
