@@ -14,13 +14,13 @@ import { quoteSellAt, tenderRoom, tenderSeen, lenderTerms, FINANCE, financedShar
 import { weatherAt } from '../sim/events.js';
 import { pointAlong } from '../sim/routing.js';
 import { CANAL_NAMES } from '../sim/context.js';
-import { h, money, tonnes, num, num1, pct, pctOf, date, duration, days, bar, confirmBox, promptBox, dialog, searchBox } from './dom.js';
+import { h, money, tonnes, num, num1, pct, pctOf, date, duration, days, bar, confirmBox, promptBox, dialog, searchBox, fold } from './dom.js';
 import { artForShip } from './shipart.js';
 import { SHIP_ART } from './shipshapes.js';
 import { shipStats, radarEl } from './radar.js';
 import { flagEl } from './flags.js';
 import { watersLabel } from './waters.js';
-import { clientLine, riskLine } from './payment.js';
+import { clientLine, riskLine, riskSummary } from './payment.js';
 import { gaugeInfo, tankEl, animateTank, hullBarEl, fuelCaption, hullCaption, hullTitle, fuelTitle, fuelForLeg, qtyText } from './gauge.js';
 import { riskLines, crewInfo, isStrict, hullLine, certLine, fragileLine } from './risk.js';
 import { shadyLines, offersSection, papersCard, maybeProposeParcel, embargoStamp, riskWords } from './shady.js';
@@ -66,7 +66,7 @@ import { gradeEl } from './grade.js';
 import { CREW_LEVELS } from '../data/ships.js';
 import { payCut } from '../sim/plots.js';
 import { inspectionThreshold } from '../sim/incidents.js';
-import { onOrders } from '../sim/orders.js';
+import { onOrders, canLine, canCaptain, lineWhy, captainWhy } from '../sim/orders.js';
 import * as O from '../sim/orders.js';
 import { ordersRow, ordersTab, lineTick, lineWanted, startLine, takeBackFlow } from './orders.js';
 import { shipDwt, underWarranty, techKnots, techBurn, isElectric, tankOf, canCharge, rangeDays } from '../sim/tech.js';
@@ -148,15 +148,11 @@ function shipDetails(state, ship) {
   const T = SHIP_TYPES[ship.type];
   const company = state.companies[ship.owner];
   const age = eco.ageYears(state, ship);
+  // Revue débutants (2026-11-30) : les atouts et défauts en vue ; le radar et les chiffres repliés.
   return h('div.ship-sheet', [
-    h('div.ship-sheet-top', [
-      radarEl(shipStats(ship.type, { condition: ship.condition, age }), { color: company.color, size: 220 }),
-      h('div.ship-sheet-side', [
-        h('div.ship-caption', [h('b', T.name), ` · ${SHIP_ART[ship.type].L} m · ${tonnes(shipDwt(ship))} · ${num1(T.speed + techKnots(ship))} nœuds`]),
-        rolesEl(ship.type, { ship, age }),
-      ]),
-    ]),
-    h('div.ship-stats', [
+    h('div.ship-caption', [h('b', T.name), ` · ${SHIP_ART[ship.type].L} m · ${tonnes(shipDwt(ship))} · ${num1(T.speed + techKnots(ship))} nœuds`]),
+    rolesEl(ship.type, { ship, age }),
+    fold('fiche-carac', 'Caractéristiques', h('div.ship-sheet-top', [radarEl(shipStats(ship.type, { condition: ship.condition, age }), { color: company.color, size: 220 }), h('div.ship-sheet-side', h('div.ship-stats', [
       stat('Cargaison', ship.cargo ? [`${GOODS[ship.cargo.good].icon} ${tonnes(ship.cargo.qty)}`, ship.cargo.damage > 0.005 ? ' · ' : null, ship.cargo.damage > 0.005 ? h('span', `avariée ${pct(ship.cargo.damage * 100)}`) : null] : 'Cales vides'),
       stat('Capacité', tonnes(shipDwt(ship))),
       stat('Âge', `${num1(age)} ans`, h('div.stat-sub', { title: 'Visite du chantier : tous les cinq ans, dans un port à chantier (onglet Escale).' }, refitDue(ship) ? `refonte le ${date(ship.surveyDue, true)}` : `visite le ${date(ship.surveyDue, true)}`)),
@@ -165,7 +161,7 @@ function shipDetails(state, ship) {
       stat('Valeur', money(eco.shipValue(state, ship))),
       stat('Équipage', crewInfo(ship).short, ship.captainName ? h('div.stat-sub', { 'data-no-tr': '' }, `🧑‍✈️ ${ship.captainName}`) : null),
       stat('Équipement', (ship.equipment || []).length ? (ship.equipment || []).filter((id) => !equipOff(ship, id)).map((id) => EQUIPMENT[id].icon).join(' ') || 'coupé' : 'aucun'),
-    ]),
+    ]))])),
   ]);
 }
 
@@ -213,7 +209,6 @@ export function shipPanel(app, id, tab) {
         ])]),
       ]),
     ]),
-    h('p.status-line', [STATUS_ICON[ship.status] + ' ', shipStatusText(state, ctx, ship)]),
     mine ? ordersRow(app, ship) : null, // ordres permanents : joueur à la barre, ligne régulière, capitaine à la barre ; la cargaison au bout
     shipRoute(state, ctx, ship), // destination et dates bien en vue
     mine ? portServicesLink(app, ship) : null, // services du port (la Mafia, l'informateur) : un clic mène à la fiche du port
@@ -224,9 +219,11 @@ export function shipPanel(app, id, tab) {
       ship.iced && ship.status !== 'sea' ? h('div.risk-line.warn-text', { title: `Pris par les glaces à ${portName(ship.port)} (${forecastText(state, ship.port, ship)}) : pour partir avant, un brise-glace coûte ${money(escortFee(ship))}${iceClass(ship) ? ' (classe glace)' : ''}. Sinon, le désarmer pour l'hiver réduit les frais.` }, `🧊 Pris par les glaces · brise-glace ${money(escortFee(ship))}`) : null]) : null,
   ]);
 
+  // Où il est et ce qu'il fait : à côté du nom, en haut de chaque onglet (choix du propriétaire, 2026-11-30).
+  const titleStamp = h('span.title-extras', [h('span.status-line.status-pill', [STATUS_ICON[ship.status] + ' ', shipStatusText(state, ctx, ship)]), embargoStamp(state, ship)]);
   if (!mine) {
     return {
-      title: ship.name, subtitle: `${T.name} — ${company.name}`, color: company.color,
+      title: ship.name, titleStamp, subtitle: `${T.name} — ${company.name}`, color: company.color,
       body: h('div', [header, shipDetails(state, ship), h('p.muted', 'Ce navire appartient à une autre compagnie.')]),
     };
   }
@@ -260,7 +257,7 @@ export function shipPanel(app, id, tab) {
 
   return {
     title: ship.name,
-    titleStamp: embargoStamp(state, ship), // navire marqué par un embargo : tampon à côté du nom
+    titleStamp, // l'état du navire, et le tampon d'un navire marqué par un embargo
     subtitle: `${T.name} — ${company.name}`,
     color: company.color,
     badge: [company.logo, company.color],
@@ -280,8 +277,10 @@ export function shipPanel(app, id, tab) {
 
 // ---------- Contrats ----------
 // Contrats du port, puis propositions discrètes s'il y en a.
+// Revue débutants (2026-11-30) : d'abord les contrats que ce navire peut prendre, puis le démarchage, puis
+// les autres, repliés avec leur raison (ouverts quand aucun ne convient : on voit pourquoi).
 function contractsTab(app, ship) {
-  return h('div', [oilCrisisLine(app, ship), papersCard(app, ship), briscardCard(app, ship), prospectCard(app, ship), contractsBase(app, ship), offersSection(app, ship)]);
+  return h('div', [oilCrisisLine(app, ship), papersCard(app, ship), briscardCard(app, ship), ...contractsBase(app, ship), offersSection(app, ship)]);
 }
 // Crise mondiale du raffinage : dite là où elle se voit (règle n° 1).
 function oilCrisisLine(app, ship) {
@@ -327,10 +326,10 @@ function contractsBase(app, ship) {
   const { state, ctx } = app;
   const T = SHIP_TYPES[ship.type];
   const fam = familyBlocked(state, state.companies[ship.owner], ship.port);
-  if (fam) return h('p.warn-text', { title: `${portName(ship.port)} est le port familial de ${fam.name} : vous êtes son plus grand concurrent, vous n'y trouvez aucun contrat (ni démarchage). Visez un autre port.` }, `♥ Port familial de ${fam.name} : aucun contrat pour vous ici.`);
+  if (fam) return [h('p.warn-text', { title: `${portName(ship.port)} est le port familial de ${fam.name} : vous êtes son plus grand concurrent, vous n'y trouvez aucun contrat (ni démarchage). Visez un autre port.` }, `♥ Port familial de ${fam.name} : aucun contrat pour vous ici.`)];
   const list = state.contracts.filter((c) => c.from === ship.port && c.takenBy === null);
-  if (ship.cargo) return h('p.muted', 'Les cales ne sont pas vides : vendez ou livrez la cargaison actuelle avant de prendre un contrat.');
-  if (!list.length) return h('p.muted', `Aucun contrat au départ de ${portName(ship.port)} pour le moment. De nouvelles offres arrivent chaque jour.`);
+  if (ship.cargo) return [h('p.muted', 'Les cales ne sont pas vides : vendez ou livrez la cargaison actuelle avant de prendre un contrat.')];
+  if (!list.length) return [h('p.muted', `Aucun contrat au départ de ${portName(ship.port)} pour le moment. De nouvelles offres arrivent chaque jour.`), prospectCard(app, ship)];
   const rows = list.map((c) => {
     const why = act.checkContract(state, ctx, ship, c);
     let est = null;
@@ -342,47 +341,64 @@ function contractsBase(app, ship) {
     const lateRisk = est && !est.why && state.t + est.totalDays * 24 > c.deadline;
     return { c, why: why || est?.why, est, profit, perDay: profit != null ? profit / Math.max(1, est.totalDays) : -Infinity, lateRisk };
   }).sort((a, b) => (!!a.why - !!b.why) || b.perDay - a.perDay);
+  const ok = rows.filter((r) => !r.why), out = rows.filter((r) => r.why);
+  const card = (r) => contractCard(app, ship, r);
+  return [
+    ok.length ? h('div.list', ok.map(card)) : h('p.muted', `Aucun contrat à la portée du ${ship.name} ici : les raisons sont dans la liste plus bas.`),
+    prospectCard(app, ship),
+    out.length ? fold(`contrats-hors-${ship.id}`, `Hors de portée de ce navire (${out.length})`, h('div.list', out.map(card)), { open: !ok.length }) : null,
+  ];
+}
 
-  return h('div.list', rows.map(({ c, why, est, profit, perDay, lateRisk }) => {
-    const G = GOODS[c.good];
-    const daysLeft = (c.deadline - state.t) / 24;
-    // Survol : la route du contrat se dessine sur la carte.
-    const routeOf = () => { if (est?.route) return est.route; const p = act.planVoyage(state, ctx, ship, c.to, T.speed); return p.route || null; };
-    const company = state.companies[ship.owner];
-    const reserved = c.reservedFor === ship.owner && c.reservedUntil > state.t;
-    const blink = c.golden ? goldenFirstSight(app, ship, c) : null;
-    return h('div.card.contract', { class: (why ? 'disabled ' : '') + (c.golden ? 'golden' : '') + (blink ? ' blink' : ''), style: blink, onmouseenter: () => app.hoverRoute(routeOf()), onmouseleave: () => app.hoverRoute(null) }, [
-      h('div.card-main', [
-        h('div.card-title', [h('span.good-icon', G.icon), `${G.name} — ${tonnes(c.qty)}`, c.golden ? h('span.tag.gold', { title: `Rare : un chargeur pressé paie bien plus que d'habitude. L'offre expire le ${date(c.expires, true)}.` }, '★ affaire en or') : null, c.express ? h('span.tag.warn', { title: `Express : navire de ${num1(c.minSpeed)} nœuds au moins, livraison avant le ${date(c.deadline, true)}, sans marge (prise tard, il faudra forcer l'allure).` }, '⏰ express') : null, c.urgent ? h('span.tag.warn', 'urgent') : null, c.regional ? h('span.tag', 'cabotage') : null, c.future ? h('span.tag.good', { title: `Contrat d'avenir : réservé aux navires neufs de ${c.minGen} ou plus récents. Fret mieux payé ; livré à l'heure, il relève la confiance des chargeurs.` }, `avenir ${c.minGen}`) : null, c.minSpeed ? h('span.tag', `≥ ${num1(c.minSpeed)} nœuds`) : null, G.perishable ? h('span.tag.warn', { title: 'Chaque jour de retard en gâte 4 %.' }, 'périssable') : null, c.embargo ? h('span.tag.warn', { title: 'Pays sous embargo : fret bien payé, mais le navire sera marqué un an (amendes possibles dans les pays qui appliquent les sanctions).' }, '⚖ embargo') : null, (G.pollution || 0) >= 0.2 ? h('span.tag.warn', { title: 'En cas de naufrage ou d\'échouement, risque de marée noire (coût de nettoyage, couvert par l\'assurance si le navire est en état).' }, '☣ polluant') : null, c.minRep >= 40 ? h('span.tag', { title: `Le chargeur exige une confiance de ${c.minRep}.` }, 'contrat premium') : null, imageTag(company, c.client), winterTag(company, c), OIL_GOODS.includes(c.good) ? h('span.tag.warn', { title: 'Pétrole : chaque départ chargé coûte un peu de vertu (l\'image d\'un transporteur de pétrole).' }, '💚 vertu −') : null, USEFUL_GOODS.includes(c.good) || (c.golden && isCleanGood(c.good)) ? h('span.tag.good', { title: c.golden && isCleanGood(c.good) ? 'Affaire en or sur une marchandise ni fossile ni polluante : livrée à l\'heure, elle rapporte aussi de la vertu.' : 'Marchandise utile (céréales, café et cacao, fruits et viandes, bois, vaccins) : livrée à l\'heure, elle rapporte aussi un peu de vertu.' }, '💚 vertu') : null, greenTag(company, c), reserved ? h('span.tag.good', { title: reservedTip(c) }, 'réservé pour vous') : null, c.ice ? h('span.tag.warn', { title: 'Fin de saison : livrable seulement par un navire de classe glace (fret mieux payé).' }, '🧊 classe glace') : null, c.charity ? h('span.tag.good', { title: 'Aide d\'urgence : payée à prix coûtant partiel (vous perdrez de l\'argent), mais elle rend de la vertu.' }, '❤ aide d\'urgence') : null, hostileTag(state, ship.owner, c.to), ...attackTags(state, ship.owner, c)]),
-        routeChip(c.to, { eta: est && !est.why ? state.t + est.totalDays * 24 : null, estimate: true, deadline: c.deadline, late: lateRisk }),
-        h('div.card-sub.muted', `${num(c.nm)} milles · délai ${days(daysLeft)}`),
-        ...(isSeasonal(c.to) || est?.canals?.includes('nsr') ? iceLines(state, ship, c.to, est && !est.why ? est : null) : []),
-        c.client ? h('div.card-sub', ['Chargeur : ', clientLine(state, company, c.client)]) : null,
-        c.charity ? h('div.card-sub', [`❤ ${c.charity.name} : aide d'urgence, payée à prix coûtant partiel. Réputation +${c.charity.rep} si elle arrive à l'heure.`, repCap(company) < 100 ? ` Plafond de votre réputation : ${repCap(company)}.` : null]) : null,
-        c.client ? riskLine(state, company, c.client, c.pay) : null,
-        hullLine(ship, c.to),
-        certLine(ship, c.to),
-        fragileLine(c),
-        why ? h('div.card-why', why) : h('div.card-sub', [
-          `Voyage ≈ ${days(est.totalDays)} · coûts ≈ ${money(est.cost)} · `,
-          h('b', { class: profit >= 0 ? 'pos' : 'neg' }, `bénéfice ${money(profit, true)}`),
-          ` (${money(perDay)}/j)`,
-          lateRisk ? h('span.tag.bad', 'retard probable') : null,
-        ]),
+// Un contrat du port : marchandise, route, chargeur, estimation, et le bouton (ou la raison qui l'empêche).
+function contractCard(app, ship, { c, why, est, profit, perDay, lateRisk }) {
+  const { state, ctx } = app;
+  const T = SHIP_TYPES[ship.type];
+  const G = GOODS[c.good];
+  const daysLeft = (c.deadline - state.t) / 24;
+  // Survol : la route du contrat se dessine sur la carte.
+  const routeOf = () => { if (est?.route) return est.route; const p = act.planVoyage(state, ctx, ship, c.to, T.speed); return p.route || null; };
+  const company = state.companies[ship.owner];
+  const reserved = c.reservedFor === ship.owner && c.reservedUntil > state.t;
+  const blink = c.golden ? goldenFirstSight(app, ship, c) : null;
+  return h('div.card.contract', { class: (why ? 'disabled ' : '') + (c.golden ? 'golden' : '') + (blink ? ' blink' : ''), style: blink, onmouseenter: () => app.hoverRoute(routeOf()), onmouseleave: () => app.hoverRoute(null) }, [
+    h('div.card-main', [
+      h('div.card-title', [h('span.good-icon', G.icon), `${G.name} — ${tonnes(c.qty)}`, c.golden ? h('span.tag.gold', { title: `Rare : un chargeur pressé paie bien plus que d'habitude. L'offre expire le ${date(c.expires, true)}.` }, '★ affaire en or') : null, c.express ? h('span.tag.warn', { title: `Express : navire de ${num1(c.minSpeed)} nœuds au moins, livraison avant le ${date(c.deadline, true)}, sans marge (prise tard, il faudra forcer l'allure).` }, '⏰ express') : null, c.urgent ? h('span.tag.warn', 'urgent') : null, c.future ? h('span.tag.good', { title: `Contrat d'avenir : réservé aux navires neufs de ${c.minGen} ou plus récents. Fret mieux payé ; livré à l'heure, il relève la confiance des chargeurs.` }, `avenir ${c.minGen}`) : null, c.minSpeed ? h('span.tag', `≥ ${num1(c.minSpeed)} nœuds`) : null, G.perishable ? h('span.tag.warn', { title: 'Chaque jour de retard en gâte 4 %.' }, 'périssable') : null, c.embargo ? h('span.tag.warn', { title: 'Pays sous embargo : fret bien payé, mais le navire sera marqué un an (amendes possibles dans les pays qui appliquent les sanctions).' }, '⚖ embargo') : null, (G.pollution || 0) >= 0.2 ? h('span.tag.warn', { title: 'En cas de naufrage ou d\'échouement, risque de marée noire (coût de nettoyage, couvert par l\'assurance si le navire est en état).' }, '☣ polluant') : null, why && c.minRep > (company.confidence ?? 0) ? h('span.tag', { title: `Le chargeur exige une confiance de ${c.minRep}.` }, 'contrat premium') : null, virtueTag(company, c), winterTag(company, c), greenTag(company, c), reserved ? h('span.tag.good', { title: reservedTip(c) }, 'réservé pour vous') : null, c.ice ? h('span.tag.warn', { title: 'Fin de saison : livrable seulement par un navire de classe glace (fret mieux payé).' }, '🧊 classe glace') : null, c.charity ? h('span.tag.good', { title: 'Aide d\'urgence : payée à prix coûtant partiel (vous perdrez de l\'argent), mais elle rend de la vertu.' }, '❤ aide d\'urgence') : null, hostileTag(state, ship.owner, c.to), ...attackTags(state, ship.owner, c)]),
+      routeChip(c.to, { from: c.from, eta: est && !est.why ? state.t + est.totalDays * 24 : null, estimate: true, deadline: c.deadline, late: lateRisk }),
+      h('div.card-sub.muted', `${num(c.nm)} milles · délai ${days(daysLeft)}`),
+      ...(isSeasonal(c.to) || est?.canals?.includes('nsr') ? iceLines(state, ship, c.to, est && !est.why ? est : null) : []),
+      c.client ? h('div.card-sub', { title: riskSummary(state, company, c.client) }, ['Chargeur : ', clientLine(state, company, c.client)]) : null,
+      c.charity ? h('div.card-sub', [`❤ ${c.charity.name} : aide d'urgence, payée à prix coûtant partiel. Réputation +${c.charity.rep} si elle arrive à l'heure.`, repCap(company) < 100 ? ` Plafond de votre réputation : ${repCap(company)}.` : null]) : null,
+      c.client ? riskLine(state, company, c.client, c.pay) : null,
+      hullLine(ship, c.to),
+      certLine(ship, c.to),
+      fragileLine(c),
+      why ? h('div.card-why', why) : h('div.card-sub', [
+        `Voyage ≈ ${days(est.totalDays)} · coûts ≈ ${money(est.cost)} · `,
+        h('b', { class: profit >= 0 ? 'pos' : 'neg' }, `bénéfice ${money(profit, true)}`),
+        ` (${money(perDay)}/j)`,
+        lateRisk ? h('span.tag.bad', 'retard probable') : null,
       ]),
-      h('div.card-side', [
-        h('div.price', money(c.pay * payCut(state, ship.owner, c.from) * imageFactor(company, c.client) * winterPayK(company, c))),
-        why ? null : h('button.btn.primary.small', { 'data-guide': 'accept', onclick: async () => {
-          if (c.embargo && !(await embargoOk(app, ship, isEmbargoed(c.from) ? c.from : c.to, c.pay))) return;
-          const r = app.act(() => act.acceptContract(state, ctx, ship.id, c.id, { speed: T.speed, autoRefuel: true }), { sound: 'crates' });
-          if (r?.ok) {
-            app.toast(`Chargement en cours. Le ${ship.name} partira automatiquement pour ${portName(c.to)} (plein fait si nécessaire).`);
-            await maybeProposeParcel(app, ship, c.to);
-          }
-        } }, 'Accepter'),
-      ]),
-    ]);
-  }));
+    ]),
+    h('div.card-side', [
+      h('div.price', money(c.pay * payCut(state, ship.owner, c.from) * imageFactor(company, c.client) * winterPayK(company, c))),
+      why ? null : h('button.btn.primary.small', { 'data-guide': 'accept', onclick: async () => {
+        if (c.embargo && !(await embargoOk(app, ship, isEmbargoed(c.from) ? c.from : c.to, c.pay))) return;
+        const r = app.act(() => act.acceptContract(state, ctx, ship.id, c.id, { speed: T.speed, autoRefuel: true }), { sound: 'crates' });
+        if (r?.ok) {
+          app.toast(`Chargement en cours. Le ${ship.name} partira automatiquement pour ${portName(c.to)} (plein fait si nécessaire).`);
+          await maybeProposeParcel(app, ship, c.to);
+        }
+      } }, 'Accepter'),
+    ]),
+  ]);
+}
+
+// Filtre du négoce (revue débutants, 2026-11-30, demandé par le propriétaire) : écarter les ports sous embargo des
+// destinations proposées, pour ne pas suivre sans le voir une « meilleure destination » sanctionnée. Pour la séance.
+function embargoFilter(app) {
+  const on = !!app.form.noEmbargo;
+  return h('div.chips', [h('button.chip', { class: on ? 'active' : '', title: 'Les ports des pays sous embargo restent sur la carte : seulement écartés des destinations proposées ici.', onclick: () => { app.form.noEmbargo = !on; app.refresh(); } }, '⚖ Sans ports sous embargo')]);
 }
 
 // ---------- Négoce ----------
@@ -438,6 +454,7 @@ function tradeTab(app, ship) {
     for (const p of PORT_IDS) {
       if (p === here || !eco.portHandles(p, ship.cargo.hold) || !eco.fitsPort(p, ship)) continue;
       if (dub && dub.kind === 'raw' && !SHADY_PORTS.includes(p)) continue; // sans papiers : ports louches seulement
+      if (app.form.noEmbargo && isEmbargoed(p)) continue; // filtre « Sans ports sous embargo »
       const est = tripEstimate(app, ship, p, T.speed);
       if (est.error || !est.nm) continue;
       const fq = quoteSellAt(state, p, ship.cargo.good, sound, est.totalDays, ship.id);
@@ -449,6 +466,7 @@ function tradeTab(app, ship) {
     }
     outlets.sort((a, b) => b.net - a.net);
     box.append(h('h3', 'Meilleurs débouchés (après frais de voyage, au cours attendu à l\'arrivée)'));
+    box.append(embargoFilter(app));
     box.append(h('div.list.compact', outlets.slice(0, 6).map((o) => h('div.row', { onmouseenter: () => app.hoverRoute(o.est.route || null), onmouseleave: () => app.hoverRoute(null) }, [
       h('span.grow', [portName(o.p), isEmbargoed(o.p) ? [' ', EMBARGO_TAG()] : null, o.tender ? [' ', h('span.tag.good', { title: `Appel d'offres : ${tonnes(o.tender)} payées au prix promis.` }, '📣')] : null].flat().filter(Boolean)),
       h('span.muted', `${money(o.unit)}/t · ${days(o.est.totalDays)}`),
@@ -471,6 +489,7 @@ function tradeTab(app, ship) {
     return box;
   }
   box.append(h('p.hint', { title: 'Achetez une cargaison ici et revendez-la plus cher ailleurs. Les estimations tiennent compte des prix qui retombent pendant le voyage, mais le cours peut encore bouger : c\'est le risque, et la chance, du négoce. Les appels d\'offres des villes (📣) paient un prix fixé d\'avance au premier arrivé ; un lot soldé (💰) se vend sous le cours, au premier arrivé aussi. Pas assez de trésorerie ? Les négociants ou les acheteurs avancent une part de la cargaison.' }, 'Achetez ici, revendez plus cher ailleurs : le cours peut encore bouger. 📣 prix fixé, 💰 sous le cours, prêts possibles.'));
+  box.append(embargoFilter(app));
   for (const g of goods) {
     const G = GOODS[g];
     const hold = eco.holdFor(ship.type, g);
@@ -483,6 +502,7 @@ function tradeTab(app, ship) {
     const dests = [];
     for (const p of PORT_IDS) {
       if (p === here || !(PORTS[p].imp[g] > 0) || !eco.fitsPort(p, ship) || !eco.portHandles(p, hold)) continue;
+      if (app.form.noEmbargo && isEmbargoed(p)) continue; // filtre « Sans ports sous embargo »
       const qty = Math.max(100, full);
       const est = tripEstimate(app, ship, p, T.speed, qty, hold);
       if (est.error || !est.nm) continue;
@@ -787,12 +807,16 @@ function crewSkillsTab(app, ship) {
   const box = h('div');
   const xp = ship.xp || 0, next = crew.nextStep(ship), free = crew.pointsFree(ship);
   const prev = [0, ...crew.XP_STEPS].filter((x) => x <= xp).pop();
+  // Le niveau d'équipage (embauche) vit ici avec les spécialités (revue débutants, 2026-11-30 : il était sous Escale).
+  box.append(...crewLevelsSection(app, ship));
+  box.append(h('h3', 'Spécialités'));
   box.append(h('p.hint', [
     ship.crew ? `L'équipage apprend en mer, d'autant plus vite qu'il est expérimenté (${CREW_LEVELS[ship.crew].name}). ` : 'L\'équipage apprend en mer. ',
     seaLearnK(state.companies[ship.owner]) > 1 ? `Nation de marins : vos équipages apprennent ${Math.round((seaLearnK(state.companies[ship.owner]) - 1) * 100)} % plus vite. ` : '',
-    `À chaque palier, choisissez une spécialité : ${crew.MAX_RANK} niveaux au plus par spécialité, ${crew.XP_STEPS.length} points en tout. L'équipage reste avec le navire (on change son niveau au port, onglet Escale).`,
+    `À chaque palier, choisissez une spécialité : ${crew.MAX_RANK} niveaux au plus par spécialité, ${crew.XP_STEPS.length} points en tout. L'équipage reste avec le navire.`,
   ]));
-  box.append(captainCard(app, ship));
+  const cap = captainCard(app, ship);
+  if (cap) box.append(cap); // pas encore de premier point : pas de carte (et surtout pas le mot « null »)
   box.append(h('div.xp-line', [
     h('span', next ? `${Math.floor(xp)} jours de mer · prochain point à ${next} jours` : `${Math.floor(xp)} jours de mer · tous les points sont gagnés`),
     bar(next ? (xp - prev) / (next - prev) : 1, { good: 0, warn: 0 }),
@@ -806,12 +830,58 @@ function crewSkillsTab(app, ship) {
         h('div.card-sub', S.text),
       ]),
       h('div.card-side', free && r < crew.MAX_RANK ? [h('button.btn.small.primary', { onclick: () => {
+        const was = automationOpen(ship);
         const res = app.act(() => crew.train(state, ship.id, id));
         if (res?.promoted) app.toast(`🧔 L'équipage du ${ship.name} devient vieux briscards : 4e niveau d'équipage, sans hausse de salaire.`, { kind: 'money', timeout: 6000 });
+        announceAutomation(app, ship, was);
       } }, 'Former')] : []),
     ]);
   })));
+  box.append(automationLine(ship));
   return box;
+}
+
+// Ordres permanents : ce qu'il faut pour les gagner, dit ici ; leurs puces n'apparaissent en haut de la fiche
+// qu'une fois gagnées, et le joueur en est prévenu (« l'automatisation se mérite »).
+const automationOpen = (ship) => ({ line: canLine(ship), captain: canCaptain(ship) });
+function announceAutomation(app, ship, was) {
+  const now = automationOpen(ship);
+  if (now.line && !was.line) app.toast(`↻ Ligne régulière débloquée pour le ${ship.name} : elle apparaît dans la rangée Ordres, en haut de sa fiche.`, { kind: 'money', timeout: 8000 });
+  if (now.captain && !was.captain) app.toast(`🧭 Capitaine à la barre débloqué pour le ${ship.name} : il apparaît dans la rangée Ordres, en haut de sa fiche.`, { kind: 'money', timeout: 8000 });
+}
+function automationLine(ship) {
+  return h('div.risk-box.compact', [
+    h('div.risk-line', [h('b', '↻ Ligne régulière : '), canLine(ship) ? 'débloquée (rangée Ordres, en haut de la fiche).' : lineWhy(ship)]),
+    h('div.risk-line', [h('b', '🧭 Capitaine à la barre : '), canCaptain(ship) ? 'débloqué (rangée Ordres, en haut de la fiche).' : captainWhy(ship)]),
+  ]);
+}
+
+// Niveau d'équipage : plus cher, mais moins d'incidents et une meilleure lecture des dangers. Se change au port.
+function crewLevelsSection(app, ship) {
+  const { state } = app;
+  const T = SHIP_TYPES[ship.type];
+  const company = state.companies[ship.owner];
+  const inPort = ship.status === 'port' || ship.status === 'laidup';
+  return [h('h3', 'Équipage'), inPort ? null : h('p.hint', 'Le niveau d\'équipage se change au port.'), h('div.list', CREW_LEVELS.map((L, lv) => {
+    const cur = (ship.crew || 0) === lv;
+    const wage = eco.crewDayCost(T, company.flag, lv);
+    const fee = act.crewChangeFee(state, ship, lv);
+    // 4e niveau : on ne l'engage pas, la spécialité Vieux briscards au niveau 3 le débloque (montré d'avance).
+    const locked = L.unlock && !crew.briscardsUnlocked(ship);
+    return h('div.card', { class: cur ? 'owned' : locked ? 'locked' : '' }, [crewPic(L.icon),
+      h('div.card-main', [
+        h('div.card-title', [L.name, cur ? h('span.tag.good', 'à bord') : null, locked ? h('span.tag', '🔒 spécialité') : null]),
+        h('div.card-sub', L.blurb),
+        h('div.card-sub.muted', [h('span', `${money(wage)}/jour · incidents ${lv ? `−${Math.round((1 - L.safety) * 100)} %` : 'normaux'}`), L.fight ? ' · ' : null, L.fight ? h('span', `défense +${num1(L.fight)}`) : null]),
+        locked ? h('div.card-why', 'Débloqué quand la spécialité Vieux briscards atteint le niveau 3 (plus bas) : sans prime d\'embauche, au salaire de base.') : null,
+      ]),
+      h('div.card-side', cur || locked || !inPort ? [] : [h('button.btn.small', { onclick: () => {
+        const was = automationOpen(ship);
+        app.act(() => act.setCrew(state, ship.id, lv));
+        announceAutomation(app, ship, was);
+      } }, fee ? `Engager · ${money(fee)}` : 'Engager')]),
+    ]);
+  }))].filter(Boolean);
 }
 
 // ---------- Escale ----------
@@ -894,25 +964,6 @@ function portCallTab(app, ship) {
   box.append(h('p.hint', { title: `Seuils à retenir : sous ${insp} %, les ports exigeants peuvent retenir le navire ; sous 40 %, l'assurance ne le couvre plus ; sous 50 %, il ralentit ; sous 22 %, une tempête de force 10 ou plus peut le couler ; et à tout état, un incident grave peut l'envoyer par le fond, d'autant plus souvent que la coque est usée.` },
     `Seuils : ${insp} % inspections · 50 % vitesse · 40 % assurance · 22 % tempêtes`));
 
-  // Équipage : plus cher, mais moins d'incidents et une meilleure lecture des dangers.
-  box.append(h('h3', 'Équipage'));
-  box.append(h('div.list', CREW_LEVELS.map((L, lv) => {
-    const cur = (ship.crew || 0) === lv;
-    const wage = eco.crewDayCost(T, company.flag, lv);
-    const fee = act.crewChangeFee(state, ship, lv);
-    // 4e niveau : on ne l'engage pas, la spécialité Vieux briscards au niveau 3 le débloque (montré d'avance).
-    const locked = L.unlock && !crew.briscardsUnlocked(ship);
-    return h('div.card', { class: cur ? 'owned' : locked ? 'locked' : '' }, [crewPic(L.icon),
-      h('div.card-main', [
-        h('div.card-title', [L.name, cur ? h('span.tag.good', 'à bord') : null, locked ? h('span.tag', '🔒 spécialité') : null]),
-        h('div.card-sub', L.blurb),
-        h('div.card-sub.muted', [h('span', `${money(wage)}/jour · incidents ${lv ? `−${Math.round((1 - L.safety) * 100)} %` : 'normaux'}`), L.fight ? ' · ' : null, L.fight ? h('span', `défense +${num1(L.fight)}`) : null]),
-        locked ? h('div.card-why', 'Débloqué quand la spécialité Vieux briscards atteint le niveau 3 (onglet Équipage) : sans prime d\'embauche, au salaire de base.') : null,
-      ]),
-      h('div.card-side', cur || locked ? [] : [h('button.btn.small', { onclick: () => app.act(() => act.setCrew(state, ship.id, lv)) }, fee ? `Engager · ${money(fee)}` : 'Engager')]),
-    ]);
-  })));
-
   // Équipement : installé au chantier, il réduit certains risques ou défend le navire.
   box.append(h('h3', 'Équipement'));
   box.append(h('p.hint', `Défense contre un abordage : ${num1(defence(ship))} point${defence(ship) >= 2 ? 's' : ''}.${P.repair ? '' : ` Pas de chantier à ${P.name} : installation impossible ici.`}`));
@@ -920,7 +971,8 @@ function portCallTab(app, ship) {
   const queue = refitQueue(state, ship);
   if (queue.length) box.append(h('p.hint', { title: 'Le navire attend vos ordres à la fin ; d\'autres équipements peuvent s\'ajouter à la file.' }, `🔧 Chantier : ${queue.length > 1 ? `${queue.length} installations à la suite` : 'une installation'}, terminé le ${date(ship.busyUntil)}.`));
   else if (P.repair && ship.busyWhat) box.append(h('p.hint', `Le navire est occupé (${ship.busyWhat}) : installation possible dès qu'il sera libre.`));
-  box.append(h('div.list', EQUIPMENT_IDS.filter((id) => canEquip(ship, id)).map((id) => {
+  // Installé (ou en pose) : toujours en vue ; le reste du catalogue replié (revue débutants, 2026-11-30).
+  const equipCard = (id) => {
     const E = EQUIPMENT[id], on = hasEquip(ship, id), price = equipPrice(ship, id);
     const off = on && equipOff(ship, id);
     const job = queue.find((r) => r.id === id), waiting = job && job.start > state.t;
@@ -945,7 +997,11 @@ function portCallTab(app, ship) {
         ? [job ? null : toggle, h('button.btn.small.ghost', { title: waiting ? 'Pas encore commencé : annulé et remboursé.' : null, onclick: () => app.act(() => removeEquipment(state, ship.id, id)) }, waiting ? 'Annuler' : 'Retirer')]
         : [h('div.price', money(price)), h('button.btn.small', { disabled: !!why, title: why, onclick: () => app.act(() => installEquipment(state, ship.id, id), { sound: 'pay' }) }, queue.length ? 'Ajouter à la file' : 'Installer')]),
     ]);
-  })));
+  };
+  const fits = EQUIPMENT_IDS.filter((id) => canEquip(ship, id));
+  const fitted = fits.filter((id) => hasEquip(ship, id) || queue.some((r) => r.id === id)), others = fits.filter((id) => !fitted.includes(id));
+  if (fitted.length) box.append(h('div.list', fitted.map(equipCard)));
+  if (others.length) box.append(fold('equipement', `Équipements à installer (${others.length})`, h('div.list', others.map(equipCard))));
 
   if (!ship.busyWhat) {
     box.append(h('h3', 'Désarmer ou vendre'));
@@ -1062,12 +1118,19 @@ function busyTab(app, ship) {
   return box;
 }
 
-// Chargeur soucieux de son image : son fret suit votre vertu (déjà compris dans le prix affiché).
-function imageTag(company, clientId) {
-  if (!clientId || !CLIENTS[clientId]?.image) return null;
-  const k = imageFactor(company, clientId), d = Math.round((k - 1) * 100);
-  const title = `${CLIENTS[clientId].name} soigne son image : son fret suit votre vertu, de −${Math.round(IMAGE_PAY.down * 100)} % à vertu 0 à +${Math.round(IMAGE_PAY.up * 100)} % à vertu 100. Compris dans le prix affiché, fixé à la signature.`;
-  return h('span.tag', { class: d > 0 ? 'good' : d < 0 ? 'warn' : '', title }, d ? `💚 image ${d > 0 ? '+' : '−'}${Math.abs(d)} %` : '💚 image');
+// Une seule étiquette 💚 par contrat (revue débutants, 2026-11-30) : la vertu que rapporte ou coûte la marchandise,
+// et le chargeur soucieux de son image (son fret suit votre vertu, déjà compris dans le prix affiché) au survol.
+function virtueTag(company, c) {
+  const clientId = c.client, image = !!(clientId && CLIENTS[clientId]?.image);
+  const d = image ? Math.round((imageFactor(company, clientId) - 1) * 100) : 0;
+  const imageTip = image ? `${CLIENTS[clientId].name} soigne son image : son fret suit votre vertu, de −${Math.round(IMAGE_PAY.down * 100)} % à vertu 0 à +${Math.round(IMAGE_PAY.up * 100)} % à vertu 100. Compris dans le prix affiché, fixé à la signature.` : null;
+  const tip = (why) => (image ? `${why} ${imageTip}` : why);
+  if (OIL_GOODS.includes(c.good)) return h('span.tag.warn', { title: tip('Pétrole : chaque départ chargé coûte un peu de vertu (l\'image d\'un transporteur de pétrole).') }, '💚 vertu −');
+  if (USEFUL_GOODS.includes(c.good) || (c.golden && isCleanGood(c.good))) {
+    return h('span.tag.good', { title: tip(c.golden && isCleanGood(c.good) ? 'Affaire en or sur une marchandise ni fossile ni polluante : livrée à l\'heure, elle rapporte aussi de la vertu.' : 'Marchandise utile (céréales, café et cacao, fruits et viandes, bois, vaccins) : livrée à l\'heure, elle rapporte aussi un peu de vertu.') }, '💚 vertu');
+  }
+  if (!image) return null;
+  return h('span.tag', { class: d > 0 ? 'good' : d < 0 ? 'warn' : '', title: imageTip }, d ? `💚 image ${d > 0 ? '+' : '−'}${Math.abs(d)} %` : '💚 image');
 }
 
 // Ce que coûte le trajet (act.moveCost) : le total en une ligne, le détail au survol. L'équipage et les frais fixes

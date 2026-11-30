@@ -40,14 +40,17 @@ export function ordersRow(app, ship) {
   const o = ship.orders;
   const kind = o?.kind || 'main';
   const lineNo = O.lineWhy(ship), capNo = O.captainWhy(ship);
-  // Une puce verrouillée reste cliquable : elle dit ce qu'il manque (un bouton désactivé ne montre pas toujours sa bulle).
-  const chip = (id, label, title, locked, onclick) => h('button.chip', { class: kind === id ? 'active' : locked ? 'locked' : '', title,
-    onclick: locked ? () => app.toast(title, { kind: 'warn', timeout: 7000 }) : onclick }, label);
+  const chip = (id, label, title, onclick) => h('button.chip', { class: kind === id ? 'active' : '', title, onclick }, label);
+  // Seules les puces gagnées se montrent (revue débutants, 2026-11-30) : tant que rien n'est débloqué, la rangée ne
+  // porte que la cargaison ; l'onglet Équipage dit comment gagner la ligne régulière et le capitaine.
+  const lineOpen = kind === 'line' || !lineNo, capOpen = kind === 'captain' || !capNo;
   const row = h('div.chips.orders-row', [
-    h('span.orders-label', 'Ordres :'),
-    chip('main', 'Joueur à la barre', 'Vous donnez vous-même chaque ordre.', false, () => { if (o) takeBackFlow(app, ship); }),
-    chip('line', '↻ Ligne régulière', lineNo || 'Le navire fait la navette entre deux ports, sans vous : cochez « ligne régulière » au moment d\'appareiller.', !!lineNo && kind !== 'line', () => lineFlow(app, ship)),
-    chip('captain', '🧭 Capitaine à la barre', capNo || 'Le capitaine choisit lui-même contrats et cargaisons, dans vos limites, contre des honoraires.', !!capNo && kind !== 'captain', () => captainDialog(app, ship)),
+    ...(lineOpen || capOpen ? [
+      h('span.orders-label', 'Ordres :'),
+      chip('main', 'Joueur à la barre', 'Vous donnez vous-même chaque ordre.', () => { if (o) takeBackFlow(app, ship); }),
+      lineOpen ? chip('line', '↻ Ligne régulière', 'Le navire fait la navette entre deux ports, sans vous : cochez « ligne régulière » au moment d\'appareiller.', () => lineFlow(app, ship)) : null,
+      capOpen ? chip('captain', '🧭 Capitaine à la barre', 'Le capitaine choisit lui-même contrats et cargaisons, dans vos limites, contre des honoraires.', () => captainDialog(app, ship)) : null,
+    ] : []),
     holdTag(ship),
   ]);
   const box = h('div.orders', [row]);

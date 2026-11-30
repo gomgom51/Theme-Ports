@@ -339,6 +339,8 @@ html.no-motion .hud-news-tag.glint { animation: none; }
   border: 2px solid currentColor; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--paper), inset 0 0 0 2px currentColor;
   transform: rotate(-6deg); opacity: 0.88; white-space: nowrap; cursor: help; vertical-align: 1px;
 }
+.title-extras { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 0 1 auto; }
+.panel-title-row .status-pill { font-size: 13px; padding: 3px 9px; line-height: 1.3; min-width: 0; }
 .panel-title-row .embargo-stamp { font-size: 14px; padding: 4px 8px 3px; }
 /* Dessin juste après le nom et le sous-titre (plaque d'un port) : le bloc du nom ne s'étire plus, les boutons restent à droite. */
 .panel-head.has-art .panel-titles { flex: 0 1 auto; }
@@ -556,6 +558,11 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .broker-alert-form select { flex: 1 1 180px; min-width: 0; }
 .ba-max { flex: 0 1 200px; min-width: 0; }
 .ba-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ba-list:first-child { margin-top: 0; }
+.broker-bar .ba-open { margin-left: auto; }
+.rs-list { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 4px; }
+.rs-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
+.rs-chip.partner { border-color: var(--good); }
 .ba-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 2px 4px 2px 10px; }
 .ba-chip .tag { margin: 0 0 0 4px; }
 .ba-del { border: 0; background: none; font-size: 15px; line-height: 1; padding: 0 4px; color: var(--muted); cursor: var(--cursor-click, pointer); }
@@ -1246,6 +1253,8 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 .opp.dubious .opp-icon { color: #5b4a6b; }
 .opp.auction .opp-icon { color: #8a5a28; }
 .opp.gone { opacity: 0.75; border-left-color: var(--muted); }
+/* Aucun de vos navires ne peut s'en charger : le contenu grisé, la carte (et sa couleur de sorte) reste. */
+.opp.unreach .opp-main { opacity: 0.5; filter: grayscale(1); }
 .opp-main { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .opp-head { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .opp-icon { color: #c9971f; font-size: 15px; margin-right: 5px; }
@@ -1428,13 +1437,11 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 .rep-col-val { margin-left: auto; font-size: 17px; font-variant-numeric: tabular-nums; }
 .rep-col-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 22px; margin: 5px 0 2px; }
 .rep-col-tags .tag { margin: 0; }
-.co-move { margin: 4px 0 8px; }
-.co-move > summary { cursor: pointer; font-size: 12px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--teal); font-weight: 800; padding: 8px 0; }
+.co-move, .fold { margin: 4px 0 8px; }
+.co-move > summary, .fold > summary { cursor: pointer; font-size: 12px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--teal); font-weight: 800; padding: 8px 0; }
 .co-move .home-bonus { margin-top: 8px; }
 /* Bureau → Compagnie : rapport de confiance du trimestre (qui a gagné la confiance des chargeurs). */
 .trust-report { background: var(--paper-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 10px; }
-.trust-report-head { display: flex; align-items: baseline; gap: 6px; margin-bottom: 4px; }
-.trust-report-head .muted { margin-left: auto; }
 .trust-target { margin: 2px 0 8px; color: var(--ink-2); }
 .trust-target b { color: var(--ink); font-variant-numeric: tabular-nums; }
 .trust-report-table td, .trust-report-table th { padding: 4px 6px; }

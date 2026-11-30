@@ -25,6 +25,17 @@ export function h(tag, attrs = {}, children = []) {
   return el;
 }
 
+// Section repliable, au style de « Changer de port d'attache » (.co-move) : elle garde son état d'un rafraîchissement
+// à l'autre (le panneau se redessine souvent) pour la séance ; open = état tant que le joueur n'y a pas touché.
+const foldOpen = new Map();
+export function fold(key, summary, children, { open = false, cls = '' } = {}) {
+  const el = h('details.fold', { class: cls || null }, [h('summary', { onclick: () => foldOpen.set(key, !el.open) }, summary), ...[].concat(children)]);
+  el.open = foldOpen.get(key) ?? open;
+  return el;
+}
+// Ouvre (ou ferme) un repli avant d'afficher le panneau qui le contient (ex. « Voir le rapport »).
+export const setFold = (key, open) => foldOpen.set(key, open);
+
 export const $ = (sel, root = document) => root.querySelector(sel);
 // Retire les notifications portant une étiquette (ex. un paiement déjà encaissé).
 export function dropToasts(tag) { document.querySelectorAll(`#toasts [data-tag="${tag}"]`).forEach((e) => e.remove()); }
