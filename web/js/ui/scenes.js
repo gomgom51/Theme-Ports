@@ -219,6 +219,122 @@ const CREW_LOOK = {
   old2: { body: '#6b4a2e', legs: '#3b4048', hat: '#2f3a4a', beard: true, jumps: true },
 };
 const CUT = 2.5; // passage du plan large au gros plan
+
+// ---------- Une « vraie » affaire : la voiture noire et les quatre hommes ----------
+const GANG_CUT = 3.8; // passage au gros plan, une fois tout le monde descendu
+const GANG_BUBBLE = [4.9, 5.9], GANG_TRUCK = 6; // la bulle du capitaine (une seconde), puis le camion
+const NIGHT_SKY = ['#05070d', '#0b0f1c', '#121a2c', '#1a2438'];
+const AMBER = '#d99a2b';
+// Berline noire (24 × 9) tournée vers la gauche, roues posées sur la rangée y ; door : portières ouvertes (0 à 1).
+function blackCar(g, x, y, t, door = 0) {
+  x = Math.round(x); y = Math.round(y);
+  R(g, x, y - 5, 24, 4, '#0d0d10'); R(g, x + 1, y - 6, 22, 1, '#141418');
+  R(g, x + 6, y - 9, 12, 3, '#141418'); R(g, x + 7, y - 8, 4, 2, '#2a3344'); R(g, x + 12, y - 8, 4, 2, '#2a3344');
+  R(g, x + 3, y - 1, 4, 2, '#000'); R(g, x + 17, y - 1, 4, 2, '#000'); R(g, x + 4, y - 1, 2, 1, '#3c434c'); R(g, x + 18, y - 1, 2, 1, '#3c434c');
+  R(g, x, y - 4, 1, 1, '#fff6c0'); R(g, x + 23, y - 4, 1, 1, '#a3201c');
+  R(g, x + 1, y - 2, 22, 1, '#26262c'); // le chrome du bas de caisse
+  if (door > 0) for (const dx of [7, 12]) { R(g, x + dx, y - 8, 4, 6, '#5a4a2a'); R(g, x + dx + 4, y - 8, Math.max(1, Math.round(door * 2)), 6, '#0d0d10'); } // l'intérieur éclairé, la portière ouverte
+}
+// Le patron : long manteau, feutre noir à ruban ambre, écharpe claire, cigarette. k : échelle de la braise.
+function boss(g, x, y, step, t) {
+  person(g, x, y, '#2b2b30', { hat: '#111111', legs: '#1b1b1f', step });
+  R(g, x, y - 2, 3, 1, '#111111'); R(g, x, y - 1, 3, 1, AMBER); R(g, x - 1, y, 5, 1, '#111111'); // le feutre, son ruban, le bord
+  R(g, x + 1, y + 2, 1, 1, '#e8e2d0'); // l'écharpe
+  R(g, x, y + 5, 3, 1, '#2b2b30'); // le manteau qui descend
+  if (Math.floor(t * 2) % 3) R(g, x - 1, y + 1, 1, 1, '#ff7a2a'); // la braise
+}
+// Un gros bras (4 × 8) : carrure, costume sombre, crâne ras.
+function goon(g, x, y, step) {
+  x = Math.round(x); y = Math.round(y);
+  R(g, x + 1, y, 2, 1, '#1a1410'); R(g, x + 1, y + 1, 2, 1, '#c99a74');
+  R(g, x, y + 2, 4, 4, '#17171b'); R(g, x + 1, y + 2, 2, 1, '#e8e2d0'); // col de chemise
+  R(g, x, y + 6, 1, 2 - (step ? 1 : 0), '#111114'); R(g, x + 3, y + 6, 1, 2, '#111114');
+}
+// Plan large : le navire à quai, la voiture arrive de la droite, ils descendent et marchent jusqu'au capitaine.
+function gangWide(g, t, o) {
+  g.drawImage(bands('sky-night-dark', NIGHT_SKY, 50), 0, 0);
+  stars(g, t, 10, 24);
+  disc(g, 30, 16, 4, '#d9dfe8'); disc(g, 32, 15, 4, NIGHT_SKY[0]); // mince croissant de lune
+  sea(g, t, { cols: ['#141b2a', '#111726', '#0e1421', '#0b101b'], crest: '#3c4a66' }, 50, 50, 84);
+  const sh = sceneShip(o), bx = bowAt(sh, 62, 112), wy = 81;
+  sh.draw(g, bx, wy);
+  quay(g, 84); R(g, 0, 84, W, H - 84, 'rgba(0,0,0,0.5)');
+  const gx = Math.round(bx + sh.x(0.84)), gy = Math.round(wy + sh.rim(0.84));
+  gangway(g, gx, gy, 84);
+  const foot = gx + (84 - gy) + 3;
+  // Le réverbère froid au bout du quai.
+  R(g, 150, 58, 1, 30, '#3c434c'); R(g, 148, 55, 5, 3, '#bfd8ff');
+  cone(g, 150, 58, 128, 100, 174, 100, '#bfd8ff', 0.08 + 0.02 * Math.sin(t * 9));
+  // Le capitaine attend au pied de la passerelle, un marin un pas derrière.
+  person(g, foot, 87, '#1d2f55', { hat: '#f4f4f4' }); person(g, foot - 5, 87, '#2b4d6e', { hat: '#b8322a' });
+  // La voiture : elle entre, freine, s'arrête ; phares allumés.
+  const stopX = foot + 34, cx = stopX + (1 - ease(clamp01(t / 2.2))) * 120;
+  cone(g, cx, 90, cx - 46, 82, cx - 46, 100, '#fff6c0', 0.13);
+  const door = clamp01((t - 2.4) / 0.3);
+  blackCar(g, cx, 95, t, door);
+  // Ils descendent (le patron d'abord), puis marchent vers le capitaine ; les gros bras en éventail derrière lui.
+  const out = clamp01((t - 2.6) / 0.6), walk = ease(clamp01((t - 3.4) / 2));
+  if (out <= 0) return;
+  const step = walk > 0 && walk < 1 ? Math.floor(t * 5) % 2 : 0;
+  const bx0 = stopX + 8, bx1 = foot + 8;
+  const X = (from, to) => Math.round(from + (to - from) * walk);
+  const men = [[stopX + 2, foot + 13, 86], [stopX + 14, foot + 18, 86], [stopX + 20, foot + 15, 88]];
+  men.forEach(([a, b, y], i) => { if (out > (i + 1) * 0.25) goon(g, X(a, b), y, step); });
+  boss(g, X(bx0, bx1), 87, step, t);
+}
+// Gros plan (× 3) : la coque en fond, le capitaine à gauche, le patron et ses trois hommes face à lui, phares dans le dos.
+function gangClose(g, t, o) {
+  g.drawImage(bands('sky-night-dark', NIGHT_SKY, 50), 0, 0);
+  stars(g, t, 6, 18);
+  // La coque, de près : tôles, hublots, liston aux couleurs de la compagnie, coulures de rouille.
+  R(g, 0, 22, W, 50, '#1c2433'); R(g, 0, 22, W, 2, '#3c4a66');
+  for (let x = 6; x < W; x += 22) R(g, x, 26, 1, 46, '#161d29');
+  for (let x = 14; x < W; x += 44) { R(g, x, 32, 4, 4, '#0d121b'); R(g, x + 1, 33, 2, 2, (x / 44) % 2 ? '#3a4660' : '#e8c46a'); }
+  R(g, 0, 62, W, 3, o.color || '#c0392b'); R(g, 0, 65, W, 7, '#14191f');
+  for (const x of [40, 101, 157]) R(g, x, 36, 1, 10 + (x % 7), '#5a3a26');
+  R(g, 0, 72, W, H - 72, '#2a2e35'); R(g, 0, 72, W, 1, '#4a5058');
+  cone(g, W + 10, 92, 40, 62, 40, 112, '#fff6c0', 0.12 + 0.02 * Math.sin(t * 7)); // les phares de la voiture, hors champ
+  // Le camion : il entre par la droite, freine et s'arrête derrière les hommes ; on n'en voit que l'avant.
+  if (t >= GANG_TRUCK) bigTruck(g, 142 + (1 - ease(clamp01((t - GANG_TRUCK) / 1.4))) * 130, 89, t);
+  g.save(); g.scale(3, 3);
+  person(g, 3, 23, '#2b4d6e', { hat: '#b8322a' }); person(g, 9, 22, '#1d2f55', { hat: '#f4f4f4' });
+  const idle = Math.floor(t * 1.5) % 2;
+  goon(g, 31, 20, 0); goon(g, 43, 21, 0); goon(g, 50, 20, idle);
+  boss(g, 21, 22, 0, t);
+  g.restore();
+  // Le capitaine imagine un petit colis, comme d'habitude…
+  if (t >= GANG_BUBBLE[0] && t < GANG_BUBBLE[1]) parcelBubble(g, 24, 38, clamp01((t - GANG_BUBBLE[0]) / 0.12));
+  // La fumée de la cigarette.
+  for (let i = 0; i < 4; i++) { const k = (t * 0.5 + i / 4) % 1; R(g, 61 - k * 6 + Math.sin(k * 6 + i) * 2, 69 - k * 18, 1, 1, `rgba(200,205,215,${0.5 * (1 - k)})`); }
+}
+// Bulle de pensée du capitaine (24 × 18, pointe vers sa tête en bas à gauche) avec un petit colis ; p : apparition.
+function parcelBubble(g, x, y, p) {
+  if (p < 1) { R(g, x + 6, y + 14, 3, 3, '#f4f1e6'); return; }
+  R(g, x + 1, y, 22, 14, '#f4f1e6'); R(g, x, y + 1, 24, 12, '#f4f1e6'); // la bulle, coins arrondis
+  R(g, x + 1, y + 14, 1, 1, '#f4f1e6'); R(g, x + 5, y + 14, 4, 2, '#f4f1e6'); R(g, x + 5, y + 16, 2, 2, '#f4f1e6'); // la pointe
+  R(g, x + 7, y + 3, 10, 8, '#c89a5a'); R(g, x + 7, y + 5, 10, 1, '#e8dcc0'); R(g, x + 11, y + 3, 2, 8, '#e8dcc0'); // le colis, scotché
+  R(g, x + 7, y + 10, 10, 1, '#9a6f3a');
+}
+// Gros camion vu de profil, tourné vers la gauche, roues sur la rangée y : cabine (40 de haut, deux fois un homme du gros
+// plan) et remorque-conteneur qui file hors champ à droite.
+function bigTruck(g, fx, y, t) {
+  fx = Math.round(fx);
+  const CAB = '#c7c1b2', CAB_D = '#9c9687', CAB_L = '#e4dfd2';
+  cone(g, fx, y - 15, fx - 100, y - 36, fx - 100, y + 22, '#fff6c0', 0.18);
+  R(g, fx + 36, y - 58, W, 48, '#8a4326'); R(g, fx + 36, y - 58, W, 2, '#b8653a'); // le conteneur
+  for (let x = fx + 39; x < W; x += 4) R(g, x, y - 55, 1, 43, '#62301b');
+  R(g, fx + 30, y - 11, W, 5, '#15181c'); // le châssis
+  R(g, fx + 2, y - 52, 32, 43, CAB); R(g, fx, y - 48, 2, 39, CAB); R(g, fx + 2, y - 53, 30, 1, CAB_L); // la cabine
+  R(g, fx + 2, y - 22, 32, 1, CAB_D); R(g, fx + 30, y - 52, 4, 43, CAB_D); // ombres
+  R(g, fx + 3, y - 48, 16, 13, '#2a3344'); R(g, fx + 4, y - 47, 3, 7, '#56657a'); // le pare-brise
+  R(g, fx + 22, y - 46, 1, 30, CAB_D); R(g, fx + 24, y - 42, 6, 9, '#2a3344'); // la portière et sa vitre
+  R(g, fx - 3, y - 48, 2, 10, '#15181c'); // le rétroviseur
+  for (let i = 0; i < 5; i++) R(g, fx, y - 32 + i * 3, 4, 1, '#3c434c'); // la calandre
+  R(g, fx, y - 17, 4, 3, '#fff6c0'); R(g, fx - 1, y - 12, 35, 3, '#15181c'); // phare, pare-chocs
+  R(g, fx + 24, y - 11, 6, 2, '#4a5058'); // le marchepied
+  for (const wx of [fx + 11, fx + 66, fx + 81]) { disc(g, wx, y - 4, 7, '#0b0b0d'); disc(g, wx, y - 4, 2, '#5b6068'); }
+  if (Math.floor(t * 3) % 2) { R(g, fx + 3, y - 55, 3, 1, '#ffb347'); R(g, fx + 27, y - 55, 3, 1, '#ffb347'); } // feux de gabarit
+}
 // Gros plan : le pont au soleil couchant, la vedette minuscule à l'horizon, l'équipage au bastingage.
 function searchedDeck(g, t) {
   g.drawImage(bands('sky-dusk-deck', ['#43284a', '#73384f', '#a9504a', '#d3834f', '#e7a25c'], 62), 0, 0);
@@ -522,31 +638,22 @@ export const SCENES = {
       vignette(g, 'rgba(40,120,60,A)', 0.18);
     },
   },
-  // L'homme au manteau : à la tombée du jour (variante « dark » : la nuit, gardes et voiture noire), il rejoint le
-  // capitaine au pied de la passerelle, regarde autour de lui et sort un petit colis de son manteau. Plus montrée en
-  // jeu depuis le 2026-11-30 (choix du propriétaire : colis discrets et affaires noires montrent le contrebandier de
-  // l'équipage, ui/shady.js et ui/dark.js) ; reste au générique de fin.
+  // L'homme au manteau : à la tombée du jour, il rejoint le capitaine au pied de la passerelle, regarde autour de lui
+  // et sort un petit colis de son manteau. Plus montrée en jeu depuis le 2026-11-30 (choix du propriétaire : la
+  // proposition discrète montre le contrebandier de l'équipage, ui/shady.js) ; reste au générique de fin.
   offer: {
     title: 'Une proposition discrète', mood: 'info', loop: [3.8, 5.8],
     draw(g, t, o) {
-      const dark = o.variant === 'dark'; // affaire noire : nuit froide, gardes armés, voiture noire
-      g.drawImage(dark ? bands('sky-night-dark', ['#05070d', '#0b0f1c', '#121a2c', '#1a2438'], 50) : bands('sky-dusk2', ['#1d2340', '#3a2f55', '#6b3f5e', '#a35a5a', '#cf8a5a'], 50), 0, 0);
-      stars(g, t, dark ? 8 : 14, 22);
-      sea(g, t, dark ? { cols: ['#141b2a', '#111726', '#0e1421', '#0b101b'], crest: '#3c4a66' } : { cols: ['#3a3552', '#2f2c47', '#26243c', '#1d1c31'], crest: '#8a7aa3' }, 50, 50, 84);
+      g.drawImage(bands('sky-dusk2', ['#1d2340', '#3a2f55', '#6b3f5e', '#a35a5a', '#cf8a5a'], 50), 0, 0);
+      stars(g, t, 14, 22);
+      sea(g, t, { cols: ['#3a3552', '#2f2c47', '#26243c', '#1d1c31'], crest: '#8a7aa3' }, 50, 50, 84);
       const sh = sceneShip(o);
       sh.draw(g, 52, 81);
       quay(g, 84);
-      if (dark) R(g, 0, 84, W, H - 84, 'rgba(0,0,0,0.45)');
       gangway(g, Math.round(52 + sh.x(0.84)), Math.round(81 + sh.rim(0.84)), 84);
-      const lamp = dark ? '#bfd8ff' : '#ffcf6b';
-      R(g, 118, 58, 1, 26, '#3c434c'); R(g, 116, 55, 5, 4, lamp);
-      cone(g, 118, 58, 92, 100, 144, 100, lamp, (dark ? 0.1 : 0.17) + 0.04 * Math.sin(t * 9));
-      if (dark) { // la voiture noire, phares allumés, et deux gardes armés
-        R(g, 150, 88, 30, 9, '#0d0d10'); R(g, 155, 82, 18, 7, '#141418'); R(g, 157, 83, 6, 4, '#2a3344'); R(g, 165, 83, 6, 4, '#2a3344');
-        R(g, 152, 97, 5, 3, '#000'); R(g, 172, 97, 5, 3, '#000'); R(g, 148, 90, 2, 2, '#fff6c0');
-        cone(g, 148, 91, 120, 84, 120, 100, '#fff6c0', 0.12);
-        for (const gx of [186, 194]) { person(g, gx, 86, '#1b1b1f', { hat: '#111111', head: '#c99a74' }); line(g, gx - 1, 89, gx + 4, 92, '#5b5b5b'); }
-      } else { crate(g, 156, 94); crate(g, 165, 94); crate(g, 160, 87); } // caisses : de quoi se cacher
+      R(g, 118, 58, 1, 26, '#3c434c'); R(g, 116, 55, 5, 4, '#ffcf6b');
+      cone(g, 118, 58, 92, 100, 144, 100, '#ffcf6b', 0.17 + 0.04 * Math.sin(t * 9));
+      crate(g, 156, 94); crate(g, 165, 94); crate(g, 160, 87); // caisses : de quoi se cacher
       g.save(); g.scale(2, 2);
       person(g, 26, 43, '#1d2f55', { hat: '#f4f4f4' }); // le capitaine, au pied de la passerelle
       const inP = ease(t / 2.2), mx = 88 - inP * 46; // l'homme au manteau arrive de la droite
@@ -559,6 +666,21 @@ export const SCENES = {
       if (out > 0) parcel(g, mx - 1 - out * 3.5, 45 - (out >= 1 ? Math.round(Math.sin(t * 3)) * 0.5 : 0));
       g.restore();
       vignette(g, 'rgba(60,20,70,A)', 0.25);
+    },
+  },
+  // Une « vraie » affaire (ui/dark.js), choix du propriétaire (2026-11-30) : un grand moment. La nuit, plan large sur le
+  // vrai navire à quai ; une voiture noire arrive, phares allumés ; le patron (feutre noir à ruban ambre, comme la marque
+  // de rancune des gangs sur la carte) et trois gros bras en descendent et marchent jusqu'à la passerelle. Coupe sur un
+  // gros plan des quatre hommes face au capitaine ; le capitaine imagine un petit colis (bulle), puis un gros camion entre
+  // par la droite : l'affaire change d'échelle.
+  deal: {
+    title: 'Une « vraie » affaire', mood: 'info', loop: [7.8, 10.2],
+    draw(g, t, o) {
+      if (t >= GANG_CUT) gangClose(g, t, o);
+      else gangWide(g, t, o);
+      const v = t < GANG_CUT ? clamp01((t - GANG_CUT + 0.2) / 0.2) : clamp01((GANG_CUT + 0.25 - t) / 0.25);
+      if (v > 0) { const hh = Math.round(ease(v) * H / 2); R(g, 0, 0, W, hh, '#05070d'); R(g, 0, H - hh, W, hh, '#05070d'); }
+      vignette(g, 'rgba(10,14,30,A)', 0.3);
     },
   },
   // Détention : inspecteur au quai, navire enchaîné, panneau d'interdiction.

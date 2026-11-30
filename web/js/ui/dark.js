@@ -10,6 +10,8 @@ import { riskWords } from './shady.js';
 import { crewHint } from './risk.js';
 import { crossesLine, BLACKLIST } from '../sim/shadow.js';
 import { crewPic } from './intel.js';
+import { showScene, scenesOn } from './scenes.js';
+import { sceneShipOf } from './sceneship.js';
 import { SKILLS } from '../sim/crew.js';
 import { concealEl } from './shiproles.js';
 
@@ -52,14 +54,15 @@ export function darkLines(state, ship, to, { short = false } = {}) {
   return out;
 }
 
-// La proposition et le choix, avec le contrebandier de l'équipage en grand à gauche (choix du propriétaire, 2026-11-30 :
-// il remplace la scène du quai). Fermer la fenêtre vaut refus.
+// La proposition : la scène de la voiture noire (un grand moment, choix du propriétaire 2026-11-30), puis le choix, avec
+// le contrebandier de l'équipage en grand à gauche. Fermer la fenêtre vaut refus.
 export async function darkOfferDialog(app, note) {
   const { state } = app;
   const ship = shipById(state, note.shipId), o = note.offer;
   if (!ship || !o || ship.port !== o.from || ship.dark || ship.cargo) return;
   const company = state.companies[ship.owner];
   const K = DARK_KINDS[o.kind];
+  if (scenesOn()) await showScene(app, 'deal', { color: company.color, ship: sceneShipOf(state, ship), text: note.text });
   const p = darkDetect(ship, o.to, company.homePort);
   // Déjà connue (infamie publique) : l'infamie compte tout de suite ; sinon elle va au dossier secret (sim/shadow.js),
   // qui sort de lui-même si l'affaire fait franchir la ligne de la liste noire.
