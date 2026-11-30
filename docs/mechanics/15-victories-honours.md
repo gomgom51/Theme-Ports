@@ -3,7 +3,7 @@
 Files: `data/offices.js` (`OFFICE_TIERS`), `sim/victory.js` (`VICTORY`, `victoryProgress`,
 `levelsDaily`, `victoryDaily`), `sim/honours.js` (`HONOURS`, `DEEDS`, `RECORDS`, `EVIL`, hooks),
 UI: `ui/victory.js`, `ui/codex.js`, office art `ui/officepx.js` (pixel room behind the Office panel, `ui/officeroom.js`; `ui/officescene.js` paints the same room in the award and level-up scenes), trophies `ui/trophyart.js`,
-scenes `ui/scenes-honours.js`.
+scenes `ui/scenes-honours.js` (records, misdeeds) and `ui/scenes-office.js` (new level, blacklist).
 
 ## Office levels (company maturity)
 
@@ -18,6 +18,11 @@ scenes `ui/scenes-honours.js`.
 Sticky (`company.level` never goes down). Gates: takeovers (buy only your level or below), attack
 `minLevel`, bank-pressure attack (target ≤ your level), reputation victory (level 4), prospecting
 (+0.04 per level). A blacklisted company's office turns ostentatious (`paintOffice` option `shadow`).
+A new level plays the elevator scene (`office` in `ui/scenes-office.js`, owner's pick 2026-11-30): the old room slides
+down, one floor slab per level gained (and the rooms in between), the new room settles in from above, a brass floor dial
+lights the new level, confetti. The office turning ostentatious on the blacklist plays the departure-board scene
+(`blacklist`): the room flips tile by tile into its blacklisted version. Brass as on the Office panel's level plate,
+no reputation gold, digits only. Details and sound files in [01](01-architecture.md).
 In the Office panel's room, records stand in the trophy case, misdeeds on a dark side table and, in the wide room,
 deeds lie as small medals in a sloped vitrine, each case with its plaque; hovering any of them shows it large with its
 name and line (`ui/officepx.js` `spots` and `plates`, `ui/officeroom.js`).

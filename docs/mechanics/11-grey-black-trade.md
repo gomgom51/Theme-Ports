@@ -102,6 +102,8 @@ tricks, a different thing.
   ports (planning and contracts refuse), bank = shadow bank (credit ×0.5, rate +15 points), but in
   shady ports shippers ignore reputation (the shadow network). Can only buy other blacklisted
   companies; clean buyers can only buy it to dismantle it at 2× net worth (`TAKEOVER.dismantleK`).
+  The player sees it in the departure-board scene (`blacklist`, `ui/scenes-office.js`): the office flips tile by tile
+  into its blacklisted version, the notice and **Compris** under it (the plain notice window with scenes off).
 - Shadow-fleet victory: see [15](15-victories-honours.md).
 - Misdeed "Ennemi public numéro un": first company blacklisted.
 

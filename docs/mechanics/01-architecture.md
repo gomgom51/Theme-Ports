@@ -178,6 +178,15 @@ a blank for-sale board, a price tag on the gangway and the broker ringing a bell
 stamp). "Voir l'annonce" opens the broker on it with time still stopped. Its "Ne plus montrer ces scènes" checkbox
 (`KEYS.brokerScenes`, `brokerScenesOn`) and the ☰ → Affichage line "Alertes du courtier : scène / notification" bring
 back the toast with **Voir**, not the news line: an alert is private and the news line is public.
+A new office level (`level` note, `levelUp` in `main.js`) plays the `office` scene, the elevator (owner's pick
+2026-11-30, `ui/scenes-office.js`): the old room slides down, a floor slab passes for each level gained (with the rooms
+in between), the new room comes down from above and settles by one pixel, a brass floor dial swings to the new level
+and lights it, then confetti. Entering the blacklist (`blacklisted` note) plays the `blacklist` scene, the departure
+board: the same office turns over tile by tile into its blacklisted version, with the full notice and **Compris** under
+it. Both draw the real rooms (`officeShot`, honours included) and have no ☰ row of their own (at most four level-ups a
+game; ☰ → Illustrations turns them off, back to the 🏢 toast and the notice window). A sound file for either
+(`sons/scene-office.mp3`, `sons/scene-blacklist.mp3`, listed in `SCENE_SOUNDS`) replaces the cash register or the dull
+thud they play today (`audio.hasSceneSound`).
 The **news line** (`ui/newsline.js`, owner's pick 2026-11-29, replacing the still news pill on the map): the top bar's
 empty middle shows the latest `RECENT` (6) news gliding slowly right to left in a loop (`SPEED` 60 interface px a
 second), teal date, ⚠️ for a disaster, the company's logo on company news, a row of three dashes between items (owner's call: classic, as in the press; a single dash would blend with the text's em dash). A new item

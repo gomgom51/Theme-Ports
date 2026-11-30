@@ -6,13 +6,13 @@ import { h } from './dom.js';
 import { W, H, hash, clamp01, ease, rgb, R, bands, sea, stars, vignette, cone, person, crate, skiff, wake, patrolBoat, heli, seal, padlock, quay, gulls, DAY, NIGHT, STORM, line, rain, board, cloud, disc, smoke, flame } from './pixel.js';
 import { WORLD_SCENES } from './scenes-world.js';
 import { HONOUR_SCENES } from './scenes-honours.js';
+import { OFFICE_SCENES } from './scenes-office.js';
 const sea_ = (...a) => sea(...a); // (la variable « sea » sert aussi de drapeau dans les scènes des glaces)
 import { SHIP_TYPES } from '../data/ships.js';
 import { getLang } from '../i18n.js';
 import { KEYS, readFlag, writeFlag } from './storage.js';
 import { sceneShip } from './sceneship.js';
 import { artOf } from './futureships.js';
-import { drawOfficeShot, officeLeft } from './officescene.js';
 
 // Le navire de la scène (sceneship.js) : son modèle, à l'échelle, posé par l'étrave.
 // Étrave qui centre le navire en cx, sans dépasser maxBow : un grand navire déborde à gauche.
@@ -992,45 +992,6 @@ export const SCENES = {
     },
   },
 
-  // Nouveau niveau : l'échafaudage passe de gauche à droite et le bureau se transforme ; les
-  // étoiles du niveau s'allument, confettis. variant : { from, to (bureaux en pixel art, officeShot), level }.
-  office: {
-    title: 'Un nouveau bureau !', mood: 'good', loop: [3.8, 5.8], res: 3, crisp: true,
-    draw(g, t, o) {
-      const v = o.variant || {};
-      R(g, 0, 0, W, H, '#1b1f27');
-      const paint = (shot) => { const s = typeof shot === 'function' ? shot() : null; if (s) drawOfficeShot(g, s, officeLeft(s)); };
-      const wx = Math.round(-12 + (W + 24) * clamp01((t - 1) / 2));
-      paint(v.from);
-      if (wx > 0) { g.save(); g.beginPath(); g.rect(0, 0, wx, H); g.clip(); paint(v.to); g.restore(); }
-      if (t > 0.9 && t < 3.1) { // l'échafaudage, ses planches et l'ouvrier au rouleau
-        R(g, wx - 1, 0, 2, H, '#8a6a3a'); R(g, wx + 7, 0, 2, H, '#8a6a3a');
-        for (let y = 14; y < H; y += 26) R(g, wx - 3, y, 14, 2, '#b58a4e');
-        const py = 40 + Math.round(Math.sin(t * 5) * 24);
-        g.save(); g.scale(2, 2); person(g, (wx + 1) / 2, py / 2, '#f2c230', { hat: '#ffffff' }); g.restore();
-        R(g, wx - 3, py + 2, 2, 6, '#ffffff'); R(g, wx - 4, py + 8, 4, 2, o.color); // rouleau
-        smoke(g, wx - 4, 100, t, { n: 10, color: '#e8e0d0', alpha: 0.5, rise: 10, drift: -3, size: 4, life: 1.6 });
-      }
-      if (t > 3) {
-        const n = v.level || 1;
-        const star = (x, y, sc, c) => {
-          const rows = ['...#...', '..###..', '#######', '.#####.', '..###..', '.##.##.', '##...##'];
-          rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch === '#') R(g, x + (i - 3) * sc, y + (j - 3) * sc, sc, sc, c); }));
-        };
-        for (let i = 0; i < n; i++) { // les étoiles du niveau, une à une
-          const k = clamp01((t - 3 - i * 0.18) / 0.25); if (k <= 0) continue;
-          const x = 14 + i * 18, y = 13;
-          star(x + 1, y + 1, 2, 'rgba(0,0,0,0.45)');
-          star(x, y, k < 1 ? 3 : 2, (Math.floor(t * 3 + i) % 5) ? '#ffd34d' : '#fff6c0');
-        }
-        const cols = [o.color, '#ffd34d', '#f4f4f4', '#5fd3e8', '#ff8a7a'];
-        for (let i = 0; i < 40; i++) { // confettis
-          const k = ((t - 3) / 2 + (hash(i, 61) % 100) / 100) % 1;
-          R(g, (hash(i, 62) % W) + Math.sin(t * 3 + i) * 3, -4 + k * (H + 8), 2, 1 + (i % 2), cols[i % cols.length]);
-        }
-      }
-    },
-  },
   // Un équipage gagne un point de spécialité : sur le pont du navire (ses couleurs, son usure), le capitaine épingle une
   // médaille au premier de l'équipage, qui se range selon son niveau comme sur les portraits de l'onglet Escale (choix du
   // propriétaire, 2026-11-29) ; tous sautent de joie, un casque vole, la sirène lâche sa vapeur. Variante : le niveau.
@@ -1470,6 +1431,7 @@ export const SCENES = {
   },
   ...WORLD_SCENES,
   ...HONOUR_SCENES,
+  ...OFFICE_SCENES,
 };
 
 // Montre une scène dans une fenêtre, avec une croix de fermeture en haut à droite (clic sur
