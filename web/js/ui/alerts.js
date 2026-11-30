@@ -14,7 +14,7 @@ import * as act from '../sim/actions.js';
 import { h, money, pct, date } from './dom.js';
 import { FLAGS } from '../data/ports.js';
 import { isPolluting, hullBanShip, hullBanUntil } from '../sim/pollution.js';
-import { sanctionRisk, detectionChance } from '../sim/shady.js';
+import { sanctionRisk, detectionChance, papersRisk } from '../sim/shady.js';
 import { etaOf } from './panel-ship.js';
 import { openCase } from './shady.js';
 import { openRansom } from './piracy.js';
@@ -147,6 +147,8 @@ export function computeAlerts(state, ctx, companyId) {
       }
       const sr = sanctionRisk(state, ship, v.to);
       if (sr) add('watch', '⚖', `Le ${ship.name}, passé par un pays sous embargo, fait route vers ${PORTS[v.to].name} qui applique les sanctions : risque d'amende de ${money(sr.fine)}.`, go, [ship.name, `amende possible à ${PORTS[v.to].name} : ${money(sr.fine)}`]);
+      const pr = papersRisk(state, ship, v.to); // papiers réécrits : la piste du numéro OMI (sim/shady.js)
+      if (pr) add('watch', '🕴', `Le ${ship.name}, aux papiers réécrits, fait route vers ${PORTS[v.to].name} qui applique les sanctions : ${Math.round(pr.odds * 100)} % de risque qu'on remonte son numéro OMI (amende de ${money(pr.fine)}, navire retenu).`, go, [ship.name, `papiers réécrits · piste ${Math.round(pr.odds * 100)} % à ${PORTS[v.to].name}`]);
       if (ship.contraband) {
         const p = detectionChance(ship, v.to, company.homePort);
         if (p >= 0.15) add('watch', '📦', `Le ${ship.name} transporte un colis caché vers ${PORTS[v.to].name}, où la douane est sévère.`, go, [ship.name, `colis caché · fouille ${Math.round(p * 100)} % à ${PORTS[v.to].name}`]);

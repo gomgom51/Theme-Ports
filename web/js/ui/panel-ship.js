@@ -23,10 +23,10 @@ import { watersLabel } from './waters.js';
 import { clientLine, riskLine } from './payment.js';
 import { gaugeInfo, tankEl, animateTank, hullBarEl, fuelCaption, hullCaption, hullTitle, fuelTitle, fuelForLeg, qtyText } from './gauge.js';
 import { riskLines, crewInfo, isStrict, hullLine, certLine, fragileLine } from './risk.js';
-import { shadyLines, offersSection, maybeProposeParcel, embargoStamp, riskWords } from './shady.js';
+import { shadyLines, offersSection, papersCard, maybeProposeParcel, embargoStamp, riskWords } from './shady.js';
 import { piracyLine, patrolLine } from './piracy.js';
 import { attackTags, hostileTag, hostileLine, heldDialog, portServicesLink } from './plots.js';
-import { isEmbargoed, taintActive, TAINT_DAYS, sanctionPreview } from '../sim/shady.js';
+import { isEmbargoed, taintActive, TAINT_DAYS, sanctionPreview, papersActive } from '../sim/shady.js';
 import { SHADY_PORTS } from '../data/sanctions.js';
 import * as crew from '../sim/crew.js';
 import { briscardCard, destPayInfo, crewPic } from './intel.js';
@@ -54,6 +54,7 @@ async function embargoOk(app, ship, port, value = 0) {
   const risk = sanctionPreview(app.state, ship, value);
   return confirmBox(`Commercer avec ${PORTS[port] ? portName(port) : 'ce pays'} ?`, h('div', [
     h('p', `${portName(port)} est sous embargo. Le ${ship.name} sera marqué pendant ${Math.round(TAINT_DAYS / 30)} mois : à chaque escale en Europe, en Amérique du Nord, au Japon, en Corée ou en Océanie, il risquera une amende.`),
+    papersActive(app.state, ship) ? h('p.warn-text', 'Ses papiers réécrits tomberont : le tampon revient, ancienne piste comprise.') : null,
     h('p.warn-text', `Risque à chaque escale : ${pct(risk.odds * 100)}, pour une amende d'environ ${money(risk.fine)}.`),
     h('p.muted', { title: 'L\'amende vaut le quart de la valeur commercée avec ces pays pendant le marquage (de 0,5 à 12 M$, 30 % de moins sous un pavillon qui n\'applique pas les sanctions).' }, 'Le risque est rappelé avant chaque départ.'),
   ]), 'Oui, commercer');
@@ -280,7 +281,7 @@ export function shipPanel(app, id, tab) {
 // ---------- Contrats ----------
 // Contrats du port, puis propositions discrètes s'il y en a.
 function contractsTab(app, ship) {
-  return h('div', [oilCrisisLine(app, ship), briscardCard(app, ship), prospectCard(app, ship), contractsBase(app, ship), offersSection(app, ship)]);
+  return h('div', [oilCrisisLine(app, ship), papersCard(app, ship), briscardCard(app, ship), prospectCard(app, ship), contractsBase(app, ship), offersSection(app, ship)]);
 }
 // Crise mondiale du raffinage : dite là où elle se voit (règle n° 1).
 function oilCrisisLine(app, ship) {

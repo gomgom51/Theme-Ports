@@ -346,6 +346,16 @@ html.no-motion .hud-news-tag.glint { animation: none; }
 .port-plaque { display: inline-flex; flex: none; margin-left: 4px; cursor: help; }
 .port-plaque svg { display: block; width: 81px; height: 52px; }
 .row .embargo-stamp { margin: 0 6px 0 8px; font-size: 10.5px; padding: 2px 5px 1px; }
+/* Papiers réécrits : une bande de papier collée bien de travers sur le tampon Embargo (bords déchirés, ombre portée),
+   « Totalement réglo ! » écrit à l'encre ; les lettres rouges dépassent aux deux bouts : on comprend ce qu'elle cache.
+   L'ombre est sur la bande (filter), le papier déchiré dans l'élément intérieur (clip-path couperait l'ombre). */
+.embargo-stamp.papered { position: relative; }
+.papers-strip { position: absolute; left: 52%; top: 50%; transform: translate(-50%, -50%) rotate(19deg); filter: drop-shadow(1px 1.5px 0.5px rgba(40, 30, 10, 0.45)); }
+.papers-strip > span {
+  display: block; padding: 0.05em 0.9em 0; font: italic 400 0.8em/1.45 var(--serif); text-transform: none; letter-spacing: 0;
+  white-space: nowrap; color: #26446b; background: linear-gradient(#f8f2df, #ebe2c6);
+  clip-path: polygon(0 8%, 2% 0, 4% 14%, 95% 0, 98% 12%, 100% 4%, 98.5% 52%, 100% 96%, 97% 86%, 94% 100%, 4% 92%, 1.5% 100%, 0 88%, 1.5% 46%);
+}
 .panel-sub { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .panel-actions { display: flex; gap: 6px; }
 /* Les onglets passent à la ligne quand ils ne tiennent pas : un onglet caché hors de l'écran,

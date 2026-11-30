@@ -24,6 +24,7 @@ import { surveyOpen, surveyLate, surveyDaysLeft, surveyQuote, refitDue } from '.
 import { piracyAlong } from './piracy.js';
 import { pirateBoost, hostilePort, payCut } from './plots.js';
 import { grudgeAt } from './dark.js';
+import { papersActive, papersRisk } from './shady.js';
 import { isPolluting } from './pollution.js';
 import { imageFactor } from './clients.js';
 import { quoteSellAt, buyableStock } from './trade.js';
@@ -85,12 +86,13 @@ function routeFlags(state, ctx, ship, from, to) {
   if (hostilePort(state, company.id, to)) out.push('authorities');
   if (hullRisk(ship, to)) out.push('single-hull');
   if (certRisk(ship, to)) out.push('fake-cert');
+  if (papersRisk(state, ship, to)) out.push('papers');
   return out;
 }
 const FLAG_TEXT = {
   pirates: 'une zone de pirates sur la route', 'paid-pirates': 'des pirates payés contre vous sur la route', embargo: 'un pays sous embargo',
   gang: 'un gang qui vous en veut à destination', authorities: 'des autorités achetées contre vous à destination', 'single-hull': 'un contrôle des pétroliers à simple coque',
-  'fake-cert': 'un contrôle des certificats de visite',
+  'fake-cert': 'un contrôle des certificats de visite', papers: 'un contrôle des papiers réécrits',
   ice: 'les glaces à l\'arrivée', worn: 'un navire usé dans un port exigeant',
 };
 const flagText = (f) => FLAG_TEXT[f.split(':')[0]] || f;
@@ -310,6 +312,7 @@ function captainStep(state, ctx, ship, o, call) {
     if (trip.days > L.maxDays) return false;
     if (!L.embargo && (eco.isEmbargoedPort(to) || eco.isEmbargoedPort(here))) return false;
     if (hostilePort(state, company.id, to)) return false;
+    if (papersRisk(state, ship, to) && papersActive(state, ship).t > o.since) return false; // papiers refaits après l'ordre : risque jamais vu (règle 1)
     const zones = trip.plan.route ? piracyAlong(trip.plan.route) : [];
     if (zones.some((z) => pirateBoost(state, ship, z.zone.id))) return false;
     if (!L.pirates && zones.length) return false;
