@@ -29,8 +29,8 @@ included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their 
   enforcing port. New trade with an embargoed country makes the papers fall off. Regular lines call you when the risk
   appears; shadow rivals buy papers too.
 - **Port statuses underlined on the map:** frozen (blue), embargo (red), fragile coast (green), hostile gang (black),
-  dock strike (mustard) and spill ban (slate grey) each draw a thin solid line under the city's flag and name, stacked
-  when a port has several. Hovering the name or dot shows each status's marker and name (snowflake, scales, coral,
+  dock strike (mustard) and spill ban (slate grey) each draw a thin solid line under the city's flag and name, stacked flush
+  when a port has several. Hovering the name or dot shows one tag per status with its marker (snowflake, scales, coral,
   fedora, picket sign, oiled seagull); the details stay on the port's page, which now also lists ice and a gang
   grudge. This replaces the ❄, ⚠ and ☣ glyphs, the "grève" pill and the ⚖ before embargoed names; a port with a status
   always keeps its name on the map.
