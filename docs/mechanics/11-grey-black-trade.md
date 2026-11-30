@@ -19,6 +19,27 @@ best tools for grey and black trade (`CONCEALMENT`, `darkCapable`).
   flag is not enforcing), virtue −8, stain, taint cleared, AI avoids embargo for a year.
   `sanctionPreview` / `sanctionRisk` show odds and fine before trading and before departure.
 
+### Rewritten papers (owner's pick 2026-11-30: removing the stamp must be imperfect and risky)
+
+`PAPERS` in `sim/shady.js` (`share 1/3, min 100 k, hours 48, trace 0.05, fineK 1.5, held [5, 10], virtue −10`),
+`papersQuote` / `buyPapers` / `papersRisk` / `checkPapers`; UI card « 🕴 Papiers réécrits » at the top of the discreet
+offers (Contracts tab, `papersCard` in `ui/shady.js`).
+
+- In any `SHADY_PORTS` port, a stamped ship (active taint) can have its papers rewritten by the local gang: a third of
+  the fine at stake today (at least 100 k$, `discret` book), 48 h at the quay (`busyWhat 'papiers réécrits'`). The
+  player picks the new name (a free name in the port's language is suggested; `fleetName` avoids a duplicate in the
+  fleet). The taint is cleared and kept in `ship.papers {t, port, until, fine, taint, oldName}`. Counts as a grey act
+  (`onDirty`). Refused for a blacklisted company (useless: its ports stay closed).
+- Imperfect: the IMO number never changes. Until the original mark's end (`until`), every arrival in an enforcing port
+  rolls `trace` 5 % (the transponder does not help: it is the papers, not the position). Traced: fine = the fine at
+  stake when bought × 1.5, ship held 5–10 days (`busyWhat 'saisie'`, unloading waits), virtue −10, stain, news naming
+  the old name, the stamp comes back for the rest of the original year (merged with any newer taint), papers cleared.
+  No RNG is drawn when a ship has no papers (random streams unchanged).
+- Rewriting again while papers are active keeps the old trail and adds the new one (fines summed, latest end).
+- Shown (rule 1): the confirm window (price, days, trace odds, consequence, end date), a pale dashed « Papiers » stamp
+  next to the name with the same sentence on hover (`embargoStamp`), a header line and a departure line when the
+  destination enforces sanctions (`shadyLines`), and an important notification while sailing to one (`alerts.js`).
+
 ## Black: discreet parcels
 
 - Offers in each `SHADY_PORTS` port (≤ 2, ≤ 3 at a company's shadow home), 40 %/day when empty,

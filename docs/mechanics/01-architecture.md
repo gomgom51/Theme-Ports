@@ -108,7 +108,7 @@ Ship: `id, owner, type, name, builtT, condition, fuel, status, port, busyWhat, b
 voyage{from,to,speed,closed,progress,departT,nm,eta,waitCanal,stalledUntil,storms,startCond,nsrEscort},
 cargo{good,qty,hold,contractId | cost,boughtAt,passed,loan,floor, damage}, plan, pendingDelivery, crew,
 xp, skills, equipment[], taint, contraband, dark, seized, hijacked, iced, tip, detention,
-heldBogus, repairTo, yardK, aid, gen, opts[], warrantyUntil, surveyDue, fakeCert (yard survey, sim/survey.js), aiRetire (AI: id of
+heldBogus, repairTo, yardK, aid, gen, opts[], warrantyUntil, surveyDue, fakeCert (yard survey, sim/survey.js), papers (rewritten papers, sim/shady.js), aiRetire (AI: id of
 the order replacing it, sold at delivery), st (results tracking), log[]`.
 
 ## Runtime context (`sim/context.js`, not saved)

@@ -23,7 +23,7 @@ import { watersLabel } from './waters.js';
 import { clientLine, riskLine } from './payment.js';
 import { gaugeInfo, tankEl, animateTank, hullBarEl, fuelCaption, hullCaption, hullTitle, fuelTitle, fuelForLeg, qtyText } from './gauge.js';
 import { riskLines, crewInfo, isStrict, hullLine, certLine } from './risk.js';
-import { shadyLines, offersSection, maybeProposeParcel, embargoStamp, riskWords } from './shady.js';
+import { shadyLines, offersSection, papersCard, maybeProposeParcel, embargoStamp, riskWords } from './shady.js';
 import { piracyLine, patrolLine } from './piracy.js';
 import { attackTags, hostileTag, hostileLine, heldDialog, portServicesLink } from './plots.js';
 import { isEmbargoed, taintActive, TAINT_DAYS, sanctionPreview } from '../sim/shady.js';
@@ -280,7 +280,7 @@ export function shipPanel(app, id, tab) {
 // ---------- Contrats ----------
 // Contrats du port, puis propositions discrètes s'il y en a.
 function contractsTab(app, ship) {
-  return h('div', [oilCrisisLine(app, ship), briscardCard(app, ship), prospectCard(app, ship), contractsBase(app, ship), offersSection(app, ship)]);
+  return h('div', [oilCrisisLine(app, ship), papersCard(app, ship), briscardCard(app, ship), prospectCard(app, ship), contractsBase(app, ship), offersSection(app, ship)]);
 }
 // Crise mondiale du raffinage : dite là où elle se voit (règle n° 1).
 function oilCrisisLine(app, ship) {

@@ -109,6 +109,7 @@ drift back to the target is silent in the top bar (`STANDING_DRIFT`): an on-time
 | Oil loaded ship departs (contract or trade, once per cargo) | −1 × (0.2 + virtue/100) | actions.launch |
 | Oil spill | −(2 + liability/10 M$), max −20 | pollution.spill |
 | Sanctions fine | −8 | shady.checkSanctions |
+| Rewritten papers traced (IMO number) | −10 (`PAPERS.virtue`) | shady.checkPapers |
 | Caught selling dubious goods with rewritten papers | −4 | actions.sellDubious (`DUBIOUS.virtue`) |
 | Parcel seized (customs or patrol) | −15 | shady / patrols |
 | Bribe success / failure | −2 / −5 more | shady.resolveCase |

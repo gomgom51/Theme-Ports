@@ -344,6 +344,9 @@ html.no-motion .hud-news-tag.glint { animation: none; }
 .port-plaque { display: inline-flex; flex: none; margin-left: 4px; cursor: help; }
 .port-plaque svg { display: block; width: 81px; height: 52px; }
 .row .embargo-stamp { margin: 0 6px 0 8px; font-size: 10.5px; padding: 2px 5px 1px; }
+/* Papiers réécrits : la piste qui reste, en pâle (encre sourde, filet tireté), à côté du tampon Embargo s'il revient. */
+.embargo-stamp.faint { color: var(--muted); border-style: dashed; box-shadow: none; opacity: 1; }
+.panel-title-row .embargo-stamp + .embargo-stamp { margin-left: 6px; }
 .panel-sub { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .panel-actions { display: flex; gap: 6px; }
 /* Les onglets passent à la ligne quand ils ne tiennent pas : un onglet caché hors de l'écran,

@@ -3,8 +3,9 @@
 import { homeOf } from '../sim/home.js';
 import { PORTS, FLAGS } from '../data/ports.js';
 import { EMBARGOED, ENFORCING, SHADY_PORTS, customsLevel, corruption } from '../data/sanctions.js';
-import { portName } from '../sim/core.js';
-import { detectionChance, seizureFine, sanctionRisk, sanctionPreview, taintActive, isEmbargoed, acceptOffer, resolveCase, TAINT_DAYS, proposeParcel, acceptProposal } from '../sim/shady.js';
+import { portName, pickShipName } from '../sim/core.js';
+import { detectionChance, seizureFine, sanctionRisk, sanctionPreview, taintActive, isEmbargoed, acceptOffer, resolveCase, TAINT_DAYS, proposeParcel, acceptProposal, PAPERS, papersActive, papersRisk, papersQuote, buyPapers } from '../sim/shady.js';
+import { Rng } from '../sim/util.js';
 import { h, money, date, dialog, toast, dec } from './dom.js';
 import { flagEl } from './flags.js';
 import { showScene, scenesOn } from './scenes.js';
@@ -23,11 +24,21 @@ export function riskWords(p, crewLevel) {
 const levelClass = (p) => (p >= 0.2 ? 'neg' : p >= 0.1 ? 'warn-text' : '');
 export const customsWord = (flag) => { const c = customsLevel(flag); return c >= 0.3 ? 'stricte' : c >= 0.2 ? 'sérieuse' : c >= 0.12 ? 'moyenne' : 'laxiste'; };
 
-// Tampon « Embargo » à côté du nom d'un navire marqué (un an après un commerce sous embargo), et lui seul.
+// Tampon « Embargo » à côté du nom d'un navire marqué (un an après un commerce sous embargo), et lui seul ;
+// tampon pâle « Papiers » tant que des papiers réécrits laissent une piste (règle n° 1 : le risque au survol).
 export function embargoStamp(state, ship) {
-  const taint = taintActive(state, ship);
-  if (!taint) return null;
-  return h('span.embargo-stamp', { title: `Marqué par l'embargo jusqu'au ${date(taint.t + TAINT_DAYS * 24, true)} : risque d'amende à chaque escale dans un pays qui applique les sanctions.` }, 'Embargo');
+  const taint = taintActive(state, ship), P = papersActive(state, ship);
+  const a = taint ? h('span.embargo-stamp', { title: `Marqué par l'embargo jusqu'au ${date(taint.t + TAINT_DAYS * 24, true)} : risque d'amende à chaque escale dans un pays qui applique les sanctions.` }, 'Embargo') : null;
+  const b = P ? h('span.embargo-stamp.faint', { title: papersText(state, ship) }, 'Papiers') : null;
+  if (!a || !b) return a || b;
+  const both = document.createDocumentFragment();
+  both.append(a, b);
+  return both;
+}
+// Papiers réécrits : la piste, ce qu'elle coûte si on la remonte, et quand elle s'éteint.
+function papersText(state, ship) {
+  const P = papersActive(state, ship), fine = money(Math.round((P.fine * PAPERS.fineK) / 10000) * 10000);
+  return `Papiers réécrits (ancien ${P.oldName}) jusqu'au ${date(P.until, true)} : à chaque escale en Europe, en Amérique du Nord, au Japon, en Corée ou en Océanie, risque de ${dec(PAPERS.trace * 100)} % que les inspecteurs remontent le numéro OMI. Alors : amende de ${fine}, navire retenu ${PAPERS.held[0]} à ${PAPERS.held[1]} jours, vertu −${-PAPERS.virtue} et le tampon revient.`;
 }
 
 // Lignes de risque (colis caché à bord, navire marqué par un embargo) pour un départ vers `to`.
@@ -60,6 +71,10 @@ export function shadyLines(state, ship, to, { general = true, short = false } = 
     }
   }
   if (ship.contraband && to && beaconIdle(ship) && !(taint && sanctionRisk(state, ship, to))) out.push(beaconHint());
+  // Papiers réécrits : la piste du numéro OMI, dite avant chaque départ vers un pays qui applique les sanctions.
+  const pr = to ? papersRisk(state, ship, to) : null;
+  if (pr) out.push(h('div.risk-line.warn-text', [h('span', `🕴 Papiers réécrits : ${FLAGS[PORTS[to].flag].name} applique les sanctions.`), ' ', h('span', papersText(state, ship))]));
+  else if (general && papersActive(state, ship)) out.push(h('div.risk-line', ['🕴 ', h('span', papersText(state, ship))]));
   if (to) {
     if (isEmbargoed(to)) out.push(h('div.risk-line.warn-text', `⚖ ${FLAGS[PORTS[to].flag].name} est sous embargo : y commercer marquera le navire pendant ${Math.round(TAINT_DAYS / 30)} mois. Pendant ce temps, chaque escale en Europe, en Amérique du Nord, au Japon, en Corée ou en Océanie peut coûter une amende.`));
   }
@@ -80,6 +95,9 @@ function shadyShort(state, ship, to) {
     out.push(h('div.risk-line.warn-text', { title: `Le ${ship.name} a commercé avec un pays sous embargo (${FLAGS[PORTS[taint.port].flag].name}, le ${date(taint.t, true)}). Chaque escale en Europe, en Amérique du Nord, au Japon, en Corée ou en Océanie : risque d'amende ${riskWords(p.odds, 2)} (${money(p.fine)}).` },
       r ? `⚖ Marqué par l'embargo : amende ${riskWords(r.odds, 2)} à ${portName(to)} (${money(r.fine)})` : `⚖ Marqué par l'embargo jusqu'au ${date(taint.t + TAINT_DAYS * 24, true)}`));
   }
+  const P = papersActive(state, ship), pr = P && to ? papersRisk(state, ship, to) : null;
+  if (P) out.push(h(`div.risk-line.${pr ? 'warn-text' : 'x'}`, { title: papersText(state, ship) },
+    pr ? `🕴 Papiers réécrits : piste ${dec(pr.odds * 100)} % à ${portName(to)} (${money(pr.fine)})` : `🕴 Papiers réécrits jusqu'au ${date(P.until, true)}`));
   if (beaconIdle(ship) && to && (ship.contraband || (taint && sanctionRisk(state, ship, to)))) out.push(h('div.risk-line', { title: 'Allumé (onglet Équipement), il rend les amendes et les contrôles en mer plus rares, mais augmente le risque d\'abordage.' }, '📡 Transpondeur « discret » coupé'));
   if (to && isEmbargoed(to)) out.push(h('div.risk-line.warn-text', { title: 'Pendant ce temps, chaque escale en Europe, en Amérique du Nord, au Japon, en Corée ou en Océanie peut coûter une amende.' }, `⚖ ${FLAGS[PORTS[to].flag].name} est sous embargo : le navire y sera marqué ${Math.round(TAINT_DAYS / 30)} mois`));
   return out;
@@ -115,6 +133,40 @@ export function offersSection(app, ship) {
     ]));
   }
   return box;
+}
+
+// Papiers réécrits (sim/shady.js) : dans un port louche, le gang rebaptise un navire marqué par l'embargo.
+// Le prix, le temps et la piste qui reste sont dits avant de payer ; le joueur choisit le nouveau nom.
+// En tête de l'onglet Contrats (au bas, sous la liste des contrats, on ne la voyait pas).
+export function papersCard(app, ship) {
+  const { state } = app;
+  const q = papersQuote(state, ship);
+  if (!q || state.companies[ship.owner]?.blacklisted) return null;
+  const odds = `${dec(PAPERS.trace * 100)} %`, fine = money(Math.round((q.fine * PAPERS.fineK) / 10000) * 10000);
+  const risk = `Le numéro OMI ne change jamais : jusqu'au ${date(q.until, true)}, à chaque escale en Europe, en Amérique du Nord, au Japon, en Corée ou en Océanie, risque de ${odds} que les inspecteurs remontent la piste. Alors : amende de ${fine}, navire retenu ${PAPERS.held[0]} à ${PAPERS.held[1]} jours, vertu −${-PAPERS.virtue} et le tampon revient.`;
+  const open = async () => {
+    const input = h('input.input', { value: pickShipName(state, new Rng(Date.now()), PORTS[ship.port].flag), maxlength: 24, 'aria-label': 'Nouveau nom' });
+    const ok = await dialog({
+      title: 'Faire réécrire les papiers ?',
+      body: h('div', [
+        h('p', `À ${portName(ship.port)}, ${q.gang} rebaptise le ${ship.name} et le passe sous un pavillon de complaisance : ${money(q.cost)}, ${Math.round(q.hours / 24)} jours à quai. Le tampon Embargo disparaît (amende en jeu aujourd'hui : ${money(q.fine)}).`),
+        h('p.warn-text', risk),
+        h('label.field-label', 'Nouveau nom'), input,
+      ]),
+      buttons: [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: 'Payer', value: 'ok', kind: 'primary' }],
+    });
+    if (ok) app.act(() => buyPapers(state, ship.id, input.value), { sound: 'pay' });
+  };
+  return h('div', [
+    h('h3', '🕴 Papiers réécrits'),
+    h('div.card', [
+      h('div.card-main', [
+        h('div.card-title', `À ${portName(ship.port)}, ${q.gang} peut rebaptiser le ${ship.name}`),
+        h('div.card-sub', `Le tampon Embargo disparaît, mais il reste une piste : ${odds} à chaque escale dans un pays qui applique les sanctions, jusqu'au ${date(q.until, true)}.`),
+      ]),
+      h('div.card-side', [h('div.price', money(q.cost)), h('button.btn.small', { title: risk, disabled: !!ship.busyWhat, onclick: open }, 'Réécrire')]),
+    ]),
+  ]);
 }
 
 // Fiche du port : douane, corruption, embargo.
