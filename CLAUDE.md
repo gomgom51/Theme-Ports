@@ -323,8 +323,9 @@ work, not a failure: `tests/sim.test.mjs` prints the two apart; seeds 1 and 2 lo
 - Guided tour (`web/js/ui/guide.js`): bubbles point at real buttons through stable markers
   (`data-guide="buy|accept|dest|sail|collect"`, panel tabs' `data-tab`, rail `data-panel`).
   Keep these attributes when reworking those buttons, or the tour silently loses its targets.
-- ☰ menu (owner's pick, `ui/gamemenu.js`): tabs at the top like the panels, ⚓ Partie, 👁 Affichage, 🔊 Son, 📖 Aide, language
-  button in the corner; settings switch in place (the menu stays open). A new setting goes in the tab that fits, not a new button.
+- ☰ menu (owner's pick, `ui/gamemenu.js`): tabs at the top like the panels, ⚓ Partie, 👁 Affichage, 🎬 Scènes, 🔊 Son, 📖 Aide, language
+  button in the corner; settings switch in place (the menu stays open). A new setting goes in the tab that fits, not a new button;
+  a scene players may not want to see gets its "scène / nouvelle" row in Scènes (owner's pick 2026-11-30), greyed while Illustrations is off.
 - Office keeps 4 tabs (Finances with insurance at the bottom, Résultats, Compagnie, Chargeurs). Each victory has a
   medal button under the side rail (🚩 🌟 🏆 🗡, own colour, progress ring around it) (`.vic-rail`, `data-victory`) opening panel `victory` with tabs: `course` plus
   domination → `concurrents`, `classement`; reputation → `hauts-faits`; legend → `records`; shadow → `mefaits`.

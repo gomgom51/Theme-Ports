@@ -115,7 +115,7 @@ the Caribbean anti-drug zone (0.18/day); × equip `sanction`. Phases: evade
 virtue −15, ship stalled 10–25 days.
 
 On screen (`main.js`, note `patrol` with its `report`): every outcome is a toast with a "Le contrôle" button
-(`showPatrol` in `ui/piracy.js`: the phases and the result). With ☰ → Illustrations on, a seizure also plays the
+(`showPatrol` in `ui/piracy.js`: the phases and the result). With ☰ → Scènes → Illustrations on, a seizure also plays the
 `patrol` scene (seal), and a search that finds nothing plays `searched` (owner's pick, 2026-11-29): the real ship as
 the launch leaves, a shutter cut to a close-up on deck where the crew bursts out laughing (person() figures at 3×, no
 faces, the laugh in the motion), and the parcel winks from the fire locker. An evaded check stays a toast.

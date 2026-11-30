@@ -853,6 +853,9 @@ html.no-motion .menu-pane.on { animation: none; } /* animations coupées (☰ �
 .menu-btns .btn { flex: 1; }
 .menu-row { display: flex; align-items: center; gap: 10px; min-height: 36px; }
 .menu-label { flex: 1; font-size: 14px; white-space: nowrap; }
+/* Scène coupée par Illustrations : la ligne entière grisée, comme .chip:disabled ; ses cases ne s'éteignent pas deux fois. */
+.menu-row.off { opacity: 0.45; }
+.menu-row.off .seg button:disabled { opacity: 1; cursor: default; }
 .menu-row .range { flex: 0 1 170px; min-width: 0; height: 24px; }
 .vol-val { width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); }
 .game-menu .dialog-buttons { justify-content: space-between; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
