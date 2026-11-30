@@ -1,7 +1,7 @@
 # 09 · Sea risks: incidents, inspections, insurance, pollution, piracy, patrols, weather
 
 Every major setback here is shown before departure (rule 1): `incidents.riskProfile/voyageRisk`,
-`inspectionOdds`, `pollution.worstCase`, `piracy.piracyRisk`, `patrols.patrolRisk`,
+`inspectionOdds`, `pollution.worstCase` (with the fragile-coast line), the hull ban (`pollution.hullBanned`), `piracy.piracyRisk`, `patrols.patrolRisk`,
 `shady.sanctionRisk`. Precision of incident estimates depends on crew level (`ui/risk.js`); contract
 facts (insurance threshold, strict ports) are always shown.
 
@@ -70,20 +70,41 @@ Company-wide plan (`company.insurance`), premium per ship per day = `shipValue �
 
 Nothing is paid if the ship left port below `SEAWORTHY` (40) condition.
 
-## Pollution (`sim/pollution.js`, `data/zones.js`)
+## Pollution (`sim/pollution.js`)
 
-The 18 sensitive coasts are polygons (`poly`, or `polys` for a zone in several pieces: Tokyo Bay + Inland Sea,
-San Andrés islands + Cartagena coast) drawn where the reefs, mangroves and fragile coasts really are; the map draws the
-same outline smoothed (`MapView.zonePath`, flat green tint) and `zoneAt` tests the polygon, so the cleanup factor follows
-the drawn shape (rule 1). `lon`/`lat` only place the name. They used to be circles (`r` in nm), whose drawn size was
-wrong at high latitudes; the shapes cover less open sea and no inland, so a spill falls in a zone a little less often.
+Pollution tonnes = cargo qty × `GOODS.pollution` × share × equip `spill` (+ 80 % of bunker fuel when sinking). Ignored
+under 50 t. Cost = tonnes × 600 $ × factor: open sea 0.15, near a coast 0.6 (`COAST_FACTOR`: within `NEAR_COAST_NM`
+150 nm of the departure or arrival port, `incidents.coastPort`, the same distance that makes collisions and groundings
+likelier), fragile coast 3. Insured (P&I, seaworthy): deductible `clamp(5 %, 100 k, 5 M)`; else up to
+`1500 × gt × max(1, factor)`. Virtue −(2 + liability/10 M$), max −20; stain; spill marker on the map.
 
-Pollution tonnes = cargo qty × `GOODS.pollution` × share × equip `spill` (+ 80 % of bunker fuel
-when sinking). Ignored under 50 t. Cost = tonnes × 600 $ × factor (zone 1.5–5, near coast 0.6,
-open sea 0.15). Insured (P&I, seaworthy): deductible `clamp(5 %, 100 k, 5 M)`; else up to
-`1500 × gt × factor`. Virtue −(2 + liability/10 M$), max −20; stain; spill marker. Negligence
-(unseaworthy) in a zone with factor ≥ 2 → that country bans the company's ships for 365 days
-(`company.bans`, checked by `planVoyage` and `checkContract`).
+**Fragile coasts** (owner's design 2026-11-30, replacing the 18 green reef zones, which changed about one spill per
+150 tanker-years and offered no choice): 12 ports carry `fragile` (the coast's name) in `data/ports.js`: Le Havre,
+Marseille, Genoa, Piraeus, Gdańsk, Yokohama, Auckland, Cartagena, Valdez, Churchill, Sabetta, Prudhoe Bay (not the big
+oil hubs Houston, Dubai, Port Klang, so the rule does not tax most tanker trade). A spill within 150 nm of one of them,
+on the way in or out (`FRAGILE`):
+- clean-up × 3 and virtue −30 (the largest single hit in the game);
+- the city closes its port to tankers without a reinforced hull for a year (`state.hullBans[port]` = end time,
+  `startHullBan`, extended if already closed; `hullBanShip` = ship with a `liquide` or `chimique` hold and no
+  `double_coque`): no new departure there (`planVoyage`), no contract from or to it (`checkContract`), no purchase there
+  (`buyCargo`, and the AI's trade options skip it). Ships already under way arrive and unload, a contract signed
+  before still sails there (rule 1). `endHullBans` reopens the port in the news;
+- if the ship left port below 40 % (not seaworthy), the country also bans the polluter's ships for 365 days
+  (`company.bans`, checked by `planVoyage` and `checkContract`).
+- an outside tanker's spill (owner's pick 2026-11-30) closes a fragile port the same way about once every four years
+  (owner's call: once a year was too often): a world event drawn apart from the others (`OUTSIDE_SPILL` in
+  `sim/events.js`, [10](10-world-events.md)); nobody loses virtue.
+The world's news states the facts; the owner's own message (owner's call) says plainly it is their ship ("Votre … a causé
+une marée noire"), the clean-up and who pays, the virtue lost, that the closed port turns away their own unreinforced
+tankers too and that a reinforced hull lets them back in, and the country ban if the ship was not seaworthy. In the
+pollution scene the figures stand out in boxes (owner's ask; `spillReport` in `ui/risk.js` from the note's `spill` data,
+`.spill-stats`): pollutants, what you pay (red), virtue (the box in the virtue colour `--virtue` with 💚, the lost points in
+red like every loss) and the closed port with its end date; the toast keeps the plain sentence.
+Shown before the decision: the contract card (`fragileLine`), the departure line (`riskLines`, worst case at the most
+fragile end of the trip), the port card (a "Côte fragile" line; a ☣ line during a ban, to switch to the gull's own drawing), the important notifications for any company
+owning a tanker that could be turned away, and a marker next to the city on the map during a ban (stand-in ☣; the
+map icons thread draws an oiled seagull). Gas carriers and bulk carriers are never turned away (fertiliser still
+counts for the spill itself).
 
 ## Piracy (`sim/piracy.js`)
 

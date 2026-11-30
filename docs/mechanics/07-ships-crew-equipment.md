@@ -44,7 +44,7 @@ Other fields: `idleBurn`, `tank`, `category`, `blurb`. `vintage` models are neve
 used (26–42 years old) and are never contract reference ships. `gear` = ship cranes (faster handling in
 small ports, see [04](04-economy-market.md)). `singleHull` (vieux pétrolier): at every call in one of the 18
 strict-flag ports (`STRICT_FLAGS`) without `double_coque`, 49 % chance of a check: fine `max(250 k, 12 × gt)` (doubled in
-the three cleanest strict ports, on the most sensitive coasts: Valdez, Le Havre, Yokohama) and trust −3, like a detention (`HULL_CHECK`, `hullRisk`, `hullCheck` in `incidents.js`). Shown on the broker card, the
+the three cleanest strict ports, on fragile coasts: Valdez, Le Havre, Yokohama) and trust −3, like a detention (`HULL_CHECK`, `hullRisk`, `hullCheck` in `incidents.js`). Shown on the broker card, the
 contract card and the departure risks; the AI simply avoids strict ports with such a ship. `stock`: equipment delivered with every new or used ship
 (`createShip`): the small general cargo ships get the transponder, switched off. `CONCEALMENT` (parcel hiding, lower
 is better): small general cargo ships 0.45–0.6 … gas carriers 1.3–1.35 → general cargo ships are the
@@ -334,7 +334,7 @@ Fully trained crews feed the "École de la mer" deed.
 | citadelle | hijack becomes looting | 120 k + 1.2 gt | — |
 | navigation | collision ×0.6, grounding ×0.55, +0.7 approach defence | 90 k + 1.4 gt | — |
 | incendie | fire ×0.6, fire sinking ×0.5 | 60 k + gt | — |
-| double_coque | spill ×0.4 (tankers, chem, gas only) | 20 × gt | — |
+| double_coque | spill ×0.4 (tankers, chem, gas only); lifts the old tanker's single-hull check; keeps a tanker welcome in a fragile-coast port closed after a spill ([09](09-sea-risks.md)) | 20 × gt | — |
 | cachettes | parcel detection ×0.55 | 70 k | — |
 | economiseur | fuel ×0.92 | 3.5 % of new price | — |
 | brouilleur | sanctions/patrol odds ×0.5, collision ×1.3, patrol evasion +0.2; switchable | 25 k (free on caboteur, vieux cargo, polyvalent) | — |

@@ -10,7 +10,7 @@ web/                     static site (no build step), also wrapped by android/ (
                          generated text around names (« à Le Havre » → « au Havre », « du Écume » → « de l'Écume »)
   js/sim/                pure simulation (no DOM) — everything in these docs
   js/data/               static data: ports, flags, ships, goods, clients, equipment, offices,
-                         sanctions (and port gangs), names (ship names by language, AI company names, trading houses), zones;
+                         sanctions (and port gangs), names (ship names by language, AI company names, trading houses);
                          generated: world.js, distances.js, countries.js
   js/ui/                 panels, map, scenes (pixel art), audio, saves, guide, credits
   cartes/                textures of the painted and pixel map styles (NASA Blue Marble, public domain:
@@ -94,7 +94,7 @@ state = { version, seed, t (hours since 1 Jan 2027), rng (Rng state), nextId,
   storms[], canals{suez|panama}, strikes{port:until}, news[], payments[], receivables[],
   offers[] (parcels), cases[] (customs bribe choices), plots[], bids[], tenders[], lots[], dubiousLots[], auction,
   aftermath[], goodwill[], clients{id:{rel,downUntil,named}}, disasters{}, ice{}, iceSeason,
-  oilCrisis, records{}, evil{}, familyRival{}, spills[], wrecks[], stats{}, marketHistory[], trustReport,
+  oilCrisis, records{}, evil{}, familyRival{}, spills[], hullBans{port:until}, wrecks[], stats{}, marketHistory[], trustReport,
   queuedNotes[], victoryClaimed, over }
 ```
 

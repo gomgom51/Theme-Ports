@@ -65,7 +65,8 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   margins), `CYCLE` (freight cycle amplitude), `AGING` (used-ship depreciation,
   ageing costs), `AI_FLEET` (AI fleet cap) in `web/js/sim/economy.js` (all
   mirrored in `TUNING` for test sweeps); `RISK` and rates in
-  `web/js/sim/incidents.js`; flag `tax` / `crew` in `web/js/data/ports.js`;
+  `web/js/sim/incidents.js`; fragile coasts (`FRAGILE`: clean-up factor, virtue loss, hull-ban days; `fragile` on 12 ports) in
+  `web/js/sim/pollution.js`, outside tanker's spill `OUTSIDE_SPILL` (about one every four years) in `web/js/sim/events.js`; flag `tax` / `crew` in `web/js/data/ports.js`;
   shippers (`RESERVE_*`, `DENOUNCE_HIT`, `AI_DENOUNCE`, `GRUDGE_DAYS`, `GRATITUDE`,
   `clientDemand`) in `web/js/sim/clients.js`; shady deals (`PIRATE_*`, `HELD_CHANCE`,
   `EXPOSE`, `SCANDAL`, prices, `AI_PLOT_CHANCE`, `AI_POACH_CHANCE`) in `web/js/sim/plots.js`;

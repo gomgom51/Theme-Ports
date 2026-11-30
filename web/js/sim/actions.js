@@ -10,7 +10,7 @@ import {
 } from './core.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import { CANAL_NAMES } from './context.js';
-import { bannedUntil } from './pollution.js';
+import { bannedUntil, hullBanned, hullBanUntil } from './pollution.js';
 import { taintShip, isEmbargoed } from './shady.js';
 import { burnMod } from './equipment.js';
 import { clientRefusal, imageFactor } from './clients.js';
@@ -121,6 +121,9 @@ export function survey(state, shipId, { fake = false } = {}) {
   return { ok: true, ...q };
 }
 
+// Côte fragile fermée aux pétroliers sans coque renforcée (sim/pollution.js) : la raison du refus.
+const hullBanText = (state, port) => `Marée noire : ${portName(port)} refuse les pétroliers sans coque renforcée jusqu'au ${formatDate(hullBanUntil(state, port))}.`;
+
 // ---------- Préparation d'un voyage ----------
 export function planVoyage(state, ctx, ship, to, speed) {
   const T = SHIP_TYPES[ship.type];
@@ -136,6 +139,8 @@ export function planVoyage(state, ctx, ship, to, speed) {
     return { error: `${FLAGS[PORTS[to].flag].name} interdit ses ports à votre compagnie jusqu'au ${formatDate(bannedUntil(company, PORTS[to].flag))} (pollution).` };
   }
   if (closedPort(company, to)) return { error: `Liste noire : ${FLAGS[PORTS[to].flag].name} saisirait le navire à son arrivée.` };
+  // Côte fragile fermée après une marée noire : la cargaison d'un contrat signé avant passe quand même.
+  if (hullBanned(state, ship, to) && contractById(state, ship.cargo?.contractId)?.to !== to) return { error: hullBanText(state, to) };
   if (ship.cargo) {
     if (ship.cargo.contractId) {
       const c = contractById(state, ship.cargo.contractId);
@@ -301,6 +306,8 @@ export function checkContract(state, ctx, ship, contract) {
   if (contract.qty > shipDwt(ship)) return `Capacité insuffisante (${num(shipDwt(ship))} t).`;
   if (bannedUntil(companyOf(state, ship), PORTS[contract.to].flag) > state.t) return `${FLAGS[PORTS[contract.to].flag].name} interdit ses ports à votre compagnie (pollution).`;
   if (closedPort(companyOf(state, ship), contract.to)) return `Liste noire : ${FLAGS[PORTS[contract.to].flag].name} saisirait le navire à son arrivée.`;
+  const banned = [contract.from, contract.to].find((p) => hullBanned(state, ship, p));
+  if (banned) return hullBanText(state, banned);
   if (contract.minSpeed && T.maxSpeed < contract.minSpeed) return `Le chargeur exige un navire de ${String(contract.minSpeed).replace('.', ',')} nœuds au moins.`;
   if (!eco.fitsPort(contract.to, ship)) return `Tirant d'eau trop important pour ${portName(contract.to)}.`;
   if (contract.ice && !iceClass(ship)) return `Fin de saison à ${portName(contract.to)} : le chargeur exige un navire de classe glace.`;
@@ -392,6 +399,7 @@ export function buyCargo(state, ctx, shipId, good, qty, finance = null) {
   if (!eco.exportsGood(ship.port, good)) return fail(`${portName(ship.port)} n'exporte pas ce produit.`);
   if (ship.dark) return fail('Les cales sont occupées par la cargaison noire.');
   if (surveyLate(state, ship)) return fail('Visite du chantier en retard : aucun vendeur ne charge ce navire.');
+  if (hullBanned(state, ship, ship.port)) return fail(hullBanText(state, ship.port));
   const hold = eco.holdFor(ship.type, good);
   if (!hold) return fail('Ce navire ne peut pas charger ce produit.');
   if (!eco.portHandles(ship.port, hold)) return fail('Le port ne peut pas charger ce type de cargaison.');
