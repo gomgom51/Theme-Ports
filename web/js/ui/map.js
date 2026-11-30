@@ -574,7 +574,7 @@ export class MapView {
     };
     // Style de carte (☰ → Affichage) : la carte peinte ou pixel pose son propre fond (mer, terre, relief) ; la
     // classique, en secours, sous les tuiles qui se calculent encore.
-    const styled = drawStyledGround(this, g, path, () => { sea(); land(); });
+    const styled = drawStyledGround(this, g, path, () => { sea(); land(); }, SEAS.filter((sn) => scale >= sn[3]));
     if (!styled) sea();
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
 
@@ -773,6 +773,9 @@ export class MapView {
     const kmToPx = scale / 60; // 1 mille nautique ≈ 1/60 de degré
 
     // Côtes sensibles : leur vrai contour, teinte verte unie, bord continu (une pollution y coûte bien plus cher).
+    // Carte peinte ou pixel (mer bleu-vert, aplats) : un liseré clair sous le bord et une teinte plus franche, pour que
+    // ces zones (et celles des pirates) restent aussi visibles que sur la carte classique.
+    const styled = mapStyle() !== 'classic', halo = () => { if (styled) { g.lineWidth = 4.5; g.strokeStyle = 'rgba(250,246,232,0.85)'; g.stroke(); } };
     g.save();
     for (const z of ZONES) {
       // Vrai contour (celui que lit la simulation), lissé ; lon/lat placent le nom.
@@ -781,8 +784,9 @@ export class MapView {
       for (const ring of zoneRings(z)) drawn += this.zonePath(g, ring);
       if (!drawn) continue;
       const [x, y] = this.toScreen(z.lon, z.lat);
-      g.fillStyle = `rgba(46,140,110,${0.1 + z.factor * 0.012})`; g.fill();
-      g.lineWidth = 1.6; g.strokeStyle = 'rgba(30,110,85,0.7)'; g.stroke();
+      g.fillStyle = `rgba(46,140,110,${(0.1 + z.factor * 0.012) * (styled ? 1.8 : 1)})`; g.fill();
+      halo();
+      g.lineWidth = styled ? 2 : 1.6; g.strokeStyle = styled ? 'rgba(20,92,68,0.95)' : 'rgba(30,110,85,0.7)'; g.stroke();
       if (scale > 7) {
         g.font = `italic 600 ${T(10)}px PdaIcons, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
         g.lineWidth = 3; g.strokeStyle = 'rgba(244,239,227,0.85)'; g.strokeText(`🌿 ${tr(z.name)}`, x, y);
@@ -795,8 +799,9 @@ export class MapView {
       g.beginPath();
       if (!this.zonePath(g, z.poly)) continue;
       const [x, y] = this.toScreen(z.lon, z.lat);
-      g.fillStyle = `rgba(200,50,40,${0.1 + z.rate * 3})`; g.fill();
-      g.lineWidth = 1.8; g.strokeStyle = 'rgba(170,40,32,0.8)'; g.stroke();
+      g.fillStyle = `rgba(200,50,40,${(0.1 + z.rate * 3) * (styled ? 1.4 : 1)})`; g.fill();
+      halo();
+      g.lineWidth = styled ? 2.2 : 1.8; g.strokeStyle = styled ? 'rgba(160,34,28,0.95)' : 'rgba(170,40,32,0.8)'; g.stroke();
       const bs = (scale > 4 ? 1.15 : 0.85) * mapSize().ui;
       this.pirateBadge(g, x, y, bs, flagT && flagT + zi * 1.7);
       if (scale > 4) {

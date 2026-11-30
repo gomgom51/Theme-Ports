@@ -10,6 +10,7 @@ import { KEYS, read, write } from './storage.js';
 import { mapSize } from './mapships.js';
 import { LAND_DETAILED, LAND_COARSE } from '../data/world.js';
 import { BORDERS } from '../data/countries.js';
+import { PORTS, PORT_IDS } from '../data/ports.js';
 
 export const MAP_STYLES = [['classic', 'Classique'], ['painted', 'Peinte'], ['pixel', 'Pixel']];
 let style = null;
@@ -69,8 +70,8 @@ export function pixelSize(map) { return Math.max(3, Math.round(3 * mapSize().ui 
 
 // Le fond (mer, terre, relief, graticule) au style choisi. Renvoie false si la carte classique doit le dessiner
 // (style classique, textures pas encore chargées). classic() dessine le fond classique, en secours sous les tuiles qui
-// manquent encore.
-export function drawStyledGround(map, g, path, classic) {
+// manquent encore. seas : les noms des mers affichés ([nom, lon, lat]), que la rose des vents évite.
+export function drawStyledGround(map, g, path, classic, seas = []) {
   const st = mapStyle();
   map.groundPending = false;
   if (st === 'classic' || !texturesReady(st, map)) return false;
@@ -125,7 +126,7 @@ export function drawStyledGround(map, g, path, classic) {
   } else lastLevel = level;
   for (const t of ready) if (t) put(t);
   g.restore();
-  if (st === 'painted') paperExtras(map, g);
+  if (st === 'painted') paperExtras(map, g, seas);
   return true;
 }
 
@@ -278,15 +279,29 @@ function paintedTile(map, path, tx, ty, kL, S) {
 }
 
 // Vignette douce sur les bords (une carte posée sur la table) et rose des vents, en bas à droite.
-function paperExtras(map, g) {
+function paperExtras(map, g, seas) {
   const ui = mapSize().ui;
   g.save();
   g.setTransform(map.dpr, 0, 0, map.dpr, 0, 0);
   const vg = g.createRadialGradient(map.w / 2, map.h / 2, Math.min(map.w, map.h) * 0.45, map.w / 2, map.h / 2, Math.max(map.w, map.h) * 0.75);
   vg.addColorStop(0, 'rgba(90,70,40,0)'); vg.addColorStop(1, 'rgba(90,70,40,0.16)');
   g.fillStyle = vg; g.fillRect(0, 0, map.w, map.h);
-  compass(g, map.w - 210 * ui, map.h - 130 * ui, 52 * ui);
+  const at = compassSpot(map, ui, seas);
+  if (at) compass(g, at[0], at[1], 52 * ui);
   g.restore();
+}
+// La rose des vents se pose en bas à droite, ou un peu plus loin, là où aucun port (ni son nom, à sa droite) ni
+// nom de mer ne tombe dessous ; nulle part si tout est pris.
+function compassSpot(map, ui, seas) {
+  const R = 52 * ui, ports = PORT_IDS.map((id) => map.toScreen(PORTS[id].lon, PORTS[id].lat));
+  const names = seas.map(([, lon, lat]) => map.toScreen(lon, lat));
+  for (const [dx, dy] of [[210, 130], [430, 130], [210, 330], [650, 130], [430, 330], [210, 530]]) {
+    const x = map.w - dx * ui, y = map.h - dy * ui;
+    const port = ports.some(([px, py]) => px > x - R - 180 * ui && px < x + R + 24 * ui && Math.abs(py - y) < R + 24 * ui);
+    const sea = names.some(([px, py]) => Math.abs(px - x) < R + 110 * ui && Math.abs(py - y) < R + 14 * ui);
+    if (!port && !sea) return [x, y];
+  }
+  return null;
 }
 function compass(g, x, y, R) {
   const INK = '#1c2a33';
