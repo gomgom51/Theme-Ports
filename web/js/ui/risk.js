@@ -119,7 +119,7 @@ export function hullLine(ship, to) {
 }
 
 // Côte fragile (sim/pollution.js) : ce que coûterait une marée noire à l'approche, dit avant le contrat et le départ.
-const fragileText = (port) => `🌊 Côte fragile à ${PORTS[port].name} : une marée noire y coûterait ${FRAGILE.virtue} points de vertu, et la ville fermerait son port ${Math.round(FRAGILE.banDays / 30.4)} mois aux pétroliers sans coque renforcée.`;
+const fragileText = (port) => `Côte fragile à ${PORTS[port].name} : une marée noire y coûterait ${FRAGILE.virtue} points de vertu, et la ville fermerait son port ${Math.round(FRAGILE.banDays / 30.4)} mois aux pétroliers sans coque renforcée.`;
 export function fragileLine(contract) {
   const port = isPolluting(contract.good) ? [contract.from, contract.to].find(isFragile) : null;
   return port ? h('div.risk-line.warn-text', fragileText(port)) : null;

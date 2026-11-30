@@ -92,7 +92,7 @@ on the way in or out (`FRAGILE`):
 - if the ship left port below 40 % (not seaworthy), the country also bans the polluter's ships for 365 days
   (`company.bans`, checked by `planVoyage` and `checkContract`).
 Shown before the decision: the contract card (`fragileLine`), the departure line (`riskLines`, worst case at the most
-fragile end of the trip), the port card (🌊 line; ☣ line during a ban), the important notifications for any company
+fragile end of the trip), the port card (a "Côte fragile" line; a ☣ line during a ban, to switch to the gull's own drawing), the important notifications for any company
 owning a tanker that could be turned away, and a marker next to the city on the map during a ban (stand-in ☣; the
 map icons thread draws an oiled seagull). Gas carriers and bulk carriers are never turned away (fertiliser still
 counts for the spill itself).
