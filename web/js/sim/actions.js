@@ -487,22 +487,28 @@ export function quoteSale(state, ship) {
   if (!ship.cargo || ship.cargo.contractId || !ship.port) return null;
   // Une cargaison avariée se vend moins : la part perdue ou abîmée ne vaut plus rien.
   const sound = ship.cargo.qty * (1 - (ship.cargo.damage || 0));
+  // Chargée dans ce port : le négociant la reprend, jamais plus cher qu'elle n'a été payée (ni appel d'offres, ni
+  // gain). Racheter un lot soldé, un lot louche ou une remise « famille d'abord » pour la revendre sur place
+  // rapportait sans risque ; une erreur d'achat se défait encore, au prix de la manutention.
+  const buyBack = ship.cargo.boughtAt === ship.port;
   // Appel d'offres de ce port pour cette marchandise : sa part est payée au prix promis.
-  const share = tenderShare(state, ship, sound);
+  const share = buyBack ? null : tenderShare(state, ship, sound);
   const marketQty = sound - (share?.qty || 0);
   let q = marketQty > 0 ? eco.quoteTrade(state, ship.port, ship.cargo.good, marketQty, 'sell') : { avg: 0, total: 0, delta: 0 };
   // Prix garanti à ce port (anciennes parties) : jamais moins que le cours promis.
   const fl = ship.cargo.floor;
   if (fl && fl.port === ship.port && state.t <= fl.until && fl.unit * marketQty > q.total) q = { ...q, avg: fl.unit, total: fl.unit * marketQty, guaranteed: true };
-  const total = q.total + (share ? share.qty * share.tender.unit : 0);
+  let total = q.total + (share ? share.qty * share.tender.unit : 0);
   const handling = ship.cargo.qty * (eco.HANDLING_COST[ship.cargo.hold] || 0);
+  const paid = Math.max(0, ship.cargo.cost - handling); // la marchandise seule, sans la manutention de l'achat
+  if (buyBack && total > paid) total = paid;
   const net = total - handling;
   // Prêt sur la cargaison : remboursé sur la vente (intérêts, et frais si ce n'est pas le port promis).
   const loan = ship.cargo.loan;
   const interest = loan ? loanOwedAt(loan, state.t) - loan.amount : 0;
   const fee = loan?.dest && loan.dest !== ship.port ? loan.amount * FINANCE.destFee : 0;
   return {
-    ...q, avg: sound ? total / sound : 0, total, handling, net, marketQty, tender: share,
+    ...q, avg: sound ? total / sound : 0, total, handling, net, marketQty, tender: share, buyBack,
     loan: loan ? { amount: loan.amount, interest, fee, lender: loan.lender, dest: loan.dest } : null,
     profit: net - ship.cargo.cost - interest - fee, possible: eco.portHandles(ship.port, ship.cargo.hold),
     // Marchandise louche : sans papiers, invendable hors d'un port louche ; papiers réécrits, risque d'être pris.
@@ -524,15 +530,20 @@ export function sellCargo(state, ctx, shipId, checked = false) {
   if (q.marketQty > 0) eco.applyTrade(state, ship.port, ship.cargo.good, q.marketQty, 'sell');
   book(state, company, q.net, 'negoce', ship);
   if (q.tender) deliverTender(state, ship, q.tender);
-  settleLoan(state, company, ship, ship.port); // remboursement du prêt sur la cargaison
-  const tr = lastTrip(state, ship);
+  // Reprise au port de chargement : ni bon point du prêteur, ni voyage, ni haut fait (sinon on les gagnerait
+  // à quai, en achetant et revendant sur place).
+  settleLoan(state, company, ship, ship.port, !q.buyBack); // remboursement du prêt sur la cargaison
+  const tr = q.buyBack ? null : lastTrip(state, ship);
   if (tr && tr.rev == null && tr.to === ship.port) {
     tr.rev = Math.round(q.net - (ship.cargo.cost || 0)); // marge du négoce
     if (!isEmbargoed(ship.port) && !isEmbargoed(ship.cargo.boughtAt)) onVoyageProfit(company, tr.rev - (tr.cost || 0));
   }
   taintShip(state, ship, ship.port, q.net);
-  onTradeSale(state, company, { qty: ship.cargo.qty, good: ship.cargo.good, value: q.net });
-  shipLog(state, ship, `Vente de ${num(ship.cargo.qty)} t de ${GOODS[ship.cargo.good].name.toLowerCase()} à ${portName(ship.port)} : ${q.profit >= 0 ? 'bénéfice' : 'perte'} de ${money(Math.abs(q.profit))}`);
+  if (!q.buyBack) onTradeSale(state, company, { qty: ship.cargo.qty, good: ship.cargo.good, value: q.net });
+  const what = GOODS[ship.cargo.good].name.toLowerCase();
+  shipLog(state, ship, q.buyBack
+    ? `Reprise au port de chargement de ${portName(ship.port)} : ${num(ship.cargo.qty)} t de ${what}, perte de ${money(Math.max(0, -q.profit))}`
+    : `Vente de ${num(ship.cargo.qty)} t de ${what} à ${portName(ship.port)} : ${q.profit >= 0 ? 'bénéfice' : 'perte'} de ${money(Math.abs(q.profit))}`);
   const hours = eco.handlingHours(ship.port, ship.cargo.hold, ship.cargo.qty, ship.type);
   ship.cargo = null;
   startBusy(state, ship, 'déchargement', hours);

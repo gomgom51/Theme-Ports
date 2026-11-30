@@ -140,7 +140,7 @@ export const LOT = {
   days: [10, 18],        // durée (un lot soldé n'attend pas)
   lots: [0.15, 0.4],     // quantité, en lots typiques de la marchandise…
   minQty: 1000, maxQty: 8000, // … entre ces bornes : ce qu'un négociant a en trop, pas une cargaison de vraquier
-  trust: 1,              // confiance gagnée à l'achat (base, comme les autres gains de confiance)
+  trust: 1,              // confiance gagnée au premier achat d'une compagnie dans ce lot (base, comme les autres gains)
   never: ['brut', 'gnl'], // ne se vendent jamais en petits lots
 };
 // L'histoire du lot : pourquoi ce négociant solde, dite sur la carte et dans les nouvelles.
@@ -178,7 +178,7 @@ function newLot(state, rng, forced = null) {
     const qty = smallQty(rng, G, LOT);
     const days = rng.int(LOT.days[0], LOT.days[1]);
     const seller = traderNameFor(P.name, P.flag, (list) => rng.pick(list));
-    return { id: state.nextId++, port, good, unit, qty, left: qty, t0: state.t, until: Math.round(state.t + days * D), commits: [], seller, story: forced?.story || rng.pick(LOT_STORIES) };
+    return { id: state.nextId++, port, good, unit, qty, left: qty, t0: state.t, until: Math.round(state.t + days * D), commits: [], trusted: [], seller, story: forced?.story || rng.pick(LOT_STORIES) };
   }
   return null;
 }
@@ -219,7 +219,8 @@ export function takeLot(state, ship, share) {
   if (lot.left <= 0) { lot.left = 0; lot.closedAt = state.t; }
   if (ship.lotBuy === lot.id) ship.lotBuy = null;
   const co = companyOf(state, ship);
-  earnTrust(co, LOT.trust, 'lots soldés'); // on a tiré le vendeur d'affaire
+  // On a tiré le vendeur d'affaire : une fois par compagnie et par lot, pas à chaque achat de 100 t.
+  if (!lot.trusted.includes(co.id)) { lot.trusted.push(co.id); earnTrust(co, LOT.trust, 'lots soldés'); }
   const text = lot.left > 0
     ? `${co.name} a acheté ${num(share.qty)} t du lot soldé de ${portName(lot.port)} : il en reste ${num(lot.left)} t.`
     : `${co.name} a acheté ${num(share.qty)} t du lot soldé de ${portName(lot.port)} : le lot est épuisé.`;
@@ -453,14 +454,15 @@ export function openLoan(state, company, ship, terms, cost) {
   return { lender: terms.port, profile: terms.profile, amount, rate: terms.rate, t0: state.t, due: state.t + FINANCE.dueDays * D, dest: terms.dest ? terms.destPort : null };
 }
 // Remboursement à la vente, sur le produit de la vente. Renvoie le détail pour l'affichage.
-export function settleLoan(state, company, ship, port) {
+// credit : un remboursement après une vraie vente compte au dossier du prêteur (pas une reprise au port de chargement).
+export function settleLoan(state, company, ship, port, credit = true) {
   const loan = ship.cargo?.loan;
   if (!loan) return null;
   const interest = loanInterest(loan, state.t);
   const fee = loan.dest && loan.dest !== port ? loan.amount * FINANCE.destFee : 0;
   company.cash -= loan.amount;
   book(state, company, -(interest + fee), 'interets', ship);
-  if (!fee) (company.lenders ??= {})[loan.lender] = Math.min(FINANCE.trackMax, (company.lenders[loan.lender] || 0) + 1); // bon payeur
+  if (!fee && credit) (company.lenders ??= {})[loan.lender] = Math.min(FINANCE.trackMax, (company.lenders[loan.lender] || 0) + 1); // bon payeur
   ship.cargo.loan = null;
   return { amount: loan.amount, interest, fee };
 }
