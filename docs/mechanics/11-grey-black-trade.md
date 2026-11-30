@@ -90,7 +90,8 @@ offers (Contracts tab, `papersCard` in `ui/shady.js`).
 - **Refuse**: grudge at that port for 150 days, and 30 % chance the gang seizes the ship (55 %) or
   its crew (45 %) on the spot — except at your own shadow home (no grudge, no seizure). `refusalRisk(company, port)`
   returns these terms (or null at home) for both the simulation and the offer window.
-- **Grudge**: each call at that port → 30 % seizure. Shown on the map; AI avoids those ports.
+- **Grudge**: each call at that port → 30 % seizure. Shown on the map (thin black line under the port's name, a fedora and "Gang hostile" on
+  hover) and on the port card with its end date; AI avoids those ports.
 - **Seizure choice** (rule 2, `resolveSeized`): pay ransom (ship `max(500 k, 35 % value)`, crew
   `150 k + 120 k × crew level`, justice bail as above; freed in 2–5 / 10–20 days) or abandon (ship
   lost; abandoning a crew hires a new level-0 crew for 60 k$, XP lost; both cost virtue −8 for gangs).

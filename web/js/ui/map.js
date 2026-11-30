@@ -9,7 +9,7 @@ import { PORTS, PORT_IDS } from '../data/ports.js';
 import { pointAlong } from '../sim/routing.js';
 import { flagImage } from './flags.js';
 import { EMBARGOED } from '../data/sanctions.js';
-import { hullBanUntil } from '../sim/pollution.js';
+import { portMarks, marksKey, drawUnderline, showPortTip, hidePortTip, marksBelow } from './portmarks.js';
 import { PIRACY_ZONES } from '../sim/piracy.js';
 import { mapShipSprite, drawMapShip, mapSize } from './mapships.js';
 import { artKey } from './futureships.js';
@@ -153,7 +153,7 @@ export class MapView {
     this.shiftX = 0; // décalage de la copie du monde en cours de dessin (eachCopy), en px d'écran
     this.dirty = true;
     // Icônes (police PdaIcons, limitée aux émojis du jeu) : redessiner quand elle est chargée.
-    document.fonts?.load('16px PdaIcons', '⚓☠☣❄').then(() => { this.dirty = true; }, () => {});
+    document.fonts?.load('16px PdaIcons', '⚓☠').then(() => { this.dirty = true; }, () => {});
     // Taille de l'interface changée (écran, menu ☰) : navires et noms de ports suivent.
     window.addEventListener('uiscale', () => { this.dirty = true; });
     this.pointers = new Map();
@@ -282,7 +282,9 @@ export class MapView {
   // ---------- Interaction ----------
   attach() {
     const el = this.over;
+    el.addEventListener('pointerleave', hidePortTip);
     el.addEventListener('pointerdown', (e) => {
+      hidePortTip();
       this.glideId = (this.glideId || 0) + 1; // la main reprend : on arrête un glissement en cours
       el.setPointerCapture(e.pointerId);
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now() });
@@ -290,7 +292,7 @@ export class MapView {
     });
     el.addEventListener('pointermove', (e) => {
       const p = this.pointers.get(e.pointerId);
-      if (!p) return;
+      if (!p) { this.hoverAt(e); return; }
       const r = el.getBoundingClientRect();
       if (this.pointers.size === 1) {
         const { cx, cy, scale } = this.view;
@@ -320,6 +322,7 @@ export class MapView {
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', (e) => this.pointers.delete(e.pointerId));
     el.addEventListener('wheel', (e) => {
+      hidePortTip();
       this.glideId = (this.glideId || 0) + 1; // la main reprend : on arrête un glissement en cours
       e.preventDefault();
       const r = el.getBoundingClientRect();
@@ -654,7 +657,7 @@ export class MapView {
         if (x < -60 || x > this.w + 60 || y < -20 || y > this.h + 20) continue;
         const hl = this.highlightPorts?.has(id), emb = !!EMBARGOED[P.flag];
         const { R, w, r } = this.portDot(P, hl), giant = P.size >= 5;
-        // Pays sous embargo : halo rouge, anneau rouge continu liseré de blanc autour du point, et ⚖ devant le nom.
+        // Pays sous embargo : halo rouge et anneau rouge continu liseré de blanc autour du point (le nom est souligné de rouge).
         if (emb) {
           const hg = g.createRadialGradient(x, y, r, x, y, r + 11 * u);
           hg.addColorStop(0, 'rgba(196,54,44,0.42)'); hg.addColorStop(1, 'rgba(196,54,44,0)');
@@ -666,36 +669,40 @@ export class MapView {
         g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fillStyle = C.dot; g.fill();
         g.lineWidth = w; g.strokeStyle = hl ? C.portHl : C.ink; g.stroke();
         if (giant) { g.beginPath(); g.arc(x, y, R + w / 2 + 2.4 * u, 0, Math.PI * 2); g.lineWidth = 1.3 * u; g.stroke(); }
-        dots.push({ id, P, x, y, r: r + (emb ? 5 * u : 0), hl, emb });
+        dots.push({ id, P, x, y, r: r + (emb ? 5 * u : 0), hl });
       }
     });
     // Noms : les ports les plus importants d'abord, chacun du côté prévu (LABEL_PLACE), sinon à la
     // première place libre autour du point ; un petit port sans place libre n'est pas nommé
-    // (il le sera en zoomant).
+    // (il le sera en zoomant). Un port dans un état à connaître (glaces, embargo, gang, grève, marée noire :
+    // ui/portmarks.js) passe juste après le port sélectionné et garde toujours son nom et son trait (règle n° 1).
     const placed = dots.map((d) => ({ x1: d.x - d.r - 1, x2: d.x + d.r + 1, y1: d.y - d.r - 1, y2: d.y + d.r + 1, id: d.id }));
     const free = (b, id) => !placed.some((o) => o.id !== id && b.x1 < o.x2 && b.x2 > o.x1 && b.y1 < o.y2 && b.y2 > o.y1);
     const gap = Math.round(4 * k);
     const cityFont = (size) => { const px = Math.round(fs * CITY_BY_SIZE.k[size]); return [px, `${CITY_BY_SIZE.weight[size]} ${px}px PdaIcons, system-ui, sans-serif`]; };
-    const order = dots.filter((d) => d.hl || d.P.size >= 5 || scale > (d.P.size >= 4 ? 3 : 4.2))
-      .sort((a, b) => (b.hl - a.hl) || (b.P.size - a.P.size));
+    const me = this.state?.companies?.[this.ui?.activeCompany];
+    for (const d of dots) d.marks = this.state ? portMarks(this.state, d.id, me) : [];
+    const order = dots.filter((d) => d.hl || d.marks.length || d.P.size >= 5 || scale > (d.P.size >= 4 ? 3 : 4.2))
+      .sort((a, b) => (b.hl - a.hl) || ((b.marks.length > 0) - (a.marks.length > 0)) || (b.P.size - a.P.size));
     for (const d of order) {
-      const { id, P, x, y, r, hl, emb } = d;
+      const { id, P, x, y, r, hl, marks } = d;
       const [px, font] = cityFont(P.size), half = Math.ceil(Math.max(FH, px) / 2) + 1;
       ng.font = font;
       const flag = flagImage(P.flag);
       const hasFlag = flag.complete && flag.naturalWidth;
-      const label = emb ? `⚖ ${tr(P.name)}` : tr(P.name);
+      const label = tr(P.name);
       const tw = ng.measureText(label).width, bw = (hasFlag ? FW + gap : 0) + tw + 2;
+      const below = marksBelow(marks) * u;
       const [pside, pdy] = LABEL_PLACE[id] || ['right', 0];
       const other = pside === 'left' ? 'right' : 'left';
       const tries = [[pside, pdy * k * Math.max(0.4, Math.min(1, 6 / scale))], [other, 0], [pside, -px], [pside, px], [other, -px], [other, px]];
       const box = (side, dy) => {
         const ly = y + dy, x1 = side === 'left' ? x - r - gap - bw : x + r + gap - 1;
-        return { x1, x2: x1 + bw, y1: ly - half, y2: ly + half, ly, side };
+        return { x1, x2: x1 + bw, y1: ly - half, y2: ly + half + below, ly, side };
       };
       let pick = null;
       for (const [side, dy] of tries) { const b = box(side, dy); if (free(b, id)) { pick = b; break; } }
-      if (!pick) { if (!(hl || P.size >= 5)) continue; pick = box(...tries[0]); }
+      if (!pick) { if (!(hl || marks.length || P.size >= 5)) continue; pick = box(...tries[0]); }
       placed.push({ ...pick, id });
       const ly = pick.ly;
       // À droite du point : drapeau puis nom ; à gauche : nom puis drapeau, contre le point.
@@ -712,8 +719,12 @@ export class MapView {
       ng.lineWidth = 3 * Math.sqrt(k);
       ng.strokeStyle = C.halo;
       ng.strokeText(label, tx, ly);
-      ng.fillStyle = hl ? C.portHl : emb ? '#b8322a' : C.ink;
+      ng.fillStyle = hl ? C.portHl : C.ink;
       ng.fillText(label, tx, ly);
+      if (marks.length) { // les traits sous le drapeau et le nom, un par état
+        const ux1 = Math.min(tx, hasFlag ? fx : tx) - 1, ux2 = Math.max(tx + tw, hasFlag ? fx + FW : 0) + 1;
+        drawUnderline(ng, ux1, ux2, ly + Math.max(FH, px) / 2 + 1.5 * u, u, marks);
+      }
     }
     this.labelBoxes = placed;
     this.dirty = !!this.groundPending; // tuiles du style de carte encore à calculer : on y revient à l'image suivante
@@ -854,15 +865,6 @@ export class MapView {
         g.restore();
       }
       g.restore();
-      g.font = `700 ${T(12)}px PdaIcons, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-      this.eachCopy(() => {
-        for (const id of ICE_PLACES) {
-          if (!PORTS[id] || iceOpen(state, id)) continue;
-          const [x, y] = this.toScreen(PORTS[id].lon, PORTS[id].lat);
-          g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,0.95)'; g.strokeText('❄', x - 9, y - 9);
-          g.fillStyle = '#2f7fb5'; g.fillText('❄', x - 9, y - 9);
-        }
-      });
     }
     // Navires à quai, rangés par port (une fois pour toutes les copies du monde).
     const inPort = new Map();
@@ -877,24 +879,7 @@ export class MapView {
     // Tout ce qui est posé en un point du monde, sur chaque copie visible (le monde peut se répéter sur un écran
     // très large).
     this.eachCopy(() => {
-      // Ports où un gang en veut à la compagnie active.
-      const me = state.companies[ui.activeCompany];
-      for (const [port, until] of Object.entries(me?.grudge || {})) {
-        if (until <= state.t || !PORTS[port]) continue;
-        const [x, y] = this.toScreen(PORTS[port].lon, PORTS[port].lat);
-        g.font = `800 ${T(12)}px PdaIcons, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,0.95)'; g.strokeText('⚠', x + 9, y - 9);
-        g.fillStyle = '#b8322a'; g.fillText('⚠', x + 9, y - 9);
-      }
-      // Côte fragile fermée aux pétroliers sans coque renforcée après une marée noire (marqueur provisoire : le fil
-      // des icônes de la carte dessine le goéland mazouté).
-      for (const port of Object.keys(state.hullBans || {})) {
-        if (hullBanUntil(state, port) <= state.t || !PORTS[port]) continue;
-        const [x, y] = this.toScreen(PORTS[port].lon, PORTS[port].lat);
-        g.font = `800 ${T(12)}px PdaIcons, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,0.95)'; g.strokeText('☣', x + 9, y + 9);
-        g.fillStyle = '#1f1f24'; g.fillText('☣', x + 9, y + 9);
-      }
+      // Glaces, gang hostile, grève et marée noire : soulignés sous le nom du port (drawBase, ui/portmarks.js).
       // Marées noires (s'estompent en deux ans).
       for (const sp of state.spills || []) {
         const age = (state.t - sp.t) / (24 * 365);
@@ -1044,14 +1029,6 @@ export class MapView {
       if (el > f.ms || !port) this.cityFlash = null;
       else this.eachCopy(() => { const [x, y] = this.toScreen(port.lon, port.lat); this.drawFlash(g, x, y, el, f.ms, CITY_FLASH); });
     }
-    // Ports en grève.
-    this.eachCopy(() => {
-      for (const [p, until] of Object.entries(state.strikes)) {
-        if (until <= state.t) continue;
-        const [x, y] = this.toScreen(PORTS[p].lon, PORTS[p].lat);
-        this.badge(g, x - 14, y + 12, 'grève', '#ef5350', 9);
-      }
-    });
   }
 
   // Fait clignoter un navire : halo doré et ondes qui s'élargissent, pendant `ms` millisecondes.
@@ -1358,8 +1335,24 @@ export class MapView {
     g.restore();
   }
 
+  // Survol à la souris, sans bouton : la bulle des états du port sous le pointeur (son nom ou son point).
+  hoverAt(e) {
+    if (e.pointerType !== 'mouse' || !this.state) return;
+    const r = this.over.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    const b = (this.labelBoxes || []).find((o) => x >= o.x1 - 2 && x <= o.x2 + 2 && y >= o.y1 - 2 && y <= o.y2 + 2);
+    const me = this.state.companies[this.ui?.activeCompany];
+    showPortTip(b ? portMarks(this.state, b.id, me) : [], e.clientX, e.clientY);
+  }
+
   frame(frac, running = frac > 0) {
     const now = performance.now() / 1000;
+    // Un port gèle, une grève commence, un gang pardonne… : les noms soulignés sont à redessiner.
+    const st = this.state;
+    if (st && (st.t !== this.marksT || this.ui?.activeCompany !== this.marksCo)) {
+      this.marksT = st.t; this.marksCo = this.ui?.activeCompany;
+      const key = marksKey(st, st.companies[this.marksCo]);
+      if (key !== this.marksSig) { this.marksSig = key; this.dirty = true; }
+    }
     if (running) this.animT = (this.animT || 0) + Math.min(0.1, now - (this.lastT || now));
     this.lastT = now;
     if (this.dirty || nightStale(this)) this.drawBase();

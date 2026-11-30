@@ -567,7 +567,7 @@ export default {
   "Côte fragile à {0} : une marée noire y coûterait {1} points de vertu, et la ville fermerait son port {2} mois aux pétroliers sans coque renforcée.": "Fragile coast at {0}: an oil spill there would cost {1} virtue points, and the city would close its port to tankers without a reinforced hull for {2} months.",
   "Côte fragile ({0}) : une marée noire à l'approche coûte {1} points de vertu et un nettoyage bien plus cher, et la ville ferme son port {2} mois aux pétroliers sans coque renforcée.": "Fragile coast ({0}): an oil spill on the approach costs {1} virtue points and a much dearer clean-up, and the city closes its port to tankers without a reinforced hull for {2} months.",
   "Côte fragile : marée noire = vertu −{0}, ville fermée aux pétroliers sans coque renforcée.": "Fragile coast: oil spill = virtue −{0}, city closed to tankers without a reinforced hull.",
-  "☣ Marée noire : {0} refuse les pétroliers sans coque renforcée jusqu'au {1}.": "☣ Oil spill: {0} turns away tankers without a reinforced hull until {1}.",
+  "🐦 Marée noire : {0} refuse les pétroliers sans coque renforcée jusqu'au {1}.": "🐦 Oil spill: {0} turns away tankers without a reinforced hull until {1}.",
   "Marée noire : {0} refuse les pétroliers sans coque renforcée jusqu'au {1}.": "Oil spill: {0} turns away tankers without a reinforced hull until {1}.",
   "Marée noire à {0} : la ville refuse les pétroliers sans coque renforcée jusqu'au {1}. Les navires déjà en route et les contrats signés passent ; une coque renforcée se pose au chantier.": "Oil spill at {0}: the city turns away tankers without a reinforced hull until {1}. Ships already under way and signed contracts still go through; a reinforced hull is fitted at a yard.",
   "Marée noire à {0}": "Oil spill at {0}",
@@ -3821,4 +3821,10 @@ export default {
   "Faire réécrire les papiers ?": "Have the papers rewritten?",
   "À {0}, {1} rebaptise le {2} et le passe sous un pavillon de complaisance : {3}, {4} jours à quai. Le tampon Embargo est recouvert (amende en jeu aujourd'hui : {5}).": "In {0}, {1} renames the {2} and puts it under a flag of convenience: {3}, {4} days at the quay. The Embargo stamp is covered over (fine at stake today: {5}).",
   "Nouveau nom": "New name",
+  // Carte : états d'un port soulignés sous son nom, pictogramme et nom au survol (ui/portmarks.js)
+  "Gang hostile": "Hostile gang",
+  "Grève des dockers": "Dock strike",
+  "Côte fragile": "Fragile coast",
+  "❄ Pris par les glaces : {0}.": "❄ Icebound: {0}.",
+  "⚠ Un gang de {0} en veut à votre compagnie jusqu'au {1} : {2} de risque de saisie à chaque escale.": "⚠ A gang in {0} holds a grudge against your company until {1}: {2} risk of seizure at every call.",
 };
