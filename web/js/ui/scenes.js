@@ -522,9 +522,10 @@ export const SCENES = {
       vignette(g, 'rgba(40,120,60,A)', 0.18);
     },
   },
-  // Affaire noire (ui/dark.js) : à la nuit, un homme en long manteau rejoint le capitaine au pied de la passerelle,
-  // regarde autour de lui et sort un petit colis de son manteau. (Les colis discrets montrent le contrebandier de
-  // l'équipage depuis le 2026-11-30, choix du propriétaire.)
+  // L'homme au manteau : à la tombée du jour (variante « dark » : la nuit, gardes et voiture noire), il rejoint le
+  // capitaine au pied de la passerelle, regarde autour de lui et sort un petit colis de son manteau. Plus montrée en
+  // jeu depuis le 2026-11-30 (choix du propriétaire : colis discrets et affaires noires montrent le contrebandier de
+  // l'équipage, ui/shady.js et ui/dark.js) ; reste au générique de fin.
   offer: {
     title: 'Une proposition discrète', mood: 'info', loop: [3.8, 5.8],
     draw(g, t, o) {

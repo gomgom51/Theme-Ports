@@ -54,7 +54,9 @@ offers (Contracts tab, `papersCard` in `ui/shady.js`).
 - Spontaneous proposal when accepting a contract: 35 % in shady ports, 15 % in corrupt ports, 4 %
   elsewhere; same destination; 30 % "insist". The window ("Une proposition discrète", `maybeProposeParcel` in
   `ui/shady.js`) shows the crew's smuggler picture (🥷, the Contrebandiers skill) large left of the text, scenes on
-  or off (owner's pick 2026-11-30; the coat-man quay scene `offer` is now only the dark job's, variant `dark`).
+  or off (owner's pick 2026-11-30). The dark-job window ("Une « vraie » affaire", `darkOfferDialog` in `ui/dark.js`)
+  shows the same picture (its window is no longer preceded by a scene); the coat-man quay scene `offer` is no longer shown in
+  play (it stays in the end credits).
 - At **every** arrival with a parcel (`contrabandOnArrival`):
   `detectionChance = customsLevel(flag) × concealFactor(ship) × (own shadow home ? 0.3 : 1)`, with
   `concealFactor = CONCEALMENT[type] × crewDiscretion × equip conceal × skillConceal`; a rival's tip-off
