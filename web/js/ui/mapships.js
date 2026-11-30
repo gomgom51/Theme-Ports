@@ -29,12 +29,21 @@ export function mapSize() {
   return { ship: MAP_SHIPS * ui, city: Math.round(CITY_PX * ui), ui };
 }
 
+// Les navires grandissent quand on zoome (choix du propriétaire) : le dessin est refait plus grand, avec plus de
+// détail (pixels fins toujours nets, gros pixels jamais plus de 3 pixels d'écran), moins vite que la carte (la
+// racine du zoom), par demi-paliers pour garder peu de dessins en cache : ×1 tout dézoomé, ×SHIP_ZOOM_MAX au plus.
+const SHIP_ZOOM_MAX = 2.5;
+export function shipZoom(scale, minScale) {
+  const r = Math.max(1, scale / (minScale || scale));
+  return Math.min(SHIP_ZOOM_MAX, Math.floor(Math.sqrt(r) * 2) / 2);
+}
+
 /**
  * Sprite (canevas, 1 pixel = 1 pixel du dessin) et repères : waterline (ligne de flottaison),
  * stern / bow (colonnes de la poupe et de l'étrave), funnel ([x, y] du haut de la cheminée).
  */
-export function mapShipSprite(typeId, color, laden, own, { docked = false, laidup = false } = {}) {
-  const st = shipStyle(), sz = mapSize().ship;
+export function mapShipSprite(typeId, color, laden, own, { docked = false, laidup = false, zoom = 1 } = {}) {
+  const st = shipStyle(), sz = mapSize().ship * zoom;
   const key = `${st}|${sz}|${typeId}|${color}|${laden ? 1 : 0}|${own ? 1 : 0}|${docked ? 1 : 0}|${laidup ? 1 : 0}`;
   let spr = cache.get(key);
   if (!spr) { spr = build(typeId, color, laden, own, docked, laidup, st === 'fine', sz); cache.set(key, spr); }
@@ -250,12 +259,11 @@ function build(typeId, color, laden, own, docked, laidup, fine, size = 1) {
 
 /**
  * Dessine un navire sur la carte, centré sur (x, y) (pixels CSS), en pixels d'écran entiers.
- * opts : left (cap vers l'ouest : sprite retourné), moving, speed (nœuds), t (s), seed, smoke,
- * zoom (1 ou 2 : taille des pixels quand on zoome fort).
+ * opts : left (cap vers l'ouest : sprite retourné), moving, speed (nœuds), t (s), seed, smoke.
  * Renvoie le demi-encombrement en pixels CSS : { hw, hh, r } (r pour l'anneau de sélection).
  */
-export function drawMapShip(g, dpr, x, y, spr, { left = false, moving = false, speed = 0, t = 0, seed = 0, smoke = false, zoom = 1 } = {}) {
-  const k = Math.max(1, Math.round(dpr * spr.px * zoom)); // pixels d'écran par pixel du dessin
+export function drawMapShip(g, dpr, x, y, spr, { left = false, moving = false, speed = 0, t = 0, seed = 0, smoke = false } = {}) {
+  const k = Math.max(1, Math.round(dpr * spr.px)); // pixels d'écran par pixel du dessin
   const still = reducedMotion();
   const tt = still ? seed : t;
   const bob = moving && !still ? Math.round(Math.sin(tt * 2.4 + seed) * 0.6) : 0;

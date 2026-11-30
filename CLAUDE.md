@@ -325,7 +325,8 @@ work, not a failure: `tests/sim.test.mjs` prints the two apart; seeds 1 and 2 lo
   New ships look newer by generation (owner's pick, `ui/futureships.js`): pass the drawing key `artKey(type, gen, opts)`
   wherever a ship is drawn; 2028 X-bow and pale hull, 2031 wing sails, electric ships on hydrofoils (small ones hover).
   The level-up, record and misdeed scenes paint the pixel office (`ui/officescene.js`). Map sizes (owner's pick): ships ×1.5 and port names 13 px
-  at 1920 × 1080, times `uiScale()` (`MAP_SHIPS`, `CITY_PX` in `mapships.js`); port names are drawn over the ships,
+  at 1920 × 1080, times `uiScale()` (`MAP_SHIPS`, `CITY_PX` in `mapships.js`); ships grow with the zoom, redrawn with more detail
+  (never bigger pixels), ×1 fully zoomed out up to ×2.5 (`shipZoom`); port names are drawn over the ships,
   under the selected ship and the dock badges; chunky blocks stop at 3 screen pixels.
 - Guided tour (`web/js/ui/guide.js`): bubbles point at real buttons through stable markers
   (`data-guide="buy|accept|dest|sail|collect"`, panel tabs' `data-tab`, rail `data-panel`).
