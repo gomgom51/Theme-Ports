@@ -21,6 +21,13 @@ Ice extras: `iceRisk` at the destination on arrival (+ escort fee and forecast t
 if leaving a port that is frozen. These, plus piracy, patrol, sanctions, inspection, pollution
 worst case and voyage incident/sink risk, are shown before departure (rule 1, `ui/risk.js` etc.).
 
+**Voyage cost** (`actions.moveCost(state, ship, plan)`, shown in Appareiller): what the trip costs on top of what is
+paid anyway at the quay = fuel burned (`fuelCost`) + canal tolls + arrival port dues + icebreaker escort (`escortOut`,
+plus the arrival escort only when `iceRisk ≥ 1`) + wear (`upkeepPerSeaDay × seaDays × skillWear`, repairs to come). Same
+items as the AI's `ai.tripCost`. Crew and fixed costs for the sea days come apart (`fixed`): they fall daily even at the
+quay. UI: the "Cap sur…" card shows one line "Trajet à vide ≈ X" ("Coût du trajet" with traded cargo, or a contract)
+with the breakdown on hover, plus the fixed costs in grey; each destination row shows "≈ X" after miles and days.
+
 `depart`: if the ship is busy (loading, repairs) the plan is **queued** (`ship.plan`) and tender
 commitments are made at once; `launch` runs when free: auto-refuel (buys up to need × 1.12),
 canal tolls paid, escort-out paid, `voyage` object created, trip record, tender commit.
