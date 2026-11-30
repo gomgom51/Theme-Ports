@@ -11,6 +11,7 @@ import { saveGame, listSaves, SLOT_LABEL, exportFile } from './save.js';
 import { scenesOn, setScenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn } from './scenes.js';
 import { shipStyle, setShipStyle } from './pixelship.js';
 import { nightShown, setNightShown } from './mapambient.js';
+import { MAP_STYLES, mapStyle, setMapStyle } from './mapstyle.js';
 import { UI_SIZES, uiSize, setUiSize } from './scale.js';
 import { toggleGuide } from './guide.js';
 import { langToggle } from './screens.js';
@@ -84,7 +85,8 @@ function panes(app, act) {
       choice('Taille', UI_SIZES.map((s) => [s.id, s.label]), () => uiSize().id, setUiSize),
       choice('Animations', YES_NO, animationsOn, setAnimationsOn), // ne suit plus le réglage de Windows
       choice('Navires', [['fine', 'Pixels fins'], ['chunky', 'Gros pixels']], shipStyle, setShipStyle),
-      // Nuit sur la carte à l'heure de l'ordinateur (ui/mapambient.js) ; le fond de la carte est redessiné.
+      // Style de carte (ui/mapstyle.js) et nuit à l'heure de l'ordinateur (ui/mapambient.js) ; le fond est redessiné.
+      choice('Style de carte', MAP_STYLES, mapStyle, (v) => { setMapStyle(v); app.map.dirty = true; }),
       choice('Nuit à l\'heure réelle', YES_NO, nightShown, (v) => { setNightShown(v); app.map.dirty = true; }),
     ],
     scenes: sceneRows(),
