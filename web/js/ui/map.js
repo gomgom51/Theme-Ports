@@ -14,7 +14,7 @@ import { PIRACY_ZONES } from '../sim/piracy.js';
 import { mapShipSprite, drawMapShip, mapSize, shipZoom } from './mapships.js';
 import { artKey } from './futureships.js';
 import { reducedMotion } from './motion.js';
-import { nightShown, drawNight, nightStale, drawWaves } from './mapambient.js';
+import { nightShown, drawNight, nightStale, drawWaves, nightRoutes } from './mapambient.js';
 import { iceSheet, drawIce } from './mapice.js';
 import { drawStyledGround, mapStyle, SEA_INK } from './mapstyle.js';
 
@@ -903,8 +903,10 @@ export class MapView {
       }
 
       // Route prévisualisée (onglet « Appareiller »).
+      const routes = []; // [points, depuis, couleur, tirets, largeur, route] : redessinées plus claires la nuit
       if (this.preview) {
-        this.polyline(g, this.preview.points, 0, 'rgba(15,111,118,0.95)', [7, 5], 2.4);
+        routes.push([this.preview.points, 0, 'rgba(15,111,118,0.95)', [7, 5], 2.4]);
+        this.polyline(g, ...routes[0]);
         // Port d'arrivée : un anneau pour le repérer d'un coup d'œil.
         const end = this.preview.points[this.preview.points.length - 1];
         if (end) {
@@ -926,8 +928,17 @@ export class MapView {
         if (!route) continue;
         // Tirets carrés aux couleurs de la compagnie ; plus marqués pour le navire choisi.
         const co = state.companies[ship.owner].color;
-        this.polyline(g, route.points, ship.voyage.progress, alpha(co, selected ? 0.95 : 0.5), selected ? [6, 4] : [4, 4], selected ? 2.2 : 1.4, route);
+        const dash = selected ? [6, 4] : [4, 4], width = selected ? 2.2 : 1.4;
+        routes.push([route.points, ship.voyage.progress, co, dash, width, route]);
+        this.polyline(g, route.points, ship.voyage.progress, alpha(co, selected ? 0.95 : 0.5), dash, width, route);
       }
+      // La nuit : liseré crème sous chaque tiret et couleur pleine, comme les noms des pays (côté nuit seulement).
+      if (routes.length) nightRoutes(this, g, (lg) => {
+        for (const [points, from, color, dash, width, route] of routes) {
+          this.polyline(lg, points, from, 'rgba(251,248,241,0.85)', dash, width + 2.4, route);
+          this.polyline(lg, points, from, color, dash, width, route);
+        }
+      });
 
       // Navires.
       for (const ship of state.ships) {
