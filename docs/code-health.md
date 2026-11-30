@@ -26,7 +26,7 @@ It runs in about a second, and `npm test` and CI run it on every PR. The tool pr
 | A ship in an event scene (real model, to scale, chunky) | `sceneShip`, `sceneShipOf` | `ui/sceneship.js` |
 | The office in a scene | `officeShot`, `drawOfficeShot` | `ui/officescene.js` |
 | A computer rival's play style settings (debt, renewal age, tastes, attack…) | `styleOf(company)` (neutral for humans and companies with no style) | `data/aistyles.js` |
-| Contracts and trades a ship could take now (sorted by profit per day), best port to sell its cargo | `jobOptions`, `bestOutlet` (AI and captain's choice) | `sim/ai.js` |
+| Contracts and trades a ship could take now (sorted by profit per day), best port to sell its cargo | `jobOptions`, `bestOutlet` (AI and captain at the helm) | `sim/ai.js` |
 | A ship waiting for the player's orders (counts, alerts, auto-resume, Tab) | `waitsForOrders`, not `isIdle` (which also counts ships on standing orders); `onOrders` | `sim/orders.js` |
 | Risk shown before a decision (rule 1) | `riskLines`, `shadyLines`, `darkLines`, `piracyLine`, `patrolLine`, `iceLines` | `ui/risk.js`, `ui/shady.js`, `ui/dark.js`, `ui/piracy.js`, `ui/panel-ship.js` |
 
@@ -63,7 +63,7 @@ for this file". If the helper is not in the table yet, add a row.
      `git worktree add /tmp/pda-main origin/main`, then `node tools/save-fixture.mjs vN-bundleX 3 /tmp/pda-main`.
      Commit it in `tests/saves/`. `tests/saves.test.mjs` loads every one of them on each test run, plays two
      months, and checks that a second upgrade changes nothing.
-   - Don't add new scattered `x.field ??= …` defaults for stored fields in sim files. About 80 of them exist.
+   - Don't add new scattered `x.field ??= …` defaults for stored fields in sim files. About 100 `??=` exist in `sim/` (2026-11-30, not all on stored fields).
      Move them to `fillDefaults` when you touch that code.
 4. ✓ **Names say what they do.** `book(state, …)` records money. `money(x)` writes a sum. Since the review,
    `money(state, …)` no longer exists in the simulation.
@@ -122,7 +122,7 @@ for this file". If the helper is not in the table yet, add a row.
 ## Known debt (not fixed yet)
 
 - 9 import cycles in the simulation (list: `node tools/code-check.mjs --cycles`).
-- About 80 scattered `??=` defaults for stored fields (rule 3).
+- About 100 scattered `??=` defaults in `sim/` (rule 3; it was 80 at v0.009).
 - `en.js` still holds entries no code uses any more. Composed texts make automatic pruning unreliable, so remove
   entries by hand when you remove their text.
 - `abandonContract` (`sim/actions.js`) has no button yet. It is kept in `KEEP_EXPORTS` until the owner decides.

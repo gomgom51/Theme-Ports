@@ -219,7 +219,7 @@ export function tick(state, ctx, hours = 1) {
 function note(state, notes, kind, ship, text) {
   const company = companyOf(state, ship);
   if (!company.human) return;
-  if (kind === 'idle' && onOrders(ship)) return; // ligne régulière ou capitaine libre : il repart sans vous (sinon il appelle)
+  if (kind === 'idle' && onOrders(ship)) return; // ligne régulière ou capitaine à la barre : il repart sans vous (sinon il appelle)
   notes.push({ kind, shipId: ship.id, company: company.id, text });
 }
 
@@ -763,7 +763,7 @@ function daily(state, ctx, rng, notes) {
     const opex = eco.opexDay(T, eco.ageYears(state, ship)) * (ship.status === 'laidup' ? 0.3 : 1);
     book(state, company, -crew, 'equipage', ship);
     book(state, company, -opex, 'exploitation', ship);
-    ordersDaily(state, ship, company); // honoraires du capitaine libre
+    ordersDaily(state, ship, company); // honoraires du capitaine à la barre
     selfRepairDaily(ship); // nanomachines (navires de 2033 et après)
   }
 

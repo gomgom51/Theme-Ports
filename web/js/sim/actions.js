@@ -74,16 +74,39 @@ export function buyFuel(state, shipId, tonnes) {
 }
 
 // ---------- Réparations ----------
+// Navire retenu par les inspecteurs (ou qui le sera après son déchargement) : la remise en état qu'ils exigent est
+// déjà payée et en cours, mais le joueur peut demander plus au chantier du port sans attendre sa libération.
+export const heldForRepair = (ship) => ship?.status === 'port' && (ship.busyWhat === 'détention' || !!ship.detention);
+// État d'où part une réparation : retenu, celui qu'exigent les inspecteurs.
+export const repairFrom = (ship) => (heldForRepair(ship) ? Math.max(ship.condition, ship.repairTo ?? 0) : ship.condition);
+// Devis de réparation au port du navire. Retenu, le surplus coûte et dure autant qu'une réparation faite juste après
+// la libération.
+export function repairQuote(state, ship, target) {
+  const from = repairFrom(ship);
+  return eco.repairCost(state, from === ship.condition ? ship : { ...ship, condition: from }, ship.port, target);
+}
 export function repair(state, shipId, target) {
   const ship = shipById(state, shipId);
-  const err = notReady(ship);
+  const held = heldForRepair(ship);
+  const err = held ? null : notReady(ship);
   if (err) return fail(err);
-  const rc = eco.repairCost(state, ship, ship.port, target);
+  const rc = repairQuote(state, ship, target);
   if (!rc) return fail(`Pas de chantier de réparation à ${portName(ship.port)}.`);
   if (rc.points <= 0) return fail('Rien à réparer à ce niveau.');
   const company = companyOf(state, ship);
   if (rc.cost > company.cash) return fail(`Il faut ${money(rc.cost)} pour ces réparations.`);
   if (rc.cost) book(state, company, -rc.cost, 'reparations', ship);
+  if (held) {
+    // Les travaux s'ajoutent à ceux des inspecteurs et la détention dure d'autant. Vendu en l'état, le navire se fait
+    // rembourser la part non faite, celle-ci comprise (sellShip).
+    const from = Math.round(repairFrom(ship));
+    ship.repairTo = rc.to;
+    ship.detentionCost = (ship.detentionCost || 0) + rc.cost;
+    if (ship.detention) ship.detention.hours += rc.hours;
+    else ship.busyUntil += rc.hours;
+    shipLog(state, ship, `Réparations à ${portName(ship.port)} pendant la détention (${from} → ${rc.to} %)`);
+    return { ok: true, ...rc };
+  }
   ship.repairTo = rc.to;
   startBusy(state, ship, 'réparation', rc.hours);
   shipLog(state, ship, !rc.warranty ? `Réparations à ${portName(ship.port)} (${Math.round(ship.condition)} → ${rc.to} %)` : `Réparations sous garantie à ${portName(ship.port)} (${Math.round(ship.condition)} → ${rc.to} %)`);

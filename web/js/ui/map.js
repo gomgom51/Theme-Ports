@@ -15,6 +15,7 @@ import { mapShipSprite, drawMapShip, mapSize } from './mapships.js';
 import { artKey } from './futureships.js';
 import { reducedMotion } from './motion.js';
 import { nightShown, drawNight, nightStale, drawWaves } from './mapambient.js';
+import { iceSheet, drawIce } from './mapice.js';
 import { drawStyledGround, mapStyle, SEA_INK } from './mapstyle.js';
 
 // Étiquettes des ports voisins qui se chevaucheraient : côté du point et décalage vertical (px).
@@ -35,7 +36,6 @@ const C = {
   seaTop: '#c2d9e4', seaBottom: '#b5cfdc', land: '#efe5c9', coast: '#7c8986', border: '#b29c74',
   grid: 'rgba(30,58,85,0.08)', equator: 'rgba(30,58,85,0.18)', ink: '#1c2a33', halo: 'rgba(251,248,241,0.92)',
   portHl: '#0f6f76', ocean: 'rgba(30,58,85,0.5)', country: 'rgba(110,92,60,0.55)', dot: '#fbf8f1',
-  iceEdge: '#4aa8dc', iceFrost: 'rgba(255,255,255,0.8)', // contour des glaces : bleu glace sur un liseré de givre
 };
 
 // Points des ports (choix du propriétaire) : pastille crème cerclée d'encre, sans couleur (elle ne se confond avec
@@ -349,6 +349,10 @@ export class MapView {
       const d = Math.hypot(s.x - x, s.y - y) - (s.own ? 4 : 0);
       if (d < bestD) { bestD = d; best = { kind: 'ship', id: s.id }; }
     }
+    // Le nom d'une ville (ou son point) touché : son port, même loin du point, sauf un navire juste sous
+    // le doigt (les noms passent au-dessus des navires, mais un navire visé reste à lui).
+    const name = this.nameAt(x, y);
+    if (name && !(best && bestD < 8 * mapSize().ship)) best = { kind: 'port', id: name.id };
     if (!best) {
       // La copie du port la plus proche du point touché (le monde peut se répéter sur un écran très large).
       const [lon0] = this.toWorld(x, y), { cy, scale } = this.view;
@@ -364,30 +368,23 @@ export class MapView {
     else this.handlers.onEmpty?.();
   }
 
-  // Masque des glaces (une cellule de la grille de routage par pixel), refait quand un lieu
+  // Glaces : les cellules prises (ui/mapice.js en fait la banquise dessinée et son contour), refaites quand un lieu
   // gèle ou dégèle.
   iceMask(state) {
     const frozen = ICE_PLACES.filter((id) => !iceOpen(state, id));
     const key = frozen.join(',');
-    if (this.iceKey === key) return this.iceCanvas;
+    if (this.iceKey === key) return this.iceSheet;
     this.iceKey = key;
-    this.iceCanvas = null;
+    this.iceSheet = null; this.iceEdgePath = null;
     if (!frozen.length || typeof document === 'undefined') return null;
-    const c = document.createElement('canvas');
-    c.width = GRID.w; c.height = GRID.h;
-    const g = c.getContext('2d'), img = g.createImageData(GRID.w, GRID.h);
     const ice = new Uint8Array(GRID.w * GRID.h);
-    for (const id of frozen) for (const cell of this.iceCells(id)) {
-      const o = cell * 4; img.data[o] = 236; img.data[o + 1] = 246; img.data[o + 2] = 252; img.data[o + 3] = 255;
-      ice[cell] = 1;
-    }
-    g.putImageData(img, 0, 0);
-    this.iceCanvas = c;
+    for (const id of frozen) for (const cell of this.iceCells(id)) ice[cell] = 1;
     this.iceEdgePath = this.iceEdge(ice);
-    return c;
+    this.iceSheet = this.iceShore() && iceSheet(ice, this.iceShore());
+    return this.iceSheet;
   }
 
-  // Contour des glaces (choix du propriétaire : un trait bleu nuit pour bien les voir). Limite entre la glace et la
+  // Contour des glaces (choix du propriétaire : un trait bleu glace pour bien les voir, ui/mapice.js le dessine). Limite entre la glace et la
   // mer libre, en coordonnées du monde (x = longitude, y = −latitude) : carrés marchants sur les centres des cellules,
   // puis lissé. La terre compte comme de la glace : le trait ne longe jamais une côte, il s'arrête où la glace la
   // touche.
@@ -616,6 +613,10 @@ export class MapView {
     if ('letterSpacing' in g) g.letterSpacing = '0px';
     g.textAlign = 'left';
 
+    // Glaces : la banquise blanche et texturée et son contour (ui/mapice.js), sur la mer et sous la nuit ; sur la
+    // carte classique, avant la terre, qui la découpe.
+    this.iceDrawn = this.state ? this.iceMask(this.state) : null;
+    if (!this.bare) drawIce(this, g, this.iceDrawn, this.iceEdgePath, styled);
     if (!styled) land();
     // Nuit à l'heure réelle (option) : le voile sur la mer et la terre, sous les noms et les ports.
     const night = nightShown();
@@ -833,39 +834,6 @@ export class MapView {
       });
     }
     g.restore();
-    // Glaces : banquise sur le passage du Nord-Est et autour des ports saisonniers pris.
-    const ice = this.iceMask(state);
-    if (ice) {
-      const { cx, cy } = this.view;
-      g.save(); g.globalAlpha = 0.78; g.imageSmoothingEnabled = true;
-      this.copies((off) => g.drawImage(ice, this.w / 2 + (-180 + off - cx) * scale, this.h / 2 + (-90 - cy) * scale, 360 * scale, 180 * scale));
-      g.restore();
-      // Contour bleu nuit, sur la mer seulement (la terre le coupe net là où la glace touche la côte). Le contour
-      // passe l'antiméridien d'un seul tenant (x au-delà de 180) : la terre est retirée sur trois tours du monde, et
-      // les copies se choisissent sur l'étendue du contour, pas sur celle d'un monde.
-      const land = this.landPath || this.paths.coarse, edge = this.iceEdgePath;
-      if (edge && this.seaClip?.land !== land) {
-        const sea = new Path2D();
-        sea.rect(-540, -100, 1080, 200);
-        for (const k of [-360, 0, 360]) sea.addPath(land, new DOMMatrix([1, 0, 0, 1, k, 0]));
-        this.seaClip = { land, sea };
-      }
-      g.save();
-      g.lineJoin = 'round'; g.lineCap = 'round';
-      const px = mapSize().ui / scale;
-      const span = this.w / scale / 2 + 5;
-      for (let k = -2; k <= 2 && edge; k++) {
-        const off = k * 360;
-        if (edge.x0 + off > cx + span || edge.x1 + off < cx - span) continue;
-        g.save();
-        g.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * (this.w / 2 + (off - cx) * scale), dpr * (this.h / 2 - cy * scale));
-        g.clip(this.seaClip.sea, 'evenodd');
-        g.strokeStyle = C.iceFrost; g.lineWidth = 4.5 * px; g.stroke(edge.path); // givre clair côté mer
-        g.strokeStyle = C.iceEdge; g.lineWidth = 2 * px; g.stroke(edge.path);
-        g.restore();
-      }
-      g.restore();
-    }
     // Navires à quai, rangés par port (une fois pour toutes les copies du monde).
     const inPort = new Map();
     for (const ship of state.ships) {
@@ -1335,11 +1303,18 @@ export class MapView {
     g.restore();
   }
 
-  // Survol à la souris, sans bouton : la bulle des états du port sous le pointeur (son nom ou son point).
+  // Le nom d'une ville (drapeau et traits compris) ou son point sous ce point de l'écran.
+  nameAt(x, y) {
+    return (this.labelBoxes || []).find((o) => x >= o.x1 - 2 && x <= o.x2 + 2 && y >= o.y1 - 2 && y <= o.y2 + 2);
+  }
+
+  // Survol à la souris, sans bouton : la bulle des états du port sous le pointeur (son nom ou son point),
+  // et la main du clic : un clic sur le nom ouvre la ville.
   hoverAt(e) {
     if (e.pointerType !== 'mouse' || !this.state) return;
     const r = this.over.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-    const b = (this.labelBoxes || []).find((o) => x >= o.x1 - 2 && x <= o.x2 + 2 && y >= o.y1 - 2 && y <= o.y2 + 2);
+    const b = this.bare ? null : this.nameAt(x, y);
+    this.over.style.cursor = b ? 'var(--cursor-click)' : '';
     const me = this.state.companies[this.ui?.activeCompany];
     showPortTip(b ? portMarks(this.state, b.id, me) : [], e.clientX, e.clientY);
   }
@@ -1352,6 +1327,7 @@ export class MapView {
       this.marksT = st.t; this.marksCo = this.ui?.activeCompany;
       const key = marksKey(st, st.companies[this.marksCo]);
       if (key !== this.marksSig) { this.marksSig = key; this.dirty = true; }
+      if (this.iceMask(st) !== this.iceDrawn) this.dirty = true; // le passage du Nord-Est gèle ou dégèle
     }
     if (running) this.animT = (this.animT || 0) + Math.min(0.1, now - (this.lastT || now));
     this.lastT = now;

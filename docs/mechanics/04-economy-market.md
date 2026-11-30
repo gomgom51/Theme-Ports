@@ -4,7 +4,7 @@ File: `web/js/sim/economy.js` (unless noted). Goods data: `web/js/data/goods.js`
 
 ## Goods (`GOODS`)
 
-17 goods with `price` ($/t), `holds`, `spread` (natural exporter/importer gap), `vol` (daily world
+25 goods (17 traded, plus 8 future goods carried on contracts only) with `price` ($/t), `holds`, `spread` (natural exporter/importer gap), `vol` (daily world
 volatility), `depth` (t that moves a big port's price ~10 %), `lot` (typical cargo size), optional
 `hazard`, `pollution` (1 = crude; ☣ polluting if ≥ 0.2), `perishable`.
 
@@ -58,19 +58,23 @@ HANDLING_COST $/t (paid by the trader on buy and sell): vrac 3, liquide 1.5, div
 ## Fuel and repairs
 
 - `worldFuelPrice = 620 × world.raffines × fuelPremium`; `fuelPrice(port) = world × PORTS.fuel × (1 + ou(raffines) × 0.4)`.
+  An electric ship pays `elecPrice` instead (55 % of the reference price, following 30 % of its moves), × `ELECTRIC.generator`
+  (3) in a port with no charging station ([07](07-ships-crew-equipment.md)).
 - `repairIndex = (0.65 + 0.35 × world.acier) × repairLoad`.
 - `repairCost(state, ship, port, target)`: to = min(target, `REPAIR_MAX[repair]` = 70/100/100);
   cost = points × price × 1e6 × 0.0011 × (1 + (100−cond)/120) × `REPAIR_FACTOR` (1.25/1.0/0.85) × repairIndex
-  ; days = points × 0.12 (× 0.8 at a big yard). (The "yard short of orders" discount was dropped, owner's call: players
+  ; days = points × 0.12 (× 0.8 at a big yard). Free while a new ship's yard warranty runs (`underWarranty`, first
+  `WARRANTY_DAYS` 365 days: `cost` 0, `warranty: true`). (The "yard short of orders" discount was dropped, owner's call: players
   would not bother.)
 
 ## Ship value and running costs
 
 ```
 shipValue = max(scrap, sound − 0.8 × repairsTo90)
-  sound   = price × 1e6 × max(0.06, (1 − age/life)^AGING.dep(0.75)) × shipIndex × yardK
+  sound   = price × 1e6 × max(0.06, (1 − age/life)^AGING.dep(0.75)) × shipIndex × yardK × techValueK
   scrap   = price × 1e6 × 0.04 × shipIndex
   yardK   = the yard factor of a new build (1 for every other ship)
+  techValueK = the ship's generation and build options (`sim/tech.js`, 1 for gen 0), so a recent ship resells dearer
 newShipPrice(type) = price × 1e6 × shipIndex      (× yard factor, − flag aid: actions.newBuildQuote)
 aidOwed  = aid × max(0, 1 − age / NEWBUILD_AID.years(5))     (deducted from fleetValue, so from net worth and credit)
 salePrice = max(0, shipValue × 0.95 − aidOwed)
@@ -107,5 +111,6 @@ Used by contract pricing (reference ship, 8 years old), AI trip costs, aid contr
 ## Knobs
 
 `BALLAST`, `BALLAST_HOLD`, `FREIGHT_NORMAL/MIN/MAX`, `SPREAD`, `CYCLE`, `AGING`, `AI_FLEET`,
-`BID_ASK`, `FUEL_BASE`, `CANAL_FEE`, `HANDLING`, `HANDLING_COST`, `GOLDEN_CHANCE`; mirrored in
-`TUNING` (tests mutate `TUNING`, so code reads `TUNING.spread`, `TUNING.ballast`, etc.).
+`BID_ASK`, `FUEL_BASE`, `CANAL_FEE`, `HANDLING`, `HANDLING_COST`, `GEAR_SIZE`, `EMBARGO_PREMIUM`, `GOLDEN_CHANCE`,
+`GOLDEN_EXPRESS`. `BALLAST`, `SPREAD`, `AI_FLEET`, `CYCLE` and `AGING` are mirrored in `TUNING` (tests mutate `TUNING`,
+so code reads `TUNING.spread`, `TUNING.ballast`, `TUNING.cycleSd`, `TUNING.dep`, etc.).

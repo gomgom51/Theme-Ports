@@ -25,7 +25,7 @@ node tools/balance/compare.mjs \
   `a+b+c` builds a temporary merge of b and c onto a (same as a release bundle). A merge conflict
   stops the run.
 - `--suite smoke | quick | full`: `smoke` checks the tool itself (2 min); `quick` gives a first
-  look (≈ 10 min per version on 4 cores); `full` is the one to decide on (≈ 12–15 min per version on
+  look (≈ 5–10 min per version on 4 cores); `full` is the one to decide on (≈ 12–15 min per version on
   4 cores; run it in the background).
 - `--only pop,strat,fleet,vic`: pick parts. Skip `vic` when the change cannot touch victories.
 - `--jobs N`: parallel simulations (default: all cores).
@@ -56,7 +56,7 @@ against it, and copy it to the project files folder for Clement.
 - **The AI only does what `sim/ai.js` tells it.** A new player option the AI never uses (for example
   a switchable item delivered off) shows no effect here: say so in the report rather than
   concluding "no impact".
-- Check the targets in `CLAUDE.md` → "Final balance pass (done) — results to preserve".
+- Check the targets in `CLAUDE.md` → "Final balance pass (done) — targets to preserve" (past results: [history.md](history.md)).
 - Per the project rules, balance is tuned at the final pass; between features, the report is used
   to spot correctness problems (NaN, bankruptcies, a model that stops being profitable) and to tell
   Clement what a change does to players.

@@ -56,16 +56,22 @@ canal tolls paid, escort-out paid, `voyage` object created, trip record, tender 
 ## Arrival sequence (`arrive`)
 
 1. Slow-steaming virtue (`slowVirtue`, only if speed ≤ 95 % of service, full at ≤ 75 %, scaled by
-   sea days up to 10).
-2. Port fee; first visit to a port → trust +0.5 (and "Toutes les escales" record progress).
+   sea days up to 10); an electric ship earns `ELECTRIC.virtue` per month at sea.
+2. Port fee; automatic refuel for 2030+ ships (`autoFuel`, full tank); the trip record closes (a laden trip to or
+   from a seasonal port counts for "Le brise-glace"); first visit to a port → trust +0.5 × (1 − trust/110) (and
+   "Toutes les escales" record progress).
 3. Seasonal port already frozen → escort in, ship `iced`.
 4. `checkSanctions` (taint in enforcing port), `contrabandOnArrival` (customs, parcel delivery),
    `darkOnArrival` (gang grudge, dark cargo, dark-job offer).
 5. Seized by gang/justice → unloading waits.
 6. Port-state inspection (detention → forced repair, fine, trust −3).
-7. Bogus hold if a rival bought the port's officials (75 %).
-8. Contract cargo → unloading → `deliverContract` (unless detained/held, which start after).
-   Otherwise detention/hold starts, or family contract + "arrived" note.
+7. Strict-flag checks ([09](09-sea-risks.md)): single-hull tanker without a reinforced hull (`hullCheck`, fine, trust −3)
+   and fake survey certificate (`certCheck`: detention for a real survey at 1.25 × the price, fine, trust −3; added to
+   an inspection's detention if both).
+8. Bogus hold if a rival bought the port's officials (75 %).
+9. Contract cargo → unloading → `deliverContract` (a detention or hold starts once unloading ends).
+   Otherwise detention/hold starts; or the bargain lot ticked at departure is bought (`lotOnArrival`); or a
+   family-first contract is made and the "arrived" (`idle`) note sent.
 
 ## Seasonal ice (`sim/ice.js`, `ICE`)
 
@@ -90,14 +96,16 @@ NSR (`ICE_PASSAGES.nsr`: open day 200, close 315, ±10).
 ## Standing orders (`sim/orders.js`, `ORDERS`; UI `ui/orders.js`)
 
 Owner's design: automation is earned and paid for, receipts stay manual ("cashing in gives dopamine"). Two modes,
-picked in the ship sheet's "Ordres" row under the status line (À la main · ↻ Ligne régulière · 🧭 Capitaine libre).
-A locked chip says on click what is missing. `ship.orders` = `{kind: 'line' or 'captain', …, calling, since}`; `null`
+picked in the ship sheet's "Ordres" row under the status line (Joueur à la barre · ↻ Ligne régulière · 🧭 Capitaine à la
+barre; owner's names, 2026-11-30, EN "Player at the helm" / "Captain at the helm"). A locked chip says on click what is
+missing. The same row ends with what is in the holds (`holdTag`: "À bord :" then the goods icon and tonnage, or "vide";
+the goods name and fill share on hover, owner's pick), so the cargo shows on every tab of the sheet. `ship.orders` = `{kind: 'line' or 'captain', …, calling, since}`; `null`
 = by hand.
 
 | Mode | Gate | Cost | Taking control back |
 |---|---|---|---|
 | ↻ Regular line | crew confirmé or better and `crewMaxed` (all 6 XP points) | none | free (stop the line any time) |
-| 🧭 Captain's choice | crew level 3, vieux briscards (`BRISCARD_LEVEL`) | `captainFee` 3 × the daily wage of one veteran sailor (`captainLevel` 2, chevronné; one man, not the whole crew: about 660 $/day under a Chinese flag), every day (book `equipage`, not while laid up). Owner's call: he does the boss's job, but the fee must stay marginal next to what the ship makes (2–8 % of a captain-run ship's daily net in a one-year check, more on a coaster that barely earns) | free when the captain called you; otherwise `loseBriscardPoint` (−1 Vieux briscards rank, XP one step back, crew back to `crewWas`), stated in the confirmation with the days at sea to earn it back |
+| 🧭 Captain at the helm | crew level 3, vieux briscards (`BRISCARD_LEVEL`) | `captainFee` 3 × the daily wage of one veteran sailor (`captainLevel` 2, chevronné; one man, not the whole crew: about 660 $/day under a Chinese flag), every day (book `equipage`, not while laid up). Owner's call: he does the boss's job, but the fee must stay marginal next to what the ship makes (2–8 % of a captain-run ship's daily net in a one-year check, more on a coaster that barely earns) | free when the captain called you; otherwise `loseBriscardPoint` (−1 Vieux briscards rank, XP one step back, crew back to `crewWas`), stated in the confirmation with the days at sea to earn it back |
 
 - **Line** (`setLine`, from the Set sail card: tick "En faire une ligne régulière", button "Lancer la ligne"; or the
   chip on a ship at sea / with a planned departure turns the current trip into a line). Two ends `a`/`b`, the speed,
@@ -126,7 +134,7 @@ A locked chip says on click what is missing. `ship.orders` = `{kind: 'line' or '
   cargo: `ordersHour` does nothing, the usual decision windows apply.
 - **Calling** (`o.calling` = the reason): the ship stops, logs "Appel du capitaine", and emits an `idle` note
   "Le X vous appelle : …" so time stops and its sheet opens. The orders box shows the reason with ▶ Relancer
-  (`resumeOrders`), Reprendre la main (free) and, for the captain, the limits. A manual departure of a calling ship
+  (`resumeOrders`), Reprendre la barre (free) and, for the captain, the limits. A manual departure of a calling ship
   drops its orders (free). Laying up a ship under orders asks to take control back first.
 - While on orders and idle in port, the sheet shows an "Ordres" tab instead of Contracts / Trade / Set sail; the
   status line reads "ligne régulière, il repart seul" or "le capitaine cherche un chargement"; the fleet list shows

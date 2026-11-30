@@ -90,7 +90,7 @@ export function portServicesLink(app, ship) {
     ]);
   }
   return h('button.services-link', { type: 'button', title: 'Qui complote contre vous, quels navires rivaux cachent un colis.', onclick: () => app.open('port', port, null, { focus: 'informant' }) }, [
-    h('span.services-icon', '👂'),
+    h('span.services-icon', '🐀'),
     h('span.grow', h('b', `Un informateur à ${portName(port)}`)),
     h('span.services-go', 'Voir →'),
   ]);
@@ -135,7 +135,7 @@ export function informantSection(app, port) {
   if (!shipsOf(state, me).some((s) => s.status === 'port' && s.port === port)) return null;
   const price = P.intelPrice(port);
   return h('div.informant', [
-    h('h3', '👂 Informateur'),
+    h('h3', '🐀 Informateur'),
     h('p.hint', { title: `Pour ${money(price)}, un informateur vous dit qui complote contre vous, et quels navires rivaux cachent un colis (vous pourrez les dénoncer à la douane : prime de ${pctOf(P.TIP_REWARD)} de l'amende si la saisie a lieu).` }, `${money(price)} : qui complote contre vous, quels rivaux cachent un colis (prime de ${pctOf(P.TIP_REWARD)} si vous les dénoncez).`),
     h('button.btn.small', { onclick: async () => {
       const r = app.act(() => P.buyIntel(state, me, port), { sound: 'pay' });
