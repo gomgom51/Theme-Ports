@@ -180,7 +180,7 @@ export function portPanel(app, id) {
   const ban = app.company()?.bans?.[P.flag];
   if (ban > state.t) body.append(h('p.warn-text', `⛔ ${F.name} interdit ses ports à votre compagnie jusqu'au ${date(ban, true)} (pollution).`));
   if (P.fragile) body.append(h('p.hint', { title: `Côte fragile (${P.fragile}) : une marée noire à l'approche coûte ${FRAGILE.virtue} points de vertu et un nettoyage bien plus cher, et la ville ferme son port ${Math.round(FRAGILE.banDays / 30.4)} mois aux pétroliers sans coque renforcée.` }, `Côte fragile : marée noire = vertu −${FRAGILE.virtue}, ville fermée aux pétroliers sans coque renforcée.`));
-  if (hullBanUntil(state, id) > state.t) body.append(h('p.warn-text', `☣ Marée noire : ${P.name} refuse les pétroliers sans coque renforcée jusqu'au ${date(hullBanUntil(state, id), true)}.`));
+  if (hullBanUntil(state, id) > state.t) body.append(h('p.warn-text', `🐦 Marée noire : ${P.name} refuse les pétroliers sans coque renforcée jusqu'au ${date(hullBanUntil(state, id), true)}.`));
   if (isStrict(id)) body.append(h('p.hint', { title: 'Port exigeant : les navires usés (sous 55 %, 62 % après 20 ans) risquent d\'y être retenus, mis à l\'amende et réparés d\'office aux frais de l\'armateur.' }, 'Port exigeant : navires usés retenus (sous 55 %, 62 % après 20 ans).'));
   body.append(h('p', ['Terminaux : ', ...P.terminals.map((t) => h('span.tag', HOLDS[t]))]));
   if (state.strikes[id] > state.t) body.append(h('p.warn-text', `Grève des dockers jusqu'au ${date(state.strikes[id], true)}.`));

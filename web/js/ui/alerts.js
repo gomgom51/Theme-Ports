@@ -83,7 +83,7 @@ export function computeAlerts(state, ctx, companyId) {
   if (shipsOf(state, companyId).some(hullBanShip)) {
     for (const port of Object.keys(state.hullBans)) {
       const until = hullBanUntil(state, port);
-      if (until > state.t) add('watch', '☣', `Marée noire à ${PORTS[port].name} : la ville refuse les pétroliers sans coque renforcée jusqu'au ${date(until, true)}. Les navires déjà en route et les contrats signés passent ; une coque renforcée se pose au chantier.`, null, [`Marée noire à ${PORTS[port].name}`, `pétroliers sans coque renforcée · jusqu'au ${date(until, true)}`]);
+      if (until > state.t) add('watch', '🐦', `Marée noire à ${PORTS[port].name} : la ville refuse les pétroliers sans coque renforcée jusqu'au ${date(until, true)}. Les navires déjà en route et les contrats signés passent ; une coque renforcée se pose au chantier.`, null, [`Marée noire à ${PORTS[port].name}`, `pétroliers sans coque renforcée · jusqu'au ${date(until, true)}`]);
     }
   }
 

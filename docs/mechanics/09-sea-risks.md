@@ -98,9 +98,9 @@ The world's news states the facts; the owner's own message (owner's call) says p
 une marée noire"), the clean-up and who pays, the virtue lost, that the closed port turns away their own unreinforced
 tankers too and that a reinforced hull lets them back in, and the country ban if the ship was not seaworthy.
 Shown before the decision: the contract card (`fragileLine`), the departure line (`riskLines`, worst case at the most
-fragile end of the trip), the port card (a "Côte fragile" line; a ☣ line during a ban, to switch to the gull's own drawing), the important notifications for any company
-owning a tanker that could be turned away, and a marker next to the city on the map during a ban (stand-in ☣; the
-map icons thread draws an oiled seagull). Gas carriers and bulk carriers are never turned away (fertiliser still
+fragile end of the trip), the port card (a "Côte fragile" line; a 🐦 line during a ban: the oiled seagull, owner's idea, drawn in the icon font), the important notifications for any company
+owning a tanker that could be turned away (🐦), and on the map an oil-black bar with drips under the city's name during a ban, with
+its end date on hover (`ui/portmarks.js`). Gas carriers and bulk carriers are never turned away (fertiliser still
 counts for the spill itself).
 
 ## Piracy (`sim/piracy.js`)

@@ -567,7 +567,7 @@ export default {
   "Côte fragile à {0} : une marée noire y coûterait {1} points de vertu, et la ville fermerait son port {2} mois aux pétroliers sans coque renforcée.": "Fragile coast at {0}: an oil spill there would cost {1} virtue points, and the city would close its port to tankers without a reinforced hull for {2} months.",
   "Côte fragile ({0}) : une marée noire à l'approche coûte {1} points de vertu et un nettoyage bien plus cher, et la ville ferme son port {2} mois aux pétroliers sans coque renforcée.": "Fragile coast ({0}): an oil spill on the approach costs {1} virtue points and a much dearer clean-up, and the city closes its port to tankers without a reinforced hull for {2} months.",
   "Côte fragile : marée noire = vertu −{0}, ville fermée aux pétroliers sans coque renforcée.": "Fragile coast: oil spill = virtue −{0}, city closed to tankers without a reinforced hull.",
-  "☣ Marée noire : {0} refuse les pétroliers sans coque renforcée jusqu'au {1}.": "☣ Oil spill: {0} turns away tankers without a reinforced hull until {1}.",
+  "🐦 Marée noire : {0} refuse les pétroliers sans coque renforcée jusqu'au {1}.": "🐦 Oil spill: {0} turns away tankers without a reinforced hull until {1}.",
   "Marée noire : {0} refuse les pétroliers sans coque renforcée jusqu'au {1}.": "Oil spill: {0} turns away tankers without a reinforced hull until {1}.",
   "Marée noire à {0} : la ville refuse les pétroliers sans coque renforcée jusqu'au {1}. Les navires déjà en route et les contrats signés passent ; une coque renforcée se pose au chantier.": "Oil spill at {0}: the city turns away tankers without a reinforced hull until {1}. Ships already under way and signed contracts still go through; a reinforced hull is fitted at a yard.",
   "Marée noire à {0}": "Oil spill at {0}",
@@ -3781,4 +3781,11 @@ export default {
   "Rapport du trimestre : 🤝 {0} {1} {2} · 💚 {3} {4} {5}": "Quarterly report: 🤝 {0} {1} {2} · 💚 {3} {4} {5}",
   "Rapport du trimestre": "Quarterly report",
   "Ce qui a pesé": "What weighed most",
+  // Carte : états d'un port soulignés sous son nom, mots-clés au survol (ui/portmarks.js)
+  "Glaces · dégel le {0}": "Frozen · thaw on {0}",
+  "Glaces · dégel {0} – {1}": "Frozen · thaw {0} – {1}",
+  "Embargo · navire marqué un an": "Embargo · ship marked for a year",
+  "Gang hostile · {0} % de saisie · jusqu'au {1}": "Hostile gang · {0}% seizure · until {1}",
+  "Grève des dockers · jusqu'au {0}": "Dock strike · until {0}",
+  "Marée noire · coque renforcée exigée des pétroliers · jusqu'au {0}": "Oil spill · tankers need a reinforced hull · until {0}",
 };

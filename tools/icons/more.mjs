@@ -3,6 +3,7 @@ import { K, C, S, shape, rect, circ, sparkle } from './icons.mjs';
 
 const BONE = ['#c9bfa6', '#f1ead6', '#ffffff'];
 const YEL = ['#c48f25', '#f2c230', '#fbe38a'];
+const GULL = ['#7d8a93', '#a9b5bc', '#d3dadd']; // gris perle du dos d'un goéland
 const rot = (a, cx, cy, body) => `<g transform="rotate(${a} ${cx} ${cy})">${body}</g>`;
 // Os : trait épais encré, bouts arrondis en double bosse.
 const bone = (x1, y1, x2, y2) => {
@@ -42,6 +43,18 @@ export const MORE = {
       `<circle cx="32" cy="33" r="4.2" fill="${YEL[1]}" stroke="${K}" stroke-width="2.6"/>` +
       lobes.map((a) => { const [x, y] = at(a + 60, 7.5); return `<path d="M32 33L${x.toFixed(2)} ${y.toFixed(2)}" stroke="${YEL[1]}" stroke-width="2.2"/>`; }).join('');
   },
+  // Goéland mazouté (marée noire, ville fermée aux pétroliers sans coque renforcée : idée du propriétaire) : un goéland
+  // blanc, les pattes dans une flaque de pétrole qui lui tache le ventre.
+  goeland: () => shape('M5 54Q5 47.5 31 47.5Q58 47.5 58 54Q58 60.5 31 60.5Q5 60.5 5 54Z', C.oil, { light: 'M12 52Q20 50 32 50.2Q22 51.6 14 53.6Z' }) +
+    `<path d="M27 42L26 52M35 42L36 52" stroke="${K}" stroke-width="5" stroke-linecap="round"/>` +
+    `<path d="M27 42L26 51M35 42L36 51" stroke="${C.orange[2]}" stroke-width="2.2" stroke-linecap="round"/>` +
+    shape('M4 26L17 27Q25 22.5 35 23.5Q47 25 47 34Q46 43 34 44Q21 45 15 37Q9 32 4 26Z', C.white, { shade: 'M20 40Q32 45 46 34V46H18Z' }) +
+    shape('M13 29Q23 24 33 27Q38 33 29.5 37.5Q20 38.5 13 29Z', GULL, { light: 'M18 29Q24 26.5 30 27.5Q24 28 19 30.5Z' }) +
+    `<path d="M4 26L12 27.5L9.5 31.5Z" fill="${K}" ${S(2)}/>` +
+    shape('M19 39Q27 45.5 36 43.6Q42 42 45.5 37.5Q43 46 33 47Q24 47 19 39Z', C.oil, {}) +
+    shape(circ(44, 18, 8.6), C.white, { shade: 'M44 14L56 10V30H44Z' }) +
+    shape('M51.5 15.5L61 18.6L51.5 21.6Z', YEL, { w: 2.4 }) +
+    `<circle cx="46" cy="16.4" r="1.9" fill="${K}"/>`,
   police: () => `<path d="M32 20V13" stroke="${K}" stroke-width="3"/>` +
     `<path d="M23 11L19 7M41 11L45 7M32 7V3" stroke="${C.blue[1]}" stroke-width="2.4" stroke-linecap="round"/>` +
     shape(rect(27.5, 9, 9, 6, 2.5), C.blue, { light: rect(29, 10, 3, 2) }) +
