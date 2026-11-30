@@ -10,18 +10,19 @@ tic-tac.mp3 tic-tac quand le temps repart, accéléré selon la vitesse (3 premi
             « clock ticking sound effect », Pixabay : utilisation libre), fourni par l'auteur du jeu
 tasse-vide.mp3  pas de quoi payer le plein d'un navire (« empty cup », freesound_community,
             Pixabay : utilisation libre), fourni par l'auteur du jeu
-confiance-plus.mp3  la confiance monte : deux battements de cœur (« heartbeat sound effect »,
-            shidenbeatsmusic, Pixabay : utilisation libre, 2 s), fourni par l'auteur du jeu
-confiance-moins.mp3  la confiance baisse : deux pizzicati de violoncelle qui retombent d'un demi-ton (1,3 s
-            tirées d'un morceau créé avec Suno, abonnement Premium : usage commercial permis), fourni par
-            l'auteur du jeu
+confiance-plus.mp3  la confiance monte : le cri d'un aigle (« eagle », u_jfkxueyart, Pixabay : utilisation
+            libre, cri entier de 1,8 s), fourni par l'auteur du jeu
+confiance-moins.mp3  la confiance baisse : deux croassements courts de corbeau, le second un peu plus grave
+            (1,1 s tirées de « crow », freesound_community, Pixabay : utilisation libre), fourni par
+            l'auteur du jeu. Les deux sont calés au même volume (-21 LUFS, joués au même gain)
 vertu-plus.mp3 / vertu-moins.mp3  la vertu monte / baisse (« harp transition music cue »,
             freesound_community, Pixabay : utilisation libre, coupé en deux), fourni par l'auteur du jeu
 pieces-or.mp3  une affaire en or paraît pour la première fois sur la fiche d'un navire (1,6 s tirées de
             « slot machine win coins », marcoconsoli, Pixabay : utilisation libre), fourni par l'auteur du jeu
 opportunite.mp3  une opportunité du monde paraît : appel d'offres, lot soldé, enchère, piste de prospection
-            (pizzicati de violoncelle, 1,7 s tirées d'un morceau créé avec Suno, abonnement Premium :
-            usage commercial permis), fourni par l'auteur du jeu
+            (une feuille poussée sur le bureau qui ralentit et s'arrête, 0,5 s, très discrète : -24 LUFS).
+            Calculé par tools/sounds/office.py (python3 tools/sounds/office.py opportunite), aucun
+            échantillon extérieur
 scene-office.mp3  nouveau niveau du bureau, l'ascenseur (4,3 s montées à partir de « freight elevator », Pixabay :
             utilisation libre), fourni par l'auteur du jeu. Montage : le claquement de mise en route à 0,45 s
             (la cabine part à 0,6 s), le moteur qui tourne puis s'arrête vers 2,1 s, le choc d'arrêt à 2,4 s
@@ -107,8 +108,8 @@ confiance, carillon de verre pour la vertu ; notes qui montent ou qui descendent
 vos propres sons, déposer ces fichiers puis les ajouter à SAMPLES dans web/js/ui/audio.js
 (trustUp, trustDown, virtueUp, virtueDown) :
 
-  confiance-plus.mp3    la confiance monte   (fourni : deux battements de cœur, 2,1 s)
-  confiance-moins.mp3   la confiance baisse  (fourni : porte qui claque, 0,9 s)
+  confiance-plus.mp3    la confiance monte   (fourni : cri d'aigle, 1,8 s)
+  confiance-moins.mp3   la confiance baisse  (fourni : deux croassements de corbeau, 1,1 s)
   vertu-plus.mp3        la vertu monte       (fourni : harpe qui monte, 3,3 s)
   vertu-moins.mp3       la vertu baisse      (fourni : harpe qui retombe, 4,2 s)
   (les deux viennent d'un même effet de harpe, « harp transition music cue », coupé en deux)

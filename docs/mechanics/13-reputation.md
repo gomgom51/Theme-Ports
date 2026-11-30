@@ -147,5 +147,6 @@ the date, is the news line (`ui/newsline.js`, [01](01-architecture.md)).
 
 HUD feedback (`main.js` `standingFloats`): each one-off change (any source except the daily drift
 `STANDING_DRIFT` = clean conduct, forgetting) is queued in `company.standingPings` (humans only) and
-shown at once as a floating "±x 🤝/💚" with its sound (trust: heartbeat / two falling cello plucks, `sons/confiance-moins.mp3`; virtue: harp up / down),
+shown at once as a floating "±x 🤝/💚" with its sound (trust: an eagle's cry `sons/confiance-plus.mp3` / two crow caws
+`sons/confiance-moins.mp3`, owner's pick 2026-12-01, levelled together and played at the same gain; virtue: harp up / down),
 even under one point. The daily drift stays silent and only floats a number per whole point.

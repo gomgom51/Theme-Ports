@@ -45,12 +45,13 @@ const MOOD_FALLBACK = { blacklistb: 'blacklist' };
 // Sons enregistrés (prioritaires sur les versions synthétisées quand ils existent).
 const SAMPLES = {
   fuel: 'sons/pompe.mp3', cash: 'sons/caisse.mp3', bell: 'sons/cloche.mp3', tick: 'sons/tic-tac.mp3', nofuel: 'sons/tasse-vide.mp3',
-  // Confiance : deux battements de cœur quand elle monte, deux pizzicati de violoncelle qui retombent quand elle baisse.
+  // Confiance : le cri d'un aigle quand elle monte, deux croassements de corbeau quand elle baisse.
   // Vertu : harpe qui monte / qui retombe.
   trustUp: 'sons/confiance-plus.mp3', trustDown: 'sons/confiance-moins.mp3', virtueUp: 'sons/vertu-plus.mp3', virtueDown: 'sons/vertu-moins.mp3',
   // Une affaire en or paraît pour la première fois sur la fiche d'un navire : une pluie de pièces.
   gold: 'sons/pieces-or.mp3',
-  // Une opportunité du monde paraît (appel d'offres, lot, enchère, piste de prospection) : son à elle, pas la cloche.
+  // Une opportunité du monde paraît (appel d'offres, lot, enchère, piste de prospection) : une feuille glisse sur le
+  // bureau (son à elle, pas la cloche ; calculé par tools/sounds/office.py).
   opportunity: 'sons/opportunite.mp3',
 };
 // Corne de départ : un son par famille de navires (même fonction), joué plus grave pour un
@@ -333,7 +334,7 @@ export class AudioManager {
       // Un seul coup de cloche : une nouvelle qui mérite l'attention, sans arrêter le temps.
       this.playSample('bell', { gain: 0.32, duration: 1.3, fadeOut: 0.4 });
     } else if (name === 'opportunity') {
-      // Une affaire à saisir : pizzicati de violoncelle (fichier calé au volume de la cloche) ; la cloche s'il manque.
+      // Une affaire à saisir : une feuille glisse sur le bureau, très discrète (tools/sounds/office.py) ; la cloche s'il manque.
       if (!this.playSample('opportunity', { gain: 0.7, fadeOut: 0.2 })) this.playSample('bell', { gain: 0.32, duration: 1.3, fadeOut: 0.4 });
     } else if (name === 'time') {
       // Le temps repart : un tic-tac, d'autant plus rapide que la vitesse est grande.
@@ -356,7 +357,9 @@ export class AudioManager {
       if (!this.playSample('cash', { gain: 0.8 })) S.cashRegister(c, out, t, { gain: 0.42 });
     } else if (name === 'trustUp' || name === 'trustDown' || name === 'virtueUp' || name === 'virtueDown') {
       // Confiance et vertu : fichiers de SAMPLES (sons/confiance-plus.mp3…) ; synthèse si l'un manque.
-      if (!this.playSample(name, { gain: { trustUp: 0.6, trustDown: 0.8 }[name] ?? 0.5, fadeOut: 0.3 })) S.standingCue(c, out, t, { kind: name.startsWith('trust') ? 'trust' : 'virtue', up: name.endsWith('Up') });
+      // L'aigle et le corbeau sont calés au même volume ; fondu court pour ne pas rogner le second croassement.
+      const trust = name.startsWith('trust');
+      if (!this.playSample(name, { gain: trust ? 0.7 : 0.5, fadeOut: trust ? 0.1 : 0.3 })) S.standingCue(c, out, t, { kind: trust ? 'trust' : 'virtue', up: name.endsWith('Up') });
     } else if (name === 'stamp') {
       // Une boîte de dialogue est pressée sur la carte : arg = délai (s) jusqu'au contact.
       S.stamp(c, out, t + (arg || 0), { gain: 0.22 });
