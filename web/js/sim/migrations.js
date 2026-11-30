@@ -43,6 +43,7 @@ function fillDefaults(state) {
   state.auction ??= null; // vente aux enchères d'un navire (sim/auction.js)
   for (const t of state.tenders || []) { t.why ??= null; t.thanks ??= null; t.need ??= false; t.thanked ??= []; t.by ??= {}; t.credited ??= false; } // raison et remerciement ; livraisons par compagnie (record « L'ami des villes »)
   state.followUps ??= []; // fins d'histoires des événements (sim/events.js)
+  state.hullBans ??= {}; // côtes fragiles fermées aux pétroliers sans coque renforcée (sim/pollution.js)
   for (const p of state.plots || []) p.aiMissed ??= null; // raté d'une IA visée (data/aistyles.js, AI_MISS)
   for (const c of state.contracts) { c.express ??= false; c.future ??= false; c.minGen ??= 0; } // affaire en or express, contrat d'avenir
   state.market.cycle ??= 0;

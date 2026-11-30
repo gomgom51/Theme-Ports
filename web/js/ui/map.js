@@ -9,8 +9,7 @@ import { PORTS, PORT_IDS } from '../data/ports.js';
 import { pointAlong } from '../sim/routing.js';
 import { flagImage } from './flags.js';
 import { EMBARGOED } from '../data/sanctions.js';
-import { ZONES } from '../data/zones.js';
-import { zoneRings } from '../sim/pollution.js';
+import { hullBanUntil } from '../sim/pollution.js';
 import { PIRACY_ZONES } from '../sim/piracy.js';
 import { mapShipSprite, drawMapShip, mapSize } from './mapships.js';
 import { artKey } from './futureships.js';
@@ -154,7 +153,7 @@ export class MapView {
     this.shiftX = 0; // décalage de la copie du monde en cours de dessin (eachCopy), en px d'écran
     this.dirty = true;
     // Icônes (police PdaIcons, limitée aux émojis du jeu) : redessiner quand elle est chargée.
-    document.fonts?.load('16px PdaIcons', '⚓☠🌿❄').then(() => { this.dirty = true; }, () => {});
+    document.fonts?.load('16px PdaIcons', '⚓☠☣❄').then(() => { this.dirty = true; }, () => {});
     // Taille de l'interface changée (écran, menu ☰) : navires et noms de ports suivent.
     window.addEventListener('uiscale', () => { this.dirty = true; });
     this.pointers = new Map();
@@ -799,28 +798,11 @@ export class MapView {
     const T = (n) => Math.round(n * mapSize().ui * 2) / 2;
     const kmToPx = scale / 60; // 1 mille nautique ≈ 1/60 de degré
 
-    // Côtes sensibles : leur vrai contour, teinte verte unie, bord continu (une pollution y coûte bien plus cher).
-    // Carte peinte ou pixel (mer bleu-vert, aplats) : un liseré clair sous le bord et une teinte plus franche, pour que
-    // ces zones (et celles des pirates) restent aussi visibles que sur la carte classique.
+    // Zones de piraterie : leur vrai contour (celui que lit la simulation), lissé, teinte rouge unie et bord continu.
+    // Carte peinte ou pixel (mer bleu-vert, aplats) : un liseré clair sous le bord et une teinte plus franche, pour
+    // qu'elles restent aussi visibles que sur la carte classique.
     const styled = mapStyle() !== 'classic', halo = () => { if (styled) { g.lineWidth = 4.5; g.strokeStyle = 'rgba(250,246,232,0.85)'; g.stroke(); } };
     g.save();
-    for (const z of ZONES) {
-      // Vrai contour (celui que lit la simulation), lissé ; lon/lat placent le nom.
-      g.beginPath();
-      let drawn = 0;
-      for (const ring of zoneRings(z)) drawn += this.zonePath(g, ring);
-      if (!drawn) continue;
-      g.fillStyle = `rgba(46,140,110,${(0.1 + z.factor * 0.012) * (styled ? 1.8 : 1)})`; g.fill();
-      halo();
-      g.lineWidth = styled ? 2 : 1.6; g.strokeStyle = styled ? 'rgba(20,92,68,0.95)' : 'rgba(30,110,85,0.7)'; g.stroke();
-      if (scale > 7) this.eachCopy(() => {
-        const [x, y] = this.toScreen(z.lon, z.lat);
-        g.font = `italic 600 ${T(10)}px PdaIcons, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.lineWidth = 3; g.strokeStyle = 'rgba(244,239,227,0.85)'; g.strokeText(`🌿 ${tr(z.name)}`, x, y);
-        g.fillStyle = 'rgba(22,95,72,0.95)'; g.fillText(`🌿 ${tr(z.name)}`, x, y);
-      });
-    }
-    // Zones de piraterie : leur vrai contour (celui que lit la simulation), lissé, teinte rouge unie et bord continu.
     const flagT = reducedMotion() ? 0 : performance.now() / 1000;
     for (const [zi, z] of PIRACY_ZONES.entries()) {
       g.beginPath();
@@ -903,6 +885,15 @@ export class MapView {
         g.font = `800 ${T(12)}px PdaIcons, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
         g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,0.95)'; g.strokeText('⚠', x + 9, y - 9);
         g.fillStyle = '#b8322a'; g.fillText('⚠', x + 9, y - 9);
+      }
+      // Côte fragile fermée aux pétroliers sans coque renforcée après une marée noire (marqueur provisoire : le fil
+      // des icônes de la carte dessine le goéland mazouté).
+      for (const port of Object.keys(state.hullBans || {})) {
+        if (hullBanUntil(state, port) <= state.t || !PORTS[port]) continue;
+        const [x, y] = this.toScreen(PORTS[port].lon, PORTS[port].lat);
+        g.font = `800 ${T(12)}px PdaIcons, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,0.95)'; g.strokeText('☣', x + 9, y + 9);
+        g.fillStyle = '#1f1f24'; g.fillText('☣', x + 9, y + 9);
       }
       // Marées noires (s'estompent en deux ans).
       for (const sp of state.spills || []) {

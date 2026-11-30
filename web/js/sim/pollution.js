@@ -1,44 +1,47 @@
 // Pollution : une cargaison dangereuse qui se déverse en mer (naufrage, échouement,
-// abordage, voie d'eau) coûte un nettoyage, surtout près des côtes sensibles.
-// L'assurance paie pour un navire en état de naviguer ; sinon l'armateur paie,
-// et le pays touché peut lui fermer ses ports pendant un an.
-import { ZONES } from '../data/zones.js';
+// abordage, voie d'eau) coûte un nettoyage, surtout près des côtes.
+// L'assurance paie pour un navire en état de naviguer ; sinon l'armateur paie.
+// Côtes fragiles (PORTS.fragile) : une marée noire à l'approche d'un de ces ports coûte bien plus cher, en argent
+// et en vertu ; la ville ferme alors son port aux pétroliers sans coque renforcée, et le pays du port ferme les siens
+// un an à un pollueur négligent (navire inapte).
 import { GOODS } from '../data/goods.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { PORTS, FLAGS } from '../data/ports.js';
 import { book, news, changeVirtue, costStat } from './core.js';
-import { HOURS_PER_DAY, inPoly } from './util.js';
+import { HOURS_PER_DAY, formatDate } from './util.js';
 import { coverage } from './insurance.js';
-import { equipMod } from './equipment.js';
+import { equipMod, hasEquip } from './equipment.js';
 import { onSpill } from './honours.js';
 import { money, num } from './format.js';
 
 export const CLEANUP_RATE = 600;    // $ par tonne de « pollution équivalent brut »
 export const OPEN_SEA_FACTOR = 0.15; // déversement au large, loin des côtes
-export const BAN_DAYS = 365;
+export const COAST_FACTOR = 0.6;     // déversement près d'une côte (à l'approche ou au départ d'un port)
+export const BAN_DAYS = 365;         // pollueur négligent : le pays lui ferme ses ports
 export const FUEL_POLLUTION = 1;     // fuel lourd des soutes : aussi tenace que le brut
+// Côte fragile : nettoyage × factor, vertu −virtue (au lieu de −2 à −20 selon la facture), et la ville ferme ses
+// ports aux pétroliers sans coque renforcée pendant banDays (les navires déjà en route et les contrats signés passent).
+export const FRAGILE = { factor: 3, virtue: 30, banDays: 365 };
 
-// Zone sensible où se trouve un point (la plus coûteuse s'il y en a plusieurs) : le contour dessiné sur la carte.
-export const zoneRings = (z) => z.polys || [z.poly];
-export function zoneAt(lon, lat) {
-  let best = null;
-  for (const z of ZONES) if ((!best || z.factor > best.factor) && zoneRings(z).some((r) => inPoly(lon, lat, r))) best = z;
-  return best;
+export const isFragile = (port) => !!PORTS[port]?.fragile;
+// Navires visés par la fermeture : citernes à pétrole ou à produits chimiques sans coque renforcée.
+export const hullBanShip = (ship) => SHIP_TYPES[ship.type].holds.some((h) => h === 'liquide' || h === 'chimique') && !hasEquip(ship, 'double_coque');
+// Fin de la fermeture d'un port aux pétroliers sans coque renforcée (0 ou date passée : aucune).
+export const hullBanUntil = (state, port) => state.hullBans?.[port] || 0;
+export const hullBanned = (state, ship, port) => hullBanUntil(state, port) > state.t && hullBanShip(ship);
+// La ville d'une côte fragile ferme son port aux pétroliers sans coque renforcée (prolongée si déjà fermé).
+export function startHullBan(state, port) {
+  const until = state.t + FRAGILE.banDays * HOURS_PER_DAY;
+  state.hullBans[port] = Math.max(hullBanUntil(state, port), until);
+  return state.hullBans[port];
 }
-// Zones sensibles traversées par un tracé de route.
-export function zonesAlong(route) {
-  if (!route?.points) return [];
-  const found = new Map();
-  const pts = route.points;
-  for (let i = 0; i < pts.length; i++) {
-    const a = pts[i], b = pts[i + 1] || a;
-    for (let k = 0; k <= 4; k++) {
-      const lon = a[0] + (b[0] - a[0]) * (k / 4), lat = a[1] + (b[1] - a[1]) * (k / 4);
-      const z = zoneAt(((lon + 540) % 360) - 180, lat);
-      if (z) found.set(z.id, z);
-    }
+// Fin des fermetures : la nouvelle passe dans le journal.
+export function endHullBans(state) {
+  for (const [port, until] of Object.entries(state.hullBans)) {
+    if (until > state.t) continue;
+    delete state.hullBans[port];
+    news(state, `${PORTS[port].name} rouvre son port aux pétroliers sans coque renforcée.`);
   }
-  return [...found.values()];
 }
 
 // Gravité d'une cargaison (équivalent brut, en tonnes) si elle se déverse entièrement.
@@ -60,43 +63,47 @@ export function spillCost(ship, pollutionT, factor, startCond, company) {
   return { liability, insured, seaworthy: cov.seaworthy, due };
 }
 
-// Pire cas d'un voyage (affiché avant le départ) : naufrage dans la zone la plus sensible de la route.
-export function worstCase(ship, route, startCond = ship.condition, company = null) {
-  const zones = zonesAlong(route);
-  const factor = zones.reduce((m, z) => Math.max(m, z.factor), OPEN_SEA_FACTOR);
+// Pire cas d'un voyage (affiché avant le départ) : naufrage à l'approche du port le plus fragile du trajet.
+export function worstCase(ship, from, to, startCond = ship.condition, company = null) {
+  const fragile = [from, to].find(isFragile) || null;
+  const factor = fragile ? FRAGILE.factor : COAST_FACTOR;
   const pollutionT = cargoPollution(ship.cargo) * equipMod(ship, 'spill') + ship.fuel * FUEL_POLLUTION;
-  return { zones, factor, pollutionT, ...spillCost(ship, pollutionT, factor, startCond, company) };
+  return { fragile, factor, pollutionT, ...spillCost(ship, pollutionT, factor, startCond, company) };
 }
 
-// Déversement réel : share = part de la cargaison perdue (1 au naufrage).
-export function spill(state, ship, company, pos, share, { sinking = false, nearCoast = false, notes = null, note = null } = {}) {
+// Déversement réel : share = part de la cargaison perdue (1 au naufrage) ; coastPort = port dont le navire est
+// proche (départ ou arrivée, à moins de NEAR_COAST_NM), null au large.
+export function spill(state, ship, company, pos, share, { sinking = false, coastPort = null, notes = null, note = null } = {}) {
   const cargoT = cargoPollution(ship.cargo) * share * equipMod(ship, 'spill'); // coque renforcée : moins de déversement
   const fuelT = sinking ? ship.fuel * 0.8 * FUEL_POLLUTION : 0;
   const pollutionT = cargoT + fuelT;
   if (pollutionT < 50) return null;
-  const zone = zoneAt(pos.lon, pos.lat);
-  const factor = zone ? zone.factor : nearCoast ? 0.6 : OPEN_SEA_FACTOR;
+  const fragile = isFragile(coastPort) ? coastPort : null;
+  const factor = fragile ? FRAGILE.factor : coastPort ? COAST_FACTOR : OPEN_SEA_FACTOR;
   const startCond = ship.voyage?.startCond ?? ship.condition;
   const c = spillCost(ship, pollutionT, factor, startCond, company);
   book(state, company, -c.due, 'sinistres', ship);
   costStat(state, 'pollution', c.due);
-  changeVirtue(company, -Math.min(20, 2 + c.liability / 10e6), 'marées noires');
+  changeVirtue(company, fragile ? -FRAGILE.virtue : -Math.min(20, 2 + c.liability / 10e6), 'marées noires');
   onSpill(state, company);
   const st = (state.stats ??= { incidents: {}, detentions: 0, inspections: 0, sinkings: 0, uninsured: 0 });
   st.spills = (st.spills || 0) + 1;
-  (state.spills ??= []).push({ lon: pos.lon, lat: pos.lat, t: state.t, tonnes: Math.round(pollutionT), zone: zone?.id || null, company: company.id });
+  (state.spills ??= []).push({ lon: pos.lon, lat: pos.lat, t: state.t, tonnes: Math.round(pollutionT), port: fragile, company: company.id });
   if (state.spills.length > 40) state.spills.shift();
-  const where = zone ? `sur les ${zone.name.charAt(0).toLowerCase() + zone.name.slice(1)}` : nearCoast ? 'près des côtes' : 'au large';
+  const where = fragile ? `au large de ${PORTS[fragile].name}, côte fragile` : coastPort ? 'près des côtes' : 'au large';
   let ban = '';
-  // Négligence (navire inapte) dans une zone sensible : le pays ferme ses ports au pollueur.
-  if (!c.seaworthy && zone && zone.factor >= 2 && Object.values(PORTS).some((P) => P.flag === zone.flag)) {
-    (company.bans ??= {})[zone.flag] = state.t + BAN_DAYS * HOURS_PER_DAY;
-    ban = ` ${FLAGS[zone.flag].name} interdit ses ports à ${company.name} pendant un an.`;
+  if (fragile) {
+    // La ville ferme son port aux pétroliers sans coque renforcée ; un pollueur négligent (navire inapte) perd en
+    // plus tout le pays pendant un an.
+    const until = formatDate(startHullBan(state, fragile)), flag = PORTS[fragile].flag;
+    if (!c.seaworthy) (company.bans ??= {})[flag] = state.t + BAN_DAYS * HOURS_PER_DAY;
+    ban = c.seaworthy ? ` ${PORTS[fragile].name} ferme son port aux pétroliers sans coque renforcée jusqu'au ${until}.`
+      : ` ${PORTS[fragile].name} ferme son port aux pétroliers sans coque renforcée jusqu'au ${until}, et ${FLAGS[flag].name} interdit ses ports à ${company.name} pendant un an.`;
   }
   const text = `Marée noire ${where} : ${num(pollutionT)} t de polluants échappés du ${ship.name}. Nettoyage : ${money(c.liability)}, ${c.insured ? `l'assurance paie, franchise de ${money(c.due)}` : `entièrement à la charge de ${company.name} (${money(c.due)}), ${c.seaworthy ? 'son assurance ne couvrant pas la pollution' : 'le navire n\'étant pas en état de naviguer'}`}.${ban}`;
   news(state, text, { company: company.id, kind: 'disaster' });
   if (note) note(state, notes, 'pollution', ship, text);
-  return { ...c, pollutionT, zone };
+  return { ...c, pollutionT, fragile };
 }
 
 export const bannedUntil = (company, flag) => (company?.bans?.[flag] || 0);

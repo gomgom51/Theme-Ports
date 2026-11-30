@@ -107,7 +107,7 @@ drift back to the target is silent in the top bar (`STANDING_DRIFT`): an on-time
 | Clean conduct (180 days without grey/black act or spill) | +2.5/month × (1 − v/110) | honours.cleanConduct |
 | Forgetting (below 50) | up to +4/month toward 50, whatever you do | honours.cleanConduct |
 | Oil loaded ship departs (contract or trade, once per cargo) | −1 × (0.2 + virtue/100) | actions.launch |
-| Oil spill | −(2 + liability/10 M$), max −20 | pollution.spill |
+| Oil spill | −(2 + liability/10 M$), max −20; −30 near a fragile-coast port (`FRAGILE.virtue`) | pollution.spill |
 | Sanctions fine | −8 | shady.checkSanctions |
 | Caught selling dubious goods with rewritten papers | −4 | actions.sellDubious (`DUBIOUS.virtue`) |
 | Parcel seized (customs or patrol) | −15 | shady / patrols |

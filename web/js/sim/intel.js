@@ -18,7 +18,7 @@ import * as eco from './economy.js';
 import { tenderAt, tenderRoom, quoteSellAt, lotAt, lotRoom, buyableStock } from './trade.js';
 import { imageFactor } from './clients.js';
 import { familyDiscount } from './home.js';
-import { bannedUntil } from './pollution.js';
+import { bannedUntil, hullBanned } from './pollution.js';
 import { closedPort } from './shadow.js';
 import { burnMod } from './equipment.js';
 import { speedMod, shipDwt } from './tech.js';
@@ -44,7 +44,7 @@ export function legEstimate(state, ctx, ship, from, to, { qty = 0, hold = null }
   const fixedDay = eco.fixedDayCost(T, company.flag, 'active', age, ship.crew);
   if (from === to) return { nm: 0, seaDays: 0, days: portH / 24, cost: fixedDay * portH / 24, canals: [] };
   if (!eco.fitsPort(to, ship)) return null;
-  if (bannedUntil(company, PORTS[to].flag) > state.t || closedPort(company, to)) return null;
+  if (bannedUntil(company, PORTS[to].flag) > state.t || closedPort(company, to) || hullBanned(state, ship, to)) return null;
   const info = ctx.distanceInfo(from, to, ctx.closedCanals(state, T.draft, ship));
   if (!info) return null;
   const seaDays = info.nm / (24 * T.speed * speedMod(ship));

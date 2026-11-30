@@ -6,7 +6,7 @@ import { CREW_LEVELS } from '../data/ships.js';
 import { PORTS, FLAGS } from '../data/ports.js';
 import { riskProfile, voyageRisk, inspectionOdds, inspectionThreshold, isStrict, isImagePort, inspectVirtueK, SEAWORTHY, hullRisk, certRisk } from '../sim/incidents.js';
 import { ageYears } from '../sim/economy.js';
-import { worstCase, isPolluting } from '../sim/pollution.js';
+import { worstCase, isPolluting, isFragile, FRAGILE } from '../sim/pollution.js';
 import { planOf } from '../sim/insurance.js';
 import { h, money, chance, dec, pct, pctOf } from './dom.js';
 
@@ -43,18 +43,16 @@ export function riskLines(state, ship, { seaDays = null, to = null, route = null
   else if (!prof.insured) out.push(h('div.risk-line.neg', `✖ Non assuré — sous ${SEAWORTHY} % d'état au départ, l'assureur ne couvre rien. Un naufrage ou une réclamation serait entièrement à vos frais.`));
   else if (!plan.pi) out.push(h('div.risk-line', [h('span.warn-text', '◐ Coque seule'), ` — la coque est remboursée à ${Math.round(plan.hull * 100)} %, mais réclamations des chargeurs et pollution sont à vos frais (tant que l'état au départ reste d'au moins ${SEAWORTHY} %).`]));
   else out.push(h('div.risk-line', [h('span.pos', '✔ Assuré'), ` (formule complète) — coque à ${Math.round(plan.hull * 100)} %, réclamations et pollution couvertes, tant que l'état au départ reste d'au moins ${SEAWORTHY} %.`]));
-  // 1 bis. Cargaison polluante : côtes sensibles sur la route et pire cas (fait connu, comme l'assurance).
-  if (route && ship.cargo && isPolluting(ship.cargo.good)) {
-    const w = worstCase(ship, route, ship.status === 'sea' ? (ship.voyage?.startCond ?? ship.condition) : ship.condition, company);
-    // Morceaux séparés (zones une à une) : la traduction anglaise les reconnaît chacun.
-    const along = w.zones.length
-      ? [h('span', 'Votre route longe :'), ' ', ...w.zones.flatMap((z, i) => [i ? ', ' : null, h('span', z.name), ` (×${String(z.factor).replace('.', ',')})`]), '.']
-      : [h('span', 'Votre route reste au large des côtes sensibles.')];
+  // 1 bis. Cargaison polluante : côte fragile au départ ou à l'arrivée, et pire cas (fait connu, comme l'assurance).
+  const origin = ship.status === 'sea' ? ship.voyage?.from : ship.port, dest = to ?? ship.voyage?.to ?? null;
+  if ((route || dest) && ship.cargo && isPolluting(ship.cargo.good)) {
+    const w = worstCase(ship, origin, dest, ship.status === 'sea' ? (ship.voyage?.startCond ?? ship.condition) : ship.condition, company);
     const cost = w.insured
       ? `En cas de marée noire, nettoyage jusqu'à ${money(w.liability)} : l'assurance paie, il vous resterait ${money(w.due)} de franchise.`
       : `En cas de marée noire, nettoyage jusqu'à ${money(w.liability)}, à vos frais (jusqu'à ${money(w.due)})${w.seaworthy ? ', votre assurance ne couvrant pas la pollution.' : ' car le navire n\'est pas en état, et le pays touché vous fermerait ses ports un an.'}`;
-    if (short) out.push(h(`div.risk-line${w.insured ? '' : '.neg'}`, { title: cost }, w.insured ? `☣ Cargaison polluante · franchise ${money(w.due)} en cas de marée noire` : `☣ Cargaison polluante · jusqu'à ${money(w.due)} à vos frais en cas de marée noire`));
-    else out.push(h(`div.risk-line${w.insured ? '' : '.neg'}`, [h('span', '☣ Cargaison polluante.'), ' ', ...along, ' ', h('span', cost)]));
+    const fragile = w.fragile ? fragileText(w.fragile) : null;
+    if (short) out.push(h(`div.risk-line${w.insured && !fragile ? '' : '.neg'}`, { title: fragile ? `${fragile} ${cost}` : cost }, fragile ? `☣ Cargaison polluante · côte fragile à ${PORTS[w.fragile].name}` : w.insured ? `☣ Cargaison polluante · franchise ${money(w.due)} en cas de marée noire` : `☣ Cargaison polluante · jusqu'à ${money(w.due)} à vos frais en cas de marée noire`));
+    else out.push(h(`div.risk-line${w.insured && !fragile ? '' : '.neg'}`, [h('span', '☣ Cargaison polluante.'), ' ', fragile ? h('span', fragile) : null, fragile ? ' ' : null, h('span', cost)]));
   }
   // 2. L'avis de l'équipage sur les dangers.
   if (short) {
@@ -118,6 +116,13 @@ export function hullLine(ship, to) {
   if (!r) return null;
   const clean = r.clean ? ` ${PORTS[to].name}, sur une côte très protégée, double l'amende.` : '';
   return h('div.risk-line.warn-text', `🛢 Simple coque : ${FLAGS[r.flag].name} contrôle les vieux pétroliers. Risque ${Math.round(r.odds * 100)} % d'une amende de ${money(r.fine)} et d'une perte de confiance à chaque escale.${clean} Une coque renforcée, posée au chantier, l'évite.`);
+}
+
+// Côte fragile (sim/pollution.js) : ce que coûterait une marée noire à l'approche, dit avant le contrat et le départ.
+const fragileText = (port) => `🌊 Côte fragile à ${PORTS[port].name} : une marée noire y coûterait ${FRAGILE.virtue} points de vertu, et la ville fermerait son port ${Math.round(FRAGILE.banDays / 30.4)} mois aux pétroliers sans coque renforcée.`;
+export function fragileLine(contract) {
+  const port = isPolluting(contract.good) ? [contract.from, contract.to].find(isFragile) : null;
+  return port ? h('div.risk-line.warn-text', fragileText(port)) : null;
 }
 
 // Faux certificat de visite (sim/survey.js) vers un port exigeant : risque d'être découvert, dit avant le contrat et le départ.

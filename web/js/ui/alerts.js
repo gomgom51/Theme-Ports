@@ -13,7 +13,7 @@ import * as eco from '../sim/economy.js';
 import * as act from '../sim/actions.js';
 import { h, money, pct, date } from './dom.js';
 import { FLAGS } from '../data/ports.js';
-import { isPolluting } from '../sim/pollution.js';
+import { isPolluting, hullBanShip, hullBanUntil } from '../sim/pollution.js';
 import { sanctionRisk, detectionChance } from '../sim/shady.js';
 import { etaOf } from './panel-ship.js';
 import { openCase } from './shady.js';
@@ -77,6 +77,14 @@ export function computeAlerts(state, ctx, companyId) {
   // Crise mondiale du raffinage : les pétroliers n'ont plus de contrats hors des pays sous embargo.
   if (eco.oilCrisis(state) && shipsOf(state, companyId).some((s) => OIL_GOODS.some((g) => eco.holdFor(s.type, g)))) {
     add('watch', '🛢', `Crise mondiale du raffinage : plus aucun contrat ni appel d'offres de pétrole hors des pays sous embargo jusqu'au ${date(state.oilCrisis.until, true)}. Les contrats signés sont honorés ; désarmer un pétrolier coûte moins cher que l'attente.`, { panel: 'fleet' }, ['Crise du raffinage', `aucun contrat pétrolier jusqu'au ${date(state.oilCrisis.until, true)}`]);
+  }
+
+  // Côtes fragiles fermées aux pétroliers sans coque renforcée après une marée noire (règle n° 1).
+  if (shipsOf(state, companyId).some(hullBanShip)) {
+    for (const port of Object.keys(state.hullBans)) {
+      const until = hullBanUntil(state, port);
+      if (until > state.t) add('watch', '☣', `Marée noire à ${PORTS[port].name} : la ville refuse les pétroliers sans coque renforcée jusqu'au ${date(until, true)}. Les navires déjà en route et les contrats signés passent ; une coque renforcée se pose au chantier.`, null, [`Marée noire à ${PORTS[port].name}`, `pétroliers sans coque renforcée · jusqu'au ${date(until, true)}`]);
+    }
   }
 
   // Trésorerie.
