@@ -1069,6 +1069,18 @@ function imageTag(company, clientId) {
   return h('span.tag', { class: d > 0 ? 'good' : d < 0 ? 'warn' : '', title }, d ? `💚 image ${d > 0 ? '+' : '−'}${Math.abs(d)} %` : '💚 image');
 }
 
+// Ce que coûte le trajet (act.moveCost) : le total en une ligne, le détail au survol. L'équipage et les frais fixes
+// sont dits à part : ils tombent chaque jour, que le navire parte ou non.
+function moveCostLine(state, ship, plan) {
+  const c = act.moveCost(state, ship, plan);
+  const parts = [`carburant ${money(c.fuel)}`, c.canals ? `péages ${money(c.canals)}` : null, `frais de port ${money(c.port)}`,
+    c.escort ? `brise-glace ${money(c.escort)}` : null, `usure ${money(c.wear)} (réparations à venir)`].filter(Boolean);
+  return h('span.move-cost', { title: `${parts.join(' · ')}. Équipage et frais fixes : ${money(c.fixed)} pour ces jours de mer, payés même à quai.` }, [
+    h('b', ship.cargo ? `Coût du trajet ≈ ${money(c.total)}` : `Trajet à vide ≈ ${money(c.total)}`),
+    h('span.muted', ` · équipage et frais fixes ≈ ${money(c.fixed)}, dus même à quai`),
+  ]);
+}
+
 // ---------- Appareiller ----------
 let destClick = null; // position du dernier clic dans la liste des destinations
 function departTab(app, ship) {
@@ -1124,7 +1136,7 @@ function departTab(app, ship) {
             : `Fuel nécessaire ${num(est.needFuel)} t (à bord ${num(ship.fuel)} t${toBuy > 1 ? `, à acheter ≈ ${num(toBuy)} t pour ${money(toBuy * eco.fuelPrice(state, ship.port))}` : ''})`,
           h('br'),
           ...est.canals.flatMap((c) => [`🚧 Péage du ${CANAL_NAMES[c]} : ${money(eco.canalFee(T, c))}, payé au départ`, h('br')]),
-          `Frais de port à l'arrivée ${money(est.fees - est.canals.reduce((s, c) => s + eco.canalFee(T, c), 0))} · frais fixes ≈ ${money(est.cost - est.fuelCost - est.fees)}`,
+          moveCostLine(state, ship, est),
           contract ? h('br') : null,
           contract ? h('span', { class: est.eta > contract.deadline ? 'neg' : 'pos' }, est.eta > contract.deadline ? `Attention : arrivée après le délai du ${date(contract.deadline, true)}` : `Dans les délais (avant le ${date(contract.deadline, true)})`) : null,
         ]),
@@ -1183,7 +1195,10 @@ function departTab(app, ship) {
     const fitList = here.filter((c) => (c.expires ?? Infinity) >= arrive && !act.checkContract(state, ctx, { ...ship, port: p, cargo: null, dark: null }, c));
     const fit = fitList.length;
     const ice = !why && isSeasonal(p) ? iceRisk(state, p, state.t + seaDays * 24, ship) : 0;
-    return { p, nm, seaDays, why, contracts, fit, fitList, exp, ice, nsr: info?.canals?.includes('nsr'), reachable: !!info, famBlock };
+    // Ce que coûte d'y aller (carburant, péages, port, usure), comme sur la carte du départ.
+    const plan = why ? null : act.planVoyage(state, ctx, ship, p, speed);
+    const move = plan && plan.fuelCost != null ? act.moveCost(state, ship, plan).total : 0;
+    return { p, nm, seaDays, why, move, contracts, fit, fitList, exp, ice, nsr: info?.canals?.includes('nsr'), reachable: !!info, famBlock };
   }).sort((a, b) => (!!a.why - !!b.why) || a.nm - b.nm);
   // Survol : la route vers ce port se dessine sur la carte, comme pour les contrats (tracé calculé
   // au premier survol seulement).
@@ -1213,6 +1228,7 @@ function departTab(app, ship) {
     h('span.grow', portName(r.p)),
     isEmbargoed(r.p) ? EMBARGO_TAG() : null,
     r.why ? h('span.muted.small', r.why) : h('span.muted.small', `${num(r.nm)} milles · ${days(r.seaDays)}`),
+    r.why || !r.move ? null : h('span.small.move-cost', { title: ship.cargo ? 'Coût du trajet : carburant, péages, frais de port et usure. L\'équipage et les frais fixes se paient même à quai.' : 'Coût du trajet à vide : carburant, péages, frais de port et usure. L\'équipage et les frais fixes se paient même à quai.' }, `≈ ${money(r.move)}`),
     !r.why && worn && isStrict(r.p) ? h('span.tag.warn', { title: 'Port exigeant : risque de détention pour un navire usé' }, '⚠ contrôles') : null,
     !r.why && r.ice >= 1 ? h('span.tag.warn', { title: 'Port pris par les glaces à votre arrivée : escorte d\'un brise-glace obligatoire.' }, '❄ glaces') : null,
     !r.why && r.ice > 0 && r.ice < 1 ? h('span.tag.warn', { title: 'Le port risque d\'être pris par les glaces à votre arrivée.' }, `❄ risque ${pct(r.ice * 100)}`) : null,

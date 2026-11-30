@@ -15,7 +15,7 @@ import { taintShip, isEmbargoed } from './shady.js';
 import { burnMod } from './equipment.js';
 import { clientRefusal, imageFactor } from './clients.js';
 import { lenderTerms, openLoan, settleLoan, tenderShare, deliverTender, commitOnDeparture, FINANCE, financedShare, lotShare, takeLot, lotById, commitLot, buyableStock, DUBIOUS, dubiousById, dubiousRisk, dubiousSellable } from './trade.js';
-import { skillHandling, rank, MAX_RANK } from './crew.js';
+import { skillHandling, skillWear, rank, MAX_RANK } from './crew.js';
 import { speedMod, genNow, genPriceK, optsShare, optsDays, iceOptPrice, shipDwt, shipDraft, isElectric, tankOf, rangeDays, optionOpen } from './tech.js';
 import { BUILD_OPTIONS } from '../data/tech.js';
 import { isSeasonal, iceOpen, iceRisk, escortFee, iceClass, forecastText } from './ice.js';
@@ -201,6 +201,21 @@ export function planVoyage(state, ctx, ship, to, speed) {
     res.error = `Autonomie insuffisante : il faudrait ${Math.round(needFuel)} t de fuel pour ${T.tank} t de soutes. Réduisez la vitesse ou faites escale.`;
   }
   return res;
+}
+
+// Ce que coûte un trajet planifié (planVoyage), en plus de ce qui se paie de toute façon à quai : carburant
+// (au prix du port de départ), péages, frais de port à l'arrivée, escorte d'un brise-glace (départ d'un port pris,
+// ou arrivée dans un port pris à coup sûr) et usure (réparations à venir). L'équipage et les frais fixes des jours
+// de mer sont donnés à part (`fixed`) : ils tombent chaque jour, même à quai. Les mêmes postes que l'IA (ai.tripCost).
+export function moveCost(state, ship, p) {
+  const T = SHIP_TYPES[ship.type];
+  const age = eco.ageYears(state, ship);
+  const canals = p.canals.reduce((s, c) => s + eco.canalFee(T, c), 0);
+  const escort = (p.escortOut || 0) + (p.iceRisk >= 1 ? p.iceFee : 0);
+  const wear = eco.upkeepPerSeaDay(state, T, age) * p.seaDays * skillWear(ship);
+  const fuel = p.fuelCost, port = p.fees - canals;
+  return { fuel, canals, port, escort, wear, total: fuel + canals + port + escort + wear,
+    fixed: eco.fixedDayCost(T, companyOf(state, ship).flag, 'active', age, ship.crew) * p.seaDays };
 }
 
 // Navire électrique (sim/tech.js) : la batterie doit tenir l'étape. Sans borne de recharge (petits ports), un groupe

@@ -672,6 +672,7 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 button.row { border-color: transparent; }
 .row.selectable:hover { border-color: var(--line-2); background: var(--paper-3); }
 .row.selected { border-color: var(--teal); background: #e3efee; }
+.row .move-cost { white-space: nowrap; color: var(--ink-2); }
 .row.disabled { opacity: 0.5; }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: middle; flex: none; }
 .rank { width: 20px; text-align: center; font-weight: 800; color: var(--teal); }
