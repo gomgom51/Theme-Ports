@@ -7,7 +7,7 @@
 import { GOODS } from '../data/goods.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { PORTS, FLAGS } from '../data/ports.js';
-import { book, news, changeVirtue, costStat } from './core.js';
+import { book, news, changeVirtue, costStat, shipsOf } from './core.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import { coverage } from './insurance.js';
 import { equipMod, hasEquip } from './equipment.js';
@@ -84,25 +84,34 @@ export function spill(state, ship, company, pos, share, { sinking = false, coast
   const c = spillCost(ship, pollutionT, factor, startCond, company);
   book(state, company, -c.due, 'sinistres', ship);
   costStat(state, 'pollution', c.due);
-  changeVirtue(company, fragile ? -FRAGILE.virtue : -Math.min(20, 2 + c.liability / 10e6), 'marées noires');
+  const virtue = fragile ? FRAGILE.virtue : Math.min(20, 2 + c.liability / 10e6);
+  changeVirtue(company, -virtue, 'marées noires');
   onSpill(state, company);
   const st = (state.stats ??= { incidents: {}, detentions: 0, inspections: 0, sinkings: 0, uninsured: 0 });
   st.spills = (st.spills || 0) + 1;
   (state.spills ??= []).push({ lon: pos.lon, lat: pos.lat, t: state.t, tonnes: Math.round(pollutionT), port: fragile, company: company.id });
   if (state.spills.length > 40) state.spills.shift();
   const where = fragile ? `au large de ${PORTS[fragile].name}, côte fragile` : coastPort ? 'près des côtes' : 'au large';
-  let ban = '';
+  let ban = '', yourBan = '';
   if (fragile) {
     // La ville ferme son port aux pétroliers sans coque renforcée ; un pollueur négligent (navire inapte) perd en
     // plus tout le pays pendant un an.
-    const until = formatDate(startHullBan(state, fragile)), flag = PORTS[fragile].flag;
+    const until = formatDate(startHullBan(state, fragile)), flag = PORTS[fragile].flag, name = PORTS[fragile].name;
     if (!c.seaworthy) (company.bans ??= {})[flag] = state.t + BAN_DAYS * HOURS_PER_DAY;
-    ban = c.seaworthy ? ` ${PORTS[fragile].name} ferme son port aux pétroliers sans coque renforcée jusqu'au ${until}.`
-      : ` ${PORTS[fragile].name} ferme son port aux pétroliers sans coque renforcée jusqu'au ${until}, et ${FLAGS[flag].name} interdit ses ports à ${company.name} pendant un an.`;
+    ban = c.seaworthy ? ` ${name} ferme son port aux pétroliers sans coque renforcée jusqu'au ${until}.`
+      : ` ${name} ferme son port aux pétroliers sans coque renforcée jusqu'au ${until}, et ${FLAGS[flag].name} interdit ses ports à ${company.name} pendant un an.`;
+    // Pour l'armateur (choix du propriétaire) : sa faute, ce qu'elle lui coûte, et comment rentrer quand même.
+    const closed = shipsOf(state, company.id).some(hullBanShip)
+      ? ` ${name} ferme son port jusqu'au ${until} aux pétroliers sans coque renforcée, les vôtres compris : une coque renforcée, posée au chantier, vous le rouvre.`
+      : ` ${name} ferme son port jusqu'au ${until} aux pétroliers sans coque renforcée.`;
+    const country = c.seaworthy ? '' : ` Vos navires sont aussi interdits dans tous les ports du pays (${FLAGS[flag].name}) pendant un an.`;
+    yourBan = `${closed}${country}`;
   }
   const text = `Marée noire ${where} : ${num(pollutionT)} t de polluants échappés du ${ship.name}. Nettoyage : ${money(c.liability)}, ${c.insured ? `l'assurance paie, franchise de ${money(c.due)}` : `entièrement à la charge de ${company.name} (${money(c.due)}), ${c.seaworthy ? 'son assurance ne couvrant pas la pollution' : 'le navire n\'étant pas en état de naviguer'}`}.${ban}`;
   news(state, text, { company: company.id, kind: 'disaster' });
-  if (note) note(state, notes, 'pollution', ship, text);
+  const yourWhere = fragile ? `au large de ${PORTS[fragile].name}, une côte fragile (${PORTS[fragile].fragile})` : coastPort ? 'près des côtes' : 'au large';
+  const yours = `Votre ${ship.name} a causé une marée noire ${yourWhere} : ${num(pollutionT)} t de polluants. Nettoyage : ${money(c.liability)}, ${c.insured ? `l'assurance paie, il vous reste une franchise de ${money(c.due)}` : `entièrement à votre charge (${money(c.due)}), ${c.seaworthy ? 'votre assurance ne couvrant pas la pollution' : 'le navire n\'étant pas en état de naviguer'}`}. Vertu −${Math.round(virtue)}.${yourBan}`;
+  if (note) note(state, notes, 'pollution', ship, yours);
   return { ...c, pollutionT, fragile };
 }
 

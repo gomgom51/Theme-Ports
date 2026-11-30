@@ -91,9 +91,12 @@ on the way in or out (`FRAGILE`):
   before still sails there (rule 1). `endHullBans` reopens the port in the news;
 - if the ship left port below 40 % (not seaworthy), the country also bans the polluter's ships for 365 days
   (`company.bans`, checked by `planVoyage` and `checkContract`).
-- an outside tanker's spill (owner's pick 2026-11-30) closes a fragile port the same way about once a year, so the ban
-  really shows up in a game: a world event drawn apart from the others (`OUTSIDE_SPILL` in `sim/events.js`,
-  [10](10-world-events.md)); nobody loses virtue.
+- an outside tanker's spill (owner's pick 2026-11-30) closes a fragile port the same way about once every four years
+  (owner's call: once a year was too often): a world event drawn apart from the others (`OUTSIDE_SPILL` in
+  `sim/events.js`, [10](10-world-events.md)); nobody loses virtue.
+The world's news states the facts; the owner's own message (owner's call) says plainly it is their ship ("Votre … a causé
+une marée noire"), the clean-up and who pays, the virtue lost, that the closed port turns away their own unreinforced
+tankers too and that a reinforced hull lets them back in, and the country ban if the ship was not seaworthy.
 Shown before the decision: the contract card (`fragileLine`), the departure line (`riskLines`, worst case at the most
 fragile end of the trip), the port card (a "Côte fragile" line; a ☣ line during a ban, to switch to the gull's own drawing), the important notifications for any company
 owning a tanker that could be turned away, and a marker next to the city on the map during a ban (stand-in ☣; the

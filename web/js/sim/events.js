@@ -193,12 +193,12 @@ export const EVENTS = [
   },
 ];
 
-// Marée noire d'un pétrolier étranger (choix du propriétaire) : environ une fois par an, près d'un port de côte
-// fragile pris au hasard (ni gelé, ni déjà fermé), qui ferme son port un an aux pétroliers sans coque renforcée
-// (pollution.js FRAGILE.banDays). Personne ne perd de vertu. Tirée à part chaque jour, une fois passés les six mois
-// de mémoire (EVENT_MEMORY.repeat), pour s'ajouter aux autres événements sans les raréfier : 180 jours + 185 en
-// moyenne, environ un an.
-export const OUTSIDE_SPILL = { perDay: 1 / 185 };
+// Marée noire d'un pétrolier étranger (choix du propriétaire) : environ une fois tous les quatre ans, près d'un port
+// de côte fragile pris au hasard (ni gelé, ni déjà fermé), qui ferme son port un an aux pétroliers sans coque
+// renforcée (pollution.js FRAGILE.banDays). Personne ne perd de vertu. Tirée à part chaque jour, une fois passés les
+// six mois de mémoire (EVENT_MEMORY.repeat), pour s'ajouter aux autres événements sans les raréfier : 180 jours +
+// 1 280 en moyenne, environ quatre ans.
+export const OUTSIDE_SPILL = { perDay: 1 / 1280 };
 const spillPorts = (state) => PORT_IDS.filter((p) => isFragile(p) && iceOpen(state, p) && !(hullBanUntil(state, p) > state.t));
 const OUTSIDE_SPILL_EVENT = {
   id: 'maree_noire',

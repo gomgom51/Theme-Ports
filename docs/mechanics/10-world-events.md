@@ -50,7 +50,8 @@ breakdown one refined-products tender, a record harvest two cereal bargain lots 
 **Outside tanker's oil spill** (`maree_noire`, owner's pick 2026-11-30): a foreign tanker runs aground near a random
 fragile-coast port (not frozen, not already closed), which closes its port to tankers without a reinforced hull for a
 year (`startHullBan`, [09](09-sea-risks.md)). Nobody loses virtue. It is drawn apart from the table above, every day
-once its 180 days of memory have passed (`OUTSIDE_SPILL.perDay` = 1/185, so about one a year: 180 + 185 days), so it
+once its 180 days of memory have passed (`OUTSIDE_SPILL.perDay` = 1/1280, so about one every four years: 180 + 1,280
+days; owner's call, once a year was too often), so it
 adds to the other events without making them rarer. Announced in the news with its end date ("Pour vous": tankers
 without a reinforced hull can no longer call there, except those under way and signed contracts), in the important
 notifications of any company owning such a tanker, on the port card and the map; scene `pollution`, variant `etranger`
