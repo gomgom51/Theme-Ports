@@ -8,7 +8,7 @@ import { riskProfile, voyageRisk, inspectionOdds, inspectionThreshold, isStrict,
 import { ageYears } from '../sim/economy.js';
 import { worstCase, isPolluting, isFragile, FRAGILE } from '../sim/pollution.js';
 import { planOf } from '../sim/insurance.js';
-import { h, money, chance, dec, pct, pctOf } from './dom.js';
+import { h, money, num, chance, dec, pct, pctOf, date } from './dom.js';
 
 // Fourchette arrondie autour d'une valeur (équipage confirmé).
 function range(p) {
@@ -141,3 +141,23 @@ export function surveyTag(state, look) {
 }
 
 export { isStrict };
+
+// Marée noire de votre navire (choix du propriétaire) : une phrase, puis les chiffres en cases (polluants, ce que vous
+// payez, la vertu perdue en vert vertu, le port fermé et jusqu'à quand), puis ce que la fermeture change pour vous.
+export function spillReport(s) {
+  const port = s.port ? PORTS[s.port] : null;
+  const box = (label, value, { sub = null, cls = '' } = {}) => h(`div.stat${cls}`, [h('div.stat-label', label), h('div.stat-value', value), sub ? h('div.stat-sub', sub) : null]);
+  return [
+    h('p', `Votre ${s.ship} a causé une marée noire ${s.where}.`),
+    h('div.spill-stats', [
+      box('Polluants', `☣ ${num(s.tonnes)} t`),
+      box('Vous payez', money(s.due), { sub: s.insured ? `l'assurance paie ${money(s.liability - s.due)}` : 'sans assurance', cls: '.loss' }),
+      box('Vertu', `💚 −${s.virtue}`, { cls: '.virtue' }),
+      port ? box('Port fermé', port.name, { sub: `jusqu'au ${date(s.until, true)}`, cls: '.loss' }) : null,
+    ]),
+    port ? h('p', s.yours ? 'Fermé aux pétroliers sans coque renforcée, les vôtres compris : une coque renforcée, posée au chantier, vous le rouvre.' : 'Fermé aux pétroliers sans coque renforcée.') : null,
+    s.insured ? null : h('p.neg', s.seaworthy ? 'Sans assurance : votre police ne couvre pas la pollution.' : 'Sans assurance : le navire n\'était pas en état de naviguer.'),
+    s.flag ? h('p.neg', `Vos navires sont aussi interdits dans tous les ports du pays (${FLAGS[s.flag].name}) pendant un an.`) : null,
+  ];
+}
+

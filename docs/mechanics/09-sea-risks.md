@@ -96,7 +96,10 @@ on the way in or out (`FRAGILE`):
   `sim/events.js`, [10](10-world-events.md)); nobody loses virtue.
 The world's news states the facts; the owner's own message (owner's call) says plainly it is their ship ("Votre … a causé
 une marée noire"), the clean-up and who pays, the virtue lost, that the closed port turns away their own unreinforced
-tankers too and that a reinforced hull lets them back in, and the country ban if the ship was not seaworthy.
+tankers too and that a reinforced hull lets them back in, and the country ban if the ship was not seaworthy. In the
+pollution scene the figures stand out in boxes (owner's ask; `spillReport` in `ui/risk.js` from the note's `spill` data,
+`.spill-stats`): pollutants, what you pay (red), virtue (the box in the virtue colour `--virtue` with 💚, the lost points in
+red like every loss) and the closed port with its end date; the toast keeps the plain sentence.
 Shown before the decision: the contract card (`fragileLine`), the departure line (`riskLines`, worst case at the most
 fragile end of the trip), the port card (a "Côte fragile" line; a ☣ line during a ban, to switch to the gull's own drawing), the important notifications for any company
 owning a tanker that could be turned away, and a marker next to the city on the map during a ban (stand-in ☣; the
