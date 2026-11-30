@@ -61,9 +61,11 @@ applied, pending detention / bogus hold started, prospect resolved, queued `plan
 ```
 dailyMarketUpdate → dailyEvents (+ eventOpps: tenders / lots an event asks for) → dailyStorms → refreshContracts → refreshOffers (parcels)
 → dailyReceivables → clientsDaily → plotsDaily (also flushes queuedNotes) → takeoverDaily
-→ shadowDaily (blacklist) → iceDaily → darkDaily (aftermath, disasters) → tradeDaily (tenders, bargain and dubious lots)
-→ loansDaily → auctionDaily (ship auction) → homeDaily (family rival, family contracts, shadow lender)
-→ per ship: insurance premium, crew + equipment upkeep, opex (laid up: crew ×0.2, opex ×0.3), captain's fee (`ordersDaily`)
+→ shadowDaily (blacklist) → iceDaily → endHullBans (fragile-coast tanker bans that end) → darkDaily (aftermath, disasters)
+→ tradeDaily (tenders, bargain and dubious lots) → auctionDaily (ship auction) → loansDaily
+→ homeDaily (family rival, family contracts, shadow lender) → techShow (1 January: the yards' new step, `techshow` note)
+→ per ship: insurance premium, crew + equipment upkeep, opex (laid up: crew ×0.2, opex ×0.3), captain's fee (`ordersDaily`),
+   self-repair of 2033+ hulls (`selfRepairDaily`)
 → per company: debt interest, overdraft interest (20 %/yr), checkBank, AI: aiDaily,
    aiPlots (day%30==15), aiTakeover (day%30==20)
 → weekly (day%7==0): refreshUsedMarket, recordHistory
@@ -95,7 +97,8 @@ state = { version, seed, t (hours since 1 Jan 2027), rng (Rng state), nextId,
   offers[] (parcels), cases[] (customs bribe choices), plots[], bids[], tenders[], lots[], dubiousLots[], auction,
   aftermath[], goodwill[], clients{id:{rel,downUntil,named}}, disasters{}, ice{}, iceSeason,
   oilCrisis, records{}, evil{}, familyRival{}, spills[], hullBans{port:until}, wrecks[], stats{}, marketHistory[], trustReport,
-  queuedNotes[], victoryClaimed, over }
+  lastEvents{} and followUps[] (world-event memory and delayed closing news, [10](10-world-events.md)), rivalSeen (last
+  rival used-ship purchase shown), queuedNotes[], victoryClaimed, over }
 ```
 
 Company: `id, name, human, homePort, flag, cash, debt, reputation, confidence, virtue, infamy, secretInfamy (hidden dark-job file),
@@ -233,6 +236,7 @@ Rivals' `lotCommit` / `lotSold` toasts show only for a lot whose card the viewer
 | `alerts.js` | important notifications panel |
 | `gauge.js` | ship gauges: graduated fuel tank and hull bar marked at the thresholds, with captions and hover details (ship sheet header, fleet rows, Port call pump; [07](07-ships-crew-equipment.md)) |
 | `tech.js` | technology race on screen: the January ship show (`techShowDialog`), the generation strip and build-option chips of the Neuf tab ([07](07-ships-crew-equipment.md)) |
+| `route.js` | `routeChip`: a trip's destination and dates in one line (flag, port, arrival or "≈" estimate, deliver-by date marked when probably late), used on the ship sheet instead of burying them in a sentence |
 | `orders.js` | standing orders on the ship sheet: Orders row, regular-line tick on the Set sail card, captain's limits dialog, take-back confirmation ([08](08-voyages-routing-ice.md)) |
 | `screens.js`, `homebonus.js` | title, new game (home-port picker with perks), end screen |
 | `gamemenu.js` | the ☰ menu (top-bar button, also Android back), owner's pick: tabs at the top like the panels, ⚓ Partie (save, load, export, auto-pause, parcel offers), 👁 Affichage (interface size "Taille", animations, ship pixels, map style, real-time night on the map; the eye is drawn as a brass spyglass in the icon font, 🔭 being the confirmé crew), 🎬 Scènes (owner's pick 2026-11-30, the credits clapperboard: event scenes "Illustrations", then one row per scene a player can swap for a discreet line: rival ship scenes or a news line, crew point scenes or a news line, broker alert scenes or a notification; with Illustrations off those rows are greyed and inactive, since every scene is off; `sceneRows`), 🔊 Son (the four volume sliders, `SOUND_ROWS`), 📖 Aide (how to play, guided tour); the language button in the corner (`langToggle` from `screens.js`, as on the title screen); Menu principal and Reprendre at the bottom. Settings switch in place on the game's `.seg` selector and the menu stays open; the action buttons close it, then act. Pages are stacked in one grid cell (`visibility`), so the card keeps the tallest page's height on every tab. A new setting is one `choice(…)` row in the tab that fits; a new optional scene goes in Scènes. Opening pauses; Reprendre restores the speed |

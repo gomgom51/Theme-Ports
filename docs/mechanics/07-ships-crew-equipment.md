@@ -166,7 +166,8 @@ warning in red), then the yards and the option chips; cards and the order window
 and its pros (`shipRoles` with `ship`: burns less, faster, refuels itself, repairs itself, enlarged holds, shallow
 draught; con: sealed transponder, which also hides the discretion scale). The ship sheet has a Génération tile
 ("classique" for gen 0, "sous garantie" under it while the warranty runs). The AI orders the same way; the virtuous AI
-renews earlier (`AI_NEWBUILD_CASH`) with the economy engine.
+renews earlier (`AI_RENEW`: ships replaced from 12 years, new ships ordered from 10 M$ of cash, see [16](16-ai.md))
+with the economy engine.
 
 **Look of new ships** (`ui/futureships.js`, owner's pick "new generation", lifted step by step): the drawing follows
 the ship's generation and options through a drawing key, `artKey(type, gen, opts)` → `type` (gen 0 and anything

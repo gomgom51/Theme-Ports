@@ -63,7 +63,7 @@ for this file". If the helper is not in the table yet, add a row.
      `git worktree add /tmp/pda-main origin/main`, then `node tools/save-fixture.mjs vN-bundleX 3 /tmp/pda-main`.
      Commit it in `tests/saves/`. `tests/saves.test.mjs` loads every one of them on each test run, plays two
      months, and checks that a second upgrade changes nothing.
-   - Don't add new scattered `x.field ??= …` defaults for stored fields in sim files. About 80 of them exist.
+   - Don't add new scattered `x.field ??= …` defaults for stored fields in sim files. About 100 `??=` exist in `sim/` (2026-11-30, not all on stored fields).
      Move them to `fillDefaults` when you touch that code.
 4. ✓ **Names say what they do.** `book(state, …)` records money. `money(x)` writes a sum. Since the review,
    `money(state, …)` no longer exists in the simulation.
@@ -122,7 +122,7 @@ for this file". If the helper is not in the table yet, add a row.
 ## Known debt (not fixed yet)
 
 - 9 import cycles in the simulation (list: `node tools/code-check.mjs --cycles`).
-- About 80 scattered `??=` defaults for stored fields (rule 3).
+- About 100 scattered `??=` defaults in `sim/` (rule 3; it was 80 at v0.009).
 - `en.js` still holds entries no code uses any more. Composed texts make automatic pruning unreliable, so remove
   entries by hand when you remove their text.
 - `abandonContract` (`sim/actions.js`) has no button yet. It is kept in `KEEP_EXPORTS` until the owner decides.

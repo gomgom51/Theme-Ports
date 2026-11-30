@@ -16,6 +16,7 @@ Files: `web/js/data/ports.js` (`FLAGS`, `PORTS`, `PORT_IDS`), `web/js/data/sanct
 | `fees` | × port fee `(5000 + gt) × fees` | `portFee` (paid on every arrival) |
 | `exp{good:w}`, `imp{good:w}` | export / import intensity 0–1 | prices (`role`), production/stock, contract origin/destination weights, tenders, prospecting |
 | `ice{open, close, spread}` | seasonal port (day of year of thaw / freeze ± spread) | `sim/ice.js` |
+| `fragile` | name of a fragile coast nearby (12 ports): spills there cost more and close the port to unreinforced tankers | `sim/pollution.js` (`FRAGILE`, `isFragile`), map status line ([09](09-sea-risks.md)) |
 | `blurb` | text on the home-port picker | UI |
 | `lat`, `lon` | map, storms, piracy/patrol/pollution zones, disasters | routing, events |
 
@@ -55,9 +56,9 @@ F frigo, H lourd (heavy lift). Deep terminals in brackets.
 |---|---|---|---|---|---|---|---|---|---|
 | rotterdam | Rotterdam | NL | 5 | 24 | 3 | 0.97 | 1.15 | VLDCChGNVeFH | financial hub, enforcing |
 | hambourg | Hambourg | DE | 4 | 15.1 | 2 | 1 | 1.1 | VLDCChVeFH | winter, enforcing |
-| le_havre | Le Havre | FR | 4 | 16 (L22) | 2 | 1.02 | 1.05 | VLDCChGVeFH | enforcing |
-| marseille | Marseille | FR | 3 | 14.5 (L22) | 2 | 1.03 | 1 | VLDCChGNVeF | enforcing, shady |
-| piree | Le Pirée | GR | 4 | 18 | 2 | 0.96 | 0.9 | VLDCChGNVeF | enforcing |
+| le_havre | Le Havre | FR | 4 | 16 (L22) | 2 | 1.02 | 1.05 | VLDCChGVeFH | enforcing, fragile coast |
+| marseille | Marseille | FR | 3 | 14.5 (L22) | 2 | 1.03 | 1 | VLDCChGNVeF | enforcing, shady, fragile coast |
+| piree | Le Pirée | GR | 4 | 18 | 2 | 0.96 | 0.9 | VLDCChGNVeF | enforcing, fragile coast |
 | alexandrie | Alexandrie | EG | 3 | 12 (L18) | 1 | 0.92 | 0.8 | VLDCChGVeFH | shady |
 | djeddah | Djeddah | SA | 4 | 16 (L18) | 1 | 0.85 | 0.9 | VLDCChGVeFH |  |
 | ras_tanura | Ras Tanura | SA | 4 | 25 | 0 | 0.8 | 0.85 | LG |  |
@@ -66,7 +67,7 @@ F frigo, H lourd (heavy lift). Deep terminals in brackets.
 | singapour | Singapour | SG | 5 | 23 (L24.5) | 3 | 0.9 | 0.95 | VLDCChGNVeFH | financial hub |
 | shanghai | Shanghai | CN | 5 | 17 (V22.5 L24.5) | 3 | 0.94 | 0.9 | VLDCChGNVeFH | financial hub |
 | busan | Busan | KR | 4 | 17 (V20 L24.5) | 3 | 0.95 | 0.95 | VLDCChGNVeFH | enforcing |
-| yokohama | Yokohama | JP | 4 | 16 (V20 L24.5) | 3 | 1.02 | 1.15 | VLDCChGNVeFH | enforcing |
+| yokohama | Yokohama | JP | 4 | 16 (V20 L24.5) | 3 | 1.02 | 1.15 | VLDCChGNVeFH | enforcing, fragile coast |
 | port_hedland | Port Hedland | AU | 4 | 19.5 | 0 | 1.1 | 1 | V | enforcing |
 | sydney | Sydney | AU | 3 | 14 (V18.5) | 2 | 1.08 | 1.1 | VLDCChVeFH | enforcing |
 | durban | Durban | ZA | 3 | 12.8 (L17) | 2 | 0.98 | 0.9 | VLDCChVeFH | family first |
@@ -82,10 +83,10 @@ F frigo, H lourd (heavy lift). Deep terminals in brackets.
 | ras_laffan | Ras Laffan | QA | 4 | 15.5 | 2 | 0.82 | 0.9 | LNG |  |
 | tubarao | Tubarão | BR | 4 | 20 | 0 | 1.02 | 0.9 | VD |  |
 | richards_bay | Richards Bay | ZA | 3 | 19 | 0 | 1 | 0.85 | VLD | family first |
-| genes | Gênes | IT | 3 | 15 | 2 | 1.02 | 1.05 | VLDCChVeFH | enforcing |
+| genes | Gênes | IT | 3 | 15 | 2 | 1.02 | 1.05 | VLDCChVeFH | enforcing, fragile coast |
 | algesiras | Algésiras | ES | 4 | 18 | 1 | 0.88 | 0.95 | VLDCChF | enforcing |
 | mersin | Mersin | TR | 3 | 14 | 1 | 0.98 | 0.85 | VLDCChVeF |  |
-| gdansk | Gdańsk | PL | 3 | 15 | 2 | 0.98 | 0.9 | VLDCChNH | winter, enforcing |
+| gdansk | Gdańsk | PL | 3 | 15 | 2 | 0.98 | 0.9 | VLDCChNH | winter, enforcing, fragile coast |
 | constanta | Constanța | RO | 4 | 19 | 2 | 0.97 | 0.85 | VLDCChGVeH | enforcing |
 | bandar_abbas | Bandar Abbas | IR | 3 | 15 (L22) | 1 | 0.7 | 0.8 | VLDCChG | shadow home, embargoed, shady |
 | djibouti | Djibouti | DJ | 2 | 15 | 0 | 1 | 0.9 | VLDCG | family first, shady |
@@ -99,8 +100,8 @@ F frigo, H lourd (heavy lift). Deep terminals in brackets.
 | jakarta | Jakarta | ID | 4 | 14 (V18) | 1 | 0.95 | 0.9 | VLDCChGN |  |
 | manille | Manille | PH | 3 | 13 | 2 | 1 | 0.9 | VLDCF | shady |
 | ho_chi_minh | Hô Chi Minh-Ville | VN | 4 | 15 | 2 | 0.96 | 0.85 | VLDCF |  |
-| auckland | Auckland | NZ | 2 | 12.5 | 1 | 1.1 | 1.1 | VLDCFVe | enforcing |
-| cartagena | Carthagène | CO | 3 | 14 (V19) | 2 | 0.97 | 0.95 | VLDCChF | family first, shady |
+| auckland | Auckland | NZ | 2 | 12.5 | 1 | 1.1 | 1.1 | VLDCFVe | enforcing, fragile coast |
+| cartagena | Carthagène | CO | 3 | 14 (V19) | 2 | 0.97 | 0.95 | VLDCChF | family first, shady, fragile coast |
 | veracruz | Veracruz | MX | 3 | 14 | 1 | 0.96 | 0.95 | VLDCChVeF | family first, shady |
 | valparaiso | Valparaíso | CL | 3 | 14 | 1 | 1.05 | 1 | VLDCF |  |
 | puerto_la_cruz | Puerto La Cruz | VE | 2 | 13 (L20) | 0 | 0.6 | 1 | VLDCCh | shadow home, embargoed, shady |
@@ -113,11 +114,12 @@ F frigo, H lourd (heavy lift). Deep terminals in brackets.
 | haifa | Haïfa | IL | 3 | 15.5 | 2 | 1.05 | 1.1 | VLDCChVeFH |  |
 | es_sider | Es Sider | LY | 2 | 14 (L20) | 0 | 0.65 | 0.8 | L | shady |
 | nampo | Nampo | KP | 1 | 10 | 0 | 1.2 | 0.7 | VLD | shadow home, embargoed, shady |
-| valdez | Valdez | US | 2 | 20 | 0 | 1.15 | 1.1 | L | winter, enforcing |
-| churchill | Churchill | CA | 2 | 12 | 0 | 1.3 | 1 | VDL | winter, enforcing, seasonal ice 196–309 |
+| valdez | Valdez | US | 2 | 20 | 0 | 1.15 | 1.1 | L | winter, enforcing, fragile coast |
+| churchill | Churchill | CA | 2 | 12 | 0 | 1.3 | 1 | VDL | winter, enforcing, seasonal ice 196–309, fragile coast |
 | nome | Nome | US | 1 | 9 | 0 | 1.4 | 1 | DLC | winter, enforcing, seasonal ice 166–319 |
 | murmansk | Mourmansk | RU | 3 | 15.5 | 2 | 0.85 | 0.9 | VLDCN | winter, embargoed |
-| sabetta | Sabetta | RU | 2 | 13 | 0 | 1.1 | 1.1 | NLD | winter, embargoed, seasonal ice 182–320 |
+| sabetta | Sabetta | RU | 2 | 13 | 0 | 1.1 | 1.1 | NLD | winter, embargoed, seasonal ice 182–320, fragile coast |
+| prudhoe_bay | Prudhoe Bay | US | 1 | 9 | 0 | 1.5 | 1.2 | HDL | winter, enforcing, seasonal ice 205–280, fragile coast |
 
 ## The flags (51, each with at least one port)
 
