@@ -3,6 +3,47 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.022 (bundle 22)
+
+### New
+
+- **Every port has a home perk.** The 36 ports that had none now get one, and the weakest on paper get a bigger
+  version: Grade-A goods (flagship goods bought at home sell +10 %, +15 % big, on the market and to tenders), La Mafia
+  (papers rewritten at home are never traced, half price in the big version), Seafaring nation (crews learn +25 %
+  faster, +50 % in Vladivostok), Tender insider (city tenders seen 3 days early, 5 big), National yard (order new ships
+  at home, delivered 25 % sooner, 40 % big, two-year warranty) and Green city (useful goods from or to home earn ×2
+  virtue, ×3 big). Perks apply to the home company only, follow the head office and never stack.
+- **Winter ports:** contracts from or to a winter port pay the home company +30 % (+50 % in the five Arctic ports), not
+  stacked with the end-of-season premium. Hamburg and Gdańsk are no longer winter ports. The ice-class hull no longer
+  costs extra fuel. Rivals follow their home perk (green city → virtuous, national yard → builder).
+- **Easier home-port picker:** five starter ports on top, then a folding list by continent and region; flags shown as
+  three scales, terminals as chips, a chip for every perk.
+- **Simpler screens for new players:** contracts this ship can take come first, the others fold under "Out of this
+  ship's reach" with their reason; the ship's status is a pill next to its name and the Orders row only shows unlocked
+  modes; fewer tags on contract cards (one 💚 tag for virtue and image); crew levels moved to the Crew tab; specs and
+  equipment to fit are folded; a "No embargoed ports" filter in Trade; the broker shows what you can afford first, with
+  the alert behind a 🔔 button; shippers list your rivals' loyal shippers; the quarterly report and the advanced help
+  topics are folded; opportunity cards none of your ships can serve are greyed and sorted last.
+- **☰ → Scènes: world events** can be shown as a news line instead of a scene (no pause).
+- **Voyage cost in Set sail:** each destination shows its cost, and the "Cap sur…" card gives the trip cost (fuel,
+  tolls, port dues, icebreaker, wear on hover) and, apart, the crew and fixed costs paid even at the quay.
+- **Ships grow with the map zoom:** their pixels double then triple as you zoom in, at sea and docked.
+- **Smooth zoom on the painted and pixel maps:** tiles are painted in the background and swapped in all at once, like
+  an online map, so zooming no longer repaints in patches.
+- **New sounds:** an eagle's cry when trust rises, two crow caws when it falls, and a light paper slide for
+  opportunities, instead of the heartbeat and cello plucks.
+
+### Fixes
+
+- **Buying and reselling on the spot paid.** Symptom: a bargain lot, a dubious lot in its own port, the family-first
+  discount or a tender in an exporting port could be bought and sold back in the same port for a profit, again and
+  again, and each lot purchase gave +1 trust. Cause: the sale price in the loading port ignored what had just been
+  paid. Now cargo sold where it was loaded is bought back at no more than its cost (a wrong purchase can still be
+  undone for the handling fees), with no tender share, lender record or trade honours, and a lot's trust comes once
+  per company. Guard: `quoteSale` caps a buy-back (`cargo.boughtAt`), `lot.trusted`.
+- **The Crew tab printed "null"** for crews with under 60 days at sea. Cause: the captain card returned nothing and
+  was appended as is. Guard: the card is only appended when it exists.
+
 ## v0.021 (bundle 21)
 
 ### New
