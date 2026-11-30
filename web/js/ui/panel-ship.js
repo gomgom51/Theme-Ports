@@ -413,6 +413,8 @@ function tradeTab(app, ship) {
           q.possible ? stat('Résultat', h('span', { class: q.profit >= 0 ? 'pos' : 'neg' }, `${money(q.profit, true)}`), h('div.stat-sub', q.profit >= 0 ? `bénéfice de ${pct(q.profit / ship.cargo.cost * 100)}` : `perte de ${pct(-q.profit / ship.cargo.cost * 100)}`)) : null,
         ]),
         q.possible && q.tender ? h('div.card-sub', [h('span.tag.good', '📣 appel d\'offres'), ` ${tonnes(q.tender.qty)} payées ${money(q.tender.tender.unit)}/t ici, le reste au cours.`]) : null,
+        // Chargée dans ce port : reprise au plus au prix payé (une erreur d'achat se défait, sans gain).
+        q.possible && q.buyBack ? h('div.card-sub', [h('span.tag', 'chargée ici'), ' Reprise au plus au prix payé : le bénéfice se fait dans un autre port.']) : null,
         loan ? h('div.card-sub', [
           h('span.tag', 'prêt'),
           ` ${money(loan.amount)} prêtés par ${portName(loan.lender)} à ${pct(loan.rate * 100)}/an : remboursés à la vente, avec les intérêts (${money(q.loan.interest)} à ce jour). À vendre avant le ${date(loan.due, true)}, sinon le prêt devient une dette bancaire (+${pct(FINANCE.lateFee * 100)}).`,

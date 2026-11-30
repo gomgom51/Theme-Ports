@@ -110,6 +110,11 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   (`quoteTradeAt`), or the "best outlet" is a port whose price is momentarily high and
   margins melt; a global `SPREAD` rise mostly helps bulk (widest spreads), so spreads
   are compressed per goods, with liquid bulk kept narrow (huge volumes).
+- Lesson (trade, owner's playtest 2026-12-01): cargo sold in the port where it was loaded is bought back at no more than
+  it cost (no tender, no honours, no lender credit; owner's pick: a mistake stays undoable). Reselling on the spot
+  paid without risk: bargain lots, dubious lots in their own shady port, the family-first discount, and tenders in a
+  port that also exports the good. Any new discount at purchase must stay behind this cap. A lot's trust comes once
+  per company, not per click.
 - Lesson (trade, owner's playtest): plain arbitrage between exporters and importers barely pays at a realistic
   budget, outside embargoed countries. Trade lives on city tenders (fixed price, first come first served, rival
   commitments announced with their ETA) and cargo loans that let a small company fill a hold. No guaranteed

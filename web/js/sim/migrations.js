@@ -39,6 +39,7 @@ function fillDefaults(state) {
   state.offers ??= [];
   state.cases ??= [];
   state.lots ??= []; // lots soldés (sim/trade.js)
+  for (const l of state.lots) l.trusted ??= []; // compagnies déjà remerciées par le vendeur (takeLot)
   state.dubiousLots ??= []; // lots louches (sim/trade.js)
   state.auction ??= null; // vente aux enchères d'un navire (sim/auction.js)
   for (const t of state.tenders || []) { t.why ??= null; t.thanks ??= null; t.need ??= false; t.thanked ??= []; t.by ??= {}; t.credited ??= false; } // raison et remerciement ; livraisons par compagnie (record « L'ami des villes »)

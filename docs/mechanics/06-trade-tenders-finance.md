@@ -35,6 +35,17 @@ fee if sold elsewhere than the promised destination). Effects: `applyTrade`, cas
 tender delivery (trust + clean-goods virtue), loan settled (lender track record +1 if no fee),
 embargo taint, honours `onTradeSale`, oil virtue loss, unloading time.
 
+**Buy-back at the loading port** (owner's pick, v0.022): cargo sold in the port where it was loaded
+(`cargo.boughtAt`, the last port that filled the hold) is taken back at no more than what was paid for the goods
+(`cargo.cost` minus the purchase handling), then the sale handling is paid: a mistaken purchase can be undone for
+the two handling fees (plus loan interest), never for a profit. No tender share there, and none of the sale's
+side effects (no lender track record, no voyage result for "Le coup de l'année", no `onTradeSale` honours).
+`quoteSale` returns `buyBack`; the Trade tab adds a "chargée ici" line under the price. Before, buying and
+reselling on the spot paid without risk: bargain lots (6–20 % under the port price, plus trust per click),
+dubious lots in their own shady port, the 5 % "family first" discount, and tenders in a port that also exports
+the good (25 port–good pairs). The AI and the captain at the helm read the capped price through `quoteSale`, so
+`bestOutlet` sends the cargo elsewhere.
+
 Taint on embargo trade happens on buy, on sell, and on contract load/delivery.
 
 ## Open-opportunity cap (`OPPS`, owner's call)
@@ -84,9 +95,11 @@ source to find, every importer is an outlet).
   `data/names.js`: « Négoce Marseille », « Santos Mercantil »…; every possible name, `ALL_TRADER_NAMES`, is known from
   loading as a proper name, so the English screen never translates it or splits it at the city link) with a reason (`lotStory`: surplus before stocktaking,
   cancelled order, debts, warehouse closing; a record harvest when an event brings it). Buying it does the seller a
-  favour: `LOT.trust` trust per purchase (`takeLot`).
+  favour: `LOT.trust` trust on a company's first purchase in that lot (`takeLot`, `lot.trusted`; it was per purchase,
+  and buying 100 t at a time farmed trust).
 - Unit price = buy price × `clamp(1 − spread × U(0.6, 1.0), 0.80, 0.94)`, following each good's natural spread like
-  tenders. Resale is at market price: trading keeps its risk.
+  tenders. Resale is at market price elsewhere (trading keeps its risk), and at no more than the lot price in the
+  lot's own port (buy-back above).
 - Qty = lot × U(0.15, 0.4) rounded to 500 t, clamp 1 000–8 000 t; duration 10–18 days. Always in the news; card, opportunity sound
   and rivals' toasts only for a company with a ship that can load it there (`lotServable`, `ui/opps.js`).
 - **First come, first served**: purchases reduce `left` (`takeLot`). A ship whose player ticked "Acheter le lot
@@ -110,7 +123,7 @@ market (`dubiousStory`: a seized cargo, a damaged warehouse, goods diverted at s
   the AI or a captain's choices.
 - Bought on the ship sheet's Trade tab (`buyDubious`), in cash, empty holds, `min(dwt, left)`, two ways:
   **as is** (`cargo.dubious = 'raw'`): only sells in a shady port (`dubiousSellable`; sell button hidden elsewhere,
-  outlets list shady ports only); **rewritten papers** (`'papers'`, +`DUBIOUS.papers` 12 % on the lot price): sells
+  outlets list shady ports only), another one than the lot's for a profit (buy-back at cost there); **rewritten papers** (`'papers'`, +`DUBIOUS.papers` 12 % on the lot price): sells
   anywhere, but outside shady ports customs may uncover the fraud at the sale, risk = `DUBIOUS.check` 0.6 × the flag's
   `customsLevel` (≈ 5 % lax to 21 % strict; 0 in a shady port).
 - Rule 1: the buy card shows the range (lax to strict) and the penalty; the cargo card, each outlet (`douane : …`)
