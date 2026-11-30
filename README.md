@@ -207,7 +207,9 @@ scènes animées, textes, équilibrage) : Claude (Anthropic). Musique : Suno. Te
 insomniaques de la Galaxie.
 
 Carte : [Natural Earth](https://www.naturalearthdata.com/) (domaine public), via
-le paquet `world-atlas` ; noms des pays : paquet `i18n-iso-countries`.
+le paquet `world-atlas` ; noms des pays : paquet `i18n-iso-countries` ; cartes peinte et pixel :
+images [NASA Blue Marble](https://visibleearth.nasa.gov/collection/1484/blue-marble) (domaine public), retravaillées
+par `tools/map/textures.py` dans `web/cartes/`.
 Police des titres : Libre Baskerville (licence SIL OFL, voir `web/fonts/`).
 Sons : pompe à carburant d'après « basement water pump » (freesound_community,
 Pixabay) ; battements de cœur de la confiance d'après « heartbeat sound effect »

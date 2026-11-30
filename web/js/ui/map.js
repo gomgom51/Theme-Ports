@@ -16,6 +16,7 @@ import { mapShipSprite, drawMapShip, mapSize } from './mapships.js';
 import { artKey } from './futureships.js';
 import { reducedMotion } from './motion.js';
 import { nightShown, drawNight, nightStale, drawWaves } from './mapambient.js';
+import { drawStyledGround, mapStyle, SEA_INK } from './mapstyle.js';
 
 // Étiquettes des ports voisins qui se chevaucheraient : côté du point et décalage vertical (px).
 // Animations d'ambiance (pavillons pirates) : figées si le joueur a demandé moins de mouvement.
@@ -514,43 +515,73 @@ export class MapView {
   drawBase() {
     const g = this.bctx, { cx, cy, scale } = this.view, dpr = this.dpr;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const grad = g.createLinearGradient(0, 0, 0, this.h);
-    grad.addColorStop(0, C.seaTop);
-    grad.addColorStop(1, C.seaBottom);
-    g.fillStyle = grad;
-    g.fillRect(0, 0, this.w, this.h);
-    // Eaux nationales et eaux internationales.
-    g.imageSmoothingEnabled = true;
-    this.copies((off) => {
-      g.drawImage(this.waters.canvas, this.w / 2 + (off - 180 - cx) * scale, this.h / 2 + (-90 - cy) * scale, 360 * scale, 180 * scale);
-    });
+    const path = scale >= 4.5 ? this.paths.detailed : this.paths.coarse;
+    this.landPath = path; // pour poser les navires à quai sur l'eau (dockSlotsFor)
+    this.dockSlots = new Map();
+    this.mask = null;
+    const sea = () => {
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const grad = g.createLinearGradient(0, 0, 0, this.h);
+      grad.addColorStop(0, C.seaTop);
+      grad.addColorStop(1, C.seaBottom);
+      g.fillStyle = grad;
+      g.fillRect(0, 0, this.w, this.h);
+      // Eaux nationales et eaux internationales.
+      g.imageSmoothingEnabled = true;
+      this.copies((off) => {
+        g.drawImage(this.waters.canvas, this.w / 2 + (off - 180 - cx) * scale, this.h / 2 + (-90 - cy) * scale, 360 * scale, 180 * scale);
+      });
 
-    // Graticule tous les 30°.
-    g.strokeStyle = C.grid;
-    g.lineWidth = 1;
-    g.beginPath();
-    for (let lon = -540; lon <= 540; lon += 30) {
-      const x = this.w / 2 + (lon - cx) * scale;
-      if (x < -2 || x > this.w + 2) continue;
-      g.moveTo(x, 0); g.lineTo(x, this.h);
-    }
-    for (let lat = -60; lat <= 60; lat += 30) {
-      const y = this.h / 2 + (-lat - cy) * scale;
-      g.moveTo(0, y); g.lineTo(this.w, y);
-    }
-    g.stroke();
-    // Équateur en tirets.
-    g.strokeStyle = C.equator;
-    g.setLineDash([6, 6]);
-    g.beginPath();
-    const ye = this.h / 2 - cy * scale;
-    g.moveTo(0, ye); g.lineTo(this.w, ye); g.stroke();
-    g.setLineDash([]);
+      // Graticule tous les 30°.
+      g.strokeStyle = C.grid;
+      g.lineWidth = 1;
+      g.beginPath();
+      for (let lon = -540; lon <= 540; lon += 30) {
+        const x = this.w / 2 + (lon - cx) * scale;
+        if (x < -2 || x > this.w + 2) continue;
+        g.moveTo(x, 0); g.lineTo(x, this.h);
+      }
+      for (let lat = -60; lat <= 60; lat += 30) {
+        const y = this.h / 2 + (-lat - cy) * scale;
+        g.moveTo(0, y); g.lineTo(this.w, y);
+      }
+      g.stroke();
+      // Équateur en tirets.
+      g.strokeStyle = C.equator;
+      g.setLineDash([6, 6]);
+      g.beginPath();
+      const ye = this.h / 2 - cy * scale;
+      g.moveTo(0, ye); g.lineTo(this.w, ye); g.stroke();
+      g.setLineDash([]);
+    };
+    const land = () => {
+      this.copies((off) => {
+        g.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * (this.w / 2 + (off - cx) * scale), dpr * (this.h / 2 - cy * scale));
+        g.fillStyle = C.land;
+        g.fill(path);
+        g.lineWidth = 1.1 / scale;
+        g.strokeStyle = C.coast;
+        g.stroke(path);
+        if (scale >= 2.2) {
+          g.setLineDash([3 / scale, 2.5 / scale]);
+          g.lineWidth = 0.9 / scale;
+          g.strokeStyle = C.border;
+          g.stroke(this.paths.borders);
+          g.setLineDash([]);
+        }
+      });
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    // Style de carte (☰ → Affichage) : la carte peinte ou pixel pose son propre fond (mer, terre, relief) ; la
+    // classique, en secours, sous les tuiles qui se calculent encore.
+    const styled = drawStyledGround(this, g, path, () => { sea(); land(); });
+    if (!styled) sea();
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     // Noms des mers.
     const T = (n) => Math.round(n * mapSize().ui * 2) / 2; // textes de la carte : suivent la taille de l'écran
     g.font = `italic ${T(scale > 6 ? 14 : 12)}px PdaIcons, 'Libre Baskerville', Georgia, serif`;
-    g.fillStyle = C.ocean;
+    g.fillStyle = (styled && SEA_INK[mapStyle()]) || C.ocean;
     g.textAlign = 'center';
     if ('letterSpacing' in g) g.letterSpacing = '2px';
     for (const [name, lon, lat, minScale] of SEAS) {
@@ -561,26 +592,7 @@ export class MapView {
     if ('letterSpacing' in g) g.letterSpacing = '0px';
     g.textAlign = 'left';
 
-    const path = scale >= 4.5 ? this.paths.detailed : this.paths.coarse;
-    this.landPath = path; // pour poser les navires à quai sur l'eau (dockSlotsFor)
-    this.dockSlots = new Map();
-    this.mask = null;
-    this.copies((off) => {
-      g.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * (this.w / 2 + (off - cx) * scale), dpr * (this.h / 2 - cy * scale));
-      g.fillStyle = C.land;
-      g.fill(path);
-      g.lineWidth = 1.1 / scale;
-      g.strokeStyle = C.coast;
-      g.stroke(path);
-      if (scale >= 2.2) {
-        g.setLineDash([3 / scale, 2.5 / scale]);
-        g.lineWidth = 0.9 / scale;
-        g.strokeStyle = C.border;
-        g.stroke(this.paths.borders);
-        g.setLineDash([]);
-      }
-    });
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!styled) land();
     // Nuit à l'heure réelle (option) : le voile sur la mer et la terre, sous les noms et les ports.
     const night = nightShown();
     if (night) drawNight(this, g);
@@ -603,7 +615,7 @@ export class MapView {
     g.textAlign = 'left';
 
     // Touche patron : la carte seule, sans ports ni noms de ports.
-    if (this.bare) { this.dirty = false; return; }
+    if (this.bare) { this.dirty = !!this.groundPending; return; }
     // Ports. Leurs noms vont sur le calque du dessus (this.names).
     const ng = this.nctx, fs = mapSize().city, k = fs / 11, u = mapSize().ui;
     ng.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -679,7 +691,7 @@ export class MapView {
       ng.fillText(label, tx, ly);
     }
     this.labelBoxes = placed;
-    this.dirty = false;
+    this.dirty = !!this.groundPending; // tuiles du style de carte encore à calculer : on y revient à l'image suivante
   }
 
   // Pastille d'un port à l'échelle actuelle : rayon R, épaisseur de l'anneau w, bord extérieur r (px d'écran).

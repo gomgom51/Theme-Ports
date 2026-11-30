@@ -1,0 +1,114 @@
+# Textures des cartes « peinte » et « pixel » (☰ → Affichage → Style de carte), tirées de NASA Blue Marble
+# (relief ombré et bathymétrie, domaine public), via les tuiles du paquet npm @freetiler/nasa-bluemarble (MIT).
+#
+#   npm pack @freetiler/nasa-bluemarble@1.0.17 && tar xzf freetiler-nasa-bluemarble-1.0.17.tgz
+#   python3 tools/map/textures.py package/tiles web/cartes
+#
+# Sorties (équirectangulaires, longitude −180..180, latitude 90..−90) :
+#   profondeur.jpg  champ de profondeur lissé de la mer (clair = haut-fond), d'après la teinte de la bathymétrie
+#   terre.jpg       couleurs peintes de la terre (forêt, prairie, désert, sable rouge, toundra, glace)
+#   relief.jpg      relief adouci, lavis de la carte peinte
+#   ombre.jpg       relief plus net, tons de la carte pixel
+# Il faut numpy et Pillow. Les tuiles sont en Mercator (niveau 5, 8192 px) : on les ramène à l'équirectangulaire.
+import sys
+import numpy as np
+from PIL import Image
+
+Image.MAX_IMAGE_PIXELS = None
+SRC, OUT = sys.argv[1], sys.argv[2]
+Z, T = 5, 256
+N = 2 ** Z
+SIZE = {'profondeur': (2048, 1024), 'terre': (4096, 2048), 'relief': (2048, 1024), 'ombre': (2048, 1024)}
+
+merc = Image.new('RGB', (N * T, N * T))
+for x in range(N):
+    for y in range(N):
+        merc.paste(Image.open(f'{SRC}/{Z}/{x}/{y}.jpeg').convert('RGB'), (x * T, y * T))
+M = np.asarray(merc)
+W, H = N * T, N * T // 2
+lat = 90 - (np.arange(H) + 0.5) * 180 / H
+latc = np.clip(lat, -85.05, 85.05)
+my = (1 - np.log(np.tan(np.pi / 4 + np.radians(latc) / 2)) / np.pi) / 2 * (N * T)
+E = M[np.clip(my, 0, N * T - 1).astype(int), :, :].astype(np.float32) / 255
+del M, merc
+R, G, B = E[..., 0], E[..., 1], E[..., 2]
+L = 0.3 * R + 0.59 * G + 0.11 * B
+ice = E.min(-1) > 0.72
+sea = (B > R * 1.15) & (B > G * 1.0) & ~ice
+land = ~sea
+
+
+def box(a, r, axis):
+    r = max(1, int(round(r)))
+    pad = [(0, 0)] * a.ndim
+    pad[axis] = (r + 1, r)
+    p = np.pad(a, pad, mode='wrap' if axis == 1 else 'edge')
+    c = np.cumsum(p, axis=axis, dtype=np.float64)
+    n = a.shape[axis]
+    hi = np.take(c, np.arange(2 * r + 1, 2 * r + 1 + n), axis=axis)
+    lo = np.take(c, np.arange(0, n), axis=axis)
+    return ((hi - lo) / (2 * r + 1)).astype(np.float32)
+
+
+def blur(a, r):  # flou gaussien approché (trois passes de boîte), réduit pour les grands rayons
+    a = a.astype(np.float32)
+    if r > 12:
+        k = int(r // 6)
+        h, w = a.shape
+        small = blur(a[:h // k * k, :w // k * k].reshape(h // k, k, w // k, k).mean((1, 3)), r / k)
+        big = np.asarray(Image.fromarray(small, 'F').resize((w // k * k, h // k * k), Image.BILINEAR))
+        out = np.empty_like(a)
+        out[:big.shape[0], :big.shape[1]] = big
+        out[big.shape[0]:, :] = out[big.shape[0] - 1:big.shape[0], :]
+        out[:, big.shape[1]:] = out[:, big.shape[1] - 1:big.shape[1]]
+        return out
+    rr = max(1, r / 1.7)
+    for _ in range(3):
+        a = box(box(a, rr, 0), rr, 1)
+    return a
+
+
+def fill(arr, valid, radii=(2, 6, 18, 54, 160)):  # prolonge les valeurs valides dans les trous (pas de bord sombre)
+    out, ok = arr.copy(), valid.copy()
+    for r in radii:
+        if ok.all():
+            break
+        m = blur(ok.astype(np.float32), r)
+        for c in range(out.shape[2]):
+            v = blur(out[..., c] * ok, r)
+            out[..., c] = np.where(ok, out[..., c], v / np.maximum(m, 1e-6))
+        ok = ok | (m > 1e-3)
+    for c in range(out.shape[2]):  # loin de tout (plein océan) : la moyenne, jamais du noir
+        out[..., c] = np.where(ok, out[..., c], out[..., c][ok].mean())
+    return out
+
+
+def save(name, a):
+    a = np.clip(a * 255, 0, 255).astype(np.uint8)
+    Image.fromarray(a).resize(SIZE[name], Image.LANCZOS).save(f'{OUT}/{name}.jpg', quality=90, optimize=True)
+
+
+# Terre peinte : une palette dessinée, choisie par la verdure du satellite.
+hexc = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], np.float32) / 255
+forest, grass, desert, redsand, tundra = map(hexc, ['#a6c189', '#d2d89e', '#efdcab', '#e8c391', '#d9dcc8'])
+gr = blur(G - R, 5)
+t = np.clip((gr + 0.07) / 0.15, 0, 1)[..., None]
+u = np.clip((-gr - 0.14) / 0.10, 0, 1)[..., None]
+mid = np.clip(1 - np.abs(t * 2 - 1), 0, 1)
+pastel = desert * (1 - t) + forest * t
+pastel = pastel * (1 - mid * 0.6) + grass * (mid * 0.6)
+pastel = pastel * (1 - u) + redsand * u
+tun = np.clip((np.abs(lat)[:, None, None] - 62) / 8, 0, 1)
+pastel = pastel * (1 - tun * 0.7) + tundra * tun * 0.7
+hp = blur(L, 2.2) - blur(L, 16)
+shade = np.clip(1 + 2.0 * hp, 0.78, 1.16)
+painted = np.clip(pastel * shade[..., None], 0, 1)
+painted[ice] = np.array([0.95, 0.96, 0.95])
+save('terre', fill(painted, land))
+del painted, pastel
+save('ombre', (shade - 0.75) / 0.45)
+save('relief', 0.5 + (blur(L, 3) - blur(L, 22)) * 3.2)
+# Profondeur : la luminance de la bathymétrie, prolongée sous la terre puis lissée.
+d = fill(L.copy()[..., None], sea)[..., 0]
+save('profondeur', blur(d, 3) / 0.3)
+print('ok', OUT)
