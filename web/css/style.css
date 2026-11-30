@@ -27,6 +27,8 @@
   --good: #2c7a4b;
   --warn: #a8670b;
   --bad: #b8322a;
+  /* Couleur propre de la vertu 💚 (jauge, case de la vertu), distincte de --good (« bon pour vous »). */
+  --virtue: #3c955a;
   /* La Mafia : l'encart « La Mafia opère à… » (fiche d'un navire), sa section (fiche du port) et ses boîtes */
   --shady: #2b2630;
   --shady-ink: #f3eee2;
@@ -164,7 +166,7 @@ b.nm, .panel-sub.nm { font-weight: 700; }
 .hud-rep-sub .low b { color: var(--bad); }
 .hud-ico { font-size: 14px; line-height: 1; }
 .hud-trust { --seg: #2f6c90; }
-.hud-virtue { --seg: #3c955a; }
+.hud-virtue { --seg: var(--virtue); }
 .hud-seg { position: relative; display: flex; gap: 2px; }
 .hud-seg i { width: 9px; height: 9px; border-radius: 2px; background: var(--paper-3); box-shadow: inset 0 0 0 1px rgba(28, 42, 51, 0.12); }
 .hud-trust .hud-seg i.on { background: linear-gradient(#3d7fa3, #24597a); }
@@ -883,6 +885,15 @@ html.no-motion .menu-pane.on { animation: none; } /* animations coupées (☰ �
 .scene-text { margin-top: 10px; font-size: 15px; color: var(--ink-2); }
 .scene-text p { margin: 0 0 6px; }
 .scene-text .scene-you { font-weight: 600; color: var(--ink); }
+/* Marée noire de votre navire : les chiffres en cases (ui/risk.js spillReport). Rouge = ce qui vous coûte ; la case de
+   la vertu garde sa couleur (💚, étiquette, teinte) mais le chiffre perdu est rouge comme toute perte. */
+.spill-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; margin: 8px 0; }
+.spill-stats .stat-value { font-size: 18px; }
+.spill-stats .stat-sub { white-space: normal; }
+.stat.loss .stat-value { color: var(--bad); }
+.stat.virtue { background: #e9f3ec; border-color: #b7d8c1; }
+.stat.virtue .stat-label { color: var(--virtue); }
+.stat.virtue .stat-value { color: var(--bad); }
 
 /* ---------- Bannière « à vous de jouer » ---------- */
 .turn-banner {
