@@ -196,6 +196,9 @@ export function shipPanel(app, id, tab) {
   const at = ship.status === 'sea' ? ship.voyage.to : null;
   // Jauges (ui/gauge.js) : barre de coque marquée aux seuils, cuve graduée avec le besoin de l'étape ; le détail au survol.
   const G = gaugeInfo(state, ctx, ship);
+  // Où il est et ce qu'il fait : pastille bleue sur la rangée de la cargaison (« À bord : … »), sous l'image
+  // (choix du propriétaire, 2026-11-30 : sur la ligne du contenu du navire, plus à côté du nom).
+  const status = h('span.status-line.status-pill', [STATUS_ICON[ship.status] + ' ', shipStatusText(state, ctx, ship)]);
   const header = h('div.ship-head', [
     h('div.ship-glance', [
       h('div.ship-hero-art', { html: artForShip(state, ship, { slot: 'hero' }), title: `${T.name} — ${SHIP_ART[ship.type].L} m` }),
@@ -209,7 +212,9 @@ export function shipPanel(app, id, tab) {
         ])]),
       ]),
     ]),
-    mine ? ordersRow(app, ship) : null, // ordres permanents : joueur à la barre, ligne régulière, capitaine à la barre ; la cargaison au bout
+    // L'état en tête, puis les ordres permanents (joueur à la barre, ligne régulière, capitaine à la barre), la cargaison au bout.
+    // Navire d'un rival ou désarmé : pas de rangée d'ordres, l'état seul.
+    (mine && ordersRow(app, ship, status)) || h('div.chips.orders-row', [status]),
     shipRoute(state, ctx, ship), // destination et dates bien en vue
     mine ? portServicesLink(app, ship) : null, // services du port (la Mafia, l'informateur) : un clic mène à la fiche du port
     mine ? h('div.risk-box.oneliners', [...riskLines(state, ship, { route: at != null ? ctx.shipRoute(ship) : null, short: true }), ...shadyLines(state, ship, at, { short: true }),
@@ -219,8 +224,7 @@ export function shipPanel(app, id, tab) {
       ship.iced && ship.status !== 'sea' ? h('div.risk-line.warn-text', { title: `Pris par les glaces à ${portName(ship.port)} (${forecastText(state, ship.port, ship)}) : pour partir avant, un brise-glace coûte ${money(escortFee(ship))}${iceClass(ship) ? ' (classe glace)' : ''}. Sinon, le désarmer pour l'hiver réduit les frais.` }, `🧊 Pris par les glaces · brise-glace ${money(escortFee(ship))}`) : null]) : null,
   ]);
 
-  // Où il est et ce qu'il fait : à côté du nom, en haut de chaque onglet (choix du propriétaire, 2026-11-30).
-  const titleStamp = h('span.title-extras', [h('span.status-line.status-pill', [STATUS_ICON[ship.status] + ' ', shipStatusText(state, ctx, ship)]), embargoStamp(state, ship)]);
+  const titleStamp = embargoStamp(state, ship); // navire marqué par un embargo : tampon à côté du nom
   if (!mine) {
     return {
       title: ship.name, titleStamp, subtitle: `${T.name} — ${company.name}`, color: company.color,
@@ -257,7 +261,7 @@ export function shipPanel(app, id, tab) {
 
   return {
     title: ship.name,
-    titleStamp, // l'état du navire, et le tampon d'un navire marqué par un embargo
+    titleStamp,
     subtitle: `${T.name} — ${company.name}`,
     color: company.color,
     badge: [company.logo, company.color],

@@ -103,12 +103,13 @@ function walk(root) {
   nodes.forEach(wrapText);
 }
 
-// Les ajouts sont traités à l'image suivante, après la traduction (qui passe en microtâche).
-let pending = new Set(), scheduled = false;
-function flush() {
-  scheduled = false;
-  const todo = pending;
-  pending = new Set();
+// Les ajouts sont traités tout de suite, dans le rappel de l'observateur, avant que l'écran ne soit peint.
+// Avant (v0.022), la passe attendait l'image suivante : chaque rafraîchissement d'un panneau (toutes les ~1,2 s)
+// ou des opportunités montrait une image avec les noms nus, puis au pochoir (1,06 em) : le nom du navire
+// sautait, et la pastille d'état posée à côté avec lui. La traduction passe quand même avant : son observateur
+// est créé plus tôt (initI18n avant watchShipNames, main.js) et les observateurs sont appelés dans l'ordre de
+// création ; le nôtre reçoit aussi les textes qu'elle vient de réécrire.
+function flush(todo) {
   for (const n of todo) if (n.isConnected) walk(n);
 }
 // Clic sur un nom de ville : fn(port). Dans une ligne de liste, le clic montre la ville et n'ouvre pas la ligne.
@@ -125,11 +126,12 @@ export function watchShipNames() {
   if (typeof MutationObserver === 'undefined') return;
   document.addEventListener('click', cityClick, true);
   new MutationObserver((muts) => {
+    const todo = new Set();
     for (const m of muts) {
-      if (m.type === 'characterData') pending.add(m.target);
-      else for (const n of m.addedNodes) pending.add(n);
+      if (m.type === 'characterData') todo.add(m.target);
+      else for (const n of m.addedNodes) todo.add(n);
     }
-    if (pending.size && !scheduled) { scheduled = true; requestAnimationFrame(flush); }
+    if (todo.size) flush(todo);
   }).observe(document.body, { subtree: true, childList: true, characterData: true });
   walk(document.body);
 }
