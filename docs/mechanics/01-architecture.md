@@ -154,9 +154,14 @@ The **important notifications** panel (rule 1) is `ui/alerts.js`: it recomputes 
 Each alert carries its full sentence (`text`, shown on hover) and a one-line `short` = [who, what with the key figure]
 that the panel lists, one row per alert sorted by urgency (owner's call: bare minimum). A new alert needs both.
 Crew specialties to choose are one grouped row at the very bottom (`N équipages · spécialité d'équipage à choisir`,
-opening the first ship's Crew tab). The `crew` note plays the `crewxp` pixel scene (the captain pins a medal on the
-crew lined up on deck, caps fly, a star rises), one per company, with a "Choisir la spécialité" button that opens the
-first ship's Crew tab; like every scene it stops the clock. Optional like the rival ship scene (owner's call
+opening the first ship's Crew tab). The `crew` note plays the `crewxp` pixel scene, one per company, with a "Choisir la
+spécialité" button that opens the first ship's Crew tab; like every scene it stops the clock. The scene (owner's pick
+2026-11-29, redrawn for v0.018) is a close-up of the ship's deck in its own colours (house, bulwark and deck from the
+ship's livery, funnel in the company colour, rust streaks by wear); the captain walks out of the bridge and pins a medal
+on the first crew member, then the crew cheers, a hard hat flies and the whistle blows steam (no star: the gold star is
+the reputation's). The crew lines up by level like the Escale tab's portraits (`CREW_LINEUP`, `CREW_LOOK` in
+`ui/scenes.js`, variant = `ship.crew`): deckhands, then the officer with binoculars, then the chief engineer, then two old
+hands at nightfall (grey beard and beanie only); figures are the clean-search close-up's (`laugher`, ×3). Optional like the rival ship scene (owner's call
 2026-11-29, which reverses the v0.012 toast): a "Ne plus montrer ces scènes (juste une ligne de nouvelles)" box on the
 scene, or ☰ → Affichage → Points d'équipage (scène / nouvelle), a device setting (`KEYS.crewUps`, `crewUpsOn` in
 `ui/scenes.js`); with event scenes off (☰ → Illustrations) it is off too. Each point earned by a player's crew is always

@@ -996,7 +996,8 @@ function handleNotes(notes) {
     const text = names.length === 1 ? first.text : `Les équipages de ${names.join(', ')} ont gagné en expérience : une spécialité à choisir pour chacun (fiche du navire → Équipage).`;
     const mute = h('label.check', { title: 'À réactiver dans le menu ☰ (Points d\'équipage).' }, [
       h('input', { type: 'checkbox', onchange: (e) => setCrewUpsOn(!e.target.checked) }), ' Ne plus montrer ces scènes (juste une ligne de nouvelles)']);
-    playScene('crewxp', { ...sceneOpts(first), content: [h('p', prefixOf(first) + text), mute], buttons: [{ label: 'Choisir la spécialité', value: 'go', kind: 'primary' }] }, async (v) => {
+    const crewLevel = shipById(app.state, first.shipId)?.crew || 0; // l'équipage se range sur le pont selon son niveau
+    playScene('crewxp', { ...sceneOpts(first), variant: String(crewLevel), content: [h('p', prefixOf(first) + text), mute], buttons: [{ label: 'Choisir la spécialité', value: 'go', kind: 'primary' }] }, async (v) => {
       if (v !== 'go' || !shipById(app.state, first.shipId)) return false;
       if (cid !== app.ui.activeCompany) switchCompany(cid);
       app.open('ship', first.shipId, 'equipage');
