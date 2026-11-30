@@ -31,10 +31,20 @@ export function clientLine(state, company, clientId) {
   ]);
 }
 
-// Les risques à l'encaissement, chiffrés, avant d'accepter le contrat.
+// Les risques à l'encaissement en une ligne, pour le survol du chargeur.
+export function riskSummary(state, company, clientId) {
+  if (!CLIENTS[clientId]) return null;
+  const r = paymentRisk(state, company, clientId);
+  return `À l'encaissement : impayé ${chance(r.bankrupt)} · litige ${chance(r.dispute)} · retard de paiement ${chance(r.defer)}.`;
+}
+
+// Les risques à l'encaissement, chiffrés, avant d'accepter le contrat. Sur la carte, seulement quand l'impayé
+// (la seule grosse perte) atteint 1 % : le reste se lit dans les étoiles et le tempérament, chiffré au survol.
+const PAY_RISK_SHOWN = 0.01;
 export function riskLine(state, company, clientId, pay) {
   if (!CLIENTS[clientId]) return null;
   const r = paymentRisk(state, company, clientId);
+  if (r.bankrupt < PAY_RISK_SHOWN) return null;
   return h('div.card-sub.pay-risk', [
     'À l\'encaissement : ',
     h('span', { class: r.bankrupt >= 0.02 ? 'neg' : '', title: 'Le chargeur fait faillite : vous ne touchez que 20 à 50 % du fret.' },

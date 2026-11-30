@@ -558,6 +558,39 @@ export const PORTS = {
 
 export const PORT_IDS = Object.keys(PORTS);
 
+// Choix du port d'attache (ui/screens.js) : continents, puis régions, puis ports, repliés tant qu'on ne clique pas.
+// Un continent d'une seule région liste ses ports directement. Chaque port y figure une fois.
+export const PORT_REGIONS = [
+  ['Europe', [
+    ['Europe du Nord et Baltique', ['rotterdam', 'hambourg', 'le_havre', 'gdansk', 'ust_luga']],
+    ['Méditerranée européenne', ['marseille', 'genes', 'algesiras', 'piree']],
+    ['Mer Noire', ['constanta', 'novorossiysk']],
+  ]],
+  ['Afrique', [
+    ['Afrique du Nord', ['alexandrie', 'es_sider', 'arzew', 'jorf_lasfar']],
+    ['Afrique de l\'Ouest et centrale', ['lagos', 'abidjan', 'tema', 'luanda']],
+    ['Afrique de l\'Est et australe', ['djibouti', 'mombasa', 'durban', 'richards_bay']],
+  ]],
+  ['Asie', [
+    ['Moyen-Orient', ['mersin', 'haifa', 'djeddah', 'ras_tanura', 'ras_laffan', 'dubai', 'bandar_abbas']],
+    ['Asie du Sud', ['karachi', 'mumbai', 'colombo', 'chittagong']],
+    ['Asie du Sud-Est', ['singapour', 'port_klang', 'jakarta', 'ho_chi_minh', 'manille']],
+    ['Asie de l\'Est', ['hong_kong', 'shanghai', 'busan', 'yokohama', 'vladivostok', 'nampo']],
+  ]],
+  ['Amériques', [
+    ['Amérique du Nord', ['new_york', 'houston', 'los_angeles', 'vancouver']],
+    ['Amérique centrale et Caraïbes', ['veracruz', 'colon', 'cartagena', 'puerto_la_cruz']],
+    ['Amérique du Sud', ['santos', 'tubarao', 'buenos_aires', 'valparaiso']],
+  ]],
+  ['Océanie', [['Océanie', ['port_hedland', 'sydney', 'auckland']]]],
+  ['Grand Nord', [
+    ['Arctique russe', ['murmansk', 'sabetta']],
+    ['Alaska et Canada', ['valdez', 'prudhoe_bay', 'nome', 'churchill']],
+  ]],
+];
+// Bons premiers ports, ouverts en tête de la liste (grand port, pavillon solide).
+export const STARTER_PORTS = ['rotterdam', 'singapour', 'le_havre', 'piree', 'hambourg'];
+
 // « 16 m · pétroliers 22 m » : tirant d'eau des quais et des terminaux profonds.
 const DEEP_LABEL = { liquide: 'pétroliers', vrac: 'vraquiers' };
 export function draftParts(P) {

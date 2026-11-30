@@ -27,6 +27,7 @@ import { grudgeAt } from './dark.js';
 import { papersActive, papersRisk } from './shady.js';
 import { isPolluting } from './pollution.js';
 import { imageFactor } from './clients.js';
+import { winterPayK } from './home.js';
 import { quoteSellAt, buyableStock } from './trade.js';
 import { jobOptions, bestOutlet, carryCargo, tripCost } from './ai.js';
 import { shipDwt, tankOf } from './tech.js';
@@ -53,7 +54,7 @@ export const TRADE_CHOICES = [0, 1e6, 2e6, 5e6, 10e6];
 export const canLine = (ship) => (ship.crew || 0) > 0 && crewMaxed(ship);
 export const canCaptain = (ship) => (ship.crew || 0) === BRISCARD_LEVEL;
 export const lineWhy = (ship) => (canLine(ship) ? null : (ship.crew || 0) === 0
-  ? 'Il faut un équipage confirmé ou mieux (onglet Escale), avec l\'expérience au maximum (six points).'
+  ? 'Il faut un équipage confirmé ou mieux (onglet Équipage), avec l\'expérience au maximum (six points).'
   : 'Il faut un équipage à l\'expérience maximale : les six points gagnés en mer.');
 export const captainWhy = (ship) => (canCaptain(ship) ? null
   : 'Il faut un équipage de vieux briscards : la spécialité Vieux briscards au niveau 3 (onglet Équipage).');
@@ -255,7 +256,7 @@ function lineStep(state, ctx, ship, o, call) {
     const loadH = eco.handlingHours(here, c.hold, c.qty, ship.type) + eco.handlingHours(other, c.hold, c.qty, ship.type);
     const trip = tripCost(state, ctx, ship, other, loadH);
     if (!trip || state.t + (trip.days + 1) * D > c.deadline) continue;
-    const pay = c.pay * payCut(state, company.id, c.from) * imageFactor(company, c.client);
+    const pay = c.pay * payCut(state, company.id, c.from) * imageFactor(company, c.client) * winterPayK(company, c);
     options.push({ kind: 'contract', c, profit: pay - trip.cost });
   }
   if (o.trade && o.trade.at === here) {

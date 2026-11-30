@@ -9,7 +9,7 @@ import { GOODS, isCleanGood } from '../data/goods.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import * as eco from '../sim/economy.js';
 import { portName, shipsOf } from '../sim/core.js';
-import { lotStory, dubiousStory, DUBIOUS } from '../sim/trade.js';
+import { lotStory, dubiousStory, DUBIOUS, tenderSeen } from '../sim/trade.js';
 import { auctionOpen, nextBid, auctionResale } from '../sim/auction.js';
 import { h, money, tonnes, date, days, pct } from './dom.js';
 import { etaOf } from './panel-ship.js';
@@ -40,6 +40,7 @@ function reachList(state, ctx, ships, port) {
 // Un appel d'offres que l'un de vos navires peut servir (une cale pour cette marchandise, et il entre
 // dans le port acheteur). Sinon, ni carte, ni alerte : « Aucun navire pour cette cargaison » ne sert à rien.
 export function tenderServable(state, cid, t) {
+  if (!tenderSeen(state, t, state.companies[cid])) return false; // l'oreille des villes : pas encore public
   return usable(state, cid).some((s) => eco.holdFor(s.type, t.good) && eco.fitsPort(t.port, s));
 }
 // Un lot soldé ou louche que l'un de vos navires peut charger (cale adaptée, terminal du port, tirant d'eau).
@@ -129,7 +130,8 @@ function shipsMore(list) {
 }
 const usable = (state, cid) => shipsOf(state, cid).filter((s) => s.status !== 'laidup' && !s.seized && !s.hijacked);
 
-// Chaque carte : { head, lines, actions, more } — more = le détail qui se déplie au survol.
+// Chaque carte : { reach, head, lines, actions, more } — reach = false quand aucun de vos navires ne peut s'en charger
+// (carte grisée, rangée après les autres) ; more = le détail qui se déplie au survol.
 function aidCard(app, o) {
   const { state } = app;
   const cid = app.ui.activeCompany;
@@ -142,6 +144,7 @@ function aidCard(app, o) {
   const able = [...best.values()].sort((a, b) => a.days - b.days);
   const goTo = (p) => { app.open('port', p); app.map.centerOn(PORTS[p].lon, PORTS[p].lat, Math.max(app.map.view.scale, 4)); };
   return {
+    reach: able.length > 0,
     head: [h('span.opp-icon', '❤'), h('b', `Aide · ${portName(o.to)}`)],
     lines: [
       h('div.opp-from', [...new Set(o.list.map((c) => c.from))].map((p) => {
@@ -173,6 +176,7 @@ function leadCard(app, o) {
     if (ship) app.focusShip(ship.id); else app.map.centerOn(PORTS[c.from].lon, PORTS[c.from].lat, Math.max(app.map.view.scale, 4));
   };
   return {
+    reach: !ship || reach.length > 0,
     head: [h('span.opp-icon', '📋'), h('b', `${portName(c.from)} → ${portName(c.to)}`)],
     lines: [
       h('div.opp-body', [h('span', `${G.icon} ${tonnes(c.qty)}`), ' · ', h('b.pos', money(c.pay))]),
@@ -197,10 +201,13 @@ function tenderCard(app, o) {
   const able = reachList(state, app.ctx, usable(state, cid).filter((s) => eco.holdFor(s.type, t.good) && eco.fitsPort(t.port, s)), t.port);
   const look = () => { app.form.good = t.good; app.open('markets', null, 'produits'); };
   return {
+    reach: !o.open || able.length > 0,
     head: [h('span.opp-icon', '📣'), h('b', `${portName(t.port)} · ${G.icon} ${G.name}`)],
     lines: [
       // 2 816 $/t (+312 $/t) · 16 000 / 16 000 t
       h('div.opp-body', [h('b.pos', `${money(t.unit)}/t`), ' ', h('span', { class: diff >= 0 ? 'pos' : 'neg' }, `(${diff >= 0 ? '+' : '−'}${money(Math.abs(diff))}/t)`), ' · ', h('span', `${tonnes(t.left).replace(/\s?t$/, '')} / ${tonnes(t.qty)}`)]),
+      // L'oreille des villes (port d'attache) : vu avant les concurrents, jusqu'à sa date publique.
+      t.pub > state.t ? h('div.opp-early', [h('span.tag.home-tag.pk-tender', { title: 'L\'oreille des villes : vos concurrents ne le voient pas encore.' }, '📣 avant tout le monde'), ' ', h('span.muted', `public le ${date(t.pub, true)}`)]) : null,
       // [logo] 4 232 t · 7 janv. (chaque concurrent engagé, sa quantité, son arrivée)
       t.commits.length ? h('div.opp-commits', [...t.commits.slice(0, 2).map((c) => h('span.opp-commit', [logo(state.companies[c.company]), h('span', tonnes(c.qty)), h('span.muted', '·'), h('span', dshort(c.eta))])), t.commits.length > 2 ? h('span.muted', `+${t.commits.length - 2}`) : null]) : null,
       o.open ? shipsRow(able, 'Aucun navire pour cette cargaison') : null,
@@ -245,6 +252,7 @@ function lotCard(app, o) {
   const first = able[0]?.ship;
   const here = first && first.status === 'port' && first.port === l.port;
   return {
+    reach: !o.open || able.length > 0,
     head: [h('span.opp-icon', '💰'), h('b', `${portName(l.port)} · ${G.icon} ${G.name}`)],
     lines: [
       h('div.opp-body', [h('b.pos', `${money(l.unit)}/t`), ' ', h('span.pos', `(−${money(Math.max(0, diff))}/t)`), ' · ', h('span', `${tonnes(l.left).replace(/\s?t$/, '')} / ${tonnes(l.qty)}`)]),
@@ -275,6 +283,7 @@ function dubiousCard(app, o) {
   const able = lotReach(state, ctx, cid, l);
   const first = able[0]?.ship;
   return {
+    reach: able.length > 0,
     head: [h('span.opp-icon', '🕴'), h('b', `${portName(l.port)} · ${G.icon} ${G.name}`)],
     lines: [
       h('div.opp-body', [h('b.pos', `${money(l.unit)}/t`), ' ', h('span.pos', `(−${money(Math.max(0, Math.round(market - l.unit)))}/t)`), ' · ', h('span', tonnes(l.left)), ' · ', h('span.warn-text', 'sans papiers')]),
@@ -351,9 +360,10 @@ export function renderOpps(app) {
   const CARDS = { tender: tenderCard, lot: lotCard, dubious: dubiousCard, auction: auctionCard, lead: leadCard, aid: aidCard };
   root.replaceChildren(
     h('button.opps-toggle', { type: 'button', 'data-guide': 'opps', 'aria-expanded': collapsed ? 'false' : 'true', onclick: toggle }, [h('span', `Opportunités (${list.length})`), ' ', h('span', collapsed ? '▴' : '▾')]),
-    ...(collapsed ? [] : list.map((o) => {
-      const k = CARDS[o.kind](app, o);
-      const card = h('div.opp', { class: `${o.kind}${o.open === false ? ' gone' : ''}${k.more && openKey === o.key ? ' open' : ''}` }, [
+    // Ouvertes à votre portée, puis hors de portée (grisées : aucun navire ne peut s'en charger), puis terminées.
+    ...(collapsed ? [] : list.map((o) => ({ o, k: CARDS[o.kind](app, o) }))
+      .map((x) => ({ ...x, rank: x.o.open === false ? 2 : x.k.reach === false ? 1 : 0 })).sort((a, b) => a.rank - b.rank).map(({ o, k, rank }) => {
+      const card = h('div.opp', { class: `${o.kind}${rank === 2 ? ' gone' : rank === 1 ? ' unreach' : ''}${k.more && openKey === o.key ? ' open' : ''}` }, [
         h('div.opp-main', [h('div.opp-head', k.head), ...k.lines.filter(Boolean)]),
         h('div.opp-side', [h('button.opp-close', { type: 'button', 'aria-label': 'Fermer', title: 'Fermer', onclick: () => dismiss(o.key) }, '×'), ...k.actions]),
         k.more ? h('div.opp-more', [h('div.opp-more-in', [h('div.opp-more-body', k.more.filter(Boolean))])]) : null,

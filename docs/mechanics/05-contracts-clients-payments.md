@@ -23,6 +23,17 @@ sound (`gold`, a 1.6 s cut of the author's clip, `sons/pieces-or.mp3`) and blink
 (`goldenFirstSight` in `ui/panel-ship.js`, remembered in `company.seenOpps['golden:<id>']`). Express golden deals
 (`GOLDEN_EXPRESS`, a third of them) show an `⏰ express` tag with the minimum speed.
 
+On the ship sheet's Contracts tab (`contractsTab` / `contractCard` in `ui/panel-ship.js`, new-player review
+2026-11-30, owner's calls): the contracts this ship can take come first, then the Prospect card, then every other offer
+folded under « Hors de portée de ce navire (n) » with its reason (open by itself when none can be taken). The informant
+and Mafia banners stay above the list (players would not find them otherwise). A card's route reads « current port →
+destination » with flags (`routeChip(to, { from })`). Only tags that change the pick stay: golden, express, urgent,
+avenir, speed, perishable, embargo, ☣ polluting, reserved, ice class, aid, hostile port; « contrat premium » only when
+the trust required locks it; one 💚 tag sums up virtue (`virtueTag`: oil −, useful goods or a clean golden deal +,
+an image-minded shipper's ±% with its explanation in the tooltip); no cabotage tag. The shipper's line carries every
+collection risk in its tooltip (`riskSummary` in `ui/payment.js`); the red risk line under it only shows when
+non-payment reaches 1 % (`PAY_RISK_SHOWN`).
+
 ## `makeContract(state, ctx, rng, from, forType?, {regional, big, future})`
 
 1. Seasonal origin must be ice-free for 4 more days.
@@ -112,6 +123,10 @@ in `ui/payment.js`). The icon font draws ★ in gold whatever the colour, so the
 - **Reservation** (`reserveFor`): 25 % of a shipper's new contracts in a port go first, for 3 days
   and +4 % pay, to its most loyal partner (≥ 6) with a ship there or bound there.
 - **Image pay** (`imageFactor`): image shippers pay −6 % at virtue 0 … +12 % at 100 (1 at 50).
+- **Office → Chargeurs** (`clientsTab` in `ui/panels.js`): the shippers you have worked with (deliveries, incidents or
+  a grudge), then « Chez les concurrents », each rival's shippers at loyalty 2 or more with their loyalty scale
+  (partners, ≥ `LOYAL`, framed in green; owner's twist 2026-11-30: you see who has built a lot of trust), then the
+  shippers never served folded under « Jamais servis (n) ».
 - After a bad payment event the company chooses: **denounce** (virtue +2, deed counter,
   shipper loses reliability, loyalty 0, grudge 120 days) or **stay discreet** (loyalty +2,
   gratitude chance `GRATITUDE[style] + 0.03 × loyalty` → goodwill payment in 30–90 days).

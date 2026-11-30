@@ -110,6 +110,11 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   (`quoteTradeAt`), or the "best outlet" is a port whose price is momentarily high and
   margins melt; a global `SPREAD` rise mostly helps bulk (widest spreads), so spreads
   are compressed per goods, with liquid bulk kept narrow (huge volumes).
+- Lesson (trade, owner's playtest 2026-12-01): cargo sold in the port where it was loaded is bought back at no more than
+  it cost (no tender, no honours, no lender credit; owner's pick: a mistake stays undoable). Reselling on the spot
+  paid without risk: bargain lots, dubious lots in their own shady port, the family-first discount, and tenders in a
+  port that also exports the good. Any new discount at purchase must stay behind this cap. A lot's trust comes once
+  per company, not per click.
 - Lesson (trade, owner's playtest): plain arbitrage between exporters and importers barely pays at a realistic
   budget, outside embargoed countries. Trade lives on city tenders (fixed price, first come first served, rival
   commitments announced with their ETA) and cargo loans that let a small company fill a hold. No guaranteed
@@ -188,10 +193,19 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   (smugglers' port of an embargoed country: Bandar Abbas, Puerto La Cruz, Novorossiysk, Nampo) has gang trust from day
   one, home customs × 0.3, refusals at home without grudge or seizure, and up to 3 parcels on offer; a financial hub
   (the 8 size-5 ports) cuts takeover prices by 0 % at trust 50 up to 25 % at trust 100. Shown on the home-port picker,
-  Office → Company and the relocation list; AI leanings follow the home port (shadow port → shadow AI, hub → conqueror).
-  A winter port (Murmansk, Valdez, Ust-Luga, Gdańsk, Hamburg and the four seasonal ports, now pickable as home) fits a
-  free ice-class hull on every ship bought (`winterKit`); a seasonal home port, frozen at the January start, puts the
-  first ships and contracts in the nearest open port (`START_PORT`), and the AI never starts there.
+  Office → Company and the relocation list; AI leanings follow the home port (shadow port → shadow AI, hub → conqueror, green city → virtuous, national yard → builder).
+  A winter port (Murmansk, Valdez, Ust-Luga and the four seasonal ports, pickable as home) fits a free ice-class hull
+  (no fuel malus, owner's call) on every ship bought (`winterKit`) and is paid +30 % on contracts from or to any winter
+  port, +50 % in the five weakest (`winterPayK`, `HOME.winterPay`, not stacked with the end-of-season ice premium); a
+  seasonal home port, frozen at the January start, puts the first ships and contracts in the nearest open port
+  (`START_PORT`), and the AI never starts there.
+  Port review (owner's rules 2026-11-30, mechanics doc 03): every port has exactly one perk, home company only (it
+  follows the head office), nothing stacks; the 36 ports that had none got grade-A goods (`HOME.grade`, resale bonus
+  carried on `cargo.grade`), la Mafia (papers rewritten at home never traced; always « la Mafia », never « le milieu »),
+  seafaring nation (crews learn faster; chip icon 👨 = the old captain face), tender insider (tenders seen days before
+  the public date `t.pub`), national yard (`yardsFor`: order at home, sooner, two-year warranty; Gdańsk) and green city
+  (useful goods from or to home earn more virtue). Hamburg is a tender insider. The weakest ports on paper get the big
+  version (`HOME.big`, `perkVal`). Knobs: `HOME` in `home.js`.
   Owner's rules (round 2): a company based in a financial hub that buys a company based in an embargoed country pays a
   fine (half the price, at least 5 M$, `HOME.embargoFine*`) and is expelled: its head office moves to the bought
   company's port (warned on the rival card and in the confirmation; the AI does it only for its very last rival, or as a
@@ -325,8 +339,9 @@ work, not a failure: `tests/sim.test.mjs` prints the two apart; seeds 1 and 2 lo
   New ships look newer by generation (owner's pick, `ui/futureships.js`): pass the drawing key `artKey(type, gen, opts)`
   wherever a ship is drawn; 2028 X-bow and pale hull, 2031 wing sails, electric ships on hydrofoils (small ones hover).
   The level-up, record and misdeed scenes paint the pixel office (`ui/officescene.js`). Map sizes (owner's pick): ships ×1.5 and port names 13 px
-  at 1920 × 1080, times `uiScale()` (`MAP_SHIPS`, `CITY_PX` in `mapships.js`); port names are drawn over the ships,
-  under the selected ship and the dock badges; chunky blocks stop at 3 screen pixels.
+  at 1920 × 1080, times `uiScale()` (`MAP_SHIPS`, `CITY_PX` in `mapships.js`); ships grow with the zoom by whole-pixel steps
+  (owner's pick: pixels ×1, ×2, ×3 by the rounded square root of the zoom, `shipZoom`); port names are drawn over the ships,
+  under the selected ship and the dock badges; chunky blocks stop at 3 screen pixels before that zoom step.
 - Guided tour (`web/js/ui/guide.js`): bubbles point at real buttons through stable markers
   (`data-guide="buy|accept|dest|sail|collect"`, panel tabs' `data-tab`, rail `data-panel`).
   Keep these attributes when reworking those buttons, or the tour silently loses its targets.

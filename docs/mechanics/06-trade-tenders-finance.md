@@ -2,6 +2,9 @@
 
 Files: `actions.quoteBuy/buyCargo/quoteSale/sellCargo`, `sim/trade.js`, `sim/intel.js`,
 price model in [04](04-economy-market.md). UI: trade tab of `ui/panel-ship.js` (dubious lots too), tender, lot and dubious-lot cards in `ui/opps.js`.
+A « ⚖ Sans ports sous embargo » chip on the Trade tab (`embargoFilter`, `app.form.noEmbargo`, for the session; owner's
+pick 2026-11-30) leaves embargoed ports out of the suggested destinations and outlets, so a « best destination » is never a
+sanctioned port the player did not notice; prices and fines are unchanged and the ports stay on the map.
 Quantity: one slider per good (`tradeSlider`), 100 t to a full hold (or the stock); the track shows how far cash,
 a cargo loan (best of this port's merchants and the best destination's buyers) and the bank go, grey beyond
 (Buy disabled with the reason). Profit at the best destination follows the slider; shortcuts Max in cash, Max
@@ -22,6 +25,7 @@ port handles it; holds empty or same good (top-up, not on a financed cargo). Qty
 dwt and `buyableStock` (market stock plus an open bargain lot). Price (`quoteBuy`): the bargain-lot part
 first, at the lot's fixed price and outside the market (no price impact, no stock taken), then the rest at
 `quoteTrade(buy)` (market impact included) × (1 − family discount 5 % at a family home); plus handling cost.
+A grade-A home good ([03](03-home-ports.md)) is marked `cargo.grade` and sells for that much more anywhere.
 Effects: `applyTrade` on the market part (price up, stock down), `takeLot` on the lot part, cash out
 (`achats`), cargo `{good, qty, hold, cost, boughtAt, loan}`, embargo taint (port, and lender port if
 embargoed), loading time.
@@ -29,11 +33,22 @@ embargoed), loading time.
 ## Selling (`quoteSale` → `sellCargo`)
 
 Sound quantity = qty × (1 − damage). If the port has an open **tender** for that good, the tender
-part (`tenderShare`) is paid at the tender price, the rest at market (`quoteTrade(sell)`). Old
+part (`tenderShare`) is paid at the tender price, the rest at market (`quoteTrade(sell)`), the whole × (1 + `cargo.grade`). Old
 saves: guaranteed floor. Net = total − handling. Loan repaid from the proceeds (interest, plus 4 %
 fee if sold elsewhere than the promised destination). Effects: `applyTrade`, cash (`negoce`),
 tender delivery (trust + clean-goods virtue), loan settled (lender track record +1 if no fee),
 embargo taint, honours `onTradeSale`, oil virtue loss, unloading time.
+
+**Buy-back at the loading port** (owner's pick, v0.022): cargo sold in the port where it was loaded
+(`cargo.boughtAt`, the last port that filled the hold) is taken back at no more than what was paid for the goods
+(`cargo.cost` minus the purchase handling), then the sale handling is paid: a mistaken purchase can be undone for
+the two handling fees (plus loan interest), never for a profit. No tender share there, and none of the sale's
+side effects (no lender track record, no voyage result for "Le coup de l'année", no `onTradeSale` honours).
+`quoteSale` returns `buyBack`; the Trade tab adds a "chargée ici" line under the price. Before, buying and
+reselling on the spot paid without risk: bargain lots (6–20 % under the port price, plus trust per click),
+dubious lots in their own shady port, the 5 % "family first" discount, and tenders in a port that also exports
+the good (25 port–good pairs). The AI and the captain at the helm read the capped price through `quoteSale`, so
+`bestOutlet` sends the cargo elsewhere.
 
 Taint on embargo trade happens on buy, on sell, and on contract load/delivery.
 
@@ -54,8 +69,11 @@ column (owner's call: the column is the news of the world).
   natural spread — the CLAUDE.md lesson about machines/manufactures).
 - Qty = lot × U(0.8, 2.0), clamp 3 000–150 000 t; duration 24–42 days. Always in the news; the card, its sound
   (`opportunity`: tenders, lots, auction and prospecting leads share one sound, not the bell; `sons/opportunite.mp3`,
-  cello plucks, 1.7 s cut from the author's Suno clip and levelled to the bell; the bell if that file is missing) and rivals' commitment toasts only reach a company with a ship that can carry the good into that port
+  a sheet of paper sliding onto the desk, 0.5 s and very light (-24 LUFS, owner's pick 2026-12-01: the cello made a
+  mish-mash with the bells and horns), made by `tools/sounds/office.py`; the bell if that file is missing) and rivals' commitment toasts only reach a company with a ship that can carry the good into that port
   (`tenderServable`, `ui/opps.js`).
+- **Public date** (`t.pub`, tender insider perk in [03](03-home-ports.md)): the news and the card come at
+  `t0 + max(HOME.tenderDays)`; a tender insider sees it `tenderLead` days earlier (`tenderSeen`, `tenderAt(…, company)`).
 - **First come, first served**: deliveries reduce `left`. A ship **commits** as soon as its
   departure toward the tender port with that good is decided (even queued behind loading:
   `commitOnDeparture` in `depart` and `launch`), announced with its ETA. `tenderRoom(t, shipId)` =
@@ -84,9 +102,11 @@ source to find, every importer is an outlet).
   `data/names.js`: « Négoce Marseille », « Santos Mercantil »…; every possible name, `ALL_TRADER_NAMES`, is known from
   loading as a proper name, so the English screen never translates it or splits it at the city link) with a reason (`lotStory`: surplus before stocktaking,
   cancelled order, debts, warehouse closing; a record harvest when an event brings it). Buying it does the seller a
-  favour: `LOT.trust` trust per purchase (`takeLot`).
+  favour: `LOT.trust` trust on a company's first purchase in that lot (`takeLot`, `lot.trusted`; it was per purchase,
+  and buying 100 t at a time farmed trust).
 - Unit price = buy price × `clamp(1 − spread × U(0.6, 1.0), 0.80, 0.94)`, following each good's natural spread like
-  tenders. Resale is at market price: trading keeps its risk.
+  tenders. Resale is at market price elsewhere (trading keeps its risk), and at no more than the lot price in the
+  lot's own port (buy-back above).
 - Qty = lot × U(0.15, 0.4) rounded to 500 t, clamp 1 000–8 000 t; duration 10–18 days. Always in the news; card, opportunity sound
   and rivals' toasts only for a company with a ship that can load it there (`lotServable`, `ui/opps.js`).
 - **First come, first served**: purchases reduce `left` (`takeLot`). A ship whose player ticked "Acheter le lot
@@ -110,7 +130,7 @@ market (`dubiousStory`: a seized cargo, a damaged warehouse, goods diverted at s
   the AI or a captain's choices.
 - Bought on the ship sheet's Trade tab (`buyDubious`), in cash, empty holds, `min(dwt, left)`, two ways:
   **as is** (`cargo.dubious = 'raw'`): only sells in a shady port (`dubiousSellable`; sell button hidden elsewhere,
-  outlets list shady ports only); **rewritten papers** (`'papers'`, +`DUBIOUS.papers` 12 % on the lot price): sells
+  outlets list shady ports only), another one than the lot's for a profit (buy-back at cost there); **rewritten papers** (`'papers'`, +`DUBIOUS.papers` 12 % on the lot price): sells
   anywhere, but outside shady ports customs may uncover the fraud at the sale, risk = `DUBIOUS.check` 0.6 × the flag's
   `customsLevel` (≈ 5 % lax to 21 % strict; 0 in a shady port).
 - Rule 1: the buy card shows the range (lax to strict) and the penalty; the cargo card, each outlet (`douane : …`)

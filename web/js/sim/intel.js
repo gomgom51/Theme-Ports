@@ -15,9 +15,9 @@ import { PORTS, PORT_IDS } from '../data/ports.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { HOURS_PER_DAY } from './util.js';
 import * as eco from './economy.js';
-import { tenderAt, tenderRoom, quoteSellAt, lotAt, lotRoom, buyableStock } from './trade.js';
+import { tenderAt, tenderRoom, tenderSeen, quoteSellAt, lotAt, lotRoom, buyableStock } from './trade.js';
 import { imageFactor } from './clients.js';
-import { familyDiscount } from './home.js';
+import { familyDiscount, winterPayK, gradeBonus } from './home.js';
 import { bannedUntil, hullBanned } from './pollution.js';
 import { closedPort } from './shadow.js';
 import { burnMod } from './equipment.js';
@@ -88,7 +88,7 @@ export function contractOffers(state, ctx, ship) {
     const leg = legEstimate(state, ctx, ship, c.from, c.to, { qty: c.qty, hold });
     if (!leg || arrive + leg.days * D > c.deadline) continue;
     const days = at.wait + rep.days + leg.days;
-    const profit = c.pay * imageFactor(company, c.client) - rep.cost - leg.cost;
+    const profit = c.pay * imageFactor(company, c.client) * winterPayK(company, c) - rep.cost - leg.cost;
     out.push({ kind: 'contract', contract: c, port: c.from, to: c.to, good: c.good, toPort: at.wait + rep.days, days, profit, perDay: profit / Math.max(1, days) });
   }
   return out.sort((a, b) => b.perDay - a.perDay);
@@ -103,7 +103,7 @@ export function contractOffers(state, ctx, ship) {
 export function bestSources(state, ctx, cid, good, port, n = 3, opts = {}) {
   const company = state.companies[cid];
   const ships = opts.ship ? [opts.ship] : state.ships.filter((s) => s.owner === cid && !s.cargo && !s.dark && eco.holdFor(s.type, good));
-  const tender = tenderAt(state, port, good);
+  const tender = tenderAt(state, port, good, company);
   const best = new Map();
   for (const ship of ships) {
     const at = freeAt(state, ship);
@@ -124,8 +124,8 @@ export function bestSources(state, ctx, cid, good, port, n = 3, opts = {}) {
       const toSource = at.wait + rep.days, days = toSource + leg.days;
       if (tender && state.t + days * D > tender.until) continue;
       const unit = buyUnit(state, company, p, good, qty, hold, toSource, opts.arrival, ship.id);
-      const sale = opts.arrival ? quoteSellAt(state, port, good, qty, days, ship.id).avg
-        : tender ? tender.unit : eco.quoteTrade(state, port, good, qty, 'sell').avg;
+      const sale = opts.arrival ? quoteSellAt(state, port, good, qty, days, ship.id, p).avg
+        : (tender ? tender.unit : eco.quoteTrade(state, port, good, qty, 'sell').avg) * (1 + gradeBonus(company, p, good)); // premier choix
       const sell = sale - (eco.HANDLING_COST[hold] || 0);
       const marginPerT = sell - unit;
       if (marginPerT <= 0) continue;
@@ -154,11 +154,11 @@ export function bestOutlets(state, ctx, ship, good, qty, n = 3, opts = {}) {
     if (!leg) continue;
     const days = at.wait + leg.days;
     let unit, tq = 0;
-    if (opts.arrival) { const q = quoteSellAt(state, p, good, qty, days, ship.id); unit = q.avg; tq = q.tenderQty; }
+    if (opts.arrival) { const q = quoteSellAt(state, p, good, qty, days, ship.id, at.port); unit = q.avg; tq = q.tenderQty; }
     else {
-      const t = tenderAt(state, p, good), part = t && state.t + days * D <= t.until ? Math.min(qty, t.left) : 0;
+      const t = tenderAt(state, p, good, company), part = t && state.t + days * D <= t.until ? Math.min(qty, t.left) : 0;
       const rest = qty - part;
-      unit = ((part ? part * t.unit : 0) + (rest ? eco.quoteTrade(state, p, good, rest, 'sell').total : 0)) / qty;
+      unit = ((part ? part * t.unit : 0) + (rest ? eco.quoteTrade(state, p, good, rest, 'sell').total : 0)) / qty * (1 + gradeBonus(company, at.port, good)); // premier choix
       tq = part;
     }
     const net = (unit - (eco.HANDLING_COST[hold] || 0)) * qty - cost - leg.cost;
@@ -172,7 +172,7 @@ export function tenderLeads(state, ctx, ship, opts = {}) {
   const T = SHIP_TYPES[ship.type];
   const out = [];
   for (const t of state.tenders || []) {
-    if (t.left <= 0 || t.until <= state.t) continue;
+    if (t.left <= 0 || t.until <= state.t || !tenderSeen(state, t, state.companies[ship.owner])) continue;
     const hold = eco.holdFor(ship.type, t.good);
     if (!hold || !eco.fitsPort(t.port, ship) || !eco.portHandles(t.port, hold)) continue;
     const sources = bestSources(state, ctx, ship.owner, t.good, t.port, opts.n ?? 3, { ship, arrival: opts.arrival });

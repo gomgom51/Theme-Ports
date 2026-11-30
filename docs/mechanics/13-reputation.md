@@ -7,7 +7,8 @@ the bonus hook), `honours.cleanConduct`.
 UI: ★ next to the cash (limiting score in red), monthly summary `ui/standing.js`. Office → Company shows ★ with a
 flavour line per reputation band (`repQuote` in `ui/reputation.js`), today's effects of each score (the trust card
 starts with the target and "more / less reliable than the market") and, below, the quarterly report, trust and
-virtue (`trustReportBox`); Guide → Réputation holds the cause-by-cause breakdown (this month / last month), the explanation
+virtue (`trustReportBox`, folded under « Rapport du trimestre · Tn AAAA » since the 2026-11-30 review; the report's
+toast « Voir le rapport » opens it, `setFold`); Guide → Réputation holds the cause-by-cause breakdown (this month / last month), the explanation
 cards and today's target with its parts.
 
 ## The two scores
@@ -147,5 +148,6 @@ the date, is the news line (`ui/newsline.js`, [01](01-architecture.md)).
 
 HUD feedback (`main.js` `standingFloats`): each one-off change (any source except the daily drift
 `STANDING_DRIFT` = clean conduct, forgetting) is queued in `company.standingPings` (humans only) and
-shown at once as a floating "±x 🤝/💚" with its sound (trust: heartbeat / two falling cello plucks, `sons/confiance-moins.mp3`; virtue: harp up / down),
+shown at once as a floating "±x 🤝/💚" with its sound (trust: an eagle's cry `sons/confiance-plus.mp3` / two crow caws
+`sons/confiance-moins.mp3`, owner's pick 2026-12-01, levelled together and played at the same gain; virtue: harp up / down),
 even under one point. The daily drift stays silent and only floats a number per whole point.

@@ -11,7 +11,7 @@ import { flagImage } from './flags.js';
 import { EMBARGOED } from '../data/sanctions.js';
 import { portMarks, marksKey, drawUnderline, showPortTip, hidePortTip, marksBelow } from './portmarks.js';
 import { PIRACY_ZONES } from '../sim/piracy.js';
-import { mapShipSprite, drawMapShip, mapSize } from './mapships.js';
+import { mapShipSprite, drawMapShip, mapSize, shipZoom } from './mapships.js';
 import { artKey } from './futureships.js';
 import { reducedMotion } from './motion.js';
 import { nightShown, drawNight, nightStale, drawWaves } from './mapambient.js';
@@ -150,6 +150,7 @@ export class MapView {
       if (!img.complete) img.addEventListener('load', () => { this.dirty = true; }, { once: true });
     }
     this.view = { cx: 20, cy: -22, scale: 3 };
+    this.shipZ = 1; // taille des navires selon le zoom (shipZoom), mise à jour à chaque image
     this.shiftX = 0; // décalage de la copie du monde en cours de dessin (eachCopy), en px d'écran
     this.dirty = true;
     // Icônes (police PdaIcons, limitée aux émojis du jeu) : redessiner quand elle est chargée.
@@ -344,7 +345,8 @@ export class MapView {
 
   tap(x, y) {
     if (this.bare) return; // touche patron : rien à toucher sur la carte nue
-    let best = null, bestD = 18 * mapSize().ship;
+    const zs = mapSize().ship * this.shipZ;
+    let best = null, bestD = 18 * zs;
     for (const s of this.shipScreenPos || []) {
       const d = Math.hypot(s.x - x, s.y - y) - (s.own ? 4 : 0);
       if (d < bestD) { bestD = d; best = { kind: 'ship', id: s.id }; }
@@ -352,7 +354,7 @@ export class MapView {
     // Le nom d'une ville (ou son point) touché : son port, même loin du point, sauf un navire juste sous
     // le doigt (les noms passent au-dessus des navires, mais un navire visé reste à lui).
     const name = this.nameAt(x, y);
-    if (name && !(best && bestD < 8 * mapSize().ship)) best = { kind: 'port', id: name.id };
+    if (name && !(best && bestD < 8 * zs)) best = { kind: 'port', id: name.id };
     if (!best) {
       // La copie du port la plus proche du point touché (le monde peut se répéter sur un écran très large).
       const [lon0] = this.toWorld(x, y), { cy, scale } = this.view;
@@ -766,7 +768,7 @@ export class MapView {
     const key = this.shiftX ? `${port}@${Math.round(this.shiftX)}` : port; // une liste par copie du monde
     let list = this.dockSlots?.get(key);
     if (list) return list;
-    const zs = mapSize().ship, hx = 14 * zs, hy = 7 * zs, step = 30 * zs;
+    const zs = mapSize().ship * this.shipZ, hx = 14 * zs, hy = 7 * zs, step = 30 * zs;
     const boxes = this.labelBoxes || [];
     const wet = (x, y) => this.atSea(x, y + hy * 0.4) && this.atSea(x - hx * 0.85, y + hy * 0.4) && this.atSea(x + hx * 0.85, y + hy * 0.4) && this.atSea(x, y - hy * 0.5);
     const onName = (x, y) => boxes.some((o) => x - hx < o.x2 && x + hx > o.x1 && y - hy < o.y2 && y + hy > o.y1);
@@ -842,6 +844,7 @@ export class MapView {
       list.push(ship);
       inPort.set(ship.port, list);
     }
+    this.shipZ = shipZoom(this.view.scale, this.minScale); // les navires grandissent avec le zoom
     this.shipScreenPos = []; // une entrée par copie visible d'un navire (pour le toucher)
     const now = performance.now() / 1000;
     // Tout ce qui est posé en un point du monde, sur chaque copie visible (le monde peut se répéter sur un écran
@@ -1084,8 +1087,7 @@ export class MapView {
     let left = facing.get(ship.id);
     if (left === undefined || Math.abs(s) > 0.25) left = s < 0;
     facing.set(ship.id, left);
-    // Très près, les pixels doublent : le navire garde sa place à l'échelle de la mer.
-    const half = drawMapShip(g, this.dpr, x, y, spr, { left, moving: speed > 0, speed, t: this.animT || 0, seed: (ship.id * 0.618) % 1 * 6.28, smoke: this.view.scale >= 10, zoom: this.view.scale >= 50 ? 2 : 1 });
+    const half = drawMapShip(g, this.dpr, x, y, spr, { left, moving: speed > 0, speed, t: this.animT || 0, seed: (ship.id * 0.618) % 1 * 6.28, smoke: this.view.scale >= 10, zoom: this.shipZ });
     if (selected) {
       g.beginPath(); g.arc(x, y, Math.max(13, half.r + 3), 0, Math.PI * 2);
       g.strokeStyle = C.portHl; g.lineWidth = 2.2; g.stroke();
@@ -1132,7 +1134,7 @@ export class MapView {
   // Navire à quai : petit sprite de profil (cap à droite) ; désarmé : grisé.
   drawDocked(g, x, y, ship, color, own, laidup, selected) {
     const spr = mapShipSprite(artKey(ship.type, ship.gen, ship.opts), color, !!ship.cargo, own, { docked: true, laidup });
-    const half = drawMapShip(g, this.dpr, x, y, spr);
+    const half = drawMapShip(g, this.dpr, x, y, spr, { zoom: this.shipZ });
     if (selected) { g.beginPath(); g.arc(x, y, Math.max(14, half.r + 3), 0, Math.PI * 2); g.strokeStyle = C.portHl; g.lineWidth = 2.4; g.stroke(); }
     return half;
   }

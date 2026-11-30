@@ -67,8 +67,11 @@ intended grey/black-trade tool. `darkCapable`: only ships with `divers` or `cont
   `BROKER_ALERTS_MAX` 6): a model plus an optional maximum price. When the weekly refresh adds matching listings, a
   `broker` note (one per company) plays the `brokerfound` scene (the listed ship at the quay, doc
   [01](01-architecture.md)) with **Voir l'annonce**, which opens the Occasion tab on the listing (`focus: listing-<id>`);
-  with that scene turned off (its checkbox or ☰ → Scènes) it toasts "Alerte courtier : …" with **Voir**. Form and alert chips sit at the top of the Occasion tab; matching cards come first with a
-  "🔔 votre alerte" tag.
+  with that scene turned off (its checkbox or ☰ → Scènes) it toasts "Alerte courtier : …" with **Voir**. A « 🔔 Alerte » chip at the top of the Occasion tab opens the form (new-player review
+  2026-11-30); alerts already set stay in view as chips; matching cards come first with a "🔔 votre alerte" tag.
+- **Abordables / Tous** (`app.form.brokerAll`): the Occasion tab shows by default only what cash plus credit can buy
+  (`purchase(…).ok`) and the listings of your alerts; « Tous » shows the whole list. The ship price index left the panel
+  subtitle for the tooltip of the cash and credit line.
 
 ## Ship auction (`sim/auction.js`, `ui/auction.js`, owner's design)
 
@@ -91,7 +94,8 @@ Each card (used and new) and each ship sheet (Appareiller tab, `shipDetails`) li
 (`SHIP_ROLES`); every graded scale in the game (discretion, shipper loyalty, crew skill ranks) uses the same
 rising-bars icon (`ui/grade.js`), plus lines built from the data so they stay true: ship cranes, single hull (until a reinforced
 hull is fitted), transponder included, hull discretion level ≥ 3, and "over twenty years" on old used listings.
-The mini radar is a button opening the big sheet (labelled radar, pros/cons, specs), where a dashed outline can
+The mini radar is a button opening the big sheet (pros/cons in view; labelled radar, comparison chips and specs folded
+under « Caractéristiques »), where a dashed outline can
 compare with the same model new (used listings) or with one of the player's own ships (`compareSets`).
 
 Buy buttons have three states (`purchase` in `ui/panels.js`, `buyingPower` / `borrowFor` in `actions.js`): enough cash →
@@ -288,7 +292,7 @@ about your own company (books, values, records, loan room) are always exact.
 
 ## Crew experience and skills (`sim/crew.js`)
 
-XP = days at sea × learnRate; points at `XP_STEPS` 60, 150, 270, 420, 600, 810 days (6 points, enough to max
+XP = days at sea × learnRate × the seafaring-nation home perk (`seaLearnK`, [03](03-home-ports.md)); points at `XP_STEPS` 60, 150, 270, 420, 600, 810 days (6 points, enough to max
 two skills; max rank 3 per skill). `crewMaxed` = all 6 earned (an automation gate).
 Automation gates (owner's call, [08](08-voyages-routing-ice.md) standing orders): the regular line needs a crew
 confirmé or better with `crewMaxed`; the captain at the helm needs crew level 3 (vieux briscards). A basic crew means
@@ -313,13 +317,13 @@ disc, one time of day per skill. Skill emoji (`SKILLS[].icon`): 🪖 combat (rif
 🛠 mecanique (kneeling at a valve), 🥷 contrebande (moonlit creep, parcel), 🦺 logistique (signalman under a hanging
 container), 💬 negociation (officer, speech bubble), 🧔 briscard (old hand on a bollard with a pipe; also on the
 Vieux briscards advice card and the promotion toast); the captain 🧑‍✈️ stands fists on hips. The crew level cards
-(Escale tab) carry the same portraits (`CREW_LEVELS[].icon`), the crew growing from level to level: 👷 basic (a lone
+(Équipage tab, above the skills since the 2026-11-30 review; the level is changed in port) carry the same portraits (`CREW_LEVELS[].icon`), the crew growing from level to level: 👷 basic (a lone
 deckhand with a coiled line), 🔭 confirmé (officer with binoculars, deckhand pointing), 🧰 chevronné (chief engineer
 with a spanner between an officer and the captain), 👴 vieux briscards (two bearded old hands at nightfall, pipe and mug). Inline only the sky
 colour reads: the skill emoji stay out of running text (🧑‍✈️ still marks the captain's name in the Équipage stat of
 the Appareiller tab, as a small dusk badge).
 
-A point earned by a player's crew plays the `crewxp` scene, its crew lined up by level like the Escale portraits
+A point earned by a player's crew plays the `crewxp` scene, its crew lined up by level like the crew level portraits
 (optional, ☰ → Scènes), and adds a news line item, see
 [01](01-architecture.md).
 
@@ -341,7 +345,7 @@ Fully trained crews feed the "École de la mer" deed.
 | cachettes | parcel detection ×0.55 | 70 k | — |
 | economiseur | fuel ×0.92 | 3.5 % of new price | — |
 | brouilleur | sanctions/patrol odds ×0.5, collision ×1.3, patrol evasion +0.2; switchable | 25 k (free on caboteur, vieux cargo, polyvalent) | — |
-| glace (ice class) | +21 days each end of ice season, escort at 40 %, fuel ×1.03 | 150 k + 9 gt | — |
+| glace (ice class) | +21 days each end of ice season, escort at 40 % (no fuel malus since the port review) | 150 k + 9 gt | — |
 
 `equipMod(ship, key)` multiplies the `mods` of all installed items that are switched on. A `switchable` item
 (transponder) is switched on or off anywhere, even at sea (`toggleEquipment`, `ship.equipOff`): off, it has no
@@ -357,6 +361,7 @@ else, not enough cash), shown on the button and, for cash, under the card. The A
 AI installs barbeles (cash > 3 M$), citadelle (> 8 M$), cachettes (shadow AI).
 
 On screen (Port call tab, `portCallTab` in `ui/panel-ship.js`): installed or not reads at a glance (owner's request).
+Fitted gear stays in view; the rest folds under « Équipements à installer (n) » (new-player review 2026-11-30).
 Installed gear uses the shared "yours" card style `.card.owned` in `style.css` (green frame, no side bar: owner's pick; filled "✓" tag),
 also used for the crew level aboard, learned crew skills and the chosen insurance plan; installed but switched off = the
 same frame in grey (`.cut`); being fitted = teal frame with its "pose en cours" tag (`.job`); not installed = pale dashed

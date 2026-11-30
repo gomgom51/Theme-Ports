@@ -6,6 +6,7 @@ import { GOODS } from '../data/goods.js';
 import { portName } from '../sim/core.js';
 import * as O from '../sim/orders.js';
 import * as crew from '../sim/crew.js';
+import { seaLearnK } from '../sim/home.js';
 import { shipDwt } from '../sim/tech.js';
 import { h, money, tonnes, pctOf, dialog } from './dom.js';
 
@@ -39,14 +40,17 @@ export function ordersRow(app, ship) {
   const o = ship.orders;
   const kind = o?.kind || 'main';
   const lineNo = O.lineWhy(ship), capNo = O.captainWhy(ship);
-  // Une puce verrouillée reste cliquable : elle dit ce qu'il manque (un bouton désactivé ne montre pas toujours sa bulle).
-  const chip = (id, label, title, locked, onclick) => h('button.chip', { class: kind === id ? 'active' : locked ? 'locked' : '', title,
-    onclick: locked ? () => app.toast(title, { kind: 'warn', timeout: 7000 }) : onclick }, label);
+  const chip = (id, label, title, onclick) => h('button.chip', { class: kind === id ? 'active' : '', title, onclick }, label);
+  // Seules les puces gagnées se montrent (revue débutants, 2026-11-30) : tant que rien n'est débloqué, la rangée ne
+  // porte que la cargaison ; l'onglet Équipage dit comment gagner la ligne régulière et le capitaine.
+  const lineOpen = kind === 'line' || !lineNo, capOpen = kind === 'captain' || !capNo;
   const row = h('div.chips.orders-row', [
-    h('span.orders-label', 'Ordres :'),
-    chip('main', 'Joueur à la barre', 'Vous donnez vous-même chaque ordre.', false, () => { if (o) takeBackFlow(app, ship); }),
-    chip('line', '↻ Ligne régulière', lineNo || 'Le navire fait la navette entre deux ports, sans vous : cochez « ligne régulière » au moment d\'appareiller.', !!lineNo && kind !== 'line', () => lineFlow(app, ship)),
-    chip('captain', '🧭 Capitaine à la barre', capNo || 'Le capitaine choisit lui-même contrats et cargaisons, dans vos limites, contre des honoraires.', !!capNo && kind !== 'captain', () => captainDialog(app, ship)),
+    ...(lineOpen || capOpen ? [
+      h('span.orders-label', 'Ordres :'),
+      chip('main', 'Joueur à la barre', 'Vous donnez vous-même chaque ordre.', () => { if (o) takeBackFlow(app, ship); }),
+      lineOpen ? chip('line', '↻ Ligne régulière', 'Le navire fait la navette entre deux ports, sans vous : cochez « ligne régulière » au moment d\'appareiller.', () => lineFlow(app, ship)) : null,
+      capOpen ? chip('captain', '🧭 Capitaine à la barre', 'Le capitaine choisit lui-même contrats et cargaisons, dans vos limites, contre des honoraires.', () => captainDialog(app, ship)) : null,
+    ] : []),
     holdTag(ship),
   ]);
   const box = h('div.orders', [row]);
@@ -164,7 +168,7 @@ export async function takeBackFlow(app, ship) {
     const was = CREW_LEVELS[ship.crewWas || 0]?.short || CREW_LEVELS[0].short;
     // Jours de mer pour regagner le palier perdu, au rythme de l'équipage d'avant.
     const k = crew.pointsEarned(ship);
-    const days = Math.round((crew.XP_STEPS[k - 1] - (k >= 2 ? crew.XP_STEPS[k - 2] : 0)) / crew.learnRate({ crew: ship.crewWas || 0 }));
+    const days = Math.round((crew.XP_STEPS[k - 1] - (k >= 2 ? crew.XP_STEPS[k - 2] : 0)) / crew.learnRate({ crew: ship.crewWas || 0 }, seaLearnK(state.companies[ship.owner])));
     const ok = await dialog({
       title: 'Reprendre la barre ?',
       body: h('div', [

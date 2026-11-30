@@ -2,7 +2,7 @@
 /* Icônes du jeu : une police en couleur qui dessine les émojis du code à la façon du jeu (tools/icons).
    La plage unicode limite la police à ces caractères : le texte n'attend jamais son chargement.
    Elle est en tête de chaque pile de polices (var(--icons)), y compris sur la carte (ui/map.js). */
-@font-face { font-family: 'PdaIcons'; font-display: block; src: url('../fonts/pda-icons.woff2') format('woff2'); unicode-range: U+200D, U+23ED, U+23F0, U+23F3, U+23F8-23F9, U+2605, U+2615, U+2620, U+2623, U+2665, U+2693-2694, U+2696-2697, U+2699, U+26A0-26A1, U+26AB, U+26D4, U+26F0, U+26F5, U+26FD, U+2708, U+2728, U+2744, U+2764, U+2B50, U+FE0E-FE0F, U+1F30A, U+1F310, U+1F31F, U+1F32C, U+1F331, U+1F33E-1F33F, U+1F34C, U+1F396, U+1F3AC, U+1F3B2, U+1F3B5, U+1F3C6, U+1F3D7, U+1F3DB-1F3DC, U+1F3E2, U+1F3E6, U+1F3ED, U+1F400, U+1F426, U+1F441, U+1F474, U+1F477, U+1F480, U+1F489-1F48A, U+1F49A, U+1F4A3-1F4A4, U+1F4A7, U+1F4AC, U+1F4B0, U+1F4B3, U+1F4BC, U+1F4C8-1F4C9, U+1F4CB, U+1F4D6, U+1F4DE, U+1F4E1, U+1F4E3, U+1F4E6, U+1F4F0, U+1F501-1F502, U+1F507-1F508, U+1F50A-1F50B, U+1F512, U+1F514, U+1F525, U+1F527, U+1F529, U+1F52B, U+1F52D, U+1F573-1F575, U+1F5A5, U+1F5E1, U+1F5E3, U+1F694, U+1F697, U+1F6A2, U+1F6A7-1F6A9, U+1F6AB, U+1F6E0-1F6E2, U+1F6F0, U+1F91D, U+1F92B, U+1F947-1F949, U+1F977, U+1F9BA, U+1F9CA, U+1F9D1, U+1F9D4, U+1F9E8, U+1F9EA, U+1F9ED, U+1F9EF-1F9F1, U+1F9F9, U+1FA96, U+1FA9D, U+1FA9F, U+1FAB5, U+1FAE7; }
+@font-face { font-family: 'PdaIcons'; font-display: block; src: url('../fonts/pda-icons.woff2') format('woff2'); unicode-range: U+200D, U+23ED, U+23F0, U+23F3, U+23F8-23F9, U+2605, U+2615, U+2620, U+2623, U+2665, U+2693-2694, U+2696-2697, U+2699, U+26A0-26A1, U+26AB, U+26D4, U+26F0, U+26F5, U+26FD, U+2708, U+2728, U+2744, U+2764, U+2B50, U+FE0E-FE0F, U+1F30A, U+1F310, U+1F31F, U+1F32C, U+1F331, U+1F33E-1F33F, U+1F34C, U+1F396, U+1F3AC, U+1F3B2, U+1F3B5, U+1F3C6, U+1F3D7, U+1F3DB-1F3DC, U+1F3E2, U+1F3E6, U+1F3ED, U+1F400, U+1F426, U+1F441, U+1F468, U+1F474, U+1F477, U+1F480, U+1F489-1F48A, U+1F49A, U+1F4A3-1F4A4, U+1F4A7, U+1F4AC, U+1F4B0, U+1F4B3, U+1F4BC, U+1F4C8-1F4C9, U+1F4CB, U+1F4D6, U+1F4DE, U+1F4E1, U+1F4E3, U+1F4E6, U+1F4F0, U+1F501-1F502, U+1F507-1F508, U+1F50A-1F50B, U+1F512, U+1F514, U+1F525, U+1F527, U+1F529, U+1F52B, U+1F52D, U+1F573-1F575, U+1F5A5, U+1F5E1, U+1F5E3, U+1F694, U+1F697, U+1F6A2, U+1F6A7-1F6A9, U+1F6AB, U+1F6E0-1F6E2, U+1F6F0, U+1F91D, U+1F92B, U+1F947-1F949, U+1F977, U+1F9BA, U+1F9CA, U+1F9D1, U+1F9D4, U+1F9E8, U+1F9EA, U+1F9ED, U+1F9EF-1F9F1, U+1F9F9, U+1FA96, U+1FA9D, U+1FA9F, U+1FAB5, U+1FAE7; }
 @font-face { font-family: 'Libre Baskerville'; font-weight: 700; font-style: normal; font-display: swap; src: url('../fonts/libre-baskerville-latin-700-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Libre Baskerville'; font-weight: 400; font-style: italic; font-display: swap; src: url('../fonts/libre-baskerville-latin-400-italic.woff2') format('woff2'); }
 /* Stardos Stencil : la police du logo (ui/brand.js), lettres de pochoir comme sur les caisses et les conteneurs. */
@@ -339,6 +339,8 @@ html.no-motion .hud-news-tag.glint { animation: none; }
   border: 2px solid currentColor; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--paper), inset 0 0 0 2px currentColor;
   transform: rotate(-6deg); opacity: 0.88; white-space: nowrap; cursor: help; vertical-align: 1px;
 }
+.title-extras { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 0 1 auto; }
+.panel-title-row .status-pill { font-size: 13px; padding: 3px 9px; line-height: 1.3; min-width: 0; }
 .panel-title-row .embargo-stamp { font-size: 14px; padding: 4px 8px 3px; }
 /* Dessin juste après le nom et le sous-titre (plaque d'un port) : le bloc du nom ne s'étire plus, les boutons restent à droite. */
 .panel-head.has-art .panel-titles { flex: 0 1 auto; }
@@ -556,6 +558,11 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .broker-alert-form select { flex: 1 1 180px; min-width: 0; }
 .ba-max { flex: 0 1 200px; min-width: 0; }
 .ba-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ba-list:first-child { margin-top: 0; }
+.broker-bar .ba-open { margin-left: auto; }
+.rs-list { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 4px; }
+.rs-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
+.rs-chip.partner { border-color: var(--good); }
 .ba-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 2px 4px 2px 10px; }
 .ba-chip .tag { margin: 0 0 0 4px; }
 .ba-del { border: 0; background: none; font-size: 15px; line-height: 1; padding: 0 4px; color: var(--muted); cursor: var(--cursor-click, pointer); }
@@ -672,6 +679,7 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 button.row { border-color: transparent; }
 .row.selectable:hover { border-color: var(--line-2); background: var(--paper-3); }
 .row.selected { border-color: var(--teal); background: #e3efee; }
+.row .move-cost { white-space: nowrap; color: var(--ink-2); }
 .row.disabled { opacity: 0.5; }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: middle; flex: none; }
 .rank { width: 20px; text-align: center; font-weight: 800; color: var(--teal); }
@@ -1001,6 +1009,24 @@ html.no-motion .menu-pane.on { animation: none; } /* animations coupées (☰ �
 .port-list, .port-detail { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; overflow-y: auto; min-height: 0; box-shadow: var(--shadow); }
 .port-list h2 { font-size: 16px; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
 .port-detail h2 { font-size: 23px; color: var(--navy); display: flex; align-items: center; gap: 10px; }
+/* Liste repliée : continents → régions → ports ; les bons premiers ports ouverts en tête. */
+.port-group { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 12px 4px 6px; }
+.port-group.with-toggle { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.port-group .fold-all { text-transform: none; letter-spacing: 0; font-size: 12px; padding: 3px 10px; }
+.port-fold { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 9px 6px; font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; }
+.port-fold:hover { background: var(--paper-3); }
+.port-fold.d1 { padding-left: 20px; font-weight: 600; border-bottom-style: dashed; }
+.port-fold.has-sel { color: var(--teal); }
+.port-fold .fold-arrow { display: inline-block; transition: transform 0.15s; transform: rotate(-90deg); color: var(--muted); }
+.port-fold.open .fold-arrow { transform: none; }
+.port-fold .fold-count { font-size: 12px; font-weight: 600; color: var(--muted); }
+.fold-body { padding: 4px 0 6px; }
+.fold-body .fold-body { padding-left: 6px; }
+.easy-line { color: var(--good); font-size: 14px; margin: 2px 0 6px; }
+.flag-scales { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 8px; }
+.flag-scale { background: var(--paper-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+.flag-scale-label { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; line-height: 1.25; }
+.flag-scale .grade svg { width: 40px; height: 22px; }
 
 /* ---------- Petits écrans ---------- */
 @media (max-height: 460px) {
@@ -1227,6 +1253,8 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 .opp.dubious .opp-icon { color: #5b4a6b; }
 .opp.auction .opp-icon { color: #8a5a28; }
 .opp.gone { opacity: 0.75; border-left-color: var(--muted); }
+/* Aucun de vos navires ne peut s'en charger : le contenu grisé, la carte (et sa couleur de sorte) reste. */
+.opp.unreach .opp-main { opacity: 0.5; filter: grayscale(1); }
 .opp-main { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .opp-head { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .opp-icon { color: #c9971f; font-size: 15px; margin-right: 5px; }
@@ -1237,6 +1265,7 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 .opp-port { border: 1px solid var(--line-2); background: var(--paper-2); border-radius: 999px; padding: 0 8px; font-size: 12px; cursor: var(--cursor-click); }
 .opp-port:hover { border-color: var(--teal); }
 .opp-commits { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12.5px; }
+.opp-early { font-size: 12.5px; }
 .opp-commit { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .opp-logo { line-height: 0; display: inline-block; }
 .opp-side { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 4px; }
@@ -1408,13 +1437,11 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 .rep-col-val { margin-left: auto; font-size: 17px; font-variant-numeric: tabular-nums; }
 .rep-col-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 22px; margin: 5px 0 2px; }
 .rep-col-tags .tag { margin: 0; }
-.co-move { margin: 4px 0 8px; }
-.co-move > summary { cursor: pointer; font-size: 12px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--teal); font-weight: 800; padding: 8px 0; }
+.co-move, .fold { margin: 4px 0 8px; }
+.co-move > summary, .fold > summary { cursor: pointer; font-size: 12px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--teal); font-weight: 800; padding: 8px 0; }
 .co-move .home-bonus { margin-top: 8px; }
 /* Bureau → Compagnie : rapport de confiance du trimestre (qui a gagné la confiance des chargeurs). */
 .trust-report { background: var(--paper-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 10px; }
-.trust-report-head { display: flex; align-items: baseline; gap: 6px; margin-bottom: 4px; }
-.trust-report-head .muted { margin-left: auto; }
 .trust-target { margin: 2px 0 8px; color: var(--ink-2); }
 .trust-target b { color: var(--ink); font-variant-numeric: tabular-nums; }
 .trust-report-table td, .trust-report-table th { padding: 4px 6px; }
@@ -1535,6 +1562,19 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .home-tag.family { background: #fbe9e7; color: #8c2f2f; border-color: #efc2bb; }
 .home-bonus.family { border-left: 4px solid #c4362c; }
 .home-bonus.lender { border-left: 4px solid #4b3557; }
+/* Revue des ports (sim/home.js) : un avantage par port, une couleur chacun. Chantier national en gris acier. */
+.home-tag.pk-under { background: #4a3f52; color: #f0e8f3; border-color: #4a3f52; }
+.home-bonus.pk-under { border-left: 4px solid #4a3f52; }
+.home-tag.pk-green { background: #eaf5dc; color: #3d6b12; border-color: #c7e2a6; }
+.home-bonus.pk-green { border-left: 4px solid #6aa531; }
+.home-tag.pk-grade { background: #ffffff; color: #5a4e33; border-color: #c9bc98; }
+.home-bonus.pk-grade { border-left: 4px solid #c9bc98; }
+.home-tag.pk-tender { background: #efe8fb; color: #5b3a9a; border-color: #d3c4f0; }
+.home-bonus.pk-tender { border-left: 4px solid #7b55c2; }
+.home-tag.pk-sea { background: #fdeee2; color: #a34a0d; border-color: #f3cba9; }
+.home-bonus.pk-sea { border-left: 4px solid #d4691f; }
+.home-tag.pk-yard { background: #eceeef; color: #4a5056; border-color: #cdd2d6; }
+.home-bonus.pk-yard { border-left: 4px solid #7d858c; }
 .lender-card { margin: 8px 0; }
 
 /* Info-bulles du jeu (ui/tooltip.js) : plus rapides et plus lisibles que celles du navigateur. */
