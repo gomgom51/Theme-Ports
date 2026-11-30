@@ -3943,6 +3943,8 @@ export default {
   "Équipements à installer ({0})": "Equipment to fit ({0})",
   "Abordables": "Affordable",
   "Tous": "All",
+  "Abordables ({0})": "Affordable ({0})",
+  "Tous ({0})": "All ({0})",
   "Le courtier vous prévient dès qu'un navire du modèle choisi est à vendre": "The broker tells you as soon as a ship of the chosen model is for sale",
   "🔔 Alerte": "🔔 Alert",
   "Indice des prix des navires : {0} (100 = prix habituel)": "Ship price index: {0} (100 = usual price)",
