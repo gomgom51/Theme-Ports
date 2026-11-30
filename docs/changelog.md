@@ -3,6 +3,37 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.019 (bundle 19)
+
+### New
+
+- **Fragile coasts replace the green reef zones.** Twelve ports have a fragile coast: Le Havre, Marseille, Genoa,
+  Piraeus, Gdańsk, Yokohama, Auckland, Cartagena, Valdez, Churchill, Sabetta and Prudhoe Bay. An oil spill within
+  150 nm of one of them costs virtue −30 and a clean-up bill ×3, and the city closes its port for a year to tankers
+  without a reinforced hull (no departure there, no contract from or to it, no purchase there; ships already under way
+  and contracts signed before still go through). All of it shows before deciding: contract card, departure line, port
+  card ("Côte fragile"), important notifications for anyone owning a tanker that could be turned away, and the map.
+  Spills near ordinary coasts and at sea are unchanged; the worst case shown at departure is now the near-coast case.
+  Rivals follow the same rules.
+- **An outside tanker's spill:** about once every four years, a world event closes a random fragile port the same way
+  (nobody loses virtue), with the oil spill scene on a neutral hull. This adds a daily random draw, so a seed plays
+  differently from v0.018.
+- **Your own spill, said plainly:** the owner's message now says which ship caused it, off which fragile coast, the
+  clean-up and who pays, the virtue lost, that your own unreinforced tankers are turned away too and that a
+  reinforced hull lets you back in; the scene shows the figures in boxes.
+- **Rewritten papers:** in any shady port, the local gang renames a ship stamped by the embargo and puts it under a
+  flag of convenience: a third of the fine at stake (at least 100 k$), 2 days at the quay, a new name of your choice.
+  The IMO number never changes: until the original mark ends, each call in a sanctions-enforcing port has a 5 % chance
+  of tracing it (fine ×1.5, ship held 5 to 10 days, virtue −10, stamp back). The stamp gets a paper strip reading
+  "Totalement réglo !", with the risk on hover, a departure line and an important notification while sailing to an
+  enforcing port. New trade with an embargoed country makes the papers fall off. Regular lines call you when the risk
+  appears; shadow rivals buy papers too.
+- **Port statuses underlined on the map:** frozen, embargo, hostile gang, dock strike and spill ban each draw a thin
+  coloured bar with its own pattern under the city's name (colour-blind safe), stacked when a port has several.
+  Hovering the name or dot shows key words only ("Grève des dockers · jusqu'au 2 mars"). This replaces the ❄, ⚠ and
+  ☣ glyphs, the "grève" pill and the ⚖ before embargoed names; a port with a status always keeps its name on the map.
+- **Oiled seagull 🐦** in the icon set, for the spill ban in the port card and the important notifications.
+
 ## v0.018 (bundle 18)
 
 ### New
