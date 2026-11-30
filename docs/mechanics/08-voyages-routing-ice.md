@@ -56,16 +56,22 @@ canal tolls paid, escort-out paid, `voyage` object created, trip record, tender 
 ## Arrival sequence (`arrive`)
 
 1. Slow-steaming virtue (`slowVirtue`, only if speed ≤ 95 % of service, full at ≤ 75 %, scaled by
-   sea days up to 10).
-2. Port fee; first visit to a port → trust +0.5 (and "Toutes les escales" record progress).
+   sea days up to 10); an electric ship earns `ELECTRIC.virtue` per month at sea.
+2. Port fee; automatic refuel for 2030+ ships (`autoFuel`, full tank); the trip record closes (a laden trip to or
+   from a seasonal port counts for "Le brise-glace"); first visit to a port → trust +0.5 × (1 − trust/110) (and
+   "Toutes les escales" record progress).
 3. Seasonal port already frozen → escort in, ship `iced`.
 4. `checkSanctions` (taint in enforcing port), `contrabandOnArrival` (customs, parcel delivery),
    `darkOnArrival` (gang grudge, dark cargo, dark-job offer).
 5. Seized by gang/justice → unloading waits.
 6. Port-state inspection (detention → forced repair, fine, trust −3).
-7. Bogus hold if a rival bought the port's officials (75 %).
-8. Contract cargo → unloading → `deliverContract` (unless detained/held, which start after).
-   Otherwise detention/hold starts, or family contract + "arrived" note.
+7. Strict-flag checks ([09](09-sea-risks.md)): single-hull tanker without a reinforced hull (`hullCheck`, fine, trust −3)
+   and fake survey certificate (`certCheck`: detention for a real survey at 1.25 × the price, fine, trust −3; added to
+   an inspection's detention if both).
+8. Bogus hold if a rival bought the port's officials (75 %).
+9. Contract cargo → unloading → `deliverContract` (a detention or hold starts once unloading ends).
+   Otherwise detention/hold starts; or the bargain lot ticked at departure is bought (`lotOnArrival`); or a
+   family-first contract is made and the "arrived" (`idle`) note sent.
 
 ## Seasonal ice (`sim/ice.js`, `ICE`)
 

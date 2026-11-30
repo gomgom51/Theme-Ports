@@ -37,7 +37,7 @@ AI conqueror prey choice, smear attack price.
 
 | Event | Δ trust | Where |
 |---|---|---|
-| On-time contract delivery | 0.025 × (target − trust): up toward the target, or down to it ("retour vers votre cible") | core.onTimeTrust, from game.deliverContract |
+| On-time contract delivery | 0.025 × (target − trust): up toward the target, or down to it ("retour vers votre cible") | trust.onTimeTrust, from game.deliverContract |
 | Late delivery | −(2 + 10 × penalty) | game.deliverContract |
 | Damaged cargo delivered | −8 × damage | game.deliverContract |
 | First call at a port | +0.5 × (1 − trust/110) | game.arrive |
@@ -82,8 +82,8 @@ honest company reached the cap of 95 within about eighteen months. Now shippers 
   on-time deliveries bring it back down.
 - Measured (16 AI-only games, 5 years, same seeds as main): median trust about 77 from year 2 (main: 94), from 73
   for 1–4 ships to 79 for 20+ (main: 89 to 95, same gradient: small fleets take fewer steps); at most 1 company in
-  48 passes 90 (main: 42); bankruptcies 8 (main: 9). Until the ship rework adds its bonuses, the reputation victory
-  (100) is out of reach.
+  48 passes 90 (main: 42); bankruptcies 8 (main: 9). Without bonuses the reputation victory (100) was out of reach;
+  the new-ship and future-contract bonuses (v0.012) are what lift the target to the cap.
 
 **Quarterly report** ("Rapport du trimestre", owner's idea; virtue added at his request 2026-11-29): on the first day
 of each quarter `monthly` calls `closeTrustQuarter`, which stores `state.trustReport = { t, rows }`: per company the
@@ -98,7 +98,7 @@ drift back to the target is silent in the top bar (`STANDING_DRIFT`): an on-time
 
 | Event | Δ virtue | Where |
 |---|---|---|
-| Useful goods (cereals, coffee/cacao, fruit/meat, wood) delivered on time | +0.8 dégressive | game.deliverContract |
+| Useful goods (cereals, coffee/cacao, fruit/meat, wood, mRNA vaccines) delivered on time | +0.8 dégressive | game.deliverContract |
 | Golden deal or tender on clean goods | +2 dégressive | game / trade |
 | Tender for a city in need (`need`), on top | +1 dégressive | trade.deliverTender (`VIRTUE_SOURCES.tenderNeed`) |
 | Emergency aid delivered on time | +6 | dark.charityDelivered |

@@ -100,7 +100,7 @@ Key cross-links (each is explained in the target file):
 | `infamy`, `secretInfamy`, `blacklisted`, `crossed` | dark-job stain (public, secret file), international blacklist, has done a dark job |
 | `taint` | embargo mark on a ship (365 days) |
 | `contraband` / `dark` | discreet parcel on board / full dark cargo on board |
-| `busyWhat` | port activity: `chargement`, `déchargement`, `réparation`, `détention`, `saisie`, `retenue`, `otages`, `confisqué`, `recrutement`, `réarmement`, `installation`, `démarchage` |
+| `busyWhat` | port activity: `chargement`, `déchargement`, `réparation`, `détention`, `saisie`, `retenue`, `otages`, `confisqué`, `recrutement`, `réarmement`, `installation`, `démarchage`, `visite` / `refonte` (yard survey, end-of-life refit), `papiers réécrits` (rewritten papers) |
 | `status` | `port`, `sea`, `laidup` |
 | `plan` | queued departure `{to, speed, autoRefuel}` |
 | `orders` | standing orders: `{kind, calling, …}` with kind `line` or `captain`, or `null` (by hand) |

@@ -1,6 +1,7 @@
 # Port d'Attache ⚓
 
-Jeu de gestion de compagnie maritime pour **Android** et **PC** (navigateur).
+Jeu de gestion de compagnie maritime pour **PC** (navigateur ; l'emballage Android du dossier `android/` existe
+toujours mais n'est plus suivi).
 Choisissez votre port d'attache, achetez des navires, transportez et négociez des
 marchandises entre de vrais ports du monde, et faites de votre compagnie la plus
 riche de la planète.
@@ -25,7 +26,9 @@ riche de la planète.
   et deux modèles anciens qu'on ne trouve plus que d'occasion. Un vieux navire
   coûte moins cher mais consomme plus, s'use vite et tombe en panne.
 * **17 marchandises**, chacune avec sa taille de lot : le brut voyage en
-  superpétroliers, les machines en petits lots. Contrats de **cabotage** pour les
+  superpétroliers, les machines en petits lots. Huit marchandises d'avenir (sable de silice,
+  conteneurs de centres de données, hydrogène, vaccins…) arrivent de 2029 à 2033, en contrats réservés
+  aux navires neufs. Contrats de **cabotage** pour les
   petits navires, **grands volumes** au départ des ports profonds.
 * **Deux façons de gagner de l'argent** :
   * les **contrats de fret** (revenu garanti, à livrer avant une date limite) ;
@@ -43,17 +46,20 @@ riche de la planète.
   retard. Un navire vieux ou mal entretenu en subit bien plus, mais même un bon
   navire peut sombrer. L'assurance ne paie que si le navire était en état de
   naviguer au départ ; une épave coule sans être remboursée.
-* **L'équipage** : de base, confirmé ou chevronné. Un meilleur équipage coûte plus
+* **L'équipage** : de base, confirmé ou chevronné, puis les vieux briscards (débloqués par la
+  spécialité du même nom). Un meilleur équipage coûte plus
   cher, provoque moins d'incidents et évalue mieux les dangers : avis général,
   fourchettes, puis chiffres précis voyage par voyage. L'assurance et les ports
   exigeants, eux, sont toujours affichés.
 * **Assurance au choix** : formule complète (coque, responsabilité, marchandises),
   coque seule, ou rien du tout ; la prime contre la protection.
 * **Pollution** : une cargaison polluante qui se déverse (naufrage, échouement,
-  abordage) coûte un nettoyage, bien plus cher près des côtes sensibles
-  (Bretagne, mer des Wadden, Grande Barrière…). Assuré si le navire était en
-  état ; sinon tout est à vos frais et le pays touché vous ferme ses ports un an.
-* **Commerce gris et noir** : pays sous embargo (Iran, Venezuela) qui paient cher
+  abordage) coûte un nettoyage, plus cher près des côtes, et trois fois plus près des
+  douze côtes fragiles (Bretagne et Manche, Côte d'Azur, mer Égée, baie de Tokyo, détroit du
+  Prince-William…) : la ville ferme alors son port un an aux pétroliers sans coque renforcée.
+  Assuré si le navire était en état ; sinon tout est à vos frais et le pays touché vous ferme
+  ses ports un an.
+* **Commerce gris et noir** : pays sous embargo (Iran, Venezuela, Russie, Corée du Nord) qui paient cher
   et marquent vos navires pour un an (amendes dans les pays qui appliquent les
   sanctions) ; colis discrets proposés par des intermédiaires, à cacher à bord,
   que la douane peut trouver (saisie, amende, immobilisation, ou arrangement
@@ -96,12 +102,29 @@ riche de la planète.
 * **Négoce** : appels d'offres des villes (prix fixe jusqu'à une date, au premier arrivé, avec les
   navires concurrents en route annoncés) et financement des cargaisons par les négociants du port
   de chargement ou les acheteurs de la destination (conditions selon la place, meilleures à chaque
-  prêt remboursé). Cartes d'opportunité à l'écran : affaires en or, aide d'urgence, appels d'offres.
+  prêt remboursé). Cartes d'opportunité à l'écran : appels d'offres, lots soldés, lots douteux,
+  enchères de navires, aide d'urgence, pistes de démarchage ; les affaires en or, elles, se découvrent
+  au port.
 * **Démarcher les chargeurs** : quand rien ne convient, vos commerciaux proposent le navire (1 à 2
   jours, chances annoncées) : un contrat taillé pour lui, une piste dans un port proche, ou rien.
 * **Résultats par navire** (Bureau > Résultats > Par navire) : bénéfice par jour, rentabilité
   du prix payé, d'où vient l'argent et où il part, emploi du temps, derniers voyages, comparaison
   avec les autres navires du même modèle, et le bilan des navires vendus ou perdus.
+* **Quatre victoires** : Seul maître à bord (tous les concurrents ruinés ou rachetés), La plus respectée,
+  Compagnie légendaire (cinq des huit records), La flotte fantôme. Chacun voit la progression des autres,
+  avec une alerte à 75 % et à 90 % ; sans vainqueur, la durée de la partie décide.
+* **Réputation à deux notes** : la confiance 🤝 (on peut compter sur vous : toute l'économie la lit) et la
+  vertu 💚 (l'image dans la presse) ; la réputation ★ est la plus basse des deux.
+* **Ports d'attache à avantages** : port de l'ombre, place financière, port d'hiver, « la famille
+  d'abord » ; chaque avantage est affiché au choix du port.
+* **Rachats et coups bas** : racheter un concurrent (avec un délai de trente jours pour la cible humaine),
+  ou lui nuire (sabotage, guerre des prix, campagne de dénigrement…), toujours annoncé à la victime.
+  Les concurrents ont chacun leur style de jeu ; la difficulté règle leurs erreurs.
+* **Navires neufs et progrès technique** : six chantiers, une avancée par an à partir de 2028 (coques
+  profilées, voiles rigides, propulsion électrique…), options de construction, garantie d'un an ; visite
+  du chantier tous les cinq ans ; de rares ventes aux enchères de navires.
+* **Ordres permanents** : un équipage aguerri peut tenir une ligne régulière, et de vieux briscards
+  choisir seuls leurs chargements, dans les limites que vous fixez.
 * **Des clients** : chaque contrat vient d'un chargeur plus ou moins fiable. À la
   livraison, on encaisse… avec des imprévus : prime de ponctualité, surcharge
   carburant, renégociation selon les cours, contestation (accepter ou aller en
@@ -110,8 +133,8 @@ riche de la planète.
   confiance du marché et vous boude) ou l'on reste discret (certains vous en
   remercient). Livrer à l'heure rend un chargeur fidèle : moins d'ennuis, et ses
   contrats proposés en priorité ; les meilleurs payeurs exigent une bonne réputation.
-* **Négoce** : estimations au cours attendu à l'arrivée, prix de revente garanti contre
-  une prime, emprunt en un clic ; et de temps en temps une affaire en or (★).
+* **Négoce** : estimations au cours attendu à l'arrivée, emprunt en un clic ; et de temps en temps
+  une affaire en or (★).
 * **L'équipage** apprend en mer et se spécialise : combattants, entretien, mécanique,
   contrebande, logistique, beaux parleurs.
 * **Des coups bas** : dans les ports louches, payer des pirates pour viser les navires
@@ -143,14 +166,14 @@ riche de la planète.
 ## Installer
 
 ### Android
-Chaque modification publie un APK dans les *Releases* du dépôt (workflow
-« APK Android »). Sur le téléphone : télécharger `PortDAttache.apk` depuis la
+Plus suivi (le jeu vise le PC). Le workflow « APK Android » ne se lance plus qu'à la main
+(onglet *Actions*) et publie l'APK dans les *Releases* du dépôt. Sur le téléphone : télécharger `PortDAttache.apk` depuis la
 dernière release, autoriser l'installation d'applications inconnues, installer.
 Les mises à jour s'installent par-dessus la version précédente (les sauvegardes
 sont conservées).
 
 ### PC
-Le workflow « Version PC » publie le jeu sur GitHub Pages. Il faut l'activer une
+Le workflow « Version PC (navigateur) » publie le jeu sur GitHub Pages à chaque mise à jour de `main`. Il faut l'activer une
 fois : **Settings → Pages → Source : GitHub Actions**. Le jeu est alors jouable à
 l'adresse `https://<compte>.github.io/<dépôt>/`, et le navigateur propose de
 l'installer comme une application (il fonctionne ensuite hors ligne).
@@ -161,7 +184,8 @@ En local : `npm start` puis ouvrir http://localhost:8080.
 
 * Carte : glisser pour se déplacer, pincer ou molette pour zoomer, toucher un
   navire ou un port pour l'ouvrir.
-* Clavier : `Espace` pause, `1` `2` `3` vitesse du temps, `Échap` fermer, `A` touche patron (le jeu se cache derrière une simple carte du monde, temps arrêté et son coupé ; `A` à nouveau le remet tel quel).
+* Clavier : `Espace` pause, `1` `2` `3` vitesse du temps, `Échap` fermer, `Tab` navire suivant en attente
+  d'ordres (`Maj+Tab` le précédent), `A` touche patron (le jeu se cache derrière une simple carte du monde, temps arrêté et son coupé ; `A` à nouveau le remet tel quel).
 
 ## Développement
 
@@ -177,8 +201,9 @@ tools/               génération de la carte et de la table des distances
 tests/               tests des routes et de la simulation
 ```
 
-* `npm test` : vérifie les distances maritimes et fait jouer 4 compagnies IA
-  pendant 3 ans.
+* `npm test` : vérifie les règles du code (`tools/code-check.mjs`), les distances maritimes, fait jouer
+  4 compagnies IA pendant 3 ans, recharge les sauvegardes des versions publiées, cherche le français
+  restant dans la version anglaise (code et écrans) et vérifie que chaque emoji a son dessin.
 * `npm install && npm run build:world` : régénère la carte, la grille de
   navigation, les pays et les eaux nationales à partir de Natural Earth (après
   une modification des détroits), puis la table des distances.
@@ -190,7 +215,7 @@ tests/               tests des routes et de la simulation
 
 1. ✅ Base jouable : carte, ports, navires, fret et négoce, économie, météo,
    événements, banque, IA, multijoueur sur un appareil.
-2. ✅ Flotte complète : 22 modèles jusqu'au géant des mers, nouvelles cargaisons, 51 ports.
+2. ✅ Flotte complète : 22 modèles jusqu'au géant des mers, nouvelles cargaisons, 66 ports.
 3. ✅ Équipage et équipement.
 4. ✅ Piraterie (version simple : défense contre assaillants, puis un résultat).
 5. ✅ Commerce gris et noir (embargos, cargaisons clandestines), douanes.
@@ -210,10 +235,12 @@ Carte : [Natural Earth](https://www.naturalearthdata.com/) (domaine public), via
 le paquet `world-atlas` ; noms des pays : paquet `i18n-iso-countries` ; cartes peinte et pixel :
 images [NASA Blue Marble](https://visibleearth.nasa.gov/collection/1484/blue-marble) (domaine public), retravaillées
 par `tools/map/textures.py` dans `web/cartes/`.
-Police des titres : Libre Baskerville (licence SIL OFL, voir `web/fonts/`).
+Polices : Stardos Stencil (logo, titres, noms des navires et des compagnies) et Libre Baskerville (licence
+SIL OFL, voir `web/fonts/`) ; icônes : police `pda-icons`, dessins originaux (`tools/icons/`).
 Sons : pompe à carburant d'après « basement water pump » (freesound_community,
 Pixabay) ; battements de cœur de la confiance d'après « heartbeat sound effect »
 (shidenbeatsmusic, Pixabay) et porte qui claque d'après « wooden door slamming close »
 (freesound_community, Pixabay) ; harpe de la vertu d'après « harp transition music cue » (freesound_community,
 Pixabay) ; caisse enregistreuse fournie par l'auteur ; les autres bruitages sont
-synthétisés par le jeu. Dessins et textes : originaux, créés pour le jeu.
+synthétisés par le jeu. Liste complète des sons et musiques, avec leurs sources : `web/sons/LISEZMOI.txt`,
+`web/musique/LISEZMOI.txt` et le générique de fin. Dessins et textes : originaux, créés pour le jeu.
