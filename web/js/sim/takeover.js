@@ -31,6 +31,7 @@ export const TAKEOVER = {
   minLevel: 4,           // les rachats s'ouvrent au niveau 5 (indice 4) : « La tour de verre »
   everyDays: 365,        // un rachat par an et par acheteur
   warnAt: 0.8,           // la cible humaine est prévenue quand un concurrent atteint 80 % de la taille requise
+  rewarnDays: 365,       // « il peut vous racheter » : au plus une fois par an et par concurrent
   minWorth: 1e6,         // une compagnie au bord du gouffre vaut au moins cela pour ses actionnaires
   bidDays: 30,           // délai avant qu'une offre sur une compagnie humaine aboutisse
   reprieveDays: 180,     // « donnez-moi six mois pour redresser la barre »
@@ -215,22 +216,25 @@ export function takeoverDaily(state, notes) {
   }
   state.bids = (state.bids || []).filter((b) => b.status === 'pending' || state.t - b.until < 90 * D);
   // Compagnies humaines : prévenues quand un concurrent approche de la taille requise (une fois par concurrent),
-  // puis quand il a la taille et les moyens (règle n° 1 : pas de rachat surprise).
+  // puis quand il a la taille et les moyens (règle n° 1 : pas de rachat surprise). Ce second avis revient au plus
+  // une fois par an et par concurrent (sa trésorerie passe et repasse la ligne : huit avis en quatre mois à la
+  // partie d'essai), et jamais pour celui dont l'offre est déjà sur la table.
   for (const c of state.companies) {
     if (!c.human || c.bankrupt || outOfTakeovers(c)) continue;
-    const able = state.companies.filter((o) => o !== c && canTakeover(state, o.id, c.id).ok).map((o) => o.id);
-    const before = c.buyersSeen || [], warned = (c.sizeWarned ??= []);
+    const warned = (c.sizeWarned ??= []), risk = (c.riskWarned ??= {});
+    const bidBy = pendingBid(state, c.id)?.by;
     for (const o of state.companies) {
       if (o === c || !mayBuy(o)) continue;
-      if (able.includes(o.id)) {
-        if (!before.includes(o.id)) notes.push({ kind: 'takeoverRisk', company: c.id, other: o.id, text: `${o.name} a désormais la taille et les moyens de racheter votre compagnie (${money(takeoverPrice(state, c, o))}). Pour lui échapper : grandir plus vite que lui (il doit peser ${dec(TAKEOVER.size, 1)} fois votre valeur nette) ; si son offre arrive, vous pourrez demander six mois à vos actionnaires.` });
+      const able = o.id === bidBy || canTakeover(state, o.id, c.id).ok;
+      if (able) {
+        if (o.id !== bidBy && (risk[o.id] == null || state.t - risk[o.id] >= TAKEOVER.rewarnDays * D)) notes.push({ kind: 'takeoverRisk', company: c.id, other: o.id, text: `${o.name} a désormais la taille et les moyens de racheter votre compagnie (${money(takeoverPrice(state, c, o))}). Pour lui échapper : grandir plus vite que lui (il doit peser ${dec(TAKEOVER.size, 1)} fois votre valeur nette) ; si son offre arrive, vous pourrez demander six mois à vos actionnaires.` });
+        risk[o.id] = state.t;
         if (!warned.includes(o.id)) warned.push(o.id);
       } else if (!warned.includes(o.id) && levelOf(o) >= TAKEOVER.minLevel && sizeRatio(state, o, c) >= TAKEOVER.size * TAKEOVER.warnAt) {
         warned.push(o.id);
         notes.push({ kind: 'takeoverRisk', company: c.id, other: o.id, text: `${o.name} pèse déjà ${dec(sizeRatio(state, o, c), 1)} fois votre compagnie : à ${dec(TAKEOVER.size, 1)} fois, elle pourra la racheter. Pour lui échapper : grandir plus vite qu'elle ; si son offre arrive, vous pourrez demander six mois à vos actionnaires.` });
       }
     }
-    c.buyersSeen = able;
   }
 }
 

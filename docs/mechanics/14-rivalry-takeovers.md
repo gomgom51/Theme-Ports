@@ -74,7 +74,9 @@ elsewhere; **net cash** ≥ price (+ embargo fine for a hub buying an embargoed 
   `clamp(0.3 + trust × 0.006 − 0.25 × previous reprieves, 0.05, 0.95)`). The first bid of a game plays the office
   scene (`hostile`: the rival's share certificate lands on the desk; ☰ → Scènes → Offre de rachat; `hostileSeen`).
 - Humans are warned twice (`takeoverDaily`, rule 1): once per rival when a level-5 rival that may buy reaches 80 % of
-  the required size (`warnAt`, ×2.0; `sizeWarned`), then when it has the size and the cash (`buyersSeen`). The Rivals
+  the required size (`warnAt`, ×2.0; `sizeWarned`), then when it has the size and the cash (at most once a year per
+  rival, `rewarnDays`, `riskWarned`: its cash crosses the line back and forth; never for a rival whose offer is already
+  on the table). The Rivals
   tab shows the same in a pink box with the rival's gauge, and the important notifications keep a line. How to escape:
   grow faster than the rival; ask for six months when the offer lands.
 - Execution: buyer pays price, takes target cash and debt, ships, orders, contracts, payments,
