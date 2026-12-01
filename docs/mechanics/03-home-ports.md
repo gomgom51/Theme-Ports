@@ -67,12 +67,11 @@ Handicaps kept: low starting trust/virtue (ratings 5–25), expensive bank, trad
 
 - `takeoverDiscount(buyer)` = `HOME.takeoverMax (0.25) × clamp((trust − 50)/50, 0, 1)` off any
   takeover price (0 % at trust 50, 25 % at 100). Applied in `takeover.takeoverPrice`.
-- **Embargo rule** (`embargoPenalty`): a hub company taking control of a company based in an embargoed country
-  pays, on the control slice, a fine `max(5 M$, 50 % of what its slices cost)` (`HOME.embargoFine*`), loses
-  `HOME.embargoVirtue` (10) virtue, and is **expelled**: its head office and flag move to the bought company's port
-  (trust/virtue blend 30 % toward the new flag). Warned on the rival card from the first slice and in the
-  confirmation. Non-hub buyers buy normally. AI does it only for its very last rival, or as a shadow AI
-  (`aiTakeover`). Takeovers are bought in share slices: [14](14-rivalry-takeovers.md).
+- **Embargo rule** (`embargoPenalty`): a hub company buying a company based in an embargoed country
+  pays a fine `max(5 M$, 50 % of price)` (`HOME.embargoFine*`), loses `HOME.embargoVirtue` (10)
+  virtue, and is **expelled**: its head office and flag move to the bought company's port (trust/
+  virtue blend 30 % toward the new flag). Warned in the confirmation and rival card. Non-hub buyers
+  buy normally. AI does it only for its very last rival, or as a shadow AI (`aiTakeover`).
 - AI with this home gets the `conquerant` leaning.
 
 ### 3. Winter port (`hiver`)

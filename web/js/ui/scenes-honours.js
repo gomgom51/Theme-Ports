@@ -140,58 +140,7 @@ function confetti(g, t, t0, color) {
   }
 }
 
-// L'acheteur d'une rivale, mallette à la main, qui s'en va (de profil, vers la droite).
-function buyer(g, x, y, suit, walk) {
-  g.save();
-  g.translate(x, y - Math.abs(Math.sin(walk * Math.PI)) * 0.8);
-  const step = Math.sin(walk * Math.PI) * 2.2;
-  g.fillStyle = '#23262d';
-  g.beginPath(); g.roundRect(-3.6 + step * 0.3, -13, 3, 13, 1); g.fill();
-  g.beginPath(); g.roundRect(0.6 - step * 0.3, -13, 3, 13, 1); g.fill();
-  g.fillStyle = suit; g.beginPath(); g.roundRect(-5.4, -25.5, 10.8, 13.5, 2.2); g.fill();
-  g.fillStyle = '#e9c7a3'; g.beginPath(); g.arc(0, -29.4, 3.7, 0, Math.PI * 2); g.fill();
-  g.fillStyle = '#3a2a1e'; g.beginPath(); g.arc(0, -30.4, 3.8, Math.PI * 1.05, Math.PI * 1.95); g.fill();
-  g.fillStyle = '#4a3a2a'; g.beginPath(); g.roundRect(4, -16, 6, 4.5, 0.8); g.fill();
-  g.restore();
-}
-
 export const HONOUR_SCENES = {
-  // Une rivale achète sa première tranche de vos parts : le soir, dans votre bureau, le certificat à ses armes s'abat sur
-  // le bureau pendant que son acheteur s'en va. Aucun texte ni jauge dans l'image : la légende dit la part et le seuil.
-  // variant : { office (officeShot de la cible), cert (Image : shareCertificate de la rivale), rival (sa couleur) }.
-  hostile: {
-    title: 'Une rivale achète vos parts', mood: 'bad', res: 3, loop: [3.0, 5.0],
-    draw(g, t, o) {
-      const v = o.variant || {}, hit = 1.0;
-      const shake = t > hit && t < hit + 0.25 ? (hash(Math.floor(t * 60), 7) % 3) - 1 : 0;
-      g.save(); g.translate(shake * 1.4, shake);
-      drawOffice(g, v, 0.5);
-      // L'acheteur s'en va vers la porte (à droite) et disparaît.
-      const leave = smooth((t - 0.2) / 2.6);
-      if (leave < 1) {
-        g.globalAlpha = 1 - smooth((t - 2.2) / 0.6);
-        buyer(g, lerp(120, 196, leave), 96, v.rival || '#555', t * 2.2);
-        g.globalAlpha = 1;
-      }
-      // Le bord du bureau au premier plan.
-      g.fillStyle = '#3a2416'; g.fillRect(-6, 98, W + 12, 18);
-      g.fillStyle = '#5a3a22'; g.fillRect(-6, 98, W + 12, 1.4);
-      // Le certificat tombe et s'abat ; quelques feuilles s'envolent.
-      const fall = smooth(t / hit), cw = 54, ch = 38, cy = lerp(-ch - 4, 100 - ch * 0.62, Math.pow(fall, 2));
-      if (ok(v.cert)) { g.save(); g.translate(78 + cw / 2, cy + ch / 2); g.rotate(lerp(-0.5, -0.06, fall)); g.drawImage(v.cert, -cw / 2, -ch / 2, cw, ch); g.restore(); }
-      if (t > hit) {
-        const q = clamp01((t - hit) / 1.8);
-        for (let i = 0; i < 7; i++) {
-          const a = -0.4 - i * 0.38;
-          g.save(); g.globalAlpha = 1 - q; g.fillStyle = '#efe6cf';
-          g.translate(105 + Math.cos(a) * (14 + q * 60), 96 + Math.sin(a) * (10 + q * 40) + q * q * 30); g.rotate(q * 7 + i);
-          g.fillRect(-3.5, -2.5, 7, 5); g.restore();
-        }
-      }
-      g.restore();
-      if (t > 2.0) glint(g, 132, 92, 3, ((t - 2.0) * 0.5) % 1, '#fff6c8'); // le cachet accroche la lumière
-    },
-  },
   trophy: {
     title: 'Un nouveau record !', mood: 'good', res: 3, loop: [6.2, 8.2],
     draw(g, t, o) {

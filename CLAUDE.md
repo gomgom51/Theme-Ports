@@ -93,8 +93,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   `web/js/sim/prospect.js`; victories (`VICTORY`: alert steps, reputation level and deed count, legend record count,
   shadow years and fleet) in `web/js/sim/victory.js`, deed and record thresholds (`HONOURS`) in `web/js/sim/honours.js`,
   ordinary reputation cap `REP_BASE_CAP`, clean-conduct virtue gain `STANDING`, virtue sources `VIRTUE_SOURCES` and trust vs rivals `TRUST` (base, weight of the reliability gap, step, slip size and cap, memory, small-record prior, target overshoot above the cap) in `core.js`, takeovers (`TAKEOVER`: price = net worth × (1 + trust / 50),
-  10 % share slices one a month, control at 6, half of each payment into the target's cash, loyal holders from trust or
-  infamy, six-month reprieve odds, AI ratios, margins and defence) in `web/js/sim/takeover.js`, rivalry moves (`ATTACKS`:
+  30-day offer, six-month reprieve odds, AI ratios and margins) in `web/js/sim/takeover.js`, rivalry moves (`ATTACKS`:
   cost, certain reputation loss, scandal odds, effects, parry prices; `AI_ATTACK_CHANCE`) in `web/js/sim/plots.js`,
   blacklist (`BLACKLIST`: infamy line, warning, shadow bank) in `web/js/sim/shadow.js`, rewritten papers that
   remove a ship's embargo stamp (`PAPERS`: price share and floor, days, IMO trace odds, fine factor, hold, virtue) in
@@ -135,8 +134,8 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   company with little cash (reactivation needs only its cost plus a small buffer), and a ship laid up for over a year
   is sold while the company is in debt, or small fleets die at the quay.
 - Victories (owner's design, "civilization approach"): the time limit still decides if nobody wins.
-  Sole master on board (every rival ruined or taken over; "in sight" once a single rival is left and the leader holds half,
-  then four fifths, of the cost of the share slices still needed for control in net cash — the last rival gets its own warning), the most respected (reputation 100: ordinary gains stop at 95,
+  Sole master on board (every rival ruined or bought; "in sight" once a single rival is left and the leader holds half,
+  then four fifths, of its takeover price in net cash — the last rival gets its own warning), the most respected (reputation 100: ordinary gains stop at 95,
   each of the first five of eight deeds raises the cap by one; level 4; then held six months without falling below 95,
   so rivals warned at 75–90 % have a window to strike), legendary (hold 5 of 8 exclusive records;
   numbered records can be broken, "complete" ones stay with the first; owner's pick 2026-11-29: records you go after,
@@ -156,19 +155,14 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   plaque (Hauts faits, Trophées, Méfaits) and hovering any honour shows it large on a paper card; a narrow panel keeps the
   320-pixel room. Office levels are sticky (company maturity) and gate
   takeovers (buy only a company of your level or below), the reputation victory, and bank pressure.
-- Takeovers (owner's pick 2026-12-01, "gradual stakes + loyal holders", mechanics doc 14): bought in 10 % share slices,
-  one a month, paid from net cash (cash − debt − cargo loans), never borrowed; a slice costs 10 % of today's price ÷ the
-  share that still sells; half of each payment goes into the target's cash; 6 slices (51 %) give control, nothing more to
-  pay. Loyal holders never sell: trust ÷ 5 % (20 % at most), or known infamy × 0.6 % for a shadow company, so a very
-  infamous company is out of reach; a blacklisted company's shares are under sanctions (it can only be ruined, and buys
-  none: replaced dismantling at 2× net worth; at net worth with no premium a pariah was the cheapest buy and every
-  shadow fleet was absorbed within three years). One buyer per target at a time. The target hears of every slice, can
-  buy one back at today's price or ask for six months (once per slice), and is warned whenever a rival can afford the
-  slices still needed. Interface (owner's pick): logo tiles on each rival card, an ink line at the 6th, 🔒 loyal tiles,
-  a pink box on the victim's side; the first slice against a human plays the office scene `hostile` (certificate with
-  the buyer's seal, ☰ → Scènes « Rachat de vos parts »). Inherited infamy that would cross the blacklist line is shown
-  before buying. Against a blacklisted rival the only road to domination is ruin, which is how the gravedigger misdeed
-  reaches a shadow fleet (a bankruptcy is credited to the last rival that attacked within the year).
+- Takeovers: paid from net cash (cash − debt − cargo loans), never borrowed. A human target gets a 30-day offer, can
+  ask for six months (odds from reputation) and is warned whenever a rival can afford it. A blacklisted company can only
+  be bought to be dismantled (fleet scrapped) at twice its net worth (shell companies), its reprieve odds follow its
+  infamy, and AIs only move against it after the official 75 % warning: at net worth with no premium, a pariah was the
+  cheapest buy and every shadow fleet was absorbed within three years. Inherited infamy that would cross the
+  blacklist line is shown before buying. A blacklisted buyer can only buy another blacklisted company (the
+  authorities would block the sale); against clean rivals its only road to domination is ruin, which is how the
+  gravedigger misdeed reaches a shadow fleet (a bankruptcy is credited to the last rival that attacked within the year).
 - Reputation (owner's design): two scores, to make the reputation victory harder. Trust 🤝 (`confidence`): you can be
   counted on — the whole economy reads it (premium contracts, shippers' requirements, disputes, credit, cargo loans,
   prospecting, takeover price): on-time deliveries, golden deals and city tenders served, new ports; late or damaged

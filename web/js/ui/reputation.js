@@ -9,7 +9,7 @@ import { standing, interestRate, trustCap, virtueCap, repCap, REP_BASE_CAP, STAN
 import { trustTarget } from '../sim/trust.js';
 import { dateOf } from '../sim/util.js';
 import { gradeEl } from './grade.js';
-import { TAKEOVER, loyalShare } from '../sim/takeover.js';
+import { TAKEOVER } from '../sim/takeover.js';
 import { CLIENTS } from '../data/clients.js';
 import { FLAGS, PORT_IDS } from '../data/ports.js';
 import { imageFactor, IMAGE_PAY } from '../sim/clients.js';
@@ -30,7 +30,6 @@ export function standingEffects(company) {
     rate, rate100: rate - ((100 - T) / 100) * 0.06, // la confiance enlève jusqu'à 6 points au taux
     premium: Math.floor(T), // contrats dont l'exigence de confiance est à votre portée
     takeoverK: company.blacklisted ? null : 1 + T / TAKEOVER.repK,
-    loyal: loyalShare(company), // actionnaires fidèles (rachat par tranches)
     imagePay: IMAGE_CLIENTS.length ? imageFactor(company, IMAGE_CLIENTS[0]) : 1,
     inspectK: IMAGE_PORT ? inspectVirtueK(IMAGE_PORT, V) : 1,
   };
@@ -150,7 +149,7 @@ export function reputationGuide(app) {
           li('Banque : chaque point manquant renchérit le crédit et réduit votre plafond d\'emprunt.', `Votre taux : ${rate1(e.rate)} (${rate1(e.rate100)} à 100).`),
           li('Litiges : plus elle est haute, plus vous gagnez les arbitrages contre un chargeur qui ne paie pas.'),
           li('Prêts sur cargaison et démarchage des chargeurs : meilleures conditions, meilleures chances.'),
-          e.takeoverK ? li(`Rachat : vos parts valent votre valeur nette × (1 + confiance / ${TAKEOVER.repK}), et des actionnaires fidèles ne vendent jamais (confiance ÷ 5, en %, 20 % au plus). Haute, elle vous protège ; basse, vous devenez une proie.`, `Pour vous : × ${num1(e.takeoverK)}, fidèles ${Math.round(e.loyal * 100)} %.`) : null,
+          e.takeoverK ? li(`Rachat : votre compagnie vaut sa valeur nette × (1 + confiance / ${TAKEOVER.repK}). Haute, elle vous protège d'un rachat ; basse, vous devenez une proie.`, `Pour vous : × ${num1(e.takeoverK)}.`) : null,
         ].filter(Boolean),
         'Chaque livraison à l\'heure la rapproche de sa cible. Les chargeurs placent cette cible selon votre fiabilité face à celle de vos concurrents : moins de faux pas qu\'eux, elle monte ; plus, elle baisse. Les appels d\'offres servis et le premier passage dans un port la poussent un temps au-dessus.',
         'Les retards, les cargaisons avariées, les détentions, les pannes sèches, les contrats abandonnés, les naufrages, les litiges perdus, les navires détournés. Chacun abaisse aussi votre fiabilité, donc votre cible, pendant une dizaine de mois.',

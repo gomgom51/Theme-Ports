@@ -107,10 +107,8 @@ export function pendingValue(state, companyId) {
 }
 export function netWorth(state, companyId) {
   const c = state.companies[companyId];
-  return c.cash + fleetValue(state, companyId) + cargoValue(state, companyId) + ordersValue(state, companyId) + pendingValue(state, companyId) + stakesHeld(state, companyId) - c.debt - cargoLoans(state, companyId);
+  return c.cash + fleetValue(state, companyId) + cargoValue(state, companyId) + ordersValue(state, companyId) + pendingValue(state, companyId) - c.debt - cargoLoans(state, companyId);
 }
-// Parts achetées chez des concurrents encore en lice (sim/takeover.js), comptées à ce qu'elles ont coûté.
-const stakesHeld = (state, companyId) => state.companies.reduce((v, t) => v + (t.stake?.by === companyId && !t.bankrupt ? t.stake.paid : 0), 0);
 // Prêt sur cargaison : ce qui est dû à l'instant t (intérêts simples, au jour, un jour au moins).
 export const loanOwedAt = (loan, t) => loan.amount * (1 + (loan.rate * Math.max(1, (t - loan.t0) / HOURS_PER_DAY)) / 365);
 // Ce que la compagnie doit sur ses cargaisons.

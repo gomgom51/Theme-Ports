@@ -1625,7 +1625,3 @@ export const setBrokerScenesOn = (on) => writeFlag(KEYS.brokerScenes, on);
 // 2026-11-30 : « garder seulement les scènes de mes navires »). Coupées, la nouvelle passe dans le fil, sans pause.
 export const worldScenesOn = () => readFlag(KEYS.worldScenes, true);
 export const setWorldScenesOn = (on) => writeFlag(KEYS.worldScenes, on);
-// Préférence : la scène « une rivale achète vos parts » (oui par défaut), jouée une fois par partie, à sa première
-// tranche. Coupée, l'avis reste une notification (avec « Concurrents »).
-export const hostileScenesOn = () => readFlag(KEYS.hostileScenes, true);
-export const setHostileScenesOn = (on) => writeFlag(KEYS.hostileScenes, on);

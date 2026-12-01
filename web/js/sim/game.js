@@ -106,7 +106,7 @@ export function newGame(opts, ctx) {
       id: i, name: c.name, captain: c.captain || '', color: c.color || COMPANY_COLORS[i], logo: c.logo || COMPANY_LOGOS[i], human: !!c.human,
       homePort: c.homePort, flag, cash: diff.cash, debt: 0,
       reputation: Math.round(FLAGS[flag].rating * 0.5 + 25), confidence: Math.round(FLAGS[flag].rating * 0.5 + 25), virtue: Math.round(FLAGS[flag].rating * 0.5 + 25),
-      portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, lowCashDays: 0, brokerAlerts: [], futureDone: [], hullBans: {}, stake: null, hostileSeen: false,
+      portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, lowCashDays: 0, brokerAlerts: [], futureDone: [], hullBans: {},
       rel: { d: 0, s: 0 }, secretInfamy: 0, trustQ: { start: Math.round(FLAGS[flag].rating * 0.5 + 25), vStart: Math.round(FLAGS[flag].rating * 0.5 + 25), onTime: 0, late: 0, byClient: {}, vBy: {} },
       month: emptyBook(), lastMonth: emptyBook(), total: emptyBook(), history: [],
       // Certaines compagnies de l'ordinateur sont « audacieuses » : elles prennent des colis discrets (selon leur style).
@@ -745,7 +745,7 @@ function daily(state, ctx, rng, notes) {
   dailyReceivables(state, notes);
   clientsDaily(state, notes);
   plotsDaily(state, notes, rng);
-  takeoverDaily(state, notes); // parts des compagnies disparues, compagnies humaines prévenues quand un rival peut prendre leur contrôle
+  takeoverDaily(state, notes); // offres de rachat, compagnies rachetables prévenues
   shadowDaily(state, notes); // liste noire internationale
   iceDaily(state, notes);
   endHullBans(state); // côtes fragiles : fin des fermetures aux pétroliers sans coque renforcée

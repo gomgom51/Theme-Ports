@@ -1,6 +1,6 @@
 # 14 · Rivalry: shady deals, attacks, takeovers
 
-Files: `sim/plots.js` (plots, attacks, intel, AI), `sim/takeover.js` (takeovers by share slices, AI),
+Files: `sim/plots.js` (plots, attacks, intel, AI), `sim/takeover.js` (takeovers, bids, AI),
 UI: `ui/plots.js` (shady deals, sold by « La Mafia », EN "the underworld": shady middlemen at the bottom of a
 shady port's sheet), `ui/rivals.js` (domination medal 🚩 under the side rail → Rivals tab). Every move against a rival is announced to the
 victim as a rumour with what threatens it, until when, and how to parry (rule 1).
@@ -46,63 +46,35 @@ Always cost virtue (certain), may leak (scandal), the victim gets a rumour with 
 Each move counts toward "Le marionnettiste" and records `lastAttack` on the victim (→ "Le fossoyeur"
 if it goes bankrupt within a year).
 
-## Takeovers by share slices (`TAKEOVER`, owner's pick 2026-12-01: "gradual stakes + loyal holders")
+## Takeovers (`TAKEOVER`)
 
 ```
-price  = max(1 M$, netWorth(target)) × (1 + trust(target)/50) × (1 − hub discount)     (takeoverPrice)
-loyal  = max(min(20 %, trust/5 %), known infamy × 0.6 %), at most 90 %                 (loyalShare; secret file excluded)
-slice  = price × 10 % ÷ (1 − loyal)                                                    (slicePrice, worked out again each time)
-free   = floor((1 − loyal) × 10) slices                                                (freeSlices)
-control at 6 slices (51 %): the target is absorbed, nothing more to pay
+price = max(1 M$, netWorth(target)) × (1 + trust(target)/50) × (1 − hub discount)
+blacklisted target, clean buyer: dismantle only, × 2 (dismantleK), no premium
 ```
 
-A company's shares are 10 slices (`SLICES`). A buyer buys one slice at a time (`buySlice`), at most one a month
-(`everyDays`), paid from **net cash** (cash − debt − cargo loans), never borrowed. Half of each payment goes into the
-target's cash (`inject`), half to the holders who sell (leaves the economy). The stake lives on the target:
-`company.stake = { by, n, paid, since, last, asked }`; only one buyer per target at a time (`stakeOf`). A stake counts
-in the buyer's net worth at what it cost (`stakesHeld` in `core.js`) while the target is alive.
+Conditions (`canTakeover`): buyer level ≥ target level; no reprieve running; no other pending bid;
+**net cash** ≥ price (+ embargo fine for a hub buying an embargoed company, see [03](03-home-ports.md));
+a blacklisted buyer can only buy blacklisted companies.
 
-Conditions (`canBuySlice`, reason shown on the rival card): target not blacklisted (its shares are under sanctions:
-it can only be ruined; this replaced dismantling at 2× net worth); buyer not blacklisted; buyer level ≥ target level;
-no reprieve running; no other buyer holding a stake; the loyal holders leave at least 6 free slices (else control is
-out of reach, so an infamous shadow company is safe as long as it behaves badly); a month since the buyer's last
-slice; net cash ≥ slice price (+ the embargo fine on the control slice: hub buying an embargoed company, fine on
-everything its slices cost, see [03](03-home-ports.md), shown from the first slice).
+- AI target: immediate. Human target: 30-day bid (`makeBid`); executes if still valid. The target can
+  accept, or ask for six months (`askReprieve`, once per bid, odds
+  `clamp(0.3 + trust × 0.006 (blacklisted: + min(0.6, infamy × 0.005)) − 0.25 × previous reprieves, 0.05, 0.95)`).
+- Humans are warned whenever a rival becomes able to buy them (`takeoverDaily`), with how to protect
+  themselves (higher trust, higher level, faster-growing net worth).
+- Execution: buyer pays price, takes target cash and debt, ships, orders, contracts, payments,
+  receivables, shipper loyalties (best of both), ports served, lender track records; trust/virtue
+  blend toward the target weighted by fleet value (50 %); public infamy inherited (weighted), never the target's secret file. Plots and bids
+  involving the target end. Target eliminated (buyer credited as "fossoyeur").
+- Dismantle: buyer pays, target fleet scrapped, company gone.
+- Preview (`takeoverPreview`) shows resulting scores and infamy (warned if it would cross the
+  blacklist line, the buyer's own secret file included).
 
-- Control (6th slice, `executeTakeover`): buyer takes target cash (so the injected halves come back) and debt, ships,
-  orders, contracts, payments, receivables, shipper loyalties (best of both), ports served, lender track records;
-  trust/virtue blend toward the target weighted by fleet value (50 %); public infamy inherited (weighted), never the
-  target's secret file. Plots involving the target end; stakes the target held elsewhere go back to the holders.
-  Target eliminated (buyer credited as "fossoyeur"); `absorbed.price` = what the slices cost.
-- The target hears of every slice (note `stake`, news for everyone). It can **buy a slice back** at today's price,
-  paid from net cash, the money going to the buyer (`canBuyBack`, `buyBack`), or **ask for six months** (`askReprieve`,
-  once per slice bought against it; odds `clamp(0.3 + trust × 0.006 − 0.25 × previous reprieves, 0.05, 0.95)`): no
-  slice until then, the stake stays.
-- Humans are warned whenever a rival can afford the slices still needed for control (`couldControl`,
-  `takeoverDaily`, important notifications), with how to protect themselves (higher trust: price and loyal holders;
-  higher level; faster-growing net worth).
-- First slice ever bought against a human company: the scene `hostile` (`ui/scenes-honours.js`, owner's pick B):
-  at night in the victim's own office (`officeShot`, fine pixels, darkened), a share certificate with the buyer's
-  seal (`shareCertificate` in `ui/logos.js`, no text) slams onto the desk while the buyer, smooth, walks out with a
-  briefcase. Once per game (`company.hostileSeen`); ☰ → Scènes « Rachat de vos parts » (scène / notification,
-  `hostileScenesOn`, key `pda-hostile-scenes`). Later slices: a toast with « Concurrents ».
-- Preview (`takeoverPreview`) shows the remaining cost and the scores and infamy after control (warned if it would
-  cross the blacklist line, the buyer's own secret file included).
-
-Interface (owner's pick 2026-12-01, "B logo tiles"): Victoire → Concurrents. Each rival card has a share box: one line
-in words (who holds what, free, loyal 🔒), ten tiles (the buyer's slices carry its medallion and its colour as the
-border, free tiles outlined, loyal tiles greyed with 🔒), an ink line after the 6th tile labelled « contrôle : 6
-tranches », then the next slice's price (and the date it becomes possible) with « Acheter une tranche · prix ». When a
-rival holds your shares, a pink box (`.bid-banner` look) tops the tab with the same tiles and the two answers
-(« Racheter une tranche », « Demander six mois (chance) »). CSS `.stake*` in `style.css`.
-
-AI (`aiTakeover`, monthly day 20). First it defends: buys a slice back when its net cash covers 2.5 slices
-(`aiDefendCash`), else asks for six months once the buyer holds 3 slices (`aiAskFrom`). Then it carries on with a stake
-it started (next slice when net cash ≥ slice × reserve). Otherwise, 30 % chance, conqueror 60 %, times the style's
-`takeover` (Old firm and Scrapper ×0.8, Gambler and Shark ×1.5, at most 90 %; styles in [16](16-ai.md)), it starts on
-the cheapest prey (price ÷ net worth at most 1.8, conqueror 2.9) whose remaining control cost it can pay with a
-reserve (×1.3, conqueror ×1.1), skips purchases that would blacklist it, and takes an embargoed company from a hub
-only for the last rival or as shadow AI.
+AI (`aiTakeover`, monthly day 20, 30 % chance, conqueror 60 %, times the style's `takeover`: Old firm and Scrapper ×0.8,
+Gambler and Shark ×1.5, at most 90 %; styles in [16](16-ai.md)): keeps a cash reserve (×1.3, conqueror
+×1.1), pays at most 1.8× net worth (conqueror 2.9×), skips purchases that would blacklist it, only
+dismantles a shadow fleet after the official 75 % shadow-victory alert (or if conqueror), hub
+embargo buys only for the last rival or as shadow AI.
 
 ## AI plots (`aiPlots`, monthly day 15)
 
