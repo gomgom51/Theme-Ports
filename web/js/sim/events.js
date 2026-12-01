@@ -5,7 +5,7 @@ import { OIL_GOODS } from '../data/goods.js';
 import { news, portName } from './core.js';
 import { haversineNm } from './routing.js';
 import { HOLD_TYPES, FREIGHT_MIN, FREIGHT_MAX } from './economy.js';
-import { isFragile, hullBanUntil, startHullBan } from './pollution.js';
+import { isFragile } from './pollution.js';
 import { iceOpen } from './ice.js';
 
 const D = HOURS_PER_DAY;
@@ -194,19 +194,19 @@ export const EVENTS = [
 ];
 
 // Marée noire d'un pétrolier étranger (choix du propriétaire) : environ une fois tous les quatre ans, près d'un port
-// de côte fragile pris au hasard (ni gelé, ni déjà fermé), qui ferme son port un an aux pétroliers sans coque
-// renforcée (pollution.js FRAGILE.banDays). Personne ne perd de vertu. Tirée à part chaque jour, une fois passés les
+// de côte fragile pris au hasard (non gelé). Aucune compagnie du jeu n'est en faute : le port reste ouvert (seul le
+// pollueur est sanctionné, choix du propriétaire 2026-12-01) et personne ne perd de vertu ; la nouvelle rappelle la
+// règle aux armateurs de pétroliers. Tirée à part chaque jour, une fois passés les
 // six mois de mémoire (EVENT_MEMORY.repeat), pour s'ajouter aux autres événements sans les raréfier : 180 jours +
 // 1 280 en moyenne, environ quatre ans.
 export const OUTSIDE_SPILL = { perDay: 1 / 1280 };
-const spillPorts = (state) => PORT_IDS.filter((p) => isFragile(p) && iceOpen(state, p) && !(hullBanUntil(state, p) > state.t));
+const spillPorts = (state) => PORT_IDS.filter((p) => isFragile(p) && iceOpen(state, p));
 const OUTSIDE_SPILL_EVENT = {
   id: 'maree_noire',
   possible: (state) => spillPorts(state).length > 0,
   run(state, rng) {
     const p = rng.pick(spillPorts(state));
-    const until = formatDate(startHullBan(state, p), true);
-    return { variant: 'etranger', title: `Marée noire près de ${portName(p)}`, text: `Un pétrolier étranger s'est échoué : sa cargaison souille la côte (${PORTS[p].fragile}). ${portName(p)} ferme son port aux pétroliers sans coque renforcée jusqu'au ${until}.`, you: 'vos pétroliers sans coque renforcée n\'y entrent plus, sauf ceux déjà en route et les contrats signés ; une coque renforcée se pose au chantier.' };
+    return { variant: 'etranger', title: `Marée noire près de ${portName(p)}`, text: `Un pétrolier étranger s'est échoué : sa cargaison souille la côte (${PORTS[p].fragile}). Le port reste ouvert : seul le pollueur est sanctionné.`, you: 'le port vous reste ouvert ; si l\'un de vos pétroliers causait une marée noire sur une côte fragile, la ville le fermerait un an à vos pétroliers sans coque renforcée.' };
   },
 };
 

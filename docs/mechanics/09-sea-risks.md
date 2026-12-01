@@ -88,25 +88,30 @@ Marseille, Genoa, Piraeus, Gdańsk, Yokohama, Auckland, Cartagena, Valdez, Churc
 oil hubs Houston, Dubai, Port Klang, so the rule does not tax most tanker trade). A spill within 150 nm of one of them,
 on the way in or out (`FRAGILE`):
 - clean-up × 3 and virtue −30 (the largest single hit in the game);
-- the city closes its port to tankers without a reinforced hull for a year (`state.hullBans[port]` = end time,
-  `startHullBan`, extended if already closed; `hullBanShip` = ship with a `liquide` or `chimique` hold and no
-  `double_coque`): no new departure there (`planVoyage`), no contract from or to it (`checkContract`), no purchase there
-  (`buyCargo`, and the AI's trade options skip it). Ships already under way arrive and unload, a contract signed
-  before still sails there (rule 1). `endHullBans` reopens the port in the news;
+- the city closes its port for a year to **the polluter's** tankers without a reinforced hull, and to nobody else's
+  (owner's call 2026-12-01, "sanction only the companies at fault": a port-wide closure punished every tanker company
+  for someone else's spill). `company.hullBans[port]` = end time, `startHullBan(state, company, port)`, extended if
+  already closed; `hullBanShip` = ship with a `liquide` or `chimique` hold and no `double_coque`: no new departure
+  there (`planVoyage`), no contract from or to it (`checkContract`), no purchase there (`buyCargo`, and the AI's trade
+  options skip it). Ships already under way arrive and unload, a contract signed before still sails there (rule 1).
+  `endHullBans` reopens the port in the news, naming the company. Saves from before (version 3) give a running
+  closure to the company of the last spill at that port and lift a foreign tanker's one (`STEPS[4]` in
+  `sim/migrations.js`);
 - if the ship left port below 40 % (not seaworthy), the country also bans the polluter's ships for 365 days
   (`company.bans`, checked by `planVoyage` and `checkContract`).
-- an outside tanker's spill (owner's pick 2026-11-30) closes a fragile port the same way about once every four years
-  (owner's call: once a year was too often): a world event drawn apart from the others (`OUTSIDE_SPILL` in
-  `sim/events.js`, [10](10-world-events.md)); nobody loses virtue.
+- an outside tanker's spill (owner's pick 2026-11-30) fouls a fragile coast about once every four years (owner's
+  call: once a year was too often): a world event drawn apart from the others (`OUTSIDE_SPILL` in `sim/events.js`,
+  [10](10-world-events.md)). No company is at fault, so nothing closes and nobody loses virtue; the news reminds
+  tanker owners of the rule.
 The world's news states the facts; the owner's own message (owner's call) says plainly it is their ship ("Votre … a causé
-une marée noire"), the clean-up and who pays, the virtue lost, that the closed port turns away their own unreinforced
-tankers too and that a reinforced hull lets them back in, and the country ban if the ship was not seaworthy. In the
+une marée noire"), the clean-up and who pays, the virtue lost, that the closed port turns away their unreinforced
+tankers and that a reinforced hull lets them back in, and the country ban if the ship was not seaworthy. In the
 pollution scene the figures stand out in boxes (owner's ask; `spillReport` in `ui/risk.js` from the note's `spill` data,
 `.spill-stats`): pollutants, what you pay (red), virtue (the box in the virtue colour `--virtue` with 💚, the lost points in
 red like every loss) and the closed port with its end date; the toast keeps the plain sentence.
 Shown before the decision: the contract card (`fragileLine`), the departure line (`riskLines`, worst case at the most
-fragile end of the trip), the port card (a "Côte fragile" line; a 🐦 line during a ban: the oiled seagull, owner's idea, drawn in the icon font), the important notifications for any company
-owning a tanker that could be turned away (🐦), and on the map a thin slate-grey line under the city's name during a ban, the gull and "Marée noire" on a slate tag on hover
+fragile end of the trip), the port card (a "Côte fragile" line; a 🐦 line during a ban: the oiled seagull, owner's idea, drawn in the icon font), the important notifications of the company at fault while it owns a tanker that could be turned away (🐦), and on
+its map a thin slate-grey line under the city's name during its ban (other companies see none), the gull and "Marée noire" on a slate tag on hover
 (`ui/portmarks.js`); every fragile-coast port always has a thin green line there, a coral and "Côte fragile" on a green tag on hover. Gas carriers and bulk carriers are never turned away (fertiliser still
 counts for the spill itself).
 

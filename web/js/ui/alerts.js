@@ -79,11 +79,11 @@ export function computeAlerts(state, ctx, companyId) {
     add('watch', '🛢', `Crise mondiale du raffinage : plus aucun contrat ni appel d'offres de pétrole hors des pays sous embargo jusqu'au ${date(state.oilCrisis.until, true)}. Les contrats signés sont honorés ; désarmer un pétrolier coûte moins cher que l'attente.`, { panel: 'fleet' }, ['Crise du raffinage', `aucun contrat pétrolier jusqu'au ${date(state.oilCrisis.until, true)}`]);
   }
 
-  // Côtes fragiles fermées aux pétroliers sans coque renforcée après une marée noire (règle n° 1).
+  // Côtes fragiles fermées à vos pétroliers sans coque renforcée après votre marée noire (règle n° 1).
   if (shipsOf(state, companyId).some(hullBanShip)) {
-    for (const port of Object.keys(state.hullBans)) {
-      const until = hullBanUntil(state, port);
-      if (until > state.t) add('watch', '🐦', `Marée noire à ${PORTS[port].name} : la ville refuse les pétroliers sans coque renforcée jusqu'au ${date(until, true)}. Les navires déjà en route et les contrats signés passent ; une coque renforcée se pose au chantier.`, null, [`Marée noire à ${PORTS[port].name}`, `pétroliers sans coque renforcée · jusqu'au ${date(until, true)}`]);
+    for (const port of Object.keys(company.hullBans)) {
+      const until = hullBanUntil(company, port);
+      if (until > state.t) add('watch', '🐦', `Marée noire à ${PORTS[port].name} : la ville refuse vos pétroliers sans coque renforcée jusqu'au ${date(until, true)}. Les navires déjà en route et les contrats signés passent ; une coque renforcée se pose au chantier.`, null, [`Marée noire à ${PORTS[port].name}`, `vos pétroliers sans coque renforcée · jusqu'au ${date(until, true)}`]);
     }
   }
 

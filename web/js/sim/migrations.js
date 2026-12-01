@@ -17,13 +17,24 @@ import { GOODS } from '../data/goods.js';
 import { PORT_IDS } from '../data/ports.js';
 import { SURVEY } from '../data/ships.js';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 // Étapes numérotées : STEPS[n] amène une sauvegarde de la version n − 1 à la version n.
 const STEPS = {
   // Version 3 : passage du Nord-Est. Les navires déjà en mer gardent leur route (passage fermé pour eux).
   3: (state) => {
     for (const s of state.ships) if (s.voyage && !s.voyage.closed.includes('nsr')) s.voyage.closed.push('nsr');
+  },
+  // Version 4 : une côte fragile ne se ferme plus qu'aux pétroliers du pollueur (choix du propriétaire, 2026-12-01).
+  // Une fermeture en cours passe à la compagnie de la dernière marée noire à ce port ; celle d'un pétrolier étranger
+  // est levée.
+  4: (state) => {
+    for (const [port, until] of Object.entries(state.hullBans || {})) {
+      const last = (state.spills || []).filter((s) => s.port === port).pop();
+      const c = last ? state.companies[last.company] : null;
+      if (c) (c.hullBans ??= {})[port] = until;
+    }
+    delete state.hullBans;
   },
 };
 
@@ -44,7 +55,6 @@ function fillDefaults(state) {
   state.auction ??= null; // vente aux enchères d'un navire (sim/auction.js)
   for (const t of state.tenders || []) { t.why ??= null; t.thanks ??= null; t.need ??= false; t.thanked ??= []; t.by ??= {}; t.credited ??= false; t.pub ??= t.t0; t.announced ??= true; } // raison et remerciement ; livraisons par compagnie (record « L'ami des villes ») ; date publique (l'oreille des villes)
   state.followUps ??= []; // fins d'histoires des événements (sim/events.js)
-  state.hullBans ??= {}; // côtes fragiles fermées aux pétroliers sans coque renforcée (sim/pollution.js)
   for (const p of state.plots || []) p.aiMissed ??= null; // raté d'une IA visée (data/aistyles.js, AI_MISS)
   for (const c of state.contracts) { c.express ??= false; c.future ??= false; c.minGen ??= 0; } // affaire en or express, contrat d'avenir
   state.market.cycle ??= 0;
@@ -57,6 +67,7 @@ function fillDefaults(state) {
     c.trustQ ??= { start: c.confidence, onTime: 0, late: 0, byClient: {} }; // rapport du trimestre
     c.trustQ.vStart ??= c.virtue; c.trustQ.vBy ??= {}; // sa vertu (départ, causes)
     c.bans ??= {};
+    c.hullBans ??= {}; // côtes fragiles fermées à ses pétroliers sans coque renforcée (sim/pollution.js)
     c.insurance ??= 'complete';
     c.brokerAlerts ??= []; // alertes du courtier (actions.addBrokerAlert)
     c.futureDone ??= []; // contrats d'avenir livrés à l'heure (bonus de confiance, sim/tech.js)

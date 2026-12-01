@@ -2,8 +2,8 @@
 // abordage, voie d'eau) coûte un nettoyage, surtout près des côtes.
 // L'assurance paie pour un navire en état de naviguer ; sinon l'armateur paie.
 // Côtes fragiles (PORTS.fragile) : une marée noire à l'approche d'un de ces ports coûte bien plus cher, en argent
-// et en vertu ; la ville ferme alors son port aux pétroliers sans coque renforcée, et le pays du port ferme les siens
-// un an à un pollueur négligent (navire inapte).
+// et en vertu ; la ville ferme alors son port aux pétroliers sans coque renforcée du pollueur (lui seul : choix du
+// propriétaire, 2026-12-01), et le pays du port ferme les siens un an à un pollueur négligent (navire inapte).
 import { GOODS } from '../data/goods.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { PORTS, FLAGS } from '../data/ports.js';
@@ -19,28 +19,32 @@ export const OPEN_SEA_FACTOR = 0.15; // déversement au large, loin des côtes
 export const COAST_FACTOR = 0.6;     // déversement près d'une côte (à l'approche ou au départ d'un port)
 export const BAN_DAYS = 365;         // pollueur négligent : le pays lui ferme ses ports
 export const FUEL_POLLUTION = 1;     // fuel lourd des soutes : aussi tenace que le brut
-// Côte fragile : nettoyage × factor, vertu −virtue (au lieu de −2 à −20 selon la facture), et la ville ferme ses
-// ports aux pétroliers sans coque renforcée pendant banDays (les navires déjà en route et les contrats signés passent).
+// Côte fragile : nettoyage × factor, vertu −virtue (au lieu de −2 à −20 selon la facture), et la ville ferme son
+// port aux pétroliers sans coque renforcée du pollueur pendant banDays (les navires déjà en route et les contrats
+// signés passent).
 export const FRAGILE = { factor: 3, virtue: 30, banDays: 365 };
 
 export const isFragile = (port) => !!PORTS[port]?.fragile;
 // Navires visés par la fermeture : citernes à pétrole ou à produits chimiques sans coque renforcée.
 export const hullBanShip = (ship) => SHIP_TYPES[ship.type].holds.some((h) => h === 'liquide' || h === 'chimique') && !hasEquip(ship, 'double_coque');
-// Fin de la fermeture d'un port aux pétroliers sans coque renforcée (0 ou date passée : aucune).
-export const hullBanUntil = (state, port) => state.hullBans?.[port] || 0;
-export const hullBanned = (state, ship, port) => hullBanUntil(state, port) > state.t && hullBanShip(ship);
-// La ville d'une côte fragile ferme son port aux pétroliers sans coque renforcée (prolongée si déjà fermé).
-export function startHullBan(state, port) {
+// Fin de la fermeture d'un port aux pétroliers sans coque renforcée d'une compagnie (company.hullBans, port → date ;
+// 0 ou date passée : aucune). Seule la compagnie fautive est visée (choix du propriétaire, 2026-12-01).
+export const hullBanUntil = (company, port) => company?.hullBans?.[port] || 0;
+export const hullBanned = (state, ship, port) => hullBanUntil(state.companies[ship.owner], port) > state.t && hullBanShip(ship);
+// La ville d'une côte fragile ferme son port aux pétroliers sans coque renforcée du pollueur (prolongée si déjà fermé).
+export function startHullBan(state, company, port) {
   const until = state.t + FRAGILE.banDays * HOURS_PER_DAY;
-  state.hullBans[port] = Math.max(hullBanUntil(state, port), until);
-  return state.hullBans[port];
+  company.hullBans[port] = Math.max(hullBanUntil(company, port), until);
+  return company.hullBans[port];
 }
 // Fin des fermetures : la nouvelle passe dans le journal.
 export function endHullBans(state) {
-  for (const [port, until] of Object.entries(state.hullBans)) {
-    if (until > state.t) continue;
-    delete state.hullBans[port];
-    news(state, `${PORTS[port].name} rouvre son port aux pétroliers sans coque renforcée.`);
+  for (const c of state.companies) {
+    for (const [port, until] of Object.entries(c.hullBans)) {
+      if (until > state.t) continue;
+      delete c.hullBans[port];
+      if (!c.bankrupt) news(state, `${PORTS[port].name} rouvre son port aux pétroliers sans coque renforcée de ${c.name}.`, { company: c.id });
+    }
   }
 }
 
@@ -94,18 +98,18 @@ export function spill(state, ship, company, pos, share, { sinking = false, coast
   const where = fragile ? `au large de ${PORTS[fragile].name}, côte fragile` : coastPort ? 'près des côtes' : 'au large';
   let ban = '', yourBan = '', untilT = 0, yoursToo = false;
   if (fragile) {
-    // La ville ferme son port aux pétroliers sans coque renforcée ; un pollueur négligent (navire inapte) perd en
-    // plus tout le pays pendant un an.
-    untilT = startHullBan(state, fragile);
+    // La ville ferme son port aux pétroliers sans coque renforcée du pollueur ; un pollueur négligent (navire inapte)
+    // perd en plus tout le pays pendant un an.
+    untilT = startHullBan(state, company, fragile);
     const until = formatDate(untilT), flag = PORTS[fragile].flag, name = PORTS[fragile].name;
     if (!c.seaworthy) (company.bans ??= {})[flag] = state.t + BAN_DAYS * HOURS_PER_DAY;
-    ban = c.seaworthy ? ` ${name} ferme son port aux pétroliers sans coque renforcée jusqu'au ${until}.`
-      : ` ${name} ferme son port aux pétroliers sans coque renforcée jusqu'au ${until}, et ${FLAGS[flag].name} interdit ses ports à ${company.name} pendant un an.`;
+    ban = c.seaworthy ? ` ${name} ferme son port aux pétroliers sans coque renforcée de ${company.name} jusqu'au ${until}.`
+      : ` ${name} ferme son port aux pétroliers sans coque renforcée de ${company.name} jusqu'au ${until}, et ${FLAGS[flag].name} interdit ses ports à ${company.name} pendant un an.`;
     // Pour l'armateur (choix du propriétaire) : sa faute, ce qu'elle lui coûte, et comment rentrer quand même.
     yoursToo = shipsOf(state, company.id).some(hullBanShip);
     const closed = yoursToo
-      ? ` ${name} ferme son port jusqu'au ${until} aux pétroliers sans coque renforcée, les vôtres compris : une coque renforcée, posée au chantier, vous le rouvre.`
-      : ` ${name} ferme son port jusqu'au ${until} aux pétroliers sans coque renforcée.`;
+      ? ` ${name} ferme son port jusqu'au ${until} à vos pétroliers sans coque renforcée : une coque renforcée, posée au chantier, vous le rouvre.`
+      : ` ${name} ferme son port jusqu'au ${until} à vos pétroliers sans coque renforcée.`;
     const country = c.seaworthy ? '' : ` Vos navires sont aussi interdits dans tous les ports du pays (${FLAGS[flag].name}) pendant un an.`;
     yourBan = `${closed}${country}`;
   }
