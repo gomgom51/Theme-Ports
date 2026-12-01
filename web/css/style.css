@@ -685,6 +685,11 @@ button.row { border-color: transparent; }
 .row.selected { border-color: var(--teal); background: #e3efee; }
 .row .move-cost { white-space: nowrap; color: var(--ink-2); }
 .row.disabled { opacity: 0.5; }
+/* Destinations (Appareiller) : une ligne chargée d'étiquettes passe à la ligne au lieu d'écraser le nom du port et la
+   distance ; les étiquettes en trop vont dessous, alignées à droite. */
+.dest-row { flex-wrap: wrap; row-gap: 4px; justify-content: flex-end; }
+.dest-row > .grow { flex: 1 0 auto; }
+.dest-row .dest-dist { white-space: nowrap; }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: middle; flex: none; }
 .rank { width: 20px; text-align: center; font-weight: 800; color: var(--teal); }
 .flag { display: inline-block; width: 21px; height: 14px; vertical-align: -2px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(28, 42, 51, 0.25); flex: none; overflow: hidden; }
