@@ -10,6 +10,7 @@ import { pointAlong } from '../sim/routing.js';
 import { flagImage } from './flags.js';
 import { EMBARGOED } from '../data/sanctions.js';
 import { portMarks, marksKey, drawUnderline, showPortTip, hidePortTip, marksBelow } from './portmarks.js';
+import { longPress } from './tooltip.js';
 import { PIRACY_ZONES } from '../sim/piracy.js';
 import { mapShipSprite, drawMapShip, mapSize, shipZoom } from './mapships.js';
 import { artKey } from './futureships.js';
@@ -283,9 +284,13 @@ export class MapView {
   // ---------- Interaction ----------
   attach() {
     const el = this.over;
-    el.addEventListener('pointerleave', hidePortTip);
+    el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hidePortTip(); });
+    // Au doigt (tablette), l'appui long sur le nom d'une ville montre ses états comme le survol à la souris ; le doigt
+    // levé n'ouvre alors pas la ville.
+    longPress(el, (e) => this.pressAt(e), hidePortTip);
     el.addEventListener('pointerdown', (e) => {
       hidePortTip();
+      this.pressed = false;
       this.glideId = (this.glideId || 0) + 1; // la main reprend : on arrête un glissement en cours
       el.setPointerCapture(e.pointerId);
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now() });
@@ -315,6 +320,7 @@ export class MapView {
       const moved = Math.hypot(e.clientX - p.x0, e.clientY - p.y0);
       const wasSingle = this.pointers.size === 1;
       this.pointers.delete(e.pointerId);
+      if (this.pressed) { this.pressed = false; return; }
       if (wasSingle && moved < 8 && performance.now() - p.t0 < 600) {
         const r = el.getBoundingClientRect();
         this.tap(e.clientX - r.left, e.clientY - r.top);
@@ -1330,6 +1336,16 @@ export class MapView {
     this.over.style.cursor = b ? 'var(--cursor-click)' : '';
     const me = this.state.companies[this.ui?.activeCompany];
     showPortTip(b ? portMarks(this.state, b.id, me) : [], e.clientX, e.clientY);
+  }
+
+  // Appui long au doigt : les états du port sous le doigt, montrés au-dessus (le doigt cache le dessous).
+  pressAt(e) {
+    if (!this.state || this.bare || this.pointers.size > 1) return false;
+    const r = this.over.getBoundingClientRect(), b = this.nameAt(e.clientX - r.left, e.clientY - r.top);
+    const kinds = b ? portMarks(this.state, b.id, this.state.companies[this.ui?.activeCompany]) : [];
+    if (!kinds.length) return false;
+    showPortTip(kinds, e.clientX, e.clientY, true);
+    this.pressed = true;
   }
 
   frame(frac, running = frac > 0) {
