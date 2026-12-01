@@ -133,7 +133,8 @@ function drawSquare(g, kind, w) {
 // gauche sur un carré plein, le mot-clé dans la couleur de l'état.
 const TEXT = { fragile: '#24703f', strike: '#8a5c08' }; // plus sombres que le trait, pour se lire sur le blanc
 let tip = null;
-export function showPortTip(kinds, clientX, clientY) {
+// above : au-dessus du point (appui long au doigt, qui cache le dessous).
+export function showPortTip(kinds, clientX, clientY, above = false) {
   if (!kinds.length) { hidePortTip(); return; }
   if (!tip) {
     tip = document.createElement('div');
@@ -156,9 +157,10 @@ export function showPortTip(kinds, clientX, clientY) {
   }));
   tip.classList.add('show');
   const { w: VW, h: VH } = viewport(), m = 8;
-  let x = toLocal(clientX) + 14, y = toLocal(clientY) + 16;
+  let x = toLocal(clientX) + 14, y = above ? toLocal(clientY) - tip.offsetHeight - 28 : toLocal(clientY) + 16;
   if (x + tip.offsetWidth > VW - m) x = toLocal(clientX) - tip.offsetWidth - 10;
-  if (y + tip.offsetHeight > VH - m) y = toLocal(clientY) - tip.offsetHeight - 10;
+  if (above && y < m) y = toLocal(clientY) + 28;
+  else if (y + tip.offsetHeight > VH - m) y = toLocal(clientY) - tip.offsetHeight - 10;
   tip.style.left = `${Math.round(Math.max(m, x))}px`;
   tip.style.top = `${Math.round(Math.max(m, y))}px`;
 }

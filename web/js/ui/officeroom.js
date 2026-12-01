@@ -115,6 +115,9 @@ export function officeRoom(o, plate, juke) {
     }, TAGS[p.kind])));
     const layer = top.querySelector('.office-honours'), card = h('div.office-honour-pop', { 'aria-hidden': 'true' });
     const hide = () => card.classList.remove('on');
+    // Au doigt (tablette), le survol finit dès le doigt levé : le toucher donne le focus, qui montre la carte
+    // jusqu'au toucher suivant ailleurs.
+    const mouseOnly = (fn) => (e) => { if (e.pointerType === 'mouse') fn(); };
     layer.replaceChildren(...a.spots.map((p) => {
       const r = { x: g.left + p.x * g.k, y: p.y * g.k, w: p.w * g.k, h: p.h * g.k };
       const show = () => {
@@ -123,7 +126,7 @@ export function officeRoom(o, plate, juke) {
         card.className = `office-honour-pop ${p.kind} on`; card.replaceChildren(...kids);
         placeCard(card, layer, r);
       };
-      return h(`span.office-honour.${p.kind}`, { tabindex: 0, style: { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` }, onpointerenter: show, onpointerleave: hide, onfocus: show, onblur: hide });
+      return h(`span.office-honour.${p.kind}`, { tabindex: 0, style: { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` }, onpointerenter: mouseOnly(show), onpointerleave: mouseOnly(hide), onfocus: show, onblur: hide });
     }), card);
     if (a.juke) {
       Object.assign(spot.style, { left: `${g.left + a.juke.x * g.k}px`, top: `${a.juke.y * g.k}px`, width: `${a.juke.w * g.k}px`, height: `${a.juke.h * g.k}px`, display: '' });
