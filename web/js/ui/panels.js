@@ -1,6 +1,6 @@
 // Panneaux : flotte, port, courtier, bureau, marchés, journal, aide.
 import { homeBonusBox } from './homebonus.js';
-import { HOME, homeKind, embargoedPort, setLender } from '../sim/home.js';
+import { HOME, homeKind, embargoedPort, setLender, electricLead } from '../sim/home.js';
 import { SHADOW_LENDER, firstSurveyDue } from '../sim/core.js';
 import { BLACKLIST } from '../sim/shadow.js';
 import { surveyEstimate, refitDue } from '../sim/survey.js';
@@ -414,11 +414,14 @@ function newTab(app) {
     title: info.home ? `Chantier national : livré plus tôt, ${Math.round(HOME.yardWarranty / 365)} ans de garantie.` : null,
   }, info.home ? `🏗 ${portName(y)} · ${info.days + optsDays(opts)} j` : `${portName(y)} · ${info.days + optsDays(opts)} j`))));
   if (yards[yard].home) box.append(h('p.hint', `🏗 Chantier national : construit chez vous, ${Math.round(HOME.yardWarranty / 365)} ans de garantie au lieu d'un.`));
+  const lead = electricLead(company); // ville verte : l'électrique en avance (sim/home.js)
+  if (lead) box.append(h('p.hint', `🌿 Ville verte : vos chantiers ont ${lead} ans d'avance sur l'électrique (dès ${ELECTRIC.from - lead}, les gros navires dès ${ELECTRIC.bigFrom - lead}, batterie d'avance d'autant).`));
   box.append(buildOptionsEl(app));
   for (const [id, T] of Object.entries(SHIP_TYPES)) {
     if (T.vintage) continue; // plus construit
     // Les options que ce modèle a cette année (pas encore d'électrique pour les gros navires : dit sur la carte).
-    const o = act.buildOpts(state, id, opts), noElec = opts.includes('electrique') && !o.includes('electrique');
+    const o = act.buildOpts(state, id, opts, lead), noElec = opts.includes('electrique') && !o.includes('electrique');
+    const model = { type: id, gen, opts: o, elecAhead: o.includes('electrique') ? lead : 0 }; // le navire tel qu'il serait livré
     const { price, aid, days } = act.newBuildQuote(state, company, id, yard, o);
     const look = { typeId: id, condition: 100, age: 0, name: '', color: company.color, logo: company.logo, laden: true, seed: id, gen, buildOpts: o };
     const p = purchase(app, price, true);
@@ -428,7 +431,7 @@ function newTab(app) {
       const nameIn = p.ok ? h('input.input.order-name', { type: 'text', maxlength: 24, placeholder: 'Nom du navire (facultatif)', 'aria-label': 'Nom du navire (facultatif)', autocomplete: 'off' }) : null;
       // Les options choisies, une étiquette chacune (traduites une à une).
       const what = o.length ? h('div.order-opts', [h('span.muted.small', 'Options :'), ...o.map((x) => h('span.tag', `${BUILD_OPTIONS[x].icon} ${optionName(x)}`))]) : null;
-      const v = await inspectShip({ ...look, compare: compareSets(app, id, false), subtitle: `Neuf, génération ${gen}, aux couleurs de ${company.name} : ${money(price)} payés à la commande, livraison à ${portName(yard)} dans ${days} jours.${aid ? ` L'aide de l'État (${money(aid)}) se rembourse en partie si vous le revendez avant ${eco.NEWBUILD_AID.years} ans.` : ''}`, ship: { type: id, gen, opts: o }, extra: h('div.order-extra', [what, p.why?.cloneNode(true), nameIn]), buy: p.ok ? { label: p.dialogLabel } : null });
+      const v = await inspectShip({ ...look, compare: compareSets(app, id, false), subtitle: `Neuf, génération ${gen}, aux couleurs de ${company.name} : ${money(price)} payés à la commande, livraison à ${portName(yard)} dans ${days} jours.${aid ? ` L'aide de l'État (${money(aid)}) se rembourse en partie si vous le revendez avant ${eco.NEWBUILD_AID.years} ans.` : ''}`, ship: model, extra: h('div.order-extra', [what, p.why?.cloneNode(true), nameIn]), buy: p.ok ? { label: p.dialogLabel } : null });
       if (v === 'buy') app.act(() => act.orderNewShip(state, company.id, id, yard, nameIn?.value, { loan: p.loan, opts: o }), { sound: 'pay' });
     };
     box.append(h('div.card.with-art', { class: p.ok ? '' : 'disabled' }, [
@@ -436,8 +439,8 @@ function newTab(app) {
       h('div.card-main', [
         h('div.card-title', [T.name, h('span.tag', T.category)]),
         h('div.card-sub', T.blurb),
-        h('div.card-sub.muted', typeSpecs(T, { type: id, gen, opts: o })),
-        noElec ? h('div.card-sub.warn-text', `Pas de version électrique avant ${ELECTRIC.bigFrom} pour ce modèle.`) : null,
+        h('div.card-sub.muted', typeSpecs(T, model)),
+        noElec ? h('div.card-sub.warn-text', `Pas de version électrique avant ${ELECTRIC.bigFrom - lead} pour ce modèle.`) : null,
         p.why,
       ]),
       h('div.card-side', [

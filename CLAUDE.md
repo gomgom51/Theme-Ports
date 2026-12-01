@@ -204,7 +204,8 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   carried on `cargo.grade`), la Mafia (papers rewritten at home never traced; always « la Mafia », never « le milieu »),
   seafaring nation (crews learn faster; chip icon 👨 = the old captain face), tender insider (tenders seen days before
   the public date `t.pub`), national yard (`yardsFor`: order at home, sooner, two-year warranty; Gdańsk) and green city
-  (useful goods from or to home earn more virtue). Hamburg is a tender insider. The weakest ports on paper get the big
+  (useful goods from or to home earn more virtue; electric ships two years ahead, option and battery, owner's pick
+  2026-12-01: `HOME.greenElectric`, `electricLead`). Hamburg is a tender insider. The weakest ports on paper get the big
   version (`HOME.big`, `perkVal`). Knobs: `HOME` in `home.js`.
   Owner's rules (round 2): a company based in a financial hub that buys a company based in an embargoed country pays a
   fine (half the price, at least 5 M$, `HOME.embargoFine*`) and is expelled: its head office moves to the bought

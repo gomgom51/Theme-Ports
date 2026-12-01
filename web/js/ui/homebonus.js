@@ -4,7 +4,7 @@ import { HOME, homeKind, takeoverDiscount, START_PORT, embargoedPort, perkVal } 
 import { SHADOW_LENDER } from '../sim/core.js';
 import { PAPERS } from '../sim/shady.js';
 import { YARDS } from '../sim/actions.js';
-import { WARRANTY_DAYS } from '../data/tech.js';
+import { WARRANTY_DAYS, ELECTRIC } from '../data/tech.js';
 import { PORTS } from '../data/ports.js';
 import { GOODS } from '../data/goods.js';
 
@@ -16,7 +16,7 @@ const PERK_TAG = {
   marins: () => h('span.tag.home-tag.pk-sea', { title: 'Nation de marins : vos équipages apprennent plus vite' }, '👨 nation de marins'),
   oreille: () => h('span.tag.home-tag.pk-tender', { title: 'L\'oreille des villes : les appels d\'offres, quelques jours avant les concurrents' }, '📣 l\'oreille des villes'),
   chantier: () => h('span.tag.home-tag.pk-yard', { title: 'Chantier national : commander chez soi, livré plus tôt, deux ans de garantie' }, '🏗 chantier national'),
-  verte: () => h('span.tag.home-tag.pk-green', { title: 'Ville verte : les marchandises utiles rapportent plus de vertu' }, '🌿 ville verte'),
+  verte: () => h('span.tag.home-tag.pk-green', { title: `Ville verte : les marchandises utiles rapportent plus de vertu, et l'électrique arrive ${HOME.greenElectric} ans plus tôt` }, '🌿 ville verte'),
 };
 
 export function homeTag(port) {
@@ -118,9 +118,11 @@ function perkBox(port, k) {
     ])]);
   }
   if (k === 'verte') {
-    return card('pk-green', '🌿 Ville verte : vers « La plus respectée »', [
-      h('div.card-sub', `Les marchandises utiles (céréales, café et cacao, fruits et viandes, bois, vaccins) livrées depuis ou vers chez vous rapportent ${perkVal(HOME.greenVirtue, port)} fois plus de vertu.`),
-    ]);
+    const lead = HOME.greenElectric;
+    return card('pk-green', '🌿 Ville verte : vers « La plus respectée »', [h('ul.home-list', [
+      h('li', `Les marchandises utiles (céréales, café et cacao, fruits et viandes, bois, vaccins) livrées depuis ou vers chez vous rapportent ${perkVal(HOME.greenVirtue, port)} fois plus de vertu.`),
+      h('li', `Navires électriques ${lead} ans avant les autres : dès ${ELECTRIC.from - lead}, les gros dès ${ELECTRIC.bigFrom - lead}, avec une batterie d'avance d'autant.`),
+    ])]);
   }
   return null;
 }

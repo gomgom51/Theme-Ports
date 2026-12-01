@@ -1,6 +1,6 @@
 // Actions des joueurs (et de l'IA). Chaque action renvoie { ok: true, ... }
 // ou { ok: false, msg } avec un message lisible par le joueur.
-import { HOME, winterKit, familyBlocked, familyDiscount, gradeBonus, nationalYard, perkVal, winterPayK } from './home.js';
+import { HOME, winterKit, familyBlocked, familyDiscount, gradeBonus, nationalYard, perkVal, winterPayK, electricLead } from './home.js';
 import { PORTS, FLAGS } from '../data/ports.js';
 import { SHIP_TYPES, CREW_LEVELS, SURVEY } from '../data/ships.js';
 import { GOODS, OIL_GOODS } from '../data/goods.js';
@@ -715,10 +715,11 @@ export function removeBrokerAlert(state, companyId, index) {
 // partie si le navire est revendu avant eco.NEWBUILD_AID.years ans).
 // La génération de l'année (sim/tech.js) et les options de construction s'ajoutent au prix ; la classe glace se
 // paie à part (moitié du prix de l'équipement), les autres options en part du prix.
-// Options proposées pour ce modèle cette année (l'électrique : dès 2032, les gros navires dès 2035).
-export const buildOpts = (state, typeId, opts = []) => [...new Set(opts)].filter((id) => BUILD_OPTIONS[id] && optionOpen(id, typeId, genNow(state)));
+// Options proposées pour ce modèle cette année (l'électrique : dès 2032, les gros navires dès 2035 ; lead années plus
+// tôt pour une ville verte, sim/home.js electricLead).
+export const buildOpts = (state, typeId, opts = [], lead = 0) => [...new Set(opts)].filter((id) => BUILD_OPTIONS[id] && optionOpen(id, typeId, genNow(state), lead));
 export function newBuildQuote(state, company, typeId, yard, opts = []) {
-  opts = buildOpts(state, typeId, opts);
+  opts = buildOpts(state, typeId, opts, electricLead(company));
   const Y = yardsFor(company)[yard];
   const base = eco.newShipPrice(state, typeId) * Y.factor * genPriceK(genNow(state));
   const gross = base * (1 + optsShare(opts)) + (opts.includes('glace') ? iceOptPrice(typeId) : 0);
@@ -730,13 +731,13 @@ export const newBuildPrice = (state, company, typeId, yard, opts = []) => newBui
 export function orderNewShip(state, companyId, typeId, yard, name, { loan = false, opts = [] } = {}) {
   const company = state.companies[companyId];
   if (!yardsFor(company)[yard]) return fail('Chantier inconnu.');
-  opts = buildOpts(state, typeId, opts);
+  opts = buildOpts(state, typeId, opts, electricLead(company));
   const { price, aid, days, yardK, warranty } = newBuildQuote(state, company, typeId, yard, opts);
   if (loan) { const b = borrowFor(state, companyId, price); if (!b.ok) return b; }
   if (price > company.cash) return fail(`Il faut ${money(price)} pour cette commande.`);
   company.cash -= price;
   const due = state.t + days * HOURS_PER_DAY;
-  state.orders.push({ id: state.nextId++, owner: companyId, type: typeId, yard, yardK, warranty, start: state.t, due, paid: price, aid, gen: genNow(state), opts, name: String(name || '').trim().slice(0, 24) || null });
+  state.orders.push({ id: state.nextId++, owner: companyId, type: typeId, yard, yardK, warranty, start: state.t, due, paid: price, aid, gen: genNow(state), opts, elecAhead: opts.includes('electrique') ? electricLead(company) : 0, name: String(name || '').trim().slice(0, 24) || null });
   news(state, `${company.name} commande un ${SHIP_TYPES[typeId].name.toLowerCase()} neuf à ${portName(yard)} (livraison le ${formatDate(due)}).`, { company: companyId, kind: 'fleet' });
   return { ok: true, due, price };
 }

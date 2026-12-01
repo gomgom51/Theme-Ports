@@ -719,6 +719,7 @@ function deliverOrder(state, rng, order, notes) {
   // Course technologique (sim/tech.js) : la génération de l'année de la commande, les options, un an de garantie.
   ship.gen = order.gen || 0;
   ship.opts = [...(order.opts || [])];
+  ship.elecAhead = order.elecAhead; // ville verte : batterie en avance (sim/home.js electricLead)
   ship.warrantyUntil = state.t + (order.warranty || WARRANTY_DAYS) * D; // chantier national : deux ans
   ship.equipment ??= [];
   if (ship.opts.includes('glace') && !ship.equipment.includes('glace')) ship.equipment.push('glace');
