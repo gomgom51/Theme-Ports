@@ -60,7 +60,12 @@ A company's shares are 10 slices (`SLICES`). A buyer buys one slice at a time (`
 (`everyDays`), paid from **net cash** (cash − debt − cargo loans), never borrowed. Half of each payment goes into the
 target's cash (`inject`), half to the holders who sell (leaves the economy). The stake lives on the target:
 `company.stake = { by, n, paid, since, last, asked }`; only one buyer per target at a time (`stakeOf`). A stake counts
-in the buyer's net worth at what it cost (`stakesHeld` in `core.js`) while the target is alive.
+in the buyer's net worth at what it cost (`stakesHeld` in `core.js`) while the target is alive. Slices can't be
+resold: if the target goes bankrupt before control, they are lost (said on the slice dialog and under the rival card's
+tiles, and a note when it happens). If the buyer or the target lands on the blacklist, `stakeOf` stops counting the
+stake at once (so nobody stays locked out by "one buyer at a time") and `takeoverDaily` hands it back to the market,
+refunding the buyer what it paid (owner's choice pending 2026-12-01, refund recommended; notes to both sides, news;
+said in the dark-job warning before the blacklist line).
 
 Conditions (`canBuySlice`, reason shown on the rival card): target not blacklisted (its shares are under sanctions:
 it can only be ruined; this replaced dismantling at 2× net worth); buyer not blacklisted; buyer level ≥ target level;
@@ -73,14 +78,18 @@ everything its slices cost, see [03](03-home-ports.md), shown from the first sli
   orders, contracts, payments, receivables, shipper loyalties (best of both), ports served, lender track records;
   trust/virtue blend toward the target weighted by fleet value (50 %); public infamy inherited (weighted), never the
   target's secret file. Plots involving the target end; stakes the target held elsewhere go back to the holders.
-  Target eliminated (buyer credited as "fossoyeur"); `absorbed.price` = what the slices cost.
+  Target eliminated (buyer credited as "fossoyeur"); `absorbed.price` = what the slices cost. Bought out is not
+  bankrupt on screen: « rachetée » in the map-corner standings and the rankings, and the end screen of a bought human
+  company says who bought it (`checkEnd` in `game.js`).
 - The target hears of every slice (note `stake`, news for everyone). It can **buy a slice back** at today's price,
   paid from net cash, the money going to the buyer (`canBuyBack`, `buyBack`), or **ask for six months** (`askReprieve`,
   once per slice bought against it; odds `clamp(0.3 + trust × 0.006 − 0.25 × previous reprieves, 0.05, 0.95)`): no
   slice until then, the stake stays.
-- Humans are warned whenever a rival can afford the slices still needed for control (`couldControl`,
-  `takeoverDaily`, important notifications), with how to protect themselves (higher trust: price and loyal holders;
-  higher level; faster-growing net worth).
+- Humans are warned when a rival can afford the slices still needed for control (`couldControl`, `takeoverDaily`):
+  at most once a year per rival (`riskWarnDays`, `company.riskWarned` = last warning per rival), never about the rival
+  already buying their shares (the pink box says it), with how to protect themselves (higher trust: price and loyal
+  holders; a higher level, only while that rival is below the top level; faster-growing net worth). The important
+  notifications list every rival who can afford it, every day.
 - First slice ever bought against a human company: the scene `hostile` (`ui/scenes-honours.js`, owner's pick B):
   at night in the victim's own office (`officeShot`, fine pixels, darkened), a share certificate with the buyer's
   seal (`shareCertificate` in `ui/logos.js`, no text) slams onto the desk while the buyer, smooth, walks out with a
@@ -90,7 +99,8 @@ everything its slices cost, see [03](03-home-ports.md), shown from the first sli
   cross the blacklist line, the buyer's own secret file included).
 
 Interface (owner's pick 2026-12-01, "B logo tiles"): Victoire → Concurrents. Each rival card has a share box: one line
-in words (who holds what, free, loyal 🔒), ten tiles (the buyer's slices carry its medallion and its colour as the
+in words (who holds what, free, loyal 🔒; loyal shown as the whole slices they block, so the line adds up to 100 %, the
+exact share on hover), ten tiles (the buyer's slices carry its medallion and its colour as the
 border, free tiles outlined, loyal tiles greyed with 🔒), an ink line after the 6th tile labelled « contrôle : 6
 tranches », then the next slice's price (and the date it becomes possible) with « Acheter une tranche · prix ». When a
 rival holds your shares, a pink box (`.bid-banner` look) tops the tab with the same tiles and the two answers

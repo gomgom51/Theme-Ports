@@ -11,7 +11,7 @@ import { netWorth, news, shipsOf, levelOf } from './core.js';
 import { OFFICE_TIERS, officeTier } from '../data/offices.js';
 import { hon, deedCount, recordsHeld, RECORD_IDS, DARK_COUNTRIES } from './honours.js';
 import { EMBARGOED } from '../data/sanctions.js';
-import { canBuySlice, controlCost, netCash } from './takeover.js';
+import { canBuySlice, controlCost, netCash, freeSlices, TAKEOVER } from './takeover.js';
 import { num1 } from './format.js';
 
 const D = HOURS_PER_DAY;
@@ -55,7 +55,8 @@ export function victoryProgress(state, company, kind) {
       // pourrait déjà payer comptant ; rien si on ne peut pas acheter ses parts (niveau, liste noire, fidèles, un autre
       // acheteur). 75 % : la moitié de ce qui manque ; 90 % : les quatre cinquièmes.
       const last = standing[0], chk = canBuySlice(state, company.id, last.id, { month: false });
-      const can = chk.ok || !!chk.short || chk.next != null, need = can ? controlCost(state, last, company) + (chk.embargo?.fine || 0) : 0;
+      // (six mois accordés par ses actionnaires : la course n'est que suspendue, la barre ne retombe pas)
+      const can = chk.ok || !!chk.short || chk.next != null || (!!chk.reprieve && freeSlices(last) >= TAKEOVER.control), need = can ? controlCost(state, last, company) + (chk.embargo?.fine || 0) : 0;
       const a = can ? Math.max(0, Math.min(1, netCash(state, company) / Math.max(1, need))) : 0;
       // (plafonné à 99 % : la victoire elle-même exige le contrôle, ou sa faillite)
       parts = [part('Dernier concurrent', Math.min(0.99, 0.5 + 0.5 * a), can ? `${last.name} : ${Math.round(a * 100)} % des tranches qui manquent pour le contrôle, en trésorerie nette` : `${last.name} : ses parts sont hors d'atteinte (${chk.why})`)];
@@ -79,7 +80,8 @@ export function victoryProgress(state, company, kind) {
     const done = DARK_COUNTRIES.filter((f) => H.darkFrom[f]);
     parts = [
       part('Sur la liste noire', years / VICTORY.shadowYears, company.blacklisted ? `${num1(years)} / ${VICTORY.shadowYears} ans` : 'pas encore'),
-      part('Navires', ships / VICTORY.shadowShips, `${ships} / ${VICTORY.shadowShips}`),
+      // la flotte ne compte qu'une fois sur la liste noire (une grosse flotte honnête n'est pas une flotte fantôme)
+      company.blacklisted ? part('Navires', ships / VICTORY.shadowShips, `${ships} / ${VICTORY.shadowShips}`) : part('Navires', 0, `${ships} / ${VICTORY.shadowShips}, comptés une fois sur la liste noire`),
       part('Pays sous embargo', done.length / DARK_COUNTRIES.length, [`${done.length} / ${DARK_COUNTRIES.length}`, ...(done.length < DARK_COUNTRIES.length // pays un à un (traduits chacun à l'écran)
         ? [' ', '(reste :', ' ', ...DARK_COUNTRIES.filter((f) => !H.darkFrom[f]).flatMap((f, i) => [i ? ', ' : null, EMBARGOED[f].name]), ')'] : [])]),
     ];

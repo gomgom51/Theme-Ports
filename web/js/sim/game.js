@@ -106,7 +106,7 @@ export function newGame(opts, ctx) {
       id: i, name: c.name, captain: c.captain || '', color: c.color || COMPANY_COLORS[i], logo: c.logo || COMPANY_LOGOS[i], human: !!c.human,
       homePort: c.homePort, flag, cash: diff.cash, debt: 0,
       reputation: Math.round(FLAGS[flag].rating * 0.5 + 25), confidence: Math.round(FLAGS[flag].rating * 0.5 + 25), virtue: Math.round(FLAGS[flag].rating * 0.5 + 25),
-      portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, lowCashDays: 0, brokerAlerts: [], futureDone: [], hullBans: {}, stake: null, hostileSeen: false,
+      portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, lowCashDays: 0, brokerAlerts: [], futureDone: [], hullBans: {}, stake: null, hostileSeen: false, riskWarned: {},
       rel: { d: 0, s: 0 }, secretInfamy: 0, trustQ: { start: Math.round(FLAGS[flag].rating * 0.5 + 25), vStart: Math.round(FLAGS[flag].rating * 0.5 + 25), onTime: 0, late: 0, byClient: {}, vBy: {} },
       month: emptyBook(), lastMonth: emptyBook(), total: emptyBook(), history: [],
       // Certaines compagnies de l'ordinateur sont « audacieuses » : elles prennent des colis discrets (selon leur style).
@@ -874,7 +874,14 @@ function checkEnd(state, notes) {
   const years = state.settings.duration;
   let reason = null;
   if (years && state.t >= years * 365 * D) reason = `Fin de la partie : ${years} ans se sont écoulés.`;
-  else if (humans.length && humans.every((c) => c.bankrupt)) reason = 'Toutes les compagnies des joueurs ont fait faillite.';
+  else if (humans.length && humans.every((c) => c.bankrupt)) {
+    // Rachetée n'est pas ruinée : l'écran de fin dit ce qui s'est passé.
+    const bought = humans.filter((c) => c.absorbed);
+    if (humans.length === 1 && bought.length) reason = `${humans[0].name} a été rachetée par ${state.companies[humans[0].absorbed.by]?.name || '?'}.`;
+    else if (bought.length === humans.length) reason = 'Toutes les compagnies des joueurs ont été rachetées.';
+    else if (bought.length) reason = 'Toutes les compagnies des joueurs ont fait faillite ou ont été rachetées.';
+    else reason = 'Toutes les compagnies des joueurs ont fait faillite.';
+  }
   if (reason) {
     state.over = { reason, t: state.t };
     recordHistory(state);
