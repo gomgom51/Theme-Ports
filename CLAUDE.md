@@ -358,6 +358,9 @@ work, not a failure: `tests/sim.test.mjs` prints the two apart; seeds 1 and 2 lo
   Title card, intro and credits draw the plaque with `brandTitle` (`data-no-tr`). Icons and the logo-only Steam assets are
   made by `node tools/brand/render.mjs` (Playwright, not in CI) into `web/icon.svg`, `web/icons/` and `store/`
   (`store/README.md` says which file goes in which Steamworks slot). Ask the owner for direction before drawing new art.
+- Text font (owner's pick 2026-12-01): Saira (`web/fonts/`, OFL, variable 100–900, latin and latin-ext) for all plain
+  text, numbers, buttons, tabs and the map's port and country names: `--sans` in `style.css`, `SANS` in `map.js`, credited in
+  `credits.js`. Titles and names stay in Stardos Stencil. A new font stack or canvas `font` uses these, never `system-ui` alone.
 - End credits (`web/js/ui/credits.js`): film-style roll on `musique/generique.mp3`, every game animation fading in
   and out around it (captions use the player's own figures), after the victory screen and from the title screen.
   `AUTHOR` holds the name shown for the author; add a scene to `NOT_ALONE` if it cannot draw without game data.

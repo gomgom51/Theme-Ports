@@ -19,6 +19,9 @@ import { nightShown, drawNight, nightStale, drawWaves, nightRoutes } from './map
 import { iceSheet, drawIce } from './mapice.js';
 import { drawStyledGround, mapStyle, SEA_INK } from './mapstyle.js';
 
+// Texte de la carte (noms de ports et de pays, badges) : Saira, la police du texte du jeu (--sans dans style.css).
+const SANS = 'PdaIcons, Saira, system-ui, sans-serif';
+
 // Étiquettes des ports voisins qui se chevaucheraient : côté du point et décalage vertical (px).
 // Animations d'ambiance (pavillons pirates) : figées si le joueur a demandé moins de mouvement.
 
@@ -154,8 +157,9 @@ export class MapView {
     this.shipZ = 1; // taille des navires selon le zoom (shipZoom), mise à jour à chaque image
     this.shiftX = 0; // décalage de la copie du monde en cours de dessin (eachCopy), en px d'écran
     this.dirty = true;
-    // Icônes (police PdaIcons, limitée aux émojis du jeu) : redessiner quand elle est chargée.
+    // Icônes (police PdaIcons, limitée aux émojis du jeu) et texte (Saira) : redessiner quand elles sont chargées.
     document.fonts?.load('16px PdaIcons', '⚓☠').then(() => { this.dirty = true; }, () => {});
+    document.fonts?.load('700 16px Saira', 'Aa').then(() => { this.dirty = true; }, () => {});
     // Taille de l'interface changée (écran, menu ☰) : navires et noms de ports suivent.
     window.addEventListener('uiscale', () => { this.dirty = true; });
     this.pointers = new Map();
@@ -631,7 +635,7 @@ export class MapView {
     if (night) drawNight(this, g);
 
     // Noms des pays (les grands d'abord visibles, les petits en zoomant) ; liserés clairs la nuit.
-    g.font = `700 ${T(9.5)}px PdaIcons, system-ui, sans-serif`;
+    g.font = `700 ${T(9.5)}px ${SANS}`;
     g.fillStyle = C.country;
     g.textAlign = 'center';
     g.lineJoin = 'round';
@@ -688,7 +692,7 @@ export class MapView {
     const placed = dots.map((d) => ({ x1: d.x - d.r - 1, x2: d.x + d.r + 1, y1: d.y - d.r - 1, y2: d.y + d.r + 1, id: d.id }));
     const free = (b, id) => !placed.some((o) => o.id !== id && b.x1 < o.x2 && b.x2 > o.x1 && b.y1 < o.y2 && b.y2 > o.y1);
     const gap = Math.round(4 * k);
-    const cityFont = (size) => { const px = Math.round(fs * CITY_BY_SIZE.k[size]); return [px, `${CITY_BY_SIZE.weight[size]} ${px}px PdaIcons, system-ui, sans-serif`]; };
+    const cityFont = (size) => { const px = Math.round(fs * CITY_BY_SIZE.k[size]); return [px, `${CITY_BY_SIZE.weight[size]} ${px}px ${SANS}`]; };
     const me = this.state?.companies?.[this.ui?.activeCompany];
     for (const d of dots) d.marks = this.state ? portMarks(this.state, d.id, me) : [];
     const order = dots.filter((d) => d.hl || d.marks.length || d.P.size >= 5 || scale > (d.P.size >= 4 ? 3 : 4.2))
@@ -844,7 +848,7 @@ export class MapView {
         const [x, y] = this.toScreen(z.lon, z.lat);
         this.pirateBadge(g, x, y, bs, flagT && flagT + zi * 1.7);
         if (scale > 4) {
-          g.font = `700 ${T(12)}px PdaIcons, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.font = `700 ${T(12)}px ${SANS}`; g.textAlign = 'center'; g.textBaseline = 'middle';
           g.lineWidth = 3.5; g.strokeStyle = 'rgba(244,239,227,0.9)'; g.strokeText(tr(z.name), x, y + 17 * bs + 4);
           g.fillStyle = 'rgba(150,32,26,0.98)'; g.fillText(tr(z.name), x, y + 17 * bs + 4);
         }
@@ -1194,7 +1198,7 @@ export class MapView {
     else if (S.icon === 'wrench') { g.lineWidth = 1.9; g.beginPath(); g.moveTo(-2.8, 2.8); g.lineTo(1, -1); g.stroke(); g.lineWidth = 1.4; g.beginPath(); g.arc(2, -2, 1.9, Math.PI * 0.95, Math.PI * 2.55); g.stroke(); }
     else if (S.icon === 'gear') { g.lineWidth = 1.3; g.beginPath(); g.arc(0, 0, 2, 0, Math.PI * 2); g.stroke(); for (let a = 0; a < 6; a++) { const c = Math.cos(a * Math.PI / 3), s = Math.sin(a * Math.PI / 3); g.beginPath(); g.moveTo(c * 2.4, s * 2.4); g.lineTo(c * 3.7, s * 3.7); g.stroke(); } }
     else if (S.icon === 'cycle') { g.beginPath(); g.arc(0, 0, 2.8, Math.PI * 0.2, Math.PI * 1.75); g.stroke(); g.beginPath(); g.moveTo(2.8, -2.6); g.lineTo(2.2, 0.2); g.lineTo(-0.3, -1.2); g.stroke(); }
-    else if (S.icon === 'zzz') { g.font = '800 8px PdaIcons, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('z', 0, 0.5); }
+    else if (S.icon === 'zzz') { g.font = `800 8px ${SANS}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('z', 0, 0.5); }
     g.restore();
   }
 
@@ -1309,7 +1313,7 @@ export class MapView {
   badge(g, x, y, text, color, size = 11) {
     text = tr(text);
     size = Math.round(size * mapSize().ui * 2) / 2;
-    g.font = `700 ${size}px PdaIcons, system-ui, sans-serif`;
+    g.font = `700 ${size}px ${SANS}`;
     const w = g.measureText(text).width + 8;
     g.fillStyle = 'rgba(251,248,241,0.92)';
     g.strokeStyle = color; g.lineWidth = 1.5;
