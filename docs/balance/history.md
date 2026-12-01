@@ -105,3 +105,8 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   years; seven shadow rivals pass 7 years with too few ships. Strategies (16 markets, tanker at-fault bans in): cargos
   6, bulk 7, liners 2, tankers 1 (median ×3.2, below ×1 in 6 markets, as on v0.022): the at-fault fix did not rescue
   tanker companies.
+- Lower legend records (2026-12-01, owner's pick after the trace: Le coup de l'année 15 M$, Tout ce qui flotte 13 goods,
+  La flotte complète 6 families; victories only, full suite, `reports/2026-12-01-legend-records/`). Victories: 14 of 16
+  won (before 12), median 9.8 years (11.6), 8 before year 10 (3); legend 8 (always the builder, at 6.0, 7.6, 7.8, 8.5,
+  8.7, 8.9, 11.9 and 12.1 years), shadow 3, reputation 2, domination 1. Timing on target, but legend now wins half the
+  games and sometimes before year 8. The snapshot estimate (about 5 by year 10, 7 by year 12) ran about one game low.
