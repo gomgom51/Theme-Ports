@@ -71,6 +71,7 @@ function fillDefaults(state) {
     c.insurance ??= 'complete';
     c.brokerAlerts ??= []; // alertes du courtier (actions.addBrokerAlert)
     c.futureDone ??= []; // contrats d'avenir livrés à l'heure (bonus de confiance, sim/tech.js)
+    c.lastBuyout ??= null; c.sizeWarned ??= []; c.hostileSeen ??= false; // rachats : un par an, concurrents déjà signalés à l'approche de la taille requise, scène de l'offre déjà vue (sim/takeover.js)
     c.secretInfamy ??= 0; // dossier secret des affaires noires (sim/shadow.js) ; l'infamie déjà là reste publique
     if (c.hon) { c.hon.cities ??= 0; c.hon.bestTrip ??= 0; c.hon.iceTrips ??= 0; } // records « L'ami des villes », « Le coup de l'année », « Le brise-glace »
     if (c.ai && !c.ai.leaning) c.ai.leaning = AI_LEANINGS[c.id % AI_LEANINGS.length];
