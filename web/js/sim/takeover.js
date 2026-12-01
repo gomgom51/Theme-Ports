@@ -172,7 +172,9 @@ export function makeBid(state, buyerId, targetId, notes = null) {
   const bid = { id: state.nextId++, by: buyerId, target: targetId, price: chk.price, t: state.t, until: state.t + TAKEOVER.bidDays * D, status: 'pending', asked: false };
   (state.bids ??= []).push(bid);
   news(state, `${buyer.name} fait une offre de rachat sur ${target.name} : ${money(chk.price)}.`, { company: buyer.id, kind: 'event' });
-  (notes || (state.queuedNotes ??= [])).push({ kind: 'bid', company: targetId, bidId: bid.id, text: `${buyer.name} propose ${money(chk.price)} à vos actionnaires pour racheter votre compagnie. Sans réaction, la vente se fera dans ${TAKEOVER.bidDays} jours si l'offre tient toujours.` });
+  const first = !target.hostileSeen; // la première offre de la partie : la scène du bureau (ui)
+  target.hostileSeen = true;
+  (notes || (state.queuedNotes ??= [])).push({ kind: 'bid', company: targetId, bidId: bid.id, by: buyerId, first, text: `${buyer.name} propose ${money(chk.price)} à vos actionnaires pour racheter votre compagnie. Sans réaction, la vente se fera dans ${TAKEOVER.bidDays} jours si l'offre tient toujours.` });
   return { ok: true, bid };
 }
 

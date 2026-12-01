@@ -11,7 +11,7 @@ import { isStrict, inspectionThreshold, SEAWORTHY, certRisk } from '../sim/incid
 import { surveyStage, surveyEstimate, refitDue } from '../sim/survey.js';
 import * as eco from '../sim/economy.js';
 import * as act from '../sim/actions.js';
-import { h, money, pct, date } from './dom.js';
+import { h, money, pct, date, dec } from './dom.js';
 import { FLAGS } from '../data/ports.js';
 import { isPolluting, hullBanShip, hullBanUntil } from '../sim/pollution.js';
 import { sanctionRisk, detectionChance, papersRisk } from '../sim/shady.js';
@@ -20,7 +20,7 @@ import { openCase } from './shady.js';
 import { openRansom } from './piracy.js';
 import { plotAlerts, heldDialog, jettisonDialog } from './plots.js';
 import { counterDialog, bidDialog } from './rivals.js';
-import { pendingBid, canTakeover, takeoverPrice } from '../sim/takeover.js';
+import { pendingBid, canTakeover, takeoverPrice, mayBuy, sizeRatio, outOfTakeovers, TAKEOVER } from '../sim/takeover.js';
 import { BLACKLIST } from '../sim/shadow.js';
 import { pointsFree as crewPoints } from '../sim/crew.js';
 import { isSeasonal, iceRisk, iceForecast, forecastText, escortFee, ICE } from '../sim/ice.js';
@@ -205,9 +205,13 @@ export function computeAlerts(state, ctx, companyId) {
   if (bid) add('urgent', '🤝', `${state.companies[bid.by].name} veut racheter votre compagnie (${money(bid.price)}) : la vente se fera le ${date(bid.until, true)} si l'offre tient toujours.`, { bid: bid.id }, [state.companies[bid.by].name, `offre de rachat ${money(bid.price)} · le ${date(bid.until, true)}`]);
   else {
     const buyers = state.companies.filter((o) => o.id !== companyId && !o.bankrupt && canTakeover(state, o.id, companyId).ok);
+    // …ou qui approchent de la taille requise (le plus gros).
+    const near = outOfTakeovers(company) ? [] : state.companies.filter((o) => o.id !== companyId && mayBuy(o) && !buyers.includes(o) && sizeRatio(state, o, company) >= TAKEOVER.size * TAKEOVER.warnAt)
+      .sort((a, b) => sizeRatio(state, b, company) - sizeRatio(state, a, company));
     if (buyers.length) add('watch', '🤝', buyers.length > 1
-      ? `${buyers.map((o) => o.name).join(', ')} pourraient racheter votre compagnie (${money(Math.min(...buyers.map((o) => takeoverPrice(state, company, o))))}). Une meilleure confiance multiplie votre prix ; un niveau supérieur au leur vous protège.`
-      : `${buyers[0].name} pourrait racheter votre compagnie (${money(takeoverPrice(state, company, buyers[0]))}). Une meilleure confiance multiplie votre prix ; un niveau supérieur au sien vous protège.`, { panel: 'victory', id: 'domination', tab: 'concurrents' }, [buyers.length > 1 ? `${buyers.length} rivaux` : buyers[0].name, buyers.length > 1 ? `peuvent vous racheter (${money(Math.min(...buyers.map((o) => takeoverPrice(state, company, o))))})` : `peut vous racheter (${money(takeoverPrice(state, company, buyers[0]))})`]);
+      ? `${buyers.map((o) => o.name).join(', ')} pourraient racheter votre compagnie (${money(Math.min(...buyers.map((o) => takeoverPrice(state, company, o))))}). Pour leur échapper : grandir plus vite qu'eux.`
+      : `${buyers[0].name} pourrait racheter votre compagnie (${money(takeoverPrice(state, company, buyers[0]))}). Pour lui échapper : grandir plus vite que lui.`, { panel: 'victory', id: 'domination', tab: 'concurrents' }, [buyers.length > 1 ? `${buyers.length} rivaux` : buyers[0].name, buyers.length > 1 ? `peuvent vous racheter (${money(Math.min(...buyers.map((o) => takeoverPrice(state, company, o))))})` : `peut vous racheter (${money(takeoverPrice(state, company, buyers[0]))})`]);
+    else if (near.length) add('watch', '🤝', `${near[0].name} pèse ${dec(sizeRatio(state, near[0], company), 1)} fois votre compagnie : à ${dec(TAKEOVER.size, 1)} fois, elle pourra la racheter. Pour lui échapper : grandir plus vite qu'elle.`, { panel: 'victory', id: 'domination', tab: 'concurrents' }, [near[0].name, `pèse ${dec(sizeRatio(state, near[0], company), 1)} fois votre compagnie`]);
   }
   // Navires qui attendent vos ordres (un navire sous ordres permanents repart seul, sauf s'il vous appelle).
   const idle = ships.filter(waitsForOrders);

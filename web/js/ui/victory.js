@@ -1,6 +1,6 @@
 // Une page par victoire (icônes de l'écran principal) : où en est chaque compagnie sur ce chemin,
 // et ce qui s'y rattache (hauts faits, records, méfaits ; concurrents et classement dans panels.js).
-import { h, date, money, pctOf } from './dom.js';
+import { h, date, money, pctOf, dec } from './dom.js';
 import { logoBadge } from './logos.js';
 import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress } from '../sim/victory.js';
 import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, deedCount, recordHolder, hon } from '../sim/honours.js';
@@ -53,9 +53,9 @@ export function raceTab(app, kind) {
     // Une ligne chacune ; la règle complète au survol.
     if (kind === 'reputation') card.append(h('p.small.muted', { title: `Réputation ordinaire plafonnée à 95 ; chaque haut fait (onglet Hauts faits) relève le plafond d'un point, jusqu'à 100. Niveau ${VICTORY.repLevel + 1} : ${OFFICE_TIERS[VICTORY.repLevel].name.toLowerCase()} (${money(OFFICE_TIERS[VICTORY.repLevel].min)} de valeur nette, un niveau atteint est acquis). Une fois 100 atteint, le compte à rebours de ${VICTORY.repHoldDays} jours démarre ; sous ${VICTORY.repHoldFloor} (retards, scandale, dénigrement), il repart de zéro.` },
       `Plafond 95, +1 par haut fait · niveau ${VICTORY.repLevel + 1} · puis tenir ${VICTORY.repHoldDays} jours sans passer sous ${VICTORY.repHoldFloor}.`));
-    if (kind === 'domination') card.append(h('p.small.muted', { title: 'Un concurrent est éliminé quand il fait faillite ou que vous le rachetez (onglet Concurrents). Le rachat se paie comptant, sans emprunt. Quand il n\'en reste qu\'un, la victoire est en vue dès qu\'on a la moitié de son prix de rachat (75 %), puis les quatre cinquièmes (90 %).' }, 'Chaque rival ruiné ou racheté comptant (onglet Concurrents).'));
+    if (kind === 'domination') card.append(h('p.small.muted', { title: `Un concurrent est éliminé quand il fait faillite ou que vous le rachetez (onglet Concurrents) : il faut peser ${dec(TK.TAKEOVER.size, 1)} fois sa valeur nette et payer comptant, un rachat par an, dès le niveau ${TK.TAKEOVER.minLevel + 1}. Une compagnie de la liste noire ne s'achète pas et ne compte pas. Quand il ne reste qu'un concurrent, la victoire est en vue à mi-chemin de la taille requise (75 %), puis aux quatre cinquièmes (90 %).` }, 'Chaque rival ruiné ou racheté (onglet Concurrents). La liste noire ne compte pas.'));
     if (kind === 'legend') card.append(h('p.small.muted', 'Les records chiffrés se battent : il suffit de faire mieux que leur détenteur pour les lui prendre (onglet Records).'));
-    if (kind === 'shadow') card.append(h('p.small.muted', { title: `La liste noire tombe quand l'infamie atteint son maximum (affaires noires) : vous serez prévenu avant de franchir la ligne. Ses propriétaires se cachent derrière des sociétés-écrans : la démanteler coûte ${TK.TAKEOVER.dismantleK} fois sa valeur nette.` }, `Liste noire à l'infamie maximale (prévenu avant) · la démanteler coûte ${TK.TAKEOVER.dismantleK} fois sa valeur nette.`));
+    if (kind === 'shadow') card.append(h('p.small.muted', { title: 'La liste noire tombe quand l\'infamie atteint son maximum (affaires noires) : vous serez prévenu avant de franchir la ligne. Elle sort la compagnie du jeu des rachats : personne ne peut la racheter, elle ne rachète personne. Il reste à la ruiner.' }, 'Liste noire à l\'infamie maximale (prévenu avant) · hors du jeu des rachats.'));
   } else {
     box.append(h('p.small.muted', 'Cette victoire est désactivée pour cette partie, mais ses autres onglets restent utiles.'));
   }

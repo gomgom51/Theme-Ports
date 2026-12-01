@@ -1474,6 +1474,22 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 .rival-attacks { display: flex; flex-wrap: wrap; gap: 6px; }
 .attack-btn { font-size: 12.5px; }
 .bid-banner { background: #f8e3dc; border: 1px solid #d79a86; border-radius: 8px; padding: 8px 10px; }
+/* Rachats : la jauge de taille (dix tuiles au médaillon de l'acheteur, le repère du seuil au bout), le prix et le bouton
+   dessous ; l'encadré rose quand c'est vous la proie (ui/rivals.js). */
+.stake { display: grid; gap: 6px; padding: 8px 12px 8px 10px; border-radius: 8px; background: var(--paper); }
+.stake-top b { font-weight: 700; }
+.stake-tiles { position: relative; display: flex; gap: 5px; padding-top: 22px; margin-right: 4px; }
+.stake-tile { flex: 1; height: 50px; border: 1.5px solid var(--ink-2); border-radius: 5px; background: var(--paper); display: grid; place-items: center; position: relative; box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12); }
+.stake-tile::before { content: ''; position: absolute; inset: 3px; border: 1px dashed rgba(67, 82, 92, 0.25); border-radius: 3px; }
+.stake-tile.held { border-width: 2px; }
+.stake-tile.held::before { display: none; }
+.stake-tile .badge-wrap { line-height: 0; }
+.stake-ctrl { position: absolute; top: 6px; bottom: -4px; left: 100%; width: 3px; margin-left: 2px; background: var(--ink); border-radius: 2px; }
+.stake-ctrl span { position: absolute; top: -6px; right: 8px; font-size: 11.5px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.stake-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.stake-foot .grow { flex: 1; min-width: 0; }
+.stake-alert { display: grid; gap: 7px; }
+.stake-alert .stake { background: rgba(255, 255, 255, 0.55); }
 
 /* Générique de fin : défilé de cinéma, extraits des scènes çà et là. Encre de mer sombre et papier
    crème (pas de bleu marine ni d'or : on reste dans les couleurs de la carte marine). */

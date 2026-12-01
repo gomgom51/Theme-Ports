@@ -19,7 +19,7 @@ import { unlockEarned, unlockFromSaves, BLACKLIST_SONG_YEARS } from './ui/jukebo
 import { AudioManager } from './ui/audio.js';
 import { renderOpps, pruneDismissed, tenderServable, lotServable } from './ui/opps.js';
 import { guideTick, startGuide } from './ui/guide.js';
-import { logoBadge } from './ui/logos.js';
+import { logoBadge, shareCertificate } from './ui/logos.js';
 import { flagSVG } from './ui/flags.js';
 import * as eco from './sim/economy.js';
 import * as act from './sim/actions.js';
@@ -35,7 +35,7 @@ import { initI18n, getLang, registerGameNames } from './i18n.js';
 import { registerStateShips, watchShipNames, onCityClick } from './ui/shipnames.js';
 import { initPanelSize, gripAfter } from './ui/panelsize.js';
 import { initNewsLine, stepNewsLine } from './ui/newsline.js';
-import { showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, shipKind } from './ui/scenes.js';
+import { showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, shipKind } from './ui/scenes.js';
 import { sceneShipOf, sceneListing, LISTING_COLOR } from './ui/sceneship.js';
 import { EVENT_SCENES } from './ui/scenes-world.js';
 import { spillReport } from './ui/risk.js';
@@ -824,13 +824,18 @@ function handleNotes(notes) {
     // Maturité de la compagnie, hauts faits, records, méfaits, approche d'une victoire.
     if (n.kind === 'level') { const co = app.state.companies[n.company]; if (co && !co.bankrupt) levelUp(co, n.from, n.to); continue; }
     if (n.kind === 'deed' || n.kind === 'record' || n.kind === 'evil') { honourNote(n, scenes, prefixOf(n)); continue; }
-    // Rachats : une offre sur votre compagnie (réagir), un rachat conclu, votre compagnie rachetée.
+    // Rachats : une offre sur votre compagnie (réagir ; la première de la partie, la scène du bureau : le certificat aux
+    // armes de la rivale s'abat sur le bureau, choix du propriétaire, 2026-12-01), un rachat conclu, votre compagnie rachetée.
     if (n.kind === 'bid') {
+      const cid = n.company, co = app.state.companies[cid], rival = app.state.companies[n.by];
+      const react = async () => { if (cid !== app.ui.activeCompany) switchCompany(cid); await bidDialog(app, n.bidId); };
       app.speed = 0;
-      app.audio.play('pause');
-      const cid = n.company;
-      toast(prefixOf(n) + n.text, { kind: 'bad', timeout: 20000, action: 'Réagir', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); bidDialog(app, n.bidId); } });
-      popup(async () => { if (cid !== app.ui.activeCompany) switchCompany(cid); await bidDialog(app, n.bidId); });
+      toast(prefixOf(n) + n.text, { kind: 'bad', timeout: 20000, action: 'Réagir', onAction: react });
+      if (n.first && scenes && hostileScenesOn() && co && rival) {
+        const tier = shownTier(co, netWorth(app.state, co.id));
+        const cert = new Image(); cert.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(shareCertificate(rival.logo, rival.color));
+        playScene('hostile', { title: `${rival.name} veut racheter ${co.name}`, text: prefixOf(n) + n.text, color: co.color, variant: { office: officeOf(co, tier), cert, rival: rival.color }, buttons: [{ label: 'Réagir', value: 'go', kind: 'primary' }] }, async (v) => { if (v === 'go') await react(); return true; });
+      } else { app.audio.play('pause'); popup(react); }
       continue;
     }
     if (n.kind === 'takeover') { app.audio.play('cash'); toast(prefixOf(n) + n.text, { kind: 'money', timeout: 10000 }); continue; }

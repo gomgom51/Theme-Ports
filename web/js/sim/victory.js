@@ -50,6 +50,17 @@ export function dominationRivals(state, company) {
   return { counted, left, out: counted.length - left.length, aside: rivals.length - counted.length };
 }
 
+// Qui deviendrait « seul maître à bord » si cette compagnie passait sur la liste noire aujourd'hui ? (règle n° 1 :
+// à dire avant de franchir la ligne)
+export function crownedByBlacklist(state, company) {
+  if (!victoryOn(state, 'domination') || outOfTakeovers(company)) return null;
+  return activeCompanies(state).find((c) => {
+    if (c.id === company.id || outOfTakeovers(c)) return false;
+    const r = dominationRivals(state, c);
+    return r.out > 0 && r.left.length === 1 && r.left[0] === company;
+  }) || null;
+}
+
 // Progression d'une compagnie vers une victoire : parts (libellé, avancement 0..1, texte) et total.
 export function victoryProgress(state, company, kind) {
   const part = (label, f, text) => ({ label, frac: Math.max(0, Math.min(1, f)), text });
