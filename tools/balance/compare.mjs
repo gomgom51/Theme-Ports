@@ -4,7 +4,7 @@
 //
 // usage : node tools/balance/compare.mjs --ref main=origin/main --ref pr5=origin/branche-pr5 \
 //           [--ref bundle=origin/main+origin/b1+origin/b2] [--suite quick|full] [--only pop,strat,fleet,vic]
-//           [--jobs 4] [--out docs/balance/reports/2026-11-27-pr5]
+//           [--jobs 4] [--out docs/balance/reports/2026-11-27-pr5] [--difficulty difficile (population)]
 // La première --ref est la référence ; « a+b+c » = a avec b et c fusionnées (comme un bundle de release).
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
@@ -32,6 +32,7 @@ const SUITES = {
 };
 const suite = SUITES[suiteName];
 const only = one('only', 'pop,strat,fleet,vic').split(',');
+const difficulty = one('difficulty', 'normal'); // population seulement : « difficile » = rivales sans erreurs (AI_MISS)
 
 // ---------- Versions : un worktree git détaché par version ----------
 const git = (cwd, ...a) => execFileSync('git', a, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -55,7 +56,7 @@ for (const r of refs) {
 // ---------- Tâches ----------
 const tasks = [];
 for (const r of refs) {
-  if (only.includes('pop')) for (const seed of suite.pop.seeds) tasks.push({ r, kind: 'pop', key: seed, cmd: [join(here, 'population.mjs'), '--root', r.dir, '--seed', seed, '--years', suite.pop.years] });
+  if (only.includes('pop')) for (const seed of suite.pop.seeds) tasks.push({ r, kind: 'pop', key: seed, cmd: [join(here, 'population.mjs'), '--root', r.dir, '--seed', seed, '--years', suite.pop.years, '--difficulty', difficulty] });
   if (only.includes('strat')) for (const seed of suite.strat.seeds) tasks.push({ r, kind: 'strat', key: seed, cmd: ['tests/strategies.test.mjs', suite.strat.years, seed] });
   if (only.includes('vic')) for (const seed of suite.vic.seeds) tasks.push({ r, kind: 'vic', key: seed, cmd: ['tests/victories.test.mjs', suite.vic.years, seed] });
   if (only.includes('fleet')) {

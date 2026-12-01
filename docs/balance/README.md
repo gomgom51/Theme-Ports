@@ -28,6 +28,8 @@ node tools/balance/compare.mjs \
   look (≈ 5–10 min per version on 4 cores); `full` is the one to decide on (≈ 12–15 min per version on
   4 cores; run it in the background).
 - `--only pop,strat,fleet,vic`: pick parts. Skip `vic` when the change cannot touch victories.
+- `--difficulty facile|normal|difficile`: rival difficulty in the population games (default `normal`, misses
+  included, like the game). `difficile` turns the rivals' misses (`AI_MISS`) off, to tell weaker AIs from a slower economy.
 - `--jobs N`: parallel simulations (default: all cores).
 - Versions are checked out as detached git worktrees in the system temp folder and removed at the
   end; your working tree is not touched.
