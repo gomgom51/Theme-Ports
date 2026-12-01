@@ -4018,4 +4018,5 @@ export default {
   "Il ne vous reste qu'un concurrent, et vous aurez bientôt la taille pour le racheter : victoire « {0} » en vue ({1} %).": "You have a single rival left, and you will soon be big enough to buy it: “{0}” victory in sight ({1}%).",
   "Si vous passez sur la liste noire, il gagne aussi.": "If you go on the blacklist, it wins too.",
   "{0} n'a plus que vous en face, et aura bientôt la taille pour racheter votre compagnie : victoire « {1} » en vue pour lui ({2} %). Pour lui échapper : grandir plus vite que lui (il doit peser {3} fois votre valeur nette).{4}": "{0} has only you left to face, and will soon be big enough to buy your company: “{1}” victory in sight for it ({2}%). To escape it: grow faster than it does (it must be {3} times your net worth).{4}",
+  "{0} / {1}, comptés une fois sur la liste noire": "{0} / {1}, counted once on the blacklist",
 };

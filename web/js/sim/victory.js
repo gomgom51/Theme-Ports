@@ -102,7 +102,8 @@ export function victoryProgress(state, company, kind) {
     const done = DARK_COUNTRIES.filter((f) => H.darkFrom[f]);
     parts = [
       part('Sur la liste noire', years / VICTORY.shadowYears, company.blacklisted ? `${num1(years)} / ${VICTORY.shadowYears} ans` : 'pas encore'),
-      part('Navires', ships / VICTORY.shadowShips, `${ships} / ${VICTORY.shadowShips}`),
+      // la flotte ne compte qu'une fois sur la liste noire (une grosse flotte honnête n'est pas une flotte fantôme)
+      company.blacklisted ? part('Navires', ships / VICTORY.shadowShips, `${ships} / ${VICTORY.shadowShips}`) : part('Navires', 0, `${ships} / ${VICTORY.shadowShips}, comptés une fois sur la liste noire`),
       part('Pays sous embargo', done.length / DARK_COUNTRIES.length, [`${done.length} / ${DARK_COUNTRIES.length}`, ...(done.length < DARK_COUNTRIES.length // pays un à un (traduits chacun à l'écran)
         ? [' ', '(reste :', ' ', ...DARK_COUNTRIES.filter((f) => !H.darkFrom[f]).flatMap((f, i) => [i ? ', ' : null, EMBARGOED[f].name]), ')'] : [])]),
     ];

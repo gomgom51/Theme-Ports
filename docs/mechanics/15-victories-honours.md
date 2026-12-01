@@ -102,6 +102,7 @@ checked daily in `honoursDaily` (which also applies clean-conduct virtue).
   cannot buy (blacklisted, or a computer company that is not a conqueror) stays at 50 %: it can only ruin. A
   blacklisted company counts every rival. If the last clean rival goes on the blacklist, the leader wins (said before
   the line is crossed, `crownedByBlacklist`).
+- Shadow fleet: the ships part counts only once the company is on the blacklist (a big honest fleet is not a shadow fleet).
 - Alerts at 75 % and 90 % to every human (rule 1); the last rival gets its own wording. Everyone sees
   everyone's progress on the four medal buttons under the side rail (`.vic-rail`, `data-victory`; 🚩 domination,
   🌟 reputation, 🏆 legend, 🗡 shadow; `updateVictoryRail` in `main.js`, once per game day): a progress ring

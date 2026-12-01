@@ -1,0 +1,4023 @@
+{
+ "suite": "full",
+ "refs": [
+  {
+   "name": "taille",
+   "spec": "HEAD",
+   "shas": [
+    "076b8418e52a34195dae9a3f32c5405b589b63eb"
+   ]
+  }
+ ],
+ "results": {
+  "taille": {
+   "pop": [
+    {
+     "seed": 1,
+     "years": 5,
+     "homes": [
+      "abidjan",
+      "alexandrie",
+      "algesiras",
+      "arzew"
+     ],
+     "nan": 0,
+     "wrecks": 2,
+     "companies": [
+      {
+       "home": "abidjan",
+       "leaning": "vertueux",
+       "style": "maison",
+       "multiple": 4.345352189338051,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 7
+      },
+      {
+       "home": "alexandrie",
+       "leaning": "ombre",
+       "style": "geants",
+       "multiple": 0.14052632610572513,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 3
+      },
+      {
+       "home": "algesiras",
+       "leaning": "batisseur",
+       "style": "ferrailleur",
+       "multiple": 48.332427212442276,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 25
+      },
+      {
+       "home": "arzew",
+       "leaning": "conquerant",
+       "style": "flambeur",
+       "multiple": 10.19565425302078,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 15
+      }
+     ],
+     "byType": {
+      "cargo_ancien": {
+       "category": "Cargo",
+       "ships": 24,
+       "shipYears": 60.33333333333336,
+       "net": 184334751.41107967,
+       "hours": {
+        "laden": 346237,
+        "ballast": 66349,
+        "port": 86831,
+        "laidup": 22603
+       }
+      },
+      "caboteur": {
+       "category": "Cargo",
+       "ships": 18,
+       "shipYears": 52.333333333333336,
+       "net": 140085709.21020067,
+       "hours": {
+        "laden": 272252,
+        "ballast": 64733,
+        "port": 94889,
+        "laidup": 20964
+       }
+      },
+      "petrolier_mr": {
+       "category": "Pétrolier",
+       "ships": 2,
+       "shipYears": 6.583333333333333,
+       "net": 50365432.47252707,
+       "hours": {
+        "laden": 32081,
+        "ballast": 19147,
+        "port": 6252,
+        "laidup": 0
+       }
+      },
+      "petrolier_ancien": {
+       "category": "Pétrolier",
+       "ships": 2,
+       "shipYears": 7.5,
+       "net": 15606311.223744452,
+       "hours": {
+        "laden": 30607,
+        "ballast": 24837,
+        "port": 9524,
+        "laidup": 0
+       }
+      },
+      "feeder": {
+       "category": "Porte-conteneurs",
+       "ships": 4,
+       "shipYears": 10,
+       "net": 90345100.26394804,
+       "hours": {
+        "laden": 58849,
+        "ballast": 15965,
+        "port": 10962,
+        "laidup": 0
+       }
+      },
+      "chimiquier": {
+       "category": "Pétrolier",
+       "ships": 2,
+       "shipYears": 5.25,
+       "net": 32096496.99752398,
+       "hours": {
+        "laden": 25539,
+        "ballast": 15241,
+        "port": 4460,
+        "laidup": 0
+       }
+      },
+      "vraquier_handy": {
+       "category": "Vraquier",
+       "ships": 1,
+       "shipYears": 2.6666666666666665,
+       "net": 36678378.19868648,
+       "hours": {
+        "laden": 17432,
+        "ballast": 1342,
+        "port": 4002,
+        "laidup": 0
+       }
+      },
+      "petrolier_aframax": {
+       "category": "Pétrolier",
+       "ships": 1,
+       "shipYears": 1.1666666666666667,
+       "net": 13308214.377071097,
+       "hours": {
+        "laden": 4378,
+        "ballast": 3618,
+        "port": 1532,
+        "laidup": 0
+       }
+      },
+      "gazier": {
+       "category": "Gazier",
+       "ships": 1,
+       "shipYears": 1,
+       "net": 14309216.622670874,
+       "hours": {
+        "laden": 4043,
+        "ballast": 3493,
+        "port": 624,
+        "laidup": 0
+       }
+      }
+     }
+    },
+    {
+     "seed": 2,
+     "years": 5,
+     "homes": [
+      "auckland",
+      "bandar_abbas",
+      "buenos_aires",
+      "busan"
+     ],
+     "nan": 0,
+     "wrecks": 0,
+     "companies": [
+      {
+       "home": "auckland",
+       "leaning": "vertueux",
+       "style": "pionnier",
+       "multiple": 1.5921151574553554,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 4
+      },
+      {
+       "home": "bandar_abbas",
+       "leaning": "ombre",
+       "style": "maison",
+       "multiple": -0.24122493698596403,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 0
+      },
+      {
+       "home": "buenos_aires",
+       "leaning": "conquerant",
+       "style": "flambeur",
+       "multiple": 25.06207889507264,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 21
+      },
+      {
+       "home": "busan",
+       "leaning": "batisseur",
+       "style": "ferrailleur",
+       "multiple": 34.19216550898019,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 27
+      }
+     ],
+     "byType": {
+      "caboteur": {
+       "category": "Cargo",
+       "ships": 17,
+       "shipYears": 45.5,
+       "net": 74049878.66793571,
+       "hours": {
+        "laden": 251095,
+        "ballast": 69259,
+        "port": 61122,
+        "laidup": 11904
+       }
+      },
+      "cargo_ancien": {
+       "category": "Cargo",
+       "ships": 21,
+       "shipYears": 50.416666666666664,
+       "net": 171124761.40298694,
+       "hours": {
+        "laden": 317258,
+        "ballast": 38632,
+        "port": 77296,
+        "laidup": 1114
+       }
+      },
+      "petrolier_mr": {
+       "category": "Pétrolier",
+       "ships": 3,
+       "shipYears": 5.333333333333333,
+       "net": 86788201.71415277,
+       "hours": {
+        "laden": 29065,
+        "ballast": 12662,
+        "port": 4161,
+        "laidup": 0
+       }
+      },
+      "petrolier_ancien": {
+       "category": "Pétrolier",
+       "ships": 5,
+       "shipYears": 11,
+       "net": 29883224.181257173,
+       "hours": {
+        "laden": 37398,
+        "ballast": 41394,
+        "port": 15696,
+        "laidup": 0
+       }
+      },
+      "frigorifique": {
+       "category": "Spécialisé",
+       "ships": 1,
+       "shipYears": 2.4166666666666665,
+       "net": 50758068.56757337,
+       "hours": {
+        "laden": 10650,
+        "ballast": 7013,
+        "port": 2977,
+        "laidup": 0
+       }
+      },
+      "polyvalent": {
+       "category": "Cargo",
+       "ships": 2,
+       "shipYears": 3.8333333333333335,
+       "net": 43549329.35881847,
+       "hours": {
+        "laden": 25917,
+        "ballast": 2140,
+        "port": 4727,
+        "laidup": 0
+       }
+      },
+      "feeder": {
+       "category": "Porte-conteneurs",
+       "ships": 2,
+       "shipYears": 3.916666666666667,
+       "net": 5078275.232190311,
+       "hours": {
+        "laden": 23748,
+        "ballast": 6272,
+        "port": 4132,
+        "laidup": 0
+       }
+      },
+      "vraquier_handy": {
+       "category": "Vraquier",
+       "ships": 2,
+       "shipYears": 2.583333333333333,
+       "net": 30642168.584281147,
+       "hours": {
+        "laden": 15794,
+        "ballast": 2380,
+        "port": 3786,
+        "laidup": 0
+       }
+      },
+      "gazier": {
+       "category": "Gazier",
+       "ships": 1,
+       "shipYears": 1.1666666666666667,
+       "net": 11981813.656064898,
+       "hours": {
+        "laden": 4011,
+        "ballast": 4823,
+        "port": 1222,
+        "laidup": 0
+       }
+      },
+      "colis_lourds": {
+       "category": "Cargo",
+       "ships": 1,
+       "shipYears": 1,
+       "net": 24343331.215669394,
+       "hours": {
+        "laden": 6245,
+        "ballast": 485,
+        "port": 1478,
+        "laidup": 0
+       }
+      },
+      "petrolier_aframax": {
+       "category": "Pétrolier",
+       "ships": 1,
+       "shipYears": 0.16666666666666666,
+       "net": -4259739.424239475,
+       "hours": {
+        "laden": 498,
+        "ballast": 215,
+        "port": 535,
+        "laidup": 0
+       }
+      }
+     }
+    },
+    {
+     "seed": 3,
+     "years": 5,
+     "homes": [
+      "cartagena",
+      "chittagong",
+      "colombo",
+      "colon"
+     ],
+     "nan": 0,
+     "wrecks": 3,
+     "companies": [
+      {
+       "home": "cartagena",
+       "leaning": "vertueux",
+       "style": "maison",
+       "multiple": 3.0542440802769377,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 5
+      },
+      {
+       "home": "chittagong",
+       "leaning": "ombre",
+       "style": "geants",
+       "multiple": 3.1291053807847815,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 7
+      },
+      {
+       "home": "colombo",
+       "leaning": "conquerant",
+       "style": "requin",
+       "multiple": 19.780520656100034,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 22
+      },
+      {
+       "home": "colon",
+       "leaning": "batisseur",
+       "style": "ferrailleur",
+       "multiple": 37.39397055927609,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 25
+      }
+     ],
+     "byType": {
+      "cargo_ancien": {
+       "category": "Cargo",
+       "ships": 23,
+       "shipYears": 62.999999999999986,
+       "net": 152706203.23713225,
+       "hours": {
+        "laden": 343785,
+        "ballast": 83814,
+        "port": 111261,
+        "laidup": 5864
+       }
+      },
+      "caboteur": {
+       "category": "Cargo",
+       "ships": 28,
+       "shipYears": 64.00000000000001,
+       "net": 67447911.22391145,
+       "hours": {
+        "laden": 318508,
+        "ballast": 101684,
+        "port": 110849,
+        "laidup": 21013
+       }
+      },
+      "petrolier_mr": {
+       "category": "Pétrolier",
+       "ships": 4,
+       "shipYears": 6.166666666666667,
+       "net": 49329520.607232526,
+       "hours": {
+        "laden": 31336,
+        "ballast": 13372,
+        "port": 5457,
+        "laidup": 3307
+       }
+      },
+      "petrolier_ancien": {
+       "category": "Pétrolier",
+       "ships": 7,
+       "shipYears": 16.083333333333332,
+       "net": 10208795.077397712,
+       "hours": {
+        "laden": 58623,
+        "ballast": 55008,
+        "port": 17293,
+        "laidup": 7392
+       }
+      },
+      "feeder": {
+       "category": "Porte-conteneurs",
+       "ships": 3,
+       "shipYears": 6.5,
+       "net": 35787008.04832815,
+       "hours": {
+        "laden": 36510,
+        "ballast": 13035,
+        "port": 6283,
+        "laidup": 0
+       }
+      },
+      "pc_panamax": {
+       "category": "Porte-conteneurs",
+       "ships": 1,
+       "shipYears": 1.0833333333333333,
+       "net": 24091473.930825114,
+       "hours": {
+        "laden": 5236,
+        "ballast": 1896,
+        "port": 2228,
+        "laidup": 0
+       }
+      },
+      "vraquier_panamax": {
+       "category": "Vraquier",
+       "ships": 1,
+       "shipYears": 1,
+       "net": 5085794.239925332,
+       "hours": {
+        "laden": 6579,
+        "ballast": 588,
+        "port": 1041,
+        "laidup": 0
+       }
+      },
+      "colis_lourds": {
+       "category": "Cargo",
+       "ships": 1,
+       "shipYears": 1,
+       "net": 8057255.562655449,
+       "hours": {
+        "laden": 5892,
+        "ballast": 1167,
+        "port": 1149,
+        "laidup": 0
+       }
+      },
+      "vraquier_handy": {
+       "category": "Vraquier",
+       "ships": 1,
+       "shipYears": 0.75,
+       "net": 11573328.507255927,
+       "hours": {
+        "laden": 4790,
+        "ballast": 492,
+        "port": 886,
+        "laidup": 0
+       }
+      },
+      "vraquier_supramax": {
+       "category": "Vraquier",
+       "ships": 2,
+       "shipYears": 0.6666666666666666,
+       "net": 3864572.8835989437,
+       "hours": {
+        "laden": 4025,
+        "ballast": 358,
+        "port": 1161,
+        "laidup": 0
+       }
+      }
+     }
+    },
+    {
+     "seed": 4,
+     "years": 5,
+     "homes": [
+      "constanta",
+      "djeddah",
+      "djibouti",
+      "dubai"
+     ],
+     "nan": 0,
+     "wrecks": 0,
+     "companies": [
+      {
+       "home": "constanta",
+       "leaning": "batisseur",
+       "style": "maison",
+       "multiple": 0,
+       "bankrupt": false,
+       "absorbed": true,
+       "ships": 0
+      },
+      {
+       "home": "djeddah",
+       "leaning": "vertueux",
+       "style": "pionnier",
+       "multiple": 21.082089957260415,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 12
+      },
+      {
+       "home": "djibouti",
+       "leaning": "ombre",
+       "style": "requin",
+       "multiple": 1.8018825552514979,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 4
+      },
+      {
+       "home": "dubai",
+       "leaning": "conquerant",
+       "style": "flambeur",
+       "multiple": 56.41021686232876,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 37
+      }
+     ],
+     "byType": {
+      "cargo_ancien": {
+       "category": "Cargo",
+       "ships": 17,
+       "shipYears": 46.166666666666664,
+       "net": 83005840.80473381,
+       "hours": {
+        "laden": 272015,
+        "ballast": 51877,
+        "port": 74206,
+        "laidup": 0
+       }
+      },
+      "caboteur": {
+       "category": "Cargo",
+       "ships": 34,
+       "shipYears": 88.91666666666664,
+       "net": 75512627.66609876,
+       "hours": {
+        "laden": 506093,
+        "ballast": 121232,
+        "port": 129961,
+        "laidup": 10344
+       }
+      },
+      "polyvalent": {
+       "category": "Cargo",
+       "ships": 4,
+       "shipYears": 14.333333333333334,
+       "net": 155748918.06284094,
+       "hours": {
+        "laden": 101477,
+        "ballast": 6674,
+        "port": 16717,
+        "laidup": 0
+       }
+      },
+      "vraquier_supramax": {
+       "category": "Vraquier",
+       "ships": 3,
+       "shipYears": 6.583333333333333,
+       "net": 45036714.974707976,
+       "hours": {
+        "laden": 41022,
+        "ballast": 4978,
+        "port": 11408,
+        "laidup": 0
+       }
+      },
+      "petrolier_ancien": {
+       "category": "Pétrolier",
+       "ships": 3,
+       "shipYears": 6.666666666666666,
+       "net": 3186920.803139258,
+       "hours": {
+        "laden": 23191,
+        "ballast": 22681,
+        "port": 8799,
+        "laidup": 1897
+       }
+      },
+      "vraquier_panamax": {
+       "category": "Vraquier",
+       "ships": 3,
+       "shipYears": 5.5,
+       "net": 46362567.12353863,
+       "hours": {
+        "laden": 25216,
+        "ballast": 5697,
+        "port": 7937,
+        "laidup": 9102
+       }
+      },
+      "vraquier_handy": {
+       "category": "Vraquier",
+       "ships": 1,
+       "shipYears": 1.9166666666666667,
+       "net": 20637895.96685189,
+       "hours": {
+        "laden": 12194,
+        "ballast": 1326,
+        "port": 2752,
+        "laidup": 0
+       }
+      },
+      "colis_lourds": {
+       "category": "Cargo",
+       "ships": 1,
+       "shipYears": 1.25,
+       "net": 4943186.537237957,
+       "hours": {
+        "laden": 8084,
+        "ballast": 1650,
+        "port": 1186,
+        "laidup": 0
+       }
+      }
+     }
+    },
+    {
+     "seed": 5,
+     "years": 5,
+     "homes": [
+      "durban",
+      "es_sider",
+      "gdansk",
+      "genes"
+     ],
+     "nan": 0,
+     "wrecks": 3,
+     "companies": [
+      {
+       "home": "durban",
+       "leaning": "conquerant",
+       "style": "maison",
+       "multiple": 4.8857221051730635,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 10
+      },
+      {
+       "home": "es_sider",
+       "leaning": "ombre",
+       "style": "requin",
+       "multiple": -0.6438527225690398,
+       "bankrupt": true,
+       "absorbed": false,
+       "ships": 0
+      },
+      {
+       "home": "gdansk",
+       "leaning": "batisseur",
+       "style": "pionnier",
+       "multiple": 9.797293397545058,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 10
+      },
+      {
+       "home": "genes",
+       "leaning": "vertueux",
+       "style": "flambeur",
+       "multiple": 14.831357038572715,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 18
+      }
+     ],
+     "byType": {
+      "caboteur": {
+       "category": "Cargo",
+       "ships": 22,
+       "shipYears": 48.49999999999999,
+       "net": 49274938.13506982,
+       "hours": {
+        "laden": 269695,
+        "ballast": 73187,
+        "port": 59330,
+        "laidup": 15274
+       }
+      },
+      "polyvalent": {
+       "category": "Cargo",
+       "ships": 2,
+       "shipYears": 10,
+       "net": 76213742.79628888,
+       "hours": {
+        "laden": 72463,
+        "ballast": 4070,
+        "port": 10971,
+        "laidup": 0
+       }
+      },
+      "cargo_ancien": {
+       "category": "Cargo",
+       "ships": 12,
+       "shipYears": 36.75000000000001,
+       "net": 119950265.40687932,
+       "hours": {
+        "laden": 196928,
+        "ballast": 40697,
+        "port": 55580,
+        "laidup": 24721
+       }
+      },
+      "petrolier_ancien": {
+       "category": "Pétrolier",
+       "ships": 1,
+       "shipYears": 1.5,
+       "net": -5642440.834052142,
+       "hours": {
+        "laden": 4309,
+        "ballast": 5887,
+        "port": 2848,
+        "laidup": 0
+       }
+      },
+      "vraquier_supramax": {
+       "category": "Vraquier",
+       "ships": 4,
+       "shipYears": 8.333333333333334,
+       "net": 48152497.47667608,
+       "hours": {
+        "laden": 50832,
+        "ballast": 6099,
+        "port": 14613,
+        "laidup": 0
+       }
+      },
+      "chimiquier": {
+       "category": "Pétrolier",
+       "ships": 1,
+       "shipYears": 2.8333333333333335,
+       "net": 22457087.59781155,
+       "hours": {
+        "laden": 13802,
+        "ballast": 8246,
+        "port": 2144,
+        "laidup": 0
+       }
+      },
+      "feeder": {
+       "category": "Porte-conteneurs",
+       "ships": 2,
+       "shipYears": 1.9166666666666665,
+       "net": -45776545.762028456,
+       "hours": {
+        "laden": 9805,
+        "ballast": 2992,
+        "port": 2923,
+        "laidup": 0
+       }
+      },
+      "colis_lourds": {
+       "category": "Cargo",
+       "ships": 1,
+       "shipYears": 0.8333333333333334,
+       "net": 1193134.028935641,
+       "hours": {
+        "laden": 4963,
+        "ballast": 887,
+        "port": 726,
+        "laidup": 0
+       }
+      },
+      "vraquier_handy": {
+       "category": "Vraquier",
+       "ships": 1,
+       "shipYears": 0.25,
+       "net": 1466360.0287341792,
+       "hours": {
+        "laden": 1111,
+        "ballast": 182,
+        "port": 219,
+        "laidup": 0
+       }
+      }
+     }
+    },
+    {
+     "seed": 6,
+     "years": 5,
+     "homes": [
+      "haifa",
+      "hambourg",
+      "ho_chi_minh",
+      "hong_kong"
+     ],
+     "nan": 0,
+     "wrecks": 0,
+     "companies": [
+      {
+       "home": "haifa",
+       "leaning": "batisseur",
+       "style": "flambeur",
+       "multiple": 1.2459010112192919,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 7
+      },
+      {
+       "home": "hambourg",
+       "leaning": "ombre",
+       "style": "requin",
+       "multiple": 1.0154483804996373,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 5
+      },
+      {
+       "home": "ho_chi_minh",
+       "leaning": "vertueux",
+       "style": "pionnier",
+       "multiple": 0.9835026632381124,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 3
+      },
+      {
+       "home": "hong_kong",
+       "leaning": "conquerant",
+       "style": "geants",
+       "multiple": 7.034986651783495,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 11
+      }
+     ],
+     "byType": {
+      "caboteur": {
+       "category": "Cargo",
+       "ships": 11,
+       "shipYears": 29.333333333333336,
+       "net": 4386626.820840968,
+       "hours": {
+        "laden": 113337,
+        "ballast": 42064,
+        "port": 46294,
+        "laidup": 53231
+       }
+      },
+      "cargo_ancien": {
+       "category": "Cargo",
+       "ships": 19,
+       "shipYears": 34.833333333333336,
+       "net": 58208174.20099709,
+       "hours": {
+        "laden": 135788,
+        "ballast": 52494,
+        "port": 88929,
+        "laidup": 22645
+       }
+      },
+      "polyvalent": {
+       "category": "Cargo",
+       "ships": 1,
+       "shipYears": 1.8333333333333333,
+       "net": 5268567.027049176,
+       "hours": {
+        "laden": 12679,
+        "ballast": 1303,
+        "port": 1958,
+        "laidup": 0
+       }
+      },
+      "petrolier_ancien": {
+       "category": "Pétrolier",
+       "ships": 4,
+       "shipYears": 5.25,
+       "net": -11624206.502328796,
+       "hours": {
+        "laden": 11900,
+        "ballast": 17755,
+        "port": 5415,
+        "laidup": 9598
+       }
+      },
+      "vraquier_handy": {
+       "category": "Vraquier",
+       "ships": 3,
+       "shipYears": 1.75,
+       "net": 16427182.51697675,
+       "hours": {
+        "laden": 10374,
+        "ballast": 1076,
+        "port": 2182,
+        "laidup": 0
+       }
+      }
+     }
+    },
+    {
+     "seed": 7,
+     "years": 5,
+     "homes": [
+      "houston",
+      "jakarta",
+      "jorf_lasfar",
+      "karachi"
+     ],
+     "nan": 0,
+     "wrecks": 4,
+     "companies": [
+      {
+       "home": "houston",
+       "leaning": "conquerant",
+       "style": "pionnier",
+       "multiple": 5.090740534001356,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 7
+      },
+      {
+       "home": "jakarta",
+       "leaning": "batisseur",
+       "style": "requin",
+       "multiple": 23.368838310876914,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 19
+      },
+      {
+       "home": "jorf_lasfar",
+       "leaning": "vertueux",
+       "style": "maison",
+       "multiple": 3.992501862710816,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 9
+      },
+      {
+       "home": "karachi",
+       "leaning": "ombre",
+       "style": "ferrailleur",
+       "multiple": 21.16545426151222,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 21
+      }
+     ],
+     "byType": {
+      "caboteur": {
+       "category": "Cargo",
+       "ships": 29,
+       "shipYears": 81.08333333333331,
+       "net": 264455459.48469198,
+       "hours": {
+        "laden": 405186,
+        "ballast": 134358,
+        "port": 158627,
+        "laidup": 2605
+       }
+      },
+      "cargo_ancien": {
+       "category": "Cargo",
+       "ships": 18,
+       "shipYears": 56.41666666666666,
+       "net": 219885665.91104758,
+       "hours": {
+        "laden": 274849,
+        "ballast": 118001,
+        "port": 95296,
+        "laidup": 0
+       }
+      },
+      "polyvalent": {
+       "category": "Cargo",
+       "ships": 2,
+       "shipYears": 5.416666666666667,
+       "net": 16548508.966681592,
+       "hours": {
+        "laden": 33559,
+        "ballast": 7296,
+        "port": 6425,
+        "laidup": 0
+       }
+      },
+      "vraquier_handy": {
+       "category": "Vraquier",
+       "ships": 2,
+       "shipYears": 6.916666666666666,
+       "net": 57696900.24828538,
+       "hours": {
+        "laden": 43344,
+        "ballast": 7187,
+        "port": 9949,
+        "laidup": 0
+       }
+      },
+      "colis_lourds": {
+       "category": "Cargo",
+       "ships": 1,
+       "shipYears": 2.25,
+       "net": 3203324.341087818,
+       "hours": {
+        "laden": 7858,
+        "ballast": 8380,
+        "port": 2894,
+        "laidup": 0
+       }
+      },
+      "petrolier_ancien": {
+       "category": "Pétrolier",
+       "ships": 2,
+       "shipYears": 4,
+       "net": 6655464.480129331,
+       "hours": {
+        "laden": 12964,
+        "ballast": 15983,
+        "port": 5493,
+        "laidup": 0
+       }
+      },
+      "feeder": {
+       "category": "Porte-conteneurs",
+       "ships": 1,
+       "shipYears": 2.1666666666666665,
+       "net": 7497943.164933711,
+       "hours": {
+        "laden": 13281,
+        "ballast": 3278,
+        "port": 2065,
+        "laidup": 0
+       }
+      },
+      "vraquier_panamax": {
+       "category": "Vraquier",
+       "ships": 1,
+       "shipYears": 1.75,
+       "net": -2077075.3108355552,
+       "hours": {
+        "laden": 9508,
+        "ballast": 2467,
+        "port": 3025,
+        "laidup": 0
+       }
+      },
+      "petrolier_aframax": {
+       "category": "Pétrolier",
+       "ships": 2,
+       "shipYears": 1.3333333333333335,
+       "net": 20270468.59657132,
+       "hours": {
+        "laden": 6652,
+        "ballast": 2794,
+        "port": 1714,
+        "laidup": 0
+       }
+      },
+      "petrolier_suezmax": {
+       "category": "Pétrolier",
+       "ships": 1,
+       "shipYears": 0.75,
+       "net": 21788035.314120177,
+       "hours": {
+        "laden": 4506,
+        "ballast": 977,
+        "port": 733,
+        "laidup": 0
+       }
+      },
+      "petrolier_mr": {
+       "category": "Pétrolier",
+       "ships": 1,
+       "shipYears": 0.16666666666666666,
+       "net": -4413017.299003523,
+       "hours": {
+        "laden": 0,
+        "ballast": 340,
+        "port": 404,
+        "laidup": 0
+       }
+      }
+     }
+    },
+    {
+     "seed": 8,
+     "years": 5,
+     "homes": [
+      "lagos",
+      "le_havre",
+      "los_angeles",
+      "luanda"
+     ],
+     "nan": 0,
+     "wrecks": 0,
+     "companies": [
+      {
+       "home": "lagos",
+       "leaning": "ombre",
+       "style": "geants",
+       "multiple": 7.437180818036977,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 17
+      },
+      {
+       "home": "le_havre",
+       "leaning": "batisseur",
+       "style": "requin",
+       "multiple": 29.745177687429464,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 25
+      },
+      {
+       "home": "los_angeles",
+       "leaning": "conquerant",
+       "style": "maison",
+       "multiple": 2.6306963699846224,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 7
+      },
+      {
+       "home": "luanda",
+       "leaning": "vertueux",
+       "style": "flambeur",
+       "multiple": 2.4014846597861466,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 7
+      }
+     ],
+     "byType": {
+      "petrolier_mr": {
+       "category": "Pétrolier",
+       "ships": 2,
+       "shipYears": 5.75,
+       "net": 17438664.053132936,
+       "hours": {
+        "laden": 26388,
+        "ballast": 13861,
+        "port": 4931,
+        "laidup": 4932
+       }
+      },
+      "caboteur": {
+       "category": "Cargo",
+       "ships": 24,
+       "shipYears": 60.91666666666668,
+       "net": 115840183.57174024,
+       "hours": {
+        "laden": 282842,
+        "ballast": 88399,
+        "port": 154791,
+        "laidup": 0
+       }
+      },
+      "polyvalent": {
+       "category": "Cargo",
+       "ships": 3,
+       "shipYears": 8.083333333333334,
+       "net": 84445359.1440933,
+       "hours": {
+        "laden": 53213,
+        "ballast": 7566,
+        "port": 9325,
+        "laidup": 0
+       }
+      },
+      "cargo_ancien": {
+       "category": "Cargo",
+       "ships": 17,
+       "shipYears": 40.99999999999999,
+       "net": 122325205.47596323,
+       "hours": {
+        "laden": 231159,
+        "ballast": 60704,
+        "port": 58427,
+        "laidup": 2192
+       }
+      },
+      "feeder": {
+       "category": "Porte-conteneurs",
+       "ships": 2,
+       "shipYears": 5.333333333333333,
+       "net": 11187205.94140558,
+       "hours": {
+        "laden": 23348,
+        "ballast": 16582,
+        "port": 5862,
+        "laidup": 0
+       }
+      },
+      "vraquier_handy": {
+       "category": "Vraquier",
+       "ships": 1,
+       "shipYears": 3.4166666666666665,
+       "net": 28188663.80702716,
+       "hours": {
+        "laden": 21817,
+        "ballast": 2391,
+        "port": 5648,
+        "laidup": 0
+       }
+      },
+      "chimiquier": {
+       "category": "Pétrolier",
+       "ships": 2,
+       "shipYears": 3.5,
+       "net": 36165358.70116467,
+       "hours": {
+        "laden": 17803,
+        "ballast": 10191,
+        "port": 2102,
+        "laidup": 0
+       }
+      },
+      "vraquier_supramax": {
+       "category": "Vraquier",
+       "ships": 2,
+       "shipYears": 3,
+       "net": 19264413.359826647,
+       "hours": {
+        "laden": 18157,
+        "ballast": 3389,
+        "port": 4166,
+        "laidup": 0
+       }
+      },
+      "petrolier_ancien": {
+       "category": "Pétrolier",
+       "ships": 3,
+       "shipYears": 3.833333333333334,
+       "net": -7762405.980797307,
+       "hours": {
+        "laden": 8849,
+        "ballast": 10803,
+        "port": 3193,
+        "laidup": 9351
+       }
+      },
+      "vraquier_panamax": {
+       "category": "Vraquier",
+       "ships": 1,
+       "shipYears": 2.0833333333333335,
+       "net": -35109294.977353245,
+       "hours": {
+        "laden": 12950,
+        "ballast": 1448,
+        "port": 3290,
+        "laidup": 0
+       }
+      },
+      "frigorifique": {
+       "category": "Spécialisé",
+       "ships": 2,
+       "shipYears": 0.8333333333333334,
+       "net": 7409225.231344793,
+       "hours": {
+        "laden": 3458,
+        "ballast": 2221,
+        "port": 777,
+        "laidup": 0
+       }
+      }
+     }
+    },
+    {
+     "seed": 9,
+     "years": 5,
+     "homes": [
+      "manille",
+      "marseille",
+      "mersin",
+      "mombasa"
+     ],
+     "nan": 0,
+     "wrecks": 0,
+     "companies": [
+      {
+       "home": "manille",
+       "leaning": "batisseur",
+       "style": "requin",
+       "multiple": 54.64171763119288,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 25
+      },
+      {
+       "home": "marseille",
+       "leaning": "vertueux",
+       "style": "flambeur",
+       "multiple": 54.91637452931386,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 18
+      },
+      {
+       "home": "mersin",
+       "leaning": "conquerant",
+       "style": "geants",
+       "multiple": 24.58364992419804,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 23
+      },
+      {
+       "home": "mombasa",
+       "leaning": "ombre",
+       "style": "maison",
+       "multiple": 1.8820522223650964,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 4
+      }
+     ],
+     "byType": {
+      "caboteur": {
+       "category": "Cargo",
+       "ships": 27,
+       "shipYears": 70.08333333333334,
+       "net": 223579838.247577,
+       "hours": {
+        "laden": 390852,
+        "ballast": 92317,
+        "port": 122255,
+        "laidup": 0
+       }
+      },
+      "polyvalent": {
+       "category": "Cargo",
+       "ships": 4,
+       "shipYears": 11.833333333333334,
+       "net": 114896564.3463482,
+       "hours": {
+        "laden": 86848,
+        "ballast": 2362,
+        "port": 14110,
+        "laidup": 0
+       }
+      },
+      "cargo_ancien": {
+       "category": "Cargo",
+       "ships": 25,
+       "shipYears": 71.58333333333334,
+       "net": 342371092.07378626,
+       "hours": {
+        "laden": 468088,
+        "ballast": 53440,
+        "port": 96070,
+        "laidup": 0
+       }
+      },
+      "petrolier_mr": {
+       "category": "Pétrolier",
+       "ships": 3,
+       "shipYears": 1.5833333333333333,
+       "net": 50148209.538405664,
+       "hours": {
+        "laden": 7468,
+        "ballast": 4698,
+        "port": 1486,
+        "laidup": 0
+       }
+      },
+      "petrolier_ancien": {
+       "category": "Pétrolier",
+       "ships": 1,
+       "shipYears": 4.5,
+       "net": 36064687.12549609,
+       "hours": {
+        "laden": 17652,
+        "ballast": 16129,
+        "port": 5521,
+        "laidup": 0
+       }
+      },
+      "feeder": {
+       "category": "Porte-conteneurs",
+       "ships": 2,
+       "shipYears": 4.833333333333333,
+       "net": -8333014.773218602,
+       "hours": {
+        "laden": 28993,
+        "ballast": 7485,
+        "port": 4970,
+        "laidup": 0
+       }
+      },
+      "vraquier_supramax": {
+       "category": "Vraquier",
+       "ships": 3,
+       "shipYears": 6.666666666666666,
+       "net": 123065812.06808636,
+       "hours": {
+        "laden": 39677,
+        "ballast": 5851,
+        "port": 12024,
+        "laidup": 0
+       }
+      },
+      "vraquier_capesize": {
+       "category": "Vraquier",
+       "ships": 1,
+       "shipYears": 2.4166666666666665,
+       "net": 19657358.494535387,
+       "hours": {
+        "laden": 9566,
+        "ballast": 8376,
+        "port": 2770,
+        "laidup": 0
+       }
+      },
+      "vraquier_handy": {
+       "category": "Vraquier",
+       "ships": 2,
+       "shipYears": 4.416666666666666,
+       "net": 55830122.11973229,
+       "hours": {
+        "laden": 26785,
+        "ballast": 4167,
+        "port": 7016,
+        "laidup": 0
+       }
+      },
+      "vraquier_panamax": {
+       "category": "Vraquier",
+       "ships": 1,
+       "shipYears": 1.5,
+       "net": 35662247.101474375,
+       "hours": {
+        "laden": 7693,
+        "ballast": 1657,
+        "port": 3106,
+        "laidup": 0
+       }
+      },
+      "chimiquier": {
+       "category": "Pétrolier",
+       "ships": 2,
+       "shipYears": 1.8333333333333333,
+       "net": 22082831.108167246,
+       "hours": {
+        "laden": 8827,
+        "ballast": 4319,
+        "port": 2070,
+        "laidup": 0
+       }
+      },
+      "pc_panamax": {
+       "category": "Porte-conteneurs",
+       "ships": 1,
+       "shipYears": 1,
+       "net": 32645523.404353857,
+       "hours": {
+        "laden": 5951,
+        "ballast": 571,
+        "port": 2190,
+        "laidup": 0
+       }
+      },
+      "colis_lourds": {
+       "category": "Cargo",
+       "ships": 1,
+       "shipYears": 0.25,
+       "net": 1168915.2447617892,
+       "hours": {
+        "laden": 1479,
+        "ballast": 410,
+        "port": 271,
+        "laidup": 0
+       }
+      }
+     }
+    },
+    {
+     "seed": 10,
+     "years": 5,
+     "homes": [
+      "mumbai",
+      "murmansk",
+      "nampo",
+      "new_york"
+     ],
+     "nan": 0,
+     "wrecks": 2,
+     "companies": [
+      {
+       "home": "mumbai",
+       "leaning": "batisseur",
+       "style": "geants",
+       "multiple": 19.205547355893327,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 19
+      },
+      {
+       "home": "murmansk",
+       "leaning": "vertueux",
+       "style": "maison",
+       "multiple": 7.526246763632049,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 12
+      },
+      {
+       "home": "nampo",
+       "leaning": "ombre",
+       "style": "requin",
+       "multiple": 9.462885380764247,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 16
+      },
+      {
+       "home": "new_york",
+       "leaning": "conquerant",
+       "style": "flambeur",
+       "multiple": 9.3241910464996,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 16
+      }
+     ],
+     "byType": {
+      "polyvalent": {
+       "category": "Cargo",
+       "ships": 3,
+       "shipYears": 11.25,
+       "net": 64961545.669349335,
+       "hours": {
+        "laden": 75711,
+        "ballast": 8540,
+        "port": 13645,
+        "laidup": 0
+       }
+      },
+      "caboteur": {
+       "category": "Cargo",
+       "ships": 20,
+       "shipYears": 62.08333333333334,
+       "net": 129954332.17504218,
+       "hours": {
+        "laden": 311960,
+        "ballast": 94162,
+        "port": 100474,
+        "laidup": 30940
+       }
+      },
+      "cargo_ancien": {
+       "category": "Cargo",
+       "ships": 21,
+       "shipYears": 54.16666666666668,
+       "net": 184515786.49321947,
+       "hours": {
+        "laden": 307572,
+        "ballast": 67077,
+        "port": 71815,
+        "laidup": 20648
+       }
+      },
+      "petrolier_ancien": {
+       "category": "Pétrolier",
+       "ships": 8,
+       "shipYears": 9.583333333333334,
+       "net": 17273836.366868835,
+       "hours": {
+        "laden": 38645,
+        "ballast": 29544,
+        "port": 12337,
+        "laidup": 762
+       }
+      },
+      "vraquier_handy": {
+       "category": "Vraquier",
+       "ships": 3,
+       "shipYears": 5,
+       "net": 18542270.766520433,
+       "hours": {
+        "laden": 29756,
+        "ballast": 5958,
+        "port": 7102,
+        "laidup": 0
+       }
+      },
+      "frigorifique": {
+       "category": "Spécialisé",
+       "ships": 2,
+       "shipYears": 3.666666666666667,
+       "net": 27095306.554274775,
+       "hours": {
+        "laden": 16427,
+        "ballast": 10417,
+        "port": 4740,
+        "laidup": 0
+       }
+      },
+      "vraquier_panamax": {
+       "category": "Vraquier",
+       "ships": 1,
+       "shipYears": 1.9166666666666667,
+       "net": 24144969.944508076,
+       "hours": {
+        "laden": 12479,
+        "ballast": 960,
+        "port": 2857,
+        "laidup": 0
+       }
+      },
+      "feeder": {
+       "category": "Porte-conteneurs",
+       "ships": 3,
+       "shipYears": 2.0833333333333335,
+       "net": 11091815.520349784,
+       "hours": {
+        "laden": 11529,
+        "ballast": 3262,
+        "port": 1889,
+        "laidup": 0
+       }
+      },
+      "chimiquier": {
+       "category": "Pétrolier",
+       "ships": 2,
+       "shipYears": 2.1666666666666665,
+       "net": 14011363.164509453,
+       "hours": {
+        "laden": 10504,
+        "ballast": 5240,
+        "port": 2160,
+        "laidup": 0
+       }
+      },
+      "colis_lourds": {
+       "category": "Cargo",
+       "ships": 1,
+       "shipYears": 1.0833333333333333,
+       "net": -79073.84843004867,
+       "hours": {
+        "laden": 6437,
+        "ballast": 854,
+        "port": 1517,
+        "laidup": 0
+       }
+      }
+     }
+    },
+    {
+     "seed": 11,
+     "years": 5,
+     "homes": [
+      "novorossiysk",
+      "piree",
+      "port_hedland",
+      "port_klang"
+     ],
+     "nan": 0,
+     "wrecks": 2,
+     "companies": [
+      {
+       "home": "novorossiysk",
+       "leaning": "ombre",
+       "style": "maison",
+       "multiple": 6.565722066741096,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 9
+      },
+      {
+       "home": "piree",
+       "leaning": "conquerant",
+       "style": "geants",
+       "multiple": 2.741532394373411,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 6
+      },
+      {
+       "home": "port_hedland",
+       "leaning": "batisseur",
+       "style": "ferrailleur",
+       "multiple": 33.61537522389837,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 25
+      },
+      {
+       "home": "port_klang",
+       "leaning": "vertueux",
+       "style": "flambeur",
+       "multiple": 24.419527948208774,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 23
+      }
+     ],
+     "byType": {
+      "caboteur": {
+       "category": "Cargo",
+       "ships": 34,
+       "shipYears": 83.1666666666667,
+       "net": 228249481.37823176,
+       "hours": {
+        "laden": 363253,
+        "ballast": 147009,
+        "port": 205071,
+        "laidup": 729
+       }
+      },
+      "polyvalent": {
+       "category": "Cargo",
+       "ships": 4,
+       "shipYears": 11.5,
+       "net": 95599809.23600477,
+       "hours": {
+        "laden": 82778,
+        "ballast": 3804,
+        "port": 13450,
+        "laidup": 0
+       }
+      },
+      "petrolier_ancien": {
+       "category": "Pétrolier",
+       "ships": 2,
+       "shipYears": 4.5,
+       "net": 12960655.89024342,
+       "hours": {
+        "laden": 13881,
+        "ballast": 18062,
+        "port": 6845,
+        "laidup": 0
+       }
+      },
+      "cargo_ancien": {
+       "category": "Cargo",
+       "ships": 20,
+       "shipYears": 37.25,
+       "net": 81328926.57385466,
+       "hours": {
+        "laden": 238238,
+        "ballast": 30756,
+        "port": 48822,
+        "laidup": 0
+       }
+      },
+      "vraquier_capesize": {
+       "category": "Vraquier",
+       "ships": 1,
+       "shipYears": 2.5833333333333335,
+       "net": 13933267.288573474,
+       "hours": {
+        "laden": 10538,
+        "ballast": 7375,
+        "port": 4047,
+        "laidup": 0
+       }
+      },
+      "feeder": {
+       "category": "Porte-conteneurs",
+       "ships": 1,
+       "shipYears": 1.9166666666666667,
+       "net": -5889343.863795985,
+       "hours": {
+        "laden": 3843,
+        "ballast": 10963,
+        "port": 1748,
+        "laidup": 0
+       }
+      },
+      "frigorifique": {
+       "category": "Spécialisé",
+       "ships": 1,
+       "shipYears": 1.4166666666666667,
+       "net": 18778277.286830664,
+       "hours": {
+        "laden": 5220,
+        "ballast": 4724,
+        "port": 2008,
+        "laidup": 0
+       }
+      },
+      "vraquier_supramax": {
+       "category": "Vraquier",
+       "ships": 1,
+       "shipYears": 1.25,
+       "net": 25889382.75950551,
+       "hours": {
+        "laden": 8351,
+        "ballast": 377,
+        "port": 2144,
+        "laidup": 0
+       }
+      },
+      "vraquier_handy": {
+       "category": "Vraquier",
+       "ships": 2,
+       "shipYears": 1.5833333333333335,
+       "net": 23767334.020701468,
+       "hours": {
+        "laden": 9375,
+        "ballast": 687,
+        "port": 2754,
+        "laidup": 0
+       }
+      },
+      "petrolier_mr": {
+       "category": "Pétrolier",
+       "ships": 1,
+       "shipYears": 0.5833333333333334,
+       "net": 20046126.228680953,
+       "hours": {
+        "laden": 3210,
+        "ballast": 1029,
+        "port": 417,
+        "laidup": 0
+       }
+      }
+     }
+    },
+    {
+     "seed": 12,
+     "years": 5,
+     "homes": [
+      "puerto_la_cruz",
+      "ras_laffan",
+      "ras_tanura",
+      "richards_bay"
+     ],
+     "nan": 0,
+     "wrecks": 2,
+     "companies": [
+      {
+       "home": "puerto_la_cruz",
+       "leaning": "ombre",
+       "style": "geants",
+       "multiple": 3.463583507230293,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 7
+      },
+      {
+       "home": "ras_laffan",
+       "leaning": "batisseur",
+       "style": "requin",
+       "multiple": 26.96706067867601,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 25
+      },
+      {
+       "home": "ras_tanura",
+       "leaning": "vertueux",
+       "style": "maison",
+       "multiple": 4.515072355224483,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 9
+      },
+      {
+       "home": "richards_bay",
+       "leaning": "conquerant",
+       "style": "flambeur",
+       "multiple": 6.462767433315346,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 12
+      }
+     ],
+     "byType": {
+      "caboteur": {
+       "category": "Cargo",
+       "ships": 22,
+       "shipYears": 54.416666666666664,
+       "net": 82971534.73509897,
+       "hours": {
+        "laden": 277176,
+        "ballast": 80526,
+        "port": 66522,
+        "laidup": 45804
+       }
+      },
+      "cargo_ancien": {
+       "category": "Cargo",
+       "ships": 22,
+       "shipYears": 59.50000000000001,
+       "net": 142057956.374176,
+       "hours": {
+        "laden": 296438,
+        "ballast": 70543,
+        "port": 80290,
+        "laidup": 65251
+       }
+      },
+      "polyvalent": {
+       "category": "Cargo",
+       "ships": 3,
+       "shipYears": 6.833333333333333,
+       "net": 41502017.99675952,
+       "hours": {
+        "laden": 46986,
+        "ballast": 4870,
+        "port": 7550,
+        "laidup": 0
+       }
+      },
+      "feeder": {
+       "category": "Porte-conteneurs",
+       "ships": 3,
+       "shipYears": 5.916666666666667,
+       "net": 26279342.823945887,
+       "hours": {
+        "laden": 34111,
+        "ballast": 9638,
+        "port": 6701,
+        "laidup": 0
+       }
+      },
+      "petrolier_ancien": {
+       "category": "Pétrolier",
+       "ships": 3,
+       "shipYears": 6,
+       "net": 29134757.982016735,
+       "hours": {
+        "laden": 18425,
+        "ballast": 12238,
+        "port": 5333,
+        "laidup": 16204
+       }
+      },
+      "vraquier_panamax": {
+       "category": "Vraquier",
+       "ships": 1,
+       "shipYears": 1.1666666666666667,
+       "net": -502005.9869778808,
+       "hours": {
+        "laden": 839,
+        "ballast": 120,
+        "port": 859,
+        "laidup": 8204
+       }
+      },
+      "chimiquier": {
+       "category": "Pétrolier",
+       "ships": 1,
+       "shipYears": 1.6666666666666667,
+       "net": 18278664.399151817,
+       "hours": {
+        "laden": 9428,
+        "ballast": 3211,
+        "port": 1689,
+        "laidup": 0
+       }
+      },
+      "vraquier_supramax": {
+       "category": "Vraquier",
+       "ships": 1,
+       "shipYears": 1.4166666666666667,
+       "net": -1431874.3119783998,
+       "hours": {
+        "laden": 9243,
+        "ballast": 481,
+        "port": 2012,
+        "laidup": 0
+       }
+      },
+      "frigorifique": {
+       "category": "Spécialisé",
+       "ships": 1,
+       "shipYears": 0.6666666666666666,
+       "net": 7413933.379499175,
+       "hours": {
+        "laden": 2542,
+        "ballast": 1956,
+        "port": 950,
+        "laidup": 0
+       }
+      },
+      "petrolier_mr": {
+       "category": "Pétrolier",
+       "ships": 1,
+       "shipYears": 0.6666666666666666,
+       "net": 3408342.8090373687,
+       "hours": {
+        "laden": 3181,
+        "ballast": 1599,
+        "port": 668,
+        "laidup": 0
+       }
+      },
+      "petrolier_aframax": {
+       "category": "Pétrolier",
+       "ships": 1,
+       "shipYears": 0.08333333333333333,
+       "net": 356200.4653622897,
+       "hours": {
+        "laden": 132,
+        "ballast": 243,
+        "port": 81,
+        "laidup": 0
+       }
+      }
+     }
+    },
+    {
+     "seed": 13,
+     "years": 5,
+     "homes": [
+      "rotterdam",
+      "santos",
+      "shanghai",
+      "singapour"
+     ],
+     "nan": 0,
+     "wrecks": 3,
+     "companies": [
+      {
+       "home": "rotterdam",
+       "leaning": "ombre",
+       "style": "geants",
+       "multiple": 3.6864158196643384,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 13
+      },
+      {
+       "home": "santos",
+       "leaning": "vertueux",
+       "style": "maison",
+       "multiple": 0,
+       "bankrupt": false,
+       "absorbed": true,
+       "ships": 0
+      },
+      {
+       "home": "shanghai",
+       "leaning": "conquerant",
+       "style": "flambeur",
+       "multiple": 73.67189687179989,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 33
+      },
+      {
+       "home": "singapour",
+       "leaning": "batisseur",
+       "style": "pionnier",
+       "multiple": 0,
+       "bankrupt": false,
+       "absorbed": true,
+       "ships": 0
+      }
+     ],
+     "byType": {
+      "polyvalent": {
+       "category": "Cargo",
+       "ships": 6,
+       "shipYears": 16.5,
+       "net": 214720202.37991047,
+       "hours": {
+        "laden": 105891,
+        "ballast": 17424,
+        "port": 19419,
+        "laidup": 0
+       }
+      },
+      "caboteur": {
+       "category": "Cargo",
+       "ships": 24,
+       "shipYears": 70.00000000000001,
+       "net": 203607406.5645088,
+       "hours": {
+        "laden": 394434,
+        "ballast": 93308,
+        "port": 102069,
+        "laidup": 15457
+       }
+      },
+      "cargo_ancien": {
+       "category": "Cargo",
+       "ships": 19,
+       "shipYears": 52.08333333333334,
+       "net": 156890384.51090893,
+       "hours": {
+        "laden": 246486,
+        "ballast": 78932,
+        "port": 109017,
+        "laidup": 14683
+       }
+      },
+      "petrolier_mr": {
+       "category": "Pétrolier",
+       "ships": 1,
+       "shipYears": 0.3333333333333333,
+       "net": 1490596.9723747643,
+       "hours": {
+        "laden": 1797,
+        "ballast": 610,
+        "port": 417,
+        "laidup": 0
+       }
+      },
+      "feeder": {
+       "category": "Porte-conteneurs",
+       "ships": 6,
+       "shipYears": 16.583333333333332,
+       "net": 71104230.73740949,
+       "hours": {
+        "laden": 97351,
+        "ballast": 27989,
+        "port": 17966,
+        "laidup": 0
+       }
+      },
+      "vraquier_handy": {
+       "category": "Vraquier",
+       "ships": 2,
+       "shipYears": 6.666666666666666,
+       "net": 72445635.50524622,
+       "hours": {
+        "laden": 42625,
+        "ballast": 4248,
+        "port": 10727,
+        "laidup": 0
+       }
+      },
+      "vraquier_panamax": {
+       "category": "Vraquier",
+       "ships": 1,
+       "shipYears": 2.4166666666666665,
+       "net": 3155970.9367399663,
+       "hours": {
+        "laden": 10984,
+        "ballast": 5000,
+        "port": 4814,
+        "laidup": 0
+       }
+      },
+      "petrolier_ancien": {
+       "category": "Pétrolier",
+       "ships": 3,
+       "shipYears": 6.166666666666666,
+       "net": 22299799.28674913,
+       "hours": {
+        "laden": 21020,
+        "ballast": 22008,
+        "port": 7324,
+        "laidup": 2390
+       }
+      },
+      "petrolier_ulcc": {
+       "category": "Pétrolier",
+       "ships": 1,
+       "shipYears": 2.6666666666666665,
+       "net": 20764947.841281384,
+       "hours": {
+        "laden": 9765,
+        "ballast": 10801,
+        "port": 2666,
+        "laidup": 0
+       }
+      }
+     }
+    },
+    {
+     "seed": 14,
+     "years": 5,
+     "homes": [
+      "sydney",
+      "tema",
+      "tubarao",
+      "ust_luga"
+     ],
+     "nan": 0,
+     "wrecks": 3,
+     "companies": [
+      {
+       "home": "sydney",
+       "leaning": "vertueux",
+       "style": "pionnier",
+       "multiple": 6.462710185371042,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 9
+      },
+      {
+       "home": "tema",
+       "leaning": "batisseur",
+       "style": "requin",
+       "multiple": 37.867005378509354,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 26
+      },
+      {
+       "home": "tubarao",
+       "leaning": "conquerant",
+       "style": "flambeur",
+       "multiple": 2.3155406686141666,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 6
+      },
+      {
+       "home": "ust_luga",
+       "leaning": "ombre",
+       "style": "ferrailleur",
+       "multiple": 8.645470598639672,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 17
+      }
+     ],
+     "byType": {
+      "caboteur": {
+       "category": "Cargo",
+       "ships": 26,
+       "shipYears": 68,
+       "net": 204044046.79152676,
+       "hours": {
+        "laden": 364255,
+        "ballast": 102689,
+        "port": 119374,
+        "laidup": 1046
+       }
+      },
+      "polyvalent": {
+       "category": "Cargo",
+       "ships": 3,
+       "shipYears": 8.666666666666666,
+       "net": 15031067.119337678,
+       "hours": {
+        "laden": 61703,
+        "ballast": 2351,
+        "port": 10946,
+        "laidup": 0
+       }
+      },
+      "cargo_ancien": {
+       "category": "Cargo",
+       "ships": 21,
+       "shipYears": 56.25,
+       "net": 149952186.32840905,
+       "hours": {
+        "laden": 273789,
+        "ballast": 94040,
+        "port": 113912,
+        "laidup": 2355
+       }
+      },
+      "petrolier_ancien": {
+       "category": "Pétrolier",
+       "ships": 7,
+       "shipYears": 12.416666666666666,
+       "net": -2632670.4101643027,
+       "hours": {
+        "laden": 41370,
+        "ballast": 44649,
+        "port": 17908,
+        "laidup": 2591
+       }
+      },
+      "vraquier_handy": {
+       "category": "Vraquier",
+       "ships": 3,
+       "shipYears": 4.083333333333333,
+       "net": 47542258.09264309,
+       "hours": {
+        "laden": 23664,
+        "ballast": 4166,
+        "port": 6226,
+        "laidup": 0
+       }
+      },
+      "chimiquier": {
+       "category": "Pétrolier",
+       "ships": 1,
+       "shipYears": 1.9166666666666667,
+       "net": 12224807.373844609,
+       "hours": {
+        "laden": 9199,
+        "ballast": 5974,
+        "port": 1363,
+        "laidup": 0
+       }
+      },
+      "gazier": {
+       "category": "Gazier",
+       "ships": 1,
+       "shipYears": 1.4166666666666667,
+       "net": 7022525.696952447,
+       "hours": {
+        "laden": 5056,
+        "ballast": 5725,
+        "port": 1435,
+        "laidup": 0
+       }
+      },
+      "petrolier_mr": {
+       "category": "Pétrolier",
+       "ships": 2,
+       "shipYears": 1.5833333333333335,
+       "net": 20325744.46187442,
+       "hours": {
+        "laden": 7560,
+        "ballast": 4517,
+        "port": 1219,
+        "laidup": 0
+       }
+      },
+      "pc_panamax": {
+       "category": "Porte-conteneurs",
+       "ships": 1,
+       "shipYears": 0.75,
+       "net": 8404378.61732141,
+       "hours": {
+        "laden": 4202,
+        "ballast": 1218,
+        "port": 964,
+        "laidup": 0
+       }
+      }
+     }
+    },
+    {
+     "seed": 15,
+     "years": 5,
+     "homes": [
+      "valdez",
+      "valparaiso",
+      "vancouver",
+      "veracruz"
+     ],
+     "nan": 0,
+     "wrecks": 0,
+     "companies": [
+      {
+       "home": "valdez",
+       "leaning": "batisseur",
+       "style": "maison",
+       "multiple": 2.53081736190212,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 5
+      },
+      {
+       "home": "valparaiso",
+       "leaning": "conquerant",
+       "style": "requin",
+       "multiple": 6.552430650472209,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 11
+      },
+      {
+       "home": "vancouver",
+       "leaning": "vertueux",
+       "style": "pionnier",
+       "multiple": 3.7219074181367144,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 5
+      },
+      {
+       "home": "veracruz",
+       "leaning": "ombre",
+       "style": "ferrailleur",
+       "multiple": -0.41727490738577805,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 0
+      }
+     ],
+     "byType": {
+      "caboteur": {
+       "category": "Cargo",
+       "ships": 15,
+       "shipYears": 28,
+       "net": 46391880.912981346,
+       "hours": {
+        "laden": 142898,
+        "ballast": 45010,
+        "port": 33570,
+        "laidup": 19940
+       }
+      },
+      "cargo_ancien": {
+       "category": "Cargo",
+       "ships": 10,
+       "shipYears": 25.916666666666668,
+       "net": 18281366.45848026,
+       "hours": {
+        "laden": 131623,
+        "ballast": 31867,
+        "port": 37661,
+        "laidup": 22077
+       }
+      },
+      "polyvalent": {
+       "category": "Cargo",
+       "ships": 2,
+       "shipYears": 10,
+       "net": 38593246.64801236,
+       "hours": {
+        "laden": 68679,
+        "ballast": 4398,
+        "port": 11446,
+        "laidup": 2861
+       }
+      },
+      "petrolier_ancien": {
+       "category": "Pétrolier",
+       "ships": 1,
+       "shipYears": 1.6666666666666667,
+       "net": -292039.4547008183,
+       "hours": {
+        "laden": 3120,
+        "ballast": 1837,
+        "port": 1115,
+        "laidup": 8352
+       }
+      },
+      "feeder": {
+       "category": "Porte-conteneurs",
+       "ships": 1,
+       "shipYears": 1.0833333333333333,
+       "net": -7894650.216470171,
+       "hours": {
+        "laden": 2698,
+        "ballast": 2808,
+        "port": 956,
+        "laidup": 2918
+       }
+      }
+     }
+    },
+    {
+     "seed": 16,
+     "years": 5,
+     "homes": [
+      "vladivostok",
+      "yokohama",
+      "abidjan",
+      "alexandrie"
+     ],
+     "nan": 0,
+     "wrecks": 2,
+     "companies": [
+      {
+       "home": "vladivostok",
+       "leaning": "conquerant",
+       "style": "requin",
+       "multiple": 7.288592209894239,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 15
+      },
+      {
+       "home": "yokohama",
+       "leaning": "batisseur",
+       "style": "pionnier",
+       "multiple": 14.18054100746274,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 11
+      },
+      {
+       "home": "abidjan",
+       "leaning": "vertueux",
+       "style": "geants",
+       "multiple": 30.155746066606035,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 23
+      },
+      {
+       "home": "alexandrie",
+       "leaning": "ombre",
+       "style": "flambeur",
+       "multiple": 4.282122587447944,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 11
+      }
+     ],
+     "byType": {
+      "cargo_ancien": {
+       "category": "Cargo",
+       "ships": 24,
+       "shipYears": 72.49999999999999,
+       "net": 297562806.78989935,
+       "hours": {
+        "laden": 402555,
+        "ballast": 89549,
+        "port": 135188,
+        "laidup": 0
+       }
+      },
+      "caboteur": {
+       "category": "Cargo",
+       "ships": 27,
+       "shipYears": 68.41666666666664,
+       "net": 208165273.6921426,
+       "hours": {
+        "laden": 371523,
+        "ballast": 99069,
+        "port": 115362,
+        "laidup": 4714
+       }
+      },
+      "polyvalent": {
+       "category": "Cargo",
+       "ships": 1,
+       "shipYears": 5,
+       "net": 47681494.17375904,
+       "hours": {
+        "laden": 37555,
+        "ballast": 949,
+        "port": 5272,
+        "laidup": 0
+       }
+      },
+      "petrolier_ancien": {
+       "category": "Pétrolier",
+       "ships": 2,
+       "shipYears": 4.416666666666667,
+       "net": 5595366.365079954,
+       "hours": {
+        "laden": 14924,
+        "ballast": 17982,
+        "port": 5662,
+        "laidup": 0
+       }
+      },
+      "colis_lourds": {
+       "category": "Cargo",
+       "ships": 2,
+       "shipYears": 3.3333333333333335,
+       "net": 27186000.865898687,
+       "hours": {
+        "laden": 22266,
+        "ballast": 2069,
+        "port": 3697,
+        "laidup": 0
+       }
+      },
+      "vraquier_panamax": {
+       "category": "Vraquier",
+       "ships": 1,
+       "shipYears": 2.75,
+       "net": 12293804.780489162,
+       "hours": {
+        "laden": 12293,
+        "ballast": 5468,
+        "port": 6047,
+        "laidup": 0
+       }
+      },
+      "vraquier_handy": {
+       "category": "Vraquier",
+       "ships": 4,
+       "shipYears": 6.916666666666667,
+       "net": 66682750.713484645,
+       "hours": {
+        "laden": 42128,
+        "ballast": 6992,
+        "port": 10400,
+        "laidup": 0
+       }
+      },
+      "feeder": {
+       "category": "Porte-conteneurs",
+       "ships": 3,
+       "shipYears": 5.083333333333333,
+       "net": 57700480.94992533,
+       "hours": {
+        "laden": 23027,
+        "ballast": 15495,
+        "port": 5158,
+        "laidup": 0
+       }
+      },
+      "vraquier_capesize": {
+       "category": "Vraquier",
+       "ships": 1,
+       "shipYears": 0.5,
+       "net": 6845039.217885483,
+       "hours": {
+        "laden": 1974,
+        "ballast": 1210,
+        "port": 560,
+        "laidup": 0
+       }
+      },
+      "petrolier_aframax": {
+       "category": "Pétrolier",
+       "ships": 1,
+       "shipYears": 0.08333333333333333,
+       "net": -3836315.319823271,
+       "hours": {
+        "laden": 0,
+        "ballast": 0,
+        "port": 96,
+        "laidup": 0
+       }
+      }
+     }
+    },
+    {
+     "seed": 17,
+     "years": 5,
+     "homes": [
+      "algesiras",
+      "arzew",
+      "auckland",
+      "bandar_abbas"
+     ],
+     "nan": 0,
+     "wrecks": 0,
+     "companies": [
+      {
+       "home": "algesiras",
+       "leaning": "batisseur",
+       "style": "pionnier",
+       "multiple": 9.087372758792716,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 10
+      },
+      {
+       "home": "arzew",
+       "leaning": "conquerant",
+       "style": "flambeur",
+       "multiple": 43.19683476013136,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 32
+      },
+      {
+       "home": "auckland",
+       "leaning": "vertueux",
+       "style": "geants",
+       "multiple": 0,
+       "bankrupt": false,
+       "absorbed": true,
+       "ships": 0
+      },
+      {
+       "home": "bandar_abbas",
+       "leaning": "ombre",
+       "style": "maison",
+       "multiple": 0.022813229093975387,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 0
+      }
+     ],
+     "byType": {
+      "cargo_ancien": {
+       "category": "Cargo",
+       "ships": 14,
+       "shipYears": 40.16666666666667,
+       "net": 115889562.73642164,
+       "hours": {
+        "laden": 251538,
+        "ballast": 36233,
+        "port": 54703,
+        "laidup": 4138
+       }
+      },
+      "polyvalent": {
+       "category": "Cargo",
+       "ships": 3,
+       "shipYears": 11.5,
+       "net": 107465127.14550698,
+       "hours": {
+        "laden": 82755,
+        "ballast": 3512,
+        "port": 13981,
+        "laidup": 0
+       }
+      },
+      "caboteur": {
+       "category": "Cargo",
+       "ships": 22,
+       "shipYears": 60.83333333333334,
+       "net": 131230500.9313404,
+       "hours": {
+        "laden": 335306,
+        "ballast": 81920,
+        "port": 99816,
+        "laidup": 7972
+       }
+      },
+      "frigorifique": {
+       "category": "Spécialisé",
+       "ships": 1,
+       "shipYears": 2.8333333333333335,
+       "net": 39085701.967377305,
+       "hours": {
+        "laden": 11051,
+        "ballast": 9376,
+        "port": 4101,
+        "laidup": 0
+       }
+      },
+      "vraquier_handy": {
+       "category": "Vraquier",
+       "ships": 3,
+       "shipYears": 5.25,
+       "net": 27902081.30380197,
+       "hours": {
+        "laden": 31831,
+        "ballast": 4927,
+        "port": 7882,
+        "laidup": 0
+       }
+      },
+      "vraquier_panamax": {
+       "category": "Vraquier",
+       "ships": 1,
+       "shipYears": 1.8333333333333333,
+       "net": 35860575.058874905,
+       "hours": {
+        "laden": 11448,
+        "ballast": 923,
+        "port": 3541,
+        "laidup": 0
+       }
+      },
+      "petrolier_mr": {
+       "category": "Pétrolier",
+       "ships": 1,
+       "shipYears": 0.8333333333333334,
+       "net": 11191541.17293109,
+       "hours": {
+        "laden": 4793,
+        "ballast": 1238,
+        "port": 713,
+        "laidup": 0
+       }
+      },
+      "petrolier_ancien": {
+       "category": "Pétrolier",
+       "ships": 1,
+       "shipYears": 0.5833333333333334,
+       "net": -1795718.7876090333,
+       "hours": {
+        "laden": 1710,
+        "ballast": 2559,
+        "port": 363,
+        "laidup": 0
+       }
+      }
+     }
+    },
+    {
+     "seed": 18,
+     "years": 5,
+     "homes": [
+      "buenos_aires",
+      "busan",
+      "cartagena",
+      "chittagong"
+     ],
+     "nan": 0,
+     "wrecks": 1,
+     "companies": [
+      {
+       "home": "buenos_aires",
+       "leaning": "conquerant",
+       "style": "pionnier",
+       "multiple": 3.7170514087257405,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 7
+      },
+      {
+       "home": "busan",
+       "leaning": "batisseur",
+       "style": "geants",
+       "multiple": 6.452616121746785,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 10
+      },
+      {
+       "home": "cartagena",
+       "leaning": "ombre",
+       "style": "requin",
+       "multiple": -0.0699090302580109,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 1
+      },
+      {
+       "home": "chittagong",
+       "leaning": "vertueux",
+       "style": "flambeur",
+       "multiple": 14.511459306674213,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 19
+      }
+     ],
+     "byType": {
+      "polyvalent": {
+       "category": "Cargo",
+       "ships": 6,
+       "shipYears": 16.333333333333332,
+       "net": 69997265.35302836,
+       "hours": {
+        "laden": 107325,
+        "ballast": 9966,
+        "port": 24557,
+        "laidup": 0
+       }
+      },
+      "caboteur": {
+       "category": "Cargo",
+       "ships": 18,
+       "shipYears": 43.25000000000001,
+       "net": 94111272.78580217,
+       "hours": {
+        "laden": 237716,
+        "ballast": 63884,
+        "port": 67124,
+        "laidup": 3972
+       }
+      },
+      "cargo_ancien": {
+       "category": "Cargo",
+       "ships": 8,
+       "shipYears": 16.416666666666668,
+       "net": 32679660.089483097,
+       "hours": {
+        "laden": 100179,
+        "ballast": 19361,
+        "port": 22084,
+        "laidup": 0
+       }
+      },
+      "petrolier_ancien": {
+       "category": "Pétrolier",
+       "ships": 3,
+       "shipYears": 6.916666666666666,
+       "net": 11002268.716297064,
+       "hours": {
+        "laden": 21266,
+        "ballast": 18615,
+        "port": 7448,
+        "laidup": 12575
+       }
+      },
+      "vraquier_panamax": {
+       "category": "Vraquier",
+       "ships": 2,
+       "shipYears": 1.25,
+       "net": 11768453.017054036,
+       "hours": {
+        "laden": 6970,
+        "ballast": 929,
+        "port": 2013,
+        "laidup": 0
+       }
+      },
+      "frigorifique": {
+       "category": "Spécialisé",
+       "ships": 1,
+       "shipYears": 0.3333333333333333,
+       "net": -441679.0899436213,
+       "hours": {
+        "laden": 805,
+        "ballast": 1128,
+        "port": 323,
+        "laidup": 0
+       }
+      }
+     }
+    },
+    {
+     "seed": 19,
+     "years": 5,
+     "homes": [
+      "colombo",
+      "colon",
+      "constanta",
+      "djeddah"
+     ],
+     "nan": 0,
+     "wrecks": 1,
+     "companies": [
+      {
+       "home": "colombo",
+       "leaning": "ombre",
+       "style": "flambeur",
+       "multiple": 4.2288603758041505,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 12
+      },
+      {
+       "home": "colon",
+       "leaning": "vertueux",
+       "style": "pionnier",
+       "multiple": 27.305833919857992,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 18
+      },
+      {
+       "home": "constanta",
+       "leaning": "conquerant",
+       "style": "geants",
+       "multiple": 6.93256502146208,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 12
+      },
+      {
+       "home": "djeddah",
+       "leaning": "batisseur",
+       "style": "ferrailleur",
+       "multiple": 18.921222509459696,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 25
+      }
+     ],
+     "byType": {
+      "cargo_ancien": {
+       "category": "Cargo",
+       "ships": 31,
+       "shipYears": 81.16666666666663,
+       "net": 195004579.80160642,
+       "hours": {
+        "laden": 388156,
+        "ballast": 121721,
+        "port": 122616,
+        "laidup": 69263
+       }
+      },
+      "caboteur": {
+       "category": "Cargo",
+       "ships": 24,
+       "shipYears": 67.75,
+       "net": 113817881.71796864,
+       "hours": {
+        "laden": 303306,
+        "ballast": 87498,
+        "port": 136701,
+        "laidup": 59577
+       }
+      },
+      "petrolier_mr": {
+       "category": "Pétrolier",
+       "ships": 1,
+       "shipYears": 5,
+       "net": 35045409.51702063,
+       "hours": {
+        "laden": 23464,
+        "ballast": 13730,
+        "port": 4401,
+        "laidup": 2085
+       }
+      },
+      "vraquier_handy": {
+       "category": "Vraquier",
+       "ships": 3,
+       "shipYears": 6.083333333333333,
+       "net": 44077839.22843086,
+       "hours": {
+        "laden": 35434,
+        "ballast": 5675,
+        "port": 9007,
+        "laidup": 2132
+       }
+      },
+      "chimiquier": {
+       "category": "Pétrolier",
+       "ships": 2,
+       "shipYears": 2.5,
+       "net": 3349260.332019165,
+       "hours": {
+        "laden": 10595,
+        "ballast": 5454,
+        "port": 2876,
+        "laidup": 2603
+       }
+      },
+      "petrolier_ancien": {
+       "category": "Pétrolier",
+       "ships": 2,
+       "shipYears": 4.166666666666666,
+       "net": -7757921.272439815,
+       "hours": {
+        "laden": 14803,
+        "ballast": 14387,
+        "port": 3237,
+        "laidup": 3189
+       }
+      },
+      "polyvalent": {
+       "category": "Cargo",
+       "ships": 1,
+       "shipYears": 2.3333333333333335,
+       "net": -16881270.381811023,
+       "hours": {
+        "laden": 16210,
+        "ballast": 941,
+        "port": 2769,
+        "laidup": 0
+       }
+      },
+      "vraquier_panamax": {
+       "category": "Vraquier",
+       "ships": 2,
+       "shipYears": 3.083333333333333,
+       "net": 38849558.41636513,
+       "hours": {
+        "laden": 17824,
+        "ballast": 3334,
+        "port": 4954,
+        "laidup": 0
+       }
+      },
+      "vraquier_supramax": {
+       "category": "Vraquier",
+       "ships": 2,
+       "shipYears": 1.5,
+       "net": 22548155.508621003,
+       "hours": {
+        "laden": 7887,
+        "ballast": 1199,
+        "port": 2986,
+        "laidup": 0
+       }
+      },
+      "feeder": {
+       "category": "Porte-conteneurs",
+       "ships": 2,
+       "shipYears": 0.5833333333333334,
+       "net": -80255712.28824826,
+       "hours": {
+        "laden": 3341,
+        "ballast": 652,
+        "port": 495,
+        "laidup": 0
+       }
+      },
+      "frigorifique": {
+       "category": "Spécialisé",
+       "ships": 1,
+       "shipYears": 0.4166666666666667,
+       "net": 7600033.891177535,
+       "hours": {
+        "laden": 1812,
+        "ballast": 995,
+        "port": 745,
+        "laidup": 0
+       }
+      },
+      "colis_lourds": {
+       "category": "Cargo",
+       "ships": 1,
+       "shipYears": 0.08333333333333333,
+       "net": -1380182.7340192914,
+       "hours": {
+        "laden": 133,
+        "ballast": 337,
+        "port": 226,
+        "laidup": 0
+       }
+      }
+     }
+    },
+    {
+     "seed": 20,
+     "years": 5,
+     "homes": [
+      "djibouti",
+      "dubai",
+      "durban",
+      "es_sider"
+     ],
+     "nan": 0,
+     "wrecks": 1,
+     "companies": [
+      {
+       "home": "djibouti",
+       "leaning": "vertueux",
+       "style": "geants",
+       "multiple": 31.649512966544282,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 20
+      },
+      {
+       "home": "dubai",
+       "leaning": "conquerant",
+       "style": "maison",
+       "multiple": 6.98644912274852,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 10
+      },
+      {
+       "home": "durban",
+       "leaning": "ombre",
+       "style": "flambeur",
+       "multiple": -0.3566310127267245,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 0
+      },
+      {
+       "home": "es_sider",
+       "leaning": "batisseur",
+       "style": "requin",
+       "multiple": 13.751449596971689,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 24
+      }
+     ],
+     "byType": {
+      "cargo_ancien": {
+       "category": "Cargo",
+       "ships": 23,
+       "shipYears": 53.16666666666666,
+       "net": 205902757.66246632,
+       "hours": {
+        "laden": 327957,
+        "ballast": 52072,
+        "port": 76584,
+        "laidup": 1735
+       }
+      },
+      "caboteur": {
+       "category": "Cargo",
+       "ships": 25,
+       "shipYears": 59.49999999999999,
+       "net": 149821739.69763184,
+       "hours": {
+        "laden": 325638,
+        "ballast": 90673,
+        "port": 95147,
+        "laidup": 990
+       }
+      },
+      "polyvalent": {
+       "category": "Cargo",
+       "ships": 4,
+       "shipYears": 7.583333333333333,
+       "net": 79634453.86546537,
+       "hours": {
+        "laden": 52893,
+        "ballast": 4330,
+        "port": 8513,
+        "laidup": 0
+       }
+      },
+      "vraquier_supramax": {
+       "category": "Vraquier",
+       "ships": 2,
+       "shipYears": 2.4166666666666665,
+       "net": 42448656.33894425,
+       "hours": {
+        "laden": 15314,
+        "ballast": 1655,
+        "port": 3383,
+        "laidup": 0
+       }
+      },
+      "feeder": {
+       "category": "Porte-conteneurs",
+       "ships": 1,
+       "shipYears": 1.3333333333333333,
+       "net": 8772181.588014368,
+       "hours": {
+        "laden": 8153,
+        "ballast": 2361,
+        "port": 1030,
+        "laidup": 0
+       }
+      },
+      "vraquier_capesize": {
+       "category": "Vraquier",
+       "ships": 1,
+       "shipYears": 1.1666666666666667,
+       "net": 21245181.411125243,
+       "hours": {
+        "laden": 4608,
+        "ballast": 3696,
+        "port": 1704,
+        "laidup": 0
+       }
+      },
+      "petrolier_aframax": {
+       "category": "Pétrolier",
+       "ships": 1,
+       "shipYears": 0.4166666666666667,
+       "net": 3864556.501930941,
+       "hours": {
+        "laden": 1820,
+        "ballast": 628,
+        "port": 888,
+        "laidup": 0
+       }
+      },
+      "frigorifique": {
+       "category": "Spécialisé",
+       "ships": 2,
+       "shipYears": 0.5833333333333334,
+       "net": 10215356.62842552,
+       "hours": {
+        "laden": 2204,
+        "ballast": 1335,
+        "port": 925,
+        "laidup": 0
+       }
+      },
+      "petrolier_ancien": {
+       "category": "Pétrolier",
+       "ships": 1,
+       "shipYears": 0.25,
+       "net": -770075.8021819917,
+       "hours": {
+        "laden": 1435,
+        "ballast": 514,
+        "port": 211,
+        "laidup": 0
+       }
+      }
+     }
+    },
+    {
+     "seed": 21,
+     "years": 5,
+     "homes": [
+      "gdansk",
+      "genes",
+      "haifa",
+      "hambourg"
+     ],
+     "nan": 0,
+     "wrecks": 1,
+     "companies": [
+      {
+       "home": "gdansk",
+       "leaning": "batisseur",
+       "style": "maison",
+       "multiple": 6.155268282810893,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 7
+      },
+      {
+       "home": "genes",
+       "leaning": "conquerant",
+       "style": "geants",
+       "multiple": 26.991224287792125,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 20
+      },
+      {
+       "home": "haifa",
+       "leaning": "vertueux",
+       "style": "pionnier",
+       "multiple": 2.3577906081893807,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 4
+      },
+      {
+       "home": "hambourg",
+       "leaning": "ombre",
+       "style": "flambeur",
+       "multiple": -0.048905764192526256,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 0
+      }
+     ],
+     "byType": {
+      "caboteur": {
+       "category": "Cargo",
+       "ships": 21,
+       "shipYears": 50.916666666666664,
+       "net": 52937833.26390836,
+       "hours": {
+        "laden": 280394,
+        "ballast": 68865,
+        "port": 82498,
+        "laidup": 7495
+       }
+      },
+      "cargo_ancien": {
+       "category": "Cargo",
+       "ships": 13,
+       "shipYears": 29.083333333333336,
+       "net": 81968652.99972135,
+       "hours": {
+        "laden": 160968,
+        "ballast": 26404,
+        "port": 51120,
+        "laidup": 13436
+       }
+      },
+      "polyvalent": {
+       "category": "Cargo",
+       "ships": 1,
+       "shipYears": 5,
+       "net": 40688629.48315716,
+       "hours": {
+        "laden": 36005,
+        "ballast": 1719,
+        "port": 6028,
+        "laidup": 0
+       }
+      },
+      "petrolier_mr": {
+       "category": "Pétrolier",
+       "ships": 3,
+       "shipYears": 3.3333333333333335,
+       "net": 41116805.6567353,
+       "hours": {
+        "laden": 15084,
+        "ballast": 10023,
+        "port": 2949,
+        "laidup": 0
+       }
+      },
+      "vraquier_supramax": {
+       "category": "Vraquier",
+       "ships": 1,
+       "shipYears": 1.6666666666666667,
+       "net": 17386493.42756895,
+       "hours": {
+        "laden": 9408,
+        "ballast": 1835,
+        "port": 2629,
+        "laidup": 0
+       }
+      },
+      "feeder": {
+       "category": "Porte-conteneurs",
+       "ships": 1,
+       "shipYears": 1.1666666666666667,
+       "net": 10447997.821141556,
+       "hours": {
+        "laden": 7429,
+        "ballast": 1464,
+        "port": 1067,
+        "laidup": 0
+       }
+      }
+     }
+    },
+    {
+     "seed": 22,
+     "years": 5,
+     "homes": [
+      "ho_chi_minh",
+      "hong_kong",
+      "houston",
+      "jakarta"
+     ],
+     "nan": 0,
+     "wrecks": 1,
+     "companies": [
+      {
+       "home": "ho_chi_minh",
+       "leaning": "ombre",
+       "style": "flambeur",
+       "multiple": 3.6847834165549536,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 8
+      },
+      {
+       "home": "hong_kong",
+       "leaning": "conquerant",
+       "style": "requin",
+       "multiple": 50.00804511996714,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 25
+      },
+      {
+       "home": "houston",
+       "leaning": "batisseur",
+       "style": "ferrailleur",
+       "multiple": 0,
+       "bankrupt": false,
+       "absorbed": true,
+       "ships": 0
+      },
+      {
+       "home": "jakarta",
+       "leaning": "vertueux",
+       "style": "maison",
+       "multiple": 7.915503901993902,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 13
+      }
+     ],
+     "byType": {
+      "petrolier_ancien": {
+       "category": "Pétrolier",
+       "ships": 2,
+       "shipYears": 6,
+       "net": -2775521.4442102686,
+       "hours": {
+        "laden": 24306,
+        "ballast": 21150,
+        "port": 6936,
+        "laidup": 0
+       }
+      },
+      "caboteur": {
+       "category": "Cargo",
+       "ships": 28,
+       "shipYears": 71.16666666666666,
+       "net": 121208980.4117096,
+       "hours": {
+        "laden": 388707,
+        "ballast": 105801,
+        "port": 115186,
+        "laidup": 3038
+       }
+      },
+      "cargo_ancien": {
+       "category": "Cargo",
+       "ships": 17,
+       "shipYears": 51.25,
+       "net": 249616745.97445968,
+       "hours": {
+        "laden": 290624,
+        "ballast": 56669,
+        "port": 96743,
+        "laidup": 0
+       }
+      },
+      "polyvalent": {
+       "category": "Cargo",
+       "ships": 2,
+       "shipYears": 6.333333333333333,
+       "net": 39615907.50823583,
+       "hours": {
+        "laden": 45293,
+        "ballast": 2505,
+        "port": 6970,
+        "laidup": 0
+       }
+      },
+      "colis_lourds": {
+       "category": "Cargo",
+       "ships": 1,
+       "shipYears": 2.5833333333333335,
+       "net": 8310725.903307252,
+       "hours": {
+        "laden": 15668,
+        "ballast": 2387,
+        "port": 3857,
+        "laidup": 0
+       }
+      },
+      "vraquier_handy": {
+       "category": "Vraquier",
+       "ships": 1,
+       "shipYears": 2.1666666666666665,
+       "net": 2013510.4694691785,
+       "hours": {
+        "laden": 10545,
+        "ballast": 4088,
+        "port": 3895,
+        "laidup": 0
+       }
+      },
+      "vraquier_supramax": {
+       "category": "Vraquier",
+       "ships": 2,
+       "shipYears": 2.8333333333333335,
+       "net": 34695780.61682153,
+       "hours": {
+        "laden": 16809,
+        "ballast": 2091,
+        "port": 5076,
+        "laidup": 0
+       }
+      },
+      "feeder": {
+       "category": "Porte-conteneurs",
+       "ships": 1,
+       "shipYears": 1.4166666666666667,
+       "net": 14344218.969325304,
+       "hours": {
+        "laden": 8768,
+        "ballast": 2141,
+        "port": 1451,
+        "laidup": 0
+       }
+      },
+      "petrolier_mr": {
+       "category": "Pétrolier",
+       "ships": 1,
+       "shipYears": 1.0833333333333333,
+       "net": 21885642.100654274,
+       "hours": {
+        "laden": 5786,
+        "ballast": 2679,
+        "port": 727,
+        "laidup": 0
+       }
+      }
+     }
+    },
+    {
+     "seed": 23,
+     "years": 5,
+     "homes": [
+      "jorf_lasfar",
+      "karachi",
+      "lagos",
+      "le_havre"
+     ],
+     "nan": 0,
+     "wrecks": 2,
+     "companies": [
+      {
+       "home": "jorf_lasfar",
+       "leaning": "vertueux",
+       "style": "flambeur",
+       "multiple": 22.10484773662694,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 19
+      },
+      {
+       "home": "karachi",
+       "leaning": "batisseur",
+       "style": "maison",
+       "multiple": 2.3361063475929233,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 5
+      },
+      {
+       "home": "lagos",
+       "leaning": "conquerant",
+       "style": "requin",
+       "multiple": 16.22317491122171,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 20
+      },
+      {
+       "home": "le_havre",
+       "leaning": "ombre",
+       "style": "ferrailleur",
+       "multiple": -0.35325699404984356,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 0
+      }
+     ],
+     "byType": {
+      "caboteur": {
+       "category": "Cargo",
+       "ships": 19,
+       "shipYears": 50.91666666666666,
+       "net": 86488184.69433807,
+       "hours": {
+        "laden": 304397,
+        "ballast": 62069,
+        "port": 67216,
+        "laidup": 6734
+       }
+      },
+      "cargo_ancien": {
+       "category": "Cargo",
+       "ships": 18,
+       "shipYears": 44.99999999999999,
+       "net": 117432334.05471121,
+       "hours": {
+        "laden": 271826,
+        "ballast": 40439,
+        "port": 64895,
+        "laidup": 11106
+       }
+      },
+      "petrolier_ancien": {
+       "category": "Pétrolier",
+       "ships": 2,
+       "shipYears": 4.083333333333333,
+       "net": -1706620.7592698075,
+       "hours": {
+        "laden": 17710,
+        "ballast": 12880,
+        "port": 4692,
+        "laidup": 0
+       }
+      },
+      "polyvalent": {
+       "category": "Cargo",
+       "ships": 2,
+       "shipYears": 7.75,
+       "net": 54928175.101695,
+       "hours": {
+        "laden": 53931,
+        "ballast": 3529,
+        "port": 10220,
+        "laidup": 0
+       }
+      },
+      "vraquier_panamax": {
+       "category": "Vraquier",
+       "ships": 2,
+       "shipYears": 3.5,
+       "net": 7663235.576492608,
+       "hours": {
+        "laden": 21208,
+        "ballast": 1912,
+        "port": 5786,
+        "laidup": 572
+       }
+      },
+      "vraquier_capesize": {
+       "category": "Vraquier",
+       "ships": 1,
+       "shipYears": 1.75,
+       "net": -5339458.716198057,
+       "hours": {
+        "laden": 3959,
+        "ballast": 5294,
+        "port": 1703,
+        "laidup": 3972
+       }
+      },
+      "vraquier_supramax": {
+       "category": "Vraquier",
+       "ships": 1,
+       "shipYears": 1.75,
+       "net": 9371932.37384823,
+       "hours": {
+        "laden": 10919,
+        "ballast": 1143,
+        "port": 2866,
+        "laidup": 0
+       }
+      },
+      "feeder": {
+       "category": "Porte-conteneurs",
+       "ships": 3,
+       "shipYears": 2,
+       "net": 8486292.317651484,
+       "hours": {
+        "laden": 10396,
+        "ballast": 3846,
+        "port": 1718,
+        "laidup": 0
+       }
+      },
+      "vraquier_handy": {
+       "category": "Vraquier",
+       "ships": 2,
+       "shipYears": 0.6666666666666667,
+       "net": 4575541.050958521,
+       "hours": {
+        "laden": 3811,
+        "ballast": 626,
+        "port": 1011,
+        "laidup": 0
+       }
+      },
+      "chimiquier": {
+       "category": "Pétrolier",
+       "ships": 1,
+       "shipYears": 0.08333333333333333,
+       "net": -117459.31060693145,
+       "hours": {
+        "laden": 367,
+        "ballast": 202,
+        "port": 31,
+        "laidup": 0
+       }
+      }
+     }
+    },
+    {
+     "seed": 24,
+     "years": 5,
+     "homes": [
+      "los_angeles",
+      "luanda",
+      "manille",
+      "marseille"
+     ],
+     "nan": 0,
+     "wrecks": 2,
+     "companies": [
+      {
+       "home": "los_angeles",
+       "leaning": "conquerant",
+       "style": "requin",
+       "multiple": 11.037941032312432,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 21
+      },
+      {
+       "home": "luanda",
+       "leaning": "batisseur",
+       "style": "maison",
+       "multiple": 10.36622667422796,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 13
+      },
+      {
+       "home": "manille",
+       "leaning": "vertueux",
+       "style": "geants",
+       "multiple": 24.7132558242185,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 23
+      },
+      {
+       "home": "marseille",
+       "leaning": "ombre",
+       "style": "flambeur",
+       "multiple": -0.03561732232418872,
+       "bankrupt": false,
+       "absorbed": false,
+       "ships": 1
+      }
+     ],
+     "byType": {
+      "caboteur": {
+       "category": "Cargo",
+       "ships": 29,
+       "shipYears": 62.166666666666664,
+       "net": 164332383.54423037,
+       "hours": {
+        "laden": 358746,
+        "ballast": 83431,
+        "port": 92252,
+        "laidup": 2881
+       }
+      },
+      "cargo_ancien": {
+       "category": "Cargo",
+       "ships": 24,
+       "shipYears": 53.58333333333334,
+       "net": 103941852.19648075,
+       "hours": {
+        "laden": 328977,
+        "ballast": 57174,
+        "port": 72748,
+        "laidup": 2145
+       }
+      },
+      "petrolier_mr": {
+       "category": "Pétrolier",
+       "ships": 2,
+       "shipYears": 5.166666666666667,
+       "net": 44456534.0972133,
+       "hours": {
+        "laden": 26458,
+        "ballast": 14079,
+        "port": 4055,
+        "laidup": 0
+       }
+      },
+      "polyvalent": {
+       "category": "Cargo",
+       "ships": 3,
+       "shipYears": 3.75,
+       "net": -5821336.301426332,
+       "hours": {
+        "laden": 24793,
+        "ballast": 2034,
+        "port": 4931,
+        "laidup": 0
+       }
+      },
+      "feeder": {
+       "category": "Porte-conteneurs",
+       "ships": 1,
+       "shipYears": 2.75,
+       "net": 11503536.894074343,
+       "hours": {
+        "laden": 16947,
+        "ballast": 3881,
+        "port": 2572,
+        "laidup": 0
+       }
+      },
+      "vraquier_handy": {
+       "category": "Vraquier",
+       "ships": 2,
+       "shipYears": 2.5833333333333335,
+       "net": 20822820.080726862,
+       "hours": {
+        "laden": 16266,
+        "ballast": 2679,
+        "port": 3255,
+        "laidup": 0
+       }
+      },
+      "frigorifique": {
+       "category": "Spécialisé",
+       "ships": 1,
+       "shipYears": 1.0833333333333333,
+       "net": 22658743.627070375,
+       "hours": {
+        "laden": 4925,
+        "ballast": 2933,
+        "port": 1094,
+        "laidup": 0
+       }
+      },
+      "vraquier_supramax": {
+       "category": "Vraquier",
+       "ships": 1,
+       "shipYears": 1,
+       "net": 15404874.437579364,
+       "hours": {
+        "laden": 5468,
+        "ballast": 730,
+        "port": 1986,
+        "laidup": 0
+       }
+      },
+      "colis_lourds": {
+       "category": "Cargo",
+       "ships": 1,
+       "shipYears": 0.5833333333333334,
+       "net": 3128215.275541866,
+       "hours": {
+        "laden": 3679,
+        "ballast": 86,
+        "port": 699,
+        "laidup": 0
+       }
+      }
+     }
+    }
+   ],
+   "strat": [],
+   "vic": [
+    {
+     "seed": 1,
+     "kind": null,
+     "years": null,
+     "leaning": null,
+     "at10": "domination 17 %, reputation 53 %, legend 40 %, shadow 33 % | conquerant:1hf/2r ombre(rachetée):0hf/0r batisseur:2hf/1r vertueux:4hf/2r"
+    },
+    {
+     "seed": 2,
+     "kind": null,
+     "years": null,
+     "leaning": null,
+     "at10": "domination 0 %, reputation 51 %, legend 40 %, shadow 49 % | ombre:0hf/0r/LN conquerant:0hf/1r vertueux:4hf/1r batisseur:2hf/2r"
+    },
+    {
+     "seed": 3,
+     "kind": "shadow",
+     "years": 11.3,
+     "leaning": "ombre",
+     "at10": "domination 50 %, reputation 47 %, legend 60 %, shadow 94 % | vertueux(rachetée):1hf/0r ombre:0hf/0r/LN conquerant:3hf/3r batisseur:3hf/3r"
+    },
+    {
+     "seed": 4,
+     "kind": "reputation",
+     "years": 9.8,
+     "leaning": "vertueux",
+     "at10": "domination 0 %, reputation 100 %, legend 60 %, shadow 33 % | batisseur:1hf/1r conquerant:1hf/0r ombre:0hf/0r vertueux:6hf/3r"
+    },
+    {
+     "seed": 5,
+     "kind": "shadow",
+     "years": 10.9,
+     "leaning": "ombre",
+     "at10": "domination 50 %, reputation 47 %, legend 60 %, shadow 96 % | conquerant:3hf/3r ombre:1hf/1r/LN batisseur(rachetée):0hf/0r vertueux:4hf/1r"
+    },
+    {
+     "seed": 6,
+     "kind": "legend",
+     "years": 7.4,
+     "leaning": "batisseur",
+     "at10": "domination 50 %, reputation 40 %, legend 100 %, shadow 85 % | batisseur:2hf/5r conquerant:3hf/2r vertueux(rachetée):1hf/0r ombre:0hf/0r/LN"
+    },
+    {
+     "seed": 7,
+     "kind": "legend",
+     "years": 7.7,
+     "leaning": "batisseur",
+     "at10": "domination 50 %, reputation 42 %, legend 100 %, shadow 87 % | conquerant:2hf/2r batisseur:2hf/5r vertueux(rachetée):1hf/0r ombre:0hf/0r/LN"
+    },
+    {
+     "seed": 8,
+     "kind": "reputation",
+     "years": 10.5,
+     "leaning": "vertueux",
+     "at10": "domination 17 %, reputation 75 %, legend 40 %, shadow 33 % | conquerant:3hf/0r batisseur:3hf/2r ombre(rachetée):0hf/0r vertueux:5hf/2r"
+    },
+    {
+     "seed": 9,
+     "kind": "reputation",
+     "years": 11.8,
+     "leaning": "vertueux",
+     "at10": "domination 50 %, reputation 70 %, legend 80 %, shadow 33 % | batisseur(rachetée):0hf/0r vertueux:5hf/4r conquerant:1hf/1r ombre(rachetée):0hf/0r"
+    },
+    {
+     "seed": 10,
+     "kind": "shadow",
+     "years": 8.7,
+     "leaning": "ombre",
+     "at10": "domination 0 %, reputation 60 %, legend 40 %, shadow 100 % | batisseur:2hf/2r vertueux:4hf/2r conquerant:2hf/0r ombre:1hf/0r/LN"
+    },
+    {
+     "seed": 11,
+     "kind": "reputation",
+     "years": 11.5,
+     "leaning": "vertueux",
+     "at10": "domination 61 %, reputation 69 %, legend 40 %, shadow 81 % | ombre:0hf/0r/LN conquerant:3hf/2r batisseur(rachetée):1hf/0r vertueux:4hf/2r"
+    },
+    {
+     "seed": 12,
+     "kind": "legend",
+     "years": 10.6,
+     "leaning": "batisseur",
+     "at10": "domination 0 %, reputation 55 %, legend 80 %, shadow 62 % | conquerant:1hf/0r ombre:0hf/0r/LN vertueux:2hf/0r batisseur:2hf/4r"
+    },
+    {
+     "seed": 13,
+     "kind": "legend",
+     "years": 13.9,
+     "leaning": "batisseur",
+     "at10": "domination 50 %, reputation 50 %, legend 80 %, shadow 33 % | ombre(rachetée):0hf/0r vertueux(rachetée):1hf/0r conquerant:3hf/2r batisseur:5hf/4r"
+    },
+    {
+     "seed": 14,
+     "kind": "shadow",
+     "years": 8.9,
+     "leaning": "ombre",
+     "at10": "domination 0 %, reputation 35 %, legend 40 %, shadow 100 % | conquerant:2hf/2r batisseur:2hf/1r vertueux:1hf/0r ombre:0hf/0r/LN"
+    },
+    {
+     "seed": 15,
+     "kind": "domination",
+     "years": 6.9,
+     "leaning": "conquerant",
+     "at10": "domination 100 %, reputation 37 %, legend 40 %, shadow 33 % | batisseur(rachetée):0hf/0r conquerant:2hf/2r ombre(faillite):0hf/0r vertueux(rachetée):1hf/0r"
+    },
+    {
+     "seed": 16,
+     "kind": "legend",
+     "years": 9.9,
+     "leaning": "conquerant",
+     "at10": "domination 50 %, reputation 68 %, legend 100 %, shadow 51 % | conquerant:3hf/5r vertueux:4hf/0r batisseur(rachetée):0hf/0r ombre:0hf/0r/LN"
+    }
+   ],
+   "fleet": {},
+   "errors": []
+  }
+ }
+}

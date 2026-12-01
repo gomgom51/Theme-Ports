@@ -114,3 +114,17 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   `reports/2026-12-01-legend-goods14/`; coup 15 M$ and 6 families kept). Victories: 14 of 16 won, median 10.8 years, 6
   before year 10; legend 5 (builder, 7.6 to 11.9 years), shadow fleet 5, reputation 3, domination 1. Every path wins
   some games and none more than 5 of 16 (v0.022: 10 won, median 10.9, 4 before year 10, only reputation and legend).
+- Takeovers by size instead of share slices (2026-12-01, owner's go for one test; victories and population only, full
+  suite, `reports/2026-12-01-size-rule/`, build 076b841 = PR #109 without its slices, plus: buyout in one move once the
+  buyer is worth 2.5 times the target, price = net worth + 15 % to 35 % with trust, from level 5, one a year, blacklist
+  out of takeovers both ways and not counted for sole master, only conqueror AIs buy). Victories: 14 of 16 won, median
+  10.5 years, 7 before year 10; legend 5, reputation 4, shadow fleet 4, domination 1 (slices on the same seeds: 14 won,
+  10.8 years, 6 before year 10; 5, 3, 5, 1). As balanced as the slices with a one-line rule, but domination is still
+  the rare path for the computer: the conqueror buys at least one rival in 11 games and is down to one clean rival in
+  9, then stalls at 50 %, because the last rival (usually the builder, which outgrows it) never comes within 2.5 times.
+  Its one win is early (6.9 years: builder and virtuous bought, shadow bankrupt). The shadow AI is bought before it
+  reaches the blacklist in 4 games (seeds 1, 8, 9, 13), the virtuous in 5 (slices: 2). Population: 5 companies bought
+  of 96 in five years (slices 11, one-shot buyout before them 21), all by the four conquerors that passed level 5 early
+  (×43 to ×74; two buyouts by year 5 in one game), 3 builders and 2 virtuous, no shadow; 1 bankruptcy; median ×7.3
+  (slices ×8.2), conquerors ×9.3 (slices ×17.5: they no longer swallow fleets early), shadow ×1.9 with 23 survivors
+  of 24 (slices ×1.4, 15). Not measured: strategies and fleet (takeovers do not touch them).
