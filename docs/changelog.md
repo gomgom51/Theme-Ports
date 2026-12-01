@@ -5,6 +5,13 @@ included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their 
 
 ## v0.024 (bundle 24)
 
+### New
+
+- **Calmer end credits:** the scene extracts no longer carry the scene's name (only your company's figures caption the
+  first few); each one fades in, drifts slowly upward and fades out. No drift with animations off.
+- **End credits are a reward:** the title screen's « 🎬 End credits » link appears once you have finished a game (victory or
+  time limit). The credits after a finished game still play as before.
+
 ### Fixes
 
 - **Squashed destination row in Set sail.** Symptom: a destination with many tags (embargo, lead, contracts, freight
