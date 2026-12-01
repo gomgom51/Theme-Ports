@@ -1311,7 +1311,7 @@ function departTab(app, ship) {
   const search = searchBox(app.form, searchKey);
   box.append(search.input);
   const lead = (p) => state.contracts.find((c) => c.prospect && c.reservedFor === ship.owner && c.takenBy === null && c.reservedUntil > state.t && c.from === p);
-  const destList = h('div.list.compact', rows.map((r) => { const hover = hoverOf(r); return pressRoute(app, h('button.row.selectable', {
+  const destList = h('div.list.compact', rows.map((r) => { const hover = hoverOf(r); return pressRoute(app, h('button.row.selectable.dest-row', {
     'data-search': searchText(r.p),
     class: (r.p === dest ? 'selected ' : '') + (r.why ? 'disabled' : ''),
     disabled: !!r.why, 'data-guide': !r.why && r.contracts > 0 ? 'dest' : null, // visite guidée : un port qui a des contrats
@@ -1321,7 +1321,7 @@ function departTab(app, ship) {
     flagEl(PORTS[r.p].flag),
     h('span.grow', portName(r.p)),
     isEmbargoed(r.p) ? EMBARGO_TAG() : null,
-    r.why ? h('span.muted.small', r.why) : h('span.muted.small', `${num(r.nm)} milles · ${days(r.seaDays)}`),
+    r.why ? h('span.muted.small', r.why) : h('span.muted.small.dest-dist', `${num(r.nm)} milles · ${days(r.seaDays)}`),
     r.why || !r.move ? null : h('span.small.move-cost', { title: ship.cargo ? 'Coût du trajet : carburant, péages, frais de port et usure. L\'équipage et les frais fixes se paient même à quai.' : 'Coût du trajet à vide : carburant, péages, frais de port et usure. L\'équipage et les frais fixes se paient même à quai.' }, `≈ ${money(r.move)}`),
     !r.why && worn && isStrict(r.p) ? h('span.tag.warn', { title: 'Port exigeant : risque de détention pour un navire usé' }, '⚠ contrôles') : null,
     !r.why && r.ice >= 1 ? h('span.tag.warn', { title: 'Port pris par les glaces à votre arrivée : escorte d\'un brise-glace obligatoire.' }, '❄ glaces') : null,
