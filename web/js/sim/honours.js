@@ -33,7 +33,7 @@ export const HONOURS = {
   cleanDays: 540, cleanShips: 12, cleanDeliveries: 150,
   handsYears: 8,
   seasYears: 4, seasDeliveries: 100, // des années sans transporter de cargaison polluante (avec de l'activité)
-  armada: 26, streak: 320, families: 6, goods: 13, // 7 et 15 avant la trace des victoires (choix du propriétaire, 2026-12-01)
+  armada: 26, streak: 320, families: 6, goods: 14, // 7 et 15 avant la trace des victoires ; 13 marchandises faisaient gagner la légende une partie sur deux (choix du propriétaire, 2026-12-01)
   // L'ami des villes, Le coup de l'année, Le brise-glace (proposés au propriétaire le 2026-11-29, mesurés sur 16 parties
   // entre IA : 7 gagnées, médiane 9,7 ans, légende 5, réputation 2).
   cities: 12, cityShare: 0.25, // 20 avant les opportunités moitié moins nombreuses (choix du propriétaire, 2026-12-01)
