@@ -92,3 +92,16 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   company can't be bought, and only an overdraft ends a company). Without the slices, the rest of PR #109 had made rivals
   richer (×11.3) and doubled takeovers (21, including 3 builders and 2 virtuous), cutting wins to 5 of 16; the halved
   opportunities are the likely cause (less cash tied up in cargo, more ships), not traced.
+- Why wins come late and legend fades (2026-12-01, owner's go; `reports/2026-12-01-victory-trace/`: the 16 victory games
+  traced at years 6, 8, 10, 12 with `tools/balance/victory-trace.mjs`, same winners as the slices run, plus the strategy
+  markets). Reputation: virtue is never the limit (96–100); the virtuous AI has a median of 3 deeds at year 8 (Le Juste
+  needs 8 clean years), and once it holds 5, trust takes 1 to 4 more years to climb from about 91 to 100. Legend: the
+  four easy records are held in nearly every game by year 10 (L'ami des villes 16/16 with 20–47 tenders against 12,
+  Réglé comme une horloge 15, Le brise-glace 15, L'Armada 12) but split between rivals; the hard ones are rarely
+  reached (Le coup de l'année 4/16, best voyage 10–19 M$ against 20; Tout ce qui flotte 0/16, best 11–14 goods of 15;
+  La flotte complète 3/16; Toutes les escales 6/16), so no one gets five before year 10. Estimated from the snapshots
+  (AI not adapting): coup 15 M$, 13 goods and 6 families would let a builder reach five records by year 10 in about 5
+  games of 16 (3 by year 8). Shadow fleet: blacklisted at years 1.5–6.7, wins when it still has 16 ships after the 7
+  years; seven shadow rivals pass 7 years with too few ships. Strategies (16 markets, tanker at-fault bans in): cargos
+  6, bulk 7, liners 2, tankers 1 (median ×3.2, below ×1 in 6 markets, as on v0.022): the at-fault fix did not rescue
+  tanker companies.
