@@ -11,8 +11,7 @@ import { netWorth, news, shipsOf, levelOf } from './core.js';
 import { OFFICE_TIERS, officeTier } from '../data/offices.js';
 import { hon, deedCount, recordsHeld, RECORD_IDS, DARK_COUNTRIES } from './honours.js';
 import { EMBARGOED } from '../data/sanctions.js';
-import { takeoverPrice, netCash } from './takeover.js';
-import { embargoPenalty } from './home.js';
+import { canBuySlice, controlCost, netCash } from './takeover.js';
 import { num1 } from './format.js';
 
 const D = HOURS_PER_DAY;
@@ -51,14 +50,15 @@ export function victoryProgress(state, company, kind) {
     if (!rivals.length) parts = [part('Concurrents éliminés', 0, '0 / 0')];
     else if (!standing.length) parts = [part('Concurrents éliminés', 1, `${out} / ${rivals.length}`)];
     else if (standing.length === 1) {
-      // Il n'en reste qu'un : la victoire est en vue quand on peut bientôt le racheter. 50 % + la moitié
-      // de la part de son prix de rachat qu'on pourrait déjà payer comptant (rien s'il est d'un niveau
-      // supérieur). 75 % : la moitié du prix ; 90 % : les quatre cinquièmes.
-      const last = standing[0], p0 = takeoverPrice(state, last, company), price = p0 + (embargoPenalty(company, last, p0)?.fine || 0); // amende comprise (place financière, pays sous embargo)
-      const can = levelOf(company) >= levelOf(last) && !last.absorbed;
-      const a = can ? Math.max(0, Math.min(1, netCash(state, company) / Math.max(1, price))) : 0;
-      // (plafonné à 99 % : la victoire elle-même exige le rachat, ou sa faillite)
-      parts = [part('Dernier concurrent', Math.min(0.99, 0.5 + 0.5 * a), can ? `${last.name} : ${Math.round(a * 100)} % de son prix de rachat en trésorerie nette` : `${last.name} : d'un niveau supérieur au vôtre`)];
+      // Il n'en reste qu'un : la victoire est en vue quand on peut bientôt prendre son contrôle. 50 % + la moitié de
+      // la part des tranches qui manquent (prix du jour, amende comprise : place financière, pays sous embargo) qu'on
+      // pourrait déjà payer comptant ; rien si on ne peut pas acheter ses parts (niveau, liste noire, fidèles, un autre
+      // acheteur). 75 % : la moitié de ce qui manque ; 90 % : les quatre cinquièmes.
+      const last = standing[0], chk = canBuySlice(state, company.id, last.id, { month: false });
+      const can = chk.ok || !!chk.short || chk.next != null, need = can ? controlCost(state, last, company) + (chk.embargo?.fine || 0) : 0;
+      const a = can ? Math.max(0, Math.min(1, netCash(state, company) / Math.max(1, need))) : 0;
+      // (plafonné à 99 % : la victoire elle-même exige le contrôle, ou sa faillite)
+      parts = [part('Dernier concurrent', Math.min(0.99, 0.5 + 0.5 * a), can ? `${last.name} : ${Math.round(a * 100)} % des tranches qui manquent pour le contrôle, en trésorerie nette` : `${last.name} : ses parts sont hors d'atteinte (${chk.why})`)];
     } else parts = [part('Concurrents éliminés', (out / rivals.length) * 0.5, `${out} / ${rivals.length}`)];
   } else if (kind === 'reputation') {
     const n = deedCount(company), lv = levelOf(company);

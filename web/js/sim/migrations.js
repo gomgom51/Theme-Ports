@@ -17,7 +17,7 @@ import { GOODS } from '../data/goods.js';
 import { PORT_IDS } from '../data/ports.js';
 import { SURVEY } from '../data/ships.js';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 // Étapes numérotées : STEPS[n] amène une sauvegarde de la version n − 1 à la version n.
 const STEPS = {
@@ -35,6 +35,11 @@ const STEPS = {
       if (c) (c.hullBans ??= {})[port] = until;
     }
     delete state.hullBans;
+  },
+  // Version 5 : rachat par tranches de parts (choix du propriétaire, 2026-12-01). Les offres de rachat en cours
+  // tombent : l'acheteur recommencera par une première tranche.
+  5: (state) => {
+    delete state.bids;
   },
 };
 
@@ -68,6 +73,8 @@ function fillDefaults(state) {
     c.trustQ.vStart ??= c.virtue; c.trustQ.vBy ??= {}; // sa vertu (départ, causes)
     c.bans ??= {};
     c.hullBans ??= {}; // côtes fragiles fermées à ses pétroliers sans coque renforcée (sim/pollution.js)
+    c.stake ??= null; // ses parts détenues par un concurrent (sim/takeover.js)
+    c.hostileSeen ??= false; // a-t-elle déjà vu la scène de la première tranche achetée contre elle
     c.insurance ??= 'complete';
     c.brokerAlerts ??= []; // alertes du courtier (actions.addBrokerAlert)
     c.futureDone ??= []; // contrats d'avenir livrés à l'heure (bonus de confiance, sim/tech.js)

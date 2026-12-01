@@ -264,3 +264,17 @@ export function logoBadge(logoId, color, size = 28) {
     + (small ? '' : `<circle cx="40" cy="40" r="36.8" fill="none" stroke="${CREAM}" stroke-width="1.2"/>`)
     + `<g transform="translate(${o} ${o}) scale(${k})">${emblemArt(logoId, fill, outline, small ? 2.8 : 2.4)}</g></svg>`;
 }
+
+// Certificat d'actions aux armes d'une compagnie (scène « une rivale achète vos parts ») : papier crème, double
+// filet, le médaillon de la compagnie en sceau, des lignes muettes (aucun texte dans l'image), un cachet à sa couleur.
+// SVG autonome (xmlns), à charger dans une Image.
+export function shareCertificate(logoId, color) {
+  const badge = logoBadge(logoId, color, 84).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" x="108" y="24" ');
+  const lines = [0, 1, 2, 3].map((i) => `<rect x="70" y="${124 + i * 13}" width="${160 - i * 26}" height="4" rx="2" fill="#c9bb98"/>`).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="210" viewBox="0 0 300 210">`
+    + `<rect x="4" y="4" width="292" height="202" rx="6" fill="#f6efdc" stroke="${INK}" stroke-width="3"/>`
+    + `<rect x="16" y="16" width="268" height="178" rx="3" fill="none" stroke="${color}" stroke-width="5" stroke-dasharray="2 5"/>`
+    + `<rect x="28" y="28" width="244" height="154" rx="2" fill="none" stroke="#b3a37c" stroke-width="1.5"/>`
+    + lines + badge
+    + `<circle cx="244" cy="166" r="20" fill="${color}" stroke="${INK}" stroke-width="2"/><circle cx="244" cy="166" r="13" fill="none" stroke="${CREAM}" stroke-width="2"/></svg>`;
+}

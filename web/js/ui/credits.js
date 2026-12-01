@@ -38,7 +38,7 @@ const SECTIONS = [
 
 // Les extraits : toutes les animations du jeu, chacune une fois. D'abord l'histoire de la compagnie
 // (légendée avec ses chiffres), puis les autres scènes dans un ordre tiré au hasard.
-const NOT_ALONE = new Set(['office', 'blacklist', 'trophy', 'grim']); // dessinées avec les images d'une partie (bureau, trophée, méfait)
+const NOT_ALONE = new Set(['office', 'blacklist', 'trophy', 'grim', 'hostile']); // dessinées avec les images d'une partie (bureau, trophée, méfait)
 function clipsFor(company) {
   const H_ = company?.hon || {};
   const clips = [], used = new Set();

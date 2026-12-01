@@ -19,8 +19,8 @@ import { etaOf } from './panel-ship.js';
 import { openCase } from './shady.js';
 import { openRansom } from './piracy.js';
 import { plotAlerts, heldDialog, jettisonDialog } from './plots.js';
-import { counterDialog, bidDialog } from './rivals.js';
-import { pendingBid, canTakeover, takeoverPrice } from '../sim/takeover.js';
+import { counterDialog } from './rivals.js';
+import { stakeOf, couldControl, controlCost, TAKEOVER } from '../sim/takeover.js';
 import { BLACKLIST } from '../sim/shadow.js';
 import { pointsFree as crewPoints } from '../sim/crew.js';
 import { isSeasonal, iceRisk, iceForecast, forecastText, escortFee, ICE } from '../sim/ice.js';
@@ -200,14 +200,18 @@ export function computeAlerts(state, ctx, companyId) {
   if (company.blacklisted) add('info', '⛔', `Liste noire internationale depuis le ${date(company.blacklisted.t, true)} : ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie fermés à vos navires ; seule la banque de l'ombre vous prête (deux fois moins, 15 points plus cher).`, null, ['Liste noire', `depuis le ${date(company.blacklisted.t, true)}`]);
   else if (company.secretInfamy && infamyTotal(company) >= BLACKLIST.warn) add('watch', '⛔', `Dossier secret : infamie ${Math.round(infamyTotal(company))}. À ${BLACKLIST.infamy}, il sort au grand jour et c'est la liste noire internationale pour toujours (ports des pays qui appliquent les sanctions et banques régulières fermés).`, null, [`Dossier secret ${Math.round(infamyTotal(company))}`, `liste noire à ${BLACKLIST.infamy}`]);
   else if ((company.infamy || 0) >= BLACKLIST.warn) add('watch', '⛔', `Infamie ${Math.round(company.infamy)} : à ${BLACKLIST.infamy}, liste noire internationale pour toujours (ports des pays qui appliquent les sanctions et banques régulières fermés).`, null, [`Infamie ${Math.round(company.infamy)}`, `liste noire à ${BLACKLIST.infamy}`]);
-  // Rachat : une offre sur la table, ou des concurrents qui en ont les moyens.
-  const bid = pendingBid(state, companyId);
-  if (bid) add('urgent', '🤝', `${state.companies[bid.by].name} veut racheter votre compagnie (${money(bid.price)}) : la vente se fera le ${date(bid.until, true)} si l'offre tient toujours.`, { bid: bid.id }, [state.companies[bid.by].name, `offre de rachat ${money(bid.price)} · le ${date(bid.until, true)}`]);
-  else {
-    const buyers = state.companies.filter((o) => o.id !== companyId && !o.bankrupt && canTakeover(state, o.id, companyId).ok);
+  // Rachat : un concurrent achète vos parts, ou des concurrents ont de quoi prendre votre contrôle.
+  const stake = stakeOf(state, company);
+  const toVictory = { panel: 'victory', id: 'domination', tab: 'concurrents' };
+  if (stake) {
+    const by = state.companies[stake.by], pc = Math.round(stake.n * TAKEOVER.slice * 100);
+    add('urgent', '🤝', `${by.name} détient ${pc} % de vos parts : à ${TAKEOVER.control} tranches, elle prend le contrôle de votre compagnie. Rachetez des tranches, ou demandez six mois à vos actionnaires.`, toVictory, [by.name, `détient ${pc} % de vos parts · contrôle à ${TAKEOVER.control} tranches`]);
+  } else {
+    const buyers = state.companies.filter((o) => o.id !== companyId && !o.bankrupt && couldControl(state, o, company));
+    const cost = buyers.length ? money(Math.min(...buyers.map((o) => controlCost(state, company, o)))) : '';
     if (buyers.length) add('watch', '🤝', buyers.length > 1
-      ? `${buyers.map((o) => o.name).join(', ')} pourraient racheter votre compagnie (${money(Math.min(...buyers.map((o) => takeoverPrice(state, company, o))))}). Une meilleure confiance multiplie votre prix ; un niveau supérieur au leur vous protège.`
-      : `${buyers[0].name} pourrait racheter votre compagnie (${money(takeoverPrice(state, company, buyers[0]))}). Une meilleure confiance multiplie votre prix ; un niveau supérieur au sien vous protège.`, { panel: 'victory', id: 'domination', tab: 'concurrents' }, [buyers.length > 1 ? `${buyers.length} rivaux` : buyers[0].name, buyers.length > 1 ? `peuvent vous racheter (${money(Math.min(...buyers.map((o) => takeoverPrice(state, company, o))))})` : `peut vous racheter (${money(takeoverPrice(state, company, buyers[0]))})`]);
+      ? `${buyers.map((o) => o.name).join(', ')} ont de quoi acheter les ${TAKEOVER.control} tranches qui donnent le contrôle de votre compagnie (${cost}). Une meilleure confiance multiplie votre prix et vos actionnaires fidèles ; un niveau supérieur au leur vous protège.`
+      : `${buyers[0].name} a de quoi acheter les ${TAKEOVER.control} tranches qui donnent le contrôle de votre compagnie (${cost}). Une meilleure confiance multiplie votre prix et vos actionnaires fidèles ; un niveau supérieur au sien vous protège.`, toVictory, [buyers.length > 1 ? `${buyers.length} rivaux` : buyers[0].name, buyers.length > 1 ? `peuvent prendre votre contrôle (${cost})` : `peut prendre votre contrôle (${cost})`]);
   }
   // Navires qui attendent vos ordres (un navire sous ordres permanents repart seul, sauf s'il vous appelle).
   const idle = ships.filter(waitsForOrders);
@@ -230,7 +234,7 @@ export function alertsPanel(app) {
   // Les dates proches perdent leur année (« jusqu'au 9 févr. ») ; une date plus ancienne la garde.
   const yr = +(date(app.state.t).match(/\d{4}/) || [0])[0];
   const near = (txt) => txt.replace(new RegExp(` (${yr}|${yr + 1})\\b`, 'g'), '');
-  const go = (a) => { if (a.target.ransom != null) openRansom(app, a.target.ransom); else if (a.target.customs != null) openCase(app, a.target.customs); else if (a.target.held != null) heldDialog(app, a.target.held); else if (a.target.counter != null) counterDialog(app, a.target.counter); else if (a.target.bid != null) bidDialog(app, a.target.bid); else if (a.target.jettison != null) jettisonDialog(app, a.target.jettison); else if (a.target.seized != null) seizedDialog(app, a.target.seized); else if (a.target.ship != null) { app.open('ship', a.target.ship, a.target.tab ?? null); app.focusShip(a.target.ship); } else app.open(a.target.panel, a.target.id ?? null, a.target.tab ?? null); };
+  const go = (a) => { if (a.target.ransom != null) openRansom(app, a.target.ransom); else if (a.target.customs != null) openCase(app, a.target.customs); else if (a.target.held != null) heldDialog(app, a.target.held); else if (a.target.counter != null) counterDialog(app, a.target.counter); else if (a.target.jettison != null) jettisonDialog(app, a.target.jettison); else if (a.target.seized != null) seizedDialog(app, a.target.seized); else if (a.target.ship != null) { app.open('ship', a.target.ship, a.target.tab ?? null); app.focusShip(a.target.ship); } else app.open(a.target.panel, a.target.id ?? null, a.target.tab ?? null); };
   body.append(h('div.alert-list', alerts.map((a) => h(a.target ? 'button.alert-row' : 'div.alert-row', {
     type: a.target ? 'button' : null, class: `lv${a.level}${app.ui.newAlerts?.has(a.key) ? ' unread' : ''}`, title: a.text, onclick: a.target ? () => go(a) : null,
   }, [

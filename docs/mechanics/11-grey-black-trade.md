@@ -135,8 +135,10 @@ tricks, a different thing.
   target's file to the buyer (nobody could see it before buying).
 - Warning at `BLACKLIST.warn` 60. At 80 (secret file included, which then goes public) → **blacklisted forever**: ships cannot enter enforcing
   ports (planning and contracts refuse), bank = shadow bank (credit ×0.5, rate +15 points), but in
-  shady ports shippers ignore reputation (the shadow network). Can only buy other blacklisted
-  companies; clean buyers can only buy it to dismantle it at 2× net worth (`TAKEOVER.dismantleK`).
+  shady ports shippers ignore reputation (the shadow network). Its shares are under sanctions: nobody can buy a
+  slice of it and it can buy none (owner's pick 2026-12-01, replaced dismantling at 2× net worth); it can only be
+  ruined. Before the line, known infamy gives it loyal shareholders (infamy × 0.6 %) who never sell, so control of
+  a very infamous company is out of reach ([14](14-rivalry-takeovers.md)).
   The player sees it in the departure-board scene (`blacklist`, `ui/scenes-office.js`): the office flips tile by tile
   into its blacklisted version, the notice and **Compris** under it (the plain notice window with scenes off).
 - Shadow-fleet victory: see [15](15-victories-honours.md).
