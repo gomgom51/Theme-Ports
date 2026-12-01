@@ -3,6 +3,31 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.023 (bundle 23)
+
+### New
+
+- **New text font:** Saira, shipped with the game (same look on every computer), for plain text, numbers, buttons,
+  tabs and the map's port and country names. Titles and names stay in Stardos Stencil.
+- **Calmer opportunities:** half as many city tenders, bargain lots and dubious lots, each open about twice as long
+  (tenders 6 to 10 weeks, bargain lots 3 to 5 weeks, dubious lots 2 to 3 weeks). Quantities and prices are unchanged.
+- **Ship routes at night:** with real-time night on, dashed routes get a cream rim on the night side of the map.
+- **Save dialog:** each slot shows its in-game date and companies (empty slots read "empty"), in Save and in Load.
+- **Tablets:** a long press stands in for the mouse hover (port status tags, contract and destination routes); an
+  opportunity card opens with a tap, office honours show their card on a tap. Mouse play is unchanged.
+- **Ship sheet:** the blue « ⚓ Docked in … » status badge sits on the cargo row again; Orders chips get their own row.
+
+### Fixes
+
+- **Ship names flickered.** Symptom: on the ship sheet and the opportunity cards, the ship's name (and the status
+  pill next to it) jumped about every second. Cause: the pass that wraps ship and city names in their stencil span
+  waited for the next frame, so every panel refresh painted one frame of bare names first. Guard: the pass now runs
+  inside its observer callback, before paint, after the translation pass.
+- **Docked ships hopped while dragging the map.** Symptom: a docked ship jumped back and forth between two spots as
+  the map was dragged. Cause: the land mask used to find a water spot was snapped to the screen's pixel grid, so each
+  pixel of drag could flip a borderline spot between land and sea (and anything off screen counted as sea). Guard:
+  the mask's cells are anchored to the world and reach past the screen edge by the dock spots' reach.
+
 ## v0.022 (bundle 22)
 
 ### New
