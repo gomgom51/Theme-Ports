@@ -18,6 +18,7 @@ const HOME_PORTS = [...PORT_IDS];
 import { h, money, num1, pct, lineChart } from './dom.js';
 import { listSaves, SLOT_LABEL, hasSave } from './save.js';
 import { creditsScreen } from './credits.js';
+import { creditsUnlocked } from './profile.js';
 import { brandTitle } from './brand.js';
 
 // Noms fictifs qui font un clin d'œil à de grands armateurs (Marseille, Hambourg, Taïwan, Genève)
@@ -88,7 +89,8 @@ export function titleScreen(app) {
       saves.length ? h('button.btn.big.ghost', { onclick: () => loadScreen(app) }, 'Charger une partie') : null,
       app.canImport ? h('button.btn.big.ghost', { onclick: () => app.importSave() }, 'Importer un fichier') : null,
     ]),
-    h('button.link-btn.credits', { onclick: () => creditsScreen(app, { onDone: () => { app.audio.setScene('title'); titleScreen(app); } }) }, '🎬 Générique et crédits'),
+    // Le générique ne se revoit qu'après une première partie terminée (profile.js).
+    creditsUnlocked() ? h('button.link-btn.credits', { onclick: () => creditsScreen(app, { onDone: () => { app.audio.setScene('title'); titleScreen(app); } }) }, '🎬 Générique et crédits') : null,
   ]));
 }
 

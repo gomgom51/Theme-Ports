@@ -1515,13 +1515,13 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 /* Dernier carton : le sceau et la police du logo, pour finir sur une seule voix. */
 .cr-thanks { font-family: var(--icons), 'Stardos Stencil', Georgia, serif; font-weight: 700; font-size: clamp(26px, calc(4.2 * var(--vw)), 38px); margin: 14px 0 6px; }
 .cr-wind { font-family: var(--icons), 'Stardos Stencil', Georgia, serif; font-weight: 400; color: #9fb9b6; font-size: 18px; margin: 0; }
+/* Fondu et dérive lente pilotés image par image par credits.js (--fade, --drift). */
 .cr-frame {
-  position: absolute; margin: 0; width: min(340px, calc(24 * var(--vw))); opacity: 0; transform: translateY(8px) scale(0.98);
-  transition: opacity 0.6s ease, transform 0.6s ease; pointer-events: none;
+  position: absolute; margin: 0; width: min(340px, calc(24 * var(--vw))); pointer-events: none;
+  opacity: var(--fade, 0); transform: translateY(var(--drift, 0px)); will-change: opacity, transform;
 }
 .cr-frame.left { left: max(calc(2 * var(--vw)), calc(50% - 260px - calc(24 * var(--vw)) - calc(3 * var(--vw)))); }
 .cr-frame.right { right: max(calc(2 * var(--vw)), calc(50% - 260px - calc(24 * var(--vw)) - calc(3 * var(--vw)))); }
-.cr-frame.on { opacity: 1; transform: none; }
 .cr-canvas {
   display: block; width: 100%; height: auto; image-rendering: pixelated; border-radius: 4px;
   border: 3px solid #f2ead8; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
@@ -1532,12 +1532,10 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 .cr-after { position: absolute; left: 50%; bottom: calc(calc(5 * var(--vh)) + var(--safe-b)); transform: translateX(-50%); z-index: 2; }
 /* Téléphone et petite fenêtre : un seul extrait, en haut ; le défilé passe dessous. */
 @media (max-width: 899px) {
-  .cr-frame.left { left: 50%; top: calc(54px + var(--safe-t)); width: min(420px, calc(86 * var(--vw))); transform: translate(-50%, 8px); }
-  .cr-frame.left.on { transform: translate(-50%, 0); }
+  .cr-frame.left { left: 50%; top: calc(54px + var(--safe-t)); width: min(420px, calc(86 * var(--vw))); transform: translate(-50%, var(--drift, 0px)); }
   .cr-frame.right { display: none; }
   .cr-viewport { top: calc(min(420px, calc(86 * var(--vw))) * 0.56 + 100px + var(--safe-t)); }
 }
-/* Animations coupées (☰ → Animations, motion.js) */ html.no-motion .cr-frame { transition: none; }
 .link-btn { background: none; border: 0; padding: 4px 6px; font: inherit; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .link-btn:hover { color: var(--ink, #1c2a33); }
 .title-card .link-btn.credits { font-size: 13px; }
