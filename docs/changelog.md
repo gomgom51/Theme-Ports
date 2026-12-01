@@ -3,6 +3,16 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.024 (bundle 24)
+
+### Fixes
+
+- **Squashed destination row in Set sail.** Symptom: a destination with many tags (embargo, lead, contracts, freight
+  estimate) shrank its port name to one letter, stacked the distance on four lines and pushed the last tags past the
+  panel's edge, whatever the panel width or interface size. Cause: the destination row was one line that could not
+  wrap, so the name and distance were the first to shrink. Guard: the destination row now wraps; the port name and
+  distance stay whole and the extra tags go to a second line, aligned right.
+
 ## v0.023 (bundle 23)
 
 ### New
