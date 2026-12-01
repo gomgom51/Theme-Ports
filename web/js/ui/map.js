@@ -10,13 +10,17 @@ import { pointAlong } from '../sim/routing.js';
 import { flagImage } from './flags.js';
 import { EMBARGOED } from '../data/sanctions.js';
 import { portMarks, marksKey, drawUnderline, showPortTip, hidePortTip, marksBelow } from './portmarks.js';
+import { longPress } from './tooltip.js';
 import { PIRACY_ZONES } from '../sim/piracy.js';
 import { mapShipSprite, drawMapShip, mapSize, shipZoom } from './mapships.js';
 import { artKey } from './futureships.js';
 import { reducedMotion } from './motion.js';
-import { nightShown, drawNight, nightStale, drawWaves } from './mapambient.js';
+import { nightShown, drawNight, nightStale, drawWaves, nightRoutes } from './mapambient.js';
 import { iceSheet, drawIce } from './mapice.js';
 import { drawStyledGround, mapStyle, SEA_INK } from './mapstyle.js';
+
+// Texte de la carte (noms de ports et de pays, badges) : Saira, la police du texte du jeu (--sans dans style.css).
+const SANS = 'PdaIcons, Saira, system-ui, sans-serif';
 
 // Étiquettes des ports voisins qui se chevaucheraient : côté du point et décalage vertical (px).
 // Animations d'ambiance (pavillons pirates) : figées si le joueur a demandé moins de mouvement.
@@ -153,8 +157,9 @@ export class MapView {
     this.shipZ = 1; // taille des navires selon le zoom (shipZoom), mise à jour à chaque image
     this.shiftX = 0; // décalage de la copie du monde en cours de dessin (eachCopy), en px d'écran
     this.dirty = true;
-    // Icônes (police PdaIcons, limitée aux émojis du jeu) : redessiner quand elle est chargée.
+    // Icônes (police PdaIcons, limitée aux émojis du jeu) et texte (Saira) : redessiner quand elles sont chargées.
     document.fonts?.load('16px PdaIcons', '⚓☠').then(() => { this.dirty = true; }, () => {});
+    document.fonts?.load('700 16px Saira', 'Aa').then(() => { this.dirty = true; }, () => {});
     // Taille de l'interface changée (écran, menu ☰) : navires et noms de ports suivent.
     window.addEventListener('uiscale', () => { this.dirty = true; });
     this.pointers = new Map();
@@ -283,9 +288,13 @@ export class MapView {
   // ---------- Interaction ----------
   attach() {
     const el = this.over;
-    el.addEventListener('pointerleave', hidePortTip);
+    el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hidePortTip(); });
+    // Au doigt (tablette), l'appui long sur le nom d'une ville montre ses états comme le survol à la souris ; le doigt
+    // levé n'ouvre alors pas la ville.
+    longPress(el, (e) => this.pressAt(e), hidePortTip);
     el.addEventListener('pointerdown', (e) => {
       hidePortTip();
+      this.pressed = false;
       this.glideId = (this.glideId || 0) + 1; // la main reprend : on arrête un glissement en cours
       el.setPointerCapture(e.pointerId);
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now() });
@@ -315,6 +324,7 @@ export class MapView {
       const moved = Math.hypot(e.clientX - p.x0, e.clientY - p.y0);
       const wasSingle = this.pointers.size === 1;
       this.pointers.delete(e.pointerId);
+      if (this.pressed) { this.pressed = false; return; }
       if (wasSingle && moved < 8 && performance.now() - p.t0 < 600) {
         const r = el.getBoundingClientRect();
         this.tap(e.clientX - r.left, e.clientY - r.top);
@@ -523,9 +533,9 @@ export class MapView {
     });
     return drawn;
   }
-  copies(fn) {
+  copies(fn, pad = 0) { // pad : px d'écran à couvrir en plus de chaque côté
     const { cx, scale } = this.view;
-    const span = this.w / scale / 2 + 5;
+    const span = (this.w / 2 + pad) / scale + 5;
     for (let k = -2; k <= 2; k++) {
       const off = k * 360;
       if (off - 180 > cx + span || off + 180 < cx - span) continue;
@@ -625,7 +635,7 @@ export class MapView {
     if (night) drawNight(this, g);
 
     // Noms des pays (les grands d'abord visibles, les petits en zoomant) ; liserés clairs la nuit.
-    g.font = `700 ${T(9.5)}px PdaIcons, system-ui, sans-serif`;
+    g.font = `700 ${T(9.5)}px ${SANS}`;
     g.fillStyle = C.country;
     g.textAlign = 'center';
     g.lineJoin = 'round';
@@ -682,7 +692,7 @@ export class MapView {
     const placed = dots.map((d) => ({ x1: d.x - d.r - 1, x2: d.x + d.r + 1, y1: d.y - d.r - 1, y2: d.y + d.r + 1, id: d.id }));
     const free = (b, id) => !placed.some((o) => o.id !== id && b.x1 < o.x2 && b.x2 > o.x1 && b.y1 < o.y2 && b.y2 > o.y1);
     const gap = Math.round(4 * k);
-    const cityFont = (size) => { const px = Math.round(fs * CITY_BY_SIZE.k[size]); return [px, `${CITY_BY_SIZE.weight[size]} ${px}px PdaIcons, system-ui, sans-serif`]; };
+    const cityFont = (size) => { const px = Math.round(fs * CITY_BY_SIZE.k[size]); return [px, `${CITY_BY_SIZE.weight[size]} ${px}px ${SANS}`]; };
     const me = this.state?.companies?.[this.ui?.activeCompany];
     for (const d of dots) d.marks = this.state ? portMarks(this.state, d.id, me) : [];
     const order = dots.filter((d) => d.hl || d.marks.length || d.P.size >= 5 || scale > (d.P.size >= 4 ? 3 : 4.2))
@@ -742,22 +752,31 @@ export class MapView {
 
   // Un point de l'écran est-il en mer ? La terre telle qu'elle est dessinée à cette échelle, lue sur
   // un masque au quart de la résolution, refait au besoin après chaque changement de vue.
+  // Les cases du masque sont calées sur le monde, pas sur l'écran, et le masque déborde de l'écran d'une
+  // marge qui couvre les places à quai des ports juste hors champ : un même point du monde donne la même
+  // réponse quel que soit le glissement de la carte. Calé sur l'écran, un port changeait de case à chaque
+  // pixel de glissement et ses navires à quai sautaient d'une place à l'autre (rapport de bug, 2026-12-01).
   atSea(x, y) {
     const q = 4;
     if (!this.mask) {
-      const W = Math.ceil(this.w / q), H = Math.ceil(this.h / q), { cx, cy, scale } = this.view;
+      const { cx, cy, scale } = this.view;
+      const zs = mapSize().ship * shipZoom(scale, this.minScale);
+      const M = q * Math.ceil((60 + 80 * zs) / q); // marge des ports dessinés (60 px) + portée des places à quai
+      const mod = (a) => ((a % q) + q) % q;
+      const ox = mod(this.w / 2 - cx * scale) - q - M, oy = mod(this.h / 2 - cy * scale) - q - M;
+      const W = Math.ceil((this.w - ox + M) / q), H = Math.ceil((this.h - oy + M) / q);
       const c = (this.maskCanvas ||= document.createElement('canvas'));
       if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
       const g = c.getContext('2d', { willReadFrequently: true });
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.fillStyle = '#000';
       this.copies((off) => {
-        g.setTransform(scale / q, 0, 0, scale / q, (this.w / 2 + (off - cx) * scale) / q, (this.h / 2 - cy * scale) / q);
+        g.setTransform(scale / q, 0, 0, scale / q, (this.w / 2 + (off - cx) * scale - ox) / q, (this.h / 2 - cy * scale - oy) / q);
         g.fill(this.landPath || this.paths.coarse);
-      });
-      this.mask = { W, H, d: g.getImageData(0, 0, W, H).data };
+      }, M + q);
+      this.mask = { W, H, ox, oy, d: g.getImageData(0, 0, W, H).data };
     }
-    const { W, H, d } = this.mask, i = Math.floor(x / q), j = Math.floor(y / q);
-    if (i < 0 || j < 0 || i >= W || j >= H) return true; // hors de l'écran : invisible, peu importe
+    const { W, H, ox, oy, d } = this.mask, i = Math.floor((x - ox) / q), j = Math.floor((y - oy) / q);
+    if (i < 0 || j < 0 || i >= W || j >= H) return true; // loin hors de l'écran : invisible, peu importe
     return d[(j * W + i) * 4 + 3] < 128;
   }
 
@@ -829,7 +848,7 @@ export class MapView {
         const [x, y] = this.toScreen(z.lon, z.lat);
         this.pirateBadge(g, x, y, bs, flagT && flagT + zi * 1.7);
         if (scale > 4) {
-          g.font = `700 ${T(12)}px PdaIcons, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.font = `700 ${T(12)}px ${SANS}`; g.textAlign = 'center'; g.textBaseline = 'middle';
           g.lineWidth = 3.5; g.strokeStyle = 'rgba(244,239,227,0.9)'; g.strokeText(tr(z.name), x, y + 17 * bs + 4);
           g.fillStyle = 'rgba(150,32,26,0.98)'; g.fillText(tr(z.name), x, y + 17 * bs + 4);
         }
@@ -903,8 +922,10 @@ export class MapView {
       }
 
       // Route prévisualisée (onglet « Appareiller »).
+      const routes = []; // [points, depuis, couleur, tirets, largeur, route] : redessinées plus claires la nuit
       if (this.preview) {
-        this.polyline(g, this.preview.points, 0, 'rgba(15,111,118,0.95)', [7, 5], 2.4);
+        routes.push([this.preview.points, 0, 'rgba(15,111,118,0.95)', [7, 5], 2.4]);
+        this.polyline(g, ...routes[0]);
         // Port d'arrivée : un anneau pour le repérer d'un coup d'œil.
         const end = this.preview.points[this.preview.points.length - 1];
         if (end) {
@@ -926,8 +947,17 @@ export class MapView {
         if (!route) continue;
         // Tirets carrés aux couleurs de la compagnie ; plus marqués pour le navire choisi.
         const co = state.companies[ship.owner].color;
-        this.polyline(g, route.points, ship.voyage.progress, alpha(co, selected ? 0.95 : 0.5), selected ? [6, 4] : [4, 4], selected ? 2.2 : 1.4, route);
+        const dash = selected ? [6, 4] : [4, 4], width = selected ? 2.2 : 1.4;
+        routes.push([route.points, ship.voyage.progress, co, dash, width, route]);
+        this.polyline(g, route.points, ship.voyage.progress, alpha(co, selected ? 0.95 : 0.5), dash, width, route);
       }
+      // La nuit : liseré crème sous chaque tiret et couleur pleine, comme les noms des pays (côté nuit seulement).
+      if (routes.length) nightRoutes(this, g, (lg) => {
+        for (const [points, from, color, dash, width, route] of routes) {
+          this.polyline(lg, points, from, 'rgba(251,248,241,0.85)', dash, width + 2.4, route);
+          this.polyline(lg, points, from, color, dash, width, route);
+        }
+      });
 
       // Navires.
       for (const ship of state.ships) {
@@ -1168,7 +1198,7 @@ export class MapView {
     else if (S.icon === 'wrench') { g.lineWidth = 1.9; g.beginPath(); g.moveTo(-2.8, 2.8); g.lineTo(1, -1); g.stroke(); g.lineWidth = 1.4; g.beginPath(); g.arc(2, -2, 1.9, Math.PI * 0.95, Math.PI * 2.55); g.stroke(); }
     else if (S.icon === 'gear') { g.lineWidth = 1.3; g.beginPath(); g.arc(0, 0, 2, 0, Math.PI * 2); g.stroke(); for (let a = 0; a < 6; a++) { const c = Math.cos(a * Math.PI / 3), s = Math.sin(a * Math.PI / 3); g.beginPath(); g.moveTo(c * 2.4, s * 2.4); g.lineTo(c * 3.7, s * 3.7); g.stroke(); } }
     else if (S.icon === 'cycle') { g.beginPath(); g.arc(0, 0, 2.8, Math.PI * 0.2, Math.PI * 1.75); g.stroke(); g.beginPath(); g.moveTo(2.8, -2.6); g.lineTo(2.2, 0.2); g.lineTo(-0.3, -1.2); g.stroke(); }
-    else if (S.icon === 'zzz') { g.font = '800 8px PdaIcons, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('z', 0, 0.5); }
+    else if (S.icon === 'zzz') { g.font = `800 8px ${SANS}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('z', 0, 0.5); }
     g.restore();
   }
 
@@ -1283,7 +1313,7 @@ export class MapView {
   badge(g, x, y, text, color, size = 11) {
     text = tr(text);
     size = Math.round(size * mapSize().ui * 2) / 2;
-    g.font = `700 ${size}px PdaIcons, system-ui, sans-serif`;
+    g.font = `700 ${size}px ${SANS}`;
     const w = g.measureText(text).width + 8;
     g.fillStyle = 'rgba(251,248,241,0.92)';
     g.strokeStyle = color; g.lineWidth = 1.5;
@@ -1319,6 +1349,16 @@ export class MapView {
     this.over.style.cursor = b ? 'var(--cursor-click)' : '';
     const me = this.state.companies[this.ui?.activeCompany];
     showPortTip(b ? portMarks(this.state, b.id, me) : [], e.clientX, e.clientY);
+  }
+
+  // Appui long au doigt : les états du port sous le doigt, montrés au-dessus (le doigt cache le dessous).
+  pressAt(e) {
+    if (!this.state || this.bare || this.pointers.size > 1) return false;
+    const r = this.over.getBoundingClientRect(), b = this.nameAt(e.clientX - r.left, e.clientY - r.top);
+    const kinds = b ? portMarks(this.state, b.id, this.state.companies[this.ui?.activeCompany]) : [];
+    if (!kinds.length) return false;
+    showPortTip(kinds, e.clientX, e.clientY, true);
+    this.pressed = true;
   }
 
   frame(frac, running = frac > 0) {

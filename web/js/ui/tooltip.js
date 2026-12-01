@@ -71,6 +71,31 @@ function hide() {
   tip?.classList.remove('show');
 }
 
+// Appui long au doigt (tablette) : l'équivalent du survol pour ce qui n'est pas une info-bulle (route d'un contrat
+// sur la carte, états d'un port…). La souris n'est pas concernée : rien ne change sur ordinateur.
+// start(e) au bout de l'appui long ; s'il renvoie false, ce n'était rien (pas de vibration, le toucher garde son effet).
+// end() au prochain appui, où que ce soit. Une info-bulle déjà ouverte par le même appui passe avant.
+// Le clic qui suit l'appui long ne déclenche pas l'élément.
+export function longPress(el, start, end) {
+  let t = 0, at = null;
+  const cancel = () => { clearTimeout(t); at = null; };
+  el.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse') return;
+    if (at) { cancel(); return; } // deuxième doigt : on pince, ce n'est pas un appui long
+    at = { x: e.clientX, y: e.clientY };
+    t = setTimeout(() => {
+      at = null;
+      if (target || start(e) === false) return;
+      swallowClick = true;
+      if (navigator.vibrate) try { navigator.vibrate(15); } catch { /* sans vibreur */ }
+      if (end) document.addEventListener('pointerdown', end, { capture: true, once: true });
+    }, LONG_PRESS);
+  });
+  el.addEventListener('pointermove', (e) => { if (at && Math.hypot(e.clientX - at.x, e.clientY - at.y) > MOVE_TOL) cancel(); });
+  el.addEventListener('pointerup', cancel);
+  el.addEventListener('pointercancel', cancel);
+}
+
 export function initTooltips() {
   // Souris
   document.addEventListener('pointerover', (e) => {

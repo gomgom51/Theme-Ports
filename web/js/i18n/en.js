@@ -2634,6 +2634,7 @@ export default {
   "Polices": "Fonts",
   "logo, par Vernon Adams, SIL Open Font License": "logo, by Vernon Adams, SIL Open Font License",
   "titres du jeu, SIL Open Font License": "in-game titles, SIL Open Font License",
+  "texte du jeu, par Omnibus-Type, SIL Open Font License": "in-game text, by Omnibus-Type, SIL Open Font License",
   "Merci": "Thanks",
   "Aux joueuses et aux joueurs des premières traversées, pour leurs retours.": "To the players of the first crossings, for their feedback.",
   "Aucun pétrolier n'a été coulé pendant le tournage.": "No tanker was sunk during filming.",

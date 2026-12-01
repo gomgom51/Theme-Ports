@@ -176,7 +176,11 @@ app.toast = (text, opts) => toast(text, opts);
 // Route affichée sur la carte : celle du départ en préparation, ou celle survolée à la souris
 // (contrat, débouché), qui la remplace le temps du survol.
 app.setPreview = (route) => { app.basePreview = route; app.map.preview = app.hoverPreview || route; };
-app.hoverRoute = (route) => {
+// Au doigt (tablette), une route montrée par un appui long reste jusqu'au toucher suivant (pressRoute dans
+// panel-ship.js) : les faux survols que le navigateur simule pour le doigt ne l'effacent pas.
+app.hoverRoute = (route, { press = false } = {}) => {
+  if (press) app.pressedRoute = !!route;
+  else if (!route && app.pressedRoute) return;
   app.hoverPreview = route || null;
   app.map.preview = app.hoverPreview || app.basePreview || null;
   if (route) app.map.fitRoute(route.points); // la route entière, dans la partie visible de la carte

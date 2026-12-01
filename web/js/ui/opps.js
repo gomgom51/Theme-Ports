@@ -369,8 +369,17 @@ export function renderOpps(app) {
         k.more ? h('div.opp-more', [h('div.opp-more-in', [h('div.opp-more-body', k.more.filter(Boolean))])]) : null,
       ]);
       if (k.more) {
-        card.addEventListener('mouseenter', () => { clearTimeout(openTimer); openTimer = setTimeout(() => { openKey = o.key; card.classList.add('open'); }, OPEN_DELAY); });
-        card.addEventListener('mouseleave', () => { clearTimeout(openTimer); if (openKey === o.key) openKey = null; card.classList.remove('open'); });
+        // Souris : le détail s'ouvre au survol. Doigt (tablette) : un toucher sur la carte (hors boutons et liens)
+        // l'ouvre ou le referme, et referme les autres.
+        card.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'mouse') return; clearTimeout(openTimer); openTimer = setTimeout(() => { openKey = o.key; card.classList.add('open'); }, OPEN_DELAY); });
+        card.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'mouse') return; clearTimeout(openTimer); if (openKey === o.key) openKey = null; card.classList.remove('open'); });
+        card.addEventListener('pointerup', (e) => {
+          if (e.pointerType === 'mouse' || e.target.closest('button, a, input, select, .city')) return;
+          const open = !card.classList.contains('open');
+          for (const other of root.querySelectorAll('.opp.open')) other.classList.remove('open');
+          card.classList.toggle('open', open);
+          openKey = open ? o.key : null;
+        });
       }
       return card;
     })),

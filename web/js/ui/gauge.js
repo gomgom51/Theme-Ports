@@ -93,7 +93,7 @@ export function tankSVG(ship, I, { w = 30, h = 60, big = false } = {}) {
   }
   if (big) {
     for (const [v, t] of [[0, 'E'], [0.25, '¼'], [0.5, '½'], [0.75, '¾'], [1, 'F']]) {
-      s += `\n  <text x="${gx}" y="${y(v) + 4}" text-anchor="end" font-size="11" font-weight="700" fill="#6e7a82" font-family="Inter, system-ui, sans-serif">${t}</text>`;
+      s += `\n  <text x="${gx}" y="${y(v) + 4}" text-anchor="end" font-size="11" font-weight="700" fill="#6e7a82" font-family="Saira, system-ui, sans-serif">${t}</text>`;
     }
   }
   return `${s}\n</svg>`;
