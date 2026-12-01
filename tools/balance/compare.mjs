@@ -97,7 +97,8 @@ for (const t of tasks) {
   if (t.kind === 'vic') {
     const m = t.out.match(/graine (\d+) : (?:(\w+) en ([\d.]+) ans \((\w*)\)|aucune victoire)/);
     if (!m) { fail('sortie illisible'); continue; }
-    D.vic.push({ seed: t.key, kind: m[2] || null, years: m[3] ? Number(m[3]) : null, leaning: m[4] || null });
+    const at10 = t.out.match(/à 10 ans \(ou à la fin\) : (.*)/)?.[1] || null; // progrès de chaque chemin, hauts faits et records de chacune
+    D.vic.push({ seed: t.key, kind: m[2] || null, years: m[3] ? Number(m[3]) : null, leaning: m[4] || null, at10 });
   }
   if (t.kind === 'fleet') {
     const m = t.out.match(/(ok |NON) (\S+)\s+net\s+(-?[\d.]+) M\$\/an\s+rendement\s+(-?\d+) %\s+chargé (\d+) %\s+\((\S+)\)(.*)/);
