@@ -127,6 +127,15 @@ function menuBody(app, close) {
   ]);
 }
 
+// Un emplacement dans Sauvegarder et Charger : date de jeu et compagnies, comme l'écran Charger une partie,
+// pour ne pas écraser une partie par mégarde.
+function slotButton({ slot, meta }) {
+  return {
+    value: slot,
+    label: meta ? [SLOT_LABEL[slot], h('div.small', meta.date), h('div.small.muted', meta.companies)] : [SLOT_LABEL[slot], h('div.small.muted', 'vide')],
+  };
+}
+
 export async function gameMenu(app) {
   const wasSpeed = app.speed;
   app.speed = 0;
@@ -136,11 +145,13 @@ export async function gameMenu(app) {
     buttons: [{ label: 'Menu principal', value: 'title', kind: 'ghost' }, { label: 'Reprendre', value: 'resume', kind: 'primary' }],
   });
   if (v === 'save') {
-    const slot = await dialog({ title: 'Sauvegarder', body: 'Choisissez un emplacement.', vertical: true, buttons: ['1', '2', '3'].map((s) => ({ label: SLOT_LABEL[s], value: s })).concat([{ label: 'Annuler', value: null, kind: 'ghost' }]) });
+    const saves = listSaves();
+    const slots = ['1', '2', '3'].map((s) => saves.find((x) => x.slot === s) || { slot: s });
+    const slot = await dialog({ title: 'Sauvegarder', body: 'Choisissez un emplacement.', vertical: true, buttons: slots.map(slotButton).concat([{ label: 'Annuler', value: null, kind: 'ghost' }]) });
     if (slot) toast(saveGame(app.state, slot) ? `Partie sauvegardée (${SLOT_LABEL[slot]}).` : 'Échec de la sauvegarde.', { timeout: 3000 });
   } else if (v === 'load') {
     const saves = listSaves();
-    const slot = await dialog({ title: 'Charger', body: saves.length ? 'Choisissez une sauvegarde.' : 'Aucune sauvegarde.', vertical: true, buttons: saves.map((s) => ({ label: `${SLOT_LABEL[s.slot]} — ${s.meta.date}`, value: s.slot })).concat([{ label: 'Annuler', value: null, kind: 'ghost' }]) });
+    const slot = await dialog({ title: 'Charger', body: saves.length ? 'Choisissez une sauvegarde.' : 'Aucune sauvegarde.', vertical: true, buttons: saves.map(slotButton).concat([{ label: 'Annuler', value: null, kind: 'ghost' }]) });
     if (slot && (await confirmBox('Charger cette partie ?', 'La partie en cours non sauvegardée sera perdue.', 'Charger'))) app.loadSlot(slot);
   } else if (v === 'export') exportFile(app.state);
   else if (v === 'help') app.open('help');
