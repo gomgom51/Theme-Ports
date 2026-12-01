@@ -47,7 +47,7 @@ Each of the first five raises both reputation caps by 1 (95 → 100) and both sc
 | id | Name | Threshold |
 |---|---|---|
 | armada | L'Armada | 26 ships (best fleet) |
-| villes | L'ami des villes | 20 city tenders won (`cities`) |
+| villes | L'ami des villes | 12 city tenders won (`cities`; 20 before tenders were halved, owner's pick 2026-12-01) |
 | coup | Le coup de l'année | 20 M$ profit on one voyage (`coup`) |
 | ponctuel | Réglé comme une horloge | 320 on-time deliveries in a row |
 | glace | Le brise-glace | 30 laden voyages to or from an ice port (`ice`) |
