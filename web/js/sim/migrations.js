@@ -40,7 +40,6 @@ const STEPS = {
   // tombent : l'acheteur recommencera par une première tranche.
   5: (state) => {
     delete state.bids;
-    for (const c of state.companies) delete c.buyersSeen; // remplacé par riskWarned (au plus un avertissement par an)
   },
 };
 
@@ -76,7 +75,6 @@ function fillDefaults(state) {
     c.hullBans ??= {}; // côtes fragiles fermées à ses pétroliers sans coque renforcée (sim/pollution.js)
     c.stake ??= null; // ses parts détenues par un concurrent (sim/takeover.js)
     c.hostileSeen ??= false; // a-t-elle déjà vu la scène de la première tranche achetée contre elle
-    c.riskWarned ??= {}; // dernier avertissement « X a de quoi prendre votre contrôle », par concurrent
     c.insurance ??= 'complete';
     c.brokerAlerts ??= []; // alertes du courtier (actions.addBrokerAlert)
     c.futureDone ??= []; // contrats d'avenir livrés à l'heure (bonus de confiance, sim/tech.js)

@@ -99,8 +99,7 @@ checked daily in `honoursDaily` (which also applies clean-conduct virtue).
 - Progress (`victoryProgress`) = mean of parts. Domination with one rival left = 50 % + half of the
   share of the slices still needed for its control (`controlCost`, today's price, embargo fine included) you hold in
   net cash (capped 99 %); 0 while its shares are out of reach (above your level, blacklisted, loyal holders blocking
-  control, another buyer). A six-month reprieve only pauses the race: the bar keeps its value. Shadow: the ships part
-  counts only once on the blacklist (a big honest fleet is not a shadow fleet). Takeovers by share slices: [14](14-rivalry-takeovers.md).
+  control, reprieve, another buyer). Takeovers by share slices: [14](14-rivalry-takeovers.md).
 - Alerts at 75 % and 90 % to every human (rule 1); the last rival gets its own wording. Everyone sees
   everyone's progress on the four medal buttons under the side rail (`.vic-rail`, `data-victory`; 🚩 domination,
   🌟 reputation, 🏆 legend, 🗡 shadow; `updateVictoryRail` in `main.js`, once per game day): a progress ring

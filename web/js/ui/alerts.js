@@ -5,8 +5,7 @@ import { SHADOW_LENDER } from '../sim/core.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { PORTS } from '../data/ports.js';
 import { GOODS, OIL_GOODS } from '../data/goods.js';
-import { shipsOf, fleetValue, creditLimit, contractById, infamyTotal, levelOf } from '../sim/core.js';
-import { OFFICE_TIERS } from '../data/offices.js';
+import { shipsOf, fleetValue, creditLimit, contractById, infamyTotal } from '../sim/core.js';
 import { waitsForOrders } from '../sim/orders.js';
 import { isStrict, inspectionThreshold, SEAWORTHY, certRisk } from '../sim/incidents.js';
 import { surveyStage, surveyEstimate, refitDue } from '../sim/survey.js';
@@ -210,14 +209,9 @@ export function computeAlerts(state, ctx, companyId) {
   } else {
     const buyers = state.companies.filter((o) => o.id !== companyId && !o.bankrupt && couldControl(state, o, company));
     const cost = buyers.length ? money(Math.min(...buyers.map((o) => controlCost(state, company, o)))) : '';
-    // « un niveau supérieur » seulement si on peut encore dépasser chacun d'eux
-    const climb = buyers.every((o) => levelOf(o) < OFFICE_TIERS.length - 1);
-    const names = buyers.map((o) => o.name).join(', ');
     if (buyers.length) add('watch', '🤝', buyers.length > 1
-      ? (climb ? `${names} ont de quoi acheter les ${TAKEOVER.control} tranches qui donnent le contrôle de votre compagnie (${cost}). Une meilleure confiance multiplie votre prix et vos actionnaires fidèles ; un niveau supérieur au leur vous protège.`
-        : `${names} ont de quoi acheter les ${TAKEOVER.control} tranches qui donnent le contrôle de votre compagnie (${cost}). Une meilleure confiance multiplie votre prix et vos actionnaires fidèles.`)
-      : (climb ? `${names} a de quoi acheter les ${TAKEOVER.control} tranches qui donnent le contrôle de votre compagnie (${cost}). Une meilleure confiance multiplie votre prix et vos actionnaires fidèles ; un niveau supérieur au sien vous protège.`
-        : `${names} a de quoi acheter les ${TAKEOVER.control} tranches qui donnent le contrôle de votre compagnie (${cost}). Une meilleure confiance multiplie votre prix et vos actionnaires fidèles.`), toVictory, [buyers.length > 1 ? `${buyers.length} rivaux` : buyers[0].name, buyers.length > 1 ? `peuvent prendre votre contrôle (${cost})` : `peut prendre votre contrôle (${cost})`]);
+      ? `${buyers.map((o) => o.name).join(', ')} ont de quoi acheter les ${TAKEOVER.control} tranches qui donnent le contrôle de votre compagnie (${cost}). Une meilleure confiance multiplie votre prix et vos actionnaires fidèles ; un niveau supérieur au leur vous protège.`
+      : `${buyers[0].name} a de quoi acheter les ${TAKEOVER.control} tranches qui donnent le contrôle de votre compagnie (${cost}). Une meilleure confiance multiplie votre prix et vos actionnaires fidèles ; un niveau supérieur au sien vous protège.`, toVictory, [buyers.length > 1 ? `${buyers.length} rivaux` : buyers[0].name, buyers.length > 1 ? `peuvent prendre votre contrôle (${cost})` : `peut prendre votre contrôle (${cost})`]);
   }
   // Navires qui attendent vos ordres (un navire sous ordres permanents repart seul, sauf s'il vous appelle).
   const idle = ships.filter(waitsForOrders);

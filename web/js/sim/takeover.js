@@ -46,7 +46,6 @@ export const TAKEOVER = {
   aiReserveBold: 1.1,    // une conquérante, 10 %
   aiDefendCash: 2.5,     // une IA visée rachète une tranche quand sa trésorerie nette en couvre 2,5
   aiAskFrom: 3,          // et demande six mois dès que l'acheteur détient 3 tranches
-  riskWarnDays: 365,     // « X a de quoi prendre votre contrôle » : au plus une fois par an et par concurrent
 };
 export const SLICES = Math.round(1 / TAKEOVER.slice); // 10 tranches en tout
 
@@ -66,12 +65,7 @@ export function loyalShare(c) {
 // Tranches que des porteurs vendraient (fidèles exclus).
 export const freeSlices = (c) => Math.floor((1 - loyalShare(c)) * SLICES + 1e-9);
 // Les parts d'une compagnie détenues par un acheteur (un seul à la fois) : { by, n, paid, since, last, asked }.
-// Une compagnie de la liste noire n'en détient plus aucune, et les siennes ne se vendent plus : ces parts-là ne
-// comptent plus (takeoverDaily les rend à l'acheteur, à leur prix d'achat).
-export const stakeOf = (state, target) => {
-  const st = target.stake, by = st && state.companies[st.by];
-  return st && by && !target.bankrupt && !by.bankrupt && !target.blacklisted && !by.blacklisted ? st : null;
-};
+export const stakeOf = (state, target) => (target.stake && !target.bankrupt && !state.companies[target.stake.by]?.bankrupt ? target.stake : null);
 export const heldBy = (state, target, buyerId) => (stakeOf(state, target)?.by === buyerId ? target.stake.n : 0);
 // Prix d'une tranche : 10 % du prix du jour, ÷ la part des parts qui se vendent.
 export const slicePrice = (state, target, buyer = null) => round10k(takeoverPrice(state, target, buyer) * TAKEOVER.slice / (1 - loyalShare(target)));
@@ -234,43 +228,19 @@ export function couldControl(state, buyer, target) {
   return (chk.ok || chk.short) && chk.cash >= controlCost(state, target, buyer) + (chk.embargo?.fine || 0);
 }
 
-// Chaque jour : les parts que détenait une compagnie disparue retournent aux porteurs ; celles d'une compagnie
-// qui a fait faillite avant le contrôle sont perdues (annoncé à l'achat) ; la liste noire (de l'acheteur ou de la
-// cible) les rend au marché, et l'acheteur récupère ce qu'il a payé. Les compagnies humaines sont prévenues quand
-// un concurrent a de quoi prendre leur contrôle (au plus une fois par an et par concurrent ; pas celui qui achète
-// déjà leurs parts, l'encadré rose le dit).
+// Chaque jour : les parts d'une compagnie disparue retournent aux porteurs ; les compagnies humaines sont
+// prévenues quand un concurrent a de quoi prendre leur contrôle.
 export function takeoverDaily(state, notes) {
-  for (const c of state.companies) {
-    const st = c.stake;
-    if (!st || stakeOf(state, c)) continue;
-    c.stake = null;
-    const by = state.companies[st.by];
-    if (!by || by.bankrupt) continue;
-    const pc = Math.round(st.n * TAKEOVER.slice * 100);
-    if (c.bankrupt) {
-      if (by.human) notes.push({ kind: 'info', company: by.id, text: `${c.name} a fait faillite avant que vous en preniez le contrôle : vos ${pc} % de ses parts (${money(st.paid)} payés) sont perdus.` });
-      continue;
-    }
-    book(state, by, st.paid, 'rachats');
-    news(state, `Sanctions : les ${pc} % de ${c.name} que détenait ${by.name} retournent au marché, et ${by.name} récupère les ${money(st.paid)} qu'elle avait payés.`, { company: by.id, kind: 'event' });
-    if (by.human) notes.push({ kind: 'info', company: by.id, text: `Sanctions : vos ${pc} % de ${c.name} retournent au marché. Vous récupérez les ${money(st.paid)} que vous aviez payés.` });
-    if (c.human) notes.push({ kind: 'info', company: c.id, text: `Sanctions : les ${pc} % de vos parts que détenait ${by.name} retournent au marché. Elle ne peut plus en acheter.` });
-  }
+  for (const c of state.companies) if (c.stake && !stakeOf(state, c)) c.stake = null;
   for (const c of state.companies) {
     if (!c.human || c.bankrupt) continue;
-    const buying = stakeOf(state, c)?.by;
-    c.riskWarned ??= {};
-    for (const o of state.companies) {
-      if (o === c || o.bankrupt || o.id === buying) continue;
-      const last = c.riskWarned[o.id];
-      if (last != null && state.t < last + TAKEOVER.riskWarnDays * D) continue;
-      if (!couldControl(state, o, c)) continue;
-      c.riskWarned[o.id] = state.t;
-      const cost = money(controlCost(state, c, o));
-      notes.push({ kind: 'takeoverRisk', company: c.id, other: o.id, text: levelOf(o) < OFFICE_TIERS.length - 1
-        ? `${o.name} a désormais de quoi acheter les ${TAKEOVER.control} tranches qui donnent le contrôle de votre compagnie (${cost}). Pour vous protéger : une meilleure confiance (elle multiplie votre prix et vos actionnaires fidèles), un niveau supérieur au sien, ou une valeur nette qui grandit plus vite que sa trésorerie.`
-        : `${o.name} a désormais de quoi acheter les ${TAKEOVER.control} tranches qui donnent le contrôle de votre compagnie (${cost}). Pour vous protéger : une meilleure confiance (elle multiplie votre prix et vos actionnaires fidèles), ou une valeur nette qui grandit plus vite que sa trésorerie.` });
+    const able = state.companies.filter((o) => o !== c && !o.bankrupt && couldControl(state, o, c)).map((o) => o.id);
+    const before = c.buyersSeen || [];
+    for (const id of able) if (!before.includes(id)) {
+      const o = state.companies[id];
+      notes.push({ kind: 'takeoverRisk', company: c.id, other: id, text: `${o.name} a désormais de quoi acheter les ${TAKEOVER.control} tranches qui donnent le contrôle de votre compagnie (${money(controlCost(state, c, o))}). Pour vous protéger : une meilleure confiance (elle multiplie votre prix et vos actionnaires fidèles), un niveau supérieur au sien, ou une valeur nette qui grandit plus vite que sa trésorerie.` });
     }
+    c.buyersSeen = able;
   }
 }
 

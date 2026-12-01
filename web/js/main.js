@@ -304,7 +304,7 @@ function updateStandings(s, me) {
     h('span.standings-rank', MEDALS[i] || `${i + 1}.`),
     h('span.standings-logo', { html: logoBadge(r.company.logo, r.company.color, 22) }),
     h('span.standings-name', r.company.name),
-    h('span.standings-worth', r.company.absorbed ? 'rachetée' : r.company.bankrupt ? 'faillite' : money(r.worth)),
+    h('span.standings-worth', r.company.bankrupt ? 'faillite' : money(r.worth)),
     // Réputation (la plus basse des deux), confiance et vertu, une colonne chacune (alignées d'une
     // ligne à l'autre) : la plus basse des deux en rouge.
     ...(r.company.bankrupt ? [h('span'), h('span'), h('span')] : [

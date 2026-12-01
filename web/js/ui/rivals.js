@@ -30,9 +30,7 @@ function stakeTiles(state, target) {
 function stakeLine(state, target, me, label) {
   const st = TK.stakeOf(state, target), held = st?.n || 0, loyal = TK.SLICES - TK.freeSlices(target);
   const who = !st ? null : st.by === me.id ? `vous ${pcOf(held)} %` : `${state.companies[st.by].name} ${pcOf(held)} %`;
-  // Les fidèles en tranches entières, comme les tuiles (la somme fait 100 %) ; leur part exacte au survol.
-  return h('div.stake-top', [h('span', label), ' ', who ? h('b', who) : null, who ? ' · ' : null,
-    h('span', { title: `Actionnaires fidèles : ${Math.round(TK.loyalShare(target) * 100)} % des parts exactement. Ils ne vendent jamais et bloquent ${loyal} tranche(s) entière(s).` }, `libres ${pcOf(TK.SLICES - loyal - held)} % · fidèles ${pcOf(loyal)} % 🔒`)]);
+  return h('div.stake-top', [h('span', label), ' ', who ? h('b', who) : null, who ? ' · ' : null, h('span', `libres ${pcOf(TK.SLICES - loyal - held)} % · fidèles ${Math.round(TK.loyalShare(target) * 100)} % 🔒`)]);
 }
 
 export function rivalsTab(app) {
@@ -40,7 +38,7 @@ export function rivalsTab(app) {
   const me = state.companies[app.ui.activeCompany];
   const C = TK.TAKEOVER.control;
   const box = h('div.rivals');
-  box.append(h('p.small.muted', { title: `Une tranche coûte ${pcOf(1)} % du prix de la compagnie (valeur nette × (1 + confiance ÷ ${TK.TAKEOVER.repK})), plus cher à mesure que les vendeurs se font rares, payée comptant avec votre trésorerie nette (liquidités moins dettes et prêts sur cargaison), sans emprunt. La moitié du prix entre dans la caisse de la compagnie visée. Il faut être au moins à son niveau, et un seul acheteur à la fois. Fidèles : sa confiance ÷ 5 (20 % au plus), ou son infamie connue × 0,6 pour une compagnie de l'ombre ; une compagnie de la liste noire ne s'achète pas, et n'en achète aucune (les tranches touchées sont rendues à leur acheteur, au prix payé). Vos tranches ne se revendent pas : elles sont perdues si la compagnie fait faillite avant votre contrôle. Chaque coup contre un concurrent vous coûte de la vertu, peut faire scandale, et la victime en entend parler.` },
+  box.append(h('p.small.muted', { title: `Une tranche coûte ${pcOf(1)} % du prix de la compagnie (valeur nette × (1 + confiance ÷ ${TK.TAKEOVER.repK})), plus cher à mesure que les vendeurs se font rares, payée comptant avec votre trésorerie nette (liquidités moins dettes et prêts sur cargaison), sans emprunt. La moitié du prix entre dans la caisse de la compagnie visée. Il faut être au moins à son niveau, et un seul acheteur à la fois. Fidèles : sa confiance ÷ 5 (20 % au plus), ou son infamie × 0,6 pour une compagnie de l'ombre ; une compagnie de la liste noire ne s'achète pas. Chaque coup contre un concurrent vous coûte de la vertu, peut faire scandale, et la victime en entend parler.` },
     `Racheter par tranches de ${pcOf(1)} %, une par mois, payées comptant : ${C} tranches donnent le contrôle. Les fidèles 🔒 ne vendent jamais.`));
   const mine = TK.reprieveOf(state, me);
   if (mine) box.append(h('p.vic-claimed', `Vos actionnaires vous ont donné jusqu'au ${date(mine.until, true)} : personne ne peut acheter vos parts d'ici là.`));
@@ -74,7 +72,6 @@ export function rivalsTab(app) {
           ]),
           h('button.btn.small.primary', { disabled: !chk.ok, title: chk.ok ? '' : chk.why, onclick: () => sliceDialog(app, c.id) }, `Acheter une tranche · ${money(chk.price)}`),
         ]),
-        held ? h('div.small.muted', `Vos ${pcOf(held)} % : ${money(c.stake.paid)} payés, comptés dans votre valeur nette. Ils ne se revendent pas : perdus si ${c.name} fait faillite avant votre contrôle.`) : null,
       ]),
       chk.embargo && !c.blacklisted ? h('div.small.warn-text', `⚠ Pays sous embargo : à la tranche du contrôle, amende d'environ ${money(chk.embargo.fine)}, et votre siège partirait à ${PORTS[chk.embargo.port].name}.`) : null,
       h('div.rival-attacks', [
@@ -145,7 +142,6 @@ export async function sliceDialog(app, targetId) {
       ? h('p', `C'est la ${C}e tranche : vous prenez le contrôle, sans rien payer de plus. Vous reprenez ${pv.ships} navire(s), ses commandes et ses contrats, ${money(pv.cash)} de liquidités (dont l'argent de vos tranches) et ${money(pv.debt)} de dettes.`)
       : h('p', `Vous en détiendrez ${pcOf(n)} %. Il en faut ${C} pour le contrôle, une par mois au plus : encore ${C - n} après celle-ci, environ ${money((C - n) * chk.price)} au prix du jour (il monte avec sa valeur nette, donc avec l'argent que vos tranches lui versent).`),
     chk.last ? null : h('p', `${c.name} l'apprendra. Elle pourra vous racheter une tranche au prix du jour, ou demander six mois à ses actionnaires (${pct(TK.reprieveChance(c) * 100)} de chances).`),
-    chk.last ? null : h('p.small.muted', `Vos tranches ne se revendent pas : si ${c.name} fait faillite avant votre contrôle, elles sont perdues. Si l'une de vous deux entre sur la liste noire, elles vous sont remboursées au prix payé.`),
     h('p', [`Au contrôle, votre confiance passerait de ${Math.floor(my.confidence ?? 0)} à environ ${Math.floor(pv.confidence)}, votre vertu de ${Math.floor(my.virtue ?? 0)} à environ ${Math.floor(pv.virtue)}.`, pv.infamy > (my.infamy || 0) + 0.5 ? ' Vous hériteriez aussi d\'une part de son infamie.' : null]),
     crossesLine(my, pv.infamy - (my.infamy || 0)) ? h('p.warn-text', `⛔ Son infamie porterait la vôtre à ${Math.round(pv.infamy + (my.secretInfamy || 0))} : à ${BLACKLIST.infamy}, votre compagnie entrerait sur la liste noire internationale, pour toujours.`) : null,
     chk.embargo ? embargoWarning(state, chk.embargo) : null,
