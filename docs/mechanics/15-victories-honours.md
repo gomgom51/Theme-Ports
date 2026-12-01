@@ -48,12 +48,17 @@ Each of the first five raises both reputation caps by 1 (95 → 100) and both sc
 |---|---|---|
 | armada | L'Armada | 26 ships (best fleet) |
 | villes | L'ami des villes | 12 city tenders won (`cities`; 20 before tenders were halved, owner's pick 2026-12-01) |
-| coup | Le coup de l'année | 20 M$ profit on one voyage (`coup`) |
+| coup | Le coup de l'année | 15 M$ profit on one voyage (`coup`; 20 M$ before, owner's pick 2026-12-01) |
 | ponctuel | Réglé comme une horloge | 320 on-time deliveries in a row |
 | glace | Le brise-glace | 30 laden voyages to or from an ice port (`ice`) |
-| produits (complete) | Tout ce qui flotte | 15 of 17 goods carried |
+| produits (complete) | Tout ce qui flotte | 13 of 17 goods carried (`goods`; 15 before, owner's pick 2026-12-01) |
 | ports (complete) | Toutes les escales | all 66 ports served |
-| familles (complete) | La flotte complète | 7 of 10 ship families at once |
+| familles (complete) | La flotte complète | 6 of 10 ship families at once (`families`; 7 before, owner's pick 2026-12-01) |
+
+Owner's pick (2026-12-01, after the victory trace in `docs/balance/reports/2026-12-01-victory-trace/`): the four easy
+records (tenders, on-time streak, ice voyages, Armada) were held in nearly every AI game by year 10 but split between
+rivals, so legend needed a fifth, hard one, and none came before year 10 (best voyage 10–19 M$ against 20, 11–14 goods
+against 15, 7 families in 3 games of 16). The voyage, goods and families bars were lowered; the 5-of-8 rule stays.
 
 Owner's pick (2026-11-29): records you go after rather than ones that grow with the fleet. Le mois du siècle (tonnes in
 30 days), Le géant du fret (total tonnes) and Les loups de mer (crew experience) followed fleet size, so the biggest
