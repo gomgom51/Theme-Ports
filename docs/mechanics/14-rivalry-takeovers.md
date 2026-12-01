@@ -64,7 +64,7 @@ in the buyer's net worth at what it cost (`stakesHeld` in `core.js`) while the t
 resold: if the target goes bankrupt before control, they are lost (said on the slice dialog and under the rival card's
 tiles, and a note when it happens). If the buyer or the target lands on the blacklist, `stakeOf` stops counting the
 stake at once (so nobody stays locked out by "one buyer at a time") and `takeoverDaily` hands it back to the market,
-refunding the buyer what it paid (owner's pick 2026-12-01; notes to both sides, news;
+refunding the buyer what it paid (owner's choice pending 2026-12-01, refund recommended; notes to both sides, news;
 said in the dark-job warning before the blacklist line).
 
 Conditions (`canBuySlice`, reason shown on the rival card): target not blacklisted (its shares are under sanctions:

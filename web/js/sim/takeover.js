@@ -67,7 +67,7 @@ export function loyalShare(c) {
 export const freeSlices = (c) => Math.floor((1 - loyalShare(c)) * SLICES + 1e-9);
 // Les parts d'une compagnie détenues par un acheteur (un seul à la fois) : { by, n, paid, since, last, asked }.
 // Une compagnie de la liste noire n'en détient plus aucune, et les siennes ne se vendent plus : ces parts-là ne
-// comptent plus (takeoverDaily les rend à l'acheteur, à leur prix d'achat ; choix du propriétaire, 2026-12-01).
+// comptent plus (takeoverDaily les rend à l'acheteur, à leur prix d'achat).
 export const stakeOf = (state, target) => {
   const st = target.stake, by = st && state.companies[st.by];
   return st && by && !target.bankrupt && !by.bankrupt && !target.blacklisted && !by.blacklisted ? st : null;
