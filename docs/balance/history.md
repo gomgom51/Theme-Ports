@@ -74,3 +74,11 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   16 markets, liners in 3 (tankers already 0/16 at ×5–8 on v0.013/v0.014). Fleet test: every model profitable alone.
   Victories (16 AI games, 14 years): 10 won, median 10.9 years, 4 before year 10; reputation 6 (always the virtuous
   AI), legend 4; domination and shadow fleet never won.
+- What slowed the economy since v0.014 (2026-12-01, owner's ask; population only, same 24 seeds × 4 companies × 5
+  years, `reports/2026-12-01-economy-bisect/` and `reports/2026-12-01-v022-hard/`). Median ×11.8 on v0.014 and v0.015,
+  ×8.2 on v0.016, ×8.5 on v0.019, ×8.4 on v0.022 (Normal). The drop comes with v0.016, whose only simulation change for
+  rivals is their misses (`AI_MISS`, 20 % at Normal: second-best freight, renewal six months late, missed parries).
+  v0.022 with misses off (`--difficulty difficile`): ×12.9, bottom 10 % ×1.6, top ×68.5, 22 companies bought (11 at
+  Normal), 1 bankruptcy; net per ship-year back to v0.014 levels (cargo ships 3.0 M$, bulk 11.0 M$). The economy did not
+  slow down: the rivals were made weaker on purpose (owner's call: humans are meant to win at Normal). Hard rivals also
+  buy each other twice as often.
