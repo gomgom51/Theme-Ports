@@ -110,3 +110,7 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   won (before 12), median 9.8 years (11.6), 8 before year 10 (3); legend 8 (always the builder, at 6.0, 7.6, 7.8, 8.5,
   8.7, 8.9, 11.9 and 12.1 years), shadow 3, reputation 2, domination 1. Timing on target, but legend now wins half the
   games and sometimes before year 8. The snapshot estimate (about 5 by year 10, 7 by year 12) ran about one game low.
+- Goods record back to 14 (2026-12-01, owner's pick: 13 made legend win half the games; victories only, full suite,
+  `reports/2026-12-01-legend-goods14/`; coup 15 M$ and 6 families kept). Victories: 14 of 16 won, median 10.8 years, 6
+  before year 10; legend 5 (builder, 7.6 to 11.9 years), shadow fleet 5, reputation 3, domination 1. Every path wins
+  some games and none more than 5 of 16 (v0.022: 10 won, median 10.9, 4 before year 10, only reputation and legend).
