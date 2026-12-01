@@ -66,12 +66,12 @@ Handicaps kept: low starting trust/virtue (ratings 5–25), expensive bank, trad
 ### 2. Financial hub (`place`) — toward "Seul maître à bord"
 
 - `takeoverDiscount(buyer)` = `HOME.takeoverMax (0.25) × clamp((trust − 50)/50, 0, 1)` off any
-  takeover price (0 % at trust 50, 25 % at 100). Applied in `takeover.takeoverPrice`.
+  takeover price (0 % at trust 50, 25 % at 100), never below the target's net worth. Applied in `takeover.takeoverPrice`.
 - **Embargo rule** (`embargoPenalty`): a hub company buying a company based in an embargoed country
   pays a fine `max(5 M$, 50 % of price)` (`HOME.embargoFine*`), loses `HOME.embargoVirtue` (10)
   virtue, and is **expelled**: its head office and flag move to the bought company's port (trust/
   virtue blend 30 % toward the new flag). Warned in the confirmation and rival card. Non-hub buyers
-  buy normally. AI does it only for its very last rival, or as a shadow AI (`aiTakeover`).
+  buy normally. A conqueror AI does it only for its very last clean rival (`aiTakeover`).
 - AI with this home gets the `conquerant` leaning.
 
 ### 3. Winter port (`hiver`)
@@ -170,5 +170,4 @@ seafaring perk (big version).
 
 - AI leaning assignment follows `portKind` even when `HOME.off`.
 - The financial-hub discount reads **trust**, so reputation strategy and domination strategy overlap.
-- Victory "domination" progress includes the embargo fine in the last rival's price (`victory.js`).
 - A family-first company's biggest rival can change daily; the block follows it.

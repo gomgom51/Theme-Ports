@@ -15,7 +15,7 @@ scenes `ui/scenes-honours.js` (records, misdeeds) and `ui/scenes-office.js` (new
 | 4 | 100 M$ | L'étage de direction |
 | 5 | 300 M$ | La tour de verre |
 
-Sticky (`company.level` never goes down). Gates: takeovers (buy only your level or below), attack
+Sticky (`company.level` never goes down). Gates: takeovers (they open at level 5, [14](14-rivalry-takeovers.md)), attack
 `minLevel`, bank-pressure attack (target ≤ your level), reputation victory (level 4), prospecting
 (+0.04 per level). A blacklisted company's office turns ostentatious (`paintOffice` option `shadow`).
 A new level plays the elevator scene (`office` in `ui/scenes-office.js`, owner's pick 2026-11-30): the old room slides
@@ -91,14 +91,17 @@ checked daily in `honoursDaily` (which also applies clean-conduct virtue).
 
 | id | Name | Win when |
 |---|---|---|
-| domination | Seul maître à bord | every rival ruined or bought |
+| domination | Seul maître à bord | every rival ruined or bought; a blacklisted rival still standing is not counted (`dominationRivals`), and at least one rival must have been eliminated |
 | reputation | La plus respectée | reputation 100 with ≥ 5 deeds and level 4, then held 180 days without falling below 95 (`repHold`) |
 | legend | Compagnie légendaire | hold 5 of the 8 records at once |
 | shadow | La flotte fantôme | 7 years on the blacklist, ≥ 16 ships, a dark job completed from each embargoed country (IR, VE, RU, KP) |
 
-- Progress (`victoryProgress`) = mean of parts. Domination with one rival left = 50 % + half of the
-  share of its takeover price (embargo fine included) you hold in net cash (capped 99 %); 0 if it is
-  above your level.
+- Progress (`victoryProgress`) = mean of parts. Domination: while two or more counted rivals stand, half of the share
+  eliminated; with one left, 50 % + half of the size gauge toward buying it (`sizeGauge`: 0 at its size, 1 at 2.5×;
+  bounded by the road to level 5 = net worth / 300 M$; capped 99 %), so 75 % = ×1.75 and 90 % = ×2.2. A company that
+  cannot buy (blacklisted, or a computer company that is not a conqueror) stays at 50 %: it can only ruin. A
+  blacklisted company counts every rival. If the last clean rival goes on the blacklist, the leader wins (said before
+  the line is crossed, `crownedByBlacklist`).
 - Alerts at 75 % and 90 % to every human (rule 1); the last rival gets its own wording. Everyone sees
   everyone's progress on the four medal buttons under the side rail (`.vic-rail`, `data-victory`; 🚩 domination,
   🌟 reputation, 🏆 legend, 🗡 shadow; `updateVictoryRail` in `main.js`, once per game day): a progress ring

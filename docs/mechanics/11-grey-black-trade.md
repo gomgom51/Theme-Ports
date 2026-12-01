@@ -135,8 +135,8 @@ tricks, a different thing.
   target's file to the buyer (nobody could see it before buying).
 - Warning at `BLACKLIST.warn` 60. At 80 (secret file included, which then goes public) → **blacklisted forever**: ships cannot enter enforcing
   ports (planning and contracts refuse), bank = shadow bank (credit ×0.5, rate +15 points), but in
-  shady ports shippers ignore reputation (the shadow network). Can only buy other blacklisted
-  companies; clean buyers can only buy it to dismantle it at 2× net worth (`TAKEOVER.dismantleK`).
+  shady ports shippers ignore reputation (the shadow network). Out of the takeover game, both ways: nobody can buy
+  it, it buys nobody, and clean companies no longer count it for "Sole master on board" ([14](14-rivalry-takeovers.md)).
   The player sees it in the departure-board scene (`blacklist`, `ui/scenes-office.js`): the office flips tile by tile
   into its blacklisted version, the notice and **Compris** under it (the plain notice window with scenes off).
 - Shadow-fleet victory: see [15](15-victories-honours.md).

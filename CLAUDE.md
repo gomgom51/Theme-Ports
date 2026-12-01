@@ -92,8 +92,8 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   odds per port size / reputation / loyalty / office / negotiation skill, lead share and range, pay) in
   `web/js/sim/prospect.js`; victories (`VICTORY`: alert steps, reputation level and deed count, legend record count,
   shadow years and fleet) in `web/js/sim/victory.js`, deed and record thresholds (`HONOURS`) in `web/js/sim/honours.js`,
-  ordinary reputation cap `REP_BASE_CAP`, clean-conduct virtue gain `STANDING`, virtue sources `VIRTUE_SOURCES` and trust vs rivals `TRUST` (base, weight of the reliability gap, step, slip size and cap, memory, small-record prior, target overshoot above the cap) in `core.js`, takeovers (`TAKEOVER`: price = net worth × (1 + trust / 50),
-  30-day offer, six-month reprieve odds, AI ratios and margins) in `web/js/sim/takeover.js`, rivalry moves (`ATTACKS`:
+  ordinary reputation cap `REP_BASE_CAP`, clean-conduct virtue gain `STANDING`, virtue sources `VIRTUE_SOURCES` and trust vs rivals `TRUST` (base, weight of the reliability gap, step, slip size and cap, memory, small-record prior, target overshoot above the cap) in `core.js`, takeovers (`TAKEOVER`: size 2.5× the target's net worth, premium 15 % + 0.2 point per point of trust,
+  level 5, one a year, warning at 80 % of the size, 30-day offer, six-month reprieve odds, AI chance and margin) in `web/js/sim/takeover.js`, rivalry moves (`ATTACKS`:
   cost, certain reputation loss, scandal odds, effects, parry prices; `AI_ATTACK_CHANCE`) in `web/js/sim/plots.js`,
   blacklist (`BLACKLIST`: infamy line, warning, shadow bank) in `web/js/sim/shadow.js`, rewritten papers that
   remove a ship's embargo stamp (`PAPERS`: price share and floor, days, IMO trace odds, fine factor, hold, virtue) in
@@ -134,8 +134,8 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   company with little cash (reactivation needs only its cost plus a small buffer), and a ship laid up for over a year
   is sold while the company is in debt, or small fleets die at the quay.
 - Victories (owner's design, "civilization approach"): the time limit still decides if nobody wins.
-  Sole master on board (every rival ruined or bought; "in sight" once a single rival is left and the leader holds half,
-  then four fifths, of its takeover price in net cash — the last rival gets its own warning), the most respected (reputation 100: ordinary gains stop at 95,
+  Sole master on board (every rival ruined or bought, blacklisted rivals not counted; "in sight" once a single rival is
+  left and the leader is halfway, then four fifths of the way, to the size that lets it buy — the last rival gets its own warning), the most respected (reputation 100: ordinary gains stop at 95,
   each of the first five of eight deeds raises the cap by one; level 4; then held six months without falling below 95,
   so rivals warned at 75–90 % have a window to strike), legendary (hold 5 of 8 exclusive records;
   numbered records can be broken, "complete" ones stay with the first; owner's pick 2026-11-29: records you go after,
@@ -154,15 +154,19 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   out (`WIDE` in `officepx.js`), deeds lie as small medals in a sloped vitrine at the room's scale, each case has a small
   plaque (Hauts faits, Trophées, Méfaits) and hovering any honour shows it large on a paper card; a narrow panel keeps the
   320-pixel room. Office levels are sticky (company maturity) and gate
-  takeovers (buy only a company of your level or below), the reputation victory, and bank pressure.
-- Takeovers: paid from net cash (cash − debt − cargo loans), never borrowed. A human target gets a 30-day offer, can
-  ask for six months (odds from reputation) and is warned whenever a rival can afford it. A blacklisted company can only
-  be bought to be dismantled (fleet scrapped) at twice its net worth (shell companies), its reprieve odds follow its
-  infamy, and AIs only move against it after the official 75 % warning: at net worth with no premium, a pariah was the
-  cheapest buy and every shadow fleet was absorbed within three years. Inherited infamy that would cross the
-  blacklist line is shown before buying. A blacklisted buyer can only buy another blacklisted company (the
-  authorities would block the sale); against clean rivals its only road to domination is ruin, which is how the
-  gravedigger misdeed reaches a shadow fleet (a bankruptcy is credited to the last rival that attacked within the year).
+  takeovers (they open at level 5), the reputation victory, and bank pressure.
+- Takeovers, the size rule (owner's pick for a test build 2026-12-01, after the share slices were judged "too
+  complicated and too central, you have to care about who buys who"; every number is a proposal until he signs the
+  balance report; mechanics doc 14): one move, once the buyer's net worth is 2.5 times
+  the target's; price = its net worth plus 15 % (trust 0) to 35 % (trust 100), paid from net cash (cash − debt − cargo
+  loans), never borrowed; from office level 5, one buyout a year. A human target gets a 30-day offer, can ask for six
+  months (odds from trust) and is warned when a rival reaches 80 % of the size, then when it can buy. The blacklist
+  takes a company out of the takeover game both ways (not bought, buys nobody, not counted for sole master, still
+  ruinable): no special shadow rule, which is what made the other paths bounce. Its only road to domination is ruin,
+  which is how the gravedigger misdeed reaches a shadow fleet (a bankruptcy is credited to the last rival that
+  attacked within the year). Among AIs only conquerors buy.
+  Lessons: a price to save in cash while the target grows is never reached (0 of 16); a rule where every company
+  buys removes the other paths' only contenders; a pariah priced like the others is the cheapest buy.
 - Reputation (owner's design): two scores, to make the reputation victory harder. Trust 🤝 (`confidence`): you can be
   counted on — the whole economy reads it (premium contracts, shippers' requirements, disputes, credit, cargo loans,
   prospecting, takeover price): on-time deliveries, golden deals and city tenders served, new ports; late or damaged
@@ -209,8 +213,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   version (`HOME.big`, `perkVal`). Knobs: `HOME` in `home.js`.
   Owner's rules (round 2): a company based in a financial hub that buys a company based in an embargoed country pays a
   fine (half the price, at least 5 M$, `HOME.embargoFine*`) and is expelled: its head office moves to the bought
-  company's port (warned on the rival card and in the confirmation; the AI does it only for its very last rival, or as a
-  shadow AI); other buyers buy normally. Embargoed countries keep their dear bank, but a shadow lender is an opt-in
+  company's port (warned on the rival card and in the confirmation; a conqueror AI does it only for its very last clean rival); other buyers buy normally. Embargoed countries keep their dear bank, but a shadow lender is an opt-in
   alternative (Office → Finances): `SHADOW_LENDER` rate (8 %) while 2 discreet parcels are delivered every 6 months,
   else the bank rate until the quota is caught up (alert 45 days ahead; the shadow AI opts in). "Family first" ports
   (Buenos Aires, Luanda, Lagos, Cartagena, Veracruz, Arzew, Durban, Richards Bay, Djibouti: the flags that lost on every

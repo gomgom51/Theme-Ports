@@ -31,7 +31,7 @@ cards and today's target with its parts.
 
 contract `minRep` (`checkContract`), shipper `clientRep`, dispute odds and arbitration (`payments.js`),
 credit limit and interest rate (`core.js`), cargo-loan access and LTV (`trade.lenderTerms`),
-prospecting odds, takeover price `× (1 + trust/50)`, financial-hub discount, reprieve odds,
+prospecting odds, takeover premium (+15 % at trust 0 to +35 % at 100, `premiumOf`), financial-hub discount, reprieve odds,
 AI conqueror prey choice, smear attack price.
 
 ## Trust sources
