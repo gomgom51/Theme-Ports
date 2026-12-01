@@ -529,9 +529,9 @@ export class MapView {
     });
     return drawn;
   }
-  copies(fn) {
+  copies(fn, pad = 0) { // pad : px d'écran à couvrir en plus de chaque côté
     const { cx, scale } = this.view;
-    const span = this.w / scale / 2 + 5;
+    const span = (this.w / 2 + pad) / scale + 5;
     for (let k = -2; k <= 2; k++) {
       const off = k * 360;
       if (off - 180 > cx + span || off + 180 < cx - span) continue;
@@ -748,22 +748,31 @@ export class MapView {
 
   // Un point de l'écran est-il en mer ? La terre telle qu'elle est dessinée à cette échelle, lue sur
   // un masque au quart de la résolution, refait au besoin après chaque changement de vue.
+  // Les cases du masque sont calées sur le monde, pas sur l'écran, et le masque déborde de l'écran d'une
+  // marge qui couvre les places à quai des ports juste hors champ : un même point du monde donne la même
+  // réponse quel que soit le glissement de la carte. Calé sur l'écran, un port changeait de case à chaque
+  // pixel de glissement et ses navires à quai sautaient d'une place à l'autre (rapport de bug, 2026-12-01).
   atSea(x, y) {
     const q = 4;
     if (!this.mask) {
-      const W = Math.ceil(this.w / q), H = Math.ceil(this.h / q), { cx, cy, scale } = this.view;
+      const { cx, cy, scale } = this.view;
+      const zs = mapSize().ship * shipZoom(scale, this.minScale);
+      const M = q * Math.ceil((60 + 80 * zs) / q); // marge des ports dessinés (60 px) + portée des places à quai
+      const mod = (a) => ((a % q) + q) % q;
+      const ox = mod(this.w / 2 - cx * scale) - q - M, oy = mod(this.h / 2 - cy * scale) - q - M;
+      const W = Math.ceil((this.w - ox + M) / q), H = Math.ceil((this.h - oy + M) / q);
       const c = (this.maskCanvas ||= document.createElement('canvas'));
       if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
       const g = c.getContext('2d', { willReadFrequently: true });
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.fillStyle = '#000';
       this.copies((off) => {
-        g.setTransform(scale / q, 0, 0, scale / q, (this.w / 2 + (off - cx) * scale) / q, (this.h / 2 - cy * scale) / q);
+        g.setTransform(scale / q, 0, 0, scale / q, (this.w / 2 + (off - cx) * scale - ox) / q, (this.h / 2 - cy * scale - oy) / q);
         g.fill(this.landPath || this.paths.coarse);
-      });
-      this.mask = { W, H, d: g.getImageData(0, 0, W, H).data };
+      }, M + q);
+      this.mask = { W, H, ox, oy, d: g.getImageData(0, 0, W, H).data };
     }
-    const { W, H, d } = this.mask, i = Math.floor(x / q), j = Math.floor(y / q);
-    if (i < 0 || j < 0 || i >= W || j >= H) return true; // hors de l'écran : invisible, peu importe
+    const { W, H, ox, oy, d } = this.mask, i = Math.floor((x - ox) / q), j = Math.floor((y - oy) / q);
+    if (i < 0 || j < 0 || i >= W || j >= H) return true; // loin hors de l'écran : invisible, peu importe
     return d[(j * W + i) * 4 + 3] < 128;
   }
 
