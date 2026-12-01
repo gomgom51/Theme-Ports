@@ -82,3 +82,13 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   Normal), 1 bankruptcy; net per ship-year back to v0.014 levels (cargo ships 3.0 M$, bulk 11.0 M$). The economy did not
   slow down: the rivals were made weaker on purpose (owner's call: humans are meant to win at Normal). Hard rivals also
   buy each other twice as often.
+- Takeovers by share slices (2026-12-01, owner's pick "gradual stakes + loyal holders", PR #109; victories + population,
+  full suite, `reports/2026-12-01-takeover-slices/`; "before" = PR #109 without the slices, 19576d9). Victories: 12 of 16
+  won (before 5, v0.022 10), median 11.6 years, 3 before year 10; reputation 5 (always the virtuous AI), shadow fleet 5
+  (its first wins, 9.5 to 13.7 years), domination 1 (11.8 years; the 4.5-year domination seen before the slices is
+  gone), legend 1 (v0.022: 4; already 1 before the slices). Population: median ×8.2 (before ×11.3, v0.022 ×8.4), 11
+  companies bought (before 21, v0.022 11): 8 shadow, 2 builders, 1 virtuous; 1 bankruptcy (a shadow gambler). Shadow
+  survivors 15 of 24 (before 7) but poor: median ×1.4, three still trading below zero after five years (a blacklisted
+  company can't be bought, and only an overdraft ends a company). Without the slices, the rest of PR #109 had made rivals
+  richer (×11.3) and doubled takeovers (21, including 3 builders and 2 virtuous), cutting wins to 5 of 16; the halved
+  opportunities are the likely cause (less cash tied up in cargo, more ships), not traced.
