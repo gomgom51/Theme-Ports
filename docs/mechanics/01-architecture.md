@@ -15,8 +15,7 @@ web/                     static site (no build step), also wrapped by android/ (
   js/ui/                 panels, map, scenes (pixel art), audio, saves, guide, credits
   cartes/                textures of the painted and pixel map styles (NASA Blue Marble, public domain:
                          depth, land colours, relief, shade), made by tools/map/textures.py
-  sons/                  recorded sounds (list and sources in sons/LISEZMOI.txt); the paper slide of
-                         opportunities is computed by tools/sounds/office.py (numpy + ffmpeg)
+  sons/                  recorded sounds (list and sources in sons/LISEZMOI.txt)
 tests/                   balance tools (node), see CLAUDE.md; saves.test.mjs + saves/ (released games must load)
 tools/                   generators: build_world, build_distances, build_countries, i18n-extract;
                          i18n-check (guard: no French left in the English version),

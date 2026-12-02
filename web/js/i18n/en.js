@@ -2622,6 +2622,7 @@ export default {
   "Aigle": "Eagle",
   "Corbeau": "Crow",
   "Harpe": "Harp",
+  "Jingle des opportunités": "Opportunity jingle",
   "Monte-charge": "Freight elevator",
   "Tableau des départs": "Departure board",
   "Musique de la liste noire": "Blacklist music",
