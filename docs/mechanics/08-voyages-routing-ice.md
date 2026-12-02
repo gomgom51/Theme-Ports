@@ -9,6 +9,9 @@ Files: `actions.planVoyage/launch/depart/runPlan/setSpeed/fuelToFinish`, `sim/ro
 Speed clamped 6…`maxSpeed`. Errors: not in port; same port; **draft** (`fitsPort`); **pollution ban**
 of destination flag; **blacklist** closed port; contract cargo must go to its destination; traded
 cargo needs a port that handles the hold; no route; **range** (`needFuel > tank`).
+`legInReach(state, ctx, ship, from, to)` = no `planVoyage` error for that leg with empty holds at service
+speed: the in-reach test for contracts made for one ship (prospecting, family first), see
+[05](05-contracts-clients-payments.md). `economy.serviceRangeNm(type)` is the same range rule for a model with no ship.
 
 ```
 seaDays  = nm / (24 × speed × skillSpeed)

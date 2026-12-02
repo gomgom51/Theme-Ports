@@ -203,6 +203,10 @@ export function planVoyage(state, ctx, ship, to, speed) {
   return res;
 }
 
+// Ce navire peut-il faire l'étape from → to d'une traite, cales vides, à sa vitesse de service ? La règle de
+// l'onglet Contrats (« Hors de portée ») et de la carte du départ : tirant d'eau, autonomie, ports fermés.
+export const legInReach = (state, ctx, ship, from, to) => !planVoyage(state, ctx, { ...ship, port: from, cargo: null, plan: null }, to, SHIP_TYPES[ship.type].speed).error;
+
 // Ce que coûte un trajet planifié (planVoyage), en plus de ce qui se paie de toute façon à quai : carburant
 // (au prix du port de départ), péages, frais de port à l'arrivée, escorte d'un brise-glace (départ d'un port pris,
 // ou arrivée dans un port pris à coup sûr) et usure (réparations à venir). L'équipage et les frais fixes des jours
