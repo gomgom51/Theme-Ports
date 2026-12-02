@@ -45,7 +45,7 @@ const MOOD_FALLBACK = { blacklistb: 'blacklist' };
 // Sons enregistrés (prioritaires sur les versions synthétisées quand ils existent).
 const SAMPLES = {
   fuel: 'sons/pompe.mp3', cash: 'sons/caisse.mp3', bell: 'sons/cloche.mp3', tick: 'sons/tic-tac.mp3', nofuel: 'sons/tasse-vide.mp3',
-  // Confiance : le cri d'un aigle quand elle monte, deux croassements de corbeau quand elle baisse.
+  // Confiance : le cri d'un aigle quand elle monte, deux longs croassements de corbeau quand elle baisse.
   // Vertu : harpe qui monte / qui retombe.
   trustUp: 'sons/confiance-plus.mp3', trustDown: 'sons/confiance-moins.mp3', virtueUp: 'sons/vertu-plus.mp3', virtueDown: 'sons/vertu-moins.mp3',
   // Une affaire en or paraît pour la première fois sur la fiche d'un navire : une pluie de pièces.
