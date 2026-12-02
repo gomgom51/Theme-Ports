@@ -6,7 +6,7 @@ import { KEYS, readFlag, writeFlag } from './storage.js';
 import { reducedMotion } from './motion.js';
 import { mapSize } from './mapships.js';
 import { PORTS, PORT_IDS } from '../data/ports.js';
-import { mapStyle, pixelSize, CREST } from './mapstyle.js';
+import { pixelStyle, pixelSize, CREST } from './mapstyle.js';
 import { onIce } from './mapice.js';
 
 // ---------- Nuit à l'heure réelle ----------
@@ -129,7 +129,7 @@ export function drawWaves(map, g) {
   const lat0 = -(cy + map.h / 2 / scale) - step, lat1 = -(cy - map.h / 2 / scale) + step;
   const L = 8 * ui, A = 2 * ui, near = WAVES.coast * ui;
   const frac = (v) => v - Math.floor(v);
-  const pix = mapStyle() === 'pixel' ? pixelSize(map) / map.dpr : 0;
+  const pix = pixelStyle() ? pixelSize(map) / map.dpr : 0;
   const snap = (v, o) => o + Math.round((v - o) / pix) * pix;
   const ox = pix && frac((map.w / 2 - cx * scale) / pix) * pix, oy = pix && frac((map.h / 2 - cy * scale) / pix) * pix;
   g.save();

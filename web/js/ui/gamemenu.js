@@ -12,6 +12,7 @@ import { scenesOn, setScenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setC
 import { shipStyle, setShipStyle } from './pixelship.js';
 import { nightShown, setNightShown } from './mapambient.js';
 import { MAP_STYLES, mapStyle, setMapStyle } from './mapstyle.js';
+import { mapKey } from './maptiles.js';
 import { UI_SIZES, uiSize, setUiSize } from './scale.js';
 import { toggleGuide } from './guide.js';
 import { langToggle } from './screens.js';
@@ -25,14 +26,26 @@ const YES_NO = [[true, 'oui'], [false, 'non']];
 
 // Une ligne de réglage : son nom, puis le sélecteur à cases du jeu (.seg, comme « Joueur / Ordinateur » de la
 // nouvelle partie ; la case choisie en bleu marine), qui bascule sur place.
-function choice(label, options, get, set) {
+// wide : les cases passent sous le nom et prennent toute la largeur (beaucoup de choix, comme le style de carte).
+function choice(label, options, get, set, wide = false) {
   const seg = h('span.seg', { role: 'radiogroup', 'aria-label': label });
   const paint = () => seg.replaceChildren(...options.map(([value, text]) => h('button', {
     type: 'button', role: 'radio', class: value === get() ? 'active' : '', 'aria-checked': value === get() ? 'true' : 'false',
     onclick: () => { if (value !== get()) { set(value); paint(); } },
   }, text)));
   paint();
-  return h('div.menu-row', [h('span.menu-label', label), seg]);
+  return h('div.menu-row', { class: wide ? 'wide' : null }, [h('span.menu-label', label), seg]);
+}
+
+// Légende du style de carte choisi (pixel fin, papier découpé, politique : une couleur, un sens), sous son choix ;
+// vide pour les autres styles. paint() la refait quand le style change.
+function mapKeyBox() {
+  const box = h('div.menu-key');
+  box.paint = () => box.replaceChildren(...mapKey(mapStyle()).map(([color, label, hatch]) => h('span.menu-key-item', [
+    h('span.menu-key-sw', { class: hatch ? 'hatch' : null, style: { backgroundColor: color } }), label,
+  ])));
+  box.paint();
+  return box;
 }
 
 // Une piste du son : curseur et valeur ; aperçu (la cloche) au relâché pour le général et les bruitages.
@@ -71,7 +84,7 @@ function sceneRows() {
 
 // Le contenu de chaque onglet. act(v) ferme le menu avec l'action v.
 function panes(app, act) {
-  const st = app.state.settings;
+  const st = app.state.settings, key = mapKeyBox();
   return {
     partie: [
       h('div.menu-btns', [
@@ -88,7 +101,8 @@ function panes(app, act) {
       choice('Animations', YES_NO, animationsOn, setAnimationsOn), // ne suit plus le réglage de Windows
       choice('Navires', [['fine', 'Pixels fins'], ['chunky', 'Gros pixels']], shipStyle, setShipStyle),
       // Style de carte (ui/mapstyle.js) et nuit à l'heure de l'ordinateur (ui/mapambient.js) ; le fond est redessiné.
-      choice('Style de carte', MAP_STYLES, mapStyle, (v) => { setMapStyle(v); app.map.dirty = true; }),
+      choice('Style de carte', MAP_STYLES, mapStyle, (v) => { setMapStyle(v); app.map.dirty = true; key.paint(); }, true),
+      key,
       choice('Nuit à l\'heure réelle', YES_NO, nightShown, (v) => { setNightShown(v); app.map.dirty = true; }),
     ],
     scenes: sceneRows(),
