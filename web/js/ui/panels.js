@@ -279,8 +279,8 @@ function listingSurvey(state, l) {
   const builtT = state.t - l.age * 365 * 24;
   const fake = { type: l.type, builtT, condition: l.condition, surveyDue: firstSurveyDue(state.t, builtT, act.listingGrace(l)), warrantyUntil: 0 };
   const soon = fake.surveyDue - state.t < 365 * 24;
-  return h(`div.card-sub${soon ? '.warn-text' : '.muted'}`, { title: 'Visite du chantier : tous les cinq ans ; en fin de vie, une grande refonte. En retard, les chargeurs refusent le navire.' },
-    refitDue(fake) ? `🔧 Grande refonte avant le ${date(fake.surveyDue, true)} · ≈ ${money(surveyEstimate(state, fake).cost)}` : `🔧 Visite avant le ${date(fake.surveyDue, true)} · ≈ ${money(surveyEstimate(state, fake).cost)}`);
+  return h(`div.card-sub${soon ? '.warn-text' : '.muted'}`, { title: 'Inspection au chantier : tous les cinq ans ; en fin de vie, une grande refonte. En retard, les chargeurs refusent le navire.' },
+    refitDue(fake) ? `🔧 Grande refonte avant le ${date(fake.surveyDue, true)} · ≈ ${money(surveyEstimate(state, fake).cost)}` : `🔧 Inspection avant le ${date(fake.surveyDue, true)} · ≈ ${money(surveyEstimate(state, fake).cost)}`);
 }
 
 function repairsToExpect(state, l) {
