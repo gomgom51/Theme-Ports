@@ -30,7 +30,7 @@ const SECTIONS = [
     ['Musique de la liste noire', '« dark mystery intro »'],
     ['Tous sur Pixabay', 'la mer, les mouettes, les cornes et le reste sont synthétisés par le jeu'],
   ]],
-  ['Carte', [['Natural Earth', 'domaine public, via world-atlas'], ['NASA Blue Marble', 'cartes peinte et pixel, domaine public'], ['Noms des pays', 'i18n-iso-countries']]],
+  ['Carte', [['Natural Earth', 'domaine public, via world-atlas'], ['NASA Blue Marble', 'textures des styles de carte, domaine public'], ['Noms des pays', 'i18n-iso-countries']]],
   ['Polices', [['Stardos Stencil', 'logo, par Vernon Adams, SIL Open Font License'], ['Libre Baskerville', 'titres du jeu, SIL Open Font License'], ['Saira', 'texte du jeu, par Omnibus-Type, SIL Open Font License']]],
   ['Tests', ['Les testeurs insomniaques de la Galaxie']],
   ['', ['Aucun pétrolier n\'a été coulé pendant le tournage.', 'Toute ressemblance avec des armateurs existants serait purement fortuite.']],

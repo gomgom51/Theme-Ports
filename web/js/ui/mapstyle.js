@@ -10,9 +10,11 @@
 import { KEYS, read, write } from './storage.js';
 import { mapSize } from './mapships.js';
 import { PORTS, PORT_IDS } from '../data/ports.js';
-import { paintTile, TEX, NEED } from './maptiles.js';
+import { paintTile, styleData, hasStyleData, TEX, NEED } from './maptiles.js';
 
-export const MAP_STYLES = [['classic', 'Classique'], ['painted', 'Peinte'], ['pixel', 'Pixel']];
+export const MAP_STYLES = [['classic', 'Classique'], ['painted', 'Peinte'], ['pixel', 'Pixel'], ['fine', 'Pixel fin'], ['paper', 'Papier découpé'], ['political', 'Politique']];
+// Les cartes en pixels (gros ou fins) : posées sans lissage, calées sur leur grille.
+export const pixelStyle = (st = mapStyle()) => st === 'pixel' || st === 'fine';
 let style = null;
 export function mapStyle() {
   if (style == null) { const v = read(KEYS.mapStyle); style = MAP_STYLES.some(([id]) => id === v) ? v : 'classic'; }
@@ -26,11 +28,14 @@ export function setMapStyle(v) {
 }
 
 // Encre des noms des mers, par style (la mer pixel est plus sombre : noms clairs).
-export const SEA_INK = { painted: 'rgba(30,58,85,0.55)', pixel: 'rgba(240,250,250,0.85)' };
+export const SEA_INK = { painted: 'rgba(30,58,85,0.55)', pixel: 'rgba(240,250,250,0.85)', fine: 'rgba(28,64,82,0.6)', paper: 'rgba(30,62,84,0.55)', political: 'rgba(36,70,92,0.6)' };
 export const CREST = '191,227,226'; // crête des vagues pixel (mapambient.js)
 
 // Taille d'un pixel de la carte pixel, en pixels de l'écran.
-export function pixelSize(map) { return Math.max(3, Math.round(3 * mapSize().ui * map.dpr)); }
+export function pixelSize(map) {
+  const ui = mapSize().ui;
+  return mapStyle() === 'fine' ? Math.max(2, Math.round(1.5 * ui * map.dpr)) : Math.max(3, Math.round(3 * ui * map.dpr));
+}
 
 const TILES = {
   size: 512, // côté d'une tuile, en pixels de l'écran (au zoom exact : posée pixel pour pixel, sans flou)
@@ -166,7 +171,8 @@ function arrived(slot, { key, bmp, error }) {
 // Secours sans travailleurs : textures chargées sur la page, tuiles peintes dans la limite du budget de chaque image.
 const images = {};
 function texturesReady(st, map) {
-  let ready = true;
+  let ready = hasStyleData(st);
+  if (!ready) styleData(st).then(() => { map.dirty = true; });
   for (const k of NEED[st]) {
     let im = images[k];
     if (!im) {
@@ -198,8 +204,8 @@ export function drawStyledGround(map, g, path, classic, seas = []) {
   const workers = startPool(map);
   if (!workers && !texturesReady(st, map)) return false;
   const { cx, cy, scale } = map.view, dpr = map.dpr, k = scale * dpr, ui = mapSize().ui;
-  const P = st === 'pixel' ? pixelSize(map) : 1;
-  const S = st === 'pixel' ? P * Math.floor(TILES.size / P) : TILES.size;
+  const P = pixelStyle(st) ? pixelSize(map) : 1;
+  const S = pixelStyle(st) ? P * Math.floor(TILES.size / P) : TILES.size;
   const o = { st, S, P, dpr, ui };
   const lon0 = cx - map.w / 2 / scale, lon1 = cx + map.w / 2 / scale, y0 = cy - map.h / 2 / scale, y1 = cy + map.h / 2 / scale;
   const box = [lon0, lon1, y0, y1];
@@ -266,7 +272,7 @@ export function drawStyledGround(map, g, path, classic, seas = []) {
   watch = { exact: exact.id, keys: vis.map((t) => t.key), visible: new Set(shownKeys) };
 
   if (!full(layers[from])) classic(); // le monde du plus petit palier n'est pas encore là : la carte classique dessous
-  const smooth = st !== 'pixel';
+  const smooth = !pixelStyle(st);
   g.save();
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.imageSmoothingEnabled = smooth;
