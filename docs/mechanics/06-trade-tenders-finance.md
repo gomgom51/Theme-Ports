@@ -74,7 +74,7 @@ aid), each open about twice as long, so the column holds as many cards as before
   natural spread — the CLAUDE.md lesson about machines/manufactures).
 - Qty = lot × U(0.8, 2.0), clamp 3 000–150 000 t; duration 42–70 days (24–42 before 2026-12-01). Always in the news; the card, its sound
   (`opportunity`: tenders, lots, auction and prospecting leads share one sound, not the bell; `sons/opportunite.mp3`,
-  the rising cymbal and first hit of a news jingle, 2.6 s, -21 LUFS like the trust sounds (owner's pick 2026-12-02,
+  the rising cymbal and first hit of a news jingle, 2.3 s, -21 LUFS like the trust sounds (owner's pick 2026-12-02,
   his Pixabay file « news music information epic 30 seconds » by Sonican; it replaced the paper slide of 2026-12-01,
   which had replaced a cello that made a mish-mash with the bells and horns); the bell if that file is missing) and rivals' commitment toasts only reach a company with a ship that can carry the good into that port
   (`tenderServable`, `ui/opps.js`).

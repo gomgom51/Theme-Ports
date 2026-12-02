@@ -20,7 +20,7 @@ vertu-plus.mp3 / vertu-moins.mp3  la vertu monte / baisse (« harp transition mu
 pieces-or.mp3  une affaire en or paraît pour la première fois sur la fiche d'un navire (1,6 s tirées de
             « slot machine win coins », marcoconsoli, Pixabay : utilisation libre), fourni par l'auteur du jeu
 opportunite.mp3  une opportunité du monde paraît : appel d'offres, lot soldé, enchère, piste de prospection.
-            La cymbale qui monte et le premier coup d'un jingle d'info (2,6 s : 1,45 s tirées du début de
+            La cymbale qui monte et le premier coup d'un jingle d'info (2,3 s : 1,25 s tirées du début de
             « news music information epic 30 seconds », Sonican, Pixabay : utilisation libre, fourni par
             l'auteur du jeu). Le coup s'éteint en fondu avec un court écho ajouté, coupé juste avant la note
             suivante. Volume calé sur les sons de la confiance (-21 LUFS, joué au gain 0,7)
