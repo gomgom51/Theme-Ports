@@ -1384,7 +1384,6 @@ export default {
   "Style de carte": "Map style",
   "Classique": "Classic",
   "Peinte": "Painted",
-  "Pixel fin": "Fine pixel",
   "Papier découpé": "Cut paper",
   "Politique": "Political",
   "Forêt": "Forest",

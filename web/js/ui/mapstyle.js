@@ -12,7 +12,7 @@ import { mapSize } from './mapships.js';
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { paintTile, styleData, hasStyleData, TEX, NEED } from './maptiles.js';
 
-export const MAP_STYLES = [['classic', 'Classique'], ['painted', 'Peinte'], ['pixel', 'Pixel'], ['fine', 'Pixel fin'], ['paper', 'Papier découpé'], ['political', 'Politique']];
+export const MAP_STYLES = [['classic', 'Classique'], ['painted', 'Peinte'], ['pixel', 'Gros pixels'], ['fine', 'Pixels fins'], ['paper', 'Papier découpé'], ['political', 'Politique']];
 // Les cartes en pixels (gros ou fins) : posées sans lissage, calées sur leur grille.
 export const pixelStyle = (st = mapStyle()) => st === 'pixel' || st === 'fine';
 let style = null;
