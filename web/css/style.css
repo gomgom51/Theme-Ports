@@ -1379,6 +1379,8 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 .offer-body { display: flex; gap: 18px; align-items: flex-start; }
 .offer-body > .crew-pic { width: 132px; height: 132px; font-size: 115.5px; }
 .offer-body p { margin: 0 0 8px; }
+/* Titre de section précédé d'une image d'équipage (Propositions discrètes, onglet Contrats). */
+h3.pic-title { display: flex; align-items: center; gap: 10px; }
 /* Capitaine (onglet Équipage). */
 .captain-line { margin: 4px 0 8px; padding-left: 13px; display: flex; align-items: center; gap: 6px; } /* portrait aligné sur ceux des cartes */
 .captain-line .crew-pic { margin-right: 4px; }
