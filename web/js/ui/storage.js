@@ -14,7 +14,7 @@ export const KEYS = {
   worldScenes: 'pda-world-scenes', // ui/scenes.js (événements du monde, gel et dégel : scène, ou une ligne de nouvelles)
   shipStyle: 'pda-ship-style', // ui/pixelship.js (fin ou gros pixels)
   mapNight: 'pda-map-night', // ui/mapambient.js (nuit à l'heure réelle sur la carte)
-  mapStyle: 'pda-map-style', // ui/mapstyle.js (carte classique, peinte ou pixel)
+  mapStyle: 'pda-map-style', // ui/mapstyle.js (style de carte : classique, peinte, pixel, pixel fin, papier découpé, politique)
   panelWidth: 'pda-panel-w', // ui/panelsize.js
   panelRoomWidth: 'pda-panel-room-w', // ui/panelsize.js (largeur du Bureau)
   oppsCollapsed: 'pda-opps-collapsed', // ui/opps.js

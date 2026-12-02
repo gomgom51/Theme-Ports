@@ -115,7 +115,7 @@ export function offersSection(app, ship) {
   if (!SHADY_PORTS.includes(here)) return null;
   const offers = (state.offers || []).filter((o) => o.from === here);
   const box = h('div');
-  box.append(h('h3', '🤫 Propositions discrètes'));
+  box.append(h('h3.pic-title', [crewPic(SKILLS.contrebande.icon), 'Propositions discrètes'])); // le contrebandier de l'équipage (choix du propriétaire, 2026-12-02)
   box.append(h('p.hint', { title: 'Un intermédiaire cherche un navire pour un petit colis, à cacher à bord en plus de votre cargaison. Payé en liquide à la livraison. Les cargos le cachent bien mieux que les pétroliers ; un équipage aguerri est plus discret.' }, 'Un petit colis à cacher à bord, payé en liquide à la livraison.'));
   if (sealedTransponder(ship)) { box.append(h('p.muted', '🔒 Transpondeur scellé : ce navire est suivi en permanence, aucun colis discret.')); return box; }
   box.append(concealEl(ship));

@@ -890,10 +890,21 @@ html.no-motion .menu-pane.on { animation: none; } /* animations coupées (☰ �
 .menu-btns .btn { flex: 1; }
 .menu-row { display: flex; align-items: center; gap: 10px; min-height: 36px; }
 .menu-label { flex: 1; font-size: 14px; white-space: nowrap; }
+/* Ligne à beaucoup de choix (style de carte) : le nom au-dessus, les cases sur toute la largeur en dessous. */
+.menu-row.wide { flex-wrap: wrap; gap: 6px 10px; padding: 4px 0 6px; }
+.menu-row.wide .menu-label { flex-basis: 100%; }
+.menu-row.wide .seg { flex: 1 1 100%; }
+.menu-row.wide .seg button { flex: 1 1 auto; padding-left: 6px; padding-right: 6px; white-space: nowrap; }
 /* Scène coupée par Illustrations : la ligne entière grisée, comme .chip:disabled ; ses cases ne s'éteignent pas deux fois. */
 .menu-row.off { opacity: 0.45; }
 .menu-row.off .seg button:disabled { opacity: 1; cursor: default; }
 .menu-row .range { flex: 0 1 170px; min-width: 0; height: 24px; }
+/* Légende du style de carte (pixel fin, papier découpé, politique), sous son choix : une pastille par couleur. */
+.menu-key { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 14px; margin: 0 0 6px; }
+.menu-key:empty { display: none; }
+.menu-key-item { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--ink-2); min-width: 0; }
+.menu-key-sw { flex: none; width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(40, 50, 60, 0.35); }
+.menu-key-sw.hatch { background-image: repeating-linear-gradient(135deg, rgba(92, 92, 92, 0.55) 0 1px, transparent 1px 4px); border-style: dashed; }
 .vol-val { width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); }
 .game-menu .dialog-buttons { justify-content: space-between; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
 .game-menu .dialog-buttons .btn { min-width: 150px; }
@@ -1379,6 +1390,8 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 .offer-body { display: flex; gap: 18px; align-items: flex-start; }
 .offer-body > .crew-pic { width: 132px; height: 132px; font-size: 115.5px; }
 .offer-body p { margin: 0 0 8px; }
+/* Titre de section précédé d'une image d'équipage (Propositions discrètes, onglet Contrats). */
+h3.pic-title { display: flex; align-items: center; gap: 10px; }
 /* Capitaine (onglet Équipage). */
 .captain-line { margin: 4px 0 8px; padding-left: 13px; display: flex; align-items: center; gap: 6px; } /* portrait aligné sur ceux des cartes */
 .captain-line .crew-pic { margin-right: 4px; }

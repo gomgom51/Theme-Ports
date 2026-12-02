@@ -226,7 +226,7 @@ Every 5 years from its build date a ship needs a yard survey (`ship.surveyDue`, 
 `firstSurveyDue` in `core.js`: the next 5-year mark, at the earliest `grace` days away).
 - **Where and when**: any port with a repair yard (`repair ≥ 1`), from `SURVEY.early` (180) days before the date;
   doing it early does not shift the calendar (`nextSurveyDue` = max(due, now) + 5 y). Action `actions.survey`, busy state
-  `'visite'` (stopped, `STOPPED` in `core.js`).
+  `'inspection'` (stopped, `STOPPED` in `core.js`).
 - **Price**: a share of the new-ship price that rises with age (`SURVEY.share`: 0.5 % at 5 y, 1.2 % at 10, 2.2 % at 15,
   3.5 % at 20, 5 % at 25, interpolated), times the yard's `REPAIR_FACTOR` and `repairIndex` (steel, yard load). Age is
   "age at the due date, scaled to a 25-year life" (`surveyAge`), so the two vintage models (life 45) age slower. Days:
@@ -244,7 +244,7 @@ Every 5 years from its build date a ship needs a yard survey (`ship.surveyDue`, 
   "overdue" line (`surveyStage`). The alert key ignores money units, so a value moving from "998 k$" to "1 M$" does not
   bring the reminder back as unread. Automation (rivals, regular line, captain) heads for a yard `SURVEY.sail` 30 days
   ahead; a header one-liner on the ship sheet, the date under Age on the sheet, a
-  "Visite du chantier" / "Grande refonte" section in the Port call tab (date, estimate, buttons when open), and the next
+  "Inspection au chantier" / "Grande refonte" section in the Port call tab (date, estimate, buttons when open), and the next
   date and estimate on every broker card (orange under a year).
 - **Overdue**: shippers refuse the ship: `checkContract` returns `LATE_SURVEY` and `buyCargo` refuses (no contracts, no
   trade, no bargain lots). Signed contracts and cargo already on board are honoured; the ship can sail empty to a yard.
@@ -307,7 +307,7 @@ auto-assigns by ship family (`aiPriority`) and never takes Vieux briscards.
 | contrebande | customs detection −12 % |
 | logistique | loading/unloading −8 % |
 | negociation | penalties, reserves, withholding, renegotiation −12 % at collection; +0.05 prospecting |
-| briscard (Vieux briscards) | rank 1: the ship sheet (Contracts tab) names the best deal within reach (contract or golden deal anywhere, tender via its best source, trade from here) by profit per day; rank 2: for each city tender the ship can serve, the 3 closest ports to buy from (price, days, margin); rank 3: arrival prices and room left after rivals' commitments, rivals on their way named, and the crew becomes level 3. Estimates from `sim/intel.js` ([06](06-trade-tenders-finance.md)) |
+| briscard (Vieux briscards) | rank 1: the ship sheet (Contracts tab) names the best deal within reach (contract or golden deal anywhere, tender via its best source, trade from here) by profit per day; rank 2: for each city tender the ship can serve, the 3 closest ports to buy from (price, days, margin); rank 3: the trend of the sale price on arrival (▲ probably higher, ■ steady, ▼ probably lower; fixed for a tender reached in time) on every trade screen and the advice card, everyone else seeing only today's price (owner's pick 2026-12-02), and the crew becomes level 3 (skill text: « l'équipage sent la tendance… Niveau 4 d'équipage débloqué »). Estimates from `sim/intel.js` ([06](06-trade-tenders-finance.md)) |
 
 Screen (Ship → Équipage tab, owner's pick 2026-11-29): each skill card, the captain's naming card and the named
 captain's line show a backlit portrait in a 44 px slot on the left (`crewPic` in `ui/intel.js`, `.crew-pic` in
