@@ -226,7 +226,7 @@ Every 5 years from its build date a ship needs a yard survey (`ship.surveyDue`, 
 `firstSurveyDue` in `core.js`: the next 5-year mark, at the earliest `grace` days away).
 - **Where and when**: any port with a repair yard (`repair ≥ 1`), from `SURVEY.early` (180) days before the date;
   doing it early does not shift the calendar (`nextSurveyDue` = max(due, now) + 5 y). Action `actions.survey`, busy state
-  `'visite'` (stopped, `STOPPED` in `core.js`).
+  `'inspection'` (stopped, `STOPPED` in `core.js`).
 - **Price**: a share of the new-ship price that rises with age (`SURVEY.share`: 0.5 % at 5 y, 1.2 % at 10, 2.2 % at 15,
   3.5 % at 20, 5 % at 25, interpolated), times the yard's `REPAIR_FACTOR` and `repairIndex` (steel, yard load). Age is
   "age at the due date, scaled to a 25-year life" (`surveyAge`), so the two vintage models (life 45) age slower. Days:
@@ -244,7 +244,7 @@ Every 5 years from its build date a ship needs a yard survey (`ship.surveyDue`, 
   "overdue" line (`surveyStage`). The alert key ignores money units, so a value moving from "998 k$" to "1 M$" does not
   bring the reminder back as unread. Automation (rivals, regular line, captain) heads for a yard `SURVEY.sail` 30 days
   ahead; a header one-liner on the ship sheet, the date under Age on the sheet, a
-  "Visite du chantier" / "Grande refonte" section in the Port call tab (date, estimate, buttons when open), and the next
+  "Inspection au chantier" / "Grande refonte" section in the Port call tab (date, estimate, buttons when open), and the next
   date and estimate on every broker card (orange under a year).
 - **Overdue**: shippers refuse the ship: `checkContract` returns `LATE_SURVEY` and `buyCargo` refuses (no contracts, no
   trade, no bargain lots). Signed contracts and cargo already on board are honoured; the ship can sail empty to a yard.

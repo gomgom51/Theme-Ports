@@ -115,17 +115,17 @@ export function repair(state, shipId, target) {
 
 // ---------- Visite du chantier (sim/survey.js) ----------
 // fake : certificat de complaisance, acheté dans un port d'un pays sous embargo (un jour, sans chantier).
-export const LATE_SURVEY = 'Visite du chantier en retard : les chargeurs refusent le navire.';
+export const LATE_SURVEY = 'Inspection au chantier en retard : les chargeurs refusent le navire.';
 export function survey(state, shipId, { fake = false } = {}) {
   const ship = shipById(state, shipId);
   const err = notReady(ship);
   if (err) return fail(err);
-  if (!surveyOpen(state, ship)) return fail(`La prochaine visite se fait à partir du ${formatDate(ship.surveyDue - SURVEY.early * HOURS_PER_DAY)}.`);
+  if (!surveyOpen(state, ship)) return fail(`La prochaine inspection se fait à partir du ${formatDate(ship.surveyDue - SURVEY.early * HOURS_PER_DAY)}.`);
   const q = fake ? fakeQuote(state, ship) : surveyQuote(state, ship);
   if (!q) return fail(fake ? 'Seuls les ports des pays sous embargo vendent ces certificats.'
     : refitDue(ship) ? `Une grande refonte demande un grand chantier : pas à ${portName(ship.port)}.` : `Pas de chantier à ${portName(ship.port)}.`);
   const company = companyOf(state, ship);
-  if (q.cost > company.cash) return fail(fake ? `Il faut ${money(q.cost)} pour ce certificat.` : q.refit ? `Il faut ${money(q.cost)} pour cette refonte.` : `Il faut ${money(q.cost)} pour cette visite.`);
+  if (q.cost > company.cash) return fail(fake ? `Il faut ${money(q.cost)} pour ce certificat.` : q.refit ? `Il faut ${money(q.cost)} pour cette refonte.` : `Il faut ${money(q.cost)} pour cette inspection.`);
   book(state, company, -q.cost, 'reparations', ship);
   const due = ship.surveyDue;
   ship.surveyDue = nextSurveyDue(state, ship);
@@ -133,13 +133,13 @@ export function survey(state, shipId, { fake = false } = {}) {
     ship.fakeCert = { t: state.t, port: ship.port, due, refit: q.refit };
     changeVirtue(company, SURVEY.fake.virtue, 'faux certificats');
     onDirty(state, company);
-    startBusy(state, ship, 'visite', q.hours);
+    startBusy(state, ship, 'inspection', q.hours);
     shipLog(state, ship, `Certificat de complaisance acheté à ${portName(ship.port)} (${money(q.cost)})`);
   } else {
     ship.fakeCert = null;
     if (q.refit) ship.repairTo = Math.max(ship.repairTo ?? 0, q.to);
-    startBusy(state, ship, q.refit ? 'refonte' : 'visite', q.hours);
-    shipLog(state, ship, q.refit ? `Grande refonte à ${portName(ship.port)} (${money(q.cost)})` : `Visite du chantier à ${portName(ship.port)} (${money(q.cost)})`);
+    startBusy(state, ship, q.refit ? 'refonte' : 'inspection', q.hours);
+    shipLog(state, ship, q.refit ? `Grande refonte à ${portName(ship.port)} (${money(q.cost)})` : `Inspection au chantier à ${portName(ship.port)} (${money(q.cost)})`);
   }
   return { ok: true, ...q };
 }
@@ -202,6 +202,10 @@ export function planVoyage(state, ctx, ship, to, speed) {
   }
   return res;
 }
+
+// Ce navire peut-il faire l'étape from → to d'une traite, cales vides, à sa vitesse de service ? La règle de
+// l'onglet Contrats (« Hors de portée ») et de la carte du départ : tirant d'eau, autonomie, ports fermés.
+export const legInReach = (state, ctx, ship, from, to) => !planVoyage(state, ctx, { ...ship, port: from, cargo: null, plan: null }, to, SHIP_TYPES[ship.type].speed).error;
 
 // Ce que coûte un trajet planifié (planVoyage), en plus de ce qui se paie de toute façon à quai : carburant
 // (au prix du port de départ), péages, frais de port à l'arrivée, escorte d'un brise-glace (départ d'un port pris,
@@ -440,7 +444,7 @@ export function buyCargo(state, ctx, shipId, good, qty, finance = null) {
   const company = companyOf(state, ship);
   if (!eco.exportsGood(ship.port, good)) return fail(`${portName(ship.port)} n'exporte pas ce produit.`);
   if (ship.dark) return fail('Les cales sont occupées par la cargaison noire.');
-  if (surveyLate(state, ship)) return fail('Visite du chantier en retard : aucun vendeur ne charge ce navire.');
+  if (surveyLate(state, ship)) return fail('Inspection au chantier en retard : aucun vendeur ne charge ce navire.');
   if (hullBanned(state, ship, ship.port)) return fail(hullBanText(state, ship.port));
   const hold = eco.holdFor(ship.type, good);
   if (!hold) return fail('Ce navire ne peut pas charger ce produit.');

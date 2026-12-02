@@ -233,7 +233,7 @@ scènes animées, textes, équilibrage) : Claude (Anthropic). Musique : Suno. Te
 insomniaques de la Galaxie.
 
 Carte : [Natural Earth](https://www.naturalearthdata.com/) (domaine public), via
-le paquet `world-atlas` ; noms des pays : paquet `i18n-iso-countries` ; cartes peinte et pixel :
+le paquet `world-atlas` ; noms des pays : paquet `i18n-iso-countries` ; textures des styles de carte :
 images [NASA Blue Marble](https://visibleearth.nasa.gov/collection/1484/blue-marble) (domaine public), retravaillées
 par `tools/map/textures.py` dans `web/cartes/`.
 Polices : Stardos Stencil (logo, titres, noms des navires et des compagnies) et Libre Baskerville (licence

@@ -2,7 +2,8 @@
 // aux chargeurs (comme un armateur annonce un navire libre). Un à deux jours à quai ; la chance
 // de succès dépend du port, de votre réputation, de vos chargeurs fidèles, de votre bureau et des
 // « beaux parleurs » de l'équipage. Résultat : un contrat taillé pour ce navire, une piste dans un
-// port proche (réservée le temps d'y aller), ou rien. Une fois par escale.
+// port proche (réservée le temps d'y aller), ou rien. Une fois par escale. Jamais une offre que l'onglet
+// Contrats mettrait « Hors de portée » : destination à portée d'une traite, port de la piste aussi.
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { GOODS } from '../data/goods.js';
 import { CLIENTS } from '../data/clients.js';
@@ -15,6 +16,7 @@ import { rank } from './crew.js';
 import { familyBlocked } from './home.js';
 import { num } from './format.js';
 import { shipDwt } from './tech.js';
+import { checkContract, legInReach } from './actions.js';
 
 const D = HOURS_PER_DAY;
 export const PROSPECT = {
@@ -38,13 +40,14 @@ function portClients(port) {
 }
 // Ce port expédie-t-il quelque chose que ce navire peut charger ?
 export const loadsAt = (port, type) => Object.keys(PORTS[port].exp).some((g) => { const hd = eco.holdFor(type, g); return hd && eco.portHandles(port, hd); });
-// Ports proches (pistes) où ce navire peut entrer et charger quelque chose.
+// Ports proches (pistes) où ce navire peut entrer, aller d'une traite (batterie d'un navire électrique)
+// et charger quelque chose.
 function nearbyPorts(state, ctx, ship) {
   const T = SHIP_TYPES[ship.type];
   const company = companyOf(state, ship);
   return PORT_IDS.filter((q) => q !== ship.port && eco.fitsPort(q, ship) && loadsAt(q, ship.type) && !familyBlocked(state, company, q)) // pas de piste au port familial d'un concurrent qui nous vise
     .map((q) => ({ q, nm: ctx.distanceInfo(ship.port, q, ctx.closedCanals(state, T.draft, ship))?.nm ?? Infinity }))
-    .filter((x) => x.nm <= PROSPECT.leadNm);
+    .filter((x) => x.nm <= PROSPECT.leadNm && legInReach(state, ctx, ship, ship.port, x.q));
 }
 export function prospectOdds(state, ship, ctx = null) {
   const company = companyOf(state, ship), port = ship.port;
@@ -90,21 +93,27 @@ function tailored(state, ctx, rng, ship, from, until) {
   const T = SHIP_TYPES[ship.type];
   const proxy = T.vintage ? Object.entries(SHIP_TYPES).filter(([, R]) => !R.vintage && R.holds.some((hd) => T.holds.includes(hd)))
     .sort((a, b) => Math.abs(a[1].dwt - T.dwt) - Math.abs(b[1].dwt - T.dwt))[0]?.[0] : ship.type;
+  // Seulement des destinations que ce navire atteint d'une traite depuis `from` (autonomie, tirant d'eau,
+  // ports fermés) : un caboteur ne part pas de Dubaï pour Houston.
+  const reachable = new Map();
+  const reach = (to) => { if (!reachable.has(to)) reachable.set(to, legInReach(state, ctx, ship, from, to)); return reachable.get(to); };
   for (let k = 0; k < 10; k++) {
-    const c = proxy && eco.makeContract(state, ctx, rng, from, proxy);
+    const c = proxy && eco.makeContract(state, ctx, rng, from, proxy, { reach });
     if (!c || !eco.holdFor(ship.type, c.good) || !eco.fitsPort(c.to, ship)) continue;
     if (c.qty > shipDwt(ship)) { const k2 = Math.floor((shipDwt(ship) * 0.95) / 100) * 100 / c.qty; c.qty = Math.floor((shipDwt(ship) * 0.95) / 100) * 100; c.pay = Math.round((c.pay * k2) / 1000) * 1000; }
     c.minSpeed = c.minSpeed && T.maxSpeed < c.minSpeed ? 0 : c.minSpeed; // le chargeur a accepté ce navire
     const slow = SHIP_TYPES[proxy].speed / T.speed; // un vieux navire plus lent : le délai suit
     if (slow > 1) c.deadline = Math.round(state.t + (c.deadline - state.t) * slow);
     // Le chargeur : celui de cette marchandise que vous connaissez le mieux.
-    const known = Object.entries(CLIENTS).filter(([, x]) => x.goods.includes(c.good)).sort((a, b) => relationOf(company, b[0]).loyalty - relationOf(company, a[0]).loyalty);
+    const known = Object.entries(CLIENTS).filter(([id, x]) => x.goods.includes(c.good) && !(relationOf(company, id).grudgeUntil > state.t)).sort((a, b) => relationOf(company, b[0]).loyalty - relationOf(company, a[0]).loyalty);
     if (known.length) c.client = known[0][0];
     c.pay = Math.round((c.pay * PROSPECT.pay) / 1000) * 1000;
     c.golden = false; c.minRep = 0; c.clientRep = 0; // le chargeur a accepté ce navire
     c.reservedFor = company.id; c.reservedUntil = Math.round(until);
     c.expires = Math.max(c.expires, Math.round(until));
     c.prospect = true;
+    // Dernier garde-fou : la piste passe toutes les règles de l'onglet Contrats, navire posé à `from`.
+    if (checkContract(state, ctx, { ...ship, port: from, cargo: null, dark: null, plan: null }, c)) continue;
     return c;
   }
   return null;

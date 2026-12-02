@@ -65,7 +65,12 @@ ice contract (end of season, ice class only) × ICE.iceContract (1.3)
 11. Refinery crisis: oil contracts return null unless embargoed (see [10](10-world-events.md)).
 
 Other contract sources: starter contracts (newGame, `minRep 0`), `familyContract`, prospect
-`tailored` contracts, charity (aid) contracts.
+`tailored` contracts, charity (aid) contracts. The first three are made for one ship (or starting model) and pass
+`makeContract` a `reach` option that keeps only destinations it reaches in one leg at service speed:
+`actions.legInReach` (the `planVoyage` rules: draught, fuel or battery range, closed ports) for a ship,
+`economy.serviceRangeNm` for a model with no ship yet. A contract's cargo cannot stop on the way, so a
+destination out of range could never be delivered. The general pool keeps far offers (some ship can take them);
+the Contracts tab files them under « Hors de portée ».
 
 ## Accepting (`checkContract` → `acceptContract`)
 
@@ -165,4 +170,8 @@ Ship idle in port with empty holds, once per call: 24–48 h. Odds
 clamp 0.08–0.85; blocked at a rival's family port. Success: 35 % (or always, if nothing loads
 here) a **lead** at a port ≤ 1 800 nm, reserved until arrival + 3 days; otherwise a tailored contract
 here reserved 2 days. Tailored = `makeContract` for the ship type (vintage → nearest modern proxy),
-qty capped to 95 % dwt, pay × 0.95, `minRep 0`, the best-known shipper. AI prospects with 25 % chance.
+qty capped to 95 % dwt, pay × 0.95, `minRep 0`, the best-known shipper (never one holding a grudge). Never an offer
+the Contracts tab would call out of reach (bug fixed 2026-12-02: a Caboteur at Dubai got steel for Houston, about
+12 000 nm for a 7 800 nm range): the destination must be within one leg at service speed (`reach`, see above), the
+lead port too (an electric ship's battery), and the finished contract must pass `checkContract` with the ship placed
+at the loading port, or that try is dropped (10 tries). AI prospects with 25 % chance.
