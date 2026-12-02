@@ -10,7 +10,7 @@ import { GOODS, HOLDS, USEFUL_GOODS, OIL_GOODS, isCleanGood } from '../data/good
 import * as eco from '../sim/economy.js';
 import * as act from '../sim/actions.js';
 import { shipById, contractById, portName, creditLimit, interestRate, loanOwedAt } from '../sim/core.js';
-import { quoteSellAt, tenderRoom, tenderSeen, lenderTerms, FINANCE, financedShare, loanRoom, lotAt, lotRoom, buyableStock, DUBIOUS, dubiousAt, dubiousStory, dubiousRisk } from '../sim/trade.js';
+import { quoteSellNow, priceSwing, tenderRoom, tenderSeen, lenderTerms, FINANCE, financedShare, loanRoom, lotAt, lotRoom, buyableStock, DUBIOUS, dubiousAt, dubiousStory, dubiousRisk } from '../sim/trade.js';
 import { weatherAt } from '../sim/events.js';
 import { pointAlong } from '../sim/routing.js';
 import { CANAL_NAMES } from '../sim/context.js';
@@ -29,7 +29,7 @@ import { attackTags, hostileTag, hostileLine, heldDialog, portServicesLink } fro
 import { isEmbargoed, taintActive, TAINT_DAYS, sanctionPreview, papersActive } from '../sim/shady.js';
 import { SHADY_PORTS } from '../data/sanctions.js';
 import * as crew from '../sim/crew.js';
-import { briscardCard, destPayInfo, crewPic } from './intel.js';
+import { briscardCard, destPayInfo, crewPic, trendTag, hasFlair } from './intel.js';
 import { isSeasonal, iceRisk, forecastText, escortFee, iceClass } from '../sim/ice.js';
 import { darkLines, seizedDialog } from './dark.js';
 import { routeChip } from './route.js';
@@ -414,6 +414,19 @@ function embargoFilter(app) {
 }
 
 // ---------- Négoce ----------
+// Les ventes estimées sont au cours d'aujourd'hui (sim/trade.js quoteSellNow) : le hasard le fera bouger d'ici
+// l'arrivée, d'environ ±priceSwing (dit avant d'acheter, règle n° 1). La tendance n'est sentie que par les vieux
+// briscards au niveau 3 (ui/intel.js trendTag).
+const swingPct = (g, nDays) => Math.max(1, Math.round(priceSwing(g, nDays) * 100));
+function swingHint(ship, g) {
+  const flair = hasFlair(ship);
+  return h('p.hint.small', [`Cours d'aujourd'hui : il peut bouger d'environ ±${swingPct(g, 30)} % en un mois de mer.`, flair ? ' ' : null, flair ? h('span', 'Vos vieux briscards en sentent la tendance (▲ ▼).') : null]);
+}
+// Flair à la suite d'une ligne : [' ', tag] ou rien.
+function trendAfter(state, ship, p, g, qty, nDays, words = false) {
+  const t = trendTag(state, ship, p, g, qty, nDays, words);
+  return t ? [' ', t] : [];
+}
 function tradeTab(app, ship) {
   const { state, ctx } = app;
   const T = SHIP_TYPES[ship.type];
@@ -469,19 +482,21 @@ function tradeTab(app, ship) {
       if (app.form.noEmbargo && isEmbargoed(p)) continue; // filtre « Sans ports sous embargo »
       const est = tripEstimate(app, ship, p, T.speed);
       if (est.error || !est.nm) continue;
-      const fq = quoteSellAt(state, p, ship.cargo.good, sound, est.totalDays, ship.id);
+      const fq = quoteSellNow(state, p, ship.cargo.good, sound, est.totalDays, ship.id);
       const fl = ship.cargo.floor, floorOk = fl && fl.port === p && state.t + est.totalDays * 24 <= fl.until;
       const unit = floorOk ? Math.max(fq.avg, fl.unit) : fq.avg;
       const sale = unit * sound - ship.cargo.qty * eco.HANDLING_COST[ship.cargo.hold];
       const fin = loan ? loanOwedAt(loan, state.t + est.totalDays * 24) - loan.amount + (loan.dest && loan.dest !== p ? loan.amount * FINANCE.destFee : 0) : 0;
-      outlets.push({ p, net: sale - est.cost - ship.cargo.cost - fin, est, unit, floorOk, tender: fq.tenderQty });
+      outlets.push({ p, net: sale - est.cost - ship.cargo.cost - fin, est, unit, floorOk, tender: fq.tenderQty, qty: sound });
     }
     outlets.sort((a, b) => b.net - a.net);
-    box.append(h('h3', 'Meilleurs débouchés (après frais de voyage, au cours attendu à l\'arrivée)'));
+    box.append(h('h3', 'Meilleurs débouchés (après frais de voyage, au cours d\'aujourd\'hui)'));
+    box.append(swingHint(ship, ship.cargo.good));
     box.append(embargoFilter(app));
     box.append(h('div.list.compact', outlets.slice(0, 6).map((o) => pressRoute(app, h('div.row', { onmouseenter: () => app.hoverRoute(o.est.route || null), onmouseleave: () => app.hoverRoute(null) }, [
       h('span.grow', [portName(o.p), isEmbargoed(o.p) ? [' ', EMBARGO_TAG()] : null, o.tender ? [' ', h('span.tag.good', { title: `Appel d'offres : ${tonnes(o.tender)} payées au prix promis.` }, '📣')] : null].flat().filter(Boolean)),
       h('span.muted', `${money(o.unit)}/t · ${days(o.est.totalDays)}`),
+      o.floorOk ? null : trendTag(state, ship, o.p, ship.cargo.good, o.qty, o.est.totalDays),
       o.floorOk ? h('span.tag.good', 'garanti') : null,
       dub?.kind === 'papers' && dubiousRisk(o.p) > 0 ? h('span.tag.warn', { title: 'Papiers réécrits : la douane peut découvrir la fraude à la vente.' }, `douane : ${riskWords(dubiousRisk(o.p), ship.crew || 0)}`) : null,
       h('b', { class: o.net >= 0 ? 'pos' : 'neg' }, money(o.net, true)),
@@ -500,7 +515,7 @@ function tradeTab(app, ship) {
     box.append(h('p.muted', `${portName(here)} n'exporte rien que ce navire puisse charger (${T.holds.map((x) => HOLDS[x].toLowerCase()).join(', ')}).`));
     return box;
   }
-  box.append(h('p.hint', { title: 'Achetez une cargaison ici et revendez-la plus cher ailleurs. Les estimations tiennent compte des prix qui retombent pendant le voyage, mais le cours peut encore bouger : c\'est le risque, et la chance, du négoce. Les appels d\'offres des villes (📣) paient un prix fixé d\'avance au premier arrivé ; un lot soldé (💰) se vend sous le cours, au premier arrivé aussi. Pas assez de trésorerie ? Les négociants ou les acheteurs avancent une part de la cargaison.' }, 'Achetez ici, revendez plus cher ailleurs : le cours peut encore bouger. 📣 prix fixé, 💰 sous le cours, prêts possibles.'));
+  box.append(h('p.hint', { title: 'Achetez une cargaison ici et revendez-la plus cher ailleurs. Les estimations sont au cours d\'aujourd\'hui : il bougera pendant le voyage, c\'est le risque, et la chance, du négoce. Un équipage de vieux briscards sent la tendance (▲ plus haut, ▼ plus bas à l\'arrivée). Les appels d\'offres des villes (📣) paient un prix fixé d\'avance au premier arrivé ; un lot soldé (💰) se vend sous le cours, au premier arrivé aussi. Pas assez de trésorerie ? Les négociants ou les acheteurs avancent une part de la cargaison.' }, 'Achetez ici, revendez plus cher ailleurs, au cours d\'aujourd\'hui : il peut encore bouger. 📣 prix fixé, 💰 sous le cours, prêts possibles.'));
   box.append(embargoFilter(app));
   for (const g of goods) {
     const G = GOODS[g];
@@ -519,7 +534,7 @@ function tradeTab(app, ship) {
       const est = tripEstimate(app, ship, p, T.speed, qty, hold);
       if (est.error || !est.nm) continue;
       const buy = act.quoteBuy(state, ship, g, qty).total;
-      const fq = quoteSellAt(state, p, g, qty, est.totalDays, ship.id);
+      const fq = quoteSellNow(state, p, g, qty, est.totalDays, ship.id);
       const sell = fq.total - qty * eco.HANDLING_COST[hold];
       dests.push({ p, net: sell - buy - est.cost, unit: fq.avg, est, qty, tender: fq.tender });
     }
@@ -531,7 +546,7 @@ function tradeTab(app, ship) {
         h('div.card-sub', `Stock disponible : ${tonnes(stock)} · cours mondial ${money(G.price * state.market.world[g])}/t`),
         tender ? h('div.card-sub', [h('span.tag.good', '📣 appel d\'offres'), ` ${portName(tender.port)} achète à ${money(tender.unit)}/t jusqu'au ${date(tender.until, true)} (${tonnes(tenderRoom(tender, ship.id))} encore libres).`]) : null,
         lot ? h('div.card-sub', [h('span.tag.good', '💰 lot soldé'), ` ${tonnes(lot.left)} à ${money(lot.unit)}/t jusqu'au ${date(lot.until, true)}, achetées en premier (le reste au cours).`]) : null,
-        dests.length ? h('div.card-sub', ['Meilleure destination : ', h('b', portName(dests[0].p)), isEmbargoed(dests[0].p) ? ' ' : null, isEmbargoed(dests[0].p) ? EMBARGO_TAG() : null, dests[0].tender ? ' 📣' : null, ` (${money(dests[0].unit)}/t, ${days(dests[0].est.totalDays)}) → `, h('b', { class: dests[0].net >= 0 ? 'pos' : 'neg' }, `${money(dests[0].net, true)} pour ${tonnes(dests[0].qty)}`)]) : h('div.card-why', 'Aucun port importateur accessible avec ce navire.'),
+        dests.length ? h('div.card-sub', ['Meilleure destination : ', h('b', portName(dests[0].p)), isEmbargoed(dests[0].p) ? ' ' : null, isEmbargoed(dests[0].p) ? EMBARGO_TAG() : null, dests[0].tender ? ' 📣' : null, ` (${money(dests[0].unit)}/t, ${days(dests[0].est.totalDays)}) → `, h('b', { class: dests[0].net >= 0 ? 'pos' : 'neg' }, `${money(dests[0].net, true)} pour ${tonnes(dests[0].qty)}`), ...trendAfter(state, ship, dests[0].p, g, dests[0].qty, dests[0].est.totalDays)]) : h('div.card-why', 'Aucun port importateur accessible avec ce navire.'),
         full >= 100 && dests.length ? tradeSlider(app, ship, g, full, dests) : null,
         full < 100 ? h('div.card-why', 'Stock épuisé, revenez plus tard.') : null,
       ]),
@@ -611,7 +626,7 @@ function tradeSlider(app, ship, g, full, dests) {
   const atQty = (d, q) => {
     const portH = eco.handlingHours(ship.port, hold, q, ship.type) + eco.handlingHours(d.p, hold, q, ship.type);
     const totalDays = d.est.seaDays + portH / 24, voyage = d.est.fuelCost + d.est.fees + fixedDay * totalDays;
-    const fq = quoteSellAt(state, d.p, g, q, totalDays, ship.id);
+    const fq = quoteSellNow(state, d.p, g, q, totalDays, ship.id);
     return { ...d, qty: q, unit: fq.avg, tender: fq.tender, net: fq.total - q * eco.HANDLING_COST[hold] - cost(q) - voyage, est: { ...d.est, totalDays, cost: voyage } };
   };
   const best = (q) => dests.slice(0, 5).map((d) => atQty(d, q)).sort((a, b) => b.net - a.net)[0];
@@ -631,7 +646,7 @@ function tradeSlider(app, ship, g, full, dests) {
     qtyOut.textContent = tonnes(q);
     costOut.textContent = money(c0);
     bestOut.replaceChildren(...[h('span', 'Meilleure destination :'), ' ', h('b', portName(d.p)), isEmbargoed(d.p) ? ' ' : null, isEmbargoed(d.p) ? EMBARGO_TAG() : null, d.tender ? ' 📣' : null, ` (${money(d.unit)}/t, ${days(d.est.totalDays)}) → `,
-      h('b', { class: d.net >= 0 ? 'pos' : 'neg' }, money(d.net, true)), ' ', h('span.muted', `(${money(d.net / Math.max(1, d.est.totalDays), true)}/j)`)].filter(Boolean));
+      h('b', { class: d.net >= 0 ? 'pos' : 'neg' }, money(d.net, true)), ' ', h('span.muted', `(${money(d.net / Math.max(1, d.est.totalDays), true)}/j)`), ...trendAfter(state, ship, d.p, g, q, d.est.totalDays)].filter(Boolean));
     buyBtn.textContent = `Acheter ${tonnes(q)}`;
     buyBtn.disabled = q > bankMax;
     why.textContent = q > bankMax ? 'Au-delà de vos moyens (trésorerie, prêt sur cargaison ou banque) : réduisez la quantité.' : '';
@@ -681,7 +696,7 @@ async function buyDialog(app, ship, g, q, dests) {
   if (!(await embargoOk(app, ship, ship.port, quote.total))) return;
   const est = (p) => {
     const d = dests.find((x) => x.p === p);
-    const fq = quoteSellAt(state, p, g, q, d.est.totalDays, ship.id);
+    const fq = quoteSellNow(state, p, g, q, d.est.totalDays, ship.id);
     return { d, sell: fq.total - q * eco.HANDLING_COST[quote.hold], tender: fq.tenderQty };
   };
   let dest = dests[0].p, mode = null, buyBtn = null, reveal = false;
@@ -730,7 +745,7 @@ async function buyDialog(app, ship, g, q, dests) {
     const span = hi + lo || 1, zero = (lo / span) * 100; // position du zéro sur la barre, en %
     const destRow = (d) => h('button.dest-row', { type: 'button', class: d.p === dest ? 'on' : '', 'aria-pressed': d.p === dest ? 'true' : 'false', onclick: () => { dest = d.p; render(); } }, [
       flagEl(PORTS[d.p].flag),
-      h('span.dest-name', [portName(d.p), d.tender ? ' ' : null, d.tender ? h('span.tag.good', { title: 'Appel d\'offres : une partie payée au prix promis.' }, '📣') : null, isEmbargoed(d.p) ? ' ' : null, isEmbargoed(d.p) ? EMBARGO_TAG() : null].filter(Boolean)),
+      h('span.dest-name', [portName(d.p), d.tender ? ' ' : null, d.tender ? h('span.tag.good', { title: 'Appel d\'offres : une partie payée au prix promis.' }, '📣') : null, ...trendAfter(state, ship, d.p, g, q, d.est.totalDays), isEmbargoed(d.p) ? ' ' : null, isEmbargoed(d.p) ? EMBARGO_TAG() : null].filter(Boolean)),
       h('span.dest-bar', { style: `--zero: ${zero}%` }, h('i', { class: d.net >= 0 ? 'pos' : 'neg', style: d.net >= 0 ? { left: `${zero}%`, width: `${(d.net / span) * 100}%` } : { right: `${100 - zero}%`, width: `${(-d.net / span) * 100}%` } })),
       h('span.dest-days', days(d.est.totalDays)),
       h('b', { class: d.net >= 0 ? 'pos' : 'neg' }, money(d.net, true)),
@@ -751,8 +766,10 @@ async function buyDialog(app, ship, g, q, dests) {
         e.tender ? ` (dont ${tonnes(e.tender)} au prix de l'appel d'offres)` : null,
         `, voyage ≈ ${money(e.d.est.cost)} (${days(days0)}). Résultat avant financement : `,
         h('b', { class: e.d.net >= 0 ? 'pos' : 'neg' }, money(e.sell - quote.total - e.d.est.cost, true)),
-        '. Le cours peut encore bouger d\'ici l\'arrivée.',
+        '.',
       ]),
+      e.tender >= q ? h('p.small', '📣 Prix fixe de l\'appel d\'offres : il ne bougera pas d\'ici l\'arrivée.')
+        : h('p.small', [`Au cours d'aujourd'hui : il peut bouger d'environ ±${swingPct(g, days0)} % d'ici l'arrivée.`, ...trendAfter(state, ship, dest, g, q, days0, true)]),
       h('h4', 'Paiement'),
       h('div.fin-options', opts),
       mode ? null : h('p.neg', 'Aucun paiement possible pour cette quantité : choisissez-en une plus petite.'),

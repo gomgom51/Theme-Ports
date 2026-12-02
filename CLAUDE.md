@@ -106,9 +106,10 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   `TECH_YEARLY`, `SELF_REPAIR`, `WARRANTY_DAYS`, `BUILD_OPTIONS`, electric ships `ELECTRIC`: range, price, generator, virtue; future contracts `FUTURE_CONTRACTS`; trust bonuses `TECH_TRUST`, owner's maximums +10 recent fleet and +8 future contracts, never raise them) in `web/js/data/tech.js`, future goods and their routes (`future` on `GOODS`, `FUTURE_ROUTES`) in `web/js/data/goods.js`; ship cranes `GEAR_SIZE` (the smallest port size a geared ship loads at)
   in `economy.js`; standing orders (`ORDERS`: captain's fee as a multiple of one veteran sailor's wage, repair thresholds, call
   delays, default limits) in `web/js/sim/orders.js`.
-- Lessons (trade): trade estimates must use the price expected on arrival
+- Lessons (trade): AI trade estimates must use the price expected on arrival
   (`quoteTradeAt`), or the "best outlet" is a port whose price is momentarily high and
-  margins melt; a global `SPREAD` rise mostly helps bulk (widest spreads), so spreads
+  margins melt (the player's screens show today's price with its usual swing; only a Vieux briscards crew at rank 3
+  feels the trend, ▲ ■ ▼, owner's pick 2026-12-02: `quoteSellNow`, `sellTrend`, `TREND_STEP` in `sim/trade.js`); a global `SPREAD` rise mostly helps bulk (widest spreads), so spreads
   are compressed per goods, with liquid bulk kept narrow (huge volumes).
 - Lesson (trade, owner's playtest 2026-12-01): cargo sold in the port where it was loaded is bought back at no more than
   it cost (no tender, no honours, no lender credit; owner's pick: a mistake stays undoable). Reselling on the spot
