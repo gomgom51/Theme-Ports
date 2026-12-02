@@ -817,6 +817,31 @@ select.input { width: auto; max-width: 100%; }
 .pay-line b { white-space: nowrap; }
 .pay-total { display: flex; justify-content: space-between; font-size: 18px; font-weight: 800; padding: 8px 10px; border-top: 2px solid var(--ink); margin-top: 4px; }
 @keyframes pay-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* Bilan du négoce (ui/salereceipt.js) : l'encaissement d'un contrat, plus un cachet rond qui tombe avec le verdict.
+   Encre marine pour le cachet (pas le rouge des tampons officiels : ce n'est pas une sanction) ; seules les barres de
+   l'échelle du jeu prennent la couleur du verdict. Le cachet se pose à droite du nom du navire, jamais sur un chiffre. */
+.sale-receipt { position: relative; }
+.sale-receipt .pay-ship { padding-right: 116px; min-height: 104px; } /* la place du cachet : il ne couvre aucune ligne */
+.sale-receipt .move { font-weight: 700; white-space: nowrap; }
+.receipt-why { margin: 8px 0 0; font-size: 13.5px; color: var(--ink-2); }
+.verdict-seal {
+  position: absolute; right: 4px; top: 12px; width: 104px; height: 104px; box-sizing: border-box; border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0 10px;
+  color: var(--navy); border: 3px solid currentColor; box-shadow: inset 0 0 0 4px var(--paper), inset 0 0 0 5.5px currentColor;
+  font-family: var(--stencil); font-weight: 700; font-size: 12.5px; line-height: 1.05; letter-spacing: 0.03em;
+  text-transform: uppercase; text-align: center; transform: rotate(-10deg); opacity: 0.9; pointer-events: none;
+  animation: seal-drop 0.28s cubic-bezier(0.3, 1.6, 0.6, 1) var(--seal-at, 1.9s) both;
+}
+.verdict-seal .grade-svg { width: 38px; height: 19px; display: block; }
+.verdict-seal .grade-svg .grade-empty { fill: var(--navy); opacity: 0.18; }
+.verdict-seal.good .grade-full { fill: var(--good); }
+.verdict-seal.bad .grade-full { fill: var(--bad); }
+.verdict-seal.even .grade-full { fill: var(--ink-2); }
+.verdict-seal .seal-icon { font-size: 22px; line-height: 1; }
+@keyframes seal-drop { from { opacity: 0; transform: rotate(-10deg) scale(1.7); } to { opacity: 0.9; transform: rotate(-10deg); } }
+html.no-motion .verdict-seal { animation: none; }
+.grade.bad { color: var(--bad); }
+.grade.even { color: var(--ink-2); }
 
 /* ---------- Notifications ---------- */
 /* Messages en haut de l'écran, sous la barre et le bandeau de nouvelles ; le plus récent en haut. */

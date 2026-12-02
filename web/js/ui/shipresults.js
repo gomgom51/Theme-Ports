@@ -7,6 +7,7 @@ import * as eco from '../sim/economy.js';
 import { shipsOf, portName, BOOK_LABELS, bookTotal } from '../sim/core.js';
 import { h, money, num, pct, date, days } from './dom.js';
 import { artForShip } from './shipart.js';
+import { verdictBars } from './salereceipt.js';
 
 const D = 24;
 const MIN_DAYS = 15; // en dessous, trop tôt pour juger un navire
@@ -192,6 +193,7 @@ function shipDetail(app, ship, f) {
       h('span.muted.small', date(t.d0, true)),
       h('span.grow', [h('span', portName(t.from)), ' → ', h('span', portName(t.to)), ' ', h('span.muted.small', dotted([KIND[t.kind], t.good && GOODS[t.good] ? GOODS[t.good].name : null]))]),
       h('span.small', t.d1 != null ? days((t.d1 - t.d0) / D) : 'en route'),
+      t.verdict ? verdictBars(t.verdict) : null, // négoce : le verdict du bilan à la vente (ui/salereceipt.js)
       h('span.trip-rev', t.rev != null ? signed(t.rev) : h('span.muted', '—')),
     ]))));
   }

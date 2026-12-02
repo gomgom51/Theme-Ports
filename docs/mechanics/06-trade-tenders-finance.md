@@ -63,6 +63,30 @@ the good (25 port–good pairs). The AI and the captain at the helm read the cap
 
 Taint on embargo trade happens on buy, on sell, and on contract load/delivery.
 
+## Trade report: aimed price and verdict (owner's pick 2026-12-02)
+
+Trading was less rewarding than cashing a contract: nothing told the player whether the market played for or against
+them. Now the price the player aimed at is kept, and the sale is judged against it.
+- **Aim** (`aimCargo` in `sim/trade.js`, called by `actions.launch`, human companies only): on the first departure of
+  a trade cargo, `cargo.aim = { port, t, unit }`, where `unit` is what the trade screens showed for that port that day:
+  `cargoUnitNow` = `quoteSellNow` per sound tonne, a tender counted if still open on arrival, grade-A bonus included.
+  A later leg keeps the first aim; a top-up purchase starts a new cargo (`aim: null`) and a new aim at its departure.
+- **At sea** (Voyage tab, `tradeAtSea` in `ui/panel-ship.js`): Bought (cost per tonne), Aimed at departure, and the
+  aimed port's price today with ▲/▼ since departure. Past move only: the forecast stays the Vieux briscards' trend.
+- **Verdict** (`tradeVerdict`, `VERDICT`): sale price per sound tonne (`quoteSale().avg`) against `aim.unit`, five
+  steps on the game's rising bars: Nez bouché (−8 % or worse), Pas de veine (−8 to −3 %), Comme prévu (±3 %), Bon flair
+  (+3 to +8 %), Flair de génie (+8 % or more). Display only, no effect on the economy. No verdict for a buy-back at the
+  loading port, an old cargo with no aim, or a cargo sold entirely at a tender's promised price (`fixed`: "Prix promis").
+  Sold elsewhere than aimed, the report also shows the aimed port's price today and says whether the detour paid.
+- **Report window** (`ui/salereceipt.js`, built like the contract collection window): « Vendre ici » opens it instead
+  of selling at once (it replaces the "sell at a loss?" check); lines arrive one by one, then a round navy-ink seal
+  lands with the verdict (bars in green, grey or red; not the red customs stamp, which means a sanction). The cash
+  sound plays on its « Vendre » button, no longer on the card's button (owner's call). « Plus tard » keeps the cargo.
+  ☰ → Scènes → « Vente au négoce : bilan / en un clic » goes back to the one-click sale (`KEYS.saleReceipt`). Rewritten
+  papers facing customs keep the customs window instead. Automatic sales (standing orders) open nothing.
+- **Kept**: the logbook sale line ends with the verdict in brackets; `trip.verdict` (1–5) draws small bars next to the
+  voyage's result in the recent-voyages list (`ui/shipresults.js`).
+
 ## Open-opportunity cap (`OPPS`, owner's call)
 
 The world never has more than `OPPS.max` = 5 opportunities open at once: live tenders + bargain lots + dubious lots

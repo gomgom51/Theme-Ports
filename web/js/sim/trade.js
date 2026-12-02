@@ -128,6 +128,42 @@ export function priceSwing(g, days) {
   return v * Math.sqrt(Math.max(0, days) + 3.7 * (1 - Math.exp(-Math.max(0, days) / 10)));
 }
 
+// ---------- Bilan d'un négoce : le cours visé au départ, le verdict à la vente ----------
+// Au départ d'une cargaison de négoce (joueur humain), le cours que les écrans montraient pour le port visé
+// (quoteSellNow, par tonne saine, appel d'offres compris) est gardé sur la cargaison (cargo.aim). À la vente,
+// le prix obtenu est comparé à ce cours : cinq crans, du nez bouché au flair de génie (bornes en part du cours
+// visé). Le verdict ne fait que s'afficher (fenêtre de vente, journal de bord, derniers voyages) : il ne change
+// rien à l'économie. Pas de verdict pour une cargaison toute vendue au prix promis d'un appel d'offres (aucun
+// pari), ni pour une reprise au port de chargement.
+export const VERDICT = { cuts: [-0.08, -0.03, 0.03, 0.08], names: ['Nez bouché', 'Pas de veine', 'Comme prévu', 'Bon flair', 'Flair de génie'] };
+// Cours par tonne saine de la cargaison à bord si elle se vendait au port p aujourd'hui (days : d'ici
+// l'arrivée, pour savoir si l'appel d'offres de ce port sera encore ouvert).
+export function cargoUnitNow(state, ship, p, days = 0) {
+  const c = ship.cargo;
+  return quoteSellNow(state, p, c.good, c.qty * (1 - (c.damage || 0)), days, ship.id).avg;
+}
+// Appelé au départ (actions.launch) : le premier port visé reste celui du pari, même après une escale.
+export function aimCargo(state, ship, to, days) {
+  const c = ship.cargo;
+  if (!c || c.contractId || c.aim || ship.dark || !c.qty) return;
+  c.aim = { port: to, t: state.t, unit: cargoUnitNow(state, ship, to, days) };
+}
+// Le verdict d'une vente (q : actions.quoteSale au port où est le navire), ou null.
+// step : 1 à 5 (VERDICT.names), 0 pour un prix fixé d'avance ; aimNow : cours du port visé aujourd'hui.
+export function tradeVerdict(state, ship, q) {
+  const c = ship.cargo, aim = c?.aim;
+  if (!aim || !q || q.buyBack || !(aim.unit > 0) || !(q.avg > 0)) return null;
+  const sound = c.qty * (1 - (c.damage || 0));
+  const fixed = !!q.tender && q.tender.qty >= sound - 1;
+  const ratio = q.avg / aim.unit - 1;
+  const elsewhere = ship.port !== aim.port;
+  return {
+    aim, unit: q.avg, ratio, fixed, elsewhere, days: (state.t - aim.t) / D,
+    step: fixed ? 0 : 1 + VERDICT.cuts.filter((x) => ratio >= x).length,
+    aimNow: elsewhere ? cargoUnitNow(state, ship, aim.port) : q.avg,
+  };
+}
+
 // Un appel d'offres. forced : { good, why, thanks, need } quand un événement le provoque (une pénurie) :
 // cette marchandise-là, chez un importateur, avec la raison de l'événement.
 function newTender(state, rng, forced = null) {

@@ -15,6 +15,7 @@ import { MAP_STYLES, mapStyle, setMapStyle } from './mapstyle.js';
 import { UI_SIZES, uiSize, setUiSize } from './scale.js';
 import { toggleGuide } from './guide.js';
 import { langToggle } from './screens.js';
+import { saleReceiptOn, setSaleReceiptOn } from './salereceipt.js';
 
 // Onglets : id, icône, nom. Le menu s'ouvre sur le premier. Affichage : 👁, dessiné en longue-vue dans la police
 // d'icônes (ce que l'on voit à l'écran ; 🔭 est l'équipage confirmé). Scènes : 🎬, le clap du générique.
@@ -66,7 +67,10 @@ function sceneRows() {
     }
   };
   sync();
-  return [choice('Illustrations', YES_NO, scenesOn, (v) => { setScenesOn(v); sync(); }), ...rows];
+  // Bilan du négoce à la vente (ui/salereceipt.js) : une fenêtre comme l'encaissement d'un contrat, ou la vente en un
+  // clic d'avant. Pas une illustration : la ligne reste active quand les illustrations sont coupées.
+  const receipt = choice('Vente au négoce', [[true, 'bilan'], [false, 'en un clic']], saleReceiptOn, setSaleReceiptOn);
+  return [choice('Illustrations', YES_NO, scenesOn, (v) => { setScenesOn(v); sync(); }), ...rows, receipt];
 }
 
 // Le contenu de chaque onglet. act(v) ferme le menu avec l'action v.
