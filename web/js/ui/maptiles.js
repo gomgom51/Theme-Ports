@@ -4,7 +4,7 @@
 // jeu, ou sur la page même quand le navigateur n'a pas de travailleurs (secours).
 import { LAND_DETAILED, LAND_COARSE } from '../data/world.js';
 import { BORDERS, COUNTRIES } from '../data/countries.js';
-import { ALLIANCES, UNALIGNED } from '../data/alliances.js';
+import { ALLIANCES, UNALIGNED, DISPUTED } from '../data/alliances.js';
 
 // Textures tirées de NASA Blue Marble (domaine public) par tools/map/textures.py, et celles qu'il faut à chaque style.
 export const TEX = { depth: 'cartes/profondeur.jpg', land: 'cartes/terre.jpg', relief: 'cartes/relief.jpg', shade: 'cartes/ombre.jpg', milieux: 'cartes/milieux.png' };
@@ -403,13 +403,15 @@ function paperTile({ kL, S, tx, ty, dpr, ui, detailed }, tex) {
 
 // ---------- Carte politique ----------
 // Une couleur par pays ; les membres d'une même alliance (data/alliances.js) dans des tons de la même famille, les pays
-// sans alliance en couleurs sourdes. Deux voisins n'ont jamais le même ton. La mer reste neutre : ses teintes ont déjà
+// sans alliance en couleurs sourdes. Deux voisins n'ont jamais le même ton. Les territoires disputés en neutre hachuré,
+// cernés de tirets (la convention des atlas) : la carte ne prend pas parti. La mer reste neutre : ses teintes ont déjà
 // un sens (zones fragiles, piraterie, glaces).
 const POL = {
   sea: ['#e2f2f5', '#d3eaf0', '#c4e0ea', '#b5d6e4'], cuts: [0.62, 0.42, 0.22], // du haut-fond au grand large
   waters: 0.6, base: '#ebe5d3', relief: 0.25,
   // tons d'une famille : décalage de teinte, de saturation, de clarté
   tones: [[0, 0, 0], [-6, 6, -6], [6, -8, 5], [0, 8, -10]],
+  disputed: '#f2efe9', hatch: 'rgba(92,92,92,0.42)', disputedEdge: 'rgba(70,70,70,0.7)',
 };
 const hsl = (h, s, l) => { // → [r, g, b]
   s /= 100; l /= 100;
@@ -438,10 +440,15 @@ function politics() {
     return hsl(a.h + dh, Math.max(0, a.s + ds), a.l + dl);
   });
   const css = rgb.map(([r, g, b]) => `rgb(${r},${g},${b})`);
+  const disputed = new Set(COUNTRIES.map((c, i) => (DISPUTED.includes(c.c || c.n) ? i : -1)).filter((i) => i >= 0));
   // Contours des pays, chacun avec sa boîte.
   const shapesOf = PAYS.split('|').map((e) => { const at = e.indexOf(':'); return { i: +e.slice(0, at), rings: decode(e.slice(at + 1)).map(boxed) }; });
   for (const sh of shapesOf) Object.assign(sh, { x0: Math.min(...sh.rings.map((r) => r.x0)), x1: Math.max(...sh.rings.map((r) => r.x1)), y0: Math.min(...sh.rings.map((r) => r.y0)), y1: Math.max(...sh.rings.map((r) => r.y1)) });
-  return (POLI = { css, shapesOf });
+  const litiges = countryShapes.LITIGES.split(';').map((r) => boxed(decode(r)[0]));
+  // Pays disputés déjà dans la couche des litiges (Sahara occidental, Chypre du Nord…) : un seul trait de tirets.
+  const inLitige = (c) => litiges.some((r) => c.x >= r.x0 && c.x <= r.x1 && -c.y >= r.y0 && -c.y <= r.y1);
+  const edged = new Set([...disputed].filter((i) => !inLitige(COUNTRIES[i])));
+  return (POLI = { css, shapesOf, disputed, edged, litiges });
 }
 
 function politicalTile({ kL, S, tx, ty, dpr, ui, detailed }, tex) {
@@ -472,10 +479,25 @@ function politicalTile({ kL, S, tx, ty, dpr, ui, detailed }, tex) {
   for (const o of worldOffsets(lon0 - 0.2, lon1 + 0.2)) {
     for (const s of P.shapesOf) if (!(s.x1 + o < lon0 - 0.2 || s.x0 + o > lon1 + 0.2 || s.y1 < ty0 - 0.2 || s.y0 > ty1 + 0.2)) here.push(s);
   }
-  const paths = [...new Set(here)].map((s) => [P.css[s.i], tilePath(s.rings, box, kL, tx * S, ty * S, true)]);
+  const shown = [...new Set(here)];
+  const paths = shown.map((s) => [P.disputed.has(s.i) ? POL.disputed : P.css[s.i], tilePath(s.rings, box, kL, tx * S, ty * S, true)]);
   g.lineJoin = 'round'; g.lineWidth = 10 * u;
   for (const [col, p] of paths) { g.strokeStyle = col; g.stroke(p); }
   for (const [col, p] of paths) { g.fillStyle = col; g.fill(p); }
+  // Territoires disputés : zones de la couche des litiges et pays disputés, en neutre, hachures calées sur le monde.
+  const zone = tilePath(P.litiges, box, kL, tx * S, ty * S, true);
+  const edge = new Path2D(zone);
+  for (const s of shown) {
+    if (!P.disputed.has(s.i)) continue;
+    const p = tilePath(s.rings, box, kL, tx * S, ty * S, true);
+    zone.addPath(p);
+    if (P.edged.has(s.i)) edge.addPath(p);
+  }
+  g.fillStyle = POL.disputed; g.fill(zone);
+  g.save(); g.clip(zone); g.beginPath();
+  const sp = Math.max(4, Math.round(6 * u));
+  for (let k = -(((tx + ty) * S) % sp + sp) % sp; k < 2 * S; k += sp) { g.moveTo(k, 0); g.lineTo(k - S, S); }
+  g.lineWidth = 0.9 * u; g.strokeStyle = POL.hatch; g.stroke(); g.restore();
   // Relief discret (lumière douce), liseré clair le long des côtes.
   g.globalCompositeOperation = 'soft-light'; g.globalAlpha = POL.relief;
   for (const o of offs) { world(g, o); g.drawImage(tex.shade, -180, -90, 360, 180); }
@@ -488,14 +510,16 @@ function politicalTile({ kL, S, tx, ty, dpr, ui, detailed }, tex) {
   g.lineWidth = 2.2 * u; g.strokeStyle = 'rgba(255,255,255,0.85)'; g.stroke(borders);
   g.lineWidth = 0.7 * u; g.strokeStyle = 'rgba(64,56,48,0.6)'; g.stroke(borders);
   g.lineWidth = 0.9 * u; g.strokeStyle = 'rgba(40,66,84,0.8)'; g.stroke(coast);
+  // Limites des territoires disputés en tirets, sur la terre seulement (la côte garde son trait).
+  g.save(); g.clip(land); g.setLineDash([3 * u, 2.5 * u]); g.lineWidth = 1 * u; g.strokeStyle = POL.disputedEdge; g.stroke(edge); g.restore();
   return c;
 }
 
-// Légende des cartes qui en ont une (☰ → Affichage, sous le style de carte) : [couleur, nom].
+// Légende des cartes qui en ont une (☰ → Affichage, sous le style de carte) : [couleur, nom, hachures].
 export function mapKey(st) {
   if (st === 'fine') return FINE.land.map(([, flat], k) => [flat, MILIEUX[k]]);
   if (st === 'paper') return PAPER.cards.map((card, k) => [card, MILIEUX[k]]);
   if (st !== 'political') return [];
   const css = ([h, s, l]) => `hsl(${h} ${s}% ${l}%)`;
-  return [...ALLIANCES.map((a) => [css([a.h, a.s, a.l]), a.n]), [css(UNALIGNED[0]), 'Sans alliance']];
+  return [...ALLIANCES.map((a) => [css([a.h, a.s, a.l]), a.n]), [css(UNALIGNED[0]), 'Sans alliance'], [POL.disputed, 'Territoires disputés', true]];
 }

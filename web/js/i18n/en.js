@@ -1400,6 +1400,7 @@ export default {
   "Forum des îles du Pacifique": "Pacific Islands Forum",
   "Sous embargo": "Under embargo",
   "Sans alliance": "No alliance",
+  "Territoires disputés": "Disputed territories",
   "Petite": "Small",
   "Normale": "Normal",
   "Grande": "Large",

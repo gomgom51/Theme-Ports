@@ -41,8 +41,8 @@ function choice(label, options, get, set, wide = false) {
 // vide pour les autres styles. paint() la refait quand le style change.
 function mapKeyBox() {
   const box = h('div.menu-key');
-  box.paint = () => box.replaceChildren(...mapKey(mapStyle()).map(([color, label]) => h('span.menu-key-item', [
-    h('span.menu-key-sw', { style: { backgroundColor: color } }), label,
+  box.paint = () => box.replaceChildren(...mapKey(mapStyle()).map(([color, label, hatch]) => h('span.menu-key-item', [
+    h('span.menu-key-sw', { class: hatch ? 'hatch' : null, style: { backgroundColor: color } }), label,
   ])));
   box.paint();
   return box;
