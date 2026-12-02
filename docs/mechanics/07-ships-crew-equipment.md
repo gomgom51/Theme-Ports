@@ -307,7 +307,7 @@ auto-assigns by ship family (`aiPriority`) and never takes Vieux briscards.
 | contrebande | customs detection −12 % |
 | logistique | loading/unloading −8 % |
 | negociation | penalties, reserves, withholding, renegotiation −12 % at collection; +0.05 prospecting |
-| briscard (Vieux briscards) | rank 1: the ship sheet (Contracts tab) names the best deal within reach (contract or golden deal anywhere, tender via its best source, trade from here) by profit per day; rank 2: for each city tender the ship can serve, the 3 closest ports to buy from (price, days, margin); rank 3: arrival prices and room left after rivals' commitments, rivals on their way named, and the crew becomes level 3. Estimates from `sim/intel.js` ([06](06-trade-tenders-finance.md)) |
+| briscard (Vieux briscards) | rank 1: the ship sheet (Contracts tab) names the best deal within reach (contract or golden deal anywhere, tender via its best source, trade from here) by profit per day; rank 2: for each city tender the ship can serve, the 3 closest ports to buy from (price, days, margin); rank 3: the trend of the sale price on arrival (▲ probably higher, ■ steady, ▼ probably lower; fixed for a tender reached in time) on every trade screen and the advice card, everyone else seeing only today's price (owner's pick 2026-12-02), and the crew becomes level 3 (skill text: « l'équipage sent la tendance… Niveau 4 d'équipage débloqué »). Estimates from `sim/intel.js` ([06](06-trade-tenders-finance.md)) |
 
 Screen (Ship → Équipage tab, owner's pick 2026-11-29): each skill card, the captain's naming card and the named
 captain's line show a backlit portrait in a 44 px slot on the left (`crewPic` in `ui/intel.js`, `.crew-pic` in

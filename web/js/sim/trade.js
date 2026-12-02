@@ -89,18 +89,43 @@ export function tenderRoom(tender, shipId = null) {
 // Prix de vente attendu à l'arrivée (t) d'une quantité, appel d'offres compris (part fixe au prix
 // promis, le reste au cours attendu). from : port d'achat de la marchandise (premier choix du port d'attache) ;
 // sans lui, la cargaison à bord si c'est cette marchandise, sinon un achat au port où est le navire.
-export function quoteSellAt(state, p, g, qty, days, shipId = null, from = undefined) {
+// Pour les décisions des rivaux et du capitaine à la barre ; les écrans du joueur montrent quoteSellNow.
+export const quoteSellAt = (state, p, g, qty, days, shipId = null, from = undefined) => sellQuote(state, p, g, qty, days, shipId, from, false);
+// La même vente au cours d'aujourd'hui (l'appel d'offres compte s'il est encore ouvert à l'arrivée) : ce que
+// voit tout équipage. Seuls les vieux briscards (niveau 3) sentent dans quel sens il bougera (sellTrend).
+export const quoteSellNow = (state, p, g, qty, days, shipId = null, from = undefined) => sellQuote(state, p, g, qty, days, shipId, from, true);
+function sellQuote(state, p, g, qty, days, shipId, from, today) {
   const ship = shipId != null ? state.ships.find((s) => s.id === shipId) : null;
   const company = ship ? state.companies[ship.owner] : null;
   const tender = tenderAt(state, p, g, company);
   const arrive = state.t + days * D;
   const part = tender && arrive <= tender.until ? Math.min(qty, tenderRoom(tender, shipId)) : 0;
   const rest = qty - part;
-  const market = rest > 0 ? eco.quoteTradeAt(state, p, g, rest, 'sell', days) : { total: 0, avg: 0 };
+  const market = rest <= 0 ? { total: 0, avg: 0 } : today ? eco.quoteTrade(state, p, g, rest, 'sell') : eco.quoteTradeAt(state, p, g, rest, 'sell', days);
   const onboard = from === undefined && ship?.cargo && !ship.cargo.contractId && ship.cargo.good === g;
   const grade = !ship ? 0 : onboard ? ship.cargo.grade || 0 : gradeBonus(company, from ?? ship.port, g);
   const total = (part * (tender?.unit || 0) + market.total) * (1 + grade);
   return { total, avg: qty ? total / qty : 0, tenderQty: part, tender: part ? tender : null, grade };
+}
+
+// Tendance du cours d'ici l'arrivée, sentie par les vieux briscards (spécialité au niveau 3) : 'fixed' si
+// l'appel d'offres prend toute la cargaison, sinon 'up' / 'flat' / 'down' selon l'écart entre le cours
+// attendu à l'arrivée (retour vers la normale) et celui d'aujourd'hui, au-delà de TREND_STEP. Une
+// tendance, pas une promesse : le hasard de chaque jour peut la contredire (priceSwing).
+export const TREND_STEP = 0.015;
+export function sellTrend(state, p, g, qty, days, shipId = null) {
+  const now = quoteSellNow(state, p, g, qty, days, shipId);
+  const rest = qty - now.tenderQty;
+  if (rest <= 0) return 'fixed';
+  const d = eco.quoteTradeAt(state, p, g, rest, 'sell', days).avg / eco.quoteTrade(state, p, g, rest, 'sell').avg - 1;
+  return d > TREND_STEP ? 'up' : d < -TREND_STEP ? 'down' : 'flat';
+}
+// Ampleur habituelle du hasard sur le cours d'une marchandise en `days` jours (un écart type, en part du
+// prix) : le pas quotidien du cours mondial et celui du cours local, qui revient vers la normale en ~20 jours
+// (dailyMarketUpdate dans economy.js). Environ 9 % en un mois pour le brut ou le café, 2 % pour les machines.
+export function priceSwing(g, days) {
+  const v = GOODS[g].vol;
+  return v * Math.sqrt(Math.max(0, days) + 3.7 * (1 - Math.exp(-Math.max(0, days) / 10)));
 }
 
 // Un appel d'offres. forced : { good, why, thanks, need } quand un événement le provoque (une pénurie) :

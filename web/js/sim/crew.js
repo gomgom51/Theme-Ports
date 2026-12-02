@@ -11,7 +11,7 @@ export const SKILLS = {
   logistique: { name: 'Logisticiens', icon: '🦺', text: 'Chargement et déchargement 8 % plus rapides, par niveau.' },
   negociation: { name: 'Beaux parleurs', icon: '💬', text: 'Pénalités, réserves, retenues et renégociations à l\'encaissement réduites de 12 %, par niveau.' },
   // Renseignements (sim/intel.js), affichés sur la fiche du navire. Les IA ne la prennent pas : elles voient déjà le marché.
-  briscard: { name: 'Vieux briscards', icon: '🧔', text: 'Niveau 1 : la meilleure affaire à portée. Niveau 2 : les 3 ports d\'achat les plus proches pour chaque appel d\'offres. Niveau 3 : cours à l\'arrivée, concurrents en route, et l\'équipage devient vieux briscards (4e niveau d\'équipage, salaire de base).' },
+  briscard: { name: 'Vieux briscards', icon: '🧔', text: 'Niveau 1 : la meilleure affaire à portée. Niveau 2 : les 3 ports d\'achat les plus proches pour chaque appel d\'offres. Niveau 3 : l\'équipage sent la tendance (prix probablement plus haut ou plus bas à l\'arrivée). Niveau 4 d\'équipage débloqué.' },
 };
 export const BRISCARD_LEVEL = 3; // le 4e niveau d'équipage (data/ships.js), débloqué au niveau 3 de la spécialité
 export const SKILL_IDS = Object.keys(SKILLS);
