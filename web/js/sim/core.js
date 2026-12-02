@@ -52,7 +52,7 @@ export function lastTrip(state, ship) {
   return tr.length ? tr[tr.length - 1] : null;
 }
 // Emploi du temps, heure par heure.
-const STOPPED = new Set(['réparation', 'installation', 'détention', 'retenue', 'saisie', 'confisqué', 'otages', 'recrutement', 'réarmement', 'visite', 'refonte', 'papiers réécrits']);
+const STOPPED = new Set(['réparation', 'installation', 'détention', 'retenue', 'saisie', 'confisqué', 'otages', 'recrutement', 'réarmement', 'inspection', 'refonte', 'papiers réécrits']);
 export function activityOf(ship) {
   if (ship.status === 'laidup') return 'desarme';
   if (ship.hijacked || ship.seized) return 'immobile';

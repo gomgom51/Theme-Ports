@@ -1390,7 +1390,7 @@ export const PORT_STATUS = {
   'déchargement': { color: '#2f6fb0', icon: 'down', label: 'Déchargement' },
   'réparation': { color: '#d9822b', icon: 'wrench', label: 'Réparation' },
   'réarmement': { color: '#d9822b', icon: 'cycle', label: 'Réarmement' },
-  visite: { color: '#d9822b', icon: 'wrench', label: 'Visite du chantier' },
+  inspection: { color: '#d9822b', icon: 'wrench', label: 'Inspection au chantier' },
   refonte: { color: '#d9822b', icon: 'wrench', label: 'Grande refonte' },
   'papiers réécrits': { color: '#7b5ea7', icon: 'cycle', label: 'Papiers réécrits' },
   installation: { color: '#7b5ea7', icon: 'gear', label: 'Installation d\'équipement' },

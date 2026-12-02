@@ -93,7 +93,7 @@ function routeFlags(state, ctx, ship, from, to) {
 const FLAG_TEXT = {
   pirates: 'une zone de pirates sur la route', 'paid-pirates': 'des pirates payés contre vous sur la route', embargo: 'un pays sous embargo',
   gang: 'un gang qui vous en veut à destination', authorities: 'des autorités achetées contre vous à destination', 'single-hull': 'un contrôle des pétroliers à simple coque',
-  'fake-cert': 'un contrôle des certificats de visite', papers: 'un contrôle des papiers réécrits',
+  'fake-cert': 'un contrôle des certificats d\'inspection', papers: 'un contrôle des papiers réécrits',
   ice: 'les glaces à l\'arrivée', worn: 'un navire usé dans un port exigeant',
 };
 const flagText = (f) => FLAG_TEXT[f.split(':')[0]] || f;
@@ -199,7 +199,7 @@ function surveyHere(state, ship, call) {
   }
   const q = surveyQuote(state, ship);
   if (!q) return false;
-  if (q.cost > state.companies[ship.owner].cash) { call(`pas de quoi payer la visite du chantier (${money(q.cost)})`); return true; }
+  if (q.cost > state.companies[ship.owner].cash) { call(`pas de quoi payer l'inspection au chantier (${money(q.cost)})`); return true; }
   return act.survey(state, ship.id).ok;
 }
 // La visite presse (un mois ou moins, ou en retard) : il faut un chantier.
@@ -241,7 +241,7 @@ function lineStep(state, ctx, ship, o, call) {
   if (repairHere(state, ship, ORDERS.repairBelow, call)) return;
   if (surveyHere(state, ship, call)) return;
   if (surveyPressing(state, ship)) { // pas de chantier ici (sinon la visite serait faite) : celui de l'autre bout
-    if (!surveyQuote(state, ship, other)) { call(`visite du chantier due le ${formatDate(ship.surveyDue)} et aucun chantier aux deux bouts de la ligne`); return; }
+    if (!surveyQuote(state, ship, other)) { call(`inspection au chantier due le ${formatDate(ship.surveyDue)} et aucun chantier aux deux bouts de la ligne`); return; }
     if (surveyLate(state, ship)) { sail(state, ctx, ship, other, o.speed, call); return; } // en retard, personne ne le charge : à vide
   }
   if (ship.condition < ORDERS.callWorn && PORTS[o.a].repair < 1 && PORTS[o.b].repair < 1) { call(`état ${Math.round(ship.condition)} % et aucun chantier aux deux bouts de la ligne`); return; }
@@ -348,7 +348,7 @@ function captainStep(state, ctx, ship, o, call) {
       if (!best || trip.days < best.days) best = { p, days: trip.days };
     }
     if (best) { sail(state, ctx, ship, best.p, T.speed, call); return; }
-    call(`visite du chantier due le ${formatDate(ship.surveyDue)} et aucun chantier à portée dans vos limites`);
+    call(`inspection au chantier due le ${formatDate(ship.surveyDue)} et aucun chantier à portée dans vos limites`);
     return;
   }
   if (ship.condition < 52 && PORTS[here].repair < 2) {
