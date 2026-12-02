@@ -674,7 +674,7 @@ export default {
   "Un arrangement sera peut-être possible.": "An arrangement may be possible.",
   "⚖ Le {0} a commercé avec un pays sous embargo ({1}, le {2}) : {3} applique les sanctions. Risque d'amende {4} ({5}).": "⚖ The {0} traded with a country under embargo ({1}, on {2}): {3} enforces the sanctions. Risk of a fine {4} ({5}).",
   "⚖ {0} est sous embargo : y commercer marquera le navire pendant {1} mois. Pendant ce temps, chaque escale en Europe, en Amérique du Nord, au Japon, en Corée ou en Océanie peut coûter une amende.": "⚖ {0} is under embargo: trading there will flag the ship for {1} months. During that time, every port call in Europe, North America, Japan, Korea or Oceania may cost a fine.",
-  "🤫 Propositions discrètes": "🤫 Discreet offers",
+  "Propositions discrètes": "Discreet offers",
   "Un intermédiaire cherche un navire pour un petit colis, à cacher à bord en plus de votre cargaison. Payé en liquide à la livraison. Les cargos le cachent bien mieux que les pétroliers ; un équipage aguerri est plus discret.": "A middleman is looking for a ship for a small parcel, to hide on board alongside your cargo. Paid in cash on delivery. General cargo ships hide it far better than tankers; a seasoned crew is more discreet.",
   "Un colis est déjà caché à bord (pour {0}).": "A parcel is already hidden on board (for {0}).",
   "Personne ne vous a approché aujourd'hui.": "Nobody approached you today.",
