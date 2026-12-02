@@ -362,7 +362,7 @@ work, not a failure: `tests/sim.test.mjs` prints the two apart; seeds 1 and 2 lo
   text, numbers, buttons, tabs and the map's port and country names: `--sans` in `style.css`, `SANS` in `map.js`, credited in
   `credits.js`. Titles and names stay in Stardos Stencil. A new font stack or canvas `font` uses these, never `system-ui` alone.
 - End credits (`web/js/ui/credits.js`): film-style roll on `musique/generique.mp3`, every game animation fading in
-  and out around it (captions use the player's own figures), after the victory screen and from the title screen.
+  and out around it (captions use the player's own figures), after the victory screen and from the title screen (link shown only once a game has been finished, owner's pick). No scene names under the extracts; they fade in, drift slowly and fade out.
   `AUTHOR` holds the name shown for the author; add a scene to `NOT_ALONE` if it cannot draw without game data.
 - Icons (owner's pick, "smooth" style: ink outline, flat fill, one shade, one highlight): the code keeps its emoji and
   the colour font `web/fonts/pda-icons.woff2` (COLR, `unicode-range` limited to the game's emoji) draws each one in the

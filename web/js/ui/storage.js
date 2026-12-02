@@ -22,6 +22,7 @@ export const KEYS = {
   speed: 'port-dattache-speed', // main.js (vitesse par défaut)
   jukebox: 'pda-jukebox', // ui/profile.js (morceaux débloqués)
   profileOnce: 'pda-profile-once', // ui/profile.js (tâches faites une fois)
+  gameFinished: 'pda-game-finished', // ui/profile.js (une partie menée à son terme : générique sur l'accueil)
   save: (slot) => `portdattache.save.${slot}`, // ui/save.js
   saveMeta: (slot) => `portdattache.save.${slot}.meta`,
 };
