@@ -3,6 +3,32 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.025 (bundle 25)
+
+### New
+
+- **Three new map styles** in ☰ → Display → Map style (Classic stays the default): **Fine pixel** (small pixels, one
+  colour per land type, shaded by relief), **Cut paper** (stacked paper sheets, land as raised card casting its shadow on
+  the sea) and **Political** (one colour per country, alliance members share a tone family, the four embargoed countries
+  in grey, disputed territories neutral). A colour key sits under the map style row.
+- **Price trends instead of arrival prices:** every trade screen now prices a sale at today's price at the destination
+  and says how much that good usually moves before arrival. The Vieux briscards crew's level 3 adds ▲ probably higher /
+  ▼ probably lower next to each destination.
+- **New sounds:** trust going down plays two longer, lower crow caws; a new opportunity plays the rising cymbal and first
+  hit of a news jingle instead of the paper slide.
+- **Discreet offers heading:** the smuggler seal replaces the 🤫 face at the bottom of a ship's Contracts tab.
+- **French wording:** the yard survey is now « Inspection au chantier » (« Inspection imposée par les autorités » when the
+  inspectors order it). Older saves load unchanged.
+
+### Fixes
+
+- **Impossible prospecting leads.** Symptom: a prospecting lead could reserve a cargo for a ship that could never carry
+  it (3,400 t of steel from Dubai to Houston for a Caboteur, far beyond its fuel range). Family-first contracts and the
+  starting contracts could do the same. Cause: these contracts were drawn for the ship type, checking holds and draught
+  but never fuel range, and a contract's cargo cannot stop on the way. Guard: they only pick destinations the ship can
+  reach in one leg at service speed (the same rule as the Contracts tab's « Out of range »); prospecting also needs the
+  lead port itself in reach and never picks a shipper holding a grudge.
+
 ## v0.024 (bundle 24)
 
 ### New
