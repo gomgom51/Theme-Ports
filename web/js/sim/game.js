@@ -119,8 +119,11 @@ export function newGame(opts, ctx) {
   // Dans chaque port d'attache, quelques contrats à la portée des petits navires du départ.
   for (const c of state.companies) {
     for (const type of ['caboteur', 'caboteur', 'polyvalent']) {
+      // Port saisonnier : au port ouvert le plus proche. Destinations à portée d'une traite de ce modèle.
+      const from = startPort(c.homePort), T = SHIP_TYPES[type];
+      const reach = (to) => (ctx.distanceInfo(from, to, ctx.closedCanals(state, T.draft))?.nm ?? Infinity) <= eco.serviceRangeNm(type);
       for (let tries = 0; tries < 6; tries++) {
-        const k = eco.makeContract(state, ctx, rng, startPort(c.homePort), type); // port saisonnier : au port ouvert le plus proche
+        const k = eco.makeContract(state, ctx, rng, from, type, { reach });
         if (k) { k.minRep = 0; k.expires = Math.max(k.expires, state.t + 10 * D); state.contracts.push(k); break; }
       }
     }
@@ -220,6 +223,10 @@ export function tick(state, ctx, hours = 1) {
   return notes;
 }
 
+// Famille d'abord (home.js) : un contrat réservé au navire libre chez lui, vers un port qu'il atteint d'une traite.
+function offerFamily(state, ctx, rng, ship) {
+  return familyContract(state, ctx, rng, ship, (to) => act.legInReach(state, ctx, ship, ship.port, to));
+}
 function note(state, notes, kind, ship, text) {
   const company = companyOf(state, ship);
   if (!company.human) return;
@@ -281,7 +288,7 @@ function portHour(state, ctx, rng, ship, notes) {
     const labels = { chargement: 'a terminé son chargement', 'déchargement': 'a terminé son déchargement', 'réparation': 'est réparé', 'réarmement': 'est réarmé', 'détention': 'est remis en état et libéré par les inspecteurs', saisie: 'est libéré par la douane', installation: 'a son nouvel équipement', retenue: 'est enfin autorisé à repartir', otages: 'est libéré par ses ravisseurs', 'confisqué': 'est rendu par la justice', recrutement: 'a un nouvel équipage', visite: 'a passé sa visite', refonte: 'sort de sa grande refonte', 'papiers réécrits': 'a ses papiers réécrits' };
     if (what === 'visite' && ship.fakeCert?.t >= state.t - SURVEY.fake.hours - 1) labels.visite = 'a ses nouveaux certificats';
     if (what !== 'chargement' && lotOnArrival(state, ctx, ship, notes)) return; // libéré : le lot soldé l'attendait
-    familyContract(state, ctx, rng, ship); // famille d'abord : un contrat l'attend chez lui
+    offerFamily(state, ctx, rng, ship); // famille d'abord : un contrat l'attend chez lui
     note(state, notes, 'idle', ship, `Le ${ship.name} ${labels[what] || 'est prêt'} à ${portName(ship.port)}.`);
   }
 }
@@ -587,7 +594,7 @@ function arrive(state, ctx, ship, notes, rng) {
     ship.lawyer = ship.heldBogus.lawyer;
     ship.heldBogus = null;
   } else if (!lotOnArrival(state, ctx, ship, notes)) {
-    familyContract(state, ctx, rng, ship);
+    offerFamily(state, ctx, rng, ship);
     note(state, notes, 'idle', ship, `Le ${ship.name} est arrivé à ${portName(to)}.`);
   }
 }
@@ -754,6 +761,7 @@ function daily(state, ctx, rng, notes) {
   auctionDaily(state, rng, notes); // vente aux enchères d'un navire (très rare)
   loansDaily(state, notes); // prêts sur cargaison échus
   homeDaily(state, ctx, rng, notes); // ports d'attache : famille d'abord, prêteur de l'ombre
+  for (const ship of state.ships) offerFamily(state, ctx, rng, ship); // un contrat familial attend chaque navire libre chez lui
   techShow(state, notes); // chaque 1er janvier : le salon naval
 
   for (const ship of state.ships) {

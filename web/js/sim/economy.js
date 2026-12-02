@@ -232,6 +232,9 @@ export const resaleAt = (state, type, { age = 0, condition = 100, yardK = 1, aid
 // Un vieux navire consomme plus (coque encrassée, moteur fatigué) et coûte plus
 // cher à entretenir. `age` en années (0 pour un navire neuf ou une estimation).
 export function burnPerDay(T, speed, age = 0) { return T.burn * Math.pow(speed / T.speed, 3) * (1 + age * 0.006); }
+// Distance (nm) qu'un navire neuf de ce modèle couvre d'une traite à sa vitesse de service, soutes pleines :
+// la règle d'autonomie de planVoyage, pour un modèle sans navire (contrats du départ).
+export const serviceRangeNm = (typeId) => { const T = SHIP_TYPES[typeId]; return ((T.tank - T.idleBurn) / (burnPerDay(T, T.speed) * 1.08)) * 24 * T.speed; };
 export function crewDayCost(T, flag, crewLevel = 0) { return T.crew * CREW_DAY_COST * (FLAGS[flag]?.crew ?? 1) * CREW_LEVELS[crewLevel || 0].wage; }
 export function opexDay(T, age = 0) { return T.opex * (1 + age * TUNING.opexAge); }
 export function fixedDayCost(T, flag, status, age = 0, crewLevel = 0) {
@@ -358,7 +361,9 @@ const futureGoodsAt = (state, from) => FUTURE_GOODS.filter((g) => GOODS[g].futur
 export const futureTarget = (state, p) => (futureGoodsAt(state, p).length ? FUTURE_CONTRACTS.perPort : 0);
 
 // future : contrat d'avenir (marchandise réservée aux navires récents, data/goods.js FUTURE_ROUTES).
-export function makeContract(state, ctx, rng, from, forType = null, { regional = false, big = false, future = false } = {}) {
+// reach : filtre des destinations (port → vrai si le navire visé peut y aller), pour un contrat taillé
+// pour un navire précis (démarchage, famille d'abord, contrats du départ).
+export function makeContract(state, ctx, rng, from, forType = null, { regional = false, big = false, future = false, reach = null } = {}) {
   const P = PORTS[from];
   // Port saisonnier : des offres seulement s'il est libre de glace pour quelques jours encore.
   if (isSeasonal(from) && iceRisk(state, from, state.t + 4 * HOURS_PER_DAY) > 0) return null;
@@ -372,7 +377,8 @@ export function makeContract(state, ctx, rng, from, forType = null, { regional =
   const imports = (p) => (future ? FUTURE_ROUTES[good].imp[p] : PORTS[p].imp[good]) || 0;
   const dests = PORT_IDS.filter((p) => p !== from && imports(p) > 0
     && (!isSeasonal(p) || iceOpen(state, p, state.t, ICE_SHIP))
-    && (!regional || (ctx.distanceInfo(from, p)?.nm ?? Infinity) <= REGIONAL_NM))
+    && (!regional || (ctx.distanceInfo(from, p)?.nm ?? Infinity) <= REGIONAL_NM)
+    && (!reach || reach(p)))
     .map((p) => [p, imports(p)]);
   if (!dests.length) return null;
   const to = rng.weighted(dests);
