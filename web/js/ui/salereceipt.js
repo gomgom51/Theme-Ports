@@ -64,7 +64,7 @@ export async function saleReceipt(app, ship, q, v) {
     h('p', [h('b', `${G.icon} ${tonnes(c.qty)} de ${G.name.toLowerCase()}`), ` achetées à ${portName(c.boughtAt)}, ${Math.max(1, Math.round(v.days))} jours de mer.`]),
     h('div.pay-lines', lines.map(([label, amount, cls, tag], i) => h('div.pay-line', { class: cls, style: at(i) }, [h('span', tag ? [h('span', label), ' ', tag] : label), h('b', amount)]))),
     q.tender && !v.fixed ? h('p.small.muted', `📣 ${tonnes(q.tender.qty)} payées au prix promis de l'appel d'offres, le reste au cours.`) : null,
-    c.damage > 0.005 ? h('p.small.muted', `${pct(c.damage * 100)} de la cargaison perdue ou avariée : elle se vend d'autant moins.`) : null,
+    c.damage > 0.005 ? h('p.small.muted', `${pct(c.damage * 100)} de la cargaison est perdue ou avariée : elle se vendra d'autant moins.`) : null,
     q.loan ? h('p.small.muted', `Prêt de ${portName(q.loan.lender)} remboursé sur la vente : ${money(q.loan.interest + q.loan.fee)} d'intérêts et de frais.`) : null,
     h('div.pay-total', { style: { animation: 'pay-in .35s ease-out both', ...at(lines.length) } }, [h('span', 'Résultat'), h('span', { class: q.profit >= 0 ? 'pos' : 'neg' }, money(q.profit, true))]),
     h('p.receipt-why', { style: { animation: 'pay-in .35s ease-out both', ...at(lines.length + 1) } }, whyLine(v, here)),
