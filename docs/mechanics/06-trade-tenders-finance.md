@@ -74,8 +74,9 @@ aid), each open about twice as long, so the column holds as many cards as before
   natural spread — the CLAUDE.md lesson about machines/manufactures).
 - Qty = lot × U(0.8, 2.0), clamp 3 000–150 000 t; duration 42–70 days (24–42 before 2026-12-01). Always in the news; the card, its sound
   (`opportunity`: tenders, lots, auction and prospecting leads share one sound, not the bell; `sons/opportunite.mp3`,
-  a sheet of paper sliding onto the desk, 0.5 s and very light (-24 LUFS, owner's pick 2026-12-01: the cello made a
-  mish-mash with the bells and horns), made by `tools/sounds/office.py`; the bell if that file is missing) and rivals' commitment toasts only reach a company with a ship that can carry the good into that port
+  the rising cymbal and first hit of a news jingle, 2.3 s, -21 LUFS like the trust sounds (owner's pick 2026-12-02,
+  his Pixabay file « news music information epic 30 seconds » by Sonican; it replaced the paper slide of 2026-12-01,
+  which had replaced a cello that made a mish-mash with the bells and horns); the bell if that file is missing) and rivals' commitment toasts only reach a company with a ship that can carry the good into that port
   (`tenderServable`, `ui/opps.js`).
 - **Public date** (`t.pub`, tender insider perk in [03](03-home-ports.md)): the news and the card come at
   `t0 + max(HOME.tenderDays)`; a tender insider sees it `tenderLead` days earlier (`tenderSeen`, `tenderAt(…, company)`).

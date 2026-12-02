@@ -20,10 +20,11 @@ vertu-plus.mp3 / vertu-moins.mp3  la vertu monte / baisse (« harp transition mu
             freesound_community, Pixabay : utilisation libre, coupé en deux), fourni par l'auteur du jeu
 pieces-or.mp3  une affaire en or paraît pour la première fois sur la fiche d'un navire (1,6 s tirées de
             « slot machine win coins », marcoconsoli, Pixabay : utilisation libre), fourni par l'auteur du jeu
-opportunite.mp3  une opportunité du monde paraît : appel d'offres, lot soldé, enchère, piste de prospection
-            (une feuille poussée sur le bureau qui ralentit et s'arrête, 0,5 s, très discrète : -24 LUFS).
-            Calculé par tools/sounds/office.py (python3 tools/sounds/office.py opportunite), aucun
-            échantillon extérieur
+opportunite.mp3  une opportunité du monde paraît : appel d'offres, lot soldé, enchère, piste de prospection.
+            La cymbale qui monte et le premier coup d'un jingle d'info (2,3 s : 1,25 s tirées du début de
+            « news music information epic 30 seconds », Sonican, Pixabay : utilisation libre, fourni par
+            l'auteur du jeu). Le coup s'éteint en fondu avec un court écho ajouté, coupé juste avant la note
+            suivante. Volume calé sur les sons de la confiance (-21 LUFS, joué au gain 0,7)
 scene-office.mp3  nouveau niveau du bureau, l'ascenseur (4,3 s montées à partir de « freight elevator », Pixabay :
             utilisation libre), fourni par l'auteur du jeu. Montage : le claquement de mise en route à 0,45 s
             (la cabine part à 0,6 s), le moteur qui tourne puis s'arrête vers 2,1 s, le choc d'arrêt à 2,4 s

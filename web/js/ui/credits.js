@@ -26,6 +26,7 @@ const SECTIONS = [
     ['Aigle', '« eagle », u_jfkxueyart'],
     ['Corbeau', '« crow », freesound_community'],
     ['Harpe', '« harp transition music cue », freesound_community'],
+    ['Jingle des opportunités', '« news music information epic 30 seconds », Sonican'],
     ['Monte-charge', '« freight elevator »'],
     ['Tableau des départs', '« split flap display »'],
     ['Musique de la liste noire', '« dark mystery intro »'],
