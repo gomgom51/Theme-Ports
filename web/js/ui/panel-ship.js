@@ -10,7 +10,7 @@ import { GOODS, HOLDS, USEFUL_GOODS, OIL_GOODS, isCleanGood } from '../data/good
 import * as eco from '../sim/economy.js';
 import * as act from '../sim/actions.js';
 import { shipById, contractById, portName, creditLimit, interestRate, loanOwedAt } from '../sim/core.js';
-import { quoteSellNow, priceSwing, tenderRoom, tenderSeen, lenderTerms, FINANCE, financedShare, loanRoom, lotAt, lotRoom, buyableStock, DUBIOUS, dubiousAt, dubiousStory, dubiousRisk } from '../sim/trade.js';
+import { quoteSellNow, priceSwing, tradeVerdict, cargoUnitNow, tenderRoom, tenderSeen, lenderTerms, FINANCE, financedShare, loanRoom, lotAt, lotRoom, buyableStock, DUBIOUS, dubiousAt, dubiousStory, dubiousRisk } from '../sim/trade.js';
 import { weatherAt } from '../sim/events.js';
 import { pointAlong } from '../sim/routing.js';
 import { CANAL_NAMES } from '../sim/context.js';
@@ -79,6 +79,7 @@ import { ordersRow, ordersTab, lineTick, lineWanted, startLine, takeBackFlow } f
 import { shipDwt, underWarranty, techKnots, techBurn, isElectric, tankOf, canCharge, rangeDays } from '../sim/tech.js';
 import { TECH_START, ELECTRIC } from '../data/tech.js';
 import { longPress } from './tooltip.js';
+import { saleReceipt, saleReceiptOn } from './salereceipt.js';
 
 const STATUS_ICON = { sea: '🌊', port: '⚓', laidup: '💤' };
 
@@ -468,6 +469,13 @@ function tradeTab(app, ship) {
       ]),
       h('div.card-side', [q.possible && dub?.sellable !== false ? h(`button.btn.small.${q.profit >= 0 ? 'primary' : 'danger'}`, { onclick: async () => {
         if (!(await embargoOk(app, ship, here, q.net))) return;
+        // Bilan du négoce (ui/salereceipt.js) : la fenêtre remplace la confirmation de vente à perte, et la caisse
+        // sonne avec « Vendre » dans la fenêtre. Papiers réécrits face à la douane : la fenêtre de la douane d'abord.
+        const verdict = dub?.risk > 0 || !saleReceiptOn() ? null : tradeVerdict(state, ship, q);
+        if (verdict) {
+          if (await saleReceipt(app, ship, q, verdict)) app.act(() => act.sellCargo(state, ctx, ship.id), { sound: 'cash' });
+          return;
+        }
         if (q.profit < 0 && !(await confirmBox('Vendre à perte ?', `Vous perdrez ${money(-q.profit)} sur cette cargaison.`, 'Vendre'))) return;
         if (dub?.risk > 0) return sellDubiousFlow(app, ship, q);
         app.act(() => act.sellCargo(state, ctx, ship.id), { sound: 'cash' });
@@ -1415,7 +1423,8 @@ function voyageTab(app, ship) {
     box.append(h('p', { class: late ? 'neg' : 'pos' }, late
       ? `${qty} de ${good} à livrer avant le ${by} : retard probable (pénalité de 3 % par jour).`
       : `${qty} de ${good} à livrer avant le ${by}.`));
-  } else if (ship.cargo) {
+  } else if (ship.cargo?.aim) box.append(tradeAtSea(state, ship));
+  else if (ship.cargo) {
     box.append(h('p', `${tonnes(ship.cargo.qty)} de ${GOODS[ship.cargo.good].name.toLowerCase()} à vendre à l'arrivée.`));
   } else box.append(h('p.muted', 'Voyage à vide.'));
   if (v.waitCanal) box.append(h('p.warn-text', `Le ${CANAL_NAMES[v.waitCanal]} est fermé : le navire attend sa réouverture.`));
@@ -1435,6 +1444,24 @@ function voyageTab(app, ship) {
   box.append(h('div.speed-row', [speedOut, slider]));
   box.append(fuelOut);
   return box;
+}
+
+// Négoce en mer : prix d'achat, cours visé au départ (gardé sur la cargaison, sim/trade.js aimCargo) et cours du port
+// visé aujourd'hui, avec ce qu'il a fait depuis le départ. Le passé seulement : la tendance à venir reste aux vieux
+// briscards (trendTag). Le bilan se fait à la vente (ui/salereceipt.js).
+function tradeAtSea(state, ship) {
+  const c = ship.cargo, G = GOODS[c.good], aim = c.aim;
+  const now = cargoUnitNow(state, ship, aim.port), r = now / aim.unit - 1;
+  const move = Math.abs(r) < 0.005 ? h('span.muted', 'stable depuis le départ')
+    : h('span', { class: r > 0 ? 'pos' : 'neg' }, [`${r > 0 ? '▲ +' : '▼ −'}${pct(Math.abs(r) * 100)}`, ' ', h('span.muted', 'depuis le départ')]);
+  return h('div.card.highlight', [h('div.card-main', [
+    h('div.card-title', [h('span.good-icon', G.icon), `${G.name} — ${tonnes(c.qty)} à vendre à l'arrivée`]),
+    h('div.ship-stats.sale-compare', [
+      stat('Acheté', `${money(c.cost / c.qty)}/t`, h('div.stat-sub', portName(c.boughtAt))),
+      stat('Visé au départ', `${money(aim.unit)}/t`, h('div.stat-sub', portName(aim.port))),
+      stat(`${portName(aim.port)} aujourd'hui`, `${money(now)}/t`, h('div.stat-sub', move)),
+    ]),
+  ])]);
 }
 
 // ---------- Journal ----------

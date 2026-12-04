@@ -14,7 +14,7 @@ import { bannedUntil, hullBanned, hullBanUntil } from './pollution.js';
 import { taintShip, isEmbargoed } from './shady.js';
 import { burnMod } from './equipment.js';
 import { clientRefusal, imageFactor } from './clients.js';
-import { lenderTerms, openLoan, settleLoan, tenderShare, deliverTender, commitOnDeparture, FINANCE, financedShare, lotShare, takeLot, lotById, commitLot, buyableStock, DUBIOUS, dubiousById, dubiousRisk, dubiousSellable } from './trade.js';
+import { lenderTerms, openLoan, settleLoan, tenderShare, deliverTender, commitOnDeparture, FINANCE, financedShare, lotShare, takeLot, lotById, commitLot, buyableStock, DUBIOUS, dubiousById, dubiousRisk, dubiousSellable, aimCargo, tradeVerdict, VERDICT } from './trade.js';
 import { skillHandling, skillWear, rank, MAX_RANK } from './crew.js';
 import { speedMod, genNow, genPriceK, optsShare, optsDays, iceOptPrice, shipDwt, shipDraft, isElectric, tankOf, rangeDays, optionOpen } from './tech.js';
 import { BUILD_OPTIONS } from '../data/tech.js';
@@ -267,6 +267,7 @@ function launch(state, ctx, ship, plan) {
   if (ship.cargo || ship.dark) st.nmL += p.nm; else st.nmB += p.nm;
   commitOnDeparture(state, ship, plan.to, p.eta); // appel d'offres à destination : l'engagement s'annonce
   commitLot(state, ship, plan.to, p.eta); // lot soldé à destination, choisi au départ : idem
+  if (company.human) aimCargo(state, ship, plan.to, (p.eta - state.t) / HOURS_PER_DAY); // négoce : le cours visé, pour le bilan à la vente
   // Pétrole : l'image d'un transporteur de pétrole se paie au départ, une fois par cargaison.
   if (ship.cargo && OIL_GOODS.includes(ship.cargo.good) && !ship.cargo.oilShame) {
     ship.cargo.oilShame = true;
@@ -472,7 +473,7 @@ export function buyCargo(state, ctx, shipId, good, qty, finance = null) {
   // Premier choix (port d'attache) : marchandise phare achetée chez soi, revendue plus cher ; une cale mêlée ne l'est plus.
   const gb = gradeBonus(company, ship.port, good);
   const grade = gb && (!onboard || ship.cargo.grade) ? gb : null;
-  ship.cargo = { good, qty: onboard + qty, hold, cost: (ship.cargo?.cost || 0) + q.total, boughtAt: ship.port, loan: ship.cargo?.loan || null, dubious: ship.cargo?.dubious || null, grade, passed: [] }; // passed : ports où l'IA ou le capitaine ne l'a pas vendue (ai.bestOutlet)
+  ship.cargo = { good, qty: onboard + qty, hold, cost: (ship.cargo?.cost || 0) + q.total, boughtAt: ship.port, loan: ship.cargo?.loan || null, dubious: ship.cargo?.dubious || null, grade, passed: [], aim: null }; // passed : ports où l'IA ou le capitaine ne l'a pas vendue (ai.bestOutlet)
   if (terms) {
     ship.cargo.loan = openLoan(state, company, ship, terms, q.total);
     if (isEmbargoed(terms.port)) taintShip(state, ship, terms.port, ship.cargo.loan.amount); // argent d'un pays sous embargo
@@ -559,9 +560,11 @@ export function sellCargo(state, ctx, shipId, checked = false) {
   // Reprise au port de chargement : ni bon point du prêteur, ni voyage, ni haut fait (sinon on les gagnerait
   // à quai, en achetant et revendant sur place).
   settleLoan(state, company, ship, ship.port, !q.buyBack); // remboursement du prêt sur la cargaison
+  const verdict = tradeVerdict(state, ship, q); // bilan : prix obtenu face au cours visé au départ
   const tr = q.buyBack ? null : lastTrip(state, ship);
   if (tr && tr.rev == null && tr.to === ship.port) {
     tr.rev = Math.round(q.net - (ship.cargo.cost || 0)); // marge du négoce
+    if (verdict?.step) tr.verdict = verdict.step;
     if (!isEmbargoed(ship.port) && !isEmbargoed(ship.cargo.boughtAt)) onVoyageProfit(company, tr.rev - (tr.cost || 0));
   }
   taintShip(state, ship, ship.port, q.net);
@@ -569,11 +572,13 @@ export function sellCargo(state, ctx, shipId, checked = false) {
   const what = GOODS[ship.cargo.good].name.toLowerCase();
   shipLog(state, ship, q.buyBack
     ? `Reprise au port de chargement de ${portName(ship.port)} : ${num(ship.cargo.qty)} t de ${what}, perte de ${money(Math.max(0, -q.profit))}`
-    : `Vente de ${num(ship.cargo.qty)} t de ${what} à ${portName(ship.port)} : ${q.profit >= 0 ? 'bénéfice' : 'perte'} de ${money(Math.abs(q.profit))}`);
+    : verdict?.step
+      ? `Vente de ${num(ship.cargo.qty)} t de ${what} à ${portName(ship.port)} : ${q.profit >= 0 ? 'bénéfice' : 'perte'} de ${money(Math.abs(q.profit))} (${VERDICT.names[verdict.step - 1].toLowerCase()})`
+      : `Vente de ${num(ship.cargo.qty)} t de ${what} à ${portName(ship.port)} : ${q.profit >= 0 ? 'bénéfice' : 'perte'} de ${money(Math.abs(q.profit))}`);
   const hours = eco.handlingHours(ship.port, ship.cargo.hold, ship.cargo.qty, ship.type);
   ship.cargo = null;
   startBusy(state, ship, 'déchargement', hours);
-  return { ok: true, ...q };
+  return { ok: true, ...q, verdict };
 }
 
 // Lot louche (trade.js) : acheté comptant, cale vide, tel quel (papers false : ne se revend que dans un port
@@ -596,7 +601,7 @@ export function buyDubious(state, ctx, shipId, lotId, papers) {
   if (total > company.cash) return fail(`Il faut ${money(total)} en liquide pour ce lot.`);
   book(state, company, -total, 'achats', ship);
   lot.left -= qty;
-  ship.cargo = { good: lot.good, qty, hold, cost: total, boughtAt: ship.port, loan: null, dubious: papers ? 'papers' : 'raw', passed: [] };
+  ship.cargo = { good: lot.good, qty, hold, cost: total, boughtAt: ship.port, loan: null, dubious: papers ? 'papers' : 'raw', passed: [], aim: null };
   taintShip(state, ship, ship.port, total);
   startBusy(state, ship, 'chargement', eco.handlingHours(ship.port, hold, qty, ship.type));
   shipLog(state, ship, `Achat discret de ${num(qty)} t de ${GOODS[lot.good].name.toLowerCase()} à ${portName(ship.port)} (${money(total)}, ${papers ? 'papiers réécrits' : 'sans papiers'})`);

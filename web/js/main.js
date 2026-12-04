@@ -54,6 +54,7 @@ import { initBossKey } from './ui/boss.js';
 import { initScale, localRect } from './ui/scale.js';
 import { gameMenu } from './ui/gamemenu.js';
 import { KEYS, read, write } from './ui/storage.js';
+import { parcelPay, parcelPayOn } from './ui/parcelpay.js';
 
 const HOURS_PER_SECOND = [0, 3, 8, 24];
 // Vitesse par défaut, choisie par le joueur (double-clic sur ▶, ▶▶ ou ▶▶▶) et gardée sur l'appareil : c'est à elle que
@@ -938,6 +939,17 @@ function handleNotes(notes) {
       continue;
     }
     if (n.kind === 'paid') {
+      // Colis caché ou cargaison noire livrés : la scène, puis le papier sans reçu ou l'enveloppe (ui/parcelpay.js),
+      // dont le bouton joue la caisse ; ☰ → Scènes « Paie discrète : message » garde le message d'avant.
+      if (n.parcel && parcelPayOn()) {
+        const cid = n.company;
+        popup(async () => {
+          if (cid !== app.ui.activeCompany) switchCompany(cid);
+          if (scenes) await showScene(app, 'paid', sceneOpts(n));
+          await parcelPay(app, n);
+        });
+        continue;
+      }
       app.audio.play('cash');
       toast(n.text, { kind: 'money', timeout: 7000 });
       if (scenes && n.parcel) playScene('paid', sceneOpts(n));
