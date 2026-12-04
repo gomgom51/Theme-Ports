@@ -37,6 +37,11 @@ biggest rival, ranking at the end. History kept weekly (`recordHistory`).
   Below −limit → the bank seizes and sells the cheapest ship at 75 % of value (trust −6, −10 more
   if it carried a contract; stain). No ship left → **bankruptcy** (company eliminated; a rival that
   attacked it in the last year is credited as "fossoyeur").
+  The warning plays the office scene `banker` (red with anger, pounding the desk). The seizure note
+  (`kind: 'bank'`, with `shipId`) plays scene `seizure` (`ui/scenes.js`): close-up of the same banker on the quay
+  snapping the ship's file shut in front of its hull, then the real ship, turned the broker's neutral grey, sails off
+  without you while the crew stays on the quay with their kit bags. No chain, padlock or stamp: those mean a
+  detention or a confiscation, where the ship stays yours.
 - Cargo loans unpaid at 60 days or on a lost ship turn into debt.
 
 ## Taxes

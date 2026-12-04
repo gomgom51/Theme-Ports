@@ -307,6 +307,68 @@ function gangClose(g, t, o) {
   // La fumée de la cigarette.
   for (let i = 0; i < 4; i++) { const k = (t * 0.5 + i / 4) % 1; R(g, 61 - k * 6 + Math.sin(k * 6 + i) * 2, 69 - k * 18, 1, 1, `rgba(200,205,215,${0.5 * (1 - k)})`); }
 }
+// ---------- La banque saisit un navire ----------
+const SEIZE_CUT = 2.6; // passage du gros plan au plan large
+const BANK_SUIT = '#1e2a3a', BANK_TIE = '#b8322a';
+// Gros plan (× 2) : la coque aux couleurs de la compagnie en fond, le banquier de face, le dossier du navire.
+function seizureClose(g, t, o) {
+  g.drawImage(bands('sky-overcast', ['#8f9ba4', '#a3aeb6', '#b6c0c7', '#c6cfd5'], 50), 0, 0);
+  R(g, 0, 18, W, 58, '#2f3a44'); R(g, 0, 18, W, 2, '#4a5866'); // la coque, de près
+  for (let x = 8; x < W; x += 26) R(g, x, 22, 1, 50, '#28323b');
+  R(g, 0, 58, W, 4, o.color || '#c0392b'); R(g, 0, 62, W, 10, '#2a1d1d');
+  for (const x of [30, 118, 170]) R(g, x, 30, 1, 12 + (x % 5), '#6a4a30');
+  R(g, 0, 76, W, H - 76, '#5b6068'); R(g, 0, 76, W, 1, '#8a9099');
+  g.save(); g.scale(2, 2);
+  const sk = '#e8b98f', cx = 50;
+  R(g, cx - 12, 32, 24, 14, BANK_SUIT); R(g, cx - 10, 31, 20, 1, BANK_SUIT); R(g, cx - 3, 31, 6, 3, '#f4f4f4'); // costume, chemise
+  R(g, cx - 1, 32, 2, 10, BANK_TIE); R(g, cx - 2, 31, 4, 1, BANK_TIE);
+  line(g, cx - 4, 32, cx - 1, 39, '#2c3c52'); line(g, cx + 3, 32, cx, 39, '#2c3c52');
+  R(g, cx - 5, 18, 10, 12, sk); R(g, cx - 6, 22, 1, 3, sk); R(g, cx + 5, 22, 1, 3, sk); // la tête
+  R(g, cx - 5, 18, 2, 4, '#9a9a9a'); R(g, cx + 3, 18, 2, 4, '#9a9a9a'); R(g, cx - 3, 17, 6, 1, '#9a9a9a'); // tempes grises
+  R(g, cx - 4, 22, 3, 2, '#f4f4f4'); R(g, cx + 1, 22, 3, 2, '#f4f4f4'); R(g, cx - 3, 22, 1, 1, '#111'); R(g, cx + 2, 22, 1, 1, '#111'); // lunettes
+  R(g, cx - 1, 22, 2, 1, '#2a2a2a'); R(g, cx - 4, 21, 3, 1, '#2a2a2a'); R(g, cx + 1, 21, 3, 1, '#2a2a2a'); // monture, sourcils froncés
+  R(g, cx - 3, 26, 6, 1, '#9a9a9a'); R(g, cx - 2, 27, 4, 1, '#7a2a20'); // moustache, bouche pincée
+  // Le dossier du navire (blanc à bande marine, comme sur son bureau) : ouvert, puis refermé d'un coup sec.
+  const shut = t > 1.3, jolt = t > 1.3 && t < 1.42 ? 1 : 0;
+  R(g, cx + 8, 36, 5, 8, BANK_SUIT); R(g, cx + 9, 43 + jolt, 4, 2, sk); // le bras
+  if (shut) { R(g, cx + 6, 37 + jolt, 12, 8, '#f4f1e6'); R(g, cx + 6, 40 + jolt, 12, 2, '#2c4a6b'); }
+  else { R(g, cx + 2, 35, 10, 8, '#f4f1e6'); R(g, cx + 12, 35, 10, 8, '#e8e4d8'); R(g, cx + 3, 37, 7, 1, '#9a9a9a'); R(g, cx + 3, 39, 6, 1, '#9a9a9a'); R(g, cx + 13, 37, 7, 1, '#9a9a9a'); R(g, cx + 14, 40, 3, 2, '#2c4a6b'); }
+  R(g, cx - 13, 36, 4, 8, BANK_SUIT); R(g, cx - 13, 43, 3, 2, sk);
+  g.restore();
+}
+// Un marin qui quitte le bord, sac de marin sur l'épaule (ou posé à ses pieds si down).
+function sailorBag(g, x, y, body, hat, { step = 0, down = false } = {}) {
+  person(g, x, y, body, { hat, step });
+  if (down) { R(g, x + 3, y + 4, 3, 3, '#c8b98a'); R(g, x + 3, y + 4, 3, 1, '#a89868'); }
+  else { R(g, x - 2, y + 1, 3, 3, '#c8b98a'); R(g, x - 2, y + 1, 3, 1, '#a89868'); }
+}
+const SEIZE_CREW = [['#ff8c1a', '#ffffff'], ['#2b4d6e', '#b8322a'], ['#1d2f55', '#f4f4f4']];
+// Le navire passé au gris neutre des annonces du courtier : même dessin, couleurs éteintes (les couleurs de la
+// compagnie ne tiennent pas qu'au liston, alors on désature tout le navire).
+const greyCv = document.createElement('canvas'); greyCv.width = W; greyCv.height = H;
+function drawGrey(g, sh, bx, wy) {
+  const c = greyCv.getContext('2d');
+  c.clearRect(0, 0, W, H); sh.draw(c, bx, wy);
+  const img = c.getImageData(0, 0, W, H), d = img.data;
+  for (let i = 0; i < d.length; i += 4) if (d[i + 3]) { const v = Math.round((d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) * 0.8 + 34); d[i] = d[i + 1] = v; d[i + 2] = Math.min(255, v + 6); }
+  c.putImageData(img, 0, 0);
+  g.drawImage(greyCv, 0, 0);
+}
+// Plan large : le navire, déjà gris, s'éloigne sans vous ; l'équipage reste sur le quai, sacs posés, le banquier repart.
+function seizureSail(g, t, o) {
+  const wy = 81, grey = sceneShip(o, 'box', { name: '' }), bx0 = bowAt(grey, 92, 140);
+  const go = ease(clamp01((t - 0.3) / 4.4)), bx = Math.round(bx0 + go * (W + 30 - bx0 + grey.len));
+  if (bx - grey.len < W) { drawGrey(g, grey, bx, wy); if (go > 0 && go < 1) wake(g, bx - grey.len, wy + 1, -1, t, 10); }
+  quay(g, 84);
+  R(g, 46, 84, 5, 4, '#3c434c'); R(g, 112, 84, 5, 4, '#3c434c'); // bittes d'amarrage, désormais vides
+  g.save(); g.scale(2, 2);
+  SEIZE_CREW.forEach(([b, h], i) => sailorBag(g, 12 + i * 9, 40, b, h, { down: true }));
+  // Le banquier, dossier sous le bras, s'en va vers la droite.
+  const k = clamp01((t - 1.2) / 3.6), x = 52 + k * 60, st = k > 0 && k < 1 ? Math.floor(t * 5) % 2 : 0;
+  person(g, x, 40, BANK_SUIT, { hat: '#9a9a9a', legs: BANK_SUIT, step: st }); R(g, x + 1, 42, 1, 2, BANK_TIE); R(g, x - 2, 43, 2, 2, '#f4f1e6');
+  g.restore();
+  if (go >= 1) gulls(g, t - 4.7, 2, [150, 30], -1);
+}
 // Bulle de pensée du capitaine (24 × 18, pointe vers sa tête en bas à gauche) : un petit colis et un « ? » ; p : apparition.
 function parcelBubble(g, x, y, p) {
   if (p < 1) { R(g, x + 6, y + 14, 3, 3, '#f4f1e6'); return; }
@@ -685,6 +747,26 @@ export const SCENES = {
       vignette(g, 'rgba(10,14,30,A)', 0.3);
     },
   },
+  // La banque saisit un navire (découvert trop important). Gros plan : le banquier du bureau (tempes grises, lunettes,
+  // moustache, cravate rouge) devant la coque du vrai navire, le dossier du navire en main, qu'il referme d'un coup sec.
+  // Puis plan large : le navire, passé au gris neutre des annonces du courtier, s'éloigne sans vous ; l'équipage reste
+  // sur le quai avec ses sacs, le banquier repart. Pas de chaîne, de cadenas ni de tampon : ce sont les signes d'une
+  // détention ou d'une confiscation, où le navire reste à vous.
+  seizure: {
+    title: 'La banque saisit un navire', mood: 'bad', loop: [7.4, 9.8],
+    draw(g, t, o) {
+      if (t < SEIZE_CUT) seizureClose(g, t, o);
+      else {
+        g.drawImage(bands('sky-overcast', ['#8f9ba4', '#a3aeb6', '#b6c0c7', '#c6cfd5'], 50), 0, 0);
+        for (let i = 0; i < 3; i++) { const x = ((t * 3 + i * 74) % (W + 60)) - 40; R(g, x, 8 + i * 8, 36, 5, '#d4dbe0'); R(g, x + 7, 5 + i * 8, 20, 3, '#d4dbe0'); }
+        sea(g, t, { cols: ['#4f6670', '#465c66', '#3d525c', '#344852'], crest: '#9db3bb' }, 50, 50, 84);
+        seizureSail(g, t - SEIZE_CUT, o);
+      }
+      const v = t < SEIZE_CUT ? clamp01((t - SEIZE_CUT + 0.2) / 0.2) : clamp01((SEIZE_CUT + 0.25 - t) / 0.25);
+      if (v > 0) { const hh = Math.round(ease(v) * H / 2); R(g, 0, 0, W, hh, '#1d2228'); R(g, 0, H - hh, W, hh, '#1d2228'); }
+      vignette(g, 'rgba(30,40,50,A)', 0.22);
+    },
+  },
   // Détention : inspecteur au quai, navire enchaîné, panneau d'interdiction.
   detention: {
     title: 'Navire retenu par les inspecteurs', mood: 'bad', loop: [0, 4],
@@ -786,7 +868,6 @@ export const SCENES = {
     },
   },
   // Le banquier : rouge de colère, il tape du poing ; le compte plonge au tableau.
-  // Variante « seize » : il abat son tampon sur le dossier du navire saisi.
   // Scandale : un coup bas éventé. La une d'un journal tournoie comme au cinéma, s'arrête, et les
   // flashes des photographes crépitent. Le texte sous la scène nomme la compagnie et le prix payé.
   scandal: {
@@ -812,8 +893,7 @@ export const SCENES = {
   banker: {
     title: 'Votre banquier s\'impatiente', mood: 'bad', loop: [2.4, 4.8],
     draw(g, t, o) {
-      const seize = o.variant === 'seize';
-      const ph = (t % 0.8) / 0.8, pounding = !seize && t > 1, hit = pounding && ph < 0.15;
+      const ph = (t % 0.8) / 0.8, pounding = t > 1, hit = pounding && ph < 0.15;
       g.drawImage(bands('office', ['#d8ccb0', '#cfc2a4', '#c6b898'], 76), 0, 0);
       R(g, 0, 56, W, 20, '#7a5232'); R(g, 0, 56, W, 2, '#8e6440');
       for (let x = 8; x < W; x += 32) R(g, x, 60, 24, 12, '#6e4a2c');
@@ -841,7 +921,7 @@ export const SCENES = {
       R(g, 49, 18, 2, 1, '#2a2a2a');
       R(g, 49, 20, 2, 1, `rgba(120,40,30,${0.25 + anger * 0.3})`);
       R(g, 47, 21, 6, 1, '#9a9a9a');
-      const shout = !seize && t > 0.8 && ph > 0.1 && ph < 0.6;
+      const shout = t > 0.8 && ph > 0.1 && ph < 0.6;
       if (shout) { R(g, 48, 22, 4, 2, '#5a1010'); R(g, 48, 22, 4, 1, '#f4f4f4'); } else R(g, 48, 22, 4, 1, '#7a2a20');
       if (anger > 0.6) for (let k = 0; k < 6; k++) { // la vapeur lui sort des oreilles
         const q = (t * 1.25 + k / 6) % 1, side = k % 2 ? 1 : -1;
@@ -854,20 +934,11 @@ export const SCENES = {
       R(g, 70 + (ring ? 0.5 : -0.5), 35, 9, 3, '#2a2a2a'); R(g, 71, 34, 2, 1, '#2a2a2a'); R(g, 76, 34, 2, 1, '#2a2a2a');
       if (ring) { R(g, 68, 32, 1, 2, '#2a2a2a'); R(g, 81, 32, 1, 2, '#2a2a2a'); }
       R(g, 44, 36, 12, 2, '#c9a24a');
-      // Les bras : l'un sur le bureau, l'autre qui tape du poing (ou qui tamponne).
+      // Les bras : l'un sur le bureau, l'autre qui tape du poing.
       R(g, 35, 31, 5, 7, '#1e2a3a'); R(g, 32, 36, 4, 2, skin);
-      if (seize) {
-        const sp = clamp01((t - 1.2) / 0.8), down = sp > 0.85;
-        R(g, 40, 39, 20, 12, '#f4f1e6'); R(g, 43, 44, 14, 2, '#2c4a6b'); R(g, 46, 42, 4, 2, '#f2efe6'); // le dossier du navire
-        const fy = down ? 33 : 24 + Math.sin(sp * PI) * -3;
-        R(g, 60, Math.min(30, fy), 5, Math.abs(fy - 30) + 4, '#1e2a3a'); R(g, 56, fy + 3, 6, 3, skin);
-        R(g, 56, fy + 6, 6, 2, '#5a3a22'); R(g, 55, fy + 8, 8, 1, '#b8322a');
-      } else {
-        const fy = !pounding ? 33 : hit ? 33 : 25 - Math.sin(ph * PI) * 2;
-        R(g, 60, Math.min(30, fy), 5, Math.abs(fy - 30) + 4, '#1e2a3a'); R(g, 61, fy + 3, 5, 3, skin);
-      }
+      const fy = !pounding ? 33 : hit ? 33 : 25 - Math.sin(ph * PI) * 2;
+      R(g, 60, Math.min(30, fy), 5, Math.abs(fy - 30) + 4, '#1e2a3a'); R(g, 61, fy + 3, 5, 3, skin);
       g.restore();
-      if (seize) seal(g, 100, 90, clamp01((t - 2.05) / 0.6));
       vignette(g, 'rgba(120,20,10,A)', 0.2 + 0.1 * clamp01((t - 0.3) / 1.8));
     },
   },
