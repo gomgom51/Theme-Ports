@@ -76,6 +76,13 @@ home are never traced (`papers.home`), half price in the big version (`mafiaPape
     gangs' trust +1 at the origin port if it is a dark port, possible aftermath news (70 % if not "nothing").
   - Late → parcel thrown overboard, no pay.
 - Patrols at sea (see [09](09-sea-risks.md)). Jettison is always possible (clears a tip-off).
+- **Cash in hand, no receipt** (owner's pick 2026-12-03, `ui/parcelpay.js`, display only: the money is booked at
+  delivery as before). A delivered parcel opens, after the "paid" scene, a greasy scrap of paper instead of the
+  contract receipt: « ~~Reçu~~ Pas de reçu », a crossed-out cover story (the contents stay unknown), the agreed sum,
+  a scribbled signature and a thumbprint where the seal would be. One button, « Empocher, brûler le papier »: the
+  cash sound, and the paper burns away. A delivered dark job opens a kraft envelope « pour le capitaine » in the dark
+  Mafia window (wax drop with no crest, « Empocher l'enveloppe »). No infamy, no group name shown. ☰ → Scènes
+  → « Paie discrète : en main propre / message » goes back to the old money message (`KEYS.parcelPay`).
 
 ## Gangs and dark jobs (`dark.js`)
 
@@ -136,8 +143,8 @@ tricks, a different thing.
   target's file to the buyer (nobody could see it before buying).
 - Warning at `BLACKLIST.warn` 60. At 80 (secret file included, which then goes public) → **blacklisted forever**: ships cannot enter enforcing
   ports (planning and contracts refuse), bank = shadow bank (credit ×0.5, rate +15 points), but in
-  shady ports shippers ignore reputation (the shadow network). Can only buy other blacklisted
-  companies; clean buyers can only buy it to dismantle it at 2× net worth (`TAKEOVER.dismantleK`).
+  shady ports shippers ignore reputation (the shadow network). Out of the takeover game, both ways: nobody can buy
+  it, it buys nobody, and clean companies no longer count it for "Sole master on board" ([14](14-rivalry-takeovers.md)).
   The player sees it in the departure-board scene (`blacklist`, `ui/scenes-office.js`): the office flips tile by tile
   into its blacklisted version, the notice and **Compris** under it (the plain notice window with scenes off).
 - Shadow-fleet victory: see [15](15-victories-honours.md).

@@ -1,7 +1,7 @@
 // Panneaux : flotte, port, courtier, bureau, marchés, journal, aide.
 import { homeBonusBox } from './homebonus.js';
-import { HOME, homeKind, embargoedPort, setLender } from '../sim/home.js';
-import { SHADOW_LENDER, firstSurveyDue } from '../sim/core.js';
+import { HOME, homeKind, embargoedPort, setLender, electricLead } from '../sim/home.js';
+import { SHADOW_LENDER, BANK, firstSurveyDue } from '../sim/core.js';
 import { BLACKLIST } from '../sim/shadow.js';
 import { surveyEstimate, refitDue } from '../sim/survey.js';
 import { tr } from '../i18n.js';
@@ -182,8 +182,9 @@ export function portPanel(app, id) {
   if (under) body.append(under);
   const ban = app.company()?.bans?.[P.flag];
   if (ban > state.t) body.append(h('p.warn-text', `⛔ ${F.name} interdit ses ports à votre compagnie jusqu'au ${date(ban, true)} (pollution).`));
-  if (P.fragile) body.append(h('p.hint', { title: `Côte fragile (${P.fragile}) : une marée noire à l'approche coûte ${FRAGILE.virtue} points de vertu et un nettoyage bien plus cher, et la ville ferme son port ${Math.round(FRAGILE.banDays / 30.4)} mois aux pétroliers sans coque renforcée.` }, `Côte fragile : marée noire = vertu −${FRAGILE.virtue}, ville fermée aux pétroliers sans coque renforcée.`));
-  if (hullBanUntil(state, id) > state.t) body.append(h('p.warn-text', `🐦 Marée noire : ${P.name} refuse les pétroliers sans coque renforcée jusqu'au ${date(hullBanUntil(state, id), true)}.`));
+  if (P.fragile) body.append(h('p.hint', { title: `Côte fragile (${P.fragile}) : une marée noire à l'approche coûte ${FRAGILE.virtue} points de vertu et un nettoyage bien plus cher, et la ville ferme son port ${Math.round(FRAGILE.banDays / 30.4)} mois aux pétroliers sans coque renforcée du pollueur.` }, `Côte fragile : marée noire = vertu −${FRAGILE.virtue}, ville fermée aux pétroliers sans coque renforcée du pollueur.`));
+  const hullBan = hullBanUntil(app.company(), id);
+  if (hullBan > state.t) body.append(h('p.warn-text', `🐦 Marée noire : ${P.name} refuse vos pétroliers sans coque renforcée jusqu'au ${date(hullBan, true)}.`));
   if (isStrict(id)) body.append(h('p.hint', { title: 'Port exigeant : les navires usés (sous 55 %, 62 % après 20 ans) risquent d\'y être retenus, mis à l\'amende et réparés d\'office aux frais de l\'armateur.' }, 'Port exigeant : navires usés retenus (sous 55 %, 62 % après 20 ans).'));
   body.append(h('p', ['Terminaux : ', ...P.terminals.map((t) => h('span.tag', HOLDS[t]))]));
   if (state.strikes[id] > state.t) body.append(h('p.warn-text', `Grève des dockers jusqu'au ${date(state.strikes[id], true)}.`));
@@ -413,11 +414,14 @@ function newTab(app) {
     title: info.home ? `Chantier national : livré plus tôt, ${Math.round(HOME.yardWarranty / 365)} ans de garantie.` : null,
   }, info.home ? `🏗 ${portName(y)} · ${info.days + optsDays(opts)} j` : `${portName(y)} · ${info.days + optsDays(opts)} j`))));
   if (yards[yard].home) box.append(h('p.hint', `🏗 Chantier national : construit chez vous, ${Math.round(HOME.yardWarranty / 365)} ans de garantie au lieu d'un.`));
+  const lead = electricLead(company); // ville verte : l'électrique en avance (sim/home.js)
+  if (lead) box.append(h('p.hint', `🌿 Ville verte : vos chantiers ont ${lead} ans d'avance sur l'électrique (dès ${ELECTRIC.from - lead}, les gros navires dès ${ELECTRIC.bigFrom - lead}, batterie d'avance d'autant).`));
   box.append(buildOptionsEl(app));
   for (const [id, T] of Object.entries(SHIP_TYPES)) {
     if (T.vintage) continue; // plus construit
     // Les options que ce modèle a cette année (pas encore d'électrique pour les gros navires : dit sur la carte).
-    const o = act.buildOpts(state, id, opts), noElec = opts.includes('electrique') && !o.includes('electrique');
+    const o = act.buildOpts(state, id, opts, lead), noElec = opts.includes('electrique') && !o.includes('electrique');
+    const model = { type: id, gen, opts: o, elecAhead: o.includes('electrique') ? lead : 0 }; // le navire tel qu'il serait livré
     const { price, aid, days } = act.newBuildQuote(state, company, id, yard, o);
     const look = { typeId: id, condition: 100, age: 0, name: '', color: company.color, logo: company.logo, laden: true, seed: id, gen, buildOpts: o };
     const p = purchase(app, price, true);
@@ -427,7 +431,7 @@ function newTab(app) {
       const nameIn = p.ok ? h('input.input.order-name', { type: 'text', maxlength: 24, placeholder: 'Nom du navire (facultatif)', 'aria-label': 'Nom du navire (facultatif)', autocomplete: 'off' }) : null;
       // Les options choisies, une étiquette chacune (traduites une à une).
       const what = o.length ? h('div.order-opts', [h('span.muted.small', 'Options :'), ...o.map((x) => h('span.tag', `${BUILD_OPTIONS[x].icon} ${optionName(x)}`))]) : null;
-      const v = await inspectShip({ ...look, compare: compareSets(app, id, false), subtitle: `Neuf, génération ${gen}, aux couleurs de ${company.name} : ${money(price)} payés à la commande, livraison à ${portName(yard)} dans ${days} jours.${aid ? ` L'aide de l'État (${money(aid)}) se rembourse en partie si vous le revendez avant ${eco.NEWBUILD_AID.years} ans.` : ''}`, ship: { type: id, gen, opts: o }, extra: h('div.order-extra', [what, p.why?.cloneNode(true), nameIn]), buy: p.ok ? { label: p.dialogLabel } : null });
+      const v = await inspectShip({ ...look, compare: compareSets(app, id, false), subtitle: `Neuf, génération ${gen}, aux couleurs de ${company.name} : ${money(price)} payés à la commande, livraison à ${portName(yard)} dans ${days} jours.${aid ? ` L'aide de l'État (${money(aid)}) se rembourse en partie si vous le revendez avant ${eco.NEWBUILD_AID.years} ans.` : ''}`, ship: model, extra: h('div.order-extra', [what, p.why?.cloneNode(true), nameIn]), buy: p.ok ? { label: p.dialogLabel } : null });
       if (v === 'buy') app.act(() => act.orderNewShip(state, company.id, id, yard, nameIn?.value, { loan: p.loan, opts: o }), { sound: 'pay' });
     };
     box.append(h('div.card.with-art', { class: p.ok ? '' : 'disabled' }, [
@@ -435,8 +439,8 @@ function newTab(app) {
       h('div.card-main', [
         h('div.card-title', [T.name, h('span.tag', T.category)]),
         h('div.card-sub', T.blurb),
-        h('div.card-sub.muted', typeSpecs(T, { type: id, gen, opts: o })),
-        noElec ? h('div.card-sub.warn-text', `Pas de version électrique avant ${ELECTRIC.bigFrom} pour ce modèle.`) : null,
+        h('div.card-sub.muted', typeSpecs(T, model)),
+        noElec ? h('div.card-sub.warn-text', `Pas de version électrique avant ${ELECTRIC.bigFrom - lead} pour ce modèle.`) : null,
         p.why,
       ]),
       h('div.card-side', [
@@ -656,7 +660,7 @@ function financeTab(app) {
     stat('Plafond de crédit', money(limit)),
     stat('Taux d\'intérêt', `${num1(interestRate(c) * 100)} %/an`),
   ]));
-  box.append(h('p.hint', { title: 'La banque prête jusqu\'à 60 % de la valeur de votre flotte, plus une part selon votre confiance. Un découvert coûte 20 %/an ; trop profond, la banque saisit un navire.' }, 'Crédit : 60 % de la flotte, plus selon votre confiance · découvert à 20 %/an, saisie s\'il est trop profond.'));
+  box.append(h('p.hint', { title: `La banque prête jusqu'à 60 % de la valeur de votre flotte, plus une part selon votre confiance. Un découvert coûte 20 %/an ; trop profond, la banque tire sur votre crédit libre, puis vous laisse ${BANK.noticeDays} jours avant de saisir un navire.` }, 'Crédit : 60 % de la flotte, plus selon votre confiance · découvert à 20 %/an, saisie s\'il est trop profond.'));
   box.append(loanTerms(c));
   const lender = lenderCard(app, c);
   if (lender) box.append(lender);
@@ -967,7 +971,7 @@ export function helpPanel(app) {
       fold('aide-risques', 'Les risques', [
         p('En mer : avaries de machine, incendies, abordages, échouements, voies d\'eau, cargaisons abîmées par la tempête (cercles colorés, force en Beaufort). Un navire vieux ou usé en subit bien plus ; même un bon navire peut sombrer, mais il est alors assuré.'),
         p('Assurance (Bureau → Finances) : formule complète, coque seule ou rien ; moins de prime, moins de protection. L\'assurance ne couvre le navire et sa cargaison que s\'il quitte le port avec au moins 40 % d\'état. Les ports exigeants (Europe, Amérique du Nord, Japon, Corée, Australie, Singapour) retiennent les navires usés (sous 55 %, 62 % après 20 ans) : amende et réparations d\'office.'),
-        p('Pollution : une cargaison polluante (pétrole, produits, chimie) qui se déverse lors d\'un naufrage, d\'un échouement ou d\'un abordage coûte un nettoyage, plus cher près des côtes. L\'assurance paie si le navire était en état ; sinon tout est à vos frais. Quelques ports sont sur une côte fragile (fiche du port) : une marée noire à l\'approche y coûte cher en vertu, la ville ferme alors son port aux pétroliers sans coque renforcée, et le pays les ferme un an au pollueur dont le navire n\'était pas en état. Le départ et le contrat le disent, avec le pire cas.'),
+        p('Pollution : une cargaison polluante (pétrole, produits, chimie) qui se déverse lors d\'un naufrage, d\'un échouement ou d\'un abordage coûte un nettoyage, plus cher près des côtes. L\'assurance paie si le navire était en état ; sinon tout est à vos frais. Quelques ports sont sur une côte fragile (fiche du port) : une marée noire à l\'approche y coûte cher en vertu, la ville ferme alors son port aux pétroliers sans coque renforcée du pollueur, et le pays les ferme un an au pollueur dont le navire n\'était pas en état. Le départ et le contrat le disent, avec le pire cas.'),
         p('Commerce gris : l\'Iran et le Venezuela sont sous embargo. Leurs ports paient cher ce qui leur manque, bradent leur brut, et le fret y est mieux payé, mais un navire qui y commerce est marqué un an : en Europe, en Amérique du Nord, au Japon, en Corée et en Océanie, il risque une amende (plus lourde si votre pavillon applique lui-même les sanctions).'),
         p('Commerce noir : dans certains ports, des intermédiaires proposent des colis discrets, payés en liquide à la livraison. La douane de chaque escale peut les trouver : saisie, amende, immobilisation, sauf arrangement dans un port accommodant. Les cargos les cachent mieux que les pétroliers.'),
         p('Garde-côtes : près des côtes d\'Europe, d\'Amérique du Nord, du Japon, de Corée et d\'Océanie, et partout dans les Caraïbes, les garde-côtes contrôlent les navires suspects. Seul un colis caché à bord vous expose : filer (la vitesse et un transpondeur discret aident), puis espérer que la fouille ne trouve rien (cachettes, équipage). Ils ne se laissent pas acheter.'),

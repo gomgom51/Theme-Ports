@@ -2,7 +2,7 @@
 
 Files: `data/ships.js` (`SHIP_TYPES`, `CREW_LEVELS`, `CREW_DAY_COST`, `SHIP_NAMES`, `SURVEY`), `data/names.js` (names by language),
 `game.refreshUsedMarket/makeListing/deliverOrder`, `actions.buyUsedShip/orderNewShip/sellShip/
-layUp/reactivate/setCrew/repair/survey/renameShip`, yard surveys `sim/survey.js`, `sim/crew.js`, `sim/equipment.js`, `data/equipment.js`,
+layUp/reactivate/setCrew/repair/survey/renameShip`, yard surveys `sim/survey.js`, `sim/crew.js`, crew advice `sim/advice.js`, `sim/equipment.js`, `data/equipment.js`,
 `data/sanctions.js` (`CONCEALMENT`), technology race `data/tech.js`, `sim/tech.js`, `ui/tech.js`. Ship sheet UI:
 `ui/panel-ship.js`, radar card `ui/radar.js`, pros and cons `ui/shiproles.js`.
 
@@ -148,7 +148,8 @@ opens more ports), Classe glace (the `glace` equipment fitted at the yard at hal
 and draft check reads `shipDwt` / `shipDraft` from the ship (`fitsPort` takes the ship, or a type id for a model).
 
 **Electric ships** (`ELECTRIC`, option `electrique`: +25 %, +20 yard days; models up to 60 000 t from 2032, bigger
-ones from 2035, `optionOpen`; the card says "Pas de version électrique avant 2035" otherwise). The battery replaces
+ones from 2035, `optionOpen`; the card says "Pas de version électrique avant 2035" otherwise; a green-city home port is
+two years ahead, option and battery, `electricLead` in [03](03-home-ports.md), `ship.elecAhead`). The battery replaces
 the fuel tank but keeps its units: `ship.fuel` is charge in tonnes-equivalent, so consumption, gauges, voyages and
 running dry use the same code. Capacity `tankOf(ship)` = service burn × `rangeDays` (6 days of sea for a 2032 ship,
 +3 per later generation, at most 30 and never more than the model's tank); every tank check reads `tankOf`. Energy
@@ -302,12 +303,49 @@ auto-assigns by ship family (`aiPriority`) and never takes Vieux briscards.
 | Skill | Effect per rank |
 |---|---|
 | combat | +0.6 piracy defence (boarding and fight) |
-| entretien | wear −6 % |
-| mecanique | speed +1.5 % at the same setting |
+| entretien | wear −6 %; from rank 1, advice on repairs (below); rank 3: every repair done in `FAST_REPAIR_HOURS` 12 h (`fastRepair`, applied in `eco.repairCost`, so also to the repair part of a detention, the AI's repairs and standing orders) |
+| mecanique | speed +1.5 % at the same setting; from rank 1, advice on refuelling (below); rank 3: a tick « Plein complet automatique au départ quand c'est une bonne affaire » (`ship.fuelDeal`, off by default, `act.setFuelDeal`; `fuelDealOpen` / `fuelDealOn`) |
 | contrebande | customs detection −12 % |
 | logistique | loading/unloading −8 % |
 | negociation | penalties, reserves, withholding, renegotiation −12 % at collection; +0.05 prospecting |
 | briscard (Vieux briscards) | rank 1: the ship sheet (Contracts tab) names the best deal within reach (contract or golden deal anywhere, tender via its best source, trade from here) by profit per day; rank 2: for each city tender the ship can serve, the 3 closest ports to buy from (price, days, margin); rank 3: the trend of the sale price on arrival (▲ probably higher, ■ steady, ▼ probably lower; fixed for a tender reached in time) on every trade screen and the advice card, everyone else seeing only today's price (owner's pick 2026-12-02), and the crew becomes level 3 (skill text: « l'équipage sent la tendance… Niveau 4 d'équipage débloqué »). Estimates from `sim/intel.js` ([06](06-trade-tenders-finance.md)) |
+
+### Crew advice: fuel and repairs (`sim/advice.js`, `ui/intel.js`, owner's pick 2026-12-04)
+
+Mécaniciens experts and Spécialistes de l'entretien, from rank 1, advise in the Port call tab (Escale), each on a card
+with the skill's portrait (`.card.intel.tip`, like the Vieux briscards card): the fuel card under the pump, the repair
+card at the top of Réparations (option A "next to each button", the owner's pick over one card at the top of the tab).
+The button they advise carries the game's green tag « conseillé » (`advisedTag`, `.tag.good`; Design coordination
+review: no new chip style). Verdict colour: green for a good deal, amber for dear or better elsewhere, red when the
+hull cannot wait. No grade bars next to the crew name (bars mean a rank elsewhere). Both compare with the destination
+of a queued departure, else the one picked in Set sail, else the ports within reach. AIs get no advice (they price
+everything already); the captain at the helm uses the rank-3 tick like a player's departure.
+
+- **Fuel** (`fuelAdvice`): today's price here against the expected price at the destination on arrival
+  (`eco.fuelPriceAt`: the world price, the fuel premium and the port's swing fade as in `quoteTradeAt`), or against the
+  median expected price of the ports within `ADVICE.reachDays` 20 sea days. Gap ≥ `eco.FUEL_STEPS` 4 % → « Bon plein
+  ici : faites le plein » (10 % → « Très bon plein »), the full-tank button advised; ≤ −4 % → « Cher ici : juste assez
+  pour <dest> », the leg button (or the smallest) advised; between: « Prix dans la moyenne ». Reason line: the gap and
+  the world fuel trend over `ADVICE.trendDays` 30 days (▲ ▼ beyond `trendStep` 2 %, else ■). Set sail card, with a
+  destination: one line under the fuel line, with « Faire le plein » (tagged « conseillé ») when fuel is cheaper here,
+  or « le plein automatique de l'étape suffit » when it is dearer. Electric ships get no fuel advice. Rank 3, tick on:
+  `act.launch` fills the tank at departure when the gap reaches 4 % (paid in cash; without the cash the ordinary
+  auto-refuel takes over; a ship-log line says so).
+- **Repairs** (`repairAdvice`): this yard's cost per point against every yard within reach (`yardQuote`: repair to
+  100 % or the yard's cap, wear on the way, the yard price index fading toward normal, days in the yard at the ship's
+  fixed cost; with a destination the detour is counted, without one the trip there). The verdict is on this yard's
+  price: best within reach → « Le meilleur chantier à portée : réparez ici », within `yardBetter` 10 % → « Bon endroit »
+  (100 % advised), else « Mieux ailleurs, si l'état le permet » / « Bien mieux ailleurs » (small yard: « cher et limité
+  à 70 % »), then « Où réparer au mieux »: up to `ADVICE.yards` 3 yards at least 10 % cheaper after the detour, each
+  with its size, the money saved (or, in a port without a yard, the cost and days at sea) and « Y aller » (presets the
+  destination). Without a yard here the card says « Pas de chantier ici » and lists the yards to go to. Yard price
+  trend over a month when it moves. Under a yard warranty: « réparations gratuites, ici ou ailleurs ».
+  Rule 1: never sends a ship to a port where it would arrive under `max(SEAWORTHY 40, inspection threshold 55/62)`;
+  when the next call (destination, else the cheapest yard) would be under it, « Réparez ici à N % avant <port> »
+  in red (N = the smallest repair button that keeps it above, `eco.REPAIR_STEPS`), that button advised, then « Le reste,
+  au mieux » with the yards. In a port without a yard, a yard reached under the line stays listed with « détention
+  possible à l'arrivée ».
+- Below rank 3, each card ends with a muted line naming the rank-3 power.
 
 Screen (Ship → Équipage tab, owner's pick 2026-11-29): each skill card, the captain's naming card and the named
 captain's line show a backlit portrait in a 44 px slot on the left (`crewPic` in `ui/intel.js`, `.crew-pic` in

@@ -48,14 +48,13 @@ breakdown one refined-products tender, a record harvest two cereal bargain lots 
 | greve | 2 | dock strike at a random port 4–14 days: loading/unloading wait for the end (map: thin mustard line under the port's name; date on the port card) |
 
 **Outside tanker's oil spill** (`maree_noire`, owner's pick 2026-11-30): a foreign tanker runs aground near a random
-fragile-coast port (not frozen, not already closed), which closes its port to tankers without a reinforced hull for a
-year (`startHullBan`, [09](09-sea-risks.md)). Nobody loses virtue. It is drawn apart from the table above, every day
+fragile-coast port (not frozen). No company of the game is at fault, so the port stays open (owner's call 2026-12-01:
+only the polluter is sanctioned, [09](09-sea-risks.md)) and nobody loses virtue. It is drawn apart from the table above, every day
 once its 180 days of memory have passed (`OUTSIDE_SPILL.perDay` = 1/1280, so about one every four years: 180 + 1,280
 days; owner's call, once a year was too often), so it
-adds to the other events without making them rarer. Announced in the news with its end date ("Pour vous": tankers
-without a reinforced hull can no longer call there, except those under way and signed contracts), in the important
-notifications of any company owning such a tanker, on the port card and the map; scene `pollution`, variant `etranger`
-(a neutral hull, not the player's colours).
+adds to the other events without making them rarer. Announced in the news ("Pour vous": the port stays open; a spill by
+one of your own tankers on a fragile coast would close it to your unreinforced tankers for a year); scene `pollution`,
+variant `etranger` (a neutral hull, not the player's colours).
 
 The refinery crisis was the owner's call to make tankers less of a safe default (CLAUDE.md); it is
 shown in news, important notifications and the tankers' Contracts tab. The AI's virtuous leaning

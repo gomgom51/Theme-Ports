@@ -71,7 +71,8 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   `clientDemand`) in `web/js/sim/clients.js`; shady deals (`PIRATE_*`, `HELD_CHANCE`,
   `EXPOSE`, `SCANDAL`, prices, `AI_PLOT_CHANCE`, `AI_POACH_CHANCE`) in `web/js/sim/plots.js`;
   per-goods trade spread `goodSpread`, `GOLDEN_CHANCE` and express golden deals `GOLDEN_EXPRESS` in `economy.js`; crew skill
-  effects and `XP_STEPS` in `web/js/sim/crew.js`, crew levels (`CREW_LEVELS`: wage, safety, `fight`, the free fourth
+  effects, `XP_STEPS` and `FAST_REPAIR_HOURS` (Entretien rank 3) in `web/js/sim/crew.js`, crew fuel and repair advice
+  (`ADVICE`: reach, trend, "better elsewhere" margin, yards listed) in `web/js/sim/advice.js` with `FUEL_STEPS` in `economy.js`, crew levels (`CREW_LEVELS`: wage, safety, `fight`, the free fourth
   level unlocked by the Vieux briscards skill) in `web/js/data/ships.js`; yard surveys (`SURVEY`: every 5 years, early window,
   one reminder `remind` and the automation's yard trip `sail`, price shares by age, end-of-life refit, grace before the first date, certificate of convenience price, virtue and
   odds) in `web/js/data/ships.js`, AI refit-or-scrap ratio `AI_REFIT_MAX` in `web/js/sim/ai.js`; ice (`ICE`: announcement delay,
@@ -91,9 +92,9 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   (share of net worth) in `web/js/sim/ai.js`; prospecting for shippers (`PROSPECT`: duration,
   odds per port size / reputation / loyalty / office / negotiation skill, lead share and range, pay) in
   `web/js/sim/prospect.js`; victories (`VICTORY`: alert steps, reputation level and deed count, legend record count,
-  shadow years and fleet) in `web/js/sim/victory.js`, deed and record thresholds (`HONOURS`) in `web/js/sim/honours.js`,
-  ordinary reputation cap `REP_BASE_CAP`, clean-conduct virtue gain `STANDING`, virtue sources `VIRTUE_SOURCES` and trust vs rivals `TRUST` (base, weight of the reliability gap, step, slip size and cap, memory, small-record prior, target overshoot above the cap) in `core.js`, takeovers (`TAKEOVER`: price = net worth × (1 + trust / 50),
-  30-day offer, six-month reprieve odds, AI ratios and margins) in `web/js/sim/takeover.js`, rivalry moves (`ATTACKS`:
+  shadow years and fleet, sole master's lead `domLead` and hold `domHoldDays`) in `web/js/sim/victory.js`, deed and record thresholds (`HONOURS`) in `web/js/sim/honours.js`,
+  ordinary reputation cap `REP_BASE_CAP`, clean-conduct virtue gain `STANDING`, virtue sources `VIRTUE_SOURCES` and trust vs rivals `TRUST` (base, weight of the reliability gap, step, slip size and cap, memory, small-record prior, target overshoot above the cap) in `core.js`, takeovers (`TAKEOVER`: size 2.5× the target's net worth, premium 15 % + 0.2 point per point of trust,
+  level 5, one a year, warning at 80 % of the size, 30-day offer, six-month reprieve odds, AI chance and margin) in `web/js/sim/takeover.js`, rivalry moves (`ATTACKS`:
   cost, certain reputation loss, scandal odds, effects, parry prices; `AI_ATTACK_CHANCE`) in `web/js/sim/plots.js`,
   blacklist (`BLACKLIST`: infamy line, warning, shadow bank) in `web/js/sim/shadow.js`, rewritten papers that
   remove a ship's embargo stamp (`PAPERS`: price share and floor, days, IMO trace odds, fine factor, hold, virtue) in
@@ -105,7 +106,8 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   `web/js/data/aistyles.js`, attack ceiling `AI_ATTACK_MAX` in `plots.js`; technology race (`TECH_STEPS`,
   `TECH_YEARLY`, `SELF_REPAIR`, `WARRANTY_DAYS`, `BUILD_OPTIONS`, electric ships `ELECTRIC`: range, price, generator, virtue; future contracts `FUTURE_CONTRACTS`; trust bonuses `TECH_TRUST`, owner's maximums +10 recent fleet and +8 future contracts, never raise them) in `web/js/data/tech.js`, future goods and their routes (`future` on `GOODS`, `FUTURE_ROUTES`) in `web/js/data/goods.js`; ship cranes `GEAR_SIZE` (the smallest port size a geared ship loads at)
   in `economy.js`; standing orders (`ORDERS`: captain's fee as a multiple of one veteran sailor's wage, repair thresholds, call
-  delays, default limits) in `web/js/sim/orders.js`.
+  delays, default limits) in `web/js/sim/orders.js`; bank (`BANK`: low-cash pause, banker warning, overdraft limit,
+  seizure notice days) in `web/js/sim/core.js`.
 - Lessons (trade): AI trade estimates must use the price expected on arrival
   (`quoteTradeAt`), or the "best outlet" is a port whose price is momentarily high and
   margins melt (the player's screens show today's price with its usual swing; only a Vieux briscards crew at rank 3
@@ -135,8 +137,10 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   company with little cash (reactivation needs only its cost plus a small buffer), and a ship laid up for over a year
   is sold while the company is in debt, or small fleets die at the quay.
 - Victories (owner's design, "civilization approach"): the time limit still decides if nobody wins.
-  Sole master on board (every rival ruined or bought; "in sight" once a single rival is left and the leader holds half,
-  then four fifths, of its takeover price in net cash — the last rival gets its own warning), the most respected (reputation 100: ordinary gains stop at 95,
+  Sole master on board (three steps, owner's pick 2026-12-04 on a measured build, after "domination is not a complete path:
+  buying one is fine, buying the others only works when you are ahead": buy or ruin one rival, be worth more than all
+  the rivals left together, keep that lead 24 months with everyone warned when the clock starts; it restarts if the lead
+  is lost; every rival ruined or bought still wins at once; blacklisted rivals not counted), the most respected (reputation 100: ordinary gains stop at 95,
   each of the first five of eight deeds raises the cap by one; level 4; then held six months without falling below 95,
   so rivals warned at 75–90 % have a window to strike), legendary (hold 5 of 8 exclusive records;
   numbered records can be broken, "complete" ones stay with the first; owner's pick 2026-11-29: records you go after,
@@ -155,15 +159,19 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   out (`WIDE` in `officepx.js`), deeds lie as small medals in a sloped vitrine at the room's scale, each case has a small
   plaque (Hauts faits, Trophées, Méfaits) and hovering any honour shows it large on a paper card; a narrow panel keeps the
   320-pixel room. Office levels are sticky (company maturity) and gate
-  takeovers (buy only a company of your level or below), the reputation victory, and bank pressure.
-- Takeovers: paid from net cash (cash − debt − cargo loans), never borrowed. A human target gets a 30-day offer, can
-  ask for six months (odds from reputation) and is warned whenever a rival can afford it. A blacklisted company can only
-  be bought to be dismantled (fleet scrapped) at twice its net worth (shell companies), its reprieve odds follow its
-  infamy, and AIs only move against it after the official 75 % warning: at net worth with no premium, a pariah was the
-  cheapest buy and every shadow fleet was absorbed within three years. Inherited infamy that would cross the
-  blacklist line is shown before buying. A blacklisted buyer can only buy another blacklisted company (the
-  authorities would block the sale); against clean rivals its only road to domination is ruin, which is how the
-  gravedigger misdeed reaches a shadow fleet (a bankruptcy is credited to the last rival that attacked within the year).
+  takeovers (they open at level 5), the reputation victory, and bank pressure.
+- Takeovers, the size rule (owner's pick 2026-12-01, kept as built 2026-12-04 after two measured builds; the share
+  slices before it were judged "too complicated and too central, you have to care about who buys who"; mechanics
+  doc 14): one move, once the buyer's net worth is 2.5 times
+  the target's; price = its net worth plus 15 % (trust 0) to 35 % (trust 100), paid from net cash (cash − debt − cargo
+  loans), never borrowed; from office level 5, one buyout a year. A human target gets a 30-day offer, can ask for six
+  months (odds from trust) and is warned when a rival reaches 80 % of the size, then when it can buy. The blacklist
+  takes a company out of the takeover game both ways (not bought, buys nobody, not counted for sole master, still
+  ruinable): no special shadow rule, which is what made the other paths bounce. Its only road to domination is ruin,
+  which is how the gravedigger misdeed reaches a shadow fleet (a bankruptcy is credited to the last rival that
+  attacked within the year). Among AIs only conquerors buy.
+  Lessons: a price to save in cash while the target grows is never reached (0 of 16); a rule where every company
+  buys removes the other paths' only contenders; a pariah priced like the others is the cheapest buy.
 - Reputation (owner's design): two scores, to make the reputation victory harder. Trust 🤝 (`confidence`): you can be
   counted on — the whole economy reads it (premium contracts, shippers' requirements, disputes, credit, cargo loans,
   prospecting, takeover price): on-time deliveries, golden deals and city tenders served, new ports; late or damaged
@@ -205,12 +213,12 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   carried on `cargo.grade`), la Mafia (papers rewritten at home never traced; always « la Mafia », never « le milieu »),
   seafaring nation (crews learn faster; chip icon 👨 = the old captain face), tender insider (tenders seen days before
   the public date `t.pub`), national yard (`yardsFor`: order at home, sooner, two-year warranty; Gdańsk) and green city
-  (useful goods from or to home earn more virtue). Hamburg is a tender insider. The weakest ports on paper get the big
+  (useful goods from or to home earn more virtue; electric ships two years ahead, option and battery, owner's pick
+  2026-12-01: `HOME.greenElectric`, `electricLead`). Hamburg is a tender insider. The weakest ports on paper get the big
   version (`HOME.big`, `perkVal`). Knobs: `HOME` in `home.js`.
   Owner's rules (round 2): a company based in a financial hub that buys a company based in an embargoed country pays a
   fine (half the price, at least 5 M$, `HOME.embargoFine*`) and is expelled: its head office moves to the bought
-  company's port (warned on the rival card and in the confirmation; the AI does it only for its very last rival, or as a
-  shadow AI); other buyers buy normally. Embargoed countries keep their dear bank, but a shadow lender is an opt-in
+  company's port (warned on the rival card and in the confirmation; a conqueror AI does it only for its very last clean rival); other buyers buy normally. Embargoed countries keep their dear bank, but a shadow lender is an opt-in
   alternative (Office → Finances): `SHADOW_LENDER` rate (8 %) while 2 discreet parcels are delivered every 6 months,
   else the bank rate until the quota is caught up (alert 45 days ahead; the shadow AI opts in). "Family first" ports
   (Buenos Aires, Luanda, Lagos, Cartagena, Veracruz, Arzew, Durban, Richards Bay, Djibouti: the flags that lost on every
@@ -332,7 +340,7 @@ work, not a failure: `tests/sim.test.mjs` prints the two apart; seeds 1 and 2 lo
 - Ship art (owner's pick): hand-pixel look, drawn procedurally from `SHIP_ART` (`ui/shipshapes.js`, proportions in metres, beam `B`). Detail
   views (inspect, ship sheet, broker cards, thumbnails) use `ui/pixelship.js` (a `<span class="px-ship">` that gets a
   canvas, slot `big` animated at 8 fps); the map uses side-view sprites from `ui/mapships.js` (laden = company hull,
-  empty = pale hull with a company stripe, wake length follows speed, routes dashed in the company colour). Two styles,
+  empty = pale hull with a company stripe, routes dashed in the company colour) or, at the player's choice (owner's pick 2026-12-04, ☰ → Affichage → Navires sur la carte), ships turned to their heading, three-quarter (8 headings) or from above (16), rendered from the same `SHIP_ART` as voxel models (`ui/mapheading.js`); the wake shows the pace relative to the ship (`paceOf`: eco = a short pale stub, no white foam, no smoke; service = white wake; full = long wake, bow wave, grey smoke), and black smoke at every zoom means an old (over 20 years) or worn ship, thicker when damaged (`sootOf`, owner's pick 2026-12-04). Two styles,
   fine (default) and chunky, switched in the ☰ menu (`pda-ship-style`); both must keep working. Event scenes (owner's pick)
   draw the player's real ship, always chunky, to scale on the 200 × 112 scene grid (0.55 px per metre: a coaster stays
   small, a Capesize fills the frame, a giant overflows), anchored by the bow, slopes by shifting pixel columns, never

@@ -1,0 +1,261 @@
+{
+ "suite": "full",
+ "refs": [
+  {
+   "name": "before",
+   "spec": "90dd4dc",
+   "shas": [
+    "90dd4dc013823385b92addaaedfcb8cba6b13318"
+   ]
+  },
+  {
+   "name": "records",
+   "spec": "f39b43e",
+   "shas": [
+    "f39b43e863ea9e499ea729737b486d7104fb500c"
+   ]
+  }
+ ],
+ "results": {
+  "before": {
+   "pop": [],
+   "strat": [],
+   "vic": [
+    {
+     "seed": 1,
+     "kind": "reputation",
+     "years": 11.6,
+     "leaning": "vertueux",
+     "at10": "domination 0 %, reputation 71 %, legend 40 %, shadow 61 % | conquerant:1hf/2r ombre:0hf/0r/LN batisseur:2hf/2r vertueux:5hf/0r"
+    },
+    {
+     "seed": 2,
+     "kind": "domination",
+     "years": 11.8,
+     "leaning": "conquerant",
+     "at10": "domination 98 %, reputation 57 %, legend 80 %, shadow 33 % | ombre(rachetée):0hf/0r conquerant:3hf/4r vertueux:3hf/0r batisseur(rachetée):0hf/0r"
+    },
+    {
+     "seed": 3,
+     "kind": "shadow",
+     "years": 13.7,
+     "leaning": "ombre",
+     "at10": "domination 17 %, reputation 42 %, legend 40 %, shadow 82 % | vertueux(rachetée):3hf/0r ombre:0hf/0r/LN conquerant:3hf/2r batisseur:3hf/2r"
+    },
+    {
+     "seed": 4,
+     "kind": "reputation",
+     "years": 11.4,
+     "leaning": "vertueux",
+     "at10": "domination 17 %, reputation 65 %, legend 60 %, shadow 91 % | batisseur:4hf/3r conquerant(rachetée):0hf/0r ombre:0hf/0r/LN vertueux:6hf/2r"
+    },
+    {
+     "seed": 5,
+     "kind": "shadow",
+     "years": 9.8,
+     "leaning": "ombre",
+     "at10": "domination 17 %, reputation 54 %, legend 40 %, shadow 100 % | conquerant:3hf/2r ombre:0hf/0r/LN batisseur(rachetée):0hf/0r vertueux:3hf/2r"
+    },
+    {
+     "seed": 6,
+     "kind": null,
+     "years": null,
+     "leaning": null,
+     "at10": "domination 69 %, reputation 52 %, legend 60 %, shadow 33 % | batisseur:3hf/3r conquerant:4hf/2r vertueux(rachetée):0hf/0r ombre(rachetée):0hf/0r"
+    },
+    {
+     "seed": 7,
+     "kind": "shadow",
+     "years": 10.8,
+     "leaning": "ombre",
+     "at10": "domination 0 %, reputation 59 %, legend 40 %, shadow 96 % | conquerant:4hf/2r batisseur:3hf/2r vertueux:3hf/0r ombre:0hf/0r/LN"
+    },
+    {
+     "seed": 8,
+     "kind": "reputation",
+     "years": 10.9,
+     "leaning": "vertueux",
+     "at10": "domination 0 %, reputation 65 %, legend 80 %, shadow 69 % | conquerant:2hf/1r batisseur:3hf/4r ombre:0hf/0r/LN vertueux:5hf/0r"
+    },
+    {
+     "seed": 9,
+     "kind": "reputation",
+     "years": 11.6,
+     "leaning": "vertueux",
+     "at10": "domination 0 %, reputation 62 %, legend 40 %, shadow 60 % | batisseur:3hf/2r vertueux:3hf/2r conquerant:2hf/0r ombre:0hf/0r/LN"
+    },
+    {
+     "seed": 10,
+     "kind": "shadow",
+     "years": 9.5,
+     "leaning": "ombre",
+     "at10": "domination 0 %, reputation 69 %, legend 80 %, shadow 100 % | batisseur:2hf/4r vertueux:4hf/0r conquerant:2hf/1r ombre:0hf/0r/LN"
+    },
+    {
+     "seed": 11,
+     "kind": null,
+     "years": null,
+     "leaning": null,
+     "at10": "domination 0 %, reputation 57 %, legend 60 %, shadow 77 % | ombre:0hf/0r/LN conquerant:3hf/0r batisseur:2hf/2r vertueux:4hf/3r"
+    },
+    {
+     "seed": 12,
+     "kind": "legend",
+     "years": 12.8,
+     "leaning": "batisseur",
+     "at10": "domination 0 %, reputation 49 %, legend 80 %, shadow 59 % | conquerant:2hf/1r ombre:0hf/0r/LN vertueux:3hf/0r batisseur:3hf/4r"
+    },
+    {
+     "seed": 13,
+     "kind": null,
+     "years": null,
+     "leaning": null,
+     "at10": "domination 0 %, reputation 61 %, legend 60 %, shadow 78 % | ombre:0hf/0r/LN vertueux:5hf/1r conquerant:1hf/1r batisseur:3hf/3r"
+    },
+    {
+     "seed": 14,
+     "kind": "shadow",
+     "years": 9.7,
+     "leaning": "ombre",
+     "at10": "domination 0 %, reputation 47 %, legend 40 %, shadow 100 % | conquerant:0hf/0r batisseur:2hf/2r vertueux:1hf/0r ombre:1hf/0r/LN"
+    },
+    {
+     "seed": 15,
+     "kind": null,
+     "years": null,
+     "leaning": null,
+     "at10": "domination 0 %, reputation 68 %, legend 40 %, shadow 85 % | batisseur:2hf/2r conquerant:2hf/2r ombre:0hf/0r/LN vertueux:4hf/2r"
+    },
+    {
+     "seed": 16,
+     "kind": "reputation",
+     "years": 12.5,
+     "leaning": "vertueux",
+     "at10": "domination 17 %, reputation 68 %, legend 60 %, shadow 96 % | conquerant:2hf/3r vertueux:6hf/1r batisseur(rachetée):0hf/0r ombre:0hf/0r/LN"
+    }
+   ],
+   "fleet": {},
+   "errors": []
+  },
+  "records": {
+   "pop": [],
+   "strat": [],
+   "vic": [
+    {
+     "seed": 1,
+     "kind": "legend",
+     "years": 8.9,
+     "leaning": "batisseur",
+     "at10": "domination 0 %, reputation 69 %, legend 100 %, shadow 57 % | conquerant:1hf/0r ombre:0hf/0r/LN batisseur:2hf/5r vertueux:4hf/0r"
+    },
+    {
+     "seed": 2,
+     "kind": "domination",
+     "years": 11.8,
+     "leaning": "conquerant",
+     "at10": "domination 98 %, reputation 57 %, legend 80 %, shadow 33 % | ombre(rachetée):0hf/0r conquerant:3hf/4r vertueux:3hf/0r batisseur(rachetée):0hf/0r"
+    },
+    {
+     "seed": 3,
+     "kind": "legend",
+     "years": 11.9,
+     "leaning": "batisseur",
+     "at10": "domination 17 %, reputation 42 %, legend 60 %, shadow 82 % | vertueux(rachetée):3hf/0r ombre:0hf/0r/LN conquerant:3hf/2r batisseur:3hf/3r"
+    },
+    {
+     "seed": 4,
+     "kind": "legend",
+     "years": 8.5,
+     "leaning": "batisseur",
+     "at10": "domination 17 %, reputation 60 %, legend 100 %, shadow 84 % | batisseur:3hf/5r conquerant(rachetée):0hf/0r ombre:0hf/0r/LN vertueux:5hf/1r"
+    },
+    {
+     "seed": 5,
+     "kind": "shadow",
+     "years": 9.8,
+     "leaning": "ombre",
+     "at10": "domination 17 %, reputation 54 %, legend 40 %, shadow 100 % | conquerant:3hf/2r ombre:0hf/0r/LN batisseur(rachetée):0hf/0r vertueux:3hf/2r"
+    },
+    {
+     "seed": 6,
+     "kind": null,
+     "years": null,
+     "leaning": null,
+     "at10": "domination 69 %, reputation 52 %, legend 60 %, shadow 33 % | batisseur:3hf/3r conquerant:4hf/2r vertueux(rachetée):0hf/0r ombre(rachetée):0hf/0r"
+    },
+    {
+     "seed": 7,
+     "kind": "shadow",
+     "years": 10.8,
+     "leaning": "ombre",
+     "at10": "domination 0 %, reputation 59 %, legend 40 %, shadow 96 % | conquerant:4hf/2r batisseur:3hf/2r vertueux:3hf/0r ombre:0hf/0r/LN"
+    },
+    {
+     "seed": 8,
+     "kind": "reputation",
+     "years": 10.9,
+     "leaning": "vertueux",
+     "at10": "domination 0 %, reputation 65 %, legend 80 %, shadow 69 % | conquerant:2hf/1r batisseur:3hf/4r ombre:0hf/0r/LN vertueux:5hf/1r"
+    },
+    {
+     "seed": 9,
+     "kind": "legend",
+     "years": 6,
+     "leaning": "batisseur",
+     "at10": "domination 0 %, reputation 44 %, legend 100 %, shadow 45 % | batisseur:2hf/5r vertueux:2hf/1r conquerant:1hf/0r ombre:0hf/0r/LN"
+    },
+    {
+     "seed": 10,
+     "kind": "legend",
+     "years": 7.6,
+     "leaning": "batisseur",
+     "at10": "domination 0 %, reputation 45 %, legend 100 %, shadow 91 % | batisseur:2hf/5r vertueux:3hf/1r conquerant:2hf/0r ombre:0hf/0r/LN"
+    },
+    {
+     "seed": 11,
+     "kind": "legend",
+     "years": 12.1,
+     "leaning": "batisseur",
+     "at10": "domination 0 %, reputation 61 %, legend 80 %, shadow 81 % | ombre:0hf/0r/LN conquerant:3hf/0r batisseur:2hf/4r vertueux:4hf/3r"
+    },
+    {
+     "seed": 12,
+     "kind": "legend",
+     "years": 8.7,
+     "leaning": "batisseur",
+     "at10": "domination 0 %, reputation 43 %, legend 100 %, shadow 57 % | conquerant:1hf/1r ombre:0hf/0r/LN vertueux:2hf/0r batisseur:3hf/5r"
+    },
+    {
+     "seed": 13,
+     "kind": "legend",
+     "years": 7.8,
+     "leaning": "batisseur",
+     "at10": "domination 0 %, reputation 42 %, legend 100 %, shadow 75 % | ombre:0hf/0r/LN vertueux:2hf/0r conquerant:1hf/1r batisseur:3hf/5r"
+    },
+    {
+     "seed": 14,
+     "kind": "shadow",
+     "years": 9.7,
+     "leaning": "ombre",
+     "at10": "domination 0 %, reputation 47 %, legend 80 %, shadow 100 % | conquerant:0hf/0r batisseur:2hf/4r vertueux:1hf/0r ombre:1hf/0r/LN"
+    },
+    {
+     "seed": 15,
+     "kind": null,
+     "years": null,
+     "leaning": null,
+     "at10": "domination 0 %, reputation 68 %, legend 60 %, shadow 85 % | batisseur:2hf/3r conquerant:2hf/2r ombre:0hf/0r/LN vertueux:4hf/2r"
+    },
+    {
+     "seed": 16,
+     "kind": "reputation",
+     "years": 12.5,
+     "leaning": "vertueux",
+     "at10": "domination 17 %, reputation 68 %, legend 60 %, shadow 96 % | conquerant:2hf/3r vertueux:6hf/2r batisseur(rachetée):0hf/0r ombre:0hf/0r/LN"
+    }
+   ],
+   "fleet": {},
+   "errors": []
+  }
+ }
+}

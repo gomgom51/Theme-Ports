@@ -19,7 +19,7 @@ import { unlockEarned, unlockFromSaves, BLACKLIST_SONG_YEARS } from './ui/jukebo
 import { AudioManager } from './ui/audio.js';
 import { renderOpps, pruneDismissed, tenderServable, lotServable } from './ui/opps.js';
 import { guideTick, startGuide } from './ui/guide.js';
-import { logoBadge } from './ui/logos.js';
+import { logoBadge, shareCertificate } from './ui/logos.js';
 import { flagSVG } from './ui/flags.js';
 import * as eco from './sim/economy.js';
 import * as act from './sim/actions.js';
@@ -36,7 +36,7 @@ import { initI18n, getLang, registerGameNames } from './i18n.js';
 import { registerStateShips, watchShipNames, onCityClick } from './ui/shipnames.js';
 import { initPanelSize, gripAfter } from './ui/panelsize.js';
 import { initNewsLine, stepNewsLine } from './ui/newsline.js';
-import { showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, shipKind } from './ui/scenes.js';
+import { showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, shipKind } from './ui/scenes.js';
 import { sceneShipOf, sceneListing, LISTING_COLOR } from './ui/sceneship.js';
 import { EVENT_SCENES } from './ui/scenes-world.js';
 import { spillReport } from './ui/risk.js';
@@ -54,6 +54,7 @@ import { initBossKey } from './ui/boss.js';
 import { initScale, localRect } from './ui/scale.js';
 import { gameMenu } from './ui/gamemenu.js';
 import { KEYS, read, write } from './ui/storage.js';
+import { parcelPay, parcelPayOn } from './ui/parcelpay.js';
 
 const HOURS_PER_SECOND = [0, 3, 8, 24];
 // Vitesse par défaut, choisie par le joueur (double-clic sur ▶, ▶▶ ou ▶▶▶) et gardée sur l'appareil : c'est à elle que
@@ -79,10 +80,15 @@ function autoSave(state) {
 // L'arrivée d'un navire qui décharge ne met plus en pause : la cloche suffit.
 const INCIDENT_SCENES = { incendie: 'fire', abordage: 'collision', echouement: 'grounding', voie_eau: 'leak', machine: 'breakdown', froid: 'reefer', gros_temps: 'storm' };
 const PAUSE_KINDS = new Set(['idle', 'prospect', 'sunk', 'bank', 'banker', 'bankrupt', 'detention', 'pollution', 'sanction', 'threat', 'scandal', 'sabotage']);
+// Coups durs pour la trésorerie (choix du propriétaire, 2026-12-04) : amendes, saisies, naufrage, marée noire, banque,
+// trésorerie sous BANK.lowCash. Le temps s'arrête, pause auto ou non, et ne repart que quand vous le relancez : ni la
+// fermeture d'une scène, ni le dernier navire qui reçoit ses ordres ne le relancent (app.moneyHold).
+const LOSS_KINDS = new Set(['lowCash', 'sanction', 'detention', 'sunk', 'pollution', 'bank', 'banker', 'bankrupt', 'seized', 'hijack', 'customs']);
+const lossNote = (n) => LOSS_KINDS.has(n.kind) || (n.kind === 'patrol' && n.report?.outcome === 'seized');
 
 const ctx = makeContext();
 const app = {
-  state: null, ctx, speed: 0, mode: 'title',
+  state: null, ctx, speed: 0, mode: 'title', moneyHold: false,
   ui: { activeCompany: 0, selectedShip: null, panel: null },
   form: { dest: {}, speed: {}, autoRefuel: {}, line: {}, lotBuy: {} },
   canImport: !isAndroid(),
@@ -310,7 +316,7 @@ function updateStandings(s, me) {
     h('span.standings-rank', MEDALS[i] || `${i + 1}.`),
     h('span.standings-logo', { html: logoBadge(r.company.logo, r.company.color, 22) }),
     h('span.standings-name', r.company.name),
-    h('span.standings-worth', r.company.bankrupt ? 'faillite' : money(r.worth)),
+    h('span.standings-worth', r.company.absorbed ? 'rachetée' : r.company.bankrupt ? 'faillite' : money(r.worth)),
     // Réputation (la plus basse des deux), confiance et vertu, une colonne chacune (alignées d'une
     // ligne à l'autre) : la plus basse des deux en rouge.
     ...(r.company.bankrupt ? [h('span'), h('span'), h('span')] : [
@@ -578,6 +584,7 @@ function updateContext() {
 
 app.setSpeed = (v) => {
   app.speed = v;
+  if (v > 0) app.moneyHold = false; // vous relancez le temps : la pause d'un coup dur est levée
   if (v > 0 && app.state && shipsOf(app.state, app.ui.activeCompany).length === 0 && app.state.orders.every((o) => o.owner !== app.ui.activeCompany) && app.state.t < 24 * 3) {
     toast('Astuce : achetez d\'abord un navire chez le courtier 🏗️.', { action: 'Courtier', onAction: () => app.open('broker') });
   }
@@ -680,7 +687,7 @@ async function nextScene() {
   app.sceneHold = false;
   // Tant qu'un navire attend vos ordres (pause auto), aucune fenêtre ne relance le temps : il repart quand le
   // dernier navire en attente reçoit les siens (autoResume), ou quand vous le relancez vous-même.
-  if (!hold && app.mode === 'game' && !app.state.over && !(app.state.settings.autoPause && awaitingOrders() > 0)) app.speed = defaultSpeed();
+  if (!hold && !app.moneyHold && app.mode === 'game' && !app.state.over && !(app.state.settings.autoPause && awaitingOrders() > 0)) app.speed = defaultSpeed();
 }
 const companyColor = (id) => app.state.companies[id ?? app.ui.activeCompany]?.color || '#c0392b';
 // Le navire d'une notification, pour la scène : celui de la partie, ou sa fiche d'ancien navire
@@ -704,6 +711,7 @@ function handleNotes(notes) {
   const iceChanges = []; // gel et dégel du jour : une scène par sorte (port ou passage, gel ou dégel)
   const waiting = notes.filter((n) => n.kind === 'idle' || n.kind === 'prospect'); // navires qui attendent vos ordres
   for (const n of notes) {
+    if (lossNote(n)) { app.moneyHold = true; paused = true; } // coup dur : le temps attend que vous le relanciez
     if (n.kind === 'crew') { crewUps.push(n); continue; }
     if (n.kind === 'ice') { if (scenes && worldScenesOn()) iceChanges.push(n); else toast(`❄ ${n.text}`, { timeout: 9000 }); continue; }
     if (n.kind === 'iceSoon') { toast(`❄ ${prefixOf(n)}${n.text}`, { kind: 'warn', timeout: 10000 }); continue; }
@@ -745,6 +753,12 @@ function handleNotes(notes) {
     // Salon naval de janvier (course technologique) : la fenêtre de l'année, « Voir » ouvre l'onglet Neuf.
     if (n.kind === 'techshow') {
       popup(async () => { if (await techShowDialog(app, n.year)) app.open('broker', null, 'neuf'); });
+      continue;
+    }
+    // Trésorerie sous BANK.lowCash, ou la banque qui tire sur votre crédit : un mot, et le Bureau à portée de main.
+    if (n.kind === 'lowCash' || n.kind === 'bankDraw') {
+      const cid = n.company;
+      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: 'Bureau', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('office', null, 'finances'); } });
       continue;
     }
     if (n.kind === 'aftermath') { toast(`📰 ${prefixOf(n)}${n.text}${n.hint ? ` ${n.hint}` : ''}`, { kind: 'bad', timeout: 16000 }); continue; }
@@ -829,13 +843,18 @@ function handleNotes(notes) {
     // Maturité de la compagnie, hauts faits, records, méfaits, approche d'une victoire.
     if (n.kind === 'level') { const co = app.state.companies[n.company]; if (co && !co.bankrupt) levelUp(co, n.from, n.to); continue; }
     if (n.kind === 'deed' || n.kind === 'record' || n.kind === 'evil') { honourNote(n, scenes, prefixOf(n)); continue; }
-    // Rachats : une offre sur votre compagnie (réagir), un rachat conclu, votre compagnie rachetée.
+    // Rachats : une offre sur votre compagnie (réagir ; la première de la partie, la scène du bureau : le certificat aux
+    // armes de la rivale s'abat sur le bureau, choix du propriétaire, 2026-12-01), un rachat conclu, votre compagnie rachetée.
     if (n.kind === 'bid') {
+      const cid = n.company, co = app.state.companies[cid], rival = app.state.companies[n.by];
+      const react = async () => { if (cid !== app.ui.activeCompany) switchCompany(cid); await bidDialog(app, n.bidId); };
       app.speed = 0;
-      app.audio.play('pause');
-      const cid = n.company;
-      toast(prefixOf(n) + n.text, { kind: 'bad', timeout: 20000, action: 'Réagir', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); bidDialog(app, n.bidId); } });
-      popup(async () => { if (cid !== app.ui.activeCompany) switchCompany(cid); await bidDialog(app, n.bidId); });
+      toast(prefixOf(n) + n.text, { kind: 'bad', timeout: 20000, action: 'Réagir', onAction: react });
+      if (n.first && scenes && hostileScenesOn() && co && rival) {
+        const tier = shownTier(co, netWorth(app.state, co.id));
+        const cert = new Image(); cert.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(shareCertificate(rival.logo, rival.color));
+        playScene('hostile', { title: `${rival.name} veut racheter ${co.name}`, text: prefixOf(n) + n.text, color: co.color, variant: { office: officeOf(co, tier), cert, rival: rival.color }, buttons: [{ label: 'Réagir', value: 'go', kind: 'primary' }] }, async (v) => { if (v === 'go') await react(); return true; });
+      } else { app.audio.play('pause'); popup(react); }
       continue;
     }
     if (n.kind === 'takeover') { app.audio.play('cash'); toast(prefixOf(n) + n.text, { kind: 'money', timeout: 10000 }); continue; }
@@ -938,6 +957,17 @@ function handleNotes(notes) {
       continue;
     }
     if (n.kind === 'paid') {
+      // Colis caché ou cargaison noire livrés : la scène, puis le papier sans reçu ou l'enveloppe (ui/parcelpay.js),
+      // dont le bouton joue la caisse ; ☰ → Scènes « Paie discrète : message » garde le message d'avant.
+      if (n.parcel && parcelPayOn()) {
+        const cid = n.company;
+        popup(async () => {
+          if (cid !== app.ui.activeCompany) switchCompany(cid);
+          if (scenes) await showScene(app, 'paid', sceneOpts(n));
+          await parcelPay(app, n);
+        });
+        continue;
+      }
       app.audio.play('cash');
       toast(n.text, { kind: 'money', timeout: 7000 });
       if (scenes && n.parcel) playScene('paid', sceneOpts(n));
@@ -977,7 +1007,7 @@ function handleNotes(notes) {
       : incScene && incShip ? [incScene, { variant: shipKind(incShip.type) }]
       : n.kind === 'detention' ? [n.seizure ? 'customs' : 'detention']
       : bigStorm ? ['storm', { variant: n.lost === 'boxes' ? 'boxes' : n.lost ? 'cargo' : null, force: n.force }]
-      : n.kind === 'scandal' ? ['scandal'] : n.kind === 'banker' ? ['banker'] : n.kind === 'bank' ? ['banker', { variant: 'seize', title: 'La banque saisit un navire' }]
+      : n.kind === 'scandal' ? ['scandal'] : n.kind === 'banker' ? ['banker'] : n.kind === 'bank' ? ['seizure']
       : n.newbuild && shipById(app.state, n.shipId) ? ['newbuild', { variant: shipKind(shipById(app.state, n.shipId).type) }] : [null];
     if (scene) playScene(scene, sceneOpts(n, extra));
     const company = n.company != null ? app.state.companies[n.company] : null;
@@ -1076,7 +1106,7 @@ function autoResume() {
   if (app.mode !== 'game' || !app.state || app.state.over) { app.idleSeen = null; return; }
   const idle = awaitingOrders();
   const blocked = app.sceneQueue.length > 0 || !!document.querySelector('.dialog-wrap');
-  if (app.speed > 0 || app.idleSeen == null) { app.idleSeen = idle; return; }
+  if (app.speed > 0 || app.idleSeen == null || app.moneyHold) { app.idleSeen = idle; return; } // coup dur : vous seul relancez le temps
   if (blocked) { if (idle > app.idleSeen) app.idleSeen = idle; return; } // on garde « il y en avait » jusqu'à la fermeture
   if (app.idleSeen > 0 && idle === 0) app.setSpeed(defaultSpeed());
   app.idleSeen = idle;
@@ -1132,6 +1162,7 @@ function enterGame(state) {
   app.mode = 'game';
   app.speed = 0;
   app.idleSeen = null;
+  app.moneyHold = false;
   app.form = { dest: {}, speed: {}, autoRefuel: {}, line: {}, lotBuy: {} };
   app.ui = { activeCompany: state.companies.find((c) => c.human && !c.bankrupt)?.id ?? 0, selectedShip: null, panel: null };
   app.map.setGame(state, ctx, app.ui);

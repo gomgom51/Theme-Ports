@@ -60,10 +60,14 @@ HANDLING_COST $/t (paid by the trader on buy and sell): vrac 3, liquide 1.5, div
 - `worldFuelPrice = 620 × world.raffines × fuelPremium`; `fuelPrice(port) = world × PORTS.fuel × (1 + ou(raffines) × 0.4)`.
   An electric ship pays `elecPrice` instead (55 % of the reference price, following 30 % of its moves), × `ELECTRIC.generator`
   (3) in a port with no charging station ([07](07-ships-crew-equipment.md)).
+- `fuelPriceAt(state, p, days)`: the expected price on arrival in `days` days (`worldFuelAt`: the raffinés deviation fades
+  over 180 days, the premium over 40, the port's swing over 20). `fuelGap(state, here, ref)` = ref / price here − 1 and
+  `FUEL_STEPS` [4 %, 10 %] drive the Mécaniciens experts' advice and their automatic full tank ([07](07-ships-crew-equipment.md)).
 - `repairIndex = (0.65 + 0.35 × world.acier) × repairLoad`.
 - `repairCost(state, ship, port, target)`: to = min(target, `REPAIR_MAX[repair]` = 70/100/100);
   cost = points × price × 1e6 × 0.0011 × (1 + (100−cond)/120) × `REPAIR_FACTOR` (1.25/1.0/0.85) × repairIndex
-  ; days = points × 0.12 (× 0.8 at a big yard). Free while a new ship's yard warranty runs (`underWarranty`, first
+  ; days = points × 0.12 (× 0.8 at a big yard), at most `FAST_REPAIR_HOURS` 12 h with Spécialistes de l'entretien at
+  rank 3 (`fastRepair`, `sim/crew.js`). `REPAIR_STEPS` [70, 85, 100]: the levels offered at the quay. Free while a new ship's yard warranty runs (`underWarranty`, first
   `WARRANTY_DAYS` 365 days: `cost` 0, `warranty: true`). (The "yard short of orders" discount was dropped, owner's call: players
   would not bother.)
 

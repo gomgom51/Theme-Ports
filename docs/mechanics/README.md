@@ -21,14 +21,14 @@ It exists so that a new task can start here instead of re-reading 30 simulation 
 | 04 | [economy-market.md](04-economy-market.md) | Goods, world prices, local prices and stocks, freight cycle, fuel, repairs, ship values, running costs, handling | `sim/economy.js`, `data/goods.js` |
 | 05 | [contracts-clients-payments.md](05-contracts-clients-payments.md) | Contract generation and pay formula, golden deals, reservations, shippers (reliability, loyalty, grudges, image), payment resolution and disputes, prospecting | `economy.makeContract`, `sim/clients.js`, `sim/payments.js`, `sim/prospect.js` |
 | 06 | [trade-tenders-finance.md](06-trade-tenders-finance.md) | Buying and selling cargo (quantity slider), city tenders (reasons, thanks), bargain and dubious lots, the open-opportunity cap, cargo loans, legacy price floors, intel estimates (best deal, sources, outlets) | `actions.buyCargo/sellCargo`, `sim/trade.js`, `sim/intel.js` |
-| 07 | [ships-crew-equipment.md](07-ships-crew-equipment.md) | 22 ship models, used market, ship auction, new builds and yards, technology race (generations, build options, warranty, electric ships, future goods and contracts, trust bonuses), yard surveys every 5 years and the end-of-life refit (certificate of convenience), sale, lay-up, crew levels and XP skills, equipment | `data/ships.js`, `data/names.js`, `sim/auction.js`, `sim/survey.js`, `sim/crew.js`, `sim/equipment.js`, `data/equipment.js`, `data/tech.js`, `sim/tech.js` |
+| 07 | [ships-crew-equipment.md](07-ships-crew-equipment.md) | 22 ship models, used market, ship auction, new builds and yards, technology race (generations, build options, warranty, electric ships, future goods and contracts, trust bonuses), yard surveys every 5 years and the end-of-life refit (certificate of convenience), sale, lay-up, crew levels and XP skills (with the fuel and repair advice), equipment | `data/ships.js`, `data/names.js`, `sim/auction.js`, `sim/survey.js`, `sim/crew.js`, `sim/advice.js`, `sim/equipment.js`, `data/equipment.js`, `data/tech.js`, `sim/tech.js` |
 | 08 | [voyages-routing-ice.md](08-voyages-routing-ice.md) | Planning a voyage, routing and distance tables, canals, the hourly sailing step, arrival sequence, seasonal ice and the Northern Sea Route, standing orders (regular line, captain at the helm) | `actions.planVoyage`, `sim/routing.js`, `sim/ice.js`, `game.sailHour/arrive`, `sim/orders.js` |
 | 09 | [sea-risks.md](09-sea-risks.md) | Incidents, sinking, wear, port-state inspections and detention, insurance, pollution, piracy, coastguard patrols, storms | `sim/incidents.js`, `sim/insurance.js`, `sim/pollution.js`, `sim/piracy.js`, `sim/patrols.js`, `sim/events.js` (weather) |
 | 10 | [world-events.md](10-world-events.md) | Random world events (oil shocks, refinery crisis, canals, strikes, recession…), what each means for the player, the tenders and lots they bring, and disasters that spawn aid contracts | `sim/events.js`, `dark.darkDaily` |
 | 11 | [grey-black-trade.md](11-grey-black-trade.md) | Embargo taint and sanctions fines, rewritten papers (removing the stamp), discreet parcels and customs, bribes, dark jobs, gangs' trust and grudges, seizures, aftermath news, blacklist | `sim/shady.js`, `sim/dark.js`, `sim/shadow.js`, `data/sanctions.js` |
 | 12 | [finance-bank.md](12-finance-bank.md) | Cash, books, debt, credit limit, interest rate, overdraft, bank seizure, bankruptcy, taxes, net worth, shadow lender | `sim/core.js`, `game.checkBank/monthly`, `actions.borrow/repay` |
 | 13 | [reputation.md](13-reputation.md) | Trust 🤝 and virtue 💚, caps, infamy, every source of gain and loss, who reads what | `sim/core.js` (standing), `sim/trust.js` (trust vs rivals, quarterly report), all callers |
-| 14 | [rivalry-takeovers.md](14-rivalry-takeovers.md) | Shady deals (pirates, corruption, poaching, intel, tip-off), rivalry attacks and parries, takeovers and bids | `sim/plots.js`, `sim/takeover.js` |
+| 14 | [rivalry-takeovers.md](14-rivalry-takeovers.md) | Shady deals (pirates, corruption, poaching, intel, tip-off), rivalry attacks and parries, takeovers by size (2.5× the target's net worth) and bids | `sim/plots.js`, `sim/takeover.js` |
 | 15 | [victories-honours.md](15-victories-honours.md) | Office levels, deeds, records, misdeeds, the four victories and their alerts, end of game | `sim/victory.js`, `sim/honours.js`, `data/offices.js` |
 | 16 | [ai.md](16-ai.md) | How AI companies decide (ship idle loop, daily fleet/treasury, new ships and fleet renewal, leanings, play styles), every AI-only knob | `sim/ai.js`, `data/aistyles.js` + AI branches elsewhere |
 | — | [../balance/README.md](../balance/README.md) | Balance simulation: comparing two versions of the game on the same seeds (population, strategies, fleet, victories) | `tools/balance/compare.mjs`, `tools/balance/population.mjs` |
@@ -61,10 +61,10 @@ Key cross-links (each is explained in the target file):
 | Driver | Feeds into |
 |---|---|
 | **Flag** (`company.flag`, from the home port) | tax (monthly), crew wages, new-build subsidy, starting trust/virtue (`rating`), bank `rate`, embargo stance (`ENFORCING`), AI `avoidsEmbargo` |
-| **Trust** (`confidence`) | contract `minRep`, shipper `clientRep`, payment dispute odds, arbitration, credit limit, interest rate, cargo-loan LTV and access, prospecting odds, takeover price, financial-hub discount, reprieve odds |
+| **Trust** (`confidence`) | contract `minRep`, shipper `clientRep`, payment dispute odds, arbitration, credit limit, interest rate, cargo-loan LTV and access, prospecting odds, takeover premium (small), financial-hub discount, reprieve odds |
 | **Virtue** (`virtue`) | reputation victory, image shippers' pay (`imageFactor`), inspection odds in image ports (`inspectVirtueK`) |
 | **Infamy** (`company.infamy`, hidden part `secretInfamy` until found out) | caps both scores (`trustCap`/`virtueCap`, public part), blacklist at 80 (public + secret), "Le Juste" deed impossible, takeover inheritance (public part) |
-| **Net worth** (`netWorth`) | office level → takeover eligibility, attack `minLevel`, reputation victory level, prospecting; cargo-loan cap; AI embargo-fine ceiling; takeover price; family-first "biggest rival" |
+| **Net worth** (`netWorth`) | office level → takeover eligibility, attack `minLevel`, reputation victory level, prospecting; cargo-loan cap; AI embargo-fine ceiling; takeover size test and price; family-first "biggest rival" |
 | **Ship condition** | incident rate, sinking, speed, inspection/detention, insurance validity (`SEAWORTHY` 40), ship value, AI repair decisions |
 | **Embargo taint** (`ship.taint`) | sanctions fine on arrival in an enforcing port; feeds "Briseur d'embargo" misdeed |
 | **Gang trust** (`company.trust[port]`) | unlocks dark-job offers (≥ 2 parcels from that port); shadow home port starts at 2 |
@@ -83,7 +83,7 @@ Key cross-links (each is explained in the target file):
 | Opportunity frequencies (tenders, bargain and dubious lots, auctions, golden and express deals) and the open cap | `OPPS`, `TENDER`, `TENDER_WHY`, `LOT`, `DUBIOUS` in `sim/trade.js`; `AUCTION` in `sim/auction.js`; `GOLDEN_CHANCE`, `GOLDEN_EXPRESS` in `sim/economy.js`; event asks (`asks` on `EVENTS`) in `sim/events.js` |
 | Freight pay level | `BALLAST`, `BALLAST_HOLD`, `FREIGHT_*`, `CYCLE` in `sim/economy.js` |
 | Trade margins | `SPREAD`, `goodSpread`, `GOODS[].spread` |
-| Bank: credit limit, overdraft, seizure | `creditLimit`/`interestRate` in `sim/core.js`, `checkBank` in `sim/game.js` |
+| Bank: credit limit, overdraft, seizure notice, low-cash pause | `creditLimit`/`interestRate`/`BANK` in `sim/core.js`, `checkBank` in `sim/game.js`, `LOSS_KINDS` in `main.js` |
 | Reputation sources | `VIRTUE_SOURCES`, `STANDING`, `TRUST` (trust vs rivals), caps in `sim/core.js`; per-event deltas at the call sites listed in [13](13-reputation.md) |
 | Incident / inspection / sinking rates | `RISK`, `INCIDENT_BASE`, `STRICT_FLAGS`, `IMAGE_PORT_FLAGS` in `sim/incidents.js` |
 | Victory thresholds | `VICTORY` in `sim/victory.js`, `HONOURS` in `sim/honours.js` |
@@ -104,6 +104,7 @@ Key cross-links (each is explained in the target file):
 | `status` | `port`, `sea`, `laidup` |
 | `plan` | queued departure `{to, speed, autoRefuel}` |
 | `orders` | standing orders: `{kind, calling, …}` with kind `line` or `captain`, or `null` (by hand) |
+| `fuelDeal` | Mécaniciens experts at rank 3: full tank at departure when fuel is a good deal (tick, [07](07-ships-crew-equipment.md)) |
 | `pendingDelivery` | contract id waiting for unloading to finish |
 | `hon` | honours counters (deeds, records, misdeeds) |
 | `leaning` | AI temperament (the victory it aims at): `batisseur`, `vertueux`, `conquerant`, `ombre` |

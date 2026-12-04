@@ -5,13 +5,13 @@ import { SHADOW_LENDER } from '../sim/core.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { PORTS } from '../data/ports.js';
 import { GOODS, OIL_GOODS } from '../data/goods.js';
-import { shipsOf, fleetValue, creditLimit, contractById, infamyTotal } from '../sim/core.js';
+import { shipsOf, creditLimit, contractById, infamyTotal, seizureLimit, BANK } from '../sim/core.js';
 import { waitsForOrders } from '../sim/orders.js';
 import { isStrict, inspectionThreshold, SEAWORTHY, certRisk } from '../sim/incidents.js';
 import { surveyStage, surveyEstimate, refitDue } from '../sim/survey.js';
 import * as eco from '../sim/economy.js';
 import * as act from '../sim/actions.js';
-import { h, money, pct, date } from './dom.js';
+import { h, money, pct, date, dec } from './dom.js';
 import { FLAGS } from '../data/ports.js';
 import { isPolluting, hullBanShip, hullBanUntil } from '../sim/pollution.js';
 import { sanctionRisk, detectionChance, papersRisk } from '../sim/shady.js';
@@ -20,8 +20,9 @@ import { openCase } from './shady.js';
 import { openRansom } from './piracy.js';
 import { plotAlerts, heldDialog, jettisonDialog } from './plots.js';
 import { counterDialog, bidDialog } from './rivals.js';
-import { pendingBid, canTakeover, takeoverPrice } from '../sim/takeover.js';
+import { pendingBid, canTakeover, takeoverPrice, mayBuy, sizeRatio, outOfTakeovers, TAKEOVER } from '../sim/takeover.js';
 import { BLACKLIST } from '../sim/shadow.js';
+import { VICTORY, victoryOn } from '../sim/victory.js';
 import { pointsFree as crewPoints } from '../sim/crew.js';
 import { isSeasonal, iceRisk, iceForecast, forecastText, escortFee, ICE } from '../sim/ice.js';
 import { DARK, DARK_KINDS, darkDetect } from '../sim/dark.js';
@@ -29,9 +30,6 @@ import { seizedDialog } from './dark.js';
 import { isElectric } from '../sim/tech.js';
 
 const LEVELS = { urgent: 0, watch: 1, info: 2 };
-
-// Limite de découvert au-delà de laquelle la banque saisit un navire (même règle que la simulation).
-export const seizureLimit = (state, company) => 300000 + 0.1 * fleetValue(state, company.id);
 
 // Les nombres et unités de somme (k$, M$, Md$) sont retirés : une valeur qui passe de « 998 k$ » à « 1 M$ » ne refait pas
 // une alerte non lue.
@@ -79,20 +77,27 @@ export function computeAlerts(state, ctx, companyId) {
     add('watch', '🛢', `Crise mondiale du raffinage : plus aucun contrat ni appel d'offres de pétrole hors des pays sous embargo jusqu'au ${date(state.oilCrisis.until, true)}. Les contrats signés sont honorés ; désarmer un pétrolier coûte moins cher que l'attente.`, { panel: 'fleet' }, ['Crise du raffinage', `aucun contrat pétrolier jusqu'au ${date(state.oilCrisis.until, true)}`]);
   }
 
-  // Côtes fragiles fermées aux pétroliers sans coque renforcée après une marée noire (règle n° 1).
+  // Côtes fragiles fermées à vos pétroliers sans coque renforcée après votre marée noire (règle n° 1).
   if (shipsOf(state, companyId).some(hullBanShip)) {
-    for (const port of Object.keys(state.hullBans)) {
-      const until = hullBanUntil(state, port);
-      if (until > state.t) add('watch', '🐦', `Marée noire à ${PORTS[port].name} : la ville refuse les pétroliers sans coque renforcée jusqu'au ${date(until, true)}. Les navires déjà en route et les contrats signés passent ; une coque renforcée se pose au chantier.`, null, [`Marée noire à ${PORTS[port].name}`, `pétroliers sans coque renforcée · jusqu'au ${date(until, true)}`]);
+    for (const port of Object.keys(company.hullBans)) {
+      const until = hullBanUntil(company, port);
+      if (until > state.t) add('watch', '🐦', `Marée noire à ${PORTS[port].name} : la ville refuse vos pétroliers sans coque renforcée jusqu'au ${date(until, true)}. Les navires déjà en route et les contrats signés passent ; une coque renforcée se pose au chantier.`, null, [`Marée noire à ${PORTS[port].name}`, `vos pétroliers sans coque renforcée · jusqu'au ${date(until, true)}`]);
     }
   }
 
   // Trésorerie.
   const limit = seizureLimit(state, company);
-  if (company.cash < 0) {
+  // Au-delà de la limite : le préavis de la banque (BANK.noticeDays jours) et sa date, puis une saisie par jour (règle n° 1).
+  if (company.cash < -limit && company.bankNotice > state.t) {
+    add('urgent', '🏦', `La banque saisira un navire le ${date(company.bankNotice, true)} si votre découvert (${money(-company.cash)}) reste au-delà de ${money(limit)}. Empruntez au Bureau, vendez une cargaison ou un navire.`,
+      { panel: 'office' }, [`Saisie le ${date(company.bankNotice, true)}`, `découvert ${money(-company.cash)} · limite ${money(limit)}`]);
+  } else if (company.cash < -limit && company.bankNotice) {
+    add('urgent', '🏦', `La banque saisit un navire par jour tant que votre découvert (${money(-company.cash)}) reste au-delà de ${money(limit)}. Empruntez au Bureau, vendez une cargaison ou un navire.`,
+      { panel: 'office' }, ['Saisies de la banque', `découvert ${money(-company.cash)} · limite ${money(limit)}`]);
+  } else if (company.cash < 0) {
     add(company.cash < -limit * 0.6 ? 'urgent' : 'watch', '🏦',
-      `Découvert de ${money(-company.cash)} : au-delà de ${money(limit)}, la banque saisit et vend votre navire le moins cher. Empruntez au Bureau ou vendez un navire.`,
-      { panel: 'office' }, [`Découvert ${money(-company.cash)}`, `saisie d'un navire à ${money(limit)}`]);
+      `Découvert de ${money(-company.cash)} : au-delà de ${money(limit)}, la banque vous laisse ${BANK.noticeDays} jours, puis saisit un navire. Empruntez au Bureau ou vendez un navire.`,
+      { panel: 'office' }, [`Découvert ${money(-company.cash)}`, `préavis de saisie à ${money(limit)}`]);
   }
   const credit = creditLimit(state, company);
   if (company.debt > 0 && company.debt > credit * 0.85) {
@@ -205,9 +210,20 @@ export function computeAlerts(state, ctx, companyId) {
   if (bid) add('urgent', '🤝', `${state.companies[bid.by].name} veut racheter votre compagnie (${money(bid.price)}) : la vente se fera le ${date(bid.until, true)} si l'offre tient toujours.`, { bid: bid.id }, [state.companies[bid.by].name, `offre de rachat ${money(bid.price)} · le ${date(bid.until, true)}`]);
   else {
     const buyers = state.companies.filter((o) => o.id !== companyId && !o.bankrupt && canTakeover(state, o.id, companyId).ok);
+    // …ou qui approchent de la taille requise (le plus gros).
+    const near = outOfTakeovers(company) ? [] : state.companies.filter((o) => o.id !== companyId && mayBuy(o) && !buyers.includes(o) && sizeRatio(state, o, company) >= TAKEOVER.size * TAKEOVER.warnAt)
+      .sort((a, b) => sizeRatio(state, b, company) - sizeRatio(state, a, company));
     if (buyers.length) add('watch', '🤝', buyers.length > 1
-      ? `${buyers.map((o) => o.name).join(', ')} pourraient racheter votre compagnie (${money(Math.min(...buyers.map((o) => takeoverPrice(state, company, o))))}). Une meilleure confiance multiplie votre prix ; un niveau supérieur au leur vous protège.`
-      : `${buyers[0].name} pourrait racheter votre compagnie (${money(takeoverPrice(state, company, buyers[0]))}). Une meilleure confiance multiplie votre prix ; un niveau supérieur au sien vous protège.`, { panel: 'victory', id: 'domination', tab: 'concurrents' }, [buyers.length > 1 ? `${buyers.length} rivaux` : buyers[0].name, buyers.length > 1 ? `peuvent vous racheter (${money(Math.min(...buyers.map((o) => takeoverPrice(state, company, o))))})` : `peut vous racheter (${money(takeoverPrice(state, company, buyers[0]))})`]);
+      ? `${buyers.map((o) => o.name).join(', ')} pourraient racheter votre compagnie (${money(Math.min(...buyers.map((o) => takeoverPrice(state, company, o))))}). Pour leur échapper : grandir plus vite qu'eux.`
+      : `${buyers[0].name} pourrait racheter votre compagnie (${money(takeoverPrice(state, company, buyers[0]))}). Pour lui échapper : grandir plus vite que lui.`, { panel: 'victory', id: 'domination', tab: 'concurrents' }, [buyers.length > 1 ? `${buyers.length} rivaux` : buyers[0].name, buyers.length > 1 ? `peuvent vous racheter (${money(Math.min(...buyers.map((o) => takeoverPrice(state, company, o))))})` : `peut vous racheter (${money(takeoverPrice(state, company, buyers[0]))})`]);
+    else if (near.length) add('watch', '🤝', `${near[0].name} pèse ${dec(sizeRatio(state, near[0], company), 1)} fois votre compagnie : à ${dec(TAKEOVER.size, 1)} fois, elle pourra la racheter. Pour lui échapper : grandir plus vite qu'elle.`, { panel: 'victory', id: 'domination', tab: 'concurrents' }, [near[0].name, `pèse ${dec(sizeRatio(state, near[0], company), 1)} fois votre compagnie`]);
+  }
+  // « Seul maître à bord » : un compte à rebours en cours, le vôtre ou celui d'un concurrent (règle n° 1).
+  if (victoryOn(state, 'domination')) for (const o of state.companies) {
+    if (o.bankrupt || !o.domHold) continue;
+    const day = date(o.domHold.since + VICTORY.domHoldDays * 24, true);
+    if (o.id === companyId) add('info', '🚩', `Vous pesez plus lourd que tous vos concurrents réunis : victoire « Seul maître à bord » le ${day} si vous gardez cette avance.`, { panel: 'victory', id: 'domination', tab: 'course' }, ['Numéro un', `victoire le ${day}`]);
+    else add('watch', '🚩', `${o.name} pèse plus lourd que tous ses concurrents réunis : victoire « Seul maître à bord » pour lui le ${day} s'il garde cette avance. Pour l'arrêter : que ses concurrents réunis repassent devant lui.`, { panel: 'victory', id: 'domination', tab: 'course' }, [o.name, `seul maître à bord le ${day}`]);
   }
   // Navires qui attendent vos ordres (un navire sous ordres permanents repart seul, sauf s'il vous appelle).
   const idle = ships.filter(waitsForOrders);

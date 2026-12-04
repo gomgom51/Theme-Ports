@@ -37,6 +37,7 @@
   --shady: #2b2630;
   --shady-ink: #f3eee2;
   --shady-gold: #f5c26b;
+  --hand-ink: #26446b; /* l'encre des papiers écrits à la main (bande « Totalement réglo ! », papier sans reçu) */
   --shadow: 0 6px 22px rgba(28, 42, 51, 0.16);
   --radius: 10px;
   --hud-h: 62px;
@@ -359,7 +360,7 @@ html.no-motion .hud-news-tag.glint { animation: none; }
 .papers-strip { position: absolute; left: 52%; top: 50%; transform: translate(-50%, -50%) rotate(19deg); filter: drop-shadow(1px 1.5px 0.5px rgba(40, 30, 10, 0.45)); }
 .papers-strip > span {
   display: block; padding: 0.05em 0.9em 0; font: italic 400 0.8em/1.45 var(--serif); text-transform: none; letter-spacing: 0;
-  white-space: nowrap; color: #26446b; background: linear-gradient(#f8f2df, #ebe2c6);
+  white-space: nowrap; color: var(--hand-ink); background: linear-gradient(#f8f2df, #ebe2c6);
   clip-path: polygon(0 8%, 2% 0, 4% 14%, 95% 0, 98% 12%, 100% 4%, 98.5% 52%, 100% 96%, 97% 86%, 94% 100%, 4% 92%, 1.5% 100%, 0 88%, 1.5% 46%);
 }
 .panel-sub { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -685,11 +686,18 @@ button.row { border-color: transparent; }
 .row.selected { border-color: var(--teal); background: #e3efee; }
 .row .move-cost { white-space: nowrap; color: var(--ink-2); }
 .row.disabled { opacity: 0.5; }
-/* Destinations (Appareiller) : une ligne chargée d'étiquettes passe à la ligne au lieu d'écraser le nom du port et la
-   distance ; les étiquettes en trop vont dessous, alignées à droite. */
-.dest-row { flex-wrap: wrap; row-gap: 4px; justify-content: flex-end; }
-.dest-row > .grow { flex: 1 0 auto; }
-.dest-row .dest-dist { white-space: nowrap; }
+/* Destinations (Appareiller), colonnes alignées (choix de Clement, 2026-12-04) : drapeau, port et son embargo, distance,
+   coût du trajet (largeur fixe, pour que distances et coûts s'alignent d'une ligne à l'autre) ; les autres étiquettes
+   passent sur une seconde ligne, alignées à droite. Classe propre (.sail-dest) : .dest-row est la grille du tableau de
+   la fenêtre d'achat, qui l'écrasait en v0.025. */
+.sail-dest { display: grid; grid-template-columns: 21px minmax(0, 1fr) auto 68px; column-gap: 10px; row-gap: 3px; }
+.sail-dest .sail-name { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; }
+.sail-dest .sail-name .tag { margin: 0; }
+.sail-dest .dest-dist { grid-column: 3; white-space: nowrap; }
+.sail-dest .move-cost { grid-column: 4; text-align: right; }
+.sail-dest .sail-why { grid-column: 3 / -1; text-align: right; }
+.sail-dest .sail-tags { grid-column: 2 / -1; grid-row: 2; display: flex; flex-wrap: wrap; justify-content: flex-end; }
+.sail-dest .sail-tags .tag { margin: 1px 0 1px 4px; }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: middle; flex: none; }
 .rank { width: 20px; text-align: center; font-weight: 800; color: var(--teal); }
 .flag { display: inline-block; width: 21px; height: 14px; vertical-align: -2px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(28, 42, 51, 0.25); flex: none; overflow: hidden; }
@@ -817,6 +825,80 @@ select.input { width: auto; max-width: 100%; }
 .pay-line b { white-space: nowrap; }
 .pay-total { display: flex; justify-content: space-between; font-size: 18px; font-weight: 800; padding: 8px 10px; border-top: 2px solid var(--ink); margin-top: 4px; }
 @keyframes pay-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* Bilan du négoce (ui/salereceipt.js) : l'encaissement d'un contrat, plus un cachet rond qui tombe avec le verdict.
+   Encre marine pour le cachet (pas le rouge des tampons officiels : ce n'est pas une sanction) ; seules les barres de
+   l'échelle du jeu prennent la couleur du verdict. Le cachet se pose à droite du nom du navire, jamais sur un chiffre. */
+.sale-receipt { position: relative; }
+.sale-receipt .pay-ship { padding-right: 116px; min-height: 104px; } /* la place du cachet : il ne couvre aucune ligne */
+.sale-receipt .move { font-weight: 700; white-space: nowrap; }
+.receipt-why { margin: 8px 0 0; font-size: 13.5px; color: var(--ink-2); }
+.verdict-seal {
+  position: absolute; right: 4px; top: 12px; width: 104px; height: 104px; box-sizing: border-box; border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0 10px;
+  color: var(--navy); border: 3px solid currentColor; box-shadow: inset 0 0 0 4px var(--paper), inset 0 0 0 5.5px currentColor;
+  font-family: var(--stencil); font-weight: 700; font-size: 12.5px; line-height: 1.05; letter-spacing: 0.03em;
+  text-transform: uppercase; text-align: center; transform: rotate(-10deg); opacity: 0.9; pointer-events: none;
+  animation: seal-drop 0.28s cubic-bezier(0.3, 1.6, 0.6, 1) var(--seal-at, 1.9s) both;
+}
+.verdict-seal .grade-svg { width: 38px; height: 19px; display: block; }
+.verdict-seal .grade-svg .grade-empty { fill: var(--navy); opacity: 0.18; }
+.verdict-seal.good .grade-full { fill: var(--good); }
+.verdict-seal.bad .grade-full { fill: var(--bad); }
+.verdict-seal.even .grade-full { fill: var(--ink-2); }
+.verdict-seal .seal-icon { font-size: 22px; line-height: 1; }
+@keyframes seal-drop { from { opacity: 0; transform: rotate(-10deg) scale(1.7); } to { opacity: 0.9; transform: rotate(-10deg); } }
+html.no-motion .verdict-seal { animation: none; }
+.grade.bad { color: var(--bad); }
+.grade.even { color: var(--ink-2); }
+/* Paie discrète (ui/parcelpay.js) : le papier sans reçu d'un colis caché (papier gras, empreinte de pouce, il brûle
+   quand on empoche) et l'enveloppe kraft d'une cargaison noire, dans la fenêtre sombre. Pas de cachet officiel. */
+.no-receipt h2 s { color: var(--muted); text-decoration-thickness: 2px; font-weight: 400; }
+.no-receipt .dialog-buttons:empty { display: none; }
+.scrap-wrap { position: relative; margin: 10px 4px 4px; transform: rotate(-1.6deg); filter: drop-shadow(2px 3px 2px rgba(40, 30, 10, .35)); }
+.scrap { position: relative; padding: 20px 30px 26px 34px; color: var(--hand-ink); font: italic 400 17px/1.6 var(--serif);
+  background: linear-gradient(170deg, #eadfc4, #dccca3);
+  clip-path: polygon(0 3%, 3% 0, 9% 2%, 15% 0, 30% 1.5%, 44% 0, 58% 2%, 71% 0, 86% 1.8%, 94% 0, 100% 2.5%, 99% 30%, 100% 55%, 98.6% 78%, 100% 97%, 93% 100%, 80% 98%, 64% 100%, 48% 97.5%, 33% 100%, 18% 98%, 6% 100%, 0 97%, 1.2% 70%, 0 42%, 1.5% 18%); }
+.scrap-ring { position: absolute; right: 120px; top: 8px; width: 74px; height: 74px; border-radius: 50%; border: 5px solid rgba(110, 72, 30, .18); }
+.scrap s { color: #6a7686; text-decoration-thickness: 2px; }
+.scrap-sum { display: flex; align-items: baseline; gap: 8px; }
+.scrap-dots { flex: 1; border-bottom: 2px dotted rgba(52, 68, 90, .45); transform: translateY(-5px); }
+.scrap-amt { font: 700 26px var(--stencil); letter-spacing: .02em; color: var(--hand-ink); }
+.scrap-sig { margin-top: 8px; font-size: 15px; }
+.scrap-sig svg { display: inline-block; vertical-align: middle; }
+.scrap-thumb { position: absolute; right: 22px; bottom: 16px; color: #2c3442; transform: rotate(-18deg); opacity: .8; }
+.scrap-note { position: absolute; right: 92px; bottom: 22px; font: italic 400 12.5px var(--serif); color: #5b4630; transform: rotate(-4deg); }
+/* Le papier brûle depuis un coin : un bord roussi et rougeoyant avance, le trou mange la feuille, la lueur s'éteint. */
+@property --burn { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+.scrap-wrap.burning { animation: scrap-burn .9s ease-in forwards; }
+.scrap-wrap.burning .scrap { animation: scrap-hole .9s ease-in forwards;
+  background: radial-gradient(circle at 88% 104%, transparent var(--burn), #2a1608 calc(var(--burn) + 1%), #6b3410 calc(var(--burn) + 3%), rgba(226, 112, 28, .85) calc(var(--burn) + 5%), rgba(150, 90, 30, .35) calc(var(--burn) + 11%), transparent calc(var(--burn) + 18%)),
+    linear-gradient(170deg, #eadfc4, #dccca3);
+  -webkit-mask-image: radial-gradient(circle at 88% 104%, transparent var(--burn), #000 calc(var(--burn) + 1.5%));
+  mask-image: radial-gradient(circle at 88% 104%, transparent var(--burn), #000 calc(var(--burn) + 1.5%)); }
+@keyframes scrap-burn {
+  0% { filter: drop-shadow(2px 3px 2px rgba(40, 30, 10, .35)); }
+  30% { filter: drop-shadow(0 0 7px rgba(240, 120, 30, .85)); }
+  80% { filter: drop-shadow(0 0 9px rgba(240, 120, 30, .7)); opacity: 1; }
+  100% { filter: drop-shadow(0 0 4px rgba(240, 120, 30, 0)); opacity: 0; transform: rotate(-3deg) translateY(-8px); }
+}
+@keyframes scrap-hole { from { --burn: 0%; } to { --burn: 135%; } }
+.cash-env { position: relative; z-index: 0; margin: 14px auto 8px; width: 420px; max-width: 100%; height: 200px; border-radius: 6px;
+  background: linear-gradient(170deg, #c79a5b, #b0824a); box-shadow: 0 6px 16px rgba(0, 0, 0, .45); transform: rotate(2deg); }
+.cash-env::before { content: ''; position: absolute; inset: 0; border-radius: 6px;
+  background: linear-gradient(to bottom right, transparent 49.6%, rgba(0, 0, 0, .12) 50%, transparent 50.4%), linear-gradient(to bottom left, transparent 49.6%, rgba(0, 0, 0, .12) 50%, transparent 50.4%); }
+.cash-env-flap { position: absolute; left: 0; right: 0; top: 0; height: 104px; background: linear-gradient(#bd8f52, #a97a41); clip-path: polygon(0 0, 100% 0, 50% 100%); border-radius: 6px 6px 0 0; }
+.cash-env-wax { position: absolute; left: 50%; top: 82px; width: 46px; height: 46px; transform: translateX(-50%); display: grid; place-items: center;
+  border-radius: 46% 54% 50% 48%; background: radial-gradient(circle at 38% 34%, #b8463c, #7c1f1a 70%); box-shadow: 0 2px 3px rgba(0, 0, 0, .4); color: #2c1512; }
+.cash-env-wax svg { transform: rotate(14deg); opacity: .55; }
+.cash-env-scrawl { position: absolute; left: 34px; bottom: 22px; font: 700 34px var(--stencil); color: #1d1a1f; letter-spacing: .02em; transform: rotate(-5deg); }
+.cash-env-scrawl small { display: block; font: italic 400 15px var(--serif); color: #2b2420; letter-spacing: 0; }
+.cash-env-bills { position: absolute; right: 26px; top: -14px; z-index: -1; width: 90px; height: 40px; transform: rotate(-9deg);
+  background: repeating-linear-gradient(0deg, #6fa36a 0 3px, #5d9058 3px 4px); border: 2px solid #4b7a47; border-radius: 3px; }
+.dialog.dark .pay-ship-name { color: var(--shady-ink); }
+.dialog.dark .pay-ship-sub { color: rgba(243, 238, 226, .65); }
+.cash-env-lines { margin: 10px 0 0; font-size: 14.5px; line-height: 1.55; }
+.cash-env-lines + .cash-env-lines { margin-top: 2px; }
+.dialog.dark .cash-env-lines.muted { color: rgba(243, 238, 226, .6); }
 
 /* ---------- Notifications ---------- */
 /* Messages en haut de l'écran, sous la barre et le bandeau de nouvelles ; le plus récent en haut. */
@@ -1498,6 +1580,22 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .rival-attacks { display: flex; flex-wrap: wrap; gap: 6px; }
 .attack-btn { font-size: 12.5px; }
 .bid-banner { background: #f8e3dc; border: 1px solid #d79a86; border-radius: 8px; padding: 8px 10px; }
+/* Rachats : la jauge de taille (dix tuiles au médaillon de l'acheteur, le repère du seuil au bout), le prix et le bouton
+   dessous ; l'encadré rose quand c'est vous la proie (ui/rivals.js). */
+.stake { display: grid; gap: 6px; padding: 8px 12px 8px 10px; border-radius: 8px; background: var(--paper); }
+.stake-top b { font-weight: 700; }
+.stake-tiles { position: relative; display: flex; gap: 5px; padding-top: 22px; margin-right: 4px; }
+.stake-tile { flex: 1; height: 50px; border: 1.5px solid var(--ink-2); border-radius: 5px; background: var(--paper); display: grid; place-items: center; position: relative; box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12); }
+.stake-tile::before { content: ''; position: absolute; inset: 3px; border: 1px dashed rgba(67, 82, 92, 0.25); border-radius: 3px; }
+.stake-tile.held { border-width: 2px; }
+.stake-tile.held::before { display: none; }
+.stake-tile .badge-wrap { line-height: 0; }
+.stake-ctrl { position: absolute; top: 6px; bottom: -4px; left: 100%; width: 3px; margin-left: 2px; background: var(--ink); border-radius: 2px; }
+.stake-ctrl span { position: absolute; top: -6px; right: 8px; font-size: 11.5px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.stake-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.stake-foot .grow { flex: 1; min-width: 0; }
+.stake-alert { display: grid; gap: 7px; }
+.stake-alert .stake { background: rgba(255, 255, 255, 0.55); }
 
 /* Générique de fin : défilé de cinéma, extraits des scènes çà et là. Encre de mer sombre et papier
    crème (pas de bleu marine ni d'or : on reste dans les couleurs de la carte marine). */
@@ -1636,3 +1734,5 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .good-tile.active { background: var(--fam); border-color: var(--fam); color: #fff; }
 .good-tile .gi { font-size: 28px; line-height: 32px; height: 32px; } /* dessin de 32 px */
 .good-tile .gn { font-size: 11px; line-height: 1.15; text-align: center; font-weight: 600; }
+/* Conseils d'équipage (mécaniciens, entretien), ui/intel.js. */
+.card.intel.tip { margin: 8px 0; }

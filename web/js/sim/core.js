@@ -123,6 +123,12 @@ export function creditLimit(state, company) {
   const cut = (company.creditCut && company.creditCut.until > state.t ? company.creditCut.k : 1) * (company.blacklisted ? 0.5 : 1); // liste noire : la banque de l'ombre prête moins
   return Math.max(0, (0.6 * fleetValue(state, company.id) + standing(company).confidence * 25000) * cut); // les banques regardent la confiance
 }
+// Découvert et banque (game.checkBank, choix du propriétaire 2026-12-04) : le jeu s'arrête quand la trésorerie passe
+// sous `lowCash` pendant que le temps tourne ; le banquier prévient à `warn` de découvert ; au-delà de la limite
+// (`limit` + `limitFleet` × valeur de la flotte), il tire d'abord sur la ligne de crédit libre, puis laisse `noticeDays`
+// jours au joueur avant de saisir un navire (les concurrents : saisie immédiate, comme avant).
+export const BANK = { lowCash: 100000, warn: 300000, limit: 300000, limitFleet: 0.1, noticeDays: 14 };
+export const seizureLimit = (state, company) => BANK.limit + BANK.limitFleet * fleetValue(state, company.id);
 // Pays sous embargo : pas de banque, un prêteur de l'ombre (sim/home.js tient son quota de colis).
 export const SHADOW_LENDER = { rate: 0.08, quota: 2, days: 180 };
 export function interestRate(company) {
@@ -284,13 +290,14 @@ export function createShip(state, rng, owner, typeId, { port, age = 0, condition
     busyUntil: 0, busyWhat: null, voyage: null, cargo: null, plan: null, pendingDelivery: null,
     earned: 0, spent: 0, log: [], boughtT: state.t, paid: null,
     yardK: 1, aid: 0, // navire neuf : coefficient de cote de son chantier, aide du pavillon (economy.aidOwed)
-    gen: 0, opts: [], warrantyUntil: 0, // course technologique (sim/tech.js) : génération, options, garantie
+    gen: 0, opts: [], elecAhead: 0, warrantyUntil: 0, // course technologique (sim/tech.js) : génération, options, avance de la batterie (ville verte), garantie
     orders: null, captainLimits: null, // ordres permanents (sim/orders.js) : ligne régulière ou capitaine à la barre
     lotBuy: null, // lot soldé à acheter à l'arrivée (sim/trade.js)
     surveyDue: firstSurveyDue(state.t, builtT, grace), fakeCert: null, // visite du chantier (sim/survey.js), certificat de complaisance
     aiRetire: null, // IA : commande du navire neuf qui le remplace (vendu à sa livraison, sim/ai.js)
     aiLate: null, // IA : tirage du raté de renouvellement (null : pas encore ; 0 : à l'heure ; sinon remplacé à partir de cette date)
     papers: null, // papiers réécrits (sim/shady.js) : ancien marquage caché, que les inspecteurs peuvent remonter
+    fuelDeal: false, // plein automatique quand c'est une bonne affaire (mécaniciens experts au niveau 3, sim/crew.js)
   };
   // Équipement livré avec le navire (petits cargos : transpondeur « discret »), coupé à la livraison.
   if (T.stock) { ship.equipment = [...T.stock]; ship.equipOff = [...T.stock]; }

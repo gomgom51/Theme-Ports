@@ -8,14 +8,17 @@ import { slideTabLine, animationsOn, setAnimationsOn } from './motion.js';
 import { formatDate } from '../sim/util.js';
 import { netWorth } from '../sim/core.js';
 import { saveGame, listSaves, SLOT_LABEL, exportFile } from './save.js';
-import { scenesOn, setScenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, setWorldScenesOn } from './scenes.js';
+import { scenesOn, setScenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, setWorldScenesOn, hostileScenesOn, setHostileScenesOn } from './scenes.js';
 import { shipStyle, setShipStyle } from './pixelship.js';
 import { nightShown, setNightShown } from './mapambient.js';
 import { MAP_STYLES, mapStyle, setMapStyle } from './mapstyle.js';
+import { MAP_SHIP_VIEWS, mapShipView, setMapShipView } from './mapheading.js';
 import { mapKey } from './maptiles.js';
 import { UI_SIZES, uiSize, setUiSize } from './scale.js';
 import { toggleGuide } from './guide.js';
 import { langToggle } from './screens.js';
+import { saleReceiptOn, setSaleReceiptOn } from './salereceipt.js';
+import { parcelPayOn, setParcelPayOn } from './parcelpay.js';
 
 // Onglets : id, icône, nom. Le menu s'ouvre sur le premier. Affichage : 👁, dessiné en longue-vue dans la police
 // d'icônes (ce que l'on voit à l'écran ; 🔭 est l'équipage confirmé). Scènes : 🎬, le clap du générique.
@@ -71,6 +74,8 @@ function sceneRows() {
     choice('Points d\'équipage', [[true, 'scène'], [false, 'nouvelle']], crewUpsOn, setCrewUpsOn),
     // Le courtier trouve un navire de vos alertes : la scène du quai, ou la notification avec « Voir » (case de la scène).
     choice('Alertes du courtier', [[true, 'scène'], [false, 'notification']], brokerScenesOn, setBrokerScenesOn),
+    // La première offre de rachat d'une rivale sur votre compagnie (une fois par partie) : la scène du bureau, ou la notification.
+    choice('Offre de rachat', [[true, 'scène'], [false, 'notification']], hostileScenesOn, setHostileScenesOn),
   ];
   const sync = () => {
     for (const row of rows) {
@@ -79,7 +84,12 @@ function sceneRows() {
     }
   };
   sync();
-  return [choice('Illustrations', YES_NO, scenesOn, (v) => { setScenesOn(v); sync(); }), ...rows];
+  // Bilan du négoce à la vente (ui/salereceipt.js) : une fenêtre comme l'encaissement d'un contrat, ou la vente en un
+  // clic d'avant. Pas une illustration : la ligne reste active quand les illustrations sont coupées.
+  const receipt = choice('Vente au négoce', [[true, 'bilan'], [false, 'en un clic']], saleReceiptOn, setSaleReceiptOn);
+  // Colis caché ou cargaison noire livrés (ui/parcelpay.js) : le papier sans reçu ou l'enveloppe, ou le message d'avant.
+  const discreet = choice('Paie discrète', [[true, 'en main propre'], [false, 'message']], parcelPayOn, setParcelPayOn);
+  return [choice('Illustrations', YES_NO, scenesOn, (v) => { setScenesOn(v); sync(); }), ...rows, receipt, discreet];
 }
 
 // Le contenu de chaque onglet. act(v) ferme le menu avec l'action v.
@@ -100,6 +110,8 @@ function panes(app, act) {
       choice('Taille', UI_SIZES.map((s) => [s.id, s.label]), () => uiSize().id, setUiSize),
       choice('Animations', YES_NO, animationsOn, setAnimationsOn), // ne suit plus le réglage de Windows
       choice('Navires', [['fine', 'Pixels fins'], ['chunky', 'Gros pixels']], shipStyle, setShipStyle),
+      // Navires en mer : de profil, ou tournés vers leur cap (ui/mapheading.js) ; à quai, toujours de profil.
+      choice('Navires sur la carte', MAP_SHIP_VIEWS, mapShipView, setMapShipView),
       // Style de carte (ui/mapstyle.js) et nuit à l'heure de l'ordinateur (ui/mapambient.js) ; le fond est redessiné.
       choice('Style de carte', MAP_STYLES, mapStyle, (v) => { setMapStyle(v); app.map.dirty = true; key.paint(); }, true),
       key,

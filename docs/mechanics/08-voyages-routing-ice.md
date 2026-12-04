@@ -32,7 +32,8 @@ quay. UI: the "Cap sur…" card shows one line "Trajet à vide ≈ X" ("Coût du
 with the breakdown on hover, plus the fixed costs in grey; each destination row shows "≈ X" after miles and days.
 
 `depart`: if the ship is busy (loading, repairs) the plan is **queued** (`ship.plan`) and tender
-commitments are made at once; `launch` runs when free: auto-refuel (buys up to need × 1.12),
+commitments are made at once; `launch` runs when free: with Mécaniciens experts at rank 3 and their tick on, a full tank
+when fuel here is a good deal against the destination (`fuelGap` ≥ `FUEL_STEPS[0]`, [07](07-ships-crew-equipment.md)), then auto-refuel (buys up to need × 1.12),
 canal tolls paid, escort-out paid, `voyage` object created, trip record, tender commit.
 
 ## Routing

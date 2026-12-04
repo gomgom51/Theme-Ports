@@ -66,3 +66,91 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   26 %, tankers 18 %, liners 21 %); of that margin, plain market trading 81 %, city tenders 17 %, bargain lots 2 %;
   manufactured goods and machines make 73 % of it, and 69 % rides on cargo loans. Cargo sold after a detour (the
   ping-pong path) loses money (−73 M$ over 16 markets): the fix pays because capital no longer sits on a bouncing cargo.
+- v0.022 as is (2026-12-01, owner-approved baseline before the next balance work, `reports/2026-12-01-v0.022/`, full
+  suite, one version, 17 min on 4 cores). Owner's goals for this round: most strategies viable, a victory between year
+  8 and 10 (games rescaled shorter later). Population: median ×8.4 (v0.014: ×11.8), bottom 10 % ×2.0 (×3.1), best ×34,
+  no bankruptcy, no NaN, 11 companies bought, all of them shadow-leaning (shadow survivors ×3.1). Strategies over 16
+  seeds: bulk 8, cargos 7, liners 1, tankers 0 (medians ×33, ×35, ×16, ×3.6); tanker companies end near zero in 6 of
+  16 markets, liners in 3 (tankers already 0/16 at ×5–8 on v0.013/v0.014). Fleet test: every model profitable alone.
+  Victories (16 AI games, 14 years): 10 won, median 10.9 years, 4 before year 10; reputation 6 (always the virtuous
+  AI), legend 4; domination and shadow fleet never won.
+- What slowed the economy since v0.014 (2026-12-01, owner's ask; population only, same 24 seeds × 4 companies × 5
+  years, `reports/2026-12-01-economy-bisect/` and `reports/2026-12-01-v022-hard/`). Median ×11.8 on v0.014 and v0.015,
+  ×8.2 on v0.016, ×8.5 on v0.019, ×8.4 on v0.022 (Normal). The drop comes with v0.016, whose only simulation change for
+  rivals is their misses (`AI_MISS`, 20 % at Normal: second-best freight, renewal six months late, missed parries).
+  v0.022 with misses off (`--difficulty difficile`): ×12.9, bottom 10 % ×1.6, top ×68.5, 22 companies bought (11 at
+  Normal), 1 bankruptcy; net per ship-year back to v0.014 levels (cargo ships 3.0 M$, bulk 11.0 M$). The economy did not
+  slow down: the rivals were made weaker on purpose (owner's call: humans are meant to win at Normal). Hard rivals also
+  buy each other twice as often.
+- Takeovers by share slices (2026-12-01, owner's pick "gradual stakes + loyal holders", PR #109; victories + population,
+  full suite, `reports/2026-12-01-takeover-slices/`; "before" = PR #109 without the slices, 19576d9). Victories: 12 of 16
+  won (before 5, v0.022 10), median 11.6 years, 3 before year 10; reputation 5 (always the virtuous AI), shadow fleet 5
+  (its first wins, 9.5 to 13.7 years), domination 1 (11.8 years; the 4.5-year domination seen before the slices is
+  gone), legend 1 (v0.022: 4; already 1 before the slices). Population: median ×8.2 (before ×11.3, v0.022 ×8.4), 11
+  companies bought (before 21, v0.022 11): 8 shadow, 2 builders, 1 virtuous; 1 bankruptcy (a shadow gambler). Shadow
+  survivors 15 of 24 (before 7) but poor: median ×1.4, three still trading below zero after five years (a blacklisted
+  company can't be bought, and only an overdraft ends a company). Without the slices, the rest of PR #109 had made rivals
+  richer (×11.3) and doubled takeovers (21, including 3 builders and 2 virtuous), cutting wins to 5 of 16; the halved
+  opportunities are the likely cause (less cash tied up in cargo, more ships), not traced.
+- Why wins come late and legend fades (2026-12-01, owner's go; `reports/2026-12-01-victory-trace/`: the 16 victory games
+  traced at years 6, 8, 10, 12 with `tools/balance/victory-trace.mjs`, same winners as the slices run, plus the strategy
+  markets). Reputation: virtue is never the limit (96–100); the virtuous AI has a median of 3 deeds at year 8 (Le Juste
+  needs 8 clean years), and once it holds 5, trust takes 1 to 4 more years to climb from about 91 to 100. Legend: the
+  four easy records are held in nearly every game by year 10 (L'ami des villes 16/16 with 20–47 tenders against 12,
+  Réglé comme une horloge 15, Le brise-glace 15, L'Armada 12) but split between rivals; the hard ones are rarely
+  reached (Le coup de l'année 4/16, best voyage 10–19 M$ against 20; Tout ce qui flotte 0/16, best 11–14 goods of 15;
+  La flotte complète 3/16; Toutes les escales 6/16), so no one gets five before year 10. Estimated from the snapshots
+  (AI not adapting): coup 15 M$, 13 goods and 6 families would let a builder reach five records by year 10 in about 5
+  games of 16 (3 by year 8). Shadow fleet: blacklisted at years 1.5–6.7, wins when it still has 16 ships after the 7
+  years; seven shadow rivals pass 7 years with too few ships. Strategies (16 markets, tanker at-fault bans in): cargos
+  6, bulk 7, liners 2, tankers 1 (median ×3.2, below ×1 in 6 markets, as on v0.022): the at-fault fix did not rescue
+  tanker companies.
+- Lower legend records (2026-12-01, owner's pick after the trace: Le coup de l'année 15 M$, Tout ce qui flotte 13 goods,
+  La flotte complète 6 families; victories only, full suite, `reports/2026-12-01-legend-records/`). Victories: 14 of 16
+  won (before 12), median 9.8 years (11.6), 8 before year 10 (3); legend 8 (always the builder, at 6.0, 7.6, 7.8, 8.5,
+  8.7, 8.9, 11.9 and 12.1 years), shadow 3, reputation 2, domination 1. Timing on target, but legend now wins half the
+  games and sometimes before year 8. The snapshot estimate (about 5 by year 10, 7 by year 12) ran about one game low.
+- Goods record back to 14 (2026-12-01, owner's pick: 13 made legend win half the games; victories only, full suite,
+  `reports/2026-12-01-legend-goods14/`; coup 15 M$ and 6 families kept). Victories: 14 of 16 won, median 10.8 years, 6
+  before year 10; legend 5 (builder, 7.6 to 11.9 years), shadow fleet 5, reputation 3, domination 1. Every path wins
+  some games and none more than 5 of 16 (v0.022: 10 won, median 10.9, 4 before year 10, only reputation and legend).
+- Takeovers by size instead of share slices (2026-12-01, owner's go for one test; victories and population only, full
+  suite, `reports/2026-12-01-size-rule/`, build 076b841 = PR #109 without its slices, plus: buyout in one move once the
+  buyer is worth 2.5 times the target, price = net worth + 15 % to 35 % with trust, from level 5, one a year, blacklist
+  out of takeovers both ways and not counted for sole master, only conqueror AIs buy). Victories: 14 of 16 won, median
+  10.5 years, 7 before year 10; legend 5, reputation 4, shadow fleet 4, domination 1 (slices on the same seeds: 14 won,
+  10.8 years, 6 before year 10; 5, 3, 5, 1). As balanced as the slices with a one-line rule, but domination is still
+  the rare path for the computer: the conqueror buys at least one rival in 11 games and is down to one clean rival in
+  9, then stalls at 50 %, because the last rival (usually the builder, which outgrows it) never comes within 2.5 times.
+  Its one win is early (6.9 years: builder and virtuous bought, shadow bankrupt). The shadow AI is bought before it
+  reaches the blacklist in 4 games (seeds 1, 8, 9, 13), the virtuous in 5 (slices: 2). Population: 5 companies bought
+  of 96 in five years (slices 11, one-shot buyout before them 21), all by the four conquerors that passed level 5 early
+  (×43 to ×74; two buyouts by year 5 in one game), 3 builders and 2 virtuous, no shadow; 1 bankruptcy; median ×7.3
+  (slices ×8.2), conquerors ×9.3 (slices ×17.5: they no longer swallow fleets early), shadow ×1.9 with 23 survivors
+  of 24 (slices ×1.4, 15). Not measured: strategies and fleet (takeovers do not touch them).
+- Sole master on board in three steps (2026-12-04, owner's go for one test; victories only, 16 games,
+  `reports/2026-12-04-domination-steps/`; "taille" = the size rule merged with main v0.025, eb222c7; "etapes" = the
+  same plus the steps, 026a64b: buy or ruin one rival, be worth more than all the counted rivals left together, keep
+  that lead 24 months, strict clock). Size rule on today's game: 16 of 16 won, median 10.4 years, 8 before year 10;
+  legend 10, reputation 2, shadow fleet 2, domination 2. Three steps: 16 of 16, median 9.8 years, 10 before year 10;
+  legend 8, domination 4, reputation 2, shadow fleet 2. The two new domination wins (seeds 2 and 11, at 9.9 and 8.5
+  years) go to conquerors that otherwise won as legends about two years later; the other 14 games are unchanged to
+  the month. The clock (logged monthly by `tests/victories.test.mjs`): it starts in 6 games, always for the conqueror
+  (only conquerors buy); 2 run the full 24 months (seeds 2, 11), 2 end sooner because the leader buys its last rival
+  (seeds 12 and 15, after 15 and 13 months), 2 are lost within a month and never settle (seed 4 once, seed 7 three
+  times: the builder is too close). No lead older than a month was ever lost: rivals' attacks did not break one. A
+  12-month hold would give the same four wins about a year earlier (8.9, 7.5, 8.1 and 5.0 years). To watch, outside
+  this change: legend wins 10 of 16 on today's game (5 of 16 on the 2026-12-01 base), and seed 15 is a domination by
+  buying everyone at 5.2 years in both versions. Not measured: population (victories are cut there, the steps change
+  nothing), strategies, fleet.
+- Legend records on today's game (2026-12-04, owner's go for one short test; 16 victory games,
+  `reports/2026-12-04-legend-records-check/`; the three-step build with `HONOURS` put back to main's values: 7
+  families, 15 goods, 20 city tenders, coup 20 M$; a local commit, c225c66). 14 of 16 won, median 10.2 years, 7 before
+  year 10; reputation 5, domination 4, shadow fleet 3, legend 2. With the records lowered on 2026-12-01 (6, 14, 12,
+  15 M$; "etapes" above) the same seeds give legend 8, domination 4, reputation 2, shadow fleet 2. So the lowered
+  records are what makes legend win half the games on v0.025: six games leave legend (three to reputation, one to the
+  shadow fleet, two with no winner in 14 years) and one legend win comes a year later. On the 2026-12-01 base the same
+  lowered records gave legend 5 of 16: releases v0.023 to v0.025 made records easier to reach. Domination is the same
+  four games in both.
+  Owner's pick (2026-12-04): the lowered records are withdrawn before any release; `HONOURS` keeps main's values, so
+  the measured build is the one that ships.

@@ -3,6 +3,54 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.026 (bundle 26)
+
+### New
+
+- **The bank gives you time:** time stops as soon as your cash falls under 100 k$, and after any money blow (fine,
+  seizure, sinking, oil spill, bank notice) it stays stopped until you press ▶ yourself. Below the overdraft limit the
+  bank first draws on your unused credit line, then gives you 14 days' notice (countdown in the important
+  notifications) before it seizes a ship, the cheapest empty one first. Computer rivals keep the old rule.
+- **Bank seizure scene:** when the bank does take a ship, the banker snaps its file shut on the quay and your real ship,
+  turned grey, sails off without you while the crew stays behind with their kit bags.
+- **Trade report:** selling a trade cargo opens a receipt like a contract collection: bought, aimed at departure, the
+  target's price today, the sale, then a verdict seal from « Nez bouché » to « Flair de génie ». At sea, the Voyage tab
+  shows the target's price since departure. ☰ → Scenes brings back the one-click sale.
+- **Cash in hand, no receipt:** a delivered hidden parcel pays on a greasy scrap of paper you burn after pocketing the
+  cash; a dark job pays in a kraft envelope. Display only, the money is the same. ☰ → Scenes brings back the toast.
+- **Crew advice:** Mécaniciens experts say whether to refuel here (against the price at the destination, with the world
+  fuel trend) and, at level 3, can fill the tank automatically when it's a good deal. Spécialistes de l'entretien say
+  whether to repair here and list the best yards within reach with a « Y aller » button, never sending a worn ship
+  where it would arrive under the inspection line; at level 3 every repair takes at most 12 hours.
+- **Takeovers by size:** a rival can be bought in one move once you are worth 2.5 times as much, from office level 5,
+  one buyout a year, at its net worth plus 15 % to 35 % depending on your trust. Blacklisted companies stay out of
+  takeovers both ways. The Rivals tab shows a size gauge per rival; a rival's first offer on you plays an office scene
+  with its share certificate (☰ → Scenes → Offre de rachat).
+- **« Seul maître à bord » in three steps:** buy or ruin one rival, be worth more than all the rivals left together,
+  then keep that lead 24 months (everyone is warned when the clock starts, at 6 and at 17 months; the clock restarts
+  if the lead is lost). Eliminating every rival still wins at once. A bought company reads « rachetée » in the
+  standings.
+- **Fragile coasts:** a tanker spill now closes the port only to the polluter's own tankers; a foreign tanker's spill
+  leaves the port open.
+- **Green cities** get electric ships two years ahead of everyone else (earlier option, bigger ships, longer battery).
+- **Ships facing their heading:** ☰ → Display → Ships on the map offers Side view, Three-quarter (new default, 8
+  headings) or From above (16 headings). The wake shows each ship's pace (short and pale when economical, long with a
+  bow wave at full speed), and old, worn or damaged ships trail black smoke.
+
+### Fixes
+
+- **The bank sold a ship before you could react.** Symptom: a fine with its scene pushed the company deep into
+  overdraft and, a second after the scene closed, the bank seized and sold a ship (one was hours from selling a 10 M$
+  cargo, lost with it). Cause: closing a scene restarted time at the default speed, and the daily bank check seized
+  the cheapest ship the first day past the limit, ignoring the unused credit line and skipping the banker's warning
+  when a fine jumped straight past it. Guard: money blows hold time until the player restarts it, the bank draws on
+  the credit line first and gives 14 days' notice before any seizure, and cash under 100 k$ stops time.
+- **Overlapping destinations in Set sail.** Symptom: rows with an « embargo » badge pushed distance and price into each
+  other, « nouveau port » was clipped and Vladivostok's badges landed in the flag column. Cause: the v0.025 buy dialog's
+  destination table reused the Set sail rows' class, so its five-column grid overrode them and undid the v0.024 fix.
+  Guard: Set sail rows have their own class (`.sail-dest`, aligned columns, extra badges on a second line), and the
+  architecture doc says never to reuse `.dest-row` there.
+
 ## v0.025 (bundle 25)
 
 ### New

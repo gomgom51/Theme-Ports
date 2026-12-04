@@ -1,0 +1,261 @@
+{
+ "suite": "full",
+ "refs": [
+  {
+   "name": "taille",
+   "spec": "eb222c7",
+   "shas": [
+    "eb222c7d156af6b63d6464ab19842a86c570684e"
+   ]
+  },
+  {
+   "name": "etapes",
+   "spec": "026a64b",
+   "shas": [
+    "026a64bb3876e2a48b9ccea05d2c7e9892285f40"
+   ]
+  }
+ ],
+ "results": {
+  "taille": {
+   "pop": [],
+   "strat": [],
+   "vic": [
+    {
+     "seed": 1,
+     "kind": "reputation",
+     "years": 13.6,
+     "leaning": "vertueux",
+     "at10": "domination 0 %, reputation 53 %, legend 60 %, shadow 75 % | conquerant:3hf/2r ombre:0hf/0r/LN batisseur:3hf/3r vertueux:4hf/1r"
+    },
+    {
+     "seed": 2,
+     "kind": "legend",
+     "years": 11.7,
+     "leaning": "conquerant",
+     "at10": "domination 83 %, reputation 45 %, legend 80 %, shadow 0 % | ombre(faillite):0hf/0r conquerant:3hf/4r vertueux:4hf/1r batisseur(rachetée):2hf/0r"
+    },
+    {
+     "seed": 3,
+     "kind": "reputation",
+     "years": 10.9,
+     "leaning": "vertueux",
+     "at10": "domination 17 %, reputation 69 %, legend 40 %, shadow 0 % | vertueux:4hf/1r ombre(faillite):0hf/0r conquerant:2hf/1r batisseur:2hf/2r"
+    },
+    {
+     "seed": 4,
+     "kind": "legend",
+     "years": 9,
+     "leaning": "conquerant",
+     "at10": "domination 51 %, reputation 72 %, legend 100 %, shadow 61 % | batisseur(rachetée):0hf/0r conquerant:3hf/5r ombre:0hf/0r/LN vertueux:5hf/1r"
+    },
+    {
+     "seed": 5,
+     "kind": "shadow",
+     "years": 10.8,
+     "leaning": "ombre",
+     "at10": "domination 0 %, reputation 66 %, legend 40 %, shadow 96 % | conquerant:1hf/0r ombre:1hf/0r/LN batisseur:0hf/0r vertueux:4hf/2r"
+    },
+    {
+     "seed": 6,
+     "kind": "legend",
+     "years": 8.8,
+     "leaning": "batisseur",
+     "at10": "domination 0 %, reputation 63 %, legend 100 %, shadow 99 % | batisseur:1hf/5r conquerant:2hf/1r vertueux:3hf/0r ombre:0hf/0r/LN"
+    },
+    {
+     "seed": 7,
+     "kind": "legend",
+     "years": 12.5,
+     "leaning": "conquerant",
+     "at10": "domination 50 %, reputation 52 %, legend 60 %, shadow 0 % | conquerant:3hf/3r batisseur:2hf/3r vertueux(rachetée):0hf/0r ombre(rachetée):0hf/0r"
+    },
+    {
+     "seed": 8,
+     "kind": "legend",
+     "years": 7.6,
+     "leaning": "batisseur",
+     "at10": "domination 0 %, reputation 56 %, legend 100 %, shadow 44 % | conquerant:1hf/0r batisseur:1hf/5r ombre:0hf/0r/LN vertueux:2hf/0r"
+    },
+    {
+     "seed": 9,
+     "kind": "legend",
+     "years": 10.7,
+     "leaning": "batisseur",
+     "at10": "domination 17 %, reputation 64 %, legend 80 %, shadow 8 % | batisseur:2hf/4r vertueux:4hf/1r conquerant:1hf/1r ombre(faillite):0hf/0r"
+    },
+    {
+     "seed": 10,
+     "kind": "legend",
+     "years": 10.4,
+     "leaning": "batisseur",
+     "at10": "domination 17 %, reputation 65 %, legend 80 %, shadow 0 % | batisseur:4hf/4r vertueux:6hf/1r conquerant:0hf/0r ombre(faillite):0hf/0r"
+    },
+    {
+     "seed": 11,
+     "kind": "legend",
+     "years": 10.6,
+     "leaning": "conquerant",
+     "at10": "domination 70 %, reputation 60 %, legend 80 %, shadow 83 % | ombre:0hf/0r/LN conquerant:3hf/4r batisseur(rachetée):2hf/0r vertueux:4hf/2r"
+    },
+    {
+     "seed": 12,
+     "kind": "domination",
+     "years": 8.4,
+     "leaning": "conquerant",
+     "at10": "domination 100 %, reputation 35 %, legend 40 %, shadow 53 % | conquerant:2hf/2r ombre:0hf/0r/LN vertueux(rachetée):2hf/0r batisseur(rachetée):0hf/0r"
+    },
+    {
+     "seed": 13,
+     "kind": "legend",
+     "years": 8.8,
+     "leaning": "batisseur",
+     "at10": "domination 50 %, reputation 53 %, legend 100 %, shadow 69 % | ombre:0hf/0r/LN vertueux:5hf/1r conquerant(faillite):0hf/0r batisseur:2hf/5r"
+    },
+    {
+     "seed": 14,
+     "kind": "shadow",
+     "years": 9.8,
+     "leaning": "ombre",
+     "at10": "domination 0 %, reputation 67 %, legend 80 %, shadow 100 % | conquerant:2hf/3r batisseur:3hf/4r vertueux:5hf/0r ombre:1hf/0r/LN"
+    },
+    {
+     "seed": 15,
+     "kind": "domination",
+     "years": 5.2,
+     "leaning": "conquerant",
+     "at10": "domination 100 %, reputation 40 %, legend 40 %, shadow 79 % | batisseur(rachetée):0hf/0r conquerant:3hf/2r ombre:0hf/0r/LN vertueux(rachetée):0hf/0r"
+    },
+    {
+     "seed": 16,
+     "kind": "legend",
+     "years": 8.5,
+     "leaning": "batisseur",
+     "at10": "domination 0 %, reputation 45 %, legend 100 %, shadow 58 % | conquerant:2hf/0r vertueux:2hf/1r batisseur:2hf/5r ombre:0hf/0r/LN"
+    }
+   ],
+   "fleet": {},
+   "errors": []
+  },
+  "etapes": {
+   "pop": [],
+   "strat": [],
+   "vic": [
+    {
+     "seed": 1,
+     "kind": "reputation",
+     "years": 13.6,
+     "leaning": "vertueux",
+     "at10": "domination 18 %, reputation 53 %, legend 60 %, shadow 75 % | conquerant:3hf/2r ombre:0hf/0r/LN batisseur:3hf/3r vertueux:4hf/1r | numéro un : personne"
+    },
+    {
+     "seed": 2,
+     "kind": "domination",
+     "years": 9.9,
+     "leaning": "conquerant",
+     "at10": "domination 100 %, reputation 45 %, legend 80 %, shadow 0 % | ombre(faillite):0hf/0r conquerant:3hf/4r vertueux:4hf/1r batisseur(rachetée):2hf/0r | numéro un : conquerant 1 départ(s), plus longue tenue 24 mois, un an tenu à 8.9 ans"
+    },
+    {
+     "seed": 3,
+     "kind": "reputation",
+     "years": 10.9,
+     "leaning": "vertueux",
+     "at10": "domination 48 %, reputation 69 %, legend 40 %, shadow 0 % | vertueux:4hf/1r ombre(faillite):0hf/0r conquerant:2hf/1r batisseur:2hf/2r | numéro un : personne"
+    },
+    {
+     "seed": 4,
+     "kind": "legend",
+     "years": 9,
+     "leaning": "conquerant",
+     "at10": "domination 68 %, reputation 72 %, legend 100 %, shadow 61 % | batisseur(rachetée):0hf/0r conquerant:3hf/5r ombre:0hf/0r/LN vertueux:5hf/1r | numéro un : conquerant 1 départ(s), plus longue tenue 1 mois"
+    },
+    {
+     "seed": 5,
+     "kind": "shadow",
+     "years": 10.8,
+     "leaning": "ombre",
+     "at10": "domination 33 %, reputation 66 %, legend 40 %, shadow 96 % | conquerant:1hf/0r ombre:1hf/0r/LN batisseur:0hf/0r vertueux:4hf/2r | numéro un : personne"
+    },
+    {
+     "seed": 6,
+     "kind": "legend",
+     "years": 8.8,
+     "leaning": "batisseur",
+     "at10": "domination 39 %, reputation 63 %, legend 100 %, shadow 99 % | batisseur:1hf/5r conquerant:2hf/1r vertueux:3hf/0r ombre:0hf/0r/LN | numéro un : personne"
+    },
+    {
+     "seed": 7,
+     "kind": "legend",
+     "years": 12.5,
+     "leaning": "conquerant",
+     "at10": "domination 61 %, reputation 52 %, legend 60 %, shadow 0 % | conquerant:3hf/3r batisseur:2hf/3r vertueux(rachetée):0hf/0r ombre(rachetée):0hf/0r | numéro un : conquerant 3 départ(s), plus longue tenue 1 mois"
+    },
+    {
+     "seed": 8,
+     "kind": "legend",
+     "years": 7.6,
+     "leaning": "batisseur",
+     "at10": "domination 31 %, reputation 56 %, legend 100 %, shadow 44 % | conquerant:1hf/0r batisseur:1hf/5r ombre:0hf/0r/LN vertueux:2hf/0r | numéro un : personne"
+    },
+    {
+     "seed": 9,
+     "kind": "legend",
+     "years": 10.7,
+     "leaning": "batisseur",
+     "at10": "domination 39 %, reputation 64 %, legend 80 %, shadow 8 % | batisseur:2hf/4r vertueux:4hf/1r conquerant:1hf/1r ombre(faillite):0hf/0r | numéro un : personne"
+    },
+    {
+     "seed": 10,
+     "kind": "legend",
+     "years": 10.4,
+     "leaning": "batisseur",
+     "at10": "domination 37 %, reputation 65 %, legend 80 %, shadow 0 % | batisseur:4hf/4r vertueux:6hf/1r conquerant:0hf/0r ombre(faillite):0hf/0r | numéro un : personne"
+    },
+    {
+     "seed": 11,
+     "kind": "domination",
+     "years": 8.5,
+     "leaning": "conquerant",
+     "at10": "domination 100 %, reputation 67 %, legend 60 %, shadow 86 % | ombre:0hf/0r/LN conquerant:3hf/3r batisseur(rachetée):2hf/0r vertueux:4hf/1r | numéro un : conquerant 1 départ(s), plus longue tenue 24 mois, un an tenu à 7.5 ans"
+    },
+    {
+     "seed": 12,
+     "kind": "domination",
+     "years": 8.4,
+     "leaning": "conquerant",
+     "at10": "domination 100 %, reputation 35 %, legend 40 %, shadow 53 % | conquerant:2hf/2r ombre:0hf/0r/LN vertueux(rachetée):2hf/0r batisseur(rachetée):0hf/0r | numéro un : conquerant 1 départ(s), plus longue tenue 15 mois, un an tenu à 8.1 ans"
+    },
+    {
+     "seed": 13,
+     "kind": "legend",
+     "years": 8.8,
+     "leaning": "batisseur",
+     "at10": "domination 33 %, reputation 53 %, legend 100 %, shadow 69 % | ombre:0hf/0r/LN vertueux:5hf/1r conquerant(faillite):0hf/0r batisseur:2hf/5r | numéro un : personne"
+    },
+    {
+     "seed": 14,
+     "kind": "shadow",
+     "years": 9.8,
+     "leaning": "ombre",
+     "at10": "domination 33 %, reputation 67 %, legend 80 %, shadow 100 % | conquerant:2hf/3r batisseur:3hf/4r vertueux:5hf/0r ombre:1hf/0r/LN | numéro un : personne"
+    },
+    {
+     "seed": 15,
+     "kind": "domination",
+     "years": 5.2,
+     "leaning": "conquerant",
+     "at10": "domination 100 %, reputation 40 %, legend 40 %, shadow 79 % | batisseur(rachetée):0hf/0r conquerant:3hf/2r ombre:0hf/0r/LN vertueux(rachetée):0hf/0r | numéro un : conquerant 1 départ(s), plus longue tenue 13 mois, un an tenu à 5.0 ans"
+    },
+    {
+     "seed": 16,
+     "kind": "legend",
+     "years": 8.5,
+     "leaning": "batisseur",
+     "at10": "domination 24 %, reputation 45 %, legend 100 %, shadow 58 % | conquerant:2hf/0r vertueux:2hf/1r batisseur:2hf/5r ombre:0hf/0r/LN | numéro un : personne"
+    }
+   ],
+   "fleet": {},
+   "errors": []
+  }
+ }
+}

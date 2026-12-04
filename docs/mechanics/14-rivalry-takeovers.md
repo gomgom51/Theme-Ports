@@ -46,35 +46,63 @@ Always cost virtue (certain), may leak (scandal), the victim gets a rumour with 
 Each move counts toward "Le marionnettiste" and records `lastAttack` on the victim (→ "Le fossoyeur"
 if it goes bankrupt within a year).
 
-## Takeovers (`TAKEOVER`)
+## Takeovers (`TAKEOVER`): the size rule
+
+Owner's pick 2026-12-01, after the share slices were judged too complicated and too central ("you have to care about
+who buys who"). One move, one question: are you big enough? The owner kept these numbers as built on 2026-12-04,
+with "Sole master on board" in three steps, after two measured builds (`docs/balance/history.md`).
 
 ```
-price = max(1 M$, netWorth(target)) × (1 + trust(target)/50) × (1 − hub discount)
-blacklisted target, clean buyer: dismantle only, × 2 (dismantleK), no premium
+size   : netWorth(buyer) ≥ 2.5 × max(1 M$, netWorth(target))                    (size, sizeRatio)
+price  : max(1 M$, netWorth(target)) × (1 + 0.15 + 0.002 × trust(target)) × (1 − hub discount), never below net worth
+         → +15 % at trust 0, +35 % at trust 100 (premiumOf): trust keeps a small influence
+gauge  : (sizeRatio − 1) / (2.5 − 1), 0…1 (sizeGauge): the ten tiles of the Rivals tab
 ```
 
-Conditions (`canTakeover`): buyer level ≥ target level; no reprieve running; no other pending bid;
-**net cash** ≥ price (+ embargo fine for a hub buying an embargoed company, see [03](03-home-ports.md));
-a blacklisted buyer can only buy blacklisted companies.
+Conditions (`canTakeover`, in this order): neither side on the blacklist; a computer buyer must be a conqueror
+(`mayBuy`); buyer at office level 5 (`minLevel` 4); size reached; no buyout by this buyer in the last 365 days
+(`lastBuyout`, `nextBuyout`); no reprieve running; no other pending bid on the target, and none of the buyer's own
+elsewhere; **net cash** ≥ price (+ embargo fine for a hub buying an embargoed company, see [03](03-home-ports.md)).
 
-- AI target: immediate. Human target: 30-day bid (`makeBid`); executes if still valid. The target can
+- **Blacklist = out of the takeover game, both ways.** A blacklisted company cannot be bought, buys nobody, and is not
+  counted for "Sole master on board" by clean companies ([15](15-victories-honours.md)). It can still be ruined. No
+  dismantling, no shell-company price, no special reprieve odds: the shadow fleet no longer interacts with takeovers.
+  A clean target can flee a buyer by crossing the blacklist line; if it was the buyer's last clean rival, the buyer
+  wins (warned before the dark job that crosses the line, `crownedByBlacklist`).
+- **A first buyout is step 1 of "Sole master on board"** ([15](15-victories-honours.md)): after it the buyer no longer
+  has to buy the others, it must outweigh them together and keep that lead 24 months. Each further buyout still
+  helps (one rival less to outweigh), and buying them all wins at once.
+- AI target: immediate. Human target: 30-day bid (`makeBid`); executes if it still holds (size, cash). The target can
   accept, or ask for six months (`askReprieve`, once per bid, odds
-  `clamp(0.3 + trust × 0.006 (blacklisted: + min(0.6, infamy × 0.005)) − 0.25 × previous reprieves, 0.05, 0.95)`).
-- Humans are warned whenever a rival becomes able to buy them (`takeoverDaily`), with how to protect
-  themselves (higher trust, higher level, faster-growing net worth).
+  `clamp(0.3 + trust × 0.006 − 0.25 × previous reprieves, 0.05, 0.95)`). The first bid of a game plays the office
+  scene (`hostile`: the rival's share certificate lands on the desk; ☰ → Scènes → Offre de rachat; `hostileSeen`).
+- Humans are warned twice (`takeoverDaily`, rule 1): once per rival when a level-5 rival that may buy reaches 80 % of
+  the required size (`warnAt`, ×2.0; `sizeWarned`), then when it has the size and the cash (at most once a year per
+  rival, `rewarnDays`, `riskWarned`: its cash crosses the line back and forth; never for a rival whose offer is already
+  on the table). The Rivals
+  tab shows the same in a pink box with the rival's gauge, and the important notifications keep a line. How to escape:
+  grow faster than the rival; ask for six months when the offer lands.
 - Execution: buyer pays price, takes target cash and debt, ships, orders, contracts, payments,
   receivables, shipper loyalties (best of both), ports served, lender track records; trust/virtue
   blend toward the target weighted by fleet value (50 %); public infamy inherited (weighted), never the target's secret file. Plots and bids
-  involving the target end. Target eliminated (buyer credited as "fossoyeur").
-- Dismantle: buyer pays, target fleet scrapped, company gone.
+  involving the target end. Target eliminated (buyer credited as "fossoyeur"). `lastBuyout` starts the buyer's year.
 - Preview (`takeoverPreview`) shows resulting scores and infamy (warned if it would cross the
   blacklist line, the buyer's own secret file included).
 
-AI (`aiTakeover`, monthly day 20, 30 % chance, conqueror 60 %, times the style's `takeover`: Old firm and Scrapper ×0.8,
-Gambler and Shark ×1.5, at most 90 %; styles in [16](16-ai.md)): keeps a cash reserve (×1.3, conqueror
-×1.1), pays at most 1.8× net worth (conqueror 2.9×), skips purchases that would blacklist it, only
-dismantles a shadow fleet after the official 75 % shadow-victory alert (or if conqueror), hub
-embargo buys only for the last rival or as shadow AI.
+Rivals tab (`ui/rivals.js`): one line of rule at the top (full rule on hover); per rival, "Votre taille : ×1,9 la
+sienne · il faut ×2,5", ten tiles filled with your badge (`sizeTiles`, CSS `.stake*`), the price as "net worth + N %"
+and the buy button; a blacklisted rival shows one grey line instead.
+
+AI (`aiTakeover`, monthly day 20): conquerors only. 60 % chance (`aiChance`) times the style's `takeover` (Old firm
+and Scrapper ×0.8, Gambler and Shark ×1.5, at most 90 %; styles in [16](16-ai.md)); among the targets it can buy with
+a 10 % net-cash margin (`aiReserve`), it takes the largest by net worth; skips a purchase whose inherited infamy would
+blacklist it; a hub buys an embargoed company only as its last clean rival. Builders, virtuous and shadow AIs never buy.
+
+Why this shape (lessons): with a price that multiplied with trust and had to be saved in cash, the price ran away while
+the buyer saved, and nobody won domination (0 of 16); with slices, each buyout removed another path's only contender
+and the shadow fleet needed special rules that made the other paths bounce. A size test moves with the same net worth
+as the ranking, so growing is progress; the level-5 gate and one buyout a year keep the first eight years to the other
+paths.
 
 ## AI plots (`aiPlots`, monthly day 15)
 

@@ -10,7 +10,7 @@ import { GOODS, HOLDS, USEFUL_GOODS, OIL_GOODS, isCleanGood } from '../data/good
 import * as eco from '../sim/economy.js';
 import * as act from '../sim/actions.js';
 import { shipById, contractById, portName, creditLimit, interestRate, loanOwedAt } from '../sim/core.js';
-import { quoteSellNow, priceSwing, tenderRoom, tenderSeen, lenderTerms, FINANCE, financedShare, loanRoom, lotAt, lotRoom, buyableStock, DUBIOUS, dubiousAt, dubiousStory, dubiousRisk } from '../sim/trade.js';
+import { quoteSellNow, priceSwing, tradeVerdict, cargoUnitNow, tenderRoom, tenderSeen, lenderTerms, FINANCE, financedShare, loanRoom, lotAt, lotRoom, buyableStock, DUBIOUS, dubiousAt, dubiousStory, dubiousRisk } from '../sim/trade.js';
 import { weatherAt } from '../sim/events.js';
 import { pointAlong } from '../sim/routing.js';
 import { CANAL_NAMES } from '../sim/context.js';
@@ -29,7 +29,8 @@ import { attackTags, hostileTag, hostileLine, heldDialog, portServicesLink } fro
 import { isEmbargoed, taintActive, TAINT_DAYS, sanctionPreview, papersActive } from '../sim/shady.js';
 import { SHADY_PORTS } from '../data/sanctions.js';
 import * as crew from '../sim/crew.js';
-import { briscardCard, destPayInfo, crewPic, trendTag, hasFlair } from './intel.js';
+import { briscardCard, destPayInfo, crewPic, trendTag, hasFlair, fuelTipCard, repairTipCard, fuelTipLine, fuelPick, repairPick, advisedTag } from './intel.js';
+import { fuelAdvice, repairAdvice } from '../sim/advice.js';
 import { isSeasonal, iceRisk, forecastText, escortFee, iceClass } from '../sim/ice.js';
 import { darkLines, seizedDialog } from './dark.js';
 import { routeChip } from './route.js';
@@ -55,6 +56,8 @@ function reservedTip(c) {
   if (c.prospect) return `Piste de vos commerciaux : gardée pour ce navire jusqu'au ${until}, avec un fret ${Math.round((1 - PROSPECT.pay) * 100)} % moins payé (on est venu le chercher).`;
   return `Votre chargeur fidèle vous le propose en priorité jusqu'au ${until}, avec un fret ${Math.round(RESERVE_BONUS * 100)} % plus élevé.`;
 }
+// Seconde ligne d'une destination d'Appareiller : ses étiquettes, ou rien (la ligne reste sur une seule rangée).
+const sailTags = (tags) => (tags.some(Boolean) ? h('span.sail-tags', tags) : null);
 const EMBARGO_TAG = () => h('span.tag.warn', { title: 'Pays sous embargo : y commercer marque le navire un an (amendes possibles dans les pays qui appliquent les sanctions).' }, '⚖ embargo');
 async function embargoOk(app, ship, port, value = 0) {
   if (!isEmbargoed(port) || taintActive(app.state, ship)) return true;
@@ -79,6 +82,7 @@ import { ordersRow, ordersTab, lineTick, lineWanted, startLine, takeBackFlow } f
 import { shipDwt, underWarranty, techKnots, techBurn, isElectric, tankOf, canCharge, rangeDays } from '../sim/tech.js';
 import { TECH_START, ELECTRIC } from '../data/tech.js';
 import { longPress } from './tooltip.js';
+import { saleReceipt, saleReceiptOn } from './salereceipt.js';
 
 const STATUS_ICON = { sea: '🌊', port: '⚓', laidup: '💤' };
 
@@ -468,6 +472,13 @@ function tradeTab(app, ship) {
       ]),
       h('div.card-side', [q.possible && dub?.sellable !== false ? h(`button.btn.small.${q.profit >= 0 ? 'primary' : 'danger'}`, { onclick: async () => {
         if (!(await embargoOk(app, ship, here, q.net))) return;
+        // Bilan du négoce (ui/salereceipt.js) : la fenêtre remplace la confirmation de vente à perte, et la caisse
+        // sonne avec « Vendre » dans la fenêtre. Papiers réécrits face à la douane : la fenêtre de la douane d'abord.
+        const verdict = dub?.risk > 0 || !saleReceiptOn() ? null : tradeVerdict(state, ship, q);
+        if (verdict) {
+          if (await saleReceipt(app, ship, q, verdict)) app.act(() => act.sellCargo(state, ctx, ship.id), { sound: 'cash' });
+          return;
+        }
         if (q.profit < 0 && !(await confirmBox('Vendre à perte ?', `Vous perdrez ${money(-q.profit)} sur cette cargaison.`, 'Vendre'))) return;
         if (dub?.risk > 0) return sellDubiousFlow(app, ship, q);
         app.act(() => act.sellCargo(state, ctx, ship.id), { sound: 'cash' });
@@ -926,6 +937,10 @@ function portCallTab(app, ship) {
   // Navire électrique (sim/tech.js) : la même pompe, en borne de recharge ; quantités en pour cent de batterie.
   const electric = isElectric(ship), tank = tankOf(ship);
   const qty = (t) => (electric ? pctOf(t / tank) : `${num(t)} t`);
+  // Conseils des mécaniciens experts et des spécialistes de l'entretien (sim/advice.js, ui/intel.js), comparés à la
+  // destination programmée, sinon à celle choisie dans l'onglet Appareiller.
+  const aim = ship.plan?.to || app.form.dest?.[ship.id] || null;
+  const fuelTip = fuelAdvice(state, ctx, ship, aim), repairTip = repairAdvice(state, ctx, ship, aim);
 
   box.append(h('h3', electric ? 'Recharge' : 'Carburant'));
   {
@@ -946,9 +961,11 @@ function portCallTab(app, ship) {
       ]),
     ]);
     box.append(pump);
+    // Soutes pleines : la carte ne reste que pour la case du plein automatique (niveau 3).
+    if (fuelTip && (!fuelTip.full || crew.fuelDealOpen(ship))) box.append(fuelTipCard(app, ship, fuelTip));
     const fills = [[0.25, '+25 %'], [0.5, '+50 %'], [1, 'Plein']].map(([f, label]) => {
       const want = f === 1 ? tank - ship.fuel : Math.min(tank - ship.fuel, tank * f);
-      return { label, want };
+      return { label, want, full: f === 1 };
     }).filter((x) => x.want >= 1);
     const fill = (want, btns) => {
       const before = ship.fuel;
@@ -971,20 +988,23 @@ function portCallTab(app, ship) {
     if (leg >= 1) fills.unshift({ label: `Assez pour ${portName(G.to)}`, want: leg, leg: true });
     if (fills.length) {
       // Batterie : « +25 % » dit déjà la charge, seul le plein pour l'étape la précise.
-      const btns = fills.map((x) => h('button.chip', {}, electric && !x.leg ? `${x.label} · ${money(x.want * price)}` : `${x.label} · ${qty(x.want)} · ${money(x.want * price)}`));
+      // Le bouton conseillé par les mécaniciens porte la pastille « conseillé ».
+      const advised = fuelPick(fuelTip, fills);
+      const btns = fills.map((x, i) => h('button.chip', {}, [electric && !x.leg ? `${x.label} · ${money(x.want * price)}` : `${x.label} · ${qty(x.want)} · ${money(x.want * price)}`, i === advised ? ' ' : null, i === advised ? advisedTag() : null]));
       btns.forEach((b, i) => b.addEventListener('click', () => fill(fills[i].want, btns)));
       box.append(h('div.chips', btns));
     } else box.append(h('p.muted', electric ? 'Batterie chargée.' : 'Soutes pleines.'));
   }
 
   box.append(h('h3', 'Réparations'));
+  if (repairTip) box.append(repairTipCard(app, ship, repairTip));
   const held = act.heldForRepair(ship);
   if (held) box.append(h('p.hint', heldRepairText(ship)));
-  if (!P.repair) box.append(h('p.muted', `Pas de chantier naval à ${P.name}.`));
+  if (!P.repair) { if (!repairTip) box.append(h('p.muted', `Pas de chantier naval à ${P.name}.`)); } // la carte des spécialistes le dit déjà
   else if (ship.busyWhat && !held) box.append(h('p.muted', 'Impossible pendant une opération en cours.'));
   else {
     if (P.repair === 1) box.append(h('p.hint', 'Petit chantier : remise en état limitée à 70 %.'));
-    const chips = repairChips(app, ship);
+    const chips = repairChips(app, ship, repairTip);
     if (chips.length) box.append(h('div.chips', chips));
     else if (!held) box.append(h('p.muted', 'Le navire est en bon état.'));
   }
@@ -1093,14 +1113,16 @@ function laidUpTab(app, ship) {
   ]);
 }
 
-// Boutons de réparation au chantier du port (70, 85, 100 %). Retenu par les inspecteurs, ils partent de l'état qu'ils
-// exigent et prolongent la détention (act.repairQuote).
-function repairChips(app, ship) {
+// Boutons de réparation au chantier du port (eco.REPAIR_STEPS : 70, 85, 100 %). Retenu par les inspecteurs, ils partent
+// de l'état qu'ils exigent et prolongent la détention (act.repairQuote). tip : le conseil des spécialistes de
+// l'entretien (sim/advice.js), dont le niveau conseillé porte la pastille « conseillé ».
+function repairChips(app, ship, tip = null) {
   const { state } = app;
   const from = act.repairFrom(ship), max = eco.REPAIR_MAX[PORTS[ship.port].repair];
-  return [70, 85, 100].filter((lv) => lv > from + 1 && lv <= max).map((lv) => {
+  const advised = repairPick(tip, max);
+  return eco.REPAIR_STEPS.filter((lv) => lv > from + 1 && lv <= max).map((lv) => {
     const rc = act.repairQuote(state, ship, lv);
-    return h('button.chip', { onclick: () => app.act(() => act.repair(state, ship.id, lv), { sound: 'pay' }) }, `${lv} % · ${rc.warranty ? 'garantie' : money(rc.cost)} · ${duration(rc.hours)}`);
+    return h('button.chip', { onclick: () => app.act(() => act.repair(state, ship.id, lv), { sound: 'pay' }) }, [`${lv} % · ${rc.warranty ? 'garantie' : money(rc.cost)} · ${duration(rc.hours)}`, lv === advised ? ' ' : null, lv === advised ? advisedTag() : null]);
   });
 }
 // Retenu par les inspecteurs : ce qu'ils exigent est payé et en cours.
@@ -1245,7 +1267,7 @@ function departTab(app, ship) {
           h('br'),
           isElectric(ship) ? `Batterie nécessaire ${charge(est.needFuel)} (à bord ${charge(ship.fuel)}${toBuy > 1 ? `, recharge ≈ ${money(toBuy * eco.fuelPrice(state, ship.port, ship))}` : ''})${canCharge(dest) ? '' : ` · pas de borne à ${portName(dest)} : recharge ×${ELECTRIC.generator}`}`
             : `Fuel nécessaire ${num(est.needFuel)} t (à bord ${num(ship.fuel)} t${toBuy > 1 ? `, à acheter ≈ ${num(toBuy)} t pour ${money(toBuy * eco.fuelPrice(state, ship.port))}` : ''})`,
-          h('br'),
+          fuelTipLine(app, ship, fuelAdvice(state, app.ctx, ship, dest)) || h('br'), // mécaniciens experts (sim/advice.js) : leur ligne passe à la ligne d'elle-même
           ...est.canals.flatMap((c) => [`🚧 Péage du ${CANAL_NAMES[c]} : ${money(eco.canalFee(T, c))}, payé au départ`, h('br')]),
           moveCostLine(state, ship, est),
           contract ? h('br') : null,
@@ -1328,29 +1350,32 @@ function departTab(app, ship) {
   const search = searchBox(app.form, searchKey);
   box.append(search.input);
   const lead = (p) => state.contracts.find((c) => c.prospect && c.reservedFor === ship.owner && c.takenBy === null && c.reservedUntil > state.t && c.from === p);
-  const destList = h('div.list.compact', rows.map((r) => { const hover = hoverOf(r); return pressRoute(app, h('button.row.selectable.dest-row', {
+  const destList = h('div.list.compact', rows.map((r) => { const hover = hoverOf(r); return pressRoute(app, h('button.row.selectable.sail-dest', {
     'data-search': searchText(r.p),
     class: (r.p === dest ? 'selected ' : '') + (r.why ? 'disabled' : ''),
     disabled: !!r.why, 'data-guide': !r.why && r.contracts > 0 ? 'dest' : null, // visite guidée : un port qui a des contrats
     onclick: (e) => { destClick = { x: e.clientX, y: e.clientY }; app.form.dest[ship.id] = r.p; app.form[searchKey] = ''; app.hoverRoute(null); app.refresh(); },
     onmouseenter: hover, onmousemove: hover, onmouseleave: () => app.hoverRoute(null),
   }, [
+    // Colonnes alignées (choix de Clement, 2026-12-04) : drapeau, port (et son embargo), distance, coût du trajet ;
+    // les autres étiquettes sur une seconde ligne, sous les chiffres.
     flagEl(PORTS[r.p].flag),
-    h('span.grow', portName(r.p)),
-    isEmbargoed(r.p) ? EMBARGO_TAG() : null,
-    r.why ? h('span.muted.small', r.why) : h('span.muted.small.dest-dist', `${num(r.nm)} milles · ${days(r.seaDays)}`),
+    h('span.sail-name', [h('span', portName(r.p)), isEmbargoed(r.p) ? EMBARGO_TAG() : null]),
+    r.why ? h('span.muted.small.sail-why', r.why) : h('span.muted.small.dest-dist', `${num(r.nm)} milles · ${days(r.seaDays)}`),
     r.why || !r.move ? null : h('span.small.move-cost', { title: ship.cargo ? 'Coût du trajet : carburant, péages, frais de port et usure. L\'équipage et les frais fixes se paient même à quai.' : 'Coût du trajet à vide : carburant, péages, frais de port et usure. L\'équipage et les frais fixes se paient même à quai.' }, `≈ ${money(r.move)}`),
-    !r.why && worn && isStrict(r.p) ? h('span.tag.warn', { title: 'Port exigeant : risque de détention pour un navire usé' }, '⚠ contrôles') : null,
-    !r.why && r.ice >= 1 ? h('span.tag.warn', { title: 'Port pris par les glaces à votre arrivée : escorte d\'un brise-glace obligatoire.' }, '❄ glaces') : null,
-    !r.why && r.ice > 0 && r.ice < 1 ? h('span.tag.warn', { title: 'Le port risque d\'être pris par les glaces à votre arrivée.' }, `❄ risque ${pct(r.ice * 100)}`) : null,
-    !r.why && r.nsr ? h('span.tag', { title: 'Route par le passage du Nord-Est, ouvert l\'été.' }, '🧊 Nord-Est') : null,
-    grudgeAt(state, company, r.p) ? h('span.tag.bad', { title: 'Un gang de ce port en veut à votre compagnie : risque de saisie à l\'escale.' }, '⚠ gang') : null,
-    ship.dark?.to === r.p ? h('span.tag.bad', 'livraison noire') : null,
-    lead(r.p) ? h('span.tag.good', { title: `Piste de démarchage : un contrat vous y est réservé jusqu'au ${date(lead(r.p).reservedUntil, true)}.` }, '📋 piste') : null,
-    !r.why && !(company.portsServed || []).includes(r.p) ? h('span.tag.good', { title: 'Jamais desservi par votre compagnie : y faire escale compte pour le record « Toutes les escales », et donne un peu de confiance.' }, '✚ nouveau port') : null,
-    r.famBlock ? h('span.tag.warn', { title: `Port familial de ${r.famBlock.name} : son plus grand concurrent n'y trouve ni contrat ni démarchage.` }, '♥ rien pour vous') : null,
-    !r.why && r.contracts ? h('span.tag', { class: r.fit ? 'good' : '' }, [h('span', r.contracts > 1 ? `${r.contracts} contrats` : `${r.contracts} contrat`), r.fit ? ' · ' : null, r.fit ? h('span', `${r.fit} pour ce navire`) : null]) : null,
-    !r.why && r.fit ? pay.tag(r.p, r.fitList) : null,
+    sailTags([
+      !r.why && worn && isStrict(r.p) ? h('span.tag.warn', { title: 'Port exigeant : risque de détention pour un navire usé' }, '⚠ contrôles') : null,
+      !r.why && r.ice >= 1 ? h('span.tag.warn', { title: 'Port pris par les glaces à votre arrivée : escorte d\'un brise-glace obligatoire.' }, '❄ glaces') : null,
+      !r.why && r.ice > 0 && r.ice < 1 ? h('span.tag.warn', { title: 'Le port risque d\'être pris par les glaces à votre arrivée.' }, `❄ risque ${pct(r.ice * 100)}`) : null,
+      !r.why && r.nsr ? h('span.tag', { title: 'Route par le passage du Nord-Est, ouvert l\'été.' }, '🧊 Nord-Est') : null,
+      grudgeAt(state, company, r.p) ? h('span.tag.bad', { title: 'Un gang de ce port en veut à votre compagnie : risque de saisie à l\'escale.' }, '⚠ gang') : null,
+      ship.dark?.to === r.p ? h('span.tag.bad', 'livraison noire') : null,
+      lead(r.p) ? h('span.tag.good', { title: `Piste de démarchage : un contrat vous y est réservé jusqu'au ${date(lead(r.p).reservedUntil, true)}.` }, '📋 piste') : null,
+      !r.why && !(company.portsServed || []).includes(r.p) ? h('span.tag.good', { title: 'Jamais desservi par votre compagnie : y faire escale compte pour le record « Toutes les escales », et donne un peu de confiance.' }, '✚ nouveau port') : null,
+      r.famBlock ? h('span.tag.warn', { title: `Port familial de ${r.famBlock.name} : son plus grand concurrent n'y trouve ni contrat ni démarchage.` }, '♥ rien pour vous') : null,
+      !r.why && r.contracts ? h('span.tag', { class: r.fit ? 'good' : '' }, [h('span', r.contracts > 1 ? `${r.contracts} contrats` : `${r.contracts} contrat`), r.fit ? ' · ' : null, r.fit ? h('span', `${r.fit} pour ce navire`) : null]) : null,
+      !r.why && r.fit ? pay.tag(r.p, r.fitList) : null,
+    ]),
   ]), () => (r.reachable ? ctx.route(ship.port, r.p, closed) || null : null)); }));
   box.append(destList);
   search.apply(destList);
@@ -1415,7 +1440,8 @@ function voyageTab(app, ship) {
     box.append(h('p', { class: late ? 'neg' : 'pos' }, late
       ? `${qty} de ${good} à livrer avant le ${by} : retard probable (pénalité de 3 % par jour).`
       : `${qty} de ${good} à livrer avant le ${by}.`));
-  } else if (ship.cargo) {
+  } else if (ship.cargo?.aim) box.append(tradeAtSea(state, ship));
+  else if (ship.cargo) {
     box.append(h('p', `${tonnes(ship.cargo.qty)} de ${GOODS[ship.cargo.good].name.toLowerCase()} à vendre à l'arrivée.`));
   } else box.append(h('p.muted', 'Voyage à vide.'));
   if (v.waitCanal) box.append(h('p.warn-text', `Le ${CANAL_NAMES[v.waitCanal]} est fermé : le navire attend sa réouverture.`));
@@ -1435,6 +1461,24 @@ function voyageTab(app, ship) {
   box.append(h('div.speed-row', [speedOut, slider]));
   box.append(fuelOut);
   return box;
+}
+
+// Négoce en mer : prix d'achat, cours visé au départ (gardé sur la cargaison, sim/trade.js aimCargo) et cours du port
+// visé aujourd'hui, avec ce qu'il a fait depuis le départ. Le passé seulement : la tendance à venir reste aux vieux
+// briscards (trendTag). Le bilan se fait à la vente (ui/salereceipt.js).
+function tradeAtSea(state, ship) {
+  const c = ship.cargo, G = GOODS[c.good], aim = c.aim;
+  const now = cargoUnitNow(state, ship, aim.port), r = now / aim.unit - 1;
+  const move = Math.abs(r) < 0.005 ? h('span.muted', 'stable depuis le départ')
+    : h('span', { class: r > 0 ? 'pos' : 'neg' }, [`${r > 0 ? '▲ +' : '▼ −'}${pct(Math.abs(r) * 100)}`, ' ', h('span.muted', 'depuis le départ')]);
+  return h('div.card.highlight', [h('div.card-main', [
+    h('div.card-title', [h('span.good-icon', G.icon), `${G.name} — ${tonnes(c.qty)} à vendre à l'arrivée`]),
+    h('div.ship-stats.sale-compare', [
+      stat('Acheté', `${money(c.cost / c.qty)}/t`, h('div.stat-sub', portName(c.boughtAt))),
+      stat('Visé au départ', `${money(aim.unit)}/t`, h('div.stat-sub', portName(aim.port))),
+      stat(`${portName(aim.port)} aujourd'hui`, `${money(now)}/t`, h('div.stat-sub', move)),
+    ]),
+  ])]);
 }
 
 // ---------- Journal ----------
