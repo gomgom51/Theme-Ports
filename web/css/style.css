@@ -685,12 +685,18 @@ button.row { border-color: transparent; }
 .row.selected { border-color: var(--teal); background: #e3efee; }
 .row .move-cost { white-space: nowrap; color: var(--ink-2); }
 .row.disabled { opacity: 0.5; }
-/* Destinations (Appareiller) : une ligne chargée d'étiquettes passe à la ligne au lieu d'écraser le nom du port et la
-   distance ; les étiquettes en trop vont dessous, alignées à droite. Classe propre (.sail-dest) : .dest-row est la
-   grille du tableau de la fenêtre d'achat, qui l'écrasait en v0.025. */
-.sail-dest { flex-wrap: wrap; row-gap: 4px; justify-content: flex-end; }
-.sail-dest > .grow { flex: 1 0 auto; }
-.sail-dest .dest-dist { white-space: nowrap; }
+/* Destinations (Appareiller), colonnes alignées (choix de Clement, 2026-12-04) : drapeau, port et son embargo, distance,
+   coût du trajet (largeur fixe, pour que distances et coûts s'alignent d'une ligne à l'autre) ; les autres étiquettes
+   passent sur une seconde ligne, alignées à droite. Classe propre (.sail-dest) : .dest-row est la grille du tableau de
+   la fenêtre d'achat, qui l'écrasait en v0.025. */
+.sail-dest { display: grid; grid-template-columns: 21px minmax(0, 1fr) auto 68px; column-gap: 10px; row-gap: 3px; }
+.sail-dest .sail-name { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; }
+.sail-dest .sail-name .tag { margin: 0; }
+.sail-dest .dest-dist { grid-column: 3; white-space: nowrap; }
+.sail-dest .move-cost { grid-column: 4; text-align: right; }
+.sail-dest .sail-why { grid-column: 3 / -1; text-align: right; }
+.sail-dest .sail-tags { grid-column: 2 / -1; grid-row: 2; display: flex; flex-wrap: wrap; justify-content: flex-end; }
+.sail-dest .sail-tags .tag { margin: 1px 0 1px 4px; }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: middle; flex: none; }
 .rank { width: 20px; text-align: center; font-weight: 800; color: var(--teal); }
 .flag { display: inline-block; width: 21px; height: 14px; vertical-align: -2px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(28, 42, 51, 0.25); flex: none; overflow: hidden; }
