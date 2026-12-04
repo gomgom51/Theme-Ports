@@ -128,3 +128,18 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   (×43 to ×74; two buyouts by year 5 in one game), 3 builders and 2 virtuous, no shadow; 1 bankruptcy; median ×7.3
   (slices ×8.2), conquerors ×9.3 (slices ×17.5: they no longer swallow fleets early), shadow ×1.9 with 23 survivors
   of 24 (slices ×1.4, 15). Not measured: strategies and fleet (takeovers do not touch them).
+- Sole master on board in three steps (2026-12-04, owner's go for one test; victories only, 16 games,
+  `reports/2026-12-04-domination-steps/`; "taille" = the size rule merged with main v0.025, eb222c7; "etapes" = the
+  same plus the steps, 026a64b: buy or ruin one rival, be worth more than all the counted rivals left together, keep
+  that lead 24 months, strict clock). Size rule on today's game: 16 of 16 won, median 10.4 years, 8 before year 10;
+  legend 10, reputation 2, shadow fleet 2, domination 2. Three steps: 16 of 16, median 9.8 years, 10 before year 10;
+  legend 8, domination 4, reputation 2, shadow fleet 2. The two new domination wins (seeds 2 and 11, at 9.9 and 8.5
+  years) go to conquerors that otherwise won as legends about two years later; the other 14 games are unchanged to
+  the month. The clock (logged monthly by `tests/victories.test.mjs`): it starts in 6 games, always for the conqueror
+  (only conquerors buy); 2 run the full 24 months (seeds 2, 11), 2 end sooner because the leader buys its last rival
+  (seeds 12 and 15, after 15 and 13 months), 2 are lost within a month and never settle (seed 4 once, seed 7 three
+  times: the builder is too close). No lead older than a month was ever lost: rivals' attacks did not break one. A
+  12-month hold would give the same four wins about a year earlier (8.9, 7.5, 8.1 and 5.0 years). To watch, outside
+  this change: legend wins 10 of 16 on today's game (5 of 16 on the 2026-12-01 base), and seed 15 is a domination by
+  buying everyone at 5.2 years in both versions. Not measured: population (victories are cut there, the steps change
+  nothing), strategies, fleet.
