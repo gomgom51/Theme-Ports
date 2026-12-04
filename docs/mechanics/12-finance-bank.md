@@ -49,6 +49,11 @@ biggest rival, ranking at the end. History kept weekly (`recordHistory`).
   player's own purchase, made between ticks) sends `lowCash`; fines, seizures, sinking, oil spill and bank notes
   (`LOSS_KINDS`) set `app.moneyHold`: time stops whatever the auto-pause setting, and neither a closing scene
   (`nextScene`) nor the last waiting ship (`autoResume`) restarts it; only the player's ▶ / Space / 1–3 do.
+- **Scenes** (`ui/scenes.js`): the warning and the notice play the office scene `banker` (red with anger, pounding
+  the desk). The seizure note (`kind: 'bank'`, with `shipId`) plays scene `seizure`: close-up of the same banker on
+  the quay snapping the ship's file shut in front of its hull, then the real ship, turned the broker's neutral grey,
+  sails off without you while the crew stays on the quay with their kit bags. No chain, padlock or stamp: those mean
+  a detention or a confiscation, where the ship stays yours.
 - Cargo loans unpaid at 60 days or on a lost ship turn into debt.
 
 ## Taxes
