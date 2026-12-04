@@ -5,17 +5,20 @@
 // Chargé : coque aux couleurs de la compagnie, enfoncée. À vide : coque pâle avec une bande
 // de la couleur de la compagnie à la flottaison, plus haute sur l'eau. La cheminée porte
 // toujours la couleur de la compagnie. Les navires du joueur ont un liseré clair.
-// En mer, le sillage s'allonge avec la vitesse ; à quai, le navire est plus petit (cap à droite).
+// En mer, le sillage dit l'allure (économique, de service, à plein régime : paceOf) ; à quai, le navire est plus
+// petit (cap à droite). Vues trois quarts et du dessus, au choix du joueur : mapheading.js, qui reprend ces repères.
 import { artOf } from './futureships.js';
+import { SHIP_TYPES } from '../data/ships.js';
 import { shipStyle, ramp, mix, rng } from './pixelship.js';
 import { uiScale } from './scale.js';
 import { reducedMotion } from './motion.js';
 
-const INK = '#1c2a33', PAPER = 'rgba(251,248,241,0.95)';
-const WHITE = '#f3efe4', GLASS = '#26343c', STEEL = '#9aa3a8', RED = '#c4362c', SOOT = '#1a1f23';
-const PALE = '#ece8dc', PALE_HI = '#f8f5ec';
+// Palette des navires de la carte (partagée avec les vues orientées, mapheading.js).
+export const INK = '#1c2a33', PAPER = 'rgba(251,248,241,0.95)';
+export const WHITE = '#f3efe4', GLASS = '#26343c', STEEL = '#9aa3a8', RED = '#c4362c', SOOT = '#1a1f23';
+export const PALE = '#ece8dc', PALE_HI = '#f8f5ec';
 // Conteneurs sur la carte : tons sourds, pour que la couleur de la compagnie se lise d'abord.
-const BOXES = ['#8a4a2a', '#7d8a90', '#e4dccb', '#2f5f63', '#a39274', '#5c6b70', '#c9b48a'];
+export const BOXES = ['#8a4a2a', '#7d8a90', '#e4dccb', '#2f5f63', '#a39274', '#5c6b70', '#c9b48a'];
 const GREY = '#9a9890';
 
 const cache = new Map();
@@ -38,6 +41,34 @@ export function shipZoom(scale, minScale) {
   return Math.min(SHIP_ZOOM_MAX, Math.round(Math.sqrt(r)));
 }
 
+// Allure d'un navire en mer, pour son sillage : 'eco' sous sa vitesse de service, 'full' au haut du curseur (sa vitesse
+// maximale, arrondie au demi-nœud), 'service' entre les deux. Relative au navire : un porte-conteneurs en vitesse
+// économique ne paraît pas plus pressé qu'un caboteur à plein régime.
+export function paceOf(typeId, speed) {
+  const T = SHIP_TYPES[typeId];
+  if (!T || !speed) return 'service';
+  return speed >= T.maxSpeed - 0.3 ? 'full' : speed < T.speed - 0.4 ? 'eco' : 'service';
+}
+
+// Mesures d'un dessin de la carte : longueur en pixels (Ls), facteur d'agrandissement (s), hauteurs (V), colonnes (col).
+// Gros pixels : moitié moins de pixels, affichés deux fois plus gros, pour le même encombrement à l'écran. Plus grand
+// (size) : plus de pixels (même dessin, plus détaillé) ; les gros pixels passent aussi de 2 à 3 pixels d'écran, pas
+// au-delà (cpx).
+export function shipDims(A, fine, size = 1, docked = false) {
+  const cpx = size >= 1.25 ? 3 : 2;
+  const s = fine ? size : (size * 2) / cpx;
+  const L1 = fine
+    ? Math.round(docked ? 12 + A.L * 0.034 : 19 + A.L * 0.066)
+    : Math.round(docked ? 7 + A.L * 0.019 : 10 + A.L * 0.034);
+  const Ls = Math.round(L1 * s);
+  return {
+    cpx, s, L1, Ls,
+    small: L1 < 18, // peu de pixels : on simplifie (fenêtres, flèches de grue…)
+    V: (n) => Math.max(1, Math.round(n * s)), // hauteurs : suivent l'agrandissement
+    col: (fr) => Math.max(0, Math.min(Ls - 1, Math.round(fr * (Ls - 1)))),
+  };
+}
+
 /**
  * Sprite (canevas, 1 pixel = 1 pixel du dessin) et repères : waterline (ligne de flottaison),
  * stern / bow (colonnes de la poupe et de l'étrave), funnel ([x, y] du haut de la cheminée).
@@ -52,18 +83,7 @@ export function mapShipSprite(typeId, color, laden, own, { docked = false, laidu
 
 function build(typeId, color, laden, own, docked, laidup, fine, size = 1) {
   const A = artOf(typeId);
-  // Longueur en pixels du dessin. Gros pixels : moitié moins de pixels, affichés deux fois plus gros,
-  // pour le même encombrement à l'écran. Plus grand (size) : plus de pixels (même dessin, plus
-  // détaillé) ; les gros pixels passent aussi de 2 à 3 pixels d'écran, pas au-delà (voir px).
-  const cpx = size >= 1.25 ? 3 : 2;
-  const s = fine ? size : (size * 2) / cpx;
-  const L1 = fine
-    ? Math.round(docked ? 12 + A.L * 0.034 : 19 + A.L * 0.066)
-    : Math.round(docked ? 7 + A.L * 0.019 : 10 + A.L * 0.034);
-  const Ls = Math.round(L1 * s);
-  const V = (n) => Math.max(1, Math.round(n * s)); // hauteurs : suivent l'agrandissement
-  const small = L1 < 18; // peu de pixels : on simplifie (fenêtres, flèches de grue…)
-  const col = (fr) => Math.max(0, Math.min(Ls - 1, Math.round(fr * (Ls - 1))));
+  const { cpx, s, L1, Ls, V, small, col } = shipDims(A, fine, size, docked);
   const r = rng(typeId);
   const px = new Map(); // "x,y" → couleur ; y = 0 : haut de la coque, négatif au-dessus
   const set = (x, y, c) => { if (x >= 0 && x < Ls) px.set(`${x},${y}`, c); };
@@ -259,11 +279,11 @@ function build(typeId, color, laden, own, docked, laidup, fine, size = 1) {
 
 /**
  * Dessine un navire sur la carte, centré sur (x, y) (pixels CSS), en pixels d'écran entiers.
- * opts : left (cap vers l'ouest : sprite retourné), moving, speed (nœuds), t (s), seed, smoke,
+ * opts : left (cap vers l'ouest : sprite retourné), moving, speed (nœuds), pace (paceOf), t (s), seed, smoke,
  * zoom (1, 2 ou 3 : taille des pixels selon le zoom de la carte, shipZoom).
  * Renvoie le demi-encombrement en pixels CSS : { hw, hh, r } (r pour l'anneau de sélection).
  */
-export function drawMapShip(g, dpr, x, y, spr, { left = false, moving = false, speed = 0, t = 0, seed = 0, smoke = false, zoom = 1 } = {}) {
+export function drawMapShip(g, dpr, x, y, spr, { left = false, moving = false, speed = 0, pace = 'service', t = 0, seed = 0, smoke = false, zoom = 1 } = {}) {
   const k = Math.max(1, Math.round(dpr * spr.px * zoom)); // pixels d'écran par pixel du dessin
   const still = reducedMotion();
   const tt = still ? seed : t;
@@ -277,11 +297,12 @@ export function drawMapShip(g, dpr, x, y, spr, { left = false, moving = false, s
   const sx = (col) => (left ? dx + W - (col + 1) * k : dx + col * k); // colonne du sprite → x écran
   const dot = (X, Y, c) => { g.fillStyle = c; g.fillRect(X, Y, k, k); };
   if (moving && speed > 0) {
-    // Sillage : écume à la flottaison derrière la poupe. Plus le navire va vite, plus elle est
-    // longue, blanche et rapide ; en vitesse économique, une courte traînée pâle.
+    // Sillage : écume à la flottaison derrière la poupe. Son allure se lit : courte traînée pâle en vitesse
+    // économique, longue écume blanche, vague d'étrave et fumée à plein régime.
+    const full = pace === 'full', eco = pace === 'eco';
     const u = spr.px / (spr.size || 1);                     // gros pixels : moitié moins de pixels
-    const len = Math.max(3, Math.round((speed * 0.8) / u)); // en pixels du dessin
-    const vivid = Math.min(1, 0.55 + speed / 25);
+    const len = Math.max(3, Math.round((eco ? 6 : full ? 18 : 11) / u)); // en pixels du dessin
+    const vivid = eco ? 0.6 : full ? 1 : 0.82;
     const wy = dy + (spr.waterline - 1) * k - bob * k;      // dernière rangée de la coque
     const stern = sx(spr.stern);
     const flow = tt * (1.5 + speed / 6);                    // l'écume file vers l'arrière
@@ -291,25 +312,28 @@ export function drawMapShip(g, dpr, x, y, spr, { left = false, moving = false, s
       // Ombre bleutée sous l'écume : elle la détache d'une mer claire.
       dot(X, wy + k, `rgba(24,56,84,${(0.42 * fade * vivid).toFixed(2)})`);
       // Remous blanc juste derrière l'hélice, puis une traînée qui se défait en tirets.
-      if (d <= 2) { dot(X, wy, `rgba(255,255,255,${vivid.toFixed(2)})`); if (speed > 8) dot(X, wy - k, `rgba(255,255,255,${(0.9 * vivid).toFixed(2)})`); continue; }
+      if (d <= 2) { dot(X, wy, `rgba(255,255,255,${vivid.toFixed(2)})`); if (!eco) dot(X, wy - k, `rgba(255,255,255,${(0.9 * vivid).toFixed(2)})`); continue; }
       if (ph < 0.6 + 0.3 * fade) dot(X, wy, `rgba(255,255,255,${(vivid * (0.45 + 0.55 * fade)).toFixed(2)})`);
       // Le sillage s'élargit en s'éloignant : quelques moutons plus bas, et au-dessus quand on va vite.
       if (d > 3 && d < len * 0.85 && ph > 0.55 && ph < 0.75) dot(X, wy + 2 * k, `rgba(255,255,255,${(0.7 * fade * vivid).toFixed(2)})`);
-      if (speed > 15 && d < len * 0.6 && ph > 0.86) dot(X, wy - k, `rgba(255,255,255,${(0.7 * fade).toFixed(2)})`);
+      if (full && d < len * 0.6 && ph > 0.86) dot(X, wy - k, `rgba(255,255,255,${(0.7 * fade).toFixed(2)})`);
     }
-    // Vague d'étrave, à bonne vitesse.
-    if (speed > 13) {
-      const bow = sx(spr.bow), flick = Math.floor(tt * 6 + seed) % 2;
-      dot(bow - dir * k, wy, 'rgba(255,255,255,0.95)');
-      if (flick) dot(bow - dir * k * 2, wy - k, 'rgba(255,255,255,0.7)');
+    // Vague d'étrave, à plein régime.
+    if (full) { // une moustache d'écume devant l'étrave, l'eau blanche le long de l'avant, une gerbe qui saute
+      const bow = sx(spr.bow), flick = Math.floor(tt * 6 + seed) % 2, n = Math.max(2, Math.round(2 / u));
+      for (let i = 1; i <= n; i++) dot(bow - dir * k * i, wy, `rgba(255,255,255,${(1 - i / (n + 2)).toFixed(2)})`);
+      for (let i = 1; i < n; i++) dot(bow - dir * k * i, wy - k, 'rgba(255,255,255,0.85)');
+      dot(bow - dir * k * (flick ? 1 : 2), wy - 2 * k, 'rgba(255,255,255,0.7)');
+      for (let i = 0; i <= n + 1; i++) dot(bow + dir * k * i, wy + k, 'rgba(255,255,255,0.8)');
     }
-    // Fumée, seulement quand on zoome (sinon trop de bruit sur la carte).
-    if (smoke && spr.funnel) {
-      for (let i = 0; i < 3; i++) {
-        const ph = (tt * 0.7 + i / 3 + seed) % 1;
-        const fx = sx(spr.funnel[0]) + dir * Math.round((ph * 7) / u) * k, fy = dy + (spr.funnel[1] - Math.round((ph * 5) / u)) * k;
-        g.fillStyle = `rgba(150,160,165,${((1 - ph) * 0.7).toFixed(2)})`;
-        g.fillRect(fx, fy, k * (1 + Math.round(ph * 1.5 / u)), k * (1 + Math.round(ph / u)));
+    // Fumée grise (la fumée noire dit un vieux navire) : de près, et à toute distance à plein régime, plus fournie.
+    if ((smoke || full) && spr.funnel) {
+      const n = full ? 5 : 3, reach = full ? 10 : 7;
+      for (let i = 0; i < n; i++) {
+        const ph = (tt * (full ? 0.9 : 0.7) + i / n + seed) % 1;
+        const fx = sx(spr.funnel[0]) + dir * Math.round((ph * reach) / u) * k, fy = dy + (spr.funnel[1] - Math.round((ph * 5) / u)) * k;
+        g.fillStyle = `rgba(150,160,165,${((1 - ph * 0.8) * (full ? 0.85 : 0.7)).toFixed(2)})`;
+        g.fillRect(fx, fy, k * (1 + Math.round(ph * (full ? 2.2 : 1.5) / u)), k * (1 + Math.round(ph * (full ? 1.6 : 1) / u)));
       }
     }
   }

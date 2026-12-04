@@ -332,7 +332,7 @@ work, not a failure: `tests/sim.test.mjs` prints the two apart; seeds 1 and 2 lo
 - Ship art (owner's pick): hand-pixel look, drawn procedurally from `SHIP_ART` (`ui/shipshapes.js`, proportions in metres, beam `B`). Detail
   views (inspect, ship sheet, broker cards, thumbnails) use `ui/pixelship.js` (a `<span class="px-ship">` that gets a
   canvas, slot `big` animated at 8 fps); the map uses side-view sprites from `ui/mapships.js` (laden = company hull,
-  empty = pale hull with a company stripe, wake length follows speed, routes dashed in the company colour). Two styles,
+  empty = pale hull with a company stripe, routes dashed in the company colour) or, at the player's choice (owner's pick 2026-12-04, ☰ → Affichage → Navires sur la carte), ships turned to their heading, three-quarter (8 headings) or from above (16), rendered from the same `SHIP_ART` as voxel models (`ui/mapheading.js`); the wake shows the pace relative to the ship (`paceOf`: eco, service, full = long wake, bow wave, grey smoke; never black smoke, which means an old ship). Two styles,
   fine (default) and chunky, switched in the ☰ menu (`pda-ship-style`); both must keep working. Event scenes (owner's pick)
   draw the player's real ship, always chunky, to scale on the 200 × 112 scene grid (0.55 px per metre: a coaster stays
   small, a Capesize fills the frame, a giant overflows), anchored by the bow, slopes by shifting pixel columns, never

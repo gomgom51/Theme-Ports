@@ -12,6 +12,7 @@ import { scenesOn, setScenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setC
 import { shipStyle, setShipStyle } from './pixelship.js';
 import { nightShown, setNightShown } from './mapambient.js';
 import { MAP_STYLES, mapStyle, setMapStyle } from './mapstyle.js';
+import { MAP_SHIP_VIEWS, mapShipView, setMapShipView } from './mapheading.js';
 import { mapKey } from './maptiles.js';
 import { UI_SIZES, uiSize, setUiSize } from './scale.js';
 import { toggleGuide } from './guide.js';
@@ -100,6 +101,8 @@ function panes(app, act) {
       choice('Taille', UI_SIZES.map((s) => [s.id, s.label]), () => uiSize().id, setUiSize),
       choice('Animations', YES_NO, animationsOn, setAnimationsOn), // ne suit plus le réglage de Windows
       choice('Navires', [['fine', 'Pixels fins'], ['chunky', 'Gros pixels']], shipStyle, setShipStyle),
+      // Navires en mer : de profil, ou tournés vers leur cap (ui/mapheading.js) ; à quai, toujours de profil.
+      choice('Navires sur la carte', MAP_SHIP_VIEWS, mapShipView, setMapShipView),
       // Style de carte (ui/mapstyle.js) et nuit à l'heure de l'ordinateur (ui/mapambient.js) ; le fond est redessiné.
       choice('Style de carte', MAP_STYLES, mapStyle, (v) => { setMapStyle(v); app.map.dirty = true; key.paint(); }, true),
       key,
