@@ -4106,6 +4106,7 @@ export default {
   "sur la route": "on the way",
   "{0} de détour": "{0} detour",
   "à {0} de mer": "{0} away at sea",
+  "à {0} j de mer": "{0} d away at sea", // jours (dom.js days) : sinon « {0} j de mer » prend le pas et laisse « à »
   "détention possible à l'arrivée": "possible detention on arrival",
   "Vos mécaniciens : ≈ {0} moins cher à {1}, le plein automatique de l'étape suffit.": "Your mechanics: ≈ {0} cheaper in {1}, the automatic refuel for the leg is enough.",
   "Vos mécaniciens : ≈ {0} moins cher ici qu'à {1}.": "Your mechanics: ≈ {0} cheaper here than in {1}.",
@@ -4181,6 +4182,7 @@ export default {
   "Le compte à rebours repart de zéro si l'avance est perdue · éliminer tous ses concurrents gagne aussitôt.": "The countdown restarts from zero if the lead is lost · eliminating every rival wins at once.",
   "Racheter ou ruiner un concurrent, peser plus lourd que tous les autres réunis, et le rester {0} mois. Ceux de la liste noire ne comptent pas.": "Buy out or ruin a rival, be worth more than all the others together, and stay so for {0} months. Blacklisted ones do not count.",
   "1. Premier rachat": "1. First buyout",
+  "Premier rachat": "First buyout", // « 1. Premier rachat : » (page de la domination) se découpe après « 1. »
   "2. Numéro un": "2. Number one",
   "3. Tenue": "3. Hold",
   "{0} contre {1} pour {2}": "{0} against {1} for {2}",
