@@ -1,7 +1,7 @@
 // Compagnies gérées par l'ordinateur. Elles jouent avec les mêmes règles et
 // les mêmes actions que les joueurs humains.
 import { imageFactor } from './clients.js';
-import { nationalYard, winterPayK } from './home.js';
+import { nationalYard, winterPayK, electricLead } from './home.js';
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { SHIP_TYPES, SURVEY } from '../data/ships.js';
 import { GOODS, OIL_GOODS } from '../data/goods.js';
@@ -546,9 +546,9 @@ function aiNewBuild(state, rng, company, ships, { atCap, avgFreight, prudent, va
   // sinon : un navire d'au plus 60 % de la trésorerie, sans emprunt (le neuf rapporte moins par dollar que l'occasion).
   const room = S.borrow && !prudent ? Math.max(0, Math.min(creditLimit(state, company) - company.debt, value * S.debt - company.debt)) : 0;
   const budget = atCap || S.newFirst ? company.cash * 0.85 + room : company.cash * 0.6;
-  const gen = genNow(state);
-  const electric = (S.electric != null && electricRange(gen) >= S.electric) || (virtuous && electricRange(gen) >= R.virtuousElectric);
-  const optsFor = (id) => [...new Set([...S.opts, ...(virtuous ? ['eco'] : []), ...(electric && optionOpen('electrique', id, gen) ? ['electrique'] : [])])];
+  const gen = genNow(state), lead = electricLead(company); // ville verte : l'électrique en avance (sim/home.js)
+  const electric = (S.electric != null && electricRange(gen + lead) >= S.electric) || (virtuous && electricRange(gen + lead) >= R.virtuousElectric);
+  const optsFor = (id) => [...new Set([...S.opts, ...(virtuous ? ['eco'] : []), ...(electric && optionOpen('electrique', id, gen, lead) ? ['electrique'] : [])])];
   const O = old && SHIP_TYPES[old.type];
   const yard = nationalYard(company) || R.yard; // chantier national : chez soi (plus tôt, deux ans de garantie)
   const options = Object.entries(SHIP_TYPES).filter(([id, T]) => !T.vintage && (!company.ai.pool || company.ai.pool.includes(id)) && !(virtuous && T.holds.includes('liquide'))

@@ -14,6 +14,7 @@ export const KEYS = {
   worldScenes: 'pda-world-scenes', // ui/scenes.js (événements du monde, gel et dégel : scène, ou une ligne de nouvelles)
   saleReceipt: 'pda-sale-receipt', // ui/salereceipt.js (bilan du négoce à la vente, ou la vente en un clic)
   parcelPay: 'pda-parcel-pay', // ui/parcelpay.js (paie discrète en main propre : papier sans reçu, enveloppe ; ou le message)
+  hostileScenes: 'pda-hostile-scenes', // ui/scenes.js (première offre de rachat d'une rivale : scène, ou une notification)
   shipStyle: 'pda-ship-style', // ui/pixelship.js (fin ou gros pixels)
   mapNight: 'pda-map-night', // ui/mapambient.js (nuit à l'heure réelle sur la carte)
   mapStyle: 'pda-map-style', // ui/mapstyle.js (style de carte : classique, peinte, pixel, pixel fin, papier découpé, politique)

@@ -1,0 +1,182 @@
+{
+ "suite": "full",
+ "refs": [
+  {
+   "name": "now",
+   "spec": "HEAD",
+   "shas": [
+    "92c8959866487125acf581fa8f4b17618a104e0b"
+   ]
+  }
+ ],
+ "results": {
+  "now": {
+   "pop": [],
+   "strat": [
+    {
+     "seed": 1,
+     "home": "rotterdam",
+     "nw": {
+      "cargos": 63.7,
+      "vrac": 26.4,
+      "citernes": 30.2,
+      "lignes": 21.7
+     }
+    },
+    {
+     "seed": 2,
+     "home": "singapour",
+     "nw": {
+      "cargos": 28.2,
+      "vrac": 24.1,
+      "citernes": 57.1,
+      "lignes": 27.9
+     }
+    },
+    {
+     "seed": 3,
+     "home": "rotterdam",
+     "nw": {
+      "cargos": 39.5,
+      "vrac": 60.5,
+      "citernes": -0.1,
+      "lignes": 26.5
+     }
+    },
+    {
+     "seed": 4,
+     "home": "singapour",
+     "nw": {
+      "cargos": 53.4,
+      "vrac": 55,
+      "citernes": 4.8,
+      "lignes": 15.2
+     }
+    },
+    {
+     "seed": 5,
+     "home": "rotterdam",
+     "nw": {
+      "cargos": 19.6,
+      "vrac": 60.3,
+      "citernes": 2.6,
+      "lignes": 1.9
+     }
+    },
+    {
+     "seed": 6,
+     "home": "singapour",
+     "nw": {
+      "cargos": 42.8,
+      "vrac": 58.9,
+      "citernes": 11.8,
+      "lignes": 66.1
+     }
+    },
+    {
+     "seed": 7,
+     "home": "rotterdam",
+     "nw": {
+      "cargos": 35.1,
+      "vrac": 36,
+      "citernes": 1.9,
+      "lignes": 32.6
+     }
+    },
+    {
+     "seed": 8,
+     "home": "singapour",
+     "nw": {
+      "cargos": 31.6,
+      "vrac": 17.1,
+      "citernes": 1,
+      "lignes": 12.6
+     }
+    },
+    {
+     "seed": 9,
+     "home": "rotterdam",
+     "nw": {
+      "cargos": 34.4,
+      "vrac": 17.9,
+      "citernes": 19,
+      "lignes": 5.1
+     }
+    },
+    {
+     "seed": 10,
+     "home": "singapour",
+     "nw": {
+      "cargos": 52,
+      "vrac": 24.4,
+      "citernes": 3.2,
+      "lignes": 30.2
+     }
+    },
+    {
+     "seed": 11,
+     "home": "rotterdam",
+     "nw": {
+      "cargos": 40.6,
+      "vrac": 44.8,
+      "citernes": 7,
+      "lignes": 46.3
+     }
+    },
+    {
+     "seed": 12,
+     "home": "singapour",
+     "nw": {
+      "cargos": 45.7,
+      "vrac": 51.7,
+      "citernes": 0.7,
+      "lignes": 3.7
+     }
+    },
+    {
+     "seed": 13,
+     "home": "rotterdam",
+     "nw": {
+      "cargos": 41,
+      "vrac": 69,
+      "citernes": 0.2,
+      "lignes": 60.7
+     }
+    },
+    {
+     "seed": 14,
+     "home": "singapour",
+     "nw": {
+      "cargos": 67.2,
+      "vrac": 24.8,
+      "citernes": 0.2,
+      "lignes": 22.5
+     }
+    },
+    {
+     "seed": 15,
+     "home": "rotterdam",
+     "nw": {
+      "cargos": 31.9,
+      "vrac": 13.3,
+      "citernes": 9.4,
+      "lignes": 2.8
+     }
+    },
+    {
+     "seed": 16,
+     "home": "singapour",
+     "nw": {
+      "cargos": 43.6,
+      "vrac": 71,
+      "citernes": 0,
+      "lignes": 36.5
+     }
+    }
+   ],
+   "vic": [],
+   "fleet": {},
+   "errors": []
+  }
+ }
+}

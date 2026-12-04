@@ -28,6 +28,8 @@ node tools/balance/compare.mjs \
   look (≈ 5–10 min per version on 4 cores); `full` is the one to decide on (≈ 12–15 min per version on
   4 cores; run it in the background).
 - `--only pop,strat,fleet,vic`: pick parts. Skip `vic` when the change cannot touch victories.
+- `--difficulty facile|normal|difficile`: rival difficulty in the population games (default `normal`, misses
+  included, like the game). `difficile` turns the rivals' misses (`AI_MISS`) off, to tell weaker AIs from a slower economy.
 - `--jobs N`: parallel simulations (default: all cores).
 - Versions are checked out as detached git worktrees in the system temp folder and removed at the
   end; your working tree is not touched.
@@ -44,6 +46,7 @@ against it, and copy it to the project files folder for Clement.
 | Strategies | `tests/strategies.test.mjs` | 16 markets, 5 years, 4 specialised companies (cargos, bulk, tankers, liners) starting with a ≈ 4 M$ ship | Rule 3: does one strategy win more than 60 % of markets? |
 | Fleet | `tests/fleet.test.mjs` | Each model alone, 4 seeds, 2 years, neutral freight cycle | Is every model still profitable, and by how much did each move |
 | Victories | `tests/victories.test.mjs` | 16 AI games (one company per leaning), up to 14 years | How many games are won, median year, which path wins |
+| Victory trace (by hand, not in `compare.mjs`) | `tools/balance/victory-trace.mjs --root . --seed N --years 14 --out f.json` | The same game as one victories seed, with a snapshot at years 6, 8, 10, 12 and at the end | What holds each path back: every company's progress per path (and what is missing), deeds, records held and its best value for every record against the threshold, tenders seen. `compare.mjs` also keeps the victories test's year-10 line (`at10` in `raw.json`) |
 
 ## Reading the report
 

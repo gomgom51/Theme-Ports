@@ -100,14 +100,14 @@ state = { version, seed, t (hours since 1 Jan 2027), rng (Rng state), nextId,
   storms[], canals{suez|panama}, strikes{port:until}, news[], payments[], receivables[],
   offers[] (parcels), cases[] (customs bribe choices), plots[], bids[], tenders[], lots[], dubiousLots[], auction,
   aftermath[], goodwill[], clients{id:{rel,downUntil,named}}, disasters{}, ice{}, iceSeason,
-  oilCrisis, records{}, evil{}, familyRival{}, spills[], hullBans{port:until}, wrecks[], stats{}, marketHistory[], trustReport,
+  oilCrisis, records{}, evil{}, familyRival{}, spills[], wrecks[], stats{}, marketHistory[], trustReport,
   lastEvents{} and followUps[] (world-event memory and delayed closing news, [10](10-world-events.md)), rivalSeen (last
   rival used-ship purchase shown), queuedNotes[], victoryClaimed, over }
 ```
 
 Company: `id, name, human, homePort, flag, cash, debt, reputation, confidence, virtue, infamy, secretInfamy (hidden dark-job file),
 trust{port}, grudge{port}, clients{id:{loyalty,deliveries,grudgeUntil,incidents,last}},
-lenders{port:n}, lender (shadow lender), bans{flag:until}, insurance, level, hon{…}, rel{d,s} (reliability), trustQ (quarter: trust start, on-time, by client, virtue start `vStart` and causes `vBy`),
+lenders{port:n}, lender (shadow lender), bans{flag:until}, hullBans{port:until} (fragile coasts closed to its unreinforced tankers), insurance, level, hon{…}, rel{d,s} (reliability), trustQ (quarter: trust start, on-time, by client, virtue start `vStart` and causes `vBy`),
 blacklisted, reprieve, repHold, creditCut, month/lastMonth/total books, history[], pastShips[], brokerAlerts[], futureDone[] (on-time future contracts, trust bonus),
 ai{skill, nextFleet, daring, leaning, style (play style, `data/aistyles.js`), noEmbargoUntil, pool, noTrade}`.
 
@@ -191,6 +191,11 @@ a blank for-sale board, a price tag on the gangway and the broker ringing a bell
 stamp). "Voir l'annonce" opens the broker on it with time still stopped. Its "Ne plus montrer ces scènes" checkbox
 (`KEYS.brokerScenes`, `brokerScenesOn`) and the ☰ → Scènes line "Alertes du courtier : scène / notification" bring
 back the toast with **Voir**, not the news line: an alert is private and the news line is public.
+A rival's first takeover offer on the player's company (`bid` note with `first`, once per game: `company.hostileSeen`)
+plays the `hostile` scene (`ui/scenes-honours.js`): the player's office at night, the rival's share certificate
+(`shareCertificate` in `ui/logos.js`) lands on the desk while its envoy walks out; **Réagir** opens the offer. ☰ → Scènes
+line "Offre de rachat : scène / notification" (`KEYS.hostileScenes`, `hostileScenesOn`); later offers are the toast
+and the offer window.
 A new office level (`level` note, `levelUp` in `main.js`) plays the `office` scene, the elevator (owner's pick
 2026-11-30, `ui/scenes-office.js`): the old room slides down, a floor slab passes for each level gained (with the rooms
 in between), the new room comes down from above and settles by one pixel, a brass floor dial swings to the new level

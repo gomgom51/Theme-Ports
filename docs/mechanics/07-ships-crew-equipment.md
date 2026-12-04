@@ -148,7 +148,8 @@ opens more ports), Classe glace (the `glace` equipment fitted at the yard at hal
 and draft check reads `shipDwt` / `shipDraft` from the ship (`fitsPort` takes the ship, or a type id for a model).
 
 **Electric ships** (`ELECTRIC`, option `electrique`: +25 %, +20 yard days; models up to 60 000 t from 2032, bigger
-ones from 2035, `optionOpen`; the card says "Pas de version électrique avant 2035" otherwise). The battery replaces
+ones from 2035, `optionOpen`; the card says "Pas de version électrique avant 2035" otherwise; a green-city home port is
+two years ahead, option and battery, `electricLead` in [03](03-home-ports.md), `ship.elecAhead`). The battery replaces
 the fuel tank but keeps its units: `ship.fuel` is charge in tonnes-equivalent, so consumption, gauges, voyages and
 running dry use the same code. Capacity `tankOf(ship)` = service burn × `rangeDays` (6 days of sea for a 2032 ship,
 +3 per later generation, at most 30 and never more than the model's tank); every tank check reads `tankOf`. Energy

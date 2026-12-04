@@ -16,7 +16,8 @@
 // - Nation de marins : les équipages apprennent plus vite.
 // - L'oreille des villes : chaque nouvel appel d'offres se voit quelques jours avant les concurrents.
 // - Chantier national : commander chez soi (un chantier s'y ouvre au besoin), livré plus tôt, deux ans de garantie.
-// - Ville verte : les marchandises utiles depuis ou vers chez soi rapportent plus de vertu.
+// - Ville verte : les marchandises utiles depuis ou vers chez soi rapportent plus de vertu, et ses chantiers ont deux
+//   ans d'avance sur l'électrique (choix du propriétaire, 2026-12-01).
 import { PORTS } from '../data/ports.js';
 import { EMBARGOED, SHADY_PORTS } from '../data/sanctions.js';
 import { standing, netWorth, SHADOW_LENDER } from './core.js';
@@ -56,6 +57,7 @@ export const HOME = {
   yardWarranty: 730,     // … garantie (jours) des navires construits chez soi
   yardNew: { factor: 1, days: 90 }, // chantier ouvert chez soi là où il n'y en avait pas : prix catalogue
   green: ['auckland', 'vancouver', 'sydney'],
+  greenElectric: 2,    // ville verte : années d'avance de ses chantiers sur l'électrique (choix du propriétaire, 2026-12-01)
   greenVirtue: [2, 3],   // ville verte : vertu des marchandises utiles livrées depuis ou vers chez soi, × tant
   big: ['auckland', 'port_hedland', 'valparaiso', 'vladivostok', 'vancouver', 'tubarao', 'es_sider', 'sydney', 'manille', 'tema',
     'chittagong', 'mombasa', 'prudhoe_bay', 'nome', 'valdez', 'sabetta', 'churchill'],
@@ -127,6 +129,9 @@ export function greenVirtueK(company, c) {
   const home = perkHome(company, 'verte');
   return home && c && (c.from === home || c.to === home) ? perkVal(HOME.greenVirtue, home) : 1;
 }
+// Ville verte : années d'avance sur les navires électriques (0 sinon) : l'option plus tôt, gros navires compris, et la
+// batterie de l'année + cette avance (sim/tech.js optionOpen, rangeDays ; gardée sur le navire, ship.elecAhead).
+export const electricLead = (company) => (perkHome(company, 'verte') ? HOME.greenElectric : 0);
 // Chantier national : le port d'attache où commander ses navires (null sinon). Les chantiers : actions.yardsFor.
 export const nationalYard = (company) => perkHome(company, 'chantier');
 

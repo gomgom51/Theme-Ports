@@ -2,7 +2,7 @@
 // conditions de victoire (on mesure l'économie sur toute la durée). Une graine = une partie.
 // Écrit un JSON par partie : compagnies (multiple de valeur nette, faillite, rachat, tempérament)
 // et navires par modèle (net par navire-année, part du temps chargé / à vide / au port, achats).
-// usage : node tools/balance/population.mjs --root <dossier du jeu> --seed 7 --years 5 [--out f.json]
+// usage : node tools/balance/population.mjs --root <dossier du jeu> --seed 7 --years 5 [--difficulty difficile] [--out f.json]
 // --root permet de mesurer une autre version du jeu (worktree git) avec le même outil.
 import { resolve } from 'node:path';
 import { writeFileSync } from 'node:fs';
@@ -28,7 +28,7 @@ const homesAll = PORT_IDS.filter((p) => !isSeasonal(p)).sort();
 const homes = [0, 1, 2, 3].map((i) => homesAll[((seed - 1) * 4 + i) % homesAll.length]);
 const ctx = makeContext();
 const state = newGame({
-  seed, duration: 0, difficulty: 'normal',
+  seed, duration: 0, difficulty: arg('difficulty', 'normal'), // --difficulty difficile : rivales sans erreurs (AI_MISS)
   victories: { domination: false, reputation: false, legend: false, shadow: false },
   companies: homes.map((h) => ({ name: 'IA ' + h, human: false, homePort: h })),
 }, ctx);

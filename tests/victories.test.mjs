@@ -19,14 +19,26 @@ const out = [];
 for (const seed of seeds) {
   const st = newGame({ seed, duration: 0, difficulty: 'normal', companies: homes.map((h) => ({ name: h, human: false, homePort: h })) }, ctx);
   let at10 = null;
+  // « Seul maître à bord » : le compte à rebours du numéro un, relevé chaque mois (départs, plus longue tenue, et la
+  // date où une tenue d'un an aurait suffi : de quoi juger la durée exigée sans relancer les parties).
+  const lead = st.companies.map(() => ({ since: null, starts: 0, best: 0, y12: null }));
   for (let m = 0; m < years * 12 && !st.over; m++) {
     tick(st, ctx, 730);
     if (m === 119) at10 = snapshot(st);
+    for (const c of st.companies) {
+      const L = lead[c.id], since = c.bankrupt ? null : c.domHold?.since ?? null;
+      if (since != null && since !== L.since) L.starts++;
+      L.since = since;
+      if (since == null) continue;
+      L.best = Math.max(L.best, (st.t - since) / 24);
+      if (L.y12 == null && st.t - since >= 365 * 24) L.y12 = (since + 365 * 24) / (365 * 24);
+    }
   }
+  const leads = st.companies.filter((c) => lead[c.id].starts).map((c) => { const L = lead[c.id]; return `${c.ai?.leaning} ${L.starts} départ(s), plus longue tenue ${Math.round(L.best / 365 * 12)} mois${L.y12 != null ? `, un an tenu à ${L.y12.toFixed(1)} ans` : ''}`; }).join(' ; ') || 'personne';
   const win = st.over?.kind ? { kind: st.over.kind, y: st.over.t / (365 * 24), leaning: st.companies[st.over.winner].ai?.leaning } : null;
   const snap = at10 || snapshot(st);
   out.push({ seed, win, snap });
-  console.log(`graine ${seed} : ${win ? `${win.kind} en ${win.y.toFixed(1)} ans (${win.leaning})` : `aucune victoire en ${years} ans`} | à 10 ans (ou à la fin) : ${snap.text}`);
+  console.log(`graine ${seed} : ${win ? `${win.kind} en ${win.y.toFixed(1)} ans (${win.leaning})` : `aucune victoire en ${years} ans`} | à 10 ans (ou à la fin) : ${snap.text} | numéro un : ${leads}`);
 }
 function snapshot(st) {
   const best = {};

@@ -2,6 +2,7 @@
 // le bandeau de génération et les options de construction de l'onglet Neuf, les atouts d'une génération.
 import { TECH_START, TECH_STEPS, TECH_YEARLY, BUILD_OPTIONS } from '../data/tech.js';
 import { stepOf, genNow, sealedTransponder, genPriceK, electricRange, optionVisible } from '../sim/tech.js';
+import { electricLead } from '../sim/home.js';
 import { h, pct, dialog } from './dom.js';
 
 // Ce que chaque étape apporte et ce qu'elle coûte, en mots (pas de mur de chiffres : le détail au survol).
@@ -77,13 +78,13 @@ const OPTION_TEXT = {
 };
 export const optionName = (id) => OPTION_TEXT[id].name;
 export function buildOptionsEl(app) {
-  const on = app.form.buildOpts || [], gen = genNow(app.state);
+  const on = app.form.buildOpts || [], gen = genNow(app.state), lead = electricLead(app.company()); // ville verte : l'électrique en avance
   const toggle = (id) => { app.form.buildOpts = on.includes(id) ? on.filter((x) => x !== id) : [...on, id]; app.refresh(); };
   // L'électrique : sa batterie de l'année, en jours de mer (les gros navires plus tard, dit sur leur carte).
-  const what = (id) => (id === 'electrique' ? `batterie de ${electricRange(gen)} jours de mer ; ${OPTION_TEXT[id].what}` : OPTION_TEXT[id].what);
+  const what = (id) => (id === 'electrique' ? `batterie de ${electricRange(gen + lead)} jours de mer ; ${OPTION_TEXT[id].what}` : OPTION_TEXT[id].what);
   return h('div.build-opts', [
     h('span.muted.small', 'Options :'),
-    ...Object.entries(BUILD_OPTIONS).filter(([id]) => optionVisible(id, gen)).map(([id, O]) => h('button.chip', { class: on.includes(id) ? 'active' : '', title: what(id), onclick: () => toggle(id) },
+    ...Object.entries(BUILD_OPTIONS).filter(([id]) => optionVisible(id, gen, lead)).map(([id, O]) => h('button.chip', { class: on.includes(id) ? 'active' : '', title: what(id), onclick: () => toggle(id) },
       O.price ? `${O.icon} ${OPTION_TEXT[id].name} · +${pct(O.price * 100)} · +${O.days} j` : `${O.icon} ${OPTION_TEXT[id].name} · ½ prix · +${O.days} j`)),
   ]);
 }

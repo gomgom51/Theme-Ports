@@ -17,13 +17,24 @@ import { GOODS } from '../data/goods.js';
 import { PORT_IDS } from '../data/ports.js';
 import { SURVEY } from '../data/ships.js';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 // Étapes numérotées : STEPS[n] amène une sauvegarde de la version n − 1 à la version n.
 const STEPS = {
   // Version 3 : passage du Nord-Est. Les navires déjà en mer gardent leur route (passage fermé pour eux).
   3: (state) => {
     for (const s of state.ships) if (s.voyage && !s.voyage.closed.includes('nsr')) s.voyage.closed.push('nsr');
+  },
+  // Version 4 : une côte fragile ne se ferme plus qu'aux pétroliers du pollueur (choix du propriétaire, 2026-12-01).
+  // Une fermeture en cours passe à la compagnie de la dernière marée noire à ce port ; celle d'un pétrolier étranger
+  // est levée.
+  4: (state) => {
+    for (const [port, until] of Object.entries(state.hullBans || {})) {
+      const last = (state.spills || []).filter((s) => s.port === port).pop();
+      const c = last ? state.companies[last.company] : null;
+      if (c) (c.hullBans ??= {})[port] = until;
+    }
+    delete state.hullBans;
   },
 };
 
@@ -44,7 +55,6 @@ function fillDefaults(state) {
   state.auction ??= null; // vente aux enchères d'un navire (sim/auction.js)
   for (const t of state.tenders || []) { t.why ??= null; t.thanks ??= null; t.need ??= false; t.thanked ??= []; t.by ??= {}; t.credited ??= false; t.pub ??= t.t0; t.announced ??= true; } // raison et remerciement ; livraisons par compagnie (record « L'ami des villes ») ; date publique (l'oreille des villes)
   state.followUps ??= []; // fins d'histoires des événements (sim/events.js)
-  state.hullBans ??= {}; // côtes fragiles fermées aux pétroliers sans coque renforcée (sim/pollution.js)
   for (const p of state.plots || []) p.aiMissed ??= null; // raté d'une IA visée (data/aistyles.js, AI_MISS)
   for (const c of state.contracts) { c.express ??= false; c.future ??= false; c.minGen ??= 0; } // affaire en or express, contrat d'avenir
   state.market.cycle ??= 0;
@@ -57,18 +67,21 @@ function fillDefaults(state) {
     c.trustQ ??= { start: c.confidence, onTime: 0, late: 0, byClient: {} }; // rapport du trimestre
     c.trustQ.vStart ??= c.virtue; c.trustQ.vBy ??= {}; // sa vertu (départ, causes)
     c.bans ??= {};
+    c.hullBans ??= {}; // côtes fragiles fermées à ses pétroliers sans coque renforcée (sim/pollution.js)
     c.insurance ??= 'complete';
     c.brokerAlerts ??= []; // alertes du courtier (actions.addBrokerAlert)
     c.futureDone ??= []; // contrats d'avenir livrés à l'heure (bonus de confiance, sim/tech.js)
+    c.lastBuyout ??= null; c.sizeWarned ??= []; c.riskWarned ??= {}; c.hostileSeen ??= false; // rachats : un par an, concurrents déjà signalés à l'approche de la taille requise, dernier avis « peut vous racheter » par concurrent, scène de l'offre déjà vue (sim/takeover.js)
+    c.domHold ??= null; c.domTold ??= null; // « Seul maître à bord » : compte à rebours du numéro un ({ since, told }), dernière annonce de son départ
     c.secretInfamy ??= 0; // dossier secret des affaires noires (sim/shadow.js) ; l'infamie déjà là reste publique
     c.bankNotice ??= 0; // préavis de la banque avant une saisie (game.checkBank) : date limite, 0 sans préavis
     if (c.hon) { c.hon.cities ??= 0; c.hon.bestTrip ??= 0; c.hon.iceTrips ??= 0; } // records « L'ami des villes », « Le coup de l'année », « Le brise-glace »
     if (c.ai && !c.ai.leaning) c.ai.leaning = AI_LEANINGS[c.id % AI_LEANINGS.length];
     if (c.ai && c.ai.style === undefined) c.ai.style = defaultStyle(c, state.companies.map((o) => o.ai?.style).filter(Boolean)); // style de jeu (data/aistyles.js), sans tirage
   });
-  for (const s of state.ships) { s.orders ??= null; s.captainLimits ??= null; s.lotBuy ??= null; if (s.cargo) s.cargo.dubious ??= null; if (s.cargo && !s.cargo.contractId) { s.cargo.passed ??= []; s.cargo.aim ??= null; } s.yardK ??= 1; s.aid ??= 0; s.gen ??= 0; s.opts ??= []; s.warrantyUntil ??= 0; s.surveyDue ??= firstSurveyDue(state.t, s.builtT, SURVEY.graceSave); s.fakeCert ??= null; s.aiRetire ??= null; s.aiLate ??= null; s.papers ??= null; s.fuelDeal ??= false; if (s.busyWhat === 'visite') s.busyWhat = 'inspection'; } // ordres permanents (sim/orders.js), lot soldé à acheter, marchandise louche ; cote du chantier et aide due ; visite du chantier (sim/survey.js) ; papiers réécrits (sim/shady.js) ; cours visé d'un négoce (sim/trade.js aimCargo) ; plein automatique des mécaniciens (sim/crew.js)
+  for (const s of state.ships) { s.orders ??= null; s.captainLimits ??= null; s.lotBuy ??= null; if (s.cargo) s.cargo.dubious ??= null; if (s.cargo && !s.cargo.contractId) { s.cargo.passed ??= []; s.cargo.aim ??= null; } s.yardK ??= 1; s.aid ??= 0; s.gen ??= 0; s.opts ??= []; s.elecAhead ??= 0; s.warrantyUntil ??= 0; s.surveyDue ??= firstSurveyDue(state.t, s.builtT, SURVEY.graceSave); s.fakeCert ??= null; s.aiRetire ??= null; s.aiLate ??= null; s.papers ??= null; s.fuelDeal ??= false; if (s.busyWhat === 'visite') s.busyWhat = 'inspection'; } // ordres permanents (sim/orders.js), lot soldé à acheter, marchandise louche ; cote du chantier et aide due ; visite du chantier (sim/survey.js) ; papiers réécrits (sim/shady.js) ; cours visé d'un négoce (sim/trade.js aimCargo) ; plein automatique des mécaniciens (sim/crew.js)
   for (const l of state.used || []) l.gen ??= 0; // annonces d'avant la course technologique : navires classiques
-  for (const o of state.orders || []) { o.aid ??= 0; o.gen ??= 0; o.opts ??= []; o.start ??= o.due - 90 * 24; } // commandes d'avant l'aide remboursable et la course technologique
+  for (const o of state.orders || []) { o.aid ??= 0; o.gen ??= 0; o.opts ??= []; o.start ??= o.due - 90 * 24; o.elecAhead ??= 0; } // commandes d'avant l'aide remboursable et la course technologique
   for (const h of eco.HOLD_TYPES) state.market.freight[h] ??= rng.range(1.18, 1.42);
   for (const g of Object.keys(GOODS)) state.market.world[g] ??= rng.range(0.94, 1.06);
   for (const p of PORT_IDS) {

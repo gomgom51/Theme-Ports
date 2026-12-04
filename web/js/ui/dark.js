@@ -9,6 +9,7 @@ import { h, money, num, date, dialog, confirmBox, toast, pctOf } from './dom.js'
 import { riskWords } from './shady.js';
 import { crewHint } from './risk.js';
 import { crossesLine, BLACKLIST } from '../sim/shadow.js';
+import { crownedByBlacklist } from '../sim/victory.js';
 import { crewPic } from './intel.js';
 import { showScene, scenesOn } from './scenes.js';
 import { sceneShipOf } from './sceneship.js';
@@ -66,6 +67,7 @@ export async function darkOfferDialog(app, note) {
   const p = darkDetect(ship, o.to, company.homePort);
   // Déjà connue (infamie publique) : l'infamie compte tout de suite ; sinon elle va au dossier secret (sim/shadow.js),
   // qui sort de lui-même si l'affaire fait franchir la ligne de la liste noire.
+  const crowned = crownedByBlacklist(state, company); // un concurrent qui gagnerait si l'on passait sur la liste noire
   const line = crossesLine(company, K.infamy), known = (company.infamy || 0) > 0 || line, file = (company.secretInfamy || 0) + K.infamy;
   const cap = repCap({ ...company, infamy: (line ? infamyTotal(company) : company.infamy || 0) + K.infamy });
   const capOut = repCap({ ...company, infamy: infamyTotal(company) + K.infamy + DARK.caughtInfamy }); // si la douane trouve
@@ -84,6 +86,8 @@ export async function darkOfferDialog(app, note) {
     line
       ? h('p.warn-text', `⛔ Liste noire : cette affaire porterait votre infamie à ${Math.round(infamyTotal(company) + K.infamy)}. À ${BLACKLIST.infamy}, votre compagnie entre sur la liste noire internationale, pour toujours : ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie fermés (navires saisis), banques régulières fermées (la banque de l'ombre prête deux fois moins, 15 points plus cher), chargeurs honnêtes perdus. C'est aussi le chemin de la victoire « La flotte fantôme ».`)
       : crossesLine(company, K.infamy + DARK.caughtInfamy) ? h('p.warn-text', `⛔ Si la douane trouve la cargaison, l'infamie gagnerait encore ${DARK.caughtInfamy} points et ferait entrer votre compagnie sur la liste noire internationale (à ${BLACKLIST.infamy}).`) : null,
+    line ? h('p.small.muted', 'Sur la liste noire, on sort aussi du jeu des rachats : personne ne peut plus vous racheter, et vous ne rachetez plus personne.') : null,
+    line && crowned ? h('p.warn-text', `⚠ ${crowned.name} a éliminé tous vos autres concurrents en règle : si vous entrez sur la liste noire, la victoire « Seul maître à bord » est à lui.`) : null,
     h('p.hint', 'Fermer cette fenêtre revient à refuser.'),
   ])]);
   const v = await dialog({ title: 'Une « vraie » affaire', body, wide: true, buttons: [{ label: 'Refuser', value: 'no', kind: 'ghost' }, { label: 'Accepter', value: 'yes', kind: 'danger' }] });

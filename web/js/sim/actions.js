@@ -1,6 +1,6 @@
 // Actions des joueurs (et de l'IA). Chaque action renvoie { ok: true, ... }
 // ou { ok: false, msg } avec un message lisible par le joueur.
-import { HOME, winterKit, familyBlocked, familyDiscount, gradeBonus, nationalYard, perkVal, winterPayK } from './home.js';
+import { HOME, winterKit, familyBlocked, familyDiscount, gradeBonus, nationalYard, perkVal, winterPayK, electricLead } from './home.js';
 import { PORTS, FLAGS } from '../data/ports.js';
 import { SHIP_TYPES, CREW_LEVELS, SURVEY } from '../data/ships.js';
 import { GOODS, OIL_GOODS } from '../data/goods.js';
@@ -152,8 +152,8 @@ export function survey(state, shipId, { fake = false } = {}) {
   return { ok: true, ...q };
 }
 
-// Côte fragile fermée aux pétroliers sans coque renforcée (sim/pollution.js) : la raison du refus.
-const hullBanText = (state, port) => `Marée noire : ${portName(port)} refuse les pétroliers sans coque renforcée jusqu'au ${formatDate(hullBanUntil(state, port))}.`;
+// Côte fragile fermée aux pétroliers sans coque renforcée de la compagnie (sim/pollution.js) : la raison du refus.
+const hullBanText = (company, port) => `Marée noire : ${portName(port)} refuse vos pétroliers sans coque renforcée jusqu'au ${formatDate(hullBanUntil(company, port))}.`;
 
 // ---------- Préparation d'un voyage ----------
 export function planVoyage(state, ctx, ship, to, speed) {
@@ -171,7 +171,7 @@ export function planVoyage(state, ctx, ship, to, speed) {
   }
   if (closedPort(company, to)) return { error: `Liste noire : ${FLAGS[PORTS[to].flag].name} saisirait le navire à son arrivée.` };
   // Côte fragile fermée après une marée noire : la cargaison d'un contrat signé avant passe quand même.
-  if (hullBanned(state, ship, to) && contractById(state, ship.cargo?.contractId)?.to !== to) return { error: hullBanText(state, to) };
+  if (hullBanned(state, ship, to) && contractById(state, ship.cargo?.contractId)?.to !== to) return { error: hullBanText(company, to) };
   if (ship.cargo) {
     if (ship.cargo.contractId) {
       const c = contractById(state, ship.cargo.contractId);
@@ -366,7 +366,7 @@ export function checkContract(state, ctx, ship, contract) {
   if (bannedUntil(companyOf(state, ship), PORTS[contract.to].flag) > state.t) return `${FLAGS[PORTS[contract.to].flag].name} interdit ses ports à votre compagnie (pollution).`;
   if (closedPort(companyOf(state, ship), contract.to)) return `Liste noire : ${FLAGS[PORTS[contract.to].flag].name} saisirait le navire à son arrivée.`;
   const banned = [contract.from, contract.to].find((p) => hullBanned(state, ship, p));
-  if (banned) return hullBanText(state, banned);
+  if (banned) return hullBanText(companyOf(state, ship), banned);
   if (contract.minSpeed && T.maxSpeed < contract.minSpeed) return `Le chargeur exige un navire de ${String(contract.minSpeed).replace('.', ',')} nœuds au moins.`;
   if (!eco.fitsPort(contract.to, ship)) return `Tirant d'eau trop important pour ${portName(contract.to)}.`;
   if (contract.ice && !iceClass(ship)) return `Fin de saison à ${portName(contract.to)} : le chargeur exige un navire de classe glace.`;
@@ -461,7 +461,7 @@ export function buyCargo(state, ctx, shipId, good, qty, finance = null) {
   if (!eco.exportsGood(ship.port, good)) return fail(`${portName(ship.port)} n'exporte pas ce produit.`);
   if (ship.dark) return fail('Les cales sont occupées par la cargaison noire.');
   if (surveyLate(state, ship)) return fail('Inspection au chantier en retard : aucun vendeur ne charge ce navire.');
-  if (hullBanned(state, ship, ship.port)) return fail(hullBanText(state, ship.port));
+  if (hullBanned(state, ship, ship.port)) return fail(hullBanText(company, ship.port));
   const hold = eco.holdFor(ship.type, good);
   if (!hold) return fail('Ce navire ne peut pas charger ce produit.');
   if (!eco.portHandles(ship.port, hold)) return fail('Le port ne peut pas charger ce type de cargaison.');
@@ -740,10 +740,11 @@ export function removeBrokerAlert(state, companyId, index) {
 // partie si le navire est revendu avant eco.NEWBUILD_AID.years ans).
 // La génération de l'année (sim/tech.js) et les options de construction s'ajoutent au prix ; la classe glace se
 // paie à part (moitié du prix de l'équipement), les autres options en part du prix.
-// Options proposées pour ce modèle cette année (l'électrique : dès 2032, les gros navires dès 2035).
-export const buildOpts = (state, typeId, opts = []) => [...new Set(opts)].filter((id) => BUILD_OPTIONS[id] && optionOpen(id, typeId, genNow(state)));
+// Options proposées pour ce modèle cette année (l'électrique : dès 2032, les gros navires dès 2035 ; lead années plus
+// tôt pour une ville verte, sim/home.js electricLead).
+export const buildOpts = (state, typeId, opts = [], lead = 0) => [...new Set(opts)].filter((id) => BUILD_OPTIONS[id] && optionOpen(id, typeId, genNow(state), lead));
 export function newBuildQuote(state, company, typeId, yard, opts = []) {
-  opts = buildOpts(state, typeId, opts);
+  opts = buildOpts(state, typeId, opts, electricLead(company));
   const Y = yardsFor(company)[yard];
   const base = eco.newShipPrice(state, typeId) * Y.factor * genPriceK(genNow(state));
   const gross = base * (1 + optsShare(opts)) + (opts.includes('glace') ? iceOptPrice(typeId) : 0);
@@ -755,13 +756,13 @@ export const newBuildPrice = (state, company, typeId, yard, opts = []) => newBui
 export function orderNewShip(state, companyId, typeId, yard, name, { loan = false, opts = [] } = {}) {
   const company = state.companies[companyId];
   if (!yardsFor(company)[yard]) return fail('Chantier inconnu.');
-  opts = buildOpts(state, typeId, opts);
+  opts = buildOpts(state, typeId, opts, electricLead(company));
   const { price, aid, days, yardK, warranty } = newBuildQuote(state, company, typeId, yard, opts);
   if (loan) { const b = borrowFor(state, companyId, price); if (!b.ok) return b; }
   if (price > company.cash) return fail(`Il faut ${money(price)} pour cette commande.`);
   company.cash -= price;
   const due = state.t + days * HOURS_PER_DAY;
-  state.orders.push({ id: state.nextId++, owner: companyId, type: typeId, yard, yardK, warranty, start: state.t, due, paid: price, aid, gen: genNow(state), opts, name: String(name || '').trim().slice(0, 24) || null });
+  state.orders.push({ id: state.nextId++, owner: companyId, type: typeId, yard, yardK, warranty, start: state.t, due, paid: price, aid, gen: genNow(state), opts, elecAhead: opts.includes('electrique') ? electricLead(company) : 0, name: String(name || '').trim().slice(0, 24) || null });
   news(state, `${company.name} commande un ${SHIP_TYPES[typeId].name.toLowerCase()} neuf à ${portName(yard)} (livraison le ${formatDate(due)}).`, { company: companyId, kind: 'fleet' });
   return { ok: true, due, price };
 }

@@ -18,7 +18,8 @@ export const MARK = { h: 2.2 };
 // Place sous le nom pour ses traits.
 export const marksBelow = (marks) => (marks.length ? marks.length * MARK.h + 2 : 0);
 
-// Les états d'un port pour la compagnie qui regarde (le gang n'en veut qu'à elle), du trait du haut à celui du bas.
+// Les états d'un port pour la compagnie qui regarde (le gang et la fermeture après sa marée noire ne visent qu'elle),
+// du trait du haut à celui du bas.
 export function portMarks(state, id, me) {
   const P = PORTS[id], t = state.t, out = [];
   if (P.ice && !iceOpen(state, id)) out.push('ice');
@@ -26,7 +27,7 @@ export function portMarks(state, id, me) {
   if (P.fragile) out.push('fragile');
   if ((me?.grudge?.[id] || 0) > t) out.push('grudge');
   if ((state.strikes?.[id] || 0) > t) out.push('strike');
-  if (hullBanUntil(state, id) > t) out.push('ban');
+  if (hullBanUntil(me, id) > t) out.push('ban');
   return out;
 }
 
