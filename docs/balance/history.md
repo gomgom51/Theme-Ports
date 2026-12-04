@@ -152,3 +152,5 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   shadow fleet, two with no winner in 14 years) and one legend win comes a year later. On the 2026-12-01 base the same
   lowered records gave legend 5 of 16: releases v0.023 to v0.025 made records easier to reach. Domination is the same
   four games in both.
+  Owner's pick (2026-12-04): the lowered records are withdrawn before any release; `HONOURS` keeps main's values, so
+  the measured build is the one that ships.

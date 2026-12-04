@@ -47,19 +47,21 @@ Each of the first five raises both reputation caps by 1 (95 → 100) and both sc
 | id | Name | Threshold |
 |---|---|---|
 | armada | L'Armada | 26 ships (best fleet) |
-| villes | L'ami des villes | 12 city tenders won (`cities`; 20 before tenders were halved, owner's pick 2026-12-01) |
-| coup | Le coup de l'année | 15 M$ profit on one voyage (`coup`; 20 M$ before, owner's pick 2026-12-01) |
+| villes | L'ami des villes | 20 city tenders won (`cities`) |
+| coup | Le coup de l'année | 20 M$ profit on one voyage (`coup`) |
 | ponctuel | Réglé comme une horloge | 320 on-time deliveries in a row |
 | glace | Le brise-glace | 30 laden voyages to or from an ice port (`ice`) |
-| produits (complete) | Tout ce qui flotte | 14 of 17 goods carried (`goods`; 15 before, owner's pick 2026-12-01) |
+| produits (complete) | Tout ce qui flotte | 15 of 17 goods carried |
 | ports (complete) | Toutes les escales | all 66 ports served |
-| familles (complete) | La flotte complète | 6 of 10 ship families at once (`families`; 7 before, owner's pick 2026-12-01) |
+| familles (complete) | La flotte complète | 7 of 10 ship families at once |
 
-Owner's pick (2026-12-01, after the victory trace in `docs/balance/reports/2026-12-01-victory-trace/`): the four easy
-records (tenders, on-time streak, ice voyages, Armada) were held in nearly every AI game by year 10 but split between
-rivals, so legend needed a fifth, hard one, and none came before year 10 (best voyage 10–19 M$ against 20, 11–14 goods
-against 15, 7 families in 3 games of 16). The voyage, goods and families bars were lowered; the 5-of-8 rule stays. With 13 goods, legend won 8 of 16 AI games
-(always the builder, three before year 8), so goods went back up to 14 (owner's pick).
+Lower bars were tried and withdrawn (owner's pick 2026-12-04). On 2026-12-01, after the victory trace in
+`docs/balance/reports/2026-12-01-victory-trace/` (legend stalled on its three hard records: best voyage 10–19 M$ against
+20, 11–14 goods against 15, 7 families in 3 games of 16), the owner approved 15 M$, 14 goods, 6 families and 12 city
+tenders; on that build legend won 5 of 16 AI games. Those values never reached a release. Measured again on v0.025, where
+records come sooner, they gave legend 8 wins of 16, and today's bars gave reputation 5, domination 4, shadow 3, legend 2
+(`docs/balance/reports/2026-12-04-legend-records-check/`). The bars stay as they are. With 13 goods, legend already won
+8 of 16 on the older build (always the builder, three before year 8): do not go that low.
 
 Owner's pick (2026-11-29): records you go after rather than ones that grow with the fleet. Le mois du siècle (tonnes in
 30 days), Le géant du fret (total tonnes) and Les loups de mer (crew experience) followed fleet size, so the biggest
