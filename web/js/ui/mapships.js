@@ -9,6 +9,9 @@
 // petit (cap à droite). Vues trois quarts et du dessus, au choix du joueur : mapheading.js, qui reprend ces repères.
 import { artOf } from './futureships.js';
 import { SHIP_TYPES } from '../data/ships.js';
+import { slowShare } from '../sim/core.js';
+import { ageYears } from '../sim/economy.js';
+import { inspectionThreshold, SLOW_BELOW } from '../sim/incidents.js';
 import { shipStyle, ramp, mix, rng } from './pixelship.js';
 import { uiScale } from './scale.js';
 import { reducedMotion } from './motion.js';
@@ -41,13 +44,33 @@ export function shipZoom(scale, minScale) {
   return Math.min(SHIP_ZOOM_MAX, Math.round(Math.sqrt(r)));
 }
 
-// Allure d'un navire en mer, pour son sillage : 'eco' sous sa vitesse de service, 'full' au haut du curseur (sa vitesse
-// maximale, arrondie au demi-nœud), 'service' entre les deux. Relative au navire : un porte-conteneurs en vitesse
-// économique ne paraît pas plus pressé qu'un caboteur à plein régime.
+// Allure d'un navire en mer, pour son sillage : 'eco' dès que l'allure économique rapporte de la vertu (slowShare, le
+// bonus montré sous le curseur), 'full' au haut du curseur (sa vitesse maximale, arrondie au demi-nœud), 'service' entre
+// les deux. Relative au navire : un porte-conteneurs en vitesse économique ne paraît pas plus pressé qu'un caboteur à
+// plein régime.
 export function paceOf(typeId, speed) {
   const T = SHIP_TYPES[typeId];
   if (!T || !speed) return 'service';
-  return speed >= T.maxSpeed - 0.3 ? 'full' : speed < T.speed - 0.4 ? 'eco' : 'service';
+  return speed >= T.maxSpeed - 0.3 ? 'full' : slowShare(speed, T.speed) > 0 ? 'eco' : 'service';
+}
+
+// Suie d'un navire (choix du propriétaire, 2026-12-04 : « les vieux navires et les navires abîmés doivent se sentir ») :
+// 0 net ; 1 vieux (l'âge où les inspecteurs deviennent plus exigeants) ou usé (sous le seuil d'inspection) ; 2 avarié
+// (sous SLOW_BELOW, il ralentit). Le même seuil que le risque montré au départ : la fumée noire prévient.
+export function sootOf(state, ship) {
+  const age = ageYears(state, ship) || 0, c = ship.condition ?? 100;
+  if (c < SLOW_BELOW) return 2;
+  return inspectionThreshold(age) > inspectionThreshold(0) || c < inspectionThreshold(age) ? 1 : 0;
+}
+
+// Fumée d'un navire en mer : noire et visible à toute distance s'il est vieux ou usé (la fumée noire dit l'âge, guide
+// de style), grise et fournie à plein régime, grise et légère de près en allure de service, aucune en allure
+// économique. n bouffées, teinte rgb, opacité a, taille big, portée reach (pixels de base) ; null : pas de fumée.
+export function smokePlan(pace, soot, near) {
+  if (soot) return { n: (pace === 'full' ? 7 : 6) + (soot > 1 ? 1 : 0), rgb: soot > 1 ? '20,21,24' : '44,47,51', a: soot > 1 ? 1 : 0.9, big: soot > 1 ? 2.4 : 1.9, reach: pace === 'full' ? 15 : 13 };
+  if (pace === 'full') return { n: 5, rgb: '150,160,165', a: 0.85, big: 1.45, reach: 10 };
+  if (pace === 'service' && near) return { n: 3, rgb: '150,160,165', a: 0.7, big: 1, reach: 7 };
+  return null;
 }
 
 // Mesures d'un dessin de la carte : longueur en pixels (Ls), facteur d'agrandissement (s), hauteurs (V), colonnes (col).
@@ -279,11 +302,11 @@ function build(typeId, color, laden, own, docked, laidup, fine, size = 1) {
 
 /**
  * Dessine un navire sur la carte, centré sur (x, y) (pixels CSS), en pixels d'écran entiers.
- * opts : left (cap vers l'ouest : sprite retourné), moving, speed (nœuds), pace (paceOf), t (s), seed, smoke,
+ * opts : left (cap vers l'ouest : sprite retourné), moving, speed (nœuds), pace (paceOf), soot (sootOf), t (s), seed, smoke,
  * zoom (1, 2 ou 3 : taille des pixels selon le zoom de la carte, shipZoom).
  * Renvoie le demi-encombrement en pixels CSS : { hw, hh, r } (r pour l'anneau de sélection).
  */
-export function drawMapShip(g, dpr, x, y, spr, { left = false, moving = false, speed = 0, pace = 'service', t = 0, seed = 0, smoke = false, zoom = 1 } = {}) {
+export function drawMapShip(g, dpr, x, y, spr, { left = false, moving = false, speed = 0, pace = 'service', soot = 0, t = 0, seed = 0, smoke = false, zoom = 1 } = {}) {
   const k = Math.max(1, Math.round(dpr * spr.px * zoom)); // pixels d'écran par pixel du dessin
   const still = reducedMotion();
   const tt = still ? seed : t;
@@ -297,26 +320,36 @@ export function drawMapShip(g, dpr, x, y, spr, { left = false, moving = false, s
   const sx = (col) => (left ? dx + W - (col + 1) * k : dx + col * k); // colonne du sprite → x écran
   const dot = (X, Y, c) => { g.fillStyle = c; g.fillRect(X, Y, k, k); };
   if (moving && speed > 0) {
-    // Sillage : écume à la flottaison derrière la poupe. Son allure se lit : courte traînée pâle en vitesse
-    // économique, longue écume blanche, vague d'étrave et fumée à plein régime.
+    // Sillage : écume à la flottaison derrière la poupe. Son allure se lit : en vitesse économique, un simple sillon
+    // d'eau pâle, court et sans écume blanche ; en service, une traînée blanche ; à plein régime, une longue écume,
+    // une vague d'étrave et de la fumée.
     const full = pace === 'full', eco = pace === 'eco';
     const u = spr.px / (spr.size || 1);                     // gros pixels : moitié moins de pixels
-    const len = Math.max(3, Math.round((eco ? 6 : full ? 18 : 11) / u)); // en pixels du dessin
-    const vivid = eco ? 0.6 : full ? 1 : 0.82;
     const wy = dy + (spr.waterline - 1) * k - bob * k;      // dernière rangée de la coque
     const stern = sx(spr.stern);
     const flow = tt * (1.5 + speed / 6);                    // l'écume file vers l'arrière
-    for (let d = 1; d <= len; d++) {
-      const X = stern + dir * d * k, fade = 1 - (d - 1) / len;
-      const ph = (((d * 0.37 - flow * 0.12 + seed) % 1) + 1) % 1;
-      // Ombre bleutée sous l'écume : elle la détache d'une mer claire.
-      dot(X, wy + k, `rgba(24,56,84,${(0.42 * fade * vivid).toFixed(2)})`);
-      // Remous blanc juste derrière l'hélice, puis une traînée qui se défait en tirets.
-      if (d <= 2) { dot(X, wy, `rgba(255,255,255,${vivid.toFixed(2)})`); if (!eco) dot(X, wy - k, `rgba(255,255,255,${(0.9 * vivid).toFixed(2)})`); continue; }
-      if (ph < 0.6 + 0.3 * fade) dot(X, wy, `rgba(255,255,255,${(vivid * (0.45 + 0.55 * fade)).toFixed(2)})`);
-      // Le sillage s'élargit en s'éloignant : quelques moutons plus bas, et au-dessus quand on va vite.
-      if (d > 3 && d < len * 0.85 && ph > 0.55 && ph < 0.75) dot(X, wy + 2 * k, `rgba(255,255,255,${(0.7 * fade * vivid).toFixed(2)})`);
-      if (full && d < len * 0.6 && ph > 0.86) dot(X, wy - k, `rgba(255,255,255,${(0.7 * fade).toFixed(2)})`);
+    if (eco) {
+      const len = Math.max(2, Math.round(3 / u));
+      for (let d = 1; d <= len; d++) dot(stern + dir * d * k, wy, `rgba(225,240,246,${(0.6 * (1 - (d - 1) / len)).toFixed(2)})`);
+    } else {
+      const len = Math.max(4, Math.round((full ? 28 : 14) / u)); // en pixels du dessin
+      const vivid = full ? 1 : 0.85, churn = Math.max(2, Math.round((full ? 5 : 3) / u));
+      for (let d = 1; d <= len; d++) {
+        const X = stern + dir * d * k, fade = 1 - (d - 1) / len;
+        const ph = (((d * 0.37 - flow * 0.12 + seed) % 1) + 1) % 1;
+        // Ombre bleutée sous l'écume : elle la détache d'une mer claire.
+        dot(X, wy + k, `rgba(24,56,84,${(0.42 * fade * vivid).toFixed(2)})`);
+        // Remous blanc derrière l'hélice (sur trois rangées à plein régime), puis une traînée qui se défait.
+        if (d <= churn) {
+          dot(X, wy, `rgba(255,255,255,${vivid.toFixed(2)})`); dot(X, wy - k, `rgba(255,255,255,${(0.9 * vivid).toFixed(2)})`);
+          if (full) dot(X, wy - 2 * k, `rgba(255,255,255,${(0.8 * fade).toFixed(2)})`);
+          continue;
+        }
+        if (ph < 0.6 + 0.3 * fade) dot(X, wy, `rgba(255,255,255,${(vivid * (0.45 + 0.55 * fade)).toFixed(2)})`);
+        // Le sillage s'élargit en s'éloignant : quelques moutons plus bas, et au-dessus quand on va vite.
+        if (d > 3 && d < len * 0.85 && ph > 0.55 && ph < 0.75) dot(X, wy + 2 * k, `rgba(255,255,255,${(0.7 * fade * vivid).toFixed(2)})`);
+        if (full && d < len * 0.6 && (ph > 0.8 || ph < 0.15)) dot(X, wy - k, `rgba(255,255,255,${(0.75 * fade).toFixed(2)})`);
+      }
     }
     // Vague d'étrave, à plein régime.
     if (full) { // une moustache d'écume devant l'étrave, l'eau blanche le long de l'avant, une gerbe qui saute
@@ -326,14 +359,15 @@ export function drawMapShip(g, dpr, x, y, spr, { left = false, moving = false, s
       dot(bow - dir * k * (flick ? 1 : 2), wy - 2 * k, 'rgba(255,255,255,0.7)');
       for (let i = 0; i <= n + 1; i++) dot(bow + dir * k * i, wy + k, 'rgba(255,255,255,0.8)');
     }
-    // Fumée grise (la fumée noire dit un vieux navire) : de près, et à toute distance à plein régime, plus fournie.
-    if ((smoke || full) && spr.funnel) {
-      const n = full ? 5 : 3, reach = full ? 10 : 7;
+    // Fumée (smokePlan) : noire pour un vieux navire ou un navire usé, grise à plein régime, rien en allure économique.
+    const fume = spr.funnel && smokePlan(pace, soot, smoke);
+    if (fume) {
+      const { n, rgb, a, big, reach } = fume;
       for (let i = 0; i < n; i++) {
         const ph = (tt * (full ? 0.9 : 0.7) + i / n + seed) % 1;
         const fx = sx(spr.funnel[0]) + dir * Math.round((ph * reach) / u) * k, fy = dy + (spr.funnel[1] - Math.round((ph * 5) / u)) * k;
-        g.fillStyle = `rgba(150,160,165,${((1 - ph * 0.8) * (full ? 0.85 : 0.7)).toFixed(2)})`;
-        g.fillRect(fx, fy, k * (1 + Math.round(ph * (full ? 2.2 : 1.5) / u)), k * (1 + Math.round(ph * (full ? 1.6 : 1) / u)));
+        g.fillStyle = `rgba(${rgb},${((1 - ph * 0.8) * a).toFixed(2)})`;
+        g.fillRect(fx, fy, k * (1 + Math.round((ph * 1.5 * big) / u)), k * (1 + Math.round((ph * big) / u)));
       }
     }
   }

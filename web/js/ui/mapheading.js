@@ -5,10 +5,11 @@
 // portantes), puis elle est rendue pixel par pixel pour chaque cap, sous l'angle de la vue : des pixels nets, jamais
 // une image tournée (floue). Mêmes couleurs que le profil : coque de la compagnie chargé, pâle à vide, liseré clair
 // pour les navires du joueur, les deux styles (fins et gros pixels). Les navires à quai restent de profil.
-// L'allure se lit dans les trois vues (paceOf) : sillage en V, vague d'étrave et fumée grise à plein régime.
+// L'allure se lit dans les trois vues (paceOf) : sillon pâle sans écume en vitesse économique, sillage blanc en V en
+// service, vague d'étrave et fumée grise à plein régime ; la fumée noire dit un vieux navire ou un navire usé (sootOf).
 import { artOf } from './futureships.js';
 import { shipStyle, ramp, mix, rng } from './pixelship.js';
-import { mapSize, shipDims, INK, PAPER, WHITE, GLASS, STEEL, RED, SOOT, PALE, PALE_HI, BOXES } from './mapships.js';
+import { mapSize, shipDims, smokePlan, INK, PAPER, WHITE, GLASS, STEEL, RED, SOOT, PALE, PALE_HI, BOXES } from './mapships.js';
 import { KEYS, read, write } from './storage.js';
 import { reducedMotion } from './motion.js';
 
@@ -321,10 +322,11 @@ const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return
 
 /**
  * Dessine un navire orienté, sa ligne de flottaison centrée sur (x, y), en pixels d'écran entiers.
- * opts : moving, speed (nœuds), pace (paceOf : 'eco', 'service', 'full'), t (s), seed, smoke (de près), zoom (shipZoom).
+ * opts : moving, speed (nœuds), pace (paceOf : 'eco', 'service', 'full'), soot (sootOf), t (s), seed, smoke (de près),
+ * zoom (shipZoom).
  * Renvoie le demi-encombrement en pixels CSS : { hw, hh, r }.
  */
-export function drawHeadingShip(g, dpr, x, y, spr, { moving = false, speed = 0, pace = 'service', t = 0, seed = 0, smoke = false, zoom = 1 } = {}) {
+export function drawHeadingShip(g, dpr, x, y, spr, { moving = false, speed = 0, pace = 'service', soot = 0, t = 0, seed = 0, smoke = false, zoom = 1 } = {}) {
   const k = Math.max(1, Math.round(dpr * spr.px * zoom)); // pixels d'écran par pixel du dessin
   const still = reducedMotion();
   const tt = still ? seed : t;
@@ -346,23 +348,31 @@ export function drawHeadingShip(g, dpr, x, y, spr, { moving = false, speed = 0, 
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.imageSmoothingEnabled = false;
   if (moving && speed > 0) {
-    // Sillage : remous plein derrière l'hélice, puis une traînée qui se défait ; deux bras en V sauf en vitesse
-    // économique, plus ouverts et plus longs à plein régime.
+    // Sillage : en vitesse économique, un court sillon d'eau pâle, sans écume blanche. Sinon un remous plein derrière
+    // l'hélice, puis une traînée qui se défait et deux bras en V, plus ouverts et plus longs à plein régime.
     const fs = full ? Math.max(1, Math.round(S)) : Math.max(1, Math.floor(S * 0.75));
-    const len = Math.max(4, Math.round((eco ? 6 : full ? 22 : 12) * S * 0.8));
-    const vivid = eco ? 0.6 : full ? 1 : 0.85, spread = full ? 0.55 : 0.34, hb = spr.half * 0.42;
     const [sx0, sy0] = spr.stern, F = Math.floor(tt * (1.5 + speed / 6) * 1.6), sd = Math.floor(seed * 100);
-    for (let d = 1; d <= len; d++) {
-      const fade = 1 - (d - 1) / len, m = d - F + sd; // m glisse vers l'arrière avec le temps : l'écume file
-      const cxw = sx0 + back[0] * d, cyw = sy0 + back[1] * d;
-      const churn = d <= (full ? 3 : 2) * S;
-      if (churn || hash(m) < 0.3 + 0.45 * fade) flake(cxw, cyw, vivid * (0.45 + 0.55 * fade), churn || d < len * 0.4 ? fs : Math.max(1, fs - 1));
-      if (eco || d < 2) continue;
-      for (const sgn of [-1, 1]) {
-        const hr = hash(m * 3.1 + sgn * 17);
-        if (hr > 0.22 + 0.3 * fade) continue;
-        const off = hb + d * spread + (hash(m * 5.3 + sgn) - 0.5) * 1.2;
-        flake(cxw + side[0] * off * sgn, cyw + side[1] * off * sgn, vivid * (0.3 + 0.7 * fade), full && d < len * 0.55 ? fs : Math.max(1, fs - 1));
+    if (eco) {
+      const len = Math.max(2, Math.round(3 * S)), z = Math.max(1, Math.floor(S * 0.75));
+      for (let d = 1; d <= len; d++) {
+        const x0 = dx + Math.round(sx0 + back[0] * d - z / 2) * k, y0 = dy + Math.round(sy0 + back[1] * d - z / 2) * k;
+        g.fillStyle = `rgba(225,240,246,${(0.6 * (1 - (d - 1) / len)).toFixed(2)})`; g.fillRect(x0, y0, z * k, z * k);
+      }
+    } else {
+      const len = Math.max(5, Math.round((full ? 30 : 15) * S * 0.8));
+      const vivid = full ? 1 : 0.85, spread = full ? 0.5 : 0.32, hb = spr.half * 0.42;
+      for (let d = 1; d <= len; d++) {
+        const fade = 1 - (d - 1) / len, m = d - F + sd; // m glisse vers l'arrière avec le temps : l'écume file
+        const cxw = sx0 + back[0] * d, cyw = sy0 + back[1] * d;
+        const churn = d <= (full ? 3 : 2) * S;
+        if (churn || hash(m) < 0.3 + 0.45 * fade) flake(cxw, cyw, vivid * (0.45 + 0.55 * fade), churn || d < len * 0.4 ? fs : Math.max(1, fs - 1));
+        if (d < 2) continue;
+        for (const sgn of [-1, 1]) {
+          const hr = hash(m * 3.1 + sgn * 17);
+          if (hr > 0.22 + 0.3 * fade) continue;
+          const off = hb + d * spread + (hash(m * 5.3 + sgn) - 0.5) * 1.2;
+          flake(cxw + side[0] * off * sgn, cyw + side[1] * off * sgn, vivid * (0.3 + 0.7 * fade), full && d < len * 0.55 ? fs : Math.max(1, fs - 1));
+        }
       }
     }
     // Vague d'étrave (plein régime) : une moustache d'écume de chaque côté de l'étrave, qui frémit.
@@ -384,15 +394,16 @@ export function drawHeadingShip(g, dpr, x, y, spr, { moving = false, speed = 0, 
     flake(bx + fwd[0] * fs * 0.4 + side[0] * fs * 0.6, by + fwd[1] * fs * 0.4 - fs * up * (hop === 1 ? 2 : 1), 0.9, f2);
     flake(bx + fwd[0] * fs * 0.4 - side[0] * fs * 0.6, by + fwd[1] * fs * 0.4 - fs * up * (hop === 2 ? 2 : 1), 0.9, f2);
   }
-  // Fumée grise (la fumée noire dit un vieux navire) : de près, et à toute distance à plein régime, plus fournie.
-  if (moving && speed > 0 && spr.funnel && (full || smoke)) {
-    const u = 1 / S, n = full ? 5 : 3, reach = full ? 10 : 7;
+  // Fumée (smokePlan) : noire pour un vieux navire ou un navire usé, grise à plein régime, rien en allure économique.
+  const fume = moving && speed > 0 && spr.funnel && smokePlan(pace, soot, smoke);
+  if (fume) {
+    const u = 1 / S, { n, rgb, a, big, reach } = fume;
     for (let i = 0; i < n; i++) {
       const ph = (tt * (full ? 0.9 : 0.7) + i / n + seed) % 1;
       const rise = (ph * 6 * cp) / 0.87 / u;
       const X = spr.funnel[0] + (back[0] * ph * reach) / u, Y = spr.funnel[1] + (back[1] * ph * reach) / u - rise;
-      const z = 1 + Math.round((ph * (full ? 2.2 : 1.5)) / u);
-      g.fillStyle = `rgba(150,160,165,${((1 - ph * 0.8) * (full ? 0.85 : 0.7)).toFixed(2)})`;
+      const z = 1 + Math.round((ph * 1.5 * big) / u);
+      g.fillStyle = `rgba(${rgb},${((1 - ph * 0.8) * a).toFixed(2)})`;
       g.fillRect(dx + Math.round(X - z / 2) * k, dy + Math.round(Y - z / 2) * k, k * z, k * z);
     }
   }

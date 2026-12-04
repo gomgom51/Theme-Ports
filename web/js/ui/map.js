@@ -12,7 +12,7 @@ import { EMBARGOED } from '../data/sanctions.js';
 import { portMarks, marksKey, drawUnderline, showPortTip, hidePortTip, marksBelow } from './portmarks.js';
 import { longPress } from './tooltip.js';
 import { PIRACY_ZONES } from '../sim/piracy.js';
-import { mapShipSprite, drawMapShip, mapSize, shipZoom, paceOf } from './mapships.js';
+import { mapShipSprite, drawMapShip, mapSize, shipZoom, paceOf, sootOf } from './mapships.js';
 import { mapShipView, headingSprite, drawHeadingShip, screenHeading } from './mapheading.js';
 import { artKey } from './futureships.js';
 import { reducedMotion } from './motion.js';
@@ -1115,7 +1115,7 @@ export class MapView {
   // nœuds, 0 à l'arrêt).
   drawShip(g, x, y, ship, heading, color, own, selected, speed) {
     const key = artKey(ship.type, ship.gen, ship.opts), view = mapShipView();
-    const opts = { moving: speed > 0, speed, pace: paceOf(ship.type, speed), t: this.animT || 0, seed: (ship.id * 0.618) % 1 * 6.28, smoke: this.view.scale >= 10, zoom: this.shipZ };
+    const opts = { moving: speed > 0, speed, pace: paceOf(ship.type, speed), soot: this.state ? sootOf(this.state, ship) : 0, t: this.animT || 0, seed: (ship.id * 0.618) % 1 * 6.28, smoke: this.view.scale >= 10, zoom: this.shipZ };
     let half;
     if (view === 'side') {
       // Cap nord ou sud : on garde le sens d'avant, pour que le sprite ne clignote pas.
