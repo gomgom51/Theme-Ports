@@ -37,6 +37,7 @@
   --shady: #2b2630;
   --shady-ink: #f3eee2;
   --shady-gold: #f5c26b;
+  --hand-ink: #26446b; /* l'encre des papiers écrits à la main (bande « Totalement réglo ! », papier sans reçu) */
   --shadow: 0 6px 22px rgba(28, 42, 51, 0.16);
   --radius: 10px;
   --hud-h: 62px;
@@ -359,7 +360,7 @@ html.no-motion .hud-news-tag.glint { animation: none; }
 .papers-strip { position: absolute; left: 52%; top: 50%; transform: translate(-50%, -50%) rotate(19deg); filter: drop-shadow(1px 1.5px 0.5px rgba(40, 30, 10, 0.45)); }
 .papers-strip > span {
   display: block; padding: 0.05em 0.9em 0; font: italic 400 0.8em/1.45 var(--serif); text-transform: none; letter-spacing: 0;
-  white-space: nowrap; color: #26446b; background: linear-gradient(#f8f2df, #ebe2c6);
+  white-space: nowrap; color: var(--hand-ink); background: linear-gradient(#f8f2df, #ebe2c6);
   clip-path: polygon(0 8%, 2% 0, 4% 14%, 95% 0, 98% 12%, 100% 4%, 98.5% 52%, 100% 96%, 97% 86%, 94% 100%, 4% 92%, 1.5% 100%, 0 88%, 1.5% 46%);
 }
 .panel-sub { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -847,14 +848,14 @@ html.no-motion .verdict-seal { animation: none; }
 .no-receipt h2 s { color: var(--muted); text-decoration-thickness: 2px; font-weight: 400; }
 .no-receipt .dialog-buttons:empty { display: none; }
 .scrap-wrap { position: relative; margin: 10px 4px 4px; transform: rotate(-1.6deg); filter: drop-shadow(2px 3px 2px rgba(40, 30, 10, .35)); }
-.scrap { position: relative; padding: 20px 30px 26px 34px; color: #34445a; font: italic 400 17px/1.6 var(--serif);
+.scrap { position: relative; padding: 20px 30px 26px 34px; color: var(--hand-ink); font: italic 400 17px/1.6 var(--serif);
   background: linear-gradient(170deg, #eadfc4, #dccca3);
   clip-path: polygon(0 3%, 3% 0, 9% 2%, 15% 0, 30% 1.5%, 44% 0, 58% 2%, 71% 0, 86% 1.8%, 94% 0, 100% 2.5%, 99% 30%, 100% 55%, 98.6% 78%, 100% 97%, 93% 100%, 80% 98%, 64% 100%, 48% 97.5%, 33% 100%, 18% 98%, 6% 100%, 0 97%, 1.2% 70%, 0 42%, 1.5% 18%); }
 .scrap-ring { position: absolute; right: 120px; top: 8px; width: 74px; height: 74px; border-radius: 50%; border: 5px solid rgba(110, 72, 30, .18); }
 .scrap s { color: #6a7686; text-decoration-thickness: 2px; }
 .scrap-sum { display: flex; align-items: baseline; gap: 8px; }
 .scrap-dots { flex: 1; border-bottom: 2px dotted rgba(52, 68, 90, .45); transform: translateY(-5px); }
-.scrap-amt { font: 700 26px var(--stencil); letter-spacing: .02em; color: #24324a; }
+.scrap-amt { font: 700 26px var(--stencil); letter-spacing: .02em; color: var(--hand-ink); }
 .scrap-sig { margin-top: 8px; font-size: 15px; }
 .scrap-sig svg { display: inline-block; vertical-align: middle; }
 .scrap-thumb { position: absolute; right: 22px; bottom: 16px; color: #2c3442; transform: rotate(-18deg); opacity: .8; }
