@@ -7,7 +7,7 @@ import { Rng, HOURS_PER_DAY, formatDate, dateOf, yearOf } from './util.js';
 import * as eco from './economy.js';
 import * as act from './actions.js';
 import {
-  book, news, emptyBook, bookTotal, companyOf, shipsOf, isIdle, fleetValue, netWorth, interestRate,
+  book, news, emptyBook, bookTotal, companyOf, shipsOf, isIdle, netWorth, interestRate,
   changeTrust, changeVirtue, earnVirtue, TRUST, slowVirtue, VIRTUE_SOURCES, standing, createShip, shipLog, portName, removeShip, contractById, pickShipName, costStat,
   shipTrack, shipBook, lastTrip, activityOf, BANK, seizureLimit,
 } from './core.js';
