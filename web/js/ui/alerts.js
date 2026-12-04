@@ -22,6 +22,7 @@ import { plotAlerts, heldDialog, jettisonDialog } from './plots.js';
 import { counterDialog, bidDialog } from './rivals.js';
 import { pendingBid, canTakeover, takeoverPrice, mayBuy, sizeRatio, outOfTakeovers, TAKEOVER } from '../sim/takeover.js';
 import { BLACKLIST } from '../sim/shadow.js';
+import { VICTORY, victoryOn } from '../sim/victory.js';
 import { pointsFree as crewPoints } from '../sim/crew.js';
 import { isSeasonal, iceRisk, iceForecast, forecastText, escortFee, ICE } from '../sim/ice.js';
 import { DARK, DARK_KINDS, darkDetect } from '../sim/dark.js';
@@ -212,6 +213,13 @@ export function computeAlerts(state, ctx, companyId) {
       ? `${buyers.map((o) => o.name).join(', ')} pourraient racheter votre compagnie (${money(Math.min(...buyers.map((o) => takeoverPrice(state, company, o))))}). Pour leur échapper : grandir plus vite qu'eux.`
       : `${buyers[0].name} pourrait racheter votre compagnie (${money(takeoverPrice(state, company, buyers[0]))}). Pour lui échapper : grandir plus vite que lui.`, { panel: 'victory', id: 'domination', tab: 'concurrents' }, [buyers.length > 1 ? `${buyers.length} rivaux` : buyers[0].name, buyers.length > 1 ? `peuvent vous racheter (${money(Math.min(...buyers.map((o) => takeoverPrice(state, company, o))))})` : `peut vous racheter (${money(takeoverPrice(state, company, buyers[0]))})`]);
     else if (near.length) add('watch', '🤝', `${near[0].name} pèse ${dec(sizeRatio(state, near[0], company), 1)} fois votre compagnie : à ${dec(TAKEOVER.size, 1)} fois, elle pourra la racheter. Pour lui échapper : grandir plus vite qu'elle.`, { panel: 'victory', id: 'domination', tab: 'concurrents' }, [near[0].name, `pèse ${dec(sizeRatio(state, near[0], company), 1)} fois votre compagnie`]);
+  }
+  // « Seul maître à bord » : un compte à rebours en cours, le vôtre ou celui d'un concurrent (règle n° 1).
+  if (victoryOn(state, 'domination')) for (const o of state.companies) {
+    if (o.bankrupt || !o.domHold) continue;
+    const day = date(o.domHold.since + VICTORY.domHoldDays * 24, true);
+    if (o.id === companyId) add('info', '🚩', `Vous pesez plus lourd que tous vos concurrents réunis : victoire « Seul maître à bord » le ${day} si vous gardez cette avance.`, { panel: 'victory', id: 'domination', tab: 'course' }, ['Numéro un', `victoire le ${day}`]);
+    else add('watch', '🚩', `${o.name} pèse plus lourd que tous ses concurrents réunis : victoire « Seul maître à bord » pour lui le ${day} s'il garde cette avance. Pour l'arrêter : que ses concurrents réunis repassent devant lui.`, { panel: 'victory', id: 'domination', tab: 'course' }, [o.name, `seul maître à bord le ${day}`]);
   }
   // Navires qui attendent vos ordres (un navire sous ordres permanents repart seul, sauf s'il vous appelle).
   const idle = ships.filter(waitsForOrders);

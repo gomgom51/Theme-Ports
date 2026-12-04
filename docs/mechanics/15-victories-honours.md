@@ -91,19 +91,32 @@ checked daily in `honoursDaily` (which also applies clean-conduct virtue).
 
 | id | Name | Win when |
 |---|---|---|
-| domination | Seul maître à bord | every rival ruined or bought; a blacklisted rival still standing is not counted (`dominationRivals`), and at least one rival must have been eliminated |
+| domination | Seul maître à bord | three steps (test build, owner's pick 2026-12-04, numbers are proposals): 1 buy or ruin one rival (`hon.eliminated`); 2 be worth more than all the counted rivals left, together (`domLead` 1, `dominationLead`); 3 keep that lead 24 months (`domHoldDays` 730, `domHold`). Every counted rival ruined or bought wins at once; a blacklisted rival still standing is not counted (`dominationRivals`) |
 | reputation | La plus respectée | reputation 100 with ≥ 5 deeds and level 4, then held 180 days without falling below 95 (`repHold`) |
 | legend | Compagnie légendaire | hold 5 of the 8 records at once |
 | shadow | La flotte fantôme | 7 years on the blacklist, ≥ 16 ships, a dark job completed from each embargoed country (IR, VE, RU, KP) |
 
-- Progress (`victoryProgress`) = mean of parts. Domination: while two or more counted rivals stand, half of the share
-  eliminated; with one left, 50 % + half of the size gauge toward buying it (`sizeGauge`: 0 at its size, 1 at 2.5×;
-  bounded by the road to level 5 = net worth / 300 M$; capped 99 %), so 75 % = ×1.75 and 90 % = ×2.2. A company that
-  cannot buy (blacklisted, or a computer company that is not a conqueror) stays at 50 %: it can only ruin. A
-  blacklisted company counts every rival. If the last clean rival goes on the blacklist, the leader wins (said before
-  the line is crossed, `crownedByBlacklist`).
+- Progress (`victoryProgress`) = mean of parts. Domination has three parts while a counted rival stands:
+  « Premier rachat » (done once the company has bought a rival, or ruined one: a bankruptcy is credited to the last
+  rival that attacked within the year, `onEliminated`; before that, the size gauge toward the rival closest to
+  buyable, `sizeGauge`: 0 at its size, 1 at 2.5×, bounded by the road to level 5 = net worth / 300 M$, capped 99 %;
+  0 for a company that cannot buy, blacklisted or a computer company that is not a conqueror: it can only ruin),
+  « Numéro un » (own net worth / the counted rivals' net worths added up, negative ones as zero; done when strictly
+  ahead) and « Tenue » (days held / 730). So 67 % = both steps done, 75 % = 6 months held, 90 % = 17 months.
+- The number-one clock (`victoryDaily`): it starts the day steps 1 and 2 are both true (`domHold = { since, told }`)
+  and restarts from zero the day the lead is lost (strict, no floor; `victoryMarks.domination` is cleared so the
+  75 % and 90 % alerts fire again). Rule 1: when it starts, a news line and a note to every human (the leader: keep
+  it 24 months; the others: how to stop it, the rivals together must overtake it again); a restart within 90 days
+  (`domRetell`, `domTold`) is not announced twice; when an announced clock is lost, everyone is told. The important
+  notifications keep a line with the victory date while a clock runs (`ui/alerts.js`).
+- A blacklisted company counts every rival. If the last clean rival goes on the blacklist, the leader wins at once
+  (said before the line is crossed, `crownedByBlacklist`); a rival that leaves the race also lowers what the leader
+  must outweigh.
+- Computer rivals: only conquerors buy, so they are the ones that walk the steps (a builder that outweighs everyone
+  has no first buyout unless one of its attacks ruined a rival). `aiTarget` (plots) aims non-conqueror attacks at any
+  rival at 60 % of a victory: a leader one step from its clock is already a target.
 - Shadow fleet: the ships part counts only once the company is on the blacklist (a big honest fleet is not a shadow fleet).
-- Alerts at 75 % and 90 % to every human (rule 1); the last rival gets its own wording. Everyone sees
+- Alerts at 75 % and 90 % to every human (rule 1); domination's say how many months are held and left. Everyone sees
   everyone's progress on the four medal buttons under the side rail (`.vic-rail`, `data-victory`; 🚩 domination,
   🌟 reputation, 🏆 legend, 🗡 shadow; `updateVictoryRail` in `main.js`, once per game day): a progress ring
   (halo at 75 %, breathing at 90 %) and a red dot when a rival reaches 75 % (beating at 90 %). A medal opens

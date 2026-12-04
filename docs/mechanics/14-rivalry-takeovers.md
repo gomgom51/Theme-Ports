@@ -68,7 +68,10 @@ elsewhere; **net cash** ≥ price (+ embargo fine for a hub buying an embargoed 
   counted for "Sole master on board" by clean companies ([15](15-victories-honours.md)). It can still be ruined. No
   dismantling, no shell-company price, no special reprieve odds: the shadow fleet no longer interacts with takeovers.
   A clean target can flee a buyer by crossing the blacklist line; if it was the buyer's last clean rival, the buyer
-  wins (warned before the dark job that crosses the line, `crownedByBlacklist`, and in the 75 % / 90 % alert).
+  wins (warned before the dark job that crosses the line, `crownedByBlacklist`).
+- **A first buyout is step 1 of "Sole master on board"** ([15](15-victories-honours.md)): after it the buyer no longer
+  has to buy the others, it must outweigh them together and keep that lead 24 months. Each further buyout still
+  helps (one rival less to outweigh), and buying them all wins at once.
 - AI target: immediate. Human target: 30-day bid (`makeBid`); executes if it still holds (size, cash). The target can
   accept, or ask for six months (`askReprieve`, once per bid, odds
   `clamp(0.3 + trust × 0.006 − 0.25 × previous reprieves, 0.05, 0.95)`). The first bid of a game plays the office
