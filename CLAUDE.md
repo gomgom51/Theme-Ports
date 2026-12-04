@@ -105,7 +105,8 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   `web/js/data/aistyles.js`, attack ceiling `AI_ATTACK_MAX` in `plots.js`; technology race (`TECH_STEPS`,
   `TECH_YEARLY`, `SELF_REPAIR`, `WARRANTY_DAYS`, `BUILD_OPTIONS`, electric ships `ELECTRIC`: range, price, generator, virtue; future contracts `FUTURE_CONTRACTS`; trust bonuses `TECH_TRUST`, owner's maximums +10 recent fleet and +8 future contracts, never raise them) in `web/js/data/tech.js`, future goods and their routes (`future` on `GOODS`, `FUTURE_ROUTES`) in `web/js/data/goods.js`; ship cranes `GEAR_SIZE` (the smallest port size a geared ship loads at)
   in `economy.js`; standing orders (`ORDERS`: captain's fee as a multiple of one veteran sailor's wage, repair thresholds, call
-  delays, default limits) in `web/js/sim/orders.js`.
+  delays, default limits) in `web/js/sim/orders.js`; bank (`BANK`: low-cash pause, banker warning, overdraft limit,
+  seizure notice days) in `web/js/sim/core.js`.
 - Lessons (trade): AI trade estimates must use the price expected on arrival
   (`quoteTradeAt`), or the "best outlet" is a port whose price is momentarily high and
   margins melt (the player's screens show today's price with its usual swing; only a Vieux briscards crew at rank 3

@@ -80,10 +80,15 @@ function autoSave(state) {
 // L'arrivée d'un navire qui décharge ne met plus en pause : la cloche suffit.
 const INCIDENT_SCENES = { incendie: 'fire', abordage: 'collision', echouement: 'grounding', voie_eau: 'leak', machine: 'breakdown', froid: 'reefer', gros_temps: 'storm' };
 const PAUSE_KINDS = new Set(['idle', 'prospect', 'sunk', 'bank', 'banker', 'bankrupt', 'detention', 'pollution', 'sanction', 'threat', 'scandal', 'sabotage']);
+// Coups durs pour la trésorerie (choix du propriétaire, 2026-12-04) : amendes, saisies, naufrage, marée noire, banque,
+// trésorerie sous BANK.lowCash. Le temps s'arrête, pause auto ou non, et ne repart que quand vous le relancez : ni la
+// fermeture d'une scène, ni le dernier navire qui reçoit ses ordres ne le relancent (app.moneyHold).
+const LOSS_KINDS = new Set(['lowCash', 'sanction', 'detention', 'sunk', 'pollution', 'bank', 'banker', 'bankrupt', 'seized', 'hijack', 'customs']);
+const lossNote = (n) => LOSS_KINDS.has(n.kind) || (n.kind === 'patrol' && n.report?.outcome === 'seized');
 
 const ctx = makeContext();
 const app = {
-  state: null, ctx, speed: 0, mode: 'title',
+  state: null, ctx, speed: 0, mode: 'title', moneyHold: false,
   ui: { activeCompany: 0, selectedShip: null, panel: null },
   form: { dest: {}, speed: {}, autoRefuel: {}, line: {}, lotBuy: {} },
   canImport: !isAndroid(),
@@ -579,6 +584,7 @@ function updateContext() {
 
 app.setSpeed = (v) => {
   app.speed = v;
+  if (v > 0) app.moneyHold = false; // vous relancez le temps : la pause d'un coup dur est levée
   if (v > 0 && app.state && shipsOf(app.state, app.ui.activeCompany).length === 0 && app.state.orders.every((o) => o.owner !== app.ui.activeCompany) && app.state.t < 24 * 3) {
     toast('Astuce : achetez d\'abord un navire chez le courtier 🏗️.', { action: 'Courtier', onAction: () => app.open('broker') });
   }
@@ -681,7 +687,7 @@ async function nextScene() {
   app.sceneHold = false;
   // Tant qu'un navire attend vos ordres (pause auto), aucune fenêtre ne relance le temps : il repart quand le
   // dernier navire en attente reçoit les siens (autoResume), ou quand vous le relancez vous-même.
-  if (!hold && app.mode === 'game' && !app.state.over && !(app.state.settings.autoPause && awaitingOrders() > 0)) app.speed = defaultSpeed();
+  if (!hold && !app.moneyHold && app.mode === 'game' && !app.state.over && !(app.state.settings.autoPause && awaitingOrders() > 0)) app.speed = defaultSpeed();
 }
 const companyColor = (id) => app.state.companies[id ?? app.ui.activeCompany]?.color || '#c0392b';
 // Le navire d'une notification, pour la scène : celui de la partie, ou sa fiche d'ancien navire
@@ -705,6 +711,7 @@ function handleNotes(notes) {
   const iceChanges = []; // gel et dégel du jour : une scène par sorte (port ou passage, gel ou dégel)
   const waiting = notes.filter((n) => n.kind === 'idle' || n.kind === 'prospect'); // navires qui attendent vos ordres
   for (const n of notes) {
+    if (lossNote(n)) { app.moneyHold = true; paused = true; } // coup dur : le temps attend que vous le relanciez
     if (n.kind === 'crew') { crewUps.push(n); continue; }
     if (n.kind === 'ice') { if (scenes && worldScenesOn()) iceChanges.push(n); else toast(`❄ ${n.text}`, { timeout: 9000 }); continue; }
     if (n.kind === 'iceSoon') { toast(`❄ ${prefixOf(n)}${n.text}`, { kind: 'warn', timeout: 10000 }); continue; }
@@ -746,6 +753,12 @@ function handleNotes(notes) {
     // Salon naval de janvier (course technologique) : la fenêtre de l'année, « Voir » ouvre l'onglet Neuf.
     if (n.kind === 'techshow') {
       popup(async () => { if (await techShowDialog(app, n.year)) app.open('broker', null, 'neuf'); });
+      continue;
+    }
+    // Trésorerie sous BANK.lowCash, ou la banque qui tire sur votre crédit : un mot, et le Bureau à portée de main.
+    if (n.kind === 'lowCash' || n.kind === 'bankDraw') {
+      const cid = n.company;
+      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: 'Bureau', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('office', null, 'finances'); } });
       continue;
     }
     if (n.kind === 'aftermath') { toast(`📰 ${prefixOf(n)}${n.text}${n.hint ? ` ${n.hint}` : ''}`, { kind: 'bad', timeout: 16000 }); continue; }
@@ -1088,7 +1101,7 @@ function autoResume() {
   if (app.mode !== 'game' || !app.state || app.state.over) { app.idleSeen = null; return; }
   const idle = awaitingOrders();
   const blocked = app.sceneQueue.length > 0 || !!document.querySelector('.dialog-wrap');
-  if (app.speed > 0 || app.idleSeen == null) { app.idleSeen = idle; return; }
+  if (app.speed > 0 || app.idleSeen == null || app.moneyHold) { app.idleSeen = idle; return; } // coup dur : vous seul relancez le temps
   if (blocked) { if (idle > app.idleSeen) app.idleSeen = idle; return; } // on garde « il y en avait » jusqu'à la fermeture
   if (app.idleSeen > 0 && idle === 0) app.setSpeed(defaultSpeed());
   app.idleSeen = idle;
@@ -1144,6 +1157,7 @@ function enterGame(state) {
   app.mode = 'game';
   app.speed = 0;
   app.idleSeen = null;
+  app.moneyHold = false;
   app.form = { dest: {}, speed: {}, autoRefuel: {}, line: {}, lotBuy: {} };
   app.ui = { activeCompany: state.companies.find((c) => c.human && !c.bankrupt)?.id ?? 0, selectedShip: null, panel: null };
   app.map.setGame(state, ctx, app.ui);

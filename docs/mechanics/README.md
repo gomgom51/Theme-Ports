@@ -83,7 +83,7 @@ Key cross-links (each is explained in the target file):
 | Opportunity frequencies (tenders, bargain and dubious lots, auctions, golden and express deals) and the open cap | `OPPS`, `TENDER`, `TENDER_WHY`, `LOT`, `DUBIOUS` in `sim/trade.js`; `AUCTION` in `sim/auction.js`; `GOLDEN_CHANCE`, `GOLDEN_EXPRESS` in `sim/economy.js`; event asks (`asks` on `EVENTS`) in `sim/events.js` |
 | Freight pay level | `BALLAST`, `BALLAST_HOLD`, `FREIGHT_*`, `CYCLE` in `sim/economy.js` |
 | Trade margins | `SPREAD`, `goodSpread`, `GOODS[].spread` |
-| Bank: credit limit, overdraft, seizure | `creditLimit`/`interestRate` in `sim/core.js`, `checkBank` in `sim/game.js` |
+| Bank: credit limit, overdraft, seizure notice, low-cash pause | `creditLimit`/`interestRate`/`BANK` in `sim/core.js`, `checkBank` in `sim/game.js`, `LOSS_KINDS` in `main.js` |
 | Reputation sources | `VIRTUE_SOURCES`, `STANDING`, `TRUST` (trust vs rivals), caps in `sim/core.js`; per-event deltas at the call sites listed in [13](13-reputation.md) |
 | Incident / inspection / sinking rates | `RISK`, `INCIDENT_BASE`, `STRICT_FLAGS`, `IMAGE_PORT_FLAGS` in `sim/incidents.js` |
 | Victory thresholds | `VICTORY` in `sim/victory.js`, `HONOURS` in `sim/honours.js` |

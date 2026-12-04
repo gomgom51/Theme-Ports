@@ -123,6 +123,12 @@ export function creditLimit(state, company) {
   const cut = (company.creditCut && company.creditCut.until > state.t ? company.creditCut.k : 1) * (company.blacklisted ? 0.5 : 1); // liste noire : la banque de l'ombre prête moins
   return Math.max(0, (0.6 * fleetValue(state, company.id) + standing(company).confidence * 25000) * cut); // les banques regardent la confiance
 }
+// Découvert et banque (game.checkBank, choix du propriétaire 2026-12-04) : le jeu s'arrête quand la trésorerie passe
+// sous `lowCash` pendant que le temps tourne ; le banquier prévient à `warn` de découvert ; au-delà de la limite
+// (`limit` + `limitFleet` × valeur de la flotte), il tire d'abord sur la ligne de crédit libre, puis laisse `noticeDays`
+// jours au joueur avant de saisir un navire (les concurrents : saisie immédiate, comme avant).
+export const BANK = { lowCash: 100000, warn: 300000, limit: 300000, limitFleet: 0.1, noticeDays: 14 };
+export const seizureLimit = (state, company) => BANK.limit + BANK.limitFleet * fleetValue(state, company.id);
 // Pays sous embargo : pas de banque, un prêteur de l'ombre (sim/home.js tient son quota de colis).
 export const SHADOW_LENDER = { rate: 0.08, quota: 2, days: 180 };
 export function interestRate(company) {

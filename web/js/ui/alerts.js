@@ -5,7 +5,7 @@ import { SHADOW_LENDER } from '../sim/core.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { PORTS } from '../data/ports.js';
 import { GOODS, OIL_GOODS } from '../data/goods.js';
-import { shipsOf, fleetValue, creditLimit, contractById, infamyTotal } from '../sim/core.js';
+import { shipsOf, creditLimit, contractById, infamyTotal, seizureLimit, BANK } from '../sim/core.js';
 import { waitsForOrders } from '../sim/orders.js';
 import { isStrict, inspectionThreshold, SEAWORTHY, certRisk } from '../sim/incidents.js';
 import { surveyStage, surveyEstimate, refitDue } from '../sim/survey.js';
@@ -29,9 +29,6 @@ import { seizedDialog } from './dark.js';
 import { isElectric } from '../sim/tech.js';
 
 const LEVELS = { urgent: 0, watch: 1, info: 2 };
-
-// Limite de découvert au-delà de laquelle la banque saisit un navire (même règle que la simulation).
-export const seizureLimit = (state, company) => 300000 + 0.1 * fleetValue(state, company.id);
 
 // Les nombres et unités de somme (k$, M$, Md$) sont retirés : une valeur qui passe de « 998 k$ » à « 1 M$ » ne refait pas
 // une alerte non lue.
@@ -89,10 +86,17 @@ export function computeAlerts(state, ctx, companyId) {
 
   // Trésorerie.
   const limit = seizureLimit(state, company);
-  if (company.cash < 0) {
+  // Au-delà de la limite : le préavis de la banque (BANK.noticeDays jours) et sa date, puis une saisie par jour (règle n° 1).
+  if (company.cash < -limit && company.bankNotice > state.t) {
+    add('urgent', '🏦', `La banque saisira un navire le ${date(company.bankNotice, true)} si votre découvert (${money(-company.cash)}) reste au-delà de ${money(limit)}. Empruntez au Bureau, vendez une cargaison ou un navire.`,
+      { panel: 'office' }, [`Saisie le ${date(company.bankNotice, true)}`, `découvert ${money(-company.cash)} · limite ${money(limit)}`]);
+  } else if (company.cash < -limit && company.bankNotice) {
+    add('urgent', '🏦', `La banque saisit un navire par jour tant que votre découvert (${money(-company.cash)}) reste au-delà de ${money(limit)}. Empruntez au Bureau, vendez une cargaison ou un navire.`,
+      { panel: 'office' }, ['Saisies de la banque', `découvert ${money(-company.cash)} · limite ${money(limit)}`]);
+  } else if (company.cash < 0) {
     add(company.cash < -limit * 0.6 ? 'urgent' : 'watch', '🏦',
-      `Découvert de ${money(-company.cash)} : au-delà de ${money(limit)}, la banque saisit et vend votre navire le moins cher. Empruntez au Bureau ou vendez un navire.`,
-      { panel: 'office' }, [`Découvert ${money(-company.cash)}`, `saisie d'un navire à ${money(limit)}`]);
+      `Découvert de ${money(-company.cash)} : au-delà de ${money(limit)}, la banque vous laisse ${BANK.noticeDays} jours, puis saisit un navire. Empruntez au Bureau ou vendez un navire.`,
+      { panel: 'office' }, [`Découvert ${money(-company.cash)}`, `préavis de saisie à ${money(limit)}`]);
   }
   const credit = creditLimit(state, company);
   if (company.debt > 0 && company.debt > credit * 0.85) {
