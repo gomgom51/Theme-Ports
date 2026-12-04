@@ -39,7 +39,7 @@ The other repository (`Rocket-to-planet`, "Fusée Planètes") is a separate kids
   starting trust = virtue = `rating × 0.5 + 25`, 3 market days, contracts, 3 starter contracts per
   home port (2 `caboteur` + 1 `polyvalent`, `minRep 0`), starter used ships at each (start) home port.
 - `tick(state, ctx, hours)` → `notes[]` for the UI. Runs `stepHour` per hour.
-- Old saves are upgraded by `migrate(state)` in `sim/migrations.js` (`SAVE_VERSION = 3`, numbered `STEPS`,
+- Old saves are upgraded by `migrate(state)` in `sim/migrations.js` (`SAVE_VERSION = 4`, numbered `STEPS`: 3 = Northern Sea Route, 4 = fragile-coast bans move to the polluter,
   `fillDefaults` for fields added over time and new ports/goods; rules in [code-health](../code-health.md)).
 - `ranking(state)` sorts by net worth.
 
@@ -108,14 +108,17 @@ state = { version, seed, t (hours since 1 Jan 2027), rng (Rng state), nextId,
 Company: `id, name, human, homePort, flag, cash, debt, reputation, confidence, virtue, infamy, secretInfamy (hidden dark-job file),
 trust{port}, grudge{port}, clients{id:{loyalty,deliveries,grudgeUntil,incidents,last}},
 lenders{port:n}, lender (shadow lender), bans{flag:until}, hullBans{port:until} (fragile coasts closed to its unreinforced tankers), insurance, level, hon{…}, rel{d,s} (reliability), trustQ (quarter: trust start, on-time, by client, virtue start `vStart` and causes `vBy`),
-blacklisted, reprieve, repHold, creditCut, month/lastMonth/total books, history[], pastShips[], brokerAlerts[], futureDone[] (on-time future contracts, trust bonus),
+blacklisted, reprieve, repHold, creditCut, bankNotice (bank seizure deadline, 0 = none, [12](12-finance-bank.md)),
+lastBuyout, sizeWarned[], riskWarned{}, hostileSeen (takeovers by size, [14](14-rivalry-takeovers.md)), domHold{since,told}, domTold
+(number-one clock of « Seul maître à bord », [15](15-victories-honours.md)), month/lastMonth/total books, history[], pastShips[], brokerAlerts[], futureDone[] (on-time future contracts, trust bonus),
 ai{skill, nextFleet, daring, leaning, style (play style, `data/aistyles.js`), noEmbargoUntil, pool, noTrade}`.
 
 Ship: `id, owner, type, name, builtT, condition, fuel, status, port, busyWhat, busyUntil,
 voyage{from,to,speed,closed,progress,departT,nm,eta,waitCanal,stalledUntil,storms,startCond,nsrEscort},
-cargo{good,qty,hold,contractId | cost,boughtAt,passed,loan,floor, damage}, plan, pendingDelivery, crew,
+cargo{good,qty,hold,contractId | cost,boughtAt,passed,loan,floor,aim (price aimed at departure, trade report), damage}, plan, pendingDelivery, crew,
 xp, skills, equipment[], taint, contraband, dark, seized, hijacked, iced, tip, detention,
-heldBogus, repairTo, yardK, aid, gen, opts[], warrantyUntil, surveyDue, fakeCert (yard survey, sim/survey.js), papers (rewritten papers, sim/shady.js), aiRetire (AI: id of
+heldBogus, repairTo, yardK, aid, gen, opts[], warrantyUntil, surveyDue, fakeCert (yard survey, sim/survey.js), papers (rewritten papers, sim/shady.js), fuelDeal (automatic full tank, crew advice), elecAhead (green city
+electric lead), aiRetire (AI: id of
 the order replacing it, sold at delivery), st (results tracking), log[]`.
 
 ## Runtime context (`sim/context.js`, not saved)
