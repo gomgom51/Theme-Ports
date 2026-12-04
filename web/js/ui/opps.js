@@ -136,9 +136,13 @@ function aidCard(app, o) {
   const { state } = app;
   const cid = app.ui.activeCompany;
   const until = Math.max(...o.list.map((c) => c.expires));
-  // Chaque navire capable, avec son délai jusqu'au port de départ le plus proche.
+  // Chaque navire capable qui peut signer avant la fin de l'appel, avec son délai jusqu'au port de départ le plus proche
+  // (le délai de livraison court à partir de la signature : arriver tard ne met pas en retard).
   const best = new Map();
+  let capable = false;
   for (const c of o.list) for (const r of reachList(state, app.ctx, shipsFor(state, cid, c).filter((s) => !(s.status === 'port' && (s.cargo || s.dark))), c.from)) {
+    capable = true;
+    if (state.t + r.days * D > c.expires) continue;
     if (!best.has(r.ship.id) || best.get(r.ship.id).days > r.days) best.set(r.ship.id, r);
   }
   const able = [...best.values()].sort((a, b) => a.days - b.days);
@@ -151,13 +155,14 @@ function aidCard(app, o) {
         const here = o.list.filter((c) => c.from === p);
         return h('button.opp-port', { type: 'button', onclick: () => goTo(p), title: here.map((c) => `${GOODS[c.good].name} · ${tonnes(c.qty)}`).join(' ; ') }, `${[...new Set(here.map((c) => GOODS[c.good].icon))].join('')} ${portName(p)}`);
       })),
-      shipsRow(able, 'Aucun navire capable'),
+      shipsRow(able, capable ? 'Aucun navire à temps' : 'Aucun navire capable'),
       untilLine(state, until, [' · ', h('span.pos', `💚 +${o.charity.rep}`)]),
     ],
     actions: [],
     more: [
       h('b', 'Aide d\'urgence'),
       h('div', [h('span', { 'data-no-tr': '' }, o.charity.name), ' ', h('span', `cherche des navires. Payée à prix coûtant partiel ; vertu +${o.charity.rep} si elle arrive à l'heure.`)]),
+      h('div', 'Le délai de livraison court à partir de la signature.'),
       ...shipsMore(able),
     ],
   };
