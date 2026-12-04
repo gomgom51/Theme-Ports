@@ -135,7 +135,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   company with little cash (reactivation needs only its cost plus a small buffer), and a ship laid up for over a year
   is sold while the company is in debt, or small fleets die at the quay.
 - Victories (owner's design, "civilization approach"): the time limit still decides if nobody wins.
-  Sole master on board (three steps, owner's pick for a test build 2026-12-04 after "domination is not a complete path:
+  Sole master on board (three steps, owner's pick 2026-12-04 on a measured build, after "domination is not a complete path:
   buying one is fine, buying the others only works when you are ahead": buy or ruin one rival, be worth more than all
   the rivals left together, keep that lead 24 months with everyone warned when the clock starts; it restarts if the lead
   is lost; every rival ruined or bought still wins at once; blacklisted rivals not counted), the most respected (reputation 100: ordinary gains stop at 95,
@@ -158,9 +158,9 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   plaque (Hauts faits, Trophées, Méfaits) and hovering any honour shows it large on a paper card; a narrow panel keeps the
   320-pixel room. Office levels are sticky (company maturity) and gate
   takeovers (they open at level 5), the reputation victory, and bank pressure.
-- Takeovers, the size rule (owner's pick for a test build 2026-12-01, after the share slices were judged "too
-  complicated and too central, you have to care about who buys who"; every number is a proposal until he signs the
-  balance report; mechanics doc 14): one move, once the buyer's net worth is 2.5 times
+- Takeovers, the size rule (owner's pick 2026-12-01, kept as built 2026-12-04 after two measured builds; the share
+  slices before it were judged "too complicated and too central, you have to care about who buys who"; mechanics
+  doc 14): one move, once the buyer's net worth is 2.5 times
   the target's; price = its net worth plus 15 % (trust 0) to 35 % (trust 100), paid from net cash (cash − debt − cargo
   loans), never borrowed; from office level 5, one buyout a year. A human target gets a 30-day offer, can ask for six
   months (odds from trust) and is warned when a rival reaches 80 % of the size, then when it can buy. The blacklist

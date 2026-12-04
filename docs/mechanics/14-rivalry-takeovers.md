@@ -49,8 +49,8 @@ if it goes bankrupt within a year).
 ## Takeovers (`TAKEOVER`): the size rule
 
 Owner's pick 2026-12-01, after the share slices were judged too complicated and too central ("you have to care about
-who buys who"). One move, one question: are you big enough? Every number below is a proposal until the owner signs
-the balance report (`docs/balance/history.md`).
+who buys who"). One move, one question: are you big enough? The owner kept these numbers as built on 2026-12-04,
+with "Sole master on board" in three steps, after two measured builds (`docs/balance/history.md`).
 
 ```
 size   : netWorth(buyer) ≥ 2.5 × max(1 M$, netWorth(target))                    (size, sizeRatio)
