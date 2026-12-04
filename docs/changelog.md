@@ -3,6 +3,74 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.025 (bundle 25)
+
+### New
+
+- **Three new map styles** in ☰ → Display → Map style (Classic stays the default): **Fine pixel** (small pixels, one
+  colour per land type, shaded by relief), **Cut paper** (stacked paper sheets, land as raised card casting its shadow on
+  the sea) and **Political** (one colour per country, alliance members share a tone family, the four embargoed countries
+  in grey, disputed territories neutral). A colour key sits under the map style row.
+- **Price trends instead of arrival prices:** every trade screen now prices a sale at today's price at the destination
+  and says how much that good usually moves before arrival. The Vieux briscards crew's level 3 adds ▲ probably higher /
+  ▼ probably lower next to each destination.
+- **New sounds:** trust going down plays two longer, lower crow caws; a new opportunity plays the rising cymbal and first
+  hit of a news jingle instead of the paper slide.
+- **Discreet offers heading:** the smuggler seal replaces the 🤫 face at the bottom of a ship's Contracts tab.
+- **French wording:** the yard survey is now « Inspection au chantier » (« Inspection imposée par les autorités » when the
+  inspectors order it). Older saves load unchanged.
+
+### Fixes
+
+- **Impossible prospecting leads.** Symptom: a prospecting lead could reserve a cargo for a ship that could never carry
+  it (3,400 t of steel from Dubai to Houston for a Caboteur, far beyond its fuel range). Family-first contracts and the
+  starting contracts could do the same. Cause: these contracts were drawn for the ship type, checking holds and draught
+  but never fuel range, and a contract's cargo cannot stop on the way. Guard: they only pick destinations the ship can
+  reach in one leg at service speed (the same rule as the Contracts tab's « Out of range »); prospecting also needs the
+  lead port itself in reach and never picks a shipper holding a grudge.
+
+## v0.024 (bundle 24)
+
+### New
+
+- **Calmer end credits:** the scene extracts no longer carry the scene's name (only your company's figures caption the
+  first few); each one fades in, drifts slowly upward and fades out. No drift with animations off.
+- **End credits are a reward:** the title screen's « 🎬 End credits » link appears once you have finished a game (victory or
+  time limit). The credits after a finished game still play as before.
+
+### Fixes
+
+- **Squashed destination row in Set sail.** Symptom: a destination with many tags (embargo, lead, contracts, freight
+  estimate) shrank its port name to one letter, stacked the distance on four lines and pushed the last tags past the
+  panel's edge, whatever the panel width or interface size. Cause: the destination row was one line that could not
+  wrap, so the name and distance were the first to shrink. Guard: the destination row now wraps; the port name and
+  distance stay whole and the extra tags go to a second line, aligned right.
+
+## v0.023 (bundle 23)
+
+### New
+
+- **New text font:** Saira, shipped with the game (same look on every computer), for plain text, numbers, buttons,
+  tabs and the map's port and country names. Titles and names stay in Stardos Stencil.
+- **Calmer opportunities:** half as many city tenders, bargain lots and dubious lots, each open about twice as long
+  (tenders 6 to 10 weeks, bargain lots 3 to 5 weeks, dubious lots 2 to 3 weeks). Quantities and prices are unchanged.
+- **Ship routes at night:** with real-time night on, dashed routes get a cream rim on the night side of the map.
+- **Save dialog:** each slot shows its in-game date and companies (empty slots read "empty"), in Save and in Load.
+- **Tablets:** a long press stands in for the mouse hover (port status tags, contract and destination routes); an
+  opportunity card opens with a tap, office honours show their card on a tap. Mouse play is unchanged.
+- **Ship sheet:** the blue « ⚓ Docked in … » status badge sits on the cargo row again; Orders chips get their own row.
+
+### Fixes
+
+- **Ship names flickered.** Symptom: on the ship sheet and the opportunity cards, the ship's name (and the status
+  pill next to it) jumped about every second. Cause: the pass that wraps ship and city names in their stencil span
+  waited for the next frame, so every panel refresh painted one frame of bare names first. Guard: the pass now runs
+  inside its observer callback, before paint, after the translation pass.
+- **Docked ships hopped while dragging the map.** Symptom: a docked ship jumped back and forth between two spots as
+  the map was dragged. Cause: the land mask used to find a water spot was snapped to the screen's pixel grid, so each
+  pixel of drag could flip a borderline spot between land and sea (and anything off screen counted as sea). Guard:
+  the mask's cells are anchored to the world and reach past the screen edge by the dock spots' reach.
+
 ## v0.022 (bundle 22)
 
 ### New

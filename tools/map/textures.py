@@ -1,4 +1,4 @@
-# Textures des cartes « peinte » et « pixel » (☰ → Affichage → Style de carte), tirées de NASA Blue Marble
+# Textures des cartes « peinte », « pixel », « pixel fin » et « papier découpé » (☰ → Affichage → Style de carte), tirées de NASA Blue Marble
 # (relief ombré et bathymétrie, domaine public), via les tuiles du paquet npm @freetiler/nasa-bluemarble (MIT).
 #
 #   npm pack @freetiler/nasa-bluemarble@1.0.17 && tar xzf freetiler-nasa-bluemarble-1.0.17.tgz
@@ -8,7 +8,8 @@
 #   profondeur.jpg  champ de profondeur lissé de la mer (clair = haut-fond), d'après la teinte de la bathymétrie
 #   terre.jpg       couleurs peintes de la terre (forêt, prairie, désert, sable rouge, toundra, glace)
 #   relief.jpg      relief adouci, lavis de la carte peinte
-#   ombre.jpg       relief plus net, tons de la carte pixel
+#   ombre.jpg       relief plus net, tons des cartes pixel, relief des cartes pixel fin et papier découpé
+#   milieux.png     mesures du satellite d'où le jeu tire six milieux naturels (cartes pixel fin et papier découpé)
 # Il faut numpy et Pillow. Les tuiles sont en Mercator (niveau 5, 8192 px) : on les ramène à l'équirectangulaire.
 import sys
 import numpy as np
@@ -18,7 +19,7 @@ Image.MAX_IMAGE_PIXELS = None
 SRC, OUT = sys.argv[1], sys.argv[2]
 Z, T = 5, 256
 N = 2 ** Z
-SIZE = {'profondeur': (2048, 1024), 'terre': (4096, 2048), 'relief': (2048, 1024), 'ombre': (2048, 1024)}
+SIZE = {'profondeur': (2048, 1024), 'terre': (4096, 2048), 'relief': (2048, 1024), 'ombre': (2048, 1024), 'milieux': (2048, 1024)}
 
 merc = Image.new('RGB', (N * T, N * T))
 for x in range(N):
@@ -107,6 +108,15 @@ painted[ice] = np.array([0.95, 0.96, 0.95])
 save('terre', fill(painted, land))
 del painted, pastel
 save('ombre', (shade - 0.75) / 0.45)
+# Milieux naturels : des mesures, pas des couleurs (une couleur par milieu, donnée par le jeu : milieu() dans
+# ui/maptiles.js classe forêt, cultures et prairies, herbes sèches, désert, toundra, glace). R = verdure (vert − rouge,
+# −0,15..0,15), G = luminance (0..0,6 ; la forêt est plus sombre que les champs), B = glace. Prolongées sur la mer (pas
+# de liseré de désert le long des côtes) ; en PNG, pour que les seuils restent exacts.
+raw = fill(np.stack([G - R, L, ice.astype(np.float32)], -1), land)
+mil = np.stack([np.clip((blur(raw[..., 0], 8) + 0.15) / 0.3, 0, 1), np.clip(blur(raw[..., 1], 8) / 0.6, 0, 1), np.clip(blur(raw[..., 2], 3), 0, 1)], -1)
+del raw
+Image.fromarray((mil * 255 + 0.5).astype(np.uint8)).resize(SIZE['milieux'], Image.LANCZOS).save(f'{OUT}/milieux.png', optimize=True)
+del mil
 save('relief', 0.5 + (blur(L, 3) - blur(L, 22)) * 3.2)
 # Profondeur : la luminance de la bathymétrie, prolongée sous la terre puis lissée.
 d = fill(L.copy()[..., None], sea)[..., 0]

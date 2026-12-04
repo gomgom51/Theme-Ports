@@ -18,7 +18,8 @@ home company only: a perk follows the head office (`perkHome(company, kind)` rea
 
 The home port fixes `company.flag` → tax, wages, subsidy, starting trust/virtue, bank rate,
 embargo stance (see [02](02-ports-and-flags.md)). It also places the starting ships and the three
-starter contracts (`startPort(home)`), and is drawn as a ring on the map (house pin for yours).
+starter contracts (`startPort(home)`, destinations within one leg of the starting model:
+`economy.serviceRangeNm`), and is drawn as a ring on the map (house pin for yours).
 
 **Relocation** (`actions.relocate`): costs `250 000 + 40 000 × ships`; flag changes; trust and
 virtue move 30 % toward the new flag's base (`rating×0.5+25`); caps re-applied. No other
@@ -90,9 +91,11 @@ Handicaps kept: low starting trust/virtue (ratings 5–25), expensive bank, trad
 
 ### 4. Family first (`famille`) — flags that lost on every axis
 
-- `familyContract(state, ctx, rng, ship)`: whenever a home company's ship is free at home with empty
-  holds (on arrival, after any busy task, and daily in `homeDaily`), a contract fitting that ship is
-  generated and reserved for `HOME.familyDays` (5) days, `minRep 0`. Only one open at a time per fit.
+- `familyContract(state, ctx, rng, ship, reach)`: whenever a home company's ship is free at home with empty
+  holds (on arrival, after any busy task, and daily right after `homeDaily`; all three through `offerFamily` in
+  `game.js`), a contract fitting that ship is generated and reserved for `HOME.familyDays` (5) days, `minRep 0`.
+  Only one open at a time per fit. Its destination is one the ship reaches in one leg at service speed (`reach` =
+  `actions.legInReach`, passed in by `game.js` so `home.js` does not import `actions.js`).
 - `familyBlocked(state, company, port)`: the **biggest competitor by net worth** (recomputed daily
   into `state.familyRival[homeCompanyId]`) gets no contract (`checkContract`) and cannot prospect
   there or receive leads there (`prospect.js`). Shown on its screens.

@@ -1,6 +1,7 @@
 // Générique de fin, comme à la fin d'un film : les crédits défilent sur la chanson « Port d'attache »,
-// et des extraits des scènes du jeu apparaissent çà et là, légendés avec les chiffres de la compagnie
-// du joueur. Joué après l'écran de victoire (et à la demande depuis l'accueil).
+// et des extraits des scènes du jeu apparaissent çà et là, en fondu, dérivant lentement vers le haut.
+// Pas de titre de scène (choix du propriétaire) : seuls les chiffres de la compagnie du joueur légendent
+// quelques extraits. Joué après l'écran de victoire (et à la demande depuis l'accueil).
 import { h, tonnes, num } from './dom.js';
 import { SCENES } from './scenes.js';
 import { W, H } from './pixel.js';
@@ -25,19 +26,20 @@ const SECTIONS = [
     ['Aigle', '« eagle », u_jfkxueyart'],
     ['Corbeau', '« crow », freesound_community'],
     ['Harpe', '« harp transition music cue », freesound_community'],
+    ['Jingle des opportunités', '« news music information epic 30 seconds », Sonican'],
     ['Monte-charge', '« freight elevator »'],
     ['Tableau des départs', '« split flap display »'],
     ['Musique de la liste noire', '« dark mystery intro »'],
     ['Tous sur Pixabay', 'la mer, les mouettes, les cornes et le reste sont synthétisés par le jeu'],
   ]],
-  ['Carte', [['Natural Earth', 'domaine public, via world-atlas'], ['NASA Blue Marble', 'cartes peinte et pixel, domaine public'], ['Noms des pays', 'i18n-iso-countries']]],
-  ['Polices', [['Stardos Stencil', 'logo, par Vernon Adams, SIL Open Font License'], ['Libre Baskerville', 'titres du jeu, SIL Open Font License']]],
+  ['Carte', [['Natural Earth', 'domaine public, via world-atlas'], ['NASA Blue Marble', 'textures des styles de carte, domaine public'], ['Noms des pays', 'i18n-iso-countries']]],
+  ['Polices', [['Stardos Stencil', 'logo, par Vernon Adams, SIL Open Font License'], ['Libre Baskerville', 'titres du jeu, SIL Open Font License'], ['Saira', 'texte du jeu, par Omnibus-Type, SIL Open Font License']]],
   ['Tests', ['Les testeurs insomniaques de la Galaxie']],
   ['', ['Aucun pétrolier n\'a été coulé pendant le tournage.', 'Toute ressemblance avec des armateurs existants serait purement fortuite.']],
 ];
 
 // Les extraits : toutes les animations du jeu, chacune une fois. D'abord l'histoire de la compagnie
-// (légendée avec ses chiffres), puis les autres scènes dans un ordre tiré au hasard.
+// (légendée avec ses chiffres), puis les autres scènes, sans légende, dans un ordre tiré au hasard.
 const NOT_ALONE = new Set(['office', 'blacklist', 'trophy', 'grim', 'hostile']); // dessinées avec les images d'une partie (bureau, trophée, méfait)
 function clipsFor(company) {
   const H_ = company?.hon || {};
@@ -45,7 +47,7 @@ function clipsFor(company) {
   const add = (kind, caption, o = {}) => {
     if (!SCENES[kind] || used.has(kind)) return;
     used.add(kind);
-    clips.push({ kind, caption: caption || SCENES[kind].title, o });
+    clips.push({ kind, caption: caption || '', o });
   };
   add('newbuild', H_.best?.fleet ? `Plus grande flotte : ${num(H_.best.fleet)} navires` : null, { variant: 'box' });
   add('storm', null, { force: 11 });
@@ -104,7 +106,10 @@ export function creditsScreen(app, { company = null, header = null, onDone = () 
 
   const clips = clipsFor(company);
   let next = 0, finished = false, raf = 0, anim = null;
-  const CLIP = 7.5, GAP = 1.2; // secondes : durée d'un extrait, pause entre deux
+  // Secondes : durée d'un extrait, pause entre deux, durée de chaque fondu. Pendant tout l'extrait, le cadre
+  // monte de DRIFT pixels (le sens du défilé, en plus lent) ; immobile quand les animations sont coupées.
+  const CLIP = 10, GAP = 1.2, FADE = 1.6, DRIFT = reduced ? 0 : 150;
+  const ease = (x) => x * x * (3 - 2 * x);
   const place = (f) => {
     const narrow = innerWidth < 900;
     f.el.style.top = narrow ? '' : `${8 + Math.random() * 46}vh`;
@@ -115,20 +120,24 @@ export function creditsScreen(app, { company = null, header = null, onDone = () 
     f.scene = SCENES[f.clip.kind];
     f.start = now;
     f.caption.textContent = f.clip.caption;
+    f.caption.hidden = !f.clip.caption;
     f.canvas.width = W * (f.scene.res || 1); f.canvas.height = H * (f.scene.res || 1);
     f.canvas.classList.toggle('smooth', (f.scene.res || 1) > 1 && !f.scene.crisp);
     place(f);
   };
   const t0 = performance.now();
-  frames.forEach((f, i) => { f.start = t0 + i * 4200 - (CLIP + GAP) * 1000; }); // le second cadre démarre plus tard
+  frames.forEach((f, i) => { f.start = t0 + i * (CLIP + GAP) * 500 - (CLIP + GAP) * 1000; }); // le second cadre démarre à mi-course
   const frame = (now) => {
     if (!root.contains(viewport)) return; // écran remplacé
     const single = innerWidth < 900;
     frames.forEach((f, i) => {
-      if (single && i === 1) { f.el.classList.remove('on'); return; }
+      if (single && i === 1) { f.el.style.setProperty('--fade', 0); return; }
       const age = (now - f.start) / 1000;
       if (age >= CLIP + GAP) { startClip(f, now); return; }
-      f.el.classList.toggle('on', !!f.clip && age < CLIP - 0.5);
+      // Fondu d'entrée, fondu de sortie, et une dérive continue de +DRIFT/2 à −DRIFT/2.
+      const fade = f.clip && age < CLIP ? ease(Math.min(1, age / FADE, (CLIP - age) / FADE)) : 0;
+      f.el.style.setProperty('--fade', fade.toFixed(3));
+      f.el.style.setProperty('--drift', `${((single ? DRIFT * 0.4 : DRIFT) * (0.5 - Math.min(age, CLIP) / CLIP)).toFixed(1)}px`);
       if (!f.clip || age >= CLIP) return;
       const S = f.scene, res = S.res || 1;
       let t = age;

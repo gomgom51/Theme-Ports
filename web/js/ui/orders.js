@@ -33,27 +33,27 @@ function holdTag(ship) {
     [label, h('span', G.icon), h('b', tonnes(c.qty))]);
 }
 
-// La rangée « Ordres » : joueur à la barre, ligne régulière, capitaine à la barre ; les conditions au survol ; la cargaison au bout.
-export function ordersRow(app, ship) {
+// La rangée de l'état et de la cargaison (lead : la pastille d'état, panel-ship.js ; « À bord : … » au bout), puis la
+// rangée « Ordres » quand une puce est gagnée : joueur à la barre, ligne régulière, capitaine à la barre (conditions au survol).
+export function ordersRow(app, ship, lead = null) {
   const { state } = app;
   if (ship.status === 'laidup') return null;
   const o = ship.orders;
   const kind = o?.kind || 'main';
   const lineNo = O.lineWhy(ship), capNo = O.captainWhy(ship);
   const chip = (id, label, title, onclick) => h('button.chip', { class: kind === id ? 'active' : '', title, onclick }, label);
-  // Seules les puces gagnées se montrent (revue débutants, 2026-11-30) : tant que rien n'est débloqué, la rangée ne
-  // porte que la cargaison ; l'onglet Équipage dit comment gagner la ligne régulière et le capitaine.
+  // Seules les puces gagnées se montrent (revue débutants, 2026-11-30) : tant que rien n'est débloqué, pas de rangée
+  // « Ordres » ; l'onglet Équipage dit comment gagner la ligne régulière et le capitaine.
   const lineOpen = kind === 'line' || !lineNo, capOpen = kind === 'captain' || !capNo;
-  const row = h('div.chips.orders-row', [
-    ...(lineOpen || capOpen ? [
+  const box = h('div.orders', [
+    h('div.chips.orders-row', [lead, holdTag(ship)]),
+    lineOpen || capOpen ? h('div.chips.orders-row', [
       h('span.orders-label', 'Ordres :'),
       chip('main', 'Joueur à la barre', 'Vous donnez vous-même chaque ordre.', () => { if (o) takeBackFlow(app, ship); }),
       lineOpen ? chip('line', '↻ Ligne régulière', 'Le navire fait la navette entre deux ports, sans vous : cochez « ligne régulière » au moment d\'appareiller.', () => lineFlow(app, ship)) : null,
       capOpen ? chip('captain', '🧭 Capitaine à la barre', 'Le capitaine choisit lui-même contrats et cargaisons, dans vos limites, contre des honoraires.', () => captainDialog(app, ship)) : null,
-    ] : []),
-    holdTag(ship),
+    ]) : null,
   ]);
-  const box = h('div.orders', [row]);
   if (o) {
     // Une ligne chacune ; quand il vous appelle et ce que coûte de reprendre la barre, au survol.
     box.append(h('div.risk-box.compact.orders-box', [

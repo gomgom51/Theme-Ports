@@ -144,8 +144,9 @@ export function takeoverDiscount(company) {
 
 // ---------- Famille d'abord ----------
 // Un contrat à la mesure du navire l'attend toujours au port d'attache (si ses cales conviennent aux
-// marchandises du port) : créé dès qu'il s'y libère, réservé quelques jours.
-export function familyContract(state, ctx, rng, ship) {
+// marchandises du port) : créé dès qu'il s'y libère, réservé quelques jours, vers un port qu'il atteint d'une traite
+// (`reach` : port → vrai, fourni par game.js avec actions.legInReach).
+export function familyContract(state, ctx, rng, ship, reach) {
   const company = state.companies[ship.owner];
   if (!company || company.bankrupt || homeKind(company.homePort) !== 'famille') return null;
   if (ship.status !== 'port' || ship.port !== company.homePort || ship.cargo || ship.dark || ship.busyWhat) return null;
@@ -153,7 +154,7 @@ export function familyContract(state, ctx, rng, ship) {
   const fits = (c) => c.from === ship.port && c.takenBy === null && eco.holdFor(ship.type, c.good) && c.qty <= shipDwt(ship);
   if (state.contracts.some((c) => fits(c) && c.family && c.reservedFor === company.id && c.reservedUntil > state.t)) return null;
   for (let tries = 0; tries < 8; tries++) {
-    const k = eco.makeContract(state, ctx, rng, ship.port, ship.type);
+    const k = eco.makeContract(state, ctx, rng, ship.port, ship.type, { reach });
     if (!k || !fits(k)) continue;
     k.reservedFor = company.id;
     k.reservedUntil = state.t + HOME.familyDays * HOURS_PER_DAY;
@@ -197,8 +198,8 @@ export function lenderParcel(state, company, notes = null) {
   }
 }
 
-// Une fois par jour : le plus grand concurrent de chaque compagnie « famille », ses contrats
-// familiaux, et les échéances du prêteur de l'ombre.
+// Une fois par jour : le plus grand concurrent de chaque compagnie « famille » et les échéances du prêteur de
+// l'ombre (les contrats familiaux suivent, dans game.js : offerFamily).
 export function homeDaily(state, ctx, rng, notes) {
   state.familyRival ??= {};
   const alive = state.companies.filter((c) => !c.bankrupt);
@@ -207,7 +208,6 @@ export function homeDaily(state, ctx, rng, notes) {
     let best = null, bw = -Infinity;
     for (const o of alive) { if (o === x) continue; const w = netWorth(state, o.id); if (w > bw) { bw = w; best = o; } }
     state.familyRival[x.id] = best ? best.id : null;
-    for (const ship of state.ships) if (ship.owner === x.id) familyContract(state, ctx, rng, ship);
   }
   for (const c of alive) {
     if (!embargoedPort(c.homePort)) { delete c.lender; continue; }

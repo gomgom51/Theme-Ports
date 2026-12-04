@@ -26,6 +26,7 @@ import * as act from './sim/actions.js';
 import { SHIP_TYPES } from './data/ships.js';
 import { etaOf } from './ui/panel-ship.js';
 import { openPayment } from './ui/payment.js';
+import { markGameFinished } from './ui/profile.js';
 import { unreadCounts, markSeen } from './ui/alerts.js';
 import { openCase } from './ui/shady.js';
 import { showBattle, openRansom, showPatrol } from './ui/piracy.js';
@@ -176,7 +177,11 @@ app.toast = (text, opts) => toast(text, opts);
 // Route affichée sur la carte : celle du départ en préparation, ou celle survolée à la souris
 // (contrat, débouché), qui la remplace le temps du survol.
 app.setPreview = (route) => { app.basePreview = route; app.map.preview = app.hoverPreview || route; };
-app.hoverRoute = (route) => {
+// Au doigt (tablette), une route montrée par un appui long reste jusqu'au toucher suivant (pressRoute dans
+// panel-ship.js) : les faux survols que le navigateur simule pour le doigt ne l'effacent pas.
+app.hoverRoute = (route, { press = false } = {}) => {
+  if (press) app.pressedRoute = !!route;
+  else if (!route && app.pressedRoute) return;
   app.hoverPreview = route || null;
   app.map.preview = app.hoverPreview || app.basePreview || null;
   if (route) app.map.fitRoute(route.points); // la route entière, dans la partie visible de la carte
@@ -766,7 +771,7 @@ function handleNotes(notes) {
       if (app.state.settings.autoPause) paused = true;
       continue;
     }
-    if (n.kind === 'over') { app.speed = 0; unlockEarned(app.state); autoSave(app.state); endScreen(app); app.mode = 'end'; app.audio.setScene('end'); return true; }
+    if (n.kind === 'over') { app.speed = 0; unlockEarned(app.state); markGameFinished(); autoSave(app.state); endScreen(app); app.mode = 'end'; app.audio.setScene('end'); return true; }
     if (n.kind === 'event') {
       // Pas de bulle : la nouvelle passe en tête du fil de la barre du haut (ui/newsline.js).
       // Sous l'image : l'événement, puis ce qu'il change pour vous (« Pour vous : … »).

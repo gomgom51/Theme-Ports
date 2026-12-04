@@ -9,6 +9,9 @@ Files: `actions.planVoyage/launch/depart/runPlan/setSpeed/fuelToFinish`, `sim/ro
 Speed clamped 6…`maxSpeed`. Errors: not in port; same port; **draft** (`fitsPort`); **pollution ban**
 of destination flag; **blacklist** closed port; contract cargo must go to its destination; traded
 cargo needs a port that handles the hold; no route; **range** (`needFuel > tank`).
+`legInReach(state, ctx, ship, from, to)` = no `planVoyage` error for that leg with empty holds at service
+speed: the in-reach test for contracts made for one ship (prospecting, family first), see
+[05](05-contracts-clients-payments.md). `economy.serviceRangeNm(type)` is the same range rule for a model with no ship.
 
 ```
 seaDays  = nm / (24 × speed × skillSpeed)
@@ -106,8 +109,9 @@ NSR (`ICE_PASSAGES.nsr`: open day 200, close 315, ±10).
 Owner's design: automation is earned and paid for, receipts stay manual ("cashing in gives dopamine"). Two modes,
 picked in the ship sheet's "Ordres" row under the header (Joueur à la barre · ↻ Ligne régulière · 🧭 Capitaine à la
 barre; owner's names, 2026-11-30, EN "Player at the helm" / "Captain at the helm"). Only unlocked modes show (new-player
-review 2026-11-30): with none unlocked the row is only the hold tag. What unlocks a mode is said on the Crew tab, and
-the unlock itself is announced by a toast naming where the chip appears. The same row ends with what is in the holds (`holdTag`: "À bord :" then the goods icon and tonnage, or "vide";
+review 2026-11-30): with none unlocked there is no "Ordres" row. What unlocks a mode is said on the Crew tab, and
+the unlock itself is announced by a toast naming where the chip appears. Above it, one row holds the ship's status pill
+(« ⚓ À quai à … », owner's call 2026-11-30: on the line of what the ship carries, not beside its name) and ends with what is in the holds (`holdTag`: "À bord :" then the goods icon and tonnage, or "vide";
 the goods name and fill share on hover, owner's pick), so the cargo shows on every tab of the sheet. `ship.orders` = `{kind: 'line' or 'captain', …, calling, since}`; `null`
 = by hand.
 

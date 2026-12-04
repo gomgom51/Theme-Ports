@@ -6,7 +6,7 @@ import { KEYS, readFlag, writeFlag } from './storage.js';
 import { reducedMotion } from './motion.js';
 import { mapSize } from './mapships.js';
 import { PORTS, PORT_IDS } from '../data/ports.js';
-import { mapStyle, pixelSize, CREST } from './mapstyle.js';
+import { pixelStyle, pixelSize, CREST } from './mapstyle.js';
 import { onIce } from './mapice.js';
 
 // ---------- Nuit à l'heure réelle ----------
@@ -44,7 +44,9 @@ export function drawNight(map, g) {
   const s = sunNow(), q = NIGHT.cell, W = Math.ceil(map.w / q), H = Math.ceil(map.h / q);
   const c = (map.nightCanvas ||= document.createElement('canvas'));
   if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
-  const cg = c.getContext('2d'), im = cg.createImageData(W, H), a = 255 * NIGHT.veil;
+  const m = (map.nightMask ||= document.createElement('canvas')); // la même nuit, pleine opacité (routes, plus bas)
+  if (m.width !== W || m.height !== H) { m.width = W; m.height = H; }
+  const cg = c.getContext('2d'), im = cg.createImageData(W, H), a = 255 * NIGHT.veil, mm = m.getContext('2d').createImageData(W, H);
   // Projection équirectangulaire : la longitude ne dépend que de la colonne, la latitude que de la ligne.
   const cosLon = Float32Array.from({ length: W }, (_, x) => Math.cos((map.toWorld(x * q + q / 2, 0)[0] - s.lon) * D2R));
   for (let y = 0; y < H; y++) {
@@ -53,9 +55,11 @@ export function drawNight(map, g) {
       const k = Math.max(0, Math.min(1, (0.05 - (sl + cl * cosLon[x])) / NIGHT.dusk));
       const o = (y * W + x) * 4;
       im.data[o] = 18; im.data[o + 1] = 30; im.data[o + 2] = 64; im.data[o + 3] = k * a;
+      mm.data[o + 3] = k * 255;
     }
   }
   cg.putImageData(im, 0, 0);
+  m.getContext('2d').putImageData(mm, 0, 0);
   g.save();
   g.setTransform(map.dpr, 0, 0, map.dpr, 0, 0);
   g.imageSmoothingEnabled = true;
@@ -76,6 +80,30 @@ export function drawNight(map, g) {
   });
   g.restore();
   map.nightAt = performance.now() / 1000;
+}
+
+// Routes des navires la nuit (demande du propriétaire) : les tirets aux couleurs de la compagnie se perdaient sous le
+// voile. draw(lg) les redessine plus marqués (liseré clair, pleine couleur) sur un calque qui ne garde que la part
+// dans la nuit, en fondu au crépuscule : de jour, les routes ne changent pas.
+export function nightRoutes(map, g, draw) {
+  const m = map.nightMask;
+  if (!nightShown() || !m) return;
+  const c = (map.routeNight ||= document.createElement('canvas'));
+  if (c.width !== g.canvas.width || c.height !== g.canvas.height) { c.width = g.canvas.width; c.height = g.canvas.height; }
+  const lg = c.getContext('2d');
+  lg.setTransform(1, 0, 0, 1, 0, 0);
+  lg.globalCompositeOperation = 'source-over';
+  lg.clearRect(0, 0, c.width, c.height);
+  lg.setTransform(g.getTransform());
+  draw(lg);
+  lg.globalCompositeOperation = 'destination-in';
+  lg.setTransform(map.dpr, 0, 0, map.dpr, 0, 0);
+  lg.imageSmoothingEnabled = true;
+  lg.drawImage(m, 0, 0, map.w, map.h);
+  g.save();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.drawImage(c, 0, 0);
+  g.restore();
 }
 
 // La ligne jour/nuit avance : refaire le fond de temps en temps.
@@ -101,7 +129,7 @@ export function drawWaves(map, g) {
   const lat0 = -(cy + map.h / 2 / scale) - step, lat1 = -(cy - map.h / 2 / scale) + step;
   const L = 8 * ui, A = 2 * ui, near = WAVES.coast * ui;
   const frac = (v) => v - Math.floor(v);
-  const pix = mapStyle() === 'pixel' ? pixelSize(map) / map.dpr : 0;
+  const pix = pixelStyle() ? pixelSize(map) / map.dpr : 0;
   const snap = (v, o) => o + Math.round((v - o) / pix) * pix;
   const ox = pix && frac((map.w / 2 - cx * scale) / pix) * pix, oy = pix && frac((map.h / 2 - cy * scale) / pix) * pix;
   g.save();

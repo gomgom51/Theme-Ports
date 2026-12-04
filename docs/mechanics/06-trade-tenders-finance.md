@@ -14,6 +14,17 @@ board (owner's pick, v0.017; it was a drop-down cut at the 8 best): every import
 with flag, 📣 / ⚖ embargo tags, a result bar (a scale, green gain or red loss from a zero line), sailing days and the
 expected result. Sort by result (default), duration or name (`DEST_SORTS`, kept for the session); after a sort change the
 chosen row is scrolled into view. The selected row is navy; picking one updates the sale line and the buyers' loan.
+Prices on the player's screens (owner's pick 2026-12-02): the buy dialog, the per-good « Meilleure destination » line,
+the slider and the outlets for cargo on board price the sale at **today's** price there (`quoteSellNow` in
+`sim/trade.js`; a tender reached before its deadline counts at its fixed price), not at the price expected on arrival.
+The screens say so, with the usual random swing over the trip (`priceSwing(good, days)`: one standard deviation of the
+daily world and local steps, about ±9 % in a month for crude or coffee, ±2 % for machines; the buy dialog uses the
+chosen destination's days, the outlets list one month). A sale fully covered by a tender says « 📣 Prix fixe ».
+Only a crew with Vieux briscards at rank 3 sees the trend (`sellTrend`: expected arrival price from `quoteTradeAt`
+vs today's, beyond `TREND_STEP` 1.5 % → ▲ probably higher / ■ probably steady / ▼ probably lower; nothing for a
+tender-covered sale), as an arrow on every destination row and outlet (▲ / ▼ only; steady shows nothing there) and in
+words on the buy dialog's swing line
+(`trendTag` in `ui/intel.js`). Rival AIs and the captain at the helm still decide on `quoteSellAt` (arrival prices).
 After a purchase the panel jumps to the Appareiller tab with the destination chosen in the buy dialog
 already set (still editable); while that screen stays open and no departure is given, the loading ship
 counts as awaiting orders, so auto-pause time does not restart (`app.tradeHold` in `main.js`).
@@ -74,8 +85,9 @@ aid), each open about twice as long, so the column holds as many cards as before
   natural spread — the CLAUDE.md lesson about machines/manufactures).
 - Qty = lot × U(0.8, 2.0), clamp 3 000–150 000 t; duration 42–70 days (24–42 before 2026-12-01). Always in the news; the card, its sound
   (`opportunity`: tenders, lots, auction and prospecting leads share one sound, not the bell; `sons/opportunite.mp3`,
-  a sheet of paper sliding onto the desk, 0.5 s and very light (-24 LUFS, owner's pick 2026-12-01: the cello made a
-  mish-mash with the bells and horns), made by `tools/sounds/office.py`; the bell if that file is missing) and rivals' commitment toasts only reach a company with a ship that can carry the good into that port
+  the rising cymbal and first hit of a news jingle, 2.3 s, -21 LUFS like the trust sounds (owner's pick 2026-12-02,
+  his Pixabay file « news music information epic 30 seconds » by Sonican; it replaced the paper slide of 2026-12-01,
+  which had replaced a cello that made a mish-mash with the bells and horns); the bell if that file is missing) and rivals' commitment toasts only reach a company with a ship that can carry the good into that port
   (`tenderServable`, `ui/opps.js`).
 - **Public date** (`t.pub`, tender insider perk in [03](03-home-ports.md)): the news and the card come at
   `t0 + max(HOME.tenderDays)`; a tender insider sees it `tenderLead` days earlier (`tenderSeen`, `tenderAt(…, company)`).
@@ -175,15 +187,16 @@ so the numbers agree. Costs as a voyage estimate (fuel, port and canal fees, fix
 distances from the tables (`legEstimate`). A ship is free where it is, or at its arrival port (`freeAt`).
 - `contractOffers(state, ctx, ship)`: every contract it can reach and take (`checkContract` at the loading port),
   empty run there included, not expired on arrival, not late; sorted by profit per day.
-- `bestSources(state, ctx, cid, good, port, n, { ship, arrival })` → `{ port, ship, unit, sell, toSource, days, qty,
+- `bestSources(state, ctx, cid, good, port, n, { ship })` → `{ port, ship, unit, sell, toSource, days, qty,
   marginPerT, profit, perDay }`, closest first: where to buy a good to deliver to `port` (its tender price if any).
   Without `ship`, the company's closest empty ship for each source.
-- `bestOutlets(state, ctx, ship, good, qty, n, { arrival })` → `{ port, unit, days, net, perDay, tender }`.
+- `bestOutlets(state, ctx, ship, good, qty, n)` → `{ port, unit, days, net, perDay, tender }`.
 - `tenderLeads`, `bestOpportunity` (contract, tender, trade from here; by profit per day).
 Purchase prices (`buyUnit`) price an open bargain lot like `quoteBuy` does (its part at the lot price, if still
 open on arrival), and source stocks count it (`buyableStock`).
-`arrival: false` reads today's prices and a tender's full remaining quantity; `arrival: true` (rank 3) reads prices
-expected on arrival (`quoteTradeAt`) and the room left after other ships' commitments (`tenderRoom`).
+Every rank reads today's prices, like the trade screens, and the room left in a tender or lot after other ships'
+commitments (`tenderRoom`, `lotRoom`; those commitments are public on the opportunity cards). Rank 3 adds the trend
+arrow on a trade deal (`trendTag`); until v0.024 it read arrival prices and named the rivals on their way instead.
 
 ## Price guarantee (legacy)
 
@@ -193,4 +206,6 @@ had no button and was removed in v0.009. A floor stored by an old save (`cargo.f
 ## Design notes (CLAUDE.md)
 
 Plain arbitrage barely pays at a realistic budget outside embargoed countries; trade lives on
-tenders and loans; no guaranteed price; estimates must use arrival prices (`quoteTradeAt`).
+tenders and loans; no guaranteed price. AI estimates must use arrival prices (`quoteTradeAt`, or the best outlet is a
+port whose price is momentarily high); the player's screens show today's price and only Vieux briscards rank 3 feels
+the trend (owner's pick 2026-12-02).

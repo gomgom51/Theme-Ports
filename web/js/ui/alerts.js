@@ -181,15 +181,15 @@ export function computeAlerts(state, ctx, companyId) {
       const refit = refitDue(ship), due = date(ship.surveyDue, true), at = { ship: ship.id, tab: 'escale' };
       if (stage === 'late') {
         if (refit) add('urgent', '🔧', `Le ${ship.name} a passé la date de sa grande refonte (${due}) : les chargeurs le refusent. Refondez-le dans un grand chantier, ou vendez-le.`, at, [ship.name, 'grande refonte en retard · chargeurs refusés']);
-        else add('urgent', '🔧', `Le ${ship.name} a passé la date de sa visite du chantier (${due}) : les chargeurs le refusent. Faites-la dans un port à chantier, ou vendez-le.`, at, [ship.name, 'visite du chantier en retard · chargeurs refusés']);
+        else add('urgent', '🔧', `Le ${ship.name} a passé la date de son inspection au chantier (${due}) : les chargeurs le refusent. Faites-la dans un port à chantier, ou vendez-le.`, at, [ship.name, 'inspection au chantier en retard · chargeurs refusés']);
       } else {
         const cost = money(surveyEstimate(state, ship).cost), value = money(eco.salePrice(state, ship));
         if (refit) add('watch', '🔧', `Grande refonte du ${ship.name} avant le ${due} (≈ ${cost}) dans un grand chantier, ou vendez-le avant (${value} aujourd'hui). En retard, les chargeurs le refuseront.`, at, [ship.name, `grande refonte avant le ${due}`]);
-        else add('watch', '🔧', `Visite du chantier du ${ship.name} avant le ${due} (≈ ${cost}) dans un port à chantier, ou vendez-le avant (${value} aujourd'hui). En retard, les chargeurs le refuseront.`, at, [ship.name, `visite du chantier avant le ${due}`]);
+        else add('watch', '🔧', `Inspection au chantier du ${ship.name} avant le ${due} (≈ ${cost}) dans un port à chantier, ou vendez-le avant (${value} aujourd'hui). En retard, les chargeurs le refuseront.`, at, [ship.name, `inspection au chantier avant le ${due}`]);
       }
     }
     const cert = ship.status === 'sea' && ship.voyage ? certRisk(ship, ship.voyage.to) : null;
-    if (cert) add('watch', '🤫', `Le ${ship.name} arrive à ${PORTS[ship.voyage.to].name} avec un faux certificat : ${Math.round(cert.odds * 100)} % de risque d'être découvert (détention, vraie visite au prix fort, amende de ${money(cert.fine)}).`, go, [ship.name, `faux certificat · contrôle ${Math.round(cert.odds * 100)} % à ${PORTS[ship.voyage.to].name}`]);
+    if (cert) add('watch', '🤫', `Le ${ship.name} arrive à ${PORTS[ship.voyage.to].name} avec un faux certificat : ${Math.round(cert.odds * 100)} % de risque d'être découvert (détention, vraie inspection au prix fort, amende de ${money(cert.fine)}).`, go, [ship.name, `faux certificat · contrôle ${Math.round(cert.odds * 100)} % à ${PORTS[ship.voyage.to].name}`]);
     if (ship.status === 'laidup' && eco.freightLevel(state, ship.type) >= 1) {
       const cat = T.category.toLowerCase();
       add('info', '📈', `Le fret est remonté pour les ${cat.endsWith('s') ? cat : cat + 's'} : réarmer le ${ship.name} ?`, go, [ship.name, 'fret remonté · réarmer ?']);

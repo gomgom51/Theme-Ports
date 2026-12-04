@@ -5,7 +5,7 @@
 // son contour bleu glace sur un liseré de givre. La carte pixel reçoit la même texture en pixels de la carte, calée sur
 // leur grille, sans fondu. Tout se fait en quelques aplats de la carte graphique, sur la seule bande de latitudes où il
 // y a de la glace, et seulement quand le fond se redessine. La simulation ne lit jamais ce dessin.
-import { mapStyle, pixelSize } from './mapstyle.js';
+import { pixelStyle, pixelSize } from './mapstyle.js';
 import { mapSize } from './mapships.js';
 import { GRID } from '../data/world.js';
 import { Rng } from '../sim/util.js';
@@ -187,7 +187,7 @@ function snowTile(N, u, pix) {
 // peinte et pixel), on la retire de la glace ; sur la carte classique, la glace se pose avant la terre, qui la couvre.
 export function drawIce(map, g, sheet, edge, cutLand) {
   if (!sheet) return;
-  const pix = mapStyle() === 'pixel', dpr = map.dpr, { cx, cy, scale } = map.view, k = scale * dpr;
+  const pix = pixelStyle(), dpr = map.dpr, { cx, cy, scale } = map.view, k = scale * dpr;
   const P = pix ? pixelSize(map) : 1, Wd = g.canvas.width, Hd = g.canvas.height, R = 360 / GRID.w;
   const X0 = (dpr * map.w) / 2 - cx * k, Y0 = (dpr * map.h) / 2 - cy * k; // le point (0°, 0°), en pixels de l'écran
   // La bande de latitudes de la glace, à l'écran : rien à faire si elle est hors de vue.

@@ -166,7 +166,8 @@ riche de la planète.
 ## Installer
 
 ### Android
-Plus suivi (le jeu vise le PC). Le workflow « APK Android » ne se lance plus qu'à la main
+Plus suivi (le jeu vise le PC), gardé pour essayer le jeu sur tablette : au doigt, un appui long remplace le survol
+(info-bulles, états d'un port sur la carte, route d'un contrat), un toucher ouvre le détail d'une opportunité. Le workflow « APK Android » ne se lance plus qu'à la main
 (onglet *Actions*) et publie l'APK dans les *Releases* du dépôt. Sur le téléphone : télécharger `PortDAttache.apk` depuis la
 dernière release, autoriser l'installation d'applications inconnues, installer.
 Les mises à jour s'installent par-dessus la version précédente (les sauvegardes
@@ -232,7 +233,7 @@ scènes animées, textes, équilibrage) : Claude (Anthropic). Musique : Suno. Te
 insomniaques de la Galaxie.
 
 Carte : [Natural Earth](https://www.naturalearthdata.com/) (domaine public), via
-le paquet `world-atlas` ; noms des pays : paquet `i18n-iso-countries` ; cartes peinte et pixel :
+le paquet `world-atlas` ; noms des pays : paquet `i18n-iso-countries` ; textures des styles de carte :
 images [NASA Blue Marble](https://visibleearth.nasa.gov/collection/1484/blue-marble) (domaine public), retravaillées
 par `tools/map/textures.py` dans `web/cartes/`.
 Polices : Stardos Stencil (logo, titres, noms des navires et des compagnies) et Libre Baskerville (licence

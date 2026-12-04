@@ -15,7 +15,7 @@ export const KEYS = {
   hostileScenes: 'pda-hostile-scenes', // ui/scenes.js (première offre de rachat d'une rivale : scène, ou une notification)
   shipStyle: 'pda-ship-style', // ui/pixelship.js (fin ou gros pixels)
   mapNight: 'pda-map-night', // ui/mapambient.js (nuit à l'heure réelle sur la carte)
-  mapStyle: 'pda-map-style', // ui/mapstyle.js (carte classique, peinte ou pixel)
+  mapStyle: 'pda-map-style', // ui/mapstyle.js (style de carte : classique, peinte, pixel, pixel fin, papier découpé, politique)
   panelWidth: 'pda-panel-w', // ui/panelsize.js
   panelRoomWidth: 'pda-panel-room-w', // ui/panelsize.js (largeur du Bureau)
   oppsCollapsed: 'pda-opps-collapsed', // ui/opps.js
@@ -23,6 +23,7 @@ export const KEYS = {
   speed: 'port-dattache-speed', // main.js (vitesse par défaut)
   jukebox: 'pda-jukebox', // ui/profile.js (morceaux débloqués)
   profileOnce: 'pda-profile-once', // ui/profile.js (tâches faites une fois)
+  gameFinished: 'pda-game-finished', // ui/profile.js (une partie menée à son terme : générique sur l'accueil)
   save: (slot) => `portdattache.save.${slot}`, // ui/save.js
   saveMeta: (slot) => `portdattache.save.${slot}.meta`,
 };
