@@ -20,7 +20,8 @@ const VIEWS = {
   three: { pitch: 30, dirs: 8, beam: 1.25, tall: 1.2 },
   top: { pitch: 62, dirs: 16, beam: 1.45, tall: 1 },
 };
-const DEFAULT_VIEW = 'three';
+// Vue par défaut : de profil (choix du propriétaire, 2026-12-04 : « la carte par défaut reste la plus facile à lire »).
+const DEFAULT_VIEW = 'side';
 
 let view = null;
 export function mapShipView() {
@@ -304,7 +305,7 @@ function render(M, theta, pitch, tall, own) {
 
 /** Sprite d'un navire pour la vue v ('three' ou 'top'), tourné vers le cap theta à l'écran (le plus proche des caps dessinés). */
 export function headingSprite(key, color, laden, own, theta, v = mapShipView()) {
-  const P = VIEWS[v] || VIEWS[DEFAULT_VIEW], st = shipStyle(), sz = mapSize().ship;
+  const P = VIEWS[v] || VIEWS.three, st = shipStyle(), sz = mapSize().ship;
   const step = (Math.PI * 2) / P.dirs;
   const idx = ((Math.round(theta / step) % P.dirs) + P.dirs) % P.dirs;
   const id = `${v}|${st}|${sz}|${key}|${color}|${laden ? 1 : 0}|${own ? 1 : 0}|${idx}`;
