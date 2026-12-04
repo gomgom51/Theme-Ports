@@ -29,7 +29,8 @@ import { attackTags, hostileTag, hostileLine, heldDialog, portServicesLink } fro
 import { isEmbargoed, taintActive, TAINT_DAYS, sanctionPreview, papersActive } from '../sim/shady.js';
 import { SHADY_PORTS } from '../data/sanctions.js';
 import * as crew from '../sim/crew.js';
-import { briscardCard, destPayInfo, crewPic, trendTag, hasFlair } from './intel.js';
+import { briscardCard, destPayInfo, crewPic, trendTag, hasFlair, fuelTipCard, repairTipCard, fuelTipLine, fuelPick, repairPick, advisedTag } from './intel.js';
+import { fuelAdvice, repairAdvice } from '../sim/advice.js';
 import { isSeasonal, iceRisk, forecastText, escortFee, iceClass } from '../sim/ice.js';
 import { darkLines, seizedDialog } from './dark.js';
 import { routeChip } from './route.js';
@@ -926,6 +927,10 @@ function portCallTab(app, ship) {
   // Navire électrique (sim/tech.js) : la même pompe, en borne de recharge ; quantités en pour cent de batterie.
   const electric = isElectric(ship), tank = tankOf(ship);
   const qty = (t) => (electric ? pctOf(t / tank) : `${num(t)} t`);
+  // Conseils des mécaniciens experts et des spécialistes de l'entretien (sim/advice.js, ui/intel.js), comparés à la
+  // destination programmée, sinon à celle choisie dans l'onglet Appareiller.
+  const aim = ship.plan?.to || app.form.dest?.[ship.id] || null;
+  const fuelTip = fuelAdvice(state, ctx, ship, aim), repairTip = repairAdvice(state, ctx, ship, aim);
 
   box.append(h('h3', electric ? 'Recharge' : 'Carburant'));
   {
@@ -946,9 +951,11 @@ function portCallTab(app, ship) {
       ]),
     ]);
     box.append(pump);
+    // Soutes pleines : la carte ne reste que pour la case du plein automatique (niveau 3).
+    if (fuelTip && (!fuelTip.full || crew.fuelDealOpen(ship))) box.append(fuelTipCard(app, ship, fuelTip));
     const fills = [[0.25, '+25 %'], [0.5, '+50 %'], [1, 'Plein']].map(([f, label]) => {
       const want = f === 1 ? tank - ship.fuel : Math.min(tank - ship.fuel, tank * f);
-      return { label, want };
+      return { label, want, full: f === 1 };
     }).filter((x) => x.want >= 1);
     const fill = (want, btns) => {
       const before = ship.fuel;
@@ -971,20 +978,23 @@ function portCallTab(app, ship) {
     if (leg >= 1) fills.unshift({ label: `Assez pour ${portName(G.to)}`, want: leg, leg: true });
     if (fills.length) {
       // Batterie : « +25 % » dit déjà la charge, seul le plein pour l'étape la précise.
-      const btns = fills.map((x) => h('button.chip', {}, electric && !x.leg ? `${x.label} · ${money(x.want * price)}` : `${x.label} · ${qty(x.want)} · ${money(x.want * price)}`));
+      // Le bouton conseillé par les mécaniciens porte la pastille « conseillé ».
+      const advised = fuelPick(fuelTip, fills);
+      const btns = fills.map((x, i) => h('button.chip', {}, [electric && !x.leg ? `${x.label} · ${money(x.want * price)}` : `${x.label} · ${qty(x.want)} · ${money(x.want * price)}`, i === advised ? ' ' : null, i === advised ? advisedTag() : null]));
       btns.forEach((b, i) => b.addEventListener('click', () => fill(fills[i].want, btns)));
       box.append(h('div.chips', btns));
     } else box.append(h('p.muted', electric ? 'Batterie chargée.' : 'Soutes pleines.'));
   }
 
   box.append(h('h3', 'Réparations'));
+  if (repairTip) box.append(repairTipCard(app, ship, repairTip));
   const held = act.heldForRepair(ship);
   if (held) box.append(h('p.hint', heldRepairText(ship)));
-  if (!P.repair) box.append(h('p.muted', `Pas de chantier naval à ${P.name}.`));
+  if (!P.repair) { if (!repairTip) box.append(h('p.muted', `Pas de chantier naval à ${P.name}.`)); } // la carte des spécialistes le dit déjà
   else if (ship.busyWhat && !held) box.append(h('p.muted', 'Impossible pendant une opération en cours.'));
   else {
     if (P.repair === 1) box.append(h('p.hint', 'Petit chantier : remise en état limitée à 70 %.'));
-    const chips = repairChips(app, ship);
+    const chips = repairChips(app, ship, repairTip);
     if (chips.length) box.append(h('div.chips', chips));
     else if (!held) box.append(h('p.muted', 'Le navire est en bon état.'));
   }
@@ -1093,14 +1103,16 @@ function laidUpTab(app, ship) {
   ]);
 }
 
-// Boutons de réparation au chantier du port (70, 85, 100 %). Retenu par les inspecteurs, ils partent de l'état qu'ils
-// exigent et prolongent la détention (act.repairQuote).
-function repairChips(app, ship) {
+// Boutons de réparation au chantier du port (eco.REPAIR_STEPS : 70, 85, 100 %). Retenu par les inspecteurs, ils partent
+// de l'état qu'ils exigent et prolongent la détention (act.repairQuote). tip : le conseil des spécialistes de
+// l'entretien (sim/advice.js), dont le niveau conseillé porte la pastille « conseillé ».
+function repairChips(app, ship, tip = null) {
   const { state } = app;
   const from = act.repairFrom(ship), max = eco.REPAIR_MAX[PORTS[ship.port].repair];
-  return [70, 85, 100].filter((lv) => lv > from + 1 && lv <= max).map((lv) => {
+  const advised = repairPick(tip, max);
+  return eco.REPAIR_STEPS.filter((lv) => lv > from + 1 && lv <= max).map((lv) => {
     const rc = act.repairQuote(state, ship, lv);
-    return h('button.chip', { onclick: () => app.act(() => act.repair(state, ship.id, lv), { sound: 'pay' }) }, `${lv} % · ${rc.warranty ? 'garantie' : money(rc.cost)} · ${duration(rc.hours)}`);
+    return h('button.chip', { onclick: () => app.act(() => act.repair(state, ship.id, lv), { sound: 'pay' }) }, [`${lv} % · ${rc.warranty ? 'garantie' : money(rc.cost)} · ${duration(rc.hours)}`, lv === advised ? ' ' : null, lv === advised ? advisedTag() : null]);
   });
 }
 // Retenu par les inspecteurs : ce qu'ils exigent est payé et en cours.
@@ -1245,7 +1257,7 @@ function departTab(app, ship) {
           h('br'),
           isElectric(ship) ? `Batterie nécessaire ${charge(est.needFuel)} (à bord ${charge(ship.fuel)}${toBuy > 1 ? `, recharge ≈ ${money(toBuy * eco.fuelPrice(state, ship.port, ship))}` : ''})${canCharge(dest) ? '' : ` · pas de borne à ${portName(dest)} : recharge ×${ELECTRIC.generator}`}`
             : `Fuel nécessaire ${num(est.needFuel)} t (à bord ${num(ship.fuel)} t${toBuy > 1 ? `, à acheter ≈ ${num(toBuy)} t pour ${money(toBuy * eco.fuelPrice(state, ship.port))}` : ''})`,
-          h('br'),
+          fuelTipLine(app, ship, fuelAdvice(state, app.ctx, ship, dest)) || h('br'), // mécaniciens experts (sim/advice.js) : leur ligne passe à la ligne d'elle-même
           ...est.canals.flatMap((c) => [`🚧 Péage du ${CANAL_NAMES[c]} : ${money(eco.canalFee(T, c))}, payé au départ`, h('br')]),
           moveCostLine(state, ship, est),
           contract ? h('br') : null,

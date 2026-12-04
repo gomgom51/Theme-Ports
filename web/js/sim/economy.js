@@ -10,6 +10,7 @@ import { clamp, HOURS_PER_DAY } from './util.js';
 import { isSeasonal, iceOpen, iceRisk, ICE, ICE_SHIP } from './ice.js';
 import { techValueK, shipDraft, underWarranty, isElectric, canCharge, genNow } from './tech.js';
 import { ELECTRIC, FUTURE_CONTRACTS } from '../data/tech.js';
+import { fastRepair, FAST_REPAIR_HOURS } from './crew.js';
 
 export const FUEL_BASE = 620;          // $/t de fuel quand le cours des raffinés est à 1
 export const HOLD_TYPES = ['vrac', 'liquide', 'divers', 'conteneurs', 'chimique', 'gpl', 'gnl', 'vehicules', 'frigo', 'lourd'];
@@ -176,11 +177,24 @@ export function fuelPrice(state, p, ship = null) {
 }
 // Prix de l'énergie d'un navire électrique, par tonne-équivalent fuel (data/tech.js ELECTRIC).
 export const elecPrice = (state) => FUEL_BASE * ELECTRIC.priceShare * (1 + (worldFuelPrice(state) / FUEL_BASE - 1) * ELECTRIC.calm);
+// Cours mondial du fuel attendu dans `days` jours : l'écart des raffinés et la prime s'estompent (comme quoteTradeAt).
+export function worldFuelAt(state, days) {
+  const m = state.market;
+  const raf = Math.exp(Math.log(m.world.raffines) * Math.exp(-days / 180));
+  return FUEL_BASE * raf * (1 + (m.fuelPremium - 1) * Math.exp(-days / 40));
+}
+// Prix du fuel attendu au port p en y arrivant dans `days` jours (l'écart propre au port s'estompe aussi).
+export const fuelPriceAt = (state, p, days) => worldFuelAt(state, days) * PORTS[p].fuel * (1 + state.ports[p].raffines.ou * Math.exp(-days / 20) * 0.4);
+// Conseil des mécaniciens experts (sim/advice.js, plein automatique de actions.launch) : écart entre le prix attendu
+// ailleurs et celui d'ici (> 0 : moins cher ici). FUEL_STEPS : bon plein (ou cher) et très bon plein (ou très cher).
+export const FUEL_STEPS = [0.04, 0.10];
+export const fuelGap = (state, here, ref) => ref / fuelPrice(state, here) - 1;
 export function repairIndex(state) {
   return (0.65 + 0.35 * state.market.world.acier) * state.market.repairLoad;
 }
 export const REPAIR_FACTOR = [0, 1.25, 1.0, 0.85];
 export const REPAIR_MAX = [0, 70, 100, 100];
+export const REPAIR_STEPS = [70, 85, 100]; // les niveaux proposés à l'escale (boutons, conseil des spécialistes de l'entretien)
 export function repairCost(state, ship, p, target) {
   const P = PORTS[p];
   if (!P.repair) return null;
@@ -193,7 +207,9 @@ export function repairCost(state, ship, p, target) {
   const warranty = underWarranty(state, ship);
   const cost = warranty ? 0 : points * T.price * 1e6 * 0.0011 * depthFactor * REPAIR_FACTOR[P.repair] * repairIndex(state);
   const days = points * 0.12 * (P.repair === 3 ? 0.8 : 1);
-  return { to, points, cost, warranty, hours: Math.ceil(days * HOURS_PER_DAY) };
+  // Spécialistes de l'entretien au niveau 3 (sim/crew.js) : les travaux tiennent en FAST_REPAIR_HOURS.
+  const hours = Math.ceil(days * HOURS_PER_DAY);
+  return { to, points, cost, warranty, hours: fastRepair(ship) ? Math.min(hours, FAST_REPAIR_HOURS) : hours };
 }
 
 // ---------- Navires ----------

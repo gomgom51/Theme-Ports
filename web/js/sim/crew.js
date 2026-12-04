@@ -3,10 +3,13 @@
 // au plus, six points en tout : de quoi monter deux spécialités au maximum). L'équipage reste avec son navire.
 import { CREW_LEVELS } from '../data/ships.js';
 
+// Spécialistes de l'entretien au niveau 3 : une remise en état, quelle qu'elle soit, prend au plus FAST_REPAIR_HOURS
+// (economy.repairCost ; la part des travaux d'une détention aussi). Leurs conseils : sim/advice.js.
+export const FAST_REPAIR_HOURS = 12;
 export const SKILLS = {
   combat: { name: 'Combattants', icon: '🪖', text: 'Défense contre les pirates : +0,6 à l\'abordage et au combat à bord, par niveau.' },
-  entretien: { name: 'Spécialistes de l\'entretien', icon: '🧹', text: 'Le navire s\'use 6 % moins vite, par niveau.' },
-  mecanique: { name: 'Mécaniciens experts', icon: '🛠', text: '+1,5 % de vitesse au même régime (le voyage consomme donc moins), par niveau.' },
+  entretien: { name: 'Spécialistes de l\'entretien', icon: '🧹', text: `Le navire s'use 6 % moins vite, par niveau. Ils disent si réparer ici vaut le coup, et où réparer au mieux. Niveau 3 : réparations faites en ${FAST_REPAIR_HOURS} h.` },
+  mecanique: { name: 'Mécaniciens experts', icon: '🛠', text: '+1,5 % de vitesse au même régime (le voyage consomme donc moins), par niveau. Ils disent si le plein vaut le coup ici. Niveau 3 : plein automatique au départ quand c\'est une bonne affaire.' },
   contrebande: { name: 'Contrebandiers', icon: '🥷', text: 'Les colis cachés sont 12 % moins souvent trouvés, par niveau.' },
   logistique: { name: 'Logisticiens', icon: '🦺', text: 'Chargement et déchargement 8 % plus rapides, par niveau.' },
   negociation: { name: 'Beaux parleurs', icon: '💬', text: 'Pénalités, réserves, retenues et renégociations à l\'encaissement réduites de 12 %, par niveau.' },
@@ -36,6 +39,12 @@ export const skillDefence = (ship) => 0.6 * rank(ship, 'combat');
 export const crewFight = (ship) => CREW_LEVELS[ship.crew || 0]?.fight || 0;
 export const skillConceal = (ship) => 1 - 0.12 * rank(ship, 'contrebande');
 export const skillHandling = (ship) => 1 - 0.08 * rank(ship, 'logistique');
+// Spécialistes de l'entretien au niveau 3 : une remise en état prend au plus FAST_REPAIR_HOURS (plus haut).
+export const fastRepair = (ship) => rank(ship, 'entretien') >= MAX_RANK;
+// Mécaniciens experts au niveau 3 : plein complet au départ quand le fuel est une bonne affaire ici (case à cocher,
+// ship.fuelDeal ; actions.launch). Leurs conseils : sim/advice.js.
+export const fuelDealOpen = (ship) => rank(ship, 'mecanique') >= MAX_RANK;
+export const fuelDealOn = (ship) => fuelDealOpen(ship) && !!ship.fuelDeal;
 
 // Une heure de mer : renvoie true si un nouveau point vient d'être gagné.
 export function gainXp(ship, hours = 1, k = 1) {

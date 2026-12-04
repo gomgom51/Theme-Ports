@@ -2,12 +2,15 @@
 // rapporte chaque destination, chiffré selon le niveau de l'équipage. Estimations : sim/intel.js.
 import { GOODS } from '../data/goods.js';
 import { CREW_LEVELS } from '../data/ships.js';
+import { fuelPrice, REPAIR_MAX } from '../sim/economy.js';
+import { setFuelDeal, buyFuel } from '../sim/actions.js';
+import { tankOf } from '../sim/tech.js';
 import { portName } from '../sim/core.js';
-import { rank, MAX_RANK, SKILLS } from '../sim/crew.js';
+import { rank, MAX_RANK, SKILLS, fuelDealOpen, fuelDealOn, FAST_REPAIR_HOURS } from '../sim/crew.js';
 import { bestOpportunity, tenderLeads, contractOffers } from '../sim/intel.js';
 import { sellTrend } from '../sim/trade.js';
 import { isEmbargoed } from '../sim/shady.js';
-import { h, money, tonnes, date, days } from './dom.js';
+import { h, money, tonnes, date, days, pctOf } from './dom.js';
 import { gradeEl } from './grade.js';
 
 const goodName = (g) => GOODS[g].name.toLowerCase();
@@ -109,4 +112,102 @@ export function destPayInfo(app, ship) {
       return o ? h('span.tag', { class: o.perDay > 0 ? 'good' : 'bad', title: 'Bénéfice par jour du meilleur contrat pour ce navire, trajet à vide compris.' }, `${money(o.perDay, true)}/j`) : null;
     },
   };
+}
+
+// ---------- Conseils des mécaniciens et des spécialistes de l'entretien (sim/advice.js) ----------
+// Une carte sous la pompe et une en tête des réparations (choix du propriétaire, 2026-12-04), au portrait de la
+// spécialité ; le bouton conseillé porte la pastille « conseillé » (fuelPick, repairPick). Verdict : vert pour une
+// bonne affaire, ambre pour « cher » ou « mieux ailleurs », rouge quand l'état presse.
+const pctGap = (x) => pctOf(Math.max(0.01, Math.abs(x)));
+const tone = (g) => (g >= 4 ? 'pos' : g <= 2 ? 'warn-text' : null);
+export const advisedTag = () => h('span.tag.good', 'conseillé');
+const tipCard = (icon, parts) => h('div.card.intel.tip', [crewPic(icon), h('div.card-main', parts)]);
+const nextLevel = (ship, id, text) => (rank(ship, id) < MAX_RANK ? h('div.card-sub.muted', text) : null);
+
+function fuelWords(a) {
+  if (a.full) return 'Soutes pleines.';
+  if (a.grade === 5) return 'Très bon plein ici : faites le plein.';
+  if (a.grade === 4) return 'Bon plein ici : faites le plein.';
+  if (a.grade === 3) return 'Prix dans la moyenne : prenez ce qu\'il faut.';
+  if (a.grade === 2) return a.to ? `Cher ici : juste assez pour ${portName(a.to)}.` : 'Cher ici : juste assez pour l\'étape.';
+  return a.to ? `Très cher ici : juste assez pour ${portName(a.to)}.` : 'Très cher ici : juste assez pour l\'étape.';
+}
+// Pourquoi : l'écart avec la destination à l'arrivée, ou avec les ports à portée (phrases entières, pour la traduction).
+function fuelWhy(a) {
+  const p = pctGap(a.gap), same = Math.abs(a.gap) < 0.01;
+  if (a.to) {
+    const port = portName(a.to);
+    return same ? `Même prix qu'à ${port} à l'arrivée.` : a.gap > 0 ? `≈ ${p} moins cher qu'à ${port} à l'arrivée.` : `≈ ${p} plus cher qu'à ${port} à l'arrivée.`;
+  }
+  return same ? 'Même prix que dans les ports à portée.' : a.gap > 0 ? `≈ ${p} moins cher que dans les ports à portée.` : `≈ ${p} plus cher que dans les ports à portée.`;
+}
+const FUEL_TREND = { up: 'Cours mondial ▲ probablement en hausse.', down: 'Cours mondial ▼ probablement en baisse.', flat: 'Cours mondial ■ stable.' };
+// Mécaniciens experts : verdict, raison (écart avec la destination ou les ports à portée, cours mondial), et au
+// niveau 3 la case du plein automatique.
+export function fuelTipCard(app, ship, a) {
+  if (!a) return null;
+  return tipCard(SKILLS.mecanique.icon, [
+    h('div.card-title', 'Vos mécaniciens'),
+    h('div.card-sub', h('b', { class: a.full ? null : tone(a.grade) }, fuelWords(a))),
+    h('div.card-sub.muted', [h('span', fuelWhy(a)), ' ', h('span', FUEL_TREND[a.trend])]),
+    fuelDealOpen(ship)
+      ? h('label.check', [h('input', { type: 'checkbox', checked: !!ship.fuelDeal, onchange: (e) => app.act(() => setFuelDeal(app.state, ship.id, e.target.checked)) }),
+        ' Plein complet automatique au départ quand c\'est une bonne affaire'])
+      : nextLevel(ship, 'mecanique', 'Au niveau 3 : plein complet automatique au départ quand c\'est une bonne affaire.'),
+  ]);
+}
+// Le bouton de la pompe à marquer : le plein quand c'est une bonne affaire, juste l'étape (ou le plus petit) sinon.
+export function fuelPick(a, fills) {
+  if (!a || a.full || a.grade === 3) return -1;
+  if (a.grade >= 4) return fills.findIndex((x) => x.full);
+  const leg = fills.findIndex((x) => x.leg);
+  return leg >= 0 ? leg : 0;
+}
+
+const YARD = { 1: `petit chantier (${REPAIR_MAX[1]} % max)`, 2: 'chantier moyen', 3: 'grand chantier' };
+function repairWords(a) {
+  if (a.urgent) return [`Réparez ici à ${a.urgent.upTo} % avant ${portName(a.urgent.port)}.`, 'neg'];
+  if (a.grade == null) return [a.yards.length ? 'Pas de chantier ici.' : 'Pas de chantier ici, ni à portée.', null];
+  if (a.grade === 5) return ['Le meilleur chantier à portée : réparez ici.', 'pos'];
+  if (a.grade === 4) return ['Bon endroit pour réparer.', 'pos'];
+  if (a.grade === 2) return ['Mieux ailleurs, si l\'état le permet.', 'warn-text'];
+  return [a.size === 1 ? `Bien mieux ailleurs : petit chantier, cher et limité à ${REPAIR_MAX[1]} %.` : 'Bien mieux ailleurs.', 'warn-text'];
+}
+// Spécialistes de l'entretien : verdict sur le chantier d'ici, tendance des prix des chantiers, et où réparer au mieux
+// (aussi quand le port n'a pas de chantier), chaque chantier avec son bouton « Y aller ».
+export function repairTipCard(app, ship, a) {
+  if (!a) return null;
+  const head = h('div.card-title', 'Vos spécialistes de l\'entretien');
+  const fast = nextLevel(ship, 'entretien', `Au niveau 3 : réparations faites en ${FAST_REPAIR_HOURS} h.`);
+  if (a.warranty) return tipCard(SKILLS.entretien.icon, [head, h('div.card-sub', h('b.pos', `Sous garantie jusqu'au ${date(a.warranty, true)} : réparations gratuites, ici ou ailleurs.`)), fast]);
+  const [words, cls] = repairWords(a);
+  const parts = [head, h('div.card-sub', h('b', { class: cls }, words))];
+  if (a.urgent) parts.push(h('div.card-sub.muted', 'Sinon, détention possible à l\'arrivée.'));
+  if (a.trend !== 'flat') parts.push(h('div.card-sub.muted', a.trend === 'up' ? 'Prix des chantiers ▲ probablement plus hauts dans un mois.' : 'Prix des chantiers ▼ probablement plus bas dans un mois.'));
+  if (a.yards.length && (a.grade == null || a.grade <= 2)) {
+    parts.push(h('div.card-sub', a.urgent ? 'Le reste, au mieux :' : 'Où réparer au mieux :'));
+    a.yards.forEach((y, i) => parts.push(h('div.intel-row', [
+      h('span.grow', [`${i + 1}. `, h('b', portName(y.port)), ' · ', h('span', YARD[y.size]), ' · ',
+        y.saving != null ? h('b.pos', `≈ ${money(y.saving)} de moins`) : h('span', `≈ ${money(y.cost)} jusqu'à ${y.to} %`), ' · ',
+        h('span', a.dest ? (y.onWay ? 'sur la route' : `${days(y.detourDays)} de détour`) : `à ${days(y.detourDays)} de mer`),
+        y.safe ? null : ' · ', y.safe ? null : h('span.warn-text', 'détention possible à l\'arrivée')]),
+      h('button.btn.small.ghost', { onclick: () => goTo(app, ship, y.port, 'escale') }, 'Y aller'),
+    ])));
+  }
+  parts.push(fast);
+  return tipCard(SKILLS.entretien.icon, parts);
+}
+// Le bouton de réparation à marquer : le niveau qui presse, sinon le plus haut quand c'est le bon endroit.
+export const repairPick = (a, max) => (a?.urgent ? a.urgent.upTo : a?.grade >= 4 ? max : null);
+
+// Onglet Appareiller, destination choisie : une ligne sous celle du fuel. Moins cher ici, le plein en un clic (ou ce
+// que fera le plein automatique) ; plus cher ici, le plein automatique de l'étape suffit.
+export function fuelTipLine(app, ship, a) {
+  if (!a?.to || a.grade === 3 || a.full) return null;
+  if (a.grade <= 2) return h('div.card-sub.muted', `Vos mécaniciens : ≈ ${pctGap(a.gap)} moins cher à ${portName(a.to)}, le plein automatique de l'étape suffit.`);
+  const head = h('span.pos', `Vos mécaniciens : ≈ ${pctGap(a.gap)} moins cher ici qu'à ${portName(a.to)}.`);
+  if (fuelDealOn(ship)) return h('div.card-sub', [head, ' ', h('span', 'Plein complet automatique au départ.')]);
+  const want = tankOf(ship) - ship.fuel;
+  return h('div.card-sub', [head, ' ', h('button.chip', { onclick: () => app.act(() => buyFuel(app.state, ship.id, want), { sound: 'fuel' }) },
+    [`Faire le plein · ${tonnes(want)} · ${money(want * fuelPrice(app.state, ship.port, ship))}`, ' ', advisedTag()])]);
 }
