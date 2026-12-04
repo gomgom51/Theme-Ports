@@ -15,7 +15,7 @@ import { taintShip, isEmbargoed } from './shady.js';
 import { burnMod } from './equipment.js';
 import { clientRefusal, imageFactor } from './clients.js';
 import { lenderTerms, openLoan, settleLoan, tenderShare, deliverTender, commitOnDeparture, FINANCE, financedShare, lotShare, takeLot, lotById, commitLot, buyableStock, DUBIOUS, dubiousById, dubiousRisk, dubiousSellable, aimCargo, tradeVerdict, VERDICT } from './trade.js';
-import { skillHandling, skillWear, rank, MAX_RANK } from './crew.js';
+import { skillHandling, skillWear, rank, MAX_RANK, fuelDealOpen, fuelDealOn } from './crew.js';
 import { speedMod, genNow, genPriceK, optsShare, optsDays, iceOptPrice, shipDwt, shipDraft, isElectric, tankOf, rangeDays, optionOpen } from './tech.js';
 import { BUILD_OPTIONS } from '../data/tech.js';
 import { isSeasonal, iceOpen, iceRisk, escortFee, iceClass, forecastText } from './ice.js';
@@ -71,6 +71,14 @@ export function buyFuel(state, shipId, tonnes) {
   book(state, company, -cost, 'carburant', ship);
   ship.fuel += qty;
   return { ok: true, qty, cost };
+}
+
+// Plein automatique des mécaniciens experts (niveau 3) : la case de l'onglet Escale.
+export function setFuelDeal(state, shipId, on) {
+  const ship = shipById(state, shipId);
+  if (!ship || !fuelDealOpen(ship)) return fail('Il faut des mécaniciens experts au niveau 3.');
+  ship.fuelDeal = !!on;
+  return { ok: true };
 }
 
 // ---------- Réparations ----------
@@ -234,6 +242,14 @@ function launch(state, ctx, ship, plan) {
   const company = companyOf(state, ship);
   const p = planVoyage(state, ctx, ship, plan.to, plan.speed);
   if (p.error) return fail(p.error);
+  // Mécaniciens experts au niveau 3, case cochée (sim/crew.js) : plein complet quand le fuel d'ici est une bonne
+  // affaire face au prix attendu à l'arrivée (le seuil du conseil « bon plein », eco.FUEL_STEPS). Payé comptant :
+  // sans assez d'argent, le plein automatique ordinaire prend le relais.
+  if (fuelDealOn(ship) && !isElectric(ship) && ship.fuel < tankOf(ship) - 1
+    && eco.fuelGap(state, ship.port, eco.fuelPriceAt(state, plan.to, p.seaDays)) >= eco.FUEL_STEPS[0]) {
+    const r = buyFuel(state, ship.id, tankOf(ship) - ship.fuel);
+    if (r.ok) shipLog(state, ship, `Plein complet à ${portName(ship.port)}, une bonne affaire selon vos mécaniciens : ${money(r.cost)}`);
+  }
   if (ship.fuel < p.needFuel) {
     if (!plan.autoRefuel) return fail(isElectric(ship) ? 'Batterie insuffisante pour cette étape : rechargez avant de partir.' : `Carburant insuffisant : ${Math.round(p.needFuel)} t nécessaires, ${Math.round(ship.fuel)} t à bord.`);
     const want = Math.min(tankOf(ship), p.needFuel * 1.12) - ship.fuel;

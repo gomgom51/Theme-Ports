@@ -1,0 +1,135 @@
+// Conseils d'équipage, au port (onglet Escale, ui/intel.js), dès le niveau 1 de la spécialité :
+// - les mécaniciens experts disent si le plein vaut le coup ici, face au prix attendu à destination (ou dans les
+//   ports à portée quand aucune destination n'est choisie) ;
+// - les spécialistes de l'entretien disent si réparer ici vaut le coup, et où réparer au mieux (détour payé),
+//   y compris quand le port n'a pas de chantier.
+// Prix attendus comme quoteTradeAt : les écarts du cours mondial et du port s'estompent pendant le trajet.
+// Règle n° 1 : jamais d'aller réparer plus loin si le navire arriverait sous le seuil des inspections (détention
+// possible avant les travaux) ou sous celui de l'assurance.
+import { PORTS, PORT_IDS } from '../data/ports.js';
+import { SHIP_TYPES } from '../data/ships.js';
+import * as eco from './economy.js';
+import { rank, skillWear } from './crew.js';
+import { legEstimate } from './intel.js';
+import { underWarranty, isElectric, tankOf } from './tech.js';
+import { SEAWORTHY } from './insurance.js';
+import { inspectionThreshold } from './incidents.js';
+
+export const ADVICE = {
+  reachDays: 20,                  // « à portée » : les ports à moins de 20 jours de mer
+  trendDays: 30, trendStep: 0.02, // tendance des prix (fuel, chantiers) sur un mois
+  yardBetter: 0.10,               // « mieux ailleurs » : un chantier au moins 10 % moins cher, détour payé
+  yards: 3,                       // chantiers proposés
+};
+
+const trendOf = (d) => (d > ADVICE.trendStep ? 'up' : d < -ADVICE.trendStep ? 'down' : 'flat');
+// Ports à portée du navire depuis ici, chacun avec son trajet (legEstimate).
+function nearPorts(state, ctx, ship, keep = () => true) {
+  const out = [];
+  for (const p of PORT_IDS) {
+    if (p === ship.port || !keep(p)) continue;
+    const leg = legEstimate(state, ctx, ship, ship.port, p);
+    if (leg && leg.seaDays <= ADVICE.reachDays) out.push({ port: p, leg });
+  }
+  return out;
+}
+
+// ---------- Carburant (mécaniciens experts) ----------
+// { grade 1–5 (5 : très bon plein ici), gap (> 0 : moins cher ici), to (destination comparée, ou null : ports à
+//   portée), full (soutes pleines), trend }. Null sans la spécialité, ou pour un navire électrique (l'électricité suit
+//   le fuel en bien plus calme ; un port sans borne est déjà signalé au départ).
+export function fuelAdvice(state, ctx, ship, dest = null) {
+  if (!rank(ship, 'mecanique') || ship.status !== 'port' || isElectric(ship)) return null;
+  let ref = null, to = null;
+  if (dest && dest !== ship.port) {
+    const leg = legEstimate(state, ctx, ship, ship.port, dest);
+    if (leg) { ref = eco.fuelPriceAt(state, dest, leg.seaDays); to = dest; }
+  }
+  if (ref == null) {
+    const prices = nearPorts(state, ctx, ship).map((n) => eco.fuelPriceAt(state, n.port, n.leg.seaDays)).sort((a, b) => a - b);
+    if (!prices.length) return null;
+    ref = prices[Math.floor(prices.length / 2)];
+  }
+  const gap = eco.fuelGap(state, ship.port, ref);
+  const [s1, s2] = eco.FUEL_STEPS;
+  const grade = gap >= s2 ? 5 : gap >= s1 ? 4 : gap > -s1 ? 3 : gap > -s2 ? 2 : 1;
+  const trend = trendOf(eco.worldFuelAt(state, ADVICE.trendDays) / eco.worldFuelPrice(state) - 1);
+  return { grade, gap, to, full: ship.fuel >= tankOf(ship) - 1, trend };
+}
+
+// ---------- Réparations (spécialistes de l'entretien) ----------
+function yardIndexAt(state, days) {
+  const m = state.market;
+  const acier = Math.exp(Math.log(m.world.acier) * Math.exp(-days / 180));
+  return (0.65 + 0.35 * acier) * (1 + (m.repairLoad - 1) * Math.exp(-days / 60));
+}
+
+// Remise à 100 % (ou au maximum du chantier) au port p en y arrivant dans seaDays jours : usure du trajet et prix
+// des chantiers à l'arrivée ; les jours au chantier comptent (frais fixes), un grand chantier va plus vite.
+function yardQuote(state, ship, p, seaDays, fixedDay) {
+  const cond = Math.max(0, ship.condition - eco.wearPerHour(eco.ageYears(state, ship)) * skillWear(ship) * seaDays * 24);
+  const rc = eco.repairCost(state, { ...ship, condition: cond }, p, 100);
+  if (!rc || rc.points < 1) return null;
+  const cost = rc.cost * yardIndexAt(state, seaDays) / eco.repairIndex(state);
+  return { to: rc.to, points: rc.points, total: cost + fixedDay * rc.hours / 24 };
+}
+
+// Null sans la spécialité ou en bon état (97 % et plus) ; { warranty } sous garantie ; sinon
+// { grade 1–5 (prix du chantier d'ici face au moins cher à portée, détour payé) | null (pas de chantier ici), size,
+//   yards [{ port, size, to, cost, saving | null, detourDays, onWay, safe }], urgent { port, upTo } (réparer ici
+//   d'abord, sinon détention possible à l'arrivée), trend, dest (destination comparée) }.
+export function repairAdvice(state, ctx, ship, dest = null) {
+  if (!rank(ship, 'entretien') || ship.status !== 'port') return null;
+  if (underWarranty(state, ship)) return { warranty: ship.warrantyUntil };
+  if (ship.condition >= 97) return null;
+  const here = ship.port, size = PORTS[here].repair;
+  const age = eco.ageYears(state, ship), wearDay = eco.wearPerHour(age) * skillWear(ship) * 24;
+  const line = Math.max(SEAWORTHY, inspectionThreshold(age));
+  const fixedDay = eco.fixedDayCost(SHIP_TYPES[ship.type], state.companies[ship.owner].flag, 'active', age, ship.crew);
+  const local = size ? yardQuote(state, ship, here, 0, fixedDay) : null;
+  const base = dest && dest !== here ? legEstimate(state, ctx, ship, here, dest) : null;
+  const cands = [];
+  for (const { port: p, leg: a } of nearPorts(state, ctx, ship, (p) => PORTS[p].repair > 0)) {
+    // Avec une destination : le détour (aller au chantier puis à destination, moins le trajet direct) ; sans : le trajet.
+    let detour = a.cost, days = a.days;
+    if (base) {
+      const b = legEstimate(state, ctx, ship, p, dest);
+      if (!b) continue;
+      detour = a.cost + b.cost - base.cost; days = a.days + b.days - base.days;
+    }
+    const q = yardQuote(state, ship, p, a.seaDays, fixedDay);
+    if (!q) continue;
+    const cost = q.total + Math.max(0, detour);
+    cands.push({ port: p, size: PORTS[p].repair, to: q.to, points: q.points, seaDays: a.seaDays, cost, perPoint: cost / q.points,
+      detourDays: Math.max(0, days), onWay: !!base && days < 0.5 });
+  }
+  cands.sort((x, y) => x.perPoint - y.perPoint);
+  const arrives = (cond, seaDays) => cond - wearDay * seaDays >= line;
+  // L'état presse : la prochaine escale (destination choisie, sinon le chantier le moins cher) se ferait sous le
+  // seuil ; le niveau à atteindre ici est celui d'un bouton de réparation (eco.REPAIR_STEPS).
+  let urgent = null;
+  if (local) {
+    const next = base ? { port: dest, seaDays: base.seaDays } : cands[0] || null;
+    if (next && !arrives(ship.condition, next.seaDays)) {
+      const need = Math.ceil(line + wearDay * next.seaDays) + 1;
+      urgent = { port: next.port, upTo: Math.min(local.to, eco.REPAIR_STEPS.find((v) => v >= need) ?? 100) };
+    }
+  }
+  // Où réparer au mieux : les chantiers où l'on arrive au-dessus du seuil (après la remise en état pressante, s'il y en
+  // a une), au moins ADVICE.yardBetter moins chers qu'ici. Sans chantier ici, un chantier risqué reste signalé.
+  const from = urgent ? urgent.upTo : ship.condition;
+  const safe = cands.filter((y) => arrives(from, y.seaDays)).map((y) => ({ ...y, safe: true }));
+  const pool = local ? safe : [...safe, ...cands.filter((y) => !arrives(from, y.seaDays)).map((y) => ({ ...y, safe: false }))];
+  const ref = local ? local.total / local.points : null;
+  const yards = pool
+    .filter((y) => ref == null || y.perPoint < ref * (1 - ADVICE.yardBetter))
+    .slice(0, ADVICE.yards)
+    .map((y) => ({ ...y, saving: ref == null ? null : (ref - y.perPoint) * y.points }));
+  let grade = null;
+  if (local) {
+    const r = cands[0] ? ref / cands[0].perPoint - 1 : -1;
+    grade = r <= 0 ? 5 : r < ADVICE.yardBetter ? 4 : r < 0.25 ? 2 : 1;
+  }
+  const trend = trendOf(yardIndexAt(state, ADVICE.trendDays) / eco.repairIndex(state) - 1);
+  return { grade, size, yards, urgent, trend, dest: base ? dest : null };
+}

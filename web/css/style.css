@@ -1718,3 +1718,5 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .good-tile.active { background: var(--fam); border-color: var(--fam); color: #fff; }
 .good-tile .gi { font-size: 28px; line-height: 32px; height: 32px; } /* dessin de 32 px */
 .good-tile .gn { font-size: 11px; line-height: 1.15; text-align: center; font-weight: 600; }
+/* Conseils d'équipage (mécaniciens, entretien), ui/intel.js. */
+.card.intel.tip { margin: 8px 0; }
