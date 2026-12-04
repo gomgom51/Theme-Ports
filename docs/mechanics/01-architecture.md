@@ -144,7 +144,7 @@ generation) push to `state.queuedNotes`, flushed into the next day's notes by `p
 sanction, patrol, pirates, hijack, seized, darkoffer, paid, aftermath, golden, goldenTaken, aid,
 tender, tenderCommit, tenderDelivered, lot, lotCommit, lotSold, lotBought, threat, scandal, sabotage, bid, takeover, absorbed,
 takeoverRisk, victoryAlert, level, deed, record, recordLost, evil, blacklistWarn, blacklisted,
-ice, iceSoon, icecaught, crew, prospect, banker, bank, bankrupt, standing, trustReport, event, over, info, broker, techshow`.
+ice, iceSoon, icecaught, crew, prospect, banker, bank, bankDraw, bankrupt, lowCash, standing, trustReport, event, over, info, broker, techshow`.
 When an `idle` or `prospect` note stops time, `openWaitingShip` opens that ship's sheet (and centres
 the map on it), unless the player is already giving orders to another waiting ship.
 Fewer interruptions (owner's call, with standing orders): ships on a regular line or under the captain at the helm
@@ -156,7 +156,10 @@ player are counted with `waitsForOrders` (`sim/orders.js`), summed over human co
 `main.js` (plus a ship whose bought cargo waits on its open Appareiller tab, `app.tradeHold`). Owner's rule: with
 auto-pause on, nothing restarts time while that count is above zero. Scenes and windows that open by themselves
 (`popup` / `playScene` → `nextScene`) restart time when the last one closes only if no ship is waiting; otherwise
-`autoResume` restarts it once the last waiting ship gets its orders. Only the player's own ▶ / Space overrides it. **Tab** opens the next waiting ship (Shift+Tab the
+`autoResume` restarts it once the last waiting ship gets its orders. Only the player's own ▶ / Space overrides it.
+Money blows (owner's rule 2026-12-04: fines, seizures, sinking, oil spill, bank notes, cash under 100 k$; `LOSS_KINDS`)
+set `app.moneyHold`: time stays stopped after the scene closes, auto-pause or not, until the player restarts it
+(see [12](12-finance-bank.md)). **Tab** opens the next waiting ship (Shift+Tab the
 previous; not while typing or with a window open), or says none is waiting.
 
 The **important notifications** panel (rule 1) is `ui/alerts.js`: it recomputes from state

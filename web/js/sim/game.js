@@ -9,7 +9,7 @@ import * as act from './actions.js';
 import {
   book, news, emptyBook, bookTotal, companyOf, shipsOf, isIdle, fleetValue, netWorth, interestRate,
   changeTrust, changeVirtue, earnVirtue, TRUST, slowVirtue, VIRTUE_SOURCES, standing, createShip, shipLog, portName, removeShip, contractById, pickShipName, costStat,
-  shipTrack, shipBook, lastTrip, activityOf,
+  shipTrack, shipBook, lastTrip, activityOf, BANK, seizureLimit,
 } from './core.js';
 import { dailyEvents, dailyStorms, moveStorms, weatherAt } from './events.js';
 import { onTimeTrust, closeTrustQuarter } from './trust.js';
@@ -107,7 +107,7 @@ export function newGame(opts, ctx) {
       id: i, name: c.name, captain: c.captain || '', color: c.color || COMPANY_COLORS[i], logo: c.logo || COMPANY_LOGOS[i], human: !!c.human,
       homePort: c.homePort, flag, cash: diff.cash, debt: 0,
       reputation: Math.round(FLAGS[flag].rating * 0.5 + 25), confidence: Math.round(FLAGS[flag].rating * 0.5 + 25), virtue: Math.round(FLAGS[flag].rating * 0.5 + 25),
-      portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, lowCashDays: 0, brokerAlerts: [], futureDone: [],
+      portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, bankNotice: 0, brokerAlerts: [], futureDone: [],
       rel: { d: 0, s: 0 }, secretInfamy: 0, trustQ: { start: Math.round(FLAGS[flag].rating * 0.5 + 25), vStart: Math.round(FLAGS[flag].rating * 0.5 + 25), onTime: 0, late: 0, byClient: {}, vBy: {} },
       month: emptyBook(), lastMonth: emptyBook(), total: emptyBook(), history: [],
       // Certaines compagnies de l'ordinateur sont « audacieuses » : elles prennent des colis discrets (selon leur style).
@@ -218,9 +218,24 @@ export function tick(state, ctx, hours = 1) {
   if (state.over) return [];
   const rng = new Rng(state.rng);
   const notes = [];
-  for (let h = 0; h < hours && !state.over; h++) stepHour(state, ctx, rng, notes);
+  for (let h = 0; h < hours && !state.over; h++) {
+    const before = state.companies.map((c) => c.cash);
+    stepHour(state, ctx, rng, notes);
+    lowCash(state, before, notes);
+  }
   state.rng = rng.s;
   return notes;
+}
+
+// Trésorerie qui passe sous BANK.lowCash pendant que le temps tourne (une amende, une saisie, les frais du jour ; pas un
+// achat du joueur, fait entre deux heures) : le jeu s'arrête (main.js, sans reprise automatique). Revient au-dessus, puis
+// repasse dessous : il s'arrête de nouveau.
+function lowCash(state, before, notes) {
+  state.companies.forEach((c, i) => {
+    if (c.human && !c.bankrupt && before[i] >= BANK.lowCash && c.cash < BANK.lowCash) {
+      notes.push({ kind: 'lowCash', company: c.id, text: `Trésorerie sous ${money(BANK.lowCash)} : le temps s'arrête. Encaissez, empruntez au Bureau ou vendez avant de repartir.` });
+    }
+  });
 }
 
 // Famille d'abord (home.js) : un contrat réservé au navire libre chez lui, vers un port qu'il atteint d'une traite.
@@ -829,16 +844,31 @@ function monthly(state, notes) {
   }
 }
 
-// La banque saisit un navire quand le découvert dépasse ce qu'elle tolère.
+// La banque saisit un navire quand le découvert dépasse ce qu'elle tolère. Joueurs (règles 1 et 2) : elle tire d'abord
+// sur la ligne de crédit libre, puis laisse BANK.noticeDays jours (compte à rebours dans les notifications importantes),
+// et épargne les navires chargés tant qu'il en reste un à vide. Concurrents : saisie immédiate, comme avant.
 function checkBank(state, ctx, company, notes) {
-  const limit = 300000 + 0.1 * fleetValue(state, company.id);
-  // Le banquier prévient dès 300 k$ de découvert, avant toute saisie, et dit où est la limite.
-  if (company.cash < -300000 && company.cash >= -limit && !company.bankerWarned) { // déjà au-delà : la saisie suit, son message suffit
+  const limit = seizureLimit(state, company);
+  // Le banquier prévient dès BANK.warn de découvert, avant toute saisie, et dit où est la limite.
+  if (company.cash < -BANK.warn && company.cash >= -limit && !company.bankerWarned) { // déjà au-delà : son préavis suffit
     company.bankerWarned = true;
-    if (company.human) notes.push({ kind: 'banker', company: company.id, text: `Votre banquier s'impatiente : découvert de ${money(-company.cash)}, à 20 % d'intérêts. Au-delà de ${money(limit)}, la banque saisira et vendra votre navire le moins cher.` });
-  } else if (company.cash > -150000) company.bankerWarned = false;
-  if (company.cash >= -limit) { company.lowCashDays = 0; return; }
-  const ships = shipsOf(state, company.id).sort((a, b) => eco.shipValue(state, a) - eco.shipValue(state, b));
+    if (company.human) notes.push({ kind: 'banker', company: company.id, text: `Votre banquier s'impatiente : découvert de ${money(-company.cash)}, à 20 % d'intérêts. Au-delà de ${money(limit)}, la banque vous laissera ${BANK.noticeDays} jours, puis saisira un navire.` });
+  } else if (company.cash > -BANK.warn / 2) company.bankerWarned = false;
+  if (company.cash >= -limit) { company.bankNotice = 0; return; }
+  if (company.human) {
+    const drawn = act.borrow(state, company.id, Math.ceil(-company.cash / 10000) * 10000).amount || 0;
+    if (drawn) notes.push({ kind: 'bankDraw', company: company.id, text: `Découvert au-delà de ${money(limit)} : la banque a tiré ${money(drawn)} sur votre ligne de crédit pour le couvrir.` });
+    if (company.cash >= -limit) { company.bankNotice = 0; return; }
+    if (!company.bankNotice) {
+      company.bankNotice = state.t + BANK.noticeDays * D;
+      notes.push({ kind: 'banker', company: company.id, text: `Découvert de ${money(-company.cash)}, au-delà des ${money(limit)} que tolère la banque. Elle vous laisse jusqu'au ${formatDate(company.bankNotice)} pour revenir sous la limite : empruntez, vendez une cargaison ou un navire. Sinon, elle saisira un navire.` });
+      return;
+    }
+    if (state.t < company.bankNotice) return;
+  }
+  // Le navire le moins cher ; un joueur garde ses navires chargés tant qu'il en reste un à vide.
+  const loaded = (s) => (company.human && s.cargo ? 1 : 0);
+  const ships = shipsOf(state, company.id).sort((a, b) => (loaded(a) - loaded(b)) || eco.shipValue(state, a) - eco.shipValue(state, b));
   if (ships.length) {
     const s = ships[0];
     const price = eco.shipValue(state, s) * 0.75;
@@ -847,7 +877,7 @@ function checkBank(state, ctx, company, notes) {
     changeTrust(company, -6, 'saisies de la banque');
     onStain(state, company);
     news(state, `La banque de ${company.name} saisit et vend le ${s.name} pour ${money(price)}.`, { company: company.id, kind: 'disaster' });
-    if (company.human) notes.push({ kind: 'bank', company: company.id, text: `Découvert trop important : la banque a saisi et vendu le ${s.name}.` });
+    if (company.human) notes.push({ kind: 'bank', company: company.id, shipId: s.id, text: `Découvert trop important : la banque a saisi et vendu le ${s.name}.` });
     removeShip(state, ctx, s, 'saisi par la banque', price);
   } else if (company.cash < -limit) {
     company.bankrupt = true;
