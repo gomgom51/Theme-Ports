@@ -143,3 +143,12 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   this change: legend wins 10 of 16 on today's game (5 of 16 on the 2026-12-01 base), and seed 15 is a domination by
   buying everyone at 5.2 years in both versions. Not measured: population (victories are cut there, the steps change
   nothing), strategies, fleet.
+- Legend records on today's game (2026-12-04, owner's go for one short test; 16 victory games,
+  `reports/2026-12-04-legend-records-check/`; the three-step build with `HONOURS` put back to main's values: 7
+  families, 15 goods, 20 city tenders, coup 20 M$; a local commit, c225c66). 14 of 16 won, median 10.2 years, 7 before
+  year 10; reputation 5, domination 4, shadow fleet 3, legend 2. With the records lowered on 2026-12-01 (6, 14, 12,
+  15 M$; "etapes" above) the same seeds give legend 8, domination 4, reputation 2, shadow fleet 2. So the lowered
+  records are what makes legend win half the games on v0.025: six games leave legend (three to reputation, one to the
+  shadow fleet, two with no winner in 14 years) and one legend win comes a year later. On the 2026-12-01 base the same
+  lowered records gave legend 5 of 16: releases v0.023 to v0.025 made records easier to reach. Domination is the same
+  four games in both.
