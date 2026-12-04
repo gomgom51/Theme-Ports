@@ -240,6 +240,7 @@ Rivals' `lotCommit` / `lotSold` toasts show only for a lot whose card the viewer
 | `risk.js`, `piracy.js`, `shady.js`, `dark.js` | risk lines shown before decisions (rule 1) and decision dialogs |
 | `payment.js` | collection window (accept / contest, denounce / stay discreet) |
 | `salereceipt.js` | trade report window opened by « Vendre ici » (prices, verdict seal; cash sound on its Sell button), the verdict bars of the recent-voyages list, ☰ → Scènes → « Vente au négoce : bilan / en un clic » (`KEYS.saleReceipt`) ([06](06-trade-tenders-finance.md)) |
+| `parcelpay.js` | cash in hand for a delivered parcel (scrap of paper with no receipt, burnt on « Empocher ») or dark job (envelope in the dark window); cash sound on its button; ☰ → Scènes → « Paie discrète » (`KEYS.parcelPay`) ([11](11-grey-black-trade.md)) |
 | `opps.js` | persistent opportunity cards (tenders, bargain lots, dubious lots, ship auction, aid, prospecting leads) |
 | `newsline.js` | the news line in the top bar (`initNewsLine`, `stepNewsLine` from the main loop): latest news in a slow loop, new ones first, pause on hover, Journal on click, still with animations off |
 | `auction.js` | the auction room opened by the auction card: the ship, its value and resale, bid by bid against outside buyers ([07](07-ships-crew-equipment.md)) |

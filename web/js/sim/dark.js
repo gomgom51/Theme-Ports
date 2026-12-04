@@ -232,7 +232,7 @@ export function darkOnArrival(state, ctx, rng, ship, port, notes, note) {
       if (company.human) {
         const n0 = notes.length;
         note(state, notes, 'paid', ship, `La cargaison noire du ${ship.name} est livrée à ${portName(port)} : ${money(dk.pay)} en liquide. Personne n'a rien vu.`);
-        if (notes.length > n0) Object.assign(notes[n0], { amount: dk.pay, parcel: true, dark: true });
+        if (notes.length > n0) Object.assign(notes[n0], { amount: dk.pay, parcel: true, dark: true, port }); // port : l'enveloppe (ui/parcelpay.js)
       }
       scheduleAftermath(state, rng, company, port, dk.kind, true);
     }

@@ -76,6 +76,13 @@ home are never traced (`papers.home`), half price in the big version (`mafiaPape
     gangs' trust +1 at the origin port if it is a dark port, possible aftermath news (70 % if not "nothing").
   - Late → parcel thrown overboard, no pay.
 - Patrols at sea (see [09](09-sea-risks.md)). Jettison is always possible (clears a tip-off).
+- **Cash in hand, no receipt** (owner's pick 2026-12-03, `ui/parcelpay.js`, display only: the money is booked at
+  delivery as before). A delivered parcel opens, after the "paid" scene, a greasy scrap of paper instead of the
+  contract receipt: « ~~Reçu~~ Pas de reçu », a crossed-out cover story (the contents stay unknown), the agreed sum,
+  a scribbled signature and a thumbprint where the seal would be. One button, « Empocher, brûler le papier »: the
+  cash sound, and the paper burns away. A delivered dark job opens a kraft envelope « pour le capitaine » in the dark
+  Mafia window (wax drop with no crest, « Empocher l'enveloppe »). No infamy, no group name shown. ☰ → Scènes
+  → « Paie discrète : en main propre / message » goes back to the old money message (`KEYS.parcelPay`).
 
 ## Gangs and dark jobs (`dark.js`)
 

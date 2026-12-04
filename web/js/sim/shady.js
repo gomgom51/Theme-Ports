@@ -261,7 +261,7 @@ export function contrabandOnArrival(state, rng, ship, port, onNote) {
     lenderParcel(state, company); // prêteur de l'ombre : quota de colis
     addTrust(company, cb.from); // les gangs d'un port sous embargo commencent à vous faire confiance
     scheduleAftermath(state, rng, company, port, cb.nature); // ce qu'il contenait finira peut-être dans les nouvelles
-    onNote?.('paid', `Le colis caché à bord du ${ship.name} a été remis à ${portName(port)} : ${money(cb.pay)} en liquide.`, { amount: cb.pay, parcel: true });
+    onNote?.('paid', `Le colis caché à bord du ${ship.name} a été remis à ${portName(port)} : ${money(cb.pay)} en liquide.`, { amount: cb.pay, parcel: true, port }); // port : le papier sans reçu (ui/parcelpay.js)
     return { delivered: true };
   }
   return null;
