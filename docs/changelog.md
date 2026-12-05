@@ -3,6 +3,41 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.028 (bundle 28)
+
+### New
+
+- **Stronger crew skills:**
+  - **Beaux parleurs** now cut every bad line at cash-in (late penalty, damage reserves, dispute withholding,
+    renegotiation) by 25 % per rank (was 12 %), and the receipt says how much they saved. At rank 3, prospecting
+    answers at once with better odds, a bad-faith dispute is talked down on the spot (you can still denounce the
+    shipper), and late payments come twice as fast, shown on the contract card before signing.
+  - **Logisticiens** add 2 % capacity per rank on top of 8 % faster loading (the status line shows the hours they save),
+    and cut port dues by 25 % at rank 3.
+  - **Combattants** put up razor wire themselves at rank 2 (the yard no longer sells wire to a ship that has it), and at
+    rank 3 every repelled pirate attack earns an insurers' bonus worth 60 % of the looting it prevented.
+- **Your ships in port become a tag in the port's name:** a pill in your company colour with the ship count and the
+  badge of its most urgent activity (waiting for orders, held, at work, departure planned, laid up). Each rival with
+  ships in that port adds a smaller pill in its colour, at every zoom. Click a tag: one ship opens it, several open the
+  port page on its « Navires à quai » list, yours first.
+- **Set sail card under the picked city:** after scrolling the city list, the « Cap sur … » card and its « Appareiller »
+  button open right under the city you clicked, and follow when you pick another.
+- **Speed slider on the Contracts tab:** every contract's days, costs, profit and late risk follow it, and « Accepter »
+  plans the departure at that speed.
+
+### Fixes
+
+- **Docked ships drawn far from their port.** Symptom: zoomed out, Rotterdam's ships sat off Norway and Singapore's in
+  the South China Sea. Cause: a docked ship was drawn on the nearest stretch of water wide enough for its hull. Guard:
+  docked ships are no longer drawn on the water at all; they are the tag in the port's name, which label placement
+  always keeps.
+- **Accepting a contract ignored the speed you wanted.** Symptom: « Accepter » always planned the departure at service
+  speed, and a loading ship's « Modifier le départ » slider reset to it. Cause: the Contracts tab had no speed of its
+  own. Guard: the tab and Appareiller share one per-ship speed (`speedControl`, `app.form.speed`).
+- **Bargain and dubious lots ignored bigger holds.** Symptom: a ship built with the bigger-holds option could not buy a
+  full hold of a lot. Cause: the purchase cap used the model's base capacity. Guard: lots use `shipDwt` like every
+  other cargo.
+
 ## v0.027 (bundle 27)
 
 ### New
