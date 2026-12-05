@@ -82,7 +82,10 @@ also avoids oil (`VIRTUOUS_OIL_PENALTY`).
   open-opportunity cap is reached (`oppsFull`, [06](06-trade-tenders-finance.md)); an open call takes one of its
   slots for its 3 to 5 weeks.
 - On-time delivery: virtue +6 (`CHARITY.rep`), "Main tendue" deed counter, good press. Late: no virtue.
-- AI: only the virtuous leaning values aid (rep × 300 k$ in its scoring).
+  Per goods type within one call, a company's first delivery gets the full +6, each later one 0.4 times the previous
+  (`aidVirtue`, counted in `state.aidCalls`, see [13](13-reputation.md)); the card, the contract and the delivery note
+  show the value for the next delivery.
+- AI: only the virtuous leaning values aid (its next delivery's virtue × 300 k$ in its scoring).
 
 ## Aftermath news
 

@@ -35,14 +35,14 @@ import { gainXp, aiTrain, skillWear, pointsEarned, XP_STEPS } from './crew.js';
 import { speedMod, autoFuel, selfRepairDaily, genNow, stepOf, sealedTransponder, tankOf, isElectric } from './tech.js';
 import { WARRANTY_DAYS, ELECTRIC, TECH_TRUST, TECH_START } from '../data/tech.js';
 import { iceDaily, isSeasonal, iceOpen, escortFee, forecastText } from './ice.js';
-import { darkOnArrival, darkDaily, maybeDarkOffer, darkPort, charityDelivered } from './dark.js';
+import { darkOnArrival, darkDaily, maybeDarkOffer, darkPort, charityDelivered, aidVirtue } from './dark.js';
 import { honoursDaily, onDelivered, onStain, onEliminated, onAid, onVoyageProfit, onIceTrip } from './honours.js';
 import { levelsDaily, victoryDaily } from './victory.js';
 import { takeoverDaily, aiTakeover } from './takeover.js';
 import { shadowDaily } from './shadow.js';
 import { AI_LEANINGS } from './ai.js';
 import { pickStyle, styleOf } from '../data/aistyles.js';
-import { money, num1 } from './format.js';
+import { money, num1, numMax1 } from './format.js';
 import { SAVE_VERSION } from './migrations.js';
 
 const D = HOURS_PER_DAY;
@@ -73,7 +73,7 @@ export function newGame(opts, ctx) {
     market, ports,
     companies: [], ships: [], contracts: [], used: [], orders: [],
     storms: [], canals: {}, strikes: {}, news: [], over: null, payments: [], receivables: [], trustReport: null,
-    lots: [], dubiousLots: [], auction: null, followUps: [], // lots soldés et louches (trade.js), enchères (auction.js), fins d'histoires (events.js)
+    lots: [], dubiousLots: [], auction: null, followUps: [], aidCalls: [], // lots soldés et louches (trade.js), enchères (auction.js), fins d'histoires (events.js), appels d'aide (dark.js)
   };
   const diff = DIFFICULTIES[state.settings.difficulty];
   // Tempérament de chaque IA : le chemin de victoire qu'elle poursuit (variés dans une même partie).
@@ -647,7 +647,7 @@ function deliverContract(state, ship, rng, notes) {
   // Le paiement passe par l'encaissement (bouton « Encaisser » pour les joueurs).
   const payment = createPayment(state, ship, c, penalty, damage);
   taintShip(state, ship, c.to, c.pay);
-  if (c.charity) note(state, notes, 'charity', ship, penalty > 0 ? `Le ${ship.name} a livré l'aide d'urgence de ${c.charity.name} à ${portName(c.to)}, mais en retard : pas de gain de vertu.` : `Le ${ship.name} a livré l'aide d'urgence de ${c.charity.name} à ${portName(c.to)}. La population vous remercie : vertu +${c.charity.rep}.`);
+  if (c.charity) note(state, notes, 'charity', ship, penalty > 0 ? `Le ${ship.name} a livré l'aide d'urgence de ${c.charity.name} à ${portName(c.to)}, mais en retard : pas de gain de vertu.` : `Le ${ship.name} a livré l'aide d'urgence de ${c.charity.name} à ${portName(c.to)}. La population vous remercie : vertu +${numMax1(aidVirtue(state, company, c))}.`);
   if (company.human) {
     note(state, notes, 'payment', ship, `Le ${ship.name} a livré à ${portName(c.to)}. Paiement à encaisser.`);
     notes[notes.length - 1].paymentId = payment.id;
