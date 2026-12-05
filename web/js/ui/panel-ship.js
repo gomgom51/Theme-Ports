@@ -1284,7 +1284,7 @@ async function abandonFlow(app, ship, c) {
   const line = (icon, main, sub) => h('li', [h('span', icon), h('span', [h('b', main), sub ? h('span.sub', sub) : null])]);
   const answer = dialog({ title: '⚠ Abandonner le contrat ?', cls: 'urgent', body: h('div', [
     h('ul.cost-list', [
-      line('💸', `Dédit : ${money(abandonFee(c))}`, client ? `${pctOf(ABANDON.fee)} du fret, versé à ${client}` : `${pctOf(ABANDON.fee)} du fret`),
+      line('💰', `Dédit : ${money(abandonFee(c))}`, client ? `${pctOf(ABANDON.fee)} du fret, versé à ${client}` : `${pctOf(ABANDON.fee)} du fret`),
       line('🤝', `Confiance −${num(ABANDON.trust)}`, 'un gros faux pas aux yeux de tous vos chargeurs'),
       client ? line('⛔', `${client} refuse vos navires jusqu'au ${date(state.t + ABANDON.grudgeDays * 24, true)}`) : null,
       unload ? line('⚓', `Cargaison rendue à quai : ${duration(ABANDON.unloadHours)} de déchargement`) : null,
