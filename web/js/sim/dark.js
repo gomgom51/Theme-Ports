@@ -288,7 +288,9 @@ function aftermathDaily(state, notes) {
 }
 
 // ---------- Pro bono : aide d'urgence ----------
-export const CHARITY = { rep: 6, payShare: 0.45, expires: 6, cooldown: 90, randomRate: 1 / 70, stormNm: 0.5, stormForce: 11 };
+// days : durée de l'appel d'une catastrophe (3 à 5 semaines, comme les lots soldés ; choix du propriétaire 2026-12-04,
+// 6 jours avant : plus court qu'un trajet d'aide). Le délai de livraison court à partir de la signature (charity.leg).
+export const CHARITY = { rep: 6, payShare: 0.45, days: [21, 35], cooldown: 90, randomRate: 1 / 70, stormNm: 0.5, stormForce: 11 };
 export const CHARITIES = ['Fondation Bouée de Secours', 'Les Amarres Solidaires', 'Escales sans frontières'];
 const AID_GOODS = [['cereales', 3], ['manufactures', 2], ['raffines', 1]];
 // Ports exposés aux catastrophes hors tempêtes, et celles qui leur arrivent vraiment (relief, failles, deltas).
@@ -299,7 +301,7 @@ const DISASTER_PORTS = {
   ho_chi_minh: ['Inondations'], luanda: ['Inondations', 'Glissements de terrain'],
 };
 
-function charityContract(state, ctx, rng, to, charity) {
+function charityContract(state, ctx, rng, to, charity, until) {
   for (let tries = 0; tries < 8; tries++) {
     const good = rng.weighted(AID_GOODS);
     const froms = PORT_IDS.filter((p) => p !== to && PORTS[p].size >= 3 && !PORTS[p].ice && (ctx.distanceInfo(p, to)?.nm ?? 1e9) < 4500);
@@ -312,14 +314,14 @@ function charityContract(state, ctx, rng, to, charity) {
     if (!info) continue;
     const qty = Math.round((T.dwt * rng.range(0.4, 0.8)) / 100) * 100;
     const est = eco.voyageEstimate(state, { typeId, flag: null, from, to, qty, hold: eco.holdFor(typeId, good), nm: info.nm, canals: info.canals, age: 8 });
+    const leg = Math.round((est.days * 1.15 + 3) * D); // délai de livraison, compté depuis la signature
     return {
       id: state.nextId++, from, to, good, qty, hold: eco.holdFor(typeId, good),
       pay: Math.round((est.total * CHARITY.payShare) / 1000) * 1000, urgent: true, minRep: 0, client: null,
       regional: false, big: false, minSpeed: 0, embargo: false, ice: false, golden: false, clientRep: 0,
-      reservedFor: null, reservedUntil: 0, charity: { name: charity, rep: CHARITY.rep, t: state.t },
+      reservedFor: null, reservedUntil: 0, charity: { name: charity, rep: CHARITY.rep, t: state.t, leg },
       fuelAtStart: Math.round(eco.worldFuelPrice(state)), priceAtStart: state.market.world[good],
-      nm: Math.round(info.nm), deadline: Math.round(state.t + (est.days * 1.15 + 3) * D),
-      expires: Math.round(state.t + CHARITY.expires * D), takenBy: null,
+      nm: Math.round(info.nm), deadline: state.t + leg, expires: until, takenBy: null,
     };
   }
   return null;
@@ -330,13 +332,13 @@ export function disaster(state, ctx, rng, port, cause) {
   if (oppsFull(state)) return; // déjà assez d'opportunités ouvertes dans le monde (trade.js)
   state.disasters[port] = state.t;
   const charity = rng.pick(CHARITIES);
+  const until = Math.round(state.t + rng.int(CHARITY.days[0], CHARITY.days[1]) * D); // un seul appel : même échéance pour tous
   let n = 0;
-  for (let i = 0; i < rng.int(2, 3); i++) { const c = charityContract(state, ctx, rng, port, charity); if (c) { state.contracts.push(c); n++; } }
+  for (let i = 0; i < rng.int(2, 3); i++) { const c = charityContract(state, ctx, rng, port, charity, until); if (c) { state.contracts.push(c); n++; } }
   if (!n) return;
   // L'aide part d'autres ports que le port sinistré : on dit lesquels, et jusqu'à quand.
   const aid = state.contracts.filter((c) => c.charity?.t === state.t && c.to === port);
   const froms = [...new Set(aid.map((c) => c.from))];
-  const until = Math.max(...aid.map((c) => c.expires));
   news(state, `${cause} à ${portName(port)} : ${charity} cherche des navires pour l'aide d'urgence, au départ de ${froms.map(portName).join(', ')}, jusqu'au ${formatDate(until, true)} (contrats à prix coûtant, partiels).`, { kind: 'event' });
   for (const co of state.companies) {
     if (co.human && !co.bankrupt) (state.queuedNotes ??= []).push({ kind: 'aid', company: co.id, port, froms, until, text: `${cause} à ${portName(port)} : ${charity} cherche des navires au départ de ${froms.map(portName).join(', ')}, jusqu'au ${formatDate(until, true)}.` });
@@ -345,6 +347,8 @@ export function disaster(state, ctx, rng, port, cause) {
 // Une fois par jour : conséquences dans les nouvelles, catastrophes et contrats d'aide.
 export function darkDaily(state, ctx, rng, notes) {
   aftermathDaily(state, notes);
+  // Appel d'aide encore ouvert : son délai suit la date du jour (signé aujourd'hui, livré avant…), fixé à la signature.
+  for (const c of state.contracts) if (c.charity?.leg && c.takenBy === null) c.deadline = state.t + c.charity.leg;
   for (const s of state.storms || []) {
     if (!/^(Ouragan|Typhon|Cyclone)/.test(s.name) || s.force < CHARITY.stormForce) continue;
     for (const p of PORT_IDS) {

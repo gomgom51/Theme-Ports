@@ -2444,6 +2444,7 @@ export default {
   "🤝 Confiance et 💚 vertu si elle arrive à l'heure (marchandise ni fossile ni polluante).": "🤝 Trust and 💚 virtue if it arrives on time (cargo neither fossil nor polluting).",
   "🤝 Confiance si elle arrive à l'heure.": "🤝 Trust if it arrives on time.",
   "cherche des navires. Payée à prix coûtant partiel ; vertu +{0} si elle arrive à l'heure.": "is looking for ships. Paid at partial cost; virtue +{0} if it arrives on time.",
+  "Le délai de livraison court à partir de la signature.": "The delivery deadline starts when you sign.",
   "🤝 Confiance et 💚 vertu à chaque livraison (marchandise ni fossile ni polluante).": "🤝 Trust and 💚 virtue with every delivery (cargo neither fossil nor polluting).",
   "🤝 Confiance à chaque livraison.": "🤝 Trust with every delivery.",
   "exige une confiance de {0}": "requires a trust of {0}",

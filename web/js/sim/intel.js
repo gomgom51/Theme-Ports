@@ -83,7 +83,8 @@ export function contractOffers(state, ctx, ship) {
     if ((c.expires ?? Infinity) < arrive) continue;
     if (checkContract(state, ctx, { ...ship, port: c.from, cargo: null, dark: null }, c)) continue;
     const leg = legEstimate(state, ctx, ship, c.from, c.to, { qty: c.qty, hold });
-    if (!leg || arrive + leg.days * D > c.deadline) continue;
+    const due = c.charity?.leg ? arrive + c.charity.leg : c.deadline; // aide d'urgence : le délai court à partir de la signature
+    if (!leg || arrive + leg.days * D > due) continue;
     const days = at.wait + rep.days + leg.days;
     const profit = c.pay * imageFactor(company, c.client) * winterPayK(company, c) - rep.cost - leg.cost;
     out.push({ kind: 'contract', contract: c, port: c.from, to: c.to, good: c.good, toPort: at.wait + rep.days, days, profit, perDay: profit / Math.max(1, days) });
