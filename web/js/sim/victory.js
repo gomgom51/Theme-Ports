@@ -26,6 +26,7 @@ export const VICTORY = {
   repHoldFloor: 95,     // …sans retomber sous 95 (sinon le compte à rebours repart de zéro)
   repDeeds: 5,
   legendRecords: 5,
+  legendHoldDays: 180,  // …tenus six mois (proposition 2026-12-06) : la fenêtre où les concurrents peuvent en voler un
   shadowYears: 7, shadowShips: 16,
   domLead: 1,           // « numéro un » : valoir plus que domLead × les concurrents en course réunis…
   domHoldDays: 730,     // …et le rester deux ans (le compte à rebours repart de zéro dès que l'avance est perdue)
@@ -36,7 +37,7 @@ export const VICTORY_KINDS = ['domination', 'reputation', 'legend', 'shadow'];
 export const VICTORY_INFO = {
   domination: { name: 'Seul maître à bord', icon: '🚩', get text() { return `Racheter ou ruiner un concurrent, peser plus lourd que tous les autres réunis, et le rester ${Math.round(VICTORY.domHoldDays / 365 * 12)} mois. Ceux de la liste noire ne comptent pas.`; } },
   reputation: { name: 'La plus respectée', icon: '🌟', get text() { return `Atteindre une réputation parfaite (100) avec au moins cinq hauts faits et le niveau 4, puis la tenir ${Math.round(VICTORY.repHoldDays / 30)} mois sans retomber sous ${VICTORY.repHoldFloor}.`; } },
-  legend: { name: 'Compagnie légendaire', icon: '🏆', text: 'Détenir en même temps cinq des huit records.' },
+  legend: { name: 'Compagnie légendaire', icon: '🏆', get text() { return `Détenir en même temps cinq des huit records, et les garder ${Math.round(VICTORY.legendHoldDays / 30)} mois.`; } },
   shadow: { name: 'La flotte fantôme', icon: '🗡', get text() { return `${VICTORY.shadowYears} ans sur la liste noire internationale avec au moins ${VICTORY.shadowShips} navires, et une affaire noire menée à bien dans chaque pays sous embargo.`; } },
 };
 
@@ -122,7 +123,11 @@ export function victoryProgress(state, company, kind) {
     ];
   } else if (kind === 'legend') {
     const n = recordsHeld(state, company.id).length;
-    parts = [part('Records détenus', n / VICTORY.legendRecords, `${n} / ${VICTORY.legendRecords} (sur ${RECORD_IDS.length})`)];
+    const hold = company.legendHold ? (state.t - company.legendHold.since) / D : 0;
+    parts = [
+      part('Records détenus', n / VICTORY.legendRecords, `${n} / ${VICTORY.legendRecords} (sur ${RECORD_IDS.length})`),
+      part('Tenue', hold / VICTORY.legendHoldDays, company.legendHold ? `${Math.floor(hold)} / ${VICTORY.legendHoldDays} jours avec ${VICTORY.legendRecords} records` : `pas encore (${VICTORY.legendRecords} records)`),
+    ];
   } else {
     const H = hon(company);
     const years = company.blacklisted ? (state.t - company.blacklisted.t) / YEAR : 0;
@@ -187,6 +192,33 @@ export function victoryDaily(state, notes) {
         for (const h of humans) notes.push({ kind: 'victoryAlert', company: h.id, about: c.id, victory: 'domination', step: 0, text: h.id === c.id
           ? `Vous pesez plus lourd que tous vos concurrents réunis : gardez cette avance ${months} mois et la victoire « ${VICTORY_INFO.domination.name} » est à vous. Le compte repart de zéro si vous la perdez.`
           : `${c.name} pèse plus lourd que tous ses concurrents réunis : s'il garde cette avance ${months} mois, il remporte la victoire « ${VICTORY_INFO.domination.name} ». Pour l'arrêter : que ses concurrents réunis repassent devant lui (grandir, ou le freiner).` });
+      }
+    }
+  }
+  // Compte à rebours de la légende : il démarre avec cinq records (tout le monde est prévenu, règle n° 1) et repart
+  // de zéro dès qu'un record est perdu. Les concurrents ont ces six mois pour en voler un.
+  if (victoryOn(state, 'legend')) for (const c of activeCompanies(state)) {
+    const on = recordsHeld(state, c.id).length >= VICTORY.legendRecords;
+    const humans = state.companies.filter((x) => x.human && !x.bankrupt);
+    const months = Math.round(VICTORY.legendHoldDays / 30);
+    if (c.legendHold && !on) {
+      if (c.legendHold.told) {
+        news(state, `${c.name} perd un record : son compte à rebours de « ${VICTORY_INFO.legend.name} » repart de zéro.`, { company: c.id, kind: 'event' });
+        for (const h of humans) notes.push({ kind: 'victoryAlert', company: h.id, about: c.id, victory: 'legend', step: 0, lost: true, text: h.id === c.id
+          ? `Vous n'avez plus ${VICTORY.legendRecords} records : le compte à rebours de « ${VICTORY_INFO.legend.name} » repart de zéro.`
+          : `${c.name} perd un record : son compte à rebours de « ${VICTORY_INFO.legend.name} » repart de zéro.` });
+      }
+      c.legendHold = null;
+      if (c.victoryMarks) c.victoryMarks.legend = 0; // les alertes à 75 % et 90 % préviendront de nouveau
+    } else if (!c.legendHold && on) {
+      const told = c.legendTold == null || state.t - c.legendTold > VICTORY.domRetell * D;
+      c.legendHold = { since: state.t, told };
+      if (told) {
+        c.legendTold = state.t;
+        news(state, `${c.name} détient ${VICTORY.legendRecords} records : « ${VICTORY_INFO.legend.name} » dans ${months} mois s'il les garde.`, { company: c.id, kind: 'event' });
+        for (const h of humans) notes.push({ kind: 'victoryAlert', company: h.id, about: c.id, victory: 'legend', step: 0, text: h.id === c.id
+          ? `Vous détenez ${VICTORY.legendRecords} records : gardez-les ${months} mois et la victoire « ${VICTORY_INFO.legend.name} » est à vous. Le compte repart de zéro si vous en perdez un.`
+          : `${c.name} détient ${VICTORY.legendRecords} records : s'il les garde ${months} mois, il remporte la victoire « ${VICTORY_INFO.legend.name} ». Pour l'arrêter : lui prendre un record (un record tenu sur le papier se reprend par un coup honnête).` });
       }
     }
   }

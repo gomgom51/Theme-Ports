@@ -19,7 +19,7 @@ import { skillHandling, skillWear, rank, MAX_RANK, fuelDealOpen, fuelDealOn } fr
 import { speedMod, genNow, genPriceK, optsShare, optsDays, iceOptPrice, shipDwt, shipDraft, isElectric, tankOf, rangeDays, optionOpen } from './tech.js';
 import { BUILD_OPTIONS } from '../data/tech.js';
 import { isSeasonal, iceOpen, iceRisk, escortFee, iceClass, forecastText } from './ice.js';
-import { onTradeSale, onDirty, onVoyageProfit } from './honours.js';
+import { onTradeSale, onDirty, onVoyageProfit, onTripPaid } from './honours.js';
 import { surveyOpen, surveyLate, surveyQuote, fakeQuote, refitDue, nextSurveyDue } from './survey.js';
 import { payCut } from './plots.js';
 import { SHADY_PORTS } from '../data/sanctions.js';
@@ -278,6 +278,7 @@ function launch(state, ctx, ship, plan) {
     kind: ship.dark ? 'noir' : ctr ? (ctr.charity ? 'aide' : 'contrat') : ship.cargo ? 'negoce' : 'lest',
     good: ship.dark ? null : ship.cargo?.good || null, rev: null,
     cost: Math.round(p.fuelCost + p.fees + (p.escortOut || 0)), // frais du voyage (record « Le coup de l'année »)
+    fill: ship.cargo ? Math.round((ship.cargo.qty / Math.max(1, shipDwt(ship))) * 100) / 100 : 0, // cale remplie (part solide des records)
   });
   if (st.trips.length > TRIPS_KEPT) st.trips.shift();
   st.n++;
@@ -584,6 +585,7 @@ export function sellCargo(state, ctx, shipId, checked = false) {
     tr.rev = Math.round(q.net - (ship.cargo.cost || 0)); // marge du négoce
     if (verdict?.step) tr.verdict = verdict.step;
     if (!isEmbargoed(ship.port) && !isEmbargoed(ship.cargo.boughtAt)) onVoyageProfit(company, tr.rev - (tr.cost || 0));
+    onTripPaid(company, tr); // part solide des records
   }
   taintShip(state, ship, ship.port, q.net);
   if (!q.buyBack) onTradeSale(state, company, { qty: ship.cargo.qty, good: ship.cargo.good, value: q.net });

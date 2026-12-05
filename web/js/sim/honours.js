@@ -5,6 +5,10 @@
 //  Records (8 trophées) : un seul détenteur à la fois. Le premier qui atteint le seuil le prend ;
 //    les records chiffrés se battent ensuite (il faut faire mieux que le détenteur), les autres
 //    restent au premier. Ils trônent sur l'étagère du bureau.
+//    Records « sur le papier » (idée du propriétaire, 2026-12-06) : chaque record a aussi sa part solide (voyages
+//    chargés au moins à moitié et payants, navires gardés trois mois). Le papier suffit pour prendre un record,
+//    mais un concurrent le vole par un coup honnête : une part solide plus grande que celle du détenteur, dès
+//    la moitié du seuil. Les records « complets » aussi : ils ne restent au premier que face au papier.
 //  Méfaits (6 preuves sinistres) : les records de l'ombre, mêmes règles, exposés sur le bureau.
 // Les compteurs sont tenus ici (crochets appelés par la simulation) et vérifiés chaque jour.
 import { PORT_IDS, PORTS } from '../data/ports.js';
@@ -25,6 +29,7 @@ export const FAMILIES = [...new Set(Object.values(SHIP_TYPES).map((T) => T.holds
 export const LEGAL_GOODS = MARKET_GOODS; // sans les marchandises d'avenir (contrats des navires récents)
 export const DARK_COUNTRIES = Object.keys(EMBARGOED);
 const ICE_PORTS = PORT_IDS.filter((p) => PORTS[p].ice); // ports saisonniers (Le brise-glace)
+const ICE_SET = new Set(ICE_PORTS);
 
 // Réglages (équilibrage : une victoire difficile mais atteignable vers dix ans).
 export const HONOURS = {
@@ -38,6 +43,11 @@ export const HONOURS = {
   // entre IA : 7 gagnées, médiane 9,7 ans, légende 5, réputation 2).
   cities: 20, cityShare: 0.25, coup: 20e6, ice: 30,
   dark: 30, parcels: 60, embargo: 300e6, hostile: 25, eliminated: 2,
+  // Part solide des records (proposition 2026-12-06, à confirmer par le propriétaire) : un voyage compte pour de vrai
+  // s'il est chargé à solidFill de la cale au moins et payant (recette au-dessus des frais du voyage) ; un navire
+  // compte pour de vrai après solidDays jours dans la flotte ; un coup honnête vole un record sur le papier dès que sa
+  // part solide dépasse celle du détenteur et atteint stealShare du seuil.
+  solidFill: 0.5, solidDays: 90, stealShare: 0.5,
 };
 
 // Compteurs de la compagnie (créés à la demande, anciennes sauvegardes comprises).
@@ -47,9 +57,14 @@ export function hon(company) {
     lastPolluting: 0, seasDeliveries: 0, cleanSince: 0, cleanDeliveries: 0, lastDirty: 0,
     darkDone: 0, darkFrom: {}, parcels: 0, embargoValue: 0, hostile: 0, eliminated: 0,
     cities: 0, bestTrip: 0, iceTrips: 0, // appels d'offres remportés, meilleur bénéfice d'un voyage, voyages chargés des glaces
-    best: { fleet: 0, streak: 0, crew: 0 }, deeds: {},
+    best: { fleet: 0, streak: 0, crew: 0, solidFleet: 0 }, deeds: {},
+    solid: { ice: 0, goods: {}, ports: {} }, // part solide (voyages chargés à moitié et payants)
   });
 }
+// Part solide (anciennes sauvegardes comprises : elle part de zéro).
+const solidOf = (company) => (hon(company).solid ??= { ice: 0, goods: {}, ports: {} });
+// Navires gardés assez longtemps pour compter pour de vrai (L'Armada, La flotte complète).
+const keptShips = (state, company) => shipsOf(state, company.id).filter((sh) => state.t - (sh.boughtT ?? -Infinity) >= HONOURS.solidDays * D);
 export const deedCount = (company) => Object.keys(company.hon?.deeds || {}).length;
 
 // ---------- Crochets (appelés par la simulation) ----------
@@ -85,6 +100,16 @@ export function onTenderWon(company) { hon(company).cities++; }
 export function onVoyageProfit(company, profit) { const H = hon(company); H.bestTrip = Math.max(H.bestTrip, Math.round(profit)); }
 // Le brise-glace : un voyage chargé vers ou depuis un port des glaces, arrivé à bon port.
 export function onIceTrip(company) { hon(company).iceTrips++; }
+// Un voyage dont la recette vient d'être inscrite (livraison ou vente à destination) : s'il est chargé au moins à
+// moitié et payant, il compte pour la part solide des records (marchandise, ports de départ et d'arrivée, glaces).
+export function onTripPaid(company, tr) {
+  if (!tr || tr.rev == null || !['contrat', 'negoce', 'aide'].includes(tr.kind)) return;
+  if ((tr.fill ?? 0) < HONOURS.solidFill || tr.rev - (tr.cost || 0) <= 0) return;
+  const S = solidOf(company);
+  if (tr.good) S.goods[tr.good] = true;
+  S.ports[tr.from] = true; S.ports[tr.to] = true;
+  if (ICE_SET.has(tr.from) || ICE_SET.has(tr.to)) S.ice++;
+}
 export function onDenounce(company) { hon(company).denounced++; }
 export function onRepelled(company) { hon(company).repelled++; }
 export function onSpill(state, company) { onStain(state, company); hon(company).lastSpill = state.t; }
@@ -165,14 +190,14 @@ export const DEED_IDS = Object.keys(DEEDS);
 // value : meilleure valeur de la compagnie ; binary : premier arrivé, pour toujours ;
 // missing : ce qui manque encore à la compagnie (liste affichée, pour ne pas avoir à s'en souvenir).
 export const RECORDS = {
-  armada: { name: 'L\'Armada', text: 'La plus grande flotte jamais réunie', unit: 'navires', min: () => HONOURS.armada, value: (s, c) => hon(c).best.fleet, fmt: (v) => `${v} navires` },
+  armada: { name: 'L\'Armada', text: 'La plus grande flotte jamais réunie', unit: 'navires', min: () => HONOURS.armada, value: (s, c) => hon(c).best.fleet, solid: (s, c) => hon(c).best.solidFleet || 0, fmt: (v) => `${v} navires` },
   villes: { name: 'L\'ami des villes', get text() { return `Le plus d'appels d'offres remportés : chacun revient à la compagnie qui y a livré le plus, au moins ${pctOf(HONOURS.cityShare)} de la quantité demandée`; }, min: () => HONOURS.cities, value: (s, c) => hon(c).cities, fmt: (v) => `${v} appels d'offres` },
   coup: { name: 'Le coup de l\'année', text: 'Le plus gros bénéfice sur un seul voyage : fret ou marge du négoce, moins carburant, ports, canaux et brise-glace (ni affaire noire, ni aide d\'urgence, ni pays sous embargo)', min: () => HONOURS.coup, value: (s, c) => hon(c).bestTrip, fmt: money },
   ponctuel: { name: 'Réglé comme une horloge', text: 'La plus longue série de livraisons à l\'heure', min: () => HONOURS.streak, value: (s, c) => hon(c).best.streak, fmt: (v) => `${num(v)} livraisons` },
-  glace: { name: 'Le brise-glace', get text() { return `Le plus de voyages chargés vers ou depuis un port des glaces (${ICE_PORTS.map((p) => PORTS[p].name).join(', ')})`; }, min: () => HONOURS.ice, value: (s, c) => hon(c).iceTrips, fmt: (v) => `${v} voyages` },
-  produits: { missing: (s, c) => LEGAL_GOODS.filter((g) => !hon(c).goods[g]).map((g) => GOODS[g].name),  name: 'Tout ce qui flotte', get text() { return `Avoir transporté ${HONOURS.goods} des ${LEGAL_GOODS.length} marchandises légales`; }, binary: true, min: () => HONOURS.goods, value: (s, c) => LEGAL_GOODS.filter((g) => hon(c).goods[g]).length, fmt: (v) => `${v} / ${LEGAL_GOODS.length} marchandises` },
-  ports: { missing: (s, c) => PORT_IDS.filter((p) => !(c.portsServed || []).includes(p)).map((p) => PORTS[p].name).sort((a, b) => a.localeCompare(b, 'fr')),  name: 'Toutes les escales', text: 'Avoir desservi tous les ports du monde', binary: true, min: () => PORT_IDS.length, value: (s, c) => (c.portsServed || []).length, fmt: (v) => `${v} / ${PORT_IDS.length} ports` },
-  familles: { missing: (s, c) => { const have = new Set(shipsOf(s, c.id).map((sh) => SHIP_TYPES[sh.type].holds[0])); return FAMILIES.filter((f) => !have.has(f)).map((f) => HOLDS[f] || f); },  name: 'La flotte complète', get text() { return `${HONOURS.families} familles de navires sur les ${FAMILIES.length} en même temps`; }, binary: true, min: () => HONOURS.families, value: (s, c) => new Set(shipsOf(s, c.id).map((sh) => SHIP_TYPES[sh.type].holds[0])).size, fmt: (v) => `${v} / ${FAMILIES.length} familles` },
+  glace: { name: 'Le brise-glace', get text() { return `Le plus de voyages chargés vers ou depuis un port des glaces (${ICE_PORTS.map((p) => PORTS[p].name).join(', ')})`; }, min: () => HONOURS.ice, value: (s, c) => hon(c).iceTrips, solid: (s, c) => solidOf(c).ice, fmt: (v) => `${v} voyages` },
+  produits: { missing: (s, c) => LEGAL_GOODS.filter((g) => !hon(c).goods[g]).map((g) => GOODS[g].name),  name: 'Tout ce qui flotte', get text() { return `Avoir transporté ${HONOURS.goods} des ${LEGAL_GOODS.length} marchandises légales`; }, binary: true, min: () => HONOURS.goods, value: (s, c) => LEGAL_GOODS.filter((g) => hon(c).goods[g]).length, solid: (s, c) => LEGAL_GOODS.filter((g) => solidOf(c).goods[g]).length, fmt: (v) => `${v} / ${LEGAL_GOODS.length} marchandises` },
+  ports: { missing: (s, c) => PORT_IDS.filter((p) => !(c.portsServed || []).includes(p)).map((p) => PORTS[p].name).sort((a, b) => a.localeCompare(b, 'fr')),  name: 'Toutes les escales', text: 'Avoir desservi tous les ports du monde', binary: true, min: () => PORT_IDS.length, value: (s, c) => (c.portsServed || []).length, solid: (s, c) => PORT_IDS.filter((p) => solidOf(c).ports[p]).length, fmt: (v) => `${v} / ${PORT_IDS.length} ports` },
+  familles: { missing: (s, c) => { const have = new Set(shipsOf(s, c.id).map((sh) => SHIP_TYPES[sh.type].holds[0])); return FAMILIES.filter((f) => !have.has(f)).map((f) => HOLDS[f] || f); },  name: 'La flotte complète', get text() { return `${HONOURS.families} familles de navires sur les ${FAMILIES.length} en même temps`; }, binary: true, min: () => HONOURS.families, value: (s, c) => new Set(shipsOf(s, c.id).map((sh) => SHIP_TYPES[sh.type].holds[0])).size, solid: (s, c) => new Set(keptShips(s, c).map((sh) => SHIP_TYPES[sh.type].holds[0])).size, fmt: (v) => `${v} / ${FAMILIES.length} familles` },
 };
 export const EVIL = {
   couteau: { name: 'Le couteau dans le bureau', text: 'Le plus d\'affaires noires menées à bien', min: () => HONOURS.dark, value: (s, c) => hon(c).darkDone, fmt: (v) => `${v} affaires` },
@@ -195,6 +220,7 @@ function refreshBest(state, company) {
   const H = hon(company);
   const ships = shipsOf(state, company.id);
   H.best.fleet = Math.max(H.best.fleet, ships.length);
+  H.best.solidFleet = Math.max(H.best.solidFleet || 0, keptShips(state, company).length); // navires gardés trois mois
   H.best.crew = Math.max(H.best.crew, ships.reduce((n, sh) => n + pointsEarned(sh), 0)); // (générique de fin)
 }
 function say(state, notes, company, kind, text, extra = {}) {
@@ -212,30 +238,60 @@ function checkDeeds(state, company, notes) {
     say(state, notes, company, 'deed', n <= 5 ? `Haut fait : « ${DEEDS[id].name} ». Le plafond de votre confiance et de votre vertu monte à ${95 + n}.` : `Haut fait : « ${DEEDS[id].name} ».`, { deed: id });
   }
 }
+// Part solide d'un record pour une compagnie (le record entier quand il n'a pas de part « papier »).
+const solidValue = (state, R, c) => (R.solid ? R.solid(state, c) : R.value(state, c));
+// Un record tenu « sur le papier » : sa part solide reste sous la valeur affichée (bornée au seuil).
+const paperHeld = (value, solid, min) => solid < Math.min(value, min);
 function checkRecords(state, notes, kind) {
   const defs = kind === 'evil' ? EVIL : RECORDS, b = book(state, kind);
   const active = state.companies.filter((c) => !c.bankrupt);
+  const solidOn = kind !== 'evil'; // les méfaits n'ont pas de part « papier »
   for (const [id, R] of Object.entries(defs)) {
     const cur = b[id];
-    if (cur && R.binary) continue; // premier arrivé, pour toujours
     const min = R.min();
+    const sv = (c) => (solidOn ? solidValue(state, R, c) : R.value(state, c));
     let best = null;
-    for (const c of active) {
-      const v = R.value(state, c);
-      if (v < min) continue;
-      if (cur && c.id !== cur.holder && v <= cur.value) continue;
-      if (!best || v > best.v) best = { c, v };
+    if (!cur) { // record libre : le premier qui atteint le seuil le prend (papier compris)
+      for (const c of active) {
+        const v = R.value(state, c);
+        if (v < min) continue;
+        const s = sv(c);
+        if (!best || v > best.v || (v === best.v && s > best.s)) best = { c, v, s };
+      }
+    } else {
+      const h = state.companies[cur.holder], alive = h && !h.bankrupt;
+      const hs = alive ? sv(h) : (cur.solid ?? cur.value);
+      const floor = Math.ceil(min * HONOURS.stealShare);
+      for (const c of active) {
+        if (c.id === cur.holder) continue;
+        const v = R.value(state, c), s = sv(c);
+        // Coup honnête : une part solide plus grande que celle du détenteur, dès la moitié du seuil.
+        const honest = solidOn && s >= floor && s > hs;
+        // Record chiffré battu comme avant (le papier ne bat pas une part solide plus grande).
+        const better = !R.binary && v >= min && v > cur.value && s >= hs;
+        if (!honest && !better) continue;
+        const k = honest ? [1, s, v] : [0, v, s];
+        if (!best || k[0] > best.k[0] || (k[0] === best.k[0] && (k[1] > best.k[1] || (k[1] === best.k[1] && k[2] > best.k[2])))) best = { c, v, s, k, paper: honest && paperHeld(cur.value, hs, min) };
+      }
+      if (!best) { // le détenteur garde son record : valeur et part solide à jour
+        if (alive) { if (!R.binary) cur.value = Math.max(cur.value, R.value(state, h)); if (solidOn) cur.solid = hs; }
+        continue;
+      }
     }
-    if (!best) continue;
-    if (cur && cur.holder === best.c.id) { cur.value = best.v; continue; }
     const prev = cur ? state.companies[cur.holder] : null;
-    b[id] = { holder: best.c.id, value: best.v, t: state.t };
+    b[id] = solidOn ? { holder: best.c.id, value: best.v, solid: best.s, t: state.t } : { holder: best.c.id, value: best.v, t: state.t };
     const evil = kind === 'evil';
     news(state, prev
-      ? (evil ? `${best.c.name} ravit le méfait « ${R.name} » à ${prev.name} : ${R.fmt(best.v)}.` : `${best.c.name} bat le record « ${R.name} » de ${prev.name} : ${R.fmt(best.v)}.`)
+      ? (evil ? `${best.c.name} ravit le méfait « ${R.name} » à ${prev.name} : ${R.fmt(best.v)}.`
+        : best.paper ? `${best.c.name} reprend pour de vrai le record « ${R.name} » à ${prev.name}, qui le tenait sur le papier : ${R.fmt(best.v)}.`
+          : `${best.c.name} bat le record « ${R.name} » de ${prev.name} : ${R.fmt(best.v)}.`)
       : (evil ? `${best.c.name} signe le méfait « ${R.name} » : ${R.fmt(best.v)}.` : `${best.c.name} établit le record « ${R.name} » : ${R.fmt(best.v)}.`), { company: best.c.id, kind: 'event' });
-    say(state, notes, best.c, evil ? 'evil' : 'record', evil ? `Méfait « ${R.name} » : ${R.fmt(best.v)}.` : `Record « ${R.name} » : ${R.fmt(best.v)}.`, { record: id, from: prev?.id ?? null });
-    if (prev && prev.human && !prev.bankrupt) say(state, notes, prev, 'recordLost', evil ? `${best.c.name} vous ravit le méfait « ${R.name} » (${R.fmt(best.v)}).` : `${best.c.name} vous prend le record « ${R.name} » (${R.fmt(best.v)}).`, { record: id, evil });
+    say(state, notes, best.c, evil ? 'evil' : 'record', evil ? `Méfait « ${R.name} » : ${R.fmt(best.v)}.`
+      : best.paper ? `Record « ${R.name} » repris pour de vrai à ${prev.name}, qui le tenait sur le papier : ${R.fmt(best.v)}.`
+        : `Record « ${R.name} » : ${R.fmt(best.v)}.`, { record: id, from: prev?.id ?? null });
+    if (prev && prev.human && !prev.bankrupt) say(state, notes, prev, 'recordLost', evil ? `${best.c.name} vous ravit le méfait « ${R.name} » (${R.fmt(best.v)}).`
+      : best.paper ? `${best.c.name} vous reprend le record « ${R.name} » par un coup honnête : vous le teniez sur le papier. Pour le reprendre, faites mieux pour de vrai.`
+        : `${best.c.name} vous prend le record « ${R.name} » (${R.fmt(best.v)}).`, { record: id, evil });
   }
 }
 // Conduite propre : sans geste gris ou noir (embargo, colis discret, affaire noire, coup bas) ni marée
