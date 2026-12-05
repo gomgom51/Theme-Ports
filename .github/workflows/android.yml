@@ -29,10 +29,13 @@ jobs:
       - name: Renommer l'APK
         run: cp android/app/build/outputs/apk/release/app-release.apk PortDAttache.apk
 
+      # Copie de secours de courte durée : la release ci-dessous garde déjà le fichier
+      # (ménage du 2026-12-05 : 195 copies, environ 12 Go).
       - uses: actions/upload-artifact@v4
         with:
           name: PortDAttache-apk
           path: PortDAttache.apk
+          retention-days: 7
 
       # Une « release » GitHub permet de télécharger l'APK directement depuis le téléphone :
       # https://github.com/<propriétaire>/<dépôt>/releases/latest/download/PortDAttache.apk
