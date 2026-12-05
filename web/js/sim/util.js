@@ -46,7 +46,7 @@ export function formatDate(t, short = false) {
   const d = dateOf(t);
   return `${d.getUTCDate()} ${(short ? MONTHS_SHORT : MONTHS)[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }
-// Jour et mois court, sans l'année (« 28 août ») : le fil des nouvelles de la barre du haut.
+// Jour et mois court, sans l'année (« 28 août ») : les dates du journal (ui/newspaper.js).
 export function formatDay(t) {
   const d = dateOf(t);
   return `${d.getUTCDate()} ${MONTHS_SHORT[d.getUTCMonth()]}`;

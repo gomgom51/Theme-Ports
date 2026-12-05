@@ -27,7 +27,7 @@ import { SHIP_TYPES } from './data/ships.js';
 import { etaOf } from './ui/panel-ship.js';
 import { openPayment } from './ui/payment.js';
 import { markGameFinished } from './ui/profile.js';
-import { unreadCounts, markSeen } from './ui/alerts.js';
+import { unreadCounts, markSeen, seenOf } from './ui/alerts.js';
 import { openCase } from './ui/shady.js';
 import { showBattle, openRansom, showPatrol } from './ui/piracy.js';
 import { officeTier, OFFICE_TIERS, musicStep, reachedTier, shownTier, MUSIC_LOW } from './data/offices.js';
@@ -35,7 +35,8 @@ import { officeShot, honourSpot } from './ui/officescene.js';
 import { initI18n, getLang, registerGameNames } from './i18n.js';
 import { registerStateShips, watchShipNames, onCityClick } from './ui/shipnames.js';
 import { initPanelSize, gripAfter } from './ui/panelsize.js';
-import { initNewsLine, stepNewsLine } from './ui/newsline.js';
+import { initWorldNow, stepWorldNow } from './ui/worldnow.js';
+import { hasUnread } from './ui/newspaper.js';
 import { showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, shipKind } from './ui/scenes.js';
 import { sceneShipOf, sceneListing, LISTING_COLOR } from './ui/sceneship.js';
 import { EVENT_SCENES } from './ui/scenes-world.js';
@@ -236,7 +237,7 @@ function renderPanel() {
     app.ui.openedType = p.type;
     app.ui.newAlerts = p.type === 'alerts' ? unreadCounts(app.state, ctx, cid).unreadKeys : null;
   }
-  const what = { alerts: 'alerts', fleet: 'fleet', office: 'payments' }[p.type] || (p.type === 'ship' && p.id != null ? `s${p.id}` : null);
+  const what = { alerts: 'alerts', fleet: 'fleet', office: 'payments', news: 'news' }[p.type] || (p.type === 'ship' && p.id != null ? `s${p.id}` : null);
   if (what) { markSeen(app.state, ctx, cid, what); app.alertsAt = 0; }
   const fn = p.type === 'ship' ? shipPanel : PANELS[p.type];
   const def = fn(app, p.id, p.tab);
@@ -542,6 +543,7 @@ function updateHud() {
     ab.textContent = u.alerts || '';
     ab.hidden = !u.alerts;
     ab.classList.toggle('urgent', u.urgent);
+    $('#rail-news-new').hidden = !hasUnread(s, seenOf(s, c.id).news); // losange sarcelle : du nouveau dans le journal
     checkLevels(s);
     renderOpps(app); // cartes d'opportunité (affaires en or, aide d'urgence)
     app.audio.setMusicTier(musicStep(netWorth(s, c.id), c.level ?? 0));
@@ -739,7 +741,7 @@ function handleNotes(notes) {
     if (n.kind === 'broker') {
       // Alerte du courtier : la scène du quai avec le navire de l'annonce (choix du propriétaire : l'avis passait
       // inaperçu) ; « Voir l'annonce » ouvre le courtier dessus, le temps reste arrêté. Case « ne plus montrer » :
-      // l'alerte revient en notification (une alerte est privée : elle ne va pas dans le fil des nouvelles, public).
+      // l'alerte revient en notification (une alerte est privée : elle ne va pas dans le journal, public).
       const cid = n.company, listing = app.state.used.find((l) => l.id === n.listingId);
       const see = () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('broker', null, 'occasion', { focus: `listing-${n.listingId}` }); };
       if (scenes && listing && brokerScenesOn()) {
@@ -787,9 +789,9 @@ function handleNotes(notes) {
     }
     if (n.kind === 'over') { app.speed = 0; unlockEarned(app.state); markGameFinished(); autoSave(app.state); endScreen(app); app.mode = 'end'; app.audio.setScene('end'); return true; }
     if (n.kind === 'event') {
-      // Pas de bulle : la nouvelle passe en tête du fil de la barre du haut (ui/newsline.js).
+      // Pas de bulle : la pastille « En ce moment » paraît dans la barre du haut (ui/worldnow.js), la nouvelle fait la une du journal.
       // Sous l'image : l'événement, puis ce qu'il change pour vous (« Pour vous : … »).
-      if (!worldScenesOn()) continue; // « nouvelle » (menu ☰ → Scènes) : le fil suffit, pas de pause
+      if (!worldScenesOn()) continue; // « nouvelle » (menu ☰ → Scènes) : la pastille et le journal suffisent, pas de pause
       if (scenes && EVENT_SCENES[n.id]) playScene(EVENT_SCENES[n.id], { title: n.title, text: n.body, content: n.you ? [h('p', n.body), h('p.scene-you', `Pour vous : ${n.you}`)] : null, variant: n.variant, color: companyColor() });
       else if (app.state.settings.autoPause) paused = true;
       continue;
@@ -829,7 +831,7 @@ function handleNotes(notes) {
       const rival = app.state.companies[n.rival];
       const mute = h('label.check', { title: 'À réactiver dans le menu ☰ (Navires des concurrents).' }, [
         h('input', { type: 'checkbox', onchange: (e) => setRivalScenesOn(!e.target.checked) }), ' Ne plus montrer ces scènes (juste une ligne de nouvelles)']);
-      // Sans la scène : rien de plus, la nouvelle passe dans le fil de la barre du haut (ui/newsline.js).
+      // Sans la scène : rien de plus, la nouvelle va dans le journal (ui/newspaper.js, losange sur son bouton).
       if (scenes && rival && rivalScenesOn()) playScene('rivalship', { title: n.newbuild ? 'Un concurrent lance un navire neuf' : 'Un concurrent agrandit sa flotte', content: [h('p', n.text), mute], color: rival.color || n.color, ship: noteShip({ ...n, company: n.rival }) || { type: n.shipType, logo: rival.logo }, variant: shipKind(n.shipType) + (n.newbuild ? '/new' : '') });
       continue;
     }
@@ -1036,7 +1038,7 @@ function handleNotes(notes) {
   }
   // Point d'équipage : la scène de l'équipage décoré (une par compagnie), comme celle des navires des concurrents (choix
   // du propriétaire, 2026-11-29). Une case pour ne plus la montrer ; coupée (case, menu ☰ ou Illustrations), le point
-  // n'est plus qu'une ligne du fil des nouvelles (sim/game.js) et reste dans les notifications importantes.
+  // n'est plus qu'une ligne du journal (sim/game.js) et reste dans les notifications importantes.
   for (const cid of scenes && crewUpsOn() ? new Set(crewUps.map((n) => n.company)) : []) {
     const list = crewUps.filter((n) => n.company === cid), first = list[0];
     const names = list.map((n) => shipById(app.state, n.shipId)?.name).filter(Boolean);
@@ -1147,7 +1149,7 @@ function loop(now) {
   timeSounds();
   app.map.frame(app.mode === 'game' && app.speed > 0 ? acc : 0, app.mode === 'game' && app.speed > 0);
   updateHud();
-  stepNewsLine(app, now);
+  stepWorldNow(app, now);
   if (app.mode === 'game') guideTick(app);
   requestAnimationFrame(loop);
 }
@@ -1314,7 +1316,7 @@ applyMotionClass(); // animations coupées par le joueur : CSS aussi (html.no-mo
 let refitting = 0;
 const refitRoom = () => { if (!refitting) refitting = requestAnimationFrame(() => { refitting = 0; panelEl._mount?.(); }); };
 initPanelSize(refitRoom);
-initNewsLine(app); // fil des nouvelles dans la barre du haut
+initWorldNow(app); // « En ce moment » dans la barre du haut
 window.addEventListener('uiscale', refitRoom);
 window.addEventListener('resize', refitRoom);
 window.addEventListener('langchange', () => { app.map.dirty = true; });

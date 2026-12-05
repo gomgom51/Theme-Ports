@@ -19,8 +19,10 @@ to `FREIGHT_MIN/MAX` and cycle to ±0.45. Each event returns a title/text for ne
 
 **What it means for you** (owner's request): every event also returns `you`, one sentence on what it changes for the
 player (good or bad to carry, buy or sell: "les céréales à bord se revendent plus cher, mais en acheter coûte plus ;
-le fret vrac paie un peu moins."), shown after "Pour vous :" in the news (the top bar's news line and the Journal) and the event scene (`.scene-you`).
-No toast since the news line (owner's pick, 2026-11-29): the line puts the new item first and its tag glints.
+le fret vrac paie un peu moins."), shown after "Pour vous :" in the news (the newspaper's front page, `ui/newspaper.js`), the hover bubble of its chip in the top
+bar (« En ce moment », `ui/worldnow.js`: the event's chip stays while its story lasts, until its `after` closing news,
+else 60 days) and the event scene (`.scene-you`). Each event's news item carries its id (`ev`), and so does its pending
+close in `state.followUps`. No toast (owner's pick, 2026-11-29): the chip appears and the newspaper's tag glints.
 
 **Shortages and surpluses bring opportunities** (`asks` on an event, `eventOpps` in `trade.js`): a drought opens two
 cereal tenders ("la sécheresse a vidé les silos", a city in need), a steel spike one steel tender, a refinery
@@ -69,9 +71,16 @@ also avoids oil (`VIRTUOUS_OIL_PENALTY`).
 - Tropical storms (`recurve`) lose 1 force per day beyond 35° of latitude, down to 8 (`moveStorms`), so a
   typhoon no longer strikes Vladivostok as a disaster.
 - 2–3 aid contracts to that port from size ≥ 3 non-ice ports within 4 500 nm, cereals /
-  manufactures / refined, ships ≤ 60 000 dwt, **paid 45 % of cost**, urgent, `minRep 0`, expire in 6 days.
-  Announced in news and as opportunity cards. No new disaster while the open-opportunity cap is reached
-  (`oppsFull`, [06](06-trade-tenders-finance.md)).
+  manufactures / refined, ships ≤ 60 000 dwt, **paid 45 % of cost**, urgent, `minRep 0`.
+  The call stays open 21–35 days (`CHARITY.days`, one date shared by the whole call; owner's pick 2026-12-04, it was
+  6 days, shorter than a typical aid trip of about 12 days, so only a ship already nearby could make it).
+  The delivery clock starts when a ship signs: `charity.leg` = trip × 1.15 + 3 days, set as `deadline` at
+  `acceptContract`; while the call is open `darkDaily` keeps `deadline` at today + `leg` (what the ship sheet shows),
+  and `intel.contractOffers` counts it from the ship's arrival. Old saves: `leg` null, fixed date as before.
+  Announced in news and as opportunity cards; the card lists only ships that can sign before the call closes
+  (« Aucun navire à temps » when some could carry it but none gets there in time). No new disaster while the
+  open-opportunity cap is reached (`oppsFull`, [06](06-trade-tenders-finance.md)); an open call takes one of its
+  slots for its 3 to 5 weeks.
 - On-time delivery: virtue +6 (`CHARITY.rep`), "Main tendue" deed counter, good press. Late: no virtue.
 - AI: only the virtuous leaning values aid (rep × 300 k$ in its scoring).
 

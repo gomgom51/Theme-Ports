@@ -400,6 +400,7 @@ export function acceptContract(state, ctx, shipId, contractId, opts = {}) {
   const hold = eco.holdFor(ship.type, c.good);
   c.takenBy = ship.id;
   c.takenAt = state.t; c.takenCo = ship.owner; // pour les cartes d'opportunité (« prise par … »)
+  if (c.charity?.leg) c.deadline = state.t + c.charity.leg; // aide d'urgence : le délai court à partir de la signature
   // Guerre des prix menée par un concurrent dans ce port : le chargeur paie moins (affiché avant).
   const cut = payCut(state, ship.owner, c.from);
   if (cut < 1) { c.pay = Math.round((c.pay * cut) / 1000) * 1000; c.priceWar = true; }
@@ -699,7 +700,7 @@ export function buyUsedShip(state, ctx, rng, companyId, listingId, { loan = fals
 
 // Un concurrent agrandit sa flotte : les joueurs humains le voient (scène « à la longue-vue »).
 // Navire neuf : toujours ; occasion : au plus une fois par mois, pour ne pas interrompre la
-// partie à chaque achat (le fil des nouvelles les montre tous). Partie à plusieurs : les
+// partie à chaque achat (le journal les montre tous). Partie à plusieurs : les
 // joueurs partagent l'écran, l'achat d'un humain a déjà sa propre scène.
 export function notifyRivals(state, company, ship, text, newbuild) {
   if (company.human || !state.companies.some((c) => c.human && !c.bankrupt)) return;

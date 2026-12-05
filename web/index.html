@@ -37,8 +37,8 @@
       <span class="hud-switch" aria-hidden="true">⇄</span>
     </button>
     <div id="hud-context" class="hud-context" aria-live="polite"></div>
-    <!-- Fil des nouvelles (ui/newsline.js) : les dernières nouvelles défilent ; survol : pause, clic : le Journal. -->
-    <div id="hud-news" class="hud-news" role="marquee" hidden></div>
+    <!-- « En ce moment » (ui/worldnow.js) : ce qui est en vigueur dans le monde, en pastilles immobiles ; clic : le journal. -->
+    <div id="hud-news" class="hud-news" role="status" hidden></div>
     <div class="hud-time">
       <span id="hud-date" class="hud-date"></span>
       <div class="speed" role="group" aria-label="Vitesse du temps">
@@ -57,7 +57,7 @@
     <button type="button" data-panel="broker" title="Courtier maritime"><span class="rail-icon">🏗️</span><span class="rail-label">Courtier</span></button>
     <button type="button" data-panel="office" title="Bureau"><span class="rail-icon">💼</span><span class="rail-label">Bureau</span></button>
     <button type="button" data-panel="markets" title="Marchés"><span class="rail-icon">📈</span><span class="rail-label">Marchés</span></button>
-    <button type="button" data-panel="news" title="Journal"><span class="rail-icon">📰</span><span class="rail-label">Journal</span></button>
+    <button type="button" data-panel="news" title="Le Perroquet bourré, le journal"><span class="rail-icon">📰</span><span class="rail-label">Journal</span><i id="rail-news-new" class="rail-new" hidden></i></button>
     <!-- Une médaille par victoire, une couleur par chemin : l'anneau autour suit votre progression, le point rouge un concurrent à 75 % ou plus. -->
     <div class="vic-rail" role="group" aria-label="Victoires">
       <button type="button" class="vic-btn" data-victory="domination"><span class="vic-btn-icon" aria-hidden="true">🚩</span><span class="vic-dot" hidden></span></button>

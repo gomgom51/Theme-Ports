@@ -97,7 +97,8 @@ column (owner's call: the column is the news of the world).
 
 Flow (owner's pick 2026-12-01, "half as many, twice as long": players felt bombarded): about one new card every 9
 days in the world instead of 5 (tenders ≈ 22 days apart, lots ≈ 25, dubious lots ≈ 80, plus the rare auction and
-aid), each open about twice as long, so the column holds as many cards as before but alerts half as often.
+aid), each open about twice as long, so the column holds as many cards as before but alerts half as often. Aid calls
+were left at 6 days then; since 2026-12-04 they stay 21–35 days like lots ([10](10-world-events.md)).
 
 ## City tenders (`TENDER`, `tradeDaily`)
 
