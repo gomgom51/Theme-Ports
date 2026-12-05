@@ -53,6 +53,8 @@ function fillDefaults(state) {
   for (const l of state.lots) l.trusted ??= []; // compagnies déjà remerciées par le vendeur (takeLot)
   state.dubiousLots ??= []; // lots louches (sim/trade.js)
   state.auction ??= null; // vente aux enchères d'un navire (sim/auction.js)
+  state.settings.hardcore ??= false; // issues définitives (ui/save.js)
+  state.saveSeq ??= 0;
   state.aidCalls ??= []; // appels d'aide : livraisons par compagnie et marchandise, bonus dégressif (sim/dark.js)
   for (const t of state.tenders || []) { t.why ??= null; t.thanks ??= null; t.need ??= false; t.thanked ??= []; t.by ??= {}; t.credited ??= false; t.pub ??= t.t0; t.announced ??= true; t.served ??= {}; } // raison et remerciement ; livraisons par compagnie (record « L'ami des villes ») ; date publique (l'oreille des villes) ; livraisons par compagnie (bonus dégressif)
   state.followUps ??= []; // fins d'histoires des événements (sim/events.js)

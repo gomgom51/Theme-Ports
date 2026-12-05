@@ -98,10 +98,12 @@ function panes(app, act) {
   return {
     partie: [
       h('div.menu-btns', [
-        h('button.btn', { onclick: () => act('save') }, 'Sauvegarder'),
+        st.hardcore ? null : h('button.btn', { onclick: () => act('save') }, 'Sauvegarder'),
         h('button.btn', { onclick: () => act('load') }, 'Charger'),
-        app.canImport ? h('button.btn', { title: 'Exporter la partie dans un fichier', onclick: () => act('export') }, 'Exporter') : null,
+        app.canImport && !st.hardcore ? h('button.btn', { title: 'Exporter la partie dans un fichier', onclick: () => act('export') }, 'Exporter') : null,
       ]),
+      // Issues définitives : ni sauvegarde manuelle ni export, et on dit pourquoi.
+      st.hardcore ? h('div.small.muted', 'Issues définitives : la partie s\'enregistre seule dès que quelque chose arrive, sans autre sauvegarde ni export.') : null,
       choice('Pause auto', YES_NO, () => !!st.autoPause, (v) => { st.autoPause = v; }),
       choice('Colis proposés', YES_NO, () => !st.noParcelOffers, (v) => { st.noParcelOffers = !v; }),
     ],
@@ -171,7 +173,8 @@ export async function gameMenu(app) {
     body: (close) => menuBody(app, close),
     buttons: [{ label: 'Menu principal', value: 'title', kind: 'ghost' }, { label: 'Reprendre', value: 'resume', kind: 'primary' }],
   });
-  if (v === 'save') {
+  if ((v === 'save' || v === 'export') && app.state.settings.hardcore) app.speed = wasSpeed; // issues définitives : pas de copie
+  else if (v === 'save') {
     const saves = listSaves();
     const slots = ['1', '2', '3'].map((s) => saves.find((x) => x.slot === s) || { slot: s });
     const slot = await dialog({ title: 'Sauvegarder', body: 'Choisissez un emplacement.', vertical: true, buttons: slots.map(slotButton).concat([{ label: 'Annuler', value: null, kind: 'ghost' }]) });

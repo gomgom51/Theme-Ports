@@ -3,17 +3,35 @@ import { migrate } from '../sim/migrations.js';
 import { formatDate } from '../sim/util.js';
 import { KEYS, read, readJSON, writeJSON } from './storage.js';
 
-export const SLOTS = ['auto', '1', '2', '3'];
-export const SLOT_LABEL = { auto: 'Sauvegarde automatique', 1: 'Emplacement 1', 2: 'Emplacement 2', 3: 'Emplacement 3' };
+// hardcore : la partie aux issues définitives (une seule à la fois), qui n'a que cette sauvegarde.
+export const SLOTS = ['auto', 'hardcore', '1', '2', '3'];
+export const SLOT_LABEL = { auto: 'Sauvegarde automatique', hardcore: 'Issues définitives', 1: 'Emplacement 1', 2: 'Emplacement 2', 3: 'Emplacement 3' };
 
 function meta(state) {
   const humans = state.companies.filter((c) => c.human).map((c) => c.name);
-  return { date: formatDate(state.t), companies: humans.join(', '), savedAt: Date.now(), version: state.version };
+  return { date: formatDate(state.t), companies: humans.join(', '), savedAt: Date.now(), version: state.version, seed: state.seed, seq: state.saveSeq };
 }
 
 // Rend false si le stockage est plein ou bloqué : la partie n'est alors pas enregistrée (main.js prévient le joueur).
 export function saveGame(state, slot) {
   return writeJSON(KEYS.save(slot), state) && writeJSON(KEYS.saveMeta(slot), meta(state));
+}
+
+// Issues définitives (choix du propriétaire, 2026-12-05) : la partie n'a qu'une sauvegarde, réécrite dès qu'un
+// événement survient (main.js), et jamais remplacée par une copie plus ancienne de la même partie (restée ouverte
+// dans un autre onglet) : recharger ne fait pas revenir avant un coup dur. Rend 'stale' quand cet onglet a du retard.
+export function saveHardcore(state) {
+  const m = readJSON(KEYS.saveMeta('hardcore'));
+  if (m && m.seed === state.seed && (m.seq || 0) > (state.saveSeq || 0)) return 'stale';
+  state.saveSeq = (state.saveSeq || 0) + 1;
+  return saveGame(state, 'hardcore');
+}
+
+// « Continuer » : la plus récente des deux sauvegardes automatiques (partie ordinaire ou aux issues définitives).
+export function latestAuto() {
+  const at = (slot) => readJSON(KEYS.saveMeta(slot))?.savedAt ?? -1;
+  const slot = at('hardcore') > at('auto') ? 'hardcore' : 'auto';
+  return hasSave(slot) ? slot : null;
 }
 
 export function listSaves() {
@@ -41,7 +59,10 @@ export function hasSave(slot) {
 export function loadGame(slot) {
   try {
     const raw = read(KEYS.save(slot));
-    return raw ? migrate(JSON.parse(raw)) : null;
+    const state = raw ? migrate(JSON.parse(raw)) : null;
+    // Issues définitives : repart du numéro de la sauvegarde en place (saveHardcore compare les deux).
+    if (state && slot === 'hardcore') state.saveSeq = Math.max(state.saveSeq || 0, readJSON(KEYS.saveMeta(slot))?.seq || 0);
+    return state;
   } catch (e) {
     console.warn('Chargement impossible', e);
     return null;

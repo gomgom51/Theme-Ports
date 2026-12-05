@@ -69,7 +69,10 @@ export function newGame(opts, ctx) {
       autoPause: opts.autoPause ?? true,
       // Conditions de victoire (toutes par défaut) ; le temps imparti départage si personne ne gagne.
       victories: { domination: true, reputation: true, legend: true, shadow: true, ...(opts.victories || {}) },
+      // Issues définitives : une seule sauvegarde, réécrite à chaque événement (ui/save.js) ; choisi au départ.
+      hardcore: !!opts.hardcore,
     },
+    saveSeq: 0, // numéro de la dernière sauvegarde (issues définitives : un onglet en retard n'écrase pas la partie)
     market, ports,
     companies: [], ships: [], contracts: [], used: [], orders: [],
     storms: [], canals: {}, strikes: {}, news: [], over: null, payments: [], receivables: [], trustReport: null,

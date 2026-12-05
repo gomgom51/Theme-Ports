@@ -801,6 +801,7 @@ select.input { width: auto; max-width: 100%; }
 .inline { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .check { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; color: var(--ink-2); }
 .check input { width: 18px; height: 18px; accent-color: var(--teal); }
+.check-note { margin: 2px 0 0 24px; } /* explication sous une case (issues définitives) */
 .speed-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 6px 0; }
 .range { flex: 1; min-width: 140px; accent-color: var(--teal); height: 28px; }
 /* Quantité à acheter (négoce) : la piste se colore selon ce qui paie (comptant, prêt sur cargaison, banque, hors de portée). */
