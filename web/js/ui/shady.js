@@ -4,7 +4,7 @@ import { homeOf } from '../sim/home.js';
 import { PORTS, FLAGS } from '../data/ports.js';
 import { EMBARGOED, ENFORCING, SHADY_PORTS, customsLevel, corruption } from '../data/sanctions.js';
 import { portName, pickShipName } from '../sim/core.js';
-import { detectionChance, seizureFine, sanctionRisk, sanctionPreview, taintActive, isEmbargoed, acceptOffer, resolveCase, TAINT_DAYS, proposeParcel, acceptProposal, PAPERS, papersActive, papersRisk, papersQuote, buyPapers } from '../sim/shady.js';
+import { detectionChance, seizureFine, sanctionRisk, sanctionPreview, taintActive, isEmbargoed, acceptOffer, resolveCase, TAINT_DAYS, proposeParcel, acceptProposal, PAPERS, papersActive, papersRisk, papersQuote, buyPapers, GAP, gapRisk } from '../sim/shady.js';
 import { Rng } from '../sim/util.js';
 import { h, money, date, dialog, toast, dec } from './dom.js';
 import { flagEl } from './flags.js';
@@ -41,6 +41,11 @@ function papersText(state, ship) {
   return `Papiers réécrits (ancien ${P.oldName}) jusqu'au ${date(P.until, true)} : à chaque escale en Europe, en Amérique du Nord, au Japon, en Corée ou en Océanie, risque de ${dec(PAPERS.trace * 100)} % que les inspecteurs remontent le numéro OMI. Alors : amende de ${fine}, navire retenu ${PAPERS.held[0]} à ${PAPERS.held[1]} jours, vertu −${-PAPERS.virtue} et le tampon revient.`;
 }
 
+// Trou dans la trace (sim/shady.js GAP) : avant de basculer le transpondeur en mer, puis en route.
+export const gapWarn = () => `Basculer le transpondeur en mer laisse un trou dans la trace jusqu'à l'arrivée. Dans un pays qui applique les sanctions, 1 risque sur ${Math.round(1 / GAP.odds)} que les inspecteurs le remarquent : amende de ${money(GAP.fine)}, navire retenu ${GAP.held} jours, et le transpondeur ne compte pas à cette escale. Ailleurs, le trou s'oublie à l'arrivée. Allumé au port et gardé tout le voyage, il n'en laisse aucun.`;
+export const gapShort = () => `En mer, le basculer laisse un trou dans la trace : contrôle 1 fois sur ${Math.round(1 / GAP.odds)} à l'arrivée dans un pays qui applique les sanctions (${money(GAP.fine)}, ${GAP.held} jours retenu).`;
+const gapText = (r, to) => `Le transpondeur a basculé en mer : à ${portName(to)}, 1 risque sur ${Math.round(1 / r.odds)} que les inspecteurs remarquent le trou dans la trace. Alors : amende de ${money(r.fine)}, navire retenu ${r.held} jours, et le transpondeur ne compte pas à cette escale.`;
+
 // Lignes de risque (colis caché à bord, navire marqué par un embargo) pour un départ vers `to`.
 // `general` : dire aussi le marquage quand la destination n'applique pas les sanctions (fiche du navire).
 // `short` : en-tête de la fiche, une ligne courte chacune, la phrase complète au survol.
@@ -75,6 +80,8 @@ export function shadyLines(state, ship, to, { general = true, short = false } = 
   const pr = to ? papersRisk(state, ship, to) : null;
   if (pr) out.push(h('div.risk-line.warn-text', [h('span', `🕴 Papiers réécrits : ${FLAGS[PORTS[to].flag].name} applique les sanctions.`), ' ', h('span', papersText(state, ship))]));
   else if (general && papersActive(state, ship)) out.push(h('div.risk-line', ['🕴 ', h('span', papersText(state, ship))]));
+  const gr = to ? gapRisk(ship, to) : null;
+  if (gr) out.push(h('div.risk-line.warn-text', ['📡 ', h('span', gapText(gr, to))]));
   if (to) {
     if (isEmbargoed(to)) out.push(h('div.risk-line.warn-text', `⚖ ${FLAGS[PORTS[to].flag].name} est sous embargo : y commercer marquera le navire pendant ${Math.round(TAINT_DAYS / 30)} mois. Pendant ce temps, chaque escale en Europe, en Amérique du Nord, au Japon, en Corée ou en Océanie peut coûter une amende.`));
   }
@@ -98,7 +105,10 @@ function shadyShort(state, ship, to) {
   const P = papersActive(state, ship), pr = P && to ? papersRisk(state, ship, to) : null;
   if (P) out.push(h(`div.risk-line.${pr ? 'warn-text' : 'x'}`, { title: papersText(state, ship) },
     pr ? `🕴 Papiers réécrits : piste ${dec(pr.odds * 100)} % à ${portName(to)} (${money(pr.fine)})` : `🕴 Papiers réécrits jusqu'au ${date(P.until, true)}`));
-  if (beaconIdle(ship) && to && (ship.contraband || (taint && sanctionRisk(state, ship, to)))) out.push(h('div.risk-line', { title: 'Allumé (onglet Équipement), il rend les amendes et les contrôles en mer plus rares, mais augmente le risque d\'abordage.' }, '📡 Transpondeur « discret » coupé'));
+  const gr = to ? gapRisk(ship, to) : null;
+  if (gr) out.push(h('div.risk-line.warn-text', { title: gapText(gr, to) }, `📡 Trou dans la trace : contrôle 1 sur ${Math.round(1 / gr.odds)} à ${portName(to)} (${money(gr.fine)})`));
+  // En mer, l'allumer laisserait un trou dans la trace : le dire avec la suggestion (règle n° 1).
+  else if (beaconIdle(ship) && to && (ship.contraband || (taint && sanctionRisk(state, ship, to)))) out.push(h('div.risk-line', { title: ship.status === 'sea' ? `Allumé (onglet Équipement), il rend les amendes et les contrôles en mer plus rares, mais augmente le risque d'abordage. ${gapWarn()}` : 'Allumé (onglet Équipement), il rend les amendes et les contrôles en mer plus rares, mais augmente le risque d\'abordage.' }, '📡 Transpondeur « discret » coupé'));
   if (to && isEmbargoed(to)) out.push(h('div.risk-line.warn-text', { title: 'Pendant ce temps, chaque escale en Europe, en Amérique du Nord, au Japon, en Corée ou en Océanie peut coûter une amende.' }, `⚖ ${FLAGS[PORTS[to].flag].name} est sous embargo : le navire y sera marqué ${Math.round(TAINT_DAYS / 30)} mois`));
   return out;
 }
