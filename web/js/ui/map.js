@@ -702,20 +702,25 @@ export class MapView {
     // Vos navires à quai (choix du propriétaire, 2026-12-05) : une étiquette à vos couleurs au bout du nom de leur
     // port (le navire, leur nombre s'ils sont plusieurs), et ce port garde toujours son nom. Ils ne sont plus dessinés
     // sur l'eau : vue de loin, la première eau libre assez grande était souvent loin du port (Rotterdam en Norvège).
-    const docked = this.state ? ownDocked(this.state, this.ui?.activeCompany) : new Map(), tags = [];
-    const tagColor = me?.color || '#c4372c';
+    // Chaque concurrent qui y a des navires ajoute sa pilule, plus petite, à ses couleurs, sans pastille d'activité (ce
+    // qu'ils font ne regarde qu'eux), à tous les zooms (choix du propriétaire, 2026-12-05 : un navire qui accoste ne
+    // doit pas disparaître sans rien qui montre où il est). Un port où des navires sont à quai garde donc toujours son nom.
+    const co = this.ui?.activeCompany, docked = this.state ? dockedGroups(this.state, co) : new Map(), tags = [];
+    const mine = (id) => docked.get(id)?.[0]?.co === co;
     for (const d of dots) d.marks = this.state ? portMarks(this.state, d.id, me) : [];
     const order = dots.filter((d) => d.hl || d.marks.length || docked.has(d.id) || d.P.size >= 5 || scale > (d.P.size >= 4 ? 3 : 4.2))
-      .sort((a, b) => (b.hl - a.hl) || ((b.marks.length > 0) - (a.marks.length > 0)) || (docked.has(b.id) - docked.has(a.id)) || (b.P.size - a.P.size));
+      .sort((a, b) => (b.hl - a.hl) || ((b.marks.length > 0) - (a.marks.length > 0)) || (mine(b.id) - mine(a.id))
+        || (docked.has(b.id) - docked.has(a.id)) || (b.P.size - a.P.size));
     for (const d of order) {
       const { id, P, x, y, r, hl, marks } = d;
-      const ships = docked.get(id), tag = ships ? this.tagSize(ng, ships.length, k) : null;
-      const [px, font] = cityFont(P.size), half = Math.ceil(Math.max(FH, px, tag ? tag.h : 0) / 2) + 1;
+      const groups = (docked.get(id) || []).map((gr) => ({ ...gr, own: gr.co === co, ...this.tagSize(ng, gr.ships.length, gr.co === co ? k : k * RIVAL_TAG_K) }));
+      const tagsW = groups.reduce((sum, gr) => sum + gr.w + gap, 0);
+      const [px, font] = cityFont(P.size), half = Math.ceil(Math.max(FH, px, ...groups.map((gr) => gr.h)) / 2) + 1;
       ng.font = font;
       const flag = flagImage(P.flag);
       const hasFlag = flag.complete && flag.naturalWidth;
       const label = tr(P.name);
-      const tw = ng.measureText(label).width, bw = (hasFlag ? FW + gap : 0) + tw + 2 + (tag ? tag.w + gap : 0);
+      const tw = ng.measureText(label).width, bw = (hasFlag ? FW + gap : 0) + tw + 2 + tagsW;
       const below = marksBelow(marks) * u;
       const [pside, pdy] = LABEL_PLACE[id] || ['right', 0];
       const other = pside === 'left' ? 'right' : 'left';
@@ -726,7 +731,7 @@ export class MapView {
       };
       let pick = null;
       for (const [side, dy] of tries) { const b = box(side, dy); if (free(b, id)) { pick = b; break; } }
-      if (!pick) { if (!(hl || marks.length || ships || P.size >= 5)) continue; pick = box(...tries[0]); }
+      if (!pick) { if (!(hl || marks.length || groups.length || P.size >= 5)) continue; pick = box(...tries[0]); }
       placed.push({ ...pick, id });
       const ly = pick.ly;
       // À droite du point : drapeau puis nom ; à gauche : nom puis drapeau, contre le point.
@@ -745,10 +750,13 @@ export class MapView {
       ng.strokeText(label, tx, ly);
       ng.fillStyle = hl ? C.portHl : C.ink;
       ng.fillText(label, tx, ly);
-      if (tag) { // l'étiquette au bout du nom, loin du point
-        const t = { port: id, ids: ships.map((s) => s.id), x: pick.side === 'left' ? tx - gap - tag.w : tx + tw + gap, y: Math.round(ly - tag.h / 2), w: tag.w, h: tag.h, k, side: pick.side };
-        this.drawTag(ng, t, ships.length, tagColor);
+      // Les étiquettes au bout du nom, loin du point : la vôtre d'abord, puis celles des concurrents.
+      let cx = pick.side === 'left' ? tx - gap : tx + tw + gap;
+      for (const gr of groups) {
+        const t = { port: id, co: gr.co, own: gr.own, ids: gr.ships.map((sh) => sh.id), x: pick.side === 'left' ? cx - gr.w : cx, y: Math.round(ly - gr.h / 2), w: gr.w, h: gr.h, k: gr.own ? k : k * RIVAL_TAG_K, side: pick.side, row: placed.length };
+        this.drawTag(ng, t, gr.ships.length, this.state.companies[gr.co]?.color || '#c4372c');
         tags.push(t);
+        cx += pick.side === 'left' ? -(gr.w + gap) : gr.w + gap;
       }
       if (marks.length) { // les traits sous le drapeau et le nom, un par état
         const ux1 = Math.min(tx, hasFlag ? fx : tx) - 1, ux2 = Math.max(tx + tw, hasFlag ? fx + FW : 0) + 1;
@@ -959,7 +967,7 @@ export class MapView {
       if (el > f.ms) this.flash = null;
       else {
         const at = this.shipScreenPos.filter((p) => p.id === f.id), ship = at.length ? null : state.ships.find((s) => s.id === f.id);
-        // Un navire à quai sans étiquette (celui d'un concurrent) : son port clignote.
+        // Un navire à quai sans étiquette à l'écran (son port est juste hors champ) : son port clignote.
         if (ship && ship.status !== 'sea' && PORTS[ship.port]) this.eachCopy(() => { const [x, y] = this.toScreen(PORTS[ship.port].lon, PORTS[ship.port].lat); at.push({ x, y }); });
         for (const p of at) this.drawFlash(g, p.x, p.y, el, f.ms);
       }
@@ -1123,7 +1131,7 @@ export class MapView {
     g.lineWidth = 0.9 * u; g.strokeStyle = 'rgba(28,42,51,0.5)'; g.stroke();
     roundRect(g, x, y, w, h, h / 2);
     g.fillStyle = color; g.fill();
-    g.lineWidth = 1.6 * u; g.strokeStyle = '#fff'; g.stroke();
+    g.lineWidth = (t.own ? 1.6 : 1.2) * u; g.strokeStyle = '#fff'; g.stroke();
     g.textBaseline = 'middle'; g.textAlign = 'left';
     g.font = `${Math.round(12 * k)}px ${SANS}`;
     g.fillText('🚢', x + 4 * k, ly + 0.5);
@@ -1133,26 +1141,31 @@ export class MapView {
     }
     g.restore();
   }
-  // Par-dessus les noms, à chaque image : la pastille de l'activité la plus pressante au coin de chaque étiquette
+  // Par-dessus les noms, à chaque image : la pastille de l'activité la plus pressante au coin de votre étiquette
   // (l'onde de l'attente d'ordres bouge), l'anneau et le nom du navire choisi, et les places pour le toucher et le
   // clignotement (« Centrer sur la carte »).
   drawTagBadges(g, state, co, now) {
-    const live = ownDocked(state, co), u = mapSize().ui;
-    for (const t of this.dockTags || []) {
-      const ships = live.get(t.port);
+    const live = dockedGroups(state, co), u = mapSize().ui, tags = this.dockTags || [];
+    for (const t of tags) {
+      const ships = live.get(t.port)?.find((gr) => gr.co === t.co)?.ships;
       if (!ships) continue;
-      let kind = null;
-      for (const s of ships) { const kd = portActivity(s); if (!kind || urgency(kd) > urgency(kind)) kind = kd; }
-      g.save(); g.translate(t.x + t.w - t.k, t.y - t.k); g.scale(0.72, 0.72); this.statusBadge(g, 0, 0, kind, now); g.restore();
       const sel = ships.find((s) => s.id === this.ui?.selectedShip);
-      if (sel) {
+      if (sel) { // l'anneau sous la pastille
         roundRect(g, t.x - 3 * u, t.y - 3 * u, t.w + 6 * u, t.h + 6 * u, t.h / 2 + 3 * u);
         g.strokeStyle = C.portHl; g.lineWidth = 2.4 * u; g.stroke();
-        // Son nom du côté libre de l'étiquette (de l'autre côté, il y a le nom du port).
-        if (t.side === 'left') this.label(g, t.x - 7 * u, t.y + t.h / 2, sel.name, 'right');
-        else this.label(g, t.x + t.w + 7 * u, t.y + t.h / 2, sel.name);
       }
-      for (const s of ships) this.shipScreenPos.push({ id: s.id, x: t.x + t.w / 2, y: t.y + t.h / 2, own: true, docked: true });
+      if (t.own) {
+        let kind = null;
+        for (const s of ships) { const kd = portActivity(s); if (!kind || urgency(kd) > urgency(kind)) kind = kd; }
+        g.save(); g.translate(t.x + t.w - t.k, t.y - t.k); g.scale(0.72, 0.72); this.statusBadge(g, 0, 0, kind, now); g.restore();
+      }
+      if (sel) {
+        // Son nom au-delà de la dernière étiquette du port (de l'autre côté, il y a le nom du port).
+        const row = tags.filter((o) => o.row === t.row); // les étiquettes de ce nom (sur cette copie du monde)
+        if (t.side === 'left') this.label(g, Math.min(...row.map((o) => o.x)) - 7 * u, t.y + t.h / 2, sel.name, 'right');
+        else this.label(g, Math.max(...row.map((o) => o.x + o.w)) + 7 * u, t.y + t.h / 2, sel.name);
+      }
+      for (const s of ships) this.shipScreenPos.push({ id: s.id, x: t.x + t.w / 2, y: t.y + t.h / 2, own: t.own, docked: true });
     }
   }
   // L'étiquette sous ce point de l'écran.
@@ -1363,10 +1376,10 @@ export class MapView {
       if (key !== this.marksSig) { this.marksSig = key; this.dirty = true; }
       if (this.iceMask(st) !== this.iceDrawn) this.dirty = true; // le passage du Nord-Est gèle ou dégèle
     }
-    // Un de vos navires arrive, part, est acheté ou vendu (même en pause) : les étiquettes des ports sont à refaire.
+    // Un navire arrive, part, est acheté, vendu ou racheté (même en pause) : les étiquettes des ports sont à refaire.
     if (st) {
       let key = '';
-      for (const s of st.ships) if (s.owner === this.ui?.activeCompany && s.status !== 'sea') key += `${s.id}@${s.port},`;
+      for (const s of st.ships) if (s.status !== 'sea') key += `${s.owner}:${s.id}@${s.port},`;
       if (key !== this.dockSig) { this.dockSig = key; this.dirty = true; }
     }
     if (running) this.animT = (this.animT || 0) + Math.min(0.1, now - (this.lastT || now));
@@ -1402,14 +1415,21 @@ export const PORT_STATUS = {
 // travail (chargement, réparation…), départ programmé, désarmé.
 const URGENCY = { idle: 5, 'détention': 4, saisie: 4, retenue: 4, plan: 1, laidup: 0 };
 const urgency = (kind) => URGENCY[kind] ?? 2;
-// Les navires à quai d'une compagnie, port par port.
-function ownDocked(state, co) {
+// Étiquettes des concurrents : RIVAL_TAG_K fois la taille de la vôtre.
+const RIVAL_TAG_K = 0.82;
+// Les navires à quai, port par port, en groupes par compagnie : la vôtre (co) d'abord, puis les concurrents dans
+// l'ordre des compagnies.
+function dockedGroups(state, co) {
   const m = new Map();
   for (const s of state.ships) {
-    if (s.owner !== co || s.status === 'sea' || !PORTS[s.port]) continue;
-    const list = m.get(s.port);
-    if (list) list.push(s); else m.set(s.port, [s]);
+    if (s.status === 'sea' || !PORTS[s.port]) continue;
+    let groups = m.get(s.port);
+    if (!groups) m.set(s.port, (groups = []));
+    let gr = groups.find((o) => o.co === s.owner);
+    if (!gr) groups.push((gr = { co: s.owner, ships: [] }));
+    gr.ships.push(s);
   }
+  for (const groups of m.values()) groups.sort((a, b) => (b.co === co) - (a.co === co) || a.co - b.co);
   return m;
 }
 export function portActivity(ship) {
