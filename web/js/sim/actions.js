@@ -194,7 +194,8 @@ export function planVoyage(state, ctx, ship, to, speed) {
   const res = {
     get route() { return ctx.route(from, to, closed); },
     speed, nm: route.nm, seaDays, needFuel, closed, canals: route.canals,
-    fuelCost: needFuel * eco.fuelPrice(state, from, ship), fixed: est.fixed, fees: est.fees,
+    fuelCost: needFuel * eco.fuelPrice(state, from, ship), fixed: est.fixed,
+    fees: est.fees - eco.portFee(T, to) + eco.shipPortFee(ship, to), // droits réduits par des logisticiens au niveau 3
     eta: state.t + Math.ceil(seaDays * HOURS_PER_DAY),
   };
   // Glaces : arrivée dans un port saisonnier (risque qu'il soit pris, escorte alors obligatoire)
@@ -521,7 +522,7 @@ export function buyLotOnArrival(state, ctx, ship) {
   if (lot.left <= 0 || lot.until <= state.t) return `Le ${ship.name} est arrivé à ${portName(ship.port)} : le lot soldé de ${what} est déjà parti.`;
   // Le cours a tant baissé que le lot n'est plus une affaire : on n'achète pas à l'aveugle.
   if (lot.unit >= eco.buyPrice(state, lot.port, lot.good)) return `Le ${ship.name} est arrivé à ${portName(ship.port)} : le cours est tombé sous le prix du lot soldé de ${what}, rien acheté.`;
-  const r = buyCargo(state, ctx, ship.id, lot.good, Math.min(SHIP_TYPES[ship.type].dwt, lot.left));
+  const r = buyCargo(state, ctx, ship.id, lot.good, Math.min(shipDwt(ship), lot.left));
   if (!r.ok) return `Le ${ship.name} est arrivé à ${portName(ship.port)} mais n'a pas pu acheter le lot soldé : ${r.msg}`;
   return `Le ${ship.name} est arrivé à ${portName(ship.port)} et charge ${num(r.qty)} t de ${what} du lot soldé (${money(r.total)}).`;
 }
@@ -611,7 +612,7 @@ export function buyDubious(state, ctx, shipId, lotId, papers) {
   const hold = eco.holdFor(ship.type, lot.good);
   if (!hold) return fail('Ce navire ne peut pas charger ce produit.');
   if (!eco.portHandles(ship.port, hold)) return fail('Le port ne peut pas charger ce type de cargaison.');
-  const qty = Math.floor(Math.min(SHIP_TYPES[ship.type].dwt, lot.left) / 100) * 100;
+  const qty = Math.floor(Math.min(shipDwt(ship), lot.left) / 100) * 100;
   if (qty <= 0) return fail('Plus de place à bord.');
   const company = companyOf(state, ship);
   const total = Math.round(qty * lot.unit * (papers ? 1 + DUBIOUS.papers : 1) + qty * (eco.HANDLING_COST[hold] || 0));

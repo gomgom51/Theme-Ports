@@ -140,14 +140,14 @@ in `ui/payment.js`). The icon font draws ★ in gold whatever the colour, so the
 ## Payment resolution (`payments.js`)
 
 `createPayment` at delivery; humans press "Encaisser" (`collect`), AI collects at once.
-`resolution` draws once: lateness line (softened by `negociation` skill −12 %/rank), early-delivery
+`resolution` draws once: lateness line, early-delivery
 bonus (2–5 %), damage reserves, fuel surcharge if fuel rose > 10 %, then **one** event from
 `paymentRisk` (same odds shown on the contract):
 
 ```
 bankrupt = max(0, (45 − R)/350) × (fragile 1.6)         → only 20–50 % paid, client goes down
 dispute  = max(0.02, 0.03 + (100−R)/450 + (60−trust)/700) × (pinailleur 1.8) × (1 − 0.05 L)
-defer    = (0.04 + (100−R)/600) × (lent 2) × (1 − 0.04 L)  → paid in 15–45 days (receivable)
+defer    = (0.04 + (100−R)/600) × (lent 2) × (1 − 0.04 L)  → paid in DEFER_DAYS 15–45 days (receivable)
 stalled by a rival's "payments" attack                     → paid in 40–75 days
 market move > 5 %: 25 % chance of renegotiation (−6 % max) or bonus (+5 % max)
 ```
@@ -161,12 +161,24 @@ owner's pick): the line reads "conteste l'état de la marchandise, pourtant livr
 reste de la cargaison, pourtant intact" after reserves) with a red **abusif** tag (`openPayment` tags the dispute line,
 always the last one, so receipts drawn before v0.018 get it too); the contract's "litige" tooltip and the denounce
 window say the same. Charity payments never have events.
+
+**Beaux parleurs** (crew skill `negociation`, owner's pick 2026-12-05; `TALK` and `talkSoft` / `talkMaster` in
+`sim/crew.js`, the rank stored on the payment as `p.talk`): each rank cuts the lateness penalty, damage reserves,
+dispute withholding and price renegotiation by `TALK.cut` 25 % (75 % at rank 3). The receipt ends with a line
+« Beaux parleurs : X de retenues évitées » (the sum already inside the lines above, so no amount in its column; shown
+from 500 $). Rank 3: a dispute is talked down on the spot (event `recul`: nothing withheld, the line keeps its
+**abusif** tag, the lines are marked `abusive` so the tag no longer assumes the last line), and the shipper can still be
+denounced (incident `contestation` with loss 0 and `talked`); a late payment (15–45 days, or a rival's 40–75) takes
+`TALK.delay3` half as long (`talkDelay`). Rule 1: a rank-3 ship's contract cards say so before signing (`talkLine` in
+`ui/payment.js`, and the shipper's tooltip `riskSummary`).
 Pending payments and receivables count in net worth.
 
 ## Prospecting (`prospect.js`)
 
-Ship idle in port with empty holds, once per call: 24–48 h. Odds
-`0.1 + 0.06 size + (trust−50)×0.004 + 0.03 × best local loyalty + 0.04 × level + 0.05 × negociation rank`,
+Ship idle in port with empty holds, once per call: 24–48 h (Beaux parleurs at rank 3: at once, the result's
+notification shown straight away, `startProspect` returns its `notes`). Odds
+`0.1 + 0.06 size + (trust−50)×0.004 + 0.03 × best local loyalty + 0.04 × level + 0.05 × negociation rank`
+(+ `TALK.prospect3` 0.10 at rank 3),
 clamp 0.08–0.85; blocked at a rival's family port. Success: 35 % (or always, if nothing loads
 here) a **lead** at a port ≤ 1 800 nm, reserved until arrival + 3 days; otherwise a tailored contract
 here reserved 2 days. Tailored = `makeContract` for the ship type (vintage → nearest modern proxy),
