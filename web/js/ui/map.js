@@ -8,6 +8,7 @@ import { BORDERS, COUNTRIES, WATERS } from '../data/countries.js';
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { pointAlong } from '../sim/routing.js';
 import { flagImage } from './flags.js';
+import { emblemInk } from './logos.js';
 import { EMBARGOED } from '../data/sanctions.js';
 import { portMarks, marksKey, drawUnderline, showPortTip, hidePortTip, marksBelow } from './portmarks.js';
 import { longPress } from './tooltip.js';
@@ -159,7 +160,7 @@ export class MapView {
     this.shiftX = 0; // décalage de la copie du monde en cours de dessin (eachCopy), en px d'écran
     this.dirty = true;
     // Icônes (police PdaIcons, limitée aux émojis du jeu) et texte (Saira) : redessiner quand elles sont chargées.
-    document.fonts?.load('16px PdaIcons', '⚓☠').then(() => { this.dirty = true; }, () => {});
+    document.fonts?.load('16px PdaIcons', '⚓☠🚢').then(() => { this.dirty = true; }, () => {});
     document.fonts?.load('700 16px Saira', 'Aa').then(() => { this.dirty = true; }, () => {});
     // Taille de l'interface changée (écran, menu ☰) : navires et noms de ports suivent.
     window.addEventListener('uiscale', () => { this.dirty = true; });
@@ -359,13 +360,16 @@ export class MapView {
     const zs = mapSize().ship * this.shipZ;
     let best = null, bestD = 18 * zs;
     for (const s of this.shipScreenPos || []) {
+      if (s.docked) continue; // vos navires à quai : leur étiquette (plus bas)
       const d = Math.hypot(s.x - x, s.y - y) - (s.own ? 4 : 0);
       if (d < bestD) { bestD = d; best = { kind: 'ship', id: s.id }; }
     }
     // Le nom d'une ville (ou son point) touché : son port, même loin du point, sauf un navire juste sous
     // le doigt (les noms passent au-dessus des navires, mais un navire visé reste à lui).
-    const name = this.nameAt(x, y);
-    if (name && !(best && bestD < 8 * zs)) best = { kind: 'port', id: name.id };
+    // L'étiquette de vos navires à quai : un seul, il est choisi ; plusieurs, le port les liste.
+    const tag = this.tagAt(x, y), name = !tag && this.nameAt(x, y);
+    if (tag && !(best && bestD < 8 * zs)) best = tag.ids.length === 1 ? { kind: 'ship', id: tag.ids[0] } : { kind: 'port', id: tag.port, docked: true };
+    else if (name && !(best && bestD < 8 * zs)) best = { kind: 'port', id: name.id };
     if (!best) {
       // La copie du port la plus proche du point touché (le monde peut se répéter sur un écran très large).
       const [lon0] = this.toWorld(x, y), { cy, scale } = this.view;
@@ -377,7 +381,7 @@ export class MapView {
       }
     }
     if (best?.kind === 'ship') this.handlers.onShip?.(best.id);
-    else if (best?.kind === 'port') this.handlers.onPort?.(best.id);
+    else if (best?.kind === 'port') this.handlers.onPort?.(best.id, !!best.docked);
     else this.handlers.onEmpty?.();
   }
 
@@ -548,8 +552,7 @@ export class MapView {
     const g = this.bctx, { cx, cy, scale } = this.view, dpr = this.dpr;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const path = scale >= 4.5 ? this.paths.detailed : this.paths.coarse;
-    this.landPath = path; // pour poser les navires à quai sur l'eau (dockSlotsFor)
-    this.dockSlots = new Map();
+    this.landPath = path; // la terre telle qu'elle est dessinée : masque des vagues (atSea) et glaces
     this.mask = null;
     const sea = () => {
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -654,6 +657,7 @@ export class MapView {
     if ('letterSpacing' in g) g.letterSpacing = '0px';
     g.textAlign = 'left';
 
+    this.dockTags = [];
     // Touche patron : la carte seule, sans ports ni noms de ports.
     if (this.bare) { this.dirty = !!this.groundPending; return; }
     // Ports. Leurs noms vont sur le calque du dessus (this.names).
@@ -695,17 +699,23 @@ export class MapView {
     const gap = Math.round(4 * k);
     const cityFont = (size) => { const px = Math.round(fs * CITY_BY_SIZE.k[size]); return [px, `${CITY_BY_SIZE.weight[size]} ${px}px ${SANS}`]; };
     const me = this.state?.companies?.[this.ui?.activeCompany];
+    // Vos navires à quai (choix du propriétaire, 2026-12-05) : une étiquette à vos couleurs au bout du nom de leur
+    // port (le navire, leur nombre s'ils sont plusieurs), et ce port garde toujours son nom. Ils ne sont plus dessinés
+    // sur l'eau : vue de loin, la première eau libre assez grande était souvent loin du port (Rotterdam en Norvège).
+    const docked = this.state ? ownDocked(this.state, this.ui?.activeCompany) : new Map(), tags = [];
+    const tagColor = me?.color || '#c4372c';
     for (const d of dots) d.marks = this.state ? portMarks(this.state, d.id, me) : [];
-    const order = dots.filter((d) => d.hl || d.marks.length || d.P.size >= 5 || scale > (d.P.size >= 4 ? 3 : 4.2))
-      .sort((a, b) => (b.hl - a.hl) || ((b.marks.length > 0) - (a.marks.length > 0)) || (b.P.size - a.P.size));
+    const order = dots.filter((d) => d.hl || d.marks.length || docked.has(d.id) || d.P.size >= 5 || scale > (d.P.size >= 4 ? 3 : 4.2))
+      .sort((a, b) => (b.hl - a.hl) || ((b.marks.length > 0) - (a.marks.length > 0)) || (docked.has(b.id) - docked.has(a.id)) || (b.P.size - a.P.size));
     for (const d of order) {
       const { id, P, x, y, r, hl, marks } = d;
-      const [px, font] = cityFont(P.size), half = Math.ceil(Math.max(FH, px) / 2) + 1;
+      const ships = docked.get(id), tag = ships ? this.tagSize(ng, ships.length, k) : null;
+      const [px, font] = cityFont(P.size), half = Math.ceil(Math.max(FH, px, tag ? tag.h : 0) / 2) + 1;
       ng.font = font;
       const flag = flagImage(P.flag);
       const hasFlag = flag.complete && flag.naturalWidth;
       const label = tr(P.name);
-      const tw = ng.measureText(label).width, bw = (hasFlag ? FW + gap : 0) + tw + 2;
+      const tw = ng.measureText(label).width, bw = (hasFlag ? FW + gap : 0) + tw + 2 + (tag ? tag.w + gap : 0);
       const below = marksBelow(marks) * u;
       const [pside, pdy] = LABEL_PLACE[id] || ['right', 0];
       const other = pside === 'left' ? 'right' : 'left';
@@ -716,7 +726,7 @@ export class MapView {
       };
       let pick = null;
       for (const [side, dy] of tries) { const b = box(side, dy); if (free(b, id)) { pick = b; break; } }
-      if (!pick) { if (!(hl || marks.length || P.size >= 5)) continue; pick = box(...tries[0]); }
+      if (!pick) { if (!(hl || marks.length || ships || P.size >= 5)) continue; pick = box(...tries[0]); }
       placed.push({ ...pick, id });
       const ly = pick.ly;
       // À droite du point : drapeau puis nom ; à gauche : nom puis drapeau, contre le point.
@@ -735,12 +745,18 @@ export class MapView {
       ng.strokeText(label, tx, ly);
       ng.fillStyle = hl ? C.portHl : C.ink;
       ng.fillText(label, tx, ly);
+      if (tag) { // l'étiquette au bout du nom, loin du point
+        const t = { port: id, ids: ships.map((s) => s.id), x: pick.side === 'left' ? tx - gap - tag.w : tx + tw + gap, y: Math.round(ly - tag.h / 2), w: tag.w, h: tag.h, k, side: pick.side };
+        this.drawTag(ng, t, ships.length, tagColor);
+        tags.push(t);
+      }
       if (marks.length) { // les traits sous le drapeau et le nom, un par état
         const ux1 = Math.min(tx, hasFlag ? fx : tx) - 1, ux2 = Math.max(tx + tw, hasFlag ? fx + FW : 0) + 1;
         drawUnderline(ng, ux1, ux2, ly + Math.max(FH, px) / 2 + 1.5 * u, u, marks);
       }
     }
     this.labelBoxes = placed;
+    this.dockTags = tags;
     this.dirty = !!this.groundPending; // tuiles du style de carte encore à calculer : on y revient à l'image suivante
   }
 
@@ -752,17 +768,14 @@ export class MapView {
   }
 
   // Un point de l'écran est-il en mer ? La terre telle qu'elle est dessinée à cette échelle, lue sur
-  // un masque au quart de la résolution, refait au besoin après chaque changement de vue.
-  // Les cases du masque sont calées sur le monde, pas sur l'écran, et le masque déborde de l'écran d'une
-  // marge qui couvre les places à quai des ports juste hors champ : un même point du monde donne la même
-  // réponse quel que soit le glissement de la carte. Calé sur l'écran, un port changeait de case à chaque
-  // pixel de glissement et ses navires à quai sautaient d'une place à l'autre (rapport de bug, 2026-12-01).
+  // un masque au quart de la résolution, refait au besoin après chaque changement de vue (les vagues
+  // d'ambiance, ui/mapambient.js). Les cases du masque sont calées sur le monde, pas sur l'écran, et le masque
+  // déborde un peu de l'écran : un même point du monde donne la même réponse quel que soit le glissement de la carte.
   atSea(x, y) {
     const q = 4;
     if (!this.mask) {
       const { cx, cy, scale } = this.view;
-      const zs = mapSize().ship * shipZoom(scale, this.minScale);
-      const M = q * Math.ceil((60 + 80 * zs) / q); // marge des ports dessinés (60 px) + portée des places à quai
+      const M = 64; // marge autour de l'écran (multiple de q)
       const mod = (a) => ((a % q) + q) % q;
       const ox = mod(this.w / 2 - cx * scale) - q - M, oy = mod(this.h / 2 - cy * scale) - q - M;
       const W = Math.ceil((this.w - ox + M) / q), H = Math.ceil((this.h - oy + M) / q);
@@ -779,43 +792,6 @@ export class MapView {
     const { W, H, ox, oy, d } = this.mask, i = Math.floor((x - ox) / q), j = Math.floor((y - oy) / q);
     if (i < 0 || j < 0 || i >= W || j >= H) return true; // loin hors de l'écran : invisible, peu importe
     return d[(j * W + i) * 4 + 3] < 128;
-  }
-
-  // Places des navires à quai autour d'un port : sur l'eau, jamais sur la terre, près du port (quatre
-  // cercles au plus), chacune avec un coût : plus loin, sur un nom ou loin du côté du large coûte
-  // plus. Gardées jusqu'au prochain changement de vue (le fond les remet à zéro).
-  dockSlotsFor(port, px, py) {
-    const key = this.shiftX ? `${port}@${Math.round(this.shiftX)}` : port; // une liste par copie du monde
-    let list = this.dockSlots?.get(key);
-    if (list) return list;
-    const zs = mapSize().ship * this.shipZ, hx = 14 * zs, hy = 7 * zs, step = 30 * zs;
-    const boxes = this.labelBoxes || [];
-    const wet = (x, y) => this.atSea(x, y + hy * 0.4) && this.atSea(x - hx * 0.85, y + hy * 0.4) && this.atSea(x + hx * 0.85, y + hy * 0.4) && this.atSea(x, y - hy * 0.5);
-    const onName = (x, y) => boxes.some((o) => x - hx < o.x2 && x + hx > o.x1 && y - hy < o.y2 && y + hy > o.y1);
-    const sea = [];
-    for (let k = 0; k < 4; k++) {
-      const r = (16 + k * 15) * zs, n = Math.max(8, Math.floor((2 * Math.PI * r) / step));
-      for (let i = 0; i < n; i++) {
-        const a = ((i + (k % 2) * 0.5) * 2 * Math.PI) / n, x = px + Math.cos(a) * r, y = py + Math.sin(a) * r;
-        if (wet(x, y)) sea.push({ x, y, k, a, cost: k + (onName(x, y) ? 2.5 : 0) });
-      }
-    }
-    // Côté du large : la moyenne des directions en mer près du port.
-    let sx = 0, sy = 0;
-    for (const c of sea) if (c.k < 3) { sx += Math.cos(c.a); sy += Math.sin(c.a); }
-    const dir = Math.atan2(sy, sx);
-    for (const c of sea) c.cost += (0.5 * Math.abs(((c.a - dir + 3 * Math.PI) % (2 * Math.PI)) - Math.PI)) / Math.PI;
-    list = sea;
-    if (!list.length) { // aucun coin de mer autour du port à cette échelle : l'arc d'origine
-      for (let k = 0; k < 3; k++) for (let i = 0; i < 8; i++) {
-        const a = 0.95 + ((i + 0.5) * (2 * Math.PI - 1.9)) / 8, r = (25 + k * 18) * zs;
-        list.push({ x: px + Math.cos(a) * r, y: py + Math.sin(a) * r, k, cost: k + i * 0.01 });
-      }
-    }
-    list.sort((a, b) => a.cost - b.cost);
-    Object.assign(list, { hx, hy });
-    this.dockSlots.set(key, list);
-    return list;
   }
 
   drawOverlay(frac = 0) {
@@ -856,14 +832,6 @@ export class MapView {
       });
     }
     g.restore();
-    // Navires à quai, rangés par port (une fois pour toutes les copies du monde).
-    const inPort = new Map();
-    for (const ship of state.ships) {
-      if (ship.status === 'sea') continue;
-      const list = inPort.get(ship.port) || [];
-      list.push(ship);
-      inPort.set(ship.port, list);
-    }
     this.shipZ = shipZoom(this.view.scale, this.minScale); // les navires grandissent avec le zoom
     this.shipScreenPos = []; // une entrée par copie visible d'un navire (pour le toucher)
     const now = performance.now() / 1000;
@@ -981,50 +949,20 @@ export class MapView {
           this.label(g, x + Math.min(9, half.hw * 0.5), y - half.hh - 7, ship.name);
         });
       }
-      // Navires à quai : pictogramme aux couleurs de la compagnie, et pour les vôtres une
-      // pastille qui dit ce qu'ils font (chargement, déchargement, réparation, attente…).
-      const docked = [];
-      for (const [port, ships] of inPort) {
-        const P = PORTS[port];
-        if (!P) continue;
-        const [px, py] = this.toScreen(P.lon, P.lat);
-        if (px < -60 || px > this.w + 60 || py < -60 || py > this.h + 60) continue;
-        ships.sort((a, b) => (b.owner === active) - (a.owner === active));
-        // Sur l'eau autour du port, hors des noms, sans chevaucher les navires d'un port voisin.
-        // Chaque navire prend la place libre la moins chère ; chevaucher un navire déjà posé (d'un port
-        // voisin) coûte trois cercles : près du port, ils finissent par se serrer plutôt que s'éloigner.
-        const slots = this.dockSlotsFor(port, px, py), { hx, hy } = slots, used = new Set();
-        ships.forEach((ship, n) => {
-          let best = -1, bestCost = Infinity;
-          slots.forEach((s, i) => {
-            if (used.has(i)) return;
-            const cost = s.cost + (docked.some((o) => Math.abs(o.x - s.x) < 1.7 * hx && Math.abs(o.y - s.y) < 1.6 * hy) ? 3 : 0);
-            if (cost < bestCost) { bestCost = cost; best = i; }
-          });
-          if (best < 0) best = n % slots.length; // plus de place : on réutilise
-          used.add(best);
-          const { x, y } = slots[best];
-          docked.push({ x, y });
-          const own = ship.owner === active;
-          const kind = portActivity(ship);
-          const color = state.companies[ship.owner].color, laidup = kind === 'laidup';
-          const half = this.drawDocked(g, x, y, ship, color, own, laidup, false);
-          if (own) late.push(() => this.statusBadge(g, x + Math.max(9, half.hw * 0.7), y - Math.max(8, half.hh + 2), kind, now));
-          this.shipScreenPos.push({ id: ship.id, x, y, own });
-          if (ship.id === ui.selectedShip) late.push(() => {
-            this.drawDocked(g, x, y, ship, color, own, laidup, true);
-            this.label(g, x + half.hw + 5, y + 2, ship.name);
-          });
-        });
-      }
     });
     names();
+    this.drawTagBadges(g, state, ui.activeCompany, now);
     for (const f of late) f();
     // Navire recherché (« Centrer sur la carte », liste de la flotte) : il clignote un instant.
     if (this.flash) {
       const f = this.flash, el = performance.now() - f.t0;
       if (el > f.ms) this.flash = null;
-      else for (const p of this.shipScreenPos) if (p.id === f.id) this.drawFlash(g, p.x, p.y, el, f.ms);
+      else {
+        const at = this.shipScreenPos.filter((p) => p.id === f.id), ship = at.length ? null : state.ships.find((s) => s.id === f.id);
+        // Un navire à quai sans étiquette (celui d'un concurrent) : son port clignote.
+        if (ship && ship.status !== 'sea' && PORTS[ship.port]) this.eachCopy(() => { const [x, y] = this.toScreen(PORTS[ship.port].lon, PORTS[ship.port].lat); at.push({ x, y }); });
+        for (const p of at) this.drawFlash(g, p.x, p.y, el, f.ms);
+      }
     }
     // Ville dont on a cliqué le nom (dans un panneau, un message…) : elle clignote en vert.
     if (this.cityFlash) {
@@ -1168,12 +1106,58 @@ export class MapView {
     g.restore();
   }
 
-  // Navire à quai : petit sprite de profil (cap à droite) ; désarmé : grisé.
-  drawDocked(g, x, y, ship, color, own, laidup, selected) {
-    const spr = mapShipSprite(artKey(ship.type, ship.gen, ship.opts), color, !!ship.cargo, own, { docked: true, laidup });
-    const half = drawMapShip(g, this.dpr, x, y, spr, { zoom: this.shipZ });
-    if (selected) { g.beginPath(); g.arc(x, y, Math.max(14, half.r + 3), 0, Math.PI * 2); g.strokeStyle = C.portHl; g.lineWidth = 2.4; g.stroke(); }
-    return half;
+  // Étiquette de vos navires à quai, au bout du nom du port : taille (k : échelle des noms des ports).
+  tagSize(g, n, k) {
+    g.save();
+    g.font = `800 ${Math.round(10.5 * k)}px ${SANS}`;
+    const w = Math.round(13 * k) + (n > 1 ? g.measureText(String(n)).width + 3 * k : 0) + 9 * k;
+    g.restore();
+    return { w: Math.round(w), h: Math.round(10 * k) + Math.round(5 * k) };
+  }
+  // Pilule à vos couleurs, liseré blanc (et un fil d'encre, pour les couleurs claires sur la terre crème), le navire
+  // de la police d'icônes et leur nombre s'ils sont plusieurs. Sur le calque des noms.
+  drawTag(g, t, n, color) {
+    const { x, y, w, h, k } = t, u = mapSize().ui, ly = y + h / 2;
+    g.save();
+    roundRect(g, x - 1.3 * u, y - 1.3 * u, w + 2.6 * u, h + 2.6 * u, h / 2 + 1.3 * u);
+    g.lineWidth = 0.9 * u; g.strokeStyle = 'rgba(28,42,51,0.5)'; g.stroke();
+    roundRect(g, x, y, w, h, h / 2);
+    g.fillStyle = color; g.fill();
+    g.lineWidth = 1.6 * u; g.strokeStyle = '#fff'; g.stroke();
+    g.textBaseline = 'middle'; g.textAlign = 'left';
+    g.font = `${Math.round(12 * k)}px ${SANS}`;
+    g.fillText('🚢', x + 4 * k, ly + 0.5);
+    if (n > 1) {
+      g.font = `800 ${Math.round(10.5 * k)}px ${SANS}`; g.fillStyle = emblemInk(color);
+      g.fillText(String(n), x + 4 * k + Math.round(13 * k) + 2 * k, ly + 0.5);
+    }
+    g.restore();
+  }
+  // Par-dessus les noms, à chaque image : la pastille de l'activité la plus pressante au coin de chaque étiquette
+  // (l'onde de l'attente d'ordres bouge), l'anneau et le nom du navire choisi, et les places pour le toucher et le
+  // clignotement (« Centrer sur la carte »).
+  drawTagBadges(g, state, co, now) {
+    const live = ownDocked(state, co), u = mapSize().ui;
+    for (const t of this.dockTags || []) {
+      const ships = live.get(t.port);
+      if (!ships) continue;
+      let kind = null;
+      for (const s of ships) { const kd = portActivity(s); if (!kind || urgency(kd) > urgency(kind)) kind = kd; }
+      g.save(); g.translate(t.x + t.w - t.k, t.y - t.k); g.scale(0.72, 0.72); this.statusBadge(g, 0, 0, kind, now); g.restore();
+      const sel = ships.find((s) => s.id === this.ui?.selectedShip);
+      if (sel) {
+        roundRect(g, t.x - 3 * u, t.y - 3 * u, t.w + 6 * u, t.h + 6 * u, t.h / 2 + 3 * u);
+        g.strokeStyle = C.portHl; g.lineWidth = 2.4 * u; g.stroke();
+        // Son nom du côté libre de l'étiquette (de l'autre côté, il y a le nom du port).
+        if (t.side === 'left') this.label(g, t.x - 7 * u, t.y + t.h / 2, sel.name, 'right');
+        else this.label(g, t.x + t.w + 7 * u, t.y + t.h / 2, sel.name);
+      }
+      for (const s of ships) this.shipScreenPos.push({ id: s.id, x: t.x + t.w / 2, y: t.y + t.h / 2, own: true, docked: true });
+    }
+  }
+  // L'étiquette sous ce point de l'écran.
+  tagAt(x, y) {
+    return (this.dockTags || []).find((t) => x >= t.x - 2 && x <= t.x + t.w + 2 && y >= t.y - 2 && y <= t.y + t.h + 2);
   }
 
   // Pastille d'activité d'un navire à quai.
@@ -1332,8 +1316,9 @@ export class MapView {
   }
 
   // Nom du navire sélectionné (lui seul, choix du propriétaire), au pochoir comme partout ailleurs.
-  label(g, x, y, text) {
+  label(g, x, y, text, align = 'left') {
     g.save();
+    g.textAlign = align;
     g.font = `700 ${Math.round(15 * mapSize().ui)}px PdaIcons, "Stardos Stencil", Georgia, serif`;
     g.textBaseline = 'middle';
     g.lineJoin = 'round'; g.lineWidth = 3.5; g.strokeStyle = C.halo;
@@ -1378,6 +1363,12 @@ export class MapView {
       if (key !== this.marksSig) { this.marksSig = key; this.dirty = true; }
       if (this.iceMask(st) !== this.iceDrawn) this.dirty = true; // le passage du Nord-Est gèle ou dégèle
     }
+    // Un de vos navires arrive, part, est acheté ou vendu (même en pause) : les étiquettes des ports sont à refaire.
+    if (st) {
+      let key = '';
+      for (const s of st.ships) if (s.owner === this.ui?.activeCompany && s.status !== 'sea') key += `${s.id}@${s.port},`;
+      if (key !== this.dockSig) { this.dockSig = key; this.dirty = true; }
+    }
     if (running) this.animT = (this.animT || 0) + Math.min(0.1, now - (this.lastT || now));
     this.lastT = now;
     if (this.dirty || nightStale(this)) this.drawBase();
@@ -1407,6 +1398,20 @@ export const PORT_STATUS = {
   retenue: { color: '#c4362c', icon: 'stop', label: 'Retenu sans motif sérieux' },
   laidup: { color: '#8a8a8a', icon: 'zzz', label: 'Désarmé' },
 };
+// L'activité la plus pressante d'abord, pour la pastille de l'étiquette d'un port : en attente d'ordres, retenu, au
+// travail (chargement, réparation…), départ programmé, désarmé.
+const URGENCY = { idle: 5, 'détention': 4, saisie: 4, retenue: 4, plan: 1, laidup: 0 };
+const urgency = (kind) => URGENCY[kind] ?? 2;
+// Les navires à quai d'une compagnie, port par port.
+function ownDocked(state, co) {
+  const m = new Map();
+  for (const s of state.ships) {
+    if (s.owner !== co || s.status === 'sea' || !PORTS[s.port]) continue;
+    const list = m.get(s.port);
+    if (list) list.push(s); else m.set(s.port, [s]);
+  }
+  return m;
+}
 export function portActivity(ship) {
   if (ship.status === 'laidup') return 'laidup';
   if (ship.busyWhat) return PORT_STATUS[ship.busyWhat] ? ship.busyWhat : 'plan';

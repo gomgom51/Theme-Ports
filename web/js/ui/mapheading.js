@@ -4,7 +4,7 @@
 // maquette en cubes, avec les mêmes repères que le profil (coque, château, cheminée, cargaison, grues, voiles, ailes
 // portantes), puis elle est rendue pixel par pixel pour chaque cap, sous l'angle de la vue : des pixels nets, jamais
 // une image tournée (floue). Mêmes couleurs que le profil : coque de la compagnie chargé, pâle à vide, liseré clair
-// pour les navires du joueur, les deux styles (fins et gros pixels). Les navires à quai restent de profil.
+// pour les navires du joueur, les deux styles (fins et gros pixels).
 // L'allure se lit dans les trois vues (paceOf) : sillon pâle sans écume en vitesse économique, sillage blanc en V en
 // service, vague d'étrave et fumée grise à plein régime ; la fumée noire dit un vieux navire ou un navire usé (sootOf).
 import { artOf } from './futureships.js';

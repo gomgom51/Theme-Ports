@@ -110,7 +110,8 @@ function panes(app, act) {
       choice('Taille', UI_SIZES.map((s) => [s.id, s.label]), () => uiSize().id, setUiSize),
       choice('Animations', YES_NO, animationsOn, setAnimationsOn), // ne suit plus le réglage de Windows
       choice('Navires', [['fine', 'Pixels fins'], ['chunky', 'Gros pixels']], shipStyle, setShipStyle),
-      // Navires en mer : de profil, ou tournés vers leur cap (ui/mapheading.js) ; à quai, toujours de profil.
+      // Navires en mer : de profil, ou tournés vers leur cap (ui/mapheading.js) ; à quai, une étiquette au bout du
+      // nom du port (ui/map.js), quelle que soit la vue.
       choice('Navires sur la carte', MAP_SHIP_VIEWS, mapShipView, setMapShipView),
       // Style de carte (ui/mapstyle.js) et nuit à l'heure de l'ordinateur (ui/mapambient.js) ; le fond est redessiné.
       choice('Style de carte', MAP_STYLES, mapStyle, (v) => { setMapStyle(v); app.map.dirty = true; key.paint(); }, true),

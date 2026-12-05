@@ -103,7 +103,7 @@ const STEPS = [
         return tc && { el: tc, text: 'Ouvrez l\'onglet « Contrats » : ce sont les cargaisons à transporter au départ de ce port.' };
       }
       const f = rail('fleet');
-      return f && { el: f, text: 'Ouvrez votre navire : touchez 🚢 Flotte, ou le navire sur la carte.' };
+      return f && { el: f, text: 'Ouvrez votre navire : touchez 🚢 Flotte, ou son étiquette 🚢 au bout du nom de son port, sur la carte.' };
     },
   },
   {

@@ -211,14 +211,19 @@ export function portPanel(app, id) {
     h('span.grow', `${GOODS[c.good].icon} ${GOODS[c.good].name} · ${tonnes(c.qty)} → ${portName(c.to)}`),
     h('b', money(c.pay)),
   ]))) : h('p.muted', 'Aucun pour le moment.'));
-  const here = state.ships.filter((s) => s.port === id && s.status !== 'sea');
+  // Tous les navires à quai, les vôtres d'abord : l'étiquette de vos navires sur la carte (au bout du nom du port,
+  // ui/map.js) ouvre ce port sur cette liste quand ils sont plusieurs ; ceux des concurrents ne sont listés qu'ici.
+  const me = app.ui.activeCompany;
+  const here = state.ships.filter((s) => s.port === id && s.status !== 'sea').sort((a, b) => (b.owner === me) - (a.owner === me));
   if (here.length) {
-    body.append(h('h3', 'Navires à quai'));
-    body.append(h('div.list.compact', here.map((s) => h('button.row.selectable', { onclick: () => app.open('ship', s.id) }, [
-      badge(state.companies[s.owner], 26),
-      h('span.grow', [h('b', s.name), h('span.muted.small', ` ${SHIP_TYPES[s.type].name}`)]),
-      h('span.muted.small', state.companies[s.owner].name),
-    ]))));
+    body.append(h('div.port-docked', [
+      h('h3', 'Navires à quai'),
+      h('div.list.compact', here.map((s) => h('button.row.selectable', { onclick: () => app.open('ship', s.id) }, [
+        badge(state.companies[s.owner], 26),
+        h('span.grow', [h('b', s.name), h('span.muted.small', ` ${SHIP_TYPES[s.type].name}`)]),
+        h('span.muted.small', state.companies[s.owner].name),
+      ]))),
+    ]));
   }
   // La plaque dit la taille et le chantier (les mots au survol) : plus besoin de leurs cases.
   const headArt = portPlaque(P, `${SIZE_LABEL[P.size]} · ${REPAIR_LABEL[P.repair]}`);
@@ -940,6 +945,7 @@ export function helpPanel(app) {
       p('Rien ne convient au port ? « Démarcher les chargeurs » (onglet Contrats) : vos commerciaux proposent le navire pendant un à deux jours. Les chances sont annoncées (taille du port, confiance, chargeurs fidèles, niveau du bureau, beaux parleurs à bord) ; en cas de succès, un contrat taillé pour ce navire, ou une piste dans un port proche, réservée le temps d\'y aller. Une fois par escale.'),
       h('h3', 'Commandes'),
       p('Carte : glisser pour se déplacer, pincer ou molette pour zoomer, toucher un navire ou un port pour l\'ouvrir. Clavier : Espace = pause, 1 à 3 = vitesse, Échap = fermer, A = cacher le jeu (la carte seule, sans le son) puis le retrouver tel quel.'),
+      p('Vos navires à quai ne sont pas dessinés sur l\'eau : une étiquette 🚢 à vos couleurs suit le nom de leur port, avec leur nombre et la pastille de ce que fait le plus pressé (! = en attente d\'ordres). Touchez-la : le navire s\'ouvre, ou la liste du port s\'ils sont plusieurs. Les navires à quai des concurrents sont sur la fiche du port.'),
       h('h3', 'Pour aller plus loin'),
       fold('aide-revenus', 'Autres revenus', [
         p('Affaires en or (★) : un chargeur pressé paie presque le double. Une carte s\'affiche (en bas à gauche) quand l\'un de vos navires peut la prendre à temps, avec sa date limite ; elle reste jusqu\'à ce que vous la fermiez, et vous savez quand un concurrent la prend.'),
