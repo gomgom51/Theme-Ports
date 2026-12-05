@@ -119,7 +119,7 @@ Ship: `id, owner, type, name, builtT, condition, fuel, status, port, busyWhat, b
 voyage{from,to,speed,closed,progress,departT,nm,eta,waitCanal,stalledUntil,storms,startCond,nsrEscort},
 cargo{good,qty,hold,contractId | cost,boughtAt,passed,loan,floor,aim (price aimed at departure, trade report), damage}, plan, pendingDelivery, crew,
 xp, skills, equipment[], taint, contraband, dark, seized, hijacked, iced, tip, detention,
-heldBogus, repairTo, yardK, aid, gen, opts[], warrantyUntil, surveyDue, fakeCert (yard survey, sim/survey.js), papers (rewritten papers, sim/shady.js), fuelDeal (automatic full tank, crew advice), elecAhead (green city
+heldBogus, repairTo, yardK, aid, gen, opts[], warrantyUntil, surveyDue, fakeCert (yard survey, sim/survey.js), papers (rewritten papers, sim/shady.js), trackGap (transponder switched at sea on this voyage, sim/shady.js GAP), fuelDeal (automatic full tank, crew advice), elecAhead (green city
 electric lead), aiRetire (AI: id of
 the order replacing it, sold at delivery), st (results tracking), log[]`.
 

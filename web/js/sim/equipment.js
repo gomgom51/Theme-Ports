@@ -23,12 +23,16 @@ export function equipMod(ship, key) {
 }
 // Consommation × d'un navire : équipements (hélice) et génération ou moteur économique (sim/tech.js).
 export const burnMod = (ship) => equipMod(ship, 'burn') * techBurn(ship);
+// Transpondeur « discret » allumé ou coupé en mer : le navire disparaît ou surgit sur les écrans, un trou dans
+// sa trace jusqu'à l'arrivée (contrôle possible dans un pays qui applique les sanctions, sim/shady.js GAP).
+export const leavesGap = (ship, id) => id === 'brouilleur' && ship?.status === 'sea';
 export function toggleEquipment(state, shipId, id) {
   const ship = shipById(state, shipId);
   if (!ship || !hasEquip(ship, id) || !EQUIPMENT[id]?.switchable) return fail('Rien à allumer ici.');
   const on = equipOff(ship, id);
   ship.equipOff = on ? ship.equipOff.filter((x) => x !== id) : [...(ship.equipOff || []), id];
   shipLog(state, ship, `${EQUIPMENT[id].name} : ${on ? 'en service' : 'coupé'}`);
+  if (leavesGap(ship, id) && !ship.trackGap) { ship.trackGap = true; shipLog(state, ship, 'Transpondeur basculé en mer : un trou dans la trace'); }
   return { ok: true, on };
 }
 // Points de défense contre un abordage : équipements, plus un peu pour un équipage aguerri.
