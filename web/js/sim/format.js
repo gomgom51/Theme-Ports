@@ -21,6 +21,8 @@ export function money(v, signed = false) {
 }
 export const num = (v) => nf0.format(v);
 export const num1 = (v) => nf1.format(v);
+// Une décimale seulement quand elle compte : « 6 », « 2,4 » (bonus de vertu dégressifs).
+export const numMax1 = (v) => (Math.abs(Math.round(v * 10) - Math.round(v) * 10) < 1e-9 ? nf0 : nf1).format(v);
 export const tonnes = (v) => `${nf0.format(v)} t`;
 // Un nombre déjà en pour cent (0 à 100) : « 12 % ».
 export const pct = (v) => `${nf0.format(v)} %`;
