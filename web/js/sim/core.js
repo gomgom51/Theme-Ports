@@ -303,6 +303,7 @@ export function createShip(state, rng, owner, typeId, { port, age = 0, condition
     aiRetire: null, // IA : commande du navire neuf qui le remplace (vendu à sa livraison, sim/ai.js)
     aiLate: null, // IA : tirage du raté de renouvellement (null : pas encore ; 0 : à l'heure ; sinon remplacé à partir de cette date)
     papers: null, // papiers réécrits (sim/shady.js) : ancien marquage caché, que les inspecteurs peuvent remonter
+    fogg: null, // œuf de Pâques du capitaine « Fogg » : le pari du tour du monde en cours (ui/eggs.js)
     fuelDeal: false, // plein automatique quand c'est une bonne affaire (mécaniciens experts au niveau 3, sim/crew.js)
   };
   // Équipement livré avec le navire (petits cargos : transpondeur « discret »), coupé à la livraison.

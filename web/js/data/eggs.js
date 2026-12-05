@@ -1,26 +1,93 @@
-// Œufs de Pâques : certains noms de navire déclenchent un petit son (et, au baptême, un petit mot).
+// Œufs de Pâques des noms : certains noms de navire, de compagnie ou de capitaine cachent un clin d'œil. Rien qui
+// compte (choix du propriétaire, 2026-12-05) : un mot au baptême, une brève dans le journal, une ligne du journal de
+// bord, un son, une touche sur la carte. Jamais d'argent, de chances ni de record : aucun nom ne doit devenir un passage
+// obligé. Seuls les navires, compagnies et capitaines du joueur font leur effet (ui/eggs.js, ui/audio.js, ui/mapeggs.js).
 //
-// Pour en ajouter un : une entrée dans EASTER_EGGS, et (facultatif) son fichier dans web/sons/oeufs/.
-//   id      : identifiant unique
-//   names   : les noms qui le déclenchent (majuscules, accents, ponctuation et article
-//             « le / la / les / l' / the » en tête sont ignorés : « le nautilus » = « Nautilus »)
-//   file    : web/sons/oeufs/<file>.mp3 ; sans fichier, le son synthétisé `synth` joue
-//   synth   : son du jeu en secours : 'sonar', 'ghost', 'fanfare' (ou rien : silence sans fichier)
-//   on      : quand il joue : 'rename' (on baptise ou rebaptise le navire), 'depart' (après la corne),
-//             'arrive' (à l'arrivée au port)
-//   replaceHorn : au départ, le son remplace la corne au lieu de la suivre
+// Pour en ajouter un : une entrée dans EASTER_EGGS ; le minimum est { kind, names, toast }. Tout nom reconnu joue le
+// son du secret trouvé (sons/nom-reconnu.mp3) ; le reste est facultatif. Noms connus bienvenus (choix du
+// propriétaire, 2026-12-05) : le jeu montre qu'il les reconnaît, avec ses propres mots, sons et touches, jamais une
+// réplique, une image ou un son de l'œuvre (et rien de Nintendo). Ajouter l'entrée anglaise du `toast` dans i18n/en.js.
+//   id      : identifiant (facultatif : le premier nom, simplifié ; utile pour COMBOS et le fichier son)
+//   kind    : 'ship' (nom du navire, ✎ sur sa fiche), 'company' (nom de la compagnie, écran de nouvelle partie),
+//             'captain' (nom du capitaine, proposé au premier point d'expérience)
+//   names   : les noms qui le déclenchent (majuscules, accents, ponctuation, article « le / la / les / l' / the » et
+//             « capitaine / captain » en tête sont ignorés : « le nautilus » = « Nautilus »). Jamais un nom que le jeu
+//             donne tout seul (data/names.js, SHIP_NAMES, CAPTAIN_NAMES) : l'œuf récompense un nom tapé.
 //   toast   : un petit mot affiché au baptême (texte français, entrée anglaise dans i18n/en.js)
-//
-// Seuls les navires du joueur font entendre leur œuf. Les deux premiers sont des exemples tirés de
-// légendes du domaine public : à garder, changer ou retirer.
+//   news    : (navire ou compagnie, compagnie) → une brève du journal au baptême (Le Perroquet bourré)
+//   map     : touche(s) sur la carte, en mer (ui/mapeggs.js), un nom ou une liste : 'bubbles', 'stelmo', 'halo', 'sway',
+//             'whale', 'glint', 'flag' (pavillon pirate), 'cola' (bulles brunes à pleine vitesse), 'reactor' (lueur de
+//             réacteur à la poupe, couleur `glow`), 'snow' (flocons quand il navigue), 'aura' (halo doré à pleine vitesse)
+//   Son (ui/audio.js) :
+//     file  : web/sons/oeufs/<file>.mp3 ; sans fichier, le son synthétisé `synth` joue
+//     voice : le fichier est une voix, en deux prises : <file>-fr.mp3 et <file>-en.mp3, selon la langue du joueur
+//     synth : son du jeu en secours : 'sonar', 'ghost', 'fanfare' (ou rien : silence sans fichier)
+//     on    : quand il joue : 'rename' (au baptême du navire ou du capitaine, à la création de la compagnie),
+//             'depart' (après la corne), 'arrive'
+//     every : au départ, seulement un départ sur `every` (le premier après le baptême, puis tous les `every`)
+//     replaceHorn : au départ, le son remplace la corne au lieu de la suivre
+//     iceBell : trois coups de cloche au départ vers un port d'hiver (HOME.winter)
+//   search  : compagnie : le mot ajouté quand une fouille ne trouve rien
+//   askSail : compagnie : chaque départ donné à la main demande confirmation (ui/eggs.js, sailAsk)
+//   cash    : capitaine : le mot à chaque encaissement (contrat ou vente de négoce) de son navire
+//   wager   : capitaine : un tour du monde (360° de longitude dans le même sens) en moins de `wager` jours
 export const EASTER_EGGS = [
-  { id: 'nautilus', names: ['Nautilus'], file: 'nautilus', synth: 'sonar', on: ['rename', 'depart'], toast: 'Mobilis in mobili.' },
-  { id: 'hollandais', names: ['Hollandais volant', 'Hollandais Volant', 'Flying Dutchman', 'Vliegende Hollander'], file: 'hollandais', synth: 'ghost', on: ['rename', 'depart', 'arrive'], toast: 'On dit qu\'il ne touche jamais terre…' },
+  // Navires
+  { id: 'nautilus', kind: 'ship', names: ['Nautilus'], file: 'nautilus', synth: 'sonar', on: ['rename', 'depart'], toast: 'Mobilis in mobili.', map: 'bubbles' },
+  { id: 'hollandais', kind: 'ship', names: ['Hollandais volant', 'Flying Dutchman', 'Vliegende Hollander'], file: 'hollandais', synth: 'ghost', on: ['rename', 'depart', 'arrive'], toast: 'On dit qu\'il ne touche jamais terre…', map: ['halo', 'stelmo'] },
+  { id: 'ivre', kind: 'ship', names: ['Bateau ivre', 'Drunken Boat'], toast: 'Comme je descendais des Fleuves impassibles…', map: 'sway' },
+  { id: 'pequod', kind: 'ship', names: ['Pequod', 'Péquod'], toast: 'Appelez-moi Ismaël.', map: 'whale' },
+  { id: 'argo', kind: 'ship', names: ['Argo'], toast: 'Cap sur la Toison d\'or !', map: 'glint' },
+  { id: 'titanic', kind: 'ship', names: ['Titanic'], toast: 'Insubmersible, paraît-il…', iceBell: true,
+    news: (ship, co) => `${co.name} baptise un navire ${ship.name} : les assureurs s'étranglent.` },
+  // Pavillon pirate ; le Black Pearl rit au lieu de sonner la corne, un départ sur dix (« scary laugh », sergequadrado,
+  // Pixabay). Jamais « Perle Noire » : c'est un nom que le jeu donne tout seul.
+  { id: 'black-pearl', kind: 'ship', names: ['Black Pearl'], file: 'black-pearl', on: ['rename', 'depart'], every: 10, replaceHorn: true, toast: 'Pavillon noir hissé, capitaine.', map: 'flag' },
+  { id: 'going-merry', kind: 'ship', names: ['Going Merry', 'Vogue Merry'], toast: 'Petit navire, grand cœur.', map: 'flag' },
+  { id: 'thousand-sunny', kind: 'ship', names: ['Thousand Sunny'], toast: 'Le plein de cola, et en avant !', map: ['flag', 'cola'] },
+  // Vaisseaux : une lueur de réacteur à la poupe. Salve de laser au lieu de la corne, un départ sur dix (« laser 1 »,
+  // freesound_community, Pixabay : six tirs). Pour l'Empereur, un départ sur vingt : la fanfare du jeu en attendant la voix.
+  { id: 'phalanx', kind: 'ship', names: ['Phalanx', 'Phallanx'], synth: 'fanfare', on: ['rename', 'depart'], every: 20, toast: 'Pour l\'Empereur !', map: 'reactor', glow: '#d6e4ff' },
+  { id: 'serenity', kind: 'ship', names: ['Serenity'], toast: 'Je suis une feuille dans le vent. Regardez-moi planer.', map: 'reactor', glow: '#ffc861' },
+  { id: 'enterprise', kind: 'ship', names: ['USS Enterprise', 'Enterprise'], file: 'salve-laser', on: ['rename', 'depart'], every: 10, replaceHorn: true, toast: 'Cap sur des eaux inexplorées.', map: 'reactor', glow: '#6fd3ff' },
+  { id: 'falcon', kind: 'ship', names: ['Millennium Falcon', 'Millenium Falcon', 'Faucon Millenium', 'Faucon Millennium'], file: 'salve-laser', on: ['rename', 'depart'], every: 10, replaceHorn: true, toast: 'Un vieux tas de boulons… mais le plus rapide du port.', map: 'reactor', glow: '#b4ecff' },
+  // Compagnies
+  { id: 'indes', kind: 'company', names: ['Compagnie des Indes', 'Compagnie des Indes orientales', 'Compagnie française des Indes orientales', 'French East India Company'],
+    toast: 'Les vieilles routes des Indes vous attendent.', news: (co) => `${co.name} renaît, deux siècles et demi après sa dissolution.` },
+  { id: 'pda', kind: 'company', names: ['Port d\'attache'],
+    toast: 'Le nom est pris… mais on vous le prête.', news: (co) => `Une compagnie s'appelle ${co.name} : on se demande d'où lui vient l'idée.` },
+  { id: 'rien', kind: 'company', names: ['Rien à déclarer', 'Nothing to declare'], search: 'Rien à déclarer, en effet.' },
+  { id: 'valve', kind: 'company', names: ['Valve', 'Valve Corporation', 'Valve Software'], toast: 'Ici, on ne gagne pas en ne faisant rien.' },
+  { id: 'microsoft', kind: 'company', names: ['Microsoft', 'Microsoft Corporation'], toast: 'Chaque départ demandera votre autorisation.', askSail: true },
+  // Capitaines
+  { id: 'nemo', kind: 'captain', names: ['Nemo'], toast: 'Personne ne m\'a jamais vu à terre.' },
+  { id: 'achab', kind: 'captain', names: ['Achab', 'Ahab'], toast: 'Elle est là, quelque part…', map: 'whale' },
+  { id: 'flint', kind: 'captain', names: ['Flint'], toast: 'Un perroquet s\'installe sur l\'épaule du capitaine.', cash: 'Pièces de huit ! Pièces de huit !' },
+  { id: 'fogg', kind: 'captain', names: ['Fogg', 'Phileas Fogg', 'Mr Fogg', 'Monsieur Fogg'], toast: 'Je parie que je fais le tour du monde en quatre-vingts jours.', wager: 80 },
+  { id: 'luffy', kind: 'captain', names: ['Luffy', 'Monkey D. Luffy'], toast: 'Un chapeau de paille sur la passerelle.', map: 'flag' },
+  { id: 'elsa', kind: 'captain', names: ['Elsa'], toast: 'Un vent glacé se lève dans les voiles.', map: 'snow' },
+  { id: 'goku', kind: 'captain', names: ['Goku', 'Son Goku', 'Sangoku', 'San Goku'], toast: 'Les machines poussées au-delà de leurs limites !', map: 'aura' },
+  { id: 'vegeta', kind: 'captain', names: ['Vegeta', 'Végéta'], toast: 'Le prince des mers ne vise que la première place.', map: 'aura' },
+  { id: 'gohan', kind: 'captain', names: ['Gohan', 'Son Gohan', 'Sangohan', 'San Gohan'], toast: 'Calme en apparence, redoutable quand il le faut.', map: 'aura' },
+];
+
+// Un navire et son capitaine qui vont ensemble : le mot du baptême change.
+const COMBOS = [
+  { ship: 'nautilus', captain: 'nemo', toast: 'Mobilis in mobili, Capitaine.' },
+  { ship: 'pequod', captain: 'achab', toast: 'Le Pequod a retrouvé son capitaine.' },
+  { ship: 'going-merry', captain: 'luffy', toast: 'L\'équipage au chapeau de paille est au complet.' },
+  { ship: 'thousand-sunny', captain: 'luffy', toast: 'L\'équipage au chapeau de paille est au complet.' },
 ];
 
 const norm = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
-  .replace(/[^a-z0-9']+/g, ' ').trim().replace(/^(le|la|les|the) /, '').replace(/^l'/, '').replace(/'/g, '').trim();
-const INDEX = new Map(EASTER_EGGS.flatMap((e) => e.names.map((n) => [norm(n), e])));
+  .replace(/[^a-z0-9']+/g, ' ').trim().replace(/^(le|la|les|the) /, '').replace(/^l'/, '').replace(/'/g, '').trim()
+  .replace(/^(capitaine|captain|capt|cpt) /, '');
+for (const e of EASTER_EGGS) e.id ??= norm(e.names[0]).replace(/ /g, '-');
+const INDEX = new Map(EASTER_EGGS.flatMap((e) => e.names.map((n) => [`${e.kind}|${norm(n)}`, e])));
 
-// L'œuf caché derrière ce nom, ou null.
-export const eggFor = (name) => (name ? INDEX.get(norm(name)) || null : null);
+// L'œuf caché derrière ce nom (navire par défaut), ou null.
+export const eggFor = (name, kind = 'ship') => (name ? INDEX.get(`${kind}|${norm(name)}`) || null : null);
+
+// Le mot du baptême quand le navire et son capitaine vont ensemble, ou null.
+export const comboFor = (shipEgg, captainEgg) => (shipEgg && captainEgg
+  ? COMBOS.find((c) => c.ship === shipEgg.id && c.captain === captainEgg.id)?.toast || null : null);

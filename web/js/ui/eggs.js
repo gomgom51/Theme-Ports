@@ -1,0 +1,110 @@
+// Œufs de Pâques des noms (data/eggs.js) : ce qu'ils font à l'écran, hors du son (ui/audio.js) et de la carte
+// (ui/mapeggs.js). Rien qui compte (choix du propriétaire, 2026-12-05) : un mot au baptême, une brève dans le journal,
+// une ligne du journal de bord, un clin d'œil à l'encaissement ou après une fouille. Joueurs seulement. Tout nom reconnu
+// joue d'abord le son du secret trouvé (sons/nom-reconnu.mp3, choix du propriétaire, 2026-12-05).
+import { PORTS } from '../data/ports.js';
+import { eggFor, comboFor } from '../data/eggs.js';
+import { news, shipLog } from '../sim/core.js';
+import { HOURS_PER_DAY } from '../sim/util.js';
+import { h, dialog } from './dom.js';
+
+const SECRET_LEN = 1.6; // secondes entre le son d'un nom reconnu et le son propre de l'œuf
+const humanOwned = (state, ship) => !!state.companies[ship.owner]?.human;
+export const shipEgg = (ship) => eggFor(ship.name, 'ship');
+export const captainEgg = (ship) => eggFor(ship.captainName, 'captain');
+const companyEgg = (co) => (co?.human ? eggFor(co.name, 'company') : null);
+
+// Son de départ un départ sur `every` : le premier après le baptême, puis tous les `every` (compteur de voyages du
+// navire, `st.n`). Le baptême est retenu pour la séance ; après un rechargement, le compte part du premier voyage.
+const namedAt = new Map();
+export function eggDue(ship, egg) {
+  if (!egg.every) return true;
+  const n = ship.st?.n ?? 1, base = namedAt.get(ship.id) ?? 0;
+  return n > base && (n - base - 1) % egg.every === 0;
+}
+
+// Navire baptisé ou rebaptisé (✎ sur sa fiche).
+export function shipNamed(app, ship) {
+  const egg = shipEgg(ship);
+  if (!egg || !humanOwned(app.state, ship)) return;
+  app.audio.play('secret'); // tout nom reconnu : le son du secret trouvé, puis le son de l'œuf s'il en a un
+  if (egg.on?.includes('rename')) app.audio.playEgg(egg, SECRET_LEN);
+  if (egg.every) namedAt.set(ship.id, ship.st?.n ?? 0);
+  const line = comboFor(egg, captainEgg(ship)) || egg.toast;
+  if (line) app.toast(`✨ ${line}`, { timeout: 5000 });
+  if (egg.news) news(app.state, egg.news(ship, app.state.companies[ship.owner]), { company: ship.owner, kind: 'fleet' });
+}
+
+// Capitaine baptisé ou rebaptisé (fiche du navire → Équipage).
+export function captainNamed(app, ship) {
+  const egg = captainEgg(ship);
+  if (!egg || !humanOwned(app.state, ship)) return;
+  app.audio.play('secret');
+  if (egg.on?.includes('rename')) app.audio.playEgg(egg, SECRET_LEN);
+  const line = comboFor(shipEgg(ship), egg) || egg.toast;
+  if (line) app.toast(`✨ ${line}`, { timeout: 5000 });
+  if (egg.wager) ship.fogg = null; // le pari repart du jour du baptême
+}
+
+// Début de partie : les compagnies des joueurs dont le nom cache quelque chose.
+export function companiesNamed(app) {
+  for (const co of app.state.companies) {
+    const egg = companyEgg(co);
+    if (!egg) continue;
+    app.audio.play('secret');
+    if (egg.on?.includes('rename')) app.audio.playEgg(egg, SECRET_LEN);
+    if (egg.toast) app.toast(`✨ ${egg.toast}`, { timeout: 8000 });
+    if (egg.news) news(app.state, egg.news(co), { company: co.id, kind: 'fleet' });
+  }
+}
+
+// Compagnie « Microsoft » : chaque départ donné à la main demande confirmation (les ordres permanents partent sans
+// demander). « Oui, ne plus demander » arrête la question pour la séance (pas de corvée imposée, règle 2).
+const sailQuiet = new Set();
+export async function sailAsk(app, ship) {
+  const co = app.state.companies[ship.owner], egg = companyEgg(co);
+  if (!egg?.askSail || sailQuiet.has(co.id)) return true;
+  const v = await dialog({
+    title: 'Contrôle des départs', shake: false,
+    body: h('div', [h('p', `Voulez-vous autoriser le ${ship.name} à appareiller ?`), h('p.muted', `Éditeur vérifié : ${co.name}`)]),
+    buttons: [{ label: 'Non', value: 'no', kind: 'ghost' }, { label: 'Oui, ne plus demander', value: 'quiet', kind: 'ghost' }, { label: 'Oui', value: 'yes', kind: 'primary' }],
+  });
+  if (v === 'quiet') sailQuiet.add(co.id);
+  return v === 'yes' || v === 'quiet';
+}
+
+// Fouille sans résultat : le mot de la compagnie, ou null.
+export const searchQuip = (state, companyId) => companyEgg(state.companies[companyId])?.search || null;
+
+// Encaissement d'un contrat ou vente de négoce : le perroquet du capitaine.
+export function cashQuip(app, ship) {
+  const egg = ship && captainEgg(ship);
+  if (egg?.cash && humanOwned(app.state, ship)) app.toast(`🐦 ${egg.cash}`, { timeout: 4000 });
+}
+
+// Une fois par jour de jeu : le pari du tour du monde. On cumule la longitude parcourue (signée) et on garde un repère
+// par jour ; un écart de 360° avec un repère de moins de `wager` jours, et le pari est tenu (une fois par navire).
+export function eggsDaily(app) {
+  const { state, ctx } = app;
+  const day = Math.floor(state.t / HOURS_PER_DAY);
+  for (const ship of state.ships) {
+    const egg = ship.captainName ? captainEgg(ship) : null;
+    if (!egg?.wager || !humanOwned(state, ship)) continue;
+    const pos = ship.status === 'sea' ? ctx.shipPosition(ship) : PORTS[ship.port];
+    if (!pos) continue;
+    const f = ship.fogg || (ship.fogg = { lon: pos.lon, acc: 0, marks: [], done: false });
+    if (f.done) continue;
+    f.acc += ((pos.lon - f.lon + 540) % 360) - 180;
+    f.lon = pos.lon;
+    f.marks.push([day, Math.round(f.acc * 10) / 10]);
+    while (f.marks.length && day - f.marks[0][0] > egg.wager) f.marks.shift();
+    let from = null;
+    for (let i = f.marks.length - 1; i >= 0; i--) if (Math.abs(f.acc - f.marks[i][1]) >= 360) { from = f.marks[i][0]; break; }
+    if (from == null) continue;
+    f.done = true;
+    const days = Math.max(1, day - from);
+    app.toast(`🌐 Pari tenu : le ${ship.name} a fait le tour du monde en ${days} jours !`, { kind: 'money', timeout: 9000 });
+    shipLog(state, ship, `Tour du monde en ${days} jours : pari tenu`);
+    news(state, `Le ${ship.name} boucle le tour du monde en ${days} jours : pari tenu pour son capitaine, ${ship.captainName}.`, { company: ship.owner, kind: 'fleet' });
+  }
+}

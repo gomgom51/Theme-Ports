@@ -14,10 +14,11 @@ import { portMarks, marksKey, drawUnderline, showPortTip, hidePortTip, marksBelo
 import { longPress } from './tooltip.js';
 import { PIRACY_ZONES } from '../sim/piracy.js';
 import { mapShipSprite, drawMapShip, mapSize, shipZoom, paceOf, sootOf } from './mapships.js';
-import { mapShipView, headingSprite, drawHeadingShip, screenHeading } from './mapheading.js';
+import { mapShipView, headingSprite, drawHeadingShip, screenHeading, headingDir } from './mapheading.js';
 import { artKey } from './futureships.js';
 import { reducedMotion } from './motion.js';
 import { nightShown, drawNight, nightStale, drawWaves, nightRoutes } from './mapambient.js';
+import { eggFx, swayOffset, drawEggFx, drawEggUnder } from './mapeggs.js';
 import { iceSheet, drawIce } from './mapice.js';
 import { drawStyledGround, mapStyle, SEA_INK } from './mapstyle.js';
 
@@ -949,12 +950,22 @@ export class MapView {
         if (x < -60 || x > this.w + 60 || y < -40 || y > this.h + 40) continue;
         const own = ship.owner === active;
         const heading = screenHeading(pos.heading, pos.lat);
-        const half = this.drawShip(g, x, y, ship, heading, company.color, own, false, moving ? v.speed : 0);
+        // Œufs de Pâques des noms (ui/mapeggs.js) : le Bateau ivre tangue (le clic garde la vraie position), les autres
+        // ont leur touche autour d'eux, redessinée avec le navire choisi.
+        const fx = eggFx(state, ship), t = this.animT || 0;
+        const [ox, oy] = swayOffset(fx, t, (ship.id * 0.618) % 1 * 6.28, this.shipZ);
+        const drawn = (sel) => {
+          if (!sel) drawEggUnder(this, g, fx, x + ox, y + oy, ship, t, moving); // halos, sous la coque
+          const hf = this.drawShip(g, x + ox, y + oy, ship, heading, company.color, own, sel, moving ? v.speed : 0);
+          drawEggFx(this, g, fx, x + ox, y + oy, hf, pos, ship, t, moving);
+          return hf;
+        };
+        const half = drawn(false);
         this.shipScreenPos.push({ id: ship.id, x, y, own });
         if (ship.id === ui.selectedShip) late.push(() => {
           // Le navire choisi repasse au-dessus des noms des ports, avec son anneau et son nom.
-          this.drawShip(g, x, y, ship, heading, company.color, own, true, moving ? v.speed : 0);
-          this.label(g, x + Math.min(9, half.hw * 0.5), y - half.hh - 7, ship.name);
+          drawn(true);
+          this.label(g, x + ox + Math.min(9, half.hw * 0.5), y + oy - half.hh - 7, ship.name);
         });
       }
     });
@@ -1070,7 +1081,12 @@ export class MapView {
       if (left === undefined || Math.abs(s) > 0.25) left = s < 0;
       facing.set(ship.id, left);
       half = drawMapShip(g, this.dpr, x, y, mapShipSprite(key, color, !!ship.cargo, own), { left, ...opts });
-    } else half = drawHeadingShip(g, this.dpr, x, y, headingSprite(key, color, !!ship.cargo, own, heading, view), opts);
+      half.dir = [left ? -1 : 1, 0];
+    } else {
+      half = drawHeadingShip(g, this.dpr, x, y, headingSprite(key, color, !!ship.cargo, own, heading, view), opts);
+      half.dir = headingDir(heading, view);
+    }
+    half.pace = opts.pace; // pour les touches des œufs de Pâques (ui/mapeggs.js) : l'allure et le sens de l'étrave
     if (selected) {
       g.beginPath(); g.arc(x, y, Math.max(13, half.r + 3), 0, Math.PI * 2);
       g.strokeStyle = C.portHl; g.lineWidth = 2.2; g.stroke();

@@ -1,6 +1,6 @@
 // Fiche d'un navire : contrats, négoce, escale, départ, voyage en cours, journal.
 import { familyDiscount, familyBlocked, winterPayK, gradeBonus, seaLearnK, greenVirtueK } from '../sim/home.js';
-import { eggFor } from '../data/eggs.js';
+import { shipNamed, captainNamed, cashQuip, sailAsk } from './eggs.js';
 import { searchText } from './panels.js';
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { SHIP_TYPES, CAPTAIN_NAMES, SURVEY } from '../data/ships.js';
@@ -288,8 +288,7 @@ export function shipPanel(app, id, tab) {
       h('button.icon-btn', { title: 'Renommer', 'aria-label': 'Renommer', onclick: async () => {
         const n = await promptBox('Renommer le navire', ship.name);
         if (!n || !app.act(() => act.renameShip(state, ship.id, n))?.ok) return;
-        const egg = eggFor(n); // œuf de Pâques : ce nom cache un son (data/eggs.js)
-        if (egg?.on.includes('rename')) { app.audio.playEgg(egg); if (egg.toast) app.toast(`✨ ${egg.toast}`, { timeout: 5000 }); }
+        shipNamed(app, ship); // œuf de Pâques : ce nom cache un mot, un son, une touche sur la carte (data/eggs.js)
       } }, '✎'),
       h('button.icon-btn', { title: 'Centrer sur la carte', 'aria-label': 'Centrer sur la carte', onclick: () => app.focusShip(ship.id) }, '◎'),
     ],
@@ -492,12 +491,12 @@ function tradeTab(app, ship) {
         // sonne avec « Vendre » dans la fenêtre. Papiers réécrits face à la douane : la fenêtre de la douane d'abord.
         const verdict = dub?.risk > 0 || !saleReceiptOn() ? null : tradeVerdict(state, ship, q);
         if (verdict) {
-          if (await saleReceipt(app, ship, q, verdict)) app.act(() => act.sellCargo(state, ctx, ship.id), { sound: 'cash' });
+          if (await saleReceipt(app, ship, q, verdict) && app.act(() => act.sellCargo(state, ctx, ship.id), { sound: 'cash' })?.ok) cashQuip(app, ship);
           return;
         }
         if (q.profit < 0 && !(await confirmBox('Vendre à perte ?', `Vous perdrez ${money(-q.profit)} sur cette cargaison.`, 'Vendre'))) return;
         if (dub?.risk > 0) return sellDubiousFlow(app, ship, q);
-        app.act(() => act.sellCargo(state, ctx, ship.id), { sound: 'cash' });
+        if (app.act(() => act.sellCargo(state, ctx, ship.id), { sound: 'cash' })?.ok) cashQuip(app, ship);
       } }, `Vendre ici · ${money(q.profit, true)}`) : null]),
     ]));
     // Meilleurs débouchés (appels d'offres compris, intérêts du prêt déduits).
@@ -838,7 +837,7 @@ function captainCard(app, ship) {
   if (ship.owner !== app.ui.activeCompany) return ship.captainName ? h('p.captain-line', [crewPic('🧑‍✈️'), h('span', 'Capitaine'), h('b', { 'data-no-tr': '' }, ship.captainName)]) : null;
   const rename = async () => {
     const v = await promptBox('Nom du capitaine', ship.captainName || '', `Capitaine du ${ship.name}`);
-    if (v) { ship.captainName = v.slice(0, 30); app.refresh(); }
+    if (v) { ship.captainName = v.slice(0, 30); captainNamed(app, ship); app.refresh(); }
   };
   if (ship.captainName) {
     return h('p.captain-line', [crewPic('🧑‍✈️'), h('span', 'Capitaine'), h('b', { 'data-no-tr': '' }, ship.captainName),
@@ -848,7 +847,7 @@ function captainCard(app, ship) {
   const used = new Set(state.ships.map((s) => s.captainName).filter(Boolean));
   const free = CAPTAIN_NAMES.filter((n) => !used.has(n));
   const input = h('input.input', { maxlength: 30, placeholder: 'Nom du capitaine', 'aria-label': 'Nom du capitaine' });
-  const save = () => { const v = input.value.trim(); if (v) { ship.captainName = v; app.refresh(); } };
+  const save = () => { const v = input.value.trim(); if (v) { ship.captainName = v.slice(0, 30); captainNamed(app, ship); app.refresh(); } };
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') save(); });
   return h('div.card.captain-card', [crewPic('🧑‍✈️'), h('div.card-main', [
     h('div.card-title', 'Un capitaine qui a fait ses preuves'),
@@ -1319,7 +1318,8 @@ function departTab(app, ship) {
         est.error ? null : lotTick(app, ship, dest, est.eta),
         est.error ? null : lineTick(app, ship, dest), // ↻ ligne régulière (équipage à l'expérience maximale)
       ]),
-      h('div.card-side', [est.error ? null : h('button.btn.primary', { 'data-guide': 'sail', onclick: () => {
+      h('div.card-side', [est.error ? null : h('button.btn.primary', { 'data-guide': 'sail', onclick: async () => {
+        if (!(await sailAsk(app, ship))) return; // compagnie « Microsoft » : êtes-vous sûr ? (ui/eggs.js)
         // Un départ à la main met fin aux ordres d'un navire qui vous a appelé (sans frais).
         const line = lineWanted(app, ship);
         if (ship.orders?.calling) O.takeBack(state, ship.id);

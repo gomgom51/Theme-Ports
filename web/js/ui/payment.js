@@ -10,6 +10,7 @@ import { artForShip } from './shipart.js';
 import { gradeEl } from './grade.js';
 import { logoBadge } from './logos.js';
 import { clientRel, relationOf, paymentRisk, gratitudeChance, reportClient, LOYAL, RESERVE_LOYALTY, DENOUNCE_HIT, DENOUNCE_REP, GRUDGE_DAYS } from '../sim/clients.js';
+import { cashQuip } from './eggs.js';
 
 // Fidélité sur l'échelle de cinq crans du jeu (deux points de fidélité par cran).
 export function loyaltyDots(loyalty) {
@@ -149,6 +150,7 @@ export async function openPayment(app, paymentId) {
   if (r.amount) {
     app.audio.play('cash');
     app.toast(`${money(r.amount)} encaissés.`, { kind: 'money', timeout: 4000 });
+    cashQuip(app, shipNow); // œuf de Pâques : le perroquet du capitaine (ui/eggs.js)
   } else if (r.deferred) app.toast(`Paiement attendu dans ${r.deferred} jours.`, { timeout: 4000 });
   else if (r.contested) app.toast('Arbitrage lancé. Résultat dans un mois environ.', { timeout: 4000 });
   app.refresh();
