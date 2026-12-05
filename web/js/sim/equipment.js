@@ -3,12 +3,15 @@ import { EQUIPMENT } from '../data/equipment.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { PORTS } from '../data/ports.js';
 import { book, shipById, companyOf, shipLog, portName } from './core.js';
-import { skillDefence, crewFight } from './crew.js';
+import { skillDefence, crewFight, crewWire } from './crew.js';
 import { techBurn, sealedTransponder } from './tech.js';
 import { money } from './format.js';
 
 const fail = (msg) => ({ ok: false, msg });
 export const hasEquip = (ship, id) => !!ship?.equipment?.includes(id);
+// Barbelés à bord : installés au chantier, ou posés par des combattants (sim/crew.js crewWire, niveau 2).
+export const crewWired = (ship) => crewWire(ship) && !hasEquip(ship, 'barbeles');
+export const wired = (ship) => hasEquip(ship, 'barbeles') || crewWire(ship);
 // Équipement qu'on allume ou coupe à volonté (EQUIPMENT.switchable), même en mer : coupé, il n'a aucun effet.
 export const equipOff = (ship, id) => !!ship?.equipOff?.includes(id);
 export const equipActive = (ship, id) => hasEquip(ship, id) && !equipOff(ship, id);
@@ -32,6 +35,7 @@ export function toggleEquipment(state, shipId, id) {
 export function defence(ship) {
   let d = crewFight(ship) + skillDefence(ship); // l'équipage et ses combattants
   for (const id of ship.equipment || []) d += EQUIPMENT[id]?.defence || 0;
+  if (crewWired(ship)) d += EQUIPMENT.barbeles.defence; // barbelés posés par les combattants
   return d;
 }
 export const hasCitadel = (ship) => (ship.equipment || []).some((id) => EQUIPMENT[id]?.citadel);
@@ -57,6 +61,7 @@ export function installBlock(state, ship, id) {
   if (!P?.repair) return `Pas de chantier à ${portName(ship.port)} : il faut un port avec chantier naval.`;
   if (ship.busyWhat && ship.busyWhat !== 'installation') return `Le navire est occupé (${ship.busyWhat}) : possible dès qu'il sera libre.`;
   if (hasEquip(ship, id)) return 'Déjà installé.';
+  if (id === 'barbeles' && crewWire(ship)) return 'Vos combattants en ont déjà posé.';
   if (!canEquip(ship, id)) return 'Inutile sur ce type de navire.';
   const price = equipPrice(ship, id);
   if (price > companyOf(state, ship).cash) return `Il faut ${money(price)} en caisse.`;

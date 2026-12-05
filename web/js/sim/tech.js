@@ -5,7 +5,7 @@ import { SHIP_TYPES } from '../data/ships.js';
 import { PORTS } from '../data/ports.js';
 import { EQUIPMENT } from '../data/equipment.js';
 import { yearOf, HOURS_PER_DAY } from './util.js';
-import { skillSpeed } from './crew.js';
+import { skillSpeed, skillHold } from './crew.js';
 
 // Génération proposée par les chantiers cette année (une annonce d'occasion garde celle de son année de construction).
 export const genNow = (state) => Math.max(TECH_START, yearOf(state.t));
@@ -32,8 +32,9 @@ export const speedMod = (ship) => skillSpeed(ship) * techSpeed(ship);
 export const autoFuel = (ship) => stepsUpTo(ship.gen || 0).some((s) => s.autoFuel);
 export const sealedTransponder = (ship) => stepsUpTo(ship.gen || 0).some((s) => s.sealed);
 export const selfRepairs = (ship) => stepsUpTo(ship.gen || 0).some((s) => s.selfRepair);
-// Capacité et tirant d'eau du navire (options « cales agrandies », « faible tirant d'eau »).
-export const shipDwt = (ship) => Math.round(SHIP_TYPES[ship.type].dwt * (hasOpt(ship, 'cales') ? BUILD_OPTIONS.cales.dwt : 1));
+// Capacité et tirant d'eau du navire (options « cales agrandies », « faible tirant d'eau ») ; la capacité suit aussi
+// les logisticiens à bord (sim/crew.js skillHold).
+export const shipDwt = (ship) => Math.round(SHIP_TYPES[ship.type].dwt * (hasOpt(ship, 'cales') ? BUILD_OPTIONS.cales.dwt : 1) * skillHold(ship));
 export const shipDraft = (ship) => Math.round((SHIP_TYPES[ship.type].draft + (hasOpt(ship, 'tirant') ? BUILD_OPTIONS.tirant.draft : 0)) * 10) / 10;
 
 // Navires électriques : batterie en « tonnes-équivalent fuel » (ship.fuel), pour que consommation, jauges et

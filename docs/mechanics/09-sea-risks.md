@@ -127,14 +127,16 @@ Port Klang, Puerto La Cruz). A rival's paid pirates multiply the rate ×4 and st
 
 Three phases, each `p = clamp(0.2 + 0.18 × (def − att), 0.05, 0.95)`; the first success repels:
 - approach: def `max(0, (speed − 13)/2.5) + navigation 0.7`, att `s/3`
-- boarding: def `barbeles 1.6 + crew×0.5 + combat`, att `s/2.2`
+- boarding: def `barbeles 1.6 + crew×0.5 + combat`, att `s/2.2` (the wire fitted at a yard, or put up by a combat crew at rank 2: `wired`)
 - fight on board: def `gardes 4 + crew×0.5 + combat`, att `s/1.6`
 
 Failure: with a citadel → looting (40–140 k × size, 3–12 % of general/box/reefer/vehicle cargo,
 12–36 h); without → **hijack**: ransom `clamp(10 % ship value + 2 % cargo value, 150 k, 9 M)`, trust −3.
 Once the ransom is paid, the release is announced in the news when the ship sails again (`voyage.released`).
 Choice (rule 2): pay (free in 3–7 days) or negotiate (55 %, 30–60 days, trust −3 more). AI pays.
-Repelled attacks count for the "Corsaire" deed.
+Repelled attacks count for the "Corsaire" deed. With Combattants at rank 3 (`repelBounty`), a repelled attack also pays
+an insurers' bonus of `FIGHTERS.reward` 60 % of a looting draw (`LOOT` 40–140 k × size), booked under « Sinistres,
+amendes et indemnités », in the news line, the ship log and the battle report.
 
 ## Coastguard patrols (`sim/patrols.js`)
 
