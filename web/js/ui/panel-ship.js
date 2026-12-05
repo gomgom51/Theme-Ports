@@ -346,11 +346,14 @@ function contractsBase(app, ship) {
   const list = state.contracts.filter((c) => c.from === ship.port && c.takenBy === null);
   if (ship.cargo) return [h('p.muted', 'Les cales ne sont pas vides : vendez ou livrez la cargaison actuelle avant de prendre un contrat.')];
   if (!list.length) return [h('p.muted', `Aucun contrat au départ de ${portName(ship.port)} pour le moment. De nouvelles offres arrivent chaque jour.`), prospectCard(app, ship)];
+  // Vitesse du départ (choix de Clement, 2026-12-05) : la même réglette qu'Appareiller ; durées, coûts, bénéfices et
+  // retards suivent, et « Accepter » part à cette allure.
+  const speed = app.form.speed[ship.id] ?? T.speed;
   const rows = list.map((c) => {
     const why = act.checkContract(state, ctx, ship, c);
     let est = null;
     if (!why) {
-      est = tripEstimate(app, ship, c.to, T.speed, c.qty, c.hold);
+      est = tripEstimate(app, ship, c.to, speed, c.qty, c.hold);
       if (est.error) est = { ...est, why: est.error };
     }
     const profit = est && !est.why ? c.pay * imageFactor(state.companies[ship.owner], c.client) * winterPayK(state.companies[ship.owner], c) - est.cost : null;
@@ -358,8 +361,9 @@ function contractsBase(app, ship) {
     return { c, why: why || est?.why, est, profit, perDay: profit != null ? profit / Math.max(1, est.totalDays) : -Infinity, lateRisk };
   }).sort((a, b) => (!!a.why - !!b.why) || b.perDay - a.perDay);
   const ok = rows.filter((r) => !r.why), out = rows.filter((r) => r.why);
-  const card = (r) => contractCard(app, ship, r);
+  const card = (r) => contractCard(app, ship, r, speed);
   return [
+    ...(ok.length ? speedControl(app, ship, speed, 0) : []),
     ok.length ? h('div.list', ok.map(card)) : h('p.muted', `Aucun contrat à la portée du ${ship.name} ici : les raisons sont dans la liste plus bas.`),
     prospectCard(app, ship),
     out.length ? fold(`contrats-hors-${ship.id}`, `Hors de portée de ce navire (${out.length})`, h('div.list', out.map(card)), { open: !ok.length }) : null,
@@ -367,13 +371,12 @@ function contractsBase(app, ship) {
 }
 
 // Un contrat du port : marchandise, route, chargeur, estimation, et le bouton (ou la raison qui l'empêche).
-function contractCard(app, ship, { c, why, est, profit, perDay, lateRisk }) {
+function contractCard(app, ship, { c, why, est, profit, perDay, lateRisk }, speed) {
   const { state, ctx } = app;
-  const T = SHIP_TYPES[ship.type];
   const G = GOODS[c.good];
   const daysLeft = (c.deadline - state.t) / 24;
   // Survol : la route du contrat se dessine sur la carte.
-  const routeOf = () => { if (est?.route) return est.route; const p = act.planVoyage(state, ctx, ship, c.to, T.speed); return p.route || null; };
+  const routeOf = () => { if (est?.route) return est.route; const p = act.planVoyage(state, ctx, ship, c.to, speed); return p.route || null; };
   const company = state.companies[ship.owner];
   const reserved = c.reservedFor === ship.owner && c.reservedUntil > state.t;
   const blink = c.golden ? goldenFirstSight(app, ship, c) : null;
@@ -400,7 +403,7 @@ function contractCard(app, ship, { c, why, est, profit, perDay, lateRisk }) {
       h('div.price', money(c.pay * payCut(state, ship.owner, c.from) * imageFactor(company, c.client) * winterPayK(company, c))),
       why ? null : h('button.btn.primary.small', { 'data-guide': 'accept', onclick: async () => {
         if (c.embargo && !(await embargoOk(app, ship, isEmbargoed(c.from) ? c.from : c.to, c.pay))) return;
-        const r = app.act(() => act.acceptContract(state, ctx, ship.id, c.id, { speed: T.speed, autoRefuel: true }), { sound: 'crates' });
+        const r = app.act(() => act.acceptContract(state, ctx, ship.id, c.id, { speed, autoRefuel: true }), { sound: 'crates' });
         if (r?.ok) {
           app.toast(`Chargement en cours. Le ${ship.name} partira automatiquement pour ${portName(c.to)} (plein fait si nécessaire).`);
           await maybeProposeParcel(app, ship, c.to);
@@ -1216,32 +1219,22 @@ function winterTag(company, c) {
 
 // ---------- Appareiller ----------
 let destClick = null; // position du dernier clic dans la liste des destinations
-function departTab(app, ship) {
-  const { state, ctx } = app;
+// Vitesse du prochain départ, propre à chaque navire (app.form.speed) : la même réglette dans Appareiller et en tête
+// des contrats (choix de Clement, 2026-12-05), avec la ligne de l'allure économique. destNm : milles du trajet, ou 0.
+function speedControl(app, ship, speed, destNm) {
   const T = SHIP_TYPES[ship.type];
-  const company = state.companies[ship.owner];
-  const speed = app.form.speed[ship.id] ?? T.speed;
-  let dest = app.form.dest[ship.id] || null;
-  const contract = ship.cargo?.contractId ? contractById(state, ship.cargo.contractId) : null;
-  if (contract) dest = contract.to;
-  const autoRefuel = app.form.autoRefuel[ship.id] ?? true;
-
-  // La fiche complète en tête tant qu'on cherche une destination ; une fois le cap choisi, sous la carte
-  // du départ, pour garder « Appareiller » et ses cases à cocher en vue.
-  const sheet = shipDetails(state, ship);
-  const box = h('div', dest ? [] : [sheet]);
+  const company = app.state.companies[ship.owner];
   const speedOut = h('b', `${num1(speed)} nœuds`);
   const slider = h('input.range', { type: 'range', min: Math.max(6, Math.round(T.speed * 0.6)), max: T.maxSpeed, step: 0.5, value: speed, 'aria-label': 'Vitesse' });
   // Allure économique : moins d'émissions, un peu de vertu à l'arrivée (affiché en direct).
-  const destNm = dest ? (ctx.distanceInfo(ship.port, dest, ctx.closedCanals(state, T.draft, ship))?.nm || 0) : 0;
   const ecoLine = h('p.eco-line.small');
   const showEco = (v) => {
     const share = slowShare(v, T.speed);
     if (share <= 0) { ecoLine.className = 'eco-line small muted'; ecoLine.textContent = `💚 Sous ${num1(T.speed * VIRTUE_SOURCES.slowStart)} nœuds, l'allure économique rapporte un peu de vertu : moins d'émissions.`; return; }
     const cut = Math.round((1 - (v / T.speed) ** 2) * 100);
-    const sv = slowVirtue(company, v, T.speed, dest ? destNm / (24 * v) : VIRTUE_SOURCES.slowDays);
+    const sv = slowVirtue(company, v, T.speed, destNm ? destNm / (24 * v) : VIRTUE_SOURCES.slowDays);
     ecoLine.className = 'eco-line small good';
-    ecoLine.textContent = dest
+    ecoLine.textContent = destNm
       ? `💚 Allure économique : environ ${cut} % d'émissions en moins par mille ; vertu +${num1(sv)} à l'arrivée.`
       : `💚 Allure économique : environ ${cut} % d'émissions en moins par mille ; vertu jusqu'à +${num1(sv)} à l'arrivée (voyage de ${VIRTUE_SOURCES.slowDays} jours de mer ou plus).`;
   };
@@ -1249,19 +1242,43 @@ function departTab(app, ship) {
   slider.addEventListener('input', () => { speedOut.textContent = `${num1(+slider.value)} nœuds`; showEco(+slider.value); });
   slider.addEventListener('change', () => { app.form.speed[ship.id] = +slider.value; app.refresh(); });
   // Ralentir : la consommation suit le cube de la vitesse (dit au survol de la rangée).
-  box.append(h('div.speed-row', { title: 'Ralentir économise beaucoup de carburant (consommation ∝ vitesse³) mais allonge le voyage et les frais fixes.' }, [h('span', 'Vitesse : '), speedOut, slider, h('span.muted.small', `service ${num1(T.speed)} · max ${num1(T.maxSpeed)}`),
-    techKnots(ship) > 0 ? h('span.small.good', { title: 'Moteurs de sa génération ou moteur renforcé : ce gain s\'ajoute en mer, pour le même carburant.' }, techKnots(ship) >= 2 ? `+${num(techKnots(ship))} nœuds` : `+${num(techKnots(ship))} nœud`) : null]));
-  box.append(ecoLine);
+  return [h('div.speed-row', { title: 'Ralentir économise beaucoup de carburant (consommation ∝ vitesse³) mais allonge le voyage et les frais fixes.' }, [h('span', 'Vitesse : '), speedOut, slider, h('span.muted.small', `service ${num1(T.speed)} · max ${num1(T.maxSpeed)}`),
+    techKnots(ship) > 0 ? h('span.small.good', { title: 'Moteurs de sa génération ou moteur renforcé : ce gain s\'ajoute en mer, pour le même carburant.' }, techKnots(ship) >= 2 ? `+${num(techKnots(ship))} nœuds` : `+${num(techKnots(ship))} nœud`) : null]), ecoLine];
+}
+
+function departTab(app, ship) {
+  const { state, ctx } = app;
+  const T = SHIP_TYPES[ship.type];
+  const company = state.companies[ship.owner];
+  const speed = app.form.speed[ship.id] ?? ship.plan?.speed ?? T.speed;
+  let dest = app.form.dest[ship.id] || null;
+  const contract = ship.cargo?.contractId ? contractById(state, ship.cargo.contractId) : null;
+  if (contract) dest = contract.to;
+  const autoRefuel = app.form.autoRefuel[ship.id] ?? true;
+
+  // La fiche complète en tête. Navire chargé pour un contrat (cap imposé, pas de liste) : sous la carte du départ,
+  // pour garder « Appareiller » et ses cases à cocher en vue. Sinon la carte du départ s'ouvre dans la liste, sous
+  // la ville choisie (choix de Clement, 2026-12-05) : plus besoin de remonter après avoir fait défiler la liste.
+  const sheet = shipDetails(state, ship);
+  const box = h('div', contract ? [] : [sheet]);
+  const destNm = dest ? (ctx.distanceInfo(ship.port, dest, ctx.closedCanals(state, T.draft, ship))?.nm || 0) : 0;
+  const [speedRow, ecoLine] = speedControl(app, ship, speed, dest ? destNm : 0);
+  // Avec une ville choisie dans la liste, la vitesse passe dans la carte du départ (elle change sa durée et ses risques).
+  const inList = !!dest && !contract;
+  if (!inList) box.append(speedRow, ecoLine);
+  let sailCard = null;
 
   if (dest) {
     const est = tripEstimate(app, ship, dest, speed, 0, null);
     app.setPreview(est.route || null);
     const toBuy = est.needFuel ? Math.max(0, Math.min(tankOf(ship), est.needFuel * 1.12) - ship.fuel) : 0;
     const charge = (t) => pctOf(t / tankOf(ship)); // batterie d'un navire électrique
-    box.append(h('div.card.highlight', [
+    sailCard = h('div.card.highlight.sail-card', { 'data-search': inList ? searchText(dest) : null }, [
       h('div.card-main', [
         h('div.card-title', `Cap sur ${portName(dest)}`),
         est.error ? null : routeChip(dest, { eta: est.eta, deadline: contract?.deadline ?? null, late: !!contract && est.eta > contract.deadline }),
+        inList ? speedRow : null,
+        inList ? ecoLine : null,
         est.error ? h('div.card-why', est.error) : h('div.card-sub', [
           `${num(est.nm)} milles · ${days(est.seaDays)} de mer`,
           h('br'),
@@ -1295,8 +1312,8 @@ function departTab(app, ship) {
         else { act.setLotBuy(state, ship.id, null); if (line) O.takeBack(state, ship.id); }
         app.refresh();
       } }, lineWanted(app, ship) ? 'Lancer la ligne' : 'Appareiller')]),
-    ]));
-    box.append(sheet);
+    ]);
+    if (contract) box.append(sailCard, sheet);
   } else {
     app.setPreview(null);
     box.append(h('p.muted', lineWanted(app, ship) ? '↻ Ligne régulière : choisissez l\'autre bout de la ligne.' : 'Choisissez une destination :'));
@@ -1354,7 +1371,11 @@ function departTab(app, ship) {
     'data-search': searchText(r.p),
     class: (r.p === dest ? 'selected ' : '') + (r.why ? 'disabled' : ''),
     disabled: !!r.why, 'data-guide': !r.why && r.contracts > 0 ? 'dest' : null, // visite guidée : un port qui a des contrats
-    onclick: (e) => { destClick = { x: e.clientX, y: e.clientY }; app.form.dest[ship.id] = r.p; app.form[searchKey] = ''; app.hoverRoute(null); app.refresh(); },
+    onclick: (e) => {
+      destClick = { x: e.clientX, y: e.clientY }; app.form.dest[ship.id] = r.p; app.form[searchKey] = ''; app.hoverRoute(null); app.refresh();
+      // La carte du départ s'ouvre sous la ville : on la fait entrer dans la vue si elle dépasse en bas.
+      document.querySelector('#panel .sail-card')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    },
     onmouseenter: hover, onmousemove: hover, onmouseleave: () => app.hoverRoute(null),
   }, [
     // Colonnes alignées (choix de Clement, 2026-12-04) : drapeau, port (et son embargo), distance, coût du trajet ;
@@ -1377,6 +1398,11 @@ function departTab(app, ship) {
       !r.why && r.fit ? pay.tag(r.p, r.fitList) : null,
     ]),
   ]), () => (r.reachable ? ctx.route(ship.port, r.p, closed) || null : null)); }));
+  // La carte du départ juste sous la ville choisie (en tête de liste si cette ville n'y figure pas).
+  if (sailCard) {
+    const at = rows.findIndex((r) => r.p === dest);
+    if (at >= 0) destList.children[at].after(sailCard); else destList.prepend(sailCard);
+  }
   box.append(destList);
   search.apply(destList);
   return box;
