@@ -49,7 +49,7 @@ AI conqueror prey choice, smear attack price.
 | Collision / grounding | −2 | incidents |
 | Detention | −3 | game.arrive |
 | Out of fuel at sea | −1 | game.sailHour |
-| Abandoned contract | −8 | actions.abandonContract |
+| Abandoned contract (emergency button) | −15 (`ABANDON.trust`) | actions.abandonContract |
 | Hijacked / ransom negotiated | −3 / −3 more | piracy |
 | Sinking | −5, and −10 more with contract cargo | game.sink |
 | Bank seizure | −6, −10 more with contract cargo | game.checkBank |

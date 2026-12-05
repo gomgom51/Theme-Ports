@@ -122,9 +122,11 @@ export function aiShipIdle(state, ctx, rng, ship) {
     }
   }
 
-  // 0. Cargaison sous contrat encore à bord (départ raté faute de carburant) : repartir.
+  // 0. Cargaison sous contrat encore à bord (départ raté faute de carburant, port fermé) : repartir, ou abandonner.
   if (ship.cargo?.contractId) {
     const c = contractById(state, ship.cargo.contractId);
+    // Port d'arrivée fermé à la compagnie après la signature (liste noire, pollution) : abandon, au prix du joueur.
+    if (c && act.undeliverable(state, ship) && act.abandonContract(state, ship.id).ok) return;
     if (c) {
       const p = act.planVoyage(state, ctx, ship, c.to, T.speed);
       if (!p.error && ship.fuel < p.needFuel) {

@@ -67,7 +67,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   mirrored in `TUNING` for test sweeps); `RISK` and rates in
   `web/js/sim/incidents.js`; fragile coasts (`FRAGILE`: clean-up factor, virtue loss, hull-ban days; `fragile` on 12 ports) in
   `web/js/sim/pollution.js`, outside tanker's spill `OUTSIDE_SPILL` (about one every four years) in `web/js/sim/events.js`; flag `tax` / `crew` in `web/js/data/ports.js`;
-  shippers (`RESERVE_*`, `DENOUNCE_HIT`, `AI_DENOUNCE`, `GRUDGE_DAYS`, `GRATITUDE`,
+  shippers (`RESERVE_*`, `DENOUNCE_HIT`, `AI_DENOUNCE`, `GRUDGE_DAYS`, `GRATITUDE`, emergency contract abandon `ABANDON`: penalty share of pay, trust, shipper's refusal days,
   `clientDemand`) in `web/js/sim/clients.js`; shady deals (`PIRATE_*`, `HELD_CHANCE`,
   `EXPOSE`, `SCANDAL`, prices, `AI_PLOT_CHANCE`, `AI_POACH_CHANCE`) in `web/js/sim/plots.js`;
   per-goods trade spread `goodSpread`, `GOLDEN_CHANCE` and express golden deals `GOLDEN_EXPRESS` in `economy.js`; crew skill

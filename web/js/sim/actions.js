@@ -13,13 +13,13 @@ import { CANAL_NAMES } from './context.js';
 import { bannedUntil, hullBanned, hullBanUntil } from './pollution.js';
 import { taintShip, isEmbargoed } from './shady.js';
 import { burnMod } from './equipment.js';
-import { clientRefusal, imageFactor } from './clients.js';
+import { clientRefusal, imageFactor, ABANDON, abandonFee, abandonGrudge } from './clients.js';
 import { lenderTerms, openLoan, settleLoan, tenderShare, deliverTender, commitOnDeparture, FINANCE, financedShare, lotShare, takeLot, lotById, commitLot, buyableStock, DUBIOUS, dubiousById, dubiousRisk, dubiousSellable, aimCargo, tradeVerdict, VERDICT } from './trade.js';
 import { skillHandling, skillWear, rank, MAX_RANK, fuelDealOpen, fuelDealOn } from './crew.js';
 import { speedMod, genNow, genPriceK, optsShare, optsDays, iceOptPrice, shipDwt, shipDraft, isElectric, tankOf, rangeDays, optionOpen } from './tech.js';
 import { BUILD_OPTIONS } from '../data/tech.js';
 import { isSeasonal, iceOpen, iceRisk, escortFee, iceClass, forecastText } from './ice.js';
-import { onTradeSale, onDirty, onVoyageProfit } from './honours.js';
+import { onTradeSale, onDirty, onVoyageProfit, onStain } from './honours.js';
 import { surveyOpen, surveyLate, surveyQuote, fakeQuote, refitDue, nextSurveyDue } from './survey.js';
 import { payCut } from './plots.js';
 import { SHADY_PORTS } from '../data/sanctions.js';
@@ -377,7 +377,9 @@ export function checkContract(state, ctx, ship, contract) {
     if (p.error) return p.error;
   }
   const refusal = clientRefusal(state, company, contract);
-  if (refusal?.kind === 'rancune') return `${refusal.name} ne travaille plus avec vous depuis que vous l'avez dénoncé (jusqu'au ${formatDate(refusal.until)}).`;
+  if (refusal?.kind === 'rancune') return refusal.why === 'abandon'
+    ? `${refusal.name} refuse vos navires depuis que vous avez abandonné sa cargaison (jusqu'au ${formatDate(refusal.until)}).`
+    : `${refusal.name} ne travaille plus avec vous depuis que vous l'avez dénoncé (jusqu'au ${formatDate(refusal.until)}).`;
   if (refusal?.kind === 'reserve') return `${refusal.name} réserve ce contrat à son partenaire le plus fidèle jusqu'au ${formatDate(refusal.until)}.`;
   // Le réseau de l'ombre : dans les ports louches, on ne demande pas sa réputation à une compagnie de la liste noire.
   const grey = company.blacklisted && SHADY_PORTS.includes(contract.from);
@@ -421,20 +423,39 @@ export function acceptContract(state, ctx, shipId, contractId, opts = {}) {
   return { ok: true };
 }
 
+// Abandon d'urgence d'un contrat (choix du propriétaire, 2026-12-05) : au port, avant le départ, toujours le même
+// prix (ABANDON dans clients.js) : le fret entier en dédit au chargeur, la confiance d'un naufrage avec sa cargaison,
+// le chargeur qui refuse vos navires six mois. Livrer en retard coûte toujours moins. La seule issue quand le port
+// d'arrivée vous ferme ses portes après la signature (pollution, liste noire), ou pour vendre un navire retenu.
 export function abandonContract(state, shipId) {
   const ship = shipById(state, shipId);
-  if (!ship || ship.status !== 'port' || !ship.cargo?.contractId) return fail('Aucun contrat à annuler au port.');
+  if (!ship || ship.status !== 'port' || !ship.cargo?.contractId) return fail('Aucun contrat à abandonner au port.');
+  if (ship.orders && !ship.orders.calling) return fail('Reprenez d\'abord la main sur le navire.');
   const c = contractById(state, ship.cargo.contractId);
   const company = companyOf(state, ship);
-  const penalty = c ? Math.round(c.pay * 0.25) : 0;
-  book(state, company, -penalty, 'divers', ship);
-  changeTrust(company, -8, 'contrats abandonnés');
+  const fee = abandonFee(c);
+  book(state, company, -fee, 'sinistres', ship);
+  changeTrust(company, -ABANDON.trust, 'contrats abandonnés');
+  onStain(state, company);
+  if (c) abandonGrudge(state, company, c.client);
   state.contracts = state.contracts.filter((x) => x !== c);
   ship.cargo = null;
   ship.plan = null;
-  startBusy(state, ship, 'déchargement', 12);
-  shipLog(state, ship, `Contrat abandonné (pénalité ${money(penalty)})`);
-  return { ok: true, penalty };
+  ship.lotBuy = null;
+  // Cargaison rendue à quai ; un navire déjà occupé (retenu par les inspecteurs, en réparation) la rend pendant ce temps.
+  if (!ship.busyWhat || ship.busyWhat === 'chargement') startBusy(state, ship, 'déchargement', ABANDON.unloadHours);
+  shipLog(state, ship, `Contrat abandonné : dédit de ${money(fee)} au chargeur`);
+  return { ok: true, fee };
+}
+
+// Contrat qui ne peut plus être livré utilement : la liste noire ferme le port d'arrivée, ou une interdiction
+// (pollution) y dure au-delà du retard le plus pénalisé. L'IA n'abandonne que dans ce cas.
+export function undeliverable(state, ship) {
+  const c = contractById(state, ship.cargo?.contractId), company = companyOf(state, ship);
+  if (!c) return false;
+  if (closedPort(company, c.to)) return true;
+  const until = bannedUntil(company, PORTS[c.to].flag);
+  return until > state.t && eco.latePenalty(c, until) >= eco.latePenalty(c, Infinity);
 }
 
 // ---------- Négoce ----------
