@@ -223,19 +223,19 @@ export function dailyEvents(state, rng, spawn = null) {
   for (const [c, ev] of Object.entries(state.canals)) {
     if (ev && ev.until <= state.t) {
       delete state.canals[c];
-      news(state, c === 'suez' ? SUEZ_CAUSES[ev.why]?.[1] || 'Le canal de Suez est rouvert à la navigation.' : 'Les pluies ont remonté le lac Gatún : le canal de Panama retrouve son tirant d\'eau normal.', { kind: 'event' });
+      news(state, c === 'suez' ? SUEZ_CAUSES[ev.why]?.[1] || 'Le canal de Suez est rouvert à la navigation.' : 'Les pluies ont remonté le lac Gatún : le canal de Panama retrouve son tirant d\'eau normal.', { kind: 'event', topic: 'end' });
     }
   }
   // Fins d'histoires annoncées (`after` des événements).
-  for (const f of (state.followUps || []).filter((x) => x.t <= state.t)) news(state, f.text, { kind: 'event' });
+  for (const f of (state.followUps || []).filter((x) => x.t <= state.t)) news(state, f.text, { kind: 'event', topic: 'end', ev: f.ev });
   state.followUps = (state.followUps || []).filter((x) => x.t > state.t);
   for (const [p, until] of Object.entries(state.strikes)) {
-    if (until <= state.t) { delete state.strikes[p]; news(state, `Fin de la grève à ${portName(p)}.`, { kind: 'event' }); }
+    if (until <= state.t) { delete state.strikes[p]; news(state, `Fin de la grève à ${portName(p)}.`, { kind: 'event', topic: 'end' }); }
   }
   // Fin de la crise du raffinage.
   if (state.oilCrisis && !state.oilCrisis.ended && state.oilCrisis.until <= state.t) {
     state.oilCrisis.ended = true;
-    news(state, 'Fin de la crise du raffinage : les raffineries redémarrent, les contrats de pétrole reviennent.', { kind: 'event' });
+    news(state, 'Fin de la crise du raffinage : les raffineries redémarrent, les contrats de pétrole reviennent.', { kind: 'event', topic: 'end' });
   }
   // Un nouvel événement environ toutes les cinq semaines, et la marée noire d'un pétrolier étranger à part.
   let ev = null;
@@ -250,10 +250,10 @@ export function dailyEvents(state, rng, spawn = null) {
     // « Pour vous » : ce que l'événement change pour un armateur, et les opportunités qu'il amène.
     const ports = ev.asks && spawn ? spawn(ev.asks) : [];
     if (ports.length) r.you = `${r.you} ${ev.asks[0].kind === 'tender' ? `Appels d'offres : ${ports.map(portName).join(', ')}.` : `Lots soldés : ${ports.map(portName).join(', ')}.`}`;
-    if (ev.after) state.followUps.push({ t: Math.round(state.t + rng.int(ev.after.days[0], ev.after.days[1]) * D), text: ev.after.text });
+    if (ev.after) state.followUps.push({ t: Math.round(state.t + rng.int(ev.after.days[0], ev.after.days[1]) * D), text: ev.after.text, ev: ev.id });
     for (const h of HOLD_TYPES) state.market.freight[h] = clamp(state.market.freight[h], FREIGHT_MIN, FREIGHT_MAX);
     state.market.cycle = clamp(state.market.cycle, -0.45, 0.45);
-    news(state, r.you ? `${r.title} — ${r.text} Pour vous : ${r.you}` : `${r.title} — ${r.text}`, { kind: 'event' });
+    news(state, r.you ? `${r.title} — ${r.text} Pour vous : ${r.you}` : `${r.title} — ${r.text}`, { kind: 'event', ev: ev.id });
     return { ...r, id: ev.id }; // l'identifiant choisit l'illustration de l'événement
   }
   return null;

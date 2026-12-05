@@ -28,6 +28,8 @@ import { isSeasonal, iceRisk, iceForecast, forecastText, escortFee, ICE } from '
 import { DARK, DARK_KINDS, darkDetect } from '../sim/dark.js';
 import { seizedDialog } from './dark.js';
 import { isElectric } from '../sim/tech.js';
+import { CANAL_NAMES } from '../sim/context.js';
+import { canalShips } from './worldnow.js';
 
 const LEVELS = { urgent: 0, watch: 1, info: 2 };
 
@@ -41,7 +43,7 @@ const alertKey = (level, icon, text, t) => `${level}|${icon}|${t ? (t.ship ?? t.
 // compte de nouveau. Gardé par compagnie dans la partie (sauvegardé avec elle).
 export function seenOf(state, cid) {
   state.seen ??= {};
-  return (state.seen[cid] ??= { alerts: [], fleet: [] });
+  return (state.seen[cid] ??= { alerts: [], fleet: [], news: state.t });
 }
 // Ce que compte le bouton Flotte : navires qui attendent vos ordres, paiements à encaisser.
 export function fleetItems(state, cid) {
@@ -57,11 +59,12 @@ export function unreadCounts(state, ctx, cid) {
   seen.fleet = seen.fleet.filter((k) => items.includes(k));
   return { alerts: unread.length, urgent: unread.some((a) => a.level === 0), fleet: items.filter((k) => !seen.fleet.includes(k)).length, unreadKeys: new Set(unread.map((a) => a.key)) };
 }
-// what : 'alerts' (tout le panneau), 'fleet' (navires et paiements), 'payments', ou 's<id>' (un navire).
+// what : 'alerts' (tout le panneau), 'fleet' (navires et paiements), 'payments', 'news' (le journal), ou 's<id>' (un navire).
 export function markSeen(state, ctx, cid, what) {
   const seen = seenOf(state, cid);
   if (what === 'alerts') seen.alerts = computeAlerts(state, ctx, cid).map((a) => a.key);
   else if (what === 'fleet') seen.fleet = fleetItems(state, cid);
+  else if (what === 'news') seen.news = state.t; // le journal ouvert : plus de losange sur son bouton
   else if (what === 'payments') seen.fleet = [...new Set([...seen.fleet, ...fleetItems(state, cid).filter((k) => k[0] === 'p')])];
   else if (!seen.fleet.includes(what)) seen.fleet.push(what);
 }
@@ -75,6 +78,19 @@ export function computeAlerts(state, ctx, companyId) {
   // Crise mondiale du raffinage : les pétroliers n'ont plus de contrats hors des pays sous embargo.
   if (eco.oilCrisis(state) && shipsOf(state, companyId).some((s) => OIL_GOODS.some((g) => eco.holdFor(s.type, g)))) {
     add('watch', '🛢', `Crise mondiale du raffinage : plus aucun contrat ni appel d'offres de pétrole hors des pays sous embargo jusqu'au ${date(state.oilCrisis.until, true)}. Les contrats signés sont honorés ; désarmer un pétrolier coûte moins cher que l'attente.`, { panel: 'fleet' }, ['Crise du raffinage', `aucun contrat pétrolier jusqu'au ${date(state.oilCrisis.until, true)}`]);
+  }
+  // Canal fermé (ou trop peu profond pour eux) sur la route de vos navires en mer : ils attendront devant (règle 1 ; les
+  // départs suivants passent ailleurs d'eux-mêmes). Aussi en pastille dans la barre du haut (ui/worldnow.js).
+  for (const c of ['suez', 'panama']) {
+    const ev = state.canals?.[c];
+    if (!ev?.closed && !ev?.draftLimit) continue;
+    const list = canalShips(state, ctx, companyId, c);
+    if (!list.length) continue;
+    const until = date(ev.until, true), names = list.map((s) => s.name).join(', ');
+    const text = ev.closed
+      ? (list.length > 1 ? `Le ${CANAL_NAMES[c]} est fermé jusqu'au ${until} : ${list.length} de vos navires attendront devant (${names}).` : `Le ${CANAL_NAMES[c]} est fermé jusqu'au ${until} : le ${list[0].name} attendra devant.`)
+      : (list.length > 1 ? `Le ${CANAL_NAMES[c]} limite le tirant d'eau jusqu'au ${until} : ${list.length} de vos navires, trop profonds, attendront devant (${names}).` : `Le ${CANAL_NAMES[c]} limite le tirant d'eau jusqu'au ${until} : le ${list[0].name}, trop profond, attendra devant.`);
+    add('watch', '⛔', text, { ship: list[0].id }, [list.length > 1 ? `${list.length} navires` : list[0].name, ev.closed ? `${CANAL_NAMES[c]} fermé jusqu'au ${until}` : `${CANAL_NAMES[c]} limité jusqu'au ${until}`]);
   }
 
   // Côtes fragiles fermées à vos pétroliers sans coque renforcée après votre marée noire (règle n° 1).

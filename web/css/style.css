@@ -264,37 +264,84 @@ b.nm, .panel-sub.nm { font-weight: 700; }
   background: var(--red); color: #fff; font-size: 11px; font-weight: 800; line-height: 19px; text-align: center;
 }
 
-/* ---------- Fil des nouvelles, dans la barre du haut (ui/newsline.js) ----------
-   Un creux de papier au milieu de la barre : l'étiquette 📰 (le Journal), puis les dernières nouvelles qui glissent
-   de droite à gauche, fondues aux deux bouts. Losange sarcelle = nouvelle de moins de trois jours. */
-.hud-news { flex: 1 1 0; min-width: 120px; height: 38px; display: flex; align-items: stretch; position: relative; overflow: hidden;
+/* ---------- « En ce moment », dans la barre du haut (ui/worldnow.js) ----------
+   Un creux de papier après la réputation : l'étiquette 📰 (le journal), puis une pastille immobile par chose en vigueur
+   (canal fermé, grève, crise, glaces, événement du monde). Il épouse son contenu : le quart droit de la barre reste
+   libre (le jeu en ligne). */
+.hud-news { flex: 0 1 auto; min-width: 0; height: 38px; display: flex; align-items: stretch; position: relative; overflow: hidden;
   background: #efe8d7; border: 1px solid var(--line); border-radius: 9px; cursor: var(--cursor-click);
   box-shadow: inset 0 1px 3px rgba(28, 42, 51, 0.16), inset 0 -1px 0 rgba(255, 255, 255, 0.6); }
 .hud-news[hidden] { display: none; }
 .hud-news-tag { flex: none; display: flex; align-items: center; padding: 0 10px 0 9px; font-size: 19px; line-height: 1;
   background: var(--navy); border-right: 1px solid #13283c; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12); }
-/* Une nouvelle arrive : l'étiquette luit un instant, en sarcelle comme le losange des nouvelles. */
+/* Une nouvelle paraît dans le journal : l'étiquette luit un instant, en sarcelle comme le losange « nouveau ». */
 .hud-news-tag.glint { animation: news-glint 1.3s ease-out; }
 @keyframes news-glint { 0% { background: #1b9aa3; } 100% { background: var(--navy); } }
 html.no-motion .hud-news-tag.glint { animation: none; }
-.hud-news-win { position: relative; flex: 1; min-width: 0; overflow: hidden;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 22px, #000 calc(100% - 36px), transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0, #000 22px, #000 calc(100% - 36px), transparent 100%); }
-.hud-news.still .hud-news-win { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent 100%); mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent 100%); }
-.hud-news-track { position: absolute; top: 0; bottom: 0; left: 0; display: flex; align-items: center; white-space: nowrap; will-change: transform; }
-.hud-news.still .hud-news-track { left: 12px; will-change: auto; }
-.nw { flex: none; display: inline-flex; align-items: center; gap: 7px; padding: 0 4px; font-size: 14.5px; font-weight: 600; color: var(--ink); }
-.nw-date { font-weight: 800; font-size: 13.5px; color: var(--teal); font-variant-numeric: tabular-nums; }
-/* Nouvelle de moins de trois jours : le losange sarcelle (celui de la plaque du logo ; choix du propriétaire, ni rouge
-   « ça vous coûte » ni l'or de l'étoile). */
-.nw-new { flex: none; width: 7px; height: 7px; margin: 0 2px; background: var(--teal); transform: rotate(45deg); border-radius: 1px; }
-.nw .badge-wrap { display: inline-flex; }
-/* Entre deux nouvelles, une ligne de trois tirets, comme dans la presse (choix du propriétaire) : un seul tiret se
-   confondrait avec le tiret cadratin du texte (« Grève à Sydney — Les dockers… »). */
-.nw-sep { flex: none; width: 37px; height: 2px; margin: 0 18px; opacity: 0.55;
-  background: repeating-linear-gradient(90deg, var(--ink-2) 0 9px, transparent 9px 14px); }
-.nw-gap { flex: none; }
+.now-row { display: flex; align-items: center; gap: 7px; min-width: 0; overflow: hidden; padding: 0 7px 0 6px; }
+/* Une pastille : une petite plaque de papier, bord gauche rouge quand elle touche vos navires (sinon neutre). */
+.now-chip { position: relative; flex: none; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px 0 8px;
+  white-space: nowrap; background: linear-gradient(#fdfaf3, #f3ecdc); border: 1px solid var(--line-2); border-left: 4px solid var(--line-2);
+  border-radius: 7px; font-size: 14.5px; font-weight: 700; color: var(--ink);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.85) inset, 0 1px 2px rgba(28, 42, 51, 0.2); }
+.now-chip.hurts { border-left-color: var(--bad); }
+.now-chip.in { animation: now-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.25); }
+@keyframes now-in { 0% { transform: translateY(-120%); opacity: 0; } 100% { transform: none; opacity: 1; } }
+html.no-motion .now-chip.in { animation: none; }
+.now-ic { font-size: 17px; line-height: 1; }
+.now-sep { color: var(--line-2); font-weight: 400; }
+/* Flèches : vert = ça vous rapporte, rouge = ça vous coûte (règle de la maison) ; à l'encre quand ça dépend de vous. */
+.now-ar { font-size: 11px; margin-left: -2px; }
+.now-ar.good { color: var(--good); }
+.now-ar.bad { color: var(--bad); }
+.now-ar.ink { color: var(--ink-2); }
+.now-days { font-weight: 800; font-size: 13.5px; color: var(--teal); font-variant-numeric: tabular-nums; }
+/* Vos navires touchés : à l'encre rouge, sans pastille (une pastille rouge se lirait comme des non-lus). */
+.now-ships { display: inline-flex; align-items: center; gap: 3px; padding-left: 7px; margin-left: 1px; border-left: 1px solid var(--line-2);
+  color: var(--bad); font-size: 14px; font-weight: 800; }
+.now-ships .now-ic { font-size: 16px; }
+/* Pastille de moins de trois jours : le losange sarcelle (choix du propriétaire, ni rouge ni l'or de l'étoile). */
+.now-new { position: absolute; top: -4px; right: -4px; width: 8px; height: 8px; background: var(--teal); transform: rotate(45deg);
+  border-radius: 1px; box-shadow: 0 0 0 2px #efe8d7; }
+.now-calm { display: inline-flex; align-items: center; gap: 7px; padding: 0 6px 0 4px; font-size: 14.5px; font-weight: 600; font-style: italic; color: var(--muted); }
+.now-calm .now-ic { font-style: normal; }
+/* Trop serré (un navire sélectionné prend la place) : les mots tombent, la bulle garde tout. */
+.hud-news.tight .now-lb, .hud-news.tight .now-sep { display: none; }
 @media (max-width: 600px) { .hud-news { display: none; } }
+/* Du nouveau dans le journal depuis sa dernière ouverture : le losange sarcelle sur le bouton du rail. */
+.rail-new { position: absolute; top: 7px; right: 9px; width: 9px; height: 9px; background: var(--teal); transform: rotate(45deg);
+  border-radius: 1px; box-shadow: 0 0 0 2px var(--paper); }
+.rail-new[hidden] { display: none; }
+
+/* ---------- Le journal : « Le Perroquet bourré » (ui/newspaper.js) ----------
+   Une page de journal sur papier crème : la date, la une (titre au pochoir, l'image de la scène, « Pour vous »), deux
+   colonnes (concurrents, marchés), les brèves. */
+.np-icon { font-size: 30px; line-height: 1; }
+.panel[data-ident^="news:"] .panel-head h2 { font-size: 27px; color: var(--navy); }
+.np-paper { position: relative; background: #f7f1e3; border: 1px solid #d9cdb1; border-radius: 6px; padding: 12px 18px 12px; color: var(--ink);
+  background-image: radial-gradient(rgba(120, 96, 50, 0.05) 1px, transparent 1px); background-size: 4px 4px;
+  box-shadow: 0 2px 8px rgba(28, 42, 51, 0.12); }
+.np-dateline { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 5px; border-bottom: 3px double var(--ink);
+  font-size: 12.5px; font-weight: 700; color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.06em; }
+.np-front { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 0 16px; align-items: start; padding: 10px 0 12px; border-bottom: 1px solid var(--ink); }
+.np-head { grid-column: 1 / -1; margin: 0 0 8px; font-family: var(--stencil); font-weight: 400; font-size: 32px; line-height: 1.05; color: var(--ink); text-transform: none; letter-spacing: 0.01em; }
+.np-pic { display: block; width: 100%; aspect-ratio: 200 / 112; image-rendering: pixelated; border: 1px solid var(--ink); margin-bottom: 8px; }
+.np-lead { margin: 0 0 8px; font-size: 14.5px; line-height: 1.42; }
+.np-you { margin: 0; padding: 7px 10px; background: #e7f0ee; border-left: 4px solid var(--teal); font-size: 14px; line-height: 1.4; }
+.np-you b { color: var(--teal); }
+.np-calm { margin: 14px 0; font-style: italic; color: var(--muted); }
+.np-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 20px; padding-top: 10px; }
+.np-col + .np-col { border-left: 1px solid var(--line-2); padding-left: 18px; }
+.np-paper h4 { margin: 0 0 6px; padding-bottom: 2px; border-bottom: 1px solid var(--line-2); font-family: var(--stencil); font-weight: 400; font-size: 20px; color: var(--navy); }
+.np-item { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start; margin-bottom: 9px; font-size: 13.5px; line-height: 1.36; }
+.np-mark { display: inline-flex; width: 22px; height: 22px; align-items: center; justify-content: center; font-size: 15px; }
+.np-mark .badge-wrap { display: inline-flex; }
+.np-date { display: block; font-size: 11.5px; font-weight: 800; color: var(--teal); }
+.np-briefs { margin-top: 6px; padding-top: 8px; border-top: 3px double var(--ink); }
+.np-brief-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 18px; }
+.np-brief-grid .np-item { font-size: 13px; margin-bottom: 6px; }
+.np-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; padding-top: 8px;
+  border-top: 1px solid var(--line-2); font-size: 13px; font-weight: 700; color: var(--ink-2); }
 
 /* ---------- Classement toujours visible ---------- */
 .standings {
