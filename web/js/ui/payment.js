@@ -2,7 +2,8 @@
 import { CLIENTS, STYLE_LABEL, stars } from '../data/clients.js';
 import { GOODS } from '../data/goods.js';
 import { portName } from '../sim/core.js';
-import { resolution, collect, paymentBase, arbitrationOdds } from '../sim/payments.js';
+import { resolution, collect, paymentBase, arbitrationOdds, DEFER_DAYS, talkDelay } from '../sim/payments.js';
+import { rank, talkMaster } from '../sim/crew.js';
 import { oddsWords, crewHint } from './risk.js';
 import { h, money, tonnes, date, dialog, dropToasts, chance } from './dom.js';
 import { artForShip } from './shipart.js';
@@ -32,10 +33,18 @@ export function clientLine(state, company, clientId) {
 }
 
 // Les risques à l'encaissement en une ligne, pour le survol du chargeur.
-export function riskSummary(state, company, clientId) {
+// ship : le navire qui signerait (ses beaux parleurs au niveau 3 règlent les litiges et raccourcissent les retards).
+export function riskSummary(state, company, clientId, ship = null) {
   if (!CLIENTS[clientId]) return null;
   const r = paymentRisk(state, company, clientId);
+  if (ship && talkMaster(rank(ship, 'negociation'))) return `À l'encaissement : impayé ${chance(r.bankrupt)} · litige ${chance(r.dispute)}, réglé sur place par vos beaux parleurs · retard de paiement ${chance(r.defer)}, de moitié plus court.`;
   return `À l'encaissement : impayé ${chance(r.bankrupt)} · litige ${chance(r.dispute)} · retard de paiement ${chance(r.defer)}.`;
+}
+// Beaux parleurs au niveau 3 à bord : dit sur la carte du contrat, avant de signer (règle n° 1).
+export function talkLine(ship) {
+  const talk = rank(ship, 'negociation');
+  if (!talkMaster(talk)) return null;
+  return h('div.card-sub.muted', `Beaux parleurs à bord : un litige abusif est réglé sur place, et un retard de paiement de ${DEFER_DAYS[0]} à ${DEFER_DAYS[1]} jours passe à ${talkDelay(DEFER_DAYS[0], talk)} à ${talkDelay(DEFER_DAYS[1], talk)} jours.`);
 }
 
 // Les risques à l'encaissement, chiffrés, avant d'accepter le contrat. Sur la carte, seulement quand l'impayé
@@ -50,7 +59,7 @@ export function riskLine(state, company, clientId, pay) {
     h('span', { class: r.bankrupt >= 0.02 ? 'neg' : '', title: 'Le chargeur fait faillite : vous ne touchez que 20 à 50 % du fret.' },
       r.bankrupt >= 0.005 ? `impayé ${chance(r.bankrupt)} (perte de ${money(pay * 0.5)} à ${money(pay * 0.8)})` : `impayé ${chance(r.bankrupt)}`),
     ' · ', h('span', { title: 'Retenue abusive : le chargeur prétexte l\'état de la marchandise pour retenir 5 à 20 % du fret ; vous pouvez porter l\'affaire en arbitrage.' }, `litige ${chance(r.dispute)}`),
-    ' · ', h('span', { title: 'Le chargeur paie 15 à 45 jours plus tard.' }, `retard de paiement ${chance(r.defer)}`),
+    ' · ', h('span', { title: `Le chargeur paie ${DEFER_DAYS[0]} à ${DEFER_DAYS[1]} jours plus tard.` }, `retard de paiement ${chance(r.defer)}`),
   ]);
 }
 
@@ -60,10 +69,10 @@ async function incidentDialog(app, company, incident) {
   const g = Math.round(gratitudeChance(company, incident.client) * 20) * 5;
   const what = {
     faillite: `${C.name}, en redressement judiciaire, ne vous a réglé qu'une partie de sa facture : ${money(incident.loss)} perdus.`,
-    contestation: `${C.name} a retenu ${money(incident.loss)} sur votre fret, sans fondement.`,
+    contestation: incident.talked ? `${C.name} a voulu retenir une part de votre fret sans fondement ; vos beaux parleurs l'en ont dissuadé sur-le-champ.` : `${C.name} a retenu ${money(incident.loss)} sur votre fret, sans fondement.`,
     differe: `${C.name} paiera sa facture en retard.`,
   }[incident.kind];
-  const reward = incident.kind === 'differe'
+  const reward = incident.talked ? 'Rien n\'a été perdu : pas de geste à attendre.' : incident.kind === 'differe'
     ? `Environ ${g} % de chances qu'il vous offre un petit geste (2 à 4 % de la facture) dans les semaines à venir.`
     : incident.kind === 'faillite' ? `Environ ${g} % de chances qu'il vous rembourse une partie de la perte (30 à 60 %), une fois sorti du redressement.`
       : `Environ ${g} % de chances qu'il vous rembourse une partie de la perte (30 à 60 %) dans les mois à venir.`;
@@ -89,9 +98,10 @@ export async function openPayment(app, paymentId) {
   const res = app.withRng((rng) => resolution(state, rng, p));
   const C = CLIENTS[p.client];
   const ev = res.event;
-  // La contestation est toujours le dernier imprévu (un seul au plus) et toujours de mauvaise foi :
-  // l'étiquette le dit, y compris sur un reçu tiré avant cette version.
-  const abusive = ev?.kind === 'contestation' ? res.lines.length - 1 : -1;
+  // La contestation est toujours de mauvaise foi : l'étiquette le dit (ligne marquée `abusive` ; sur un reçu tiré
+  // avant cette marque, c'était la dernière ligne).
+  const flagged = res.lines.findIndex((l) => l.abusive);
+  const abusive = flagged >= 0 ? flagged : ev?.kind === 'contestation' ? res.lines.length - 1 : -1;
   const lines = h('div.pay-lines', res.lines.map((l, i) => h('div.pay-line', {
     class: l.kind === 'base' ? '' : l.kind, style: { animationDelay: `${0.15 + i * 0.45}s` },
   }, [

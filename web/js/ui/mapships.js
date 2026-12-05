@@ -5,8 +5,9 @@
 // Chargé : coque aux couleurs de la compagnie, enfoncée. À vide : coque pâle avec une bande
 // de la couleur de la compagnie à la flottaison, plus haute sur l'eau. La cheminée porte
 // toujours la couleur de la compagnie. Les navires du joueur ont un liseré clair.
-// En mer, le sillage dit l'allure (économique, de service, à plein régime : paceOf) ; à quai, le navire est plus
-// petit (cap à droite). Vues trois quarts et du dessus, au choix du joueur : mapheading.js, qui reprend ces repères.
+// En mer, le sillage dit l'allure (économique, de service, à plein régime : paceOf). À quai, plus de dessin : une
+// étiquette au bout du nom du port (map.js, drawTag). Vues trois quarts et du dessus, au choix du joueur :
+// mapheading.js, qui reprend ces repères.
 import { artOf } from './futureships.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { slowShare } from '../sim/core.js';
@@ -22,7 +23,6 @@ export const WHITE = '#f3efe4', GLASS = '#26343c', STEEL = '#9aa3a8', RED = '#c4
 export const PALE = '#ece8dc', PALE_HI = '#f8f5ec';
 // Conteneurs sur la carte : tons sourds, pour que la couleur de la compagnie se lise d'abord.
 export const BOXES = ['#8a4a2a', '#7d8a90', '#e4dccb', '#2f5f63', '#a39274', '#5c6b70', '#c9b48a'];
-const GREY = '#9a9890';
 
 const cache = new Map();
 
@@ -77,12 +77,12 @@ export function smokePlan(pace, soot, near) {
 // Gros pixels : moitié moins de pixels, affichés deux fois plus gros, pour le même encombrement à l'écran. Plus grand
 // (size) : plus de pixels (même dessin, plus détaillé) ; les gros pixels passent aussi de 2 à 3 pixels d'écran, pas
 // au-delà (cpx).
-export function shipDims(A, fine, size = 1, docked = false) {
+export function shipDims(A, fine, size = 1) {
   const cpx = size >= 1.25 ? 3 : 2;
   const s = fine ? size : (size * 2) / cpx;
   const L1 = fine
-    ? Math.round(docked ? 12 + A.L * 0.034 : 19 + A.L * 0.066)
-    : Math.round(docked ? 7 + A.L * 0.019 : 10 + A.L * 0.034);
+    ? Math.round(19 + A.L * 0.066)
+    : Math.round(10 + A.L * 0.034);
   const Ls = Math.round(L1 * s);
   return {
     cpx, s, L1, Ls,
@@ -96,17 +96,17 @@ export function shipDims(A, fine, size = 1, docked = false) {
  * Sprite (canevas, 1 pixel = 1 pixel du dessin) et repères : waterline (ligne de flottaison),
  * stern / bow (colonnes de la poupe et de l'étrave), funnel ([x, y] du haut de la cheminée).
  */
-export function mapShipSprite(typeId, color, laden, own, { docked = false, laidup = false } = {}) {
+export function mapShipSprite(typeId, color, laden, own) {
   const st = shipStyle(), sz = mapSize().ship;
-  const key = `${st}|${sz}|${typeId}|${color}|${laden ? 1 : 0}|${own ? 1 : 0}|${docked ? 1 : 0}|${laidup ? 1 : 0}`;
+  const key = `${st}|${sz}|${typeId}|${color}|${laden ? 1 : 0}|${own ? 1 : 0}`;
   let spr = cache.get(key);
-  if (!spr) { spr = build(typeId, color, laden, own, docked, laidup, st === 'fine', sz); cache.set(key, spr); }
+  if (!spr) { spr = build(typeId, color, laden, own, st === 'fine', sz); cache.set(key, spr); }
   return spr;
 }
 
-function build(typeId, color, laden, own, docked, laidup, fine, size = 1) {
+function build(typeId, color, laden, own, fine, size = 1) {
   const A = artOf(typeId);
-  const { cpx, s, L1, Ls, V, small, col } = shipDims(A, fine, size, docked);
+  const { cpx, s, L1, Ls, V, small, col } = shipDims(A, fine, size);
   const r = rng(typeId);
   const px = new Map(); // "x,y" → couleur ; y = 0 : haut de la coque, négatif au-dessus
   const set = (x, y, c) => { if (x >= 0 && x < Ls) px.set(`${x},${y}`, c); };
@@ -272,7 +272,7 @@ function build(typeId, color, laden, own, docked, laidup, fine, size = 1) {
   const w = maxX - minX + 1 + pad * 2, h = maxY - minY + 1 + pad * 2;
   const cell = new Array(w * h).fill(null);
   const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? null : cell[y * w + x]);
-  for (const [k, c] of px) { const [x, y] = k.split(',').map(Number); cell[(y - minY + pad) * w + (x - minX + pad)] = laidup ? mix(c, GREY, 0.6) : c; }
+  for (const [k, c] of px) { const [x, y] = k.split(',').map(Number); cell[(y - minY + pad) * w + (x - minX + pad)] = c; }
   const fill = cell.slice();
   const outline = [];
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {

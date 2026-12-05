@@ -6,11 +6,11 @@ import { haversineNm } from './routing.js';
 import { book, news, changeTrust, shipLog, companyOf, shipById, costStat } from './core.js';
 import { HOURS_PER_DAY, inPoly } from './util.js';
 import { EQUIPMENT } from '../data/equipment.js';
-import { hasCitadel, hasEquip } from './equipment.js';
+import { hasCitadel, hasEquip, wired, crewWired } from './equipment.js';
 import * as eco from './economy.js';
 import { pirateBoost, PIRATE_BOOST, PIRATE_STRENGTH } from './plots.js';
 import { onRepelled } from './honours.js';
-import { skillDefence, crewFight } from './crew.js';
+import { skillDefence, crewFight, repelBounty, FIGHTERS } from './crew.js';
 import { money } from './format.js';
 
 const D = HOURS_PER_DAY;
@@ -37,6 +37,9 @@ export const ATTACKERS = [
   { max: 99, name: 'une bande lourdement armée, avec un navire-mère' },
 ];
 const attackerName = (s) => ATTACKERS.find((a) => s <= a.max).name;
+// Pillage d'un navire à citadelle ($, × racine de la taille) ; sert aussi de base à la prime des assureurs (combattants).
+const LOOT = [40000, 140000];
+const lootSize = (ship) => Math.sqrt(SHIP_TYPES[ship.type].gt / 5000);
 
 export function piracyZoneAt(lon, lat) {
   return PIRACY_ZONES.find((z) => inPoly(lon, lat, z.poly)) || null;
@@ -65,7 +68,7 @@ function phaseValues(ship, speed, s) {
   return [
     { id: 'approche', label: 'Approche', def: Math.max(0, (speed - 13) / 2.5) + (hasEquip(ship, 'navigation') ? 0.7 : 0), att: s / 3,
       win: 'Le navire accélère et sème les embarcations.', lose: 'Les embarcations rattrapent le navire.' },
-    { id: 'abordage', label: 'Abordage', def: (hasEquip(ship, 'barbeles') ? 1.6 : 0) + crew + skillDefence(ship), att: s / 2.2,
+    { id: 'abordage', label: 'Abordage', def: (wired(ship) ? 1.6 : 0) + crew + skillDefence(ship), att: s / 2.2,
       win: 'Barbelés et lances à eau : les échelles retombent à la mer.', lose: 'Les assaillants grimpent à bord.' },
     { id: 'combat', label: 'Combat à bord', def: (hasEquip(ship, 'gardes') ? 4 : 0) + crew + skillDefence(ship), att: s / 1.6,
       win: 'Les gardes repoussent les assaillants.', lose: 'L\'équipage est débordé.' },
@@ -110,7 +113,9 @@ export function piracyHour(state, rng, ship, pos) {
     phases.push({ label: p.label, def: Math.round(p.def * 10) / 10, att: Math.round(p.att * 10) / 10, ok, text: ok ? p.win : p.lose });
     if (ok) { repelled = true; break; }
   }
-  const report = { zone: z.name, hired: !!hired, attackers: attackerName(s), strength: s, phases, equipment: (ship.equipment || []).map((id) => EQUIPMENT[id].icon + ' ' + EQUIPMENT[id].name) };
+  const equipment = (ship.equipment || []).map((id) => EQUIPMENT[id].icon + ' ' + EQUIPMENT[id].name);
+  if (crewWired(ship)) equipment.push(`${EQUIPMENT.barbeles.icon} Barbelés posés par vos combattants`);
+  const report = { zone: z.name, hired: !!hired, attackers: attackerName(s), strength: s, phases, equipment };
   const company = companyOf(state, ship);
   const st = (state.stats ??= { incidents: {}, detentions: 0, inspections: 0, sinkings: 0, uninsured: 0 });
   st.piracy = st.piracy || { attacks: 0, repelled: 0, looted: 0, hijacked: 0 };
@@ -120,13 +125,19 @@ export function piracyHour(state, rng, ship, pos) {
     onRepelled(companyOf(state, ship));
     report.outcome = 'repelled';
     shipLog(state, ship, `Attaque de pirates repoussée (${z.name})`);
+    // Combattants au niveau 3 : les assureurs versent une part de ce qu'un pillage leur aurait coûté (jamais tout).
+    if (repelBounty(ship)) {
+      const reward = Math.round(FIGHTERS.reward * rng.range(LOOT[0], LOOT[1]) * lootSize(ship) / 1000) * 1000;
+      book(state, company, reward, 'sinistres', ship);
+      report.reward = reward;
+      shipLog(state, ship, `Prime des assureurs pour l'attaque repoussée : ${money(reward)}`);
+    }
     return report;
   }
-  const size = Math.sqrt(SHIP_TYPES[ship.type].gt / 5000);
   if (hasCitadel(ship)) {
     // L'équipage s'enferme : les pirates pillent ce qu'ils peuvent et repartent.
     st.piracy.looted++;
-    const loot = Math.round(rng.range(40000, 140000) * size / 1000) * 1000;
+    const loot = Math.round(rng.range(LOOT[0], LOOT[1]) * lootSize(ship) / 1000) * 1000;
     book(state, company, -loot, 'sinistres', ship);
     let stolen = 0;
     if (ship.cargo && ['divers', 'conteneurs', 'frigo', 'vehicules'].includes(ship.cargo.hold)) {

@@ -47,7 +47,7 @@ export function legEstimate(state, ctx, ship, from, to, { qty = 0, hold = null }
   if (!info) return null;
   const seaDays = info.nm / (24 * T.speed * speedMod(ship));
   const fuel = (eco.burnPerDay(T, T.speed, age) * burnMod(ship) * seaDays * 1.08 + T.idleBurn) * eco.fuelPrice(state, from, ship);
-  const fees = eco.portFee(T, to) + info.canals.reduce((s, c) => s + eco.canalFee(T, c), 0);
+  const fees = eco.shipPortFee(ship, to) + info.canals.reduce((s, c) => s + eco.canalFee(T, c), 0);
   const days = seaDays + portH / 24;
   return { nm: info.nm, seaDays, days, cost: fuel + fees + fixedDay * days, canals: info.canals };
 }

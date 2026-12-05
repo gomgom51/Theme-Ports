@@ -12,7 +12,7 @@ import { HOURS_PER_DAY, clamp, formatDate } from './util.js';
 import * as eco from './economy.js';
 import { portName, companyOf, shipLog } from './core.js';
 import { relationOf } from './clients.js';
-import { rank } from './crew.js';
+import { rank, talkMaster, TALK } from './crew.js';
 import { familyBlocked } from './home.js';
 import { num } from './format.js';
 import { shipDwt } from './tech.js';
@@ -61,7 +61,7 @@ export function prospectOdds(state, ship, ctx = null) {
     rep: ((company.confidence ?? company.reputation) - 50) * PROSPECT.rep,
     loyalty: best * PROSPECT.loyalty,
     office: (company.level ?? 0) * PROSPECT.office,
-    talk: rank(ship, 'negociation') * PROSPECT.talk,
+    talk: rank(ship, 'negociation') * PROSPECT.talk + (talkMaster(rank(ship, 'negociation')) ? TALK.prospect3 : 0), // niveau 3 : un bonus en plus
   };
   return { p: clamp(Object.values(parts).reduce((a, b) => a + b, 0), PROSPECT.min, PROSPECT.max), parts, loyal: best, here };
 }
@@ -77,6 +77,14 @@ export function startProspect(state, rng, ship, ctx = null) {
   if (why) return { ok: false, msg: why };
   const odds = prospectOdds(state, ship, ctx);
   if (odds.why) return { ok: false, msg: odds.why };
+  // Beaux parleurs au niveau 3 : la réponse tombe tout de suite, sans attendre à quai (notes à montrer par l'appelant).
+  if (talkMaster(rank(ship, 'negociation')) && ctx) {
+    ship.prospected = { port: ship.port, trips: ship.st?.n ?? 0, p: odds.p };
+    shipLog(state, ship, `Démarchage des chargeurs à ${portName(ship.port)}`);
+    const notes = [];
+    resolveProspect(state, ctx, rng, ship, notes);
+    return { ok: true, hours: 0, notes };
+  }
   const hours = rng.int(PROSPECT.hours[0], PROSPECT.hours[1]);
   ship.prospected = { port: ship.port, trips: ship.st?.n ?? 0, p: odds.p };
   ship.busyWhat = 'démarchage';

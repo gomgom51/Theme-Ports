@@ -302,12 +302,12 @@ auto-assigns by ship family (`aiPriority`) and never takes Vieux briscards.
 
 | Skill | Effect per rank |
 |---|---|
-| combat | +0.6 piracy defence (boarding and fight) |
+| combat | +0.6 piracy defence (boarding and fight); rank 2 (`FIGHTERS.wire`): the crew puts up razor wire itself (`crewWire`, `wired` / `crewWired` in `sim/equipment.js`: the barbelés' boarding defence, nothing more if wire is already fitted, the yard refuses to sell it, Equipment shows it as « posés par vos combattants »); rank 3: each repelled attack earns an insurers' bonus = `FIGHTERS.reward` 60 % of a looting (40–140 k × size, `repelBounty`, [09](09-sea-risks.md)), owner's pick 2026-12-05 ("insurers never pay the whole risk avoided") |
 | entretien | wear −6 %; from rank 1, advice on repairs (below); rank 3: every repair done in `FAST_REPAIR_HOURS` 12 h (`fastRepair`, applied in `eco.repairCost`, so also to the repair part of a detention, the AI's repairs and standing orders) |
 | mecanique | speed +1.5 % at the same setting; from rank 1, advice on refuelling (below); rank 3: a tick « Plein complet automatique au départ quand c'est une bonne affaire » (`ship.fuelDeal`, off by default, `act.setFuelDeal`; `fuelDealOpen` / `fuelDealOn`) |
 | contrebande | customs detection −12 % |
-| logistique | loading/unloading −8 % |
-| negociation | penalties, reserves, withholding, renegotiation −12 % at collection; +0.05 prospecting |
+| logistique | loading/unloading −8 % (the ship's status line says « logisticiens −N h » while loading or unloading cargo still aboard); capacity +`STOWAGE.hold` 2 % (`skillHold` in `shipDwt`, `sim/tech.js`: better-stowed holds, stacks with the bigger-holds build option); rank 3: port dues −`STOWAGE.fees3` 25 % (`portFeeShare`, `eco.shipPortFee`: charged on arrival in `game.js`, and in `planVoyage` and `intel.js` estimates), owner's pick 2026-12-05 |
+| negociation (Beaux parleurs) | penalties, reserves, withholding, renegotiation −`TALK.cut` 25 % at collection, the receipt shows the sum saved; +0.05 prospecting; rank 3: prospecting at once with +`TALK.prospect3` 0.10 odds, a bad-faith dispute talked down on the spot, late payments half as long (announced on the contract card). Details in [05](05-contracts-clients-payments.md). Owner's pick 2026-12-05 |
 | briscard (Vieux briscards) | rank 1: the ship sheet (Contracts tab) names the best deal within reach (contract or golden deal anywhere, tender via its best source, trade from here) by profit per day; rank 2: for each city tender the ship can serve, the 3 closest ports to buy from (price, days, margin); rank 3: the trend of the sale price on arrival (▲ probably higher, ■ steady, ▼ probably lower; fixed for a tender reached in time) on every trade screen and the advice card, everyone else seeing only today's price (owner's pick 2026-12-02), and the crew becomes level 3 (skill text: « l'équipage sent la tendance… Niveau 4 d'équipage débloqué »). Estimates from `sim/intel.js` ([06](06-trade-tenders-finance.md)) |
 
 ### Crew advice: fuel and repairs (`sim/advice.js`, `ui/intel.js`, owner's pick 2026-12-04)

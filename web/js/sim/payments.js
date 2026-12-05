@@ -10,8 +10,13 @@ import { HOURS_PER_DAY, formatDate } from './util.js';
 import { stalledBy, PAYMENT_DELAY } from './plots.js';
 import { clientRel, paymentRisk, clientBankrupt } from './clients.js';
 import { money, pctOf } from './format.js';
+import { talkSoft, talkMaster, TALK } from './crew.js';
 
 const D = HOURS_PER_DAY;
+// Retard de paiement d'un chargeur à la trésorerie tendue (jours) ; des beaux parleurs au niveau 3 le raccourcissent.
+export const DEFER_DAYS = [15, 45];
+// Jours de retard une fois les beaux parleurs passés (au moins un jour).
+export const talkDelay = (days, talk) => (talkMaster(talk) ? Math.max(1, Math.round(days * TALK.delay3)) : days);
 
 // Crée la créance au moment de la livraison.
 export function createPayment(state, ship, contract, penalty, damage = 0) {
@@ -43,10 +48,13 @@ export function resolution(state, rng, p) {
   const R = clientRel(state, p.client);
   const lines = [{ label: 'Fret convenu', amount: p.pay, kind: 'base' }];
   let total = p.pay;
-  const soft = 1 - 0.12 * (p.talk || 0); // beaux parleurs : pénalités, réserves, retenues et renégociations réduites
+  // Beaux parleurs : pénalités, réserves, retenues et renégociations réduites ; le reçu dit ce qu'ils ont sauvé.
+  const talk = p.talk || 0, soft = talkSoft(talk), master = talkMaster(talk);
+  let saved = 0;
   if (p.penalty > 0) {
     const late = Math.round((p.deliveredT - p.deadline) / D);
     const cut = -p.pay * p.penalty * soft;
+    saved += p.pay * p.penalty * (1 - soft);
     lines.push({ label: `Retard de ${late} jour${late > 1 ? 's' : ''} : pénalité de ${pctOf(p.penalty * soft)}`, amount: cut, kind: 'bad-event' });
     total += cut;
   } else {
@@ -60,6 +68,7 @@ export function resolution(state, rng, p) {
   // Marchandise perdue ou avariée en route : le réceptionnaire émet des réserves.
   if (p.damage > 0.005) {
     const cut = -p.pay * Math.min(0.85, p.damage * 1.15) * soft;
+    saved += p.pay * Math.min(0.85, p.damage * 1.15) * (1 - soft);
     lines.push({ label: `Marchandise avariée (${pctOf(p.damage)}) : le réceptionnaire émet des réserves`, amount: cut, kind: 'bad-event' });
     total += cut;
   }
@@ -91,25 +100,38 @@ export function resolution(state, rng, p) {
   } else if (roll < pBankrupt + pDispute) {
     // Toujours de mauvaise foi : rien de réel ne la déclenche (navire, équipage, voyage), et les vraies
     // avaries sont déjà déduites plus haut (réserves). Le reçu le dit, sans détour.
-    const share = rng.range(0.05, 0.2) * soft;
-    event = { kind: 'contestation', withheld: Math.round(total * share), share };
-    const label = p.damage > 0.005
-      ? `${C.name} conteste en plus le reste de la cargaison, pourtant intact, et retient ${pctOf(share)}`
-      : `${C.name} conteste l'état de la marchandise, pourtant livrée intacte, et retient ${pctOf(share)}`;
-    lines.push({ label, amount: -event.withheld, kind: 'bad-event' });
+    const raw = rng.range(0.05, 0.2);
+    if (master) {
+      // Beaux parleurs au niveau 3 : le chargeur recule sur-le-champ, rien n'est retenu (il reste à dénoncer, ou non).
+      saved += total * raw;
+      event = { kind: 'recul', share: raw };
+      const label = p.damage > 0.005
+        ? `${C.name} conteste en plus le reste de la cargaison, pourtant intact : vos beaux parleurs le font reculer sur-le-champ`
+        : `${C.name} conteste l'état de la marchandise, pourtant livrée intacte : vos beaux parleurs le font reculer sur-le-champ`;
+      lines.push({ label, amount: 0, kind: 'good-event', abusive: true });
+    } else {
+      const share = raw * soft;
+      saved += total * raw * (1 - soft);
+      event = { kind: 'contestation', withheld: Math.round(total * share), share };
+      const label = p.damage > 0.005
+        ? `${C.name} conteste en plus le reste de la cargaison, pourtant intact, et retient ${pctOf(share)}`
+        : `${C.name} conteste l'état de la marchandise, pourtant livrée intacte, et retient ${pctOf(share)}`;
+      lines.push({ label, amount: -event.withheld, kind: 'bad-event', abusive: true });
+    }
   } else if (stalledBy(state, p.company, p.client)) {
     // Un concurrent a demandé à ce chargeur de faire traîner (la rumeur l'avait annoncé).
-    const days = rng.int(PAYMENT_DELAY[0], PAYMENT_DELAY[1]);
+    const days = talkDelay(rng.int(PAYMENT_DELAY[0], PAYMENT_DELAY[1]), talk);
     event = { kind: 'differe', days, stalled: true };
-    lines.push({ label: `${C.name} fait traîner : paiement dans ${days} jours`, amount: 0, kind: 'bad-event' });
+    lines.push({ label: master ? `${C.name} fait traîner : paiement dans ${days} jours (moitié moins grâce à vos beaux parleurs)` : `${C.name} fait traîner : paiement dans ${days} jours`, amount: 0, kind: 'bad-event' });
   } else if (roll < pBankrupt + pDispute + pDefer) {
-    const days = rng.int(15, 45);
+    const days = talkDelay(rng.int(DEFER_DAYS[0], DEFER_DAYS[1]), talk);
     event = { kind: 'differe', days };
-    lines.push({ label: `Trésorerie tendue : ${C.name} paiera dans ${days} jours`, amount: 0, kind: 'event' });
+    lines.push({ label: master ? `Trésorerie tendue : ${C.name} paiera dans ${days} jours (moitié moins grâce à vos beaux parleurs)` : `Trésorerie tendue : ${C.name} paiera dans ${days} jours`, amount: 0, kind: 'event' });
   } else if (rng.next() < pMarket) {
     const g = GOODS[p.good].name.toLowerCase();
     if (priceMove < 0) {
       const cut = -total * Math.min(0.06, -priceMove * 0.25) * soft;
+      saved += total * Math.min(0.06, -priceMove * 0.25) * (1 - soft);
       lines.push({ label: `Le cours des ${g} a chuté de ${pctOf(-priceMove)} : le client renégocie`, amount: cut, kind: 'bad-event' });
       total += cut;
     } else {
@@ -118,6 +140,8 @@ export function resolution(state, rng, p) {
       total += bonus;
     }
   }
+  // Ce que les beaux parleurs ont évité (déjà compté dans les lignes au-dessus : la somme seule, sans montant).
+  if (saved >= 500) lines.push({ label: `Beaux parleurs : ${money(saved)} de retenues évitées`, amount: 0, kind: 'good-event', talk: true });
   p.res = { lines, total: Math.round(total), event, client: C.name };
   return p.res;
 }
@@ -132,6 +156,11 @@ export function collect(state, rng, paymentId, choice = 'accepter') {
   const ev = res.event;
   // Un mauvais procédé d'un chargeur connu : la compagnie choisira de le dénoncer ou non.
   const incident = (kind, loss) => (CLIENTS[p.client] ? { client: p.client, kind, loss: Math.round(loss), invoice: Math.round(res.total) } : null);
+  // Litige abusif réglé sur place par des beaux parleurs : payé en entier, le chargeur reste à dénoncer ou non.
+  if (ev?.kind === 'recul') {
+    book(state, company, res.total, 'fret');
+    return { ok: true, amount: res.total, incident: CLIENTS[p.client] ? { ...incident('contestation', 0), talked: true } : null };
+  }
   if (ev?.kind === 'differe') {
     state.receivables.push({ id: state.nextId++, company: p.company, amount: res.total, due: state.t + ev.days * D, label: `${res.client} règle enfin sa facture (${p.shipName})` });
     return { ok: true, deferred: ev.days, amount: res.total, incident: incident('differe', 0) };

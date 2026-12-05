@@ -19,7 +19,7 @@ import { HOURS_PER_DAY, clamp, formatDate } from './util.js';
 import * as eco from './economy.js';
 import { news, portName, companyOf, shipLog, book, loanOwedAt, cargoLoans, netWorth, earnTrust, earnVirtue, VIRTUE_SOURCES, standing } from './core.js';
 import { isSeasonal } from './ice.js';
-import { SHIP_TYPES } from '../data/ships.js';
+import { shipDwt } from './tech.js';
 import { HONOURS, onTenderWon } from './honours.js';
 import { money, num } from './format.js';
 import { gradeBonus, tenderLead } from './home.js';
@@ -279,7 +279,7 @@ export function commitLot(state, ship, to, eta) {
   const had = lot?.commits.some((c) => c.shipId === ship.id); // départ programmé, puis départ : une seule annonce
   if (lot) lot.commits = lot.commits.filter((c) => c.shipId !== ship.id);
   if (!lot || lot.port !== to || lot.left <= 0 || eta > lot.until || ship.cargo || ship.dark || !eco.holdFor(ship.type, lot.good)) { ship.lotBuy = null; return; }
-  const qty = Math.min(SHIP_TYPES[ship.type].dwt, lotRoom(lot, ship.id));
+  const qty = Math.min(shipDwt(ship), lotRoom(lot, ship.id));
   if (qty <= 0) return;
   lot.commits.push({ company: ship.owner, shipId: ship.id, qty, eta: Math.round(eta) });
   if (had) return;

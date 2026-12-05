@@ -435,7 +435,7 @@ function sailHour(state, ctx, rng, ship, notes) {
   if (pir) {
     const n0 = notes.length;
     const texts = {
-      repelled: `Attaque de pirates repoussée ! Le ${ship.name} a tenu bon (${pir.zone}).`,
+      repelled: pir.reward ? `Attaque de pirates repoussée ! Le ${ship.name} a tenu bon (${pir.zone}) : les assureurs vous versent une prime de ${money(pir.reward)}.` : `Attaque de pirates repoussée ! Le ${ship.name} a tenu bon (${pir.zone}).`,
       looted: `Des pirates ont pillé le ${ship.name} (${pir.zone}) ; l'équipage, réfugié dans la citadelle, est sain et sauf.`,
       hijacked: `Le ${ship.name} a été détourné par des pirates (${pir.zone}) ! Ils réclament ${money(pir.ransom)}.`,
     };
@@ -500,7 +500,7 @@ function arrive(state, ctx, ship, notes, rng) {
   ship.port = to;
   ship.voyage = null;
   ctx.forget(ship.id);
-  const fee = eco.portFee(T, to);
+  const fee = eco.shipPortFee(ship, to); // logisticiens au niveau 3 : droits réduits
   book(state, company, -fee, 'ports', ship);
   // Avitaillement automatique (navires de 2030 et après, sim/tech.js) : le plein à chaque escale, sans y penser.
   if (autoFuel(ship)) act.buyFuel(state, ship.id, tankOf(ship)); // sans borne (électrique, petit port) : rien

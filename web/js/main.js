@@ -109,7 +109,8 @@ app.map = new MapView($('#map'), {
     app.ui.selectedShip = id;
     app.open('ship', id);
   },
-  onPort: (id) => { if (app.mode === 'game') app.open('port', id); },
+  // docked : l'étiquette de plusieurs de vos navires à quai, touchée sur la carte : la fiche du port, sur leur liste.
+  onPort: (id, docked) => { if (app.mode === 'game') app.open('port', id, null, docked ? { focus: 'port-docked' } : {}); },
   onEmpty: () => { if (app.mode === 'game') { app.ui.selectedShip = null; } },
 });
 

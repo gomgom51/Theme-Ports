@@ -142,7 +142,7 @@ export function reportClient(state, rng, company, incident, choice) {
     r.grudgeUntil = state.t + GRUDGE_DAYS * D;
     changeVirtue(company, DENOUNCE_REP, 'dénonciations');
     onDenounce(company);
-    news(state, `${company.name} dénonce publiquement ${C.name} : ${WHAT[incident.kind]}.`, { company: company.id, kind: 'event' });
+    news(state, `${company.name} dénonce publiquement ${C.name} : ${incident.talked ? 'une tentative de retenue injustifiée sur le fret' : WHAT[incident.kind]}.`, { company: company.id, kind: 'event' });
     return { denounced: true };
   }
   const chance = gratitudeChance(company, id);
