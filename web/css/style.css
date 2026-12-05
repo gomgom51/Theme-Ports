@@ -998,6 +998,16 @@ html.no-motion .verdict-seal { animation: none; }
 .dialog li { margin: 6px 0; }
 .dialog-buttons { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 14px; }
 .dialog-buttons.vertical { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+/* Abandon d'urgence d'un contrat (ui/panel-ship.js) : bouton discret au pied de la carte du départ, boîte au bord rouge
+   des mauvaises nouvelles, prix ligne à ligne. */
+.abandon-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line-2); }
+.dialog.urgent { border-top-color: var(--bad); width: min(540px, 100%); }
+.dialog.urgent h2 { color: var(--bad); }
+.cost-list { list-style: none; padding: 0; margin: 6px 0 4px; }
+.cost-list li { display: grid; grid-template-columns: 26px 1fr; gap: 6px; margin: 7px 0; }
+.cost-list b { font-weight: 600; }
+.cost-list .sub { display: block; color: var(--muted); font-size: 13px; }
+.dialog.urgent .hint { margin-top: 10px; color: var(--ink-2); font-size: 14px; }
 .dialog-buttons.vertical .btn { width: 100%; white-space: normal; } /* un libellé long passe à la ligne */
 /* Menu ☰ (ui/gamemenu.js, choix du propriétaire : onglets en haut, comme les panneaux). Les pages sont empilées
    dans une même case : la boîte prend la hauteur de la plus grande et ne saute pas d'un onglet à l'autre. */

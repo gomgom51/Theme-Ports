@@ -30,6 +30,12 @@ export const DENOUNCE_HIT = { faillite: 12, contestation: 10, differe: 4 };
 // Les IA dénoncent surtout les fautes graves, et seulement un chargeur avec qui elles n'ont pas de lien.
 export const AI_DENOUNCE = { faillite: 0.4, contestation: 0.2, differe: 0.05 };
 export const aiDenounces = (rng, company, incident) => (company.ai?.leaning === 'vertueux' ? rng.chance(Math.min(0.9, (AI_DENOUNCE[incident.kind] || 0) * 1.5)) : relationOf(company, incident.client).loyalty < 2 && rng.chance(AI_DENOUNCE[incident.kind] || 0));
+// Abandon d'un contrat signé (bouton d'urgence, choix du propriétaire 2026-12-05) : toujours le même prix, plus cher
+// qu'un retard (au plus 60 % du fret) pour ne jamais devenir une tactique. fee : part du fret payée au chargeur en
+// dédit ; trust : confiance perdue (celle d'un naufrage avec sa cargaison, trois faux pas) ; grudgeDays : le chargeur
+// refuse vos navires ; unloadHours : la cargaison rendue à quai.
+export const ABANDON = { fee: 1, trust: 15, grudgeDays: 180, unloadHours: 12 };
+export const abandonFee = (contract) => Math.round((contract?.pay || 0) * ABANDON.fee);
 // Chance qu'un chargeur resté anonyme vous dédommage, selon son tempérament.
 export const GRATITUDE = { ponctuel: 0.7, lent: 0.5, fragile: 0.45, pinailleur: 0.2 };
 
@@ -99,7 +105,7 @@ export function clientRefusal(state, company, contract) {
   const id = contract.client;
   if (!id || !CLIENTS[id]) return null;
   const C = CLIENTS[id], r = relationOf(company, id);
-  if (r.grudgeUntil > state.t) return { kind: 'rancune', until: r.grudgeUntil, name: C.name };
+  if (r.grudgeUntil > state.t) return { kind: 'rancune', until: r.grudgeUntil, name: C.name, why: r.grudgeWhy || 'denonce' };
   if (contract.reservedFor != null && contract.reservedFor !== company.id && contract.reservedUntil > state.t) return { kind: 'reserve', until: contract.reservedUntil, name: C.name };
   if (contract.clientRep && standing(company).confidence < contract.clientRep && r.loyalty < LOYAL) return { kind: 'exigence', rep: contract.clientRep, name: C.name };
   return null;
@@ -112,6 +118,16 @@ export function noteDelivery(state, company, id, { late = false, damaged = false
   r.deliveries++;
   r.last = state.t;
   r.loyalty = Math.max(0, Math.min(MAX_LOYALTY, r.loyalty + (damaged ? -2 : late ? -1 : 1)));
+}
+
+// Cargaison abandonnée : le chargeur refuse la compagnie ABANDON.grudgeDays jours et oublie sa fidélité.
+// grudgeWhy dit la cause au refus (absent dans les parties d'avant : une dénonciation).
+export function abandonGrudge(state, company, id) {
+  if (!id || !CLIENTS[id]) return;
+  const r = relation(company, id);
+  r.loyalty = 0;
+  r.grudgeUntil = Math.max(r.grudgeUntil, state.t + ABANDON.grudgeDays * D);
+  r.grudgeWhy = 'abandon';
 }
 
 // Redressement judiciaire : plus de nouveaux contrats pendant deux à quatre mois, et une note en baisse.
@@ -139,7 +155,8 @@ export function reportClient(state, rng, company, incident, choice) {
     cs.rel = Math.max(FLOOR, cs.rel - DENOUNCE_HIT[incident.kind]);
     cs.named++;
     r.loyalty = 0;
-    r.grudgeUntil = state.t + GRUDGE_DAYS * D;
+    r.grudgeUntil = Math.max(r.grudgeUntil, state.t + GRUDGE_DAYS * D);
+    r.grudgeWhy = 'denonce';
     changeVirtue(company, DENOUNCE_REP, 'dénonciations');
     onDenounce(company);
     news(state, `${company.name} dénonce publiquement ${C.name} : ${incident.talked ? 'une tentative de retenue injustifiée sur le fret' : WHAT[incident.kind]}.`, { company: company.id, kind: 'event' });

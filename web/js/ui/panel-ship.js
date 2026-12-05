@@ -37,7 +37,7 @@ import { routeChip } from './route.js';
 import { prospectOdds, canProspect, startProspect, PROSPECT } from '../sim/prospect.js';
 import { grudgeAt } from '../sim/dark.js';
 import { repCap, slowShare, slowVirtue, VIRTUE_SOURCES } from '../sim/core.js';
-import { imageFactor, IMAGE_PAY, RESERVE_BONUS } from '../sim/clients.js';
+import { imageFactor, IMAGE_PAY, RESERVE_BONUS, ABANDON, abandonFee } from '../sim/clients.js';
 import { CLIENTS } from '../data/clients.js';
 
 // Commercer avec un pays sous embargo marque le navire un an : on demande avant, si le
@@ -1267,6 +1267,46 @@ function speedControl(app, ship, speed, destNm) {
     techKnots(ship) > 0 ? h('span.small.good', { title: 'Moteurs de sa génération ou moteur renforcé : ce gain s\'ajoute en mer, pour le même carburant.' }, techKnots(ship) >= 2 ? `+${num(techKnots(ship))} nœuds` : `+${num(techKnots(ship))} nœud`) : null]), ecoLine];
 }
 
+// Abandon d'urgence d'un contrat (choix du propriétaire, 2026-12-05) : un bouton rouge discret au pied de la carte du
+// départ, jamais à côté d'« Appareiller ». La boîte dit tout le prix avant (règle n° 1) et son bouton ne s'active
+// qu'au bout de ABANDON_WAIT secondes (un compte à rebours plutôt qu'un appui long, qui ouvre déjà les bulles sur tablette).
+const ABANDON_WAIT = 3;
+function abandonRow(app, ship, contract) {
+  return h('div.abandon-row', [
+    h('span.muted.small', 'Urgence seulement : coûte plus cher qu\'un retard.'),
+    h('button.chip.danger', { onclick: () => abandonFlow(app, ship, contract) }, '⚠ Abandonner le contrat…'),
+  ]);
+}
+async function abandonFlow(app, ship, c) {
+  const { state } = app;
+  const client = CLIENTS[c.client]?.name;
+  const unload = !ship.busyWhat || ship.busyWhat === 'chargement'; // retenu ou en réparation : rendue pendant ce temps
+  const line = (icon, main, sub) => h('li', [h('span', icon), h('span', [h('b', main), sub ? h('span.sub', sub) : null])]);
+  const answer = dialog({ title: '⚠ Abandonner le contrat ?', cls: 'urgent', body: h('div', [
+    h('ul.cost-list', [
+      line('💸', `Dédit : ${money(abandonFee(c))}`, client ? `${pctOf(ABANDON.fee)} du fret, versé à ${client}` : `${pctOf(ABANDON.fee)} du fret`),
+      line('🤝', `Confiance −${num(ABANDON.trust)}`, 'un gros faux pas aux yeux de tous vos chargeurs'),
+      client ? line('⛔', `${client} refuse vos navires jusqu'au ${date(state.t + ABANDON.grudgeDays * 24, true)}`) : null,
+      unload ? line('⚓', `Cargaison rendue à quai : ${duration(ABANDON.unloadHours)} de déchargement`) : null,
+    ]),
+    h('p.hint', `Livrer en retard coûte toujours moins cher (au plus ${pctOf(eco.latePenalty(c, Infinity))} du fret). Le bouton s'active après ${ABANDON_WAIT} s.`),
+  ]), buttons: [{ label: 'Garder le contrat', value: false, kind: 'ghost' }, { label: `Abandonner (${ABANDON_WAIT})`, value: true, kind: 'signal', attrs: { disabled: true, 'data-countdown': '' } }] });
+  // La boîte est déjà dans la page : compte à rebours sur son bouton rouge.
+  const btn = document.querySelector('#dialogs .dialog.urgent [data-countdown]');
+  let left = ABANDON_WAIT;
+  const timer = setInterval(() => {
+    left -= 1;
+    if (!btn?.isConnected) { clearInterval(timer); return; }
+    if (left > 0) { btn.textContent = `Abandonner (${left})`; return; }
+    clearInterval(timer);
+    btn.textContent = 'Abandonner';
+    btn.disabled = false;
+  }, 1000);
+  if (!(await answer)) return;
+  if (ship.orders?.calling) O.takeBack(state, ship.id); // le capitaine vous a appelé : la main revient sans frais
+  app.act(() => act.abandonContract(state, ship.id));
+}
+
 function departTab(app, ship) {
   const { state, ctx } = app;
   const T = SHIP_TYPES[ship.type];
@@ -1318,6 +1358,7 @@ function departTab(app, ship) {
         ]),
         est.error ? null : lotTick(app, ship, dest, est.eta),
         est.error ? null : lineTick(app, ship, dest), // ↻ ligne régulière (équipage à l'expérience maximale)
+        contract ? abandonRow(app, ship, contract) : null, // abandon d'urgence, même quand le port d'arrivée est fermé
       ]),
       h('div.card-side', [est.error ? null : h('button.btn.primary', { 'data-guide': 'sail', onclick: () => {
         // Un départ à la main met fin aux ordres d'un navire qui vous a appelé (sans frais).

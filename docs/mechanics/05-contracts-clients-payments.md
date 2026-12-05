@@ -93,8 +93,34 @@ On accept: price war cut (×0.8 if a rival's `pricewar` targets you in that port
 factor (`imageFactor`, fixed at signing), golden-taken note, cargo loaded (taints if embargoed),
 loading time, departure queued.
 
-Abandoning in port (`abandonContract`): 25 % of pay penalty, trust −8. No button calls it yet (the owner has not
-decided whether players get an abandon button), so today a signed contract is always carried.
+## Emergency abandon (`abandonContract`, owner's pick 2026-12-05)
+
+An emergency push button, never a routine tactic: the same high price every time (`ABANDON` in `sim/clients.js`).
+- Only in port, before the ship sails (also while loading, detained or under repair). A ship on standing orders must
+  be taken back first, unless its captain is calling (then the button takes it back at no cost, like a manual departure).
+- Price: `ABANDON.fee` 100 % of the contract's pay as a penalty to the shipper (`abandonFee`, booked under
+  « Sinistres, amendes et indemnités »), trust −`ABANDON.trust` 15 (a wreck with its cargo; it counts as the maximum
+  3 slips in reliability, see [13](13-reputation.md)), a stain for the « Sans tache » deed (`onStain`), and the
+  shipper refuses the company for `ABANDON.grudgeDays` 180 days with its loyalty back to 0 (`abandonGrudge`; the
+  client record keeps `grudgeWhy: 'abandon'` so the refusal says why, `'denonce'` or absent = a denunciation).
+- Late delivery always costs less: the late penalty stops at 60 % of the pay (`latePenalty`), still paid 40 %.
+  This keeps the button out of two abuses: dropping a contract that will be very late, and swapping a signed
+  contract for a golden deal (pay × 1.6–2.2) found afterwards.
+- The cargo goes back to the shipper at the quay: `ABANDON.unloadHours` 12 h of unloading (crew Logisticiens
+  shorten it), none if the ship is already busy (detention, repairs). The contract is removed; an embargo stamp
+  taken at signing stays.
+- Why players need it: a pollution ban or the blacklist that comes after signing makes `planVoyage` refuse the
+  contract's destination, so the ship waited with its cargo (forever on the blacklist), and a detained ship with
+  contract cargo could not be sold.
+- UI (`abandonRow` / `abandonFlow` in `ui/panel-ship.js`): a red text chip « ⚠ Abandonner le contrat… » at the
+  bottom of the Appareiller card of a ship loaded for a contract (shown even when the destination is closed), away
+  from « Appareiller ». The window (red top edge, `.dialog.urgent`) lists the whole price before the decision
+  (rule 1): penalty, trust, the shipper's refusal date, unloading time, and that a late delivery costs less. Its red
+  button unlocks after a 3-second countdown (`ABANDON_WAIT`): a countdown and not a long press, which already opens
+  tooltips on the tablet build (Design coordination).
+- AI: never abandons for profit. It abandons, at the same price, only a contract it can no longer usefully deliver
+  (`undeliverable` in `sim/actions.js`: the blacklist closes the destination, or a pollution ban there lasts past
+  the point where the late penalty is capped), step 0 of `aiShipIdle`.
 
 ## Delivery (`deliverContract`, after unloading)
 

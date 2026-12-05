@@ -127,5 +127,4 @@ for this file". If the helper is not in the table yet, add a row.
 - About 100 scattered `??=` defaults in `sim/` (rule 3; it was 80 at v0.009).
 - `en.js` still holds entries no code uses any more. Composed texts make automatic pruning unreliable, so remove
   entries by hand when you remove their text.
-- `abandonContract` (`sim/actions.js`) has no button yet. It is kept in `KEEP_EXPORTS` until the owner decides.
 - The body text uses the operating system's font. Waiting for the owner's choice.
