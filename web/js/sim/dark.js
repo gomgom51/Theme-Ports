@@ -339,7 +339,7 @@ export function disaster(state, ctx, rng, port, cause) {
   // L'aide part d'autres ports que le port sinistré : on dit lesquels, et jusqu'à quand.
   const aid = state.contracts.filter((c) => c.charity?.t === state.t && c.to === port);
   const froms = [...new Set(aid.map((c) => c.from))];
-  news(state, `${cause} à ${portName(port)} : ${charity} cherche des navires pour l'aide d'urgence, au départ de ${froms.map(portName).join(', ')}, jusqu'au ${formatDate(until, true)} (contrats à prix coûtant, partiels).`, { kind: 'event' });
+  news(state, `${cause} à ${portName(port)} : ${charity} cherche des navires pour l'aide d'urgence, au départ de ${froms.map(portName).join(', ')}, jusqu'au ${formatDate(until, true)} (contrats à prix coûtant, partiels).`, { kind: 'event', topic: 'opp' });
   for (const co of state.companies) {
     if (co.human && !co.bankrupt) (state.queuedNotes ??= []).push({ kind: 'aid', company: co.id, port, froms, until, text: `${cause} à ${portName(port)} : ${charity} cherche des navires au départ de ${froms.map(portName).join(', ')}, jusqu'au ${formatDate(until, true)}.` });
   }

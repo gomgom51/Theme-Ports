@@ -107,7 +107,7 @@ checked daily in `honoursDaily` (which also applies clean-conduct virtue).
   ahead) and « Tenue » (days held / 730). So 67 % = both steps done, 75 % = 6 months held, 90 % = 17 months.
 - The number-one clock (`victoryDaily`): it starts the day steps 1 and 2 are both true (`domHold = { since, told }`)
   and restarts from zero the day the lead is lost (strict, no floor; `victoryMarks.domination` is cleared so the
-  75 % and 90 % alerts fire again). Rule 1: when it starts, a news line and a note to every human (the leader: keep
+  75 % and 90 % alerts fire again). Rule 1: when it starts, a news item and a note to every human (the leader: keep
   it 24 months; the others: how to stop it, the rivals together must overtake it again); a restart within 90 days
   (`domRetell`, `domTold`) is not announced twice; when an announced clock is lost, everyone is told. The important
   notifications keep a line with the victory date while a clock runs (`ui/alerts.js`).

@@ -345,7 +345,7 @@ export function renderOpps(app) {
   // Mémorise les cartes montrées (un appel d'offres ou un lot déjà vu reste affiché jusqu'au bout).
   const co = state.companies[cid];
   for (const o of list) (co.seenOpps ??= {})[o.key] ??= state.t;
-  // Toute la hauteur entre la barre du haut (qui porte le fil des nouvelles) et le classement, à la largeur du classement.
+  // Toute la hauteur entre la barre du haut (qui porte « En ce moment ») et le classement, à la largeur du classement.
   const st = document.getElementById('standings');
   const r = st && !st.hidden ? localRect(st) : null; // en px de l'interface (zoom de ui/scale.js)
   root.style.bottom = `${r && r.height ? Math.round(viewport().h - r.top + 8) : 46}px`;

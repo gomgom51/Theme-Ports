@@ -69,8 +69,14 @@ export function costStat(state, key, amount) {
   (st.costs ??= {})[key] = (st.costs[key] || 0) + amount;
 }
 
+// opts.ev : identifiant de l'événement du monde (sim/events.js), pour les pastilles « En ce moment » et la une du
+// Manifeste ; opts.topic : 'opp' (une opportunité, déjà dans sa colonne), 'ice' (un port qui gèle ou dégèle),
+// 'season' (le grand gel ou dégel), 'end' (la fin d'un événement). Sans eux : une nouvelle ordinaire.
 export function news(state, text, opts = {}) {
-  state.news.unshift({ t: state.t, text, company: opts.company ?? null, kind: opts.kind || 'info' });
+  const n = { t: state.t, text, company: opts.company ?? null, kind: opts.kind || 'info' };
+  if (opts.ev) n.ev = opts.ev;
+  if (opts.topic) n.topic = opts.topic;
+  state.news.unshift(n);
   if (state.news.length > 160) state.news.length = 160;
 }
 

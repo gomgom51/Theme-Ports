@@ -206,7 +206,7 @@ function announceTender(state, t, notes) {
     return;
   }
   t.announced = true;
-  news(state, text, { kind: 'event' });
+  news(state, text, { kind: 'event', topic: 'opp' });
   for (const co of state.companies) if (co.human && !co.bankrupt && !tenderLead(co)) notes.push({ kind: 'tender', company: co.id, tenderId: t.id, text });
 }
 
@@ -269,7 +269,7 @@ function newLot(state, rng, forced = null) {
 function announceLot(state, l, notes) {
   const G = GOODS[l.good];
   const text = `Lot soldé à ${portName(l.port)} : ${lotStory(l)}. ${num(l.qty)} t de ${G.name.toLowerCase()} à ${num(l.unit)} $/t, jusqu'au ${formatDate(l.until, true)}.`;
-  news(state, text, { kind: 'event' });
+  news(state, text, { kind: 'event', topic: 'opp' });
   for (const co of state.companies) if (co.human && !co.bankrupt) notes.push({ kind: 'lot', company: co.id, lotId: l.id, text });
 }
 // Un navire part vers un port pour y acheter le lot soldé (ship.lotBuy, choisi au départ) : il s'engage.

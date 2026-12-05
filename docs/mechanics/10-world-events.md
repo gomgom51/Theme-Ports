@@ -19,8 +19,10 @@ to `FREIGHT_MIN/MAX` and cycle to ±0.45. Each event returns a title/text for ne
 
 **What it means for you** (owner's request): every event also returns `you`, one sentence on what it changes for the
 player (good or bad to carry, buy or sell: "les céréales à bord se revendent plus cher, mais en acheter coûte plus ;
-le fret vrac paie un peu moins."), shown after "Pour vous :" in the news (the top bar's news line and the Journal) and the event scene (`.scene-you`).
-No toast since the news line (owner's pick, 2026-11-29): the line puts the new item first and its tag glints.
+le fret vrac paie un peu moins."), shown after "Pour vous :" in the news (the newspaper's front page, `ui/newspaper.js`), the hover bubble of its chip in the top
+bar (« En ce moment », `ui/worldnow.js`: the event's chip stays while its story lasts, until its `after` closing news,
+else 60 days) and the event scene (`.scene-you`). Each event's news item carries its id (`ev`), and so does its pending
+close in `state.followUps`. No toast (owner's pick, 2026-11-29): the chip appears and the newspaper's tag glints.
 
 **Shortages and surpluses bring opportunities** (`asks` on an event, `eventOpps` in `trade.js`): a drought opens two
 cereal tenders ("la sécheresse a vidé les silos", a city in need), a steel spike one steel tender, a refinery
