@@ -35,6 +35,7 @@ import { officeShot, honourSpot } from './ui/officescene.js';
 import { initI18n, getLang, registerGameNames } from './i18n.js';
 import { registerStateShips, watchShipNames, onCityClick } from './ui/shipnames.js';
 import { initPanelSize, gripAfter } from './ui/panelsize.js';
+import { portPlaque } from './ui/portplaque.js';
 import { initWorldNow, stepWorldNow } from './ui/worldnow.js';
 import { hasUnread } from './ui/newspaper.js';
 import { showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, shipKind } from './ui/scenes.js';
@@ -230,7 +231,9 @@ function renderPanel() {
   const p = app.ui.panel;
   if (!p || app.mode !== 'game') {
     if (app.mode === 'game') drawerOutCopy(panelEl); // le tiroir rentre sous le rail
-    panelEl.hidden = true; panelEl.replaceChildren(); panelEl.dataset.ident = ''; document.body.classList.remove('panel-open', 'room-open'); app.ui.openedType = null; return;
+    panelEl.hidden = true; panelEl.replaceChildren(); panelEl.dataset.ident = ''; document.body.classList.remove('panel-open', 'room-open', 'narrow-open'); app.ui.openedType = null;
+    app.map.setMatchPorts(null); // la recherche de ports refermée : plus rien d'allumé
+    return;
   }
   // Ouvrir un panneau, c'est lire : les alertes, la flotte, un navire, les paiements.
   const cid = app.ui.activeCompany;
@@ -284,6 +287,8 @@ function renderPanel() {
   panelEl.hidden = false;
   panelEl.classList.toggle('panel-room', !!def.room);
   document.body.classList.toggle('room-open', !!def.room); // le Bureau s'ouvre plus large (sa pièce, panelsize.js)
+  document.body.classList.toggle('narrow-open', !!def.narrow); // la recherche de ports, plus étroite : la carte voit loin
+  app.map.setMatchPorts(def.mapPorts || null); // les ports trouvés par la recherche s'allument sur la carte (ui/portsearch.js)
   document.body.classList.add('panel-open');
   panelEl._mount = def.mount ? () => def.mount(body) : null;
   panelEl._mount?.(); // la pièce se mesure une fois le panneau affiché
@@ -633,6 +638,8 @@ $('#hud-quote').addEventListener('pointerout', (e) => {
 $('#hud-rep').addEventListener('click', openStanding);
 $('#hud-rep').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openStanding(e); } });
 $('#hud-menu').addEventListener('click', () => gameMenu(app)); // menu ☰ : ui/gamemenu.js
+// Tuile « Ports » du rail : une petite plaque de grand port (ville, portique), le dessin de la fiche d'un port.
+$('[data-panel="ports"] .rail-plaque')?.append(portPlaque({ size: 5, repair: 3 }, ''));
 document.querySelectorAll('[data-panel]').forEach((b) => b.addEventListener('click', () => {
   const type = b.dataset.panel;
   if (app.ui.panel?.type === type) app.close(); else app.open(type);
