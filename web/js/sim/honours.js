@@ -258,6 +258,7 @@ function checkRecords(state, notes, kind) {
         const s = sv(c);
         if (!best || v > best.v || (v === best.v && s > best.s)) best = { c, v, s };
       }
+      if (!best) continue;
     } else {
       const h = state.companies[cur.holder], alive = h && !h.bankrupt;
       const hs = alive ? sv(h) : (cur.solid ?? cur.value);
