@@ -3,6 +3,35 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.027 (bundle 27)
+
+### New
+
+- **« En ce moment » in the top bar:** the scrolling news line is gone. One still chip for each thing in effect that
+  changes your business (a closed Suez or a Panama draught limit, dock strikes, the refinery crisis, ice, a world event
+  while its story lasts): an icon and a word or two, green arrows when it pays you, red when it costs you, the days
+  left when the end is known, and a red edge with the count of your ships it touches. Hover for the details and « Pour
+  vous ». A teal diamond marks a chip under 3 days old; with nothing going on it reads « 🌊 Mer calme ».
+- **The newspaper, « Le Perroquet bourré »** ("The Drunken Parrot" in English): « La une » puts the latest world event
+  of the last 90 days on the front page with its picture and « Pour vous », then Rivals, Markets and In brief.
+  Opportunities and port-by-port ice dates stay off the front page; « Archives » keeps the full list. A teal diamond
+  on its rail button means news since you last opened it.
+- **Closed canal warning:** a closed canal on the route of one of your ships at sea now shows in the important
+  notifications.
+- **Emergency aid calls stay open 3 to 5 weeks** (they vanished after 6 days), and the delivery clock starts when your
+  ship signs, so signing late no longer means arriving late. The aid card lists only the ships that can reach a
+  departure port before the call closes.
+- **Map ships start in side view again** for new players (the easiest to read). Three-quarter and From above stay in
+  ☰ → Display → Ships on the map, and a view you already picked is kept.
+
+### Fixes
+
+- **Emergency aid was out of reach.** Symptom: aid calls disappeared within days, and a ship signing a few days after
+  the disaster was already late (no virtue, a penalty and a trust slip). Cause: the call kept its 6-day life when the
+  2026-12-01 pass made every other opportunity last longer, and its delivery deadline was fixed at the disaster, while
+  a typical aid trip takes 6 to 16 days. Guard: the call lasts 21–35 days like bargain lots (`CHARITY.days`), the
+  deadline is set at signing (`charity.leg`), and the card hides ships that cannot sign in time.
+
 ## v0.026 (bundle 26)
 
 ### New
