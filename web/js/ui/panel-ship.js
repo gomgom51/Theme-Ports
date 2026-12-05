@@ -1226,10 +1226,11 @@ function departTab(app, ship) {
   if (contract) dest = contract.to;
   const autoRefuel = app.form.autoRefuel[ship.id] ?? true;
 
-  // La fiche complète en tête tant qu'on cherche une destination ; une fois le cap choisi, sous la carte
-  // du départ, pour garder « Appareiller » et ses cases à cocher en vue.
+  // La fiche complète en tête. Navire chargé pour un contrat (cap imposé, pas de liste) : sous la carte du départ,
+  // pour garder « Appareiller » et ses cases à cocher en vue. Sinon la carte du départ s'ouvre dans la liste, sous
+  // la ville choisie (choix de Clement, 2026-12-05) : plus besoin de remonter après avoir fait défiler la liste.
   const sheet = shipDetails(state, ship);
-  const box = h('div', dest ? [] : [sheet]);
+  const box = h('div', contract ? [] : [sheet]);
   const speedOut = h('b', `${num1(speed)} nœuds`);
   const slider = h('input.range', { type: 'range', min: Math.max(6, Math.round(T.speed * 0.6)), max: T.maxSpeed, step: 0.5, value: speed, 'aria-label': 'Vitesse' });
   // Allure économique : moins d'émissions, un peu de vertu à l'arrivée (affiché en direct).
@@ -1249,19 +1250,24 @@ function departTab(app, ship) {
   slider.addEventListener('input', () => { speedOut.textContent = `${num1(+slider.value)} nœuds`; showEco(+slider.value); });
   slider.addEventListener('change', () => { app.form.speed[ship.id] = +slider.value; app.refresh(); });
   // Ralentir : la consommation suit le cube de la vitesse (dit au survol de la rangée).
-  box.append(h('div.speed-row', { title: 'Ralentir économise beaucoup de carburant (consommation ∝ vitesse³) mais allonge le voyage et les frais fixes.' }, [h('span', 'Vitesse : '), speedOut, slider, h('span.muted.small', `service ${num1(T.speed)} · max ${num1(T.maxSpeed)}`),
-    techKnots(ship) > 0 ? h('span.small.good', { title: 'Moteurs de sa génération ou moteur renforcé : ce gain s\'ajoute en mer, pour le même carburant.' }, techKnots(ship) >= 2 ? `+${num(techKnots(ship))} nœuds` : `+${num(techKnots(ship))} nœud`) : null]));
-  box.append(ecoLine);
+  const speedRow = h('div.speed-row', { title: 'Ralentir économise beaucoup de carburant (consommation ∝ vitesse³) mais allonge le voyage et les frais fixes.' }, [h('span', 'Vitesse : '), speedOut, slider, h('span.muted.small', `service ${num1(T.speed)} · max ${num1(T.maxSpeed)}`),
+    techKnots(ship) > 0 ? h('span.small.good', { title: 'Moteurs de sa génération ou moteur renforcé : ce gain s\'ajoute en mer, pour le même carburant.' }, techKnots(ship) >= 2 ? `+${num(techKnots(ship))} nœuds` : `+${num(techKnots(ship))} nœud`) : null]);
+  // Avec une ville choisie dans la liste, la vitesse passe dans la carte du départ (elle change sa durée et ses risques).
+  const inList = !!dest && !contract;
+  if (!inList) box.append(speedRow, ecoLine);
+  let sailCard = null;
 
   if (dest) {
     const est = tripEstimate(app, ship, dest, speed, 0, null);
     app.setPreview(est.route || null);
     const toBuy = est.needFuel ? Math.max(0, Math.min(tankOf(ship), est.needFuel * 1.12) - ship.fuel) : 0;
     const charge = (t) => pctOf(t / tankOf(ship)); // batterie d'un navire électrique
-    box.append(h('div.card.highlight', [
+    sailCard = h('div.card.highlight.sail-card', { 'data-search': inList ? searchText(dest) : null }, [
       h('div.card-main', [
         h('div.card-title', `Cap sur ${portName(dest)}`),
         est.error ? null : routeChip(dest, { eta: est.eta, deadline: contract?.deadline ?? null, late: !!contract && est.eta > contract.deadline }),
+        inList ? speedRow : null,
+        inList ? ecoLine : null,
         est.error ? h('div.card-why', est.error) : h('div.card-sub', [
           `${num(est.nm)} milles · ${days(est.seaDays)} de mer`,
           h('br'),
@@ -1295,8 +1301,8 @@ function departTab(app, ship) {
         else { act.setLotBuy(state, ship.id, null); if (line) O.takeBack(state, ship.id); }
         app.refresh();
       } }, lineWanted(app, ship) ? 'Lancer la ligne' : 'Appareiller')]),
-    ]));
-    box.append(sheet);
+    ]);
+    if (contract) box.append(sailCard, sheet);
   } else {
     app.setPreview(null);
     box.append(h('p.muted', lineWanted(app, ship) ? '↻ Ligne régulière : choisissez l\'autre bout de la ligne.' : 'Choisissez une destination :'));
@@ -1354,7 +1360,11 @@ function departTab(app, ship) {
     'data-search': searchText(r.p),
     class: (r.p === dest ? 'selected ' : '') + (r.why ? 'disabled' : ''),
     disabled: !!r.why, 'data-guide': !r.why && r.contracts > 0 ? 'dest' : null, // visite guidée : un port qui a des contrats
-    onclick: (e) => { destClick = { x: e.clientX, y: e.clientY }; app.form.dest[ship.id] = r.p; app.form[searchKey] = ''; app.hoverRoute(null); app.refresh(); },
+    onclick: (e) => {
+      destClick = { x: e.clientX, y: e.clientY }; app.form.dest[ship.id] = r.p; app.form[searchKey] = ''; app.hoverRoute(null); app.refresh();
+      // La carte du départ s'ouvre sous la ville : on la fait entrer dans la vue si elle dépasse en bas.
+      document.querySelector('#panel .sail-card')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    },
     onmouseenter: hover, onmousemove: hover, onmouseleave: () => app.hoverRoute(null),
   }, [
     // Colonnes alignées (choix de Clement, 2026-12-04) : drapeau, port (et son embargo), distance, coût du trajet ;
@@ -1377,6 +1387,11 @@ function departTab(app, ship) {
       !r.why && r.fit ? pay.tag(r.p, r.fitList) : null,
     ]),
   ]), () => (r.reachable ? ctx.route(ship.port, r.p, closed) || null : null)); }));
+  // La carte du départ juste sous la ville choisie (en tête de liste si cette ville n'y figure pas).
+  if (sailCard) {
+    const at = rows.findIndex((r) => r.p === dest);
+    if (at >= 0) destList.children[at].after(sailCard); else destList.prepend(sailCard);
+  }
   box.append(destList);
   search.apply(destList);
   return box;
