@@ -144,7 +144,7 @@ export function iceDaily(state, notes) {
       const text = f.which === 'freeze'
         ? (port ? `Les glaces reviennent : ${name} fermera le ${formatDate(f.at, true)}. Les navires encore au port devront payer un brise-glace pour en sortir.` : `Les glaces reviennent : le ${name} fermera le ${formatDate(f.at, true)}.`)
         : (port ? `Débâcle en vue : ${name} rouvrira le ${formatDate(f.at, true)}.` : `Débâcle en vue : le ${name} rouvrira le ${formatDate(f.at, true)}.`);
-      news(state, text, { kind: 'event' });
+      news(state, text, { kind: 'event', topic: 'ice' });
       // En alerte seulement pour les compagnies dont un navire y est, y va ou doit y partir.
       if (port) for (const co of companiesConcerned(state, id)) notes.push({ kind: 'iceSoon', place: id, change: f.which, at: f.at, company: co, text });
     }
@@ -153,7 +153,7 @@ export function iceDaily(state, notes) {
       const text = open
         ? (port ? `Dégel : ${name} est de nouveau accessible.` : `Dégel : le ${name} est ouvert pour l'été.`)
         : (port ? `${name} est pris par les glaces jusqu'au printemps.` : `Le ${name} est pris par les glaces jusqu'à l'été prochain.`);
-      news(state, text, { kind: 'event' }); // chaque port dans le journal ; l'annonce générale vient plus bas
+      news(state, text, { kind: 'event', topic: 'ice' }); // chaque port dans le journal ; l'annonce générale vient plus bas
       // Les offres qui partent d'un port pris, ou qui y vont, disparaissent.
       if (!open && port) state.contracts = state.contracts.filter((c) => c.takenBy !== null || (c.from !== id && (c.to !== id || (c.ice && c.deadline < state.t + ICE.iceClass * DAY))));
     }
@@ -166,12 +166,12 @@ export function iceDaily(state, notes) {
     else if (state.iceSeason === 'summer' && closed >= need) {
       state.iceSeason = 'winter';
       const text = `Les glaces reviennent : ${closed} ports saisonniers sur ${n} sont fermés jusqu'au printemps. Un navire encore à quai devra payer un brise-glace pour en sortir ; les dates de chaque port sont sur sa fiche.`;
-      news(state, text, { kind: 'event' });
+      news(state, text, { kind: 'event', topic: 'season' });
       notes.push({ kind: 'ice', change: 'freeze', text });
     } else if (state.iceSeason === 'winter' && n - closed >= need) {
       state.iceSeason = 'summer';
       const text = `Le dégel : ${n - closed} ports saisonniers sur ${n} ont rouvert pour l'été. Les dates du retour des glaces sont sur la fiche de chaque port.`;
-      news(state, text, { kind: 'event' });
+      news(state, text, { kind: 'event', topic: 'season' });
       notes.push({ kind: 'ice', change: 'thaw', text });
     }
   }

@@ -334,7 +334,7 @@ function sailHour(state, ctx, rng, ship, notes) {
   const condFactor = ship.condition < SLOW_BELOW ? 1 - (SLOW_BELOW - ship.condition) / 120 : 1;
   const step = v.speed * speedFactor * condFactor * speedMod(ship); // mécaniciens experts, moteurs rapides : un peu plus vite
   // L'équipage apprend en mer : un point de spécialité à chaque palier.
-  // Équipage d'un joueur : un message animé (main.js) et une ligne dans le fil des nouvelles, comme un achat de navire.
+  // Équipage d'un joueur : un message animé (main.js) et une ligne dans le journal, comme un achat de navire.
   if (gainXp(ship, 1, seaLearnK(companyOf(state, ship)))) { // nation de marins : plus vite
     const co = companyOf(state, ship);
     if (co.human) {

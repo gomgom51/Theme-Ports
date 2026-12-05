@@ -1,4 +1,4 @@
-// Panneaux : flotte, port, courtier, bureau, marchés, journal, aide.
+// Panneaux : flotte, port, courtier, bureau, marchés, aide (le journal : ui/newspaper.js).
 import { homeBonusBox } from './homebonus.js';
 import { HOME, homeKind, embargoedPort, setLender, electricLead } from '../sim/home.js';
 import { SHADOW_LENDER, BANK, firstSurveyDue } from '../sim/core.js';
@@ -31,6 +31,7 @@ import { LOGO_IDS, logoBadge } from './logos.js';
 import { flagEl } from './flags.js';
 import { OFFICE_TIERS, shownTier, MUSIC_LOW } from '../data/offices.js';
 import { officeRoom } from './officeroom.js';
+import { newspaperPanel } from './newspaper.js';
 import { onOfficeArt } from './officepx.js';
 import { pendingList, clientLine, loyaltyDots } from './payment.js';
 import { CLIENTS } from '../data/clients.js';
@@ -916,20 +917,6 @@ function goodsTab(app) {
   return box;
 }
 
-// ---------- Journal ----------
-export function newsPanel(app) {
-  const { state } = app;
-  const icon = { event: '📰', fleet: '🚢', disaster: '⚠️', info: '•' };
-  return {
-    title: 'Journal',
-    body: h('div.log', state.news.map((n) => h('div.log-line', { class: n.kind }, [
-      h('span.muted', date(n.t, true)), ' ', icon[n.kind] || '•', ' ',
-      n.company != null && state.companies[n.company] ? badge(state.companies[n.company], 20) : null, ' ',
-      n.text,
-    ]))),
-  };
-}
-
 // ---------- Aide ----------
 // Comment jouer : l'essentiel d'abord (but, premiers pas, contrats et négoce, commandes) ; le reste replié par thème.
 export function helpPanel(app) {
@@ -977,7 +964,7 @@ export function helpPanel(app) {
         p('Garde-côtes : près des côtes d\'Europe, d\'Amérique du Nord, du Japon, de Corée et d\'Océanie, et partout dans les Caraïbes, les garde-côtes contrôlent les navires suspects. Seul un colis caché à bord vous expose : filer (la vitesse et un transpondeur discret aident), puis espérer que la fouille ne trouve rien (cachettes, équipage). Ils ne se laissent pas acheter.'),
         p('Pirates : dans les zones rouges (golfe d\'Aden, golfe de Guinée, Malacca, mer de Sulu, côtes du Venezuela), un navire peut être attaqué. Le combat se joue en trois phases : approche (la vitesse aide), abordage (barbelés, lances à eau, équipage), combat à bord (gardes armés). Abordé, un navire sans citadelle est détourné : rançon à payer ou à négocier. Le départ indique le risque et vos chances.'),
         p('Votre équipage évalue les dangers : un équipage de base donne un avis général, un équipage confirmé des fourchettes, un équipage chevronné des chiffres précis voyage par voyage. Les meilleurs équipages coûtent plus cher mais provoquent moins d\'incidents. Choisissez-le à l\'escale.'),
-        p('Le marché du fret suit des cycles : des années fastes, puis des années maigres où désarmer un navire (à l\'escale) coûte moins cher que de le faire travailler à perte. Aussi : grèves, fermeture du canal de Suez, sécheresse à Panama, chocs pétroliers… Lisez le Journal 📰.'),
+        p('Le marché du fret suit des cycles : des années fastes, puis des années maigres où désarmer un navire (à l\'escale) coûte moins cher que de le faire travailler à perte. Aussi : grèves, fermeture du canal de Suez, sécheresse à Panama, chocs pétroliers… En vigueur : en pastilles dans la barre du haut ; le reste dans Le Perroquet bourré 📰, le journal.'),
       ]),
       fold('aide-reputation', 'Réputation : ★, 🤝 et 💚', [
         p('En haut à gauche, sous votre trésorerie, trois chiffres. Chacun répond à une question.'),
@@ -995,7 +982,7 @@ export function helpPanel(app) {
 
 export const PANELS = {
   fleet: fleetPanel, port: portPanel, broker: brokerPanel, office: officePanel,
-  markets: marketsPanel, news: newsPanel, help: helpPanel, alerts: alertsPanel, codex: codexPanel, victory: victoryPanel,
+  markets: marketsPanel, news: newspaperPanel, help: helpPanel, alerts: alertsPanel, codex: codexPanel, victory: victoryPanel,
 };
 
 // Ordres permanents dans la liste de la flotte : ↻ ligne régulière, 🧭 capitaine à la barre (📣 s'il vous appelle).

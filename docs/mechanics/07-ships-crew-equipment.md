@@ -362,7 +362,7 @@ colour reads: the skill emoji stay out of running text (🧑‍✈️ still mark
 the Appareiller tab, as a small dusk badge).
 
 A point earned by a player's crew plays the `crewxp` scene, its crew lined up by level like the crew level portraits
-(optional, ☰ → Scènes), and adds a news line item, see
+(optional, ☰ → Scènes), and adds a newspaper item, see
 [01](01-architecture.md).
 
 Crew XP is lost if the crew is abandoned to kidnappers or poached by the `crew` attack (−1 point).

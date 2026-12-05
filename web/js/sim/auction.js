@@ -87,7 +87,7 @@ export function auctionDaily(state, rng, notes) {
   if (!n) return;
   state.auction = n;
   const text = `Vente aux enchères à ${portName(n.port)} le ${formatDate(n.until, true)} : le ${n.name}, ${SHIP_TYPES[n.type].name.toLowerCase()} de ${Math.round(n.age)} ans, ${n.why}. Mise à prix ${money(n.start)}.`;
-  news(state, text, { kind: 'event' });
+  news(state, text, { kind: 'event', topic: 'opp' });
   for (const co of state.companies) if (co.human && !co.bankrupt) notes.push({ kind: 'auction', company: co.id, text });
 }
 
