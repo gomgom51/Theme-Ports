@@ -1,0 +1,61 @@
+name: Nettoyage du dépôt
+
+# Ménage choisi par le propriétaire (2026-12-05) : garder les 5 dernières APK et effacer les
+# branches déjà fusionnées dans main. Se lance à la main seulement :
+# onglet Actions → Nettoyage du dépôt → Run workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      garder:
+        description: "Nombre d'APK à garder (les plus récentes)"
+        default: '5'
+      branches:
+        description: 'Effacer aussi les branches déjà fusionnées dans main'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  nettoyer:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GARDER: ${{ inputs.garder }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Releases « apk-N » de la plus récente à la plus ancienne ; au-delà des GARDER premières,
+      # la release et son tag sont effacés (une APK se reconstruit avec le workflow « APK Android »).
+      - name: Garder les dernières APK
+        run: |
+          gh release list --limit 1000 --json tagName,createdAt \
+            --jq 'map(select(.tagName | startswith("apk-"))) | sort_by(.createdAt) | reverse | .[].tagName' \
+            | tail -n +"$((GARDER + 1))" \
+            | while read -r tag; do
+                echo "Efface la release $tag"
+                gh release delete "$tag" --yes --cleanup-tag
+              done
+
+      # Une branche n'est effacée que si tout son contenu est déjà dans main et qu'aucune PR
+      # ouverte ne part d'elle. Une session qui repousse sur son ancienne branche la recrée.
+      - name: Effacer les branches fusionnées
+        if: inputs.branches
+        run: |
+          ouvertes=$(gh pr list --state open --limit 500 --json headRefName --jq '.[].headRefName')
+          git for-each-ref --format='%(refname:strip=3)' refs/remotes/origin \
+            | grep -vxE 'main|HEAD' \
+            | while read -r b; do
+                if printf '%s\n' "$ouvertes" | grep -qxF "$b"; then
+                  echo "Garde $b (PR ouverte)"
+                elif git merge-base --is-ancestor "origin/$b" origin/main; then
+                  echo "Efface la branche $b"
+                  git push origin --delete "$b"
+                else
+                  echo "Garde $b (commits absents de main)"
+                fi
+              done
