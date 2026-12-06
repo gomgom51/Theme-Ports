@@ -46,9 +46,10 @@ export const EASTER_EGGS = [
   { id: 'going-merry', kind: 'ship', names: ['Going Merry', 'Vogue Merry'], toast: 'Petit navire, grand cœur.', map: 'flag' },
   { id: 'thousand-sunny', kind: 'ship', names: ['Thousand Sunny'], toast: 'Le plein de cola, et en avant !', map: ['flag', 'cola'] },
   // Vaisseaux : une lueur de réacteur à la poupe. Salve de laser au lieu de la corne, un départ sur dix (« laser 1 »,
-  // freesound_community, Pixabay : six tirs). Pour l'Empereur, un départ sur vingt : la fanfare du jeu en attendant la voix.
-  { id: 'phalanx', kind: 'ship', names: ['Phalanx', 'Phallanx'], synth: 'fanfare', on: ['rename', 'depart'], every: 20, toast: 'Pour l\'Empereur !', map: 'reactor', glow: '#d6e4ff' },
-  { id: 'serenity', kind: 'ship', names: ['Serenity'], toast: 'Je suis une feuille dans le vent. Regardez-moi planer.', map: 'reactor', glow: '#ffc861' },
+  // freesound_community, Pixabay : six tirs). Pour l'Empereur, un départ sur vingt. Voix faites par l'auteur du jeu (Suno) :
+  // l'Empereur et Valve en une prise (anglais, pour les deux langues), Serenity en deux (fr / en).
+  { id: 'phalanx', kind: 'ship', names: ['Phalanx', 'Phallanx'], file: 'phalanx', synth: 'fanfare', on: ['rename', 'depart'], every: 20, toast: 'Pour l\'Empereur !', map: 'reactor', glow: '#d6e4ff' },
+  { id: 'serenity', kind: 'ship', names: ['Serenity'], file: 'serenity', voice: true, on: ['rename'], toast: 'Je suis une feuille dans le vent. Regardez-moi planer.', map: 'reactor', glow: '#ffc861' },
   { id: 'enterprise', kind: 'ship', names: ['USS Enterprise', 'Enterprise'], file: 'salve-laser', on: ['rename', 'depart'], every: 10, replaceHorn: true, toast: 'Cap sur des eaux inexplorées.', map: 'reactor', glow: '#6fd3ff' },
   { id: 'falcon', kind: 'ship', names: ['Millennium Falcon', 'Millenium Falcon', 'Faucon Millenium', 'Faucon Millennium'], file: 'salve-laser', on: ['rename', 'depart'], every: 10, replaceHorn: true, toast: 'Un vieux tas de boulons… mais le plus rapide du port.', map: 'reactor', glow: '#b4ecff' },
   // Compagnies
@@ -57,7 +58,7 @@ export const EASTER_EGGS = [
   { id: 'pda', kind: 'company', names: ['Port d\'attache'],
     toast: 'Le nom est pris… mais on vous le prête.', news: (co) => `Une compagnie s'appelle ${co.name} : on se demande d'où lui vient l'idée.` },
   { id: 'rien', kind: 'company', names: ['Rien à déclarer', 'Nothing to declare'], search: 'Rien à déclarer, en effet.' },
-  { id: 'valve', kind: 'company', names: ['Valve', 'Valve Corporation', 'Valve Software'], toast: 'Ici, on ne gagne pas en ne faisant rien.' },
+  { id: 'valve', kind: 'company', names: ['Valve', 'Valve Corporation', 'Valve Software'], file: 'valve', on: ['rename'], toast: 'Ici, on ne gagne pas en ne faisant rien.' },
   { id: 'microsoft', kind: 'company', names: ['Microsoft', 'Microsoft Corporation'], toast: 'Chaque départ demandera votre autorisation.', askSail: true },
   // Capitaines
   { id: 'nemo', kind: 'captain', names: ['Nemo'], toast: 'Personne ne m\'a jamais vu à terre.' },
