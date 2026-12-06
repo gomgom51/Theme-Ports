@@ -1,0 +1,26 @@
+Y1.00 0/batisseur:13M 3sh L1 | 1/conquerant:15M 3sh L2 | 2/batisseur:3M 2sh L1 | 3/vertueux:15M 3sh L1 | me: goods 9 ports 36 ice 0 best 3 held 
+Y1.86 records glace:0(30)
+Y2.00 0/batisseur:15M 6sh L2 | 1/conquerant:24M 4sh L2 | 2/batisseur:8M 4sh L1 | 3/vertueux:26M 5sh L2 | me: goods 9 ports 48 ice 30 best 6 held glace
+Y3.00 0/batisseur:11M 5sh L2 | 1/conquerant:40M 6sh L3 | 2/batisseur:12M 6sh L1 | 3/vertueux:30M 6sh L2 | me: goods 9 ports 51 ice 61 best 6 held glace
+Y4.00 0/batisseur:15M 7sh L2 | 1/conquerant:103M 9sh L4 | 2/batisseur:29M 11sh L2 | 3/vertueux:69M 11sh L3 | me: goods 9 ports 53 ice 96 best 7 held glace
+Y5.00 0/batisseur:24M 10sh L2 | 1/conquerant:189M 12sh L4 | 2/batisseur:112M 18sh L4 | 3/vertueux:123M 16sh L4 | me: goods 9 ports 54 ice 128 best 10 held glace
+Y6.00 0/batisseur:25M 13sh L2 | 1/conquerant:352M 16sh L5 | 2/batisseur:233M 25sh L4 | 3/vertueux:250M 23sh L4 | me: goods 9 ports 58 ice 163 best 13 held glace
+Y6.07 records glace:0(163) armada:2(26)
+Y6.37 records glace:0(163) armada:2(28) ponctuel:3(320)
+Y6.76 records glace:0(195) armada:2(30) ponctuel:3(463) coup:1(22M)
+Y7.00 0/batisseur:39M 15sh L3 | 1/conquerant:615M 19sh L5 | 2/batisseur:338M 29sh L5 | 3/vertueux:414M 23sh L5 | me: goods 11 ports 61 ice 202 best 15 held glace
+Y7.62 burst starts: cash 5M nw 62M fleet 19
+Y7.82 records glace:0(235) armada:2(30) ponctuel:3(866) coup:1(22M) ports:0(66)
+Y8.00 0/batisseur:63M 24sh L3 | 1/conquerant:971M 19sh L5 | 2/batisseur:576M 27sh L5 | 3/vertueux:668M 24sh L5 | me: goods 13 ports 66 ice 242 best 24 held glace,ports
+Y8.03 burst done in 151 d: paid 55M, got back 51M
+Y8.44 records glace:0(242) armada:1(40) ponctuel:3(877) coup:1(22M) ports:0(66)
+Y8.44 errors {"buy:Il manque 14,47 M$, même avec le crédit.":1,"buy:Il manque 9,97 M$, même avec le crédit.":1,"buy:Il manque 10,55 M$, même avec le crédit.":1,"buy:Il manque 10,84 M$, même avec le crédit.":1,"buy:Il manque 11,47 M$, même avec le crédit.":1,"buy:Il manque 11,30 M$, même avec le crédit.":1,"buy:Il manque 10,73 M$, même avec le crédit.":1,"buy:Il manque 6,92 M$, même avec le crédit.":1,"buy:Il manque 8,91 M$, même avec le crédit.":1,"buy:Il manque 9,10 M$, même avec le crédit.":2,"buy:Il manque 9,42 M$, même avec le crédit.":1,"buy:Il manque 8,57 M$, même avec le crédit.":1,"buy:Il manque 12,63 M$, même avec le crédit.":1,"buy:Il manque 12,95 M$, même avec le crédit.":1,"buy:Il manque 13,14 M$, même avec le crédit.":1,"buy:Il manque 7,85 M$, même avec le crédit.":1,"buy:Il manque 7,99 M$, même avec le crédit.":1,"buy:Il manque 8,35 M$, même avec le crédit.":1,"buy:Il manque 8,81 M$, même avec le crédit.":1,"buy:Il manque 8,99 M$, même avec le crédit.":1,"buy:Il manque 9,33 M$, même avec le crédit.":1,"buy:Il manque 9,45 M$, même avec le crédit.":1}
+armada   0:24  1:40  2:30  3:25
+villes   0:6  1:14  2:16  3:8
+coup     0:4M  1:22M  2:13M  3:7M
+ponctuel 0:160  1:546  2:237  3:877
+glace    0:242  1:26  2:37  3:23
+produits 0:13  1:11  2:11  3:10
+ports    0:66  1:66  2:65  3:60
+familles 0:0  1:4  2:4  3:4
+Y8.44 END over: undefined by undefined | 0/batisseurX:0M 0sh L3 | 1/conquerant:1047M 40sh L5 | 2/batisseur:614M 28sh L5 | 3/vertueux:726M 24sh L5 | me goods 13 missing gnl,vehicules,fruits,colis ports 66 ice 242 best 24 infamy 0 191s
