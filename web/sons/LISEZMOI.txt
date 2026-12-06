@@ -25,6 +25,20 @@ opportunite.mp3  une opportunité du monde paraît : appel d'offres, lot soldé,
             « news music information epic 30 seconds », Sonican, Pixabay : utilisation libre, fourni par
             l'auteur du jeu). Le coup s'éteint en fondu avec un court écho ajouté, coupé juste avant la note
             suivante. Volume calé sur les sons de la confiance (-21 LUFS, joué au gain 0,7)
+nom-reconnu.mp3  un nom reconnu (œufs de Pâques des noms, data/eggs.js) : le son du secret trouvé (« game bonus »,
+            Universfield, Pixabay n° 144751 : utilisation libre), fourni par l'auteur du jeu. Silences du début et de
+            la fin coupés (2,95 s), fondu de 0,3 s, volume calé sur les autres (-21 LUFS, joué au gain 0,75)
+oeufs/black-pearl.mp3  œuf de Pâques du navire « Black Pearl » : un rire au lieu de la corne, un départ sur dix
+            (3,2 s tirées de « scary laugh », sergequadrado, Pixabay n° 123862 : utilisation libre), fourni par l'auteur
+            du jeu. Silences coupés, fondu de 0,3 s, -21 LUFS
+oeufs/salve-laser.mp3  œufs de Pâques « USS Enterprise » et « Millennium Falcon » : une salve au lieu de la corne,
+            un départ sur dix. Un seul tir (0,48 s) de « laser 1 » (freesound_community, Pixabay n° 72652 : utilisation
+            libre, fourni par l'auteur du jeu), répété six fois toutes les 0,19 s, hauteur et côté légèrement variés
+            (1,4 s), -21 LUFS
+oeufs/phalanx.mp3, oeufs/serenity-fr.mp3, oeufs/serenity-en.mp3, oeufs/valve.mp3  voix des œufs de Pâques « Phalanx »
+            (un départ sur vingt et au baptême ; une prise anglaise pour les deux langues), « Serenity » (au baptême, une
+            prise par langue) et « Valve » (création de la compagnie ; prise anglaise pour les deux langues). Faites par
+            l'auteur du jeu avec Suno (abonnement Premium : usage commercial), meilleure prise coupée, -21 LUFS
 scene-office.mp3  nouveau niveau du bureau, l'ascenseur (4,3 s montées à partir de « freight elevator », Pixabay :
             utilisation libre), fourni par l'auteur du jeu. Montage : le claquement de mise en route à 0,45 s
             (la cabine part à 0,6 s), le moteur qui tourne puis s'arrête vers 2,1 s, le choc d'arrêt à 2,4 s

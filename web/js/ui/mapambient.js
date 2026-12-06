@@ -37,6 +37,8 @@ function sunNow(now = new Date()) {
 }
 // Hauteur du soleil (sinus) en un point : > 0 de jour, < 0 de nuit.
 const elevation = (s, lon, lat) => Math.sin(lat * D2R) * s.sd + Math.cos(lat * D2R) * s.cd * Math.cos((lon - s.lon) * D2R);
+// Ce point est-il côté nuit, avec la nuit affichée (☰ → Affichage) ? Même seuil que le voile de drawNight.
+export const isNight = (lon, lat) => nightShown() && elevation(sunNow(), lon, lat) < 0.05;
 
 // Le voile de la nuit et les lumières des ports, sur le fond de la carte (sous les noms des pays, les points des
 // ports, les navires et les routes, qui restent nets).
