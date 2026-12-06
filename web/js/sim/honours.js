@@ -242,6 +242,10 @@ function checkDeeds(state, company, notes) {
 const solidValue = (state, R, c) => (R.solid ? R.solid(state, c) : R.value(state, c));
 // Un record tenu « sur le papier » : sa part solide reste sous la valeur affichée (bornée au seuil).
 const paperHeld = (value, solid, min) => solid < Math.min(value, min);
+// Pour l'affichage (onglet Records, guide) : part solide d'une compagnie, record tenu sur le papier, seuil du coup honnête.
+export const recordSolid = (state, id, c) => solidValue(state, RECORDS[id], c);
+export const onPaper = (rec, id) => !!rec && rec.solid != null && !!RECORDS[id]?.solid && paperHeld(rec.value, rec.solid, RECORDS[id].min());
+export const stealFloor = (id) => Math.ceil(RECORDS[id].min() * HONOURS.stealShare);
 function checkRecords(state, notes, kind) {
   const defs = kind === 'evil' ? EVIL : RECORDS, b = book(state, kind);
   const active = state.companies.filter((c) => !c.bankrupt);
