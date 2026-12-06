@@ -1,0 +1,16 @@
+Y1.00 0/batisseur:19M 4sh L2 | 1/conquerant:21M 6sh L2 | 2/ombre:-1M 0sh L1 | 3/batisseur:22M 6sh L2 | me: goods 6 ports 24 ice 0 best 4 held 
+Y1.80 records glace:0(30/s3)
+Y2.00 0/batisseur:23M 7sh L2 | 1/conquerant:52M 10sh L3 | 2/ombre:-1M 0sh L1 | 3/batisseur:63M 10sh L3 | me: goods 7 ports 41 ice 36 best 7 held glace
+Y3.00 0/batisseur:19M 9sh L2 | 1/conquerant:76M 14sh L3 | 2/ombre:-2M 0sh L1 | 3/batisseur:125M 19sh L4 | me: goods 8 ports 49 ice 70 best 9 held glace
+Y4.00 0/batisseur:41M 12sh L3 | 1/conquerant:277M 20sh L4 | 2/ombre:-2M 0sh L1 | 3/batisseur:392M 23sh L5 | me: goods 8 ports 53 ice 98 best 12 held glace
+Y4.41 records glace:0(98/s3) armada:1(33/s30)
+Y4.41 errors {}
+armada   0:13/s12  1:33/s30  2:2/s2  3:24/s23
+villes   0:1  1:8  2:0  3:11
+coup     0:2M  1:7M  2:1M  3:8M
+ponctuel 0:145  1:107  2:13  3:269
+glace    0:98/s3  1:9/s9  2:0/s0  3:11/s11
+produits 0:8/s8  1:11/s11  2:6/s6  3:13/s13
+ports    0:53/s50  1:62/s55  2:25/s19  3:58/s54
+familles 0:0/s0  1:4/s4  2:0/s0  3:6/s6
+Y4.41 END over: undefined by undefined | 0/batisseurX:0M 0sh L3 | 1/conquerant:353M 33sh L5 | 2/ombre:-2M 0sh L1 | 3/batisseur:514M 23sh L5 | me goods 8 missing minerai,brut,raffines,chimie,gpl,gnl,vehicules,fruits,colis ports 53 ice 98 best 13 infamy 0 46s
