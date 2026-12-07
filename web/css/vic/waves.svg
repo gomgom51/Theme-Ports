@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="56" height="28" viewBox="0 0 56 28">
+<!-- Vagues (légende) : crêtes claires sur bleu -->
+<rect width="56" height="28" fill="#2459b3"/>
+<path d="M0 20Q14 6 28 20T56 20" fill="none" stroke="#3f78cc" stroke-width="3"/>
+<g fill="none" stroke="#7fa9e6" stroke-width="1.6" stroke-linecap="round"><path d="M6 14Q11 10 16 12"/><path d="M34 14Q39 10 44 12"/></g>
+</svg>

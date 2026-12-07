@@ -18,18 +18,10 @@ import { ADVISOR_IDS, ADVISOR_PATH, chooseAdvisor, canChange, nextChange, adviso
 
 // ---------- Qui ils sont ----------
 const months = (days) => Math.round(days / 365 * 12);
-// Couleurs des chemins = celles des médailles du rail (choix du propriétaire, 2026-12-07 : réputation blanche, légende
-// bleue, flotte fantôme violette ; le plus riche vert). c = aplat, ink = texte posé dessus, line = liseré (le blanc
-// disparaît sur le papier), text = texte coloré sur le papier.
-const PATH_COLOR = {
-  riche: { c: '#2c7a4b' },
-  domination: { c: '#b8392f' },
-  reputation: { c: '#ffffff', ink: 'var(--navy)', line: '#b9ae96', text: 'var(--navy)' },
-  legend: { c: '#2459b3' },
-  shadow: { c: '#5b3a8c' },
-};
-const pathLine = (path) => PATH_COLOR[path].line || PATH_COLOR[path].c;
-const pathVars = (path) => { const P = PATH_COLOR[path]; return { '--adv': P.c, '--adv-ink': P.ink || '#fff', '--adv-line': P.line || P.c, '--adv-text': P.text || P.c }; };
+// Couleurs, textures et liserés des chemins (choix du propriétaire, 2026-12-07) : dans style.css, posés par data-vic
+// (marbre liseré or, vagues liseré jaune, ombres liseré argent, liasses liseré brun, toile liseré fer noir). Ici,
+// seulement le filet de l'en-tête du panneau (= --vic-line).
+const PATH_LINE = { riche: '#2c7a4b', domination: '#b8392f', reputation: '#c9921f', legend: '#2459b3', shadow: '#5b3a8c' };
 export const ADVISOR_INFO = {
   max: {
     name: 'Max Mako', first: 'Max', nick: 'le Requin', role: 'Votre conseiller · devenir le plus riche',
@@ -76,7 +68,7 @@ const pathRule = (path) => ({
 }[path]);
 const pathFull = (path) => (path === 'riche' ? 'Si personne ne remporte une victoire avant la date limite, la compagnie qui vaut le plus gagne la partie. Max vous aide à grossir, et à freiner celui qui s\'approche d\'une victoire.' : VICTORY_INFO[path].text);
 // La médaille de la victoire, comme sous les boutons du rail (l'anneau suit la progression).
-const medal = (path, size, frac = 1) => h('span.adv-medal', { style: { '--c': PATH_COLOR[path].c, '--p': `${Math.round(Math.max(0, Math.min(1, frac)) * 100)}`, '--s': `${size}px` } }, [h('span.adv-medal-icon', pathIcon(path))]);
+const medal = (path, size, frac = 1) => h('span.adv-medal', { 'data-vic': path, style: { '--p': `${Math.round(Math.max(0, Math.min(1, frac)) * 100)}`, '--s': `${size}px` } }, [h('span.adv-medal-icon', pathIcon(path))]);
 // Icône lisse du rail (style des icônes du jeu, grille de 64).
 export const advisorIcon = (id, size) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="${size}" height="${size}" overflow="hidden" style="display:block" aria-hidden="true">${ADVISOR_ICONS[id]()}</svg>`;
 
@@ -196,7 +188,7 @@ function start(app, line) {
   const text = shownText(line.text);
   cur = { id, company: line.company ?? null, text, tl: timeline(id, text), i: animationsOn() ? 0 : Infinity };
   cur.i = Math.min(cur.i, cur.tl.length - 1);
-  for (const [k, v] of Object.entries(pathVars(ADVISOR_PATH[id]))) box.style.setProperty(k, v);
+  box.dataset.vic = ADVISOR_PATH[id];
   box.querySelector('.adv-name').textContent = I.name;
   box.querySelector('.adv-nick').textContent = `« ${I.nick} »`;
   const path = ADVISOR_PATH[id];
@@ -247,9 +239,9 @@ function pickCard(app, id, change, close) {
   const I = ADVISOR_INFO[id], path = ADVISOR_PATH[id], c = app.company();
   const off = path !== 'riche' && app.state.settings.victories?.[path] === false;
   const mine = c.advisor.id === id;
-  // La victoire d'abord (choix du propriétaire, 2026-12-07) : bandeau à sa couleur, médaille, règle en une ligne ;
+  // La victoire d'abord (choix du propriétaire, 2026-12-07) : bandeau texturé à sa couleur, médaille, règle en une ligne ;
   // le conseiller vient dessous, comme le guide de ce chemin.
-  return h('div.adv-card', { class: [mine ? 'current' : '', off ? 'off' : ''].filter(Boolean).join(' '), style: pathVars(path) }, [
+  return h('div.adv-card', { class: [mine ? 'current' : '', off ? 'off' : ''].filter(Boolean).join(' '), 'data-vic': path }, [
     h('div.adv-card-goal', [medal(path, 64), h('div.adv-card-gname', pathName(path)), h('p.adv-card-rule', pathRule(path))]),
     h('div.adv-card-by', 'Votre guide'),
     advisorPortrait(id, 144),
@@ -311,7 +303,7 @@ export function updateAdvisorRail(app) {
     icon.dataset.id = A.id; icon.innerHTML = advisorIcon(A.id, 32);
     const path = ADVISOR_PATH[A.id];
     b.querySelector('.rail-goal')?.remove();
-    b.append(h('span.rail-goal', { 'aria-hidden': 'true', style: { '--c': pathLine(path) } }, pathIcon(path)));
+    b.append(h('span.rail-goal', { 'aria-hidden': 'true', 'data-vic': path }, pathIcon(path)));
   }
   b.querySelector('.rail-dot').hidden = !A.unread;
   const name = ADVISOR_INFO[A.id].name;
@@ -334,9 +326,9 @@ export function advisorPanel(app) {
   const block = path === 'riche' ? rivalsToBlock(state, c) : [];
   const off = goal.path !== 'riche' && !goal.on;
   return {
-    title: I.name, subtitle: `« ${I.nick} »`, color: pathLine(path), nameSub: false,
+    title: I.name, subtitle: `« ${I.nick} »`, color: PATH_LINE[path], nameSub: false,
     icon: h('span.vic-panel-icon', { class: path === 'reputation' ? 'star' : '' }, pathIcon(path)),
-    body: h('div.adv-panel', { style: pathVars(path) }, [
+    body: h('div.adv-panel', { 'data-vic': path }, [
       h('div.adv-hero', [
         h('button.adv-hero-btn', { type: 'button', title: replay ? 'Réécouter sa dernière parole' : I.role, onclick: replay || (() => advisorSay(app, { company: c.id, advisor: A.id, text: I.greet })) }, [hero]),
         h('div.adv-hero-side', [
