@@ -158,7 +158,7 @@ function campaignForm(app, c) {
       return h('button.camp-partner', { type: 'button', class: on ? 'on' : null, 'aria-pressed': on ? 'true' : 'false', title: a.why, onclick: pick('partner', o.id) },
         [on ? h('span.camp-check', '✓') : null, badge(o, 20), h('span', { 'data-no-tr': '' }, o.name), a.ok ? null : h('span.muted', ' ✕')]);
     })) : null,
-    ans ? h('div.small', { class: ans.ok ? 'good' : 'warn-text' }, ans.ok ? `✓ ${ans.why}` : ans.why) : null,
+    ans ? h('div.small', { class: ans.ok ? 'good' : 'warn-text' }, ans.why) : null,
     h('div.camp-go', [
       h('div.grow', [...expect,
         h('div.small.muted', S.joint
