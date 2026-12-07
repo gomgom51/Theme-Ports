@@ -482,9 +482,15 @@ function campSabotage(g, t, o) {
     }
   }
 }
-// Votre agent (imperméable mastic, chapeau mou, lunettes noires) : le même homme dans chaque coup que vous payez.
+// Votre agent (imperméable mastic, chapeau mou, lunettes noires) : l'homme de la Mafia, le même dans chaque coup du
+// front des navires. Les autres fronts ne sont pas les siens : la guerre des prix a son démarcheur (`salesman`).
 function agent(g, x, y, step = 0) {
   person(g, x, y, '#b08a5a', { hat: '#5a4632', legs: '#8a6a44', step }); R(g, x + 1, y + 1, 1, 1, '#111'); R(g, x, y + 5, 3, 1, '#8a6a44');
+}
+// Votre démarcheur (guerre des prix) : tête nue, veste ardoise, col clair, porte-bloc sous le bras.
+function salesman(g, x, y, step = 0) {
+  person(g, x, y, '#56616e', { head: '#e0b088', legs: '#3a414a', step }); R(g, x + 1, y, 1, 1, '#4a3626'); R(g, x + 1, y + 2, 1, 1, '#e8e4d8');
+  R(g, x + 3, y + 2, 2, 3, '#f2eee2'); R(g, x + 3, y + 2, 2, 1, '#6a5238');
 }
 // Une enveloppe bien garnie (5 × 3), rabat et tranche de billets.
 function envelope(g, x, y) { R(g, x, y, 5, 3, '#efe6cc'); R(g, x, y, 5, 1, '#d8ccaa'); R(g, x + 1, y + 2, 3, 1, '#c9bf9a'); }
@@ -673,11 +679,10 @@ function campPrice(g, t, o) {
     R(g, bx, by, 3, 3, '#c89a5a'); R(g, bx, by + 1, 3, 1, '#9a7038');
     if (t > 2.2 && t < 3.0 && i === 1) { R(g, x + 1, 25, 1, 3, '#ffffff'); R(g, x + 1, 29, 1, 1, '#ffffff'); }
   }
-  // Votre agent : imperméable mastic, chapeau mou, lunettes noires ; il arrive par la gauche, glisse un mot, soulève son chapeau, repart.
+  // Votre démarcheur arrive par la gauche, glisse un mot à la queue, repart.
   const ax = t < 1.6 ? -6 + 40 * ease(t / 1.6) : t < 4.8 ? 34 : 34 - (t - 4.8) * 28, astep = (t < 1.6 || t > 4.8) ? Math.floor(t * 5) % 2 : 0;
   if (ax > -6) {
-    agent(g, ax, 31, astep);
-    if (t > 4.5 && t < 4.9) R(g, ax, 30, 3, 1, '#5a4632');
+    salesman(g, ax, 31, astep);
   }
   if (t > 1.8 && t < 2.9) { // la bulle : une pièce et une flèche vers le bas, à l'encre (ni rouge ni vert)
     R(g, 28, 14, 16, 10, '#f4f1e6'); R(g, 27, 15, 18, 8, '#f4f1e6'); R(g, 34, 24, 2, 2, '#f4f1e6');
