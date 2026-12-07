@@ -31,8 +31,8 @@ const circ = (cx, cy, r) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${
 // 2026-12-07) : or et marbre (réputation), jaune et vagues (légende), argent et ombres (flotte fantôme), fer noir et
 // toile de pavillon (domination) ; les mêmes que les bandeaux et anneaux du jeu (style.css, css/vic/).
 const SILVER = ['#7b858b', '#b7c0c5', '#eef2f4'];
-const GOLD = ['#9a6a12', '#c9921f', '#f2d27a'];
-const YELLOW = ['#d1ad00', '#ffdf1f', '#fff6a8'];
+const GOLD = ['#8a5a0c', '#b07a14', '#e3b85c'];
+const YELLOW = ['#d6c400', '#ffec00', '#fffbb8'];
 const IRON = ['#15171a', '#2c2f35', '#5a5f68'];
 const TEX = {
   marble: '<path d="M6 28C16 22 24 36 34 30S50 20 58 26" fill="none" stroke="#c2b597" stroke-width="1.3"/><path d="M24 33C26 40 22 46 28 54" fill="none" stroke="#d6ccb5" stroke-width="1"/><path d="M8 44C20 40 30 50 44 44" fill="none" stroke="#d6ccb5" stroke-width="1.6"/>',

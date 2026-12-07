@@ -249,11 +249,11 @@ b.nm, .panel-sub.nm { font-weight: 700; }
   --vic: #b8392f; --vic-bg: url('vic/cloth.svg') #b8392f; --vic-edge: #23252a; --vic-line: #b8392f; --vic-text: #b8392f; --glow: rgba(184, 57, 47, 0.45);
 }
 [data-vic="reputation"], .vic-btn[data-victory="reputation"] {
-  --vic: #f7f3ea; --vic-bg: url('vic/marble.svg') #f7f3ea; --vic-edge: #c9921f; --vic-line: #c9921f; --vic-text: var(--navy);
+  --vic: #f7f3ea; --vic-bg: url('vic/marble.svg') #f7f3ea; --vic-edge: #b07a14; --vic-line: #b07a14; --vic-text: var(--navy);
   --vic-ink: var(--navy); --vic-ink-shadow: none; --glow: rgba(201, 146, 31, 0.45);
 }
 [data-vic="legend"], .vic-btn[data-victory="legend"] {
-  --vic: #2459b3; --vic-bg: url('vic/waves.svg') #2459b3; --vic-edge: #f5d000; --vic-line: #2459b3; --vic-text: #2459b3; --glow: rgba(36, 89, 179, 0.45);
+  --vic: #2459b3; --vic-bg: url('vic/waves.svg') #2459b3; --vic-edge: #ffec00; --vic-line: #2459b3; --vic-text: #2459b3; --glow: rgba(36, 89, 179, 0.45);
 }
 [data-vic="shadow"], .vic-btn[data-victory="shadow"] {
   --vic: #5b3a8c; --vic-bg: url('vic/shadows.svg') #5b3a8c; --vic-edge: #b7c0c5; --vic-line: #5b3a8c; --vic-text: #5b3a8c; --glow: rgba(91, 58, 140, 0.45);
@@ -1891,7 +1891,7 @@ span.juke-btn { cursor: default; border-style: dashed; }
   background: var(--paper-2); border: 3px solid var(--vic-edge); border-radius: 10px;
 }
 .adv-card.current { background: var(--paper); transform: translateY(-6px); box-shadow: 0 12px 22px rgba(28, 42, 51, 0.28); }
-.adv-card-goal { align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 8px 12px; min-height: 178px; box-sizing: border-box; background: var(--vic-bg); color: var(--vic-ink, #fff); text-shadow: var(--vic-ink-shadow, 0 1px 0 rgba(0, 0, 0, 0.35)); border-bottom: 3px solid var(--vic-edge); }
+.adv-card-goal { align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 8px 12px; min-height: 178px; box-sizing: border-box; background: var(--vic-bg); color: var(--vic-ink, #fff); text-shadow: var(--vic-ink-shadow, 0 1px 2px rgba(0, 0, 0, 0.6)); border-bottom: 3px solid var(--vic-edge); }
 .adv-card-gname { font-family: var(--stencil); font-weight: 700; font-size: 19px; line-height: 1.1; white-space: nowrap; }
 .adv-card-rule { margin: 0; font-size: 13px; line-height: 1.35; opacity: 0.95; }
 .adv-card-by { margin: 10px 0 2px; font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-2); }
