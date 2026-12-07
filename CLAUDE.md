@@ -95,7 +95,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   ordinary reputation cap `REP_BASE_CAP`, clean-conduct virtue gain `STANDING`, virtue sources `VIRTUE_SOURCES` and trust vs rivals `TRUST` (base, weight of the reliability gap, step, slip size and cap, memory, small-record prior, target overshoot above the cap, `deed`: target bonus per deed) in `core.js`, takeovers (`TAKEOVER`: size 2.5× the target's net worth, premium 15 % + 0.2 point per point of trust,
   level 5, one a year, warning at 80 % of the size, 30-day offer, six-month reprieve odds, AI chance and margin) in `web/js/sim/takeover.js`, campaigns against a rival (`CAMPAIGN`:
   60 days, steps with price share of the target's net worth, virtue, leak, hits, scandal; impact ×1.4–2.6 of the price, joint ×2.5,
-  image points, scandal fine, partner cash, AI joint threshold, invitation days; `FRONTS`; `AI_ATTACK_CHANCE`) in `web/js/sim/plots.js`,
+  image points, scandal fine, partner cash, AI joint threshold, invitation days, Mafia ties `mafia`: ships-front loss per infamy point; `FRONTS`; `AI_ATTACK_CHANCE`) in `web/js/sim/plots.js`,
   blacklist (`BLACKLIST`: infamy line, warning, shadow bank) in `web/js/sim/shadow.js`, rewritten papers that
   remove a ship's embargo stamp (`PAPERS`: price share and floor, days, IMO trace odds, fine factor, hold, virtue) and
   the gap in the track left by a transponder switched at sea (`GAP`: odds, fine, days held) in `web/js/sim/shady.js` and the shadow AI's use of the papers (`AI_PAPERS`) in `web/js/sim/ai.js`, AI leanings (`AI_LEANINGS`,
@@ -238,6 +238,8 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   forecast is exact), always costs virtue, may leak (scandal), the victim hears a rumour with the expected loss and the parry
   price (what the attackers paid), and both sides get every hit and the end report. AIs parry when cheap and aim at the rival
   closest to a victory (conquerors at their cheapest prey); at 75 % they offer a joint campaign (a human gets an invitation).
+  Mafia ties (owner's pick 2026-12-07): on the ships front, +1 % loss per infamy point (secret file included), up to +80 %
+  at the blacklist line; price, parry and leak unchanged.
 - Blacklist (infamy 80): enforcing ports closed, shadow bank only (half the credit, +15 points), but shady ports'
   shippers ignore reputation (the shadow network) — without it a blacklisted company starves. Warned at 60, and before
   any dark job that would cross the line (including the +10 if customs find the cargo).

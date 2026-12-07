@@ -13,7 +13,8 @@ import { PORTS } from '../data/ports.js';
 import { CLIENTS } from '../data/clients.js';
 import { corruption } from '../data/sanctions.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
-import { book, news, changeReputation, changeVirtue, shipLog, shipsOf, portName, rivalsOf, netWorth } from './core.js';
+import { book, news, changeReputation, changeVirtue, shipLog, shipsOf, portName, rivalsOf, netWorth, infamyTotal } from './core.js';
+import { BLACKLIST } from './shadow.js';
 import { VICTORY_KINDS, victoryOn, victoryProgress } from './victory.js';
 import { relationOf, clientRel, LOYAL } from './clients.js';
 import { piracyZoneAt } from './piracy.js';
@@ -64,6 +65,10 @@ export const CAMPAIGN = {
   partnerCash: 3, // une IA ne s'associe que si elle a trois fois sa part en caisse
   aiJoint: 0.75, // une IA propose une campagne commune contre la compagnie la plus proche d'une victoire, dès 75 %
   inviteDays: 10, // délai pour répondre à une invitation
+  // Front de ses navires : les liens avec la Mafia frappent plus fort, +1 % de pertes par point d'infamie du
+  // commanditaire (dossier secret compris : les gangs savent), jusqu'à la ligne de la liste noire (+80 %) ; à deux,
+  // chacune apporte ses liens pour sa moitié (choix du propriétaire, 2026-12-07).
+  mafia: 0.01,
 };
 export const FRONTS = {
   ships: { name: 'Ses navires', icon: '🕴', line: 'La Mafia : retenues, pirates, sabotage, là où vont ses navires', ships: true },
@@ -80,15 +85,19 @@ export function campaignPrice(state, target, step) {
   const S = CAMPAIGN.steps[step];
   return Math.max(10000, round10k(S.share * Math.max(CAMPAIGN.worthFloor, netWorth(state, target))));
 }
+// Liens avec la Mafia d'une compagnie : la part de pertes en plus sur le front de ses navires.
+export const mafiaBonus = (company) => CAMPAIGN.mafia * Math.min(BLACKLIST.infamy, infamyTotal(company));
 // Ce qu'on peut annoncer avant de payer : prix, ce que la cible devrait perdre (fourchette), ce que coûte la campagne.
-export function campaignForecast(state, target, step, front) {
+// `by` : les commanditaires (ids), pour leurs liens avec la Mafia.
+export function campaignForecast(state, target, step, front, by = []) {
   const S = CAMPAIGN.steps[step];
   const price = campaignPrice(state, target, step);
   const payers = S.joint ? 2 : 1;
-  const base = S.joint ? CAMPAIGN.jointBoost * price : price;
+  const mafia = front === 'ships' && by.length ? by.reduce((a, id) => a + mafiaBonus(state.companies[id]), 0) / by.length : 0;
+  const base = (S.joint ? CAMPAIGN.jointBoost * price : price) * (1 + mafia);
   const out = { price, payers, paid: price * payers, virtue: S.virtue, expose: S.expose, hits: S.hits, days: CAMPAIGN.days };
   if (front === 'image') return { ...out, points: CAMPAIGN.image[step] };
-  return { ...out, lo: base * CAMPAIGN.impact[0], hi: base * CAMPAIGN.impact[1], mid: base * (CAMPAIGN.impact[0] + CAMPAIGN.impact[1]) / 2 };
+  return { ...out, mafia, lo: base * CAMPAIGN.impact[0], hi: base * CAMPAIGN.impact[1], mid: base * (CAMPAIGN.impact[0] + CAMPAIGN.impact[1]) / 2 };
 }
 
 // Une compagnie de l'ordinateur accepte-t-elle de s'associer ? (la réponse se voit avant de payer)
@@ -136,8 +145,8 @@ export function orderCampaign(state, rng, byId, opts) {
   const why = campaignCheck(state, byId, opts);
   if (why) return { ok: false, msg: why };
   const S = CAMPAIGN.steps[step], tg = state.companies[target];
-  const f = campaignForecast(state, target, step, front);
   const payers = S.joint ? [byId, partner] : [byId];
+  const f = campaignForecast(state, target, step, front, payers);
   for (const id of payers) {
     const c = state.companies[id];
     book(state, c, -f.price, 'divers');
@@ -146,10 +155,10 @@ export function orderCampaign(state, rng, byId, opts) {
   }
   const days = CAMPAIGN.days;
   const plan = Array.from({ length: S.hits }, () => state.t + rng.range(2, days - 1) * D).sort((a, b) => a - b);
-  const impact = front === 'image' ? f.points : Math.round((S.joint ? CAMPAIGN.jointBoost * f.price : f.price) * rng.range(CAMPAIGN.impact[0], CAMPAIGN.impact[1]));
+  const impact = front === 'image' ? f.points : Math.round((S.joint ? CAMPAIGN.jointBoost * f.price : f.price) * (1 + f.mafia) * rng.range(CAMPAIGN.impact[0], CAMPAIGN.impact[1]));
   const p = {
     id: state.nextId++, kind: 'campaign', front, step, by: byId, partner: S.joint ? partner : null, target,
-    start: state.t, until: state.t + days * D, price: f.price, paid: f.paid, counter: f.paid, impact, dealt: 0, plan, hits: [],
+    start: state.t, until: state.t + days * D, price: f.price, paid: f.paid, counter: f.paid, impact, mafia: f.mafia || 0, dealt: 0, plan, hits: [],
     exposeAt: rng.chance(S.expose) ? state.t + rng.range(3, days - 3) * D : 0, exposed: false, countered: false,
     end: null, known: [...payers], announced: false, aiMissed: null,
   };
@@ -200,7 +209,7 @@ function logHit(state, p, text, v, hit = {}) {
   const tg = state.companies[p.target];
   if (v) {
     queue(state, tg, 'campaignHit', `Campagne contre ${FRONT_YOURS[p.front]} · ${text}.`, hit.shipId != null ? { shipId: hit.shipId } : {});
-    const full = { ...hit, target: tg.id, front: p.front, step: p.step, amount: v, joint: p.partner != null };
+    const full = { ...hit, target: tg.id, front: p.front, step: p.step, amount: v, joint: p.partner != null, mafia: p.mafia > 0 };
     for (const id of payersOf(p)) queue(state, state.companies[id], 'campaign', `Campagne contre ${tg.name} · ${text}.`, { hit: full });
   }
 }
@@ -209,7 +218,7 @@ export const dealtText = (p) => (p.front === 'image' ? `confiance et vertu −${
 // Fourchette annoncée à la cible (ce qui reste à venir n'est pas dit au franc près).
 export function expectText(p) {
   if (p.front === 'image') return `confiance et vertu −${p.impact} en tout`;
-  const base = p.partner != null ? CAMPAIGN.jointBoost * p.price : p.price;
+  const base = (p.partner != null ? CAMPAIGN.jointBoost * p.price : p.price) * (1 + p.mafia);
   return `≈ ${money(base * CAMPAIGN.impact[0])} à ${money(base * CAMPAIGN.impact[1])}`;
 }
 
@@ -469,7 +478,9 @@ export function aiPlots(state, rng, company) {
   // Une campagne au plus par mois (le style multiplie la chance : un requin attaque souvent, une vieille maison rarement).
   const bold = company.ai?.leaning === 'conquerant';
   if (!rng.chance(Math.min(AI_ATTACK_MAX, (bold ? AI_ATTACK_CHANCE * 3 : AI_ATTACK_CHANCE) * attack))) return;
-  const front = !shipsOf(state, target.id).length || ((target.confidence ?? target.reputation) >= 60 && rng.chance(1 / 3)) ? 'image' : rng.pick(['ships', 'clients']);
+  // Avec des liens dans la Mafia, ses navires (ses liens y frappent plus fort).
+  const front = !shipsOf(state, target.id).length ? 'image' : infamyTotal(company) > 0 ? 'ships'
+    : (target.confidence ?? target.reputation) >= 60 && rng.chance(1 / 3) ? 'image' : rng.pick(['ships', 'clients']);
   const step = [3, 2, 1].find((s) => company.cash > campaignPrice(state, target.id, s) * 4);
   if (!step || campaignCheck(state, company.id, { target: target.id, front, step })) return;
   // Contre la compagnie la plus proche d'une victoire (75 % et plus, tout le monde est prévenu), une guerre ouverte se
