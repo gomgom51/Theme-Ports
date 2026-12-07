@@ -4402,6 +4402,7 @@ export default {
   // Records sur le papier : affichage (2026-12-06)
   "Pour de vrai : cale remplie à {0} au moins et voyage payant, navires gardés {1} mois. Un record tenu sur le papier se reprend par un concurrent qui fait mieux pour de vrai (dès la moitié du seuil), même un record « complet ».": "For real: hold at least {0} full and a paying voyage, ships kept {1} months. A record held on paper can be taken by a rival who does better for real (from half the bar), even a “complete” record.",
   "{0} Cinq records, puis les garder {1} mois : tout le monde est prévenu au départ du compte à rebours, qui repart de zéro si un record est perdu.": "{0} Five records, then keep them for {1} months: everyone is warned when the countdown starts, and it restarts from zero if a record is lost.",
+  "Cinq records, puis les garder {0} mois : tout le monde est prévenu au départ du compte à rebours, qui repart de zéro si un record est perdu.": "Five records, then keep them for {0} months: everyone is warned when the countdown starts, and it restarts from zero if a record is lost.",
   "Faire mieux que le détenteur lui prend un record ; un record tenu sur le papier se reprend pour de vrai · puis tenir {0} mois.": "Doing better than the holder takes a record; a record held on paper is taken back for real · then hold for {0} months.",
   "· sur le papier ({0} pour de vrai)": "· on paper ({0} for real)",
   "· solide": "· solid",
