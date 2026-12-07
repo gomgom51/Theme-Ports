@@ -1631,7 +1631,12 @@ export const SCENES = {
 // content : contenu riche à la place du texte ; clickClose : false pour une décision (un clic
 // distrait sur l'image ne doit pas valoir réponse) ; ship : le navire de la partie (sceneShipOf),
 // dessiné à son échelle à la place d'un modèle de remplacement.
-export function showScene(app, kind, { title, text = '', content = null, color = '#c0392b', variant = null, force = null, ship = null, buttons = [], clickClose = true } = {}) {
+// Le temps (choix du propriétaire, 2026-12-07) : la scène arrête le jeu et ne le relance plus d'elle-même. En bas à
+// gauche, les boutons du temps de la barre du haut (❚❚ ▶ ▶▶ ▶▶▶, touches 1 à 3) la ferment et notent la vitesse
+// choisie (app.sceneSpeed), appliquée quand la dernière fenêtre de la file se ferme (nextScene, main.js) ; la croix
+// laisse le jeu en pause. next : une fenêtre suit toujours cette scène (colis livré → la paie, navire détourné → la
+// rançon…) : pas de boutons du temps, la scène se ferme seule après un tour de son animation et la fenêtre s'ouvre.
+export function showScene(app, kind, { title, text = '', content = null, color = '#c0392b', variant = null, force = null, ship = null, buttons = [], clickClose = true, next = false } = {}) {
   const S = SCENES[kind];
   if (!S) return Promise.resolve(null);
   return new Promise((resolve) => {
@@ -1649,15 +1654,37 @@ export function showScene(app, kind, { title, text = '', content = null, color =
       wrap.remove();
       resolve(v);
     };
-    const onKey = (e) => { if (e.key === 'Escape' && wrap.isConnected) { e.preventDefault(); e.stopPropagation(); close(null); } };
+    // Une vitesse choisie sous la scène : notée pour la fin de la file, ou appliquée tout de suite hors de la file.
+    const pick = (v) => {
+      if (app.sceneQueue?.length) app.sceneSpeed = v; else app.setSpeed?.(v);
+      close(null);
+    };
+    const onKey = (e) => {
+      if (!wrap.isConnected) return;
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(null); return; }
+      if (next) return;
+      if (e.key >= '1' && e.key <= '3') { e.preventDefault(); e.stopPropagation(); pick(+e.key); }
+      else if (e.key === ' ' && !e.target.closest?.('button, input, select, textarea')) { e.preventDefault(); e.stopPropagation(); pick(def); }
+    };
     if (clickClose) canvas.addEventListener('click', () => close(null));
     else canvas.style.cursor = 'default';
+    const def = app.defaultSpeed?.() || 1;
+    const SPEEDS = [[0, '❚❚', 'Rester en pause', 'Pause'], [1, '▶', 'Repartir à la vitesse 1 (touche 1)', 'Vitesse 1'],
+      [2, '▶▶', 'Repartir à la vitesse 2 (touche 2)', 'Vitesse 2'], [3, '▶▶▶', 'Repartir à la vitesse 3 (touche 3)', 'Vitesse 3']];
+    const time = next ? null : h('div.speed.scene-speed', { role: 'group', 'aria-label': 'Vitesse du temps' }, SPEEDS.map(([v, label, tip, aria]) =>
+      h('button', { type: 'button', class: [v === 0 ? 'active' : '', v === def ? 'default' : ''].filter(Boolean).join(' '), title: tip, 'aria-label': aria, onclick: () => pick(v) }, label)));
+    if (time) app.sceneTimed = true;
+    // La suite s'annonce : un mince trait qui se remplit le temps d'un tour de l'animation.
+    const wait = S.loop ? S.loop[1] : 4;
+    const bar = next ? h('div.scene-next', { title: 'La suite s\'ouvre d\'elle-même' }, [h('i', { style: `animation-duration: ${wait}s` })]) : null;
+    const foot = time || buttons.length ? h('div.scene-foot', [time || h('span'),
+      buttons.length ? h('div.dialog-buttons', buttons.map((b) => h('button.btn', { class: b.kind || '', onclick: () => close(b.value) }, b.label))) : null]) : null;
     const wrap = h('div.dialog-wrap.scene-wrap', { onclick: (e) => { if (e.target === wrap) close(null); } }, [
       h('div.dialog.wide.scene-dialog', { class: S.mood }, [
-        h('button.dialog-close', { title: 'Fermer', 'aria-label': 'Fermer', onclick: () => close(null) }, '✕'),
+        h('button.dialog-close', { title: next ? 'Passer' : 'Fermer (le jeu reste en pause)', 'aria-label': 'Fermer', onclick: () => close(null) }, '✕'),
         h('h2', title || S.title),
-        h('div.scene', [canvas, content ? h('div.scene-text', content) : text ? h('p.scene-text', text) : null]),
-        buttons.length ? h('div.dialog-buttons', buttons.map((b) => h('button.btn', { class: b.kind || '', onclick: () => close(b.value) }, b.label))) : null,
+        h('div.scene', [canvas, bar, content ? h('div.scene-text', content) : text ? h('p.scene-text', text) : null]),
+        foot,
       ]),
     ]);
     document.getElementById('dialogs').append(wrap);
@@ -1666,6 +1693,7 @@ export function showScene(app, kind, { title, text = '', content = null, color =
     const frame = (now) => {
       if (!wrap.isConnected) { close(null); return; } // retirée autrement (bouton retour Android)
       let t = (now - t0) / 1000;
+      if (next && t >= wait) { close(null); return; } // un tour d'animation : place à la fenêtre qui suit
       if (S.loop && t > S.loop[1]) t = S.loop[0] + ((t - S.loop[0]) % (S.loop[1] - S.loop[0]));
       g.setTransform(res, 0, 0, res, 0, 0);
       g.globalAlpha = 1;

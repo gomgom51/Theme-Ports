@@ -63,7 +63,7 @@ export async function darkOfferDialog(app, note) {
   if (!ship || !o || ship.port !== o.from || ship.dark || ship.cargo) return;
   const company = state.companies[ship.owner];
   const K = DARK_KINDS[o.kind];
-  if (scenesOn()) await showScene(app, 'deal', { color: company.color, ship: sceneShipOf(state, ship), text: note.text });
+  if (scenesOn()) await showScene(app, 'deal', { color: company.color, ship: sceneShipOf(state, ship), text: note.text, next: true }); // se ferme seule, le choix suit
   const p = darkDetect(ship, o.to, company.homePort);
   // Déjà connue (infamie publique) : l'infamie compte tout de suite ; sinon elle va au dossier secret (sim/shadow.js),
   // qui sort de lui-même si l'affaire fait franchir la ligne de la liste noire.
@@ -124,7 +124,7 @@ export async function seizedDialog(app, shipId) {
       : `Le ${ship.name} et son équipage sont aux mains de ${gangName(s.port)} à ${portName(s.port)}. Payer ${money(s.ransom)} pour les libérer, ou les abandonner : le navire est perdu, et votre vertu en souffrira (−8).`;
   const v = await dialog({ title: justice ? 'Navire confisqué' : crew ? 'Équipage enlevé' : 'Navire aux mains d\'un gang', body: h('p', text), buttons: [
     { label: crew ? 'Abandonner l\'équipage' : 'Abandonner le navire', value: 'abandonner', kind: 'ghost' },
-    { label: `${justice ? 'Payer la caution' : 'Payer la rançon'} (${money(s.ransom)})`, value: 'payer', kind: 'primary' },
+    { label: `${justice ? 'Payer la caution' : 'Payer la rançon'} · ${money(s.ransom)}`, value: 'payer', kind: 'primary' },
   ] });
   if (!v) return;
   if (v === 'abandonner' && !crew && !(await confirmBox('Abandonner le navire ?', `Le ${ship.name} sera perdu pour de bon.`, 'Abandonner'))) return;

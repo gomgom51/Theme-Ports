@@ -341,7 +341,7 @@ function brokerAlertBox(app) {
       return h('span.ba-chip', [
         h('b', SHIP_TYPES[a.type].name), a.max ? h('span.muted', ` · ${money(a.max)} max.`) : null,
         found ? h('span.tag.good', `${found} à vendre`) : h('span.muted', ' · en veille'),
-        h('button.ba-del', { 'aria-label': 'Supprimer l\'alerte', title: 'Supprimer l\'alerte', onclick: () => app.act(() => act.removeBrokerAlert(state, company.id, i)) }, '×'),
+        h('button.ba-del', { 'aria-label': 'Supprimer l\'alerte', title: 'Supprimer l\'alerte', onclick: () => app.act(() => act.removeBrokerAlert(state, company.id, i)) }, '✕'),
       ]);
     })) : null,
   ]);
@@ -677,14 +677,14 @@ function financeTab(app) {
   box.append(h('h3', 'Emprunter'));
   const borrowAmounts = [1e6, 5e6, 20e6].filter((a) => a <= room);
   box.append(room >= 10000 ? h('div.chips', [
-    ...borrowAmounts.map((a) => h('button.chip', { onclick: () => app.act(() => act.borrow(state, c.id, a)) }, `+ ${money(a)}`)),
-    h('button.chip', { onclick: () => app.act(() => act.borrow(state, c.id, room)) }, `Maximum (${money(room)})`),
+    ...borrowAmounts.map((a) => h('button.chip', { title: `Emprunter ${money(a)}`, onclick: () => app.act(() => act.borrow(state, c.id, a)) }, `+ ${money(a)}`)),
+    h('button.chip', { title: `Emprunter ${money(room)}, tout votre crédit libre`, onclick: () => app.act(() => act.borrow(state, c.id, room)) }, `Maximum · ${money(room)}`),
   ]) : h('p.muted', 'Plafond atteint.'));
   box.append(h('h3', 'Rembourser'));
   const repayable = Math.min(c.debt, Math.max(0, c.cash));
   box.append(repayable >= 10000 ? h('div.chips', [
-    ...[1e6, 5e6].filter((a) => a <= repayable).map((a) => h('button.chip', { onclick: () => app.act(() => act.repay(state, c.id, a)) }, `− ${money(a)}`)),
-    h('button.chip', { onclick: () => app.act(() => act.repay(state, c.id, repayable)) }, `Tout (${money(repayable)})`),
+    ...[1e6, 5e6].filter((a) => a <= repayable).map((a) => h('button.chip', { title: `Rembourser ${money(a)}`, onclick: () => app.act(() => act.repay(state, c.id, a)) }, `− ${money(a)}`)),
+    h('button.chip', { title: `Rembourser ${money(repayable)}`, onclick: () => app.act(() => act.repay(state, c.id, repayable)) }, `Tout · ${money(repayable)}`),
   ]) : h('p.muted', c.debt ? 'Pas assez de trésorerie.' : 'Aucune dette.'));
   box.append(insuranceSection(app));
   return box;
@@ -939,14 +939,14 @@ export function helpPanel(app) {
       p('2. Touchez votre navire (sur la carte ou dans la Flotte 🚢). Dans l\'onglet Contrats, acceptez un transport : le chargement commence et le navire partira tout seul, plein compris.'),
       p('3. Lancez le temps avec ▶. Le jeu se met en pause dès qu\'un de vos navires attend des ordres (arrivé à vide, déchargement terminé) ou qu\'un événement survient : trois coups de cloche annoncent la pause, un tic-tac le retour du temps. Dès que le dernier navire en attente a reçu ses ordres, le temps repart tout seul, à la vitesse par défaut, choisie d\'un double-clic sur ▶, ▶▶ ou ▶▶▶ (Espace aussi).'),
       p('Info-bulles : survolez un bouton, un chiffre ou une icône pour une explication. Sur téléphone ou tablette, gardez le doigt appuyé dessus.'),
-      p('Les grands événements (naufrage, pirates, douane, ouragan, banquier, crises mondiales…) s\'affichent en petite scène animée qui arrête le temps : fermez-la (✕) et le temps repart à la vitesse par défaut. Menu ☰ → Scènes : « Illustrations » les coupe toutes, « Événements du monde » ne garde que les scènes de vos navires.'),
+      p('Les grands événements (naufrage, pirates, douane, ouragan, banquier, crises mondiales…) s\'affichent en petite scène animée qui arrête le temps. En bas de la scène, choisissez la vitesse pour repartir (❚❚ ▶ ▶▶ ▶▶▶, ou les touches 1 à 3) ; la croix (✕) la ferme en laissant le jeu en pause. Quand une fenêtre suit toujours la scène (colis livré, navire détourné, douane…), la scène se ferme seule et la fenêtre s\'ouvre. Menu ☰ → Scènes : « Illustrations » les coupe toutes, « Événements du monde » ne garde que les scènes de vos navires.'),
       p('Visite guidée : des bulles montrent les premiers gestes au moment où ils servent. Elle se lance depuis l\'écran « Nouvelle partie », et le menu ☰ permet de l\'arrêter ou de la reprendre à tout moment.'),
       h('h3', 'Gagner de l\'argent'),
       p('Contrats : un chargeur vous paie pour transporter sa marchandise. Revenu garanti, à condition d\'arriver avant la date limite (3 % de pénalité par jour de retard).'),
       p('Négoce : achetez une cargaison dans un port exportateur et revendez-la dans un port importateur. Les estimations donnent le cours attendu à l\'arrivée, mais il peut encore bouger : c\'est le risque, et la chance, du négoce. Les appels d\'offres des villes (📣) achètent une quantité à prix fixe jusqu\'à une date, au premier arrivé : les navires concurrents en route s\'annoncent, avec leur date d\'arrivée. Pour remplir une cale, les négociants du port de chargement ou les acheteurs de la destination avancent une part de la cargaison (prudents dans les grandes places, généreux et chers dans les ports louches et sous embargo) : le prêt est remboursé à la vente, et chaque prêt remboursé améliore les conditions de ce port.'),
       p('Rien ne convient au port ? « Démarcher les chargeurs » (onglet Contrats) : vos commerciaux proposent le navire pendant un à deux jours. Les chances sont annoncées (taille du port, confiance, chargeurs fidèles, niveau du bureau, beaux parleurs à bord) ; en cas de succès, un contrat taillé pour ce navire, ou une piste dans un port proche, réservée le temps d\'y aller. Une fois par escale.'),
       h('h3', 'Commandes'),
-      p('Carte : glisser pour se déplacer, pincer ou molette pour zoomer, toucher un navire ou un port pour l\'ouvrir. Clavier : Espace = pause, 1 à 3 = vitesse, Échap = fermer, A = cacher le jeu (la carte seule, sans le son) puis le retrouver tel quel.'),
+      p('Carte : glisser pour se déplacer, pincer ou molette pour zoomer, toucher un navire ou un port pour l\'ouvrir. Clavier : Espace = pause, 1 à 3 = vitesse, Échap = fermer (rien d\'ouvert : le menu ☰), Retour arrière = panneau précédent, Tab = navire suivant qui attend vos ordres (Maj+Tab : le précédent), M = musique, A = cacher le jeu (la carte seule, sans le son) puis le retrouver tel quel.'),
       p('Ports, dans le rail à droite : choisissez des filtres (marchandise exportée ou importée, chantier, taille, terminaux, navire, statut, atout) et les ports qui conviennent s\'allument sur la carte.'),
       p('Les navires à quai ne sont pas dessinés sur l\'eau : au bout du nom de leur port, une étiquette 🚢 par compagnie, à ses couleurs, avec leur nombre. La vôtre, plus grande, porte la pastille de ce que fait le plus pressé (! = en attente d\'ordres). Touchez une étiquette : le navire s\'ouvre, ou la liste du port s\'ils sont plusieurs.'),
       h('h3', 'Pour aller plus loin'),

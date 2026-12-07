@@ -119,15 +119,17 @@ export function setupScreen(app) {
     const active = cfg.slots.filter((s) => s.kind !== 'none').length;
     screen('setup', h('div.setup-card', [
       h('h2', 'Nouvelle partie'),
-      h('div.field', [h('div.field-label', 'Durée'), h('div.chips', DURATIONS.map((d) => h('button.chip', { class: cfg.duration === d.years ? 'active' : '', onclick: () => { cfg.duration = d.years; render(); } }, d.label)))]),
+      // Un seul choix possible (durée, difficulté, sorte de compagnie) : la barre segmentée du menu ☰ ; plusieurs (les
+      // victoires) : des pastilles à cocher (revue des boutons, 2026-12-07).
+      h('div.field', [h('div.field-label', 'Durée'), h('div.seg', DURATIONS.map((d) => h('button', { type: 'button', class: cfg.duration === d.years ? 'active' : '', 'aria-pressed': cfg.duration === d.years ? 'true' : 'false', onclick: () => { cfg.duration = d.years; render(); } }, d.label)))]),
       h('div.field', [
         h('div.field-label', 'Conditions de victoire'),
-        h('div.chips', VICTORY_KINDS.map((k) => h('button.chip', { class: cfg.victories[k] ? 'active' : '', 'aria-pressed': cfg.victories[k] ? 'true' : 'false', title: VICTORY_INFO[k].text, onclick: () => { cfg.victories[k] = !cfg.victories[k]; render(); } }, `${VICTORY_INFO[k].icon} ${VICTORY_INFO[k].name}`))),
+        h('div.chips', VICTORY_KINDS.map((k) => h('button.chip.vic-pick', { 'data-vic': k, class: cfg.victories[k] ? 'active' : '', 'aria-pressed': cfg.victories[k] ? 'true' : 'false', title: VICTORY_INFO[k].text, onclick: () => { cfg.victories[k] = !cfg.victories[k]; render(); } }, `${VICTORY_INFO[k].icon} ${VICTORY_INFO[k].name}`))),
         h('div.small.muted', cfg.duration ? 'Si personne ne gagne avant la fin du temps imparti, la plus grande valeur nette l\'emporte.' : 'Sans limite de temps : seule une victoire termine la partie.'),
       ]),
       h('div.field', [
         h('div.field-label', 'Difficulté'),
-        h('div.chips', Object.entries(DIFFICULTIES).map(([k, d]) => h('button.chip', { class: cfg.difficulty === k ? 'active' : '', onclick: () => { cfg.difficulty = k; render(); } }, d.label))),
+        h('div.seg', Object.entries(DIFFICULTIES).map(([k, d]) => h('button', { type: 'button', class: cfg.difficulty === k ? 'active' : '', 'aria-pressed': cfg.difficulty === k ? 'true' : 'false', onclick: () => { cfg.difficulty = k; render(); } }, d.label))),
         h('div.small.muted', DIFFICULTIES[cfg.difficulty].text),
       ]),
       h('div.field', [

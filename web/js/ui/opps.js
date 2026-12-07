@@ -222,7 +222,7 @@ function tenderCard(app, o) {
       o.open ? shipsRow(able, 'Aucun navire pour cette cargaison') : null,
       o.open ? untilLine(state, t.until) : h('div.opp-until.muted', t.left <= 0 ? 'Complet.' : 'Terminé.'),
     ],
-    actions: o.open ? [h('button.btn.small', { onclick: look }, 'Marchés')] : [],
+    actions: o.open ? [h('button.btn.small', { title: `Les ports qui vendent ${G.name.toLowerCase()} (Marchés)`, onclick: look }, 'Où acheter')] : [],
     more: o.open ? [
       h('b', 'Appel d\'offres'),
       h('div', `${portName(t.port)} achète ${G.name.toLowerCase()} à ${money(t.unit)}/t, premier arrivé premier servi.`),
@@ -375,7 +375,7 @@ export function renderOpps(app) {
       .map((x) => ({ ...x, rank: x.o.open === false ? 2 : x.k.reach === false ? 1 : 0 })).sort((a, b) => a.rank - b.rank).map(({ o, k, rank }) => {
       const card = h('div.opp', { class: `${o.kind}${rank === 2 ? ' gone' : rank === 1 ? ' unreach' : ''}${k.more && openKey === o.key ? ' open' : ''}` }, [
         h('div.opp-main', [h('div.opp-head', k.head), ...k.lines.filter(Boolean)]),
-        h('div.opp-side', [h('button.opp-close', { type: 'button', 'aria-label': 'Fermer', title: 'Fermer', onclick: () => dismiss(o.key) }, '×'), ...k.actions]),
+        h('div.opp-side', [h('button.opp-close', { type: 'button', 'aria-label': 'Fermer', title: 'Fermer', onclick: () => dismiss(o.key) }, '✕'), ...k.actions]),
         k.more ? h('div.opp-more', [h('div.opp-more-in', [h('div.opp-more-body', k.more.filter(Boolean))])]) : null,
       ]);
       if (k.more) {

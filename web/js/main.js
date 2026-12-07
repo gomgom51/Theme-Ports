@@ -549,6 +549,7 @@ function updateHud() {
     : lim === 'trust' ? `Réputation ${R} : la plus basse de la confiance (${T}) et de la vertu (${V}). Votre confiance la retient.`
     : `Réputation ${R} : confiance et vertu à égalité.`;
   $('#hud-date').textContent = formatDate(s.t);
+  paintMusicBtn(); // aussi coupée ou remise par ☰ → Son ou le juke-box
   const defSpeed = defaultSpeed();
   document.querySelectorAll('[data-speed]').forEach((b) => {
     b.classList.toggle('active', +b.dataset.speed === app.speed);
@@ -610,6 +611,7 @@ function updateContext() {
   el.replaceChildren(...kids);
 }
 
+app.defaultSpeed = defaultSpeed; // lue par les boutons du temps sous une scène (ui/scenes.js)
 app.setSpeed = (v) => {
   app.speed = v;
   if (v > 0) app.moneyHold = false; // vous relancez le temps : la pause d'un coup dur est levée
@@ -660,6 +662,16 @@ $('#hud-rep').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.ke
 $('#hud-menu').addEventListener('click', () => gameMenu(app)); // menu ☰ : ui/gamemenu.js
 // Tuile « Ports » du rail : une petite plaque de grand port (ville, portique), le dessin de la fiche d'un port.
 $('[data-panel="ports"] .rail-plaque')?.append(portPlaque({ size: 5, repair: 3 }, ''));
+// Musique en marche ou coupée, sans toucher aux bruitages ni à l'ambiance ; le volume reste celui de ☰ → Son.
+$('#hud-music').addEventListener('click', () => { app.audio.setMusic(!app.audio.settings.music); paintMusicBtn(); });
+function paintMusicBtn() {
+  const b = $('#hud-music'), on = !!app.audio.settings.music;
+  if (b.dataset.on === String(on)) return; // le title, déjà traduit, n'est réécrit qu'au changement
+  b.dataset.on = String(on);
+  b.classList.toggle('off', !on);
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  b.title = on ? 'Couper la musique (M)' : 'Remettre la musique (M)';
+}
 document.querySelectorAll('[data-panel]').forEach((b) => b.addEventListener('click', () => {
   const type = b.dataset.panel;
   if (app.ui.panel?.type === type) app.close(); else app.open(type);
@@ -691,8 +703,10 @@ function switchCompany(id, { banner = true } = {}) {
 // ---------- Notifications ----------
 // ---------- Scènes d'événements et fenêtres qui s'ouvrent seules ----------
 // Une petite animation (ou l'encaissement d'un contrat livré) arrête le temps ; les fenêtres
-// passent l'une après l'autre. Quand la dernière se ferme, le temps repart à la vitesse par défaut, sauf
-// si l'une d'elles demande de rester en pause (décision prise, navire qui attend ses ordres).
+// passent l'une après l'autre. Choix du propriétaire (2026-12-07) : une scène ne relance plus le temps d'elle-même,
+// le joueur choisit la vitesse sous la scène (ui/scenes.js, app.sceneSpeed), appliquée quand la dernière fenêtre se
+// ferme ; fermée sans choix, le jeu reste en pause. Sans scène dans la file (encaissement seul), le temps repart à la
+// vitesse par défaut, sauf si l'une des fenêtres demande de rester en pause (décision prise, navire qui attend ses ordres).
 app.sceneQueue = [];
 function popup(show, after = null) {
   app.sceneQueue.push({ show, after });
@@ -709,12 +723,15 @@ async function nextScene() {
     const v = await s.show();
     if (s.after && app.state === game) holds = await s.after(v);
   } catch (e) { console.error(e); } // une fenêtre ou sa suite en échec ne doit jamais bloquer la file
-  if (app.state !== game) { app.sceneQueue.length = 0; app.sceneHold = false; return; } // partie chargée ou quittée entre-temps
+  if (app.state !== game) { app.sceneQueue.length = 0; app.sceneHold = false; app.sceneSpeed = null; app.sceneTimed = false; return; } // partie chargée ou quittée entre-temps
+  if (holds) app.sceneSpeed = null; // une décision qui demande la pause l'emporte sur une vitesse choisie plus tôt dans la file
   app.sceneHold = app.sceneHold || !!holds;
   app.sceneQueue.shift();
   if (app.sceneQueue.length) { nextScene(); return; }
-  const hold = app.sceneHold;
-  app.sceneHold = false;
+  const hold = app.sceneHold, pick = app.sceneSpeed, timed = app.sceneTimed;
+  app.sceneHold = false; app.sceneSpeed = null; app.sceneTimed = false;
+  if (pick != null && app.mode === 'game' && !app.state.over) { app.setSpeed(pick); return; } // la vitesse choisie sous la scène
+  if (timed) return; // une scène fermée sans choisir de vitesse : le jeu reste en pause
   // Tant qu'un navire attend vos ordres (pause auto), aucune fenêtre ne relance le temps : il repart quand le
   // dernier navire en attente reçoit les siens (autoResume), ou quand vous le relancez vous-même.
   if (!hold && !app.moneyHold && app.mode === 'game' && !app.state.over && !(app.state.settings.autoPause && awaitingOrders() > 0)) app.speed = defaultSpeed();
@@ -763,7 +780,7 @@ function handleNotes(notes) {
       app.audio.play('sunk');
       toast(prefixOf(n) + n.text, { kind: 'bad', timeout: 20000, action: 'Décider', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); seizedDialog(app, n.shipId); } });
       const decide = async () => { if (cid !== app.ui.activeCompany) switchCompany(cid); await seizedDialog(app, n.shipId); return true; };
-      if (scenes) playScene(n.seized?.by === 'justice' ? 'customs' : 'gang', sceneOpts(n, { title: n.seized?.by === 'justice' ? 'Navire confisqué' : n.seized?.kind === 'crew' ? 'Équipage enlevé' : 'Navire aux mains d\'un gang', buttons: [{ label: 'Décider', value: 'ok', kind: 'primary' }] }), decide);
+      if (scenes) playScene(n.seized?.by === 'justice' ? 'customs' : 'gang', sceneOpts(n, { title: n.seized?.by === 'justice' ? 'Navire confisqué' : n.seized?.kind === 'crew' ? 'Équipage enlevé' : 'Navire aux mains d\'un gang', next: true }), decide);
       else popup(decide);
       continue;
     }
@@ -807,7 +824,7 @@ function handleNotes(notes) {
         if (v === 'go') { app.open('ship', n.shipId, 'depart'); app.focusShip(n.shipId); return true; } // le temps reste arrêté pendant le choix
         return false;
       };
-      const buttons = [{ label: 'Désarmer pour l\'hiver', value: 'layup', kind: 'ghost' }, { label: `Brise-glace (${money(escortFee(ship))})`, value: 'go', kind: 'primary' }];
+      const buttons = [{ label: 'Désarmer pour l\'hiver', value: 'layup', kind: 'ghost' }, { label: `Brise-glace · ${money(escortFee(ship))}`, value: 'go', kind: 'primary' }];
       toast(prefixOf(n) + n.text, { kind: 'bad', timeout: 15000, action: 'Voir', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('ship', n.shipId); app.focusShip(n.shipId); } });
       if (scenes) playScene('icecaught', sceneOpts(n, { variant: shipKind(ship.type), buttons }), choose);
       else popup(async () => { if (cid !== app.ui.activeCompany) switchCompany(cid); return dialog({ title: 'Pris par les glaces', body: h('p', n.text), buttons }); }, choose);
@@ -831,7 +848,7 @@ function handleNotes(notes) {
       app.speed = 0;
       app.audio.play('sunk');
       toast(n.text, { kind: 'bad', timeout: 20000, action: 'Décider', onAction: () => openRansom(app, n.shipId, n.report) });
-      if (scenes) playScene('hijack', sceneOpts(n, { buttons: [{ label: 'Décider', value: 'ok', kind: 'primary' }] }), async () => { await openRansom(app, n.shipId, n.report); return true; });
+      if (scenes) playScene('hijack', sceneOpts(n, { next: true }), async () => { await openRansom(app, n.shipId, n.report); return true; });
       else openRansom(app, n.shipId, n.report);
       continue;
     }
@@ -852,7 +869,7 @@ function handleNotes(notes) {
     if (n.kind === 'customs') {
       app.speed = 0;
       toast(n.text, { kind: 'bad', timeout: 20000, action: 'Décider', onAction: () => openCase(app, n.caseId) });
-      if (scenes) playScene('customs', sceneOpts(n, { buttons: [{ label: 'Décider', value: 'ok', kind: 'primary' }] }), async () => { await openCase(app, n.caseId); return true; });
+      if (scenes) playScene('customs', sceneOpts(n, { next: true }), async () => { await openCase(app, n.caseId); return true; });
       else openCase(app, n.caseId);
       continue;
     }
@@ -986,7 +1003,7 @@ function handleNotes(notes) {
       // Retenue abusive : attendre ou payer l'avocat (la fenêtre s'ouvre d'elle-même).
       toast(prefixOf(n) + n.text, { kind: 'bad', timeout: 15000, action: 'Décider', onAction: () => heldDialog(app, n.shipId) });
       const cid = n.company;
-      popup(async () => { if (cid !== app.ui.activeCompany) switchCompany(cid); if (scenes) await showScene(app, 'detention', sceneOpts(n, { title: 'Retenu sans motif sérieux' })); await heldDialog(app, n.shipId); }, () => app.state.settings.autoPause);
+      popup(async () => { if (cid !== app.ui.activeCompany) switchCompany(cid); if (scenes) await showScene(app, 'detention', sceneOpts(n, { title: 'Retenu sans motif sérieux', next: true })); await heldDialog(app, n.shipId); }, () => app.state.settings.autoPause);
       continue;
     }
     if (n.kind === 'paid') {
@@ -996,7 +1013,7 @@ function handleNotes(notes) {
         const cid = n.company;
         popup(async () => {
           if (cid !== app.ui.activeCompany) switchCompany(cid);
-          if (scenes) await showScene(app, 'paid', sceneOpts(n));
+          if (scenes) await showScene(app, 'paid', sceneOpts(n, { next: true })); // la scène se ferme seule, la paie suit
           await parcelPay(app, n);
         });
         continue;
@@ -1301,7 +1318,13 @@ document.addEventListener('keydown', (e) => {
   if (app.mode !== 'game') return;
   if (e.key === ' ') { e.preventDefault(); app.setSpeed(app.speed ? 0 : defaultSpeed()); }
   else if (e.key >= '1' && e.key <= '3') app.setSpeed(+e.key);
-  else if (e.key === 'Escape') { if (document.querySelector('.dialog-wrap')) return; app.close(); }
+  else if (e.key === 'Escape') {
+    // Échap : ferme le panneau ouvert ; rien d'ouvert, il ouvre le menu ☰, et le referme comme « Reprendre ».
+    const menu = document.querySelector('.game-menu');
+    if (menu) { menu.querySelector('.dialog-buttons .btn.primary')?.click(); return; }
+    if (document.querySelector('.dialog-wrap')) return;
+    if (app.ui.panel) app.close(); else gameMenu(app);
+  } else if ((e.key === 'm' || e.key === 'M') && !e.ctrlKey && !e.metaKey && !e.altKey) $('#hud-music').click(); // M : la musique, comme le bouton 🎵
   else if (e.key === 'Backspace' && app.ui.panel && !document.querySelector('.dialog-wrap')) { e.preventDefault(); app.back(); }
   else if (e.key === 'Tab' && !document.querySelector('.dialog-wrap') && !app.sceneQueue.length) { e.preventDefault(); nextWaitingShip(e.shiftKey ? -1 : 1); }
 });

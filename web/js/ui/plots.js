@@ -60,7 +60,7 @@ export async function heldDialog(app, shipId) {
       h('p', `Un avocat peut obtenir sa libération sous 24 heures pour ${money(price)}.`),
       who,
     ]),
-    buttons: [{ label: `Attendre (${days} j)`, value: 'wait', kind: 'ghost' }, { label: `Payer l'avocat (${money(price)})`, value: 'lawyer', kind: 'primary' }],
+    buttons: [{ label: `Attendre · ${days} j`, value: 'wait', kind: 'ghost' }, { label: `Payer l'avocat · ${money(price)}`, value: 'lawyer', kind: 'primary' }],
   });
   if (choice !== 'lawyer') return;
   const r = app.act(() => P.hireLawyer(state, shipId), { sound: 'pay' });
@@ -115,7 +115,7 @@ export function underworldSection(app, port) {
       ? `Pendant deux mois, les navires de ${tg.name} dans la zone ${P.zoneById(zoneSel.value).name} seront attaqués environ ${P.PIRATE_BOOST} fois plus souvent, par des pirates mieux armés. ${tg.name} en entendra parler (une rumeur, sans votre nom). Risque que l'affaire s'ébruite : ${pctOf(P.EXPOSE.pirates)} — vertu −${S.rep}, amende de ${money(S.fine)}, et ${tg.name} saura.`
       : `Pendant trois mois, les navires de ${tg.name} qui feront escale à ${portName(portSel.value)} y seront retenus sans motif (environ ${pctOf(P.HELD_CHANCE)} des escales, 6 à 14 jours, sauf s'ils paient un avocat). ${tg.name} en entendra parler (une rumeur, sans votre nom). Risque que l'affaire s'ébruite : ${pctOf(P.EXPOSE.corruption)} — vertu −${S.rep}, amende de ${money(S.fine)}, et ${tg.name} saura.`;
     const price = kind === 'pirates' ? P.piratePrice(P.zoneById(zoneSel.value)) : P.corruptPrice(portSel.value);
-    if (!(await confirmBox(kind === 'pirates' ? 'Payer des pirates ?' : 'Acheter des fonctionnaires ?', body, `Payer ${money(price)}`, { dark: true }))) return;
+    if (!(await confirmBox(kind === 'pirates' ? 'Payer des pirates ?' : 'Acheter des fonctionnaires ?', body, `Payer · ${money(price)}`, { dark: true }))) return;
     const r = app.act(() => app.withRng((rng) => P.orderPlot(state, rng, me, { kind, target, zone: zoneSel.value, port: portSel.value })), { sound: 'pay' });
     if (r?.ok) toast('Marché conclu. Rien ne vous relie à cette affaire… pour l\'instant.', { timeout: 4000 });
   };
@@ -183,7 +183,7 @@ export function partnerInfo(app, clientId) {
     const price = P.poachPrice(state, clientId, tp.loyalty);
     const rival = state.companies[tp.id];
     out.push(' ', h('button.btn.small.ghost', { onclick: async () => {
-      const ok = await confirmBox(`Débaucher ${CLIENTS[clientId].name} ?`, `Pour ${money(price)}, ${CLIENTS[clientId].name} rompt son partenariat avec ${rival.name} : sa fidélité retombe à zéro et ses contrats réservés lui échappent. Votre propre fidélité monte un peu. Risque que l'affaire s'ébruite : ${pctOf(P.EXPOSE.poach)} — vertu −${P.SCANDAL.poach.rep}, et ${rival.name} saura.`, `Payer ${money(price)}`);
+      const ok = await confirmBox(`Débaucher ${CLIENTS[clientId].name} ?`, `Pour ${money(price)}, ${CLIENTS[clientId].name} rompt son partenariat avec ${rival.name} : sa fidélité retombe à zéro et ses contrats réservés lui échappent. Votre propre fidélité monte un peu. Risque que l'affaire s'ébruite : ${pctOf(P.EXPOSE.poach)} — vertu −${P.SCANDAL.poach.rep}, et ${rival.name} saura.`, `Payer · ${money(price)}`);
       if (!ok) return;
       const r = app.act(() => app.withRng((rng) => P.poachClient(state, rng, me, clientId)), { sound: 'pay' });
       if (r?.ok) toast(r.leaked ? 'Fait… mais l\'affaire s\'est ébruitée.' : `${CLIENTS[clientId].name} rompt avec ${rival.name}.`, { timeout: 4000 });
@@ -202,7 +202,7 @@ function sabotageRow(app, rivals) {
   const go = async () => {
     const ship = Number(sel.value), owner = state.ships.find((x) => x.id === ship)?.owner;
     const A = P.ATTACKS.sabotage, price = P.attackPrice(state, 'sabotage', { target: owner, ship });
-    const ok = await confirmBox('Faire saboter ce navire ?', `À sa prochaine escale, le navire perd ${P.SABOTAGE_DAMAGE[0]} à ${P.SABOTAGE_DAMAGE[1]} points d'état, sauf s'il a des gardes à bord. Vertu −${A.rep} à coup sûr ; risque que l'affaire s'ébruite : ${pctOf(A.expose)} (vertu −${A.scandal.rep}, amende de ${money(A.scandal.fine)}). Son armateur entendra une rumeur et pourra mettre des gardes.`, `Payer ${money(price)}`, { dark: true });
+    const ok = await confirmBox('Faire saboter ce navire ?', `À sa prochaine escale, le navire perd ${P.SABOTAGE_DAMAGE[0]} à ${P.SABOTAGE_DAMAGE[1]} points d'état, sauf s'il a des gardes à bord. Vertu −${A.rep} à coup sûr ; risque que l'affaire s'ébruite : ${pctOf(A.expose)} (vertu −${A.scandal.rep}, amende de ${money(A.scandal.fine)}). Son armateur entendra une rumeur et pourra mettre des gardes.`, `Payer · ${money(price)}`, { dark: true });
     if (!ok) return;
     const r = app.act(() => app.withRng((rng) => P.orderAttack(state, rng, me, { kind: 'sabotage', target: owner, ship })), { sound: 'pay' });
     if (r?.ok) toast('Un homme montera à bord à la prochaine escale.', { timeout: 4000 });

@@ -65,7 +65,7 @@ export async function openRansom(app, shipId, report = null) {
     ]),
     buttons: [
       { label: `Négocier (≈ ${money(r.ransom * 0.55)})`, value: 'negocier', kind: 'ghost' },
-      { label: `Payer la rançon (${money(r.ransom)})`, value: 'payer', kind: 'primary' },
+      { label: `Payer la rançon · ${money(r.ransom)}`, value: 'payer', kind: 'primary' },
     ],
   });
   if (!choice) return;
