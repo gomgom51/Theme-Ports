@@ -16,6 +16,7 @@ import * as eco from './economy.js';
 import { GOODS } from '../data/goods.js';
 import { PORT_IDS } from '../data/ports.js';
 import { SURVEY } from '../data/ships.js';
+import { newAdvisor } from './advisors.js';
 
 export const SAVE_VERSION = 4;
 
@@ -80,6 +81,7 @@ function fillDefaults(state) {
     c.domHold ??= null; c.domTold ??= null; // « Seul maître à bord » : compte à rebours du numéro un ({ since, told }), dernière annonce de son départ
     c.legendHold ??= null; c.legendTold ??= null; // « Compagnie légendaire » : compte à rebours des cinq records ({ since, told }), dernière annonce
     c.secretInfamy ??= 0; // dossier secret des affaires noires (sim/shadow.js) ; l'infamie déjà là reste publique
+    if (c.human) c.advisor ??= newAdvisor(true); else c.advisor ??= null; // conseiller (sim/advisors.js) : Max d'office, point vert, sans fenêtre de choix
     c.bankNotice ??= 0; // préavis de la banque avant une saisie (game.checkBank) : date limite, 0 sans préavis
     if (c.hon) { c.hon.cities ??= 0; c.hon.bestTrip ??= 0; c.hon.iceTrips ??= 0; c.hon.attacks ??= []; delete c.hon.lastAttack; c.hon.solid ??= { ice: 0, goods: {}, ports: {} }; c.hon.best.solidFleet ??= 0; } // records « L'ami des villes », « Le coup de l'année », « Le brise-glace » ; part solide des records
     if (c.ai && !c.ai.leaning) c.ai.leaning = AI_LEANINGS[c.id % AI_LEANINGS.length];

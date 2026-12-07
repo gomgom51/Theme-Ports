@@ -4,6 +4,7 @@ Files: `data/offices.js` (`OFFICE_TIERS`), `sim/victory.js` (`VICTORY`, `victory
 `levelsDaily`, `victoryDaily`), `sim/honours.js` (`HONOURS`, `DEEDS`, `RECORDS`, `EVIL`, hooks),
 UI: `ui/victory.js`, `ui/codex.js`, office art `ui/officepx.js` (pixel room behind the Office panel, `ui/officeroom.js`; `ui/officescene.js` paints the same room in the award and level-up scenes), trophies `ui/trophyart.js`,
 scenes `ui/scenes-honours.js` (records, misdeeds) and `ui/scenes-office.js` (new level, blacklist).
+Advisors: `sim/advisors.js` (`ADVISE`, `advisorsDaily`, `chooseAdvisor`), UI `ui/advisors.js` (portraits `ui/advisorcast.js`).
 
 ## Office levels (company maturity)
 
@@ -152,6 +153,61 @@ checked daily in `honoursDaily` (which also applies clean-conduct virtue).
   attacks, parries) and `classement`; reputation → `hauts-faits`; legend → `records`; shadow → `mefaits`.
 - Victories can be switched off per game (`settings.victories`); the time limit decides otherwise
   (ranking by net worth). The first victory ends the game (`state.victoryClaimed`, `state.over`).
+
+## Advisors (owner's design 2026-12-07, `sim/advisors.js`, `ui/advisors.js`)
+
+One guide per way to win, so a new player has a goal instead of just buying ships. **No gameplay bonus**: an
+advisor announces milestones toward its path and gives at most one tip a month from the company's own numbers.
+Each human company has its own; computer rivals have none. No random draw (seeds unchanged).
+
+| id | Advisor | Path | Look (archetype, no real name, logo or flag) |
+|---|---|---|---|
+| max | Max Mako « le Requin » (default) | be the richest at the end, and stop the others winning first | 80s broker, slicked blond hair, pinstripes, black tie with yellow stripes, brick phone |
+| zafir | Prince Zafir « l'Acheteur » | Seul maître à bord | Gulf investor, ghutra and bisht, falcon on a gauntlet |
+| grace | Grace Hautecœur « la Grande Dame des quais » | La plus respectée | elegant speaker at a charity gala |
+| leo | Leo Kwan « le Blouson » | Compagnie légendaire | keynote CEO, black leather jacket, record chart and gold cup |
+| viktor | Viktor Grom « l'Iceberg » | La flotte fantôme | cold heavyweight, blond flat-top, commando plate carrier (no uniform, no insignia) |
+
+- **When:** Max introduces himself in the guided tour's first-contract bubble (`guideAdvisor`, portrait + one line;
+  the tour steps are unchanged). After the first contract is cashed in (no payment left waiting, or 3 deliveries),
+  the « Qui vous conseille ? » window opens (`pickAdvisor`), same without the tour: five cards, « Garder Max »
+  preselected, the free monthly change written on it. Closing it keeps Max. Old saves: Max, a green dot, no window
+  (`fillDefaults`).
+- **Change:** free once per calendar month of the game (`canChange`, `changed`; the first pick does not count); the
+  card shows the next date (`nextChange`). Switching ticks the new advisor's milestones already reached, silently.
+- **Where:** the « Conseil » rail button under Journal (same shape as the other rail buttons, so it doesn't read as a
+  fifth victory medal), with the advisor's smooth icon and a green dot when it has something new (`unread`). It
+  opens panel `advisor`: portrait (click = hear the last line again), path and progress (Max: rank in the ranking),
+  the milestones (count reached + the next four, next in bold), this month's tip, Max's « À freiner » (rivals at
+  75 % or more of a victory, with how to block each, `BLOCK_HOW`), three things to aim at, past advice (folded), and
+  « Changer de conseiller ».
+- **The talking box** (owner's pick: a talking portrait like old 16-bit flight-school instructors): cream, top
+  border in the path colour (not the tour's navy), the portrait animated while the text types (mouth by letter,
+  blinks, one gesture each; `timeline`), 80 ms a frame, click = finish then close, closes by itself once read.
+  It never pauses the game, waits behind windows and scenes (`blocked`), sits at the bottom between the left column
+  (opportunities, ranking) and the open panel or the rail, and shrinks (portrait ×2) when room is short
+  (`place`). Animations off: resting face and the whole text at once. Lines are kept in the advisor's log, not in
+  the public newspaper.
+- **Rule 1, no doubling:** the official 75 % / 90 % warnings stay in `victory.js`. A milestone that already has a
+  scene (office level, deed, record, blacklist) is only ticked on the card (`tick`), with the green dot.
+
+Milestones (`stepsOf`; `again` = re-armed when lost, so a restarted clock is announced again):
+
+| Advisor | Milestones (spoken unless marked tick) |
+|---|---|
+| Max | office levels 2–5 (tick) · number one in the ranking · `ADVISE.endMonths` (15) months before the end, games with a time limit only · a rival at 75 % of a victory: how to block it (once per rival and path, `watch`) |
+| Zafir | level 5, takeovers open (tick) · a first rival within reach (2.5 × its net worth) · a first rival bought out or ruined (`hon.eliminated`) · worth more than all the others together (`domHold`, again) · 6, 12, 18 months held (again) |
+| Grace | trust 90 · virtue 90 (`ADVISE.trust`, `virtue`) · deeds 1–5 (tick) · level 4 (tick) · reputation 100, the hold starts (`repHold`, again) · 3 months held (again) |
+| Leo | records held 1–5 (tick, again) · the 6-month hold starts (`legendHold`, again) · 3 months held (again) · a record lost: how to take it back (`recs`) |
+| Viktor | first parcel · dark jobs open in a port (gang trust ≥ `DARK.trust`) · first dark job · blacklisted (tick) · a dark job in Iran, Venezuela, Russia, North Korea (one each) · 16 ships · each year on the blacklist (1–7) |
+
+Monthly tip (on the 1st, only when a check fires, most useful first, never the same one two months in a row):
+empty voyages ≥ 30 % of the last 90 days (at least 3 voyages) → chain contracts; a ship that lost money over the
+last 6 months (monthly snapshots of its results, trade cargo on board counted at cost, `snaps`) → Office › Results ›
+By ship; a ship under 60 % condition → repair; then one per path: Max, cash over 20 % of net worth with no debt;
+Zafir, net cash short of the cheapest buyout within reach (level 5, buyout allowed this year); Grace, oil loaded in
+the last month; Leo, a rival within 10 % of one of your (numbered) records; Viktor, one more parcel opens dark jobs in
+a port.
 
 ## Balance targets (CLAUDE.md)
 
