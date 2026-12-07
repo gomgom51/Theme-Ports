@@ -3,7 +3,7 @@
 // détention, marée noire, et les événements mondiaux de scenes-world.js).
 // Un son facultatif par scène : sons/scene-<nom>.mp3.
 import { h } from './dom.js';
-import { W, H, hash, clamp01, ease, rgb, R, bands, sea, stars, vignette, cone, person, crate, skiff, wake, patrolBoat, heli, seal, padlock, quay, gulls, DAY, NIGHT, STORM, line, rain, board, cloud, disc, smoke, flame } from './pixel.js';
+import { W, H, hash, clamp01, ease, rgb, R, bands, sea, stars, vignette, cone, person, crate, skiff, wake, patrolBoat, heli, seal, padlock, quay, gulls, DAY, NIGHT, STORM, line, rain, board, cloud, disc, smoke, flame, arrow } from './pixel.js';
 import { WORLD_SCENES } from './scenes-world.js';
 import { HONOUR_SCENES } from './scenes-honours.js';
 import { OFFICE_SCENES } from './scenes-office.js';
@@ -418,6 +418,311 @@ function sanctionGavel(g, t, o) {
   g.restore();
   if (hit) g.translate(0, -1);
 }
+// ---------- Campagnes contre un concurrent : le coup porté, vu par qui l'a payé ----------
+// Un film par genre de coup. o.color = couleur de la cible ; o.ship = son vrai navire.
+// Le navire saboté, la nuit : un homme-grenouille de la Mafia pose une charge à la poupe, l'explosion, la fumée,
+// et la rose noire qui flotte (la carte de visite de la Mafia).
+const CAMP_CLOSE = [1.7, 3.5];
+// Gros plan (× 3) à la ligne de flottaison : la tête de l'homme-grenouille sort de l'eau, sa main colle la charge.
+function sabotageClose(g, t, o) {
+  R(g, 0, 0, W, 64, '#26313b'); for (let x = 10; x < W; x += 34) R(g, x, 0, 1, 64, '#1f2830');
+  for (let x = 4; x < W; x += 12) R(g, x, 8, 2, 2, '#3a4652');
+  R(g, 0, 50, W, 5, o.color || '#2e86c1'); R(g, 0, 55, W, 13, '#6a2420');
+  g.drawImage(bands('close-sea', ['#16294a', '#132542', '#10203a', '#0d1b31'], 44), 0, 68);
+  for (let i = 0; i < 9; i++) R(g, (i * 29 + t * 14) % (W + 20) - 10, 72 + (i % 4) * 9, 8, 1, '#4b6b93');
+  const k = t - CAMP_CLOSE[0], up = ease(clamp01(k / 0.35)) * (1 - ease(clamp01((k - 1.3) / 0.35)));
+  const hx = 54, hy = Math.round(96 - up * 30);
+  // La charge, collée sur la coque, et sa lampe rouge.
+  const placed = k > 0.85;
+  const cx = placed ? 92 : 70 + clamp01((k - 0.45) / 0.4) * 22, cy = placed ? 50 : 70 - clamp01((k - 0.45) / 0.4) * 20;
+  if (k > 0.45) { R(g, cx, cy, 20, 13, '#1c1f24'); R(g, cx + 2, cy + 2, 16, 2, '#2c3038'); R(g, cx + 3, cy + 6, 14, 5, '#33373f');
+    if (placed && (t % 0.5) < 0.25) { R(g, cx + 8, cy - 3, 4, 3, '#ff3b2f'); disc(g, cx + 10, cy - 2, 6, 'rgba(255,59,47,0.25)'); } }
+  if (k > 0.3 && k < 1.0) { line(g, hx + 14, hy + 10, cx + 2, cy + 8, '#0e0f12'); line(g, hx + 14, hy + 11, cx + 2, cy + 9, '#0e0f12'); R(g, cx - 2, cy + 6, 5, 5, '#0e0f12'); } // le bras gainé de noir
+  // La tête : cagoule noire, masque, embout.
+  disc(g, hx + 8, hy + 6, 9, '#0e0f12'); R(g, hx, hy + 6, 17, 12, '#0e0f12');
+  R(g, hx + 2, hy + 3, 13, 6, '#5fd0e8'); R(g, hx + 3, hy + 4, 3, 2, '#e8fbff'); R(g, hx + 2, hy + 3, 13, 1, '#2a2d33'); R(g, hx + 2, hy + 8, 13, 1, '#2a2d33');
+  R(g, hx + 6, hy + 11, 5, 3, '#3a3d44');
+  R(g, 0, 68, W, 2, '#4b6b93'); // la surface coupe la tête
+  for (let i = 0; i < 6; i++) { const b = (t * 1.4 + i / 6) % 1; R(g, hx + 4 + (hash(i, 9) % 12), 104 - b * 34, 2, 2, '#9fc3e6'); }
+}
+function campSabotage(g, t, o) {
+  if (t >= CAMP_CLOSE[0] && t < CAMP_CLOSE[1]) { sabotageClose(g, t, o); return; }
+  g.drawImage(bands('sky-night', ['#070c1a', '#0d1630', '#142142', '#1b2c52'], 50), 0, 0);
+  stars(g, t);
+  for (let i = 0; i < 7; i++) R(g, 150 + i * 8, 40 - (i % 3) * 4, 7, 10 + (i % 3) * 4, ['#2a2f45', '#253142', '#33293a'][i % 3]);
+  sea(g, t, NIGHT, 50, 50, 84);
+  const sh = sceneShip(o), wy = 81, bx = bowAt(sh, 100, 146), stern = Math.round(bx - sh.len);
+  const boom = t >= 3.9, jolt = boom && t < 4.3 ? (Math.floor(t * 30) % 2 ? 1 : -1) : 0, sink = t >= 4.3 ? 1 : 0;
+  g.save(); g.translate(0, jolt + sink); sh.draw(g, bx, wy);
+  companyFlag(g, stern + 2, wy + Math.round(sh.deck(0.02)) - 14, o.color, t, 1, 14); // son pavillon : c'est son navire, pas le vôtre
+  g.restore();
+  quay(g, 84);
+  R(g, 176, 52, 1, 32, '#3c434c'); R(g, 173, 50, 7, 3, '#ffe9a6'); cone(g, 176, 52, 156, 84, 196, 84, '#ffe9a6', 0.14);
+  // L'homme-grenouille : ses bulles arrivent par la gauche, sa tête sort contre la poupe, il pose la charge, repart.
+  const hx = stern + 3;
+  if (t > 0.2 && t < 1.8) { const x = -6 + (hx + 6) * ((t - 0.2) / 1.6); for (let i = 0; i < 5; i++) R(g, x - i * 4 + (hash(i, Math.floor(t * 6)) % 2), 82 - (i % 2), 1, 1, '#9fc3e6'); }
+  if (t >= 3.5 && t < 3.9) { const x = hx - (hx + 8) * ((t - 3.5) / 0.4); for (let i = 0; i < 4; i++) R(g, x + i * 4, 82 - (i % 2), 1, 1, '#9fc3e6'); }
+  if (t >= 2.2 && !boom) { // la charge, contre la coque, et sa lampe rouge qui clignote de plus en plus vite
+    R(g, hx + 2, 78, 4, 3, '#1c1f24'); const per = t > 3.5 ? 0.12 : 0.5;
+    if ((t % per) < per / 2) { R(g, hx + 3, 77, 2, 1, '#ff3b2f'); disc(g, hx + 4, 77, 2.5, 'rgba(255,59,47,0.25)'); }
+  }
+  if (boom) {
+    const b = t - 3.9;
+    for (let i = 0; i < 34; i++) { // la gerbe d'eau
+      const k = b * (1.1 + (hash(i, 3) % 40) / 60), ang = (hash(i, 4) % 100) / 100 - 0.5;
+      if (k > 1.4) continue;
+      R(g, hx + 4 + ang * 30 * k, 80 - (34 + hash(i, 5) % 14) * k + 30 * k * k, 1 + (i % 2), 2, i % 3 ? '#dcecf8' : '#8fb6d8');
+    }
+    smoke(g, hx + 6, wy + Math.round(sh.deck(0.08)) - 2, b, { n: 16, color: '#1a1a1c', alpha: 0.85, rise: 7, drift: -2, size: 4, life: 2.6 });
+    if (b > 0.3) flame(g, hx + 8, wy + Math.round(sh.deck(0.08)) + 1, t, 3);
+    if (b < 0.18) { g.globalAlpha = 0.9 * (1 - b / 0.18); R(g, 0, 0, W, H, '#fff4d8'); g.globalAlpha = 1; }
+    if (b > 0.9) { // la rose noire, qui dérive
+      const rx = Math.round(hx - 8 - (b - 0.9) * 3 + Math.sin(t * 1.4)), ry = 82 + Math.round(Math.sin(t * 2.2) * 0.6);
+      R(g, rx + 3, ry + 1, 5, 1, '#3f6b3a'); R(g, rx, ry - 1, 3, 3, '#4a0c14'); R(g, rx + 1, ry - 1, 1, 1, '#8e1b2a'); R(g, rx - 1, ry, 1, 1, '#4a0c14');
+    }
+  }
+}
+// Votre agent (imperméable mastic, chapeau mou, lunettes noires) : le même homme dans chaque coup que vous payez.
+function agent(g, x, y, step = 0) {
+  person(g, x, y, '#b08a5a', { hat: '#5a4632', legs: '#8a6a44', step }); R(g, x + 1, y + 1, 1, 1, '#111'); R(g, x, y + 5, 3, 1, '#8a6a44');
+}
+// Une enveloppe bien garnie (5 × 3), rabat et tranche de billets.
+function envelope(g, x, y) { R(g, x, y, 5, 3, '#efe6cc'); R(g, x, y, 5, 1, '#d8ccaa'); R(g, x + 1, y + 2, 3, 1, '#c9bf9a'); }
+// Le navire de la cible, en mer, à ses couleurs, pavillon à la poupe ; renvoie de quoi s'y accrocher.
+function rivalAtSea(g, t, o, bx, wy, { wakeOn = true, smokeCol = null } = {}) {
+  const sh = sceneShip(o), stern = Math.round(bx - sh.len);
+  if (wakeOn) wake(g, stern, wy + 1, 1, t, 12);
+  sh.draw(g, bx, wy);
+  companyFlag(g, stern + 2, wy + Math.round(sh.deck(0.02)) - 14, o.color, t, 1, 14);
+  if (smokeCol && sh.funnel) { const [fx, fy] = sh.at(bx, wy, sh.funnel[0], sh.funnel[1]); smoke(g, fx, fy, t, { n: 10, color: smokeCol, alpha: 0.8, rise: 6, drift: -3, size: 3 }); }
+  return { sh, stern };
+}
+const CAMP_PAY = 2.4; // passage du gros plan (le marché conclu) au plan large (le coup)
+// Pirates payés. Gros plan (× 2), au crépuscule, dans une crique : votre agent tend l'enveloppe au chef pirate sur son
+// boutre ; il lève le poing. Plan large : deux vedettes foncent sur le navire de la cible, grappins, fusée rouge.
+function campPirates(g, t, o) {
+  if (t < CAMP_PAY) {
+    g.drawImage(bands('sky-creek', ['#3a2a4a', '#6a3a52', '#a8504a', '#d8834f'], 70), 0, 0);
+    g.save(); g.scale(2, 2);
+    R(g, 0, 34, 100, 22, '#2e2c44'); for (let i = 0; i < 8; i++) R(g, (i * 17 + t * 6) % 110 - 5, 38 + (i % 3) * 5, 6, 1, '#8a6a7a');
+    R(g, 0, 31, 44, 3, '#5a4030'); for (let x = 2; x < 44; x += 6) R(g, x, 34, 1, 8, '#3e2c20'); // la jetée
+    // Le boutre : coque de planches, poupe relevée, mât et voile latine.
+    R(g, 52, 30, 46, 6, '#6a4428'); R(g, 54, 36, 42, 2, '#4a2e1a'); R(g, 90, 26, 8, 4, '#6a4428'); R(g, 52, 30, 46, 1, '#8a5a34');
+    R(g, 80, 6, 1, 24, '#3e2c20'); g.fillStyle = '#e8dcc0'; g.beginPath(); g.moveTo(81, 7); g.lineTo(97, 24); g.lineTo(81, 24); g.closePath(); g.fill();
+    // Le chef pirate : foulard rouge, visage masqué ; votre agent sur la jetée.
+    const fist = t > 1.6 ? 1 : 0;
+    person(g, 64, 23, '#4a4038', { hat: '#c0392b', legs: '#2a2420' }); R(g, 64, 24, 3, 1, '#c0392b'); R(g, 64, 25, 3, 1, '#2a2420');
+    if (fist) { R(g, 67, 19, 1, 4, '#4a4038'); R(g, 67, 18, 1, 1, '#e8b98f'); }
+    agent(g, 38, 24);
+    const k = clamp01((t - 0.5) / 0.8);
+    if (t < 1.5) envelope(g, 41 + k * 20, 26 - Math.sin(k * PI) * 3); else if (t < 1.7) envelope(g, 61, 26);
+    g.restore();
+    return;
+  }
+  const s = t - CAMP_PAY;
+  g.drawImage(bands('sky-creek', ['#3a2a4a', '#6a3a52', '#a8504a', '#d8834f'], 50), 0, 0);
+  sea(g, t, { cols: ['#3a3552', '#2f2c47', '#26243c', '#1d1c31'], crest: '#8a7aa3' }, 50);
+  const wy = 80, { sh, stern } = rivalAtSea(g, t, o, bowAt(sceneShip(o), 150, 198), wy);
+  for (let b = 0; b < 2; b++) { // les vedettes, coque grise, gerbe à l'étrave, trois hommes
+    const arrive = clamp01((s - b * 0.25) / 1.6), x = -24 + (stern + 4 + b * 14 + 24) * ease(arrive), y = 88 + b * 6;
+    R(g, x, y, 15, 2, '#2c2c34'); R(g, x + 1, y + 2, 13, 1, '#1c1c22'); R(g, x + 15, y, 2, 1, '#2c2c34');
+    if (arrive < 1) { R(g, x + 16, y - 1, 2, 2, '#e8f0f8'); for (let i = 0; i < 8; i++) R(g, x - 2 - i * 3, y + 1 + (i % 2), 2, 1, 'rgba(240,245,250,0.7)'); }
+    for (let i = 0; i < 3; i++) if (!(arrive >= 1 && s > 2.2 + b * 0.3 + i * 0.25)) person(g, x + 3 + i * 4, y - 7, '#3a3a3a', { hat: i === 1 ? '#c0392b' : null });
+    if (arrive >= 1) { // le grappin, et les hommes qui grimpent
+      const gx = x + 8, top = wy + Math.round(sh.rim(clamp01((gx - stern) / sh.len)));
+      line(g, gx, y - 1, gx + 2, top, '#8a8f96');
+      for (let i = 0; i < 3; i++) { const c = clamp01((s - 2.2 - b * 0.3 - i * 0.25) / 0.6); if (c > 0 && c < 1) person(g, gx - 1 + c * 2, y - 7 - c * (y - top), '#3a3a3a'); }
+    }
+  }
+  if (s > 3.2) { // la fusée rouge, et deux caisses passées par-dessus bord
+    const f = s - 3.2, fx = stern + sh.len * 0.4, fy = wy - 14 - Math.min(1, f / 0.8) * 40 + Math.max(0, f - 0.8) * 6;
+    disc(g, fx + f * 6, fy, 2, '#ff4a3a'); disc(g, fx + f * 6, fy, 6, 'rgba(255,74,58,0.25)');
+    for (let i = 0; i < 6; i++) R(g, fx + (f - i * 0.08) * 6, fy + i * 3, 1, 2, 'rgba(255,170,120,' + (0.6 - i * 0.1).toFixed(2) + ')');
+    for (let i = 0; i < 2; i++) { const c = clamp01((f - 0.6 - i * 0.5) / 0.7); if (c > 0 && c < 1) crate(g, stern + 14 + i * 10 - c * 6, wy - 6 + c * c * 14); }
+  }
+}
+// Fonctionnaires achetés. Gros plan (× 2) dans un bureau de port sous un ventilateur : votre agent glisse l'enveloppe,
+// le fonctionnaire la couvre de sa main, décroche son téléphone. Plan large : la barrière tombe devant le navire de la
+// cible, les camions s'arrêtent, son capitaine gesticule.
+function campOfficials(g, t, o) {
+  if (t < CAMP_PAY) {
+    g.save(); g.scale(2, 2);
+    R(g, 0, 0, 100, 56, '#c9c2a8'); R(g, 0, 0, 100, 2, '#b0a88c'); R(g, 0, 30, 100, 1, '#a89e80');
+    R(g, 62, 6, 26, 16, '#8fb3c4'); for (let y = 7; y < 22; y += 2) R(g, 62, y, 26, 1, '#d8d0b4'); // la fenêtre et son store
+    R(g, 14, 6, 10, 12, '#6a5a44'); R(g, 15, 7, 8, 10, '#d8c8a0'); R(g, 18, 9, 2, 3, '#7a6a54'); R(g, 17, 12, 4, 4, '#5a6a3a'); // un portrait officiel
+    const fan = Math.floor(t * 12) % 2; R(g, 49, 0, 1, 4, '#5a5040'); R(g, fan ? 41 : 44, 4, fan ? 17 : 11, 1, '#5a5040'); // le ventilateur
+    // Le fonctionnaire : uniforme olive, casquette à visière, bande rouge.
+    const phone = t > 1.7, cx = 48;
+    R(g, cx - 5, 22, 12, 12, '#5a6a3a'); R(g, cx - 1, 22, 4, 2, '#e8e2c8'); R(g, cx - 3, 12, 8, 9, '#c9946a'); R(g, cx - 4, 10, 10, 3, '#3a4426'); R(g, cx - 4, 12, 10, 1, '#c0392b'); R(g, cx - 5, 13, 4, 1, '#2a3018');
+    R(g, cx - 2, 15, 2, 1, '#2a2a2a'); R(g, cx + 2, 15, 2, 1, '#2a2a2a'); R(g, cx - 1, 18, 4, 1, phone && Math.floor(t * 6) % 2 ? '#5a1010' : '#7a3a2a'); R(g, cx - 2, 17, 6, 1, '#3a2a1a');
+    R(g, 0, 34, 100, 22, '#6a5a44'); R(g, 0, 34, 100, 2, '#8a7458'); for (let x = 6; x < 100; x += 24) R(g, x, 40, 18, 12, '#5e4f3a'); // le bureau
+    R(g, 70, 30, 10, 4, '#2a2a2a'); // le téléphone
+    if (phone) { R(g, cx + 6, 14, 3, 7, '#2a2a2a'); R(g, cx + 6, 22, 3, 4, '#5a6a3a'); } else { R(g, 71, 29, 8, 2, '#3a3a3a'); }
+    // L'enveloppe glisse depuis la gauche (la manche mastic de votre agent), sa main la couvre et l'empoche.
+    const k = clamp01((t - 0.3) / 0.8);
+    if (t < 1.1) { R(g, -4 + k * 26, 31, 14, 3, '#b08a5a'); R(g, 10 + k * 26, 31, 3, 3, '#e8b98f'); envelope(g, 13 + k * 26, 31); }
+    else if (t < 1.5) { envelope(g, 39, 31); R(g, 38, 30, 6, 3, '#c9946a'); }
+    g.restore();
+    return;
+  }
+  const s = t - CAMP_PAY;
+  g.drawImage(bands('sky-hot', ['#9ec8de', '#b4d4e4', '#cde2ec', '#e2eef2'], 50), 0, 0);
+  sea(g, t, DAY, 50, 50, 84);
+  const sh = sceneShip(o), wy = 81, bx = bowAt(sh, 74, 118), stern = Math.round(bx - sh.len);
+  sh.draw(g, bx, wy);
+  companyFlag(g, stern + 2, wy + Math.round(sh.deck(0.02)) - 14, o.color, t, 1, 14);
+  quay(g, 84);
+  const gx = Math.round(bx + sh.x(0.7)), gy = Math.round(wy + sh.rim(0.7));
+  gangway(g, gx, gy, 84);
+  // La barrière rouge et blanche, qui tombe entre le navire et la route.
+  const down = ease(clamp01((s - 0.4) / 0.5)), px = 142, py = 82;
+  R(g, px - 1, py - 2, 4, 12, '#5a5f66');
+  g.save(); g.translate(px + 1, py); g.rotate(-(1 - down) * 1.3);
+  for (let i = 0; i < 9; i++) R(g, -36 + i * 4, -1, 4, 2, i % 2 ? '#f4f4f4' : '#d0312d');
+  g.restore();
+  person(g, px + 4, 82, '#5a6a3a', { hat: '#3a4426' });
+  // Les camions arrivent, s'arrêtent à la barrière et klaxonnent.
+  for (let i = 0; i < 2; i++) {
+    const x = Math.max(px + 10 + i * 26, 210 - s * 50 + i * 26), honk = x <= px + 10 + i * 26 + 0.5 && Math.floor(t * 3 + i) % 2;
+    R(g, x, 80, 20, 8, i ? '#c9a24a' : '#7a8a96'); R(g, x - 6, 83, 7, 5, '#3a4a5a'); R(g, x - 5, 84, 3, 2, '#9fc3d6');
+    disc(g, x - 2, 89, 2, '#22262c'); disc(g, x + 15, 89, 2, '#22262c');
+    if (honk) { line(g, x - 9, 81, x - 12, 79, '#2a2f38'); line(g, x - 9, 84, x - 13, 84, '#2a2f38'); }
+  }
+  // Son capitaine descend la passerelle et gesticule devant le fonctionnaire.
+  if (s > 1.4) {
+    const c = clamp01((s - 1.4) / 1.2), cx0 = gx + (84 - gy), cx = cx0 + c * (px - 6 - cx0), arms = Math.floor(t * 6) % 2;
+    person(g, cx, 82, '#f4f4f4', { hat: o.color || '#2e86c1', step: c < 1 ? Math.floor(t * 5) % 2 : 0 });
+    if (c >= 1) { R(g, cx - 1, arms ? 82 : 84, 1, 2, '#e8b98f'); R(g, cx + 3, arms ? 84 : 82, 1, 2, '#e8b98f'); }
+  }
+}
+// Sabotage en mer. Gros plan (× 2), la nuit, sur le pont : une main gantée verse un sac de sable dans la nourrice de
+// gazole. Plan large : le navire de la cible tousse une fumée noire, son sillage s'éteint, il dérive feux de détresse.
+function campSabotageSea(g, t, o) {
+  if (t < CAMP_PAY) {
+    g.save(); g.scale(2, 2);
+    R(g, 0, 0, 100, 56, '#2a3440'); for (let x = 0; x < 100; x += 14) R(g, x, 0, 1, 56, '#232c36'); for (let y = 6; y < 56; y += 10) R(g, 0, y, 100, 1, '#323e4c');
+    disc(g, 50, 36, 9, '#3e4a58'); disc(g, 50, 36, 7, '#56636f'); disc(g, 50, 36, 4, '#121418'); // le bouchon de la nourrice, ouvert
+    R(g, 62, 30, 3, 4, '#c9a24a'); R(g, 63, 29, 1, 1, '#c9a24a'); // la goutte : du gazole
+    const pour = clamp01((t - 0.4) / 0.3) * (1 - clamp01((t - 1.9) / 0.3));
+    g.save(); g.translate(40, 14); g.rotate(0.6 * pour);
+    R(g, -10, -6, 16, 12, '#c8b98a'); R(g, -10, -6, 16, 2, '#a89868'); R(g, 6, -2, 3, 4, '#c8b98a'); // le sac
+    R(g, -14, 0, 4, 4, '#1c1f24'); R(g, -4, 6, 4, 3, '#1c1f24'); // les gants noirs
+    g.restore();
+    if (pour > 0.5) for (let i = 0; i < 14; i++) { const k = (t * 3 + i / 14) % 1; R(g, 49 + (hash(i, 2) % 3), 22 + k * 14, 1, 1, '#d8c89a'); }
+    R(g, 0, 0, 100, 56, 'rgba(120,150,200,0.06)'); // la lune
+    g.restore();
+    return;
+  }
+  const s = t - CAMP_PAY;
+  g.drawImage(bands('sky-night', ['#070c1a', '#0d1630', '#142142', '#1b2c52'], 50), 0, 0);
+  stars(g, t); disc(g, 30, 16, 6, '#f6efc8'); disc(g, 33, 14, 5, '#16233f');
+  sea(g, t, NIGHT, 50);
+  const stall = s > 1.6, wy = 80 + (stall ? Math.round(Math.sin(t * 1.2)) : 0);
+  const { sh, stern } = rivalAtSea(g, t, o, bowAt(sceneShip(o), 110 + Math.min(s, 1.6) * 6, 190), wy, { wakeOn: !stall, smokeCol: s > 0.6 ? '#141416' : '#5a5a5e' });
+  if (s > 0.6 && s < 1.8 && sh.funnel) { const [fx, fy] = sh.at(bowAt(sceneShip(o), 110 + Math.min(s, 1.6) * 6, 190), wy, sh.funnel[0], sh.funnel[1]); if (Math.floor(t * 4) % 2) disc(g, fx, fy - 4, 3, '#0e0e10'); } // il tousse
+  if (stall && Math.floor(t * 2) % 2) { const mx = stern + Math.round(sh.len * 0.2); disc(g, mx, wy - 26, 3, 'rgba(255,60,50,0.35)'); R(g, mx, wy - 26, 1, 1, '#ff3c32'); } // feu de détresse
+}
+// La guerre des prix, au grand jour, en gros plan (× 2) devant la coque de la cible : votre agent en imperméable glisse
+// un mot aux chargeurs qui font la queue au guichet ; le prix affiché perd ses pièces une à une, le guichetier transpire.
+function campPrice(g, t, o) {
+  const c = o.color || '#2e86c1';
+  g.drawImage(bands('sky-camp', ['#78b3d6', '#8fc1de', '#a8d0e6', '#c4e1ef'], 50), 0, 0);
+  g.save(); g.scale(2, 2);
+  // La coque de son navire, de près : plaques, son liston, la carène.
+  R(g, 0, 8, 100, 30, '#2f3a44'); R(g, 0, 8, 100, 1, '#4a5866'); for (let x = 6; x < 100; x += 17) R(g, x, 9, 1, 29, '#28323b');
+  R(g, 0, 28, 100, 2, c); R(g, 0, 30, 100, 6, '#6a2420');
+  R(g, 0, 38, 100, 18, '#5b6068'); R(g, 0, 38, 100, 1, '#8a9099'); for (let x = 0; x < 100; x += 12) R(g, x, 39, 1, 17, '#50555c');
+  // Le guichet : auvent rayé à ses couleurs, comptoir, panneau des prix (des pièces, pas de chiffres).
+  R(g, 66, 22, 28, 3, c); R(g, 66, 25, 28, 1, '#00000040'); companyFlag(g, 93, 22, c, t, 1, 10); // auvent uni et pavillon à ses couleurs
+  R(g, 67, 25, 1, 13, '#6b4a2c'); R(g, 93, 25, 1, 13, '#6b4a2c'); R(g, 68, 32, 25, 6, '#8a5a2b'); R(g, 68, 32, 25, 1, '#a8733c');
+  R(g, 79, 13, 1, 9, '#6b4a2c'); R(g, 68, 6, 24, 8, '#f4f1e6'); R(g, 68, 6, 24, 1, c);
+  const drops = [3.0, 3.4, 3.8], gone = drops.filter((d) => t >= d).length;
+  for (let i = 0; i < 5 - gone; i++) { disc(g, 72 + i * 4, 10, 1.5, '#e3b33b'); R(g, 72 + i * 4, 9, 1, 1, '#fff2b8'); }
+  drops.forEach((d, j) => {
+    if (t < d) return;
+    const k = t - d, x0 = 72 + (4 - j) * 4;
+    const y = k < 0.3 ? 10 + 32 * (k / 0.3) ** 2 : 42 - Math.abs(Math.sin((k - 0.3) * 9)) * 3 * Math.max(0, 1 - (k - 0.3));
+    const x = x0 + Math.max(0, k - 0.3) * 24;
+    if (x < 102) disc(g, x, y, 1.5, '#e3b33b');
+  });
+  // Le guichetier, à ses couleurs, et sa sueur.
+  person(g, 80, 25, c, { hat: null });
+  if (t > 2.6 && t < 4.6) for (let i = 0; i < 2; i++) { const k = (t * 1.8 + i * 0.5) % 1; R(g, 79 + i * 3, 24 + k * 3, 1, 1, '#9fd0f0'); }
+  // Les chargeurs, caisse à la main : ils hésitent (un pas en arrière), puis paient le nouveau prix.
+  const pay = clamp01((t - 4.4) / 1.0);
+  for (let i = 0; i < 3; i++) {
+    const back = t > 2.2 && t < 4.4 ? -2 : 0, x = 44 + i * 7 + back + (i === 2 ? pay * 8 : 0);
+    person(g, x, 31, ['#7a5a3a', '#4a6a5a', '#6a4a6a'][i], { hat: ['#c9a24a', null, '#3a3a3a'][i] });
+    const bx = i === 2 && pay >= 1 ? 74 : x + 3, by = i === 2 && pay >= 1 ? 29 : 34; // sa caisse de marchandises
+    R(g, bx, by, 3, 3, '#c89a5a'); R(g, bx, by + 1, 3, 1, '#9a7038');
+    if (t > 2.2 && t < 3.0 && i === 1) { R(g, x + 1, 25, 1, 3, '#ffffff'); R(g, x + 1, 29, 1, 1, '#ffffff'); }
+  }
+  // Votre agent : imperméable mastic, chapeau mou, lunettes noires ; il arrive par la gauche, glisse un mot, soulève son chapeau, repart.
+  const ax = t < 1.6 ? -6 + 40 * ease(t / 1.6) : t < 4.8 ? 34 : 34 - (t - 4.8) * 28, astep = (t < 1.6 || t > 4.8) ? Math.floor(t * 5) % 2 : 0;
+  if (ax > -6) {
+    agent(g, ax, 31, astep);
+    if (t > 4.5 && t < 4.9) R(g, ax, 30, 3, 1, '#5a4632');
+  }
+  if (t > 1.8 && t < 2.9) { // la bulle : une pièce et une flèche vers le bas, à l'encre (ni rouge ni vert)
+    R(g, 28, 14, 16, 10, '#f4f1e6'); R(g, 27, 15, 18, 8, '#f4f1e6'); R(g, 34, 24, 2, 2, '#f4f1e6');
+    disc(g, 32, 19, 3, '#e3b33b'); R(g, 31, 18, 1, 1, '#fff2b8'); arrow(g, 37, 15, -1, '#2a2f38');
+  }
+  g.restore();
+}
+// La campagne de presse, la nuit : des colleurs d'affiches recouvrent la réclame de la cible d'une affiche infamante
+// (son navire rouillé, des rats, des mouches, l'étoile fêlée) ; au matin, les passants s'arrêtent.
+function poster(g, x, y, c, bad, hgt = 30) {
+  g.save(); g.beginPath(); g.rect(x, y, 52, hgt); g.clip();
+  R(g, x, y, 52, 30, bad ? '#7d8a6a' : '#9fd0ea');
+  if (!bad) { disc(g, x + 8, y + 7, 4, '#ffe08a'); R(g, x, y + 20, 52, 10, '#3f8fb0'); }
+  else R(g, x, y + 20, 52, 10, '#4a5a48');
+  R(g, x + 12, y + 16, 26, 4, bad ? '#7a4a2a' : c); R(g, x + 14, y + 20, 22, 1, '#1d1d1d'); R(g, x + 16, y + 11, 6, 5, bad ? '#9a8a6a' : '#f4f4f4'); R(g, x + 18, y + 7, 2, 4, bad ? '#7a4a2a' : c);
+  if (bad) { // la caricature : coque rouillée, deux rats sur le pont, des mouches
+    for (const rx of [x + 6, x + 23]) R(g, rx, y + 17, 1, 3, '#a8622e');
+    for (const [rx, ry] of [[x + 25, y + 14], [x + 31, y + 14]]) { R(g, rx, ry, 4, 2, '#4a4038'); R(g, rx + 4, ry, 1, 1, '#4a4038'); R(g, rx - 2, ry + 1, 2, 1, '#c8a0a0'); R(g, rx + 3, ry, 1, 1, '#e04040'); }
+    for (let i = 0; i < 3; i++) R(g, x + 20 + i * 5 + (i % 2), y + 6 + (i % 2) * 2, 1, 1, '#1d1d1d');
+  }
+  const sx = x + 43, sy = y + 4, sc = bad ? '#8a8a82' : '#f2cf4a'; // l'étoile (fêlée sur l'affiche infamante)
+  R(g, sx, sy, 1, 2, sc); R(g, sx - 3, sy + 2, 7, 1, sc); R(g, sx - 2, sy + 3, 5, 2, sc); R(g, sx - 2, sy + 5, 1, 1, sc); R(g, sx + 2, sy + 5, 1, 1, sc);
+  if (bad) { R(g, sx, sy + 2, 1, 1, '#4a4a46'); R(g, sx + 1, sy + 3, 1, 1, '#4a4a46'); R(g, sx, sy + 4, 1, 1, '#4a4a46');
+  }
+  g.restore();
+}
+function campPress(g, t, o) {
+  const dawn = clamp01((t - 4.4) / 0.8);
+  g.drawImage(bands('sky-night', ['#070c1a', '#0d1630', '#142142', '#1b2c52'], 50), 0, 0);
+  if (dawn > 0) { g.globalAlpha = dawn; g.drawImage(bands('sky-dawn', ['#5b6c8f', '#8a8fa8', '#c9a4a0', '#e8c4a0'], 50), 0, 0); g.globalAlpha = 1; }
+  if (dawn < 1) stars(g, t);
+  sea(g, t, dawn > 0.5 ? DAY : NIGHT, 50, 50, 84);
+  const sh = sceneShip(o), wy = 81, bx = bowAt(sh, 62, 100);
+  sh.draw(g, bx, wy);
+  companyFlag(g, Math.round(bx - sh.len) + 2, wy + Math.round(sh.deck(0.02)) - 14, o.color, t, 1, 14);
+  quay(g, 84);
+  // Le panneau d'affichage, au premier plan, éclairé par un réverbère.
+  R(g, 132, 70, 2, 24, '#3a3226'); R(g, 174, 70, 2, 24, '#3a3226'); R(g, 126, 38, 56, 34, '#3a3226');
+  if (dawn < 1) cone(g, 192, 34, 120, 94, 196, 94, '#ffe9a6', 0.12 * (1 - dawn));
+  R(g, 192, 34, 1, 60, '#3c434c'); R(g, 189, 32, 7, 3, dawn < 1 ? '#ffe9a6' : '#9aa0a6');
+  poster(g, 128, 40, o.color || '#2e86c1', false);
+  const paste = clamp01((t - 1.4) / 1.8);
+  if (paste > 0) { poster(g, 128, 40, o.color, true, Math.round(paste * 30)); if (paste < 1) R(g, 128, 40 + Math.round(paste * 30), 52, 1, '#e8e4d8'); }
+  // Les colleurs : l'un sur l'échelle, la brosse qui va et vient ; l'autre, le seau. Ils filent avant l'aube.
+  const run = clamp01((t - 3.5) / 1.0);
+  if (run < 1) {
+    const dx = run * 80;
+    line(g, 150 + dx, 92, 144 + dx, 62, '#8a6a3a'); line(g, 155 + dx, 92, 149 + dx, 62, '#8a6a3a');
+    for (let y = 66; y < 92; y += 4) R(g, 147 + dx + (92 - y) * -0.2, y, 6, 1, '#8a6a3a');
+    const bob = Math.floor(t * 6) % 2;
+    person(g, 146 + dx, 60, '#3a4a5a', { hat: '#2a2a2a' }); line(g, 149 + dx, 62, 152 + dx + bob * 3, 56 + Math.round(paste * 10), '#c8b98a');
+    person(g, 160 + dx, 85, '#4a3a3a', { hat: '#2a2a2a', step: run > 0 ? Math.floor(t * 6) % 2 : 0 }); R(g, 164 + dx, 89, 3, 3, '#9aa0a6');
+  }
+  // Au matin, deux passants s'arrêtent, l'un montre l'affiche du doigt.
+  if (t > 4.8) {
+    const k = ease(clamp01((t - 4.8) / 1.4));
+    const x1 = -6 + k * 140, x2 = -14 + k * 140, st = k < 1 ? Math.floor(t * 5) % 2 : 0;
+    person(g, x1, 85, '#c0603a', { hat: null, step: st }); person(g, x2, 85, '#3a6a8a', { hat: '#e8e2d0', step: st });
+    if (k >= 1) { line(g, x1 + 3, 87, x1 + 6, 84, '#e8b98f'); if (Math.floor(t * 2) % 2) { R(g, x2 + 1, 78, 1, 3, '#d0312d'); R(g, x2 + 1, 82, 1, 1, '#d0312d'); } }
+  }
+}
 // Bulle de pensée du capitaine (24 × 18, pointe vers sa tête en bas à gauche) : un petit colis et un « ? » ; p : apparition.
 function parcelBubble(g, x, y, p) {
   if (p < 1) { R(g, x + 6, y + 14, 3, 3, '#f4f1e6'); return; }
@@ -820,6 +1125,17 @@ export const SCENES = {
   // bannières à la balance d'or (l'icône de l'embargo sur la carte). Le dossier du navire sur le pupitre, le marteau tombe
   // trois fois et chaque coup fait s'envoler un tiers des pièces d'or ; la mise suit l'amende (o.fine).
   // Ni boiseries ni billets verts : ce sont le banquier, la victoire du plus riche et l'argent sale des gangs.
+  // Campagne contre un concurrent : le coup porté, vu par qui l'a payé (choix du propriétaire, 2026-12-07 : « ceux qui
+  // paient pour voir tomber un autre joueur doivent le voir »). Variante = genre du coup (sim/plots.js, note.hit.kind) :
+  // sabotage (à quai), sabotageSea, pirates, officials (front des navires, la Mafia), price (ses clients), press (son
+  // image). Toujours le vrai navire de la cible, à ses couleurs et sous son pavillon, pour qu'il ne passe pas pour le vôtre.
+  campaign: {
+    title: 'Votre campagne frappe', mood: 'info', loop: [5.6, 7.6],
+    draw(g, t, o) {
+      const f = { price: campPrice, press: campPress, pirates: campPirates, officials: campOfficials, sabotageSea: campSabotageSea }[o.variant] || campSabotage;
+      f(g, t, o);
+    },
+  },
   sanction: {
     title: 'Amende pour violation des sanctions', mood: 'bad', loop: [3.2, 5.2],
     draw(g, t, o) {
@@ -1786,5 +2102,7 @@ export const worldScenesOn = () => readFlag(KEYS.worldScenes, true);
 export const setWorldScenesOn = (on) => writeFlag(KEYS.worldScenes, on);
 // Préférence : la scène « une rivale veut racheter votre compagnie » (oui par défaut), jouée une fois par partie, à la
 // première offre. Coupée, l'avis reste une notification (avec « Réagir »).
+export const campaignScenesOn = () => readFlag(KEYS.campaignScenes, true);
+export const setCampaignScenesOn = (on) => writeFlag(KEYS.campaignScenes, on);
 export const hostileScenesOn = () => readFlag(KEYS.hostileScenes, true);
 export const setHostileScenesOn = (on) => writeFlag(KEYS.hostileScenes, on);

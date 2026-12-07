@@ -37,6 +37,20 @@ The player picks **where** (front) and **how far** (step):
   dodged and the promise is exact.
 - Each hit is reported to both sides (`campaignHit` notes: the victim without the attacker's name) and logged on the
   ship; the end report says done, parried or leaked with the toll.
+- **Hit scenes** (owner's ask 2026-12-07: "people that pay to see another player fall need to see it", original and
+  "specially prepared"; owner picked "build all three"): each payer's `campaign` note for a landed hit carries `hit`
+  (`kind`, `shipId`, `target`…), and `handleNotes` plays scene `campaign` with `variant = hit.kind` (`campaignSceneOpts`
+  in `main.js`, titles `CAMPAIGN_TITLES`), always on the target's real ship in its colours and under its flag
+  (`companyFlag`), so it never reads as your own. Your agent (trench coat, soft hat, dark glasses, `agent` in
+  `ui/scenes.js`) is the same man in every deal. `sabotage`: night quay, a Mafia frogman, a ×3 close-up of the charge,
+  blast, smoke, a black rose on the water. `sabotageSea`: close-up of sand poured into the fuel filler, then the ship
+  coughs black smoke, loses its wake and drifts with a distress light. `pirates`: at dusk your agent hands an envelope
+  to a pirate chief on his dhow, then two speedboats grapple the ship and a red flare goes up. `officials`: an
+  envelope slid across a port official's desk under a ceiling fan, then a barrier drops in front of the ship, trucks
+  honk and its captain argues. `price`: ×2 close-up of its booth in front of its hull, your agent whispers to the
+  queue and the coins drop off its price board. `press`: its advert covered overnight by a caricature poster (rusty
+  ship, rats, cracked star), passers-by stop at dawn. Payers only; the victim keeps its warn toast and parry. ☰ →
+  Scènes "Coups de vos campagnes : scène / notification" (`KEYS.campaignScenes`, `campaignScenesOn`).
 - **Parry** (`counterPlot`): the victim pays what the attackers paid in total (`counter`), the rest stops; what hit
   stays lost. Offered on the rumour toast (« Parer · X »), in the important notifications and in the parry window.
 - **Leak**: one roll at launch; if it leaks, on a random day the scandal hits every payer (virtue `scandal`, fine
