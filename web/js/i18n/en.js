@@ -4609,6 +4609,7 @@ export default {
   "Où acheter": "Where to buy",
   "Charger la batterie : {0}": "Charge the battery: {0}",
   "Réparer jusqu'à {0} % : {1}, {2}": "Repair up to {0}%: {1}, {2}",
+  "Emprunter {0}": "Borrow {0}",
   "Emprunter {0}, tout votre crédit libre": "Borrow {0}, all your free credit",
   "{0} · dès {1}": "{0} · from {1}",
   "Rester en pause": "Stay paused",
