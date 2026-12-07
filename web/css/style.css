@@ -1200,6 +1200,14 @@ html.no-motion .menu-pane.on { animation: none; } /* animations coupées (☰ �
 /* Nouvelle partie : la barre garde la largeur de ses boutons (durée, difficulté). */
 .setup-card .field > .seg { display: inline-flex; margin: 2px 0 4px; }
 .setup-card .field > .seg button { padding: 7px 14px; font-size: 13px; }
+/* Les victoires, à cocher : en jeu, la couleur de leur médaille (celles du rail) ; hors jeu, une pastille en pointillés,
+   grisée. Ainsi elles ne se lisent pas comme un choix unique à côté des barres de la durée et de la difficulté. */
+.setup-card .chip.vic-pick:not(.active) { background: transparent; border-style: dashed; color: var(--muted); }
+.setup-card .chip.vic-pick.active { color: #fff; }
+.setup-card .chip.vic-pick.active[data-vic="domination"] { background: #b8392f; border-color: #b8392f; }
+.setup-card .chip.vic-pick.active[data-vic="reputation"] { background: #fff; border-color: #b9ae96; color: var(--ink); box-shadow: inset 0 0 0 1px #b9ae96; }
+.setup-card .chip.vic-pick.active[data-vic="legend"] { background: #2459b3; border-color: #2459b3; }
+.setup-card .chip.vic-pick.active[data-vic="shadow"] { background: #5b3a8c; border-color: #5b3a8c; }
 .big-result { font-size: 17px; font-weight: 800; margin: 12px 0; display: flex; align-items: center; gap: 8px; }
 
 .port-choice { display: grid; grid-template-columns: minmax(200px, 300px) minmax(0, 520px); gap: 16px; width: min(860px, 100%); margin: auto; height: calc(calc(100 * var(--vh)) - 32px - var(--safe-t) - var(--safe-b)); justify-content: space-between; }
