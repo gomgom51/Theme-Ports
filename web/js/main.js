@@ -525,6 +525,7 @@ function updateHud() {
     : lim === 'trust' ? `Réputation ${R} : la plus basse de la confiance (${T}) et de la vertu (${V}). Votre confiance la retient.`
     : `Réputation ${R} : confiance et vertu à égalité.`;
   $('#hud-date').textContent = formatDate(s.t);
+  paintMusicBtn(); // aussi coupée ou remise par ☰ → Son ou le juke-box
   const defSpeed = defaultSpeed();
   document.querySelectorAll('[data-speed]').forEach((b) => {
     b.classList.toggle('active', +b.dataset.speed === app.speed);
@@ -633,6 +634,16 @@ $('#hud-quote').addEventListener('pointerout', (e) => {
 $('#hud-rep').addEventListener('click', openStanding);
 $('#hud-rep').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openStanding(e); } });
 $('#hud-menu').addEventListener('click', () => gameMenu(app)); // menu ☰ : ui/gamemenu.js
+// Musique en marche ou coupée, sans toucher aux bruitages ni à l'ambiance ; le volume reste celui de ☰ → Son.
+$('#hud-music').addEventListener('click', () => { app.audio.setMusic(!app.audio.settings.music); paintMusicBtn(); });
+function paintMusicBtn() {
+  const b = $('#hud-music'), on = !!app.audio.settings.music;
+  if (b.dataset.on === String(on)) return; // le title, déjà traduit, n'est réécrit qu'au changement
+  b.dataset.on = String(on);
+  b.classList.toggle('off', !on);
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  b.title = on ? 'Couper la musique' : 'Remettre la musique';
+}
 document.querySelectorAll('[data-panel]').forEach((b) => b.addEventListener('click', () => {
   const type = b.dataset.panel;
   if (app.ui.panel?.type === type) app.close(); else app.open(type);

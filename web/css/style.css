@@ -218,6 +218,14 @@ b.nm, .panel-sub.nm { font-weight: 700; }
   display: inline-flex; align-items: center; justify-content: center;
 }
 .icon-btn:hover { border-color: var(--teal); }
+/* Musique (choix du propriétaire, 2026-12-07) : la note du juke-box ; coupée, un trait rouge cerné d'encre la barre,
+   comme la croix de 🔇, sans griser la note (le gris dit « indisponible »). */
+.hud-music { position: relative; }
+.hud-music-icon { font-size: 19px; line-height: 1; }
+.hud-music.off::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 24px; height: 3px; border-radius: 2px;
+  background: #c23b2a; box-shadow: 0 0 0 1.2px var(--ink); transform: translate(-50%, -50%) rotate(-45deg); pointer-events: none;
+}
 
 /* ---------- Boutons latéraux (à droite, du côté des panneaux qu'ils ouvrent) ---------- */
 .rail {
@@ -1236,7 +1244,7 @@ html.no-motion .menu-pane.on { animation: none; } /* animations coupées (☰ �
   .hud-time { gap: 5px; }
   .hud-date { white-space: normal; max-width: 54px; font-size: 10.5px; line-height: 1.1; text-align: right; }
   .speed button { min-width: 24px; padding: 0 2px; height: 30px; }
-  .hud-menu { width: 32px; height: 32px; }
+  .hud-menu, .hud-music { width: 32px; height: 32px; }
   .ship-sheet-top { flex-direction: column; }
 }
 @media (max-width: 380px) {

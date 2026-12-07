@@ -2652,6 +2652,8 @@ export default {
   "Programmation, illustrations et textes": "Programming, art and writing",
   "Claude (Anthropic), sous la direction de l'auteur": "Claude (Anthropic), directed by the author",
   "Musique": "Music",
+  "Couper la musique": "Mute the music",
+  "Remettre la musique": "Turn the music back on",
   "Chansons originales": "Original songs",
   "de l'auteur, créées avec Suno": "by the author, made with Suno",
   "Chanson du générique": "End credits song",
