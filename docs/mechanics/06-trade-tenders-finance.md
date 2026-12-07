@@ -210,7 +210,7 @@ owed(t) = amount × (1 + rate × max(1, days)/365)                 (simple inter
 ## Intel estimates (`sim/intel.js`)
 
 One estimator shared by the Vieux briscards advice and the Set sail list (veteran crew; the opportunity cards show no
-source or outlet, owner's call),
+source or outlet, owner's call, except the Vieux briscards' « Préparer » button below),
 so the numbers agree. Costs as a voyage estimate (fuel, port and canal fees, fixed costs over sea and handling time),
 distances from the tables (`legEstimate`). A ship is free where it is, or at its arrival port (`freeAt`).
 - `contractOffers(state, ctx, ship)`: every contract it can reach and take (`checkContract` at the loading port),
@@ -218,6 +218,16 @@ distances from the tables (`legEstimate`). A ship is free where it is, or at its
 - `bestSources(state, ctx, cid, good, port, n, { ship })` → `{ port, ship, unit, sell, toSource, days, qty,
   marginPerT, profit, perDay }`, closest first: where to buy a good to deliver to `port` (its tender price if any).
   Without `ship`, the company's closest empty ship for each source.
+- **« Préparer ‹navire› »** (owner's pick 2026-12-07: not for everyone, a Vieux briscards rank-2 perk, `PREP_RANK` in
+  `ui/intel.js`): an open city tender card (`ui/opps.js` `tenderPrep`) offers it for the player's docked ship with empty
+  holds, not dark, not under standing orders, Vieux briscards ≥ 2, that reaches a source then the buyer soonest
+  (`bestSources(…, 1, { ship })`, at most 6 ships tried). The hover detail names the ship, the source, its price, the
+  quantity (`src.qty`: hold, stock and the tender's free room) and the delivery date. A click marks the good for that
+  ship (`prepFocus`: `app.form.tradeFocus[ship.id] = { good, port, to }` and the slider memory `app.form.tradeQty`,
+  session only, not saved) and opens Négoce if the ship is at the source, else Set sail with the source picked. At the
+  source, the trade tab puts that good first, highlighted, its tender line on the prepared tender, the slider on that
+  quantity; the mark is dropped once a cargo is on board. The advice card's tender rows use the same `prepFocus`.
+  Without such a crew the hover detail says what the skill would give. Navigation only: no price, risk or rule changes.
 - `bestOutlets(state, ctx, ship, good, qty, n)` → `{ port, unit, days, net, perDay, tender }`.
 - `tenderLeads`, `bestOpportunity` (contract, tender, trade from here; by profit per day).
 Purchase prices (`buyUnit`) price an open bargain lot like `quoteBuy` does (its part at the lot price, if still

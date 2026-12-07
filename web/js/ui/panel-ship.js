@@ -456,6 +456,10 @@ function tradeTab(app, ship) {
     return h('p.muted', `Cargaison sous contrat, attendue à ${portName(c?.to)} : pas de négoce possible.`);
   }
   const box = h('div');
+  // Marchandise préparée pour un appel d'offres (vieux briscards, ui/intel.js prepFocus) : en tête au port d'achat,
+  // oubliée une fois la cargaison achetée.
+  const focus = app.form.tradeFocus?.[ship.id];
+  if (ship.cargo && focus) delete app.form.tradeFocus[ship.id];
   if (ship.cargo) {
     const G = GOODS[ship.cargo.good];
     const q = act.quoteSale(state, ship);
@@ -537,6 +541,8 @@ function tradeTab(app, ship) {
     if (hold && eco.portHandles(here, hold)) box.append(dubiousBuyCard(app, ship, l, hold));
   }
   const goods = Object.keys(PORTS[here].exp).filter((g) => eco.holdFor(ship.type, g) && eco.portHandles(here, eco.holdFor(ship.type, g)));
+  const focusGood = focus && focus.port === here && goods.includes(focus.good) ? focus.good : null;
+  if (focusGood) goods.sort((a, b) => (b === focusGood) - (a === focusGood));
   if (!goods.length) {
     box.append(h('p.muted', `${portName(here)} n'exporte rien que ce navire puisse charger (${T.holds.map((x) => HOLDS[x].toLowerCase()).join(', ')}).`));
     return box;
@@ -565,8 +571,9 @@ function tradeTab(app, ship) {
       dests.push({ p, net: sell - buy - est.cost, unit: fq.avg, est, qty, tender: fq.tender });
     }
     dests.sort((a, b) => b.net - a.net);
-    const tender = (state.tenders || []).find((t) => t.good === g && t.left > 0 && t.until > state.t && tenderSeen(state, t, company));
-    box.append(h('div.card', [
+    const openTenders = (state.tenders || []).filter((t) => t.good === g && t.left > 0 && t.until > state.t && tenderSeen(state, t, company));
+    const tender = (g === focusGood && openTenders.find((t) => t.port === focus.to)) || openTenders[0]; // celui pour lequel on l'a préparé d'abord
+    box.append(h(g === focusGood ? 'div.card.highlight' : 'div.card', [
       h('div.card-main', [
         h('div.card-title', [h('span.good-icon', G.icon), G.name, h('span.price-inline', `${money(unit)}/t`), fd ? h('span.tag.good', { title: 'Famille d\'abord : vos achats de marchandises coûtent 5 % de moins à votre port d\'attache.' }, '♥ −5 % chez vous') : null, gradeBonus(company, here, g) ? gradeTag(G, gradeBonus(company, here, g)) : null, OIL_GOODS.includes(g) ? h('span.tag.warn', { title: 'Pétrole : chaque départ chargé coûte un peu de vertu (l\'image d\'un transporteur de pétrole).' }, '💚 vertu −') : null]),
         h('div.card-sub', `Stock disponible : ${tonnes(stock)} · cours mondial ${money(G.price * state.market.world[g])}/t`),

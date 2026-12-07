@@ -19,6 +19,10 @@ import { localRect, viewport } from './scale.js';
 import { KEYS, readFlag, writeFlag } from './storage.js';
 import { auctionDialog } from './auction.js';
 import { shipDwt } from '../sim/tech.js';
+import { rank } from '../sim/crew.js';
+import { bestSources } from '../sim/intel.js';
+import { onOrders } from '../sim/orders.js';
+import { PREP_RANK, prepFocus } from './intel.js';
 
 const D = 24;
 const TAKEN_SHOWN = 3 * D; // « prise par … » reste affiché trois jours (ou jusqu'à fermeture)
@@ -200,6 +204,20 @@ function leadCard(app, o) {
   };
 }
 
+// « Préparer ‹navire› » (vieux briscards au niveau PREP_RANK, choix du propriétaire 2026-12-07) : parmi vos navires à
+// quai, cales vides, hors ordres permanents, celui qui atteint le plus tôt un port d'achat puis l'acheteur à temps
+// (bestSources, comme le conseil des vieux briscards). null s'il n'y en a pas.
+function tenderPrep(state, ctx, cid, t) {
+  let best = null;
+  const crews = usable(state, cid).filter((s) => s.status === 'port' && !s.cargo && !s.dark && !onOrders(s) && rank(s, 'briscard') >= PREP_RANK && eco.holdFor(s.type, t.good));
+  for (const ship of crews.slice(0, 6)) {
+    const src = bestSources(state, ctx, cid, t.good, t.port, 1, { ship })[0];
+    if (src && (!best || src.days < best.src.days)) best = { ship, src };
+  }
+  return best;
+}
+const hasPrepCrew = (state, cid) => shipsOf(state, cid).some((s) => rank(s, 'briscard') >= PREP_RANK);
+
 function tenderCard(app, o) {
   const { state } = app;
   const t = o.t, G = GOODS[t.good], cid = app.ui.activeCompany;
@@ -209,6 +227,14 @@ function tenderCard(app, o) {
   // Vos navires qui transportent cette marchandise, et leur délai jusqu'au port acheteur.
   const able = reachList(state, app.ctx, usable(state, cid).filter((s) => eco.holdFor(s.type, t.good) && eco.fitsPort(t.port, s)), t.port);
   const look = () => { app.form.good = t.good; app.open('markets', null, 'produits'); };
+  const prep = o.open ? tenderPrep(state, app.ctx, cid, t) : null;
+  const prepare = () => {
+    const { ship, src } = prep;
+    prepFocus(app, ship, t, src);
+    if (src.port === ship.port) app.open('ship', ship.id, 'negoce');
+    else { app.form.dest[ship.id] = src.port; app.open('ship', ship.id, 'depart'); }
+    app.focusShip(ship.id);
+  };
   return {
     reach: !o.open || able.length > 0,
     head: [h('span.opp-icon', '📣'), h('b', `${portName(t.port)} · ${G.icon} ${G.name}`)],
@@ -222,13 +248,15 @@ function tenderCard(app, o) {
       o.open ? shipsRow(able, 'Aucun navire pour cette cargaison') : null,
       o.open ? untilLine(state, t.until) : h('div.opp-until.muted', t.left <= 0 ? 'Complet.' : 'Terminé.'),
     ],
-    actions: o.open ? [h('button.btn.small', { title: `Les ports qui vendent ${G.name.toLowerCase()} (Marchés)`, onclick: look }, 'Où acheter')] : [],
+    actions: o.open ? [prep ? h('button.btn.small.opp-prep', { onclick: prepare }, `Préparer ${prep.ship.name}`) : null, h('button.btn.small', { title: `Les ports qui vendent ${G.name.toLowerCase()} (Marchés)`, onclick: look }, 'Où acheter')].filter(Boolean) : [],
     more: o.open ? [
       h('b', 'Appel d\'offres'),
       h('div', `${portName(t.port)} achète ${G.name.toLowerCase()} à ${money(t.unit)}/t, premier arrivé premier servi.`),
       t.why ? h('div', `Pourquoi : ${t.why}.`) : null,
       ...t.commits.map((c) => h('div', [h('b', { 'data-no-tr': '' }, state.companies[c.company]?.name || '?'), ' ', h('span', `livrera ${tonnes(c.qty)} vers le ${date(c.eta, true)}`)])),
       t.commits.length ? h('div', `Libre après ces livraisons : ${tonnes(Math.max(0, t.left - committed))}`) : null,
+      prep ? h('div', [h('span', 'Vos vieux briscards préparent le'), ' ', h('b', { 'data-no-tr': '' }, prep.ship.name), ' ', h('span', `pour acheter ${tonnes(prep.src.qty)} à ${portName(prep.src.port)} (${money(prep.src.unit)}/t), livraison vers le ${date(state.t + prep.src.days * D, true)}.`)])
+        : hasPrepCrew(state, cid) ? null : h('div.muted', `Un équipage de vieux briscards (niveau ${PREP_RANK}) prépare un navire d'un clic.`),
       h('div', t.need ? '🤝 Confiance et 💚 vertu à chaque livraison (la ville est dans le besoin).' : isCleanGood(t.good) ? '🤝 Confiance et 💚 vertu à chaque livraison (marchandise ni fossile ni polluante).' : '🤝 Confiance à chaque livraison.'),
       h('div.muted', tenderBonusShare(t, cid) < 1 ? `Votre prochaine livraison : ${pctOf(tenderBonusShare(t, cid))} de ce bonus.` : `Bonus entier à votre 1re livraison, puis ${repeatSteps()}`),
       ...shipsMore(able),

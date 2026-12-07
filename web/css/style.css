@@ -1502,6 +1502,8 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 .opp-logo { line-height: 0; display: inline-block; }
 .opp-side { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 4px; }
 .opp-side .btn.small { padding: 3px 10px; }
+/* « Préparer ‹navire› » (vieux briscards) : un long nom de navire est coupé, le détail au survol le donne en entier. */
+.opp-side .opp-prep { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .opp-close {
   /* Une cible d'au moins 28 px ; la marge négative la loge dans le coin sans grandir la carte. */
   display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; margin: -6px -8px -4px 0;
