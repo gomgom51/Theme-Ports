@@ -21,6 +21,7 @@ export const KEYS = {
   mapStyle: 'pda-map-style', // ui/mapstyle.js (style de carte : classique, peinte, pixel, pixel fin, papier découpé, politique)
   panelWidth: 'pda-panel-w', // ui/panelsize.js
   panelRoomWidth: 'pda-panel-room-w', // ui/panelsize.js (largeur du Bureau)
+  panelNarrowWidth: 'pda-panel-narrow-w', // ui/panelsize.js (largeur des panneaux étroits : la recherche de ports)
   oppsCollapsed: 'pda-opps-collapsed', // ui/opps.js
   guideDone: 'pda-guide-done', // ui/guide.js
   speed: 'port-dattache-speed', // main.js (vitesse par défaut)

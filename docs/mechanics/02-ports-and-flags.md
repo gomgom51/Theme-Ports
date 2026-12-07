@@ -20,6 +20,10 @@ Files: `web/js/data/ports.js` (`FLAGS`, `PORTS`, `PORT_IDS`), `web/js/data/sanct
 | `blurb` | text on the home-port picker | UI |
 | `lat`, `lon` | map, storms, piracy/patrol/pollution zones, disasters | routing, events |
 
+The player can search the ports by these fields (« Ports » rail tile, `ui/portsearch.js`, [01](01-architecture.md)):
+`exp` / `imp` goods, `repair` (at least), `YARDS`, `size` (at least), `terminals`, a ship's fit (`servesType`), embargo,
+shady, `ice`, strict inspections, `fragile`, and the home perk (`homeKind`); the matching ports light up on the map.
+
 Port ids used as yards (`YARDS` in `actions.js`): shanghai 0.92 × 80 d, busan 0.95 × 75 d,
 yokohama 1.0 × 80 d, singapour 1.03 × 90 d, dubai 1.05 × 90 d, rotterdam 1.12 × 100 d.
 
