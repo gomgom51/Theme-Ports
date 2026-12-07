@@ -3,6 +3,7 @@ import { homeTag, homeBonusBox } from './homebonus.js';
 import { getLang, setLang, registerNames } from '../i18n.js';
 import { PORTS, PORT_IDS, FLAGS, draftParts, PORT_REGIONS, STARTER_PORTS } from '../data/ports.js';
 import { companyNameFor } from '../data/names.js';
+import { refusedName } from '../data/eggs.js';
 import { HOLDS, GOODS } from '../data/goods.js';
 import { COMPANY_COLORS, COMPANY_LOGOS, DIFFICULTIES, DURATIONS, ranking } from '../sim/game.js';
 import { VICTORY_KINDS, VICTORY_INFO } from '../sim/victory.js';
@@ -140,9 +141,21 @@ export function setupScreen(app) {
             class: isInitialLogo(s.logo) ? 'active' : '', title: 'Initiale', 'aria-label': 'Initiale',
             onclick: () => { s.logo = initialLogo(s.name); render(); }, html: logoBadge(initialLogo(s.name), s.color, 44),
           });
+          // Nom refusé (data/eggs.js, refusedName) : le champ tremble, le nom repart, le mot du refus s'affiche dessous.
+          const refused = h('div.slot-refused.small.warn-text', { hidden: true, role: 'status' });
           return h('div.slot', { class: s.kind === 'none' ? 'off' : '' }, [
             pick,
             h('input.input', { value: s.name, maxlength: 28, disabled: s.kind === 'none', 'aria-label': `Nom de la compagnie ${i + 1}`, oninput: (e) => {
+              const why = refusedName(e.target.value);
+              refused.hidden = !why;
+              if (why) {
+                refused.textContent = why;
+                e.target.value = DEFAULT_NAMES[i];
+                e.target.classList.remove('refused');
+                void e.target.offsetWidth; // relance l'animation à chaque refus
+                e.target.classList.add('refused');
+                app.audio.play('nofuel'); // la tasse vide : pas les moyens
+              }
               s.name = e.target.value;
               if (isInitialLogo(s.logo)) { s.logo = initialLogo(s.name); pick.innerHTML = logoBadge(s.logo, s.color, 52); }
               initial.innerHTML = logoBadge(initialLogo(s.name), s.color, 44);
@@ -152,6 +165,7 @@ export function setupScreen(app) {
               disabled: (k === 'none' && i === 0),
               onclick: () => { s.kind = k; render(); },
             }, label))),
+            refused,
             h('div.slot-identity', { hidden: !s.open || s.kind === 'none' }, [
               h('div.logo-grid', [...LOGO_IDS.map((id) => h('button.logo-option', {
                 class: id === s.logo ? 'active' : '', title: LOGOS[id].name, 'aria-label': LOGOS[id].name,

@@ -84,6 +84,23 @@ const norm = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCa
   .replace(/[^a-z0-9']+/g, ' ').trim().replace(/^(le|la|les|the) /, '').replace(/^l'/, '').replace(/'/g, '').trim()
   .replace(/^(capitaine|captain|capt|cpt) /, '');
 for (const e of EASTER_EGGS) e.id ??= norm(e.names[0]).replace(/ /g, '-');
+
+// Noms refusés (choix du propriétaire, 2026-12-07) : aucune compagnie ne peut porter ce nom. L'écran de nouvelle partie
+// le retire aussitôt tapé, avec ce mot et la tasse vide (ui/screens.js). Un seul mot du nom suffit (« Nintendo Lines »).
+const REFUSED = [{ words: ['nintendo'], why: 'Le développeur n\'est pas assez riche pour vous laisser mettre ce nom.' }];
+// Capitaines dont le nom fait saisir le navire (choix du propriétaire, 2026-12-07) : aucun effet au baptême (ni son, ni
+// mot) ; à son arrivée dans un port de ce pavillon, le navire est saisi et vendu (sim/game.js, arrive). Un mot suffit.
+const SEIZED_CAPTAINS = [{ words: ['hitler'], flag: 'IL' }];
+// Le pavillon qui saisit le navire de ce capitaine, ou null.
+export const seizingFlag = (captainName) => {
+  const words = norm(captainName || '').split(' ');
+  return SEIZED_CAPTAINS.find((r) => r.words.some((w) => words.includes(w)))?.flag || null;
+};
+// Le mot du refus pour ce nom de compagnie, ou null.
+export const refusedName = (name) => {
+  const words = norm(name || '').split(' ');
+  return REFUSED.find((r) => r.words.some((w) => words.includes(w)))?.why || null;
+};
 const INDEX = new Map(EASTER_EGGS.flatMap((e) => e.names.map((n) => [`${e.kind}|${norm(n)}`, e])));
 
 // L'œuf caché derrière ce nom (navire par défaut), ou null.
