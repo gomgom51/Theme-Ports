@@ -18,6 +18,13 @@ best tools for grey and black trade (`CONCEALMENT`, `darkCapable`).
   transponder halves it) → fine `clamp(25 % × taint value, 500 k, 12 M)` (× 0.7 if the company's
   flag is not enforcing), virtue −8, stain, taint cleared, AI avoids embargo for a year.
   `sanctionPreview` / `sanctionRisk` show odds and fine before trading and before departure.
+- Scene (owner's pick 2026-12-07, A "the hearing"): the three embargo fines (this one, a gap in the track, traced
+  papers) pass `fine` on their `sanction` note and play scene `sanction` (`ui/scenes.js`, `sanctionGavel`): a marble
+  courtroom under navy banners with the gold balance (the map's ⚖ embargo icon), the ship's file with a small red
+  stamp, a gavel that falls three times, and a third of the gold coins flies off at each blow; how much gold there is
+  follows the fine (`finePile`: 150 k$ a few coins, 12 M$ the whole table). The single-hull check also uses kind
+  `sanction` but has no fine field, so it keeps its toast only. No wood panelling, green banknotes or black car: those
+  belong to the banker, the richest-company victory and the gangs.
 
 ### Gap in the track (owner's pick 2026-12-05: blinking the transponder near port is sanctioned, not blocked)
 

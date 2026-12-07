@@ -369,6 +369,55 @@ function seizureSail(g, t, o) {
   g.restore();
   if (go >= 1) gulls(g, t - 4.7, 2, [150, 30], -1);
 }
+// ---------- Sanctions (embargo) ----------
+// Une pièce d'or vue de profil (3 × 2), empilée.
+function coin(g, x, y) { R(g, x, y, 3, 2, '#d9a83a'); R(g, x, y, 3, 1, '#f2cf4a'); }
+// Taille de la mise selon l'amende : 150 k$ → peu, 12 M$ → tout.
+const finePile = (fine) => Math.max(0.25, Math.min(1, Math.log10(Math.max(1e5, fine || 2e6) / 1e5) / 2.1));
+// A : l'audience. Le marteau tombe trois fois ; à chaque coup, un tiers des pièces d'or s'envole.
+// Les bannières portent la balance d'or, l'icône de l'embargo sur la carte.
+function scales(g, x, y, c) {
+  R(g, x, y, 1, 12, c); R(g, x - 6, y + 2, 13, 1, c); R(g, x - 2, y + 12, 5, 1, c);
+  for (const sx of [x - 6, x + 6]) { line(g, sx, y + 3, sx - 2, y + 7, c); line(g, sx, y + 3, sx + 2, y + 7, c); R(g, sx - 3, y + 7, 7, 1, c); R(g, sx - 2, y + 8, 5, 1, c); }
+}
+function sanctionGavel(g, t, o) {
+  R(g, 0, 0, W, H, '#d9dade'); // une salle d'audience en marbre clair, colonnes cannelées
+  for (let i = 0; i < 14; i++) line(g, (i * 37) % W, (i * 23) % 60, (i * 37) % W + 14, (i * 23) % 60 + 9, '#c8cad0');
+  for (const cx of [48, 140]) { R(g, cx, 0, 12, 70, '#eceef1'); for (let k = 2; k < 12; k += 3) R(g, cx + k, 0, 1, 70, '#c3c6cc'); R(g, cx - 2, 0, 16, 4, '#f6f7f9'); }
+  for (const fx of [14, 164]) { // deux bannières bleu nuit, la balance d'or
+    R(g, fx, 0, 22, 40, '#1d3566'); R(g, fx, 40, 22, 2, '#c9a24a'); R(g, fx + 2, 42, 4, 4, '#1d3566'); R(g, fx + 9, 42, 4, 6, '#1d3566'); R(g, fx + 16, 42, 4, 4, '#1d3566');
+    scales(g, fx + 11, 14, '#f2cf4a');
+  }
+  // Le pupitre.
+  R(g, 0, 70, W, 42, '#8f949c'); R(g, 0, 70, W, 3, '#c3c6cc'); R(g, 0, 73, W, 1, '#6e737b');
+  for (let x = 6; x < W; x += 38) R(g, x, 78, 32, 30, '#9da2aa');
+  // Le dossier du navire : sa photo aux couleurs de la compagnie, le tampon EMBARGO.
+  R(g, 44, 58, 52, 13, '#f4f1e6'); R(g, 44, 58, 52, 1, '#d9d4c4');
+  R(g, 47, 60, 16, 9, '#9fc3d6'); R(g, 48, 65, 14, 2, o.color || '#c0392b'); R(g, 48, 67, 14, 1, '#2a1d1d'); R(g, 50, 62, 3, 3, '#e8ecef');
+  R(g, 66, 60, 26, 1, '#9a9a9a'); R(g, 66, 62, 18, 1, '#9a9a9a');
+  R(g, 70, 64, 22, 5, '#c0392b'); R(g, 71, 65, 20, 3, '#f4f1e6'); for (let i = 0; i < 6; i++) R(g, 72 + i * 3, 66, 2, 1, '#c0392b');
+  // Le marteau : levé, il tombe à 1, 1,7 et 2,4 s.
+  const HITS = [1, 1.7, 2.4], done = HITS.filter((h) => t >= h).length;
+  const nextH = HITS.find((h) => t < h), up = nextH === undefined ? 0 : clamp01((nextH - t) / 0.5);
+  const lift = Math.round(up * 18), hit = HITS.some((h) => t >= h && t < h + 0.08);
+  if (hit) g.translate(0, 1);
+  R(g, 98, 69, 26, 3, '#3a3f46'); R(g, 101, 66, 20, 3, '#5a3a22'); // le socle
+  const gx = 100, gy = 50 - lift;
+  R(g, gx + 20, gy + 6, 20, 4, '#6e4a2c'); R(g, gx + 38, gy + 4, 8, 8, '#e8b98f'); R(g, gx + 44, gy + 2, 12, 12, '#111114'); R(g, gx + 44, gy + 2, 2, 12, '#f4f4f4'); // manche, main, robe noire à rabat blanc
+  R(g, gx, gy, 22, 16, '#4a2e18'); R(g, gx, gy + 2, 22, 2, '#c9a24a'); R(g, gx, gy + 12, 22, 2, '#c9a24a'); R(g, gx + 2, gy + 5, 3, 6, '#5e3c22');
+  if (hit) for (let i = 0; i < 8; i++) R(g, gx + 11 + Math.cos(i * 0.8) * 18, 68 + Math.sin(i * 1.7) * 3, 3, 1, '#fff2c8');
+  // Les piles de pièces d'or, à droite (× 2) : un tiers s'envole à chaque coup.
+  g.save(); g.scale(2, 2);
+  const n = Math.round(6 + finePile(o.fine) * 18), per = Math.ceil(n / 3);
+  for (let i = 0; i < n; i++) {
+    const col = i % 6, row = Math.floor(i / 6), x = 76 + col * 4, y = 33 - row * 2;
+    const wave = 2 - Math.floor(i / per), k = done > wave ? clamp01((t - HITS[wave]) / 1.6) : 0; // le haut des piles part le premier
+    if (k <= 0) { coin(g, x, y); continue; }
+    if (k < 1) { const fx = x + Math.sin(i * 1.7 + t * 6) * 4 + k * (i % 2 ? 14 : -8), fy = y - k * 34 + Math.cos(i) * 2, edge = Math.floor(t * 10 + i) % 2; R(g, fx + (edge ? 1 : 0), fy, edge ? 1 : 3, 2, '#f2cf4a'); }
+  }
+  g.restore();
+  if (hit) g.translate(0, -1);
+}
 // Bulle de pensée du capitaine (24 × 18, pointe vers sa tête en bas à gauche) : un petit colis et un « ? » ; p : apparition.
 function parcelBubble(g, x, y, p) {
   if (p < 1) { R(g, x + 6, y + 14, 3, 3, '#f4f1e6'); return; }
@@ -765,6 +814,17 @@ export const SCENES = {
       const v = t < SEIZE_CUT ? clamp01((t - SEIZE_CUT + 0.2) / 0.2) : clamp01((SEIZE_CUT + 0.25 - t) / 0.25);
       if (v > 0) { const hh = Math.round(ease(v) * H / 2); R(g, 0, 0, W, hh, '#1d2228'); R(g, 0, H - hh, W, hh, '#1d2228'); }
       vignette(g, 'rgba(30,40,50,A)', 0.22);
+    },
+  },
+  // Sanctions (embargo, trou dans la trace, papiers réécrits découverts) : l'audience dans une salle de marbre, sous les
+  // bannières à la balance d'or (l'icône de l'embargo sur la carte). Le dossier du navire sur le pupitre, le marteau tombe
+  // trois fois et chaque coup fait s'envoler un tiers des pièces d'or ; la mise suit l'amende (o.fine).
+  // Ni boiseries ni billets verts : ce sont le banquier, la victoire du plus riche et l'argent sale des gangs.
+  sanction: {
+    title: 'Amende pour violation des sanctions', mood: 'bad', loop: [3.2, 5.2],
+    draw(g, t, o) {
+      sanctionGavel(g, t, o);
+      vignette(g, 'rgba(30,20,10,A)', 0.2);
     },
   },
   // Détention : inspecteur au quai, navire enchaîné, panneau d'interdiction.
