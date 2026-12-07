@@ -1202,6 +1202,12 @@ html.no-motion .menu-pane.on { animation: none; } /* animations coupées (☰ �
 .slot.off { opacity: 0.6; }
 .slot-identity { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
 .slot-identity[hidden] { display: none; }
+/* Nom refusé (data/eggs.js) : le champ tremble en rouge, le mot du refus sous la ligne. */
+.slot-note { grid-column: 1 / -1; padding: 0 4px; }
+.slot-note[hidden] { display: none; }
+.slot .input.refused { border-color: var(--warn); animation: name-refused 0.45s ease-out; }
+@keyframes name-refused { 0%, 100% { transform: none; } 20% { transform: translateX(-6px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(2px); } }
+html.no-motion .slot .input.refused { animation: none; }
 .logo-grid, .color-grid { display: flex; flex-wrap: wrap; gap: 4px; }
 .logo-grid { max-width: 100%; }
 .logo-option, .color-option { border: 2px solid transparent; background: none; padding: 2px; border-radius: 50%; line-height: 0; }

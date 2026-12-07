@@ -1055,7 +1055,7 @@ function handleNotes(notes) {
     const [scene, extra] = !scenes ? [null] : n.kind === 'sunk' ? ['sunk'] : n.kind === 'pollution' ? ['pollution', n.spill ? { content: spillReport(n.spill) } : {}]
       : incScene === 'storm' ? ['storm', { variant: n.lost, force: Math.max(n.force || 8, 8) }]
       : incScene && incShip ? [incScene, { variant: shipKind(incShip.type) }]
-      : n.kind === 'detention' ? [n.seizure ? 'customs' : 'detention']
+      : n.kind === 'detention' ? [n.seizure ? 'customs' : 'detention', n.sceneTitle ? { title: n.sceneTitle } : {}]
       : bigStorm ? ['storm', { variant: n.lost === 'boxes' ? 'boxes' : n.lost ? 'cargo' : null, force: n.force }]
       : n.kind === 'scandal' ? ['scandal'] : n.kind === 'banker' ? ['banker'] : n.kind === 'bank' ? ['seizure']
       : n.newbuild && shipById(app.state, n.shipId) ? ['newbuild', { variant: shipKind(shipById(app.state, n.shipId).type) }] : [null];
