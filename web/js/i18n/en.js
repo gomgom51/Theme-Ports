@@ -1398,6 +1398,7 @@ export default {
   "Dans la tempête": "Into the storm",
   "Votre banquier s'impatiente": "Your banker is losing patience",
   "La banque saisit un navire": "The bank seizes a ship",
+  "Amende pour violation des sanctions": "Fined for breaking sanctions",
   "Nuit à l'heure réelle": "Real-time night",
   "Style de carte": "Map style",
   "Classique": "Classic",
