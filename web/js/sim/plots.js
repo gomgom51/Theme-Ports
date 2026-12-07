@@ -168,7 +168,7 @@ function campaignHit(state, rng, p) {
     const pts = Math.max(1, Math.round(v));
     changeReputation(tg, -pts, 'campagnes de presse'); // la presse touche les deux notes
     p.dealt += pts;
-    return logHit(state, p, `Campagne de presse : confiance et vertu −${pts}`, pts);
+    return logHit(state, p, `Campagne de presse : confiance et vertu −${pts}`, pts, { kind: 'press' });
   }
   const ships = shipsOf(state, p.target);
   if (!ships.length) return logHit(state, p, 'Rien à frapper : plus aucun navire', 0);
@@ -176,29 +176,32 @@ function campaignHit(state, rng, p) {
   const amount = Math.max(1000, Math.round(v / 1000) * 1000);
   const docked = ship.status !== 'sea';
   const at = docked ? ship.port : ship.voyage?.to;
-  let text;
+  let text, kind, zone = null;
   if (p.front === 'clients') {
     book(state, tg, -amount, 'fret', ship);
+    kind = 'price';
     text = `Guerre des prix à ${portName(at)} : les chargeurs du ${ship.name} paient ${money(amount)} de moins`;
   } else {
     book(state, tg, -amount, 'sinistres', ship);
-    const zone = !docked && at && PORTS[at] ? piracyZoneAt(PORTS[at].lon, PORTS[at].lat) : null;
-    if (docked && corruption(PORTS[at]?.flag) > CORRUPT_MIN) text = `Fonctionnaires achetés : le ${ship.name} bloqué à ${portName(at)}, libéré contre ${money(amount)} (avocat, surestaries)`;
-    else if (zone) text = `Pirates payés : le ${ship.name} pillé (${zone.name}), ${money(amount)} de cargaison et de dégâts`;
-    else if (docked) text = `Sabotage : le ${ship.name} endommagé à ${portName(at)}, réparations d'urgence ${money(amount)}`;
-    else text = `Sabotage : le ${ship.name} endommagé en mer, réparations d'urgence ${money(amount)}`;
+    zone = !docked && at && PORTS[at] ? piracyZoneAt(PORTS[at].lon, PORTS[at].lat) : null;
+    if (docked && corruption(PORTS[at]?.flag) > CORRUPT_MIN) { kind = 'officials'; text = `Fonctionnaires achetés : le ${ship.name} bloqué à ${portName(at)}, libéré contre ${money(amount)} (avocat, surestaries)`; }
+    else if (zone) { kind = 'pirates'; text = `Pirates payés : le ${ship.name} pillé (${zone.name}), ${money(amount)} de cargaison et de dégâts`; }
+    else if (docked) { kind = 'sabotage'; text = `Sabotage : le ${ship.name} endommagé à ${portName(at)}, réparations d'urgence ${money(amount)}`; }
+    else { kind = 'sabotageSea'; text = `Sabotage : le ${ship.name} endommagé en mer, réparations d'urgence ${money(amount)}`; }
   }
   shipLog(state, ship, text);
   p.dealt += amount;
-  return logHit(state, p, text, amount, ship.id);
+  return logHit(state, p, text, amount, { kind, shipId: ship.id, port: at || null, zone: kind === 'pirates' ? zone.name : null });
 }
 // Chaque coup est rapporté aux deux camps (la cible, sans le nom de qui est derrière).
-function logHit(state, p, text, v, shipId) {
+// `hit` (genre de coup, navire, port, montant, étape) accompagne la note des commanditaires : de quoi jouer la scène du coup.
+function logHit(state, p, text, v, hit = {}) {
   p.hits.push({ t: state.t, text, v });
   const tg = state.companies[p.target];
   if (v) {
-    queue(state, tg, 'campaignHit', `Campagne contre ${FRONT_YOURS[p.front]} · ${text}.`, shipId != null ? { shipId } : {});
-    for (const id of payersOf(p)) queue(state, state.companies[id], 'campaign', `Campagne contre ${tg.name} · ${text}.`);
+    queue(state, tg, 'campaignHit', `Campagne contre ${FRONT_YOURS[p.front]} · ${text}.`, hit.shipId != null ? { shipId: hit.shipId } : {});
+    const full = { ...hit, target: tg.id, front: p.front, step: p.step, amount: v, joint: p.partner != null };
+    for (const id of payersOf(p)) queue(state, state.companies[id], 'campaign', `Campagne contre ${tg.name} · ${text}.`, { hit: full });
   }
 }
 // Total infligé, dans l'unité du front.
