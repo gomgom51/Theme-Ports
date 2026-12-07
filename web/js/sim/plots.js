@@ -1,144 +1,310 @@
 // Coups bas entre compagnies.
-//  - Pirates payés pour viser les navires d'un concurrent dans une zone (attaques bien plus
-//    probables et mieux armées pendant deux mois).
-//  - Fonctionnaires achetés dans un port corrompu : les navires du concurrent y sont retenus
-//    sans motif sérieux pendant trois mois (un avocat peut les faire libérer vite).
+//  - Campagnes contre un concurrent (choix du propriétaire, 2026-12-07 : une seule manœuvre au lieu de neuf coups) :
+//    un front (ses navires, par la Mafia ; ses clients ; son image), un cran (avertissement, offensive, guerre
+//    ouverte), ou une campagne commune à deux. Prix et effet suivent la valeur nette de la cible ; elle perd environ
+//    deux fois ce qui a été payé en deux mois, coup après coup, où que soient ses navires (se pousser n'y change rien).
 //  - Débauchage d'un chargeur : de l'argent pour qu'il rompe avec son partenaire fidèle.
-//  - Informateurs : qui complote contre vous, quels navires rivaux cachent un colis (et
+//  - Informateurs : qui mène une campagne contre vous, quels navires rivaux cachent un colis (et
 //    dénonciation à la douane, avec une prime si la saisie a lieu).
-// Règle du jeu : toute menace laisse filtrer une rumeur chez la victime (zone ou port,
-// niveau, comment l'éviter) ; l'informateur dit en plus qui est derrière. Tout coup bas
-// peut s'ébruiter : scandale, réputation en chute, amende, et la victime sait.
-import { PORTS, PORT_IDS } from '../data/ports.js';
+// Règle du jeu (règle n° 1) : la cible apprend aussitôt le front, ce qui l'attend, jusqu'à quand et le prix pour parer ;
+// chaque coup est rapporté aux deux camps ; l'informateur dit qui est derrière. Toute campagne peut s'ébruiter :
+// scandale, vertu, amende, et la cible sait.
+import { PORTS } from '../data/ports.js';
 import { CLIENTS } from '../data/clients.js';
-import { corruption, SHADY_PORTS } from '../data/sanctions.js';
-import { HOURS_PER_DAY } from './util.js';
-import { book, news, changeReputation, changeVirtue, shipLog, shipsOf, portName, shipById, fleetValue, rivalsOf } from './core.js';
-import { formatDate } from './util.js';
-import { pointsEarned, pointsSpent, XP_STEPS, SKILL_IDS, checkBriscards } from './crew.js';
-import * as eco from './economy.js';
+import { corruption } from '../data/sanctions.js';
+import { HOURS_PER_DAY, formatDate } from './util.js';
+import { book, news, changeReputation, changeVirtue, shipLog, shipsOf, portName, rivalsOf, netWorth } from './core.js';
 import { VICTORY_KINDS, victoryOn, victoryProgress } from './victory.js';
 import { relationOf, clientRel, LOYAL } from './clients.js';
-import { PIRACY_ZONES, piracyZoneAt } from './piracy.js';
+import { piracyZoneAt } from './piracy.js';
 import { onHostile } from './honours.js';
 import { money } from './format.js';
 import { styleOf, aiMisses, AI_STYLE_NEUTRAL, STYLE_SAFE_CASH } from '../data/aistyles.js';
 
 const D = HOURS_PER_DAY;
-export const PIRATE_DAYS = 60;
-export const CORRUPT_DAYS = 90;
-export const PIRATE_BOOST = 4; // attaques 4 fois plus probables pour les navires visés
-export const PIRATE_STRENGTH = 1.5; // et des assaillants mieux armés
-export const HELD_CHANCE = 0.75; // probabilité qu'un navire visé soit retenu à l'escale
-export const CORRUPT_MIN = 0.15; // corruption minimale d'un port pour y acheter des fonctionnaires
-export const EXPOSE = { pirates: 0.25, corruption: 0.2, poach: 0.15 }; // risque que l'affaire s'ébruite
-export const SCANDAL = { pirates: { rep: 20, fine: 1.5e6 }, corruption: { rep: 15, fine: 0.8e6 }, poach: { rep: 6, fine: 0 } };
+export const CORRUPT_MIN = 0.15; // corruption d'un port à partir de laquelle ses fonctionnaires se laissent acheter
+export const EXPOSE = { poach: 0.15 }; // débauchage d'un chargeur : risque que l'affaire s'ébruite
+export const SCANDAL = { poach: { rep: 6, fine: 0 } };
 export const TIP_DETECT = 0.8; // fouille quasi certaine d'un navire dénoncé
 export const TIP_REWARD = 0.15; // prime de l'informateur : part de l'amende
 export const TIP_DAYS = 60;
 
-export const zoneById = (id) => PIRACY_ZONES.find((z) => z.id === id);
-export const piratePrice = (zone) => ({ forte: 900000, moyenne: 700000, faible: 500000 }[zone.level] || 700000);
-export const corruptiblePorts = () => PORT_IDS.filter((p) => corruption(PORTS[p].flag) > CORRUPT_MIN);
-export const corruptPrice = (port) => Math.round((400000 + 600000 * (1 - corruption(PORTS[port].flag))) / 10000) * 10000;
 export const intelPrice = (port) => Math.round((60000 + 60000 * (1 - corruption(PORTS[port].flag))) / 10000) * 10000;
-export const lawyerPrice = (days) => Math.round((40000 + days * 9000) / 10000) * 10000;
-export const canPlotFrom = (port) => SHADY_PORTS.includes(port);
 
 export const activePlots = (state) => (state.plots || []).filter((p) => p.until > state.t);
 export const plotsAgainst = (state, cid) => activePlots(state).filter((p) => p.target === cid);
-export const plotsBy = (state, cid) => activePlots(state).filter((p) => p.by === cid);
-// Pirates payés contre ce navire dans cette zone ?
-export function pirateBoost(state, ship, zoneId) {
-  return activePlots(state).find((p) => p.kind === 'pirates' && p.target === ship.owner && p.zone === zoneId) || null;
-}
-// Autorités achetées contre cette compagnie dans ce port ?
-export function hostilePort(state, cid, port) {
-  return activePlots(state).find((p) => p.kind === 'corruption' && p.target === cid && p.port === port) || null;
-}
+// Les campagnes d'une compagnie, commune comprise (son associée en est aussi).
+export const payersOf = (p) => (p.partner != null ? [p.by, p.partner] : [p.by]);
+export const plotsBy = (state, cid) => activePlots(state).filter((p) => payersOf(p).includes(cid));
 
-// Messages différés : ils partent avec la prochaine journée (la victime peut être en train
-// de jouer, ou ce peut être une IA).
+// Messages différés : ils partent avec la prochaine journée (la cible peut être en train de jouer, ou ce peut être une IA).
 function queue(state, company, kind, text, extra = {}) {
   if (!company?.human) return;
   (state.queuedNotes ??= []).push({ kind, company: company.id, text, ...extra });
 }
-// La rumeur ne dit pas qui est derrière : un informateur le peut.
-function threatText(p) {
-  if (p.kind === 'pirates') return `Rumeurs : des pirates auraient été payés pour viser vos navires dans la zone ${zoneById(p.zone).name}. Les attaques y seraient environ ${PIRATE_BOOST} fois plus probables pendant deux mois. Évitez la zone ou renforcez la défense ; un informateur peut dire qui est derrière.`;
-  return `Rumeurs : les autorités de ${portName(p.port)} auraient été achetées contre votre compagnie. Vos navires risquent d'y être retenus sans motif pendant trois mois (environ ${Math.round(HELD_CHANCE * 100)} % des escales). Évitez ce port ; un informateur peut dire qui est derrière.`;
+
+// ---------- Campagnes (victoire 🚩 → Concurrents) ----------
+// Réglages de départ, à mesurer avec le fil de l'équilibrage (choix du propriétaire : B + campagne commune à 250 %).
+export const CAMPAIGN = {
+  days: 60,
+  // Par cran : part de la valeur nette de la cible payée par chaque commanditaire, vertu perdue à coup sûr par chacun,
+  // risque de fuite, nombre de coups portés, vertu perdue et part de son prix payée en amende si l'affaire s'ébruite.
+  steps: [
+    null,
+    { name: 'Avertissement', share: 0.005, virtue: 2, expose: 0.15, hits: 2, scandal: 8 },
+    { name: 'Offensive', share: 0.01, virtue: 4, expose: 0.25, hits: 3, scandal: 10 },
+    { name: 'Guerre ouverte', share: 0.02, virtue: 6, expose: 0.35, hits: 4, scandal: 12 },
+    { name: 'Campagne commune', share: 0.02, virtue: 6, expose: 0.35, hits: 6, scandal: 12, joint: true },
+  ],
+  impact: [1.4, 2.6], // ce que perd la cible, en fois ce qui a été payé (≈ ×2, tiré à la commande)
+  jointBoost: 2.5, // campagne commune : 250 % d'une guerre ouverte (choix du propriétaire, 2026-12-07)
+  image: [0, 4, 8, 12, 30], // front de l'image : points de confiance et de vertu perdus, par cran
+  worthFloor: 5e6, // valeur nette minimale comptée pour le prix (une compagnie à zéro n'est pas gratuite à frapper)
+  fine: 0.5, // fuite : amende = cette part de ce que chacun a payé
+  partnerCash: 3, // une IA ne s'associe que si elle a trois fois sa part en caisse
+  aiJoint: 0.75, // une IA propose une campagne commune contre la compagnie la plus proche d'une victoire, dès 75 %
+  inviteDays: 10, // délai pour répondre à une invitation
+};
+export const FRONTS = {
+  ships: { name: 'Ses navires', icon: '🕴', line: 'La Mafia : retenues, pirates, sabotage, là où vont ses navires', ships: true },
+  clients: { name: 'Ses clients', icon: '📉', line: 'Fret moins payé, là où chargent ses navires', ships: true },
+  image: { name: 'Son image', icon: '📰', line: 'Confiance et vertu en baisse ; son prix de rachat aussi', ships: false },
+};
+export const FRONT_IDS = Object.keys(FRONTS);
+// Ce que vise une campagne, vu par sa cible (« contre vos navires »).
+export const FRONT_YOURS = { ships: 'vos navires', clients: 'vos clients', image: 'votre image' };
+const round10k = (v) => Math.round(v / 10000) * 10000;
+
+// Prix payé par chaque commanditaire (une campagne commune : chacun le prix d'une guerre ouverte).
+export function campaignPrice(state, target, step) {
+  const S = CAMPAIGN.steps[step];
+  return Math.max(10000, round10k(S.share * Math.max(CAMPAIGN.worthFloor, netWorth(state, target))));
+}
+// Ce qu'on peut annoncer avant de payer : prix, ce que la cible devrait perdre (fourchette), ce que coûte la campagne.
+export function campaignForecast(state, target, step, front) {
+  const S = CAMPAIGN.steps[step];
+  const price = campaignPrice(state, target, step);
+  const payers = S.joint ? 2 : 1;
+  const base = S.joint ? CAMPAIGN.jointBoost * price : price;
+  const out = { price, payers, paid: price * payers, virtue: S.virtue, expose: S.expose, hits: S.hits, days: CAMPAIGN.days };
+  if (front === 'image') return { ...out, points: CAMPAIGN.image[step] };
+  return { ...out, lo: base * CAMPAIGN.impact[0], hi: base * CAMPAIGN.impact[1], mid: base * (CAMPAIGN.impact[0] + CAMPAIGN.impact[1]) / 2 };
 }
 
-// Commander un coup bas. kind : 'pirates' (zone) ou 'corruption' (port).
-export function orderPlot(state, rng, byId, { kind, target, zone, port }) {
-  const by = state.companies[byId], tg = state.companies[target];
-  if (!by || !tg || tg.bankrupt || target === byId) return { ok: false, msg: 'Cible invalide.' };
-  let price;
-  if (kind === 'pirates') { const z = zoneById(zone); if (!z) return { ok: false, msg: 'Zone inconnue.' }; price = piratePrice(z); }
-  else if (kind === 'corruption') { if (!corruptiblePorts().includes(port)) return { ok: false, msg: 'Ces fonctionnaires ne se laissent pas acheter.' }; price = corruptPrice(port); }
-  else return { ok: false, msg: 'Commande inconnue.' };
-  if (by.cash < price) return { ok: false, msg: `Il faut ${money(price)} en caisse.` };
-  // Une seule affaire à la fois contre la même cible au même endroit (quel qu'en soit le commanditaire).
-  if (activePlots(state).some((p) => p.target === target && p.kind === kind && (kind === 'pirates' ? p.zone === zone : p.port === port))) return { ok: false, msg: 'Quelqu\'un s\'en occupe déjà : la Mafia ne prend pas deux fois la même commande.' };
-  book(state, by, -price, 'divers');
-  onHostile(state, by, tg, price);
-  const days = kind === 'pirates' ? PIRATE_DAYS : CORRUPT_DAYS;
-  const plot = {
-    id: state.nextId++, kind, by: byId, target, zone: zone || null, port: port || null,
-    start: state.t, until: state.t + days * D, exposeAt: rng.chance(EXPOSE[kind]) ? state.t + rng.int(5, days - 5) * D : 0,
-    known: [byId], announced: false, price, aiMissed: null,
+// Une compagnie de l'ordinateur accepte-t-elle de s'associer ? (la réponse se voit avant de payer)
+export function partnerAnswer(state, partnerId, targetId, byId) {
+  const pa = state.companies[partnerId], tg = state.companies[targetId];
+  if (!pa || pa.bankrupt || !tg || partnerId === targetId || partnerId === byId) return { ok: false, why: 'Associée impossible.' };
+  if (pa.human) return { ok: false, why: 'Un autre joueur ne peut pas encore être invité.' };
+  if (pa.ai?.leaning === 'vertueux') return { ok: false, why: `${pa.name} refuse : une compagnie vertueuse ne mène pas de campagne.` };
+  const price = campaignPrice(state, targetId, 4);
+  if (pa.cash < price * CAMPAIGN.partnerCash) return { ok: false, why: `${pa.name} refuse : elle n'en a pas les moyens.` };
+  if (activePlots(state).some((p) => p.target === targetId && payersOf(p).includes(partnerId))) return { ok: false, why: `${pa.name} mène déjà sa propre campagne contre ${tg.name}.` };
+  if (!aheadOf(state, tg, pa)) return { ok: false, why: `${pa.name} refuse : ${tg.name} ne la dépasse pas.` };
+  return { ok: true, why: `${pa.name} est partante.` };
+}
+// La cible la dépasse : plus riche, ou plus proche d'une victoire (60 % et plus).
+function aheadOf(state, tg, c) {
+  if (netWorth(state, tg.id) > netWorth(state, c.id)) return true;
+  return VICTORY_KINDS.some((k) => victoryOn(state, k) && victoryProgress(state, tg, k).frac >= 0.6);
+}
+
+// Peut-on lancer cette campagne ? (raison sinon). `accepted` : l'associée, un joueur, a déjà dit oui (invitation).
+export function campaignCheck(state, byId, { target, front, step, partner = null, accepted = false }) {
+  const by = state.companies[byId], tg = state.companies[target], S = CAMPAIGN.steps[step], F = FRONTS[front];
+  if (!by || !tg || tg.bankrupt || target === byId || !S || !F) return 'Cible invalide.';
+  if (F.ships && !shipsOf(state, target).length) return `${tg.name} n'a aucun navire : ce front ne peut rien contre elle.`;
+  if (activePlots(state).some((p) => p.target === target && payersOf(p).includes(byId))) return `Vous menez déjà une campagne contre ${tg.name}.`;
+  const price = campaignPrice(state, target, step);
+  if (S.joint) {
+    if (partner == null) return 'Choisissez une associée.';
+    const pa = state.companies[partner];
+    if (accepted) {
+      if (!pa || pa.bankrupt || pa.cash < price) return 'Votre associée ne peut plus payer sa part.';
+      if (activePlots(state).some((p) => p.target === target && payersOf(p).includes(partner))) return `${pa.name} mène déjà une campagne contre ${tg.name}.`;
+    } else {
+      const a = partnerAnswer(state, partner, target, byId);
+      if (!a.ok) return a.why;
+    }
+  }
+  if (by.cash < price) return `Il faut ${money(price)} en caisse ; vous avez ${money(Math.max(0, by.cash))}.`;
+  return null;
+}
+// Lancer une campagne (et la campagne commune : l'associée paie sa part en même temps).
+export function orderCampaign(state, rng, byId, opts) {
+  const { target, front, step, partner = null } = opts;
+  const why = campaignCheck(state, byId, opts);
+  if (why) return { ok: false, msg: why };
+  const S = CAMPAIGN.steps[step], tg = state.companies[target];
+  const f = campaignForecast(state, target, step, front);
+  const payers = S.joint ? [byId, partner] : [byId];
+  for (const id of payers) {
+    const c = state.companies[id];
+    book(state, c, -f.price, 'divers');
+    changeVirtue(c, -S.virtue, 'coups bas'); // le milieu jase, même sans preuve
+    onHostile(state, c, tg, f.price);
+  }
+  const days = CAMPAIGN.days;
+  const plan = Array.from({ length: S.hits }, () => state.t + rng.range(2, days - 1) * D).sort((a, b) => a - b);
+  const impact = front === 'image' ? f.points : Math.round((S.joint ? CAMPAIGN.jointBoost * f.price : f.price) * rng.range(CAMPAIGN.impact[0], CAMPAIGN.impact[1]));
+  const p = {
+    id: state.nextId++, kind: 'campaign', front, step, by: byId, partner: S.joint ? partner : null, target,
+    start: state.t, until: state.t + days * D, price: f.price, paid: f.paid, counter: f.paid, impact, dealt: 0, plan, hits: [],
+    exposeAt: rng.chance(S.expose) ? state.t + rng.range(3, days - 3) * D : 0, exposed: false, countered: false,
+    end: null, known: [...payers], announced: false, aiMissed: null,
   };
-  (state.plots ??= []).push(plot);
-  return { ok: true, plot, price };
+  (state.plots ??= []).push(p);
+  return { ok: true, plot: p, price: f.price };
 }
 
-// Scandal : l'affaire s'ébruite.
+// Un coup porté : sur un vrai navire de la cible, où qu'il soit ; le montant est perdu pour de bon.
+function campaignHit(state, rng, p) {
+  const tg = state.companies[p.target];
+  const left = p.plan.length;
+  const rest = p.impact - p.dealt;
+  const v = left <= 1 ? rest : rest / left * rng.range(0.75, 1.25);
+  p.plan.shift();
+  if (p.front === 'image') {
+    const pts = Math.max(1, Math.round(v));
+    changeReputation(tg, -pts, 'campagnes de presse'); // la presse touche les deux notes
+    p.dealt += pts;
+    return logHit(state, p, `Campagne de presse : confiance et vertu −${pts}`, pts);
+  }
+  const ships = shipsOf(state, p.target);
+  if (!ships.length) return logHit(state, p, 'Rien à frapper : plus aucun navire', 0);
+  const ship = rng.pick(ships);
+  const amount = Math.max(1000, Math.round(v / 1000) * 1000);
+  const docked = ship.status !== 'sea';
+  const at = docked ? ship.port : ship.voyage?.to;
+  let text;
+  if (p.front === 'clients') {
+    book(state, tg, -amount, 'fret', ship);
+    text = `Guerre des prix à ${portName(at)} : les chargeurs du ${ship.name} paient ${money(amount)} de moins`;
+  } else {
+    book(state, tg, -amount, 'sinistres', ship);
+    const zone = !docked && at && PORTS[at] ? piracyZoneAt(PORTS[at].lon, PORTS[at].lat) : null;
+    if (docked && corruption(PORTS[at]?.flag) > CORRUPT_MIN) text = `Fonctionnaires achetés : le ${ship.name} bloqué à ${portName(at)}, libéré contre ${money(amount)} (avocat, surestaries)`;
+    else if (zone) text = `Pirates payés : le ${ship.name} pillé (${zone.name}), ${money(amount)} de cargaison et de dégâts`;
+    else if (docked) text = `Sabotage : le ${ship.name} endommagé à ${portName(at)}, réparations d'urgence ${money(amount)}`;
+    else text = `Sabotage : le ${ship.name} endommagé en mer, réparations d'urgence ${money(amount)}`;
+  }
+  shipLog(state, ship, text);
+  p.dealt += amount;
+  return logHit(state, p, text, amount, ship.id);
+}
+// Chaque coup est rapporté aux deux camps (la cible, sans le nom de qui est derrière).
+function logHit(state, p, text, v, shipId) {
+  p.hits.push({ t: state.t, text, v });
+  const tg = state.companies[p.target];
+  if (v) {
+    queue(state, tg, 'campaignHit', `Campagne contre ${FRONT_YOURS[p.front]} · ${text}.`, shipId != null ? { shipId } : {});
+    for (const id of payersOf(p)) queue(state, state.companies[id], 'campaign', `Campagne contre ${tg.name} · ${text}.`);
+  }
+}
+// Total infligé, dans l'unité du front.
+export const dealtText = (p) => (p.front === 'image' ? `confiance et vertu −${p.dealt}` : money(p.dealt));
+// Fourchette annoncée à la cible (ce qui reste à venir n'est pas dit au franc près).
+export function expectText(p) {
+  if (p.front === 'image') return `confiance et vertu −${p.impact} en tout`;
+  const base = p.partner != null ? CAMPAIGN.jointBoost * p.price : p.price;
+  return `≈ ${money(base * CAMPAIGN.impact[0])} à ${money(base * CAMPAIGN.impact[1])}`;
+}
+
+// Fin d'une campagne : terminée, parée ou ébruitée. Le rapport part chez les deux camps.
+function endCampaign(state, p, end) {
+  p.end = end;
+  p.until = Math.min(p.until, state.t);
+  p.plan = [];
+  const tg = state.companies[p.target];
+  const n = p.hits.filter((h) => h.v).length, d = dealtText(p), yours = FRONT_YOURS[p.front];
+  const mine = { done: `Rapport : votre campagne contre ${tg.name} est terminée. ${n} coup(s) ; bilan pour elle : ${d}.`,
+    parried: `Rapport : ${tg.name} a paré votre campagne. ${n} coup(s) ; bilan pour elle : ${d}.`,
+    exposed: `Rapport : votre campagne contre ${tg.name} s'arrête sur un scandale. ${n} coup(s) ; bilan pour elle : ${d}.` }[end];
+  const theirs = { done: `Rapport : la campagne contre ${yours} est terminée. Bilan : ${d}.`,
+    parried: `Rapport : vous avez paré la campagne contre ${yours}. Bilan : ${d}.`,
+    exposed: `Rapport : la campagne contre ${yours} s'arrête sur un scandale. Bilan : ${d}.` }[end];
+  for (const id of payersOf(p)) queue(state, state.companies[id], 'campaign', mine);
+  queue(state, tg, 'campaignHit', theirs);
+}
+// Fuite : scandale, chaque commanditaire paie (vertu, amende), la campagne s'arrête et la cible sait.
 function scandal(state, p) {
-  const by = state.companies[p.by], tg = state.companies[p.target];
-  const S = SCANDAL[p.kind] || ATTACKS[p.kind].scandal;
+  const S = CAMPAIGN.steps[p.step], tg = state.companies[p.target];
   p.exposed = true;
-  p.until = state.t; // les complices lâchent l'affaire
   if (!p.known.includes(p.target)) p.known.push(p.target);
-  changeVirtue(by, -S.rep, 'scandales');
-  if (S.fine) book(state, by, -S.fine, 'sinistres');
-  if (p.kind === 'bank' && tg.creditCut?.plot === p.id) tg.creditCut = null;
-  const sh = p.ship != null ? shipById(state, p.ship) : null;
-  const what = {
-    pirates: () => `d'avoir payé des pirates contre les navires de ${tg.name} (${zoneById(p.zone).name})`,
-    corruption: () => `d'avoir acheté les autorités de ${portName(p.port)} contre ${tg.name}`,
-    sabotage: () => `d'avoir fait saboter le ${sh?.name || 'navire'} de ${tg.name}`,
-    payments: () => `d'avoir demandé à ${CLIENTS[p.client]?.name || 'un chargeur'} de retarder les paiements de ${tg.name}`,
-    bank: () => `d'avoir fait pression sur la banque de ${tg.name}`,
-    pricewar: () => `de casser les prix à ${portName(p.port)} pour ruiner ${tg.name}`,
-    smear: () => `d'avoir payé une campagne de dénigrement contre ${tg.name}`,
-    crew: () => `d'avoir débauché l'équipage du ${sh?.name || 'navire'} de ${tg.name}`,
-  }[p.kind]();
-  news(state, `Scandale : ${by.name} est accusé ${what}.`, { company: by.id, kind: 'disaster' });
-  queue(state, by, 'scandal', S.fine ? `Scandale : votre coup contre ${tg.name} a été découvert. Vertu −${S.rep} et amende de ${money(S.fine)}.` : `Scandale : votre coup contre ${tg.name} a été découvert. Vertu −${S.rep}.`);
-  queue(state, tg, 'info', `On sait désormais qui vous visait : ${by.name}. L'affaire a fait scandale et ses complices ont renoncé.`);
+  const [a, b] = payersOf(p).map((id) => state.companies[id].name);
+  for (const id of payersOf(p)) {
+    const c = state.companies[id];
+    const fine = round10k(p.price * CAMPAIGN.fine);
+    changeVirtue(c, -S.scandal, 'scandales');
+    book(state, c, -fine, 'sinistres');
+    queue(state, c, 'scandal', `Scandale : votre campagne contre ${tg.name} a été découverte. Vertu −${S.scandal} et amende de ${money(fine)}.`);
+  }
+  news(state, b ? `Scandale : ${a} et ${b} sont accusées d'avoir mené une campagne contre ${tg.name}.` : `Scandale : ${a} est accusée d'avoir mené une campagne contre ${tg.name}.`, { company: p.by, kind: 'disaster' });
+  queue(state, tg, 'info', b ? `On sait désormais qui menait la campagne contre ${FRONT_YOURS[p.front]} : ${a} et ${b}.` : `On sait désormais qui menait la campagne contre ${FRONT_YOURS[p.front]} : ${a}.`);
+  endCampaign(state, p, 'exposed');
+}
+// La cible pare : elle paie ce que la campagne a coûté à ses commanditaires ; la suite s'arrête, ce qui a frappé reste.
+export function counterPlot(state, cid, plotId) {
+  const p = activePlots(state).find((x) => x.id === plotId && x.target === cid);
+  if (!p || p.countered) return { ok: false, msg: 'Rien à parer.' };
+  const c = state.companies[cid];
+  if (c.cash < p.counter) return { ok: false, msg: `Il faut ${money(p.counter)} en caisse ; vous avez ${money(Math.max(0, c.cash))}.` };
+  book(state, c, -p.counter, 'divers');
+  p.countered = true;
+  endCampaign(state, p, 'parried');
+  return { ok: true, price: p.counter };
+}
+// Rumeur chez la cible : le front, ce qui l'attend, jusqu'à quand, le prix pour parer.
+export function campaignRumour(state, p) {
+  const d = formatDate(p.until, true), x = expectText(p), c = money(p.counter);
+  return p.partner != null
+    ? `Rumeurs : deux compagnies mènent une campagne contre ${FRONT_YOURS[p.front]} jusqu'au ${d}. Attendu : ${x}. Parer : ${c}, et la suite s'arrête.`
+    : `Rumeurs : une campagne vise ${FRONT_YOURS[p.front]} jusqu'au ${d}. Attendu : ${x}. Parer : ${c}, et la suite s'arrête.`;
 }
 
-// Escale dans un port acheté par un concurrent : retenue abusive ?
-export function heldOnArrival(state, rng, ship, port) {
-  const p = hostilePort(state, ship.owner, port);
-  if (!p || !rng.chance(HELD_CHANCE)) return null;
-  const days = rng.int(6, 14);
-  return { hours: days * 24, days, lawyer: lawyerPrice(days), port, plot: p.id };
+// ---------- Invitations à une campagne commune (une IA invite un joueur) ----------
+export const openInvites = (state, cid) => (state.campaignInvites || []).filter((i) => i.to === cid && !i.done && i.until > state.t);
+function inviteHuman(state, from, to, target, front) {
+  const price = campaignPrice(state, target.id, 4);
+  const inv = { id: state.nextId++, from: from.id, to: to.id, target: target.id, front, price, until: state.t + CAMPAIGN.inviteDays * D };
+  (state.campaignInvites ??= []).push(inv);
+  queue(state, to, 'campaignInvite', `${from.name} vous propose une campagne commune contre ${target.name} (${FRONTS[front].name.toLowerCase()}) : ${money(price)} chacune.`, { inviteId: inv.id });
 }
-// Payer un avocat : le navire repart sous 24 heures.
-export function hireLawyer(state, shipId) {
-  const ship = state.ships.find((s) => s.id === shipId);
-  if (!ship) return { ok: false, msg: 'Navire introuvable.' };
-  const company = state.companies[ship.owner];
-  const pending = ship.heldBogus, active = ship.busyWhat === 'retenue';
-  if (!pending && !active) return { ok: false, msg: 'Ce navire n\'est pas retenu.' };
-  const price = pending ? pending.lawyer : ship.lawyer || lawyerPrice(Math.ceil((ship.busyUntil - state.t) / 24));
-  book(state, company, -price, 'divers');
-  if (pending) pending.hours = Math.min(pending.hours, 24);
-  if (active) ship.busyUntil = Math.min(ship.busyUntil, state.t + 24);
-  ship.lawyer = null;
-  shipLog(state, ship, `Avocat payé (${money(price)}) : libération sous 24 h`);
-  return { ok: true, price };
+// Ce qui empêche le joueur de rejoindre, dit de son côté (campaignCheck parle à l'IA qui a lancé l'invitation).
+export function inviteCheck(state, inv) {
+  const me = state.companies[inv.to], ai = state.companies[inv.from], tg = state.companies[inv.target];
+  const price = campaignPrice(state, inv.target, 4);
+  if (!tg || tg.bankrupt) return 'Cette invitation n\'est plus valable.';
+  if (activePlots(state).some((p) => p.target === inv.target && payersOf(p).includes(me.id))) return `Vous menez déjà une campagne contre ${tg.name}.`;
+  if (me.cash < price) return `Il faut ${money(price)} en caisse ; vous avez ${money(Math.max(0, me.cash))}.`;
+  if (!ai || ai.bankrupt || ai.cash < price) return `${ai?.name || '?'} ne peut plus payer sa part.`;
+  return null;
+}
+// Le joueur répond. Rejoindre : la campagne commune part aussitôt (l'IA paie sa part) ; refuser : l'IA part seule.
+export function answerInvite(state, rng, inviteId, join) {
+  const inv = (state.campaignInvites || []).find((i) => i.id === inviteId && i.until > state.t);
+  if (!inv) return { ok: false, msg: 'Cette invitation n\'est plus valable.' };
+  if (join) {
+    const why = inviteCheck(state, inv);
+    if (why) return { ok: false, msg: why };
+    const r = orderCampaign(state, rng, inv.from, { target: inv.target, front: inv.front, step: 4, partner: inv.to, accepted: true });
+    if (r.ok) { inv.done = true; inv.until = state.t; }
+    return r;
+  }
+  inv.done = true; inv.until = state.t;
+  const solo = { target: inv.target, front: inv.front, step: 3 };
+  if (!campaignCheck(state, inv.from, solo)) orderCampaign(state, rng, inv.from, solo);
+  return { ok: true, declined: true };
+}
+// Invitations sans réponse à l'échéance : l'IA part seule (une guerre ouverte), comme après un refus.
+function expireInvites(state, rng) {
+  for (const inv of state.campaignInvites || []) {
+    if (inv.done || inv.until > state.t) continue;
+    inv.done = true;
+    const solo = { target: inv.target, front: inv.front, step: 3 };
+    if (rng && !campaignCheck(state, inv.from, solo)) orderCampaign(state, rng, inv.from, solo);
+  }
+  state.campaignInvites = (state.campaignInvites || []).filter((i) => i.until > state.t - 30 * D);
 }
 
 // Débaucher un chargeur : il rompt avec son partenaire le plus fidèle (s'il n'est pas vous).
@@ -227,233 +393,88 @@ export function jettison(state, shipId) {
   return { ok: true };
 }
 
-// ---------- Coups de concurrence (victoire ⚓ → Concurrents) et sabotage (la Mafia) ----------
-// Chacun coûte de la réputation à coup sûr (le milieu jase), peut s'ébruiter (scandale), et laisse
-// filtrer une rumeur chez la victime : ce qui la menace, jusqu'à quand, et comment parer (règle n° 1).
-export const ATTACKS = {
-  sabotage: { name: 'Sabotage d\'un navire', days: 45, rep: 3, expose: 0.25, scandal: { rep: 12, fine: 600000 }, minLevel: 0 },
-  payments: { name: 'Paiements retardés', days: 90, rep: 2, expose: 0.2, scandal: { rep: 8, fine: 0 }, minLevel: 1 },
-  bank: { name: 'Pression sur sa banque', days: 180, rep: 4, expose: 0.3, scandal: { rep: 12, fine: 1000000 }, minLevel: 2 },
-  pricewar: { name: 'Guerre des prix', days: 60, rep: 2, expose: 0.15, scandal: { rep: 6, fine: 0 }, minLevel: 1 },
-  smear: { name: 'Campagne de dénigrement', days: 56, rep: 3, expose: 0.3, scandal: { rep: 10, fine: 0 }, minLevel: 1 },
-  crew: { name: 'Débauchage d\'équipage', days: 14, rep: 2, expose: 0.2, scandal: { rep: 6, fine: 0 }, minLevel: 0 },
-};
-export const SABOTAGE_DAMAGE = [12, 22]; // points d'état perdus
-export const SABOTAGE_DELAY = [2, 6];    // jours avant le coup (à la prochaine escale si le navire est en mer)
-export const PRICEWAR_CUT = 0.2;         // fret 20 % moins payé pour la victime dans ce port
-export const BANK_CUT = 0.5;             // plafond de crédit divisé par deux
-export const SMEAR_WEEKLY = 1;           // réputation perdue chaque semaine
-export const PAYMENT_DELAY = [40, 75];   // jours de retard imposés par le chargeur
-export const CREW_DELAY = 7;
-const round10k = (v) => Math.round(v / 10000) * 10000;
-export function attackPrice(state, kind, { target, ship, port } = {}) {
-  const tg = state.companies[target];
-  const sh = ship != null ? shipById(state, ship) : null;
-  if (kind === 'sabotage') return round10k(250000 + 0.015 * (sh ? eco.shipValue(state, sh) : 0));
-  if (kind === 'payments') return 200000;
-  if (kind === 'bank') return round10k(Math.max(300000, 0.006 * fleetValue(state, target)));
-  if (kind === 'pricewar') return round10k(300000 + 80000 * (PORTS[port]?.size || 3));
-  if (kind === 'smear') return round10k(250000 + 1000 * (tg?.confidence ?? tg?.reputation ?? 50));
-  if (kind === 'crew') return round10k(120000 + 60000 * (sh ? pointsEarned(sh) : 1));
-  return 0;
-}
-export function counterPrice(state, p) {
-  if (p.kind === 'sabotage') { const sh = shipById(state, p.ship); return round10k(Math.max(40000, 0.008 * (sh ? eco.shipValue(state, sh) : 0))); }
-  if (p.kind === 'payments') return 100000;
-  if (p.kind === 'bank') return round10k(100000 + 0.01 * (state.companies[p.target]?.debt || 0));
-  if (p.kind === 'pricewar') return round10k(p.price * 0.5);
-  if (p.kind === 'smear') return 150000;
-  if (p.kind === 'crew') { const sh = shipById(state, p.ship); return round10k(80000 * Math.max(1, sh ? pointsEarned(sh) : 1)); }
-  return 0;
-}
-// Effets en cours, lus par la simulation.
-export function payCut(state, cid, port) {
-  return activePlots(state).some((p) => p.kind === 'pricewar' && p.target === cid && p.port === port && !p.countered) ? 1 - PRICEWAR_CUT : 1;
-}
-export const priceWarAt = (state, cid, port) => activePlots(state).find((p) => p.kind === 'pricewar' && p.target === cid && p.port === port && !p.countered) || null;
-export function stalledBy(state, cid, client) {
-  return activePlots(state).find((p) => p.kind === 'payments' && p.target === cid && p.client === client && !p.countered) || null;
-}
-// Peut-on lancer ce coup ? (raison sinon)
-export function attackCheck(state, byId, kind, { target, ship, client, port, toShip } = {}) {
-  const by = state.companies[byId], tg = state.companies[target], A = ATTACKS[kind];
-  if (!A || !by || !tg || tg.bankrupt || target === byId) return 'Cible invalide.';
-  if ((by.level ?? 0) < A.minLevel) return `Il faut être au niveau ${A.minLevel + 1} pour cela.`;
-  if (kind === 'bank' && (by.level ?? 0) < (tg.level ?? 0)) return 'Sa banque ne vous écoutera pas : sa compagnie est d\'un niveau supérieur au vôtre.';
-  if (kind === 'sabotage' || kind === 'crew') { const sh = shipById(state, ship); if (!sh || sh.owner !== target) return 'Navire introuvable.'; }
-  if (kind === 'sabotage' && !shipsOf(state, byId).some((s) => s.status === 'port' && canPlotFrom(s.port))) return 'Il faut un navire à quai dans un port où opère la Mafia.';
-  if (kind === 'crew') { const sh = shipById(state, ship), mine = shipById(state, toShip); if (!pointsEarned(sh)) return 'Cet équipage n\'a pas encore d\'expérience à débaucher.'; if (!mine || mine.owner !== byId) return 'Choisissez un de vos navires pour les accueillir.'; if (pointsEarned(mine) >= XP_STEPS.length) return 'Votre équipage est déjà au sommet.'; }
-  if (kind === 'payments' && relationOf(by, client).loyalty < LOYAL) return 'Seul un chargeur dont vous êtes le partenaire fidèle acceptera de vous rendre ce service.';
-  if (kind === 'pricewar' && !PORTS[port]) return 'Port inconnu.';
-  const same = activePlots(state).find((p) => p.kind === kind && p.target === target && (p.ship ?? null) === (ship ?? null) && (p.port ?? null) === (port ?? null) && (p.client ?? null) === (client ?? null));
-  if (same) return 'Une affaire de ce genre le vise déjà.';
-  if (by.cash < attackPrice(state, kind, { target, ship, port })) return `Il faut ${money(attackPrice(state, kind, { target, ship, port }))} en caisse.`;
-  return null;
-}
-export function orderAttack(state, rng, byId, opts) {
-  const { kind, target, ship = null, client = null, port = null, toShip = null } = opts;
-  const why = attackCheck(state, byId, kind, opts);
-  if (why) return { ok: false, msg: why };
-  const by = state.companies[byId], tg = state.companies[target], A = ATTACKS[kind];
-  const price = attackPrice(state, kind, opts);
-  book(state, by, -price, 'divers');
-  changeVirtue(by, -A.rep, 'coups bas'); // le milieu jase, même sans preuve
-  onHostile(state, by, tg, price);
-  const strikeAt = kind === 'sabotage' ? state.t + rng.int(SABOTAGE_DELAY[0], SABOTAGE_DELAY[1]) * D : kind === 'crew' ? state.t + CREW_DELAY * D : 0;
-  const plot = {
-    id: state.nextId++, kind, by: byId, target, ship, client, port, toShip, strikeAt,
-    start: state.t, until: state.t + A.days * D, exposeAt: rng.chance(A.expose) ? state.t + rng.int(3, Math.max(4, A.days - 3)) * D : 0,
-    known: [byId], announced: false, price, aiMissed: null,
-  };
-  plot.counter = counterPrice(state, plot);
-  if (kind === 'bank') tg.creditCut = { until: plot.until, k: BANK_CUT, plot: plot.id };
-  (state.plots ??= []).push(plot);
-  return { ok: true, plot, price };
-}
-// La victime pare le coup (gardes, recouvrement, autre banque, riposte, contre-campagne, prime).
-export function counterPlot(state, cid, plotId) {
-  const p = activePlots(state).find((x) => x.id === plotId && x.target === cid);
-  if (!p || !p.counter) return { ok: false, msg: 'Rien à parer.' };
-  const c = state.companies[cid];
-  if (c.cash < p.counter) return { ok: false, msg: `Il faut ${money(p.counter)} en caisse.` };
-  book(state, c, -p.counter, 'divers');
-  p.countered = true;
-  p.until = state.t;
-  if (p.kind === 'bank' && c.creditCut?.plot === p.id) c.creditCut = null;
-  if (p.kind === 'sabotage') { const sh = shipById(state, p.ship); if (sh) sh.guardUntil = state.t + 30 * D; }
-  queue(state, state.companies[p.by], 'info', `${c.name} a paré votre coup (${ATTACKS[p.kind].name.toLowerCase()}).`);
-  return { ok: true, price: p.counter };
-}
-// Rumeur chez la victime : quoi, jusqu'à quand, comment parer.
-export function attackRumour(state, p) {
-  const until = formatDate(p.until, true), parry = money(p.counter);
-  const sh = p.ship != null ? shipById(state, p.ship) : null;
-  if (p.kind === 'sabotage') return `Rumeurs : quelqu'un rôderait autour du ${sh?.name || 'navire'}. Sabotage possible à sa prochaine escale (${SABOTAGE_DAMAGE[0]} à ${SABOTAGE_DAMAGE[1]} points d'état perdus). Des gardes à bord pour un mois : ${parry}.`;
-  if (p.kind === 'payments') return `Rumeurs : ${CLIENTS[p.client]?.name || 'un chargeur'} aurait promis à un concurrent de faire traîner vos paiements jusqu'au ${until} (${PAYMENT_DELAY[0]} à ${PAYMENT_DELAY[1]} jours de retard). Évitez ses contrats, ou mandatez un cabinet de recouvrement : ${parry}.`;
-  if (p.kind === 'bank') return `Votre banque réexamine votre dossier après des pressions : plafond de crédit divisé par deux jusqu'au ${until}. Passer chez une autre banque : ${parry}.`;
-  if (p.kind === 'pricewar') return `Guerre des prix à ${portName(p.port)} : un concurrent casse les prix, les chargeurs vous paient ${Math.round(PRICEWAR_CUT * 100)} % de moins jusqu'au ${until}. Riposte commerciale : ${parry}.`;
-  if (p.kind === 'smear') return `Une campagne de presse vous dénigre : environ ${SMEAR_WEEKLY} point de confiance et de vertu perdu chaque semaine jusqu'au ${until}. Contre-campagne : ${parry}.`;
-  if (p.kind === 'crew') return `Des recruteurs approchent l'équipage du ${sh?.name || 'navire'} : sans geste de votre part, ses meilleurs éléments partiront d'ici le ${formatDate(p.strikeAt, true)} (un point d'expérience perdu). Prime de fidélité : ${parry}.`;
-  return '';
-}
-// Effets à date : sabotage, débauchage, dénigrement.
-function attackEffects(state, rng, p, notes) {
-  const tg = state.companies[p.target], by = state.companies[p.by];
-  if (p.kind === 'smear') {
-    const week = Math.floor((state.t - p.start) / (7 * D));
-    if (week > (p.week || 0)) { p.week = week; changeReputation(tg, -SMEAR_WEEKLY, 'campagnes de presse'); } // la presse touche les deux notes
-  }
-  if (!p.strikeAt || p.done || state.t < p.strikeAt) return;
-  const sh = shipById(state, p.ship);
-  if (!sh || sh.owner !== p.target) { p.done = true; p.until = state.t; return; }
-  if (p.kind === 'sabotage') {
-    if (sh.guardUntil > state.t) {
-      p.done = true; p.until = state.t;
-      queue(state, tg, 'info', `Les gardes du ${sh.name} ont surpris un saboteur : rien n'a été abîmé.`);
-      queue(state, by, 'info', `Votre saboteur a été surpris à bord du ${sh.name} : le coup a échoué.`);
-      return;
-    }
-    if (sh.status !== 'port') return; // il attend la prochaine escale
-    const dmg = rng.int(SABOTAGE_DAMAGE[0], SABOTAGE_DAMAGE[1]);
-    sh.condition = Math.max(25, sh.condition - dmg);
-    shipLog(state, sh, `Sabotage à ${portName(sh.port)} : ${dmg} points d'état perdus`);
-    p.done = true; p.until = state.t;
-    if (tg.human) notes.push({ kind: 'sabotage', company: tg.id, shipId: sh.id, text: `Sabotage à bord du ${sh.name} à ${portName(sh.port)} : ${dmg} points d'état perdus. Un chantier peut le remettre en état.` });
-    queue(state, by, 'info', `Votre saboteur a frappé : le ${sh.name} (${tg.name}) perd ${dmg} points d'état.`);
-  } else if (p.kind === 'crew') {
-    const k = pointsEarned(sh);
-    p.done = true; p.until = state.t;
-    if (!k) return;
-    sh.xp = k >= 2 ? XP_STEPS[k - 2] : 0;
-    while (pointsSpent(sh) > pointsEarned(sh)) { const id = SKILL_IDS.filter((x) => (sh.skills?.[x] || 0) > 0).sort((a, b) => sh.skills[b] - sh.skills[a])[0]; if (!id) break; sh.skills[id]--; }
-    if (checkBriscards(sh)) shipLog(state, sh, 'Les vieux briscards partis, l\'équipage revient à son niveau d\'avant');
-    const mine = shipById(state, p.toShip);
-    if (mine && mine.owner === p.by) { const m = pointsEarned(mine); if (m < XP_STEPS.length) mine.xp = Math.max(mine.xp || 0, XP_STEPS[m]); }
-    if (tg.human) notes.push({ kind: 'info', company: tg.id, shipId: sh.id, text: `Les meilleurs marins du ${sh.name} ont été débauchés par un concurrent : l'équipage perd un point d'expérience.` });
-    queue(state, by, 'info', `Les marins débauchés du ${sh.name} ont rejoint ${mine ? `le ${mine.name}` : 'votre flotte'}.`);
-  }
-}
 
-// Chaque jour : rumeurs des nouvelles menaces, scandales, messages différés, fin des affaires.
+// Chaque jour : rumeurs des nouvelles campagnes, coups portés, fuites, fins ; messages différés.
 export function plotsDaily(state, notes, rng = null) {
   for (const p of state.plots || []) {
+    if (p.kind !== 'campaign' || p.end) continue;
+    const tg = state.companies[p.target];
+    if (!tg || tg.bankrupt) { p.end = 'done'; p.until = Math.min(p.until, state.t); p.plan = []; continue; } // cible ruinée ou rachetée
     if (!p.announced) {
       p.announced = true;
-      const tg = state.companies[p.target];
-      if (tg?.human) notes.push({ kind: 'threat', company: tg.id, plotId: p.id, shipId: p.ship ?? undefined, text: ATTACKS[p.kind] ? attackRumour(state, p) : threatText(p) });
+      if (tg.human) notes.push({ kind: 'threat', company: tg.id, plotId: p.id, text: campaignRumour(state, p) });
     }
-    if (ATTACKS[p.kind] && p.until > state.t && rng) attackEffects(state, rng, p, notes);
-    if (p.exposeAt && !p.exposed && p.exposeAt <= state.t && p.until > state.t) scandal(state, p);
+    if (p.exposeAt && p.exposeAt <= state.t) { scandal(state, p); continue; }
+    while (rng && p.plan.length && p.plan[0] <= state.t) campaignHit(state, rng, p);
+    if (p.until <= state.t) endCampaign(state, p, 'done');
   }
-  for (const c of state.companies) if (c.creditCut && c.creditCut.until <= state.t) c.creditCut = null;
-  state.plots = (state.plots || []).filter((p) => p.until > state.t - 30 * D); // gardées un mois pour mémoire
+  expireInvites(state, rng);
+  state.plots = (state.plots || []).filter((p) => p.until > state.t - 30 * D); // gardées un mois pour mémoire (rapport)
   if (state.queuedNotes?.length) { notes.push(...state.queuedNotes); state.queuedNotes = []; }
 }
 
 // ---------- IA ----------
-// Rarement (une fois par mois au plus), une IA à l'aise qui a un navire dans un port louche
-// (ou en route vers lui) vise le plus riche de ses concurrents, ou lui débauche un chargeur.
-export const AI_PLOT_CHANCE = 0.05, AI_POACH_CHANCE = 0.04, AI_ATTACK_CHANCE = 0.06, AI_ATTACK_MAX = 0.33;
+// Une fois par mois : parer ce qui la vise, débaucher un chargeur, ou lancer une campagne (et, contre la compagnie la
+// plus proche d'une victoire, la proposer à une associée : choix du propriétaire, « tout le monde peut s'allier »).
+export const AI_POACH_CHANCE = 0.04, AI_ATTACK_CHANCE = 0.06, AI_ATTACK_MAX = 0.33;
 // Le concurrent à abattre : celui qui approche d'une victoire, sinon le plus riche.
-function aiTarget(state, company, rivals, netWorthOf) {
+function aiTarget(state, company, rivals) {
   if (company.ai?.leaning === 'conquerant') {
-    const prey = rivals.filter((c) => (c.level ?? 0) <= (company.level ?? 0)).sort((a, b) => netWorthOf(a.id) * (1 + (a.confidence ?? a.reputation) / 50) - netWorthOf(b.id) * (1 + (b.confidence ?? b.reputation) / 50))[0];
-    if (prey) return prey;
+    const prey = rivals.filter((c) => (c.level ?? 0) <= (company.level ?? 0)).sort((a, b) => netWorth(state, a.id) * (1 + (a.confidence ?? a.reputation) / 50) - netWorth(state, b.id) * (1 + (b.confidence ?? b.reputation) / 50))[0];
+    if (prey) return { c: prey, f: bestFrac(state, prey) };
   }
   let lead = null;
-  for (const c of rivals) for (const k of VICTORY_KINDS) {
-    if (!victoryOn(state, k)) continue;
-    const f = victoryProgress(state, c, k).frac;
+  for (const c of rivals) {
+    const f = bestFrac(state, c);
     if (f >= 0.6 && (!lead || f > lead.f)) lead = { c, f };
   }
-  if (lead) return lead.c;
-  const rich = rivals.reduce((a, b) => (netWorthOf(b.id) > netWorthOf(a.id) ? b : a));
-  return netWorthOf(rich.id) >= netWorthOf(company.id) * 0.8 ? rich : null; // on ne s'attaque pas aux petits
+  if (lead) return lead;
+  const rich = rivals.reduce((a, b) => (netWorth(state, b.id) > netWorth(state, a.id) ? b : a));
+  return netWorth(state, rich.id) >= netWorth(state, company.id) * 0.8 ? { c: rich, f: bestFrac(state, rich) } : null; // on ne s'attaque pas aux petits
 }
-export function aiPlots(state, rng, company, netWorthOf) {
+const bestFrac = (state, c) => Math.max(0, ...VICTORY_KINDS.filter((k) => victoryOn(state, k)).map((k) => victoryProgress(state, c, k).frac));
+const closest = (state, list) => list.reduce((a, b) => (bestFrac(state, b) > bestFrac(state, a) ? b : a));
+// Une associée pour une campagne commune : une IA partante, ou un joueur qui a de quoi payer sa part (invité).
+function aiPartner(state, rng, company, target) {
+  const price = campaignPrice(state, target.id, 4);
+  const ais = rivalsOf(state, company.id).filter((c) => c.id !== target.id && !c.human && partnerAnswer(state, c.id, target.id, company.id).ok);
+  const humans = rivalsOf(state, company.id).filter((c) => c.id !== target.id && c.human && c.cash >= price
+    && !activePlots(state).some((p) => p.target === target.id && payersOf(p).includes(c.id)) && !openInvites(state, c.id).length);
+  if (humans.length && (!ais.length || rng.chance(0.5))) return rng.pick(humans);
+  return ais.length ? rng.pick(ais) : null;
+}
+export function aiPlots(state, rng, company) {
   if (company.bankrupt) return;
   // Parer ce qui la vise, quand elle en a largement les moyens (une vieille maison pare presque tout, un flambeur peu).
   const S = styleOf(company);
   for (const p of plotsAgainst(state, company.id)) {
-    if (!p.counter || p.countered || company.cash <= p.counter * S.parry || !rng.chance(S.parry <= AI_STYLE_NEUTRAL.parry / 2 ? 0.95 : 0.6)) continue;
-    if (p.aiMissed == null) p.aiMissed = aiMisses(state, rng); // raté (difficulté) : ce coup-là passe, une fois pour toutes
+    if (p.countered || p.end || company.cash <= p.counter * S.parry || !rng.chance(S.parry <= AI_STYLE_NEUTRAL.parry / 2 ? 0.95 : 0.6)) continue;
+    if (p.aiMissed == null) p.aiMissed = aiMisses(state, rng); // raté (difficulté) : cette campagne-là passe, une fois pour toutes
     if (!p.aiMissed) counterPlot(state, company.id, p.id);
   }
   if (company.cash < 2.5e6 || company.ai?.leaning === 'vertueux') return; // un vertueux pare, mais n'attaque pas
   const rivals = rivalsOf(state, company.id);
   if (!rivals.length) return;
-  const target = aiTarget(state, company, rivals, netWorthOf);
-  if (!target) return;
-  const bold = company.ai?.leaning === 'conquerant';
-  const inShady = shipsOf(state, company.id).some((s) => canPlotFrom(s.status === 'port' ? s.port : s.voyage?.to));
-  if (inShady && rng.chance(AI_PLOT_CHANCE)) {
-    // Une zone de piraterie où se rendent ses navires, sinon un port corrompu où il va.
-    const dests = shipsOf(state, target.id).map((s) => s.voyage?.to).filter(Boolean);
-    const zone = dests.map((p) => piracyZoneAt(PORTS[p].lon, PORTS[p].lat)).find(Boolean);
-    const port = dests.find((p) => corruptiblePorts().includes(p));
-    if (zone && company.cash > piratePrice(zone) * 3) orderPlot(state, rng, company.id, { kind: 'pirates', target: target.id, zone: zone.id });
-    else if (port && company.cash > corruptPrice(port) * 3) orderPlot(state, rng, company.id, { kind: 'corruption', target: target.id, port });
-  }
+  const aim = aiTarget(state, company, rivals);
+  if (!aim) return;
+  const target = aim.c;
   const attack = company.cash > STYLE_SAFE_CASH ? S.attack : Math.min(1, S.attack); // un requin fragile ne se ruine pas en coups
   if (rng.chance(AI_POACH_CHANCE * attack)) {
     const ids = Object.keys(CLIENTS).filter((id) => { const tp = topPartner(state, id, company.id); return tp && tp.id === target.id && tp.loyalty >= 6; });
     if (ids.length) poachClient(state, rng, company.id, rng.pick(ids));
   }
-  // Coups de concurrence : un au plus par mois, choisi selon ce qui est possible.
-  // (le style multiplie la chance : un requin attaque souvent, une vieille maison rarement ; un mois sur trois au plus)
+  // Une campagne au plus par mois (le style multiplie la chance : un requin attaque souvent, une vieille maison rarement).
+  const bold = company.ai?.leaning === 'conquerant';
   if (!rng.chance(Math.min(AI_ATTACK_MAX, (bold ? AI_ATTACK_CHANCE * 3 : AI_ATTACK_CHANCE) * attack))) return;
-  const theirs = shipsOf(state, target.id);
-  const options = [];
-  if ((target.confidence ?? target.reputation) >= 60) options.push({ kind: 'smear', target: target.id });
-  const busy = theirs.map((s) => s.voyage?.to || s.port).filter(Boolean);
-  if (busy.length) options.push({ kind: 'pricewar', target: target.id, port: rng.pick(busy) });
-  options.push({ kind: 'bank', target: target.id });
-  const loyal = Object.keys(CLIENTS).filter((id) => relationOf(company, id).loyalty >= LOYAL && relationOf(target, id).deliveries > 0);
-  if (loyal.length) options.push({ kind: 'payments', target: target.id, client: rng.pick(loyal) });
-  const rich = theirs.filter((s) => s.status === 'port').sort((a, b) => eco.shipValue(state, b) - eco.shipValue(state, a))[0];
-  if (rich) options.push({ kind: 'sabotage', target: target.id, ship: rich.id });
-  const vet = theirs.filter((s) => pointsEarned(s) >= 2)[0], mine = shipsOf(state, company.id).filter((s) => pointsEarned(s) < XP_STEPS.length)[0];
-  if (vet && mine) options.push({ kind: 'crew', target: target.id, ship: vet.id, toShip: mine.id });
-  const ok = options.filter((o) => !attackCheck(state, company.id, o.kind, o) && company.cash > attackPrice(state, o.kind, o) * 4);
-  if (ok.length) orderAttack(state, rng, company.id, rng.pick(ok));
+  const front = !shipsOf(state, target.id).length || ((target.confidence ?? target.reputation) >= 60 && rng.chance(1 / 3)) ? 'image' : rng.pick(['ships', 'clients']);
+  const step = [3, 2, 1].find((s) => company.cash > campaignPrice(state, target.id, s) * 4);
+  if (!step || campaignCheck(state, company.id, { target: target.id, front, step })) return;
+  // Contre la compagnie la plus proche d'une victoire (75 % et plus, tout le monde est prévenu), une guerre ouverte se
+  // propose d'abord à une associée : une IA partante dit oui aussitôt ; un joueur reçoit l'invitation.
+  if (step === 3 && aim.f >= CAMPAIGN.aiJoint && closest(state, rivals) === target) {
+    const pa = aiPartner(state, rng, company, target);
+    if (pa?.human) { inviteHuman(state, company, pa, target, front); return; }
+    if (pa && orderCampaign(state, rng, company.id, { target: target.id, front, step: 4, partner: pa.id }).ok) return;
+  }
+  orderCampaign(state, rng, company.id, { target: target.id, front, step });
 }

@@ -729,17 +729,6 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .form-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
 .form-row .input { width: auto; flex: 1 1 140px; min-width: 0; }
 .informant { border-top: 1px dashed var(--line); margin-top: 10px; padding-top: 6px; }
-/* La Mafia : même thème sombre que l'encart de la fiche d'un navire ; ses boutons en or, le risque en rouge (bord des boîtes). */
-.underworld { margin-top: 14px; padding: 4px 14px 12px; background: var(--shady); color: var(--shady-ink); border-radius: 8px; }
-.underworld h3 { color: var(--shady-gold); }
-.underworld .hint { color: rgba(243, 238, 226, 0.72); }
-.underworld .input { background: rgba(243, 238, 226, 0.08); color: var(--shady-ink); border-color: rgba(243, 238, 226, 0.28); }
-.underworld option { background: var(--shady); color: var(--shady-ink); }
-.underworld .btn.danger { background: transparent; color: var(--shady-gold); border-color: rgba(245, 194, 107, 0.55); }
-.underworld .btn.danger:hover:not(:disabled) { border-color: var(--shady-gold); background: rgba(245, 194, 107, 0.12); }
-/* La surbrillance garde le fond sombre (l'animation commune efface le fond). */
-.underworld.focus-flash { animation-name: focus-flash-dark; }
-@keyframes focus-flash-dark { 0%, 30% { box-shadow: 0 0 0 6px rgba(245, 194, 107, 0.55); } 100% { box-shadow: 0 0 0 6px transparent; } }
 .tag.gold { color: #8a5a00; border-color: #e0b84a; background: #fff4cf; }
 .card.contract.golden { border-color: #e0b84a; box-shadow: 0 0 0 2px rgba(224, 184, 74, 0.35); background: linear-gradient(180deg, #fffaf0, var(--paper)); }
 /* Première apparition d'une affaire en or sur la fiche du navire : quatre pulsations dorées (2,4 s). */
@@ -1712,8 +1701,41 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .rival-head { display: flex; align-items: center; gap: 10px; }
 .rival-buy { display: flex; align-items: center; gap: 10px; padding: 7px 9px; border-radius: 8px; background: var(--paper); }
 .rival-buy .grow { min-width: 0; }
-.rival-attacks { display: flex; flex-wrap: wrap; gap: 6px; }
-.attack-btn { font-size: 12.5px; }
+/* Campagne contre un concurrent (ui/rivals.js). Une seule marque de sélection pour les fronts, les crans et
+   l'associée : contour bleu marine + ✓ (revue du gardien du design). Le front « ses navires » reste prune (la Mafia),
+   sélectionné ou non ; la perte de la cible est le gain du joueur : bleu marine, jamais rouge, ici. */
+.camp { display: grid; gap: 7px; padding-top: 9px; border-top: 1px dashed var(--line-2); }
+.camp-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+.camp-head b { font-family: var(--stencil); font-size: 17px; color: var(--ink); }
+.camp-head .muted { font-size: 12.5px; }
+.camp-lbl { font-size: 12px; font-weight: 800; color: var(--muted); }
+.camp-fronts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.camp-front { position: relative; text-align: left; padding: 8px 26px 9px 11px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; cursor: pointer; }
+.camp-front b { display: block; font-size: 14px; }
+.camp-front div { font-size: 12px; color: var(--ink-2); margin-top: 2px; line-height: 1.3; }
+.camp-front.mafia { background: var(--shady); border-color: var(--shady); color: var(--shady-ink); }
+.camp-front.mafia div { color: rgba(243, 238, 226, 0.72); }
+.camp-front:hover:not(:disabled), .camp-step:hover:not(:disabled), .camp-partner:hover:not(:disabled) { border-color: var(--teal); }
+.camp-front:disabled, .camp-step:disabled { opacity: 0.45; cursor: default; }
+.camp-front.on, .camp-step.on, .camp-partner.on { outline: 2.5px solid var(--navy); outline-offset: 2px; }
+.camp-check { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: var(--navy); color: #fff; font-size: 11px; font-weight: 900; line-height: 1; flex: none; }
+.camp-front .camp-check { position: absolute; top: 7px; right: 7px; }
+.camp-front.mafia .camp-check { box-shadow: 0 0 0 1.5px var(--shady-ink); }
+.camp-steps, .camp-partners { display: flex; flex-wrap: wrap; gap: 8px; }
+.camp-step, .camp-partner { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--paper); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.camp-step small { font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.camp-step .grade { color: var(--navy); }
+.camp-partner .badge-wrap { line-height: 0; }
+.camp-go { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+.camp-go .grow { flex: 1; min-width: 0; }
+.camp-amt { color: var(--navy); font-weight: 800; font-variant-numeric: tabular-nums; }
+.camp-run { display: grid; gap: 5px; padding: 8px 10px 8px 12px; border: 1px solid var(--line); border-left: 4px solid var(--navy); border-radius: 8px; background: var(--paper); }
+.camp-run-top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
+.camp-run-top .grow { flex: 1; }
+.camp-bar { height: 7px; border-radius: 4px; background: var(--paper-3); overflow: hidden; }
+.camp-bar i { display: block; height: 100%; background: var(--navy); border-radius: 4px; }
+.camp-hit { font-size: 12.5px; color: var(--ink-2); }
+.camp-report { font-size: 12.5px; color: var(--ink-2); }
 .bid-banner { background: #f8e3dc; border: 1px solid #d79a86; border-radius: 8px; padding: 8px 10px; }
 /* Rachats : la jauge de taille (dix tuiles au médaillon de l'acheteur, le repère du seuil au bout), le prix et le bouton
    dessous ; l'encadré rose quand c'est vous la proie (ui/rivals.js). */

@@ -42,7 +42,7 @@ import { surveyTag, isStrict } from './risk.js';
 import { alertsPanel } from './alerts.js';
 import { portShadyInfo, embargoStamp } from './shady.js';
 import { portPlaque } from './portplaque.js';
-import { underworldSection, informantSection, partnerInfo } from './plots.js';
+import { informantSection, partnerInfo } from './plots.js';
 import { PLANS, PLAN_IDS, fleetPremium, planOf } from '../sim/insurance.js';
 import { shipResults } from './shipresults.js';
 import { gaugeInfo, tankEl, hullBarEl, fuelCaption, hullCaption, hullTitle, fuelTitle } from './gauge.js';
@@ -180,9 +180,8 @@ export function portPanel(app, id) {
     stat('Inspections', isStrict(id) ? 'sévères' : 'rares'),
   ]));
   body.append(...portShadyInfo(id));
-  const intel = informantSection(app, id), under = underworldSection(app, id);
+  const intel = informantSection(app, id);
   if (intel) body.append(intel);
-  if (under) body.append(under);
   const ban = app.company()?.bans?.[P.flag];
   if (ban > state.t) body.append(h('p.warn-text', `⛔ ${F.name} interdit ses ports à votre compagnie jusqu'au ${date(ban, true)} (pollution).`));
   if (P.fragile) body.append(h('p.hint', { title: `Côte fragile (${P.fragile}) : une marée noire à l'approche coûte ${FRAGILE.virtue} points de vertu et un nettoyage bien plus cher, et la ville ferme son port ${Math.round(FRAGILE.banDays / 30.4)} mois aux pétroliers sans coque renforcée du pollueur.` }, `Côte fragile : marée noire = vertu −${FRAGILE.virtue}, ville fermée aux pétroliers sans coque renforcée du pollueur.`));
@@ -956,7 +955,7 @@ export function helpPanel(app) {
         p('Affaires noires : livrer des colis embarqués dans un port louche sous embargo (Bandar Abbas, Puerto La Cruz, Novorossiïsk, Nampo) gagne la confiance des gangs. Ils proposent alors de « vraies » affaires : armes pour une milice, drogue en quantité industrielle, passagers clandestins. Énormément payées, mais c\'est un point de non-retour : chaque affaire ajoute de l\'infamie, qui abaisse pour toujours le plafond de votre confiance et de votre vertu, et la douane les trouve plus facilement (navire confisqué). Refuser n\'est pas sans risque : le gang peut prendre le navire ou l\'équipage (rançon), puis vous en vouloir quelques mois. Ce que vous livrez finit parfois dans les nouvelles. À l\'inverse, après une catastrophe, des associations cherchent des navires pour l\'aide d\'urgence : contrats à perte, mais qui rendent de la vertu.'),
         p('Glaces : Churchill, Nome, Sabetta et Prudhoe Bay ne sont ouverts que l\'été, et le passage du Nord-Est (raccourci entre l\'Europe et l\'Asie) aussi. Le dégel et le retour des glaces tombent chaque année dans les mêmes semaines, à quelques jours près : la fenêtre est affichée, la date exacte est annoncée quinze jours avant. Un navire pris par les glaces peut attendre le dégel (désarmé, il coûte moins) ou partir avec un brise-glace. La coque de classe glace (équipement) allonge la saison de trois semaines à chaque bout et rend le brise-glace moins cher ; certains contrats de fin de saison lui sont réservés.'),
         p('Chargeurs : chaque contrat affiche les risques à l\'encaissement (impayé, litige, retard de paiement). Livrer à l\'heure rend un chargeur fidèle : moins d\'ennuis, et ses contrats vous sont proposés en priorité. Un chargeur qui vous paie mal, vous pouvez le dénoncer (il perd la confiance du marché, vous gagnez en vertu, il vous boude quatre mois) ou rester discret (certains vous en remercient). Bureau → Chargeurs.'),
-        p('Coups bas : dans un port louche, « La Mafia » (des intermédiaires peu recommandables, en bas de la fiche du port) vend ses services contre vos concurrents (pirates dans une zone, fonctionnaires d\'un port corrompu). Dans tout port où vous avez un navire, un informateur dit qui complote contre vous et quels navires rivaux cachent un colis. Toute menace contre vous s\'annonce par une rumeur (notifications importantes), et tout coup bas peut s\'ébruiter. Les partenariats des chargeurs sont publics : on peut en débaucher un (Bureau → Chargeurs).'),
+        p('Campagnes : sur la carte d\'un concurrent (médaille 🚩 → Concurrents), choisissez où frapper (ses navires, par la Mafia ; ses clients ; son image) et jusqu\'où (avertissement, offensive, guerre ouverte, ou campagne commune avec une autre compagnie, deux fois et demie plus forte). Le prix suit sa taille. En deux mois, elle perd environ deux fois ce que vous payez, coup par coup, et chaque coup vous est rapporté. Elle entend une rumeur et peut parer en payant ce que la campagne a coûté. Chaque campagne coûte de la vertu et peut s\'ébruiter (scandale, amende, votre nom). Dans tout port où vous avez un navire, un informateur dit qui mène une campagne contre vous et quels navires rivaux cachent un colis. Les partenariats des chargeurs sont publics : on peut en débaucher un (Bureau → Chargeurs).'),
       ]),
       fold('aide-couts', 'Les coûts', [
         p('Carburant (consommation ∝ vitesse³ : ralentir économise beaucoup), équipage (selon votre pavillon), entretien, taxes portuaires et canaux, réparations. Un navire âgé consomme et coûte plus.'),

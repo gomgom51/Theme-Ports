@@ -15,8 +15,6 @@ import { ENFORCING } from '../data/sanctions.js';
 import { hasEquip, installEquipment } from './equipment.js';
 import { acceptOffer, detectionChance, sanctionFine, taintActive, markedValue, papersQuote, buyPapers, TAINT_DAYS } from './shady.js';
 import { patrolRisk } from './patrols.js';
-import { hostilePort, pirateBoost, payCut } from './plots.js';
-import { piracyAlong } from './piracy.js';
 import { isSeasonal } from './ice.js';
 import { grudgeAt, aidVirtue } from './dark.js';
 import { lenderTerms, quoteSellAt, loanRoom, buyableStock, lotRoom } from './trade.js';
@@ -327,13 +325,11 @@ export function jobOptions(state, ctx, ship, o) {
     if (c.from !== here || c.takenBy !== null) continue;
     if (c.embargo && o.avoidEmbargo) continue; // pavillon qui applique les sanctions, ou déjà sanctionnée : on s'abstient
     if (act.checkContract(state, ctx, ship, c)) continue;
-    if (hostilePort(state, company.id, c.to)) continue; // autorités achetées contre nous : on évite
     if (grudgeAt(state, company, c.to)) continue; // un gang nous y attend
     if (strictRisk(ship, c.to)) continue; // simple coque, faux certificat : on évite les ports exigeants plutôt que de risquer l'amende
     const loadH = eco.handlingHours(here, c.hold, c.qty, ship.type) + eco.handlingHours(c.to, c.hold, c.qty, ship.type);
     const trip = tripCost(state, ctx, ship, c.to, loadH);
     if (!trip || trip.plan.error) continue;
-    if (trip.plan.route && piracyAlong(trip.plan.route).some((x) => pirateBoost(state, ship, x.zone.id))) continue; // pirates payés contre nous
     if (state.t + (trip.days + 1) * D > c.deadline) continue;
     if (o.skip?.('contract', c.good, c.to, trip)) continue;
     // (Le risque d'impayé n'est pas déduit : la prime de risque des chargeurs peu fiables le
@@ -341,7 +337,7 @@ export function jobOptions(state, ctx, ship, o) {
     // Aide d'urgence : à perte ; seule l'IA vertueuse (qui vise la victoire de la réputation) y gagne de la vertu utile.
     const virtuous = !!o.virtuous;
     const repValue = c.charity && virtuous ? aidVirtue(state, company, c) * 300000 : 0; // vertu dégressive si elle a déjà livré cette marchandise à cet appel
-    const pay = c.pay * payCut(state, company.id, c.from) * imageFactor(company, c.client) * winterPayK(company, c); // guerre des prix contre elle ; chargeur soucieux de son image ; port d'hiver
+    const pay = c.pay * imageFactor(company, c.client) * winterPayK(company, c); // chargeur soucieux de son image ; port d'hiver
     // L'IA vertueuse (victoire de la réputation) fuit le pétrole, qui lui coûte de la vertu : elle n'en
     // transporte que faute de mieux.
     const oilShame = virtuous && OIL_GOODS.includes(c.good) ? pay * VIRTUOUS_OIL_PENALTY : 0;

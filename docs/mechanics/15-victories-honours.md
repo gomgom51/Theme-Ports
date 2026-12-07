@@ -16,8 +16,7 @@ Advisors: `sim/advisors.js` (`ADVISE`, `advisorsDaily`, `chooseAdvisor`, `adviso
 | 4 | 100 M$ | L'étage de direction |
 | 5 | 300 M$ | La tour de verre |
 
-Sticky (`company.level` never goes down). Gates: takeovers (they open at level 5, [14](14-rivalry-takeovers.md)), attack
-`minLevel`, bank-pressure attack (target ≤ your level), reputation victory (level 4), prospecting
+Sticky (`company.level` never goes down). Gates: takeovers (they open at level 5, [14](14-rivalry-takeovers.md)), reputation victory (level 4), prospecting
 (+0.04 per level). A blacklisted company's office turns ostentatious (`paintOffice` option `shadow`).
 A new level plays the elevator scene (`office` in `ui/scenes-office.js`, owner's pick 2026-11-30): the old room slides
 down, one floor slab per level gained (and the rooms in between), the new room settles in from above, a brass floor dial
@@ -143,15 +142,16 @@ checked daily in `honoursDaily` (which also applies clean-conduct virtue).
   (said before the line is crossed, `crownedByBlacklist`); a rival that leaves the race also lowers what the leader
   must outweigh.
 - Computer rivals: only conquerors buy, so they are the ones that walk the steps (a builder that outweighs everyone
-  has no first buyout unless one of its attacks ruined a rival). `aiTarget` (plots) aims non-conqueror attacks at any
-  rival at 60 % of a victory: a leader one step from its clock is already a target.
+  has no first buyout unless one of its campaigns ruined a rival). `aiTarget` (plots) aims non-conqueror campaigns at any
+  rival at 60 % of a victory: a leader one step from its clock is already a target, and at 75 % the AI offers a joint
+  campaign against the closest one ([14](14-rivalry-takeovers.md)).
 - Shadow fleet: the ships part counts only once the company is on the blacklist (a big honest fleet is not a shadow fleet).
 - Alerts at 75 % and 90 % to every human (rule 1); domination's say how many months are held and left. Everyone sees
   everyone's progress on the four medal buttons under the side rail (`.vic-rail`, `data-victory`; 🚩 domination,
   🌟 reputation, 🏆 legend, 🗡 shadow; `updateVictoryRail` in `main.js`, once per game day): a progress ring
   (halo at 75 %, breathing at 90 %) and a red dot when a rival reaches 75 % (beating at 90 %). A medal opens
   panel `victory` (`ui/victory.js`) with tab `course` plus, per path: domination → `concurrents` (takeovers,
-  attacks, parries) and `classement`; reputation → `hauts-faits`; legend → `records`; shadow → `mefaits`.
+  campaigns) and `classement`; reputation → `hauts-faits`; legend → `records`; shadow → `mefaits`.
 - Victories can be switched off per game (`settings.victories`); the time limit decides otherwise
   (ranking by net worth). The first victory ends the game (`state.victoryClaimed`, `state.over`).
 

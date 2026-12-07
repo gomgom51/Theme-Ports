@@ -21,7 +21,6 @@ import { BUILD_OPTIONS } from '../data/tech.js';
 import { isSeasonal, iceOpen, iceRisk, escortFee, iceClass, forecastText } from './ice.js';
 import { onTradeSale, onDirty, onVoyageProfit, onStain, onTripPaid } from './honours.js';
 import { surveyOpen, surveyLate, surveyQuote, fakeQuote, refitDue, nextSurveyDue } from './survey.js';
-import { payCut } from './plots.js';
 import { SHADY_PORTS } from '../data/sanctions.js';
 import { closedPort } from './shadow.js';
 import { money, num } from './format.js';
@@ -405,9 +404,6 @@ export function acceptContract(state, ctx, shipId, contractId, opts = {}) {
   c.takenBy = ship.id;
   c.takenAt = state.t; c.takenCo = ship.owner; // pour les cartes d'opportunité (« prise par … »)
   if (c.charity?.leg) c.deadline = state.t + c.charity.leg; // aide d'urgence : le délai court à partir de la signature
-  // Guerre des prix menée par un concurrent dans ce port : le chargeur paie moins (affiché avant).
-  const cut = payCut(state, ship.owner, c.from);
-  if (cut < 1) { c.pay = Math.round((c.pay * cut) / 1000) * 1000; c.priceWar = true; }
   // Chargeur soucieux de son image : le fret suit la vertu du transporteur (affiché avant).
   const img = imageFactor(companyOf(state, ship), c.client);
   if (img !== 1) { c.pay = Math.round((c.pay * img) / 1000) * 1000; c.imageK = img; }

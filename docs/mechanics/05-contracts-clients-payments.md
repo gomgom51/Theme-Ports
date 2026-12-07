@@ -89,8 +89,7 @@ The "réservé pour vous" tag explains its origin (`reservedTip` in `ui/panel-sh
 +`RESERVE_BONUS`), a prospecting lead (`c.prospect`, freight × `PROSPECT.pay`) or a family-first contract (`c.family`,
 no trust requirement).
 
-On accept: price war cut (×0.8 if a rival's `pricewar` targets you in that port), image shipper
-factor (`imageFactor`, fixed at signing), golden-taken note, cargo loaded (taints if embargoed),
+On accept: image shipper factor (`imageFactor`, fixed at signing), golden-taken note, cargo loaded (taints if embargoed),
 loading time, departure queued.
 
 ## Emergency abandon (`abandonContract`, owner's pick 2026-12-05)
@@ -174,7 +173,6 @@ bonus (2–5 %), damage reserves, fuel surcharge if fuel rose > 10 %, then **one
 bankrupt = max(0, (45 − R)/350) × (fragile 1.6)         → only 20–50 % paid, client goes down
 dispute  = max(0.02, 0.03 + (100−R)/450 + (60−trust)/700) × (pinailleur 1.8) × (1 − 0.05 L)
 defer    = (0.04 + (100−R)/600) × (lent 2) × (1 − 0.04 L)  → paid in DEFER_DAYS 15–45 days (receivable)
-stalled by a rival's "payments" attack                     → paid in 40–75 days
 market move > 5 %: 25 % chance of renegotiation (−6 % max) or bonus (+5 % max)
 ```
 

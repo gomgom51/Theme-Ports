@@ -22,7 +22,6 @@ import { crewMaxed, BRISCARD_LEVEL, loseBriscardPoint } from './crew.js';
 import { inspectionThreshold, isStrict, hullRisk, certRisk, strictRisk } from './incidents.js';
 import { surveyOpen, surveyLate, surveyDaysLeft, surveyQuote, refitDue } from './survey.js';
 import { piracyAlong } from './piracy.js';
-import { pirateBoost, hostilePort, payCut } from './plots.js';
 import { grudgeAt } from './dark.js';
 import { papersActive, papersRisk } from './shady.js';
 import { isPolluting } from './pollution.js';
@@ -78,21 +77,17 @@ function routeFlags(state, ctx, ship, from, to) {
   const out = [];
   const closed = ctx.closedCanals(state, T.draft, ship);
   const route = ctx.route(from, to, closed);
-  for (const z of piracyAlong(route)) {
-    out.push(`pirates:${z.zone.id}`);
-    if (pirateBoost(state, ship, z.zone.id)) out.push('paid-pirates');
-  }
+  for (const z of piracyAlong(route)) out.push(`pirates:${z.zone.id}`);
   if (eco.isEmbargoedPort(to) || eco.isEmbargoedPort(from)) out.push('embargo');
   if (grudgeAt(state, company, to)) out.push('gang');
-  if (hostilePort(state, company.id, to)) out.push('authorities');
   if (hullRisk(ship, to)) out.push('single-hull');
   if (certRisk(ship, to)) out.push('fake-cert');
   if (papersRisk(state, ship, to)) out.push('papers');
   return out;
 }
 const FLAG_TEXT = {
-  pirates: 'une zone de pirates sur la route', 'paid-pirates': 'des pirates payés contre vous sur la route', embargo: 'un pays sous embargo',
-  gang: 'un gang qui vous en veut à destination', authorities: 'des autorités achetées contre vous à destination', 'single-hull': 'un contrôle des pétroliers à simple coque',
+  pirates: 'une zone de pirates sur la route', embargo: 'un pays sous embargo',
+  gang: 'un gang qui vous en veut à destination', 'single-hull': 'un contrôle des pétroliers à simple coque',
   'fake-cert': 'un contrôle des certificats d\'inspection', papers: 'un contrôle des papiers réécrits',
   ice: 'les glaces à l\'arrivée', worn: 'un navire usé dans un port exigeant',
 };
@@ -256,7 +251,7 @@ function lineStep(state, ctx, ship, o, call) {
     const loadH = eco.handlingHours(here, c.hold, c.qty, ship.type) + eco.handlingHours(other, c.hold, c.qty, ship.type);
     const trip = tripCost(state, ctx, ship, other, loadH);
     if (!trip || state.t + (trip.days + 1) * D > c.deadline) continue;
-    const pay = c.pay * payCut(state, company.id, c.from) * imageFactor(company, c.client) * winterPayK(company, c);
+    const pay = c.pay * imageFactor(company, c.client) * winterPayK(company, c);
     options.push({ kind: 'contract', c, profit: pay - trip.cost });
   }
   if (o.trade && o.trade.at === here) {
@@ -312,10 +307,8 @@ function captainStep(state, ctx, ship, o, call) {
   const routeOk = (to, trip) => {
     if (trip.days > L.maxDays) return false;
     if (!L.embargo && (eco.isEmbargoedPort(to) || eco.isEmbargoedPort(here))) return false;
-    if (hostilePort(state, company.id, to)) return false;
     if (papersRisk(state, ship, to) && papersActive(state, ship).t > o.since) return false; // papiers refaits après l'ordre : risque jamais vu (règle 1)
     const zones = trip.plan.route ? piracyAlong(trip.plan.route) : [];
-    if (zones.some((z) => pirateBoost(state, ship, z.zone.id))) return false;
     if (!L.pirates && zones.length) return false;
     if (ship.condition < inspectionThreshold(eco.ageYears(state, ship)) && isStrict(to)) return false; // détention possible
     return true;

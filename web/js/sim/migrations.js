@@ -18,7 +18,7 @@ import { PORT_IDS } from '../data/ports.js';
 import { SURVEY } from '../data/ships.js';
 import { newAdvisor } from './advisors.js';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 // Étapes numérotées : STEPS[n] amène une sauvegarde de la version n − 1 à la version n.
 const STEPS = {
@@ -36,6 +36,14 @@ const STEPS = {
       if (c) (c.hullBans ??= {})[port] = until;
     }
     delete state.hullBans;
+  },
+  // Version 5 : les coups bas deviennent des campagnes (choix du propriétaire, 2026-12-07). Les anciennes affaires en
+  // cours s'arrêtent (pirates payés, fonctionnaires achetés, sabotage, guerre des prix, pression sur la banque,
+  // paiements retardés, débauchage d'équipage) ; un navire retenu sans motif finit sa retenue, sans avocat.
+  5: (state) => {
+    state.plots = (state.plots || []).filter((p) => p.kind === 'campaign');
+    for (const c of state.companies) delete c.creditCut;
+    for (const s of state.ships) { delete s.heldBogus; delete s.lawyer; delete s.guardUntil; }
   },
 };
 
@@ -61,6 +69,7 @@ function fillDefaults(state) {
   state.followUps ??= []; // fins d'histoires des événements (sim/events.js)
   for (const s of Object.values(state.seen || {})) s.news ??= state.t; // journal lu jusqu'à (losange du bouton 📰, ui/newspaper.js)
   for (const p of state.plots || []) p.aiMissed ??= null; // raté d'une IA visée (data/aistyles.js, AI_MISS)
+  state.campaignInvites ??= []; // invitations d'une IA à une campagne commune (sim/plots.js)
   for (const c of state.contracts) { c.express ??= false; c.future ??= false; c.minGen ??= 0; } // affaire en or express, contrat d'avenir
   for (const c of state.contracts) if (c.charity) c.charity.leg ??= null; // délai de l'aide depuis la signature (sim/dark.js) ; null : date fixe d'avant
   state.market.cycle ??= 0;
