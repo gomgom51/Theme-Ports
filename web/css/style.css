@@ -634,7 +634,7 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .ba-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 2px 4px 2px 10px; }
 .ba-chip .tag { margin: 0 0 0 4px; }
 .ba-del { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; margin: -6px 0; border: 0; border-radius: 7px; background: none; font-size: 12px; line-height: 1; padding: 0; color: var(--muted); cursor: var(--cursor-click, pointer); }
-.ba-del:hover, .ba-del:focus-visible { background: var(--paper-2); color: var(--ink); }
+.ba-del:hover, .ba-del:focus-visible { background: var(--red); color: #fff; }
 .order-extra { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 8px; }
 .order-extra:empty { display: none; }
 .order-name { flex: 0 1 280px; }
@@ -992,7 +992,7 @@ html.no-motion .verdict-seal { animation: none; }
   flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; margin: -4px -2px;
   border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: 14px; line-height: 1; padding: 0;
 }
-.toast-close:hover, .toast-close:focus-visible { background: var(--paper-2); color: var(--ink); }
+.toast-close:hover, .toast-close:focus-visible { background: var(--red); color: #fff; } /* le survol de la croix des fenêtres */
 @keyframes toast-in { from { transform: translateY(-8px); opacity: 0; } to { transform: none; opacity: 1; } }
 .toast .btn { font-size: 14px; }
 @media (max-width: 700px) {
@@ -1093,9 +1093,10 @@ html.no-motion .menu-pane.on { animation: none; } /* animations coupées (☰ �
 .scene-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
 .scene-foot .dialog-buttons { margin-top: 0; }
 .scene-speed { flex: none; }
-/* Une fenêtre suit la scène : un mince trait se remplit le temps d'un tour d'animation, puis elle s'ouvre. */
+/* Une fenêtre suit la scène : un mince trait se remplit le temps d'un tour d'animation, puis elle s'ouvre. Gris neutre (le
+   sarcelle est aux liens et au « nouveau ») ; il tourne aussi animations coupées : il annonce la fermeture, qui a lieu quand même. */
 .scene-next { height: 3px; margin-top: 6px; border-radius: 2px; background: var(--line); overflow: hidden; }
-.scene-next i { display: block; height: 100%; width: 0; background: var(--teal); animation: scene-next linear forwards; }
+.scene-next i { display: block; height: 100%; width: 0; background: var(--muted); animation: scene-next linear forwards; }
 @keyframes scene-next { to { width: 100%; } }
 .scene-text p { margin: 0 0 6px; }
 .scene-text .scene-you { font-weight: 600; color: var(--ink); }
@@ -1472,7 +1473,7 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
   display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; margin: -6px -8px -4px 0;
   border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: 13px; line-height: 1; padding: 0; cursor: var(--cursor-click);
 }
-.opp-close:hover, .opp-close:focus-visible { background: var(--paper-2); color: var(--ink); }
+.opp-close:hover, .opp-close:focus-visible { background: var(--red); color: #fff; }
 .opp-more { grid-column: 1 / -1; display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.16s ease-out; }
 .opp.open .opp-more, .opp:focus-within .opp-more { grid-template-rows: 1fr; }
 .opp-more-in { min-height: 0; overflow: hidden; }
