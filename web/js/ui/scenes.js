@@ -497,20 +497,21 @@ function rivalAtSea(g, t, o, bx, wy, { wakeOn = true, smokeCol = null } = {}) {
   if (smokeCol && sh.funnel) { const [fx, fy] = sh.at(bx, wy, sh.funnel[0], sh.funnel[1]); smoke(g, fx, fy, t, { n: 10, color: smokeCol, alpha: 0.8, rise: 6, drift: -3, size: 3 }); }
   return { sh, stern };
 }
-// Vu aux jumelles : deux cercles ouverts dans le noir, pour dire « c'est chez lui, vous regardez de loin ».
-function binoculars(g, cx = 100, cy = 58, r = 50, gap = 23) {
-  for (let y = 0; y < 112; y++) {
-    const dy = y + 0.5 - cy, w = dy * dy < r * r ? Math.sqrt(r * r - dy * dy) : -1;
-    if (w < 0) { R(g, 0, y, 200, 1, '#07080c'); continue; }
-    const a = Math.round(cx - gap - w), b = Math.round(cx + gap + w);
-    R(g, 0, y, a, 1, '#07080c'); R(g, b, y, 200 - b, 1, '#07080c');
-    R(g, a, y, 2, 1, 'rgba(7,8,12,0.55)'); R(g, b - 2, y, 2, 1, 'rgba(7,8,12,0.55)');
-    if (w < gap) R(g, Math.round(cx - gap + w), y, Math.round(2 * (gap - w)), 1, '#07080c'); // le pont entre les oculaires
-  }
+// Par-dessus l'épaule de votre agent : sa silhouette (chapeau mou, col relevé) au premier plan, à contre-jour,
+// pour dire « c'est chez lui, et vous regardez ». Pas de jumelles : c'est le cadre de « Un concurrent agrandit sa flotte ».
+function overShoulder(g, rim = '#6a5238') {
+  const ink = '#0b0c10', row = (x, y, w) => { R(g, x, y, w, 1, ink); R(g, x + w, y, 1, 1, rim); };
+  for (let y = 0; y < 20; y++) row(0, 92 + y, Math.round(26 + Math.sqrt(400 - (20 - y) * (20 - y)) * 1.2)); // épaules
+  for (let y = 0; y < 7; y++) { row(8 + Math.round(y * 0.4), 85 + y, 6); row(24, 85 + y, 6 - Math.round(y * 0.4)); } // le col relevé
+  R(g, 16, 84, 8, 8, ink); R(g, 24, 84, 1, 2, rim); // le cou
+  for (let y = 0; y < 13; y++) { const w = Math.round(Math.sqrt(Math.max(0, 42 - (y - 6) * (y - 6)))); row(20 - w, 72 + y, 2 * w); } // la tête
+  row(6, 71, 28); R(g, 5, 72, 3, 1, ink); R(g, 32, 72, 3, 1, ink); R(g, 35, 72, 1, 1, rim); // le bord du chapeau, relevé au milieu
+  for (let y = 0; y < 8; y++) row(11 + Math.round((7 - y) * 0.3), 63 + y, 18 - Math.round((7 - y) * 0.6)); // la calotte
+  R(g, 18, 63, 4, 1, '#151720'); R(g, 11, 69, 18, 1, '#2a2218'); // le pli et le ruban
 }
 const CAMP_PAY = 2.4; // passage du gros plan (le marché conclu) au plan large (le coup)
 // Pirates payés. Gros plan (× 2), au crépuscule, dans une crique : votre agent tend l'enveloppe au chef pirate sur son
-// hors-bord ; il lève le poing. Plan large, vu aux jumelles : deux vedettes foncent sur le navire de la cible,
+// hors-bord ; il lève le poing. Plan large, par-dessus l'épaule de votre agent : deux vedettes foncent sur le navire de la cible,
 // grappins, fusée rouge.
 function campPirates(g, t, o) {
   if (t < CAMP_PAY) {
@@ -552,7 +553,7 @@ function campPirates(g, t, o) {
     for (let i = 0; i < 6; i++) R(g, fx + (f - i * 0.08) * 6, fy + i * 3, 1, 2, 'rgba(255,170,120,' + (0.6 - i * 0.1).toFixed(2) + ')');
     for (let i = 0; i < 2; i++) { const c = clamp01((f - 0.6 - i * 0.5) / 0.7); if (c > 0 && c < 1) crate(g, stern + 14 + i * 10 - c * 6, wy - 6 + c * c * 14); }
   }
-  binoculars(g);
+  overShoulder(g);
 }
 // Fonctionnaires achetés. Gros plan (× 2) dans un bureau de port carrelé, sous un ventilateur : votre agent glisse l'enveloppe,
 // le fonctionnaire la couvre de sa main, décroche son téléphone. Plan large : la barrière tombe devant le navire de la
@@ -609,7 +610,7 @@ function campOfficials(g, t, o) {
   }
 }
 // Sabotage en mer. Gros plan (× 2), la nuit, sur le pont : une main gantée verse un sac de sable dans la nourrice de
-// gazole. Plan large, vu aux jumelles : le navire de la cible tousse une fumée noire, son sillage s'éteint, il dérive
+// gazole. Plan large, par-dessus l'épaule de votre agent : le navire de la cible tousse une fumée noire, son sillage s'éteint, il dérive
 // feux de détresse.
 function campSabotageSea(g, t, o) {
   if (t < CAMP_PAY) {
@@ -635,7 +636,7 @@ function campSabotageSea(g, t, o) {
   const { sh, stern } = rivalAtSea(g, t, o, bowAt(sceneShip(o), 104 + Math.min(s, 1.6) * 6, 168), wy, { wakeOn: !stall, smokeCol: s > 0.6 ? '#141416' : '#5a5a5e' });
   if (s > 0.6 && s < 1.8 && sh.funnel) { const [fx, fy] = sh.at(bowAt(sceneShip(o), 104 + Math.min(s, 1.6) * 6, 168), wy, sh.funnel[0], sh.funnel[1]); if (Math.floor(t * 4) % 2) disc(g, fx, fy - 4, 3, '#0e0e10'); } // il tousse
   if (stall && Math.floor(t * 2) % 2) { const mx = stern + Math.round(sh.len * 0.2); disc(g, mx, wy - 26, 3, 'rgba(255,60,50,0.35)'); R(g, mx, wy - 26, 1, 1, '#ff3c32'); } // feu de détresse
-  binoculars(g);
+  overShoulder(g);
 }
 // La guerre des prix, au grand jour, en gros plan (× 2) devant la coque de la cible : votre agent en imperméable glisse
 // un mot aux chargeurs qui font la queue au guichet ; le prix affiché perd ses pièces une à une, le guichetier transpire.

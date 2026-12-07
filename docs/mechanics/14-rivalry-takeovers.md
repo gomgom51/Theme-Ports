@@ -51,9 +51,9 @@ The player picks **where** (front) and **how far** (step):
   (`companyFlag`), so it never reads as your own. Your agent (trench coat, soft hat, dark glasses, `agent` in
   `ui/scenes.js`) is the same man in every deal. `sabotage`: night quay, a Mafia frogman, a ×3 close-up of the charge,
   blast, smoke, a black rose on the water. `sabotageSea`: close-up of sand poured into the fuel filler, then the ship
-  coughs black smoke, loses its wake and drifts with a distress light, seen through binoculars. `pirates`: at dusk your agent hands an envelope
-  to a pirate chief in a grey speedboat, then, seen through binoculars, two speedboats grapple the ship and a red flare
-  goes up (the binoculars keep both films at sea from reading as your own hijack or breakdown). `officials`: an
+  coughs black smoke, loses its wake and drifts with a distress light, seen over your agent's shoulder. `pirates`: at dusk your agent hands an envelope
+  to a pirate chief in a grey speedboat, then, seen over your agent's shoulder, two speedboats grapple the ship and a red flare
+  goes up (the agent's silhouette in the foreground keeps both films at sea from reading as your own hijack or breakdown; binoculars are the frame of « Un concurrent agrandit sa flotte »). `officials`: an
   envelope slid across a port clerk's steel desk in a tiled office (not the banker's wood), then a barrier drops in front of the ship, trucks
   honk and its captain argues. `price`: ×2 close-up of its booth in front of its hull, your agent whispers to the
   queue and the coins drop off its price board. `press`: its advert covered overnight by a caricature poster (rusty
