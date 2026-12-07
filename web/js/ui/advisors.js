@@ -24,35 +24,30 @@ export const ADVISOR_INFO = {
     name: 'Max Mako', first: 'Max', nick: 'le Requin', role: 'Votre conseiller · devenir le plus riche',
     line: 'Le seul score qui compte : le compte en banque.',
     greet: 'Écoutez-moi bien, capitaine. Un navire qui rentre à vide, c\'est de l\'argent qui coule. Enchaînez les contrats, et faites travailler votre trésorerie !',
-    short: () => ['Contrats enchaînés', 'Croissance, crédit', 'Freiner les autres'],
     aims: () => ['Enchaîner les contrats, ne jamais rester à quai.', 'Un navire de plus quand les autres rapportent.', 'Freiner tout concurrent au point rouge.'],
   },
   zafir: {
     name: 'Prince Zafir', first: 'Zafir', nick: 'l\'Acheteur', role: 'Votre conseiller · dominer les mers',
     line: 'Pourquoi battre un concurrent, quand on peut l\'acheter ?',
     greet: 'Un rival n\'est qu\'une compagnie que je n\'ai pas encore achetée. Grossissez d\'abord. Ensuite, rachetez le plus faible.',
-    short: () => [`Niveau ${TAKEOVER.minLevel + 1}, trésorerie`, 'Une proie, un rachat', 'Peser plus que tous'],
     aims: () => [`Grandir jusqu'au niveau ${TAKEOVER.minLevel + 1} : les rachats s'ouvrent.`, 'Garder de la trésorerie nette : un rachat se paie comptant.', `Puis peser plus lourd que tous les autres réunis, ${months(VICTORY.domHoldDays)} mois.`],
   },
   grace: {
     name: 'Grace Hautecœur', first: 'Grace', nick: 'la Grande Dame des quais', role: 'Votre conseillère · la plus respectée',
     line: 'On ne gagne pas seulement en étant efficace.',
     greet: 'Le respect ne s\'achète pas, capitaine. Livrez à l\'heure, et répondez présent quand une ville appelle à l\'aide.',
-    short: () => ['Livrer à l\'heure', 'Cargaisons utiles, aide', `${VICTORY.repDeeds} hauts faits`],
     aims: () => ['Livrer à l\'heure : la confiance suit.', 'Cargaisons utiles, appels à l\'aide, vitesse réduite : la vertu suit.', `${VICTORY.repDeeds} hauts faits, le niveau ${VICTORY.repLevel + 1}, puis 100 tenu ${months(VICTORY.repHoldDays)} mois.`],
   },
   leo: {
     name: 'Leo Kwan', first: 'Leo', nick: 'le Blouson', role: 'Votre conseiller · entrer dans la légende',
     line: 'Un record, c\'est une histoire. Cinq, c\'est une légende.',
     get greet() { return `Un record, ça ne se garde pas : ça se bat ! Visez ce que personne n'a encore osé, puis tenez bon ${months(VICTORY.legendHoldDays)} mois.`; },
-    short: () => ['Choisir ses records', 'Les garder', 'Gros coups, villes, glace'],
     aims: () => [`Viser ${VICTORY.legendRecords} records à votre portée, pas les ${RECORD_IDS.length}.`, 'Les tenir pour de vrai : cales pleines, voyages payants.', `Puis les garder ${months(VICTORY.legendHoldDays)} mois.`],
   },
   viktor: {
     name: 'Viktor Grom', first: 'Viktor', nick: 'l\'Iceberg', role: 'Votre conseiller · la flotte de l\'ombre',
     line: 'Embargo ? S\'il coule, il coule.',
     greet: 'Pas de bruit. Pas de traces. Les ports sous embargo paient bien ceux qui ne posent pas de questions.',
-    short: () => ['Colis discrets', 'Affaires noires', 'Liste noire, et tenir'],
     aims: () => ['Colis discrets : les gangs apprennent à vous connaître.', `Une affaire noire dans chacun des ${DARK_COUNTRIES.length} pays sous embargo.`, `La liste noire, ${VICTORY.shadowShips} navires, et tenir ${VICTORY.shadowYears} ans.`],
   },
 };
@@ -60,6 +55,17 @@ export const ADVISOR_INFO = {
 registerNames(Object.values(ADVISOR_INFO).flatMap((i) => [i.name, i.first]));
 const pathName = (path) => (path === 'riche' ? 'Le plus riche' : VICTORY_INFO[path].name);
 const pathIcon = (path) => (path === 'riche' ? '💰' : VICTORY_INFO[path].icon);
+// La règle de la victoire en une ligne (carte de choix) et en entier (carte du conseiller) ; les nombres viennent de VICTORY.
+const pathRule = (path) => ({
+  riche: 'Si personne n\'a gagné à la date limite, la plus grosse fortune l\'emporte.',
+  domination: `Racheter ou ruiner un rival, puis peser plus que tous les autres réunis, ${months(VICTORY.domHoldDays)} mois.`,
+  reputation: `Réputation 100, ${VICTORY.repDeeds} hauts faits et le niveau ${VICTORY.repLevel + 1}, tenue ${months(VICTORY.repHoldDays)} mois.`,
+  legend: `${VICTORY.legendRecords} des ${RECORD_IDS.length} records en même temps, gardés ${months(VICTORY.legendHoldDays)} mois.`,
+  shadow: `${VICTORY.shadowYears} ans sur la liste noire, ${VICTORY.shadowShips} navires, une affaire noire par pays sous embargo.`,
+}[path]);
+const pathFull = (path) => (path === 'riche' ? 'Si personne ne remporte une victoire avant la date limite, la compagnie qui vaut le plus gagne la partie. Max vous aide à grossir, et à freiner celui qui s\'approche d\'une victoire.' : VICTORY_INFO[path].text);
+// La médaille de la victoire, comme sous les boutons du rail (l'anneau suit la progression).
+const medal = (path, size, frac = 1) => h('span.adv-medal', { style: { '--c': PATH_COLOR[path], '--p': `${Math.round(Math.max(0, Math.min(1, frac)) * 100)}`, '--s': `${size}px` } }, [h('span.adv-medal-icon', pathIcon(path))]);
 export const advisorColor = (id) => PATH_COLOR[ADVISOR_PATH[id]];
 // Icône lisse du rail (style des icônes du jeu, grille de 64).
 export const advisorIcon = (id, size) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="${size}" height="${size}" overflow="hidden" style="display:block" aria-hidden="true">${ADVISOR_ICONS[id]()}</svg>`;
@@ -154,7 +160,8 @@ function buildBox(app) {
     h('div.adv-talk', [
       h('div.adv-name', { 'data-no-tr': '' }),
       h('div.adv-nick'),
-      h('div.adv-role'),
+      h('div.adv-goal-pill'),
+      h('div.adv-line-title'),
       h('p.adv-text', { 'data-no-tr': '' }),
       h('span.adv-next', { 'aria-hidden': 'true' }),
     ]),
@@ -182,7 +189,9 @@ function start(app, line) {
   box.style.setProperty('--adv', advisorColor(id));
   box.querySelector('.adv-name').textContent = I.name;
   box.querySelector('.adv-nick').textContent = `« ${I.nick} »`;
-  box.querySelector('.adv-role').textContent = line.title || I.role;
+  const path = ADVISOR_PATH[id];
+  box.querySelector('.adv-goal-pill').replaceChildren(h('span', pathIcon(path)), h('span', 'Objectif :'), h('b', pathName(path)));
+  box.querySelector('.adv-line-title').textContent = line.title || '';
   box.hidden = false;
   place(app);
   drawStep(app);
@@ -222,21 +231,23 @@ function place(app) {
   box.style.left = `${Math.round(left + (room - w) / 2)}px`;
 }
 
-// ---------- Fenêtre « Qui vous conseille ? » ----------
+// ---------- Fenêtre « Quelle victoire visez-vous ? » (choix du conseiller) ----------
 let picking = false;
 function pickCard(app, id, change, close) {
   const I = ADVISOR_INFO[id], path = ADVISOR_PATH[id], c = app.company();
   const off = path !== 'riche' && app.state.settings.victories?.[path] === false;
   const mine = c.advisor.id === id;
+  // La victoire d'abord (choix du propriétaire, 2026-12-07) : bandeau à sa couleur, médaille, règle en une ligne ;
+  // le conseiller vient dessous, comme le guide de ce chemin.
   return h('div.adv-card', { class: [mine ? 'current' : '', off ? 'off' : ''].filter(Boolean).join(' '), style: { '--adv': PATH_COLOR[path] } }, [
-    advisorPortrait(id, 176),
+    h('div.adv-card-goal', [medal(path, 64), h('div.adv-card-gname', pathName(path)), h('p.adv-card-rule', pathRule(path))]),
+    h('div.adv-card-by', 'Votre guide'),
+    advisorPortrait(id, 144),
     h('div.adv-card-name', { 'data-no-tr': '' }, I.name),
     h('div.adv-card-nick', `« ${I.nick} »`),
-    h('div.adv-card-path', [h('span', pathIcon(path)), ' ', h('span', pathName(path))]),
     h('p.adv-card-line', `« ${I.line} »`),
-    h('ul.adv-card-aims', I.short().map((a) => h('li', a))),
     off ? h('p.adv-card-off', 'Victoire désactivée dans cette partie')
-      : h('button.btn', { type: 'button', class: mine ? 'primary' : '', disabled: change && !mine && !canChange(app.state, c) ? true : null, onclick: () => close(id) }, mine ? `Garder ${I.first}` : 'Choisir'),
+      : h('button.btn', { type: 'button', class: mine ? 'primary' : '', disabled: change && !mine && !canChange(app.state, c) ? true : null, onclick: () => close(id) }, mine ? 'Garder ce cap' : 'Viser cette victoire'),
   ]);
 }
 export async function pickAdvisor(app, { change = false } = {}) {
@@ -245,11 +256,12 @@ export async function pickAdvisor(app, { change = false } = {}) {
   const c = app.company(), cid = c.id;
   try {
     const id = await dialog({
-      title: 'Qui vous conseille ?', wide: true, cls: 'adv-pick',
+      title: 'Quelle victoire visez-vous ?', wide: true, cls: 'adv-pick',
       body: (close) => h('div', [
-        h('p.adv-pick-sub', change ? 'Chacun vous mène vers une victoire. Changement libre une fois par mois.' : 'Premier contrat livré. Chacun vous mène vers une victoire. Vous pourrez changer une fois par mois, sans frais.'),
+        h('p.adv-pick-sub', change ? 'Chaque conseiller vous guide vers une seule victoire. Les autres restent ouvertes. Changement libre une fois par mois.'
+          : 'Premier contrat livré. Il y a cinq façons de gagner la partie : choisissez celle que vous visez, son conseiller vous y guide. Les autres restent ouvertes, et vous pourrez changer de cap une fois par mois.'),
         h('div.adv-pick-row', ADVISOR_IDS.map((id) => pickCard(app, id, change, close))),
-        h('p.adv-pick-foot', 'Le conseiller guide, il ne joue pas à votre place : aucun bonus.'),
+        h('p.adv-pick-foot', 'Le conseiller guide, il ne joue pas à votre place : aucun bonus. Toutes les victoires restent possibles.'),
       ]),
       buttons: [],
     });
@@ -257,7 +269,7 @@ export async function pickAdvisor(app, { change = false } = {}) {
     if (!co?.advisor) return;
     const was = co.advisor.id, first = !co.advisor.picked;
     const r = chooseAdvisor(app.state, cid, id || was); // fermée sans choisir : on garde le conseiller du moment
-    if (r.ok && (r.fresh || first)) advisorSay(app, { company: cid, advisor: co.advisor.id, title: ADVISOR_INFO[co.advisor.id].role, text: ADVISOR_INFO[co.advisor.id].greet });
+    if (r.ok && (r.fresh || first)) advisorSay(app, { company: cid, advisor: co.advisor.id, text: ADVISOR_INFO[co.advisor.id].greet });
     app.refresh();
   } finally { picking = false; }
 }
@@ -285,7 +297,12 @@ export function updateAdvisorRail(app) {
   b.hidden = !A;
   if (!A) return;
   const icon = b.querySelector('.rail-advisor');
-  if (icon.dataset.id !== A.id) { icon.dataset.id = A.id; icon.innerHTML = advisorIcon(A.id, 32); }
+  if (icon.dataset.id !== A.id) {
+    icon.dataset.id = A.id; icon.innerHTML = advisorIcon(A.id, 32);
+    const path = ADVISOR_PATH[A.id];
+    b.querySelector('.rail-goal')?.remove();
+    b.append(h('span.rail-goal', { 'aria-hidden': 'true', style: { '--c': PATH_COLOR[path] } }, pathIcon(path)));
+  }
   b.querySelector('.rail-dot').hidden = !A.unread;
   const name = ADVISOR_INFO[A.id].name;
   const label = A.id === 'grace' ? `Votre conseillère : ${name}` : `Votre conseiller : ${name}`;
@@ -308,16 +325,15 @@ export function advisorPanel(app) {
   const off = goal.path !== 'riche' && !goal.on;
   return {
     title: I.name, subtitle: `« ${I.nick} »`, color: PATH_COLOR[path], nameSub: false,
-    icon: h('span.adv-head-icon', { html: advisorIcon(A.id, 40) }),
+    icon: h('span.vic-panel-icon', { class: path === 'reputation' ? 'star' : '' }, pathIcon(path)),
     body: h('div.adv-panel', { style: { '--adv': PATH_COLOR[path] } }, [
       h('div.adv-hero', [
         h('button.adv-hero-btn', { type: 'button', title: replay ? 'Réécouter sa dernière parole' : I.role, onclick: replay || (() => advisorSay(app, { company: c.id, advisor: A.id, text: I.greet })) }, [hero]),
         h('div.adv-hero-side', [
-          h('div.adv-role-line', I.role),
-          h('p.adv-quote', `« ${I.line} »`),
-          h('div.adv-goal', [h('span', pathIcon(path)), ' ', h('b', pathName(path)),
+          h('div.adv-objective', [medal(path, 56, goal.path === 'riche' || off ? 0 : goal.frac), h('div', [h('div.adv-obj-k', 'Votre objectif'), h('div.adv-obj-name', pathName(path))]),
             goal.path === 'riche' ? h('span.adv-goal-val', `${goal.rank} / ${goal.of} au classement`) : h('span.adv-goal-val', off ? 'désactivée' : pctOf(goal.frac))]),
-          goal.path !== 'riche' && !off ? h('div.bar', [h('span', { style: { width: `${Math.round(goal.frac * 100)}%`, background: 'var(--adv)' } })]) : null,
+          h('p.adv-obj-rule', [h('b', 'Pour gagner :'), ' ', h('span', pathFull(path))]),
+          h('p.adv-quote', `« ${I.line} »`),
         ]),
       ]),
       !A.picked ? h('p.adv-note', 'Votre conseiller par défaut. Après votre premier contrat encaissé, vous choisirez qui vous conseille.') : null,

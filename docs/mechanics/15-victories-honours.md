@@ -170,19 +170,26 @@ Each human company has its own; computer rivals have none. No random draw (seeds
 
 - **When:** Max introduces himself in the guided tour's first-contract bubble (`guideAdvisor`, portrait + one line;
   the tour steps are unchanged). After the first contract is cashed in (no payment left waiting, or 3 deliveries),
-  the « Qui vous conseille ? » window opens (`pickAdvisor`), same without the tour: five cards, « Garder Max »
-  preselected, the free monthly change written on it. Closing it keeps Max. Old saves: Max, a green dot, no window
+  the « Quelle victoire visez-vous ? » window opens (`pickAdvisor`), same without the tour. Victory first (owner's
+  pick 2026-12-07, so players see that each advisor leads to one path): each card opens on a band in the path colour
+  with the victory's medal (the rail disc, `medal`), its name and its rule in one line (`pathRule`, numbers from
+  `VICTORY`), then « Votre guide » with the portrait, name, nickname and quote (italic serif like the game's other
+  quotes); buttons « Viser cette victoire », « Garder ce cap » on the current one. Closing it keeps Max. Old saves: Max, a green dot, no window
   (`fillDefaults`).
 - **Change:** free once per calendar month of the game (`canChange`, `changed`; the first pick does not count); the
   card shows the next date (`nextChange`). Switching ticks the new advisor's milestones already reached, silently.
 - **Where:** the « Conseil » rail button under Journal (same shape as the other rail buttons, so it doesn't read as a
-  fifth victory medal), with the advisor's smooth icon and a green dot when it has something new (`unread`). It
-  opens panel `advisor`: portrait (click = hear the last line again), path and progress (Max: rank in the ranking),
+  fifth victory medal), with the advisor's smooth icon, a small disc of its victory at the face's right (`.rail-goal`,
+  clear of the label and of the count badges' corner) and a green dot when it has something new (`unread`). It
+  opens panel `advisor` (header icon = the victory, not a second face): portrait (click = hear the last line again),
+  « Votre objectif » box with the medal ring, the victory name and progress (Max: rank in the ranking), « Pour
+  gagner : » and the full rule (`pathFull`),
   the milestones (count reached + the next four, next in bold), this month's tip, Max's « À freiner » (rivals at
   75 % or more of a victory, with how to block each, `BLOCK_HOW`), three things to aim at, past advice (folded), and
   « Changer de conseiller ».
 - **The talking box** (owner's pick: a talking portrait like old 16-bit flight-school instructors): cream, top
-  border in the path colour (not the tour's navy), the portrait animated while the text types (mouth by letter,
+  border in the path colour (not the tour's navy), an « Objectif : <victoire> » pill under the name, then the line's
+  title (« Cap franchi · … ») if any, the portrait animated while the text types (mouth by letter,
   blinks, one gesture each; `timeline`), 80 ms a frame, click = finish then close, closes by itself once read.
   It never pauses the game, waits behind windows and scenes (`blocked`), sits at the bottom between the left column
   (opportunities, ranking) and the open panel or the rail, and shrinks (portrait ×2) when room is short

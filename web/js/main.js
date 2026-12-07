@@ -1185,7 +1185,7 @@ function loop(now) {
   updateHud();
   stepWorldNow(app, now);
   if (app.mode === 'game') guideTick(app);
-  advisorTick(app); // paroles du conseiller, fenêtre « Qui vous conseille ? » après le premier contrat encaissé
+  advisorTick(app); // paroles du conseiller, fenêtre « Quelle victoire visez-vous ? » après le premier contrat encaissé
   requestAnimationFrame(loop);
 }
 
