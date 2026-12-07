@@ -8,10 +8,11 @@ import { PORTS } from '../data/ports.js';
 import { GOODS, isCleanGood } from '../data/goods.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import * as eco from '../sim/economy.js';
-import { portName, shipsOf } from '../sim/core.js';
-import { lotStory, dubiousStory, DUBIOUS, tenderSeen } from '../sim/trade.js';
+import { portName, shipsOf, VIRTUE_SOURCES } from '../sim/core.js';
+import { aidVirtue } from '../sim/dark.js';
+import { lotStory, dubiousStory, DUBIOUS, tenderSeen, tenderBonusShare } from '../sim/trade.js';
 import { auctionOpen, nextBid, auctionResale } from '../sim/auction.js';
-import { h, money, tonnes, date, days, pct } from './dom.js';
+import { h, money, tonnes, date, days, pct, pctOf, numMax1 } from './dom.js';
 import { etaOf } from './panel-ship.js';
 import { logoBadge } from './logos.js';
 import { localRect, viewport } from './scale.js';
@@ -132,6 +133,8 @@ const usable = (state, cid) => shipsOf(state, cid).filter((s) => s.status !== 'l
 
 // Chaque carte : { reach, head, lines, actions, more } — reach = false quand aucun de vos navires ne peut s'en charger
 // (carte grisée, rangée après les autres) ; more = le détail qui se déplie au survol.
+// Bonus des livraisons répétées (appel d'offres, aide d'urgence) : « 40 %, 16 %… » (VIRTUE_SOURCES.repeat).
+const repeatSteps = () => `${pctOf(VIRTUE_SOURCES.repeat)}, ${pctOf(VIRTUE_SOURCES.repeat ** 2)}…`;
 function aidCard(app, o) {
   const { state } = app;
   const cid = app.ui.activeCompany;
@@ -156,13 +159,14 @@ function aidCard(app, o) {
         return h('button.opp-port', { type: 'button', onclick: () => goTo(p), title: here.map((c) => `${GOODS[c.good].name} · ${tonnes(c.qty)}`).join(' ; ') }, `${[...new Set(here.map((c) => GOODS[c.good].icon))].join('')} ${portName(p)}`);
       })),
       shipsRow(able, capable ? 'Aucun navire à temps' : 'Aucun navire capable'),
-      untilLine(state, until, [' · ', h('span.pos', `💚 +${o.charity.rep}`)]),
+      untilLine(state, until, [' · ', h('span.pos', `💚 +${numMax1(Math.max(...o.list.map((c) => aidVirtue(state, state.companies[cid], c))))}`)]),
     ],
     actions: [],
     more: [
       h('b', 'Aide d\'urgence'),
       h('div', [h('span', { 'data-no-tr': '' }, o.charity.name), ' ', h('span', `cherche des navires. Payée à prix coûtant partiel ; vertu +${o.charity.rep} si elle arrive à l'heure.`)]),
       h('div', 'Le délai de livraison court à partir de la signature.'),
+      h('div.muted', `Par marchandise : vertu entière à votre 1re livraison, puis ${repeatSteps()}`),
       ...shipsMore(able),
     ],
   };
@@ -226,6 +230,7 @@ function tenderCard(app, o) {
       ...t.commits.map((c) => h('div', [h('b', { 'data-no-tr': '' }, state.companies[c.company]?.name || '?'), ' ', h('span', `livrera ${tonnes(c.qty)} vers le ${date(c.eta, true)}`)])),
       t.commits.length ? h('div', `Libre après ces livraisons : ${tonnes(Math.max(0, t.left - committed))}`) : null,
       h('div', t.need ? '🤝 Confiance et 💚 vertu à chaque livraison (la ville est dans le besoin).' : isCleanGood(t.good) ? '🤝 Confiance et 💚 vertu à chaque livraison (marchandise ni fossile ni polluante).' : '🤝 Confiance à chaque livraison.'),
+      h('div.muted', tenderBonusShare(t, cid) < 1 ? `Votre prochaine livraison : ${pctOf(tenderBonusShare(t, cid))} de ce bonus.` : `Bonus entier à votre 1re livraison, puis ${repeatSteps()}`),
       ...shipsMore(able),
     ] : null,
   };

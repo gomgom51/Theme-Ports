@@ -38,6 +38,10 @@ export const HONOURS = {
   // entre IA : 7 gagnées, médiane 9,7 ans, légende 5, réputation 2).
   cities: 20, cityShare: 0.25, coup: 20e6, ice: 30,
   dark: 30, parcels: 60, embargo: 300e6, hostile: 25, eliminated: 2,
+  // Une faillite ne revient à un concurrent que s'il a payé pour : ses coups bas contre elle dans l'année ont coûté au
+  // moins ruin × sa plus haute valeur nette de l'année (choix du propriétaire, 2026-12-05 ; avant, un seul coup bas à
+  // 300 k$ sur une compagnie mourante comptait comme une ruine, donc comme un premier rachat).
+  ruin: 0.1,
 };
 
 // Compteurs de la compagnie (créés à la demande, anciennes sauvegardes comprises).
@@ -45,7 +49,7 @@ export function hon(company) {
   return (company.hon ??= {
     tons: 0, streak: 0, goods: {}, aid: 0, denounced: 0, repelled: 0,
     lastPolluting: 0, seasDeliveries: 0, cleanSince: 0, cleanDeliveries: 0, lastDirty: 0,
-    darkDone: 0, darkFrom: {}, parcels: 0, embargoValue: 0, hostile: 0, eliminated: 0,
+    darkDone: 0, darkFrom: {}, parcels: 0, embargoValue: 0, hostile: 0, eliminated: 0, attacks: [], // coups bas subis dans l'année (ruinedBy)
     cities: 0, bestTrip: 0, iceTrips: 0, // appels d'offres remportés, meilleur bénéfice d'un voyage, voyages chargés des glaces
     best: { fleet: 0, streak: 0, crew: 0 }, deeds: {},
   });
@@ -96,17 +100,28 @@ export function onDarkDone(state, company, fromPort) {
   onDirty(state, company);
 }
 export function onParcel(state, company) { hon(company).parcels++; onDirty(state, company); }
-// Coup bas contre un concurrent : compté (méfait) et retenu chez la victime (à qui revient sa ruine).
-export function onHostile(state, by, target) {
+// Coup bas contre un concurrent : compté (méfait) et retenu chez la victime avec son prix (à qui revient sa ruine).
+export function onHostile(state, by, target, cost) {
   hon(by).hostile++;
   onDirty(state, by);
-  if (target) hon(target).lastAttack = { by: by.id, t: state.t };
+  if (!target) return;
+  const H = hon(target);
+  H.attacks = H.attacks.filter((a) => state.t - a.t < YEAR);
+  H.attacks.push({ by: by.id, t: state.t, cost: Math.round(cost) });
 }
-// Une compagnie disparaît (faillite ou rachat) : le « fossoyeur » est le racheteur, ou le dernier
-// concurrent qui l'a attaquée dans l'année.
+// À qui revient une faillite : au concurrent qui a le plus dépensé en coups bas contre la victime dans l'année, pourvu
+// que ce soit au moins HONOURS.ruin × sa plus haute valeur nette de l'année ; sinon à personne.
+export function ruinedBy(state, victim) {
+  const spent = {};
+  for (const a of victim.hon?.attacks || []) if (state.t - a.t < YEAR) spent[a.by] = (spent[a.by] || 0) + a.cost;
+  const [id, cost] = Object.entries(spent).sort((a, b) => b[1] - a[1])[0] || [];
+  if (id == null) return null;
+  const peak = Math.max(0, ...victim.history.filter((p) => state.t - p.t < YEAR).map((p) => p.nw));
+  return cost >= HONOURS.ruin * peak ? Number(id) : null;
+}
+// Une compagnie disparaît (faillite ou rachat) : le « fossoyeur » est le racheteur, ou celui qui a payé pour sa ruine.
 export function onEliminated(state, victim, byId = null) {
-  const la = victim.hon?.lastAttack;
-  const who = byId ?? (la && state.t - la.t < YEAR ? la.by : null);
+  const who = byId ?? ruinedBy(state, victim);
   const by = who != null ? state.companies[who] : null;
   if (by && by !== victim && !by.bankrupt) hon(by).eliminated++;
 }
@@ -180,7 +195,7 @@ export const EVIL = {
   embargo: { name: 'Briseur d\'embargo', text: 'Le plus de commerce avec les pays sous embargo', min: () => HONOURS.embargo, value: (s, c) => hon(c).embargoValue, fmt: money },
   marionnettiste: { name: 'Le marionnettiste', text: 'Le plus de coups bas contre les concurrents', min: () => HONOURS.hostile, value: (s, c) => hon(c).hostile, fmt: (v) => `${v} coups bas` },
   ennemi: { name: 'Ennemi public numéro un', text: 'La première compagnie sur la liste noire internationale', binary: true, min: () => 1, value: (s, c) => (c.blacklisted ? 1 : 0), fmt: (v) => (v ? 'sur la liste noire' : 'pas encore') },
-  fossoyeur: { name: 'Le fossoyeur', text: 'Le plus de concurrents rachetés ou ruinés (une faillite revient au dernier concurrent qui l\'a attaquée dans l\'année)', min: () => HONOURS.eliminated, value: (s, c) => hon(c).eliminated, fmt: (v) => `${v} compagnies` },
+  fossoyeur: { name: 'Le fossoyeur', get text() { return `Le plus de concurrents rachetés ou ruinés (une faillite revient au concurrent qui a le plus dépensé en coups bas contre elle dans l'année, au moins ${pctOf(HONOURS.ruin)} de sa plus haute valeur nette de l'année)`; }, min: () => HONOURS.eliminated, value: (s, c) => hon(c).eliminated, fmt: (v) => `${v} compagnies` },
 };
 export const RECORD_IDS = Object.keys(RECORDS);
 export const EVIL_IDS = Object.keys(EVIL);

@@ -14,7 +14,7 @@ import { shipPanel } from './ui/panel-ship.js';
 import { PANELS } from './ui/panels.js';
 import { titleScreen, hideScreen, endScreen } from './ui/screens.js';
 import { playIntro } from './ui/intro.js';
-import { saveGame, loadGame, savedStates, exportFile, importFile, isAndroid } from './ui/save.js';
+import { saveGame, saveHardcore, loadGame, savedStates, exportFile, importFile, isAndroid } from './ui/save.js';
 import { unlockEarned, unlockFromSaves, BLACKLIST_SONG_YEARS } from './ui/jukebox.js';
 import { AudioManager } from './ui/audio.js';
 import { renderOpps, pruneDismissed, tenderServable, lotServable } from './ui/opps.js';
@@ -68,15 +68,31 @@ function defaultSpeed() {
 const setDefaultSpeed = (v) => write(KEYS.speed, v);
 // Sauvegarde automatique : si le stockage est plein ou bloqué, le joueur est prévenu une fois (jusqu'à la
 // prochaine sauvegarde réussie), avec de quoi garder sa partie dans un fichier quand c'est possible.
-let autoSaveWarned = false;
+// Issues définitives (state.settings.hardcore) : la partie n'a que sa sauvegarde 'hardcore', réécrite aussi dès
+// qu'un événement survient et après chaque tirage fait sur un clic (boucle, app.withRng), pas d'export.
+let autoSaveWarned = false, staleTab = false;
 function autoSave(state) {
-  if (saveGame(state, 'auto')) { autoSaveWarned = false; return; }
+  if (staleTab) return;
+  const hard = !!state.settings.hardcore;
+  const ok = hard ? saveHardcore(state) : saveGame(state, 'auto');
+  if (ok === 'stale') { staleTab = true; staleGame(); return; }
+  if (ok) { autoSaveWarned = false; return; }
   if (autoSaveWarned) return;
   autoSaveWarned = true;
   toast('Sauvegarde automatique impossible (stockage plein ou bloqué) : la partie n\'est pas enregistrée.', {
     kind: 'bad', timeout: 0,
-    ...(app.canImport ? { action: 'Exporter un fichier', onAction: () => exportFile(app.state) } : {}),
+    ...(app.canImport && !hard ? { action: 'Exporter un fichier', onAction: () => exportFile(app.state) } : {}),
   });
+}
+// Issues définitives : la même partie a avancé dans une autre fenêtre depuis ; celle-ci s'arrête sans rien écrire
+// (sinon une fenêtre restée en arrière ramènerait la partie avant un coup dur).
+function staleGame() {
+  app.speed = 0;
+  dialog({
+    title: 'Partie continuée ailleurs',
+    body: 'Cette partie aux issues définitives a avancé dans une autre fenêtre. Celle-ci s\'arrête sans rien enregistrer.',
+    buttons: [{ label: 'Menu principal', value: true, kind: 'primary' }],
+  }).then(() => app.toTitle());
 }
 // Pause automatique : navire qui attend des ordres (arrivé à vide, déchargement terminé…) ou coup dur.
 // L'arrivée d'un navire qui décharge ne met plus en pause : la cloche suffit.
@@ -200,6 +216,7 @@ app.withRng = (fn) => {
   const rng = new Rng(app.state.rng);
   const r = fn(rng);
   app.state.rng = rng.s;
+  if (app.state.settings.hardcore) autoSave(app.state); // issues définitives : le résultat est gardé avant d'être montré
   return r;
 };
 // Exécute une action et affiche son erreur éventuelle.
@@ -1145,6 +1162,8 @@ function loop(now) {
       const notes = tick(app.state, ctx, 1);
       if (notes.length) changed = true;
       if (Math.floor(app.state.t / HOURS_PER_DAY) !== day && (app.state.t / HOURS_PER_DAY) % 7 === 0) autoSave(app.state);
+      else if (notes.length && app.state.settings.hardcore) autoSave(app.state); // issues définitives : enregistré avant d'être montré
+      if (staleTab) { acc = 0; break; }
       if (notes.length && handleNotes(notes)) { acc = 0; break; }
     }
     if ((changed || now - lastRefresh > 1200) && now - lastInteraction > 2500 && !document.querySelector('.dialog-wrap')) {
@@ -1171,6 +1190,7 @@ function enterGame(state) {
   app.state = state;
   app.mode = 'game';
   app.speed = 0;
+  staleTab = false;
   app.idleSeen = null;
   app.moneyHold = false;
   app.form = { dest: {}, speed: {}, autoRefuel: {}, line: {}, lotBuy: {} };
@@ -1185,6 +1205,8 @@ function enterGame(state) {
   app.refresh();
 }
 
+// Mot d'accueil d'une partie aux issues définitives : ce qui change pour les sauvegardes.
+const hardcoreLine = (state) => (state.settings.hardcore ? h('p', [h('b', 'Issues définitives :'), ' ', h('span', 'la partie s\'enregistre seule dès que quelque chose arrive, et n\'a pas d\'autre sauvegarde. Un coup dur ne s\'efface pas en rechargeant.')]) : null);
 app.newGame = (opts) => {
   const state = newGame(opts, ctx);
   if (opts.guide) startGuide(state);
@@ -1198,6 +1220,7 @@ app.newGame = (opts) => {
       body: h('div', [
         h('p', `Vous disposez de ${money(app.company().cash)} pour fonder votre empire maritime${humans.length > 1 ? ' (chaque compagnie joue à son tour quand ses navires attendent des ordres)' : ''}.`),
         h('p', 'Des bulles vont vous montrer les premiers gestes, au moment où ils servent. Vous pouvez arrêter la visite à tout moment, et la reprendre depuis le menu ☰.'),
+        hardcoreLine(state),
         h('p', 'Survolez un bouton ou un chiffre pour une explication. Sur téléphone ou tablette : gardez le doigt appuyé dessus.'),
       ]),
       buttons: [{ label: 'C\'est parti', value: true, kind: 'primary' }],
@@ -1219,6 +1242,7 @@ app.newGame = (opts) => {
         h('li', 'Lancez le temps avec ▶. Le jeu se met en pause quand un navire attend vos ordres, et repart tout seul quand le dernier les a reçues (vitesse par défaut : double-clic sur la vitesse).'),
         h('li', 'Survolez un bouton ou un chiffre pour une explication. Sur téléphone ou tablette : gardez le doigt appuyé dessus.'),
       ]),
+      hardcoreLine(state),
     ]),
     buttons: [{ label: 'Comment jouer', value: 'help', kind: 'ghost' }, { label: 'Ouvrir le courtier', value: 'broker', kind: 'primary' }],
   }).then((v) => {

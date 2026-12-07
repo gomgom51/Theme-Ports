@@ -41,7 +41,7 @@ export const $ = (sel, root = document) => root.querySelector(sel);
 export function dropToasts(tag) { document.querySelectorAll(`#toasts [data-tag="${tag}"]`).forEach((e) => e.remove()); }
 
 // Sommes, nombres et pourcentages : sim/format.js (le même format dans la simulation et à l'écran).
-export { money, num, num1, tonnes, pct, pctOf, chance, dec } from '../sim/format.js';
+export { money, num, num1, numMax1, tonnes, pct, pctOf, chance, dec } from '../sim/format.js';
 export const date = (t, short) => formatDate(t, short);
 export function duration(hours) {
   if (hours < 1) return 'moins d\'une heure';

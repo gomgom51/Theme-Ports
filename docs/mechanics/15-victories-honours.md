@@ -82,7 +82,7 @@ counts (`recordsHeld` reads only today's records).
 ## Misdeeds (grim proofs, same rules)
 
 couteau (30 dark jobs), passeur (60 parcels), embargo (300 M$ embargo trade), marionnettiste
-(25 hostile moves), ennemi (first blacklisted, complete), fossoyeur (2 rivals bought or ruined).
+(25 hostile moves), ennemi (first blacklisted, complete), fossoyeur (2 rivals bought or ruined; a ruin needs real spending, see [14](14-rivalry-takeovers.md)).
 
 Counters are updated by hooks: `onDelivered`, `onTradeSale`, `onEmbargoTrade`, `onStain`, `onDirty`,
 `onAid`, `onTenderWon`, `onVoyageProfit`, `onIceTrip`, `onDenounce`, `onRepelled`, `onSpill`, `onDarkDone`, `onParcel`,
@@ -99,8 +99,9 @@ checked daily in `honoursDaily` (which also applies clean-conduct virtue).
 | shadow | La flotte fantôme | 7 years on the blacklist, ≥ 16 ships, a dark job completed from each embargoed country (IR, VE, RU, KP) |
 
 - Progress (`victoryProgress`) = mean of parts. Domination has three parts while a counted rival stands:
-  « Premier rachat » (done once the company has bought a rival, or ruined one: a bankruptcy is credited to the last
-  rival that attacked within the year, `onEliminated`; before that, the size gauge toward the rival closest to
+  « Premier rachat » (done once the company has bought a rival, or ruined one: a bankruptcy is credited to the rival
+  that spent the most on hostile moves against it within the year, if that reaches `HONOURS.ruin` of the victim's
+  highest net worth that year, `ruinedBy` / `onEliminated`, [14](14-rivalry-takeovers.md); before that, the size gauge toward the rival closest to
   buyable, `sizeGauge`: 0 at its size, 1 at 2.5×, bounded by the road to level 5 = net worth / 300 M$, capped 99 %;
   0 for a company that cannot buy, blacklisted or a computer company that is not a conqueror: it can only ruin),
   « Numéro un » (own net worth / the counted rivals' net worths added up, negative ones as zero; done when strictly

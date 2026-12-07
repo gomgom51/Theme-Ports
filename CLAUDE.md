@@ -168,8 +168,8 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   months (odds from trust) and is warned when a rival reaches 80 % of the size, then when it can buy. The blacklist
   takes a company out of the takeover game both ways (not bought, buys nobody, not counted for sole master, still
   ruinable): no special shadow rule, which is what made the other paths bounce. Its only road to domination is ruin,
-  which is how the gravedigger misdeed reaches a shadow fleet (a bankruptcy is credited to the last rival that
-  attacked within the year). Among AIs only conquerors buy.
+  which is how the gravedigger misdeed reaches a shadow fleet (a bankruptcy is credited to the rival that spent
+  the most attacking it within the year, at least `HONOURS.ruin` of its highest net worth that year). Among AIs only conquerors buy.
   Lessons: a price to save in cash while the target grows is never reached (0 of 16); a rule where every company
   buys removes the other paths' only contenders; a pariah priced like the others is the cheapest buy.
 - Reputation (owner's design): two scores, to make the reputation victory harder. Trust 🤝 (`confidence`): you can be

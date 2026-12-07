@@ -14,7 +14,7 @@ import { quoteSellNow, priceSwing, tradeVerdict, cargoUnitNow, tenderRoom, tende
 import { weatherAt } from '../sim/events.js';
 import { pointAlong } from '../sim/routing.js';
 import { CANAL_NAMES } from '../sim/context.js';
-import { h, money, tonnes, num, num1, pct, pctOf, date, duration, days, bar, confirmBox, promptBox, dialog, searchBox, fold } from './dom.js';
+import { h, money, tonnes, num, num1, numMax1, pct, pctOf, date, duration, days, bar, confirmBox, promptBox, dialog, searchBox, fold } from './dom.js';
 import { artForShip } from './shipart.js';
 import { SHIP_ART } from './shipshapes.js';
 import { shipStats, radarEl } from './radar.js';
@@ -35,8 +35,8 @@ import { isSeasonal, iceRisk, forecastText, escortFee, iceClass } from '../sim/i
 import { darkLines, seizedDialog } from './dark.js';
 import { routeChip } from './route.js';
 import { prospectOdds, canProspect, startProspect, PROSPECT } from '../sim/prospect.js';
-import { grudgeAt } from '../sim/dark.js';
-import { repCap, slowShare, slowVirtue, VIRTUE_SOURCES } from '../sim/core.js';
+import { grudgeAt, aidVirtue } from '../sim/dark.js';
+import { virtueCap, slowShare, slowVirtue, VIRTUE_SOURCES } from '../sim/core.js';
 import { imageFactor, IMAGE_PAY, RESERVE_BONUS, ABANDON, abandonFee } from '../sim/clients.js';
 import { CLIENTS } from '../data/clients.js';
 
@@ -399,7 +399,7 @@ function contractCard(app, ship, { c, why, est, profit, perDay, lateRisk }, spee
       h('div.card-sub.muted', `${num(c.nm)} milles · délai ${days(daysLeft)}`),
       ...(isSeasonal(c.to) || est?.canals?.includes('nsr') ? iceLines(state, ship, c.to, est && !est.why ? est : null) : []),
       c.client ? h('div.card-sub', { title: riskSummary(state, company, c.client, ship) }, ['Chargeur : ', clientLine(state, company, c.client)]) : null,
-      c.charity ? h('div.card-sub', [`❤ ${c.charity.name} : aide d'urgence, payée à prix coûtant partiel. Réputation +${c.charity.rep} si elle arrive à l'heure.`, repCap(company) < 100 ? ` Plafond de votre réputation : ${repCap(company)}.` : null]) : null,
+      c.charity ? h('div.card-sub', [`❤ ${c.charity.name} : aide d'urgence, payée à prix coûtant partiel. Vertu +${numMax1(aidVirtue(state, company, c))} si elle arrive à l'heure.`, virtueCap(company) < 100 ? ` Plafond de votre vertu : ${virtueCap(company)}.` : null]) : null,
       c.client ? riskLine(state, company, c.client, c.pay) : null,
       c.client ? talkLine(ship) : null,
       hullLine(ship, c.to),
