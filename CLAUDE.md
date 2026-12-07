@@ -91,7 +91,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   cost of cash locked in cargo `AI_CAPITAL_COST` and the largest possible embargo fine it accepts `EMBARGO_FINE_MAX`
   (share of net worth) in `web/js/sim/ai.js`; prospecting for shippers (`PROSPECT`: duration,
   odds per port size / reputation / loyalty / office / negotiation skill, lead share and range, pay) in
-  `web/js/sim/prospect.js`; victories (`VICTORY`: alert steps, reputation level and deed count, legend record count,
+  `web/js/sim/prospect.js`; advisors (`ADVISE`: Max's months before the end, Grace's trust and virtue, hold months, monthly-tip thresholds: empty share, loss months, worn condition, idle cash, record gap; two-action targets `bulk`, `domShips`, `darkMonths`) in `web/js/sim/advisors.js`; victories (`VICTORY`: alert steps, reputation level and deed count, legend record count,
   shadow years and fleet, sole master's lead `domLead` and hold `domHoldDays`) in `web/js/sim/victory.js`, deed and record thresholds (`HONOURS`) in `web/js/sim/honours.js` (with the solid part of records: `solidFill`, `solidDays`, `stealShare`), legend hold `legendHoldDays` in `victory.js`,
   ordinary reputation cap `REP_BASE_CAP`, clean-conduct virtue gain `STANDING`, virtue sources `VIRTUE_SOURCES` and trust vs rivals `TRUST` (base, weight of the reliability gap, step, slip size and cap, memory, small-record prior, target overshoot above the cap) in `core.js`, takeovers (`TAKEOVER`: size 2.5× the target's net worth, premium 15 % + 0.2 point per point of trust,
   level 5, one a year, warning at 80 % of the size, 30-day offer, six-month reprieve odds, AI chance and margin) in `web/js/sim/takeover.js`, rivalry moves (`ATTACKS`:
@@ -365,7 +365,7 @@ work, not a failure: `tests/sim.test.mjs` prints the two apart; seeds 1 and 2 lo
   button in the corner; settings switch in place (the menu stays open). A new setting goes in the tab that fits, not a new button;
   a scene players may not want to see gets its "scène / nouvelle" row in Scènes (owner's pick 2026-11-30), greyed while Illustrations is off.
 - Office keeps 4 tabs (Finances with insurance at the bottom, Résultats, Compagnie, Chargeurs). Each victory has a
-  medal button under the side rail (🚩 🌟 🏆 🗡, own colour, progress ring around it) (`.vic-rail`, `data-victory`) opening panel `victory` with tabs: `course` plus
+  medal button under the side rail (🚩 🌟 🏆 🗡, own colour, texture and outline: domination red flag cloth with black iron, reputation white marble with gold, legend blue waves with yellow, shadow purple shadows with silver, owner's picks 2026-12-07, tiles in `web/css/vic/`; the ★ score stays gold; progress ring around it) (`.vic-rail`, `data-victory`) opening panel `victory` with tabs: `course` plus
   domination → `concurrents`, `classement`; reputation → `hauts-faits`; legend → `records`; shadow → `mefaits`.
   The reputation star ★ is always gold (`--star` / `.star` in `style.css`).
 - Logo (`web/js/ui/brand.js`, owner's choice): the sunset-anchor seal crowning a sea-chart plaque, name in Stardos Stencil

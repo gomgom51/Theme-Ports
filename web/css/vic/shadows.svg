@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+<!-- Ombres (flotte fantôme) : pans sombres en biais sur violet -->
+<rect width="160" height="160" fill="#5b3a8c"/>
+<g fill="#4a2d75"><path d="M40 0L80 0L0 80L0 40Z"/><path d="M160 40L160 80L80 160L40 160Z"/></g>
+<g fill="#40266a"><path d="M124 0L134 0L0 134L0 124Z"/><path d="M160 124L160 134L134 160L124 160Z"/></g>
+<path d="M14 150C34 140 54 150 74 140" fill="none" stroke="#7357a3" stroke-width="2" stroke-linecap="round"/>
+</svg>

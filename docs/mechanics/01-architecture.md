@@ -112,7 +112,7 @@ trust{port}, grudge{port}, clients{id:{loyalty,deliveries,grudgeUntil,incidents,
 lenders{port:n}, lender (shadow lender), bans{flag:until}, hullBans{port:until} (fragile coasts closed to its unreinforced tankers), insurance, level, hon{…}, rel{d,s} (reliability), trustQ (quarter: trust start, on-time, by client, virtue start `vStart` and causes `vBy`),
 blacklisted, reprieve, repHold, creditCut, bankNotice (bank seizure deadline, 0 = none, [12](12-finance-bank.md)),
 lastBuyout, sizeWarned[], riskWarned{}, hostileSeen (takeovers by size, [14](14-rivalry-takeovers.md)), domHold{since,told}, domTold
-(number-one clock of « Seul maître à bord », [15](15-victories-honours.md)), month/lastMonth/total books, history[], pastShips[], brokerAlerts[], futureDone[] (on-time future contracts, trust bonus),
+(number-one clock of « Seul maître à bord », [15](15-victories-honours.md)), advisor (humans only, `null` for the computer: `{id, picked, changed, done{}, unread, log[], tip, snaps{shipId:[]}, recs[], watch{}}`, advisors in [15](15-victories-honours.md)), month/lastMonth/total books, history[], pastShips[], brokerAlerts[], futureDone[] (on-time future contracts, trust bonus),
 ai{skill, nextFleet, daring, leaning, style (play style, `data/aistyles.js`), noEmbargoUntil, pool, noTrade}`.
 
 Ship: `id, owner, type, name, builtT, condition, fuel, status, port, busyWhat, busyUntil,
@@ -149,7 +149,7 @@ generation) push to `state.queuedNotes`, flushed into the next day's notes by `p
 sanction, patrol, pirates, hijack, seized, darkoffer, paid, aftermath, golden, goldenTaken, aid,
 tender, tenderCommit, tenderDelivered, lot, lotCommit, lotSold, lotBought, threat, scandal, sabotage, bid, takeover, absorbed,
 takeoverRisk, victoryAlert, level, deed, record, recordLost, evil, blacklistWarn, blacklisted,
-ice, iceSoon, icecaught, crew, prospect, banker, bank, bankDraw, bankrupt, lowCash, standing, trustReport, event, over, info, broker, techshow`.
+ice, iceSoon, icecaught, crew, prospect, banker, bank, bankDraw, bankrupt, lowCash, standing, trustReport, event, over, info, broker, techshow, advisor` (`advisor`: a line of the company's advisor, `{advisor, title, text, tip?}`, shown in the talking box, never pauses).
 When an `idle` or `prospect` note stops time, `openWaitingShip` opens that ship's sheet (and centres
 the map on it), unless the player is already giving orders to another waiting ship.
 Fewer interruptions (owner's call, with standing orders): ships on a regular line or under the captain at the helm
@@ -280,6 +280,7 @@ Rivals' `lotCommit` / `lotSold` toasts show only for a lot whose card the viewer
 | `auction.js` | the auction room opened by the auction card: the ship, its value and resale, bid by bid against outside buyers ([07](07-ships-crew-equipment.md)) |
 | `rivals.js`, `plots.js` | Rivals tab of the domination medal (takeover, attacks, parries), shady-deal UI (« La Mafia », EN "the underworld") |
 | `victory.js`, `codex.js`, `standing.js` | victory panel opened by the four medals under the side rail (`.vic-rail`, see [15](15-victories-honours.md)), trophies, victory guide, monthly trust/virtue summary |
+| `advisors.js`, `advisorcast.js`, `advisorface.js`, `advisorkit.js`, `advisoricons.js` | advisors ([15](15-victories-honours.md)): the « Conseil » rail button under Journal (the advisor's smooth icon from `advisoricons.js`, green dot when there is something new), panel `advisor` (the advisor's card), the « Qui vous conseille ? » window and the talking box. Portraits: 80 × 80 pixel art drawn by `advisorcast.js` (`CAST.<id>(state)`, faces from `advisorface.js`, pixel kit `advisorkit.js`), framed 88 × 88 (`framed`), each state (mouth, eyelids, brows, gesture) painted once and cached (14–23 ms a frame), shown at a whole number of screen pixels per art pixel |
 | `alerts.js` | important notifications panel |
 | `gauge.js` | ship gauges: graduated fuel tank and hull bar marked at the thresholds, with captions and hover details (ship sheet header, fleet rows, Port call pump; [07](07-ships-crew-equipment.md)) |
 | `tech.js` | technology race on screen: the January ship show (`techShowDialog`), the generation strip and build-option chips of the Neuf tab ([07](07-ships-crew-equipment.md)) |

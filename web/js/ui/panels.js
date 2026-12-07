@@ -33,6 +33,7 @@ import { OFFICE_TIERS, shownTier, MUSIC_LOW } from '../data/offices.js';
 import { officeRoom } from './officeroom.js';
 import { newspaperPanel } from './newspaper.js';
 import { portSearchPanel } from './portsearch.js';
+import { advisorPanel } from './advisors.js';
 import { onOfficeArt } from './officepx.js';
 import { pendingList, clientLine, loyaltyDots } from './payment.js';
 import { CLIENTS } from '../data/clients.js';
@@ -991,6 +992,7 @@ export function helpPanel(app) {
 export const PANELS = {
   fleet: fleetPanel, port: portPanel, broker: brokerPanel, office: officePanel,
   markets: marketsPanel, ports: portSearchPanel, news: newspaperPanel, help: helpPanel, alerts: alertsPanel, codex: codexPanel, victory: victoryPanel,
+  advisor: advisorPanel,
 };
 
 // Ordres permanents dans la liste de la flotte : ↻ ligne régulière, 🧭 capitaine à la barre (📣 s'il vous appelle).

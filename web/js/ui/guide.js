@@ -8,6 +8,7 @@ import { shipsOf, shipById } from '../sim/core.js';
 import { h, toast } from './dom.js';
 import { localRect, viewport } from './scale.js';
 import { KEYS, read, write } from './storage.js';
+import { guideAdvisor } from './advisors.js';
 
 // Cochée d'office pour une première partie sur cet appareil.
 export const guideDefault = () => !read(KEYS.guideDone);
@@ -268,6 +269,8 @@ function render(app, step, view, n) {
       h('div.guide-arrow'),
       h('div.guide-step', `Premiers pas · ${n}/${STEPS.length}`),
       h('h3', step.title),
+      // Premier contrat : Max, le conseiller par défaut, se présente (son portrait dans le coin, une ligne).
+      ...(step.id === 'contrat' && company(app)?.advisor && !company(app).advisor.picked ? [guideAdvisor()] : []), // (replaceChildren écrirait « null »)
       h('p', view.text),
       h('div.guide-buttons', [
         step.last ? h('span') : h('button.guide-skip', { type: 'button', onclick: () => finish(app, true) }, 'Passer la visite'),

@@ -19,6 +19,7 @@ import { unlockEarned, unlockFromSaves, BLACKLIST_SONG_YEARS } from './ui/jukebo
 import { AudioManager } from './ui/audio.js';
 import { renderOpps, pruneDismissed, tenderServable, lotServable } from './ui/opps.js';
 import { guideTick, startGuide } from './ui/guide.js';
+import { advisorSay, advisorTick, updateAdvisorRail, resetAdvisors } from './ui/advisors.js';
 import { logoBadge, shareCertificate } from './ui/logos.js';
 import { flagSVG } from './ui/flags.js';
 import * as eco from './sim/economy.js';
@@ -577,6 +578,7 @@ function updateHud() {
     if (app.unlockDay !== day) { app.unlockDay = day; unlockEarned(s, (x) => netWorth(s, x.id)); }
     updateStandings(s, c.id);
     updateVictoryRail(s, c);
+    updateAdvisorRail(app); // bouton « Conseil » : visage du conseiller, point vert s'il a du nouveau
   }
   const humans = s.companies.filter((x) => x.human);
   $('#hud-company').classList.toggle('switchable', humans.length > 1);
@@ -741,6 +743,8 @@ function handleNotes(notes) {
   for (const n of notes) {
     if (lossNote(n)) { app.moneyHold = true; paused = true; } // coup dur : le temps attend que vous le relanciez
     if (n.kind === 'crew') { crewUps.push(n); continue; }
+    // Conseiller : un cap franchi, le conseil du mois, un concurrent à freiner. La boîte qui parle, sans arrêter le temps.
+    if (n.kind === 'advisor') { advisorSay(app, n); continue; }
     if (n.kind === 'ice') { if (scenes && worldScenesOn()) iceChanges.push(n); else toast(`❄ ${n.text}`, { timeout: 9000 }); continue; }
     if (n.kind === 'iceSoon') { toast(`❄ ${prefixOf(n)}${n.text}`, { kind: 'warn', timeout: 10000 }); continue; }
     // Bilan du mois : confiance et vertu, par cause (sans arrêter le temps).
@@ -1181,6 +1185,7 @@ function loop(now) {
   updateHud();
   stepWorldNow(app, now);
   if (app.mode === 'game') guideTick(app);
+  advisorTick(app); // paroles du conseiller, fenêtre « Quelle victoire visez-vous ? » après le premier contrat encaissé
   requestAnimationFrame(loop);
 }
 
@@ -1188,6 +1193,7 @@ function loop(now) {
 function enterGame(state) {
   document.querySelectorAll('.scene-wrap').forEach((w) => w.remove()); // scènes de la partie précédente
   pruneDismissed(state);
+  resetAdvisors(); // rien ne reste des paroles de la partie précédente
   registerGameNames(state);
   registerStateShips(state);
   app.state = state;
