@@ -238,7 +238,7 @@ export function darkOnArrival(state, ctx, rng, ship, port, notes, note) {
       if (company.human) {
         const n0 = notes.length;
         note(state, notes, 'paid', ship, `La cargaison noire du ${ship.name} est livrée à ${portName(port)} : ${money(dk.pay)} en liquide. Personne n'a rien vu.`);
-        if (notes.length > n0) Object.assign(notes[n0], { amount: dk.pay, parcel: true, dark: true, port }); // port : l'enveloppe (ui/parcelpay.js)
+        if (notes.length > n0) Object.assign(notes[n0], { amount: dk.pay, parcel: true, dark: true, darkKind: dk.kind, port }); // port : l'enveloppe (ui/parcelpay.js)
       }
       scheduleAftermath(state, rng, company, port, dk.kind, true);
     }
@@ -285,10 +285,8 @@ function aftermathDaily(state, notes) {
     const text = a.text.replace('{p}', portName(a.port));
     news(state, text, { kind: 'disaster' });
     if (state.companies[a.company]?.human) {
-      // Colis ordinaire : la nouvelle seule, sans lien explicite ; au joueur de faire le rapprochement.
-      notes.push({ kind: 'aftermath', company: a.company, port: a.port, dark: a.dark, text, hint: a.dark
-        ? `C'est votre cargaison, livrée à ${portName(a.port)} le ${formatDate(a.delivered, true)}.`
-        : null });
+      // La nouvelle seule, sans lien explicite : le joueur sait ce qu'il a livré (choix du propriétaire, 2026-12-07).
+      notes.push({ kind: 'aftermath', company: a.company, port: a.port, dark: a.dark, key: a.key, text });
     }
   }
 }

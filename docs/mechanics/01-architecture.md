@@ -203,7 +203,8 @@ line "Offre de rachat : scène / notification" (`KEYS.hostileScenes`, `hostileSc
 and the offer window.
 A hit of the player's campaign against a rival (`campaign` note with `hit`) plays the `campaign` scene, one film per
 kind of hit on the target's real ship ([14](14-rivalry-takeovers.md)); ☰ → Scènes line "Coups de vos campagnes"
-(`KEYS.campaignScenes`, `campaignScenesOn`).
+(`KEYS.campaignScenes`, `campaignScenesOn`). The aftermath news of a dark job plays `darknews`
+([11](11-grey-black-trade.md)); ☰ → Scènes line "Suites de vos affaires noires" (`KEYS.darkNews`, `darkNewsOn`).
 A new office level (`level` note, `levelUp` in `main.js`) plays the `office` scene, the elevator (owner's pick
 2026-11-30, `ui/scenes-office.js`): the old room slides down, a floor slab passes for each level gained (with the rooms
 in between), the new room comes down from above and settles by one pixel, a brass floor dial swings to the new level

@@ -40,7 +40,7 @@ import { portPlaque } from './ui/portplaque.js';
 import { initWorldNow, stepWorldNow } from './ui/worldnow.js';
 import { hasUnread } from './ui/newspaper.js';
 import { companiesNamed, eggsDaily, searchQuip } from './ui/eggs.js';
-import { showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, campaignScenesOn, shipKind } from './ui/scenes.js';
+import { showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, campaignScenesOn, darkNewsOn, shipKind } from './ui/scenes.js';
 import { sceneShipOf, sceneListing, LISTING_COLOR } from './ui/sceneship.js';
 import { EVENT_SCENES } from './ui/scenes-world.js';
 import { spillReport } from './ui/risk.js';
@@ -748,6 +748,8 @@ function noteShip(n) {
 }
 
 // Un coup de votre campagne contre une rivale : son vrai navire, à ses couleurs (la note porte le détail, sim/plots.js).
+// Cargaison noire livrée : le film de ce qui a vraiment été livré (choix du propriétaire : « ce n'est pas qu'un colis »).
+const DARK_TITLES = { armes: 'Armes livrées', drogue: 'Drogue livrée', migrants: 'Passagers débarqués' };
 const CAMPAIGN_TITLES = { sabotage: 'Sabotage', sabotageSea: 'Sabotage en mer', pirates: 'Pirates payés', officials: 'Fonctionnaires achetés', price: 'Guerre des prix', press: 'Campagne de presse' };
 function campaignSceneOpts(hit) {
   return { variant: hit.kind, title: CAMPAIGN_TITLES[hit.kind] || 'Votre campagne frappe', color: companyColor(hit.target), ship: noteShip({ shipId: hit.shipId, company: hit.target }) };
@@ -758,6 +760,7 @@ function handleNotes(notes) {
   const scenes = scenesOn();
   const prefixOf = (n) => (n.company != null && app.state.companies.filter((c) => c.human).length > 1 ? `${app.state.companies[n.company].name} : ` : '');
   const sceneOpts = (n, extra = {}) => ({ text: prefixOf(n) + n.text, color: companyColor(n.company), ship: noteShip(n), ...extra });
+  const paidScene = (n, extra = {}) => n.darkKind ? ['darkpaid', sceneOpts(n, { variant: n.darkKind, title: DARK_TITLES[n.darkKind], ...extra })] : ['paid', sceneOpts(n, extra)];
   // Un navire qui vient de livrer : le message de paiement suffit.
   const delivered = new Set(notes.filter((n) => n.kind === 'payment').map((n) => n.shipId));
   const crewUps = []; // points de spécialité gagnés : une scène par compagnie (ou rien de plus que la ligne de nouvelles)
@@ -816,7 +819,11 @@ function handleNotes(notes) {
       toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: 'Bureau', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('office', null, 'finances'); } });
       continue;
     }
-    if (n.kind === 'aftermath') { toast(`📰 ${prefixOf(n)}${n.text}${n.hint ? ` ${n.hint}` : ''}`, { kind: 'bad', timeout: 16000 }); continue; }
+    if (n.kind === 'aftermath') {
+      toast(`📰 ${prefixOf(n)}${n.text}`, { kind: 'bad', timeout: 16000 });
+      if (scenes && n.dark && darkNewsOn()) playScene('darknews', { variant: n.key, text: n.text, color: companyColor(n.company) }); // les suites d'une affaire noire
+      continue;
+    }
     if (n.kind === 'charity') { app.audio.play('cash'); if (scenes) playScene('charity', sceneOpts(n)); else toast(prefixOf(n) + n.text, { kind: 'money', timeout: 9000 }); continue; }
     if (n.kind === 'icecaught') {
       // Navire pris par les glaces : attendre (désarmé pour l'hiver) ou partir avec un brise-glace.
@@ -1029,14 +1036,14 @@ function handleNotes(notes) {
         const cid = n.company;
         popup(async () => {
           if (cid !== app.ui.activeCompany) switchCompany(cid);
-          if (scenes) await showScene(app, 'paid', sceneOpts(n, { next: true })); // la scène se ferme seule, la paie suit
+          if (scenes) await showScene(app, ...paidScene(n, { next: true })); // la scène se ferme seule, la paie suit
           await parcelPay(app, n);
         });
         continue;
       }
       app.audio.play('cash');
       toast(n.text, { kind: 'money', timeout: 7000 });
-      if (scenes && n.parcel) playScene('paid', sceneOpts(n));
+      if (scenes && n.parcel) playScene(...paidScene(n));
       continue;
     }
     if (n.kind === 'payment') {
