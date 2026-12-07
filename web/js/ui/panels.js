@@ -32,6 +32,7 @@ import { flagEl } from './flags.js';
 import { OFFICE_TIERS, shownTier, MUSIC_LOW } from '../data/offices.js';
 import { officeRoom } from './officeroom.js';
 import { newspaperPanel } from './newspaper.js';
+import { portSearchPanel } from './portsearch.js';
 import { onOfficeArt } from './officepx.js';
 import { pendingList, clientLine, loyaltyDots } from './payment.js';
 import { CLIENTS } from '../data/clients.js';
@@ -945,6 +946,7 @@ export function helpPanel(app) {
       p('Rien ne convient au port ? « Démarcher les chargeurs » (onglet Contrats) : vos commerciaux proposent le navire pendant un à deux jours. Les chances sont annoncées (taille du port, confiance, chargeurs fidèles, niveau du bureau, beaux parleurs à bord) ; en cas de succès, un contrat taillé pour ce navire, ou une piste dans un port proche, réservée le temps d\'y aller. Une fois par escale.'),
       h('h3', 'Commandes'),
       p('Carte : glisser pour se déplacer, pincer ou molette pour zoomer, toucher un navire ou un port pour l\'ouvrir. Clavier : Espace = pause, 1 à 3 = vitesse, Échap = fermer, A = cacher le jeu (la carte seule, sans le son) puis le retrouver tel quel.'),
+      p('Ports, dans le rail à droite : choisissez des filtres (marchandise exportée ou importée, chantier, taille, terminaux, navire, statut, atout) et les ports qui conviennent s\'allument sur la carte.'),
       p('Les navires à quai ne sont pas dessinés sur l\'eau : au bout du nom de leur port, une étiquette 🚢 par compagnie, à ses couleurs, avec leur nombre. La vôtre, plus grande, porte la pastille de ce que fait le plus pressé (! = en attente d\'ordres). Touchez une étiquette : le navire s\'ouvre, ou la liste du port s\'ils sont plusieurs.'),
       h('h3', 'Pour aller plus loin'),
       fold('aide-revenus', 'Autres revenus', [
@@ -988,7 +990,7 @@ export function helpPanel(app) {
 
 export const PANELS = {
   fleet: fleetPanel, port: portPanel, broker: brokerPanel, office: officePanel,
-  markets: marketsPanel, news: newspaperPanel, help: helpPanel, alerts: alertsPanel, codex: codexPanel, victory: victoryPanel,
+  markets: marketsPanel, ports: portSearchPanel, news: newspaperPanel, help: helpPanel, alerts: alertsPanel, codex: codexPanel, victory: victoryPanel,
 };
 
 // Ordres permanents dans la liste de la flotte : ↻ ligne régulière, 🧭 capitaine à la barre (📣 s'il vous appelle).

@@ -1,0 +1,26 @@
+Y1.00 0/batisseur:10M 3sh L1 | 1/conquerant:10M 3sh L1 | 2/ombre:2M 2sh L1 | 3/batisseur:6M 3sh L1 | me: goods 8 ports 27 ice 1 best 3 held 
+Y2.00 0/batisseur:7M 4sh L1 | 1/conquerant:10M 4sh L1 | 2/ombre:-1M 1sh L1 | 3/batisseur:18M 4sh L2 | me: goods 9 ports 61 ice 2 best 5 held 
+Y2.65 records ports:0(66/s41)
+Y2.65 records ports:1(45/s45)
+Y3.00 0/batisseur:3M 4sh L1 | 1/conquerant:14M 5sh L1 | 2/ombre:-2M 0sh L1 | 3/batisseur:47M 7sh L3 | me: goods 9 ports 66 ice 2 best 5 held 
+Y3.39 records ports:3(56/s50)
+Y4.00 0/batisseur:1M 3sh L1 | 1/conquerant:18M 6sh L2 | 2/ombre:-2M 0sh L1 | 3/batisseur:67M 10sh L3 | me: goods 9 ports 66 ice 3 best 5 held 
+Y4.95 records ports:1(54/s54)
+Y5.00 0/batisseur:-2M 2sh L1 | 1/conquerant:41M 10sh L3 | 2/ombre:-3M 0sh L1 | 3/batisseur:160M 13sh L4 | me: goods 9 ports 66 ice 3 best 5 held 
+Y5.98 records ports:1(54/s56) ponctuel:1(320/s320)
+Y6.00 0/batisseur:-5M 0sh L1 | 1/conquerant:90M 14sh L3 | 2/ombre:-3M 0sh L1 | 3/batisseur:357M 18sh L5 | me: goods 9 ports 66 ice 3 best 5 held 
+Y6.44 records ports:1(54/s56) ponctuel:1(433/s433) villes:3(20/s20)
+Y6.60 records ports:1(54/s56) ponctuel:1(433/s433) villes:3(20/s20) familles:3(7/s5)
+Y7.00 0/batisseur:-5M 0sh L1 | 1/conquerant:151M 21sh L4 | 2/ombre:-3M 0sh L1 | 3/batisseur:669M 22sh L5 | me: goods 9 ports 66 ice 3 best 5 held 
+Y7.35 records ports:3(63/s57) ponctuel:1(433/s433) villes:3(24/s24) familles:3(7/s7)
+Y8.00 0/batisseur:-6M 0sh L1 | 1/conquerant:201M 22sh L4 | 2/ombre:-3M 0sh L1 | 3/batisseur:844M 22sh L5 | me: goods 9 ports 66 ice 3 best 5 held 
+Y8.16 errors {}
+armada   0:5/s5  1:23/s22  2:3/s2  3:23/s22
+villes   0:2  1:3  2:0  3:28
+coup     0:2M  1:5M  2:1M  3:12M
+ponctuel 0:120  1:433  2:10  3:332
+glace    0:3/s2  1:20/s19  2:0/s0  3:14/s14
+produits 0:9/s8  1:12/s12  2:7/s7  3:14/s14
+ports    0:66/s44  1:61/s57  2:20/s14  3:64/s57
+familles 0:0/s0  1:4/s4  2:0/s0  3:7/s7
+Y8.16 END over: undefined by undefined | 0/batisseurX:-6M 0sh L1 | 1/conquerant:224M 22sh L4 | 2/ombre:-3M 0sh L1 | 3/batisseur:872M 22sh L5 | me goods 9 missing brut,raffines,chimie,gpl,gnl,vehicules,fruits,colis ports 66 ice 3 best 5 infamy 0 144s

@@ -129,6 +129,9 @@ were left at 6 days then; since 2026-12-04 they stay 21–35 days like lots ([10
   only). Serving one brings the city's thanks once per company and tender (`t.thanked`): news "X remercie Y : …" and a
   `thanks` note (toast; for a city in need, the aid quay scene titled "X vous remercie"), and a city in need adds
   `VIRTUE_SOURCES.tenderNeed` virtue on top of the usual trust and clean-goods virtue.
+- Trust and virtue per delivery shrink when one company delivers again to the same tender: full bonus the first time,
+  then 40 %, 16 %… (`tenderBonusShare`, `t.served`; owner's pick 2026-12-05, splitting a delivery in 100 t sales
+  farmed 10–15× the bonus). The card says it, and once you have delivered, shows your next share.
 - An event can force tenders (`eventOpps`, see [10](10-world-events.md)): a shortage opens tenders for that good with
   the event's own reason, beyond `TENDER.max` but within `OPPS`.
 - No "where to buy" line on the card (owner's call: the player searches; crew skills will cover it).

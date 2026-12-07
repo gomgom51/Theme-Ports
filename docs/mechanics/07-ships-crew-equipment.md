@@ -302,7 +302,7 @@ auto-assigns by ship family (`aiPriority`) and never takes Vieux briscards.
 
 | Skill | Effect per rank |
 |---|---|
-| combat | +0.6 piracy defence (boarding and fight); rank 2 (`FIGHTERS.wire`): the crew puts up razor wire itself (`crewWire`, `wired` / `crewWired` in `sim/equipment.js`: the barbelés' boarding defence, nothing more if wire is already fitted, the yard refuses to sell it, Equipment shows it as « posés par vos combattants »); rank 3: each repelled attack earns an insurers' bonus = `FIGHTERS.reward` 60 % of a looting (40–140 k × size, `repelBounty`, [09](09-sea-risks.md)), owner's pick 2026-12-05 ("insurers never pay the whole risk avoided") |
+| combat | +0.6 piracy defence (boarding and fight); rank 2 (`FIGHTERS.wire`): the crew puts up razor wire itself (`crewWire`, `wired` / `crewWired` in `sim/equipment.js`: the barbelés' boarding defence, nothing more if wire is already fitted, the yard refuses to sell it, Equipment shows it as « posés par vos combattants »); rank 3: each repelled attack earns an insurers' bonus = `FIGHTERS.reward` 60 % of a looting (40–140 k × size, `repelBounty`, [09](09-sea-risks.md)), owner's pick 2026-12-05 ("insurers never pay the whole risk avoided"), only if the ship is insured (owner's call 2026-12-05: a plan with hull cover and seaworthy at departure, `coverage`) |
 | entretien | wear −6 %; from rank 1, advice on repairs (below); rank 3: every repair done in `FAST_REPAIR_HOURS` 12 h (`fastRepair`, applied in `eco.repairCost`, so also to the repair part of a detention, the AI's repairs and standing orders) |
 | mecanique | speed +1.5 % at the same setting; from rank 1, advice on refuelling (below); rank 3: a tick « Plein complet automatique au départ quand c'est une bonne affaire » (`ship.fuelDeal`, off by default, `act.setFuelDeal`; `fuelDealOpen` / `fuelDealOn`) |
 | contrebande | customs detection −12 % |
@@ -347,6 +347,9 @@ everything already); the captain at the helm uses the rank-3 tick like a player'
   possible à l'arrivée ».
 - Below rank 3, each card ends with a muted line naming the rank-3 power.
 
+A few ship and captain names hide a cosmetic easter egg (Nautilus, Pequod, Nemo, Achab, Flint, Fogg…; no effect on play,
+owner's pick 2026-12-05): `ui/eggs.js` and `data/eggs.js`, see 01-architecture.
+
 Screen (Ship → Équipage tab, owner's pick 2026-11-29): each skill card, the captain's naming card and the named
 captain's line show a backlit portrait in a 44 px slot on the left (`crewPic` in `ui/intel.js`, `.crew-pic` in
 `style.css`; about 59 px at 2560 × 1440), the name alone in the card title. The portraits are glyphs of the icon font
@@ -387,8 +390,10 @@ Fully trained crews feed the "École de la mer" deed.
 
 `equipMod(ship, key)` multiplies the `mods` of all installed items that are switched on. A `switchable` item
 (transponder) is switched on or off anywhere, even at sea (`toggleEquipment`, `ship.equipOff`): off, it has no
-effect at all. When a tainted ship heads for an enforcing port, or a parcel is on board, with the transponder off,
-the departure risks remind the player. Removal is free (not at sea).
+effect at all (in port on the Escale tab's equipment card; at sea on a card of the Voyage tab). Switched at sea, it
+leaves a gap in the track (`ship.trackGap`, checked at the next enforcing port:
+see "Gap in the track" in doc 11), asked for confirmation first. When a tainted ship heads for an enforcing port, or a
+parcel is on board, with the transponder off, the departure risks remind the player. Removal is free (not at sea).
 
 Refit queue (`installEquipment`, `ship.refit`): while a ship is busy with an installation, more items can be added
 ("Ajouter à la file"): paid at once, fitted one after the other (each starts when the previous ends), and the ship

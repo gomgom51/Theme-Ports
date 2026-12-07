@@ -43,8 +43,10 @@ Always cost virtue (certain), may leak (scandal), the victim gets a rumour with 
 | crew (target crew with XP, your ship receives) | 1 | 14 | −2 | 20 % | 120 k + 60 k × points | target crew −1 point after 7 days, yours gains | 80 k × points |
 
 ("min level" is the office level shown to players, 1-based; code uses 0-based `minLevel`.)
-Each move counts toward "Le marionnettiste" and records `lastAttack` on the victim (→ "Le fossoyeur"
-if it goes bankrupt within a year).
+Each move counts toward "Le marionnettiste" and records its price on the victim (`hon.attacks`, kept a year). If the
+victim goes bankrupt, the ruin ("Le fossoyeur", domination step 1) goes to the rival that spent the most on moves
+against it within the year, and only if that spending reaches `HONOURS.ruin` (10 %) of the victim's highest net worth
+that year (`ruinedBy`; owner's call 2026-12-05: the exploit hunt sniped dying rivals with one 300 k$ smear).
 
 ## Takeovers (`TAKEOVER`): the size rule
 

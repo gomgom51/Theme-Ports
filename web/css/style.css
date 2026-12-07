@@ -50,6 +50,7 @@
   --panel-w: clamp(560px, calc(40 * var(--vw)), 820px); /* largeur du panneau (réglable à la poignée, ui/panelsize.js) */
   --panel-cur: min(var(--panel-w), calc(100 * var(--vw) - var(--rail-w) - 24px));
   --panel-room-w: 1180px; /* le Bureau, plus large : sa pièce s'étale (ui/officepx.js), réglable à part */
+  --panel-narrow-w: 540px; /* la recherche de ports, plus étroite : la carte où ses ports s'allument (ui/portsearch.js), réglable à part */
   --star: #c9921f; /* l'étoile de la réputation, partout la même */
   --icons: 'PdaIcons';
   /* Le texte courant : Saira, livrée avec le jeu (même rendu sous Windows et Mac) ; les polices du système en secours. */
@@ -233,6 +234,10 @@ b.nm, .panel-sub.nm { font-weight: 700; }
 .rail button:hover { border-color: var(--teal); }
 .rail-icon { font-size: 28px; line-height: 32px; height: 32px; } /* dessin de 32 px */
 .rail-label { font-size: 10.5px; color: var(--ink-2); font-weight: 600; }
+/* Tuile « Ports » : la plaque d'un grand port (ui/portplaque.js) à la place d'une icône, à la hauteur des dessins de 32 px. */
+.rail-plaque { display: flex; align-items: center; justify-content: center; }
+.rail-plaque .port-plaque { margin: 0; cursor: inherit; }
+.rail-plaque .port-plaque svg { width: 44px; height: 28px; }
 /* Victoires, sous les boutons : la médaille est le bouton ; un anneau de sa couleur se remplit avec votre progression. */
 .vic-rail { display: grid; grid-template-columns: 1fr; justify-items: center; gap: 7px; margin-top: 6px; }
 .rail .vic-btn {
@@ -434,6 +439,7 @@ html.no-motion .now-chip.in { animation: none; }
 /* Panneau à décor (le Bureau, officeroom.js) : la pièce en pixel art est le fond du corps du panneau (elle ne
    défile pas), la plaque de laiton et le juke-box restent collés en haut, la feuille des chiffres glisse devant. */
 body.room-open { --panel-cur: min(var(--panel-room-w), calc(100 * var(--vw) - var(--rail-w) - 444px)); } /* la carte garde 420 px */
+body.narrow-open { --panel-cur: min(var(--panel-narrow-w), calc(100 * var(--vw) - var(--rail-w) - 24px)); }
 .panel-room .panel-body { padding: 0; background-color: #2a1d14; image-rendering: pixelated; }
 .panel-room .panel-body.wipe-old { background-color: #2a1d14; }
 .office-room { position: sticky; top: 0; z-index: 0; height: 340px; }
@@ -801,6 +807,7 @@ select.input { width: auto; max-width: 100%; }
 .inline { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .check { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; color: var(--ink-2); }
 .check input { width: 18px; height: 18px; accent-color: var(--teal); }
+.check-note { margin: 2px 0 0 24px; } /* explication sous une case (issues définitives) */
 .speed-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 6px 0; }
 .range { flex: 1; min-width: 140px; accent-color: var(--teal); height: 28px; }
 /* Quantité à acheter (négoce) : la piste se colore selon ce qui paie (comptant, prêt sur cargaison, banque, hors de portée). */
@@ -998,6 +1005,16 @@ html.no-motion .verdict-seal { animation: none; }
 .dialog li { margin: 6px 0; }
 .dialog-buttons { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 14px; }
 .dialog-buttons.vertical { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+/* Abandon d'urgence d'un contrat (ui/panel-ship.js) : bouton discret au pied de la carte du départ, boîte au bord rouge
+   des mauvaises nouvelles, prix ligne à ligne. */
+.abandon-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line-2); }
+.dialog.urgent { border-top-color: var(--bad); width: min(540px, 100%); }
+.dialog.urgent h2 { color: var(--bad); }
+.cost-list { list-style: none; padding: 0; margin: 6px 0 4px; }
+.cost-list li { display: grid; grid-template-columns: 26px 1fr; gap: 6px; margin: 7px 0; }
+.cost-list b { font-weight: 600; }
+.cost-list .sub { display: block; color: var(--muted); font-size: 13px; }
+.dialog.urgent .hint { margin-top: 10px; color: var(--ink-2); font-size: 14px; }
 .dialog-buttons.vertical .btn { width: 100%; white-space: normal; } /* un libellé long passe à la ligne */
 /* Menu ☰ (ui/gamemenu.js, choix du propriétaire : onglets en haut, comme les panneaux). Les pages sont empilées
    dans une même case : la boîte prend la hauteur de la plus grande et ne saute pas d'un onglet à l'autre. */
@@ -1186,6 +1203,7 @@ html.no-motion .menu-pane.on { animation: none; } /* animations coupées (☰ �
   .rail button { padding: 3px 2px 2px; }
   .rail-icon { font-size: 21px; line-height: 24px; height: 24px; }
   .rail-label { font-size: 9.5px; }
+  .rail-plaque .port-plaque svg { width: 34px; height: 22px; }
   /* Écran bas (téléphone couché) : les quatre victoires en carré de 2 × 2 pour tenir en hauteur. */
   .vic-rail { grid-template-columns: 1fr 1fr; gap: 3px; margin-top: 2px; }
   .rail .vic-btn { width: 26px; height: 26px; }
@@ -1768,6 +1786,29 @@ span.juke-btn { cursor: default; border-style: dashed; }
 }
 
 /* ---------- Marchés → Marchandises : rayons par navire, tuiles de 32 px ---------- */
+/* Recherche de ports (ui/portsearch.js) : un encart de filtres (une ligne par sorte), puis les ports allumés sur la carte.
+   Choisi = marine plein, comme partout ; « sauf » = contour marine épais et le mot « sans » (pas de rouge). */
+.ps-filters { display: grid; gap: 7px; margin: 10px 0 6px; padding: 10px 12px; background: var(--paper-2); border: 1px solid var(--line); border-radius: 10px; }
+.ps-row { display: grid; grid-template-columns: 1fr; gap: 3px; }
+.ps-label { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.ps-chips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.ps-chips .chip { padding: 4px 10px; font-size: 12.5px; display: inline-flex; align-items: center; gap: 4px; }
+.ps-chips .seg button { padding: 5px 9px; }
+.ps-ic { line-height: 1; }
+.ps-shelf { display: inline-flex; gap: 3px; padding-right: 6px; margin-right: 1px; border-right: 1px solid var(--line); }
+.ps-good { width: 32px; height: 32px; border-radius: 8px; background: var(--fam-bg); border: 1px solid var(--fam-line); font-size: 21px; line-height: 1; padding: 0; }
+.ps-good:hover { border-color: var(--fam); }
+.ps-good.active { background: var(--fam); border-color: var(--fam); box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px var(--navy); }
+.ps-chips .chip.ps-excl { color: var(--navy); border: 2px solid var(--navy); background: var(--paper-3); padding: 3px 9px; }
+.ps-chips .chip.ps-size { padding: 4px 8px; }
+.chip.ps-size.active .grade { color: #fff; }
+.ps-count { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; font-size: 14px; }
+.ps-count .btn { margin-left: auto; }
+.ps-from { margin: 1px 0 6px; }
+.ps-names { display: flex; flex-wrap: wrap; gap: 6px; }
+.ps-name { display: inline-flex; gap: 6px; align-items: center; border: 1.5px solid #8fc4c3; background: #e3f2f1; color: var(--teal); border-radius: 999px; padding: 5px 12px 5px 8px; font-weight: 700; font-size: 13px; }
+.ps-name:hover { border-color: var(--teal); }
+.ps-days { font-weight: 600; color: #4f8f8f; font-size: 12px; }
 .goods-shelves { margin: 4px 0 10px; }
 .goods-fam { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fam); padding-left: 7px; border-left: 3px solid var(--fam); margin: 10px 0 5px; line-height: 1.3; }
 .goods-shelves .goods-fam:first-child { margin-top: 2px; }

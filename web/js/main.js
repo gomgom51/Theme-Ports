@@ -14,7 +14,7 @@ import { shipPanel } from './ui/panel-ship.js';
 import { PANELS } from './ui/panels.js';
 import { titleScreen, hideScreen, endScreen } from './ui/screens.js';
 import { playIntro } from './ui/intro.js';
-import { saveGame, loadGame, savedStates, exportFile, importFile, isAndroid } from './ui/save.js';
+import { saveGame, saveHardcore, loadGame, savedStates, exportFile, importFile, isAndroid } from './ui/save.js';
 import { unlockEarned, unlockFromSaves, BLACKLIST_SONG_YEARS } from './ui/jukebox.js';
 import { AudioManager } from './ui/audio.js';
 import { renderOpps, pruneDismissed, tenderServable, lotServable } from './ui/opps.js';
@@ -35,8 +35,10 @@ import { officeShot, honourSpot } from './ui/officescene.js';
 import { initI18n, getLang, registerGameNames } from './i18n.js';
 import { registerStateShips, watchShipNames, onCityClick } from './ui/shipnames.js';
 import { initPanelSize, gripAfter } from './ui/panelsize.js';
+import { portPlaque } from './ui/portplaque.js';
 import { initWorldNow, stepWorldNow } from './ui/worldnow.js';
 import { hasUnread } from './ui/newspaper.js';
+import { companiesNamed, eggsDaily, searchQuip } from './ui/eggs.js';
 import { showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, shipKind } from './ui/scenes.js';
 import { sceneShipOf, sceneListing, LISTING_COLOR } from './ui/sceneship.js';
 import { EVENT_SCENES } from './ui/scenes-world.js';
@@ -67,15 +69,31 @@ function defaultSpeed() {
 const setDefaultSpeed = (v) => write(KEYS.speed, v);
 // Sauvegarde automatique : si le stockage est plein ou bloqué, le joueur est prévenu une fois (jusqu'à la
 // prochaine sauvegarde réussie), avec de quoi garder sa partie dans un fichier quand c'est possible.
-let autoSaveWarned = false;
+// Issues définitives (state.settings.hardcore) : la partie n'a que sa sauvegarde 'hardcore', réécrite aussi dès
+// qu'un événement survient et après chaque tirage fait sur un clic (boucle, app.withRng), pas d'export.
+let autoSaveWarned = false, staleTab = false;
 function autoSave(state) {
-  if (saveGame(state, 'auto')) { autoSaveWarned = false; return; }
+  if (staleTab) return;
+  const hard = !!state.settings.hardcore;
+  const ok = hard ? saveHardcore(state) : saveGame(state, 'auto');
+  if (ok === 'stale') { staleTab = true; staleGame(); return; }
+  if (ok) { autoSaveWarned = false; return; }
   if (autoSaveWarned) return;
   autoSaveWarned = true;
   toast('Sauvegarde automatique impossible (stockage plein ou bloqué) : la partie n\'est pas enregistrée.', {
     kind: 'bad', timeout: 0,
-    ...(app.canImport ? { action: 'Exporter un fichier', onAction: () => exportFile(app.state) } : {}),
+    ...(app.canImport && !hard ? { action: 'Exporter un fichier', onAction: () => exportFile(app.state) } : {}),
   });
+}
+// Issues définitives : la même partie a avancé dans une autre fenêtre depuis ; celle-ci s'arrête sans rien écrire
+// (sinon une fenêtre restée en arrière ramènerait la partie avant un coup dur).
+function staleGame() {
+  app.speed = 0;
+  dialog({
+    title: 'Partie continuée ailleurs',
+    body: 'Cette partie aux issues définitives a avancé dans une autre fenêtre. Celle-ci s\'arrête sans rien enregistrer.',
+    buttons: [{ label: 'Menu principal', value: true, kind: 'primary' }],
+  }).then(() => app.toTitle());
 }
 // Pause automatique : navire qui attend des ordres (arrivé à vide, déchargement terminé…) ou coup dur.
 // L'arrivée d'un navire qui décharge ne met plus en pause : la cloche suffit.
@@ -199,6 +217,7 @@ app.withRng = (fn) => {
   const rng = new Rng(app.state.rng);
   const r = fn(rng);
   app.state.rng = rng.s;
+  if (app.state.settings.hardcore) autoSave(app.state); // issues définitives : le résultat est gardé avant d'être montré
   return r;
 };
 // Exécute une action et affiche son erreur éventuelle.
@@ -230,7 +249,9 @@ function renderPanel() {
   const p = app.ui.panel;
   if (!p || app.mode !== 'game') {
     if (app.mode === 'game') drawerOutCopy(panelEl); // le tiroir rentre sous le rail
-    panelEl.hidden = true; panelEl.replaceChildren(); panelEl.dataset.ident = ''; document.body.classList.remove('panel-open', 'room-open'); app.ui.openedType = null; return;
+    panelEl.hidden = true; panelEl.replaceChildren(); panelEl.dataset.ident = ''; document.body.classList.remove('panel-open', 'room-open', 'narrow-open'); app.ui.openedType = null;
+    app.map.setMatchPorts(null); // la recherche de ports refermée : plus rien d'allumé
+    return;
   }
   // Ouvrir un panneau, c'est lire : les alertes, la flotte, un navire, les paiements.
   const cid = app.ui.activeCompany;
@@ -284,6 +305,8 @@ function renderPanel() {
   panelEl.hidden = false;
   panelEl.classList.toggle('panel-room', !!def.room);
   document.body.classList.toggle('room-open', !!def.room); // le Bureau s'ouvre plus large (sa pièce, panelsize.js)
+  document.body.classList.toggle('narrow-open', !!def.narrow); // la recherche de ports, plus étroite : la carte voit loin
+  app.map.setMatchPorts(def.mapPorts || null); // les ports trouvés par la recherche s'allument sur la carte (ui/portsearch.js)
   document.body.classList.add('panel-open');
   panelEl._mount = def.mount ? () => def.mount(body) : null;
   panelEl._mount?.(); // la pièce se mesure une fois le panneau affiché
@@ -633,6 +656,8 @@ $('#hud-quote').addEventListener('pointerout', (e) => {
 $('#hud-rep').addEventListener('click', openStanding);
 $('#hud-rep').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openStanding(e); } });
 $('#hud-menu').addEventListener('click', () => gameMenu(app)); // menu ☰ : ui/gamemenu.js
+// Tuile « Ports » du rail : une petite plaque de grand port (ville, portique), le dessin de la fiche d'un port.
+$('[data-panel="ports"] .rail-plaque')?.append(portPlaque({ size: 5, repair: 3 }, ''));
 document.querySelectorAll('[data-panel]').forEach((b) => b.addEventListener('click', () => {
   const type = b.dataset.panel;
   if (app.ui.panel?.type === type) app.close(); else app.open(type);
@@ -809,9 +834,10 @@ function handleNotes(notes) {
     if (n.kind === 'patrol') {
       const out = n.report?.outcome;
       if (out === 'seized') { app.speed = 0; app.audio.play('sunk'); }
-      toast(n.text, { kind: out === 'seized' ? 'bad' : 'info', timeout: 12000, action: 'Le contrôle', onAction: () => showPatrol(app, n) });
+      const quip = out === 'searched' ? searchQuip(app.state, n.company) : null; // œuf de Pâques : « Rien à déclarer » (ui/eggs.js)
+      toast(quip ? h('span', [h('span', n.text), ' ', h('span', quip)]) : n.text, { kind: out === 'seized' ? 'bad' : 'info', timeout: 12000, action: 'Le contrôle', onAction: () => showPatrol(app, n) });
       // Colis saisi : la scène de la saisie ; fouille sans résultat : l'équipage éclate de rire (choix du propriétaire).
-      if (scenes && (out === 'seized' || out === 'searched')) playScene(out === 'seized' ? 'patrol' : 'searched', sceneOpts(n, { buttons: [{ label: 'Le contrôle', value: 'more', kind: 'ghost' }] }), async (v) => { if (v === 'more') await showPatrol(app, n); return false; });
+      if (scenes && (out === 'seized' || out === 'searched')) playScene(out === 'seized' ? 'patrol' : 'searched', sceneOpts(n, { buttons: [{ label: 'Le contrôle', value: 'more', kind: 'ghost' }], content: quip ? [h('p', prefixOf(n) + n.text), h('p.scene-you', quip)] : null }), async (v) => { if (v === 'more') await showPatrol(app, n); return false; });
       continue;
     }
     if (n.kind === 'pirates') {
@@ -1137,7 +1163,10 @@ function loop(now) {
       const day = Math.floor(app.state.t / HOURS_PER_DAY);
       const notes = tick(app.state, ctx, 1);
       if (notes.length) changed = true;
+      if (Math.floor(app.state.t / HOURS_PER_DAY) !== day) eggsDaily(app); // œufs de Pâques : le pari du tour du monde
       if (Math.floor(app.state.t / HOURS_PER_DAY) !== day && (app.state.t / HOURS_PER_DAY) % 7 === 0) autoSave(app.state);
+      else if (notes.length && app.state.settings.hardcore) autoSave(app.state); // issues définitives : enregistré avant d'être montré
+      if (staleTab) { acc = 0; break; }
       if (notes.length && handleNotes(notes)) { acc = 0; break; }
     }
     if ((changed || now - lastRefresh > 1200) && now - lastInteraction > 2500 && !document.querySelector('.dialog-wrap')) {
@@ -1164,6 +1193,7 @@ function enterGame(state) {
   app.state = state;
   app.mode = 'game';
   app.speed = 0;
+  staleTab = false;
   app.idleSeen = null;
   app.moneyHold = false;
   app.form = { dest: {}, speed: {}, autoRefuel: {}, line: {}, lotBuy: {} };
@@ -1178,10 +1208,13 @@ function enterGame(state) {
   app.refresh();
 }
 
+// Mot d'accueil d'une partie aux issues définitives : ce qui change pour les sauvegardes.
+const hardcoreLine = (state) => (state.settings.hardcore ? h('p', [h('b', 'Issues définitives :'), ' ', h('span', 'la partie s\'enregistre seule dès que quelque chose arrive, et n\'a pas d\'autre sauvegarde. Un coup dur ne s\'efface pas en rechargeant.')]) : null);
 app.newGame = (opts) => {
   const state = newGame(opts, ctx);
   if (opts.guide) startGuide(state);
   enterGame(state);
+  companiesNamed(app); // œufs de Pâques : un nom de compagnie qui cache quelque chose (ui/eggs.js)
   autoSave(state);
   const humans = state.companies.filter((c) => c.human);
   // Visite guidée : un mot d'accueil, puis les bulles prennent le relais.
@@ -1191,6 +1224,7 @@ app.newGame = (opts) => {
       body: h('div', [
         h('p', `Vous disposez de ${money(app.company().cash)} pour fonder votre empire maritime${humans.length > 1 ? ' (chaque compagnie joue à son tour quand ses navires attendent des ordres)' : ''}.`),
         h('p', 'Des bulles vont vous montrer les premiers gestes, au moment où ils servent. Vous pouvez arrêter la visite à tout moment, et la reprendre depuis le menu ☰.'),
+        hardcoreLine(state),
         h('p', 'Survolez un bouton ou un chiffre pour une explication. Sur téléphone ou tablette : gardez le doigt appuyé dessus.'),
       ]),
       buttons: [{ label: 'C\'est parti', value: true, kind: 'primary' }],
@@ -1212,6 +1246,7 @@ app.newGame = (opts) => {
         h('li', 'Lancez le temps avec ▶. Le jeu se met en pause quand un navire attend vos ordres, et repart tout seul quand le dernier les a reçues (vitesse par défaut : double-clic sur la vitesse).'),
         h('li', 'Survolez un bouton ou un chiffre pour une explication. Sur téléphone ou tablette : gardez le doigt appuyé dessus.'),
       ]),
+      hardcoreLine(state),
     ]),
     buttons: [{ label: 'Comment jouer', value: 'help', kind: 'ghost' }, { label: 'Ouvrir le courtier', value: 'broker', kind: 'primary' }],
   }).then((v) => {

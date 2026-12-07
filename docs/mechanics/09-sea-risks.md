@@ -136,7 +136,9 @@ Once the ransom is paid, the release is announced in the news when the ship sail
 Choice (rule 2): pay (free in 3–7 days) or negotiate (55 %, 30–60 days, trust −3 more). AI pays.
 Repelled attacks count for the "Corsaire" deed. With Combattants at rank 3 (`repelBounty`), a repelled attack also pays
 an insurers' bonus of `FIGHTERS.reward` 60 % of a looting draw (`LOOT` 40–140 k × size), booked under « Sinistres,
-amendes et indemnités », in the news line, the ship log and the battle report.
+amendes et indemnités », in the news line, the ship log and the battle report. Only for an insured ship (owner's call
+2026-12-05: `coverage(company, voyage.startCond).hull > 0`, so no plan or a ship that sailed under `SEAWORTHY` gets
+none); the battle report then says « pas de prime des assureurs : navire non assuré ».
 
 ## Coastguard patrols (`sim/patrols.js`)
 

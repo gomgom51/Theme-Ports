@@ -18,7 +18,7 @@ import { patrolRisk } from './patrols.js';
 import { hostilePort, pirateBoost, payCut } from './plots.js';
 import { piracyAlong } from './piracy.js';
 import { isSeasonal } from './ice.js';
-import { grudgeAt } from './dark.js';
+import { grudgeAt, aidVirtue } from './dark.js';
 import { lenderTerms, quoteSellAt, loanRoom, buyableStock, lotRoom } from './trade.js';
 import { canProspect, startProspect, PROSPECT } from './prospect.js';
 import { darkPort, darkCapable } from './dark.js';
@@ -122,9 +122,11 @@ export function aiShipIdle(state, ctx, rng, ship) {
     }
   }
 
-  // 0. Cargaison sous contrat encore à bord (départ raté faute de carburant) : repartir.
+  // 0. Cargaison sous contrat encore à bord (départ raté faute de carburant, port fermé) : repartir, ou abandonner.
   if (ship.cargo?.contractId) {
     const c = contractById(state, ship.cargo.contractId);
+    // Port d'arrivée fermé à la compagnie après la signature (liste noire, pollution) : abandon, au prix du joueur.
+    if (c && act.undeliverable(state, ship) && act.abandonContract(state, ship.id).ok) return;
     if (c) {
       const p = act.planVoyage(state, ctx, ship, c.to, T.speed);
       if (!p.error && ship.fuel < p.needFuel) {
@@ -338,7 +340,7 @@ export function jobOptions(state, ctx, ship, o) {
     // compense, et le déduire faisait pencher toutes les stratégies vers les citernes.)
     // Aide d'urgence : à perte ; seule l'IA vertueuse (qui vise la victoire de la réputation) y gagne de la vertu utile.
     const virtuous = !!o.virtuous;
-    const repValue = c.charity && virtuous ? c.charity.rep * (virtuous ? 300000 : 150000) : 0;
+    const repValue = c.charity && virtuous ? aidVirtue(state, company, c) * 300000 : 0; // vertu dégressive si elle a déjà livré cette marchandise à cet appel
     const pay = c.pay * payCut(state, company.id, c.from) * imageFactor(company, c.client) * winterPayK(company, c); // guerre des prix contre elle ; chargeur soucieux de son image ; port d'hiver
     // L'IA vertueuse (victoire de la réputation) fuit le pétrole, qui lui coûte de la vertu : elle n'en
     // transporte que faute de mieux.

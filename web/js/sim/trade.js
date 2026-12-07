@@ -17,7 +17,7 @@ import { EMBARGOED, SHADY_PORTS, customsLevel, gangName } from '../data/sanction
 import { traderNameFor } from '../data/names.js';
 import { HOURS_PER_DAY, clamp, formatDate } from './util.js';
 import * as eco from './economy.js';
-import { news, portName, companyOf, shipLog, book, loanOwedAt, cargoLoans, netWorth, earnTrust, earnVirtue, VIRTUE_SOURCES, standing } from './core.js';
+import { news, portName, companyOf, shipLog, book, loanOwedAt, cargoLoans, netWorth, earnTrust, earnVirtue, VIRTUE_SOURCES, repeatShare, standing } from './core.js';
 import { isSeasonal } from './ice.js';
 import { shipDwt } from './tech.js';
 import { HONOURS, onTenderWon } from './honours.js';
@@ -188,6 +188,7 @@ function newTender(state, rng, forced = null) {
       id: state.nextId++, port, good, unit, qty, left: qty, t0: state.t, pub: Math.round(state.t + lead * D), until: Math.round(state.t + days * D), commits: [],
       why: r.why, thanks: r.thanks, need: !!r.need && isCleanGood(good), thanked: [],
       by: {}, credited: false, // tonnes livrées par compagnie ; compté pour « L'ami des villes » à la clôture
+      served: {}, // livraisons par compagnie : bonus de confiance et de vertu dégressif (tenderBonusShare)
     };
   }
   return null;
@@ -461,14 +462,18 @@ export function tenderShare(state, ship, qty) {
   const part = Math.min(qty, t.left);
   return part > 0 ? { tender: t, qty: part } : null;
 }
+// Part du bonus (confiance, vertu) que la prochaine livraison de cette compagnie rapportera à cet appel d'offres.
+export const tenderBonusShare = (t, coId) => repeatShare(t.served?.[coId]);
 export function deliverTender(state, ship, share) {
   const t = share.tender;
   // On a servi la ville : confiance ; vertu si la marchandise n'est ni fossile ni polluante, et un peu plus si
-  // la ville était dans le besoin.
+  // la ville était dans le besoin. Entier à la 1re livraison de la compagnie, puis dégressif (repeatShare).
   const co = companyOf(state, ship);
-  earnTrust(co, VIRTUE_SOURCES.tenderTrust, 'appels d\'offres');
-  if (isCleanGood(t.good)) earnVirtue(co, VIRTUE_SOURCES.opportunity, 'affaires propres');
-  if (t.need) earnVirtue(co, VIRTUE_SOURCES.tenderNeed, 'villes dans le besoin');
+  const k = tenderBonusShare(t, co.id);
+  earnTrust(co, VIRTUE_SOURCES.tenderTrust * k, 'appels d\'offres');
+  if (isCleanGood(t.good)) earnVirtue(co, VIRTUE_SOURCES.opportunity * k, 'affaires propres');
+  if (t.need) earnVirtue(co, VIRTUE_SOURCES.tenderNeed * k, 'villes dans le besoin');
+  t.served[co.id] = (t.served[co.id] || 0) + 1;
   t.left -= share.qty;
   t.by[co.id] = (t.by[co.id] || 0) + share.qty;
   t.commits = t.commits.filter((c) => c.shipId !== ship.id);

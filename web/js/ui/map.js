@@ -14,10 +14,11 @@ import { portMarks, marksKey, drawUnderline, showPortTip, hidePortTip, marksBelo
 import { longPress } from './tooltip.js';
 import { PIRACY_ZONES } from '../sim/piracy.js';
 import { mapShipSprite, drawMapShip, mapSize, shipZoom, paceOf, sootOf } from './mapships.js';
-import { mapShipView, headingSprite, drawHeadingShip, screenHeading } from './mapheading.js';
+import { mapShipView, headingSprite, drawHeadingShip, screenHeading, headingDir } from './mapheading.js';
 import { artKey } from './futureships.js';
 import { reducedMotion } from './motion.js';
 import { nightShown, drawNight, nightStale, drawWaves, nightRoutes } from './mapambient.js';
+import { eggFx, swayOffset, drawEggFx, drawEggUnder } from './mapeggs.js';
 import { iceSheet, drawIce } from './mapice.js';
 import { drawStyledGround, mapStyle, SEA_INK } from './mapstyle.js';
 
@@ -167,6 +168,8 @@ export class MapView {
     this.pointers = new Map();
     this.preview = null;
     this.highlightPorts = null;
+    this.matchPorts = null; // ports trouvés par la recherche (ui/portsearch.js), allumés en sarcelle
+    this.matchKey = '';
     this.attach();
     this.resize();
     new ResizeObserver(() => this.resize()).observe(root);
@@ -175,6 +178,12 @@ export class MapView {
   setGame(state, ctx, ui) { this.state = state; this.ctx = ctx; this.ui = ui; this.dirty = true; }
   // Carte nue (touche patron) : terres, mers, frontières, noms des pays et des mers, rien du jeu.
   setBare(on) { this.bare = on; this.dirty = true; }
+  // Recherche de ports (ui/portsearch.js) : les ports qui conviennent, ou null quand le panneau est fermé ou sans filtre.
+  setMatchPorts(ids) {
+    const key = ids ? ids.join(',') + '|' : '';
+    if (key === this.matchKey) return;
+    this.matchKey = key; this.matchPorts = ids ? new Set(ids) : null; this.dirty = true;
+  }
 
   resize() {
     const r = this.root.getBoundingClientRect();
@@ -676,6 +685,16 @@ export class MapView {
         const hl = this.highlightPorts?.has(id), emb = !!EMBARGOED[P.flag];
         const { R, w, r } = this.portDot(P, hl), giant = P.size >= 5;
         // Pays sous embargo : halo rouge et anneau rouge continu liseré de blanc autour du point (le nom est souligné de rouge).
+        // Port trouvé par la recherche : halo sarcelle et anneau liseré de blanc, au-delà des anneaux des compagnies
+        // (le point, l'anneau rouge de l'embargo et ceux des ports d'attache restent tels quels).
+        const hit = !!this.matchPorts?.has(id);
+        if (hit) {
+          const tg = g.createRadialGradient(x, y, r, x, y, r + 16 * u);
+          tg.addColorStop(0, 'rgba(15,111,118,0.38)'); tg.addColorStop(1, 'rgba(15,111,118,0)');
+          g.fillStyle = tg; g.beginPath(); g.arc(x, y, r + 16 * u, 0, Math.PI * 2); g.fill();
+          g.beginPath(); g.arc(x, y, r + 7.5 * u, 0, Math.PI * 2); g.lineWidth = 2.6 * u; g.strokeStyle = C.portHl; g.stroke();
+          g.beginPath(); g.arc(x, y, r + 9.3 * u, 0, Math.PI * 2); g.lineWidth = 1.2 * u; g.strokeStyle = 'rgba(255,255,255,0.9)'; g.stroke();
+        }
         if (emb) {
           const hg = g.createRadialGradient(x, y, r, x, y, r + 11 * u);
           hg.addColorStop(0, 'rgba(196,54,44,0.42)'); hg.addColorStop(1, 'rgba(196,54,44,0)');
@@ -687,7 +706,7 @@ export class MapView {
         g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fillStyle = C.dot; g.fill();
         g.lineWidth = w; g.strokeStyle = hl ? C.portHl : C.ink; g.stroke();
         if (giant) { g.beginPath(); g.arc(x, y, R + w / 2 + 2.4 * u, 0, Math.PI * 2); g.lineWidth = 1.3 * u; g.stroke(); }
-        dots.push({ id, P, x, y, r: r + (emb ? 5 * u : 0), hl });
+        dots.push({ id, P, x, y, r: r + (emb ? 5 * u : 0) + (hit ? 8 * u : 0), hl, hit });
       }
     });
     // Noms : les ports les plus importants d'abord, chacun du côté prévu (LABEL_PLACE), sinon à la
@@ -708,11 +727,15 @@ export class MapView {
     const co = this.ui?.activeCompany, docked = this.state ? dockedGroups(this.state, co) : new Map(), tags = [];
     const mine = (id) => docked.get(id)?.[0]?.co === co;
     for (const d of dots) d.marks = this.state ? portMarks(this.state, d.id, me) : [];
-    const order = dots.filter((d) => d.hl || d.marks.length || docked.has(d.id) || d.P.size >= 5 || scale > (d.P.size >= 4 ? 3 : 4.2))
-      .sort((a, b) => (b.hl - a.hl) || ((b.marks.length > 0) - (a.marks.length > 0)) || (mine(b.id) - mine(a.id))
+    // Recherche de ports en cours : les ports trouvés passent juste après le port sélectionné et gardent toujours leur
+    // nom ; les autres ne gardent le leur que s'ils ont un état à connaître, des navires à quai ou un siège (règle n° 1).
+    const homes = this.matchPorts ? new Set((this.state?.companies || []).filter((c) => !c.bankrupt).map((c) => c.homePort)) : null;
+    const named = (d) => !homes || d.hit || d.marks.length || docked.has(d.id) || homes.has(d.id);
+    const order = dots.filter((d) => named(d) && (d.hl || d.hit || d.marks.length || docked.has(d.id) || d.P.size >= 5 || scale > (d.P.size >= 4 ? 3 : 4.2)))
+      .sort((a, b) => (b.hl - a.hl) || (b.hit - a.hit) || ((b.marks.length > 0) - (a.marks.length > 0)) || (mine(b.id) - mine(a.id))
         || (docked.has(b.id) - docked.has(a.id)) || (b.P.size - a.P.size));
     for (const d of order) {
-      const { id, P, x, y, r, hl, marks } = d;
+      const { id, P, x, y, r, hl, hit, marks } = d;
       const groups = (docked.get(id) || []).map((gr) => ({ ...gr, own: gr.co === co, ...this.tagSize(ng, gr.ships.length, gr.co === co ? k : k * RIVAL_TAG_K) }));
       const tagsW = groups.reduce((sum, gr) => sum + gr.w + gap, 0);
       const [px, font] = cityFont(P.size), half = Math.ceil(Math.max(FH, px, ...groups.map((gr) => gr.h)) / 2) + 1;
@@ -731,7 +754,7 @@ export class MapView {
       };
       let pick = null;
       for (const [side, dy] of tries) { const b = box(side, dy); if (free(b, id)) { pick = b; break; } }
-      if (!pick) { if (!(hl || marks.length || groups.length || P.size >= 5)) continue; pick = box(...tries[0]); }
+      if (!pick) { if (!(hl || hit || marks.length || groups.length || P.size >= 5)) continue; pick = box(...tries[0]); }
       placed.push({ ...pick, id });
       const ly = pick.ly;
       // À droite du point : drapeau puis nom ; à gauche : nom puis drapeau, contre le point.
@@ -748,7 +771,7 @@ export class MapView {
       ng.lineWidth = 3 * Math.sqrt(k);
       ng.strokeStyle = C.halo;
       ng.strokeText(label, tx, ly);
-      ng.fillStyle = hl ? C.portHl : C.ink;
+      ng.fillStyle = hl || hit ? C.portHl : C.ink;
       ng.fillText(label, tx, ly);
       // Les étiquettes au bout du nom, loin du point : la vôtre d'abord, puis celles des concurrents.
       let cx = pick.side === 'left' ? tx - gap : tx + tw + gap;
@@ -949,12 +972,22 @@ export class MapView {
         if (x < -60 || x > this.w + 60 || y < -40 || y > this.h + 40) continue;
         const own = ship.owner === active;
         const heading = screenHeading(pos.heading, pos.lat);
-        const half = this.drawShip(g, x, y, ship, heading, company.color, own, false, moving ? v.speed : 0);
+        // Œufs de Pâques des noms (ui/mapeggs.js) : le Bateau ivre tangue (le clic garde la vraie position), les autres
+        // ont leur touche autour d'eux, redessinée avec le navire choisi.
+        const fx = eggFx(state, ship), t = this.animT || 0;
+        const [ox, oy] = swayOffset(fx, t, (ship.id * 0.618) % 1 * 6.28, this.shipZ);
+        const drawn = (sel) => {
+          if (!sel) drawEggUnder(this, g, fx, x + ox, y + oy, ship, t, moving); // halos, sous la coque
+          const hf = this.drawShip(g, x + ox, y + oy, ship, heading, company.color, own, sel, moving ? v.speed : 0);
+          drawEggFx(this, g, fx, x + ox, y + oy, hf, pos, ship, t, moving);
+          return hf;
+        };
+        const half = drawn(false);
         this.shipScreenPos.push({ id: ship.id, x, y, own });
         if (ship.id === ui.selectedShip) late.push(() => {
           // Le navire choisi repasse au-dessus des noms des ports, avec son anneau et son nom.
-          this.drawShip(g, x, y, ship, heading, company.color, own, true, moving ? v.speed : 0);
-          this.label(g, x + Math.min(9, half.hw * 0.5), y - half.hh - 7, ship.name);
+          drawn(true);
+          this.label(g, x + ox + Math.min(9, half.hw * 0.5), y + oy - half.hh - 7, ship.name);
         });
       }
     });
@@ -1070,7 +1103,12 @@ export class MapView {
       if (left === undefined || Math.abs(s) > 0.25) left = s < 0;
       facing.set(ship.id, left);
       half = drawMapShip(g, this.dpr, x, y, mapShipSprite(key, color, !!ship.cargo, own), { left, ...opts });
-    } else half = drawHeadingShip(g, this.dpr, x, y, headingSprite(key, color, !!ship.cargo, own, heading, view), opts);
+      half.dir = [left ? -1 : 1, 0];
+    } else {
+      half = drawHeadingShip(g, this.dpr, x, y, headingSprite(key, color, !!ship.cargo, own, heading, view), opts);
+      half.dir = headingDir(heading, view);
+    }
+    half.pace = opts.pace; // pour les touches des œufs de Pâques (ui/mapeggs.js) : l'allure et le sens de l'étrave
     if (selected) {
       g.beginPath(); g.arc(x, y, Math.max(13, half.r + 3), 0, Math.PI * 2);
       g.strokeStyle = C.portHl; g.lineWidth = 2.2; g.stroke();
