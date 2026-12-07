@@ -85,9 +85,24 @@ const norm = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCa
   .replace(/^(capitaine|captain|capt|cpt) /, '');
 for (const e of EASTER_EGGS) e.id ??= norm(e.names[0]).replace(/ /g, '-');
 
-// Noms refusés (choix du propriétaire, 2026-12-07) : aucune compagnie ne peut porter ce nom. L'écran de nouvelle partie
-// le retire aussitôt tapé, avec ce mot et la tasse vide (ui/screens.js). Un seul mot du nom suffit (« Nintendo Lines »).
-const REFUSED = [{ words: ['nintendo'], why: 'Le développeur n\'est pas assez riche pour vous laisser mettre ce nom.' }];
+// Noms refusés (choix du propriétaire, 2026-12-07) : des maisons connues pour défendre leurs marques bec et ongles. Aucune
+// compagnie ne peut porter ce nom : l'écran de nouvelle partie le retire aussitôt tapé, avec ce mot et le bruit de la panne
+// sèche (ui/screens.js). Un mot du nom suffit (« Nintendo Lines ») ; jamais un mot courant (King, Monster, Apple…), qui
+// refuserait des noms innocents.
+const BROKE = 'Le développeur n\'est pas assez riche pour vous laisser mettre ce nom.';
+const REFUSED = [
+  { words: ['nintendo', 'disney', 'pokemon', 'rockstar', 'tetris'], why: BROKE },
+  { words: ['lego', 'legos'], why: 'Le développeur n\'est pas assez riche pour vous laisser mettre ce nom. Et on dit « briques LEGO ».' },
+];
+// Noms qui imposent une marque (choix du propriétaire, 2026-12-07) : la couleur (Ferrari ne court qu'en rouge, les autres
+// couleurs se grisent) ou l'emblème (le marteau, ui/logos.js) de la compagnie, avec un mot sous le nom. `words` : un de ces
+// mots suffit ; `all` : tous ces mots ensemble.
+const BRANDED = [
+  { words: ['ferrari'], color: '#e5484d', line: 'Chez Ferrari, on court en rouge.' },
+  { words: ['warhammer'], all: ['games', 'workshop'], logo: 'marteau', line: 'Un marteau sur le pavillon, évidemment.' },
+];
+// Le nom (mots normalisés) tombe-t-il sous cette règle ?
+const hits = (r, words) => (r.words || []).some((w) => words.includes(w)) || (!!r.all && r.all.every((w) => words.includes(w)));
 // Capitaines dont le nom fait saisir le navire (choix du propriétaire, 2026-12-07) : aucun effet au baptême (ni son, ni
 // mot) ; à son arrivée dans un port de ce pavillon, le navire est saisi et vendu (sim/game.js, arrive). Un mot suffit.
 // La seule exception aux règles 1 (aucun risque caché) et « œufs cosmétiques » : n'ajouter aucun autre nom ici.
@@ -95,12 +110,17 @@ const SEIZED_CAPTAINS = [{ words: ['hitler'], flag: 'IL' }];
 // Le pavillon qui saisit le navire de ce capitaine, ou null.
 export const seizingFlag = (captainName) => {
   const words = norm(captainName || '').split(' ');
-  return SEIZED_CAPTAINS.find((r) => r.words.some((w) => words.includes(w)))?.flag || null;
+  return SEIZED_CAPTAINS.find((r) => hits(r, words))?.flag || null;
 };
 // Le mot du refus pour ce nom de compagnie, ou null.
 export const refusedName = (name) => {
   const words = norm(name || '').split(' ');
-  return REFUSED.find((r) => r.words.some((w) => words.includes(w)))?.why || null;
+  return REFUSED.find((r) => hits(r, words))?.why || null;
+};
+// La marque qu'impose ce nom de compagnie ({ color } ou { logo }, et son mot), ou null.
+export const brandFor = (name) => {
+  const words = norm(name || '').split(' ');
+  return BRANDED.find((r) => hits(r, words)) || null;
 };
 const INDEX = new Map(EASTER_EGGS.flatMap((e) => e.names.map((n) => [`${e.kind}|${norm(n)}`, e])));
 

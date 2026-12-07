@@ -169,6 +169,13 @@ export const LOGOS = {
     parts: [S(ring(32, 12, 6)), S(ellipse(17, 25, 9, 4.8)), S(ellipse(47, 25, 9, 4.8)), S(ellipse(19, 49, 7, 4.2)), S(ellipse(45, 49, 7, 4.2)), S('M29.5 49l2.5 11 2.5-11z'),
       S(`M32 17c9 0 15 7.5 15 17.5S41 53 32 53s-15-8.5-15-18.5S23 17 32 17z${hex(32, 35, 7.2)}${hex(32, 35, 4.2)}`)],
   },
+  // Emblème caché (`egg`) : jamais dans la grille, seulement pour une compagnie nommée Warhammer ou Games Workshop
+  // (data/eggs.js, brandFor ; choix du propriétaire, 2026-12-07). Un marteau d'armes ordinaire : panne d'un côté, pointe de l'autre.
+  marteau: {
+    name: 'Marteau', field: 'chevron', egg: true,
+    parts: [S('M5 4h14v5.5h26l15 7.5-15 7.5H19V30H5z', 1.5), S('M27.5 27h9v29a4.5 4.5 0 0 1-9 0z'), K('M11.5 8.5v17', 1.2),
+      K('M28.3 41h7.4M28.3 46h7.4M28.3 51h7.4', 1.2)],
+  },
 };
 // Nageoires de la tortue inclinées (les ellipses ci-dessus sont droites).
 {
@@ -193,7 +200,7 @@ function drawParts(parts, fill, outline = null, ow = 0) {
 for (const L of Object.values(LOGOS)) L.svg = drawParts(L.parts, 'currentColor');
 
 // Les emblèmes dessinés (l'initiale est à part : elle dépend du nom de la compagnie).
-export const LOGO_IDS = Object.keys(LOGOS);
+export const LOGO_IDS = Object.keys(LOGOS).filter((id) => !LOGOS[id].egg);
 export const INITIAL = 'lettre';
 export const initialOf = (name) => (String(name || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().match(/[A-Z0-9]/) || ['A'])[0];
 export const initialLogo = (name) => `${INITIAL}:${initialOf(name)}`;
