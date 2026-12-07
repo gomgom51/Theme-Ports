@@ -12,9 +12,8 @@ import { getLang, tr, frenchGrammar, registerNames } from '../i18n.js';
 import { formatDate } from '../sim/util.js';
 import { pctOf } from '../sim/format.js';
 import { VICTORY, VICTORY_INFO } from '../sim/victory.js';
-import { TAKEOVER } from '../sim/takeover.js';
-import { RECORD_IDS, DARK_COUNTRIES } from '../sim/honours.js';
-import { ADVISOR_IDS, ADVISOR_PATH, chooseAdvisor, canChange, nextChange, advisorSteps, advisorGoal, rivalsToBlock, monthTip, BLOCK_HOW } from '../sim/advisors.js';
+import { RECORD_IDS } from '../sim/honours.js';
+import { ADVISOR_IDS, ADVISOR_PATH, chooseAdvisor, canChange, nextChange, advisorSteps, advisorGoal, rivalsToBlock, monthTip, BLOCK_HOW, advisorActions } from '../sim/advisors.js';
 
 // ---------- Qui ils sont ----------
 const months = (days) => Math.round(days / 365 * 12);
@@ -27,31 +26,27 @@ export const ADVISOR_INFO = {
     name: 'Max Mako', first: 'Max', nick: 'le Requin', role: 'Votre conseiller · devenir le plus riche',
     line: 'Le seul score qui compte : le compte en banque.',
     greet: 'Écoutez-moi bien, capitaine. Un navire qui rentre à vide, c\'est de l\'argent qui coule. Enchaînez les contrats, et faites travailler votre trésorerie !',
-    aims: () => ['Enchaîner les contrats, ne jamais rester à quai.', 'Un navire de plus quand les autres rapportent.', 'Freiner tout concurrent au point rouge.'],
   },
   zafir: {
     name: 'Prince Zafir', first: 'Zafir', nick: 'l\'Acheteur', role: 'Votre conseiller · dominer les mers',
     line: 'Pourquoi battre un concurrent, quand on peut l\'acheter ?',
-    greet: 'Un rival n\'est qu\'une compagnie que je n\'ai pas encore achetée. Grossissez d\'abord. Ensuite, rachetez le plus faible.',
-    aims: () => [`Grandir jusqu'au niveau ${TAKEOVER.minLevel + 1} : les rachats s'ouvrent.`, 'Garder de la trésorerie nette : un rachat se paie comptant.', `Puis peser plus lourd que tous les autres réunis, ${months(VICTORY.domHoldDays)} mois.`],
+    greet: 'Mon très cher ami, quel plaisir ! Un rival n\'est qu\'un futur partenaire que je n\'ai pas encore acheté. Grandissez d\'abord, puis offrons-nous le plus faible.',
   },
   grace: {
     name: 'Grace Hautecœur', first: 'Grace', nick: 'la Grande Dame des quais', role: 'Votre conseillère · la plus respectée',
     line: 'On ne gagne pas seulement en étant efficace.',
-    greet: 'Le respect ne s\'achète pas, capitaine. Livrez à l\'heure, et répondez présent quand une ville appelle à l\'aide.',
-    aims: () => ['Livrer à l\'heure : la confiance suit.', 'Cargaisons utiles, appels à l\'aide, vitesse réduite : la vertu suit.', `${VICTORY.repDeeds} hauts faits, le niveau ${VICTORY.repLevel + 1}, puis 100 tenu ${months(VICTORY.repHoldDays)} mois.`],
+    greet: 'Quel bonheur de vous rencontrer, capitaine ! Le respect ne s\'achète pas, il se gagne : livrez à l\'heure, répondez aux appels à l\'aide, et le monde vous adorera.',
   },
   leo: {
     name: 'Leo Kwan', first: 'Leo', nick: 'le Blouson', role: 'Votre conseiller · entrer dans la légende',
-    line: 'Un record, c\'est une histoire. Cinq, c\'est une légende.',
-    get greet() { return `Un record, ça ne se garde pas : ça se bat ! Visez ce que personne n'a encore osé, puis tenez bon ${months(VICTORY.legendHoldDays)} mois.`; },
-    aims: () => [`Viser ${VICTORY.legendRecords} records à votre portée, pas les ${RECORD_IDS.length}.`, 'Les tenir pour de vrai : cales pleines, voyages payants.', `Puis les garder ${months(VICTORY.legendHoldDays)} mois.`],
+    line: 'Un record, c\'est une histoire. Cinq, c\'est ma légende.',
+    // Leo parle toujours de lui (choix du propriétaire, 2026-12-07).
+    get greet() { return `Moi, j'ai battu mon premier record à vingt-deux ans. Un record, ça ne se garde pas : ça se bat ! Visez ce que personne n'a osé, puis tenez ${months(VICTORY.legendHoldDays)} mois. Comme moi.`; },
   },
   viktor: {
     name: 'Viktor Grom', first: 'Viktor', nick: 'l\'Iceberg', role: 'Votre conseiller · la flotte de l\'ombre',
     line: 'Embargo ? S\'il coule, il coule.',
-    greet: 'Pas de bruit. Pas de traces. Les ports sous embargo paient bien ceux qui ne posent pas de questions.',
-    aims: () => ['Colis discrets : les gangs apprennent à vous connaître.', `Une affaire noire dans chacun des ${DARK_COUNTRIES.length} pays sous embargo.`, `La liste noire, ${VICTORY.shadowShips} navires, et tenir ${VICTORY.shadowYears} ans.`],
+    greet: 'Pas de bruit. Pas de traces. Les ports sous embargo paient bien ceux qui ne posent pas de questions. Essayez de ne pas tout gâcher.',
   },
 };
 // Noms propres intraduisibles, même dans une phrase (« Votre conseillère : Grace Hautecœur »).
@@ -243,6 +238,7 @@ function pickCard(app, id, change, close) {
   // le conseiller vient dessous, comme le guide de ce chemin.
   return h('div.adv-card', { class: [mine ? 'current' : '', off ? 'off' : ''].filter(Boolean).join(' '), 'data-vic': path }, [
     h('div.adv-card-goal', [medal(path, 64), h('div.adv-card-gname', pathName(path)), h('p.adv-card-rule', pathRule(path))]),
+    h('p.adv-card-first', [h('span', 'Premier pas :'), ' ', h('b', advisorActions(app.state, c, id)[0].label)]),
     h('div.adv-card-by', 'Votre guide'),
     advisorPortrait(id, 144),
     h('div.adv-card-name', { 'data-no-tr': '' }, I.name),
@@ -271,7 +267,12 @@ export async function pickAdvisor(app, { change = false } = {}) {
     if (!co?.advisor) return;
     const was = co.advisor.id, first = !co.advisor.picked;
     const r = chooseAdvisor(app.state, cid, id || was); // fermée sans choisir : on garde le conseiller du moment
-    if (r.ok && (r.fresh || first)) advisorSay(app, { company: cid, advisor: co.advisor.id, text: ADVISOR_INFO[co.advisor.id].greet });
+    if (r.ok && (r.fresh || first)) {
+      advisorSay(app, { company: cid, advisor: co.advisor.id, text: ADVISOR_INFO[co.advisor.id].greet });
+      // Le salut se termine par la première des deux actions pas encore faite.
+      const next = advisorActions(app.state, co).find((a) => !a.done);
+      if (next) advisorSay(app, { company: cid, advisor: co.advisor.id, title: `Pour être en bonne position · ${next.prog}`, text: next.say });
+    }
     app.refresh();
   } finally { picking = false; }
 }
@@ -340,6 +341,11 @@ export function advisorPanel(app) {
       ]),
       !A.picked ? h('p.adv-note', 'Votre conseiller par défaut. Après votre premier contrat encaissé, vous choisirez qui vous conseille.') : null,
       off ? h('p.adv-note', 'Cette victoire est désactivée dans cette partie : changez de conseiller.') : null,
+      h('h4.adv-h', 'Pour être en bonne position'),
+      h('div.adv-acts', advisorActions(state, c).map((a) => h('div.adv-act', { class: a.done ? 'done' : '' }, [
+        h('span.adv-act-mark', a.done ? '✓' : '○'),
+        h('div', [h('div.adv-act-head', [h('b', a.label), h('span.adv-act-prog', a.prog)]), h('p.adv-act-say', `« ${a.say} »`)]),
+      ]))),
       h('h4.adv-h', 'Les caps'),
       h('div.adv-steps', [
         h('div.adv-step', { class: done ? 'done' : 'none' }, [done ? '✓ ' : null, `${done} / ${steps.length} caps franchis`]),
@@ -350,8 +356,6 @@ export function advisorPanel(app) {
       tip ? h('p.adv-tip', tip.text) : h('p.adv-tip.quiet', 'Rien à signaler ce mois-ci.'),
       block.length ? h('h4.adv-h', 'À freiner') : null,
       ...block.map((b) => h('div.adv-block', [h('div', [h('b', b.rival.name), ' · ', h('span', VICTORY_INFO[b.kind].name), ' ', h('span.adv-goal-val', pctOf(b.frac))]), h('div.small', BLOCK_HOW[b.kind])])),
-      h('h4.adv-h', 'À viser'),
-      h('ul.adv-aims', I.aims().map((a) => h('li', a))),
       A.log.length ? fold('conseiller-carnet', `Conseils passés (${A.log.length})`, h('div.adv-log', A.log.slice().reverse().map((l) => h('div.adv-log-row', [h('span.adv-log-date', formatDate(l.t, true)), h('b', l.title || ADVISOR_INFO[l.id]?.name || ''), h('p', l.text)])))) : null,
       h('div.adv-change', [
         h('span.small.muted', !A.picked || canChange(state, c) ? 'Changement libre : maintenant' : `Changement libre : ${formatDate(nextChange(c))}`),

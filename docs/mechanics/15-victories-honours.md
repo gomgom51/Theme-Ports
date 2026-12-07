@@ -4,7 +4,7 @@ Files: `data/offices.js` (`OFFICE_TIERS`), `sim/victory.js` (`VICTORY`, `victory
 `levelsDaily`, `victoryDaily`), `sim/honours.js` (`HONOURS`, `DEEDS`, `RECORDS`, `EVIL`, hooks),
 UI: `ui/victory.js`, `ui/codex.js`, office art `ui/officepx.js` (pixel room behind the Office panel, `ui/officeroom.js`; `ui/officescene.js` paints the same room in the award and level-up scenes), trophies `ui/trophyart.js`,
 scenes `ui/scenes-honours.js` (records, misdeeds) and `ui/scenes-office.js` (new level, blacklist).
-Advisors: `sim/advisors.js` (`ADVISE`, `advisorsDaily`, `chooseAdvisor`), UI `ui/advisors.js` (portraits `ui/advisorcast.js`).
+Advisors: `sim/advisors.js` (`ADVISE`, `advisorsDaily`, `chooseAdvisor`, `advisorActions`), UI `ui/advisors.js` (portraits `ui/advisorcast.js`).
 
 ## Office levels (company maturity)
 
@@ -185,7 +185,9 @@ Each human company has its own; computer rivals have none. No random draw (seeds
   pick 2026-12-07, so players see that each advisor leads to one path): each card, outlined, opens on a textured band in the path colour
   with the victory's medal (the rail disc, `medal`), its name and its rule in one line (`pathRule`, numbers from
   `VICTORY`), then « Votre guide » with the portrait, name, nickname and quote (italic serif like the game's other
-  quotes); buttons « Viser cette victoire », « Garder ce cap » on the current one (raised). Closing it keeps Max. Old saves: Max, a green dot, no window
+  quotes); under the band, « Premier pas : » and the advisor's first action (below); buttons « Viser cette victoire »,
+  « Garder ce cap » on the current one (raised). Closing it keeps Max. The greeting is followed by the first action
+  not done yet. Old saves: Max, a green dot, no window
   (`fillDefaults`).
 - **Change:** free once per calendar month of the game (`canChange`, `changed`; the first pick does not count); the
   card shows the next date (`nextChange`). Switching ticks the new advisor's milestones already reached, silently.
@@ -194,9 +196,9 @@ Each human company has its own; computer rivals have none. No random draw (seeds
   clear of the label and of the count badges' corner) and a green dot when it has something new (`unread`). It
   opens panel `advisor` (header icon = the victory, not a second face): portrait (click = hear the last line again),
   « Votre objectif » box with the medal ring, the victory name and progress (Max: rank in the ranking), « Pour
-  gagner : » and the full rule (`pathFull`),
+  gagner : » and the full rule (`pathFull`), « Pour être en bonne position » (the two actions, below),
   the milestones (count reached + the next four, next in bold), this month's tip, Max's « À freiner » (rivals at
-  75 % or more of a victory, with how to block each, `BLOCK_HOW`), three things to aim at, past advice (folded), and
+  75 % or more of a victory, with how to block each, `BLOCK_HOW`), past advice (folded), and
   « Changer de conseiller ».
 - **The talking box** (owner's pick: a talking portrait like old 16-bit flight-school instructors): cream, top
   border in the path colour (not the tour's navy), an « Objectif : <victoire> » pill (textured, outlined) under the name, then the line's
@@ -208,6 +210,27 @@ Each human company has its own; computer rivals have none. No random draw (seeds
   the public newspaper.
 - **Rule 1, no doubling:** the official 75 % / 90 % warnings stay in `victory.js`. A milestone that already has a
   scene (office level, deed, record, blacklist) is only ticked on the card (`tick`), with the green dot.
+
+Two actions to be in good shape (`advisorActions`; owner's picks 2026-12-07, from the fastest route to each victory
+in 156 focused computer games): each has a label (bold on the card), the advisor's own line, a progress count and a
+done tick, all live from the company. Shown on the card, as « Premier pas » on the choice window, after the greeting,
+and as the monthly tip when no other tip fires (title « Pour être en bonne position · <progress> »). When both are
+done the advisor says so once (`ready`; switching advisor sets it silently).
+
+| Advisor | Action 1 | Action 2 |
+|---|---|---|
+| Max | about ten bulk carriers (`ADVISE.bulk`, family `vrac`) | sell every ship losing money over 6 months (`snaps`) |
+| Zafir | 15 cheap used ships (`ADVISE.domShips`, ship count) | no debt before level 5 (`TAKEOVER.minLevel`) |
+| Grace | the first five deeds early (`VICTORY.repDeeds`; with `TRUST.deed` her line gives the trust points) | 16 ships (`HONOURS.school`) |
+| Leo | 7 ship families at once (`HONOURS.families`) | city tenders and laden ice voyages from the start (`HONOURS.cities`, `HONOURS.ice`) |
+| Viktor | a first dark job within six months (`ADVISE.darkMonths`) | 16 old small general cargo ships (`VICTORY.shadowShips`, family `divers`) |
+
+Voices (owner's picks 2026-12-07): every line an advisor says is written in its voice; the facts and where to click
+stay in each line, progress counts stay plain. Max a pushy broker (« capitaine », money), Zafir extremely friendly
+(« mon très cher ami », even about buying rivals), Grace always positive (« bravo », « ça se corrige »), Leo always
+talks about himself (« Moi, j'avais… », bragging), Viktor cold, almost never nice, mocking. The three shared tips
+have one line per advisor (`VOICE`). Numbers written as words in a few lines (« une dizaine », « sept familles »,
+« six mois », « sept ans ») follow `ADVISE`, `HONOURS` and `VICTORY`: rewrite them if those change.
 
 Milestones (`stepsOf`; `again` = re-armed when lost, so a restarted clock is announced again):
 
@@ -225,7 +248,7 @@ last 6 months (monthly snapshots of its results, trade cargo on board counted at
 By ship; a ship under 60 % condition → repair; then one per path: Max, cash over 20 % of net worth with no debt;
 Zafir, net cash short of the cheapest buyout within reach (level 5, buyout allowed this year); Grace, oil loaded in
 the last month; Leo, a rival within 10 % of one of your (numbered) records; Viktor, one more parcel opens dark jobs in
-a port.
+a port; last, the first of the two actions not done yet.
 
 ## Balance targets (CLAUDE.md)
 

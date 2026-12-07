@@ -1894,7 +1894,10 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .adv-card-goal { align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 8px 12px; min-height: 178px; box-sizing: border-box; background: var(--vic-bg); color: var(--vic-ink, #fff); text-shadow: var(--vic-ink-shadow, 0 1px 2px rgba(0, 0, 0, 0.6)); border-bottom: 3px solid var(--vic-edge); }
 .adv-card-gname { font-family: var(--stencil); font-weight: 700; font-size: 19px; line-height: 1.1; white-space: nowrap; }
 .adv-card-rule { margin: 0; font-size: 13px; line-height: 1.35; opacity: 0.95; }
-.adv-card-by { margin: 10px 0 2px; font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-2); }
+/* Le premier des deux pas de ce chemin, sous la règle (hauteur fixe : les cartes restent alignées). */
+.adv-card-first { align-self: stretch; margin: 0; padding: 8px 10px; min-height: calc(3 * 1.35em + 16px); box-sizing: border-box; font-size: 13px; line-height: 1.35; border-bottom: 1px solid var(--line); }
+.adv-card-first span { color: var(--ink-2); }
+.adv-card-by { margin: 6px 0 2px; font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-2); }
 .adv-card.off { opacity: 0.55; }
 .adv-card-name { font-family: var(--stencil); font-weight: 700; font-size: 17px; color: var(--navy); margin-top: 4px; }
 .adv-card-nick { font-size: 13px; font-style: italic; color: var(--ink-2); }
@@ -1929,7 +1932,15 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .adv-tip { margin: 0; padding: 10px 12px; background: #fff6dc; border: 1px solid #ecd9a3; border-radius: 10px; line-height: 1.45; }
 .adv-tip.quiet { background: var(--paper-2); border-color: var(--line); color: var(--ink-2); }
 .adv-block { padding: 6px 10px; margin-bottom: 4px; border-left: 3px solid var(--bad); background: var(--paper-2); border-radius: 6px; }
-.adv-aims { margin: 0; padding-left: 20px; }
+/* « Pour être en bonne position » : les deux actions du conseiller (coche, libellé, avancement, sa parole). */
+.adv-acts { display: grid; gap: 6px; }
+.adv-act { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; background: var(--paper-2); border-left: 3px solid var(--vic-line, var(--teal)); border-radius: 6px; }
+.adv-act-mark { font-weight: 800; color: var(--ink-2); line-height: 1.45; }
+.adv-act.done .adv-act-mark { color: var(--good); }
+.adv-act-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.adv-act-prog { margin-left: auto; font-size: 13px; font-weight: 700; color: var(--vic-text, var(--ink-2)); white-space: nowrap; }
+.adv-act.done .adv-act-prog { color: var(--good); }
+.adv-act-say { margin: 3px 0 0; font-family: var(--serif); font-style: italic; color: var(--ink-2); font-size: 14px; line-height: 1.4; }
 .adv-log-row { padding: 6px 0; border-bottom: 1px solid var(--line); }
 .adv-log-date { color: var(--ink-2); font-size: 12px; margin-right: 8px; }
 .adv-log-row p { margin: 2px 0 0; }
