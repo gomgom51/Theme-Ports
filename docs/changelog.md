@@ -3,6 +3,59 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.029 (bundle 29)
+
+### New
+
+- **Legend records can be taken back:** each of five records now keeps a solid part next to its full count. A voyage
+  counts for real when its hold is at least half full and it earns money; a ship counts for real once owned 3 months.
+  A record held "on paper" can be taken back by a rival whose real count beats the holder's and reaches half the bar,
+  "complete" records included. The Records tab shows « sur le papier (N pour de vrai) » or « solide ». The legend
+  victory now asks for five records kept 6 months; everyone is warned when the countdown starts, and it appears in the
+  important notifications.
+- **Emergency « Abandonner le contrat… » button** at the bottom of the Set sail card of a ship loaded for a contract,
+  in port, before it sails (also when its destination is closed). The window shows the whole price first and its red
+  button unlocks after a 3-second countdown: a penalty of 100 % of the contract's pay, trust −15, a stain for « Sans
+  tache », the shipper refuses you for 180 days, 12 h to unload. Delivering late always costs less.
+- **Port search:** a new « Ports » tile in the rail opens a narrow panel to search the ports by name, goods exported or
+  imported, yard, size, terminals, "takes my ship", status and home perk. Matching ports light up in teal on the map
+  and are listed nearest first with days at sea.
+- **Name easter eggs (cosmetic only):** some ship, captain and company names you type now get a hidden reaction (a
+  line, a sound, a touch on the map). No money, odds or records attached.
+- **Optional hardcore outcomes** (« Issues définitives »): a box on the New game screen. Such a game keeps one save,
+  written whenever anything happens, with no manual save or export, so a bad roll can't be reloaded away.
+- **Transponder switch at sea:** the « discreet » transponder now also has a switch on the Voyage tab. Switching it at
+  sea leaves a gap in the track until arrival: in a country that enforces sanctions, inspectors notice it 1 time in 3
+  (150 k$ fine, ship held 3 days, and the transponder doesn't count at that call). Switched on in port and kept on all
+  voyage, it leaves none. Every warning shows before you switch.
+- **More dark jobs at a shadow home port:** every free, empty ship there gets an offer, at most every 7 days (was 60 %
+  of the time, every 25 days). The shadow rivals get the same.
+- **Combattants' insurers' bonus** (rank 3) is now paid only if the ship is insured, as with every other insurance
+  payout.
+
+### Fixes
+
+- **City tender bonuses could be farmed.** Symptom: splitting one tender delivery into 100 t sales earned 10 to 15
+  times the trust and virtue. Cause: every delivery earned the full bonus. Guard: each later delivery to the same
+  tender earns 40 % of the previous one (100 %, 40 %, 16 %…), and emergency aid works the same way per goods type;
+  the cards show your next share (`VIRTUE_SOURCES.repeat`).
+- **Save and reload rerolled any risk.** Symptom: a caught dark job went through within three reloads. Cause: the
+  random draws change with any small action. Guard: the optional hardcore outcomes above.
+- **A cheap smear counted as ruining a rival.** Symptom: one 300 k$ attack on a dying company counted as domination's
+  first step and toward « Le fossoyeur ». Cause: a bankruptcy went to the last rival that attacked within the year.
+  Guard: it now goes to the rival that spent the most on hostile moves against it that year, and only if that reaches
+  10 % of the victim's highest net worth that year (`HONOURS.ruin`).
+- **Legend could be bought with empty moves.** Symptom: empty port calls, 100 t ice shuttles and hulls kept a day won
+  four records by year 4.7 and locked every rival out. Guard: the solid parts and the 6-month hold above.
+- **Switching the transponder for the last hour halved the sanctions odds.** Cause: the switch was read only on
+  arrival. Guard: the gap in the track above.
+- **A late dark job at your own shadow home made the gang hold a grudge,** although refusing there is free. Guard: no
+  grudge at home; the offer window says what lateness costs in each port.
+- **Stuck contract cargo.** Symptom: a ship loaded for a contract whose port then closed to it (blacklist, pollution
+  ban) waited with its cargo forever, and a detained ship with contract cargo could not be sold. Guard: the abandon
+  button above.
+- **The contract card said « Réputation +6 » where it meant virtue.** Fixed.
+
 ## v0.028 (bundle 28)
 
 ### New

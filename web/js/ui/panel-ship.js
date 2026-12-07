@@ -1,6 +1,6 @@
 // Fiche d'un navire : contrats, négoce, escale, départ, voyage en cours, journal.
 import { familyDiscount, familyBlocked, winterPayK, gradeBonus, seaLearnK, greenVirtueK } from '../sim/home.js';
-import { eggFor } from '../data/eggs.js';
+import { shipNamed, captainNamed, cashQuip, sailAsk } from './eggs.js';
 import { searchText } from './panels.js';
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { SHIP_TYPES, CAPTAIN_NAMES, SURVEY } from '../data/ships.js';
@@ -14,7 +14,7 @@ import { quoteSellNow, priceSwing, tradeVerdict, cargoUnitNow, tenderRoom, tende
 import { weatherAt } from '../sim/events.js';
 import { pointAlong } from '../sim/routing.js';
 import { CANAL_NAMES } from '../sim/context.js';
-import { h, money, tonnes, num, num1, pct, pctOf, date, duration, days, bar, confirmBox, promptBox, dialog, searchBox, fold } from './dom.js';
+import { h, money, tonnes, num, num1, numMax1, pct, pctOf, date, duration, days, bar, confirmBox, promptBox, dialog, searchBox, fold } from './dom.js';
 import { artForShip } from './shipart.js';
 import { SHIP_ART } from './shipshapes.js';
 import { shipStats, radarEl } from './radar.js';
@@ -23,7 +23,7 @@ import { watersLabel } from './waters.js';
 import { clientLine, riskLine, riskSummary, talkLine } from './payment.js';
 import { gaugeInfo, tankEl, animateTank, hullBarEl, fuelCaption, hullCaption, hullTitle, fuelTitle, fuelForLeg, qtyText } from './gauge.js';
 import { riskLines, crewInfo, isStrict, hullLine, certLine, fragileLine } from './risk.js';
-import { shadyLines, offersSection, papersCard, maybeProposeParcel, embargoStamp, riskWords } from './shady.js';
+import { shadyLines, offersSection, papersCard, maybeProposeParcel, embargoStamp, riskWords, gapWarn, gapShort } from './shady.js';
 import { piracyLine, patrolLine } from './piracy.js';
 import { attackTags, hostileTag, hostileLine, heldDialog, portServicesLink } from './plots.js';
 import { isEmbargoed, taintActive, TAINT_DAYS, sanctionPreview, papersActive } from '../sim/shady.js';
@@ -35,9 +35,9 @@ import { isSeasonal, iceRisk, forecastText, escortFee, iceClass } from '../sim/i
 import { darkLines, seizedDialog } from './dark.js';
 import { routeChip } from './route.js';
 import { prospectOdds, canProspect, startProspect, PROSPECT } from '../sim/prospect.js';
-import { grudgeAt } from '../sim/dark.js';
-import { repCap, slowShare, slowVirtue, VIRTUE_SOURCES } from '../sim/core.js';
-import { imageFactor, IMAGE_PAY, RESERVE_BONUS } from '../sim/clients.js';
+import { grudgeAt, aidVirtue } from '../sim/dark.js';
+import { virtueCap, slowShare, slowVirtue, VIRTUE_SOURCES } from '../sim/core.js';
+import { imageFactor, IMAGE_PAY, RESERVE_BONUS, ABANDON, abandonFee } from '../sim/clients.js';
 import { CLIENTS } from '../data/clients.js';
 
 // Commercer avec un pays sous embargo marque le navire un an : on demande avant, si le
@@ -70,7 +70,7 @@ async function embargoOk(app, ship, port, value = 0) {
   ]), 'Oui, commercer');
 }
 import { EQUIPMENT, EQUIPMENT_IDS } from '../data/equipment.js';
-import { hasEquip, equipPrice, canEquip, installEquipment, removeEquipment, defence, equipOff, toggleEquipment, refitQueue, installBlock, crewWired } from '../sim/equipment.js';
+import { hasEquip, equipPrice, canEquip, installEquipment, removeEquipment, defence, equipOff, toggleEquipment, refitQueue, installBlock, crewWired, leavesGap } from '../sim/equipment.js';
 import { rolesEl } from './shiproles.js';
 import { gradeEl } from './grade.js';
 import { CREW_LEVELS } from '../data/ships.js';
@@ -288,8 +288,7 @@ export function shipPanel(app, id, tab) {
       h('button.icon-btn', { title: 'Renommer', 'aria-label': 'Renommer', onclick: async () => {
         const n = await promptBox('Renommer le navire', ship.name);
         if (!n || !app.act(() => act.renameShip(state, ship.id, n))?.ok) return;
-        const egg = eggFor(n); // œuf de Pâques : ce nom cache un son (data/eggs.js)
-        if (egg?.on.includes('rename')) { app.audio.playEgg(egg); if (egg.toast) app.toast(`✨ ${egg.toast}`, { timeout: 5000 }); }
+        shipNamed(app, ship); // œuf de Pâques : ce nom cache un mot, un son, une touche sur la carte (data/eggs.js)
       } }, '✎'),
       h('button.icon-btn', { title: 'Centrer sur la carte', 'aria-label': 'Centrer sur la carte', onclick: () => app.focusShip(ship.id) }, '◎'),
     ],
@@ -399,7 +398,7 @@ function contractCard(app, ship, { c, why, est, profit, perDay, lateRisk }, spee
       h('div.card-sub.muted', `${num(c.nm)} milles · délai ${days(daysLeft)}`),
       ...(isSeasonal(c.to) || est?.canals?.includes('nsr') ? iceLines(state, ship, c.to, est && !est.why ? est : null) : []),
       c.client ? h('div.card-sub', { title: riskSummary(state, company, c.client, ship) }, ['Chargeur : ', clientLine(state, company, c.client)]) : null,
-      c.charity ? h('div.card-sub', [`❤ ${c.charity.name} : aide d'urgence, payée à prix coûtant partiel. Réputation +${c.charity.rep} si elle arrive à l'heure.`, repCap(company) < 100 ? ` Plafond de votre réputation : ${repCap(company)}.` : null]) : null,
+      c.charity ? h('div.card-sub', [`❤ ${c.charity.name} : aide d'urgence, payée à prix coûtant partiel. Vertu +${numMax1(aidVirtue(state, company, c))} si elle arrive à l'heure.`, virtueCap(company) < 100 ? ` Plafond de votre vertu : ${virtueCap(company)}.` : null]) : null,
       c.client ? riskLine(state, company, c.client, c.pay) : null,
       c.client ? talkLine(ship) : null,
       hullLine(ship, c.to),
@@ -492,12 +491,12 @@ function tradeTab(app, ship) {
         // sonne avec « Vendre » dans la fenêtre. Papiers réécrits face à la douane : la fenêtre de la douane d'abord.
         const verdict = dub?.risk > 0 || !saleReceiptOn() ? null : tradeVerdict(state, ship, q);
         if (verdict) {
-          if (await saleReceipt(app, ship, q, verdict)) app.act(() => act.sellCargo(state, ctx, ship.id), { sound: 'cash' });
+          if (await saleReceipt(app, ship, q, verdict) && app.act(() => act.sellCargo(state, ctx, ship.id), { sound: 'cash' })?.ok) cashQuip(app, ship);
           return;
         }
         if (q.profit < 0 && !(await confirmBox('Vendre à perte ?', `Vous perdrez ${money(-q.profit)} sur cette cargaison.`, 'Vendre'))) return;
         if (dub?.risk > 0) return sellDubiousFlow(app, ship, q);
-        app.act(() => act.sellCargo(state, ctx, ship.id), { sound: 'cash' });
+        if (app.act(() => act.sellCargo(state, ctx, ship.id), { sound: 'cash' })?.ok) cashQuip(app, ship);
       } }, `Vendre ici · ${money(q.profit, true)}`) : null]),
     ]));
     // Meilleurs débouchés (appels d'offres compris, intérêts du prêt déduits).
@@ -838,7 +837,7 @@ function captainCard(app, ship) {
   if (ship.owner !== app.ui.activeCompany) return ship.captainName ? h('p.captain-line', [crewPic('🧑‍✈️'), h('span', 'Capitaine'), h('b', { 'data-no-tr': '' }, ship.captainName)]) : null;
   const rename = async () => {
     const v = await promptBox('Nom du capitaine', ship.captainName || '', `Capitaine du ${ship.name}`);
-    if (v) { ship.captainName = v.slice(0, 30); app.refresh(); }
+    if (v) { ship.captainName = v.slice(0, 30); captainNamed(app, ship); app.refresh(); }
   };
   if (ship.captainName) {
     return h('p.captain-line', [crewPic('🧑‍✈️'), h('span', 'Capitaine'), h('b', { 'data-no-tr': '' }, ship.captainName),
@@ -848,7 +847,7 @@ function captainCard(app, ship) {
   const used = new Set(state.ships.map((s) => s.captainName).filter(Boolean));
   const free = CAPTAIN_NAMES.filter((n) => !used.has(n));
   const input = h('input.input', { maxlength: 30, placeholder: 'Nom du capitaine', 'aria-label': 'Nom du capitaine' });
-  const save = () => { const v = input.value.trim(); if (v) { ship.captainName = v; app.refresh(); } };
+  const save = () => { const v = input.value.trim(); if (v) { ship.captainName = v.slice(0, 30); captainNamed(app, ship); app.refresh(); } };
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') save(); });
   return h('div.card.captain-card', [crewPic('🧑‍✈️'), h('div.card-main', [
     h('div.card-title', 'Un capitaine qui a fait ses preuves'),
@@ -1051,9 +1050,7 @@ function portCallTab(app, ship) {
     const job = queue.find((r) => r.id === id), waiting = job && job.start > state.t;
     const why = on ? null : installBlock(state, ship, id);
     // Équipement qu'on allume ou coupe (transpondeur « discret ») : sans effet, ni bon ni mauvais, une fois coupé.
-    const toggle = on && E.switchable
-      ? h('button.btn.small', { class: off ? '' : 'primary', onclick: () => app.act(() => toggleEquipment(state, ship.id, id)) }, off ? 'Allumer' : 'Couper')
-      : null;
+    const toggle = on && E.switchable ? switchBtn(app, ship, id) : null;
     // Installé ou non se lit d'un coup d'œil : style « à vous » commun (.card.owned), gris si coupé, sarcelle
     // pendant la pose ; carte pâle en pointillé sinon (.card.lacking).
     const look = on ? `owned${off ? ' cut' : ''}${job ? ' job' : ''}` : 'lacking';
@@ -1062,7 +1059,8 @@ function portCallTab(app, ship) {
         h('div.card-title', [`${E.icon} ${E.name}`, job ? h('span.tag', waiting ? `en file · posé le ${date(job.until)}` : `pose en cours · prêt le ${date(job.until)}`)
           : on ? h('span.tag', { class: off ? '' : 'good' }, off ? 'installé, coupé' : E.switchable ? 'en service' : 'installé') : null]),
         h('div.card-sub', E.blurb),
-        E.switchable && on ? h('div.card-sub.muted', 'S\'allume ou se coupe à tout moment, même en mer. Coupé, il n\'a aucun effet.') : null,
+        E.switchable && on ? h('div.card-sub.muted', id === 'brouilleur' ? ['S\'allume ou se coupe à tout moment. Coupé, il n\'a aucun effet.', ' ', gapShort()] : 'S\'allume ou se coupe à tout moment, même en mer. Coupé, il n\'a aucun effet.') : null,
+        ship.trackGap && id === 'brouilleur' ? h('div.card-sub.warn-text', 'Basculé en mer pendant ce voyage : un trou dans la trace jusqu\'à l\'arrivée.') : null,
         h('div.card-sub.muted', [E.defence ? `défense +${E.defence}` : null, E.upkeep ? `${money(E.upkeep)}/jour` : null, `${Math.max(1, Math.round(E.hours / 24))} j d'installation`].filter(Boolean).join(' · ')),
         why && price > company.cash && P.repair ? h('div.card-sub.warn-text', why) : null, // le reste est dit une fois, au-dessus
       ]),
@@ -1267,6 +1265,46 @@ function speedControl(app, ship, speed, destNm) {
     techKnots(ship) > 0 ? h('span.small.good', { title: 'Moteurs de sa génération ou moteur renforcé : ce gain s\'ajoute en mer, pour le même carburant.' }, techKnots(ship) >= 2 ? `+${num(techKnots(ship))} nœuds` : `+${num(techKnots(ship))} nœud`) : null]), ecoLine];
 }
 
+// Abandon d'urgence d'un contrat (choix du propriétaire, 2026-12-05) : un bouton rouge discret au pied de la carte du
+// départ, jamais à côté d'« Appareiller ». La boîte dit tout le prix avant (règle n° 1) et son bouton ne s'active
+// qu'au bout de ABANDON_WAIT secondes (un compte à rebours plutôt qu'un appui long, qui ouvre déjà les bulles sur tablette).
+const ABANDON_WAIT = 3;
+function abandonRow(app, ship, contract) {
+  return h('div.abandon-row', [
+    h('span.muted.small', 'Urgence seulement : coûte plus cher qu\'un retard.'),
+    h('button.chip.danger', { onclick: () => abandonFlow(app, ship, contract) }, '⚠ Abandonner le contrat…'),
+  ]);
+}
+async function abandonFlow(app, ship, c) {
+  const { state } = app;
+  const client = CLIENTS[c.client]?.name;
+  const unload = !ship.busyWhat || ship.busyWhat === 'chargement'; // retenu ou en réparation : rendue pendant ce temps
+  const line = (icon, main, sub) => h('li', [h('span', icon), h('span', [h('b', main), sub ? h('span.sub', sub) : null])]);
+  const answer = dialog({ title: '⚠ Abandonner le contrat ?', cls: 'urgent', body: h('div', [
+    h('ul.cost-list', [
+      line('💰', `Dédit : ${money(abandonFee(c))}`, client ? `${pctOf(ABANDON.fee)} du fret, versé à ${client}` : `${pctOf(ABANDON.fee)} du fret`),
+      line('🤝', `Confiance −${num(ABANDON.trust)}`, 'un gros faux pas aux yeux de tous vos chargeurs'),
+      client ? line('⛔', `${client} refuse vos navires jusqu'au ${date(state.t + ABANDON.grudgeDays * 24, true)}`) : null,
+      unload ? line('⚓', `Cargaison rendue à quai : ${duration(ABANDON.unloadHours)} de déchargement`) : null,
+    ]),
+    h('p.hint', `Livrer en retard coûte toujours moins cher (au plus ${pctOf(eco.latePenalty(c, Infinity))} du fret). Le bouton s'active après ${ABANDON_WAIT} s.`),
+  ]), buttons: [{ label: 'Garder le contrat', value: false, kind: 'ghost' }, { label: `Abandonner (${ABANDON_WAIT})`, value: true, kind: 'signal', attrs: { disabled: true, 'data-countdown': '' } }] });
+  // La boîte est déjà dans la page : compte à rebours sur son bouton rouge.
+  const btn = document.querySelector('#dialogs .dialog.urgent [data-countdown]');
+  let left = ABANDON_WAIT;
+  const timer = setInterval(() => {
+    left -= 1;
+    if (!btn?.isConnected) { clearInterval(timer); return; }
+    if (left > 0) { btn.textContent = `Abandonner (${left})`; return; }
+    clearInterval(timer);
+    btn.textContent = 'Abandonner';
+    btn.disabled = false;
+  }, 1000);
+  if (!(await answer)) return;
+  if (ship.orders?.calling) O.takeBack(state, ship.id); // le capitaine vous a appelé : la main revient sans frais
+  app.act(() => act.abandonContract(state, ship.id));
+}
+
 function departTab(app, ship) {
   const { state, ctx } = app;
   const T = SHIP_TYPES[ship.type];
@@ -1318,8 +1356,10 @@ function departTab(app, ship) {
         ]),
         est.error ? null : lotTick(app, ship, dest, est.eta),
         est.error ? null : lineTick(app, ship, dest), // ↻ ligne régulière (équipage à l'expérience maximale)
+        contract ? abandonRow(app, ship, contract) : null, // abandon d'urgence, même quand le port d'arrivée est fermé
       ]),
-      h('div.card-side', [est.error ? null : h('button.btn.primary', { 'data-guide': 'sail', onclick: () => {
+      h('div.card-side', [est.error ? null : h('button.btn.primary', { 'data-guide': 'sail', onclick: async () => {
+        if (!(await sailAsk(app, ship))) return; // compagnie « Microsoft » : êtes-vous sûr ? (ui/eggs.js)
         // Un départ à la main met fin aux ordres d'un navire qui vous a appelé (sans frais).
         const line = lineWanted(app, ship);
         if (ship.orders?.calling) O.takeBack(state, ship.id);
@@ -1456,6 +1496,28 @@ function lotTick(app, ship, dest, eta) {
 }
 
 // ---------- En mer ----------
+// Bouton d'un équipement qu'on allume ou coupe. En mer, le transpondeur « discret » qui bascule laisse un trou dans
+// la trace (sim/shady.js GAP) : une confirmation le dit avant (règle n° 1), une fois par voyage.
+function switchBtn(app, ship, id) {
+  const off = equipOff(ship, id), gap = leavesGap(ship, id) && !ship.trackGap;
+  const flip = async () => {
+    if (gap && !(await confirmBox(off ? 'Allumer le transpondeur « discret » en mer ?' : 'Couper le transpondeur « discret » en mer ?', h('p.warn-text', gapWarn()), off ? 'Allumer quand même' : 'Couper quand même'))) return;
+    app.act(() => toggleEquipment(app.state, ship.id, id));
+  };
+  return h('button.btn.small', { class: off ? '' : 'primary', title: gap ? gapWarn() : null, onclick: flip }, off ? 'Allumer' : 'Couper');
+}
+// En mer, le transpondeur « discret » se bascule ici (l'onglet Escale et ses équipements n'existent qu'à quai).
+function beaconAtSea(app, ship) {
+  const off = equipOff(ship, 'brouilleur');
+  return h('div.card', { class: `owned${off ? ' cut' : ''}` }, [
+    h('div.card-main', [
+      h('div.card-title', `📡 ${EQUIPMENT.brouilleur.name} : ${off ? 'coupé, le navire reste suivi' : 'en service, le navire a disparu des écrans'}`),
+      ship.trackGap ? h('div.card-sub.warn-text', 'Basculé en mer pendant ce voyage : un trou dans la trace jusqu\'à l\'arrivée.') : h('div.card-sub.muted', gapShort()),
+    ]),
+    h('div.card-side', [switchBtn(app, ship, 'brouilleur')]),
+  ]);
+}
+
 function voyageTab(app, ship) {
   const { state, ctx } = app;
   const T = SHIP_TYPES[ship.type];
@@ -1492,6 +1554,8 @@ function voyageTab(app, ship) {
     box.append(h('p', `${tonnes(ship.cargo.qty)} de ${GOODS[ship.cargo.good].name.toLowerCase()} à vendre à l'arrivée.`));
   } else box.append(h('p.muted', 'Voyage à vide.'));
   if (v.waitCanal) box.append(h('p.warn-text', `Le ${CANAL_NAMES[v.waitCanal]} est fermé : le navire attend sa réouverture.`));
+
+  if (hasEquip(ship, 'brouilleur')) box.append(beaconAtSea(app, ship));
 
   const speedOut = h('b', `${num1(v.speed)} nœuds`);
   const slider = h('input.range', { type: 'range', min: 6, max: T.maxSpeed, step: 0.5, value: v.speed, 'aria-label': 'Vitesse' });

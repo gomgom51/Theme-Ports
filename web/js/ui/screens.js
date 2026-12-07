@@ -16,7 +16,7 @@ import { gradeEl } from './grade.js';
 // Tous les ports, saisonniers compris (premiers navires au port ouvert le plus proche : sim/home.js).
 const HOME_PORTS = [...PORT_IDS];
 import { h, money, num1, pct, lineChart } from './dom.js';
-import { listSaves, SLOT_LABEL, hasSave } from './save.js';
+import { listSaves, SLOT_LABEL, latestAuto } from './save.js';
 import { creditsScreen } from './credits.js';
 import { creditsUnlocked } from './profile.js';
 import { brandTitle } from './brand.js';
@@ -77,6 +77,7 @@ export function langToggle() {
 
 export function titleScreen(app) {
   const saves = listSaves();
+  const cont = latestAuto(); // la plus récente : partie ordinaire ou aux issues définitives
   const toggle = soundToggle(app);
   app.audio.onUnlock = () => toggle.refresh();
   screen('title', h('div.title-card', [
@@ -84,8 +85,8 @@ export function titleScreen(app) {
     toggle,
     brandTitle('h1.logo'),
     h('div.title-buttons', [
-      hasSave('auto') ? h('button.btn.primary.big', { onclick: () => app.loadSlot('auto') }, 'Continuer') : null,
-      h('button.btn.big', { class: hasSave('auto') ? '' : 'primary', onclick: () => setupScreen(app) }, 'Nouvelle partie'),
+      cont ? h('button.btn.primary.big', { onclick: () => app.loadSlot(cont) }, 'Continuer') : null,
+      h('button.btn.big', { class: cont ? '' : 'primary', onclick: () => setupScreen(app) }, 'Nouvelle partie'),
       saves.length ? h('button.btn.big.ghost', { onclick: () => loadScreen(app) }, 'Charger une partie') : null,
       app.canImport ? h('button.btn.big.ghost', { onclick: () => app.importSave() }, 'Importer un fichier') : null,
     ]),
@@ -109,7 +110,7 @@ export function loadScreen(app) {
 // ---------- Nouvelle partie ----------
 export function setupScreen(app) {
   const cfg = app.setupCfg || (app.setupCfg = {
-    duration: 5, difficulty: 'normal', autoPause: true, guide: guideDefault(),
+    duration: 5, difficulty: 'normal', autoPause: true, guide: guideDefault(), hardcore: false,
     victories: { domination: true, reputation: true, legend: true, shadow: true },
     slots: DEFAULT_NAMES.map((name, i) => ({ name, kind: i === 0 ? 'human' : i < 3 ? 'ai' : 'none', color: COMPANY_COLORS[i], logo: COMPANY_LOGOS[i], open: i === 0 })),
   });
@@ -168,6 +169,9 @@ export function setupScreen(app) {
       ]),
       h('label.check', [h('input', { type: 'checkbox', checked: cfg.autoPause, onchange: (e) => { cfg.autoPause = e.target.checked; } }), ' Mettre le jeu en pause quand un navire attend des ordres']),
       h('label.check', [h('input', { type: 'checkbox', checked: cfg.guide, onchange: (e) => { cfg.guide = e.target.checked; } }), ' Visite guidée : des bulles montrent les premiers gestes (on peut l\'arrêter à tout moment)']),
+      // Issues définitives (choix du propriétaire, 2026-12-05) : optionnel, annoncé et expliqué avant de commencer.
+      h('label.check', [h('input', { type: 'checkbox', checked: cfg.hardcore, onchange: (e) => { cfg.hardcore = e.target.checked; render(); } }), ' Issues définitives : un coup dur ne s\'efface pas en rechargeant']),
+      cfg.hardcore ? h('div.small.muted.check-note', 'Une seule sauvegarde, écrite dès que quelque chose arrive : pas de sauvegarde manuelle ni d\'export pour cette partie. Avarie, amende ou naufrage restent arrivés. Choisi maintenant, pour toute la partie.') : null,
       h('div.setup-buttons', [
         h('button.btn.ghost', { onclick: () => titleScreen(app) }, '← Retour'),
         h('button.btn.primary', { disabled: humans === 0 || active === 0, onclick: () => choosePorts(app, cfg, 0) }, 'Choisir les ports d\'attache →'),
@@ -283,7 +287,7 @@ function startFromSetup(app, cfg) {
     companies.push({ name, human: s.kind === 'human', homePort: port, color: s.color, logo: s.logo });
   });
   app.map.highlightPorts = null;
-  app.newGame({ duration: cfg.duration, difficulty: cfg.difficulty, autoPause: cfg.autoPause, guide: cfg.guide, victories: { ...cfg.victories }, companies });
+  app.newGame({ duration: cfg.duration, difficulty: cfg.difficulty, autoPause: cfg.autoPause, guide: cfg.guide, hardcore: cfg.hardcore, victories: { ...cfg.victories }, companies });
 }
 
 // ---------- Fin de partie ----------

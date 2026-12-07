@@ -12,6 +12,7 @@ import { pirateBoost, PIRATE_BOOST, PIRATE_STRENGTH } from './plots.js';
 import { onRepelled } from './honours.js';
 import { skillDefence, crewFight, repelBounty, FIGHTERS } from './crew.js';
 import { money } from './format.js';
+import { coverage } from './insurance.js';
 
 const D = HOURS_PER_DAY;
 //  lon, lat : où se pose le pavillon pirate sur la carte
@@ -125,8 +126,11 @@ export function piracyHour(state, rng, ship, pos) {
     onRepelled(companyOf(state, ship));
     report.outcome = 'repelled';
     shipLog(state, ship, `Attaque de pirates repoussée (${z.name})`);
-    // Combattants au niveau 3 : les assureurs versent une part de ce qu'un pillage leur aurait coûté (jamais tout).
-    if (repelBounty(ship)) {
+    // Combattants au niveau 3 : les assureurs versent une part de ce qu'un pillage leur aurait coûté (jamais tout),
+    // seulement si le navire est assuré (formule avec la coque, en état de naviguer au départ : choix du propriétaire).
+    const insured = coverage(company, ship.voyage?.startCond ?? ship.condition).hull > 0;
+    if (repelBounty(ship) && !insured) report.noBounty = true;
+    if (repelBounty(ship) && insured) {
       const reward = Math.round(FIGHTERS.reward * rng.range(LOOT[0], LOOT[1]) * lootSize(ship) / 1000) * 1000;
       book(state, company, reward, 'sinistres', ship);
       report.reward = reward;

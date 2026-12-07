@@ -81,7 +81,7 @@ export function orderPlot(state, rng, byId, { kind, target, zone, port }) {
   // Une seule affaire à la fois contre la même cible au même endroit (quel qu'en soit le commanditaire).
   if (activePlots(state).some((p) => p.target === target && p.kind === kind && (kind === 'pirates' ? p.zone === zone : p.port === port))) return { ok: false, msg: 'Quelqu\'un s\'en occupe déjà : la Mafia ne prend pas deux fois la même commande.' };
   book(state, by, -price, 'divers');
-  onHostile(state, by, tg);
+  onHostile(state, by, tg, price);
   const days = kind === 'pirates' ? PIRATE_DAYS : CORRUPT_DAYS;
   const plot = {
     id: state.nextId++, kind, by: byId, target, zone: zone || null, port: port || null,
@@ -167,7 +167,7 @@ export function poachClient(state, rng, byId, clientId) {
   if (by.cash < price) return { ok: false, msg: `Il faut ${money(price)} en caisse.` };
   const rival = state.companies[tp.id];
   book(state, by, -price, 'divers');
-  onHostile(state, by, rival);
+  onHostile(state, by, rival, price);
   rival.clients[clientId].loyalty = 0;
   for (const c of state.contracts) if (c.client === clientId && c.reservedFor === rival.id && c.takenBy === null) { c.reservedFor = null; c.reservedUntil = 0; }
   by.clients ??= {};
@@ -298,7 +298,7 @@ export function orderAttack(state, rng, byId, opts) {
   const price = attackPrice(state, kind, opts);
   book(state, by, -price, 'divers');
   changeVirtue(by, -A.rep, 'coups bas'); // le milieu jase, même sans preuve
-  onHostile(state, by, tg);
+  onHostile(state, by, tg, price);
   const strikeAt = kind === 'sabotage' ? state.t + rng.int(SABOTAGE_DELAY[0], SABOTAGE_DELAY[1]) * D : kind === 'crew' ? state.t + CREW_DELAY * D : 0;
   const plot = {
     id: state.nextId++, kind, by: byId, target, ship, client, port, toShip, strikeAt,

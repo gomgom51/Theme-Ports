@@ -19,6 +19,26 @@ best tools for grey and black trade (`CONCEALMENT`, `darkCapable`).
   flag is not enforcing), virtue −8, stain, taint cleared, AI avoids embargo for a year.
   `sanctionPreview` / `sanctionRisk` show odds and fine before trading and before departure.
 
+### Gap in the track (owner's pick 2026-12-05: blinking the transponder near port is sanctioned, not blocked)
+
+`GAP` in `sim/shady.js` (`odds 1/3, fine 150 k, held 3`), `gapRisk` / `checkGap`; `leavesGap` in `sim/equipment.js`.
+
+- Switching the transponder on or off **at sea** (`toggleEquipment` while `status === 'sea'`) sets `ship.trackGap`: the
+  ship vanished from the screens, then popped up out of nowhere (real world: SOLAS keeps AIS on; the US sanctions
+  advisory of May 2020 lists switching it off as a deceptive shipping practice). Switching in port leaves no gap, so
+  a transponder switched on at the quay and kept on all voyage stays the clean way to use it.
+- On arrival (first thing in `checkSanctions`) the gap is always cleared. In an enforcing port it is noticed 1 time
+  in 3: fine 150 k$ (`sinistres`, `sanctions` stat), ship held 3 days (`busyWhat 'saisie'`, unloading waits), news and
+  a `sanction` note (pauses the game, never auto-resumes), and the embargo check at that call ignores the transponder
+  (`sanctionRisk(…, seen)`: 35 % instead of 17.5 %); before arrival the shown embargo odds blend both cases (about
+  23 % with the transponder on). No RNG draw without a gap (random streams unchanged).
+- Where: at sea the Voyage tab has a transponder card with its switch (`beaconAtSea` in `ui/panel-ship.js`; before
+  2026-12-05 the switch lived only on the Escale tab's equipment card, so only the simulation could flip it at sea).
+- Shown (rule 1): a confirmation when the switch would open a gap (`gapWarn` in `ui/shady.js`, `switchBtn` in
+  `ui/panel-ship.js`) and the same sentence on the button, a short version on the equipment and Voyage cards (`gapShort`), a warning on the card while the gap is open, a header line and a long risk
+  line when the destination enforces sanctions, an important notification while sailing to one (`alerts.js`), and the
+  "transponder off" hint says at sea that switching it on now would leave a gap. The AI never switches it.
+
 ### Rewritten papers (owner's pick 2026-11-30: removing the stamp must be imperfect and risky)
 
 `PAPERS` in `sim/shady.js` (`share 1/3, min 100 k, hours 48, trace 0.05, fineK 1.5, held [5, 10], virtue −10`),
@@ -90,6 +110,9 @@ home are never traced (`papers.home`), half price in the big version (`mafiaPape
 - Gangs' trust `company.trust[port]` +1 per parcel delivered *from* that port; shadow home starts at 2.
 - After unloading in a dark port with empty holds, a dark-capable ship (divers/conteneurs) with trust
   ≥ `DARK.trust` (2) gets an offer 60 % of the time, at most every 25 days per port.
+- At the company's own **shadow home** (owner's pick 2026-12-05, to pump the shadow-fleet path): an offer every time
+  (100 %), at most every `DARK.homeCooldown` (7) days, on arrival, after unloading, or while a free empty ship waits at
+  the quay (daily pass in `sim/game.js`: `isIdle`, not under standing orders). The shadow AI gets the same.
 
 | Kind | Pay | Infamy | Destinations |
 |---|---|---|---|
@@ -102,7 +125,8 @@ home are never traced (`papers.home`), half price in the big version (`mafiaPape
   Detection at each call = `min(0.9, detectionChance × 1.7)`. Caught → the secret file goes public (`revealFile`), infamy +10, virtue −25, fine
   50 % of pay, ship **confiscated by justice** (bail `max(1 M, 60 % value)` or abandon). Delivered →
   cash, "Le couteau" counter, dark country recorded for the shadow victory, aftermath news (always).
-  Late → no pay and a grudge at the origin.
+  Late → no pay and a grudge at the origin, except a job taken at your own shadow home (no grudge there, like a
+  refusal). The offer window says it (« En retard : … »).
 - **Refuse**: grudge at that port for 150 days, and 30 % chance the gang seizes the ship (55 %) or
   its crew (45 %) on the spot — except at your own shadow home (no grudge, no seizure). `refusalRisk(company, port)`
   returns these terms (or null at home) for both the simulation and the offer window.

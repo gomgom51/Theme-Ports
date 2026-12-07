@@ -67,7 +67,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   mirrored in `TUNING` for test sweeps); `RISK` and rates in
   `web/js/sim/incidents.js`; fragile coasts (`FRAGILE`: clean-up factor, virtue loss, hull-ban days; `fragile` on 12 ports) in
   `web/js/sim/pollution.js`, outside tanker's spill `OUTSIDE_SPILL` (about one every four years) in `web/js/sim/events.js`; flag `tax` / `crew` in `web/js/data/ports.js`;
-  shippers (`RESERVE_*`, `DENOUNCE_HIT`, `AI_DENOUNCE`, `GRUDGE_DAYS`, `GRATITUDE`,
+  shippers (`RESERVE_*`, `DENOUNCE_HIT`, `AI_DENOUNCE`, `GRUDGE_DAYS`, `GRATITUDE`, emergency contract abandon `ABANDON`: penalty share of pay, trust, shipper's refusal days,
   `clientDemand`) in `web/js/sim/clients.js`; shady deals (`PIRATE_*`, `HELD_CHANCE`,
   `EXPOSE`, `SCANDAL`, prices, `AI_PLOT_CHANCE`, `AI_POACH_CHANCE`) in `web/js/sim/plots.js`;
   per-goods trade spread `goodSpread`, `GOLDEN_CHANCE` and express golden deals `GOLDEN_EXPRESS` in `economy.js`; crew skill
@@ -79,7 +79,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   ice-class extension, icebreaker escort fees, end-of-season contract premium,
   Northern Sea Route safety horizon) in `web/js/sim/ice.js`, seasonal windows (`ice` on
   ports in `web/js/data/ports.js`, `ICE_PASSAGES`), Arctic fee `CANAL_FEE.nsr` in `economy.js`;
-  dark jobs and pro bono (`DARK`, `DARK_KINDS` pay/infamy, `CHARITY`) in `web/js/sim/dark.js`,
+  dark jobs and pro bono (`DARK` incl. `homeCooldown` at a shadow home, `DARK_KINDS` pay/infamy, `CHARITY`) in `web/js/sim/dark.js`,
   infamy reputation cap `repCap` in `web/js/sim/core.js`; city tenders (`TENDER`: frequency, premium as a multiple of
   the good's natural spread with a floor and a cap, quantity, duration; reasons and thanks `TENDER_WHY`), bargain lots
   (`LOT`: the reverse, a small discounted lot from a named trading house, trust per purchase), dubious lots (`DUBIOUS`:
@@ -92,13 +92,13 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   (share of net worth) in `web/js/sim/ai.js`; prospecting for shippers (`PROSPECT`: duration,
   odds per port size / reputation / loyalty / office / negotiation skill, lead share and range, pay) in
   `web/js/sim/prospect.js`; victories (`VICTORY`: alert steps, reputation level and deed count, legend record count,
-  shadow years and fleet, sole master's lead `domLead` and hold `domHoldDays`) in `web/js/sim/victory.js`, deed and record thresholds (`HONOURS`) in `web/js/sim/honours.js`,
+  shadow years and fleet, sole master's lead `domLead` and hold `domHoldDays`) in `web/js/sim/victory.js`, deed and record thresholds (`HONOURS`) in `web/js/sim/honours.js` (with the solid part of records: `solidFill`, `solidDays`, `stealShare`), legend hold `legendHoldDays` in `victory.js`,
   ordinary reputation cap `REP_BASE_CAP`, clean-conduct virtue gain `STANDING`, virtue sources `VIRTUE_SOURCES` and trust vs rivals `TRUST` (base, weight of the reliability gap, step, slip size and cap, memory, small-record prior, target overshoot above the cap) in `core.js`, takeovers (`TAKEOVER`: size 2.5× the target's net worth, premium 15 % + 0.2 point per point of trust,
   level 5, one a year, warning at 80 % of the size, 30-day offer, six-month reprieve odds, AI chance and margin) in `web/js/sim/takeover.js`, rivalry moves (`ATTACKS`:
   cost, certain reputation loss, scandal odds, effects, parry prices; `AI_ATTACK_CHANCE`) in `web/js/sim/plots.js`,
   blacklist (`BLACKLIST`: infamy line, warning, shadow bank) in `web/js/sim/shadow.js`, rewritten papers that
-  remove a ship's embargo stamp (`PAPERS`: price share and floor, days, IMO trace odds, fine factor, hold, virtue) in
-  `web/js/sim/shady.js` and the shadow AI's use of them (`AI_PAPERS`) in `web/js/sim/ai.js`, AI leanings (`AI_LEANINGS`,
+  remove a ship's embargo stamp (`PAPERS`: price share and floor, days, IMO trace odds, fine factor, hold, virtue) and
+  the gap in the track left by a transponder switched at sea (`GAP`: odds, fine, days held) in `web/js/sim/shady.js` and the shadow AI's use of the papers (`AI_PAPERS`) in `web/js/sim/ai.js`, AI leanings (`AI_LEANINGS`,
   `AI_BUILDER_FLEET`, new ships and fleet renewal `AI_RENEW`: virtuous renewal age, cash and electric threshold, orders per
   cash, yard, replacement family) in `web/js/sim/ai.js`, AI play styles (`AI_STYLES`, `AI_STYLE_NEUTRAL`, `AI_STYLE_FIT`:
   debt, borrowing, trade share, new-ship cash, renewal age, options, used listings, size/price/fuel tastes, repairs,
@@ -142,8 +142,10 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   the rivals left together, keep that lead 24 months with everyone warned when the clock starts; it restarts if the lead
   is lost; every rival ruined or bought still wins at once; blacklisted rivals not counted), the most respected (reputation 100: ordinary gains stop at 95,
   each of the first five of eight deeds raises the cap by one; level 4; then held six months without falling below 95,
-  so rivals warned at 75–90 % have a window to strike), legendary (hold 5 of 8 exclusive records;
-  numbered records can be broken, "complete" ones stay with the first; owner's pick 2026-11-29: records you go after,
+  so rivals warned at 75–90 % have a window to strike), legendary (hold 5 of 8 exclusive records for 6 months;
+  numbered records can be broken; owner's pick 2026-12-06: records are never blocked, but one held "on paper" (half-empty
+  or losing voyages, ships kept under 3 months) is taken back by a rival who does better for real, from half the bar,
+  "complete" ones included; owner's pick 2026-11-29: records you go after,
   not ones that grow with fleet size: city tenders won, best single-voyage profit, laden ice-port voyages replaced the
   30-day tonnage, total tonnage and crew experience records), shadow fleet (years on the international
   blacklist with a fleet and a dark job in every embargoed country). Everyone sees everyone's progress (one medal
@@ -168,8 +170,8 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   months (odds from trust) and is warned when a rival reaches 80 % of the size, then when it can buy. The blacklist
   takes a company out of the takeover game both ways (not bought, buys nobody, not counted for sole master, still
   ruinable): no special shadow rule, which is what made the other paths bounce. Its only road to domination is ruin,
-  which is how the gravedigger misdeed reaches a shadow fleet (a bankruptcy is credited to the last rival that
-  attacked within the year). Among AIs only conquerors buy.
+  which is how the gravedigger misdeed reaches a shadow fleet (a bankruptcy is credited to the rival that spent
+  the most attacking it within the year, at least `HONOURS.ruin` of its highest net worth that year). Among AIs only conquerors buy.
   Lessons: a price to save in cash while the target grows is never reached (0 of 16); a rule where every company
   buys removes the other paths' only contenders; a pariah priced like the others is the cheapest buy.
 - Reputation (owner's design): two scores, to make the reputation victory harder. Trust 🤝 (`confidence`): you can be

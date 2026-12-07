@@ -1,5 +1,5 @@
 // Boucle de simulation : création d'une partie, avancée du temps heure par heure.
-import { portKind, winterKit, startPort, homeDaily, familyContract, seaLearnK, greenVirtueK } from './home.js';
+import { portKind, winterKit, startPort, homeDaily, familyContract, seaLearnK, greenVirtueK, shadowHome } from './home.js';
 import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
 import { SHIP_TYPES, SURVEY } from '../data/ships.js';
 import { GOODS, USEFUL_GOODS, isCleanGood } from '../data/goods.js';
@@ -35,14 +35,14 @@ import { gainXp, aiTrain, skillWear, pointsEarned, XP_STEPS } from './crew.js';
 import { speedMod, autoFuel, selfRepairDaily, genNow, stepOf, sealedTransponder, tankOf, isElectric } from './tech.js';
 import { WARRANTY_DAYS, ELECTRIC, TECH_TRUST, TECH_START } from '../data/tech.js';
 import { iceDaily, isSeasonal, iceOpen, escortFee, forecastText } from './ice.js';
-import { darkOnArrival, darkDaily, maybeDarkOffer, darkPort, charityDelivered } from './dark.js';
-import { honoursDaily, onDelivered, onStain, onEliminated, onAid, onVoyageProfit, onIceTrip } from './honours.js';
+import { darkOnArrival, darkDaily, maybeDarkOffer, darkPort, charityDelivered, aidVirtue } from './dark.js';
+import { honoursDaily, onDelivered, onStain, onEliminated, onAid, onVoyageProfit, onIceTrip, onTripPaid } from './honours.js';
 import { levelsDaily, victoryDaily } from './victory.js';
 import { takeoverDaily, aiTakeover } from './takeover.js';
 import { shadowDaily } from './shadow.js';
 import { AI_LEANINGS } from './ai.js';
 import { pickStyle, styleOf } from '../data/aistyles.js';
-import { money, num1 } from './format.js';
+import { money, num1, numMax1 } from './format.js';
 import { SAVE_VERSION } from './migrations.js';
 
 const D = HOURS_PER_DAY;
@@ -69,11 +69,14 @@ export function newGame(opts, ctx) {
       autoPause: opts.autoPause ?? true,
       // Conditions de victoire (toutes par défaut) ; le temps imparti départage si personne ne gagne.
       victories: { domination: true, reputation: true, legend: true, shadow: true, ...(opts.victories || {}) },
+      // Issues définitives : une seule sauvegarde, réécrite à chaque événement (ui/save.js) ; choisi au départ.
+      hardcore: !!opts.hardcore,
     },
+    saveSeq: 0, // numéro de la dernière sauvegarde (issues définitives : un onglet en retard n'écrase pas la partie)
     market, ports,
     companies: [], ships: [], contracts: [], used: [], orders: [],
     storms: [], canals: {}, strikes: {}, news: [], over: null, payments: [], receivables: [], trustReport: null,
-    lots: [], dubiousLots: [], auction: null, followUps: [], // lots soldés et louches (trade.js), enchères (auction.js), fins d'histoires (events.js)
+    lots: [], dubiousLots: [], auction: null, followUps: [], aidCalls: [], // lots soldés et louches (trade.js), enchères (auction.js), fins d'histoires (events.js), appels d'aide (dark.js)
   };
   const diff = DIFFICULTIES[state.settings.difficulty];
   // Tempérament de chaque IA : le chemin de victoire qu'elle poursuit (variés dans une même partie).
@@ -106,7 +109,7 @@ export function newGame(opts, ctx) {
       id: i, name: c.name, captain: c.captain || '', color: c.color || COMPANY_COLORS[i], logo: c.logo || COMPANY_LOGOS[i], human: !!c.human,
       homePort: c.homePort, flag, cash: diff.cash, debt: 0,
       reputation: Math.round(FLAGS[flag].rating * 0.5 + 25), confidence: Math.round(FLAGS[flag].rating * 0.5 + 25), virtue: Math.round(FLAGS[flag].rating * 0.5 + 25),
-      portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, bankNotice: 0, brokerAlerts: [], futureDone: [], hullBans: {}, lastBuyout: null, sizeWarned: [], riskWarned: {}, domHold: null, domTold: null, hostileSeen: false,
+      portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, bankNotice: 0, brokerAlerts: [], futureDone: [], hullBans: {}, lastBuyout: null, sizeWarned: [], riskWarned: {}, domHold: null, domTold: null, legendHold: null, legendTold: null, hostileSeen: false,
       rel: { d: 0, s: 0 }, secretInfamy: 0, trustQ: { start: Math.round(FLAGS[flag].rating * 0.5 + 25), vStart: Math.round(FLAGS[flag].rating * 0.5 + 25), onTime: 0, late: 0, byClient: {}, vBy: {} },
       month: emptyBook(), lastMonth: emptyBook(), total: emptyBook(), history: [],
       // Certaines compagnies de l'ordinateur sont « audacieuses » : elles prennent des colis discrets (selon leur style).
@@ -639,6 +642,7 @@ function deliverContract(state, ship, rng, notes) {
   if (tr && tr.rev == null) {
     tr.rev = Math.round(pay);
     if (!c.charity && !isEmbargoed(c.from) && !isEmbargoed(c.to)) onVoyageProfit(company, tr.rev - (tr.cost || 0));
+    onTripPaid(company, tr); // part solide des records
   }
   if (penalty > 0) st.late++; else st.onTime++;
   company.delivered++;
@@ -647,7 +651,7 @@ function deliverContract(state, ship, rng, notes) {
   // Le paiement passe par l'encaissement (bouton « Encaisser » pour les joueurs).
   const payment = createPayment(state, ship, c, penalty, damage);
   taintShip(state, ship, c.to, c.pay);
-  if (c.charity) note(state, notes, 'charity', ship, penalty > 0 ? `Le ${ship.name} a livré l'aide d'urgence de ${c.charity.name} à ${portName(c.to)}, mais en retard : pas de gain de vertu.` : `Le ${ship.name} a livré l'aide d'urgence de ${c.charity.name} à ${portName(c.to)}. La population vous remercie : vertu +${c.charity.rep}.`);
+  if (c.charity) note(state, notes, 'charity', ship, penalty > 0 ? `Le ${ship.name} a livré l'aide d'urgence de ${c.charity.name} à ${portName(c.to)}, mais en retard : pas de gain de vertu.` : `Le ${ship.name} a livré l'aide d'urgence de ${c.charity.name} à ${portName(c.to)}. La population vous remercie : vertu +${numMax1(aidVirtue(state, company, c))}.`);
   if (company.human) {
     note(state, notes, 'payment', ship, `Le ${ship.name} a livré à ${portName(c.to)}. Paiement à encaisser.`);
     notes[notes.length - 1].paymentId = payment.id;
@@ -772,6 +776,8 @@ function daily(state, ctx, rng, notes) {
   iceDaily(state, notes);
   endHullBans(state); // côtes fragiles : fin des fermetures aux pétroliers sans coque renforcée
   darkDaily(state, ctx, rng, notes);
+  // Port de l'ombre : un navire libre et vide qui attend à quai chez lui reçoit aussi une affaire (sim/dark.js).
+  for (const ship of state.ships) if (isIdle(ship) && !onOrders(ship) && shadowHome(companyOf(state, ship), ship.port)) maybeDarkOffer(state, ctx, rng, ship, ship.port, notes, note);
   tradeDaily(state, ctx, rng, notes); // appels d'offres des villes
   auctionDaily(state, rng, notes); // vente aux enchères d'un navire (très rare)
   loansDaily(state, notes); // prêts sur cargaison échus

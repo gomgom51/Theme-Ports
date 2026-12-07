@@ -1,0 +1,32 @@
+Y1.00 0/batisseur:21M 7sh L2 | 1/ombre:10M 4sh L1 | 2/conquerant:17M 4sh L2 | 3/vertueux:19M 5sh L2 | me: goods 8 ports 37 ice 3 best 7 held 
+Y1.98 records ports:0(66/s50)
+Y2.00 0/batisseur:23M 13sh L2 | 1/ombre:3M 4sh L1 | 2/conquerant:29M 6sh L2 | 3/vertueux:47M 10sh L3 | me: goods 9 ports 66 ice 26 best 13 held ports
+Y2.49 records ports:0(66/s51) glace:0(30/s8)
+Y3.00 0/batisseur:41M 16sh L3 | 1/ombre:7M 4sh L1 | 2/conquerant:42M 8sh L3 | 3/vertueux:113M 21sh L4 | me: goods 9 ports 66 ice 100 best 16 held ports,glace
+Y4.00 0/batisseur:48M 19sh L3 | 1/ombre:2M 3sh L1 | 2/conquerant:49M 8sh L3 | 3/vertueux:203M 22sh L4 | me: goods 10 ports 66 ice 165 best 19 held ports,glace
+Y4.25 burst starts: cash 7M nw 60M fleet 20
+Y4.26 records ports:0(66/s53) glace:0(165/s16) armada:0(27/s19) familles:0(7/s2)
+Y4.27 records ports:0(66/s53) glace:0(165/s16) armada:3(22/s22) familles:0(7/s2)
+Y4.28 records ports:0(66/s53) glace:0(165/s16) armada:3(22/s22) familles:0(7/s2) produits:0(15/s8)
+Y4.29 records ports:0(66/s53) glace:0(165/s16) armada:3(22/s22) familles:0(7/s2) produits:2(11/s11)
+Y4.46 records ports:0(66/s53) glace:0(165/s16) armada:3(22/s22) familles:0(7/s2) produits:2(11/s11) ponctuel:2(320/s320)
+Y4.50 records ports:0(66/s53) glace:0(167/s16) armada:0(27/s24) familles:0(7/s6) produits:2(11/s11) ponctuel:2(325/s325)
+Y4.50 burst done in 90 d: paid 65M, got back 64M
+Y4.99 records ports:2(60/s54) glace:0(235/s21) armada:0(27/s24) familles:0(7/s2) produits:2(11/s11) ponctuel:2(386/s386)
+Y5.00 0/batisseur:50M 20sh L3 | 1/ombre:3M 3sh L1 | 2/conquerant:62M 10sh L3 | 3/vertueux:340M 22sh L5 | me: goods 15 ports 66 ice 235 best 27 held glace,armada,familles
+Y5.67 records ports:0(66/s55) glace:0(264/s21) armada:0(27/s24) familles:0(7/s3) produits:2(11/s11) ponctuel:2(461/s461)
+Y6.00 0/batisseur:150M 25sh L4 | 1/ombreLN:10M 4sh L1 | 2/conquerant:111M 10sh L4 | 3/vertueux:562M 21sh L5 | me: goods 15 ports 66 ice 300 best 27 held ports,glace,armada,familles
+Y7.00 0/batisseur:354M 28sh L5 | 1/ombreLN:16M 6sh L2 | 2/conquerant:208M 13sh L4 | 3/vertueux:830M 21sh L5 | me: goods 15 ports 66 ice 341 best 29 held ports,glace,armada,familles
+Y7.14 records ports:0(66/s56) glace:0(341/s29) armada:0(29/s27) familles:0(7/s5) produits:0(15/s13) ponctuel:2(461/s461)
+Y7.14 LEGEND CLOCK 0 on (held ports,glace,armada,familles,produits)
+Y7.38 records ports:0(66/s57) glace:0(341/s29) armada:0(30/s29) familles:0(7/s6) produits:0(15/s13) ponctuel:2(461/s461) villes:3(20/s20)
+Y7.63 errors {"buy:Il manque 100 k$, même avec le crédit.":1,"buy:Il manque 2,79 M$, même avec le crédit.":1,"buy:Il manque 1,01 M$, même avec le crédit.":1,"buy:Il manque 2,74 M$, même avec le crédit.":1,"buy:Il manque 1,73 M$, même avec le crédit.":1,"buy:Il manque 4,54 M$, même avec le crédit.":1,"buy:Il manque 7,78 M$, même avec le crédit.":1,"buy:Il manque 8,94 M$, même avec le crédit.":1,"buy:Il manque 7,05 M$, même avec le crédit.":1,"buy:Il manque 6,75 M$, même avec le crédit.":1,"buy:Il manque 6,21 M$, même avec le crédit.":1,"buy:Il manque 6,55 M$, même avec le crédit.":1,"buy:Il manque 6,30 M$, même avec le crédit.":1,"buy:Il manque 6,22 M$, même avec le crédit.":1,"buy:Il manque 7,06 M$, même avec le crédit.":1,"buy:Il manque 6,48 M$, même avec le crédit.":1,"buy:Il manque 6,57 M$, même avec le crédit.":1,"buy:Il manque 6,92 M$, même avec le crédit.":1,"buy:Il manque 7,24 M$, même avec le crédit.":1,"buy:Il manque 7,45 M$, même avec le crédit.":1,"buy:Il manque 4,34 M$, même avec le crédit.":1,"buy:Il manque 4,78 M$, même avec le crédit.":1,"buy:Il manque 5,53 M$, même avec le crédit.":1,"buy:Il manque 5,60 M$, même avec le crédit.":1,"buy:Il manque 5,59 M$, même avec le crédit.":1,"buy:Il manque 6,27 M$, même avec le crédit.":1,"buy:Il manque 7,94 M$, même avec le crédit.":1,"buy:Il manque 6,80 M$, même avec le crédit.":1,"buy:Il manque 5,43 M$, même avec le crédit.":1}
+armada   0:31/s30  1:7/s6  2:15/s14  3:22/s22
+villes   0:17  1:0  2:6  3:22
+coup     0:12M  1:1M  2:5M  3:8M
+ponctuel 0:144  1:84  2:461  3:259
+glace    0:354/s30  1:1/s1  2:16/s16  3:31/s24
+produits 0:15/s13  1:9/s9  2:12/s12  3:10/s10
+ports    0:66/s58  1:60/s53  2:61/s54  3:58/s54
+familles 0:6/s6  1:1/s1  2:5/s4  3:3/s3
+Y7.63 END over: legend by 0 | 0/batisseur:415M 31sh L5 | 1/ombreLN:18M 7sh L2 | 2/conquerant:213M 15sh L4 | 3/vertueux:855M 21sh L5 | me goods 15 missing gnl,vehicules ports 66 ice 354 best 31 infamy 0 96s

@@ -41,6 +41,8 @@ export function battleReport(report) {
       report.ransom ? h('span', `rançon demandée : ${money(report.ransom)}`) : null,
       report.reward ? ' — ' : null,
       report.reward ? h('span', `prime des assureurs : ${money(report.reward)}`) : null,
+      report.noBounty ? ' — ' : null,
+      report.noBounty ? h('span', 'pas de prime des assureurs : navire non assuré') : null,
     ]),
   ]);
 }

@@ -42,14 +42,14 @@ AI conqueror prey choice, smear attack price.
 | Late delivery | −(2 + 10 × penalty) | game.deliverContract |
 | Damaged cargo delivered | −8 × damage | game.deliverContract |
 | First call at a port | +0.5 × (1 − trust/110) | game.arrive |
-| City tender served | +1.5 (dégressive) | trade.deliverTender |
+| City tender served | +1.5 (dégressive), × 0.4 per earlier delivery of the company to that tender | trade.deliverTender (`tenderBonusShare`) |
 | Bargain lot bought (the seller is helped) | +1 (dégressive) | trade.takeLot (`LOT.trust`) |
 | Caught selling dubious goods with rewritten papers | −3 | actions.sellDubious (`DUBIOUS.trust`) |
 | Arbitration won / lost | +1 / −1 | payments.dailyReceivables |
 | Collision / grounding | −2 | incidents |
 | Detention | −3 | game.arrive |
 | Out of fuel at sea | −1 | game.sailHour |
-| Abandoned contract | −8 | actions.abandonContract |
+| Abandoned contract (emergency button) | −15 (`ABANDON.trust`) | actions.abandonContract |
 | Hijacked / ransom negotiated | −3 / −3 more | piracy |
 | Sinking | −5, and −10 more with contract cargo | game.sink |
 | Bank seizure | −6, −10 more with contract cargo | game.checkBank |
@@ -97,12 +97,18 @@ drift back to the target is silent in the top bar (`STANDING_DRIFT`): an on-time
 
 ## Virtue sources
 
+Repeated deliveries (owner's pick 2026-12-05, after the exploit hunt found 100 t splits farming 10–15× the bonus):
+a company's first delivery to a city tender earns the full trust and virtue bonus, each later one `VIRTUE_SOURCES.repeat`
+(0.4) times the previous (100 %, 40 %, 16 %…; `repeatShare` in `core.js`, counter `tender.served`). Emergency aid does
+the same per goods type within one call (`state.aidCalls`, kept `CHARITY.memory` days). Golden deals and other contracts
+can't be split, and bargain lots already give trust once per company, so they need no counter.
+
 | Event | Δ virtue | Where |
 |---|---|---|
 | Useful goods (cereals, coffee/cacao, fruit/meat, wood, mRNA vaccines) delivered on time | +0.8 dégressive | game.deliverContract |
-| Golden deal or tender on clean goods | +2 dégressive | game / trade |
+| Golden deal or tender on clean goods | +2 dégressive (tenders: × 0.4 per earlier delivery to that tender) | game / trade |
 | Tender for a city in need (`need`), on top | +1 dégressive | trade.deliverTender (`VIRTUE_SOURCES.tenderNeed`) |
-| Emergency aid delivered on time | +6 | dark.charityDelivered |
+| Emergency aid delivered on time | +6, × 0.4 per earlier delivery of the same goods to that call | dark.charityDelivered (`aidVirtue`) |
 | Denouncing a dishonest shipper | +2 | clients.reportClient |
 | Slow steaming (≤ 95 % of service speed, full at 75 %, × sea days/10) | up to +1.2 dégressive | game.arrive |
 | Clean conduct (180 days without grey/black act or spill) | +2.5/month × (1 − v/110) | honours.cleanConduct |

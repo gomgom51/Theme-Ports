@@ -18,7 +18,7 @@ import { shadowHome, homeOf } from './home.js';
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { SHIP_TYPES, CREW_LEVELS } from '../data/ships.js';
 import { SHADY_PORTS, gangName } from '../data/sanctions.js';
-import { book, news, changeReputation, changeVirtue, portName, shipLog, shipById, companyOf, costStat, removeShip, repCap, lastTrip } from './core.js';
+import { book, news, changeReputation, changeVirtue, portName, shipLog, shipById, companyOf, costStat, removeShip, repCap, lastTrip, repeatShare } from './core.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import * as eco from './economy.js';
 import { isEmbargoed, detectionChance } from './shady.js';
@@ -35,6 +35,7 @@ export const DARK = {
   trust: 2,          // colis livrés depuis ce port avant les affaires noires
   offerChance: 0.6,  // à chaque escale, une fois la confiance gagnée
   cooldown: 25,      // jours entre deux propositions dans le même port
+  homeCooldown: 7,   // port de l'ombre de la compagnie : une affaire à chaque escale (ou à quai), tous les 7 jours
   refuseSeize: 0.3,  // refus : risque qu'ils s'emparent du navire ou de l'équipage
   grudgeDays: 150,   // rancune contre la compagnie après un refus
   grudgeSeize: 0.3,  // risque de saisie à chaque escale pendant la rancune
@@ -88,7 +89,10 @@ function makeDarkOffer(state, ctx, rng, ship, from) {
 export function maybeDarkOffer(state, ctx, rng, ship, port, notes, note) {
   const company = companyOf(state, ship);
   if (!darkPort(port) || trustAt(company, port) < DARK.trust || ship.dark || ship.cargo || ship.contraband || ship.seized || !darkCapable(ship)) return null;
-  if (state.t - (company.darkOfferAt?.[port] ?? -1e9) < DARK.cooldown * D || !rng.chance(DARK.offerChance)) return null;
+  // Chez vous, dans votre port de l'ombre (choix de l'auteur, 2026-12-05) : une affaire pour tout navire libre et vide,
+  // à l'arrivée ou pendant qu'il attend à quai (sim/game.js), une semaine entre deux.
+  const home = shadowHome(company, port);
+  if (state.t - (company.darkOfferAt?.[port] ?? -1e9) < (home ? DARK.homeCooldown : DARK.cooldown) * D || !rng.chance(home ? 1 : DARK.offerChance)) return null;
   const o = makeDarkOffer(state, ctx, rng, ship, port);
   if (!o) return null;
   (company.darkOfferAt ??= {})[port] = state.t;
@@ -209,8 +213,10 @@ export function darkOnArrival(state, ctx, rng, ship, port, notes, note) {
   if (dk) {
     if (state.t > dk.deadline) {
       ship.dark = null;
-      (company.grudge ??= {})[dk.from] = state.t + DARK.grudgeDays * D;
-      if (company.human) note(state, notes, 'info', ship, `La cargaison noire du ${ship.name} arrive trop tard : les acheteurs ne veulent plus en entendre parler, et vos contacts de ${portName(dk.from)} vous en veulent.`);
+      // Affaire prise dans votre port de l'ombre : pas de rancune chez vous, comme pour un refus (refusalRisk).
+      const home = !refusalRisk(company, dk.from);
+      if (!home) (company.grudge ??= {})[dk.from] = state.t + DARK.grudgeDays * D;
+      if (company.human) note(state, notes, 'info', ship, home ? `La cargaison noire du ${ship.name} arrive trop tard : les acheteurs ne veulent plus en entendre parler. Chez vous, à ${portName(dk.from)}, on passe l'éponge.` : `La cargaison noire du ${ship.name} arrive trop tard : les acheteurs ne veulent plus en entendre parler, et vos contacts de ${portName(dk.from)} vous en veulent.`);
     } else if (rng.chance(darkDetect(ship, port, homeOf(state, ship)))) {
       ship.dark = null;
       revealFile(state, company, 'douane'); // découverte : le dossier secret sort avec le scandale
@@ -290,7 +296,8 @@ function aftermathDaily(state, notes) {
 // ---------- Pro bono : aide d'urgence ----------
 // days : durée de l'appel d'une catastrophe (3 à 5 semaines, comme les lots soldés ; choix du propriétaire 2026-12-04,
 // 6 jours avant : plus court qu'un trajet d'aide). Le délai de livraison court à partir de la signature (charity.leg).
-export const CHARITY = { rep: 6, payShare: 0.45, days: [21, 35], cooldown: 90, randomRate: 1 / 70, stormNm: 0.5, stormForce: 11 };
+export const CHARITY = { rep: 6, payShare: 0.45, days: [21, 35], cooldown: 90, randomRate: 1 / 70, stormNm: 0.5, stormForce: 11, memory: 180 };
+// memory : jours pendant lesquels un appel d'aide garde le compte des livraisons (bien plus que l'appel et le voyage).
 export const CHARITIES = ['Fondation Bouée de Secours', 'Les Amarres Solidaires', 'Escales sans frontières'];
 const AID_GOODS = [['cereales', 3], ['manufactures', 2], ['raffines', 1]];
 // Ports exposés aux catastrophes hors tempêtes, et celles qui leur arrivent vraiment (relief, failles, deltas).
@@ -336,6 +343,9 @@ export function disaster(state, ctx, rng, port, cause) {
   let n = 0;
   for (let i = 0; i < rng.int(2, 3); i++) { const c = charityContract(state, ctx, rng, port, charity, until); if (c) { state.contracts.push(c); n++; } }
   if (!n) return;
+  // L'appel garde le compte des livraisons à l'heure, par compagnie et par marchandise (aidVirtue).
+  state.aidCalls = state.aidCalls.filter((a) => state.t - a.t < CHARITY.memory * D);
+  state.aidCalls.push({ port, t: state.t, served: {} });
   // L'aide part d'autres ports que le port sinistré : on dit lesquels, et jusqu'à quand.
   const aid = state.contracts.filter((c) => c.charity?.t === state.t && c.to === port);
   const froms = [...new Set(aid.map((c) => c.from))];
@@ -360,10 +370,20 @@ export function darkDaily(state, ctx, rng, notes) {
     disaster(state, ctx, rng, port, rng.pick(DISASTER_PORTS[port]));
   }
 }
-// Livraison d'une aide d'urgence : réputation (dans la limite du plafond) et bonne presse.
+// Vertu que la prochaine livraison à l'heure de cette marchandise à cet appel rapportera à la compagnie : entière
+// la 1re fois, puis dégressive (repeatShare), chaque marchandise comptée à part (choix du propriétaire, 2026-12-05).
+const aidCall = (state, c) => state.aidCalls.find((a) => a.port === c.to && a.t === c.charity.t);
+export const aidVirtue = (state, company, c) => c.charity.rep * repeatShare(aidCall(state, c)?.served[company.id]?.[c.good]);
+// Livraison d'une aide d'urgence : vertu (dans la limite du plafond) et bonne presse.
 export function charityDelivered(state, company, ship, c, late) {
   if (!c.charity) return;
-  if (!late) changeVirtue(company, c.charity.rep, 'aide d\'urgence');
+  if (!late) {
+    changeVirtue(company, aidVirtue(state, company, c), 'aide d\'urgence');
+    let call = aidCall(state, c);
+    if (!call) state.aidCalls.push(call = { port: c.to, t: c.charity.t, served: {} }); // appel d'avant cette version
+    const mine = call.served[company.id] || (call.served[company.id] = {});
+    mine[c.good] = (mine[c.good] || 0) + 1;
+  }
   news(state, `${company.name} achemine l'aide d'urgence de ${c.charity.name} à ${portName(c.to)} avec le ${ship.name}.`, { company: company.id, kind: 'event' });
 }
 

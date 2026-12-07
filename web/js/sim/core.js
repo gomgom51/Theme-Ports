@@ -163,11 +163,16 @@ export const STANDING = { cleanMonthly: 2.5, cleanDays: 180, forgiveTo: 50, forg
 //  useful      : contrat livré à l'heure de céréales, café et cacao, fruits et viandes ou bois ;
 //  opportunity : affaire en or ou appel d'offres servi, marchandise ni fossile ni polluante ;
 //  tenderTrust : appel d'offres servi (confiance, quelle que soit la marchandise) ;
+//  repeat      : livraisons répétées (choix du propriétaire, 2026-12-05) : la 1re livraison d'une compagnie à un appel
+//                d'offres (ou d'une marchandise à un appel d'aide) rapporte le bonus entier, chaque suivante repeat × la
+//                précédente (100 %, 40 %, 16 %…) ; sinon découper la livraison en petits lots multipliait le bonus.
 //  slow        : allure économique, à l'arrivée — entier sous slowFull × la vitesse de service, rien
 //                au-dessus de slowStart, et proportionnel aux jours de mer jusqu'à slowDays.
 //  oil         : perte à chaque départ chargé de pétrole (contrat ou négoce, une fois par cargaison), × (oilFloor + vertu / 100) : elle mord
 //                tant que l'image est bonne, moins quand on est déjà connu comme transporteur de pétrole.
-export const VIRTUE_SOURCES = { useful: 0.8, opportunity: 2, tenderTrust: 1.5, tenderNeed: 1, slow: 1.2, slowStart: 0.95, slowFull: 0.75, slowDays: 10, oil: 1, oilFloor: 0.2 };
+export const VIRTUE_SOURCES = { useful: 0.8, opportunity: 2, tenderTrust: 1.5, tenderNeed: 1, repeat: 0.4, slow: 1.2, slowStart: 0.95, slowFull: 0.75, slowDays: 10, oil: 1, oilFloor: 0.2 };
+// Part du bonus pour une livraison répétée : n = livraisons déjà faites (0 → 100 %, 1 → 40 %, 2 → 16 %…).
+export const repeatShare = (n) => VIRTUE_SOURCES.repeat ** (n || 0);
 export const oilVirtueLoss = (company) => VIRTUE_SOURCES.oil * (VIRTUE_SOURCES.oilFloor + standing(company).virtue / 100);
 const deedBonus = (company) => Math.min(5, Object.keys(company.hon?.deeds || {}).length);
 // L'infamie (affaires noires) abaisse pour toujours les deux plafonds : c'est le prix des affaires noires.
@@ -302,7 +307,9 @@ export function createShip(state, rng, owner, typeId, { port, age = 0, condition
     surveyDue: firstSurveyDue(state.t, builtT, grace), fakeCert: null, // visite du chantier (sim/survey.js), certificat de complaisance
     aiRetire: null, // IA : commande du navire neuf qui le remplace (vendu à sa livraison, sim/ai.js)
     aiLate: null, // IA : tirage du raté de renouvellement (null : pas encore ; 0 : à l'heure ; sinon remplacé à partir de cette date)
+    trackGap: false, // transpondeur basculé en mer pendant ce voyage (sim/shady.js GAP)
     papers: null, // papiers réécrits (sim/shady.js) : ancien marquage caché, que les inspecteurs peuvent remonter
+    fogg: null, // œuf de Pâques du capitaine « Fogg » : le pari du tour du monde en cours (ui/eggs.js)
     fuelDeal: false, // plein automatique quand c'est une bonne affaire (mécaniciens experts au niveau 3, sim/crew.js)
   };
   // Équipement livré avec le navire (petits cargos : transpondeur « discret »), coupé à la livraison.
