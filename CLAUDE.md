@@ -92,7 +92,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   (share of net worth) in `web/js/sim/ai.js`; prospecting for shippers (`PROSPECT`: duration,
   odds per port size / reputation / loyalty / office / negotiation skill, lead share and range, pay) in
   `web/js/sim/prospect.js`; victories (`VICTORY`: alert steps, reputation level and deed count, legend record count,
-  shadow years and fleet, sole master's lead `domLead` and hold `domHoldDays`) in `web/js/sim/victory.js`, deed and record thresholds (`HONOURS`) in `web/js/sim/honours.js`,
+  shadow years and fleet, sole master's lead `domLead` and hold `domHoldDays`) in `web/js/sim/victory.js`, deed and record thresholds (`HONOURS`) in `web/js/sim/honours.js` (with the solid part of records: `solidFill`, `solidDays`, `stealShare`), legend hold `legendHoldDays` in `victory.js`,
   ordinary reputation cap `REP_BASE_CAP`, clean-conduct virtue gain `STANDING`, virtue sources `VIRTUE_SOURCES` and trust vs rivals `TRUST` (base, weight of the reliability gap, step, slip size and cap, memory, small-record prior, target overshoot above the cap) in `core.js`, takeovers (`TAKEOVER`: size 2.5× the target's net worth, premium 15 % + 0.2 point per point of trust,
   level 5, one a year, warning at 80 % of the size, 30-day offer, six-month reprieve odds, AI chance and margin) in `web/js/sim/takeover.js`, rivalry moves (`ATTACKS`:
   cost, certain reputation loss, scandal odds, effects, parry prices; `AI_ATTACK_CHANCE`) in `web/js/sim/plots.js`,
@@ -142,8 +142,10 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   the rivals left together, keep that lead 24 months with everyone warned when the clock starts; it restarts if the lead
   is lost; every rival ruined or bought still wins at once; blacklisted rivals not counted), the most respected (reputation 100: ordinary gains stop at 95,
   each of the first five of eight deeds raises the cap by one; level 4; then held six months without falling below 95,
-  so rivals warned at 75–90 % have a window to strike), legendary (hold 5 of 8 exclusive records;
-  numbered records can be broken, "complete" ones stay with the first; owner's pick 2026-11-29: records you go after,
+  so rivals warned at 75–90 % have a window to strike), legendary (hold 5 of 8 exclusive records for 6 months;
+  numbered records can be broken; owner's pick 2026-12-06: records are never blocked, but one held "on paper" (half-empty
+  or losing voyages, ships kept under 3 months) is taken back by a rival who does better for real, from half the bar,
+  "complete" ones included; owner's pick 2026-11-29: records you go after,
   not ones that grow with fleet size: city tenders won, best single-voyage profit, laden ice-port voyages replaced the
   30-day tonnage, total tonnage and crew experience records), shadow fleet (years on the international
   blacklist with a fleet and a dark job in every embargoed country). Everyone sees everyone's progress (one medal

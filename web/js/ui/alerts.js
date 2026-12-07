@@ -243,6 +243,13 @@ export function computeAlerts(state, ctx, companyId) {
     if (o.id === companyId) add('info', '🚩', `Vous pesez plus lourd que tous vos concurrents réunis : victoire « Seul maître à bord » le ${day} si vous gardez cette avance.`, { panel: 'victory', id: 'domination', tab: 'course' }, ['Numéro un', `victoire le ${day}`]);
     else add('watch', '🚩', `${o.name} pèse plus lourd que tous ses concurrents réunis : victoire « Seul maître à bord » pour lui le ${day} s'il garde cette avance. Pour l'arrêter : que ses concurrents réunis repassent devant lui.`, { panel: 'victory', id: 'domination', tab: 'course' }, [o.name, `seul maître à bord le ${day}`]);
   }
+  // « Compagnie légendaire » : cinq records tenus, le compte à rebours court (règle n° 1).
+  if (victoryOn(state, 'legend')) for (const o of state.companies) {
+    if (o.bankrupt || !o.legendHold) continue;
+    const day = date(o.legendHold.since + VICTORY.legendHoldDays * 24, true);
+    if (o.id === companyId) add('info', '🏆', `Vous détenez ${VICTORY.legendRecords} records : victoire « Compagnie légendaire » le ${day} si vous les gardez.`, { panel: 'victory', id: 'legend', tab: 'records' }, [`${VICTORY.legendRecords} records`, `victoire le ${day}`]);
+    else add('watch', '🏆', `${o.name} détient ${VICTORY.legendRecords} records : victoire « Compagnie légendaire » pour lui le ${day} s'il les garde. Pour l'arrêter : lui prendre un record (tenu sur le papier, il se reprend pour de vrai).`, { panel: 'victory', id: 'legend', tab: 'records' }, [o.name, `légendaire le ${day}`]);
+  }
   // Navires qui attendent vos ordres (un navire sous ordres permanents repart seul, sauf s'il vous appelle).
   const idle = ships.filter(waitsForOrders);
   if (idle.length === 1 && idle[0].orders?.calling) add('info', '📣', `Le ${idle[0].name} vous appelle : ${idle[0].orders.calling}.`, { ship: idle[0].id }, [idle[0].name, 'vous appelle']);

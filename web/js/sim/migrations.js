@@ -78,9 +78,10 @@ function fillDefaults(state) {
     c.futureDone ??= []; // contrats d'avenir livrés à l'heure (bonus de confiance, sim/tech.js)
     c.lastBuyout ??= null; c.sizeWarned ??= []; c.riskWarned ??= {}; c.hostileSeen ??= false; // rachats : un par an, concurrents déjà signalés à l'approche de la taille requise, dernier avis « peut vous racheter » par concurrent, scène de l'offre déjà vue (sim/takeover.js)
     c.domHold ??= null; c.domTold ??= null; // « Seul maître à bord » : compte à rebours du numéro un ({ since, told }), dernière annonce de son départ
+    c.legendHold ??= null; c.legendTold ??= null; // « Compagnie légendaire » : compte à rebours des cinq records ({ since, told }), dernière annonce
     c.secretInfamy ??= 0; // dossier secret des affaires noires (sim/shadow.js) ; l'infamie déjà là reste publique
     c.bankNotice ??= 0; // préavis de la banque avant une saisie (game.checkBank) : date limite, 0 sans préavis
-    if (c.hon) { c.hon.cities ??= 0; c.hon.bestTrip ??= 0; c.hon.iceTrips ??= 0; c.hon.attacks ??= []; delete c.hon.lastAttack; } // records « L'ami des villes », « Le coup de l'année », « Le brise-glace »
+    if (c.hon) { c.hon.cities ??= 0; c.hon.bestTrip ??= 0; c.hon.iceTrips ??= 0; c.hon.attacks ??= []; delete c.hon.lastAttack; c.hon.solid ??= { ice: 0, goods: {}, ports: {} }; c.hon.best.solidFleet ??= 0; } // records « L'ami des villes », « Le coup de l'année », « Le brise-glace » ; part solide des records
     if (c.ai && !c.ai.leaning) c.ai.leaning = AI_LEANINGS[c.id % AI_LEANINGS.length];
     if (c.ai && c.ai.style === undefined) c.ai.style = defaultStyle(c, state.companies.map((o) => o.ai?.style).filter(Boolean)); // style de jeu (data/aistyles.js), sans tirage
   });

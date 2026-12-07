@@ -36,7 +36,7 @@ import { speedMod, autoFuel, selfRepairDaily, genNow, stepOf, sealedTransponder,
 import { WARRANTY_DAYS, ELECTRIC, TECH_TRUST, TECH_START } from '../data/tech.js';
 import { iceDaily, isSeasonal, iceOpen, escortFee, forecastText } from './ice.js';
 import { darkOnArrival, darkDaily, maybeDarkOffer, darkPort, charityDelivered, aidVirtue } from './dark.js';
-import { honoursDaily, onDelivered, onStain, onEliminated, onAid, onVoyageProfit, onIceTrip } from './honours.js';
+import { honoursDaily, onDelivered, onStain, onEliminated, onAid, onVoyageProfit, onIceTrip, onTripPaid } from './honours.js';
 import { levelsDaily, victoryDaily } from './victory.js';
 import { takeoverDaily, aiTakeover } from './takeover.js';
 import { shadowDaily } from './shadow.js';
@@ -109,7 +109,7 @@ export function newGame(opts, ctx) {
       id: i, name: c.name, captain: c.captain || '', color: c.color || COMPANY_COLORS[i], logo: c.logo || COMPANY_LOGOS[i], human: !!c.human,
       homePort: c.homePort, flag, cash: diff.cash, debt: 0,
       reputation: Math.round(FLAGS[flag].rating * 0.5 + 25), confidence: Math.round(FLAGS[flag].rating * 0.5 + 25), virtue: Math.round(FLAGS[flag].rating * 0.5 + 25),
-      portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, bankNotice: 0, brokerAlerts: [], futureDone: [], hullBans: {}, lastBuyout: null, sizeWarned: [], riskWarned: {}, domHold: null, domTold: null, hostileSeen: false,
+      portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, bankNotice: 0, brokerAlerts: [], futureDone: [], hullBans: {}, lastBuyout: null, sizeWarned: [], riskWarned: {}, domHold: null, domTold: null, legendHold: null, legendTold: null, hostileSeen: false,
       rel: { d: 0, s: 0 }, secretInfamy: 0, trustQ: { start: Math.round(FLAGS[flag].rating * 0.5 + 25), vStart: Math.round(FLAGS[flag].rating * 0.5 + 25), onTime: 0, late: 0, byClient: {}, vBy: {} },
       month: emptyBook(), lastMonth: emptyBook(), total: emptyBook(), history: [],
       // Certaines compagnies de l'ordinateur sont « audacieuses » : elles prennent des colis discrets (selon leur style).
@@ -642,6 +642,7 @@ function deliverContract(state, ship, rng, notes) {
   if (tr && tr.rev == null) {
     tr.rev = Math.round(pay);
     if (!c.charity && !isEmbargoed(c.from) && !isEmbargoed(c.to)) onVoyageProfit(company, tr.rev - (tr.cost || 0));
+    onTripPaid(company, tr); // part solide des records
   }
   if (penalty > 0) st.late++; else st.onTime++;
   company.delivered++;

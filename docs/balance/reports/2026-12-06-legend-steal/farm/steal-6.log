@@ -1,0 +1,31 @@
+Y1.00 0/batisseur:12M 3sh L1 | 1/batisseur:17M 5sh L2 | 2/conquerant:16M 3sh L2 | 3/vertueux:14M 3sh L1 | me: goods 8 ports 32 ice 0 best 4 held 
+Y2.00 0/batisseur:22M 6sh L2 | 1/batisseur:69M 12sh L3 | 2/conquerant:41M 6sh L3 | 3/vertueux:26M 5sh L2 | me: goods 8 ports 43 ice 2 best 6 held 
+Y2.97 burst starts: cash 15M nw 60M fleet 10
+Y3.00 0/batisseur:59M 13sh L3 | 1/batisseur:209M 22sh L4 | 2/conquerant:98M 10sh L4 | 3/vertueux:59M 6sh L3 | me: goods 11 ports 60 ice 4 best 13 held 
+Y3.37 records villes:1(20/s20)
+Y3.38 burst done in 151 d: paid 52M, got back 40M
+Y3.69 records villes:1(24/s24) ports:0(66/s48)
+Y3.69 records villes:1(24/s24) ports:1(63/s61)
+Y4.00 0/batisseur:58M 12sh L3 | 1/batisseur:440M 25sh L5 | 2/conquerant:138M 16sh L4 | 3/vertueux:97M 7sh L3 | me: goods 13 ports 66 ice 11 best 15 held 
+Y4.99 records villes:1(33/s33) ports:1(63/s61) armada:1(26/s25)
+Y5.00 0/batisseur:92M 18sh L3 | 1/batisseur:829M 26sh L5 | 2/conquerant:228M 20sh L4 | 3/vertueux:183M 11sh L4 | me: goods 14 ports 66 ice 14 best 18 held 
+Y6.00 0/batisseur:198M 24sh L4 | 1/batisseur:1253M 24sh L5 | 2/conquerant:361M 22sh L5 | 3/vertueux:367M 18sh L5 | me: goods 14 ports 66 ice 23 best 24 held 
+Y6.30 records villes:1(45/s45) ports:1(63/s61) armada:0(28/s25)
+Y7.00 0/batisseur:311M 28sh L5 | 1/batisseur:1508M 23sh L5 | 2/conquerant:522M 21sh L5 | 3/vertueux:528M 18sh L5 | me: goods 15 ports 66 ice 28 best 29 held armada
+Y7.20 records villes:1(48/s48) ports:1(63/s62) armada:0(29/s28) ponctuel:2(320/s320)
+Y7.61 records villes:1(48/s48) ports:1(63/s62) armada:0(29/s28) ponctuel:2(437/s437) glace:0(30/s25)
+Y7.61 records villes:1(48/s48) ports:1(63/s62) armada:0(29/s28) ponctuel:2(437/s437) glace:0(31/s25) coup:2(24M/s24M)
+Y8.00 0/batisseur:464M 30sh L5 | 1/batisseur:1803M 24sh L5 | 2/conquerant:683M 22sh L5 | 3/vertueux:712M 17sh L5 | me: goods 16 ports 66 ice 38 best 31 held armada,glace
+Y9.00 0/batisseur:651M 30sh L5 | 1/batisseur:2234M 25sh L5 | 2/conquerant:856M 22sh L5 | 3/vertueux:924M 17sh L5 | me: goods 16 ports 66 ice 52 best 31 held armada,glace
+Y9.85 records villes:1(57/s57) ports:1(63/s64) armada:0(31/s30) ponctuel:1(504/s504) glace:0(55/s47) coup:2(24M/s24M)
+Y10.00 0/batisseur:1043M 30sh L5 | 1/batisseur:2793M 24sh L5 | 2/conquerant:1125M 22sh L5 | 3/vertueux:1252M 17sh L5 | me: goods 17 ports 66 ice 56 best 31 held armada,glace
+Y10.00 errors {"buy:Il manque 8,94 M$, même avec le crédit.":1,"buy:Il manque 10,84 M$, même avec le crédit.":1,"buy:Il manque 2,65 M$, même avec le crédit.":1,"buy:Il manque 16 M$, même avec le crédit.":1,"buy:Il manque 2,56 M$, même avec le crédit.":1,"buy:Il manque 15,65 M$, même avec le crédit.":1,"buy:Il manque 2,21 M$, même avec le crédit.":1,"buy:Il manque 16,29 M$, même avec le crédit.":1,"buy:Il manque 2,85 M$, même avec le crédit.":1,"buy:Il manque 16,21 M$, même avec le crédit.":1,"buy:Il manque 2,77 M$, même avec le crédit.":1}
+armada   0:31/s30  1:26/s25  2:23/s22  3:19/s18
+villes   0:18  1:57  2:16  3:11
+coup     0:19M  1:16M  2:24M  3:10M
+ponctuel 0:221  1:560  2:503  3:443
+glace    0:56/s48  1:44/s40  2:36/s33  3:32/s26
+produits 0:14/s13  1:14/s14  2:11/s11  3:9/s9
+ports    0:66/s57  1:65/s64  2:63/s55  3:60/s55
+familles 0:6/s6  1:6/s6  2:4/s4  3:3/s3
+Y10.00 END over: none | 0/batisseur:1043M 30sh L5 | 1/batisseur:2793M 24sh L5 | 2/conquerant:1125M 22sh L5 | 3/vertueux:1252M 17sh L5 | me goods 17 missing gpl,gnl,vehicules ports 66 ice 56 best 31 infamy 0 249s

@@ -154,3 +154,13 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   four games in both.
   Owner's pick (2026-12-04): the lowered records are withdrawn before any release; `HONOURS` keeps main's values, so
   the measured build is the one that ships.
+- Paper records stolen by an honest move (2026-12-06, owner's go for one test; `reports/2026-12-06-legend-steal/`,
+  build b99f754: each record keeps a solid part (voyages at least half full and paid, ships kept 90 days); paper takes
+  a record, a rival with a larger solid part, from half the bar, takes it back; legend = five records held 180 days).
+  Victories (16 AI games): 14 of 16 won in both, median 10.1 years, same winners; only seed 14 moves (legend 8.2 →
+  8.7 years, the hold). Today's game: domination 5, shadow 4, reputation 4, legend 1. The hunter's legend farm
+  (`farm/`, exploit hunt script, Rotterdam, 10 years): seed 2 wins legend at 4.3 years on main and 7.6 with the rule
+  (Armada, goods and ports taken back within weeks; won once its real fleet caught up: 58 real ports, 30 real ships,
+  13 real goods); seed 6 wins at 8.5 on main and not by year 10 with the rule (ports taken back at once, 61 real ports
+  against 48); seeds 1, 3, 4, 5, 7: the farm bot goes bankrupt in both versions (seed 7: ice and ports taken back
+  before). Computer rivals' solid parts sit close to their full counts (ports 53–54 of 58–61, ice voyages 24 of 31).

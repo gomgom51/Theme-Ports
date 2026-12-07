@@ -42,7 +42,7 @@ Each of the first five raises both reputation caps by 1 (95 → 100) and both sc
 | merspropres | Mers propres | 4 years without carrying polluting cargo, ≥ 100 deliveries |
 | pirates | Corsaire | 12 pirate attacks repelled |
 
-## Records (trophies, one holder; numbered ones can be beaten, "complete" ones stay with the first)
+## Records (trophies, one holder; numbered ones can be beaten, a record held on paper is taken back for real)
 
 | id | Name | Threshold |
 |---|---|---|
@@ -54,6 +54,25 @@ Each of the first five raises both reputation caps by 1 (95 → 100) and both sc
 | produits (complete) | Tout ce qui flotte | 15 of 17 goods carried |
 | ports (complete) | Toutes les escales | all 66 ports served |
 | familles (complete) | La flotte complète | 7 of 10 ship families at once |
+
+**Paper and solid** (owner's idea and pick, 2026-12-06, measured in `docs/balance/reports/2026-12-06-legend-steal/`):
+records are never blocked, but cheap ones are fragile. Five records keep a solid part beside their full count
+(`solid` on `RECORDS`): L'Armada counts the best fleet of ships kept `HONOURS.solidDays` (90) days
+(`best.solidFleet`, from `ship.boughtT`); La flotte complète the families among those ships; Le brise-glace, Tout ce
+qui flotte and Toutes les escales count only solid voyages (`onTripPaid`, called where a trip's revenue is written:
+contract delivery, trade sale at destination): laden (contract, trade or aid), hold filled to `solidFill` (50 %) or
+more (`trip.fill`, set at departure from `shipDwt`) and paid (revenue above the trip's costs); a solid voyage marks its
+good and both its ports (solid ports never exceed `portsServed`). L'ami des villes, Le coup de l'année and Réglé comme
+une horloge are solid by nature.
+- A free record goes to the first company over the bar with its full count, paper included.
+- A rival takes a record by an honest move as soon as its solid part beats the holder's and reaches `stealShare` (half)
+  of the bar, "complete" records included (`checkRecords`). A numbered record is also beaten as before (higher full
+  count over the bar), but paper never beats a larger solid part. The holder wins it back only by doing better for real.
+- A record is "on paper" when its solid part is below its value (capped at the bar) (`onPaper`); the Records tab and
+  the guide say « sur le papier (N pour de vrai) » or « solide », and show a rival the solid count that takes it back
+  (`recordProgress`). Saves keep the holder's solid part on the record (`solid`); old saves start every solid count at
+  zero.
+News and notes say when a paper record is taken back (« reprend pour de vrai »).
 
 Lower bars were tried and withdrawn (owner's pick 2026-12-04). On 2026-12-01, after the victory trace in
 `docs/balance/reports/2026-12-01-victory-trace/` (legend stalled on its three hard records: best voyage 10–19 M$ against
@@ -95,7 +114,7 @@ checked daily in `honoursDaily` (which also applies clean-conduct virtue).
 |---|---|---|
 | domination | Seul maître à bord | three steps (owner's pick 2026-12-04, kept as built after one measured run): 1 buy or ruin one rival (`hon.eliminated`); 2 be worth more than all the counted rivals left, together (`domLead` 1, `dominationLead`); 3 keep that lead 24 months (`domHoldDays` 730, `domHold`). Every counted rival ruined or bought wins at once; a blacklisted rival still standing is not counted (`dominationRivals`) |
 | reputation | La plus respectée | reputation 100 with ≥ 5 deeds and level 4, then held 180 days without falling below 95 (`repHold`) |
-| legend | Compagnie légendaire | hold 5 of the 8 records at once |
+| legend | Compagnie légendaire | hold 5 of the 8 records at once, then keep them 180 days (`legendHoldDays`, clock `legendHold`, restarts the day one is lost) |
 | shadow | La flotte fantôme | 7 years on the blacklist, ≥ 16 ships, a dark job completed from each embargoed country (IR, VE, RU, KP) |
 
 - Progress (`victoryProgress`) = mean of parts. Domination has three parts while a counted rival stands:
@@ -112,6 +131,12 @@ checked daily in `honoursDaily` (which also applies clean-conduct virtue).
   it 24 months; the others: how to stop it, the rivals together must overtake it again); a restart within 90 days
   (`domRetell`, `domTold`) is not announced twice; when an announced clock is lost, everyone is told. The important
   notifications keep a line with the victory date while a clock runs (`ui/alerts.js`).
+- The legend clock (`victoryDaily`, owner's pick 2026-12-06): it starts the day a company holds five records
+  (`legendHold = { since, told }`) and restarts from zero the day it holds fewer; rule 1 as for domination: a news item
+  and a note to every human when it starts (the others: take one of its records, a paper one is taken back for real),
+  told again on loss, a restart within `domRetell` days not announced twice (`legendTold`); the important notifications
+  keep a line with the victory date while it runs (`ui/alerts.js`). Progress = records held / 5 and days held / 180
+  (two parts), so the 75 % and 90 % alerts fire after about 3 and 5 months of holding.
 - A blacklisted company counts every rival. If the last clean rival goes on the blacklist, the leader wins at once
   (said before the line is crossed, `crownedByBlacklist`); a rival that leaves the race also lowers what the leader
   must outweigh.
