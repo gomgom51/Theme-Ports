@@ -76,9 +76,13 @@ honest company reached the cap of 95 within about eighteen months. Now shippers 
   also had 20 average deliveries. Without it one late delivery cut a two-ship company's target by 15 points
   (rule 3: small fleets must stay viable). A new company starts at the market's level.
 - **Market reliability**: all active companies, weighted by their deliveries.
-- **Bonuses** (`trustTargetBonuses` in `sim/trust.js` = `techTrustBonuses(state, company)` from `sim/tech.js`,
-  `[{ src, value }]`): recent fleet up to +10 and "future" contracts up to +8 (doc 07, `TECH_TRUST`). Each line is added to the target and shown as its own line wherever
-  the target is shown (Guide, quarterly report).
+- **Bonuses** (`trustTargetBonuses` in `sim/trust.js`, `[{ src, value }]`): recent fleet up to +10 and "future"
+  contracts up to +8 (`techTrustBonuses` from `sim/tech.js`, doc 07, `TECH_TRUST`), and deeds: `TRUST.deed` 3 points
+  for each of the first five deeds (`deedBonus` in `core.js`, line « hauts faits », up to +15; owner's pick 2026-12-07).
+  Each line is added to the target and shown as its own line wherever the target is shown (Guide, quarterly report).
+  Why deeds: in the fastest-route test an all-in honest company never won reputation (0 of 28 games): trust stalled
+  around 90 because the only bonuses came from new ships. With the deed bonus it wins 7 of 28 at 8.6–11.8 years, and
+  the player has one thing to learn: deeds raise your trust (`docs/balance/reports/2026-12-07-victory-balance`).
 - Tenders served and first calls still add trust directly: they push trust above the target for a while, then
   on-time deliveries bring it back down.
 - Measured (16 AI-only games, 5 years, same seeds as main): median trust about 77 from year 2 (main: 94), from 73

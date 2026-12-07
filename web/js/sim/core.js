@@ -174,7 +174,7 @@ export const VIRTUE_SOURCES = { useful: 0.8, opportunity: 2, tenderTrust: 1.5, t
 // Part du bonus pour une livraison répétée : n = livraisons déjà faites (0 → 100 %, 1 → 40 %, 2 → 16 %…).
 export const repeatShare = (n) => VIRTUE_SOURCES.repeat ** (n || 0);
 export const oilVirtueLoss = (company) => VIRTUE_SOURCES.oil * (VIRTUE_SOURCES.oilFloor + standing(company).virtue / 100);
-const deedBonus = (company) => Math.min(5, Object.keys(company.hon?.deeds || {}).length);
+export const deedBonus = (company) => Math.min(5, Object.keys(company.hon?.deeds || {}).length);
 // L'infamie (affaires noires) abaisse pour toujours les deux plafonds : c'est le prix des affaires noires.
 export const trustCap = (company) => Math.min(100 - Math.min(80, company.infamy || 0), REP_BASE_CAP + deedBonus(company));
 export const virtueCap = (company) => Math.min(100 - Math.min(80, company.infamy || 0), REP_BASE_CAP + deedBonus(company));
@@ -232,7 +232,7 @@ export function changeTrust(company, delta, src) {
 // La cible peut dépasser le plafond de overshoot points (choix du propriétaire, 2026-11-28) : la confiance s'arrête au
 // plafond, mais elle l'atteint vraiment. Bornée au plafond, elle n'en approchait qu'à l'infini (2,5 % de l'écart par
 // livraison, et les faux pas ordinaires la tenaient environ 4 points en dessous) : 100 restait hors d'atteinte.
-export const TRUST = { base: 82, rivals: 300, step: 0.025, slip: 2.5, maxSlip: 3, memory: 0.9, prior: 20, floor: 20, overshoot: 5 };
+export const TRUST = { base: 82, rivals: 300, step: 0.025, slip: 2.5, maxSlip: 3, memory: 0.9, prior: 20, floor: 20, overshoot: 5, deed: 3 };
 // Pertes qui ne disent rien de votre service : le retour vers la cible, un rachat, un changement de pavillon.
 const NOT_SLIPS = new Set([ON_TIME, BACK_TO_TARGET, 'rachat', 'changement de pavillon']);
 // Gains dégressifs : de moins en moins près du haut.

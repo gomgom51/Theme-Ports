@@ -1,7 +1,7 @@
 // Confiance face aux concurrents (règle dans core.js, TRUST) : la cible, la fiabilité face au marché et le rapport
 // de confiance du trimestre. Module à part : core.js ne doit pas importer d'autres modules de sim/ (docs/code-health.md),
 // et les bonus de cible (flotte récente, contrats d'avenir : sim/tech.js, refonte des navires neufs) se branchent ici.
-import { TRUST, ON_TIME, BACK_TO_TARGET, changeTrust, standing, trustCap } from './core.js';
+import { TRUST, ON_TIME, BACK_TO_TARGET, changeTrust, standing, trustCap, deedBonus } from './core.js';
 import { techTrustBonuses } from './tech.js';
 
 const reliability = (company) => (company.rel?.d >= 1 ? Math.max(0, 1 - company.rel.s / company.rel.d) : null);
@@ -19,9 +19,15 @@ function rivalsGap(state, company, m = marketReliability(state)) {
   const r = reliability(company);
   return r != null && m != null ? TRUST.rivals * (r - m) * company.rel.d / (company.rel.d + TRUST.prior) : null;
 }
-// Bonus des navires neufs (sim/tech.js : flotte récente, contrats d'avenir) : chaque ligne { src, value } relève la
-// cible et s'affiche telle quelle dans le Guide et le rapport trimestriel.
-const trustTargetBonuses = (state, company) => techTrustBonuses(state, company);
+// Bonus de cible : chaque ligne { src, value } relève la cible et s'affiche telle quelle dans le Guide et le rapport
+// trimestriel. Navires neufs (sim/tech.js : flotte récente, contrats d'avenir), puis les hauts faits : chacun des cinq
+// premiers relève le plafond d'un point (core.js) et la cible de TRUST.deed, sinon la confiance n'atteint jamais ces
+// points-là (parties ciblées du 2026-12-07 : vertu 100, confiance arrêtée vers 84 à 90, aucune victoire de réputation).
+function trustTargetBonuses(state, company) {
+  const out = techTrustBonuses(state, company), deeds = deedBonus(company);
+  if (deeds) out.push({ src: 'hauts faits', value: TRUST.deed * deeds });
+  return out;
+}
 // La cible et ses parts, pour la simulation et pour l'écran (mêmes chiffres).
 export function trustTarget(state, company) {
   const gap = rivalsGap(state, company), rivals = gap ?? 0;
