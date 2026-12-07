@@ -156,6 +156,10 @@ checked daily in `honoursDaily` (which also applies clean-conduct virtue).
 
 ## Advisors (owner's design 2026-12-07, `sim/advisors.js`, `ui/advisors.js`)
 
+Victory colours (owner's pick 2026-12-07, rail medals `.vic-btn`, medal drawings `vic_*` in `tools/icons/icons.mjs`, advisor
+`PATH_COLOR`): domination red, reputation white (ink edge and dark text, white vanishes on the paper; the ★ score stays
+gold), legend blue, shadow purple; « le plus riche » (no victory, the time limit) green.
+
 One guide per way to win, so a new player has a goal instead of just buying ships. **No gameplay bonus**: an
 advisor announces milestones toward its path and gives at most one tip a month from the company's own numbers.
 Each human company has its own; computer rivals have none. No random draw (seeds unchanged).

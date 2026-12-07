@@ -53,7 +53,8 @@ function medalRank(n, col) {
 }
 
 export const EM = {
-  // Médaillons de victoire : disque émaillé (rouge, blanc, violet, noir), liseré perlé, reflet et éclats (la médaille brille).
+  // Médaillons de victoire : disque émaillé, liseré perlé, reflet et éclats (la médaille brille). Couleurs des victoires
+  // (choix du propriétaire, 2026-12-07) : domination rouge, réputation blanche, légende bleue, flotte fantôme violette.
   vic_domination: () => medal('#8f2a24', '#b8392f') + `<g transform="translate(32 32) scale(1.06) translate(-32 -32.5)">` +
     shape(circ(32, 44, 10.5), C.sea, { shade: 'M32 30H50V60H32Z', light: 'M24 40Q26 35 31 34.5Q27 38 26.5 43Z' }) +
     `<path d="M25 41.5Q29 39 32 41T38 43M27 48Q31 46.5 35 48.5" fill="none" stroke="${C.green[1]}" stroke-width="3" stroke-linecap="round"/>` +
@@ -66,12 +67,12 @@ export const EM = {
     shape('M32 13L36.6 23.4L47.9 24.5L39.4 32L41.9 43.1L32 37.3L22.1 43.1L24.6 32L16.1 24.5L27.4 23.4Z', C.brass,
       { shade: 'M32 28L47.9 24.5L41.9 43.1L32 37.3Z', light: 'M32 16L29 24L21 25L27 26L32 18Z' }) + `</g>` +
     sparkle(11, 12, 3.3) + sparkle(43.5, 51, 1.9, C.brass[1]),
-  vic_legend: () => medal('#4b2c78', '#6a43a0') + `<g transform="translate(32 32) scale(1.14) translate(-32 -32)">` +
+  vic_legend: () => medal('#1a3f80', '#2a62bf') + `<g transform="translate(32 32) scale(1.14) translate(-32 -32)">` +
     shape('M20 16H44V24Q44 36 32 38Q20 36 20 24Z', C.brass, { shade: 'M33 14H46V40H33Z', light: 'M22.5 18H25V28Q24 24 22.5 22Z' }) +
     `<path d="M20 19Q13 19 13 25Q13 30 21 31M44 19Q51 19 51 25Q51 30 43 31" fill="none" stroke="${K}" stroke-width="5"/><path d="M20 19Q13 19 13 25Q13 30 21 31M44 19Q51 19 51 25Q51 30 43 31" fill="none" stroke="${C.brass[1]}" stroke-width="2"/>` +
     shape(rect(29, 37, 6, 6), C.brass, { shade: rect(32, 30, 4, 20) }) + shape(rect(23, 43, 18, 6, 1.5), C.wood, { shade: rect(32, 40, 12, 12) }) +
     sparkle(13, 13, 3.2) + sparkle(50, 38, 2.4) + `</g>`,
-  vic_shadow: () => medal('#26272d', '#3d3e47', SILVER) + `<g transform="translate(32 32) scale(1.14) translate(-32 -32)">` +
+  vic_shadow: () => medal('#3c2363', '#5a3a8a', SILVER) + `<g transform="translate(32 32) scale(1.14) translate(-32 -32)">` +
     `<g transform="rotate(9 32 46) translate(0 1.5)">` +
     shape('M29.6 25H34.4V44L32 48L29.6 44Z', C.steel, { shade: 'M32 23H36V50H32Z', light: rect(30.4, 26, 1.2, 15) }) +
     shape(rect(24, 21, 16, 4.6, 2.3), C.brass, { shade: rect(32, 23.3, 10, 4) }) +

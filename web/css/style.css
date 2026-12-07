@@ -246,9 +246,11 @@ b.nm, .panel-sub.nm { font-weight: 700; }
   background: conic-gradient(var(--c) calc(var(--p) * 1%), rgba(28, 42, 51, 0.16) 0);
 }
 .rail .vic-btn[data-victory="domination"] { --c: #b8392f; --glow: rgba(184, 57, 47, 0.45); } /* 🚩 rouge (pavillon bleu) */
-.rail .vic-btn[data-victory="reputation"] { --c: var(--star); --glow: rgba(201, 146, 31, 0.5); } /* 🌟 l'or de l'étoile */
-.rail .vic-btn[data-victory="legend"] { --c: #7a4bb0; --glow: rgba(122, 75, 176, 0.45); }      /* 🏆 violet */
-.rail .vic-btn[data-victory="shadow"] { --c: #3a3a40; --glow: rgba(58, 58, 64, 0.45); }      /* 🗡 anthracite */
+/* Couleurs des victoires (choix du propriétaire, 2026-12-07) : réputation blanche (liseré encre, sinon le blanc
+   disparaît sur le papier ; le ★ du score reste or), légende bleue, flotte fantôme violette. */
+.rail .vic-btn[data-victory="reputation"] { --c: #ffffff; --glow: rgba(110, 100, 80, 0.4); outline: 1.5px solid #b9ae96; outline-offset: -1.5px; } /* 🌟 blanc */
+.rail .vic-btn[data-victory="legend"] { --c: #2459b3; --glow: rgba(36, 89, 179, 0.45); }      /* 🏆 bleu */
+.rail .vic-btn[data-victory="shadow"] { --c: #5b3a8c; --glow: rgba(91, 58, 140, 0.45); }      /* 🗡 violet */
 .rail .vic-btn:hover { transform: scale(1.06); }
 /* À 75 % : un halo doux de sa couleur ; à 90 % : plus fort, et il respire. */
 .rail .vic-btn.warm { box-shadow: 0 0 0 2px var(--glow), 0 0 10px var(--glow); }
@@ -1840,17 +1842,18 @@ span.juke-btn { cursor: default; border-style: dashed; }
   position: fixed; z-index: 11; bottom: calc(46px + var(--safe-b)); display: flex; align-items: stretch; width: 760px;
   background: var(--paper); border: 1px solid var(--line); border-top: 4px solid var(--adv, var(--navy)); border-radius: 12px;
   box-shadow: 0 14px 30px rgba(28, 42, 51, 0.22); padding: 14px; cursor: var(--cursor-click);
+  border-top-color: var(--adv-line, var(--navy));
 }
 .adv-box[hidden] { display: none; }
 .adv-talk { flex: 1; min-width: 0; padding: 6px 6px 6px 20px; display: flex; flex-direction: column; position: relative; }
 .adv-name { font-family: var(--stencil); font-weight: 700; font-size: 24px; line-height: 1.1; color: var(--navy); letter-spacing: 0.02em; }
 .adv-nick { font-size: 15px; font-weight: 600; font-style: italic; color: var(--ink-2); margin-top: 2px; }
-.adv-goal-pill { align-self: flex-start; display: inline-flex; gap: 6px; align-items: center; margin: 6px 28px 8px 0; padding: 3px 12px 3px 8px; border-radius: 999px; background: var(--adv, var(--navy)); color: #fff; font-size: 14px; font-weight: 600; }
+.adv-goal-pill { align-self: flex-start; display: inline-flex; gap: 6px; align-items: center; margin: 6px 28px 8px 0; padding: 3px 12px 3px 8px; border-radius: 999px; background: var(--adv, var(--navy)); color: var(--adv-ink, #fff); box-shadow: 0 0 0 1px var(--adv-line, transparent); font-size: 14px; font-weight: 600; }
 .adv-goal-pill b { font-weight: 800; }
 .adv-line-title { font-size: 12.5px; font-weight: 700; color: #6e7a82; text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 6px; }
 .adv-line-title:empty { display: none; }
 .adv-text { font-size: 18px; line-height: 1.5; font-weight: 500; color: var(--ink); margin: 0; min-height: 4.5em; }
-.adv-next { position: absolute; right: 8px; bottom: 2px; font-size: 16px; font-weight: 700; color: var(--adv, var(--navy)); animation: adv-blink 1s steps(2) infinite; }
+.adv-next { position: absolute; right: 8px; bottom: 2px; font-size: 16px; font-weight: 700; color: var(--adv-text, var(--navy)); animation: adv-blink 1s steps(2) infinite; }
 .adv-close { position: absolute; top: 6px; right: 6px; }
 .adv-box.compact { padding: 10px; }
 .adv-box.compact .adv-talk { padding: 4px 4px 4px 14px; }
@@ -1868,8 +1871,8 @@ span.juke-btn { cursor: default; border-style: dashed; }
   display: flex; flex-direction: column; align-items: center; text-align: center; gap: 3px; padding: 0 0 12px; overflow: hidden;
   background: var(--paper-2); border: 1px solid var(--line); border-radius: 10px;
 }
-.adv-card.current { border: 3px solid var(--adv); background: var(--paper); }
-.adv-card-goal { align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 8px 12px; min-height: 178px; box-sizing: border-box; background: var(--adv); color: #fff; }
+.adv-card.current { border: 3px solid var(--adv-line); background: var(--paper); }
+.adv-card-goal { align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 8px 12px; min-height: 178px; box-sizing: border-box; background: var(--adv); color: var(--adv-ink); box-shadow: inset 0 -1px 0 var(--adv-line); }
 .adv-card-goal .adv-medal { background: rgba(255, 255, 255, 0.95); }
 .adv-card-gname { font-family: var(--stencil); font-weight: 700; font-size: 19px; line-height: 1.1; white-space: nowrap; }
 .adv-card-rule { margin: 0; font-size: 13px; line-height: 1.35; opacity: 0.95; }
@@ -1884,7 +1887,7 @@ span.juke-btn { cursor: default; border-style: dashed; }
 /* Carte du conseiller (panneau « Conseil ») */
 /* La médaille d'une victoire (carte de choix, carte du conseiller) : le disque du rail, anneau = progression. */
 .adv-medal { --s: 56px; width: var(--s); height: var(--s); flex: none; border-radius: 50%; display: inline-grid; place-items: center;
-  background: conic-gradient(var(--c) calc(var(--p) * 1%), rgba(28, 42, 51, 0.16) 0); }
+  background: conic-gradient(var(--c) calc(var(--p) * 1%), rgba(28, 42, 51, 0.16) 0); box-shadow: 0 0 0 1px rgba(28, 42, 51, 0.22); }
 .adv-medal-icon { width: calc(var(--s) - 8px); height: calc(var(--s) - 8px); border-radius: 50%; background: var(--paper); display: grid; place-items: center;
   font-size: calc(var(--s) * 0.62); line-height: 1; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25)); }
 .adv-panel { display: flex; flex-direction: column; gap: 4px; }
@@ -1892,11 +1895,11 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .adv-hero-btn { padding: 0; border: 0; background: none; flex: none; cursor: var(--cursor-click); }
 .adv-hero-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .adv-quote { margin: 0; font-family: var(--serif); font-style: italic; color: var(--ink-2); font-size: 15px; }
-.adv-objective { display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; border-radius: 12px; background: color-mix(in srgb, var(--adv) 12%, var(--paper)); border: 2px solid var(--adv); }
+.adv-objective { display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; border-radius: 12px; background: color-mix(in srgb, var(--adv) 12%, var(--paper)); border: 2px solid var(--adv-line); }
 .adv-obj-k { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-2); }
-.adv-obj-name { font-family: var(--stencil); font-weight: 700; font-size: 22px; color: var(--adv); line-height: 1.1; }
+.adv-obj-name { font-family: var(--stencil); font-weight: 700; font-size: 22px; color: var(--adv-text); line-height: 1.1; }
 .adv-obj-rule { margin: 0; font-size: 14px; line-height: 1.45; }
-.adv-goal-val { margin-left: auto; font-weight: 800; color: var(--adv); }
+.adv-goal-val { margin-left: auto; font-weight: 800; color: var(--adv-text, var(--ink)); }
 .adv-objective .adv-goal-val { font-size: 18px; }
 .adv-block .adv-goal-val { margin-left: 4px; }
 .adv-note { margin: 6px 0 0; padding: 8px 10px; background: var(--paper-2); border-radius: 8px; color: var(--ink-2); font-size: 13px; }
