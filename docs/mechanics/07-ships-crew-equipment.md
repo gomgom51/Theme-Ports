@@ -387,8 +387,10 @@ Fully trained crews feed the "École de la mer" deed.
 
 `equipMod(ship, key)` multiplies the `mods` of all installed items that are switched on. A `switchable` item
 (transponder) is switched on or off anywhere, even at sea (`toggleEquipment`, `ship.equipOff`): off, it has no
-effect at all. When a tainted ship heads for an enforcing port, or a parcel is on board, with the transponder off,
-the departure risks remind the player. Removal is free (not at sea).
+effect at all (in port on the Escale tab's equipment card; at sea on a card of the Voyage tab). Switched at sea, it
+leaves a gap in the track (`ship.trackGap`, checked at the next enforcing port:
+see "Gap in the track" in doc 11), asked for confirmation first. When a tainted ship heads for an enforcing port, or a
+parcel is on board, with the transponder off, the departure risks remind the player. Removal is free (not at sea).
 
 Refit queue (`installEquipment`, `ship.refit`): while a ship is busy with an installation, more items can be added
 ("Ajouter à la file"): paid at once, fitted one after the other (each starts when the previous ends), and the ship
