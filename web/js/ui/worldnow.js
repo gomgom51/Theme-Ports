@@ -137,7 +137,7 @@ export function initWorldNow(app) {
   root = document.getElementById('hud-news');
   if (!root) return;
   tag = h('span.hud-news-tag', { 'aria-hidden': 'true' }, '📰');
-  row = h('span.now-row');
+  row = h('button.now-row', { type: 'button' }); // un vrai bouton : le clavier (Tab, Entrée) ouvre aussi le journal
   root.replaceChildren(tag, row);
   root.title = 'En ce moment · clic : Le Perroquet bourré';
   root.addEventListener('click', () => { if (app.mode === 'game') app.open('news', null, 'une'); });

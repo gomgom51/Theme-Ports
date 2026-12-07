@@ -291,7 +291,9 @@ b.nm, .panel-sub.nm { font-weight: 700; }
 .hud-news-tag.glint { animation: news-glint 1.3s ease-out; }
 @keyframes news-glint { 0% { background: #1b9aa3; } 100% { background: var(--navy); } }
 html.no-motion .hud-news-tag.glint { animation: none; }
-.now-row { display: flex; align-items: center; gap: 7px; min-width: 0; overflow: hidden; padding: 0 7px 0 6px; }
+.now-row { display: flex; align-items: center; gap: 7px; min-width: 0; overflow: hidden; padding: 0 7px 0 6px;
+  border: 0; background: none; font: inherit; color: inherit; cursor: inherit; text-align: left; }
+.now-row:focus-visible { outline: 2px solid var(--teal); outline-offset: -2px; }
 /* Une pastille : une petite plaque de papier, bord gauche rouge quand elle touche vos navires (sinon neutre). */
 .now-chip { position: relative; flex: none; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px 0 8px;
   white-space: nowrap; background: linear-gradient(#fdfaf3, #f3ecdc); border: 1px solid var(--line-2); border-left: 4px solid var(--line-2);
@@ -631,7 +633,8 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .rs-chip.partner { border-color: var(--good); }
 .ba-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 2px 4px 2px 10px; }
 .ba-chip .tag { margin: 0 0 0 4px; }
-.ba-del { border: 0; background: none; font-size: 15px; line-height: 1; padding: 0 4px; color: var(--muted); cursor: var(--cursor-click, pointer); }
+.ba-del { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; margin: -6px 0; border: 0; border-radius: 7px; background: none; font-size: 12px; line-height: 1; padding: 0; color: var(--muted); cursor: var(--cursor-click, pointer); }
+.ba-del:hover, .ba-del:focus-visible { background: var(--paper-2); color: var(--ink); }
 .order-extra { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 8px; }
 .order-extra:empty { display: none; }
 .order-name { flex: 0 1 280px; }
@@ -984,7 +987,12 @@ html.no-motion .verdict-seal { animation: none; }
 .toast.warn { border-left-color: var(--warn); }
 .toast.money { border-left-color: var(--good); }
 .toast-text { flex: 1; }
-.toast-close { border: 0; background: transparent; color: var(--muted); font-size: 18px; padding: 0 4px; }
+.toast-close {
+  /* Une cible d'au moins 28 px (revue des boutons, 2026-12-07) ; la marge négative garde la hauteur du message. */
+  flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; margin: -4px -2px;
+  border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: 14px; line-height: 1; padding: 0;
+}
+.toast-close:hover, .toast-close:focus-visible { background: var(--paper-2); color: var(--ink); }
 @keyframes toast-in { from { transform: translateY(-8px); opacity: 0; } to { transform: none; opacity: 1; } }
 .toast .btn { font-size: 14px; }
 @media (max-width: 700px) {
@@ -1080,6 +1088,15 @@ html.no-motion .menu-pane.on { animation: none; } /* animations coupées (☰ �
 }
 .scene-canvas.smooth { image-rendering: auto; }
 .scene-text { margin-top: 10px; font-size: 15px; color: var(--ink-2); }
+/* Bas de la scène (choix du propriétaire, 2026-12-07) : les boutons du temps de la barre du haut à gauche (la scène ne
+   relance plus le jeu d'elle-même), ses propres boutons à droite. */
+.scene-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+.scene-foot .dialog-buttons { margin-top: 0; }
+.scene-speed { flex: none; }
+/* Une fenêtre suit la scène : un mince trait se remplit le temps d'un tour d'animation, puis elle s'ouvre. */
+.scene-next { height: 3px; margin-top: 6px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.scene-next i { display: block; height: 100%; width: 0; background: var(--teal); animation: scene-next linear forwards; }
+@keyframes scene-next { to { width: 100%; } }
 .scene-text p { margin: 0 0 6px; }
 .scene-text .scene-you { font-weight: 600; color: var(--ink); }
 /* Marée noire de votre navire : les chiffres en cases (ui/risk.js spillReport). Rouge = ce qui vous coûte ; la case de
@@ -1179,6 +1196,9 @@ html.no-motion .menu-pane.on { animation: none; } /* animations coupées (☰ �
 .seg button + button { border-left: 1px solid var(--line-2); }
 .seg button.active { background: var(--navy); color: #fff; }
 .seg button:disabled { opacity: 0.35; }
+/* Nouvelle partie : la barre garde la largeur de ses boutons (durée, difficulté). */
+.setup-card .field > .seg { display: inline-flex; margin: 2px 0 4px; }
+.setup-card .field > .seg button { padding: 7px 14px; font-size: 13px; }
 .big-result { font-size: 17px; font-weight: 800; margin: 12px 0; display: flex; align-items: center; gap: 8px; }
 
 .port-choice { display: grid; grid-template-columns: minmax(200px, 300px) minmax(0, 520px); gap: 16px; width: min(860px, 100%); margin: auto; height: calc(calc(100 * var(--vh)) - 32px - var(--safe-t) - var(--safe-b)); justify-content: space-between; }
@@ -1439,7 +1459,7 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 .opp-body, .opp-until, .opp-ships, .opp-from { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .opp-ships { color: var(--ink-2); }
 .opp-from { display: flex; align-items: center; gap: 4px; }
-.opp-port { border: 1px solid var(--line-2); background: var(--paper-2); border-radius: 999px; padding: 0 8px; font-size: 12px; cursor: var(--cursor-click); }
+.opp-port { border: 1px solid var(--line-2); background: var(--paper-2); border-radius: 999px; padding: 0 8px; min-height: 28px; font-size: 12px; cursor: var(--cursor-click); }
 .opp-port:hover { border-color: var(--teal); }
 .opp-commits { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12.5px; }
 .opp-early { font-size: 12.5px; }
@@ -1447,7 +1467,12 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 .opp-logo { line-height: 0; display: inline-block; }
 .opp-side { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 4px; }
 .opp-side .btn.small { padding: 3px 10px; }
-.opp-close { border: 0; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; padding: 0 2px; cursor: var(--cursor-click); }
+.opp-close {
+  /* Une cible d'au moins 28 px ; la marge négative la loge dans le coin sans grandir la carte. */
+  display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; margin: -6px -8px -4px 0;
+  border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: 13px; line-height: 1; padding: 0; cursor: var(--cursor-click);
+}
+.opp-close:hover, .opp-close:focus-visible { background: var(--paper-2); color: var(--ink); }
 .opp-more { grid-column: 1 / -1; display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.16s ease-out; }
 .opp.open .opp-more, .opp:focus-within .opp-more { grid-template-rows: 1fr; }
 .opp-more-in { min-height: 0; overflow: hidden; }

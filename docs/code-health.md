@@ -10,6 +10,16 @@ Many threads change the same files. The code review of 2026-11-28 found what tha
 These rules stop it from coming back. The mechanical ones (✓) are checked by `node tools/code-check.mjs`.
 It runs in about a second, and `npm test` and CI run it on every PR. The tool prints the file, line and rule.
 
+## Buttons (owner's picks, button review 2026-12-07)
+
+- A button that spends or earns money reads « Verbe · montant » (« Vendre · 6,14 M$ », « Payer la rançon · 2 M$ »). A chip
+  under a heading that already gives the verb (fuel, repairs, loans) keeps its short text and gets a hover text with the verb.
+- An action with consequences (sell, lay up, reactivate) is a `.btn.small`, red with `.danger` for a sale; `.chip` is for
+  quick amounts and picks.
+- One close sign, ✕, with a click area of at least 28 px (`.opp-close`, `.toast-close`, `.ba-del`, `.dialog-close`).
+- One choice among several is a `.seg` bar (☰ menu, new game); several at once are toggle `.chip`s (victory conditions).
+- Every key is written in « Comment jouer » → Commandes and in the hover text of the button it stands for.
+
 ## Where shared things live (use them, never copy them)
 
 | Need | Use | File |

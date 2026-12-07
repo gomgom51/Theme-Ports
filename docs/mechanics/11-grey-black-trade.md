@@ -80,7 +80,7 @@ home are never traced (`papers.home`), half price in the big version (`mafiaPape
   shows the same picture. With Illustrations on, it is preceded by scene `deal` (`ui/scenes.js`, owner's design
   2026-11-30, a big moment): wide night shot of the real ship, a black car brings the boss (black hat, amber band like
   the map's gang marker) and 3 goons to the gangway, cut to a close-up, the captain pictures a small parcel (bubble,
-  1 s), then a big truck rolls in from the right (the job is a whole truckload). The "Propositions discrètes" heading of the
+  1 s), then a big truck rolls in from the right (the job is a whole truckload). Both `offer` and `deal` close on their own after one play of their animation and the decision window opens (`next` in `showScene`, owner's pick 2026-12-07). The "Propositions discrètes" heading of the
   Contracts tab (`offersSection`) carries the same smuggler seal at full size (owner's pick 2026-12-02, was 🤫).
 - At **every** arrival with a parcel (`contrabandOnArrival`):
   `detectionChance = customsLevel(flag) × concealFactor(ship) × (own shadow home ? 0.3 : 1)`, with
