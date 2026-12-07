@@ -935,7 +935,7 @@ function newsMigrants(g, t) {
 // Armes : en plein jour, une ville poussiéreuse sur la colline, des colonnes de fumée noire, des éclairs au loin ; sur la
 // route, des familles s'en vont, valises sur le toit des voitures.
 function newsArms(g, t) {
-  g.drawImage(bands('sky-haze', ['#9aa4a8', '#b4b0a0', '#c8bea4', '#d8c8a4'], 64), 0, 0);
+  g.drawImage(bands('sky-haze', ['#9aa4a8', '#b4b0a0', '#c8bea4', '#d8c8a4'], 80), 0, 0);
   g.fillStyle = '#a89878'; g.beginPath(); g.moveTo(0, 74); g.lineTo(60, 52); g.lineTo(150, 50); g.lineTo(W, 66); g.lineTo(W, H); g.lineTo(0, H); g.closePath(); g.fill(); // la colline
   for (let i = 0; i < 14; i++) { const x = 48 + i * 8, hh = 6 + (hash(i, 3) % 8); R(g, x, 54 - hh + (i % 3), 7, hh, ['#c8b898', '#b8a888', '#d8c8a8'][i % 3]); R(g, x + 2, 56 - hh + (i % 3), 2, 2, '#5a5040'); } // la ville
   for (const [x, s] of [[70, 0], [118, 1], [150, 2]]) smoke(g, x, 46, t, { n: 16, color: '#1e1e20', alpha: 0.7, rise: 30, drift: 6, size: 3, seed: s, life: 4 }); // les colonnes de fumée
@@ -946,10 +946,10 @@ function newsArms(g, t) {
 }
 // Drogue : la nuit, l'entrée des urgences d'un hôpital ; les ambulances arrivent l'une après l'autre, gyrophares bleus.
 function newsDrugs(g, t) {
-  g.drawImage(bands('sky-city-night', ['#0c1020', '#121830', '#1a2240', '#222c4c'], 60), 0, 0);
+  g.drawImage(bands('sky-city-night', ['#0c1020', '#121830', '#1a2240', '#222c4c'], 90), 0, 0);
   R(g, 20, 20, 160, 70, '#c8ccc8'); for (let y = 26; y < 70; y += 10) for (let x = 28; x < 172; x += 12) R(g, x, y, 7, 5, (hash(x, y) % 3) ? '#f0e6b0' : '#5a6070'); // la façade, les fenêtres allumées
-  R(g, 84, 6, 32, 14, '#c8ccc8'); R(g, 96, 8, 8, 10, '#d83a3a'); R(g, 92, 12, 16, 3, '#d83a3a'); // la croix rouge sur le toit
-  R(g, 70, 70, 60, 20, '#8a9098'); R(g, 74, 74, 52, 16, '#f0f2e8'); R(g, 70, 70, 60, 3, '#d83a3a'); // l'auvent des urgences, les portes éclairées
+  R(g, 84, 6, 32, 14, '#c8ccc8'); R(g, 93, 7, 14, 12, '#2a6ab0'); R(g, 96, 9, 2, 8, '#f4f4f4'); R(g, 102, 9, 2, 8, '#f4f4f4'); R(g, 98, 12, 4, 2, '#f4f4f4'); // le panneau H de l'hôpital (jamais la croix rouge, emblème protégé)
+  R(g, 70, 70, 60, 20, '#8a9098'); R(g, 74, 74, 52, 16, '#f0f2e8'); R(g, 70, 70, 60, 3, '#2a6ab0'); // l'auvent des urgences, les portes éclairées
   R(g, 0, 90, W, 22, '#2a2c32'); R(g, 0, 90, W, 1, '#4a4c52');
   for (let i = 0; i < 3; i++) { // les ambulances qui arrivent, gyrophares
     const arrive = clamp01((t - i * 1.2) / 1.4), x = W + 10 - ease(arrive) * (W + 10 - (24 + i * 52)), blue = Math.floor(t * 4 + i) % 2;
