@@ -3,6 +3,49 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.030 (bundle 30)
+
+### New
+
+- **Advisors.** Five advisors, each with a personality of their own, now guide you toward a victory of your choice:
+  Max Mako « le Requin » (the richest at the time limit, by default), Prince Zafir « l'Acheteur » (Sole Master on
+  Board), Grace Hautecœur « la Grande Dame des quais » (the Most Respected), Leo Kwan « le Blouson » (Legendary
+  Company) and Viktor Grom « l'Iceberg » (the Shadow Fleet). Max greets you during the first contract; after it you
+  pick who advises you, and you can change once a month for free. Each one gives you two concrete first moves for
+  its victory with your progress, announces your milestones on the way and gives at most one tip a month in a
+  talking portrait at the bottom of the map; the « Conseil » button under Journal opens their card. No bonus: they
+  guide, they don't play for you. Each victory also gets its own colour, texture and outline (rail medals, cards).
+- **Deeds raise your trust:** each of the first five deeds now raises the trust target by 3 points (up to +15),
+  shown as its own « hauts faits » line in « Votre cible ». The Most Respected victory could not be won by an honest
+  company before (trust stalled below 90).
+- **Scenes no longer restart time by themselves:** each scene shows the time buttons (❚❚ ▶ ▶▶ ▶▶▶, keys 1 to 3)
+  at its bottom left; the speed you pick applies when the last window closes, and closing with ✕ leaves the game
+  paused. Scenes always followed by a window (parcel delivered, held, seized, hijack, customs, discreet offer, dark
+  job) close on their own after one play and open it.
+- **Music button** 🎵 in the top bar between the time controls and ☰ (key M): music on or off, effects and ambience
+  keep playing.
+- **Buttons reviewed:** money buttons read « Verbe · montant »; rival attack buttons show their price; one close sign
+  ✕ with a larger click area; Esc with nothing open opens ☰; the tender card's « Marchés » becomes « Où acheter »;
+  map styles renamed « Pixel » and « Pixel fin »; New game duration and difficulty use segmented bars, victory chips
+  take their medal colour.
+- **Vieux briscards level 2: « Préparer ‹navire› »** on open city tenders picks your docked empty ship that can buy
+  the good and deliver soonest, and opens its Négoce or Set sail tab ready to go. Navigation only.
+- **Sanctions hearing scene:** embargo fines now play a courtroom scene where the gavel falls three times and the
+  gold flies off, the pile sized to the fine.
+- **A few more names get a reaction** when you type them. Cosmetic, with one grim exception.
+
+### Fixes
+
+- **Advisor cards, the sale receipt's seal and the jukebox notes lost their colours or phase.** Symptom: cards
+  without their victory colour, the receipt seal and jukebox notes on their default value. Cause: the DOM helper
+  `h()` set style objects with `Object.assign`, which ignores CSS custom properties (`--adv`, `--seal-at`,
+  `--juke-phase`). Guard: `h()` now sets every `--` property with `style.setProperty`.
+- **The game restarted on its own after a costly event.** Symptom: after a fine, seizure or other scene, time ran
+  again at once, leaving no time to react before the next blow. Cause: closing a scene restarted the default speed.
+  Guard: a scene never restarts time; the player picks the speed under it, and ✕ leaves the game paused.
+- **Two close signs (✕ and ×) and close buttons too small to hit.** Guard: one ✕, at least 28 px of click area on
+  opportunity cards, toasts and save rows.
+
 ## v0.029 (bundle 29)
 
 ### New
