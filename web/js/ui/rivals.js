@@ -127,10 +127,14 @@ function campaignForm(app, c) {
   if (k.partner != null && !others.some((o) => o.id === k.partner)) k.partner = null;
   const answers = new Map(others.map((o) => [o.id, P.partnerAnswer(state, o.id, c.id, me)]));
   if (k.step === 4 && k.partner == null) k.partner = others.find((o) => answers.get(o.id).ok)?.id ?? others[0]?.id ?? null;
+  const ties = P.mafiaBonus(state.companies[me]); // vos liens avec la Mafia : le front de ses navires frappe plus fort
   const fronts = P.FRONT_IDS.map((id) => {
-    const F = P.FRONTS[id], off = F.ships && !hasShips, on = k.front === id;
-    return h('button.camp-front', { type: 'button', class: [id === 'ships' ? 'mafia' : '', on ? 'on' : ''].join(' ') || null, disabled: off, 'aria-pressed': on ? 'true' : 'false', title: off ? `${c.name} n'a aucun navire.` : null, onclick: pick('front', id) },
-      [h('b', [h('span.camp-ic', F.icon), ' ', F.name]), h('div', F.line), on ? h('span.camp-check', '✓') : null]);
+    const F = P.FRONTS[id], off = F.ships && !hasShips, on = k.front === id, mafia = id === 'ships';
+    const title = off ? `${c.name} n'a aucun navire.` : mafia ? `+${pctOf(P.CAMPAIGN.mafia)} de pertes pour elle par point d'infamie (dossier secret compris), jusqu'à +${pctOf(P.CAMPAIGN.mafia * BLACKLIST.infamy)}.` : null;
+    return h('button.camp-front', { type: 'button', class: [mafia ? 'mafia' : '', on ? 'on' : ''].join(' ') || null, disabled: off, 'aria-pressed': on ? 'true' : 'false', title, onclick: pick('front', id) },
+      [h('b', [h('span.camp-ic', F.icon), ' ', F.name]), h('div', F.line),
+        mafia ? h('div.camp-ties', ties > 0 ? `Vos liens : +${pctOf(ties)}` : 'Plus fort avec de l\'infamie') : null,
+        on ? h('span.camp-check', '✓') : null]);
   });
   const steps = [1, 2, 3, 4].map((n) => {
     const S = P.CAMPAIGN.steps[n], on = k.step === n, price = P.campaignPrice(state, c.id, n);
@@ -139,13 +143,14 @@ function campaignForm(app, c) {
       [on ? h('span.camp-check', '✓') : null, gradeEl(n, { max: 4 }), h('span', S.name), h('small', S.joint ? `${money(price)} chacune` : money(price))]);
   });
   const S = P.CAMPAIGN.steps[k.step];
-  const f = P.campaignForecast(state, c.id, k.step, k.front);
+  const f = P.campaignForecast(state, c.id, k.step, k.front, S.joint && k.partner != null ? [me, k.partner] : [me]);
   const ans = S.joint && k.partner != null ? answers.get(k.partner) : null;
   const why = P.campaignCheck(state, me, { target: c.id, front: k.front, step: k.step, partner: k.partner });
   const end = date(state.t + f.days * HOURS_PER_DAY, true);
   const expect = k.front === 'image'
     ? [h('span', 'Attendu : sa confiance et sa vertu '), h('b.camp-amt', `−${f.points}`), h('span', ` d'ici le ${end}.`)]
-    : [h('span', 'Attendu : elle perd '), h('b.camp-amt', `≈ ${money(f.mid)}`), h('span', ` (${money(f.lo)} à ${money(f.hi)}) d'ici le ${end}.`)];
+    : [h('span', 'Attendu : elle perd '), h('b.camp-amt', `≈ ${money(f.mid)}`), h('span', ` (${money(f.lo)} à ${money(f.hi)}) d'ici le ${end}.`),
+      f.mafia > 0 ? h('div.small', S.joint ? `Dont liens avec la Mafia, à deux : +${pctOf(f.mafia)}.` : `Dont vos liens avec la Mafia : +${pctOf(f.mafia)}.`) : null];
   return [
     h('div.camp-head', [h('b', `Campagne contre ${c.name}`), h('span.muted', 'Deux mois. Elle lui coûte environ deux fois ce que vous payez.')]),
     h('div.camp-lbl', 'Où frapper'),

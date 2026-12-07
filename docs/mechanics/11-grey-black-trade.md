@@ -164,6 +164,8 @@ a campaign against a rival (`plots.js`), a different thing.
 
 - Infamy only grows (dark jobs, caught cargo, takeover inheritance). Both reputation caps =
   `min(100 − min(80, infamy), 95 + deeds)`, public infamy only.
+- Infamy also counts as Mafia ties: a campaign on a rival's ships hits 1 % harder per infamy point, secret file included,
+  up to +80 % ([14](14-rivalry-takeovers.md), `CAMPAIGN.mafia`).
 - **Secret file** (owner's call 2026-11-29: infamy strikes when you are found out). While nobody knows (public
   infamy 0), dark jobs fill `company.secretInfamy` (`addInfamy`). It goes public all at once (`revealFile`, news)
   at the first dark cargo customs find, or by itself when public + secret reaches the blacklist line (a shadow fleet

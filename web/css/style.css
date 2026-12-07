@@ -1710,11 +1710,12 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .camp-head .muted { font-size: 12.5px; }
 .camp-lbl { font-size: 12px; font-weight: 800; color: var(--muted); }
 .camp-fronts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.camp-front { position: relative; text-align: left; padding: 8px 26px 9px 11px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; cursor: pointer; }
+.camp-front { position: relative; display: flex; flex-direction: column; justify-content: flex-start; text-align: left; padding: 8px 26px 9px 11px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; cursor: pointer; }
 .camp-front b { display: block; font-size: 14px; }
 .camp-front div { font-size: 12px; color: var(--ink-2); margin-top: 2px; line-height: 1.3; }
 .camp-front.mafia { background: var(--shady); border-color: var(--shady); color: var(--shady-ink); }
 .camp-front.mafia div { color: rgba(243, 238, 226, 0.72); }
+.camp-front.mafia .camp-ties { color: var(--shady-ink); font-weight: 600; margin-top: 4px; }
 .camp-front:hover:not(:disabled), .camp-step:hover:not(:disabled), .camp-partner:hover:not(:disabled) { border-color: var(--teal); }
 .camp-front:disabled, .camp-step:disabled { opacity: 0.45; cursor: default; }
 .camp-front.on, .camp-step.on, .camp-partner.on { outline: 2.5px solid var(--navy); outline-offset: 2px; }

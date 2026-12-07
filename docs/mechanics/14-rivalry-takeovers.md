@@ -18,7 +18,7 @@ The player picks **where** (front) and **how far** (step):
 
 | Front | Card text | Hits |
 |---|---|---|
-| `ships` 🕴 Ses navires (dark tile, la Mafia) | holds, pirates, sabotage, wherever its ships go | a random ship of the target: bought officials if docked in a port with corruption > `CORRUPT_MIN` (0.15), paid pirates if at sea bound for a piracy zone, else sabotage; booked `sinistres` on that ship |
+| `ships` 🕴 Ses navires (dark tile, la Mafia; infamy hits harder) | holds, pirates, sabotage, wherever its ships go | a random ship of the target: bought officials if docked in a port with corruption > `CORRUPT_MIN` (0.15), paid pirates if at sea bound for a piracy zone, else sabotage; booked `sinistres` on that ship |
 | `clients` 📉 Ses clients | lower freight wherever its ships load | a random ship: "price war in P, its shippers pay X less", booked `fret` |
 | `image` 📰 Son image | trust and virtue down, takeover price too | `changeReputation` −points (both scores) |
 
@@ -32,7 +32,14 @@ The player picks **where** (front) and **how far** (step):
 - Price = `max(10 k, round10k(share × max(worthFloor 5 M$, netWorth)))` (`campaignPrice`), so it follows the target's
   size. Lasts `days` 60; hits at random days 2–59, each a share of the total ± 25 %.
 - Money fronts: total loss `impact` = price × U(1.4, 2.6), about twice what was paid; joint: 2.5 × a single open war
-  (`jointBoost`, owner's number). Image front: `image` [0, 4, 8, 12, 30] points over the campaign. The forecast
+  (`jointBoost`, owner's number).
+- **Mafia ties** (owner's pick 2026-12-07, "players that have bonds with mafia ... hit harder; infamy points should
+  help"): on the ships front only, the loss is × (1 + `mafia` 1 % × infamy), infamy = public + secret file
+  (`infamyTotal`: the gangs know even when the press doesn't), capped at the blacklist line (`BLACKLIST.infamy` 80,
+  so +80 % at most; `mafiaBonus`). In a joint campaign each payer brings its own ties for its half (the average).
+  Price, parry and leak odds are unchanged. Shown on the ships tile (« Vos liens : +N % », or « Plus fort avec de
+  l'infamie »; the rule in its tooltip) and as a line under the forecast; the victim's rumour range includes it
+  (`p.mafia`, kept on the campaign). The payers' hit notes carry `hit.mafia`. Image front: `image` [0, 4, 8, 12, 30] points over the campaign. The forecast
   (`campaignForecast`) shows the range before paying; every hit is a booked amount on a real ship, so it cannot be
   dodged and the promise is exact.
 - Each hit is reported to both sides (`campaignHit` notes: the victim without the attacker's name) and logged on the
@@ -137,6 +144,7 @@ Pioneer 6, Gambler 15; otherwise 60 %; difficulty misses `AI_MISS` once per camp
 cash ≥ 2.5 M$. Target: conqueror → cheapest prey at or below its level; others → the rival closest to a victory
 (≥ 60 %), else the richest if ≥ 80 % of its own worth. 4 % poach, 6 % campaign (conqueror 18 %), both times the
 style's `attack` (Shark ×2.5, Gambler ×1.3, Pioneer ×0.8, Old firm ×0.5; at most `AI_ATTACK_MAX` 33 % a month). Front:
-image if the target has no ship, or a third of the time against trust ≥ 60; else ships or customers. Step: the highest
+image if the target has no ship; ships if the AI has any infamy (secret file included: its Mafia ties hit harder there);
+else image a third of the time against trust ≥ 60, otherwise ships or customers. Step: the highest
 whose price is under a quarter of its cash. Joint offers: see above.
 The rival card (Victoire → Concurrents) shows each computer rival's style, so a Shark's campaigns are no surprise.
