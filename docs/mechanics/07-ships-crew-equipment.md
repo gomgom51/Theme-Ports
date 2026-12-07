@@ -349,7 +349,8 @@ everything already); the captain at the helm uses the rank-3 tick like a player'
 
 A few ship and captain names hide a cosmetic easter egg (Nautilus, Pequod, Nemo, Achab, Flint, Fogg…; no effect on play,
 owner's pick 2026-12-05): `ui/eggs.js` and `data/eggs.js`, see 01-architecture. One exception, the owner's pick 2026-12-07:
-a captain named « Hitler » gets the ship seized and sold on arrival in Israel, with no warning (`seizingFlag`).
+a captain named « Hitler » gets the ship seized and sold on arrival in Israel, with no warning (`seizingFlag`), the only
+name allowed to break the rules.
 
 Screen (Ship → Équipage tab, owner's pick 2026-11-29): each skill card, the captain's naming card and the named
 captain's line show a backlit portrait in a 44 px slot on the left (`crewPic` in `ui/intel.js`, `.crew-pic` in

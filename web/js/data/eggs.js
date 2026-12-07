@@ -90,6 +90,7 @@ for (const e of EASTER_EGGS) e.id ??= norm(e.names[0]).replace(/ /g, '-');
 const REFUSED = [{ words: ['nintendo'], why: 'Le développeur n\'est pas assez riche pour vous laisser mettre ce nom.' }];
 // Capitaines dont le nom fait saisir le navire (choix du propriétaire, 2026-12-07) : aucun effet au baptême (ni son, ni
 // mot) ; à son arrivée dans un port de ce pavillon, le navire est saisi et vendu (sim/game.js, arrive). Un mot suffit.
+// La seule exception aux règles 1 (aucun risque caché) et « œufs cosmétiques » : n'ajouter aucun autre nom ici.
 const SEIZED_CAPTAINS = [{ words: ['hitler'], flag: 'IL' }];
 // Le pavillon qui saisit le navire de ce capitaine, ou null.
 export const seizingFlag = (captainName) => {
