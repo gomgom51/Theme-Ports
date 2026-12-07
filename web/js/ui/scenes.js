@@ -497,18 +497,30 @@ function rivalAtSea(g, t, o, bx, wy, { wakeOn = true, smokeCol = null } = {}) {
   if (smokeCol && sh.funnel) { const [fx, fy] = sh.at(bx, wy, sh.funnel[0], sh.funnel[1]); smoke(g, fx, fy, t, { n: 10, color: smokeCol, alpha: 0.8, rise: 6, drift: -3, size: 3 }); }
   return { sh, stern };
 }
+// Vu aux jumelles : deux cercles ouverts dans le noir, pour dire « c'est chez lui, vous regardez de loin ».
+function binoculars(g, cx = 100, cy = 58, r = 50, gap = 23) {
+  for (let y = 0; y < 112; y++) {
+    const dy = y + 0.5 - cy, w = dy * dy < r * r ? Math.sqrt(r * r - dy * dy) : -1;
+    if (w < 0) { R(g, 0, y, 200, 1, '#07080c'); continue; }
+    const a = Math.round(cx - gap - w), b = Math.round(cx + gap + w);
+    R(g, 0, y, a, 1, '#07080c'); R(g, b, y, 200 - b, 1, '#07080c');
+    R(g, a, y, 2, 1, 'rgba(7,8,12,0.55)'); R(g, b - 2, y, 2, 1, 'rgba(7,8,12,0.55)');
+    if (w < gap) R(g, Math.round(cx - gap + w), y, Math.round(2 * (gap - w)), 1, '#07080c'); // le pont entre les oculaires
+  }
+}
 const CAMP_PAY = 2.4; // passage du gros plan (le marché conclu) au plan large (le coup)
 // Pirates payés. Gros plan (× 2), au crépuscule, dans une crique : votre agent tend l'enveloppe au chef pirate sur son
-// boutre ; il lève le poing. Plan large : deux vedettes foncent sur le navire de la cible, grappins, fusée rouge.
+// hors-bord ; il lève le poing. Plan large, vu aux jumelles : deux vedettes foncent sur le navire de la cible,
+// grappins, fusée rouge.
 function campPirates(g, t, o) {
   if (t < CAMP_PAY) {
     g.drawImage(bands('sky-creek', ['#3a2a4a', '#6a3a52', '#a8504a', '#d8834f'], 70), 0, 0);
     g.save(); g.scale(2, 2);
     R(g, 0, 34, 100, 22, '#2e2c44'); for (let i = 0; i < 8; i++) R(g, (i * 17 + t * 6) % 110 - 5, 38 + (i % 3) * 5, 6, 1, '#8a6a7a');
     R(g, 0, 31, 44, 3, '#5a4030'); for (let x = 2; x < 44; x += 6) R(g, x, 34, 1, 8, '#3e2c20'); // la jetée
-    // Le boutre : coque de planches, poupe relevée, mât et voile latine.
-    R(g, 52, 30, 46, 6, '#6a4428'); R(g, 54, 36, 42, 2, '#4a2e1a'); R(g, 90, 26, 8, 4, '#6a4428'); R(g, 52, 30, 46, 1, '#8a5a34');
-    R(g, 80, 6, 1, 24, '#3e2c20'); g.fillStyle = '#e8dcc0'; g.beginPath(); g.moveTo(81, 7); g.lineTo(97, 24); g.lineTo(81, 24); g.closePath(); g.fill();
+    // Le hors-bord gris des vedettes du plan large, moteur relevé, amarré à la jetée.
+    R(g, 52, 30, 40, 4, '#2c2c34'); R(g, 54, 34, 36, 2, '#1c1c22'); R(g, 52, 30, 40, 1, '#4a4a54'); R(g, 92, 30, 4, 2, '#2c2c34');
+    R(g, 47, 27, 5, 6, '#3a3a42'); R(g, 48, 33, 2, 4, '#3a3a42'); R(g, 47, 27, 5, 1, '#5a5a64'); line(g, 52, 31, 45, 31, '#8a7a6a');
     // Le chef pirate : foulard rouge, visage masqué ; votre agent sur la jetée.
     const fist = t > 1.6 ? 1 : 0;
     person(g, 64, 23, '#4a4038', { hat: '#c0392b', legs: '#2a2420' }); R(g, 64, 24, 3, 1, '#c0392b'); R(g, 64, 25, 3, 1, '#2a2420');
@@ -522,7 +534,7 @@ function campPirates(g, t, o) {
   const s = t - CAMP_PAY;
   g.drawImage(bands('sky-creek', ['#3a2a4a', '#6a3a52', '#a8504a', '#d8834f'], 50), 0, 0);
   sea(g, t, { cols: ['#3a3552', '#2f2c47', '#26243c', '#1d1c31'], crest: '#8a7aa3' }, 50);
-  const wy = 80, { sh, stern } = rivalAtSea(g, t, o, bowAt(sceneShip(o), 150, 198), wy);
+  const wy = 80, { sh, stern } = rivalAtSea(g, t, o, bowAt(sceneShip(o), 140, 172), wy);
   for (let b = 0; b < 2; b++) { // les vedettes, coque grise, gerbe à l'étrave, trois hommes
     const arrive = clamp01((s - b * 0.25) / 1.6), x = -24 + (stern + 4 + b * 14 + 24) * ease(arrive), y = 88 + b * 6;
     R(g, x, y, 15, 2, '#2c2c34'); R(g, x + 1, y + 2, 13, 1, '#1c1c22'); R(g, x + 15, y, 2, 1, '#2c2c34');
@@ -540,24 +552,25 @@ function campPirates(g, t, o) {
     for (let i = 0; i < 6; i++) R(g, fx + (f - i * 0.08) * 6, fy + i * 3, 1, 2, 'rgba(255,170,120,' + (0.6 - i * 0.1).toFixed(2) + ')');
     for (let i = 0; i < 2; i++) { const c = clamp01((f - 0.6 - i * 0.5) / 0.7); if (c > 0 && c < 1) crate(g, stern + 14 + i * 10 - c * 6, wy - 6 + c * c * 14); }
   }
+  binoculars(g);
 }
-// Fonctionnaires achetés. Gros plan (× 2) dans un bureau de port sous un ventilateur : votre agent glisse l'enveloppe,
+// Fonctionnaires achetés. Gros plan (× 2) dans un bureau de port carrelé, sous un ventilateur : votre agent glisse l'enveloppe,
 // le fonctionnaire la couvre de sa main, décroche son téléphone. Plan large : la barrière tombe devant le navire de la
 // cible, les camions s'arrêtent, son capitaine gesticule.
 function campOfficials(g, t, o) {
   if (t < CAMP_PAY) {
     g.save(); g.scale(2, 2);
-    R(g, 0, 0, 100, 56, '#c9c2a8'); R(g, 0, 0, 100, 2, '#b0a88c'); R(g, 0, 30, 100, 1, '#a89e80');
-    R(g, 62, 6, 26, 16, '#8fb3c4'); for (let y = 7; y < 22; y += 2) R(g, 62, y, 26, 1, '#d8d0b4'); // la fenêtre et son store
-    R(g, 14, 6, 10, 12, '#6a5a44'); R(g, 15, 7, 8, 10, '#d8c8a0'); R(g, 18, 9, 2, 3, '#7a6a54'); R(g, 17, 12, 4, 4, '#5a6a3a'); // un portrait officiel
+    R(g, 0, 0, 100, 56, '#a9bfb4'); for (let x = 0; x < 100; x += 6) R(g, x, 0, 1, 34, '#9bb2a6'); for (let y = 4; y < 34; y += 6) R(g, 0, y, 100, 1, '#9bb2a6'); // le carrelage
+    R(g, 62, 6, 26, 16, '#8fb3c4'); for (let y = 7; y < 22; y += 2) R(g, 62, y, 26, 1, '#cfd8d4'); // la fenêtre et son store
+    R(g, 10, 6, 16, 14, '#8a7a5a'); R(g, 11, 7, 14, 12, '#c9b48a'); R(g, 12, 8, 5, 6, '#f2eee2'); R(g, 18, 9, 6, 4, '#f2eee2'); R(g, 14, 15, 7, 3, '#e8e0c8'); R(g, 14, 8, 1, 1, '#c0392b'); R(g, 20, 9, 1, 1, '#2e6da4'); // le tableau d'affichage
     const fan = Math.floor(t * 12) % 2; R(g, 49, 0, 1, 4, '#5a5040'); R(g, fan ? 41 : 44, 4, fan ? 17 : 11, 1, '#5a5040'); // le ventilateur
-    // Le fonctionnaire : uniforme olive, casquette à visière, bande rouge.
+    // L'employé du port : chemise bleu pâle, cravate, badge ; tête nue.
     const phone = t > 1.7, cx = 48;
-    R(g, cx - 5, 22, 12, 12, '#5a6a3a'); R(g, cx - 1, 22, 4, 2, '#e8e2c8'); R(g, cx - 3, 12, 8, 9, '#c9946a'); R(g, cx - 4, 10, 10, 3, '#3a4426'); R(g, cx - 4, 12, 10, 1, '#c0392b'); R(g, cx - 5, 13, 4, 1, '#2a3018');
-    R(g, cx - 2, 15, 2, 1, '#2a2a2a'); R(g, cx + 2, 15, 2, 1, '#2a2a2a'); R(g, cx - 1, 18, 4, 1, phone && Math.floor(t * 6) % 2 ? '#5a1010' : '#7a3a2a'); R(g, cx - 2, 17, 6, 1, '#3a2a1a');
-    R(g, 0, 34, 100, 22, '#6a5a44'); R(g, 0, 34, 100, 2, '#8a7458'); for (let x = 6; x < 100; x += 24) R(g, x, 40, 18, 12, '#5e4f3a'); // le bureau
+    R(g, cx - 5, 22, 12, 12, '#a8c0d8'); R(g, cx, 22, 2, 8, '#34495e'); R(g, cx + 3, 25, 3, 2, '#f2eee2'); R(g, cx - 3, 12, 8, 9, '#c9946a'); R(g, cx - 3, 11, 8, 2, '#3a2e24'); R(g, cx - 4, 12, 1, 4, '#3a2e24');
+    R(g, cx - 2, 15, 2, 1, '#2a2a2a'); R(g, cx + 2, 15, 2, 1, '#2a2a2a'); R(g, cx - 1, 18, 4, 1, phone && Math.floor(t * 6) % 2 ? '#5a1010' : '#7a3a2a');
+    R(g, 0, 34, 100, 22, '#7c848c'); R(g, 0, 34, 100, 2, '#9aa2aa'); for (let x = 6; x < 100; x += 24) { R(g, x, 40, 18, 12, '#6c747c'); R(g, x + 7, 45, 4, 1, '#b8c0c8'); } // le bureau d'acier
     R(g, 70, 30, 10, 4, '#2a2a2a'); // le téléphone
-    if (phone) { R(g, cx + 6, 14, 3, 7, '#2a2a2a'); R(g, cx + 6, 22, 3, 4, '#5a6a3a'); } else { R(g, 71, 29, 8, 2, '#3a3a3a'); }
+    if (phone) { R(g, cx + 6, 14, 3, 7, '#2a2a2a'); R(g, cx + 6, 22, 3, 4, '#a8c0d8'); } else { R(g, 71, 29, 8, 2, '#3a3a3a'); }
     // L'enveloppe glisse depuis la gauche (la manche mastic de votre agent), sa main la couvre et l'empoche.
     const k = clamp01((t - 0.3) / 0.8);
     if (t < 1.1) { R(g, -4 + k * 26, 31, 14, 3, '#b08a5a'); R(g, 10 + k * 26, 31, 3, 3, '#e8b98f'); envelope(g, 13 + k * 26, 31); }
@@ -580,7 +593,7 @@ function campOfficials(g, t, o) {
   g.save(); g.translate(px + 1, py); g.rotate(-(1 - down) * 1.3);
   for (let i = 0; i < 9; i++) R(g, -36 + i * 4, -1, 4, 2, i % 2 ? '#f4f4f4' : '#d0312d');
   g.restore();
-  person(g, px + 4, 82, '#5a6a3a', { hat: '#3a4426' });
+  person(g, px + 4, 82, '#a8c0d8', { hat: '#3a2e24' });
   // Les camions arrivent, s'arrêtent à la barrière et klaxonnent.
   for (let i = 0; i < 2; i++) {
     const x = Math.max(px + 10 + i * 26, 210 - s * 50 + i * 26), honk = x <= px + 10 + i * 26 + 0.5 && Math.floor(t * 3 + i) % 2;
@@ -596,7 +609,8 @@ function campOfficials(g, t, o) {
   }
 }
 // Sabotage en mer. Gros plan (× 2), la nuit, sur le pont : une main gantée verse un sac de sable dans la nourrice de
-// gazole. Plan large : le navire de la cible tousse une fumée noire, son sillage s'éteint, il dérive feux de détresse.
+// gazole. Plan large, vu aux jumelles : le navire de la cible tousse une fumée noire, son sillage s'éteint, il dérive
+// feux de détresse.
 function campSabotageSea(g, t, o) {
   if (t < CAMP_PAY) {
     g.save(); g.scale(2, 2);
@@ -618,9 +632,10 @@ function campSabotageSea(g, t, o) {
   stars(g, t); disc(g, 30, 16, 6, '#f6efc8'); disc(g, 33, 14, 5, '#16233f');
   sea(g, t, NIGHT, 50);
   const stall = s > 1.6, wy = 80 + (stall ? Math.round(Math.sin(t * 1.2)) : 0);
-  const { sh, stern } = rivalAtSea(g, t, o, bowAt(sceneShip(o), 110 + Math.min(s, 1.6) * 6, 190), wy, { wakeOn: !stall, smokeCol: s > 0.6 ? '#141416' : '#5a5a5e' });
-  if (s > 0.6 && s < 1.8 && sh.funnel) { const [fx, fy] = sh.at(bowAt(sceneShip(o), 110 + Math.min(s, 1.6) * 6, 190), wy, sh.funnel[0], sh.funnel[1]); if (Math.floor(t * 4) % 2) disc(g, fx, fy - 4, 3, '#0e0e10'); } // il tousse
+  const { sh, stern } = rivalAtSea(g, t, o, bowAt(sceneShip(o), 104 + Math.min(s, 1.6) * 6, 168), wy, { wakeOn: !stall, smokeCol: s > 0.6 ? '#141416' : '#5a5a5e' });
+  if (s > 0.6 && s < 1.8 && sh.funnel) { const [fx, fy] = sh.at(bowAt(sceneShip(o), 104 + Math.min(s, 1.6) * 6, 168), wy, sh.funnel[0], sh.funnel[1]); if (Math.floor(t * 4) % 2) disc(g, fx, fy - 4, 3, '#0e0e10'); } // il tousse
   if (stall && Math.floor(t * 2) % 2) { const mx = stern + Math.round(sh.len * 0.2); disc(g, mx, wy - 26, 3, 'rgba(255,60,50,0.35)'); R(g, mx, wy - 26, 1, 1, '#ff3c32'); } // feu de détresse
+  binoculars(g);
 }
 // La guerre des prix, au grand jour, en gros plan (× 2) devant la coque de la cible : votre agent en imperméable glisse
 // un mot aux chargeurs qui font la queue au guichet ; le prix affiché perd ses pièces une à une, le guichetier transpire.
