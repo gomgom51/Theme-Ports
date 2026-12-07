@@ -4,6 +4,7 @@ Files: `data/offices.js` (`OFFICE_TIERS`), `sim/victory.js` (`VICTORY`, `victory
 `levelsDaily`, `victoryDaily`), `sim/honours.js` (`HONOURS`, `DEEDS`, `RECORDS`, `EVIL`, hooks),
 UI: `ui/victory.js`, `ui/codex.js`, office art `ui/officepx.js` (pixel room behind the Office panel, `ui/officeroom.js`; `ui/officescene.js` paints the same room in the award and level-up scenes), trophies `ui/trophyart.js`,
 scenes `ui/scenes-honours.js` (records, misdeeds) and `ui/scenes-office.js` (new level, blacklist).
+Advisors: `sim/advisors.js` (`ADVISE`, `advisorsDaily`, `chooseAdvisor`, `advisorActions`), UI `ui/advisors.js` (portraits `ui/advisorcast.js`).
 
 ## Office levels (company maturity)
 
@@ -29,7 +30,8 @@ name and line (`ui/officepx.js` `spots` and `plates`, `ui/officeroom.js`).
 
 ## Deeds (badges, everyone can earn all 8)
 
-Each of the first five raises both reputation caps by 1 (95 → 100) and both scores by 1.
+Each of the first five raises both reputation caps by 1 (95 → 100) and both scores by 1, and the trust target by
+`TRUST.deed` 3 points (doc 13, bonuses: the reputation path leads with deeds; owner's pick 2026-12-07).
 
 | id | Name | Condition (`HONOURS`) |
 |---|---|---|
@@ -152,6 +154,102 @@ checked daily in `honoursDaily` (which also applies clean-conduct virtue).
   attacks, parries) and `classement`; reputation → `hauts-faits`; legend → `records`; shadow → `mefaits`.
 - Victories can be switched off per game (`settings.victories`); the time limit decides otherwise
   (ranking by net worth). The first victory ends the game (`state.victoryClaimed`, `state.over`).
+
+## Advisors (owner's design 2026-12-07, `sim/advisors.js`, `ui/advisors.js`)
+
+Victory colours (owner's pick 2026-12-07, rail medals `.vic-btn`, medal drawings `vic_*` in `tools/icons/icons.mjs`,
+advisors `data-vic`): domination red, reputation white (dark text; the ★ score stays gold), legend blue, shadow purple;
+« le plus riche » (no victory, the time limit) green. Each colour has a flat texture and an outline (owner's picks
+2026-12-07): domination flag cloth (fine weave, one soft fold), black iron outline; reputation marble, gold outline;
+legend waves, yellow outline; shadow fleet shadows, silver outline; le plus riche banknote stacks, brown outline. The
+textures are SVG tiles in `web/css/vic/`, set with the outline through CSS variables in `style.css` (`[data-vic]`,
+`.vic-btn[data-victory]`: `--vic`, `--vic-bg`, `--vic-edge`, `--vic-line`, `--vic-ink`, `--vic-text`); the rail rings and
+the advisors' medal rings show the texture as the progress fills (`--vic-rest` for the part to come), outlined. The
+medal drawings take the outline as their metal rim and the texture on the enamel (`medal(dark, light, metal, tex)`,
+`GOLD`, `YELLOW`, `SILVER`, `IRON`, `TEX`). Flat shapes only (smooth icon style, COLR font: no gradient, no grain).
+
+One guide per way to win, so a new player has a goal instead of just buying ships. **No gameplay bonus**: an
+advisor announces milestones toward its path and gives at most one tip a month from the company's own numbers.
+Each human company has its own; computer rivals have none. No random draw (seeds unchanged).
+
+| id | Advisor | Path | Look (archetype, no real name, logo or flag) |
+|---|---|---|---|
+| max | Max Mako « le Requin » (default) | be the richest at the end, and stop the others winning first | 80s broker, slicked blond hair, pinstripes, black tie with yellow stripes, brick phone |
+| zafir | Prince Zafir « l'Acheteur » | Seul maître à bord | Gulf investor, ghutra and bisht, falcon on a gauntlet |
+| grace | Grace Hautecœur « la Grande Dame des quais » | La plus respectée | elegant speaker at a charity gala |
+| leo | Leo Kwan « le Blouson » | Compagnie légendaire | keynote CEO, black leather jacket, record chart and gold cup |
+| viktor | Viktor Grom « l'Iceberg » | La flotte fantôme | cold heavyweight, blond flat-top, commando plate carrier (no uniform, no insignia) |
+
+- **When:** Max introduces himself in the guided tour's first-contract bubble (`guideAdvisor`, portrait + one line;
+  the tour steps are unchanged). After the first contract is cashed in (no payment left waiting, or 3 deliveries),
+  the « Quelle victoire visez-vous ? » window opens (`pickAdvisor`), same without the tour. Victory first (owner's
+  pick 2026-12-07, so players see that each advisor leads to one path): each card, outlined, opens on a textured band in the path colour
+  with the victory's medal (the rail disc, `medal`), its name and its rule in one line (`pathRule`, numbers from
+  `VICTORY`), then « Votre guide » with the portrait, name, nickname and quote (italic serif like the game's other
+  quotes); under the band, « Premier pas : » and the advisor's first action (below); buttons « Viser cette victoire »,
+  « Garder ce cap » on the current one (raised). Closing it keeps Max. The greeting is followed by the first action
+  not done yet. Old saves: Max, a green dot, no window
+  (`fillDefaults`).
+- **Change:** free once per calendar month of the game (`canChange`, `changed`; the first pick does not count); the
+  card shows the next date (`nextChange`). Switching ticks the new advisor's milestones already reached, silently.
+- **Where:** the « Conseil » rail button under Journal (same shape as the other rail buttons, so it doesn't read as a
+  fifth victory medal), with the advisor's smooth icon, a small disc of its victory at the face's right (`.rail-goal`,
+  clear of the label and of the count badges' corner) and a green dot when it has something new (`unread`). It
+  opens panel `advisor` (header icon = the victory, not a second face): portrait (click = hear the last line again),
+  « Votre objectif » box with the medal ring, the victory name and progress (Max: rank in the ranking), « Pour
+  gagner : » and the full rule (`pathFull`), « Pour être en bonne position » (the two actions, below),
+  the milestones (count reached + the next four, next in bold), this month's tip, Max's « À freiner » (rivals at
+  75 % or more of a victory, with how to block each, `BLOCK_HOW`), past advice (folded), and
+  « Changer de conseiller ».
+- **The talking box** (owner's pick: a talking portrait like old 16-bit flight-school instructors): cream, top
+  border in the path colour (not the tour's navy), an « Objectif : <victoire> » pill (textured, outlined) under the name, then the line's
+  title (« Cap franchi · … ») if any, the portrait animated while the text types (mouth by letter,
+  blinks, one gesture each; `timeline`), 80 ms a frame, click = finish then close, closes by itself once read.
+  It never pauses the game, waits behind windows and scenes (`blocked`), sits at the bottom between the left column
+  (opportunities, ranking) and the open panel or the rail, and shrinks (portrait ×2) when room is short
+  (`place`). Animations off: resting face and the whole text at once. Lines are kept in the advisor's log, not in
+  the public newspaper.
+- **Rule 1, no doubling:** the official 75 % / 90 % warnings stay in `victory.js`. A milestone that already has a
+  scene (office level, deed, record, blacklist) is only ticked on the card (`tick`), with the green dot.
+
+Two actions to be in good shape (`advisorActions`; owner's picks 2026-12-07, from the fastest route to each victory
+in 156 focused computer games): each has a label (bold on the card), the advisor's own line, a progress count and a
+done tick, all live from the company. Shown on the card, as « Premier pas » on the choice window, after the greeting,
+and as the monthly tip when no other tip fires (title « Pour être en bonne position · <progress> »). When both are
+done the advisor says so once (`ready`; switching advisor sets it silently).
+
+| Advisor | Action 1 | Action 2 |
+|---|---|---|
+| Max | about ten bulk carriers (`ADVISE.bulk`, family `vrac`) | sell every ship losing money over 6 months (`snaps`) |
+| Zafir | 15 cheap used ships (`ADVISE.domShips`, ship count) | no debt before level 5 (`TAKEOVER.minLevel`) |
+| Grace | the first five deeds early (`VICTORY.repDeeds`; with `TRUST.deed` her line gives the trust points) | 16 ships (`HONOURS.school`) |
+| Leo | 7 ship families at once (`HONOURS.families`) | city tenders and laden ice voyages from the start (`HONOURS.cities`, `HONOURS.ice`) |
+| Viktor | a first dark job within six months (`ADVISE.darkMonths`) | 16 old small general cargo ships (`VICTORY.shadowShips`, family `divers`) |
+
+Voices (owner's picks 2026-12-07): every line an advisor says is written in its voice; the facts and where to click
+stay in each line, progress counts stay plain. Max a pushy broker (« capitaine », money), Zafir extremely friendly
+(« mon très cher ami », even about buying rivals), Grace always positive (« bravo », « ça se corrige »), Leo always
+talks about himself (« Moi, j'avais… », bragging), Viktor cold, almost never nice, mocking. The three shared tips
+have one line per advisor (`VOICE`). Numbers written as words in a few lines (« une dizaine », « sept familles »,
+« six mois », « sept ans ») follow `ADVISE`, `HONOURS` and `VICTORY`: rewrite them if those change.
+
+Milestones (`stepsOf`; `again` = re-armed when lost, so a restarted clock is announced again):
+
+| Advisor | Milestones (spoken unless marked tick) |
+|---|---|
+| Max | office levels 2–5 (tick) · number one in the ranking · `ADVISE.endMonths` (15) months before the end, games with a time limit only · a rival at 75 % of a victory: how to block it (once per rival and path, `watch`) |
+| Zafir | level 5, takeovers open (tick) · a first rival within reach (2.5 × its net worth) · a first rival bought out or ruined (`hon.eliminated`) · worth more than all the others together (`domHold`, again) · 6, 12, 18 months held (again) |
+| Grace | trust 90 · virtue 90 (`ADVISE.trust`, `virtue`) · deeds 1–5 (tick) · level 4 (tick) · reputation 100, the hold starts (`repHold`, again) · 3 months held (again) |
+| Leo | records held 1–5 (tick, again) · the 6-month hold starts (`legendHold`, again) · 3 months held (again) · a record lost: how to take it back (`recs`) |
+| Viktor | first parcel · dark jobs open in a port (gang trust ≥ `DARK.trust`) · first dark job · blacklisted (tick) · a dark job in Iran, Venezuela, Russia, North Korea (one each) · 16 ships · each year on the blacklist (1–7) |
+
+Monthly tip (on the 1st, only when a check fires, most useful first, never the same one two months in a row):
+empty voyages ≥ 30 % of the last 90 days (at least 3 voyages) → chain contracts; a ship that lost money over the
+last 6 months (monthly snapshots of its results, trade cargo on board counted at cost, `snaps`) → Office › Results ›
+By ship; a ship under 60 % condition → repair; then one per path: Max, cash over 20 % of net worth with no debt;
+Zafir, net cash short of the cheapest buyout within reach (level 5, buyout allowed this year); Grace, oil loaded in
+the last month; Leo, a rival within 10 % of one of your (numbered) records; Viktor, one more parcel opens dark jobs in
+a port; last, the first of the two actions not done yet.
 
 ## Balance targets (CLAUDE.md)
 

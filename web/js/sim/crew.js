@@ -26,7 +26,7 @@ export const SKILLS = {
   logistique: { name: 'Logisticiens', icon: '🦺', text: `Chargement et déchargement 8 % plus rapides et ${pctOf(STOWAGE.hold)} de capacité en plus (des cales mieux rangées), par niveau. Niveau 3 : droits de port réduits de ${pctOf(STOWAGE.fees3)}.` },
   negociation: { name: 'Beaux parleurs', icon: '💬', text: `Pénalités, réserves, retenues et renégociations à l'encaissement réduites de ${pctOf(TALK.cut)}, par niveau (le reçu dit ce qu'ils ont sauvé). Niveau 3 : démarchage immédiat, avec ${pctOf(TALK.prospect3)} de chances en plus ; un litige abusif réglé sur place ; les retards de paiement réduits de moitié.` },
   // Renseignements (sim/intel.js), affichés sur la fiche du navire. Les IA ne la prennent pas : elles voient déjà le marché.
-  briscard: { name: 'Vieux briscards', icon: '🧔', text: 'Niveau 1 : la meilleure affaire à portée. Niveau 2 : les 3 ports d\'achat les plus proches pour chaque appel d\'offres. Niveau 3 : l\'équipage sent la tendance (prix probablement plus haut ou plus bas à l\'arrivée). Niveau 4 d\'équipage débloqué.' },
+  briscard: { name: 'Vieux briscards', icon: '🧔', text: 'Niveau 1 : la meilleure affaire à portée. Niveau 2 : les 3 ports d\'achat les plus proches pour chaque appel d\'offres, et un bouton « Préparer » sur leurs cartes. Niveau 3 : l\'équipage sent la tendance (prix probablement plus haut ou plus bas à l\'arrivée). Niveau 4 d\'équipage débloqué.' },
 };
 export const BRISCARD_LEVEL = 3; // le 4e niveau d'équipage (data/ships.js), débloqué au niveau 3 de la spécialité
 export const SKILL_IDS = Object.keys(SKILLS);

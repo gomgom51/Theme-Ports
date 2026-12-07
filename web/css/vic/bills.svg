@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="38" viewBox="0 0 120 38">
+<!-- Liasses de billets (le plus riche) : briques de liasses vertes -->
+<rect width="120" height="38" fill="#2a7549"/>
+<rect x="1" y="1" width="58" height="17" rx="1.5" fill="#318457"/><rect x="1" y="13" width="58" height="5" fill="#2c7a4e"/><path d="M3 6H57M3 10H57M3 14.5H57" stroke="#286f46" stroke-width="1"/><rect x="25" y="1" width="10" height="17" fill="#6c9d68"/><rect x="25" y="13" width="10" height="5" fill="#5f905c"/>
+<rect x="61" y="1" width="58" height="17" rx="1.5" fill="#318457"/><rect x="61" y="13" width="58" height="5" fill="#2c7a4e"/><path d="M63 6H117M63 10H117M63 14.5H117" stroke="#286f46" stroke-width="1"/><rect x="85" y="1" width="10" height="17" fill="#6c9d68"/><rect x="85" y="13" width="10" height="5" fill="#5f905c"/>
+<rect x="-29" y="20" width="58" height="17" rx="1.5" fill="#318457"/><rect x="-29" y="32" width="58" height="5" fill="#2c7a4e"/><path d="M-27 25H27M-27 29H27M-27 33.5H27" stroke="#286f46" stroke-width="1"/><rect x="-5" y="20" width="10" height="17" fill="#6c9d68"/><rect x="-5" y="32" width="10" height="5" fill="#5f905c"/>
+<rect x="31" y="20" width="58" height="17" rx="1.5" fill="#318457"/><rect x="31" y="32" width="58" height="5" fill="#2c7a4e"/><path d="M33 25H87M33 29H87M33 33.5H87" stroke="#286f46" stroke-width="1"/><rect x="55" y="20" width="10" height="17" fill="#6c9d68"/><rect x="55" y="32" width="10" height="5" fill="#5f905c"/>
+<rect x="91" y="20" width="58" height="17" rx="1.5" fill="#318457"/><rect x="91" y="32" width="58" height="5" fill="#2c7a4e"/><path d="M93 25H147M93 29H147M93 33.5H147" stroke="#286f46" stroke-width="1"/><rect x="115" y="20" width="10" height="17" fill="#6c9d68"/><rect x="115" y="32" width="10" height="5" fill="#5f905c"/>
+</svg>

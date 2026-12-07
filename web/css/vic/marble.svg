@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="150" viewBox="0 0 220 150">
+<!-- Marbre blanc (réputation) : veines grises sur crème -->
+<rect width="220" height="150" fill="#f7f3ea"/>
+<g fill="none" stroke-linecap="round">
+<path d="M0 40C40 22 70 66 118 50S190 22 220 40" stroke="#c2b597" stroke-width="2.6"/>
+<path d="M118 50C128 40 140 38 150 26" stroke="#cfc5ae" stroke-width="1.2"/>
+<path d="M60 50C70 78 50 98 80 128S112 146 112 150" stroke="#d9d0bb" stroke-width="1.4"/>
+<path d="M112 0C112 4 108 8 104 12" stroke="#d9d0bb" stroke-width="1.4"/>
+<path d="M0 112C50 96 92 138 150 118S200 104 220 112" stroke="#bfb397" stroke-width="1.2"/>
+<path d="M150 118C160 100 175 95 185 70" stroke="#d9d0bb" stroke-width="1"/>
+<path d="M20 72C30 67 40 77 52 72" stroke="#e4dccb" stroke-width="3"/>
+</g>
+</svg>

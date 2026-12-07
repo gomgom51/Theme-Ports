@@ -3,6 +3,7 @@ import { homeTag, homeBonusBox } from './homebonus.js';
 import { getLang, setLang, registerNames } from '../i18n.js';
 import { PORTS, PORT_IDS, FLAGS, draftParts, PORT_REGIONS, STARTER_PORTS } from '../data/ports.js';
 import { companyNameFor } from '../data/names.js';
+import { refusedName, brandFor } from '../data/eggs.js';
 import { HOLDS, GOODS } from '../data/goods.js';
 import { COMPANY_COLORS, COMPANY_LOGOS, DIFFICULTIES, DURATIONS, ranking } from '../sim/game.js';
 import { VICTORY_KINDS, VICTORY_INFO } from '../sim/victory.js';
@@ -119,15 +120,17 @@ export function setupScreen(app) {
     const active = cfg.slots.filter((s) => s.kind !== 'none').length;
     screen('setup', h('div.setup-card', [
       h('h2', 'Nouvelle partie'),
-      h('div.field', [h('div.field-label', 'Durée'), h('div.chips', DURATIONS.map((d) => h('button.chip', { class: cfg.duration === d.years ? 'active' : '', onclick: () => { cfg.duration = d.years; render(); } }, d.label)))]),
+      // Un seul choix possible (durée, difficulté, sorte de compagnie) : la barre segmentée du menu ☰ ; plusieurs (les
+      // victoires) : des pastilles à cocher (revue des boutons, 2026-12-07).
+      h('div.field', [h('div.field-label', 'Durée'), h('div.seg', DURATIONS.map((d) => h('button', { type: 'button', class: cfg.duration === d.years ? 'active' : '', 'aria-pressed': cfg.duration === d.years ? 'true' : 'false', onclick: () => { cfg.duration = d.years; render(); } }, d.label)))]),
       h('div.field', [
         h('div.field-label', 'Conditions de victoire'),
-        h('div.chips', VICTORY_KINDS.map((k) => h('button.chip', { class: cfg.victories[k] ? 'active' : '', 'aria-pressed': cfg.victories[k] ? 'true' : 'false', title: VICTORY_INFO[k].text, onclick: () => { cfg.victories[k] = !cfg.victories[k]; render(); } }, `${VICTORY_INFO[k].icon} ${VICTORY_INFO[k].name}`))),
+        h('div.chips', VICTORY_KINDS.map((k) => h('button.chip.vic-pick', { 'data-vic': k, class: cfg.victories[k] ? 'active' : '', 'aria-pressed': cfg.victories[k] ? 'true' : 'false', title: VICTORY_INFO[k].text, onclick: () => { cfg.victories[k] = !cfg.victories[k]; render(); } }, `${VICTORY_INFO[k].icon} ${VICTORY_INFO[k].name}`))),
         h('div.small.muted', cfg.duration ? 'Si personne ne gagne avant la fin du temps imparti, la plus grande valeur nette l\'emporte.' : 'Sans limite de temps : seule une victoire termine la partie.'),
       ]),
       h('div.field', [
         h('div.field-label', 'Difficulté'),
-        h('div.chips', Object.entries(DIFFICULTIES).map(([k, d]) => h('button.chip', { class: cfg.difficulty === k ? 'active' : '', onclick: () => { cfg.difficulty = k; render(); } }, d.label))),
+        h('div.seg', Object.entries(DIFFICULTIES).map(([k, d]) => h('button', { type: 'button', class: cfg.difficulty === k ? 'active' : '', 'aria-pressed': cfg.difficulty === k ? 'true' : 'false', onclick: () => { cfg.difficulty = k; render(); } }, d.label))),
         h('div.small.muted', DIFFICULTIES[cfg.difficulty].text),
       ]),
       h('div.field', [
@@ -140,10 +143,30 @@ export function setupScreen(app) {
             class: isInitialLogo(s.logo) ? 'active' : '', title: 'Initiale', 'aria-label': 'Initiale',
             onclick: () => { s.logo = initialLogo(s.name); render(); }, html: logoBadge(initialLogo(s.name), s.color, 44),
           });
+          // Nom refusé (data/eggs.js, refusedName) : le champ tremble, le nom repart, le mot du refus s'affiche dessous.
+          const refused = h('div.slot-note.small.warn-text', { hidden: true, role: 'status' });
+          // Nom qui impose une marque (brandFor) : Ferrari ne court qu'en rouge, Warhammer porte le marteau.
+          const brand = brandFor(s.name);
           return h('div.slot', { class: s.kind === 'none' ? 'off' : '' }, [
             pick,
             h('input.input', { value: s.name, maxlength: 28, disabled: s.kind === 'none', 'aria-label': `Nom de la compagnie ${i + 1}`, oninput: (e) => {
+              const why = refusedName(e.target.value);
+              refused.hidden = !why;
+              if (why) {
+                refused.textContent = why;
+                e.target.value = DEFAULT_NAMES[i];
+                e.target.classList.remove('refused');
+                void e.target.offsetWidth; // relance l'animation à chaque refus
+                e.target.classList.add('refused');
+                app.audio.play('nofuel'); // la panne sèche : pas les moyens
+                // Le temps du tremblement, le champ n'écoute plus : la fin du mot tapé (« Lego|s ») ne s'ajoute pas au nom rendu.
+                const field = e.target;
+                field.readOnly = true;
+                setTimeout(() => { field.readOnly = false; }, 600);
+              }
+              const before = brandFor(s.name);
               s.name = e.target.value;
+              if (brandFor(s.name) !== before) { applyBrand(i, before); return; }
               if (isInitialLogo(s.logo)) { s.logo = initialLogo(s.name); pick.innerHTML = logoBadge(s.logo, s.color, 52); }
               initial.innerHTML = logoBadge(initialLogo(s.name), s.color, 44);
             } }),
@@ -152,13 +175,16 @@ export function setupScreen(app) {
               disabled: (k === 'none' && i === 0),
               onclick: () => { s.kind = k; render(); },
             }, label))),
+            refused,
+            h('div.slot-note.small.muted', { hidden: !brand }, brand?.line || ''),
             h('div.slot-identity', { hidden: !s.open || s.kind === 'none' }, [
-              h('div.logo-grid', [...LOGO_IDS.map((id) => h('button.logo-option', {
+              h('div.logo-grid', [...LOGO_IDS, ...(brand?.logo ? [brand.logo] : [])].map((id) => h('button.logo-option', {
                 class: id === s.logo ? 'active' : '', title: LOGOS[id].name, 'aria-label': LOGOS[id].name,
                 onclick: () => { s.logo = id; render(); }, html: logoBadge(id, s.color, 44),
-              })), initial]),
+              })).concat(initial)),
               h('div.color-grid', COLORS.map((c) => h('button.color-option', {
-                class: c.id === s.color ? 'active' : '', title: c.name, 'aria-label': c.name, disabled: taken.has(c.id),
+                class: c.id === s.color ? 'active' : '', title: c.name, 'aria-label': c.name,
+                disabled: taken.has(c.id) || (brand?.color === s.color && c.id !== s.color),
                 onclick: () => { s.color = c.id; render(); },
               }, h('span', { style: { background: c.id } })))),
             ]),
@@ -177,6 +203,20 @@ export function setupScreen(app) {
         h('button.btn.primary', { disabled: humans === 0 || active === 0, onclick: () => choosePorts(app, cfg, 0) }, 'Choisir les ports d\'attache →'),
       ]),
     ]));
+  };
+  // La marque d'un nom vient d'apparaître ou de disparaître : couleur imposée (échangée avec la compagnie qui la portait,
+  // sauf si elle porte la même marque), emblème imposé puis rendu ; l'écran se redessine, le curseur reste dans le champ.
+  const applyBrand = (i, before) => {
+    const s = cfg.slots[i], brand = brandFor(s.name);
+    if (brand?.color && s.color !== brand.color) {
+      const holder = cfg.slots.find((o, j) => j !== i && o.kind !== 'none' && o.color === brand.color);
+      if (!holder || brandFor(holder.name)?.color !== brand.color) { if (holder) holder.color = s.color; s.color = brand.color; }
+    }
+    if (brand?.logo && s.logo !== brand.logo) { s.logoBefore = s.logo; s.logo = brand.logo; }
+    if (before?.logo && brand?.logo !== before.logo && s.logo === before.logo) s.logo = s.logoBefore || COMPANY_LOGOS[i] || 'ancre';
+    render();
+    const input = document.querySelectorAll('.slot .input')[i];
+    if (input) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
   };
   render();
 }

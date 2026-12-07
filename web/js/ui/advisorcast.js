@@ -1,0 +1,782 @@
+// Les cinq conseillers, dessinés au pixel (80 × 80) : chacun est une fonction draw(state) → Pix.
+// state : { mouth, blink ('open' | 'half' | 'closed'), brow (humeur), lift (sourcils levés 0/1), dy (hochement 0/1),
+//           t (n° d'image), gesture (0..1) }
+import { W, H, CX, Pix, mix, maskOf, inPoly, inEll, sym, fill, outline, lit, stamp, stampC, line, hash, bay, hex } from './advisorkit.js';
+import { drawHead, drawNeck, eyes, brows, nose, mouth, lines, faceHW } from './advisorface.js';
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ---------- Fond générique : dégradé tramé ----------
+function gradient(p, stops, f) {
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const v = clamp(f(x + 0.5, y + 0.5), 0, stops.length - 1.001);
+    let b = Math.floor(v); const fr = v - b;
+    if (fr > bay(x, y)) b++;
+    p.set(x, y, stops[Math.min(stops.length - 1, b)], 0);
+  }
+}
+
+// ---------- Buste : épaules symétriques, ombrées de gauche à droite ----------
+function torso(p, half, rmp, mat, opt = {}) {
+  const pts = sym(half);
+  const m = maskOf(inPoly(pts));
+  fill(p, m, rmp, (px, py) => {
+    const nx = (px - CX) / 34;
+    let v = 2.15 - nx * 1.5 - (py > 74 ? 0.15 : 0);
+    if (opt.top && py < opt.top + 4) v += (CX - px) / 40; // dessus des épaules plus clair à gauche
+    return v;
+  }, mat);
+  outline(p, m, rmp, { allDark: true });
+  return m;
+}
+
+// =====================================================================================================
+// MAX MAKO, « le Requin » : costume rayé, cravate jaune à larges rayures noires, cheveux plaqués, yeux bleus,
+// vieux téléphone de poche à antenne. Fond : fenêtre de bureau au crépuscule, soleil couchant à gauche.
+// =====================================================================================================
+const MAX = {
+  skin: ['#7a3f33', '#b86e55', '#e2a07f', '#f2bf9c', '#fcdcc0'],
+  hair: ['#4a2e17', '#7a5228', '#a8793d', '#cfa25a', '#e9c983'],
+  suit: ['#111a33', '#1b2a4d', '#283e6c', '#3a5689', '#5674a6'],
+  iris: '#3f8fd8',
+};
+function maxBackground(p) {
+  // ciel du soir : clair en bas à gauche (soleil couchant derrière les tours), nuit en haut à droite
+  const sky = ['#1f1d44', '#352c5c', '#5c3a6a', '#93506c', '#cf6f5c', '#ee9a58', '#f8c46e'];
+  gradient(p, sky, (x, y) => (y / 80) * 5.4 + (1 - x / 80) * 1.6 - 0.6);
+  // soleil à gauche, à moitié caché
+  const sun = maskOf(inEll(9, 58, 7, 7));
+  for (const [x, y] of sun) p.set(x, y, (x - 9) ** 2 + (y - 58) ** 2 < 20 ? '#fff0b8' : '#fcd98a', 0);
+  // tours (silhouettes), plus sombres à droite, fenêtres allumées
+  const towers = [[0, 62, 8], [7, 55, 6], [12, 66, 7], [19, 48, 7], [26, 60, 6], [52, 50, 8], [59, 41, 7], [66, 57, 6], [71, 46, 9]];
+  for (const [x0, top, w] of towers) {
+    for (let y = top; y < H; y++) for (let x = x0; x < x0 + w; x++) {
+      const edge = x === x0 + w - 1 || y === top;
+      const base = x0 < 40 ? '#2a2347' : '#1c1a36';
+      p.set(x, y, edge ? '#151329' : x === x0 && x0 < 40 ? '#3d2f55' : base, 0);
+      if (!edge && x > x0 && (x - x0) % 2 === 1 && (y - top) % 3 === 2 && hash(x, y, 3) > 0.45) p.set(x, y, hash(x, y, 4) > 0.5 ? '#ffd27a' : '#f2a65a', 0);
+    }
+    // antenne sur la plus haute
+    if (top < 45) for (let y = top - 4; y < top; y++) p.set(x0 + (w >> 1), y, '#151329', 0);
+  }
+  // montant de fenêtre (fin, à droite)
+  for (let y = 0; y < H; y++) { p.set(71, y, '#1a1630', 0); p.set(72, y, '#2a2448', 0); }
+}
+// Cheveux plaqués en arrière, volume au-dessus du front, raie à gauche (côté lumière).
+function maxHair(p, dy) {
+  const h = MAX.hair;
+  const hairMask = maskOf((px, py) => {
+    const y = py - dy;
+    const top = ((px - 40.5) / 15) ** 2 + ((y - 21) / 14.5) ** 2 <= 1 && y < 23.5;
+    const sides = Math.abs(px - CX) > 11.2 && Math.abs(px - CX) < 14.3 && y >= 20 && y < 30 - (Math.abs(px - CX) > 13.3 ? 4 : 0);
+    return top || sides;
+  });
+  // ligne du front : légère courbe, plus haute sur les tempes
+  const front = (px) => 18.5 + Math.abs(px - CX) * 0.08 - (Math.abs(px - CX) > 8 ? (Math.abs(px - CX) - 8) * 0.55 : 0);
+  const m = hairMask.filter(([x, y]) => y - dy < front(x + 0.5) || Math.abs(x + 0.5 - CX) > 11.2);
+  fill(p, m, h, (px, py) => {
+    const y = py - dy;
+    let v = 2 + (lit((px - 39) / 15, (y - 17) / 11) - 0.45) * 3.2;
+    // mèches plaquées : bandes diagonales qui partent du front vers l'arrière droit
+    const s = (px * 0.55 + y * 0.9) % 4.2;
+    if (s < 0.9) v -= 0.9;
+    return v;
+  }, 4, 3);
+  outline(p, m, h, { skip: (x, y, e) => e.d && Math.abs(x + 0.5 - CX) < 11 });
+  // raie (côté gauche) et reflet brillant du gel
+  for (let y = 9; y < 16; y++) p.set(31 + Math.round((y - 9) * 0.2), y + dy, h[1]);
+  for (const [x, y] of [[33, 11], [34, 11], [35, 11], [36, 12], [37, 12], [33, 14], [34, 14], [35, 15]]) p.set(x, y + dy, h[4]);
+}
+function maxPhone(p, gy) {
+  // vieux téléphone de poche : boîtier anthracite, écran gris-vert, touches, antenne.
+  const x0 = 6, y0 = 36 + gy, w = 9, h = 30;
+  const body = ['#16181c', '#25282e', '#383c44', '#555a63', '#7a808a'];
+  for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) {
+    const edge = x === x0 + w - 1 || y === y0 + h - 1;
+    p.set(x, y, edge ? body[0] : x === x0 ? body[3] : x === x0 + 1 ? body[2] : body[1]);
+  }
+  for (let x = x0; x < x0 + w; x++) p.set(x, y0, body[0]);
+  for (let y = y0; y < y0 + h; y++) p.set(x0, y, body[0]);
+  for (let y = y0 + 1; y < y0 + h - 1; y++) p.set(x0 + 1, y, body[3]);
+  // écran
+  for (let y = y0 + 3; y < y0 + 8; y++) for (let x = x0 + 2; x < x0 + 7; x++) p.set(x, y, y === y0 + 3 || x === x0 + 2 ? '#5b6a4e' : '#93a57a');
+  p.set(x0 + 3, y0 + 5, '#5b6a4e'); p.set(x0 + 4, y0 + 5, '#5b6a4e'); p.set(x0 + 5, y0 + 5, '#5b6a4e');
+  // touches (3 colonnes)
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) { p.set(x0 + 2 + c * 2, y0 + 10 + r * 2, body[4]); }
+  // antenne
+  for (let y = y0 - 9; y < y0; y++) { p.set(x0 + 6, y, y < y0 - 7 ? body[2] : body[0]); p.set(x0 + 7, y, body[0]); }
+  p.set(x0 + 6, y0 - 10, body[3]); p.set(x0 + 7, y0 - 10, body[1]);
+}
+// Main droite (à gauche de l'écran) qui tient le téléphone, paume derrière : bouts des doigts sur le bord gauche,
+// de longueurs et de hauteurs différentes ; pouce en diagonale sur le bord droit ; poignet, montre en or, manchette.
+function maxHand(p, gy) {
+  const s = MAX.skin;
+  const pal = { o: mix(s[0], '#2a1010', 0.35), d: s[0], s: s[1], b: s[2], l: s[3], h: s[4], n: s[2],
+    G: '#f0c44a', g: '#b07d22', k: '#6d4a12', w: '#fff6dc', c: '#f7f2e6', C: '#cfc6b4', u: MAX.suit[1], U: MAX.suit[2], V: MAX.suit[3], q: MAX.suit[0] };
+  // colonne 0 = x 1 ; le téléphone occupe les colonnes 5 à 13. Doigts repliés autour du bord gauche, pointes vers la
+  // droite, chacun d'une longueur et d'une hauteur différentes ; pouce sur le bord droit ; talon de la main dessous.
+  const rows = [
+    '...........ooo..',
+    '..........olbbo.',
+    '...........olbo.',
+    '..ooooo....olbo.',
+    '.ollllloo..olso.',  // index
+    '.olbbbbblno.lso.',
+    'ossbbbbbbsoolso.',
+    'olllllllloo.bso.',  // majeur, le plus long
+    'olbbbbbbbblnoso.',
+    'ossbbbbbbbsooso.',
+    '.ollllllloo..o..',  // annulaire
+    '.olbbbbbbblno...',
+    '.ossbbbbbbso....',
+    '..ollllloo......',  // auriculaire, court
+    '..olbbbblno.....',
+    '..olsbbbso......',
+    '..olbbbbbo......',  // talon de la main
+    '...olbbbsso.....',
+    '...olbbbbso.....',
+    '...oGGGGGgo.....',  // montre en or
+    '...oGwwwGgo.....',
+    '...oggggggo.....',
+    '..occccccCCo....',  // manchette
+    '..occccccCCo....',
+    '.oVUUUUUUuuqo...',  // manche
+    '.oVUUUUUUuuuqo..',
+    'oVUUUUUUuuuuqo..',
+    'oVUUUUUUuuuuuqo.',
+    'VUUUUUUuuuuuuuqo',
+  ];
+  stamp(p, 1, 48 + gy, rows, pal);
+}
+export function drawMax(st = {}) {
+  const p = new Pix();
+  const dy = st.dy || 0;
+  maxBackground(p);
+  // buste : costume bleu marine rayé
+  const half = [[33, 54], [25, 57], [15, 60], [8, 64], [3, 70], [0, 76], [0, 80]];
+  const suit = torso(p, half, MAX.suit, 5, { top: 57 });
+  // fines rayures tennis (une colonne sur quatre, plus claire, discrète)
+  for (const [x, y] of suit) if (x % 4 === 1 && p.get(x, y) !== MAX.suit[0] && hash(x, y, 9) > 0.18) p.set(x, y, mix(p.get(x, y), '#a9bde0', 0.22));
+  // chemise blanche en V et col
+  const shirt = maskOf(inPoly([[33.5, 53], [46.5, 53], [44, 66], [40, 74], [36, 66]]));
+  fill(p, shirt, ['#9aa3b0', '#c9cfd6', '#eef0f2', '#ffffff', '#ffffff'], (px) => 2.6 - (px - CX) / 6, 6);
+  // revers du veston (pointes vers les épaules)
+  const lapL = sym([[33, 54], [30, 58], [32, 62], [36.5, 70], [40, 76]]).slice(0, 5);
+  const lapelL = maskOf(inPoly([[33, 54], [28.5, 59], [31.5, 61.5], [29.5, 63], [39.5, 77], [36, 66], [34.5, 55]]));
+  const lapelR = maskOf(inPoly([[47, 54], [51.5, 59], [48.5, 61.5], [50.5, 63], [40.5, 77], [44, 66], [45.5, 55]]));
+  fill(p, lapelL, MAX.suit, 3.1, 5); fill(p, lapelR, MAX.suit, 1.8, 5);
+  outline(p, lapelL, MAX.suit, { allDark: true }); outline(p, lapelR, MAX.suit, { allDark: true });
+  void lapL;
+  const o = { skin: MAX.skin, top: 17, cheekY: 30, jawY: 43, chinY: 52, hwF: 11, hwC: 12.5, hwJ: 11.2, hwChin: 4.8, eyeY: 31, mouthY: 43, dy,
+    iris: MAX.iris, brow: '#6b4522', lash: '#2e1a10', lip: '#b8664f', lipL: '#d48a6e', neck: { hw: 6, y1: 56 }, noNeck: true };
+  drawNeck(p, o);
+  // col de chemise ouvert sur la cravate (pointes)
+  stamp(p, 32, 51, ['WWs.........sWW', 'WWWWs.....sWWWs', '.WWWWWs.sWWWWs.', '..WWWWs.sWWWs..', '...WWWs.sWWs...', '....WW...Ws....'], { W: '#ffffff', s: '#b9c0ca' });
+  // cravate : noire à fines lignes jaunes en diagonale (les rayures noires dominent)
+  const tie = maskOf(inPoly([[38, 57], [42, 57], [43.2, 71], [40.5, 78], [39.5, 78], [36.8, 71]]));
+  const knot = maskOf(inPoly([[37.4, 53], [42.6, 53], [41.8, 57.4], [38.2, 57.4]]));
+  for (const [x, y] of tie) p.set(x, y, (x + y) % 4 === 0 ? '#f5c518' : (x + y) % 4 === 1 && x < 40 ? '#2a2a2e' : '#141416', 7);
+  for (const [x, y] of knot) p.set(x, y, (x + y) % 4 === 0 ? '#e0b010' : y === 53 || x === 38 ? '#2a2a2e' : '#141416', 7);
+  outline(p, knot, ['#000000', '#141416'], { allDark: true, dark: '#050506' });
+  outline(p, tie, ['#000000', '#141416'], { allDark: true, dark: '#050506' });
+  drawHead(p, o);
+  maxHair(p, dy);
+  eyes(p, o, st.blink || 'open');
+  brows(p, o, st.brow || 'up', st.lift || 0);
+  nose(p, o, 'mid');
+  lines(p, o, { nasolabial: true, k: 0.55 });
+  mouth(p, o, st.mouth || 'grin');
+  // fossette de menton légère
+  p.set(39, 50 + dy, MAX.skin[1]);
+  maxPhone(p, st.gy || 0);
+  maxHand(p, st.gy || 0);
+  return p;
+}
+
+
+// =====================================================================================================
+// PRINCE ZAFIR, « l'Acheteur » : ghutra tout blanc et agal noir, barbe noire taillée, regard lourd, sans sourire ;
+// bisht noir bordé d'or sur le thobe blanc ; faucon chaperonné sur son gant. Fond : majlis, mur turquoise à motif
+// d'étoiles dorées, fenêtre en arc à gauche (la lumière vient d'elle).
+// =====================================================================================================
+const ZAF = {
+  skin: ['#5a301f', '#8e5435', '#b97a52', '#d39769', '#e6b588'],
+  cloth: ['#8a95a3', '#bfc8d2', '#e7ebf0', '#f7f9fb', '#ffffff'],
+  bisht: ['#080707', '#151210', '#241e1a', '#383029', '#50463d'],
+  beard: ['#0b0807', '#17110e', '#241a15', '#3a2c24', '#56443a'],
+  iris: '#4a2a16',
+};
+function zafirBackground(p) {
+  // mur turquoise profond, plus clair près de la fenêtre
+  gradient(p, ['#0f3a40', '#155058', '#1d6670', '#287a80'], (x, y) => 2.6 - x / 32 - y / 160);
+  // treillis d'étoiles à huit branches dorées (petites, discrètes)
+  for (let y = 4; y < H; y += 10) for (let x = 30 + ((y / 10) % 2) * 5; x < W; x += 10) {
+    const g = x < 50 ? '#c79a3e' : '#9c7630';
+    for (const [dx, dy] of [[0, -2], [0, 2], [-2, 0], [2, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]]) p.set(x + dx, y + dy, g, 0);
+    p.set(x, y, '#e9c66a', 0);
+  }
+  // fenêtre en arc brisé à gauche : ciel doré et mer lointaine, encadrement de pierre claire
+  const arch = (px, py) => px > 2 && px < 24 && (py > 22 || ((px - 13) / 11) ** 2 + ((py - 22) / 16) ** 2 <= 1 && Math.abs(px - 13) < 11 - (22 - py) * 0.25);
+  const frameM = maskOf((px, py) => arch(px + 1.5, py) || arch(px - 1.5, py) || arch(px, py + 1.5));
+  for (const [x, y] of frameM) p.set(x, y, x < 13 ? '#e8d6b0' : '#b9a27a', 0);
+  const win = maskOf(arch);
+  for (const [x, y] of win) {
+    const v = y < 46 ? 3.4 - y / 20 + (hash(x, y, 1) > 0.5 ? 0 : 0) : 0;
+    const sky = ['#f9d98c', '#fbe6a8', '#fdf1c8', '#fff8e2'];
+    let b = Math.floor(clamp(v, 0, 3)); if (clamp(v, 0, 3) - b > bay(x, y)) b = Math.min(3, b + 1);
+    p.set(x, y, y < 46 ? sky[b] : y < 50 ? '#7fb3c4' : (y + x) % 5 === 0 ? '#a8d0dc' : '#5f97ab', 0);
+  }
+  // soleil bas dans la fenêtre
+  for (const [x, y] of maskOf(inEll(9, 42, 4, 4))) p.set(x, y, '#fffbe8', 0);
+  // lumière qui entre (sol et mur, tramée)
+  for (let y = 50; y < H; y++) for (let x = 0; x < 26; x++) if (!win.some(([a, b]) => a === x && b === y) && bay(x, y) < 0.18) p.set(x, y, '#3f8f90', 0);
+}
+// Faucon chaperonné sur le gant (à droite) : chaperon de cuir à plumet, bec crochu, poitrine barrée, ailes ardoise.
+function falcon(p, t = 0, ruffle = 0) {
+  // faucon pèlerin de face sur le poing ganté : calotte ardoise, moustaches noires sur joues blanches, cercle jaune
+  // autour des yeux, bec crochu, poitrine crème barrée, ailes repliées ardoise, pattes jaunes.
+  const x0 = 56, y0 = 30 + (ruffle ? 1 : 0);
+  const pal = { o: '#121216', K: '#2a303c', k: '#3e4858', y: '#f0b429', Y: '#ffd45e', e: '#08080a', g: '#ffffff', b: '#1d2029', B: '#5c6a82',
+    w: '#f4efe4', W: '#d8d0bf', c: '#eee2c8', C: '#cbbd9c', x: '#5e5444', S: '#4b5870', s: '#323b4c', T: '#6f819c', t: '#93a6c0', f: '#e3a12a', F: '#a8741a' };
+  const rows = [
+    '.......ooooo....',
+    '.....ooKKKKKoo..',
+    '....oKKkkkkkKKo.',
+    '...oKkyyykkkkKo.',
+    '...oKyegykkkkKKo',
+    '.ooKKyyyKkkkkKKo',
+    'oBYYwKKKkkkkkKKo',
+    'obbBwwKwwkkkKKo.',
+    'oobowwKwwwkKKKo.',
+    '..o.owKwwwwKKKo.',
+    '...oKwKwwwwwKKo.',
+    'oTSKwWcccccWKSso',
+    'oTSSccxxccxxSSso',
+    'oTSScccccccccsso',
+    'oTSSxxccxxccSsso',
+    'otTSccccccccSsso',
+    'otTScxxccxxcSsso',
+    'otTSScccccccSsso',
+    'otTSScxxccxxSsso',
+    '.otTSSccccSSsso.',
+    '.otTStSxxSSSsso.',
+    '..otTtSSSSSsso..',
+    '...otStSSSSso...',
+    '....oFfoofFo....',
+    '...ofFffffFfo...',
+  ];
+  stamp(p, x0, y0, rows, pal);
+  void t;
+}
+// Avant-bras droit du prince (à l'écran à droite) dans la manche du bisht, gant de cuir fauve tenu à l'horizontale.
+function zafirArm(p) {
+  const sl = ZAF.bisht;
+  const sleeve = maskOf(inPoly([[58, 80], [62, 66], [70, 62], [80, 62], [80, 80]]));
+  fill(p, sleeve, sl, (px, py) => 2.6 - (px - 58) / 14 - (py - 62) / 30, 5, 3);
+  outline(p, sleeve, sl, { allDark: true });
+  // bordure dorée au bout de la manche
+  for (let y = 62; y < 72; y++) { const x = Math.round(62 - (y - 66) * 0.3 + (y < 66 ? (66 - y) * 2 : 0)); }
+  const gl = ['#3b2414', '#6a4024', '#93603a', '#b98452', '#d6a774'];
+  // gantelet évasé (vers la manche) puis poing fermé sous les serres
+  const cuff = maskOf(inPoly([[63, 52.5], [75, 50], [77, 66], [64, 65]]));
+  fill(p, cuff, gl, (px, py) => 2.4 - (px - 63) / 12 - (py - 52) / 20, 6, 3);
+  outline(p, cuff, gl, { allDark: true });
+  for (let y = 51; y < 66; y++) p.set(Math.round(74.5 + (y - 51) * 0.1), y, gl[3]);
+  for (let y = 53; y < 65; y += 2) p.set(Math.round(73.5 + (y - 51) * 0.1), y, gl[1]); // piqûres
+  const fist = maskOf((px, py) => (((px - 61) / 7) ** 2 + ((py - 59) / 6) ** 2 <= 1) && py > 54);
+  fill(p, fist, gl, (px, py) => 3 - (px - 55) / 10 - (py - 54) / 8, 6, 3);
+  outline(p, fist, gl, { allDark: true });
+  // jointures (bosses) et plis des doigts, de longueurs différentes
+  for (const [x, y, l] of [[56, 57, 3], [56, 59, 5], [57, 61, 4], [59, 63, 2]]) for (let i = 0; i < l; i++) p.set(x + i, y, gl[1]);
+  p.set(55, 58, gl[0]); p.set(55, 60, gl[0]); p.set(56, 62, gl[0]);
+  p.set(57, 56, gl[4]); p.set(58, 55, gl[4]);
+}
+
+export function drawZafir(st = {}) {
+  const p = new Pix();
+  const dy = st.dy || 0;
+  zafirBackground(p);
+  // bisht noir sur les épaules
+  const half = [[34, 55], [26, 57], [16, 60], [9, 64], [4, 70], [1, 76], [0, 80]];
+  torso(p, half, ZAF.bisht, 5, { top: 57 });
+  // thobe blanc au milieu, col officier
+  const thobe = maskOf(inPoly([[33.5, 54], [46.5, 54], [45.5, 80], [34.5, 80]]));
+  fill(p, thobe, ZAF.cloth, (px) => 2.7 - (px - CX) / 7, 6);
+  // bordures d'or du bisht (zari) qui descendent en V ouvert
+  for (let y = 56; y < H; y++) {
+    const off = (y - 56) * 0.18;
+    for (const side of [-1, 1]) {
+      const xe = Math.round(CX + side * (6.5 + off));
+      for (let k = 0; k < 3; k++) {
+        const x = xe + side * k;
+        const col = k === 1 ? ((y % 3 === 0) ? '#fff0a8' : '#e6b84a') : side < 0 ? '#b5862e' : '#8a6420';
+        p.set(x, y, col);
+      }
+      p.set(xe - side, y, ZAF.bisht[0]);
+    }
+  }
+  const o = { skin: ZAF.skin, top: 18, cheekY: 30, jawY: 43, chinY: 52, hwF: 11, hwC: 12.4, hwJ: 11.4, hwChin: 5, eyeY: 31, mouthY: 43, dy,
+    iris: ZAF.iris, brow: '#120c0a', browS: '#3a2a22', lash: '#120a08', lip: '#7a3f30', lipL: '#9a5442', neck: { hw: 6, y1: 57 }, ears: false };
+  // ghutra : dessus de la tête et pans qui tombent de chaque côté du visage jusque sur les épaules
+  const gh = maskOf((px, py) => {
+    const y = py - dy;
+    const crown = ((px - CX) / 16.5) ** 2 + ((y - 25) / 19) ** 2 <= 1 && y < 26;
+    const drape = y >= 24 && y < 74 && Math.abs(px - CX) < 16 + Math.max(0, y - 44) * 0.5 && Math.abs(px - CX) > (y < 56 ? 0 : 8 + (y - 56) * 0.75);
+    return crown || drape;
+  });
+  fill(p, gh, ZAF.cloth, (px, py) => {
+    const y = py - dy, nx = (px - CX) / 17;
+    let v = 2.75 + (lit(nx * 0.9, (y - 22) / 26) - 0.45) * 2.6;
+    // plis des pans : sillons doux qui s'écartent vers le bas
+    const ax = Math.abs(px - CX);
+    if (y > 28) { const f = (ax - 12 - (y - 28) * 0.22); const d = Math.abs(f - Math.round(f / 5) * 5); if (d < 0.6) v -= 0.9; else if (d < 1.3 && f > Math.round(f / 5) * 5) v -= 0.35; }
+    return Math.min(v, 3.9);
+  }, 6, 4);
+  outline(p, gh, ZAF.cloth, { allDark: true, dark: '#5e6773' });
+  // ombre du ghutra sur les joues (bords du visage plus sombres) : géré par le visage ; cou dans l'ombre
+  drawHead(p, o);
+  // barbe noire taillée : pattes le long des joues, menton, moustache reliée
+  const hw = faceHW(o);
+  const beard = maskOf((px, py) => {
+    const y = py - dy, w = hw(y); if (w <= 0) return false;
+    const ax = Math.abs(px - CX);
+    if (ax > w - 0.2) return false;
+    const cheekLine = 36 + (12.4 - ax) * 0.55; // ligne de barbe nette, en diagonale
+    const side = ax > w - 3.2 && y > 36;
+    const low = y > cheekLine && y > 39;
+    return (side || low) && !(y < 41.5 && ax < 8.5 && y > 38.5 && ax > 5.5 && false);
+  });
+  fill(p, beard, ZAF.beard, (px, py) => 2.2 - (px - CX) / 9 + (py - dy < 46 ? 0.2 : 0) - (py - dy > 50 ? 0.5 : 0), 8, 3);
+  outline(p, beard, ZAF.beard, { allDark: true, skip: (x, y, e) => !e.u, dark: ZAF.beard[1] });
+  // peau autour de la bouche (la barbe s'ouvre pour les lèvres)
+  eyes(p, o, st.blink || 'stare');
+  brows(p, o, st.brow || 'hard', st.lift || 0);
+  nose(p, o, 'strong');
+  // moustache pleine reliée à la barbe
+  stampC(p, 41 + dy, ['..MMMMMMMM..', '.MMMMMMMMMM.', 'MMmm....mmMM'], { M: ZAF.beard[2], m: ZAF.beard[3] });
+  mouth(p, o, st.mouth || 'rest', 1);
+  // ghutra : bord avant sur le front (pli net, pointe légère au milieu) et agal noir à double cordon
+  const front = maskOf((px, py) => { const y = py - dy, ax = Math.abs(px - CX); return ax < 14.5 && y >= 17 + ax * 0.06 && y < 21 - ax * 0.1 + (ax < 2 ? 0.8 : 0); });
+  fill(p, front, ZAF.cloth, (px, py) => (py - dy > 19.5 ? 1.4 : 3.2) - (px - CX) / 14, 6);
+  for (let x = 23; x < 57; x++) {
+    const ax = Math.abs(x + 0.5 - CX), yb = Math.round(10.4 + (1 - (ax / 16) ** 2) * 1.6 + dy);
+    if (ax > 15.6) continue;
+    p.set(x, yb, '#0d0d0f'); p.set(x, yb + 1, x < 40 ? '#4a4a52' : '#2a2a30'); p.set(x, yb + 2, '#0d0d0f'); p.set(x, yb + 3, x < 40 ? '#3a3a42' : '#1d1d22'); p.set(x, yb + 4, '#0d0d0f');
+  }
+  zafirArm(p);
+  falcon(p, st.t || 0, st.gesture > 0.5 ? 1 : 0);
+  return p;
+}
+
+// =====================================================================================================
+// GRACE HAUTECŒUR, « la Grande Dame des quais » : silhouette fine, robe framboise sans manches à encolure bateau,
+// rang de perles, carré brushing aux épaules avec frange balayée, sourire franc (les dents vont et viennent).
+// Fond clair : toile de studio, lumière douce depuis la gauche.
+// =====================================================================================================
+const GRA = {
+  skin: ['#3a1d14', '#5e3322', '#83492c', '#a2633d', '#c08257'],
+  hair: ['#0e0807', '#1c110d', '#2e1c15', '#4a2e21', '#6e4632'],
+  dress: ['#5a0f2c', '#8c1d45', '#c22e62', '#de5585', '#f08aac'],
+  iris: '#6a3a1a',
+};
+function graceBackground(p) {
+  // Gala de charité : salle de bal dorée, lustre de cristal en haut à gauche (la lumière vient de lui), bannière de la
+  // soirée tendue en haut, lumières floues, tables rondes nappées de blanc où des invités en tenue de soirée trinquent.
+  gradient(p, ['#4a2430', '#6e3a3c', '#93574a', '#b77d5c', '#d6a676'], (x, y) => 4.5 - Math.hypot(x - 12, y - 6) / 20 - y / 100);
+  for (const x0 of [30, 50]) for (let y = 0; y < 56; y++) { p.set(x0, y, mix(p.get(x0, y), '#f0c890', 0.25), 0); p.set(x0 + 1, y, mix(p.get(x0 + 1, y), '#3a1a20', 0.25), 0); }
+  for (let i = 0; i < 14; i++) {
+    const cx = 4 + hash(i, 1, 31) * 72, cy = 18 + hash(i, 2, 31) * 22, r = 1.2 + hash(i, 3, 31) * 1.3;
+    for (const [x, y] of maskOf(inEll(cx, cy, r, r))) p.set(x, y, mix(p.get(x, y), i % 3 ? '#ffd98a' : '#fff1cc', 0.55), 0);
+  }
+  // bannière de la soirée : drap bordeaux à franges dorées, lettres claires (illisibles à cette taille, comme vues de loin)
+  for (let y = 2; y < 12; y++) for (let x = 25; x < W; x++) {
+    const scallop = y === 11 && (x % 4 === 0); if (y === 11 && !scallop) continue;
+    p.set(x, y, y === 2 || y === 10 || scallop ? '#e8b84a' : y === 3 ? '#9a2c44' : x === 25 ? '#a83a52' : '#7a1f34', 0);
+  }
+  for (let x = 28; x < 78; x++) { const k = x - 28; if (k % 7 !== 6 && hash(Math.floor(k / 1), 7, 41) > 0.32) { p.set(x, 6, '#f6e6c4', 0); if (hash(k, 8, 41) > 0.5) p.set(x, 5, '#f6e6c4', 0); if (hash(k, 9, 41) > 0.6) p.set(x, 7, '#f6e6c4', 0); } }
+  // lustre en haut à gauche : armature dorée, pampilles de cristal, halo
+  for (let y = 0; y < 26; y++) for (let x = 0; x < 30; x++) { const d = Math.hypot(x - 12, (y - 8) * 1.2); if (d < 15 && bay(x, y) < 0.32 - d / 50 && !(x >= 25 && y < 12)) p.set(x, y, mix(p.get(x, y), '#fff4d6', 0.45), 0); }
+  for (let y = 0; y < 4; y++) p.set(12, y, '#8a6420', 0);
+  for (let x = 5; x < 20; x++) { const y = 6 + Math.round(((x - 12) / 7) ** 2 * 2); p.set(x, y, x < 12 ? '#f2cc6a' : '#b8892e', 0); }
+  for (let x = 8; x < 17; x++) p.set(x, 4, x < 12 ? '#f2cc6a' : '#b8892e', 0);
+  for (const x of [5, 7, 9, 11, 13, 15, 17, 19]) { const y0 = 7 + Math.round(((x - 12) / 7) ** 2 * 2); for (let k = 1; k < 4 + (x % 4 === 1 ? 1 : 0); k++) p.set(x, y0 + k, k % 2 ? '#fffaf0' : '#cfe4f2', 0); }
+  for (const x of [8, 10, 12, 14, 16]) { p.set(x, 3, '#fff6c8', 0); p.set(x, 2, '#ffd36a', 0); }
+  // moquette de la salle
+  for (let y = 56; y < H; y++) for (let x = 0; x < W; x++) p.set(x, y, (x + y * 2) % 6 === 0 ? '#5a2232' : '#44182a', 0);
+  // invité assis : tête, cheveux, épaules dans sa tenue (éclairé à gauche), éventuellement coupe levée
+  const seated = (x0, yt, o) => {
+    const [sk, skD] = o.skin, [cl, clD] = o.cloth;
+    const sh = maskOf(inPoly([[x0 - 1.5, yt + 4], [x0 + 1.5, yt + 4], [x0 + 3.5, yt + 6], [x0 + 3.8, yt + 10], [x0 - 3.8, yt + 10], [x0 - 3.5, yt + 6]]));
+    for (const [x, y] of sh) p.set(x, y, x + 0.5 < x0 ? cl : clD, 0);
+    if (o.neck) for (let y = yt + 4; y < yt + 6; y++) p.set(x0 - 1 + (y - yt - 4), y, o.neck, 0);
+    for (const [x, y] of maskOf(inEll(x0, yt + 2, 1.7, 2.1))) p.set(x, y, x + 0.5 < x0 ? sk : skD, 0);
+    for (const [x, y] of maskOf(inEll(x0, yt + 1, 2, o.long ? 2.6 : 1.4))) if (y < yt + 1.5 || (o.long && Math.abs(x + 0.5 - x0) > 1.2)) p.set(x, y, o.hair, 0);
+    if (o.glass) { const gx = x0 + o.glass * 4, gy = yt + 2; p.set(gx, gy, '#f6dc8a', 0); p.set(gx, gy + 1, '#f6dc8a', 0); p.set(gx, gy + 2, '#e8eef2', 0); p.set(gx, gy + 3, '#c8d2da', 0);
+      p.set(gx - o.glass, gy + 3, sk, 0); p.set(gx - o.glass * 2, gy + 4, cl, 0); }
+  };
+  // table ronde : plateau elliptique nappé, nappe qui tombe, bouquet et bougies au centre
+  const table = (cx, ty, rx) => {
+    for (const [x, y] of maskOf((px, py) => Math.abs(px - cx) < rx && py > ty && py < ty + 9)) p.set(x, y, x + 0.5 < cx - rx * 0.4 ? '#f4ede0' : x + 0.5 < cx + rx * 0.5 ? '#e4d8c4' : '#c9b9a0', 0);
+    for (const [x, y] of maskOf(inEll(cx, ty, rx, 2.2))) p.set(x, y, x + 0.5 < cx ? '#fffaf0' : '#efe6d6', 0);
+    for (let x = Math.ceil(cx - rx); x < cx + rx; x++) if (x % 3 === 0) p.set(x, ty + 8, '#b8a88e', 0); // plis de nappe
+    for (const [dx, col] of [[-1, '#d8433a'], [0, '#f08aac'], [1, '#d8433a'], [0, '#f6c24e']]) p.set(Math.round(cx + dx), ty - 1 - (col === '#f6c24e' ? 1 : 0), col, 0);
+    p.set(Math.round(cx - 3), ty - 1, '#fff2c0', 0); p.set(Math.round(cx - 3), ty, '#f6efe0', 0); p.set(Math.round(cx + 3), ty - 1, '#fff2c0', 0); p.set(Math.round(cx + 3), ty, '#f6efe0', 0);
+  };
+  const SK = [['#c08a62', '#94603e'], ['#7a4a30', '#5a3220'], ['#f0c8a8', '#c89878'], ['#e0aa80', '#b07a54']];
+  // table de gauche
+  seated(3, 41, { skin: SK[2], hair: '#c89a4a', cloth: ['#d8a83a', '#a07a22'], long: true });
+  seated(10, 40, { skin: SK[1], hair: '#1a1210', cloth: ['#2e4a7a', '#1e3256'], glass: 1 });
+  seated(17, 42, { skin: SK[0], hair: '#2a1a14', cloth: ['#2f8a8e', '#1f6468'], long: true, glass: -1 });
+  table(10, 51, 10);
+  // table de droite
+  seated(63, 41, { skin: SK[3], hair: '#3a2418', cloth: ['#7a2a3e', '#561c2c'], glass: 1 });
+  seated(70, 40, { skin: SK[0], hair: '#1a1210', cloth: ['#c25a7a', '#8e3e58'], long: true });
+  seated(77, 42, { skin: SK[2], hair: '#8a6a4a', cloth: ['#3a5e3e', '#26422a'] });
+  table(70, 51, 10);
+}
+export function drawGrace(st = {}) {
+  const p = new Pix();
+  const dy = st.dy || 0;
+  graceBackground(p);
+  const sk = GRA.skin;
+  // cheveux de derrière (volume qui tombe aux épaules, pointes un peu tournées vers l'extérieur)
+  const hairBack = maskOf((px, py) => {
+    const y = py - dy, ax = Math.abs(px - CX);
+    const crown = ((px - CX) / 16.5) ** 2 + ((y - 26) / 17.5) ** 2 <= 1;
+    const fall = y > 26 && y < 59 && ax < 15.5 + (y > 50 ? (y - 50) * 0.35 : 0) - (y > 56 ? (y - 56) * 1.2 : 0);
+    return crown || fall;
+  });
+  // épaules et bras nus, fins, épaules tombantes ; bras détachés du buste par un fin creux d'ombre
+  const skinM = maskOf(inPoly(sym([[35.5, 55], [30, 57], [25, 58.4], [21.6, 60.2], [20, 63.5], [19.4, 70], [19.2, 80]])));
+  fill(p, skinM, sk, (px, py) => {
+    const ax = Math.abs(px - CX), left = px < CX;
+    let v = left ? 2 : 1;
+    if (left && ax > 17.5 && ax < 19.5 && py < 66) v = 3;      // rondeur d'épaule éclairée
+    return v;
+  }, 2, 8);
+  outline(p, skinM, sk, { allDark: true });
+  // robe framboise sans manches, encolure ronde (le haut des épaules couvert, l'emmanchure dégage l'épaule)
+  const dress = maskOf((px, py) => inPoly(sym([[34, 57.4], [28.5, 58.6], [26.6, 59.6], [26.4, 63], [25.6, 66], [24.9, 72], [24.6, 80]]))(px, py)
+    && !(Math.abs(px - CX) < 6 && py < 57.4 + 3.6 * (1 - ((px - CX) / 6) ** 2)));
+  fill(p, dress, GRA.dress, (px, py) => {
+    const nx = (px - CX) / 15;
+    let v = nx < -0.55 ? 2.9 : nx > 0.45 ? 1.3 : 2;
+    if (py < 61 && nx < 0) v += 0.4;
+    return v;
+  }, 6, 8);
+  outline(p, dress, GRA.dress, { allDark: true });
+  // creux entre bras et robe
+  for (let y = 63; y < 80; y++) { p.set(Math.floor(CX - 15.4 - (y - 63) * 0.04), y, sk[0]); p.set(Math.ceil(CX + 15.4 + (y - 63) * 0.04) - 1, y, sk[0]); }
+  // pinces de la robe (affinent la taille)
+  for (let y = 69; y < 80; y++) { p.set(33 - (y > 75 ? 1 : 0), y, GRA.dress[1]); p.set(46 + (y > 75 ? 1 : 0), y, GRA.dress[0]); }
+  hairBack.length && fill(p, hairBack, GRA.hair, (px, py) => {
+    const y = py - dy;
+    let v = 1.6 + (lit((px - CX) / 17, (y - 22) / 22) - 0.4) * 2.6;
+    if ((Math.round(px * 0.9 + y * 0.15)) % 4 === 0) v -= 0.6; // mèches
+    return v;
+  }, 4, 3);
+  outline(p, hairBack, GRA.hair, { allDark: true });
+  const o = { skin: sk, top: 18, cheekY: 30, jawY: 43, chinY: 51, hwF: 10.6, hwC: 11.8, hwJ: 10.2, hwChin: 4.2, eyeY: 31, mouthY: 43, dy,
+    iris: GRA.iris, brow: '#140b08', lash: '#0d0706', lip: '#93304a', lipL: '#b84f68', lipU: '#7a2840', fem: true, neck: { hw: 4.5, y1: 58.5 }, noNeck: true,
+    glint: '#fff8ec', white: '#f6f0e6' };
+  drawNeck(p, o);
+  // décolleté rond : clavicules et rang de perles
+  for (const [x, y] of [[34, 57], [35, 57], [36, 58], [44, 58], [45, 57], [46, 57]]) p.set(x, y, x < 40 ? sk[1] : sk[0]);
+  for (let i = 0; i < 9; i++) {
+    const xi = Math.round(33.2 + i * 1.7), y = Math.round(55.6 + Math.sin((i / 8) * Math.PI) * 2.6);
+    p.set(xi, y, i < 5 ? '#fdf9f2' : '#e8dfd2'); p.set(xi + 1, y, i < 4 ? '#ddd3c4' : '#b5aa99'); p.set(xi, y + 1, '#a99d8b');
+  }
+  drawHead(p, o);
+  eyes(p, o, st.blink || 'open');
+  brows(p, o, st.brow || 'arch', st.lift || 0);
+  nose(p, o, 'small');
+  mouth(p, o, st.mouth || 'smileF');
+  // pommettes (petite lumière chaude)
+  p.set(31, 37 + dy, sk[3]); p.set(32, 37 + dy, sk[3]);
+  // frange balayée de la raie (à droite) vers la tempe gauche, et mèches de devant qui encadrent le visage
+  // dessus et frange : la raie à droite (x 45), la frange balaie le front vers la tempe gauche, bord bas net
+  const bangEdge = [[45.5, 9], [46.5, 18.5], [43, 20.5], [38, 22], [33, 23.2], [29.5, 25], [28, 28], [27, 31]];
+  const edgeY = (x) => { for (let i = 0; i < bangEdge.length - 1; i++) { const [x0, y0] = bangEdge[i + 1], [x1, y1] = bangEdge[i]; if (x >= x0 && x <= x1) return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0 || 1); } return x < 27 ? 40 : 0; };
+  const fringe = maskOf((px, py) => {
+    const y = py - dy, ax = Math.abs(px - CX);
+    if (!(((px - CX) / 16.5) ** 2 + ((y - 26) / 17.5) ** 2 <= 1)) return false;
+    if (px <= 46.5) return y < edgeY(px) || ax > 10.4 && y < 47 - (ax < 11.2 ? 4 : 0);
+    return y < 18.5 + (px - 46.5) * 0.45 || ax > 10.8 && y < 47 - (ax < 11.6 ? 4 : 0);
+  });
+  fill(p, fringe, GRA.hair, (px, py) => {
+    const y = py - dy;
+    const r = Math.hypot(px - 41, (y - 27) * 1.05), ang = Math.atan2(y - 27, px - 41);
+    let v = 1.9 + (lit((px - CX) / 16, (y - 18) / 16) - 0.42) * 2.2;
+    if (r > 12.8 && r < 15.2 && ang < -1.2 && ang > -2.7) v += 1.2; // reflet en arc sur le dessus (côté lumière)
+    if (px < 46 && y < edgeY(px) && y > 11) { const s = ((px * 0.42 + y) % 4.6 + 4.6) % 4.6; if (s < 1) v -= 0.9; } // mèches de frange
+    if (px > CX + 3 && y > 21) v -= 0.5;
+    return v;
+  }, 4, 4);
+  outline(p, fringe, GRA.hair, { skip: (x, y, e) => e.u && y < 12 });
+  // raie
+  for (let y = 10; y < 18; y++) p.set(45 + (y > 15 ? 1 : 0), y + dy, GRA.hair[0]);
+  // reflet brillant du brushing
+  // boucles d'oreille perle
+  p.set(27, 40 + dy, '#fbf6ee'); p.set(52, 40 + dy, '#cfc5b6');
+  return p;
+}
+
+// =====================================================================================================
+// LEO KWAN, « le Blouson » : la cinquantaine passée, poivre et sel coiffé en arrière, lunettes rectangulaires fines,
+// blouson de cuir noir brillant aux épaules larges sur un t-shirt noir. Fond : scène de keynote sombre, grand écran
+// (navire de demain en fil de fer), projecteur à gauche.
+// =====================================================================================================
+const LEO = {
+  skin: ['#73452f', '#b07554', '#d9a27a', '#eabd95', '#f6d6b3'],
+  hair: ['#17171b', '#2c2c32', '#4a4b53', '#7c7e88', '#c3c5cc'],
+  leather: ['#08080a', '#17181d', '#282a31', '#434753', '#7f8596'],
+  iris: '#3a2414',
+};
+function leoBackground(p) {
+  // Sa keynote du jour : « record battu ». Mur d'écrans bleu nuit ; à gauche un histogramme dont la dernière barre dorée
+  // crève la ligne pointillée de l'ancien record ; à droite une grande coupe dorée qui brille. Projecteur en haut à gauche.
+  gradient(p, ['#0a1430', '#10204a', '#173062', '#21407a', '#2c5294'], (x, y) => 3.2 - y / 34 - x / 90);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (x % 16 === 15 || y % 16 === 15) p.set(x, y, mix(p.get(x, y), '#060c20', 0.35), 0);
+  // histogramme : barres bleues qui montent, la dernière dorée au-dessus du record
+  const bars = [[3, 50, '#4a90d8'], [8, 45, '#4a90d8'], [13, 41, '#5fa8ec'], [18, 27, '#f2c14e']];
+  for (const [x0, top, col] of bars) for (let y = top; y < 58; y++) for (let x = x0; x < x0 + 4; x++)
+    p.set(x, y, x === x0 + 3 ? mix(col, '#0a1430', 0.35) : y === top ? mix(col, '#ffffff', 0.35) : col, 0);
+  for (let x = 1; x < 26; x++) if (x % 3 !== 2) p.set(x, 36, '#ff6b5a', 0);               // ancien record (pointillé)
+  for (const [x, y] of [[19, 24], [20, 23], [21, 24], [16, 25], [23, 25], [20, 21], [17, 22], [23, 22]]) p.set(x, y, '#fff2b0', 0); // éclat
+  // grande coupe dorée à droite (anses, pied, socle), reflet à gauche
+  const G = ['#7a5410', '#b07d1c', '#e0a92e', '#f6d06a', '#fff0b8'];
+  const cup = maskOf((px, py) => (py > 10 && py < 26 && Math.abs(px - 66) < 7.5 - Math.max(0, py - 18) * 0.55) || (py >= 26 && py < 31 && Math.abs(px - 66) < 1.6) || (py >= 31 && py < 34 && Math.abs(px - 66) < 4.5) || (py >= 34 && py < 37 && Math.abs(px - 66) < 6.5));
+  fill(p, cup, G, (px, py) => 2.4 - (px - 66) / 4 + (py < 12 ? 0.8 : 0), 0, 4);
+  outline(p, cup, G, { allDark: true });
+  for (const s of [-1, 1]) for (let k = 0; k < 6; k++) { const x = 66 + s * (8 + Math.round(Math.sin((k / 5) * Math.PI) * 2)), y = 12 + k; p.set(x, y, s < 0 ? G[3] : G[1], 0); }
+  for (let y = 12; y < 22; y++) p.set(62, y, G[4], 0);
+  // halo de la coupe (tramé)
+  for (let y = 4; y < 42; y++) for (let x = 52; x < 80; x++) { const d = Math.hypot(x - 66, (y - 20) * 1.1); if (d > 9 && d < 15 && bay(x, y) < 0.18 && !cup.some(([a, b]) => a === x && b === y)) p.set(x, y, mix(p.get(x, y), '#f6d06a', 0.45), 0); }
+  // projecteur en haut à gauche : faisceau chaud tramé
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const d = Math.abs((x - 2) - y * 0.6);
+    if (d < 6 + y * 0.14 && bay(x, y) < 0.26 - d / 50) p.set(x, y, mix(p.get(x, y), '#fff2d0', 0.3), 0);
+  }
+  for (const [x, y] of maskOf(inEll(2, 2, 5, 4))) p.set(x, y, '#fff6dc', 0);
+}
+export function drawLeo(st = {}) {
+  const p = new Pix();
+  const dy = st.dy || 0;
+  leoBackground(p);
+  const L = LEO.leather;
+  // t-shirt noir (encolure ronde)
+  const tee = maskOf(inPoly(sym([[34, 54], [29, 58], [28, 80]])));
+  fill(p, tee, ['#050506', '#0b0b0d', '#111114', '#1c1c21', '#2a2a30'], (px) => 2.2 - (px - CX) / 10, 6, 6);
+  // blouson : épaules larges et carrées
+  const half = [[34.5, 55], [24, 57], [12, 59], [5.5, 62.5], [2, 68], [0.5, 74], [0, 80]];
+  const jacket = maskOf((px, py) => inPoly(sym(half))(px, py) && !(Math.abs(px - CX) < 5 + (py - 58) * 0.18 && py > 57));
+  fill(p, jacket, L, (px, py) => {
+    let v = px < CX ? 2 : 1.2;
+    if (px < CX && py < 62.5 && py > 57 + (CX - px) * 0.075 - 1.6) v = 3;  // dessus de l'épaule gauche, lustré
+    if (px > CX && py < 61 && py > 57 + (px - CX) * 0.075 - 1.6) v = 2;
+    if (px < 6 && py > 66) v = 1.2;
+    return v;
+  }, 5, 9);
+  outline(p, jacket, L, { allDark: true });
+  // reflets spéculaires du cuir (côté lumière)
+  const inJ = new Set(jacket.map(([x, y]) => y * 100 + x));
+  const putJ = (x, y, col) => { if (inJ.has(y * 100 + x)) p.set(x, y, col); };
+  for (const [x, y] of [[16, 60], [17, 60], [18, 60], [19, 59], [13, 61], [12, 61], [8, 64], [7, 65], [6, 67], [5, 69], [21, 59], [22, 59], [10, 70], [11, 72], [12, 74],
+    [58, 60], [59, 60], [63, 61]]) putJ(x, y, x > 40 ? L[3] : L[4]);
+  // couture d'empiècement et poche poitrine zippée
+  for (let x = 6; x < 24; x++) putJ(x, Math.round(66 - (x - 6) * 0.05), L[1]);
+  for (let x = 47; x < 56; x++) p.set(x, 69, x % 2 ? '#6c7280' : '#9aa0ac');
+  // revers larges, col relevé, boutons-pression argent, fermeture éclair en biais
+  const lapL = maskOf(inPoly([[35, 54], [28, 55.5], [22.5, 58.5], [26.5, 61], [23.5, 64], [33.2, 77], [34.8, 64]]));
+  const lapR = maskOf(inPoly([[45, 54], [52, 55.5], [57.5, 58.5], [53.5, 61], [56.5, 64], [46.8, 77], [45.2, 64]]));
+  fill(p, lapL, L, 3, 5, 9); fill(p, lapR, L, 2, 5, 9);
+  outline(p, lapL, L, { allDark: true }); outline(p, lapR, L, { allDark: true });
+  // arête brillante des revers
+  for (let y = 64; y < 77; y++) { const t = (y - 64) / 13; p.set(Math.round(24.5 + t * 8.2), y, L[4]); }
+  for (let y = 56; y < 59; y++) p.set(Math.round(28 - (y - 56) * 1.6), y, L[4]);
+  for (let y = 64; y < 77; y++) { const t = (y - 64) / 13; p.set(Math.round(55.5 - t * 8.2), y, L[3]); }
+  p.set(25, 63, '#c9ced8'); p.set(55, 63, '#8a909c');
+  const o = { skin: LEO.skin, top: 17, cheekY: 30, jawY: 43, chinY: 52, hwF: 11.2, hwC: 12.6, hwJ: 11.6, hwChin: 5, eyeY: 31, mouthY: 43, dy,
+    iris: LEO.iris, brow: '#33333a', browS: '#7a7c86', lash: '#1a120e', lip: '#a8644a', lipL: '#c47f62', neck: { hw: 6, y1: 57 }, noNeck: true };
+  drawNeck(p, o);
+  // col du t-shirt
+  for (let x = 34; x < 46; x++) { const y = Math.round(55.5 + (1 - ((x + 0.5 - CX) / 6) ** 2) * 1.6); p.set(x, y, '#2e2e35'); p.set(x, y + 1, '#111114'); }
+  drawHead(p, o);
+  // cheveux poivre et sel, coiffés en arrière, golfes légers aux tempes
+  const hair = maskOf((px, py) => {
+    const y = py - dy, ax = Math.abs(px - CX);
+    if (!(((px - CX) / 14.8) ** 2 + ((y - 22.5) / 15.5) ** 2 <= 1)) return false;
+    const line = 18.4 + ax * 0.05 - (ax > 6.5 && ax < 11 ? 1.6 + (ax - 6.5) * 0.25 : 0); // golfes aux tempes
+    return y < line || (ax > 11.8 && y < 27 - (ax > 13 ? 3 : 0));
+  });
+  fill(p, hair, LEO.hair, (px, py, x, yy) => {
+    const y = py - dy;
+    let v = 1.6 + (lit((px - CX) / 15, (y - 16) / 12) - 0.42) * 2.4;
+    const s = ((px * 0.3 + y * 1.15) % 3.4 + 3.4) % 3.4;
+    if (s < 0.75) v -= 0.7;                       // sillons du peigne
+    else if (s > 1.6 && s < 2.3) v += 1.1;        // mèches argentées
+    if (Math.abs(px - CX) > 11.5 && y > 19) v = 2.8 + (px > CX ? -1 : 0); // tempes grises
+    return v;
+  }, 4, 3);
+  outline(p, hair, LEO.hair, { skip: (x, y, e) => e.d && Math.abs(x + 0.5 - CX) < 11.5 });
+  eyes(p, o, st.blink || 'open');
+  brows(p, o, st.brow || 'flat', st.lift || 0);
+  nose(p, o, 'mid');
+  lines(p, o, { nasolabial: true, crow: true, k: 0.6 });
+  // poches sous les yeux, légères
+  for (let i = 2; i < 6; i++) { p.set(30 + i, 34 + dy, mix(LEO.skin[2], LEO.skin[1], 0.4)); p.set(49 - i, 34 + dy, mix(LEO.skin[2], LEO.skin[1], 0.6)); }
+  mouth(p, o, st.mouth || 'grin');
+  // lunettes rectangulaires fines (monture noire), verres à peine teintés, reflet sur le verre gauche
+  const ey = o.eyeY + dy;
+  for (const x0 of [29, 42]) {
+    for (let y = ey - 1; y <= ey + 3; y++) for (let x = x0 + 1; x < x0 + 8; x++) p.set(x, y, mix(p.get(x, y), '#d6e6f2', 0.1));
+    for (let x = x0; x < x0 + 9; x++) { p.set(x, ey - 2, '#141418'); p.set(x, ey + 4, '#4a4c56'); }
+    for (let y = ey - 2; y <= ey + 4; y++) { p.set(x0, y, y < ey + 1 ? '#141418' : '#4a4c56'); p.set(x0 + 8, y, y < ey + 1 ? '#141418' : '#4a4c56'); }
+  }
+  for (let x = 38; x < 42; x++) p.set(x, ey - 1, '#141418');
+  p.set(27, ey - 1, '#141418'); p.set(28, ey - 1, '#141418'); p.set(51, ey - 1, '#141418'); p.set(52, ey - 1, '#141418');
+  p.set(36, ey - 1, '#f2f6fa'); p.set(35, ey - 1, '#c8d6e2'); p.set(36, ey, '#c8d6e2'); p.set(49, ey - 1, '#b8c6d2');
+  return p;
+}
+
+// =====================================================================================================
+// VIKTOR GROM, « l'Iceberg » : blond en brosse hérissée, mâchoire carrée, yeux bleu glacier, visage fermé mais calme ;
+// tenue de commando gris anthracite (sous-pull, gilet porte-plaques, sangles, pochettes), oreillette et radio, aucun insigne.
+// Fond : port gelé la nuit, projecteur à gauche, neige.
+// =====================================================================================================
+const VIK = {
+  skin: ['#6e4a4c', '#ad8380', '#dbb2a2', '#efcfc2', '#fbe8df'],
+  hair: ['#6b5422', '#a8873c', '#d4b660', '#ead27f', '#f8ecb8'],
+  vest: ['#1e2125', '#2f3338', '#42474e', '#5a6068', '#7c838d'],
+  base: ['#0b0c0e', '#131417', '#1c1e22', '#292c31', '#3a3e45'],
+  iris: '#7cc4f0',
+};
+function viktorBackground(p) {
+  gradient(p, ['#060a16', '#0b1326', '#122038', '#1b2e4c'], (x, y) => 2.2 - y / 60 - x / 70 + (x < 30 && y < 40 ? 0.6 : 0));
+  // grue portuaire et quai (silhouettes) à droite
+  for (let x = 54; x < 80; x++) p.set(x, 18, '#1d2a40', 0);
+  for (let x = 56; x < 80; x += 3) { p.set(x, 19, '#1d2a40', 0); p.set(x + 1, 20, '#18233a', 0); }
+  for (let y = 18; y < H; y++) { p.set(70, y, '#1d2a40', 0); p.set(71, y, '#16203a', 0); }
+  for (let y = 19; y < 30; y++) p.set(60, y, '#3a4a66', 0);
+  // projecteur en haut à gauche : lampe et faisceau froid tramé
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const d = Math.hypot(x - 5, y - 6);
+    if (d < 40 && bay(x, y) < 0.3 - d / 130) p.set(x, y, mix(p.get(x, y), '#c8dcff', 0.3), 0);
+  }
+  for (const [x, y] of maskOf(inEll(5, 6, 3.5, 2.5))) p.set(x, y, '#ffffff', 0);
+  for (const [x, y] of maskOf(inEll(5, 6, 5, 4))) if (p.get(x, y) !== '#ffffff') p.set(x, y, '#9fc2f0', 0);
+  for (let y = 9; y < 26; y++) p.set(5, y, '#2a3954', 0);
+  // quai enneigé éclairé (bas de l'image), pour détacher la silhouette
+  for (let y = 58; y < H; y++) for (let x = 0; x < W; x++) if (bay(x, y) < (y - 58) / 30) p.set(x, y, x < 40 ? '#3a4f72' : '#2c3d5c', 0);
+  // neige
+  for (let i = 0; i < 60; i++) { const x = Math.floor(hash(i, 1, 11) * W), y = Math.floor(hash(i, 2, 11) * H); p.set(x, y, hash(i, 3, 11) > 0.5 ? '#e8f0ff' : '#9fb3d0', 0); }
+}
+export function drawViktor(st = {}) {
+  const p = new Pix();
+  const dy = st.dy || 0;
+  viktorBackground(p);
+  const V = VIK.vest, B = VIK.base;
+  // épaules massives : sous-pull noir anthracite
+  const half = [[34, 54], [23, 56.5], [12, 59.5], [5.5, 63], [2, 69], [0.5, 75], [0, 80]];
+  torso(p, half, B, 5, { top: 57 });
+  // gilet porte-plaques gris anthracite : bretelles larges + plaque avant
+  const strapL = maskOf(inPoly([[27, 57], [34, 56], [33.5, 66], [25.5, 66]]));
+  const strapR = maskOf(inPoly([[53, 57], [46, 56], [46.5, 66], [54.5, 66]]));
+  const plate = maskOf(inPoly(sym([[33, 63], [26, 63.5], [22, 66], [21, 80]])));
+  for (const [m, k] of [[strapL, 0.6], [strapR, -0.6], [plate, 0]]) {
+    fill(p, m, V, (px, py) => 2.1 - (px - CX) / 16 + k * 0.3 - (py > 76 ? 0.2 : 0), 6, 5);
+    outline(p, m, V, { allDark: true });
+  }
+  // sangles MOLLE (rangées horizontales avec points de couture)
+  for (let r = 0; r < 4; r++) {
+    const y = 67 + r * 3;
+    for (let x = 23; x < 57; x++) { p.set(x, y, x < 40 ? V[1] : V[0]); if ((x + r) % 4 === 0) p.set(x, y, V[3]); }
+  }
+  // pochettes (porte-chargeurs fermés) et rabats
+  for (const x0 of [26, 33, 41, 48]) {
+    for (let y = 70; y < 80; y++) for (let x = x0; x < x0 + 6; x++) p.set(x, y, x === x0 ? V[3] : x === x0 + 5 || y === 79 ? V[0] : y < 72 ? V[3] : V[2]);
+    for (let x = x0; x < x0 + 6; x++) p.set(x, 70, V[0]);
+    p.set(x0 + 2, 72, V[4]); p.set(x0 + 3, 72, V[4]);
+  }
+  // radio sur la bretelle gauche (à l'écran) avec antenne courte
+  for (let y = 58; y < 65; y++) for (let x = 28; x < 32; x++) p.set(x, y, x === 28 ? '#3c4046' : y === 64 || x === 31 ? '#0e0f11' : '#24272b');
+  for (let y = 53; y < 58; y++) p.set(29, y, '#0e0f11');
+  p.set(30, 60, '#f0a83a'); // petite diode orange (radio allumée)
+  const o = { skin: VIK.skin, top: 19, cheekY: 31, jawY: 43, chinY: 53, hwF: 11.6, hwC: 12.2, hwJ: 11.9, hwChin: 6.2, angular: true, eyeY: 31, mouthY: 44, dy,
+    iris: VIK.iris, brow: '#9a7832', browS: '#bf9d50', lash: '#4a3420', lip: '#b98478', lipL: '#c99a8e', lipU: '#a87268', neck: { hw: 7.5, y1: 57 }, noNeck: true, browGap: -1,
+    tone: (px, y, nx, v) => {
+      if (y >= 47 && nx > 0.1) return 1;                                           // dessous de mâchoire, côté ombre
+      if (y >= 44 && nx > 0.45) return 1;                                          // arête de mâchoire côté ombre
+      if (y >= 47 && nx < -0.35) return 1.9;                                       // plan de mâchoire côté lumière
+      if (nx > 0.5) return y > 22 ? 1 : 1.4;                                       // flanc d'ombre franc
+      if (y > 34 && y < 38 && nx > -0.95 && nx < -0.6) return 3;                   // pommette éclairée
+      if (y >= 39 && y < 44 && nx > -0.66 && nx < -0.54) return 1.75;              // joue creusée sous la pommette (lumière), discrète
+      if (y >= 37 && y < 44 && nx > 0.36 && nx <= 0.5) return 1;                   // joue creusée côté ombre
+      return v;
+    } };
+  drawNeck(p, o);
+  // col montant du sous-pull
+  for (let y = 53; y < 57; y++) for (let x = 33; x < 47; x++) p.set(x, y, x === 33 || x === 46 ? B[0] : x < 40 ? B[3] : B[2]);
+  for (let x = 33; x < 47; x++) p.set(x, 53, B[0]);
+  drawHead(p, o);
+  // cheveux : côtés rasés (dégradé : la peau transparaît), dessus en brosse plate hérissée
+  const ey = o.eyeY + dy;
+  const sides = maskOf((px, py) => { const y = py - dy, ax = Math.abs(px - CX); return ax > 11.2 && ax < 13.4 && y > 17 && y < 30; });
+  for (const [x, y] of sides) if (bay(x, y) < 0.55) p.set(x, y, x < 40 ? VIK.hair[1] : VIK.hair[0]);
+  const top = maskOf((px, py) => { const y = py - dy, ax = Math.abs(px - CX); return ax < 12.8 && y > 9.5 + (ax > 10.5 ? (ax - 10.5) * 1.3 : 0) && y < 20 + (ax > 9 ? -(ax - 9) * 0.6 : 0); });
+  fill(p, top, VIK.hair, (px, py, x) => 2.2 - (px - CX) / 14 + (py - dy < 13 ? 0.5 : 0) - (x % 3 === 0 ? 0.7 : 0) - (py - dy > 17 ? 0.6 : 0), 4, 6);
+  outline(p, top, VIK.hair, { skip: (x, y, e) => e.u });
+  // pointes de la brosse : petites dents de longueurs inégales sur le dessus
+  // pointes : touffes de 2 pixels de large, hauteurs inégales, bout clair côté lumière, contour sombre
+  const tufts = [[28, 2], [30, 4], [32, 6], [34, 5], [36, 7], [38, 5], [40, 7], [42, 6], [44, 7], [46, 5], [48, 4], [50, 2]];
+  const yb = Math.round(10 + dy);
+  for (const [x, h] of tufts) {
+    for (let k = 1; k <= h; k++) {
+      const w = k > h - 2 ? 1 : 2, lean = Math.round((k / h) * (x < 40 ? -1 : 1) * 0.8); // pointe fine, légèrement penchée
+      for (let i = 0; i < w; i++) p.set(x + i + lean, yb - k, x < 40 ? VIK.hair[k >= h - 1 ? 4 : 3] : VIK.hair[k >= h - 1 ? 3 : 2]);
+    }
+    const tl = Math.round((x < 40 ? -1 : 1) * 0.8);
+    p.set(x + tl, yb - h - 1, VIK.hair[0]);
+  }
+  eyes(p, o, st.blink || 'narrow');
+  // arcade sourcilière : ombre franche au-dessus des paupières
+  for (let i = 0; i < 7; i++) { p.set(30 + i, ey - 1, mix(VIK.skin[2], VIK.skin[1], 0.55)); p.set(49 - i, ey - 1, VIK.skin[1]); }
+  brows(p, o, st.brow || 'menace', st.lift || 0);
+  nose(p, o, 'strong');
+  mouth(p, o, st.mouth || 'flat');
+  // arête de mâchoire : trait d'ombre net du coin de la mâchoire vers le menton, côté lumière
+  { const hwV = faceHW(o); for (let y = o.jawY + 1; y < o.chinY; y++) p.set(Math.floor(CX - hwV(y + 0.5) + 1), y + dy, VIK.skin[1]); }
+  // oreillette : écouteur sur l'oreille gauche (à l'écran) et fil qui descend vers la radio
+  const ex = Math.floor(CX - faceHW(o)(ey + 3) - 1.5);
+  for (const [x, y, c] of [[ex, ey + 2, '#0e0f11'], [ex + 1, ey + 2, '#2a2d33'], [ex, ey + 3, '#2a2d33'], [ex + 1, ey + 3, '#0e0f11'], [ex, ey + 4, '#0e0f11']]) p.set(x, y, c);
+  for (let y = ey + 5; y < 58; y++) { const zx = ex + Math.round((y - ey - 5) * 0.12) + ((y >> 1) % 2); p.set(zx, y, '#0e0f11'); } // fil spiralé
+  // menton carré fendu, sillons courts
+  p.set(39, 51 + dy, VIK.skin[1]); p.set(40, 51 + dy, VIK.skin[1]); p.set(40, 50 + dy, VIK.skin[1]);
+  lines(p, o, { nasolabial: true, k: 0.45 });
+  return p;
+}
+
+export const CAST = { max: drawMax, zafir: drawZafir, grace: drawGrace, leo: drawLeo, viktor: drawViktor };
+
+// ---------- Cadre ----------
+// Cadre de bois sombre (4 pixels du dessin) autour du portrait 80 × 80 → 88 × 88. Lumière en haut à gauche :
+// biseau clair en haut et à gauche, sombre en bas et à droite, veinage léger, filet d'ombre contre l'image.
+export function framed(p, b = 4) {
+  const w = p.w + b * 2, h = p.h + b * 2, d = new Uint8ClampedArray(w * h * 4);
+  const wood = ['#140b06', '#2a180d', '#3d2414', '#56351d', '#70472a'];
+  const src = p.rgba();
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let col;
+    const ix = x - b, iy = y - b;
+    if (ix >= 0 && iy >= 0 && ix < p.w && iy < p.h) { d.set(src.subarray((iy * p.w + ix) * 4, (iy * p.w + ix) * 4 + 4), (y * w + x) * 4); continue; }
+    const outer = x === 0 || y === 0 || x === w - 1 || y === h - 1, inner = x === b - 1 || y === b - 1 || x === w - b || y === h - b;
+    const top = y < b && x >= y && x < w - y, left = x < b && y > x && y < h - x, bottom = y >= h - b && x > h - 1 - y && x < w - (h - 1 - y), right = !top && !left && !bottom;
+    let t = top ? 3 : left ? 3 : bottom ? 1 : right ? 1 : 2;
+    if ((top || bottom) && hash(x >> 2, y, 5) > 0.7) t += top ? 1 : 0.5; // veinage
+    if ((left || right) && hash(x, y >> 2, 6) > 0.7) t += left ? 1 : 0.5;
+    if (outer) t = 0; else if (inner) t = top || left ? 0 : 1;
+    col = wood[Math.max(0, Math.min(4, Math.floor(t)))];
+    const [r, g, bl] = hex(col); d.set([r, g, bl, 255], (y * w + x) * 4);
+  }
+  return { w, h, d };
+}

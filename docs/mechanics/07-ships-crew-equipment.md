@@ -308,7 +308,7 @@ auto-assigns by ship family (`aiPriority`) and never takes Vieux briscards.
 | contrebande | customs detection −12 % |
 | logistique | loading/unloading −8 % (the ship's status line says « logisticiens −N h » while loading or unloading cargo still aboard); capacity +`STOWAGE.hold` 2 % (`skillHold` in `shipDwt`, `sim/tech.js`: better-stowed holds, stacks with the bigger-holds build option); rank 3: port dues −`STOWAGE.fees3` 25 % (`portFeeShare`, `eco.shipPortFee`: charged on arrival in `game.js`, and in `planVoyage` and `intel.js` estimates), owner's pick 2026-12-05 |
 | negociation (Beaux parleurs) | penalties, reserves, withholding, renegotiation −`TALK.cut` 25 % at collection, the receipt shows the sum saved; +0.05 prospecting; rank 3: prospecting at once with +`TALK.prospect3` 0.10 odds, a bad-faith dispute talked down on the spot, late payments half as long (announced on the contract card). Details in [05](05-contracts-clients-payments.md). Owner's pick 2026-12-05 |
-| briscard (Vieux briscards) | rank 1: the ship sheet (Contracts tab) names the best deal within reach (contract or golden deal anywhere, tender via its best source, trade from here) by profit per day; rank 2: for each city tender the ship can serve, the 3 closest ports to buy from (price, days, margin); rank 3: the trend of the sale price on arrival (▲ probably higher, ■ steady, ▼ probably lower; fixed for a tender reached in time) on every trade screen and the advice card, everyone else seeing only today's price (owner's pick 2026-12-02), and the crew becomes level 3 (skill text: « l'équipage sent la tendance… Niveau 4 d'équipage débloqué »). Estimates from `sim/intel.js` ([06](06-trade-tenders-finance.md)) |
+| briscard (Vieux briscards) | rank 1: the ship sheet (Contracts tab) names the best deal within reach (contract or golden deal anywhere, tender via its best source, trade from here) by profit per day; rank 2: for each city tender the ship can serve, the 3 closest ports to buy from (price, days, margin), and a « Préparer ‹navire› » button on the tender cards (owner's pick 2026-12-07, `PREP_RANK` in `ui/intel.js`; see [06](06-trade-tenders-finance.md)); the advice card's « Acheter » / « Y aller » rows prepare the ship the same way; rank 3: the trend of the sale price on arrival (▲ probably higher, ■ steady, ▼ probably lower; fixed for a tender reached in time) on every trade screen and the advice card, everyone else seeing only today's price (owner's pick 2026-12-02), and the crew becomes level 3 (skill text: « l'équipage sent la tendance… Niveau 4 d'équipage débloqué »). Estimates from `sim/intel.js` ([06](06-trade-tenders-finance.md)) |
 
 ### Crew advice: fuel and repairs (`sim/advice.js`, `ui/intel.js`, owner's pick 2026-12-04)
 
@@ -348,7 +348,9 @@ everything already); the captain at the helm uses the rank-3 tick like a player'
 - Below rank 3, each card ends with a muted line naming the rank-3 power.
 
 A few ship and captain names hide a cosmetic easter egg (Nautilus, Pequod, Nemo, Achab, Flint, Fogg…; no effect on play,
-owner's pick 2026-12-05): `ui/eggs.js` and `data/eggs.js`, see 01-architecture.
+owner's pick 2026-12-05): `ui/eggs.js` and `data/eggs.js`, see 01-architecture. One exception, the owner's pick 2026-12-07:
+a captain named « Hitler » gets the ship seized and sold on arrival in Israel, with no warning (`seizingFlag`), the only
+name allowed to break the rules.
 
 Screen (Ship → Équipage tab, owner's pick 2026-11-29): each skill card, the captain's naming card and the named
 captain's line show a backlit portrait in a 44 px slot on the left (`crewPic` in `ui/intel.js`, `.crew-pic` in

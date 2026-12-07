@@ -18,6 +18,13 @@ best tools for grey and black trade (`CONCEALMENT`, `darkCapable`).
   transponder halves it) → fine `clamp(25 % × taint value, 500 k, 12 M)` (× 0.7 if the company's
   flag is not enforcing), virtue −8, stain, taint cleared, AI avoids embargo for a year.
   `sanctionPreview` / `sanctionRisk` show odds and fine before trading and before departure.
+- Scene (owner's pick 2026-12-07, A "the hearing"): the three embargo fines (this one, a gap in the track, traced
+  papers) pass `fine` on their `sanction` note and play scene `sanction` (`ui/scenes.js`, `sanctionGavel`): a marble
+  courtroom under navy banners with the gold balance (the map's ⚖ embargo icon), the ship's file with a small red
+  stamp, a gavel that falls three times, and a third of the gold coins flies off at each blow; how much gold there is
+  follows the fine (`finePile`: 150 k$ a few coins, 12 M$ the whole table). The single-hull check also uses kind
+  `sanction` but has no fine field, so it keeps its toast only. No wood panelling, green banknotes or black car: those
+  belong to the banker, the richest-company victory and the gangs.
 
 ### Gap in the track (owner's pick 2026-12-05: blinking the transponder near port is sanctioned, not blocked)
 
@@ -80,7 +87,7 @@ home are never traced (`papers.home`), half price in the big version (`mafiaPape
   shows the same picture. With Illustrations on, it is preceded by scene `deal` (`ui/scenes.js`, owner's design
   2026-11-30, a big moment): wide night shot of the real ship, a black car brings the boss (black hat, amber band like
   the map's gang marker) and 3 goons to the gangway, cut to a close-up, the captain pictures a small parcel (bubble,
-  1 s), then a big truck rolls in from the right (the job is a whole truckload). The "Propositions discrètes" heading of the
+  1 s), then a big truck rolls in from the right (the job is a whole truckload). Both `offer` and `deal` close on their own after one play of their animation and the decision window opens (`next` in `showScene`, owner's pick 2026-12-07). The "Propositions discrètes" heading of the
   Contracts tab (`offersSection`) carries the same smuggler seal at full size (owner's pick 2026-12-02, was 🤫).
 - At **every** arrival with a parcel (`contrabandOnArrival`):
   `detectionChance = customsLevel(flag) × concealFactor(ship) × (own shadow home ? 0.3 : 1)`, with

@@ -211,10 +211,10 @@ export async function maybeProposeParcel(app, ship, to) {
     const buttons = [
       ...(insisting ? [] : [{ label: 'Ne plus me proposer', value: 'jamais', kind: 'ghost' }]),
       { label: 'Refuser', value: 'non', kind: 'ghost' },
-      { label: `Accepter (${money(offer.pay)})`, value: 'oui', kind: 'primary' },
+      { label: `Accepter · ${money(offer.pay)}`, value: 'oui', kind: 'primary' },
     ];
     // Avec les illustrations, la scène de l'homme au manteau sur le quai annonce la proposition (pas quand il insiste).
-    if (!insisting && scenesOn()) await showScene(app, 'offer', { color: state.companies[ship.owner]?.color, ship: sceneShipOf(state, ship) });
+    if (!insisting && scenesOn()) await showScene(app, 'offer', { color: state.companies[ship.owner]?.color, ship: sceneShipOf(state, ship), next: true });
     return dialog({ title, body, buttons, wide: true });
   };
   let choice = await ask(o, false);
@@ -243,8 +243,8 @@ export async function openCase(app, caseId) {
       h('p', `Un douanier laisse entendre qu'un arrangement est possible pour ${money(c.bribe)}. Chance que ça marche : ${Math.round(c.chance * 100)} %. En cas d'échec : amende et immobilisation majorées de moitié, en plus de la somme versée.`),
     ]),
     buttons: [
-      { label: `Payer l'amende (${money(c.fine)})`, value: 'payer', kind: 'ghost' },
-      { label: `Tenter l'arrangement (${money(c.bribe)})`, value: 'soudoyer', kind: 'primary' },
+      { label: `Payer l'amende · ${money(c.fine)}`, value: 'payer', kind: 'ghost' },
+      { label: `Tenter l'arrangement · ${money(c.bribe)}`, value: 'soudoyer', kind: 'primary' },
     ],
   });
   if (!choice) return;

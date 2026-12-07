@@ -1,6 +1,7 @@
 // Boucle de simulation : création d'une partie, avancée du temps heure par heure.
 import { portKind, winterKit, startPort, homeDaily, familyContract, seaLearnK, greenVirtueK, shadowHome } from './home.js';
 import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
+import { seizingFlag } from '../data/eggs.js';
 import { SHIP_TYPES, SURVEY } from '../data/ships.js';
 import { GOODS, USEFUL_GOODS, isCleanGood } from '../data/goods.js';
 import { Rng, HOURS_PER_DAY, formatDate, dateOf, yearOf } from './util.js';
@@ -38,6 +39,7 @@ import { iceDaily, isSeasonal, iceOpen, escortFee, forecastText } from './ice.js
 import { darkOnArrival, darkDaily, maybeDarkOffer, darkPort, charityDelivered, aidVirtue } from './dark.js';
 import { honoursDaily, onDelivered, onStain, onEliminated, onAid, onVoyageProfit, onIceTrip, onTripPaid } from './honours.js';
 import { levelsDaily, victoryDaily } from './victory.js';
+import { advisorsDaily, newAdvisor } from './advisors.js';
 import { takeoverDaily, aiTakeover } from './takeover.js';
 import { shadowDaily } from './shadow.js';
 import { AI_LEANINGS } from './ai.js';
@@ -114,6 +116,7 @@ export function newGame(opts, ctx) {
       month: emptyBook(), lastMonth: emptyBook(), total: emptyBook(), history: [],
       // Certaines compagnies de l'ordinateur sont « audacieuses » : elles prennent des colis discrets (selon leur style).
       ai: c.human ? null : { skill: diff.aiSkill, nextFleet: rng.int(1, 5) * D, daring: leaning === 'ombre' || (leaning !== 'vertueux' && rng.chance(styleOf({ ai: { style } }).daring)), leaning, style },
+      advisor: c.human ? newAdvisor() : null, // conseiller (sim/advisors.js) : Max, choisi pour de bon après le premier contrat encaissé
     });
   });
   for (let d = 0; d < 3; d++) eco.dailyMarketUpdate(state, rng);
@@ -490,6 +493,19 @@ function articleStorm(name) {
   return `une ${lower}`;
 }
 
+// Capitaine au nom infâme (data/eggs.js, seizingFlag ; choix du propriétaire, 2026-12-07) : rien au baptême, mais à son
+// arrivée dans ce pays le navire est saisi et vendu, sans un sou pour la compagnie. La scène de la douane qui confisque.
+function seizedForCaptain(state, ctx, ship, company, to, notes) {
+  const tr = lastTrip(state, ship);
+  if (tr && tr.d1 == null) tr.d1 = state.t;
+  shipLog(state, ship, `Saisi et vendu à ${portName(to)}`);
+  news(state, `Le ${ship.name} (${company.name}) est saisi à son arrivée à ${portName(to)}, puis vendu.`, { company: company.id, kind: 'disaster' });
+  const n0 = notes.length;
+  note(state, notes, 'detention', ship, `Le ${ship.name} est saisi à son arrivée à ${portName(to)}, puis vendu. Avec ce capitaine, à quoi vous attendiez-vous ?`);
+  if (notes.length > n0) Object.assign(notes[n0], { seizure: true, sceneTitle: 'Navire confisqué' }); // la scène de la douane, comme une confiscation par la justice
+  removeShip(state, ctx, ship, 'saisi et vendu');
+}
+
 function arrive(state, ctx, ship, notes, rng) {
   const T = SHIP_TYPES[ship.type];
   const company = companyOf(state, ship);
@@ -503,6 +519,7 @@ function arrive(state, ctx, ship, notes, rng) {
   ship.port = to;
   ship.voyage = null;
   ctx.forget(ship.id);
+  if (company.human && seizingFlag(ship.captainName) === PORTS[to].flag) { seizedForCaptain(state, ctx, ship, company, to, notes); return; }
   const fee = eco.shipPortFee(ship, to); // logisticiens au niveau 3 : droits réduits
   book(state, company, -fee, 'ports', ship);
   // Avitaillement automatique (navires de 2030 et après, sim/tech.js) : le plein à chaque escale, sans y penser.
@@ -819,6 +836,7 @@ function daily(state, ctx, rng, notes) {
   levelsDaily(state, notes); // maturité des compagnies (niveaux acquis)
   honoursDaily(state, notes); // hauts faits, records, méfaits
   victoryDaily(state, notes);
+  advisorsDaily(state, notes); // conseillers : caps franchis, conseil du mois (après les victoires du jour)
   checkEnd(state, notes);
 }
 

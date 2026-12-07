@@ -70,7 +70,7 @@ export function checkSanctions(state, rng, ship, port, onNote) {
   // Le port plutôt que le pays : un nom de pays demande son article (« la Pologne », « les Pays-Bas »).
   const text = `Sanctions à ${portName(port)} : le ${ship.name} a commercé avec un pays sous embargo (${from}), amende de ${money(risk.fine)}.`;
   news(state, text, { company: company.id, kind: 'disaster' });
-  onNote?.('sanction', text);
+  onNote?.('sanction', text, { fine: risk.fine }); // fine : la scène de l'audience (ui/scenes.js) mise à la hauteur de l'amende
   return risk;
 }
 
@@ -95,7 +95,7 @@ function checkGap(state, rng, ship, port, onNote) {
   const text = `Sanctions à ${portName(port)} : le ${ship.name} a disparu des écrans puis surgi de nulle part. Les inspecteurs n'aiment pas les trous dans la trace : amende de ${money(risk.fine)}, navire retenu ${risk.held} jours.`;
   news(state, text, { company: company.id, kind: 'disaster' });
   shipLog(state, ship, `Trou dans la trace remarqué à ${portName(port)}`);
-  onNote?.('sanction', text);
+  onNote?.('sanction', text, { fine: risk.fine });
   return true;
 }
 
@@ -165,7 +165,7 @@ function checkPapers(state, rng, ship, port, onNote) {
   const text = `Sanctions à ${portName(port)} : les inspecteurs ont remonté le numéro OMI du ${ship.name}, l'ancien ${P.oldName}, passé par un pays sous embargo. Amende de ${money(risk.fine)}, navire retenu ${days} jours.`;
   news(state, text, { company: company.id, kind: 'disaster' });
   shipLog(state, ship, `Papiers réécrits découverts à ${portName(port)}`);
-  onNote?.('sanction', text);
+  onNote?.('sanction', text, { fine: risk.fine });
   return risk;
 }
 

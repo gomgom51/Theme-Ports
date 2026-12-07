@@ -84,6 +84,9 @@ await page.evaluate(async ({ texts, names, ignored }) => {
       if (n.nodeType === 3) {
         const el = n.parentElement;
         if (!el || el.closest('script,style,textarea,[hidden]') || !/[A-Za-zÀ-ÿ]{2}/.test(n.nodeValue)) continue;
+        // Conseiller en train de parler : le texte (déjà traduit) s'écrit lettre à lettre, un mot coupé (« sa… »)
+        // n'est pas du français. Lu une fois la phrase finie (.done).
+        if (el.closest('.adv-box:not(.done) .adv-text')) continue;
         // data-no-tr : les noms restent tels quels (frenchWords les ignore), mais pas le texte autour.
         add(n.nodeValue, label, `${el.closest('[data-no-tr]') ? 'texte (data-no-tr)' : 'texte'} · ${where(el)}`);
       } else {

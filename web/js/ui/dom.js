@@ -12,7 +12,8 @@ export function h(tag, attrs = {}, children = []) {
   for (const [k, v] of Object.entries(attrs || {})) {
     if (v == null || v === false) continue;
     if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
-    else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    // Variables CSS (« --adv ») : setProperty, Object.assign les ignore.
+    else if (k === 'style' && typeof v === 'object') for (const [p, x] of Object.entries(v)) { if (p.startsWith('--')) el.style.setProperty(p, x); else el.style[p] = x; }
     else if (k === 'html') el.innerHTML = v;
     else if (k === 'class') el.className += ' ' + v;
     else if (v === true) el.setAttribute(k, '');
@@ -65,7 +66,7 @@ export function toast(text, { action, onAction, kind = 'info', timeout = 6000, t
   const el = h('div.toast', { class: kind, 'data-tag': tag }, [
     h('div.toast-text', text),
     action ? h('button.btn.small', { onclick: (e) => { e.stopPropagation(); el.remove(); onAction?.(); } }, action) : null,
-    h('button.toast-close', { 'aria-label': 'Fermer', onclick: (e) => { e.stopPropagation(); el.remove(); } }, '×'),
+    h('button.toast-close', { 'aria-label': 'Fermer', title: 'Fermer', onclick: (e) => { e.stopPropagation(); el.remove(); } }, '✕'),
   ]);
   toastRoot.prepend(el);
   const max = window.innerHeight < 500 ? 3 : 4;

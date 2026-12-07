@@ -24,6 +24,16 @@ function goTo(app, ship, port, tab) {
   app.openTab('depart');
 }
 
+// Préparer un navire pour un appel d'offres (vieux briscards, niveau PREP_RANK ; choix du propriétaire 2026-12-07) :
+// au port d'achat, l'onglet Négoce met cette marchandise en tête, la quantité réglée sur ce que l'appel d'offres prend
+// encore (cale et stock compris, `src.qty` de bestSources). L'appelant ouvre l'onglet (Négoce sur place, sinon
+// Appareiller vers le port d'achat) ; la mise en avant tient jusqu'à l'achat (ui/panel-ship.js tradeTab).
+export const PREP_RANK = 2;
+export function prepFocus(app, ship, t, src) {
+  (app.form.tradeFocus ??= {})[ship.id] = { good: t.good, port: src.port, to: t.port };
+  (app.form.tradeQty ??= {})[`${ship.id}:${t.good}`] = src.qty;
+}
+
 function oppLine(o) {
   const head = o.kind === 'contract'
     ? (o.contract.golden ? h('span.tag.good', '★ affaire en or') : h('span.tag', 'contrat'))
@@ -58,7 +68,7 @@ export function trendTag(state, ship, p, g, qty, nDays, words = false) {
 export const crewPic = (icon) => h('span.crew-pic', { 'aria-hidden': 'true' }, icon);
 
 // Le conseil des vieux briscards : niveau 1, la meilleure affaire à portée ; niveau 2, les 3 ports d'achat les
-// plus proches pour chaque appel d'offres ; niveau 3, la tendance du cours à l'arrivée pour une affaire de négoce
+// plus proches pour chaque appel d'offres (et « Préparer » sur les cartes d'appel d'offres, ui/opps.js) ; niveau 3, la tendance du cours à l'arrivée pour une affaire de négoce
 // (les chiffres restent ceux d'aujourd'hui ; un appel d'offres a son prix fixe).
 export function briscardCard(app, ship) {
   const { state, ctx } = app;
@@ -73,7 +83,7 @@ export function briscardCard(app, ship) {
         h('button.btn.small.ghost', { onclick: () => goTo(app, ship, best.port, tab) }, best.port === ship.port ? 'Voir' : 'Y aller')])
       : h('div.card-sub.muted', 'Rien de rentable à portée pour l\'instant.'),
   ];
-  if (r >= 2) {
+  if (r >= PREP_RANK) {
     const leads = tenderLeads(state, ctx, ship);
     for (const L of leads) {
       const t = L.tender;
@@ -83,12 +93,12 @@ export function briscardCard(app, ship) {
       if (!L.sources.length) parts.push(h('div.card-sub.muted.intel-row', 'Aucun port d\'achat à portée avant la date limite.'));
       L.sources.forEach((s, i) => parts.push(h('div.intel-row', [
         h('span.grow', [`${i + 1}. `, h('b', portName(s.port)), embargoTag(s.port) ? ' ' : null, embargoTag(s.port), ` · ${money(s.unit)}/t · ${s.toSource < 0.05 ? days(s.days) : `${days(s.toSource)} + ${days(s.days - s.toSource)}`} · `, h('span', 'marge'), ' ', h('b.pos', `${money(s.marginPerT)}/t`)]),
-        h('button.btn.small.ghost', { onclick: () => goTo(app, ship, s.port, 'negoce') }, s.port === ship.port ? 'Acheter' : 'Y aller'),
+        h('button.btn.small.ghost', { onclick: () => { prepFocus(app, ship, t, s); goTo(app, ship, s.port, 'negoce'); } }, s.port === ship.port ? 'Acheter' : 'Y aller'),
       ])));
     }
     if (!leads.length) parts.push(h('div.card-sub.muted', 'Aucun appel d\'offres que ce navire puisse servir.'));
   }
-  if (r < MAX_RANK) parts.push(h('div.card-sub.muted', r === 1 ? 'Au niveau 2 : où acheter pour chaque appel d\'offres.' : 'Au niveau 3 : l\'équipage sent la tendance des cours. Niveau 4 d\'équipage débloqué.'));
+  if (r < MAX_RANK) parts.push(h('div.card-sub.muted', r === 1 ? 'Au niveau 2 : où acheter pour chaque appel d\'offres, et le bouton « Préparer » sur leurs cartes.' : 'Au niveau 3 : l\'équipage sent la tendance des cours. Niveau 4 d\'équipage débloqué.'));
   return h('div.card.intel', [crewPic(SKILLS.briscard.icon), h('div.card-main', parts)]);
 }
 

@@ -120,11 +120,22 @@ const ATTACK_TEXT = {
   bank: () => `Vos relations font pression sur sa banque : son plafond de crédit est divisé par deux pendant six mois.`,
   crew: () => `Vos recruteurs débauchent les meilleurs marins d'un de ses navires : il perd un point d'expérience, un de vos navires en gagne un.`,
 };
+// Le prix sur le bouton (revue des boutons, 2026-12-07) ; « dès » quand il dépend d'un choix fait dans la fenêtre (port, navire).
+function attackFrom(state, target, kind) {
+  if (kind === 'pricewar') return { price: Math.min(...PORT_IDS.map((port) => P.attackPrice(state, kind, { target, port }))), from: true };
+  if (kind === 'crew') {
+    const prices = shipsOf(state, target).filter((s) => pointsEarned(s) > 0).map((s) => P.attackPrice(state, kind, { target, ship: s.id }));
+    return prices.length ? { price: Math.min(...prices), from: new Set(prices).size > 1 } : { price: P.attackPrice(state, kind, { target }), from: false };
+  }
+  return { price: P.attackPrice(state, kind, { target }), from: false };
+}
 function attackButton(app, c, kind) {
   const A = P.ATTACKS[kind];
   const me = app.state.companies[app.ui.activeCompany];
   const locked = (me.level ?? 0) < A.minLevel;
-  return h('button.btn.small.ghost.attack-btn', { title: locked ? `Niveau ${A.minLevel + 1} requis` : ATTACK_TEXT[kind](), disabled: locked, onclick: () => attackDialog(app, c.id, kind) }, A.name);
+  const { price, from } = attackFrom(app.state, c.id, kind);
+  return h('button.btn.small.ghost.attack-btn', { title: locked ? `Niveau ${A.minLevel + 1} requis` : ATTACK_TEXT[kind](), disabled: locked, onclick: () => attackDialog(app, c.id, kind) },
+    from ? `${A.name} · dès ${money(price)}` : `${A.name} · ${money(price)}`);
 }
 
 // ---------- Racheter ----------

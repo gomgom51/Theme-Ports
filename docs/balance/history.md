@@ -164,3 +164,15 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   13 real goods); seed 6 wins at 8.5 on main and not by year 10 with the rule (ports taken back at once, 61 real ports
   against 48); seeds 1, 3, 4, 5, 7: the farm bot goes bankrupt in both versions (seed 7: ice and ports taken back
   before). Computer rivals' solid parts sit close to their full counts (ports 53–54 of 58–61, ice voyages 24 of 31).
+- Victory paths after the fastest-route test (2026-12-07, v0.029, test versions only, nothing released; report
+  `reports/2026-12-07-victory-balance`): today 13/16 AI games won (sole master 4 at 6.5–9.8 y, reputation 6, legend 2,
+  shadow 1) and an all-in conqueror wins 17/32 focused games at a median 6.7 y while an all-in virtuous company wins 0/28.
+  Measured: +3 trust target per deed opens reputation (7/28 focused wins at 8.6–11.8 y; 16/16 AI games end). A longer
+  hold alone does nothing for sole master (its fast route is the shortcut: with the shadow rival blacklisted, a second
+  buyout leaves no counted rival and wins at once); 36 months + one buyout every two years gives a focused median of
+  7.5 y; a single timer (48-month hold, no instant win while any rival still plays, one buyout a year) gives 8.5 y and
+  AI wins at 8.9–12.6 y. Open: the conqueror still wins 6/16 (twice through legend at 7.1 and 7.7 y with bought fleets).
+  Owner's picks (2026-12-07): the deed bonus alone goes to the next release (`TRUST.deed` 3; test version `deedsonly`:
+  16/16 AI games won, sole master 6 at 5.9–10.1 y, reputation 6 at 8.1–13.6, shadow 2, legend 2); sole master keeps
+  the v0.029 rule, because every measured fix only made the leader wait ("very passive"). Its cause is still open: an
+  all-in conqueror outweighs all its rivals together by year 4.5.

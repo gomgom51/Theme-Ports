@@ -219,6 +219,14 @@ b.nm, .panel-sub.nm { font-weight: 700; }
   display: inline-flex; align-items: center; justify-content: center;
 }
 .icon-btn:hover { border-color: var(--teal); }
+/* Musique (choix du propriétaire, 2026-12-07) : la note du juke-box ; coupée, un trait rouge cerné d'encre la barre,
+   comme la croix de 🔇, sans griser la note (le gris dit « indisponible »). */
+.hud-music { position: relative; }
+.hud-music-icon { font-size: 19px; line-height: 1; }
+.hud-music.off::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 24px; height: 3px; border-radius: 2px;
+  background: #c23b2a; box-shadow: 0 0 0 1.2px var(--ink); transform: translate(-50%, -50%) rotate(-45deg); pointer-events: none;
+}
 
 /* ---------- Boutons latéraux (à droite, du côté des panneaux qu'ils ouvrent) ---------- */
 .rail {
@@ -238,22 +246,42 @@ b.nm, .panel-sub.nm { font-weight: 700; }
 .rail-plaque { display: flex; align-items: center; justify-content: center; }
 .rail-plaque .port-plaque { margin: 0; cursor: inherit; }
 .rail-plaque .port-plaque svg { width: 44px; height: 28px; }
-/* Victoires, sous les boutons : la médaille est le bouton ; un anneau de sa couleur se remplit avec votre progression. */
+/* Couleurs, textures et liserés des victoires (choix du propriétaire, 2026-12-07) : domination = toile de pavillon rouge,
+   liseré fer noir ; réputation = marbre blanc, liseré or (le ★ du score reste or) ; légende = vagues bleues, liseré jaune ;
+   flotte fantôme = ombres violettes, liseré argent ; le plus riche (conseillers) = liasses de billets vertes, liseré brun.
+   Textures plates du style lisse (aplats, pas de dégradé ni de grain), tuiles dans css/vic/. Posées par data-victory
+   (médailles du rail) ou data-vic (conseillers). --vic = aplat, --vic-bg = fond texturé, --vic-edge = liseré, --vic-line
+   = filet fin à la couleur du chemin, --vic-ink / --vic-glyph-shadow = texte posé sur le fond, --vic-text = texte coloré
+   sur le papier. */
+[data-vic="domination"], .vic-btn[data-victory="domination"] {
+  --vic: #b8392f; --vic-bg: url('vic/cloth.svg') #b8392f; --vic-edge: #23252a; --vic-line: #b8392f; --vic-text: #b8392f; --glow: rgba(184, 57, 47, 0.45);
+}
+[data-vic="reputation"], .vic-btn[data-victory="reputation"] {
+  --vic: #f7f3ea; --vic-bg: url('vic/marble.svg') #f7f3ea; --vic-edge: #b07a14; --vic-line: #b07a14; --vic-text: var(--navy);
+  --vic-ink: var(--navy); --vic-ink-shadow: none; --glow: rgba(201, 146, 31, 0.45);
+}
+[data-vic="legend"], .vic-btn[data-victory="legend"] {
+  --vic: #2459b3; --vic-bg: url('vic/waves.svg') #2459b3; --vic-edge: #ffec00; --vic-line: #2459b3; --vic-text: #2459b3; --glow: rgba(36, 89, 179, 0.45);
+}
+[data-vic="shadow"], .vic-btn[data-victory="shadow"] {
+  --vic: #5b3a8c; --vic-bg: url('vic/shadows.svg') #5b3a8c; --vic-edge: #b7c0c5; --vic-line: #5b3a8c; --vic-text: #5b3a8c; --glow: rgba(91, 58, 140, 0.45);
+}
+[data-vic="riche"] { --vic: #2c7a4b; --vic-bg: url('vic/bills.svg') #2c7a4b; --vic-edge: #7a4f2a; --vic-line: #2c7a4b; --vic-text: #2c7a4b; }
+/* Le reste de l'anneau (progression à venir) : un gris opaque, pour cacher la texture. */
+:root { --vic-rest: color-mix(in srgb, #1c2a33 16%, var(--paper)); }
+/* Victoires, sous les boutons : la médaille est le bouton ; un anneau texturé se découvre avec votre progression. */
 .vic-rail { display: grid; grid-template-columns: 1fr; justify-items: center; gap: 7px; margin-top: 6px; }
 .rail .vic-btn {
-  --p: 0; --c: var(--teal); --glow: rgba(29, 122, 120, 0.4);
+  --p: 0; --glow: rgba(29, 122, 120, 0.4);
   width: 50px; height: 50px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center;
-  background: conic-gradient(var(--c) calc(var(--p) * 1%), rgba(28, 42, 51, 0.16) 0);
+  background: conic-gradient(transparent calc(var(--p) * 1%), var(--vic-rest) 0), var(--vic-bg, var(--teal));
+  box-shadow: 0 0 0 2px var(--vic-edge, transparent);
 }
-.rail .vic-btn[data-victory="domination"] { --c: #b8392f; --glow: rgba(184, 57, 47, 0.45); } /* 🚩 rouge (pavillon bleu) */
-.rail .vic-btn[data-victory="reputation"] { --c: var(--star); --glow: rgba(201, 146, 31, 0.5); } /* 🌟 l'or de l'étoile */
-.rail .vic-btn[data-victory="legend"] { --c: #7a4bb0; --glow: rgba(122, 75, 176, 0.45); }      /* 🏆 violet */
-.rail .vic-btn[data-victory="shadow"] { --c: #3a3a40; --glow: rgba(58, 58, 64, 0.45); }      /* 🗡 anthracite */
 .rail .vic-btn:hover { transform: scale(1.06); }
 /* À 75 % : un halo doux de sa couleur ; à 90 % : plus fort, et il respire. */
-.rail .vic-btn.warm { box-shadow: 0 0 0 2px var(--glow), 0 0 10px var(--glow); }
-.rail .vic-btn.hot { box-shadow: 0 0 0 2px var(--c), 0 0 14px var(--c); animation: vic-glow 1.6s ease-in-out infinite; }
-@keyframes vic-glow { 50% { box-shadow: 0 0 0 2px var(--c), 0 0 4px var(--c); } }
+.rail .vic-btn.warm { box-shadow: 0 0 0 2px var(--vic-edge), 0 0 0 4px var(--glow), 0 0 10px var(--glow); }
+.rail .vic-btn.hot { box-shadow: 0 0 0 2px var(--vic-edge), 0 0 14px var(--vic-line); animation: vic-glow 1.6s ease-in-out infinite; }
+@keyframes vic-glow { 50% { box-shadow: 0 0 0 2px var(--vic-edge), 0 0 4px var(--vic-line); } }
 .rail .vic-btn.off { opacity: 0.45; filter: grayscale(1); }
 .vic-btn-icon { font-size: 38px; line-height: 1; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35)); }
 /* Point rouge : un concurrent à 75 % ; il bat à 90 %. */
@@ -283,7 +311,9 @@ b.nm, .panel-sub.nm { font-weight: 700; }
 .hud-news-tag.glint { animation: news-glint 1.3s ease-out; }
 @keyframes news-glint { 0% { background: #1b9aa3; } 100% { background: var(--navy); } }
 html.no-motion .hud-news-tag.glint { animation: none; }
-.now-row { display: flex; align-items: center; gap: 7px; min-width: 0; overflow: hidden; padding: 0 7px 0 6px; }
+.now-row { display: flex; align-items: center; gap: 7px; min-width: 0; overflow: hidden; padding: 0 7px 0 6px;
+  border: 0; background: none; font: inherit; color: inherit; cursor: inherit; text-align: left; }
+.now-row:focus-visible { outline: 2px solid var(--teal); outline-offset: -2px; }
 /* Une pastille : une petite plaque de papier, bord gauche rouge quand elle touche vos navires (sinon neutre). */
 .now-chip { position: relative; flex: none; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px 0 8px;
   white-space: nowrap; background: linear-gradient(#fdfaf3, #f3ecdc); border: 1px solid var(--line-2); border-left: 4px solid var(--line-2);
@@ -623,7 +653,8 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .rs-chip.partner { border-color: var(--good); }
 .ba-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 2px 4px 2px 10px; }
 .ba-chip .tag { margin: 0 0 0 4px; }
-.ba-del { border: 0; background: none; font-size: 15px; line-height: 1; padding: 0 4px; color: var(--muted); cursor: var(--cursor-click, pointer); }
+.ba-del { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; margin: -6px 0; border: 0; border-radius: 7px; background: none; font-size: 12px; line-height: 1; padding: 0; color: var(--muted); cursor: var(--cursor-click, pointer); }
+.ba-del:hover, .ba-del:focus-visible { background: var(--red); color: #fff; }
 .order-extra { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 8px; }
 .order-extra:empty { display: none; }
 .order-name { flex: 0 1 280px; }
@@ -976,7 +1007,12 @@ html.no-motion .verdict-seal { animation: none; }
 .toast.warn { border-left-color: var(--warn); }
 .toast.money { border-left-color: var(--good); }
 .toast-text { flex: 1; }
-.toast-close { border: 0; background: transparent; color: var(--muted); font-size: 18px; padding: 0 4px; }
+.toast-close {
+  /* Une cible d'au moins 28 px (revue des boutons, 2026-12-07) ; la marge négative garde la hauteur du message. */
+  flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; margin: -4px -2px;
+  border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: 14px; line-height: 1; padding: 0;
+}
+.toast-close:hover, .toast-close:focus-visible { background: var(--red); color: #fff; } /* le survol de la croix des fenêtres */
 @keyframes toast-in { from { transform: translateY(-8px); opacity: 0; } to { transform: none; opacity: 1; } }
 .toast .btn { font-size: 14px; }
 @media (max-width: 700px) {
@@ -1072,6 +1108,16 @@ html.no-motion .menu-pane.on { animation: none; } /* animations coupées (☰ �
 }
 .scene-canvas.smooth { image-rendering: auto; }
 .scene-text { margin-top: 10px; font-size: 15px; color: var(--ink-2); }
+/* Bas de la scène (choix du propriétaire, 2026-12-07) : les boutons du temps de la barre du haut à gauche (la scène ne
+   relance plus le jeu d'elle-même), ses propres boutons à droite. */
+.scene-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+.scene-foot .dialog-buttons { margin-top: 0; }
+.scene-speed { flex: none; }
+/* Une fenêtre suit la scène : un mince trait se remplit le temps d'un tour d'animation, puis elle s'ouvre. Gris neutre (le
+   sarcelle est aux liens et au « nouveau ») ; il tourne aussi animations coupées : il annonce la fermeture, qui a lieu quand même. */
+.scene-next { height: 3px; margin-top: 6px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.scene-next i { display: block; height: 100%; width: 0; background: var(--muted); animation: scene-next linear forwards; }
+@keyframes scene-next { to { width: 100%; } }
 .scene-text p { margin: 0 0 6px; }
 .scene-text .scene-you { font-weight: 600; color: var(--ink); }
 /* Marée noire de votre navire : les chiffres en cases (ui/risk.js spillReport). Rouge = ce qui vous coûte ; la case de
@@ -1156,6 +1202,12 @@ html.no-motion .menu-pane.on { animation: none; } /* animations coupées (☰ �
 .slot.off { opacity: 0.6; }
 .slot-identity { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
 .slot-identity[hidden] { display: none; }
+/* Nom refusé (data/eggs.js) : le champ tremble en rouge, le mot du refus sous la ligne. */
+.slot-note { grid-column: 1 / -1; padding: 0 4px; }
+.slot-note[hidden] { display: none; }
+.slot .input.refused { border-color: var(--warn); animation: name-refused 0.45s ease-out; }
+@keyframes name-refused { 0%, 100% { transform: none; } 20% { transform: translateX(-6px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(2px); } }
+html.no-motion .slot .input.refused { animation: none; }
 .logo-grid, .color-grid { display: flex; flex-wrap: wrap; gap: 4px; }
 .logo-grid { max-width: 100%; }
 .logo-option, .color-option { border: 2px solid transparent; background: none; padding: 2px; border-radius: 50%; line-height: 0; }
@@ -1171,6 +1223,17 @@ html.no-motion .menu-pane.on { animation: none; } /* animations coupées (☰ �
 .seg button + button { border-left: 1px solid var(--line-2); }
 .seg button.active { background: var(--navy); color: #fff; }
 .seg button:disabled { opacity: 0.35; }
+/* Nouvelle partie : la barre garde la largeur de ses boutons (durée, difficulté). */
+.setup-card .field > .seg { display: inline-flex; margin: 2px 0 4px; }
+.setup-card .field > .seg button { padding: 7px 14px; font-size: 13px; }
+/* Les victoires, à cocher : en jeu, la couleur de leur médaille (celles du rail) ; hors jeu, une pastille en pointillés,
+   grisée. Ainsi elles ne se lisent pas comme un choix unique à côté des barres de la durée et de la difficulté. */
+.setup-card .chip.vic-pick:not(.active) { background: transparent; border-style: dashed; color: var(--muted); }
+.setup-card .chip.vic-pick.active { color: #fff; }
+.setup-card .chip.vic-pick.active[data-vic="domination"] { background: #b8392f; border-color: #b8392f; }
+.setup-card .chip.vic-pick.active[data-vic="reputation"] { background: #fff; border-color: #b9ae96; color: var(--ink); box-shadow: inset 0 0 0 1px #b9ae96; }
+.setup-card .chip.vic-pick.active[data-vic="legend"] { background: #2459b3; border-color: #2459b3; }
+.setup-card .chip.vic-pick.active[data-vic="shadow"] { background: #5b3a8c; border-color: #5b3a8c; }
 .big-result { font-size: 17px; font-weight: 800; margin: 12px 0; display: flex; align-items: center; gap: 8px; }
 
 .port-choice { display: grid; grid-template-columns: minmax(200px, 300px) minmax(0, 520px); gap: 16px; width: min(860px, 100%); margin: auto; height: calc(calc(100 * var(--vh)) - 32px - var(--safe-t) - var(--safe-b)); justify-content: space-between; }
@@ -1254,7 +1317,7 @@ html.no-motion .menu-pane.on { animation: none; } /* animations coupées (☰ �
   .hud-time { gap: 5px; }
   .hud-date { white-space: normal; max-width: 54px; font-size: 10.5px; line-height: 1.1; text-align: right; }
   .speed button { min-width: 24px; padding: 0 2px; height: 30px; }
-  .hud-menu { width: 32px; height: 32px; }
+  .hud-menu, .hud-music { width: 32px; height: 32px; }
   .ship-sheet-top { flex-direction: column; }
 }
 @media (max-width: 380px) {
@@ -1431,7 +1494,7 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 .opp-body, .opp-until, .opp-ships, .opp-from { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .opp-ships { color: var(--ink-2); }
 .opp-from { display: flex; align-items: center; gap: 4px; }
-.opp-port { border: 1px solid var(--line-2); background: var(--paper-2); border-radius: 999px; padding: 0 8px; font-size: 12px; cursor: var(--cursor-click); }
+.opp-port { border: 1px solid var(--line-2); background: var(--paper-2); border-radius: 999px; padding: 0 8px; min-height: 28px; font-size: 12px; cursor: var(--cursor-click); }
 .opp-port:hover { border-color: var(--teal); }
 .opp-commits { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12.5px; }
 .opp-early { font-size: 12.5px; }
@@ -1439,7 +1502,14 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 .opp-logo { line-height: 0; display: inline-block; }
 .opp-side { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 4px; }
 .opp-side .btn.small { padding: 3px 10px; }
-.opp-close { border: 0; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; padding: 0 2px; cursor: var(--cursor-click); }
+/* « Préparer ‹navire› » (vieux briscards) : un long nom de navire est coupé, le détail au survol le donne en entier. */
+.opp-side .opp-prep { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.opp-close {
+  /* Une cible d'au moins 28 px ; la marge négative la loge dans le coin sans grandir la carte. */
+  display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; margin: -6px -8px -4px 0;
+  border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: 13px; line-height: 1; padding: 0; cursor: var(--cursor-click);
+}
+.opp-close:hover, .opp-close:focus-visible { background: var(--red); color: #fff; }
 .opp-more { grid-column: 1 / -1; display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.16s ease-out; }
 .opp.open .opp-more, .opp:focus-within .opp-more { grid-template-rows: 1fr; }
 .opp-more-in { min-height: 0; overflow: hidden; }
@@ -1824,3 +1894,108 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .good-tile .gn { font-size: 11px; line-height: 1.15; text-align: center; font-weight: 600; }
 /* Conseils d'équipage (mécaniciens, entretien), ui/intel.js. */
 .card.intel.tip { margin: 8px 0; }
+
+/* ---------- Conseillers (ui/advisors.js) ---------- */
+/* Bouton « Conseil » du rail : le visage du conseiller (icône lisse), point vert quand il a du nouveau. */
+.rail button[hidden] { display: none; }
+.rail-advisor { display: flex; align-items: center; justify-content: center; }
+.rail-advisor svg { width: 32px; height: 32px; }
+.rail-dot { position: absolute; top: 6px; right: 8px; width: 10px; height: 10px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 2px var(--paper); }
+.rail-dot[hidden] { display: none; }
+.rail-goal { position: absolute; left: calc(50% + 10px); top: 22px; width: 16px; height: 16px; border-radius: 50%; background: var(--paper); box-shadow: 0 0 0 1.5px var(--vic-edge); display: grid; place-items: center; font-size: 11px; line-height: 1; pointer-events: none; }
+.adv-face { display: block; flex: none; image-rendering: pixelated; }
+/* La boîte qui parle : crème, bord du haut à la couleur du chemin (pas le bleu marine de la visite guidée). Sous les
+   fenêtres et les scènes (z-index), placée par advisors.js entre la colonne de gauche et le panneau. */
+.adv-box {
+  position: fixed; z-index: 11; bottom: calc(46px + var(--safe-b)); display: flex; align-items: stretch; width: 760px;
+  background: var(--paper); border: 1px solid var(--line); border-top: 4px solid var(--navy); border-radius: 12px;
+  box-shadow: 0 14px 30px rgba(28, 42, 51, 0.22); padding: 14px; cursor: var(--cursor-click);
+  border-top-color: var(--vic-line, var(--navy));
+}
+.adv-box[hidden] { display: none; }
+.adv-talk { flex: 1; min-width: 0; padding: 6px 6px 6px 20px; display: flex; flex-direction: column; position: relative; }
+.adv-name { font-family: var(--stencil); font-weight: 700; font-size: 24px; line-height: 1.1; color: var(--navy); letter-spacing: 0.02em; }
+.adv-nick { font-size: 15px; font-weight: 600; font-style: italic; color: var(--ink-2); margin-top: 2px; }
+.adv-goal-pill { align-self: flex-start; display: inline-flex; gap: 6px; align-items: center; margin: 6px 28px 8px 0; padding: 3px 12px 3px 8px; border-radius: 999px; background: var(--vic-bg, var(--navy)); color: var(--vic-ink, #fff); text-shadow: var(--vic-ink-shadow, 0 1px 0 rgba(0, 0, 0, 0.35)); box-shadow: 0 0 0 2px var(--vic-edge, transparent); font-size: 14px; font-weight: 600; }
+.adv-goal-pill b { font-weight: 800; }
+.adv-line-title { font-size: 12.5px; font-weight: 700; color: #6e7a82; text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 6px; }
+.adv-line-title:empty { display: none; }
+.adv-text { font-size: 18px; line-height: 1.5; font-weight: 500; color: var(--ink); margin: 0; min-height: 4.5em; }
+.adv-next { position: absolute; right: 8px; bottom: 2px; font-size: 16px; font-weight: 700; color: var(--vic-text, var(--navy)); animation: adv-blink 1s steps(2) infinite; }
+.adv-close { position: absolute; top: 6px; right: 6px; }
+.adv-box.compact { padding: 10px; }
+.adv-box.compact .adv-talk { padding: 4px 4px 4px 14px; }
+.adv-box.compact .adv-name { font-size: 20px; }
+.adv-box.compact .adv-goal-pill { margin: 4px 28px 6px 0; font-size: 13px; }
+.adv-box.compact .adv-text { font-size: 15.5px; }
+@keyframes adv-blink { 50% { opacity: 0; } }
+.no-motion .adv-next { animation: none; }
+/* Fenêtre « Quelle victoire visez-vous ? » : cinq cartes, la victoire en tête (bandeau texturé à sa couleur, liseré,
+   médaille comme sous les boutons du rail, règle en une ligne), le conseiller dessous ; celle du conseiller du moment
+   soulevée. */
+.dialog.adv-pick { width: min(1240px, 100%); }
+.adv-pick-sub { margin: 0 0 14px; color: var(--ink-2); }
+.adv-pick-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.adv-card {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 3px; padding: 0 0 12px; overflow: hidden;
+  background: var(--paper-2); border: 3px solid var(--vic-edge); border-radius: 10px;
+}
+.adv-card.current { background: var(--paper); transform: translateY(-6px); box-shadow: 0 12px 22px rgba(28, 42, 51, 0.28); }
+.adv-card-goal { align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 8px 12px; min-height: 178px; box-sizing: border-box; background: var(--vic-bg); color: var(--vic-ink, #fff); text-shadow: var(--vic-ink-shadow, 0 1px 2px rgba(0, 0, 0, 0.6)); border-bottom: 3px solid var(--vic-edge); }
+.adv-card-gname { font-family: var(--stencil); font-weight: 700; font-size: 19px; line-height: 1.1; white-space: nowrap; }
+.adv-card-rule { margin: 0; font-size: 13px; line-height: 1.35; opacity: 0.95; }
+/* Le premier des deux pas de ce chemin, sous la règle (hauteur fixe : les cartes restent alignées). */
+.adv-card-first { align-self: stretch; margin: 0; padding: 8px 10px; min-height: calc(3 * 1.35em + 16px); box-sizing: border-box; font-size: 13px; line-height: 1.35; border-bottom: 1px solid var(--line); }
+.adv-card-first span { color: var(--ink-2); }
+.adv-card-by { margin: 6px 0 2px; font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-2); }
+.adv-card.off { opacity: 0.55; }
+.adv-card-name { font-family: var(--stencil); font-weight: 700; font-size: 17px; color: var(--navy); margin-top: 4px; }
+.adv-card-nick { font-size: 13px; font-style: italic; color: var(--ink-2); }
+.adv-card-line { font-family: var(--serif); font-style: italic; font-size: 13px; color: var(--ink-2); margin: 4px 0 10px; padding: 0 8px; min-height: 3em; flex: 1; }
+.adv-card .btn { margin-top: auto; }
+.adv-card-off { margin: auto 0 0; font-size: 12.5px; color: var(--ink-2); font-style: italic; }
+.adv-pick-foot { text-align: center; font-size: 12.5px; color: var(--ink-2); margin: 14px 0 0; }
+/* Carte du conseiller (panneau « Conseil ») */
+/* La médaille d'une victoire (carte de choix, carte du conseiller) : le disque du rail, anneau texturé = progression. */
+.adv-medal { --s: 56px; width: var(--s); height: var(--s); flex: none; border-radius: 50%; display: inline-grid; place-items: center;
+  background: conic-gradient(transparent calc(var(--p) * 1%), var(--vic-rest) 0), var(--vic-bg); box-shadow: 0 0 0 2px var(--vic-edge); text-shadow: none; }
+.adv-medal-icon { width: calc(var(--s) - 8px); height: calc(var(--s) - 8px); border-radius: 50%; background: var(--paper); display: grid; place-items: center;
+  font-size: calc(var(--s) * 0.62); line-height: 1; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25)); }
+.adv-panel { display: flex; flex-direction: column; gap: 4px; }
+.adv-hero { display: flex; gap: 16px; align-items: flex-start; }
+.adv-hero-btn { padding: 0; border: 0; background: none; flex: none; cursor: var(--cursor-click); }
+.adv-hero-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.adv-quote { margin: 0; font-family: var(--serif); font-style: italic; color: var(--ink-2); font-size: 15px; }
+.adv-objective { display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; border-radius: 12px; background: color-mix(in srgb, var(--vic) 12%, var(--paper)); border: 2px solid var(--vic-edge); }
+.adv-obj-k { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-2); }
+.adv-obj-name { font-family: var(--stencil); font-weight: 700; font-size: 22px; color: var(--vic-text); line-height: 1.1; }
+.adv-obj-rule { margin: 0; font-size: 14px; line-height: 1.45; }
+.adv-goal-val { margin-left: auto; font-weight: 800; color: var(--vic-text, var(--ink)); }
+.adv-objective .adv-goal-val { font-size: 18px; }
+.adv-block .adv-goal-val { margin-left: 4px; }
+.adv-note { margin: 6px 0 0; padding: 8px 10px; background: var(--paper-2); border-radius: 8px; color: var(--ink-2); font-size: 13px; }
+.adv-h { margin: 12px 0 2px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-2); }
+.adv-step { padding: 2px 0; }
+.adv-step.done { color: var(--good); font-weight: 700; }
+.adv-step.next { font-weight: 800; }
+.adv-ring { color: var(--ink-2); }
+.adv-tip { margin: 0; padding: 10px 12px; background: #fff6dc; border: 1px solid #ecd9a3; border-radius: 10px; line-height: 1.45; }
+.adv-tip.quiet { background: var(--paper-2); border-color: var(--line); color: var(--ink-2); }
+.adv-block { padding: 6px 10px; margin-bottom: 4px; border-left: 3px solid var(--bad); background: var(--paper-2); border-radius: 6px; }
+/* « Pour être en bonne position » : les deux actions du conseiller (coche, libellé, avancement, sa parole). */
+.adv-acts { display: grid; gap: 6px; }
+.adv-act { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; background: var(--paper-2); border-left: 3px solid var(--vic-line, var(--teal)); border-radius: 6px; }
+.adv-act-mark { font-weight: 800; color: var(--ink-2); line-height: 1.45; }
+.adv-act.done .adv-act-mark { color: var(--good); }
+.adv-act-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.adv-act-prog { margin-left: auto; font-size: 13px; font-weight: 700; color: var(--vic-text, var(--ink-2)); white-space: nowrap; }
+.adv-act.done .adv-act-prog { color: var(--good); }
+.adv-act-say { margin: 3px 0 0; font-family: var(--serif); font-style: italic; color: var(--ink-2); font-size: 14px; line-height: 1.4; }
+.adv-log-row { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.adv-log-date { color: var(--ink-2); font-size: 12px; margin-right: 8px; }
+.adv-log-row p { margin: 2px 0 0; }
+.adv-change { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
+/* Visite guidée : Max se présente pendant le premier contrat. */
+.guide-advisor { display: flex; gap: 10px; align-items: center; margin: 2px 0 8px; padding: 6px 8px 6px 6px; background: rgba(251, 248, 241, 0.1); border-radius: 8px; }
+.guide-advisor p { margin: 0; font-size: 13px; line-height: 1.35; }
+.adv-step.none { color: var(--ink-2); }

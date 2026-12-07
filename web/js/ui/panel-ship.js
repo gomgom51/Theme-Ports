@@ -456,6 +456,10 @@ function tradeTab(app, ship) {
     return h('p.muted', `Cargaison sous contrat, attendue à ${portName(c?.to)} : pas de négoce possible.`);
   }
   const box = h('div');
+  // Marchandise préparée pour un appel d'offres (vieux briscards, ui/intel.js prepFocus) : en tête au port d'achat,
+  // oubliée une fois la cargaison achetée.
+  const focus = app.form.tradeFocus?.[ship.id];
+  if (ship.cargo && focus) delete app.form.tradeFocus[ship.id];
   if (ship.cargo) {
     const G = GOODS[ship.cargo.good];
     const q = act.quoteSale(state, ship);
@@ -537,6 +541,8 @@ function tradeTab(app, ship) {
     if (hold && eco.portHandles(here, hold)) box.append(dubiousBuyCard(app, ship, l, hold));
   }
   const goods = Object.keys(PORTS[here].exp).filter((g) => eco.holdFor(ship.type, g) && eco.portHandles(here, eco.holdFor(ship.type, g)));
+  const focusGood = focus && focus.port === here && goods.includes(focus.good) ? focus.good : null;
+  if (focusGood) goods.sort((a, b) => (b === focusGood) - (a === focusGood));
   if (!goods.length) {
     box.append(h('p.muted', `${portName(here)} n'exporte rien que ce navire puisse charger (${T.holds.map((x) => HOLDS[x].toLowerCase()).join(', ')}).`));
     return box;
@@ -565,8 +571,9 @@ function tradeTab(app, ship) {
       dests.push({ p, net: sell - buy - est.cost, unit: fq.avg, est, qty, tender: fq.tender });
     }
     dests.sort((a, b) => b.net - a.net);
-    const tender = (state.tenders || []).find((t) => t.good === g && t.left > 0 && t.until > state.t && tenderSeen(state, t, company));
-    box.append(h('div.card', [
+    const openTenders = (state.tenders || []).filter((t) => t.good === g && t.left > 0 && t.until > state.t && tenderSeen(state, t, company));
+    const tender = (g === focusGood && openTenders.find((t) => t.port === focus.to)) || openTenders[0]; // celui pour lequel on l'a préparé d'abord
+    box.append(h(g === focusGood ? 'div.card.highlight' : 'div.card', [
       h('div.card-main', [
         h('div.card-title', [h('span.good-icon', G.icon), G.name, h('span.price-inline', `${money(unit)}/t`), fd ? h('span.tag.good', { title: 'Famille d\'abord : vos achats de marchandises coûtent 5 % de moins à votre port d\'attache.' }, '♥ −5 % chez vous') : null, gradeBonus(company, here, g) ? gradeTag(G, gradeBonus(company, here, g)) : null, OIL_GOODS.includes(g) ? h('span.tag.warn', { title: 'Pétrole : chaque départ chargé coûte un peu de vertu (l\'image d\'un transporteur de pétrole).' }, '💚 vertu −') : null]),
         h('div.card-sub', `Stock disponible : ${tonnes(stock)} · cours mondial ${money(G.price * state.market.world[g])}/t`),
@@ -673,7 +680,7 @@ function tradeSlider(app, ship, g, full, dests) {
     costOut.textContent = money(c0);
     bestOut.replaceChildren(...[h('span', 'Meilleure destination :'), ' ', h('b', portName(d.p)), isEmbargoed(d.p) ? ' ' : null, isEmbargoed(d.p) ? EMBARGO_TAG() : null, d.tender ? ' 📣' : null, ` (${money(d.unit)}/t, ${days(d.est.totalDays)}) → `,
       h('b', { class: d.net >= 0 ? 'pos' : 'neg' }, money(d.net, true)), ' ', h('span.muted', `(${money(d.net / Math.max(1, d.est.totalDays), true)}/j)`), ...trendAfter(state, ship, d.p, g, q, d.est.totalDays)].filter(Boolean));
-    buyBtn.textContent = `Acheter ${tonnes(q)}`;
+    buyBtn.textContent = `Acheter · ${tonnes(q)}`;
     buyBtn.disabled = q > bankMax;
     why.textContent = q > bankMax ? 'Au-delà de vos moyens (trésorerie, prêt sur cargaison ou banque) : réduisez la quantité.' : '';
     why.hidden = q <= bankMax;
@@ -1005,7 +1012,7 @@ function portCallTab(app, ship) {
       // Batterie : « +25 % » dit déjà la charge, seul le plein pour l'étape la précise.
       // Le bouton conseillé par les mécaniciens porte la pastille « conseillé ».
       const advised = fuelPick(fuelTip, fills);
-      const btns = fills.map((x, i) => h('button.chip', {}, [electric && !x.leg ? `${x.label} · ${money(x.want * price)}` : `${x.label} · ${qty(x.want)} · ${money(x.want * price)}`, i === advised ? ' ' : null, i === advised ? advisedTag() : null]));
+      const btns = fills.map((x, i) => h('button.chip', { title: electric ? `Charger la batterie : ${money(x.want * price)}` : `Acheter ${qty(x.want)} de carburant : ${money(x.want * price)}` }, [electric && !x.leg ? `${x.label} · ${money(x.want * price)}` : `${x.label} · ${qty(x.want)} · ${money(x.want * price)}`, i === advised ? ' ' : null, i === advised ? advisedTag() : null]));
       btns.forEach((b, i) => b.addEventListener('click', () => fill(fills[i].want, btns)));
       box.append(h('div.chips', btns));
     } else box.append(h('p.muted', electric ? 'Batterie chargée.' : 'Soutes pleines.'));
@@ -1078,14 +1085,15 @@ function portCallTab(app, ship) {
     box.append(h('h3', 'Désarmer ou vendre'));
     box.append(h('p.hint', `Désarmé, le navire coûte environ ${money(eco.fixedDayCost(T, company.flag, 'laidup', eco.ageYears(state, ship), ship.crew))}/jour au lieu de ${money(eco.fixedDayCost(T, company.flag, 'active', eco.ageYears(state, ship), ship.crew))}. Utile quand le marché est mauvais.`));
     box.append(h('div.chips', [
-      h('button.chip', { disabled: !!ship.cargo, onclick: async () => {
+      h('button.btn.small', { disabled: !!ship.cargo, onclick: async () => {
         if (ship.orders && !(await takeBackFlow(app, ship))) return; // désarmer, c'est reprendre la main (son prix est dit avant)
         app.act(() => act.layUp(state, ship.id));
       } }, 'Désarmer'),
-      h('button.chip.danger', { disabled: !!ship.cargo, onclick: async () => {
+      // Le même bouton rouge que Courtier → Vendre (revue des boutons, 2026-12-07).
+      h('button.btn.small.danger', { disabled: !!ship.cargo, onclick: async () => {
         const v = eco.salePrice(state, ship);
         if (await confirmBox(`Vendre le ${ship.name} ?`, `Le courtier en offre ${money(v)}.`, 'Vendre')) app.act(() => act.sellShip(state, ctx, ship.id), { close: true });
-      } }, `Vendre (${money(eco.salePrice(state, ship))})`),
+      } }, `Vendre · ${money(eco.salePrice(state, ship))}`),
     ]));
   }
   return box;
@@ -1126,11 +1134,11 @@ function laidUpTab(app, ship) {
   return h('div', [
     h('p', 'Le navire est désarmé : équipage réduit, coûts fixes minimaux.'),
     h('div.chips', [
-      h('button.chip', { onclick: () => app.act(() => act.reactivate(state, ship.id)) }, `Réarmer (${money(20000 + T.opex * 3)}, 2 jours)`),
-      h('button.chip.danger', { onclick: async () => {
+      h('button.btn.small', { onclick: () => app.act(() => act.reactivate(state, ship.id)) }, `Réarmer · ${money(20000 + T.opex * 3)} · 2 j`),
+      h('button.btn.small.danger', { onclick: async () => {
         const v = eco.salePrice(state, ship);
         if (await confirmBox(`Vendre le ${ship.name} ?`, `Le courtier en offre ${money(v)}.`, 'Vendre')) app.act(() => act.sellShip(state, ctx, ship.id), { close: true });
-      } }, 'Vendre'),
+      } }, `Vendre · ${money(eco.salePrice(state, ship))}`),
     ]),
   ]);
 }
@@ -1144,7 +1152,7 @@ function repairChips(app, ship, tip = null) {
   const advised = repairPick(tip, max);
   return eco.REPAIR_STEPS.filter((lv) => lv > from + 1 && lv <= max).map((lv) => {
     const rc = act.repairQuote(state, ship, lv);
-    return h('button.chip', { onclick: () => app.act(() => act.repair(state, ship.id, lv), { sound: 'pay' }) }, [`${lv} % · ${rc.warranty ? 'garantie' : money(rc.cost)} · ${duration(rc.hours)}`, lv === advised ? ' ' : null, lv === advised ? advisedTag() : null]);
+    return h('button.chip', { title: `Réparer jusqu'à ${lv} % : ${rc.warranty ? 'sous garantie' : money(rc.cost)}, ${duration(rc.hours)}`, onclick: () => app.act(() => act.repair(state, ship.id, lv), { sound: 'pay' }) }, [`${lv} % · ${rc.warranty ? 'garantie' : money(rc.cost)} · ${duration(rc.hours)}`, lv === advised ? ' ' : null, lv === advised ? advisedTag() : null]);
   });
 }
 // Retenu par les inspecteurs : ce qu'ils exigent est payé et en cours.
