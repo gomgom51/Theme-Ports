@@ -29,7 +29,7 @@ export const TAKEOVER = {
   premium: 0.15,         // prime aux actionnaires : 15 % de la valeur nette…
   premiumTrust: 0.002,   // …plus 0,2 point par point de confiance de la cible (35 % à confiance 100)
   minLevel: 4,           // les rachats s'ouvrent au niveau 5 (indice 4) : « La tour de verre »
-  everyDays: 730,        // un rachat tous les deux ans par acheteur
+  everyDays: 365,        // un rachat par an et par acheteur
   warnAt: 0.8,           // la cible humaine est prévenue quand un concurrent atteint 80 % de la taille requise
   rewarnDays: 365,       // « il peut vous racheter » : au plus une fois par an et par concurrent
   minWorth: 1e6,         // une compagnie au bord du gouffre vaut au moins cela pour ses actionnaires

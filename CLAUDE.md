@@ -93,7 +93,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   odds per port size / reputation / loyalty / office / negotiation skill, lead share and range, pay) in
   `web/js/sim/prospect.js`; victories (`VICTORY`: alert steps, reputation level and deed count, legend record count,
   shadow years and fleet, sole master's lead `domLead` and hold `domHoldDays`) in `web/js/sim/victory.js`, deed and record thresholds (`HONOURS`) in `web/js/sim/honours.js` (with the solid part of records: `solidFill`, `solidDays`, `stealShare`), legend hold `legendHoldDays` in `victory.js`,
-  ordinary reputation cap `REP_BASE_CAP`, clean-conduct virtue gain `STANDING`, virtue sources `VIRTUE_SOURCES` and trust vs rivals `TRUST` (base, weight of the reliability gap, step, slip size and cap, memory, small-record prior, target overshoot above the cap) in `core.js`, takeovers (`TAKEOVER`: size 2.5× the target's net worth, premium 15 % + 0.2 point per point of trust,
+  ordinary reputation cap `REP_BASE_CAP`, clean-conduct virtue gain `STANDING`, virtue sources `VIRTUE_SOURCES` and trust vs rivals `TRUST` (base, weight of the reliability gap, step, slip size and cap, memory, small-record prior, target overshoot above the cap, `deed`: target bonus per deed) in `core.js`, takeovers (`TAKEOVER`: size 2.5× the target's net worth, premium 15 % + 0.2 point per point of trust,
   level 5, one a year, warning at 80 % of the size, 30-day offer, six-month reprieve odds, AI chance and margin) in `web/js/sim/takeover.js`, rivalry moves (`ATTACKS`:
   cost, certain reputation loss, scandal odds, effects, parry prices; `AI_ATTACK_CHANCE`) in `web/js/sim/plots.js`,
   blacklist (`BLACKLIST`: infamy line, warning, shadow bank) in `web/js/sim/shadow.js`, rewritten papers that
@@ -137,6 +137,10 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   company with little cash (reactivation needs only its cost plus a small buffer), and a ship laid up for over a year
   is sold while the company is in debt, or small fleets die at the quay.
 - Victories (owner's design, "civilization approach"): the time limit still decides if nobody wins.
+  Owner's rules for balancing them (2026-12-07): simplify while balancing (remove a rule or move an existing number,
+  and say what the player has to learn), and never slow a victory with waiting time (a longer hold, a longer gap
+  between buyouts: "the player just has to hold, the gameplay becomes very passive"); a slower path must give the
+  leader more to do.
   Sole master on board (three steps, owner's pick 2026-12-04 on a measured build, after "domination is not a complete path:
   buying one is fine, buying the others only works when you are ahead": buy or ruin one rival, be worth more than all
   the rivals left together, keep that lead 24 months with everyone warned when the clock starts; it restarts if the lead
@@ -181,7 +185,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   no longer adds a fixed amount (gains grew with the fleet, every honest company hit 95 in 18 months); it pulls trust
   toward a target = 82 + 300 × (own reliability − market reliability) + bonuses (it may sit up to 5 above the cap, so
   trust really reaches the cap), reliability = 1 − slips / deliveries over about ten months. A quarterly report (Office → Compagnie) shows who gained shippers' trust, and each company's virtue with the cause that weighed most. Alone it
-  keeps everyone under ~90: new-ship and "future" contract bonuses (`techTrustBonuses`, `TECH_TRUST` in `sim/tech.js`) feed it through `trustTargetBonuses` in `sim/trust.js`. Virtue 💚 (`virtue`): the
+  keeps everyone under ~90: new-ship and "future" contract bonuses (`techTrustBonuses`, `TECH_TRUST` in `sim/tech.js`) feed it through `trustTargetBonuses` in `sim/trust.js`, and so does each of the first five deeds (+3 on the target, `TRUST.deed`, owner's pick 2026-12-07: without it an all-in honest company never won, 0 of 28). Virtue 💚 (`virtue`): the
   greater good, or at least the press image ("you cannot win just by being efficient") — emergency aid, reporting
   dishonest shippers, useful goods (cereals, coffee and cacao, fruit and meat, wood), golden deals and tenders on cargo
   neither fossil nor polluting, slow steaming (bonus shown under the speed slider), a slow monthly gain for clean

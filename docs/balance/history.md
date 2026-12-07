@@ -172,3 +172,7 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   buyout leaves no counted rival and wins at once); 36 months + one buyout every two years gives a focused median of
   7.5 y; a single timer (48-month hold, no instant win while any rival still plays, one buyout a year) gives 8.5 y and
   AI wins at 8.9–12.6 y. Open: the conqueror still wins 6/16 (twice through legend at 7.1 and 7.7 y with bought fleets).
+  Owner's picks (2026-12-07): the deed bonus alone goes to the next release (`TRUST.deed` 3; test version `deedsonly`:
+  16/16 AI games won, sole master 6 at 5.9–10.1 y, reputation 6 at 8.1–13.6, shadow 2, legend 2); sole master keeps
+  the v0.029 rule, because every measured fix only made the leader wait ("very passive"). Its cause is still open: an
+  all-in conqueror outweighs all its rivals together by year 4.5.

@@ -29,7 +29,8 @@ name and line (`ui/officepx.js` `spots` and `plates`, `ui/officeroom.js`).
 
 ## Deeds (badges, everyone can earn all 8)
 
-Each of the first five raises both reputation caps by 1 (95 → 100) and both scores by 1.
+Each of the first five raises both reputation caps by 1 (95 → 100) and both scores by 1, and the trust target by
+`TRUST.deed` 3 points (doc 13, bonuses: the reputation path leads with deeds; owner's pick 2026-12-07).
 
 | id | Name | Condition (`HONOURS`) |
 |---|---|---|

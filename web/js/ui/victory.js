@@ -4,7 +4,7 @@ import { h, date, money, pctOf, dec } from './dom.js';
 import { logoBadge } from './logos.js';
 import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress } from '../sim/victory.js';
 import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, HONOURS, deedCount, recordHolder, hon, recordSolid, onPaper, stealFloor } from '../sim/honours.js';
-import { repCap } from '../sim/core.js';
+import { repCap, TRUST } from '../sim/core.js';
 import { OFFICE_TIERS } from '../data/offices.js';
 import { honourSVG, deedIcon } from './trophyart.js';
 import * as TK from '../sim/takeover.js';
@@ -51,7 +51,7 @@ export function raceTab(app, kind) {
       ]),
     ]))));
     // Une ligne chacune ; la règle complète au survol.
-    if (kind === 'reputation') card.append(h('p.small.muted', { title: `Réputation ordinaire plafonnée à 95 ; chaque haut fait (onglet Hauts faits) relève le plafond d'un point, jusqu'à 100. Niveau ${VICTORY.repLevel + 1} : ${OFFICE_TIERS[VICTORY.repLevel].name.toLowerCase()} (${money(OFFICE_TIERS[VICTORY.repLevel].min)} de valeur nette, un niveau atteint est acquis). Une fois 100 atteint, le compte à rebours de ${VICTORY.repHoldDays} jours démarre ; sous ${VICTORY.repHoldFloor} (retards, scandale, dénigrement), il repart de zéro.` },
+    if (kind === 'reputation') card.append(h('p.small.muted', { title: `Réputation ordinaire plafonnée à 95 ; chacun des cinq premiers hauts faits (onglet Hauts faits) relève le plafond d'un point, jusqu'à 100, et la cible de votre confiance de ${TRUST.deed} points. Niveau ${VICTORY.repLevel + 1} : ${OFFICE_TIERS[VICTORY.repLevel].name.toLowerCase()} (${money(OFFICE_TIERS[VICTORY.repLevel].min)} de valeur nette, un niveau atteint est acquis). Une fois 100 atteint, le compte à rebours de ${VICTORY.repHoldDays} jours démarre ; sous ${VICTORY.repHoldFloor} (retards, scandale, dénigrement), il repart de zéro.` },
       `Plafond 95, +1 par haut fait · niveau ${VICTORY.repLevel + 1} · puis tenir ${VICTORY.repHoldDays} jours sans passer sous ${VICTORY.repHoldFloor}.`));
     if (kind === 'domination') card.append(h('p.small.muted', { title: `Étape 1 : racheter un concurrent (onglet Concurrents : peser ${dec(TK.TAKEOVER.size, 1)} fois sa valeur nette et payer comptant, un rachat par an, dès le niveau ${TK.TAKEOVER.minLevel + 1}) ou le ruiner (une faillite revient au concurrent qui a le plus dépensé en coups bas contre lui dans l'année, au moins ${pctOf(HONOURS.ruin)} de sa plus haute valeur nette de l'année). Étape 2 : votre valeur nette dépasse celle de tous les concurrents encore en course réunis. Étape 3 : garder cette avance ${Math.round(VICTORY.domHoldDays / 365 * 12)} mois ; tout le monde est prévenu quand le compte à rebours démarre, et il repart de zéro si l'avance est perdue. Une compagnie de la liste noire ne s'achète pas et ne compte pas. S'il ne reste aucun concurrent en course, la victoire est immédiate.` }, 'Le compte à rebours repart de zéro si l\'avance est perdue · éliminer tous ses concurrents gagne aussitôt.'));
     if (kind === 'legend') card.append(h('p.small.muted', { title: `${solidTip()} Cinq records, puis les garder ${Math.round(VICTORY.legendHoldDays / 30)} mois : tout le monde est prévenu au départ du compte à rebours, qui repart de zéro si un record est perdu.` },
@@ -136,7 +136,7 @@ export function deedsTab(app) {
   const box = h('div.trophies');
   box.append(codexLink(app, 'hauts-faits'));
   box.append(h('h3', `Hauts faits · ${n} / ${DEED_IDS.length}`));
-  box.append(h('p.small.muted', `Chaque compagnie peut tous les gagner. La réputation ordinaire plafonne à 95 ; chacun des cinq premiers hauts faits relève le plafond d'un point. Votre plafond : ${Math.floor(repCap(me))}.`));
+  box.append(h('p.small.muted', `Chaque compagnie peut tous les gagner. La réputation ordinaire plafonne à 95 ; chacun des cinq premiers hauts faits relève le plafond d'un point et la cible de votre confiance de ${TRUST.deed} points. Votre plafond : ${Math.floor(repCap(me))}.`));
   box.append(h('div.deed-grid', DEED_IDS.map((id) => {
     const Dd = DEEDS[id], got = H.deeds[id];
     const p = got ? null : Dd.progress(state, me);

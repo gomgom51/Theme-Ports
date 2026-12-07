@@ -6,6 +6,7 @@ import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, HONOURS, recordHo
 import { honourSVG, deedIcon } from './trophyart.js';
 import { holderLine, recordProgress } from './victory.js';
 import { reputationGuide } from './reputation.js';
+import { TRUST } from '../sim/core.js';
 
 const card = (art, name, text, extra = null, cls = '') => h('div.codex-card', { class: cls }, [art, h('div.grow', [h('b', name), h('div.small', text), extra])]);
 const medal = (id) => h('span.deed-medal', [h('span.deed-ribbon'), h('span.deed-disc', { html: deedIcon(id, DEEDS[id].icon) })]);
@@ -26,7 +27,7 @@ function victoriesList(app) {
 function deedsList(app) {
   const me = app.company(), H = hon(me);
   return h('div', [
-    h('p.hint', 'Des badges que toutes les compagnies peuvent gagner, et qui restent acquis. Chacun des cinq premiers relève d\'un point le plafond de votre confiance et de votre vertu (95 pour la conduite ordinaire) ; la victoire « La plus respectée » en demande cinq.'),
+    h('p.hint', `Des badges que toutes les compagnies peuvent gagner, et qui restent acquis. Chacun des cinq premiers relève d'un point le plafond de votre confiance et de votre vertu (95 pour la conduite ordinaire), et de ${TRUST.deed} points la cible de votre confiance ; la victoire « La plus respectée » en demande cinq.`),
     h('div.codex-list', DEED_IDS.map((id) => {
       const got = H.deeds[id], p = got ? null : DEEDS[id].progress(app.state, me);
       return card(medal(id), DEEDS[id].name, DEEDS[id].text, got ? h('div.small.good', `Gagné le ${date(got, true)}`) : h('div', [bar(p.frac), h('div.small.muted', p.text)]), got ? 'got' : '');

@@ -1,6 +1,6 @@
 // Conditions de victoire (en plus du classement à la fin du temps imparti).
 //  Seul maître à bord : trois étapes. Racheter ou ruiner un concurrent ; peser plus lourd que tous les
-//                       concurrents en règle restants réunis ; le rester trois ans. Les éliminer tous gagne
+//                       concurrents en règle restants réunis ; le rester deux ans. Les éliminer tous gagne
 //                       aussitôt (une compagnie de la liste noire est hors du jeu des rachats : elle ne compte
 //                       pas, sauf pour une autre de la liste noire).
 //  La plus respectée  : réputation parfaite (100), cinq hauts faits, niveau 4.
@@ -29,7 +29,7 @@ export const VICTORY = {
   legendHoldDays: 180,  // …tenus six mois (proposition 2026-12-06) : la fenêtre où les concurrents peuvent en voler un
   shadowYears: 7, shadowShips: 16,
   domLead: 1,           // « numéro un » : valoir plus que domLead × les concurrents en course réunis…
-  domHoldDays: 1095,    // …et le rester trois ans (le compte à rebours repart de zéro dès que l'avance est perdue)
+  domHoldDays: 730,     // …et le rester deux ans (le compte à rebours repart de zéro dès que l'avance est perdue)
   domRetell: 90,        // jours : un compte à rebours qui repart aussitôt n'est pas annoncé une seconde fois
   alerts: [0.75, 0.9],
 };
