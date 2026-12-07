@@ -304,7 +304,7 @@ function build(typeId, color, laden, own, fine, size = 1) {
  * Dessine un navire sur la carte, centré sur (x, y) (pixels CSS), en pixels d'écran entiers.
  * opts : left (cap vers l'ouest : sprite retourné), moving, speed (nœuds), pace (paceOf), soot (sootOf), t (s), seed, smoke,
  * zoom (1, 2 ou 3 : taille des pixels selon le zoom de la carte, shipZoom).
- * Renvoie le demi-encombrement en pixels CSS : { hw, hh, r } (r pour l'anneau de sélection).
+ * Renvoie le demi-encombrement en pixels CSS : { hw, hh, r, k } (r pour l'anneau de sélection, k : pixels d'écran par pixel du dessin).
  */
 export function drawMapShip(g, dpr, x, y, spr, { left = false, moving = false, speed = 0, pace = 'service', soot = 0, t = 0, seed = 0, smoke = false, zoom = 1 } = {}) {
   const k = Math.max(1, Math.round(dpr * spr.px * zoom)); // pixels d'écran par pixel du dessin
@@ -374,5 +374,5 @@ export function drawMapShip(g, dpr, x, y, spr, { left = false, moving = false, s
   if (left) { g.translate(dx + W, dy); g.scale(-1, 1); g.drawImage(spr.canvas, 0, 0, W, H); } else g.drawImage(spr.canvas, dx, dy, W, H);
   g.restore();
   const hw = W / dpr / 2, hh = H / dpr / 2;
-  return { hw, hh, r: Math.max(hw, hh) };
+  return { hw, hh, r: Math.max(hw, hh), k };
 }

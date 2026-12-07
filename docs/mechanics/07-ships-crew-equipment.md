@@ -347,6 +347,9 @@ everything already); the captain at the helm uses the rank-3 tick like a player'
   possible à l'arrivée ».
 - Below rank 3, each card ends with a muted line naming the rank-3 power.
 
+A few ship and captain names hide a cosmetic easter egg (Nautilus, Pequod, Nemo, Achab, Flint, Fogg…; no effect on play,
+owner's pick 2026-12-05): `ui/eggs.js` and `data/eggs.js`, see 01-architecture.
+
 Screen (Ship → Équipage tab, owner's pick 2026-11-29): each skill card, the captain's naming card and the named
 captain's line show a backlit portrait in a 44 px slot on the left (`crewPic` in `ui/intel.js`, `.crew-pic` in
 `style.css`; about 59 px at 2560 × 1440), the name alone in the card title. The portraits are glyphs of the icon font

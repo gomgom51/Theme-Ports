@@ -33,6 +33,13 @@ export function setMapShipView(v) {
   write(KEYS.mapShipView, view);
 }
 
+// Direction de l'étrave à l'écran ([x, y], y vers le bas, non normée) pour le cap theta dans la vue v ('three' ou
+// 'top') : le cap dessiné le plus proche, écrasé en hauteur par l'angle de la caméra (touches de ui/mapeggs.js).
+export function headingDir(theta, v = mapShipView()) {
+  const P = VIEWS[v] || VIEWS.three, step = (Math.PI * 2) / P.dirs, a = Math.round(theta / step) * step;
+  return [Math.sin(a), -Math.cos(a) * Math.sin((P.pitch * Math.PI) / 180)];
+}
+
 // Cap à l'écran (0 = haut, sens horaire) d'un cap vrai à la latitude lat : la carte étire les longitudes (1/cos lat).
 export function screenHeading(heading, lat) {
   return Math.atan2(Math.sin(heading) / Math.max(0.2, Math.cos((lat * Math.PI) / 180)), Math.cos(heading));
@@ -325,7 +332,7 @@ const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return
  * Dessine un navire orienté, sa ligne de flottaison centrée sur (x, y), en pixels d'écran entiers.
  * opts : moving, speed (nœuds), pace (paceOf : 'eco', 'service', 'full'), soot (sootOf), t (s), seed, smoke (de près),
  * zoom (shipZoom).
- * Renvoie le demi-encombrement en pixels CSS : { hw, hh, r }.
+ * Renvoie le demi-encombrement en pixels CSS : { hw, hh, r, k } (k : pixels d'écran par pixel du dessin).
  */
 export function drawHeadingShip(g, dpr, x, y, spr, { moving = false, speed = 0, pace = 'service', soot = 0, t = 0, seed = 0, smoke = false, zoom = 1 } = {}) {
   const k = Math.max(1, Math.round(dpr * spr.px * zoom)); // pixels d'écran par pixel du dessin
@@ -410,5 +417,5 @@ export function drawHeadingShip(g, dpr, x, y, spr, { moving = false, speed = 0, 
   }
   g.restore();
   const hw = W / dpr / 2, hh = H / dpr / 2;
-  return { hw, hh, r: Math.max(hw, hh) };
+  return { hw, hh, r: Math.max(hw, hh), k };
 }
