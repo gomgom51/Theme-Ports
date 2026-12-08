@@ -1208,7 +1208,9 @@ function paidCafe(g, t, o) {
   R(g, 0, 28, 84, 4, '#2f7a6a'); for (let x = 0; x < 84; x += 6) R(g, x, 32, 4, 2, '#2f7a6a'); // le store, uni (jamais à rayures)
   g.save(); g.scale(2, 2);
   const step = Math.floor(t * 5) % 2, arrive = clamp01(t / 1.4), leave = clamp01((t - 2.8) / 1.4);
-  for (const tx of [30, 48]) { R(g, tx, 43, 6, 1, '#e8e2d0'); R(g, tx + 2, 44, 1, 2, '#5a5e64'); R(g, tx + 1, 46, 3, 1, '#5a5e64'); } // les deux guéridons
+  R(g, 0, 33, 66, 15, '#b8785a'); for (let x = 0; x < 66; x += 4) R(g, x, 33, 1, 15, '#a86a4e'); for (let y = 36; y < 48; y += 4) R(g, 0, y, 66, 1, '#a86a4e'); R(g, 0, 47, 66, 1, '#7a4a34'); R(g, 66, 33, 1, 15, '#7a4a34'); // la terrasse en tomettes, de la façade au quai
+  for (const cx of [25, 43]) { R(g, cx, 44, 4, 1, '#8a5a2b'); R(g, cx, 41, 1, 3, '#6b4320'); R(g, cx, 45, 1, 2, '#3a2814'); R(g, cx + 3, 45, 1, 2, '#3a2814'); } // les chaises bistrot, dossier à gauche
+  for (const tx of [30, 48]) { R(g, tx, 43, 6, 1, '#f4f1e6'); R(g, tx, 44, 6, 1, '#a8a49a'); R(g, tx + 2, 45, 1, 1, '#22252a'); R(g, tx + 1, 46, 3, 1, '#22252a'); } // les deux guéridons, pied en fonte
   sitter(g, 26, 40, CAPT.body, { hat: CAPT.hat }); R(g, 33, 42, 1, 1, '#f4f4f4'); // le capitaine, sa tasse
   const mx = leave > 0 ? 44 + leave * 50 : 94 - ease(arrive) * 50;
   const seated = arrive >= 1 && leave === 0;
