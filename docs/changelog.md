@@ -3,6 +3,41 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.031 (bundle 31)
+
+### New
+
+- **Advisors teach their victory.** Each advisor now walks you along « La route » of its victory, one stage at a
+  time: a goal for the coming months, how that part of the game works and why, and your progress. Viktor, for
+  example, explains how discreet parcels pay and which ships hide them, how to win a gang's trust, where dark jobs
+  come from and why small old cargo ships suit them. The card shows the whole road, and monthly tips now say what to
+  do next, why, and where to click, from the second month; Viktor points at the best-paid parcel waiting where your
+  ship is.
+- **Home-port warehouse.** Build one warehouse in your home port (1 M$ for 40 000 t, enlarge once to 120 000 t for
+  2 M$ more) to stock goods while you wait for a better price: « Votre entrepôt » on the home port's page, « Mettre en
+  entrepôt » / « Charger depuis l'entrepôt » on a ship's Trade tab at home. It always costs money, full or empty (a
+  monthly fee plus 1 % of the stock's value), and carries risks shown before you build: theft, damaged goods, storm
+  or fire, with optional insurance for the goods. No perishables, no financed, dubious or dark goods; stock never
+  serves a tender in its own port, and goods bought and sold at home only get their cost back. The bank sells the
+  stock before it seizes any ship. Rivals never build one.
+- **Name your saves, 10 slots.** ☰ → Sauvegarder now asks for a name (this game's last one, or your company, is
+  proposed) and offers 10 slots; Enter saves in the marked slot, and writing over a different game asks first. The
+  Charger lists (☰ menu and title screen) show the name, companies and date, with a ✕ to delete a save. Old saves
+  keep loading; saves are packed (about 7× smaller) so ten long games fit in the browser's storage, and a save
+  that does not fit keeps the old one and says so.
+- **Ships seen from above by default** on the map in new games. Side view and three-quarter stay in ☰ → Affichage →
+  Navires sur la carte, and a view you already picked is kept.
+
+### Fixes
+
+- **Advisors asked for a victory's end targets in the first month.** Symptom: Viktor asked for 16 cargo ships in
+  month one, scolded empty voyages that his own dark jobs need, and a voyage carrying a parcel counted as empty.
+  Cause: the first tips came from where test companies ended up, not from what a player learns on the way. Guard:
+  stage goals are sized to the moment, a victory's numbers only appear in its last stage, every tip opens with the
+  move to make, and a trip with a hidden parcel counts as laden.
+- **The advisor's ▼ covered the last word** of a long line in the talking box. Guard: the box keeps room for it under
+  the last line.
+
 ## v0.030 (bundle 30)
 
 ### New
