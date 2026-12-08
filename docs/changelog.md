@@ -33,11 +33,12 @@ included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their 
 
 ### Balance
 
-- **Measured before release** (48 computer-only games on the previous rules, same seeds): rivals ruined by a
-  bankruptcy fell from 5 to 1; games won before the time limit 13 of 16 (16 before), by the Most Respected 7, Sole
-  Master 5, Shadow Fleet 1 (before: 6, 6, 2, and Legendary 2); a conqueror going all-in for Sole Master wins 19 of 32
-  games around year 6.4 (17 of 32 before). About 20 campaigns a game, 80 % by conquerors, a third parried, a quarter
-  leaked; a finished campaign takes about 4 % of its target's net worth.
+- **Measured before release, victories only** (48 computer-only games on the previous rules, same seeds): rivals
+  ruined by a bankruptcy fell from 5 to 1. Games won before the time limit: 13 of 16 (16 before), by the Most
+  Respected 7 (6 before), Sole Master 5 (6), Shadow Fleet 1 (2), Legendary 0 (2). A conqueror going all-in for Sole
+  Master wins 19 of 32 games around year 6.4 (17 of 32 before). About 20 campaigns a game, 80 % by conquerors, a
+  third parried, a quarter leaked; a finished campaign takes about 4 % of its target's net worth. Ship families and
+  home ports were not measured with this change.
 
 ### Saves
 
