@@ -1,5 +1,7 @@
 // Panneaux : flotte, port, courtier, bureau, marchés, aide (le journal : ui/newspaper.js).
 import { homeBonusBox } from './homebonus.js';
+import { depotSection } from './depot.js';
+import { DEPOT } from '../data/depot.js';
 import { HOME, homeKind, embargoedPort, setLender, electricLead } from '../sim/home.js';
 import { SHADOW_LENDER, BANK, firstSurveyDue } from '../sim/core.js';
 import { BLACKLIST } from '../sim/shadow.js';
@@ -207,6 +209,7 @@ export function portPanel(app, id) {
     h('div', [h('h3', 'Exporte'), exp.length ? h('div.list.compact', exp.map((g) => goodRow(g, 'exp'))) : h('p.muted', 'Rien')]),
     h('div', [h('h3', 'Importe'), imp.length ? h('div.list.compact', imp.map((g) => goodRow(g, 'imp'))) : h('p.muted', 'Rien')]),
   ]));
+  if (app.company()?.human && id === app.company().homePort) body.append(depotSection(app)); // entrepôt (ui/depot.js)
   const contracts = state.contracts.filter((c) => c.from === id && c.takenBy === null);
   body.append(h('h3', `Contrats au départ (${contracts.length})`));
   body.append(contracts.length ? h('div.list.compact', contracts.slice(0, 8).map((c) => h('div.row', [
@@ -796,7 +799,10 @@ function companyTab(app) {
     h('div.inline', [sel, h('button.btn', { onclick: async () => {
       const p = sel.value;
       const nf = FLAGS[PORTS[p].flag];
-      if (await confirmBox(`S'installer à ${PORTS[p].name} ?`, `Pavillon ${nf.name} : impôt ${pct(nf.tax * 100)}, équipages × ${num1(nf.crew)}, registre ${nf.rating}/100. Coût ${money(cost)}.`, 'Déménager')) {
+      if (await confirmBox(`S'installer à ${PORTS[p].name} ?`, h('div', [
+        h('p', `Pavillon ${nf.name} : impôt ${pct(nf.tax * 100)}, équipages × ${num1(nf.crew)}, registre ${nf.rating}/100. Coût ${money(cost)}.`),
+        c.depot ? h('p', c.depot.lots.length ? 'Videz d\'abord votre entrepôt : vendez le stock ou chargez-le sur vos navires.' : `Votre entrepôt reste à ${PORTS[c.homePort].name} : il est revendu (${money(c.depot.paid * DEPOT.resale)}).`) : null,
+      ]), 'Déménager')) {
         app.act(() => act.relocate(state, c.id, p));
       }
     } }, `Déménager · ${money(cost)}`)]),

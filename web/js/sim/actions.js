@@ -25,6 +25,7 @@ import { payCut } from './plots.js';
 import { SHADY_PORTS } from '../data/sanctions.js';
 import { closedPort } from './shadow.js';
 import { money, num } from './format.js';
+import { DEPOT } from '../data/depot.js';
 
 // why : la raison, quand l'interface doit y réagir (« carburant-fonds » : pas de quoi payer le plein).
 const fail = (msg, why = null) => ({ ok: false, msg, why });
@@ -39,7 +40,7 @@ export const YARDS = {
   rotterdam: { factor: 1.12, days: 100 },
 };
 
-function notReady(ship) {
+export function notReady(ship) {
   if (!ship) return 'Navire introuvable.';
   if (ship.status === 'laidup') return 'Le navire est désarmé.';
   if (ship.status !== 'port') return 'Le navire n\'est pas au port.';
@@ -558,8 +559,11 @@ export function quoteSale(state, ship) {
   // gain). Racheter un lot soldé, un lot louche ou une remise « famille d'abord » pour la revendre sur place
   // rapportait sans risque ; une erreur d'achat se défait encore, au prix de la manutention.
   const buyBack = ship.cargo.boughtAt === ship.port;
+  // Sortie de l'entrepôt de ce port (sim/depot.js) : jamais d'appel d'offres ici (un navire doit livrer), et la vente
+  // ne compte ni comme voyage ni pour les hauts faits.
+  const fromDepot = ship.cargo.depot === ship.port;
   // Appel d'offres de ce port pour cette marchandise : sa part est payée au prix promis.
-  const share = buyBack ? null : tenderShare(state, ship, sound);
+  const share = buyBack || fromDepot ? null : tenderShare(state, ship, sound);
   const marketQty = sound - (share?.qty || 0);
   let q = marketQty > 0 ? eco.quoteTrade(state, ship.port, ship.cargo.good, marketQty, 'sell') : { avg: 0, total: 0, delta: 0 };
   // Prix garanti à ce port (anciennes parties) : jamais moins que le cours promis.
@@ -576,7 +580,7 @@ export function quoteSale(state, ship) {
   const interest = loan ? loanOwedAt(loan, state.t) - loan.amount : 0;
   const fee = loan?.dest && loan.dest !== ship.port ? loan.amount * FINANCE.destFee : 0;
   return {
-    ...q, avg: sound ? total / sound : 0, total, handling, net, marketQty, tender: share, buyBack, grade: ship.cargo.grade || 0,
+    ...q, avg: sound ? total / sound : 0, total, handling, net, marketQty, tender: share, buyBack, fromDepot, grade: ship.cargo.grade || 0,
     loan: loan ? { amount: loan.amount, interest, fee, lender: loan.lender, dest: loan.dest } : null,
     profit: net - ship.cargo.cost - interest - fee, possible: eco.portHandles(ship.port, ship.cargo.hold),
     // Marchandise louche : sans papiers, invendable hors d'un port louche ; papiers réécrits, risque d'être pris.
@@ -602,7 +606,8 @@ export function sellCargo(state, ctx, shipId, checked = false) {
   // à quai, en achetant et revendant sur place).
   settleLoan(state, company, ship, ship.port, !q.buyBack); // remboursement du prêt sur la cargaison
   const verdict = tradeVerdict(state, ship, q); // bilan : prix obtenu face au cours visé au départ
-  const tr = q.buyBack ? null : lastTrip(state, ship);
+  const quiet = q.buyBack || q.fromDepot; // reprise sur place ou sortie de l'entrepôt d'ici : ni voyage, ni haut fait
+  const tr = quiet ? null : lastTrip(state, ship);
   if (tr && tr.rev == null && tr.to === ship.port) {
     tr.rev = Math.round(q.net - (ship.cargo.cost || 0)); // marge du négoce
     if (verdict?.step) tr.verdict = verdict.step;
@@ -610,7 +615,7 @@ export function sellCargo(state, ctx, shipId, checked = false) {
     onTripPaid(company, tr); // part solide des records
   }
   taintShip(state, ship, ship.port, q.net);
-  if (!q.buyBack) onTradeSale(state, company, { qty: ship.cargo.qty, good: ship.cargo.good, value: q.net });
+  if (!quiet) onTradeSale(state, company, { qty: ship.cargo.qty, good: ship.cargo.good, value: q.net });
   const what = GOODS[ship.cargo.good].name.toLowerCase();
   shipLog(state, ship, q.buyBack
     ? `Reprise au port de chargement de ${portName(ship.port)} : ${num(ship.cargo.qty)} t de ${what}, perte de ${money(Math.max(0, -q.profit))}`
@@ -890,7 +895,10 @@ export function relocate(state, companyId, portId) {
   if (portId === company.homePort) return fail('C\'est déjà votre port d\'attache.');
   const cost = relocateCost(state, companyId);
   if (cost > company.cash) return fail(`Il faut ${money(cost)} pour changer de pavillon.`);
+  // Entrepôt (sim/depot.js) : il reste au port quitté ; vide, son bâtiment est revendu (la moitié de son prix).
+  if (company.depot?.lots.length) return fail('Videz d\'abord votre entrepôt : vendez le stock ou chargez-le sur vos navires.');
   book(state, company, -cost, 'divers');
+  if (company.depot) { book(state, company, company.depot.paid * DEPOT.resale, 'entrepot'); company.depot = null; }
   company.homePort = portId;
   company.flag = PORTS[portId].flag;
   const base = FLAGS[company.flag].rating * 0.5 + 25;

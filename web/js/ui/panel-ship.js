@@ -1,5 +1,6 @@
 // Fiche d'un navire : contrats, négoce, escale, départ, voyage en cours, journal.
 import { familyDiscount, familyBlocked, winterPayK, gradeBonus, seaLearnK, greenVirtueK } from '../sim/home.js';
+import { depotShipBox } from './depot.js';
 import { shipNamed, captainNamed, cashQuip, sailAsk } from './eggs.js';
 import { searchText } from './panels.js';
 import { PORTS, PORT_IDS } from '../data/ports.js';
@@ -479,6 +480,7 @@ function tradeTab(app, ship) {
         q.possible && q.tender ? h('div.card-sub', [h('span.tag.good', '📣 appel d\'offres'), ` ${tonnes(q.tender.qty)} payées ${money(q.tender.tender.unit)}/t ici, le reste au cours.`]) : null,
         // Chargée dans ce port : reprise au plus au prix payé (une erreur d'achat se défait, sans gain).
         q.possible && q.buyBack ? h('div.card-sub', [h('span.tag', 'chargée ici'), ' Reprise au plus au prix payé : le bénéfice se fait dans un autre port.']) : null,
+        q.possible && q.fromDepot && !q.buyBack ? h('div.card-sub', [h('span.tag', 'sortie de l\'entrepôt'), ' Pas d\'appel d\'offres ici : un navire doit les livrer d\'ailleurs.']) : null,
         loan ? h('div.card-sub', [
           h('span.tag', 'prêt'),
           ` ${money(loan.amount)} prêtés par ${portName(loan.lender)} à ${pct(loan.rate * 100)}/an : remboursés à la vente, avec les intérêts (${money(q.loan.interest)} à ce jour). À vendre avant le ${date(loan.due, true)}, sinon le prêt devient une dette bancaire (+${pct(FINANCE.lateFee * 100)}).`,
@@ -503,6 +505,8 @@ function tradeTab(app, ship) {
         if (app.act(() => act.sellCargo(state, ctx, ship.id), { sound: 'cash' })?.ok) cashQuip(app, ship);
       } }, `Vendre ici · ${money(q.profit, true)}`) : null]),
     ]));
+    const depotBox = depotShipBox(app, ship); // entrepôt du port d'attache (ui/depot.js)
+    if (depotBox) box.append(depotBox);
     // Meilleurs débouchés (appels d'offres compris, intérêts du prêt déduits).
     const outlets = [];
     const sound = ship.cargo.qty * (1 - (ship.cargo.damage || 0));
@@ -540,6 +544,8 @@ function tradeTab(app, ship) {
     const hold = eco.holdFor(ship.type, l.good);
     if (hold && eco.portHandles(here, hold)) box.append(dubiousBuyCard(app, ship, l, hold));
   }
+  const depotBox = depotShipBox(app, ship); // entrepôt du port d'attache : charger un lot du stock
+  if (depotBox) box.append(depotBox);
   const goods = Object.keys(PORTS[here].exp).filter((g) => eco.holdFor(ship.type, g) && eco.portHandles(here, eco.holdFor(ship.type, g)));
   const focusGood = focus && focus.port === here && goods.includes(focus.good) ? focus.good : null;
   if (focusGood) goods.sort((a, b) => (b === focusGood) - (a === focusGood));

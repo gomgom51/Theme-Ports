@@ -103,7 +103,7 @@ const PAUSE_KINDS = new Set(['idle', 'prospect', 'sunk', 'bank', 'banker', 'bank
 // Coups durs pour la trésorerie (choix du propriétaire, 2026-12-04) : amendes, saisies, naufrage, marée noire, banque,
 // trésorerie sous BANK.lowCash. Le temps s'arrête, pause auto ou non, et ne repart que quand vous le relancez : ni la
 // fermeture d'une scène, ni le dernier navire qui reçoit ses ordres ne le relancent (app.moneyHold).
-const LOSS_KINDS = new Set(['lowCash', 'sanction', 'detention', 'sunk', 'pollution', 'bank', 'banker', 'bankrupt', 'seized', 'hijack', 'customs']);
+const LOSS_KINDS = new Set(['lowCash', 'sanction', 'detention', 'sunk', 'pollution', 'bank', 'banker', 'bankrupt', 'seized', 'hijack', 'customs', 'depotBank']);
 const lossNote = (n) => LOSS_KINDS.has(n.kind) || (n.kind === 'patrol' && n.report?.outcome === 'seized');
 
 const ctx = makeContext();
@@ -808,6 +808,13 @@ function handleNotes(notes) {
     if (n.kind === 'lowCash' || n.kind === 'bankDraw') {
       const cid = n.company;
       toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: 'Bureau', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('office', null, 'finances'); } });
+      continue;
+    }
+    // Entrepôt du port d'attache (sim/depot.js) : ouverture, vol, marchandise abîmée, bâtiment endommagé, stock vendu
+    // par la banque. « Entrepôt » ouvre la page du port d'attache.
+    if (n.kind?.startsWith('entrepot-') || n.kind === 'depotBank') {
+      const cid = n.company;
+      toast(prefixOf(n) + n.text, { kind: n.kind === 'entrepot-construit' ? 'money' : n.kind === 'depotBank' ? 'bad' : 'warn', timeout: 12000, action: 'Entrepôt', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('port', n.port); } });
       continue;
     }
     if (n.kind === 'aftermath') { toast(`📰 ${prefixOf(n)}${n.text}${n.hint ? ` ${n.hint}` : ''}`, { kind: 'bad', timeout: 16000 }); continue; }
