@@ -230,3 +230,10 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   first helps most; hubs win 5 of 8 sole master games). A shadow AI at home in a shadow port goes bankrupt in 3 games
   of 4 before reaching the blacklist, while a conqueror wins from 3 of the same 4 ports: cause not traced. Proposed
   to the owner, not run: the same games with every tax moved halfway to the middle.
+  Owner's pick the same evening ("no need to test, just increase a bit the taxes on the lowest taxed cities"): every
+  tax under 12 % moved halfway to 12 % (AE, SG, PA 0 → 6 %; GR, SA 3 → 7.5; HK 4.8 → 8.4; NL, QA 6 → 9; DE 7.8 → 9.9;
+  FR 9 → 10.5; RO 9.6 → 10.8; KP 10 → 11; KR 10.8 → 11.4; PL 11.4 → 11.7), not measured. To check at the next full
+  run: the standard victory games start from Rotterdam, Singapore, Houston and Piraeus, three of them raised, so the
+  first victory may come a little later than year 9.7. The owner also read the check against his goals: one victory
+  path with more than half the wins and one with none (v0.032), one ship style first in 9 markets of 16 and tankers in
+  none (both versions) is not balanced, whatever the 60 % line of the strategies test says.
