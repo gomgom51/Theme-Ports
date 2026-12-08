@@ -194,8 +194,10 @@ b.nm, .panel-sub.nm { font-weight: 700; }
 .hud-context { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; overflow: hidden; }
 .hud-context:empty { display: none; }
 .ctx-ship { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; padding: 0 4px; }
+/* La ligne sous le nom est visée par « > span » : shipnames.js enveloppe le nom dans des <span>,
+   et un simple « .ctx-ship span » le ramenait à 11,5 px (choix du propriétaire 2026-12-08 : 16 px, la taille prévue). */
 .ctx-ship b { font-family: var(--stencil); font-size: 16px; letter-spacing: 0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ctx-ship span { font-size: 11.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctx-ship > span { font-size: 11.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ctx-btn {
   flex: none; display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1;
   border: 1px solid var(--line); background: var(--paper-2); border-radius: 8px; padding: 3px 9px; font-size: 11px; color: var(--ink-2);
