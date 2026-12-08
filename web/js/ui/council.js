@@ -3,28 +3,40 @@
 import { MEASURES, MEASURE_IDS, councilMeasure, councilWaits, pickMeasure, skipMeasure } from '../sim/council.js';
 import { COUNCIL } from '../sim/order.js';
 import { h, date, dialog, toast } from './dom.js';
+import { showScene, scenesOn, councilScenesOn } from './scenes.js';
 
-// Fenêtre : les trois mesures, ou passer son tour. Fermée sans choisir, elle revient dans un mois.
+// Fenêtre : les trois mesures, ou passer son tour. Fermée sans choisir, elle revient dans un mois. Scènes allumées
+// (☰ → Scènes « Conseil maritime ») : l'hémicycle de l'assemblée au-dessus du même texte et des mêmes boutons, puis les
+// délégués qui lèvent leur carton quand une mesure est choisie (choix du propriétaire, 2026-12-08 : « une assemblée de gens
+// respectables du commerce maritime mondial », pas une fenêtre de texte).
 export async function councilDialog(app) {
   const { state } = app, cid = app.ui.activeCompany;
   if (!councilWaits(state, cid)) return;
-  const v = await dialog({
-    title: 'Conseil maritime',
-    body: h('div', [
-      h('p', `Votre réputation vous donne la voix du conseil maritime. Choisissez la mesure de l'année : annoncée à tous ${COUNCIL.notice} jours avant, elle dure six mois et remonte l'ordre des mers de ${COUNCIL.order} points.`),
-      ...MEASURE_IDS.map((id) => h('p', [h('b', MEASURES[id].name), ' : ', h('span', MEASURES[id].text)])),
-    ]),
-    buttons: [
-      { label: 'Plus tard', value: null, kind: 'ghost' },
-      { label: 'Passer mon tour', value: 'skip', kind: 'ghost' },
-      ...MEASURE_IDS.map((id) => ({ label: MEASURES[id].name, value: id, kind: 'primary' })),
-    ],
-  });
+  const body = h('div', [
+    h('p', `Votre réputation vous donne la voix du conseil maritime. Choisissez la mesure de l'année : annoncée à tous ${COUNCIL.notice} jours avant, elle dure six mois et remonte l'ordre des mers de ${COUNCIL.order} points.`),
+    ...MEASURE_IDS.map((id) => h('p', [h('b', MEASURES[id].name), ' : ', h('span', MEASURES[id].text)])),
+  ]);
+  const buttons = [
+    { label: 'Plus tard', value: null, kind: 'ghost' },
+    { label: 'Passer mon tour', value: 'skip', kind: 'ghost' },
+    ...MEASURE_IDS.map((id) => ({ label: MEASURES[id].name, value: id, kind: 'primary' })),
+  ];
+  const scene = scenesOn() && councilScenesOn();
+  const { color, logo } = state.companies[cid] || {};
+  const v = scene
+    ? await showScene(app, 'council', { title: 'Conseil maritime', content: body, buttons, clickClose: false, color, variant: { view: 'hemicycle', logo } })
+    : await dialog({ title: 'Conseil maritime', body, buttons });
   if (!v) return;
   const notes = []; // les autres joueurs de la partie l'apprennent aussi
   const r = app.act(() => (v === 'skip' ? skipMeasure(state, cid) : pickMeasure(state, cid, v, notes)));
   app.handleNotes(notes.filter((n) => n.company !== cid));
-  if (r?.ok) toast(v === 'skip' ? 'Pas de mesure du conseil cette année.' : `Mesure annoncée : « ${MEASURES[v].name} ».`, { timeout: 5000 });
+  if (!r?.ok) return;
+  if (v === 'skip') { toast('Pas de mesure du conseil cette année.', { timeout: 5000 }); return; }
+  const m = councilMeasure(state);
+  if (scene && m) {
+    showScene(app, 'council', { title: 'Le conseil vote', color, variant: { view: 'hemicycle', vote: '#3fa66a', logo },
+      text: `« ${MEASURES[v].name} » : annoncée à tous, en vigueur du ${date(m.start, true)} au ${date(m.end, true)}.` });
+  } else toast(`Mesure annoncée : « ${MEASURES[v].name} ».`, { timeout: 5000 });
 }
 
 // Lignes des notifications importantes : le siège qui attend votre mesure, la mesure annoncée ou en cours.

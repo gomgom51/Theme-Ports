@@ -118,6 +118,19 @@ order of the seas rises `COUNCIL.order` (10) points (`moveOrder(…, 'council')`
 days); a rival chooses alone (virtuous → charter, a shadow or blacklisted rival in the game → patrols, else
 inspections).
 
+Picture (owner's ask 2026-12-08, "an assembly of respectable people from the world sea trade"): with scenes on and
+☰ → Scènes « Conseil maritime » on (`councilScenesOn`), the window is the `council` scene (`ui/councilscene.js`, fine
+pixel art at 600 × 336, res 3 crisp) with the same text and buttons under it. View `hemicycle`: about 80 delegates drawn
+at random (`lookOf`: skin, hair, suit, blazer, turtleneck, shawl, headwrap, dress uniform without cap) on three curved
+rows under a world sea chart (`LAND_COARSE`) whose routes light up, the president at the lectern seen from behind and
+the player's seat with a pennant in the company colour; once a measure is picked, a second scene « Le conseil vote »
+shows them raising green voting cards. View `table` (a measure announced by another company, the `council` note): a
+long leather-topped table toward a harbour in daylight, the player's high-backed chair in front with its emblem
+(`logoMask` from `officepx.js`). Design rules kept: the council's emblem is a ship's wheel (never the anchor, which is the
+game's logo and the « Ancre » emblem), its banners are navy with a gold compass star (no national flag), slate-blue
+stone and brass rather than the offices' velvet and chandeliers, no dark glasses or hats. With the row off, the plain
+window and the toast.
+
 | Measure | Effect | Where |
 |---|---|---|
 | Inspections dans tous les ports | worn ships inspected × `COUNCIL.inspect` (2) everywhere | `inspectK` in `sim/incidents.js` |
