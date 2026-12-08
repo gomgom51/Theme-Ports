@@ -9,12 +9,13 @@
 // Règle n° 1 : les alertes officielles (75 % et 90 % d'une victoire) restent celles de sim/victory.js ; une étape qu'une
 // scène du jeu fête déjà (niveau, haut fait, record, liste noire) n'a pas de parole de victoire : le conseiller explique
 // seulement l'étape suivante, après la scène.
-import { HOURS_PER_DAY, dateOf } from './util.js';
-import { netWorth, shipsOf, levelOf, portName, bookTotal, infamyTotal, TRUST, REP_BASE_CAP } from './core.js';
+import { HOURS_PER_DAY, dateOf, formatDate } from './util.js';
+import { netWorth, shipsOf, levelOf, portName, bookTotal, infamyTotal, isIdle, companyOf, TRUST, REP_BASE_CAP, FLEET } from './core.js';
 import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, activeCompanies, dominationRivals, dominationLead } from './victory.js';
 import { hon, deedCount, recordsHeld, recordHolder, RECORDS, RECORD_IDS, DEEDS, DEED_IDS, DARK_COUNTRIES, HONOURS } from './honours.js';
 import { TAKEOVER, sizeRatio, mayBuy, takeoverPrice, netCash, nextBuyout } from './takeover.js';
-import { DARK, DARK_KINDS, trustAt, darkPort } from './dark.js';
+import { DARK, DARK_KINDS, trustAt, darkPort, darkCapable, gangLevel } from './dark.js';
+import { onOrders } from './orders.js';
 import { BLACKLIST } from './shadow.js';
 import { shadowHome } from './home.js';
 import { OFFICE_TIERS } from '../data/offices.js';
@@ -48,6 +49,7 @@ export const ADVISE = {
   log: 12,                // paroles gardées dans le carnet du conseiller
   tipFrom: 1,             // pas de conseil du mois avant la fin du premier mois de jeu (2026-12-08 : 3 → 1, les conseils disent quoi faire)
   parcelDays: 10,         // Viktor : un navire à quai dans un port louche, ou qui y arrive dans les 10 jours
+  darkEvery: 30,          // Viktor, affaires noires : une parole par port noir (et une sur le port de l'ombre) au plus tous les 30 jours
   remindMonths: 3,        // l'étape en cours redite en conseil du mois au plus une fois tous les trois mois
   // La route (2026-12-08). Les nombres écrits en toutes lettres dans les paroles (« trois voyages sur quatre »,
   // « quatre pays », « six mois ») suivent loaded, DARK_COUNTRIES et VICTORY : à réécrire s'ils changent.
@@ -60,7 +62,7 @@ export const ADVISE = {
 
 // L'état du conseiller d'une compagnie d'un joueur (nouvelle partie : Max, pas encore choisi). route : l'étape en cours
 // de « La route » ({ at, t } : son indice, la dernière fois qu'elle a été dite), qui n'avance que vers l'avant.
-export const newAdvisor = (picked = false) => ({ id: 'max', picked, changed: null, done: {}, unread: picked, log: [], tip: null, snaps: {}, recs: [], watch: {}, route: null, bigSaid: null });
+export const newAdvisor = (picked = false) => ({ id: 'max', picked, changed: null, done: {}, unread: picked, log: [], tip: null, snaps: {}, recs: [], watch: {}, route: null, bigSaid: null, said: {} });
 
 // ---------- Changement libre, une fois par mois ----------
 const monthIndex = (t) => { const d = dateOf(t); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
@@ -209,8 +211,8 @@ function routeOf(state, c, id) {
     const top = TAKEOVER.premium + TAKEOVER.premiumTrust * 100, months = holdMonthsOf(VICTORY.domHoldDays);
     return [
       stage('grow', 'Grandir', `Le niveau ${ADVISE.growLevel + 1} : ${money(OFFICE_TIERS[ADVISE.growLevel].min)} de valeur nette`,
-        () => `Pour racheter un concurrent, il faut valoir ${size} fois plus que lui. La valeur nette, ce sont les navires et la trésorerie moins les dettes ; elle grandit avec ce que gagnent vos navires. Le plus rapide : des navires d'occasion bon marché, vite remboursés ; ils tombent plus souvent en panne, alors gardez-les réparés.`,
-        () => `Mon très cher ami, commençons par grandir. Pour acheter un rival, il faut valoir ${size} fois ce qu'il vaut, et votre valeur, ce sont vos navires et votre caisse, moins vos dettes. Le plus élégant ? De bons navires d'occasion, bon marché, qui se remboursent vite. Gardez-les bien réparés, ils le méritent.`,
+        () => `Pour racheter un concurrent, il faut valoir ${size} fois plus que lui. La valeur nette, ce sont les navires et la trésorerie moins les dettes ; elle grandit avec ce que gagnent vos navires. Le plus rapide : des navires d'occasion bon marché, vite remboursés ; ils tombent plus souvent en panne, alors gardez-les réparés. Jusqu'à ${FLEET.free} navires, la flotte ne coûte rien de plus ; au-delà, chaque navire ajoute des frais de siège, de plus en plus chers : passé ce cap, grandissez avec de plus gros navires plutôt qu'avec plus de navires.`,
+        () => `Mon très cher ami, commençons par grandir. Pour acheter un rival, il faut valoir ${size} fois ce qu'il vaut, et votre valeur, ce sont vos navires et votre caisse, moins vos dettes. Le plus élégant ? De bons navires d'occasion, bon marché, qui se remboursent vite. Gardez-les bien réparés, ils le méritent. Et au-delà de ${FLEET.free} navires, le siège coûte un peu plus à chaque navire : passé ce cap, mon ami, préférez de plus gros navires à de plus nombreux.`,
         () => `Valeur nette : ${money(worth)} / ${money(OFFICE_TIERS[ADVISE.growLevel].min)}`,
         () => levelOf(c) >= ADVISE.growLevel),
       stage('cash', `Le niveau ${lv}, en caisse`, `Le niveau ${lv} (${money(OFFICE_TIERS[TAKEOVER.minLevel].min)}), sans dette`,
@@ -219,8 +221,8 @@ function routeOf(state, c, id) {
         () => (c.debt > 0 ? `Valeur nette : ${money(worth)} / ${money(OFFICE_TIERS[TAKEOVER.minLevel].min)} · dette : ${money(c.debt)}` : `Valeur nette : ${money(worth)} / ${money(OFFICE_TIERS[TAKEOVER.minLevel].min)} · aucune dette`),
         () => levelOf(c) >= TAKEOVER.minLevel && !(c.debt > 0)),
       stage('buy', 'Le premier rachat', 'Racheter ou ruiner un concurrent',
-        () => `À ${size} fois la valeur d'un concurrent, sa carte (médaille 🚩, onglet Concurrents) propose le rachat, avec son prix. Un concurrent joueur a ${TAKEOVER.bidDays} jours et peut obtenir six mois de sursis. Un concurrent ruiné par vos coups bas compte aussi, si vous y avez assez dépensé.`,
-        () => `Le grand moment approche, mon ami ! Quand vous valez ${size} fois un rival, sa carte (médaille 🚩, onglet Concurrents) vous propose de le racheter, avec le prix. Un joueur a ${TAKEOVER.bidDays} jours, et peut obtenir un sursis. Ruiner un rival à coups bas compte aussi, si vous y avez mis le prix. Mais acheter, c'est tellement plus courtois.`,
+        () => `À ${size} fois la valeur d'un concurrent, sa carte (médaille 🚩, onglet Concurrents) propose le rachat, avec son prix. Un concurrent joueur a ${TAKEOVER.bidDays} jours et peut obtenir six mois de sursis. Un concurrent ruiné par vos coups bas compte aussi, si vous y avez assez dépensé. La fenêtre de rachat liste ses navires : gardez ou vendez chacun. Au-delà de ${FLEET.free} navires, ceux que vous gardez paient des frais de siège ; ceux que vous vendez rapportent leur prix le jour du rachat.`,
+        () => `Le grand moment approche, mon ami ! Quand vous valez ${size} fois un rival, sa carte (médaille 🚩, onglet Concurrents) vous propose de le racheter, avec le prix. Un joueur a ${TAKEOVER.bidDays} jours, et peut obtenir un sursis. Ruiner un rival à coups bas compte aussi, si vous y avez mis le prix. Mais acheter, c'est tellement plus courtois. Et dans la fenêtre de rachat, choisissez ses navires un par un : au-delà de ${FLEET.free}, chacun coûte des frais de siège. Gardez les meilleurs, vendez le reste, sans regret.`,
         () => {
           const r = prey(state, c)[0];
           if (!r) return 'Aucun concurrent en course';
@@ -297,24 +299,24 @@ function routeOf(state, c, id) {
   const years = c.blacklisted ? (state.t - c.blacklisted.t) / (365 * D) : 0;
   return [
     stage('colis', 'Les colis', home ? `Livrer ${DARK.trust} colis discrets` : `Livrer ${DARK.trust} colis discrets partis d'un même port noir`,
-      () => `Les colis discrets sont dans l'onglet Contrats des ports louches (« Propositions discrètes »). Un colis se cache à bord en plus de la cargaison : avec un contrat pour le même port, le voyage paie deux fois. Plus la douane d'arrivée est sévère, plus il paie et plus elle fouille ; pris, il coûte au moins trois fois sa paie. Un vieux petit cargo cache bien (discrétion 4 sur 5) : même les douanes sévères restent rentables. Avec un vraquier ou un pétrolier (1 ou 2 sur 5), tenez-vous-en aux douanes clémentes. ${home ? `Le gang de ${portName(home)} vous connaît déjà : il vous proposera ses vraies affaires.` : `Chaque colis livré au départ d'un port noir (Bandar Abbas, Puerto La Cruz, Novorossiysk, Nampo) gagne la confiance de son gang : à ${DARK.trust}, il vous propose ses vraies affaires.`}`,
+      () => `Les colis discrets sont dans l'onglet Contrats des ports louches (« Propositions discrètes »). Un colis se cache à bord en plus de la cargaison : avec un contrat pour le même port, le voyage paie deux fois. Plus la douane d'arrivée est sévère, plus il paie et plus elle fouille ; pris, il coûte au moins trois fois sa paie. Un vieux petit cargo cache bien (discrétion 4 sur 5) : même les douanes sévères restent rentables. Avec un vraquier ou un pétrolier (1 ou 2 sur 5), tenez-vous-en aux douanes clémentes. ${home ? `Le gang de ${portName(home)} vous connaît déjà : il vous proposera ses vraies affaires.` : `Chaque colis livré au départ d'un port noir (Bandar Abbas, Puerto La Cruz, Novorossiysk, Nampo) gagne la confiance de son gang ; une fois que ses gangs vous voient comme un partenaire fiable, ils vous proposent leurs vraies affaires.`}`,
       () => (home
         ? `Prenez des colis discrets. Le fret paie le carburant, les colis paient le reste. Onglet Contrats, « Propositions discrètes » : le colis se cache en plus de la cargaison, alors prenez aussi un contrat pour le même port, et le voyage paie deux fois. Douane sévère : plus d'argent, plus de fouilles, et pris, c'est trois fois la paie. Un vieux petit cargo passe presque partout ; un vraquier, seulement chez les douaniers endormis. Livrez-en ${DARK.trust}, qu'on voie si vous tenez.`
         : `Prenez des colis discrets. Le fret paie le carburant, les colis paient le reste. Onglet Contrats, « Propositions discrètes » : le colis se cache en plus de la cargaison, alors prenez aussi un contrat pour le même port, et le voyage paie deux fois. Douane sévère : plus d'argent, plus de fouilles, et pris, c'est trois fois la paie. Un vieux petit cargo passe presque partout ; un vraquier, seulement chez les douaniers endormis. Et les gangs ne parlent pas aux inconnus : ${DARK.trust} colis livrés au départ d'un même port noir (Bandar Abbas, Puerto La Cruz, Novorossiysk ou Nampo), et son gang vous connaît.`),
       () => {
         if (home) return `Colis livrés : ${Math.min(H.parcels, DARK.trust)} / ${DARK.trust}`;
         const p = darkPorts().sort((a, b) => trustAt(c, b) - trustAt(c, a))[0];
-        return trustAt(c, p) > 0 ? `Confiance du gang : ${Math.min(trustAt(c, p), DARK.trust)} / ${DARK.trust} (${portName(p)})` : `Confiance d'un gang : 0 / ${DARK.trust}`;
+        return gangLevel(c, p) > 0 ? `Gangs de ${portName(p)} : ils ont vu un peu de quoi vous êtes capable` : 'Gangs : ils ne vous connaissent pas';
       },
       () => (home ? H.parcels >= DARK.trust : trustedPorts(c).length > 0)),
     stage('dark', 'La première affaire noire', 'Livrer une affaire noire',
-      () => `Le meilleur outil : un vieux petit cargo. La douane le contrôle moins, sa cale convient à ces affaires, et il ne coûte pas cher si on vous le saisit ou si l'embargo le marque. Déchargez une cargaison dans un port dont le gang vous fait confiance : une fois la cale vide, il propose parfois « une vraie affaire » (${pctOf(DARK.offerChance)} des fois, au plus tous les ${DARK.cooldown} jours). Dans votre port de l'ombre, tout navire libre et vide à quai en reçoit une chaque semaine. L'offre montre la discrétion du navire : c'est votre risque à la douane. Refuser fâche le gang, sauf chez vous.`,
+      () => `Le meilleur outil : un vieux petit cargo. La douane le contrôle moins, sa cale convient à ces affaires, et il ne coûte pas cher si on vous le saisit ou si l'embargo le marque. Faites escale dans un port dont le gang vous fait confiance, cale vide à l'arrivée ou une fois la cargaison déchargée : il propose parfois « une vraie affaire » (${pctOf(DARK.offerChance)} des fois, au plus tous les ${DARK.cooldown} jours). Dans votre port de l'ombre, tout navire libre et vide à quai en reçoit une chaque semaine. L'offre montre la discrétion du navire : c'est votre risque à la douane. Refuser fâche le gang, sauf chez vous.`,
       () => {
         const p = trustedPorts(c)[0];
         if (!p) return routeOf(state, c, 'viktor')[1].how();
         return shadowHome(c, p)
           ? `Le gang vous connaît. Maintenant, un vieux petit cargo : la douane le regarde moins, sa cale suffit, et le perdre ne vous ruinera pas. Laissez-le vide à quai à ${portName(p)} : chez vous, le gang passe chaque semaine avec une vraie affaire. Toute la cale, des millions, et un dossier secret à votre nom. Regardez la discrétion du navire avant de dire oui : c'est votre risque à la douane. Refuser ici ne coûte rien. Ailleurs, si.`
-          : `${portName(p)} vous connaît. Je me demande pourquoi. Prenez un vieux petit cargo : la douane le regarde moins, sa cale suffit, et le perdre ne vous ruinera pas. Faites-lui décharger une cargaison à ${portName(p)} : cale vide, le gang vient parfois avec une vraie affaire. Toute la cale, des millions, et un dossier secret à votre nom. Regardez la discrétion avant de dire oui. Et refuser, là-bas, ça se paie.`;
+          : `${portName(p)} vous connaît. Je me demande pourquoi. Prenez un vieux petit cargo : la douane le regarde moins, sa cale suffit, et le perdre ne vous ruinera pas. Envoyez-le à ${portName(p)}, vide ou pour y décharger : cale vide, le gang vient parfois avec une vraie affaire. Toute la cale, des millions, et un dossier secret à votre nom. Regardez la discrétion avant de dire oui. Et refuser, là-bas, ça se paie.`;
       },
       () => (H.darkDone > 0 ? 'Affaire noire : faite' : 'Affaire noire : pas encore'),
       () => H.darkDone > 0),
@@ -435,7 +437,10 @@ function pathTip(state, c) {
   const id = c.advisor.id;
   if (id === 'max') {
     const worth = netWorth(state, c.id);
-    if (c.debt <= 0 && worth > 0 && c.cash > ADVISE.idleCash * worth) return { key: 'idle', text: `Mettez ces ${money(c.cash)} au travail, capitaine : un navire de plus, tant que les autres rapportent. L'argent qui dort en caisse, sans dette, ne rapporte rien !` };
+    // Passé FLEET.free navires, un navire de plus paie des frais de siège : un plus gros à la place d'un petit.
+    if (c.debt <= 0 && worth > 0 && c.cash > ADVISE.idleCash * worth) return { key: 'idle', text: shipsOf(state, c.id).length >= FLEET.free
+      ? `Mettez ces ${money(c.cash)} au travail, capitaine : au-delà de ${FLEET.free} navires, chaque navire de plus ajoute des frais de siège. Vendez un petit navire et achetez-en un plus gros : plus de cale, et pas un sou de frais en plus !`
+      : `Mettez ces ${money(c.cash)} au travail, capitaine : un navire de plus, tant que les autres rapportent. L'argent qui dort en caisse, sans dette, ne rapporte rien !` };
   } else if (id === 'zafir') {
     if (!mayBuy(c) || levelOf(c) < TAKEOVER.minLevel || nextBuyout(c) > state.t) return null;
     const near = prey(state, c).filter((r) => sizeRatio(state, c, r) >= TAKEOVER.size).map((r) => ({ r, price: takeoverPrice(state, r, c) })).sort((a, b) => a.price - b.price)[0];
@@ -471,6 +476,56 @@ function pathTip(state, c) {
     }
   }
   return null;
+}
+
+// ---------- Viktor : quand une affaire noire peut venir ----------
+// Choix du propriétaire, 2026-12-08 (« je ne comprends toujours pas quand une affaire noire va m'être proposée ») : Viktor
+// parle au moment où une offre peut venir, ou ne viendra pas, avec les vrais noms et les vraies dates. Hors du port de
+// l'ombre, un gang qui vous fait confiance propose une affaire quand un cargo ou un porte-conteneurs finit de décharger
+// chez lui (sim/dark.js, maybeDarkOffer) ; chez vous, chaque semaine, à un navire libre et vide à quai. A.said : la date de
+// chaque parole, par clé (un voyage, un navire, un port), pour ne rien répéter.
+const darkTitle = 'Affaires noires';
+function viktorDark(state, notes, c) {
+  const A = c.advisor, said = (A.said ??= {}), every = ADVISE.darkEvery * D, odds = Math.round(DARK.offerChance * 10);
+  for (const k of Object.keys(said)) if (state.t - said[k] > 365 * D) delete said[k];
+  const fresh = (k, span) => state.t - (said[k] ?? -1e9) >= span;
+  const tell = (keys, text) => { for (const k of keys) said[k] = state.t; speak(state, notes, c, text, darkTitle); };
+  const trusted = trustedPorts(c), home = trusted.find((p) => shadowHome(c, p));
+  // En route vers un port noir de confiance (hors du port de l'ombre) : ce qui se passera à l'arrivée.
+  for (const s of shipsOf(state, c.id)) {
+    const p = s.status === 'sea' ? s.voyage?.to : null;
+    if (!p || p === home || !trusted.includes(p) || s.dark || s.hijacked || s.seized) continue;
+    if (!darkCapable(s)) {
+      if (fresh(`navire:${s.id}`, 365 * D)) tell([`navire:${s.id}`], `Le ${s.name} n'aura pas d'affaire à ${portName(p)}. Les gangs veulent des cales de marchandises diverses ou des conteneurs, et pas de transpondeur scellé. Envoyez-y plutôt un cargo.`);
+      continue;
+    }
+    const trip = `voyage:${s.id}:${s.voyage.departT}`;
+    if (said[trip] != null || !fresh(`port:${p}`, every)) continue;
+    const last = c.darkOfferAt?.[p], next = last != null ? last + DARK.cooldown * D : 0;
+    tell([trip, `port:${p}`], next > s.voyage.eta
+      ? `Le gang de ${portName(p)} est déjà venu le ${formatDate(last)}. Rien là-bas avant le ${formatDate(next)} : faites escale ailleurs, ou plus tard.`
+      : !s.cargo
+        ? `Le ${s.name} arrive vide à ${portName(p)} le ${formatDate(s.voyage.eta)}. Dès son arrivée, le gang vient avec une vraie affaire ${odds} fois sur 10.`
+        : `Le ${s.name} arrive à ${portName(p)} le ${formatDate(s.voyage.eta)}. Une fois sa cale vide, le gang vient avec une vraie affaire ${odds} fois sur 10.`);
+  }
+  // Le port de l'ombre : une affaire attend, mais aucun navire ne peut la prendre.
+  if (!home || state.t < ADVISE.tipFrom * MONTH || state.t - (c.darkOfferAt?.[home] ?? -1e9) < DARK.homeCooldown * D || !fresh('ombre', every)) return;
+  const ready = shipsOf(state, c.id).some((s) => s.port === home && isIdle(s) && !onOrders(s) && !s.cargo && !s.dark && !s.contraband && !s.seized && darkCapable(s));
+  if (!ready) tell(['ombre'], `Vos gens de ${portName(home)} ont une affaire. Laissez un cargo libre et vide à quai, sans départ prévu ni ordres permanents : ils passent chaque semaine.`);
+}
+// Arrivée ou fin d'un déchargement dans un port noir (sim/game.js, juste après le tirage de maybeDarkOffer) : sans
+// proposition, Viktor dit pourquoi, si la raison n'a pas déjà été dite en route (navire inapte, port encore dans ses 25
+// jours). Une proposition qui vient de partir date darkOfferAt de cette heure : la fenêtre est alors fermée, rien à dire.
+export function advisorDarkMiss(state, ship, notes) {
+  const c = companyOf(state, ship), A = c?.advisor, p = ship.port;
+  if (!c?.human || c.bankrupt || !A?.picked || A.id !== 'viktor' || !p || !darkPort(p) || shadowHome(c, p) || trustAt(c, p) < DARK.trust) return;
+  if (ship.dark || ship.cargo || ship.seized || !darkCapable(ship) || state.t - (c.darkOfferAt?.[p] ?? -1e9) < DARK.cooldown * D) return;
+  const said = (A.said ??= {}), k = `rate:${p}`;
+  if (state.t - (said[k] ?? -1e9) < ADVISE.darkEvery * D) return;
+  said[k] = state.t;
+  speak(state, notes, c, ship.contraband
+    ? `Pas d'affaire à ${portName(p)} : le ${ship.name} cache déjà un colis, et le gang ne charge pas un navire déjà pris. Livrez d'abord le colis.`
+    : `Pas d'affaire cette fois à ${portName(p)}. C'est ${Math.round(DARK.offerChance * 10)} fois sur 10, pas 10 sur 10. Prochaine escale cale vide, prochaine chance.`, darkTitle);
 }
 
 // ---------- Chaque jour ----------
@@ -530,6 +585,7 @@ export function advisorsDaily(state, notes) {
       A.bigSaid = c.bigNext ?? 0;
       speak(state, notes, c, 'Les gangs ont un gros coup pour vous. Amenez un navire libre et vide à quai dans un port noir qui vous fait confiance : un cargo ou un porte-conteneurs pour les armes ou la grève, un pétrolier de brut pour le brut volé.', 'Le gros coup');
     }
+    if (A.id === 'viktor') viktorDark(state, notes, c);
     // Max : un concurrent passe à 75 % d'une victoire (l'alerte officielle vient de partir) ; comment le freiner.
     const marks = rivalMarks(state, c);
     if (A.id === 'max') for (const k of Object.keys(marks)) {

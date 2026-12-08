@@ -40,7 +40,7 @@ import { darkOnArrival, darkDaily, maybeDarkOffer, darkPort, charityDelivered, a
 import { maybeBigOffer, bigCargo, bigDaily } from './bigjob.js';
 import { honoursDaily, onDelivered, onStain, onEliminated, onAid, onVoyageProfit, onIceTrip, onTripPaid } from './honours.js';
 import { levelsDaily, victoryDaily } from './victory.js';
-import { advisorsDaily, newAdvisor } from './advisors.js';
+import { advisorsDaily, newAdvisor, advisorDarkMiss } from './advisors.js';
 import { takeoverDaily, aiTakeover } from './takeover.js';
 import { shadowDaily } from './shadow.js';
 import { depotMonthly, liquidateDepot } from './depot.js';
@@ -298,6 +298,7 @@ function portHour(state, ctx, rng, ship, notes) {
     // Cales vides dans un port louche sous embargo : les gangs peuvent proposer une affaire.
     // La grosse affaire de l'année passe avant (sim/bigjob.js) : une seule proposition des gangs par escale.
     if (what === 'déchargement' && darkPort(ship.port) && !maybeBigOffer(state, ctx, rng, ship, ship.port, notes, note)) maybeDarkOffer(state, ctx, rng, ship, ship.port, notes, note);
+    if (what === 'déchargement') advisorDarkMiss(state, ship, notes); // Viktor dit pourquoi rien n'est venu
     if ((what === 'réparation' || what === 'détention' || what === 'refonte') && ship.repairTo != null) { ship.condition = Math.max(ship.condition, ship.repairTo); ship.repairTo = null; }
     // Navire retenu par les inspecteurs : la remise en état commence après le déchargement.
     if (ship.detention) { act.startBusy(state, ship, 'détention', ship.detention.hours); ship.detentionStart = state.t; ship.detention = null; return; }
@@ -553,6 +554,7 @@ function arrive(state, ctx, ship, notes, rng) {
     contrabandOnArrival(state, rng, ship, to, onNote);
     // Gangs, cargaison noire ; la grosse affaire de l'année (sim/bigjob.js) : sa douane, sa livraison, sa proposition.
     darkOnArrival(state, ctx, rng, ship, to, notes, note, { cargo: () => bigCargo(state, rng, ship, to, notes, note), offer: () => maybeBigOffer(state, ctx, rng, ship, to, notes, note) });
+    advisorDarkMiss(state, ship, notes); // cale vide à l'arrivée, sans proposition : Viktor dit pourquoi
   }
   // Navire retenu par un gang ou confisqué : le déchargement attendra sa libération.
   if (ship.seized) { if (ship.cargo?.contractId) ship.pendingDelivery = ship.cargo.contractId; return; }

@@ -12,7 +12,7 @@ import { equipMod } from './equipment.js';
 import { onDirty, onEmbargoTrade, onStain, onParcel } from './honours.js';
 import { tipped, tipReward, TIP_DETECT } from './plots.js';
 import { skillConceal } from './crew.js';
-import { addTrust, parcelNature, scheduleAftermath } from './dark.js';
+import { addTrust, parcelNature, scheduleAftermath, darkPort, gangLevel } from './dark.js';
 import { money } from './format.js';
 import { sealedTransponder } from './tech.js';
 import { taintDays, concealSteps, gangPayK } from './perks.js';
@@ -323,9 +323,15 @@ export function contrabandOnArrival(state, rng, ship, port, onNote) {
     shipLog(state, ship, `Colis discret livré à ${portName(port)}`);
     onParcel(state, company);
     lenderParcel(state, company); // prêteur de l'ombre : quota de colis
+    const lv0 = darkPort(cb.from) ? gangLevel(company, cb.from) : 2;
     addTrust(company, cb.from); // les gangs d'un port sous embargo commencent à vous faire confiance
+    const lv = darkPort(cb.from) ? gangLevel(company, cb.from) : 2;
+    // La confiance gagnée, en mots, quand elle change de niveau (sous le papier sans reçu, ui/parcelpay.js).
+    const gang = lv === lv0 ? null : lv === 2
+      ? `Les gangs de ${portName(cb.from)} vous voient comme un partenaire fiable : ils vous proposeront de vraies affaires.`
+      : `Les gangs de ${portName(cb.from)} ont vu un peu de quoi vous êtes capable.`;
     scheduleAftermath(state, rng, company, port, cb.nature); // ce qu'il contenait finira peut-être dans les nouvelles
-    onNote?.('paid', `Le colis caché à bord du ${ship.name} a été remis à ${portName(port)} : ${money(cb.pay)} en liquide.`, { amount: cb.pay, parcel: true, port }); // port : le papier sans reçu (ui/parcelpay.js)
+    onNote?.('paid', `Le colis caché à bord du ${ship.name} a été remis à ${portName(port)} : ${money(cb.pay)} en liquide.`, { amount: cb.pay, parcel: true, port, ...(gang ? { gang } : {}) }); // port : le papier sans reçu (ui/parcelpay.js)
     return { delivered: true };
   }
   return null;
