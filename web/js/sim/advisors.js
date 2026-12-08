@@ -9,12 +9,13 @@
 // Règle n° 1 : les alertes officielles (75 % et 90 % d'une victoire) restent celles de sim/victory.js ; une étape qu'une
 // scène du jeu fête déjà (niveau, haut fait, record, liste noire) n'a pas de parole de victoire : le conseiller explique
 // seulement l'étape suivante, après la scène.
-import { HOURS_PER_DAY, dateOf } from './util.js';
-import { netWorth, shipsOf, levelOf, portName, bookTotal, infamyTotal, TRUST, REP_BASE_CAP, FLEET } from './core.js';
+import { HOURS_PER_DAY, dateOf, formatDate } from './util.js';
+import { netWorth, shipsOf, levelOf, portName, bookTotal, infamyTotal, isIdle, companyOf, TRUST, REP_BASE_CAP, FLEET } from './core.js';
 import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, activeCompanies, dominationRivals, dominationLead } from './victory.js';
 import { hon, deedCount, recordsHeld, recordHolder, RECORDS, RECORD_IDS, DEEDS, DEED_IDS, DARK_COUNTRIES, HONOURS } from './honours.js';
 import { TAKEOVER, sizeRatio, mayBuy, takeoverPrice, netCash, nextBuyout } from './takeover.js';
-import { DARK, DARK_KINDS, trustAt, darkPort } from './dark.js';
+import { DARK, DARK_KINDS, trustAt, darkPort, darkCapable } from './dark.js';
+import { onOrders } from './orders.js';
 import { BLACKLIST } from './shadow.js';
 import { shadowHome } from './home.js';
 import { OFFICE_TIERS } from '../data/offices.js';
@@ -47,6 +48,7 @@ export const ADVISE = {
   log: 12,                // paroles gardées dans le carnet du conseiller
   tipFrom: 1,             // pas de conseil du mois avant la fin du premier mois de jeu (2026-12-08 : 3 → 1, les conseils disent quoi faire)
   parcelDays: 10,         // Viktor : un navire à quai dans un port louche, ou qui y arrive dans les 10 jours
+  darkEvery: 30,          // Viktor, affaires noires : une parole par port noir (et une sur le port de l'ombre) au plus tous les 30 jours
   remindMonths: 3,        // l'étape en cours redite en conseil du mois au plus une fois tous les trois mois
   // La route (2026-12-08). Les nombres écrits en toutes lettres dans les paroles (« trois voyages sur quatre »,
   // « quatre pays », « six mois ») suivent loaded, DARK_COUNTRIES et VICTORY : à réécrire s'ils changent.
@@ -59,7 +61,7 @@ export const ADVISE = {
 
 // L'état du conseiller d'une compagnie d'un joueur (nouvelle partie : Max, pas encore choisi). route : l'étape en cours
 // de « La route » ({ at, t } : son indice, la dernière fois qu'elle a été dite), qui n'avance que vers l'avant.
-export const newAdvisor = (picked = false) => ({ id: 'max', picked, changed: null, done: {}, unread: picked, log: [], tip: null, snaps: {}, recs: [], watch: {}, route: null });
+export const newAdvisor = (picked = false) => ({ id: 'max', picked, changed: null, done: {}, unread: picked, log: [], tip: null, snaps: {}, recs: [], watch: {}, route: null, said: {} });
 
 // ---------- Changement libre, une fois par mois ----------
 const monthIndex = (t) => { const d = dateOf(t); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
@@ -475,6 +477,55 @@ function pathTip(state, c) {
   return null;
 }
 
+// ---------- Viktor : quand une affaire noire peut venir ----------
+// Choix du propriétaire, 2026-12-08 (« je ne comprends toujours pas quand une affaire noire va m'être proposée ») : Viktor
+// parle au moment où une offre peut venir, ou ne viendra pas, avec les vrais noms et les vraies dates. Hors du port de
+// l'ombre, un gang qui vous fait confiance propose une affaire quand un cargo ou un porte-conteneurs finit de décharger
+// chez lui (sim/dark.js, maybeDarkOffer) ; chez vous, chaque semaine, à un navire libre et vide à quai. A.said : la date de
+// chaque parole, par clé (un voyage, un navire, un port), pour ne rien répéter.
+const darkTitle = 'Affaires noires';
+function viktorDark(state, notes, c) {
+  const A = c.advisor, said = (A.said ??= {}), every = ADVISE.darkEvery * D, odds = Math.round(DARK.offerChance * 10);
+  for (const k of Object.keys(said)) if (state.t - said[k] > 365 * D) delete said[k];
+  const fresh = (k, span) => state.t - (said[k] ?? -1e9) >= span;
+  const tell = (keys, text) => { for (const k of keys) said[k] = state.t; speak(state, notes, c, text, darkTitle); };
+  const trusted = trustedPorts(c), home = trusted.find((p) => shadowHome(c, p));
+  // En route vers un port noir de confiance (hors du port de l'ombre) : ce qui se passera à l'arrivée.
+  for (const s of shipsOf(state, c.id)) {
+    const p = s.status === 'sea' ? s.voyage?.to : null;
+    if (!p || p === home || !trusted.includes(p) || s.dark || s.hijacked || s.seized) continue;
+    if (!darkCapable(s)) {
+      if (fresh(`navire:${s.id}`, 365 * D)) tell([`navire:${s.id}`], `Le ${s.name} n'aura pas d'affaire à ${portName(p)}. Les gangs veulent des cales de marchandises diverses ou des conteneurs, et pas de transpondeur scellé. Envoyez-y plutôt un cargo.`);
+      continue;
+    }
+    const trip = `voyage:${s.id}:${s.voyage.departT}`;
+    if (said[trip] != null || !fresh(`port:${p}`, every)) continue;
+    const last = c.darkOfferAt?.[p], next = last != null ? last + DARK.cooldown * D : 0;
+    tell([trip, `port:${p}`], !s.cargo
+      ? `Le ${s.name} arrive vide à ${portName(p)}. Rien à décharger, pas d'affaire : le gang ne vient qu'à une cale qu'on vient de vider. Apportez une cargaison.`
+      : next > s.voyage.eta
+        ? `Le gang de ${portName(p)} est déjà venu le ${formatDate(last)}. Rien là-bas avant le ${formatDate(next)} : déchargez ailleurs, ou plus tard.`
+        : `Le ${s.name} arrive à ${portName(p)} le ${formatDate(s.voyage.eta)}. Une fois sa cale vide, le gang vient avec une vraie affaire ${odds} fois sur 10.`);
+  }
+  // Le port de l'ombre : une affaire attend, mais aucun navire ne peut la prendre.
+  if (!home || state.t < ADVISE.tipFrom * MONTH || state.t - (c.darkOfferAt?.[home] ?? -1e9) < DARK.homeCooldown * D || !fresh('ombre', every)) return;
+  const ready = shipsOf(state, c.id).some((s) => s.port === home && isIdle(s) && !onOrders(s) && !s.cargo && !s.dark && !s.contraband && !s.seized && darkCapable(s));
+  if (!ready) tell(['ombre'], `Vos gens de ${portName(home)} ont une affaire. Laissez un cargo libre et vide à quai, sans départ prévu ni ordres permanents : ils passent chaque semaine.`);
+}
+// Fin d'un déchargement dans un port noir sans proposition (sim/game.js) : Viktor dit pourquoi, si la raison n'a pas déjà
+// été dite en route (navire inapte, port encore dans ses 25 jours).
+export function advisorDarkMiss(state, ship, notes) {
+  const c = companyOf(state, ship), A = c?.advisor, p = ship.port;
+  if (!c?.human || c.bankrupt || !A?.picked || A.id !== 'viktor' || shadowHome(c, p) || trustAt(c, p) < DARK.trust) return;
+  if (ship.dark || ship.cargo || ship.seized || !darkCapable(ship) || state.t - (c.darkOfferAt?.[p] ?? -1e9) < DARK.cooldown * D) return;
+  const said = (A.said ??= {}), k = `rate:${p}`;
+  if (state.t - (said[k] ?? -1e9) < ADVISE.darkEvery * D) return;
+  said[k] = state.t;
+  speak(state, notes, c, ship.contraband
+    ? `Pas d'affaire à ${portName(p)} : le ${ship.name} cache déjà un colis, et le gang ne charge pas un navire déjà pris. Livrez d'abord le colis.`
+    : `Pas d'affaire cette fois à ${portName(p)}. C'est ${Math.round(DARK.offerChance * 10)} fois sur 10, pas 10 sur 10. Prochain déchargement, prochaine chance.`, darkTitle);
+}
+
 // ---------- Chaque jour ----------
 // extra.prog : l'avancement, affiché à côté du titre dans son propre nœud de texte (traduit seul : un titre recollé
 // « … · … · … » ne se traduirait pas).
@@ -527,6 +578,7 @@ export function advisorsDaily(state, notes) {
       speak(state, notes, c, by ? `${by.name} vous a pris le record « ${RECORDS[rid].name} ». Moi, quand on m'en prenait un, je le reprenais le mois suivant. Battez-le pour de vrai.` : `Vous n'avez plus le record « ${RECORDS[rid].name} ». Moi, je reprenais toujours les miens. Un record, ça se reprend.`, 'Record perdu');
     }
     A.recs = held;
+    if (A.id === 'viktor') viktorDark(state, notes, c);
     // Max : un concurrent passe à 75 % d'une victoire (l'alerte officielle vient de partir) ; comment le freiner.
     const marks = rivalMarks(state, c);
     if (A.id === 'max') for (const k of Object.keys(marks)) {

@@ -39,7 +39,7 @@ import { iceDaily, isSeasonal, iceOpen, escortFee, forecastText } from './ice.js
 import { darkOnArrival, darkDaily, maybeDarkOffer, darkPort, charityDelivered, aidVirtue } from './dark.js';
 import { honoursDaily, onDelivered, onStain, onEliminated, onAid, onVoyageProfit, onIceTrip, onTripPaid } from './honours.js';
 import { levelsDaily, victoryDaily } from './victory.js';
-import { advisorsDaily, newAdvisor } from './advisors.js';
+import { advisorsDaily, newAdvisor, advisorDarkMiss } from './advisors.js';
 import { takeoverDaily, aiTakeover } from './takeover.js';
 import { shadowDaily } from './shadow.js';
 import { depotMonthly, liquidateDepot } from './depot.js';
@@ -291,7 +291,7 @@ function portHour(state, ctx, rng, ship, notes) {
     if (what === 'démarchage') { resolveProspect(state, ctx, rng, ship, notes); return; } // ses commerciaux ont fini : le résultat suffit
     if (what === 'déchargement' && ship.pendingDelivery) deliverContract(state, ship, rng, notes);
     // Cales vides dans un port louche sous embargo : les gangs peuvent proposer une affaire.
-    if (what === 'déchargement' && darkPort(ship.port)) maybeDarkOffer(state, ctx, rng, ship, ship.port, notes, note);
+    if (what === 'déchargement' && darkPort(ship.port) && !maybeDarkOffer(state, ctx, rng, ship, ship.port, notes, note)) advisorDarkMiss(state, ship, notes); // Viktor dit pourquoi rien n'est venu
     if ((what === 'réparation' || what === 'détention' || what === 'refonte') && ship.repairTo != null) { ship.condition = Math.max(ship.condition, ship.repairTo); ship.repairTo = null; }
     // Navire retenu par les inspecteurs : la remise en état commence après le déchargement.
     if (ship.detention) { act.startBusy(state, ship, 'détention', ship.detention.hours); ship.detentionStart = state.t; ship.detention = null; return; }

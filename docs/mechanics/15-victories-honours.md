@@ -265,6 +265,20 @@ records; Viktor, a ship of yours docked in a shady port, or arriving there withi
 no parcel aboard while parcels wait there → the best-paid one (destination, pay; read the risk on the offer); last, the
 current stage said again with its progress in the title, at most once every `ADVISE.remindMonths` (3) months.
 
+Viktor's dark job lines (owner's ask 2026-12-08: « I still do not understand as a player when a big dark job is going
+to get me offered »; `viktorDark` and `advisorDarkMiss` in `sim/advisors.js`, title « Affaires noires », outside the
+monthly tip, only with Viktor picked, real ship and port names and dates). For a ship of yours at sea to a port whose gang
+trusts you, other than the shadow home: laden → the arrival date and the odds once the hold is empty
+(`DARK.offerChance`); laden but that port's last offer plus `DARK.cooldown` falls after the arrival → when it last came
+and the first date it can come again; empty → no unloading, no offer, bring a cargo. These three: once per voyage
+(`A.said['voyage:<ship>:<departT>']`) and at most once per port every `ADVISE.darkEvery` (30) days. A ship that can never
+get one (no general-cargo or container hold, or a sealed transponder) → once per ship a year. Unloading done in such a
+port with the window open and no offer (hook after `maybeDarkOffer` in `sim/game.js`) → bad luck this time (the odds),
+or a parcel already hidden aboard; once per port every 30 days. Shadow home: its weekly window open but no free, empty,
+capable ship of yours there with no planned departure and no standing orders → leave one there; at most once every 30
+days, from the end of the first month. `A.said` (date per key, forgotten after a year; default in `fillDefaults`). The
+blacklisted « big job » line comes with that job's own PR.
+
 ## Balance targets (CLAUDE.md)
 
 Victory roughly around year 10, every path wins sometimes, none always. See the results history in
