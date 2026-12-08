@@ -233,7 +233,7 @@ open (goal, explanation, progress in the path colour), later ones by name only.
 | Zafir | 1 Grandir (office level 3, `ADVISE.growLevel`; worth 2.5× a rival to buy it, cheap used ships kept repaired up to `FLEET.free` (12) ships, then bigger ships rather than more: head-office costs, [12](12-finance-bank.md)) · 2 Le niveau 5, en caisse (level 5 and no debt; price = net worth + 15 to 35 %, net cash, never borrowed) · 3 Le premier rachat (buy or ruin one rival; progress = closest rival's size ratio; keep or sell each bought ship in the buyout window, those kept past twelve pay head-office costs) · 4 Peser plus que tous (worth more than the rest together, 24 months; parry the strikes) |
 | Grace | 1 Être fiable (trust `ADVISE.trust` 90) · 2 Soigner son image (virtue `ADVISE.virtue` 90) · 3 Les hauts faits (5 deeds; progress names the closest deed) · 4 Cent, tenu six mois (reputation 100, level 4, then 6 months above 95) |
 | Leo | 1 Choisir ses records (hold one) · 2 Élargir la flotte (3 records, `ADVISE.records`; families open records) · 3 Les tenir pour de vrai (5 at once; paper records are taken back) · 4 Six months (hold 5) |
-| Viktor | 1 Les colis (owner's ask 2026-12-08: parcels are the path's income; `DARK.trust` parcels delivered out of one dark port, which wins its gang's trust, or from a shadow home port, whose gang already trusts you, `DARK.trust` parcels delivered anywhere; explains that a parcel rides on top of the cargo so a contract to the same port pays twice, strict customs pay more and search more, a caught parcel costs at least 3× its pay (`seizureFine`), an old small cargo ship hides well (discretion 4 of 5) while a bulk carrier or tanker (1 or 2 of 5) should keep to lenient customs) · 2 La première affaire noire (one delivered; how offers come: after unloading in a trusted port, 60 % at most every 25 days, or weekly to a free empty ship at the shadow home; two lines, home or elsewhere) · 3 Les quatre pays sous embargo · 4 La liste noire (infamy 80, secret file included) · 5 Tenir sur la liste (7 years, 16 ships: the rule) |
+| Viktor | 1 Les colis (owner's ask 2026-12-08: parcels are the path's income; `DARK.trust` parcels delivered out of one dark port, which wins its gang's trust, or from a shadow home port, whose gang already trusts you, `DARK.trust` parcels delivered anywhere; explains that a parcel rides on top of the cargo so a contract to the same port pays twice, strict customs pay more and search more, a caught parcel costs at least 3× its pay (`seizureFine`), an old small cargo ship hides well (discretion 4 of 5) while a bulk carrier or tanker (1 or 2 of 5) should keep to lenient customs) · 2 La première affaire noire (one delivered; how offers come: in a trusted port, on arrival with an empty hold or once a cargo is unloaded, 60 % at most every 25 days, or weekly to a free empty ship at the shadow home; two lines, home or elsewhere) · 3 Les quatre pays sous embargo · 4 La liste noire (infamy 80, secret file included) · 5 Tenir sur la liste (7 years, 16 ships: the rule) |
 
 Moments (`stepsOf`, spoken once, `again` = re-armed when lost so a restarted clock is announced again), for what the
 road does not already say: Max number one in the ranking, `ADVISE.endMonths` (15) months before the end (time-limited
@@ -270,11 +270,13 @@ to get me offered »; `viktorDark` and `advisorDarkMiss` in `sim/advisors.js`, t
 monthly tip, only with Viktor picked, real ship and port names and dates). For a ship of yours at sea to a port whose gang
 trusts you, other than the shadow home: laden → the arrival date and the odds once the hold is empty
 (`DARK.offerChance`); laden but that port's last offer plus `DARK.cooldown` falls after the arrival → when it last came
-and the first date it can come again; empty → no unloading, no offer, bring a cargo. These three: once per voyage
+and the first date it can come again; empty → the arrival date and the same odds on arrival (`darkOnArrival` also draws
+for an empty ship). These three: once per voyage
 (`A.said['voyage:<ship>:<departT>']`) and at most once per port every `ADVISE.darkEvery` (30) days. A ship that can never
-get one (no general-cargo or container hold, or a sealed transponder) → once per ship a year. Unloading done in such a
-port with the window open and no offer (hook after `maybeDarkOffer` in `sim/game.js`) → bad luck this time (the odds),
-or a parcel already hidden aboard; once per port every 30 days. Shadow home: its weekly window open but no free, empty,
+get one (no general-cargo or container hold, or a sealed transponder) → once per ship a year. Arrival or unloading done
+in such a port, empty, with the window still open right after the draw (`advisorDarkMiss`, called after `darkOnArrival`
+and after the unloading draw in `sim/game.js`; an offer just made dates `darkOfferAt` to this hour and closes the window)
+→ bad luck this time (the odds), or a parcel already hidden aboard; once per port every 30 days. Shadow home: its weekly window open but no free, empty,
 capable ship of yours there with no planned departure and no standing orders → leave one there; at most once every 30
 days, from the end of the first month. `A.said` (date per key, forgotten after a year; default in `fillDefaults`). The
 blacklisted « big job » line comes with that job's own PR.

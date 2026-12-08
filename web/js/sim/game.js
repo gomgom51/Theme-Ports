@@ -291,7 +291,8 @@ function portHour(state, ctx, rng, ship, notes) {
     if (what === 'démarchage') { resolveProspect(state, ctx, rng, ship, notes); return; } // ses commerciaux ont fini : le résultat suffit
     if (what === 'déchargement' && ship.pendingDelivery) deliverContract(state, ship, rng, notes);
     // Cales vides dans un port louche sous embargo : les gangs peuvent proposer une affaire.
-    if (what === 'déchargement' && darkPort(ship.port) && !maybeDarkOffer(state, ctx, rng, ship, ship.port, notes, note)) advisorDarkMiss(state, ship, notes); // Viktor dit pourquoi rien n'est venu
+    if (what === 'déchargement' && darkPort(ship.port)) maybeDarkOffer(state, ctx, rng, ship, ship.port, notes, note);
+    if (what === 'déchargement') advisorDarkMiss(state, ship, notes); // Viktor dit pourquoi rien n'est venu
     if ((what === 'réparation' || what === 'détention' || what === 'refonte') && ship.repairTo != null) { ship.condition = Math.max(ship.condition, ship.repairTo); ship.repairTo = null; }
     // Navire retenu par les inspecteurs : la remise en état commence après le déchargement.
     if (ship.detention) { act.startBusy(state, ship, 'détention', ship.detention.hours); ship.detentionStart = state.t; ship.detention = null; return; }
@@ -545,6 +546,7 @@ function arrive(state, ctx, ship, notes, rng) {
     checkSanctions(state, rng, ship, to, onNote);
     contrabandOnArrival(state, rng, ship, to, onNote);
     darkOnArrival(state, ctx, rng, ship, to, notes, note); // gangs, cargaison noire
+    advisorDarkMiss(state, ship, notes); // cale vide à l'arrivée, sans proposition : Viktor dit pourquoi
   }
   // Navire retenu par un gang ou confisqué : le déchargement attendra sa libération.
   if (ship.seized) { if (ship.cargo?.contractId) ship.pendingDelivery = ship.cargo.contractId; return; }

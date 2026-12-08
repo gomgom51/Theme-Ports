@@ -309,13 +309,13 @@ function routeOf(state, c, id) {
       },
       () => (home ? H.parcels >= DARK.trust : trustedPorts(c).length > 0)),
     stage('dark', 'La première affaire noire', 'Livrer une affaire noire',
-      () => `Le meilleur outil : un vieux petit cargo. La douane le contrôle moins, sa cale convient à ces affaires, et il ne coûte pas cher si on vous le saisit ou si l'embargo le marque. Déchargez une cargaison dans un port dont le gang vous fait confiance : une fois la cale vide, il propose parfois « une vraie affaire » (${pctOf(DARK.offerChance)} des fois, au plus tous les ${DARK.cooldown} jours). Dans votre port de l'ombre, tout navire libre et vide à quai en reçoit une chaque semaine. L'offre montre la discrétion du navire : c'est votre risque à la douane. Refuser fâche le gang, sauf chez vous.`,
+      () => `Le meilleur outil : un vieux petit cargo. La douane le contrôle moins, sa cale convient à ces affaires, et il ne coûte pas cher si on vous le saisit ou si l'embargo le marque. Faites escale dans un port dont le gang vous fait confiance, cale vide à l'arrivée ou une fois la cargaison déchargée : il propose parfois « une vraie affaire » (${pctOf(DARK.offerChance)} des fois, au plus tous les ${DARK.cooldown} jours). Dans votre port de l'ombre, tout navire libre et vide à quai en reçoit une chaque semaine. L'offre montre la discrétion du navire : c'est votre risque à la douane. Refuser fâche le gang, sauf chez vous.`,
       () => {
         const p = trustedPorts(c)[0];
         if (!p) return routeOf(state, c, 'viktor')[1].how();
         return shadowHome(c, p)
           ? `Le gang vous connaît. Maintenant, un vieux petit cargo : la douane le regarde moins, sa cale suffit, et le perdre ne vous ruinera pas. Laissez-le vide à quai à ${portName(p)} : chez vous, le gang passe chaque semaine avec une vraie affaire. Toute la cale, des millions, et un dossier secret à votre nom. Regardez la discrétion du navire avant de dire oui : c'est votre risque à la douane. Refuser ici ne coûte rien. Ailleurs, si.`
-          : `${portName(p)} vous connaît. Je me demande pourquoi. Prenez un vieux petit cargo : la douane le regarde moins, sa cale suffit, et le perdre ne vous ruinera pas. Faites-lui décharger une cargaison à ${portName(p)} : cale vide, le gang vient parfois avec une vraie affaire. Toute la cale, des millions, et un dossier secret à votre nom. Regardez la discrétion avant de dire oui. Et refuser, là-bas, ça se paie.`;
+          : `${portName(p)} vous connaît. Je me demande pourquoi. Prenez un vieux petit cargo : la douane le regarde moins, sa cale suffit, et le perdre ne vous ruinera pas. Envoyez-le à ${portName(p)}, vide ou pour y décharger : cale vide, le gang vient parfois avec une vraie affaire. Toute la cale, des millions, et un dossier secret à votre nom. Regardez la discrétion avant de dire oui. Et refuser, là-bas, ça se paie.`;
       },
       () => (H.darkDone > 0 ? 'Affaire noire : faite' : 'Affaire noire : pas encore'),
       () => H.darkDone > 0),
@@ -501,10 +501,10 @@ function viktorDark(state, notes, c) {
     const trip = `voyage:${s.id}:${s.voyage.departT}`;
     if (said[trip] != null || !fresh(`port:${p}`, every)) continue;
     const last = c.darkOfferAt?.[p], next = last != null ? last + DARK.cooldown * D : 0;
-    tell([trip, `port:${p}`], !s.cargo
-      ? `Le ${s.name} arrive vide à ${portName(p)}. Rien à décharger, pas d'affaire : le gang ne vient qu'à une cale qu'on vient de vider. Apportez une cargaison.`
-      : next > s.voyage.eta
-        ? `Le gang de ${portName(p)} est déjà venu le ${formatDate(last)}. Rien là-bas avant le ${formatDate(next)} : déchargez ailleurs, ou plus tard.`
+    tell([trip, `port:${p}`], next > s.voyage.eta
+      ? `Le gang de ${portName(p)} est déjà venu le ${formatDate(last)}. Rien là-bas avant le ${formatDate(next)} : faites escale ailleurs, ou plus tard.`
+      : !s.cargo
+        ? `Le ${s.name} arrive vide à ${portName(p)} le ${formatDate(s.voyage.eta)}. Dès son arrivée, le gang vient avec une vraie affaire ${odds} fois sur 10.`
         : `Le ${s.name} arrive à ${portName(p)} le ${formatDate(s.voyage.eta)}. Une fois sa cale vide, le gang vient avec une vraie affaire ${odds} fois sur 10.`);
   }
   // Le port de l'ombre : une affaire attend, mais aucun navire ne peut la prendre.
@@ -512,18 +512,19 @@ function viktorDark(state, notes, c) {
   const ready = shipsOf(state, c.id).some((s) => s.port === home && isIdle(s) && !onOrders(s) && !s.cargo && !s.dark && !s.contraband && !s.seized && darkCapable(s));
   if (!ready) tell(['ombre'], `Vos gens de ${portName(home)} ont une affaire. Laissez un cargo libre et vide à quai, sans départ prévu ni ordres permanents : ils passent chaque semaine.`);
 }
-// Fin d'un déchargement dans un port noir sans proposition (sim/game.js) : Viktor dit pourquoi, si la raison n'a pas déjà
-// été dite en route (navire inapte, port encore dans ses 25 jours).
+// Arrivée ou fin d'un déchargement dans un port noir (sim/game.js, juste après le tirage de maybeDarkOffer) : sans
+// proposition, Viktor dit pourquoi, si la raison n'a pas déjà été dite en route (navire inapte, port encore dans ses 25
+// jours). Une proposition qui vient de partir date darkOfferAt de cette heure : la fenêtre est alors fermée, rien à dire.
 export function advisorDarkMiss(state, ship, notes) {
   const c = companyOf(state, ship), A = c?.advisor, p = ship.port;
-  if (!c?.human || c.bankrupt || !A?.picked || A.id !== 'viktor' || shadowHome(c, p) || trustAt(c, p) < DARK.trust) return;
+  if (!c?.human || c.bankrupt || !A?.picked || A.id !== 'viktor' || !p || !darkPort(p) || shadowHome(c, p) || trustAt(c, p) < DARK.trust) return;
   if (ship.dark || ship.cargo || ship.seized || !darkCapable(ship) || state.t - (c.darkOfferAt?.[p] ?? -1e9) < DARK.cooldown * D) return;
   const said = (A.said ??= {}), k = `rate:${p}`;
   if (state.t - (said[k] ?? -1e9) < ADVISE.darkEvery * D) return;
   said[k] = state.t;
   speak(state, notes, c, ship.contraband
     ? `Pas d'affaire à ${portName(p)} : le ${ship.name} cache déjà un colis, et le gang ne charge pas un navire déjà pris. Livrez d'abord le colis.`
-    : `Pas d'affaire cette fois à ${portName(p)}. C'est ${Math.round(DARK.offerChance * 10)} fois sur 10, pas 10 sur 10. Prochain déchargement, prochaine chance.`, darkTitle);
+    : `Pas d'affaire cette fois à ${portName(p)}. C'est ${Math.round(DARK.offerChance * 10)} fois sur 10, pas 10 sur 10. Prochaine escale cale vide, prochaine chance.`, darkTitle);
 }
 
 // ---------- Chaque jour ----------
