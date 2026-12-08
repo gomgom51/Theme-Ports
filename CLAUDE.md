@@ -68,8 +68,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   `web/js/sim/incidents.js`; fragile coasts (`FRAGILE`: clean-up factor, virtue loss, hull-ban days; `fragile` on 12 ports) in
   `web/js/sim/pollution.js`, outside tanker's spill `OUTSIDE_SPILL` (about one every four years) in `web/js/sim/events.js`; flag `tax` / `crew` in `web/js/data/ports.js`;
   shippers (`RESERVE_*`, `DENOUNCE_HIT`, `AI_DENOUNCE`, `GRUDGE_DAYS`, `GRATITUDE`, emergency contract abandon `ABANDON`: penalty share of pay, trust, shipper's refusal days,
-  `clientDemand`) in `web/js/sim/clients.js`; shady deals (`PIRATE_*`, `HELD_CHANCE`,
-  `EXPOSE`, `SCANDAL`, prices, `AI_PLOT_CHANCE`, `AI_POACH_CHANCE`) in `web/js/sim/plots.js`;
+  `clientDemand`) in `web/js/sim/clients.js`; shipper poaching (`EXPOSE`, `SCANDAL`, price, `AI_POACH_CHANCE`) in `web/js/sim/plots.js`;
   per-goods trade spread `goodSpread`, `GOLDEN_CHANCE` and express golden deals `GOLDEN_EXPRESS` in `economy.js`; crew skill
   effects, `XP_STEPS`, `FAST_REPAIR_HOURS` (Entretien rank 3), `TALK` (Beaux parleurs), `STOWAGE` (Logisticiens) and `FIGHTERS` (Combattants) in `web/js/sim/crew.js`, crew fuel and repair advice
   (`ADVICE`: reach, trend, "better elsewhere" margin, yards listed) in `web/js/sim/advice.js` with `FUEL_STEPS` in `economy.js`, crew levels (`CREW_LEVELS`: wage, safety, `fight`, the free fourth
@@ -94,8 +93,9 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   `web/js/sim/prospect.js`; advisors (`ADVISE`: Max's months before the end, Grace's trust and virtue, hold months, monthly-tip thresholds: empty share, loss months, worn condition, idle cash, record gap, Viktor's parcel reach `parcelDays`, first tip `tipFrom`, stage reminder `remindMonths`; « La route » stage goals `loaded`, `loadedMin`, `earners`, `bulkShare`, `bulkMin`, `growLevel`, `records`; stages in `routeOf`) in `web/js/sim/advisors.js`; victories (`VICTORY`: alert steps, reputation level and deed count, legend record count,
   shadow years and fleet, sole master's lead `domLead` and hold `domHoldDays`) in `web/js/sim/victory.js`, deed and record thresholds (`HONOURS`) in `web/js/sim/honours.js` (with the solid part of records: `solidFill`, `solidDays`, `stealShare`), legend hold `legendHoldDays` in `victory.js`,
   ordinary reputation cap `REP_BASE_CAP`, clean-conduct virtue gain `STANDING`, virtue sources `VIRTUE_SOURCES` and trust vs rivals `TRUST` (base, weight of the reliability gap, step, slip size and cap, memory, small-record prior, target overshoot above the cap, `deed`: target bonus per deed) in `core.js`, takeovers (`TAKEOVER`: size 2.5× the target's net worth, premium 15 % + 0.2 point per point of trust,
-  level 5, one a year, warning at 80 % of the size, 30-day offer, six-month reprieve odds, AI chance and margin) in `web/js/sim/takeover.js`, rivalry moves (`ATTACKS`:
-  cost, certain reputation loss, scandal odds, effects, parry prices; `AI_ATTACK_CHANCE`) in `web/js/sim/plots.js`,
+  level 5, one a year, warning at 80 % of the size, 30-day offer, six-month reprieve odds, AI chance and margin) in `web/js/sim/takeover.js`, campaigns against a rival (`CAMPAIGN`:
+  60 days, steps with price share of the target's net worth, virtue, leak, hits, scandal; impact ×1.4–2.6 of the price, joint ×2.5,
+  image points, scandal fine, partner cash, AI joint threshold, invitation days, Mafia ties `mafia`: ships-front loss per infamy point; `FRONTS`; `AI_ATTACK_CHANCE`) in `web/js/sim/plots.js`,
   blacklist (`BLACKLIST`: infamy line, warning, shadow bank) in `web/js/sim/shadow.js`, rewritten papers that
   remove a ship's embargo stamp (`PAPERS`: price share and floor, days, IMO trace odds, fine factor, hold, virtue) and
   the gap in the track left by a transponder switched at sea (`GAP`: odds, fine, days held) in `web/js/sim/shady.js` and the shadow AI's use of the papers (`AI_PAPERS`) in `web/js/sim/ai.js`, AI leanings (`AI_LEANINGS`,
@@ -166,7 +166,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   out (`WIDE` in `officepx.js`), deeds lie as small medals in a sloped vitrine at the room's scale, each case has a small
   plaque (Hauts faits, Trophées, Méfaits) and hovering any honour shows it large on a paper card; a narrow panel keeps the
   320-pixel room. Office levels are sticky (company maturity) and gate
-  takeovers (they open at level 5), the reputation victory, and bank pressure.
+  takeovers (they open at level 5) and the reputation victory.
 - Takeovers, the size rule (owner's pick 2026-12-01, kept as built 2026-12-04 after two measured builds; the share
   slices before it were judged "too complicated and too central, you have to care about who buys who"; mechanics
   doc 14): one move, once the buyer's net worth is 2.5 times
@@ -233,8 +233,14 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   is free there), never offer anything to its biggest competitor by net worth (no contract, no prospecting, shown on
   its screens), and sell goods 5 % cheaper to the home company.
   Map: a ring in each company's colour around its home port, and a house pin over yours.
-- Rivalry moves always cost reputation (word gets around), may leak (scandal), and the victim always hears a rumour with
-  the parry price; AIs parry when cheap and aim at the rival closest to a victory (conquerors at their cheapest prey).
+- Campaigns against a rival (owner's pick 2026-12-07, mechanics doc 14: one campaign per rival, fronts ships / customers /
+  image, steps 0.5 / 1 / 2 % of the target's net worth, the target loses about twice what was paid over 60 days, joint
+  campaign at 2.5 × an open war, « everyone can team up »): every hit is a booked amount on a real ship (never dodged, the
+  forecast is exact), always costs virtue, may leak (scandal), the victim hears a rumour with the expected loss and the parry
+  price (what the attackers paid), and both sides get every hit and the end report. AIs parry when cheap and aim at the rival
+  closest to a victory (conquerors at their cheapest prey); at 75 % they offer a joint campaign (a human gets an invitation).
+  Mafia ties (owner's pick 2026-12-07): on the ships front, +1 % loss per infamy point (secret file included), up to +80 %
+  at the blacklist line; price, parry and leak unchanged.
 - Blacklist (infamy 80): enforcing ports closed, shadow bank only (half the credit, +15 points), but shady ports'
   shippers ignore reputation (the shadow network) — without it a blacklisted company starves. Warned at 60, and before
   any dark job that would cross the line (including the +10 if customs find the cargo).

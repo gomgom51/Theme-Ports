@@ -149,21 +149,33 @@ home are never traced (`papers.home`), half price in the big version (`mafiaPape
 
 `scheduleAftermath`: 5–18 days after delivery a generic news item ("combats", "overdoses", "drame de
 migrants", fake notes, counterfeit medicines…) in that city; humans get it as a toast too. After a dark job the
-toast says it was their cargo; after an ordinary parcel it is the news alone, with no link to the delivery (owner's
-call: the player makes the connection). Never names real groups (store policy: people smuggling, not trafficking). None at an isolated
+toast never says it was their cargo (owner's call 2026-12-07: "the player knows"), and after an ordinary parcel there is
+no link to the delivery either (owner's call: the player makes the connection).
+**Films** (owner's ask 2026-12-07: "it's not just a package"; drawn to avoid the customs and pirate sets): a delivered
+dark job plays `darkpaid` with `variant = darkKind` (on the `paid` note) instead of the parcel swap `paid`, then the
+envelope as before; titles `DARK_TITLES` in `main.js`. Weapons: a tropical night jetty, the ship's derrick lowers long
+crates, militiamen load two tarped pickups; close-up of the tarp lifted on the stencilled crates and a sack of bundles.
+Drugs: a terminal at dawn, dockers move sports bags from a container into an estate car and hide from a passing
+straddle carrier; close-up of the taped bricks in the boot. Clandestine passengers (sober): before dawn they walk down
+the gangway and through a cut in the fence to a minibus; close-up, the last one turns back. A dark job's aftermath news
+plays `darknews` (`variant = key`): a burning town and families leaving (weapons), ambulances at a hospital (drugs), a
+quay with an open container, rescuers and an ambulance, no bodies (passengers, owner's pick "sober film"). ☰ → Scènes
+"Suites de vos affaires noires : scène / notification" (`KEYS.darkNews`, `darkNewsOn`); ordinary parcels keep the toast. Never names real groups (store policy: people smuggling, not trafficking). None at an isolated
 terminal with no town (`NO_TOWN`: Sabetta, Prudhoe Bay, Nome, Churchill, Ras Laffan, Ras Tanura).
 
 Each shady port has its own invented gang (`GANGS` in `data/sanctions.js`, read with `gangName(port)`), the same
 for the whole game: it makes the dark-job offer, holds the grudge shown in the departure risks, seizes ships and
 crews, sells dubious lots ([06](06-trade-tenders-finance.md)), and is named in the seizure window and the news.
 Marseille joined the shady ports with the owner's gang name « Hauts l'un pique » (kept as is in English): parcels,
-dirty tricks, a `louche` cargo-loan profile and dubious lots there; no dark jobs (not embargoed). "La Mafia" (`plots.js`) stays the hire service for dirty
-tricks, a different thing.
+a `louche` cargo-loan profile and dubious lots there; no dark jobs (not embargoed). "La Mafia" also names the ships front of
+a campaign against a rival (`plots.js`), a different thing.
 
 ## Infamy and the blacklist (`shadow.js`)
 
 - Infamy only grows (dark jobs, caught cargo, takeover inheritance). Both reputation caps =
   `min(100 − min(80, infamy), 95 + deeds)`, public infamy only.
+- Infamy also counts as Mafia ties: a campaign on a rival's ships hits 1 % harder per infamy point, secret file included,
+  up to +80 % ([14](14-rivalry-takeovers.md), `CAMPAIGN.mafia`).
 - **Secret file** (owner's call 2026-11-29: infamy strikes when you are found out). While nobody knows (public
   infamy 0), dark jobs fill `company.secretInfamy` (`addInfamy`). It goes public all at once (`revealFile`, news)
   at the first dark cargo customs find, or by itself when public + secret reaches the blacklist line (a shadow fleet
@@ -183,6 +195,5 @@ tricks, a different thing.
 
 ## Shady-deal hub
 
-Plots (pirates, corrupt officials, sabotage) are sold by « La Mafia » (EN "the underworld") and can only be
-ordered with a ship in a shady port — see
-[14](14-rivalry-takeovers.md).
+Hired pirates, bought officials and sabotage are no longer sold port by port: they are the flavour of the ships front
+of a campaign launched from the rival card, with no docked ship needed — see [14](14-rivalry-takeovers.md).

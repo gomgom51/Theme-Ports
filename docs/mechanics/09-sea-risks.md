@@ -123,7 +123,8 @@ risk follows the drawn shape (rule 1). `lon`/`lat` only place the pirate flag. Z
 strength 2–7), guinee (1.4 %, 3–8), malacca (0.33 %, 1–4), sulu (0.64 %, 2–5), venezuela (0.52 %, 1–4). The rates
 were raised when the old circles became polygons so the average exposure over every port-to-port route stays the same
 (the polygons are tighter: fewer miles inside); ports inside a zone did not change (Djibouti, Lagos, Tema, Singapore,
-Port Klang, Puerto La Cruz). A rival's paid pirates multiply the rate ×4 and strength +1.5.
+Port Klang, Puerto La Cruz). A rival's « paid pirates » are now one flavour of a campaign hit (a booked loss,
+no attack roll, [14](14-rivalry-takeovers.md)); they no longer change the rate or the strength.
 
 Three phases, each `p = clamp(0.2 + 0.18 × (def − att), 0.05, 0.95)`; the first success repels:
 - approach: def `max(0, (speed − 13)/2.5) + navigation 0.7`, att `s/3`

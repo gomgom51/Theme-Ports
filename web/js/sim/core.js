@@ -127,8 +127,7 @@ export function cargoLoans(state, companyId) {
 }
 
 export function creditLimit(state, company) {
-  // Pression d'un concurrent sur sa banque (sim/plots.js) : plafond réduit pour un temps.
-  const cut = (company.creditCut && company.creditCut.until > state.t ? company.creditCut.k : 1) * (company.blacklisted ? 0.5 : 1); // liste noire : la banque de l'ombre prête moins
+  const cut = company.blacklisted ? 0.5 : 1; // liste noire : la banque de l'ombre prête moins
   return Math.max(0, (0.6 * fleetValue(state, company.id) + standing(company).confidence * 25000) * cut); // les banques regardent la confiance
 }
 // Découvert et banque (game.checkBank, choix du propriétaire 2026-12-04) : le jeu s'arrête quand la trésorerie passe

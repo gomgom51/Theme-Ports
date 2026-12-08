@@ -1,71 +1,73 @@
-// Interface des coups bas : la Mafia (intermédiaires des ports louches), l'informateur, la retenue abusive,
-// les rumeurs de menace dans les notifications importantes, le débauchage d'un chargeur.
+// Interface des campagnes entre concurrents (côté cible et invitations ; le lancement est sur la carte du
+// concurrent, ui/rivals.js), de l'informateur et du débauchage d'un chargeur.
 import { CLIENTS } from '../data/clients.js';
-import { PIRACY_ZONES } from '../sim/piracy.js';
-import { portName, shipsOf, rivalsOf } from '../sim/core.js';
+import { shipsOf, portName } from '../sim/core.js';
 import { relationOf } from '../sim/clients.js';
 import * as P from '../sim/plots.js';
 import { h, money, date, dialog, confirmBox, toast, pctOf } from './dom.js';
 
 const nameOf = (state, id) => state.companies[id]?.name || '?';
-
-// ---------- Rumeurs et menaces (notifications importantes) ----------
-export function threatText(state, p, cid) {
-  const who = p.known.includes(cid) ? ` Commanditaire : ${nameOf(state, p.by)}.` : ' Un informateur peut dire qui est derrière.';
-  if (P.ATTACKS[p.kind]) return P.attackRumour(state, p) + who;
-  if (p.kind === 'pirates') return `Rumeurs : des pirates seraient payés pour viser vos navires dans la zone ${P.zoneById(p.zone).name} jusqu'au ${date(p.until, true)} (attaques environ ${P.PIRATE_BOOST} fois plus probables, assaillants mieux armés). Évitez la zone ou renforcez la défense.${who}`;
-  return `Rumeurs : les autorités de ${portName(p.port)} seraient achetées contre vous jusqu'au ${date(p.until, true)} : vos navires risquent d'y être retenus sans motif (environ ${pctOf(P.HELD_CHANCE)} des escales). Évitez ce port.${who}`;
+// Qui mène une campagne : un nom, ou deux (campagne commune), en phrases entières pour la traduction.
+function behind(state, p) {
+  const [a, b] = P.payersOf(p).map((id) => nameOf(state, id));
+  return b ? `Derrière : ${a} et ${b}.` : `Derrière : ${a}.`;
 }
-// Ajoute aux notifications importantes : menaces contre vous, navires retenus ou dénoncés, vos affaires en cours.
+
+// ---------- Notifications importantes ----------
+// Campagnes contre vous (parer), colis dénoncés, vos campagnes en cours, invitations à une campagne commune.
 export function plotAlerts(state, cid, add) {
-  const ICON = { pirates: '☠', corruption: '🏛', sabotage: '🧨', payments: '⏳', bank: '🏦', pricewar: '📉', smear: '📰', crew: '🧭' };
-  for (const p of P.plotsAgainst(state, cid)) add('watch', ICON[p.kind] || '⚠', threatText(state, p, cid), P.ATTACKS[p.kind] && p.counter && !p.countered ? { counter: p.id } : { plot: p.id }, ['Rumeur', P.ATTACKS[p.kind] ? `${P.ATTACKS[p.kind].name} contre vous` : p.kind === 'pirates' ? `pirates payés · ${P.zoneById(p.zone).name} · jusqu'au ${date(p.until, true)}` : `autorités de ${portName(p.port)} achetées · ${pctOf(P.HELD_CHANCE)} de retenue`]);
+  for (const p of P.plotsAgainst(state, cid)) {
+    const who = p.known.includes(cid) ? behind(state, p) : 'Un informateur peut dire qui est derrière.';
+    const short = [`campagne contre ${P.FRONT_YOURS[p.front]}`, p.dealt ? `${P.dealtText(p)} perdus` : null, `jusqu'au ${date(p.until, true)}`].filter(Boolean).join(' · ');
+    add('watch', P.FRONTS[p.front].icon, `${P.campaignRumour(state, p)} ${who}`, p.countered ? { plot: p.id } : { counter: p.id }, ['Rumeur', short]);
+  }
   for (const s of shipsOf(state, cid)) {
-    if (s.heldBogus || s.busyWhat === 'retenue') add('urgent', '🏛', `Le ${s.name} est retenu sans motif sérieux à ${portName(s.port)} : un avocat peut le faire libérer sous 24 heures.`, { held: s.id }, [s.name, `retenu sans motif à ${portName(s.port)}`]);
     if (s.contraband && P.tipped(state, s)) add('urgent', '📦', `Quelqu'un aurait parlé à la douane du colis du ${s.name} : fouille presque certaine (environ ${pctOf(P.TIP_DETECT)}) à sa prochaine escale. Jeter le colis par-dessus bord ?`, { jettison: s.id }, [s.name, `colis dénoncé · fouille ${pctOf(P.TIP_DETECT)}`]);
   }
+  const rivals = { panel: 'victory', id: 'domination', tab: 'concurrents' };
   for (const p of P.plotsBy(state, cid)) {
-    if (P.ATTACKS[p.kind]) { add('info', '🕴', `${P.ATTACKS[p.kind].name} contre ${nameOf(state, p.target)} jusqu'au ${date(p.until, true)}.`, null, [P.ATTACKS[p.kind].name, `contre ${nameOf(state, p.target)} · jusqu'au ${date(p.until, true)}`]); continue; }
-    add('info', '🕴', p.kind === 'pirates'
-      ? `Vos pirates guettent les navires de ${nameOf(state, p.target)} dans la zone ${P.zoneById(p.zone).name} jusqu'au ${date(p.until, true)}.`
-      : `Les autorités de ${portName(p.port)} retiennent les navires de ${nameOf(state, p.target)} jusqu'au ${date(p.until, true)}.`, null,
-      [p.kind === 'pirates' ? 'Vos pirates' : `Autorités de ${portName(p.port)}`, `${p.kind === 'pirates' ? 'guettent' : 'retiennent'} ${nameOf(state, p.target)} · jusqu'au ${date(p.until, true)}`]);
+    const tg = nameOf(state, p.target);
+    add('info', P.FRONTS[p.front].icon, `Votre campagne contre ${tg} (${P.FRONTS[p.front].name.toLowerCase()}) court jusqu'au ${date(p.until, true)} : ${P.dealtText(p)} pour elle jusqu'ici.`, rivals,
+      [`Campagne contre ${tg}`, `${P.dealtText(p)} · jusqu'au ${date(p.until, true)}`]);
+  }
+  for (const inv of P.openInvites(state, cid)) {
+    add('urgent', '📞', `${nameOf(state, inv.from)} vous propose une campagne commune contre ${nameOf(state, inv.target)}. Réponse avant le ${date(inv.until, true)}.`, { invite: inv.id },
+      [nameOf(state, inv.from), `campagne commune contre ${nameOf(state, inv.target)} · avant le ${date(inv.until, true)}`]);
   }
 }
-// Étiquette d'un contrat ou d'une destination quand le port est hostile.
-export function hostileTag(state, cid, port) {
-  const p = P.hostilePort(state, cid, port);
-  if (!p) return null;
-  return h('span.tag.bad', { title: `Les autorités de ${portName(port)} seraient achetées contre vous jusqu'au ${date(p.until, true)} : environ ${pctOf(P.HELD_CHANCE)} de risque d'y être retenu sans motif (6 à 14 jours, ou un avocat).` }, '⚠ autorités hostiles');
-}
-export function hostileLine(state, ship, to) {
-  const p = to && P.hostilePort(state, ship.owner, to);
-  if (!p) return null;
-  return h('div.risk-line.neg', `🏛 Les autorités de ${portName(to)} seraient achetées contre vous jusqu'au ${date(p.until, true)} : environ ${pctOf(P.HELD_CHANCE)} de risque que le ${ship.name} y soit retenu sans motif, 6 à 14 jours (un avocat peut le faire libérer sous 24 heures, contre paiement).`);
+
+// ---------- Invitation à une campagne commune (une compagnie de l'ordinateur vous la propose) ----------
+export async function inviteDialog(app, inviteId) {
+  const { state } = app;
+  const inv = P.openInvites(state, app.ui.activeCompany).find((i) => i.id === inviteId);
+  if (!inv) return;
+  const from = state.companies[inv.from], tg = state.companies[inv.target];
+  const f = P.campaignForecast(state, inv.target, 4, inv.front, [inv.from, inv.to]);
+  const solo = P.campaignForecast(state, inv.target, 3, inv.front, [inv.from]);
+  const S = P.CAMPAIGN.steps[4];
+  const front = P.FRONTS[inv.front].name.toLowerCase();
+  const image = inv.front === 'image';
+  const end = date(inv.until, true);
+  const why = P.inviteCheck(state, inv);
+  const v = await dialog({
+    title: 'Campagne commune ?',
+    dark: inv.front === 'ships',
+    body: h('div', [
+      h('p', `${from.name} vous propose de frapper ${tg.name} ensemble, pendant deux mois : ${front}.`),
+      h('p', image ? `Attendu pour elle : confiance et vertu −${f.points}.` : `Attendu pour elle : ≈ ${money(f.mid)} (${money(f.lo)} à ${money(f.hi)}), deux fois et demie une guerre ouverte.`),
+      f.mafia > 0 ? h('p.small', `Dont liens avec la Mafia, à deux : +${pctOf(f.mafia)}.`) : null,
+      h('p', `Votre part : ${money(f.price)}. Vous : vertu −${S.virtue} · ${pctOf(S.expose)} de fuite (les deux noms sortent : vertu −${S.scandal}, amende) · elle peut parer pour ${money(f.paid)}.`),
+      h('p.small.muted', image ? `Si vous refusez, ${from.name} part seule, en guerre ouverte (confiance et vertu −${solo.points} pour ${tg.name}). Réponse avant le ${end}.`
+        : `Si vous refusez, ${from.name} part seule, en guerre ouverte (≈ ${money(solo.mid)} pour ${tg.name}). Réponse avant le ${end}.`),
+      why ? h('p.warn-text', why) : null,
+    ]),
+    buttons: [{ label: 'Plus tard', value: null, kind: 'ghost' }, { label: 'Refuser', value: 'no', kind: 'ghost' }, { label: `Rejoindre · ${money(f.price)}`, value: 'join', kind: 'primary', attrs: why ? { disabled: true } : {} }],
+  });
+  if (!v) return;
+  const r = app.act(() => app.withRng((rng) => P.answerInvite(state, rng, inviteId, v === 'join')), { sound: v === 'join' ? 'pay' : null });
+  if (r?.ok) toast(v === 'join' ? `C'est lancé : ${from.name} et vous contre ${tg.name}, deux mois.` : `Vous restez en dehors. ${from.name} ira seule.`, { timeout: 5000 });
 }
 
-// ---------- Retenue abusive : attendre ou payer l'avocat ----------
-export async function heldDialog(app, shipId) {
-  const { state } = app;
-  const ship = state.ships.find((s) => s.id === shipId);
-  if (!ship || !(ship.heldBogus || ship.busyWhat === 'retenue')) return;
-  const days = ship.heldBogus ? ship.heldBogus.days : Math.max(1, Math.ceil((ship.busyUntil - state.t) / 24));
-  const price = ship.heldBogus ? ship.heldBogus.lawyer : ship.lawyer || P.lawyerPrice(days);
-  const plot = P.hostilePort(state, ship.owner, ship.port);
-  const who = plot && plot.known.includes(ship.owner) ? h('p', `Vous savez qui est derrière : ${nameOf(state, plot.by)}.`) : null;
-  const choice = await dialog({
-    title: 'Retenu sans motif sérieux',
-    body: h('div', [
-      h('p', `À ${portName(ship.port)}, les autorités retiennent le ${ship.name} sur un prétexte : ${days} jours d'immobilisation${ship.heldBogus ? ' (après le déchargement)' : ''}.`),
-      h('p', `Un avocat peut obtenir sa libération sous 24 heures pour ${money(price)}.`),
-      who,
-    ]),
-    buttons: [{ label: `Attendre · ${days} j`, value: 'wait', kind: 'ghost' }, { label: `Payer l'avocat · ${money(price)}`, value: 'lawyer', kind: 'primary' }],
-  });
-  if (choice !== 'lawyer') return;
-  const r = app.act(() => P.hireLawyer(state, shipId), { sound: 'pay' });
-  if (r?.ok) toast(`L'avocat s'en occupe : le ${ship.name} repartira sous 24 heures.`, { timeout: 4000 });
-}
 export async function jettisonDialog(app, shipId) {
   const ship = app.state.ships.find((s) => s.id === shipId);
   if (!ship?.contraband) return;
@@ -74,57 +76,14 @@ export async function jettisonDialog(app, shipId) {
   }
 }
 
-// ---------- Lien depuis la fiche d'un navire à quai : les services du port ----------
-// Port louche : « La Mafia » (pirates, fonctionnaires) et l'informateur ; ailleurs, l'informateur
-// seul. Le lien ouvre la fiche du port à la bonne section.
+// ---------- Lien depuis la fiche d'un navire à quai : l'informateur du port ----------
 export function portServicesLink(app, ship) {
-  const { state } = app;
   if (ship.owner !== app.ui.activeCompany || ship.status !== 'port' || ship.seized) return null;
   const port = ship.port;
-  if (P.canPlotFrom(port) && rivalsOf(state, ship.owner).length) {
-    // Une ligne ; ce qu'on y trouve, au survol.
-    return h('button.services-link.zone', { type: 'button', title: 'Pirates et fonctionnaires à acheter contre vos concurrents, informateur.', onclick: () => app.open('port', port, null, { focus: 'informant underworld' }) }, [
-      h('span.services-icon', '🕴'),
-      h('span.grow', h('b', `La Mafia opère à ${portName(port)}`)),
-      h('span.services-go', 'Voir →'),
-    ]);
-  }
-  return h('button.services-link', { type: 'button', title: 'Qui complote contre vous, quels navires rivaux cachent un colis.', onclick: () => app.open('port', port, null, { focus: 'informant' }) }, [
+  return h('button.services-link', { type: 'button', title: 'Qui mène une campagne contre vous, quels navires rivaux cachent un colis.', onclick: () => app.open('port', port, null, { focus: 'informant' }) }, [
     h('span.services-icon', '🐀'),
-    h('span.grow', h('b', `Un informateur à ${portName(port)}`)),
+    h('span.grow', h('b', 'Un informateur dans ce port')),
     h('span.services-go', 'Voir →'),
-  ]);
-}
-
-// ---------- La Mafia : pirates et fonctionnaires (port louche, un de vos navires à quai) ----------
-export function underworldSection(app, port) {
-  const { state } = app;
-  const me = app.ui.activeCompany;
-  if (!P.canPlotFrom(port) || !shipsOf(state, me).some((s) => s.status === 'port' && s.port === port)) return null;
-  const rivals = rivalsOf(state, me);
-  if (!rivals.length) return null;
-  const targetSel = () => h('select.input', { 'aria-label': 'Concurrent visé' }, rivals.map((c) => h('option', { value: c.id, 'data-no-tr': '' }, c.name)));
-  const zoneSel = h('select.input', { 'aria-label': 'Zone de piraterie' }, PIRACY_ZONES.map((z) => h('option', { value: z.id }, `${z.name} — ${money(P.piratePrice(z))}`)));
-  const portSel = h('select.input', { 'aria-label': 'Port à acheter' }, P.corruptiblePorts().map((p) => h('option', { value: p }, `${portName(p)} — ${money(P.corruptPrice(p))}`)));
-  const t1 = targetSel(), t2 = targetSel();
-  const order = async (kind) => {
-    const target = Number((kind === 'pirates' ? t1 : t2).value);
-    const tg = state.companies[target];
-    const S = P.SCANDAL[kind];
-    const body = kind === 'pirates'
-      ? `Pendant deux mois, les navires de ${tg.name} dans la zone ${P.zoneById(zoneSel.value).name} seront attaqués environ ${P.PIRATE_BOOST} fois plus souvent, par des pirates mieux armés. ${tg.name} en entendra parler (une rumeur, sans votre nom). Risque que l'affaire s'ébruite : ${pctOf(P.EXPOSE.pirates)} — vertu −${S.rep}, amende de ${money(S.fine)}, et ${tg.name} saura.`
-      : `Pendant trois mois, les navires de ${tg.name} qui feront escale à ${portName(portSel.value)} y seront retenus sans motif (environ ${pctOf(P.HELD_CHANCE)} des escales, 6 à 14 jours, sauf s'ils paient un avocat). ${tg.name} en entendra parler (une rumeur, sans votre nom). Risque que l'affaire s'ébruite : ${pctOf(P.EXPOSE.corruption)} — vertu −${S.rep}, amende de ${money(S.fine)}, et ${tg.name} saura.`;
-    const price = kind === 'pirates' ? P.piratePrice(P.zoneById(zoneSel.value)) : P.corruptPrice(portSel.value);
-    if (!(await confirmBox(kind === 'pirates' ? 'Payer des pirates ?' : 'Acheter des fonctionnaires ?', body, `Payer · ${money(price)}`, { dark: true }))) return;
-    const r = app.act(() => app.withRng((rng) => P.orderPlot(state, rng, me, { kind, target, zone: zoneSel.value, port: portSel.value })), { sound: 'pay' });
-    if (r?.ok) toast('Marché conclu. Rien ne vous relie à cette affaire… pour l\'instant.', { timeout: 4000 });
-  };
-  return h('div.underworld', [
-    h('h3', '🕴 La Mafia'),
-    h('p.hint', 'Des intermédiaires peu recommandables proposent leurs services contre vos concurrents. Tout finit par se savoir : chaque affaire peut s\'ébruiter (scandale, vertu, amende).'),
-    h('div.form-row', [h('b', 'Pirates : '), t1, zoneSel, h('button.btn.small.danger', { onclick: () => order('pirates') }, 'Payer les pirates')]),
-    h('div.form-row', [h('b', 'Fonctionnaires : '), t2, portSel, h('button.btn.small.danger', { onclick: () => order('corruption') }, 'Les acheter')]),
-    sabotageRow(app, rivals),
   ]);
 }
 
@@ -136,7 +95,7 @@ export function informantSection(app, port) {
   const price = P.intelPrice(port);
   return h('div.informant', [
     h('h3', '🐀 Informateur'),
-    h('p.hint', { title: `Pour ${money(price)}, un informateur vous dit qui complote contre vous, et quels navires rivaux cachent un colis (vous pourrez les dénoncer à la douane : prime de ${pctOf(P.TIP_REWARD)} de l'amende si la saisie a lieu).` }, `${money(price)} : qui complote contre vous, quels rivaux cachent un colis (prime de ${pctOf(P.TIP_REWARD)} si vous les dénoncez).`),
+    h('p.hint', { title: `Pour ${money(price)}, un informateur vous dit qui mène une campagne contre vous, et quels navires rivaux cachent un colis (vous pourrez les dénoncer à la douane : prime de ${pctOf(P.TIP_REWARD)} de l'amende si la saisie a lieu).` }, `${money(price)} : qui mène une campagne contre vous, quels rivaux cachent un colis (prime de ${pctOf(P.TIP_REWARD)} si vous les dénoncez).`),
     h('button.btn.small', { onclick: async () => {
       const r = app.act(() => P.buyIntel(state, me, port), { sound: 'pay' });
       if (r?.ok) await showIntel(app, r);
@@ -146,12 +105,11 @@ export function informantSection(app, port) {
 export async function showIntel(app, r) {
   const { state } = app;
   const me = app.ui.activeCompany;
-  const plots = r.plots.length ? h('div.list.compact', r.plots.map((p) => h('div.row', [h('span.grow', P.ATTACKS[p.kind] ? `🕴 ${nameOf(state, p.by)} : ${P.ATTACKS[p.kind].name.toLowerCase()}, jusqu'au ${date(p.until, true)}.` : p.kind === 'pirates'
-    ? `☠ ${nameOf(state, p.by)} paie des pirates contre vos navires dans la zone ${P.zoneById(p.zone).name}, jusqu'au ${date(p.until, true)}.`
-    : `🏛 ${nameOf(state, p.by)} a acheté les autorités de ${portName(p.port)} contre vous, jusqu'au ${date(p.until, true)}.`)])))
-    : h('p.muted', 'Personne ne complote contre vous en ce moment.');
+  const plots = r.plots.length ? h('div.list.compact', r.plots.map((p) => h('div.row', [h('span.grow', [P.FRONTS[p.front].icon, ' ', h('span', `Campagne contre ${P.FRONT_YOURS[p.front]} jusqu'au ${date(p.until, true)}. ${behind(state, p)}`)])])))
+    : h('p.muted', 'Personne ne mène de campagne contre vous en ce moment.');
   const rows = r.traffickers.map((t) => {
-    const btn = h('button.btn.small.ghost', { disabled: t.tipped, onclick: () => {
+    const btn = h('button.btn.small.ghost', { disabled: t.tipped, onclick: async () => {
+      if (!(await confirmBox(`Dénoncer le ${t.name} ?`, `La douane de ${portName(t.next)} le fouillera presque à coup sûr (environ ${pctOf(P.TIP_DETECT)}). Si elle trouve le colis, vous touchez ${pctOf(P.TIP_REWARD)} de l'amende. Son armateur entendra une rumeur, sans votre nom, et pourra jeter le colis.`, 'Dénoncer'))) return;
       const res = app.act(() => P.tipOff(state, me, t.shipId));
       if (res?.ok) { btn.disabled = true; btn.textContent = 'Dénoncé'; toast(`La douane est prévenue pour le ${t.name}.`, { timeout: 3000 }); }
     } }, t.tipped ? 'Déjà dénoncé' : 'Dénoncer à la douane');
@@ -190,31 +148,4 @@ export function partnerInfo(app, clientId) {
     } }, `Débaucher · ${money(price)}`));
   }
   return h('span.partners', out);
-}
-
-// Sabotage d'un navire rival (à sa prochaine escale).
-function sabotageRow(app, rivals) {
-  const { state } = app;
-  const me = app.ui.activeCompany;
-  const ships = rivals.flatMap((c) => shipsOf(state, c.id).map((s) => ({ s, c })));
-  if (!ships.length) return null;
-  const sel = h('select.input', { 'aria-label': 'Navire à saboter' }, ships.map(({ s, c }) => h('option', { value: s.id }, `${s.name} (${c.name}) — ${money(P.attackPrice(state, 'sabotage', { target: c.id, ship: s.id }))}`)));
-  const go = async () => {
-    const ship = Number(sel.value), owner = state.ships.find((x) => x.id === ship)?.owner;
-    const A = P.ATTACKS.sabotage, price = P.attackPrice(state, 'sabotage', { target: owner, ship });
-    const ok = await confirmBox('Faire saboter ce navire ?', `À sa prochaine escale, le navire perd ${P.SABOTAGE_DAMAGE[0]} à ${P.SABOTAGE_DAMAGE[1]} points d'état, sauf s'il a des gardes à bord. Vertu −${A.rep} à coup sûr ; risque que l'affaire s'ébruite : ${pctOf(A.expose)} (vertu −${A.scandal.rep}, amende de ${money(A.scandal.fine)}). Son armateur entendra une rumeur et pourra mettre des gardes.`, `Payer · ${money(price)}`, { dark: true });
-    if (!ok) return;
-    const r = app.act(() => app.withRng((rng) => P.orderAttack(state, rng, me, { kind: 'sabotage', target: owner, ship })), { sound: 'pay' });
-    if (r?.ok) toast('Un homme montera à bord à la prochaine escale.', { timeout: 4000 });
-  };
-  return h('div.form-row', [h('b', 'Sabotage : '), sel, h('button.btn.small.danger', { onclick: go }, 'Faire saboter')]);
-}
-// Contrat d'un chargeur qui fait traîner vos paiements, ou dans un port en guerre des prix.
-export function attackTags(state, cid, c) {
-  const out = [];
-  const pw = P.priceWarAt(state, cid, c.from);
-  if (pw) out.push(h('span.tag.bad', { title: `Guerre des prix à ${portName(c.from)} jusqu'au ${date(pw.until, true)} : ce chargeur vous paiera ${Math.round(P.PRICEWAR_CUT * 100)} % de moins (le prix affiché en tient compte).` }, `−${Math.round(P.PRICEWAR_CUT * 100)} % guerre des prix`));
-  const st = P.stalledBy(state, cid, c.client);
-  if (st) out.push(h('span.tag.bad', { title: `Ce chargeur fera traîner votre paiement (${P.PAYMENT_DELAY[0]} à ${P.PAYMENT_DELAY[1]} jours) jusqu'au ${date(st.until, true)}.` }, '⏳ paiement retardé'));
-  return out;
 }
