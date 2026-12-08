@@ -1,13 +1,18 @@
 // Les affaires noires et leur contraire.
 //  Confiance : livrer des colis discrets embarqués dans un port louche sous embargo gagne la
-//              confiance des gangs de ce port ; ensuite, ils proposent de « vraies » affaires.
+//              confiance des gangs de ce port ; ensuite, leur tableau propose de « vraies » affaires, chaque mois
+//              (chaque semaine au port de l'ombre de la compagnie), vues de partout (choix du propriétaire, 2026-12-09 :
+//              plus de tirage à l'arrivée cale vide, plus de saisie au refus : on prend l'affaire, ou on la laisse).
 //  Affaires noires (point de non-retour) : armes pour une milice, drogue en quantité
 //              industrielle, passagers clandestins. Énormément payées, elles occupent toute la
 //              cale (cargos et porte-conteneurs seulement), se cachent mal à la douane et
 //              ajoutent de l'infamie : une tache définitive qui abaisse le plafond de réputation, d'abord
 //              dans un dossier secret tant que personne ne sait (sim/shadow.js, addInfamy / revealFile).
-//  Refus : le gang peut s'emparer du navire ou de l'équipage (rançon, ou abandon), puis garde
-//              rancune à la compagnie : ses navires risquent d'être saisis à chaque escale.
+//  Cargaison sous sanctions : dans les ports qui exportent brut, carburants, gaz, charbon ou minerai, le tableau propose
+//              aussi une pleine cale de ce produit sous de faux papiers, pour un acheteur hors des pays qui appliquent les
+//              sanctions : pétroliers, méthaniers et vraquiers, qui n'ont jamais d'affaire noire.
+//  Retard : une affaire livrée trop tard ne paie rien, et le gang garde rancune à la compagnie : ses navires risquent
+//              d'être saisis à chaque escale chez lui (sauf au port de l'ombre de la compagnie).
 //  Conséquences : quelques jours après une livraison, les nouvelles parlent de ce qui est
 //              arrivé dans la ville (combats, attentat, overdoses, drame de migrants…), y
 //              compris pour les colis ordinaires, dont on ignorait le contenu.
@@ -17,16 +22,19 @@
 import { shadowHome, homeOf } from './home.js';
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { SHIP_TYPES, CREW_LEVELS } from '../data/ships.js';
-import { SHADY_PORTS, gangName } from '../data/sanctions.js';
-import { book, news, changeReputation, changeVirtue, portName, shipLog, shipById, companyOf, costStat, removeShip, repCap, lastTrip, repeatShare } from './core.js';
+import { SHADY_PORTS, ENFORCING, gangName } from '../data/sanctions.js';
+import { GOODS } from '../data/goods.js';
+import { book, news, changeReputation, changeVirtue, portName, shipLog, shipById, companyOf, costStat, removeShip, repCap, lastTrip, repeatShare, infamyTotal } from './core.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import * as eco from './economy.js';
 import { isEmbargoed, detectionChance, cargoSteps, cargoCustomsK, gangPay } from './shady.js';
 import { onDarkDone, onStain, onDirty } from './honours.js';
-import { closedPort, crossesLine, addInfamy, revealFile } from './shadow.js';
+import { closedPort, crossesLine, addInfamy, revealFile, BLACKLIST } from './shadow.js';
 import { money } from './format.js';
 import { oppsFull } from './trade.js';
-import { sealedTransponder } from './tech.js';
+import { sealedTransponder, tankOf, speedMod } from './tech.js';
+import { burnMod } from './equipment.js';
+import { isSeasonal, iceOpen } from './ice.js';
 import { newCrewXp } from './crew.js';
 
 const D = HOURS_PER_DAY;
@@ -34,11 +42,9 @@ const fail = (msg) => ({ ok: false, msg });
 
 export const DARK = {
   trust: 2,          // colis livrés depuis ce port avant les affaires noires
-  offerChance: 0.6,  // à chaque escale, une fois la confiance gagnée
-  cooldown: 25,      // jours entre deux propositions dans le même port
-  homeCooldown: 7,   // port de l'ombre de la compagnie : une affaire à chaque escale (ou à quai), tous les 7 jours
-  refuseSeize: 0.3,  // refus : risque qu'ils s'emparent du navire ou de l'équipage
-  grudgeDays: 150,   // rancune contre la compagnie après un refus
+  board: 30,         // jours qu'une affaire reste au tableau d'un gang, et entre une affaire prise et la suivante
+  homeCooldown: 7,   // port de l'ombre de la compagnie : la même chose, en jours, chaque semaine
+  grudgeDays: 150,   // rancune contre la compagnie après une affaire livrée en retard
   grudgeSeize: 0.3,  // risque de saisie à chaque escale pendant la rancune
   detect: 1.7,       // une cargaison entière se cache moins bien qu'un colis
   caughtInfamy: 10,  // scandale public quand la douane trouve la cargaison
@@ -62,12 +68,14 @@ export const DARK_KINDS = {
 };
 export const DARK_IDS = Object.keys(DARK_KINDS);
 
-// ---------- Confiance et propositions ----------
+// ---------- Confiance et tableau des gangs ----------
 // Port de l'ombre : les gangs de chez vous vous connaissent déjà.
 export const trustAt = (company, port) => Math.max(company?.trust?.[port] || 0, shadowHome(company, port) ? DARK.trust : 0);
 export const darkPort = (port) => isEmbargoed(port) && SHADY_PORTS.includes(port);
+let darkList = null; // les ports noirs : tout port d'un pays sous embargo (réseau de l'ombre, 2026-12-09) ; lus à la demande (modules croisés)
+export const darkPorts = () => (darkList ??= PORT_IDS.filter(darkPort));
 // La confiance d'un gang telle que le joueur la voit, sans chiffres (choix du propriétaire, 2026-12-08) : 0 « ils ne vous
-// connaissent pas », 1 « ils ont vu un peu de quoi vous êtes capable », 2 « partenaire fiable » (ses vraies affaires).
+// connaissent pas », 1 « ils ont vu un peu de quoi vous êtes capable », 2 « partenaire fiable » (son tableau s'ouvre).
 export const gangLevel = (company, port) => { const t = trustAt(company, port); return t >= DARK.trust ? 2 : t > 0 ? 1 : 0; };
 export function addTrust(company, port) {
   if (!darkPort(port)) return;
@@ -78,74 +86,152 @@ export function addTrust(company, port) {
 export const darkCapable = (ship) => !sealedTransponder(ship) && SHIP_TYPES[ship.type].holds.some((h) => h === 'divers' || h === 'conteneurs');
 export const grudgeAt = (state, company, port) => ((company?.grudge?.[port] || 0) > state.t ? company.grudge[port] : 0);
 export const darkDetect = (ship, port, home = null, steps = 0, ok = 1) => Math.min(0.9, detectionChance(ship, port, home, steps, ok) * DARK.detect);
+// Livrée en retard : rancune du gang, sauf au port de l'ombre de la compagnie (chez vous, on passe l'éponge). null : rien.
+export const lateGrudge = (company, port) => (shadowHome(company, port) ? null : { grudgeDays: DARK.grudgeDays, grudgeSeize: DARK.grudgeSeize });
 
-function makeDarkOffer(state, ctx, rng, ship, from) {
-  const kind = rng.pick(DARK_IDS), K = DARK_KINDS[kind];
-  const owner = companyOf(state, ship);
-  const dests = K.dests.filter((p) => p !== from && PORTS[p] && eco.fitsPort(p, ship) && ctx.distanceInfo(from, p) && !closedPort(owner, p)); // liste noire : pas vers un port fermé
-  if (!dests.length) return null;
-  const to = rng.pick(dests), nm = ctx.distanceInfo(from, to).nm;
-  const pay = gangPay(state, owner?.id, rng.range(...K.pay) + (nm / 5000) * 500000); // « Le couteau dans le bureau » : mieux payé
-  return { id: state.nextId++, kind, from, to, pay, nm: Math.round(nm), deadline: Math.round(state.t + ((nm / (24 * 13)) * 1.5 + 8) * D) };
+// Cargaison sous sanctions (réseau de l'ombre, choix du propriétaire 2026-12-09) : le produit du port sous de faux
+// papiers, pour un acheteur hors des pays qui appliquent les sanctions. Pétroliers, méthaniers, vraquiers.
+export const SANCTION = {
+  goods: ['brut', 'raffines', 'gnl', 'gpl', 'charbon', 'minerai'],
+  payK: 2.5,    // × le coût du voyage pour ce navire : environ deux fois un fret ordinaire
+  infamy: 8,    // la moitié d'une affaire noire
+  order: 0.5,   // part de l'usure d'une affaire noire sur l'ordre des mers (sim/order.js)
+};
+export const sanctionGoods = (port) => SANCTION.goods.filter((g) => PORTS[port]?.exp?.[g]);
+export const sanctionCapable = (ship, good) => !sealedTransponder(ship) && !!eco.holdFor(ship.type, good);
+// Ce qu'est une affaire du tableau (ou une cargaison noire à bord) : nom, icône, infamie.
+// low : le même nom au milieu d'une phrase (« … confie au Navire : low pour Port »).
+export function jobKind(j) {
+  if (j.kind !== 'sanction') { const K = DARK_KINDS[j.kind]; return { ...K, low: K.name.toLowerCase() }; }
+  const g = GOODS[j.good].name;
+  return { name: `Cargaison sous sanctions : ${g}`, low: `une cargaison sous sanctions (${g})`, icon: GOODS[j.good].icon, infamy: SANCTION.infamy };
 }
-// Escale d'un navire dans un port louche sous embargo : proposition éventuelle (une IA décide
-// tout de suite ; pour un joueur, une note ouvre le choix).
+
+// D'une traite à la vitesse de service, soutes pleines (la règle d'autonomie du départ) : pas d'escale où la douane
+// fouillerait en route. null : hors de portée de ce navire.
+export function oneLeg(state, ctx, ship, from, to) {
+  const T = SHIP_TYPES[ship.type];
+  const info = ctx.distanceInfo(from, to, ctx.closedCanals?.(state, T.draft, ship));
+  if (!info) return null;
+  const days = info.nm / (24 * T.speed * speedMod(ship));
+  if (eco.burnPerDay(T, T.speed, eco.ageYears(state, ship)) * burnMod(ship) * days * 1.08 + T.idleBurn > tankOf(ship)) return null;
+  return { nm: info.nm, canals: info.canals || [], days };
+}
+// Un port saisonnier doit être ouvert aujourd'hui et à la date limite (on ne promet pas une livraison dans la glace).
+const iceOk = (state, p, t) => !isSeasonal(p) || (iceOpen(state, p, state.t) && iceOpen(state, p, t));
+const deadlineFor = (state, nm) => Math.round(state.t + ((nm / (24 * 13)) * 1.5 + 8) * D);
+
+// Le tableau d'un gang pour une compagnie : au plus une affaire noire et, dans un port qui exporte brut, gaz ou charbon,
+// une cargaison sous sanctions. Une affaire reste DARK.board jours (DARK.homeCooldown au port de l'ombre), puis la
+// suivante la remplace ; une affaire prise laisse sa place vide le même temps. Rien de tiré à l'arrivée.
+export const boardOf = (company, port) => (company?.darkBoard?.[port] || []);
+const slotsAt = (port) => (sanctionGoods(port).length ? ['noir', 'sanction'] : ['noir']);
+const slotKey = (port, slot) => (slot === 'noir' ? port : `${port}:sanction`);
+export const boardEvery = (company, port) => (shadowHome(company, port) ? DARK.homeCooldown : DARK.board);
+// Prochaine affaire d'une place vide (la dernière prise + le délai), pour l'écran.
+export const boardNext = (company, port, slot = 'noir') => (company?.darkOfferAt?.[slotKey(port, slot)] ?? -1e9) + boardEvery(company, port) * D;
+
+function makeBoardJob(state, ctx, rng, company, port, slot, until) {
+  if (slot === 'noir') {
+    const kind = rng.pick(DARK_IDS), K = DARK_KINDS[kind];
+    const dests = K.dests.filter((p) => p !== port && PORTS[p] && ctx.distanceInfo(port, p) && !closedPort(company, p)); // liste noire : pas vers un port fermé
+    if (!dests.length) return null;
+    const to = rng.pick(dests), nm = ctx.distanceInfo(port, to).nm;
+    const pay = gangPay(state, company.id, rng.range(...K.pay) + (nm / 5000) * 500000); // « Le couteau dans le bureau » : mieux payé
+    return { id: state.nextId++, slot, kind, from: port, to, pay, nm: Math.round(nm), posted: state.t, until };
+  }
+  const goods = sanctionGoods(port);
+  const good = rng.weighted(goods.map((g) => [g, PORTS[port].exp[g]]));
+  const dests = PORT_IDS.filter((p) => p !== port && PORTS[p].imp?.[good] && !ENFORCING.has(PORTS[p].flag) && !isEmbargoed(p) && ctx.distanceInfo(port, p));
+  if (!dests.length) return null;
+  const to = rng.pick(dests);
+  return { id: state.nextId++, slot, kind: 'sanction', good, from: port, to, nm: Math.round(ctx.distanceInfo(port, to).nm), posted: state.t, until };
+}
+// Met le tableau à jour (affaires échues remplacées, places libérées) et le rend. Vide tant que le gang ne vous voit pas
+// comme un partenaire fiable, et dans un port pris par les glaces.
+export function refreshBoard(state, ctx, rng, company, port) {
+  if (!company || company.bankrupt || !darkPort(port) || trustAt(company, port) < DARK.trust || !iceOk(state, port, state.t)) return [];
+  const B = (company.darkBoard ??= {});
+  const every = boardEvery(company, port) * D;
+  const jobs = (B[port] || []).filter((j) => j.until > state.t);
+  for (const slot of slotsAt(port)) {
+    if (jobs.some((j) => j.slot === slot) || state.t < boardNext(company, port, slot)) continue;
+    const j = makeBoardJob(state, ctx, rng, company, port, slot, state.t + every);
+    if (j) jobs.push(j);
+  }
+  B[port] = jobs;
+  return jobs;
+}
+// Ce navire peut-il prendre cette affaire, et à quelles conditions ? Seule source de vérité pour la simulation, l'IA et
+// l'écran (règle n° 1) : { ok, why, pay, deadline, nm }. La paie d'une cargaison sous sanctions dépend du navire.
+export function jobFor(state, ctx, ship, j) {
+  const company = companyOf(state, ship);
+  const no = (why) => ({ ok: false, why });
+  if (!j || j.until <= state.t || !boardOf(company, j.from).includes(j)) return no('Cette affaire n\'est plus au tableau.');
+  if (ship.status !== 'port' || ship.port !== j.from) return no(`Le navire doit être à quai à ${portName(j.from)}.`);
+  if (ship.seized || ship.hijacked) return no('Le navire est retenu.');
+  if (ship.cargo || ship.dark || ship.contraband) return no('Les cales doivent être vides : déchargez d\'abord.');
+  if (sealedTransponder(ship)) return no('Transpondeur scellé : ce navire est suivi en permanence.');
+  if (j.kind === 'sanction' ? !sanctionCapable(ship, j.good) : !darkCapable(ship)) return no(j.kind === 'sanction' ? `Il faut une cale pour ce produit : ${GOODS[j.good].name}.` : 'Il faut des cales de marchandises diverses ou des conteneurs.');
+  if (!eco.fitsPort(j.to, ship)) return no(`Trop profond pour ${portName(j.to)}.`);
+  const leg = oneLeg(state, ctx, ship, j.from, j.to);
+  if (!leg) return no(`Trop loin d'une traite pour ses soutes : ${portName(j.to)} demanderait une escale.`);
+  const deadline = deadlineFor(state, leg.nm);
+  if (!iceOk(state, j.to, deadline)) return no(`${portName(j.to)} sera pris par les glaces.`);
+  let pay = j.pay;
+  if (j.kind === 'sanction') {
+    const T = SHIP_TYPES[ship.type];
+    const est = eco.voyageEstimate(state, { typeId: ship.type, flag: company.flag, from: j.from, to: j.to, qty: T.dwt, hold: eco.holdFor(ship.type, j.good), nm: leg.nm, canals: leg.canals, age: eco.ageYears(state, ship) });
+    pay = gangPay(state, company.id, est.total * SANCTION.payK);
+  }
+  return { ok: true, pay, deadline, nm: Math.round(leg.nm) };
+}
+
+// Escale d'un navire dans un port noir (arrivée, fin du déchargement, ou chaque jour au port de l'ombre) : une IA décide
+// tout de suite ; un joueur reçoit une simple note (une fois par affaire), l'affaire l'attend au tableau (onglet Contrats).
 export function maybeDarkOffer(state, ctx, rng, ship, port, notes, note) {
   const company = companyOf(state, ship);
-  if (!darkPort(port) || trustAt(company, port) < DARK.trust || ship.dark || ship.cargo || ship.contraband || ship.seized || !darkCapable(ship)) return null;
-  // Chez vous, dans votre port de l'ombre (choix de l'auteur, 2026-12-05) : une affaire pour tout navire libre et vide,
-  // à l'arrivée ou pendant qu'il attend à quai (sim/game.js), une semaine entre deux.
-  const home = shadowHome(company, port);
-  if (state.t - (company.darkOfferAt?.[port] ?? -1e9) < (home ? DARK.homeCooldown : DARK.cooldown) * D || !rng.chance(home ? 1 : DARK.offerChance)) return null;
-  const o = makeDarkOffer(state, ctx, rng, ship, port);
-  if (!o) return null;
-  (company.darkOfferAt ??= {})[port] = state.t;
+  if (!darkPort(port) || ship.status !== 'port' || ship.dark || ship.cargo || ship.contraband || ship.seized) return null;
+  const fits = refreshBoard(state, ctx, rng, company, port).filter((j) => jobFor(state, ctx, ship, j).ok);
   if (company.human) {
-    const n0 = notes.length;
-    note(state, notes, 'darkoffer', ship, `À ${portName(port)}, ${gangName(port)} propose au ${ship.name} une « vraie » affaire : ${DARK_KINDS[o.kind].name.toLowerCase()} pour ${portName(o.to)}, ${money(o.pay)}.`);
-    if (notes.length > n0) notes[n0].offer = o;
-    return o;
+    const j = fits.find((x) => !x.told);
+    if (!j) return null;
+    j.told = true;
+    note(state, notes, 'darkboard', ship, `À ${portName(port)}, ${gangName(port)} a une affaire au tableau pour le ${ship.name} : ${jobKind(j).low} pour ${portName(j.to)}.`);
+    return j;
   }
-  // L'ordinateur : une compagnie audacieuse accepte parfois, les autres refusent (à leurs risques).
+  // L'ordinateur : une compagnie audacieuse la prend parfois ; sinon elle la laisse (une seule décision par affaire).
   const shadow = company.ai?.leaning === 'ombre';
-  const wary = (!shadow && crossesLine(company, DARK_KINDS[o.kind].infamy + DARK.caughtInfamy)) || darkDetect(ship, o.to, company.homePort, cargoSteps(state, ship), cargoCustomsK(state)) > DARK.aiMaxDetect; // trop risqué pour la douane
-  if (company.ai?.daring && !wary && rng.chance(shadow ? DARK.aiAcceptShadow : DARK.aiAccept)) acceptDark(state, ship.id, o);
-  else refuseDark(state, rng, ship.id, o, notes, note);
-  return o;
+  for (const j of fits) {
+    if (j.aiNo) continue;
+    const wary = (!shadow && crossesLine(company, jobKind(j).infamy + DARK.caughtInfamy)) || darkDetect(ship, j.to, company.homePort, cargoSteps(state, ship), cargoCustomsK(state)) > DARK.aiMaxDetect; // trop risqué pour la douane
+    if (company.ai?.daring && !wary && rng.chance(shadow ? DARK.aiAcceptShadow : DARK.aiAccept)) return acceptDark(state, ctx, ship.id, j).ok ? j : null;
+    j.aiNo = true;
+  }
+  return null;
 }
 
-export function acceptDark(state, shipId, o) {
-  const ship = shipById(state, shipId);
-  if (!ship || ship.status !== 'port' || ship.port !== o.from) return fail('Le navire doit être à quai dans ce port.');
-  if (ship.cargo || ship.dark || ship.contraband) return fail('Les cales doivent être vides.');
-  if (!darkCapable(ship)) return fail(sealedTransponder(ship) ? 'Transpondeur scellé : ce navire est suivi en permanence.' : 'Il faut des cales de marchandises diverses ou des conteneurs.');
-  const company = companyOf(state, ship);
-  ship.dark = { ...o, steps: cargoSteps(state, ship), customsK: cargoCustomsK(state) }; // crans du « passeur » et douane de l'ordre des mers, pris avec la cargaison
-  company.crossed = true;
-  onDirty(state, company);
-  addInfamy(company, DARK_KINDS[o.kind].infamy); // dossier secret tant que personne ne sait (sim/shadow.js)
-  changeReputation(company, 0, 'infamie'); // le plafond baisse (infamie publique)
-  shipLog(state, ship, `Cargaison noire embarquée pour ${portName(o.to)}`);
-  return { ok: true, infamy: company.infamy || 0, secret: company.secretInfamy || 0, cap: repCap(company) };
-}
-// Ce que coûte un refus dans ce port : null si rien (port de l'ombre de la compagnie : chez vous, on peut
-// dire non sans rancune ni saisie). Seule source de vérité, lue par la simulation ET par la fenêtre de
-// l'offre (ui/dark.js) : l'écran ne peut plus annoncer un risque qui n'existe pas (règle 1).
-export function refusalRisk(company, port) {
-  if (shadowHome(company, port)) return null;
-  return { seize: DARK.refuseSeize, grudgeDays: DARK.grudgeDays, grudgeSeize: DARK.grudgeSeize };
-}
-export function refuseDark(state, rng, shipId, o, notes = null, note = null) {
+export function acceptDark(state, ctx, shipId, j) {
   const ship = shipById(state, shipId);
   if (!ship) return fail('Navire introuvable.');
+  const q = jobFor(state, ctx, ship, j);
+  if (!q.ok) return fail(q.why);
   const company = companyOf(state, ship);
-  const risk = refusalRisk(company, o.from);
-  if (!risk) { shipLog(state, ship, `Affaire noire refusée à ${portName(o.from)} (chez vous, sans rancune)`); return { ok: true, seized: null }; }
-  (company.grudge ??= {})[o.from] = state.t + risk.grudgeDays * D;
-  if (rng.chance(risk.seize)) return { ok: true, seized: seize(state, rng, ship, 'gang', notes, note) };
-  shipLog(state, ship, `Affaire noire refusée à ${portName(o.from)}`);
-  return { ok: true, seized: null };
+  const K = jobKind(j);
+  // crans du « passeur » et douane de l'ordre des mers, pris avec la cargaison (règle n° 1)
+  ship.dark = { id: j.id, kind: j.kind, ...(j.good ? { good: j.good } : {}), from: j.from, to: j.to, pay: q.pay, nm: q.nm, deadline: q.deadline, steps: cargoSteps(state, ship), customsK: cargoCustomsK(state) };
+  (company.darkOfferAt ??= {})[slotKey(j.from, j.slot)] = state.t; // la place reste vide jusqu'à la prochaine affaire
+  company.darkBoard[j.from] = boardOf(company, j.from).filter((x) => x !== j);
+  company.crossed = true;
+  onDirty(state, company);
+  addInfamy(company, K.infamy); // dossier secret tant que personne ne sait (sim/shadow.js)
+  changeReputation(company, 0, 'infamie'); // le plafond baisse (infamie publique)
+  shipLog(state, ship, `Cargaison noire embarquée pour ${portName(j.to)}`);
+  return { ok: true, infamy: company.infamy || 0, secret: company.secretInfamy || 0, cap: repCap(company) };
 }
+// Affaires noires qu'il reste avant la liste noire (au plus, avec les moins chargées en infamie) : ce que l'écran dit
+// au lieu des points d'infamie. 0 : déjà dessus.
+export const jobsToList = (company) => (company?.blacklisted ? 0 : Math.max(1, Math.ceil((BLACKLIST.infamy - infamyTotal(company)) / Math.min(...DARK_IDS.map((k) => DARK_KINDS[k].infamy)))));
 
 // ---------- Saisies : gang (navire ou équipage) ou justice (navire) ----------
 export function seize(state, rng, ship, by, notes = null, note = null, caught = false) {
@@ -204,7 +290,7 @@ export function resolveSeized(state, ctx, rng, shipId, choice) {
   return { ok: true, abandoned: 'ship' };
 }
 
-// La douane trouve une cargaison noire (name : ce qu'elle est) : dossier secret dévoilé, scandale, amende de la moitié
+// La douane trouve une cargaison noire (name : ce qu'elle est, au milieu d'une phrase) : dossier secret dévoilé, scandale, amende de la moitié
 // de la paie, navire confisqué par la justice. Une grosse affaire (sim/bigjob.js) finit de la même façon.
 export function darkCaught(state, rng, ship, port, name, notes, note) {
   const company = companyOf(state, ship), fine = Math.round(ship.dark.pay * 0.5);
@@ -215,7 +301,7 @@ export function darkCaught(state, rng, ship, port, name, notes, note) {
   onStain(state, company);
   book(state, company, -fine, 'sinistres', ship);
   costStat(state, 'douane', fine);
-  news(state, `Scandale : la douane de ${portName(port)} découvre à bord du ${ship.name} (${company.name}) ${name.toLowerCase()}. Amende de ${money(fine)}, l'équipage est arrêté.`, { company: company.id, kind: 'disaster' });
+  news(state, `Scandale : la douane de ${portName(port)} découvre à bord du ${ship.name} (${company.name}) ${name}. Amende de ${money(fine)}, l'équipage est arrêté.`, { company: company.id, kind: 'disaster' });
   seize(state, rng, ship, 'justice', notes, note, true);
 }
 
@@ -236,12 +322,12 @@ export function darkOnArrival(state, ctx, rng, ship, port, notes, note, big = nu
   } else if (dk) {
     if (state.t > dk.deadline) {
       ship.dark = null;
-      // Affaire prise dans votre port de l'ombre : pas de rancune chez vous, comme pour un refus (refusalRisk).
-      const home = !refusalRisk(company, dk.from);
+      // Affaire prise dans votre port de l'ombre : pas de rancune chez vous (lateGrudge).
+      const home = !lateGrudge(company, dk.from);
       if (!home) (company.grudge ??= {})[dk.from] = state.t + DARK.grudgeDays * D;
       if (company.human) note(state, notes, 'info', ship, home ? `La cargaison noire du ${ship.name} arrive trop tard : les acheteurs ne veulent plus en entendre parler. Chez vous, à ${portName(dk.from)}, on passe l'éponge.` : `La cargaison noire du ${ship.name} arrive trop tard : les acheteurs ne veulent plus en entendre parler, et vos contacts de ${portName(dk.from)} vous en veulent.`);
     } else if (rng.chance(darkDetect(ship, port, homeOf(state, ship), dk.steps || 0, dk.customsK ?? 1))) {
-      darkCaught(state, rng, ship, port, DARK_KINDS[dk.kind].name, notes, note);
+      darkCaught(state, rng, ship, port, jobKind(dk).low, notes, note);
       return;
     } else if (port === dk.to) {
       ship.dark = null;
@@ -249,13 +335,13 @@ export function darkOnArrival(state, ctx, rng, ship, port, notes, note, big = nu
       const tr = lastTrip(state, ship);
       if (tr && tr.rev == null) tr.rev = Math.round(dk.pay);
       shipLog(state, ship, `Cargaison noire livrée à ${portName(port)}`);
-      onDarkDone(state, company, dk.from);
+      onDarkDone(state, company, dk.from, dk.kind === 'sanction' ? SANCTION.order : 1); // la cargaison sous sanctions use moitié moins l'ordre des mers
       if (company.human) {
         const n0 = notes.length;
         note(state, notes, 'paid', ship, `La cargaison noire du ${ship.name} est livrée à ${portName(port)} : ${money(dk.pay)} en liquide. Personne n'a rien vu.`);
-        if (notes.length > n0) Object.assign(notes[n0], { amount: dk.pay, parcel: true, dark: true, darkKind: dk.kind, port }); // port : l'enveloppe (ui/parcelpay.js)
+        if (notes.length > n0) Object.assign(notes[n0], { amount: dk.pay, parcel: true, dark: true, ...(DARK_KINDS[dk.kind] ? { darkKind: dk.kind } : {}), port }); // port : l'enveloppe (ui/parcelpay.js)
       }
-      scheduleAftermath(state, rng, company, port, dk.kind, true);
+      if (DARK_KINDS[dk.kind]) scheduleAftermath(state, rng, company, port, dk.kind, true); // la cargaison sous sanctions ne fait pas les nouvelles
     }
   }
   if (!big?.offer()) maybeDarkOffer(state, ctx, rng, ship, port, notes, note);
@@ -370,6 +456,9 @@ export function disaster(state, ctx, rng, port, cause) {
 // Une fois par jour : conséquences dans les nouvelles, catastrophes et contrats d'aide.
 export function darkDaily(state, ctx, rng, notes) {
   aftermathDaily(state, notes);
+  // Le tableau des gangs, à jour chaque jour pour les joueurs (page du port, onglet Contrats, page de la flotte fantôme) ;
+  // celui d'une IA se met à jour à ses escales.
+  for (const c of state.companies) if (c.human && !c.bankrupt) for (const p of darkPorts()) refreshBoard(state, ctx, rng, c, p);
   // Appel d'aide encore ouvert : son délai suit la date du jour (signé aujourd'hui, livré avant…), fixé à la signature.
   for (const c of state.contracts) if (c.charity?.leg && c.takenBy === null) c.deadline = state.t + c.charity.leg;
   for (const s of state.storms || []) {

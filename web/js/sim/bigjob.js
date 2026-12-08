@@ -17,7 +17,7 @@ import { gangName } from '../data/sanctions.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import { book, news, changeReputation, portName, shipLog, shipById, companyOf, lastTrip, rivalsOf } from './core.js';
 import * as eco from './economy.js';
-import { DARK, darkPort, trustAt, darkCapable, darkDetect, darkCaught, refusalRisk, scheduleAftermath } from './dark.js';
+import { DARK, darkPort, trustAt, darkCapable, darkDetect, darkCaught, lateGrudge, scheduleAftermath } from './dark.js';
 import { cargoSteps, cargoCustomsK, gangPay } from './shady.js';
 import { homeOf } from './home.js';
 import { isBlacklisted, closedPort, addInfamy } from './shadow.js';
@@ -232,7 +232,7 @@ export function bigCargo(state, rng, ship, port, notes, note) {
   if (state.t > dk.deadline) {
     ship.dark = null;
     endJob(state, j, 'late');
-    const home = !refusalRisk(company, dk.from); // prise dans votre port de l'ombre : pas de rancune chez vous
+    const home = !lateGrudge(company, dk.from); // prise dans votre port de l'ombre : pas de rancune chez vous
     if (!home) (company.grudge ??= {})[dk.from] = state.t + DARK.grudgeDays * D;
     note(state, notes, 'info', ship, home
       ? `La grosse affaire du ${ship.name} arrive trop tard : plus d'acheteur, plus d'événement. Chez vous, à ${portName(dk.from)}, on passe l'éponge.`
@@ -242,7 +242,7 @@ export function bigCargo(state, rng, ship, port, notes, note) {
   if (rng.chance(bigDetect(state, ship, port))) {
     endJob(state, j, 'caught');
     if (j?.watch) tellWatcher(state, j, ship);
-    darkCaught(state, rng, ship, port, K.name, notes, note);
+    darkCaught(state, rng, ship, port, K.name.toLowerCase(), notes, note);
     return true;
   }
   if (port !== dk.to) return false;

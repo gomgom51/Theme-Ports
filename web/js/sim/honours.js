@@ -24,7 +24,7 @@ import { pointsEarned, XP_STEPS } from './crew.js';
 import { MAX_LOYALTY } from './clients.js';
 import { money, num, num1, pctOf } from './format.js';
 import { PERKS } from './perks.js';
-import { moveOrder } from './order.js';
+import { moveOrder, ORDER } from './order.js';
 
 const D = HOURS_PER_DAY;
 const YEAR = 365 * D;
@@ -126,13 +126,13 @@ export function onTripPaid(company, tr) {
 export function onDenounce(company) { hon(company).denounced++; }
 export function onRepelled(company) { hon(company).repelled++; }
 export function onSpill(state, company) { onStain(state, company); hon(company).lastSpill = state.t; }
-export function onDarkDone(state, company, fromPort) {
+export function onDarkDone(state, company, fromPort, k = 1) {
   const H = hon(company);
   H.darkDone++;
   const flag = PORTS[fromPort]?.flag;
   if (flag) H.darkFrom[flag] = true;
   onDirty(state, company);
-  moveOrder(state, 'dark', company.id); // l'ordre des mers s'use (sim/order.js)
+  moveOrder(state, 'dark', company.id, ORDER.moves.dark * k); // l'ordre des mers s'use (sim/order.js) ; k : moitié pour une cargaison sous sanctions
 }
 export function onParcel(state, company) { hon(company).parcels++; onDirty(state, company); moveOrder(state, 'parcel', company.id); }
 // Coup bas contre un concurrent : compté (méfait) et retenu chez la victime avec son prix (à qui revient sa ruine).

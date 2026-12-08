@@ -4,7 +4,7 @@
 // guetter et ce qu'elle change, saisie, retard, infamie, ordre des mers) ; la cible d'une grève et chaque concurrent
 // lisent la rumeur avec la région et la date, et le transporteur est prévenu dès que la douane guette.
 import { portName, shipById, repCap, infamyTotal } from '../sim/core.js';
-import { DARK, darkDetect, refusalRisk } from '../sim/dark.js';
+import { DARK, darkDetect, lateGrudge } from '../sim/dark.js';
 import { BIG, BIG_KINDS, BIG_IDS, acceptBig, bigJob, bigDetect, watchedOdds, watchPrice, watchBig, dumpBig, rumourText } from '../sim/bigjob.js';
 import { cargoSteps, cargoCustomsK } from '../sim/shady.js';
 import { gangName } from '../data/sanctions.js';
@@ -46,7 +46,7 @@ export async function bigOfferDialog(app, note) {
   const odds = (to) => darkDetect(ship, to, company.homePort, steps, k);
   const cap = repCap({ ...company, infamy: infamyTotal(company) + BIG.infamy });
   const capOut = repCap({ ...company, infamy: infamyTotal(company) + BIG.infamy + DARK.caughtInfamy });
-  const risk = refusalRisk(company, o.from);
+  const risk = lateGrudge(company, o.from);
   const customs = (to) => {
     const p = odds(to);
     return h('div', [`Douane à ${portName(to)} : risque ${riskWords(p, crew)}, guettée ${riskWords(watchedOdds(p), crew)}.`]);

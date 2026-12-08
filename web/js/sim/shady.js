@@ -328,7 +328,7 @@ export function contrabandOnArrival(state, rng, ship, port, onNote) {
     const lv = darkPort(cb.from) ? gangLevel(company, cb.from) : 2;
     // La confiance gagnée, en mots, quand elle change de niveau (sous le papier sans reçu, ui/parcelpay.js).
     const gang = lv === lv0 ? null : lv === 2
-      ? `Les gangs de ${portName(cb.from)} vous voient comme un partenaire fiable : ils vous proposeront de vraies affaires.`
+      ? `Les gangs de ${portName(cb.from)} vous voient comme un partenaire fiable : leur tableau d'affaires noires s'ouvre à vous.`
       : `Les gangs de ${portName(cb.from)} ont vu un peu de quoi vous êtes capable.`;
     scheduleAftermath(state, rng, company, port, cb.nature); // ce qu'il contenait finira peut-être dans les nouvelles
     onNote?.('paid', `Le colis caché à bord du ${ship.name} a été remis à ${portName(port)} : ${money(cb.pay)} en liquide.`, { amount: cb.pay, parcel: true, port, ...(gang ? { gang } : {}) }); // port : le papier sans reçu (ui/parcelpay.js)

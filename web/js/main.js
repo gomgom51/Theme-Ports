@@ -47,7 +47,7 @@ import { spillReport } from './ui/risk.js';
 import { escortFee } from './sim/ice.js';
 import { techShowDialog } from './ui/tech.js';
 import { onOrders, waitsForOrders } from './sim/orders.js';
-import { darkOfferDialog, seizedDialog } from './ui/dark.js';
+import { seizedDialog } from './ui/dark.js';
 import { bigOfferDialog, watchDialog, dumpDialog } from './ui/bigjob.js';
 import { bigJob, watchPrice } from './sim/bigjob.js';
 import { bidDialog, counterDialog } from './ui/rivals.js';
@@ -781,11 +781,8 @@ function handleNotes(notes) {
     // Rapport de confiance du trimestre : un mot, et le rapport complet dans Bureau → Compagnie.
     if (n.kind === 'trustReport') { toast(h('span', [h('span', '📋'), ' ', prefixOf(n) ? h('span', prefixOf(n)) : null, h('span', n.text)]), { timeout: 15000, tag: `trust-${n.company}`, action: 'Voir le rapport', onAction: () => { setFold('rapport-trimestre', true); app.open('office', null, 'compagnie'); } }); continue; }
     // Affaires noires : la proposition, les saisies, et ce qu'on lit ensuite dans les nouvelles.
-    if (n.kind === 'darkoffer') {
-      const cid = n.company;
-      popup(async () => { if (cid !== app.ui.activeCompany) switchCompany(cid); await darkOfferDialog(app, n); }, () => !!shipById(app.state, n.shipId)?.dark || !!shipById(app.state, n.shipId)?.seized);
-      continue;
-    }
+    // Une affaire au tableau d'un gang pour un navire à quai (sim/dark.js) : une note, l'affaire attend dans l'onglet Contrats.
+    if (n.kind === 'darkboard') { toast(prefixOf(n) + n.text, { kind: 'info', timeout: 10000, action: 'Le tableau', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('ship', n.shipId, 'contrats'); } }); continue; }
     // La grosse affaire de l'année (sim/bigjob.js) : même voiture noire, trois affaires au choix.
     if (n.kind === 'bigoffer') {
       const cid = n.company;

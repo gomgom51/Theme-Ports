@@ -59,7 +59,8 @@ import { genNow, shipDwt, shipDraft, techBurn, techKnots, isElectric, rangeDays 
 import { BUILD_OPTIONS, TECH_START, ELECTRIC } from '../data/tech.js';
 import { FRAGILE, hullBanUntil } from '../sim/pollution.js';
 import { iceOpen, forecastText } from '../sim/ice.js';
-import { DARK, grudgeAt, darkPort, gangLevel } from '../sim/dark.js';
+import { DARK, grudgeAt, darkPort, darkPorts } from '../sim/dark.js';
+import { boardLines } from './dark.js';
 import { pctOf } from '../sim/format.js';
 import { fleetFee, fleetHint } from './fleetcost.js';
 
@@ -199,12 +200,9 @@ export function portPanel(app, id) {
   if (P.ice && !iceOpen(state, id)) body.append(h('p.warn-text', `❄ Pris par les glaces : ${forecastText(state, id)}.`));
   const grudge = grudgeAt(state, app.company(), id);
   if (grudge) body.append(h('p.warn-text', `⚠ Un gang de ${P.name} en veut à votre compagnie jusqu'au ${date(grudge, true)} : ${pctOf(DARK.grudgeSeize)} de risque de saisie à chaque escale.`));
-  // Port noir : la confiance de ses gangs, en mots (choix du propriétaire, 2026-12-08 : pas de chiffres).
-  if (darkPort(id) && app.company()) {
-    const lv = gangLevel(app.company(), id);
-    body.append(h('p.hint', { title: 'Chaque colis discret livré au départ de ce port gagne la confiance de ses gangs. Partenaire fiable : ils proposent de vraies affaires à vos cargos qui y arrivent cale vide ou y déchargent.' },
-      lv === 2 ? 'Gangs : ils vous voient comme un partenaire fiable.' : lv === 1 ? 'Gangs : ils ont vu un peu de quoi vous êtes capable.' : 'Gangs : ils ne vous connaissent pas.'));
-  }
+  // Port noir : la confiance de ses gangs, en mots (choix du propriétaire, 2026-12-08 : pas de chiffres), et leur tableau vu de
+  // loin (choix du propriétaire, 2026-12-09) : les affaires du moment et les prochaines dates.
+  if (darkPort(id) && app.company()) body.append(...boardLines(state, app.company(), id));
   // Icône à gauche, nom (le stock dessous, en petit), prix à droite sur une ligne : la colonne est étroite,
   // les noms longs sont abrégés (le nom entier au survol).
   const goodRow = (g, kind) => h('div.row.goods-row', [
@@ -583,6 +581,7 @@ export function victoryPanel(app, kind, tab) {
     title: info.name, subtitle: 'Victoire', icon: h('span.vic-panel-icon', { class: k === 'reputation' ? 'star' : '' }, info.icon),
     tabs: [['course', 'La course', () => raceTab(app, k)], ...VICTORY_TABS[k](app)],
     tab,
+    ...(k === 'shadow' ? { mapPorts: darkPorts() } : {}), // la flotte fantôme : les ports noirs s'allument sur la carte (comme la recherche de ports)
   };
 }
 
@@ -979,7 +978,7 @@ export function helpPanel(app) {
       fold('aide-revenus', 'Autres revenus', [
         p('Affaires en or (★) : un chargeur pressé paie presque le double. Une carte s\'affiche (en bas à gauche) quand l\'un de vos navires peut la prendre à temps, avec sa date limite ; elle reste jusqu\'à ce que vous la fermiez, et vous savez quand un concurrent la prend.'),
         p('Équipage : il apprend en mer et gagne des points de spécialité (combattants, entretien, mécanique, contrebande, logistique, beaux parleurs), à choisir dans l\'onglet Équipage du navire.'),
-        p('Affaires noires : livrer des colis embarqués dans un port louche sous embargo (Bandar Abbas, Puerto La Cruz, Novorossiïsk, Nampo) gagne la confiance des gangs. Ils proposent alors de « vraies » affaires : armes pour une milice, drogue en quantité industrielle, passagers clandestins. Énormément payées, mais c\'est un point de non-retour : chaque affaire ajoute de l\'infamie, qui abaisse pour toujours le plafond de votre confiance et de votre vertu, et la douane les trouve plus facilement (navire confisqué). Refuser n\'est pas sans risque : le gang peut prendre le navire ou l\'équipage (rançon), puis vous en vouloir quelques mois. Ce que vous livrez finit parfois dans les nouvelles. À l\'inverse, après une catastrophe, des associations cherchent des navires pour l\'aide d\'urgence : contrats à perte, mais qui rendent de la vertu.'),
+        p('Affaires noires : chaque port d\'un pays sous embargo (Iran, Venezuela, Russie, Corée du Nord) a ses gangs. Livrer des colis embarqués chez eux gagne leur confiance ; ils ouvrent alors leur tableau, vu de partout (page du port, médaille de la flotte fantôme) : une affaire par mois (chaque semaine à votre port de l\'ombre), à prendre dans l\'onglet Contrats d\'un navire à quai chez eux, cales vides. Armes pour une milice, drogue en quantité industrielle ou passagers clandestins pour les cargos et les porte-conteneurs ; dans les ports qui exportent brut, carburants, gaz, charbon ou minerai, une cargaison sous sanctions pour les pétroliers, les méthaniers et les vraquiers. Énormément payées, mais c\'est un point de non-retour : chaque affaire ajoute de l\'infamie, qui abaisse pour toujours le plafond de votre confiance et de votre vertu, et la douane les trouve plus facilement (navire confisqué). Laisser une affaire ne coûte rien ; la livrer en retard ne paie rien et fâche le gang. Ce que vous livrez finit parfois dans les nouvelles. À l\'inverse, après une catastrophe, des associations cherchent des navires pour l\'aide d\'urgence : contrats à perte, mais qui rendent de la vertu.'),
         p('Glaces : Churchill, Nome, Sabetta et Prudhoe Bay ne sont ouverts que l\'été, et le passage du Nord-Est (raccourci entre l\'Europe et l\'Asie) aussi. Le dégel et le retour des glaces tombent chaque année dans les mêmes semaines, à quelques jours près : la fenêtre est affichée, la date exacte est annoncée quinze jours avant. Un navire pris par les glaces peut attendre le dégel (désarmé, il coûte moins) ou partir avec un brise-glace. La coque de classe glace (équipement) allonge la saison de trois semaines à chaque bout et rend le brise-glace moins cher ; certains contrats de fin de saison lui sont réservés.'),
         p('Chargeurs : chaque contrat affiche les risques à l\'encaissement (impayé, litige, retard de paiement). Livrer à l\'heure rend un chargeur fidèle : moins d\'ennuis, et ses contrats vous sont proposés en priorité. Un chargeur qui vous paie mal, vous pouvez le dénoncer (il perd la confiance du marché, vous gagnez en vertu, il vous boude quatre mois) ou rester discret (certains vous en remercient). Bureau → Chargeurs.'),
         p('Campagnes : sur la carte d\'un concurrent (médaille 🚩 → Concurrents), choisissez où frapper (ses navires, par la Mafia ; ses clients ; son image) et jusqu\'où (avertissement, offensive, guerre ouverte, ou campagne commune avec une autre compagnie, deux fois et demie plus forte). Le prix suit sa taille. En deux mois, elle perd environ deux fois ce que vous payez, coup par coup, et chaque coup vous est rapporté. Par la Mafia, vos liens comptent : chaque point d\'infamie ajoute 1 % de pertes. Elle entend une rumeur et peut parer, pour le prix dit dans la rumeur (ce que la campagne a coûté, en général). Chaque campagne coûte de la vertu et peut s\'ébruiter (scandale, amende, votre nom). Dans tout port où vous avez un navire, un informateur dit qui mène une campagne contre vous et quels navires rivaux cachent un colis. Les partenariats des chargeurs sont publics : on peut en débaucher un (Bureau → Chargeurs).'),

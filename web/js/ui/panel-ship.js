@@ -34,7 +34,7 @@ import * as crew from '../sim/crew.js';
 import { briscardCard, destPayInfo, crewPic, trendTag, hasFlair, feelsTrend, fuelTipCard, repairTipCard, fuelTipLine, fuelPick, repairPick, advisedTag } from './intel.js';
 import { fuelAdvice, repairAdvice } from '../sim/advice.js';
 import { isSeasonal, iceRisk, forecastText, escortText, iceClass } from '../sim/ice.js';
-import { darkLines, seizedDialog } from './dark.js';
+import { darkLines, seizedDialog, boardCard } from './dark.js';
 import { routeChip } from './route.js';
 import { prospectOdds, canProspect, startProspect, PROSPECT } from '../sim/prospect.js';
 import { grudgeAt, aidVirtue } from '../sim/dark.js';
@@ -304,7 +304,7 @@ export function shipPanel(app, id, tab) {
 // Revue débutants (2026-11-30) : d'abord les contrats que ce navire peut prendre, puis le démarchage, puis
 // les autres, repliés avec leur raison (ouverts quand aucun ne convient : on voit pourquoi).
 function contractsTab(app, ship) {
-  return h('div', [oilCrisisLine(app, ship), papersCard(app, ship), briscardCard(app, ship), ...contractsBase(app, ship), offersSection(app, ship)]);
+  return h('div', [oilCrisisLine(app, ship), papersCard(app, ship), boardCard(app, ship), briscardCard(app, ship), ...contractsBase(app, ship), offersSection(app, ship)]);
 }
 // Crise mondiale du raffinage : dite là où elle se voit (règle n° 1).
 function oilCrisisLine(app, ship) {

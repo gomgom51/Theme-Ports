@@ -5,8 +5,8 @@
 //  « banque de l'ombre » prête encore, chèrement et moins), et les bons chargeurs se détournent
 //  (réputation plafonnée au plus bas). Prévenu à 60 d'infamie, et avant chaque affaire qui
 //  ferait franchir la ligne (règle n° 1).
-//  Victoire « La flotte fantôme » : des années sur la liste (VICTORY.shadowYears), une flotte, une affaire noire dans
-//  chaque pays sous embargo (sim/victory.js).
+//  Victoire « La flotte fantôme » : sur la liste, une affaire noire dans chaque pays sous embargo, et l'ordre des mers
+//  tombé à VICTORY.shadowOrder (sim/victory.js, sim/order.js).
 //  Dossier secret (choix du propriétaire : l'infamie frappe quand on est découvert) : tant que personne ne sait
 //  (aucune infamie publique), les affaires noires remplissent un dossier caché (company.secretInfamy), sans effet sur
 //  les plafonds. La première cargaison noire trouvée par la douane le rend public d'un coup (sim/dark.js) ; il sort
@@ -59,8 +59,8 @@ export function shadowDaily(state, notes) {
       c.blacklisted = { t: state.t };
       news(state, `${c.name} est placée sur la liste noire internationale : ses navires n'entreront plus dans les ports des pays qui appliquent les sanctions.`, { company: c.id, kind: 'disaster' });
       if (c.human) notes.push({ kind: 'blacklisted', company: c.id, text: shadowCreditFull(state, c)
-        ? `${c.name} est sur la liste noire internationale, pour toujours. Vos navires n'entreront plus dans les ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie (ils y seraient saisis) ; les banques régulières ferment la porte (première sur la liste, la banque de l'ombre vous prête tout son crédit, 15 points plus cher). La victoire « La flotte fantôme » vous tend les bras : tenez ${VICTORY.shadowYears} ans avec ${VICTORY.shadowShips} navires.`
-        : `${c.name} est sur la liste noire internationale, pour toujours. Vos navires n'entreront plus dans les ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie (ils y seraient saisis) ; les banques régulières ferment la porte (la banque de l'ombre prête deux fois moins, 15 points plus cher). La victoire « La flotte fantôme » vous tend les bras : tenez ${VICTORY.shadowYears} ans avec ${VICTORY.shadowShips} navires.` });
+        ? `${c.name} est sur la liste noire internationale, pour toujours. Vos navires n'entreront plus dans les ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie (ils y seraient saisis) ; les banques régulières ferment la porte (première sur la liste, la banque de l'ombre vous prête tout son crédit, 15 points plus cher). La victoire « La flotte fantôme » vous tend les bras : faites tomber l'ordre des mers à ${VICTORY.shadowOrder}.`
+        : `${c.name} est sur la liste noire internationale, pour toujours. Vos navires n'entreront plus dans les ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie (ils y seraient saisis) ; les banques régulières ferment la porte (la banque de l'ombre prête deux fois moins, 15 points plus cher). La victoire « La flotte fantôme » vous tend les bras : faites tomber l'ordre des mers à ${VICTORY.shadowOrder}.` });
     } else if (!c.blacklisted && inf >= BLACKLIST.warn && !c.blacklistWarned) {
       c.blacklistWarned = true;
       if (c.human) notes.push({ kind: 'blacklistWarn', company: c.id, text: c.secretInfamy
