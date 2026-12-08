@@ -149,8 +149,18 @@ home are never traced (`papers.home`), half price in the big version (`mafiaPape
 
 `scheduleAftermath`: 5–18 days after delivery a generic news item ("combats", "overdoses", "drame de
 migrants", fake notes, counterfeit medicines…) in that city; humans get it as a toast too. After a dark job the
-toast says it was their cargo; after an ordinary parcel it is the news alone, with no link to the delivery (owner's
-call: the player makes the connection). Never names real groups (store policy: people smuggling, not trafficking). None at an isolated
+toast never says it was their cargo (owner's call 2026-12-07: "the player knows"), and after an ordinary parcel there is
+no link to the delivery either (owner's call: the player makes the connection).
+**Films** (owner's ask 2026-12-07: "it's not just a package"; drawn to avoid the customs and pirate sets): a delivered
+dark job plays `darkpaid` with `variant = darkKind` (on the `paid` note) instead of the parcel swap `paid`, then the
+envelope as before; titles `DARK_TITLES` in `main.js`. Weapons: a tropical night jetty, the ship's derrick lowers long
+crates, militiamen load two tarped pickups; close-up of the tarp lifted on the stencilled crates and a sack of bundles.
+Drugs: a terminal at dawn, dockers move sports bags from a container into an estate car and hide from a passing
+straddle carrier; close-up of the taped bricks in the boot. Clandestine passengers (sober): before dawn they walk down
+the gangway and through a cut in the fence to a minibus; close-up, the last one turns back. A dark job's aftermath news
+plays `darknews` (`variant = key`): a burning town and families leaving (weapons), ambulances at a hospital (drugs), a
+quay with an open container, rescuers and an ambulance, no bodies (passengers, owner's pick "sober film"). ☰ → Scènes
+"Suites de vos affaires noires : scène / notification" (`KEYS.darkNews`, `darkNewsOn`); ordinary parcels keep the toast. Never names real groups (store policy: people smuggling, not trafficking). None at an isolated
 terminal with no town (`NO_TOWN`: Sabetta, Prudhoe Bay, Nome, Churchill, Ras Laffan, Ras Tanura).
 
 Each shady port has its own invented gang (`GANGS` in `data/sanctions.js`, read with `gangName(port)`), the same

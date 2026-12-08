@@ -9,7 +9,7 @@ import { formatDate } from '../sim/util.js';
 import { netWorth } from '../sim/core.js';
 import { saveGame, exportFile } from './save.js';
 import { savePicker, loadList } from './savelist.js';
-import { scenesOn, setScenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, setWorldScenesOn, hostileScenesOn, setHostileScenesOn } from './scenes.js';
+import { scenesOn, setScenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, setWorldScenesOn, hostileScenesOn, setHostileScenesOn, campaignScenesOn, setCampaignScenesOn, darkNewsOn, setDarkNewsOn } from './scenes.js';
 import { shipStyle, setShipStyle } from './pixelship.js';
 import { nightShown, setNightShown } from './mapambient.js';
 import { MAP_STYLES, mapStyle, setMapStyle } from './mapstyle.js';
@@ -77,6 +77,10 @@ function sceneRows() {
     choice('Alertes du courtier', [[true, 'scène'], [false, 'notification']], brokerScenesOn, setBrokerScenesOn),
     // La première offre de rachat d'une rivale sur votre compagnie (une fois par partie) : la scène du bureau, ou la notification.
     choice('Offre de rachat', [[true, 'scène'], [false, 'notification']], hostileScenesOn, setHostileScenesOn),
+    // Les suites d'une de vos affaires noires dans les nouvelles (combats, overdoses, drame en mer) : le film, ou la notification.
+    choice('Suites de vos affaires noires', [[true, 'scène'], [false, 'notification']], darkNewsOn, setDarkNewsOn),
+    // Un coup de vos campagnes contre une rivale (sabotage, pirates, fonctionnaires, guerre des prix, affiches) : la scène, ou la notification.
+    choice('Coups de vos campagnes', [[true, 'scène'], [false, 'notification']], campaignScenesOn, setCampaignScenesOn),
   ];
   const sync = () => {
     for (const row of rows) {
