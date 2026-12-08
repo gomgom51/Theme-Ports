@@ -94,6 +94,26 @@ more than before. Rule 1: a standing order remembers the order of the day it was
 never sails into a marked-ship fine or a pirate zone whose odds are higher than that day's (`captainStep` in
 `sim/orders.js`). Sea patrols, the transponder gap and the papers trace do not read it.
 
+### The maritime council (`sim/council.js`, readers in `sim/order.js`)
+
+The reputation leader's move. A company at reputation `COUNCIL.rep` (90) with `COUNCIL.deeds` (3) deeds, not
+blacklisted, sits on the council (the best reputation if several, `seatOf`). Once a year for the whole world
+(`COUNCIL.every`), it chooses one measure for `COUNCIL.lasts` (182) days, announced to everyone `COUNCIL.notice` (30)
+days before it starts (news, a toast to each player, a line in the important notifications); when it starts the
+order of the seas rises `COUNCIL.order` (10) points (`moveOrder(…, 'council')`). A player chooses in a window
+(`ui/council.js`: three measures, « Passer mon tour » = none this year, « Plus tard » = asked again in `COUNCIL.ask`
+days); a rival chooses alone (virtuous → charter, a shadow or blacklisted rival in the game → patrols, else
+inspections).
+
+| Measure | Effect | Where |
+|---|---|---|
+| Inspections dans tous les ports | worn ships inspected × `COUNCIL.inspect` (2) everywhere | `inspectK` in `sim/incidents.js` |
+| Patrouilles de l'embargo | the embargo stamp is checked in every port outside embargoed countries | `sanctionRisk` in `sim/shady.js` |
+| Charte des cargaisons propres | contracts offered during the measure: useful goods +10 %, oil −10 % (`COUNCIL.charter`) | `charterK` in `makeContract` |
+
+Rule 1: a roll counts a measure only if it was announced before the ship sailed (`councilOn(state, id, departT)`);
+screens count it from its announcement.
+
 ## Disasters and emergency aid (pro bono)
 
 - `darkDaily`: a hurricane/typhoon/cyclone of force ≥ `CHARITY.stormForce` (11) within half its radius

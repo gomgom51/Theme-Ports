@@ -110,7 +110,8 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   seizure notice days) in `web/js/sim/core.js`; home-port warehouse (`DEPOT`: sizes and build prices, resale share, monthly
   fixed costs, stock fee, insurance and excess, theft / damaged goods / building damage odds and shares) in `web/js/data/depot.js`;
   order of the seas (`ORDER`: start and rest 60, monthly drift, moves, warning steps, the six slides at 0 / 60 / 100;
-  `PREMIUM_REP`, `PREMIUM_SHARE`) in `web/js/sim/order.js`;
+  `PREMIUM_REP`, `PREMIUM_SHARE`) and the maritime council (`COUNCIL`: seat, yearly measure, notice, length, order points,
+  inspections and charter factors) in `web/js/sim/order.js`;
   head-office costs past twelve ships (`FLEET`: free ships, step per extra ship) in `web/js/sim/core.js` and the rivals' ship
   limit under them (`AI_OVERHEAD_SHARE`, `AI_OVERHEAD_MAX`) in `web/js/sim/ai.js`.
 - Lessons (trade): AI trade estimates must use the price expected on arrival
@@ -266,7 +267,10 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   worn-ship inspections, pirates, insurance, premium contracts). Rule 1: what is rolled on the way uses the order of the
   departure day, what is taken on board keeps the day it was taken, standing orders never take odds higher than the day
   they were given. Its look in the top bar belongs to the gauge thread (owner's words: one bar, red side with the knife
-  on the left, white side with the star on the right). Not measured.
+  on the left, white side with the star on the right). The reputation leader's move is the maritime council
+  (`sim/council.js`): reputation 90 with three deeds, one measure a year for six months announced 30 days ahead
+  (inspections everywhere, embargo patrols in every port, clean cargo charter), +10 order; a player may pass (rule 2).
+  The shadow leader's big job belongs to the shadow-trade thread. Not measured.
 - Advantages of the honours (owner's pick 2026-12-08, "records, deeds and misdeeds should give some kind of rewards or
   capacity"; `sim/perks.js`, table in mechanics doc 15): every deed, record and misdeed gives its holder one advantage
   in its own field, written on the honour before it is earned (`perk` text, « Avantage : … »). A deed's advantage is

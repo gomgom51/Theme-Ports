@@ -9,7 +9,10 @@ import * as eco from './economy.js';
 import { equipMod, hasEquip } from './equipment.js';
 import { SEAWORTHY, coverage } from './insurance.js';
 import { money } from './format.js';
-import { orderK } from './order.js';
+import { orderK, councilOn, COUNCIL } from './order.js';
+// × les inspections des navires usés : l'ordre des mers, et la mesure « inspections » du conseil maritime (× 2 partout).
+// departT absent : pour un écran, la mesure compte dès son annonce.
+export const inspectK = (state, ord = null, departT = null) => orderK(state, 'inspect', ord) * (councilOn(state, 'inspections', departT) ? COUNCIL.inspect : 1);
 export { SEAWORTHY };
 
 const D = HOURS_PER_DAY;
@@ -186,9 +189,10 @@ export function inspectionOdds(condition, port, age, virtue = 50, ok = 1) {
   return { inspect, detain: inspect * detainIfInspected, detainIfInspected };
 }
 
-export function inspection(state, rng, ship, port, age, ord = null) {
+// ord, departT : l'ordre des mers du jour du départ et ce jour-là (une mesure du conseil annoncée après le départ ne compte pas).
+export function inspection(state, rng, ship, port, age, ord = null, departT = state.t) {
   const strict = isStrict(port);
-  const odds = inspectionOdds(ship.condition, port, age, state.companies[ship.owner]?.virtue ?? 50, orderK(state, 'inspect', ord));
+  const odds = inspectionOdds(ship.condition, port, age, state.companies[ship.owner]?.virtue ?? 50, inspectK(state, ord, departT));
   if (!odds.inspect || !rng.chance(odds.inspect)) return null;
   if (!rng.chance(odds.detainIfInspected)) return { kind: 'remarques', strict };
   const T = SHIP_TYPES[ship.type];

@@ -16,7 +16,7 @@ import { addTrust, parcelNature, scheduleAftermath } from './dark.js';
 import { money } from './format.js';
 import { sealedTransponder } from './tech.js';
 import { taintDays, concealSteps, gangPayK } from './perks.js';
-import { orderK } from './order.js';
+import { orderK, councilOn } from './order.js';
 
 const D = HOURS_PER_DAY;
 export const TAINT_DAYS = 365;
@@ -52,9 +52,11 @@ export function sanctionFine(company, taint) {
 // cette escale (le transpondeur « discret » n'y compte pas) ; sans seen, l'affichage mêle les deux cas d'un trou ouvert.
 // ord : l'ordre des mers du jour du départ (sim/order.js, 35 % des escales au repos) ; sans lui, celui du voyage en
 // cours vers ce port, sinon celui du jour.
-export function sanctionRisk(state, ship, port, seen = null, ord = null) {
+// departT : le jour du départ, pour la mesure « patrouilles » du conseil maritime (contrôle dans tous les ports, si elle
+// avait été annoncée avant le départ) ; absent, pour un écran, elle compte dès son annonce.
+export function sanctionRisk(state, ship, port, seen = null, ord = null, departT = null) {
   const t = taintActive(state, ship);
-  if (!t || !enforces(port)) return null;
+  if (!t || !(enforces(port) || (!isEmbargoed(port) && councilOn(state, 'patrouilles', departT)))) return null;
   const mod = equipMod(ship, 'sanction'), gap = seen === null ? gapRisk(ship, port) : null;
   const k = seen ? 1 : gap ? gap.odds + (1 - gap.odds) * mod : mod;
   const v = ord ?? (ship.voyage?.to === port ? ship.voyage.seaOrder : null);
@@ -64,9 +66,9 @@ export function sanctionRisk(state, ship, port, seen = null, ord = null) {
 export function sanctionPreview(state, ship, value) {
   return { odds: orderK(state, 'sanction') * equipMod(ship, 'sanction'), fine: sanctionFine(companyOf(state, ship), { value: markedValue(state, ship) + value }) };
 }
-export function checkSanctions(state, rng, ship, port, onNote, ord = null) {
+export function checkSanctions(state, rng, ship, port, onNote, ord = null, departT = state.t) {
   const seen = checkGap(state, rng, ship, port, onNote); // le trou dans la trace d'abord : remarqué, le transpondeur ne compte pas
-  const risk = sanctionRisk(state, ship, port, seen, ord);
+  const risk = sanctionRisk(state, ship, port, seen, ord, departT);
   if (!risk || !rng.chance(risk.odds)) return checkPapers(state, rng, ship, port, onNote);
   const company = companyOf(state, ship);
   book(state, company, -risk.fine, 'sinistres', ship);

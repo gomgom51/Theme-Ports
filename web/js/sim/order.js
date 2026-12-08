@@ -6,9 +6,10 @@
 // Règle n° 1 : ce qui se tire en route se tire à la valeur du jour du départ (`voyage.seaOrder`), ce qui est pris à bord
 // garde la valeur du jour où on l'a pris (`customsK` d'un colis ou d'une cargaison noire) ; ce qui se paie au jour
 // le jour (l'assurance) suit la valeur du jour ; les offres du jour (contrats premium) suivent celle du jour.
-// Ce module ne lit que l'état (aucun import de la simulation) : chaque règle l'appelle là où elle se calcule, pour que
+// Ce module ne lit que l'état et les données (aucun import de la simulation) : chaque règle l'appelle là où elle se calcule, pour que
 // l'écran et le tirage donnent le même chiffre, au joueur comme à ses concurrents. L'apparence de la jauge est ailleurs
 // (interface) : elle lit orderOf, orderRules et orderMonth.
+import { USEFUL_GOODS, OIL_GOODS } from '../data/goods.js';
 
 export const ORDER = {
   rest: 60,     // valeur de départ et de repos : les règles d'aujourd'hui
@@ -37,6 +38,32 @@ export const ORDER = {
     premium: [0.7, 1, 1.3],      // × les contrats premium proposés (confiance exigée PREMIUM_REP ou plus)
   },
 };
+// Le conseil maritime (sim/council.js) : une compagnie à réputation 90 avec trois hauts faits y siège et, une fois par
+// an, choisit une mesure de six mois, annoncée à tous trente jours avant. Chaque mesure remonte l'ordre de 10 points.
+export const COUNCIL = {
+  rep: 90, deeds: 3,  // pour siéger (pas sur la liste noire)
+  every: 365,         // jours entre deux mesures (pour le monde entier)
+  notice: 30,         // jours d'annonce avant le début
+  lasts: 182,         // jours d'application
+  order: 10,          // points d'ordre des mers au début de la mesure
+  inspect: 2,         // « inspections » : × les inspections des navires usés, dans tous les ports
+  charter: 0.1,       // « charte » : fret des marchandises utiles en plus, du pétrole en moins
+  ask: 30,            // jours avant de redemander sa mesure à un joueur qui a fermé la fenêtre sans choisir
+};
+// Mesure id en vigueur ? Pour un tirage (departT : le jour du départ du navire), seulement si elle avait été annoncée
+// avant le départ (règle n° 1). Pour un écran (departT absent), dès son annonce : mieux vaut prévenir trop tôt.
+export function councilOn(state, id, departT = null) {
+  const m = state.council?.m;
+  if (!m || m.id !== id || state.t >= m.end) return false;
+  return departT == null || (m.start <= state.t && m.at <= departT);
+}
+// Charte des cargaisons propres : fret d'un contrat proposé pendant la mesure (figé à l'offre).
+export function charterK(state, good) {
+  const m = state.council?.m;
+  if (!m || m.id !== 'charte' || state.t < m.start || state.t >= m.end) return 1;
+  return USEFUL_GOODS.includes(good) ? 1 + COUNCIL.charter : OIL_GOODS.includes(good) ? 1 - COUNCIL.charter : 1;
+}
+
 // Un contrat premium : confiance exigée de 40 ou plus (de 40 à 75, sim/economy.js).
 export const PREMIUM_REP = 40;
 // Part des offres ouvertes qui sont premium au repos (mesurée sur un an de partie, 2026-12-08) : sert à viser

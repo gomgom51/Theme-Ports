@@ -59,6 +59,7 @@ import { initScale, localRect } from './ui/scale.js';
 import { gameMenu } from './ui/gamemenu.js';
 import { KEYS, read, write } from './ui/storage.js';
 import { parcelPay, parcelPayOn } from './ui/parcelpay.js';
+import { councilDialog } from './ui/council.js';
 
 const HOURS_PER_SECOND = [0, 3, 8, 24];
 // Vitesse par défaut, choisie par le joueur (double-clic sur ▶, ▶▶ ou ▶▶▶) et gardée sur l'appareil : c'est à elle que
@@ -911,6 +912,13 @@ function handleNotes(notes) {
     }
     if (n.kind === 'aid') { toast(prefixOf(n) + n.text, { timeout: 9000 }); continue; }
     if (n.kind === 'order') { toast(prefixOf(n) + n.text, { kind: n.up ? 'info' : 'warn', timeout: 12000 }); continue; } // ordre des mers : palier franchi (sim/order.js)
+    if (n.kind === 'council') { toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000 }); continue; } // conseil maritime : mesure annoncée à tous (sim/council.js)
+    if (n.kind === 'councilSeat') { // conseil maritime : votre mesure de l'année (ui/council.js)
+      const cid = n.company;
+      app.audio.play('bell');
+      toast(prefixOf(n) + n.text, { timeout: 15000, action: 'Choisir', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); councilDialog(app); } });
+      continue;
+    }
     // Maturité de la compagnie, hauts faits, records, méfaits, approche d'une victoire.
     if (n.kind === 'level') { const co = app.state.companies[n.company]; if (co && !co.bankrupt) levelUp(co, n.from, n.to); continue; }
     if (n.kind === 'deed' || n.kind === 'record' || n.kind === 'evil') { honourNote(n, scenes, prefixOf(n)); continue; }

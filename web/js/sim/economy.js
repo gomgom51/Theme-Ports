@@ -12,7 +12,7 @@ import { techValueK, shipDraft, underWarranty, isElectric, canCharge, genNow } f
 import { ELECTRIC, FUTURE_CONTRACTS } from '../data/tech.js';
 import { fastRepair, FAST_REPAIR_HOURS, portFeeShare } from './crew.js';
 import { portFeeK } from './perks.js';
-import { orderK, PREMIUM_REP, PREMIUM_SHARE } from './order.js';
+import { orderK, PREMIUM_REP, PREMIUM_SHARE, charterK } from './order.js';
 
 export const FUEL_BASE = 620;          // $/t de fuel quand le cours des raffinés est à 1
 export const HOLD_TYPES = ['vrac', 'liquide', 'divers', 'conteneurs', 'chimique', 'gpl', 'gnl', 'vehicules', 'frigo', 'lourd'];
@@ -453,7 +453,8 @@ export function makeContract(state, ctx, rng, from, forType = null, { regional =
   // Affaire en or (rare) : un chargeur pressé paie bien plus, mais l'offre ne dure pas.
   const golden = reservedFor == null && rng.chance(GOLDEN_CHANCE);
   const express = golden && rng.chance(GOLDEN_EXPRESS.share);
-  const pay = Math.round((est.total * ballast * margin * riskPremium * (future ? FUTURE_CONTRACTS.pay : 1) * (urgent ? 1.18 : 1) * (embargo ? EMBARGO_PREMIUM : 1) * (reservedFor != null ? 1 + RESERVE_BONUS : 1) * (golden ? rng.range(1.6, 2.2) : 1) * (express ? GOLDEN_EXPRESS.pay : 1)) / 1000) * 1000;
+  // Charte des cargaisons propres du conseil maritime (sim/order.js charterK) : marchandises utiles +10 %, pétrole −10 %.
+  const pay = Math.round((est.total * charterK(state, good) * ballast * margin * riskPremium * (future ? FUTURE_CONTRACTS.pay : 1) * (urgent ? 1.18 : 1) * (embargo ? EMBARGO_PREMIUM : 1) * (reservedFor != null ? 1 + RESERVE_BONUS : 1) * (golden ? rng.range(1.6, 2.2) : 1) * (express ? GOLDEN_EXPRESS.pay : 1)) / 1000) * 1000;
   const deadlineDays = express ? est.days * GOLDEN_EXPRESS.deadline[0] + GOLDEN_EXPRESS.deadline[1] : est.days * (urgent ? 1.12 : 1.35) + 3;
   // Vers un port saisonnier : livrable avant les glaces, ou réservé (mieux payé) aux navires de
   // classe glace en fin de saison ; sinon, pas de contrat.
