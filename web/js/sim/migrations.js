@@ -103,6 +103,7 @@ function fillDefaults(state) {
     c.secretInfamy ??= 0; // dossier secret des affaires noires (sim/shadow.js) ; l'infamie déjà là reste publique
     if (c.human) c.advisor ??= newAdvisor(true); else c.advisor ??= null; // conseiller (sim/advisors.js) : Max d'office, point vert, sans fenêtre de choix
     if (c.advisor) { c.advisor.route ??= null; delete c.advisor.ready; } // « La route » (version 0.031) : l'étape en cours, annoncée une fois au chargement ; les deux actions n'existent plus
+    if (c.hon) c.hon.dealt ??= 0; // « Le fossoyeur » : pertes infligées par vos campagnes (compte à partir de cette version)
     if (c.advisor) c.advisor.bigSaid ??= null; // Viktor : la grosse affaire déjà annoncée (sa date de prochaine affaire, sim/advisors.js)
     c.depot ??= null; // entrepôt du port d'attache (sim/depot.js)
     c.bankNotice ??= 0; // préavis de la banque avant une saisie (game.checkBank) : date limite, 0 sans préavis

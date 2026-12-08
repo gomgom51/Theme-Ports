@@ -48,7 +48,7 @@ biggest rival, ranking at the end. History kept weekly (`recordHistory`).
      `shipId` (the seizure scene draws that ship from `pastShips`). Traded cargo on a seized ship is lost.
 - **Rivals** keep the old rule (balance unchanged): seizure of the cheapest ship the first day below −limit.
 - No ship left (after the notice for a player) → **bankruptcy** (company eliminated; a rival that
-  attacked it in the last year is credited as "fossoyeur").
+  spent enough attacking it in the last year is credited with the ruin, sole master's first step).
 - **Time stops on money blows** (`main.js`): cash falling under `BANK.lowCash` (100 k$) during a tick (not from the
   player's own purchase, made between ticks) sends `lowCash`; fines, seizures, sinking, oil spill and bank notes
   (`LOSS_KINDS`) set `app.moneyHold`: time stops whatever the auto-pause setting, and neither a closing scene

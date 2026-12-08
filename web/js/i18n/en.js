@@ -2488,7 +2488,6 @@ export default {
   "{0} ans sans transporter la moindre cargaison polluante (☣ : pétrole brut, produits raffinés, chimie, engrais), avec au moins {1} livraisons.": "{0} years without carrying a single polluting cargo (☣: crude oil, refined products, chemicals, fertiliser), with at least {1} deliveries.",
   "{0} / {1} ans sans cargaison polluante · {2} / {3} livraisons": "{0} / {1} years without polluting cargo · {2} / {3} deliveries",
   "Corsaire": "Corsair",
-  "Le plus de concurrents rachetés ou ruinés (une faillite revient au concurrent qui a le plus dépensé en coups bas contre elle dans l'année, au moins {0} de sa plus haute valeur nette de l'année)": "The most rivals bought out or ruined (a bankruptcy is credited to the rival that spent the most on attacks against the company within the year, at least {0} of its highest net worth that year)",
   "Sur la liste noire, votre compagnie ne peut racheter qu'une autre compagnie de la liste noire : les autorités bloqueraient la vente. Il reste à la ruiner.": "While on the blacklist, your company can only buy another blacklisted company: the authorities would block the sale. Ruining it is the only way left.",
   "démantelé": "dismantled",
   "Le Juste": "The Righteous",
@@ -5026,6 +5025,7 @@ export default {
   // Grosse affaire de l'année du chef de l'ombre (sim/bigjob.js, ui/bigjob.js)
   "Jeter la cargaison": "Dump the cargo",
   "Le gros coup": "The big job",
+  "Le plus d'argent fait perdre aux concurrents par vos campagnes (navires et clients ; seuls les coups portés comptent, pas ceux qu'une parade a arrêtés)": "The most money made to lose by rivals through your campaigns (ships and customers; only hits actually dealt count, not those a parry stopped)",
   "Les gangs ont un gros coup pour vous. Amenez un navire libre et vide à quai dans un port noir qui vous fait confiance : un cargo ou un porte-conteneurs pour les armes ou la grève, un pétrolier de brut pour le brut volé.": "The gangs have a big job for you. Bring a free, empty ship to the quay of a black port that trusts you: a cargo or container ship for arms or a strike, a crude tanker for stolen crude.",
   "Guetter · {0}": "Watch · {0}",
   "Le jour dit, des miliciens armés ferment le canal de Suez pendant {0} jours.": "On the day, armed militiamen close the Suez Canal for {0} days.",

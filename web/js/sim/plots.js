@@ -18,7 +18,7 @@ import { BLACKLIST } from './shadow.js';
 import { VICTORY_KINDS, victoryOn, victoryProgress } from './victory.js';
 import { relationOf, clientRel, LOYAL } from './clients.js';
 import { piracyZoneAt } from './piracy.js';
-import { onHostile } from './honours.js';
+import { onHostile, onDealt } from './honours.js';
 import { leakK, parryK } from './perks.js';
 import { money } from './format.js';
 import { styleOf, aiMisses, AI_STYLE_NEUTRAL, STYLE_SAFE_CASH } from '../data/aistyles.js';
@@ -203,6 +203,7 @@ function campaignHit(state, rng, p) {
   }
   shipLog(state, ship, text);
   p.dealt += amount;
+  onDealt(state, payersOf(p), amount); // « Le fossoyeur » (sim/honours.js)
   return logHit(state, p, text, amount, { kind, shipId: ship.id, port: at || null, zone: kind === 'pirates' ? zone.name : null });
 }
 // Chaque coup est rapporté aux deux camps (la cible, sans le nom de qui est derrière).

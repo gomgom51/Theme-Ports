@@ -103,7 +103,10 @@ counts (`recordsHeld` reads only today's records).
 ## Misdeeds (grim proofs, same rules)
 
 couteau (30 dark jobs), passeur (60 parcels), embargo (300 M$ embargo trade), marionnettiste
-(25 hostile moves), ennemi (first blacklisted, complete), fossoyeur (2 rivals bought or ruined; a ruin needs real spending, see [14](14-rivalry-takeovers.md)).
+(25 hostile moves), ennemi (first blacklisted, complete), fossoyeur (the most money made to lose by your campaigns, at least `HONOURS.dealt` 50 M$: ships and customers fronts,
+hits actually dealt, a joint campaign's split half and half, `onDealt` → `hon.dealt`; owner's pick 2026-12-08: the old
+rule, 2 rivals bought or ruined, almost never happened and never for a shadow company, which buys nobody. Buyouts and
+ruins still count for sole master's first step, `hon.eliminated`).
 
 Counters are updated by hooks: `onDelivered`, `onTradeSale`, `onEmbargoTrade`, `onStain`, `onDirty`,
 `onAid`, `onTenderWon`, `onVoyageProfit`, `onIceTrip`, `onDenounce`, `onRepelled`, `onSpill`, `onDarkDone`, `onParcel`,
