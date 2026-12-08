@@ -7,7 +7,7 @@ import { SHIP_TYPES, SURVEY } from '../data/ships.js';
 import { GOODS, OIL_GOODS } from '../data/goods.js';
 import * as eco from './economy.js';
 import * as act from './actions.js';
-import { shipsOf, fleetValue, ordersValue, creditLimit, contractById, bookTotal, netWorth, pickShipName } from './core.js';
+import { shipsOf, fleetValue, ordersValue, creditLimit, contractById, bookTotal, netWorth, pickShipName, FLEET } from './core.js';
 import { HOURS_PER_DAY } from './util.js';
 import { INCIDENT_BASE, wearRisk, inspectionThreshold, strictRisk } from './incidents.js';
 import { surveyOpen, surveyLate, surveyDaysLeft, surveyQuote, surveyEstimate, fakeQuote, refitDue } from './survey.js';
@@ -489,6 +489,18 @@ export function aiDaily(state, ctx, rng, company) {
     if (sellable.length) act.sellShip(state, ctx, sellable[0].id);
   }
 
+  // Frais de siège (core.js, FLEET) : le nombre de navires au-delà duquel un navire de plus ne paie plus ses frais.
+  // Nettement au-delà (après un rachat surtout) : vendre tout de suite les moins bons. À la limite : monter en gamme
+  // (un navire plus gros remplace le plus petit).
+  const kept = ships.filter((sh) => !sh.aiRetire);
+  const limit = shipLimit(company);
+  if (kept.length > limit + 1) {
+    const worst = kept.slice().sort((a, b) => eco.shipValue(state, a) - eco.shipValue(state, b)).slice(0, kept.length - limit);
+    for (const sh of worst) sh.aiRetire = -1; // vendu dès qu'il est libre et vide
+  }
+  // Navires comptés : ceux qu'on garde, plus les neufs commandés qui ne remplacent personne.
+  const count = kept.length + state.orders.filter((o) => o.owner === company.id && !ships.some((sh) => sh.aiRetire === o.id)).length;
+  const full = count >= limit;
   // Achat d'un navire environ une fois par mois si les finances le permettent.
   if (state.t < (company.ai.nextFleet || 0)) return;
   company.ai.nextFleet = state.t + rng.int(30, 60) * D;
@@ -502,18 +514,35 @@ export function aiDaily(state, ctx, rng, company) {
   const avgFreight = eco.HOLD_TYPES.reduce((x, h) => x + state.market.freight[h], 0) / eco.HOLD_TYPES.length / eco.FREIGHT_NORMAL;
   const prudent = avgFreight < 0.88 || bookTotal(company.lastMonth) < 0;
   // Navires neufs : remplacer le plus vieux une fois la flotte au plafond, ou grandir avec du neuf.
-  if (aiNewBuild(state, rng, company, ships, { atCap: points >= cap, avgFreight, prudent, value, S })) return;
+  if (aiNewBuild(state, rng, company, ships, { atCap: points >= cap || full, avgFreight, prudent, value, S })) return;
   if (points >= cap) return;
   const credit = S.borrow || ships.length < AI_RENEW.starter ? Math.max(0, Math.min(creditLimit(state, company) - company.debt, company.cash * 0.6)) : 0;
   const budget = prudent ? company.cash - monthlyFixed * 3 : company.cash * 0.85 + credit;
+  if (full) {
+    // Monter en gamme : un navire nettement plus gros que le plus petit de la flotte, qui est vendu dès qu'il est libre.
+    const small = kept.filter((sh) => sh.status !== 'laidup').sort((a, b) => fleetPoints(a.type) - fleetPoints(b.type) || eco.shipValue(state, a) - eco.shipValue(state, b))[0];
+    if (!small || budget < 1.5e6) return;
+    const bought = buyOne(state, ctx, rng, company, budget, fleetPoints(small.type) * 1.4);
+    if (bought) small.aiRetire = -1;
+    return;
+  }
   // Plusieurs petits navires d'un coup si le budget le permet (comme le ferait un joueur).
-  let left = budget, pts = points;
-  for (let n = 0; n < 3 && left >= 1.5e6 && pts < cap; n++) {
+  let left = budget, pts = points, have = count;
+  for (let n = 0; n < 3 && left >= 1.5e6 && pts < cap && have < limit; n++) {
     const bought = buyOne(state, ctx, rng, company, left);
     if (!bought) break;
     left -= bought.price;
     pts += fleetPoints(bought.type);
+    have++;
   }
+}
+// Frais de siège : la limite que se donne l'ordinateur, comme un joueur qui lit ses résultats. Le n-ième navire coûte
+// (n − FLEET.free) × FLEET.step par mois : il l'achète tant que ces frais ne prennent pas plus de AI_OVERHEAD_SHARE de
+// ce que lui rapporte un navire en moyenne (company.perShip, game.js). Jamais plus de AI_OVERHEAD_MAX navires au-delà.
+export const AI_OVERHEAD_SHARE = 0.7, AI_OVERHEAD_MAX = 12;
+function shipLimit(company) {
+  const g = Math.max(0, company.perShip ?? 0);
+  return FLEET.free + Math.min(AI_OVERHEAD_MAX, Math.floor(AI_OVERHEAD_SHARE * g / FLEET.step));
 }
 const fleetPoints = (typeId) => Math.max(0.4, Math.sqrt(SHIP_TYPES[typeId].dwt / 50000));
 
@@ -562,13 +591,13 @@ function aiNewBuild(state, rng, company, ships, { atCap, avgFreight, prudent, va
   return true;
 }
 
-function buyOne(state, ctx, rng, company, budget) {
+function buyOne(state, ctx, rng, company, budget, minPoints = 0) {
   const S = styleOf(company);
   // Une compagnie spécialisée (ai.pool) n'achète que ses types de navires ; son style dit quelles annonces elle regarde
   // (pas au départ : avec ses premiers navires, elle prend ce qu'elle trouve). L'IA vertueuse n'achète pas de pétroliers.
   const starter = shipsOf(state, company.id).length < AI_RENEW.starter;
   const minCond = starter ? Math.min(S.minCond, AI_STYLE_NEUTRAL.minCond) : S.minCond, maxAge = starter ? AI_STYLE_NEUTRAL.maxAge : S.maxAge;
-  const affordable = state.used.filter((l) => l.price <= budget && l.condition > minCond && l.age <= maxAge && act.listingOpen(state, l, company.id) && (!company.ai.pool || company.ai.pool.includes(l.type)) && !(company.ai.leaning === 'vertueux' && SHIP_TYPES[l.type].holds.includes('liquide')));
+  const affordable = state.used.filter((l) => l.price <= budget && l.condition > minCond && l.age <= maxAge && act.listingOpen(state, l, company.id) && fleetPoints(l.type) >= minPoints && (!company.ai.pool || company.ai.pool.includes(l.type)) && !(company.ai.leaning === 'vertueux' && SHIP_TYPES[l.type].holds.includes('liquide')));
   if (!affordable.length) return null;
   // Préférence pour les navires qui servent beaucoup de ports (un ULCC n'a que trois terminaux)
   // et qui coûtent peu à exploiter par rapport à un navire moderne de même taille.

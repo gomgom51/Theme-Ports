@@ -27,7 +27,7 @@ export const VICTORY = {
   repDeeds: 5,
   legendRecords: 5,
   legendHoldDays: 180,  // …tenus six mois (proposition 2026-12-06) : la fenêtre où les concurrents peuvent en voler un
-  shadowYears: 7, shadowShips: 16,
+  shadowYears: 7, shadowShips: 10, // 16 avant les frais de siège (core.js, FLEET)
   domLead: 1,           // « numéro un » : valoir plus que domLead × les concurrents en course réunis…
   domHoldDays: 730,     // …et le rester deux ans (le compte à rebours repart de zéro dès que l'avance est perdue)
   domRetell: 90,        // jours : un compte à rebours qui repart aussitôt n'est pas annoncé une seconde fois

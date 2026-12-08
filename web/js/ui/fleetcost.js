@@ -1,0 +1,31 @@
+// Frais de siège (sim/core.js, FLEET) : montrés avant chaque achat de navire (règle n° 1 : le courtier, les
+// enchères, le rachat d'un concurrent) et au Bureau → Finances.
+import { h, money } from './dom.js';
+import { FLEET, fleetStep, fleetOverhead, shipsOf } from '../sim/core.js';
+
+const ordersOf = (state, cid) => state.orders.filter((o) => o.owner === cid).length;
+// Le rang qu'aurait le prochain navire : ceux de la flotte, ceux en commande au chantier, plus un.
+export const nextRank = (state, cid) => shipsOf(state, cid).length + ordersOf(state, cid) + 1;
+// La règle, au survol.
+const rule = () => `Jusqu'à ${FLEET.free} navires, aucun frais de siège. Chaque navire au-delà coûte ${money(FLEET.step)} par mois de plus que le précédent. Tous vos navires comptent, désarmés compris.`;
+
+// La ligne d'une offre de navire (carte du courtier, fenêtre d'inspection, enchère) : rien tant qu'il reste sans frais.
+export function fleetFee(state, cid) {
+  const rank = nextRank(state, cid);
+  if (rank <= FLEET.free) return null;
+  return h('div.card-sub.buy-why.siege', { title: rule() }, `🏢 Navire n° ${rank} : + ${money(fleetStep(rank))} de frais de siège par mois`);
+}
+
+// Où en est la flotte : en tête du courtier et au Bureau → Finances.
+export function fleetHint(state, cid) {
+  const n = shipsOf(state, cid).length, orders = ordersOf(state, cid), rank = n + orders + 1;
+  const now = fleetOverhead(n);
+  const text = now
+    ? `🏢 Frais de siège : ${money(now)} par mois pour ${n} navires. Le prochain serait votre n° ${rank} : + ${money(fleetStep(rank))} par mois.`
+    : rank > FLEET.free
+      ? `🏢 Frais de siège : aucun jusqu'à ${FLEET.free} navires. Le prochain serait votre n° ${rank} : + ${money(fleetStep(rank))} par mois.`
+      : orders
+        ? `🏢 Frais de siège : aucun jusqu'à ${FLEET.free} navires. Vous en avez ${n}, et ${orders} en commande.`
+        : `🏢 Frais de siège : aucun jusqu'à ${FLEET.free} navires. Vous en avez ${n}.`;
+  return h('p.hint.siege-hint', { title: rule() }, text);
+}

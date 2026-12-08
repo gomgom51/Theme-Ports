@@ -14,6 +14,7 @@ export const BOOK_LABELS = {
   carburant: 'Carburant',
   equipage: 'Salaires d\'équipage',
   exploitation: 'Entretien et assurance',
+  siege: 'Frais de siège',
   ports: 'Ports, pilotes et canaux',
   reparations: 'Réparations',
   sinistres: 'Sinistres, amendes et indemnités',
@@ -96,6 +97,15 @@ export const portName = (p) => PORTS[p]?.name || p;
 export function isIdle(ship) {
   return ship.status === 'port' && !ship.busyWhat && !ship.plan;
 }
+
+// ---------- Frais de siège ----------
+// Choix du propriétaire (2026-12-08 : « au-delà de 20 navires, c'est un cauchemar pour un joueur »). Jusqu'à FLEET.free
+// navires, rien. Chaque navire au-delà coûte FLEET.step de plus par mois que le précédent : 250 k$ pour le 13e, 500 k$
+// pour le 14e… (15 navires : 1,5 M$ par mois ; 18 : 5,25 ; 20 : 9). Tous les navires de la compagnie comptent, désarmés
+// compris ; pas les commandes au chantier. Prélevés chaque jour (game.js), poste « Frais de siège ».
+export const FLEET = { free: 12, step: 250000 };
+export const fleetStep = (n) => FLEET.step * Math.max(0, n - FLEET.free); // ce que coûte par mois le n-ième navire
+export const fleetOverhead = (n) => { const k = Math.max(0, n - FLEET.free); return FLEET.step * k * (k + 1) / 2; }; // par mois, pour n navires
 
 export function fleetValue(state, companyId) {
   return shipsOf(state, companyId).reduce((s, sh) => s + shipValue(state, sh) - aidOwed(state, sh), 0); // aide du pavillon encore due : une dette

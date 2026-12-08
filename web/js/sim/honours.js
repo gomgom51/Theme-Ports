@@ -34,11 +34,11 @@ const ICE_SET = new Set(ICE_PORTS);
 // Réglages (équilibrage : une victoire difficile mais atteignable vers dix ans).
 export const HONOURS = {
   deedRep: 1,            // réputation gagnée (et plafond relevé) par haut fait, jusqu'à cinq
-  aid: 10, denounce: 14, repelled: 12, loyal: 14, school: 16,
+  aid: 10, denounce: 14, repelled: 12, loyal: 14, school: 12,
   cleanDays: 540, cleanShips: 12, cleanDeliveries: 150,
   handsYears: 8,
   seasYears: 4, seasDeliveries: 100, // des années sans transporter de cargaison polluante (avec de l'activité)
-  armada: 26, streak: 320, families: 7, goods: 15,
+  armada: 18, streak: 320, families: 7, goods: 15,
   // L'ami des villes, Le coup de l'année, Le brise-glace (proposés au propriétaire le 2026-11-29, mesurés sur 16 parties
   // entre IA : 7 gagnées, médiane 9,7 ans, légende 5, réputation 2).
   cities: 20, cityShare: 0.25, coup: 20e6, ice: 30,

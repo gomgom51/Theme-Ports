@@ -176,3 +176,19 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   16/16 AI games won, sole master 6 at 5.9–10.1 y, reputation 6 at 8.1–13.6, shadow 2, legend 2); sole master keeps
   the v0.029 rule, because every measured fix only made the leader wait ("very passive"). Its cause is still open: an
   all-in conqueror outweighs all its rivals together by year 4.5.
+- Head-office costs past twelve ships (2026-12-08, v0.030 base, test build then real build; page and raw data:
+  `/mnt/project-files/balance/fleet-overhead-2026-12-08/`; rivals = 16 AI games of 14 years, all-in = 32 conqueror
+  games of 12 years). Today: 16/16 won, first victory at 9.2 y: sole master 6 (7.3 y), reputation 6 (9.2), shadow 2,
+  legend 2 (11.8); fleets of 14 / 18 / 19 ships at years 5 / 8 / 11, 22 to 43 % of companies with 20 ships or more.
+  Step 100 k$, shadow fleet 10, Armada 15: 13/16 at 9.6 y: sole master 6, legend 3 (7.8), shadow 2, reputation 2;
+  reputation fell because the deed École de la mer still asked 16 trained ships. Step 100 k$ with École de la mer 12
+  and Armada 18: 14/16 at 9.6 y: sole master 5, reputation 4, legend 3, shadow 2. Step 250 k$ with the same: 15/16 at
+  8.5 y: reputation 7 (9.1), sole master 5 (7.5), legend 3 (7.9), shadow 0 (complete twice, pre-empted). In every
+  variant fleets settle at 12 to 13 ships from year 5 (0 to 2 % of companies at 20 or more), ships are twice as big
+  (44 kt against 19 at year 9) and the money gained per month is the same. All-in sole master: 18/32 at 7.2 y (100 k$),
+  20/32 at 7.2 y (250 k$), today 17/32 at 6.5 y: a buyer goes from 13 ships to 22 the month it buys and back to 15 two
+  months later, about 8 M$ of costs, so the bought fleet becomes cash and sole master keeps its own open question. A
+  ship earns 0.42 M$ a month in years 4–6, 0.7 in years 6–8, 1.05 in years 8–11 (best quarter 1.5): at 100 k$ a 20th
+  ship pays from year 8, at 250 k$ the last ship that pays is the 16th or 17th. Owner's pick (2026-12-08): 250 k$ a
+  step, shadow fleet 10, Armada 18, École de la mer 12, cost shown before every purchase, ships to keep chosen at the
+  buyout.

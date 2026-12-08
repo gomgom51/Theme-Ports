@@ -59,6 +59,7 @@ import { FRAGILE, hullBanUntil } from '../sim/pollution.js';
 import { iceOpen, forecastText } from '../sim/ice.js';
 import { DARK, grudgeAt } from '../sim/dark.js';
 import { pctOf } from '../sim/format.js';
+import { fleetFee, fleetHint } from './fleetcost.js';
 
 const badge = (c, size = 28) => h('span.badge-wrap', { html: logoBadge(c.logo, c.color, size) });
 
@@ -307,13 +308,15 @@ function purchase(app, price, order = false) {
   const company = app.company();
   const p = act.buyingPower(app.state, company, price);
   const verb = order ? 'Commander' : 'Acheter';
-  if (!p.miss) return { ok: true, loan: false, label: verb, dialogLabel: `${verb} · ${money(price)}`, why: null };
+  // Frais de siège du navire de plus (ui/fleetcost.js), sous la ligne du prêt ou de la somme qui manque.
+  const fee = fleetFee(app.state, company.id), withFee = (el) => (fee ? h('div.buy-notes', [el, fee]) : el);
+  if (!p.miss) return { ok: true, loan: false, label: verb, dialogLabel: `${verb} · ${money(price)}`, why: fee };
   if (!p.short) {
     const label = order ? `Emprunter ${money(p.miss)} et commander` : `Emprunter ${money(p.miss)} et acheter`;
-    return { ok: true, loan: true, label, dialogLabel: label, why: h('div.card-sub.buy-why.loan', ['💳 Prêt de ', h('b', money(p.miss)), ` · ≈ ${money(p.interestDay)} d'intérêts par jour`]) };
+    return { ok: true, loan: true, label, dialogLabel: label, why: withFee(h('div.card-sub.buy-why.loan', ['💳 Prêt de ', h('b', money(p.miss)), ` · ≈ ${money(p.interestDay)} d'intérêts par jour`])) };
   }
   const profit = bookTotal(company.lastMonth), months = profit > 0 ? Math.ceil(p.short / profit) : 0;
-  return { ok: false, label: verb, why: h('div.card-sub.buy-why', ['🔒 Il manque ', h('b', money(p.short)), ' même avec le crédit', months ? h('span.muted', ` · ≈ ${months} mois de bénéfices`) : null]) };
+  return { ok: false, label: verb, why: withFee(h('div.card-sub.buy-why', ['🔒 Il manque ', h('b', money(p.short)), ' même avec le crédit', months ? h('span.muted', ` · ≈ ${months} mois de bénéfices`) : null])) };
 }
 const resaleEl = (v) => h('div.resale', ['revente ', h('b', money(v))]);
 
@@ -371,6 +374,7 @@ function usedTab(app) {
     ]),
     brokerAlertBox(app),
     h('p.hint', { title: `Indice des prix des navires : ${num(state.market.shipIndex * 100)} (100 = prix habituel)` }, `Trésorerie : ${money(company.cash)} · crédit disponible : ${money(room)}. Un navire d'occasion vous attend dans le port où il est à vendre.`),
+    fleetHint(state, company.id),
     !shown.length ? h('p.hint', 'Aucun navire à votre portée pour l\'instant : « Tous » montre toute la liste.') : null,
     h('div.list', shown.map((l) => {
       const T = SHIP_TYPES[l.type];
@@ -426,6 +430,7 @@ function newTab(app) {
   if (yards[yard].home) box.append(h('p.hint', `🏗 Chantier national : construit chez vous, ${Math.round(HOME.yardWarranty / 365)} ans de garantie au lieu d'un.`));
   const lead = electricLead(company); // ville verte : l'électrique en avance (sim/home.js)
   if (lead) box.append(h('p.hint', `🌿 Ville verte : vos chantiers ont ${lead} ans d'avance sur l'électrique (dès ${ELECTRIC.from - lead}, les gros navires dès ${ELECTRIC.bigFrom - lead}, batterie d'avance d'autant).`));
+  box.append(fleetHint(state, company.id));
   box.append(buildOptionsEl(app));
   for (const [id, T] of Object.entries(SHIP_TYPES)) {
     if (T.vintage) continue; // plus construit
@@ -672,6 +677,7 @@ function financeTab(app) {
   ]));
   box.append(h('p.hint', { title: `La banque prête jusqu'à 60 % de la valeur de votre flotte, plus une part selon votre confiance. Un découvert coûte 20 %/an ; trop profond, la banque tire sur votre crédit libre, puis vous laisse ${BANK.noticeDays} jours avant de saisir un navire.` }, 'Crédit : 60 % de la flotte, plus selon votre confiance · découvert à 20 %/an, saisie s\'il est trop profond.'));
   box.append(loanTerms(c));
+  box.append(fleetHint(state, c.id));
   const lender = lenderCard(app, c);
   if (lender) box.append(lender);
   const pending = pendingList(app);

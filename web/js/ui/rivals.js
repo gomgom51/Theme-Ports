@@ -10,6 +10,8 @@ import { gradeEl } from './grade.js';
 import { HOURS_PER_DAY } from '../sim/util.js';
 import { logoBadge } from './logos.js';
 import { AI_STYLES } from '../data/aistyles.js';
+import { SHIP_TYPES } from '../data/ships.js';
+import { ageYears } from '../sim/economy.js';
 
 const badge = (c, size = 34) => h('span.badge-wrap', { html: logoBadge(c.logo, c.color, size) });
 
@@ -215,6 +217,39 @@ function reportLine(p) {
 }
 
 // ---------- Racheter ----------
+// Les navires de la cible : ceux que le racheteur garde (cochés), les autres repris par le courtier le jour même
+// (sim/takeover.js, buyoutFleet). Tout est gardé par défaut : vendre ne se défait pas. `sell` : les navires à vendre.
+function buyoutShips(state, me, targetId, sell) {
+  const pick = TK.buyoutFleet(state, me, targetId).ships;
+  if (!pick.length) return null;
+  const sum = h('p.buyout-sum'), list = h('div.buyout-list');
+  const draw = () => {
+    const f = TK.buyoutFleet(state, me, targetId, [...sell]);
+    sum.replaceChildren(
+      h('span', `Votre flotte après le rachat : ${f.after} navires.`), ' ',
+      h('span', { class: f.overhead > f.overheadNow ? 'warn-text' : '' }, `🏢 Frais de siège : ${money(f.overhead)} par mois (aujourd'hui : ${money(f.overheadNow)}).`),
+      f.sold ? h('span.pos', ` Vendus le jour même : ${f.sold} pour ${money(f.proceeds)}.`) : null,
+    );
+    list.replaceChildren(...pick.map(({ ship, price, lock }) => h('label.check.buyout-ship', { class: lock ? 'locked' : sell.has(ship.id) ? 'sold' : '' }, [
+      h('input', { type: 'checkbox', checked: lock || !sell.has(ship.id), disabled: !!lock, 'aria-label': `Garder le ${ship.name}`, onchange: (e) => { if (e.target.checked) sell.delete(ship.id); else sell.add(ship.id); draw(); } }),
+      h('span.nm', { 'data-no-tr': '' }, ship.name),
+      h('span.muted', `${SHIP_TYPES[ship.type].name} · ${dec(ageYears(state, ship), 0)} ans · état ${pct(ship.condition)}`),
+      lock ? h('span.tag', `reste à vous : ${lock}`) : h('span.buyout-price', sell.has(ship.id) ? `vendu ${money(price)}` : `vaut ${money(price)} au courtier`),
+    ])));
+  };
+  const all = (on) => { sell.clear(); if (on) for (const x of pick) if (!x.lock) sell.add(x.ship.id); draw(); };
+  draw();
+  return h('div.buyout-fleet', [
+    h('div.buyout-head', [
+      h('b', 'Ses navires : lesquels gardez-vous ?'),
+      h('button.chip', { onclick: () => all(false) }, 'Tout garder'),
+      h('button.chip', { onclick: () => all(true) }, 'Tout vendre'),
+    ]),
+    list, sum,
+    h('p.small.muted', 'Un navire décoché est repris par le courtier le jour du rachat, voyage en cours compris : sa cargaison de négoce vous est payée au prix d\'achat, son contrat en cours part avec lui sans pénalité.'),
+  ]);
+}
+
 export async function takeoverDialog(app, targetId) {
   const { state } = app;
   const me = app.ui.activeCompany;
@@ -222,17 +257,19 @@ export async function takeoverDialog(app, targetId) {
   const chk = TK.canTakeover(state, me, targetId);
   if (!chk.ok) { toast(chk.why, { kind: 'warn' }); return; }
   const pv = TK.takeoverPreview(state, me, targetId);
-  const ok = await confirmBox(`Racheter ${c.name} ?`, h('div', [
+  const sell = new Set();
+  const ok = await dialog({ title: `Racheter ${c.name} ?`, wide: pv.ships > 0, body: h('div', [
     h('p', `Prix : ${money(pv.price)} payés comptant (sa valeur nette, ${money(pv.worth)}, plus la prime à ses actionnaires).`),
     h('p', `Vous reprenez ${pv.ships} navire(s), ses commandes et ses contrats, ${money(pv.cash)} de liquidités et ${money(pv.debt)} de dettes.`),
+    buyoutShips(state, me, targetId, sell),
     h('p', [`Votre confiance passerait de ${Math.floor(state.companies[me].confidence ?? 0)} à environ ${Math.floor(pv.confidence)}, votre vertu de ${Math.floor(state.companies[me].virtue ?? 0)} à environ ${Math.floor(pv.virtue)}.`, pv.infamy > (state.companies[me].infamy || 0) + 0.5 ? ' Vous hériteriez aussi d\'une part de son infamie.' : null]),
     crossesLine(state.companies[me], pv.infamy - (state.companies[me].infamy || 0)) ? h('p.warn-text', `⛔ Son infamie porterait la vôtre à ${Math.round(pv.infamy + (state.companies[me].secretInfamy || 0))} : à ${BLACKLIST.infamy}, votre compagnie entrerait sur la liste noire internationale, pour toujours.`) : null,
     h('p.small.muted', 'Un rachat par an : le suivant devra attendre douze mois.'),
     c.human ? h('p.warn-text', `${c.name} est dirigée par un joueur : il aura ${TK.TAKEOVER.bidDays} jours pour réagir (demander un délai à ses actionnaires).`) : null,
     chk.embargo ? embargoWarning(state, chk.embargo, state.companies[me]) : null,
-  ]), c.human ? 'Faire l\'offre' : `Racheter · ${money(pv.price + (chk.embargo?.fine || 0))}`);
+  ]), buttons: [{ label: 'Annuler', value: false, kind: 'ghost' }, { label: c.human ? 'Faire l\'offre' : `Racheter · ${money(pv.price + (chk.embargo?.fine || 0))}`, value: true, kind: 'primary' }] });
   if (!ok) return;
-  const r = app.act(() => TK.makeBid(state, me, targetId, state.queuedNotes ??= []), { sound: 'cash' });
+  const r = app.act(() => TK.makeBid(state, me, targetId, state.queuedNotes ??= [], { sell: [...sell], ctx: app.ctx }), { sound: 'cash' });
   if (r?.ok) toast(r.bid ? `Offre déposée : ${c.name} a ${TK.TAKEOVER.bidDays} jours pour réagir.` : `${c.name} est à vous.`, { kind: 'money', timeout: 6000 });
 }
 
@@ -272,7 +309,7 @@ export async function bidDialog(app, bidId) {
     const r = app.act(() => app.withRng((rng) => TK.askReprieve(state, rng, bidId)));
     if (r?.ok) toast(r.granted ? `Vos actionnaires vous font confiance : six mois, jusqu'au ${date(r.until, true)}.` : 'Vos actionnaires refusent : l\'offre tient toujours.', { kind: r.granted ? 'money' : 'bad', timeout: 8000 });
   } else if (v === 'sell') {
-    if (await confirmBox('Vendre votre compagnie ?', `${buyer.name} rachète ${me.name} pour ${money(bid.price)} : la partie est finie pour vous.`, 'Vendre')) app.act(() => TK.acceptBid(state, bidId, state.queuedNotes ??= []));
+    if (await confirmBox('Vendre votre compagnie ?', `${buyer.name} rachète ${me.name} pour ${money(bid.price)} : la partie est finie pour vous.`, 'Vendre')) app.act(() => TK.acceptBid(state, bidId, state.queuedNotes ??= [], app.ctx));
   }
 }
 // Parer une campagne : payer ce qu'elle a coûté à ceux qui la mènent ; ce qui a déjà frappé reste perdu.
