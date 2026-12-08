@@ -1920,7 +1920,7 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .adv-goal-pill b { font-weight: 800; }
 .adv-line-title { font-size: 12.5px; font-weight: 700; color: #6e7a82; text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 6px; }
 .adv-line-title:empty { display: none; }
-.adv-text { font-size: 18px; line-height: 1.5; font-weight: 500; color: var(--ink); margin: 0; min-height: 4.5em; }
+.adv-text { font-size: 18px; line-height: 1.5; font-weight: 500; color: var(--ink); margin: 0; min-height: 4.5em; padding-bottom: 14px; } /* la place du ▼ sous la dernière ligne */
 .adv-next { position: absolute; right: 8px; bottom: 2px; font-size: 16px; font-weight: 700; color: var(--vic-text, var(--navy)); animation: adv-blink 1s steps(2) infinite; }
 .adv-close { position: absolute; top: 6px; right: 6px; }
 .adv-box.compact { padding: 10px; }
@@ -1975,22 +1975,30 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .adv-block .adv-goal-val { margin-left: 4px; }
 .adv-note { margin: 6px 0 0; padding: 8px 10px; background: var(--paper-2); border-radius: 8px; color: var(--ink-2); font-size: 13px; }
 .adv-h { margin: 12px 0 2px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-2); }
-.adv-step { padding: 2px 0; }
-.adv-step.done { color: var(--good); font-weight: 700; }
-.adv-step.next { font-weight: 800; }
-.adv-ring { color: var(--ink-2); }
 .adv-tip { margin: 0; padding: 10px 12px; background: #fff6dc; border: 1px solid #ecd9a3; border-radius: 10px; line-height: 1.45; }
 .adv-tip.quiet { background: var(--paper-2); border-color: var(--line); color: var(--ink-2); }
 .adv-block { padding: 6px 10px; margin-bottom: 4px; border-left: 3px solid var(--bad); background: var(--paper-2); border-radius: 6px; }
-/* « Pour être en bonne position » : les deux actions du conseiller (coche, libellé, avancement, sa parole). */
-.adv-acts { display: grid; gap: 6px; }
-.adv-act { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; background: var(--paper-2); border-left: 3px solid var(--vic-line, var(--teal)); border-radius: 6px; }
-.adv-act-mark { font-weight: 800; color: var(--ink-2); line-height: 1.45; }
-.adv-act.done .adv-act-mark { color: var(--good); }
-.adv-act-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
-.adv-act-prog { margin-left: auto; font-size: 13px; font-weight: 700; color: var(--vic-text, var(--ink-2)); white-space: nowrap; }
-.adv-act.done .adv-act-prog { color: var(--good); }
-.adv-act-say { margin: 3px 0 0; font-family: var(--serif); font-style: italic; color: var(--ink-2); font-size: 14px; line-height: 1.4; }
+/* « La route » : les étapes du conseiller, reliées par un trait (finies cochées, en cours ouverte aux couleurs de la
+   victoire, suivantes au nom seulement). */
+.adv-route { list-style: none; margin: 4px 0 0; padding: 0; }
+.adv-stage { position: relative; padding: 0 0 6px 34px; }
+.adv-stage::before { content: ''; position: absolute; left: 11px; top: 22px; bottom: -2px; width: 2px; background: var(--line); }
+.adv-stage:last-child::before { display: none; }
+.adv-stage.done::before { background: var(--good); }
+.adv-stage-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-height: 24px; }
+.adv-stage-mark { position: absolute; left: 0; top: 0; width: 24px; height: 24px; box-sizing: border-box; display: grid; place-items: center; border-radius: 50%; font-size: 12px; font-weight: 800; background: var(--paper); border: 2px solid var(--line); color: var(--ink-2); }
+.adv-stage-name { font-weight: 700; line-height: 24px; }
+.adv-stage.done .adv-stage-mark { background: var(--good); border-color: var(--good); color: #fff; }
+.adv-stage.done .adv-stage-name { color: var(--ink-2); font-weight: 600; }
+.adv-stage.later .adv-stage-name { color: var(--ink-2); font-weight: 600; }
+.adv-stage.now .adv-stage-mark { background: var(--vic, var(--teal)); border-color: var(--vic-edge, var(--teal)); color: var(--vic-ink, #fff); }
+.adv-stage-card { margin: 4px 0 4px; padding: 8px 10px; background: var(--paper-2); border-left: 3px solid var(--vic-line, var(--teal)); border-radius: 6px; }
+.adv-stage.now .adv-stage-name { font-family: var(--stencil); font-size: 17px; color: var(--vic-text, var(--ink)); }
+.adv-stage-prog { margin-left: auto; font-size: 13px; font-weight: 700; color: var(--vic-text, var(--ink-2)); }
+.adv-stage-goal { margin: 0; font-size: 14px; }
+.adv-stage-goal span, .adv-stage-k { color: var(--ink-2); }
+.adv-stage-k { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
+.adv-stage-how { margin: 5px 0 0; font-size: 14px; line-height: 1.45; }
 .adv-log-row { padding: 6px 0; border-bottom: 1px solid var(--line); }
 .adv-log-date { color: var(--ink-2); font-size: 12px; margin-right: 8px; }
 .adv-log-row p { margin: 2px 0 0; }
@@ -1998,4 +2006,3 @@ span.juke-btn { cursor: default; border-style: dashed; }
 /* Visite guidée : Max se présente pendant le premier contrat. */
 .guide-advisor { display: flex; gap: 10px; align-items: center; margin: 2px 0 8px; padding: 6px 8px 6px 6px; background: rgba(251, 248, 241, 0.1); border-radius: 8px; }
 .guide-advisor p { margin: 0; font-size: 13px; line-height: 1.35; }
-.adv-step.none { color: var(--ink-2); }

@@ -2,7 +2,8 @@
 // 16 bits (la bouche, les clignements et un geste suivent le texte qui s'écrit). Le bouton « Conseil » du rail ouvre
 // la carte du conseiller ; la boîte qui parle sort en bas de la carte, sans arrêter le temps, sans couvrir le panneau,
 // la colonne des opportunités ni le classement, et passe derrière les fenêtres et les scènes. La fenêtre « Qui vous
-// conseille ? » s'ouvre après le premier contrat encaissé. Les règles (caps, conseil du mois, changement) : sim/advisors.js.
+// conseille ? » s'ouvre après le premier contrat encaissé. Les règles (la route, les paroles, le conseil du mois, le
+// changement) : sim/advisors.js.
 import { CAST, framed } from './advisorcast.js';
 import { ADVISOR_ICONS } from './advisoricons.js';
 import { h, dialog, fold } from './dom.js';
@@ -13,7 +14,7 @@ import { formatDate } from '../sim/util.js';
 import { pctOf } from '../sim/format.js';
 import { VICTORY, VICTORY_INFO } from '../sim/victory.js';
 import { RECORD_IDS } from '../sim/honours.js';
-import { ADVISOR_IDS, ADVISOR_PATH, chooseAdvisor, canChange, nextChange, advisorSteps, advisorGoal, rivalsToBlock, monthTip, BLOCK_HOW, advisorActions } from '../sim/advisors.js';
+import { ADVISOR_IDS, ADVISOR_PATH, chooseAdvisor, canChange, nextChange, advisorGoal, rivalsToBlock, monthTip, BLOCK_HOW, advisorRoute, stageTitle } from '../sim/advisors.js';
 
 // ---------- Qui ils sont ----------
 const months = (days) => Math.round(days / 365 * 12);
@@ -188,7 +189,8 @@ function start(app, line) {
   box.querySelector('.adv-nick').textContent = `« ${I.nick} »`;
   const path = ADVISOR_PATH[id];
   box.querySelector('.adv-goal-pill').replaceChildren(h('span', pathIcon(path)), h('span', 'Objectif :'), h('b', pathName(path)));
-  box.querySelector('.adv-line-title').textContent = line.title || '';
+  // le titre et l'avancement en deux nœuds de texte (chacun se traduit seul)
+  box.querySelector('.adv-line-title').replaceChildren(...(line.title ? [h('span', line.title)] : []), ...(line.prog ? [' · ', h('span', line.prog)] : []));
   box.hidden = false;
   place(app);
   drawStep(app);
@@ -238,7 +240,7 @@ function pickCard(app, id, change, close) {
   // le conseiller vient dessous, comme le guide de ce chemin.
   return h('div.adv-card', { class: [mine ? 'current' : '', off ? 'off' : ''].filter(Boolean).join(' '), 'data-vic': path }, [
     h('div.adv-card-goal', [medal(path, 64), h('div.adv-card-gname', pathName(path)), h('p.adv-card-rule', pathRule(path))]),
-    h('p.adv-card-first', [h('span', 'Premier pas :'), ' ', h('b', advisorActions(app.state, c, id)[0].label)]),
+    h('p.adv-card-first', [h('span', 'Premier pas :'), ' ', h('b', (({ at, stages }) => stages[at].goal)(advisorRoute(app.state, c, id)))]),
     h('div.adv-card-by', 'Votre guide'),
     advisorPortrait(id, 144),
     h('div.adv-card-name', { 'data-no-tr': '' }, I.name),
@@ -269,9 +271,9 @@ export async function pickAdvisor(app, { change = false } = {}) {
     const r = chooseAdvisor(app.state, cid, id || was); // fermée sans choisir : on garde le conseiller du moment
     if (r.ok && (r.fresh || first)) {
       advisorSay(app, { company: cid, advisor: co.advisor.id, text: ADVISOR_INFO[co.advisor.id].greet });
-      // Le salut se termine par la première des deux actions pas encore faite.
-      const next = advisorActions(app.state, co).find((a) => !a.done);
-      if (next) advisorSay(app, { company: cid, advisor: co.advisor.id, title: `Pour être en bonne position · ${next.prog}`, text: next.say });
+      // Puis l'étape de la route où la compagnie commence, expliquée (les étapes déjà faites sont passées).
+      const R = advisorRoute(app.state, co);
+      advisorSay(app, { company: cid, advisor: co.advisor.id, title: stageTitle(R), text: R.say });
     }
     app.refresh();
   } finally { picking = false; }
@@ -321,8 +323,8 @@ export function advisorPanel(app) {
   const I = ADVISOR_INFO[A.id], path = ADVISOR_PATH[A.id], goal = advisorGoal(state, c);
   const hero = heroes.get(A.id) || heroes.set(A.id, advisorPortrait(A.id, 176, 'adv-hero-face')).get(A.id);
   const last = A.log[A.log.length - 1];
-  const replay = last ? () => advisorSay(app, { company: c.id, advisor: A.id, title: last.title, text: last.text }) : null;
-  const steps = advisorSteps(state, c), done = steps.filter((s) => s.done).length, next = steps.filter((s) => !s.done).slice(0, 4);
+  const replay = last ? () => advisorSay(app, { company: c.id, advisor: A.id, title: last.title, prog: last.prog, text: last.text }) : null;
+  const route = advisorRoute(state, c);
   const tip = monthTip(state, c);
   const block = path === 'riche' ? rivalsToBlock(state, c) : [];
   const off = goal.path !== 'riche' && !goal.on;
@@ -341,22 +343,24 @@ export function advisorPanel(app) {
       ]),
       !A.picked ? h('p.adv-note', 'Votre conseiller par défaut. Après votre premier contrat encaissé, vous choisirez qui vous conseille.') : null,
       off ? h('p.adv-note', 'Cette victoire est désactivée dans cette partie : changez de conseiller.') : null,
-      h('h4.adv-h', 'Pour être en bonne position'),
-      h('div.adv-acts', advisorActions(state, c).map((a) => h('div.adv-act', { class: a.done ? 'done' : '' }, [
-        h('span.adv-act-mark', a.done ? '✓' : '○'),
-        h('div', [h('div.adv-act-head', [h('b', a.label), h('span.adv-act-prog', a.prog)]), h('p.adv-act-say', `« ${a.say} »`)]),
-      ]))),
-      h('h4.adv-h', 'Les caps'),
-      h('div.adv-steps', [
-        h('div.adv-step', { class: done ? 'done' : 'none' }, [done ? '✓ ' : null, `${done} / ${steps.length} caps franchis`]),
-        ...next.map((s, i) => h('div.adv-step', { class: i === 0 ? 'next' : '' }, [h('span.adv-ring', '○'), ' ', h('span', s.label)])),
-        next.length ? null : h('div.adv-step', 'Tous les caps sont franchis.'),
-      ]),
+      // La route (2026-12-08) : toutes les étapes par leur nom ; celle en cours ouverte (objectif, comment ça marche,
+      // avancement) ; les finies cochées ; les suivantes, leur nom seulement.
+      h('h4.adv-h', 'La route'),
+      h('ol.adv-route', route.stages.map((s, i) => {
+        const now = i === route.at, done = i < route.at;
+        return h('li.adv-stage', { class: now ? 'now' : done ? 'done' : 'later' }, [
+          h('div.adv-stage-head', [h('span.adv-stage-mark', done ? '✓' : String(i + 1)), h('b.adv-stage-name', s.name), now ? h('span.adv-stage-prog', route.prog) : null]),
+          now ? h('div.adv-stage-card', [
+            h('p.adv-stage-goal', [h('span', 'Objectif :'), ' ', h('b', s.goal)]),
+            h('p.adv-stage-how', [h('span.adv-stage-k', 'Comment ça marche'), ' ', h('span', route.how)]),
+          ]) : null,
+        ]);
+      })),
       h('h4.adv-h', 'Ce mois-ci'),
       tip ? h('p.adv-tip', tip.text) : h('p.adv-tip.quiet', 'Rien à signaler ce mois-ci.'),
       block.length ? h('h4.adv-h', 'À freiner') : null,
       ...block.map((b) => h('div.adv-block', [h('div', [h('b', b.rival.name), ' · ', h('span', VICTORY_INFO[b.kind].name), ' ', h('span.adv-goal-val', pctOf(b.frac))]), h('div.small', BLOCK_HOW[b.kind])])),
-      A.log.length ? fold('conseiller-carnet', `Conseils passés (${A.log.length})`, h('div.adv-log', A.log.slice().reverse().map((l) => h('div.adv-log-row', [h('span.adv-log-date', formatDate(l.t, true)), h('b', l.title || ADVISOR_INFO[l.id]?.name || ''), h('p', l.text)])))) : null,
+      A.log.length ? fold('conseiller-carnet', `Conseils passés (${A.log.length})`, h('div.adv-log', A.log.slice().reverse().map((l) => h('div.adv-log-row', [h('span.adv-log-date', formatDate(l.t, true)), h('b', l.title || ADVISOR_INFO[l.id]?.name || ''), ...(l.prog ? [' · ', h('span', l.prog)] : []), h('p', l.text)])))) : null,
       h('div.adv-change', [
         h('span.small.muted', !A.picked || canChange(state, c) ? 'Changement libre : maintenant' : `Changement libre : ${formatDate(nextChange(c))}`),
         h('button.btn.small', { type: 'button', disabled: A.picked && !canChange(state, c) ? true : null, onclick: () => pickAdvisor(app, { change: A.picked }) }, A.picked ? 'Changer de conseiller' : 'Choisir maintenant'),
