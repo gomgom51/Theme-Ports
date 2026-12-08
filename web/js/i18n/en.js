@@ -5025,6 +5025,8 @@ export default {
   "Fin de la mesure du conseil maritime « {0} ».": "End of the maritime council's measure “{0}”.",
   // Grosse affaire de l'année du chef de l'ombre (sim/bigjob.js, ui/bigjob.js)
   "Jeter la cargaison": "Dump the cargo",
+  "Le gros coup": "The big job",
+  "Les gangs ont un gros coup pour vous. Amenez un navire libre et vide à quai dans un port noir qui vous fait confiance : un cargo ou un porte-conteneurs pour les armes ou la grève, un pétrolier de brut pour le brut volé.": "The gangs have a big job for you. Bring a free, empty ship to the quay of a black port that trusts you: a cargo or container ship for arms or a strike, a crude tanker for stolen crude.",
   "Guetter · {0}": "Watch · {0}",
   "Le jour dit, des miliciens armés ferment le canal de Suez pendant {0} jours.": "On the day, armed militiamen close the Suez Canal for {0} days.",
   "Le jour dit, le brut volé inonde le marché : le fret pétrolier perd {0} pendant {1} jours.": "On the day, the stolen crude floods the market: oil freight drops {0} for {1} days.",

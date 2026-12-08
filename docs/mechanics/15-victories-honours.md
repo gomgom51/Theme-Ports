@@ -286,7 +286,8 @@ road does not already say: Max number one in the ranking, `ADVISE.endMonths` (15
 games), a rival at 75 % of a victory and how to block it (once per rival and path, `watch`); Zafir a rival within
 reach (2.5 × its net worth), worth more than all the others together (`domHold`), 6, 12, 18 months held; Grace
 reputation 100 (`repHold`), 3 months held; Leo the 6-month hold starts (`legendHold`), 3 months held, a record lost
-and how to take it back (`recs`); Viktor each year on the blacklist (1–7).
+and how to take it back (`recs`); Viktor each year on the blacklist (1–7), and « Le gros coup » once per big job when the
+next one is ready (`bigReady` in `sim/bigjob.js`, `bigSaid` = the `bigNext` already announced; [11](11-grey-black-trade.md)).
 
 Voices (owner's picks 2026-12-07): every line an advisor says is written in its voice; the facts and where to click
 stay in each line, progress counts stay plain. Max a pushy broker (« capitaine », money), Zafir extremely friendly
