@@ -1154,6 +1154,32 @@ html.no-motion .menu-pane.on { animation: none; } /* animations coupées (☰ �
   border-top: 5px solid var(--navy); border-radius: 16px; padding: 26px 24px 18px; box-shadow: var(--shadow);
 }
 .title-card.wide { width: min(520px, 100%); text-align: left; }
+/* Sauvegardes (ui/savelist.js, 2026-12-07) : une ligne par emplacement, le nom du joueur en gras, ses compagnies dessous,
+   la date de jeu à droite ; l'emplacement marqué (Entrée) au bord vert d'eau, comme une ligne choisie. */
+.dialog.save-dialog { width: min(540px, 100%); }
+.save-hint { margin: 10px 0 6px; }
+.save-list { display: flex; flex-direction: column; gap: 4px; max-height: calc(64 * var(--vh)); overflow-y: auto; }
+.save-line { display: flex; align-items: center; gap: 4px; }
+.save-row {
+  flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; padding: 6px 10px;
+  border: 1px solid transparent; border-radius: 8px; background: var(--paper-2); color: var(--ink); font: inherit; text-align: left;
+  font-variant-numeric: tabular-nums; cursor: var(--cursor-click, pointer);
+}
+.save-pick .save-row { grid-template-columns: 20px 1fr auto; min-height: 44px; }
+.save-row:hover, .save-row:focus-visible { border-color: var(--line-2); background: var(--paper-3); }
+.save-row.marked { border-color: var(--teal); background: #e3efee; }
+.save-no { color: var(--muted); font-size: 12px; text-align: right; }
+.save-main { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.save-name, .save-who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.save-date { white-space: nowrap; color: var(--ink-2); }
+.save-del {
+  /* La croix des sauvegardes du joueur : la même que partout (28 px, survol rouge). */
+  flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px;
+  border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: 13px; line-height: 1; padding: 0; cursor: var(--cursor-click, pointer);
+}
+.save-del:hover, .save-del:focus-visible { background: var(--red); color: #fff; }
+.save-del-gap { flex: none; width: 28px; }
+.title-card .save-list { margin-bottom: 12px; }
 .title-card h2 { margin-bottom: 12px; }
 /* Logo : la plaque de carte marine couronnée du sceau (ui/brand.js), un peu plus large que la carte. */
 .logo { margin: -6px -14px 14px; line-height: 0; }

@@ -1,20 +1,49 @@
 // Sauvegardes dans le stockage local du navigateur (ou de la WebView Android).
 import { migrate } from '../sim/migrations.js';
 import { formatDate } from '../sim/util.js';
-import { KEYS, read, readJSON, writeJSON } from './storage.js';
+import { KEYS, read, readJSON, writeJSON, writePacked, remove } from './storage.js';
 
 // hardcore : la partie aux issues définitives (une seule à la fois), qui n'a que cette sauvegarde.
-export const SLOTS = ['auto', 'hardcore', '1', '2', '3'];
-export const SLOT_LABEL = { auto: 'Sauvegarde automatique', hardcore: 'Issues définitives', 1: 'Emplacement 1', 2: 'Emplacement 2', 3: 'Emplacement 3' };
+// MANUAL : les dix emplacements du joueur (choix du propriétaire, 2026-12-07 ; trois avant), chacun avec le nom qu'il
+// lui donne (meta.name). Les emplacements 1 à 3 gardent leurs clés : les parties déjà enregistrées restent.
+export const MANUAL = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
+export const SLOTS = ['auto', 'hardcore', ...MANUAL];
+export const NAME_MAX = 32;
+const FIXED = { auto: 'Sauvegarde automatique', hardcore: 'Issues définitives' };
+// Nom montré : celui du joueur, sinon le nom de l'emplacement (sauvegardes d'avant les noms).
+export const slotLabel = (slot, m) => m?.name || FIXED[slot] || `Emplacement ${slot}`;
 
-function meta(state) {
+function meta(state, name) {
   const humans = state.companies.filter((c) => c.human).map((c) => c.name);
-  return { date: formatDate(state.t), companies: humans.join(', '), savedAt: Date.now(), version: state.version, seed: state.seed, seq: state.saveSeq };
+  return { date: formatDate(state.t), companies: humans.join(', '), savedAt: Date.now(), version: state.version, seed: state.seed, seq: state.saveSeq, ...(name ? { name } : {}) };
 }
 
-// Rend false si le stockage est plein ou bloqué : la partie n'est alors pas enregistrée (main.js prévient le joueur).
-export function saveGame(state, slot) {
-  return writeJSON(KEYS.save(slot), state) && writeJSON(KEYS.saveMeta(slot), meta(state));
+// Rend false si le stockage est plein ou bloqué : la partie n'est alors pas enregistrée (main.js prévient le joueur ;
+// l'ancienne sauvegarde de l'emplacement reste). Les emplacements du joueur sont serrés (writePacked) pour que les
+// dix tiennent dans le stockage du navigateur ; l'automatique et les issues définitives, écrites souvent, non.
+export function saveGame(state, slot, name = null) {
+  const put = MANUAL.includes(slot) ? writePacked : writeJSON;
+  return put(KEYS.save(slot), state) && writeJSON(KEYS.saveMeta(slot), meta(state, name));
+}
+
+export function deleteSave(slot) {
+  remove(KEYS.save(slot));
+  remove(KEYS.saveMeta(slot));
+}
+
+// Nom proposé : celui de la dernière sauvegarde de cette partie, sinon le nom de la compagnie du joueur.
+// Emplacement proposé (Entrée) : celui de cette dernière sauvegarde, sinon le premier libre, sinon le plus ancien.
+const ownSaves = (state, saves) => saves.filter((s) => MANUAL.includes(s.slot) && s.meta.seed === state.seed).sort((a, b) => b.meta.savedAt - a.meta.savedAt);
+export function suggestName(state, saves) {
+  const own = ownSaves(state, saves).find((s) => s.meta.name);
+  return (own?.meta.name || state.companies.find((c) => c.human)?.name || '').slice(0, NAME_MAX);
+}
+export function suggestSlot(state, saves) {
+  const own = ownSaves(state, saves)[0];
+  if (own) return own.slot;
+  const free = MANUAL.find((s) => !saves.some((x) => x.slot === s));
+  if (free) return free;
+  return saves.filter((s) => MANUAL.includes(s.slot)).sort((a, b) => a.meta.savedAt - b.meta.savedAt)[0].slot;
 }
 
 // Issues définitives (choix du propriétaire, 2026-12-05) : la partie n'a qu'une sauvegarde, réécrite dès qu'un
@@ -47,7 +76,7 @@ export function listSaves() {
 // (juke-box). Une sauvegarde illisible est ignorée.
 export function* savedStates() {
   for (const slot of SLOTS) {
-    const s = readJSON(KEYS.save(slot)); // null si absente, illisible ou stockage indisponible
+    const s = readJSON(KEYS.save(slot)); // null si absente, illisible ou stockage indisponible (serrée ou non)
     if (s) yield s;
   }
 }
@@ -58,8 +87,8 @@ export function hasSave(slot) {
 
 export function loadGame(slot) {
   try {
-    const raw = read(KEYS.save(slot));
-    const state = raw ? migrate(JSON.parse(raw)) : null;
+    const data = readJSON(KEYS.save(slot)); // telle quelle ou serrée
+    const state = data ? migrate(data) : null;
     // Issues définitives : repart du numéro de la sauvegarde en place (saveHardcore compare les deux).
     if (state && slot === 'hardcore') state.saveSeq = Math.max(state.saveSeq || 0, readJSON(KEYS.saveMeta(slot))?.seq || 0);
     return state;

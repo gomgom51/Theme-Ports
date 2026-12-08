@@ -37,9 +37,74 @@ export function read(key, fallback = null) {
   try { const v = localStorage.getItem(key); return v == null ? fallback : v; } catch { return fallback; }
 }
 
-// Lecture d'une valeur JSON ; fallback si elle manque, est illisible ou si le stockage est indisponible.
+// Lecture d'une valeur JSON, rangée telle quelle ou serrée (writePacked) ; fallback si elle manque, est illisible
+// ou si le stockage est indisponible.
 export function readJSON(key, fallback = null) {
-  try { const v = localStorage.getItem(key); return v == null ? fallback : JSON.parse(v); } catch { return fallback; }
+  try { const v = localStorage.getItem(key); return v == null ? fallback : JSON.parse(v.startsWith(PACKED) ? unpack(v) : v); } catch { return fallback; }
+}
+
+// Valeur serrée (les dix sauvegardes manuelles, 2026-12-07) : une partie de cinq ans pèse 1 M de caractères et le
+// navigateur n'en garde qu'environ 5 M par site. Environ 7 fois moins, 70 ms pour une partie de cinq ans : réservé
+// aux sauvegardes faites d'un clic (l'automatique, écrite chaque semaine de jeu, reste telle quelle).
+export function writePacked(key, value) {
+  let text;
+  try { text = pack(JSON.stringify(value)); } catch (e) { console.warn('Valeur impossible à enregistrer', key, e); return false; }
+  return write(key, text);
+}
+
+// LZW sur les octets UTF-8 : codes de 9 à 16 bits, dictionnaire remis à zéro (CLEAR) quand il est plein, rangés
+// 15 bits par caractère, + 32 (jamais de demi-paire UTF-16 ni de caractère de contrôle). En tête : « LZ1 », la
+// longueur en octets (base 36) et « : » ; un texte JSON ne commence jamais par L, readJSON reconnaît les deux.
+const PACKED = 'LZ1', CLEAR = 256, FIRST = 257, MAXW = 16, FULL = 1 << MAXW;
+export function pack(text) {
+  const bytes = new TextEncoder().encode(text), out = [];
+  let acc = 0, nbits = 0, width = 9, next = FIRST, dict = new Map();
+  const emit = (code) => { // acc garde moins de 31 bits : les opérations binaires suffisent
+    acc = (acc << width) | code; nbits += width;
+    while (nbits >= 15) { nbits -= 15; out.push(((acc >>> nbits) & 0x7fff) + 32); }
+    acc &= (1 << nbits) - 1;
+  };
+  if (bytes.length) {
+    let w = bytes[0];
+    for (let i = 1; i < bytes.length; i++) {
+      const b = bytes[i], c = dict.get(w * 256 + b);
+      if (c !== undefined) { w = c; continue; }
+      emit(w);
+      if (next === FULL) { emit(CLEAR); dict = new Map(); next = FIRST; width = 9; } else {
+        dict.set(w * 256 + b, next++);
+        if (next > 1 << width && width < MAXW) width++;
+      }
+      w = b;
+    }
+    emit(w);
+    if (nbits) out.push(((acc << (15 - nbits)) & 0x7fff) + 32);
+  }
+  let s = `${PACKED}${bytes.length.toString(36)}:`;
+  for (let i = 0; i < out.length; i += 8192) s += String.fromCharCode.apply(null, out.slice(i, i + 8192));
+  return s;
+}
+export function unpack(s) {
+  const colon = s.indexOf(':'), total = parseInt(s.slice(PACKED.length, colon), 36), buf = new Uint8Array(total);
+  // Entrée du dictionnaire = (préfixe, dernier octet), avec son premier octet et sa longueur : écrite à l'envers.
+  const prefix = new Int32Array(FULL), last = new Uint8Array(FULL), head = new Uint8Array(FULL), size = new Int32Array(FULL);
+  for (let i = 0; i < 256; i++) { last[i] = i; head[i] = i; size[i] = 1; }
+  let acc = 0, nbits = 0, width = 9, next = FIRST, pos = colon + 1, n = 0, prev = -1;
+  while (n < total) {
+    while (nbits < width) { acc = (acc << 15) | (s.charCodeAt(pos++) - 32); nbits += 15; }
+    nbits -= width;
+    const code = (acc >>> nbits) & ((1 << width) - 1);
+    acc &= (1 << nbits) - 1;
+    if (code === CLEAR) { next = FIRST; width = 9; prev = -1; continue; }
+    if (prev >= 0) {
+      if (next < FULL) { prefix[next] = prev; last[next] = head[code < next ? code : prev]; head[next] = head[prev]; size[next] = size[prev] + 1; next++; }
+      if (next >= 1 << width && width < MAXW) width++;
+    }
+    if (n + size[code] > total) throw new RangeError('LZ1'); // texte abîmé : readJSON rend fallback
+    for (let k = n + size[code] - 1, c = code; k >= n; k--, c = prefix[c]) buf[k] = last[c];
+    n += size[code];
+    prev = code;
+  }
+  return new TextDecoder().decode(buf);
 }
 
 // Écriture ; rend false si le stockage est plein ou bloqué (l'appelant décide s'il prévient le joueur).

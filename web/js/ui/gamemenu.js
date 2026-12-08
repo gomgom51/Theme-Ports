@@ -7,7 +7,8 @@ import { h, dialog, confirmBox, toast, money, pctOf } from './dom.js';
 import { slideTabLine, animationsOn, setAnimationsOn } from './motion.js';
 import { formatDate } from '../sim/util.js';
 import { netWorth } from '../sim/core.js';
-import { saveGame, listSaves, SLOT_LABEL, exportFile } from './save.js';
+import { saveGame, exportFile } from './save.js';
+import { savePicker, loadList } from './savelist.js';
 import { scenesOn, setScenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, setWorldScenesOn, hostileScenesOn, setHostileScenesOn } from './scenes.js';
 import { shipStyle, setShipStyle } from './pixelship.js';
 import { nightShown, setNightShown } from './mapambient.js';
@@ -156,15 +157,6 @@ function menuBody(app, close) {
   ]);
 }
 
-// Un emplacement dans Sauvegarder et Charger : date de jeu et compagnies, comme l'écran Charger une partie,
-// pour ne pas écraser une partie par mégarde.
-function slotButton({ slot, meta }) {
-  return {
-    value: slot,
-    label: meta ? [SLOT_LABEL[slot], h('div.small', meta.date), h('div.small.muted', meta.companies)] : [SLOT_LABEL[slot], h('div.small.muted', 'vide')],
-  };
-}
-
 export async function gameMenu(app) {
   const wasSpeed = app.speed;
   app.speed = 0;
@@ -175,13 +167,12 @@ export async function gameMenu(app) {
   });
   if ((v === 'save' || v === 'export') && app.state.settings.hardcore) app.speed = wasSpeed; // issues définitives : pas de copie
   else if (v === 'save') {
-    const saves = listSaves();
-    const slots = ['1', '2', '3'].map((s) => saves.find((x) => x.slot === s) || { slot: s });
-    const slot = await dialog({ title: 'Sauvegarder', body: 'Choisissez un emplacement.', vertical: true, buttons: slots.map(slotButton).concat([{ label: 'Annuler', value: null, kind: 'ghost' }]) });
-    if (slot) toast(saveGame(app.state, slot) ? `Partie sauvegardée (${SLOT_LABEL[slot]}).` : 'Échec de la sauvegarde.', { timeout: 3000 });
+    // Nom choisi par le joueur, dix emplacements (ui/savelist.js). Échec = stockage plein : l'ancienne sauvegarde reste.
+    const got = await savePicker(app.state);
+    if (got && saveGame(app.state, got.slot, got.name)) toast(got.name ? `Partie sauvegardée : ${got.name}.` : `Partie sauvegardée (emplacement ${got.slot}).`, { timeout: 3000 });
+    else if (got) toast('Échec de la sauvegarde (stockage plein ?) : supprimez une ancienne sauvegarde dans Charger, ou exportez la partie.', { kind: 'bad', timeout: 0 });
   } else if (v === 'load') {
-    const saves = listSaves();
-    const slot = await dialog({ title: 'Charger', body: saves.length ? 'Choisissez une sauvegarde.' : 'Aucune sauvegarde.', vertical: true, buttons: saves.map(slotButton).concat([{ label: 'Annuler', value: null, kind: 'ghost' }]) });
+    const slot = await dialog({ title: 'Charger', cls: 'save-dialog', body: (close) => loadList(close), buttons: [{ label: 'Annuler', value: null, kind: 'ghost' }] });
     if (slot && (await confirmBox('Charger cette partie ?', 'La partie en cours non sauvegardée sera perdue.', 'Charger'))) app.loadSlot(slot);
   } else if (v === 'export') exportFile(app.state);
   else if (v === 'help') app.open('help');

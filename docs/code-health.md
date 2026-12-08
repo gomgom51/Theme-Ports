@@ -26,7 +26,7 @@ It runs in about a second, and `npm test` and CI run it on every PR. The tool pr
 |---|---|---|
 | Write a sum, a number, a percentage, a probability | `money`, `num`, `num1`, `tonnes`, `pct` (value already 0–100), `pctOf` (share 0–1), `chance`, `dec` | `sim/format.js` (re-exported by `ui/dom.js`) |
 | Book an income or an expense | `book(state, company, amount, category, ship)` | `sim/core.js` |
-| Store a setting, the player profile, a save | `KEYS` + `read` / `readJSON` / `write` / `writeJSON` / `readFlag` / `writeFlag` / `remove` | `ui/storage.js` |
+| Store a setting, the player profile, a save | `KEYS` + `read` / `readJSON` / `write` / `writeJSON` / `writePacked` (large values written on a click: player save slots) / `readFlag` / `writeFlag` / `remove` | `ui/storage.js` |
 | Load an old save | `migrate(state)`, `SAVE_VERSION`, numbered `STEPS`, `fillDefaults` | `sim/migrations.js` |
 | Build the interface | `h()`, `dialog`, `confirmBox`, `toast` | `ui/dom.js` |
 | Fold away a section that stays open across panel refreshes (one look for every fold) | `fold(key, summary, children)`, `setFold(key, open)` to open it before showing its panel | `ui/dom.js` |
