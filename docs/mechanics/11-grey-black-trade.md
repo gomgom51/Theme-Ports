@@ -155,11 +155,16 @@ no link to the delivery either (owner's call: the player makes the connection).
 dark job plays `darkpaid` with `variant = darkKind` (on the `paid` note) instead of the parcel swap `paid`, then the
 envelope as before; titles `DARK_TITLES` in `main.js`. Weapons: a tropical night jetty, the ship's derrick lowers long
 crates, militiamen load two tarped pickups; close-up of the tarp lifted on the stencilled crates and a sack of bundles.
-Drugs: a terminal at dawn, dockers move sports bags from a container into an estate car and hide from a passing
-straddle carrier; close-up of the taped bricks in the boot. Clandestine passengers (sober): before dawn they walk down
+Drugs (reworked, owner's call 2026-12-07: "the others are not that good"): a drop at sea by night, the crew throws black
+bales with green beacons over the stern and a white go-fast (three outboards, tall rooster-tail spray) picks them up in
+the wake; close-up of a gaff hooking a bale; it races off toward the lights of the coast. Clandestine passengers (sober): before dawn they walk down
 the gangway and through a cut in the fence to a minibus; close-up, the last one turns back. A dark job's aftermath news
-plays `darknews` (`variant = key`): a burning town and families leaving (weapons), ambulances at a hospital (drugs), a
-quay with an open container, rescuers and an ambulance, no bodies (passengers, owner's pick "sober film"). ☰ → Scènes
+plays `darknews` (`variant = { key, office }`, owner's pick 2026-12-08): the evening news on a TV in the player's own
+pixel office (`officeOf` in `main.js`: the level reached, the lavish room if blacklisted), lights off, armchair seen from
+behind; the camera goes into the screen (live banner, no ticker) and back out. The reports: night fighting with tracers
+and a burning car (weapons), police cars and an ambulance outside a club behind blue-and-white tape (drugs), survivors
+on a quay wrapped in crumpled silver-gold foil blankets, rescuers handing water, no bodies (passengers, owner's pick
+"sober film"). Without an office (credits) it plays in an anonymous dark room. ☰ → Scènes
 "Suites de vos affaires noires : scène / notification" (`KEYS.darkNews`, `darkNewsOn`); ordinary parcels keep the toast. Never names real groups (store policy: people smuggling, not trafficking). None at an isolated
 terminal with no town (`NO_TOWN`: Sabetta, Prudhoe Bay, Nome, Churchill, Ras Laffan, Ras Tanura).
 
