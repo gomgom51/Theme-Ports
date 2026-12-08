@@ -264,7 +264,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   any dark job that would cross the line (including the +10 if customs find the cargo).
 - Order of the seas (owner's pick 2026-12-08, "shadow companies should reach a level where some dark jobs actually
   could impact other players… players succeeding at reputation should have another impact on the game"; `sim/order.js`,
-  mechanics doc 10): one world gauge 0 (lawless) to 100 (well kept), at rest at 60 = the rules as they were. Dark jobs,
+  mechanics doc 10): one world gauge 0 (Sans loi) to 100 (Sous contrôle), five named stages, at rest at 60 = the rules as they were. Dark jobs,
   parcels, misdeeds and blacklist months wear it down; aid, denunciations, deeds and months at reputation 90 build it up;
   it drifts back toward 60 each month. Six rules slide with it for everyone (embargo-mark fine odds, customs finds,
   worn-ship inspections, pirates, insurance, premium contracts). Rule 1: what is rolled on the way uses the order of the

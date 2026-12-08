@@ -74,7 +74,7 @@ also avoids oil (`VIRTUOUS_OIL_PENALTY`).
 
 ## The order of the seas (`sim/order.js`, owner's pick 2026-12-08)
 
-One gauge for the whole world, `state.seaOrder.v` from 0 (lawless seas) to 100 (well-kept seas), at rest at
+One gauge for the whole world, `state.seaOrder.v` from 0 (Sans loi, lawless) to 100 (Sous contrôle, under control), at rest at
 `ORDER.rest` = 60, which is the game as it played before. One rule to learn: dark jobs wear it down, good deeds build
 it up, and six rules of the sea slide with it for everyone. The module only reads the state; each rule calls it where
 it is computed (screen and roll agree, humans and rivals alike). Its look in the top bar is built by the gauge thread
@@ -86,8 +86,9 @@ an emergency aid delivered on time +1, a dishonest shipper denounced +1, a deed 
 more +0.5 per company (`orderMonthly`, 1st of the month). A blacklisted company's big job ([11](11-grey-black-trade.md))
 costs −10 in all: −1.5 as a dark job at delivery, the rest (`'bigjob'`, `BIG.order` minus the dark job's move) on the
 day its event fires; a job caught, dumped or late moves nothing more. Each month it drifts `ORDER.drift` (1) point back toward 60.
-Crossing 40 or 25 on the way down, 75 or 90 on the way up (or back between 40 and 75) is announced to everyone
-(`orderCrossing`, `orderDaily` in `game.js`: news and a toast).
+Five stages (`orderBand`), named as on the gauge card: Sans loi (under 25), Eaux troubles (25–40), Équilibre
+(40–75), Surveillées (75–90), Sous contrôle (over 90). Entering a stage is announced to everyone with its name
+(`orderCrossing`, `orderDaily` in `game.js`: news and a toast); the rules slide smoothly, nothing jumps at a stage.
 
 What slides (`ORDER.slides`, value at 0 / 60 / 100, a straight line between; `orderK(state, id, v)`):
 
