@@ -161,8 +161,9 @@ the wake; close-up of a gaff hooking a bale; it races off toward the lights of t
 the gangway and through a cut in the fence to a minibus; close-up, the last one turns back. A dark job's aftermath news
 plays `darknews` (`variant = { key, office }`, owner's pick 2026-12-08): the evening news on a TV in the player's own
 pixel office (`officeOf` in `main.js`: the level reached, the lavish room if blacklisted), lights off, armchair seen from
-behind; the camera goes into the screen (live banner, no ticker) and back out. The reports: night fighting with tracers
-and a burning car (weapons), police cars and an ambulance outside a club behind blue-and-white tape (drugs), survivors
+behind; the camera goes into the screen (live banner, no ticker) and back out. The reports: the player's olive pickups,
+now armed, drive through a town, then a cut to the ruined street the next morning with one pickup burnt out and the
+stencilled crates empty in the rubble (weapons, owner's pick 2026-12-08 "both, one after the other"), police cars and an ambulance outside a club behind blue-and-white tape (drugs), survivors
 on a quay wrapped in crumpled silver-gold foil blankets, rescuers handing water, no bodies (passengers, owner's pick
 "sober film"). Without an office (credits) it plays in an anonymous dark room. ☰ → Scènes
 "Suites de vos affaires noires : scène / notification" (`KEYS.darkNews`, `darkNewsOn`); ordinary parcels keep the toast. Never names real groups (store policy: people smuggling, not trafficking). None at an isolated

@@ -929,7 +929,7 @@ function darkMigrants(g, t, o) {
 // ---------- Les suites dans les nouvelles (affaires noires seulement) : le journal télévisé ----------
 // Votre bureau le soir (sinon une pièce sombre), un téléviseur dont la lumière bleue tremble sur le mur, un fauteuil vu de dos, un verre ; on
 // entre dans l'écran (images du reportage, bandeau rouge « en direct »), puis on en ressort : le verre
-// n'a pas bougé. Le reportage, plein cadre, sobre, jamais un corps : combats (armes), urgences (drogue), rescapés sous
+// n'a pas bougé. Le reportage, plein cadre, sobre, jamais un corps : le convoi puis la rue en ruine (armes), urgences (drogue), rescapés sous
 // couverture de survie (passagers).
 const TV_IN = [1.4, 5.4]; // la pièce, l'écran plein cadre, la pièce
 let tvCanvas = null;
@@ -976,15 +976,56 @@ function tvRoom(g, t, draw) {
 function newsTV(draw) { // sans bureau (générique, aperçu) : une pièce sombre anonyme
   return (g, t, shot) => { if (t >= TV_IN[0] && t < TV_IN[1]) tvFeed(g, t, draw); else if (shot) officeTV(g, t, draw, shot); else tvRoom(g, t, draw); };
 }
-// Combats (armes) : la nuit, une ville basse sur la colline, des traçantes, des éclairs, la fumée, une voiture qui brûle.
-function feedArms(g, t) {
-  g.drawImage(bands('feed-arms', ['#120a10', '#2a1214', '#4a1e16', '#6a3018'], 92), 0, 0);
-  g.fillStyle = '#1a1210'; g.beginPath(); g.moveTo(0, 80); g.lineTo(50, 62); g.lineTo(150, 58); g.lineTo(W, 72); g.lineTo(W, H); g.lineTo(0, H); g.closePath(); g.fill();
-  for (let i = 0; i < 16; i++) { const x = 30 + i * 9, hh = 6 + (hash(i, 3) % 9); R(g, x, 64 - hh + (i % 3), 8, hh, '#0e0a0a'); if (hash(i, 7) % 3 === 0) R(g, x + 3, 66 - hh + (i % 3), 2, 2, '#ffb04a'); }
-  for (let k = 0; k < 3; k++) { const p = (t * 0.9 + k / 3) % 1, x0 = 20 + k * 50; for (let j = 0; j < 6; j++) { const q = clamp01(p - j * 0.03); R(g, x0 + q * 120, 70 - Math.sin(q * PI) * 40, 2, 1, j ? 'rgba(255,200,90,0.5)' : '#fff2a0'); } } // les traçantes
-  const boom = (t * 0.7) % 1; if (boom < 0.12) { disc(g, 120, 58, 3 + boom * 30, `rgba(255,220,140,${(0.9 - boom * 6).toFixed(2)})`); R(g, 0, 0, W, 92, `rgba(255,170,80,${(0.25 - boom * 2).toFixed(2)})`); } // l'éclair d'une explosion
-  for (const [x, s] of [[70, 0], [126, 1]]) smoke(g, x, 54, t, { n: 16, color: '#0e0c0c', alpha: 0.7, rise: 30, drift: 5, size: 3, seed: s, life: 4 });
-  R(g, 150, 82, 18, 5, '#2a2422'); flame(g, 156, 82, t, 4, 1); flame(g, 162, 82, t, 3, 2); // la voiture qui brûle
+// Armes (choix du propriétaire 2026-12-08 : « les deux, l'un après l'autre ») : le reportage montre d'abord le convoi,
+// puis coupe sur la rue en ruine le lendemain. Rien n'est dit : le joueur reconnaît ses pick-up et ses caisses.
+const feedArms = (g, t) => (t < (TV_IN[0] + TV_IN[1]) / 2 ? feedConvoy : feedRuins)(g, t);
+// Le lendemain : une rue en ruine au petit jour, poussière dorée ; au milieu, un de vos pick-up, calciné,
+// la bâche partie ; au premier plan, dans les gravats, vos longues caisses olive au fusil peint, ouvertes et vides.
+function feedRuins(g, t) {
+  g.drawImage(bands('feed-ruin', ['#a89478', '#b8a284', '#c8b090', '#d4bc98'], 96), 0, 0);
+  for (let i = 0; i < 7; i++) { // les façades, trouées, sommets cassés
+    const x = i * 30 - 6, hh = 34 + (hash(i, 11) % 18), top = 70 - hh, c = ['#8a7a64', '#7a6c58', '#94846a'][i % 3];
+    R(g, x, top, 28, hh, c);
+    for (let k = 0; k < 4; k++) { const bx = x + 2 + (hash(i, k) % 22); R(g, bx, top - 1, 3 + (k % 2), 2 + (hash(k, i) % 3), '#c8b090'); } // les créneaux de la cassure
+    for (let r = 0; r < 3; r++) for (let c2 = 0; c2 < 3; c2++) { const wx = x + 4 + c2 * 8, wy = top + 6 + r * 10; if (wy < 64) R(g, wx, wy, 4, 5, hash(i * 9 + c2, r) % 4 ? '#1e1a16' : '#3a2e24'); } // fenêtres soufflées
+    if (i % 2) { disc(g, x + 14, top + 14, 5, '#2a221c'); } // un trou d'obus
+    for (let k = 0; k < 8; k++) R(g, x + 2 + (hash(i, k + 20) % 24), top + 8 + (hash(k, i + 20) % 30), 1, 1, '#3a3028'); // les impacts
+  }
+  R(g, 0, 70, W, 42, '#8a7a62'); R(g, 0, 70, W, 1, '#a08e74'); // la rue
+  for (let i = 0; i < 9; i++) { const x = hash(i, 5) % W, w = 10 + hash(i, 6) % 16; g.fillStyle = ['#6a5c4a', '#7a6a56', '#5a4e40'][i % 3]; g.beginPath(); g.moveTo(x, 78 + (i % 3) * 3); g.lineTo(x + w / 2, 72 + (i % 3) * 3); g.lineTo(x + w, 78 + (i % 3) * 3); g.fill(); } // les tas de gravats
+  // Le pick-up calciné : votre modèle, noirci, sans bâche ni vitres, une fumée qui traîne.
+  const px = 96, py = 84; R(g, px, py - 6, 13, 4, '#1e1c1a'); R(g, px + 13, py - 10, 7, 8, '#262320'); R(g, px + 14, py - 9, 4, 3, '#0a0a0a'); R(g, px, py - 2, 21, 1, '#141210');
+  R(g, px + 2, py - 7, 9, 1, '#5a3a24'); R(g, px + 3, py - 4, 2, 1, '#8a4a2a'); disc(g, px + 4, py, 2, '#3a3632'); disc(g, px + 16, py, 2, '#3a3632'); // la rouille, les jantes nues
+  smoke(g, px + 8, py - 8, t, { n: 12, color: '#4a4440', alpha: 0.5, rise: 30, drift: 8, size: 3, seed: 2, life: 4 });
+  // Au premier plan, ×2 : deux caisses éventrées dans les gravats, le fusil au pochoir bien lisible, couvercle arraché.
+  g.save(); g.translate(14, 78); g.scale(2, 2);
+  armsCrate(g, 0, 0); R(g, 1, 1, 12, 1, '#2a301c'); R(g, 1, -3, 14, 2, '#4e5a36'); R(g, 1, -3, 14, 1, '#6a7a4a'); // la première, couvercle arraché posé de travers dessus
+  g.restore();
+  g.save(); g.translate(140, 82); g.scale(2, 2); armsCrate(g, 0, 0); R(g, 3, -1, 4, 1, '#6a5c4a'); R(g, 9, -1, 3, 1, '#7a6a56'); g.restore(); // la seconde, à demi dans les gravats
+  for (let i = 0; i < 14; i++) R(g, 12 + i * 13 + (hash(i, 8) % 6), 90 + (i % 3) * 2, 2, 1, '#c8a84a'); // les douilles dans la poussière
+  g.globalAlpha = 0.15 + 0.05 * Math.sin(t * 0.8); R(g, 0, 0, W, H, '#e8d4a8'); g.globalAlpha = 1; // la poussière en suspension
+}
+// Le convoi : en plein jour, dans la rue d'une petite ville (crépi et tôle, aucune région précise), vos pick-up passent, bâches roulées, des miliciens
+// debout dans les bennes brandissent leurs fusils ; la poussière ; aux portes, des villageois reculent, une mère rentre
+// son enfant.
+function feedConvoy(g, t) {
+  g.drawImage(bands('feed-town', ['#9cbcd4', '#b4cede', '#cadce6', '#dce6ea'], 64), 0, 0);
+  disc(g, 160, 18, 8, '#fff4d0');
+  for (let i = 0; i < 5; i++) { const x = 6 + i * 40, w = 26 + (i % 2) * 6, h2 = i % 2 ? 22 : 18; R(g, x, 64 - h2, w, h2, ['#c8c0a8', '#a8b4b0', '#d0b89a', '#b8a8b4', '#c4c8b0'][i]); R(g, x - 2, 62 - h2, w + 4, 2, '#8a8e90'); R(g, x - 2, 61 - h2, w + 4, 1, '#a8acae'); R(g, x + 10, 52, 6, 12, '#2a1e14'); R(g, x + 3, 50, 4, 4, '#3a3a40'); R(g, x + w - 7, 50, 4, 4, '#3a3a40'); if (i % 2) R(g, x + 6, 44, 12, 2, '#5a5e60'); } // maisons crépies, toits de tôle, portes et fenêtres
+  // Aux portes : on recule, une mère tire son enfant à l'intérieur.
+  person(g, 18, 56, '#6a3a5a', { head: '#6a4430', legs: '#4a2a3a' }); person(g, 58, 56, '#3a5a6a', { head: '#8a5a3a' }); person(g, 134, 56, '#7a5a2a', { head: '#6a4430' });
+  const pull = Math.min(1, ((t * 0.5) % 1) * 2); person(g, 96 + pull * 3, 57, '#a85a3a', { head: '#6a4430', legs: '#5a2a1a' }); R(g, 93 + pull * 4, 59, 2, 4, '#3a6a8a'); R(g, 93 + pull * 4, 58, 2, 1, '#6a4430'); // la mère, l'enfant
+  R(g, 0, 64, W, 48, '#c8a878'); R(g, 0, 64, W, 1, '#d8b888'); for (let i = 0; i < 20; i++) R(g, (i * 37) % W, 70 + (i * 13) % 36, 4, 1, '#b8986a'); // la piste
+  for (let k = 0; k < 3; k++) { // les trois pick-up, de gauche à droite, avec leurs miliciens debout
+    const x = ((t * 28 + k * 70) % 290) - 60, y = 84 + (k % 2) * 6, bump = Math.round(Math.sin(t * 9 + k)) ;
+    for (let d = 0; d < 10; d++) { const p = d / 10; disc(g, x - 4 - p * 30, y - 2 - p * 6 + (d % 2), 3 + p * 6, `rgba(214,190,150,${(0.7 - p * 0.6).toFixed(2)})`); } // la poussière
+    g.save(); g.translate(0, bump);
+    R(g, x, y - 6, 13, 4, ['#4a5236', '#3e4630', '#4a5236'][k]); R(g, x + 1, y - 7, 2, 1, '#5a5e46'); // la benne, la bâche roulée
+    R(g, x + 13, y - 10, 7, 8, ['#4a5236', '#3e4630', '#4a5236'][k]); R(g, x + 14, y - 9, 4, 3, '#1c2430'); R(g, x + 19, y - 6, 2, 4, ['#4a5236', '#3e4630', '#4a5236'][k]); R(g, x, y - 2, 21, 1, '#22261c');
+    for (let m = 0; m < 2; m++) { const mx = x + 3 + m * 5, up = Math.floor(t * 3 + m + k) % 2; militia(g, mx, y - 13); line(g, mx + 2, y - 10, mx + 3 + up, y - 16 - up, '#1a1a14'); } // fusils brandis
+    g.restore();
+    disc(g, x + 4, y, 2, '#0e0f10'); disc(g, x + 16, y, 2, '#0e0f10');
+  }
 }
 // Urgences (drogue) : la nuit, l'enseigne rose d'une boîte, trois voitures de police, l'ambulance portes ouvertes, la
 // foule derrière le ruban bleu et blanc.
