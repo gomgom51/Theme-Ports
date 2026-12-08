@@ -38,6 +38,7 @@ import { registerStateShips, watchShipNames, onCityClick } from './ui/shipnames.
 import { initPanelSize, gripAfter } from './ui/panelsize.js';
 import { portPlaque } from './ui/portplaque.js';
 import { initWorldNow, stepWorldNow } from './ui/worldnow.js';
+import { initSeaOrder, stepSeaOrder } from './ui/seaorder.js';
 import { hasUnread } from './ui/newspaper.js';
 import { companiesNamed, eggsDaily, searchQuip } from './ui/eggs.js';
 import { showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, campaignScenesOn, darkNewsOn, shipKind } from './ui/scenes.js';
@@ -1242,6 +1243,7 @@ function loop(now) {
   app.map.frame(app.mode === 'game' && app.speed > 0 ? acc : 0, app.mode === 'game' && app.speed > 0);
   updateHud();
   stepWorldNow(app, now);
+  stepSeaOrder(app); // l'ordre des mers, à droite du classement (ui/seaorder.js)
   if (app.mode === 'game') guideTick(app);
   advisorTick(app); // paroles du conseiller, fenêtre « Quelle victoire visez-vous ? » après le premier contrat encaissé
   requestAnimationFrame(loop);
@@ -1423,6 +1425,7 @@ let refitting = 0;
 const refitRoom = () => { if (!refitting) refitting = requestAnimationFrame(() => { refitting = 0; panelEl._mount?.(); }); };
 initPanelSize(refitRoom);
 initWorldNow(app); // « En ce moment » dans la barre du haut
+initSeaOrder(app); // l'ordre des mers, en bas à droite du classement
 window.addEventListener('uiscale', refitRoom);
 window.addEventListener('resize', refitRoom);
 window.addEventListener('langchange', () => { app.map.dirty = true; });

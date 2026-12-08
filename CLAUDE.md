@@ -266,8 +266,13 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   it drifts back toward 60 each month. Six rules slide with it for everyone (embargo-mark fine odds, customs finds,
   worn-ship inspections, pirates, insurance, premium contracts). Rule 1: what is rolled on the way uses the order of the
   departure day, what is taken on board keeps the day it was taken, standing orders never take odds higher than the day
-  they were given. Its look in the top bar belongs to the gauge thread (owner's words: one bar, red side with the knife
-  on the left, white side with the star on the right). The reputation leader's move is the maritime council
+  they were given. On screen (owner's picks 2026-12-09, `ui/seaorder.js`): a card at the bottom, just right of the
+  ranking and of its height, on a grey storm sea with chart rays behind the knife and, mirrored, behind the star; the
+  knife planted point-down in a table (never a generic dagger) on the left, the gold star on the right; one bar, purple
+  shadows fading into white marble, in five equal zones (Sans loi, Eaux troubles, Équilibre, Surveillées, Sous contrôle
+  = `orderBand`), a marker in the colour of its zone, no number on it; under it, on the journal's cream paper, what the
+  stage changes (arrows); hover = the six rules of the day, click = what moved it this month. Never « mers bien
+  tenues » (owner: bad name), and no red (domination) or ⚖ (embargo) for the gauge itself. The reputation leader's move is the maritime council
   (`sim/council.js`): reputation 90 with three deeds, one measure a year for six months announced 30 days ahead
   (inspections everywhere, embargo patrols in every port, clean cargo charter), +10 order; a player may pass (rule 2).
   The shadow leader's big job belongs to the shadow-trade thread. Not measured.

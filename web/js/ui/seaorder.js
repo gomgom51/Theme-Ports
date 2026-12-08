@@ -1,0 +1,185 @@
+// L'ordre des mers à l'écran (choix du propriétaire, 2026-12-08/09) : une carte en bas, juste à droite du classement,
+// de la même hauteur que lui. Fond de mer grise d'orage (#46606b → #34484f) avec des rayons de carte marine qui partent
+// de derrière le couteau et de derrière l'étoile, en miroir. Une barre : violet aux ombres (le fond de la victoire de
+// la flotte fantôme) côté couteau planté dans la table, qui se fond dans le marbre blanc (celui de la réputation) côté
+// étoile, liseré argent → or. Cinq zones de même largeur, une par palier (orderBand) ; le curseur prend la couleur de
+// sa zone. En bas, sur le papier crème du journal, ce que le palier change (flèches, comme « En ce moment ») ; au
+// survol, les six règles du jour ; au clic, ce qui a fait bouger l'ordre ce mois-ci. La règle est dans sim/order.js.
+import { orderOf, orderRules, orderMonth, orderBand, ORDER } from '../sim/order.js';
+import { h, dialog, numMax1, pctOf } from './dom.js';
+import { getLang } from '../i18n.js';
+
+// Les cinq paliers, du sans-loi au contrôle (orderBand + 2) : nom et couleur du curseur.
+const STAGES = [
+  { name: 'Sans loi', col: '#2a1745' },
+  { name: 'Eaux troubles', col: '#8a5cc4' },
+  { name: 'Équilibre', col: '#7d8a92' },
+  { name: 'Surveillées', col: '#f7f3ea' },
+  { name: 'Sous contrôle', col: '#e6b23d' },
+];
+// Bornes des zones (0, 25, 40, 75, 90, 100) : la barre en fait cinq parts égales.
+const EDGES = [0, ORDER.low[1], ORDER.low[0], ORDER.high[0], ORDER.high[1], 100];
+// Position du curseur (0–100 % de la barre) : en ligne droite dans la zone de son palier.
+function posOf(v) {
+  const i = orderBand(v) + 2, a = EDGES[i], b = EDGES[i + 1];
+  return (i + Math.max(0, Math.min(1, (v - a) / (b - a)))) * 20;
+}
+
+// Ce que chaque règle dit, à l'écran. tone : 'bad' quand une hausse vous coûte, 'good' quand elle vous rapporte,
+// 'ink' quand ça dépend de votre jeu. side : sur quelle bande du bas elle paraît (bas = côté sans loi, haut = côté ordre).
+const RULES = {
+  pirates: { ic: '☠', word: 'Pirates', tip: (k) => `☠ Pirates ×${numMax1(k)}`, up: 'bad', side: 'lowhigh' },
+  insurance: { word: 'Assurance', tip: (k) => `Assurance ×${numMax1(k)}`, up: 'bad', side: 'lowhigh' },
+  customs: { word: 'Douane', tip: (k) => `Douane qui trouve un colis ×${numMax1(k)}`, up: 'ink', side: 'low' },
+  sanction: { ic: '⚖', word: 'Amendes', tip: (k, rest) => `⚖ Amendes d'embargo : ${pctOf(k)} des escales (${pctOf(rest)} d'habitude)`, up: 'ink', side: 'low' },
+  premium: { word: 'Contrats premium', tip: (k) => `Contrats premium ×${numMax1(k)}`, up: 'good', side: 'high' },
+  inspect: { word: 'Inspections', tip: (k) => `Inspections des navires usés ×${numMax1(k)}`, up: 'ink', side: '' },
+};
+// Ordre sur la bande du bas : ce qui touche tout le monde d'abord.
+const STRIP = ['pirates', 'insurance', 'premium', 'customs', 'sanction'];
+const TONE = { bad: (d) => (d > 0 ? 'bad' : 'good'), good: (d) => (d > 0 ? 'good' : 'bad'), ink: () => 'ink' };
+
+// Ce qui a fait bouger l'ordre (clés de ORDER.moves et des mouvements du monde).
+const WHY = {
+  dark: 'Affaires de l\'ombre livrées', parcel: 'Colis discrets livrés', evil: 'Méfaits', blacklist: 'Mois sur la liste noire',
+  aid: 'Aides d\'urgence livrées', denounce: 'Chargeurs malhonnêtes dénoncés', deed: 'Hauts faits', renown: 'Mois à réputation 90 ou plus',
+  drift: 'Retour vers l\'équilibre', council: 'Mesure du conseil maritime', bigjob: 'Grosse affaire de l\'ombre',
+};
+
+// ---------- Dessins : le couteau planté dans la table (médaille de la flotte fantôme, sans le médaillon) et l'étoile ----------
+const K = '#1c2a33';
+const COL = {
+  brass: ['#c48f25', '#e6b23d', '#f6d679'], red: ['#872c28', '#c4362c', '#e0705f'],
+  steel: ['#647078', '#8f9aa0', '#c0c7ca'], wood: ['#843f1a', '#a6582a', '#c57944'],
+};
+let uid = 0;
+function shape(d, col, { shade, light } = {}) {
+  const id = `so${++uid}`;
+  return `<clipPath id="${id}"><path d="${d}"/></clipPath><path d="${d}" fill="${col[1]}"/>`
+    + (shade ? `<path d="${shade}" fill="${col[0]}" clip-path="url(#${id})"/>` : '')
+    + (light ? `<path d="${light}" fill="${col[2]}" clip-path="url(#${id})"/>` : '')
+    + `<path d="${d}" fill="none" stroke="${K}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+}
+const rect = (x, y, w, hh, r = 0) => `M${x + r} ${y}H${x + w - r}${r ? `Q${x + w} ${y} ${x + w} ${y + r}` : ''}V${y + hh - r}${r ? `Q${x + w} ${y + hh} ${x + w - r} ${y + hh}` : ''}H${x + r}${r ? `Q${x} ${y + hh} ${x} ${y + hh - r}` : ''}V${y + r}${r ? `Q${x} ${y} ${x + r} ${y}` : ''}Z`;
+const circ = (cx, cy, r) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+let art = null;
+function drawings() {
+  if (art) return art;
+  const knife = `<svg viewBox="0 0 64 64" class="so-knife" aria-hidden="true"><g transform="translate(32 30.5) scale(1.38) translate(-32 -30.5)">`
+    + `<g transform="rotate(9 32 46) translate(0 1.5)">`
+    + shape('M29.6 25H34.4V44L32 48L29.6 44Z', COL.steel, { shade: 'M32 23H36V50H32Z', light: rect(30.4, 26, 1.2, 15) })
+    + shape(rect(24, 21, 16, 4.6, 2.3), COL.brass, { shade: rect(32, 23.3, 10, 4) })
+    + shape(rect(29.4, 12.5, 5.2, 9, 1.4), COL.red, { shade: rect(32, 12, 4, 11) })
+    + `<path d="M29.4 15.5H34.6M29.4 18.5H34.6" stroke="${K}" stroke-width="1.3"/>`
+    + shape(circ(32, 11.5, 2.8), COL.brass) + '</g>'
+    + shape('M11 44H53L51 52H13Z', COL.wood, { shade: 'M0 49H64V60H0Z', light: rect(13, 45.2, 13, 1.8) })
+    + `<path d="M29.6 44.4L36 44.4" stroke="${K}" stroke-width="2.2" stroke-linecap="round"/>`
+    + `<path d="M20 50L22 47.5M43 51L45 48.5" stroke="${COL.wood[0]}" stroke-width="1.6" stroke-linecap="round"/></g></svg>`;
+  const star = '<svg viewBox="0 0 64 64" class="so-star" aria-hidden="true">'
+    + shape('M32 4L39.6 21.6L58.6 23.3L44.2 35.9L48.5 54.6L32 44.8L15.5 54.6L19.8 35.9L5.4 23.3L24.4 21.6Z', COL.brass,
+      { shade: 'M32 30L58.6 23.3L48.5 54.6L32 44.8Z', light: 'M32 9L27 22.5L12 24L22 25L32 12Z' }) + '</svg>';
+  art = { knife, star };
+  return art;
+}
+// Rayons de carte marine : une gerbe derrière le couteau, la même en miroir derrière l'étoile, chacune sur sa moitié.
+function raysSvg(w, hh, [kx, ky], [sx, sy]) {
+  const fan = (x, y, dir) => {
+    let l = '';
+    for (let a = -60; a <= 60; a += 12) {
+      const r = (a * Math.PI) / 180;
+      l += `<path d='M${x.toFixed(1)} ${y.toFixed(1)}L${(x + dir * Math.cos(r) * 900).toFixed(0)} ${(y + Math.sin(r) * 900).toFixed(0)}'/>`;
+    }
+    return `${l}<circle cx='${x.toFixed(1)}' cy='${y.toFixed(1)}' r='26' fill='none'/>`;
+  };
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${hh}'><g stroke='rgba(255,255,255,0.07)' stroke-width='1.2'>`
+    + `<clipPath id='l'><rect width='${w / 2}' height='${hh}'/></clipPath><clipPath id='r'><rect x='${w / 2}' width='${w / 2}' height='${hh}'/></clipPath>`
+    + `<g clip-path='url(#l)'>${fan(kx, ky, 1)}</g><g clip-path='url(#r)'>${fan(sx, sy, -1)}</g></g></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
+// ---------- La carte ----------
+let el = null;
+export function initSeaOrder(app) {
+  el = document.getElementById('sea-order');
+  if (!el) return;
+  el.addEventListener('click', () => { if (app.mode === 'game') orderMonthDialog(app); });
+}
+
+const sign = (d) => (d > 0 ? `+${numMax1(d)}` : `−${numMax1(-d)}`);
+function stripOf(state, band) {
+  if (!band) return h('span.so-calm', 'les règles d\'aujourd\'hui');
+  const side = band < 0 ? 'low' : 'high', parts = [];
+  const rules = orderRules(state);
+  for (const r of STRIP.map((id) => rules.find((x) => x.id === id))) {
+    const R = RULES[r.id];
+    if (!R.side.includes(side) || r.k === r.rest) continue;
+    const d = Math.sign(r.k - r.rest);
+    if (parts.length) parts.push(h('span.so-sep', '·'));
+    if (R.ic) parts.push(h('span.so-ic', R.ic));
+    parts.push(h('span', R.word), h('span.now-ar', { class: TONE[R.up](d) }, d > 0 ? '▲' : '▼'));
+  }
+  return h('span.so-fx', parts);
+}
+function tipOf(state, band) {
+  const lines = [`Ordre des mers : ${STAGES[band + 2].name}`];
+  const rules = orderRules(state);
+  for (const id of [...STRIP, 'inspect']) { const r = rules.find((x) => x.id === id); lines.push(RULES[id].tip(r.k, r.rest)); }
+  lines.push('Clic : ce qui l\'a fait bouger ce mois-ci');
+  return lines.join('\n');
+}
+
+// Chaque image (main.js, après le classement) : la carte suit le classement (place, hauteur) et l'ordre du jour.
+export function stepSeaOrder(app) {
+  if (!el) return;
+  const state = app.mode === 'game' ? app.state : null;
+  const rank = document.getElementById('standings');
+  el.hidden = !state || !rank || rank.hidden;
+  if (el.hidden) return;
+  const left = rank.offsetLeft + rank.offsetWidth + 12, height = rank.offsetHeight;
+  const v = Math.round(orderOf(state) * 10) / 10, band = orderBand(v);
+  const key = `${v}|${band}|${left}|${height}|${getLang()}`;
+  if (el.dataset.key === key) return;
+  el.dataset.key = key;
+  el.style.left = `${left}px`;
+  el.style.height = `${height}px`;
+  const S = STAGES[band + 2], { knife, star } = drawings();
+  const cuts = [20, 40, 60, 80].map((x) => h('i.so-cut', { style: { '--x': x } }));
+  el.replaceChildren(
+    h('span.so-head', [h('span.so-title', 'Ordre des mers'), h('span.so-stage', { style: { '--c': S.col } }, [h('i'), S.name])]),
+    h('span.so-main', [
+      h('span.so-ico', { html: knife }),
+      h('span.so-rim', [h('span.so-bar'), ...cuts, h('i.so-mark', { style: { '--pos': posOf(v), '--c': S.col } })]),
+      h('span.so-ico', { html: star }),
+    ]),
+    h('span.so-strip', stripOf(state, band)),
+  );
+  el.title = tipOf(state, band);
+  // Rayons : depuis le centre du couteau et de l'étoile, mesurés une fois la carte posée.
+  const [ki, si] = el.querySelectorAll('.so-ico');
+  const at = (n) => [n.offsetLeft + n.offsetWidth / 2, n.offsetTop + n.offsetHeight / 2];
+  el.style.setProperty('--rays', raysSvg(el.offsetWidth, el.offsetHeight, at(ki), at(si)));
+}
+
+// Clic : ce qui a fait bouger l'ordre ce mois-ci (par cause et par compagnie), et le bilan du mois dernier.
+function orderMonthDialog(app) {
+  const { state } = app, m = orderMonth(state);
+  // Cause, compagnie (nom tel quel, sans traduction) et nombre de fois, en morceaux séparés pour la traduction.
+  const line = (x) => h('li.so-move', [
+    h('span', [
+      h('span', WHY[x.why] ?? (x.d < 0 ? 'Coup de l\'ombre' : 'Autre')),
+      x.cid == null ? null : h('span', { 'data-no-tr': '' }, ` (${state.companies[x.cid]?.name ?? '?'})`),
+      x.n > 1 ? ` ×${x.n}` : null,
+    ]),
+    h('b', { class: x.d < 0 ? 'down' : 'up' }, sign(x.d)),
+  ]);
+  const stage = (v) => STAGES[orderBand(v) + 2].name;
+  dialog({
+    title: 'Ordre des mers ce mois-ci',
+    body: h('div.so-month', [
+      h('p', `Depuis le 1er du mois : ${stage(m.from)} (${numMax1(m.from)}) → ${stage(m.to)} (${numMax1(m.to)}), sur 100. Au repos : ${ORDER.rest}, les règles d'aujourd'hui.`),
+      m.moves.length ? h('ul.so-moves', m.moves.map(line)) : h('p.muted', 'Rien ne l\'a fait bouger ce mois-ci.'),
+      m.last ? h('p.muted', `Le mois dernier : de ${numMax1(m.last.from)} à ${numMax1(m.last.to)}.`) : null,
+    ]),
+    buttons: [{ label: 'Fermer', value: null, kind: 'primary' }],
+  });
+}

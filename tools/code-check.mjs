@@ -21,8 +21,6 @@ const WEB = join(ROOT, 'web/js');
 const KEEP_EXPORTS = {
   'sim/crew.js:crewMaxed': 'pour le fil « ordres permanents » (choix du capitaine), PR #43',
   'sim/crew.js:loseBriscardPoint': 'pour le fil « ordres permanents » (reprise en main du capitaine), PR #43',
-  'sim/order.js:orderMonth': 'pour le fil de la jauge de l\'ordre des mers (clic : ce qui l\'a fait bouger ce mois-ci)',
-  'sim/order.js:orderRules': 'pour le fil de la jauge de l\'ordre des mers (bulle : les six règles du jour)',
 };
 
 function walk(dir, out = []) {
