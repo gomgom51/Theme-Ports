@@ -114,8 +114,9 @@ Inside a zone the marker moves in a straight line, so 60 sits just right of the 
 stage's name is on a paper pill next to the title. Under the bar, on the journal's cream paper, what the stage
 changes as arrows (lawless side: pirates, insurance, customs, embargo fines; ordered side: pirates, insurance, premium
 contracts; « les règles d'aujourd'hui » in Équilibre). Hover: the six rules of the day (`orderRules`), with the usual
-embargo fine share. Click: what moved it since the 1st of the month, by cause and company (`orderMonth`), and last
-month's change. A new cause key for `moveOrder` gets its label in `WHY` there (the shadow leader's big job is
+embargo fine share. Click: what moved it since the 1st of the month, by cause and company (`orderMonth`), each push in
+the colour of its side (purple toward the knife, gold toward the star, never red/green: good or bad depends on how you
+play; no ⚖ anywhere on the card, it means embargo), and last month's change. A new cause key for `moveOrder` gets its label in `WHY` there (the shadow leader's big job is
 `bigjob`).
 
 ### The maritime council (`sim/council.js`, readers in `sim/order.js`)

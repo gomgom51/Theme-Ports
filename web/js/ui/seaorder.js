@@ -31,7 +31,7 @@ const RULES = {
   pirates: { ic: '☠', word: 'Pirates', tip: (k) => `☠ Pirates ×${numMax1(k)}`, up: 'bad', side: 'lowhigh' },
   insurance: { word: 'Assurance', tip: (k) => `Assurance ×${numMax1(k)}`, up: 'bad', side: 'lowhigh' },
   customs: { word: 'Douane', tip: (k) => `Douane qui trouve un colis ×${numMax1(k)}`, up: 'ink', side: 'low' },
-  sanction: { ic: '⚖', word: 'Amendes', tip: (k, rest) => `⚖ Amendes d'embargo : ${pctOf(k)} des escales (${pctOf(rest)} d'habitude)`, up: 'ink', side: 'low' },
+  sanction: { word: 'Amendes', tip: (k, rest) => `Amendes d'embargo : ${pctOf(k)} des escales (${pctOf(rest)} d'habitude)`, up: 'ink', side: 'low' },
   premium: { word: 'Contrats premium', tip: (k) => `Contrats premium ×${numMax1(k)}`, up: 'good', side: 'high' },
   inspect: { word: 'Inspections', tip: (k) => `Inspections des navires usés ×${numMax1(k)}`, up: 'ink', side: '' },
 };
@@ -170,7 +170,8 @@ function orderMonthDialog(app) {
       x.cid == null ? null : h('span', { 'data-no-tr': '' }, ` (${state.companies[x.cid]?.name ?? '?'})`),
       x.n > 1 ? ` ×${x.n}` : null,
     ]),
-    h('b', { class: x.d < 0 ? 'down' : 'up' }, sign(x.d)),
+    // Couleur du côté vers lequel la cause pousse (violet = couteau, or = étoile), jamais rouge/vert : bon ou mauvais dépend de votre jeu.
+    h('b', { class: x.d < 0 ? 'to-knife' : 'to-star' }, sign(x.d)),
   ]);
   const stage = (v) => STAGES[orderBand(v) + 2].name;
   dialog({

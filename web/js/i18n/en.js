@@ -5039,7 +5039,7 @@ export default {
   "☠ Pirates ×{0}": "☠ Pirates ×{0}",
   "Assurance ×{0}": "Insurance ×{0}",
   "Douane qui trouve un colis ×{0}": "Customs finding a parcel ×{0}",
-  "⚖ Amendes d'embargo : {0} des escales ({1} d'habitude)": "⚖ Embargo fines: {0} of calls ({1} usually)",
+  "Amendes d'embargo : {0} des escales ({1} d'habitude)": "Embargo fines: {0} of calls ({1} usually)",
   "Contrats premium ×{0}": "Premium contracts ×{0}",
   "Inspections des navires usés ×{0}": "Worn-ship inspections ×{0}",
   "Clic : ce qui l'a fait bouger ce mois-ci": "Click: what moved it this month",

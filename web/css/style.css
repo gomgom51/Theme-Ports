@@ -447,8 +447,8 @@ html.no-motion .so-mark { transition: none; }
 .so-moves { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .so-move { display: flex; justify-content: space-between; gap: 16px; }
 .so-move b { font-variant-numeric: tabular-nums; }
-.so-move b.up { color: var(--good); }
-.so-move b.down { color: var(--bad); }
+.so-move b.to-star { color: #9a6b10; }
+.so-move b.to-knife { color: #5b3a8c; }
 @media (max-width: 600px) { .sea-order { display: none !important; } }
 
 /* ---------- Panneau latéral ---------- */
