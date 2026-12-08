@@ -141,8 +141,8 @@ export function executeTakeover(state, buyerId, targetId, notes = null) {
   // Les notes de la cible déteignent (la variation est notée au bilan du mois, cause « rachat »).
   const d1 = pv.confidence - buyer.confidence, d2 = pv.virtue - buyer.virtue;
   changeTrust(buyer, d1, 'rachat'); changeVirtue(buyer, d2, 'rachat');
-  // Les coups bas de la cible et contre elle s'arrêtent ; l'offre est close.
-  for (const p of state.plots || []) if ((p.by === target.id || p.target === target.id) && p.until > state.t) p.until = state.t;
+  // Les campagnes de la cible (seule ou à deux) et contre elle s'arrêtent sans rapport ; l'offre est close.
+  for (const p of state.plots || []) if ((p.by === target.id || p.partner === target.id || p.target === target.id) && p.until > state.t) { p.until = state.t; p.plan = []; p.end ??= 'done'; }
   for (const b of state.bids || []) if ((b.target === target.id || b.by === target.id) && b.status === 'pending') b.status = b.target === target.id ? 'done' : 'void';
   target.cash = 0; target.debt = 0;
   target.bankrupt = true;

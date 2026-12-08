@@ -18,7 +18,7 @@ import { sanctionRisk, detectionChance, papersRisk, gapRisk } from '../sim/shady
 import { etaOf } from './panel-ship.js';
 import { openCase } from './shady.js';
 import { openRansom } from './piracy.js';
-import { plotAlerts, heldDialog, jettisonDialog } from './plots.js';
+import { plotAlerts, jettisonDialog, inviteDialog } from './plots.js';
 import { counterDialog, bidDialog } from './rivals.js';
 import { pendingBid, canTakeover, takeoverPrice, mayBuy, sizeRatio, outOfTakeovers, TAKEOVER } from '../sim/takeover.js';
 import { BLACKLIST } from '../sim/shadow.js';
@@ -271,7 +271,7 @@ export function alertsPanel(app) {
   // Les dates proches perdent leur année (« jusqu'au 9 févr. ») ; une date plus ancienne la garde.
   const yr = +(date(app.state.t).match(/\d{4}/) || [0])[0];
   const near = (txt) => txt.replace(new RegExp(` (${yr}|${yr + 1})\\b`, 'g'), '');
-  const go = (a) => { if (a.target.ransom != null) openRansom(app, a.target.ransom); else if (a.target.customs != null) openCase(app, a.target.customs); else if (a.target.held != null) heldDialog(app, a.target.held); else if (a.target.counter != null) counterDialog(app, a.target.counter); else if (a.target.bid != null) bidDialog(app, a.target.bid); else if (a.target.jettison != null) jettisonDialog(app, a.target.jettison); else if (a.target.seized != null) seizedDialog(app, a.target.seized); else if (a.target.ship != null) { app.open('ship', a.target.ship, a.target.tab ?? null); app.focusShip(a.target.ship); } else app.open(a.target.panel, a.target.id ?? null, a.target.tab ?? null); };
+  const go = (a) => { if (a.target.ransom != null) openRansom(app, a.target.ransom); else if (a.target.customs != null) openCase(app, a.target.customs); else if (a.target.invite != null) inviteDialog(app, a.target.invite); else if (a.target.counter != null) counterDialog(app, a.target.counter); else if (a.target.bid != null) bidDialog(app, a.target.bid); else if (a.target.jettison != null) jettisonDialog(app, a.target.jettison); else if (a.target.seized != null) seizedDialog(app, a.target.seized); else if (a.target.ship != null) { app.open('ship', a.target.ship, a.target.tab ?? null); app.focusShip(a.target.ship); } else app.open(a.target.panel, a.target.id ?? null, a.target.tab ?? null); };
   body.append(h('div.alert-list', alerts.map((a) => h(a.target ? 'button.alert-row' : 'div.alert-row', {
     type: a.target ? 'button' : null, class: `lv${a.level}${app.ui.newAlerts?.has(a.key) ? ' unread' : ''}`, title: a.text, onclick: a.target ? () => go(a) : null,
   }, [

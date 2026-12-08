@@ -100,7 +100,7 @@ state = { version, seed, t (hours since 1 Jan 2027), rng (Rng state), nextId,
   storms[], canals{suez|panama}, strikes{port:until}, news[] ({t, text, company, kind}, plus `ev` = world-event id and
   `topic` = opp | ice | season | end when set, `sim/core.js` `news`), seen{company:{alerts, fleet, news}} (read marks:
   red counters, newspaper diamond), payments[], receivables[],
-  offers[] (parcels), cases[] (customs bribe choices), plots[], bids[], tenders[], lots[], dubiousLots[], auction,
+  offers[] (parcels), cases[] (customs bribe choices), plots[] (campaigns, [14](14-rivalry-takeovers.md)), campaignInvites[], bids[], tenders[], lots[], dubiousLots[], auction,
   aftermath[], goodwill[], clients{id:{rel,downUntil,named}}, disasters{}, ice{}, iceSeason,
   oilCrisis, records{}, evil{}, familyRival{}, spills[], wrecks[], stats{}, marketHistory[], trustReport,
   lastEvents{} and followUps[] (world-event memory and delayed closing news `{t, text, ev}`, [10](10-world-events.md)), rivalSeen (last
@@ -110,7 +110,7 @@ state = { version, seed, t (hours since 1 Jan 2027), rng (Rng state), nextId,
 Company: `id, name, human, homePort, flag, cash, debt, reputation, confidence, virtue, infamy, secretInfamy (hidden dark-job file),
 trust{port}, grudge{port}, clients{id:{loyalty,deliveries,grudgeUntil,incidents,last}},
 lenders{port:n}, lender (shadow lender), depot (home-port warehouse or null, sim/depot.js), bans{flag:until}, hullBans{port:until} (fragile coasts closed to its unreinforced tankers), insurance, level, hon{…}, rel{d,s} (reliability), trustQ (quarter: trust start, on-time, by client, virtue start `vStart` and causes `vBy`),
-blacklisted, reprieve, repHold, creditCut, bankNotice (bank seizure deadline, 0 = none, [12](12-finance-bank.md)),
+blacklisted, reprieve, repHold, bankNotice (bank seizure deadline, 0 = none, [12](12-finance-bank.md)),
 lastBuyout, sizeWarned[], riskWarned{}, hostileSeen (takeovers by size, [14](14-rivalry-takeovers.md)), domHold{since,told}, domTold
 (number-one clock of « Seul maître à bord », [15](15-victories-honours.md)), advisor (humans only, `null` for the computer: `{id, picked, changed, done{}, unread, log[], tip, snaps{shipId:[]}, recs[], watch{}}`, advisors in [15](15-victories-honours.md)), month/lastMonth/total books, history[], pastShips[], brokerAlerts[], futureDone[] (on-time future contracts, trust bonus),
 ai{skill, nextFleet, daring, leaning, style (play style, `data/aistyles.js`), noEmbargoUntil, pool, noTrade}`.
@@ -119,7 +119,7 @@ Ship: `id, owner, type, name, builtT, condition, fuel, status, port, busyWhat, b
 voyage{from,to,speed,closed,progress,departT,nm,eta,waitCanal,stalledUntil,storms,startCond,nsrEscort},
 cargo{good,qty,hold,contractId | cost,boughtAt,passed,loan,floor,aim (price aimed at departure, trade report), depot (port of the warehouse it came out of), damage}, plan, pendingDelivery, crew,
 xp, skills, equipment[], taint, contraband, dark, seized, hijacked, iced, tip, detention,
-heldBogus, repairTo, yardK, aid, gen, opts[], warrantyUntil, surveyDue, fakeCert (yard survey, sim/survey.js), papers (rewritten papers, sim/shady.js), trackGap (transponder switched at sea on this voyage, sim/shady.js GAP), fuelDeal (automatic full tank, crew advice), elecAhead (green city
+repairTo, yardK, aid, gen, opts[], warrantyUntil, surveyDue, fakeCert (yard survey, sim/survey.js), papers (rewritten papers, sim/shady.js), trackGap (transponder switched at sea on this voyage, sim/shady.js GAP), fuelDeal (automatic full tank, crew advice), elecAhead (green city
 electric lead), aiRetire (AI: id of
 the order replacing it, sold at delivery), st (results tracking), log[]`.
 
@@ -278,7 +278,7 @@ Rivals' `lotCommit` / `lotSold` toasts show only for a lot whose card the viewer
 | `portsearch.js` | port search (owner's pick 2026-12-05, option B), panel `ports` opened by the « Ports » rail tile (after Marchés; its icon is a small giant-port plaque from `portplaque.js`, set by `main.js`): a name search and one block of filters, one row each: goods (the Markets shelves as small tiles) exported or imported, yard at least small / full / large plus « Navires neufs » (`YARDS`), size at least 1–5 (rising bars), terminals (short hold names), « Accueille » one of your ships (`servesType`: draft and holds), status (embargo, shady, seasonal ice, strict inspections, fragile coast: one click only these ports, two all but these, shown as a thick navy outline with « sans », never red), home perk (`homeKind`). Selected = navy, as everywhere. With at least one filter, the matching ports light up on the map (`mapPorts` of the panel definition → `map.setMatchPorts`, cleared when the panel closes or changes) and are listed as teal chips, nearest first, with days at sea from the selected ship (else the first ship; its port, or where it is heading), else from the home port at 14 knots; a chip shows the port on the map (`focusPort`). The panel is narrow (`narrow: true`, see `panelsize.js`). The filters live in `app.form.portFilter` for the session, not in the save |
 | `newspaper.js` | the newspaper « Le Perroquet bourré » (panel `news`: front page and archives, `newspaperPanel`), what makes the front page (`frontWorthy`), the rail diamond (`hasUnread`) |
 | `auction.js` | the auction room opened by the auction card: the ship, its value and resale, bid by bid against outside buyers ([07](07-ships-crew-equipment.md)) |
-| `rivals.js`, `plots.js` | Rivals tab of the domination medal (takeover, attacks with their price on the button, « dès » when it depends on the port or ship picked in the window (`attackFrom`), parries), shady-deal UI (« La Mafia », EN "the underworld") |
+| `rivals.js`, `plots.js` | Rivals tab of the domination medal (takeover; campaign box on each rival card: front tiles, step chips, partner chips for the joint step, forecast and « Lancer · prix », running campaign and last report; parry window), campaign alerts, invitation window, informant and shipper poaching ([14](14-rivalry-takeovers.md)) |
 | `victory.js`, `codex.js`, `standing.js` | victory panel opened by the four medals under the side rail (`.vic-rail`, see [15](15-victories-honours.md)), trophies, victory guide, monthly trust/virtue summary |
 | `advisors.js`, `advisorcast.js`, `advisorface.js`, `advisorkit.js`, `advisoricons.js` | advisors ([15](15-victories-honours.md)): the « Conseil » rail button under Journal (the advisor's smooth icon from `advisoricons.js`, green dot when there is something new), panel `advisor` (the advisor's card), the « Qui vous conseille ? » window and the talking box. Portraits: 80 × 80 pixel art drawn by `advisorcast.js` (`CAST.<id>(state)`, faces from `advisorface.js`, pixel kit `advisorkit.js`), framed 88 × 88 (`framed`), each state (mouth, eyelids, brows, gesture) painted once and cached (14–23 ms a frame), shown at a whole number of screen pixels per art pixel |
 | `alerts.js` | important notifications panel |

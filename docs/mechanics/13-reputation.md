@@ -32,7 +32,7 @@ cards and today's target with its parts.
 contract `minRep` (`checkContract`), shipper `clientRep`, dispute odds and arbitration (`payments.js`),
 credit limit and interest rate (`core.js`), cargo-loan access and LTV (`trade.lenderTerms`),
 prospecting odds, takeover premium (+15 % at trust 0 to +35 % at 100, `premiumOf`), financial-hub discount, reprieve odds,
-AI conqueror prey choice, smear attack price.
+AI conqueror prey choice.
 
 ## Trust sources
 
@@ -55,7 +55,7 @@ AI conqueror prey choice, smear attack price.
 | Bank seizure | −6, −10 more with contract cargo | game.checkBank |
 | Takeover | blend toward target (weighted by fleet value, 50 %) | takeover.executeTakeover |
 | Deed (first five) | +1 (both) | honours.checkDeeds |
-| Smear campaign | −1/week (both) | plots.attackEffects |
+| Campaign against its image | −4…−30 over 60 days in 2–6 hits (both) | plots.campaignHit |
 
 ## Trust vs rivals (owner's choice, 2026-11-28)
 
@@ -127,8 +127,8 @@ can't be split, and bargain lots already give trust once per company, so they ne
 | Certificate of convenience bought (fake yard survey, embargoed port) | −3 (`SURVEY.fake.virtue`), also `onDirty` | actions.survey |
 | Dark cargo caught | −25 (and infamy +10) | dark.darkOnArrival |
 | Abandoning a ship or crew to a gang | −8 | dark.resolveSeized |
-| Rivalry attack ordered | −2…−4 (certain) | plots.orderAttack |
-| Scandal (plot exposed) | −6…−20 (+ fine) | plots.scandal |
+| Campaign launched (each payer) | −2 / −4 / −6 by step (certain) | plots.orderCampaign |
+| Scandal (campaign leaked, each payer) | −8 / −10 / −12 (+ fine 50 % of its price) | plots.scandal |
 | Poaching leaked | −6 | plots.poachClient |
 | Hub buying an embargoed company | −10 + flag blend | takeover.executeTakeover |
 

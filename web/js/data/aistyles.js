@@ -50,7 +50,7 @@ export const AI_STYLES = {
     debt: 0.6, newCash: 25e6, opts: ['cales'], minCond: 50, size: 1.15, thrift: 0.4, layup: 0.96, daring: 0.4,
   },
   requin: {
-    icon: '⚔', name: 'Requin', line: 'Attaque souvent ses concurrents, guerre des prix comprise.',
+    icon: '⚔', name: 'Requin', line: 'Attaque souvent ses concurrents, et fort.',
     renewAge: 20, attack: 2.5, takeover: 1.5,
   },
 };

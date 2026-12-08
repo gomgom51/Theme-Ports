@@ -20,7 +20,7 @@ import { pointAlong } from './routing.js';
 import { CANAL_NAMES } from './context.js';
 import { createPayment, resolution, collect, dailyReceivables } from './payments.js';
 import { noteDelivery, reportClient, clientsDaily, aiDenounces } from './clients.js';
-import { heldOnArrival, plotsDaily, aiPlots, hireLawyer } from './plots.js';
+import { plotsDaily, aiPlots } from './plots.js';
 import { rollIncident, incidentText, sinkChance, hullInsurance, inspection, hullCheck, certCheck, SLOW_BELOW, STORM_SINK_BELOW, coastPort } from './incidents.js';
 import { surveyQuote, surveyEstimate } from './survey.js';
 import { spill, isPolluting, endHullBans } from './pollution.js';
@@ -79,7 +79,7 @@ export function newGame(opts, ctx) {
     market, ports,
     companies: [], ships: [], contracts: [], used: [], orders: [],
     storms: [], canals: {}, strikes: {}, news: [], over: null, payments: [], receivables: [], trustReport: null,
-    lots: [], dubiousLots: [], auction: null, followUps: [], aidCalls: [], // lots soldés et louches (trade.js), enchères (auction.js), fins d'histoires (events.js), appels d'aide (dark.js)
+    lots: [], dubiousLots: [], auction: null, followUps: [], aidCalls: [], campaignInvites: [], // lots soldés et louches (trade.js), enchères (auction.js), fins d'histoires (events.js), appels d'aide (dark.js), invitations à une campagne commune (plots.js)
   };
   const diff = DIFFICULTIES[state.settings.difficulty];
   // Tempérament de chaque IA : le chemin de victoire qu'elle poursuit (variés dans une même partie).
@@ -295,7 +295,6 @@ function portHour(state, ctx, rng, ship, notes) {
     if ((what === 'réparation' || what === 'détention' || what === 'refonte') && ship.repairTo != null) { ship.condition = Math.max(ship.condition, ship.repairTo); ship.repairTo = null; }
     // Navire retenu par les inspecteurs : la remise en état commence après le déchargement.
     if (ship.detention) { act.startBusy(state, ship, 'détention', ship.detention.hours); ship.detentionStart = state.t; ship.detention = null; return; }
-    if (ship.heldBogus) { act.startBusy(state, ship, 'retenue', ship.heldBogus.hours); ship.lawyer = ship.heldBogus.lawyer; ship.heldBogus = null; return; }
     if (ship.plan) {
       const r = act.runPlan(state, ctx, ship);
       if (!r.ok) {
@@ -605,15 +604,6 @@ function arrive(state, ctx, ship, notes, rng) {
     note(state, notes, 'detention', ship, q.refit ? `Le certificat d'inspection du ${ship.name} est un faux, découvert à ${portName(to)} : amende de ${money(cert.fine)} et vraie refonte imposée au prix fort (${money(cost)}, ${days} j).`
       : `Le certificat d'inspection du ${ship.name} est un faux, découvert à ${portName(to)} : amende de ${money(cert.fine)} et vraie inspection imposée au prix fort (${money(cost)}, ${days} j).`);
   }
-  // Autorités achetées par un concurrent : le navire est retenu sans motif sérieux.
-  const held = rng && !ship.detention && ship.busyWhat !== 'saisie' ? heldOnArrival(state, rng, ship, to) : null;
-  if (held) {
-    ship.heldBogus = held;
-    shipLog(state, ship, `Retenu sans motif sérieux à ${portName(to)}`);
-    if (company.human) {
-      note(state, notes, 'held', ship, `Le ${ship.name} est retenu à ${portName(to)} sur un prétexte : ${held.days} jours d'immobilisation, à moins de payer un avocat (${money(held.lawyer)}).`);
-    } else if (company.cash > held.lawyer * 3) hireLawyer(state, ship.id); // une IA paie l'avocat si elle peut
-  }
   if (ship.cargo?.contractId) {
     ship.pendingDelivery = ship.cargo.contractId;
     // Navire saisi par la douane : le déchargement attendra sa libération.
@@ -624,10 +614,6 @@ function arrive(state, ctx, ship, notes, rng) {
     act.startBusy(state, ship, 'détention', ship.detention.hours);
     ship.detentionStart = state.t;
     ship.detention = null;
-  } else if (ship.heldBogus) {
-    act.startBusy(state, ship, 'retenue', ship.heldBogus.hours);
-    ship.lawyer = ship.heldBogus.lawyer;
-    ship.heldBogus = null;
   } else if (!lotOnArrival(state, ctx, ship, notes)) {
     offerFamily(state, ctx, rng, ship);
     note(state, notes, 'idle', ship, `Le ${ship.name} est arrivé à ${portName(to)}.`);
@@ -825,7 +811,7 @@ function daily(state, ctx, rng, notes) {
     checkBank(state, ctx, company, notes);
     if (!company.human) {
       aiDaily(state, ctx, rng, company);
-      if (Math.round(state.t / D) % 30 === 15) aiPlots(state, rng, company, (id) => netWorth(state, id)); // une fois par mois
+      if (Math.round(state.t / D) % 30 === 15) aiPlots(state, rng, company); // une fois par mois
       if (Math.round(state.t / D) % 30 === 20) aiTakeover(state, rng, company, notes);
     }
   }

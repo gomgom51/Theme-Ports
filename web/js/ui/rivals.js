@@ -1,14 +1,13 @@
-// Victoire ⚓ → Concurrents : racheter une compagnie, ou lui compliquer la vie (coups de concurrence).
-// Et, côté victime : l'offre de rachat (demander six mois, vendre), parer un coup.
-import { CLIENTS } from '../data/clients.js';
-import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
-import { netWorth, shipsOf, portName, rivalsOf } from '../sim/core.js';
-import { relationOf, LOYAL } from '../sim/clients.js';
-import { pointsEarned, XP_STEPS } from '../sim/crew.js';
+// Victoire ⚓ → Concurrents : racheter une compagnie, ou mener une campagne contre elle (seul ou à deux).
+// Et, côté victime : l'offre de rachat (demander six mois, vendre), parer une campagne.
+import { PORTS, FLAGS } from '../data/ports.js';
+import { netWorth, shipsOf, rivalsOf } from '../sim/core.js';
 import * as P from '../sim/plots.js';
 import * as TK from '../sim/takeover.js';
 import { crossesLine, BLACKLIST } from '../sim/shadow.js';
-import { h, money, dec, date, pct, dialog, confirmBox, toast } from './dom.js';
+import { h, money, dec, date, pct, pctOf, dialog, confirmBox, toast } from './dom.js';
+import { gradeEl } from './grade.js';
+import { HOURS_PER_DAY } from '../sim/util.js';
 import { logoBadge } from './logos.js';
 import { AI_STYLES } from '../data/aistyles.js';
 
@@ -49,7 +48,7 @@ export function rivalsTab(app) {
   const me = state.companies[app.ui.activeCompany];
   const T = TK.TAKEOVER, lo = Math.round(T.premium * 100), hi = Math.round((T.premium + 100 * T.premiumTrust) * 100);
   const box = h('div.rivals');
-  box.append(h('p.small.muted', { title: `Taille : votre valeur nette doit atteindre ${dec(T.size, 1)} fois celle de la cible (les valeurs nettes du classement). Prix : sa valeur nette plus une prime de ${lo} % (confiance 0) à ${hi} % (confiance 100), payé avec votre trésorerie nette (liquidités moins dettes et prêts sur cargaison), sans emprunt. Les rachats s'ouvrent au niveau ${T.minLevel + 1}, un seul par an. Une compagnie de la liste noire ne s'achète pas, n'achète personne et ne compte pas pour « Seul maître à bord ». Parmi les compagnies de l'ordinateur, seules les conquérantes rachètent. Une compagnie de l'ordinateur accepte aussitôt ; un joueur a ${T.bidDays} jours pour réagir. Chaque coup contre un concurrent vous coûte de la vertu, peut faire scandale, et la victime en entend parler.` },
+  box.append(h('p.small.muted', { title: `Taille : votre valeur nette doit atteindre ${dec(T.size, 1)} fois celle de la cible (les valeurs nettes du classement). Prix : sa valeur nette plus une prime de ${lo} % (confiance 0) à ${hi} % (confiance 100), payé avec votre trésorerie nette (liquidités moins dettes et prêts sur cargaison), sans emprunt. Les rachats s'ouvrent au niveau ${T.minLevel + 1}, un seul par an. Une compagnie de la liste noire ne s'achète pas, n'achète personne et ne compte pas pour « Seul maître à bord ». Parmi les compagnies de l'ordinateur, seules les conquérantes rachètent. Une compagnie de l'ordinateur accepte aussitôt ; un joueur a ${T.bidDays} jours pour réagir.` },
     `Racheter un concurrent : peser ${dec(T.size, 1)} fois sa valeur nette, puis payer sa valeur nette + ${lo} à ${hi} % (selon sa confiance), comptant. Un rachat par an, dès le niveau ${T.minLevel + 1}.`));
   const mine = TK.reprieveOf(state, me);
   if (mine) box.append(h('p.vic-claimed', `Vos actionnaires vous ont donné jusqu'au ${date(mine.until, true)} : aucun rachat de votre compagnie possible d'ici là.`));
@@ -89,14 +88,7 @@ export function rivalsTab(app) {
             ]),
           ]),
       chk.embargo && !chk.out ? h('div.small.warn-text', `⚠ Pays sous embargo : en plus du prix, amende de ${money(chk.embargo.fine)}, et votre siège partirait à ${PORTS[chk.embargo.port].name}.`) : null,
-      h('div.rival-attacks', [
-        attackButton(app, c, 'smear'),
-        attackButton(app, c, 'pricewar'),
-        attackButton(app, c, 'payments'),
-        attackButton(app, c, 'bank'),
-        attackButton(app, c, 'crew'),
-      ]),
-      plotsByMeAgainst(app, c),
+      campaignBox(app, c),
     ]));
   }
   if (!rivals.length) box.append(h('p.muted', 'Plus aucun concurrent en lice.'));
@@ -107,35 +99,119 @@ function styleLine(c) {
   const S = AI_STYLES[c.ai?.style];
   return S ? h('div.small.rival-style', [h('span', S.icon), ' ', h('b', S.name), h('span.muted', ' · '), h('span.muted', S.line)]) : null;
 }
-function plotsByMeAgainst(app, c) {
+// ---------- Campagne contre un concurrent (choix du propriétaire, 2026-12-07 : une campagne par concurrent, trois
+// fronts, quatre crans, le dernier mené à deux) ----------
+const picks = new Map(); // choix en cours par concurrent (front, cran, associée) : gardés quand le panneau se redessine
+function pickOf(state, c) {
+  let k = picks.get(c.id);
+  if (!k) picks.set(c.id, k = { front: 'ships', step: 2, partner: null });
+  if (P.FRONTS[k.front].ships && !shipsOf(state, c.id).length) k.front = 'image';
+  return k;
+}
+const fineOf = (price) => Math.round(price * P.CAMPAIGN.fine / 1e4) * 1e4;
+function campaignBox(app, c) {
   const { state } = app;
-  const mine = P.plotsBy(state, app.ui.activeCompany).filter((p) => p.target === c.id && P.ATTACKS[p.kind]);
-  if (!mine.length) return null;
-  return h('div.small.muted', mine.map((p) => `${P.ATTACKS[p.kind].name} en cours jusqu'au ${date(p.until, true)}. `));
+  const me = app.ui.activeCompany;
+  const run = P.plotsBy(state, me).find((p) => p.target === c.id);
+  const last = (state.plots || []).filter((p) => p.target === c.id && p.end && P.payersOf(p).includes(me)).pop();
+  return h('div.camp', run ? [runStrip(state, me, run)] : [...campaignForm(app, c), last ? reportLine(last) : null]);
 }
-const ATTACK_TEXT = {
-  smear: () => `Une campagne de presse : environ ${P.SMEAR_WEEKLY} point de confiance et de vertu perdu chaque semaine pendant huit semaines. Sa confiance baisse, son prix de rachat aussi.`,
-  pricewar: () => `Dans un port de votre choix, pendant deux mois, les chargeurs lui paient le fret ${Math.round(P.PRICEWAR_CUT * 100)} % moins cher.`,
-  payments: () => `Un chargeur dont vous êtes le partenaire fidèle fait traîner ses paiements pendant trois mois (${P.PAYMENT_DELAY[0]} à ${P.PAYMENT_DELAY[1]} jours de retard).`,
-  bank: () => `Vos relations font pression sur sa banque : son plafond de crédit est divisé par deux pendant six mois.`,
-  crew: () => `Vos recruteurs débauchent les meilleurs marins d'un de ses navires : il perd un point d'expérience, un de vos navires en gagne un.`,
-};
-// Le prix sur le bouton (revue des boutons, 2026-12-07) ; « dès » quand il dépend d'un choix fait dans la fenêtre (port, navire).
-function attackFrom(state, target, kind) {
-  if (kind === 'pricewar') return { price: Math.min(...PORT_IDS.map((port) => P.attackPrice(state, kind, { target, port }))), from: true };
-  if (kind === 'crew') {
-    const prices = shipsOf(state, target).filter((s) => pointsEarned(s) > 0).map((s) => P.attackPrice(state, kind, { target, ship: s.id }));
-    return prices.length ? { price: Math.min(...prices), from: new Set(prices).size > 1 } : { price: P.attackPrice(state, kind, { target }), from: false };
-  }
-  return { price: P.attackPrice(state, kind, { target }), from: false };
+function campaignForm(app, c) {
+  const { state } = app;
+  const me = app.ui.activeCompany;
+  const k = pickOf(state, c);
+  const pick = (key, v) => () => { k[key] = v; app.refresh(); };
+  const hasShips = shipsOf(state, c.id).length > 0;
+  const others = rivalsOf(state, me).filter((o) => o.id !== c.id);
+  if (!others.length && k.step === 4) k.step = 3;
+  if (k.partner != null && !others.some((o) => o.id === k.partner)) k.partner = null;
+  const answers = new Map(others.map((o) => [o.id, P.partnerAnswer(state, o.id, c.id, me)]));
+  if (k.step === 4 && k.partner == null) k.partner = others.find((o) => answers.get(o.id).ok)?.id ?? others[0]?.id ?? null;
+  const ties = P.mafiaBonus(state.companies[me]); // vos liens avec la Mafia : le front de ses navires frappe plus fort
+  const fronts = P.FRONT_IDS.map((id) => {
+    const F = P.FRONTS[id], off = F.ships && !hasShips, on = k.front === id, mafia = id === 'ships';
+    const title = off ? `${c.name} n'a aucun navire.` : mafia ? `+${pctOf(P.CAMPAIGN.mafia)} de pertes pour elle par point d'infamie (dossier secret compris), jusqu'à +${pctOf(P.CAMPAIGN.mafia * BLACKLIST.infamy)}.` : null;
+    return h('button.camp-front', { type: 'button', class: [mafia ? 'mafia' : '', on ? 'on' : ''].join(' ') || null, disabled: off, 'aria-pressed': on ? 'true' : 'false', title, onclick: pick('front', id) },
+      [h('b', [h('span.camp-ic', F.icon), ' ', F.name]), h('div', F.line),
+        mafia ? h('div.camp-ties', ties > 0 ? `Vos liens : +${pctOf(ties)}` : 'Plus fort avec de l\'infamie') : null,
+        on ? h('span.camp-check', '✓') : null]);
+  });
+  const steps = [1, 2, 3, 4].map((n) => {
+    const S = P.CAMPAIGN.steps[n], on = k.step === n, price = P.campaignPrice(state, c.id, n);
+    const off = S.joint && !others.length;
+    return h('button.camp-step', { type: 'button', class: on ? 'on' : null, disabled: off, 'aria-pressed': on ? 'true' : 'false', title: off ? 'Il faut un autre concurrent avec qui faire équipe.' : S.joint ? `À deux : chacune paie ${money(price)}, l'effet vaut ${dec(P.CAMPAIGN.jointBoost, 1)} fois une guerre ouverte.` : null, onclick: pick('step', n) },
+      [on ? h('span.camp-check', '✓') : null, gradeEl(n, { max: 4 }), h('span', S.name), h('small', S.joint ? `${money(price)} chacune` : money(price))]);
+  });
+  const S = P.CAMPAIGN.steps[k.step];
+  const f = P.campaignForecast(state, c.id, k.step, k.front, S.joint && k.partner != null ? [me, k.partner] : [me]);
+  const ans = S.joint && k.partner != null ? answers.get(k.partner) : null;
+  const why = P.campaignCheck(state, me, { target: c.id, front: k.front, step: k.step, partner: k.partner });
+  const end = date(state.t + f.days * HOURS_PER_DAY, true);
+  const expect = k.front === 'image'
+    ? [h('span', 'Attendu : sa confiance et sa vertu '), h('b.camp-amt', `−${f.points}`), h('span', ` d'ici le ${end}.`)]
+    : [h('span', 'Attendu : elle perd '), h('b.camp-amt', `≈ ${money(f.mid)}`), h('span', ` (${money(f.lo)} à ${money(f.hi)}) d'ici le ${end}.`),
+      f.mafia > 0 ? h('div.small', S.joint ? `Dont liens avec la Mafia, à deux : +${pctOf(f.mafia)}.` : `Dont vos liens avec la Mafia : +${pctOf(f.mafia)}.`) : null];
+  return [
+    h('div.camp-head', [h('b', `Campagne contre ${c.name}`), h('span.muted', 'Deux mois. Elle lui coûte environ deux fois ce que vous payez.')]),
+    h('div.camp-lbl', 'Où frapper'),
+    h('div.camp-fronts', fronts),
+    h('div.camp-lbl', 'Jusqu\'où'),
+    h('div.camp-steps', steps),
+    S.joint ? h('div.camp-lbl', 'Avec qui') : null,
+    S.joint ? h('div.camp-partners', others.map((o) => {
+      const on = k.partner === o.id, a = answers.get(o.id);
+      return h('button.camp-partner', { type: 'button', class: on ? 'on' : null, 'aria-pressed': on ? 'true' : 'false', title: a.why, onclick: pick('partner', o.id) },
+        [on ? h('span.camp-check', '✓') : null, badge(o, 20), h('span', { 'data-no-tr': '' }, o.name), a.ok ? null : h('span.muted', ' ✕')]);
+    })) : null,
+    ans ? h('div.small', { class: ans.ok ? 'good' : 'warn-text' }, ans.why) : null,
+    h('div.camp-go', [
+      h('div.grow', [...expect,
+        h('div.small.muted', S.joint
+          ? `Chacune : vertu −${S.virtue} · ${pctOf(S.expose)} de fuite (vertu −${S.scandal}, amende ${money(fineOf(f.price))}, elle saura) · elle peut parer pour ${money(f.paid)}.`
+          : `Vous : vertu −${S.virtue} · ${pctOf(S.expose)} de fuite (vertu −${S.scandal}, amende ${money(fineOf(f.price))}, elle saura) · elle peut parer pour ${money(f.paid)}.`),
+        why && !(ans && !ans.ok) ? h('div.small.warn-text', why) : null]),
+      h('button.btn.small.primary', { disabled: !!why, onclick: () => launchCampaign(app, c, k) }, `Lancer · ${money(f.price)}`),
+    ]),
+  ];
 }
-function attackButton(app, c, kind) {
-  const A = P.ATTACKS[kind];
-  const me = app.state.companies[app.ui.activeCompany];
-  const locked = (me.level ?? 0) < A.minLevel;
-  const { price, from } = attackFrom(app.state, c.id, kind);
-  return h('button.btn.small.ghost.attack-btn', { title: locked ? `Niveau ${A.minLevel + 1} requis` : ATTACK_TEXT[kind](), disabled: locked, onclick: () => attackDialog(app, c.id, kind) },
-    from ? `${A.name} · dès ${money(price)}` : `${A.name} · ${money(price)}`);
+async function launchCampaign(app, c, k) {
+  const { state } = app;
+  const me = app.ui.activeCompany;
+  const S = P.CAMPAIGN.steps[k.step], F = P.FRONTS[k.front];
+  const pa = S.joint ? state.companies[k.partner] : null;
+  const price = P.campaignPrice(state, c.id, k.step);
+  const ok = await confirmBox(`Lancer la campagne contre ${c.name} ?`, h('div', [
+    h('p', pa ? `${F.name} · ${S.name} avec ${pa.name}, pendant deux mois.` : `${F.name} · ${S.name}, pendant deux mois.`),
+    h('p.small.muted', pa ? `${c.name} entendra une rumeur, sans vos noms (deux compagnies), avec le prix pour parer.` : `${c.name} entendra une rumeur, sans votre nom, avec le prix pour parer.`),
+  ]), `Lancer · ${money(price)}`, { dark: k.front === 'ships' });
+  if (!ok) return;
+  const r = app.act(() => app.withRng((rng) => P.orderCampaign(state, rng, me, { target: c.id, front: k.front, step: k.step, partner: pa ? pa.id : null })), { sound: 'pay' });
+  if (r?.ok) toast('C\'est lancé : premiers coups dans quelques jours.', { timeout: 4000 });
+}
+// Campagne en cours : chaque coup porté, et la part de l'effet déjà infligée (barre bleu marine : la perte de la
+// cible est votre gain, jamais en rouge ici).
+function runStrip(state, me, p) {
+  const F = P.FRONTS[p.front];
+  const other = P.payersOf(p).find((id) => id !== me);
+  const image = p.front === 'image';
+  const hits = p.hits.filter((x) => x.v);
+  return h('div.camp-run', [
+    h('div.camp-run-top', [
+      h('span', F.icon), h('b', `Campagne en cours · ${F.name.toLowerCase()}`),
+      other != null ? h('span', ['avec ', h('span', { 'data-no-tr': '' }, state.companies[other]?.name || '?')]) : null,
+      h('span.muted', `jusqu'au ${date(p.until, true)}`), h('span.grow'),
+      h('b', image ? `−${p.dealt}` : money(p.dealt)), h('span.muted', image ? `sur −${p.impact}` : `sur ${money(p.impact)}`),
+    ]),
+    h('div.camp-bar', h('i', { style: { width: `${Math.round(Math.min(1, p.impact ? p.dealt / p.impact : 0) * 100)}%` } })),
+    ...hits.map((x) => h('div.camp-hit', [h('span.muted', date(x.t, true)), ' · ', h('span', x.text)])),
+    hits.length ? null : h('div.camp-hit.muted', 'Premiers coups dans quelques jours.'),
+  ]);
+}
+function reportLine(p) {
+  const n = p.hits.filter((x) => x.v).length, d = date(p.until, true), dealt = P.dealtText(p);
+  const text = { done: `Campagne terminée le ${d} : ${n} coup(s), ${dealt} pour elle.`, parried: `Campagne parée le ${d} : ${n} coup(s), ${dealt} pour elle.`,
+    exposed: `Campagne ébruitée le ${d} : ${n} coup(s), ${dealt} pour elle.` }[p.end];
+  return h('div.camp-report', [h('span', '📋'), ' ', h('b', 'Rapport'), ' · ', h('span', text)]);
 }
 
 // ---------- Racheter ----------
@@ -171,58 +247,6 @@ function embargoWarning(state, e, buyer) {
   ])]);
 }
 
-// ---------- Un coup de concurrence ----------
-async function attackDialog(app, targetId, kind) {
-  const { state } = app;
-  const me = app.ui.activeCompany;
-  const c = state.companies[targetId], A = P.ATTACKS[kind];
-  const opts = { kind, target: targetId };
-  let picker = null;
-  if (kind === 'pricewar') {
-    const ports = [...new Set(shipsOf(state, targetId).map((s) => s.voyage?.to || s.port).filter(Boolean))];
-    const list = [...ports, ...PORT_IDS.filter((p) => !ports.includes(p))];
-    picker = h('select.input', { 'aria-label': 'Port' }, list.map((p) => h('option', { value: p }, `${portName(p)}${ports.includes(p) ? ' — ses navires y vont' : ''}`)));
-  } else if (kind === 'payments') {
-    const loyal = Object.keys(CLIENTS).filter((id) => relationOf(state.companies[me], id).loyalty >= LOYAL);
-    if (!loyal.length) { toast('Aucun chargeur ne vous est assez fidèle pour vous rendre ce service.', { kind: 'warn' }); return; }
-    picker = h('select.input', { 'aria-label': 'Chargeur' }, loyal.map((id) => h('option', { value: id, 'data-no-tr': '' }, `${CLIENTS[id].name}${relationOf(c, id).deliveries ? ' ✓' : ''}`)));
-  } else if (kind === 'crew') {
-    const vets = shipsOf(state, targetId).filter((s) => pointsEarned(s) > 0);
-    const mine = shipsOf(state, me).filter((s) => pointsEarned(s) < XP_STEPS.length);
-    if (!vets.length || !mine.length) { toast(vets.length ? 'Aucun de vos équipages ne peut encore progresser.' : 'Aucun de ses équipages n\'a encore d\'expérience.', { kind: 'warn' }); return; }
-    picker = h('div.form-row', [
-      h('select.input.crew-from', { 'aria-label': 'Navire visé' }, vets.map((s) => h('option', { value: s.id }, `${s.name} — ${pointsEarned(s)} pts`))),
-      h('span', '→'),
-      h('select.input.crew-to', { 'aria-label': 'Votre navire' }, mine.map((s) => h('option', { value: s.id }, s.name))),
-    ]);
-  }
-  const read = () => {
-    if (kind === 'pricewar') opts.port = picker.value;
-    if (kind === 'payments') opts.client = picker.value;
-    if (kind === 'crew') { opts.ship = Number(picker.querySelector('.crew-from').value); opts.toShip = Number(picker.querySelector('.crew-to').value); }
-    return opts;
-  };
-  const priceEl = h('b'), whyEl = h('div.small.warn-text');
-  const update = () => { read(); priceEl.textContent = money(P.attackPrice(state, kind, opts)); whyEl.textContent = P.attackCheck(state, me, kind, opts) || ''; };
-  picker?.addEventListener?.('change', update);
-  update();
-  const v = await dialog({
-    title: `${A.name} contre ${c.name}`,
-    body: h('div', [
-      h('p', ATTACK_TEXT[kind]()),
-      picker,
-      h('p', ['Coût : ', priceEl, ` · vertu −${A.rep} à coup sûr (le milieu jase).`]),
-      h('p.small.muted', [`${c.name} en entendra parler (une rumeur, sans votre nom) et pourra parer le coup en payant. Risque que l'affaire s'ébruite : ${pct(A.expose * 100)}.`, A.scandal.fine ? ` Scandale : vertu −${A.scandal.rep} et amende de ${money(A.scandal.fine)}.` : ` Scandale : vertu −${A.scandal.rep}.`]),
-      whyEl,
-    ]),
-    buttons: [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: 'Lancer', value: 'go', kind: 'danger' }],
-  });
-  if (v !== 'go') return;
-  read();
-  const r = app.act(() => app.withRng((rng) => P.orderAttack(state, rng, me, opts)), { sound: 'pay' });
-  if (r?.ok) toast('C\'est lancé.', { timeout: 3000 });
-}
-
 // ---------- Côté victime ----------
 export async function bidDialog(app, bidId) {
   const { state } = app;
@@ -251,13 +275,18 @@ export async function bidDialog(app, bidId) {
     if (await confirmBox('Vendre votre compagnie ?', `${buyer.name} rachète ${me.name} pour ${money(bid.price)} : la partie est finie pour vous.`, 'Vendre')) app.act(() => TK.acceptBid(state, bidId, state.queuedNotes ??= []));
   }
 }
+// Parer une campagne : payer ce qu'elle a coûté à ceux qui la mènent ; ce qui a déjà frappé reste perdu.
 export async function counterDialog(app, plotId) {
   const { state } = app;
-  const p = P.plotsAgainst(state, app.ui.activeCompany).find((x) => x.id === plotId);
-  if (!p) return;
-  const what = { sabotage: 'Mettre des gardes à bord pour un mois', payments: 'Mandater un cabinet de recouvrement', bank: 'Passer chez une autre banque', pricewar: 'Riposte commerciale', smear: 'Contre-campagne de presse', crew: 'Prime de fidélité à l\'équipage' }[p.kind];
-  const ok = await confirmBox(`${what} ?`, P.attackRumour(state, p), `${what} · ${money(p.counter)}`);
+  const me = app.ui.activeCompany;
+  const p = P.plotsAgainst(state, me).find((x) => x.id === plotId);
+  if (!p || p.countered) return;
+  const ok = await confirmBox('Parer la campagne ?', h('div', [
+    h('p', P.campaignRumour(state, p)),
+    p.dealt ? h('p', `Déjà perdu : ${P.dealtText(p)}. Ce qui a frappé reste perdu.`) : null,
+    h('p.small.muted', 'Parer coûte ce que la campagne a coûté à ceux qui la mènent.'),
+  ]), `Parer · ${money(p.counter)}`);
   if (!ok) return;
-  const r = app.act(() => P.counterPlot(state, app.ui.activeCompany, plotId), { sound: 'pay' });
-  if (r?.ok) toast('Coup paré.', { timeout: 3000 });
+  const r = app.act(() => P.counterPlot(state, me, plotId), { sound: 'pay' });
+  if (r?.ok) toast('Campagne parée : la suite s\'arrête.', { timeout: 4000 });
 }

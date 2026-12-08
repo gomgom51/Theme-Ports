@@ -1,52 +1,83 @@
-# 14 · Rivalry: shady deals, attacks, takeovers
+# 14 · Rivalry: campaigns, shady tools, takeovers
 
-Files: `sim/plots.js` (plots, attacks, intel, AI), `sim/takeover.js` (takeovers, bids, AI),
-UI: `ui/plots.js` (shady deals, sold by « La Mafia », EN "the underworld": shady middlemen at the bottom of a
-shady port's sheet), `ui/rivals.js` (domination medal 🚩 under the side rail → Rivals tab). Every move against a rival is announced to the
-victim as a rumour with what threatens it, until when, and how to parry (rule 1).
+Files: `sim/plots.js` (campaigns, invitations, intel, poaching, AI), `sim/takeover.js` (takeovers, bids, AI),
+UI: `ui/rivals.js` (domination medal 🚩 under the side rail → Rivals tab: buyout and campaign box on each rival card,
+parry window), `ui/plots.js` (important notifications, invitation window, informant, shipper poaching). Every campaign
+is announced to the victim as a rumour with what threatens it, until when, the expected loss and the parry price
+(rule 1).
 
-Look (owner's call): everything sold by « La Mafia » uses one dark theme, the plum, cream and gold of the ship sheet's
-"La Mafia opère à…" box (CSS tokens `--shady`, `--shady-ink`, `--shady-gold` in `style.css`): its section on the port
-sheet (`.underworld`) and its three confirm boxes (pirates, officials, sabotage: `confirmBox(…, { dark: true })`, a red
-top edge keeps the risk cue since the action buttons turn gold). The informant and parcel offers keep the paper look.
+## Campaigns (`CAMPAIGN`, `FRONTS`, `orderCampaign`)
 
-## Shady deals (`orderPlot`, ordered from a ship docked in a shady port)
+Owner's pick 2026-12-07 (option B of the tricks rework, "those tricks are inefficient and unclear for everyone"),
+plus his joint level. One campaign per attacker and rival, launched from the rival card. It replaced the nine old
+tricks (paid pirates, bought officials and bogus holds with a lawyer, sabotage, delayed payments, bank pressure, price
+war, smear, crew poaching): each hit one port, zone, ship or shipper, the AI dodged them, prices were flat whoever the
+target, and nobody saw a result.
 
-| Kind | Price | Duration | Effect | Exposure risk | Scandal |
+The player picks **where** (front) and **how far** (step):
+
+| Front | Card text | Hits |
+|---|---|---|
+| `ships` 🕴 Ses navires (dark tile, la Mafia; infamy hits harder) | holds, pirates, sabotage, wherever its ships go | a random ship of the target: bought officials if docked in a port with corruption > `CORRUPT_MIN` (0.15), paid pirates if at sea bound for a piracy zone, else sabotage; booked `sinistres` on that ship |
+| `clients` 📉 Ses clients | lower freight wherever its ships load | a random ship: "price war in P, its shippers pay X less", booked `fret` |
+| `image` 📰 Son image | trust and virtue down, takeover price too | `changeReputation` −points (both scores) |
+
+| Step | Price (each payer) | Virtue (certain) | Leak | Hits | Scandal virtue |
 |---|---|---|---|---|---|
-| pirates (zone) | 500/700/900 k by zone level | 60 d | attacks ×4 and +1.5 strength on the target's ships in that zone | 25 % | virtue −20, 1.5 M$ fine |
-| corruption (port, corruption > 0.15) | `400 k + 600 k × (1 − corruption)` | 90 d | 75 % of the target's calls held 6–14 days; lawyer `40 k + 9 k/day` frees in 24 h | 20 % | virtue −15, 0.8 M$ |
+| 1 Avertissement | 0.5 % of the target's net worth | −2 | 15 % | 2 | −8 |
+| 2 Offensive | 1 % | −4 | 25 % | 3 | −10 |
+| 3 Guerre ouverte | 2 % | −6 | 35 % | 4 | −12 |
+| 4 Campagne commune | 2 % each, two payers | −6 each | 35 % | 6 | −12 each |
 
-One deal per target/kind/place at a time. Scandals end the deal and reveal the buyer.
+- Price = `max(10 k, round10k(share × max(worthFloor 5 M$, netWorth)))` (`campaignPrice`), so it follows the target's
+  size. Lasts `days` 60; hits at random days 2–59, each a share of the total ± 25 %.
+- Money fronts: total loss `impact` = price × U(1.4, 2.6), about twice what was paid; joint: 2.5 × a single open war
+  (`jointBoost`, owner's number).
+- **Mafia ties** (owner's pick 2026-12-07, "players that have bonds with mafia ... hit harder; infamy points should
+  help"): on the ships front only, the loss is × (1 + `mafia` 1 % × infamy), infamy = public + secret file
+  (`infamyTotal`: the gangs know even when the press doesn't), capped at the blacklist line (`BLACKLIST.infamy` 80,
+  so +80 % at most; `mafiaBonus`). In a joint campaign each payer brings its own ties for its half (the average).
+  Price, parry and leak odds are unchanged. Shown on the ships tile (« Vos liens : +N % », or « Plus fort avec de
+  l'infamie »; the rule in its tooltip) and as a line under the forecast; the victim's rumour range includes it
+  (`p.mafia`, kept on the campaign). The payers' hit notes carry `hit.mafia`. Image front: `image` [0, 4, 8, 12, 30] points over the campaign. The forecast
+  (`campaignForecast`) shows the range before paying; every hit is a booked amount on a real ship, so it cannot be
+  dodged and the promise is exact.
+- Each hit is reported to both sides (`campaignHit` notes: the victim without the attacker's name) and logged on the
+  ship; the end report says done, parried or leaked with the toll.
+- **Parry** (`counterPlot`): the victim pays what the attackers paid in total (`counter`), the rest stops; what hit
+  stays lost. Offered on the rumour toast (« Parer · X »), in the important notifications and in the parry window.
+- **Leak**: one roll at launch; if it leaks, on a random day the scandal hits every payer (virtue `scandal`, fine
+  `fine` 50 % of its price, both names in the news), the victim learns who, and the campaign stops.
+- Each payer counts it toward « Le marionnettiste » and records its price on the victim (`onHostile`, `hon.attacks`,
+  kept a year). If the victim goes bankrupt, the ruin (« Le fossoyeur », domination step 1) goes to the rival that spent
+  the most against it within the year, and only if that reaches `HONOURS.ruin` (10 %) of its highest net worth that
+  year (`ruinedBy`).
+- A takeover stops the bought company's campaigns and those against it, without a report.
 
-Other shady tools:
+### Joint campaign (step 4)
+
+The attacker picks a partner on the card; the partner's answer (`partnerAnswer`) shows before paying. A computer
+partner says yes unless it is virtuous, has less than `partnerCash` 3 × the price in cash, already runs a campaign
+against the target, or the target is not ahead of it (richer, or ≥ 60 % of a victory). Another human player cannot be
+invited yet. Owner's pick « everyone can team up »: a computer rival at step 3 against the company closest to a victory
+(≥ `aiJoint` 75 %, and the top one among its rivals) first offers it to a partner: a willing AI joins at once; a human
+gets an invitation (`state.campaignInvites`, note `campaignInvite`, window with Join / Decline / Later, answer within
+`inviteDays` 10). Declined or expired → the AI goes alone in open war.
+
+Look (owner's design keeper flags): one "selected" look for front tiles, step chips and partner chips (navy outline
++ ✓); the ships tile stays plum (la Mafia, `--shady`) whether selected or not; the expected loss and the running bar
+are navy, never red, on the attacker's side (the rival's loss is your gain); the running strip has a navy left edge.
+
+## Other shady tools
+
 - **Poach a shipper** (`poachClient`): `(150 k + 60 k × loyalty) × rel/70`; the rival's loyalty → 0,
   its reservations cancelled, yours +2; 15 % leak (virtue −6).
-- **Informant** (`buyIntel`, ship in that port): `60 k + 60 k × (1 − corruption)`; reveals plots
+- **Informant** (`buyIntel`, ship in that port): `60 k + 60 k × (1 − corruption)`; reveals campaigns
   against you (with who) and rival ships carrying parcels. Icon 🐀, the dock rat (owner's pick 2026-11-30, "a rat" =
-  a snitch; replaced the 👂 ear), on the docked ship's "Un informateur à …" link and the port page heading (`ui/plots.js`).
-- **Tip-off** (`tipOff`): rival parcel ship searched at ≥ 80 % for 60 days; informant reward 15 % of
+  a snitch; replaced the 👂 ear), on the docked ship's « Un informateur dans ce port » link and the port page
+  heading (`ui/plots.js`).
+- **Tip-off** (`tipOff`, with a confirm): rival parcel ship searched at ≥ 80 % for 60 days; informant reward 15 % of
   the fine. The victim hears a rumour and may jettison.
-
-## Rivalry attacks (`ATTACKS`, `orderAttack`)
-
-Always cost virtue (certain), may leak (scandal), the victim gets a rumour with the parry price
-(`counterPrice`, `counterPlot`).
-
-| Kind | min level | Days | Virtue | Leak | Price | Effect | Parry |
-|---|---|---|---|---|---|---|---|
-| sabotage (ship docked in shady port needed) | 1 | 45 | −3 | 25 % | 250 k + 1.5 % ship value | −12…−22 condition at next call (2–6 days), min 25 | guards 1 month (0.8 % value) |
-| payments (you must be the shipper's loyal partner) | 2 | 90 | −2 | 20 % | 200 k | target's payments from that shipper delayed 40–75 days | collection agency 100 k |
-| bank (target level ≤ yours) | 3 | 180 | −4 | 30 % | max(300 k, 0.6 % fleet) | credit limit ×0.5 | other bank 100 k + 1 % debt |
-| pricewar (port) | 2 | 60 | −2 | 15 % | 300 k + 80 k × size | target paid 20 % less there | 50 % of price |
-| smear | 2 | 56 | −3 | 30 % | 250 k + 1 k × target trust | −1 trust and virtue per week | 150 k |
-| crew (target crew with XP, your ship receives) | 1 | 14 | −2 | 20 % | 120 k + 60 k × points | target crew −1 point after 7 days, yours gains | 80 k × points |
-
-("min level" is the office level shown to players, 1-based; code uses 0-based `minLevel`.)
-Each move counts toward "Le marionnettiste" and records its price on the victim (`hon.attacks`, kept a year). If the
-victim goes bankrupt, the ruin ("Le fossoyeur", domination step 1) goes to the rival that spent the most on moves
-against it within the year, and only if that spending reaches `HONOURS.ruin` (10 %) of the victim's highest net worth
-that year (`ruinedBy`; owner's call 2026-12-05: the exploit hunt sniped dying rivals with one 300 k$ smear).
 
 ## Takeovers (`TAKEOVER`): the size rule
 
@@ -108,12 +139,14 @@ and the shadow fleet needed special rules that made the other paths bounce. A si
 as the ranking, so growing is progress; the level-5 gate and one buyout a year keep the first eight years to the other
 paths.
 
-## AI plots (`aiPlots`, monthly day 15)
+## AI campaigns (`aiPlots`, monthly day 15)
 
-Parries anything it can afford × the style's `parry` (8 for most; Old firm 3 and 95 % of the time, Pioneer 6,
-Gambler 15; otherwise 60 %). Vertueux never attacks. Needs cash ≥ 2.5 M$. Target:
-conqueror → cheapest prey at or below its level; others → the rival closest to a victory (≥ 60 %),
-else the richest if ≥ 80 % of its own worth. 5 % shady deal (if it has a ship in/to a shady port),
-4 % poach, 6 % attack (conqueror 18 %), poach and attack times the style's `attack` (Shark ×2.5, Gambler ×1.3,
-Pioneer ×0.8, Old firm ×0.5; attack at most `AI_ATTACK_MAX` 33 % a month), each only if cash > 3–4× price.
-The rival card (Victoire → Concurrents) shows each computer rival's style, so a Shark's attacks are no surprise.
+Parries any campaign against it it can afford × the style's `parry` (8 for most; Old firm 3 and 95 % of the time,
+Pioneer 6, Gambler 15; otherwise 60 %; difficulty misses `AI_MISS` once per campaign). Vertueux never attacks. Needs
+cash ≥ 2.5 M$. Target: conqueror → cheapest prey at or below its level; others → the rival closest to a victory
+(≥ 60 %), else the richest if ≥ 80 % of its own worth. 4 % poach, 6 % campaign (conqueror 18 %), both times the
+style's `attack` (Shark ×2.5, Gambler ×1.3, Pioneer ×0.8, Old firm ×0.5; at most `AI_ATTACK_MAX` 33 % a month). Front:
+image if the target has no ship; ships if the AI has any infamy (secret file included: its Mafia ties hit harder there);
+else image a third of the time against trust ≥ 60, otherwise ships or customers. Step: the highest
+whose price is under a quarter of its cash. Joint offers: see above.
+The rival card (Victoire → Concurrents) shows each computer rival's style, so a Shark's campaigns are no surprise.

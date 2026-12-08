@@ -355,9 +355,9 @@ export function advisorGoal(state, c) {
 // ---------- Max : un concurrent à 75 % d'une victoire, et comment le freiner ----------
 export const BLOCK_HOW = {
   domination: 'Pour le freiner : grandissez, ou freinez-le (onglet Concurrents) jusqu\'à ce que ses concurrents réunis repassent devant lui.',
-  get reputation() { return `Pour le freiner : une campagne de dénigrement le fait retomber sous ${VICTORY.repHoldFloor}, et son compte à rebours repart de zéro.`; },
+  get reputation() { return `Pour le freiner : une campagne contre son image le fait retomber sous ${VICTORY.repHoldFloor}, et son compte à rebours repart de zéro.`; },
   legend: 'Pour le freiner : prenez-lui un record. Un record tenu sur le papier se reprend par un coup honnête.',
-  shadow: 'Pour le freiner : ruinez-le. Une faillite efface sa flotte fantôme (pression sur sa banque, guerre des prix).',
+  shadow: 'Pour le freiner : ruinez-le. Une faillite efface sa flotte fantôme (campagnes contre ses navires ou ses clients, à deux c\'est plus fort).',
 };
 // Concurrents passés à 75 % (ou plus) d'une victoire : { 'id:victoire': true }.
 function rivalMarks(state, c) {

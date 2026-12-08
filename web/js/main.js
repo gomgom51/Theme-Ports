@@ -48,11 +48,11 @@ import { escortFee } from './sim/ice.js';
 import { techShowDialog } from './ui/tech.js';
 import { onOrders, waitsForOrders } from './sim/orders.js';
 import { darkOfferDialog, seizedDialog } from './ui/dark.js';
-import { bidDialog } from './ui/rivals.js';
+import { bidDialog, counterDialog } from './ui/rivals.js';
 import { recordsHeld, RECORDS, EVIL } from './sim/honours.js';
 import { honourSVG } from './ui/trophyart.js';
 import { VICTORY, VICTORY_KINDS, VICTORY_INFO, victoryOn, victoryProgress } from './sim/victory.js';
-import { heldDialog } from './ui/plots.js';
+import { inviteDialog } from './ui/plots.js';
 import { initTooltips } from './ui/tooltip.js';
 import { initBossKey } from './ui/boss.js';
 import { initScale, localRect } from './ui/scale.js';
@@ -99,7 +99,7 @@ function staleGame() {
 // Pause automatique : navire qui attend des ordres (arrivé à vide, déchargement terminé…) ou coup dur.
 // L'arrivée d'un navire qui décharge ne met plus en pause : la cloche suffit.
 const INCIDENT_SCENES = { incendie: 'fire', abordage: 'collision', echouement: 'grounding', voie_eau: 'leak', machine: 'breakdown', froid: 'reefer', gros_temps: 'storm' };
-const PAUSE_KINDS = new Set(['idle', 'prospect', 'sunk', 'bank', 'banker', 'bankrupt', 'detention', 'pollution', 'sanction', 'threat', 'scandal', 'sabotage']);
+const PAUSE_KINDS = new Set(['idle', 'prospect', 'sunk', 'bank', 'banker', 'bankrupt', 'detention', 'pollution', 'sanction', 'threat', 'scandal']);
 // Coups durs pour la trésorerie (choix du propriétaire, 2026-12-04) : amendes, saisies, naufrage, marée noire, banque,
 // trésorerie sous BANK.lowCash. Le temps s'arrête, pause auto ou non, et ne repart que quand vous le relancez : ni la
 // fermeture d'une scène, ni le dernier navire qui reçoit ses ordres ne le relancent (app.moneyHold).
@@ -1006,11 +1006,21 @@ function handleNotes(notes) {
     }
     // Votre navire charge le lot soldé choisi au départ : le son de l'arrivée et le message, sans pause.
     if (n.kind === 'lotBought') { app.audio.play('arrive', shipById(app.state, n.shipId)); toast(prefixOf(n) + n.text, { kind: 'money', timeout: 9000 }); continue; }
-    if (n.kind === 'held') {
-      // Retenue abusive : attendre ou payer l'avocat (la fenêtre s'ouvre d'elle-même).
-      toast(prefixOf(n) + n.text, { kind: 'bad', timeout: 15000, action: 'Décider', onAction: () => heldDialog(app, n.shipId) });
+    // Campagne d'un concurrent : la rumeur arrive avec le prix pour parer (le temps s'arrête, rien ne frappe encore).
+    if (n.kind === 'threat' && n.plotId != null) {
+      const p = (app.state.plots || []).find((x) => x.id === n.plotId);
       const cid = n.company;
-      popup(async () => { if (cid !== app.ui.activeCompany) switchCompany(cid); if (scenes) await showScene(app, 'detention', sceneOpts(n, { title: 'Retenu sans motif sérieux', next: true })); await heldDialog(app, n.shipId); }, () => app.state.settings.autoPause);
+      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: p && !p.countered ? `Parer · ${money(p.counter)}` : null, onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); counterDialog(app, n.plotId); } });
+      if (app.state.settings.autoPause) paused = true;
+      continue;
+    }
+    // Une compagnie de l'ordinateur propose une campagne commune : la réponse dans la fenêtre (ou plus tard, depuis
+    // les notifications importantes ; sans réponse sous dix jours, elle part seule).
+    if (n.kind === 'campaignInvite') {
+      const cid = n.company;
+      app.audio.play('bell');
+      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: 'Répondre', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); inviteDialog(app, n.inviteId); } });
+      if (app.state.settings.autoPause) paused = true;
       continue;
     }
     if (n.kind === 'paid') {
@@ -1070,7 +1080,7 @@ function handleNotes(notes) {
     if (scene) playScene(scene, sceneOpts(n, extra));
     const company = n.company != null ? app.state.companies[n.company] : null;
     const prefix = company && app.state.companies.filter((c) => c.human).length > 1 ? `${company.name} : ` : '';
-    const kind = ['sunk', 'bankrupt', 'bank', 'banker', 'detention', 'pollution', 'sanction', 'scandal', 'sabotage'].includes(n.kind) ? 'bad' : ['storm', 'breakdown', 'fuel', 'incident', 'threat'].includes(n.kind) ? 'warn' : 'info';
+    const kind = ['sunk', 'bankrupt', 'bank', 'banker', 'detention', 'pollution', 'sanction', 'scandal'].includes(n.kind) ? 'bad' : ['storm', 'breakdown', 'fuel', 'incident', 'threat', 'campaignHit'].includes(n.kind) ? 'warn' : 'info';
     toast(prefix + n.text, {
       kind,
       timeout: PAUSE_KINDS.has(n.kind) ? 12000 : 7000,

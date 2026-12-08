@@ -8,14 +8,14 @@ import { h, money, dialog, toast, pctOf } from './dom.js';
 
 
 // Ligne de risque pour un voyage (zones traversées, risque d'attaque, chance de repousser).
-export function piracyLine(ship, route, speed, state = null) {
-  const r = piracyRisk(ship, route, speed, state);
+export function piracyLine(ship, route, speed) {
+  const r = piracyRisk(ship, route, speed);
   if (!r) return null;
   // Une zone par morceau de texte : la traduction anglaise les reconnaît une à une.
   const names = r.zones.flatMap((x, i) => [i ? ', ' : null, h('span', `${x.zone.name} (piraterie ${x.zone.level})`)]);
   const cls = r.attack * (1 - r.repel) > 0.05 ? 'neg' : r.attack > 0.03 ? 'warn-text' : '';
   const equip = [...(ship.equipment || []).filter((id) => EQUIPMENT[id].defence || EQUIPMENT[id].citadel), ...(crewWired(ship) ? ['barbeles'] : [])].map((id) => EQUIPMENT[id].icon).join(' ');
-  return h(`div.risk-line${cls ? '.' + cls : ''}`, [h('span', '☠ Votre route traverse :'), ' ', ...names, '. ', h('span', `Risque d'attaque ≈ ${pctOf(r.attack)}. Défense ${Math.round(defence(ship) * 10) / 10}${equip ? ` (${equip})` : ''} : chance de repousser une attaque ordinaire ${pctOf(r.repel)}, les plus dangereuses ${pctOf(r.repelWorst)}. Sans citadelle, un navire abordé est détourné contre rançon. Ralentir allonge le passage ; aller vite aide à semer les pirates.${r.targeted ? ' ⚠ Des pirates seraient payés pour viser vos navires sur cette route : le risque affiché en tient compte.' : ''}`)]);
+  return h(`div.risk-line${cls ? '.' + cls : ''}`, [h('span', '☠ Votre route traverse :'), ' ', ...names, '. ', h('span', `Risque d'attaque ≈ ${pctOf(r.attack)}. Défense ${Math.round(defence(ship) * 10) / 10}${equip ? ` (${equip})` : ''} : chance de repousser une attaque ordinaire ${pctOf(r.repel)}, les plus dangereuses ${pctOf(r.repelWorst)}. Sans citadelle, un navire abordé est détourné contre rançon. Ralentir allonge le passage ; aller vite aide à semer les pirates.`)]);
 }
 
 // Rapport de combat (auto battler) : défense, assaillants, phases, résultat.

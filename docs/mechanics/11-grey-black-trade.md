@@ -157,13 +157,15 @@ Each shady port has its own invented gang (`GANGS` in `data/sanctions.js`, read 
 for the whole game: it makes the dark-job offer, holds the grudge shown in the departure risks, seizes ships and
 crews, sells dubious lots ([06](06-trade-tenders-finance.md)), and is named in the seizure window and the news.
 Marseille joined the shady ports with the owner's gang name « Hauts l'un pique » (kept as is in English): parcels,
-dirty tricks, a `louche` cargo-loan profile and dubious lots there; no dark jobs (not embargoed). "La Mafia" (`plots.js`) stays the hire service for dirty
-tricks, a different thing.
+a `louche` cargo-loan profile and dubious lots there; no dark jobs (not embargoed). "La Mafia" also names the ships front of
+a campaign against a rival (`plots.js`), a different thing.
 
 ## Infamy and the blacklist (`shadow.js`)
 
 - Infamy only grows (dark jobs, caught cargo, takeover inheritance). Both reputation caps =
   `min(100 − min(80, infamy), 95 + deeds)`, public infamy only.
+- Infamy also counts as Mafia ties: a campaign on a rival's ships hits 1 % harder per infamy point, secret file included,
+  up to +80 % ([14](14-rivalry-takeovers.md), `CAMPAIGN.mafia`).
 - **Secret file** (owner's call 2026-11-29: infamy strikes when you are found out). While nobody knows (public
   infamy 0), dark jobs fill `company.secretInfamy` (`addInfamy`). It goes public all at once (`revealFile`, news)
   at the first dark cargo customs find, or by itself when public + secret reaches the blacklist line (a shadow fleet
@@ -183,6 +185,5 @@ tricks, a different thing.
 
 ## Shady-deal hub
 
-Plots (pirates, corrupt officials, sabotage) are sold by « La Mafia » (EN "the underworld") and can only be
-ordered with a ship in a shady port — see
-[14](14-rivalry-takeovers.md).
+Hired pirates, bought officials and sabotage are no longer sold port by port: they are the flavour of the ships front
+of a campaign launched from the rival card, with no docked ship needed — see [14](14-rivalry-takeovers.md).

@@ -7,7 +7,6 @@ import { GOODS } from '../data/goods.js';
 import { book, news, changeTrust, standing, portName } from './core.js';
 import { worldFuelPrice } from './economy.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
-import { stalledBy, PAYMENT_DELAY } from './plots.js';
 import { clientRel, paymentRisk, clientBankrupt } from './clients.js';
 import { money, pctOf } from './format.js';
 import { talkSoft, talkMaster, TALK } from './crew.js';
@@ -118,11 +117,6 @@ export function resolution(state, rng, p) {
         : `${C.name} conteste l'état de la marchandise, pourtant livrée intacte, et retient ${pctOf(share)}`;
       lines.push({ label, amount: -event.withheld, kind: 'bad-event', abusive: true });
     }
-  } else if (stalledBy(state, p.company, p.client)) {
-    // Un concurrent a demandé à ce chargeur de faire traîner (la rumeur l'avait annoncé).
-    const days = talkDelay(rng.int(PAYMENT_DELAY[0], PAYMENT_DELAY[1]), talk);
-    event = { kind: 'differe', days, stalled: true };
-    lines.push({ label: master ? `${C.name} fait traîner : paiement dans ${days} jours (moitié moins grâce à vos beaux parleurs)` : `${C.name} fait traîner : paiement dans ${days} jours`, amount: 0, kind: 'bad-event' });
   } else if (roll < pBankrupt + pDispute + pDefer) {
     const days = talkDelay(rng.int(DEFER_DAYS[0], DEFER_DAYS[1]), talk);
     event = { kind: 'differe', days };
