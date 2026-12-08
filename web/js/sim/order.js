@@ -28,7 +28,7 @@ export const ORDER = {
   },
   // Paliers annoncés à tous : en descendant (40, 25), en montant (75, 90).
   low: [40, 25], high: [75, 90],
-  // Ce qui glisse : valeur à 0 (sans loi), à 60 (aujourd'hui), à 100 (bien tenues), en ligne droite entre les points.
+  // Ce qui glisse : valeur à 0 (Sans loi), à 60 (aujourd'hui), à 100 (Sous contrôle), en ligne droite entre les points.
   slides: {
     sanction: [0.1, 0.35, 0.55], // part des escales où un port qui applique l'embargo met à l'amende un navire marqué
     customs: [0.5, 1, 1.4],      // × les chances que la douane trouve un colis ou une cargaison noire
