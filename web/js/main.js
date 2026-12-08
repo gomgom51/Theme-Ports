@@ -40,7 +40,7 @@ import { portPlaque } from './ui/portplaque.js';
 import { initWorldNow, stepWorldNow } from './ui/worldnow.js';
 import { hasUnread } from './ui/newspaper.js';
 import { companiesNamed, eggsDaily, searchQuip } from './ui/eggs.js';
-import { showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, campaignScenesOn, darkNewsOn, depotScenesOn, shipKind } from './ui/scenes.js';
+import { showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, campaignScenesOn, darkNewsOn, depotScenesOn, PAID_VARIANTS, shipKind } from './ui/scenes.js';
 import { sceneShipOf, sceneListing, LISTING_COLOR } from './ui/sceneship.js';
 import { EVENT_SCENES } from './ui/scenes-world.js';
 import { spillReport } from './ui/risk.js';
@@ -756,6 +756,9 @@ const depotFilm = (n) => ({
   'entrepot-avarie': [{ eau: 'water', feu: 'fire', nuisibles: 'pests' }[n.cause] || 'water', 'Marchandises abîmées'],
   'entrepot-degats': [n.cause === 'feu' ? 'blaze' : 'storm', 'Entrepôt endommagé'],
 })[n.kind] || null;
+// Colis livré : une des quatre remises au hasard, jamais la même deux fois de suite.
+let lastPaid = null;
+const nextPaid = () => { const pool = PAID_VARIANTS.filter((v) => v !== lastPaid); lastPaid = pool[Math.floor(Math.random() * pool.length)]; return lastPaid; };
 const DARK_TITLES = { armes: 'Armes livrées', drogue: 'Drogue livrée', migrants: 'Passagers débarqués' };
 const CAMPAIGN_TITLES = { sabotage: 'Sabotage', sabotageSea: 'Sabotage en mer', pirates: 'Pirates payés', officials: 'Fonctionnaires achetés', price: 'Guerre des prix', press: 'Campagne de presse' };
 function campaignSceneOpts(hit) {
@@ -767,7 +770,7 @@ function handleNotes(notes) {
   const scenes = scenesOn();
   const prefixOf = (n) => (n.company != null && app.state.companies.filter((c) => c.human).length > 1 ? `${app.state.companies[n.company].name} : ` : '');
   const sceneOpts = (n, extra = {}) => ({ text: prefixOf(n) + n.text, color: companyColor(n.company), ship: noteShip(n), ...extra });
-  const paidScene = (n, extra = {}) => n.darkKind ? ['darkpaid', sceneOpts(n, { variant: n.darkKind, title: DARK_TITLES[n.darkKind], ...extra })] : ['paid', sceneOpts(n, extra)];
+  const paidScene = (n, extra = {}) => n.darkKind ? ['darkpaid', sceneOpts(n, { variant: n.darkKind, title: DARK_TITLES[n.darkKind], ...extra })] : ['paid', sceneOpts(n, { variant: nextPaid(), ...extra })];
   // Un navire qui vient de livrer : le message de paiement suffit.
   const delivered = new Set(notes.filter((n) => n.kind === 'payment').map((n) => n.shipId));
   const crewUps = []; // points de spécialité gagnés : une scène par compagnie (ou rien de plus que la ligne de nouvelles)

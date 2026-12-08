@@ -295,12 +295,15 @@ function gangClose(g, t, o) {
   for (const x of [40, 101, 157]) R(g, x, 36, 1, 10 + (x % 7), '#5a3a26');
   R(g, 0, 72, W, H - 72, '#2a2e35'); R(g, 0, 72, W, 1, '#4a5058');
   cone(g, W + 10, 92, 40, 62, 40, 112, '#fff6c0', 0.12 + 0.02 * Math.sin(t * 7)); // les phares de la voiture, hors champ
-  // Le camion : il entre par la droite, freine et s'arrête derrière les hommes ; on n'en voit que l'avant.
-  if (t >= GANG_TRUCK) bigTruck(g, 142 + (1 - ease(clamp01((t - GANG_TRUCK) / 1.4))) * 130, 89, t);
+  // Le camion : il entre par la droite ; les deux hommes de droite s'écartent pour lui laisser la place (choix du
+  // propriétaire 2026-12-08 : avant, il s'arrêtait derrière eux), il se gare, cabine et conteneur dans le cadre.
+  const tk = ease(clamp01((t - GANG_TRUCK) / 1.4)), stopX = 150;
+  if (t >= GANG_TRUCK) bigTruck(g, stopX + (1 - tk) * 130, 89, t);
   g.save(); g.scale(3, 3);
   person(g, 3, 23, '#2b4d6e', { hat: '#b8322a' }); person(g, 9, 22, '#1d2f55', { hat: '#f4f4f4' });
   const idle = Math.floor(t * 1.5) % 2;
-  goon(g, 31, 20, 0); goon(g, 43, 21, 0); goon(g, 50, 20, idle);
+  const sidestep = t >= GANG_TRUCK ? ease(clamp01((t - GANG_TRUCK - 0.2) / 0.9)) : 0, sstep = sidestep > 0 && sidestep < 1 ? Math.floor(t * 6) % 2 : 0;
+  goon(g, 31, 20, 0); goon(g, 43 - sidestep * 5, 21, sstep); goon(g, 50 - sidestep * 6, 20, sidestep > 0 ? sstep : idle);
   boss(g, 21, 22, 0, t);
   g.restore();
   // Le capitaine imagine un petit colis, comme d'habitude…
@@ -1189,6 +1192,118 @@ function whBlaze(g, t, o) {
   if (fx <= 160) for (let i = 0; i < 2; i++) { const px = 146 + i * 8; person(g, px, 89, '#1d2f55', { hat: '#b8322a', legs: '#1d2f55' }); R(g, px, 92, 3, 1, '#c8ccd0'); // les pompiers
     for (let j = 0; j < 16; j++) { const p = (t * 1.5 + j / 16) % 1; R(g, px - 2 - p * 50, 90 - Math.sin(p * PI) * 26 - p * 8 + i * 3, 2, 1, `rgba(200,220,240,${(0.85 - p * 0.5).toFixed(2)})`); } } // la lance
 }
+// ---------- Colis livré : d'autres façons de le remettre ----------
+const CAPT = { body: '#1d2f55', hat: '#f4f4f4' };
+function sitter(g, x, y, body, { hat = null, head = '#e8b98f', legs = '#2a2f38' } = {}) { // assis de profil, tourné à droite (3 × 6)
+  R(g, x + 1, y, 1, 1, hat || head); if (hat) R(g, x, y, 3, 1, hat); R(g, x + 1, y + 1, 1, 1, head);
+  R(g, x, y + 2, 3, 2, body); R(g, x + 1, y + 4, 3, 1, legs); R(g, x + 3, y + 5, 1, 1, legs);
+}
+// A — La terrasse : à midi, sur le port, le capitaine prend un café, le colis à ses pieds ; un homme à casquette s'assoit
+// à la table voisine, pose son journal sur la table du capitaine, repart avec le colis ; dans le journal, une enveloppe.
+function paidCafe(g, t, o) {
+  g.drawImage(bands('sky-noon', ['#7ab6dc', '#94c4e2', '#b0d4ea', '#cce4f2'], 46), 0, 0);
+  sea(g, t, DAY, 46, 46, 66);
+  const sh = sceneShip(o); sh.draw(g, 196, 64); quay(g, 66);
+  R(g, 0, 20, 70, 50, '#d8c8a8'); for (let y = 24; y < 66; y += 8) R(g, 0, y, 70, 1, '#c8b898'); R(g, 10, 36, 14, 30, '#3a2e24'); R(g, 34, 34, 22, 14, '#4a5a6a'); // la façade du café, la porte, la vitrine
+  R(g, 0, 28, 84, 4, '#2f7a6a'); for (let x = 0; x < 84; x += 6) R(g, x, 32, 4, 2, '#2f7a6a'); // le store, uni (jamais à rayures)
+  g.save(); g.scale(2, 2);
+  const step = Math.floor(t * 5) % 2, arrive = clamp01(t / 1.4), leave = clamp01((t - 2.8) / 1.4);
+  for (const tx of [30, 48]) { R(g, tx, 43, 6, 1, '#e8e2d0'); R(g, tx + 2, 44, 1, 2, '#5a5e64'); R(g, tx + 1, 46, 3, 1, '#5a5e64'); } // les deux guéridons
+  sitter(g, 26, 40, CAPT.body, { hat: CAPT.hat }); R(g, 33, 42, 1, 1, '#f4f4f4'); // le capitaine, sa tasse
+  const mx = leave > 0 ? 44 + leave * 50 : 94 - ease(arrive) * 50;
+  const seated = arrive >= 1 && leave === 0;
+  if (seated) sitter(g, 44, 40, '#6a6a5a', { hat: '#4a4a3e' }); else person(g, mx, 40, '#6a6a5a', { hat: '#4a4a3e', step });
+  const swap = clamp01((t - 1.8) / 0.6);
+  const paperX = 49 - ease(swap) * 18; R(g, paperX, 42, 5, 1, '#f4f1e6'); R(g, paperX + 1, 42, 3, 1, '#b8b8b0'); // le journal plié, glissé d'une table à l'autre
+  if (leave > 0) parcel(g, mx + 2, 43); else if (swap < 0.6) parcel(g, 31, 44); else parcel(g, 47, 44); // le colis, sous la table, change de pied
+  if (t > 3.4) { const k = clamp01((t - 3.4) / 0.4); envelope(g, 31, 41 - k * 2); if (Math.floor(t * 4) % 2) R(g, 33, 40 - k * 2, 1, 1, '#ffd34d'); } // l'enveloppe glissée dans le journal
+  g.restore();
+}
+// B — La ruelle : la nuit, derrière les entrepôts (pas de lampadaire : une fenêtre allumée), un scooter arrive, phare
+// allumé ; le capitaine tend le colis, le pilote casqué tend une enveloppe et repart, feu arrière rouge dans la nuit.
+function paidScooter(g, t, o) {
+  g.drawImage(bands('sky-night2', ['#081022', '#0f1b34', '#172747', '#1e3254'], 50), 0, 0);
+  stars(g, t, 12, 30);
+  const sh = sceneShip(o); sh.draw(g, 200, 54); // le navire, au-dessus des toits
+  R(g, 0, 40, W, 50, '#2a2e38'); for (let x = 0; x < W; x += 30) R(g, x, 40, 1, 50, '#22262e'); R(g, 0, 40, W, 2, '#3a3e48'); // le mur des entrepôts
+  R(g, 140, 52, 12, 10, '#e8c46a'); R(g, 145, 52, 1, 10, '#2a2e38'); R(g, 140, 57, 12, 1, '#2a2e38'); cone(g, 146, 62, 126, 112, 168, 112, '#e8c46a', 0.08); // une fenêtre allumée
+  R(g, 0, 90, W, 22, '#1a1c22'); R(g, 0, 90, W, 1, '#2e3038');
+  for (const [x, y] of [[18, 82], [28, 82], [22, 74]]) { R(g, x, y, 10, 8, '#5a4428'); R(g, x, y + 3, 10, 1, '#3e2e1a'); } // des caisses
+  g.save(); g.scale(2, 2);
+  const step = Math.floor(t * 5) % 2, inK = ease(clamp01(t / 1.5)), outK = clamp01((t - 3.0) / 1.2);
+  person(g, 40, 38, CAPT.body, { hat: CAPT.hat });
+  const sx = outK > 0 ? 46 + outK * outK * 70 : 110 - inK * 64; // le scooter
+  R(g, sx, 42, 9, 2, '#5a2a2a'); R(g, sx + 1, 40, 4, 2, '#3a1a1a'); R(g, sx + 7, 37, 1, 5, '#2a2a2e'); disc(g, sx + 1.5, 44.5, 1.5, '#0a0a0c'); disc(g, sx + 7.5, 44.5, 1.5, '#0a0a0c'); // la caisse, la selle, la fourche, les roues
+  person(g, sx + 2, 34, '#22262e', { hat: '#c8ccd0', head: '#c8ccd0', legs: '#22262e' }); // le pilote, casque
+  if (outK === 0) R(g, sx - 1, 40, 1, 1, '#fff6c0'); // le phare, sans faisceau (deux faisceaux sur un colis, c'est la douane)
+  else R(g, sx + 9, 40, 1, 1, '#ff3b2f'); // le feu arrière
+  const sw = ease(clamp01((t - 1.8) / 0.6));
+  if (t < 2.4) { parcel(g, 43 + sw * 3, 41); envelope(g, 47 - sw * 3 + (sx - 46), 39); } else { if (outK === 0) parcel(g, sx + 1, 38); envelope(g, 42, 41); if (Math.floor(t * 4) % 2) R(g, 44, 40, 1, 1, '#ffd34d'); }
+  g.restore();
+  vignette(g, 'rgba(10,14,30,A)', 0.3);
+}
+// C — Le taxi : au petit matin, sur le quai devant le navire, un taxi (vert, enseigne blanche) se range ; la vitre
+// arrière descend, une main prend le colis et tend une enveloppe ; le taxi repart.
+function paidTaxi(g, t, o) {
+  g.drawImage(bands('sky-morning', ['#8ab0c8', '#a4c2d4', '#c0d4de', '#d8e2e4'], 50), 0, 0); // petit matin gris-bleu (le crépuscule violet, c'est la fouille)
+  sea(g, t, { cols: ['#5a7a8a', '#527080', '#4a6676', '#425c6c'], crest: '#d8e2e4' }, 50, 50, 78);
+  const sh = sceneShip(o); sh.draw(g, 150, 75); quay(g, 78);
+  gangway(g, Math.round(150 - sh.len * 0.16 + 0), Math.round(75 + sh.rim(0.84)), 78);
+  g.save(); g.scale(2, 2);
+  const inK = ease(clamp01(t / 1.4)), outK = clamp01((t - 3.2) / 1.2);
+  person(g, 54, 40, CAPT.body, { hat: CAPT.hat }); // le capitaine, au bord du quai
+  const tx = outK > 0 ? 30 - outK * outK * 60 : -30 + inK * 60; // le taxi, de gauche, s'arrête devant lui
+  R(g, tx, 42, 22, 4, '#2f6a4a'); R(g, tx + 4, 38, 13, 4, '#2f6a4a'); R(g, tx + 5, 39, 5, 2, '#1c2430'); R(g, tx + 11, 39, 5, 2, '#1c2430'); R(g, tx + 8, 36, 5, 2, '#f4f1e6'); R(g, tx, 44, 22, 1, '#1a3a2a'); // carrosserie, vitres, enseigne
+  disc(g, tx + 5, 46, 1.6, '#0a0a0c'); disc(g, tx + 17, 46, 1.6, '#0a0a0c'); R(g, tx + 21, 42, 1, 1, '#fff6c0'); R(g, tx, 42, 1, 1, '#ff3b2f');
+  const win = clamp01((t - 1.4) / 0.4), sw = ease(clamp01((t - 1.9) / 0.7));
+  if (outK === 0 && win > 0) R(g, tx + 11, 39, 5, Math.round(win * 2), '#0e1018'); // la vitre arrière descend
+  if (t < 2.6) { parcel(g, 53 - sw * 13, 43 - sw * 2); if (sw > 0) { R(g, tx + 14, 41, 2, 1, '#c99a74'); envelope(g, tx + 13 + sw * 10, 41); } } // la main dans la vitre
+  else { envelope(g, 51, 43); if (Math.floor(t * 4) % 2) R(g, 53, 42, 1, 1, '#ffd34d'); }
+  g.restore();
+}
+// Le quai de nuit (la première version) : le capitaine descend la passerelle, l'acheteur en long manteau sort de la nuit,
+// le colis passe par-dessus, la mallette par-dessous.
+function paidQuay(g, t, o) {
+  g.drawImage(bands('sky-night2', ['#081022', '#0f1b34', '#172747', '#1e3254'], 50), 0, 0);
+  stars(g, t);
+  g.fillStyle = '#f6efc8'; g.beginPath(); g.arc(166, 16, 7, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#16233f'; g.beginPath(); g.arc(169, 14, 6, 0, Math.PI * 2); g.fill();
+  sea(g, t, NIGHT, 50, 50, 84);
+  const sh = sceneShip(o);
+  sh.draw(g, 52, 81);
+  quay(g, 84);
+  gangway(g, Math.round(52 + sh.x(0.84)), Math.round(81 + sh.rim(0.84)), 84);
+  R(g, 100, 58, 1, 26, '#3c434c'); R(g, 98, 55, 5, 4, '#ffcf6b');
+  cone(g, 100, 58, 74, 100, 128, 100, '#ffcf6b', 0.2 + 0.04 * Math.sin(t * 9));
+  // Personnages en gros plan : 2 pixels pour 1.
+  g.save(); g.scale(2, 2);
+  const step = Math.floor(t * 5) % 2;
+  const inP = ease(t / 2), out = clamp01((t - 3.3) / 1.4);
+  const cx = 25 + inP * 19; // le capitaine, descendu du navire
+  const bx = out > 0 ? 54 + out * 52 : 105 - inP * 51; // l'acheteur, venu de la nuit
+  const swap = clamp01((t - 2.3) / 0.8), sw = ease(swap);
+  const suitcase = (x, y, open = 0) => {
+    if (open > 0) R(g, x, y - 1 - Math.round(open), 5, 1 + Math.round(open), '#45454d'); // couvercle relevé
+    else R(g, x + 2, y - 1, 2, 1, '#9aa1a8'); // poignée
+    R(g, x, y, 5, 3, '#2b2b30'); R(g, x, y, 5, 1, '#45454d'); R(g, x + 2, y + 1, 1, 1, '#d9b85a');
+    if (open > 0) { R(g, x + 1, y, 3, 1, '#4fa35f'); R(g, x + 1, y, 1, 1, '#e8f5d0'); }
+  };
+  person(g, cx, 43, '#1d2f55', { hat: '#f4f4f4', step: inP < 1 ? step : 0 });
+  if (out < 1) { person(g, bx, 43, '#2b2b30', { hat: '#111111', step: inP < 1 || out > 0 ? step : 0 }); R(g, bx, 48, 3, 1, '#2b2b30'); } // long manteau
+  // L'échange : le colis passe par-dessus, la mallette par-dessous.
+  const px = swap > 0 ? 46 + sw * 7 : cx + 2, py = 46 - Math.sin(sw * Math.PI) * 3;
+  const mx = swap > 0 ? 52 - sw * 7 : bx - 4, my = 46 + Math.sin(sw * Math.PI) * 1.5;
+  if (swap < 1) { parcel(g, px, py); suitcase(mx, my); }
+  else {
+    if (out < 1) parcel(g, bx + 3, 46);
+    const op = clamp01((t - 3.6) / 0.4);
+    suitcase(cx + 3, 46, op);
+  }
+  g.restore();
+  // Les billets brillent dans la mallette entrouverte.
+  if (t > 4) for (let i = 0; i < 6; i++) { const k = (t * 0.9 + i / 6) % 1; const x = 96 + Math.sin(i * 2.1) * 6 * k, y = 88 - k * 12; R(g, x, y, 1, 1, i % 2 ? '#ffd34d' : '#e8f5d0'); }
+  vignette(g, 'rgba(40,120,60,A)', 0.18);
+}
 // Bulle de pensée du capitaine (24 × 18, pointe vers sa tête en bas à gauche) : un petit colis et un « ? » ; p : apparition.
 function parcelBubble(g, x, y, p) {
   if (p < 1) { R(g, x + 6, y + 14, 3, 3, '#f4f1e6'); return; }
@@ -1493,49 +1608,11 @@ export const SCENES = {
     title: 'Cargaison noire livrée', mood: 'info', loop: [6.6, 8.2],
     draw(g, t, o) { ({ armes: darkArms, drogue: darkDrugs, migrants: darkMigrants }[o.variant] || darkArms)(g, t, o); },
   },
+  // Colis livré : quatre façons de le remettre (choix du propriétaire 2026-12-08), tirées au hasard, jamais deux fois de
+  // suite (PAID_VARIANTS, main.js) : le quai de nuit, la terrasse, la ruelle au scooter, le taxi.
   paid: {
     title: 'Colis livré', mood: 'good', loop: [4.8, 6.4],
-    draw(g, t, o) {
-      g.drawImage(bands('sky-night2', ['#081022', '#0f1b34', '#172747', '#1e3254'], 50), 0, 0);
-      stars(g, t);
-      g.fillStyle = '#f6efc8'; g.beginPath(); g.arc(166, 16, 7, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#16233f'; g.beginPath(); g.arc(169, 14, 6, 0, Math.PI * 2); g.fill();
-      sea(g, t, NIGHT, 50, 50, 84);
-      const sh = sceneShip(o);
-      sh.draw(g, 52, 81);
-      quay(g, 84);
-      gangway(g, Math.round(52 + sh.x(0.84)), Math.round(81 + sh.rim(0.84)), 84);
-      R(g, 100, 58, 1, 26, '#3c434c'); R(g, 98, 55, 5, 4, '#ffcf6b');
-      cone(g, 100, 58, 74, 100, 128, 100, '#ffcf6b', 0.2 + 0.04 * Math.sin(t * 9));
-      // Personnages en gros plan : 2 pixels pour 1.
-      g.save(); g.scale(2, 2);
-      const step = Math.floor(t * 5) % 2;
-      const inP = ease(t / 2), out = clamp01((t - 3.3) / 1.4);
-      const cx = 25 + inP * 19; // le capitaine, descendu du navire
-      const bx = out > 0 ? 54 + out * 52 : 105 - inP * 51; // l'acheteur, venu de la nuit
-      const swap = clamp01((t - 2.3) / 0.8), sw = ease(swap);
-      const suitcase = (x, y, open = 0) => {
-        if (open > 0) R(g, x, y - 1 - Math.round(open), 5, 1 + Math.round(open), '#45454d'); // couvercle relevé
-        else R(g, x + 2, y - 1, 2, 1, '#9aa1a8'); // poignée
-        R(g, x, y, 5, 3, '#2b2b30'); R(g, x, y, 5, 1, '#45454d'); R(g, x + 2, y + 1, 1, 1, '#d9b85a');
-        if (open > 0) { R(g, x + 1, y, 3, 1, '#4fa35f'); R(g, x + 1, y, 1, 1, '#e8f5d0'); }
-      };
-      person(g, cx, 43, '#1d2f55', { hat: '#f4f4f4', step: inP < 1 ? step : 0 });
-      if (out < 1) { person(g, bx, 43, '#2b2b30', { hat: '#111111', step: inP < 1 || out > 0 ? step : 0 }); R(g, bx, 48, 3, 1, '#2b2b30'); } // long manteau
-      // L'échange : le colis passe par-dessus, la mallette par-dessous.
-      const px = swap > 0 ? 46 + sw * 7 : cx + 2, py = 46 - Math.sin(sw * Math.PI) * 3;
-      const mx = swap > 0 ? 52 - sw * 7 : bx - 4, my = 46 + Math.sin(sw * Math.PI) * 1.5;
-      if (swap < 1) { parcel(g, px, py); suitcase(mx, my); }
-      else {
-        if (out < 1) parcel(g, bx + 3, 46);
-        const op = clamp01((t - 3.6) / 0.4);
-        suitcase(cx + 3, 46, op);
-      }
-      g.restore();
-      // Les billets brillent dans la mallette entrouverte.
-      if (t > 4) for (let i = 0; i < 6; i++) { const k = (t * 0.9 + i / 6) % 1; const x = 96 + Math.sin(i * 2.1) * 6 * k, y = 88 - k * 12; R(g, x, y, 1, 1, i % 2 ? '#ffd34d' : '#e8f5d0'); }
-      vignette(g, 'rgba(40,120,60,A)', 0.18);
-    },
+    draw(g, t, o) { ({ quai: paidQuay, cafe: paidCafe, scooter: paidScooter, taxi: paidTaxi }[o.variant] || paidQuay)(g, t, o); },
   },
   // Proposition discrète (ui/shady.js, avant la fenêtre du choix) : à la tombée du jour, un homme en long manteau rejoint
   // le capitaine au pied de la passerelle, regarde autour de lui et sort un petit colis de son manteau.
@@ -2587,6 +2664,8 @@ export const setCampaignScenesOn = (on) => writeFlag(KEYS.campaignScenes, on);
 // Préférence : les petits films de votre entrepôt (oui par défaut). Coupée, l'avis reste une notification (avec « Entrepôt »).
 export const depotScenesOn = () => readFlag(KEYS.depotScenes, true);
 export const setDepotScenesOn = (on) => writeFlag(KEYS.depotScenes, on);
+// Les variantes de la scène « Colis livré » (main.js en tire une au hasard, jamais deux fois de suite).
+export const PAID_VARIANTS = ['quai', 'cafe', 'scooter', 'taxi'];
 export const darkNewsOn = () => readFlag(KEYS.darkNews, true);
 export const setDarkNewsOn = (on) => writeFlag(KEYS.darkNews, on);
 export const hostileScenesOn = () => readFlag(KEYS.hostileScenes, true);
