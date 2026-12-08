@@ -846,12 +846,12 @@ function daily(state, ctx, rng, notes) {
 }
 
 // Ordre des mers (sim/order.js) : un palier franchi est annoncé à tous, dans les nouvelles et aux joueurs.
-const ORDER_SAY = {
-  '-2': (v) => `Ordre des mers à ${v} : mers sans loi. Les douanes et les ports qui appliquent l'embargo regardent à peine, les pirates et l'assurance flambent, les contrats premium se font rares.`,
-  '-1': (v) => `Ordre des mers à ${v} : les mers se relâchent. Douanes et amendes d'embargo plus rares, inspections plus légères ; plus de pirates, assurance plus chère, moins de contrats premium.`,
-  0: (v) => `Ordre des mers à ${v} : règles ordinaires sur les mers.`,
-  1: (v) => `Ordre des mers à ${v} : mers bien tenues. Douanes, inspections et amendes d'embargo plus sévères ; moins de pirates, assurance moins chère, plus de contrats premium.`,
-  2: (v) => `Ordre des mers à ${v} : mers sous bonne garde. La douane trouve presque tout, les pirates se terrent, les contrats premium abondent.`,
+const ORDER_SAY = { // les cinq paliers de la jauge (orderBand), mêmes noms que la carte du classement
+  '-2': (v) => `Ordre des mers à ${v} : Sans loi. Les douanes et les ports qui appliquent l'embargo regardent à peine, les pirates et l'assurance flambent, les contrats premium se font rares.`,
+  '-1': (v) => `Ordre des mers à ${v} : Eaux troubles. Douanes et amendes d'embargo plus rares, inspections plus légères ; plus de pirates, assurance plus chère, moins de contrats premium.`,
+  0: (v) => `Ordre des mers à ${v} : Équilibre. Douanes, inspections, pirates et assurance reviennent à la normale.`,
+  1: (v) => `Ordre des mers à ${v} : Surveillées. Douanes, inspections et amendes d'embargo plus sévères ; moins de pirates, assurance moins chère, plus de contrats premium.`,
+  2: (v) => `Ordre des mers à ${v} : Sous contrôle. La douane trouve presque tout, les pirates se terrent, les contrats premium abondent.`,
 };
 function orderDaily(state, notes) {
   const x = orderCrossing(state);
