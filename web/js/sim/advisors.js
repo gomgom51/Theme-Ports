@@ -21,6 +21,8 @@ import { OFFICE_TIERS } from '../data/offices.js';
 import { PORT_IDS } from '../data/ports.js';
 import { OIL_GOODS } from '../data/goods.js';
 import { SHIP_TYPES } from '../data/ships.js';
+import { SHADY_PORTS } from '../data/sanctions.js';
+import { sealedTransponder } from './tech.js';
 import { money, pct, pctOf, dec } from './format.js';
 
 const D = HOURS_PER_DAY;
@@ -43,7 +45,8 @@ export const ADVISE = {
   idleCash: 0.2,          // Max : trésorerie au-delà de 20 % de la valeur nette, sans dette
   recordNear: 0.1,        // Leo : un concurrent à moins de 10 % d'un de vos records
   log: 12,                // paroles gardées dans le carnet du conseiller
-  tipFrom: 3,             // pas de conseil du mois avant la fin du troisième mois de jeu
+  tipFrom: 1,             // pas de conseil du mois avant la fin du premier mois de jeu (2026-12-08 : 3 → 1, les conseils disent quoi faire)
+  parcelDays: 10,         // Viktor : un navire à quai dans un port louche, ou qui y arrive dans les 10 jours
   remindMonths: 3,        // l'étape en cours redite en conseil du mois au plus une fois tous les trois mois
   // La route (2026-12-08). Les nombres écrits en toutes lettres dans les paroles (« trois voyages sur quatre »,
   // « quatre pays », « six mois ») suivent loaded, DARK_COUNTRIES et VICTORY : à réécrire s'ils changent.
@@ -166,10 +169,10 @@ const stage = (key, name, goal, how, say, prog, done = () => false) => ({ key, n
 const familyCount = (state, c, fam) => shipsOf(state, c.id).filter((s) => SHIP_TYPES[s.type].holds[0] === fam).length;
 // Navires qui perdent de l'argent sur six mois (relevés du 1er de chaque mois), le pire d'abord.
 const losingShips = (state, c) => shipsOf(state, c.id).map((s) => { const v = c.advisor.snaps[s.id] || []; return { s, d: v.length > ADVISE.lossMonths ? v[v.length - 1] - v[0] : 0 }; }).filter((x) => x.d < 0).sort((a, b) => a.d - b.d);
-// Voyages des 90 derniers jours : nombre, et à vide.
+// Voyages des 90 derniers jours : nombre, et à vide (sans cargaison ni colis discret).
 function recentTrips(state, c) {
   const trips = shipsOf(state, c.id).flatMap((s) => (s.st?.trips || []).filter((tr) => tr.d0 >= state.t - ADVISE.emptyDays * D));
-  return { n: trips.length, empty: trips.filter((tr) => tr.kind === 'lest').length };
+  return { n: trips.length, empty: trips.filter((tr) => tr.kind === 'lest' && !tr.colis).length }; // un colis caché à bord, c'est un voyage qui paie
 }
 const darkPorts = () => PORT_IDS.filter(darkPort);
 // Ports noirs dont le gang propose ses affaires à la compagnie, son port de l'ombre d'abord.
@@ -286,19 +289,23 @@ function routeOf(state, c, id) {
         () => (c.legendHold ? `Records : ${n} / ${need} · ${Math.floor(heldMonths(state, c.legendHold))} / ${months} mois` : prog())),
     ];
   }
-  // viktor : confiance d'un gang, première affaire noire, les pays sous embargo, la liste noire, tenir. Les petits cargos
-  // (famille « divers ») sont les moins contrôlés à la douane et leurs cales conviennent aux affaires noires.
-  const H = hon(c), kinds = Object.values(DARK_KINDS).map((k) => k.infamy);
+  // viktor : les colis (le revenu de la voie, et la confiance d'un gang), première affaire noire, les pays sous embargo, la
+  // liste noire, tenir. Les petits cargos (famille « divers ») sont les moins contrôlés à la douane et leurs cales conviennent
+  // aux affaires noires. Depuis un port de l'ombre, le gang fait confiance d'emblée : l'étape des colis compte alors les colis livrés.
+  const H = hon(c), kinds = Object.values(DARK_KINDS).map((k) => k.infamy), home = darkPorts().find((p) => shadowHome(c, p));
   const years = c.blacklisted ? (state.t - c.blacklisted.t) / (365 * D) : 0;
   return [
-    stage('gang', 'La confiance d\'un gang', `Livrer ${DARK.trust} colis discrets partis d'un même port noir`,
-      () => `Les gangs ne proposent leurs vraies affaires qu'à ceux qu'ils connaissent. Les colis discrets sont dans l'onglet Contrats des ports louches (« Propositions discrètes ») et se cachent à bord en plus de la cargaison. Chaque colis livré au départ d'un port noir (Bandar Abbas, Puerto La Cruz, Novorossiysk, Nampo) gagne la confiance de son gang : à ${DARK.trust}, il vous propose ses affaires.`,
-      () => `Les gangs ne parlent pas aux inconnus. Prenez des colis discrets au départ d'un port noir : Bandar Abbas, Puerto La Cruz, Novorossiysk ou Nampo. Onglet Contrats, « Propositions discrètes ». ${DARK.trust} colis livrés depuis le même port, et son gang vous connaît. Essayez de ne pas vous faire prendre.`,
+    stage('colis', 'Les colis', home ? `Livrer ${DARK.trust} colis discrets` : `Livrer ${DARK.trust} colis discrets partis d'un même port noir`,
+      () => `Les colis discrets sont dans l'onglet Contrats des ports louches (« Propositions discrètes »). Un colis se cache à bord en plus de la cargaison : avec un contrat pour le même port, le voyage paie deux fois. Plus la douane d'arrivée est sévère, plus il paie et plus elle fouille ; pris, il coûte au moins trois fois sa paie. Un vieux petit cargo cache bien (discrétion 4 sur 5) : même les douanes sévères restent rentables. Avec un vraquier ou un pétrolier (1 ou 2 sur 5), tenez-vous-en aux douanes clémentes. ${home ? `Le gang de ${portName(home)} vous connaît déjà : il vous proposera ses vraies affaires.` : `Chaque colis livré au départ d'un port noir (Bandar Abbas, Puerto La Cruz, Novorossiysk, Nampo) gagne la confiance de son gang : à ${DARK.trust}, il vous propose ses vraies affaires.`}`,
+      () => (home
+        ? `Prenez des colis discrets. Le fret paie le carburant, les colis paient le reste. Onglet Contrats, « Propositions discrètes » : le colis se cache en plus de la cargaison, alors prenez aussi un contrat pour le même port, et le voyage paie deux fois. Douane sévère : plus d'argent, plus de fouilles, et pris, c'est trois fois la paie. Un vieux petit cargo passe presque partout ; un vraquier, seulement chez les douaniers endormis. Livrez-en ${DARK.trust}, qu'on voie si vous tenez.`
+        : `Prenez des colis discrets. Le fret paie le carburant, les colis paient le reste. Onglet Contrats, « Propositions discrètes » : le colis se cache en plus de la cargaison, alors prenez aussi un contrat pour le même port, et le voyage paie deux fois. Douane sévère : plus d'argent, plus de fouilles, et pris, c'est trois fois la paie. Un vieux petit cargo passe presque partout ; un vraquier, seulement chez les douaniers endormis. Et les gangs ne parlent pas aux inconnus : ${DARK.trust} colis livrés au départ d'un même port noir (Bandar Abbas, Puerto La Cruz, Novorossiysk ou Nampo), et son gang vous connaît.`),
       () => {
+        if (home) return `Colis livrés : ${Math.min(H.parcels, DARK.trust)} / ${DARK.trust}`;
         const p = darkPorts().sort((a, b) => trustAt(c, b) - trustAt(c, a))[0];
         return trustAt(c, p) > 0 ? `Confiance du gang : ${Math.min(trustAt(c, p), DARK.trust)} / ${DARK.trust} (${portName(p)})` : `Confiance d'un gang : 0 / ${DARK.trust}`;
       },
-      () => trustedPorts(c).length > 0),
+      () => (home ? H.parcels >= DARK.trust : trustedPorts(c).length > 0)),
     stage('dark', 'La première affaire noire', 'Livrer une affaire noire',
       () => `Le meilleur outil : un vieux petit cargo. La douane le contrôle moins, sa cale convient à ces affaires, et il ne coûte pas cher si on vous le saisit ou si l'embargo le marque. Déchargez une cargaison dans un port dont le gang vous fait confiance : une fois la cale vide, il propose parfois « une vraie affaire » (${pctOf(DARK.offerChance)} des fois, au plus tous les ${DARK.cooldown} jours). Dans votre port de l'ombre, tout navire libre et vide à quai en reçoit une chaque semaine. L'offre montre la discrétion du navire : c'est votre risque à la douane. Refuser fâche le gang, sauf chez vous.`,
       () => {
@@ -374,42 +381,47 @@ export const rivalsToBlock = (state, c) => Object.keys(rivalMarks(state, c)).map
 // Les conseils communs, dans la voix de chaque conseiller (choix du propriétaire, 2026-12-07 : « Viktor presque jamais
 // aimable, voire moqueur ; Grace toujours positive ; le prince extrêmement amical » ; Leo parle toujours de lui).
 const VOICE = {
-  // Jamais de Viktor : ses affaires noires viennent aux navires qui déchargent ou attendent vides à quai.
+  // Chaque conseil ouvre sur ce qu'il faut faire, puis pourquoi (choix du propriétaire, 2026-12-08 : « au lieu de dire ce
+  // qu'il ne faut pas faire, dire quoi faire »). Jamais de Viktor sur les voyages à vide : ses affaires noires viennent aux
+  // navires qui déchargent ou attendent vides à quai, et un colis caché à bord compte comme un chargement.
   empty: {
-    max: (n, m) => `${n} voyages sur ${m} partis à vide, capitaine. À vide, c'est du carburant et des escales payés pour rien. Dans Appareiller, le chiffre sur chaque port, c'est le nombre de contrats qui y attendent ce navire : visez-en un, et il gagne à l'aller comme au retour.`,
-    zafir: (n, m) => `Mon ami, ${n} de vos ${m} voyages sont partis à vide. Un voyage à vide paie le carburant et les escales sans rien rapporter, quel dommage ! Dans Appareiller, le chiffre sur chaque port dit combien de contrats y attendent ce navire : choisissez-en un.`,
-    grace: (n, m) => `${n} voyages sur ${m} à vide : rien de grave, ça se corrige ! À vide, un navire paie son carburant et ses escales sans rien gagner. Dans Appareiller, le chiffre sur chaque port compte les contrats qui y attendent ce navire : visez-en un !`,
-    leo: (n, m) => `${n} voyages sur ${m} à vide. Moi, je n'ai jamais fait partir un navire à vide : le carburant et les escales, ça se paie quand même. Dans Appareiller, le chiffre sur chaque port, c'est le nombre de contrats qui y attendent ce navire. Servez-vous-en.`,
+    max: () => 'Faites travailler vos navires dans les deux sens, capitaine : dans Appareiller, le chiffre sur chaque port compte les contrats qui y attendent ce navire. Visez un port qui en a : le retour paie aussi le carburant et les escales.',
+    zafir: () => 'Mon ami, faites revenir vos navires chargés : dans Appareiller, le chiffre sur chaque port dit combien de contrats y attendent ce navire. Un retour chargé paie son carburant et ses escales, et votre valeur nette vous remerciera.',
+    grace: () => 'Une astuce : dans Appareiller, le chiffre sur chaque port compte les contrats qui y attendent votre navire. Choisissez un port qui en a, et chaque retour paiera son carburant et ses escales !',
+    leo: () => 'Mon secret, rien que pour vous : dans Appareiller, le chiffre sur chaque port compte les contrats qui y attendent le navire. Je n\'ai jamais choisi un port à zéro. Un retour chargé paie son carburant et ses escales.',
   },
   loss: {
-    max: (s, x) => `Le ${s} vous a coûté ${x} en ${ADVISE.lossMonths} mois : il mange ce que les autres gagnent. Regardez pourquoi dans Bureau › Résultats › Par navire, puis changez-lui de route ou vendez-le !`,
-    zafir: (s, x) => `Ce cher ${s} a perdu ${x} en ${ADVISE.lossMonths} mois, et il pèse sur votre valeur nette, mon ami. Bureau › Résultats › Par navire vous dira pourquoi : une autre route, ou séparons-nous-en avec élégance.`,
-    grace: (s, x) => `Le ${s} a perdu ${x} en ${ADVISE.lossMonths} mois, mais chaque navire mérite sa chance ! Bureau › Résultats › Par navire montre où part l'argent : une nouvelle route, ou un nouveau propriétaire.`,
-    leo: (s, x) => `Le ${s} : moins ${x} en ${ADVISE.lossMonths} mois. Moi, j'aurais vu pourquoi dans Bureau › Résultats › Par navire il y a trois mois. Changez sa route ou vendez-le : un navire qui perd ne bat aucun record.`,
-    viktor: (s, x) => `Le ${s} a perdu ${x} en ${ADVISE.lossMonths} mois. Même les gangs n'en voudraient pas. Bureau › Résultats › Par navire, si vous voulez comprendre. Puis vendez-le, ou changez-lui de route.`,
+    max: (s, x) => `Donnez une nouvelle route au ${s}, capitaine : il a perdu ${x} en ${ADVISE.lossMonths} mois. Bureau › Résultats › Par navire montre ce qui lui coûte. Visez des contrats qui le remplissent dans les deux sens, ou vendez-le pour un navire qui rapporte !`,
+    zafir: (s, x) => `Mon ami, offrons une nouvelle route à ce cher ${s} : il a perdu ${x} en ${ADVISE.lossMonths} mois, et cela pèse sur votre valeur nette. Bureau › Résultats › Par navire montre ce qui lui coûte. Des contrats mieux choisis, ou une vente élégante.`,
+    grace: (s, x) => `Le ${s} mérite une nouvelle route ! Il a perdu ${x} en ${ADVISE.lossMonths} mois : Bureau › Résultats › Par navire montre ce qui lui coûte. Des contrats à sa mesure, et il repartira, ou un nouveau propriétaire qui saura l'employer.`,
+    leo: (s, x) => `Changez la route du ${s} : il a perdu ${x} en ${ADVISE.lossMonths} mois. Moi, je regarde Bureau › Résultats › Par navire chaque semaine : on y voit ce qui coûte. Des contrats à sa mesure, ou vendez-le. Un navire qui perd ne bat aucun record.`,
+    viktor: (s, x) => `Donnez au ${s} un travail qui paie : il a perdu ${x} en ${ADVISE.lossMonths} mois. Un contrat, et un colis caché en plus. Bureau › Résultats › Par navire, si vous voulez savoir où part l'argent. Sinon, vendez-le.`,
   },
   worn: {
-    max: (s, x) => `Le ${s} est à ${x} d'état. Plus un navire s'use, plus il tombe en avarie et plus les inspecteurs le retiennent : de l'argent qui coule ! Réparez-le, onglet Escale.`,
-    zafir: (s, x) => `Votre ${s} est à ${x} d'état, mon ami. Un navire usé tombe plus souvent en avarie et se fait retenir aux inspections : une réparation (onglet Escale) vous évitera bien des soucis.`,
-    grace: (s, x) => `Le ${s} est à ${x} d'état. Usé, il risque plus d'avaries et de retenues aux inspections, donc des retards. Un petit passage au chantier (onglet Escale), et il repartira comme neuf !`,
-    leo: (s, x) => `Le ${s} est à ${x} d'état. Mes navires, eux, brillaient comme ma première coupe. Usé, il tombe en avarie et se fait retenir aux inspections. Réparez-le (onglet Escale).`,
-    viktor: (s, x) => `Le ${s} est à ${x} d'état. Usé, il casse et les inspecteurs le retiennent. Il va couler, et je ne viendrai pas vous repêcher. Réparez-le (onglet Escale).`,
+    max: (s, x) => `Passez le ${s} au chantier, capitaine (onglet Escale) : à ${x} d'état, il tombe plus souvent en avarie et les inspecteurs le retiennent. Un navire réparé gagne de l'argent, un navire retenu en perd !`,
+    zafir: (s, x) => `Mon ami, offrez une réparation au ${s} (onglet Escale) : à ${x} d'état, il tombe plus souvent en avarie et se fait retenir aux inspections.`,
+    grace: (s, x) => `Un petit passage au chantier pour le ${s} (onglet Escale) ! À ${x} d'état, il risque plus d'avaries et de retenues aux inspections, donc des retards.`,
+    leo: (s, x) => `Réparez le ${s} (onglet Escale) : à ${x} d'état, il tombe en avarie et se fait retenir aux inspections. Mes navires, eux, brillaient comme ma première coupe.`,
+    viktor: (s, x) => `Réparez le ${s} (onglet Escale). À ${x} d'état, il casse, et les inspecteurs le retiennent. Un vieux cargo, oui. Une épave, non.`,
   },
 };
 function tips(state, c) {
   if (state.t < ADVISE.tipFrom * MONTH) return null; // la visite guidée et la première étape suffisent pour commencer
   const ships = shipsOf(state, c.id), A = c.advisor, out = [];
+  // Le conseil propre à sa voie : une occasion du moment (un colis qui attend) passe en premier, les autres après les
+  // conseils communs.
+  const path = pathTip(state, c);
+  if (path?.now) out.push(path);
   // Voyages à vide sur les 90 derniers jours.
   const t = recentTrips(state, c);
-  if (VOICE.empty[A.id] && t.n >= ADVISE.emptyMin && t.empty / t.n >= ADVISE.emptyShare) out.push({ key: 'empty', text: VOICE.empty[A.id](t.empty, t.n) });
+  if (VOICE.empty[A.id] && t.n >= ADVISE.emptyMin && t.empty / t.n >= ADVISE.emptyShare) out.push({ key: 'empty', text: VOICE.empty[A.id]() });
   // Un navire qui perd de l'argent sur six mois.
   const losers = losingShips(state, c);
   if (losers.length) out.push({ key: 'loss', text: VOICE.loss[A.id](losers[0].s.name, money(-losers[0].d)) });
   // Un navire usé.
   const worn = ships.filter((s) => s.condition < ADVISE.worn && s.busyWhat !== 'réparation').sort((a, b) => a.condition - b.condition)[0];
   if (worn) out.push({ key: 'worn', text: VOICE.worn[A.id](worn.name, pct(worn.condition)) });
-  const path = pathTip(state, c);
-  if (path) out.push(path);
+  if (path && !path.now) out.push(path);
   // En dernier : l'étape en cours de la route, redite avec l'avancement, au plus une fois tous les trois mois (A.route.t :
   // la dernière fois qu'elle a été dite).
   const R = advisorRoute(state, c);
@@ -422,15 +434,15 @@ function pathTip(state, c) {
   const id = c.advisor.id;
   if (id === 'max') {
     const worth = netWorth(state, c.id);
-    if (c.debt <= 0 && worth > 0 && c.cash > ADVISE.idleCash * worth) return { key: 'idle', text: `${money(c.cash)} dorment en caisse, sans dette. Un scandale, capitaine ! L'argent qui dort ne rapporte rien : un navire de plus, tant que les autres rapportent.` };
+    if (c.debt <= 0 && worth > 0 && c.cash > ADVISE.idleCash * worth) return { key: 'idle', text: `Mettez ces ${money(c.cash)} au travail, capitaine : un navire de plus, tant que les autres rapportent. L'argent qui dort en caisse, sans dette, ne rapporte rien !` };
   } else if (id === 'zafir') {
     if (!mayBuy(c) || levelOf(c) < TAKEOVER.minLevel || nextBuyout(c) > state.t) return null;
     const near = prey(state, c).filter((r) => sizeRatio(state, c, r) >= TAKEOVER.size).map((r) => ({ r, price: takeoverPrice(state, r, c) })).sort((a, b) => a.price - b.price)[0];
     const nc = netCash(state, c);
-    if (near && nc < near.price) return { key: 'buy', text: `Mon ami, ${near.r.name} est à portée, mais il manque ${money(near.price - nc)} de trésorerie nette pour le racheter. Remboursez vos prêts, je vous en prie : un rachat se paie comptant.` };
+    if (near && nc < near.price) return { key: 'buy', text: `Mon ami, remboursez vos prêts : ${near.r.name} est à portée, et un rachat se paie comptant. Il vous manque ${money(near.price - nc)} de trésorerie nette.` };
   } else if (id === 'grace') {
     const oil = shipsOf(state, c.id).some((s) => (s.st?.trips || []).some((tr) => tr.d0 >= state.t - MONTH && OIL_GOODS.includes(tr.good)));
-    if (oil) return { key: 'oil', text: 'Un peu de pétrole ce mois-ci… rien de grave ! Mais chaque départ chargé de pétrole coûte de la vertu : pour « La plus respectée », laissez-le aux autres.' };
+    if (oil) return { key: 'oil', text: 'Pour « La plus respectée », préférez les céréales, le café et le cacao, les fruits et la viande, le bois : ils rapportent de la vertu. Chaque départ chargé de pétrole en coûte, laissez-le aux autres !' };
   } else if (id === 'leo') {
     let best = null;
     for (const rid of recordsHeld(state, c.id)) {
@@ -442,7 +454,20 @@ function pathTip(state, c) {
         if (v < rec.value && gap <= ADVISE.recordNear && (!best || gap < best.gap)) best = { o, R, gap };
       }
     }
-    if (best) return { key: 'near', text: `${best.o.name} n'est plus qu'à ${pctOf(best.gap)} de votre record « ${best.R.name} ». À moi, personne n'a jamais rien pris. Creusez l'écart avant qu'il passe devant.` };
+    if (best) return { key: 'near', text: `Creusez l'écart sur votre record « ${best.R.name} » : ${best.o.name} n'est plus qu'à ${pctOf(best.gap)}. À moi, personne n'a jamais rien pris.` };
+  } else if (id === 'viktor') {
+    // Un navire à quai dans un port louche, ou qui y arrive bientôt, sans colis à bord, alors que des colis y attendent :
+    // le mieux payé.
+    for (const s of shipsOf(state, c.id)) {
+      if (s.contraband || sealedTransponder(s) || s.hijacked || s.seized) continue;
+      const docked = s.status === 'port', p = docked ? s.port : s.status === 'sea' ? s.voyage?.to : null;
+      if (!p || !SHADY_PORTS.includes(p) || (!docked && s.voyage.eta - state.t > ADVISE.parcelDays * D)) continue;
+      const o = (state.offers || []).filter((x) => x.from === p && x.expires > state.t).sort((a, b) => b.pay - a.pay)[0];
+      if (!o) continue;
+      return { key: 'colis', now: true, text: docked
+        ? `Le ${s.name} est à quai à ${portName(p)}, sans colis. Des colis y attendent, onglet Contrats ; le mieux payé va à ${portName(o.to)} : ${money(o.pay)}. Lisez le risque affiché sur l'offre : c'est votre navire qui le court.`
+        : `Le ${s.name} arrive bientôt à ${portName(p)}. Des colis y attendent ; le mieux payé va à ${portName(o.to)} : ${money(o.pay)}. Prenez-en un avant de repartir, s'il en reste. Lisez le risque affiché sur l'offre.` };
+    }
   }
   return null;
 }

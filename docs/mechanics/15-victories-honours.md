@@ -223,7 +223,7 @@ progress line and a done test. Never « buy N ships »: a line says which ship o
 cargo ships, because customs check them less, their hold suits dark jobs and they are cheap enough to lose); a
 victory's own numbers only show in its last stage, as progress toward the rule. The road only moves forward
 (`advisor.route = { at, t }`, `t` = the last time the stage was spoken): when the current stage is done, the next one
-not done yet opens (stages already done are skipped silently, e.g. a shadow home port's gang already trusts you). The
+not done yet opens (stages already done are skipped silently). The
 last stage is the victory itself. Card: every stage listed by name on a line, finished ones ticked, the current one
 open (goal, explanation, progress in the path colour), later ones by name only.
 
@@ -233,7 +233,7 @@ open (goal, explanation, progress in the path colour), later ones by name only.
 | Zafir | 1 Grandir (office level 3, `ADVISE.growLevel`; worth 2.5× a rival to buy it, cheap used ships kept repaired) · 2 Le niveau 5, en caisse (level 5 and no debt; price = net worth + 15 to 35 %, net cash, never borrowed) · 3 Le premier rachat (buy or ruin one rival; progress = closest rival's size ratio) · 4 Peser plus que tous (worth more than the rest together, 24 months; parry the strikes) |
 | Grace | 1 Être fiable (trust `ADVISE.trust` 90) · 2 Soigner son image (virtue `ADVISE.virtue` 90) · 3 Les hauts faits (5 deeds; progress names the closest deed) · 4 Cent, tenu six mois (reputation 100, level 4, then 6 months above 95) |
 | Leo | 1 Choisir ses records (hold one) · 2 Élargir la flotte (3 records, `ADVISE.records`; families open records) · 3 Les tenir pour de vrai (5 at once; paper records are taken back) · 4 Six months (hold 5) |
-| Viktor | 1 La confiance d'un gang (`DARK.trust` parcels delivered out of one dark port) · 2 La première affaire noire (one delivered; how offers come: after unloading in a trusted port, 60 % at most every 25 days, or weekly to a free empty ship at the shadow home; two lines, home or elsewhere) · 3 Les quatre pays sous embargo · 4 La liste noire (infamy 80, secret file included) · 5 Tenir sur la liste (7 years, 16 ships: the rule) |
+| Viktor | 1 Les colis (owner's ask 2026-12-08: parcels are the path's income; `DARK.trust` parcels delivered out of one dark port, which wins its gang's trust, or from a shadow home port, whose gang already trusts you, `DARK.trust` parcels delivered anywhere; explains that a parcel rides on top of the cargo so a contract to the same port pays twice, strict customs pay more and search more, a caught parcel costs at least 3× its pay (`seizureFine`), an old small cargo ship hides well (discretion 4 of 5) while a bulk carrier or tanker (1 or 2 of 5) should keep to lenient customs) · 2 La première affaire noire (one delivered; how offers come: after unloading in a trusted port, 60 % at most every 25 days, or weekly to a free empty ship at the shadow home; two lines, home or elsewhere) · 3 Les quatre pays sous embargo · 4 La liste noire (infamy 80, secret file included) · 5 Tenir sur la liste (7 years, 16 ships: the rule) |
 
 Moments (`stepsOf`, spoken once, `again` = re-armed when lost so a restarted clock is announced again), for what the
 road does not already say: Max number one in the ranking, `ADVISE.endMonths` (15) months before the end (time-limited
@@ -246,18 +246,23 @@ Voices (owner's picks 2026-12-07): every line an advisor says is written in its 
 stay in each line, progress counts stay plain. Max a pushy broker (« capitaine », money), Zafir extremely friendly
 (« mon très cher ami », even about buying rivals), Grace always positive (« bravo », « ça se corrige »), Leo always
 talks about himself (« Moi, j'avais… », bragging), Viktor cold, almost never nice, mocking. The three shared tips
-have one line per advisor (`VOICE`; no empty-voyage line for Viktor). Numbers written as words in a few lines
+have one line per advisor (`VOICE`; no empty-voyage line for Viktor). Every tip opens with what to do, then why
+(owner's ask 2026-12-08: « instead of telling you what not to do, tell you what to do »): it never counts your
+mistakes. Numbers written as words in a few lines
 (« trois voyages sur quatre », « quatre pays », « six mois ») follow `ADVISE.loaded`, `DARK_COUNTRIES` and `VICTORY`;
 the four dark ports are named in Viktor's first stage: rewrite them if those change.
 
-Monthly tip (on the 1st, never in the first `ADVISE.tipFrom` (3) months of the game, only when a check fires, most
-useful first, never the same one two months in a row; each says why it matters and where to click): empty voyages
-≥ 30 % of the last 90 days (at least 3 voyages) → what an empty voyage costs and the contract count on each port in
-Set sail (never from Viktor: his dark jobs come to ships that unload or wait empty); a ship that lost money over the
+Monthly tip (on the 1st, from the end of the first month, `ADVISE.tipFrom` (1, was 3 before the tips said what to do),
+only when a check fires, most useful first, never the same one two months in a row; each says what to do, why, and
+where to click): first Viktor's parcel tip (below: an opportunity of the moment); empty voyages ≥ 30 % of the last 90 days (at least 3 voyages; a
+voyage with a hidden parcel counts as laden, trip flag `colis`, also for Max's first stage) → the contract count on
+each port in Set sail (never from Viktor: his dark jobs come to ships that unload or wait empty); a ship that lost money over the
 last 6 months (monthly snapshots of its results, trade cargo on board counted at cost, `snaps`) → Office › Results ›
 By ship; a ship under 60 % condition → more breakdowns and detentions, repair; then one per path: Max, cash over 20 %
 of net worth with no debt; Zafir, net cash short of the cheapest buyout within reach (level 5, buyout allowed this
-year); Grace, oil loaded in the last month; Leo, a rival within 10 % of one of your (numbered) records; last, the
+year); Grace, oil loaded in the last month (→ useful goods); Leo, a rival within 10 % of one of your (numbered)
+records; Viktor, a ship of yours docked in a shady port, or arriving there within `ADVISE.parcelDays` (10) days, with
+no parcel aboard while parcels wait there → the best-paid one (destination, pay; read the risk on the offer); last, the
 current stage said again with its progress in the title, at most once every `ADVISE.remindMonths` (3) months.
 
 ## Balance targets (CLAUDE.md)
