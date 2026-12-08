@@ -5009,6 +5009,7 @@ export default {
   "Pas de mesure du conseil cette année.": "No council measure this year.",
   "Mesure annoncée : « {0} ».": "Measure announced: “{0}”.",
   "Le conseil vote": "The council votes",
+  "Une mesure pour six mois, annoncée à tous {0} jours avant. L'ordre des mers monte de {1} points.": "One measure for six months, announced to everyone {0} days ahead. The order of the seas rises {1} points.",
   "« {0} » : annoncée à tous, en vigueur du {1} au {2}.": "“{0}”: announced to everyone, in force from {1} to {2}.",
   "Vous siégez au conseil maritime : choisissez sa mesure de l'année, ou passez votre tour.": "You sit on the maritime council: choose this year's measure, or pass.",
   "à vous de choisir": "your choice",
