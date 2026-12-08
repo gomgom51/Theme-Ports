@@ -8,7 +8,9 @@ best tools for grey and black trade (`CONCEALMENT`, `darkCapable`).
 ## Grey: embargo trade and sanctions
 
 - Trading with an embargoed country (buy, sell, contract from/to, cargo loan from its lenders) calls
-  `taintShip`: `ship.taint = {t, port, value}` (value accumulates) for `TAINT_DAYS` 365. Also counts
+  `taintShip`: `ship.taint = {t, port, value, days}` (value accumulates) for `TAINT_DAYS` 365; the length is stored on
+  the mark (`days`, `taintEnd`): 182 days for the holder of the misdeed « Briseur d'embargo » when the mark is set
+  (`markDays`, [15](15-victories-honours.md)), and it no longer changes if the misdeed changes hands. Also counts
   toward the "Briseur d'embargo" misdeed and marks a dirty act (`onDirty`).
   A marked ship wears a red EMBARGO stamp next to its name (ship sheet header, fleet list;
   `embargoStamp` in `ui/shady.js`, tooltip with the end date); unmarked ships never show it.
@@ -95,7 +97,12 @@ home are never traced (`papers.home`), half price in the big version (`mafiaPape
   raises it to ≥ 0.8. The player sees `concealFactor` as a 5-step scale (`concealLevel`, steps 0.3 / 0.5 /
   0.7 / 1.0: voyant … insoupçonnable) with its sources (hull, hiding places, crew, smuggling rank) on every
   parcel offer, spontaneous proposal and dark job (`concealEl` in `ui/shiproles.js`); the broker shows the
-  hull's level as a pro.
+  hull's level as a pro. The holder of the misdeed « Le passeur » gains one step on that scale at port customs
+  (`stepUp`: the factor slides one step down, 0.3 → 0.18 at the top; sea patrols unchanged). The step is taken with the
+  cargo: `cargoSteps` gives the holder's step on an offer and the step frozen on `contraband.steps` / `dark.steps` once
+  loaded, so a misdeed lost on the way changes nothing on board ([15](15-victories-honours.md)). The holder of « Le couteau dans le
+  bureau » is paid 15 % more by the gangs (`gangPay`: at the offer for a dark job or a quay proposal, at loading for
+  a parcel of the pool; the fine, 3 × the pay, follows).
   - Found → fine `max(500 k, 3 × pay)`, ship held 10–25 days, virtue −15, stain. In a corrupt port
     (corruption > 0.15) a human chooses: pay, or **bribe** (35 % of the fine, success = corruption
     level; success: virtue −2, out in 12 h; failure: fine ×1.5, 1.5× days, virtue −5 more).

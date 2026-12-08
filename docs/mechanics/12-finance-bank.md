@@ -29,8 +29,10 @@ biggest rival, ranking at the end. History kept weekly (`recordHistory`).
 ## Bank
 
 - **Credit limit** = `(0.6 × fleetValue + 25 000 × trust) × cut`; cut = rival's bank-pressure attack
-  (×0.5 for 180 days) × blacklist (×0.5).
-- **Interest rate** = base + `(100 − trust)/100 × 6 %` + blacklist 15 %. Base = `FLAGS[flag].rate`,
+  (×0.5 for 180 days) × blacklist (×0.5, not for the holder of the misdeed « Ennemi public numéro un », the first
+  company on the blacklist, [15](15-victories-honours.md)).
+- **Interest rate** = base + `(100 − trust)/100 × 6 %` + blacklist 15 %, minus 2 points with the deed « Le Juste »
+  (`loanCut`, floor 1 %, [15](15-victories-honours.md)). Base = `FLAGS[flag].rate`,
   or 8 % with a "good" shadow lender (see [03](03-home-ports.md)). Charged daily on debt.
 - `borrow` up to the limit (rounded to 10 k); `repay` from cash.
 - **Overdraft**: negative cash costs 20 %/yr daily.
@@ -71,7 +73,8 @@ reductions — see [04](04-economy-market.md) and [09](09-sea-risks.md). Head-of
 ## Head-office costs (« Frais de siège », `FLEET` in `sim/core.js`)
 
 Owner's pick 2026-12-08 ("handling 20 ships or more can quickly become a nightmare for a playing human"; rivals were
-winning with 21 to 38 ships). Up to `FLEET.free` (12) ships a company pays nothing. Each ship beyond costs `FLEET.step`
+winning with 21 to 38 ships). Up to `FLEET.free` (12) ships a company pays nothing (13 for the holder of the record
+« L'Armada »: `fleetFree(state, cid)`, [15](15-victories-honours.md)). Each ship beyond costs `FLEET.step`
 (250 k$) a month more than the one before: the 13th 250 k$, the 14th 500 k$… so `fleetOverhead(n)` =
 step × k (k + 1) / 2 with k = n − 12 (15 ships 1.5 M$ a month, 18 ships 5.25 M$, 20 ships 9 M$). Every ship of the company
 counts, laid-up ones included; yard orders count once delivered. Charged each day (a thirtieth) in `game.daily`, booked

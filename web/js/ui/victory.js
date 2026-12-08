@@ -109,6 +109,15 @@ export function recordProgress(state, me, kind, id) {
   return h('div.rec-progress', [bar(v / Math.max(1e-9, target)), h('div.small.muted', rec ? `Vous : ${R.fmt(v)} · à battre : plus de ${R.fmt(rec.value)}` : `Vous : ${R.fmt(v)} / ${R.fmt(target)}`),
     miss && miss.length ? h('details.rec-missing', [h('summary.small', `Il vous manque : ${miss.length}`), h('div.small', miss.flatMap((m, i) => [i ? ', ' : null, h('span', m)]))]) : null]);
 }
+// L'avantage d'une distinction (texte `perk`, sim/honours.js et sim/perks.js), dit sur sa carte avant même qu'elle soit
+// gagnée (onglets des victoires, guide, fiche du bureau).
+export const perkLine = (D) => (D?.perk ? h('div.small.honour-perk', [h('b', 'Avantage :'), ' ', h('span', D.perk)]) : null);
+const PERK_RULE = {
+  deed: 'Chaque haut fait donne un avantage, gardé pour toujours.',
+  record: 'Chaque record donne un avantage à son détenteur : il part avec le record. Ce qui est déjà signé reste comme signé.',
+  evil: 'Chaque méfait donne un avantage à son détenteur : il part avec le méfait. Ce qui est déjà signé reste comme signé.',
+};
+export const perkRule = (kind) => h('p.small.muted', PERK_RULE[kind]);
 function recordCards(app, kind) {
   const { state } = app;
   const me = state.companies[app.ui.activeCompany];
@@ -121,6 +130,7 @@ function recordCards(app, kind) {
       h('div.grow', [
         h('b', R.name),
         h('div.small', R.text),
+        perkLine(R),
         h('div.small.trophy-holder', holderLine(state, rec, R, me.id, kind === 'evil' ? null : id)),
         mine ? null : recordProgress(state, me, kind, id),
         rec && rec.holder !== me.id && rec.holder != null && state.companies[rec.holder] && rec.t != null ? h('div.small.muted', `Depuis le ${date(rec.t, true)}`) : null,
@@ -137,6 +147,7 @@ export function deedsTab(app) {
   box.append(codexLink(app, 'hauts-faits'));
   box.append(h('h3', `Hauts faits · ${n} / ${DEED_IDS.length}`));
   box.append(h('p.small.muted', `Chaque compagnie peut tous les gagner. La réputation ordinaire plafonne à 95 ; chacun des cinq premiers hauts faits relève le plafond d'un point et la cible de votre confiance de ${TRUST.deed} points. Votre plafond : ${Math.floor(repCap(me))}.`));
+  box.append(perkRule('deed'));
   box.append(h('div.deed-grid', DEED_IDS.map((id) => {
     const Dd = DEEDS[id], got = H.deeds[id];
     const p = got ? null : Dd.progress(state, me);
@@ -145,6 +156,7 @@ export function deedsTab(app) {
       h('div.grow', [
         h('b', Dd.name),
         h('div.small', Dd.text),
+        perkLine(Dd),
         got ? h('div.small.good', `Gagné le ${date(got, true)}`) : h('div', [bar(p.frac), h('div.small.muted', p.text)]),
       ]),
     ]);
@@ -162,6 +174,7 @@ export function recordsTab(app, kind) {
     box.append(h('h3', 'Records'));
     box.append(h('p.small.muted', { title: `Un seul détenteur à la fois. Le premier qui atteint le seuil prend le record ; les records chiffrés se battent ensuite en faisant mieux que le détenteur. ${solidTip()} Les trophées trônent sur l'étagère du bureau de leur détenteur.` }, 'Un seul détenteur à la fois ; faire mieux le prend, et un record tenu sur le papier se reprend pour de vrai.'));
   }
+  box.append(perkRule(kind === 'evil' ? 'evil' : 'record'));
   box.append(recordCards(app, kind));
   return box;
 }

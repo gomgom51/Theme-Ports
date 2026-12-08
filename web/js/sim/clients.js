@@ -14,6 +14,7 @@ import { HOURS_PER_DAY } from './util.js';
 import { onDenounce } from './honours.js';
 import { news, changeVirtue, standing, book } from './core.js';
 import { money } from './format.js';
+import { reserveK, imageTop } from './perks.js';
 
 const D = HOURS_PER_DAY;
 export const LOYAL = 4; // fidélité à partir de laquelle on est « partenaire fidèle »
@@ -61,6 +62,7 @@ function relation(company, id) {
 export const IMAGE_PAY = { up: 0.12, down: 0.06 };
 export function imageFactor(company, id) {
   if (!id || !CLIENTS[id]?.image || !company) return 1;
+  if (imageTop(company)) return 1 + IMAGE_PAY.up; // haut fait « Mers propres » : leur meilleur prix, quelle que soit la vertu
   const V = company.virtue ?? company.reputation ?? 50;
   return V >= 50 ? 1 + IMAGE_PAY.up * (V - 50) / 50 : 1 - IMAGE_PAY.down * (50 - V) / 50;
 }
@@ -97,7 +99,8 @@ export function reserveFor(state, rng, id, port) {
     if (!state.ships.some((s) => s.owner === c.id && (s.port === port || s.voyage?.to === port))) continue;
     if (!best || r.loyalty > best.loyalty || (r.loyalty === best.loyalty && r.deliveries > best.deliveries)) best = { id: c.id, loyalty: r.loyalty, deliveries: r.deliveries };
   }
-  return best && rng.chance(RESERVE_SHARE) ? best.id : null;
+  // Haut fait « Partenaires fidèles » : le chargeur lui réserve deux fois plus de contrats (sim/perks.js).
+  return best && rng.chance(RESERVE_SHARE * reserveK(state.companies[best.id])) ? best.id : null;
 }
 
 // Contrat ouvert à cette compagnie ? Sinon, la raison (rancune, réservation, exigence).

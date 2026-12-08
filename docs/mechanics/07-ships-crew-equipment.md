@@ -118,6 +118,8 @@ delivered ship keeps its yard factor in its value (`ship.yardK`) and carries its
 meanwhile. Shown in the Neuf tab's hint, the order window and the Vendre tab.
 The Neuf tab opens on the company's own country's yard (`homeYard`: Rotterdam for NL, Shanghai for CN…), else the
 cheapest yard. The order window takes an optional ship name (24 characters; otherwise one is picked at delivery).
+Delivery time = `buildDays` (yard days + options), 20 % shorter for the holder of the record « La flotte complète »,
+fixed at the order ([15](15-victories-honours.md)).
 The quote also multiplies by the generation's price (`genPriceK`) and adds the build options (below). Warranty: a
 delivered ship gets free repairs for `WARRANTY_DAYS` (365) days (`ship.warrantyUntil`; `repairCost` returns 0 and
 `warranty: true`, so the Port call chips, the hull tooltip, standing orders and the AI all see it; the log says
@@ -297,6 +299,7 @@ about your own company (books, values, records, loan room) are always exact.
 
 ## Crew experience and skills (`sim/crew.js`)
 
+A new crew starts at 0 XP, or with 2 points for a company with the deed « École de la mer » (`newCrewXp`, [15](15-victories-honours.md)).
 XP = days at sea × learnRate × the seafaring-nation home perk (`seaLearnK`, [03](03-home-ports.md)); points at `XP_STEPS` 60, 150, 270, 420, 600, 810 days (6 points, enough to max
 two skills; max rank 3 per skill). `crewMaxed` = all 6 earned (an automation gate).
 Automation gates (owner's call, [08](08-voyages-routing-ice.md) standing orders): the regular line needs a crew

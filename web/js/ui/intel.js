@@ -8,7 +8,8 @@ import { tankOf } from '../sim/tech.js';
 import { portName } from '../sim/core.js';
 import { rank, MAX_RANK, SKILLS, fuelDealOpen, fuelDealOn, FAST_REPAIR_HOURS } from '../sim/crew.js';
 import { bestOpportunity, tenderLeads, contractOffers } from '../sim/intel.js';
-import { sellTrend } from '../sim/trade.js';
+import { sellTrend, marketTrend } from '../sim/trade.js';
+import { seesTrends } from '../sim/perks.js';
 import { isEmbargoed } from '../sim/shady.js';
 import { h, money, tonnes, date, days, pctOf } from './dom.js';
 import { gradeEl } from './grade.js';
@@ -48,19 +49,31 @@ function oppLine(o) {
 // l'arrivée (sellTrend). Les autres équipages ne voient que le cours d'aujourd'hui. words : la phrase entière
 // (ligne seule), sinon la flèche seule (rangées compactes : ▲ ou ▼, rien si stable), le détail au survol. Null sans
 // la spécialité, et pour un appel d'offres servi à temps (prix fixe, ni plus haut ni plus bas).
+// Le record « Tout ce qui flotte » donne la même tendance à tous les navires de son détenteur (sim/perks.js), et à
+// l'onglet Marchés (marketTrendTag).
 export const hasFlair = (ship) => rank(ship, 'briscard') >= MAX_RANK;
+export const feelsTrend = (state, ship) => hasFlair(ship) || seesTrends(state, ship.owner);
 const TREND = {
-  up: ['▲', 'good', '▲ probablement plus haut à l\'arrivée', 'Vos vieux briscards sentent la tendance : cours probablement plus haut à l\'arrivée. Une tendance, pas une promesse.'],
-  flat: ['■', '', '■ probablement stable d\'ici l\'arrivée', 'Vos vieux briscards sentent la tendance : cours probablement stable d\'ici l\'arrivée. Une tendance, pas une promesse.'],
-  down: ['▼', 'bad', '▼ probablement plus bas à l\'arrivée', 'Vos vieux briscards sentent la tendance : cours probablement plus bas à l\'arrivée. Une tendance, pas une promesse.'],
+  up: ['▲', 'good', '▲ probablement plus haut à l\'arrivée', 'Vos vieux briscards sentent la tendance : cours probablement plus haut à l\'arrivée. Une tendance, pas une promesse.', 'Record « Tout ce qui flotte » : cours probablement plus haut à l\'arrivée. Une tendance, pas une promesse.'],
+  flat: ['■', '', '■ probablement stable d\'ici l\'arrivée', 'Vos vieux briscards sentent la tendance : cours probablement stable d\'ici l\'arrivée. Une tendance, pas une promesse.', 'Record « Tout ce qui flotte » : cours probablement stable d\'ici l\'arrivée. Une tendance, pas une promesse.'],
+  down: ['▼', 'bad', '▼ probablement plus bas à l\'arrivée', 'Vos vieux briscards sentent la tendance : cours probablement plus bas à l\'arrivée. Une tendance, pas une promesse.', 'Record « Tout ce qui flotte » : cours probablement plus bas à l\'arrivée. Une tendance, pas une promesse.'],
 };
 export function trendTag(state, ship, p, g, qty, nDays, words = false) {
-  if (!hasFlair(ship) || !(qty > 0)) return null;
+  if (!feelsTrend(state, ship) || !(qty > 0)) return null;
   const k = sellTrend(state, p, g, qty, nDays, ship.id);
   if (k === 'fixed') return null; // appel d'offres servi à temps : prix fixe, le 📣 le dit déjà
   if (k === 'flat' && !words) return null; // rangée compacte : seules ▲ et ▼ s'affichent, « stable » se dit en toutes lettres
-  const [icon, cls, text, title] = TREND[k];
-  return h('span.tag.trend', { class: cls, title }, words ? text : icon);
+  const [icon, cls, text, title, record] = TREND[k];
+  return h('span.tag.trend', { class: cls, title: hasFlair(ship) ? title : record }, words ? text : icon);
+}
+// Onglet Marchés : la tendance à un mois du cours de vente d'un port, pour le détenteur du record (▲ ▼, rien si stable).
+const MARKET_TREND = {
+  up: ['▲', 'good', 'Record « Tout ce qui flotte » : cours probablement plus haut dans un mois. Une tendance, pas une promesse.'],
+  down: ['▼', 'bad', 'Record « Tout ce qui flotte » : cours probablement plus bas dans un mois. Une tendance, pas une promesse.'],
+};
+export function marketTrendTag(state, cid, p, g) {
+  const T = seesTrends(state, cid) ? MARKET_TREND[marketTrend(state, p, g)] : null;
+  return T ? h('span.tag.trend', { class: T[1], title: T[2] }, T[0]) : null;
 }
 
 // Portrait d'équipage à contre-jour (tools/icons/crew.mjs), en grand à gauche d'une carte : en ligne, la silhouette

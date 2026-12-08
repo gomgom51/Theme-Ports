@@ -2,7 +2,8 @@
 import { CLIENTS, STYLE_LABEL, stars } from '../data/clients.js';
 import { GOODS } from '../data/goods.js';
 import { portName } from '../sim/core.js';
-import { resolution, collect, paymentBase, arbitrationOdds, DEFER_DAYS, talkDelay } from '../sim/payments.js';
+import { resolution, collect, paymentBase, arbitrationOdds, DEFER_DAYS, talkDelay, foulPlay } from '../sim/payments.js';
+import { seesFoulPlay } from '../sim/perks.js';
 import { rank, talkMaster } from '../sim/crew.js';
 import { oddsWords, crewHint } from './risk.js';
 import { h, money, tonnes, date, dialog, dropToasts, chance } from './dom.js';
@@ -46,6 +47,18 @@ export function talkLine(ship) {
   const talk = rank(ship, 'negociation');
   if (!talkMaster(talk)) return null;
   return h('div.card-sub.muted', `Beaux parleurs à bord : un litige abusif est réglé sur place, et un retard de paiement de ${DEFER_DAYS[0]} à ${DEFER_DAYS[1]} jours passe à ${talkDelay(DEFER_DAYS[0], talk)} à ${talkDelay(DEFER_DAYS[1], talk)} jours.`);
+}
+
+// Haut fait « Lanceur d'alerte » (sim/perks.js) : le mauvais tour que le chargeur prépare pour ce contrat, dit avant la
+// signature (sim/payments.js foulPlay : ce que la signature fixerait). Rien à signaler : pas de ligne.
+const FOUL_TEXT = {
+  faillite: '📣 Vos informateurs : ce chargeur ne réglera qu\'une partie de sa facture',
+  contestation: '📣 Vos informateurs : ce chargeur prépare une retenue injustifiée',
+  differe: '📣 Vos informateurs : ce chargeur paiera en retard',
+};
+export function foulLine(state, company, c) {
+  const k = seesFoulPlay(company) ? foulPlay(state, company, c) : null;
+  return k ? h('div.card-sub.warn-text', { title: 'Haut fait « Lanceur d\'alerte » : vos informateurs savent ce que ce chargeur prépare à l\'encaissement. Sans cette ligne, il paiera sans mauvais tour.' }, FOUL_TEXT[k]) : null;
 }
 
 // Les risques à l'encaissement, chiffrés, avant d'accepter le contrat. Sur la carte, seulement quand l'impayé

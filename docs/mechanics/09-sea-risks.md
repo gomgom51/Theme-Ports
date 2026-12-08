@@ -64,7 +64,8 @@ becomes debt; contract removed.
 
 ## Insurance (`sim/insurance.js`)
 
-Company-wide plan (`company.insurance`), premium per ship per day = `shipValue × rate / 365`.
+Company-wide plan (`company.insurance`), premium per ship per day = `shipValue × rate / 365` (a quarter less with the
+deed « Sans tache », `insuranceK`, [15](15-victories-honours.md)).
 
 | Plan | rate/yr | hull | P&I (claims, pollution) | traded cargo |
 |---|---|---|---|---|
@@ -124,7 +125,9 @@ strength 2–7), guinee (1.4 %, 3–8), malacca (0.33 %, 1–4), sulu (0.64 %, 2
 were raised when the old circles became polygons so the average exposure over every port-to-port route stays the same
 (the polygons are tighter: fewer miles inside); ports inside a zone did not change (Djibouti, Lagos, Tema, Singapore,
 Port Klang, Puerto La Cruz). A rival's « paid pirates » are now one flavour of a campaign hit (a booked loss,
-no attack roll, [14](14-rivalry-takeovers.md)); they no longer change the rate or the strength.
+no attack roll, [14](14-rivalry-takeovers.md)); they no longer change the rate or the strength. A company with the
+deed « Corsaire » is attacked half as often (`piratesK` on the zone's rate, in the departure risk and the hourly roll,
+[15](15-victories-honours.md)).
 
 Three phases, each `p = clamp(0.2 + 0.18 × (def − att), 0.05, 0.95)`; the first success repels:
 - approach: def `max(0, (speed − 13)/2.5) + navigation 0.7`, att `s/3`

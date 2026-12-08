@@ -7,8 +7,9 @@ import { DARK, DARK_KINDS, acceptDark, refuseDark, refusalRisk, resolveSeized, d
 import { gangName } from '../data/sanctions.js';
 import { h, money, num, date, dialog, confirmBox, toast, pctOf } from './dom.js';
 import { riskWords } from './shady.js';
+import { cargoSteps } from '../sim/shady.js';
 import { crewHint } from './risk.js';
-import { crossesLine, BLACKLIST } from '../sim/shadow.js';
+import { crossesLine, BLACKLIST, shadowCreditFull } from '../sim/shadow.js';
 import { crownedByBlacklist } from '../sim/victory.js';
 import { crewPic } from './intel.js';
 import { showScene, scenesOn } from './scenes.js';
@@ -29,7 +30,7 @@ export function darkLines(state, ship, to, { short = false } = {}) {
   if (short) {
     if (ship.dark) {
       const K = DARK_KINDS[ship.dark.kind];
-      const p = to ? darkDetect(ship, to, homeOf(state, ship)) : 0;
+      const p = to ? darkDetect(ship, to, homeOf(state, ship), ship.dark.steps || 0) : 0;
       out.push(h(`div.risk-line.${p >= 0.2 ? 'neg' : 'warn-text'}`, { title: company.secretInfamy
         ? `Si la douane la trouve : navire confisqué (caution ${money(bailOf(state, ship))}), amende de ${money(ship.dark.pay * 0.5)}, scandale (infamie +${DARK.caughtInfamy}, vertu −25), et votre dossier secret sort avec (infamie +${num(company.secretInfamy)}).`
         : `Si la douane la trouve : navire confisqué (caution ${money(bailOf(state, ship))}), amende de ${money(ship.dark.pay * 0.5)}, scandale (infamie +${DARK.caughtInfamy}, vertu −25).` },
@@ -41,7 +42,7 @@ export function darkLines(state, ship, to, { short = false } = {}) {
   }
   if (ship.dark) {
     const K = DARK_KINDS[ship.dark.kind], here = to === ship.dark.to;
-    const p = to ? darkDetect(ship, to, homeOf(state, ship)) : null;
+    const p = to ? darkDetect(ship, to, homeOf(state, ship), ship.dark.steps || 0) : null;
     out.push(h(`div.risk-line.${p >= 0.2 ? 'neg' : 'warn-text'}`, [
       `${K.icon} Cargaison noire : ${K.name.toLowerCase()} pour ${portName(ship.dark.to)}, ${money(ship.dark.pay)} à la livraison avant le ${date(ship.dark.deadline, true)}.`,
       to ? (here ? ` Fouille à ${portName(to)}, port de livraison : risque ${riskWords(p, ship.crew || 0)}.` : ` Fouille à ${portName(to)} : risque ${riskWords(p, ship.crew || 0)}.`) : null,
@@ -64,7 +65,7 @@ export async function darkOfferDialog(app, note) {
   const company = state.companies[ship.owner];
   const K = DARK_KINDS[o.kind];
   if (scenesOn()) await showScene(app, 'deal', { color: company.color, ship: sceneShipOf(state, ship), text: note.text, next: true }); // se ferme seule, le choix suit
-  const p = darkDetect(ship, o.to, company.homePort);
+  const p = darkDetect(ship, o.to, company.homePort, cargoSteps(state, ship));
   // Déjà connue (infamie publique) : l'infamie compte tout de suite ; sinon elle va au dossier secret (sim/shadow.js),
   // qui sort de lui-même si l'affaire fait franchir la ligne de la liste noire.
   const crowned = crownedByBlacklist(state, company); // un concurrent qui gagnerait si l'on passait sur la liste noire
@@ -81,11 +82,13 @@ export async function darkOfferDialog(app, note) {
       ? h('p.warn-text', `☠ Point de non-retour : infamie +${K.infamy}. Votre confiance et votre vertu ne pourront plus jamais dépasser ${cap}/100 (confiance aujourd'hui : ${Math.round(company.confidence ?? company.reputation)}). Moins de confiance : moins de bons contrats, des prêts plus chers.`)
       : h('p.warn-text', `☠ Point de non-retour : infamie +${K.infamy} dans votre dossier secret (${num(file)} en tout). Tant que personne ne sait, vos notes ne bougent pas. Si la douane trouve une cargaison noire, tout sort : confiance et vertu plafonnées à ${capOut}/100, pour toujours.`),
     h('p', [`Douane à l'arrivée : risque ${riskWords(p, ship.crew || 0)} à ${portName(o.to)}, et à chaque escale en route. Si elle trouve : navire confisqué (caution de ${money(bailOf(state, ship))} pour le récupérer, ou il est perdu), amende de ${money(o.pay * 0.5)}, équipage arrêté, scandale public (infamie +${DARK.caughtInfamy}, vertu −25).`, crewHint(ship.crew)]),
-    concealEl(ship),
+    concealEl(ship, cargoSteps(state, ship)),
     !risk ? h('p', 'En refusant : rien à craindre, vous êtes chez vous. Ni rancune ni saisie.') : h('p', `En refusant : ${pctOf(risk.seize)} de risque qu'ils s'emparent du navire (rançon ${money(rShip)}) ou de l'équipage (rançon ${money(rCrew)}), puis ${gangName(o.from)} vous en voudra ${risk.grudgeDays} jours (${pctOf(risk.grudgeSeize)} de risque de saisie à chaque escale de vos navires à ${portName(o.from)}).`),
     !risk ? h('p', 'En retard : plus de paie, mais chez vous, on passe l\'éponge.') : h('p', `En retard : plus de paie, et ${gangName(o.from)} vous en voudra ${risk.grudgeDays} jours.`),
     line
-      ? h('p.warn-text', `⛔ Liste noire : cette affaire porterait votre infamie à ${Math.round(infamyTotal(company) + K.infamy)}. À ${BLACKLIST.infamy}, votre compagnie entre sur la liste noire internationale, pour toujours : ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie fermés (navires saisis), banques régulières fermées (la banque de l'ombre prête deux fois moins, 15 points plus cher), chargeurs honnêtes perdus. C'est aussi le chemin de la victoire « La flotte fantôme ».`)
+      ? h('p.warn-text', shadowCreditFull(state, company)
+        ? `⛔ Liste noire : cette affaire porterait votre infamie à ${Math.round(infamyTotal(company) + K.infamy)}. À ${BLACKLIST.infamy}, votre compagnie entre sur la liste noire internationale, pour toujours : ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie fermés (navires saisis), banques régulières fermées (première sur la liste, la banque de l'ombre vous prêterait tout son crédit, 15 points plus cher), chargeurs honnêtes perdus. C'est aussi le chemin de la victoire « La flotte fantôme ».`
+        : `⛔ Liste noire : cette affaire porterait votre infamie à ${Math.round(infamyTotal(company) + K.infamy)}. À ${BLACKLIST.infamy}, votre compagnie entre sur la liste noire internationale, pour toujours : ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie fermés (navires saisis), banques régulières fermées (la banque de l'ombre prête deux fois moins, 15 points plus cher), chargeurs honnêtes perdus. C'est aussi le chemin de la victoire « La flotte fantôme ».`)
       : crossesLine(company, K.infamy + DARK.caughtInfamy) ? h('p.warn-text', `⛔ Si la douane trouve la cargaison, l'infamie gagnerait encore ${DARK.caughtInfamy} points et ferait entrer votre compagnie sur la liste noire internationale (à ${BLACKLIST.infamy}).`) : null,
     line ? h('p.small.muted', 'Sur la liste noire, on sort aussi du jeu des rachats : personne ne peut plus vous racheter, et vous ne rachetez plus personne.') : null,
     line && crowned ? h('p.warn-text', `⚠ ${crowned.name} a éliminé tous vos autres concurrents en règle : si vous entrez sur la liste noire, la victoire « Seul maître à bord » est à lui.`) : null,

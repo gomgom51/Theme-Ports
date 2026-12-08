@@ -3,6 +3,7 @@
 // au plus, six points en tout : de quoi monter deux spécialités au maximum). L'équipage reste avec son navire.
 import { CREW_LEVELS } from '../data/ships.js';
 import { pctOf } from './format.js';
+import { crewStart } from './perks.js';
 
 // Spécialistes de l'entretien au niveau 3 : une remise en état, quelle qu'elle soit, prend au plus FAST_REPAIR_HOURS
 // (economy.repairCost ; la part des travaux d'une détention aussi). Leurs conseils : sim/advice.js.
@@ -34,6 +35,9 @@ export const MAX_RANK = 3;
 export const XP_STEPS = [60, 150, 270, 420, 600, 810]; // jours de mer pour gagner chaque point (le 6e ajouté après les cinq d'origine)
 
 export const rank = (ship, id) => ship.skills?.[id] || 0;
+// Expérience d'un équipage qui arrive (navire acheté, équipage remplacé) : des points d'avance pour une compagnie qui a
+// le haut fait « École de la mer » (sim/perks.js crewStart), rien sinon.
+export const newCrewXp = (company) => { const n = crewStart(company); return n ? XP_STEPS[Math.min(n, XP_STEPS.length) - 1] : 0; };
 export const pointsEarned = (ship) => XP_STEPS.filter((x) => (ship.xp || 0) >= x).length;
 export const pointsSpent = (ship) => SKILL_IDS.reduce((s, id) => s + rank(ship, id), 0);
 export const pointsFree = (ship) => Math.max(0, pointsEarned(ship) - pointsSpent(ship));

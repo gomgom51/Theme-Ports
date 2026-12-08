@@ -239,7 +239,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   image, steps 0.5 / 1 / 2 % of the target's net worth, the target loses about twice what was paid over 60 days, joint
   campaign at 2.5 × an open war, « everyone can team up »): every hit is a booked amount on a real ship (never dodged, the
   forecast is exact), always costs virtue, may leak (scandal), the victim hears a rumour with the expected loss and the parry
-  price (what the attackers paid), and both sides get every hit and the end report. AIs parry when cheap and aim at the rival
+  price (what the attackers paid, 25 % more against the holder of « Le fossoyeur »), and both sides get every hit and the end report. AIs parry when cheap and aim at the rival
   closest to a victory (conquerors at their cheapest prey); at 75 % they offer a joint campaign (a human gets an invitation).
   Mafia ties (owner's pick 2026-12-07): on the ships front, +1 % loss per infamy point (secret file included), up to +80 %
   at the blacklist line; price, parry and leak unchanged.
@@ -252,9 +252,18 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   step a twentieth ship still pays from year 8, so the step must sit near what a mid-game ship earns; any fleet-size
   requirement left above the free ships quietly closes its path (École de la mer at 16 cut reputation wins from 6 to 2
   of 16); a bought fleet turns into cash within two months, so this is not a brake on sole master.
-- Blacklist (infamy 80): enforcing ports closed, shadow bank only (half the credit, +15 points), but shady ports'
+- Blacklist (infamy 80): enforcing ports closed, shadow bank only (half the credit, full for the first company on the
+  list, « Ennemi public numéro un »; +15 points), but shady ports'
   shippers ignore reputation (the shadow network) — without it a blacklisted company starves. Warned at 60, and before
   any dark job that would cross the line (including the +10 if customs find the cargo).
+- Advantages of the honours (owner's pick 2026-12-08, "records, deeds and misdeeds should give some kind of rewards or
+  capacity"; `sim/perks.js`, table in mechanics doc 15): every deed, record and misdeed gives its holder one advantage
+  in its own field, written on the honour before it is earned (`perk` text, « Avantage : … »). A deed's advantage is
+  kept for good; a record's or a misdeed's leaves with it, and the news says so. What is already signed stays as signed
+  (contract pay and payment outcome, a parcel's pay and discretion step, the length of an embargo mark, a campaign's
+  leak and parry price, a yard's delivery date): an advantage changing hands never changes a risk on the way (rule 1).
+  A new honour gets its `perk` and its function in `perks.js`, called where the rule is computed so the screen and the
+  roll agree. Knobs: `PERKS`. Not measured yet (next full balance check).
 - Lessons (victory tuning): non-exclusive deeds are the easiest path (nobody can take them from you), so their
   thresholds sit high; a shadow AI must ignore its flag's embargo stance, seek dark ports, avoid gang grudges and refuse
   jobs over 22 % customs risk, or it either never gets dark jobs or loses its fleet to seizures; an AI with no ship

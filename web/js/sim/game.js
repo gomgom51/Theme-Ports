@@ -10,7 +10,7 @@ import * as act from './actions.js';
 import {
   book, news, emptyBook, bookTotal, companyOf, shipsOf, isIdle, netWorth, interestRate,
   changeTrust, changeVirtue, earnVirtue, TRUST, slowVirtue, VIRTUE_SOURCES, standing, createShip, shipLog, portName, removeShip, contractById, pickShipName, costStat,
-  shipTrack, shipBook, lastTrip, activityOf, BANK, seizureLimit, fleetOverhead, FLEET,
+  shipTrack, shipBook, lastTrip, activityOf, BANK, seizureLimit, fleetOverhead, fleetFree, FLEET,
 } from './core.js';
 import { dailyEvents, dailyStorms, moveStorms, weatherAt } from './events.js';
 import { onTimeTrust, closeTrustQuarter } from './trust.js';
@@ -35,7 +35,7 @@ import { patrolHour } from './patrols.js';
 import { gainXp, aiTrain, skillWear, pointsEarned, XP_STEPS } from './crew.js';
 import { speedMod, autoFuel, selfRepairDaily, genNow, stepOf, sealedTransponder, tankOf, isElectric } from './tech.js';
 import { WARRANTY_DAYS, ELECTRIC, TECH_TRUST, TECH_START } from '../data/tech.js';
-import { iceDaily, isSeasonal, iceOpen, escortFee, forecastText } from './ice.js';
+import { iceDaily, isSeasonal, iceOpen, escortFee, escortText, forecastText } from './ice.js';
 import { darkOnArrival, darkDaily, maybeDarkOffer, darkPort, charityDelivered, aidVirtue } from './dark.js';
 import { honoursDaily, onDelivered, onStain, onEliminated, onAid, onVoyageProfit, onIceTrip, onTripPaid } from './honours.js';
 import { levelsDaily, victoryDaily } from './victory.js';
@@ -357,11 +357,11 @@ function sailHour(state, ctx, rng, ship, notes) {
     // l'escorte (on n'attend pas l'été devant la banquise).
     if (c === 'nsr') {
       if (!v.nsrEscort && !iceOpen(state, 'nsr', state.t, ship)) {
-        const fee = escortFee(ship);
+        const fee = escortFee(ship, state); // 0 : gratuite (record « Le brise-glace »)
         v.nsrEscort = true;
-        book(state, company, -fee, 'ports', ship);
-        shipLog(state, ship, `Escorte d'un brise-glace dans le passage du Nord-Est : ${money(fee)}`);
-        note(state, notes, 'info', ship, `Les glaces sont revenues avant le ${ship.name} dans le passage du Nord-Est : un brise-glace l'escorte (${money(fee)}).`);
+        if (fee) book(state, company, -fee, 'ports', ship);
+        shipLog(state, ship, `Escorte d'un brise-glace dans le passage du Nord-Est : ${escortText(ship, state, fee)}`);
+        note(state, notes, 'info', ship, `Les glaces sont revenues avant le ${ship.name} dans le passage du Nord-Est : un brise-glace l'escorte (${escortText(ship, state, fee)}).`);
       }
       continue;
     }
@@ -520,7 +520,7 @@ function arrive(state, ctx, ship, notes, rng) {
   ship.voyage = null;
   ctx.forget(ship.id);
   if (company.human && seizingFlag(ship.captainName) === PORTS[to].flag) { seizedForCaptain(state, ctx, ship, company, to, notes); return; }
-  const fee = eco.shipPortFee(ship, to); // logisticiens au niveau 3 : droits réduits
+  const fee = eco.shipPortFee(ship, to, state); // droits réduits : logisticiens au niveau 3, haut fait ou record (sim/perks.js)
   book(state, company, -fee, 'ports', ship);
   // Avitaillement automatique (navires de 2030 et après, sim/tech.js) : le plein à chaque escale, sans y penser.
   if (autoFuel(ship)) act.buyFuel(state, ship.id, tankOf(ship)); // sans borne (électrique, petit port) : rien
@@ -533,11 +533,11 @@ function arrive(state, ctx, ship, notes, rng) {
   shipLog(state, ship, `Arrivée à ${portName(to)}`);
   // Port saisonnier déjà pris par les glaces : un brise-glace escorte le navire jusqu'au quai.
   if (isSeasonal(to) && !iceOpen(state, to, state.t, ship)) {
-    const ice = escortFee(ship);
-    book(state, company, -ice, 'ports', ship);
+    const ice = escortFee(ship, state); // 0 : gratuite (record « Le brise-glace »)
+    if (ice) book(state, company, -ice, 'ports', ship);
     ship.iced = to;
-    shipLog(state, ship, `Escorte d'un brise-glace jusqu'au quai : ${money(ice)}`);
-    note(state, notes, 'info', ship, `Les glaces sont arrivées avant le ${ship.name} : un brise-glace l'a escorté jusqu'au quai de ${portName(to)} (${money(ice)}). Pour repartir, il faudra de nouveau un brise-glace, ou attendre le dégel (${forecastText(state, to, ship)}).`);
+    shipLog(state, ship, `Escorte d'un brise-glace jusqu'au quai : ${escortText(ship, state, ice)}`);
+    note(state, notes, 'info', ship, `Les glaces sont arrivées avant le ${ship.name} : un brise-glace l'a escorté jusqu'au quai de ${portName(to)} (${escortText(ship, state, ice)}). Pour repartir, il faudra de nouveau un brise-glace, ou attendre le dégel (${forecastText(state, to, ship)}).`);
   }
   // Sanctions (navire passé par un pays sous embargo) et douane (colis caché à bord).
   if (rng) {
@@ -668,7 +668,7 @@ function deliverContract(state, ship, rng, notes) {
   }
   noteDelivery(state, company, c.client, { late: penalty > 0, damaged: damage > 0.005 });
   onDelivered(state, company, { qty: c.qty, good: c.good, late: penalty > 0 }); // records et hauts faits
-  if (c.charity && !(penalty > 0)) onAid(company);
+  if (c.charity && !(penalty > 0)) onAid(company, c.to);
   charityDelivered(state, company, ship, c, penalty > 0); // aide d'urgence : réputation et bonne presse
   if (penalty > 0) {
     company.late++;
@@ -808,15 +808,15 @@ function daily(state, ctx, rng, notes) {
     if (company.bankrupt) continue;
     if (company.debt > 0) book(state, company, -(company.debt * interestRate(company)) / 365, 'interets');
     if (company.cash < 0) book(state, company, (company.cash * 0.2) / 365, 'interets'); // découvert à 20 %
-    // Frais de siège : au-delà de FLEET.free navires (core.js), un trentième du mois chaque jour.
+    // Frais de siège : au-delà de FLEET.free navires (core.js ; un de plus pour le détenteur de « L'Armada »), un trentième du mois chaque jour.
     {
-      const n = shipsOf(state, company.id).length, oh = fleetOverhead(n);
+      const n = shipsOf(state, company.id).length, free = fleetFree(state, company.id), oh = fleetOverhead(n, free);
       if (oh) {
         book(state, company, -oh / 30, 'siege');
         // La première fois (une partie reprise avec plus de FLEET.free navires, surtout) : la règle, dite une fois (règle n° 1).
         if (company.human && !company.siegeTold) {
           company.siegeTold = true;
-          notes.push({ kind: 'info', company: company.id, text: `Frais de siège : au-delà de ${FLEET.free} navires, chaque navire de plus coûte ${money(FLEET.step)} par mois de plus que le précédent. Votre flotte de ${n} navires : ${money(oh)} par mois (Bureau, Finances).` });
+          notes.push({ kind: 'info', company: company.id, text: `Frais de siège : au-delà de ${free} navires, chaque navire de plus coûte ${money(FLEET.step)} par mois de plus que le précédent. Votre flotte de ${n} navires : ${money(oh)} par mois (Bureau, Finances).` });
         }
       }
     }

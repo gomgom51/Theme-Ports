@@ -14,11 +14,13 @@ import { bannedUntil, hullBanned, hullBanUntil } from './pollution.js';
 import { taintShip, isEmbargoed } from './shady.js';
 import { burnMod } from './equipment.js';
 import { clientRefusal, imageFactor, ABANDON, abandonFee, abandonGrudge } from './clients.js';
+import { foulPlay } from './payments.js';
+import { contractK, yardK as yardTimeK } from './perks.js';
 import { lenderTerms, openLoan, settleLoan, tenderShare, deliverTender, commitOnDeparture, FINANCE, financedShare, lotShare, takeLot, lotById, commitLot, buyableStock, DUBIOUS, dubiousById, dubiousRisk, dubiousSellable, aimCargo, tradeVerdict, VERDICT } from './trade.js';
 import { skillHandling, skillWear, rank, MAX_RANK, fuelDealOpen, fuelDealOn } from './crew.js';
 import { speedMod, genNow, genPriceK, optsShare, optsDays, iceOptPrice, shipDwt, shipDraft, isElectric, tankOf, rangeDays, optionOpen } from './tech.js';
 import { BUILD_OPTIONS } from '../data/tech.js';
-import { isSeasonal, iceOpen, iceRisk, escortFee, iceClass, forecastText } from './ice.js';
+import { isSeasonal, iceOpen, iceRisk, escortFee, escortText, iceClass, forecastText } from './ice.js';
 import { onTradeSale, onDirty, onVoyageProfit, onStain, onTripPaid } from './honours.js';
 import { surveyOpen, surveyLate, surveyQuote, fakeQuote, refitDue, nextSurveyDue } from './survey.js';
 import { SHADY_PORTS } from '../data/sanctions.js';
@@ -195,16 +197,16 @@ export function planVoyage(state, ctx, ship, to, speed) {
     get route() { return ctx.route(from, to, closed); },
     speed, nm: route.nm, seaDays, needFuel, closed, canals: route.canals,
     fuelCost: needFuel * eco.fuelPrice(state, from, ship), fixed: est.fixed,
-    fees: est.fees - eco.portFee(T, to) + eco.shipPortFee(ship, to), // droits réduits par des logisticiens au niveau 3
+    fees: est.fees - eco.portFee(T, to) + eco.shipPortFee(ship, to, state), // droits réduits par des logisticiens au niveau 3, par un haut fait ou un record (sim/perks.js)
     eta: state.t + Math.ceil(seaDays * HOURS_PER_DAY),
   };
   // Glaces : arrivée dans un port saisonnier (risque qu'il soit pris, escorte alors obligatoire)
   // et départ d'un port pris (escorte d'un brise-glace, payée au départ).
   if (isSeasonal(to)) {
     const risk = iceRisk(state, to, res.eta, ship);
-    if (risk > 0) { res.iceRisk = risk; res.iceFee = escortFee(ship); res.iceText = forecastText(state, to, ship); }
+    if (risk > 0) { res.iceRisk = risk; res.iceFee = escortFee(ship, state); res.iceText = forecastText(state, to, ship); }
   }
-  if (isSeasonal(from) && !iceOpen(state, from, state.t, ship)) res.escortOut = escortFee(ship);
+  if (isSeasonal(from) && !iceOpen(state, from, state.t, ship)) res.escortOut = escortFee(ship, state); // 0 : gratuite (record « Le brise-glace »)
   if (isElectric(ship)) electricLimits(ship, to, res);
   else if (needFuel > T.tank) {
     res.error = `Autonomie insuffisante : il faudrait ${Math.round(needFuel)} t de fuel pour ${T.tank} t de soutes. Réduisez la vitesse ou faites escale.`;
@@ -262,9 +264,9 @@ function launch(state, ctx, ship, plan) {
     book(state, company, -fee, 'ports', ship);
     shipLog(state, ship, `Péage du ${CANAL_NAMES[c]} : ${money(fee)}`);
   }
-  if (p.escortOut) { // port pris par les glaces : un brise-glace ouvre le chenal
-    book(state, company, -p.escortOut, 'ports', ship);
-    shipLog(state, ship, `Escorte d'un brise-glace pour sortir de ${portName(ship.port)} : ${money(p.escortOut)}`);
+  if (p.escortOut != null) { // port pris par les glaces : un brise-glace ouvre le chenal
+    if (p.escortOut) book(state, company, -p.escortOut, 'ports', ship);
+    shipLog(state, ship, `Escorte d'un brise-glace pour sortir de ${portName(ship.port)} : ${escortText(ship, state, p.escortOut)}`);
     ship.iced = null;
   }
   ship.voyage = {
@@ -412,6 +414,11 @@ export function acceptContract(state, ctx, shipId, contractId, opts = {}) {
   // Port d'hiver : contrat depuis ou vers un port d'hiver mieux payé (affiché avant).
   const wk = winterPayK(companyOf(state, ship), c);
   if (wk !== 1) { c.pay = Math.round((c.pay * wk) / 1000) * 1000; c.winterK = wk; }
+  // Records « Réglé comme une horloge » (tout contrat) et « Le coup de l'année » (affaires en or) : mieux payé (affiché avant).
+  const hk = contractK(state, ship.owner, c);
+  if (hk !== 1) c.pay = Math.round((c.pay * hk) / 1000) * 1000;
+  // Ce que le chargeur prépare à l'encaissement se décide ici (sim/payments.js foulPlay).
+  c.fate = foulPlay(state, companyOf(state, ship), c);
   // Affaire en or prise : les joueurs humains le savent (la concurrence se voit).
   if (c.golden) (state.queuedNotes ??= []).push({ kind: 'goldenTaken', contractId: c.id, by: ship.owner, text: `${companyOf(state, ship).name} a pris l'affaire en or de ${portName(c.from)} (${GOODS[c.good].name.toLowerCase()} pour ${portName(c.to)}).` });
   ship.cargo = { good: c.good, qty: c.qty, hold, contractId: c.id };
@@ -770,13 +777,16 @@ export function removeBrokerAlert(state, companyId, index) {
 // Options proposées pour ce modèle cette année (l'électrique : dès 2032, les gros navires dès 2035 ; lead années plus
 // tôt pour une ville verte, sim/home.js electricLead).
 export const buildOpts = (state, typeId, opts = [], lead = 0) => [...new Set(opts)].filter((id) => BUILD_OPTIONS[id] && optionOpen(id, typeId, genNow(state), lead));
+// Délai de livraison d'un chantier, options comprises ; le record « La flotte complète » le raccourcit (sim/perks.js),
+// fixé à la commande.
+export const buildDays = (state, company, yard, opts = []) => Math.round((yardsFor(company)[yard].days + optsDays(opts)) * yardTimeK(state, company.id));
 export function newBuildQuote(state, company, typeId, yard, opts = []) {
   opts = buildOpts(state, typeId, opts, electricLead(company));
   const Y = yardsFor(company)[yard];
   const base = eco.newShipPrice(state, typeId) * Y.factor * genPriceK(genNow(state));
   const gross = base * (1 + optsShare(opts)) + (opts.includes('glace') ? iceOptPrice(typeId) : 0);
   const aid = gross * (FLAGS[company.flag]?.subsidy || 0);
-  return { gross, aid, price: gross - aid, days: Y.days + optsDays(opts), yardK: Y.factor, warranty: Y.home ? HOME.yardWarranty : null };
+  return { gross, aid, price: gross - aid, days: buildDays(state, company, yard, opts), yardK: Y.factor, warranty: Y.home ? HOME.yardWarranty : null };
 }
 export const newBuildPrice = (state, company, typeId, yard, opts = []) => newBuildQuote(state, company, typeId, yard, opts).price;
 

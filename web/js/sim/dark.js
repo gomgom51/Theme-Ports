@@ -21,12 +21,13 @@ import { SHADY_PORTS, gangName } from '../data/sanctions.js';
 import { book, news, changeReputation, changeVirtue, portName, shipLog, shipById, companyOf, costStat, removeShip, repCap, lastTrip, repeatShare } from './core.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import * as eco from './economy.js';
-import { isEmbargoed, detectionChance } from './shady.js';
+import { isEmbargoed, detectionChance, cargoSteps, gangPay } from './shady.js';
 import { onDarkDone, onStain, onDirty } from './honours.js';
 import { closedPort, crossesLine, addInfamy, revealFile } from './shadow.js';
 import { money } from './format.js';
 import { oppsFull } from './trade.js';
 import { sealedTransponder } from './tech.js';
+import { newCrewXp } from './crew.js';
 
 const D = HOURS_PER_DAY;
 const fail = (msg) => ({ ok: false, msg });
@@ -73,7 +74,7 @@ export function addTrust(company, port) {
 // Transpondeur scellé (navires de 2030 et après, sim/tech.js) : jamais d'affaires noires.
 export const darkCapable = (ship) => !sealedTransponder(ship) && SHIP_TYPES[ship.type].holds.some((h) => h === 'divers' || h === 'conteneurs');
 export const grudgeAt = (state, company, port) => ((company?.grudge?.[port] || 0) > state.t ? company.grudge[port] : 0);
-export const darkDetect = (ship, port, home = null) => Math.min(0.9, detectionChance(ship, port, home) * DARK.detect);
+export const darkDetect = (ship, port, home = null, steps = 0) => Math.min(0.9, detectionChance(ship, port, home, steps) * DARK.detect);
 
 function makeDarkOffer(state, ctx, rng, ship, from) {
   const kind = rng.pick(DARK_IDS), K = DARK_KINDS[kind];
@@ -81,7 +82,7 @@ function makeDarkOffer(state, ctx, rng, ship, from) {
   const dests = K.dests.filter((p) => p !== from && PORTS[p] && eco.fitsPort(p, ship) && ctx.distanceInfo(from, p) && !closedPort(owner, p)); // liste noire : pas vers un port fermé
   if (!dests.length) return null;
   const to = rng.pick(dests), nm = ctx.distanceInfo(from, to).nm;
-  const pay = Math.round((rng.range(...K.pay) + (nm / 5000) * 500000) / 10000) * 10000;
+  const pay = gangPay(state, owner?.id, rng.range(...K.pay) + (nm / 5000) * 500000); // « Le couteau dans le bureau » : mieux payé
   return { id: state.nextId++, kind, from, to, pay, nm: Math.round(nm), deadline: Math.round(state.t + ((nm / (24 * 13)) * 1.5 + 8) * D) };
 }
 // Escale d'un navire dans un port louche sous embargo : proposition éventuelle (une IA décide
@@ -104,7 +105,7 @@ export function maybeDarkOffer(state, ctx, rng, ship, port, notes, note) {
   }
   // L'ordinateur : une compagnie audacieuse accepte parfois, les autres refusent (à leurs risques).
   const shadow = company.ai?.leaning === 'ombre';
-  const wary = (!shadow && crossesLine(company, DARK_KINDS[o.kind].infamy + DARK.caughtInfamy)) || darkDetect(ship, o.to, company.homePort) > DARK.aiMaxDetect; // trop risqué pour la douane
+  const wary = (!shadow && crossesLine(company, DARK_KINDS[o.kind].infamy + DARK.caughtInfamy)) || darkDetect(ship, o.to, company.homePort, cargoSteps(state, ship)) > DARK.aiMaxDetect; // trop risqué pour la douane
   if (company.ai?.daring && !wary && rng.chance(shadow ? DARK.aiAcceptShadow : DARK.aiAccept)) acceptDark(state, ship.id, o);
   else refuseDark(state, rng, ship.id, o, notes, note);
   return o;
@@ -116,7 +117,7 @@ export function acceptDark(state, shipId, o) {
   if (ship.cargo || ship.dark || ship.contraband) return fail('Les cales doivent être vides.');
   if (!darkCapable(ship)) return fail(sealedTransponder(ship) ? 'Transpondeur scellé : ce navire est suivi en permanence.' : 'Il faut des cales de marchandises diverses ou des conteneurs.');
   const company = companyOf(state, ship);
-  ship.dark = { ...o };
+  ship.dark = { ...o, steps: cargoSteps(state, ship) }; // crans du « passeur », pris avec la cargaison
   company.crossed = true;
   onDirty(state, company);
   addInfamy(company, DARK_KINDS[o.kind].infamy); // dossier secret tant que personne ne sait (sim/shadow.js)
@@ -184,7 +185,7 @@ export function resolveSeized(state, ctx, rng, shipId, choice) {
   }
   if (s.kind === 'crew') {
     ship.seized = null;
-    ship.crew = 0; ship.xp = 0; ship.skills = {};
+    ship.crew = 0; ship.xp = newCrewXp(company); ship.skills = {}; // un nouvel équipage (haut fait « École de la mer » : avec de l'expérience)
     const hire = 60000;
     book(state, company, -hire, 'divers', ship);
     ship.busyWhat = 'recrutement';
@@ -217,7 +218,7 @@ export function darkOnArrival(state, ctx, rng, ship, port, notes, note) {
       const home = !refusalRisk(company, dk.from);
       if (!home) (company.grudge ??= {})[dk.from] = state.t + DARK.grudgeDays * D;
       if (company.human) note(state, notes, 'info', ship, home ? `La cargaison noire du ${ship.name} arrive trop tard : les acheteurs ne veulent plus en entendre parler. Chez vous, à ${portName(dk.from)}, on passe l'éponge.` : `La cargaison noire du ${ship.name} arrive trop tard : les acheteurs ne veulent plus en entendre parler, et vos contacts de ${portName(dk.from)} vous en veulent.`);
-    } else if (rng.chance(darkDetect(ship, port, homeOf(state, ship)))) {
+    } else if (rng.chance(darkDetect(ship, port, homeOf(state, ship), dk.steps || 0))) {
       ship.dark = null;
       revealFile(state, company, 'douane'); // découverte : le dossier secret sort avec le scandale
       company.infamy = (company.infamy || 0) + DARK.caughtInfamy;
