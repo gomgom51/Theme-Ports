@@ -41,7 +41,7 @@ import { initWorldNow, stepWorldNow } from './ui/worldnow.js';
 import { initSeaOrder, stepSeaOrder } from './ui/seaorder.js';
 import { hasUnread } from './ui/newspaper.js';
 import { companiesNamed, eggsDaily, searchQuip } from './ui/eggs.js';
-import { showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, campaignScenesOn, darkNewsOn, shipKind } from './ui/scenes.js';
+import { showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, campaignScenesOn, darkNewsOn, councilScenesOn, shipKind } from './ui/scenes.js';
 import { sceneShipOf, sceneListing, LISTING_COLOR } from './ui/sceneship.js';
 import { EVENT_SCENES } from './ui/scenes-world.js';
 import { spillReport } from './ui/risk.js';
@@ -913,7 +913,11 @@ function handleNotes(notes) {
     }
     if (n.kind === 'aid') { toast(prefixOf(n) + n.text, { timeout: 9000 }); continue; }
     if (n.kind === 'order') { toast(prefixOf(n) + n.text, { kind: n.up ? 'info' : 'warn', timeout: 12000 }); continue; } // ordre des mers : palier franchi (sim/order.js)
-    if (n.kind === 'council') { toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000 }); continue; } // conseil maritime : mesure annoncée à tous (sim/council.js)
+    if (n.kind === 'council') { // conseil maritime : mesure annoncée à tous (sim/council.js) ; scène de la grande table au couchant
+      if (scenes && councilScenesOn()) playScene('council', { title: 'Conseil maritime', variant: { view: 'table', logo: app.state.companies[n.company]?.logo }, text: prefixOf(n) + n.text, color: companyColor(n.company) });
+      else toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000 });
+      continue;
+    }
     if (n.kind === 'councilSeat') { // conseil maritime : votre mesure de l'année (ui/council.js)
       const cid = n.company;
       app.audio.play('bell');

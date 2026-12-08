@@ -1157,6 +1157,9 @@ html.no-motion .menu-pane.on { animation: none; } /* animations coupées (☰ �
   image-rendering: pixelated; image-rendering: crisp-edges; cursor: var(--cursor-click);
 }
 .scene-canvas.smooth { image-rendering: auto; }
+/* Scènes en pixel art fin qui méritent la place (le conseil maritime) : fenêtre plus large, bornée par la hauteur pour que
+   les boutons restent visibles. */
+.scene-dialog.scene-grand { width: min(1040px, 100%, calc((calc(100 * var(--vh)) - 400px) * 1.79)); }
 .scene-text { margin-top: 10px; font-size: 15px; color: var(--ink-2); }
 /* Bas de la scène (choix du propriétaire, 2026-12-07) : les boutons du temps de la barre du haut à gauche (la scène ne
    relance plus le jeu d'elle-même), ses propres boutons à droite. */
