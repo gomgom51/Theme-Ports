@@ -20,8 +20,9 @@ const VIEWS = {
   three: { pitch: 30, dirs: 8, beam: 1.25, tall: 1.2 },
   top: { pitch: 62, dirs: 16, beam: 1.45, tall: 1 },
 };
-// Vue par défaut : de profil (choix du propriétaire, 2026-12-04 : « la carte par défaut reste la plus facile à lire »).
-const DEFAULT_VIEW = 'side';
+// Vue par défaut : du dessus (choix du propriétaire, 2026-12-07, à la place du profil choisi le 2026-12-04). Un choix
+// déjà fait dans le menu ☰ reste le sien : seuls les joueurs qui n'ont jamais choisi changent de vue.
+const DEFAULT_VIEW = 'top';
 
 let view = null;
 export function mapShipView() {
