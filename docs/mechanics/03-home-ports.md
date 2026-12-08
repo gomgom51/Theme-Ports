@@ -22,7 +22,8 @@ starter contracts (`startPort(home)`, destinations within one leg of the startin
 `economy.serviceRangeNm`), and is drawn as a ring on the map (house pin for yours).
 
 **Relocation** (`actions.relocate`): costs `250 000 + 40 000 × ships`; flag changes; trust and
-virtue move 30 % toward the new flag's base (`rating×0.5+25`); caps re-applied. No other
+virtue move 30 % toward the new flag's base (`rating×0.5+25`); caps re-applied. A home-port warehouse must be empty
+first, and its building is then sold for half its price ([06](06-trade-tenders-finance.md)). No other
 restriction (an embargoed home port can be chosen; the AI cannot pick a seasonal home).
 
 ## Perk resolution

@@ -10,7 +10,7 @@ web/                     static site (no build step), also wrapped by android/ (
                          generated text around names (« à Le Havre » → « au Havre », « du Écume » → « de l'Écume »)
   js/sim/                pure simulation (no DOM) — everything in these docs
   js/data/               static data: ports, flags, ships, goods, clients, equipment, offices,
-                         sanctions (and port gangs), names (ship names by language, AI company names, trading houses),
+                         sanctions (and port gangs), names (ship names by language, AI company names, trading houses), depot (warehouse knobs),
                          alliances (colour families of the political map);
                          generated: world.js, distances.js, countries.js, countryshapes.js (country outlines and
                          neighbours of the political map, loaded only by that style)
@@ -109,7 +109,7 @@ state = { version, seed, t (hours since 1 Jan 2027), rng (Rng state), nextId,
 
 Company: `id, name, human, homePort, flag, cash, debt, reputation, confidence, virtue, infamy, secretInfamy (hidden dark-job file),
 trust{port}, grudge{port}, clients{id:{loyalty,deliveries,grudgeUntil,incidents,last}},
-lenders{port:n}, lender (shadow lender), bans{flag:until}, hullBans{port:until} (fragile coasts closed to its unreinforced tankers), insurance, level, hon{…}, rel{d,s} (reliability), trustQ (quarter: trust start, on-time, by client, virtue start `vStart` and causes `vBy`),
+lenders{port:n}, lender (shadow lender), depot (home-port warehouse or null, sim/depot.js), bans{flag:until}, hullBans{port:until} (fragile coasts closed to its unreinforced tankers), insurance, level, hon{…}, rel{d,s} (reliability), trustQ (quarter: trust start, on-time, by client, virtue start `vStart` and causes `vBy`),
 blacklisted, reprieve, repHold, creditCut, bankNotice (bank seizure deadline, 0 = none, [12](12-finance-bank.md)),
 lastBuyout, sizeWarned[], riskWarned{}, hostileSeen (takeovers by size, [14](14-rivalry-takeovers.md)), domHold{since,told}, domTold
 (number-one clock of « Seul maître à bord », [15](15-victories-honours.md)), advisor (humans only, `null` for the computer: `{id, picked, changed, done{}, unread, log[], tip, snaps{shipId:[]}, recs[], watch{}}`, advisors in [15](15-victories-honours.md)), month/lastMonth/total books, history[], pastShips[], brokerAlerts[], futureDone[] (on-time future contracts, trust bonus),
@@ -117,7 +117,7 @@ ai{skill, nextFleet, daring, leaning, style (play style, `data/aistyles.js`), no
 
 Ship: `id, owner, type, name, builtT, condition, fuel, status, port, busyWhat, busyUntil,
 voyage{from,to,speed,closed,progress,departT,nm,eta,waitCanal,stalledUntil,storms,startCond,nsrEscort},
-cargo{good,qty,hold,contractId | cost,boughtAt,passed,loan,floor,aim (price aimed at departure, trade report), damage}, plan, pendingDelivery, crew,
+cargo{good,qty,hold,contractId | cost,boughtAt,passed,loan,floor,aim (price aimed at departure, trade report), depot (port of the warehouse it came out of), damage}, plan, pendingDelivery, crew,
 xp, skills, equipment[], taint, contraband, dark, seized, hijacked, iced, tip, detention,
 heldBogus, repairTo, yardK, aid, gen, opts[], warrantyUntil, surveyDue, fakeCert (yard survey, sim/survey.js), papers (rewritten papers, sim/shady.js), trackGap (transponder switched at sea on this voyage, sim/shady.js GAP), fuelDeal (automatic full tank, crew advice), elecAhead (green city
 electric lead), aiRetire (AI: id of

@@ -1,6 +1,6 @@
 # 06 · Trading, city tenders, cargo loans
 
-Files: `actions.quoteBuy/buyCargo/quoteSale/sellCargo`, `sim/trade.js`, `sim/intel.js`,
+Files: `actions.quoteBuy/buyCargo/quoteSale/sellCargo`, `sim/trade.js`, `sim/intel.js`, `sim/depot.js` (home-port warehouse),
 price model in [04](04-economy-market.md). UI: trade tab of `ui/panel-ship.js` (dubious lots too), tender, lot and dubious-lot cards in `ui/opps.js`.
 A « ⚖ Sans ports sous embargo » chip on the Trade tab (`embargoFilter`, `app.form.noEmbargo`, for the session; owner's
 pick 2026-11-30) leaves embargoed ports out of the suggested destinations and outlets, so a « best destination » is never a
@@ -235,6 +235,42 @@ open on arrival), and source stocks count it (`buyableStock`).
 Every rank reads today's prices, like the trade screens, and the room left in a tender or lot after other ships'
 commitments (`tenderRoom`, `lotRoom`; those commitments are public on the opportunity cards). Rank 3 adds the trend
 arrow on a trade deal (`trendTag`); until v0.024 it read arrival prices and named the rivals on their way instead.
+
+## Home-port warehouse (`DEPOT`, owner's pick 2026-12-08)
+
+A player can build one warehouse, at the home port only, to stock goods while waiting for a better price (player
+feedback). Rules in `sim/depot.js`, knobs `DEPOT` in `data/depot.js`, UI `ui/depot.js`; saved as `company.depot =
+{port, size, paid, built, insured, lots[]}` (`null` without one; lot = `{good, qty, cost, from, grade, hold}`, lots of
+the same good, origin, grade and hold merge). The computer never builds one (its game and random stream are unchanged).
+- **Build** 1 M$ for 40 000 t; enlarge once to 120 000 t for 2 M$ more; sold (empty) for half of what was paid
+  (`resale`, also its weight in the net worth, [12](12-finance-bank.md)).
+- **Costs every month, full or empty** (`depotMonthly`, 1st of the month, book `entrepot`): fixed 15 k$ (35 k$ once
+  enlarged) + 1 % of the stock's value at the port's sell price + optional insurance 0.5 % of that value.
+- **Risks** (monthly, shown before building and on the section as rising bars with "about once every N years", the
+  cost today and whether insurance covers it, rule 1): theft 1/36 (×2 in a shady or embargoed home port), 5–15 % of
+  every lot; damaged goods 1/48 per month (fragile goods ×2: grain, coffee and cacao, wood; causes water, fire, or
+  pests for fragile goods only), 5–20 % of one lot; building damaged (storm or fire) 1/96, repair bill 10 % of what
+  was paid. Insurance pays theft and damaged goods back at market value minus a 10 % excess (book `sinistres`), never
+  the building. Notes for the scenes: `entrepot-construit` (returned by `buildDepot`, played by the UI),
+  `entrepot-vol`, `entrepot-avarie` (`cause` eau / feu / nuisibles), `entrepot-degats` (`cause` tempete / feu), each with
+  `company, port, good, tonnes, amount`; toast with an « Entrepôt » button (`main.js handleNotes`).
+- **Use**: buy straight into it at the home market (`buyIntoDepot`: exported goods, market stock only, family discount
+  and grade-A kept, cash only); unload a ship's trade cargo into it (`storeCargo`: not financed, not dubious, not dark,
+  damaged part thrown away, partial if it does not fit); load an empty ship from a lot (`loadFromDepot`, embargo stamp
+  as a purchase there); sell a lot at the home market (`sellFromDepot`). Handling is paid each way (book `entrepot`).
+  Perishables (fruit, vaccines) are refused.
+- **Guards**: a lot bought at the home port and sold there (from the warehouse, or reloaded on a ship: `cargo.boughtAt`
+  keeps its origin) only gets its cost back, as for any cargo; stock never serves a tender of its own port (a ship
+  loaded from it carries `cargo.depot`, and `quoteSale` skips the tender there, with no voyage result or honours);
+  warehouse sales count for no honours.
+- **Moves and endings**: relocating needs an empty warehouse, and the building is then sold
+  ([03](03-home-ports.md)); a forced move (embargo takeover fine) or being bought closes it (`closeDepot`: stock sold at
+  market, building sold, [14](14-rivalry-takeovers.md)); in a bank seizure the stock is sold before any ship
+  (`liquidateDepot`, note `depotBank`, time stops, [12](12-finance-bank.md)).
+- UI: section « Votre entrepôt » on the home port's page (build, space, month's costs, insurance chip, risks, stock with
+  « Vendre · montant », quick purchase chips, enlarge, sell); on a ship's Trade tab at home, « Mettre en entrepôt » for
+  its trade cargo or « Charger depuis l'entrepôt » when its holds are empty; a cargo out of the warehouse is tagged
+  « sortie de l'entrepôt » there.
 
 ## Price guarantee (legacy)
 

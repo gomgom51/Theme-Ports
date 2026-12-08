@@ -22,6 +22,7 @@ import { crossesLine } from './shadow.js';
 import { OFFICE_TIERS } from '../data/offices.js';
 import { money, dec } from './format.js';
 import { styleOf } from '../data/aistyles.js';
+import { closeDepot } from './depot.js';
 
 const D = HOURS_PER_DAY;
 export const TAKEOVER = {
@@ -114,6 +115,8 @@ export function executeTakeover(state, buyerId, targetId, notes = null) {
   if (!chk.ok) return { ok: false, msg: chk.why };
   const buyer = state.companies[buyerId], target = state.companies[targetId];
   const pv = takeoverPreview(state, buyerId, targetId);
+  // Entrepôt de la cible (sim/depot.js) : son stock est vendu au cours et le bâtiment revendu, l'argent suit la caisse.
+  closeDepot(state, target);
   // Argent : le prix aux actionnaires ; les liquidités et les dettes de la cible passent au racheteur.
   book(state, buyer, -chk.price, 'rachats');
   book(state, buyer, target.cash, 'rachats');
@@ -150,12 +153,14 @@ export function executeTakeover(state, buyerId, targetId, notes = null) {
   if (chk.embargo) {
     const e = chk.embargo, F = FLAGS[PORTS[e.port].flag];
     book(state, buyer, -e.fine, 'sinistres');
+    const depotCash = buyer.depot ? closeDepot(state, buyer) : 0; // départ forcé : stock vendu au cours, bâtiment revendu
     buyer.homePort = e.port; buyer.flag = PORTS[e.port].flag;
     const base = F.rating * 0.5 + 25;
     changeTrust(buyer, (standing(buyer).confidence * 0.7 + base * 0.3) - buyer.confidence, 'changement de pavillon');
     changeVirtue(buyer, (buyer.virtue * 0.7 + base * 0.3) - buyer.virtue - HOME.embargoVirtue, 'douanes et amendes');
     news(state, `Sanctions : ${buyer.name} paie ${money(e.fine)} d'amende pour avoir racheté une compagnie de ${F.name}, et doit quitter sa place financière : son siège part à ${PORTS[e.port].name}.`, { company: buyer.id, kind: 'event' });
     if (notes && buyer.human) notes.push({ kind: 'info', company: buyer.id, text: `Sanctions : amende de ${money(e.fine)} et expulsion. Votre siège est désormais à ${PORTS[e.port].name} (pavillon ${F.name}).` });
+    if (notes && buyer.human && depotCash) notes.push({ kind: 'info', company: buyer.id, text: `Expulsion : votre entrepôt est fermé, stock vendu au cours et bâtiment revendu (${money(depotCash)}).` });
   }
   if (notes) {
     if (buyer.human) notes.push({ kind: 'takeover', company: buyer.id, other: target.id, text: `Vous avez racheté ${target.name} pour ${money(chk.price)} : sa flotte de ${pv.ships} navire(s) rejoint la vôtre.` });

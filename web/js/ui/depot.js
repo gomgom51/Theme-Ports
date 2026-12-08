@@ -1,0 +1,154 @@
+// Entrepôt du port d'attache (sim/depot.js) : sa section sur la page du port d'attache (construire, frais, risques,
+// assurance, stock, achats) et sa case dans l'onglet Négoce d'un navire à quai chez lui (entreposer, charger).
+import { DEPOT } from '../data/depot.js';
+import { GOODS, HOLDS } from '../data/goods.js';
+import { PORTS } from '../data/ports.js';
+import * as eco from '../sim/economy.js';
+import * as dep from '../sim/depot.js';
+import { portName } from '../sim/core.js';
+import { h, money, tonnes, pctOf, chance, num, bar, confirmBox } from './dom.js';
+import { gradeEl } from './grade.js';
+
+// Chance par mois → cran de l'échelle à barres (1 à 5) et « environ une fois tous les N ans ».
+const level = (monthly) => Math.max(1, Math.min(5, Math.ceil(dep.yearlyChance(monthly) * 10)));
+const every = (monthly) => Math.max(1, Math.round(1 / (monthly * 12)));
+const oddsTitle = (monthly) => `Environ une fois tous les ${num(every(monthly))} ans`;
+
+// Les trois risques (règle n° 1) : leur fréquence en barres, ce qu'ils coûteraient, et qui les couvre.
+function riskRows(state, d) {
+  const R = dep.depotRisks(state, d);
+  const row = (label, R1, what, amount, cover) => h('div.row', [
+    h('span.grow', label),
+    gradeEl(level(R1.chance), { title: oddsTitle(R1.chance), cls: level(R1.chance) >= 4 ? 'bad' : level(R1.chance) >= 3 ? 'warn' : '' }),
+    h('span.muted.small', what),
+    amount ? h('span.muted.small', amount) : null,
+    h('span.tag', { class: cover ? 'good' : null }, cover ? 'assurable' : 'non assuré'),
+  ]);
+  const range = (lo, hi) => (hi > 0 ? `· ${money(lo)} à ${money(hi)}` : null);
+  return h('div.list.compact.depot-risks', [
+    row(R.theft.shady ? 'Vol (port louche)' : 'Vol', R.theft, `${pctOf(DEPOT.theft.min)} à ${pctOf(DEPOT.theft.max)} du stock`, range(R.theft.lo, R.theft.hi), true),
+    row(R.spoil.fragile ? 'Marchandise abîmée (fragile)' : 'Marchandise abîmée', R.spoil, `${pctOf(DEPOT.spoil.min)} à ${pctOf(DEPOT.spoil.max)} d'une marchandise`, range(R.spoil.lo, R.spoil.hi), true),
+    row('Bâtiment endommagé', R.damage, `réparations ${money(R.damage.cost)}`, null, false),
+  ]);
+}
+
+// Page du port d'attache : l'entrepôt, à construire ou à gérer.
+export function depotSection(app) {
+  const { state } = app;
+  const c = app.company();
+  const d = dep.depotOf(c);
+  const box = h('div.depot', [h('h3', 'Votre entrepôt')]);
+  if (!d) {
+    const S = DEPOT.sizes[0];
+    const draft = { port: c.homePort, size: 1, paid: S.price, insured: false, lots: [] };
+    box.append(h('p.hint', `Stockez des marchandises chez vous en attendant un meilleur cours. Il coûte chaque mois, plein ou vide.`));
+    box.append(h('div.kv', [h('span.kv-label', 'Place'), h('span.kv-value', tonnes(S.cap))]));
+    box.append(h('div.kv', [h('span.kv-label', 'Frais fixes'), h('span.kv-value', `${money(S.upkeep)} par mois`)]));
+    box.append(h('div.kv', [h('span.kv-label', 'Stockage'), h('span.kv-value', `${pctOf(DEPOT.fee)} de la valeur du stock par mois`)]));
+    box.append(riskRows(state, draft));
+    box.append(h('button.btn.small.primary', { disabled: S.price > c.cash, title: S.price > c.cash ? `Il faut ${money(S.price)} en caisse.` : null, onclick: async () => {
+      if (!(await confirmBox(`Construire un entrepôt à ${portName(c.homePort)} ?`, h('div', [
+        h('p', `${tonnes(S.cap)} de place. Frais fixes de ${money(S.upkeep)} par mois, plein ou vide, plus ${pctOf(DEPOT.fee)} de la valeur du stock.`),
+        h('p', `Pas de périssables. Le stock ne sert pas les appels d'offres de ${portName(c.homePort)}, et une marchandise achetée ici n'y rapporte que son prix.`),
+        riskRows(state, draft),
+        h('p.small.muted', `Revendu, il rend ${pctOf(DEPOT.resale)} de son prix. Changer de port d'attache demande un entrepôt vide.`),
+      ]), `Construire · ${money(S.price)}`))) return;
+      const r = app.act(() => dep.buildDepot(state, c.id));
+      if (r?.ok && r.note) app.handleNotes([r.note]);
+    } }, `Construire · ${money(S.price)}`));
+    return box;
+  }
+  // Place, frais du mois, assurance.
+  const used = dep.depotUsed(d), cap = dep.depotCap(d), cost = dep.monthlyCost(state, d);
+  box.append(h('div.kv', [h('span.kv-label', 'Place'), h('span.kv-value', `${tonnes(used)} / ${tonnes(cap)}`)]));
+  box.append(bar(used / cap, { invert: true, good: 0.7, warn: 0.15, label: `${tonnes(dep.depotFree(d))} libres` }));
+  box.append(h('div.kv', { title: `Frais fixes ${money(cost.upkeep)} · stockage ${money(cost.fee)} · assurance ${money(cost.insurance)}` }, [h('span.kv-label', 'Frais du mois'), h('span.kv-value', money(cost.total))]));
+  box.append(h('div.kv', [h('span.kv-label', 'Valeur du stock'), h('span.kv-value', money(dep.stockValue(state, d)))]));
+  box.append(h('div.inline', [
+    h('button.chip', {
+      class: d.insured ? 'on' : '', 'aria-pressed': String(d.insured),
+      title: `L'assurance rembourse les vols et les marchandises abîmées, moins ${pctOf(DEPOT.excess)} de franchise. Pas le bâtiment.`,
+      onclick: () => { dep.setDepotInsurance(state, c.id, !d.insured); app.refresh(); },
+    }, d.insured ? `✓ Stock assuré · ${chance(DEPOT.insurance)} par mois` : `Assurer le stock · ${chance(DEPOT.insurance)} par mois`),
+  ]));
+  box.append(riskRows(state, d));
+  // Le stock, lot par lot.
+  box.append(h('h3', 'En stock'));
+  if (!d.lots.length) box.append(h('p.muted', 'Vide. Achetez ci-dessous, ou déchargez un navire depuis son onglet Négoce.'));
+  else box.append(h('div.list.compact', d.lots.map((l, i) => {
+    const q = dep.quoteDepotSale(state, c, i);
+    const G = GOODS[l.good];
+    return h('div.row', [
+      h('span.goods-icon', G.icon),
+      h('span.grow', [h('b', G.name), h('span.muted.small', ` ${tonnes(l.qty)} · payé ${money(l.cost / l.qty)}/t`), l.from !== d.port ? h('span.muted.small', ` · de ${portName(l.from)}`) : null]),
+      q.buyBack ? h('span.tag', { title: 'Achetée ici : reprise au plus au prix payé. Le bénéfice se fait dans un autre port.' }, 'achetée ici') : null,
+      h('span', { class: q.profit >= 0 ? 'pos' : 'neg' }, money(q.profit, true)),
+      h('button.btn.small.danger', { onclick: async () => {
+        if (q.profit < 0 && !(await confirmBox('Vendre à perte ?', `Vous perdrez ${money(-q.profit)} sur ce stock.`, 'Vendre'))) return;
+        app.act(() => dep.sellFromDepot(state, c.id, i), { sound: 'cash' });
+      } }, `Vendre · ${money(q.net)}`),
+    ]);
+  })));
+  // Acheter ici, droit dans l'entrepôt.
+  const goods = Object.keys(PORTS[d.port].exp).filter((g) => dep.storable(g));
+  if (goods.length) {
+    box.append(h('h3', 'Acheter pour le stock'));
+    box.append(h('div.list.compact', goods.map((g) => {
+      const G = GOODS[g], why = dep.depotBuyWhy(state, c, g), max = dep.depotBuyMax(state, c, g);
+      const sizes = [...new Set([1000, 10000, max].filter((q) => q >= 100 && q <= max))];
+      const chips = why ? [h('span.muted.small', why)] : sizes.map((q) => {
+        const quote = dep.quoteDepotBuy(state, c, g, q);
+        return h('button.chip', { disabled: quote.total > c.cash, title: `Acheter ${tonnes(q)} · ${money(quote.total)}, manutention comprise`, onclick: () => app.act(() => dep.buyIntoDepot(state, c.id, g, q)) }, `${tonnes(q)} · ${money(quote.total)}`);
+      });
+      return h('div.row', [h('span.goods-icon', G.icon), h('span.grow', [h('b', G.name), h('span.muted.small', ` ${money(eco.buyPrice(state, d.port, g))}/t`)]), ...chips]);
+    })));
+  }
+  // Agrandir, revendre.
+  const next = DEPOT.sizes[d.size];
+  box.append(h('div.inline', [
+    next ? h('button.btn.small', { disabled: next.price > c.cash, onclick: async () => {
+      if (await confirmBox('Agrandir l\'entrepôt ?', `${tonnes(next.cap)} de place ; frais fixes de ${money(next.upkeep)} par mois au lieu de ${money(dep.depotUpkeep(d))}.`, `Agrandir · ${money(next.price)}`)) app.act(() => dep.enlargeDepot(state, c.id));
+    } }, `Agrandir à ${tonnes(next.cap)} · ${money(next.price)}`) : null,
+    h('button.btn.small.danger', { disabled: d.lots.length > 0, title: d.lots.length ? 'Videz d\'abord l\'entrepôt.' : null, onclick: async () => {
+      if (await confirmBox('Vendre l\'entrepôt ?', `Vous récupérez ${money(dep.depotResale(d))}, la moitié de ce qu'il a coûté.`, 'Vendre')) app.act(() => dep.sellDepot(state, c.id), { sound: 'cash' });
+    } }, `Vendre l'entrepôt · ${money(dep.depotResale(d))}`),
+  ]));
+  return box;
+}
+
+// Onglet Négoce d'un navire à quai à son port d'attache, quand il y a un entrepôt : entreposer sa cargaison,
+// ou charger un lot du stock (cales vides).
+export function depotShipBox(app, ship) {
+  const { state, ctx } = app;
+  const c = state.companies[ship.owner], d = dep.depotOf(c);
+  if (!d || ship.port !== d.port) return null;
+  if (ship.cargo) {
+    if (ship.cargo.contractId) return null;
+    const why = dep.storeWhy(state, ship);
+    const q = why ? null : dep.storeQuote(state, ship);
+    return h('div.card', [
+      h('div.card-main', [
+        h('div.card-title', 'Entrepôt'),
+        h('div.card-sub', `${tonnes(dep.depotFree(d))} de place libre.`),
+        why ? h('div.card-why', why) : q.whole ? null : h('div.card-sub', `Place pour ${tonnes(q.qty)} : le reste reste à bord.`),
+      ]),
+      h('div.card-side', why ? [] : [h('button.btn.small', { onclick: () => app.act(() => dep.storeCargo(state, ctx, ship.id)) }, `Mettre en entrepôt · ${money(q.handling)}`)]),
+    ]);
+  }
+  if (!d.lots.length) return null;
+  return h('div.card', [
+    h('div.card-main', [
+      h('div.card-title', 'Charger depuis l\'entrepôt'),
+      h('div.list.compact', d.lots.map((l, i) => {
+        const why = dep.loadWhy(state, ship, i);
+        const q = why ? null : dep.loadQuote(state, ship, i);
+        return h('div.row', [
+          h('span.goods-icon', GOODS[l.good].icon),
+          h('span.grow', [h('b', GOODS[l.good].name), h('span.muted.small', ` ${tonnes(l.qty)}`)]),
+          why ? h('span.muted.small', why) : h('button.btn.small', { title: `Manutention ${money(q.handling)} · cale ${HOLDS[q.hold].toLowerCase()}`, onclick: () => app.act(() => dep.loadFromDepot(state, ctx, ship.id, i)) }, `Charger · ${tonnes(q.qty)}`),
+        ]);
+      })),
+      h('div.card-sub.muted', 'Sortie de l\'entrepôt, la cargaison ne sert pas les appels d\'offres d\'ici.'),
+    ]),
+  ]);
+}
