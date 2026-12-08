@@ -10,7 +10,7 @@
 // scène du jeu fête déjà (niveau, haut fait, record, liste noire) n'a pas de parole de victoire : le conseiller explique
 // seulement l'étape suivante, après la scène.
 import { HOURS_PER_DAY, dateOf } from './util.js';
-import { netWorth, shipsOf, levelOf, portName, bookTotal, infamyTotal, TRUST, REP_BASE_CAP } from './core.js';
+import { netWorth, shipsOf, levelOf, portName, bookTotal, infamyTotal, TRUST, REP_BASE_CAP, FLEET } from './core.js';
 import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, activeCompanies, dominationRivals, dominationLead } from './victory.js';
 import { hon, deedCount, recordsHeld, recordHolder, RECORDS, RECORD_IDS, DEEDS, DEED_IDS, DARK_COUNTRIES, HONOURS } from './honours.js';
 import { TAKEOVER, sizeRatio, mayBuy, takeoverPrice, netCash, nextBuyout } from './takeover.js';
@@ -208,8 +208,8 @@ function routeOf(state, c, id) {
     const top = TAKEOVER.premium + TAKEOVER.premiumTrust * 100, months = holdMonthsOf(VICTORY.domHoldDays);
     return [
       stage('grow', 'Grandir', `Le niveau ${ADVISE.growLevel + 1} : ${money(OFFICE_TIERS[ADVISE.growLevel].min)} de valeur nette`,
-        () => `Pour racheter un concurrent, il faut valoir ${size} fois plus que lui. La valeur nette, ce sont les navires et la trésorerie moins les dettes ; elle grandit avec ce que gagnent vos navires. Le plus rapide : des navires d'occasion bon marché, vite remboursés ; ils tombent plus souvent en panne, alors gardez-les réparés.`,
-        () => `Mon très cher ami, commençons par grandir. Pour acheter un rival, il faut valoir ${size} fois ce qu'il vaut, et votre valeur, ce sont vos navires et votre caisse, moins vos dettes. Le plus élégant ? De bons navires d'occasion, bon marché, qui se remboursent vite. Gardez-les bien réparés, ils le méritent.`,
+        () => `Pour racheter un concurrent, il faut valoir ${size} fois plus que lui. La valeur nette, ce sont les navires et la trésorerie moins les dettes ; elle grandit avec ce que gagnent vos navires. Le plus rapide : des navires d'occasion bon marché, vite remboursés ; ils tombent plus souvent en panne, alors gardez-les réparés. Jusqu'à ${FLEET.free} navires, la flotte ne coûte rien de plus ; au-delà, chaque navire ajoute des frais de siège, de plus en plus chers : passé ce cap, grandissez avec de plus gros navires plutôt qu'avec plus de navires.`,
+        () => `Mon très cher ami, commençons par grandir. Pour acheter un rival, il faut valoir ${size} fois ce qu'il vaut, et votre valeur, ce sont vos navires et votre caisse, moins vos dettes. Le plus élégant ? De bons navires d'occasion, bon marché, qui se remboursent vite. Gardez-les bien réparés, ils le méritent. Et au-delà de ${FLEET.free} navires, le siège coûte un peu plus à chaque navire : passé ce cap, mon ami, préférez de plus gros navires à de plus nombreux.`,
         () => `Valeur nette : ${money(worth)} / ${money(OFFICE_TIERS[ADVISE.growLevel].min)}`,
         () => levelOf(c) >= ADVISE.growLevel),
       stage('cash', `Le niveau ${lv}, en caisse`, `Le niveau ${lv} (${money(OFFICE_TIERS[TAKEOVER.minLevel].min)}), sans dette`,
@@ -218,8 +218,8 @@ function routeOf(state, c, id) {
         () => (c.debt > 0 ? `Valeur nette : ${money(worth)} / ${money(OFFICE_TIERS[TAKEOVER.minLevel].min)} · dette : ${money(c.debt)}` : `Valeur nette : ${money(worth)} / ${money(OFFICE_TIERS[TAKEOVER.minLevel].min)} · aucune dette`),
         () => levelOf(c) >= TAKEOVER.minLevel && !(c.debt > 0)),
       stage('buy', 'Le premier rachat', 'Racheter ou ruiner un concurrent',
-        () => `À ${size} fois la valeur d'un concurrent, sa carte (médaille 🚩, onglet Concurrents) propose le rachat, avec son prix. Un concurrent joueur a ${TAKEOVER.bidDays} jours et peut obtenir six mois de sursis. Un concurrent ruiné par vos coups bas compte aussi, si vous y avez assez dépensé.`,
-        () => `Le grand moment approche, mon ami ! Quand vous valez ${size} fois un rival, sa carte (médaille 🚩, onglet Concurrents) vous propose de le racheter, avec le prix. Un joueur a ${TAKEOVER.bidDays} jours, et peut obtenir un sursis. Ruiner un rival à coups bas compte aussi, si vous y avez mis le prix. Mais acheter, c'est tellement plus courtois.`,
+        () => `À ${size} fois la valeur d'un concurrent, sa carte (médaille 🚩, onglet Concurrents) propose le rachat, avec son prix. Un concurrent joueur a ${TAKEOVER.bidDays} jours et peut obtenir six mois de sursis. Un concurrent ruiné par vos coups bas compte aussi, si vous y avez assez dépensé. La fenêtre de rachat liste ses navires : gardez ou vendez chacun. Au-delà de ${FLEET.free} navires, ceux que vous gardez paient des frais de siège ; ceux que vous vendez rapportent leur prix le jour du rachat.`,
+        () => `Le grand moment approche, mon ami ! Quand vous valez ${size} fois un rival, sa carte (médaille 🚩, onglet Concurrents) vous propose de le racheter, avec le prix. Un joueur a ${TAKEOVER.bidDays} jours, et peut obtenir un sursis. Ruiner un rival à coups bas compte aussi, si vous y avez mis le prix. Mais acheter, c'est tellement plus courtois. Et dans la fenêtre de rachat, choisissez ses navires un par un : au-delà de ${FLEET.free}, chacun coûte des frais de siège. Gardez les meilleurs, vendez le reste, sans regret.`,
         () => {
           const r = prey(state, c)[0];
           if (!r) return 'Aucun concurrent en course';
@@ -434,7 +434,10 @@ function pathTip(state, c) {
   const id = c.advisor.id;
   if (id === 'max') {
     const worth = netWorth(state, c.id);
-    if (c.debt <= 0 && worth > 0 && c.cash > ADVISE.idleCash * worth) return { key: 'idle', text: `Mettez ces ${money(c.cash)} au travail, capitaine : un navire de plus, tant que les autres rapportent. L'argent qui dort en caisse, sans dette, ne rapporte rien !` };
+    // Passé FLEET.free navires, un navire de plus paie des frais de siège : un plus gros à la place d'un petit.
+    if (c.debt <= 0 && worth > 0 && c.cash > ADVISE.idleCash * worth) return { key: 'idle', text: shipsOf(state, c.id).length >= FLEET.free
+      ? `Mettez ces ${money(c.cash)} au travail, capitaine : au-delà de ${FLEET.free} navires, chaque navire de plus ajoute des frais de siège. Vendez un petit navire et achetez-en un plus gros : plus de cale, et pas un sou de frais en plus !`
+      : `Mettez ces ${money(c.cash)} au travail, capitaine : un navire de plus, tant que les autres rapportent. L'argent qui dort en caisse, sans dette, ne rapporte rien !` };
   } else if (id === 'zafir') {
     if (!mayBuy(c) || levelOf(c) < TAKEOVER.minLevel || nextBuyout(c) > state.t) return null;
     const near = prey(state, c).filter((r) => sizeRatio(state, c, r) >= TAKEOVER.size).map((r) => ({ r, price: takeoverPrice(state, r, c) })).sort((a, b) => a.price - b.price)[0];
