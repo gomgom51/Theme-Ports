@@ -106,8 +106,8 @@ crédit · ≈ N mois de bénéfices" (last month's result). Every price shows i
 `eco.resaleAt`: `salePrice` of the same ship, new builds with their yard factor and aid owed), so a flip visibly loses.
 Past twelve ships a company pays head-office costs ([12](12-finance-bank.md)): the Used and New tabs open on one line
 that says where the fleet stands (`fleetHint` in `ui/fleetcost.js`), and once the next ship would be the 13th or more
-each card, the inspection window and the auction room carry « 🏢 Navire n° N : + X de frais de siège par mois »
-(`fleetFee`, under the loan line when there is one).
+the inspection window (`purchase().note`) and the auction room carry « 🏢 Navire n° N : + X de frais de siège par mois »
+(`fleetFee`, under the loan line when there is one). The cards of the list do not repeat it.
 
 ## New builds (`YARDS`, `orderNewShip`)
 

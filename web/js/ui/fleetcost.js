@@ -9,7 +9,8 @@ export const nextRank = (state, cid) => shipsOf(state, cid).length + ordersOf(st
 // La règle, au survol.
 const rule = () => `Jusqu'à ${FLEET.free} navires, aucun frais de siège. Chaque navire au-delà coûte ${money(FLEET.step)} par mois de plus que le précédent. Tous vos navires comptent, désarmés compris.`;
 
-// La ligne d'une offre de navire (carte du courtier, fenêtre d'inspection, enchère) : rien tant qu'il reste sans frais.
+// La ligne d'une offre de navire, là où l'on décide (fenêtre d'inspection du courtier, salle des enchères) : rien tant
+// qu'il reste sans frais. Pas sur chaque carte de la liste : la ligne en tête d'onglet le dit une fois.
 export function fleetFee(state, cid) {
   const rank = nextRank(state, cid);
   if (rank <= FLEET.free) return null;

@@ -308,15 +308,16 @@ function purchase(app, price, order = false) {
   const company = app.company();
   const p = act.buyingPower(app.state, company, price);
   const verb = order ? 'Commander' : 'Acheter';
-  // Frais de siège du navire de plus (ui/fleetcost.js), sous la ligne du prêt ou de la somme qui manque.
-  const fee = fleetFee(app.state, company.id), withFee = (el) => (fee ? h('div.buy-notes', [el, fee]) : el);
-  if (!p.miss) return { ok: true, loan: false, label: verb, dialogLabel: `${verb} · ${money(price)}`, why: fee };
+  // `why` : la ligne de la carte (prêt, somme qui manque). `note` : la même pour la fenêtre d'inspection, où l'on décide,
+  // avec les frais de siège du navire de plus (ui/fleetcost.js ; sur la liste, la ligne en tête d'onglet les dit une fois).
+  const fee = fleetFee(app.state, company.id), out = (r) => ({ ...r, note: r.why && fee ? h('div.buy-notes', [r.why.cloneNode(true), fee]) : r.why || fee });
+  if (!p.miss) return out({ ok: true, loan: false, label: verb, dialogLabel: `${verb} · ${money(price)}`, why: null });
   if (!p.short) {
     const label = order ? `Emprunter ${money(p.miss)} et commander` : `Emprunter ${money(p.miss)} et acheter`;
-    return { ok: true, loan: true, label, dialogLabel: label, why: withFee(h('div.card-sub.buy-why.loan', ['💳 Prêt de ', h('b', money(p.miss)), ` · ≈ ${money(p.interestDay)} d'intérêts par jour`])) };
+    return out({ ok: true, loan: true, label, dialogLabel: label, why: h('div.card-sub.buy-why.loan', ['💳 Prêt de ', h('b', money(p.miss)), ` · ≈ ${money(p.interestDay)} d'intérêts par jour`]) });
   }
   const profit = bookTotal(company.lastMonth), months = profit > 0 ? Math.ceil(p.short / profit) : 0;
-  return { ok: false, label: verb, why: withFee(h('div.card-sub.buy-why', ['🔒 Il manque ', h('b', money(p.short)), ' même avec le crédit', months ? h('span.muted', ` · ≈ ${months} mois de bénéfices`) : null])) };
+  return out({ ok: false, label: verb, why: h('div.card-sub.buy-why', ['🔒 Il manque ', h('b', money(p.short)), ' même avec le crédit', months ? h('span.muted', ` · ≈ ${months} mois de bénéfices`) : null]) });
 }
 const resaleEl = (v) => h('div.resale', ['revente ', h('b', money(v))]);
 
@@ -384,7 +385,7 @@ function usedTab(app) {
       const resale = eco.resaleAt(state, l.type, { age: l.age, condition: l.condition, gen: l.gen || 0 });
       const mine = act.reservedFor(state, l) === company.id;
       const buy = async () => {
-        const v = await inspectShip({ ...look, ship: l.gen ? { type: l.type, gen: l.gen, opts: [] } : null, compare: compareSets(app, l.type, true), subtitle: `À vendre à ${portName(l.port)} pour ${money(l.price)} (revente ${money(resale)}). Il vous attend dans ce port.`, extra: p.why?.cloneNode(true), buy: p.ok ? { label: p.dialogLabel } : null });
+        const v = await inspectShip({ ...look, ship: l.gen ? { type: l.type, gen: l.gen, opts: [] } : null, compare: compareSets(app, l.type, true), subtitle: `À vendre à ${portName(l.port)} pour ${money(l.price)} (revente ${money(resale)}). Il vous attend dans ce port.`, extra: p.note?.cloneNode(true), buy: p.ok ? { label: p.dialogLabel } : null });
         if (v !== 'buy') return;
         const r = app.act(() => app.withRng((rng) => act.buyUsedShip(state, ctx, rng, company.id, l.id, { loan: p.loan })), { sound: 'pay' });
         if (r?.ok) { app.open('ship', r.ship.id); app.focusShip(r.ship.id, { quiet: true }); app.boughtShip?.(r.ship); }
@@ -446,7 +447,7 @@ function newTab(app) {
       const nameIn = p.ok ? h('input.input.order-name', { type: 'text', maxlength: 24, placeholder: 'Nom du navire (facultatif)', 'aria-label': 'Nom du navire (facultatif)', autocomplete: 'off' }) : null;
       // Les options choisies, une étiquette chacune (traduites une à une).
       const what = o.length ? h('div.order-opts', [h('span.muted.small', 'Options :'), ...o.map((x) => h('span.tag', `${BUILD_OPTIONS[x].icon} ${optionName(x)}`))]) : null;
-      const v = await inspectShip({ ...look, compare: compareSets(app, id, false), subtitle: `Neuf, génération ${gen}, aux couleurs de ${company.name} : ${money(price)} payés à la commande, livraison à ${portName(yard)} dans ${days} jours.${aid ? ` L'aide de l'État (${money(aid)}) se rembourse en partie si vous le revendez avant ${eco.NEWBUILD_AID.years} ans.` : ''}`, ship: model, extra: h('div.order-extra', [what, p.why?.cloneNode(true), nameIn]), buy: p.ok ? { label: p.dialogLabel } : null });
+      const v = await inspectShip({ ...look, compare: compareSets(app, id, false), subtitle: `Neuf, génération ${gen}, aux couleurs de ${company.name} : ${money(price)} payés à la commande, livraison à ${portName(yard)} dans ${days} jours.${aid ? ` L'aide de l'État (${money(aid)}) se rembourse en partie si vous le revendez avant ${eco.NEWBUILD_AID.years} ans.` : ''}`, ship: model, extra: h('div.order-extra', [what, p.note?.cloneNode(true), nameIn]), buy: p.ok ? { label: p.dialogLabel } : null });
       if (v === 'buy') app.act(() => act.orderNewShip(state, company.id, id, yard, nameIn?.value, { loan: p.loan, opts: o }), { sound: 'pay' });
     };
     box.append(h('div.card.with-art', { class: p.ok ? '' : 'disabled' }, [

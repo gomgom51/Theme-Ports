@@ -79,9 +79,9 @@ under `siege`, for players and rivals alike.
 
 What the player has to learn: twelve ships are free, a bigger fleet is a choice whose price is on every offer. Rule 1,
 the cost is shown before every purchase (`ui/fleetcost.js`): one line at the top of the broker's Used and New tabs and in
-Office → Finances (`fleetHint`: what the fleet pays, what the next ship would add, counting yard orders), one line on
-each broker card, in the inspection window and in the auction room once the next ship is past the twelfth
-(`fleetFee`: « Navire n° 14 : + 500 k$ de frais de siège par mois »), and the buyout window shows the fleet and its
+Office → Finances (`fleetHint`: what the fleet pays, what the next ship would add, counting yard orders), one line in
+the inspection window, where the purchase is confirmed, and in the auction room once the next ship is past the twelfth
+(`fleetFee`: « Navire n° 14 : + 500 k$ de frais de siège par mois »; not repeated on every card of the list), and the buyout window shows the fleet and its
 costs after the buyout (see [14](14-rivalry-takeovers.md)). A company that pays for the first time gets the rule once
 as a note (`company.siegeTold`): a save from before the rule with more than twelve ships is told on its first day.
 
