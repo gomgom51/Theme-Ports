@@ -31,6 +31,8 @@ export const TUNING = { ballast: BALLAST, spread: SPREAD, aiFleet: AI_FLEET, cyc
 // les à-coups propres à chaque type de cargaison.
 export const FREIGHT_NORMAL = 1.3;
 export const FREIGHT_MIN = 0.6, FREIGHT_MAX = 2.6;
+// Retour du fret vers le niveau du cycle : un écart se résorbe de 1/90 par jour (demi-vie d'environ deux mois).
+export const FREIGHT_REVERT = 90;
 // Trafics à sens unique (pétrole, gaz, fruits...) : le retour se fait presque toujours à vide.
 // Le fret est d'autant plus cher que le navire a peu de chances de trouver un
 // chargement pour le retour : un pétrolier rentre presque toujours à vide, un cargo
@@ -148,7 +150,7 @@ export function dailyMarketUpdate(state, rng) {
   m.cycle = clamp((m.cycle ?? 0) - (m.cycle ?? 0) / 400 + TUNING.cycleSd * rng.normal(), -TUNING.cycleMax, TUNING.cycleMax);
   for (const h of HOLD_TYPES) {
     let x = Math.log(m.freight[h] / FREIGHT_NORMAL);
-    x += -(x - m.cycle) / 90 + 0.013 * rng.normal();
+    x += -(x - m.cycle) / FREIGHT_REVERT + 0.013 * rng.normal();
     m.freight[h] = clamp(FREIGHT_NORMAL * Math.exp(x), FREIGHT_MIN, FREIGHT_MAX);
   }
   // Le prix des navires suit les gains qu'ils promettent : cher en haut de cycle.

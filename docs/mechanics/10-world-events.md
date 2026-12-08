@@ -58,6 +58,16 @@ adds to the other events without making them rarer. Announced in the news ("Pour
 one of your own tankers on a fragile coast would close it to your unreinforced tankers for a year); scene `pollution`,
 variant `etranger` (a neutral hull, not the player's colours).
 
+**Events a player sets off** (the blacklisted company's yearly big job, [11](11-grey-black-trade.md), `sim/bigjob.js`):
+on the date announced by the rumour, a delivered big job fires one of three events through the same code as the random
+ones, so screens, scenes and the AI read them as usual: Suez closed 21 days (`closeSuez(state, days, why)`, the
+`suez_ferme` effects and its `tension` scene; the random event calls it too), the stolen crude (`oilGlut(state, days, k)`:
+liquid freight × 0.75 at once, `state.oilGlut` until the end, which gives back the part the market has not yet taken
+back by itself, `FREIGHT_REVERT` = 90 days in `economy.js`; event id `brut_vole`, scene `oilDown`, chip « Fret
+pétrolier ▼ » in « En ce moment ») and a 7-day strike in the target's home port (`state.strikes`, event `greve`). Each
+sets `lastEvents` so the same random event does not follow at once. Until the date, « En ce moment » shows a chip per
+rumour (icon of the job, « Rumeur · Suez / pétrole / port », days to the date; hover: the rumour).
+
 The refinery crisis was the owner's call to make tankers less of a safe default (CLAUDE.md); it is
 shown in news, important notifications and the tankers' Contracts tab. The AI's virtuous leaning
 also avoids oil (`VIRTUOUS_OIL_PENALTY`).
@@ -73,7 +83,9 @@ from `orderOf`, `orderRules` (the six rules of the day) and `orderMonth` (what m
 What moves it (`ORDER.moves`, `moveOrder(state, why, cid)`): a dark job delivered −1.5 (`onDarkDone`), a discreet parcel
 delivered −0.2 (`onParcel`), a misdeed signed or taken −5 (`checkRecords`), a month on the blacklist −0.5 per company;
 an emergency aid delivered on time +1, a dishonest shipper denounced +1, a deed earned +5, a month at reputation 90 or
-more +0.5 per company (`orderMonthly`, 1st of the month). Each month it drifts `ORDER.drift` (1) point back toward 60.
+more +0.5 per company (`orderMonthly`, 1st of the month). A blacklisted company's big job ([11](11-grey-black-trade.md))
+costs −10 in all: −1.5 as a dark job at delivery, the rest (`'bigjob'`, `BIG.order` minus the dark job's move) on the
+day its event fires; a job caught, dumped or late moves nothing more. Each month it drifts `ORDER.drift` (1) point back toward 60.
 Crossing 40 or 25 on the way down, 75 or 90 on the way up (or back between 40 and 75) is announced to everyone
 (`orderCrossing`, `orderDaily` in `game.js`: news and a toast).
 

@@ -16,11 +16,21 @@ import { showScene, scenesOn } from './scenes.js';
 import { sceneShipOf } from './sceneship.js';
 import { SKILLS } from '../sim/crew.js';
 import { concealEl } from './shiproles.js';
+import { BIG_KINDS, bigDetect, bigJob } from '../sim/bigjob.js';
 
 
 // Ce qu'il en coûterait si la douane trouvait la cargaison (même calcul que la simulation).
-const bailOf = (state, ship) => Math.round(Math.max(1e6, eco.shipValue(state, ship) * 0.6) / 10000) * 10000;
+export const bailOf = (state, ship) => Math.round(Math.max(1e6, eco.shipValue(state, ship) * 0.6) / 10000) * 10000;
 const ransomOf = (state, ship) => [Math.round(Math.max(500000, eco.shipValue(state, ship) * 0.35) / 10000) * 10000, Math.round((150000 + 120000 * (ship.crew || 0)) / 10000) * 10000];
+
+// Cargaison noire ordinaire ou grosse affaire de l'année (sim/bigjob.js) : sa sorte, et la fouille à une escale (la
+// douane qui guette une grosse affaire compte, même calcul que le tirage).
+const kindOf = (dk) => (dk.big ? BIG_KINDS : DARK_KINDS)[dk.kind];
+const oddsAt = (state, ship, to) => (ship.dark.big ? bigDetect(state, ship, to) : darkDetect(ship, to, homeOf(state, ship), ship.dark.steps || 0, ship.dark.customsK ?? 1));
+const watchedLine = (state, ship) => {
+  const j = ship.dark.big ? bigJob(state, ship.dark.id) : null;
+  return j?.watch ? ` La douane de la région « ${j.region} » guette : fouille doublée dans ses ports.` : null;
+};
 
 // Lignes de risque pour un navire (cargaison noire à bord) et une escale `to`.
 export function darkLines(state, ship, to, { short = false } = {}) {
@@ -29,8 +39,8 @@ export function darkLines(state, ship, to, { short = false } = {}) {
   // En-tête de la fiche : une ligne courte chacune, les conséquences au survol.
   if (short) {
     if (ship.dark) {
-      const K = DARK_KINDS[ship.dark.kind];
-      const p = to ? darkDetect(ship, to, homeOf(state, ship), ship.dark.steps || 0, ship.dark.customsK ?? 1) : 0;
+      const K = kindOf(ship.dark);
+      const p = to ? oddsAt(state, ship, to) : 0;
       out.push(h(`div.risk-line.${p >= 0.2 ? 'neg' : 'warn-text'}`, { title: company.secretInfamy
         ? `Si la douane la trouve : navire confisqué (caution ${money(bailOf(state, ship))}), amende de ${money(ship.dark.pay * 0.5)}, scandale (infamie +${DARK.caughtInfamy}, vertu −25), et votre dossier secret sort avec (infamie +${num(company.secretInfamy)}).`
         : `Si la douane la trouve : navire confisqué (caution ${money(bailOf(state, ship))}), amende de ${money(ship.dark.pay * 0.5)}, scandale (infamie +${DARK.caughtInfamy}, vertu −25).` },
@@ -41,12 +51,13 @@ export function darkLines(state, ship, to, { short = false } = {}) {
     return out;
   }
   if (ship.dark) {
-    const K = DARK_KINDS[ship.dark.kind], here = to === ship.dark.to;
-    const p = to ? darkDetect(ship, to, homeOf(state, ship), ship.dark.steps || 0, ship.dark.customsK ?? 1) : null;
+    const K = kindOf(ship.dark), here = to === ship.dark.to;
+    const p = to ? oddsAt(state, ship, to) : null;
     out.push(h(`div.risk-line.${p >= 0.2 ? 'neg' : 'warn-text'}`, [
       `${K.icon} Cargaison noire : ${K.name.toLowerCase()} pour ${portName(ship.dark.to)}, ${money(ship.dark.pay)} à la livraison avant le ${date(ship.dark.deadline, true)}.`,
       to ? (here ? ` Fouille à ${portName(to)}, port de livraison : risque ${riskWords(p, ship.crew || 0)}.` : ` Fouille à ${portName(to)} : risque ${riskWords(p, ship.crew || 0)}.`) : null,
       to ? crewHint(ship.crew) : null,
+      watchedLine(state, ship),
       ` Si la douane la trouve : navire confisqué (caution ${money(bailOf(state, ship))}), amende de ${money(ship.dark.pay * 0.5)}, scandale (infamie +${DARK.caughtInfamy}, vertu −25).`,
       company.secretInfamy ? ` Votre dossier secret sortirait avec : confiance et vertu plafonnées à ${num(repCap({ ...company, infamy: infamyTotal(company) + DARK.caughtInfamy }))}/100.` : null,
     ]));

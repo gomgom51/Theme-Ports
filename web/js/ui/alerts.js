@@ -28,6 +28,7 @@ import { pointsFree as crewPoints } from '../sim/crew.js';
 import { isSeasonal, iceRisk, iceForecast, forecastText, escortText, ICE } from '../sim/ice.js';
 import { DARK, DARK_KINDS, darkDetect } from '../sim/dark.js';
 import { seizedDialog } from './dark.js';
+import { bigAlerts, watchDialog, dumpDialog } from './bigjob.js';
 import { isElectric } from '../sim/tech.js';
 import { CANAL_NAMES } from '../sim/context.js';
 import { canalShips } from './worldnow.js';
@@ -36,7 +37,7 @@ const LEVELS = { urgent: 0, watch: 1, info: 2 };
 
 // Les nombres et unités de somme (k$, M$, Md$) sont retirés : une valeur qui passe de « 998 k$ » à « 1 M$ » ne refait pas
 // une alerte non lue.
-const alertKey = (level, icon, text, t) => `${level}|${icon}|${t ? (t.ship ?? t.ransom ?? t.customs ?? t.held ?? t.jettison ?? t.seized ?? t.panel ?? '') : ''}|${text.replace(/(Md|M|k)\$/g, '$').replace(/[\d\s.,%$−+-]+/g, '')}`;
+const alertKey = (level, icon, text, t) => `${level}|${icon}|${t ? (t.ship ?? t.ransom ?? t.customs ?? t.held ?? t.jettison ?? t.seized ?? t.bigWatch ?? t.bigDump ?? t.panel ?? '') : ''}|${text.replace(/(Md|M|k)\$/g, '$').replace(/[\d\s.,%$−+-]+/g, '')}`;
 
 // ---------- Lu / non lu, comme des courriels ----------
 // Les compteurs rouges ne comptent que ce que vous n'avez pas encore vu. Une alerte vue
@@ -194,7 +195,7 @@ export function computeAlerts(state, ctx, companyId) {
       const to = ship.voyage.to, risk = iceRisk(state, to, etaOf(state, ctx, ship), ship);
       if (risk > 0) add(risk >= 1 ? 'urgent' : 'watch', '❄', `Le ${ship.name} risque de trouver ${PORTS[to].name} pris par les glaces à son arrivée (${risk >= 1 ? 'certain' : pct(risk * 100)}, ${forecastText(state, to, ship)}) : un brise-glace coûterait ${escortText(ship, state)}. Accélérez si possible.`, go, [ship.name, `glaces à l'arrivée à ${PORTS[to].name} (${risk >= 1 ? 'certain' : pct(risk * 100)})`]);
     }
-    if (ship.dark && ship.status === 'sea' && ship.voyage) {
+    if (ship.dark && !ship.dark.big && ship.status === 'sea' && ship.voyage) { // grosse affaire : ui/bigjob.js bigAlerts
       const p = darkDetect(ship, ship.voyage.to, company.homePort, ship.dark.steps || 0, ship.dark.customsK ?? 1);
       add(p >= 0.2 ? 'urgent' : 'watch', DARK_KINDS[ship.dark.kind].icon, `Cargaison noire à bord du ${ship.name} : la douane de ${PORTS[ship.voyage.to].name} la trouve dans ${Math.round(p * 100)} % des cas (confiscation, scandale).`, go, [ship.name, `cargaison noire · fouille ${Math.round(p * 100)} % à ${PORTS[ship.voyage.to].name}`]);
     }
@@ -221,6 +222,7 @@ export function computeAlerts(state, ctx, companyId) {
   }
   plotAlerts(state, companyId, (level, icon, text, target, short) => add(level, icon, text, target?.plot != null ? null : target, short));
   councilAlerts(state, companyId, add); // conseil maritime : votre mesure à choisir, la mesure annoncée ou en cours
+  bigAlerts(state, companyId, add); // grosses affaires : la vôtre, et les rumeurs (guetter, jeter la cargaison)
   // Liste noire : ce qu'elle ferme ; ou l'infamie qui s'en approche.
   if (company.blacklisted) add('info', '⛔', shadowCreditFull(state, company)
     ? `Liste noire internationale depuis le ${date(company.blacklisted.t, true)} : ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie fermés à vos navires ; seule la banque de l'ombre vous prête (tout son crédit pour l'Ennemi public numéro un, 15 points plus cher).`
@@ -275,7 +277,7 @@ export function alertsPanel(app) {
   // Les dates proches perdent leur année (« jusqu'au 9 févr. ») ; une date plus ancienne la garde.
   const yr = +(date(app.state.t).match(/\d{4}/) || [0])[0];
   const near = (txt) => txt.replace(new RegExp(` (${yr}|${yr + 1})\\b`, 'g'), '');
-  const go = (a) => { if (a.target.ransom != null) openRansom(app, a.target.ransom); else if (a.target.customs != null) openCase(app, a.target.customs); else if (a.target.invite != null) inviteDialog(app, a.target.invite); else if (a.target.council) councilDialog(app); else if (a.target.counter != null) counterDialog(app, a.target.counter); else if (a.target.bid != null) bidDialog(app, a.target.bid); else if (a.target.jettison != null) jettisonDialog(app, a.target.jettison); else if (a.target.seized != null) seizedDialog(app, a.target.seized); else if (a.target.ship != null) { app.open('ship', a.target.ship, a.target.tab ?? null); app.focusShip(a.target.ship); } else app.open(a.target.panel, a.target.id ?? null, a.target.tab ?? null); };
+  const go = (a) => { if (a.target.ransom != null) openRansom(app, a.target.ransom); else if (a.target.customs != null) openCase(app, a.target.customs); else if (a.target.invite != null) inviteDialog(app, a.target.invite); else if (a.target.council) councilDialog(app); else if (a.target.counter != null) counterDialog(app, a.target.counter); else if (a.target.bid != null) bidDialog(app, a.target.bid); else if (a.target.jettison != null) jettisonDialog(app, a.target.jettison); else if (a.target.bigWatch != null) watchDialog(app, a.target.bigWatch); else if (a.target.bigDump != null) dumpDialog(app, a.target.bigDump); else if (a.target.seized != null) seizedDialog(app, a.target.seized); else if (a.target.ship != null) { app.open('ship', a.target.ship, a.target.tab ?? null); app.focusShip(a.target.ship); } else app.open(a.target.panel, a.target.id ?? null, a.target.tab ?? null); };
   body.append(h('div.alert-list', alerts.map((a) => h(a.target ? 'button.alert-row' : 'div.alert-row', {
     type: a.target ? 'button' : null, class: `lv${a.level}${app.ui.newAlerts?.has(a.key) ? ' unread' : ''}`, title: a.text, onclick: a.target ? () => go(a) : null,
   }, [

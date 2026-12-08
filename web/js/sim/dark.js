@@ -201,17 +201,36 @@ export function resolveSeized(state, ctx, rng, shipId, choice) {
   return { ok: true, abandoned: 'ship' };
 }
 
+// La douane trouve une cargaison noire (name : ce qu'elle est) : dossier secret dévoilé, scandale, amende de la moitié
+// de la paie, navire confisqué par la justice. Une grosse affaire (sim/bigjob.js) finit de la même façon.
+export function darkCaught(state, rng, ship, port, name, notes, note) {
+  const company = companyOf(state, ship), fine = Math.round(ship.dark.pay * 0.5);
+  ship.dark = null;
+  revealFile(state, company, 'douane'); // découverte : le dossier secret sort avec le scandale
+  company.infamy = (company.infamy || 0) + DARK.caughtInfamy;
+  changeVirtue(company, -25, 'affaires noires');
+  onStain(state, company);
+  book(state, company, -fine, 'sinistres', ship);
+  costStat(state, 'douane', fine);
+  news(state, `Scandale : la douane de ${portName(port)} découvre à bord du ${ship.name} (${company.name}) ${name.toLowerCase()}. Amende de ${money(fine)}, l'équipage est arrêté.`, { company: company.id, kind: 'disaster' });
+  seize(state, rng, ship, 'justice', notes, note, true);
+}
+
 // ---------- Escale ----------
 // À chaque arrivée : rancune d'un gang (saisie possible), cargaison noire (douane, livraison),
 // puis éventuelle proposition. notes/note : pour les joueurs humains.
-export function darkOnArrival(state, ctx, rng, ship, port, notes, note) {
+// big : la grosse affaire de l'année (sim/bigjob.js, qui s'appuie sur ce module) : cargo() traite une grosse affaire à
+// bord (rend true si le navire est saisi), offer() la propose (rend true si c'est fait : pas d'affaire ordinaire alors).
+export function darkOnArrival(state, ctx, rng, ship, port, notes, note, big = null) {
   const company = companyOf(state, ship);
   if (grudgeAt(state, company, port) && !ship.seized && rng.chance(DARK.grudgeSeize)) {
     seize(state, rng, ship, 'gang', notes, note);
     return;
   }
   const dk = ship.dark;
-  if (dk) {
+  if (dk?.big) {
+    if (big?.cargo()) return;
+  } else if (dk) {
     if (state.t > dk.deadline) {
       ship.dark = null;
       // Affaire prise dans votre port de l'ombre : pas de rancune chez vous, comme pour un refus (refusalRisk).
@@ -219,15 +238,7 @@ export function darkOnArrival(state, ctx, rng, ship, port, notes, note) {
       if (!home) (company.grudge ??= {})[dk.from] = state.t + DARK.grudgeDays * D;
       if (company.human) note(state, notes, 'info', ship, home ? `La cargaison noire du ${ship.name} arrive trop tard : les acheteurs ne veulent plus en entendre parler. Chez vous, à ${portName(dk.from)}, on passe l'éponge.` : `La cargaison noire du ${ship.name} arrive trop tard : les acheteurs ne veulent plus en entendre parler, et vos contacts de ${portName(dk.from)} vous en veulent.`);
     } else if (rng.chance(darkDetect(ship, port, homeOf(state, ship), dk.steps || 0, dk.customsK ?? 1))) {
-      ship.dark = null;
-      revealFile(state, company, 'douane'); // découverte : le dossier secret sort avec le scandale
-      company.infamy = (company.infamy || 0) + DARK.caughtInfamy;
-      changeVirtue(company, -25, 'affaires noires');
-      onStain(state, company);
-      book(state, company, -Math.round(dk.pay * 0.5), 'sinistres', ship);
-      costStat(state, 'douane', Math.round(dk.pay * 0.5));
-      news(state, `Scandale : la douane de ${portName(port)} découvre à bord du ${ship.name} (${company.name}) ${DARK_KINDS[dk.kind].name.toLowerCase()}. Amende de ${money(dk.pay * 0.5)}, l'équipage est arrêté.`, { company: company.id, kind: 'disaster' });
-      seize(state, rng, ship, 'justice', notes, note, true);
+      darkCaught(state, rng, ship, port, DARK_KINDS[dk.kind].name, notes, note);
       return;
     } else if (port === dk.to) {
       ship.dark = null;
@@ -244,7 +255,7 @@ export function darkOnArrival(state, ctx, rng, ship, port, notes, note) {
       scheduleAftermath(state, rng, company, port, dk.kind, true);
     }
   }
-  maybeDarkOffer(state, ctx, rng, ship, port, notes, note);
+  if (!big?.offer()) maybeDarkOffer(state, ctx, rng, ship, port, notes, note);
 }
 
 // ---------- Conséquences dans les nouvelles ----------

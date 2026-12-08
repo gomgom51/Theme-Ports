@@ -1,8 +1,8 @@
 # 11 · Grey and black trade, gangs, blacklist
 
 Files: `sim/shady.js` (embargo, parcels, customs), `sim/dark.js` (gangs, dark jobs, seizures,
-aftermath, charity), `sim/shadow.js` (blacklist), `sim/patrols.js`, `data/sanctions.js`,
-UI: `ui/shady.js`, `ui/dark.js`. Intended strength (CLAUDE.md): small general cargo ships are the
+aftermath, charity), `sim/shadow.js` (blacklist), `sim/bigjob.js` (the blacklisted company's yearly big job),
+`sim/patrols.js`, `data/sanctions.js`, UI: `ui/shady.js`, `ui/dark.js`, `ui/bigjob.js`. Intended strength (CLAUDE.md): small general cargo ships are the
 best tools for grey and black trade (`CONCEALMENT`, `darkCapable`).
 
 ## Grey: embargo trade and sanctions
@@ -199,6 +199,54 @@ a campaign against a rival (`plots.js`), a different thing.
   into its blacklisted version, the notice and **Compris** under it (the plain notice window with scenes off).
 - Shadow-fleet victory: see [15](15-victories-honours.md).
 - Misdeed "Ennemi public numéro un": first company blacklisted.
+
+## The shadow leader's big job (`bigjob.js`, owner's picks 2026-12-08)
+
+Step 3 of the owner's « order of the seas » design: a blacklisted company can shake the whole world once a year. Approved
+numbers (owner's answer "10 to 16M" to the proposal; knobs `BIG`, `BIG_KINDS`):
+
+- **Offer**: once blacklisted (`bigReady`: on the list, not bankrupt, a year since the last one taken, none open), the
+  gangs of a dark port that trust the company (trust ≥ `DARK.trust`, always at a shadow home) offer it to a free, empty
+  ship at the quay, on arrival or after unloading, instead of that call's ordinary dark offer (`maybeBigOffer`, hooked
+  through `darkOnArrival`'s `big` hooks and `portHour`; dark.js never imports bigjob.js). Certain, no roll, at most once
+  a week (`BIG.reoffer`, `company.bigAskAt`). « Pas maintenant » costs nothing. After one is taken, the next comes
+  `BIG.every` (365) days later (`company.bigNext`).
+- **Pick one of three** (`ui/bigjob.js` `bigOfferDialog`, the 'deal' scene first). Pay `BIG.pay` 10–16 M$ (with
+  « Le couteau dans le bureau »'s bonus, `gangPay`), whole hold, counts as a dark job of that country (`onDarkDone`:
+  misdeeds, shadow fleet). Infamy `BIG.infamy` (+15) at once.
+
+| Job | Ship | Destination | Event on the date |
+|---|---|---|---|
+| `milice` arms for a militia | cargo or container ship (`darkCapable`) | nearest of Djibouti, Djeddah | Suez closed 21 days |
+| `brut` stolen crude | crude tanker, transponder not sealed | nearest of Karachi, Mumbai, Port Klang, Ho Chi Minh | oil freight × 0.75 for 30 days |
+| `greve` paid strike | cargo or container ship | the target's home port, or the nearest port of its region still open to a blacklisted company | no loading or unloading in the target's home port for 7 days |
+
+- **Reach**: a destination is listed only if the ship reaches it in one leg at service speed on a full tank (the departure's own
+  autonomy rule: no stop where customs would search) and, for a seasonal port, if it is open now and on the date.
+- **Date**: fixed at acceptance, at least `BIG.lead` (30) days ahead, more for a long trip (`slack` × sea days +
+  `spare`). Deliver before it; the event fires on that day (`bigDaily` → `fire`).
+- **Rumour (rule 1 for everyone)**: at once in the news, region and date (and the target port for a strike), a toast
+  for human rivals (`threat` note with `bigJob`, « Guetter · prix »; pauses with auto-pause), a line in their important notifications (urgent for the
+  target), a chip in « En ce moment ». If the job ends early (caught, dumped, late, ship lost) the news says the threat is off.
+- **Customs watch**: any rival can pay `BIG.watch` (25 %) of the pay, once per job (`watchBig`). In the region's ports
+  (`job.ports`; for arms, Djibouti and Djeddah) the carrier's customs odds double, never under 30 %, never over 90 %
+  (`watchedOdds`, `bigDetect`: the screen and the roll agree). The carrier is told at once with its odds before and
+  after (not who paid) and may dump the cargo (`dumpBig`: no pay, no event, no grudge; the infamy and the year's wait
+  stay). The payer is told if customs find it.
+- **Caught**: as a dark job (`darkCaught`, shared with dark.js: ship confiscated against bail, fine half the pay, secret
+  file out, infamy +10, virtue −25), and no event. **Late**: no pay, no event, a grudge at the origin except at the
+  shadow home.
+- **Order of the seas**: −10 in all ([10](10-world-events.md)).
+- **Films**: the arms delivery plays the dark job's `darkpaid` / `armes` film and its aftermath news; the crude and the
+  strike have no delivery film yet (`noFilm` on the `paid` note: straight to the envelope).
+- **AI**: a blacklisted rival takes it when it can pay a full tank (`aiBigChoice`): the strike aimed at the rival
+  closest to a victory (`bestFrac`), else arms, else crude, only where customs odds stay under `DARK.aiMaxDetect`. AI
+  rivals pay the watch (`aiWatch`, once per job) when they are the target or when the carrier leads a victory race,
+  with cash ≥ `BIG.aiCash` × the price, misses included (`aiMisses`); an AI carrier dumps when the watched odds reach
+  `BIG.aiDump` (50 %).
+- Saved: `state.bigJobs[]` (`{id, by, kind, shipId, from, to, target, port, region, ports, pay, t, date, status: open |
+  delivered | done | failed, watch, end}`, kept `BIG.keep` days after the end), `state.oilGlut`, `company.bigNext`,
+  `company.bigAskAt`, `ship.dark.big` (same `ship.dark` as a dark job, so every « dark cargo on board » check applies).
 
 ## Shady-deal hub
 

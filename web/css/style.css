@@ -1636,6 +1636,15 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 .offer-body { display: flex; gap: 18px; align-items: flex-start; }
 .offer-body > .crew-pic { width: 132px; height: 132px; font-size: 115.5px; }
 .offer-body p { margin: 0 0 8px; }
+/* Grosse affaire de l'année (ui/bigjob.js) : trois affaires côte à côte, la grève avec une ligne par concurrent visé. */
+.dialog.big-offer { width: min(980px, 100%); }
+.big-jobs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 2px 0 10px; }
+.big-job { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px 10px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--paper); font-size: 13px; line-height: 1.35; }
+.big-job > b { font-size: 14px; }
+.big-job > .btn { margin-top: auto; align-self: flex-start; }
+.big-job.off { opacity: 0.6; }
+.big-target { display: flex; flex-direction: column; gap: 4px; padding-top: 6px; border-top: 1px solid var(--line); }
+.big-target .btn { align-self: flex-start; }
 /* Titre de section précédé d'une image d'équipage (Propositions discrètes, onglet Contrats). */
 h3.pic-title { display: flex; align-items: center; gap: 10px; }
 /* Capitaine (onglet Équipage). */

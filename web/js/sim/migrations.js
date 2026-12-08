@@ -64,6 +64,8 @@ function fillDefaults(state) {
   state.auction ??= null; // vente aux enchères d'un navire (sim/auction.js)
   state.seaOrder ??= null; // ordre des mers (sim/order.js) : absent = au repos (60), créé au premier mouvement
   state.council ??= null; // conseil maritime (sim/council.js) : absent = siège libre, aucune mesure
+  state.bigJobs ??= []; state.oilGlut ??= null; // grosses affaires de l'année (sim/bigjob.js), brut volé sur le marché (sim/events.js)
+  for (const c of state.companies) { c.bigNext ??= 0; c.bigAskAt ??= null; } // prochaine grosse affaire possible, dernière proposée
   for (const b of state.bids || []) b.sell ??= []; // offre de rachat : navires de la cible que le racheteur ne garde pas (sim/takeover.js)
   state.settings.hardcore ??= false; // issues définitives (ui/save.js)
   state.saveSeq ??= 0;

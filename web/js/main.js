@@ -48,6 +48,8 @@ import { escortFee } from './sim/ice.js';
 import { techShowDialog } from './ui/tech.js';
 import { onOrders, waitsForOrders } from './sim/orders.js';
 import { darkOfferDialog, seizedDialog } from './ui/dark.js';
+import { bigOfferDialog, watchDialog, dumpDialog } from './ui/bigjob.js';
+import { bigJob, watchPrice } from './sim/bigjob.js';
 import { bidDialog, counterDialog } from './ui/rivals.js';
 import { recordsHeld, RECORDS, EVIL } from './sim/honours.js';
 import { honourSVG } from './ui/trophyart.js';
@@ -784,6 +786,12 @@ function handleNotes(notes) {
       popup(async () => { if (cid !== app.ui.activeCompany) switchCompany(cid); await darkOfferDialog(app, n); }, () => !!shipById(app.state, n.shipId)?.dark || !!shipById(app.state, n.shipId)?.seized);
       continue;
     }
+    // La grosse affaire de l'année (sim/bigjob.js) : même voiture noire, trois affaires au choix.
+    if (n.kind === 'bigoffer') {
+      const cid = n.company;
+      popup(async () => { if (cid !== app.ui.activeCompany) switchCompany(cid); await bigOfferDialog(app, n); }, () => !!shipById(app.state, n.shipId)?.dark || !!shipById(app.state, n.shipId)?.seized);
+      continue;
+    }
     if (n.kind === 'seized') {
       const cid = n.company;
       app.speed = 0;
@@ -1029,6 +1037,14 @@ function handleNotes(notes) {
     // Votre navire charge le lot soldé choisi au départ : le son de l'arrivée et le message, sans pause.
     if (n.kind === 'lotBought') { app.audio.play('arrive', shipById(app.state, n.shipId)); toast(prefixOf(n) + n.text, { kind: 'money', timeout: 9000 }); continue; }
     // Campagne d'un concurrent : la rumeur arrive avec le prix pour parer (le temps s'arrête, rien ne frappe encore).
+    // Grosse affaire : la rumeur (payer la douane pour guetter) ou, pour le transporteur, la douane qui guette (jeter ?).
+    if (n.kind === 'threat' && n.bigJob != null) {
+      const j = bigJob(app.state, n.bigJob), cid = n.company, mine = j?.by === cid;
+      const action = !j || j.status !== 'open' ? null : mine ? (n.shipId != null ? 'Jeter la cargaison' : null) : !j.watch ? `Guetter · ${money(watchPrice(j))}` : null;
+      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action, onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); if (mine) dumpDialog(app, n.shipId); else watchDialog(app, n.bigJob); } });
+      if (app.state.settings.autoPause) paused = true;
+      continue;
+    }
     if (n.kind === 'threat' && n.plotId != null) {
       const p = (app.state.plots || []).find((x) => x.id === n.plotId);
       const cid = n.company;
@@ -1052,14 +1068,14 @@ function handleNotes(notes) {
         const cid = n.company;
         popup(async () => {
           if (cid !== app.ui.activeCompany) switchCompany(cid);
-          if (scenes) await showScene(app, ...paidScene(n, { next: true })); // la scène se ferme seule, la paie suit
+          if (scenes && !n.noFilm) await showScene(app, ...paidScene(n, { next: true })); // la scène se ferme seule, la paie suit ; pas de film pour le brut volé ni la grève (sim/bigjob.js)
           await parcelPay(app, n);
         });
         continue;
       }
       app.audio.play('cash');
       toast(n.text, { kind: 'money', timeout: 7000 });
-      if (scenes && n.parcel) playScene(...paidScene(n));
+      if (scenes && n.parcel && !n.noFilm) playScene(...paidScene(n));
       continue;
     }
     if (n.kind === 'payment') {
