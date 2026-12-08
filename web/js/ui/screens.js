@@ -17,7 +17,8 @@ import { gradeEl } from './grade.js';
 // Tous les ports, saisonniers compris (premiers navires au port ouvert le plus proche : sim/home.js).
 const HOME_PORTS = [...PORT_IDS];
 import { h, money, num1, pct, lineChart } from './dom.js';
-import { listSaves, SLOT_LABEL, latestAuto } from './save.js';
+import { listSaves, latestAuto } from './save.js';
+import { loadList } from './savelist.js';
 import { creditsScreen } from './credits.js';
 import { creditsUnlocked } from './profile.js';
 import { brandTitle } from './brand.js';
@@ -96,14 +97,11 @@ export function titleScreen(app) {
   ]));
 }
 
+// Les sauvegardes, avec leur nom (ui/savelist.js) ; supprimer la dernière ramène à l'accueil.
 export function loadScreen(app) {
-  const saves = listSaves();
   screen('title', h('div.title-card.wide', [
     h('h2', 'Charger une partie'),
-    h('div.list', saves.map((s) => h('button.row.selectable', { onclick: () => app.loadSlot(s.slot) }, [
-      h('span.grow', [h('b', SLOT_LABEL[s.slot]), h('div.small.muted', s.meta.companies)]),
-      h('span.muted.small', s.meta.date),
-    ]))),
+    loadList((slot) => app.loadSlot(slot), { onEmpty: () => titleScreen(app) }),
     h('button.btn.ghost', { onclick: () => titleScreen(app) }, '← Retour'),
   ]));
 }

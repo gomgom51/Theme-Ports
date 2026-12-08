@@ -11,13 +11,14 @@ loss, so a ship carrying its own trade cargo doesn't show « −1 908 %/yr » un
 `book(state, company, amount, category, ship?)` moves cash and records it in `month`, `total` and the
 ship's own book (`money` in `sim/format.js` only writes amounts, see [code-health](../code-health.md)). Categories: `fret, negoce, achats, carburant, equipage, exploitation (upkeep +
 insurance), ports (fees, canals, escorts), reparations, sinistres (claims, fines, ransoms), discret
-(parcels, dark jobs, bribes), interets, impots, rachats, divers`. Some flows bypass books on purpose
+(parcels, dark jobs, bribes), interets, impots, rachats, entrepot (home-port warehouse: building, monthly costs, handling), divers`. Some flows bypass books on purpose
 (ship purchase/sale, borrowing, loan principal).
 
 ## Net worth
 
 ```
-netWorth = cash + fleetValue (ship values − new-build aid still owed) + cargoValue (traded cargo cost) + ordersValue (paid new builds)
+netWorth = cash + fleetValue (ship values − new-build aid still owed) + cargoValue (traded cargo cost) + depotWorth (warehouse:
+           stock at cost + building at half what was paid, data/depot.js) + ordersValue (paid new builds)
          + pendingValue (payments to collect + receivables) − debt − cargoLoans
 netCash  = cash − debt − cargoLoans            (takeovers are paid from this, never borrowed)
 ```
@@ -39,7 +40,8 @@ biggest rival, ranking at the end. History kept weekly (`recordHistory`).
   1. the bank first draws on the unused credit line (`actions.borrow`, up to clearing the overdraft; note `bankDraw`);
   2. still below → a notice of `BANK.noticeDays` (14) days, `company.bankNotice` = deadline (note `banker`, office
      scene; countdown in the important notifications). Back above −limit at a daily check clears it;
-  3. deadline passed and still below → the bank seizes one ship a day: the cheapest **empty** ship while one is left,
+  3. deadline passed and still below → the bank first has the home-port warehouse's stock sold at market (`liquidateDepot`,
+     note `depotBank`, a loss note that stops time, [06](06-trade-tenders-finance.md)); still below → it seizes one ship a day: the cheapest **empty** ship while one is left,
      else the cheapest, sold at 75 % of value (trust −6, −10 more if it carried a contract; stain). Note `bank` carries
      `shipId` (the seizure scene draws that ship from `pastShips`). Traded cargo on a seized ship is lost.
 - **Rivals** keep the old rule (balance unchanged): seizure of the cheapest ship the first day below −limit.

@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { migrate, SAVE_VERSION } from '../web/js/sim/migrations.js';
 import { makeContext } from '../web/js/sim/context.js';
 import { tick } from '../web/js/sim/game.js';
+import { pack, unpack } from '../web/js/ui/storage.js';
 
 const DIR = join(dirname(fileURLToPath(import.meta.url)), 'saves');
 const DAYS = 60;
@@ -37,6 +38,8 @@ for (const f of files) {
   for (const s of state.ships) if (!Number.isFinite(s.condition)) fail(f, `navire ${s.name} : état ${s.condition}`);
   // Elle s'enregistre de nouveau (aucune référence circulaire ni valeur impossible à écrire).
   try { JSON.stringify(state); } catch (e) { fail(f, `réenregistrement : ${e.message}`); }
+  // Les emplacements du joueur sont serrés (ui/storage.js, writePacked) : la partie revient à l'identique.
+  if (unpack(pack(raw)) !== raw) fail(f, 'sauvegarde serrée puis desserrée : texte différent');
   console.log(`${f} : version ${from} → ${state.version}, ${state.ships.length} navires, ${DAYS} jours rejoués`);
 }
 

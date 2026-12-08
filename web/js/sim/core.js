@@ -4,6 +4,7 @@ import { SHIP_TYPES, SHIP_NAMES, SURVEY } from '../data/ships.js';
 import { shipNamePool } from '../data/names.js';
 import { HOURS_PER_DAY } from './util.js';
 import { shipValue, aidOwed } from './economy.js';
+import { depotWorth } from '../data/depot.js';
 
 // Postes comptables (positif = recette, négatif = dépense).
 export const BOOK_LABELS = {
@@ -20,6 +21,7 @@ export const BOOK_LABELS = {
   interets: 'Intérêts bancaires',
   impots: 'Impôts',
   rachats: 'Rachats de compagnies',
+  entrepot: 'Entrepôt',
   divers: 'Divers',
 };
 export const emptyBook = () => Object.fromEntries(Object.keys(BOOK_LABELS).map((k) => [k, 0]));
@@ -113,7 +115,7 @@ export function pendingValue(state, companyId) {
 }
 export function netWorth(state, companyId) {
   const c = state.companies[companyId];
-  return c.cash + fleetValue(state, companyId) + cargoValue(state, companyId) + ordersValue(state, companyId) + pendingValue(state, companyId) - c.debt - cargoLoans(state, companyId);
+  return c.cash + fleetValue(state, companyId) + cargoValue(state, companyId) + depotWorth(c) + ordersValue(state, companyId) + pendingValue(state, companyId) - c.debt - cargoLoans(state, companyId);
 }
 // Prêt sur cargaison : ce qui est dû à l'instant t (intérêts simples, au jour, un jour au moins).
 export const loanOwedAt = (loan, t) => loan.amount * (1 + (loan.rate * Math.max(1, (t - loan.t0) / HOURS_PER_DAY)) / 365);

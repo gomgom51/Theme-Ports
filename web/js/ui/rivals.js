@@ -153,7 +153,7 @@ export async function takeoverDialog(app, targetId) {
     crossesLine(state.companies[me], pv.infamy - (state.companies[me].infamy || 0)) ? h('p.warn-text', `⛔ Son infamie porterait la vôtre à ${Math.round(pv.infamy + (state.companies[me].secretInfamy || 0))} : à ${BLACKLIST.infamy}, votre compagnie entrerait sur la liste noire internationale, pour toujours.`) : null,
     h('p.small.muted', 'Un rachat par an : le suivant devra attendre douze mois.'),
     c.human ? h('p.warn-text', `${c.name} est dirigée par un joueur : il aura ${TK.TAKEOVER.bidDays} jours pour réagir (demander un délai à ses actionnaires).`) : null,
-    chk.embargo ? embargoWarning(state, chk.embargo) : null,
+    chk.embargo ? embargoWarning(state, chk.embargo, state.companies[me]) : null,
   ]), c.human ? 'Faire l\'offre' : `Racheter · ${money(pv.price + (chk.embargo?.fine || 0))}`);
   if (!ok) return;
   const r = app.act(() => TK.makeBid(state, me, targetId, state.queuedNotes ??= []), { sound: 'cash' });
@@ -161,11 +161,12 @@ export async function takeoverDialog(app, targetId) {
 }
 
 // Place financière qui rachèterait une compagnie d'un pays sous embargo (règle n° 1 : avant de décider).
-function embargoWarning(state, e) {
+function embargoWarning(state, e, buyer) {
   const F = FLAGS[PORTS[e.port].flag];
   return h('div.warn-card.card', [h('div.card-main', [
     h('div.card-title', '⚠ Sanctions : votre place financière vous expulserait'),
     h('div.card-sub', `Cette compagnie est installée dans un pays sous embargo (${F.name}). Basée sur une place financière, la vôtre paierait une amende de ${money(e.fine)} en plus du prix, et devrait quitter son port : votre siège partirait à ${PORTS[e.port].name}, sous pavillon ${F.name} (impôt ${Math.round(F.tax * 100)} %, prêts à ${Math.round(F.rate * 100)} %, réputation de départ basse), et vous perdriez l'avantage de la place financière.`),
+    buyer.depot ? h('div.card-sub', 'Votre entrepôt fermerait aussi : stock vendu au cours, bâtiment revendu à moitié prix.') : null,
     h('div.card-sub.muted', 'Pour un conquérant, mieux vaut la racheter en dernier : la victoire tombe avant l\'expulsion.'),
   ])]);
 }

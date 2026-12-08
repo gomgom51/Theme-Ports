@@ -42,6 +42,7 @@ import { levelsDaily, victoryDaily } from './victory.js';
 import { advisorsDaily, newAdvisor } from './advisors.js';
 import { takeoverDaily, aiTakeover } from './takeover.js';
 import { shadowDaily } from './shadow.js';
+import { depotMonthly, liquidateDepot } from './depot.js';
 import { AI_LEANINGS } from './ai.js';
 import { pickStyle, styleOf } from '../data/aistyles.js';
 import { money, num1, numMax1 } from './format.js';
@@ -111,7 +112,7 @@ export function newGame(opts, ctx) {
       id: i, name: c.name, captain: c.captain || '', color: c.color || COMPANY_COLORS[i], logo: c.logo || COMPANY_LOGOS[i], human: !!c.human,
       homePort: c.homePort, flag, cash: diff.cash, debt: 0,
       reputation: Math.round(FLAGS[flag].rating * 0.5 + 25), confidence: Math.round(FLAGS[flag].rating * 0.5 + 25), virtue: Math.round(FLAGS[flag].rating * 0.5 + 25),
-      portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, bankNotice: 0, brokerAlerts: [], futureDone: [], hullBans: {}, lastBuyout: null, sizeWarned: [], riskWarned: {}, domHold: null, domTold: null, legendHold: null, legendTold: null, hostileSeen: false,
+      portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, bankNotice: 0, depot: null, brokerAlerts: [], futureDone: [], hullBans: {}, lastBuyout: null, sizeWarned: [], riskWarned: {}, domHold: null, domTold: null, legendHold: null, legendTold: null, hostileSeen: false,
       rel: { d: 0, s: 0 }, secretInfamy: 0, trustQ: { start: Math.round(FLAGS[flag].rating * 0.5 + 25), vStart: Math.round(FLAGS[flag].rating * 0.5 + 25), onTime: 0, late: 0, byClient: {}, vBy: {} },
       month: emptyBook(), lastMonth: emptyBook(), total: emptyBook(), history: [],
       // Certaines compagnies de l'ordinateur sont « audacieuses » : elles prennent des colis discrets (selon leur style).
@@ -832,7 +833,7 @@ function daily(state, ctx, rng, notes) {
   const day = state.t / D;
   if (day % 7 === 0) { refreshUsedMarket(state, rng, false, notes); recordHistory(state); }
   const d = dateOf(state.t);
-  if (d.getUTCDate() === 1) monthly(state, notes);
+  if (d.getUTCDate() === 1) { monthly(state, notes); depotMonthly(state, rng, notes); } // entrepôts : frais et risques du mois
   levelsDaily(state, notes); // maturité des compagnies (niveaux acquis)
   honoursDaily(state, notes); // hauts faits, records, méfaits
   victoryDaily(state, notes);
@@ -889,6 +890,13 @@ function checkBank(state, ctx, company, notes) {
       return;
     }
     if (state.t < company.bankNotice) return;
+  }
+  // Avant tout navire, la banque vend le stock de l'entrepôt au cours (sim/depot.js).
+  if (company.depot?.lots.length) {
+    const got = liquidateDepot(state, company);
+    news(state, `La banque de ${company.name} fait vendre le stock de son entrepôt pour ${money(got)}.`, { company: company.id, kind: 'disaster' });
+    if (company.human) notes.push({ kind: 'depotBank', company: company.id, port: company.depot.port, amount: got, text: `Découvert trop important : la banque a fait vendre tout le stock de votre entrepôt (${money(got)} encaissés).` });
+    if (company.cash >= -limit) { company.bankNotice = 0; return; }
   }
   // Le navire le moins cher ; un joueur garde ses navires chargés tant qu'il en reste un à vide.
   const loaded = (s) => (company.human && s.cargo ? 1 : 0);

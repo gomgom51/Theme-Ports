@@ -65,6 +65,8 @@ Conditions (`canTakeover`, in this order): neither side on the blacklist; a comp
 (`mayBuy`); buyer at office level 5 (`minLevel` 4); size reached; no buyout by this buyer in the last 365 days
 (`lastBuyout`, `nextBuyout`); no reprieve running; no other pending bid on the target, and none of the buyer's own
 elsewhere; **net cash** ≥ price (+ embargo fine for a hub buying an embargoed company, see [03](03-home-ports.md)).
+The target's home-port warehouse, if any, is closed first (stock sold at market, building sold, `closeDepot`): the money
+follows its cash. A hub expelled to an embargoed country closes its own warehouse the same way (said on the confirmation).
 
 - **Blacklist = out of the takeover game, both ways.** A blacklisted company cannot be bought, buys nobody, and is not
   counted for "Sole master on board" by clean companies ([15](15-victories-honours.md)). It can still be ruined. No
