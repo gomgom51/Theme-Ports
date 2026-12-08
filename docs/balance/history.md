@@ -192,3 +192,41 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   ship pays from year 8, at 250 k$ the last ship that pays is the 16th or 17th. Owner's pick (2026-12-08): 250 k$ a
   step, shadow fleet 10, Armada 18, École de la mer 12, cost shown before every purchase, ships to keep chosen at the
   buyout.
+- Full check of v0.032, then of the head-office costs on top of it (2026-12-08; reports, raw data and the runners in
+  `reports/2026-12-08-v032-check/`; owner's scope for a balance check: every victory path worth going for, every ship
+  style viable, every starting city able to win, and the stretches with nothing to reach). Each version: `compare.mjs`
+  population, strategies and fleet, plus 32 AI victory games of 14 years (seeds 1 to 32) played by `tools/run4.mjs`,
+  which also records each company's goals month by month (one more ship, office level, deed, record, blacklist, stage
+  of the advisor's route for its leaning).
+  v0.032: 29/32 won, first victory at 9.8 y (2 before year 8, 14 in years 8–10, 13 after): reputation 17 (8.8 y), sole
+  master 7 (8.7), shadow 5 (11.0), legend 0 (0 of 48 games with the campaigns' own check; a company holds four or five
+  records at once in 14 games, never five for six months). Strategies: cargos 9/16, liners 4, bulk 3, tankers 0 (under
+  2 M$ after five years in 8 markets; every tanker model is profitable alone and rivals' tankers earn 5.0 M$ a
+  ship-year, the 1970s single hull 1.2: the suspect is the entry tanker, not proven). Population: ×9.7, 4 bankruptcies,
+  all shadow AIs (Mombasa, Nampo, Puerto La Cruz, Ust-Luga); the leaning weighs far more than the port (builder ×23.5,
+  shadow ×3.9), so this suite cannot rank home ports.
+  With the head-office costs (PR #167): 28/32 won, first victory at 9.7 y: sole master 8 (8.1), reputation 10 (10.5),
+  legend 3 (8.4), shadow 7 (10.1), every winner with 13 or 14 ships (16 to 32 on v0.032). Strategies: bulk 9/16,
+  liners 4, cargos 3, tankers 0. Population ×9.0, the same four bankruptcies. To look at later: the deed École de la
+  mer (12 fully trained crews) is earned by 2 virtuous AIs of 32 against 18, because trading a small ship for a bigger
+  one starts that crew again, and the fifth deed slips from year 8.0 to 10.0; four shadow AIs go bankrupt late (three
+  after seven years on the blacklist, cause not traced); the record Le brise-glace is taken twice against 32 times.
+  Goals calendar (128 companies per version): four goals a year in years 1–4, three of them a new ship; first deed in
+  year 5.2, first record in year 6.0; the last office level in year 6.2. On v0.032 fleets level off near 20 ships in
+  year 7 and from year 9 more than half the companies reach nothing in a year, while voyages go from 6 to 56 a month.
+  With the costs the fleet stops at 13 ships in year 6, a third of the companies reach nothing in a year from then on,
+  and voyages level off at 29 a month. On the advisors' route every path has a stage of more than three years (trust
+  and virtue 90: 4.4 to 4.8 y; five deeds: 3.2 to 5.6; level 5 with no debt: 3.4 to 4.0; a first record: 5.7 to 5.9;
+  seven years on the blacklist: 6.5, with the last goal reached more than two years before the win). Suggestions sent
+  to the owner, none built: no stage longer than a year, a goal for the year offered by the advisor, dark jobs
+  delivered instead of years for the shadow fleet.
+  Starting cities (186 full games on v0.032, `reports/2026-12-08-v032-check/starting-cities/report.md`): each of the
+  62 non-seasonal cities plays three markets where the tested path wins from the original city (two reputation, one
+  sole master; a shadow market for the four shadow ports). 28 cities win at least once, from every perk family and
+  size; with three games each, one city alone proves little. The flag's profit tax is what tilts the map: cities
+  under 12 % win 24 of 48 games, the others 18 of 138 (no tax: 8 of 9; 18–21 %: 2 of 33), correlation −0.69 with the
+  growth rank, a gap that opens with time (same worth after one year, ×1.9 after five) and that the size rule then
+  closes (26 of 28 cities at 15 % or more bought in the conqueror's market). Perks hardly show next to it (family
+  first helps most; hubs win 5 of 8 sole master games). A shadow AI at home in a shadow port goes bankrupt in 3 games
+  of 4 before reaching the blacklist, while a conqueror wins from 3 of the same 4 ports: cause not traced. Proposed
+  to the owner, not run: the same games with every tax moved halfway to the middle.
