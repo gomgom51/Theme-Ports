@@ -166,7 +166,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   out (`WIDE` in `officepx.js`), deeds lie as small medals in a sloped vitrine at the room's scale, each case has a small
   plaque (Hauts faits, Trophées, Méfaits) and hovering any honour shows it large on a paper card; a narrow panel keeps the
   320-pixel room. Office levels are sticky (company maturity) and gate
-  takeovers (they open at level 5), the reputation victory, and bank pressure.
+  takeovers (they open at level 5) and the reputation victory.
 - Takeovers, the size rule (owner's pick 2026-12-01, kept as built 2026-12-04 after two measured builds; the share
   slices before it were judged "too complicated and too central, you have to care about who buys who"; mechanics
   doc 14): one move, once the buyer's net worth is 2.5 times

@@ -3,6 +3,47 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.032 (bundle 32)
+
+### New
+
+- **Campaigns against a rival replace the dirty tricks.** The nine old tricks (paid pirates, bought officials and
+  bogus holds, sabotage, delayed payments, bank pressure, price war, smear, crew poaching) are gone: each hit one
+  port, zone, ship or shipper, rivals dodged them and nobody saw a result. Now you run one campaign per rival from
+  its card (🚩 → Concurrents): pick a front (its ships through la Mafia, its customers, its image) and a step
+  (Avertissement, Offensive, Guerre ouverte). The price follows the target's size (0.5 %, 1 % or 2 % of its net
+  worth); over two months it loses about twice what you paid, hit by hit, on its real ships, and both sides see
+  every hit. Every campaign costs you virtue, may leak (scandal, fine, both names in the news), and the target hears
+  a rumour with the parry price: what the attackers paid, which stops the rest. The informant, the customs tip-off
+  (now with a confirmation) and shipper poaching stay.
+- **Hit together.** A joint campaign (step 4) is two companies paying 2 % each for 250 % of an open war. Computer
+  rivals can invite you, or each other, but only against the company closest to a victory (from 75 %); you have
+  10 days to join or decline, and an AI turned down goes alone. You can invite a computer rival too; inviting another
+  human player is not possible yet.
+- **Mafia ties hit harder.** On the ships front, each point of infamy (secret file included: the gangs know) adds 1 %
+  to the target's loss, up to +80 % at the blacklist line. Shown on the ships tile and in the forecast.
+- **Watch your campaign land.** When a hit lands, the companies that paid for it watch an original film on the
+  rival's real ship, in its colours: sabotage on a night quay or at sea, paid pirates, bought officials blocking the
+  quay, a price war at its booth, a smear poster over its advert. The victim keeps its warning and its parry.
+  ☰ → Scènes « Coups de vos campagnes ».
+- **Dark jobs get their own films.** A delivered dark job now plays its own film (weapons, drugs, clandestine
+  passengers) instead of the parcel swap, and its aftermath in the news gets one too (passengers: a sober film,
+  rescuers and an ambulance, no bodies). The aftermath news no longer adds « C'est votre cargaison… »: you know.
+  ☰ → Scènes « Suites de vos affaires noires ».
+
+### Balance
+
+- **Measured before release** (48 computer-only games on the previous rules, same seeds): rivals ruined by a
+  bankruptcy fell from 5 to 1; games won before the time limit 13 of 16 (16 before), by the Most Respected 7, Sole
+  Master 5, Shadow Fleet 1 (before: 6, 6, 2, and Legendary 2); a conqueror going all-in for Sole Master wins 19 of 32
+  games around year 6.4 (17 of 32 before). About 20 campaigns a game, 80 % by conquerors, a third parried, a quarter
+  leaked; a finished campaign takes about 4 % of its target's net worth.
+
+### Saves
+
+- Older saves keep loading. Old tricks still running in a save stop when it loads (nothing refunded); a ship
+  already held by bought officials serves out its hold, without a lawyer.
+
 ## v0.031 (bundle 31)
 
 ### New

@@ -70,5 +70,6 @@ reductions — see [04](04-economy-market.md) and [09](09-sea-risks.md).
 
 ## Rival pressure on finance
 
-`bank` attack halves the credit limit for 180 days (parry: switch bank). `payments` attack delays
-a shipper's payments 40–75 days. See [14](14-rivalry-takeovers.md).
+None directly since v0.032: the old `bank` attack (credit limit halved) and `payments` attack (a shipper's payments
+delayed) were removed with the other dirty tricks. A rival's campaign costs money through its hits on your ships
+(`sinistres`) or your freight (`fret`), never through your bank or credit. See [14](14-rivalry-takeovers.md).

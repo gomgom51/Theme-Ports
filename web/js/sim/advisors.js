@@ -228,7 +228,7 @@ function routeOf(state, c, id) {
         },
         () => hon(c).eliminated > 0),
       stage('lead', 'Peser plus que tous', `Valoir plus que tous les concurrents restants réunis, ${months} mois`,
-        () => 'Quand le compte à rebours démarre, tout le monde est prévenu et vous attaquera (dénigrement, guerre des prix, pression sur la banque) : parez quand la rumeur arrive (onglet Concurrents). Si vous perdez l\'avance, le compte repart de zéro.',
+        () => 'Quand le compte à rebours démarre, tout le monde est prévenu et lancera des campagnes contre vous (vos navires, vos clients, votre image), parfois à deux : parez quand la rumeur arrive (onglet Concurrents). Si vous perdez l\'avance, le compte repart de zéro.',
         () => `Maintenant, mon très cher ami, pesons plus lourd que tous les autres réunis, et restons-le ${months} mois. Ils seront prévenus, et ils frapperont : parez leurs coups quand la rumeur arrive. Si l'avance tombe, le compte repart de zéro. Mais je ne m'inquiète pas pour vous.`,
         () => {
           const L = dominationLead(state, c);
@@ -259,7 +259,7 @@ function routeOf(state, c, id) {
         },
         () => deedCount(c) >= VICTORY.repDeeds),
       stage('hold', 'Cent, tenu six mois', `Réputation 100 et niveau ${VICTORY.repLevel + 1}, puis ${months} mois sans retomber sous ${floor}`,
-        () => `Vos concurrents sont prévenus à ${pctOf(VICTORY.alerts[0])} et ${pctOf(VICTORY.alerts[1])} de votre victoire et peuvent lancer une campagne de dénigrement. Retomber sous ${floor} remet le compte à zéro.`,
+        () => `Vos concurrents sont prévenus à ${pctOf(VICTORY.alerts[0])} et ${pctOf(VICTORY.alerts[1])} de votre victoire et peuvent lancer une campagne contre votre image. Retomber sous ${floor} remet le compte à zéro.`,
         () => `Le sommet, capitaine ! Réputation 100 et le niveau ${VICTORY.repLevel + 1}, puis ${months} mois sans retomber sous ${floor}. Vos concurrents seront prévenus, et certains essaieront de vous salir. Restez irréprochable : sous ${floor}, le compte repart de zéro. Je crois en vous !`,
         () => {
           const rep = Math.floor(c.reputation ?? 0), lv = levelOf(c) + 1, need = VICTORY.repLevel + 1;
