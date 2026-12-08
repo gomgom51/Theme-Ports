@@ -9,6 +9,7 @@ import { ageYears } from '../sim/economy.js';
 import { worstCase, isPolluting, isFragile, FRAGILE } from '../sim/pollution.js';
 import { planOf } from '../sim/insurance.js';
 import { h, money, num, chance, dec, pct, pctOf, date } from './dom.js';
+import { orderK, voyageOrder } from '../sim/order.js';
 
 // Fourchette arrondie autour d'une valeur (équipage confirmé).
 function range(p) {
@@ -81,7 +82,7 @@ export function riskLines(state, ship, { seaDays = null, to = null, route = null
   const threshold = inspectionThreshold(age);
   if (to) {
     const V = company.virtue ?? company.reputation ?? 50;
-    const odds = inspectionOdds(ship.condition, to, age, V);
+    const odds = inspectionOdds(ship.condition, to, age, V, orderK(state, 'inspect', voyageOrder(state, ship)));
     const name = PORTS[to].name;
     if (odds.detain > 0) {
       const cls = odds.detain > 0.3 ? 'neg' : 'warn-text';

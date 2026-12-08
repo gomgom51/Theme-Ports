@@ -62,6 +62,38 @@ The refinery crisis was the owner's call to make tankers less of a safe default 
 shown in news, important notifications and the tankers' Contracts tab. The AI's virtuous leaning
 also avoids oil (`VIRTUOUS_OIL_PENALTY`).
 
+## The order of the seas (`sim/order.js`, owner's pick 2026-12-08)
+
+One gauge for the whole world, `state.seaOrder.v` from 0 (lawless seas) to 100 (well-kept seas), at rest at
+`ORDER.rest` = 60, which is the game as it played before. One rule to learn: dark jobs wear it down, good deeds build
+it up, and six rules of the sea slide with it for everyone. The module only reads the state; each rule calls it where
+it is computed (screen and roll agree, humans and rivals alike). Its look in the top bar is built by the gauge thread
+from `orderOf`, `orderRules` (the six rules of the day) and `orderMonth` (what moved it this month, by cause and company).
+
+What moves it (`ORDER.moves`, `moveOrder(state, why, cid)`): a dark job delivered −1.5 (`onDarkDone`), a discreet parcel
+delivered −0.2 (`onParcel`), a misdeed signed or taken −5 (`checkRecords`), a month on the blacklist −0.5 per company;
+an emergency aid delivered on time +1, a dishonest shipper denounced +1, a deed earned +5, a month at reputation 90 or
+more +0.5 per company (`orderMonthly`, 1st of the month). Each month it drifts `ORDER.drift` (1) point back toward 60.
+Crossing 40 or 25 on the way down, 75 or 90 on the way up (or back between 40 and 75) is announced to everyone
+(`orderCrossing`, `orderDaily` in `game.js`: news and a toast).
+
+What slides (`ORDER.slides`, value at 0 / 60 / 100, a straight line between; `orderK(state, id, v)`):
+
+| Rule | 0 | 60 | 100 | Where | Which day's value |
+|---|---|---|---|---|---|
+| Enforcing port fines a marked ship | 10 % | 35 % | 55 % | `sanctionRisk`, `sanctionPreview` (`sim/shady.js`) | departure day (`voyage.seaOrder`) |
+| Customs find a parcel or a dark cargo | × 0.5 | × 1 | × 1.4 | `detectionChance(…, ok)`, `darkDetect` | taken with the cargo (`customsK`) |
+| Worn ships inspected | × 0.6 | × 1 | × 1.4 | `inspectionOdds(…, ok)` (`sim/incidents.js`) | departure day |
+| Pirate attacks | × 2 | × 1 | × 0.5 | `piracyRisk(…, ok)`, `piracyHour` | departure day |
+| Insurance premium | × 1.3 | × 1 | × 0.85 | `premiumPerDay`, `fleetPremium` | paid day by day |
+| Premium contracts on offer (trust 40+) | × 0.7 | × 1 | × 1.3 | `makeContract`, port offers only | the day's offers |
+
+Premium contracts: below 1, a premium offer does not appear with odds 1 − k; above 1, an ordinary offer is drawn again
+with odds (k − 1) / (1 − `PREMIUM_SHARE`) (29 % of open offers are premium at rest). At 60 nothing draws a random number
+more than before. Rule 1: a standing order remembers the order of the day it was given (`orders.seaOrder`); the ship
+never sails into a marked-ship fine or a pirate zone whose odds are higher than that day's (`captainStep` in
+`sim/orders.js`). Sea patrols, the transponder gap and the papers trace do not read it.
+
 ## Disasters and emergency aid (pro bono)
 
 - `darkDaily`: a hurricane/typhoon/cyclone of force ≥ `CHARITY.stormForce` (11) within half its radius

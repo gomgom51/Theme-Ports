@@ -47,6 +47,7 @@ import { AI_LEANINGS } from './ai.js';
 import { pickStyle, styleOf } from '../data/aistyles.js';
 import { money, num1, numMax1 } from './format.js';
 import { SAVE_VERSION } from './migrations.js';
+import { moveOrder, orderMonthly, orderCrossing, orderOf, voyageOrder } from './order.js';
 
 const D = HOURS_PER_DAY;
 export const COMPANY_COLORS = ['#e5484d', '#3e8ef7', '#30a46c', '#f5a623'];
@@ -79,6 +80,7 @@ export function newGame(opts, ctx) {
     market, ports,
     companies: [], ships: [], contracts: [], used: [], orders: [],
     storms: [], canals: {}, strikes: {}, news: [], over: null, payments: [], receivables: [], trustReport: null,
+    seaOrder: null, // ordre des mers (sim/order.js), créé au premier mouvement
     lots: [], dubiousLots: [], auction: null, followUps: [], aidCalls: [], campaignInvites: [], // lots soldés et louches (trade.js), enchères (auction.js), fins d'histoires (events.js), appels d'aide (dark.js), invitations à une campagne commune (plots.js)
   };
   const diff = DIFFICULTIES[state.settings.difficulty];
@@ -510,6 +512,7 @@ function arrive(state, ctx, ship, notes, rng) {
   const T = SHIP_TYPES[ship.type];
   const company = companyOf(state, ship);
   const to = ship.voyage.to;
+  const ord = voyageOrder(state, ship); // ordre des mers du jour du départ : amende d'embargo et inspection s'y tirent (règle n° 1)
   // Allure économique : moins d'émissions, un peu de vertu (selon le ralentissement et la longueur du voyage).
   const sv = slowVirtue(company, ship.voyage.speed, T.speed, (ship.voyage.nm || 0) / (24 * ship.voyage.speed));
   if (sv > 0) changeVirtue(company, sv, 'allure économique');
@@ -542,14 +545,14 @@ function arrive(state, ctx, ship, notes, rng) {
   // Sanctions (navire passé par un pays sous embargo) et douane (colis caché à bord).
   if (rng) {
     const onNote = (kind, text, extra = {}) => { const n0 = notes.length; note(state, notes, kind, ship, text); if (notes.length > n0) Object.assign(notes[notes.length - 1], extra); };
-    checkSanctions(state, rng, ship, to, onNote);
+    checkSanctions(state, rng, ship, to, onNote, ord);
     contrabandOnArrival(state, rng, ship, to, onNote);
     darkOnArrival(state, ctx, rng, ship, to, notes, note); // gangs, cargaison noire
   }
   // Navire retenu par un gang ou confisqué : le déchargement attendra sa libération.
   if (ship.seized) { if (ship.cargo?.contractId) ship.pendingDelivery = ship.cargo.contractId; return; }
   // Inspection par l'État du port.
-  const insp = rng && ship.busyWhat !== 'saisie' ? inspection(state, rng, ship, to, eco.ageYears(state, ship)) : null;
+  const insp = rng && ship.busyWhat !== 'saisie' ? inspection(state, rng, ship, to, eco.ageYears(state, ship), ord) : null;
   if (insp) {
     const st = (state.stats ??= { incidents: {}, detentions: 0, inspections: 0, sinkings: 0, uninsured: 0 });
     st.inspections++;
@@ -668,7 +671,7 @@ function deliverContract(state, ship, rng, notes) {
   }
   noteDelivery(state, company, c.client, { late: penalty > 0, damaged: damage > 0.005 });
   onDelivered(state, company, { qty: c.qty, good: c.good, late: penalty > 0 }); // records et hauts faits
-  if (c.charity && !(penalty > 0)) onAid(company, c.to);
+  if (c.charity && !(penalty > 0)) { onAid(company, c.to); moveOrder(state, 'aid', company.id); } // l'ordre des mers remonte (sim/order.js)
   charityDelivered(state, company, ship, c, penalty > 0); // aide d'urgence : réputation et bonne presse
   if (penalty > 0) {
     company.late++;
@@ -834,12 +837,29 @@ function daily(state, ctx, rng, notes) {
   if (d.getUTCDate() === 1) { monthly(state, notes); depotMonthly(state, rng, notes); } // entrepôts : frais et risques du mois
   levelsDaily(state, notes); // maturité des compagnies (niveaux acquis)
   honoursDaily(state, notes); // hauts faits, records, méfaits
+  orderDaily(state, notes); // ordre des mers : palier franchi, annoncé à tous
   victoryDaily(state, notes);
   advisorsDaily(state, notes); // conseillers : caps franchis, conseil du mois (après les victoires du jour)
   checkEnd(state, notes);
 }
 
+// Ordre des mers (sim/order.js) : un palier franchi est annoncé à tous, dans les nouvelles et aux joueurs.
+const ORDER_SAY = {
+  '-2': (v) => `Ordre des mers à ${v} : mers sans loi. Les douanes et les ports qui appliquent l'embargo regardent à peine, les pirates et l'assurance flambent, les contrats premium se font rares.`,
+  '-1': (v) => `Ordre des mers à ${v} : les mers se relâchent. Douanes et amendes d'embargo plus rares, inspections plus légères ; plus de pirates, assurance plus chère, moins de contrats premium.`,
+  0: (v) => `Ordre des mers à ${v} : règles ordinaires sur les mers.`,
+  1: (v) => `Ordre des mers à ${v} : mers bien tenues. Douanes, inspections et amendes d'embargo plus sévères ; moins de pirates, assurance moins chère, plus de contrats premium.`,
+  2: (v) => `Ordre des mers à ${v} : mers sous bonne garde. La douane trouve presque tout, les pirates se terrent, les contrats premium abondent.`,
+};
+function orderDaily(state, notes) {
+  const x = orderCrossing(state);
+  if (!x) return;
+  const text = ORDER_SAY[x.band](Math.round(orderOf(state)));
+  news(state, text, { kind: 'event' });
+  for (const c of state.companies) if (c.human && !c.bankrupt) notes.push({ kind: 'order', company: c.id, text, up: x.up });
+}
 function monthly(state, notes) {
+  orderMonthly(state, state.companies.filter((c) => !c.bankrupt)); // ordre des mers : liste noire, renom, retour vers 60
   // Rapport du trimestre (confiance et vertu) au début de chaque trimestre (janvier, avril, juillet, octobre), sauf au lancement.
   if (dateOf(state.t).getUTCMonth() % 3 === 0 && state.t > 0) {
     const R = closeTrustQuarter(state);

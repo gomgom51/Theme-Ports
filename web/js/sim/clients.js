@@ -15,6 +15,7 @@ import { onDenounce } from './honours.js';
 import { news, changeVirtue, standing, book } from './core.js';
 import { money } from './format.js';
 import { reserveK, imageTop } from './perks.js';
+import { moveOrder } from './order.js';
 
 const D = HOURS_PER_DAY;
 export const LOYAL = 4; // fidélité à partir de laquelle on est « partenaire fidèle »
@@ -162,6 +163,7 @@ export function reportClient(state, rng, company, incident, choice) {
     r.grudgeWhy = 'denonce';
     changeVirtue(company, DENOUNCE_REP, 'dénonciations');
     onDenounce(company);
+    moveOrder(state, 'denounce', company.id); // l'ordre des mers remonte (sim/order.js)
     news(state, `${company.name} dénonce publiquement ${C.name} : ${incident.talked ? 'une tentative de retenue injustifiée sur le fret' : WHAT[incident.kind]}.`, { company: company.id, kind: 'event' });
     return { denounced: true };
   }

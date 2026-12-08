@@ -173,7 +173,7 @@ export function computeAlerts(state, ctx, companyId) {
       const gr = gapRisk(ship, v.to); // transpondeur basculé en mer : le trou dans la trace (sim/shady.js)
       if (gr) add('watch', '📡', `Le ${ship.name} a basculé son transpondeur en mer et fait route vers ${PORTS[v.to].name} qui applique les sanctions : 1 risque sur ${Math.round(1 / gr.odds)} qu'on remarque le trou dans sa trace (amende de ${money(gr.fine)}, navire retenu ${gr.held} jours).`, go, [ship.name, `trou dans la trace · contrôle 1 sur ${Math.round(1 / gr.odds)} à ${PORTS[v.to].name}`]);
       if (ship.contraband) {
-        const p = detectionChance(ship, v.to, company.homePort, ship.contraband.steps || 0);
+        const p = detectionChance(ship, v.to, company.homePort, ship.contraband.steps || 0, ship.contraband.customsK ?? 1);
         if (p >= 0.15) add('watch', '📦', `Le ${ship.name} transporte un colis caché vers ${PORTS[v.to].name}, où la douane est sévère.`, go, [ship.name, `colis caché · fouille ${Math.round(p * 100)} % à ${PORTS[v.to].name}`]);
       }
       const c = ship.cargo?.contractId ? contractById(state, ship.cargo.contractId) : null;
@@ -194,7 +194,7 @@ export function computeAlerts(state, ctx, companyId) {
       if (risk > 0) add(risk >= 1 ? 'urgent' : 'watch', '❄', `Le ${ship.name} risque de trouver ${PORTS[to].name} pris par les glaces à son arrivée (${risk >= 1 ? 'certain' : pct(risk * 100)}, ${forecastText(state, to, ship)}) : un brise-glace coûterait ${escortText(ship, state)}. Accélérez si possible.`, go, [ship.name, `glaces à l'arrivée à ${PORTS[to].name} (${risk >= 1 ? 'certain' : pct(risk * 100)})`]);
     }
     if (ship.dark && ship.status === 'sea' && ship.voyage) {
-      const p = darkDetect(ship, ship.voyage.to, company.homePort, ship.dark.steps || 0);
+      const p = darkDetect(ship, ship.voyage.to, company.homePort, ship.dark.steps || 0, ship.dark.customsK ?? 1);
       add(p >= 0.2 ? 'urgent' : 'watch', DARK_KINDS[ship.dark.kind].icon, `Cargaison noire à bord du ${ship.name} : la douane de ${PORTS[ship.voyage.to].name} la trouve dans ${Math.round(p * 100)} % des cas (confiscation, scandale).`, go, [ship.name, `cargaison noire · fouille ${Math.round(p * 100)} % à ${PORTS[ship.voyage.to].name}`]);
     }
     // Visite du chantier (sim/survey.js) : un seul rappel, deux mois avant (SURVEY.remind), avec la valeur de revente

@@ -51,7 +51,8 @@ becomes debt; contract removed.
 - Fake survey certificate (`ship.fakeCert`, bought in an embargoed country, see [07](07-ships-crew-equipment.md)): at every
   strict-flag call, 15 % chance it is found (`certRisk`, `SURVEY.fake`): detention for a real survey at 1.25 × the price,
   fine `max(200 k, 10 × gt)`, trust −3, stain; shown before the contract and the departure (`certLine`).
-- `inspect = min(0.95, RISK.inspections × (strict ? min(0.95, 0.3 + gap/50) : min(0.5, 0.06 + gap/150)) × inspectVirtueK)`;
+- `inspect = min(0.95, RISK.inspections × (strict ? min(0.95, 0.3 + gap/50) : min(0.5, 0.06 + gap/150)) × inspectVirtueK × order)`
+  (order of the seas of the departure day, × 0.6 to × 1.4, [10](10-world-events.md));
   `detainIfInspected = clamp(gap/35, 0.08, 0.95)`. Strict flags: NL DE FR GR US CA JP AU KR SG.
   Image ports (NL DE FR CA AU SG JP) scale inspection by virtue (×1.3 at 0 … ×0.6 at 100).
 - Detention: fine `(30–120 k) × √(gt/5000)`, forced repair to 65 % at the port yard ×1.25 (+48 h) or
@@ -65,7 +66,7 @@ becomes debt; contract removed.
 ## Insurance (`sim/insurance.js`)
 
 Company-wide plan (`company.insurance`), premium per ship per day = `shipValue × rate / 365` (a quarter less with the
-deed « Sans tache », `insuranceK`, [15](15-victories-honours.md)).
+deed « Sans tache », `insuranceK`, [15](15-victories-honours.md); × 1.3 to × 0.85 with the order of the seas of the day, [10](10-world-events.md)).
 
 | Plan | rate/yr | hull | P&I (claims, pollution) | traded cargo |
 |---|---|---|---|---|
@@ -126,6 +127,7 @@ were raised when the old circles became polygons so the average exposure over ev
 (the polygons are tighter: fewer miles inside); ports inside a zone did not change (Djibouti, Lagos, Tema, Singapore,
 Port Klang, Puerto La Cruz). A rival's « paid pirates » are now one flavour of a campaign hit (a booked loss,
 no attack roll, [14](14-rivalry-takeovers.md)); they no longer change the rate or the strength. A company with the
+order of the seas of the departure day multiplies the rate (× 2 lawless, × 0.5 well kept, [10](10-world-events.md)); the
 deed « Corsaire » is attacked half as often (`piratesK` on the zone's rate, in the departure risk and the hourly roll,
 [15](15-victories-honours.md)).
 

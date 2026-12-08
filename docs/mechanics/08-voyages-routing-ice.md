@@ -114,7 +114,7 @@ barre; owner's names, 2026-11-30, EN "Player at the helm" / "Captain at the helm
 review 2026-11-30): with none unlocked there is no "Ordres" row. What unlocks a mode is said on the Crew tab, and
 the unlock itself is announced by a toast naming where the chip appears. Above it, one row holds the ship's status pill
 (« ⚓ À quai à … », owner's call 2026-11-30: on the line of what the ship carries, not beside its name) and ends with what is in the holds (`holdTag`: "À bord :" then the goods icon and tonnage, or "vide";
-the goods name and fill share on hover, owner's pick), so the cargo shows on every tab of the sheet. `ship.orders` = `{kind: 'line' or 'captain', …, calling, since}`; `null`
+the goods name and fill share on hover, owner's pick), so the cargo shows on every tab of the sheet. `ship.orders` = `{kind: 'line' or 'captain', …, calling, since, seaOrder}` (`seaOrder`: the order of the seas the day it was given, rule 1, [10](10-world-events.md)); `null`
 = by hand.
 
 | Mode | Gate | Cost | Taking control back |

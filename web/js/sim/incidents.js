@@ -9,6 +9,7 @@ import * as eco from './economy.js';
 import { equipMod, hasEquip } from './equipment.js';
 import { SEAWORTHY, coverage } from './insurance.js';
 import { money } from './format.js';
+import { orderK } from './order.js';
 export { SEAWORTHY };
 
 const D = HOURS_PER_DAY;
@@ -175,18 +176,19 @@ export function certCheck(rng, ship, port) {
 // Un contrôle de port exigeant à craindre (simple coque, faux certificat) : l'IA et les ordres évitent ces ports.
 export const strictRisk = (ship, port) => hullRisk(ship, port) || certRisk(ship, port);
 // Probabilités d'inspection et de détention à l'arrivée (affichées au joueur avant le départ).
-export function inspectionOdds(condition, port, age, virtue = 50) {
+// ok : × les inspections selon l'ordre des mers (sim/order.js : orderK 'inspect', celui du jour du départ).
+export function inspectionOdds(condition, port, age, virtue = 50, ok = 1) {
   const threshold = inspectionThreshold(age);
   if (condition >= threshold) return { inspect: 0, detain: 0 };
   const gap = threshold - condition;
-  const inspect = Math.min(0.95, RISK.inspections * (isStrict(port) ? Math.min(0.95, 0.3 + gap / 50) : Math.min(0.5, 0.06 + gap / 150)) * inspectVirtueK(port, virtue));
+  const inspect = Math.min(0.95, RISK.inspections * (isStrict(port) ? Math.min(0.95, 0.3 + gap / 50) : Math.min(0.5, 0.06 + gap / 150)) * inspectVirtueK(port, virtue) * ok);
   const detainIfInspected = Math.min(0.95, Math.max(0.08, gap / 35));
   return { inspect, detain: inspect * detainIfInspected, detainIfInspected };
 }
 
-export function inspection(state, rng, ship, port, age) {
+export function inspection(state, rng, ship, port, age, ord = null) {
   const strict = isStrict(port);
-  const odds = inspectionOdds(ship.condition, port, age, state.companies[ship.owner]?.virtue ?? 50);
+  const odds = inspectionOdds(ship.condition, port, age, state.companies[ship.owner]?.virtue ?? 50, orderK(state, 'inspect', ord));
   if (!odds.inspect || !rng.chance(odds.inspect)) return null;
   if (!rng.chance(odds.detainIfInspected)) return { kind: 'remarques', strict };
   const T = SHIP_TYPES[ship.type];

@@ -24,6 +24,7 @@ import { pointsEarned, XP_STEPS } from './crew.js';
 import { MAX_LOYALTY } from './clients.js';
 import { money, num, num1, pctOf } from './format.js';
 import { PERKS } from './perks.js';
+import { moveOrder } from './order.js';
 
 const D = HOURS_PER_DAY;
 const YEAR = 365 * D;
@@ -128,8 +129,9 @@ export function onDarkDone(state, company, fromPort) {
   const flag = PORTS[fromPort]?.flag;
   if (flag) H.darkFrom[flag] = true;
   onDirty(state, company);
+  moveOrder(state, 'dark', company.id); // l'ordre des mers s'use (sim/order.js)
 }
-export function onParcel(state, company) { hon(company).parcels++; onDirty(state, company); }
+export function onParcel(state, company) { hon(company).parcels++; onDirty(state, company); moveOrder(state, 'parcel', company.id); }
 // Coup bas contre un concurrent : compté (méfait) et retenu chez la victime avec son prix (à qui revient sa ruine).
 export function onHostile(state, by, target, cost) {
   hon(by).hostile++;
@@ -260,6 +262,7 @@ function checkDeeds(state, company, notes) {
     if (H.deeds[id]) continue;
     if (DEEDS[id].progress(state, company).frac < 1) continue;
     H.deeds[id] = state.t;
+    moveOrder(state, 'deed', company.id); // l'ordre des mers remonte (sim/order.js)
     const n = deedCount(company);
     if (n <= 5) changeReputation(company, HONOURS.deedRep, 'hauts faits'); // le plafond vient de monter d'un point
     news(state, `${company.name} gagne le haut fait « ${DEEDS[id].name} ».`, { company: company.id, kind: 'event' });
@@ -314,6 +317,7 @@ function checkRecords(state, notes, kind) {
     const prev = cur ? state.companies[cur.holder] : null;
     b[id] = solidOn ? { holder: best.c.id, value: best.v, solid: best.s, t: state.t } : { holder: best.c.id, value: best.v, t: state.t };
     const evil = kind === 'evil';
+    if (evil) moveOrder(state, 'evil', best.c.id); // un méfait signé ou ravi use l'ordre des mers (sim/order.js)
     // L'avantage suit la distinction (sim/perks.js) : les nouvelles disent qu'il change de mains, les deux compagnies
     // lisent lequel (gagné ici, perdu là).
     news(state, prev

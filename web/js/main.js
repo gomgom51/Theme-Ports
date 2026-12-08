@@ -910,6 +910,7 @@ function handleNotes(notes) {
       continue;
     }
     if (n.kind === 'aid') { toast(prefixOf(n) + n.text, { timeout: 9000 }); continue; }
+    if (n.kind === 'order') { toast(prefixOf(n) + n.text, { kind: n.up ? 'info' : 'warn', timeout: 12000 }); continue; } // ordre des mers : palier franchi (sim/order.js)
     // Maturité de la compagnie, hauts faits, records, méfaits, approche d'une victoire.
     if (n.kind === 'level') { const co = app.state.companies[n.company]; if (co && !co.bankrupt) levelUp(co, n.from, n.to); continue; }
     if (n.kind === 'deed' || n.kind === 'record' || n.kind === 'evil') { honourNote(n, scenes, prefixOf(n)); continue; }

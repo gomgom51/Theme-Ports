@@ -109,6 +109,8 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   delays, default limits) in `web/js/sim/orders.js`; bank (`BANK`: low-cash pause, banker warning, overdraft limit,
   seizure notice days) in `web/js/sim/core.js`; home-port warehouse (`DEPOT`: sizes and build prices, resale share, monthly
   fixed costs, stock fee, insurance and excess, theft / damaged goods / building damage odds and shares) in `web/js/data/depot.js`;
+  order of the seas (`ORDER`: start and rest 60, monthly drift, moves, warning steps, the six slides at 0 / 60 / 100;
+  `PREMIUM_REP`, `PREMIUM_SHARE`) in `web/js/sim/order.js`;
   head-office costs past twelve ships (`FLEET`: free ships, step per extra ship) in `web/js/sim/core.js` and the rivals' ship
   limit under them (`AI_OVERHEAD_SHARE`, `AI_OVERHEAD_MAX`) in `web/js/sim/ai.js`.
 - Lessons (trade): AI trade estimates must use the price expected on arrival
@@ -256,6 +258,15 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   list, « Ennemi public numéro un »; +15 points), but shady ports'
   shippers ignore reputation (the shadow network) — without it a blacklisted company starves. Warned at 60, and before
   any dark job that would cross the line (including the +10 if customs find the cargo).
+- Order of the seas (owner's pick 2026-12-08, "shadow companies should reach a level where some dark jobs actually
+  could impact other players… players succeeding at reputation should have another impact on the game"; `sim/order.js`,
+  mechanics doc 10): one world gauge 0 (lawless) to 100 (well kept), at rest at 60 = the rules as they were. Dark jobs,
+  parcels, misdeeds and blacklist months wear it down; aid, denunciations, deeds and months at reputation 90 build it up;
+  it drifts back toward 60 each month. Six rules slide with it for everyone (embargo-mark fine odds, customs finds,
+  worn-ship inspections, pirates, insurance, premium contracts). Rule 1: what is rolled on the way uses the order of the
+  departure day, what is taken on board keeps the day it was taken, standing orders never take odds higher than the day
+  they were given. Its look in the top bar belongs to the gauge thread (owner's words: one bar, red side with the knife
+  on the left, white side with the star on the right). Not measured.
 - Advantages of the honours (owner's pick 2026-12-08, "records, deeds and misdeeds should give some kind of rewards or
   capacity"; `sim/perks.js`, table in mechanics doc 15): every deed, record and misdeed gives its holder one advantage
   in its own field, written on the honour before it is earned (`perk` text, « Avantage : … »). A deed's advantage is

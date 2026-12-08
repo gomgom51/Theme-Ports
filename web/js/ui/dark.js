@@ -7,7 +7,7 @@ import { DARK, DARK_KINDS, acceptDark, refuseDark, refusalRisk, resolveSeized, d
 import { gangName } from '../data/sanctions.js';
 import { h, money, num, date, dialog, confirmBox, toast, pctOf } from './dom.js';
 import { riskWords } from './shady.js';
-import { cargoSteps } from '../sim/shady.js';
+import { cargoSteps, cargoCustomsK } from '../sim/shady.js';
 import { crewHint } from './risk.js';
 import { crossesLine, BLACKLIST, shadowCreditFull } from '../sim/shadow.js';
 import { crownedByBlacklist } from '../sim/victory.js';
@@ -30,7 +30,7 @@ export function darkLines(state, ship, to, { short = false } = {}) {
   if (short) {
     if (ship.dark) {
       const K = DARK_KINDS[ship.dark.kind];
-      const p = to ? darkDetect(ship, to, homeOf(state, ship), ship.dark.steps || 0) : 0;
+      const p = to ? darkDetect(ship, to, homeOf(state, ship), ship.dark.steps || 0, ship.dark.customsK ?? 1) : 0;
       out.push(h(`div.risk-line.${p >= 0.2 ? 'neg' : 'warn-text'}`, { title: company.secretInfamy
         ? `Si la douane la trouve : navire confisqué (caution ${money(bailOf(state, ship))}), amende de ${money(ship.dark.pay * 0.5)}, scandale (infamie +${DARK.caughtInfamy}, vertu −25), et votre dossier secret sort avec (infamie +${num(company.secretInfamy)}).`
         : `Si la douane la trouve : navire confisqué (caution ${money(bailOf(state, ship))}), amende de ${money(ship.dark.pay * 0.5)}, scandale (infamie +${DARK.caughtInfamy}, vertu −25).` },
@@ -42,7 +42,7 @@ export function darkLines(state, ship, to, { short = false } = {}) {
   }
   if (ship.dark) {
     const K = DARK_KINDS[ship.dark.kind], here = to === ship.dark.to;
-    const p = to ? darkDetect(ship, to, homeOf(state, ship), ship.dark.steps || 0) : null;
+    const p = to ? darkDetect(ship, to, homeOf(state, ship), ship.dark.steps || 0, ship.dark.customsK ?? 1) : null;
     out.push(h(`div.risk-line.${p >= 0.2 ? 'neg' : 'warn-text'}`, [
       `${K.icon} Cargaison noire : ${K.name.toLowerCase()} pour ${portName(ship.dark.to)}, ${money(ship.dark.pay)} à la livraison avant le ${date(ship.dark.deadline, true)}.`,
       to ? (here ? ` Fouille à ${portName(to)}, port de livraison : risque ${riskWords(p, ship.crew || 0)}.` : ` Fouille à ${portName(to)} : risque ${riskWords(p, ship.crew || 0)}.`) : null,
@@ -65,7 +65,7 @@ export async function darkOfferDialog(app, note) {
   const company = state.companies[ship.owner];
   const K = DARK_KINDS[o.kind];
   if (scenesOn()) await showScene(app, 'deal', { color: company.color, ship: sceneShipOf(state, ship), text: note.text, next: true }); // se ferme seule, le choix suit
-  const p = darkDetect(ship, o.to, company.homePort, cargoSteps(state, ship));
+  const p = darkDetect(ship, o.to, company.homePort, cargoSteps(state, ship), cargoCustomsK(state));
   // Déjà connue (infamie publique) : l'infamie compte tout de suite ; sinon elle va au dossier secret (sim/shadow.js),
   // qui sort de lui-même si l'affaire fait franchir la ligne de la liste noire.
   const crowned = crownedByBlacklist(state, company); // un concurrent qui gagnerait si l'on passait sur la liste noire
