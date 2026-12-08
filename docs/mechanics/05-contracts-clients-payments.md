@@ -18,9 +18,11 @@ Per port, three categories with target open counts (`CONTRACT_DENSITY 0.75`):
 Missing slots are filled (each extra one at 60 % chance unless initial fill). Reserved offers
 (loyal partner, family, prospect) are **extra**, not counted against the pool (CLAUDE.md lesson).
 Expired untaken contracts are dropped. Golden deals are never announced (owner's call: no card, no toast before
-being there): they are discovered on the ship sheet's Contracts tab at the port, where the first sight plays the coin
+being there): they are discovered on the ship sheet's Contracts tab at the port, where the first sight by a ship that can take it plays the coin
 sound (`gold`, a 1.6 s cut of the author's clip, `sons/pieces-or.mp3`) and blinks the card for 2.4 s
-(`goldenFirstSight` in `ui/panel-ship.js`, remembered in `company.seenOpps['golden:<id>']`). Express golden deals
+(`goldenFirstSight` in `ui/panel-ship.js`, remembered in `company.seenOpps['golden:<id>']`). Owner's rule (2026-12-08): a golden deal out of this ship's reach
+(listed under « Hors de portée ») neither rings nor blinks and is not marked seen, so it rings the first time a ship
+that can take it shows it. Express golden deals
 (`GOLDEN_EXPRESS`, a third of them) show an `⏰ express` tag with the minimum speed.
 
 On the ship sheet's Contracts tab (`contractsTab` / `contractCard` in `ui/panel-ship.js`, new-player review

@@ -336,7 +336,7 @@ function prospectCard(app, ship) {
   ]);
 }
 // Une affaire en or ne s'annonce nulle part : on la découvre au port. La première fois qu'elle paraît sur la
-// fiche d'un de vos navires, un son de pièces, et l'offre clignote un instant. Rend le style qui reprend le
+// fiche d'un de vos navires qui peut la prendre, un son de pièces, et l'offre clignote un instant. Rend le style qui reprend le
 // clignotement là où il en était (la fiche se redessine souvent), ou null une fois fini.
 const GOLD_BLINK_MS = 2400;
 const goldSeenAt = new Map(); // contrat → instant (ms) où il a paru
@@ -390,7 +390,9 @@ function contractCard(app, ship, { c, why, est, profit, perDay, lateRisk }, spee
   const routeOf = () => { if (est?.route) return est.route; const p = act.planVoyage(state, ctx, ship, c.to, speed); return p.route || null; };
   const company = state.companies[ship.owner];
   const reserved = c.reservedFor === ship.owner && c.reservedUntil > state.t;
-  const blink = c.golden ? goldenFirstSight(app, ship, c) : null;
+  // Le son et le clignotement seulement si ce navire peut la prendre (choix de Clement) : une affaire hors de portée
+  // ne sonne pas, et sonnera la première fois qu'un navire capable la verra.
+  const blink = c.golden && !why ? goldenFirstSight(app, ship, c) : null;
   return pressRoute(app, h('div.card.contract', { class: (why ? 'disabled ' : '') + (c.golden ? 'golden' : '') + (blink ? ' blink' : ''), style: blink, onmouseenter: () => app.hoverRoute(routeOf()), onmouseleave: () => app.hoverRoute(null) }, [
     h('div.card-main', [
       h('div.card-title', [h('span.good-icon', G.icon), `${G.name} — ${tonnes(c.qty)}`, c.golden ? h('span.tag.gold', { title: `Rare : un chargeur pressé paie bien plus que d'habitude. L'offre expire le ${date(c.expires, true)}.` }, '★ affaire en or') : null, c.express ? h('span.tag.warn', { title: `Express : navire de ${num1(c.minSpeed)} nœuds au moins, livraison avant le ${date(c.deadline, true)}, sans marge (prise tard, il faudra forcer l'allure).` }, '⏰ express') : null, c.urgent ? h('span.tag.warn', 'urgent') : null, c.future ? h('span.tag.good', { title: `Contrat d'avenir : réservé aux navires neufs de ${c.minGen} ou plus récents. Fret mieux payé ; livré à l'heure, il relève la confiance des chargeurs.` }, `avenir ${c.minGen}`) : null, c.minSpeed ? h('span.tag', `≥ ${num1(c.minSpeed)} nœuds`) : null, G.perishable ? h('span.tag.warn', { title: 'Chaque jour de retard en gâte 4 %.' }, 'périssable') : null, c.embargo ? h('span.tag.warn', { title: 'Pays sous embargo : fret bien payé, mais le navire sera marqué un an (amendes possibles dans les pays qui appliquent les sanctions).' }, '⚖ embargo') : null, (G.pollution || 0) >= 0.2 ? h('span.tag.warn', { title: 'En cas de naufrage ou d\'échouement, risque de marée noire (coût de nettoyage, couvert par l\'assurance si le navire est en état).' }, '☣ polluant') : null, why && c.minRep > (company.confidence ?? 0) ? h('span.tag', { title: `Le chargeur exige une confiance de ${c.minRep}.` }, 'contrat premium') : null, virtueTag(company, c), winterTag(company, c), greenTag(company, c), reserved ? h('span.tag.good', { title: reservedTip(c) }, 'réservé pour vous') : null, c.ice ? h('span.tag.warn', { title: 'Fin de saison : livrable seulement par un navire de classe glace (fret mieux payé).' }, '🧊 classe glace') : null, c.charity ? h('span.tag.good', { title: 'Aide d\'urgence : payée à prix coûtant partiel (vous perdrez de l\'argent), mais elle rend de la vertu.' }, '❤ aide d\'urgence') : null]),
