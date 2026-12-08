@@ -57,7 +57,7 @@ import { genNow, optsDays, shipDwt, shipDraft, techBurn, techKnots, isElectric, 
 import { BUILD_OPTIONS, TECH_START, ELECTRIC } from '../data/tech.js';
 import { FRAGILE, hullBanUntil } from '../sim/pollution.js';
 import { iceOpen, forecastText } from '../sim/ice.js';
-import { DARK, grudgeAt } from '../sim/dark.js';
+import { DARK, grudgeAt, darkPort, gangLevel } from '../sim/dark.js';
 import { pctOf } from '../sim/format.js';
 import { fleetFee, fleetHint } from './fleetcost.js';
 
@@ -197,6 +197,12 @@ export function portPanel(app, id) {
   if (P.ice && !iceOpen(state, id)) body.append(h('p.warn-text', `❄ Pris par les glaces : ${forecastText(state, id)}.`));
   const grudge = grudgeAt(state, app.company(), id);
   if (grudge) body.append(h('p.warn-text', `⚠ Un gang de ${P.name} en veut à votre compagnie jusqu'au ${date(grudge, true)} : ${pctOf(DARK.grudgeSeize)} de risque de saisie à chaque escale.`));
+  // Port noir : la confiance de ses gangs, en mots (choix du propriétaire, 2026-12-08 : pas de chiffres).
+  if (darkPort(id) && app.company()) {
+    const lv = gangLevel(app.company(), id);
+    body.append(h('p.hint', { title: 'Chaque colis discret livré au départ de ce port gagne la confiance de ses gangs. Partenaire fiable : ils proposent de vraies affaires à vos cargos qui y arrivent cale vide ou y déchargent.' },
+      lv === 2 ? 'Gangs : ils vous voient comme un partenaire fiable.' : lv === 1 ? 'Gangs : ils ont vu un peu de quoi vous êtes capable.' : 'Gangs : ils ne vous connaissent pas.'));
+  }
   // Icône à gauche, nom (le stock dessous, en petit), prix à droite sur une ligne : la colonne est étroite,
   // les noms longs sont abrégés (le nom entier au survol).
   const goodRow = (g, kind) => h('div.row.goods-row', [

@@ -63,6 +63,7 @@ function scrap(app, ship, n) {
       return h('div', [
         shipHead(app, ship, n.port),
         paper,
+        n.gang ? h('p.hint.scrap-gang', n.gang) : null, // la confiance d'un gang a changé de niveau (sim/shady.js)
         h('div.dialog-buttons', h('button.btn.primary', { onclick: take }, 'Empocher, brûler le papier')),
       ]);
     },

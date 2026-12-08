@@ -115,8 +115,14 @@ home are never traced (`papers.home`), half price in the big version (`mafiaPape
 
 - Dark ports = embargoed ∩ shady: bandar_abbas, puerto_la_cruz, novorossiysk, nampo.
 - Gangs' trust `company.trust[port]` +1 per parcel delivered *from* that port; shadow home starts at 2.
-- After unloading in a dark port with empty holds, a dark-capable ship (divers/conteneurs) with trust
-  ≥ `DARK.trust` (2) gets an offer 60 % of the time, at most every 25 days per port.
+- Shown without numbers (owner's pick 2026-12-08, « don't use values »): `gangLevel` 0 « ils ne vous connaissent pas »,
+  1 « ils ont vu un peu de quoi vous êtes capable », 2 (≥ `DARK.trust`) « ils vous voient comme un partenaire fiable ».
+  On the port page of the four dark ports (« Gangs : … », hover = how it grows and what it opens), under the parcel's
+  no-receipt paper when a delivery changes the level (`gang` on the 'paid' note, `ui/parcelpay.js`; in the money message
+  when the paper is off), and in Viktor's first stage progress.
+- On arrival with empty holds, or after unloading, in a dark port, a dark-capable ship (divers/conteneurs) with trust
+  ≥ `DARK.trust` (2) gets an offer 60 % of the time, at most every 25 days per port (`darkOnArrival` and the unloading
+  step both call `maybeDarkOffer`).
 - At the company's own **shadow home** (owner's pick 2026-12-05, to pump the shadow-fleet path): an offer every time
   (100 %), at most every `DARK.homeCooldown` (7) days, on arrival, after unloading, or while a free empty ship waits at
   the quay (daily pass in `sim/game.js`: `isIdle`, not under standing orders). The shadow AI gets the same.

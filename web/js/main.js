@@ -1049,7 +1049,7 @@ function handleNotes(notes) {
         continue;
       }
       app.audio.play('cash');
-      toast(n.text, { kind: 'money', timeout: 7000 });
+      toast(n.gang ? h('span', [h('span', n.text), ' ', h('span', n.gang)]) : n.text, { kind: 'money', timeout: n.gang ? 12000 : 7000 });
       if (scenes && n.parcel) playScene(...paidScene(n));
       continue;
     }

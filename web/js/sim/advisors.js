@@ -14,7 +14,7 @@ import { netWorth, shipsOf, levelOf, portName, bookTotal, infamyTotal, isIdle, c
 import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, activeCompanies, dominationRivals, dominationLead } from './victory.js';
 import { hon, deedCount, recordsHeld, recordHolder, RECORDS, RECORD_IDS, DEEDS, DEED_IDS, DARK_COUNTRIES, HONOURS } from './honours.js';
 import { TAKEOVER, sizeRatio, mayBuy, takeoverPrice, netCash, nextBuyout } from './takeover.js';
-import { DARK, DARK_KINDS, trustAt, darkPort, darkCapable } from './dark.js';
+import { DARK, DARK_KINDS, trustAt, darkPort, darkCapable, gangLevel } from './dark.js';
 import { onOrders } from './orders.js';
 import { BLACKLIST } from './shadow.js';
 import { shadowHome } from './home.js';
@@ -298,14 +298,14 @@ function routeOf(state, c, id) {
   const years = c.blacklisted ? (state.t - c.blacklisted.t) / (365 * D) : 0;
   return [
     stage('colis', 'Les colis', home ? `Livrer ${DARK.trust} colis discrets` : `Livrer ${DARK.trust} colis discrets partis d'un même port noir`,
-      () => `Les colis discrets sont dans l'onglet Contrats des ports louches (« Propositions discrètes »). Un colis se cache à bord en plus de la cargaison : avec un contrat pour le même port, le voyage paie deux fois. Plus la douane d'arrivée est sévère, plus il paie et plus elle fouille ; pris, il coûte au moins trois fois sa paie. Un vieux petit cargo cache bien (discrétion 4 sur 5) : même les douanes sévères restent rentables. Avec un vraquier ou un pétrolier (1 ou 2 sur 5), tenez-vous-en aux douanes clémentes. ${home ? `Le gang de ${portName(home)} vous connaît déjà : il vous proposera ses vraies affaires.` : `Chaque colis livré au départ d'un port noir (Bandar Abbas, Puerto La Cruz, Novorossiysk, Nampo) gagne la confiance de son gang : à ${DARK.trust}, il vous propose ses vraies affaires.`}`,
+      () => `Les colis discrets sont dans l'onglet Contrats des ports louches (« Propositions discrètes »). Un colis se cache à bord en plus de la cargaison : avec un contrat pour le même port, le voyage paie deux fois. Plus la douane d'arrivée est sévère, plus il paie et plus elle fouille ; pris, il coûte au moins trois fois sa paie. Un vieux petit cargo cache bien (discrétion 4 sur 5) : même les douanes sévères restent rentables. Avec un vraquier ou un pétrolier (1 ou 2 sur 5), tenez-vous-en aux douanes clémentes. ${home ? `Le gang de ${portName(home)} vous connaît déjà : il vous proposera ses vraies affaires.` : `Chaque colis livré au départ d'un port noir (Bandar Abbas, Puerto La Cruz, Novorossiysk, Nampo) gagne la confiance de son gang ; une fois que ses gangs vous voient comme un partenaire fiable, ils vous proposent leurs vraies affaires.`}`,
       () => (home
         ? `Prenez des colis discrets. Le fret paie le carburant, les colis paient le reste. Onglet Contrats, « Propositions discrètes » : le colis se cache en plus de la cargaison, alors prenez aussi un contrat pour le même port, et le voyage paie deux fois. Douane sévère : plus d'argent, plus de fouilles, et pris, c'est trois fois la paie. Un vieux petit cargo passe presque partout ; un vraquier, seulement chez les douaniers endormis. Livrez-en ${DARK.trust}, qu'on voie si vous tenez.`
         : `Prenez des colis discrets. Le fret paie le carburant, les colis paient le reste. Onglet Contrats, « Propositions discrètes » : le colis se cache en plus de la cargaison, alors prenez aussi un contrat pour le même port, et le voyage paie deux fois. Douane sévère : plus d'argent, plus de fouilles, et pris, c'est trois fois la paie. Un vieux petit cargo passe presque partout ; un vraquier, seulement chez les douaniers endormis. Et les gangs ne parlent pas aux inconnus : ${DARK.trust} colis livrés au départ d'un même port noir (Bandar Abbas, Puerto La Cruz, Novorossiysk ou Nampo), et son gang vous connaît.`),
       () => {
         if (home) return `Colis livrés : ${Math.min(H.parcels, DARK.trust)} / ${DARK.trust}`;
         const p = darkPorts().sort((a, b) => trustAt(c, b) - trustAt(c, a))[0];
-        return trustAt(c, p) > 0 ? `Confiance du gang : ${Math.min(trustAt(c, p), DARK.trust)} / ${DARK.trust} (${portName(p)})` : `Confiance d'un gang : 0 / ${DARK.trust}`;
+        return gangLevel(c, p) > 0 ? `Gangs de ${portName(p)} : ils ont vu un peu de quoi vous êtes capable` : 'Gangs : ils ne vous connaissent pas';
       },
       () => (home ? H.parcels >= DARK.trust : trustedPorts(c).length > 0)),
     stage('dark', 'La première affaire noire', 'Livrer une affaire noire',
