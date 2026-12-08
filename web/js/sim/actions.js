@@ -279,6 +279,7 @@ function launch(state, ctx, ship, plan) {
     good: ship.dark ? null : ship.cargo?.good || null, rev: null,
     cost: Math.round(p.fuelCost + p.fees + (p.escortOut || 0)), // frais du voyage (record « Le coup de l'année »)
     fill: ship.cargo ? Math.round((ship.cargo.qty / Math.max(1, shipDwt(ship))) * 100) / 100 : 0, // cale remplie (part solide des records)
+    ...(ship.contraband ? { colis: true } : {}), // un colis discret caché à bord : pour les conseillers, un voyage qui rapporte
   });
   if (st.trips.length > TRIPS_KEPT) st.trips.shift();
   st.n++;
