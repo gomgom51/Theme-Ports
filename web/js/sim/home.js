@@ -59,7 +59,7 @@ export const HOME = {
   green: ['auckland', 'vancouver', 'sydney'],
   greenElectric: 2,    // ville verte : années d'avance de ses chantiers sur l'électrique (choix du propriétaire, 2026-12-01)
   greenVirtue: [2, 3],   // ville verte : vertu des marchandises utiles livrées depuis ou vers chez soi, × tant
-  greenTax: { from: 60, cut: 0.6 }, // ville verte : impôt sur les bénéfices réduit de 0 à vertu `from` jusqu'à `cut` à vertu 100 (choix du propriétaire 2026-12-09)
+  greenTax: { from: 60, cut: 0.3 }, // ville verte : impôt sur les bénéfices réduit de 0 à vertu `from` jusqu'à `cut` à vertu 100 (choix du propriétaire 2026-12-09 ; 60 % mesuré : la réputation gagnait 35 parties sur 64)
   big: ['auckland', 'port_hedland', 'valparaiso', 'vladivostok', 'vancouver', 'tubarao', 'es_sider', 'sydney', 'manille', 'tema',
     'chittagong', 'mombasa', 'prudhoe_bay', 'nome', 'valdez', 'sabetta', 'churchill'],
   // Racheter une compagnie d'un pays sous embargo depuis un pays en règle : amende et expulsion.
