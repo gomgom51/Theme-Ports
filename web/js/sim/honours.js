@@ -42,7 +42,7 @@ export const HONOURS = {
   aid: 10, denounce: 14, repelled: 12, loyal: 14, school: 12,
   cleanDays: 540, cleanShips: 12, cleanDeliveries: 150,
   handsYears: 8,
-  seasYears: 4, seasDeliveries: 100, // des années sans transporter de cargaison polluante (avec de l'activité)
+  seasYears: 3, seasDeliveries: 100, // 3 ans : choix du propriétaire 2026-12-09 (4 avant) // des années sans transporter de cargaison polluante (avec de l'activité)
   armada: 18, streak: 320, families: 7, goods: 15,
   // L'ami des villes, Le coup de l'année, Le brise-glace (proposés au propriétaire le 2026-11-29, mesurés sur 16 parties
   // entre IA : 7 gagnées, médiane 9,7 ans, légende 5, réputation 2).

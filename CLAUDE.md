@@ -111,7 +111,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   delays, default limits) in `web/js/sim/orders.js`; bank (`BANK`: low-cash pause, banker warning, overdraft limit,
   seizure notice days) in `web/js/sim/core.js`; home-port warehouse (`DEPOT`: sizes and build prices, resale share, monthly
   fixed costs, stock fee, insurance and excess, theft / damaged goods / building damage odds and shares) in `web/js/data/depot.js`;
-  order of the seas (`ORDER`: start and rest 60, monthly drift and its pull below 60 `driftLow`, moves, warning steps, the six slides at 0 / 60 / 100;
+  order of the seas (`ORDER`: start and rest 60, monthly drift, moves, warning steps, the six slides at 0 / 60 / 100;
   `PREMIUM_REP`, `PREMIUM_SHARE`) and the maritime council (`COUNCIL`: seat, emergency seat `urgent`, yearly measure, notice, length, order points,
   inspections, charter and « chasse aux trafics » `hunt` factors; `caught` move) in `web/js/sim/order.js`;
   head-office costs past twelve ships (`FLEET`: free ships, step per extra ship) in `web/js/sim/core.js` and the rivals' ship
@@ -268,8 +268,8 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   could impact other players… players succeeding at reputation should have another impact on the game"; `sim/order.js`,
   mechanics doc 10): one world gauge 0 (Sans loi) to 100 (Sous contrôle), five named stages, at rest at 60 = the rules as they were. Dark jobs,
   parcels, misdeeds and blacklist months wear it down; aid, denunciations, deeds and months at reputation 90 build it up;
-  it drifts back toward 60 each month, harder the lower it is (1 point a month, +1 per 20 points under 60: owner's pick
-  2026-12-09, « other players will tend to go more towards order »). Six rules slide with it for everyone (embargo-mark fine odds, customs finds,
+  it drifts back toward 60 by 1 point each month (a harder pull-back below 60 was measured and removed, owner's pick
+  2026-12-09: it made the line at 10 a wall). Six rules slide with it for everyone (embargo-mark fine odds, customs finds,
   worn-ship inspections, pirates, insurance, premium contracts). Rule 1: what is rolled on the way uses the order of the
   departure day, what is taken on board keeps the day it was taken, standing orders never take odds higher than the day
   they were given. On screen (owner's picks 2026-12-09, `ui/seaorder.js`): a card at the bottom, just right of the

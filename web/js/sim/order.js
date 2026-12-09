@@ -14,8 +14,6 @@ import { USEFUL_GOODS, OIL_GOODS } from '../data/goods.js';
 export const ORDER = {
   rest: 60,     // valeur de départ et de repos : les règles d'aujourd'hui
   drift: 1,     // points par mois vers le repos, tout seul
-  driftLow: 20, // sous le repos, le monde tire plus fort : un point de plus par mois tous les driftLow points d'écart
-                // (choix du propriétaire 2026-12-09 : « les autres joueurs tirent vers l'ordre » ; 2 à 40, 3 à 20, 3,5 à 10)
   pullMonths: 12, // traction d'une compagnie (victoire « La flotte fantôme ») : ce qu'elle a fait descendre la jauge sur 12 mois
   renown: 90,   // réputation à partir de laquelle une compagnie remonte l'ordre chaque mois
   // Ce qui la fait bouger (points).
@@ -88,8 +86,6 @@ export function slideAt(v, [a, b, c]) {
 }
 // La règle id au niveau v (par défaut : le jour même).
 export const orderK = (state, id, v = null) => slideAt(v ?? orderOf(state), ORDER.slides[id]);
-// Retour vers le repos en un mois depuis le niveau v (points) : ORDER.drift au-dessus, plus fort en dessous.
-const driftAt = (v) => ORDER.drift + (v < ORDER.rest ? (ORDER.rest - v) / ORDER.driftLow : 0);
 // Niveau d'ordre d'un voyage : celui du jour du départ (en mer), sinon celui du jour.
 export const voyageOrder = (state, ship) => ship?.voyage?.seaOrder ?? orderOf(state);
 
@@ -165,7 +161,7 @@ export function orderMonthly(state, companies) {
     if ((c.reputation ?? 0) >= ORDER.renown) moveOrder(state, 'renown', c.id);
   }
   const gap = ORDER.rest - o.v;
-  if (gap) moveOrder(state, 'drift', null, Math.sign(gap) * Math.min(Math.abs(gap), driftAt(o.v)));
+  if (gap) moveOrder(state, 'drift', null, Math.sign(gap) * Math.min(Math.abs(gap), ORDER.drift));
   o.last = { from: o.from, to: o.v, moves: Object.values(o.moves).filter((m) => m.d) };
   o.from = o.v;
   o.moves = {};

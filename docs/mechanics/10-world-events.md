@@ -87,8 +87,8 @@ costs −10 in all: −1.5 as a dark job at delivery, the rest (`'bigjob'`, `BIG
 day its event fires; a job dumped or late moves nothing more. A dark job or big job **caught by customs** (`darkCaught` in
 `sim/dark.js`, owner's pick 2026-12-09) raises the gauge `caught` (+3) and takes as much off the carrier's pull (`cutPull`,
 from its latest months, never below 0): one catch undoes two deliveries. Each month it drifts back toward 60: `ORDER.drift`
-(1) point from above, and from below 1 + (60 − gauge) ÷ `ORDER.driftLow` (20) points, so 2 at 40, 3 at 20, 3.5 at 10 (`driftAt`,
-owner's pick 2026-12-09: « other players will tend to go more towards order », one rule standing for the honest world).
+(1) point a month, from above or below (a harder pull-back below 60 was tried in PR 179 and removed, owner's pick
+2026-12-09: it made the line at 10 a wall that a committed shadow could never reach).
 **Pull** (shadow-fleet victory, owner's pick 2026-12-09): every downward move made by a company (`cid` set) is added to
 its pull (`addPull`, monthly buckets in `seaOrder.pull[cid]`, pruned after `ORDER.pullMonths` 12 months; `pullOf(state,
 cid)`). Upward moves never subtract from anyone's pull. The shadow fleet wins when the gauge reaches `VICTORY.shadowOrder`
