@@ -46,6 +46,15 @@ export const TRIPS_KEPT = 20;
 export function shipTrack(state, ship) {
   return (ship.st ??= { since: state.t, book: {}, h: {}, trips: [], n: 0, nmL: 0, nmB: 0, late: 0, onTime: 0 });
 }
+// Ce qu'un navire a rapporté depuis son achat (Bureau › Résultats › Par navire, et le conseil des conseillers) : le
+// résultat de ses comptes, la marchandise de négoce encore à bord comptée à son prix d'achat (pas comme une perte avant
+// la vente) ; par jour, et par an rapporté au prix payé (« Rentabilité » ; null sans prix connu ou avant un jour suivi).
+export const shipStock = (ship) => (ship.cargo && !ship.cargo.contractId ? ship.cargo.cost || 0 : 0);
+export function shipYield(state, ship) {
+  const s = ship.st || { since: state.t, book: {} }, days = Math.max(0, (state.t - s.since) / HOURS_PER_DAY), stock = shipStock(ship);
+  const result = bookTotal(s.book) + stock, perDay = days >= 1 ? result / days : null;
+  return { days, stock, result, perDay, annual: ship.paid && perDay != null ? (perDay * 365) / ship.paid : null };
+}
 // Recette ou dépense d'un navire (sans mouvement de caisse : le fret facturé est encaissé plus tard).
 export function shipBook(state, ship, amount, category) {
   if (amount >= 0) ship.earned += amount; else ship.spent -= amount;

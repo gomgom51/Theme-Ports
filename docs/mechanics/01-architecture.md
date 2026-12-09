@@ -112,7 +112,7 @@ trust{port}, grudge{port}, vendetta{flag:{from,t,until,price}}, clients{id:{loya
 lenders{port:n}, lender (shadow lender), depot (home-port warehouse or null, sim/depot.js), bans{flag:until}, hullBans{port:until} (fragile coasts closed to its unreinforced tankers), insurance, level, hon{…}, rel{d,s} (reliability), trustQ (quarter: trust start, on-time, by client, virtue start `vStart` and causes `vBy`),
 blacklisted, bigNext and bigAskAt (yearly big job: next one due, last offer, [11](11-grey-black-trade.md)), reprieve, repHold, bankNotice (bank seizure deadline, 0 = none, [12](12-finance-bank.md)),
 lastBuyout, sizeWarned[], riskWarned{}, hostileSeen (takeovers by size, [14](14-rivalry-takeovers.md)), domHold{since,told}, domTold
-(number-one clock of « Seul maître à bord », [15](15-victories-honours.md)), advisor (humans only, `null` for the computer: `{id, picked, changed, done{}, unread, log[], tip, snaps{shipId:[]}, recs[], watch{}}`, advisors in [15](15-victories-honours.md)), month/lastMonth/total books, history[], pastShips[], brokerAlerts[], futureDone[] (on-time future contracts, trust bonus),
+(number-one clock of « Seul maître à bord », [15](15-victories-honours.md)), advisor (humans only, `null` for the computer: `{id, picked, changed, done{}, unread, log[], tip, recs[], watch{}, route, bigSaid, said{}}`, advisors in [15](15-victories-honours.md)), month/lastMonth/total books, history[], pastShips[], brokerAlerts[], futureDone[] (on-time future contracts, trust bonus),
 ai{skill, nextFleet, daring, leaning, style (play style, `data/aistyles.js`), noEmbargoUntil, pool, noTrade}`.
 
 Ship: `id, owner, type, name, builtT, condition, fuel, status, port, busyWhat, busyUntil,
