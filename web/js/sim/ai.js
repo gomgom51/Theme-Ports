@@ -15,7 +15,7 @@ import { INCIDENT_BASE, wearRisk, inspectionThreshold, strictRisk } from './inci
 import { surveyOpen, surveyLate, surveyDaysLeft, surveyQuote, surveyEstimate, fakeQuote, refitDue } from './survey.js';
 import { ENFORCING } from '../data/sanctions.js';
 import { hasEquip, installEquipment } from './equipment.js';
-import { piracyAlong, piracyNow } from './piracy.js';
+import { piracyRisk, piracyNow } from './piracy.js';
 import { acceptOffer, detectionChance, cargoSteps, cargoCustomsK, sanctionFine, taintActive, markedValue, papersQuote, buyPapers, taintEnd } from './shady.js';
 import { patrolRisk } from './patrols.js';
 import { isSeasonal } from './ice.js';
@@ -325,7 +325,10 @@ export function jobOptions(state, ctx, ship, o) {
   const T = SHIP_TYPES[ship.type];
   const here = ship.port;
   const options = [];
-  const shuns = (g) => o.virtuous && dirty(g) && cleanHolds(T); // la vertueuse vise « Mers propres » : pas de cargaison polluante si le navire sait porter autre chose
+  // La vertueuse vise « Mers propres » une fois sa flotte faite (AI_VIRTUOUS.cleanFrom navires) : plus de cargaison polluante
+  // si le navire sait porter autre chose. Plus tôt, s'en priver freinait trop sa croissance (rachetée 60 fois sur 64).
+  const clean = o.virtuous && cleanHolds(T) && shipsOf(state, company.id).length >= AI_VIRTUOUS.cleanFrom;
+  const shuns = (g) => clean && dirty(g);
   if (surveyLate(state, ship)) return options; // visite du chantier en retard : ni contrat ni négoce
   for (const c of state.contracts) {
     if (c.from !== here || c.takenBy !== null) continue;
@@ -548,16 +551,20 @@ export function aiDaily(state, ctx, rng, company) {
     have++;
   }
 }
-// La vertueuse vise « Corsaire » : avant une route qui traverse une zone de pirates, elle embarque une équipe de
-// gardes armés si le port a un chantier et qu'elle en a les moyens (AI_VIRTUOUS.guardCash).
+// La vertueuse vise « Corsaire » : avant un voyage où l'attaque est probable (au moins AI_VIRTUOUS.guardOdds), elle
+// embarque une équipe de gardes armés si le port a un chantier, qu'elle en a les moyens (guardCash) et qu'elle en a
+// moins de guardMax (les gardes sont payés chaque jour, sur tous les voyages).
 function guardUp(state, ctx, company, ship, to) {
-  if (company.ai?.leaning !== 'vertueux' || hasEquip(ship, 'gardes') || ship.busyWhat || !PORTS[ship.port].repair || company.cash < AI_VIRTUOUS.guardCash) return false;
-  const plan = act.planVoyage(state, ctx, ship, to, SHIP_TYPES[ship.type].speed);
-  if (plan.error || !piracyAlong(plan.route, piracyNow(state)).length) return false;
+  const V = AI_VIRTUOUS;
+  if (company.ai?.leaning !== 'vertueux' || hasEquip(ship, 'gardes') || ship.busyWhat || !PORTS[ship.port].repair || company.cash < V.guardCash) return false;
+  if (shipsOf(state, company.id).filter((sh) => hasEquip(sh, 'gardes')).length >= V.guardMax) return false;
+  const T = SHIP_TYPES[ship.type], plan = act.planVoyage(state, ctx, ship, to, T.speed);
+  if (plan.error || (piracyRisk(ship, plan.route, T.speed, company, 1, piracyNow(state))?.attack ?? 0) < V.guardOdds) return false;
   return !!installEquipment(state, ship.id, 'gardes').ok;
 }
-// La vertueuse (victoire de la réputation) : flotte d'au moins `fleet` navires (« École de la mer »), gardes au-delà de guardCash.
-export const AI_VIRTUOUS = { fleet: 12, guardCash: 6e6 };
+// La vertueuse (victoire de la réputation) : flotte d'au moins `fleet` navires (« École de la mer », « Sans tache »),
+// cargaisons propres dès cleanFrom navires (« Mers propres »), au plus guardMax équipes de gardes (« Corsaire »).
+export const AI_VIRTUOUS = { fleet: 12, cleanFrom: 12, guardCash: 15e6, guardMax: 3, guardOdds: 0.05 };
 // Frais de siège : la limite que se donne l'ordinateur, comme un joueur qui lit ses résultats. Le n-ième navire coûte
 // (n − FLEET.free) × FLEET.step par mois : il l'achète tant que ces frais ne prennent pas plus de AI_OVERHEAD_SHARE de
 // ce que lui rapporte un navire en moyenne (company.perShip, game.js). Jamais plus de AI_OVERHEAD_MAX navires au-delà.

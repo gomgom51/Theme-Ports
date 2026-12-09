@@ -100,7 +100,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   image points, scandal fine, partner cash, AI joint threshold, invitation days, Mafia ties `mafia`: ships-front loss per infamy point; `FRONTS`; `AI_ATTACK_CHANCE`) in `web/js/sim/plots.js`,
   blacklist (`BLACKLIST`: infamy line, warning, shadow bank) in `web/js/sim/shadow.js`, rewritten papers that
   remove a ship's embargo stamp (`PAPERS`: price share and floor, days, IMO trace odds, fine factor, hold, virtue) and
-  the gap in the track left by a transponder switched at sea (`GAP`: odds, fine, days held) in `web/js/sim/shady.js` and the shadow AI's use of the papers (`AI_PAPERS`) in `web/js/sim/ai.js`, the virtuous AI's deed hunting (`AI_VIRTUOUS`: fleet size, cash before armed guards) in `web/js/sim/ai.js`, AI leanings (`AI_LEANINGS`,
+  the gap in the track left by a transponder switched at sea (`GAP`: odds, fine, days held) in `web/js/sim/shady.js` and the shadow AI's use of the papers (`AI_PAPERS`) in `web/js/sim/ai.js`, the virtuous AI's deed hunting (`AI_VIRTUOUS`: fleet size, clean cargo from N ships, armed guards: cash, odds, teams) in `web/js/sim/ai.js`, AI leanings (`AI_LEANINGS`,
   `AI_BUILDER_FLEET`, new ships and fleet renewal `AI_RENEW`: virtuous renewal age, cash and electric threshold, orders per
   cash, yard, replacement family) in `web/js/sim/ai.js`, AI play styles (`AI_STYLES`, `AI_STYLE_NEUTRAL`, `AI_STYLE_FIT`:
   debt, borrowing, trade share, new-ship cash, renewal age, options, used listings, size/price/fuel tastes, repairs,
