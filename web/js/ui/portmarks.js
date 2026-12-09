@@ -3,15 +3,16 @@
 // point, une étiquette par état : son pictogramme sur un carré de sa couleur et son nom (le détail et les dates restent
 // sur la fiche du port).
 //   glaces = bleu, embargo = rouge, côte fragile = vert, gang hostile = noir, grève des dockers = moutarde,
-//   marée noire = gris ardoise.
+//   marée noire = gris ardoise, vendetta de la Mafia = lie-de-vin (le rouge vif est celui de l'embargo, déjà sur ces ports).
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { embargoOn } from '../data/sanctions.js';
 import { iceOpen } from '../sim/ice.js';
 import { hullBanUntil } from '../sim/pollution.js';
+import { vendettaOf } from '../sim/dark.js';
 import { tr } from '../i18n.js';
 import { pixelRatio, toLocal, viewport } from './scale.js';
 
-const COLOR = { ice: '#2c83c4', embargo: '#b8322a', fragile: '#2e8c4e', grudge: '#2b1d1a', strike: '#c98a12', ban: '#4f6d86' };
+const COLOR = { ice: '#2c83c4', embargo: '#b8322a', fragile: '#2e8c4e', grudge: '#2b1d1a', strike: '#c98a12', ban: '#4f6d86', vendetta: '#7a1038' };
 const CREAM = 'rgba(251,248,241,0.95)';
 // Épaisseur d'un trait (traits empilés jointifs) : en px à 1920 × 1080.
 export const MARK = { h: 2.2 };
@@ -26,6 +27,7 @@ export function portMarks(state, id, me) {
   if (embargoOn(P.flag)) out.push('embargo');
   if (P.fragile) out.push('fragile');
   if ((me?.grudge?.[id] || 0) > t) out.push('grudge');
+  if (vendettaOf(state, me, id)) out.push('vendetta');
   if ((state.strikes?.[id] || 0) > t) out.push('strike');
   if (hullBanUntil(me, id) > t) out.push('ban');
   return out;
@@ -42,7 +44,7 @@ export function marksKey(state, me) {
 }
 
 // Le mot-clé de l'état sur son étiquette (en capitales à l'écran).
-const LABEL = { ice: 'Pris par les glaces', embargo: 'Embargo', fragile: 'Côte fragile', grudge: 'Gang hostile', strike: 'Grève des dockers', ban: 'Marée noire' };
+const LABEL = { ice: 'Pris par les glaces', embargo: 'Embargo', fragile: 'Côte fragile', grudge: 'Gang hostile', strike: 'Grève des dockers', ban: 'Marée noire', vendetta: 'Vendetta' };
 
 // Les traits sous le nom, empilés (un par état, toute la largeur), sur un liseré crème.
 export function drawUnderline(g, x1, x2, y, u, marks) {
@@ -95,6 +97,7 @@ const SHAPES = {
       P2((p) => p.ellipse(0, 3.6, 12, 3.6, 0, 0, Math.PI * 2))],
     band: P2((p) => { p.moveTo(-6.75, -1.2); p.lineTo(6.75, -1.2); p.lineTo(6.65, 1.6); p.lineTo(-6.65, 1.6); p.closePath(); }),
   },
+  get vendetta() { return SHAPES.grudge; }, // le chapeau mou du gang, sur le lie-de-vin de la vendetta
   strike: {
     strokes: [[seg(0, 0, 0, 11), 2.8]],
     fills: [P2((p) => p.rect(-10, -10.5, 20, 12))],

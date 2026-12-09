@@ -59,8 +59,8 @@ import { genNow, shipDwt, shipDraft, techBurn, techKnots, isElectric, rangeDays 
 import { BUILD_OPTIONS, TECH_START, ELECTRIC } from '../data/tech.js';
 import { FRAGILE, hullBanUntil } from '../sim/pollution.js';
 import { iceOpen, forecastText } from '../sim/ice.js';
-import { DARK, grudgeAt, darkPort, darkPorts } from '../sim/dark.js';
-import { boardLines } from './dark.js';
+import { DARK, grudgeAt, darkPort, darkPorts, vendettaOf } from '../sim/dark.js';
+import { boardLines, vendettaDialog } from './dark.js';
 import { pctOf } from '../sim/format.js';
 import { fleetFee, fleetHint } from './fleetcost.js';
 
@@ -200,6 +200,8 @@ export function portPanel(app, id) {
   if (P.ice && !iceOpen(state, id)) body.append(h('p.warn-text', `❄ Pris par les glaces : ${forecastText(state, id)}.`));
   const grudge = grudgeAt(state, app.company(), id);
   if (grudge) body.append(h('p.warn-text', `⚠ Un gang de ${P.name} en veut à votre compagnie jusqu'au ${date(grudge, true)} : ${pctOf(DARK.grudgeSeize)} de risque de saisie à chaque escale.`));
+  const vend = vendettaOf(state, app.company(), id); // vendetta de la Mafia (passager de marque arrêté) : le détail et le prix du sang
+  if (vend) body.append(h('p.warn-text', [`🧨 Vendetta : jusqu'au ${date(vend.until, true)}, un de vos navires à quai cales vides ici explosera ou disparaîtra. `, h('button.btn.small', { onclick: () => vendettaDialog(app, P.flag) }, 'Prix du sang…')]));
   // Port noir : la confiance de ses gangs, en mots (choix du propriétaire, 2026-12-08 : pas de chiffres), et leur tableau vu de
   // loin (choix du propriétaire, 2026-12-09) : les affaires du moment et les prochaines dates.
   if (darkPort(id) && app.company()) body.append(...boardLines(state, app.company(), id));

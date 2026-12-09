@@ -108,7 +108,7 @@ state = { version, seed, t (hours since 1 Jan 2027), rng (Rng state), nextId,
 ```
 
 Company: `id, name, human, homePort, flag, cash, debt, reputation, confidence, virtue, infamy, secretInfamy (hidden dark-job file),
-trust{port}, grudge{port}, clients{id:{loyalty,deliveries,grudgeUntil,incidents,last}},
+trust{port}, grudge{port}, vendetta{flag:{from,t,until,price}}, clients{id:{loyalty,deliveries,grudgeUntil,incidents,last}},
 lenders{port:n}, lender (shadow lender), depot (home-port warehouse or null, sim/depot.js), bans{flag:until}, hullBans{port:until} (fragile coasts closed to its unreinforced tankers), insurance, level, hon{…}, rel{d,s} (reliability), trustQ (quarter: trust start, on-time, by client, virtue start `vStart` and causes `vBy`),
 blacklisted, bigNext and bigAskAt (yearly big job: next one due, last offer, [11](11-grey-black-trade.md)), reprieve, repHold, bankNotice (bank seizure deadline, 0 = none, [12](12-finance-bank.md)),
 lastBuyout, sizeWarned[], riskWarned{}, hostileSeen (takeovers by size, [14](14-rivalry-takeovers.md)), domHold{since,told}, domTold

@@ -19,7 +19,7 @@ import { piracyRisk, piracyNow } from './piracy.js';
 import { acceptOffer, seizureFine, FINE_SHARE, detectionChance, cargoSteps, cargoCustomsK, sanctionFine, taintActive, markedValue, papersQuote, buyPapers, taintEnd } from './shady.js';
 import { patrolRisk } from './patrols.js';
 import { isSeasonal } from './ice.js';
-import { grudgeAt, aidVirtue } from './dark.js';
+import { grudgeAt, aidVirtue, vendettaOf } from './dark.js';
 import { lenderTerms, quoteSellAt, loanRoom, buyableStock, lotRoom } from './trade.js';
 import { canProspect, startProspect, PROSPECT } from './prospect.js';
 import { darkPort, darkCapable } from './dark.js';
@@ -229,7 +229,7 @@ export function aiShipIdle(state, ctx, rng, ship) {
   // embargo (la confiance des gangs, puis une affaire dans chaque pays).
   if (company.ai?.leaning === 'ombre' && darkCapable(ship) && !ship.cargo && rng.chance(0.4)) {
     const H = company.hon || {};
-    const dark = PORT_IDS.filter((p) => p !== here && darkPort(p) && !grudgeAt(state, company, p) && eco.fitsPort(p, ship) && !closedPort(company, p) && ctx.distanceInfo(here, p)
+    const dark = PORT_IDS.filter((p) => p !== here && darkPort(p) && !grudgeAt(state, company, p) && !vendettaOf(state, company, p) && eco.fitsPort(p, ship) && !closedPort(company, p) && ctx.distanceInfo(here, p)
       && !(isSeasonal(p) && act.planVoyage(state, ctx, ship, p, T.speed * 0.9).iceRisk > 0)) // ports russes du réseau de l'ombre : pas vers les glaces
       .map((p) => [p, (H.darkFrom?.[PORTS[p].flag] ? 1 : 3) / (ctx.distanceInfo(here, p).nm + 1500)]);
     if (dark.length && act.depart(state, ctx, ship.id, rng.weighted(dark), T.speed, true).ok) return;
@@ -301,7 +301,7 @@ export function bestOutlet(state, ctx, ship, o = {}) {
     // et sinon l'amende possible est comptée (sans quoi l'IA y vend dès que le cours y est meilleur).
     const emb = eco.isEmbargoedPort(p);
     if (emb && o.avoidEmbargo) continue;
-    if (grudgeAt(state, company, p)) continue; // un gang nous y attend
+    if (grudgeAt(state, company, p) || vendettaOf(state, company, p)) continue; // un gang nous y attend
     const trip = tripCost(state, ctx, ship, p);
     if (!trip) continue;
     if (o.skip?.(p, trip)) continue;
@@ -335,7 +335,7 @@ export function jobOptions(state, ctx, ship, o) {
     if (c.embargo && o.avoidEmbargo) continue; // pavillon qui applique les sanctions, ou déjà sanctionnée : on s'abstient
     if (shuns(c.good)) continue;
     if (act.checkContract(state, ctx, ship, c)) continue;
-    if (grudgeAt(state, company, c.to)) continue; // un gang nous y attend
+    if (grudgeAt(state, company, c.to) || vendettaOf(state, company, c.to)) continue; // un gang nous y attend
     if (strictRisk(ship, c.to)) continue; // simple coque, faux certificat : on évite les ports exigeants plutôt que de risquer l'amende
     const loadH = eco.handlingHours(here, c.hold, c.qty, ship.type) + eco.handlingHours(c.to, c.hold, c.qty, ship.type);
     const trip = tripCost(state, ctx, ship, c.to, loadH);
@@ -377,7 +377,7 @@ export function jobOptions(state, ctx, ship, o) {
         const loan = fin ? buy.total * fin.ltv : 0;
         for (const p of PORT_IDS) {
           if (eco.isEmbargoedPort(p) && o.avoidEmbargo) continue;
-          if (grudgeAt(state, company, p)) continue; // un gang nous y attend
+          if (grudgeAt(state, company, p) || vendettaOf(state, company, p)) continue; // un gang nous y attend
           if (p === here || !(PORTS[p].imp[g] > 0) || !eco.portHandles(p, hold) || !eco.fitsPort(p, ship) || strictRisk(ship, p)) continue;
           const loadH = eco.handlingHours(here, hold, qty, ship.type) + eco.handlingHours(p, hold, qty, ship.type);
           const trip = tripCost(state, ctx, ship, p, loadH);

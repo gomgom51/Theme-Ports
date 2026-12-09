@@ -193,6 +193,7 @@ wait on a board you can see and plan around, and saying no costs nothing.
 | armes (militia weapons) | divers / conteneurs | 3–6 M$ + 0.5 M per 5 000 nm | +15 | conflict ports (djibouti, luanda, lagos, karachi, …) |
 | drogue (industrial drugs) | divers / conteneurs | 5–10 M$ + … | +15 | rich ports (rotterdam, le_havre, new_york, …) |
 | migrants (people smuggling) | divers / conteneurs | 2–4.5 M$ + … | +20 | marseille, algesiras, genes, piree, mersin, constanta, new_york |
+| vip (« Passager de marque », 🎩) | any ship, holds empty | 10–16 M$ + … | +10 | djibouti, karachi, colon, lagos, mombasa, chittagong |
 | sanction (`SANCTION`) | a hold for the port's export (tankers, gas carriers, bulk) | `SANCTION.payK` 2 × what an ordinary shipper would pay that ship for that voyage (`sanctionFreight`: the contract formula without its random part, embargo premium included) | +`SANCTION.infamy` 8 | an importer outside the enforcing and embargoed countries |
 
 - **Accept** (`acceptDark`): whole hold taken (`ship.dark`, `kind` and `good` for sanctioned cargo), `crossed = true`,
@@ -203,6 +204,27 @@ wait on a board you can see and plan around, and saying no costs nothing.
   victory (sanctioned cargo included), order of the seas −1.5 (`SANCTION.order`: half for sanctioned cargo), aftermath
   news and film for black jobs only.
   Late → no pay and a grudge at the origin (`lateGrudge`), except a job taken at your own shadow home.
+- **VIP passenger** (`vip`, `VIP` in `dark.js`, owner's picks 2026-12-09: « very highly paid, but if you are getting
+  caught… the threat doesn't come from the authorities… it comes from the Mafia that lost someone important »; vendetta
+  length « one year, or until it strikes »): one of the four `noir` kinds (about one board job in four). Any ship with
+  empty holds (`jobFor` skips `darkCapable`); no delivery film yet (`film: false`: the parcel handover plays), aftermath
+  news of its own (`AFTERMATH.vip`, toast only: `main.js` skips the `darknews` film for it). Customs find him in
+  `max(VIP.detectMin 20 %, detectionChance × VIP.detect 2)`, capped 90 % (`darkDetect(..., kind)`). **Caught**
+  (`vipCaught`): the authorities take him and hold the ship `VIP.heldDays` 3 days (`busyWhat 'saisie'`); no fine, no
+  confiscation, no scandal, the secret file stays secret; order of the seas moves as for any catch (`'caught'`).
+  The gang's country opens a **vendetta** (`company.vendetta[flag] = { from, t, until, price }`, `VIP.vendettaDays` 365,
+  price = `VIP.blood` 1 × the job's pay): the first ship of the company that arrived by sea at a quay of that country
+  after the vendetta began (`lastTrip.d1 ≥ t`) and sits there with empty holds and no departure planned at the daily
+  pass (`vendettaTarget`, `vendettaDaily` in `darkDaily`) explodes or vanishes (`VIP.blast` 50/50, `vendettaStrike`):
+  total loss, no insurance, the vendetta ends. Loaded ships, ships passing, ships already there or bought there are safe.
+  Meanwhile that country's gangs offer nothing (`jobFor`, `maybeDarkOffer`, `maybeBigOffer`). **Way out** (rule 2):
+  `payBlood` ends it at once (Office alert, port page, the window after the arrest: `vendettaDialog`). Rule 1: the
+  terms, the board card and the ship's risk lines say it all before taking (`vipCaughtText`); afterwards the country's
+  ports carry a wine-coloured « Vendetta » mark on the map (`portmarks.js`, the gang's fedora; bright red is the
+  embargo's, already on those ports), an urgent important notification 🧨, a « 🧨 vendetta » tag in the Set sail list, a
+  risk line, a confirmation before sailing there (`vendettaAsk`), and standing orders call (`routeFlags` 'vendetta') or
+  skip those ports (captain). AI: avoids those ports and pays the blood price once its cash holds `VIP.aiPay` 2 × it;
+  it rarely takes the job (`DARK.aiMaxDetect` 22 % against a 20 % floor).
 - **Blacklist counted in jobs**: the board card and the shadow medal say « Encore N affaires noires au plus avant la
   liste noire » (`jobsToList`, with the lightest black job); the secret file stays as it is.
 - **Grudge**: each call at that port → 30 % seizure. Shown on the map (thin black line under the port's name, a fedora and "Gang hostile" on

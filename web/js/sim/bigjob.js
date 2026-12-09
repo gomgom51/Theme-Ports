@@ -17,7 +17,7 @@ import { gangName } from '../data/sanctions.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import { book, news, changeReputation, portName, shipLog, shipById, companyOf, lastTrip, rivalsOf } from './core.js';
 import * as eco from './economy.js';
-import { DARK, darkPort, trustAt, darkCapable, darkDetect, darkCaught, lateGrudge, scheduleAftermath } from './dark.js';
+import { DARK, darkPort, trustAt, darkCapable, darkDetect, darkCaught, lateGrudge, scheduleAftermath, vendettaOf } from './dark.js';
 import { cargoSteps, cargoCustomsK, gangPay } from './shady.js';
 import { homeOf } from './home.js';
 import { isBlacklisted, closedPort, addInfamy } from './shadow.js';
@@ -124,6 +124,7 @@ export function maybeBigOffer(state, ctx, rng, ship, port, notes, note) {
   const company = companyOf(state, ship);
   if (!rng || !bigReady(state, company) || !darkPort(port) || trustAt(company, port) < DARK.trust) return false;
   if (ship.status !== 'port' || ship.dark || ship.cargo || ship.seized) return false; // un colis discret voyage avec
+  if (vendettaOf(state, company, port)) return false; // la Mafia de ce pays veut du sang, pas des affaires
   if (state.t - (company.bigAskAt ?? -1e9) < BIG.reoffer * D || !BIG_IDS.some((k) => bigFits(ship, k))) return false;
   const o = makeBigOffer(state, ctx, rng, ship, port);
   if (!o) return false;

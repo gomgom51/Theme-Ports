@@ -34,10 +34,10 @@ import * as crew from '../sim/crew.js';
 import { briscardCard, destPayInfo, crewPic, trendTag, hasFlair, feelsTrend, fuelTipCard, repairTipCard, fuelTipLine, fuelPick, repairPick, advisedTag } from './intel.js';
 import { fuelAdvice, repairAdvice } from '../sim/advice.js';
 import { isSeasonal, iceRisk, forecastText, escortText, iceClass } from '../sim/ice.js';
-import { darkLines, seizedDialog, boardCard } from './dark.js';
+import { darkLines, seizedDialog, boardCard, vendettaAsk } from './dark.js';
 import { routeChip } from './route.js';
 import { prospectOdds, canProspect, startProspect, PROSPECT } from '../sim/prospect.js';
-import { grudgeAt, aidVirtue } from '../sim/dark.js';
+import { grudgeAt, aidVirtue, vendettaOf } from '../sim/dark.js';
 import { virtueCap, slowShare, slowVirtue, VIRTUE_SOURCES } from '../sim/core.js';
 import { imageFactor, IMAGE_PAY, RESERVE_BONUS, ABANDON, abandonFee } from '../sim/clients.js';
 import { CLIENTS } from '../data/clients.js';
@@ -1385,6 +1385,7 @@ function departTab(app, ship) {
       ]),
       h('div.card-side', [est.error ? null : h('button.btn.primary', { 'data-guide': 'sail', onclick: async () => {
         if (!(await sailAsk(app, ship))) return; // compagnie « Microsoft » : êtes-vous sûr ? (ui/eggs.js)
+        if (!(await vendettaAsk(app, ship, dest))) return; // vendetta de la Mafia à destination : dit avant le départ (règle n° 1)
         // Un départ à la main met fin aux ordres d'un navire qui vous a appelé (sans frais).
         const line = lineWanted(app, ship);
         if (ship.orders?.calling) O.takeBack(state, ship.id);
@@ -1476,6 +1477,7 @@ function departTab(app, ship) {
       !r.why && r.ice > 0 && r.ice < 1 ? h('span.tag.warn', { title: 'Le port risque d\'être pris par les glaces à votre arrivée.' }, `❄ risque ${pct(r.ice * 100)}`) : null,
       !r.why && r.nsr ? h('span.tag', { title: 'Route par le passage du Nord-Est, ouvert l\'été.' }, '🧊 Nord-Est') : null,
       grudgeAt(state, company, r.p) ? h('span.tag.bad', { title: 'Un gang de ce port en veut à votre compagnie : risque de saisie à l\'escale.' }, '⚠ gang') : null,
+      vendettaOf(state, company, r.p) ? h('span.tag.bad', { title: 'Vendetta de la Mafia : un navire à quai cales vides y explose ou disparaît.' }, '🧨 vendetta') : null,
       ship.dark?.to === r.p ? h('span.tag.bad', 'livraison noire') : null,
       lead(r.p) ? h('span.tag.good', { title: `Piste de démarchage : un contrat vous y est réservé jusqu'au ${date(lead(r.p).reservedUntil, true)}.` }, '📋 piste') : null,
       !r.why && !(company.portsServed || []).includes(r.p) ? h('span.tag.good', { title: 'Jamais desservi par votre compagnie : y faire escale compte pour le record « Toutes les escales », et donne un peu de confiance.' }, '✚ nouveau port') : null,

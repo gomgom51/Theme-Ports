@@ -8,6 +8,10 @@
 //              cale (cargos et porte-conteneurs seulement), se cachent mal à la douane et
 //              ajoutent de l'infamie : une tache définitive qui abaisse le plafond de réputation, d'abord
 //              dans un dossier secret tant que personne ne sait (sim/shadow.js, addInfamy / revealFile).
+//  Passager de marque : un homme important à sortir du pays, sur n'importe quel navire aux cales vides. Payé comme une
+//              grosse affaire ; si la douane le trouve, les autorités l'emmènent et laissent partir le navire, mais la
+//              Mafia qui l'a perdu se venge : un an durant, le premier navire de la compagnie à quai cales vides dans un port
+//              de son pays explose ou disparaît, sauf si l'on paie le prix du sang (choix du propriétaire 2026-12-09).
 //  Cargaison sous sanctions : dans les ports qui exportent brut, carburants, gaz, charbon ou minerai, le tableau propose
 //              aussi une pleine cale de ce produit sous de faux papiers, pour un acheteur hors des pays qui appliquent les
 //              sanctions : pétroliers, méthaniers et vraquiers, qui n'ont jamais d'affaire noire.
@@ -20,7 +24,7 @@
 //              l'aide d'urgence : contrats à perte, mais qui rendent de la réputation.
 // Tous les risques sont affichés avant la décision (règle n° 1).
 import { shadowHome, homeOf } from './home.js';
-import { PORTS, PORT_IDS } from '../data/ports.js';
+import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
 import { SHIP_TYPES, CREW_LEVELS } from '../data/ships.js';
 import { EMBARGOED, SHADY_PORTS, ENFORCING, gangName } from '../data/sanctions.js';
 import { GOODS } from '../data/goods.js';
@@ -68,7 +72,18 @@ export const DARK_KINDS = {
     name: 'Passagers clandestins entassés dans la cale', icon: '🚫', pay: [2e6, 4.5e6], infamy: 20,
     dests: ['marseille', 'algesiras', 'genes', 'piree', 'mersin', 'constanta', 'new_york'],
   },
+  // Tout navire (une cabine suffit), cales vides ; pas encore de film de livraison (film: false : la remise d'un colis).
+  vip: {
+    name: 'Passager de marque', low: 'un passager de marque', icon: '🎩', pay: [10e6, 16e6], infamy: 10, film: false,
+    dests: ['djibouti', 'karachi', 'colon', 'lagos', 'mombasa', 'chittagong'],
+  },
 };
+// Passager de marque (choix du propriétaire 2026-12-09) : la douane le cherche deux fois mieux qu'un colis, jamais moins de
+// 20 % ; trouvé, les autorités sont contentes (navire retenu heldDays jours, ni amende ni confiscation) ; la Mafia, elle,
+// tient sa vendetta vendettaDays jours ou jusqu'à ce qu'elle frappe : le premier navire de la compagnie arrivé à quai
+// dans un port de ce pays et resté cales vides explose ou disparaît (moitié-moitié), perte totale, sans assurance. Le
+// prix du sang (blood × la paie de l'affaire) l'arrête. Une IA le paie si sa caisse en a aiPay fois le montant.
+export const VIP = { detect: 2, detectMin: 0.2, heldDays: 3, vendettaDays: 365, blood: 1, blast: 0.5, aiPay: 2 };
 export const DARK_IDS = Object.keys(DARK_KINDS);
 
 // ---------- Confiance et tableau des gangs ----------
@@ -88,7 +103,11 @@ export function addTrust(company, port) {
 // Transpondeur scellé (navires de 2030 et après, sim/tech.js) : jamais d'affaires noires.
 export const darkCapable = (ship) => !sealedTransponder(ship) && SHIP_TYPES[ship.type].holds.some((h) => h === 'divers' || h === 'conteneurs');
 export const grudgeAt = (state, company, port) => ((company?.grudge?.[port] || 0) > state.t ? company.grudge[port] : 0);
-export const darkDetect = (ship, port, home = null, steps = 0, ok = 1) => Math.min(0.9, detectionChance(ship, port, home, steps, ok) * DARK.detect);
+// kind : la sorte d'affaire ('vip' : le passager de marque se cherche autrement qu'une cargaison).
+export function darkDetect(ship, port, home = null, steps = 0, ok = 1, kind = null) {
+  const p = detectionChance(ship, port, home, steps, ok);
+  return kind === 'vip' ? Math.min(0.9, Math.max(VIP.detectMin, p * VIP.detect)) : Math.min(0.9, p * DARK.detect);
+}
 // Livrée en retard : rancune du gang, sauf au port de l'ombre de la compagnie (chez vous, on passe l'éponge). null : rien.
 export const lateGrudge = (company, port) => (shadowHome(company, port) ? null : { grudgeDays: DARK.grudgeDays, grudgeSeize: DARK.grudgeSeize });
 
@@ -105,7 +124,7 @@ export const sanctionCapable = (ship, good) => !sealedTransponder(ship) && !!eco
 // Ce qu'est une affaire du tableau (ou une cargaison noire à bord) : nom, icône, infamie.
 // low : le même nom au milieu d'une phrase (« … confie au Navire : low pour Port »).
 export function jobKind(j) {
-  if (j.kind !== 'sanction') { const K = DARK_KINDS[j.kind]; return { ...K, low: K.name.toLowerCase() }; }
+  if (j.kind !== 'sanction') { const K = DARK_KINDS[j.kind]; return { ...K, low: K.low ?? K.name.toLowerCase() }; }
   const g = GOODS[j.good].name;
   return { name: `Cargaison sous sanctions : ${g}`, low: `une cargaison sous sanctions (${g})`, icon: GOODS[j.good].icon, infamy: SANCTION.infamy };
 }
@@ -189,11 +208,12 @@ export function jobFor(state, ctx, ship, j) {
   const no = (why) => ({ ok: false, why });
   if (!j || j.until <= state.t || !boardOf(state, company, j.from).includes(j)) return no('Cette affaire n\'est plus au tableau.');
   if (closedPort(company, j.to)) return no(`${portName(j.to)} vous est fermé (liste noire).`);
+  if (vendettaOf(state, company, j.from)) return no('La Mafia de ce pays veut votre sang, pas vos services : rien tant que dure la vendetta.');
   if (ship.status !== 'port' || ship.port !== j.from) return no(`Le navire doit être à quai à ${portName(j.from)}.`);
   if (ship.seized || ship.hijacked) return no('Le navire est retenu.');
   if (ship.cargo || ship.dark) return no('Les cales doivent être vides : déchargez d\'abord.'); // un colis discret ne prend pas de place en cale : il voyage avec (choix du propriétaire 2026-12-09)
   if (sealedTransponder(ship)) return no('Transpondeur scellé : ce navire est suivi en permanence.');
-  if (j.kind === 'sanction' ? !sanctionCapable(ship, j.good) : !darkCapable(ship)) return no(j.kind === 'sanction' ? `Il faut une cale pour ce produit : ${GOODS[j.good].name}.` : 'Il faut des cales de marchandises diverses ou des conteneurs.');
+  if (j.kind === 'sanction' ? !sanctionCapable(ship, j.good) : j.kind !== 'vip' && !darkCapable(ship)) return no(j.kind === 'sanction' ? `Il faut une cale pour ce produit : ${GOODS[j.good].name}.` : 'Il faut des cales de marchandises diverses ou des conteneurs.');
   if (!eco.fitsPort(j.to, ship)) return no(`Trop profond pour ${portName(j.to)}.`);
   const leg = oneLeg(state, ctx, ship, j.from, j.to);
   if (!leg) return no(`Trop loin d'une traite pour ses soutes : ${portName(j.to)} demanderait une escale.`);
@@ -228,6 +248,7 @@ function sanctionFreight(state, ship, j, leg) {
 export function maybeDarkOffer(state, ctx, rng, ship, port, notes, note) {
   const company = companyOf(state, ship);
   if (!darkPort(port) || ship.status !== 'port' || ship.dark || ship.cargo || ship.seized) return null;
+  if (vendettaOf(state, company, port)) return null; // le pays d'une vendetta : la Mafia veut du sang, pas des affaires
   const fits = refreshBoard(state, ctx, rng, company, port).filter((j) => jobFor(state, ctx, ship, j).ok);
   if (company.human) {
     const fresh = fits.filter((x) => !x.told && !x.toldTo?.[company.id]);
@@ -242,7 +263,7 @@ export function maybeDarkOffer(state, ctx, rng, ship, port, notes, note) {
   const shadow = company.ai?.leaning === 'ombre';
   for (const j of fits) {
     if (j.aiNo || j.noBy?.[company.id]) continue;
-    const wary = (!shadow && crossesLine(company, jobKind(j).infamy + DARK.caughtInfamy)) || tipK(state, ship, darkDetect(ship, j.to, company.homePort, cargoSteps(state, ship), cargoCustomsK(state))) > DARK.aiMaxDetect; // trop risqué pour la douane
+    const wary = (!shadow && crossesLine(company, jobKind(j).infamy + (j.kind === 'vip' ? 0 : DARK.caughtInfamy))) || tipK(state, ship, darkDetect(ship, j.to, company.homePort, cargoSteps(state, ship), cargoCustomsK(state), j.kind)) > DARK.aiMaxDetect; // trop risqué pour la douane
     if (company.ai?.daring && !wary && rng.chance(shadow ? DARK.aiAcceptShadow : DARK.aiAccept)) return acceptDark(state, ctx, ship.id, j).ok ? j : null;
     (j.noBy ??= {})[company.id] = true;
   }
@@ -367,9 +388,11 @@ export function darkOnArrival(state, ctx, rng, ship, port, notes, note, big = nu
       // Affaire prise dans votre port de l'ombre : pas de rancune chez vous (lateGrudge).
       const home = !lateGrudge(company, dk.from);
       if (!home) (company.grudge ??= {})[dk.from] = state.t + DARK.grudgeDays * D;
-      if (company.human) note(state, notes, 'info', ship, home ? `La cargaison noire du ${ship.name} arrive trop tard : les acheteurs ne veulent plus en entendre parler. Chez vous, à ${portName(dk.from)}, on passe l'éponge.` : `La cargaison noire du ${ship.name} arrive trop tard : les acheteurs ne veulent plus en entendre parler, et vos contacts de ${portName(dk.from)} vous en veulent.`);
-    } else if (rng.chance(tipK(state, ship, darkDetect(ship, port, homeOf(state, ship), dk.steps || 0, dk.customsK ?? 1)))) {
-      darkCaught(state, rng, ship, port, jobKind(dk).low, notes, note);
+      if (company.human && dk.kind === 'vip') note(state, notes, 'info', ship, home ? `Le passager du ${ship.name} arrive trop tard : ceux qui l'attendaient sont partis. Il ne paiera rien. Chez vous, à ${portName(dk.from)}, on passe l'éponge.` : `Le passager du ${ship.name} arrive trop tard : ceux qui l'attendaient sont partis. Il ne paiera rien, et vos contacts de ${portName(dk.from)} vous en veulent.`);
+      else if (company.human) note(state, notes, 'info', ship, home ? `La cargaison noire du ${ship.name} arrive trop tard : les acheteurs ne veulent plus en entendre parler. Chez vous, à ${portName(dk.from)}, on passe l'éponge.` : `La cargaison noire du ${ship.name} arrive trop tard : les acheteurs ne veulent plus en entendre parler, et vos contacts de ${portName(dk.from)} vous en veulent.`);
+    } else if (rng.chance(tipK(state, ship, darkDetect(ship, port, homeOf(state, ship), dk.steps || 0, dk.customsK ?? 1, dk.kind)))) {
+      if (dk.kind === 'vip') vipCaught(state, ship, port, notes, note);
+      else darkCaught(state, rng, ship, port, jobKind(dk).low, notes, note);
       return;
     } else if (port === dk.to) {
       ship.dark = null;
@@ -381,12 +404,88 @@ export function darkOnArrival(state, ctx, rng, ship, port, notes, note, big = nu
       if (company.human) {
         const n0 = notes.length;
         note(state, notes, 'paid', ship, `La cargaison noire du ${ship.name} est livrée à ${portName(port)} : ${money(dk.pay)} en liquide. Personne n'a rien vu.`);
-        if (notes.length > n0) Object.assign(notes[n0], { amount: dk.pay, parcel: true, dark: true, ...(DARK_KINDS[dk.kind] ? { darkKind: dk.kind } : {}), port }); // port : l'enveloppe (ui/parcelpay.js)
+        if (notes.length > n0) Object.assign(notes[n0], { amount: dk.pay, parcel: true, dark: true, ...(DARK_KINDS[dk.kind] && DARK_KINDS[dk.kind].film !== false ? { darkKind: dk.kind } : {}), port }); // port : l'enveloppe (ui/parcelpay.js)
       }
       if (DARK_KINDS[dk.kind]) scheduleAftermath(state, rng, company, port, dk.kind, true); // la cargaison sous sanctions ne fait pas les nouvelles
     }
   }
   if (!big?.offer()) maybeDarkOffer(state, ctx, rng, ship, port, notes, note);
+}
+
+// ---------- Passager de marque : arrestation et vendetta ----------
+// La douane trouve le passager : les autorités l'emmènent et gardent le navire VIP.heldDays jours pour l'interroger ; ni
+// amende, ni confiscation, ni scandale (le dossier secret reste secret). L'ordre des mers remonte comme pour toute prise.
+// La Mafia du pays d'où il partait ouvre sa vendetta contre la compagnie.
+function vipCaught(state, ship, port, notes, note) {
+  const company = companyOf(state, ship), dk = ship.dark, flag = PORTS[dk.from].flag;
+  ship.dark = null;
+  moveOrder(state, 'caught', company.id);
+  cutPull(state, company.id, ORDER.moves.caught);
+  ship.busyWhat = 'saisie';
+  ship.busyUntil = Math.max(ship.busyUntil || 0, state.t + VIP.heldDays * D);
+  ship.plan = null;
+  const v = ((company.vendetta ??= {})[flag] = { from: dk.from, t: state.t, until: state.t + VIP.vendettaDays * D, price: Math.round((dk.pay * VIP.blood) / 10000) * 10000 });
+  shipLog(state, ship, `Passager arrêté par la douane à ${portName(port)} ; navire retenu ${VIP.heldDays} jours`);
+  news(state, `À ${portName(port)}, la police arrête à bord du ${ship.name} (${company.name}) un homme recherché dans plusieurs pays. Le navire sera relâché après ${VIP.heldDays} jours d'interrogatoire.`, { company: company.id, kind: 'disaster' });
+  if (company.human) {
+    const n0 = notes.length;
+    note(state, notes, 'vendetta', ship, `La douane de ${portName(port)} a trouvé votre passager à bord du ${ship.name}. Les autorités l'emmènent et retiennent le navire ${VIP.heldDays} jours, sans amende. Mais ${gangName(dk.from)} a perdu quelqu'un d'important : jusqu'au ${formatDate(v.until)}, le premier de vos navires à quai cales vides dans un port de ${FLAGS[flag].name} explosera ou disparaîtra, sauf si vous payez le prix du sang (${money(v.price)}).`);
+    if (notes.length > n0) Object.assign(notes[n0], { flag, port, caught: true });
+  } else if (company.cash >= v.price * VIP.aiPay) payBlood(state, company, flag);
+}
+// La vendetta qui vise ce port (tout port du pays du gang), ou null.
+export const vendettaOf = (state, company, port) => { const v = company?.vendetta?.[PORTS[port]?.flag]; return v && v.until > state.t ? v : null; };
+// Un navire est visé s'il est arrivé à ce quai (par la mer) depuis le début de la vendetta et qu'il y reste cales vides,
+// sans départ programmé, au passage du jour : ceux qui y étaient déjà, ou achetés sur place, ne le sont qu'en revenant.
+// Un colis discret ne compte pas (pas en cale).
+function vendettaTarget(state, ship) {
+  if (ship.status !== 'port' || ship.cargo || ship.dark || ship.plan || ship.seized || ship.hijacked) return null;
+  const v = vendettaOf(state, companyOf(state, ship), ship.port), tr = lastTrip(state, ship);
+  return v && tr && tr.to === ship.port && tr.d1 != null && tr.d1 >= v.t ? v : null;
+}
+// La Mafia frappe : le navire explose à quai ou disparaît, équipage compris. Perte totale, l'assurance ne couvre pas un
+// sabotage. La vendetta s'arrête là. Rend true si le navire est perdu.
+export function vendettaStrike(state, ctx, rng, ship, notes, note) {
+  if (!vendettaTarget(state, ship)) return false;
+  const company = companyOf(state, ship), port = ship.port, flag = PORTS[port].flag;
+  delete company.vendetta[flag];
+  const blast = rng.chance(VIP.blast);
+  const text = blast
+    ? `Une nuit, à ${portName(port)}, une explosion déchire le ${ship.name} (${company.name}) à quai. Il coule à son poste ; l'équipage, à terre, est sauf. Personne ne revendique.`
+    : `À ${portName(port)}, le ${ship.name} (${company.name}) a disparu de son poste à quai, équipage compris. Son transpondeur s'est tu à trois heures du matin.`;
+  news(state, text, { company: company.id, kind: 'disaster' });
+  shipLog(state, ship, blast ? `Détruit par une explosion à quai à ${portName(port)}` : `Disparu de son poste à quai à ${portName(port)}`);
+  if (company.human) {
+    const n0 = notes.length;
+    note(state, notes, 'vendetta', ship, blast
+      ? `La vendetta de ${gangName(port)} : le ${ship.name} a explosé à quai à ${portName(port)}. L'assurance ne couvre pas un sabotage. La Mafia considère la dette réglée.`
+      : `La vendetta de ${gangName(port)} : le ${ship.name} a disparu de son poste à quai à ${portName(port)}, avec son équipage. L'assurance ne couvre pas une disparition. La Mafia considère la dette réglée.`);
+    if (notes.length > n0) Object.assign(notes[n0], { flag, port, struck: blast ? 'blast' : 'gone' });
+  }
+  removeShip(state, ctx, ship, blast ? 'explosion' : 'disparu');
+  return true;
+}
+// Payer le prix du sang : la vendetta s'arrête.
+export function payBlood(state, company, flag) {
+  const v = company?.vendetta?.[flag];
+  if (!v || v.until <= state.t) return fail('Aucune vendetta contre vous dans ce pays.');
+  if (company.cash < v.price) return fail(`Il faut ${money(v.price)} en caisse.`);
+  book(state, company, -v.price, 'sinistres');
+  costStat(state, 'rancons', v.price);
+  delete company.vendetta[flag];
+  news(state, `${company.name} a fait la paix avec ${gangName(v.from)}.`, { company: company.id });
+  return { ok: true, paid: v.price };
+}
+// Chaque jour : vendettas échues oubliées, navires restés cales vides frappés, IA qui paient quand elles le peuvent.
+function vendettaDaily(state, ctx, rng, notes, note) {
+  for (const c of state.companies) {
+    if (!c.vendetta) continue;
+    for (const [flag, v] of Object.entries(c.vendetta)) {
+      if (v.until <= state.t) delete c.vendetta[flag];
+      else if (!c.human && c.cash >= v.price * VIP.aiPay) payBlood(state, c, flag);
+    }
+  }
+  for (const ship of [...state.ships]) if (vendettaTarget(state, ship)) vendettaStrike(state, ctx, rng, ship, notes, note);
 }
 
 // ---------- Conséquences dans les nouvelles ----------
@@ -411,6 +510,10 @@ const AFTERMATH = {
   drogue_colis: ['{p} : la police signale une hausse soudaine de la consommation de drogue.'],
   armes_colis: ['Explosion meurtrière à {p} : les enquêteurs parlent d\'un engin fabriqué avec du matériel arrivé récemment.'],
   medicaments: ['{p} : des médicaments contrefaits retrouvés en pharmacie, plusieurs malades hospitalisés.'],
+  vip: [
+    '{p} : un homme recherché dans plusieurs pays tient salon dans le meilleur hôtel de la ville. Personne ne sait comment il est arrivé.',
+    'Un fugitif que l\'on croyait à l\'autre bout du monde refait surface à {p}, sous un autre nom. On le dit arrivé par la mer.',
+  ],
 };
 // Terminaux isolés (gaz, pétrole, base arctique) : pas de ville où une rue, une pharmacie ou un quartier
 // subirait les suites d'une livraison ; ces nouvelles n'y ont pas de sens (règle « les lieux collent »).
@@ -496,8 +599,9 @@ export function disaster(state, ctx, rng, port, cause) {
   }
 }
 // Une fois par jour : conséquences dans les nouvelles, catastrophes et contrats d'aide.
-export function darkDaily(state, ctx, rng, notes) {
+export function darkDaily(state, ctx, rng, notes, note) {
   aftermathDaily(state, notes);
+  vendettaDaily(state, ctx, rng, notes, note);
   // Le tableau des gangs, à jour chaque jour pour les joueurs (page du port, onglet Contrats, page de la flotte fantôme) ;
   // celui d'une IA se met à jour à ses escales.
   for (const c of state.companies) if (c.human && !c.bankrupt) for (const p of darkPorts()) refreshBoard(state, ctx, rng, c, p);
