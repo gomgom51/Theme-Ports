@@ -39,7 +39,7 @@ const watchedLine = (state, ship) => {
 // Passager de marque (sim/dark.js VIP) : ce qui arrive si la douane le trouve. from : le port du gang qui l'a confié.
 export const vipCaughtText = (from, price) => `Si la douane le trouve : les autorités l'emmènent et retiennent le navire ${VIP.heldDays} jours, sans amende ni scandale. Mais ${gangName(from)} ne pardonne pas : pendant un an, le premier de vos navires à quai cales vides dans un port de ${FLAGS[PORTS[from].flag].name} explosera ou disparaîtra (perte totale, l'assurance ne couvre pas un sabotage), sauf si vous payez le prix du sang (${money(price)}).`;
 // Destination dans le pays d'une vendetta : la ligne de risque, et le texte complet (fenêtre, confirmation du départ).
-const vendettaText = (state, v, to) => `${gangName(v.from)} attend vos navires à ${portName(to)} jusqu'au ${date(v.until, true)} : à quai cales vides, un navire y explose ou disparaît. Tant qu'il a une cargaison à bord, il ne risque rien ; une fois déchargé, faites-le repartir ou recharger aussitôt. Prix du sang pour arrêter la vendetta : ${money(v.price)}.`;
+const vendettaText = (state, v, to) => `À ${portName(to)}, ${gangName(v.from)} attend vos navires jusqu'au ${date(v.until, true)} : à quai cales vides, un navire y explose ou disparaît. Tant qu'il a une cargaison à bord, il ne risque rien ; une fois déchargé, faites-le repartir ou recharger aussitôt. Prix du sang pour arrêter la vendetta : ${money(v.price)}.`;
 function vendettaLine(state, company, to, short) {
   const v = to ? vendettaOf(state, company, to) : null;
   if (!v) return null;
@@ -264,7 +264,7 @@ export async function vendettaDialog(app, flag) {
   if (!v || v.until <= state.t) return;
   const ports = Object.keys(PORTS).filter((p) => PORTS[p].flag === flag).map((p) => portName(p)).join(', ');
   const body = h('div', [
-    h('p', `${gangName(v.from)} a perdu quelqu'un d'important à cause de vous. Jusqu'au ${date(v.until, true)}, le premier de vos navires à quai cales vides dans un port de ${FLAGS[flag].name} explosera ou disparaîtra : perte totale, l'assurance ne couvre pas un sabotage.`),
+    h('p', `À cause de vous, ${gangName(v.from)} a perdu quelqu'un d'important. Jusqu'au ${date(v.until, true)}, le premier de vos navires à quai cales vides dans un port de ${FLAGS[flag].name} explosera ou disparaîtra : perte totale, l'assurance ne couvre pas un sabotage.`),
     h('p', `Ports visés : ${ports}. Chargés, vos navires ne risquent rien ; une fois déchargés là-bas, faites-les repartir ou recharger aussitôt. Les gangs du pays ne vous proposent plus rien.`),
     h('p', ['Le prix du sang arrête la vendetta tout de suite : ', h('b', money(v.price)), '.']),
   ]);

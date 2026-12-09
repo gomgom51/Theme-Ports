@@ -3,7 +3,7 @@
 // point, une étiquette par état : son pictogramme sur un carré de sa couleur et son nom (le détail et les dates restent
 // sur la fiche du port).
 //   glaces = bleu, embargo = rouge, côte fragile = vert, gang hostile = noir, grève des dockers = moutarde,
-//   marée noire = gris ardoise, vendetta de la Mafia = lie-de-vin (le rouge vif est celui de l'embargo, déjà sur ces ports).
+//   marée noire = gris ardoise, vendetta de la Mafia = violet (le rouge est celui de l'embargo, déjà sur ces ports : deux rouges empilés se confondaient).
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { embargoOn } from '../data/sanctions.js';
 import { iceOpen } from '../sim/ice.js';
@@ -12,7 +12,7 @@ import { vendettaOf } from '../sim/dark.js';
 import { tr } from '../i18n.js';
 import { pixelRatio, toLocal, viewport } from './scale.js';
 
-const COLOR = { ice: '#2c83c4', embargo: '#b8322a', fragile: '#2e8c4e', grudge: '#2b1d1a', strike: '#c98a12', ban: '#4f6d86', vendetta: '#7a1038' };
+const COLOR = { ice: '#2c83c4', embargo: '#b8322a', fragile: '#2e8c4e', grudge: '#2b1d1a', strike: '#c98a12', ban: '#4f6d86', vendetta: '#8a3fa8' };
 const CREAM = 'rgba(251,248,241,0.95)';
 // Épaisseur d'un trait (traits empilés jointifs) : en px à 1920 × 1080.
 export const MARK = { h: 2.2 };
@@ -97,7 +97,7 @@ const SHAPES = {
       P2((p) => p.ellipse(0, 3.6, 12, 3.6, 0, 0, Math.PI * 2))],
     band: P2((p) => { p.moveTo(-6.75, -1.2); p.lineTo(6.75, -1.2); p.lineTo(6.65, 1.6); p.lineTo(-6.65, 1.6); p.closePath(); }),
   },
-  get vendetta() { return SHAPES.grudge; }, // le chapeau mou du gang, sur le lie-de-vin de la vendetta
+  get vendetta() { return SHAPES.grudge; }, // le chapeau mou du gang, sur le violet de la vendetta
   strike: {
     strokes: [[seg(0, 0, 0, 11), 2.8]],
     fills: [P2((p) => p.rect(-10, -10.5, 20, 12))],

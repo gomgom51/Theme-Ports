@@ -220,8 +220,8 @@ wait on a board you can see and plan around, and saying no costs nothing.
   Meanwhile that country's gangs offer nothing (`jobFor`, `maybeDarkOffer`, `maybeBigOffer`). **Way out** (rule 2):
   `payBlood` ends it at once (Office alert, port page, the window after the arrest: `vendettaDialog`). Rule 1: the
   terms, the board card and the ship's risk lines say it all before taking (`vipCaughtText`); afterwards the country's
-  ports carry a wine-coloured « Vendetta » mark on the map (`portmarks.js`, the gang's fedora; bright red is the
-  embargo's, already on those ports), an urgent important notification 🧨, a « 🧨 vendetta » tag in the Set sail list, a
+  ports carry a violet « Vendetta » mark on the map (`portmarks.js`, the gang's fedora; red is the embargo's,
+  already on those ports, and two stacked reds read as one), an urgent important notification 🧨, a « 🧨 vendetta » tag in the Set sail list, a
   risk line, a confirmation before sailing there (`vendettaAsk`), and standing orders call (`routeFlags` 'vendetta') or
   skip those ports (captain). AI: avoids those ports and pays the blood price once its cash holds `VIP.aiPay` 2 × it;
   it rarely takes the job (`DARK.aiMaxDetect` 22 % against a 20 % floor).
