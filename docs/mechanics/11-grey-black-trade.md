@@ -165,10 +165,10 @@ wait on a board you can see and plan around, and saying no costs nothing.
   Viktor, as advisor, names the cities that have work, with a vague hint at the goods and « À vous de trouver le bateau »
   (`sim/advisors.js`, advisors thread). When a ship with empty holds is in a gang port (arrival, end of unloading, or
   daily at a shadow home) and the board holds a job it fits that the company has not seen (`toldTo`), `maybeDarkOffer`
-  sends note `darkoffer`: the `deal` scene (black car), then the gang's board in a window (`darkOfferDialog` in
-  `ui/dark.js`: `boardCard` with every job, the unfit ones greyed with their reason). Prendre… opens the job's terms
-  (`takeDialog`), and once taken the loading scene `darkload` (variant = kind; drawn by the scenes thread, a no-op until
-  it exists) shows the whole hold filled, not a parcel. « Pas maintenant »: the jobs wait in the Contracts tab of a ship
+  sends note `darkoffer`: the gang's pitch film plays BEFORE the choice (owner's pick: it introduces the possibility of a
+  dark job and its scale against a parcel; the black-car `deal` scene until the scenes thread's pitch film lands), then
+  the gang's board in a window (`darkOfferDialog` in `ui/dark.js`: `boardCard` with every job, the unfit ones greyed
+  with their reason). Prendre… opens the job's terms (`takeDialog`, no film). « Pas maintenant »: the jobs wait in the Contracts tab of a ship
   docked there (`boardCard`: « Le tableau de {gang} », Prendre…), holds empty: unload a contract, then take the job. A discreet parcel takes no hold space and rides along, in either
   order (owner's pick 2026-12-09: it used to block the job but not the reverse; the big job too). Customs search each
   one on its own at every call, and a parcel found, in port or at sea, holds the ship 10 to 25 days, which can make the

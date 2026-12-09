@@ -71,10 +71,9 @@ export function darkLines(state, ship, to, { short = false } = {}) {
   return out;
 }
 
-// Prendre une affaire du tableau : les conditions, avec le contrebandier de l'équipage en grand à gauche (la scène de la
-// voiture noire passe avant, à l'arrivée : darkOfferDialog). Prise, la scène du chargement montre que ce n'est pas un colis
-// (scène 'darkload' du fil des scènes, sans effet tant qu'elle n'existe pas). La laisser ne coûte rien (choix du
-// propriétaire, 2026-12-09) : elle reste au tableau jusqu'à son remplacement.
+// Prendre une affaire du tableau : les conditions, avec le contrebandier de l'équipage en grand à gauche (la scène du gang
+// passe avant, à l'arrivée : darkOfferDialog). La laisser ne coûte rien (choix du propriétaire, 2026-12-09) : elle reste
+// au tableau jusqu'à son remplacement.
 export async function takeDialog(app, ship, j) {
   const { state, ctx } = app;
   const q = jobFor(state, ctx, ship, j);
@@ -115,14 +114,15 @@ export async function takeDialog(app, ship, j) {
   if (crossesLine(company, K.infamy) && !(await confirmBox('Entrer sur la liste noire ?', 'Votre compagnie sera sur la liste noire internationale, pour toujours. Prendre l\'affaire quand même ?', 'Prendre'))) return;
   const r = app.act(() => acceptDark(state, ctx, ship.id, j), { sound: 'crates' });
   if (!r?.ok) return;
-  if (scenesOn()) await showScene(app, 'darkload', { color: company.color, ship: sceneShipOf(state, ship), variant: j.kind, next: true });
   toast(`Cargaison embarquée. Cap sur ${portName(j.to)} : personne ne doit savoir.`, { timeout: 6000 });
   app.open('ship', ship.id, 'depart'); app.form.dest[ship.id] = j.to; app.refresh();
 }
 
-// À quai dans un port noir, cales vides, une affaire jamais vue (note 'darkoffer', sim/dark.js) : la scène de la voiture
-// noire, puis le tableau du gang, toutes ses affaires côte à côte (celles que ce navire ne peut pas prendre, grisées avec
-// leur raison). Pas maintenant : elles attendent dans l'onglet Contrats du navire.
+// À quai dans un port noir, cales vides, une affaire jamais vue (note 'darkoffer', sim/dark.js) : la scène où le gang vous
+// présente l'affaire, AVANT le choix (choix du propriétaire 2026-12-09 : elle montre qu'une affaire noire est possible et
+// d'une autre échelle qu'un colis ; la voiture noire 'deal' en attendant la scène du fil des scènes), puis le tableau du
+// gang, toutes ses affaires côte à côte (celles que ce navire ne peut pas prendre, grisées avec leur raison). Pas
+// maintenant : elles attendent dans l'onglet Contrats du navire.
 export async function darkOfferDialog(app, note) {
   const { state } = app;
   const ship = shipById(state, note.shipId);
