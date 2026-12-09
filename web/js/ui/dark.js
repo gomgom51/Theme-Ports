@@ -12,7 +12,7 @@ import { h, money, num, date, dialog, confirmBox, toast, pctOf } from './dom.js'
 import { riskWords } from './shady.js';
 import { flagEl } from './flags.js';
 import { cargoSteps, cargoCustomsK } from '../sim/shady.js';
-import { crewHint, justWarn } from './risk.js';
+import { crewHint, justWarn, parcelAboardLine } from './risk.js';
 import { crossesLine, BLACKLIST, shadowCreditFull } from '../sim/shadow.js';
 import { crownedByBlacklist } from '../sim/victory.js';
 import { crewPic } from './intel.js';
@@ -97,6 +97,7 @@ export async function takeDialog(app, ship, j) {
       : h('p.warn-text', `☠ Point de non-retour : infamie +${K.infamy} dans votre dossier secret (${num(file)} en tout). Tant que personne ne sait, vos notes ne bougent pas. Si la douane trouve une cargaison noire, tout sort : confiance et vertu plafonnées à ${capOut}/100, pour toujours.`),
     h('p', [`Douane à l'arrivée : risque ${riskWords(p, ship.crew || 0)} à ${portName(j.to)}. Le navire y va d'une traite, sans escale. Si elle trouve : navire confisqué (caution de ${money(bailOf(state, ship))} pour le récupérer, ou il est perdu), amende de ${money(q.pay * 0.5)}, équipage arrêté, scandale public (infamie +${DARK.caughtInfamy}, vertu −25).`, crewHint(ship.crew)]),
     concealEl(ship, cargoSteps(state, ship)),
+    parcelAboardLine(company, ship, j.from),
     !late ? h('p', 'En retard : plus de paie, mais chez vous, on passe l\'éponge.') : h('p', `En retard : plus de paie, et ${gangName(j.from)} vous en voudra ${late.grudgeDays} jours (${pctOf(late.grudgeSeize)} de risque de saisie à chaque escale de vos navires à ${portName(j.from)}).`),
     line
       ? h('p.warn-text', shadowCreditFull(state, company)

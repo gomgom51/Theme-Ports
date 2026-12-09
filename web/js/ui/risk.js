@@ -11,8 +11,27 @@ import { planOf } from '../sim/insurance.js';
 import { h, money, num, chance, dec, pct, pctOf, date } from './dom.js';
 import { voyageOrder } from '../sim/order.js';
 import { justAtRisk, HONOURS } from '../sim/honours.js';
+import { lateGrudge } from '../sim/dark.js';
+import { portName } from '../sim/core.js';
 
 // « Le Juste » (choix du propriétaire 2026-12-09) : ce geste le coûterait, avec sa vertu ; dit avant chaque décision qui le fait perdre.
+// Colis et cargaison noire voyagent ensemble (choix du propriétaire 2026-12-09) : la douane fouille chacun à part, et un
+// colis trouvé, à quai ou en mer, retient le navire 10 à 25 jours, assez pour livrer l'affaire en retard. Dit avant de
+// prendre l'un quand l'autre est déjà à bord (règle n° 1). from : le port du gang (pas de rancune à votre port de l'ombre).
+export function parcelAboardLine(company, ship, from) {
+  const cb = ship?.contraband;
+  if (!cb) return null;
+  return h('p.warn-text', lateGrudge(company, from)
+    ? `📦 Un colis est aussi caché à bord, pour ${portName(cb.to)}. La douane fouille chacun à part. Si elle trouve le colis, à quai ou en mer, le navire est retenu 10 à 25 jours : l'affaire risque d'arriver en retard, sans paie, et le gang vous en voudra.`
+    : `📦 Un colis est aussi caché à bord, pour ${portName(cb.to)}. La douane fouille chacun à part. Si elle trouve le colis, à quai ou en mer, le navire est retenu 10 à 25 jours : l'affaire risque d'arriver en retard, sans paie.`);
+}
+export function darkAboardLine(company, ship) {
+  const dk = ship?.dark;
+  if (!dk) return null;
+  return h('p.warn-text', lateGrudge(company, dk.from)
+    ? `📦 Une cargaison noire est à bord, pour ${portName(dk.to)} avant le ${date(dk.deadline, true)}. La douane fouille chacun à part. Si elle trouve ce colis, à quai ou en mer, le navire est retenu 10 à 25 jours : la cargaison noire risque d'arriver en retard, sans paie, et le gang vous en voudra.`
+    : `📦 Une cargaison noire est à bord, pour ${portName(dk.to)} avant le ${date(dk.deadline, true)}. La douane fouille chacun à part. Si elle trouve ce colis, à quai ou en mer, le navire est retenu 10 à 25 jours : la cargaison noire risque d'arriver en retard, sans paie.`);
+}
 export const justWarn = (company) => (justAtRisk(company) ? h('p.warn-text', `⚖ Vous perdrez le haut fait « Le Juste » et ${HONOURS.justLoss} de vertu (il revient après ${HONOURS.handsYears} ans sans écart).`) : null);
 
 // Fourchette arrondie autour d'une valeur (équipage confirmé).

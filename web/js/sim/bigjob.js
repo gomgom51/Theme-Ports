@@ -123,7 +123,7 @@ function makeBigOffer(state, ctx, rng, ship, from) {
 export function maybeBigOffer(state, ctx, rng, ship, port, notes, note) {
   const company = companyOf(state, ship);
   if (!rng || !bigReady(state, company) || !darkPort(port) || trustAt(company, port) < DARK.trust) return false;
-  if (ship.status !== 'port' || ship.dark || ship.cargo || ship.contraband || ship.seized) return false;
+  if (ship.status !== 'port' || ship.dark || ship.cargo || ship.seized) return false; // un colis discret voyage avec
   if (state.t - (company.bigAskAt ?? -1e9) < BIG.reoffer * D || !BIG_IDS.some((k) => bigFits(ship, k))) return false;
   const o = makeBigOffer(state, ctx, rng, ship, port);
   if (!o) return false;
@@ -141,7 +141,7 @@ export function acceptBig(state, shipId, o, kind, targetId = null) {
   const ship = shipById(state, shipId);
   const company = ship ? companyOf(state, ship) : null;
   if (!ship || ship.status !== 'port' || ship.port !== o.from) return fail('Le navire doit être à quai dans ce port.');
-  if (ship.cargo || ship.dark || ship.contraband) return fail('Les cales doivent être vides.');
+  if (ship.cargo || ship.dark) return fail('Les cales doivent être vides.');
   if (!bigReady(state, company)) return fail('Une seule grosse affaire par an.');
   const j = o.jobs.find((x) => x.kind === kind);
   const target = kind === 'greve' ? j?.targets.find((x) => x.cid === targetId) : null;

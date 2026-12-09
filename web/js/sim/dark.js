@@ -191,7 +191,7 @@ export function jobFor(state, ctx, ship, j) {
   if (closedPort(company, j.to)) return no(`${portName(j.to)} vous est fermé (liste noire).`);
   if (ship.status !== 'port' || ship.port !== j.from) return no(`Le navire doit être à quai à ${portName(j.from)}.`);
   if (ship.seized || ship.hijacked) return no('Le navire est retenu.');
-  if (ship.cargo || ship.dark || ship.contraband) return no('Les cales doivent être vides : déchargez d\'abord.');
+  if (ship.cargo || ship.dark) return no('Les cales doivent être vides : déchargez d\'abord.'); // un colis discret ne prend pas de place en cale : il voyage avec (choix du propriétaire 2026-12-09)
   if (sealedTransponder(ship)) return no('Transpondeur scellé : ce navire est suivi en permanence.');
   if (j.kind === 'sanction' ? !sanctionCapable(ship, j.good) : !darkCapable(ship)) return no(j.kind === 'sanction' ? `Il faut une cale pour ce produit : ${GOODS[j.good].name}.` : 'Il faut des cales de marchandises diverses ou des conteneurs.');
   if (!eco.fitsPort(j.to, ship)) return no(`Trop profond pour ${portName(j.to)}.`);
@@ -225,7 +225,7 @@ function sanctionFreight(state, ship, j, leg) {
 // tout de suite ; un joueur reçoit une simple note (une fois par affaire), l'affaire l'attend au tableau (onglet Contrats).
 export function maybeDarkOffer(state, ctx, rng, ship, port, notes, note) {
   const company = companyOf(state, ship);
-  if (!darkPort(port) || ship.status !== 'port' || ship.dark || ship.cargo || ship.contraband || ship.seized) return null;
+  if (!darkPort(port) || ship.status !== 'port' || ship.dark || ship.cargo || ship.seized) return null;
   const fits = refreshBoard(state, ctx, rng, company, port).filter((j) => jobFor(state, ctx, ship, j).ok);
   if (company.human) {
     const j = fits.find((x) => !x.told && !x.toldTo?.[company.id]);

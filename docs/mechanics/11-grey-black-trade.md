@@ -162,7 +162,7 @@ wait on a board you can see and plan around, and saying no costs nothing.
   (`darkDaily`) and when an AI ship calls.
 - **Seen from anywhere**: port page (`boardLines`: trust words, today's jobs with destination, pay and end date, next
   dates), shadow medal page (all eight gangs). **Taken** in the Contracts tab of a ship docked there (`boardCard`:
-  « Le tableau de {gang} », Prendre…), holds empty: unload a contract, then take the job. A toast « Le tableau » says when
+  « Le tableau de {gang} », Prendre…), holds empty: unload a contract, then take the job. A discreet parcel takes no hold space and rides along, in either order (owner's pick 2026-12-09: it used to block the job but not the reverse; the big job too). Customs search each one on its own at every call, and a parcel found, in port or at sea, holds the ship 10 to 25 days, which can make the job late: said before taking either (`parcelAboardLine`, `darkAboardLine` in `ui/risk.js`). A toast « Le tableau » says when
   a ship in port fits a job (note kind `darkboard`, once per job). A sanctioned cargo is paid by the ship that takes it
   (`sanctionPay`, the same figure as `jobFor`): the card shows that ship's price even when something else blocks it
   (holds full, too deep, too far), and on a ship without the hold it names the ship it needs (« Pour un pétrolier »,
