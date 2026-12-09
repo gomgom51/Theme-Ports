@@ -279,7 +279,8 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   knife planted point-down in a table (never a generic dagger) on the left, the gold star on the right; one bar, purple
   shadows fading into white marble, in five equal zones (Sans loi, Eaux troubles, Équilibre, Surveillées, Sous contrôle
   = `orderBand`), a marker in the colour of its zone, no number on it; under it, on the journal's cream paper, what the
-  stage changes (arrows); a silver line at 10 where the shadow victory ends; hover = the six rules of the day, click =
+  stage changes (arrows); a silver line at 10 where the shadow victory ends; hover = the six rules of the day, hover
+  the knife / the star = what drags it down / lifts it (weights as bars, thresholds by stage name, your own weight), click =
   what moved it this month and each company's 12-month pull. Never « mers bien
   tenues » (owner: bad name), and no red (domination) or ⚖ (embargo) for the gauge itself. The reputation leader's move is the maritime council
   (`sim/council.js`): reputation 90 with three deeds, one measure a year for six months announced 30 days ahead

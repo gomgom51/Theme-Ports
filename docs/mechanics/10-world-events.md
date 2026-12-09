@@ -170,7 +170,15 @@ embargo fine share. Click: what moved it since the 1st of the month, by cause an
 the colour of its side (purple toward the knife, gold toward the star, never red/green: good or bad depends on how you
 play; no ⚖ anywhere on the card, it means embargo), and last month's change. Under it, while the shadow victory is on: « Qui l'a fait descendre (12 derniers mois) »,
 every company's pull (`pullOf`, `ORDER.pullMonths`), biggest first, with a purple « en lice » pill for a company that
-can win it (`shadowReady` in `sim/victory.js`). A new cause key for `moveOrder` gets its label in `WHY` there (the shadow leader's big job is
+can win it (`shadowReady` in `sim/victory.js`). Hovering the knife or the star (owner's ask 2026-12-09, « the gauge does not indicate how it can move ») opens a
+cream pop-up: what drags the order down / what lifts it, each cause with its weight on the rising-bars scale
+(`weight` in `ui/seaorder.js`: one bar for half a point, one more each time the move doubles, read from `ORDER.moves`,
+`COUNCIL.order`, `SANCTION.order`, `BIG.order`), then what the thresholds do, named by their stage or the silver line,
+never in figures (the bar shows none): « En Eaux troubles » (pirates, lifted sanctions back, emergency council),
+« Au trait argent » (shadow victory), « Tenu en Surveillées » `EMBARGO_LIFT.months` months (sanctions lifted), and the
+drift back to rest. The knife's pop-up also gives the player's own weight (`shadyWeight`: n of the `ORDER.ramp` jobs
+in 12 months, a parcel a quarter), which is why a few parcels barely move it. The six rules' tooltip sits on the
+title, the bar and the strip. A new cause key for `moveOrder` gets its label in `WHY` there (the shadow leader's big job is
 `bigjob`).
 
 ### The maritime council (`sim/council.js`, readers in `sim/order.js`)
