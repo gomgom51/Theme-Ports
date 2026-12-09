@@ -404,6 +404,53 @@ html.no-motion .now-chip.in { animation: none; }
 .level-bar > span { display: block; height: 100%; background: var(--teal); border-radius: 3px; }
 @media (max-width: 600px) { .standings-row:not(.me) > * { display: none; } }
 
+/* ---------- L'ordre des mers (ui/seaorder.js), à droite du classement et de sa hauteur ----------
+   Choix du propriétaire 2026-12-09 : mer grise d'orage et rayons de carte marine des deux côtés (--rays, posés par le
+   module), barre violet aux ombres → marbre blanc à cinq zones égales, curseur couleur de son palier, et ce qu'il
+   change sur le papier crème du journal. left, height : posés par le module d'après #standings. */
+.sea-order {
+  position: fixed; z-index: 8; left: calc(408px + var(--safe-l)); bottom: calc(46px + var(--safe-b));
+  display: none; flex-direction: column; justify-content: space-evenly; gap: 2px; box-sizing: border-box;
+  padding: 6px 12px 6px 8px; text-align: left; cursor: var(--cursor-click); color: #f3eee2; font: inherit;
+  background: var(--rays, none) 0 0 / 100% 100% no-repeat, linear-gradient(#46606b, #34484f);
+  border: 2px solid var(--ink); border-radius: 10px; box-shadow: var(--shadow);
+}
+.in-game .sea-order:not([hidden]) { display: flex; }
+.sea-order:hover { border-color: var(--teal); }
+.so-head { display: flex; align-items: center; gap: 10px; margin-left: 4px; white-space: nowrap; }
+.so-title { font-family: var(--stencil); font-size: 16px; font-weight: 700; letter-spacing: 0.03em; color: #f3eee2; }
+.so-stage { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 7px; border-radius: 12px;
+  border: 1.5px solid var(--ink); background: var(--paper); color: var(--ink); font-size: 14px; font-weight: 800; }
+.so-stage i { width: 11px; height: 11px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1.5px var(--ink); }
+.so-main { display: flex; align-items: center; gap: 6px; }
+.so-ico { display: block; line-height: 0; filter: drop-shadow(0 0 1.2px #f3eee2) drop-shadow(0 0 1.2px #f3eee2); }
+.so-ico .so-knife { width: 58px; height: 58px; margin: -6px -2px -4px -4px; }
+.so-ico .so-star { width: 44px; height: 44px; }
+.so-rim { position: relative; padding: 3px; border-radius: 17px;
+  background: linear-gradient(90deg, #b7c0c5, #dfe5e8 30%, #e3b85c 70%, #b07a14);
+  box-shadow: 0 0 0 1.5px var(--ink), 0 2px 0 1.5px rgba(28, 42, 51, 0.18); }
+.so-bar { position: relative; display: block; width: 460px; height: 28px; border-radius: 14px; overflow: hidden;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 20' preserveAspectRatio='none'%3E%3Crect width='220' height='20' fill='%23f7f3ea'/%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M0 14C30 6 60 18 95 10S160 1 220 12' stroke='%23b3a582' stroke-width='1.7'/%3E%3Cpath d='M95 10C104 6 110 3 116 0' stroke='%23c6b99b' stroke-width='1'/%3E%3Cpath d='M120 20C132 12 150 13 166 0' stroke='%23bcae8e' stroke-width='1.2'/%3E%3Cpath d='M176 20C192 13 204 17 220 5' stroke='%23c6b99b' stroke-width='1'/%3E%3Cpath d='M136 16C152 13 164 18 186 15' stroke='%23e6dfcd' stroke-width='2.6'/%3E%3Cpath d='M190 9C198 6 206 8 214 3' stroke='%23cfc4a9' stroke-width='0.9'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat #f7f3ea; }
+.so-bar::before { content: ''; position: absolute; inset: 0; background: url('vic/shadows.svg') 0 -14px / 84px 84px #5b3a8c;
+  -webkit-mask-image: linear-gradient(90deg, #000 0 8%, transparent 84%); mask-image: linear-gradient(90deg, #000 0 8%, transparent 84%); }
+.so-cut { position: absolute; top: 3px; bottom: 3px; left: calc(3px + var(--x) * 4.6px); width: 2px; margin-left: -1px; background: var(--ink); opacity: 0.55; }
+.so-mark { position: absolute; top: -9px; bottom: -9px; left: calc(3px + var(--pos) * 4.6px); width: 14px; margin-left: -7px; border-radius: 7px;
+  background: var(--c); box-shadow: inset 3px 0 0 rgba(255, 255, 255, 0.35), 0 0 0 2.5px var(--ink), 0 0 0 4.5px #f3eee2, 0 2px 4px 3px rgba(0, 0, 0, 0.35);
+  transition: left 0.6s ease-out; }
+html.no-motion .so-mark { transition: none; }
+.so-strip { display: flex; align-items: center; justify-content: center; min-height: 24px; margin: 0 2px; padding: 0 10px;
+  background: #f7f1e3; border: 1px solid #d9cdb1; border-radius: 6px; color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); }
+.so-fx { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.so-fx .now-ar { font-size: 11px; margin-left: -3px; }
+.so-sep { color: var(--line-2); font-weight: 400; }
+.so-calm { font-size: 13px; font-weight: 600; font-style: italic; color: var(--muted); }
+.so-moves { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.so-move { display: flex; justify-content: space-between; gap: 16px; }
+.so-move b { font-variant-numeric: tabular-nums; }
+.so-move b.to-star { color: #9a6b10; }
+.so-move b.to-knife { color: #5b3a8c; }
+@media (max-width: 600px) { .sea-order { display: none !important; } }
+
 /* ---------- Panneau latéral ---------- */
 .panel {
   position: fixed; z-index: 12; top: calc(var(--hud-h) + var(--safe-t)); right: calc(var(--rail-w) + 12px + var(--safe-r)); bottom: 0;

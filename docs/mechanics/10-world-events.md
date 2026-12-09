@@ -77,8 +77,7 @@ also avoids oil (`VIRTUOUS_OIL_PENALTY`).
 One gauge for the whole world, `state.seaOrder.v` from 0 (Sans loi, lawless) to 100 (Sous contrôle, under control), at rest at
 `ORDER.rest` = 60, which is the game as it played before. One rule to learn: dark jobs wear it down, good deeds build
 it up, and six rules of the sea slide with it for everyone. The module only reads the state; each rule calls it where
-it is computed (screen and roll agree, humans and rivals alike). Its look in the top bar is built by the gauge thread
-from `orderOf`, `orderRules` (the six rules of the day) and `orderMonth` (what moved it this month, by cause and company).
+it is computed (screen and roll agree, humans and rivals alike). On screen it is a card at the bottom, just right of the ranking (`ui/seaorder.js`, below).
 
 What moves it (`ORDER.moves`, `moveOrder(state, why, cid)`): a dark job delivered −1.5 (`onDarkDone`; a sanctioned cargo half, `SANCTION.order`), a discreet parcel
 delivered −0.2 (`onParcel`), a misdeed signed or taken −5 (`checkRecords`), a month on the blacklist −0.5 per company;
@@ -110,6 +109,31 @@ with odds (k − 1) / (1 − `PREMIUM_SHARE`) (29 % of open offers are premium a
 more than before. Rule 1: a standing order remembers the order of the day it was given (`orders.seaOrder`); the ship
 never sails into a marked-ship fine or a pirate zone whose odds are higher than that day's (`captainStep` in
 `sim/orders.js`). Sea patrols, the transponder gap and the papers trace do not read it.
+
+### The card on screen (`ui/seaorder.js`, owner's picks 2026-12-09)
+
+A card at the bottom of the screen, just right of the ranking (`#standings`) and always of its height (`stepSeaOrder`
+reads its place and size every frame). Grey storm sea (#46606b → #34484f) with faint chart rays behind the knife and,
+mirrored, behind the star. Left: the knife planted point-down in a table (the shadow medal's drawing without the
+medallion); right: the gold reputation star. One bar, purple shadows (the shadow victory's texture) fading into white
+marble (the reputation's), with a silver-to-gold rim, cut into five equal zones, one per step of `orderBand`:
+
+| Zone | Value | Marker colour |
+|---|---|---|
+| Sans loi | under 25 | dark purple |
+| Eaux troubles | 25 to 40 | light purple |
+| Équilibre | 40 to 75 (rest 60) | grey |
+| Surveillées | 75 to 90 | white |
+| Sous contrôle | over 90 | gold |
+
+Inside a zone the marker moves in a straight line, so 60 sits just right of the middle. No number on the bar. The
+stage's name is on a paper pill next to the title. Under the bar, on the journal's cream paper, what the stage
+changes as arrows (lawless side: pirates, insurance, customs, embargo fines; ordered side: pirates, insurance, premium
+contracts; « les règles d'aujourd'hui » in Équilibre). Hover: the six rules of the day (`orderRules`), with the usual
+embargo fine share. Click: what moved it since the 1st of the month, by cause and company (`orderMonth`), each push in
+the colour of its side (purple toward the knife, gold toward the star, never red/green: good or bad depends on how you
+play; no ⚖ anywhere on the card, it means embargo), and last month's change. A new cause key for `moveOrder` gets its label in `WHY` there (the shadow leader's big job is
+`bigjob`).
 
 ### The maritime council (`sim/council.js`, readers in `sim/order.js`)
 
