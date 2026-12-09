@@ -183,14 +183,13 @@ function thinMan(g, x, y, t) {
     if (!gap) P(g, x + s - half, y - 136 - k, half * 2, 1, SHADOW);
     else { P(g, x + s - half, y - 136 - k, half - gap, 1, SHADOW); P(g, x + s + gap, y - 136 - k, half - gap, 1, SHADOW); }
   }
-  P(g, x + s - 3, y - 150, 6, 10, SHADOW); // la nuque
   for (const sd of [-1, 1]) P(g, x + s + sd * 23 - (sd < 0 ? 3 : 0), y - 151, 3, 2, SHADOW); // les pointes du col
-  ell(g, x + s, y - 155, 6, 7, SHADOW); // tête
-  // Cheveux longs : ils tombent sur le col, puis le vent les emporte en une longue mèche vers la droite
-  for (let k = 0; k < 6; k++) P(g, x + s - 6, y - 157 + k, 12, 1, SHADOW);
-  for (let k = 0; k < 44; k++) {
-    const wv = Math.sin(t * 5 - k * 0.22) * (k / 44) * 5, th = Math.max(2, Math.round(7 - k * 0.12));
-    P(g, x + s + 2 + k, y - 162 + k * 0.12 + wv, 2, th, SHADOW);
+  ell(g, x + s, y - 146, 6, 7, SHADOW); // tête, bien calée au milieu du col
+  // Cheveux longs : ils tombent dans le dos, une mèche à peine soulevée par la brise
+  for (let k = 0; k < 6; k++) P(g, x + s - 6, y - 150 + k, 12, 1, SHADOW);
+  for (let k = 0; k < 18; k++) {
+    const wv = Math.round(Math.sin(t * 3 - k * 0.3) * (k / 18) * 1.5);
+    P(g, x + s + 3 + Math.round(k * 0.45) + wv, y - 148 + k, 3, 1, SHADOW);
   }
   // Un long bras sort de la cape et lève une bouteille vers le soleil
   const ax = x + s - 40, ay = y - 154 + Math.sin(t * 3 + 3.6) * 3;
