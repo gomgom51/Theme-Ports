@@ -23,7 +23,7 @@ const SECTIONS = [
     ['Cloche', '« opening bell », u_7xr5ffk4oq'],
     ['Tic-tac', '« clock ticking sound effect »'],
     ['Tasse vide', '« empty cup », freesound_community'],
-    ['Aigle', '« eagle », u_jfkxueyart'],
+    ['Strike au bowling', '« bowling strike », freesound_community'],
     ['Corbeau', '« crow », freesound_community'],
     ['Harpe', '« harp transition music cue », freesound_community'],
     ['Monte-charge', '« freight elevator »'],

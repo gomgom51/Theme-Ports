@@ -48,7 +48,7 @@ const MOOD_FALLBACK = { blacklistb: 'blacklist' };
 // Sons enregistrés (prioritaires sur les versions synthétisées quand ils existent).
 const SAMPLES = {
   fuel: 'sons/pompe.mp3', cash: 'sons/caisse.mp3', bell: 'sons/cloche.mp3', tick: 'sons/tic-tac.mp3', nofuel: 'sons/tasse-vide.mp3',
-  // Confiance : le cri d'un aigle quand elle monte, deux longs croassements de corbeau quand elle baisse.
+  // Confiance : un strike au bowling quand elle monte, deux longs croassements de corbeau quand elle baisse.
   // Vertu : harpe qui monte / qui retombe.
   trustUp: 'sons/confiance-plus.mp3', trustDown: 'sons/confiance-moins.mp3', virtueUp: 'sons/vertu-plus.mp3', virtueDown: 'sons/vertu-moins.mp3',
   // Une affaire en or paraît pour la première fois sur la fiche d'un navire : une pluie de pièces.
@@ -369,7 +369,7 @@ export class AudioManager {
       if (!this.playSample('cash', { gain: 0.8 })) S.cashRegister(c, out, t, { gain: 0.42 });
     } else if (name === 'trustUp' || name === 'trustDown' || name === 'virtueUp' || name === 'virtueDown') {
       // Confiance et vertu : fichiers de SAMPLES (sons/confiance-plus.mp3…) ; synthèse si l'un manque.
-      // L'aigle et le corbeau sont calés au même volume ; fondu court pour ne pas rogner le second croassement.
+      // Le strike et le corbeau sont calés au même volume ; fondu court pour ne pas rogner le second croassement.
       const trust = name.startsWith('trust');
       if (!this.playSample(name, { gain: trust ? 0.7 : 0.5, fadeOut: trust ? 0.1 : 0.3 })) S.standingCue(c, out, t, { kind: trust ? 'trust' : 'virtue', up: name.endsWith('Up') });
     } else if (name === 'stamp') {

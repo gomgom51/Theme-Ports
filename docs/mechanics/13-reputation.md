@@ -158,7 +158,7 @@ the date, holds « En ce moment », still chips for what is in effect in the wor
 
 HUD feedback (`main.js` `standingFloats`): each one-off change (any source except the daily drift
 `STANDING_DRIFT` = clean conduct, forgetting) is queued in `company.standingPings` (humans only) and
-shown at once as a floating "±x 🤝/💚" with its sound (trust: an eagle's cry `sons/confiance-plus.mp3` / two long, low crow caws
+shown at once as a floating "±x 🤝/💚" with its sound (trust: a bowling strike `sons/confiance-plus.mp3` (1.3 s; owner's pick 2026-12-09, in place of the eagle's cry) / two long, low crow caws
 `sons/confiance-moins.mp3` (1.4 s; owner's pick 2026-12-01, long caws instead of the short ones 2026-12-02), levelled together and played at the same gain; virtue: harp up / down),
 even under one point. The daily drift stays silent and only floats a number per whole point.
 
