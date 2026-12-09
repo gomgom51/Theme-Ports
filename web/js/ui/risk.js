@@ -10,6 +10,10 @@ import { worstCase, isPolluting, isFragile, FRAGILE } from '../sim/pollution.js'
 import { planOf } from '../sim/insurance.js';
 import { h, money, num, chance, dec, pct, pctOf, date } from './dom.js';
 import { voyageOrder } from '../sim/order.js';
+import { justAtRisk, HONOURS } from '../sim/honours.js';
+
+// « Le Juste » (choix du propriétaire 2026-12-09) : ce geste le coûterait, avec sa vertu ; dit avant chaque décision qui le fait perdre.
+export const justWarn = (company) => (justAtRisk(company) ? h('p.warn-text', `⚖ Vous perdrez le haut fait « Le Juste » et ${HONOURS.justLoss} de vertu (il revient après ${HONOURS.handsYears} ans sans écart).`) : null);
 
 // Fourchette arrondie autour d'une valeur (équipage confirmé).
 function range(p) {

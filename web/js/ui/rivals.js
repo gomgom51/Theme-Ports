@@ -1,7 +1,8 @@
 // Victoire ⚓ → Concurrents : racheter une compagnie, ou mener une campagne contre elle (seul ou à deux).
 // Et, côté victime : l'offre de rachat (demander six mois, vendre), parer une campagne.
 import { PORTS, FLAGS } from '../data/ports.js';
-import { netWorth, shipsOf, rivalsOf } from '../sim/core.js';
+import { netWorth, shipsOf, rivalsOf, imageValue } from '../sim/core.js';
+import { honoursHeld } from '../sim/honours.js';
 import * as P from '../sim/plots.js';
 import * as TK from '../sim/takeover.js';
 import { crossesLine, BLACKLIST } from '../sim/shadow.js';
@@ -12,6 +13,7 @@ import { logoBadge } from './logos.js';
 import { AI_STYLES } from '../data/aistyles.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { ageYears } from '../sim/economy.js';
+import { justWarn } from './risk.js';
 
 const badge = (c, size = 34) => h('span.badge-wrap', { html: logoBadge(c.logo, c.color, size) });
 
@@ -76,6 +78,7 @@ export function rivalsTab(app) {
           h('b', { 'data-no-tr': '' }, c.name), c.human ? null : h('span.muted.small', ' (ordinateur)'),
           h('div.small.muted', `Niveau ${lv + 1} · ${shipsOf(state, c.id).length} navires · réputation ${Math.floor(c.reputation)} (🤝 ${Math.floor(c.confidence ?? c.reputation)} · 💚 ${Math.floor(c.virtue ?? c.reputation)}) · valeur nette ${money(netWorth(state, c.id))}`),
           styleLine(c),
+          imageLine(state, c),
         ]),
       ]),
       TK.outOfTakeovers(me) ? null
@@ -95,6 +98,11 @@ export function rivalsTab(app) {
   }
   if (!rivals.length) box.append(h('p.muted', 'Plus aucun concurrent en lice.'));
   return box;
+}
+// Son image (distinctions tenues), comptée dans sa valeur nette, donc dans la taille et le prix d'un rachat (sim/core.js).
+function imageLine(state, c) {
+  const v = imageValue(state, c);
+  return v > 0 ? h('div.small.muted', `Image : ${money(v)} (${honoursHeld(state, c)} distinction${honoursHeld(state, c) > 1 ? 's' : ''}), comptée dans sa valeur nette`) : null;
 }
 // Style de jeu d'un concurrent de l'ordinateur (data/aistyles.js) : à qui l'on a affaire.
 function styleLine(c) {
@@ -168,7 +176,9 @@ function campaignForm(app, c) {
     ans ? h('div.small', { class: ans.ok ? 'good' : 'warn-text' }, ans.why) : null,
     h('div.camp-go', [
       h('div.grow', [...expect,
-        h('div.small.muted', S.joint
+        h('div.small.muted', f.clean
+          ? `Liste noire : campagne propre, sans vertu perdue ni fuite · elle peut parer pour ${money(f.counter)}.`
+          : S.joint
           ? `Chacune : vertu −${S.virtue} · ${pctOf(f.expose)} de fuite (vertu −${S.scandal}, amende ${money(fineOf(f.price))}, elle saura) · elle peut parer pour ${money(f.counter)}.`
           : `Vous : vertu −${S.virtue} · ${pctOf(f.expose)} de fuite (vertu −${S.scandal}, amende ${money(fineOf(f.price))}, elle saura) · elle peut parer pour ${money(f.counter)}.`),
         why && !(ans && !ans.ok) ? h('div.small.warn-text', why) : null]),
@@ -185,6 +195,7 @@ async function launchCampaign(app, c, k) {
   const ok = await confirmBox(`Lancer la campagne contre ${c.name} ?`, h('div', [
     h('p', pa ? `${F.name} · ${S.name} avec ${pa.name}, pendant deux mois.` : `${F.name} · ${S.name}, pendant deux mois.`),
     h('p.small.muted', pa ? `${c.name} entendra une rumeur, sans vos noms (deux compagnies), avec le prix pour parer.` : `${c.name} entendra une rumeur, sans votre nom, avec le prix pour parer.`),
+    c.blacklisted ? null : justWarn(state.companies[me]), // contre la liste noire, une campagne n'est pas un coup bas
   ]), `Lancer · ${money(price)}`, { dark: k.front === 'ships' });
   if (!ok) return;
   const r = app.act(() => app.withRng((rng) => P.orderCampaign(state, rng, me, { target: c.id, front: k.front, step: k.step, partner: pa ? pa.id : null })), { sound: 'pay' });

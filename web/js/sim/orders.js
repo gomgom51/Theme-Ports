@@ -21,7 +21,7 @@ import { money } from './format.js';
 import { crewMaxed, BRISCARD_LEVEL, loseBriscardPoint } from './crew.js';
 import { inspectionThreshold, isStrict, hullRisk, certRisk, strictRisk } from './incidents.js';
 import { surveyOpen, surveyLate, surveyDaysLeft, surveyQuote, refitDue } from './survey.js';
-import { piracyAlong } from './piracy.js';
+import { piracyAlong, piracyNow } from './piracy.js';
 import { grudgeAt } from './dark.js';
 import { papersActive, papersRisk, sanctionRisk } from './shady.js';
 import { orderK, orderOf, ORDER } from './order.js';
@@ -80,7 +80,8 @@ function routeFlags(state, ctx, ship, from, to) {
   const out = [];
   const closed = ctx.closedCanals(state, T.draft, ship);
   const route = ctx.route(from, to, closed);
-  for (const z of piracyAlong(route)) out.push(`pirates:${z.zone.id}`);
+  const P = piracyNow(state);
+  for (const z of piracyAlong(route, P)) out.push(`pirates:${z.zone.id}${P.k[z.zone.id] > 1 ? ':boost' : ''}`); // une vague est un risque nouveau : l'ordre fait appeler
   if (eco.isEmbargoedPort(to) || eco.isEmbargoedPort(from)) out.push('embargo');
   if (grudgeAt(state, company, to)) out.push('gang');
   if (hullRisk(ship, to)) out.push('single-hull');
@@ -313,9 +314,11 @@ function captainStep(state, ctx, ship, o, call) {
     if (papersRisk(state, ship, to) && papersActive(state, ship).t > o.since) return false; // papiers refaits après l'ordre : risque jamais vu (règle 1)
     // Ordre des mers plus bas (pirates) ou plus haut (amendes d'embargo) que le jour de l'ordre : un risque jamais vu (règle 1).
     if (sanctionRisk(state, ship, to) && orderK(state, 'sanction') > orderK(state, 'sanction', o.seaOrder ?? ORDER.rest)) return false;
-    const zones = trip.plan.route ? piracyAlong(trip.plan.route) : [];
+    const P = piracyNow(state), zones = trip.plan.route ? piracyAlong(trip.plan.route, P) : [];
     if (!L.pirates && zones.length) return false;
     if (zones.length && orderK(state, 'pirates') > orderK(state, 'pirates', o.seaOrder ?? ORDER.rest)) return false;
+    // Vague de piraterie ou zone réveillée depuis l'ordre : un risque jamais vu (règle 1).
+    if (zones.some((z) => (P.k[z.zone.id] || 1) > 1 || (z.zone.wake != null && (o.seaOrder ?? ORDER.rest) >= z.zone.wake))) return false;
     if (ship.condition < inspectionThreshold(eco.ageYears(state, ship)) && isStrict(to)) return false; // détention possible
     return true;
   };

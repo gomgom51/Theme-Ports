@@ -1,5 +1,5 @@
 // Boucle de simulation : création d'une partie, avancée du temps heure par heure.
-import { portKind, winterKit, startPort, homeDaily, familyContract, seaLearnK, greenVirtueK, shadowHome } from './home.js';
+import { portKind, winterKit, startPort, homeDaily, familyContract, seaLearnK, greenVirtueK, shadowHome, taxRate } from './home.js';
 import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
 import { seizingFlag } from '../data/eggs.js';
 import { SHIP_TYPES, SURVEY } from '../data/ships.js';
@@ -12,7 +12,8 @@ import {
   changeTrust, changeVirtue, earnVirtue, TRUST, slowVirtue, VIRTUE_SOURCES, standing, createShip, shipLog, portName, removeShip, contractById, pickShipName, costStat,
   shipTrack, shipBook, lastTrip, activityOf, BANK, seizureLimit, fleetOverhead, fleetFree, FLEET,
 } from './core.js';
-import { dailyEvents, dailyStorms, moveStorms, weatherAt } from './events.js';
+import { dailyEvents, dailyStorms, moveStorms, weatherAt, embargoDaily, embargoMonthly } from './events.js';
+import { setLifted } from '../data/sanctions.js';
 import { onTimeTrust, closeTrustQuarter } from './trust.js';
 import { aiShipIdle, aiDaily } from './ai.js';
 import { ordersHour, ordersDaily, onOrders } from './orders.js';
@@ -118,7 +119,7 @@ export function newGame(opts, ctx) {
       homePort: c.homePort, flag, cash: diff.cash, debt: 0,
       reputation: Math.round(FLAGS[flag].rating * 0.5 + 25), confidence: Math.round(FLAGS[flag].rating * 0.5 + 25), virtue: Math.round(FLAGS[flag].rating * 0.5 + 25),
       portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, bankNotice: 0, depot: null, brokerAlerts: [], futureDone: [], hullBans: {}, lastBuyout: null, perShip: null, siegeTold: false, sizeWarned: [], riskWarned: {}, domHold: null, domTold: null, legendHold: null, legendTold: null, hostileSeen: false,
-      rel: { d: 0, s: 0 }, secretInfamy: 0, bigNext: 0, bigAskAt: null, trustQ: { start: Math.round(FLAGS[flag].rating * 0.5 + 25), vStart: Math.round(FLAGS[flag].rating * 0.5 + 25), onTime: 0, late: 0, byClient: {}, vBy: {} },
+      rel: { d: 0, s: 0 }, secretInfamy: 0, bigNext: 0, bigAskAt: null, tipT: {}, trustQ: { start: Math.round(FLAGS[flag].rating * 0.5 + 25), vStart: Math.round(FLAGS[flag].rating * 0.5 + 25), onTime: 0, late: 0, byClient: {}, vBy: {} },
       month: emptyBook(), lastMonth: emptyBook(), total: emptyBook(), history: [],
       // Certaines compagnies de l'ordinateur sont « audacieuses » : elles prennent des colis discrets (selon leur style).
       ai: c.human ? null : { skill: diff.aiSkill, nextFleet: rng.int(1, 5) * D, daring: leaning === 'ombre' || (leaning !== 'vertueux' && rng.chance(styleOf({ ai: { style } }).daring)), leaning, style },
@@ -227,6 +228,7 @@ function alertBroker(state, notes, fresh) {
 // Renvoie la liste des notifications utiles à l'interface (navire disponible, naufrage...).
 export function tick(state, ctx, hours = 1) {
   if (state.over) return [];
+  setLifted(state.embargo?.lifted); // embargos levés de cette partie (data/sanctions.js)
   const rng = new Rng(state.rng);
   const notes = [];
   for (let h = 0; h < hours && !state.over; h++) {
@@ -662,7 +664,7 @@ function deliverContract(state, ship, rng, notes) {
   if (damage > 0.005) changeTrust(company, -damage * 8, 'cargaisons avariées');
   // Le paiement passe par l'encaissement (bouton « Encaisser » pour les joueurs).
   const payment = createPayment(state, ship, c, penalty, damage);
-  taintShip(state, ship, c.to, c.pay);
+  if (c.embargo) taintShip(state, ship, c.to, c.pay); // le statut d'embargo signé fait foi (règle n° 1, embargo levé ou revenu)
   if (c.charity) note(state, notes, 'charity', ship, penalty > 0 ? `Le ${ship.name} a livré l'aide d'urgence de ${c.charity.name} à ${portName(c.to)}, mais en retard : pas de gain de vertu.` : `Le ${ship.name} a livré l'aide d'urgence de ${c.charity.name} à ${portName(c.to)}. La population vous remercie : vertu +${numMax1(aidVirtue(state, company, c))}.`);
   if (company.human) {
     note(state, notes, 'payment', ship, `Le ${ship.name} a livré à ${portName(c.to)}. Paiement à encaisser.`);
@@ -777,6 +779,8 @@ function daily(state, ctx, rng, notes) {
   eco.dailyMarketUpdate(state, rng);
   const ev = dailyEvents(state, rng, (asks) => eventOpps(state, rng, asks)); // une pénurie amène des appels d'offres
   if (ev) notes.push({ kind: 'event', id: ev.id, variant: ev.variant || null, title: ev.title, body: ev.text, you: ev.you || null, text: ev.you ? `${ev.title} — ${ev.text} Pour vous : ${ev.you}` : `${ev.title} — ${ev.text}` });
+  const emb = embargoDaily(state); // sanctions levées ou revenues (events.js)
+  if (emb) notes.push({ kind: 'event', id: emb.id, variant: null, title: emb.title, body: emb.text, you: emb.you, text: `${emb.title} — ${emb.text} Pour vous : ${emb.you}` });
   dailyStorms(state, rng);
   eco.refreshContracts(state, ctx, rng);
   refreshOffers(state, ctx, rng);
@@ -851,22 +855,28 @@ function daily(state, ctx, rng, notes) {
 }
 
 // Ordre des mers (sim/order.js) : un palier franchi est annoncé à tous, dans les nouvelles et aux joueurs.
+// up : la jauge monte. Les zones de piraterie endormies (sim/piracy.js, wake 40 et 25) s'éveillent ou se rendorment.
 const ORDER_SAY = { // les cinq paliers de la jauge (orderBand), mêmes noms que la carte du classement
-  '-2': (v) => `Ordre des mers à ${v} : Sans loi. Les douanes et les ports qui appliquent l'embargo regardent à peine, les pirates et l'assurance flambent, les contrats premium se font rares.`,
-  '-1': (v) => `Ordre des mers à ${v} : Eaux troubles. Douanes et amendes d'embargo plus rares, inspections plus légères ; plus de pirates, assurance plus chère, moins de contrats premium.`,
-  0: (v) => `Ordre des mers à ${v} : Équilibre. Douanes, inspections, pirates et assurance reviennent à la normale.`,
-  1: (v) => `Ordre des mers à ${v} : Surveillées. Douanes, inspections et amendes d'embargo plus sévères ; moins de pirates, assurance moins chère, plus de contrats premium.`,
-  2: (v) => `Ordre des mers à ${v} : Sous contrôle. La douane trouve presque tout, les pirates se terrent, les contrats premium abondent.`,
+  '-2': (v) => `Ordre des mers à ${v} : Sans loi. Les douanes et les ports qui appliquent l'embargo regardent à peine, les pirates et l'assurance flambent, les contrats premium se font rares. Les pirates s'éveillent aussi dans le golfe du Bengale et sur les côtes d'Haïti.`,
+  '-1': (v, up) => (up
+    ? `Ordre des mers à ${v} : Eaux troubles. Douanes et amendes d'embargo plus rares, inspections plus légères ; plus de pirates, assurance plus chère, moins de contrats premium. Les pirates du golfe du Bengale et des côtes d'Haïti se rendorment.`
+    : `Ordre des mers à ${v} : Eaux troubles. Douanes et amendes d'embargo plus rares, inspections plus légères ; plus de pirates, assurance plus chère, moins de contrats premium. Les pirates s'éveillent dans le canal du Mozambique et en mer de Chine méridionale.`),
+  0: (v, up) => (up
+    ? `Ordre des mers à ${v} : Équilibre. Douanes, inspections, pirates et assurance reviennent à la normale ; les pirates du canal du Mozambique et de la mer de Chine méridionale se rendorment.`
+    : `Ordre des mers à ${v} : Équilibre. Douanes, inspections, pirates et assurance reviennent à la normale.`),
+  1: (v) => `Ordre des mers à ${v} : Surveillées. Douanes, inspections et amendes d'embargo plus sévères ; assurance moins chère, plus de contrats premium.`,
+  2: (v) => `Ordre des mers à ${v} : Sous contrôle. La douane trouve presque tout, les contrats premium abondent.`,
 };
 function orderDaily(state, notes) {
   const x = orderCrossing(state);
   if (!x) return;
-  const text = ORDER_SAY[x.band](Math.round(orderOf(state)));
+  const text = ORDER_SAY[x.band](Math.round(orderOf(state)), x.up);
   news(state, text, { kind: 'event' });
   for (const c of state.companies) if (c.human && !c.bankrupt) notes.push({ kind: 'order', company: c.id, text, up: x.up });
 }
 function monthly(state, notes) {
   orderMonthly(state, state.companies.filter((c) => !c.bankrupt)); // ordre des mers : liste noire, renom, retour vers 60
+  embargoMonthly(state); // l'ordre l'emporte : sanctions levées (events.js)
   // Rapport du trimestre (confiance et vertu) au début de chaque trimestre (janvier, avril, juillet, octobre), sauf au lancement.
   if (dateOf(state.t).getUTCMonth() % 3 === 0 && state.t > 0) {
     const R = closeTrustQuarter(state);
@@ -880,7 +890,7 @@ function monthly(state, notes) {
     company.rel.d *= TRUST.memory; company.rel.s *= TRUST.memory; // les chargeurs oublient peu à peu
     const profit = bookTotal(company.month);
     if (profit > 0) {
-      const tax = profit * FLAGS[company.flag].tax;
+      const tax = profit * taxRate(company); // ville verte : moins d'impôt avec la vertu (sim/home.js)
       if (tax > 0) book(state, company, -tax, 'impots');
     }
     company.lastMonth = company.month;

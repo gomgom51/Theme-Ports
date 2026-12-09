@@ -5,7 +5,7 @@ import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
 import { SHIP_TYPES, CREW_DAY_COST, CREW_LEVELS } from '../data/ships.js';
 import { CLIENTS } from '../data/clients.js';
 import { clientRel, clientDown, clientDemand, reserveFor, RESERVE_DAYS, RESERVE_BONUS } from './clients.js';
-import { EMBARGOED } from '../data/sanctions.js';
+import { embargoOn } from '../data/sanctions.js';
 import { clamp, HOURS_PER_DAY } from './util.js';
 import { isSeasonal, iceOpen, iceRisk, ICE, ICE_SHIP } from './ice.js';
 import { techValueK, shipDraft, underWarranty, isElectric, canCharge, genNow } from './tech.js';
@@ -74,13 +74,13 @@ function depth(p, g) {
   const intensity = Math.max(P.exp[g] || 0, P.imp[g] || 0);
   const roleFactor = intensity > 0 ? 0.5 + intensity : 0.35;
   // Pays sous embargo : peu d'acheteurs et de vendeurs, un gros lot fait vite bouger le prix.
-  return GOODS[g].depth * (0.2 + 0.16 * P.size) * roleFactor * (EMBARGOED[P.flag] ? 0.15 : 1);
+  return GOODS[g].depth * (0.2 + 0.16 * P.size) * roleFactor * (embargoOn(P.flag) ? 0.15 : 1);
 }
 
 // Prix « milieu » sans l'effet des transactions récentes.
 // Pays sous embargo : ce qui lui manque se paie cher, ce qu'il exporte est bradé.
 export function embargoFactor(p, g) {
-  if (!EMBARGOED[PORTS[p].flag]) return 1;
+  if (!embargoOn(PORTS[p].flag)) return 1;
   const r = role(p, g);
   return r > 0 ? 1.08 : r < 0 ? 0.95 : 1;
 }
@@ -92,7 +92,7 @@ export const EMBARGO_PREMIUM = 1.25;
 // raflent tout le négoce.
 const LIQUID_GOODS = new Set(['brut', 'raffines', 'gpl', 'gnl', 'chimie']);
 export const goodSpread = (g) => (LIQUID_GOODS.has(g) ? GOODS[g].spread * 0.74 : 0.12 + 0.5 * (GOODS[g].spread - 0.12));
-export const isEmbargoedPort = (p) => !!EMBARGOED[PORTS[p].flag];
+export const isEmbargoedPort = (p) => embargoOn(PORTS[p].flag);
 function basePrice(state, p, g) {
   const G = GOODS[g], e = state.ports[p][g];
   return G.price * state.market.world[g] * (1 + role(p, g) * goodSpread(g) * TUNING.spread / 2) * (1 + e.ou) * embargoFactor(p, g);

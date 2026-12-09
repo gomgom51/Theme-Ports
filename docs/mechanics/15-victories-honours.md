@@ -39,9 +39,9 @@ Each of the first five raises both reputation caps by 1 (95 → 100) and both sc
 | sanstache | Sans tache | 540 days without stain, ≥ 12 ships, ≥ 150 deliveries in that period |
 | fideles | Partenaires fidèles | 14 shippers at loyalty 10 at once |
 | alerte | Lanceur d'alerte | 14 shippers denounced |
-| mainspropres | Le Juste | 8 years without any dirty act, never any infamy (secret file included) |
+| mainspropres | Le Juste | 2 years without embargo trade, discreet parcel, dark job or dirty trick (`handsYears`). The only deed that can be **lost** (owner's pick 2026-12-09): the first such act takes it away with `justLoss` 15 virtue, its cap point, trust bonus and bank advantage (`onDirty`), and it comes back after 2 clean years; the order of the seas moves only the first time (`deedsEver`). Every screen that leads to such an act warns first (`justWarn` in `ui/risk.js`: dark job, parcel, campaign on a rival not blacklisted, embargo trade, even on a ship already marked) |
 | ecole | École de la mer | 12 ships with fully trained crews (6 points since the 6th XP step; 16 before the head-office costs, [12](12-finance-bank.md)) |
-| merspropres | Mers propres | 4 years without carrying polluting cargo, ≥ 100 deliveries |
+| merspropres | Mers propres | 3 years without carrying polluting cargo, ≥ 100 deliveries (`seasYears`, 4 before 2026-12-09) |
 | pirates | Corsaire | 12 pirate attacks repelled |
 
 ## Records (trophies, one holder; numbered ones can be beaten, a record held on paper is taken back for real)
@@ -112,6 +112,13 @@ Counters are updated by hooks: `onDelivered`, `onTradeSale`, `onEmbargoTrade`, `
 `onAid`, `onTenderWon`, `onVoyageProfit`, `onIceTrip`, `onDenounce`, `onRepelled`, `onSpill`, `onDarkDone`, `onParcel`,
 `onHostile`, `onEliminated`;
 checked daily in `honoursDaily` (which also applies clean-conduct virtue).
+
+## Image: honours as company value (owner's pick 2026-12-09)
+
+Each honour held (deed, record, misdeed) adds to the company's net worth `IMAGE.k` 2 % × n² of its assets, capped at
+`IMAGE.cap` 50 % (`imageShare`, [12](12-finance-bank.md)): the first counts little, three already +18 %. It makes a
+company harder and dearer to buy and weighs in « Seul maître à bord », but never blocks a buyout, never counts for
+the bank or the office level.
 
 ## Advantages of the honours (`sim/perks.js`, owner's pick 2026-12-08)
 

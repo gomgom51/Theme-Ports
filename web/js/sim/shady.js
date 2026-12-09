@@ -5,7 +5,7 @@
 //         La douane de chaque port d'escale peut le trouver : saisie, amende, immobilisation.
 import { HOME, homeKind, homeOf, shadowHome, lenderParcel, mafiaPapers } from './home.js';
 import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
-import { EMBARGOED, ENFORCING, customsLevel, corruption, CONCEALMENT, SHADY_PORTS, gangName } from '../data/sanctions.js';
+import { embargoOn, ENFORCING, customsLevel, corruption, CONCEALMENT, SHADY_PORTS, gangName } from '../data/sanctions.js';
 import { book, news, changeVirtue, portName, shipLog, shipById, companyOf, costStat, fleetName } from './core.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import { equipMod } from './equipment.js';
@@ -16,11 +16,11 @@ import { addTrust, parcelNature, scheduleAftermath, darkPort, gangLevel } from '
 import { money } from './format.js';
 import { sealedTransponder } from './tech.js';
 import { taintDays, concealSteps, gangPayK } from './perks.js';
-import { orderK, councilOn } from './order.js';
+import { orderK, councilOn, COUNCIL } from './order.js';
 
 const D = HOURS_PER_DAY;
 export const TAINT_DAYS = 365;
-export const isEmbargoed = (port) => !!EMBARGOED[PORTS[port]?.flag];
+export const isEmbargoed = (port) => embargoOn(PORTS[port]?.flag); // embargo en vigueur aujourd'hui (levé : non, data/sanctions.js)
 export const enforces = (port) => ENFORCING.has(PORTS[port]?.flag);
 const fail = (msg) => ({ ok: false, msg });
 
@@ -216,8 +216,14 @@ export function stepUp(f, steps = 0) {
 // donc rien au risque d'un colis déjà à bord (règle n° 1).
 export const cargoSteps = (state, ship, cargo = null) => (cargo ? cargo.steps || 0 : concealSteps(state, ship.owner));
 // La douane selon l'ordre des mers : celle du jour où la cargaison a été prise (règle n° 1), ou celle du jour pour une offre.
-export const cargoCustomsK = (state, cargo = null) => (cargo ? cargo.customsK ?? 1 : orderK(state, 'customs'));
+// Facteur figé quand la cargaison est prise : l'ordre des mers du jour et, si elle est annoncée, la chasse aux trafics
+// du conseil maritime (sim/council.js).
+export const cargoCustomsK = (state, cargo = null) => (cargo ? cargo.customsK ?? 1
+  : orderK(state, 'customs') * (councilOn(state, 'patrouilles') ? COUNCIL.hunt : 1));
 export const seizureFine = (pay) => Math.max(500000, pay * 3);
+// L'amende d'une prise rapportée aux actifs de la compagnie : dite sur l'offre dès `show`, en alerte dès `sink` (et par
+// Viktor) ; l'ordinateur de l'ombre refuse au-delà de `sink`, ou si risque × amende dépasse `expect` (sim/ai.js).
+export const FINE_SHARE = { show: 0.1, sink: 0.25, expect: 0.03 };
 // Le couteau dans le bureau (méfait, sim/perks.js) : ce que les gangs paient à cette compagnie pour un colis ou une
 // affaire noire annoncés à `pay`. Fixé à l'offre ou à l'embarquement.
 export const gangPay = (state, cid, pay) => Math.round((pay * gangPayK(state, cid)) / 10000) * 10000;

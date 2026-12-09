@@ -7,6 +7,7 @@ import { shipValue, aidOwed } from './economy.js';
 import { depotWorth } from '../data/depot.js';
 import { loanCut, fullShadowCredit, freeShips } from './perks.js';
 import { newCrewXp } from './crew.js';
+import { imageShare } from './honours.js';
 
 // Postes comptables (positif = recette, négatif = dépense).
 export const BOOK_LABELS = {
@@ -127,9 +128,19 @@ export function pendingValue(state, companyId) {
   for (const r of state.receivables || []) if (r.company === companyId) v += r.amount;
   return v;
 }
-export function netWorth(state, companyId) {
+// Ce que possède la compagnie : trésorerie, flotte, cargaisons, entrepôt, commandes et créances, moins ses dettes. Les
+// prêteurs et les niveaux du bureau ne regardent que cela.
+export function assetWorth(state, companyId) {
   const c = state.companies[companyId];
   return c.cash + fleetValue(state, companyId) + cargoValue(state, companyId) + depotWorth(c) + ordersValue(state, companyId) + pendingValue(state, companyId) - c.debt - cargoLoans(state, companyId);
+}
+// Valeur de la compagnie = ses actifs + son image (choix du propriétaire 2026-12-09 : « image also has value ») : chaque
+// distinction tenue (haut fait, record, méfait) en ajoute une part, de plus en plus grosse (imageShare, sim/honours.js).
+// C'est elle que lisent le classement, les rachats (règle de taille et prix) et le seul maître à bord.
+export const imageValue = (state, c, assets = assetWorth(state, c.id)) => Math.max(0, assets) * imageShare(state, c);
+export function netWorth(state, companyId) {
+  const a = assetWorth(state, companyId);
+  return a + imageValue(state, state.companies[companyId], a);
 }
 // Prêt sur cargaison : ce qui est dû à l'instant t (intérêts simples, au jour, un jour au moins).
 export const loanOwedAt = (loan, t) => loan.amount * (1 + (loan.rate * Math.max(1, (t - loan.t0) / HOURS_PER_DAY)) / 365);

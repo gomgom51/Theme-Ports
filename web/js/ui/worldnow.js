@@ -29,6 +29,8 @@ const STORY = {
   petrole_hausse: [['⛽', 'Carburant', 1, 'cost'], [GOODS.brut.icon, null, 1, 'brut']],
   petrole_baisse: [['⛽', 'Carburant', -1, 'cost'], [GOODS.brut.icon, null, -1, 'brut']],
   raffinerie: [['⛽', 'Carburant', 1, 'cost']],
+  embargo_leve: [['⚖', 'Embargo Iran, Venezuela', -1, null]],
+  embargo_retour: [['⚖', 'Embargo Iran, Venezuela', 1, null]],
   recolte_record: [[GOODS.cereales.icon, 'Céréales', -1, 'cereales'], [null, 'Fret vrac', 1, 'pay']],
   secheresse: [[GOODS.cereales.icon, 'Céréales', 1, 'cereales'], [null, 'Fret vrac', -1, 'pay']],
   chine_relance: [[GOODS.minerai.icon, null, 1, 'minerai'], [GOODS.charbon.icon, null, 1, 'charbon'], [null, 'Fret vrac', 1, 'pay']],

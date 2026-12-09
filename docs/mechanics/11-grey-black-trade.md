@@ -7,6 +7,14 @@ best tools for grey and black trade (`CONCEALMENT`, `darkCapable`).
 
 ## Grey: embargo trade and sanctions
 
+**Two lists** (owner's pick 2026-12-09): `EMBARGOED` (data/sanctions.js) is the base list of four countries; the
+embargo in force today is `embargoOn(flag)` (`isEmbargoed` in `sim/shady.js`, `isEmbargoedPort` in `economy.js`).
+When the order of the seas holds at 75+ for 6 months, Iran and Venezuela are lifted (`LIFTABLE`, `state.embargo`,
+`EMBARGO_LIFT` in `sim/events.js`, [10](10-world-events.md)): no mark, fine, embargo contract, market distortion,
+tender ban, auction ban or sanctioned cargo for them. The base list keeps the gangs (`darkPort`), the shadow ports and
+their perks, the shadow lender and the shadow victory's four countries. A contract keeps the embargo status it was
+signed with (`c.embargo`: a mark only if it was signed under embargo, rule 1).
+
 - Trading with an embargoed country (buy, sell, contract from/to, cargo loan from its lenders) calls
   `taintShip`: `ship.taint = {t, port, value, days}` (value accumulates) for `TAINT_DAYS` 365; the length is stored on
   the mark (`days`, `taintEnd`): 182 days for the holder of the misdeed « Briseur d'embargo » when the mark is set
@@ -77,6 +85,12 @@ home are never traced (`papers.home`), half price in the big version (`mafiaPape
 
 ## Black: discreet parcels
 
+**The fine at your size** (owner's pick 2026-12-09, "baby companies can die going on this path too soon"; `FINE_SHARE`
+in `sim/shady.js`): an offer whose fine (`seizureFine`) is at least `show` 10 % of the company's assets says so
+(`fineShareLine`, ui/shady.js), in red from `sink` 25 % (« une prise peut la couler »), and Viktor's parcel tip warns
+past `sink`. The rival AI skips a parcel whose fine passes `sink` × its assets, or whose caught odds for that ship and
+crew (customs, concealment, crew, patrol) × fine pass `expect` 3 % (`takeParcel`, ai.js).
+
 - Offers in each `SHADY_PORTS` port (≤ 2, ≤ 3 at a company's shadow home), 40 %/day when empty,
   15 % otherwise; destinations weighted toward strict customs. Pay
   `120 k + 3.2 M × customs^1.5 × U(0.7, 1.3) + 150 k × nm/5000`; deadline `days × 1.6 + 6`; offer
@@ -135,12 +149,17 @@ wait on a board you can see and plan around, and saying no costs nothing.
   On the port page of each dark port, the board card, the shadow medal page, the parcel offers leaving a dark port
   (« Un colis livré au départ d'ici gagne la confiance de … », `ui/shady.js`), under the parcel's no-receipt paper when a
   delivery changes the level (`gang` on the 'paid' note, `ui/parcelpay.js`), and in Viktor's first stage progress.
-- **The board** (`refreshBoard`, `boardOf`, `company.darkBoard[port]`): once a gang sees you as a reliable partner, it
-  posts at most one job per slot: `noir` (a black job, kinds below) and, in a port exporting crude, fuels, gas, coal or
-  ore, `sanction` (a sanctioned cargo). A job stays `DARK.board` (30) days, `DARK.homeCooldown` (7) at your own shadow
-  home, then the next one replaces it; a job taken leaves its slot empty the same time (`company.darkOfferAt[slotKey]`,
-  `boardNext`). Nothing is rolled at arrival; frozen ports post nothing. Humans' boards are refreshed daily
-  (`darkDaily`); an AI's when one of its ships calls.
+- **The board** (`refreshBoard`, `boardOf(state, company, port)`): once a gang sees you as a reliable partner, you see
+  its board, which posts at most one job per slot: `noir` (a black job, kinds below) and, in a port exporting crude,
+  fuels, gas, coal or ore, `sanction` (a sanctioned cargo). **One board per gang, shared** by every company it trusts
+  (owner's pick 2026-12-09, « a real Mafia would exploit this »: `state.gangBoards[port] = { jobs, at }`): the first
+  company to take a job gets it, and while another company also holds the gang's trust it pays each of them
+  `DARK.rivalry` 20 % less (`gangRivals`, `boardPay`, sanctioned cargo included; the board card says so). A job stays
+  `DARK.board` (30) days, then the next one replaces it; a job taken leaves its slot empty the same time
+  (`at[slot]`, `boardNext`). At your own shadow home a private board (`company.darkBoard[port]`) adds one job every
+  `DARK.homeCooldown` (7) days that nobody else sees. A job's pay is stored as `base` and priced for whoever reads it
+  (`boardPay`: gang perk, rivalry). Nothing is rolled at arrival; frozen ports post nothing. Boards are refreshed daily
+  (`darkDaily`) and when an AI ship calls.
 - **Seen from anywhere**: port page (`boardLines`: trust words, today's jobs with destination, pay and end date, next
   dates), shadow medal page (all eight gangs). **Taken** in the Contracts tab of a ship docked there (`boardCard`:
   « Le tableau de {gang} », Prendre…), holds empty: unload a contract, then take the job. A toast « Le tableau » says when
@@ -267,12 +286,14 @@ numbers (owner's answer "10 to 16M" to the proposal; knobs `BIG`, `BIG_KINDS`):
 - **Caught**: as a dark job (`darkCaught`, shared with dark.js: ship confiscated against bail, fine half the pay, secret
   file out, infamy +10, virtue −25), and no event. **Late**: no pay, no event, a grudge at the origin except at the
   shadow home.
-- **Order of the seas**: −10 in all ([10](10-world-events.md)).
+- **Order of the seas**: −10 in all ([10](10-world-events.md)); caught: +3 and as much off the carrier's pull, like any
+  dark job caught (`darkCaught`).
 - **Films**: the arms delivery plays the dark job's `darkpaid` / `armes` film and its aftermath news; the crude and the
   strike have no delivery film yet (`noFilm` on the `paid` note: straight to the envelope).
 - **AI**: a blacklisted rival takes it when it can pay a full tank (`aiBigChoice`): the strike aimed at the rival
   closest to a victory (`bestFrac`), else arms, else crude, only where customs odds stay under `DARK.aiMaxDetect`. AI
-  rivals pay the watch (`aiWatch`, once per job) when they are the target or when the carrier leads a victory race,
+  rivals pay the watch (`aiWatch`, once per job) when they are the target or when the carrier leads a victory race (a
+  virtuous rival also when the carrier is half way to a victory),
   with cash ≥ `BIG.aiCash` × the price, misses included (`aiMisses`); an AI carrier dumps when the watched odds reach
   `BIG.aiDump` (50 %).
 - Saved: `state.bigJobs[]` (`{id, by, kind, shipId, from, to, target, port, region, ports, pay, t, date, status: open |

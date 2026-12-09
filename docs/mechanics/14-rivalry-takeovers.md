@@ -29,6 +29,10 @@ The player picks **where** (front) and **how far** (step):
 | 3 Guerre ouverte | 2 % | −6 | 35 % | 4 | −12 |
 | 4 Campagne commune | 2 % each, two payers | −6 each | 35 % | 6 | −12 each |
 
+- **Against the blacklist** (owner's pick 2026-12-09, « fair indeed »): a campaign on a blacklisted company is clean: no
+  virtue lost, no leak, and it is not a hostile move (`clean` in `campaignForecast`, `onHostile(…, clean)`); the forecast
+  line says so. A virtuous AI campaigns only there, on the ships front, against the blacklisted rival closest to a victory
+  once it is half way (`aiPlots`), and may join a joint campaign against it (`partnerAnswer`).
 - Price = `max(10 k, round10k(share × max(worthFloor 5 M$, netWorth)))` (`campaignPrice`), so it follows the target's
   size. Lasts `days` 60; hits at random days 2–59, each a share of the total ± 25 %.
 - Money fronts: total loss `impact` = price × U(1.4, 2.6), about twice what was paid; joint: 2.5 × a single open war
@@ -97,12 +101,21 @@ are navy, never red, on the attacker's side (the rival's loss is your gain); the
   heading (`ui/plots.js`).
 - **Tip-off** (`tipOff`, with a confirm): rival parcel ship searched at ≥ 80 % for 60 days; informant reward 15 % of
   the fine. The victim hears a rumour and may jettison.
+- **Dark cargo tip-off** (`tipDark`, owner's pick 2026-12-09, « reasonable »; `TIP_DARK`): the informant also lists rival
+  ships carrying dark cargo (big jobs included). Reporting one costs 3 M$, gives +2 virtue, and for 60 days multiplies that
+  ship's customs odds by 1.5, capped at 60 % (never lower than without it; `tipK`, read by the roll, the offers, the ship's
+  screens and the AI). Once a year per rival (`company.tipT`), one active tip-off per target company; on a big job the
+  watch and the tip-off don't stack (the higher counts). The victim gets a `threat` note and an urgent line with the new
+  odds. A virtuous AI reports the dark cargo of a blacklisted rival half way to a victory (`aiPlots`).
 
 ## Takeovers (`TAKEOVER`): the size rule
 
 Owner's pick 2026-12-01, after the share slices were judged too complicated and too central ("you have to care about
 who buys who"). One move, one question: are you big enough? The owner kept these numbers as built on 2026-12-04,
 with "Sole master on board" in three steps, after two measured builds (`docs/balance/history.md`).
+
+Net worth here is assets plus image (honours held, owner's pick 2026-12-09, [12](12-finance-bank.md)): a company with
+4 deeds needs a buyer worth 3.3 times its assets, 3.75 times from 5 honours, and costs that much more.
 
 ```
 size   : netWorth(buyer) ≥ 2.5 × max(1 M$, netWorth(target))                    (size, sizeRatio)

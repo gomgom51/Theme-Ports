@@ -5,7 +5,7 @@
 //   glaces = bleu, embargo = rouge, côte fragile = vert, gang hostile = noir, grève des dockers = moutarde,
 //   marée noire = gris ardoise.
 import { PORTS, PORT_IDS } from '../data/ports.js';
-import { EMBARGOED } from '../data/sanctions.js';
+import { embargoOn } from '../data/sanctions.js';
 import { iceOpen } from '../sim/ice.js';
 import { hullBanUntil } from '../sim/pollution.js';
 import { tr } from '../i18n.js';
@@ -23,7 +23,7 @@ export const marksBelow = (marks) => (marks.length ? marks.length * MARK.h + 2 :
 export function portMarks(state, id, me) {
   const P = PORTS[id], t = state.t, out = [];
   if (P.ice && !iceOpen(state, id)) out.push('ice');
-  if (EMBARGOED[P.flag]) out.push('embargo');
+  if (embargoOn(P.flag)) out.push('embargo');
   if (P.fragile) out.push('fragile');
   if ((me?.grudge?.[id] || 0) > t) out.push('grudge');
   if ((state.strikes?.[id] || 0) > t) out.push('strike');

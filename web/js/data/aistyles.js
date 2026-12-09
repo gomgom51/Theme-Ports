@@ -27,8 +27,8 @@ export const AI_STYLE_NEUTRAL = {
 export const AI_STYLES = {
   maison: {
     icon: '🏛', name: 'Vieille maison', line: 'Peu de dettes, navires récents, pare chaque coup.',
-    debt: 0.3, trade: 0.5, finance: false, newCash: 12e6, renewAge: 16, opts: ['eco'],
-    minCond: 60, maxAge: 20, repair: 72, repairTo: 95, layup: 0.93, daring: 0.15, crew: 1, attack: 0.5, parry: 3, takeover: 0.8,
+    debt: 0.45, trade: 0.5, finance: false, newCash: 12e6, renewAge: 16, opts: ['eco'], // dette 0.3 → 0.45 (2026-12-09 : trop lente)
+    minCond: 60, maxAge: 20, repair: 72, repairTo: 95, layup: 0.88, daring: 0.15, crew: 1, attack: 0.5, parry: 5, takeover: 0.8,
   },
   flambeur: {
     icon: '🎲', name: 'Flambeur', line: 'S\'endette pour voir grand, négocie à crédit, prend des risques.',
@@ -37,7 +37,7 @@ export const AI_STYLES = {
   },
   pionnier: {
     icon: '✨', name: 'Pionnier', line: 'Navires neufs au plus tôt, premier à l\'électrique.',
-    trade: 0.6, newCash: 8e6, newFirst: true, renewAge: 8, opts: ['eco', 'moteur'], electric: 9,
+    trade: 0.6, newCash: 8e6, newFirst: true, renewAge: 12, opts: ['eco', 'moteur'], electric: 9, // renouvelle à 12 ans (était 8 : trop de cash au chantier)
     minCond: 65, maxAge: 15, thrift: 0.4, eff: 4, repair: 70, repairTo: 95, daring: 0.2, crew: 1, attack: 0.8, parry: 6,
   },
   ferrailleur: {

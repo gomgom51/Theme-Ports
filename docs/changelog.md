@@ -3,6 +3,54 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.035
+
+**Balance in progress.** Four tournaments of 64 rival-only games went into this release (one company per victory
+path, played on to year 14). The last one, before the green tax cut went from 60 % to 30 %, gave reputation 35 first
+victories, sole master 14, shadow 7, legend 3 and no winner 5. That is not balanced yet, and legend is still rare.
+The next step is rivals that each play to win their own victory, so tests show what a player who knows the game can
+do. Ship families and starting cities were not measured.
+
+### New
+
+- **Honours are worth money.** Every deed, record and misdeed you hold adds to your company's value: 2 % of your
+  assets for one, 8 % for two, 18 % for three, 32 % for four, 50 % from five. A celebrated company is harder and dearer
+  to buy and weighs more toward « Seul maître à bord ». The bank and office levels still look at assets alone. Shown in
+  Office → Finances (« dont image ») and on every rival card.
+- **Sanctions can be lifted.** When the order of the seas holds at « Surveillées » or better (75) for six months, the
+  sanctions on Iran and Venezuela are lifted, announced 30 days ahead, with a film. If the order later falls under 40,
+  they come back, also announced 30 days ahead. Contracts keep the terms they were signed with. The gangs stay, and
+  the shadow victory still asks for a dark job in all four countries.
+- **Green cities reward virtue.** Based in Auckland, Vancouver or Sydney, your profit tax shrinks as your virtue
+  rises: nothing at 60, up to 30 % less at 100. Shown on the home-port card and in Office → Company.
+- **Parcels show what a catch would cost you.** A discreet parcel's offer says when its fine is a tenth of your
+  company or more, in red from a quarter (« une prise peut la couler »), and Viktor warns before he pitches one.
+- **Pirates follow the tension.** Pirates no longer fade when the seas are well policed: above the middle of the gauge
+  they stay as they are. Under 40 the Mozambique Channel and the South China Sea wake up, under 25 the Bay of Bengal
+  and the Caribbean off Haiti. A pirate wave world event (about once a year, 4 to 8 weeks) makes one zone far more
+  dangerous, with its own film, and recessions and droughts feed them too. At reputation 100 your ships defend
+  themselves a little better.
+- **Answers to the shadow fleet.** The informant can now tip customs off about a rival's dark cargo (3 M$, once a year
+  per rival, +2 virtue). Every catch lifts the order of the seas by 3 and cuts the carrier's pull. The council's embargo
+  patrols became « Chasse aux trafics » (customs find parcels and dark cargo 1.5 times as often). Campaigns against a
+  blacklisted company cost no virtue and never leak. Under 40 the maritime council meets in emergency session: the
+  best reputation at 75 or more picks one more measure, once per fall.
+- **Gangs share their boards.** A gang's jobs are now offered to every company it trusts, first come first served, and
+  a gang served by two companies plays them off against each other (20 % less pay). The order of the seas reacts to a
+  company's dark moves more as it repeats them: an odd job barely shows, a shadow career pulls hard.
+- **« Le Juste »** is earned after two clean years, lost at the first listed act with a 15-point virtue fall, and can
+  be won back after two more clean years. **« Mers propres »** now asks for three years without polluting cargo
+  instead of four.
+- **Rivals.** The Old firm borrows a bit more and the Pioneer renews its ships later, so both grow faster. The virtuous
+  rival goes after deeds (clean cargo once its fleet is built, armed guards on risky trips). The shadow rival weighs
+  what a caught parcel would cost before taking it.
+- **Films:** the pirates' party on the beach or a jetty for a pirate wave; sanctions lifted at an oil terminal; sanctions
+  back, as the customs launch closes the channel.
+
+### Fixes
+
+- No player-reported bug in this release.
+
 ## v0.034
 
 **Not balance-tested.** This release changes no rule or number. It only adds a display to the order-of-the-seas card.

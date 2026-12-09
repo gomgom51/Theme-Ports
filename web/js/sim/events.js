@@ -7,6 +7,10 @@ import { haversineNm } from './routing.js';
 import { HOLD_TYPES, FREIGHT_MIN, FREIGHT_MAX, FREIGHT_REVERT } from './economy.js';
 import { isFragile } from './pollution.js';
 import { iceOpen } from './ice.js';
+import { PIRACY, PIRACY_ZONES, piracyNow, zoneOn, boostPiracy } from './piracy.js';
+import { num1 } from './format.js';
+import { orderOf } from './order.js';
+import { LIFTABLE, setLifted } from '../data/sanctions.js';
 
 const D = HOURS_PER_DAY;
 
@@ -96,7 +100,8 @@ export const EVENTS = [
     run(state, rng) {
       state.market.world.cereales *= rng.range(1.15, 1.35);
       state.market.freight.vrac *= rng.range(0.88, 0.95);
-      return { title: 'Sécheresse', text: 'Mauvaises récoltes dans plusieurs pays : le prix des céréales grimpe.', you: 'les céréales à bord se revendent plus cher, mais en acheter coûte plus ; le fret vrac paie un peu moins.' };
+      boostPiracy(state, PIRACY.drought.zones, PIRACY.drought.k, PIRACY.drought.days); // la faim pousse à la piraterie (choix du propriétaire 2026-12-09)
+      return { title: 'Sécheresse', text: 'Mauvaises récoltes dans plusieurs pays : le prix des céréales grimpe.', you: 'les céréales à bord se revendent plus cher, mais en acheter coûte plus ; le fret vrac paie un peu moins. Plus de pirates dans le golfe d\'Aden et le golfe de Guinée pendant deux mois.' };
     },
     after: { days: [60, 120], text: 'Les pluies sont revenues : les prochaines récoltes de céréales s\'annoncent normales.' },
     // Pénurie : des villes lancent des appels d'offres de céréales (dans la limite des opportunités ouvertes).
@@ -142,7 +147,8 @@ export const EVENTS = [
       state.market.cycle -= rng.range(0.15, 0.25);
       state.market.shipIndex *= 0.9;
       state.market.world.manufactures *= 0.92; state.market.world.machines *= 0.92;
-      return { title: 'Récession mondiale', text: 'Le commerce mondial recule : fret en baisse, navires d\'occasion moins chers.', you: 'fret moins payé partout, mais les navires coûtent moins cher : un moment pour acheter.' };
+      boostPiracy(state, null, PIRACY.recession.k, PIRACY.recession.days); // la misère pousse à la piraterie (choix du propriétaire 2026-12-09)
+      return { title: 'Récession mondiale', text: 'Le commerce mondial recule : fret en baisse, navires d\'occasion moins chers.', you: 'fret moins payé partout, mais les navires coûtent moins cher : un moment pour acheter. Les pirates s\'enhardissent partout pendant trois mois.' };
     },
   },
   {
@@ -158,6 +164,24 @@ export const EVENTS = [
     run(state, rng) {
       state.market.cycle += rng.range(0.15, 0.3);
       return { title: 'Reprise du commerce mondial', text: 'Les commandes affluent et les navires manquent : les taux de fret repartent à la hausse.', you: 'le fret remonte : le moment de réarmer les navires désarmés.' };
+    },
+  },
+  {
+    // Vague de piraterie (choix du propriétaire 2026-12-09) : une zone plus dangereuse, ou une zone endormie qui s'éveille,
+    // annoncée avec sa date de fin ; les navires déjà en mer gardent le risque de leur départ (règle n° 1).
+    id: 'pirates', weight: 2,
+    run(state, rng) {
+      const W = PIRACY.wave, days = rng.int(W.days[0], W.days[1]), P = piracyNow(state);
+      const asleep = PIRACY_ZONES.filter((z) => !zoneOn(z, P)), awake = PIRACY_ZONES.filter((z) => zoneOn(z, P));
+      const wake = asleep.length > 0 && rng.chance(W.wakeShare);
+      const z = rng.pick(wake ? asleep : awake);
+      const b = boostPiracy(state, [z.id], W.k, days, wake);
+      const end = formatDate(b.until, true);
+      (state.followUps ??= []).push({ t: b.until, text: `La vague de piraterie retombe : ${z.name} retrouve son calme d'avant.`, ev: 'pirates' });
+      const you = 'les routes qui la traversent sont plus exposées (risque affiché avant chaque départ) ; un navire déjà en mer garde le risque de son départ.';
+      return wake
+        ? { title: 'Vague de piraterie', text: `Des bandes armées écument une mer jusqu'ici tranquille : ${z.name}, jusqu'au ${end}.`, you }
+        : { title: 'Vague de piraterie', text: `Les pirates redoublent d'audace : ${z.name}, attaques ${num1(W.k)} fois plus fréquentes jusqu'au ${end}.`, you };
     },
   },
   {
@@ -344,4 +368,42 @@ export function weatherAt(state, lon, lat) {
     if (f > force) { force = f; storm = s; }
   }
   return { force, storm };
+}
+
+// ---------- Sanctions levées, sanctions revenues (choix du propriétaire 2026-12-09) ----------
+// Quand l'ordre des mers l'emporte (`at` ou plus pendant `months` mois d'affilée, compté le 1er du mois), l'Iran et le
+// Venezuela sortent de l'embargo ; si la jauge retombe sous `back`, il revient. Chaque changement est annoncé `notice`
+// jours avant (nouvelles, notifications importantes). Ce jour-là, les contrats vers ou depuis ces pays qui attendaient
+// preneur sont retirés ; les contrats signés gardent leur statut (règle n° 1, game.js et actions.js lisent c.embargo).
+// Les gangs restent, et la victoire de la flotte fantôme compte toujours les quatre pays (data/sanctions.js EMBARGOED).
+export const EMBARGO_LIFT = { at: 75, months: 6, back: 40, notice: 30 };
+const embargoState = (state) => (state.embargo ??= { lifted: [], high: 0, next: null });
+export function embargoMonthly(state) {
+  const E = embargoState(state), L = EMBARGO_LIFT, v = orderOf(state);
+  if (E.next) return;
+  if (!E.lifted.length) {
+    E.high = v >= L.at ? E.high + 1 : 0;
+    if (E.high < L.months) return;
+    E.next = { kind: 'lift', at: state.t + L.notice * D };
+    news(state, `Levée des sanctions annoncée — L'ordre des mers tient depuis ${L.months} mois : l'Iran et le Venezuela sortent de l'embargo le ${formatDate(E.next.at)}. Pour vous : plus de tampon ni d'amende pour y commercer, des marchés ordinaires ; les gangs, eux, restent.`, { kind: 'event' });
+  } else if (v < L.back) {
+    E.next = { kind: 'back', at: state.t + L.notice * D };
+    news(state, `Retour des sanctions annoncé — L'ordre des mers s'effondre : l'embargo sur l'Iran et le Venezuela revient le ${formatDate(E.next.at)}. Pour vous : après cette date, y commercer marquera vos navires ; les contrats signés avant gardent leurs conditions.`, { kind: 'event' });
+  }
+}
+// Le jour dit : l'embargo change, et l'illustration de l'événement (ui/scenes-world.js, `embargo_leve` / `embargo_retour`).
+export function embargoDaily(state) {
+  const E = embargoState(state);
+  if (!E.next || state.t < E.next.at) return null;
+  const lift = E.next.kind === 'lift';
+  E.lifted = lift ? [...LIFTABLE] : [];
+  E.next = null; E.high = 0;
+  setLifted(E.lifted);
+  const touched = (c) => LIFTABLE.includes(PORTS[c.from]?.flag) || LIFTABLE.includes(PORTS[c.to]?.flag);
+  state.contracts = state.contracts.filter((c) => c.takenBy !== null || !touched(c));
+  const r = lift
+    ? { id: 'embargo_leve', title: 'Sanctions levées', text: 'L\'Iran et le Venezuela commercent de nouveau librement : leurs ports ne marquent plus les navires.', you: 'Bandar Abbas et Puerto La Cruz deviennent des ports comme les autres pour vos contrats et votre négoce. Les gangs y travaillent toujours.' }
+    : { id: 'embargo_retour', title: 'Retour des sanctions', text: 'L\'Iran et le Venezuela sont de nouveau sous embargo.', you: 'Y commercer marque le navire un an ; les contrats signés avant gardent leurs conditions.' };
+  news(state, `${r.title} — ${r.text} Pour vous : ${r.you}`, { kind: 'event', ev: r.id });
+  return r;
 }

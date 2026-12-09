@@ -27,6 +27,7 @@ import { VICTORY, victoryOn } from '../sim/victory.js';
 import { pointsFree as crewPoints } from '../sim/crew.js';
 import { isSeasonal, iceRisk, iceForecast, forecastText, escortText, ICE } from '../sim/ice.js';
 import { DARK, darkDetect, jobKind } from '../sim/dark.js';
+import { tipK } from '../sim/plots.js';
 import { seizedDialog } from './dark.js';
 import { bigAlerts, watchDialog, dumpDialog } from './bigjob.js';
 import { isElectric } from '../sim/tech.js';
@@ -77,6 +78,11 @@ export function computeAlerts(state, ctx, companyId) {
   const add = (level, icon, text, target = null, short = null) => out.push({ level: LEVELS[level], icon, text, target, short, key: alertKey(LEVELS[level], icon, text, target) });
   if (!company || company.bankrupt) return out;
 
+  // Sanctions sur l'Iran et le Venezuela : levée ou retour annoncés (sim/events.js), dit à tous jusqu'au jour dit.
+  const emb = state.embargo?.next;
+  if (emb) add('watch', '⚖', emb.kind === 'lift'
+    ? `Sanctions levées le ${date(emb.at, true)} : l'Iran et le Venezuela sortent de l'embargo (plus de tampon ni d'amende pour y commercer).`
+    : `Retour des sanctions le ${date(emb.at, true)} : après cette date, commercer avec l'Iran ou le Venezuela marquera vos navires. Les contrats signés avant gardent leurs conditions.`);
   // Crise mondiale du raffinage : les pétroliers n'ont plus de contrats hors des pays sous embargo.
   if (eco.oilCrisis(state) && shipsOf(state, companyId).some((s) => OIL_GOODS.some((g) => eco.holdFor(s.type, g)))) {
     add('watch', '🛢', `Crise mondiale du raffinage : plus aucun contrat ni appel d'offres de pétrole hors des pays sous embargo jusqu'au ${date(state.oilCrisis.until, true)}. Les contrats signés sont honorés ; désarmer un pétrolier coûte moins cher que l'attente.`, { panel: 'fleet' }, ['Crise du raffinage', `aucun contrat pétrolier jusqu'au ${date(state.oilCrisis.until, true)}`]);
@@ -196,7 +202,7 @@ export function computeAlerts(state, ctx, companyId) {
       if (risk > 0) add(risk >= 1 ? 'urgent' : 'watch', '❄', `Le ${ship.name} risque de trouver ${PORTS[to].name} pris par les glaces à son arrivée (${risk >= 1 ? 'certain' : pct(risk * 100)}, ${forecastText(state, to, ship)}) : un brise-glace coûterait ${escortText(ship, state)}. Accélérez si possible.`, go, [ship.name, `glaces à l'arrivée à ${PORTS[to].name} (${risk >= 1 ? 'certain' : pct(risk * 100)})`]);
     }
     if (ship.dark && !ship.dark.big && ship.status === 'sea' && ship.voyage) { // grosse affaire : ui/bigjob.js bigAlerts
-      const p = darkDetect(ship, ship.voyage.to, company.homePort, ship.dark.steps || 0, ship.dark.customsK ?? 1);
+      const p = tipK(state, ship, darkDetect(ship, ship.voyage.to, company.homePort, ship.dark.steps || 0, ship.dark.customsK ?? 1));
       add(p >= 0.2 ? 'urgent' : 'watch', jobKind(ship.dark).icon, `Cargaison noire à bord du ${ship.name} : la douane de ${PORTS[ship.voyage.to].name} la trouve dans ${Math.round(p * 100)} % des cas (confiscation, scandale).`, go, [ship.name, `cargaison noire · fouille ${Math.round(p * 100)} % à ${PORTS[ship.voyage.to].name}`]);
     }
     // Visite du chantier (sim/survey.js) : un seul rappel, deux mois avant (SURVEY.remind), avec la valeur de revente

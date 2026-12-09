@@ -28,6 +28,7 @@ import { closedPort } from './shadow.js';
 import { money, num } from './format.js';
 import { DEPOT } from '../data/depot.js';
 import { orderOf } from './order.js';
+import { piracyNow } from './piracy.js';
 
 // why : la raison, quand l'interface doit y réagir (« carburant-fonds » : pas de quoi payer le plein).
 const fail = (msg, why = null) => ({ ok: false, msg, why });
@@ -274,6 +275,7 @@ function launch(state, ctx, ship, plan) {
     from: ship.port, to: plan.to, speed: p.speed, closed: p.closed, progress: 0,
     departT: state.t, nm: p.nm, eta: p.eta, waitCanal: null, stalledUntil: 0, storms: [], startCond: ship.condition,
     seaOrder: orderOf(state), // ordre des mers du départ : pirates, amende d'embargo et inspection s'y tirent (sim/order.js, règle n° 1)
+    pirates: piracyNow(state), // zones réveillées et vagues de piraterie du départ (sim/piracy.js, règle n° 1)
   };
   // Suivi du navire : un voyage de plus (sa recette s'inscrit à la livraison ou à la vente).
   const st = shipTrack(state, ship), ctr = ship.cargo?.contractId ? contractById(state, ship.cargo.contractId) : null;
@@ -424,7 +426,7 @@ export function acceptContract(state, ctx, shipId, contractId, opts = {}) {
   // Affaire en or prise : les joueurs humains le savent (la concurrence se voit).
   if (c.golden) (state.queuedNotes ??= []).push({ kind: 'goldenTaken', contractId: c.id, by: ship.owner, text: `${companyOf(state, ship).name} a pris l'affaire en or de ${portName(c.from)} (${GOODS[c.good].name.toLowerCase()} pour ${portName(c.to)}).` });
   ship.cargo = { good: c.good, qty: c.qty, hold, contractId: c.id };
-  taintShip(state, ship, c.from, c.pay);
+  if (c.embargo) taintShip(state, ship, c.from, c.pay); // statut d'embargo du contrat (règle n° 1)
   startBusy(state, ship, 'chargement', eco.handlingHours(ship.port, hold, c.qty, ship.type));
   ship.plan = { to: c.to, speed: p.speed, autoRefuel: opts.autoRefuel ?? true };
   shipLog(state, ship, `Contrat : ${num(c.qty)} t de ${GOODS[c.good].name.toLowerCase()} pour ${portName(c.to)} avant le ${formatDate(c.deadline)}`);

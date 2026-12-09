@@ -2,12 +2,12 @@
 // avant de s'engager (douane, sanctions), décision après une saisie.
 import { homeOf } from '../sim/home.js';
 import { PORTS, FLAGS } from '../data/ports.js';
-import { EMBARGOED, ENFORCING, SHADY_PORTS, customsLevel, corruption, gangName } from '../data/sanctions.js';
+import { EMBARGOED, embargoOn, LIFTABLE, ENFORCING, SHADY_PORTS, customsLevel, corruption, gangName } from '../data/sanctions.js';
 import { darkPort, gangLevel } from '../sim/dark.js';
-import { portName, pickShipName } from '../sim/core.js';
-import { detectionChance, seizureFine, sanctionRisk, sanctionPreview, taintActive, isEmbargoed, acceptOffer, resolveCase, taintEnd, markDays, cargoSteps, cargoCustomsK, gangPay, proposeParcel, acceptProposal, PAPERS, papersActive, papersRisk, papersQuote, buyPapers, GAP, gapRisk } from '../sim/shady.js';
+import { portName, pickShipName, assetWorth } from '../sim/core.js';
+import { detectionChance, seizureFine, sanctionRisk, sanctionPreview, taintActive, isEmbargoed, acceptOffer, resolveCase, taintEnd, markDays, cargoSteps, cargoCustomsK, gangPay, FINE_SHARE, proposeParcel, acceptProposal, PAPERS, papersActive, papersRisk, papersQuote, buyPapers, GAP, gapRisk } from '../sim/shady.js';
 import { Rng } from '../sim/util.js';
-import { h, money, date, dialog, toast, dec } from './dom.js';
+import { h, money, date, dialog, toast, dec, pctOf } from './dom.js';
 import { flagEl } from './flags.js';
 import { crewPic } from './intel.js';
 import { showScene, scenesOn } from './scenes.js';
@@ -15,7 +15,7 @@ import { sceneShipOf } from './sceneship.js';
 import { SKILLS } from '../sim/crew.js';
 import { concealEl } from './shiproles.js';
 import { hasEquip, equipOff } from '../sim/equipment.js';
-import { crewHint } from './risk.js';
+import { crewHint, justWarn } from './risk.js';
 import { sealedTransponder } from '../sim/tech.js';
 
 // Le risque, dit par l'équipage : avis général, arrondi, ou précis selon son expérience.
@@ -47,6 +47,13 @@ export const gapWarn = () => `Basculer le transpondeur en mer laisse un trou dan
 export const gapShort = () => `En mer, le basculer laisse un trou dans la trace : contrôle 1 fois sur ${Math.round(1 / GAP.odds)} à l'arrivée dans un pays qui applique les sanctions (${money(GAP.fine)}, ${GAP.held} jours retenu).`;
 const gapText = (r, to) => `Le transpondeur a basculé en mer : à ${portName(to)}, 1 risque sur ${Math.round(1 / r.odds)} que les inspecteurs remarquent le trou dans la trace. Alors : amende de ${money(r.fine)}, navire retenu ${r.held} jours, et le transpondeur ne compte pas à cette escale.`;
 
+// L'amende d'une prise, rapportée à ce que possède la compagnie (choix du propriétaire 2026-12-09 : une jeune compagnie
+// peut mourir d'un colis pris trop tôt ; le risque est permis, mais il doit se lire à sa taille).
+export function fineShareLine(state, cid, fine) {
+  const share = fine / Math.max(1, assetWorth(state, cid));
+  if (share < FINE_SHARE.show) return null;
+  return h('div.card-sub.warn-text', share >= FINE_SHARE.sink ? `⚠ Pris, ce colis vous coûterait ${pctOf(share)} de ce que possède votre compagnie : à votre taille, une prise peut la couler.` : `Pris, ce colis vous coûterait ${pctOf(share)} de ce que possède votre compagnie.`);
+}
 // Lignes de risque (colis caché à bord, navire marqué par un embargo) pour un départ vers `to`.
 // `general` : dire aussi le marquage quand la destination n'applique pas les sanctions (fiche du navire).
 // `short` : en-tête de la fiche, une ligne courte chacune, la phrase complète au survol.
@@ -64,6 +71,9 @@ export function shadyLines(state, ship, to, { general = true, short = false } = 
       corruption(PORTS[to].flag) > 0.15 ? h('span', ' Un arrangement sera peut-être possible.') : null,
     ]));
   }
+  // Retour des sanctions annoncé (sim/events.js) : y commercer après la date marquera le navire (règle n° 1).
+  const back = state.embargo?.next?.kind === 'back' ? state.embargo.next : null;
+  if (to && back && LIFTABLE.includes(PORTS[to].flag)) out.push(h('div.risk-line.warn-text', `⚖ L'embargo sur ${FLAGS[PORTS[to].flag].name} revient le ${date(back.at, true)} : y commercer après cette date marquera le navire (un contrat signé avant garde ses conditions).`));
   // Navire marqué par un embargo : dit en permanence sur sa fiche, avec la date de fin (règle n° 1).
   const taint = taintActive(state, ship);
   if (taint) {
@@ -141,6 +151,8 @@ export function offersSection(app, ship) {
         h('div.card-title', ['📦 Colis pour ', flagEl(PORTS[o.to].flag), ` ${portName(o.to)}`, h('span.tag', `douane ${customsWord(PORTS[o.to].flag)}`)]),
         h('div.card-sub', `À livrer avant le ${date(o.deadline, true)}. Risque de fouille à l'arrivée : `),
         h('div.card-sub', [h('b', { class: levelClass(p) }, riskWords(p, ship.crew || 0)), ` (et à chaque escale en route). Si la douane le trouve : amende de ${money(seizureFine(pay))}, navire immobilisé 10 à 25 jours, vertu entachée.`, crewHint(ship.crew)]),
+        fineShareLine(state, ship.owner, seizureFine(pay)),
+        justWarn(state.companies[ship.owner]),
       ]),
       h('div.card-side', [h('div.price', { title: pay > o.pay ? 'Méfait « Le couteau dans le bureau » : les gangs vous paient plus, compris dans ce prix.' : null }, money(pay)), h('button.btn.small', { onclick: () => app.act(() => acceptOffer(state, ship.id, o.id)) }, 'Accepter')]),
     ]));
@@ -187,7 +199,7 @@ export function papersCard(app, ship) {
 export function portShadyInfo(id) {
   const P = PORTS[id], F = FLAGS[P.flag];
   const lines = [];
-  if (EMBARGOED[P.flag]) lines.push(h('p.warn-text', `⚖ Pays sous embargo (${EMBARGOED[P.flag].why}) : ses importations se paient cher, son brut est bradé et le fret y est mieux payé, mais un navire qui y commerce risque des amendes pendant un an dans les pays qui appliquent les sanctions.`));
+  if (embargoOn(P.flag)) lines.push(h('p.warn-text', `⚖ Pays sous embargo (${EMBARGOED[P.flag].why}) : ses importations se paient cher, son brut est bradé et le fret y est mieux payé, mais un navire qui y commerce risque des amendes pendant un an dans les pays qui appliquent les sanctions.`));
   if (ENFORCING.has(P.flag)) lines.push(h('p.hint', `${F.name} applique les sanctions : un navire passé par un pays sous embargo dans l'année peut y être mis à l'amende.`));
   lines.push(h('p.hint', `Douane ${customsWord(P.flag)}${corruption(P.flag) > 0.15 ? ', fonctionnaires réputés accommodants' : ''}.${SHADY_PORTS.includes(id) ? ' Des intermédiaires y proposent des colis discrets.' : ''}`));
   return lines;

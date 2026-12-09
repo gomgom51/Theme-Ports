@@ -24,7 +24,7 @@ import { isBlacklisted, closedPort, addInfamy } from './shadow.js';
 import { onDarkDone, onDirty } from './honours.js';
 import { moveOrder, ORDER } from './order.js';
 import { closeSuez, oilGlut } from './events.js';
-import { bestFrac } from './plots.js';
+import { bestFrac, tipK } from './plots.js';
 import { sealedTransponder, tankOf, speedMod } from './tech.js';
 import { burnMod } from './equipment.js';
 import { isSeasonal, iceOpen } from './ice.js';
@@ -187,7 +187,7 @@ export function bigDetect(state, ship, port) {
   const dk = ship.dark;
   const p = darkDetect(ship, port, homeOf(state, ship), dk.steps || 0, dk.customsK ?? 1);
   const j = bigJob(state, dk.id);
-  return j?.watch && j.ports.includes(port) ? watchedOdds(p) : p;
+  return Math.max(j?.watch && j.ports.includes(port) ? watchedOdds(p) : p, tipK(state, ship, p));
 }
 export function watchBig(state, cid, jobId) {
   const j = bigJob(state, jobId), c = state.companies[cid];
@@ -251,8 +251,8 @@ export function bigCargo(state, rng, ship, port, notes, note) {
   const tr = lastTrip(state, ship);
   if (tr && tr.rev == null) tr.rev = Math.round(dk.pay);
   shipLog(state, ship, `Grosse affaire livrée à ${portName(port)}`);
-  onDarkDone(state, company, dk.from); // compte comme une affaire noire du pays (méfaits, flotte fantôme)
-  if (j) j.status = 'delivered';
+  const moved = onDarkDone(state, company, dk.from); // compte comme une affaire noire du pays (méfaits, flotte fantôme)
+  if (j) { j.status = 'delivered'; j.darkMoved = moved; } // ce que la livraison a déjà pris à l'ordre (poids de la répétition)
   const n0 = notes.length;
   note(state, notes, 'paid', ship, deliveredText(state, j || { kind: dk.kind, date: dk.deadline, port: null }, ship, port, dk.pay));
   if (notes.length > n0) Object.assign(notes[n0], { amount: dk.pay, parcel: true, dark: true, darkKind: K.film || null, noFilm: !K.film, port });
@@ -286,8 +286,8 @@ function fire(state, j, notes) {
     state.strikes[j.port] = Math.max(state.strikes[j.port] || 0, state.t + K.days * D);
     ev = { id: 'greve', title: `Grève à ${portName(j.port)}`, text: `Les dockers de ${portName(j.port)}, port d'attache de ${nameOf(state, j.target)}, cessent le travail pour ${K.days} jours : chargements et déchargements suspendus. On parle d'une grève payée par ${co}.`, you: `rien ne se charge ni ne se décharge à ${portName(j.port)} : évitez d'y aller, ou attendez à quai.` };
   }
-  // L'ordre des mers prend le coup le jour où le monde le voit (l'affaire noire livrée a déjà compté le sien).
-  moveOrder(state, 'bigjob', j.by, BIG.order - (ORDER.moves.dark || 0));
+  // L'ordre des mers prend le coup le jour où le monde le voit (l'affaire noire livrée a déjà compté le sien) : BIG.order en tout.
+  moveOrder(state, 'bigjob', j.by, BIG.order - (j.darkMoved ?? ORDER.moves.dark ?? 0));
   (state.lastEvents ??= {})[ev.id] = state.t; // le même événement ne revient pas tout de suite par hasard (events.js)
   const text = `${ev.title} — ${ev.text} Pour vous : ${ev.you}`;
   news(state, text, { kind: 'event', ev: ev.id });
@@ -316,7 +316,7 @@ const leadsRace = (state, cid) => { const f = bestFrac(state, state.companies[ci
 function aiBigChoice(state, ship, o) {
   const company = companyOf(state, ship), home = company.homePort;
   if (company.cash < (tankOf(ship) - ship.fuel) * eco.fuelPrice(state, ship.port, ship)) return false; // pas de quoi faire le plein
-  const safe = (to) => darkDetect(ship, to, home, cargoSteps(state, ship), cargoCustomsK(state)) <= DARK.aiMaxDetect;
+  const safe = (to) => tipK(state, ship, darkDetect(ship, to, home, cargoSteps(state, ship), cargoCustomsK(state))) <= DARK.aiMaxDetect;
   const strike = o.jobs.find((j) => j.kind === 'greve').targets.filter((x) => safe(x.trip.to))
     .sort((a, b) => bestFrac(state, state.companies[b.cid]) - bestFrac(state, state.companies[a.cid]))[0];
   if (strike) return acceptBig(state, ship.id, o, 'greve', strike.cid).ok;
@@ -329,7 +329,9 @@ function aiBigChoice(state, ship, o) {
 // Les IA rivales paient la douane quand la grève les vise, ou quand le transporteur mène la course à une victoire.
 function aiWatch(state, rng, j) {
   for (const c of rivalsOf(state, j.by)) {
-    if (c.human || j.watch || (j.target !== c.id && !leadsRace(state, j.by))) continue;
+    // Un vertueux guette aussi toute grosse affaire d'une compagnie de l'ombre à mi-chemin de sa victoire.
+    const hunt = c.ai?.leaning === 'vertueux' && bestFrac(state, state.companies[j.by]) >= 0.5;
+    if (c.human || j.watch || (j.target !== c.id && !hunt && !leadsRace(state, j.by))) continue;
     if (c.cash < watchPrice(j) * BIG.aiCash || aiMisses(state, rng)) continue;
     watchBig(state, c.id, j.id);
   }

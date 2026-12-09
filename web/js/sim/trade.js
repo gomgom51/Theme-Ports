@@ -13,11 +13,11 @@
 // conditions de ce port. Tout est montré avant l'achat (règle 1).
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { GOODS, OIL_GOODS, isCleanGood } from '../data/goods.js';
-import { EMBARGOED, SHADY_PORTS, customsLevel, gangName } from '../data/sanctions.js';
+import { embargoOn, SHADY_PORTS, customsLevel, gangName } from '../data/sanctions.js';
 import { traderNameFor } from '../data/names.js';
 import { HOURS_PER_DAY, clamp, formatDate } from './util.js';
 import * as eco from './economy.js';
-import { news, portName, companyOf, shipLog, book, loanOwedAt, cargoLoans, netWorth, earnTrust, earnVirtue, VIRTUE_SOURCES, repeatShare, standing } from './core.js';
+import { news, portName, companyOf, shipLog, book, loanOwedAt, cargoLoans, assetWorth, earnTrust, earnVirtue, VIRTUE_SOURCES, repeatShare, standing } from './core.js';
 import { isSeasonal } from './ice.js';
 import { shipDwt } from './tech.js';
 import { HONOURS, onTenderWon } from './honours.js';
@@ -181,9 +181,9 @@ function newTender(state, rng, forced = null) {
   for (let tries = 0; tries < 16; tries++) {
     const port = rng.pick(PORT_IDS);
     const P = PORTS[port];
-    if (EMBARGOED[P.flag] || isSeasonal(port)) continue; // sous embargo : le négoce y paie déjà cher
+    if (embargoOn(P.flag) || isSeasonal(port)) continue; // sous embargo : le négoce y paie déjà cher
     const goods = Object.entries(P.imp).filter(([g, w]) => w > 0 && (!forced || g === forced.good) && !open.some((t) => t.port === port && t.good === g) && !(OIL_GOODS.includes(g) && eco.oilCrisis(state))
-      && PORT_IDS.some((q) => q !== port && eco.exportsGood(q, g) && !EMBARGOED[PORTS[q].flag]));
+      && PORT_IDS.some((q) => q !== port && eco.exportsGood(q, g) && !embargoOn(PORTS[q].flag)));
     if (!goods.length) continue;
     const good = rng.weighted(goods);
     const G = GOODS[good];
@@ -270,7 +270,7 @@ function newLot(state, rng, forced = null) {
   for (let tries = 0; tries < 16; tries++) {
     const port = rng.pick(PORT_IDS);
     const P = PORTS[port];
-    if (EMBARGOED[P.flag] || isSeasonal(port)) continue;
+    if (embargoOn(P.flag) || isSeasonal(port)) continue;
     const goods = Object.entries(P.exp).filter(([g, w]) => w > 0 && (!forced || g === forced.good) && !LOT.never.includes(g) && !open.some((l) => l.port === port && l.good === g) && !(OIL_GOODS.includes(g) && eco.oilCrisis(state)));
     if (!goods.length) continue;
     const good = rng.weighted(goods);
@@ -527,7 +527,7 @@ export const FINANCE = {
 };
 // Plafond d'encours et ce qu'il reste à emprunter sur des cargaisons.
 export function loanRoom(state, company) {
-  const cap = Math.max(FINANCE.exposureMin, FINANCE.exposure * netWorth(state, company.id));
+  const cap = Math.max(FINANCE.exposureMin, FINANCE.exposure * assetWorth(state, company.id)); // les prêteurs ne prêtent pas sur l'image
   const used = cargoLoans(state, company.id);
   return { cap, used, room: Math.max(0, cap - used) };
 }
@@ -538,7 +538,7 @@ export function financedShare(state, company, terms, cost) {
 }
 export function financeProfile(port) {
   const P = PORTS[port];
-  if (EMBARGOED[P.flag]) return 'embargo';
+  if (embargoOn(P.flag)) return 'embargo';
   if (SHADY_PORTS.includes(port)) return 'louche';
   return P.size >= 4 ? 'etabli' : 'standard';
 }

@@ -9,10 +9,10 @@ import { PORTS, PORT_IDS } from '../data/ports.js';
 import { pointAlong } from '../sim/routing.js';
 import { flagImage } from './flags.js';
 import { emblemInk } from './logos.js';
-import { EMBARGOED } from '../data/sanctions.js';
+import { embargoOn } from '../data/sanctions.js';
 import { portMarks, marksKey, drawUnderline, showPortTip, hidePortTip, marksBelow } from './portmarks.js';
 import { longPress } from './tooltip.js';
-import { PIRACY_ZONES } from '../sim/piracy.js';
+import { PIRACY_ZONES, piracyNow, zoneOn } from '../sim/piracy.js';
 import { mapShipSprite, drawMapShip, mapSize, shipZoom, paceOf, sootOf } from './mapships.js';
 import { mapShipView, headingSprite, drawHeadingShip, screenHeading, headingDir } from './mapheading.js';
 import { artKey } from './futureships.js';
@@ -682,7 +682,7 @@ export class MapView {
         const P = PORTS[id];
         const [x, y] = this.toScreen(P.lon, P.lat);
         if (x < -60 || x > this.w + 60 || y < -20 || y > this.h + 20) continue;
-        const hl = this.highlightPorts?.has(id), emb = !!EMBARGOED[P.flag];
+        const hl = this.highlightPorts?.has(id), emb = embargoOn(P.flag);
         const { R, w, r } = this.portDot(P, hl), giant = P.size >= 5;
         // Pays sous embargo : halo rouge et anneau rouge continu liseré de blanc autour du point (le nom est souligné de rouge).
         // Port trouvé par la recherche : halo sarcelle et anneau liseré de blanc, au-delà des anneaux des compagnies
@@ -845,10 +845,14 @@ export class MapView {
     const styled = mapStyle() !== 'classic', halo = () => { if (styled) { g.lineWidth = 4.5; g.strokeStyle = 'rgba(250,246,232,0.85)'; g.stroke(); } };
     g.save();
     const flagT = reducedMotion() ? 0 : performance.now() / 1000;
+    // Seulement les zones actives aujourd'hui (zones endormies réveillées par l'ordre des mers ou une vague), plus
+    // foncées pendant une vague de piraterie (sim/piracy.js).
+    const pir = this.state ? piracyNow(this.state) : null;
     for (const [zi, z] of PIRACY_ZONES.entries()) {
+      if (!zoneOn(z, pir)) continue;
       g.beginPath();
       if (!this.zonePath(g, z.poly)) continue;
-      g.fillStyle = `rgba(200,50,40,${(0.1 + z.rate * 3) * (styled ? 1.4 : 1)})`; g.fill();
+      g.fillStyle = `rgba(200,50,40,${Math.min(0.6, (0.1 + z.rate * 3 * (pir?.k[z.id] || 1)) * (styled ? 1.4 : 1))})`; g.fill();
       halo();
       g.lineWidth = styled ? 2.2 : 1.8; g.strokeStyle = styled ? 'rgba(160,34,28,0.95)' : 'rgba(170,40,32,0.8)'; g.stroke();
       const bs = (scale > 4 ? 1.15 : 0.85) * mapSize().ui;

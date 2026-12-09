@@ -24,6 +24,16 @@ bar (« En ce moment », `ui/worldnow.js`: the event's chip stays while its stor
 else 60 days) and the event scene (`.scene-you`). Each event's news item carries its id (`ev`), and so does its pending
 close in `state.followUps`. No toast (owner's pick, 2026-11-29): the chip appears and the newspaper's tag glints.
 
+**Which scene** (`EVENT_SCENES` in `ui/scenes-world.js`, keyed by event id): with ☰ → Scènes « Événements du monde » on,
+the news note of an event plays its scene. The pirate wave (id `pirates`, « Vague de piraterie », owner's ask 2026-12-09)
+plays the `pirates` scene (`ui/piratescene.js`, fine pixel 600 × 336 like the council): a band seen from behind as pure
+shadows, singing and drinking in front of the title screen's sunset (`SKY`, `SEA`, `DARK` from `ui/intro.js`), on the
+beach of their cove with a driftwood fire, an open chest, their green-grey skiffs pulled up on the sand and an old
+trawler as mother ship. The owner's hints say pirates without a named character: a thin one spins a round hat, one
+with long hair raises a hook, one wears a knotted headscarf with gold drop earrings, a very tall captain with broad
+shoulders, long legs, long hair and a high-collared cape raises a bottle, a fiddler has a parrot on his shoulder; an
+accordion keeps the beat. Each wave draws one of two settings at random (owner's pick): that beach, or the jetty of their hideout with barrels and a swinging lantern; a note's `variant` (`'plage'`, `'ponton'`) can force one.
+
 **Shortages and surpluses bring opportunities** (`asks` on an event, `eventOpps` in `trade.js`): a drought opens two
 cereal tenders ("la sécheresse a vidé les silos", a city in need), a steel spike one steel tender, a refinery
 breakdown one refined-products tender, a record harvest two cereal bargain lots ("silos pleins"). Forced past
@@ -37,12 +47,13 @@ breakdown one refined-products tender, a record harvest two cereal bargain lots 
 | raffinerie | 2 | fuel premium ×1.12–1.25 |
 | crise_raffinage | 1.5 | **global refinery crisis** 14–28 days (`state.oilCrisis`), fuel ×1.08–1.15; removes every untaken oil contract outside embargoed countries; no new oil contracts or tenders outside embargoed countries until it ends (signed contracts honoured). Not while one is running. |
 | recolte_record | 2 | cereals ×0.8–0.9, vrac freight ×1.1–1.22, cereal stocks ×1.5 |
-| secheresse | 2 | cereals ×1.15–1.35, vrac freight ×0.88–0.95 |
+| secheresse | 2 | cereals ×1.15–1.35, vrac freight ×0.88–0.95; pirates × 1.5 in Aden and Guinea for 60 days (`PIRACY.drought`) |
+| pirates | 2 | **Vague de piraterie**: one active zone × 2.5 for 28–56 days, or (40 %) a dormant zone wakes for that time (`PIRACY.wave`, [09](09-sea-risks.md)); end news |
 | chine_relance | 2 | ore ×1.12–1.3, coal ×1.08–1.2, vrac freight ×1.12–1.3 |
 | chine_ralenti | 2 | ore ×0.75–0.88, coal ×0.82–0.92, vrac freight ×0.8–0.9 |
 | acier | 2 | steel ×1.15–1.3 (→ repair costs) |
 | boom_conteneurs | 2 | container freight ×1.2–1.45, divers ×1.05–1.15 |
-| recession | 1 | all freight ×0.8–0.9, cycle −0.15…−0.25, ship index ×0.9, manufactures/machines ×0.92 |
+| recession | 1 | all freight ×0.8–0.9, cycle −0.15…−0.25, ship index ×0.9, manufactures/machines ×0.92; pirates × 1.5 everywhere for 90 days (`PIRACY.recession`) |
 | surcapacite | 1 | cycle −0.15…−0.3, ship index ×0.93 |
 | reprise | 1 | cycle +0.15…+0.3 |
 | suez_ferme | 1 | Suez closed 6–28 days, liquid ×1.12, container ×1.1 freight |
@@ -80,11 +91,19 @@ it up, and six rules of the sea slide with it for everyone. The module only read
 it is computed (screen and roll agree, humans and rivals alike). On screen it is a card at the bottom, just right of the ranking (`ui/seaorder.js`, below).
 
 What moves it (`ORDER.moves`, `moveOrder(state, why, cid)`): a dark job delivered −1.5 (`onDarkDone`; a sanctioned cargo half, `SANCTION.order`), a discreet parcel
-delivered −0.2 (`onParcel`), a misdeed signed or taken −5 (`checkRecords`), a month on the blacklist −0.5 per company;
+delivered −0.2 (`onParcel`), both **weighted by the company's own repetition** (owner's pick 2026-12-09, `moveShady`,
+`shadyWeight`): × n / `ORDER.ramp` (12), n = its dark jobs plus a quarter (`rampParcel`) per parcel over the last
+`ORDER.pullMonths` 12 months, the current one included, capped at 1; a neutral company's odd job barely moves the gauge,
+a shadow fleet chaining jobs moves it in full (shown on the shadow medal page and in Viktor's stage); the big job's
+event adds what its dark job did not move (`j.darkMoved`); a misdeed signed or taken −5 (`checkRecords`), a month on the blacklist −0.5 per company;
 an emergency aid delivered on time +1, a dishonest shipper denounced +1, a deed earned +5, a month at reputation 90 or
 more +0.5 per company (`orderMonthly`, 1st of the month). A blacklisted company's big job ([11](11-grey-black-trade.md))
 costs −10 in all: −1.5 as a dark job at delivery, the rest (`'bigjob'`, `BIG.order` minus the dark job's move) on the
-day its event fires; a job caught, dumped or late moves nothing more. Each month it drifts `ORDER.drift` (1) point back toward 60.
+day its event fires; a job dumped or late moves nothing more. A dark job or big job **caught by customs** (`darkCaught` in
+`sim/dark.js`, owner's pick 2026-12-09) raises the gauge `caught` (+3) and takes as much off the carrier's pull (`cutPull`,
+from its latest months, never below 0): one catch undoes two deliveries. Each month it drifts back toward 60: `ORDER.drift`
+(1) point a month, from above or below (a harder pull-back below 60 was tried in PR 179 and removed, owner's pick
+2026-12-09: it made the line at 10 a wall that a committed shadow could never reach).
 **Pull** (shadow-fleet victory, owner's pick 2026-12-09): every downward move made by a company (`cid` set) is added to
 its pull (`addPull`, monthly buckets in `seaOrder.pull[cid]`, pruned after `ORDER.pullMonths` 12 months; `pullOf(state,
 cid)`). Upward moves never subtract from anyone's pull. The shadow fleet wins when the gauge reaches `VICTORY.shadowOrder`
@@ -100,7 +119,7 @@ What slides (`ORDER.slides`, value at 0 / 60 / 100, a straight line between; `or
 | Enforcing port fines a marked ship | 10 % | 35 % | 55 % | `sanctionRisk`, `sanctionPreview` (`sim/shady.js`) | departure day (`voyage.seaOrder`) |
 | Customs find a parcel or a dark cargo | × 0.5 | × 1 | × 1.4 | `detectionChance(…, ok)`, `darkDetect` | taken with the cargo (`customsK`) |
 | Worn ships inspected | × 0.6 | × 1 | × 1.4 | `inspectionOdds(…, ok)` (`sim/incidents.js`) | departure day |
-| Pirate attacks | × 2 | × 1 | × 0.5 | `piracyRisk(…, ok)`, `piracyHour` | departure day |
+| Pirate attacks | × 2 | × 1 | × 1 | `piracyRisk(…, ok)`, `piracyHour`; under 40 and 25 dormant zones wake (`zoneOn`, [09](09-sea-risks.md)) | departure day |
 | Insurance premium | × 1.3 | × 1 | × 0.85 | `premiumPerDay`, `fleetPremium` | paid day by day |
 | Premium contracts on offer (trust 40+) | × 0.7 | × 1 | × 1.3 | `makeContract`, port offers only | the day's offers |
 
@@ -109,6 +128,21 @@ with odds (k − 1) / (1 − `PREMIUM_SHARE`) (29 % of open offers are premium a
 more than before. Rule 1: a standing order remembers the order of the day it was given (`orders.seaOrder`); the ship
 never sails into a marked-ship fine or a pirate zone whose odds are higher than that day's (`captainStep` in
 `sim/orders.js`). Sea patrols, the transponder gap and the papers trace do not read it.
+
+### Sanctions lifted when order prevails (`EMBARGO_LIFT` in `sim/events.js`, owner's pick 2026-12-09)
+
+The mirror of the lawless side: once the gauge has stayed at `at` 75 or more for `months` 6 month-ends in a row, the
+sanctions on Iran and Venezuela (`LIFTABLE` in `data/sanctions.js`) are lifted, announced `notice` 30 days ahead
+(news, ⚖ important notification, departure warning). If the gauge falls under `back` 40 while they are lifted, they
+come back, also 30 days ahead. On the day (`embargoDaily`): world event `embargo_leve` / `embargo_retour` (film from
+`EVENT_SCENES`, chip « En ce moment »), `state.embargo.lifted` changes and untaken contracts touching those ports are
+withdrawn. What switches and what stays: [11](11-grey-black-trade.md). Signed contracts keep their status (rule 1).
+Russia and North Korea never lift.
+The films (`ui/scenes-world.js`): `embargoLift`, a morning at an oil terminal where the floating boom across the channel
+opens (red and white buoys, the closed-channel sign of the Suez scene), the customs launch leaves with its lights off and a
+tanker in the neutral hull (a ship of the world, not the player's) comes alongside as the flare
+lights again; `embargoBack`, at dusk, the customs launch lays the boom across the channel under its flashing lights and
+searchlight, the arriving tanker stops and turns back, and the terminal goes dark.
 
 ### The card on screen (`ui/seaorder.js`, owner's picks 2026-12-09)
 
@@ -130,7 +164,7 @@ Inside a zone the marker moves in a straight line, so 60 sits just right of the 
 silver line (the shadow victory's outline colour) marks `VICTORY.shadowOrder` (10), where « La flotte fantôme » is won,
 while that victory is on (owner's pick 2026-12-09, v0.034). The
 stage's name is on a paper pill next to the title. Under the bar, on the journal's cream paper, what the stage
-changes as arrows (lawless side: pirates, insurance, customs, embargo fines; ordered side: pirates, insurance, premium
+changes as arrows (lawless side: pirates, insurance, customs, embargo fines; ordered side: insurance, premium
 contracts; « les règles d'aujourd'hui » in Équilibre). Hover: the six rules of the day (`orderRules`), with the usual
 embargo fine share. Click: what moved it since the 1st of the month, by cause and company (`orderMonth`), each push in
 the colour of its side (purple toward the knife, gold toward the star, never red/green: good or bad depends on how you
@@ -150,6 +184,15 @@ order of the seas rises `COUNCIL.order` (10) points (`moveOrder(…, 'council')`
 days); a rival chooses alone (virtuous → charter, a shadow or blacklisted rival in the game → patrols, else
 inspections).
 
+**Emergency session** (owner's pick 2026-12-09, the duel test showed the seat came too late against a shadow surge):
+when the gauge is under `ORDER.low[0]` (40, Eaux troubles) and no measure is announced or running, the council meets at
+once, outside its yearly turn (`councilSession` → `{ urgent: true, seat }`). The best reputation at `COUNCIL.urgent` (75)
+or more, not blacklisted, sits; no deed needed. Same three measures, same notice, length and +10 order; the measure
+carries `urgent` and the news, window, toast and notification say « d'urgence ». It does not move the yearly turn
+(`council.next`). Once per fall (`council.fall`): any session held under 40 (yearly or emergency, a measure or a pass)
+uses it, and it is reset when the gauge is back at 60. The yearly turn comes first when both are open; a measure running
+when the gauge drops under 40 makes the emergency wait until it ends (and only if the gauge is still under 40).
+
 Picture (owner's ask 2026-12-08, "an assembly of respectable people from the world sea trade"): with scenes on and
 ☰ → Scènes « Conseil maritime » on (`councilScenesOn`), the window is the `council` scene (`ui/councilscene.js`, fine
 pixel art at 600 × 336, res 3 crisp) with the same text and buttons under it. View `hemicycle`: about 80 delegates drawn
@@ -166,8 +209,11 @@ window and the toast.
 | Measure | Effect | Where |
 |---|---|---|
 | Inspections dans tous les ports | worn ships inspected × `COUNCIL.inspect` (2) everywhere | `inspectK` in `sim/incidents.js` |
-| Patrouilles de l'embargo | the embargo stamp is checked in every port outside embargoed countries | `sanctionRisk` in `sim/shady.js` |
+| Chasse aux trafics (id `patrouilles`, owner's pick 2026-12-09) | customs odds on parcels and dark cargo × `COUNCIL.hunt` (1.5), frozen on cargo taken once the measure is announced; and the embargo stamp is checked in every port outside embargoed countries | `cargoCustomsK`, `sanctionRisk` in `sim/shady.js` |
 | Charte des cargaisons propres | contracts offered during the measure: useful goods +10 %, oil −10 % (`COUNCIL.charter`) | `charterK` in `makeContract` |
+
+AI seat (`aiMeasure`): Chasse aux trafics against a shadow rival (a virtuous seat as soon as a rival is blacklisted), else the
+charter for the virtuous, inspections for the others.
 
 Rule 1: a roll counts a measure only if it was announced before the ship sailed (`councilOn(state, id, departT)`);
 screens count it from its announcement.

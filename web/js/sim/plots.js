@@ -13,14 +13,14 @@ import { PORTS } from '../data/ports.js';
 import { CLIENTS } from '../data/clients.js';
 import { corruption } from '../data/sanctions.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
-import { book, news, changeReputation, changeVirtue, shipLog, shipsOf, portName, rivalsOf, netWorth, infamyTotal } from './core.js';
+import { book, news, changeReputation, changeVirtue, shipLog, shipsOf, portName, rivalsOf, netWorth, assetWorth, infamyTotal } from './core.js';
 import { BLACKLIST } from './shadow.js';
 import { VICTORY_KINDS, victoryOn, victoryProgress } from './victory.js';
 import { relationOf, clientRel, LOYAL } from './clients.js';
-import { piracyZoneAt } from './piracy.js';
+import { piracyZoneAt, piracyNow } from './piracy.js';
 import { onHostile, onDealt } from './honours.js';
 import { leakK, parryK } from './perks.js';
-import { money } from './format.js';
+import { money, pctOf, numMax1 } from './format.js';
 import { styleOf, aiMisses, AI_STYLE_NEUTRAL, STYLE_SAFE_CASH } from '../data/aistyles.js';
 
 const D = HOURS_PER_DAY;
@@ -30,6 +30,10 @@ export const SCANDAL = { poach: { rep: 6, fine: 0 } };
 export const TIP_DETECT = 0.8; // fouille quasi certaine d'un navire dénoncé
 export const TIP_REWARD = 0.15; // prime de l'informateur : part de l'amende
 export const TIP_DAYS = 60;
+// Dénoncer une cargaison noire (choix du propriétaire 2026-12-09 : l'outil d'une compagnie honnête contre l'ombre, « it
+// needs to be reasonable ») : × k les chances de fouille, au plus cap (jamais moins que sans tuyau), pendant days jours ;
+// prix fixe, vertu gagnée, une fois par an et par rivale, un seul tuyau à la fois sur une compagnie.
+export const TIP_DARK = { k: 1.5, cap: 0.6, days: 60, price: 3e6, virtue: 2, every: 365 };
 
 export const intelPrice = (port) => Math.round((60000 + 60000 * (1 - corruption(PORTS[port].flag))) / 10000) * 10000;
 
@@ -84,7 +88,7 @@ const round10k = (v) => Math.round(v / 10000) * 10000;
 // Prix payé par chaque commanditaire (une campagne commune : chacun le prix d'une guerre ouverte).
 export function campaignPrice(state, target, step) {
   const S = CAMPAIGN.steps[step];
-  return Math.max(10000, round10k(S.share * Math.max(CAMPAIGN.worthFloor, netWorth(state, target))));
+  return Math.max(10000, round10k(S.share * Math.max(CAMPAIGN.worthFloor, assetWorth(state, target))));
 }
 // Liens avec la Mafia d'une compagnie : la part de pertes en plus sur le front de ses navires.
 export const mafiaBonus = (company) => CAMPAIGN.mafia * Math.min(BLACKLIST.infamy, infamyTotal(company));
@@ -98,7 +102,10 @@ export function campaignForecast(state, target, step, front, by = []) {
   const base = (S.joint ? CAMPAIGN.jointBoost * price : price) * (1 + mafia);
   // Méfaits des commanditaires (sim/perks.js) : « Le marionnettiste » s'ébruite moins, parer « Le fossoyeur » coûte plus
   // cher à la cible (counter : ce qu'elle paie pour parer ; sans eux, ce que la campagne a coûté). Fixés au lancement.
-  const out = { price, payers, paid: price * payers, counter: round10k(price * payers * parryK(state, by)), virtue: S.virtue, expose: S.expose * leakK(state, by), hits: S.hits, days: CAMPAIGN.days };
+  // Contre une compagnie de la liste noire, l'ennemi public (choix du propriétaire 2026-12-09) : une campagne propre, sans
+  // vertu perdue ni scandale possible, et qui ne compte pas comme un coup bas.
+  const clean = !!state.companies[target]?.blacklisted;
+  const out = { price, payers, paid: price * payers, counter: round10k(price * payers * parryK(state, by)), clean, virtue: clean ? 0 : S.virtue, expose: clean ? 0 : S.expose * leakK(state, by), hits: S.hits, days: CAMPAIGN.days };
   if (front === 'image') return { ...out, points: CAMPAIGN.image[step] };
   return { ...out, mafia, lo: base * CAMPAIGN.impact[0], hi: base * CAMPAIGN.impact[1], mid: base * (CAMPAIGN.impact[0] + CAMPAIGN.impact[1]) / 2 };
 }
@@ -108,7 +115,7 @@ export function partnerAnswer(state, partnerId, targetId, byId) {
   const pa = state.companies[partnerId], tg = state.companies[targetId];
   if (!pa || pa.bankrupt || !tg || partnerId === targetId || partnerId === byId) return { ok: false, why: 'Associée impossible.' };
   if (pa.human) return { ok: false, why: 'Un autre joueur ne peut pas encore être invité.' };
-  if (pa.ai?.leaning === 'vertueux') return { ok: false, why: `${pa.name} refuse : une compagnie vertueuse ne mène pas de campagne.` };
+  if (pa.ai?.leaning === 'vertueux' && !tg.blacklisted) return { ok: false, why: `${pa.name} refuse : une compagnie vertueuse ne mène pas de campagne, sauf contre la liste noire.` };
   const price = campaignPrice(state, targetId, 4);
   if (pa.cash < price * CAMPAIGN.partnerCash) return { ok: false, why: `${pa.name} refuse : elle n'en a pas les moyens.` };
   if (activePlots(state).some((p) => p.target === targetId && payersOf(p).includes(partnerId))) return { ok: false, why: `${pa.name} mène déjà sa propre campagne contre ${tg.name}.` };
@@ -153,8 +160,8 @@ export function orderCampaign(state, rng, byId, opts) {
   for (const id of payers) {
     const c = state.companies[id];
     book(state, c, -f.price, 'divers');
-    changeVirtue(c, -S.virtue, 'coups bas'); // le milieu jase, même sans preuve
-    onHostile(state, c, tg, f.price);
+    if (f.virtue) changeVirtue(c, -f.virtue, 'coups bas'); // le milieu jase, même sans preuve
+    onHostile(state, c, tg, f.price, f.clean);
   }
   const days = CAMPAIGN.days;
   const plan = Array.from({ length: S.hits }, () => state.t + rng.range(2, days - 1) * D).sort((a, b) => a - b);
@@ -195,7 +202,7 @@ function campaignHit(state, rng, p) {
     text = `Guerre des prix à ${portName(at)} : les chargeurs du ${ship.name} paient ${money(amount)} de moins`;
   } else {
     book(state, tg, -amount, 'sinistres', ship);
-    zone = !docked && at && PORTS[at] ? piracyZoneAt(PORTS[at].lon, PORTS[at].lat) : null;
+    zone = !docked && at && PORTS[at] ? piracyZoneAt(PORTS[at].lon, PORTS[at].lat, piracyNow(state)) : null;
     if (docked && corruption(PORTS[at]?.flag) > CORRUPT_MIN) { kind = 'officials'; text = `Fonctionnaires achetés : le ${ship.name} bloqué à ${portName(at)}, libéré contre ${money(amount)} (avocat, surestaries)`; }
     else if (zone) { kind = 'pirates'; text = `Pirates payés : le ${ship.name} pillé (${zone.name}), ${money(amount)} de cargaison et de dégâts`; }
     else if (docked) { kind = 'sabotage'; text = `Sabotage : le ${ship.name} endommagé à ${portName(at)}, réparations d'urgence ${money(amount)}`; }
@@ -376,8 +383,8 @@ export function buyIntel(state, cid, port) {
   book(state, company, -price, 'divers');
   const plots = plotsAgainst(state, cid);
   for (const p of plots) if (!p.known.includes(cid)) p.known.push(cid);
-  const traffickers = state.ships.filter((s) => s.owner !== cid && s.contraband && !state.companies[s.owner].bankrupt)
-    .map((s) => ({ shipId: s.id, name: s.name, company: s.owner, to: s.contraband.to, next: s.voyage?.to || s.port, tipped: !!(s.tip && s.tip.until > state.t) }));
+  const traffickers = state.ships.filter((s) => s.owner !== cid && (s.contraband || s.dark) && !state.companies[s.owner].bankrupt)
+    .map((s) => ({ shipId: s.id, name: s.name, company: s.owner, dark: !s.contraband, to: (s.contraband || s.dark).to, next: s.voyage?.to || s.port, tipped: !!(s.tip && s.tip.until > state.t) }));
   company.intel = { t: state.t, port, plots: plots.map((p) => p.id), traffickers };
   return { ok: true, price, plots, traffickers };
 }
@@ -389,7 +396,32 @@ export function tipOff(state, cid, shipId) {
   queue(state, state.companies[ship.owner], 'threat', `Rumeurs : quelqu'un aurait parlé à la douane du colis caché à bord du ${ship.name}. Il sera presque sûrement fouillé à sa prochaine escale (environ ${Math.round(TIP_DETECT * 100)} %). Vous pouvez jeter le colis par-dessus bord.`, { shipId: ship.id });
   return { ok: true };
 }
-export const tipped = (state, ship) => !!(ship.tip && ship.tip.until > state.t);
+export const tipped = (state, ship) => !!(ship.tip && !ship.tip.dark && ship.tip.until > state.t);
+export const tippedDark = (state, ship) => !!(ship?.tip?.dark && ship.tip.until > state.t);
+// Chances de fouille d'une cargaison noire, tuyau compris (l'écran et le tirage lisent la même chose).
+export const tipK = (state, ship, p) => (tippedDark(state, ship) && p < TIP_DARK.cap ? Math.min(TIP_DARK.cap, p * TIP_DARK.k) : p);
+// Peut-on dénoncer la cargaison noire de ce navire ? (raison sinon)
+export function tipDarkCheck(state, cid, ship) {
+  const by = state.companies[cid];
+  if (!ship?.dark || ship.owner === cid) return 'Ce navire ne transporte plus rien de suspect.';
+  const rival = state.companies[ship.owner];
+  if (shipsOf(state, rival.id).some((s) => tippedDark(state, s))) return `La douane surveille déjà un navire de ${rival.name}.`;
+  const next = by.tipT?.[rival.id] ?? -Infinity;
+  if (state.t < next) return `Vous avez déjà dénoncé ${rival.name} cette année (de nouveau le ${formatDate(next)}).`;
+  if (by.cash < TIP_DARK.price) return `Il faut ${money(TIP_DARK.price)} en caisse.`;
+  return null;
+}
+export function tipDark(state, cid, shipId) {
+  const ship = state.ships.find((s) => s.id === shipId), by = state.companies[cid];
+  const why = tipDarkCheck(state, cid, ship);
+  if (why) return { ok: false, msg: why };
+  book(state, by, -TIP_DARK.price, 'divers');
+  changeVirtue(by, TIP_DARK.virtue, 'dénonciations');
+  (by.tipT ??= {})[ship.owner] = state.t + TIP_DARK.every * D;
+  ship.tip = { by: cid, until: state.t + TIP_DARK.days * D, dark: true };
+  queue(state, state.companies[ship.owner], 'threat', `Rumeurs : quelqu'un aurait parlé à la douane de la cargaison du ${ship.name}. Jusqu'au ${formatDate(ship.tip.until)}, ses chances d'être fouillé sont multipliées par ${numMax1(TIP_DARK.k)} (au plus ${pctOf(TIP_DARK.cap)}) : regardez-les avant chaque escale.`);
+  return { ok: true };
+}
 // Saisie d'un navire dénoncé : la prime revient à l'informateur.
 export function tipReward(state, ship, fine) {
   if (!tipped(state, ship)) return;
@@ -468,10 +500,17 @@ export function aiPlots(state, rng, company) {
     if (p.aiMissed == null) p.aiMissed = aiMisses(state, rng); // raté (difficulté) : cette campagne-là passe, une fois pour toutes
     if (!p.aiMissed) counterPlot(state, company.id, p.id);
   }
-  if (company.cash < 2.5e6 || company.ai?.leaning === 'vertueux') return; // un vertueux pare, mais n'attaque pas
-  const rivals = rivalsOf(state, company.id);
+  if (company.ai?.leaning === 'vertueux' && company.cash > TIP_DARK.price * 3) {
+    const ship = state.ships.find((s) => s.dark && s.owner !== company.id && state.companies[s.owner].blacklisted && bestFrac(state, state.companies[s.owner]) >= 0.5
+      && !tipDarkCheck(state, company.id, s));
+    if (ship && !aiMisses(state, rng)) tipDark(state, company.id, ship.id);
+  }
+  if (company.cash < 2.5e6) return;
+  // Un vertueux pare, mais n'attaque que la liste noire : la compagnie de l'ombre la plus avancée, dès mi-chemin.
+  const virtuous = company.ai?.leaning === 'vertueux';
+  const rivals = rivalsOf(state, company.id).filter((c) => !virtuous || c.blacklisted);
   if (!rivals.length) return;
-  const aim = aiTarget(state, company, rivals);
+  const aim = virtuous ? (() => { const c = closest(state, rivals), f = bestFrac(state, c); return f >= 0.5 ? { c, f } : null; })() : aiTarget(state, company, rivals);
   if (!aim) return;
   const target = aim.c;
   const attack = company.cash > STYLE_SAFE_CASH ? S.attack : Math.min(1, S.attack); // un requin fragile ne se ruine pas en coups
@@ -483,7 +522,7 @@ export function aiPlots(state, rng, company) {
   const bold = company.ai?.leaning === 'conquerant';
   if (!rng.chance(Math.min(AI_ATTACK_MAX, (bold ? AI_ATTACK_CHANCE * 3 : AI_ATTACK_CHANCE) * attack))) return;
   // Avec des liens dans la Mafia, ses navires (ses liens y frappent plus fort).
-  const front = !shipsOf(state, target.id).length ? 'image' : infamyTotal(company) > 0 ? 'ships'
+  const front = !shipsOf(state, target.id).length ? 'image' : infamyTotal(company) > 0 || virtuous ? 'ships'
     : (target.confidence ?? target.reputation) >= 60 && rng.chance(1 / 3) ? 'image' : rng.pick(['ships', 'clients']);
   const step = [3, 2, 1].find((s) => company.cash > campaignPrice(state, target.id, s) * 4);
   if (!step || campaignCheck(state, company.id, { target: target.id, front, step })) return;

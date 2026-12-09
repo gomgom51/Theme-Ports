@@ -16,6 +16,7 @@ import * as eco from './economy.js';
 import { GOODS } from '../data/goods.js';
 import { PORT_IDS } from '../data/ports.js';
 import { SURVEY } from '../data/ships.js';
+import { setLifted } from '../data/sanctions.js';
 import { newAdvisor } from './advisors.js';
 
 export const SAVE_VERSION = 5;
@@ -65,8 +66,14 @@ function fillDefaults(state) {
   state.seaOrder ??= null; // ordre des mers (sim/order.js) : absent = au repos (60), créé au premier mouvement
   if (state.seaOrder) state.seaOrder.pull ??= {}; // traction de chaque compagnie sur la jauge (victoire « La flotte fantôme »)
   state.council ??= null; // conseil maritime (sim/council.js) : absent = siège libre, aucune mesure
+  if (state.council) { state.council.fall ??= false; if (state.council.m) state.council.m.urgent ??= false; }
+  state.gangBoards ??= {}; // tableaux des gangs partagés (sim/dark.js, 2026-12-09) : l'ancien tableau d'une compagnie ne compte plus qu'à son port de l'ombre
+  state.piracy ??= { boosts: [] }; // vagues de piraterie en cours (sim/piracy.js)
+  state.embargo ??= { lifted: [], high: 0, next: null }; // sanctions levées quand l'ordre l'emporte (sim/events.js)
+  setLifted(state.embargo.lifted);
+  if (state.seaOrder) state.seaOrder.shady ??= {}; // affaires de l'ombre comptées pour le poids de la répétition (sim/order.js) // séance d'urgence sous 40 : déjà tenue pendant cette chute ? mesure d'urgence ?
   state.bigJobs ??= []; state.oilGlut ??= null; // grosses affaires de l'année (sim/bigjob.js), brut volé sur le marché (sim/events.js)
-  for (const c of state.companies) { c.bigNext ??= 0; c.bigAskAt ??= null; } // prochaine grosse affaire possible, dernière proposée
+  for (const c of state.companies) { c.bigNext ??= 0; c.bigAskAt ??= null; c.tipT ??= {}; } // prochaine grosse affaire possible, dernière proposée ; tipT : prochaine dénonciation possible, par rivale
   for (const b of state.bids || []) b.sell ??= []; // offre de rachat : navires de la cible que le racheteur ne garde pas (sim/takeover.js)
   state.settings.hardcore ??= false; // issues définitives (ui/save.js)
   state.saveSeq ??= 0;
@@ -104,7 +111,8 @@ function fillDefaults(state) {
     c.secretInfamy ??= 0; // dossier secret des affaires noires (sim/shadow.js) ; l'infamie déjà là reste publique
     if (c.human) c.advisor ??= newAdvisor(true); else c.advisor ??= null; // conseiller (sim/advisors.js) : Max d'office, point vert, sans fenêtre de choix
     if (c.advisor) { c.advisor.route ??= null; c.advisor.said ??= {}; delete c.advisor.ready; } // « La route » (version 0.031) : l'étape en cours, annoncée une fois au chargement ; les deux actions n'existent plus ; said : les paroles de Viktor sur les affaires noires (0.033)
-    if (c.hon) c.hon.dealt ??= 0; // « Le fossoyeur » : pertes infligées par vos campagnes (compte à partir de cette version)
+    if (c.hon) c.hon.dealt ??= 0;
+    if (c.hon) c.hon.deedsEver ??= Object.fromEntries(Object.keys(c.hon.deeds || {}).map((id) => [id, true])); // hauts faits déjà comptés pour l'ordre des mers // « Le fossoyeur » : pertes infligées par vos campagnes (compte à partir de cette version)
     if (c.advisor) c.advisor.bigSaid ??= null; // Viktor : la grosse affaire déjà annoncée (sa date de prochaine affaire, sim/advisors.js)
     c.depot ??= null; // entrepôt du port d'attache (sim/depot.js)
     if (!c.darkBoard) { c.darkBoard = {}; delete c.darkOfferAt; } // tableau des gangs (sim/dark.js, réseau de l'ombre) : une partie d'avant l'ouvre au prochain jour, sans le délai de l'ancien tirage

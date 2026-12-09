@@ -10,7 +10,7 @@
 // scène du jeu fête déjà (niveau, haut fait, record, liste noire) n'a pas de parole de victoire : le conseiller explique
 // seulement l'étape suivante, après la scène.
 import { HOURS_PER_DAY, dateOf, formatDate } from './util.js';
-import { netWorth, shipsOf, levelOf, portName, bookTotal, infamyTotal, TRUST, REP_BASE_CAP, FLEET } from './core.js';
+import { netWorth, assetWorth, shipsOf, levelOf, portName, bookTotal, infamyTotal, TRUST, REP_BASE_CAP, FLEET } from './core.js';
 import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, activeCompanies, dominationRivals, dominationLead, shadowLead } from './victory.js';
 import { ORDER, orderOf } from './order.js';
 import { hon, deedCount, recordsHeld, recordHolder, RECORDS, RECORD_IDS, DEEDS, DEED_IDS, DARK_COUNTRIES, HONOURS } from './honours.js';
@@ -24,6 +24,7 @@ import { OIL_GOODS } from '../data/goods.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { sealedTransponder } from './tech.js';
 import { bigReady } from './bigjob.js';
+import { seizureFine, FINE_SHARE } from './shady.js';
 import { money, pct, pctOf, dec } from './format.js';
 
 const D = HOURS_PER_DAY;
@@ -336,7 +337,7 @@ function routeOf(state, c, id) {
       () => `Dossier : ${Math.round(infamyTotal(c))} / ${BLACKLIST.infamy}`,
       () => !!c.blacklisted),
     stage('order', 'Faire basculer l\'ordre des mers', `Faire tomber l'ordre des mers à ${VICTORY.shadowOrder}`,
-      () => `L'ordre des mers est une jauge pour le monde entier, au repos à ${ORDER.rest}. Chaque affaire noire livrée la fait descendre, une cargaison sous sanctions moitié moins ; les colis, les mois sur la liste, les méfaits et la grosse affaire de l'année aussi. Les compagnies honnêtes la remontent (aides d'urgence, dénonciations, hauts faits, conseil maritime), et elle remonte seule chaque mois : une flotte qui s'arrête perd du terrain. À ${VICTORY.shadowOrder}, la flotte fantôme gagne : celle qui l'a le plus fait descendre sur ${ORDER.pullMonths} mois, sur la liste noire avec une affaire dans chaque pays. Plus la jauge tombe, plus les pirates, l'assurance et les douanes distraites pèsent sur tout le monde : les autres ont une raison de la remonter.`,
+      () => `L'ordre des mers est une jauge pour le monde entier, au repos à ${ORDER.rest}. Chaque affaire noire livrée la fait descendre, d'autant plus que vous les enchaînez (plein effet à ${ORDER.ramp} sur ${ORDER.pullMonths} mois), une cargaison sous sanctions moitié moins ; les colis, les mois sur la liste, les méfaits et la grosse affaire de l'année aussi. Les compagnies honnêtes la remontent (aides d'urgence, dénonciations, hauts faits, conseil maritime), et elle remonte seule chaque mois : une flotte qui s'arrête perd du terrain. Sous ${ORDER.low[0]}, le conseil maritime se réunit d'urgence. À ${VICTORY.shadowOrder}, la flotte fantôme gagne : celle qui l'a le plus fait descendre sur ${ORDER.pullMonths} mois, sur la liste noire avec une affaire dans chaque pays. Plus la jauge tombe, plus les pirates, l'assurance et les douanes distraites pèsent sur tout le monde : les autres ont une raison de la remonter.`,
       () => `Bienvenue sur la liste. Il n'y a rien à attendre : il faut tirer. Chaque affaire livrée fait descendre l'ordre des mers, et il remonte tout seul chaque mois. Les honnêtes le remontent aussi, parce que ça leur coûte. Un tableau par gang, une affaire par mois chacun : plus vous en prenez, plus vite il tombe. À ${VICTORY.shadowOrder}, c'est fini. Pour eux.`,
       () => (shadowSet(c) ? `Ordre des mers : ${Math.round(v)} → ${VICTORY.shadowOrder} · traction : ${lead.text}` : `Ordre des mers : ${Math.round(v)} → ${VICTORY.shadowOrder} · pays sous embargo : ${DARK_COUNTRIES.filter((f) => H.darkFrom[f]).length} / ${DARK_COUNTRIES.length}`)),
   ];
@@ -475,6 +476,9 @@ function pathTip(state, c) {
       if (!p || !SHADY_PORTS.includes(p) || (!docked && s.voyage.eta - state.t > ADVISE.parcelDays * D)) continue;
       const o = (state.offers || []).filter((x) => x.from === p && x.expires > state.t).sort((a, b) => b.pay - a.pay)[0];
       if (!o) continue;
+      // Une prise qui coulerait la compagnie (FINE_SHARE.sink, sim/shady.js) : Viktor le dit, sans interdire (choix du propriétaire 2026-12-09).
+      const fine = seizureFine(o.pay);
+      if (fine > FINE_SHARE.sink * Math.max(1, assetWorth(state, c.id))) return { key: 'colis', now: true, text: `Des colis attendent à ${portName(p)}. Le mieux payé rapporte ${money(o.pay)}, mais pris, il vous coûterait ${money(fine)} : plus du quart de ce que vous possédez. À votre taille, prenez un petit colis vers une douane clémente, ou grandissez d'abord. Les gangs attendront.` };
       return { key: 'colis', now: true, text: docked
         ? `Le ${s.name} est à quai à ${portName(p)}, sans colis. Des colis y attendent, onglet Contrats ; le mieux payé va à ${portName(o.to)} : ${money(o.pay)}. Lisez le risque affiché sur l'offre : c'est votre navire qui le court.`
         : `Le ${s.name} arrive bientôt à ${portName(p)}. Des colis y attendent ; le mieux payé va à ${portName(o.to)} : ${money(o.pay)}. Prenez-en un avant de repartir, s'il en reste. Lisez le risque affiché sur l'offre.` };
@@ -510,15 +514,15 @@ function viktorDark(state, notes, c) {
     }
     const trip = `voyage:${s.id}:${s.voyage.departT}`;
     if (said[trip] != null || !fresh(`port:${p}`, every)) continue;
-    const j = boardOf(c, p).find((x) => x.until > s.voyage.eta && fitsJob(s, x));
-    const next = Math.max(boardNext(c, p, 'noir'), state.t);
+    const j = boardOf(state, c, p).find((x) => x.until > s.voyage.eta && fitsJob(s, x));
+    const next = Math.max(boardNext(state, c, p, 'noir'), state.t);
     tell([trip, `port:${p}`], j
       ? `Le ${s.name} arrive à ${portName(p)} le ${formatDate(s.voyage.eta)}. Au tableau de ${gangName(p)} jusqu'au ${formatDate(j.until)} : ${jobKind(j).low} pour ${portName(j.to)}. Cales vides, l'affaire est à lui s'il la veut.`
       : `Le ${s.name} arrive à ${portName(p)} le ${formatDate(s.voyage.eta)}, mais rien au tableau de ${gangName(p)} pour lui à cette date. Prochaine affaire noire le ${formatDate(next)} : la page du port tient le calendrier.`);
   }
   // Le port de l'ombre : une affaire attend au tableau, mais aucun navire ne peut la prendre.
   if (!home || state.t < ADVISE.tipFrom * MONTH || !fresh('ombre', every)) return;
-  const jobs = boardOf(c, home).filter((j) => j.until > state.t);
+  const jobs = boardOf(state, c, home).filter((j) => j.until > state.t);
   if (!jobs.length) return;
   const ready = shipsOf(state, c.id).some((s) => s.port === home && s.status === 'port' && !s.cargo && !s.dark && !s.contraband && !s.seized && jobs.some((j) => fitsJob(s, j)));
   if (!ready) tell(['ombre'], `Vos gens de ${portName(home)} ont une affaire au tableau jusqu'au ${formatDate(jobs[0].until)}. Il faut un navire à quai chez vous, cales vides, avec la bonne cale : un cargo pour une affaire noire, un pétrolier ou un vraquier pour une cargaison sous sanctions.`);

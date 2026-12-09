@@ -65,8 +65,8 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   margins), `CYCLE` (freight cycle amplitude), `AGING` (used-ship depreciation,
   ageing costs), `AI_FLEET` (AI fleet cap) in `web/js/sim/economy.js` (all
   mirrored in `TUNING` for test sweeps); `RISK` and rates in
-  `web/js/sim/incidents.js`; fragile coasts (`FRAGILE`: clean-up factor, virtue loss, hull-ban days; `fragile` on 12 ports) in
-  `web/js/sim/pollution.js`, outside tanker's spill `OUTSIDE_SPILL` (about one every four years) in `web/js/sim/events.js`; flag `tax` / `crew` in `web/js/data/ports.js`;
+  `web/js/sim/incidents.js`; pirates (`PIRACY`: reputation defence `repFrom` / `repDef`, pirate wave event, recession and drought boosts; dormant zones' `wake` order in `PIRACY_ZONES`) in `web/js/sim/piracy.js`; fragile coasts (`FRAGILE`: clean-up factor, virtue loss, hull-ban days; `fragile` on 12 ports) in
+  `web/js/sim/pollution.js`, outside tanker's spill `OUTSIDE_SPILL` (about one every four years) and the sanctions lift on Iran and Venezuela when order prevails (`EMBARGO_LIFT`: gauge, months, return line, notice) in `web/js/sim/events.js`; flag `tax` / `crew` in `web/js/data/ports.js`;
   shippers (`RESERVE_*`, `DENOUNCE_HIT`, `AI_DENOUNCE`, `GRUDGE_DAYS`, `GRATITUDE`, emergency contract abandon `ABANDON`: penalty share of pay, trust, shipper's refusal days,
   `clientDemand`) in `web/js/sim/clients.js`; shipper poaching (`EXPOSE`, `SCANDAL`, price, `AI_POACH_CHANCE`) in `web/js/sim/plots.js`;
   per-goods trade spread `goodSpread`, `GOLDEN_CHANCE` and express golden deals `GOLDEN_EXPRESS` in `economy.js`; crew skill
@@ -78,7 +78,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   ice-class extension, icebreaker escort fees, end-of-season contract premium,
   Northern Sea Route safety horizon) in `web/js/sim/ice.js`, seasonal windows (`ice` on
   ports in `web/js/data/ports.js`, `ICE_PASSAGES`), Arctic fee `CANAL_FEE.nsr` in `economy.js`;
-  dark jobs and pro bono (`DARK` incl. `board` days a job stays on a gang's board and `homeCooldown` at a shadow home, `DARK_KINDS` pay/infamy, sanctioned cargo `SANCTION`: goods, pay × an ordinary freight, infamy, share of a dark job's order move; `CHARITY`) in `web/js/sim/dark.js`,
+  dark jobs and pro bono (`DARK` incl. `board` days a job stays on a gang's shared board, `homeCooldown` for the private board at a shadow home and `rivalry`, the pay cut while two companies hold a gang's trust, `DARK_KINDS` pay/infamy, sanctioned cargo `SANCTION`: goods, pay × an ordinary freight, infamy, share of a dark job's order move; `CHARITY`) in `web/js/sim/dark.js`,
   the blacklisted company's yearly big job (`BIG`: yearly wait, re-offer days, pay 10–16 M$, date lead, infamy, customs watch
   share and odds, order move, AI cash and dump; `BIG_KINDS`: ships, destinations, event lengths) in `web/js/sim/bigjob.js`,
   infamy reputation cap `repCap` in `web/js/sim/core.js`; city tenders (`TENDER`: frequency, premium as a multiple of
@@ -93,14 +93,14 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   (share of net worth) in `web/js/sim/ai.js`; prospecting for shippers (`PROSPECT`: duration,
   odds per port size / reputation / loyalty / office / negotiation skill, lead share and range, pay) in
   `web/js/sim/prospect.js`; advisors (`ADVISE`: Max's months before the end, Grace's trust and virtue, hold months, monthly-tip thresholds: empty share, loss months, worn condition, idle cash, record gap, Viktor's parcel reach `parcelDays` and dark job line spacing `darkEvery`, first tip `tipFrom`, stage reminder `remindMonths`; « La route » stage goals `loaded`, `loadedMin`, `earners`, `bulkShare`, `bulkMin`, `growLevel`, `records`; stages in `routeOf`) in `web/js/sim/advisors.js`; victories (`VICTORY`: alert steps, reputation level and deed count, legend record count,
-  shadow knife line `shadowOrder`, sole master's lead `domLead` and hold `domHoldDays`) in `web/js/sim/victory.js`, deed and record thresholds (`HONOURS`) in `web/js/sim/honours.js` (with the solid part of records: `solidFill`, `solidDays`, `stealShare`), legend hold `legendHoldDays` in `victory.js`,
+  shadow knife line `shadowOrder`, sole master's lead `domLead` and hold `domHoldDays`) in `web/js/sim/victory.js`, deed and record thresholds (`HONOURS`, incl. « Le Juste » `handsYears` and its loss `justLoss`) and the image value of honours held (`IMAGE`: 2 % × n² of the assets, cap) in `web/js/sim/honours.js` (with the solid part of records: `solidFill`, `solidDays`, `stealShare`), legend hold `legendHoldDays` in `victory.js`,
   ordinary reputation cap `REP_BASE_CAP`, clean-conduct virtue gain `STANDING`, virtue sources `VIRTUE_SOURCES` and trust vs rivals `TRUST` (base, weight of the reliability gap, step, slip size and cap, memory, small-record prior, target overshoot above the cap, `deed`: target bonus per deed) in `core.js`, takeovers (`TAKEOVER`: size 2.5× the target's net worth, premium 15 % + 0.2 point per point of trust,
   level 5, one a year, warning at 80 % of the size, 30-day offer, six-month reprieve odds, AI chance and margin) in `web/js/sim/takeover.js`, campaigns against a rival (`CAMPAIGN`:
   60 days, steps with price share of the target's net worth, virtue, leak, hits, scandal; impact ×1.4–2.6 of the price, joint ×2.5,
   image points, scandal fine, partner cash, AI joint threshold, invitation days, Mafia ties `mafia`: ships-front loss per infamy point; `FRONTS`; `AI_ATTACK_CHANCE`) in `web/js/sim/plots.js`,
   blacklist (`BLACKLIST`: infamy line, warning, shadow bank) in `web/js/sim/shadow.js`, rewritten papers that
   remove a ship's embargo stamp (`PAPERS`: price share and floor, days, IMO trace odds, fine factor, hold, virtue) and
-  the gap in the track left by a transponder switched at sea (`GAP`: odds, fine, days held) in `web/js/sim/shady.js` and the shadow AI's use of the papers (`AI_PAPERS`) in `web/js/sim/ai.js`, AI leanings (`AI_LEANINGS`,
+  the gap in the track left by a transponder switched at sea (`GAP`: odds, fine, days held) and the parcel fine at your size (`FINE_SHARE`: shown, red, AI's expected-loss limit) in `web/js/sim/shady.js` and the shadow AI's use of the papers (`AI_PAPERS`) in `web/js/sim/ai.js`, the virtuous AI's deed hunting (`AI_VIRTUOUS`: fleet size, clean cargo from N ships, armed guards: cash, odds, teams) in `web/js/sim/ai.js`, AI leanings (`AI_LEANINGS`,
   `AI_BUILDER_FLEET`, new ships and fleet renewal `AI_RENEW`: virtuous renewal age, cash and electric threshold, orders per
   cash, yard, replacement family) in `web/js/sim/ai.js`, AI play styles (`AI_STYLES`, `AI_STYLE_NEUTRAL`, `AI_STYLE_FIT`:
   debt, borrowing, trade share, new-ship cash, renewal age, options, used listings, size/price/fuel tastes, repairs,
@@ -111,9 +111,9 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   delays, default limits) in `web/js/sim/orders.js`; bank (`BANK`: low-cash pause, banker warning, overdraft limit,
   seizure notice days) in `web/js/sim/core.js`; home-port warehouse (`DEPOT`: sizes and build prices, resale share, monthly
   fixed costs, stock fee, insurance and excess, theft / damaged goods / building damage odds and shares) in `web/js/data/depot.js`;
-  order of the seas (`ORDER`: start and rest 60, monthly drift, moves, warning steps, the six slides at 0 / 60 / 100;
-  `PREMIUM_REP`, `PREMIUM_SHARE`) and the maritime council (`COUNCIL`: seat, yearly measure, notice, length, order points,
-  inspections and charter factors) in `web/js/sim/order.js`;
+  order of the seas (`ORDER`: start and rest 60, monthly drift, moves, `ramp` / `rampParcel` (a company's dark moves weigh n / 12 of its own jobs in 12 months), warning steps, the six slides at 0 / 60 / 100;
+  `PREMIUM_REP`, `PREMIUM_SHARE`) and the maritime council (`COUNCIL`: seat, emergency seat `urgent`, yearly measure, notice, length, order points,
+  inspections, charter and « chasse aux trafics » `hunt` factors; `caught` move) in `web/js/sim/order.js`;
   head-office costs past twelve ships (`FLEET`: free ships, step per extra ship) in `web/js/sim/core.js` and the rivals' ship
   limit under them (`AI_OVERHEAD_SHARE`, `AI_OVERHEAD_MAX`) in `web/js/sim/ai.js`.
 - Lessons (trade): AI trade estimates must use the price expected on arrival
@@ -178,7 +178,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   takeovers (they open at level 5) and the reputation victory.
 - Takeovers, the size rule (owner's pick 2026-12-01, kept as built 2026-12-04 after two measured builds; the share
   slices before it were judged "too complicated and too central, you have to care about who buys who"; mechanics
-  doc 14): one move, once the buyer's net worth is 2.5 times
+  doc 14): one move, once the buyer's net worth (assets + image of the honours held, owner's pick 2026-12-09) is 2.5 times
   the target's; price = its net worth plus 15 % (trust 0) to 35 % (trust 100), paid from net cash (cash − debt − cargo
   loans), never borrowed; from office level 5, one buyout a year. A human target gets a 30-day offer, can ask for six
   months (odds from trust) and is warned when a rival reaches 80 % of the size, then when it can buy. The blacklist
@@ -231,7 +231,8 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   seafaring nation (crews learn faster; chip icon 👨 = the old captain face), tender insider (tenders seen days before
   the public date `t.pub`), national yard (`yardsFor`: order at home, sooner, two-year warranty; Gdańsk) and green city
   (useful goods from or to home earn more virtue; electric ships two years ahead, option and battery, owner's pick
-  2026-12-01: `HOME.greenElectric`, `electricLead`). Hamburg is a tender insider. The weakest ports on paper get the big
+  2026-12-01: `HOME.greenElectric`, `electricLead`; profit tax cut by virtue, 0 at 60 up to 30 % at 100 (60 % measured: reputation won 35 of 64), owner's pick
+  2026-12-09: `HOME.greenTax`, `taxRate`). Hamburg is a tender insider. The weakest ports on paper get the big
   version (`HOME.big`, `perkVal`). Knobs: `HOME` in `home.js`.
   Owner's rules (round 2): a company based in a financial hub that buys a company based in an embargoed country pays a
   fine (half the price, at least 5 M$, `HOME.embargoFine*`) and is expelled: its head office moves to the bought
@@ -267,9 +268,11 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
 - Order of the seas (owner's pick 2026-12-08, "shadow companies should reach a level where some dark jobs actually
   could impact other players… players succeeding at reputation should have another impact on the game"; `sim/order.js`,
   mechanics doc 10): one world gauge 0 (Sans loi) to 100 (Sous contrôle), five named stages, at rest at 60 = the rules as they were. Dark jobs,
-  parcels, misdeeds and blacklist months wear it down; aid, denunciations, deeds and months at reputation 90 build it up;
-  it drifts back toward 60 each month. Six rules slide with it for everyone (embargo-mark fine odds, customs finds,
-  worn-ship inspections, pirates, insurance, premium contracts). Rule 1: what is rolled on the way uses the order of the
+  parcels (weighted by how many the company chained in 12 months, owner's pick 2026-12-09: a neutral player's odd job barely
+  shows), misdeeds and blacklist months wear it down; aid, denunciations, deeds and months at reputation 90 build it up;
+  it drifts back toward 60 by 1 point each month (a harder pull-back below 60 was measured and removed, owner's pick
+  2026-12-09: it made the line at 10 a wall). Six rules slide with it for everyone (embargo-mark fine odds, customs finds,
+  worn-ship inspections, pirates (lawless side only; new pirate zones wake under 40 and 25), insurance, premium contracts). Rule 1: what is rolled on the way uses the order of the
   departure day, what is taken on board keeps the day it was taken, standing orders never take odds higher than the day
   they were given. On screen (owner's picks 2026-12-09, `ui/seaorder.js`): a card at the bottom, just right of the
   ranking and of its height, on a grey storm sea with chart rays behind the knife and, mirrored, behind the star; the
@@ -280,12 +283,14 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   what moved it this month and each company's 12-month pull. Never « mers bien
   tenues » (owner: bad name), and no red (domination) or ⚖ (embargo) for the gauge itself. The reputation leader's move is the maritime council
   (`sim/council.js`): reputation 90 with three deeds, one measure a year for six months announced 30 days ahead
-  (inspections everywhere, embargo patrols in every port, clean cargo charter), +10 order; a player may pass (rule 2).
+  (inspections everywhere, « chasse aux trafics », clean cargo charter), +10 order; a player may pass (rule 2). Below 40
+  it meets in emergency session (owner's pick 2026-12-09, so the reputation player can answer a shadow surge): the best
+  reputation at 75 or more, no deed needed, picks one more measure, once per fall (the gauge must get back to 60).
   The shadow leader's big job belongs to the shadow-trade thread. Not measured.
 - Advantages of the honours (owner's pick 2026-12-08, "records, deeds and misdeeds should give some kind of rewards or
   capacity"; `sim/perks.js`, table in mechanics doc 15): every deed, record and misdeed gives its holder one advantage
   in its own field, written on the honour before it is earned (`perk` text, « Avantage : … »). A deed's advantage is
-  kept for good; a record's or a misdeed's leaves with it, and the news says so. What is already signed stays as signed
+  kept for good (except « Le Juste », the one deed that can be lost and won back); a record's or a misdeed's leaves with it, and the news says so. What is already signed stays as signed
   (contract pay and payment outcome, a parcel's pay and discretion step, the length of an embargo mark, a campaign's
   leak and parry price, a yard's delivery date): an advantage changing hands never changes a risk on the way (rule 1).
   A new honour gets its `perk` and its function in `perks.js`, called where the rule is computed so the screen and the

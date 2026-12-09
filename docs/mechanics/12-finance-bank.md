@@ -17,14 +17,22 @@ insurance), siege (head-office costs, below), ports (fees, canals, escorts), rep
 ## Net worth
 
 ```
-netWorth = cash + fleetValue (ship values − new-build aid still owed) + cargoValue (traded cargo cost) + depotWorth (warehouse:
+assetWorth = cash + fleetValue (ship values − new-build aid still owed) + cargoValue (traded cargo cost) + depotWorth (warehouse:
            stock at cost + building at half what was paid, data/depot.js) + ordersValue (paid new builds)
          + pendingValue (payments to collect + receivables) − debt − cargoLoans
+netWorth = assetWorth + imageValue             (image: honours held, below)
 netCash  = cash − debt − cargoLoans            (takeovers are paid from this, never borrowed)
 ```
 
-Net worth drives: office level (sticky), takeover price, cargo-loan cap, AI decisions, family-first
-biggest rival, ranking at the end. History kept weekly (`recordHistory`).
+**Image** (owner's pick 2026-12-09, "image also has value"; `imageShare` and `IMAGE` in `sim/honours.js`, `imageValue`
+in `sim/core.js`): every honour held (deed, record, misdeed: `honoursHeld`) adds `IMAGE.k` 2 % × n² of the assets, at
+most `IMAGE.cap` 50 % (1 honour +2 %, 2 +8 %, 3 +18 %, 4 +32 %, 5 or more +50 %). A lost record or deed takes its share
+away. Shown in Office → Finances (« dont image ») and on each rival card.
+
+Net worth (assets + image) drives: takeovers (size rule and price, [14](14-rivalry-takeovers.md)), « Seul maître à
+bord » (worth more than all the rivals left together), AI targeting, family-first biggest rival, the ranking and its
+history (`recordHistory`). Assets alone drive: office levels (sticky) and the music, the cargo-loan cap, the AI's
+largest acceptable embargo fine, campaign prices.
 
 ## Bank
 
@@ -62,8 +70,8 @@ biggest rival, ranking at the end. History kept weekly (`recordHistory`).
 
 ## Taxes
 
-Monthly, on positive profit of the month (sum of all books) × `FLAGS[flag].tax` (0 % AE/SG/PA …
-21 % AR/CO).
+Monthly, on positive profit of the month (sum of all books) × `taxRate(company)` = `FLAGS[flag].tax` (6 % … 21 %),
+less the green-city cut for a company based in Auckland, Vancouver or Sydney (`greenTaxCut`, [03](03-home-ports.md)).
 
 ## Costs paid automatically each day
 

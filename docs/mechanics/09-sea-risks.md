@@ -126,12 +126,27 @@ strength 2–7), guinee (1.4 %, 3–8), malacca (0.33 %, 1–4), sulu (0.64 %, 2
 were raised when the old circles became polygons so the average exposure over every port-to-port route stays the same
 (the polygons are tighter: fewer miles inside); ports inside a zone did not change (Djibouti, Lagos, Tema, Singapore,
 Port Klang, Puerto La Cruz). A rival's « paid pirates » are now one flavour of a campaign hit (a booked loss,
-no attack roll, [14](14-rivalry-takeovers.md)); they no longer change the rate or the strength. A company with the
-order of the seas of the departure day multiplies the rate (× 2 lawless, × 0.5 well kept, [10](10-world-events.md)); the
-deed « Corsaire » is attacked half as often (`piratesK` on the zone's rate, in the departure risk and the hourly roll,
-[15](15-victories-honours.md)).
+no attack roll, [14](14-rivalry-takeovers.md)); they no longer change the rate or the strength. The order of the seas
+of the departure day multiplies the rate (× 2 at 0, × 1 from 60 up: owner's pick 2026-12-09, a well-kept sea no longer
+cuts pirates, [10](10-world-events.md)); the deed « Corsaire » is attacked half as often (`piratesK` on the zone's rate,
+in the departure risk and the hourly roll, [15](15-victories-honours.md)).
+
+**Pirates follow the tension** (owner's pick 2026-12-09, `PIRACY` in `sim/piracy.js`):
+- Four dormant zones wake when the order of the seas falls under their `wake`: Canal du Mozambique (0.6 %/day,
+  strength 2–5) and Mer de Chine méridionale (0.5 %, 1–4) under 40, Golfe du Bengale (0.4 %, 1–3) and Côtes d'Haïti
+  (0.6 %, 2–5) under 25. `zoneOn(z, p)`: a zone with no `wake` is always on.
+- Boosts (`state.piracy.boosts`, `boostPiracy(state, zones, k, days, wake)`): the world event « Vague de piraterie »
+  (`pirates`, weight 2, about once a year) multiplies one active zone by `PIRACY.wave.k` 2.5 for 28–56 days, or, with
+  odds `wakeShare` 0.4, wakes a dormant zone for that time; a recession raises every zone × 1.5 for 90 days, a drought
+  Aden and Guinea × 1.5 for 60 days ([10](10-world-events.md)). The map darkens a boosted zone.
+- `piracyNow(state)` = `{ v, k, woke }` (order, zone multipliers, zones woken by an event); a voyage keeps the one of its
+  departure day (`voyage.pirates`, rule 1), and a standing order calls rather than sail into a boosted or newly woken
+  zone (`routeOk`, `routeFlags` `:boost` in `sim/orders.js`).
+- Reputation fights back: from `PIRACY.repFrom` 60, reputation adds up to `repDef` 0.5 defence (at 100) to every phase
+  (`repDefence`), a small bonus that replaces the old cut of the rate.
 
 Three phases, each `p = clamp(0.2 + 0.18 × (def − att), 0.05, 0.95)`; the first success repels:
+(Each phase's def also gets the reputation bonus `repDefence`.)
 - approach: def `max(0, (speed − 13)/2.5) + navigation 0.7`, att `s/3`
 - boarding: def `barbeles 1.6 + crew×0.5 + combat`, att `s/2.2` (the wire fitted at a yard, or put up by a combat crew at rank 2: `wired`)
 - fight on board: def `gardes 4 + crew×0.5 + combat`, att `s/1.6`
