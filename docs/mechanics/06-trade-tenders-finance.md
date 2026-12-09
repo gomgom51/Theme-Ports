@@ -113,7 +113,14 @@ were left at 6 days then; since 2026-12-04 they stay 21–35 days like lots ([10
   « Maritime Alert », 3.2 s, made by the author with Suno, -21 LUFS like the trust sounds (owner's pick 2026-12-08;
   it replaced the news-jingle cymbal of 2026-12-02, the paper slide of 2026-12-01 and, before that, a cello that made
   a mish-mash with the bells and horns); the bell if that file is missing) and rivals' commitment toasts only reach a company with a ship that can carry the good into that port
-  (`tenderServable`, `ui/opps.js`).
+  (`tenderServable`, `ui/opps.js`). With the sound, and only then, the card arrives as breaking news (owner's pick
+  2026-12-09, "the sound is really like breaking news"): the cards below slide down to make room, the card comes in
+  from the left under a slanted « FLASH » band in the card's own colour (gold chevrons; cream on a gold prospecting
+  lead), the band slides off to the right, a gold sheen crosses the card and its left edge blinks three times; 2.8 s
+  in all, matched to the jingle's opening hit. Same for bargain lots, the ship auction and prospecting leads; never
+  for aid calls, dubious lots or anything without the sound, and nothing with ☰ → Animations off. Column folded: the
+  « Opportunités » button gets the band. `breakingNews` in `ui/opps.js`, called next to `play('opportunity')` in
+  `main.js`; the effect resumes where it was when the column is redrawn.
 - **Public date** (`t.pub`, tender insider perk in [03](03-home-ports.md)): the news and the card come at
   `t0 + max(HOME.tenderDays)`; a tender insider sees it `tenderLead` days earlier (`tenderSeen`, `tenderAt(…, company)`).
   The holder of the record « L'ami des villes » sees every tender one day before the others (`tenderAhead` = home lead

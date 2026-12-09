@@ -2021,6 +2021,7 @@ export default {
   "Au départ de :": "Loading in:",
   "Aucun de vos navires ne peut transporter cette aide.": "None of your ships can carry this aid.",
   "Opportunités ({0})": "Opportunities ({0})",
+  "FLASH": "FLASH",
   "À temps :": "In time:",
   "sur place": "on the spot",
   "Plus aucun de vos navires ne peut y arriver à temps.": "None of your ships can get there in time any more.",
