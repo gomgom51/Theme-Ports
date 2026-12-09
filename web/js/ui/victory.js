@@ -2,13 +2,18 @@
 // et ce qui s'y rattache (hauts faits, records, méfaits ; concurrents et classement dans panels.js).
 import { h, date, money, pctOf, dec } from './dom.js';
 import { logoBadge } from './logos.js';
-import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress } from '../sim/victory.js';
+import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, shadowLead } from '../sim/victory.js';
 import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, HONOURS, deedCount, recordHolder, hon, recordSolid, onPaper, stealFloor } from '../sim/honours.js';
-import { repCap, TRUST } from '../sim/core.js';
+import { repCap, TRUST, portName } from '../sim/core.js';
 import { OFFICE_TIERS } from '../data/offices.js';
 import { honourSVG, deedIcon } from './trophyart.js';
 import * as TK from '../sim/takeover.js';
 import { BLACKLIST } from '../sim/shadow.js';
+import { ORDER } from '../sim/order.js';
+import { darkPorts } from '../sim/dark.js';
+import { PORTS } from '../data/ports.js';
+import { flagEl } from './flags.js';
+import { boardLines, listLine } from './dark.js';
 
 const D = 24;
 const badge = (c, size = 26) => h('span.badge-wrap', { html: logoBadge(c.logo, c.color, size) });
@@ -56,7 +61,7 @@ export function raceTab(app, kind) {
     if (kind === 'domination') card.append(h('p.small.muted', { title: `Étape 1 : racheter un concurrent (onglet Concurrents : peser ${dec(TK.TAKEOVER.size, 1)} fois sa valeur nette et payer comptant, un rachat par an, dès le niveau ${TK.TAKEOVER.minLevel + 1}) ou le ruiner (une faillite revient au concurrent qui a le plus dépensé en coups bas contre lui dans l'année, au moins ${pctOf(HONOURS.ruin)} de sa plus haute valeur nette de l'année). Étape 2 : votre valeur nette dépasse celle de tous les concurrents encore en course réunis. Étape 3 : garder cette avance ${Math.round(VICTORY.domHoldDays / 365 * 12)} mois ; tout le monde est prévenu quand le compte à rebours démarre, et il repart de zéro si l'avance est perdue. Une compagnie de la liste noire ne s'achète pas et ne compte pas. S'il ne reste aucun concurrent en course, la victoire est immédiate.` }, 'Le compte à rebours repart de zéro si l\'avance est perdue · éliminer tous ses concurrents gagne aussitôt.'));
     if (kind === 'legend') card.append(h('p.small.muted', { title: `${solidTip()} Cinq records, puis les garder ${Math.round(VICTORY.legendHoldDays / 30)} mois : tout le monde est prévenu au départ du compte à rebours, qui repart de zéro si un record est perdu.` },
       `Faire mieux que le détenteur lui prend un record ; un record tenu sur le papier se reprend pour de vrai · puis tenir ${Math.round(VICTORY.legendHoldDays / 30)} mois.`));
-    if (kind === 'shadow') card.append(h('p.small.muted', { title: 'La liste noire tombe quand l\'infamie atteint son maximum (affaires noires) : vous serez prévenu avant de franchir la ligne. Elle sort la compagnie du jeu des rachats : personne ne peut la racheter, elle ne rachète personne. Il reste à la ruiner.' }, 'Liste noire à l\'infamie maximale (prévenu avant) · hors du jeu des rachats.'));
+    if (kind === 'shadow') card.append(h('p.small.muted', { title: `La liste noire tombe quand l'infamie atteint son maximum (affaires noires) : vous serez prévenu avant de franchir la ligne. Elle sort la compagnie du jeu des rachats : personne ne peut la racheter, elle ne rachète personne. Il reste à la ruiner. L'ordre des mers baisse avec chaque affaire noire, colis, mois sur la liste, méfait et grosse affaire ; il remonte avec les aides d'urgence, les dénonciations, les hauts faits, les compagnies très respectées, le conseil maritime, et chaque mois tout seul vers ${ORDER.rest}. Tout le monde est prévenu à ${ORDER.low[0]} et à ${ORDER.low[1]}.` }, `Faire tomber l'ordre des mers à ${VICTORY.shadowOrder} : les compagnies honnêtes le font remonter, et il remonte seul chaque mois.`));
   } else {
     box.append(h('p.small.muted', 'Cette victoire est désactivée pour cette partie, mais ses autres onglets restent utiles.'));
   }
@@ -64,10 +69,19 @@ export function raceTab(app, kind) {
   if (kind === 'shadow') box.append(shadowStatus(state, state.companies[me]));
   return box;
 }
-// Où en est votre compagnie côté ombre : infamie (plafond des notes) et liste noire.
+// Où en est votre compagnie côté ombre : infamie (plafond des notes), liste noire, et la route entière (choix du
+// propriétaire, 2026-12-09 : une page pour tout le chemin) : les huit gangs, leur confiance en mots, leur tableau ; les
+// ports noirs s'allument sur la carte tant que la page est ouverte (victoryPanel, mapPorts).
 function shadowStatus(state, c) {
   const inf = Math.floor(c.infamy || 0);
+  const H = hon(c), lead = shadowLead(state, c);
   return h('div.vic-shadow-status', [
+    h('h3', 'La route de l\'ombre'),
+    h('p.small', [`Votre traction sur l'ordre des mers (${ORDER.pullMonths} mois) : ${lead.text}.`, ' ', listLine(c)]),
+    ...darkPorts().map((p) => h('div.card', [h('div.card-main', [
+      h('div.card-title', [flagEl(PORTS[p].flag), ` ${portName(p)}`, H.darkFrom[PORTS[p].flag] ? h('span.tag', { title: 'Une affaire noire de ce pays est déjà livrée.' }, '✓ pays') : null]),
+      ...boardLines(state, c, p),
+    ])])),
     h('h3', 'Votre compagnie'),
     h('p', c.blacklisted ? `☠ Sur la liste noire depuis le ${date(c.blacklisted.t, true)}. Infamie : ${inf}.`
       : inf ? `Infamie : ${inf} (la liste noire tombe à ${BLACKLIST.infamy}). Votre confiance et votre vertu ne pourront plus dépasser ${100 - Math.min(80, inf)}/100.`
@@ -109,6 +123,15 @@ export function recordProgress(state, me, kind, id) {
   return h('div.rec-progress', [bar(v / Math.max(1e-9, target)), h('div.small.muted', rec ? `Vous : ${R.fmt(v)} · à battre : plus de ${R.fmt(rec.value)}` : `Vous : ${R.fmt(v)} / ${R.fmt(target)}`),
     miss && miss.length ? h('details.rec-missing', [h('summary.small', `Il vous manque : ${miss.length}`), h('div.small', miss.flatMap((m, i) => [i ? ', ' : null, h('span', m)]))]) : null]);
 }
+// L'avantage d'une distinction (texte `perk`, sim/honours.js et sim/perks.js), dit sur sa carte avant même qu'elle soit
+// gagnée (onglets des victoires, guide, fiche du bureau).
+export const perkLine = (D) => (D?.perk ? h('div.small.honour-perk', [h('b', 'Avantage :'), ' ', h('span', D.perk)]) : null);
+const PERK_RULE = {
+  deed: 'Chaque haut fait donne un avantage, gardé pour toujours.',
+  record: 'Chaque record donne un avantage à son détenteur : il part avec le record. Ce qui est déjà signé reste comme signé.',
+  evil: 'Chaque méfait donne un avantage à son détenteur : il part avec le méfait. Ce qui est déjà signé reste comme signé.',
+};
+export const perkRule = (kind) => h('p.small.muted', PERK_RULE[kind]);
 function recordCards(app, kind) {
   const { state } = app;
   const me = state.companies[app.ui.activeCompany];
@@ -121,6 +144,7 @@ function recordCards(app, kind) {
       h('div.grow', [
         h('b', R.name),
         h('div.small', R.text),
+        perkLine(R),
         h('div.small.trophy-holder', holderLine(state, rec, R, me.id, kind === 'evil' ? null : id)),
         mine ? null : recordProgress(state, me, kind, id),
         rec && rec.holder !== me.id && rec.holder != null && state.companies[rec.holder] && rec.t != null ? h('div.small.muted', `Depuis le ${date(rec.t, true)}`) : null,
@@ -137,6 +161,7 @@ export function deedsTab(app) {
   box.append(codexLink(app, 'hauts-faits'));
   box.append(h('h3', `Hauts faits · ${n} / ${DEED_IDS.length}`));
   box.append(h('p.small.muted', `Chaque compagnie peut tous les gagner. La réputation ordinaire plafonne à 95 ; chacun des cinq premiers hauts faits relève le plafond d'un point et la cible de votre confiance de ${TRUST.deed} points. Votre plafond : ${Math.floor(repCap(me))}.`));
+  box.append(perkRule('deed'));
   box.append(h('div.deed-grid', DEED_IDS.map((id) => {
     const Dd = DEEDS[id], got = H.deeds[id];
     const p = got ? null : Dd.progress(state, me);
@@ -145,6 +170,7 @@ export function deedsTab(app) {
       h('div.grow', [
         h('b', Dd.name),
         h('div.small', Dd.text),
+        perkLine(Dd),
         got ? h('div.small.good', `Gagné le ${date(got, true)}`) : h('div', [bar(p.frac), h('div.small.muted', p.text)]),
       ]),
     ]);
@@ -162,6 +188,7 @@ export function recordsTab(app, kind) {
     box.append(h('h3', 'Records'));
     box.append(h('p.small.muted', { title: `Un seul détenteur à la fois. Le premier qui atteint le seuil prend le record ; les records chiffrés se battent ensuite en faisant mieux que le détenteur. ${solidTip()} Les trophées trônent sur l'étagère du bureau de leur détenteur.` }, 'Un seul détenteur à la fois ; faire mieux le prend, et un record tenu sur le papier se reprend pour de vrai.'));
   }
+  box.append(perkRule(kind === 'evil' ? 'evil' : 'record'));
   box.append(recordCards(app, kind));
   return box;
 }

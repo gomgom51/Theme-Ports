@@ -41,8 +41,11 @@ export const GANGS = {
   manille: 'la Hermandad del Galeón', veracruz: 'la Cofradía de Ulúa', alexandrie: 'la Confrérie du Phare', nampo: 'la Maison du Barrage',
   es_sider: 'la Fraternité des Sables', chittagong: 'la Bande de la Karnaphuli', novorossiysk: 'la Brigade de Tsemes',
   marseille: 'Hauts l\'un pique', // nom choisi par l'auteur du jeu
+  // Le réseau de l'ombre (choix du propriétaire, 2026-12-09) : chaque port d'un pays sous embargo a son gang.
+  ust_luga: 'la Confrérie du Chenal', murmansk: 'la Bande de la Kola', sabetta: 'la Meute de Yamal', vladivostok: 'la Fraternité de la Corne d\'Or',
 };
-export const SHADY_PORTS = ['colon', 'cartagena', 'puerto_la_cruz', 'lagos', 'tema', 'abidjan', 'luanda', 'djibouti', 'bandar_abbas', 'karachi', 'mombasa', 'manille', 'veracruz', 'alexandrie', 'nampo', 'es_sider', 'chittagong', 'novorossiysk', 'marseille'];
+export const SHADY_PORTS = ['colon', 'cartagena', 'puerto_la_cruz', 'lagos', 'tema', 'abidjan', 'luanda', 'djibouti', 'bandar_abbas', 'karachi', 'mombasa', 'manille', 'veracruz', 'alexandrie', 'nampo', 'es_sider', 'chittagong', 'novorossiysk', 'marseille',
+  'ust_luga', 'murmansk', 'sabetta', 'vladivostok']; // tout port d'un pays sous embargo a son gang (réseau de l'ombre, 2026-12-09)
 // Le gang du port, toujours le même, au milieu d'une phrase (« aux mains de la Brigade de Tsemes ») ; « la pègre
 // locale » là où aucun gang n'a de nom.
 export const gangName = (port) => GANGS[port] || 'la pègre locale';

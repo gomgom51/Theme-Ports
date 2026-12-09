@@ -1,19 +1,21 @@
 // Compagnies gérées par l'ordinateur. Elles jouent avec les mêmes règles et
 // les mêmes actions que les joueurs humains.
 import { imageFactor } from './clients.js';
+import { foulK } from './payments.js';
+import { contractK } from './perks.js';
 import { nationalYard, winterPayK, electricLead } from './home.js';
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { SHIP_TYPES, SURVEY } from '../data/ships.js';
 import { GOODS, OIL_GOODS } from '../data/goods.js';
 import * as eco from './economy.js';
 import * as act from './actions.js';
-import { shipsOf, fleetValue, ordersValue, creditLimit, contractById, bookTotal, netWorth, pickShipName } from './core.js';
+import { shipsOf, fleetValue, ordersValue, creditLimit, contractById, bookTotal, netWorth, pickShipName, FLEET, fleetFree } from './core.js';
 import { HOURS_PER_DAY } from './util.js';
 import { INCIDENT_BASE, wearRisk, inspectionThreshold, strictRisk } from './incidents.js';
 import { surveyOpen, surveyLate, surveyDaysLeft, surveyQuote, surveyEstimate, fakeQuote, refitDue } from './survey.js';
 import { ENFORCING } from '../data/sanctions.js';
 import { hasEquip, installEquipment } from './equipment.js';
-import { acceptOffer, detectionChance, sanctionFine, taintActive, markedValue, papersQuote, buyPapers, TAINT_DAYS } from './shady.js';
+import { acceptOffer, detectionChance, cargoSteps, cargoCustomsK, sanctionFine, taintActive, markedValue, papersQuote, buyPapers, taintEnd } from './shady.js';
 import { patrolRisk } from './patrols.js';
 import { isSeasonal } from './ice.js';
 import { grudgeAt, aidVirtue } from './dark.js';
@@ -91,7 +93,7 @@ export function tripCost(state, ctx, ship, to, extraHours = 0) {
 export const AI_PAPERS = { days: 180, cash: 3 };
 function aiPapers(state, rng, ship, company) {
   const t = taintActive(state, ship), q = t && !company.blacklisted ? papersQuote(state, ship) : null;
-  if (!q || (t.t + TAINT_DAYS * HOURS_PER_DAY - state.t) / HOURS_PER_DAY < AI_PAPERS.days || company.cash < q.cost * AI_PAPERS.cash) return false;
+  if (!q || (taintEnd(t) - state.t) / HOURS_PER_DAY < AI_PAPERS.days || company.cash < q.cost * AI_PAPERS.cash) return false;
   return buyPapers(state, ship.id, pickShipName(state, rng, PORTS[ship.port].flag)).ok;
 }
 
@@ -225,7 +227,8 @@ export function aiShipIdle(state, ctx, rng, ship) {
   // embargo (la confiance des gangs, puis une affaire dans chaque pays).
   if (company.ai?.leaning === 'ombre' && darkCapable(ship) && !ship.cargo && rng.chance(0.4)) {
     const H = company.hon || {};
-    const dark = PORT_IDS.filter((p) => p !== here && darkPort(p) && !grudgeAt(state, company, p) && eco.fitsPort(p, ship) && !closedPort(company, p) && ctx.distanceInfo(here, p))
+    const dark = PORT_IDS.filter((p) => p !== here && darkPort(p) && !grudgeAt(state, company, p) && eco.fitsPort(p, ship) && !closedPort(company, p) && ctx.distanceInfo(here, p)
+      && !(isSeasonal(p) && act.planVoyage(state, ctx, ship, p, T.speed * 0.9).iceRisk > 0)) // ports russes du réseau de l'ombre : pas vers les glaces
       .map((p) => [p, (H.darkFrom?.[PORTS[p].flag] ? 1 : 3) / (ctx.distanceInfo(here, p).nm + 1500)]);
     if (dark.length && act.depart(state, ctx, ship.id, rng.weighted(dark), T.speed, true).ok) return;
   }
@@ -337,7 +340,7 @@ export function jobOptions(state, ctx, ship, o) {
     // Aide d'urgence : à perte ; seule l'IA vertueuse (qui vise la victoire de la réputation) y gagne de la vertu utile.
     const virtuous = !!o.virtuous;
     const repValue = c.charity && virtuous ? aidVirtue(state, company, c) * 300000 : 0; // vertu dégressive si elle a déjà livré cette marchandise à cet appel
-    const pay = c.pay * imageFactor(company, c.client) * winterPayK(company, c); // chargeur soucieux de son image ; port d'hiver
+    const pay = c.pay * imageFactor(company, c.client) * winterPayK(company, c) * contractK(state, company.id, c) * foulK(state, company, c); // chargeur soucieux de son image ; port d'hiver ; records et haut fait (sim/perks.js)
     // L'IA vertueuse (victoire de la réputation) fuit le pétrole, qui lui coûte de la vertu : elle n'en
     // transporte que faute de mieux.
     const oilShame = virtuous && OIL_GOODS.includes(c.good) ? pay * VIRTUOUS_OIL_PENALTY : 0;
@@ -423,7 +426,7 @@ function takeParcel(state, ctx, company, ship, to) {
   if (!o) return;
   const route = ctx.route(ship.port, to, ctx.closedCanals(state, SHIP_TYPES[ship.type].draft, ship));
   const pr = patrolRisk({ ...ship, contraband: o }, route, SHIP_TYPES[ship.type].speed);
-  const caught = 1 - (1 - detectionChance(ship, to, company.homePort)) * (1 - (pr?.caught || 0));
+  const caught = 1 - (1 - detectionChance(ship, to, company.homePort, cargoSteps(state, ship), cargoCustomsK(state))) * (1 - (pr?.caught || 0));
   if (caught < (company.ai?.leaning === 'ombre' ? 0.1 : 0.08)) acceptOffer(state, ship.id, o.id);
 }
 
@@ -489,6 +492,18 @@ export function aiDaily(state, ctx, rng, company) {
     if (sellable.length) act.sellShip(state, ctx, sellable[0].id);
   }
 
+  // Frais de siège (core.js, FLEET) : le nombre de navires au-delà duquel un navire de plus ne paie plus ses frais.
+  // Nettement au-delà (après un rachat surtout) : vendre tout de suite les moins bons. À la limite : monter en gamme
+  // (un navire plus gros remplace le plus petit).
+  const kept = ships.filter((sh) => !sh.aiRetire);
+  const limit = shipLimit(state, company);
+  if (kept.length > limit + 1) {
+    const worst = kept.slice().sort((a, b) => eco.shipValue(state, a) - eco.shipValue(state, b)).slice(0, kept.length - limit);
+    for (const sh of worst) sh.aiRetire = -1; // vendu dès qu'il est libre et vide
+  }
+  // Navires comptés : ceux qu'on garde, plus les neufs commandés qui ne remplacent personne.
+  const count = kept.length + state.orders.filter((o) => o.owner === company.id && !ships.some((sh) => sh.aiRetire === o.id)).length;
+  const full = count >= limit;
   // Achat d'un navire environ une fois par mois si les finances le permettent.
   if (state.t < (company.ai.nextFleet || 0)) return;
   company.ai.nextFleet = state.t + rng.int(30, 60) * D;
@@ -502,18 +517,35 @@ export function aiDaily(state, ctx, rng, company) {
   const avgFreight = eco.HOLD_TYPES.reduce((x, h) => x + state.market.freight[h], 0) / eco.HOLD_TYPES.length / eco.FREIGHT_NORMAL;
   const prudent = avgFreight < 0.88 || bookTotal(company.lastMonth) < 0;
   // Navires neufs : remplacer le plus vieux une fois la flotte au plafond, ou grandir avec du neuf.
-  if (aiNewBuild(state, rng, company, ships, { atCap: points >= cap, avgFreight, prudent, value, S })) return;
+  if (aiNewBuild(state, rng, company, ships, { atCap: points >= cap || full, avgFreight, prudent, value, S })) return;
   if (points >= cap) return;
   const credit = S.borrow || ships.length < AI_RENEW.starter ? Math.max(0, Math.min(creditLimit(state, company) - company.debt, company.cash * 0.6)) : 0;
   const budget = prudent ? company.cash - monthlyFixed * 3 : company.cash * 0.85 + credit;
+  if (full) {
+    // Monter en gamme : un navire nettement plus gros que le plus petit de la flotte, qui est vendu dès qu'il est libre.
+    const small = kept.filter((sh) => sh.status !== 'laidup').sort((a, b) => fleetPoints(a.type) - fleetPoints(b.type) || eco.shipValue(state, a) - eco.shipValue(state, b))[0];
+    if (!small || budget < 1.5e6) return;
+    const bought = buyOne(state, ctx, rng, company, budget, fleetPoints(small.type) * 1.4);
+    if (bought) small.aiRetire = -1;
+    return;
+  }
   // Plusieurs petits navires d'un coup si le budget le permet (comme le ferait un joueur).
-  let left = budget, pts = points;
-  for (let n = 0; n < 3 && left >= 1.5e6 && pts < cap; n++) {
+  let left = budget, pts = points, have = count;
+  for (let n = 0; n < 3 && left >= 1.5e6 && pts < cap && have < limit; n++) {
     const bought = buyOne(state, ctx, rng, company, left);
     if (!bought) break;
     left -= bought.price;
     pts += fleetPoints(bought.type);
+    have++;
   }
+}
+// Frais de siège : la limite que se donne l'ordinateur, comme un joueur qui lit ses résultats. Le n-ième navire coûte
+// (n − FLEET.free) × FLEET.step par mois : il l'achète tant que ces frais ne prennent pas plus de AI_OVERHEAD_SHARE de
+// ce que lui rapporte un navire en moyenne (company.perShip, game.js). Jamais plus de AI_OVERHEAD_MAX navires au-delà.
+export const AI_OVERHEAD_SHARE = 0.7, AI_OVERHEAD_MAX = 12;
+function shipLimit(state, company) {
+  const g = Math.max(0, company.perShip ?? 0);
+  return fleetFree(state, company.id) + Math.min(AI_OVERHEAD_MAX, Math.floor(AI_OVERHEAD_SHARE * g / FLEET.step));
 }
 const fleetPoints = (typeId) => Math.max(0.4, Math.sqrt(SHIP_TYPES[typeId].dwt / 50000));
 
@@ -562,13 +594,13 @@ function aiNewBuild(state, rng, company, ships, { atCap, avgFreight, prudent, va
   return true;
 }
 
-function buyOne(state, ctx, rng, company, budget) {
+function buyOne(state, ctx, rng, company, budget, minPoints = 0) {
   const S = styleOf(company);
   // Une compagnie spécialisée (ai.pool) n'achète que ses types de navires ; son style dit quelles annonces elle regarde
   // (pas au départ : avec ses premiers navires, elle prend ce qu'elle trouve). L'IA vertueuse n'achète pas de pétroliers.
   const starter = shipsOf(state, company.id).length < AI_RENEW.starter;
   const minCond = starter ? Math.min(S.minCond, AI_STYLE_NEUTRAL.minCond) : S.minCond, maxAge = starter ? AI_STYLE_NEUTRAL.maxAge : S.maxAge;
-  const affordable = state.used.filter((l) => l.price <= budget && l.condition > minCond && l.age <= maxAge && act.listingOpen(state, l, company.id) && (!company.ai.pool || company.ai.pool.includes(l.type)) && !(company.ai.leaning === 'vertueux' && SHIP_TYPES[l.type].holds.includes('liquide')));
+  const affordable = state.used.filter((l) => l.price <= budget && l.condition > minCond && l.age <= maxAge && act.listingOpen(state, l, company.id) && fleetPoints(l.type) >= minPoints && (!company.ai.pool || company.ai.pool.includes(l.type)) && !(company.ai.leaning === 'vertueux' && SHIP_TYPES[l.type].holds.includes('liquide')));
   if (!affordable.length) return null;
   // Préférence pour les navires qui servent beaucoup de ports (un ULCC n'a que trois terminaux)
   // et qui coûtent peu à exploiter par rapport à un navire moderne de même taille.

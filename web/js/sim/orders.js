@@ -23,9 +23,12 @@ import { inspectionThreshold, isStrict, hullRisk, certRisk, strictRisk } from '.
 import { surveyOpen, surveyLate, surveyDaysLeft, surveyQuote, refitDue } from './survey.js';
 import { piracyAlong } from './piracy.js';
 import { grudgeAt } from './dark.js';
-import { papersActive, papersRisk } from './shady.js';
+import { papersActive, papersRisk, sanctionRisk } from './shady.js';
+import { orderK, orderOf, ORDER } from './order.js';
 import { isPolluting } from './pollution.js';
 import { imageFactor } from './clients.js';
+import { foulK } from './payments.js';
+import { contractK } from './perks.js';
 import { winterPayK } from './home.js';
 import { quoteSellAt, buyableStock } from './trade.js';
 import { jobOptions, bestOutlet, carryCargo, tripCost } from './ai.js';
@@ -102,7 +105,7 @@ export function setLine(state, ctx, shipId, { from, to, speed, trade = null }) {
   if (!canLine(ship)) return { ok: false, msg: lineWhy(ship) };
   if (!from || !to || from === to) return { ok: false, msg: 'Une ligne relie deux ports différents.' };
   const accepted = [...new Set([...routeFlags(state, ctx, ship, from, to), ...routeFlags(state, ctx, ship, to, from)])];
-  ship.orders = { kind: 'line', a: from, b: to, speed, trade: trade ? { at: from, good: trade.good, qty: trade.qty } : null, accepted, calling: null, since: state.t };
+  ship.orders = { kind: 'line', a: from, b: to, speed, trade: trade ? { at: from, good: trade.good, qty: trade.qty } : null, accepted, calling: null, since: state.t, seaOrder: orderOf(state) };
   shipLog(state, ship, `Ligne régulière ${portName(from)} ⇄ ${portName(to)}`);
   return { ok: true };
 }
@@ -111,7 +114,7 @@ export function setCaptain(state, shipId, limits) {
   if (!ship) return { ok: false, msg: 'Navire introuvable.' };
   if (!canCaptain(ship)) return { ok: false, msg: captainWhy(ship) };
   const was = ship.orders?.kind === 'captain';
-  ship.orders = { kind: 'captain', limits: { ...ORDERS.limits, ...limits }, calling: null, since: state.t };
+  ship.orders = { kind: 'captain', limits: { ...ORDERS.limits, ...limits }, calling: null, since: state.t, seaOrder: orderOf(state) };
   ship.captainLimits = ship.orders.limits; // retrouvées la prochaine fois qu'on lui confie le navire
   if (!was) shipLog(state, ship, 'Le capitaine choisit désormais lui-même ses chargements');
   return { ok: true };
@@ -251,7 +254,7 @@ function lineStep(state, ctx, ship, o, call) {
     const loadH = eco.handlingHours(here, c.hold, c.qty, ship.type) + eco.handlingHours(other, c.hold, c.qty, ship.type);
     const trip = tripCost(state, ctx, ship, other, loadH);
     if (!trip || state.t + (trip.days + 1) * D > c.deadline) continue;
-    const pay = c.pay * imageFactor(company, c.client) * winterPayK(company, c);
+    const pay = c.pay * imageFactor(company, c.client) * winterPayK(company, c) * contractK(state, company.id, c) * foulK(state, company, c); // records et haut fait (sim/perks.js)
     options.push({ kind: 'contract', c, profit: pay - trip.cost });
   }
   if (o.trade && o.trade.at === here) {
@@ -308,8 +311,11 @@ function captainStep(state, ctx, ship, o, call) {
     if (trip.days > L.maxDays) return false;
     if (!L.embargo && (eco.isEmbargoedPort(to) || eco.isEmbargoedPort(here))) return false;
     if (papersRisk(state, ship, to) && papersActive(state, ship).t > o.since) return false; // papiers refaits après l'ordre : risque jamais vu (règle 1)
+    // Ordre des mers plus bas (pirates) ou plus haut (amendes d'embargo) que le jour de l'ordre : un risque jamais vu (règle 1).
+    if (sanctionRisk(state, ship, to) && orderK(state, 'sanction') > orderK(state, 'sanction', o.seaOrder ?? ORDER.rest)) return false;
     const zones = trip.plan.route ? piracyAlong(trip.plan.route) : [];
     if (!L.pirates && zones.length) return false;
+    if (zones.length && orderK(state, 'pirates') > orderK(state, 'pirates', o.seaOrder ?? ORDER.rest)) return false;
     if (ship.condition < inspectionThreshold(eco.ageYears(state, ship)) && isStrict(to)) return false; // détention possible
     return true;
   };

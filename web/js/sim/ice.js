@@ -10,6 +10,7 @@ import { HOURS_PER_DAY, START_YEAR, yearOf, formatDate, clamp } from './util.js'
 import { hasEquip } from './equipment.js';
 import { news, companyOf, portName, shipLog } from './core.js';
 import { money } from './format.js';
+import { freeEscort } from './perks.js';
 
 export const ICE = {
   announce: 14,        // jours : la date exacte du gel ou du dégel est connue ce délai avant
@@ -107,11 +108,16 @@ export function nsrUsable(state, ship = null) {
   return (c[k] ??= iceOpen(state, 'nsr', state.t, ship) && iceRisk(state, 'nsr', state.t + ICE.nsrHorizon * DAY, ship) === 0);
 }
 
-// Escorte d'un brise-glace pour entrer dans un port pris ou en sortir.
-export function escortFee(ship) {
+// Escorte d'un brise-glace pour entrer dans un port pris ou en sortir. Avec l'état : gratuite pour le détenteur du record
+// « Le brise-glace » (sim/perks.js), au moment où elle se paie.
+export function escortFee(ship, state = null) {
+  if (state && freeEscort(state, ship.owner)) return 0;
   const T = SHIP_TYPES[ship.type];
   return Math.round(((ICE.escortBase + ICE.escortPerDwt * T.dwt) * (iceClass(ship) ? ICE.escortIceClass : 1)) / 1000) * 1000;
 }
+
+// Le prix d'une escorte en toutes lettres : la somme, ou « 0 $ (record « Le brise-glace ») » pour son détenteur.
+export const escortText = (ship, state, fee = escortFee(ship, state)) => (fee || !freeEscort(state, ship.owner) ? money(fee) : `${money(0)} (record « Le brise-glace »)`);
 
 // « gel annoncé le 3 nov. » ou « gel prévu entre le 26 oct. et le 15 nov. ».
 export function forecastText(state, id, ship = null) {
@@ -187,7 +193,7 @@ export function iceDaily(state, notes) {
       ship.iced = here;
       shipLog(state, ship, `Pris par les glaces à ${portName(here)}`);
       if (companyOf(state, ship).human) {
-        notes.push({ kind: 'icecaught', shipId: ship.id, company: ship.owner, text: `Le ${ship.name} est pris par les glaces à ${portName(here)} (${forecastText(state, here, ship)}). Il peut attendre, désarmé pour l'hiver, ou partir avec un brise-glace (${money(escortFee(ship))}).` });
+        notes.push({ kind: 'icecaught', shipId: ship.id, company: ship.owner, text: `Le ${ship.name} est pris par les glaces à ${portName(here)} (${forecastText(state, here, ship)}). Il peut attendre, désarmé pour l'hiver, ou partir avec un brise-glace (${escortText(ship, state)}).` });
       }
     }
   }

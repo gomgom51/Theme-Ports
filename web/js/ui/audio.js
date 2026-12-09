@@ -53,8 +53,8 @@ const SAMPLES = {
   trustUp: 'sons/confiance-plus.mp3', trustDown: 'sons/confiance-moins.mp3', virtueUp: 'sons/vertu-plus.mp3', virtueDown: 'sons/vertu-moins.mp3',
   // Une affaire en or paraît pour la première fois sur la fiche d'un navire : une pluie de pièces.
   gold: 'sons/pieces-or.mp3',
-  // Une opportunité du monde paraît (appel d'offres, lot, enchère, piste de prospection) : une cymbale qui monte et
-  // un coup, comme un générique de journal télévisé (son à elle, pas la cloche).
+  // Une opportunité du monde paraît (appel d'offres, lot, enchère, piste de prospection) : « Maritime Alert »
+  // (Suno, fourni par l'auteur ; son à elle, pas la cloche).
   opportunity: 'sons/opportunite.mp3',
   // Un nom reconnu (œuf de Pâques, data/eggs.js) : le son du secret trouvé (« game bonus », Universfield, Pixabay).
   secret: 'sons/nom-reconnu.mp3',
@@ -344,7 +344,7 @@ export class AudioManager {
       // Un seul coup de cloche : une nouvelle qui mérite l'attention, sans arrêter le temps.
       this.playSample('bell', { gain: 0.32, duration: 1.3, fadeOut: 0.4 });
     } else if (name === 'opportunity') {
-      // Une affaire à saisir : cymbale qui monte et un coup (jingle d'info) ; la cloche s'il manque.
+      // Une affaire à saisir : « Maritime Alert » ; la cloche s'il manque.
       if (!this.playSample('opportunity', { gain: 0.7, fadeOut: 0.2 })) this.playSample('bell', { gain: 0.32, duration: 1.3, fadeOut: 0.4 });
     } else if (name === 'time') {
       // Le temps repart : un tic-tac, d'autant plus rapide que la vitesse est grande.

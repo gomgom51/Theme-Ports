@@ -12,6 +12,8 @@ import { onRepelled } from './honours.js';
 import { skillDefence, crewFight, repelBounty, FIGHTERS } from './crew.js';
 import { money } from './format.js';
 import { coverage } from './insurance.js';
+import { piratesK } from './perks.js';
+import { orderK, voyageOrder } from './order.js';
 
 const D = HOURS_PER_DAY;
 //  lon, lat : où se pose le pavillon pirate sur la carte
@@ -82,13 +84,15 @@ export function repelChance(ship, speed, s) {
   return 1 - fail;
 }
 // Risque d'un voyage : probabilité d'au moins une attaque, et de la repousser.
-export function piracyRisk(ship, route, speed) {
+// company : la compagnie du navire (haut fait « Corsaire » : attaques deux fois moins fréquentes, sim/perks.js).
+// ok : × les attaques selon l'ordre des mers (sim/order.js : orderK 'pirates', celui du jour du départ).
+export function piracyRisk(ship, route, speed, company = null, ok = 1) {
   const zones = piracyAlong(route);
   if (!zones.length) return null;
   let noAttack = 1, worst = null;
   for (const { zone, nm } of zones) {
     const days = nm / (24 * speed);
-    noAttack *= Math.exp(-zone.rate * days);
+    noAttack *= Math.exp(-zone.rate * piratesK(company) * ok * days);
     if (!worst || zone.strength[1] > worst.strength[1]) worst = zone;
   }
   const mid = (worst.strength[0] + worst.strength[1]) / 2;
@@ -99,7 +103,9 @@ export function piracyRisk(ship, route, speed) {
 export function piracyHour(state, rng, ship, pos) {
   const z = piracyZoneAt(pos.lon, pos.lat);
   if (!z) return null;
-  if (!rng.chance(z.rate / D)) return null;
+  const company = companyOf(state, ship);
+  // « Corsaire » : deux fois moins souvent ; l'ordre des mers du jour du départ multiplie (sim/order.js).
+  if (!rng.chance((z.rate * piratesK(company) * orderK(state, 'pirates', voyageOrder(state, ship))) / D)) return null;
   const s = Math.round(rng.range(z.strength[0], z.strength[1]) * 10) / 10;
   const speed = ship.voyage?.speed || SHIP_TYPES[ship.type].speed;
   const phases = [];
@@ -112,7 +118,6 @@ export function piracyHour(state, rng, ship, pos) {
   const equipment = (ship.equipment || []).map((id) => EQUIPMENT[id].icon + ' ' + EQUIPMENT[id].name);
   if (crewWired(ship)) equipment.push(`${EQUIPMENT.barbeles.icon} Barbelés posés par vos combattants`);
   const report = { zone: z.name, attackers: attackerName(s), strength: s, phases, equipment };
-  const company = companyOf(state, ship);
   const st = (state.stats ??= { incidents: {}, detentions: 0, inspections: 0, sinkings: 0, uninsured: 0 });
   st.piracy = st.piracy || { attacks: 0, repelled: 0, looted: 0, hijacked: 0 };
   st.piracy.attacks++;

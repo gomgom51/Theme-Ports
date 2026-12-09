@@ -3,7 +3,7 @@
 // détention, marée noire, et les événements mondiaux de scenes-world.js).
 // Un son facultatif par scène : sons/scene-<nom>.mp3.
 import { h } from './dom.js';
-import { W, H, hash, clamp01, ease, rgb, R, bands, sea, stars, vignette, cone, person, crate, skiff, wake, patrolBoat, box, gantry, heli, seal, padlock, quay, gulls, DAY, NIGHT, STORM, line, rain, board, cloud, disc, smoke, flame, arrow } from './pixel.js';
+import { W, H, hash, clamp01, ease, rgb, R, bands, sea, stars, vignette, cone, person, crate, skiff, wake, patrolBoat, box, heli, seal, padlock, quay, gulls, DAY, NIGHT, STORM, line, rain, board, cloud, disc, smoke, flame, arrow } from './pixel.js';
 import { WORLD_SCENES } from './scenes-world.js';
 import { HONOUR_SCENES } from './scenes-honours.js';
 import { OFFICE_SCENES } from './scenes-office.js';
@@ -13,6 +13,8 @@ import { getLang } from '../i18n.js';
 import { KEYS, readFlag, writeFlag } from './storage.js';
 import { sceneShip } from './sceneship.js';
 import { artOf } from './futureships.js';
+import { paintCouncil } from './councilscene.js';
+import { drawOfficeShot, officeLeft } from './officescene.js';
 
 // Le navire de la scène (sceneship.js) : son modèle, à l'échelle, posé par l'étrave.
 // Étrave qui centre le navire en cx, sans dépasser maxBow : un grand navire déborde à gauche.
@@ -294,12 +296,15 @@ function gangClose(g, t, o) {
   for (const x of [40, 101, 157]) R(g, x, 36, 1, 10 + (x % 7), '#5a3a26');
   R(g, 0, 72, W, H - 72, '#2a2e35'); R(g, 0, 72, W, 1, '#4a5058');
   cone(g, W + 10, 92, 40, 62, 40, 112, '#fff6c0', 0.12 + 0.02 * Math.sin(t * 7)); // les phares de la voiture, hors champ
-  // Le camion : il entre par la droite, freine et s'arrête derrière les hommes ; on n'en voit que l'avant.
-  if (t >= GANG_TRUCK) bigTruck(g, 142 + (1 - ease(clamp01((t - GANG_TRUCK) / 1.4))) * 130, 89, t);
+  // Le camion : il entre par la droite ; les deux hommes de droite s'écartent pour lui laisser la place (choix du
+  // propriétaire 2026-12-08 : avant, il s'arrêtait derrière eux), il se gare, cabine et conteneur dans le cadre.
+  const tk = ease(clamp01((t - GANG_TRUCK) / 1.4)), stopX = 150;
+  if (t >= GANG_TRUCK) bigTruck(g, stopX + (1 - tk) * 130, 89, t);
   g.save(); g.scale(3, 3);
   person(g, 3, 23, '#2b4d6e', { hat: '#b8322a' }); person(g, 9, 22, '#1d2f55', { hat: '#f4f4f4' });
   const idle = Math.floor(t * 1.5) % 2;
-  goon(g, 31, 20, 0); goon(g, 43, 21, 0); goon(g, 50, 20, idle);
+  const sidestep = t >= GANG_TRUCK ? ease(clamp01((t - GANG_TRUCK - 0.2) / 0.9)) : 0, sstep = sidestep > 0 && sidestep < 1 ? Math.floor(t * 6) % 2 : 0;
+  goon(g, 31, 20, 0); goon(g, 43 - sidestep * 5, 21, sstep); goon(g, 50 - sidestep * 6, 20, sidestep > 0 ? sstep : idle);
   boss(g, 21, 22, 0, t);
   g.restore();
   // Le capitaine imagine un petit colis, comme d'habitude…
@@ -814,55 +819,68 @@ function darkArms(g, t, o) {
   else for (let i = 0; i < 6; i++) { const k = (u * 1.5 + i / 6) % 1; R(g, p1 - 4 - k * 14, 88 - k * 4, 2, 2, `rgba(120,110,90,${(0.5 * (1 - k)).toFixed(2)})`); } // la poussière
   vignette(g, 'rgba(10,20,10,A)', 0.3);
 }
-// Un docker en gilet fluo.
-function docker(g, x, y, step = 0) { person(g, x, y, '#d9c43a', { hat: '#e8e2d0', legs: '#2a3040', step }); R(g, x, y + 3, 3, 1, '#c8ccd0'); }
-// Un sac de sport noir (7 × 3).
-function duffel(g, x, y) { x = Math.round(x); y = Math.round(y); R(g, x, y, 7, 3, '#141418'); R(g, x + 1, y, 5, 1, '#2a2a32'); R(g, x + 2, y - 1, 3, 1, '#2a2a32'); }
-// Drogue en quantité industrielle. Au petit matin, en plein terminal : le portique décharge le navire, deux dockers
-// ouvrent un conteneur posé à l'écart et passent des sacs de sport dans le coffre d'un break ; un cavalier (le chariot
-// géant) passe, ils se cachent derrière le conteneur. Gros plan : le coffre, le sac ouvert sur les pains scotchés, la
-// fermeture éclair, le hayon qui retombe. Plan large : le break s'en va entre les piles, un scellé neuf brille.
+// Drogue en quantité industrielle, larguée en mer (à l'approche des côtes, de nuit) : à la poupe du navire, l'équipage
+// jette des ballots noirs munis d'une petite balise verte ; un go-fast blanc (trois moteurs, haute gerbe en queue de coq) surgit
+// dans le sillage, loin de la coque. Gros plan : un ballot qui flotte, sa balise qui clignote, l'étrave du go-fast, une
+// gaffe qui le hisse à bord. Plan large : le go-fast repart plein gaz vers les lumières de la côte, le navire continue.
+function bale(g, x, y, t, i = 0) { // un ballot noir (5 × 3), sangle, balise verte qui clignote
+  x = Math.round(x); y = Math.round(y);
+  R(g, x, y, 5, 3, '#121216'); R(g, x, y, 5, 1, '#2a2a32'); R(g, x + 2, y, 1, 3, '#3a3a40');
+  if ((Math.floor(t * 3) + i) % 3 !== 2) { R(g, x + 2, y - 1, 1, 1, '#7dff6a'); disc(g, x + 2.5, y - 0.5, 3.5, 'rgba(125,255,106,0.35)'); }
+}
+function goFast(g, x, y, t, k = 1, speed = 0) { // long, bas, blanc à liseré bleu, trois moteurs hors-bord à l'arrière (à gauche) ; k : échelle
+  g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(k, k);
+  R(g, 0, -4, 33, 4, '#eef1f3'); R(g, 3, -5, 30, 1, '#ffffff'); R(g, 33, -3, 4, 2, '#eef1f3'); R(g, 37, -2, 2, 1, '#eef1f3'); // la coque en pointe
+  R(g, 0, -2, 37, 1, '#1d4f8a'); R(g, 1, 0, 34, 1, '#8a929a'); // le liseré, le dessous
+  R(g, 15, -8, 9, 3, '#d8dce0'); R(g, 21, -9, 3, 2, '#6a8aa4'); R(g, 15, -9, 1, 1, '#d8dce0'); // la console, le pare-brise
+  for (let m = 0; m < 3; m++) { R(g, -4 + m, -8 + m, 4, 5, '#16171b'); R(g, -4 + m, -8 + m, 4, 1, '#4a4c54'); R(g, -3 + m, -3 + m, 1, 3, '#2a2b30'); } // les trois moteurs, en quinconce
+  for (let i = 0; i < 3; i++) person(g, 8 + i * 5, -13, '#22252a', { head: '#b08868', legs: '#22252a' });
+  g.restore();
+  if (speed > 0) { // la gerbe en queue de coq, haute et blanche, et le sillage
+    const sx = x - 5 * k, top = 20 * speed * k, len = 40 * speed * k;
+    for (let l = 0; l < 3; l++) for (let i = 0; i < 34; i++) { // trois nappes d'écume, épaisses au pied, en poussière au bout
+      const p = i / 34, j = hash(i * 3 + l, Math.floor(t * 12)) % 5, sz = p < 0.3 ? 3 : p < 0.7 ? 2 : 1;
+      R(g, sx - p * len * (0.8 + l * 0.12) + (j - 2), y - 3 - Math.sin(p * PI) * top * (0.75 + l * 0.15) + (j % 3) - 1, sz, sz, `rgba(245,248,252,${(0.95 - p * 0.7 - l * 0.12).toFixed(2)})`);
+    }
+    for (let i = 0; i < 24; i++) R(g, sx - i * 3 * speed * k, y - (i % 2), 3, 1, `rgba(240,245,250,${(0.9 - i * 0.035).toFixed(2)})`);
+  }
+}
 function darkDrugs(g, t, o) {
   if (t >= DARK_CUT[0] && t < DARK_CUT[1]) {
     const s = t - DARK_CUT[0];
+    g.drawImage(bands('sky-drop-close', ['#05070d', '#0a0f1c', '#0e1628', '#132036'], 30), 0, 0);
+    sea(g, t, { cols: ['#0e1a2c', '#0c1626', '#0a1320', '#08101a'], crest: '#35557a' }, 30, 30, H, 2);
     g.save(); g.scale(2, 2);
-    R(g, 0, 0, 100, 56, '#6a7480'); R(g, 0, 0, 100, 8, '#8a6a6a'); // le jour qui se lève, derrière
-    R(g, 8, 10, 84, 40, '#2a2c30'); R(g, 10, 12, 80, 34, '#3a3c42'); R(g, 10, 40, 80, 6, '#4a4c52'); // le coffre, sa moquette
-    const zip = clamp01((s - 1.0) / 0.6);
-    R(g, 22, 22, 56, 18, '#141418'); R(g, 22, 22, 56, 2, '#24242c'); R(g, 34, 18, 32, 4, '#24242c'); // le sac
-    const ow = Math.round(44 * (1 - zip));
-    if (ow > 0) { R(g, 28, 25, ow, 12, '#0a0a0c'); for (let c = 0; c * 9 < ow - 2; c++) for (let r = 0; r < 2; r++) { R(g, 29 + c * 9, 26 + r * 5, 8, 4, '#d8c9a0'); R(g, 32 + c * 9, 26 + r * 5, 1, 4, '#9a8a62'); R(g, 29 + c * 9, 27 + r * 5, 8, 1, '#9a8a62'); } }
-    R(g, 28 + ow, 24, 2, 2, '#c8ccd0'); // le curseur de la fermeture
-    if (zip > 0 && zip < 1) { R(g, 30 + ow, 22, 5, 4, '#d9c43a'); R(g, 31 + ow, 20, 3, 2, '#e8b98f'); } // la manche fluo, la main
-    const shut = clamp01((s - 1.8) / 0.3);
-    if (shut > 0) { const hh = Math.round(shut * 50); R(g, 6, 0, 88, hh, '#5a6a7a'); R(g, 6, hh - 2, 88, 2, '#2a3038'); R(g, 44, hh - 6, 12, 2, '#9aa4ae'); } // le hayon
+    const bob = Math.round(Math.sin(t * 2.4)), hook = clamp01((s - 1.2) / 0.6);
+    const by = 30 + bob - Math.round(ease(hook) * 16), bx = 44 + Math.round(ease(hook) * 8);
+    for (let i = 0; i < 4; i++) R(g, bx - 3 + i * 4, 34 + bob, 3, 1, 'rgba(120,160,200,0.5)'); // les rides autour du ballot
+    R(g, bx, by, 14, 8, '#121216'); R(g, bx, by, 14, 2, '#2a2a32'); R(g, bx + 6, by, 2, 8, '#3a3a40'); R(g, bx + 1, by + 6, 12, 1, '#0a0a0c'); // le ballot, de près
+    if (Math.floor(t * 3) % 3 === 0) { R(g, bx + 6, by - 2, 2, 2, '#7dff6a'); disc(g, bx + 7, by - 1, 5, 'rgba(125,255,106,0.25)'); } else R(g, bx + 6, by - 2, 2, 2, '#2a4a2a'); // la balise
+    const nose = Math.round(100 - ease(clamp01(s / 0.9)) * 40); // l'étrave du go-fast entre par la droite
+    g.fillStyle = '#eef1f3'; g.beginPath(); g.moveTo(nose, 22); g.lineTo(nose + 40, 14); g.lineTo(nose + 40, 34); g.lineTo(nose + 6, 30); g.closePath(); g.fill();
+    R(g, nose + 4, 22, 36, 1, '#ffffff'); R(g, nose + 3, 27, 37, 2, '#1d4f8a'); R(g, nose + 2, 30, 38, 2, '#8a929a'); // l'étrave blanche, son liseré bleu
+    if (s > 0.9) { const gx = nose + 8, gy = 14; line(g, gx, gy, bx + 7, by + 1, '#8a7a5a'); R(g, gx, gy - 4, 4, 5, '#22252a'); R(g, gx + 1, gy - 6, 2, 2, '#b08868'); } // la gaffe, la main
     g.restore();
+    vignette(g, 'rgba(10,14,30,A)', 0.35);
     return;
   }
-  g.drawImage(bands('sky-dawn-terminal', ['#3a4a6a', '#5e6684', '#9a8288', '#d8a07e'], 50), 0, 0);
-  sea(g, t, DAY, 50, 50, 84);
-  const sh = sceneShip(o), bx = bowAt(sh, 56, 104), wy = 81;
-  sh.draw(g, bx, wy);
-  quay(g, 84);
-  for (let i = 0; i < 3; i++) for (let r = 0; r < 4; r++) box(g, 160 + i * 14, 60 + r * 6, ['#7a3a2a', '#2e5a7a', '#4a6a3a', '#b0802a'][(i + r) % 4], 13, 6); // les piles
+  g.drawImage(bands('sky-drop', ['#05070d', '#0a0f1c', '#0e1628', '#132036'], 52), 0, 0);
+  stars(g, t, 22, 40);
+  for (let i = 0; i < 12; i++) R(g, 150 + i * 4 + (i % 3), 51, 1, 1, i % 4 ? '#ffd88a' : '#fff2c8'); // les lumières de la côte, au loin
+  sea(g, t, { cols: ['#0e1a2c', '#0c1626', '#0a1320', '#08101a'], crest: '#35557a' }, 52);
   const late = t >= DARK_CUT[1], u = late ? t - DARK_CUT[1] : 0;
-  const lift = (t * 0.25) % 1; gantry(g, Math.round(bx - sh.len * 0.4), 84, { reach: 60, trolley: Math.round(bx - sh.len * 0.4) + 30 + lift * 30, hoist: 44 + Math.round(Math.sin(lift * PI) * 16), load: '#2e5a7a', top: 36 }); // le portique au travail
-  // Le conteneur posé à l'écart, ses portes.
-  const cx = 116; box(g, cx, 74, '#8a3a2e', 24, 10);
-  const open = late ? 0 : clamp01((t - 0.4) / 0.4);
-  if (open > 0) { R(g, cx + 24, 75, 1, 8, '#0a0c10'); R(g, cx + 24, 74, Math.round(open * 6), 10, '#8a3a2e'); }
-  if (late && Math.floor(t * 4) % 2) R(g, cx + 23, 79, 1, 1, '#fff2b8'); // le scellé neuf
-  // Le break, coffre ouvert ; il part à la fin.
-  const vx = late ? 92 - u * 70 : 92; R(g, vx, 79, 20, 5, '#3a4250'); R(g, vx + 3, 76, 12, 3, '#3a4250'); R(g, vx + 4, 77, 4, 2, '#8aa0b4'); R(g, vx + 9, 77, 5, 2, '#8aa0b4'); disc(g, vx + 4, 85, 2, '#0e0f10'); disc(g, vx + 16, 85, 2, '#0e0f10');
-  if (!late) R(g, vx + 19, 73, 2, 6, '#3a4250'); // le hayon levé
-  // Le cavalier passe devant ; les dockers se baissent derrière le conteneur.
-  const strad = !late && t > 1.5 && t < 2.8, sx = W + 4 - (t - 1.5) / 1.3 * (W + 40);
-  if (!late) for (let i = 0; i < 2; i++) {
-    const k = strad ? 0.25 : (t * 0.6 + i * 0.5) % 1, back = k > 0.5, x = strad ? cx + 4 + i * 8 : back ? cx + 26 - (k - 0.5) * 2 * 14 : 112 + k * 2 * 14;
-    docker(g, x, strad ? 79 : 77 + i * 2, strad ? 0 : Math.floor(t * 5 + i) % 2); if (!back && !strad) duffel(g, x - 2, 80 + i * 2);
-  }
-  if (strad) { R(g, sx, 58, 2, 30, '#c9a24a'); R(g, sx + 22, 58, 2, 30, '#c9a24a'); R(g, sx, 56, 24, 4, '#c9a24a'); R(g, sx + 18, 52, 6, 4, '#2a3344'); disc(g, sx + 1, 89, 2, '#0e0f10'); disc(g, sx + 23, 89, 2, '#0e0f10'); }
-  vignette(g, 'rgba(40,30,50,A)', 0.18);
+  const sh = sceneShip(o), wy = 76, bx = bowAt(sh, 104, 150) + Math.round(t * 2), stern = Math.round(bx - sh.len);
+  wake(g, stern, wy + 1, 1, t, 12); // il fait route vers la droite, les ballots restent derrière
+  sh.draw(g, bx, wy);
+  // L'équipage jette les ballots par la poupe ; ils flottent dans le sillage, balises allumées.
+  const sx = stern + 3, sy = deckUnder(sh, bx, wy, sx) - 7;
+  if (!late && t < 2.6) { person(g, sx, sy, '#1d2f55', { hat: '#f4f4f4' }); const k = (t * 1.6) % 1; bale(g, sx - 3 - k * 6, sy + 2 + k * k * (wy + 8 - sy), t); }
+  const n = Math.min(5, Math.floor(t * 1.6)), picked = late ? 5 : Math.max(0, Math.floor((t - 2.2) * 3));
+  for (let i = picked; i < n; i++) bale(g, 10 + i * 12 + (stern - 80), 86 + (i % 2) * 3 + Math.round(Math.sin(t * 2 + i)), t, i);
+  // Le go-fast arrive par la gauche, dans le sillage, ramasse, puis repart plein gaz vers la côte.
+  const arrive = clamp01((t - 1.0) / 1.4), fx = late ? 50 + u * u * 70 : -40 + ease(arrive) * 92;
+  if (t > 1.0) goFast(g, fx, 98, t, 1.5, late ? Math.min(1.2, 0.4 + u) : arrive < 1 ? 0.5 : 0);
+  vignette(g, 'rgba(10,14,30,A)', 0.3);
 }
 // Passagers clandestins. Sobre (choix de mise en scène : des gens, pas une marchandise). Avant l'aube, à quai au bout du
 // port, sans lampadaire : ils descendent la passerelle un à un, sacs à l'épaule, longent le quai et passent par un trou du
@@ -912,51 +930,382 @@ function darkMigrants(g, t, o) {
   }
   vignette(g, 'rgba(20,24,40,A)', 0.3);
 }
-// ---------- Les suites dans les nouvelles (affaires noires seulement) : un drame, sobre, jamais un corps ----------
-// Passagers clandestins : au petit jour, sur un quai gris, un conteneur aux portes ouvertes sur le noir, des sauveteurs
-// en rouge, une couverture de survie qu'on replie, l'ambulance, le ruban bleu et blanc de la police. Jamais un corps.
-function newsMigrants(g, t) {
-  g.drawImage(bands('sky-grey-dawn', ['#5a6470', '#76808a', '#959ca2', '#b4b6b4'], 56), 0, 0);
-  sea(g, t, { cols: ['#4a5a66', '#42525e', '#3a4a56', '#32424e'], crest: '#c8d0d4' }, 56, 56, 80);
-  R(g, 0, 50, 46, 30, '#6a6e72'); R(g, 0, 50, 46, 2, '#8a8e92'); for (let x = 4; x < 44; x += 8) R(g, x, 56, 5, 3, '#4a4e52'); // un cargo au fond, gris (pas le vôtre)
-  quay(g, 80);
-  box(g, 70, 64, '#8a6a3a', 40, 16); R(g, 110, 65, 1, 14, '#0a0c10'); R(g, 111, 64, 6, 16, '#7a5a30'); R(g, 66, 64, 4, 16, '#7a5a30'); // le conteneur, portes ouvertes sur le noir
-  const blue = Math.floor(t * 3) % 2;
-  R(g, 160, 72, 24, 9, '#e8ecef'); R(g, 160, 76, 24, 2, '#2a6ab0'); R(g, 178, 73, 5, 3, '#2a3344'); disc(g, 165, 82, 2, '#0e0f10'); disc(g, 179, 82, 2, '#0e0f10'); R(g, 170, 70, 3, 2, blue ? '#3a7bff' : '#9ab8ff'); disc(g, 171, 70, 5, blue ? 'rgba(58,123,255,0.28)' : 'rgba(58,123,255,0.1)'); // l'ambulance
-  const fold = 0.5 + 0.5 * Math.sin(t * 1.2);
-  person(g, 124, 74, '#b8322a', { hat: '#e8e2d0', legs: '#2a3040' }); person(g, 138, 75, '#b8322a', { legs: '#2a3040', step: Math.floor(t * 2) % 2 }); // les sauveteurs
-  R(g, 127, 78, Math.round(4 + fold * 6), 2, '#e3b33b'); R(g, 127, 78, Math.round(4 + fold * 6), 1, '#fff2b8'); // la couverture de survie
-  R(g, 96, 84, 6, 2, '#6a5a4a'); R(g, 146, 88, 3, 4, '#4a5a6a'); // un sac, une chaussure
-  person(g, 52, 90, '#2a3a5a', { hat: '#2a3a5a', legs: '#1a2232' }); // un policier tient le cordon
-  for (let x = 30; x < 156; x += 6) R(g, x, 96, 3, 1, (x / 6) % 2 ? '#f4f4f4' : '#2a6ab0'); // le ruban bleu et blanc
-  gulls(g, t, 2, [150, 30], -1);
-  vignette(g, 'rgba(40,50,60,A)', 0.25);
+// ---------- Les suites dans les nouvelles (affaires noires seulement) : le journal télévisé ----------
+// Votre bureau le soir (sinon une pièce sombre), un téléviseur dont la lumière bleue tremble sur le mur, un fauteuil vu de dos, un verre ; on
+// entre dans l'écran (images du reportage, bandeau rouge « en direct »), puis on en ressort : le verre
+// n'a pas bougé. Le reportage, plein cadre, sobre, jamais un corps : le convoi puis la rue en ruine (armes), urgences (drogue), rescapés sous
+// couverture de survie (passagers).
+const TV_IN = [1.4, 5.4]; // la pièce, l'écran plein cadre, la pièce
+let tvCanvas = null;
+function tvFeed(g, t, draw) { // le reportage plein cadre, lignes de balayage, bandeau du direct (sans texte qui défile)
+  draw(g, t);
+  for (let y = 0; y < H; y += 2) R(g, 0, y, W, 1, 'rgba(0,0,0,0.12)');
+  R(g, 0, 98, W, 9, '#b8322a'); R(g, 0, 98, W, 1, '#e05a4a');
+  R(g, 8, 101, 70, 3, '#f4f1e6'); R(g, 84, 101, 40, 3, '#f4c0b8'); // le titre du bandeau
+  if (Math.floor(t * 2) % 2) disc(g, 10, 9, 2.5, '#ff3b2f'); R(g, 15, 8, 16, 3, '#f4f1e6'); // le point rouge du direct
 }
-// Armes : en plein jour, une ville poussiéreuse sur la colline, des colonnes de fumée noire, des éclairs au loin ; sur la
-// route, des familles s'en vont, valises sur le toit des voitures.
-function newsArms(g, t) {
-  g.drawImage(bands('sky-haze', ['#9aa4a8', '#b4b0a0', '#c8bea4', '#d8c8a4'], 80), 0, 0);
-  g.fillStyle = '#a89878'; g.beginPath(); g.moveTo(0, 74); g.lineTo(60, 52); g.lineTo(150, 50); g.lineTo(W, 66); g.lineTo(W, H); g.lineTo(0, H); g.closePath(); g.fill(); // la colline
-  for (let i = 0; i < 14; i++) { const x = 48 + i * 8, hh = 6 + (hash(i, 3) % 8); R(g, x, 54 - hh + (i % 3), 7, hh, ['#c8b898', '#b8a888', '#d8c8a8'][i % 3]); R(g, x + 2, 56 - hh + (i % 3), 2, 2, '#5a5040'); } // la ville
-  for (const [x, s] of [[70, 0], [118, 1], [150, 2]]) smoke(g, x, 46, t, { n: 16, color: '#1e1e20', alpha: 0.7, rise: 30, drift: 6, size: 3, seed: s, life: 4 }); // les colonnes de fumée
-  if (Math.floor(t * 2.3) % 4 === 0) disc(g, 96 + (Math.floor(t * 2.3) % 3) * 20, 50, 3, 'rgba(255,220,140,0.8)'); // un éclair au loin
-  R(g, 0, 92, W, 6, '#6a6458'); for (let x = 0; x < W; x += 12) R(g, x + 4, 94, 6, 1, '#d8d0b8'); // la route
-  for (let i = 0; i < 3; i++) { const x = ((W + 30) - ((t * 18 + i * 70) % (W + 60))); R(g, x, 88, 16, 4, ['#8a4a3a', '#4a6a8a', '#d8d8d0'][i]); R(g, x + 3, 85, 9, 3, ['#8a4a3a', '#4a6a8a', '#d8d8d0'][i]); R(g, x + 2, 83, 12, 2, '#6a5a3a'); disc(g, x + 3, 93, 2, '#0e0f10'); disc(g, x + 13, 93, 2, '#0e0f10'); } // les voitures qui partent, bagages sur le toit
-  vignette(g, 'rgba(60,40,20,A)', 0.2);
+const feedCanvas = (t, draw) => {
+  if (!tvCanvas) { tvCanvas = document.createElement('canvas'); tvCanvas.width = W; tvCanvas.height = H; }
+  const tg = tvCanvas.getContext('2d'); tg.clearRect(0, 0, W, H); tvFeed(tg, t, draw);
+  return tvCanvas;
+};
+// Votre propre bureau (celui du niveau atteint, fastueux sur liste noire), le soir, lumières éteintes : un téléviseur
+// posé sur un meuble bas éclaire la pièce en bleu, votre fauteuil vu de dos, le verre sur le guéridon.
+function officeTV(g, t, draw, shot) {
+  const feed = feedCanvas(t, draw), flick = 0.16 + 0.05 * Math.sin(t * 13) + 0.04 * Math.sin(t * 5.3);
+  drawOfficeShot(g, shot, officeLeft(shot));
+  R(g, 0, 0, W, H, 'rgba(4,6,14,0.58)'); // le soir, lumières éteintes
+  cone(g, 100, 64, -10, H, 210, H, '#8ab4ff', flick * 0.45); cone(g, 100, 62, 30, 20, 170, 20, '#8ab4ff', flick * 0.2); // la lumière de l'écran, au sol et au mur
+  R(g, 70, 84, 60, 14, '#241c18'); R(g, 70, 84, 60, 2, '#3a2c22'); R(g, 72, 98, 3, 4, '#1a1410'); R(g, 125, 98, 3, 4, '#1a1410'); // le meuble bas
+  R(g, 76, 48, 48, 36, '#1a1a1e'); R(g, 78, 50, 44, 30, '#06070a'); R(g, 96, 82, 8, 2, '#2a2a30'); // le téléviseur
+  g.drawImage(feed, 79, 51, 42, 28); R(g, 79, 51, 42, 28, `rgba(140,180,255,${(flick * 0.35).toFixed(2)})`); R(g, 118, 81, 2, 1, '#ff3b2f');
+  R(g, 14, 84, 44, 28, '#1a1418'); R(g, 12, 80, 48, 7, '#221a20'); R(g, 10, 87, 6, 25, '#221a20'); R(g, 56, 87, 6, 25, '#221a20'); // le fauteuil vu de dos
+  disc(g, 36, 79, 6, '#0e0c10'); R(g, 30, 75, 12, 1, `rgba(140,180,255,${(flick * 1.2).toFixed(2)})`); // une tête qui dépasse
+  R(g, 156, 92, 20, 3, '#2a2420'); R(g, 165, 95, 2, 17, '#2a2420'); R(g, 163, 85, 5, 7, 'rgba(200,220,255,0.35)'); R(g, 163, 89, 5, 3, '#a8742a'); // le verre
 }
-// Drogue : la nuit, l'entrée des urgences d'un hôpital ; les ambulances arrivent l'une après l'autre, gyrophares bleus.
-function newsDrugs(g, t) {
-  g.drawImage(bands('sky-city-night', ['#0c1020', '#121830', '#1a2240', '#222c4c'], 90), 0, 0);
-  R(g, 20, 20, 160, 70, '#c8ccc8'); for (let y = 26; y < 70; y += 10) for (let x = 28; x < 172; x += 12) R(g, x, y, 7, 5, (hash(x, y) % 3) ? '#f0e6b0' : '#5a6070'); // la façade, les fenêtres allumées
-  R(g, 84, 6, 32, 14, '#c8ccc8'); R(g, 93, 7, 14, 12, '#2a6ab0'); R(g, 96, 9, 2, 8, '#f4f4f4'); R(g, 102, 9, 2, 8, '#f4f4f4'); R(g, 98, 12, 4, 2, '#f4f4f4'); // le panneau H de l'hôpital (jamais la croix rouge, emblème protégé)
-  R(g, 70, 70, 60, 20, '#8a9098'); R(g, 74, 74, 52, 16, '#f0f2e8'); R(g, 70, 70, 60, 3, '#2a6ab0'); // l'auvent des urgences, les portes éclairées
-  R(g, 0, 90, W, 22, '#2a2c32'); R(g, 0, 90, W, 1, '#4a4c52');
-  for (let i = 0; i < 3; i++) { // les ambulances qui arrivent, gyrophares
-    const arrive = clamp01((t - i * 1.2) / 1.4), x = W + 10 - ease(arrive) * (W + 10 - (24 + i * 52)), blue = Math.floor(t * 4 + i) % 2;
-    R(g, x, 80, 26, 10, '#f0f2ee'); R(g, x, 84, 26, 2, '#2a6ab0'); R(g, x + 1, 81, 6, 3, '#2a3344'); disc(g, x + 5, 91, 2, '#0e0f10'); disc(g, x + 21, 91, 2, '#0e0f10');
-    R(g, x + 10, 78, 4, 2, blue ? '#3a7bff' : '#9ab8ff'); disc(g, x + 12, 78, 6, blue ? 'rgba(58,123,255,0.3)' : 'rgba(58,123,255,0.1)');
+function tvRoom(g, t, draw) {
+  feedCanvas(t, draw);
+  const flick = 0.16 + 0.05 * Math.sin(t * 13) + 0.04 * Math.sin(t * 5.3);
+  R(g, 0, 0, W, H, '#0c0e14'); R(g, 0, 82, W, 30, '#16141a'); R(g, 0, 82, W, 1, '#24222a'); // le mur, le plancher
+  cone(g, 100, 46, 30, 0, 170, 0, '#8ab4ff', flick * 0.35); cone(g, 100, 46, 10, 112, 190, 112, '#8ab4ff', flick * 0.55); // la lumière de l'écran
+  R(g, 66, 66, 68, 18, '#2a2420'); R(g, 66, 66, 68, 2, '#3a3028'); // le meuble
+  R(g, 70, 22, 60, 44, '#1e1e22'); R(g, 72, 24, 56, 38, '#08090c'); // le téléviseur
+  g.drawImage(tvCanvas, 74, 26, 52, 34); R(g, 74, 26, 52, 34, `rgba(140,180,255,${(flick * 0.4).toFixed(2)})`);
+  R(g, 122, 63, 2, 2, '#ff3b2f'); R(g, 98, 18, 1, 4, '#2a2a30'); line(g, 98, 18, 92, 10, '#2a2a30'); line(g, 99, 18, 106, 10, '#2a2a30'); // l'antenne
+  // Le fauteuil vu de dos, une tête qui dépasse, le verre sur le guéridon.
+  R(g, 22, 70, 46, 42, '#1a1418'); R(g, 20, 66, 50, 8, '#221a20'); R(g, 18, 74, 6, 38, '#221a20'); R(g, 66, 74, 6, 38, '#221a20');
+  disc(g, 45, 64, 7, '#0e0c10'); R(g, 38, 60, 14, 1, `rgba(140,180,255,${(flick * 1.2).toFixed(2)})`);
+  R(g, 150, 84, 22, 3, '#2a2420'); R(g, 160, 87, 2, 25, '#2a2420'); R(g, 158, 77, 5, 7, 'rgba(200,220,255,0.35)'); R(g, 158, 81, 5, 3, '#a8742a'); // le verre
+}
+function newsTV(draw) { // sans bureau (générique, aperçu) : une pièce sombre anonyme
+  return (g, t, shot) => { if (t >= TV_IN[0] && t < TV_IN[1]) tvFeed(g, t, draw); else if (shot) officeTV(g, t, draw, shot); else tvRoom(g, t, draw); };
+}
+// Armes (choix du propriétaire 2026-12-08 : « les deux, l'un après l'autre ») : le reportage montre d'abord le convoi,
+// puis coupe sur la rue en ruine le lendemain. Rien n'est dit : le joueur reconnaît ses pick-up et ses caisses.
+const feedArms = (g, t) => (t < (TV_IN[0] + TV_IN[1]) / 2 ? feedConvoy : feedRuins)(g, t);
+// Le lendemain : une rue en ruine au petit jour, poussière dorée ; au milieu, un de vos pick-up, calciné,
+// la bâche partie ; au premier plan, dans les gravats, vos longues caisses olive au fusil peint, ouvertes et vides.
+function feedRuins(g, t) {
+  g.drawImage(bands('feed-ruin', ['#a89478', '#b8a284', '#c8b090', '#d4bc98'], 96), 0, 0);
+  for (let i = 0; i < 7; i++) { // les façades, trouées, sommets cassés
+    const x = i * 30 - 6, hh = 34 + (hash(i, 11) % 18), top = 70 - hh, c = ['#8a7a64', '#7a6c58', '#94846a'][i % 3];
+    R(g, x, top, 28, hh, c);
+    for (let k = 0; k < 4; k++) { const bx = x + 2 + (hash(i, k) % 22); R(g, bx, top - 1, 3 + (k % 2), 2 + (hash(k, i) % 3), '#c8b090'); } // les créneaux de la cassure
+    for (let r = 0; r < 3; r++) for (let c2 = 0; c2 < 3; c2++) { const wx = x + 4 + c2 * 8, wy = top + 6 + r * 10; if (wy < 64) R(g, wx, wy, 4, 5, hash(i * 9 + c2, r) % 4 ? '#1e1a16' : '#3a2e24'); } // fenêtres soufflées
+    if (i % 2) { disc(g, x + 14, top + 14, 5, '#2a221c'); } // un trou d'obus
+    for (let k = 0; k < 8; k++) R(g, x + 2 + (hash(i, k + 20) % 24), top + 8 + (hash(k, i + 20) % 30), 1, 1, '#3a3028'); // les impacts
   }
-  vignette(g, 'rgba(10,14,40,A)', 0.3);
+  R(g, 0, 70, W, 42, '#8a7a62'); R(g, 0, 70, W, 1, '#a08e74'); // la rue
+  for (let i = 0; i < 9; i++) { const x = hash(i, 5) % W, w = 10 + hash(i, 6) % 16; g.fillStyle = ['#6a5c4a', '#7a6a56', '#5a4e40'][i % 3]; g.beginPath(); g.moveTo(x, 78 + (i % 3) * 3); g.lineTo(x + w / 2, 72 + (i % 3) * 3); g.lineTo(x + w, 78 + (i % 3) * 3); g.fill(); } // les tas de gravats
+  // Le pick-up calciné : votre modèle, noirci, sans bâche ni vitres, une fumée qui traîne.
+  const px = 96, py = 84; R(g, px, py - 6, 13, 4, '#1e1c1a'); R(g, px + 13, py - 10, 7, 8, '#262320'); R(g, px + 14, py - 9, 4, 3, '#0a0a0a'); R(g, px, py - 2, 21, 1, '#141210');
+  R(g, px + 2, py - 7, 9, 1, '#5a3a24'); R(g, px + 3, py - 4, 2, 1, '#8a4a2a'); disc(g, px + 4, py, 2, '#3a3632'); disc(g, px + 16, py, 2, '#3a3632'); // la rouille, les jantes nues
+  smoke(g, px + 8, py - 8, t, { n: 12, color: '#4a4440', alpha: 0.5, rise: 30, drift: 8, size: 3, seed: 2, life: 4 });
+  // Au premier plan, ×2 : deux caisses éventrées dans les gravats, le fusil au pochoir bien lisible, couvercle arraché.
+  g.save(); g.translate(14, 78); g.scale(2, 2);
+  armsCrate(g, 0, 0); R(g, 1, 1, 12, 1, '#2a301c'); R(g, 1, -3, 14, 2, '#4e5a36'); R(g, 1, -3, 14, 1, '#6a7a4a'); // la première, couvercle arraché posé de travers dessus
+  g.restore();
+  g.save(); g.translate(140, 82); g.scale(2, 2); armsCrate(g, 0, 0); R(g, 3, -1, 4, 1, '#6a5c4a'); R(g, 9, -1, 3, 1, '#7a6a56'); g.restore(); // la seconde, à demi dans les gravats
+  for (let i = 0; i < 14; i++) R(g, 12 + i * 13 + (hash(i, 8) % 6), 90 + (i % 3) * 2, 2, 1, '#c8a84a'); // les douilles dans la poussière
+  g.globalAlpha = 0.15 + 0.05 * Math.sin(t * 0.8); R(g, 0, 0, W, H, '#e8d4a8'); g.globalAlpha = 1; // la poussière en suspension
+}
+// Le convoi : en plein jour, dans la rue d'une petite ville (crépi et tôle, aucune région précise), vos pick-up passent, bâches roulées, des miliciens
+// debout dans les bennes brandissent leurs fusils ; la poussière ; aux portes, des villageois reculent, une mère rentre
+// son enfant.
+function feedConvoy(g, t) {
+  g.drawImage(bands('feed-town', ['#9cbcd4', '#b4cede', '#cadce6', '#dce6ea'], 64), 0, 0);
+  disc(g, 160, 18, 8, '#fff4d0');
+  for (let i = 0; i < 5; i++) { const x = 6 + i * 40, w = 26 + (i % 2) * 6, h2 = i % 2 ? 22 : 18; R(g, x, 64 - h2, w, h2, ['#c8c0a8', '#a8b4b0', '#d0b89a', '#b8a8b4', '#c4c8b0'][i]); R(g, x - 2, 62 - h2, w + 4, 2, '#8a8e90'); R(g, x - 2, 61 - h2, w + 4, 1, '#a8acae'); R(g, x + 10, 52, 6, 12, '#2a1e14'); R(g, x + 3, 50, 4, 4, '#3a3a40'); R(g, x + w - 7, 50, 4, 4, '#3a3a40'); if (i % 2) R(g, x + 6, 44, 12, 2, '#5a5e60'); } // maisons crépies, toits de tôle, portes et fenêtres
+  // Aux portes : on recule, une mère tire son enfant à l'intérieur.
+  person(g, 18, 56, '#6a3a5a', { head: '#6a4430', legs: '#4a2a3a' }); person(g, 58, 56, '#3a5a6a', { head: '#8a5a3a' }); person(g, 134, 56, '#7a5a2a', { head: '#6a4430' });
+  const pull = Math.min(1, ((t * 0.5) % 1) * 2); person(g, 96 + pull * 3, 57, '#a85a3a', { head: '#6a4430', legs: '#5a2a1a' }); R(g, 93 + pull * 4, 59, 2, 4, '#3a6a8a'); R(g, 93 + pull * 4, 58, 2, 1, '#6a4430'); // la mère, l'enfant
+  R(g, 0, 64, W, 48, '#c8a878'); R(g, 0, 64, W, 1, '#d8b888'); for (let i = 0; i < 20; i++) R(g, (i * 37) % W, 70 + (i * 13) % 36, 4, 1, '#b8986a'); // la piste
+  for (let k = 0; k < 3; k++) { // les trois pick-up, de gauche à droite, avec leurs miliciens debout
+    const x = ((t * 28 + k * 70) % 290) - 60, y = 84 + (k % 2) * 6, bump = Math.round(Math.sin(t * 9 + k)) ;
+    for (let d = 0; d < 10; d++) { const p = d / 10; disc(g, x - 4 - p * 30, y - 2 - p * 6 + (d % 2), 3 + p * 6, `rgba(214,190,150,${(0.7 - p * 0.6).toFixed(2)})`); } // la poussière
+    g.save(); g.translate(0, bump);
+    R(g, x, y - 6, 13, 4, ['#4a5236', '#3e4630', '#4a5236'][k]); R(g, x + 1, y - 7, 2, 1, '#5a5e46'); // la benne, la bâche roulée
+    R(g, x + 13, y - 10, 7, 8, ['#4a5236', '#3e4630', '#4a5236'][k]); R(g, x + 14, y - 9, 4, 3, '#1c2430'); R(g, x + 19, y - 6, 2, 4, ['#4a5236', '#3e4630', '#4a5236'][k]); R(g, x, y - 2, 21, 1, '#22261c');
+    for (let m = 0; m < 2; m++) { const mx = x + 3 + m * 5, up = Math.floor(t * 3 + m + k) % 2; militia(g, mx, y - 13); line(g, mx + 2, y - 10, mx + 3 + up, y - 16 - up, '#1a1a14'); } // fusils brandis
+    g.restore();
+    disc(g, x + 4, y, 2, '#0e0f10'); disc(g, x + 16, y, 2, '#0e0f10');
+  }
+}
+// Urgences (drogue) : la nuit, l'enseigne rose d'une boîte, trois voitures de police, l'ambulance portes ouvertes, la
+// foule derrière le ruban bleu et blanc.
+function feedDrugs(g, t) {
+  R(g, 0, 0, W, H, '#0c0e18'); R(g, 0, 12, W, 64, '#1a1a24'); for (let x = 0; x < W; x += 30) R(g, x, 12, 1, 64, '#121218');
+  const on = Math.floor(t * 4) % 5 !== 0; R(g, 40, 24, 50, 10, on ? '#ff5ac8' : '#5a2a4a'); R(g, 42, 26, 46, 6, '#1a1a24'); for (let i = 0; i < 5; i++) R(g, 45 + i * 9, 27, 6, 4, on ? '#ff8ad8' : '#5a2a4a'); // l'enseigne
+  R(g, 0, 76, W, 36, '#22242a'); R(g, 0, 76, W, 1, '#3a3c44');
+  for (let i = 0; i < 8; i++) person(g, 20 + i * 8, 68, ['#3a3a44', '#4a3a3a', '#2a3a4a'][i % 3], { head: '#8a6a52', legs: '#1a1a20' }); // la foule
+  for (let x = 14; x < 90; x += 6) R(g, x, 76, 3, 1, (x / 6) % 2 ? '#f4f4f4' : '#2a6ab0');
+  for (let i = 0; i < 3; i++) { const x = 96 + i * 32, blue = (Math.floor(t * 5) + i) % 2; R(g, x, 82, 24, 6, '#e8ecef'); R(g, x, 84, 24, 1, '#2a4a8a'); disc(g, x + 5, 89, 2, '#0e0f10'); disc(g, x + 19, 89, 2, '#0e0f10'); R(g, x + 10, 80, 4, 2, blue ? '#3a7bff' : '#ff3b3b'); disc(g, x + 12, 80, 7, blue ? 'rgba(58,123,255,0.3)' : 'rgba(255,59,59,0.25)'); }
+  R(g, 20, 80, 30, 12, '#f0f2ee'); R(g, 20, 85, 30, 2, '#2a6ab0'); R(g, 50, 80, 1, 12, '#0a0c10'); R(g, 51, 80, 6, 12, '#d8dcd8'); // l'ambulance, portes ouvertes
+}
+// Rescapés (passagers) : au petit jour, sur un quai, des gens assis enveloppés de couvertures de survie dorées, des
+// sauveteurs en rouge leur tendent de l'eau, le conteneur ouvert au fond.
+function feedMigrants(g, t) {
+  g.drawImage(bands('feed-dawn', ['#5a6470', '#76808a', '#959ca2', '#b4b6b4'], 56), 0, 0);
+  sea(g, t, { cols: ['#4a5a66', '#42525e', '#3a4a56', '#32424e'], crest: '#c8d0d4' }, 56, 56, 78);
+  quay(g, 78);
+  box(g, 120, 60, '#8a6a3a', 50, 18); R(g, 170, 61, 1, 16, '#0a0c10'); R(g, 171, 60, 7, 18, '#7a5a30'); // le conteneur ouvert
+  const FOIL = ['#f4ecc0', '#e0b84a', '#c89a34', '#d8dce0', '#a8aeb6', '#f0d878'];
+  for (let i = 0; i < 6; i++) { // assis, enveloppés jusqu'au menton d'une couverture de survie froissée, argent d'un côté, or de l'autre
+    const x = 20 + i * 14, y = 80 + (i % 2) * 3, sh = Math.floor(t * 2 + i) % 7 === 0 ? 1 : 0;
+    R(g, x + 3, y - 3 + sh, 4, 3, ['#8a5a3a', '#b07a52', '#6a4430'][i % 3]); R(g, x + 3, y - 3 + sh, 4, 1, '#1a1410'); // la tête
+    for (let r = 0; r < 9; r++) { const w = 4 + Math.min(r, 5), x0 = x + 5 - Math.ceil(w / 2); for (let c = 0; c < w; c++) R(g, x0 + c, y + r, 1, 1, FOIL[(hash(i * 31 + c, r + Math.floor(t * 3 + i) % 2) % 6)]); } // les plis qui accrochent la lumière
+  }
+  person(g, 64 + Math.round(Math.sin(t) * 3), 76, '#b8322a', { hat: '#e8e2d0', legs: '#2a3040' }); R(g, 68, 79, 1, 2, '#9ad0f0'); // un sauveteur, une bouteille d'eau
+  person(g, 104, 76, '#b8322a', { legs: '#2a3040' });
+}
+const newsArms = newsTV(feedArms), newsDrugs = newsTV(feedDrugs), newsMigrants = newsTV(feedMigrants);
+// ---------- L'entrepôt de la compagnie, au port d'attache (échantillons) ----------
+// Hangar de tôle ondulée (w × h, sol à la rangée y), bandeau aux couleurs de la compagnie, porte roulante (open 0..1),
+// toit à deux pans ; roof : tôles arrachées (0..1), hole : un trou dans le toit.
+function warehouse(g, x, y, w, h, c, { open = 0, roof = 0, hole = false, night = false } = {}) {
+  const wall = night ? '#5a6068' : '#b8bcc0', rib = night ? '#4a5058' : '#9aa0a6', top = y - h;
+  R(g, x, top, w, h, wall); for (let i = x + 2; i < x + w; i += 3) R(g, i, top, 1, h, rib); // la tôle ondulée
+  g.fillStyle = night ? '#3a4048' : '#7a8088'; g.beginPath(); g.moveTo(x - 3, top); g.lineTo(x + w / 2, top - 10); g.lineTo(x + w + 3, top); g.closePath(); g.fill(); // le toit
+  if (roof > 0) for (let i = 0; i < 4; i++) { if (hash(i, 9) % 4 >= Math.round(roof * 4)) continue; const px = x + 4 + i * (w / 4); g.fillStyle = night ? '#0c1018' : '#1e2228'; g.beginPath(); g.moveTo(px, top); g.lineTo(px + w / 8, top - 5 - (i % 2) * 3); g.lineTo(px + w / 5, top); g.closePath(); g.fill(); line(g, px + 2, top - 1, px + w / 6, top - 4, '#5a5048'); } // les tôles arrachées : le trou, la charpente à nu
+  if (hole) R(g, x + w * 0.6, top - 5, 8, 4, night ? '#0c1018' : '#4a5460');
+  R(g, x, top + 3, w, 4, c); R(g, x, top + 3, w, 1, 'rgba(255,255,255,0.3)'); // le bandeau de la compagnie
+  const dw = Math.round(w * 0.42), dx = x + Math.round((w - dw) / 2), dh = h - 10, dy = y - dh;
+  R(g, dx, dy, dw, dh, night ? '#141820' : '#2a2e34'); // l'intérieur
+  const rolled = Math.round(dh * (1 - open)); R(g, dx, dy, dw, rolled, night ? '#6a7078' : '#c8ccd0'); for (let j = dy + 2; j < dy + rolled; j += 2) R(g, dx, j, dw, 1, night ? '#5a6068' : '#a8acb0'); // la porte roulante
+  R(g, dx - 1, dy - 2, dw + 2, 2, night ? '#2a3038' : '#5a6068');
+  return { dx, dy, dw, dh };
+}
+function sack(g, x, y, wet = 0) { x = Math.round(x); y = Math.round(y); const c = wet ? '#6a5a3a' : '#c8b07a'; R(g, x, y, 6, 4, c); R(g, x + 1, y - 1, 4, 1, c); R(g, x + 2, y, 2, 1, wet ? '#4a3e2a' : '#a8905a'); }
+// Construit : au soleil, la porte se lève sur le hangar neuf, un chariot élévateur y entre la première palette.
+function whBuilt(g, t, o) {
+  g.drawImage(bands('wh-day', ['#7ab6dc', '#94c4e2', '#b0d4ea', '#cce4f2'], 60), 0, 0);
+  cloud(g, 30, 18, 26); cloud(g, 140, 12, 20);
+  sea(g, t, DAY, 60, 60, 74); quay(g, 74);
+  const d = warehouse(g, 50, 96, 100, 40, o.color || '#c0392b', { open: clamp01((t - 0.5) / 1.2) });
+  R(g, 0, 96, W, 16, '#8a8e94'); R(g, 0, 96, W, 1, '#a8acb0');
+  const k = clamp01((t - 1.8) / 1.6), fx = 190 - ease(k) * (190 - (d.dx + 4)); // le chariot élévateur
+  R(g, fx, 88, 12, 6, '#e3b33b'); R(g, fx + 3, 83, 6, 5, '#2a3344'); R(g, fx - 2, 80, 1, 14, '#3a3f46'); R(g, fx - 8, 90, 7, 1, '#3a3f46'); disc(g, fx + 3, 95, 2, '#0e0f10'); disc(g, fx + 10, 95, 2, '#0e0f10');
+  R(g, fx - 8, 85, 7, 5, '#8a5a2b'); R(g, fx - 8, 86, 7, 1, '#6b4320'); // la palette
+  companyFlag(g, 100, 33, o.color || '#c0392b', t, clamp01((t - 3.2) / 1.2), 14); // le pavillon de la compagnie monte sur le faîte (pas de confettis : ils sont aux grands honneurs)
+}
+// Vol : la nuit (jamais de lampadaire ni de lampe torche : c'est le décor de la douane), une camionnette sans phares
+// recule, deux silhouettes cagoulées coupent le cadenas (une étincelle), lèvent la porte à moitié, emportent des sacs ;
+// dans sa guérite, le gardien dort (« z »).
+function whTheft(g, t, o) {
+  g.drawImage(bands('wh-night', ['#05070d', '#0b0f1c', '#121a2c', '#1a2438'], 60), 0, 0);
+  stars(g, t, 16, 40); disc(g, 160, 16, 5, '#e8e2c4'); disc(g, 162, 15, 4, '#0b0f1c');
+  sea(g, t, NIGHT, 60, 60, 74); quay(g, 74);
+  const lift = clamp01((t - 1.6) / 0.6) * 0.5;
+  const d = warehouse(g, 50, 96, 100, 40, o.color || '#c0392b', { open: lift, night: true });
+  R(g, 0, 96, W, 16, '#2a2e35'); R(g, 0, 96, W, 1, '#3a3f48');
+  if (lift > 0.3) for (let i = 0; i < 3 - (t > 3 ? 1 : 0); i++) sack(g, d.dx + 3 + i * 8, 91, 0); // les sacs, à l'intérieur, sous la porte levée
+  R(g, 160, 80, 14, 16, '#3a4048'); R(g, 162, 83, 10, 5, '#1a2030'); R(g, 165, 85, 3, 3, '#5a6a8a'); // la guérite, le gardien endormi
+  for (let i = 0; i < 3; i++) { const p = (t * 0.6 + i / 3) % 1; R(g, 170 + p * 8, 78 - p * 14, 2 + i % 2, 1, `rgba(220,226,240,${(1 - p).toFixed(2)})`); R(g, 171 + p * 8, 77 - p * 14, 1, 1, `rgba(220,226,240,${(1 - p).toFixed(2)})`); } // les « z »
+  const vx = Math.max(6, 6 - (1 - clamp01(t / 1.2)) * 50); R(g, vx, 84, 26, 11, '#6e6a60'); R(g, vx, 84, 26, 1, '#7e7a70'); R(g, vx + 20, 86, 5, 4, '#1a1e26'); R(g, vx + 4, 92, 3, 2, '#5a3a24'); R(g, vx + 13, 87, 2, 3, '#5a3a24'); R(g, vx + 12, 85, 1, 9, '#5a5850'); disc(g, vx + 5, 96, 2, '#0a0a0c'); disc(g, vx + 20, 96, 2, '#0a0a0c'); // la camionnette de chantier, beige rouillée, feux éteints (jamais noire : c'est la voiture du gang)
+  if (t > 1.0 && t < 1.6 && Math.floor(t * 10) % 2) { R(g, d.dx + d.dw - 3, 90, 2, 2, '#fff2a0'); R(g, d.dx + d.dw - 1, 89, 1, 1, '#ffffff'); } // l'étincelle de la pince
+  for (let i = 0; i < 2; i++) {
+    const k = t < 2.2 ? 0 : (t * 0.5 + i * 0.5) % 1, back = k > 0.5, x = k === 0 ? d.dx + d.dw - 8 + i * 5 : back ? vx + 28 + (k - 0.5) * 2 * (d.dx - vx - 20) : d.dx + 2 - k * 2 * (d.dx - vx - 26);
+    person(g, x, 89, ['#4a4e44', '#3e4654'][i], { head: ['#4a4e44', '#3e4654'][i], legs: '#2c3a52', step: k ? Math.floor(t * 5 + i) % 2 : 0 }); R(g, x + 1, 90, 1, 1, '#c99a74'); // sweats à capuche kaki et gris, jeans (pas de costume sombre : ce sont les hommes du gang), les yeux
+    if (k && !back) sack(g, x - 3, 88);
+  }
+  vignette(g, 'rgba(10,14,30,A)', 0.3);
+}
+// Avarie, eau : dedans, sous la pluie ; le toit goutte, une flaque s'étend, les sacs du bas foncent ; un magasinier
+// court avec un seau.
+function whWater(g, t, o) {
+  whInside(g);
+  R(g, 118, 0, 10, 3, '#8a9aa8'); // la fuite dans le toit (la lumière grise du dehors)
+  const pud = clamp01(t / 4); g.fillStyle = 'rgba(90,120,150,0.65)'; g.beginPath(); g.ellipse(122, 92, 8 + pud * 60, 3 + pud * 6, 0, 0, PI * 2); g.fill();
+  for (let i = 0; i < 6; i++) { const p = (t * 1.6 + i / 6) % 1; R(g, 121 + (i % 2) * 3, 3 + p * 86, 1, 3, 'rgba(160,190,220,0.8)'); } // les gouttes
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 6; c++) sack(g, 80 + c * 14, 86 - r * 5, r === 0 && Math.abs(80 + c * 14 - 122) < 10 + pud * 50 ? 1 : 0); // les sacs : ceux du bas, dans l'eau, foncent
+  whCrates(g);
+  const mx = 200 - ((t * 40) % 260), step = Math.floor(t * 6) % 2; person(g, mx, 79, '#8a6a44', { ...KEEPER, step }); R(g, mx - 3, 83, 3, 3, '#8a9098'); // le magasinier en blouse brune et bonnet gris (pas bleu à casquette blanche : c'est le chef mécanicien), et son seau
+  vignette(g, 'rgba(20,30,40,A)', 0.3);
+}
+// Dégâts, tempête : en plein jour gris, le vent arrache des tôles du toit qui s'envolent, pluie en biais ; le bandeau
+// de la compagnie claque.
+function whStorm(g, t, o) {
+  g.drawImage(bands('wh-storm', ['#3a4048', '#4a5058', '#5a6068', '#6a7078'], 60), 0, 0);
+  sea(g, t, STORM, 60, 60, 74, 2); quay(g, 74);
+  const torn = clamp01((t - 1) / 3);
+  warehouse(g, 50, 96, 100, 40, o.color || '#c0392b', { roof: torn });
+  R(g, 0, 96, W, 16, '#6a6e74'); R(g, 0, 96, W, 1, '#8a8e94');
+  for (let i = 0; i < 4; i++) { const k = clamp01((t - 1.2 - i * 0.7) / 1.6); if (k <= 0 || k >= 1) continue; g.save(); g.translate(70 + i * 20 + k * 120, 46 - k * 40 + Math.sin(k * 9) * 4); g.rotate(k * 8); R(g, -6, -1, 12, 2, '#8a9098'); R(g, -6, -1, 12, 1, '#b0b6bc'); g.restore(); } // les tôles qui s'envolent
+  rain(g, t, 90, 'rgba(200,210,224,0.6)', 160, 90);
+  for (let i = 0; i < 5; i++) { const p = (t * 1.3 + i / 5) % 1; line(g, p * W - 20, 30 + i * 12, p * W + 4, 30 + i * 12, 'rgba(230,236,242,0.35)'); } // les rafales
+}
+// L'intérieur du hangar : la tôle vue de dedans, la charpente, le sol ; les caisses rangées à gauche.
+function whInside(g) {
+  R(g, 0, 0, W, H, '#3a3e44'); for (let x = 0; x < W; x += 4) R(g, x, 0, 1, 80, '#32363c'); // la tôle, de l'intérieur
+  for (let x = 10; x < W; x += 40) { R(g, x, 0, 3, 80, '#4a4e56'); line(g, x + 1, 8, x + 39, 8, '#4a4e56'); } // la charpente
+  R(g, 0, 80, W, 32, '#5a5e64'); R(g, 0, 80, W, 1, '#6a6e74'); // le sol
+}
+function whCrates(g) { for (let c = 0; c < 4; c++) { R(g, 10 + c * 15, 72, 13, 12, '#8a5a2b'); R(g, 10 + c * 15, 76, 13, 1, '#6b4320'); } }
+function glow(g, x, y, r, rgbStr, a) { // lueur douce (dégradé radial), pour le feu
+  const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${rgbStr},${a.toFixed(2)})`); gr.addColorStop(1, `rgba(${rgbStr},0)`);
+  g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+}
+const KEEPER = { hat: '#5a5e64', legs: '#3a3a3e' }; // le magasinier : blouse brune, bonnet gris
+// Avarie, feu : une palette de sacs prend feu, la fumée monte sous le toit ; le magasinier accourt avec un extincteur
+// rouge et noie les flammes sous la poudre ; restent des sacs noircis et une fumée qui traîne.
+function whFire(g, t, o) {
+  whInside(g); whCrates(g);
+  const out = clamp01((t - 2.6) / 1.2), size = t < 2.6 ? Math.min(6, 2 + t * 2) : 6 * (1 - out);
+  for (let k = 0; k < 3; k++) smoke(g, 124 + k * 6, 74, t + k * 0.4, { n: 18, color: ['#1e1e22', '#2a2a30', '#3a3a40'][k], alpha: 0.5 + 0.25 * (1 - out), rise: 64, drift: 12, size: 6, seed: 3 + k, life: 3.5 });
+  R(g, 0, 0, W, 14, `rgba(20,20,24,${(0.25 + Math.min(1, t / 3) * 0.35).toFixed(2)})`); // la fumée sous le toit
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { const x = 116 + c * 8, burnt = Math.abs(x - 128) < 6 + Math.min(t, 3) * 3; sack(g, x, 86 - r * 5, 0); if (burnt) R(g, x, 86 - r * 5 - 1, 6, 5, `rgba(20,16,12,${Math.min(0.85, t * 0.3).toFixed(2)})`); } // les sacs qui noircissent
+  if (size > 0.4) { flame(g, 126, 76, t, size, 1); flame(g, 133, 78, t, size * 0.8, 2); glow(g, 130, 76, 40, '255,150,60', 0.4 * size / 6); } // les flammes, leur lueur
+  const kx = Math.max(150, 210 - t * 34), spray = t > 2.0 && t < 4.2; // le magasinier et son extincteur
+  person(g, kx, 79, '#8a6a44', { ...KEEPER, step: kx > 150 ? Math.floor(t * 6) % 2 : 0 }); R(g, kx - 2, 82, 2, 4, '#c0392b'); R(g, kx - 4, 82, 2, 1, '#1a1a1a');
+  if (spray) for (let i = 0; i < 14; i++) { const p = (t * 2 + i / 14) % 1; disc(g, kx - 4 - p * 18, 82 - p * 4 + Math.sin(i * 2.1) * p * 4, 1 + p * 3, `rgba(236,238,242,${(0.8 - p * 0.6).toFixed(2)})`); } // la poudre
+  vignette(g, 'rgba(20,14,10,A)', 0.3);
+}
+// Avarie, nuisibles : la nuit tombée, des rats filent entre les sacs ; un sac éventré laisse couler son grain, le tas
+// grossit ; au matin le magasinier découvre les dégâts, un balai à la main.
+function rat(g, x, y, t, dir = 1) { // 6 × 3, museau rose, longue queue
+  x = Math.round(x); y = Math.round(y); const st = Math.floor(t * 12) % 2, f = dir > 0 ? 6 : -1, b = dir > 0 ? -4 : 6;
+  R(g, x, y, 6, 3, '#5a5a5e'); R(g, x + 1, y - 1, 3, 1, '#6a6a6e'); R(g, x + f, y + 1, 1, 1, '#d8a0a8'); R(g, x + (dir > 0 ? 4 : 1), y, 1, 1, '#0e0e10'); // le corps, le museau, l'œil
+  R(g, x + b, y + 2, 4, 1, '#c89098'); R(g, x + 1, y + 3, 1, 1 - st, '#3a3a3e'); R(g, x + 4, y + 3, 1, st, '#3a3a3e'); // la queue, les pattes
+}
+function whPests(g, t, o) {
+  whInside(g); whCrates(g);
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 6; c++) if (!(r === 0 && c === 2)) sack(g, 80 + c * 14, 86 - r * 5, 0);
+  R(g, 108, 86, 6, 4, '#a8905a'); R(g, 109, 88, 4, 2, '#3a3428'); // le sac éventré, rongé
+  const pile = Math.min(9, 2 + t * 1.6); for (let i = 0; i < pile; i++) R(g, 112 + i * 0.8 - pile / 3, 90 - Math.floor(i / 3), 3 - (i % 2), 1, i % 2 ? '#e0c878' : '#c8b060'); // le grain qui coule
+  for (let i = 0; i < 4; i++) { const p = (t * (0.35 + i * 0.07) + i * 0.27) % 1, dir = i % 2 ? 1 : -1; rat(g, dir > 0 ? -10 + p * 220 : 210 - p * 220, 90 + (i % 3) * 3, t + i, dir); } // les rats, au sol
+  { const p = (t * 0.3) % 1; rat(g, 80 + p * 80, 68 + Math.round(Math.sin(p * PI * 6)), t, 1); } // un rat sur la pile de sacs
+  const kx = Math.max(166, 214 - t * 24); person(g, kx, 79, '#8a6a44', { ...KEEPER, step: kx > 166 ? Math.floor(t * 6) % 2 : 0 }); line(g, kx - 1, 80, kx - 5, 88, '#8a6a3a'); R(g, kx - 8, 88, 5, 1, '#c8a848'); // le magasinier, son balai
+  vignette(g, 'rgba(14,12,20,A)', 0.4);
+}
+// Dégâts, feu : à la tombée du jour, le toit flambe, une colonne de fumée noire, la lueur orange sur le quai ; les
+// pompiers (camion rouge sans croix ni sigle, vestes marine à bandes argent) arrosent depuis le quai.
+function whBlaze(g, t, o) {
+  g.drawImage(bands('wh-dusk', ['#2a2438', '#4a3448', '#7a4a4a', '#a8644a'], 60), 0, 0);
+  sea(g, t, { cols: ['#2a3448', '#26303f', '#222b38', '#1e2632'], crest: '#a8644a' }, 60, 60, 74); quay(g, 74);
+  for (let k = 0; k < 4; k++) smoke(g, 70 + k * 20, 48, t + k * 0.3, { n: 18, color: ['#141416', '#222226', '#1a1a1e', '#2a2a2e'][k], alpha: 0.75, rise: 54, drift: 24, size: 7, seed: 5 + k, life: 4 });
+  warehouse(g, 50, 96, 100, 40, o.color || '#c0392b', { roof: 0.6 });
+  for (const [x, s] of [[66, 0], [92, 1], [118, 2], [138, 3]]) flame(g, x, 54, t, 5 - (s % 2), s); // les flammes qui sortent du toit
+  glow(g, 100, 56, 80, '255,140,60', 0.32 + 0.06 * Math.sin(t * 9)); // la lueur
+  R(g, 0, 96, W, 16, '#3a3638'); R(g, 0, 96, W, 1, '#5a4a48');
+  const fx = Math.max(160, 214 - t * 30); // le camion de pompiers arrive, puis s'arrête
+  R(g, fx, 85, 34, 10, '#b8322a'); R(g, fx, 85, 34, 1, '#e05a4a'); R(g, fx + 26, 81, 8, 6, '#b8322a'); R(g, fx + 28, 82, 5, 3, '#9ab8d0'); R(g, fx + 2, 83, 22, 1, '#d8dce0'); R(g, fx + 2, 81, 1, 2, '#d8dce0'); R(g, fx + 23, 81, 1, 2, '#d8dce0'); // la caisse, la cabine, l'échelle
+  disc(g, fx + 6, 96, 2.5, '#0e0f10'); disc(g, fx + 28, 96, 2.5, '#0e0f10'); if (Math.floor(t * 4) % 2) R(g, fx + 29, 80, 3, 1, '#3a7bff');
+  if (fx <= 160) for (let i = 0; i < 2; i++) { const px = 146 + i * 8; person(g, px, 89, '#1d2f55', { hat: '#b8322a', legs: '#1d2f55' }); R(g, px, 92, 3, 1, '#c8ccd0'); // les pompiers
+    for (let j = 0; j < 16; j++) { const p = (t * 1.5 + j / 16) % 1; R(g, px - 2 - p * 50, 90 - Math.sin(p * PI) * 26 - p * 8 + i * 3, 2, 1, `rgba(200,220,240,${(0.85 - p * 0.5).toFixed(2)})`); } } // la lance
+}
+// ---------- Colis livré : d'autres façons de le remettre ----------
+const CAPT = { body: '#1d2f55', hat: '#f4f4f4' };
+function sitter(g, x, y, body, { hat = null, head = '#e8b98f', legs = '#2a2f38' } = {}) { // assis de profil, tourné à droite (3 × 6)
+  R(g, x + 1, y, 1, 1, hat || head); if (hat) R(g, x, y, 3, 1, hat); R(g, x + 1, y + 1, 1, 1, head);
+  R(g, x, y + 2, 3, 2, body); R(g, x + 1, y + 4, 3, 1, legs); R(g, x + 3, y + 5, 1, 1, legs);
+}
+// A — La terrasse : à midi, sur le port, le capitaine prend un café, le colis à ses pieds ; un homme à casquette s'assoit
+// à la table voisine, pose son journal sur la table du capitaine, repart avec le colis ; dans le journal, une enveloppe.
+function paidCafe(g, t, o) {
+  g.drawImage(bands('sky-noon', ['#7ab6dc', '#94c4e2', '#b0d4ea', '#cce4f2'], 46), 0, 0);
+  sea(g, t, DAY, 46, 46, 66);
+  const sh = sceneShip(o); sh.draw(g, 196, 64); quay(g, 66);
+  R(g, 0, 20, 70, 50, '#d8c8a8'); for (let y = 24; y < 66; y += 8) R(g, 0, y, 70, 1, '#c8b898'); R(g, 10, 36, 14, 30, '#3a2e24'); R(g, 34, 34, 22, 14, '#4a5a6a'); // la façade du café, la porte, la vitrine
+  R(g, 0, 28, 84, 4, '#2f7a6a'); for (let x = 0; x < 84; x += 6) R(g, x, 32, 4, 2, '#2f7a6a'); // le store, uni (jamais à rayures)
+  g.save(); g.scale(2, 2);
+  const step = Math.floor(t * 5) % 2, arrive = clamp01(t / 1.4), leave = clamp01((t - 2.8) / 1.4);
+  R(g, 0, 33, 66, 15, '#b8785a'); for (let x = 0; x < 66; x += 4) R(g, x, 33, 1, 15, '#a86a4e'); for (let y = 36; y < 48; y += 4) R(g, 0, y, 66, 1, '#a86a4e'); R(g, 0, 47, 66, 1, '#7a4a34'); R(g, 66, 33, 1, 15, '#7a4a34'); // la terrasse en tomettes, de la façade au quai
+  for (const cx of [25, 43]) { R(g, cx, 44, 4, 1, '#8a5a2b'); R(g, cx, 41, 1, 3, '#6b4320'); R(g, cx, 45, 1, 2, '#3a2814'); R(g, cx + 3, 45, 1, 2, '#3a2814'); } // les chaises bistrot, dossier à gauche
+  for (const tx of [30, 48]) { R(g, tx, 43, 6, 1, '#f4f1e6'); R(g, tx, 44, 6, 1, '#a8a49a'); R(g, tx + 2, 45, 1, 1, '#22252a'); R(g, tx + 1, 46, 3, 1, '#22252a'); } // les deux guéridons, pied en fonte
+  sitter(g, 26, 40, CAPT.body, { hat: CAPT.hat }); R(g, 33, 42, 1, 1, '#f4f4f4'); // le capitaine, sa tasse
+  const mx = leave > 0 ? 44 + leave * 50 : 94 - ease(arrive) * 50;
+  const seated = arrive >= 1 && leave === 0;
+  if (seated) sitter(g, 44, 40, '#6a6a5a', { hat: '#4a4a3e' }); else person(g, mx, 40, '#6a6a5a', { hat: '#4a4a3e', step });
+  const swap = clamp01((t - 1.8) / 0.6);
+  const paperX = 49 - ease(swap) * 18; R(g, paperX, 42, 5, 1, '#f4f1e6'); R(g, paperX + 1, 42, 3, 1, '#b8b8b0'); // le journal plié, glissé d'une table à l'autre
+  if (leave > 0) parcel(g, mx + 2, 43); else if (swap < 0.6) parcel(g, 31, 44); else parcel(g, 47, 44); // le colis, sous la table, change de pied
+  if (t > 3.4) { const k = clamp01((t - 3.4) / 0.4); envelope(g, 31, 41 - k * 2); if (Math.floor(t * 4) % 2) R(g, 33, 40 - k * 2, 1, 1, '#ffd34d'); } // l'enveloppe glissée dans le journal
+  g.restore();
+}
+// B — La ruelle : la nuit, derrière les entrepôts (pas de lampadaire : une fenêtre allumée), un scooter arrive, phare
+// allumé ; le capitaine tend le colis, le pilote casqué tend une enveloppe et repart, feu arrière rouge dans la nuit.
+function paidScooter(g, t, o) {
+  g.drawImage(bands('sky-night2', ['#081022', '#0f1b34', '#172747', '#1e3254'], 50), 0, 0);
+  stars(g, t, 12, 30);
+  const sh = sceneShip(o); sh.draw(g, 200, 54); // le navire, au-dessus des toits
+  R(g, 0, 40, W, 50, '#2a2e38'); for (let x = 0; x < W; x += 30) R(g, x, 40, 1, 50, '#22262e'); R(g, 0, 40, W, 2, '#3a3e48'); // le mur des entrepôts
+  R(g, 140, 52, 12, 10, '#e8c46a'); R(g, 145, 52, 1, 10, '#2a2e38'); R(g, 140, 57, 12, 1, '#2a2e38'); cone(g, 146, 62, 126, 112, 168, 112, '#e8c46a', 0.08); // une fenêtre allumée
+  R(g, 0, 90, W, 22, '#1a1c22'); R(g, 0, 90, W, 1, '#2e3038');
+  for (const [x, y] of [[18, 82], [28, 82], [22, 74]]) { R(g, x, y, 10, 8, '#5a4428'); R(g, x, y + 3, 10, 1, '#3e2e1a'); } // des caisses
+  g.save(); g.scale(2, 2);
+  const step = Math.floor(t * 5) % 2, inK = ease(clamp01(t / 1.5)), outK = clamp01((t - 3.0) / 1.2);
+  person(g, 40, 38, CAPT.body, { hat: CAPT.hat });
+  const sx = outK > 0 ? 46 + outK * outK * 70 : 110 - inK * 64; // le scooter
+  R(g, sx, 42, 9, 2, '#5a2a2a'); R(g, sx + 1, 40, 4, 2, '#3a1a1a'); R(g, sx + 7, 37, 1, 5, '#2a2a2e'); disc(g, sx + 1.5, 44.5, 1.5, '#0a0a0c'); disc(g, sx + 7.5, 44.5, 1.5, '#0a0a0c'); // la caisse, la selle, la fourche, les roues
+  person(g, sx + 2, 34, '#22262e', { hat: '#c8ccd0', head: '#c8ccd0', legs: '#22262e' }); // le pilote, casque
+  if (outK === 0) R(g, sx - 1, 40, 1, 1, '#fff6c0'); // le phare, sans faisceau (deux faisceaux sur un colis, c'est la douane)
+  else R(g, sx + 9, 40, 1, 1, '#ff3b2f'); // le feu arrière
+  const sw = ease(clamp01((t - 1.8) / 0.6));
+  if (t < 2.4) { parcel(g, 43 + sw * 3, 41); envelope(g, 47 - sw * 3 + (sx - 46), 39); } else { if (outK === 0) parcel(g, sx + 1, 38); envelope(g, 42, 41); if (Math.floor(t * 4) % 2) R(g, 44, 40, 1, 1, '#ffd34d'); }
+  g.restore();
+  vignette(g, 'rgba(10,14,30,A)', 0.3);
+}
+// C — Le taxi : au petit matin, sur le quai devant le navire, un taxi (vert, enseigne blanche) se range ; la vitre
+// arrière descend, une main prend le colis et tend une enveloppe ; le taxi repart.
+function paidTaxi(g, t, o) {
+  g.drawImage(bands('sky-morning', ['#8ab0c8', '#a4c2d4', '#c0d4de', '#d8e2e4'], 50), 0, 0); // petit matin gris-bleu (le crépuscule violet, c'est la fouille)
+  sea(g, t, { cols: ['#5a7a8a', '#527080', '#4a6676', '#425c6c'], crest: '#d8e2e4' }, 50, 50, 78);
+  const sh = sceneShip(o); sh.draw(g, 150, 75); quay(g, 78);
+  gangway(g, Math.round(150 - sh.len * 0.16 + 0), Math.round(75 + sh.rim(0.84)), 78);
+  g.save(); g.scale(2, 2);
+  const inK = ease(clamp01(t / 1.4)), outK = clamp01((t - 3.2) / 1.2);
+  person(g, 54, 40, CAPT.body, { hat: CAPT.hat }); // le capitaine, au bord du quai
+  const tx = outK > 0 ? 30 - outK * outK * 60 : -30 + inK * 60; // le taxi, de gauche, s'arrête devant lui
+  R(g, tx, 42, 22, 4, '#2f6a4a'); R(g, tx + 4, 38, 13, 4, '#2f6a4a'); R(g, tx + 5, 39, 5, 2, '#1c2430'); R(g, tx + 11, 39, 5, 2, '#1c2430'); R(g, tx + 8, 36, 5, 2, '#f4f1e6'); R(g, tx, 44, 22, 1, '#1a3a2a'); // carrosserie, vitres, enseigne
+  disc(g, tx + 5, 46, 1.6, '#0a0a0c'); disc(g, tx + 17, 46, 1.6, '#0a0a0c'); R(g, tx + 21, 42, 1, 1, '#fff6c0'); R(g, tx, 42, 1, 1, '#ff3b2f');
+  const win = clamp01((t - 1.4) / 0.4), sw = ease(clamp01((t - 1.9) / 0.7));
+  if (outK === 0 && win > 0) R(g, tx + 11, 39, 5, Math.round(win * 2), '#0e1018'); // la vitre arrière descend
+  if (t < 2.6) { parcel(g, 53 - sw * 13, 43 - sw * 2); if (sw > 0) { R(g, tx + 14, 41, 2, 1, '#c99a74'); envelope(g, tx + 13 + sw * 10, 41); } } // la main dans la vitre
+  else { envelope(g, 51, 43); if (Math.floor(t * 4) % 2) R(g, 53, 42, 1, 1, '#ffd34d'); }
+  g.restore();
+}
+// Le quai de nuit (la première version) : le capitaine descend la passerelle, l'acheteur en long manteau sort de la nuit,
+// le colis passe par-dessus, la mallette par-dessous.
+function paidQuay(g, t, o) {
+  g.drawImage(bands('sky-night2', ['#081022', '#0f1b34', '#172747', '#1e3254'], 50), 0, 0);
+  stars(g, t);
+  g.fillStyle = '#f6efc8'; g.beginPath(); g.arc(166, 16, 7, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#16233f'; g.beginPath(); g.arc(169, 14, 6, 0, Math.PI * 2); g.fill();
+  sea(g, t, NIGHT, 50, 50, 84);
+  const sh = sceneShip(o);
+  sh.draw(g, 52, 81);
+  quay(g, 84);
+  gangway(g, Math.round(52 + sh.x(0.84)), Math.round(81 + sh.rim(0.84)), 84);
+  R(g, 100, 58, 1, 26, '#3c434c'); R(g, 98, 55, 5, 4, '#ffcf6b');
+  cone(g, 100, 58, 74, 100, 128, 100, '#ffcf6b', 0.2 + 0.04 * Math.sin(t * 9));
+  // Personnages en gros plan : 2 pixels pour 1.
+  g.save(); g.scale(2, 2);
+  const step = Math.floor(t * 5) % 2;
+  const inP = ease(t / 2), out = clamp01((t - 3.3) / 1.4);
+  const cx = 25 + inP * 19; // le capitaine, descendu du navire
+  const bx = out > 0 ? 54 + out * 52 : 105 - inP * 51; // l'acheteur, venu de la nuit
+  const swap = clamp01((t - 2.3) / 0.8), sw = ease(swap);
+  const suitcase = (x, y, open = 0) => {
+    if (open > 0) R(g, x, y - 1 - Math.round(open), 5, 1 + Math.round(open), '#45454d'); // couvercle relevé
+    else R(g, x + 2, y - 1, 2, 1, '#9aa1a8'); // poignée
+    R(g, x, y, 5, 3, '#2b2b30'); R(g, x, y, 5, 1, '#45454d'); R(g, x + 2, y + 1, 1, 1, '#d9b85a');
+    if (open > 0) { R(g, x + 1, y, 3, 1, '#4fa35f'); R(g, x + 1, y, 1, 1, '#e8f5d0'); }
+  };
+  person(g, cx, 43, '#1d2f55', { hat: '#f4f4f4', step: inP < 1 ? step : 0 });
+  if (out < 1) { person(g, bx, 43, '#2b2b30', { hat: '#111111', step: inP < 1 || out > 0 ? step : 0 }); R(g, bx, 48, 3, 1, '#2b2b30'); } // long manteau
+  // L'échange : le colis passe par-dessus, la mallette par-dessous.
+  const px = swap > 0 ? 46 + sw * 7 : cx + 2, py = 46 - Math.sin(sw * Math.PI) * 3;
+  const mx = swap > 0 ? 52 - sw * 7 : bx - 4, my = 46 + Math.sin(sw * Math.PI) * 1.5;
+  if (swap < 1) { parcel(g, px, py); suitcase(mx, my); }
+  else {
+    if (out < 1) parcel(g, bx + 3, 46);
+    const op = clamp01((t - 3.6) / 0.4);
+    suitcase(cx + 3, 46, op);
+  }
+  g.restore();
+  // Les billets brillent dans la mallette entrouverte.
+  if (t > 4) for (let i = 0; i < 6; i++) { const k = (t * 0.9 + i / 6) % 1; const x = 96 + Math.sin(i * 2.1) * 6 * k, y = 88 - k * 12; R(g, x, y, 1, 1, i % 2 ? '#ffd34d' : '#e8f5d0'); }
+  vignette(g, 'rgba(40,120,60,A)', 0.18);
 }
 // Bulle de pensée du capitaine (24 × 18, pointe vers sa tête en bas à gauche) : un petit colis et un « ? » ; p : apparition.
 function parcelBubble(g, x, y, p) {
@@ -1248,57 +1597,30 @@ export const SCENES = {
   },
   // Colis livré : la nuit, sous la lanterne du quai, le capitaine remet le colis à l'acheteur
   // contre une mallette ; il l'entrouvre : les billets y sont.
+  // Le conseil maritime (ui/councilscene.js, pixel art fin) : variant = { view: 'hemicycle' | 'table', vote: couleur des
+  // cartons levés, logo : l'emblème du joueur sur son fauteuil }. Pas de boucle : l'heure tourne sans saut (routes, navires, regards), les cartons restent levés.
+  // grand : fenêtre plus large, pour que l'assemblée se lise (choix du propriétaire : « l'écran qu'on attend »).
+  council: { title: 'Conseil maritime', mood: 'info', res: 3, crisp: true, grand: true,
+    draw(g, t, o) { const v = o.variant || {}; paintCouncil(g, t, { view: v.view, vote: v.vote, logo: v.logo, color: o.color }); } },
+  warehouse: {
+    title: 'Votre entrepôt', mood: 'info', loop: [4, 6],
+    // variant : built, theft, water, fire, pests (marchandises abîmées), storm, blaze (bâtiment endommagé).
+    draw(g, t, o) { ({ built: whBuilt, theft: whTheft, water: whWater, fire: whFire, pests: whPests, storm: whStorm, blaze: whBlaze }[o.variant] || whBuilt)(g, t, o); },
+  },
   darknews: {
-    title: 'Dans les nouvelles', mood: 'bad', loop: [0, 6],
-    draw(g, t, o) { ({ armes: newsArms, drogue: newsDrugs, migrants: newsMigrants }[o.variant] || newsArms)(g, t, o); },
+    title: 'Dans les nouvelles', mood: 'bad', loop: [1.4, 7.4], res: 3, crisp: true,
+    // variant : la clé des suites (armes, drogue, migrants), ou { key, office } (office : officeShot du bureau du joueur).
+    draw(g, t, o) { const v = typeof o.variant === 'object' && o.variant ? o.variant : { key: o.variant }; ({ armes: newsArms, drogue: newsDrugs, migrants: newsMigrants }[v.key] || newsArms)(g, t, v.office?.() || null); },
   },
   darkpaid: {
     title: 'Cargaison noire livrée', mood: 'info', loop: [6.6, 8.2],
     draw(g, t, o) { ({ armes: darkArms, drogue: darkDrugs, migrants: darkMigrants }[o.variant] || darkArms)(g, t, o); },
   },
+  // Colis livré : quatre façons de le remettre (choix du propriétaire 2026-12-08), tirées au hasard, jamais deux fois de
+  // suite (PAID_VARIANTS, main.js) : le quai de nuit, la terrasse, la ruelle au scooter, le taxi.
   paid: {
     title: 'Colis livré', mood: 'good', loop: [4.8, 6.4],
-    draw(g, t, o) {
-      g.drawImage(bands('sky-night2', ['#081022', '#0f1b34', '#172747', '#1e3254'], 50), 0, 0);
-      stars(g, t);
-      g.fillStyle = '#f6efc8'; g.beginPath(); g.arc(166, 16, 7, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#16233f'; g.beginPath(); g.arc(169, 14, 6, 0, Math.PI * 2); g.fill();
-      sea(g, t, NIGHT, 50, 50, 84);
-      const sh = sceneShip(o);
-      sh.draw(g, 52, 81);
-      quay(g, 84);
-      gangway(g, Math.round(52 + sh.x(0.84)), Math.round(81 + sh.rim(0.84)), 84);
-      R(g, 100, 58, 1, 26, '#3c434c'); R(g, 98, 55, 5, 4, '#ffcf6b');
-      cone(g, 100, 58, 74, 100, 128, 100, '#ffcf6b', 0.2 + 0.04 * Math.sin(t * 9));
-      // Personnages en gros plan : 2 pixels pour 1.
-      g.save(); g.scale(2, 2);
-      const step = Math.floor(t * 5) % 2;
-      const inP = ease(t / 2), out = clamp01((t - 3.3) / 1.4);
-      const cx = 25 + inP * 19; // le capitaine, descendu du navire
-      const bx = out > 0 ? 54 + out * 52 : 105 - inP * 51; // l'acheteur, venu de la nuit
-      const swap = clamp01((t - 2.3) / 0.8), sw = ease(swap);
-      const suitcase = (x, y, open = 0) => {
-        if (open > 0) R(g, x, y - 1 - Math.round(open), 5, 1 + Math.round(open), '#45454d'); // couvercle relevé
-        else R(g, x + 2, y - 1, 2, 1, '#9aa1a8'); // poignée
-        R(g, x, y, 5, 3, '#2b2b30'); R(g, x, y, 5, 1, '#45454d'); R(g, x + 2, y + 1, 1, 1, '#d9b85a');
-        if (open > 0) { R(g, x + 1, y, 3, 1, '#4fa35f'); R(g, x + 1, y, 1, 1, '#e8f5d0'); }
-      };
-      person(g, cx, 43, '#1d2f55', { hat: '#f4f4f4', step: inP < 1 ? step : 0 });
-      if (out < 1) { person(g, bx, 43, '#2b2b30', { hat: '#111111', step: inP < 1 || out > 0 ? step : 0 }); R(g, bx, 48, 3, 1, '#2b2b30'); } // long manteau
-      // L'échange : le colis passe par-dessus, la mallette par-dessous.
-      const px = swap > 0 ? 46 + sw * 7 : cx + 2, py = 46 - Math.sin(sw * Math.PI) * 3;
-      const mx = swap > 0 ? 52 - sw * 7 : bx - 4, my = 46 + Math.sin(sw * Math.PI) * 1.5;
-      if (swap < 1) { parcel(g, px, py); suitcase(mx, my); }
-      else {
-        if (out < 1) parcel(g, bx + 3, 46);
-        const op = clamp01((t - 3.6) / 0.4);
-        suitcase(cx + 3, 46, op);
-      }
-      g.restore();
-      // Les billets brillent dans la mallette entrouverte.
-      if (t > 4) for (let i = 0; i < 6; i++) { const k = (t * 0.9 + i / 6) % 1; const x = 96 + Math.sin(i * 2.1) * 6 * k, y = 88 - k * 12; R(g, x, y, 1, 1, i % 2 ? '#ffd34d' : '#e8f5d0'); }
-      vignette(g, 'rgba(40,120,60,A)', 0.18);
-    },
+    draw(g, t, o) { ({ quai: paidQuay, cafe: paidCafe, scooter: paidScooter, taxi: paidTaxi }[o.variant] || paidQuay)(g, t, o); },
   },
   // Proposition discrète (ui/shady.js, avant la fenêtre du choix) : à la tombée du jour, un homme en long manteau rejoint
   // le capitaine au pied de la passerelle, regarde autour de lui et sort un petit colis de son manteau.
@@ -2255,6 +2577,7 @@ export const SCENES = {
 // choisie (app.sceneSpeed), appliquée quand la dernière fenêtre de la file se ferme (nextScene, main.js) ; la croix
 // laisse le jeu en pause. next : une fenêtre suit toujours cette scène (colis livré → la paie, navire détourné → la
 // rançon…) : pas de boutons du temps, la scène se ferme seule après un tour de son animation et la fenêtre s'ouvre.
+// content peut être une fonction (close) => nœud : des choix dans le texte qui ferment la scène avec leur valeur.
 export function showScene(app, kind, { title, text = '', content = null, color = '#c0392b', variant = null, force = null, ship = null, buttons = [], clickClose = true, next = false } = {}) {
   const S = SCENES[kind];
   if (!S) return Promise.resolve(null);
@@ -2299,10 +2622,10 @@ export function showScene(app, kind, { title, text = '', content = null, color =
     const foot = time || buttons.length ? h('div.scene-foot', [time || h('span'),
       buttons.length ? h('div.dialog-buttons', buttons.map((b) => h('button.btn', { class: b.kind || '', onclick: () => close(b.value) }, b.label))) : null]) : null;
     const wrap = h('div.dialog-wrap.scene-wrap', { onclick: (e) => { if (e.target === wrap) close(null); } }, [
-      h('div.dialog.wide.scene-dialog', { class: S.mood }, [
+      h('div.dialog.wide.scene-dialog', { class: [S.mood, S.grand ? 'scene-grand' : ''].filter(Boolean).join(' ') }, [
         h('button.dialog-close', { title: next ? 'Passer' : 'Fermer (le jeu reste en pause)', 'aria-label': 'Fermer', onclick: () => close(null) }, '✕'),
         h('h2', title || S.title),
-        h('div.scene', [canvas, bar, content ? h('div.scene-text', content) : text ? h('p.scene-text', text) : null]),
+        h('div.scene', [canvas, bar, content ? h('div.scene-text', typeof content === 'function' ? content(close) : content) : text ? h('p.scene-text', text) : null]),
         foot,
       ]),
     ]);
@@ -2347,6 +2670,14 @@ export const setWorldScenesOn = (on) => writeFlag(KEYS.worldScenes, on);
 // première offre. Coupée, l'avis reste une notification (avec « Réagir »).
 export const campaignScenesOn = () => readFlag(KEYS.campaignScenes, true);
 export const setCampaignScenesOn = (on) => writeFlag(KEYS.campaignScenes, on);
+// Préférence : le conseil maritime en scène (l'hémicycle pour choisir, la grande table pour une mesure annoncée), oui par défaut.
+export const councilScenesOn = () => readFlag(KEYS.councilScenes, true);
+export const setCouncilScenesOn = (on) => writeFlag(KEYS.councilScenes, on);
+// Préférence : les petits films de votre entrepôt (oui par défaut). Coupée, l'avis reste une notification (avec « Entrepôt »).
+export const depotScenesOn = () => readFlag(KEYS.depotScenes, true);
+export const setDepotScenesOn = (on) => writeFlag(KEYS.depotScenes, on);
+// Les variantes de la scène « Colis livré » (main.js en tire une au hasard, jamais deux fois de suite).
+export const PAID_VARIANTS = ['quai', 'cafe', 'scooter', 'taxi'];
 export const darkNewsOn = () => readFlag(KEYS.darkNews, true);
 export const setDarkNewsOn = (on) => writeFlag(KEYS.darkNews, on);
 export const hostileScenesOn = () => readFlag(KEYS.hostileScenes, true);

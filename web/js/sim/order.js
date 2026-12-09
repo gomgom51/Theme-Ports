@@ -1,0 +1,152 @@
+// L'ordre des mers (choix du propriétaire, 2026-12-08 : « shadow companies should reach a level where some dark jobs
+// actually could impact other players… some influence of the "order" could be lost… players succeeding at reputation
+// should have another impact on the game »). Une jauge pour le monde entier, de 0 (mers sans loi) à 100 (mers bien
+// tenues), au repos à 60 = les règles d'aujourd'hui. Une règle à apprendre : les affaires de l'ombre l'usent, les
+// bonnes actions la remontent, et six règles de la mer glissent avec elle, pour tout le monde.
+// Règle n° 1 : ce qui se tire en route se tire à la valeur du jour du départ (`voyage.seaOrder`), ce qui est pris à bord
+// garde la valeur du jour où on l'a pris (`customsK` d'un colis ou d'une cargaison noire) ; ce qui se paie au jour
+// le jour (l'assurance) suit la valeur du jour ; les offres du jour (contrats premium) suivent celle du jour.
+// Ce module ne lit que l'état et les données (aucun import de la simulation) : chaque règle l'appelle là où elle se calcule, pour que
+// l'écran et le tirage donnent le même chiffre, au joueur comme à ses concurrents. L'apparence de la jauge est ailleurs
+// (interface) : elle lit orderOf, orderRules et orderMonth.
+import { USEFUL_GOODS, OIL_GOODS } from '../data/goods.js';
+
+export const ORDER = {
+  rest: 60,     // valeur de départ et de repos : les règles d'aujourd'hui
+  drift: 1,     // points par mois vers le repos, tout seul
+  pullMonths: 12, // traction d'une compagnie (victoire « La flotte fantôme ») : ce qu'elle a fait descendre la jauge sur 12 mois
+  renown: 90,   // réputation à partir de laquelle une compagnie remonte l'ordre chaque mois
+  // Ce qui la fait bouger (points).
+  moves: {
+    dark: -1.5,      // une affaire de l'ombre livrée
+    parcel: -0.2,    // un colis discret livré
+    evil: -5,        // un méfait signé ou ravi
+    blacklist: -0.5, // un mois sur la liste noire, par compagnie
+    aid: 1,          // une aide d'urgence livrée à temps
+    denounce: 1,     // un chargeur malhonnête dénoncé
+    deed: 5,         // un haut fait gagné
+    renown: 0.5,     // un mois à réputation 90 ou plus, par compagnie
+  },
+  // Paliers annoncés à tous : en descendant (40, 25), en montant (75, 90).
+  low: [40, 25], high: [75, 90],
+  // Ce qui glisse : valeur à 0 (Sans loi), à 60 (aujourd'hui), à 100 (Sous contrôle), en ligne droite entre les points.
+  slides: {
+    sanction: [0.1, 0.35, 0.55], // part des escales où un port qui applique l'embargo met à l'amende un navire marqué
+    customs: [0.5, 1, 1.4],      // × les chances que la douane trouve un colis ou une cargaison noire
+    inspect: [0.6, 1, 1.4],      // × les inspections des navires usés
+    pirates: [2, 1, 0.5],        // × les attaques de pirates
+    insurance: [1.3, 1, 0.85],   // × la prime d'assurance
+    premium: [0.7, 1, 1.3],      // × les contrats premium proposés (confiance exigée PREMIUM_REP ou plus)
+  },
+};
+// Le conseil maritime (sim/council.js) : une compagnie à réputation 90 avec trois hauts faits y siège et, une fois par
+// an, choisit une mesure de six mois, annoncée à tous trente jours avant. Chaque mesure remonte l'ordre de 10 points.
+export const COUNCIL = {
+  rep: 90, deeds: 3,  // pour siéger (pas sur la liste noire)
+  every: 365,         // jours entre deux mesures (pour le monde entier)
+  notice: 30,         // jours d'annonce avant le début
+  lasts: 182,         // jours d'application
+  order: 10,          // points d'ordre des mers au début de la mesure
+  inspect: 2,         // « inspections » : × les inspections des navires usés, dans tous les ports
+  charter: 0.1,       // « charte » : fret des marchandises utiles en plus, du pétrole en moins
+  ask: 30,            // jours avant de redemander sa mesure à un joueur qui a fermé la fenêtre sans choisir
+};
+// Mesure id en vigueur ? Pour un tirage (departT : le jour du départ du navire), seulement si elle avait été annoncée
+// avant le départ (règle n° 1). Pour un écran (departT absent), dès son annonce : mieux vaut prévenir trop tôt.
+export function councilOn(state, id, departT = null) {
+  const m = state.council?.m;
+  if (!m || m.id !== id || state.t >= m.end) return false;
+  return departT == null || (m.start <= state.t && m.at <= departT);
+}
+// Charte des cargaisons propres : fret d'un contrat proposé pendant la mesure (figé à l'offre).
+export function charterK(state, good) {
+  const m = state.council?.m;
+  if (!m || m.id !== 'charte' || state.t < m.start || state.t >= m.end) return 1;
+  return USEFUL_GOODS.includes(good) ? 1 + COUNCIL.charter : OIL_GOODS.includes(good) ? 1 - COUNCIL.charter : 1;
+}
+
+// Un contrat premium : confiance exigée de 40 ou plus (de 40 à 75, sim/economy.js).
+export const PREMIUM_REP = 40;
+// Part des offres ouvertes qui sont premium au repos (mesurée sur un an de partie, 2026-12-08) : sert à viser
+// le bon nombre de contrats premium en plus quand l'ordre monte.
+export const PREMIUM_SHARE = 0.29;
+
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const round1 = (x) => Math.round(x * 10) / 10;
+
+export const orderOf = (state) => state.seaOrder?.v ?? ORDER.rest;
+// Valeur d'une règle pour un niveau d'ordre v (ligne droite entre 0, 60 et 100).
+export function slideAt(v, [a, b, c]) {
+  const r = ORDER.rest;
+  return v <= r ? a + ((b - a) * clamp(v, 0, r)) / r : b + ((c - b) * (clamp(v, r, 100) - r)) / (100 - r);
+}
+// La règle id au niveau v (par défaut : le jour même).
+export const orderK = (state, id, v = null) => slideAt(v ?? orderOf(state), ORDER.slides[id]);
+// Niveau d'ordre d'un voyage : celui du jour du départ (en mer), sinon celui du jour.
+export const voyageOrder = (state, ship) => ship?.voyage?.seaOrder ?? orderOf(state);
+
+function book(state) {
+  state.seaOrder ??= { v: ORDER.rest, from: ORDER.rest, moves: {}, last: null, band: 0, pull: {} };
+  return state.seaOrder;
+}
+// Fait bouger l'ordre des mers. why : la cause (une clé de ORDER.moves), cid : la compagnie qui l'a fait (null : le
+// monde). Retenu par cause et par compagnie pour le bilan du mois (ce que la jauge montre au clic).
+export function moveOrder(state, why, cid = null, delta = ORDER.moves[why]) {
+  if (!delta) return;
+  const o = book(state);
+  const v = clamp(o.v + delta, 0, 100);
+  const key = `${why}|${cid ?? ''}`;
+  const m = (o.moves[key] ??= { why, cid, n: 0, d: 0 });
+  m.n++; m.d = round1(m.d + (v - o.v));
+  if (cid != null && v < o.v) addPull(state, o, cid, o.v - v);
+  o.v = round1(v);
+}
+// Traction de chaque compagnie (victoire « La flotte fantôme », sim/victory.js, choix du propriétaire 2026-12-09) : ce
+// qu'elle a fait descendre la jauge, mois par mois (mois de 30 jours), gardé ORDER.pullMonths mois. Ni la dérive ni le
+// conseil n'en font partie (cid null ou montée).
+const MONTH_H = 30 * 24;
+function addPull(state, o, cid, d) {
+  const row = ((o.pull ??= {})[cid] ??= {}), now = Math.floor(state.t / MONTH_H);
+  row[now] = round1((row[now] || 0) + d);
+  for (const k of Object.keys(row)) if (+k <= now - ORDER.pullMonths) delete row[k];
+}
+// Ce qu'une compagnie a fait descendre la jauge sur les ORDER.pullMonths derniers mois (points, positif).
+export function pullOf(state, cid) {
+  const row = state.seaOrder?.pull?.[cid];
+  if (!row) return 0;
+  const now = Math.floor(state.t / MONTH_H);
+  return round1(Object.entries(row).reduce((a, [k, d]) => a + (+k > now - ORDER.pullMonths ? d : 0), 0));
+}
+// Le bilan du mois en cours : d'où l'ordre est parti, où il en est, et chaque cause (la plus forte d'abord).
+export function orderMonth(state) {
+  const o = state.seaOrder;
+  if (!o) return { from: ORDER.rest, to: ORDER.rest, moves: [], last: null };
+  return { from: o.from, to: o.v, moves: Object.values(o.moves).filter((m) => m.d).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)), last: o.last };
+}
+// Les six règles du jour, pour la bulle de la jauge et les écrans de risque : { id, k, rest } (k : la valeur du jour).
+export const orderRules = (state, v = null) => Object.keys(ORDER.slides).map((id) => ({ id, k: orderK(state, id, v), rest: ORDER.slides[id][1] }));
+
+// Palier où se trouve un niveau : −2 sous 25, −1 sous 40, 0 entre les deux, 1 au-dessus de 75, 2 au-dessus de 90.
+export const orderBand = (v) => (v < ORDER.low[1] ? -2 : v < ORDER.low[0] ? -1 : v > ORDER.high[1] ? 2 : v > ORDER.high[0] ? 1 : 0);
+// Chaque jour : un palier franchi ? Renvoie { band, up } (à annoncer à tous) ou null.
+export function orderCrossing(state) {
+  const o = book(state), b = orderBand(o.v);
+  if (b === o.band) return null;
+  const up = b > o.band;
+  o.band = b;
+  return { band: b, up };
+}
+// Le 1er du mois : liste noire et réputation de chaque compagnie, retour vers le repos, puis le bilan du mois se ferme.
+// companies : celles encore en jeu ({ blacklisted, reputation }).
+export function orderMonthly(state, companies) {
+  const o = book(state);
+  for (const c of companies) {
+    if (c.blacklisted) moveOrder(state, 'blacklist', c.id);
+    if ((c.reputation ?? 0) >= ORDER.renown) moveOrder(state, 'renown', c.id);
+  }
+  const gap = ORDER.rest - o.v;
+  if (gap) moveOrder(state, 'drift', null, Math.sign(gap) * Math.min(Math.abs(gap), ORDER.drift));
+  o.last = { from: o.from, to: o.v, moves: Object.values(o.moves).filter((m) => m.d) };
+  o.from = o.v;
+  o.moves = {};
+}

@@ -95,7 +95,8 @@ NSR (`ICE_PASSAGES.nsr`: open day 200, close 315, ±10).
   review).
 - `iceRisk(state, id, tArr, ship)` = probability the place is frozen at arrival, from the known
   window — shown before departure.
-- Escort fee `(60 000 + 2.5 × dwt) × (ice class ? 0.4 : 1)`, paid to enter a frozen port, to leave
+- Escort fee (`escortFee(ship, state)`; 0 for the holder of the record « Le brise-glace », read when it is paid and
+  written « 0 $ (record « Le brise-glace ») » by `escortText`, [15](15-victories-honours.md)) `(60 000 + 2.5 × dwt) × (ice class ? 0.4 : 1)`, paid to enter a frozen port, to leave
   one, or when the NSR refreezes before the ship crosses.
 - Contracts: no offers from a seasonal port unless ice-free for 4 days; destination seasonal only if
   deliverable before the freeze, or (end of season) reserved to ice-class ships at ×1.3 pay. On
@@ -113,7 +114,7 @@ barre; owner's names, 2026-11-30, EN "Player at the helm" / "Captain at the helm
 review 2026-11-30): with none unlocked there is no "Ordres" row. What unlocks a mode is said on the Crew tab, and
 the unlock itself is announced by a toast naming where the chip appears. Above it, one row holds the ship's status pill
 (« ⚓ À quai à … », owner's call 2026-11-30: on the line of what the ship carries, not beside its name) and ends with what is in the holds (`holdTag`: "À bord :" then the goods icon and tonnage, or "vide";
-the goods name and fill share on hover, owner's pick), so the cargo shows on every tab of the sheet. `ship.orders` = `{kind: 'line' or 'captain', …, calling, since}`; `null`
+the goods name and fill share on hover, owner's pick), so the cargo shows on every tab of the sheet. `ship.orders` = `{kind: 'line' or 'captain', …, calling, since, seaOrder}` (`seaOrder`: the order of the seas the day it was given, rule 1, [10](10-world-events.md)); `null`
 = by hand.
 
 | Mode | Gate | Cost | Taking control back |

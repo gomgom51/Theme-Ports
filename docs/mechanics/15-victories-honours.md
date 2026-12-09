@@ -2,6 +2,7 @@
 
 Files: `data/offices.js` (`OFFICE_TIERS`), `sim/victory.js` (`VICTORY`, `victoryProgress`,
 `levelsDaily`, `victoryDaily`), `sim/honours.js` (`HONOURS`, `DEEDS`, `RECORDS`, `EVIL`, hooks),
+`sim/perks.js` (`PERKS`: the advantage each honour gives, one function per rule),
 UI: `ui/victory.js`, `ui/codex.js`, office art `ui/officepx.js` (pixel room behind the Office panel, `ui/officeroom.js`; `ui/officescene.js` paints the same room in the award and level-up scenes), trophies `ui/trophyart.js`,
 scenes `ui/scenes-honours.js` (records, misdeeds) and `ui/scenes-office.js` (new level, blacklist).
 Advisors: `sim/advisors.js` (`ADVISE`, `advisorsDaily`, `chooseAdvisor`, `advisorRoute`), UI `ui/advisors.js` (portraits `ui/advisorcast.js`).
@@ -39,7 +40,7 @@ Each of the first five raises both reputation caps by 1 (95 → 100) and both sc
 | fideles | Partenaires fidèles | 14 shippers at loyalty 10 at once |
 | alerte | Lanceur d'alerte | 14 shippers denounced |
 | mainspropres | Le Juste | 8 years without any dirty act, never any infamy (secret file included) |
-| ecole | École de la mer | 16 ships with fully trained crews (6 points since the 6th XP step) |
+| ecole | École de la mer | 12 ships with fully trained crews (6 points since the 6th XP step; 16 before the head-office costs, [12](12-finance-bank.md)) |
 | merspropres | Mers propres | 4 years without carrying polluting cargo, ≥ 100 deliveries |
 | pirates | Corsaire | 12 pirate attacks repelled |
 
@@ -47,7 +48,7 @@ Each of the first five raises both reputation caps by 1 (95 → 100) and both sc
 
 | id | Name | Threshold |
 |---|---|---|
-| armada | L'Armada | 26 ships (best fleet) |
+| armada | L'Armada | 18 ships (best fleet; 26 before the head-office costs) |
 | villes | L'ami des villes | 20 city tenders won (`cities`) |
 | coup | Le coup de l'année | 20 M$ profit on one voyage (`coup`) |
 | ponctuel | Réglé comme une horloge | 320 on-time deliveries in a row |
@@ -102,12 +103,60 @@ counts (`recordsHeld` reads only today's records).
 ## Misdeeds (grim proofs, same rules)
 
 couteau (30 dark jobs), passeur (60 parcels), embargo (300 M$ embargo trade), marionnettiste
-(25 hostile moves), ennemi (first blacklisted, complete), fossoyeur (2 rivals bought or ruined; a ruin needs real spending, see [14](14-rivalry-takeovers.md)).
+(25 hostile moves), ennemi (first blacklisted, complete), fossoyeur (the most money made to lose by your campaigns, at least `HONOURS.dealt` 50 M$: ships and customers fronts,
+hits actually dealt, a joint campaign's split half and half, `onDealt` → `hon.dealt`; owner's pick 2026-12-08: the old
+rule, 2 rivals bought or ruined, almost never happened and never for a shadow company, which buys nobody. Buyouts and
+ruins still count for sole master's first step, `hon.eliminated`).
 
 Counters are updated by hooks: `onDelivered`, `onTradeSale`, `onEmbargoTrade`, `onStain`, `onDirty`,
 `onAid`, `onTenderWon`, `onVoyageProfit`, `onIceTrip`, `onDenounce`, `onRepelled`, `onSpill`, `onDarkDone`, `onParcel`,
 `onHostile`, `onEliminated`;
 checked daily in `honoursDaily` (which also applies clean-conduct virtue).
+
+## Advantages of the honours (`sim/perks.js`, owner's pick 2026-12-08)
+
+Owner's words: "records, deeds and misdeeds should give some kind of rewards or capacity, to reward players for
+reaching them". One rule to learn: **every honour gives its holder one advantage in its own field**, written on the
+honour before it is earned (`perk` text on each entry of `DEEDS`, `RECORDS`, `EVIL`; « Avantage : … » line on the
+cards of the victory tabs, the guide and the office hover card: `perkLine` in `ui/victory.js`).
+
+- A deed is kept for good, and so is its advantage.
+- A record or a misdeed has one holder: the advantage leaves with it. The award note (and so the award scene) names
+  the advantage, the loser's note says which one is lost, and the news says it changes hands.
+- **What is already signed stays as signed** (rule 1: no risk changes on the way): a contract's pay and payment
+  outcome, a parcel's or dark job's pay and discretion step, the length of an embargo mark, a campaign's leak odds and
+  parry price, a yard's delivery date. Costs read at the moment they are paid (port fees, icebreaker escort,
+  head-office costs, insurance, interest) follow the holder of the day.
+- `sim/perks.js` imports nothing from the simulation: `hasDeed`, `holdsRecord`, `holdsEvil` and one factor function per
+  advantage, called where each rule is computed, so the screen and the roll agree, for the player and for rivals.
+
+| Honour | Advantage | Constant (`PERKS`) | Where it applies |
+|---|---|---|---|
+| Main tendue | No port fees in the cities helped (aid delivered on time there, kept in `hon.aidPorts`; cities helped before this version are not known) | — | `portFeeK` in `eco.shipPortFee(ship, port, state)` |
+| Sans tache | Insurance a quarter cheaper | `insurance` 0.25 | `insuranceK` in `premiumPerDay`, `fleetPremium` |
+| Partenaires fidèles | Loyal shippers reserve twice as many contracts (the proposal said "one more": built as twice the reservation share) | `reserve` 2 | `reserveK` in `clients.reserveFor` |
+| Lanceur d'alerte | The trick a shipper has in store (partial payment, unjustified deduction, late payment) is marked on the contract before signing | — | `foulPlay` / `foulLine`, see [05](05-contracts-clients-payments.md) |
+| Le Juste | Bank 2 points cheaper (floor 1 %) | `loan` 0.02 | `loanCut` in `interestRate` |
+| École de la mer | A new crew starts with 2 experience points (ship bought or delivered, crew replaced after a seizure) | `crewXp` 2 | `crew.newCrewXp` in `createShip`, `dark.js` |
+| Mers propres | Image-minded customers pay their top price whatever the virtue | — | `imageTop` in `clients.imageFactor` |
+| Corsaire | Pirates attack half as often | `pirates` 0.5 | `piratesK` in `piracyRisk`, `piracyHour` |
+| L'Armada | One more ship free of head-office costs | `freeShips` 1 | `core.fleetFree` (daily charge, buyout window, AI ship limit, `ui/fleetcost.js`) |
+| L'ami des villes | Every tender seen one day before the others (added to a tender-insider home port's lead) | `tenderDays` 1 | `trade.tenderAhead`, see [06](06-trade-tenders-finance.md) |
+| Le coup de l'année | Golden deals pay 10 % more | `golden` 0.1 | `contractK`, fixed at signing (`acceptContract`) |
+| Réglé comme une horloge | Every contract pays 3 % more | `contracts` 0.03 | `contractK`, fixed at signing |
+| Le brise-glace | Icebreaker escorts are free (ports and Northern Sea Route) | — | `freeEscort` in `ice.escortFee(ship, state)`, `escortText` |
+| Tout ce qui flotte | Price trends shown: ▲ ▼ on every trade line of every ship (as Vieux briscards rank 3) and on the selling prices of Markets → Goods (one month ahead) | — | `seesTrends` in `ui/intel.js` (`feelsTrend`, `marketTrendTag`), `trade.marketTrend` |
+| Toutes les escales | Port fees 15 % cheaper everywhere | `portFees` 0.15 | `portFeeK` |
+| La flotte complète | Yards deliver 20 % sooner | `yard` 0.2 | `yardK` in `actions.buildDays`, fixed at the order |
+| Le couteau dans le bureau | Gangs pay 15 % more (parcels and dark jobs; the fine, 3 × the pay, follows) | `gangPay` 0.15 | `shady.gangPay` at the offer (dark job, quay proposal) or at loading (parcel of the pool) |
+| Le passeur | Ships one step more discreet at port customs (not sea patrols) | `conceal` 1 | `shady.stepUp`, `cargoSteps`, see [11](11-grey-black-trade.md) |
+| Briseur d'embargo | The embargo mark lasts six months instead of twelve | `taintDays` 182 | `shady.markDays`, stored on the mark (`taint.days`) |
+| Le marionnettiste | Campaigns leak half as often | `leak` 0.5 | `leakK` in `plots.campaignForecast` (`expose`), rolled at launch |
+| Ennemi public numéro un | The shadow bank lends its full credit instead of half (kept for good: the misdeed never changes hands) | — | `fullShadowCredit` in `core.creditLimit`, `shadow.shadowCreditFull` for the warnings |
+| Le fossoyeur | Parrying its campaigns costs a rival 25 % more | `parry` 0.25 | `parryK` in `plots.campaignForecast` (`counter`), fixed at launch |
+
+A joint campaign averages the two payers' leak and parry factors. Nothing here was measured: the advantages wait for
+the next full balance check.
 
 ## Victories (`VICTORY`)
 
@@ -116,7 +165,7 @@ checked daily in `honoursDaily` (which also applies clean-conduct virtue).
 | domination | Seul maître à bord | three steps (owner's pick 2026-12-04, kept as built after one measured run): 1 buy or ruin one rival (`hon.eliminated`); 2 be worth more than all the counted rivals left, together (`domLead` 1, `dominationLead`); 3 keep that lead 24 months (`domHoldDays` 730, `domHold`). Every counted rival ruined or bought wins at once; a blacklisted rival still standing is not counted (`dominationRivals`) |
 | reputation | La plus respectée | reputation 100 with ≥ 5 deeds and level 4, then held 180 days without falling below 95 (`repHold`) |
 | legend | Compagnie légendaire | hold 5 of the 8 records at once, then keep them 180 days (`legendHoldDays`, clock `legendHold`, restarts the day one is lost) |
-| shadow | La flotte fantôme | 7 years on the blacklist, ≥ 16 ships, a dark job completed from each embargoed country (IR, VE, RU, KP) |
+| shadow | La flotte fantôme | owner's pick 2026-12-09 (« just waiting for 7 years, that's not real fun »): on the blacklist with a dark job completed from each embargoed country (IR, VE, RU, KP; sanctioned cargo counts), and the order of the seas falls to `shadowOrder` 10; the winner is the eligible company with the biggest own pull on the gauge over the last `ORDER.pullMonths` 12 months (`pullOf` in `sim/order.js`, `shadowLead`). No ship count, no waiting. |
 
 - Progress (`victoryProgress`) = mean of parts. Domination has three parts while a counted rival stands:
   « Premier rachat » (done once the company has bought a rival, or ruined one: a bankruptcy is credited to the rival
@@ -145,7 +194,14 @@ checked daily in `honoursDaily` (which also applies clean-conduct virtue).
   has no first buyout unless one of its campaigns ruined a rival). `aiTarget` (plots) aims non-conqueror campaigns at any
   rival at 60 % of a victory: a leader one step from its clock is already a target, and at 75 % the AI offers a joint
   campaign against the closest one ([14](14-rivalry-takeovers.md)).
-- Shadow fleet: the ships part counts only once the company is on the blacklist (a big honest fleet is not a shadow fleet).
+- Shadow fleet (four parts): « Sur la liste noire », « Pays sous embargo », « Ordre des mers » (the fall from
+  `ORDER.rest` 60 to 10) and « Traction sur 12 mois » (own pull / the strongest pull of another eligible company; 1 when
+  ahead). Pull = what a company's own moves took off the gauge (`moveOrder` with its id, monthly buckets in
+  `seaOrder.pull`, kept `pullMonths`); honest moves push the gauge up but never lower anyone's pull. The gauge already
+  warns everyone at 40 and 25, the victory at 75 % and 90 %. The medal page (`shadowStatus` in `ui/victory.js`) is « la
+  route de l'ombre »: your pull against the leader's, jobs left before the list, and one card per gang port (trust
+  words, today's jobs, next dates, ✓ once its country is done); the map lights the eight gang ports while it is open
+  (`mapPorts` in `victoryPanel`).
 - Alerts at 75 % and 90 % to every human (rule 1); domination's say how many months are held and left. Everyone sees
   everyone's progress on the four medal buttons under the side rail (`.vic-rail`, `data-victory`; 🚩 domination,
   🌟 reputation, 🏆 legend, 🗡 shadow; `updateVictoryRail` in `main.js`, once per game day): a progress ring
@@ -230,17 +286,18 @@ open (goal, explanation, progress in the path colour), later ones by name only.
 | Advisor | Stages (goal) |
 |---|---|
 | Max | 1 Gagner à l'aller et au retour (3 voyages in 4 laden over the last 90 days, at least 4: `ADVISE.loaded`, `loadedMin`) · 2 Grandir avec ce qui rapporte (3 ships, none losing money over 6 months: `ADVISE.earners`, `snaps`) · 3 Les bons navires (bulk carriers for at least half the fleet, 2 or more: `bulkShare`, `bulkMin`) · 4 Rester numéro un (rank, months to the end) |
-| Zafir | 1 Grandir (office level 3, `ADVISE.growLevel`; worth 2.5× a rival to buy it, cheap used ships kept repaired) · 2 Le niveau 5, en caisse (level 5 and no debt; price = net worth + 15 to 35 %, net cash, never borrowed) · 3 Le premier rachat (buy or ruin one rival; progress = closest rival's size ratio) · 4 Peser plus que tous (worth more than the rest together, 24 months; parry the strikes) |
+| Zafir | 1 Grandir (office level 3, `ADVISE.growLevel`; worth 2.5× a rival to buy it, cheap used ships kept repaired up to `FLEET.free` (12) ships, then bigger ships rather than more: head-office costs, [12](12-finance-bank.md)) · 2 Le niveau 5, en caisse (level 5 and no debt; price = net worth + 15 to 35 %, net cash, never borrowed) · 3 Le premier rachat (buy or ruin one rival; progress = closest rival's size ratio; keep or sell each bought ship in the buyout window, those kept past twelve pay head-office costs) · 4 Peser plus que tous (worth more than the rest together, 24 months; parry the strikes) |
 | Grace | 1 Être fiable (trust `ADVISE.trust` 90) · 2 Soigner son image (virtue `ADVISE.virtue` 90) · 3 Les hauts faits (5 deeds; progress names the closest deed) · 4 Cent, tenu six mois (reputation 100, level 4, then 6 months above 95) |
 | Leo | 1 Choisir ses records (hold one) · 2 Élargir la flotte (3 records, `ADVISE.records`; families open records) · 3 Les tenir pour de vrai (5 at once; paper records are taken back) · 4 Six months (hold 5) |
-| Viktor | 1 Les colis (owner's ask 2026-12-08: parcels are the path's income; `DARK.trust` parcels delivered out of one dark port, which wins its gang's trust, or from a shadow home port, whose gang already trusts you, `DARK.trust` parcels delivered anywhere; explains that a parcel rides on top of the cargo so a contract to the same port pays twice, strict customs pay more and search more, a caught parcel costs at least 3× its pay (`seizureFine`), an old small cargo ship hides well (discretion 4 of 5) while a bulk carrier or tanker (1 or 2 of 5) should keep to lenient customs) · 2 La première affaire noire (one delivered; how offers come: after unloading in a trusted port, 60 % at most every 25 days, or weekly to a free empty ship at the shadow home; two lines, home or elsewhere) · 3 Les quatre pays sous embargo · 4 La liste noire (infamy 80, secret file included) · 5 Tenir sur la liste (7 years, 16 ships: the rule) |
+| Viktor | 1 Les colis (owner's ask 2026-12-08: parcels are the path's income; `DARK.trust` parcels delivered out of one embargoed port, which wins its gang's trust and opens its board, or from a shadow home port, whose gang already trusts you, `DARK.trust` parcels delivered anywhere; explains that a parcel rides on top of the cargo so a contract to the same port pays twice, strict customs pay more and search more, a caught parcel costs at least 3× its pay (`seizureFine`), an old small cargo ship hides well (discretion 4 of 5) while a bulk carrier or tanker (1 or 2 of 5) should keep to lenient customs) · 2 La première affaire noire (one delivered; the board: a job a month, a week at the shadow home, seen from the port page and the shadow page, taken in the Contracts tab with empty holds; black jobs for cargo ships, sanctioned cargo for tankers and bulk; terms fixed when taken, leaving one is free, late angers the gang; two lines, home or elsewhere) · 3 Les quatre pays sous embargo (sanctioned cargo counts, Russia from any of its ports) · 4 La liste noire (infamy 80, secret file included; sanctioned cargo `SANCTION.infamy`) · 5 Faire basculer l'ordre des mers (the gauge, what moves it, why the others push back; progress = gauge → 10 and your pull) |
 
 Moments (`stepsOf`, spoken once, `again` = re-armed when lost so a restarted clock is announced again), for what the
 road does not already say: Max number one in the ranking, `ADVISE.endMonths` (15) months before the end (time-limited
 games), a rival at 75 % of a victory and how to block it (once per rival and path, `watch`); Zafir a rival within
 reach (2.5 × its net worth), worth more than all the others together (`domHold`), 6, 12, 18 months held; Grace
 reputation 100 (`repHold`), 3 months held; Leo the 6-month hold starts (`legendHold`), 3 months held, a record lost
-and how to take it back (`recs`); Viktor each year on the blacklist (1–7).
+and how to take it back (`recs`); Viktor once when another eligible shadow company pulls harder than you (« Un autre tire plus fort »), and « Le gros coup » once per big job when the
+next one is ready (`bigReady` in `sim/bigjob.js`, `bigSaid` = the `bigNext` already announced; [11](11-grey-black-trade.md)).
 
 Voices (owner's picks 2026-12-07): every line an advisor says is written in its voice; the facts and where to click
 stay in each line, progress counts stay plain. Max a pushy broker (« capitaine », money), Zafir extremely friendly
@@ -250,20 +307,32 @@ have one line per advisor (`VOICE`; no empty-voyage line for Viktor). Every tip 
 (owner's ask 2026-12-08: « instead of telling you what not to do, tell you what to do »): it never counts your
 mistakes. Numbers written as words in a few lines
 (« trois voyages sur quatre », « quatre pays », « six mois ») follow `ADVISE.loaded`, `DARK_COUNTRIES` and `VICTORY`;
-the four dark ports are named in Viktor's first stage: rewrite them if those change.
+Viktor's first stage names the four embargoed countries: rewrite it if those change.
 
 Monthly tip (on the 1st, from the end of the first month, `ADVISE.tipFrom` (1, was 3 before the tips said what to do),
 only when a check fires, most useful first, never the same one two months in a row; each says what to do, why, and
 where to click): first Viktor's parcel tip (below: an opportunity of the moment); empty voyages ≥ 30 % of the last 90 days (at least 3 voyages; a
 voyage with a hidden parcel counts as laden, trip flag `colis`, also for Max's first stage) → the contract count on
-each port in Set sail (never from Viktor: his dark jobs come to ships that unload or wait empty); a ship that lost money over the
+each port in Set sail (never from Viktor: his dark jobs are taken with empty holds); a ship that lost money over the
 last 6 months (monthly snapshots of its results, trade cargo on board counted at cost, `snaps`) → Office › Results ›
 By ship; a ship under 60 % condition → more breakdowns and detentions, repair; then one per path: Max, cash over 20 %
-of net worth with no debt; Zafir, net cash short of the cheapest buyout within reach (level 5, buyout allowed this
+of net worth with no debt (one more ship; from `FLEET.free` ships, sell a small one and buy a bigger one); Zafir, net cash short of the cheapest buyout within reach (level 5, buyout allowed this
 year); Grace, oil loaded in the last month (→ useful goods); Leo, a rival within 10 % of one of your (numbered)
 records; Viktor, a ship of yours docked in a shady port, or arriving there within `ADVISE.parcelDays` (10) days, with
 no parcel aboard while parcels wait there → the best-paid one (destination, pay; read the risk on the offer); last, the
 current stage said again with its progress in the title, at most once every `ADVISE.remindMonths` (3) months.
+
+Viktor's board lines (owner's ask 2026-12-08: « I still do not understand as a player when a big dark job is going
+to get me offered »; reworked for the board 2026-12-09: `viktorDark` in `sim/advisors.js`, title « Affaires noires »,
+outside the monthly tip, only with Viktor picked, real ship, gang and port names and dates). For a ship of yours at sea
+to a port whose gang trusts you, other than the shadow home: the job waiting on that gang's board at the arrival date
+(kind, destination, end date), or that nothing will be there for it and the next date (`boardNext`; the port page keeps
+the calendar). Once per voyage (`A.said['voyage:<ship>:<departT>']`) and at most once per port every `ADVISE.darkEvery`
+(30) days. A ship that fits nothing on that board (no general-cargo or container hold and no hold for the port's
+sanctioned export, or a sealed transponder) → once per ship a year. Shadow home: a job on the board but no ship of yours
+docked there with empty holds and the right hold → which ship to leave there; at most once every 30 days, from the end
+of the first month. `A.said` (date per key, forgotten after a year; default in `fillDefaults`). The arrival « miss »
+line (`advisorDarkMiss`) is gone with the roll it explained.
 
 ## Balance targets (CLAUDE.md)
 

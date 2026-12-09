@@ -38,16 +38,19 @@ import { registerStateShips, watchShipNames, onCityClick } from './ui/shipnames.
 import { initPanelSize, gripAfter } from './ui/panelsize.js';
 import { portPlaque } from './ui/portplaque.js';
 import { initWorldNow, stepWorldNow } from './ui/worldnow.js';
+import { initSeaOrder, stepSeaOrder } from './ui/seaorder.js';
 import { hasUnread } from './ui/newspaper.js';
 import { companiesNamed, eggsDaily, searchQuip } from './ui/eggs.js';
-import { showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, campaignScenesOn, darkNewsOn, shipKind } from './ui/scenes.js';
+import { showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, campaignScenesOn, darkNewsOn, councilScenesOn, depotScenesOn, PAID_VARIANTS, shipKind } from './ui/scenes.js';
 import { sceneShipOf, sceneListing, LISTING_COLOR } from './ui/sceneship.js';
 import { EVENT_SCENES } from './ui/scenes-world.js';
 import { spillReport } from './ui/risk.js';
 import { escortFee } from './sim/ice.js';
 import { techShowDialog } from './ui/tech.js';
 import { onOrders, waitsForOrders } from './sim/orders.js';
-import { darkOfferDialog, seizedDialog } from './ui/dark.js';
+import { seizedDialog } from './ui/dark.js';
+import { bigOfferDialog, watchDialog, dumpDialog } from './ui/bigjob.js';
+import { bigJob, watchPrice } from './sim/bigjob.js';
 import { bidDialog, counterDialog } from './ui/rivals.js';
 import { recordsHeld, RECORDS, EVIL } from './sim/honours.js';
 import { honourSVG } from './ui/trophyart.js';
@@ -59,6 +62,7 @@ import { initScale, localRect } from './ui/scale.js';
 import { gameMenu } from './ui/gamemenu.js';
 import { KEYS, read, write } from './ui/storage.js';
 import { parcelPay, parcelPayOn } from './ui/parcelpay.js';
+import { councilDialog } from './ui/council.js';
 
 const HOURS_PER_SECOND = [0, 3, 8, 24];
 // Vitesse par défaut, choisie par le joueur (double-clic sur ▶, ▶▶ ou ▶▶▶) et gardée sur l'appareil : c'est à elle que
@@ -749,6 +753,16 @@ function noteShip(n) {
 
 // Un coup de votre campagne contre une rivale : son vrai navire, à ses couleurs (la note porte le détail, sim/plots.js).
 // Cargaison noire livrée : le film de ce qui a vraiment été livré (choix du propriétaire : « ce n'est pas qu'un colis »).
+// Entrepôt : la note → [variante du film, titre].
+const depotFilm = (n) => ({
+  'entrepot-construit': ['built', 'Votre entrepôt ouvre'],
+  'entrepot-vol': ['theft', 'Vol à l\'entrepôt'],
+  'entrepot-avarie': [{ eau: 'water', feu: 'fire', nuisibles: 'pests' }[n.cause] || 'water', 'Marchandises abîmées'],
+  'entrepot-degats': [n.cause === 'feu' ? 'blaze' : 'storm', 'Entrepôt endommagé'],
+})[n.kind] || null;
+// Colis livré : une des quatre remises au hasard, jamais la même deux fois de suite.
+let lastPaid = null;
+const nextPaid = () => { const pool = PAID_VARIANTS.filter((v) => v !== lastPaid); lastPaid = pool[Math.floor(Math.random() * pool.length)]; return lastPaid; };
 const DARK_TITLES = { armes: 'Armes livrées', drogue: 'Drogue livrée', migrants: 'Passagers débarqués' };
 const CAMPAIGN_TITLES = { sabotage: 'Sabotage', sabotageSea: 'Sabotage en mer', pirates: 'Pirates payés', officials: 'Fonctionnaires achetés', price: 'Guerre des prix', press: 'Campagne de presse' };
 function campaignSceneOpts(hit) {
@@ -760,7 +774,7 @@ function handleNotes(notes) {
   const scenes = scenesOn();
   const prefixOf = (n) => (n.company != null && app.state.companies.filter((c) => c.human).length > 1 ? `${app.state.companies[n.company].name} : ` : '');
   const sceneOpts = (n, extra = {}) => ({ text: prefixOf(n) + n.text, color: companyColor(n.company), ship: noteShip(n), ...extra });
-  const paidScene = (n, extra = {}) => n.darkKind ? ['darkpaid', sceneOpts(n, { variant: n.darkKind, title: DARK_TITLES[n.darkKind], ...extra })] : ['paid', sceneOpts(n, extra)];
+  const paidScene = (n, extra = {}) => n.darkKind ? ['darkpaid', sceneOpts(n, { variant: n.darkKind, title: DARK_TITLES[n.darkKind], ...extra })] : ['paid', sceneOpts(n, { variant: nextPaid(), ...extra })];
   // Un navire qui vient de livrer : le message de paiement suffit.
   const delivered = new Set(notes.filter((n) => n.kind === 'payment').map((n) => n.shipId));
   const crewUps = []; // points de spécialité gagnés : une scène par compagnie (ou rien de plus que la ligne de nouvelles)
@@ -778,9 +792,12 @@ function handleNotes(notes) {
     // Rapport de confiance du trimestre : un mot, et le rapport complet dans Bureau → Compagnie.
     if (n.kind === 'trustReport') { toast(h('span', [h('span', '📋'), ' ', prefixOf(n) ? h('span', prefixOf(n)) : null, h('span', n.text)]), { timeout: 15000, tag: `trust-${n.company}`, action: 'Voir le rapport', onAction: () => { setFold('rapport-trimestre', true); app.open('office', null, 'compagnie'); } }); continue; }
     // Affaires noires : la proposition, les saisies, et ce qu'on lit ensuite dans les nouvelles.
-    if (n.kind === 'darkoffer') {
+    // Une affaire au tableau d'un gang pour un navire à quai (sim/dark.js) : une note, l'affaire attend dans l'onglet Contrats.
+    if (n.kind === 'darkboard') { toast(prefixOf(n) + n.text, { kind: 'info', timeout: 10000, action: 'Le tableau', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('ship', n.shipId, 'contrats'); } }); continue; }
+    // La grosse affaire de l'année (sim/bigjob.js) : même voiture noire, trois affaires au choix.
+    if (n.kind === 'bigoffer') {
       const cid = n.company;
-      popup(async () => { if (cid !== app.ui.activeCompany) switchCompany(cid); await darkOfferDialog(app, n); }, () => !!shipById(app.state, n.shipId)?.dark || !!shipById(app.state, n.shipId)?.seized);
+      popup(async () => { if (cid !== app.ui.activeCompany) switchCompany(cid); await bigOfferDialog(app, n); }, () => !!shipById(app.state, n.shipId)?.dark || !!shipById(app.state, n.shipId)?.seized);
       continue;
     }
     if (n.kind === 'seized') {
@@ -824,11 +841,14 @@ function handleNotes(notes) {
     if (n.kind?.startsWith('entrepot-') || n.kind === 'depotBank') {
       const cid = n.company;
       toast(prefixOf(n) + n.text, { kind: n.kind === 'entrepot-construit' ? 'money' : n.kind === 'depotBank' ? 'bad' : 'warn', timeout: 12000, action: 'Entrepôt', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('port', n.port); } });
+      const film = depotFilm(n); // le petit film (ui/scenes.js, scène « warehouse ») ; la vente par la banque n'en a pas
+      if (scenes && film && depotScenesOn()) playScene('warehouse', { variant: film[0], title: film[1], text: prefixOf(n) + n.text, color: companyColor(cid) });
       continue;
     }
     if (n.kind === 'aftermath') {
       toast(`📰 ${prefixOf(n)}${n.text}`, { kind: 'bad', timeout: 16000 });
-      if (scenes && n.dark && darkNewsOn()) playScene('darknews', { variant: n.key, text: n.text, color: companyColor(n.company) }); // les suites d'une affaire noire
+      const co = app.state.companies[n.company];
+      if (scenes && n.dark && darkNewsOn() && co) playScene('darknews', { variant: { key: n.key, office: officeOf(co, shownTier(co, netWorth(app.state, co.id))) }, text: n.text, color: co.color }); // les suites d'une affaire noire, au journal du soir, dans votre bureau
       continue;
     }
     if (n.kind === 'charity') { app.audio.play('cash'); if (scenes) playScene('charity', sceneOpts(n)); else toast(prefixOf(n) + n.text, { kind: 'money', timeout: 9000 }); continue; }
@@ -910,6 +930,18 @@ function handleNotes(notes) {
       continue;
     }
     if (n.kind === 'aid') { toast(prefixOf(n) + n.text, { timeout: 9000 }); continue; }
+    if (n.kind === 'order') { toast(prefixOf(n) + n.text, { kind: n.up ? 'info' : 'warn', timeout: 12000 }); continue; } // ordre des mers : palier franchi (sim/order.js)
+    if (n.kind === 'council') { // conseil maritime : mesure annoncée à tous (sim/council.js) ; scène de la grande table au couchant
+      if (scenes && councilScenesOn()) playScene('council', { title: 'Conseil maritime', variant: { view: 'table', logo: app.state.companies[n.company]?.logo }, text: prefixOf(n) + n.text, color: companyColor(n.company) });
+      else toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000 });
+      continue;
+    }
+    if (n.kind === 'councilSeat') { // conseil maritime : votre mesure de l'année (ui/council.js)
+      const cid = n.company;
+      app.audio.play('bell');
+      toast(prefixOf(n) + n.text, { timeout: 15000, action: 'Choisir', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); councilDialog(app); } });
+      continue;
+    }
     // Maturité de la compagnie, hauts faits, records, méfaits, approche d'une victoire.
     if (n.kind === 'level') { const co = app.state.companies[n.company]; if (co && !co.bankrupt) levelUp(co, n.from, n.to); continue; }
     if (n.kind === 'deed' || n.kind === 'record' || n.kind === 'evil') { honourNote(n, scenes, prefixOf(n)); continue; }
@@ -1020,6 +1052,14 @@ function handleNotes(notes) {
     // Votre navire charge le lot soldé choisi au départ : le son de l'arrivée et le message, sans pause.
     if (n.kind === 'lotBought') { app.audio.play('arrive', shipById(app.state, n.shipId)); toast(prefixOf(n) + n.text, { kind: 'money', timeout: 9000 }); continue; }
     // Campagne d'un concurrent : la rumeur arrive avec le prix pour parer (le temps s'arrête, rien ne frappe encore).
+    // Grosse affaire : la rumeur (payer la douane pour guetter) ou, pour le transporteur, la douane qui guette (jeter ?).
+    if (n.kind === 'threat' && n.bigJob != null) {
+      const j = bigJob(app.state, n.bigJob), cid = n.company, mine = j?.by === cid;
+      const action = !j || j.status !== 'open' ? null : mine ? (n.shipId != null ? 'Jeter la cargaison' : null) : !j.watch ? `Guetter · ${money(watchPrice(j))}` : null;
+      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action, onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); if (mine) dumpDialog(app, n.shipId); else watchDialog(app, n.bigJob); } });
+      if (app.state.settings.autoPause) paused = true;
+      continue;
+    }
     if (n.kind === 'threat' && n.plotId != null) {
       const p = (app.state.plots || []).find((x) => x.id === n.plotId);
       const cid = n.company;
@@ -1043,14 +1083,14 @@ function handleNotes(notes) {
         const cid = n.company;
         popup(async () => {
           if (cid !== app.ui.activeCompany) switchCompany(cid);
-          if (scenes) await showScene(app, ...paidScene(n, { next: true })); // la scène se ferme seule, la paie suit
+          if (scenes && !n.noFilm) await showScene(app, ...paidScene(n, { next: true })); // la scène se ferme seule, la paie suit ; pas de film pour le brut volé ni la grève (sim/bigjob.js)
           await parcelPay(app, n);
         });
         continue;
       }
       app.audio.play('cash');
-      toast(n.text, { kind: 'money', timeout: 7000 });
-      if (scenes && n.parcel) playScene(...paidScene(n));
+      toast(n.gang ? h('span', [h('span', n.text), ' ', h('span', n.gang)]) : n.text, { kind: 'money', timeout: n.gang ? 12000 : 7000 });
+      if (scenes && n.parcel && !n.noFilm) playScene(...paidScene(n));
       continue;
     }
     if (n.kind === 'payment') {
@@ -1233,6 +1273,7 @@ function loop(now) {
   app.map.frame(app.mode === 'game' && app.speed > 0 ? acc : 0, app.mode === 'game' && app.speed > 0);
   updateHud();
   stepWorldNow(app, now);
+  stepSeaOrder(app); // l'ordre des mers, à droite du classement (ui/seaorder.js)
   if (app.mode === 'game') guideTick(app);
   advisorTick(app); // paroles du conseiller, fenêtre « Quelle victoire visez-vous ? » après le premier contrat encaissé
   requestAnimationFrame(loop);
@@ -1414,6 +1455,7 @@ let refitting = 0;
 const refitRoom = () => { if (!refitting) refitting = requestAnimationFrame(() => { refitting = 0; panelEl._mount?.(); }); };
 initPanelSize(refitRoom);
 initWorldNow(app); // « En ce moment » dans la barre du haut
+initSeaOrder(app); // l'ordre des mers, en bas à droite du classement
 window.addEventListener('uiscale', refitRoom);
 window.addEventListener('resize', refitRoom);
 window.addEventListener('langchange', () => { app.map.dirty = true; });

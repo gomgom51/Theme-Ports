@@ -58,9 +58,115 @@ adds to the other events without making them rarer. Announced in the news ("Pour
 one of your own tankers on a fragile coast would close it to your unreinforced tankers for a year); scene `pollution`,
 variant `etranger` (a neutral hull, not the player's colours).
 
+**Events a player sets off** (the blacklisted company's yearly big job, [11](11-grey-black-trade.md), `sim/bigjob.js`):
+on the date announced by the rumour, a delivered big job fires one of three events through the same code as the random
+ones, so screens, scenes and the AI read them as usual: Suez closed 21 days (`closeSuez(state, days, why)`, the
+`suez_ferme` effects and its `tension` scene; the random event calls it too), the stolen crude (`oilGlut(state, days, k)`:
+liquid freight × 0.75 at once, `state.oilGlut` until the end, which gives back the part the market has not yet taken
+back by itself, `FREIGHT_REVERT` = 90 days in `economy.js`; event id `brut_vole`, scene `oilDown`, chip « Fret
+pétrolier ▼ » in « En ce moment ») and a 7-day strike in the target's home port (`state.strikes`, event `greve`). Each
+sets `lastEvents` so the same random event does not follow at once. Until the date, « En ce moment » shows a chip per
+rumour (icon of the job, « Rumeur · Suez / pétrole / port », days to the date; hover: the rumour).
+
 The refinery crisis was the owner's call to make tankers less of a safe default (CLAUDE.md); it is
 shown in news, important notifications and the tankers' Contracts tab. The AI's virtuous leaning
 also avoids oil (`VIRTUOUS_OIL_PENALTY`).
+
+## The order of the seas (`sim/order.js`, owner's pick 2026-12-08)
+
+One gauge for the whole world, `state.seaOrder.v` from 0 (Sans loi, lawless) to 100 (Sous contrôle, under control), at rest at
+`ORDER.rest` = 60, which is the game as it played before. One rule to learn: dark jobs wear it down, good deeds build
+it up, and six rules of the sea slide with it for everyone. The module only reads the state; each rule calls it where
+it is computed (screen and roll agree, humans and rivals alike). On screen it is a card at the bottom, just right of the ranking (`ui/seaorder.js`, below).
+
+What moves it (`ORDER.moves`, `moveOrder(state, why, cid)`): a dark job delivered −1.5 (`onDarkDone`; a sanctioned cargo half, `SANCTION.order`), a discreet parcel
+delivered −0.2 (`onParcel`), a misdeed signed or taken −5 (`checkRecords`), a month on the blacklist −0.5 per company;
+an emergency aid delivered on time +1, a dishonest shipper denounced +1, a deed earned +5, a month at reputation 90 or
+more +0.5 per company (`orderMonthly`, 1st of the month). A blacklisted company's big job ([11](11-grey-black-trade.md))
+costs −10 in all: −1.5 as a dark job at delivery, the rest (`'bigjob'`, `BIG.order` minus the dark job's move) on the
+day its event fires; a job caught, dumped or late moves nothing more. Each month it drifts `ORDER.drift` (1) point back toward 60.
+**Pull** (shadow-fleet victory, owner's pick 2026-12-09): every downward move made by a company (`cid` set) is added to
+its pull (`addPull`, monthly buckets in `seaOrder.pull[cid]`, pruned after `ORDER.pullMonths` 12 months; `pullOf(state,
+cid)`). Upward moves never subtract from anyone's pull. The shadow fleet wins when the gauge reaches `VICTORY.shadowOrder`
+(10), for the eligible company with the biggest pull ([15](15-victories-honours.md)).
+Five stages (`orderBand`), named as on the gauge card: Sans loi (under 25), Eaux troubles (25–40), Équilibre
+(40–75), Surveillées (75–90), Sous contrôle (over 90). Entering a stage is announced to everyone with its name
+(`orderCrossing`, `orderDaily` in `game.js`: news and a toast); the rules slide smoothly, nothing jumps at a stage.
+
+What slides (`ORDER.slides`, value at 0 / 60 / 100, a straight line between; `orderK(state, id, v)`):
+
+| Rule | 0 | 60 | 100 | Where | Which day's value |
+|---|---|---|---|---|---|
+| Enforcing port fines a marked ship | 10 % | 35 % | 55 % | `sanctionRisk`, `sanctionPreview` (`sim/shady.js`) | departure day (`voyage.seaOrder`) |
+| Customs find a parcel or a dark cargo | × 0.5 | × 1 | × 1.4 | `detectionChance(…, ok)`, `darkDetect` | taken with the cargo (`customsK`) |
+| Worn ships inspected | × 0.6 | × 1 | × 1.4 | `inspectionOdds(…, ok)` (`sim/incidents.js`) | departure day |
+| Pirate attacks | × 2 | × 1 | × 0.5 | `piracyRisk(…, ok)`, `piracyHour` | departure day |
+| Insurance premium | × 1.3 | × 1 | × 0.85 | `premiumPerDay`, `fleetPremium` | paid day by day |
+| Premium contracts on offer (trust 40+) | × 0.7 | × 1 | × 1.3 | `makeContract`, port offers only | the day's offers |
+
+Premium contracts: below 1, a premium offer does not appear with odds 1 − k; above 1, an ordinary offer is drawn again
+with odds (k − 1) / (1 − `PREMIUM_SHARE`) (29 % of open offers are premium at rest). At 60 nothing draws a random number
+more than before. Rule 1: a standing order remembers the order of the day it was given (`orders.seaOrder`); the ship
+never sails into a marked-ship fine or a pirate zone whose odds are higher than that day's (`captainStep` in
+`sim/orders.js`). Sea patrols, the transponder gap and the papers trace do not read it.
+
+### The card on screen (`ui/seaorder.js`, owner's picks 2026-12-09)
+
+A card at the bottom of the screen, just right of the ranking (`#standings`) and always of its height (`stepSeaOrder`
+reads its place and size every frame). Grey storm sea (#46606b → #34484f) with faint chart rays behind the knife and,
+mirrored, behind the star. Left: the knife planted point-down in a table (the shadow medal's drawing without the
+medallion); right: the gold reputation star. One bar, purple shadows (the shadow victory's texture) fading into white
+marble (the reputation's), with a silver-to-gold rim, cut into five equal zones, one per step of `orderBand`:
+
+| Zone | Value | Marker colour |
+|---|---|---|
+| Sans loi | under 25 | dark purple |
+| Eaux troubles | 25 to 40 | light purple |
+| Équilibre | 40 to 75 (rest 60) | grey |
+| Surveillées | 75 to 90 | white |
+| Sous contrôle | over 90 | gold |
+
+Inside a zone the marker moves in a straight line, so 60 sits just right of the middle. No number on the bar. The
+stage's name is on a paper pill next to the title. Under the bar, on the journal's cream paper, what the stage
+changes as arrows (lawless side: pirates, insurance, customs, embargo fines; ordered side: pirates, insurance, premium
+contracts; « les règles d'aujourd'hui » in Équilibre). Hover: the six rules of the day (`orderRules`), with the usual
+embargo fine share. Click: what moved it since the 1st of the month, by cause and company (`orderMonth`), each push in
+the colour of its side (purple toward the knife, gold toward the star, never red/green: good or bad depends on how you
+play; no ⚖ anywhere on the card, it means embargo), and last month's change. A new cause key for `moveOrder` gets its label in `WHY` there (the shadow leader's big job is
+`bigjob`).
+
+### The maritime council (`sim/council.js`, readers in `sim/order.js`)
+
+The reputation leader's move. A company at reputation `COUNCIL.rep` (90) with `COUNCIL.deeds` (3) deeds, not
+blacklisted, sits on the council (the best reputation if several, `seatOf`). Once a year for the whole world
+(`COUNCIL.every`), it chooses one measure for `COUNCIL.lasts` (182) days, announced to everyone `COUNCIL.notice` (30)
+days before it starts (news, a toast to each player, a line in the important notifications); when it starts the
+order of the seas rises `COUNCIL.order` (10) points (`moveOrder(…, 'council')`). A player chooses in a window
+(`ui/council.js`: three measures, « Passer mon tour » = none this year, « Plus tard » = asked again in `COUNCIL.ask`
+days); a rival chooses alone (virtuous → charter, a shadow or blacklisted rival in the game → patrols, else
+inspections).
+
+Picture (owner's ask 2026-12-08, "an assembly of respectable people from the world sea trade"): with scenes on and
+☰ → Scènes « Conseil maritime » on (`councilScenesOn`), the window is the `council` scene (`ui/councilscene.js`, fine
+pixel art at 600 × 336, res 3 crisp) with the same text and buttons under it. View `hemicycle`: about 80 delegates drawn
+at random (`lookOf`: skin, hair, suit, blazer, turtleneck, shawl, headwrap, dress uniform without cap) on three curved
+rows under a world sea chart (`LAND_COARSE`) whose routes light up, the president at the lectern seen from behind and
+the player's seat with a pennant in the company colour; once a measure is picked, a second scene « Le conseil vote »
+shows them raising green voting cards. View `table` (a measure announced by another company, the `council` note): a
+long leather-topped table toward a harbour in daylight, the player's high-backed chair in front with its emblem
+(`logoMask` from `officepx.js`). Design rules kept: the council's emblem is a ship's wheel (never the anchor, which is the
+game's logo and the « Ancre » emblem), its banners are navy with a gold compass star (no national flag), slate-blue
+stone and brass rather than the offices' velvet and chandeliers, no dark glasses or hats. With the row off, the plain
+window and the toast.
+
+| Measure | Effect | Where |
+|---|---|---|
+| Inspections dans tous les ports | worn ships inspected × `COUNCIL.inspect` (2) everywhere | `inspectK` in `sim/incidents.js` |
+| Patrouilles de l'embargo | the embargo stamp is checked in every port outside embargoed countries | `sanctionRisk` in `sim/shady.js` |
+| Charte des cargaisons propres | contracts offered during the measure: useful goods +10 %, oil −10 % (`COUNCIL.charter`) | `charterK` in `makeContract` |
+
+Rule 1: a roll counts a measure only if it was announced before the ship sailed (`councilOn(state, id, departT)`);
+screens count it from its announcement.
 
 ## Disasters and emergency aid (pro bono)
 
@@ -98,7 +204,7 @@ Lessons from the five-persona playtest (2026-11-28). Check them when adding an e
 a warning or an opportunity card:
 
 1. **The screen reads the simulation.** A risk, price or rule shown to the player comes from the same function
-   the simulation uses (e.g. `refusalRisk` in `dark.js` for dark-job refusals), never from a copy of its constants
+   the simulation uses (e.g. `jobFor` in `dark.js` for a job on a gang's board), never from a copy of its constants
    and conditions. A home-port perk added to the simulation but not to the window made the game threaten a
    seizure that could not happen (rule 1).
 2. **Events remember.** A new world event declares its opposites in `EVENT_MEMORY.against`. A text promises

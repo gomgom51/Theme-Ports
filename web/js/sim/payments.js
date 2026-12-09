@@ -6,10 +6,11 @@ import { CLIENTS } from '../data/clients.js';
 import { GOODS } from '../data/goods.js';
 import { book, news, changeTrust, standing, portName } from './core.js';
 import { worldFuelPrice } from './economy.js';
-import { HOURS_PER_DAY, formatDate } from './util.js';
+import { HOURS_PER_DAY, formatDate, Rng } from './util.js';
 import { clientRel, paymentRisk, clientBankrupt } from './clients.js';
 import { money, pctOf } from './format.js';
 import { talkSoft, talkMaster, TALK } from './crew.js';
+import { seesFoulPlay } from './perks.js';
 
 const D = HOURS_PER_DAY;
 // Retard de paiement d'un chargeur à la trésorerie tendue (jours) ; des beaux parleurs au niveau 3 le raccourcissent.
@@ -27,12 +28,28 @@ export function createPayment(state, ship, contract, penalty, damage = 0) {
     shipName: ship.name, res: null, charity: contract.charity?.name || null,
     talk: ship.skills?.negociation || 0, // beaux parleurs à bord
     crew: ship.crew || 0, // niveau de l'équipage : précision des chances d'arbitrage annoncées
+    fate: contract.fate, // mauvais procédé fixé à la signature (foulPlay) ; absent : contrat signé avant, tiré à l'encaissement
   };
   state.payments.push(p);
   return p;
 }
 
 export const paymentBase = (p) => p.pay * (1 - p.penalty);
+// Le mauvais procédé qu'un chargeur réserve à un contrat : 'faillite' (il ne règle qu'une partie), 'contestation'
+// (retenue injustifiée), 'differe' (paiement en retard), ou null. Tiré une fois, à la signature (actions.acceptContract),
+// avec les chances affichées sur le contrat (paymentRisk) ; le tirage ne dépend que du contrat (fateRoll), donc avant de
+// signer, cette fonction donne exactement ce que la signature fixerait. Seul le haut fait « Lanceur d'alerte » le
+// montre au joueur (sim/perks.js seesFoulPlay, ui/payment.js) ; les autres ne voient que les chances.
+const fateRoll = (c) => new Rng(Math.imul(c.id | 0, 2654435761) ^ Math.imul(c.expires | 0, 40503) ^ (c.qty | 0)).next();
+const fateOf = (roll, r) => (roll < r.bankrupt ? 'faillite' : roll < r.bankrupt + r.dispute ? 'contestation' : roll < r.bankrupt + r.dispute + r.defer ? 'differe' : null);
+export function foulPlay(state, company, c) {
+  if (!c || c.charity) return null; // aide d'urgence : l'association règle sans discussion
+  return fateOf(fateRoll(c), paymentRisk(state, company, c.client));
+}
+// Part du fret perdue en moyenne par un mauvais procédé (pour le choix des concurrents et du capitaine à la barre).
+export const FOUL_LOSS = { faillite: 0.65, contestation: 0.125, differe: 0 };
+// Ce que vaut le fret d'un contrat pour une compagnie qui voit venir le mauvais procédé (« Lanceur d'alerte ») : × 1 sinon.
+export const foulK = (state, company, c) => (seesFoulPlay(company) ? 1 - (FOUL_LOSS[foulPlay(state, company, c)] || 0) : 1);
 // Chance de gagner un arbitrage contre le chargeur : la confiance de la compagnie, moins le poids
 // d'un client avec qui l'on travaille beaucoup (il a ses avocats).
 export const arbitrationOdds = (state, company, client) => Math.max(0, Math.min(1, 0.45 + standing(company).confidence / 250 - clientRel(state, client) / 500));
@@ -87,16 +104,17 @@ export function resolution(state, rng, p) {
   const roll = rng.next();
   // Les mêmes probabilités que celles affichées sur le contrat (fiabilité du moment, réputation,
   // fidélité de la compagnie envers ce chargeur).
-  const { bankrupt: pBankrupt, dispute: pDispute, defer: pDefer } = paymentRisk(state, company, p.client);
+  // Fixé à la signature (p.fate) ; un contrat signé avant cette règle est tiré ici, comme avant.
+  const fate = p.fate !== undefined ? p.fate : fateOf(roll, paymentRisk(state, company, p.client));
   const priceMove = p.priceAtStart ? state.market.world[p.good] / p.priceAtStart - 1 : 0;
   const pMarket = Math.abs(priceMove) > 0.05 ? 0.25 : 0;
-  if (roll < pBankrupt) {
+  if (fate === 'faillite') {
     const share = rng.range(0.2, 0.5);
     const cut = -total * (1 - share);
     lines.push({ label: `${C.name} est en redressement judiciaire : seuls ${pctOf(share)} seront versés`, amount: cut, kind: 'bad-event' });
     total += cut;
     event = { kind: 'faillite', loss: Math.round(-cut) };
-  } else if (roll < pBankrupt + pDispute) {
+  } else if (fate === 'contestation') {
     // Toujours de mauvaise foi : rien de réel ne la déclenche (navire, équipage, voyage), et les vraies
     // avaries sont déjà déduites plus haut (réserves). Le reçu le dit, sans détour.
     const raw = rng.range(0.05, 0.2);
@@ -117,7 +135,7 @@ export function resolution(state, rng, p) {
         : `${C.name} conteste l'état de la marchandise, pourtant livrée intacte, et retient ${pctOf(share)}`;
       lines.push({ label, amount: -event.withheld, kind: 'bad-event', abusive: true });
     }
-  } else if (roll < pBankrupt + pDispute + pDefer) {
+  } else if (fate === 'differe') {
     const days = talkDelay(rng.int(DEFER_DAYS[0], DEFER_DAYS[1]), talk);
     event = { kind: 'differe', days };
     lines.push({ label: master ? `Trésorerie tendue : ${C.name} paiera dans ${days} jours (moitié moins grâce à vos beaux parleurs)` : `Trésorerie tendue : ${C.name} paiera dans ${days} jours`, amount: 0, kind: 'event' });

@@ -5,6 +5,8 @@ import { shipNamePool } from '../data/names.js';
 import { HOURS_PER_DAY } from './util.js';
 import { shipValue, aidOwed } from './economy.js';
 import { depotWorth } from '../data/depot.js';
+import { loanCut, fullShadowCredit, freeShips } from './perks.js';
+import { newCrewXp } from './crew.js';
 
 // Postes comptables (positif = recette, négatif = dépense).
 export const BOOK_LABELS = {
@@ -14,6 +16,7 @@ export const BOOK_LABELS = {
   carburant: 'Carburant',
   equipage: 'Salaires d\'équipage',
   exploitation: 'Entretien et assurance',
+  siege: 'Frais de siège',
   ports: 'Ports, pilotes et canaux',
   reparations: 'Réparations',
   sinistres: 'Sinistres, amendes et indemnités',
@@ -97,6 +100,17 @@ export function isIdle(ship) {
   return ship.status === 'port' && !ship.busyWhat && !ship.plan;
 }
 
+// ---------- Frais de siège ----------
+// Choix du propriétaire (2026-12-08 : « au-delà de 20 navires, c'est un cauchemar pour un joueur »). Jusqu'à FLEET.free
+// navires, rien. Chaque navire au-delà coûte FLEET.step de plus par mois que le précédent : 250 k$ pour le 13e, 500 k$
+// pour le 14e… (15 navires : 1,5 M$ par mois ; 18 : 5,25 ; 20 : 9). Tous les navires de la compagnie comptent, désarmés
+// compris ; pas les commandes au chantier. Prélevés chaque jour (game.js), poste « Frais de siège ».
+export const FLEET = { free: 12, step: 250000 };
+// Navires sans frais de siège d'une compagnie : FLEET.free, un de plus pour le détenteur du record « L'Armada » (sim/perks.js).
+export const fleetFree = (state, cid) => FLEET.free + freeShips(state, cid);
+export const fleetStep = (n, free = FLEET.free) => FLEET.step * Math.max(0, n - free); // ce que coûte par mois le n-ième navire
+export const fleetOverhead = (n, free = FLEET.free) => { const k = Math.max(0, n - free); return FLEET.step * k * (k + 1) / 2; }; // par mois, pour n navires
+
 export function fleetValue(state, companyId) {
   return shipsOf(state, companyId).reduce((s, sh) => s + shipValue(state, sh) - aidOwed(state, sh), 0); // aide du pavillon encore due : une dette
 }
@@ -127,7 +141,8 @@ export function cargoLoans(state, companyId) {
 }
 
 export function creditLimit(state, company) {
-  const cut = company.blacklisted ? 0.5 : 1; // liste noire : la banque de l'ombre prête moins
+  // Liste noire : la banque de l'ombre prête moins, sauf au détenteur du méfait « Ennemi public numéro un » (sim/perks.js).
+  const cut = company.blacklisted && !fullShadowCredit(state, company.id) ? 0.5 : 1;
   return Math.max(0, (0.6 * fleetValue(state, company.id) + standing(company).confidence * 25000) * cut); // les banques regardent la confiance
 }
 // Découvert et banque (game.checkBank, choix du propriétaire 2026-12-04) : le jeu s'arrête quand la trésorerie passe
@@ -140,7 +155,8 @@ export const seizureLimit = (state, company) => BANK.limit + BANK.limitFleet * f
 export const SHADOW_LENDER = { rate: 0.08, quota: 2, days: 180 };
 export function interestRate(company) {
   const L = company.lender;
-  return (L ? (L.good ? SHADOW_LENDER.rate : FLAGS[company.flag].rate) : FLAGS[company.flag].rate) + ((100 - standing(company).confidence) / 100) * 0.06 + (company.blacklisted ? 0.15 : 0); // banque de l'ombre
+  const rate = (L ? (L.good ? SHADOW_LENDER.rate : FLAGS[company.flag].rate) : FLAGS[company.flag].rate) + ((100 - standing(company).confidence) / 100) * 0.06 + (company.blacklisted ? 0.15 : 0); // banque de l'ombre
+  return Math.max(0.01, rate - loanCut(company)); // haut fait « Le Juste » : 2 points de moins (sim/perks.js)
 }
 // Infamie (affaires noires, sim/dark.js) : une tache définitive qui abaisse le plafond de réputation.
 // Réputation = la plus basse de deux notes, pour qu'on ne puisse pas n'en pousser qu'une
@@ -315,6 +331,9 @@ export function createShip(state, rng, owner, typeId, { port, age = 0, condition
   };
   // Équipement livré avec le navire (petits cargos : transpondeur « discret »), coupé à la livraison.
   if (T.stock) { ship.equipment = [...T.stock]; ship.equipOff = [...T.stock]; }
+  // Haut fait « École de la mer » : l'équipage arrive avec de l'expérience (sim/crew.js newCrewXp).
+  const xp = newCrewXp(state.companies[owner]);
+  if (xp) ship.xp = xp;
   shipTrack(state, ship);
   state.ships.push(ship);
   return ship;

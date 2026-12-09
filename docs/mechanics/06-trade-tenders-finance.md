@@ -110,12 +110,16 @@ were left at 6 days then; since 2026-12-04 they stay 21–35 days like lots ([10
   natural spread — the CLAUDE.md lesson about machines/manufactures).
 - Qty = lot × U(0.8, 2.0), clamp 3 000–150 000 t; duration 42–70 days (24–42 before 2026-12-01). Always in the news; the card, its sound
   (`opportunity`: tenders, lots, auction and prospecting leads share one sound, not the bell; `sons/opportunite.mp3`,
-  the rising cymbal and first hit of a news jingle, 2.3 s, -21 LUFS like the trust sounds (owner's pick 2026-12-02,
-  his Pixabay file « news music information epic 30 seconds » by Sonican; it replaced the paper slide of 2026-12-01,
-  which had replaced a cello that made a mish-mash with the bells and horns); the bell if that file is missing) and rivals' commitment toasts only reach a company with a ship that can carry the good into that port
+  « Maritime Alert », 3.2 s, made by the author with Suno, -21 LUFS like the trust sounds (owner's pick 2026-12-08;
+  it replaced the news-jingle cymbal of 2026-12-02, the paper slide of 2026-12-01 and, before that, a cello that made
+  a mish-mash with the bells and horns); the bell if that file is missing) and rivals' commitment toasts only reach a company with a ship that can carry the good into that port
   (`tenderServable`, `ui/opps.js`).
 - **Public date** (`t.pub`, tender insider perk in [03](03-home-ports.md)): the news and the card come at
   `t0 + max(HOME.tenderDays)`; a tender insider sees it `tenderLead` days earlier (`tenderSeen`, `tenderAt(…, company)`).
+  The holder of the record « L'ami des villes » sees every tender one day before the others (`tenderAhead` = home lead
+  + `PERKS.tenderDays`, [15](15-victories-honours.md)); each company with a lead gets its private note the day it sees
+  the tender, once (`t.told`). The record « Tout ce qui flotte » shows price trends (▲ ▼) on every trade line and in
+  Markets → Goods (`marketTrend`, one month ahead).
 - **First come, first served**: deliveries reduce `left`. A ship **commits** as soon as its
   departure toward the tender port with that good is decided (even queued behind loading:
   `commitOnDeparture` in `depart` and `launch`), announced with its ETA. `tenderRoom(t, shipId)` =
@@ -253,7 +257,13 @@ the same good, origin, grade and hold merge). The computer never builds one (its
   was paid. Insurance pays theft and damaged goods back at market value minus a 10 % excess (book `sinistres`), never
   the building. Notes for the scenes: `entrepot-construit` (returned by `buildDepot`, played by the UI),
   `entrepot-vol`, `entrepot-avarie` (`cause` eau / feu / nuisibles), `entrepot-degats` (`cause` tempete / feu), each with
-  `company, port, good, tonnes, amount`; toast with an « Entrepôt » button (`main.js handleNotes`).
+  `company, port, good, tonnes, amount`; toast with an « Entrepôt » button (`main.js handleNotes`), plus a small film,
+  scene `warehouse` in `ui/scenes.js` (`depotFilm` in `main.js` picks the variant): `built` (the door rolls up, a forklift
+  brings the first pallet, the company flag goes up), `theft` (night, a rusty work van with its lights off, hooded thieves,
+  the guard asleep in his booth), `water` / `fire` / `pests` for damaged goods (roof leak and spreading puddle; a pallet on
+  fire put out with an extinguisher; rats and a gnawed sack), `storm` / `blaze` for the building (roof panels torn off;
+  the roof on fire, firemen on the quay). ☰ → Scènes line "Votre entrepôt" (`KEYS.depotScenes`, `depotScenesOn`). The
+  bank's stock sale (`depotBank`) has no film.
 - **Use**: buy straight into it at the home market (`buyIntoDepot`: exported goods, market stock only, family discount
   and grade-A kept, cash only); unload a ship's trade cargo into it (`storeCargo`: not financed, not dubious, not dark,
   damaged part thrown away, partial if it does not fit); load an empty ship from a lot (`loadFromDepot`, embargo stamp

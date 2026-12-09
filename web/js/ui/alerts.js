@@ -19,14 +19,16 @@ import { etaOf } from './panel-ship.js';
 import { openCase } from './shady.js';
 import { openRansom } from './piracy.js';
 import { plotAlerts, jettisonDialog, inviteDialog } from './plots.js';
+import { councilAlerts, councilDialog } from './council.js';
 import { counterDialog, bidDialog } from './rivals.js';
 import { pendingBid, canTakeover, takeoverPrice, mayBuy, sizeRatio, outOfTakeovers, TAKEOVER } from '../sim/takeover.js';
-import { BLACKLIST } from '../sim/shadow.js';
+import { BLACKLIST, shadowCreditFull } from '../sim/shadow.js';
 import { VICTORY, victoryOn } from '../sim/victory.js';
 import { pointsFree as crewPoints } from '../sim/crew.js';
-import { isSeasonal, iceRisk, iceForecast, forecastText, escortFee, ICE } from '../sim/ice.js';
-import { DARK, DARK_KINDS, darkDetect } from '../sim/dark.js';
+import { isSeasonal, iceRisk, iceForecast, forecastText, escortText, ICE } from '../sim/ice.js';
+import { DARK, darkDetect, jobKind } from '../sim/dark.js';
 import { seizedDialog } from './dark.js';
+import { bigAlerts, watchDialog, dumpDialog } from './bigjob.js';
 import { isElectric } from '../sim/tech.js';
 import { CANAL_NAMES } from '../sim/context.js';
 import { canalShips } from './worldnow.js';
@@ -35,7 +37,7 @@ const LEVELS = { urgent: 0, watch: 1, info: 2 };
 
 // Les nombres et unités de somme (k$, M$, Md$) sont retirés : une valeur qui passe de « 998 k$ » à « 1 M$ » ne refait pas
 // une alerte non lue.
-const alertKey = (level, icon, text, t) => `${level}|${icon}|${t ? (t.ship ?? t.ransom ?? t.customs ?? t.held ?? t.jettison ?? t.seized ?? t.panel ?? '') : ''}|${text.replace(/(Md|M|k)\$/g, '$').replace(/[\d\s.,%$−+-]+/g, '')}`;
+const alertKey = (level, icon, text, t) => `${level}|${icon}|${t ? (t.ship ?? t.ransom ?? t.customs ?? t.held ?? t.jettison ?? t.seized ?? t.bigWatch ?? t.bigDump ?? t.panel ?? '') : ''}|${text.replace(/(Md|M|k)\$/g, '$').replace(/[\d\s.,%$−+-]+/g, '')}`;
 
 // ---------- Lu / non lu, comme des courriels ----------
 // Les compteurs rouges ne comptent que ce que vous n'avez pas encore vu. Une alerte vue
@@ -173,7 +175,7 @@ export function computeAlerts(state, ctx, companyId) {
       const gr = gapRisk(ship, v.to); // transpondeur basculé en mer : le trou dans la trace (sim/shady.js)
       if (gr) add('watch', '📡', `Le ${ship.name} a basculé son transpondeur en mer et fait route vers ${PORTS[v.to].name} qui applique les sanctions : 1 risque sur ${Math.round(1 / gr.odds)} qu'on remarque le trou dans sa trace (amende de ${money(gr.fine)}, navire retenu ${gr.held} jours).`, go, [ship.name, `trou dans la trace · contrôle 1 sur ${Math.round(1 / gr.odds)} à ${PORTS[v.to].name}`]);
       if (ship.contraband) {
-        const p = detectionChance(ship, v.to, company.homePort);
+        const p = detectionChance(ship, v.to, company.homePort, ship.contraband.steps || 0, ship.contraband.customsK ?? 1);
         if (p >= 0.15) add('watch', '📦', `Le ${ship.name} transporte un colis caché vers ${PORTS[v.to].name}, où la douane est sévère.`, go, [ship.name, `colis caché · fouille ${Math.round(p * 100)} % à ${PORTS[v.to].name}`]);
       }
       const c = ship.cargo?.contractId ? contractById(state, ship.cargo.contractId) : null;
@@ -184,18 +186,18 @@ export function computeAlerts(state, ctx, companyId) {
     }
     // Glaces : navire pris, gel annoncé dans son port, arrivée qui risque de tomber après le gel.
     if (ship.iced && ship.status !== 'sea') {
-      add('watch', '🧊', `Le ${ship.name} est pris par les glaces à ${PORTS[ship.port].name} (${forecastText(state, ship.port, ship)}) : un brise-glace pour partir coûte ${money(escortFee(ship))}, ou désarmez-le pour l'hiver.`, go, [ship.name, `pris par les glaces · brise-glace ${money(escortFee(ship))}`]);
+      add('watch', '🧊', `Le ${ship.name} est pris par les glaces à ${PORTS[ship.port].name} (${forecastText(state, ship.port, ship)}) : un brise-glace pour partir coûte ${escortText(ship, state)}, ou désarmez-le pour l'hiver.`, go, [ship.name, `pris par les glaces · brise-glace ${escortText(ship, state)}`]);
     } else if (ship.status !== 'sea' && isSeasonal(ship.port)) {
       const f = iceForecast(state, ship.port, ship);
-      if (f.open && f.from - state.t < 21 * 24) add(f.known || f.from - state.t < ICE.announce * 24 ? 'urgent' : 'watch', '❄', `Le ${ship.name} est à ${PORTS[ship.port].name} : ${forecastText(state, ship.port, ship)}. Partez avant, ou il faudra un brise-glace (${money(escortFee(ship))}).`, go, [ship.name, `glaces à ${PORTS[ship.port].name} dès le ${date(f.known ? f.at : f.from, true)}`]);
+      if (f.open && f.from - state.t < 21 * 24) add(f.known || f.from - state.t < ICE.announce * 24 ? 'urgent' : 'watch', '❄', `Le ${ship.name} est à ${PORTS[ship.port].name} : ${forecastText(state, ship.port, ship)}. Partez avant, ou il faudra un brise-glace (${escortText(ship, state)}).`, go, [ship.name, `glaces à ${PORTS[ship.port].name} dès le ${date(f.known ? f.at : f.from, true)}`]);
     }
     if (ship.status === 'sea' && ship.voyage && isSeasonal(ship.voyage.to)) {
       const to = ship.voyage.to, risk = iceRisk(state, to, etaOf(state, ctx, ship), ship);
-      if (risk > 0) add(risk >= 1 ? 'urgent' : 'watch', '❄', `Le ${ship.name} risque de trouver ${PORTS[to].name} pris par les glaces à son arrivée (${risk >= 1 ? 'certain' : pct(risk * 100)}, ${forecastText(state, to, ship)}) : un brise-glace coûterait ${money(escortFee(ship))}. Accélérez si possible.`, go, [ship.name, `glaces à l'arrivée à ${PORTS[to].name} (${risk >= 1 ? 'certain' : pct(risk * 100)})`]);
+      if (risk > 0) add(risk >= 1 ? 'urgent' : 'watch', '❄', `Le ${ship.name} risque de trouver ${PORTS[to].name} pris par les glaces à son arrivée (${risk >= 1 ? 'certain' : pct(risk * 100)}, ${forecastText(state, to, ship)}) : un brise-glace coûterait ${escortText(ship, state)}. Accélérez si possible.`, go, [ship.name, `glaces à l'arrivée à ${PORTS[to].name} (${risk >= 1 ? 'certain' : pct(risk * 100)})`]);
     }
-    if (ship.dark && ship.status === 'sea' && ship.voyage) {
-      const p = darkDetect(ship, ship.voyage.to, company.homePort);
-      add(p >= 0.2 ? 'urgent' : 'watch', DARK_KINDS[ship.dark.kind].icon, `Cargaison noire à bord du ${ship.name} : la douane de ${PORTS[ship.voyage.to].name} la trouve dans ${Math.round(p * 100)} % des cas (confiscation, scandale).`, go, [ship.name, `cargaison noire · fouille ${Math.round(p * 100)} % à ${PORTS[ship.voyage.to].name}`]);
+    if (ship.dark && !ship.dark.big && ship.status === 'sea' && ship.voyage) { // grosse affaire : ui/bigjob.js bigAlerts
+      const p = darkDetect(ship, ship.voyage.to, company.homePort, ship.dark.steps || 0, ship.dark.customsK ?? 1);
+      add(p >= 0.2 ? 'urgent' : 'watch', jobKind(ship.dark).icon, `Cargaison noire à bord du ${ship.name} : la douane de ${PORTS[ship.voyage.to].name} la trouve dans ${Math.round(p * 100)} % des cas (confiscation, scandale).`, go, [ship.name, `cargaison noire · fouille ${Math.round(p * 100)} % à ${PORTS[ship.voyage.to].name}`]);
     }
     // Visite du chantier (sim/survey.js) : un seul rappel, deux mois avant (SURVEY.remind), avec la valeur de revente
     // (vendre avant la visite est un choix), puis le retard.
@@ -219,8 +221,12 @@ export function computeAlerts(state, ctx, companyId) {
     }
   }
   plotAlerts(state, companyId, (level, icon, text, target, short) => add(level, icon, text, target?.plot != null ? null : target, short));
+  councilAlerts(state, companyId, add); // conseil maritime : votre mesure à choisir, la mesure annoncée ou en cours
+  bigAlerts(state, companyId, add); // grosses affaires : la vôtre, et les rumeurs (guetter, jeter la cargaison)
   // Liste noire : ce qu'elle ferme ; ou l'infamie qui s'en approche.
-  if (company.blacklisted) add('info', '⛔', `Liste noire internationale depuis le ${date(company.blacklisted.t, true)} : ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie fermés à vos navires ; seule la banque de l'ombre vous prête (deux fois moins, 15 points plus cher).`, null, ['Liste noire', `depuis le ${date(company.blacklisted.t, true)}`]);
+  if (company.blacklisted) add('info', '⛔', shadowCreditFull(state, company)
+    ? `Liste noire internationale depuis le ${date(company.blacklisted.t, true)} : ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie fermés à vos navires ; seule la banque de l'ombre vous prête (tout son crédit pour l'Ennemi public numéro un, 15 points plus cher).`
+    : `Liste noire internationale depuis le ${date(company.blacklisted.t, true)} : ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie fermés à vos navires ; seule la banque de l'ombre vous prête (deux fois moins, 15 points plus cher).`, null, ['Liste noire', `depuis le ${date(company.blacklisted.t, true)}`]);
   else if (company.secretInfamy && infamyTotal(company) >= BLACKLIST.warn) add('watch', '⛔', `Dossier secret : infamie ${Math.round(infamyTotal(company))}. À ${BLACKLIST.infamy}, il sort au grand jour et c'est la liste noire internationale pour toujours (ports des pays qui appliquent les sanctions et banques régulières fermés).`, null, [`Dossier secret ${Math.round(infamyTotal(company))}`, `liste noire à ${BLACKLIST.infamy}`]);
   else if ((company.infamy || 0) >= BLACKLIST.warn) add('watch', '⛔', `Infamie ${Math.round(company.infamy)} : à ${BLACKLIST.infamy}, liste noire internationale pour toujours (ports des pays qui appliquent les sanctions et banques régulières fermés).`, null, [`Infamie ${Math.round(company.infamy)}`, `liste noire à ${BLACKLIST.infamy}`]);
   // Rachat : une offre sur la table, ou des concurrents qui en ont les moyens.
@@ -271,7 +277,7 @@ export function alertsPanel(app) {
   // Les dates proches perdent leur année (« jusqu'au 9 févr. ») ; une date plus ancienne la garde.
   const yr = +(date(app.state.t).match(/\d{4}/) || [0])[0];
   const near = (txt) => txt.replace(new RegExp(` (${yr}|${yr + 1})\\b`, 'g'), '');
-  const go = (a) => { if (a.target.ransom != null) openRansom(app, a.target.ransom); else if (a.target.customs != null) openCase(app, a.target.customs); else if (a.target.invite != null) inviteDialog(app, a.target.invite); else if (a.target.counter != null) counterDialog(app, a.target.counter); else if (a.target.bid != null) bidDialog(app, a.target.bid); else if (a.target.jettison != null) jettisonDialog(app, a.target.jettison); else if (a.target.seized != null) seizedDialog(app, a.target.seized); else if (a.target.ship != null) { app.open('ship', a.target.ship, a.target.tab ?? null); app.focusShip(a.target.ship); } else app.open(a.target.panel, a.target.id ?? null, a.target.tab ?? null); };
+  const go = (a) => { if (a.target.ransom != null) openRansom(app, a.target.ransom); else if (a.target.customs != null) openCase(app, a.target.customs); else if (a.target.invite != null) inviteDialog(app, a.target.invite); else if (a.target.council) councilDialog(app); else if (a.target.counter != null) counterDialog(app, a.target.counter); else if (a.target.bid != null) bidDialog(app, a.target.bid); else if (a.target.jettison != null) jettisonDialog(app, a.target.jettison); else if (a.target.bigWatch != null) watchDialog(app, a.target.bigWatch); else if (a.target.bigDump != null) dumpDialog(app, a.target.bigDump); else if (a.target.seized != null) seizedDialog(app, a.target.seized); else if (a.target.ship != null) { app.open('ship', a.target.ship, a.target.tab ?? null); app.focusShip(a.target.ship); } else app.open(a.target.panel, a.target.id ?? null, a.target.tab ?? null); };
   body.append(h('div.alert-list', alerts.map((a) => h(a.target ? 'button.alert-row' : 'div.alert-row', {
     type: a.target ? 'button' : null, class: `lv${a.level}${app.ui.newAlerts?.has(a.key) ? ' unread' : ''}`, title: a.text, onclick: a.target ? () => go(a) : null,
   }, [

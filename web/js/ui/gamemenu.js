@@ -9,7 +9,7 @@ import { formatDate } from '../sim/util.js';
 import { netWorth } from '../sim/core.js';
 import { saveGame, exportFile } from './save.js';
 import { savePicker, loadList } from './savelist.js';
-import { scenesOn, setScenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, setWorldScenesOn, hostileScenesOn, setHostileScenesOn, campaignScenesOn, setCampaignScenesOn, darkNewsOn, setDarkNewsOn } from './scenes.js';
+import { scenesOn, setScenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, setWorldScenesOn, hostileScenesOn, setHostileScenesOn, campaignScenesOn, setCampaignScenesOn, darkNewsOn, setDarkNewsOn, councilScenesOn, setCouncilScenesOn, depotScenesOn, setDepotScenesOn } from './scenes.js';
 import { shipStyle, setShipStyle } from './pixelship.js';
 import { nightShown, setNightShown } from './mapambient.js';
 import { MAP_STYLES, mapStyle, setMapStyle } from './mapstyle.js';
@@ -81,6 +81,10 @@ function sceneRows() {
     choice('Suites de vos affaires noires', [[true, 'scène'], [false, 'notification']], darkNewsOn, setDarkNewsOn),
     // Un coup de vos campagnes contre une rivale (sabotage, pirates, fonctionnaires, guerre des prix, affiches) : la scène, ou la notification.
     choice('Coups de vos campagnes', [[true, 'scène'], [false, 'notification']], campaignScenesOn, setCampaignScenesOn),
+    // Le conseil maritime : l'assemblée en scène (choisir la mesure, une mesure annoncée), ou la fenêtre simple et la notification.
+    choice('Conseil maritime', [[true, 'scène'], [false, 'notification']], councilScenesOn, setCouncilScenesOn),
+    // Votre entrepôt : ouverture, vol de nuit, marchandises abîmées (eau, feu, nuisibles), tempête ou incendie : le film, ou la notification.
+    choice('Votre entrepôt', [[true, 'scène'], [false, 'notification']], depotScenesOn, setDepotScenesOn),
   ];
   const sync = () => {
     for (const row of rows) {

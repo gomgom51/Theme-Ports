@@ -525,4 +525,5 @@ export const EVENT_SCENES = {
   chine_relance: 'steelBoom', chine_ralenti: 'steelDown', acier: 'steelPrice',
   boom_conteneurs: 'containers', recession: 'recession', surcapacite: 'overcapacity', reprise: 'recovery',
   suez_ferme: 'suez', panama_secheresse: 'panama', greve: 'strike', maree_noire: 'pollution',
+  brut_vole: 'oilDown', // grosse affaire de l'ombre (sim/bigjob.js) : le fret pétrolier tombe
 };

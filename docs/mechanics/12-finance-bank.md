@@ -10,7 +10,7 @@ loss, so a ship carrying its own trade cargo doesn't show « −1 908 %/yr » un
 
 `book(state, company, amount, category, ship?)` moves cash and records it in `month`, `total` and the
 ship's own book (`money` in `sim/format.js` only writes amounts, see [code-health](../code-health.md)). Categories: `fret, negoce, achats, carburant, equipage, exploitation (upkeep +
-insurance), ports (fees, canals, escorts), reparations, sinistres (claims, fines, ransoms), discret
+insurance), siege (head-office costs, below), ports (fees, canals, escorts), reparations, sinistres (claims, fines, ransoms), discret
 (parcels, dark jobs, bribes), interets, impots, rachats, entrepot (home-port warehouse: building, monthly costs, handling), divers`. Some flows bypass books on purpose
 (ship purchase/sale, borrowing, loan principal).
 
@@ -29,8 +29,10 @@ biggest rival, ranking at the end. History kept weekly (`recordHistory`).
 ## Bank
 
 - **Credit limit** = `(0.6 × fleetValue + 25 000 × trust) × cut`; cut = rival's bank-pressure attack
-  (×0.5 for 180 days) × blacklist (×0.5).
-- **Interest rate** = base + `(100 − trust)/100 × 6 %` + blacklist 15 %. Base = `FLAGS[flag].rate`,
+  (×0.5 for 180 days) × blacklist (×0.5, not for the holder of the misdeed « Ennemi public numéro un », the first
+  company on the blacklist, [15](15-victories-honours.md)).
+- **Interest rate** = base + `(100 − trust)/100 × 6 %` + blacklist 15 %, minus 2 points with the deed « Le Juste »
+  (`loanCut`, floor 1 %, [15](15-victories-honours.md)). Base = `FLAGS[flag].rate`,
   or 8 % with a "good" shadow lender (see [03](03-home-ports.md)). Charged daily on debt.
 - `borrow` up to the limit (rounded to 10 k); `repay` from cash.
 - **Overdraft**: negative cash costs 20 %/yr daily.
@@ -46,7 +48,7 @@ biggest rival, ranking at the end. History kept weekly (`recordHistory`).
      `shipId` (the seizure scene draws that ship from `pastShips`). Traded cargo on a seized ship is lost.
 - **Rivals** keep the old rule (balance unchanged): seizure of the cheapest ship the first day below −limit.
 - No ship left (after the notice for a player) → **bankruptcy** (company eliminated; a rival that
-  attacked it in the last year is credited as "fossoyeur").
+  spent enough attacking it in the last year is credited with the ruin, sole master's first step).
 - **Time stops on money blows** (`main.js`): cash falling under `BANK.lowCash` (100 k$) during a tick (not from the
   player's own purchase, made between ticks) sends `lowCash`; fines, seizures, sinking, oil spill and bank notes
   (`LOSS_KINDS`) set `app.moneyHold`: time stops whatever the auto-pause setting, and neither a closing scene
@@ -66,7 +68,31 @@ Monthly, on positive profit of the month (sum of all books) × `FLAGS[flag].tax`
 ## Costs paid automatically each day
 
 Insurance premium (plan rate × ship value / 365), crew wages (+ guards' upkeep), opex (aged), laid-up
-reductions — see [04](04-economy-market.md) and [09](09-sea-risks.md).
+reductions — see [04](04-economy-market.md) and [09](09-sea-risks.md). Head-office costs past twelve ships: below.
+
+## Head-office costs (« Frais de siège », `FLEET` in `sim/core.js`)
+
+Owner's pick 2026-12-08 ("handling 20 ships or more can quickly become a nightmare for a playing human"; rivals were
+winning with 21 to 38 ships). Up to `FLEET.free` (12) ships a company pays nothing (13 for the holder of the record
+« L'Armada »: `fleetFree(state, cid)`, [15](15-victories-honours.md)). Each ship beyond costs `FLEET.step`
+(250 k$) a month more than the one before: the 13th 250 k$, the 14th 500 k$… so `fleetOverhead(n)` =
+step × k (k + 1) / 2 with k = n − 12 (15 ships 1.5 M$ a month, 18 ships 5.25 M$, 20 ships 9 M$). Every ship of the company
+counts, laid-up ones included; yard orders count once delivered. Charged each day (a thirtieth) in `game.daily`, booked
+under `siege`, for players and rivals alike.
+
+What the player has to learn: twelve ships are free, a bigger fleet is a choice whose price is on every offer. Rule 1,
+the cost is shown before every purchase (`ui/fleetcost.js`): one line at the top of the broker's Used and New tabs and in
+Office → Finances (`fleetHint`: what the fleet pays, what the next ship would add, counting yard orders), one line in
+the inspection window, where the purchase is confirmed, and in the auction room once the next ship is past the twelfth
+(`fleetFee`: « Navire n° 14 : + 500 k$ de frais de siège par mois »; not repeated on every card of the list), and the buyout window shows the fleet and its
+costs after the buyout (see [14](14-rivalry-takeovers.md)). A company that pays for the first time gets the rule once
+as a note (`company.siegeTold`): a save from before the rule with more than twelve ships is told on its first day.
+
+`company.perShip` (monthly, in `game.monthly`) is the moving average of what one ship earns a month, head-office costs
+and buyouts left out: what a player reads in Office → Résultats before adding a ship, and what the rivals weigh
+([16](16-ai.md)). Measured before the build (2026-12-08, `docs/balance/history.md`): rivals' fleets settle at 12 to 13
+ships from year 5 with ships twice as big and the same monthly income; a ship earns about 0.4 M$ a month in years 4–6,
+0.7 in years 6–8, 1 M$ after, so at 250 k$ the last ship that pays for itself is the 16th or 17th.
 
 ## Rival pressure on finance
 

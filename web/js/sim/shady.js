@@ -12,13 +12,14 @@ import { equipMod } from './equipment.js';
 import { onDirty, onEmbargoTrade, onStain, onParcel } from './honours.js';
 import { tipped, tipReward, TIP_DETECT } from './plots.js';
 import { skillConceal } from './crew.js';
-import { addTrust, parcelNature, scheduleAftermath } from './dark.js';
+import { addTrust, parcelNature, scheduleAftermath, darkPort, gangLevel } from './dark.js';
 import { money } from './format.js';
 import { sealedTransponder } from './tech.js';
+import { taintDays, concealSteps, gangPayK } from './perks.js';
+import { orderK, councilOn } from './order.js';
 
 const D = HOURS_PER_DAY;
 export const TAINT_DAYS = 365;
-export const SANCTION_ODDS = 0.35;
 export const isEmbargoed = (port) => !!EMBARGOED[PORTS[port]?.flag];
 export const enforces = (port) => ENFORCING.has(PORTS[port]?.flag);
 const fail = (msg) => ({ ok: false, msg });
@@ -27,14 +28,19 @@ const fail = (msg) => ({ ok: false, msg });
 export function taintShip(state, ship, port, value) {
   if (!isEmbargoed(port)) return;
   // Des papiers réécrits tombent au premier nouveau commerce sous embargo : le tampon revient, ancienne piste comprise.
-  ship.taint = { t: state.t, port, value: Math.round(markedValue(state, ship) + value) };
+  // days : la durée du tampon, fixée ici (le méfait « Briseur d'embargo » la raccourcit, sim/perks.js) : elle ne
+  // change plus si le méfait change de mains.
+  ship.taint = { t: state.t, port, value: Math.round(markedValue(state, ship) + value), days: markDays(state, ship) };
   ship.papers = null;
   const owner = companyOf(state, ship);
   if (owner) { onEmbargoTrade(owner, value); onDirty(state, owner); }
   shipLog(state, ship, `Commerce avec un pays sous embargo (${FLAGS[PORTS[port].flag].name})`);
 }
+// Durée d'un nouveau tampon pour ce navire (jours), et fin d'un tampon posé (heures de jeu).
+export const markDays = (state, ship) => taintDays(state, ship.owner, TAINT_DAYS);
+export const taintEnd = (taint) => taint.t + (taint.days ?? TAINT_DAYS) * D;
 export function taintActive(state, ship) {
-  return ship.taint && state.t - ship.taint.t < TAINT_DAYS * D ? ship.taint : null;
+  return ship.taint && state.t < taintEnd(ship.taint) ? ship.taint : null;
 }
 // Valeur déjà marquée : le tampon, ou la piste de papiers réécrits (qu'un nouveau commerce sous embargo ferait tomber).
 export const markedValue = (state, ship) => (taintActive(state, ship)?.value || 0) + (papersActive(state, ship)?.taint.value || 0);
@@ -44,20 +50,25 @@ export function sanctionFine(company, taint) {
 }
 // Risque d'amende à l'arrivée dans un port (affiché avant le départ). seen : un trou dans la trace remarqué à
 // cette escale (le transpondeur « discret » n'y compte pas) ; sans seen, l'affichage mêle les deux cas d'un trou ouvert.
-export function sanctionRisk(state, ship, port, seen = null) {
+// ord : l'ordre des mers du jour du départ (sim/order.js, 35 % des escales au repos) ; sans lui, celui du voyage en
+// cours vers ce port, sinon celui du jour.
+// departT : le jour du départ, pour la mesure « patrouilles » du conseil maritime (contrôle dans tous les ports, si elle
+// avait été annoncée avant le départ) ; absent, pour un écran, elle compte dès son annonce.
+export function sanctionRisk(state, ship, port, seen = null, ord = null, departT = null) {
   const t = taintActive(state, ship);
-  if (!t || !enforces(port)) return null;
+  if (!t || !(enforces(port) || (!isEmbargoed(port) && councilOn(state, 'patrouilles', departT)))) return null;
   const mod = equipMod(ship, 'sanction'), gap = seen === null ? gapRisk(ship, port) : null;
   const k = seen ? 1 : gap ? gap.odds + (1 - gap.odds) * mod : mod;
-  return { odds: SANCTION_ODDS * k, fine: sanctionFine(companyOf(state, ship), t), taint: t };
+  const v = ord ?? (ship.voyage?.to === port ? ship.voyage.seaOrder : null);
+  return { odds: orderK(state, 'sanction', v) * k, fine: sanctionFine(companyOf(state, ship), t), taint: t };
 }
 // Avant de commercer : le risque d'amende qu'on prendrait (montant pour la valeur ajoutée au marquage).
 export function sanctionPreview(state, ship, value) {
-  return { odds: SANCTION_ODDS * equipMod(ship, 'sanction'), fine: sanctionFine(companyOf(state, ship), { value: markedValue(state, ship) + value }) };
+  return { odds: orderK(state, 'sanction') * equipMod(ship, 'sanction'), fine: sanctionFine(companyOf(state, ship), { value: markedValue(state, ship) + value }) };
 }
-export function checkSanctions(state, rng, ship, port, onNote) {
+export function checkSanctions(state, rng, ship, port, onNote, ord = null, departT = state.t) {
   const seen = checkGap(state, rng, ship, port, onNote); // le trou dans la trace d'abord : remarqué, le transpondeur ne compte pas
-  const risk = sanctionRisk(state, ship, port, seen);
+  const risk = sanctionRisk(state, ship, port, seen, ord, departT);
   if (!risk || !rng.chance(risk.odds)) return checkPapers(state, rng, ship, port, onNote);
   const company = companyOf(state, ship);
   book(state, company, -risk.fine, 'sinistres', ship);
@@ -116,7 +127,7 @@ export function papersQuote(state, ship, port = ship.port) {
   if (!t || !SHADY_PORTS.includes(port)) return null;
   const company = companyOf(state, ship), fine = sanctionFine(company, t), k = mafiaPapers(company, port);
   const cost = Math.max(PAPERS.min, Math.round((fine * PAPERS.share) / 10000) * 10000) * (k ?? 1);
-  return { cost: Math.round(cost / 10000) * 10000, fine, hours: PAPERS.hours, until: t.t + TAINT_DAYS * D, gang: gangName(port), home: k != null };
+  return { cost: Math.round(cost / 10000) * 10000, fine, hours: PAPERS.hours, until: taintEnd(t), gang: gangName(port), home: k != null };
 }
 // Le risque qu'on remonte la piste à l'arrivée dans un port (affiché avant le départ, null s'il n'y en a pas).
 export function papersRisk(state, ship, port) {
@@ -173,20 +184,43 @@ function checkPapers(state, rng, ship, port, onNote) {
 export function crewDiscretion(ship) { return [1, 0.9, 0.8, 0.75][ship.crew || 0] ?? 1; }
 // Probabilité que la douane d'un port trouve le colis lors d'une escale.
 // home : port d'attache du propriétaire (port de l'ombre : la douane y regarde ailleurs).
-export function detectionChance(ship, port, home = null) {
+// steps : crans de discrétion du méfait « Le passeur » (cargoSteps ci-dessous).
+// ok : la douane selon l'ordre des mers (sim/order.js), pris avec la cargaison (cargoCustomsK ci-dessous).
+export function detectionChance(ship, port, home = null, steps = 0, ok = 1) {
   const k = home === port && homeKind(port) === 'ombre' ? HOME.customs : 1;
-  return k * customsLevel(PORTS[port].flag) * concealFactor(ship);
+  return k * ok * customsLevel(PORTS[port].flag) * concealFactor(ship, steps);
 }
 // Ce qui, à bord, cache un colis (plus bas = mieux caché) : la coque (CONCEALMENT), l'équipage,
 // les cachettes aménagées et le savoir-faire en contrebande. La douane multiplie par sa sévérité.
-export function concealFactor(ship) {
-  return (CONCEALMENT[ship.type] ?? 1) * crewDiscretion(ship) * equipMod(ship, 'conceal') * skillConceal(ship);
+export function concealFactor(ship, steps = 0) {
+  return stepUp((CONCEALMENT[ship.type] ?? 1) * crewDiscretion(ship) * equipMod(ship, 'conceal') * skillConceal(ship), steps);
 }
 // Échelle de discrétion affichée au joueur (1 voyant … 5 insoupçonnable), pour un facteur ci-dessus
 // ou la seule coque d'un modèle (courtier).
 export const CONCEAL_STEPS = [0.3, 0.5, 0.7, 1.0];
 export const concealLevel = (f) => 5 - CONCEAL_STEPS.filter((x) => f > x).length;
+// Le passeur (méfait, sim/perks.js) : un cran de mieux sur cette échelle. Le facteur glisse d'un cran, à la même place
+// dans son cran ; déjà insoupçonnable, la douane trouve encore 40 % moins souvent (0,3 → 0,18) ; le plus voyant
+// (au-delà de 1) perd 30 % et sort toujours du dernier cran.
+const STEP_UP = [0, 0.18, ...CONCEAL_STEPS.slice(0, -1)], STEP_AT = [0, ...CONCEAL_STEPS];
+export function stepUp(f, steps = 0) {
+  const top = STEP_AT[STEP_AT.length - 1];
+  for (let n = 0; n < steps; n++) {
+    const i = STEP_AT.findIndex((x, j) => j > 0 && f <= x);
+    f = i < 0 ? Math.min(top, f * (STEP_UP[STEP_UP.length - 1] / top)) : STEP_UP[i - 1] + ((f - STEP_AT[i - 1]) / (STEP_AT[i] - STEP_AT[i - 1])) * (STEP_UP[i] - STEP_UP[i - 1]);
+  }
+  return f;
+}
+// Crans de discrétion qui valent pour une cargaison : ceux pris avec elle à l'embarquement (colis, affaire noire),
+// ou, pour une offre pas encore acceptée, ceux que la compagnie a aujourd'hui. Un méfait perdu en route ne change
+// donc rien au risque d'un colis déjà à bord (règle n° 1).
+export const cargoSteps = (state, ship, cargo = null) => (cargo ? cargo.steps || 0 : concealSteps(state, ship.owner));
+// La douane selon l'ordre des mers : celle du jour où la cargaison a été prise (règle n° 1), ou celle du jour pour une offre.
+export const cargoCustomsK = (state, cargo = null) => (cargo ? cargo.customsK ?? 1 : orderK(state, 'customs'));
 export const seizureFine = (pay) => Math.max(500000, pay * 3);
+// Le couteau dans le bureau (méfait, sim/perks.js) : ce que les gangs paient à cette compagnie pour un colis ou une
+// affaire noire annoncés à `pay`. Fixé à l'offre ou à l'embarquement.
+export const gangPay = (state, cid, pay) => Math.round((pay * gangPayK(state, cid)) / 10000) * 10000;
 
 export function refreshOffers(state, ctx, rng) {
   state.offers = (state.offers || []).filter((o) => o.expires > state.t);
@@ -221,7 +255,7 @@ export function acceptOffer(state, shipId, offerId) {
   if (ship.status !== 'port' || ship.port !== o.from) return fail('Le navire doit être à quai dans ce port.');
   if (ship.contraband) return fail('Un colis est déjà caché à bord.');
   if (sealedTransponder(ship)) return fail('Transpondeur scellé : ce navire est suivi en permanence, aucun colis discret.');
-  ship.contraband = { ...o };
+  ship.contraband = { ...o, pay: gangPay(state, ship.owner, o.pay), steps: cargoSteps(state, ship), customsK: cargoCustomsK(state) };
   onDirty(state, companyOf(state, ship));
   state.offers = state.offers.filter((x) => x !== o);
   shipLog(state, ship, `Colis discret embarqué pour ${portName(o.to)}`);
@@ -240,13 +274,13 @@ export function proposeParcel(state, ctx, rng, ship, to) {
   const cust = customsLevel(PORTS[to].flag);
   const pay = Math.round((120000 + 3.2e6 * Math.pow(cust, 1.5) * rng.range(0.7, 1.3) + (info.nm / 5000) * 150000) / 10000) * 10000;
   const days = info.nm / (24 * 13);
-  return { id: state.nextId++, from: ship.port, to, pay, nature: parcelNature(rng), deadline: Math.round(state.t + (days * 1.6 + 6) * D), expires: state.t + D, insist: rng.chance(0.3) };
+  return { id: state.nextId++, from: ship.port, to, pay: gangPay(state, ship.owner, pay), nature: parcelNature(rng), deadline: Math.round(state.t + (days * 1.6 + 6) * D), expires: state.t + D, insist: rng.chance(0.3) };
 }
 export function acceptProposal(state, shipId, offer) {
   const ship = shipById(state, shipId);
   if (!ship || ship.contraband) return fail('Un colis est déjà caché à bord.');
   if (sealedTransponder(ship)) return fail('Transpondeur scellé : ce navire est suivi en permanence, aucun colis discret.');
-  ship.contraband = { ...offer };
+  ship.contraband = { ...offer, steps: cargoSteps(state, ship), customsK: cargoCustomsK(state) };
   shipLog(state, ship, `Colis discret embarqué pour ${portName(offer.to)}`);
   return { ok: true };
 }
@@ -264,7 +298,8 @@ export function contrabandOnArrival(state, rng, ship, port, onNote) {
   }
   // Un navire dénoncé par un concurrent est fouillé presque à coup sûr.
   const home = homeOf(state, ship);
-  if (rng.chance(tipped(state, ship) ? Math.max(TIP_DETECT, detectionChance(ship, port, home)) : detectionChance(ship, port, home))) {
+  const found = detectionChance(ship, port, home, cb.steps || 0, cb.customsK ?? 1);
+  if (rng.chance(tipped(state, ship) ? Math.max(TIP_DETECT, found) : found)) {
     ship.contraband = null;
     const fine = seizureFine(cb.pay);
     tipReward(state, ship, fine);
@@ -288,9 +323,15 @@ export function contrabandOnArrival(state, rng, ship, port, onNote) {
     shipLog(state, ship, `Colis discret livré à ${portName(port)}`);
     onParcel(state, company);
     lenderParcel(state, company); // prêteur de l'ombre : quota de colis
+    const lv0 = darkPort(cb.from) ? gangLevel(company, cb.from) : 2;
     addTrust(company, cb.from); // les gangs d'un port sous embargo commencent à vous faire confiance
+    const lv = darkPort(cb.from) ? gangLevel(company, cb.from) : 2;
+    // La confiance gagnée, en mots, quand elle change de niveau (sous le papier sans reçu, ui/parcelpay.js).
+    const gang = lv === lv0 ? null : lv === 2
+      ? `Les gangs de ${portName(cb.from)} vous voient comme un partenaire fiable : leur tableau d'affaires noires s'ouvre à vous.`
+      : `Les gangs de ${portName(cb.from)} ont vu un peu de quoi vous êtes capable.`;
     scheduleAftermath(state, rng, company, port, cb.nature); // ce qu'il contenait finira peut-être dans les nouvelles
-    onNote?.('paid', `Le colis caché à bord du ${ship.name} a été remis à ${portName(port)} : ${money(cb.pay)} en liquide.`, { amount: cb.pay, parcel: true, port }); // port : le papier sans reçu (ui/parcelpay.js)
+    onNote?.('paid', `Le colis caché à bord du ${ship.name} a été remis à ${portName(port)} : ${money(cb.pay)} en liquide.`, { amount: cb.pay, parcel: true, port, ...(gang ? { gang } : {}) }); // port : le papier sans reçu (ui/parcelpay.js)
     return { delivered: true };
   }
   return null;

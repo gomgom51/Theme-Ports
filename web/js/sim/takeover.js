@@ -9,6 +9,9 @@
 //    n'achète personne, et ne compte pas pour « Seul maître à bord » (sim/victory.js).
 //  Le racheteur reprend tout : navires, commandes, contrats en cours, liquidités et dettes, ses
 //    chargeurs (la meilleure fidélité des deux) ; sa réputation se rapproche de celle de la cible.
+//  Navires : un joueur choisit dans la fenêtre du rachat ceux qu'il garde ; les autres sont repris par le courtier le
+//    jour même, voyage en cours compris (frais de siège, core.js : une flotte rachetée dépasse vite les 12 navires
+//    sans frais ; règle n° 2, pas de corvée de vente). L'ordinateur revend de lui-même (ai.js).
 //  Cible humaine : l'offre est annoncée ; elle aboutit au bout de 30 jours si elle tient toujours
 //    (taille, prix). Le dirigeant peut demander six mois aux actionnaires pour redresser la barre
 //    (chance affichée, selon sa confiance). Il est prévenu dès qu'un concurrent approche de la taille requise.
@@ -16,7 +19,8 @@
 import { takeoverDiscount, embargoPenalty, HOME } from './home.js';
 import { PORTS, FLAGS } from '../data/ports.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
-import { netWorth, cargoLoans, fleetValue, shipsOf, news, book, standing, changeTrust, changeVirtue, levelOf, fleetName } from './core.js';
+import { netWorth, cargoLoans, fleetValue, shipsOf, news, book, standing, changeTrust, changeVirtue, levelOf, fleetName, removeShip, fleetOverhead, fleetFree } from './core.js';
+import { salePrice } from './economy.js';
 import { onEliminated } from './honours.js';
 import { crossesLine } from './shadow.js';
 import { OFFICE_TIERS } from '../data/offices.js';
@@ -109,8 +113,23 @@ export function takeoverPreview(state, buyerId, targetId) {
   };
 }
 
+// ---------- Les navires de la cible : garder ou vendre le jour même ----------
+// Ce que le courtier paie un navire repris au rachat : son prix de vente habituel, plus sa cargaison de négoce au
+// prix payé (le prêt sur cargaison reste dû : opération blanche). Un contrat en cours part avec le navire, sans
+// pénalité (le chargeur traitait avec la compagnie rachetée).
+export const buyoutSale = (state, ship) => salePrice(state, ship) + (ship.cargo && !ship.cargo.contractId ? ship.cargo.cost || 0 : 0);
+// Un navire pris dans une affaire qui ne se revend pas (affaire noire, colis discret, pirates, saisie) reste à l'acheteur.
+export const buyoutLock = (ship) => (ship.dark ? 'affaire noire à bord' : ship.contraband ? 'colis discret à bord' : ship.hijacked ? 'aux mains des pirates' : ship.seized ? 'saisi' : null);
+// La flotte de la cible telle que la fenêtre du rachat la présente, et les frais de siège du racheteur selon ce qu'il vend.
+export function buyoutFleet(state, buyerId, targetId, sell = []) {
+  const ships = shipsOf(state, targetId).map((ship) => ({ ship, price: buyoutSale(state, ship), lock: buyoutLock(ship) }));
+  const gone = ships.filter((x) => !x.lock && sell.includes(x.ship.id));
+  const mine = shipsOf(state, buyerId).length, after = mine + ships.length - gone.length;
+  return { ships, mine, after, sold: gone.length, proceeds: gone.reduce((s, x) => s + x.price, 0), overheadNow: fleetOverhead(mine, fleetFree(state, buyerId)), overhead: fleetOverhead(after, fleetFree(state, buyerId)) };
+}
+
 // Le rachat lui-même.
-export function executeTakeover(state, buyerId, targetId, notes = null) {
+export function executeTakeover(state, buyerId, targetId, notes = null, { sell = [], ctx = null } = {}) {
   const chk = canTakeover(state, buyerId, targetId, { ignoreBid: pendingBid(state, targetId)?.id });
   if (!chk.ok) return { ok: false, msg: chk.why };
   const buyer = state.companies[buyerId], target = state.companies[targetId];
@@ -149,6 +168,14 @@ export function executeTakeover(state, buyerId, targetId, notes = null) {
   target.absorbed = { by: buyer.id, t: state.t, price: chk.price };
   onEliminated(state, target, buyer.id);
   news(state, `${buyer.name} rachète ${target.name} pour ${money(chk.price)} : sa flotte de ${pv.ships} navire(s) passe sous ses couleurs.`, { company: buyer.id, kind: 'event' });
+  // Les navires que le racheteur ne garde pas : repris par le courtier le jour même.
+  let sold = 0, proceeds = 0;
+  for (const s of state.ships.filter((x) => x.owner === buyer.id && sell.includes(x.id) && !buyoutLock(x))) {
+    const price = buyoutSale(state, s);
+    buyer.cash += price; proceeds += price; sold++;
+    removeShip(state, ctx, s, 'vendu', price);
+  }
+  if (sold) news(state, `${buyer.name} revend ${sold} navire(s) de ${target.name} pour ${money(proceeds)}.`, { company: buyer.id, kind: 'fleet' });
   // Place financière qui a racheté une compagnie d'un pays sous embargo : amende, et expulsion vers ce pays.
   if (chk.embargo) {
     const e = chk.embargo, F = FLAGS[PORTS[e.port].flag];
@@ -163,19 +190,22 @@ export function executeTakeover(state, buyerId, targetId, notes = null) {
     if (notes && buyer.human && depotCash) notes.push({ kind: 'info', company: buyer.id, text: `Expulsion : votre entrepôt est fermé, stock vendu au cours et bâtiment revendu (${money(depotCash)}).` });
   }
   if (notes) {
-    if (buyer.human) notes.push({ kind: 'takeover', company: buyer.id, other: target.id, text: `Vous avez racheté ${target.name} pour ${money(chk.price)} : sa flotte de ${pv.ships} navire(s) rejoint la vôtre.` });
+    if (buyer.human) notes.push({ kind: 'takeover', company: buyer.id, other: target.id, text: sold
+      ? `Vous avez racheté ${target.name} pour ${money(chk.price)} : ${pv.ships - sold} navire(s) gardé(s), ${sold} vendu(s) le jour même pour ${money(proceeds)}.`
+      : `Vous avez racheté ${target.name} pour ${money(chk.price)} : sa flotte de ${pv.ships} navire(s) rejoint la vôtre.` });
     if (target.human) notes.push({ kind: 'absorbed', company: target.id, other: buyer.id, text: `${buyer.name} a racheté votre compagnie pour ${money(chk.price)}. Vos actionnaires ont vendu : la partie est finie pour ${target.name}.` });
   }
-  return { ok: true, price: chk.price, ships: pv.ships };
+  return { ok: true, price: chk.price, ships: pv.ships, sold, proceeds };
 }
 
 // Faire une offre : immédiate sur une compagnie de l'ordinateur, annoncée sur une compagnie humaine.
-export function makeBid(state, buyerId, targetId, notes = null) {
+// `sell` : les navires de la cible que le racheteur ne garde pas (retenus avec l'offre sur une compagnie humaine).
+export function makeBid(state, buyerId, targetId, notes = null, { sell = [], ctx = null } = {}) {
   const chk = canTakeover(state, buyerId, targetId);
   if (!chk.ok) return { ok: false, msg: chk.why };
   const target = state.companies[targetId], buyer = state.companies[buyerId];
-  if (!target.human) return executeTakeover(state, buyerId, targetId, notes);
-  const bid = { id: state.nextId++, by: buyerId, target: targetId, price: chk.price, t: state.t, until: state.t + TAKEOVER.bidDays * D, status: 'pending', asked: false };
+  if (!target.human) return executeTakeover(state, buyerId, targetId, notes, { sell, ctx });
+  const bid = { id: state.nextId++, by: buyerId, target: targetId, price: chk.price, t: state.t, until: state.t + TAKEOVER.bidDays * D, status: 'pending', asked: false, sell };
   (state.bids ??= []).push(bid);
   news(state, `${buyer.name} fait une offre de rachat sur ${target.name} : ${money(chk.price)}.`, { company: buyer.id, kind: 'event' });
   const first = !target.hostileSeen; // la première offre de la partie : la scène du bureau (ui)
@@ -199,15 +229,15 @@ export function askReprieve(state, rng, bidId) {
   return { ok: true, granted: true, chance: p, until: c.reprieve.until };
 }
 // Le dirigeant visé accepte de vendre tout de suite.
-export function acceptBid(state, bidId, notes = null) {
+export function acceptBid(state, bidId, notes = null, ctx = null) {
   const bid = (state.bids || []).find((b) => b.id === bidId && b.status === 'pending');
   if (!bid) return { ok: false, msg: 'Cette offre n\'est plus sur la table.' };
-  return executeTakeover(state, bid.by, bid.target, notes);
+  return executeTakeover(state, bid.by, bid.target, notes, { sell: bid.sell || [], ctx });
 }
 
 // Chaque jour : les offres arrivées à échéance aboutissent (si elles tiennent toujours) ;
 // les compagnies humaines rachetables sont prévenues.
-export function takeoverDaily(state, notes) {
+export function takeoverDaily(state, notes, ctx = null) {
   for (const bid of state.bids || []) {
     if (bid.status !== 'pending' || bid.until > state.t) continue;
     const chk = canTakeover(state, bid.by, bid.target, { ignoreBid: bid.id });
@@ -217,7 +247,7 @@ export function takeoverDaily(state, notes) {
       if (t.human && !t.bankrupt) notes.push({ kind: 'info', company: t.id, text: `L'offre de rachat de ${b.name} tombe d'elle-même : elle ne tient plus.` });
       continue;
     }
-    executeTakeover(state, bid.by, bid.target, notes);
+    executeTakeover(state, bid.by, bid.target, notes, { sell: bid.sell || [], ctx });
   }
   state.bids = (state.bids || []).filter((b) => b.status === 'pending' || state.t - b.until < 90 * D);
   // Compagnies humaines : prévenues quand un concurrent approche de la taille requise (une fois par concurrent),

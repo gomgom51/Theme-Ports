@@ -4,11 +4,11 @@ import { h, bar, date } from './dom.js';
 import { VICTORY, VICTORY_KINDS, VICTORY_INFO, victoryProgress } from '../sim/victory.js';
 import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, HONOURS, recordHolder, hon } from '../sim/honours.js';
 import { honourSVG, deedIcon } from './trophyart.js';
-import { holderLine, recordProgress } from './victory.js';
+import { holderLine, recordProgress, perkLine, perkRule } from './victory.js';
 import { reputationGuide } from './reputation.js';
 import { TRUST } from '../sim/core.js';
 
-const card = (art, name, text, extra = null, cls = '') => h('div.codex-card', { class: cls }, [art, h('div.grow', [h('b', name), h('div.small', text), extra])]);
+const card = (art, name, text, extra = null, cls = '', perk = null) => h('div.codex-card', { class: cls }, [art, h('div.grow', [h('b', name), h('div.small', text), perk, extra])]);
 const medal = (id) => h('span.deed-medal', [h('span.deed-ribbon'), h('span.deed-disc', { html: deedIcon(id, DEEDS[id].icon) })]);
 const trophy = (kind, id) => h('div.codex-art', { html: honourSVG(kind, id, { size: 60 }) });
 
@@ -28,9 +28,10 @@ function deedsList(app) {
   const me = app.company(), H = hon(me);
   return h('div', [
     h('p.hint', `Des badges que toutes les compagnies peuvent gagner, et qui restent acquis. Chacun des cinq premiers relève d'un point le plafond de votre confiance et de votre vertu (95 pour la conduite ordinaire), et de ${TRUST.deed} points la cible de votre confiance ; la victoire « La plus respectée » en demande cinq.`),
+    perkRule('deed'),
     h('div.codex-list', DEED_IDS.map((id) => {
       const got = H.deeds[id], p = got ? null : DEEDS[id].progress(app.state, me);
-      return card(medal(id), DEEDS[id].name, DEEDS[id].text, got ? h('div.small.good', `Gagné le ${date(got, true)}`) : h('div', [bar(p.frac), h('div.small.muted', p.text)]), got ? 'got' : '');
+      return card(medal(id), DEEDS[id].name, DEEDS[id].text, got ? h('div.small.good', `Gagné le ${date(got, true)}`) : h('div', [bar(p.frac), h('div.small.muted', p.text)]), got ? 'got' : '', perkLine(DEEDS[id]));
     })),
   ]);
 }
@@ -41,9 +42,10 @@ function recordsList(app, kind) {
     h('p.hint', kind === 'evil'
       ? 'Les records de l\'ombre : un seul détenteur à la fois, comme les trophées. Leurs preuves sinistres s\'exposent sur une table sombre du bureau.'
       : `Un seul détenteur à la fois : le premier à atteindre le seuil prend le record ; les records chiffrés peuvent être battus. Un record tenu sur le papier (voyages à moitié vides ou à perte, navires gardés moins de ${Math.round(HONOURS.solidDays / 30)} mois) se reprend par un concurrent qui fait mieux pour de vrai, même un record « complet ». Les trophées trônent dans le bureau du détenteur ; cinq gardés ${Math.round(VICTORY.legendHoldDays / 30)} mois font la victoire « Compagnie légendaire ».`),
+    perkRule(kind === 'evil' ? 'evil' : 'record'),
     h('div.codex-list', ids.map((id) => card(trophy(kind === 'evil' ? 'evil' : 'record', id), L[id].name, L[id].text,
       h('div', [h('div.small', holderLine(state, recordHolder(state, id, kind), L[id], cid, kind === 'evil' ? null : id)), recordHolder(state, id, kind)?.holder === cid ? null : recordProgress(state, state.companies[cid], kind, id)]),
-      kind === 'evil' ? 'dark' : ''))),
+      kind === 'evil' ? 'dark' : '', perkLine(L[id])))),
   ]);
 }
 

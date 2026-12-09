@@ -5,17 +5,19 @@
 //                       pas, sauf pour une autre de la liste noire).
 //  La plus respectée  : réputation parfaite (100), cinq hauts faits, niveau 4.
 //  Légendaire         : détenir cinq des huit records en même temps.
-//  La flotte fantôme  : trois ans sur la liste noire, douze navires, une affaire noire dans
-//                       chaque pays sous embargo.
+//  La flotte fantôme  : sur la liste noire, une affaire noire dans chaque pays sous embargo, et l'ordre des mers
+//                       tombé à 10 : la compagnie qui l'a le plus fait descendre sur douze mois l'emporte (choix du
+//                       propriétaire, 2026-12-09 : un bras de fer, pas sept ans d'attente).
 // Chaque compagnie voit la progression de toutes les autres (icônes de victoire de l'écran principal) ; à 75 % puis
 // à 90 % d'une victoire, tout le monde est prévenu (règle n° 1 : pas de défaite surprise).
 import { HOURS_PER_DAY } from './util.js';
-import { netWorth, news, shipsOf, levelOf } from './core.js';
+import { netWorth, news, levelOf } from './core.js';
 import { OFFICE_TIERS, officeTier } from '../data/offices.js';
 import { hon, deedCount, recordsHeld, RECORD_IDS, DARK_COUNTRIES } from './honours.js';
 import { EMBARGOED } from '../data/sanctions.js';
 import { TAKEOVER, sizeRatio, sizeGauge, mayBuy, outOfTakeovers } from './takeover.js';
-import { num1, dec, money } from './format.js';
+import { dec, money } from './format.js';
+import { orderOf, pullOf, ORDER } from './order.js';
 
 const D = HOURS_PER_DAY;
 const YEAR = 365 * D;
@@ -27,7 +29,7 @@ export const VICTORY = {
   repDeeds: 5,
   legendRecords: 5,
   legendHoldDays: 180,  // …tenus six mois (proposition 2026-12-06) : la fenêtre où les concurrents peuvent en voler un
-  shadowYears: 7, shadowShips: 16,
+  shadowOrder: 10,      // « La flotte fantôme » : l'ordre des mers à faire tomber (de 60 au repos), la plus forte traction gagne
   domLead: 1,           // « numéro un » : valoir plus que domLead × les concurrents en course réunis…
   domHoldDays: 730,     // …et le rester deux ans (le compte à rebours repart de zéro dès que l'avance est perdue)
   domRetell: 90,        // jours : un compte à rebours qui repart aussitôt n'est pas annoncé une seconde fois
@@ -38,7 +40,7 @@ export const VICTORY_INFO = {
   domination: { name: 'Seul maître à bord', icon: '🚩', get text() { return `Racheter ou ruiner un concurrent, peser plus lourd que tous les autres réunis, et le rester ${Math.round(VICTORY.domHoldDays / 365 * 12)} mois. Ceux de la liste noire ne comptent pas.`; } },
   reputation: { name: 'La plus respectée', icon: '🌟', get text() { return `Atteindre une réputation parfaite (100) avec au moins cinq hauts faits et le niveau 4, puis la tenir ${Math.round(VICTORY.repHoldDays / 30)} mois sans retomber sous ${VICTORY.repHoldFloor}.`; } },
   legend: { name: 'Compagnie légendaire', icon: '🏆', get text() { return `Détenir en même temps cinq des huit records, et les garder ${Math.round(VICTORY.legendHoldDays / 30)} mois.`; } },
-  shadow: { name: 'La flotte fantôme', icon: '🗡', get text() { return `${VICTORY.shadowYears} ans sur la liste noire internationale avec au moins ${VICTORY.shadowShips} navires, et une affaire noire menée à bien dans chaque pays sous embargo.`; } },
+  shadow: { name: 'La flotte fantôme', icon: '🗡', get text() { return `Sur la liste noire internationale, avec une affaire noire menée à bien dans chaque pays sous embargo, faire tomber l'ordre des mers à ${VICTORY.shadowOrder} : la compagnie qui l'a le plus fait descendre sur ${ORDER.pullMonths} mois l'emporte.`; } },
 };
 
 // Victoires activées pour cette partie (toutes par défaut, anciennes sauvegardes comprises).
@@ -83,6 +85,16 @@ const domMonths = (state, company) => {
 };
 
 // Progression d'une compagnie vers une victoire : parts (libellé, avancement 0..1, texte) et total.
+// « La flotte fantôme » : la traction de la compagnie sur la jauge (ce qu'elle l'a fait descendre sur ORDER.pullMonths mois)
+// face à la plus forte d'une autre compagnie qui pourrait gagner (liste noire et les quatre pays). frac 1 : elle mène.
+const shadowReady = (c) => !!c.blacklisted && DARK_COUNTRIES.every((f) => hon(c).darkFrom[f]);
+const shadowRival = (state, company) => state.companies.filter((c) => c.id !== company.id && !c.bankrupt && shadowReady(c))
+  .map((c) => ({ c, pull: pullOf(state, c.id) })).sort((a, b) => b.pull - a.pull)[0] || null;
+export function shadowLead(state, company) {
+  const mine = pullOf(state, company.id), best = shadowRival(state, company);
+  const frac = mine <= 0 ? 0 : !best || mine > best.pull ? 1 : mine / Math.max(best.pull, 0.1);
+  return { mine, best, frac, text: best && best.pull > 0 ? `${dec(mine, 1)} (${best.c.name} : ${dec(best.pull, 1)})` : dec(mine, 1) }; // la meilleure autre compagnie qui pourrait gagner, entre parenthèses
+}
 export function victoryProgress(state, company, kind) {
   const part = (label, f, text) => ({ label, frac: Math.max(0, Math.min(1, f)), text });
   let parts;
@@ -130,15 +142,15 @@ export function victoryProgress(state, company, kind) {
     ];
   } else {
     const H = hon(company);
-    const years = company.blacklisted ? (state.t - company.blacklisted.t) / YEAR : 0;
-    const ships = shipsOf(state, company.id).length;
     const done = DARK_COUNTRIES.filter((f) => H.darkFrom[f]);
+    const v = orderOf(state), fall = (ORDER.rest - v) / (ORDER.rest - VICTORY.shadowOrder);
+    const lead = shadowLead(state, company);
     parts = [
-      part('Sur la liste noire', years / VICTORY.shadowYears, company.blacklisted ? `${num1(years)} / ${VICTORY.shadowYears} ans` : 'pas encore'),
-      // la flotte ne compte qu'une fois sur la liste noire (une grosse flotte honnête n'est pas une flotte fantôme)
-      company.blacklisted ? part('Navires', ships / VICTORY.shadowShips, `${ships} / ${VICTORY.shadowShips}`) : part('Navires', 0, `${ships} / ${VICTORY.shadowShips}, comptés une fois sur la liste noire`),
+      part('Sur la liste noire', company.blacklisted ? 1 : 0, company.blacklisted ? 'oui' : 'pas encore'),
       part('Pays sous embargo', done.length / DARK_COUNTRIES.length, [`${done.length} / ${DARK_COUNTRIES.length}`, ...(done.length < DARK_COUNTRIES.length // pays un à un (traduits chacun à l'écran)
         ? [' ', '(reste :', ' ', ...DARK_COUNTRIES.filter((f) => !H.darkFrom[f]).flatMap((f, i) => [i ? ', ' : null, EMBARGOED[f].name]), ')'] : [])]),
+      part('Ordre des mers', Math.max(0, Math.min(1, fall)), `${Math.round(v)} → ${VICTORY.shadowOrder}`),
+      part('Traction sur 12 mois', lead.frac, lead.text),
     ];
   }
   const won = parts.every((p) => p.frac >= 1);

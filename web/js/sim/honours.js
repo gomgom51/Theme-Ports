@@ -10,6 +10,9 @@
 //    mais un concurrent le vole par un coup honnête : une part solide plus grande que celle du détenteur, dès
 //    la moitié du seuil. Les records « complets » aussi : ils ne restent au premier que face au papier.
 //  Méfaits (6 preuves sinistres) : les records de l'ombre, mêmes règles, exposés sur le bureau.
+//  Avantages (choix du propriétaire, 2026-12-08) : chaque distinction donne à son détenteur un avantage dans son
+//    domaine, écrit sur sa carte (`perk`) ; les règles sont dans sim/perks.js. Un haut fait le garde pour toujours ;
+//    un record ou un méfait le perd avec son détenteur.
 // Les compteurs sont tenus ici (crochets appelés par la simulation) et vérifiés chaque jour.
 import { PORT_IDS, PORTS } from '../data/ports.js';
 import { GOODS, HOLDS, MARKET_GOODS } from '../data/goods.js';
@@ -20,6 +23,8 @@ import { news, changeReputation, changeVirtue, standing, shipsOf, STANDING, infa
 import { pointsEarned, XP_STEPS } from './crew.js';
 import { MAX_LOYALTY } from './clients.js';
 import { money, num, num1, pctOf } from './format.js';
+import { PERKS } from './perks.js';
+import { moveOrder, ORDER } from './order.js';
 
 const D = HOURS_PER_DAY;
 const YEAR = 365 * D;
@@ -34,16 +39,19 @@ const ICE_SET = new Set(ICE_PORTS);
 // Réglages (équilibrage : une victoire difficile mais atteignable vers dix ans).
 export const HONOURS = {
   deedRep: 1,            // réputation gagnée (et plafond relevé) par haut fait, jusqu'à cinq
-  aid: 10, denounce: 14, repelled: 12, loyal: 14, school: 16,
+  aid: 10, denounce: 14, repelled: 12, loyal: 14, school: 12,
   cleanDays: 540, cleanShips: 12, cleanDeliveries: 150,
   handsYears: 8,
   seasYears: 4, seasDeliveries: 100, // des années sans transporter de cargaison polluante (avec de l'activité)
-  armada: 26, streak: 320, families: 7, goods: 15,
+  armada: 18, streak: 320, families: 7, goods: 15,
   // L'ami des villes, Le coup de l'année, Le brise-glace (proposés au propriétaire le 2026-11-29, mesurés sur 16 parties
   // entre IA : 7 gagnées, médiane 9,7 ans, légende 5, réputation 2).
   cities: 20, cityShare: 0.25, coup: 20e6, ice: 30,
-  dark: 30, parcels: 60, embargo: 300e6, hostile: 25, eliminated: 2,
-  // Une faillite ne revient à un concurrent que s'il a payé pour : ses coups bas contre elle dans l'année ont coûté au
+  dark: 30, parcels: 60, embargo: 300e6, hostile: 25,
+  // « Le fossoyeur » : l'argent que vos campagnes ont fait perdre aux concurrents (choix du propriétaire, 2026-12-08 :
+  // les rachats et les ruines ne venaient presque jamais, surtout pour une compagnie de l'ombre, qui ne rachète personne).
+  dealt: 50e6,
+  // Une faillite (première étape de « Seul maître à bord ») ne revient à un concurrent que s'il a payé pour : ses coups bas contre elle dans l'année ont coûté au
   // moins ruin × sa plus haute valeur nette de l'année (choix du propriétaire, 2026-12-05 ; avant, un seul coup bas à
   // 300 k$ sur une compagnie mourante comptait comme une ruine, donc comme un premier rachat).
   ruin: 0.1,
@@ -59,10 +67,11 @@ export function hon(company) {
   return (company.hon ??= {
     tons: 0, streak: 0, goods: {}, aid: 0, denounced: 0, repelled: 0,
     lastPolluting: 0, seasDeliveries: 0, cleanSince: 0, cleanDeliveries: 0, lastDirty: 0,
-    darkDone: 0, darkFrom: {}, parcels: 0, embargoValue: 0, hostile: 0, eliminated: 0, attacks: [], // coups bas subis dans l'année (ruinedBy)
+    darkDone: 0, darkFrom: {}, parcels: 0, embargoValue: 0, hostile: 0, eliminated: 0, dealt: 0, attacks: [], // coups bas subis dans l'année (ruinedBy) ; dealt : pertes infligées par vos campagnes
     cities: 0, bestTrip: 0, iceTrips: 0, // appels d'offres remportés, meilleur bénéfice d'un voyage, voyages chargés des glaces
     best: { fleet: 0, streak: 0, crew: 0, solidFleet: 0 }, deeds: {},
     solid: { ice: 0, goods: {}, ports: {} }, // part solide (voyages chargés à moitié et payants)
+    aidPorts: {}, // villes aidées à temps (avantage de « Main tendue » : plus de droits de port chez elles, sim/perks.js)
   });
 }
 // Part solide (anciennes sauvegardes comprises : elle part de zéro).
@@ -97,7 +106,7 @@ export function onEmbargoTrade(company, value) { hon(company).embargoValue += va
 export function onStain(state, company) { const H = hon(company); H.cleanSince = state.t; H.cleanDeliveries = 0; }
 // Un geste gris ou noir : commerce sous embargo, colis discret, affaire noire, coup bas.
 export function onDirty(state, company) { hon(company).lastDirty = state.t; }
-export function onAid(company) { hon(company).aid++; }
+export function onAid(company, port) { const H = hon(company); H.aid++; if (port) H.aidPorts[port] = true; }
 // L'ami des villes : un appel d'offres clos ou échu revient à la compagnie qui y a livré le plus (sim/trade.js).
 export function onTenderWon(company) { hon(company).cities++; }
 // Le coup de l'année : bénéfice d'un voyage chargé, livré ou vendu (ni affaire noire, ni aide, ni pays sous embargo).
@@ -117,14 +126,15 @@ export function onTripPaid(company, tr) {
 export function onDenounce(company) { hon(company).denounced++; }
 export function onRepelled(company) { hon(company).repelled++; }
 export function onSpill(state, company) { onStain(state, company); hon(company).lastSpill = state.t; }
-export function onDarkDone(state, company, fromPort) {
+export function onDarkDone(state, company, fromPort, k = 1) {
   const H = hon(company);
   H.darkDone++;
   const flag = PORTS[fromPort]?.flag;
   if (flag) H.darkFrom[flag] = true;
   onDirty(state, company);
+  moveOrder(state, 'dark', company.id, ORDER.moves.dark * k); // l'ordre des mers s'use (sim/order.js) ; k : moitié pour une cargaison sous sanctions
 }
-export function onParcel(state, company) { hon(company).parcels++; onDirty(state, company); }
+export function onParcel(state, company) { hon(company).parcels++; onDirty(state, company); moveOrder(state, 'parcel', company.id); }
 // Coup bas contre un concurrent : compté (méfait) et retenu chez la victime avec son prix (à qui revient sa ruine).
 export function onHostile(state, by, target, cost) {
   hon(by).hostile++;
@@ -133,6 +143,15 @@ export function onHostile(state, by, target, cost) {
   const H = hon(target);
   H.attacks = H.attacks.filter((a) => state.t - a.t < YEAR);
   H.attacks.push({ by: by.id, t: state.t, cost: Math.round(cost) });
+}
+// Un coup de campagne porté (sim/plots.js) : le montant perdu par la cible compte pour « Le fossoyeur », partagé à
+// parts égales entre les commanditaires d'une campagne commune (chacun a payé sa part). Le front de l'image (des
+// points, pas de l'argent) ne compte pas ; une campagne parée ne frappe plus, donc ne compte plus.
+export function onDealt(state, ids, amount) {
+  for (const id of ids) {
+    const H = hon(state.companies[id]);
+    H.dealt = (H.dealt || 0) + amount / ids.length;
+  }
 }
 // À qui revient une faillite : au concurrent qui a le plus dépensé en coups bas contre la victime dans l'année, pourvu
 // que ce soit au moins HONOURS.ruin × sa plus haute valeur nette de l'année ; sinon à personne.
@@ -144,7 +163,8 @@ export function ruinedBy(state, victim) {
   const peak = Math.max(0, ...victim.history.filter((p) => state.t - p.t < YEAR).map((p) => p.nw));
   return cost >= HONOURS.ruin * peak ? Number(id) : null;
 }
-// Une compagnie disparaît (faillite ou rachat) : le « fossoyeur » est le racheteur, ou celui qui a payé pour sa ruine.
+// Une compagnie disparaît (faillite ou rachat) : le racheteur, ou celui qui a payé pour sa ruine, l'a éliminée
+// (première étape de « Seul maître à bord », sim/victory.js).
 export function onEliminated(state, victim, byId = null) {
   const who = byId ?? ruinedBy(state, victim);
   const by = who != null ? state.companies[who] : null;
@@ -156,10 +176,12 @@ const frac = (v, goal) => Math.max(0, Math.min(1, goal ? v / goal : 0));
 export const DEEDS = {
   aide: {
     name: 'Main tendue', icon: '❤️', get text() { return `Livrer à temps ${HONOURS.aid} aides d'urgence après une catastrophe.`; },
+    perk: 'Aucun droit de port dans les villes que vous avez aidées',
     progress: (s, c) => { const v = hon(c).aid; return { frac: frac(v, HONOURS.aid), text: `${v} / ${HONOURS.aid} aides livrées` }; },
   },
   sanstache: {
     name: 'Sans tache', icon: '✨', get text() { return `${Math.round(HONOURS.cleanDays / 30)} mois sans retard, détention, marée noire, amende ni saisie, avec au moins ${HONOURS.cleanShips} navires et ${HONOURS.cleanDeliveries} livraisons.`; },
+    get perk() { return `Assurance ${pctOf(PERKS.insurance)} moins chère`; },
     progress: (s, c) => {
       const H = hon(c), days = (s.t - H.cleanSince) / D, n = shipsOf(s, c.id).length;
       return { frac: Math.min(frac(days, HONOURS.cleanDays), frac(H.cleanDeliveries, HONOURS.cleanDeliveries), frac(n, HONOURS.cleanShips)), text: `${num(Math.min(days, HONOURS.cleanDays))} / ${HONOURS.cleanDays} jours · ${H.cleanDeliveries} / ${HONOURS.cleanDeliveries} livraisons · ${n} / ${HONOURS.cleanShips} navires` };
@@ -167,14 +189,17 @@ export const DEEDS = {
   },
   fideles: {
     name: 'Partenaires fidèles', icon: '🤝', get text() { return `${HONOURS.loyal} chargeurs à la fidélité maximale en même temps.`; },
+    perk: 'Vos chargeurs fidèles vous réservent deux fois plus de contrats',
     progress: (s, c) => { const v = Object.values(c.clients || {}).filter((r) => r.loyalty >= MAX_LOYALTY).length; return { frac: frac(v, HONOURS.loyal), text: `${v} / ${HONOURS.loyal} chargeurs` }; },
   },
   alerte: {
     name: 'Lanceur d\'alerte', icon: '📣', get text() { return `Dénoncer publiquement ${HONOURS.denounce} chargeurs malhonnêtes.`; },
+    perk: 'Le mauvais tour qu\'un chargeur vous prépare est signalé sur le contrat, avant la signature',
     progress: (s, c) => { const v = hon(c).denounced; return { frac: frac(v, HONOURS.denounce), text: `${v} / ${HONOURS.denounce} dénonciations` }; },
   },
   mainspropres: {
     name: 'Le Juste', icon: '⚖️', get text() { return `${HONOURS.handsYears} ans sans commerce sous embargo, colis discret, affaire noire ni coup bas, et jamais d'infamie.`; },
+    get perk() { return `La banque vous prête ${num(PERKS.loan * 100)} points moins cher`; },
     progress: (s, c) => {
       if (infamyTotal(c) > 0) return { frac: 0, text: 'Impossible : votre compagnie porte une infamie.', impossible: true }; // dossier secret compris
       const y = (s.t - hon(c).lastDirty) / YEAR;
@@ -183,10 +208,12 @@ export const DEEDS = {
   },
   ecole: {
     name: 'École de la mer', icon: '🎖', get text() { return `${HONOURS.school} navires aux équipages pleinement formés.`; },
+    get perk() { return `Tout nouvel équipage arrive avec ${PERKS.crewXp} points d'expérience`; },
     progress: (s, c) => { const v = shipsOf(s, c.id).filter((sh) => pointsEarned(sh) >= XP_STEPS.length).length; return { frac: frac(v, HONOURS.school), text: `${v} / ${HONOURS.school} équipages` }; },
   },
   merspropres: {
     name: 'Mers propres', icon: '🌊', get text() { return `${HONOURS.seasYears} ans sans transporter la moindre cargaison polluante (☣ : pétrole brut, produits raffinés, chimie, engrais), avec au moins ${HONOURS.seasDeliveries} livraisons.`; },
+    perk: 'Les chargeurs soucieux de leur image vous paient leur meilleur prix',
     progress: (s, c) => {
       const H = hon(c);
       H.lastPolluting ??= s.t; // ancienne sauvegarde : on compte à partir d'aujourd'hui
@@ -196,6 +223,7 @@ export const DEEDS = {
   },
   pirates: {
     name: 'Corsaire', icon: '⚔️', get text() { return `Repousser ${HONOURS.repelled} attaques de pirates.`; },
+    perk: 'Les pirates attaquent vos navires deux fois moins souvent',
     progress: (s, c) => { const v = hon(c).repelled; return { frac: frac(v, HONOURS.repelled), text: `${v} / ${HONOURS.repelled} attaques repoussées` }; },
   },
 };
@@ -205,22 +233,22 @@ export const DEED_IDS = Object.keys(DEEDS);
 // value : meilleure valeur de la compagnie ; binary : premier arrivé, pour toujours ;
 // missing : ce qui manque encore à la compagnie (liste affichée, pour ne pas avoir à s'en souvenir).
 export const RECORDS = {
-  armada: { name: 'L\'Armada', text: 'La plus grande flotte jamais réunie', unit: 'navires', min: () => HONOURS.armada, value: (s, c) => hon(c).best.fleet, solid: (s, c) => hon(c).best.solidFleet || 0, fmt: (v) => `${v} navires` },
-  villes: { name: 'L\'ami des villes', get text() { return `Le plus d'appels d'offres remportés : chacun revient à la compagnie qui y a livré le plus, au moins ${pctOf(HONOURS.cityShare)} de la quantité demandée`; }, min: () => HONOURS.cities, value: (s, c) => hon(c).cities, fmt: (v) => `${v} appels d'offres` },
-  coup: { name: 'Le coup de l\'année', text: 'Le plus gros bénéfice sur un seul voyage : fret ou marge du négoce, moins carburant, ports, canaux et brise-glace (ni affaire noire, ni aide d\'urgence, ni pays sous embargo)', min: () => HONOURS.coup, value: (s, c) => hon(c).bestTrip, fmt: money },
-  ponctuel: { name: 'Réglé comme une horloge', text: 'La plus longue série de livraisons à l\'heure', min: () => HONOURS.streak, value: (s, c) => hon(c).best.streak, fmt: (v) => `${num(v)} livraisons` },
-  glace: { name: 'Le brise-glace', get text() { return `Le plus de voyages chargés vers ou depuis un port des glaces (${ICE_PORTS.map((p) => PORTS[p].name).join(', ')})`; }, min: () => HONOURS.ice, value: (s, c) => hon(c).iceTrips, solid: (s, c) => solidOf(c).ice, fmt: (v) => `${v} voyages` },
-  produits: { missing: (s, c) => LEGAL_GOODS.filter((g) => !hon(c).goods[g]).map((g) => GOODS[g].name),  name: 'Tout ce qui flotte', get text() { return `Avoir transporté ${HONOURS.goods} des ${LEGAL_GOODS.length} marchandises légales`; }, binary: true, min: () => HONOURS.goods, value: (s, c) => LEGAL_GOODS.filter((g) => hon(c).goods[g]).length, solid: (s, c) => LEGAL_GOODS.filter((g) => solidOf(c).goods[g]).length, fmt: (v) => `${v} / ${LEGAL_GOODS.length} marchandises` },
-  ports: { missing: (s, c) => PORT_IDS.filter((p) => !(c.portsServed || []).includes(p)).map((p) => PORTS[p].name).sort((a, b) => a.localeCompare(b, 'fr')),  name: 'Toutes les escales', text: 'Avoir desservi tous les ports du monde', binary: true, min: () => PORT_IDS.length, value: (s, c) => (c.portsServed || []).length, solid: (s, c) => (c.portsServed || []).filter((p) => solidOf(c).ports[p]).length, fmt: (v) => `${v} / ${PORT_IDS.length} ports` },
-  familles: { missing: (s, c) => { const have = new Set(shipsOf(s, c.id).map((sh) => SHIP_TYPES[sh.type].holds[0])); return FAMILIES.filter((f) => !have.has(f)).map((f) => HOLDS[f] || f); },  name: 'La flotte complète', get text() { return `${HONOURS.families} familles de navires sur les ${FAMILIES.length} en même temps`; }, binary: true, min: () => HONOURS.families, value: (s, c) => new Set(shipsOf(s, c.id).map((sh) => SHIP_TYPES[sh.type].holds[0])).size, solid: (s, c) => new Set(keptShips(s, c).map((sh) => SHIP_TYPES[sh.type].holds[0])).size, fmt: (v) => `${v} / ${FAMILIES.length} familles` },
+  armada: { perk: 'Un navire de plus sans frais de siège', name: 'L\'Armada', text: 'La plus grande flotte jamais réunie', unit: 'navires', min: () => HONOURS.armada, value: (s, c) => hon(c).best.fleet, solid: (s, c) => hon(c).best.solidFleet || 0, fmt: (v) => `${v} navires` },
+  villes: { perk: 'Chaque appel d\'offres, un jour avant les autres', name: 'L\'ami des villes', get text() { return `Le plus d'appels d'offres remportés : chacun revient à la compagnie qui y a livré le plus, au moins ${pctOf(HONOURS.cityShare)} de la quantité demandée`; }, min: () => HONOURS.cities, value: (s, c) => hon(c).cities, fmt: (v) => `${v} appels d'offres` },
+  coup: { get perk() { return `Les affaires en or vous paient ${pctOf(PERKS.golden)} de plus`; }, name: 'Le coup de l\'année', text: 'Le plus gros bénéfice sur un seul voyage : fret ou marge du négoce, moins carburant, ports, canaux et brise-glace (ni affaire noire, ni aide d\'urgence, ni pays sous embargo)', min: () => HONOURS.coup, value: (s, c) => hon(c).bestTrip, fmt: money },
+  ponctuel: { get perk() { return `Chaque contrat vous paie ${pctOf(PERKS.contracts)} de plus`; }, name: 'Réglé comme une horloge', text: 'La plus longue série de livraisons à l\'heure', min: () => HONOURS.streak, value: (s, c) => hon(c).best.streak, fmt: (v) => `${num(v)} livraisons` },
+  glace: { perk: 'Les brise-glaces vous escortent gratuitement', name: 'Le brise-glace', get text() { return `Le plus de voyages chargés vers ou depuis un port des glaces (${ICE_PORTS.map((p) => PORTS[p].name).join(', ')})`; }, min: () => HONOURS.ice, value: (s, c) => hon(c).iceTrips, solid: (s, c) => solidOf(c).ice, fmt: (v) => `${v} voyages` },
+  produits: { perk: 'Chaque marché vous montre où vont ses prix', missing: (s, c) => LEGAL_GOODS.filter((g) => !hon(c).goods[g]).map((g) => GOODS[g].name),  name: 'Tout ce qui flotte', get text() { return `Avoir transporté ${HONOURS.goods} des ${LEGAL_GOODS.length} marchandises légales`; }, binary: true, min: () => HONOURS.goods, value: (s, c) => LEGAL_GOODS.filter((g) => hon(c).goods[g]).length, solid: (s, c) => LEGAL_GOODS.filter((g) => solidOf(c).goods[g]).length, fmt: (v) => `${v} / ${LEGAL_GOODS.length} marchandises` },
+  ports: { get perk() { return `Droits de port ${pctOf(PERKS.portFees)} moins chers, partout`; }, missing: (s, c) => PORT_IDS.filter((p) => !(c.portsServed || []).includes(p)).map((p) => PORTS[p].name).sort((a, b) => a.localeCompare(b, 'fr')),  name: 'Toutes les escales', text: 'Avoir desservi tous les ports du monde', binary: true, min: () => PORT_IDS.length, value: (s, c) => (c.portsServed || []).length, solid: (s, c) => (c.portsServed || []).filter((p) => solidOf(c).ports[p]).length, fmt: (v) => `${v} / ${PORT_IDS.length} ports` },
+  familles: { get perk() { return `Les chantiers livrent vos commandes ${pctOf(PERKS.yard)} plus vite`; }, missing: (s, c) => { const have = new Set(shipsOf(s, c.id).map((sh) => SHIP_TYPES[sh.type].holds[0])); return FAMILIES.filter((f) => !have.has(f)).map((f) => HOLDS[f] || f); },  name: 'La flotte complète', get text() { return `${HONOURS.families} familles de navires sur les ${FAMILIES.length} en même temps`; }, binary: true, min: () => HONOURS.families, value: (s, c) => new Set(shipsOf(s, c.id).map((sh) => SHIP_TYPES[sh.type].holds[0])).size, solid: (s, c) => new Set(keptShips(s, c).map((sh) => SHIP_TYPES[sh.type].holds[0])).size, fmt: (v) => `${v} / ${FAMILIES.length} familles` },
 };
 export const EVIL = {
-  couteau: { name: 'Le couteau dans le bureau', text: 'Le plus d\'affaires noires menées à bien', min: () => HONOURS.dark, value: (s, c) => hon(c).darkDone, fmt: (v) => `${v} affaires` },
-  passeur: { name: 'Le passeur', text: 'Le plus de colis discrets livrés', min: () => HONOURS.parcels, value: (s, c) => hon(c).parcels, fmt: (v) => `${v} colis` },
-  embargo: { name: 'Briseur d\'embargo', text: 'Le plus de commerce avec les pays sous embargo', min: () => HONOURS.embargo, value: (s, c) => hon(c).embargoValue, fmt: money },
-  marionnettiste: { name: 'Le marionnettiste', text: 'Le plus de coups bas contre les concurrents', min: () => HONOURS.hostile, value: (s, c) => hon(c).hostile, fmt: (v) => `${v} coups bas` },
-  ennemi: { name: 'Ennemi public numéro un', text: 'La première compagnie sur la liste noire internationale', binary: true, min: () => 1, value: (s, c) => (c.blacklisted ? 1 : 0), fmt: (v) => (v ? 'sur la liste noire' : 'pas encore') },
-  fossoyeur: { name: 'Le fossoyeur', get text() { return `Le plus de concurrents rachetés ou ruinés (une faillite revient au concurrent qui a le plus dépensé en coups bas contre elle dans l'année, au moins ${pctOf(HONOURS.ruin)} de sa plus haute valeur nette de l'année)`; }, min: () => HONOURS.eliminated, value: (s, c) => hon(c).eliminated, fmt: (v) => `${v} compagnies` },
+  couteau: { get perk() { return `Les gangs vous paient ${pctOf(PERKS.gangPay)} de plus`; }, name: 'Le couteau dans le bureau', text: 'Le plus d\'affaires noires menées à bien', min: () => HONOURS.dark, value: (s, c) => hon(c).darkDone, fmt: (v) => `${v} affaires` },
+  passeur: { perk: 'Vos navires gagnent un cran de discrétion à la douane', name: 'Le passeur', text: 'Le plus de colis discrets livrés', min: () => HONOURS.parcels, value: (s, c) => hon(c).parcels, fmt: (v) => `${v} colis` },
+  embargo: { perk: 'Le tampon de l\'embargo dure six mois sur vos navires, au lieu de douze', name: 'Briseur d\'embargo', text: 'Le plus de commerce avec les pays sous embargo', min: () => HONOURS.embargo, value: (s, c) => hon(c).embargoValue, fmt: money },
+  marionnettiste: { perk: 'Vos campagnes s\'ébruitent deux fois moins souvent', name: 'Le marionnettiste', text: 'Le plus de coups bas contre les concurrents', min: () => HONOURS.hostile, value: (s, c) => hon(c).hostile, fmt: (v) => `${v} coups bas` },
+  ennemi: { perk: 'La banque de l\'ombre vous prête tout son crédit, au lieu de la moitié', name: 'Ennemi public numéro un', text: 'La première compagnie sur la liste noire internationale', binary: true, min: () => 1, value: (s, c) => (c.blacklisted ? 1 : 0), fmt: (v) => (v ? 'sur la liste noire' : 'pas encore') },
+  fossoyeur: { get perk() { return `Parer vos campagnes coûte ${pctOf(PERKS.parry)} de plus à un concurrent`; }, name: 'Le fossoyeur', text: 'Le plus d\'argent fait perdre aux concurrents par vos campagnes (navires et clients ; seuls les coups portés comptent, pas ceux qu\'une parade a arrêtés)', min: () => HONOURS.dealt, value: (s, c) => Math.round(hon(c).dealt || 0), fmt: money },
 };
 export const RECORD_IDS = Object.keys(RECORDS);
 export const EVIL_IDS = Object.keys(EVIL);
@@ -247,10 +275,11 @@ function checkDeeds(state, company, notes) {
     if (H.deeds[id]) continue;
     if (DEEDS[id].progress(state, company).frac < 1) continue;
     H.deeds[id] = state.t;
+    moveOrder(state, 'deed', company.id); // l'ordre des mers remonte (sim/order.js)
     const n = deedCount(company);
     if (n <= 5) changeReputation(company, HONOURS.deedRep, 'hauts faits'); // le plafond vient de monter d'un point
     news(state, `${company.name} gagne le haut fait « ${DEEDS[id].name} ».`, { company: company.id, kind: 'event' });
-    say(state, notes, company, 'deed', n <= 5 ? `Haut fait : « ${DEEDS[id].name} ». Le plafond de votre confiance et de votre vertu monte à ${95 + n}.` : `Haut fait : « ${DEEDS[id].name} ».`, { deed: id });
+    say(state, notes, company, 'deed', n <= 5 ? `Haut fait : « ${DEEDS[id].name} ». Le plafond de votre confiance et de votre vertu monte à ${95 + n}. Avantage : ${DEEDS[id].perk}.` : `Haut fait : « ${DEEDS[id].name} ». Avantage : ${DEEDS[id].perk}.`, { deed: id });
   }
 }
 // Part solide d'un record pour une compagnie (le record entier quand il n'a pas de part « papier »).
@@ -301,17 +330,20 @@ function checkRecords(state, notes, kind) {
     const prev = cur ? state.companies[cur.holder] : null;
     b[id] = solidOn ? { holder: best.c.id, value: best.v, solid: best.s, t: state.t } : { holder: best.c.id, value: best.v, t: state.t };
     const evil = kind === 'evil';
+    if (evil) moveOrder(state, 'evil', best.c.id); // un méfait signé ou ravi use l'ordre des mers (sim/order.js)
+    // L'avantage suit la distinction (sim/perks.js) : les nouvelles disent qu'il change de mains, les deux compagnies
+    // lisent lequel (gagné ici, perdu là).
     news(state, prev
-      ? (evil ? `${best.c.name} ravit le méfait « ${R.name} » à ${prev.name} : ${R.fmt(best.v)}.`
-        : best.paper ? `${best.c.name} reprend pour de vrai le record « ${R.name} » à ${prev.name}, qui le tenait sur le papier : ${R.fmt(best.v)}.`
-          : `${best.c.name} bat le record « ${R.name} » de ${prev.name} : ${R.fmt(best.v)}.`)
+      ? (evil ? `${best.c.name} ravit le méfait « ${R.name} » à ${prev.name}, et son avantage : ${R.fmt(best.v)}.`
+        : best.paper ? `${best.c.name} reprend pour de vrai le record « ${R.name} » à ${prev.name}, qui le tenait sur le papier, et son avantage : ${R.fmt(best.v)}.`
+          : `${best.c.name} bat le record « ${R.name} » de ${prev.name} et prend son avantage : ${R.fmt(best.v)}.`)
       : (evil ? `${best.c.name} signe le méfait « ${R.name} » : ${R.fmt(best.v)}.` : `${best.c.name} établit le record « ${R.name} » : ${R.fmt(best.v)}.`), { company: best.c.id, kind: 'event' });
-    say(state, notes, best.c, evil ? 'evil' : 'record', evil ? `Méfait « ${R.name} » : ${R.fmt(best.v)}.`
-      : best.paper ? `Record « ${R.name} » repris pour de vrai à ${prev.name}, qui le tenait sur le papier : ${R.fmt(best.v)}.`
-        : `Record « ${R.name} » : ${R.fmt(best.v)}.`, { record: id, from: prev?.id ?? null });
-    if (prev && prev.human && !prev.bankrupt) say(state, notes, prev, 'recordLost', evil ? `${best.c.name} vous ravit le méfait « ${R.name} » (${R.fmt(best.v)}).`
-      : best.paper ? `${best.c.name} vous reprend le record « ${R.name} » par un coup honnête : vous le teniez sur le papier. Pour le reprendre, faites mieux pour de vrai.`
-        : `${best.c.name} vous prend le record « ${R.name} » (${R.fmt(best.v)}).`, { record: id, evil });
+    say(state, notes, best.c, evil ? 'evil' : 'record', evil ? `Méfait « ${R.name} » : ${R.fmt(best.v)}. Avantage : ${R.perk}.`
+      : best.paper ? `Record « ${R.name} » repris pour de vrai à ${prev.name}, qui le tenait sur le papier : ${R.fmt(best.v)}. Avantage : ${R.perk}.`
+        : `Record « ${R.name} » : ${R.fmt(best.v)}. Avantage : ${R.perk}.`, { record: id, from: prev?.id ?? null });
+    if (prev && prev.human && !prev.bankrupt) say(state, notes, prev, 'recordLost', evil ? `${best.c.name} vous ravit le méfait « ${R.name} » (${R.fmt(best.v)}). Vous perdez son avantage : ${R.perk}.`
+      : best.paper ? `${best.c.name} vous reprend le record « ${R.name} » par un coup honnête : vous le teniez sur le papier. Vous perdez son avantage : ${R.perk}. Pour le reprendre, faites mieux pour de vrai.`
+        : `${best.c.name} vous prend le record « ${R.name} » (${R.fmt(best.v)}). Vous perdez son avantage : ${R.perk}.`, { record: id, evil });
   }
 }
 // Conduite propre : sans geste gris ou noir (embargo, colis discret, affaire noire, coup bas) ni marée

@@ -15,6 +15,7 @@ import { HOURS_PER_DAY } from './util.js';
 import * as eco from './economy.js';
 import { tenderAt, tenderRoom, tenderSeen, lotAt, lotRoom, buyableStock } from './trade.js';
 import { imageFactor } from './clients.js';
+import { contractK } from './perks.js';
 import { familyDiscount, winterPayK, gradeBonus } from './home.js';
 import { bannedUntil, hullBanned } from './pollution.js';
 import { closedPort } from './shadow.js';
@@ -47,7 +48,7 @@ export function legEstimate(state, ctx, ship, from, to, { qty = 0, hold = null }
   if (!info) return null;
   const seaDays = info.nm / (24 * T.speed * speedMod(ship));
   const fuel = (eco.burnPerDay(T, T.speed, age) * burnMod(ship) * seaDays * 1.08 + T.idleBurn) * eco.fuelPrice(state, from, ship);
-  const fees = eco.shipPortFee(ship, to) + info.canals.reduce((s, c) => s + eco.canalFee(T, c), 0);
+  const fees = eco.shipPortFee(ship, to, state) + info.canals.reduce((s, c) => s + eco.canalFee(T, c), 0);
   const days = seaDays + portH / 24;
   return { nm: info.nm, seaDays, days, cost: fuel + fees + fixedDay * days, canals: info.canals };
 }
@@ -86,7 +87,7 @@ export function contractOffers(state, ctx, ship) {
     const due = c.charity?.leg ? arrive + c.charity.leg : c.deadline; // aide d'urgence : le délai court à partir de la signature
     if (!leg || arrive + leg.days * D > due) continue;
     const days = at.wait + rep.days + leg.days;
-    const profit = c.pay * imageFactor(company, c.client) * winterPayK(company, c) - rep.cost - leg.cost;
+    const profit = c.pay * imageFactor(company, c.client) * winterPayK(company, c) * contractK(state, company.id, c) - rep.cost - leg.cost;
     out.push({ kind: 'contract', contract: c, port: c.from, to: c.to, good: c.good, toPort: at.wait + rep.days, days, profit, perDay: profit / Math.max(1, days) });
   }
   return out.sort((a, b) => b.perDay - a.perDay);
