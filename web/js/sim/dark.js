@@ -65,6 +65,9 @@ export const DARK_IDS = Object.keys(DARK_KINDS);
 // Port de l'ombre : les gangs de chez vous vous connaissent déjà.
 export const trustAt = (company, port) => Math.max(company?.trust?.[port] || 0, shadowHome(company, port) ? DARK.trust : 0);
 export const darkPort = (port) => isEmbargoed(port) && SHADY_PORTS.includes(port);
+// La confiance d'un gang telle que le joueur la voit, sans chiffres (choix du propriétaire, 2026-12-08) : 0 « ils ne vous
+// connaissent pas », 1 « ils ont vu un peu de quoi vous êtes capable », 2 « partenaire fiable » (ses vraies affaires).
+export const gangLevel = (company, port) => { const t = trustAt(company, port); return t >= DARK.trust ? 2 : t > 0 ? 1 : 0; };
 export function addTrust(company, port) {
   if (!darkPort(port)) return;
   (company.trust ??= {})[port] = trustAt(company, port) + 1;
