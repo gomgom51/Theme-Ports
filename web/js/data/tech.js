@@ -10,7 +10,7 @@ export const TECH_START = 2027; // les navires d'aujourd'hui
 export const TECH_STEPS = [
   { year: 2028, id: 'coques', name: 'Coques profilées', icon: '🌊', burn: 0.9 },
   { year: 2029, id: 'moteurs', name: 'Moteurs rapides', icon: '⚙', knots: 1, price: 0.05 },
-  { year: 2030, id: 'avitaillement', name: 'Avitaillement automatique', icon: '⛽', autoFuel: true, sealed: true },
+  { year: 2030, id: 'avitaillement', name: 'Ravitaillement automatique', icon: '⛽', autoFuel: true, sealed: true },
   { year: 2031, id: 'voiles', name: 'Voiles rigides', icon: '⛵', burn: 0.85, price: 0.05 },
   { year: 2032, id: 'electrique', name: 'Propulsion électrique', icon: '⚡', electric: true },
   { year: 2033, id: 'nanomachines', name: 'Nanomachines', icon: '🔧', selfRepair: true, price: 0.08 },

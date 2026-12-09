@@ -137,7 +137,7 @@ are read off the ship, so tuning `data/tech.js` also changes ships already in se
 |---|---|---|---|
 | 2028 | Coques profilées 🌊 | burn × 0.9 | — |
 | 2029 | Moteurs rapides ⚙ | +1 knot for the same fuel | +5 % |
-| 2030 | Avitaillement automatique ⛽ | refuels at every call (`autoFuel`: the automatic refuel on arrival), **sealed transponder** (no discreet parcels, no dark jobs, no jammer; the shadow AI stops ordering new ships from then) | — |
+| 2030 | Ravitaillement automatique ⛽ | refuels at every call (`autoFuel`: the automatic refuel on arrival), **sealed transponder** (no discreet parcels, no dark jobs, no jammer; the shadow AI stops ordering new ships from then) | — |
 | 2031 | Voiles rigides ⛵ | burn × 0.85 | +5 % |
 | 2032 | Propulsion électrique ⚡ | the Électrique build option (below) | — |
 | 2033 | Nanomachines 🔧 | the hull repairs itself `SELF_REPAIR.perDay` (0.25) points a day up to 95 % | +8 % |
