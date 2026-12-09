@@ -2,7 +2,7 @@
 import { homeBonusBox } from './homebonus.js';
 import { depotSection } from './depot.js';
 import { DEPOT } from '../data/depot.js';
-import { HOME, homeKind, embargoedPort, setLender, electricLead } from '../sim/home.js';
+import { HOME, homeKind, embargoedPort, setLender, electricLead, greenTaxCut, taxRate } from '../sim/home.js';
 import { SHADOW_LENDER, BANK, firstSurveyDue } from '../sim/core.js';
 import { BLACKLIST } from '../sim/shadow.js';
 import { surveyEstimate, refitDue } from '../sim/survey.js';
@@ -16,7 +16,7 @@ import { GOODS, MARKET_GOODS, HOLDS } from '../data/goods.js';
 import * as eco from '../sim/economy.js';
 import * as act from '../sim/actions.js';
 import {
-  shipsOf, portName, netWorth, fleetValue, creditLimit, interestRate, BOOK_LABELS, bookTotal,
+  shipsOf, portName, netWorth, assetWorth, imageValue, fleetValue, creditLimit, interestRate, BOOK_LABELS, bookTotal,
   standing, repLimit, trustCap, virtueCap,
 } from '../sim/core.js';
 import { ranking } from '../sim/game.js';
@@ -53,7 +53,7 @@ import { gaugeInfo, tankEl, hullBarEl, fuelCaption, hullCaption, hullTitle, fuel
 import { raceTab, deedsTab, recordsTab } from './victory.js';
 import { VICTORY_INFO } from '../sim/victory.js';
 import { rivalsTab } from './rivals.js';
-import { recordsHeld } from '../sim/honours.js';
+import { recordsHeld, honoursHeld, IMAGE } from '../sim/honours.js';
 import { techStrip, buildOptionsEl, optionName } from './tech.js';
 import { genNow, shipDwt, shipDraft, techBurn, techKnots, isElectric, rangeDays } from '../sim/tech.js';
 import { BUILD_OPTIONS, TECH_START, ELECTRIC } from '../data/tech.js';
@@ -507,7 +507,7 @@ function sellTab(app) {
 function officeBackdrop(app) {
   const { state } = app;
   const c = app.company();
-  const worth = netWorth(state, c.id);
+  const worth = assetWorth(state, c.id); // le bureau suit les actifs (pas l'image)
   const tier = shownTier(c, worth), low = worth < MUSIC_LOW, N = OFFICE_TIERS.length;
   const best = shipsOf(state, c.id).sort((a, b) => eco.shipValue(state, b) - eco.shipValue(state, a))[0];
   const model = best ? { typeId: artKey(best.type, best.gen, best.opts), color: c.color, logo: c.logo, name: best.name } : null; // clé de dessin (futureships.js)
@@ -681,12 +681,14 @@ function financeTab(app) {
     stat('Trésorerie', h('span', { class: c.cash < 0 ? 'neg' : '' }, money(c.cash))),
     stat('Dette bancaire', money(c.debt)),
     stat('Valeur nette', money(netWorth(state, c.id))),
+    stat('dont image', `${money(imageValue(state, c))} · ${honoursHeld(state, c)} distinction${honoursHeld(state, c) > 1 ? 's' : ''}`),
     stat('Flotte', money(fleetValue(state, c.id))),
     stat('Plafond de crédit', money(limit)),
     stat('Taux d\'intérêt', `${num1(interestRate(c) * 100)} %/an`),
   ]));
   box.append(h('p.hint', { title: `La banque prête jusqu'à 60 % de la valeur de votre flotte, plus une part selon votre confiance. Un découvert coûte 20 %/an ; trop profond, la banque tire sur votre crédit libre, puis vous laisse ${BANK.noticeDays} jours avant de saisir un navire.` }, 'Crédit : 60 % de la flotte, plus selon votre confiance · découvert à 20 %/an, saisie s\'il est trop profond.'));
   box.append(loanTerms(c));
+  box.append(h('p.hint', `Image : chaque haut fait, record ou méfait tenu ajoute ${pctOf(IMAGE.k)} × n² de vos actifs à votre valeur (1 : ${pctOf(IMAGE.k)}, 3 : ${pctOf(IMAGE.k * 9)}, au plus ${pctOf(IMAGE.cap)}). Elle compte pour le classement et les rachats, pas pour la banque ni le bureau.`));
   if (loanCut(c)) box.append(h('p.hint', `⚖️ Haut fait « Le Juste » : ${num(PERKS.loan * 100)} points de moins sur votre taux, compris.`));
   box.append(fleetHint(state, c.id));
   const lender = lenderCard(app, c);
@@ -757,7 +759,7 @@ function companyTab(app) {
     h('div.co-cols', [
       h('div.co-col', [
         h('div.co-col-title', 'Pavillon'),
-        kv('Impôt sur les bénéfices', pct(F.tax * 100)),
+        kv('Impôt sur les bénéfices', greenTaxCut(c) > 0 ? `${pct(taxRate(c) * 100)} (ville verte : ${pctOf(greenTaxCut(c))} de moins grâce à votre vertu)` : pct(F.tax * 100)),
         kv('Coût des équipages', `× ${num1(F.crew)}`),
         kv('Aide aux navires neufs', F.subsidy ? pct(F.subsidy * 100) : 'aucune'),
         kv('Qualité du registre', `${F.rating}/100`),

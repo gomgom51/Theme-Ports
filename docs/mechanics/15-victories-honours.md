@@ -113,6 +113,13 @@ Counters are updated by hooks: `onDelivered`, `onTradeSale`, `onEmbargoTrade`, `
 `onHostile`, `onEliminated`;
 checked daily in `honoursDaily` (which also applies clean-conduct virtue).
 
+## Image: honours as company value (owner's pick 2026-12-09)
+
+Each honour held (deed, record, misdeed) adds to the company's net worth `IMAGE.k` 2 % × n² of its assets, capped at
+`IMAGE.cap` 50 % (`imageShare`, [12](12-finance-bank.md)): the first counts little, three already +18 %. It makes a
+company harder and dearer to buy and weighs in « Seul maître à bord », but never blocks a buyout, never counts for
+the bank or the office level.
+
 ## Advantages of the honours (`sim/perks.js`, owner's pick 2026-12-08)
 
 Owner's words: "records, deeds and misdeeds should give some kind of rewards or capacity, to reward players for

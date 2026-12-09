@@ -426,7 +426,7 @@ export function acceptContract(state, ctx, shipId, contractId, opts = {}) {
   // Affaire en or prise : les joueurs humains le savent (la concurrence se voit).
   if (c.golden) (state.queuedNotes ??= []).push({ kind: 'goldenTaken', contractId: c.id, by: ship.owner, text: `${companyOf(state, ship).name} a pris l'affaire en or de ${portName(c.from)} (${GOODS[c.good].name.toLowerCase()} pour ${portName(c.to)}).` });
   ship.cargo = { good: c.good, qty: c.qty, hold, contractId: c.id };
-  taintShip(state, ship, c.from, c.pay);
+  if (c.embargo) taintShip(state, ship, c.from, c.pay); // statut d'embargo du contrat (règle n° 1)
   startBusy(state, ship, 'chargement', eco.handlingHours(ship.port, hold, c.qty, ship.type));
   ship.plan = { to: c.to, speed: p.speed, autoRefuel: opts.autoRefuel ?? true };
   shipLog(state, ship, `Contrat : ${num(c.qty)} t de ${GOODS[c.good].name.toLowerCase()} pour ${portName(c.to)} avant le ${formatDate(c.deadline)}`);

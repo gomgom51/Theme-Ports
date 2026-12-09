@@ -7,6 +7,14 @@ best tools for grey and black trade (`CONCEALMENT`, `darkCapable`).
 
 ## Grey: embargo trade and sanctions
 
+**Two lists** (owner's pick 2026-12-09): `EMBARGOED` (data/sanctions.js) is the base list of four countries; the
+embargo in force today is `embargoOn(flag)` (`isEmbargoed` in `sim/shady.js`, `isEmbargoedPort` in `economy.js`).
+When the order of the seas holds at 75+ for 6 months, Iran and Venezuela are lifted (`LIFTABLE`, `state.embargo`,
+`EMBARGO_LIFT` in `sim/events.js`, [10](10-world-events.md)): no mark, fine, embargo contract, market distortion,
+tender ban, auction ban or sanctioned cargo for them. The base list keeps the gangs (`darkPort`), the shadow ports and
+their perks, the shadow lender and the shadow victory's four countries. A contract keeps the embargo status it was
+signed with (`c.embargo`: a mark only if it was signed under embargo, rule 1).
+
 - Trading with an embargoed country (buy, sell, contract from/to, cargo loan from its lenders) calls
   `taintShip`: `ship.taint = {t, port, value, days}` (value accumulates) for `TAINT_DAYS` 365; the length is stored on
   the mark (`days`, `taintEnd`): 182 days for the holder of the misdeed « Briseur d'embargo » when the mark is set
@@ -76,6 +84,12 @@ home are never traced (`papers.home`), half price in the big version (`mafiaPape
   enforces sanctions (`shadyLines`), and an important notification while sailing to one (`alerts.js`).
 
 ## Black: discreet parcels
+
+**The fine at your size** (owner's pick 2026-12-09, "baby companies can die going on this path too soon"; `FINE_SHARE`
+in `sim/shady.js`): an offer whose fine (`seizureFine`) is at least `show` 10 % of the company's assets says so
+(`fineShareLine`, ui/shady.js), in red from `sink` 25 % (« une prise peut la couler »), and Viktor's parcel tip warns
+past `sink`. The rival AI skips a parcel whose fine passes `sink` × its assets, or whose caught odds for that ship and
+crew (customs, concealment, crew, patrol) × fine pass `expect` 3 % (`takeParcel`, ai.js).
 
 - Offers in each `SHADY_PORTS` port (≤ 2, ≤ 3 at a company's shadow home), 40 %/day when empty,
   15 % otherwise; destinations weighted toward strict customs. Pay

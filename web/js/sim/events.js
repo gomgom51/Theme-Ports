@@ -9,6 +9,8 @@ import { isFragile } from './pollution.js';
 import { iceOpen } from './ice.js';
 import { PIRACY, PIRACY_ZONES, piracyNow, zoneOn, boostPiracy } from './piracy.js';
 import { num1 } from './format.js';
+import { orderOf } from './order.js';
+import { LIFTABLE, setLifted } from '../data/sanctions.js';
 
 const D = HOURS_PER_DAY;
 
@@ -366,4 +368,42 @@ export function weatherAt(state, lon, lat) {
     if (f > force) { force = f; storm = s; }
   }
   return { force, storm };
+}
+
+// ---------- Sanctions levées, sanctions revenues (choix du propriétaire 2026-12-09) ----------
+// Quand l'ordre des mers l'emporte (`at` ou plus pendant `months` mois d'affilée, compté le 1er du mois), l'Iran et le
+// Venezuela sortent de l'embargo ; si la jauge retombe sous `back`, il revient. Chaque changement est annoncé `notice`
+// jours avant (nouvelles, notifications importantes). Ce jour-là, les contrats vers ou depuis ces pays qui attendaient
+// preneur sont retirés ; les contrats signés gardent leur statut (règle n° 1, game.js et actions.js lisent c.embargo).
+// Les gangs restent, et la victoire de la flotte fantôme compte toujours les quatre pays (data/sanctions.js EMBARGOED).
+export const EMBARGO_LIFT = { at: 75, months: 6, back: 40, notice: 30 };
+const embargoState = (state) => (state.embargo ??= { lifted: [], high: 0, next: null });
+export function embargoMonthly(state) {
+  const E = embargoState(state), L = EMBARGO_LIFT, v = orderOf(state);
+  if (E.next) return;
+  if (!E.lifted.length) {
+    E.high = v >= L.at ? E.high + 1 : 0;
+    if (E.high < L.months) return;
+    E.next = { kind: 'lift', at: state.t + L.notice * D };
+    news(state, `Levée des sanctions annoncée — L'ordre des mers tient depuis ${L.months} mois : l'Iran et le Venezuela sortent de l'embargo le ${formatDate(E.next.at)}. Pour vous : plus de tampon ni d'amende pour y commercer, des marchés ordinaires ; les gangs, eux, restent.`, { kind: 'event' });
+  } else if (v < L.back) {
+    E.next = { kind: 'back', at: state.t + L.notice * D };
+    news(state, `Retour des sanctions annoncé — L'ordre des mers s'effondre : l'embargo sur l'Iran et le Venezuela revient le ${formatDate(E.next.at)}. Pour vous : après cette date, y commercer marquera vos navires ; les contrats signés avant gardent leurs conditions.`, { kind: 'event' });
+  }
+}
+// Le jour dit : l'embargo change, et l'illustration de l'événement (ui/scenes-world.js, `embargo_leve` / `embargo_retour`).
+export function embargoDaily(state) {
+  const E = embargoState(state);
+  if (!E.next || state.t < E.next.at) return null;
+  const lift = E.next.kind === 'lift';
+  E.lifted = lift ? [...LIFTABLE] : [];
+  E.next = null; E.high = 0;
+  setLifted(E.lifted);
+  const touched = (c) => LIFTABLE.includes(PORTS[c.from]?.flag) || LIFTABLE.includes(PORTS[c.to]?.flag);
+  state.contracts = state.contracts.filter((c) => c.takenBy !== null || !touched(c));
+  const r = lift
+    ? { id: 'embargo_leve', title: 'Sanctions levées', text: 'L\'Iran et le Venezuela commercent de nouveau librement : leurs ports ne marquent plus les navires.', you: 'Bandar Abbas et Puerto La Cruz deviennent des ports comme les autres pour vos contrats et votre négoce. Les gangs y travaillent toujours.' }
+    : { id: 'embargo_retour', title: 'Retour des sanctions', text: 'L\'Iran et le Venezuela sont de nouveau sous embargo.', you: 'Y commercer marque le navire un an ; les contrats signés avant gardent leurs conditions.' };
+  news(state, `${r.title} — ${r.text} Pour vous : ${r.you}`, { kind: 'event', ev: r.id });
+  return r;
 }

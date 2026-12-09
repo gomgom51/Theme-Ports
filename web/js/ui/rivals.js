@@ -1,7 +1,8 @@
 // Victoire ⚓ → Concurrents : racheter une compagnie, ou mener une campagne contre elle (seul ou à deux).
 // Et, côté victime : l'offre de rachat (demander six mois, vendre), parer une campagne.
 import { PORTS, FLAGS } from '../data/ports.js';
-import { netWorth, shipsOf, rivalsOf } from '../sim/core.js';
+import { netWorth, shipsOf, rivalsOf, imageValue } from '../sim/core.js';
+import { honoursHeld } from '../sim/honours.js';
 import * as P from '../sim/plots.js';
 import * as TK from '../sim/takeover.js';
 import { crossesLine, BLACKLIST } from '../sim/shadow.js';
@@ -77,6 +78,7 @@ export function rivalsTab(app) {
           h('b', { 'data-no-tr': '' }, c.name), c.human ? null : h('span.muted.small', ' (ordinateur)'),
           h('div.small.muted', `Niveau ${lv + 1} · ${shipsOf(state, c.id).length} navires · réputation ${Math.floor(c.reputation)} (🤝 ${Math.floor(c.confidence ?? c.reputation)} · 💚 ${Math.floor(c.virtue ?? c.reputation)}) · valeur nette ${money(netWorth(state, c.id))}`),
           styleLine(c),
+          imageLine(state, c),
         ]),
       ]),
       TK.outOfTakeovers(me) ? null
@@ -96,6 +98,11 @@ export function rivalsTab(app) {
   }
   if (!rivals.length) box.append(h('p.muted', 'Plus aucun concurrent en lice.'));
   return box;
+}
+// Son image (distinctions tenues), comptée dans sa valeur nette, donc dans la taille et le prix d'un rachat (sim/core.js).
+function imageLine(state, c) {
+  const v = imageValue(state, c);
+  return v > 0 ? h('div.small.muted', `Image : ${money(v)} (${honoursHeld(state, c)} distinction${honoursHeld(state, c) > 1 ? 's' : ''}), comptée dans sa valeur nette`) : null;
 }
 // Style de jeu d'un concurrent de l'ordinateur (data/aistyles.js) : à qui l'on a affaire.
 function styleLine(c) {

@@ -13,7 +13,7 @@ import { PORTS } from '../data/ports.js';
 import { CLIENTS } from '../data/clients.js';
 import { corruption } from '../data/sanctions.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
-import { book, news, changeReputation, changeVirtue, shipLog, shipsOf, portName, rivalsOf, netWorth, infamyTotal } from './core.js';
+import { book, news, changeReputation, changeVirtue, shipLog, shipsOf, portName, rivalsOf, netWorth, assetWorth, infamyTotal } from './core.js';
 import { BLACKLIST } from './shadow.js';
 import { VICTORY_KINDS, victoryOn, victoryProgress } from './victory.js';
 import { relationOf, clientRel, LOYAL } from './clients.js';
@@ -88,7 +88,7 @@ const round10k = (v) => Math.round(v / 10000) * 10000;
 // Prix payé par chaque commanditaire (une campagne commune : chacun le prix d'une guerre ouverte).
 export function campaignPrice(state, target, step) {
   const S = CAMPAIGN.steps[step];
-  return Math.max(10000, round10k(S.share * Math.max(CAMPAIGN.worthFloor, netWorth(state, target))));
+  return Math.max(10000, round10k(S.share * Math.max(CAMPAIGN.worthFloor, assetWorth(state, target))));
 }
 // Liens avec la Mafia d'une compagnie : la part de pertes en plus sur le front de ses navires.
 export const mafiaBonus = (company) => CAMPAIGN.mafia * Math.min(BLACKLIST.infamy, infamyTotal(company));

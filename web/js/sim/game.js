@@ -1,5 +1,5 @@
 // Boucle de simulation : création d'une partie, avancée du temps heure par heure.
-import { portKind, winterKit, startPort, homeDaily, familyContract, seaLearnK, greenVirtueK, shadowHome } from './home.js';
+import { portKind, winterKit, startPort, homeDaily, familyContract, seaLearnK, greenVirtueK, shadowHome, taxRate } from './home.js';
 import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
 import { seizingFlag } from '../data/eggs.js';
 import { SHIP_TYPES, SURVEY } from '../data/ships.js';
@@ -12,7 +12,8 @@ import {
   changeTrust, changeVirtue, earnVirtue, TRUST, slowVirtue, VIRTUE_SOURCES, standing, createShip, shipLog, portName, removeShip, contractById, pickShipName, costStat,
   shipTrack, shipBook, lastTrip, activityOf, BANK, seizureLimit, fleetOverhead, fleetFree, FLEET,
 } from './core.js';
-import { dailyEvents, dailyStorms, moveStorms, weatherAt } from './events.js';
+import { dailyEvents, dailyStorms, moveStorms, weatherAt, embargoDaily, embargoMonthly } from './events.js';
+import { setLifted } from '../data/sanctions.js';
 import { onTimeTrust, closeTrustQuarter } from './trust.js';
 import { aiShipIdle, aiDaily } from './ai.js';
 import { ordersHour, ordersDaily, onOrders } from './orders.js';
@@ -227,6 +228,7 @@ function alertBroker(state, notes, fresh) {
 // Renvoie la liste des notifications utiles à l'interface (navire disponible, naufrage...).
 export function tick(state, ctx, hours = 1) {
   if (state.over) return [];
+  setLifted(state.embargo?.lifted); // embargos levés de cette partie (data/sanctions.js)
   const rng = new Rng(state.rng);
   const notes = [];
   for (let h = 0; h < hours && !state.over; h++) {
@@ -662,7 +664,7 @@ function deliverContract(state, ship, rng, notes) {
   if (damage > 0.005) changeTrust(company, -damage * 8, 'cargaisons avariées');
   // Le paiement passe par l'encaissement (bouton « Encaisser » pour les joueurs).
   const payment = createPayment(state, ship, c, penalty, damage);
-  taintShip(state, ship, c.to, c.pay);
+  if (c.embargo) taintShip(state, ship, c.to, c.pay); // le statut d'embargo signé fait foi (règle n° 1, embargo levé ou revenu)
   if (c.charity) note(state, notes, 'charity', ship, penalty > 0 ? `Le ${ship.name} a livré l'aide d'urgence de ${c.charity.name} à ${portName(c.to)}, mais en retard : pas de gain de vertu.` : `Le ${ship.name} a livré l'aide d'urgence de ${c.charity.name} à ${portName(c.to)}. La population vous remercie : vertu +${numMax1(aidVirtue(state, company, c))}.`);
   if (company.human) {
     note(state, notes, 'payment', ship, `Le ${ship.name} a livré à ${portName(c.to)}. Paiement à encaisser.`);
@@ -777,6 +779,8 @@ function daily(state, ctx, rng, notes) {
   eco.dailyMarketUpdate(state, rng);
   const ev = dailyEvents(state, rng, (asks) => eventOpps(state, rng, asks)); // une pénurie amène des appels d'offres
   if (ev) notes.push({ kind: 'event', id: ev.id, variant: ev.variant || null, title: ev.title, body: ev.text, you: ev.you || null, text: ev.you ? `${ev.title} — ${ev.text} Pour vous : ${ev.you}` : `${ev.title} — ${ev.text}` });
+  const emb = embargoDaily(state); // sanctions levées ou revenues (events.js)
+  if (emb) notes.push({ kind: 'event', id: emb.id, variant: null, title: emb.title, body: emb.text, you: emb.you, text: `${emb.title} — ${emb.text} Pour vous : ${emb.you}` });
   dailyStorms(state, rng);
   eco.refreshContracts(state, ctx, rng);
   refreshOffers(state, ctx, rng);
@@ -872,6 +876,7 @@ function orderDaily(state, notes) {
 }
 function monthly(state, notes) {
   orderMonthly(state, state.companies.filter((c) => !c.bankrupt)); // ordre des mers : liste noire, renom, retour vers 60
+  embargoMonthly(state); // l'ordre l'emporte : sanctions levées (events.js)
   // Rapport du trimestre (confiance et vertu) au début de chaque trimestre (janvier, avril, juillet, octobre), sauf au lancement.
   if (dateOf(state.t).getUTCMonth() % 3 === 0 && state.t > 0) {
     const R = closeTrustQuarter(state);
@@ -885,7 +890,7 @@ function monthly(state, notes) {
     company.rel.d *= TRUST.memory; company.rel.s *= TRUST.memory; // les chargeurs oublient peu à peu
     const profit = bookTotal(company.month);
     if (profit > 0) {
-      const tax = profit * FLAGS[company.flag].tax;
+      const tax = profit * taxRate(company); // ville verte : moins d'impôt avec la vertu (sim/home.js)
       if (tax > 0) book(state, company, -tax, 'impots');
     }
     company.lastMonth = company.month;

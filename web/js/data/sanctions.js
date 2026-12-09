@@ -9,6 +9,14 @@ export const EMBARGOED = {
   RU: { name: 'Russie', why: 'sanctions sur le pétrole, la finance et la flotte' },
   KP: { name: 'Corée du Nord', why: 'embargo des Nations unies' },
 };
+// Embargos levés quand l'ordre des mers l'emporte (choix du propriétaire 2026-12-09, sim/order.js embargoMonthly) :
+// l'Iran et le Venezuela, ensemble. La partie tient la liste (state.embargo.lifted) ; elle est recopiée ici à chaque tour
+// (setLifted, game.js) pour que chaque règle la lise sans l'état sous la main. EMBARGOED reste la liste de base : les
+// gangs, les ports de l'ombre et la victoire de la flotte fantôme ne changent pas.
+export const LIFTABLE = ['IR', 'VE'];
+const lifted = new Set();
+export const setLifted = (flags) => { lifted.clear(); for (const f of flags || []) lifted.add(f); };
+export const embargoOn = (flag) => !!EMBARGOED[flag] && !lifted.has(flag);
 // Pays qui font respecter ces sanctions dans leurs ports (et y punissent les contrevenants).
 export const ENFORCING = new Set(['US', 'CA', 'NL', 'DE', 'FR', 'IT', 'ES', 'PL', 'RO', 'GR', 'JP', 'KR', 'AU', 'NZ']);
 

@@ -10,7 +10,7 @@
 // scène du jeu fête déjà (niveau, haut fait, record, liste noire) n'a pas de parole de victoire : le conseiller explique
 // seulement l'étape suivante, après la scène.
 import { HOURS_PER_DAY, dateOf, formatDate } from './util.js';
-import { netWorth, shipsOf, levelOf, portName, bookTotal, infamyTotal, TRUST, REP_BASE_CAP, FLEET } from './core.js';
+import { netWorth, assetWorth, shipsOf, levelOf, portName, bookTotal, infamyTotal, TRUST, REP_BASE_CAP, FLEET } from './core.js';
 import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, activeCompanies, dominationRivals, dominationLead, shadowLead } from './victory.js';
 import { ORDER, orderOf } from './order.js';
 import { hon, deedCount, recordsHeld, recordHolder, RECORDS, RECORD_IDS, DEEDS, DEED_IDS, DARK_COUNTRIES, HONOURS } from './honours.js';
@@ -24,6 +24,7 @@ import { OIL_GOODS } from '../data/goods.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { sealedTransponder } from './tech.js';
 import { bigReady } from './bigjob.js';
+import { seizureFine, FINE_SHARE } from './shady.js';
 import { money, pct, pctOf, dec } from './format.js';
 
 const D = HOURS_PER_DAY;
@@ -475,6 +476,9 @@ function pathTip(state, c) {
       if (!p || !SHADY_PORTS.includes(p) || (!docked && s.voyage.eta - state.t > ADVISE.parcelDays * D)) continue;
       const o = (state.offers || []).filter((x) => x.from === p && x.expires > state.t).sort((a, b) => b.pay - a.pay)[0];
       if (!o) continue;
+      // Une prise qui coulerait la compagnie (FINE_SHARE.sink, sim/shady.js) : Viktor le dit, sans interdire (choix du propriétaire 2026-12-09).
+      const fine = seizureFine(o.pay);
+      if (fine > FINE_SHARE.sink * Math.max(1, assetWorth(state, c.id))) return { key: 'colis', now: true, text: `Des colis attendent à ${portName(p)}. Le mieux payé rapporte ${money(o.pay)}, mais pris, il vous coûterait ${money(fine)} : plus du quart de ce que vous possédez. À votre taille, prenez un petit colis vers une douane clémente, ou grandissez d'abord. Les gangs attendront.` };
       return { key: 'colis', now: true, text: docked
         ? `Le ${s.name} est à quai à ${portName(p)}, sans colis. Des colis y attendent, onglet Contrats ; le mieux payé va à ${portName(o.to)} : ${money(o.pay)}. Lisez le risque affiché sur l'offre : c'est votre navire qui le court.`
         : `Le ${s.name} arrive bientôt à ${portName(p)}. Des colis y attendent ; le mieux payé va à ${portName(o.to)} : ${money(o.pay)}. Prenez-en un avant de repartir, s'il en reste. Lisez le risque affiché sur l'offre.` };

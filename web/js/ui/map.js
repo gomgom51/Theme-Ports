@@ -9,7 +9,7 @@ import { PORTS, PORT_IDS } from '../data/ports.js';
 import { pointAlong } from '../sim/routing.js';
 import { flagImage } from './flags.js';
 import { emblemInk } from './logos.js';
-import { EMBARGOED } from '../data/sanctions.js';
+import { embargoOn } from '../data/sanctions.js';
 import { portMarks, marksKey, drawUnderline, showPortTip, hidePortTip, marksBelow } from './portmarks.js';
 import { longPress } from './tooltip.js';
 import { PIRACY_ZONES, piracyNow, zoneOn } from '../sim/piracy.js';
@@ -682,7 +682,7 @@ export class MapView {
         const P = PORTS[id];
         const [x, y] = this.toScreen(P.lon, P.lat);
         if (x < -60 || x > this.w + 60 || y < -20 || y > this.h + 20) continue;
-        const hl = this.highlightPorts?.has(id), emb = !!EMBARGOED[P.flag];
+        const hl = this.highlightPorts?.has(id), emb = embargoOn(P.flag);
         const { R, w, r } = this.portDot(P, hl), giant = P.size >= 5;
         // Pays sous embargo : halo rouge et anneau rouge continu liseré de blanc autour du point (le nom est souligné de rouge).
         // Port trouvé par la recherche : halo sarcelle et anneau liseré de blanc, au-delà des anneaux des compagnies

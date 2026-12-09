@@ -9,14 +9,14 @@ import { SHIP_TYPES, SURVEY } from '../data/ships.js';
 import { GOODS, OIL_GOODS } from '../data/goods.js';
 import * as eco from './economy.js';
 import * as act from './actions.js';
-import { shipsOf, fleetValue, ordersValue, creditLimit, contractById, bookTotal, netWorth, pickShipName, FLEET, fleetFree } from './core.js';
+import { shipsOf, fleetValue, ordersValue, creditLimit, contractById, bookTotal, assetWorth, pickShipName, FLEET, fleetFree } from './core.js';
 import { HOURS_PER_DAY } from './util.js';
 import { INCIDENT_BASE, wearRisk, inspectionThreshold, strictRisk } from './incidents.js';
 import { surveyOpen, surveyLate, surveyDaysLeft, surveyQuote, surveyEstimate, fakeQuote, refitDue } from './survey.js';
 import { ENFORCING } from '../data/sanctions.js';
 import { hasEquip, installEquipment } from './equipment.js';
 import { piracyRisk, piracyNow } from './piracy.js';
-import { acceptOffer, detectionChance, cargoSteps, cargoCustomsK, sanctionFine, taintActive, markedValue, papersQuote, buyPapers, taintEnd } from './shady.js';
+import { acceptOffer, seizureFine, FINE_SHARE, detectionChance, cargoSteps, cargoCustomsK, sanctionFine, taintActive, markedValue, papersQuote, buyPapers, taintEnd } from './shady.js';
 import { patrolRisk } from './patrols.js';
 import { isSeasonal } from './ice.js';
 import { grudgeAt, aidVirtue } from './dark.js';
@@ -422,7 +422,7 @@ function embargoCost(state, company, ship, value) {
   const fine = sanctionFine(company, { value: markedValue(state, ship) + value });
   // Une amende possible que la compagnie ne pourrait pas encaisser : on s'abstient (sinon une seule
   // amende met une petite compagnie à découvert et la banque saisit ses navires).
-  if (fine > Math.max(0, netWorth(state, company.id)) * EMBARGO_FINE_MAX) return Infinity;
+  if (fine > Math.max(0, assetWorth(state, company.id)) * EMBARGO_FINE_MAX) return Infinity;
   return (fine - (prev ? sanctionFine(company, { value: prev }) : 0)) * 0.85;
 }
 // Part de la valeur nette qu'une amende possible peut atteindre avant que l'IA renonce au commerce sous embargo.
@@ -437,6 +437,10 @@ function takeParcel(state, ctx, company, ship, to) {
   const route = ctx.route(ship.port, to, ctx.closedCanals(state, SHIP_TYPES[ship.type].draft, ship));
   const pr = patrolRisk({ ...ship, contraband: o }, route, SHIP_TYPES[ship.type].speed);
   const caught = 1 - (1 - detectionChance(ship, to, company.homePort, cargoSteps(state, ship), cargoCustomsK(state))) * (1 - (pr?.caught || 0));
+  // Ce que coûterait une prise, à sa taille (choix du propriétaire 2026-12-09 : les jeunes compagnies de l'ombre mouraient
+  // de leurs premiers colis) : la chance d'être pris avec ce navire et cet équipage × l'amende, puis l'amende seule.
+  const fine = seizureFine(o.pay), worth = Math.max(1, assetWorth(state, company.id));
+  if (fine > FINE_SHARE.sink * worth || caught * fine > FINE_SHARE.expect * worth) return;
   if (caught < (company.ai?.leaning === 'ombre' ? 0.1 : 0.08)) acceptOffer(state, ship.id, o.id);
 }
 

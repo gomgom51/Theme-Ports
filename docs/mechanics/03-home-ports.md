@@ -142,6 +142,10 @@ Handicaps kept: low starting trust/virtue (ratings 5–25), expensive bank, trad
 
 ### 10. Green city (`verte`) — toward "La plus respectée"
 
+- Tax cut by virtue (owner's pick 2026-12-09, to help the virtuous player without touching the rest): `greenTaxCut`
+  = 0 at virtue `HOME.greenTax.from` (60), rising in a straight line to `HOME.greenTax.cut` (60 %) at 100 (NZ 16.8 %,
+  CA 15.6 %, AU 18 % → about 11–12 % at virtue 80, 6–7 % at 100). Shown on the perk card, the tag's tooltip and
+  Office → Company (« ville verte : N % de moins grâce à votre vertu »).
 - `greenVirtueK(company, c)`: a useful-goods contract (`USEFUL_GOODS`) from or to the home port, delivered on time,
   earns `HOME.greenVirtue` [×2, ×3 big] the usual virtue (`deliverContract`). Tag "🌿 vertu × N" on the contract card.
 - Electric lead (owner's pick 2026-12-01, "give them benefits towards electric boats"): `electricLead(company)` =

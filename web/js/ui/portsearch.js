@@ -8,7 +8,7 @@ import { h } from './dom.js';
 import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
 import { GOODS, HOLDS } from '../data/goods.js';
 import { SHIP_TYPES } from '../data/ships.js';
-import { EMBARGOED, SHADY_PORTS } from '../data/sanctions.js';
+import { embargoOn, SHADY_PORTS } from '../data/sanctions.js';
 import * as eco from '../sim/economy.js';
 import { shipsOf, portName } from '../sim/core.js';
 import { YARDS } from '../sim/actions.js';
@@ -31,7 +31,7 @@ const YARD_STEPS = [['Tous', 0], ['Petit', 1], ['Naval', 2], ['Grand', 3]];
 const HOLD_SHORT = { vrac: 'Vrac sec', liquide: 'Vrac liquide', divers: 'Divers', conteneurs: 'Conteneurs', chimique: 'Chimie', gpl: 'GPL', gnl: 'GNL', vehicules: 'Véhicules', frigo: 'Frigo', lourd: 'Colis lourds' };
 // États : un clic « seulement ces ports », un deuxième « sauf ces ports », un troisième rien.
 const STATES = [
-  ['embargo', '⚖', 'Embargo', (p) => !!EMBARGOED[PORTS[p].flag]],
+  ['embargo', '⚖', 'Embargo', (p) => embargoOn(PORTS[p].flag)],
   ['louche', '🕴', 'Louche', (p) => SHADY_PORTS.includes(p)],
   ['glaces', '❄', 'Glaces', (p) => !!PORTS[p].ice],
   ['exigeant', '🏛', 'Exigeant', (p) => isStrict(p)],

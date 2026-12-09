@@ -114,6 +114,9 @@ Owner's pick 2026-12-01, after the share slices were judged too complicated and 
 who buys who"). One move, one question: are you big enough? The owner kept these numbers as built on 2026-12-04,
 with "Sole master on board" in three steps, after two measured builds (`docs/balance/history.md`).
 
+Net worth here is assets plus image (honours held, owner's pick 2026-12-09, [12](12-finance-bank.md)): a company with
+4 deeds needs a buyer worth 3.3 times its assets, 3.75 times from 5 honours, and costs that much more.
+
 ```
 size   : netWorth(buyer) ≥ 2.5 × max(1 M$, netWorth(target))                    (size, sizeRatio)
 price  : max(1 M$, netWorth(target)) × (1 + 0.15 + 0.002 × trust(target)) × (1 − hub discount), never below net worth

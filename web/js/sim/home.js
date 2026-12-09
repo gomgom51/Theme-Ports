@@ -18,8 +18,8 @@
 // - Chantier national : commander chez soi (un chantier s'y ouvre au besoin), livré plus tôt, deux ans de garantie.
 // - Ville verte : les marchandises utiles depuis ou vers chez soi rapportent plus de vertu, et ses chantiers ont deux
 //   ans d'avance sur l'électrique (choix du propriétaire, 2026-12-01).
-import { PORTS } from '../data/ports.js';
-import { EMBARGOED, SHADY_PORTS } from '../data/sanctions.js';
+import { PORTS, FLAGS } from '../data/ports.js';
+import { EMBARGOED, embargoOn, SHADY_PORTS } from '../data/sanctions.js';
 import { standing, netWorth, SHADOW_LENDER } from './core.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import * as eco from './economy.js';
@@ -59,6 +59,7 @@ export const HOME = {
   green: ['auckland', 'vancouver', 'sydney'],
   greenElectric: 2,    // ville verte : années d'avance de ses chantiers sur l'électrique (choix du propriétaire, 2026-12-01)
   greenVirtue: [2, 3],   // ville verte : vertu des marchandises utiles livrées depuis ou vers chez soi, × tant
+  greenTax: { from: 60, cut: 0.6 }, // ville verte : impôt sur les bénéfices réduit de 0 à vertu `from` jusqu'à `cut` à vertu 100 (choix du propriétaire 2026-12-09)
   big: ['auckland', 'port_hedland', 'valparaiso', 'vladivostok', 'vancouver', 'tubarao', 'es_sider', 'sydney', 'manille', 'tema',
     'chittagong', 'mombasa', 'prudhoe_bay', 'nome', 'valdez', 'sabetta', 'churchill'],
   // Racheter une compagnie d'un pays sous embargo depuis un pays en règle : amende et expulsion.
@@ -131,6 +132,13 @@ export function greenVirtueK(company, c) {
   const home = perkHome(company, 'verte');
   return home && c && (c.from === home || c.to === home) ? perkVal(HOME.greenVirtue, home) : 1;
 }
+// Ville verte : part de l'impôt sur les bénéfices en moins selon la vertu (0 sinon), et le taux qui en résulte.
+export function greenTaxCut(company) {
+  if (!perkHome(company, 'verte')) return 0;
+  const G = HOME.greenTax, v = company.virtue ?? company.reputation ?? 0;
+  return Math.max(0, Math.min(1, (v - G.from) / (100 - G.from))) * G.cut;
+}
+export const taxRate = (company) => FLAGS[company.flag].tax * (1 - greenTaxCut(company));
 // Ville verte : années d'avance sur les navires électriques (0 sinon) : l'option plus tôt, gros navires compris, et la
 // batterie de l'année + cette avance (sim/tech.js optionOpen, rangeDays ; gardée sur le navire, ship.elecAhead).
 export const electricLead = (company) => (perkHome(company, 'verte') ? HOME.greenElectric : 0);
@@ -230,6 +238,6 @@ export function homeDaily(state, ctx, rng, notes) {
 // Pour une compagnie basée sur une place financière ($) seulement : amende énorme, et elle est expulsée,
 // son siège part au port de la compagnie rachetée (pays sous embargo). Les autres rachètent normalement.
 export function embargoPenalty(buyer, target, price) {
-  if (!buyer || !target || !embargoedPort(target.homePort) || homeKind(buyer.homePort) !== 'place') return null;
+  if (!buyer || !target || !embargoOn(PORTS[target.homePort]?.flag) || homeKind(buyer.homePort) !== 'place') return null; // embargo levé : pas d'amende
   return { fine: Math.max(HOME.embargoFineMin, Math.round((price * HOME.embargoFine) / 10000) * 10000), port: target.homePort };
 }

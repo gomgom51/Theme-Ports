@@ -78,6 +78,11 @@ export function computeAlerts(state, ctx, companyId) {
   const add = (level, icon, text, target = null, short = null) => out.push({ level: LEVELS[level], icon, text, target, short, key: alertKey(LEVELS[level], icon, text, target) });
   if (!company || company.bankrupt) return out;
 
+  // Sanctions sur l'Iran et le Venezuela : levée ou retour annoncés (sim/events.js), dit à tous jusqu'au jour dit.
+  const emb = state.embargo?.next;
+  if (emb) add('watch', '⚖', emb.kind === 'lift'
+    ? `Sanctions levées le ${date(emb.at, true)} : l'Iran et le Venezuela sortent de l'embargo (plus de tampon ni d'amende pour y commercer).`
+    : `Retour des sanctions le ${date(emb.at, true)} : après cette date, commercer avec l'Iran ou le Venezuela marquera vos navires. Les contrats signés avant gardent leurs conditions.`);
   // Crise mondiale du raffinage : les pétroliers n'ont plus de contrats hors des pays sous embargo.
   if (eco.oilCrisis(state) && shipsOf(state, companyId).some((s) => OIL_GOODS.some((g) => eco.holdFor(s.type, g)))) {
     add('watch', '🛢', `Crise mondiale du raffinage : plus aucun contrat ni appel d'offres de pétrole hors des pays sous embargo jusqu'au ${date(state.oilCrisis.until, true)}. Les contrats signés sont honorés ; désarmer un pétrolier coûte moins cher que l'attente.`, { panel: 'fleet' }, ['Crise du raffinage', `aucun contrat pétrolier jusqu'au ${date(state.oilCrisis.until, true)}`]);

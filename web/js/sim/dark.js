@@ -22,7 +22,7 @@
 import { shadowHome, homeOf } from './home.js';
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { SHIP_TYPES, CREW_LEVELS } from '../data/ships.js';
-import { SHADY_PORTS, ENFORCING, gangName } from '../data/sanctions.js';
+import { EMBARGOED, SHADY_PORTS, ENFORCING, gangName } from '../data/sanctions.js';
 import { GOODS } from '../data/goods.js';
 import { book, news, changeReputation, changeVirtue, portName, shipLog, shipById, companyOf, costStat, removeShip, repCap, lastTrip, repeatShare, infamyTotal } from './core.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
@@ -74,7 +74,7 @@ export const DARK_IDS = Object.keys(DARK_KINDS);
 // ---------- Confiance et tableau des gangs ----------
 // Port de l'ombre : les gangs de chez vous vous connaissent déjà.
 export const trustAt = (company, port) => Math.max(company?.trust?.[port] || 0, shadowHome(company, port) ? DARK.trust : 0);
-export const darkPort = (port) => isEmbargoed(port) && SHADY_PORTS.includes(port);
+export const darkPort = (port) => !!EMBARGOED[PORTS[port]?.flag] && SHADY_PORTS.includes(port); // les gangs restent quand un embargo est levé
 let darkList = null; // les ports noirs : tout port d'un pays sous embargo (réseau de l'ombre, 2026-12-09) ; lus à la demande (modules croisés)
 export const darkPorts = () => (darkList ??= PORT_IDS.filter(darkPort));
 // La confiance d'un gang telle que le joueur la voit, sans chiffres (choix du propriétaire, 2026-12-08) : 0 « ils ne vous
@@ -131,7 +131,7 @@ const deadlineFor = (state, nm) => Math.round(state.t + ((nm / (24 * 13)) * 1.5 
 // en plus son tableau à elle (company.darkBoard), renouvelé chaque semaine (DARK.homeCooldown). Rien de tiré à l'arrivée.
 const shared = (state, port) => ((state.gangBoards ??= {})[port] ??= { jobs: [], at: {} });
 export const boardOf = (state, company, port) => [...(shadowHome(company, port) ? company?.darkBoard?.[port] || [] : []), ...(state.gangBoards?.[port]?.jobs || [])];
-const slotsAt = (port) => (sanctionGoods(port).length ? ['noir', 'sanction'] : ['noir']);
+const slotsAt = (port) => (sanctionGoods(port).length && isEmbargoed(port) ? ['noir', 'sanction'] : ['noir']); // embargo levé : plus de cargaison sous sanctions
 const slotKey = (port, slot) => (slot === 'noir' ? port : `${port}:sanction`);
 // Prochaine affaire d'une place vide (la dernière prise ou posée + le délai), pour l'écran.
 const sharedNext = (state, port, slot) => (state.gangBoards?.[port]?.at?.[slot] ?? -1e9) + DARK.board * D;

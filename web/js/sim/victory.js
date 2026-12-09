@@ -11,7 +11,7 @@
 // Chaque compagnie voit la progression de toutes les autres (icônes de victoire de l'écran principal) ; à 75 % puis
 // à 90 % d'une victoire, tout le monde est prévenu (règle n° 1 : pas de défaite surprise).
 import { HOURS_PER_DAY } from './util.js';
-import { netWorth, news, levelOf } from './core.js';
+import { netWorth, assetWorth, news, levelOf } from './core.js';
 import { OFFICE_TIERS, officeTier } from '../data/offices.js';
 import { hon, deedCount, recordsHeld, RECORD_IDS, DARK_COUNTRIES } from './honours.js';
 import { EMBARGOED } from '../data/sanctions.js';
@@ -111,7 +111,7 @@ export function victoryProgress(state, company, kind) {
       // lourd que tous les concurrents en course réunis. 3 : le rester VICTORY.domHoldDays jours.
       const L = dominationLead(state, company), m = domMonths(state, company);
       const lvMin = OFFICE_TIERS[TAKEOVER.minLevel].min;
-      const lv = levelOf(company) >= TAKEOVER.minLevel ? 1 : Math.max(0, netWorth(state, company.id) / lvMin);
+      const lv = levelOf(company) >= TAKEOVER.minLevel ? 1 : Math.max(0, assetWorth(state, company.id) / lvMin);
       const near = left.slice().sort((a, b) => sizeRatio(state, company, b) - sizeRatio(state, company, a))[0];
       const ratio = dec(Math.max(0, sizeRatio(state, company, near)), 1);
       const vs = left.length === 1 ? `${money(L.own)} contre ${money(L.rest)} pour ${left[0].name}` : `${money(L.own)} contre ${money(L.rest)} pour ses ${left.length} concurrents réunis`;
@@ -161,7 +161,7 @@ export function victoryProgress(state, company, kind) {
 export function levelsDaily(state, notes) {
   for (const co of state.companies) {
     if (co.bankrupt) continue;
-    const t = officeTier(netWorth(state, co.id));
+    const t = officeTier(assetWorth(state, co.id)); // les niveaux ne comptent que les actifs (pas l'image)
     if (co.level == null) { co.level = t; continue; } // nouvelle partie ou ancienne sauvegarde : sans fanfare
     if (t <= co.level) continue;
     const from = co.level;

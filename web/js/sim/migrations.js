@@ -16,6 +16,7 @@ import * as eco from './economy.js';
 import { GOODS } from '../data/goods.js';
 import { PORT_IDS } from '../data/ports.js';
 import { SURVEY } from '../data/ships.js';
+import { setLifted } from '../data/sanctions.js';
 import { newAdvisor } from './advisors.js';
 
 export const SAVE_VERSION = 5;
@@ -68,6 +69,8 @@ function fillDefaults(state) {
   if (state.council) { state.council.fall ??= false; if (state.council.m) state.council.m.urgent ??= false; }
   state.gangBoards ??= {}; // tableaux des gangs partagés (sim/dark.js, 2026-12-09) : l'ancien tableau d'une compagnie ne compte plus qu'à son port de l'ombre
   state.piracy ??= { boosts: [] }; // vagues de piraterie en cours (sim/piracy.js)
+  state.embargo ??= { lifted: [], high: 0, next: null }; // sanctions levées quand l'ordre l'emporte (sim/events.js)
+  setLifted(state.embargo.lifted);
   if (state.seaOrder) state.seaOrder.shady ??= {}; // affaires de l'ombre comptées pour le poids de la répétition (sim/order.js) // séance d'urgence sous 40 : déjà tenue pendant cette chute ? mesure d'urgence ?
   state.bigJobs ??= []; state.oilGlut ??= null; // grosses affaires de l'année (sim/bigjob.js), brut volé sur le marché (sim/events.js)
   for (const c of state.companies) { c.bigNext ??= 0; c.bigAskAt ??= null; c.tipT ??= {}; } // prochaine grosse affaire possible, dernière proposée ; tipT : prochaine dénonciation possible, par rivale

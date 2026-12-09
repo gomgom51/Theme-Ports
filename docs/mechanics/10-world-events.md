@@ -119,6 +119,16 @@ more than before. Rule 1: a standing order remembers the order of the day it was
 never sails into a marked-ship fine or a pirate zone whose odds are higher than that day's (`captainStep` in
 `sim/orders.js`). Sea patrols, the transponder gap and the papers trace do not read it.
 
+### Sanctions lifted when order prevails (`EMBARGO_LIFT` in `sim/events.js`, owner's pick 2026-12-09)
+
+The mirror of the lawless side: once the gauge has stayed at `at` 75 or more for `months` 6 month-ends in a row, the
+sanctions on Iran and Venezuela (`LIFTABLE` in `data/sanctions.js`) are lifted, announced `notice` 30 days ahead
+(news, ⚖ important notification, departure warning). If the gauge falls under `back` 40 while they are lifted, they
+come back, also 30 days ahead. On the day (`embargoDaily`): world event `embargo_leve` / `embargo_retour` (film from
+`EVENT_SCENES`, chip « En ce moment »), `state.embargo.lifted` changes and untaken contracts touching those ports are
+withdrawn. What switches and what stays: [11](11-grey-black-trade.md). Signed contracts keep their status (rule 1).
+Russia and North Korea never lift.
+
 ### The card on screen (`ui/seaorder.js`, owner's picks 2026-12-09)
 
 A card at the bottom of the screen, just right of the ranking (`#standings`) and always of its height (`stepSeaOrder`

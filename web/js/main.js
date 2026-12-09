@@ -4,7 +4,7 @@ import { standingSummary } from './ui/standing.js';
 import { makeContext } from './sim/context.js';
 import { newGame, tick, ranking } from './sim/game.js';
 import { Rng, formatDate, HOURS_PER_DAY } from './sim/util.js';
-import { shipsOf, shipById, netWorth, standing, repLimit, portName, trustCap, virtueCap, cargoLoans } from './sim/core.js';
+import { shipsOf, shipById, netWorth, assetWorth, standing, repLimit, portName, trustCap, virtueCap, cargoLoans } from './sim/core.js';
 import { repQuote } from './ui/reputation.js';
 import { PORTS } from './data/ports.js';
 import { MapView } from './ui/map.js';
@@ -354,7 +354,7 @@ function updateStandings(s, me) {
       h('span.standings-rep', { title: 'Confiance', class: repLimit(r.company) === 'trust' ? 'low' : '' }, `🤝${Math.floor(r.company.confidence)}`),
       h('span.standings-rep', { title: 'Vertu', class: repLimit(r.company) === 'virtue' ? 'low' : '' }, `💚${Math.floor(r.company.virtue)}`),
     ]),
-  ])), levelLine(netWorth(s, me), s.companies[me]));
+  ])), levelLine(assetWorth(s, me), s.companies[me]));
 }
 // Médailles de victoire (sous les boutons latéraux) : l'anneau autour suit votre progression (halo à 75 %,
 // halo qui respire à 90 %), le point rouge signale un concurrent à 75 % ou plus (il bat à 90 %). Recalculé une fois par jour de jeu.
@@ -397,7 +397,7 @@ function levelLine(worth, company) {
 function checkLevels(s) {
   for (const co of s.companies) {
     if (!co.human || co.bankrupt) continue;
-    const t = officeTier(netWorth(s, co.id));
+    const t = officeTier(assetWorth(s, co.id));
     if (co.level == null) { co.level = t; continue; } // nouvelle partie ou ancienne sauvegarde : sans fanfare
     if (t <= co.level) continue;
     const from = co.level;
@@ -434,7 +434,7 @@ function honourNote(n, scenes, prefix) {
   const co = app.state.companies[n.company];
   if (!scenes || n.kind === 'deed' || !co) return;
   const kind = n.kind === 'evil' ? 'evil' : 'record';
-  const tier = shownTier(co, netWorth(app.state, co.id));
+  const tier = shownTier(co, assetWorth(app.state, co.id));
   const held = { record: recordsHeld(app.state, co.id), evil: recordsHeld(app.state, co.id, 'evil') };
   held[kind] = held[kind].filter((id) => id !== n.record); // l'objet n'est pas encore à sa place : il y vole
   const office = officeOf(co, tier, !!co.blacklisted, held);
@@ -576,7 +576,7 @@ function updateHud() {
     $('#rail-news-new').hidden = !hasUnread(s, seenOf(s, c.id).news); // losange sarcelle : du nouveau dans le journal
     checkLevels(s);
     renderOpps(app); // cartes d'opportunité (affaires en or, aide d'urgence)
-    app.audio.setMusicTier(musicStep(netWorth(s, c.id), c.level ?? 0));
+    app.audio.setMusicTier(musicStep(assetWorth(s, c.id), c.level ?? 0));
     app.audio.setMusicMood(musicMood(s, c));
     // Juke-box : les chansons méritées se débloquent pour toutes les parties, même sans le son.
     const day = Math.floor(s.t / HOURS_PER_DAY);
@@ -848,7 +848,7 @@ function handleNotes(notes) {
     if (n.kind === 'aftermath') {
       toast(`📰 ${prefixOf(n)}${n.text}`, { kind: 'bad', timeout: 16000 });
       const co = app.state.companies[n.company];
-      if (scenes && n.dark && darkNewsOn() && co) playScene('darknews', { variant: { key: n.key, office: officeOf(co, shownTier(co, netWorth(app.state, co.id))) }, text: n.text, color: co.color }); // les suites d'une affaire noire, au journal du soir, dans votre bureau
+      if (scenes && n.dark && darkNewsOn() && co) playScene('darknews', { variant: { key: n.key, office: officeOf(co, shownTier(co, assetWorth(app.state, co.id))) }, text: n.text, color: co.color }); // les suites d'une affaire noire, au journal du soir, dans votre bureau
       continue;
     }
     if (n.kind === 'charity') { app.audio.play('cash'); if (scenes) playScene('charity', sceneOpts(n)); else toast(prefixOf(n) + n.text, { kind: 'money', timeout: 9000 }); continue; }
@@ -953,7 +953,7 @@ function handleNotes(notes) {
       app.speed = 0;
       toast(prefixOf(n) + n.text, { kind: 'bad', timeout: 20000, action: 'Réagir', onAction: react });
       if (n.first && scenes && hostileScenesOn() && co && rival) {
-        const tier = shownTier(co, netWorth(app.state, co.id));
+        const tier = shownTier(co, assetWorth(app.state, co.id));
         const cert = new Image(); cert.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(shareCertificate(rival.logo, rival.color));
         playScene('hostile', { title: `${rival.name} veut racheter ${co.name}`, text: prefixOf(n) + n.text, color: co.color, variant: { office: officeOf(co, tier), cert, rival: rival.color }, buttons: [{ label: 'Réagir', value: 'go', kind: 'primary' }] }, async (v) => { if (v === 'go') await react(); return true; });
       } else { app.audio.play('pause'); popup(react); }
@@ -980,7 +980,7 @@ function handleNotes(notes) {
       app.speed = 0;
       if (!scenes || !co || !app.audio.hasSceneSound('blacklist')) app.audio.play('sunk');
       if (scenes && co) {
-        const tier = shownTier(co, netWorth(app.state, co.id));
+        const tier = shownTier(co, assetWorth(app.state, co.id));
         playScene('blacklist', { content: [h('p', prefixOf(n) + n.text)], color: co.color, variant: { from: officeOf(co, tier, false), to: officeOf(co, tier, true) }, buttons: [{ label: 'Compris', value: 'ok', kind: 'primary' }] });
       } else popup(() => dialog({ title: '⛔ Liste noire internationale', body: h('p', prefixOf(n) + n.text), buttons: [{ label: 'Compris', value: 'ok', kind: 'primary' }] }));
       continue;

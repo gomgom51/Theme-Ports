@@ -9,7 +9,7 @@
 // autour de ce qu'on en tirerait en le revendant (95 %) ; une affaire reste possible quand ils sont peu nombreux.
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { SHIP_TYPES, SURVEY } from '../data/ships.js';
-import { EMBARGOED } from '../data/sanctions.js';
+import { embargoOn } from '../data/sanctions.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import * as eco from './economy.js';
 import { news, portName, createShip, pickShipName, shipLog } from './core.js';
@@ -46,7 +46,7 @@ function newAuction(state, rng) {
   for (let tries = 0; tries < 8; tries++) {
     const type = rng.weighted(types);
     const T = SHIP_TYPES[type];
-    const ports = PORT_IDS.filter((p) => eco.servesType(p, type) && !isSeasonal(p) && !EMBARGOED[PORTS[p].flag]);
+    const ports = PORT_IDS.filter((p) => eco.servesType(p, type) && !isSeasonal(p) && !embargoOn(PORTS[p].flag));
     if (!ports.length) continue;
     const port = rng.pick(ports);
     const age = Math.round(rng.range(AUCTION.age[0], Math.max(AUCTION.age[0] + 1, T.life - AUCTION.age[1])) * 10) / 10;
