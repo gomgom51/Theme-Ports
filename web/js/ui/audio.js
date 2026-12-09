@@ -58,6 +58,9 @@ const SAMPLES = {
   opportunity: 'sons/opportunite.mp3',
   // Un nom reconnu (œuf de Pâques, data/eggs.js) : le son du secret trouvé (« game bonus », Universfield, Pixabay).
   secret: 'sons/nom-reconnu.mp3',
+  // Le papier sans reçu d'un colis brûle (ui/parcelpay.js) : un crépitement de vieille console, calculé par
+  // tools/sounds/retro.py (choix de Clement, 2026-12-10). La caisse suit, quand le papier a fini de brûler.
+  burn: 'sons/papier-brule.mp3',
 };
 // Corne de départ : un son par famille de navires (même fonction), joué plus grave pour un
 // gros navire et plus aigu pour un petit (hauteur selon le port en lourd, par rapport au navire
@@ -361,6 +364,8 @@ export class AudioManager {
     } else if (name === 'nofuel') {
       // Pas de quoi payer le plein : la tasse vide.
       this.playSample('nofuel', { gain: 0.85, fadeOut: 0.3 });
+    } else if (name === 'burn') {
+      this.playSample('burn', { gain: 0.7, fadeOut: 0.1 });
     } else if (name === 'secret') {
       this.playSample('secret', { gain: 0.75, fadeOut: 0.3 });
     } else if (name === 'gold') {

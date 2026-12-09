@@ -26,6 +26,7 @@ tools/                   generators: build_world, build_distances, build_countri
                          code-check (guard: storage, formats, dead code; rules in docs/code-health.md),
                          save-fixture (makes a test save from any version of the game),
                          map/textures.py (the map style textures in web/cartes/, from NASA Blue Marble tiles)
+                         sounds/retro.py (8-bit chip sounds for web/sons/, computed with fixed seeds: papier-brule)
 docs/mechanics/          this reference
 ```
 
