@@ -34,6 +34,12 @@ yokohama 1.0 × 80 d, singapour 1.03 × 90 d, dubai 1.05 × 90 d, rotterdam 1.12
 (bank interest base). A company's flag = its home port's flag (changes on relocation or forced
 expulsion, see [03](03-home-ports.md)).
 
+The profit tax runs from 6 % to 21 % (owner's pick 2026-12-08, no test asked: every tax under 12 % moved halfway to
+12 %, so the order of the flags is unchanged and the three « zéro impôt » flags, AE, SG and PA, are at 6 %). Reason: the
+tax is taken from every month's profit, so it compounds over a game. In the starting-cities check on v0.032 it
+outweighed the port's perk, wages and loan rate together: cities under 12 % won 24 of 48 games, the others 18 of 138
+(`docs/balance/history.md`). Not measured again after the change.
+
 Derived from `rating` (`data/sanctions.js`):
 - `customsLevel(flag)`: rating ≥ 75 → 0.35, ≥ 55 → 0.22, ≥ 40 → 0.14, else 0.08 (parcel search odds base).
 - `corruption(flag)`: `clamp((70 − rating)/60, 0, 0.85)`; > 0.15 = bribe possible, corrupt officials purchasable.
@@ -130,17 +136,17 @@ F frigo, H lourd (heavy lift). Deep terminals in brackets.
 
 | Flag | Country | tax | crew | subsidy | rating | rate | ports |
 |---|---|---|---|---|---|---|---|
-| NL | Pays-Bas | 0.06 | 1.15 | 0 | 85 | 0.045 | rotterdam |
-| DE | Allemagne | 0.078 | 1.2 | 0 | 85 | 0.045 | hambourg |
-| FR | France | 0.09 | 1.225 | 0.04 | 82 | 0.05 | le_havre, marseille |
-| GR | Grèce | 0.03 | 1.025 | 0 | 70 | 0.065 | piree |
+| NL | Pays-Bas | 0.09 | 1.15 | 0 | 85 | 0.045 | rotterdam |
+| DE | Allemagne | 0.099 | 1.2 | 0 | 85 | 0.045 | hambourg |
+| FR | France | 0.105 | 1.225 | 0.04 | 82 | 0.05 | le_havre, marseille |
+| GR | Grèce | 0.075 | 1.025 | 0 | 70 | 0.065 | piree |
 | EG | Égypte | 0.132 | 0.85 | 0 | 45 | 0.12 | alexandrie |
-| SA | Arabie saoudite | 0.03 | 0.975 | 0 | 55 | 0.06 | djeddah, ras_tanura |
-| AE | Émirats arabes unis | 0 | 0.95 | 0 | 62 | 0.055 | dubai |
+| SA | Arabie saoudite | 0.075 | 0.975 | 0 | 55 | 0.06 | djeddah, ras_tanura |
+| AE | Émirats arabes unis | 0.06 | 0.95 | 0 | 62 | 0.055 | dubai |
 | IN | Inde | 0.15 | 0.825 | 0 | 55 | 0.09 | mumbai |
-| SG | Singapour | 0 | 1.025 | 0 | 86 | 0.04 | singapour |
+| SG | Singapour | 0.06 | 1.025 | 0 | 86 | 0.04 | singapour |
 | CN | Chine | 0.12 | 0.875 | 0.12 | 60 | 0.05 | shanghai |
-| KR | Corée du Sud | 0.108 | 0.975 | 0.1 | 75 | 0.05 | busan |
+| KR | Corée du Sud | 0.114 | 0.975 | 0.1 | 75 | 0.05 | busan |
 | JP | Japon | 0.15 | 1.15 | 0.08 | 86 | 0.02 | yokohama |
 | AU | Australie | 0.18 | 1.325 | 0 | 85 | 0.055 | port_hedland, sydney |
 | ZA | Afrique du Sud | 0.162 | 0.9 | 0 | 55 | 0.1 | durban, richards_bay |
@@ -153,8 +159,8 @@ F frigo, H lourd (heavy lift). Deep terminals in brackets.
 | IT | Italie | 0.144 | 1.175 | 0.03 | 75 | 0.05 | genes |
 | ES | Espagne | 0.15 | 1.125 | 0.02 | 75 | 0.05 | algesiras |
 | TR | Turquie | 0.12 | 0.875 | 0.04 | 55 | 0.15 | mersin |
-| PL | Pologne | 0.114 | 0.975 | 0.03 | 68 | 0.06 | gdansk |
-| RO | Roumanie | 0.096 | 0.95 | 0 | 65 | 0.07 | constanta |
+| PL | Pologne | 0.117 | 0.975 | 0.03 | 68 | 0.06 | gdansk |
+| RO | Roumanie | 0.108 | 0.95 | 0 | 65 | 0.07 | constanta |
 | IR | Iran | 0.15 | 0.8 | 0.06 | 20 | 0.22 | bandar_abbas |
 | DJ | Djibouti | 0.15 | 0.85 | 0 | 35 | 0.12 | djibouti |
 | KE | Kenya | 0.18 | 0.8 | 0 | 40 | 0.13 | mombasa |
@@ -162,7 +168,7 @@ F frigo, H lourd (heavy lift). Deep terminals in brackets.
 | GH | Ghana | 0.15 | 0.8 | 0 | 40 | 0.2 | tema |
 | PK | Pakistan | 0.174 | 0.775 | 0 | 35 | 0.15 | karachi |
 | LK | Sri Lanka | 0.144 | 0.8 | 0 | 45 | 0.12 | colombo |
-| HK | Hong Kong | 0.048 | 1.05 | 0 | 85 | 0.045 | hong_kong |
+| HK | Hong Kong | 0.084 | 1.05 | 0 | 85 | 0.045 | hong_kong |
 | MY | Malaisie | 0.144 | 0.9 | 0.03 | 70 | 0.055 | port_klang |
 | ID | Indonésie | 0.132 | 0.825 | 0.03 | 50 | 0.09 | jakarta |
 | PH | Philippines | 0.15 | 0.775 | 0 | 45 | 0.08 | manille |
@@ -172,12 +178,12 @@ F frigo, H lourd (heavy lift). Deep terminals in brackets.
 | MX | Mexique | 0.18 | 0.925 | 0 | 55 | 0.1 | veracruz |
 | CL | Chili | 0.162 | 0.975 | 0 | 70 | 0.07 | valparaiso |
 | VE | Venezuela | 0.204 | 0.8 | 0 | 15 | 0.3 | puerto_la_cruz |
-| QA | Qatar | 0.06 | 0.95 | 0 | 65 | 0.055 | ras_laffan |
-| PA | Panama | 0 | 0.85 | 0 | 40 | 0.07 | colon |
+| QA | Qatar | 0.09 | 0.95 | 0 | 65 | 0.055 | ras_laffan |
+| PA | Panama | 0.06 | 0.85 | 0 | 40 | 0.07 | colon |
 | RU | Russie | 0.12 | 0.9 | 0.05 | 25 | 0.2 | novorossiysk, ust_luga, vladivostok, murmansk, sabetta |
 | BD | Bangladesh | 0.165 | 0.75 | 0 | 35 | 0.12 | chittagong |
 | DZ | Algérie | 0.156 | 0.875 | 0 | 40 | 0.1 | arzew |
 | MA | Maroc | 0.15 | 0.875 | 0 | 55 | 0.07 | jorf_lasfar |
 | IL | Israël | 0.138 | 1.15 | 0 | 75 | 0.055 | haifa |
 | LY | Libye | 0.12 | 0.85 | 0 | 15 | 0.2 | es_sider |
-| KP | Corée du Nord | 0.1 | 0.7 | 0 | 5 | 0.35 | nampo |
+| KP | Corée du Nord | 0.11 | 0.7 | 0 | 5 | 0.35 | nampo |

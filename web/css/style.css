@@ -637,6 +637,20 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 /* Courtier : achat à crédit ou somme qui manque, revente sous le prix, alertes. */
 .buy-why { margin-top: 4px; color: var(--ink); }
 .buy-why.loan { color: var(--teal); }
+/* Frais de siège (ui/fleetcost.js) : la ligne d'une offre de navire dans la fenêtre d'inspection et aux enchères, sous celle du prêt. */
+.buy-why.siege { color: var(--warn); }
+.buy-notes > .buy-why + .buy-why { margin-top: 2px; }
+/* Rachat d'un concurrent : ses navires, à garder ou à vendre le jour même (ui/rivals.js). */
+.buyout-fleet { margin: 10px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper-2); }
+.buyout-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; }
+.buyout-head b { margin-right: auto; }
+.buyout-list { display: flex; flex-direction: column; gap: 2px; max-height: calc(38 * var(--vh)); overflow-y: auto; }
+.buyout-ship { margin-top: 0; padding: 3px 6px; border-radius: 6px; flex-wrap: wrap; }
+.buyout-ship .nm { min-width: 9.5em; color: var(--ink); font-weight: 600; }
+.buyout-ship .buyout-price, .buyout-ship .tag { margin-left: auto; white-space: nowrap; }
+.buyout-ship.sold .nm { text-decoration: line-through; color: var(--muted); }
+.buyout-ship.sold .buyout-price { color: var(--good); font-weight: 600; }
+.buyout-sum { margin: 8px 0 4px; }
 .resale { font-size: 11.5px; color: var(--muted); white-space: nowrap; margin-top: -4px; }
 .resale b { font-weight: 700; color: var(--ink-2); }
 .btn.loan { white-space: nowrap; background: var(--teal); color: #fff; border-color: transparent; }

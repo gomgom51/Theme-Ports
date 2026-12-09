@@ -108,7 +108,9 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   in `economy.js`; standing orders (`ORDERS`: captain's fee as a multiple of one veteran sailor's wage, repair thresholds, call
   delays, default limits) in `web/js/sim/orders.js`; bank (`BANK`: low-cash pause, banker warning, overdraft limit,
   seizure notice days) in `web/js/sim/core.js`; home-port warehouse (`DEPOT`: sizes and build prices, resale share, monthly
-  fixed costs, stock fee, insurance and excess, theft / damaged goods / building damage odds and shares) in `web/js/data/depot.js`.
+  fixed costs, stock fee, insurance and excess, theft / damaged goods / building damage odds and shares) in `web/js/data/depot.js`;
+  head-office costs past twelve ships (`FLEET`: free ships, step per extra ship) in `web/js/sim/core.js` and the rivals' ship
+  limit under them (`AI_OVERHEAD_SHARE`, `AI_OVERHEAD_MAX`) in `web/js/sim/ai.js`.
 - Lessons (trade): AI trade estimates must use the price expected on arrival
   (`quoteTradeAt`), or the "best outlet" is a port whose price is momentarily high and
   margins melt (the player's screens show today's price with its usual swing; only a Vieux briscards crew at rank 3
@@ -241,6 +243,15 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   closest to a victory (conquerors at their cheapest prey); at 75 % they offer a joint campaign (a human gets an invitation).
   Mafia ties (owner's pick 2026-12-07): on the ships front, +1 % loss per infamy point (secret file included), up to +80 %
   at the blacklist line; price, parry and leak unchanged.
+- Head-office costs (owner's pick 2026-12-08, "handling 20 ships or more can quickly become a nightmare for a playing
+  human"; mechanics doc 12): twelve ships free, each ship beyond costs 250 k$ a month more than the one before (15 ships
+  1.5 M$ a month, 20 ships 9 M$), shown before every purchase (broker, auction, buyout window, Office → Finances). The
+  fleet-size requirements came down with it: shadow fleet 10 ships (16), Armada from 18 (26), École de la mer 12 (16).
+  A human buyer picks which of a bought company's ships to keep, the rest is sold the same day (rule 2). Rivals give
+  themselves a ship limit from what one ship earns and trade up instead of adding ships. Lessons (measured): at 100 k$ a
+  step a twentieth ship still pays from year 8, so the step must sit near what a mid-game ship earns; any fleet-size
+  requirement left above the free ships quietly closes its path (École de la mer at 16 cut reputation wins from 6 to 2
+  of 16); a bought fleet turns into cash within two months, so this is not a brake on sole master.
 - Blacklist (infamy 80): enforcing ports closed, shadow bank only (half the credit, +15 points), but shady ports'
   shippers ignore reputation (the shadow network) — without it a blacklisted company starves. Warned at 60, and before
   any dark job that would cross the line (including the +10 if customs find the cargo).
@@ -303,6 +314,11 @@ some markets); every ship model profitable; AI-only victory games won about half
 year 9–10, no victory path dominating; 10-year runs: no AI goes bankrupt (a rival bought out is the domination path at
 work, not a failure: `tests/sim.test.mjs` prints the two apart; seeds 1 and 2 lose one or two companies to takeovers on v0.013 too).
 
+- Lesson (home ports, starting-cities check on v0.032, 2026-12-08): the flag's profit tax compounds over a game and
+  outweighs the port's perk, crew wages and loan rate together (cities under 12 % won 24 of 48 full games, the others
+  18 of 138; zero-tax cities 8 of 9). Owner's pick, no test asked: every tax under 12 % moved halfway to 12 % (range
+  now 6 to 21 %). Keep the spread narrow; a perk cannot make up for a wide tax gap. The population suite cannot rank
+  home ports (one or two games each): use the cities runner in `docs/balance/reports/2026-12-08-v032-check/tools/`.
 - Lessons: used-ship prices must follow earning power (slow `AGING.dep`),
   otherwise cheap old hulls give runaway returns; the AI must price expected
   embargo fines (it now does, `embargoCost` in `ai.js`) or it bleeds billions. No ship may be worth more than it

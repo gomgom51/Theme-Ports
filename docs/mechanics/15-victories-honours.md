@@ -39,7 +39,7 @@ Each of the first five raises both reputation caps by 1 (95 → 100) and both sc
 | fideles | Partenaires fidèles | 14 shippers at loyalty 10 at once |
 | alerte | Lanceur d'alerte | 14 shippers denounced |
 | mainspropres | Le Juste | 8 years without any dirty act, never any infamy (secret file included) |
-| ecole | École de la mer | 16 ships with fully trained crews (6 points since the 6th XP step) |
+| ecole | École de la mer | 12 ships with fully trained crews (6 points since the 6th XP step; 16 before the head-office costs, [12](12-finance-bank.md)) |
 | merspropres | Mers propres | 4 years without carrying polluting cargo, ≥ 100 deliveries |
 | pirates | Corsaire | 12 pirate attacks repelled |
 
@@ -47,7 +47,7 @@ Each of the first five raises both reputation caps by 1 (95 → 100) and both sc
 
 | id | Name | Threshold |
 |---|---|---|
-| armada | L'Armada | 26 ships (best fleet) |
+| armada | L'Armada | 18 ships (best fleet; 26 before the head-office costs) |
 | villes | L'ami des villes | 20 city tenders won (`cities`) |
 | coup | Le coup de l'année | 20 M$ profit on one voyage (`coup`) |
 | ponctuel | Réglé comme une horloge | 320 on-time deliveries in a row |
@@ -116,7 +116,7 @@ checked daily in `honoursDaily` (which also applies clean-conduct virtue).
 | domination | Seul maître à bord | three steps (owner's pick 2026-12-04, kept as built after one measured run): 1 buy or ruin one rival (`hon.eliminated`); 2 be worth more than all the counted rivals left, together (`domLead` 1, `dominationLead`); 3 keep that lead 24 months (`domHoldDays` 730, `domHold`). Every counted rival ruined or bought wins at once; a blacklisted rival still standing is not counted (`dominationRivals`) |
 | reputation | La plus respectée | reputation 100 with ≥ 5 deeds and level 4, then held 180 days without falling below 95 (`repHold`) |
 | legend | Compagnie légendaire | hold 5 of the 8 records at once, then keep them 180 days (`legendHoldDays`, clock `legendHold`, restarts the day one is lost) |
-| shadow | La flotte fantôme | 7 years on the blacklist, ≥ 16 ships, a dark job completed from each embargoed country (IR, VE, RU, KP) |
+| shadow | La flotte fantôme | 7 years on the blacklist, ≥ 10 ships (16 before the head-office costs), a dark job completed from each embargoed country (IR, VE, RU, KP) |
 
 - Progress (`victoryProgress`) = mean of parts. Domination has three parts while a counted rival stands:
   « Premier rachat » (done once the company has bought a rival, or ruined one: a bankruptcy is credited to the rival

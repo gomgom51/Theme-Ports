@@ -139,6 +139,17 @@ follows its cash. A hub expelled to an embargoed country closes its own warehous
   involving the target end. Target eliminated (buyer credited as "fossoyeur"). `lastBuyout` starts the buyer's year.
 - Preview (`takeoverPreview`) shows resulting scores and infamy (warned if it would cross the
   blacklist line, the buyer's own secret file included).
+- **Keep or sell the bought ships** (owner's pick 2026-12-08, with the head-office costs of
+  [12](12-finance-bank.md): a bought fleet goes past twelve ships at once, and rule 2 says no selling chore). The
+  buyout window lists the target's ships, all ticked (`buyoutShips` in `ui/rivals.js`, « Tout garder » / « Tout
+  vendre »); an unticked ship is taken by the broker the day the buyout goes through, voyage in progress included
+  (`buyoutSale`: the usual `salePrice`, 95 % of its value, plus its trade cargo at cost; a cargo loan stays due, a
+  contract in progress leaves with the ship without penalty). Ships that cannot be sold stay with the buyer
+  (`buyoutLock`: dark job or discreet parcel on board, held by pirates, seized). The window shows the fleet after the
+  buyout, its head-office costs next to today's, and the proceeds, live (`buyoutFleet`). The choice travels with the
+  move: `makeBid(…, { sell, ctx })` keeps it on the bid for a human target (`bid.sell`) and `executeTakeover` sells
+  after the transfer; the buyer's note says how many were kept and sold. A computer buyer keeps everything and prunes
+  by its own fleet rule ([16](16-ai.md)): measured, a buyer goes from 13 ships to 22 and back to 15 within two months.
 
 Rivals tab (`ui/rivals.js`): one line of rule at the top (full rule on hover); per rival, "Votre taille : ×1,9 la
 sienne · il faut ×2,5", ten tiles filled with your badge (`sizeTiles`, CSS `.stake*`), the price as "net worth + N %"
