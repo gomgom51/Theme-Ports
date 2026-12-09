@@ -1569,12 +1569,14 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 .in-game .opps:not([hidden]) { display: flex; }
 .opps-toggle { align-self: flex-start; border: 1px solid var(--line); background: rgba(251, 248, 241, 0.97); border-radius: 999px; padding: 3px 12px; font-size: 12.5px; font-weight: 800; color: var(--ink-2); box-shadow: var(--shadow); }
 /* Trois ou quatre lignes ; boutons dans la colonne de droite ; le détail se déplie au survol. */
-.opp { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; background: var(--paper); border: 1px solid var(--line); border-left: 5px solid #e0b84a; border-radius: 10px; padding: 6px 7px 6px 10px; font-size: 13px; line-height: 1.32; box-shadow: var(--shadow); }
-.opp.aid { border-left-color: #d0607a; }
-.opp.tender { border-left-color: var(--teal); }
-.opp.lot { border-left-color: #5f9a4e; }
-.opp.dubious { border-left-color: #5b4a6b; }
-.opp.auction { border-left-color: #a2703a; }
+/* Couleur de chaque sorte de carte (--kind) : le bord gauche, et le bandeau « FLASH » d'une carte qui arrive (aussi sur
+   le bouton de la colonne repliée, qui prend alors la sorte de la carte). */
+.opp { --kind: #e0b84a; position: relative; flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; background: var(--paper); border: 1px solid var(--line); border-left: 5px solid var(--kind); border-radius: 10px; padding: 6px 7px 6px 10px; font-size: 13px; line-height: 1.32; box-shadow: var(--shadow); }
+:is(.opp, .opps-toggle).aid { --kind: #d0607a; }
+:is(.opp, .opps-toggle).tender { --kind: var(--teal); }
+:is(.opp, .opps-toggle).lot { --kind: #5f9a4e; }
+:is(.opp, .opps-toggle).dubious { --kind: #5b4a6b; }
+:is(.opp, .opps-toggle).auction { --kind: #a2703a; }
 .opp.lot .opp-icon { color: #4d8a3c; }
 .opp.dubious .opp-icon { color: #5b4a6b; }
 .opp.auction .opp-icon { color: #8a5a28; }
@@ -1611,6 +1613,30 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 .opp-more-body > b:first-child { color: var(--ink); }
 .opp-ship-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Animations coupées (☰ → Animations, motion.js) */ html.no-motion .opp-more { transition: none; }
+/* Dernière minute (opps.js, flash) : une carte qui arrive avec son son passe sous un bandeau « FLASH » à sa couleur,
+   chevrons dorés qui défilent (crème sur une carte dorée), puis un reflet doré. Le calque ne prend aucun clic. */
+.opp, .opps-toggle { --flash-chev: #f2c14e; }
+:is(.opp, .opps-toggle).lead { --flash-chev: #fff3da; }
+.opps-toggle { --kind: #e0b84a; position: relative; }
+.opp-flash { position: absolute; inset: 0; z-index: 3; border-radius: inherit; overflow: hidden; pointer-events: none; }
+.flash-band {
+  --dk: color-mix(in srgb, var(--kind) 55%, black);
+  position: absolute; top: -2px; bottom: -2px; left: -18px; right: -18px; transform: skewX(-14deg); display: flex; align-items: center; gap: 14px; padding-left: 34px;
+  background: linear-gradient(color-mix(in srgb, var(--kind) 78%, white), var(--kind) 55%, color-mix(in srgb, var(--kind) 82%, black));
+  border-block: 3px solid var(--dk); box-shadow: inset 0 0 0 2px rgba(255, 236, 200, 0.35);
+}
+.flash-band::after { content: ''; position: absolute; top: 0; bottom: 0; right: 0; width: 22px; background: var(--flash-chev); border-left: 3px solid var(--dk); }
+.flash-word { transform: skewX(14deg); font-family: var(--stencil); font-weight: 700; font-size: 30px; letter-spacing: 3px; color: #fff3da; text-shadow: 2px 2px 0 var(--dk); }
+.flash-chev { transform: skewX(14deg); display: flex; gap: 6px; }
+.flash-chev i { width: 13px; height: 22px; background: var(--flash-chev); clip-path: polygon(0 0, 48% 0, 100% 50%, 48% 100%, 0 100%, 52% 50%); filter: drop-shadow(2px 2px 0 var(--dk)); }
+.flash-sheen { position: absolute; top: 0; bottom: 0; width: 60px; left: -80px; transform: skewX(-18deg); background: linear-gradient(90deg, transparent, rgba(255, 243, 200, 0.85), transparent); }
+/* Colonne repliée : le même flash, à la taille du bouton. */
+.opps-toggle .flash-band { gap: 6px; padding-left: 20px; border-block-width: 2px; }
+.opps-toggle .flash-word { font-size: 15px; letter-spacing: 1.5px; text-shadow: 1px 1px 0 var(--dk); }
+.opps-toggle .flash-chev { gap: 3px; }
+.opps-toggle .flash-chev i { width: 6px; height: 11px; filter: drop-shadow(1px 1px 0 var(--dk)); }
+.opps-toggle .flash-band::after { width: 9px; border-left-width: 2px; }
+html.no-motion .opp-flash { display: none; }
 /* Salle des ventes (ui/auction.js) */
 .auction-room { display: flex; flex-direction: column; gap: 10px; }
 .auction-ship { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 14px; align-items: center; }
