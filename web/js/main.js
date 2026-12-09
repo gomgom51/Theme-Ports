@@ -483,9 +483,8 @@ function standingFloats(c, trEl, viEl) {
   for (const [k, key, el, icon, up, down] of [['t', 'confidence', trEl, '🤝', 'trustUp', 'trustDown'], ['v', 'virtue', viEl, '💚', 'virtueUp', 'virtueDown']]) {
     const e = pings[key] || 0;
     if (Math.abs(e) >= 0.05) {
-      const at = delay;
       float(el, e, icon);
-      setTimeout(() => app.audio.play(e > 0 ? up : down), at);
+      app.audio.play(e > 0 ? up : down); // la file de ui/audio.js joue cloche, puis confiance, puis vertu
     }
     prev[k] += e;
     const d = c[key] - prev[k]; // dérive lente, sans son

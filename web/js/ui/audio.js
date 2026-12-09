@@ -117,6 +117,13 @@ function loadSettings() {
 const markHeard = (name) => unlockTracks([name]);
 const EGG_SYNTH = { sonar: S.sonar, ghost: S.ghost, fanfare: S.fanfare };
 
+// Cloche, confiance, vertu : jamais en même temps (choix du propriétaire, 2026-12-09). Ceux qui arrivent
+// ensemble (même fenêtre de SEQ_WINDOW ms) passent dans cet ordre, chacun quand le précédent a fini ;
+// un son déjà en attente du même nom n'est pas empilé une seconde fois.
+const SEQ_ORDER = { bell: 0, pause: 0, trustUp: 1, trustDown: 1, virtueUp: 2, virtueDown: 2 };
+const SEQ_WINDOW = 120;
+const SEQ_GAP = 0.05;
+
 export class AudioManager {
   constructor() {
     this.settings = loadSettings();
@@ -124,6 +131,7 @@ export class AudioManager {
     this.sceneName = null;
     this.stopBed = null;
     this.state = {};
+    this.seq = { end: 0, batch: null, waiting: new Set() }; // file cloche → confiance → vertu
     this.onUnlock = null; // rappel de l'interface (accueil : bouton « Son », voile « Embarquer »)
     const unlock = (e) => this.unlock(e);
     document.addEventListener('pointerdown', unlock, true);
@@ -304,11 +312,12 @@ export class AudioManager {
     return n * H.dur + (n - 1) * (H.gap || 0.3) + 0.7;
   }
 
-  // Joue un son enregistré : extrait de `duration` secondes avec fondu de sortie.
-  playSample(name, { gain = 0.8, duration = null, fadeOut = 0.3, rate = 1 } = {}) {
+  // Joue un son enregistré : extrait de `duration` secondes avec fondu de sortie, dès que possible ou à
+  // l'instant `at` (horloge audio). Rend sa durée (s), ou false s'il manque.
+  playSample(name, { gain = 0.8, duration = null, fadeOut = 0.3, rate = 1, at = null } = {}) {
     const buf = this.buffers?.[name];
     if (!buf) return false;
-    const c = this.ctx, t = c.currentTime + 0.02;
+    const c = this.ctx, t = Math.max(at ?? 0, c.currentTime + 0.02);
     const src = c.createBufferSource();
     src.buffer = buf;
     src.playbackRate.value = rate;
@@ -320,7 +329,49 @@ export class AudioManager {
     src.connect(g).connect(this.sfxBus);
     src.start(t);
     src.stop(end + 0.05);
-    return true;
+    return end - t;
+  }
+
+  // File cloche → confiance → vertu : on attend SEQ_WINDOW ms ceux qui arrivent ensemble, on les range dans
+  // l'ordre puis chacun part à la fin du précédent (y compris de ceux qui jouent encore).
+  queueSeq(name) {
+    const q = this.seq;
+    if (!q.batch) {
+      q.batch = [];
+      setTimeout(() => {
+        const batch = q.batch.sort((a, b) => SEQ_ORDER[a] - SEQ_ORDER[b]);
+        q.batch = null;
+        const c = this.ctx;
+        if (!c || c.state !== 'running') return;
+        for (const n of batch) {
+          if (q.waiting.has(n)) continue;
+          const now = c.currentTime + 0.03, at = Math.max(now, q.end);
+          q.end = at + this.playSeq(n, at) + SEQ_GAP;
+          q.waiting.add(n);
+          setTimeout(() => q.waiting.delete(n), (at - now) * 1000);
+        }
+      }, SEQ_WINDOW);
+    }
+    if (!q.batch.includes(name)) q.batch.push(name);
+  }
+
+  // Un son de la file, à l'instant `at` ; rend sa durée (s).
+  playSeq(name, at) {
+    if (name === 'pause') {
+      // Le temps s'arrête : trois coups de cloche.
+      return this.playSample('bell', { gain: 0.5, fadeOut: 0.2, at }) || 0;
+    }
+    if (name === 'bell') {
+      // Un seul coup de cloche : une nouvelle qui mérite l'attention, sans arrêter le temps.
+      return this.playSample('bell', { gain: 0.32, duration: 1.3, fadeOut: 0.4, at }) || 0;
+    }
+    // Confiance et vertu : fichiers de SAMPLES (sons/confiance-plus.mp3…) ; synthèse si l'un manque.
+    // Le strike et le corbeau sont calés au même volume ; fondu court pour ne pas rogner le second croassement.
+    const trust = name.startsWith('trust');
+    const len = this.playSample(name, { gain: trust ? 0.7 : 0.5, fadeOut: trust ? 0.1 : 0.3, at });
+    if (len) return len;
+    S.standingCue(this.ctx, this.sfxBus, at, { kind: trust ? 'trust' : 'virtue', up: name.endsWith('Up') });
+    return trust ? 0.32 : 0.45;
   }
 
   // Bruitages ponctuels.
@@ -329,6 +380,7 @@ export class AudioManager {
     if (!c || !this.settings.sfx || c.state !== 'running') return;
     const t = c.currentTime + 0.03;
     const r = this.reverb, out = this.sfxBus;
+    if (name in SEQ_ORDER) { this.queueSeq(name); return; }
     if (name === 'depart') {
       // arg : le navire qui appareille (sa famille, et sa hauteur à lui).
       const fam = arg ? hornFamily(arg.type) : 'cargo';
@@ -346,12 +398,6 @@ export class AudioManager {
       S.slap(c, out, t + 0.4, { gain: 0.2 });
       const egg = arg ? eggFor(arg.name) : null;
       if (egg?.on?.includes('arrive')) this.playEgg(egg, 0.9);
-    } else if (name === 'pause') {
-      // Le temps s'arrête : trois coups de cloche.
-      this.playSample('bell', { gain: 0.5, fadeOut: 0.2 });
-    } else if (name === 'bell') {
-      // Un seul coup de cloche : une nouvelle qui mérite l'attention, sans arrêter le temps.
-      this.playSample('bell', { gain: 0.32, duration: 1.3, fadeOut: 0.4 });
     } else if (name === 'opportunity') {
       // Une affaire à saisir : « Maritime Alert » ; la cloche s'il manque.
       if (!this.playSample('opportunity', { gain: 0.7, fadeOut: 0.2 })) this.playSample('bell', { gain: 0.32, duration: 1.3, fadeOut: 0.4 });
@@ -378,11 +424,6 @@ export class AudioManager {
       if (!this.playSample('gold', { gain: 0.75, fadeOut: 0.3 })) S.cashRegister(c, out, t, { gain: 0.42 });
     } else if (name === 'cash' || name === 'pay') {
       if (!this.playSample('cash', { gain: 0.8 })) S.cashRegister(c, out, t, { gain: 0.42 });
-    } else if (name === 'trustUp' || name === 'trustDown' || name === 'virtueUp' || name === 'virtueDown') {
-      // Confiance et vertu : fichiers de SAMPLES (sons/confiance-plus.mp3…) ; synthèse si l'un manque.
-      // Le strike et le corbeau sont calés au même volume ; fondu court pour ne pas rogner le second croassement.
-      const trust = name.startsWith('trust');
-      if (!this.playSample(name, { gain: trust ? 0.7 : 0.5, fadeOut: trust ? 0.1 : 0.3 })) S.standingCue(c, out, t, { kind: trust ? 'trust' : 'virtue', up: name.endsWith('Up') });
     } else if (name === 'stamp') {
       // Une boîte de dialogue est pressée sur la carte : arg = délai (s) jusqu'au contact.
       S.stamp(c, out, t + (arg || 0), { gain: 0.22 });
