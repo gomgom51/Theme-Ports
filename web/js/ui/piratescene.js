@@ -1,7 +1,7 @@
 // Vague de piraterie (événement mondial) : une bande fête son butin au coucher du soleil, vue de dos, en ombres chinoises
 // (demande du propriétaire, 2026-12-09) : on ne voit que des silhouettes, mais quelques indices trahissent des pirates :
-// un chapeau bien rond qu'on fait tourner, un crochet à la place d'une main, un foulard noué avec des anneaux aux
-// oreilles, un grand maigre aux cheveux longs, cape à col montant et jambes interminables. Couleurs du ciel et de la mer
+// un chapeau bien rond qu'on fait tourner, un crochet et des cheveux longs, un foulard noué avec des pendants aux
+// oreilles, un grand capitaine aux cheveux longs, cape à col montant et jambes interminables, un violoneux et son perroquet. Couleurs du ciel et de la mer
 // de l'écran titre (SKY, SEA de intro.js). Pixel art fin : 600 × 336 (toile de scène en résolution 3, sans lissage).
 import { SKY, SEA, DARK } from './intro.js';
 import { hash } from './pixel.js';
@@ -100,17 +100,17 @@ function bottle(g, x, y, t, ph) {
   P(g, x - 2, y - 12, 5, 12, SHADOW); P(g, x - 1, y - 17, 3, 5, SHADOW);
   if ((Math.floor(t * 2 + ph) % 3) === 0) P(g, x + 1, y - 10, 1, 4, '#f6aa4c');
 }
-// 1. Le trapu au chapeau rond qu'il fait tourner au-dessus de sa tête.
+// 1. Le maigre au chapeau rond qu'il fait tourner au-dessus de sa tête.
 function hatMan(g, x, y, t) {
   const s = Math.round(Math.sin(t * 3) * 2);
-  legs(g, x, y, y - 36, 3, 7);
-  ell(g, x + s, y - 52, 17, 18, SHADOW); // gros buste
-  ell(g, x + s, y - 76, 8, 9, SHADOW); P(g, x + s - 5, y - 70, 10, 4, SHADOW); // tête, cou
+  legs(g, x, y, y - 44, 2, 4);
+  for (let j = 0; j < 36; j++) { const half = 9 - Math.round(j * 0.08); P(g, x + s - half, y - 80 + j, half * 2, 1, SHADOW); } // buste mince, épaules osseuses
+  P(g, x + s - 3, y - 86, 6, 6, SHADOW); ell(g, x + s, y - 92, 6, 7, SHADOW); // cou, tête
   // Bras gauche ballant, une bouteille
-  stroke(g, x + s - 15, y - 62, x + s - 22, y - 40, 6, SHADOW); bottle(g, x + s - 22, y - 34, t, 0);
+  stroke(g, x + s - 8, y - 78, x + s - 15, y - 54, 4, SHADOW); bottle(g, x + s - 15, y - 48, t, 0);
   // Bras droit levé et plié : la main fait tourner le chapeau en rond au-dessus de la tête, le chapeau penche à chaque tour
-  const a = t * 6, hx = x + s + 18 + Math.cos(a) * 7, hy = y - 106 + Math.sin(a) * 4;
-  stroke(g, x + s + 14, y - 64, x + s + 24, y - 84, 6, SHADOW); stroke(g, x + s + 24, y - 84, hx, hy + 4, 5, SHADOW);
+  const a = t * 6, hx = x + s + 14 + Math.cos(a) * 7, hy = y - 122 + Math.sin(a) * 4;
+  stroke(g, x + s + 8, y - 78, x + s + 18, y - 98, 4, SHADOW); stroke(g, x + s + 18, y - 98, hx, hy + 4, 4, SHADOW);
   const tilt = Math.sin(a) * 0.35; // bord large et calotte ronde, vus de profil
   for (let i = -16; i <= 16; i++) P(g, hx + i, hy - 2 + Math.round(i * tilt), 1, 3, SHADOW);
   for (let i = -8; i <= 8; i++) { const hh = Math.round(Math.sqrt(64 - i * i) * 1.1); P(g, hx + i, hy - 2 - hh + Math.round(i * tilt), 1, hh, SHADOW); }
@@ -122,6 +122,10 @@ function hookMan(g, x, y, t) {
   P(g, x + s - 13, y - 78, 26, 40, SHADOW); P(g, x + s - 11, y - 80, 22, 2, SHADOW);
   ell(g, x + s, y - 88, 7, 8, SHADOW); P(g, x + s - 7, y - 92, 15, 3, SHADOW); // tête et bandeau
   P(g, x + s + 7, y - 92, 4, 2, SHADOW); P(g, x + s + 10, y - 91, 3, 4, SHADOW); // nœud du bandeau
+  // Longs cheveux en broussaille qui tombent dans le dos, les pointes ébouriffées par le vent
+  for (let k = 0; k < 12; k++) { const half = 9 + Math.round(k * 0.25); P(g, x + s - half, y - 88 + k, half * 2, 1, SHADOW); }
+  for (let k = 0; k < 7; k++) { const wv = Math.round(Math.sin(t * 6 + k) * 1.5); P(g, x + s - 11 + k * 3 + wv, y - 76, 2, 3 + (k % 2) * 2, SHADOW); }
+  for (let k = 0; k < 10; k++) { const wv = Math.round(Math.sin(t * 7 - k * 0.5) * (k / 10) * 2); P(g, x + s + 10 + k, y - 86 + Math.round(k * 0.5) + wv, 2, 3, SHADOW); }
   const up = Math.sin(t * 3 + 1.2) * 4, ax = x + s + 26, ay = y - 118 - up;
   stroke(g, x + s + 11, y - 76, ax, ay + 8, 6, SHADOW); P(g, ax - 3, ay + 4, 7, 5, SHADOW); // bras et manchon
   // Le crochet : un arc de fer, liseré d'or par le soleil
@@ -132,7 +136,7 @@ function hookMan(g, x, y, t) {
   P(g, ax + 3, ay - 10, 3, 1, GOLD); P(g, ax + 8, ay - 7, 1, 3, GOLD); P(g, ax - 1, ay - 5, 1, 3, GOLD);
   stroke(g, x + s - 11, y - 74, x + s - 30, y - 82, 6, SHADOW); // bras passé sur l'épaule du voisin
 }
-// 3. Le foulard noué, pans au vent, et deux anneaux d'or aux oreilles.
+// 3. Le foulard noué, pans au vent, et deux pendants d'or aux oreilles.
 function scarfMan(g, x, y, t) {
   const s = Math.round(Math.sin(t * 3 + 2.4) * 2);
   legs(g, x, y, y - 38, 3);
@@ -149,36 +153,72 @@ function scarfMan(g, x, y, t) {
   stroke(g, x + s - 10, y - 72, x + s - 16, y - 104 + c, 5, SHADOW); stroke(g, x + s + 10, y - 72, x + s + 16, y - 104 - c, 5, SHADOW);
   P(g, x + s - 21, y - 114 + c, 9, 10, SHADOW); P(g, x + s + 12, y - 114 - c, 9, 10, SHADOW);
   if (Math.floor(t * 1.5) % 2 === 0) { P(g, x + s - 20, y - 117 + c, 2, 2, '#f6aa4c'); P(g, x + s + 18, y - 118 - c, 2, 2, '#f6aa4c'); } // éclaboussures de bière
-  // Anneaux d'or : un grand cercle sous chaque oreille, qui accroche le soleil
-  for (const ex of [x + s - 12, x + s + 9]) {
-    for (let k = 0; k < 20; k++) { const aa = k * Math.PI / 10; P(g, ex + 2 + Math.round(Math.cos(aa) * 3), y - 76 + Math.round(Math.sin(aa) * 3), 1, 1, GOLD); }
-    if (Math.floor(t * 2 + ex) % 3 === 0) P(g, ex + 4, y - 79, 1, 1, GLINT);
+  // Pendants d'or : une petite goutte qui pend sous chaque oreille et se balance, accrochant le soleil
+  const sw = Math.round(Math.sin(t * 3 + 2.4) * 1);
+  for (const ex of [x + s - 10, x + s + 9]) {
+    P(g, ex, y - 83, 1, 3, GOLD); P(g, ex + sw, y - 80, 1, 3, GOLD); P(g, ex - 1 + sw, y - 77, 3, 3, GOLD);
+    if (Math.floor(t * 2 + ex) % 3 === 0) P(g, ex + sw, y - 77, 1, 1, GLINT);
   }
 }
-// 4. Le grand maigre : jambes interminables, cheveux longs que le vent emporte de côté, cape courte au col montant.
+// 4. Le grand capitaine : très grand, épaules larges et carrées, taille fine, jambes interminables, longue cape au col
+// montant qui encadre la nuque, cheveux longs que le vent emporte de côté.
 function thinMan(g, x, y, t) {
-  const s = Math.round(Math.sin(t * 3 + 3.6) * 3);
-  P(g, x - 4, y - 84, 3, 84, SHADOW); P(g, x + 2, y - 84, 3, 84, SHADOW); P(g, x - 6, y - 3, 5, 3, SHADOW); P(g, x + 2, y - 3, 6, 3, SHADOW); // jambes
-  P(g, x + s - 5, y - 128, 10, 46, SHADOW); // torse étroit
-  // La cape : des épaules à mi-cuisse, son bas ondule au vent
-  for (let j = 0; j < 46; j++) {
-    const wv = Math.round(Math.sin(t * 4 + j * 0.18) * (j / 46) * 4), half = 8 + Math.round(j * 0.11);
-    P(g, x + s - half + wv, y - 128 + j, half * 2, 1, SHADOW);
+  const s = Math.round(Math.sin(t * 3 + 3.6) * 2);
+  // Jambes longues et droites, bottes hautes
+  P(g, x - 7, y - 90, 5, 90, SHADOW); P(g, x + 2, y - 90, 5, 90, SHADOW);
+  P(g, x - 8, y - 30, 7, 30, SHADOW); P(g, x + 1, y - 30, 7, 30, SHADOW); P(g, x - 10, y - 3, 9, 3, SHADOW); P(g, x + 1, y - 3, 10, 3, SHADOW);
+  // Buste en V : larges épaules, taille fine
+  for (let j = 0; j < 46; j++) { const half = 15 - Math.round(j * 0.17); P(g, x + s - half, y - 136 + j, half * 2, 1, SHADOW); }
+  // La cape : tombe des épaules jusqu'aux genoux, son pan droit gonflé par le vent
+  for (let j = 0; j < 82; j++) {
+    const k = j / 82, wv = Math.round(Math.sin(t * 4 - j * 0.12) * k * 5);
+    const l = 14 + Math.round(k * 3), r = 15 + Math.round(k * 9) + wv;
+    P(g, x + s - l + Math.round(Math.sin(t * 4 - j * 0.1) * k * 2), y - 136 + j, l + r, 1, SHADOW);
   }
-  // Col montant : deux pointes raides de chaque côté du cou, jusqu'à hauteur des oreilles (le ciel passe entre col et tête)
-  for (const sd of [-1, 1]) for (let k = 0; k < 18; k++) P(g, x + s + sd * (8 + Math.round(k * 0.25)) - 1, y - 126 - k, 3, 1, SHADOW);
-  P(g, x + s - 2, y - 136, 4, 10, SHADOW); // cou
-  ell(g, x + s, y - 143, 5, 6, SHADOW); // tête
-  // Cheveux longs : une mèche épaisse que le vent emporte vers la droite et qui s'effile en ondulant
-  for (let k = 0; k < 34; k++) {
-    const wv = Math.sin(t * 5 - k * 0.22) * (k / 34) * 4, th = Math.max(2, Math.round(10 - k * 0.24));
-    P(g, x + s + 1 + k, y - 147 + k * 0.42 + wv, 2, th, SHADOW);
+  for (let k = 0; k < 6; k++) P(g, x + s - 17 + k * 7 + Math.round(Math.sin(t * 4 + k) * 1.5), y - 55, 4, 2 + (k % 2), SHADOW); // bas déchiqueté
+  // Le col montant : un grand col raide derrière la nuque, qui s'évase jusqu'au-dessus des oreilles
+  // (évasé en entonnoir, plus bas que le haut du crâne : la tête dépasse au milieu)
+  for (let k = 0; k < 14; k++) {
+    const half = 10 + Math.round(k * k * 0.07), gap = k < 6 ? 0 : Math.min(half - 3, 3 + (k - 6)); // ses deux pans s'écartent de la nuque
+    if (!gap) P(g, x + s - half, y - 136 - k, half * 2, 1, SHADOW);
+    else { P(g, x + s - half, y - 136 - k, half - gap, 1, SHADOW); P(g, x + s + gap, y - 136 - k, half - gap, 1, SHADOW); }
   }
-  // Un long bras tendu de côté qui lève une bouteille, l'autre poing sur la hanche
-  const ax = x + s - 34, ay = y - 136 + Math.sin(t * 3 + 3.6) * 3;
-  stroke(g, x + s - 9, y - 124, ax, ay + 6, 3, SHADOW);
+  P(g, x + s - 3, y - 150, 6, 10, SHADOW); // la nuque
+  for (const sd of [-1, 1]) P(g, x + s + sd * 23 - (sd < 0 ? 3 : 0), y - 151, 3, 2, SHADOW); // les pointes du col
+  ell(g, x + s, y - 155, 6, 7, SHADOW); // tête
+  // Cheveux longs : ils tombent sur le col, puis le vent les emporte en une longue mèche vers la droite
+  for (let k = 0; k < 6; k++) P(g, x + s - 6, y - 157 + k, 12, 1, SHADOW);
+  for (let k = 0; k < 44; k++) {
+    const wv = Math.sin(t * 5 - k * 0.22) * (k / 44) * 5, th = Math.max(2, Math.round(7 - k * 0.12));
+    P(g, x + s + 2 + k, y - 162 + k * 0.12 + wv, 2, th, SHADOW);
+  }
+  // Un long bras sort de la cape et lève une bouteille vers le soleil
+  const ax = x + s - 40, ay = y - 154 + Math.sin(t * 3 + 3.6) * 3;
+  stroke(g, x + s - 16, y - 118, x + s - 34, y - 126, 4, SHADOW); stroke(g, x + s - 34, y - 126, ax, ay + 6, 4, SHADOW);
   P(g, ax - 2, ay - 12, 5, 12, SHADOW); P(g, ax - 1, ay - 17, 3, 5, SHADOW); P(g, ax - 3, ay - 2, 7, 4, SHADOW); // la bouteille, tenue par le cul
-  stroke(g, x + s + 9, y - 122, x + s + 18, y - 104, 3, SHADOW); stroke(g, x + s + 18, y - 104, x + s + 10, y - 94, 3, SHADOW);
+  if (Math.floor(t * 2) % 3 === 0) P(g, ax + 1, ay - 10, 1, 4, '#f6aa4c');
+}
+// 6. Le violoneux, un perroquet sur l'épaule qui hoche la tête en mesure.
+function fiddler(g, x, y, t) {
+  const s = Math.round(Math.sin(t * 3 + 0.6) * 2);
+  legs(g, x, y, y - 38, 3, 5);
+  P(g, x + s - 11, y - 74, 22, 36, SHADOW); P(g, x + s - 9, y - 76, 18, 2, SHADOW); P(g, x + s - 12, y - 46, 24, 8, SHADOW); // buste, veste
+  P(g, x + s - 3, y - 80, 6, 5, SHADOW); ell(g, x + s - 2, y - 86, 7, 8, SHADOW); // tête penchée sur le violon
+  P(g, x + s - 2, y - 80, 6, 4, SHADOW); P(g, x + s + 1, y - 84, 4, 2, SHADOW); P(g, x + s + 4, y - 82, 2, 6, SHADOW); // queue de cheval nouée
+  // Le violon : la caisse sous le menton qui dépasse à gauche, le manche et la volute tendus vers la gauche
+  ell(g, x + s - 14, y - 78, 6, 4, SHADOW); P(g, x + s - 18, y - 81, 3, 1, SHADOW);
+  stroke(g, x + s - 19, y - 79, x + s - 36, y - 86, 2, SHADOW); ell(g, x + s - 37, y - 87, 2, 2, SHADOW);
+  stroke(g, x + s - 10, y - 72, x + s - 33, y - 84, 4, SHADOW); // bras gauche qui tient le manche
+  // L'archet : la main droite va et vient, l'archet glisse en travers de la caisse
+  const bw = Math.sin(t * 7) * 9, hx = x + s + 18 + bw, hy = y - 66;
+  stroke(g, x + s + 9, y - 72, hx, hy, 4, SHADOW);
+  stroke(g, hx, hy - 2, hx - 36, hy - 15, 2, SHADOW); P(g, hx - 1, hy - 4, 3, 3, SHADOW);
+  // Le perroquet sur l'épaule droite : corps, longue queue qui pend dans le dos, tête de profil au bec crochu qui hoche
+  const px = x + s + 13, py = y - 84, nod = Math.floor(t * 3.5) % 2;
+  ell(g, px, py, 5, 7, SHADOW); P(g, px - 2, py + 5, 4, 12, SHADOW); P(g, px - 1, py + 16, 2, 6, SHADOW); // corps, longue queue
+  ell(g, px + 1, py - 9 + nod, 4, 4, SHADOW); P(g, px + 5, py - 11 + nod, 2, 2, SHADOW); P(g, px + 6, py - 9 + nod, 2, 3, SHADOW); P(g, px + 5, py - 7 + nod, 1, 1, SHADOW); // tête, bec crochu
+  P(g, px - 2, py - 14 + nod, 1, 3, SHADOW); P(g, px, py - 15 + nod, 1, 3, SHADOW); // houppe
+  if (nod) P(g, px + 2, py - 10, 1, 1, '#7fd36a'); // un éclat de plumes vertes dans le soleil
 }
 // 5. Le petit rond à l'accordéon, qui donne le rythme.
 function squeezeMan(g, x, y, t) {
@@ -201,11 +241,12 @@ function figures(g, t, y0) {
   if (!layer) { layer = document.createElement('canvas'); layer.width = FW; layer.height = FH; }
   const l = layer.getContext('2d'); l.imageSmoothingEnabled = false; l.clearRect(0, 0, FW, FH);
   // De gauche à droite, épaule contre épaule
-  squeezeMan(l, 196, y0 + 3, t);
-  hatMan(l, 248, y0, t);
-  hookMan(l, 300, y0 - 1, t);
-  scarfMan(l, 352, y0, t);
-  thinMan(l, 410, y0 + 2, t);
+  fiddler(l, 170, y0 + 1, t);
+  squeezeMan(l, 216, y0 + 3, t);
+  hatMan(l, 260, y0, t);
+  hookMan(l, 306, y0 - 1, t);
+  scarfMan(l, 354, y0, t);
+  thinMan(l, 414, y0 + 2, t);
   const K = 1.5;
   g.drawImage(layer, 0, 0, FW, FH, 300 - 300 * K, y0 - y0 * K, FW * K, FH * K);
 }
@@ -248,7 +289,7 @@ function paintJetty(g, t) {
   const cx = 300;
   g.drawImage(baked('pir-sky', sky), 0, 0);
   sun(g, t, cx); seaOf(g, t, cx);
-  motherShip(g, 70, t);
+  motherShip(g, -18, t);
   // Le ponton : planches qui fuient vers la mer, pieux
   for (let y = 288; y < FH; y++) P(g, 0, y, FW, 1, (y % 6) === 0 ? '#1d1028' : SHADOW);
   for (const px of [20, 160, 300, 440, 580]) P(g, px - 5, 262, 10, 40, SHADOW);
