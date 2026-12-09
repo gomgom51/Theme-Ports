@@ -62,6 +62,72 @@ The refinery crisis was the owner's call to make tankers less of a safe default 
 shown in news, important notifications and the tankers' Contracts tab. The AI's virtuous leaning
 also avoids oil (`VIRTUOUS_OIL_PENALTY`).
 
+## The order of the seas (`sim/order.js`, owner's pick 2026-12-08)
+
+One gauge for the whole world, `state.seaOrder.v` from 0 (Sans loi, lawless) to 100 (Sous contrôle, under control), at rest at
+`ORDER.rest` = 60, which is the game as it played before. One rule to learn: dark jobs wear it down, good deeds build
+it up, and six rules of the sea slide with it for everyone. The module only reads the state; each rule calls it where
+it is computed (screen and roll agree, humans and rivals alike). Its look in the top bar is built by the gauge thread
+from `orderOf`, `orderRules` (the six rules of the day) and `orderMonth` (what moved it this month, by cause and company).
+
+What moves it (`ORDER.moves`, `moveOrder(state, why, cid)`): a dark job delivered −1.5 (`onDarkDone`), a discreet parcel
+delivered −0.2 (`onParcel`), a misdeed signed or taken −5 (`checkRecords`), a month on the blacklist −0.5 per company;
+an emergency aid delivered on time +1, a dishonest shipper denounced +1, a deed earned +5, a month at reputation 90 or
+more +0.5 per company (`orderMonthly`, 1st of the month). Each month it drifts `ORDER.drift` (1) point back toward 60.
+Five stages (`orderBand`), named as on the gauge card: Sans loi (under 25), Eaux troubles (25–40), Équilibre
+(40–75), Surveillées (75–90), Sous contrôle (over 90). Entering a stage is announced to everyone with its name
+(`orderCrossing`, `orderDaily` in `game.js`: news and a toast); the rules slide smoothly, nothing jumps at a stage.
+
+What slides (`ORDER.slides`, value at 0 / 60 / 100, a straight line between; `orderK(state, id, v)`):
+
+| Rule | 0 | 60 | 100 | Where | Which day's value |
+|---|---|---|---|---|---|
+| Enforcing port fines a marked ship | 10 % | 35 % | 55 % | `sanctionRisk`, `sanctionPreview` (`sim/shady.js`) | departure day (`voyage.seaOrder`) |
+| Customs find a parcel or a dark cargo | × 0.5 | × 1 | × 1.4 | `detectionChance(…, ok)`, `darkDetect` | taken with the cargo (`customsK`) |
+| Worn ships inspected | × 0.6 | × 1 | × 1.4 | `inspectionOdds(…, ok)` (`sim/incidents.js`) | departure day |
+| Pirate attacks | × 2 | × 1 | × 0.5 | `piracyRisk(…, ok)`, `piracyHour` | departure day |
+| Insurance premium | × 1.3 | × 1 | × 0.85 | `premiumPerDay`, `fleetPremium` | paid day by day |
+| Premium contracts on offer (trust 40+) | × 0.7 | × 1 | × 1.3 | `makeContract`, port offers only | the day's offers |
+
+Premium contracts: below 1, a premium offer does not appear with odds 1 − k; above 1, an ordinary offer is drawn again
+with odds (k − 1) / (1 − `PREMIUM_SHARE`) (29 % of open offers are premium at rest). At 60 nothing draws a random number
+more than before. Rule 1: a standing order remembers the order of the day it was given (`orders.seaOrder`); the ship
+never sails into a marked-ship fine or a pirate zone whose odds are higher than that day's (`captainStep` in
+`sim/orders.js`). Sea patrols, the transponder gap and the papers trace do not read it.
+
+### The maritime council (`sim/council.js`, readers in `sim/order.js`)
+
+The reputation leader's move. A company at reputation `COUNCIL.rep` (90) with `COUNCIL.deeds` (3) deeds, not
+blacklisted, sits on the council (the best reputation if several, `seatOf`). Once a year for the whole world
+(`COUNCIL.every`), it chooses one measure for `COUNCIL.lasts` (182) days, announced to everyone `COUNCIL.notice` (30)
+days before it starts (news, a toast to each player, a line in the important notifications); when it starts the
+order of the seas rises `COUNCIL.order` (10) points (`moveOrder(…, 'council')`). A player chooses in a window
+(`ui/council.js`: three measures, « Passer mon tour » = none this year, « Plus tard » = asked again in `COUNCIL.ask`
+days); a rival chooses alone (virtuous → charter, a shadow or blacklisted rival in the game → patrols, else
+inspections).
+
+Picture (owner's ask 2026-12-08, "an assembly of respectable people from the world sea trade"): with scenes on and
+☰ → Scènes « Conseil maritime » on (`councilScenesOn`), the window is the `council` scene (`ui/councilscene.js`, fine
+pixel art at 600 × 336, res 3 crisp) with the same text and buttons under it. View `hemicycle`: about 80 delegates drawn
+at random (`lookOf`: skin, hair, suit, blazer, turtleneck, shawl, headwrap, dress uniform without cap) on three curved
+rows under a world sea chart (`LAND_COARSE`) whose routes light up, the president at the lectern seen from behind and
+the player's seat with a pennant in the company colour; once a measure is picked, a second scene « Le conseil vote »
+shows them raising green voting cards. View `table` (a measure announced by another company, the `council` note): a
+long leather-topped table toward a harbour in daylight, the player's high-backed chair in front with its emblem
+(`logoMask` from `officepx.js`). Design rules kept: the council's emblem is a ship's wheel (never the anchor, which is the
+game's logo and the « Ancre » emblem), its banners are navy with a gold compass star (no national flag), slate-blue
+stone and brass rather than the offices' velvet and chandeliers, no dark glasses or hats. With the row off, the plain
+window and the toast.
+
+| Measure | Effect | Where |
+|---|---|---|
+| Inspections dans tous les ports | worn ships inspected × `COUNCIL.inspect` (2) everywhere | `inspectK` in `sim/incidents.js` |
+| Patrouilles de l'embargo | the embargo stamp is checked in every port outside embargoed countries | `sanctionRisk` in `sim/shady.js` |
+| Charte des cargaisons propres | contracts offered during the measure: useful goods +10 %, oil −10 % (`COUNCIL.charter`) | `charterK` in `makeContract` |
+
+Rule 1: a roll counts a measure only if it was announced before the ship sailed (`councilOn(state, id, departT)`);
+screens count it from its announcement.
+
 ## Disasters and emergency aid (pro bono)
 
 - `darkDaily`: a hurricane/typhoon/cyclone of force ≥ `CHARITY.stormForce` (11) within half its radius

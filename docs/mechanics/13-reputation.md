@@ -161,3 +161,6 @@ HUD feedback (`main.js` `standingFloats`): each one-off change (any source excep
 shown at once as a floating "±x 🤝/💚" with its sound (trust: an eagle's cry `sons/confiance-plus.mp3` / two long, low crow caws
 `sons/confiance-moins.mp3` (1.4 s; owner's pick 2026-12-01, long caws instead of the short ones 2026-12-02), levelled together and played at the same gain; virtue: harp up / down),
 even under one point. The daily drift stays silent and only floats a number per whole point.
+
+Reputation 90 with three deeds also gives a seat at the maritime council: one measure a year for everyone
+([10](10-world-events.md), `sim/council.js`).

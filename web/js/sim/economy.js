@@ -12,6 +12,7 @@ import { techValueK, shipDraft, underWarranty, isElectric, canCharge, genNow } f
 import { ELECTRIC, FUTURE_CONTRACTS } from '../data/tech.js';
 import { fastRepair, FAST_REPAIR_HOURS, portFeeShare } from './crew.js';
 import { portFeeK } from './perks.js';
+import { orderK, PREMIUM_REP, PREMIUM_SHARE, charterK } from './order.js';
 
 export const FUEL_BASE = 620;          // $/t de fuel quand le cours des raffinés est à 1
 export const HOLD_TYPES = ['vrac', 'liquide', 'divers', 'conteneurs', 'chimique', 'gpl', 'gnl', 'vehicules', 'frigo', 'lourd'];
@@ -384,7 +385,7 @@ export const futureTarget = (state, p) => (futureGoodsAt(state, p).length ? FUTU
 // future : contrat d'avenir (marchandise réservée aux navires récents, data/goods.js FUTURE_ROUTES).
 // reach : filtre des destinations (port → vrai si le navire visé peut y aller), pour un contrat taillé
 // pour un navire précis (démarchage, famille d'abord, contrats du départ).
-export function makeContract(state, ctx, rng, from, forType = null, { regional = false, big = false, future = false, reach = null } = {}) {
+export function makeContract(state, ctx, rng, from, forType = null, { regional = false, big = false, future = false, reach = null, again = false } = {}) {
   const P = PORTS[from];
   // Port saisonnier : des offres seulement s'il est libre de glace pour quelques jours encore.
   if (isSeasonal(from) && iceRisk(state, from, state.t + 4 * HOURS_PER_DAY) > 0) return null;
@@ -452,7 +453,8 @@ export function makeContract(state, ctx, rng, from, forType = null, { regional =
   // Affaire en or (rare) : un chargeur pressé paie bien plus, mais l'offre ne dure pas.
   const golden = reservedFor == null && rng.chance(GOLDEN_CHANCE);
   const express = golden && rng.chance(GOLDEN_EXPRESS.share);
-  const pay = Math.round((est.total * ballast * margin * riskPremium * (future ? FUTURE_CONTRACTS.pay : 1) * (urgent ? 1.18 : 1) * (embargo ? EMBARGO_PREMIUM : 1) * (reservedFor != null ? 1 + RESERVE_BONUS : 1) * (golden ? rng.range(1.6, 2.2) : 1) * (express ? GOLDEN_EXPRESS.pay : 1)) / 1000) * 1000;
+  // Charte des cargaisons propres du conseil maritime (sim/order.js charterK) : marchandises utiles +10 %, pétrole −10 %.
+  const pay = Math.round((est.total * charterK(state, good) * ballast * margin * riskPremium * (future ? FUTURE_CONTRACTS.pay : 1) * (urgent ? 1.18 : 1) * (embargo ? EMBARGO_PREMIUM : 1) * (reservedFor != null ? 1 + RESERVE_BONUS : 1) * (golden ? rng.range(1.6, 2.2) : 1) * (express ? GOLDEN_EXPRESS.pay : 1)) / 1000) * 1000;
   const deadlineDays = express ? est.days * GOLDEN_EXPRESS.deadline[0] + GOLDEN_EXPRESS.deadline[1] : est.days * (urgent ? 1.12 : 1.35) + 3;
   // Vers un port saisonnier : livrable avant les glaces, ou réservé (mieux payé) aux navires de
   // classe glace en fin de saison ; sinon, pas de contrat.
@@ -469,6 +471,11 @@ export function makeContract(state, ctx, rng, from, forType = null, { regional =
   // Affaire en or express : un navire plus rapide que celui de référence.
   const minSpeed = express ? Math.round(T.speed * GOLDEN_EXPRESS.speed * 10) / 10 : hold === 'conteneurs' || hold === 'frigo' ? Math.round(T.speed * 9) / 10 : 0;
   const minRep = clamp(Math.round((margin - 0.96) * 117 + (pay > 1.5e6 ? 15 : 0) + (urgent ? 5 : 0)), 0, 75);
+  // Ordre des mers (sim/order.js) : moins de contrats premium en mers sans loi (l'offre ne paraît pas), plus en mers bien
+  // tenues (une offre ordinaire est tirée une seconde fois, ce qui donne parfois une premium). Au repos, rien ne change.
+  const ok = again || forType ? 1 : orderK(state, 'premium'); // seulement les offres du port, pas celles faites pour un navire
+  if (ok < 1 && minRep >= PREMIUM_REP && !rng.chance(ok)) return null;
+  if (ok > 1 && minRep < PREMIUM_REP && rng.chance(Math.min(1, (ok - 1) / (1 - PREMIUM_SHARE)))) return makeContract(state, ctx, rng, from, forType, { regional, big, future, reach, again: true });
   return {
     id: state.nextId++, from, to, good, qty, hold, pay: ice ? Math.round((pay * ICE.iceContract) / 1000) * 1000 : pay, urgent, minRep, client, regional, big, minSpeed, embargo, ice,
     future, minGen: future ? GOODS[good].future : 0, // contrat d'avenir : navire de cette génération ou plus récent

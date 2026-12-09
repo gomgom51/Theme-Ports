@@ -13,6 +13,7 @@ import { getLang } from '../i18n.js';
 import { KEYS, readFlag, writeFlag } from './storage.js';
 import { sceneShip } from './sceneship.js';
 import { artOf } from './futureships.js';
+import { paintCouncil } from './councilscene.js';
 
 // Le navire de la scène (sceneship.js) : son modèle, à l'échelle, posé par l'étrave.
 // Étrave qui centre le navire en cx, sans dépasser maxBow : un grand navire déborde à gauche.
@@ -1248,6 +1249,11 @@ export const SCENES = {
   },
   // Colis livré : la nuit, sous la lanterne du quai, le capitaine remet le colis à l'acheteur
   // contre une mallette ; il l'entrouvre : les billets y sont.
+  // Le conseil maritime (ui/councilscene.js, pixel art fin) : variant = { view: 'hemicycle' | 'table', vote: couleur des
+  // cartons levés, logo : l'emblème du joueur sur son fauteuil }. Pas de boucle : l'heure tourne sans saut (routes, navires, regards), les cartons restent levés.
+  // grand : fenêtre plus large, pour que l'assemblée se lise (choix du propriétaire : « l'écran qu'on attend »).
+  council: { title: 'Conseil maritime', mood: 'info', res: 3, crisp: true, grand: true,
+    draw(g, t, o) { const v = o.variant || {}; paintCouncil(g, t, { view: v.view, vote: v.vote, logo: v.logo, color: o.color }); } },
   darknews: {
     title: 'Dans les nouvelles', mood: 'bad', loop: [0, 6],
     draw(g, t, o) { ({ armes: newsArms, drogue: newsDrugs, migrants: newsMigrants }[o.variant] || newsArms)(g, t, o); },
@@ -2255,6 +2261,7 @@ export const SCENES = {
 // choisie (app.sceneSpeed), appliquée quand la dernière fenêtre de la file se ferme (nextScene, main.js) ; la croix
 // laisse le jeu en pause. next : une fenêtre suit toujours cette scène (colis livré → la paie, navire détourné → la
 // rançon…) : pas de boutons du temps, la scène se ferme seule après un tour de son animation et la fenêtre s'ouvre.
+// content peut être une fonction (close) => nœud : des choix dans le texte qui ferment la scène avec leur valeur.
 export function showScene(app, kind, { title, text = '', content = null, color = '#c0392b', variant = null, force = null, ship = null, buttons = [], clickClose = true, next = false } = {}) {
   const S = SCENES[kind];
   if (!S) return Promise.resolve(null);
@@ -2299,10 +2306,10 @@ export function showScene(app, kind, { title, text = '', content = null, color =
     const foot = time || buttons.length ? h('div.scene-foot', [time || h('span'),
       buttons.length ? h('div.dialog-buttons', buttons.map((b) => h('button.btn', { class: b.kind || '', onclick: () => close(b.value) }, b.label))) : null]) : null;
     const wrap = h('div.dialog-wrap.scene-wrap', { onclick: (e) => { if (e.target === wrap) close(null); } }, [
-      h('div.dialog.wide.scene-dialog', { class: S.mood }, [
+      h('div.dialog.wide.scene-dialog', { class: [S.mood, S.grand ? 'scene-grand' : ''].filter(Boolean).join(' ') }, [
         h('button.dialog-close', { title: next ? 'Passer' : 'Fermer (le jeu reste en pause)', 'aria-label': 'Fermer', onclick: () => close(null) }, '✕'),
         h('h2', title || S.title),
-        h('div.scene', [canvas, bar, content ? h('div.scene-text', content) : text ? h('p.scene-text', text) : null]),
+        h('div.scene', [canvas, bar, content ? h('div.scene-text', typeof content === 'function' ? content(close) : content) : text ? h('p.scene-text', text) : null]),
         foot,
       ]),
     ]);
@@ -2347,6 +2354,9 @@ export const setWorldScenesOn = (on) => writeFlag(KEYS.worldScenes, on);
 // première offre. Coupée, l'avis reste une notification (avec « Réagir »).
 export const campaignScenesOn = () => readFlag(KEYS.campaignScenes, true);
 export const setCampaignScenesOn = (on) => writeFlag(KEYS.campaignScenes, on);
+// Préférence : le conseil maritime en scène (l'hémicycle pour choisir, la grande table pour une mesure annoncée), oui par défaut.
+export const councilScenesOn = () => readFlag(KEYS.councilScenes, true);
+export const setCouncilScenesOn = (on) => writeFlag(KEYS.councilScenes, on);
 export const darkNewsOn = () => readFlag(KEYS.darkNews, true);
 export const setDarkNewsOn = (on) => writeFlag(KEYS.darkNews, on);
 export const hostileScenesOn = () => readFlag(KEYS.hostileScenes, true);

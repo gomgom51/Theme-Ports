@@ -27,6 +27,7 @@ import { SHADY_PORTS } from '../data/sanctions.js';
 import { closedPort } from './shadow.js';
 import { money, num } from './format.js';
 import { DEPOT } from '../data/depot.js';
+import { orderOf } from './order.js';
 
 // why : la raison, quand l'interface doit y réagir (« carburant-fonds » : pas de quoi payer le plein).
 const fail = (msg, why = null) => ({ ok: false, msg, why });
@@ -272,6 +273,7 @@ function launch(state, ctx, ship, plan) {
   ship.voyage = {
     from: ship.port, to: plan.to, speed: p.speed, closed: p.closed, progress: 0,
     departT: state.t, nm: p.nm, eta: p.eta, waitCanal: null, stalledUntil: 0, storms: [], startCond: ship.condition,
+    seaOrder: orderOf(state), // ordre des mers du départ : pirates, amende d'embargo et inspection s'y tirent (sim/order.js, règle n° 1)
   };
   // Suivi du navire : un voyage de plus (sa recette s'inscrit à la livraison ou à la vente).
   const st = shipTrack(state, ship), ctr = ship.cargo?.contractId ? contractById(state, ship.cargo.contractId) : null;

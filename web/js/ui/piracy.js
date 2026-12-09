@@ -10,8 +10,9 @@ import { h, money, dialog, toast, pctOf } from './dom.js';
 
 // Ligne de risque pour un voyage (zones traversées, risque d'attaque, chance de repousser).
 // company : la compagnie du navire (haut fait « Corsaire », sim/perks.js : attaques deux fois moins fréquentes).
-export function piracyLine(ship, route, speed, company = null) {
-  const r = piracyRisk(ship, route, speed, company);
+// ok : × les attaques selon l'ordre des mers (sim/order.js).
+export function piracyLine(ship, route, speed, company = null, ok = 1) {
+  const r = piracyRisk(ship, route, speed, company, ok);
   if (!r) return null;
   // Une zone par morceau de texte : la traduction anglaise les reconnaît une à une.
   const names = r.zones.flatMap((x, i) => [i ? ', ' : null, h('span', `${x.zone.name} (piraterie ${x.zone.level})`)]);

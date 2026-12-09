@@ -60,7 +60,8 @@ ice contract (end of season, ice class only) × ICE.iceContract (1.3)
    the card (⏰ express, speed and deadline in the detail).
 8. `minSpeed`: containers and reefer need ≥ 90 % of the reference ship's speed; express golden deals ≥ 104 %
    (every type's top speed is 105–113 % of its service speed, so the fastest of each type qualify).
-9. `minRep` (trust required) = `clamp((margin − 0.96) × 117 + (pay > 1.5 M$ ? 15) + (urgent ? 5), 0, 75)`.
+9. `minRep` (trust required) = `clamp((margin − 0.96) × 117 + (pay > 1.5 M$ ? 15) + (urgent ? 5), 0, 75)`. A premium
+   offer (`minRep` ≥ 40) follows the order of the seas (fewer when lawless, more when well kept, port offers only, [10](10-world-events.md)).
 10. `clientRep` = shipper's own demand: reliability ≥ 85 → 50, ≥ 75 → 40, else 0 (loyal partners exempt).
 11. Refinery crisis: oil contracts return null unless embargoed (see [10](10-world-events.md)).
 

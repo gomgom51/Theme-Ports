@@ -4,7 +4,7 @@ import { homeOf } from '../sim/home.js';
 import { PORTS, FLAGS } from '../data/ports.js';
 import { EMBARGOED, ENFORCING, SHADY_PORTS, customsLevel, corruption } from '../data/sanctions.js';
 import { portName, pickShipName } from '../sim/core.js';
-import { detectionChance, seizureFine, sanctionRisk, sanctionPreview, taintActive, isEmbargoed, acceptOffer, resolveCase, taintEnd, markDays, cargoSteps, gangPay, proposeParcel, acceptProposal, PAPERS, papersActive, papersRisk, papersQuote, buyPapers, GAP, gapRisk } from '../sim/shady.js';
+import { detectionChance, seizureFine, sanctionRisk, sanctionPreview, taintActive, isEmbargoed, acceptOffer, resolveCase, taintEnd, markDays, cargoSteps, cargoCustomsK, gangPay, proposeParcel, acceptProposal, PAPERS, papersActive, papersRisk, papersQuote, buyPapers, GAP, gapRisk } from '../sim/shady.js';
 import { Rng } from '../sim/util.js';
 import { h, money, date, dialog, toast, dec } from './dom.js';
 import { flagEl } from './flags.js';
@@ -53,7 +53,7 @@ export function shadyLines(state, ship, to, { general = true, short = false } = 
   if (short) return shadyShort(state, ship, to);
   const out = [];
   if (ship.contraband && to) {
-    const p = detectionChance(ship, to, homeOf(state, ship), ship.contraband.steps || 0);
+    const p = detectionChance(ship, to, homeOf(state, ship), ship.contraband.steps || 0, ship.contraband.customsK ?? 1);
     const dest = ship.contraband.to === to;
     // Morceaux dans des nœuds séparés : chacun se traduit seul (la destination et le niveau de risque varient).
     out.push(h(`div.risk-line.${levelClass(p) || 'x'}`, [
@@ -92,7 +92,7 @@ export function shadyLines(state, ship, to, { general = true, short = false } = 
 function shadyShort(state, ship, to) {
   const out = [];
   if (ship.contraband && to) {
-    const p = detectionChance(ship, to, homeOf(state, ship), ship.contraband.steps || 0);
+    const p = detectionChance(ship, to, homeOf(state, ship), ship.contraband.steps || 0, ship.contraband.customsK ?? 1);
     out.push(h(`div.risk-line.${levelClass(p) || 'x'}`, { title: `Si la douane le trouve : amende de ${money(seizureFine(ship.contraband.pay))} et 10 à 25 jours d'immobilisation.` }, [h('span', `🕵 Fouille du colis à ${portName(to)} :`), ' ', h('b', riskWords(p, ship.crew || 0))]));
   }
   const taint = taintActive(state, ship);
@@ -132,7 +132,7 @@ export function offersSection(app, ship) {
   if (ship.contraband) { box.append(h('p.muted', `Un colis est déjà caché à bord (pour ${portName(ship.contraband.to)}).`)); return box; }
   if (!offers.length) { box.append(h('p.muted', 'Personne ne vous a approché aujourd\'hui.')); return box; }
   for (const o of offers) {
-    const p = detectionChance(ship, o.to, homeOf(state, ship), cargoSteps(state, ship)), pay = gangPay(state, ship.owner, o.pay);
+    const p = detectionChance(ship, o.to, homeOf(state, ship), cargoSteps(state, ship), cargoCustomsK(state)), pay = gangPay(state, ship.owner, o.pay);
     box.append(h('div.card', [
       h('div.card-main', [
         h('div.card-title', ['📦 Colis pour ', flagEl(PORTS[o.to].flag), ` ${portName(o.to)}`, h('span.tag', `douane ${customsWord(PORTS[o.to].flag)}`)]),
@@ -198,7 +198,7 @@ export async function maybeProposeParcel(app, ship, to) {
   const o = app.withRng((rng) => proposeParcel(state, ctx, rng, ship, to));
   if (!o) return;
   const ask = async (offer, insisting) => {
-    const p = detectionChance(ship, offer.to, homeOf(state, ship), cargoSteps(state, ship));
+    const p = detectionChance(ship, offer.to, homeOf(state, ship), cargoSteps(state, ship), cargoCustomsK(state));
     const title = insisting ? 'Il insiste' : 'Une proposition discrète';
     // Le contrebandier de l'équipage (onglet Équipage), en grand à gauche du texte (choix du propriétaire, 2026-11-30).
     const body = h('div.offer-body', [crewPic(SKILLS.contrebande.icon), h('div', [

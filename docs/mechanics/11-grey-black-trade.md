@@ -16,7 +16,7 @@ best tools for grey and black trade (`CONCEALMENT`, `darkCapable`).
   `embargoStamp` in `ui/shady.js`, tooltip with the end date); unmarked ships never show it.
 - Why do it: embargoed ports pay imports ×1.08, sell exports ×0.95 (thin markets move fast),
   freight ×1.25, generous cargo loans (LTV 0.9 at 30 %), dark jobs, oil contracts during the refinery crisis.
-- Arriving in an **enforcing** port with active taint: 35 % (`SANCTION_ODDS` × equip `sanction`, the
+- Arriving in an **enforcing** port with active taint: 35 % at rest, 10 % to 55 % with the order of the seas of the departure day ([10](10-world-events.md), `orderK('sanction')` × equip `sanction`, the
   transponder halves it) → fine `clamp(25 % × taint value, 500 k, 12 M)` (× 0.7 if the company's
   flag is not enforcing), virtue −8, stain, taint cleared, AI avoids embargo for a year.
   `sanctionPreview` / `sanctionRisk` show odds and fine before trading and before departure.
@@ -39,7 +39,7 @@ best tools for grey and black trade (`CONCEALMENT`, `darkCapable`).
 - On arrival (first thing in `checkSanctions`) the gap is always cleared. In an enforcing port it is noticed 1 time
   in 3: fine 150 k$ (`sinistres`, `sanctions` stat), ship held 3 days (`busyWhat 'saisie'`, unloading waits), news and
   a `sanction` note (pauses the game, never auto-resumes), and the embargo check at that call ignores the transponder
-  (`sanctionRisk(…, seen)`: 35 % instead of 17.5 %); before arrival the shown embargo odds blend both cases (about
+  (`sanctionRisk(…, seen)`: the full odds instead of half); before arrival the shown embargo odds blend both cases (about
   23 % with the transponder on). No RNG draw without a gap (random streams unchanged).
 - Where: at sea the Voyage tab has a transponder card with its switch (`beaconAtSea` in `ui/panel-ship.js`; before
   2026-12-05 the switch lived only on the Escale tab's equipment card, so only the simulation could flip it at sea).

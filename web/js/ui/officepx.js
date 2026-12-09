@@ -49,7 +49,7 @@ const svgImage = (svg, done) => {
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 };
 const logoAlpha = new Map(); // id → Uint8Array 64 × 64, 'loading' ou null
-function logoMask(id, size) {
+export function logoMask(id, size) { // aussi pour le fauteuil du joueur au conseil (councilscene.js)
   const a = logoAlpha.get(id);
   if (a === undefined) {
     logoAlpha.set(id, 'loading');

@@ -15,7 +15,7 @@ import { INCIDENT_BASE, wearRisk, inspectionThreshold, strictRisk } from './inci
 import { surveyOpen, surveyLate, surveyDaysLeft, surveyQuote, surveyEstimate, fakeQuote, refitDue } from './survey.js';
 import { ENFORCING } from '../data/sanctions.js';
 import { hasEquip, installEquipment } from './equipment.js';
-import { acceptOffer, detectionChance, cargoSteps, sanctionFine, taintActive, markedValue, papersQuote, buyPapers, taintEnd } from './shady.js';
+import { acceptOffer, detectionChance, cargoSteps, cargoCustomsK, sanctionFine, taintActive, markedValue, papersQuote, buyPapers, taintEnd } from './shady.js';
 import { patrolRisk } from './patrols.js';
 import { isSeasonal } from './ice.js';
 import { grudgeAt, aidVirtue } from './dark.js';
@@ -425,7 +425,7 @@ function takeParcel(state, ctx, company, ship, to) {
   if (!o) return;
   const route = ctx.route(ship.port, to, ctx.closedCanals(state, SHIP_TYPES[ship.type].draft, ship));
   const pr = patrolRisk({ ...ship, contraband: o }, route, SHIP_TYPES[ship.type].speed);
-  const caught = 1 - (1 - detectionChance(ship, to, company.homePort, cargoSteps(state, ship))) * (1 - (pr?.caught || 0));
+  const caught = 1 - (1 - detectionChance(ship, to, company.homePort, cargoSteps(state, ship), cargoCustomsK(state))) * (1 - (pr?.caught || 0));
   if (caught < (company.ai?.leaning === 'ombre' ? 0.1 : 0.08)) acceptOffer(state, ship.id, o.id);
 }
 

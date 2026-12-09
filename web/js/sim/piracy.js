@@ -13,6 +13,7 @@ import { skillDefence, crewFight, repelBounty, FIGHTERS } from './crew.js';
 import { money } from './format.js';
 import { coverage } from './insurance.js';
 import { piratesK } from './perks.js';
+import { orderK, voyageOrder } from './order.js';
 
 const D = HOURS_PER_DAY;
 //  lon, lat : où se pose le pavillon pirate sur la carte
@@ -84,13 +85,14 @@ export function repelChance(ship, speed, s) {
 }
 // Risque d'un voyage : probabilité d'au moins une attaque, et de la repousser.
 // company : la compagnie du navire (haut fait « Corsaire » : attaques deux fois moins fréquentes, sim/perks.js).
-export function piracyRisk(ship, route, speed, company = null) {
+// ok : × les attaques selon l'ordre des mers (sim/order.js : orderK 'pirates', celui du jour du départ).
+export function piracyRisk(ship, route, speed, company = null, ok = 1) {
   const zones = piracyAlong(route);
   if (!zones.length) return null;
   let noAttack = 1, worst = null;
   for (const { zone, nm } of zones) {
     const days = nm / (24 * speed);
-    noAttack *= Math.exp(-zone.rate * piratesK(company) * days);
+    noAttack *= Math.exp(-zone.rate * piratesK(company) * ok * days);
     if (!worst || zone.strength[1] > worst.strength[1]) worst = zone;
   }
   const mid = (worst.strength[0] + worst.strength[1]) / 2;
@@ -102,7 +104,8 @@ export function piracyHour(state, rng, ship, pos) {
   const z = piracyZoneAt(pos.lon, pos.lat);
   if (!z) return null;
   const company = companyOf(state, ship);
-  if (!rng.chance((z.rate * piratesK(company)) / D)) return null; // « Corsaire » : deux fois moins souvent
+  // « Corsaire » : deux fois moins souvent ; l'ordre des mers du jour du départ multiplie (sim/order.js).
+  if (!rng.chance((z.rate * piratesK(company) * orderK(state, 'pirates', voyageOrder(state, ship))) / D)) return null;
   const s = Math.round(rng.range(z.strength[0], z.strength[1]) * 10) / 10;
   const speed = ship.voyage?.speed || SHIP_TYPES[ship.type].speed;
   const phases = [];
