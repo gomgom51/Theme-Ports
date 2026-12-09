@@ -83,7 +83,8 @@ export const deedCount = (company) => Object.keys(company.hon?.deeds || {}).leng
 // compagnie IMAGE.k × n² de ses actifs, au plus IMAGE.cap. La première pèse peu, la troisième déjà bien plus.
 export const IMAGE = { k: 0.02, cap: 0.5 };
 export const honoursHeld = (state, c) => deedCount(c) + recordsHeld(state, c.id).length + recordsHeld(state, c.id, 'evil').length;
-export const imageShare = (state, c) => { const n = honoursHeld(state, c); return Math.min(IMAGE.cap, IMAGE.k * n * n); };
+export const imageFor = (n) => Math.min(IMAGE.cap, IMAGE.k * n * n); // part des actifs pour n distinctions (aussi la route de Max)
+export const imageShare = (state, c) => imageFor(honoursHeld(state, c));
 
 // ---------- Crochets (appelés par la simulation) ----------
 export function onDelivered(state, company, { qty, good, late }) {

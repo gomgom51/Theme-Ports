@@ -110,10 +110,11 @@ function fillDefaults(state) {
     c.legendHold ??= null; c.legendTold ??= null; // « Compagnie légendaire » : compte à rebours des cinq records ({ since, told }), dernière annonce
     c.secretInfamy ??= 0; // dossier secret des affaires noires (sim/shadow.js) ; l'infamie déjà là reste publique
     if (c.human) c.advisor ??= newAdvisor(true); else c.advisor ??= null; // conseiller (sim/advisors.js) : Max d'office, point vert, sans fenêtre de choix
-    if (c.advisor) { c.advisor.route ??= null; c.advisor.said ??= {}; delete c.advisor.ready; } // « La route » (version 0.031) : l'étape en cours, annoncée une fois au chargement ; les deux actions n'existent plus ; said : les paroles de Viktor sur les affaires noires (0.033)
+    if (c.advisor) { c.advisor.route ??= null; c.advisor.said ??= {}; delete c.advisor.ready; } // « La route » (version 0.031) : l'étape en cours, annoncée une fois au chargement ; les deux actions n'existent plus ; said : les paroles datées (affaires noires de Viktor 0.033, conseil de rentabilité 0.036)
     if (c.hon) c.hon.dealt ??= 0;
     if (c.hon) c.hon.deedsEver ??= Object.fromEntries(Object.keys(c.hon.deeds || {}).map((id) => [id, true])); // hauts faits déjà comptés pour l'ordre des mers // « Le fossoyeur » : pertes infligées par vos campagnes (compte à partir de cette version)
     if (c.advisor) c.advisor.bigSaid ??= null; // Viktor : la grosse affaire déjà annoncée (sa date de prochaine affaire, sim/advisors.js)
+    if (c.advisor) delete c.advisor.snaps; // relevés mensuels de l'ancien conseil « perte sur six mois » (remplacé par la rentabilité depuis l'achat, 0.036)
     c.depot ??= null; // entrepôt du port d'attache (sim/depot.js)
     if (!c.darkBoard) { c.darkBoard = {}; delete c.darkOfferAt; } // tableau des gangs (sim/dark.js, réseau de l'ombre) : une partie d'avant l'ouvre au prochain jour, sans le délai de l'ancien tirage
     c.bankNotice ??= 0; // préavis de la banque avant une saisie (game.checkBank) : date limite, 0 sans préavis

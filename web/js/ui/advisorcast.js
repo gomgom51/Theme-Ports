@@ -2,6 +2,7 @@
 // state : { mouth, blink ('open' | 'half' | 'closed'), brow (humeur), lift (sourcils levés 0/1), dy (hochement 0/1),
 //           t (n° d'image), gesture (0..1) }
 import { W, H, CX, Pix, mix, maskOf, inPoly, inEll, sym, fill, outline, lit, stamp, stampC, line, hash, bay, hex } from './advisorkit.js';
+import { LAND_COARSE } from '../data/world.js';
 import { drawHead, drawNeck, eyes, brows, nose, mouth, lines, faceHW } from './advisorface.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -369,9 +370,9 @@ export function drawZafir(st = {}) {
 }
 
 // =====================================================================================================
-// GRACE HAUTECŒUR, « la Grande Dame des quais » : silhouette fine, robe framboise sans manches à encolure bateau,
+// GRACE HAUTECŒUR, « la Grande Dame du Conseil » (le conseil maritime) : silhouette fine, robe framboise sans manches à encolure bateau,
 // rang de perles, carré brushing aux épaules avec frange balayée, sourire franc (les dents vont et viennent).
-// Fond clair : toile de studio, lumière douce depuis la gauche.
+// Fond : la salle du Conseil maritime, la grande carte des mers dans son cadre de laiton entre deux bannières.
 // =====================================================================================================
 const GRA = {
   skin: ['#3a1d14', '#5e3322', '#83492c', '#a2633d', '#c08257'],
@@ -379,60 +380,102 @@ const GRA = {
   dress: ['#5a0f2c', '#8c1d45', '#c22e62', '#de5585', '#f08aac'],
   iris: '#6a3a1a',
 };
+// ---------- Le conseil maritime (fond de Grace) : palette de la scène « Conseil maritime » (councilscene.js) ----------
+// pierre bleu ardoise, laiton, cuir sarcelle des bancs, pupitres de bois, bannières marine à la rose des vents d'or.
+// Lumière d'en haut à gauche (un jour tombé d'une verrière hors champ, sans fenêtre visible). Aucun sceau du conseil
+// (l'anneau de corde se lirait comme une barre nue à 80 × 80) ; bancs vides : la salle au calme, pas un vote.
+const CN = {
+  stone: ['#1c2c3c', '#263c50', '#30495e', '#3d5c72', '#55788e'],
+  brass: ['#5e4818', '#8a6a2a', '#c9a24a', '#e2bf68', '#f6e2a0'],
+  wood: ['#2a1c14', '#3e281c', '#55382a', '#6e4630', '#8e6040'],
+  leather: ['#123236', '#1a3f43', '#225056', '#2f6266', '#43797c'],
+  navy: ['#121e3e', '#1a2a56', '#1e3264', '#26407a', '#3a5694'],
+};
+const SUN = '#fff1cc';
+// Bannière : drap marine pendu à une tringle de laiton, rose des vents d'or, deux galons, queue d'aronde.
+function councilBanner(p, x0, y0, w, h, lit = true) {
+  for (let x = x0 - 1; x <= x0 + w; x++) p.set(x, y0 - 1, x === x0 - 1 || x === x0 + w ? CN.brass[1] : CN.brass[lit && x < x0 + w / 2 ? 4 : 2], 0);
+  const notch = (j) => (j > h - 4 ? j - (h - 4) : 0);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    if (notch(j) && Math.abs(i - (w - 1) / 2) < notch(j)) continue;
+    const edge = i === 0 ? (lit ? 4 : 3) : i === w - 1 ? 0 : (i < w / 2 === lit ? 3 : 2);
+    p.set(x0 + i, y0 + j, j === 0 ? CN.navy[1] : CN.navy[edge], 0);
+  }
+  for (const yy of [y0 + 2, y0 + h - 7]) for (let i = 1; i < w - 1; i++) p.set(x0 + i, yy, CN.brass[i < w / 2 ? 3 : 2], 0);
+  const cx = x0 + Math.floor(w / 2), cy = y0 + Math.round(h * 0.42);
+  for (let d = -3; d <= 3; d++) { p.set(cx + d, cy, Math.abs(d) < 2 ? CN.brass[4] : CN.brass[3], 0); p.set(cx, cy + d, Math.abs(d) < 2 ? CN.brass[4] : CN.brass[3], 0); }
+  for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) p.set(cx + dx, cy + dy, CN.brass[2], 0);
+}
+// Rai de lumière tramé, d'en haut à gauche : éclaircit le fond le long d'une diagonale.
+function lightShaft(p, ax, ay, bx, by, wid, k) {
+  const L = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / L, uy = (by - ay) / L;
+  for (let y = 0; y < 80; y++) for (let x = 0; x < 80; x++) {
+    const t = (x - ax) * ux + (y - ay) * uy, d = Math.abs((x - ax) * uy - (y - ay) * ux);
+    if (t < 0) continue;
+    const s = Math.max(0, 1 - d / wid) * Math.max(0, 1 - t / (L * 1.3)) * k;
+    if (s > bay(x, y)) p.set(x, y, mix(p.get(x, y), SUN, 0.16 + s * 0.12), 0);
+  }
+}
+// Masque des terres pour la carte murale (calculé une fois) : planisphère centré sur le Pacifique.
+let chartLand = null;
+function landOf(w, h, lon0, lat0 = 78, lat1 = -58) {
+  if (chartLand && chartLand.w === w) return chartLand.m;
+  const rings = LAND_COARSE.split(';').map((ring) => { const v = ring.split(','), pts = []; let x = 0, y = 0;
+    for (let i = 0; i < v.length; i += 2) { x += +v[i]; y += +v[i + 1]; pts.push([x / 100, y / 100]); } return pts; });
+  const m = new Uint8Array(w * h);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    let n = 0;
+    for (let s = 0; s < 4; s++) {
+      let lon = lon0 + ((i + (s & 1) * 0.5 + 0.25) / w) * 360; if (lon > 180) lon -= 360;
+      const lat = lat0 - ((j + (s >> 1) * 0.5 + 0.25) / h) * (lat0 - lat1);
+      let ins = false;
+      for (const r of rings) for (let a = 0, b = r.length - 1; a < r.length; b = a++) {
+        const [xa, ya] = r[a], [xb, yb] = r[b];
+        if ((ya > lat) !== (yb > lat) && lon < ((xb - xa) * (lat - ya)) / (yb - ya) + xa) ins = !ins;
+      }
+      if (ins) n++;
+    }
+    m[j * w + i] = n >= 2 ? 1 : 0;
+  }
+  chartLand = { w, m };
+  return m;
+}
 function graceBackground(p) {
-  // Gala de charité : salle de bal dorée, lustre de cristal en haut à gauche (la lumière vient de lui), bannière de la
-  // soirée tendue en haut, lumières floues, tables rondes nappées de blanc où des invités en tenue de soirée trinquent.
-  gradient(p, ['#4a2430', '#6e3a3c', '#93574a', '#b77d5c', '#d6a676'], (x, y) => 4.5 - Math.hypot(x - 12, y - 6) / 20 - y / 100);
-  for (const x0 of [30, 50]) for (let y = 0; y < 56; y++) { p.set(x0, y, mix(p.get(x0, y), '#f0c890', 0.25), 0); p.set(x0 + 1, y, mix(p.get(x0 + 1, y), '#3a1a20', 0.25), 0); }
-  for (let i = 0; i < 14; i++) {
-    const cx = 4 + hash(i, 1, 31) * 72, cy = 18 + hash(i, 2, 31) * 22, r = 1.2 + hash(i, 3, 31) * 1.3;
-    for (const [x, y] of maskOf(inEll(cx, cy, r, r))) p.set(x, y, mix(p.get(x, y), i % 3 ? '#ffd98a' : '#fff1cc', 0.55), 0);
+  // B, « La grande carte » : elle parle depuis le devant de la salle ; derrière elle, la carte des mers du conseil dans
+  // son cadre de laiton (océans sarcelle, terres parchemin, routes de commerce), entre deux bannières.
+  for (let y = 0; y < 80; y++) for (let x = 0; x < 80; x++) p.set(x, y, CN.stone[(x + y) % 7 === 0 ? 1 : 2], 0);
+  for (let x = 0; x < 80; x++) { p.set(x, 0, CN.brass[1], 0); p.set(x, 1, CN.brass[x < 40 ? 4 : 3], 0); p.set(x, 2, CN.brass[1], 0); }
+  const cx0 = 10, cy0 = 6, cw = 60, ch = 40; // la carte (dedans du cadre)
+  for (let y = cy0 - 3; y < cy0 + ch + 3; y++) for (let x = cx0 - 3; x < cx0 + cw + 3; x++) { // cadre de laiton à deux filets
+    const e = Math.min(x - (cx0 - 3), y - (cy0 - 3), cx0 + cw + 2 - x, cy0 + ch + 2 - y);
+    const tl = x - cx0 < y - cy0 ? true : (x - cx0) + (y - cy0) < cw * 0.5;
+    p.set(x, y, e === 0 ? CN.brass[0] : e === 1 ? CN.brass[tl ? 4 : 2] : CN.brass[1], 0);
   }
-  // bannière de la soirée : drap bordeaux à franges dorées, lettres claires (illisibles à cette taille, comme vues de loin)
-  for (let y = 2; y < 12; y++) for (let x = 25; x < W; x++) {
-    const scallop = y === 11 && (x % 4 === 0); if (y === 11 && !scallop) continue;
-    p.set(x, y, y === 2 || y === 10 || scallop ? '#e8b84a' : y === 3 ? '#9a2c44' : x === 25 ? '#a83a52' : '#7a1f34', 0);
+  const land = landOf(cw, ch, -20);
+  for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) {
+    const x = cx0 + i, y = cy0 + j;
+    if (land[j * cw + i]) {
+      const edge = !land[j * cw + i - 1] || !land[j * cw + i + 1] || !land[(j - 1) * cw + i] || !land[(j + 1) * cw + i];
+      p.set(x, y, edge ? '#8a7448' : (i + j) % 9 === 0 ? '#c9b47c' : '#d9c58f', 0);
+    } else p.set(x, y, (i % 10 === 0 || j % 8 === 0) ? '#4a8c96' : (j / ch > bay(x, y) * 1.3 ? '#2c6670' : '#357682'), 0);
   }
-  for (let x = 28; x < 78; x++) { const k = x - 28; if (k % 7 !== 6 && hash(Math.floor(k / 1), 7, 41) > 0.32) { p.set(x, 6, '#f6e6c4', 0); if (hash(k, 8, 41) > 0.5) p.set(x, 5, '#f6e6c4', 0); if (hash(k, 9, 41) > 0.6) p.set(x, 7, '#f6e6c4', 0); } }
-  // lustre en haut à gauche : armature dorée, pampilles de cristal, halo
-  for (let y = 0; y < 26; y++) for (let x = 0; x < 30; x++) { const d = Math.hypot(x - 12, (y - 8) * 1.2); if (d < 15 && bay(x, y) < 0.32 - d / 50 && !(x >= 25 && y < 12)) p.set(x, y, mix(p.get(x, y), '#fff4d6', 0.45), 0); }
-  for (let y = 0; y < 4; y++) p.set(12, y, '#8a6420', 0);
-  for (let x = 5; x < 20; x++) { const y = 6 + Math.round(((x - 12) / 7) ** 2 * 2); p.set(x, y, x < 12 ? '#f2cc6a' : '#b8892e', 0); }
-  for (let x = 8; x < 17; x++) p.set(x, 4, x < 12 ? '#f2cc6a' : '#b8892e', 0);
-  for (const x of [5, 7, 9, 11, 13, 15, 17, 19]) { const y0 = 7 + Math.round(((x - 12) / 7) ** 2 * 2); for (let k = 1; k < 4 + (x % 4 === 1 ? 1 : 0); k++) p.set(x, y0 + k, k % 2 ? '#fffaf0' : '#cfe4f2', 0); }
-  for (const x of [8, 10, 12, 14, 16]) { p.set(x, 3, '#fff6c8', 0); p.set(x, 2, '#ffd36a', 0); }
-  // moquette de la salle
-  for (let y = 56; y < H; y++) for (let x = 0; x < W; x++) p.set(x, y, (x + y * 2) % 6 === 0 ? '#5a2232' : '#44182a', 0);
-  // invité assis : tête, cheveux, épaules dans sa tenue (éclairé à gauche), éventuellement coupe levée
-  const seated = (x0, yt, o) => {
-    const [sk, skD] = o.skin, [cl, clD] = o.cloth;
-    const sh = maskOf(inPoly([[x0 - 1.5, yt + 4], [x0 + 1.5, yt + 4], [x0 + 3.5, yt + 6], [x0 + 3.8, yt + 10], [x0 - 3.8, yt + 10], [x0 - 3.5, yt + 6]]));
-    for (const [x, y] of sh) p.set(x, y, x + 0.5 < x0 ? cl : clD, 0);
-    if (o.neck) for (let y = yt + 4; y < yt + 6; y++) p.set(x0 - 1 + (y - yt - 4), y, o.neck, 0);
-    for (const [x, y] of maskOf(inEll(x0, yt + 2, 1.7, 2.1))) p.set(x, y, x + 0.5 < x0 ? sk : skD, 0);
-    for (const [x, y] of maskOf(inEll(x0, yt + 1, 2, o.long ? 2.6 : 1.4))) if (y < yt + 1.5 || (o.long && Math.abs(x + 0.5 - x0) > 1.2)) p.set(x, y, o.hair, 0);
-    if (o.glass) { const gx = x0 + o.glass * 4, gy = yt + 2; p.set(gx, gy, '#f6dc8a', 0); p.set(gx, gy + 1, '#f6dc8a', 0); p.set(gx, gy + 2, '#e8eef2', 0); p.set(gx, gy + 3, '#c8d2da', 0);
-      p.set(gx - o.glass, gy + 3, sk, 0); p.set(gx - o.glass * 2, gy + 4, cl, 0); }
-  };
-  // table ronde : plateau elliptique nappé, nappe qui tombe, bouquet et bougies au centre
-  const table = (cx, ty, rx) => {
-    for (const [x, y] of maskOf((px, py) => Math.abs(px - cx) < rx && py > ty && py < ty + 9)) p.set(x, y, x + 0.5 < cx - rx * 0.4 ? '#f4ede0' : x + 0.5 < cx + rx * 0.5 ? '#e4d8c4' : '#c9b9a0', 0);
-    for (const [x, y] of maskOf(inEll(cx, ty, rx, 2.2))) p.set(x, y, x + 0.5 < cx ? '#fffaf0' : '#efe6d6', 0);
-    for (let x = Math.ceil(cx - rx); x < cx + rx; x++) if (x % 3 === 0) p.set(x, ty + 8, '#b8a88e', 0); // plis de nappe
-    for (const [dx, col] of [[-1, '#d8433a'], [0, '#f08aac'], [1, '#d8433a'], [0, '#f6c24e']]) p.set(Math.round(cx + dx), ty - 1 - (col === '#f6c24e' ? 1 : 0), col, 0);
-    p.set(Math.round(cx - 3), ty - 1, '#fff2c0', 0); p.set(Math.round(cx - 3), ty, '#f6efe0', 0); p.set(Math.round(cx + 3), ty - 1, '#fff2c0', 0); p.set(Math.round(cx + 3), ty, '#f6efe0', 0);
-  };
-  const SK = [['#c08a62', '#94603e'], ['#7a4a30', '#5a3220'], ['#f0c8a8', '#c89878'], ['#e0aa80', '#b07a54']];
-  // table de gauche
-  seated(3, 41, { skin: SK[2], hair: '#c89a4a', cloth: ['#d8a83a', '#a07a22'], long: true });
-  seated(10, 40, { skin: SK[1], hair: '#1a1210', cloth: ['#2e4a7a', '#1e3256'], glass: 1 });
-  seated(17, 42, { skin: SK[0], hair: '#2a1a14', cloth: ['#2f8a8e', '#1f6468'], long: true, glass: -1 });
-  table(10, 51, 10);
-  // table de droite
-  seated(63, 41, { skin: SK[3], hair: '#3a2418', cloth: ['#7a2a3e', '#561c2c'], glass: 1 });
-  seated(70, 40, { skin: SK[0], hair: '#1a1210', cloth: ['#c25a7a', '#8e3e58'], long: true });
-  seated(77, 42, { skin: SK[2], hair: '#8a6a4a', cloth: ['#3a5e3e', '#26422a'] });
-  table(70, 51, 10);
+  // routes de commerce : arcs pointillés de laiton entre les ports
+  const route = (a, b, lift) => { const n = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]));
+    for (let s = 0; s <= n; s += 2) { const f = s / n, x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f - Math.sin(f * Math.PI) * lift; p.set(cx0 + x, cy0 + y, '#e8c66a', 0); }
+    for (const q of [a, b]) { p.set(cx0 + q[0], cy0 + q[1], '#fbf0c8', 0); } };
+  route([3, 12], [11, 20], 2); route([51, 13], [58, 22], 2); route([2, 26], [10, 31], 1); route([52, 28], [57, 34], 1);
+  councilBanner(p, 1, 4, 7, 30, true);
+  councilBanner(p, 72, 4, 7, 30, false);
+  // sous la carte : le mur de pierre, une main courante de laiton, le soubassement de pierre sombre
+  for (let y = 50; y < 80; y++) for (let x = 0; x < 80; x++) {
+    let c;
+    if (y < 62) c = (x + y * 3) % 11 === 0 ? CN.stone[3] : CN.stone[2];
+    else if (y === 62) c = CN.brass[x < 40 ? 4 : 3];
+    else if (y === 63) c = CN.brass[1];
+    else c = (x % 16 === 0 || y === 71) ? CN.stone[0] : (x % 16 === 1 || y === 72) ? CN.stone[3] : CN.stone[1];
+    p.set(x, y, c, 0);
+  }
+  lightShaft(p, -6, -6, 44, 54, 15, 0.9);
 }
 export function drawGrace(st = {}) {
   const p = new Pix();
