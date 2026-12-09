@@ -163,7 +163,12 @@ wait on a board you can see and plan around, and saying no costs nothing.
 - **Seen from anywhere**: port page (`boardLines`: trust words, today's jobs with destination, pay and end date, next
   dates), shadow medal page (all eight gangs). **Taken** in the Contracts tab of a ship docked there (`boardCard`:
   « Le tableau de {gang} », Prendre…), holds empty: unload a contract, then take the job. A toast « Le tableau » says when
-  a ship in port fits a job (note kind `darkboard`, once per job).
+  a ship in port fits a job (note kind `darkboard`, once per job). A sanctioned cargo is paid by the ship that takes it
+  (`sanctionPay`, the same figure as `jobFor`): the card shows that ship's price even when something else blocks it
+  (holds full, too deep, too far), and on a ship without the hold it names the ship it needs (« Pour un pétrolier »,
+  méthanier, gazier, vraquier: `NEEDS` in `ui/dark.js`; owner's pick 2026-12-09, it used to read « ≈ 2 × fret »).
+  Empty slots show their next date (`nextLines`), only for the slots the simulation posts (`slotsAt`: no sanctioned
+  cargo once the embargo is lifted) and only once that date is set.
 - **Fixed when taken** (rule 1, `jobFor`, the one source for the screen, the simulation and the AI): the ship must reach
   the destination in one leg at service speed on full bunkers (`oneLeg`, no call where customs would search on the way),
   a seasonal destination must be open today and at the deadline (`iceOk`), the deadline is set from that distance, pay

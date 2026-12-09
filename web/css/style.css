@@ -784,6 +784,7 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .sale-compare .stat-value { font-size: 15px; }
 .stat-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
 .price { font-weight: 800; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--navy); white-space: nowrap; }
+.price.need { font-size: 13px; font-weight: 700; color: var(--muted); }
 .price-inline { margin-left: auto; font-weight: 800; color: var(--navy); font-variant-numeric: tabular-nums; }
 .good-icon { font-size: 16px; }
 .tag {

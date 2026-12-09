@@ -131,7 +131,7 @@ const deadlineFor = (state, nm) => Math.round(state.t + ((nm / (24 * 13)) * 1.5 
 // en plus son tableau à elle (company.darkBoard), renouvelé chaque semaine (DARK.homeCooldown). Rien de tiré à l'arrivée.
 const shared = (state, port) => ((state.gangBoards ??= {})[port] ??= { jobs: [], at: {} });
 export const boardOf = (state, company, port) => [...(shadowHome(company, port) ? company?.darkBoard?.[port] || [] : []), ...(state.gangBoards?.[port]?.jobs || [])];
-const slotsAt = (port) => (sanctionGoods(port).length && isEmbargoed(port) ? ['noir', 'sanction'] : ['noir']); // embargo levé : plus de cargaison sous sanctions
+export const slotsAt = (port) => (sanctionGoods(port).length && isEmbargoed(port) ? ['noir', 'sanction'] : ['noir']); // embargo levé : plus de cargaison sous sanctions
 const slotKey = (port, slot) => (slot === 'noir' ? port : `${port}:sanction`);
 // Prochaine affaire d'une place vide (la dernière prise ou posée + le délai), pour l'écran.
 const sharedNext = (state, port, slot) => (state.gangBoards?.[port]?.at?.[slot] ?? -1e9) + DARK.board * D;
@@ -199,8 +199,17 @@ export function jobFor(state, ctx, ship, j) {
   if (!leg) return no(`Trop loin d'une traite pour ses soutes : ${portName(j.to)} demanderait une escale.`);
   const deadline = deadlineFor(state, leg.nm);
   if (!iceOk(state, j.to, deadline)) return no(`${portName(j.to)} sera pris par les glaces.`);
-  const pay = j.kind === 'sanction' ? Math.round(gangPay(state, company.id, sanctionFreight(state, ship, j, leg) * SANCTION.payK) * rivalK(state, company, j.from) / 10000) * 10000 : boardPay(state, company, j);
+  const pay = j.kind === 'sanction' ? sanctionPay(state, ctx, ship, j, leg) : boardPay(state, company, j);
   return { ok: true, pay, deadline, nm: Math.round(leg.nm) };
+}
+// La paie d'une cargaison sous sanctions pour ce navire, celle que l'écran montre même quand autre chose le bloque (cales
+// pleines, trop loin d'une traite) : null s'il n'a pas la cale pour ce produit ou pas de route.
+export function sanctionPay(state, ctx, ship, j, leg = oneLeg(state, ctx, ship, j.from, j.to)) {
+  if (!eco.holdFor(ship.type, j.good)) return null;
+  const route = leg || ctx.distanceInfo(j.from, j.to, ctx.closedCanals?.(state, SHIP_TYPES[ship.type].draft, ship));
+  if (!route) return null;
+  const company = companyOf(state, ship);
+  return Math.round(gangPay(state, company.id, sanctionFreight(state, ship, j, { nm: route.nm, canals: route.canals || [] }) * SANCTION.payK) * rivalK(state, company, j.from) / 10000) * 10000;
 }
 // Le fret qu'un chargeur ordinaire paierait ce navire pour ce voyage, pleine cale (même calcul que makeContract dans
 // sim/economy.js, sans le hasard : coût d'un navire de 8 ans, retour à vide, niveau du marché, prime d'embargo).
