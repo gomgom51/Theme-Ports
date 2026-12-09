@@ -13,7 +13,7 @@ import { riskWords } from './shady.js';
 import { crewHint, parcelAboardLine } from './risk.js';
 import { bailOf } from './dark.js';
 import { crewPic } from './intel.js';
-import { showScene, scenesOn } from './scenes.js';
+import { showScene, scenesOn, nextDeal } from './scenes.js';
 import { sceneShipOf } from './sceneship.js';
 import { SKILLS } from '../sim/crew.js';
 import { concealEl } from './shiproles.js';
@@ -41,7 +41,7 @@ export async function bigOfferDialog(app, note) {
   const ship = shipById(state, note.shipId), o = note.offer;
   if (!ship || !o || ship.port !== o.from || ship.dark || ship.cargo) return;
   const company = state.companies[ship.owner];
-  if (scenesOn()) await showScene(app, 'deal', { color: company.color, ship: sceneShipOf(state, ship), text: note.text, next: true });
+  if (scenesOn()) await showScene(app, nextDeal(), { color: company.color, ship: sceneShipOf(state, ship), text: note.text, next: true });
   const steps = cargoSteps(state, ship), k = cargoCustomsK(state), crew = ship.crew || 0;
   const odds = (to) => darkDetect(ship, to, company.homePort, steps, k);
   const cap = repCap({ ...company, infamy: infamyTotal(company) + BIG.infamy });

@@ -166,7 +166,10 @@ wait on a board you can see and plan around, and saying no costs nothing.
   (`sim/advisors.js`, advisors thread). When a ship with empty holds is in a gang port (arrival, end of unloading, or
   daily at a shadow home) and the board holds a job it fits that the company has not seen (`toldTo`), `maybeDarkOffer`
   sends note `darkoffer`: the gang's pitch film plays BEFORE the choice (owner's pick: it introduces the possibility of a
-  dark job and its scale against a parcel; the black-car `deal` scene until the scenes thread's pitch film lands), then
+  dark job and its scale against a parcel): `nextDeal` in `ui/scenes.js` draws at random, never twice in a row, the
+  black-car `deal` scene or `dealPlan` (`ui/dealplan.js`: on the car hood the boss draws the real ship's stowage plan,
+  crosses out a small parcel and hatches the whole hold in red; nothing is loaded; owner's pick 2026-12-09, « variety,
+  like the parcel payments »; the big job's offer draws the same way), then
   the gang's board in a window (`darkOfferDialog` in `ui/dark.js`: `boardCard` with every job, the unfit ones greyed
   with their reason). Prendre… opens the job's terms (`takeDialog`, no film). « Pas maintenant »: the jobs wait in the Contracts tab of a ship
   docked there (`boardCard`: « Le tableau de {gang} », Prendre…), holds empty: unload a contract, then take the job. A discreet parcel takes no hold space and rides along, in either
@@ -275,7 +278,7 @@ numbers (owner's answer "10 to 16M" to the proposal; knobs `BIG`, `BIG_KINDS`):
   through `darkOnArrival`'s `big` hooks and `portHour`; dark.js never imports bigjob.js). Certain, no roll, at most once
   a week (`BIG.reoffer`, `company.bigAskAt`). « Pas maintenant » costs nothing. After one is taken, the next comes
   `BIG.every` (365) days later (`company.bigNext`).
-- **Pick one of three** (`ui/bigjob.js` `bigOfferDialog`, the 'deal' scene first). Pay `BIG.pay` 10–16 M$ (with
+- **Pick one of three** (`ui/bigjob.js` `bigOfferDialog`, the 'deal' or 'dealPlan' scene first, `nextDeal`). Pay `BIG.pay` 10–16 M$ (with
   « Le couteau dans le bureau »'s bonus, `gangPay`), whole hold, counts as a dark job of that country (`onDarkDone`:
   misdeeds, shadow fleet). Infamy `BIG.infamy` (+15) at once.
 

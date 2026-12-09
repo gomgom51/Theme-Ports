@@ -16,7 +16,7 @@ import { crewHint, justWarn, parcelAboardLine } from './risk.js';
 import { crossesLine, BLACKLIST, shadowCreditFull } from '../sim/shadow.js';
 import { crownedByBlacklist } from '../sim/victory.js';
 import { crewPic } from './intel.js';
-import { showScene, scenesOn } from './scenes.js';
+import { showScene, scenesOn, nextDeal } from './scenes.js';
 import { sceneShipOf } from './sceneship.js';
 import { SKILLS } from '../sim/crew.js';
 import { concealEl } from './shiproles.js';
@@ -120,7 +120,7 @@ export async function takeDialog(app, ship, j) {
 
 // À quai dans un port noir, cales vides, une affaire jamais vue (note 'darkoffer', sim/dark.js) : la scène où le gang vous
 // présente l'affaire, AVANT le choix (choix du propriétaire 2026-12-09 : elle montre qu'une affaire noire est possible et
-// d'une autre échelle qu'un colis ; la voiture noire 'deal' en attendant la scène du fil des scènes), puis le tableau du
+// d'une autre échelle qu'un colis : la voiture noire et le camion 'deal' ou le plan de cale 'dealPlan', nextDeal), puis le tableau du
 // gang, toutes ses affaires côte à côte (celles que ce navire ne peut pas prendre, grisées avec leur raison). Pas
 // maintenant : elles attendent dans l'onglet Contrats du navire.
 export async function darkOfferDialog(app, note) {
@@ -128,7 +128,7 @@ export async function darkOfferDialog(app, note) {
   const ship = shipById(state, note.shipId);
   if (!ship || ship.status !== 'port' || ship.port !== note.port || ship.dark || ship.cargo || ship.seized) return;
   const company = state.companies[ship.owner];
-  if (scenesOn()) await showScene(app, 'deal', { color: company.color, ship: sceneShipOf(state, ship), text: note.text, next: true }); // se ferme seule, le choix suit
+  if (scenesOn()) await showScene(app, nextDeal(), { color: company.color, ship: sceneShipOf(state, ship), text: note.text, next: true }); // se ferme seule, le choix suit
   let pick = null;
   const body = (close) => boardCard(app, ship, { onTake: (j) => { pick = j; close('take'); } });
   const v = await dialog({ title: `Le tableau de ${gangName(ship.port)}`, body, wide: true, buttons: [{ label: 'Pas maintenant', value: null, kind: 'ghost' }] });
