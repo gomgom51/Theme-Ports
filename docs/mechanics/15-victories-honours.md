@@ -296,7 +296,7 @@ open (goal, explanation, progress in the path colour), later ones by name only.
 | Zafir | 1 Grandir (office level 3, `ADVISE.growLevel`; worth 2.5× a rival to buy it, cheap used ships kept repaired up to `FLEET.free` (12) ships, then bigger ships rather than more: head-office costs, [12](12-finance-bank.md)) · 2 Le niveau 5, en caisse (level 5 and no debt; price = net worth + 15 to 35 %, net cash, never borrowed) · 3 Le premier rachat (buy or ruin one rival; progress = closest rival's size ratio; keep or sell each bought ship in the buyout window, those kept past twelve pay head-office costs) · 4 Peser plus que tous (worth more than the rest together, 24 months; parry the strikes) |
 | Grace | 1 Être fiable (trust `ADVISE.trust` 90) · 2 Soigner son image (virtue `ADVISE.virtue` 90; a green-city home, `HOME.green`, adds the profit-tax cut above `HOME.greenTax.from`) · 3 Une place à la table (owner's pick 2026-12-09: the maritime council seat, `seatOf` in `sim/council.js` = reputation `COUNCIL.rep`, `COUNCIL.deeds` deeds, off the blacklist, best rating; explains the yearly measure, +`COUNCIL.order` order, the emergency session under 40 and the three quickest deeds; progress names the company seated ahead; no « conseil » in the stage name, the word is on the rail and the council window already) · 4 Les hauts faits (5 deeds; each gives an advantage; progress names the closest deed) · 5 Cent, tenu six mois (reputation 100, level 4, then 6 months above 95; at 100 the navy defends best against pirates, `repDefence`) |
 | Leo | 1 Choisir ses records (hold one) · 2 Élargir la flotte (3 records, `ADVISE.records`; families open records) · 3 Les tenir pour de vrai (5 at once; paper records are taken back) · 4 Six months (hold 5) |
-| Viktor | 1 Les colis (owner's ask 2026-12-08: parcels are the path's income; `DARK.trust` parcels delivered out of one embargoed port, which wins its gang's trust and opens its board, or from a shadow home port, whose gang already trusts you, `DARK.trust` parcels delivered anywhere; explains that a parcel rides on top of the cargo so a contract to the same port pays twice, strict customs pay more and search more, a caught parcel costs at least 3× its pay (`seizureFine`), an old small cargo ship hides well (discretion 4 of 5) while a bulk carrier or tanker (1 or 2 of 5) should keep to lenient customs) · 2 La première affaire noire (one delivered; the board: a job a month, a week at the shadow home, seen from the port page and the shadow page, taken in the Contracts tab with empty holds; black jobs for cargo ships, sanctioned cargo for tankers and bulk; terms fixed when taken, leaving one is free, late angers the gang; two lines, home or elsewhere) · 3 Les quatre pays sous embargo (sanctioned cargo counts, Russia from any of its ports) · 4 La liste noire (infamy 80, secret file included; sanctioned cargo `SANCTION.infamy`) · 5 Faire basculer l'ordre des mers (the gauge, what moves it, why the others push back; progress = gauge → 10 and your pull) |
+| Viktor | 1 Les colis (owner's ask 2026-12-08: parcels are the path's income; `DARK.trust` parcels delivered out of one embargoed port, which wins its gang's trust and opens its board, or from a shadow home port, whose gang already trusts you, `DARK.trust` parcels delivered anywhere; explains that a parcel rides on top of the cargo so a contract to the same port pays twice, strict customs pay more and search more, a caught parcel costs at least 3× its pay (`seizureFine`), an old small cargo ship hides well (discretion 4 of 5) while a bulk carrier or tanker (1 or 2 of 5) should keep to lenient customs) · 2 La première affaire noire (one delivered; a trusting gang posts a job a month, a week at the shadow home, without showing it: Viktor names the city and hints at the goods, the player finds the ship, and the job is offered at the quay with empty holds; black jobs for cargo ships, sanctioned cargo for tankers and bulk; terms fixed when taken, leaving one is free, late angers the gang; two lines, home or elsewhere) · 3 Les quatre pays sous embargo (sanctioned cargo counts, Russia from any of its ports) · 4 La liste noire (infamy 80, secret file included; sanctioned cargo `SANCTION.infamy`) · 5 Faire basculer l'ordre des mers (the gauge, what moves it, why the others push back; progress = gauge → 10 and your pull) |
 
 Moments (`stepsOf`, spoken once, `again` = re-armed when lost so a restarted clock is announced again), for what the
 road does not already say: Max number one in the ranking, `ADVISE.endMonths` (15) months before the end (time-limited
@@ -333,21 +333,23 @@ no parcel aboard while parcels wait there → the best-paid one (destination, pa
 current stage said again with its progress in the title, at most once every `ADVISE.remindMonths` (3) months.
 
 Viktor's board lines (owner's ask 2026-12-08: « I still do not understand as a player when a big dark job is going
-to get me offered »; reworked for the board 2026-12-09: `viktorDark` in `sim/advisors.js`, title « Affaires noires »,
-outside the monthly tip, only with Viktor picked, real ship, gang and port names and dates). For a ship of yours at sea
-to a port whose gang trusts you, other than the shadow home: the job waiting on that gang's board at the arrival date
-(kind, destination, end date), or that nothing will be there for it and the next date (`boardNext`; the port page keeps
-the calendar). Once per voyage (`A.said['voyage:<ship>:<departT>']`) and at most once per port every `ADVISE.darkEvery`
-(30) days. A ship that fits nothing on that board (no general-cargo or container hold and no hold for the port's
-sanctioned export, or a sealed transponder) → once per ship a year. Shadow home: a job on the board but no ship of yours
-docked there with empty holds and the right hold → which ship to leave there; at most once every 30 days, from the end
-of the first month. When a rival also works the gang a ship is heading to (`gangRivals`, shared board, pay cut
-`DARK.rivalry`): who, and a trusted gang nobody else serves if there is one (else: parcels from another embargoed port);
-at most once per port every `ADVISE.rivalEvery` (180) days, alone that day. When the sanctions lift on Iran and
-Venezuela is announced (`state.embargo.next`, `EMBARGO_LIFT`): the gangs and their boards stay, only sanctioned cargo
-stops there, and both still count for the victory; once per announcement. `A.said` (date per key, forgotten after a
-year, for every advisor; default in `fillDefaults`). The arrival « miss »
-line (`advisorDarkMiss`) is gone with the roll it explained.
+to get me offered »; reworked 2026-12-09 evening when the gangs' jobs stopped being shown in advance, owner's words:
+« let just viktor tell us which cities have contracts for us », « talking vaguely about the nature of the goods »,
+« figure the boat out »: `viktorDark` in `sim/advisors.js`, title « Affaires noires », outside the monthly tip, only
+with Viktor picked). When a gang that trusts you posts a job (its shared board or your private board at the shadow
+home, `boardOf`, refreshed by `darkDaily` before the advisors): the city, the goods in veiled words (`HINT`: crates
+that must not be opened, goods sold by the gram, passengers without tickets; for sanctioned cargo something that
+flows, cold under pressure, something heavy in bulk), the end date and « À vous de trouver le bateau. » Never the
+destination, the pay or the ship type: the job is discovered at the quay, holds empty. Jobs posted the same day at the
+same port make one line (up to three hints); each job once (`A.said['job:<id>']`); one line per city (a glued list of
+cities would not translate). When a rival also works the gang a ship is heading to (`gangRivals`, shared board, pay
+cut `DARK.rivalry`): who, and a trusted gang nobody else serves if there is one (else: parcels from another embargoed
+port); at most once per port every `ADVISE.rivalEvery` (180) days. When the sanctions lift on Iran and Venezuela is
+announced (`state.embargo.next`, `EMBARGO_LIFT`): the gangs and their boards stay, only sanctioned cargo stops there,
+and both still count for the victory; once per announcement. `A.said` (date per key, forgotten after a year, for every
+advisor; default in `fillDefaults`). The en-route lines (job waiting at the arrival date, next date, a ship that fits
+nothing, the shadow-home ship to leave there) and `ADVISE.darkEvery` are gone with the board shown in advance; the
+arrival « miss » line (`advisorDarkMiss`) went earlier with the roll it explained.
 
 ## Balance targets (CLAUDE.md)
 
