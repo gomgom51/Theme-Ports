@@ -16,6 +16,7 @@ export const KEYS = {
   parcelPay: 'pda-parcel-pay', // ui/parcelpay.js (paie discrète en main propre : papier sans reçu, enveloppe ; ou le message)
   campaignScenes: 'pda-campaign-scenes', // ui/scenes.js (un coup de vos campagnes contre une rivale : scène, ou la notification)
   councilScenes: 'pda-council-scenes', // ui/scenes.js (le conseil maritime : la scène de l'assemblée, ou la fenêtre simple et une notification)
+  depotScenes: 'pda-depot-scenes', // ui/scenes.js (votre entrepôt : ouverture, vol, marchandises abîmées, dégâts : scène, ou la notification)
   darkNews: 'pda-dark-news', // ui/scenes.js (les suites d'une affaire noire dans les nouvelles : scène, ou une notification)
   hostileScenes: 'pda-hostile-scenes', // ui/scenes.js (première offre de rachat d'une rivale : scène, ou une notification)
   shipStyle: 'pda-ship-style', // ui/pixelship.js (fin ou gros pixels)

@@ -207,6 +207,8 @@ kind of hit on the target's real ship ([14](14-rivalry-takeovers.md)); ☰ → S
 ([11](11-grey-black-trade.md)); ☰ → Scènes line "Suites de vos affaires noires" (`KEYS.darkNews`, `darkNewsOn`).
 The maritime council window and a measure announced by another company play the `council` scene (hemicycle / table,
 [10](10-world-events.md)); ☰ → Scènes line "Conseil maritime" (`KEYS.councilScenes`, `councilScenesOn`).
+The home-port warehouse's notes play the `warehouse` scene ([06](06-trade-tenders-finance.md)); ☰ → Scènes line "Votre
+entrepôt" (`KEYS.depotScenes`, `depotScenesOn`).
 A new office level (`level` note, `levelUp` in `main.js`) plays the `office` scene, the elevator (owner's pick
 2026-11-30, `ui/scenes-office.js`): the old room slides down, a floor slab passes for each level gained (with the rooms
 in between), the new room comes down from above and settles by one pixel, a brass floor dial swings to the new level

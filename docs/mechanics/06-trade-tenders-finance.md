@@ -257,7 +257,13 @@ the same good, origin, grade and hold merge). The computer never builds one (its
   was paid. Insurance pays theft and damaged goods back at market value minus a 10 % excess (book `sinistres`), never
   the building. Notes for the scenes: `entrepot-construit` (returned by `buildDepot`, played by the UI),
   `entrepot-vol`, `entrepot-avarie` (`cause` eau / feu / nuisibles), `entrepot-degats` (`cause` tempete / feu), each with
-  `company, port, good, tonnes, amount`; toast with an « Entrepôt » button (`main.js handleNotes`).
+  `company, port, good, tonnes, amount`; toast with an « Entrepôt » button (`main.js handleNotes`), plus a small film,
+  scene `warehouse` in `ui/scenes.js` (`depotFilm` in `main.js` picks the variant): `built` (the door rolls up, a forklift
+  brings the first pallet, the company flag goes up), `theft` (night, a rusty work van with its lights off, hooded thieves,
+  the guard asleep in his booth), `water` / `fire` / `pests` for damaged goods (roof leak and spreading puddle; a pallet on
+  fire put out with an extinguisher; rats and a gnawed sack), `storm` / `blaze` for the building (roof panels torn off;
+  the roof on fire, firemen on the quay). ☰ → Scènes line "Votre entrepôt" (`KEYS.depotScenes`, `depotScenesOn`). The
+  bank's stock sale (`depotBank`) has no film.
 - **Use**: buy straight into it at the home market (`buyIntoDepot`: exported goods, market stock only, family discount
   and grade-A kept, cash only); unload a ship's trade cargo into it (`storeCargo`: not financed, not dubious, not dark,
   damaged part thrown away, partial if it does not fit); load an empty ship from a lot (`loadFromDepot`, embargo stamp

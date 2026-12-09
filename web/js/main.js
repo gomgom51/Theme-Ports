@@ -41,7 +41,7 @@ import { initWorldNow, stepWorldNow } from './ui/worldnow.js';
 import { initSeaOrder, stepSeaOrder } from './ui/seaorder.js';
 import { hasUnread } from './ui/newspaper.js';
 import { companiesNamed, eggsDaily, searchQuip } from './ui/eggs.js';
-import { showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, campaignScenesOn, darkNewsOn, councilScenesOn, shipKind } from './ui/scenes.js';
+import { showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, campaignScenesOn, darkNewsOn, councilScenesOn, depotScenesOn, PAID_VARIANTS, shipKind } from './ui/scenes.js';
 import { sceneShipOf, sceneListing, LISTING_COLOR } from './ui/sceneship.js';
 import { EVENT_SCENES } from './ui/scenes-world.js';
 import { spillReport } from './ui/risk.js';
@@ -753,6 +753,16 @@ function noteShip(n) {
 
 // Un coup de votre campagne contre une rivale : son vrai navire, à ses couleurs (la note porte le détail, sim/plots.js).
 // Cargaison noire livrée : le film de ce qui a vraiment été livré (choix du propriétaire : « ce n'est pas qu'un colis »).
+// Entrepôt : la note → [variante du film, titre].
+const depotFilm = (n) => ({
+  'entrepot-construit': ['built', 'Votre entrepôt ouvre'],
+  'entrepot-vol': ['theft', 'Vol à l\'entrepôt'],
+  'entrepot-avarie': [{ eau: 'water', feu: 'fire', nuisibles: 'pests' }[n.cause] || 'water', 'Marchandises abîmées'],
+  'entrepot-degats': [n.cause === 'feu' ? 'blaze' : 'storm', 'Entrepôt endommagé'],
+})[n.kind] || null;
+// Colis livré : une des quatre remises au hasard, jamais la même deux fois de suite.
+let lastPaid = null;
+const nextPaid = () => { const pool = PAID_VARIANTS.filter((v) => v !== lastPaid); lastPaid = pool[Math.floor(Math.random() * pool.length)]; return lastPaid; };
 const DARK_TITLES = { armes: 'Armes livrées', drogue: 'Drogue livrée', migrants: 'Passagers débarqués' };
 const CAMPAIGN_TITLES = { sabotage: 'Sabotage', sabotageSea: 'Sabotage en mer', pirates: 'Pirates payés', officials: 'Fonctionnaires achetés', price: 'Guerre des prix', press: 'Campagne de presse' };
 function campaignSceneOpts(hit) {
@@ -764,7 +774,7 @@ function handleNotes(notes) {
   const scenes = scenesOn();
   const prefixOf = (n) => (n.company != null && app.state.companies.filter((c) => c.human).length > 1 ? `${app.state.companies[n.company].name} : ` : '');
   const sceneOpts = (n, extra = {}) => ({ text: prefixOf(n) + n.text, color: companyColor(n.company), ship: noteShip(n), ...extra });
-  const paidScene = (n, extra = {}) => n.darkKind ? ['darkpaid', sceneOpts(n, { variant: n.darkKind, title: DARK_TITLES[n.darkKind], ...extra })] : ['paid', sceneOpts(n, extra)];
+  const paidScene = (n, extra = {}) => n.darkKind ? ['darkpaid', sceneOpts(n, { variant: n.darkKind, title: DARK_TITLES[n.darkKind], ...extra })] : ['paid', sceneOpts(n, { variant: nextPaid(), ...extra })];
   // Un navire qui vient de livrer : le message de paiement suffit.
   const delivered = new Set(notes.filter((n) => n.kind === 'payment').map((n) => n.shipId));
   const crewUps = []; // points de spécialité gagnés : une scène par compagnie (ou rien de plus que la ligne de nouvelles)
@@ -831,11 +841,14 @@ function handleNotes(notes) {
     if (n.kind?.startsWith('entrepot-') || n.kind === 'depotBank') {
       const cid = n.company;
       toast(prefixOf(n) + n.text, { kind: n.kind === 'entrepot-construit' ? 'money' : n.kind === 'depotBank' ? 'bad' : 'warn', timeout: 12000, action: 'Entrepôt', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('port', n.port); } });
+      const film = depotFilm(n); // le petit film (ui/scenes.js, scène « warehouse ») ; la vente par la banque n'en a pas
+      if (scenes && film && depotScenesOn()) playScene('warehouse', { variant: film[0], title: film[1], text: prefixOf(n) + n.text, color: companyColor(cid) });
       continue;
     }
     if (n.kind === 'aftermath') {
       toast(`📰 ${prefixOf(n)}${n.text}`, { kind: 'bad', timeout: 16000 });
-      if (scenes && n.dark && darkNewsOn()) playScene('darknews', { variant: n.key, text: n.text, color: companyColor(n.company) }); // les suites d'une affaire noire
+      const co = app.state.companies[n.company];
+      if (scenes && n.dark && darkNewsOn() && co) playScene('darknews', { variant: { key: n.key, office: officeOf(co, shownTier(co, netWorth(app.state, co.id))) }, text: n.text, color: co.color }); // les suites d'une affaire noire, au journal du soir, dans votre bureau
       continue;
     }
     if (n.kind === 'charity') { app.audio.play('cash'); if (scenes) playScene('charity', sceneOpts(n)); else toast(prefixOf(n) + n.text, { kind: 'money', timeout: 9000 }); continue; }
