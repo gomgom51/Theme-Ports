@@ -40,7 +40,12 @@ const TRACKS = {
   blacklist: { src: 'musique/liste-noire.mp3', volume: 0.28, loop: true }, // enregistrée un peu moins fort (−17 LUFS)
   blacklistb: { src: 'musique/liste-noireb.mp3', volume: 0.24, loop: true }, // seconde chanson, après deux ans sur la liste
   menace: { src: 'musique/menace.mp3', volume: 0.21, loop: true }, // enregistrée un peu plus fort (−14,5 LUFS)
+  // Chanson d'une scène (SCENE_SONGS) : jouée une fois en entier à la place de la musique de la partie.
+  pirates: { src: 'musique/pirates.mp3', volume: 0.7, loop: false }, // « Toast Beneath the Moon », −21 LUFS
 };
+// Scènes qui ont leur chanson : elle prend la place de la musique jusqu'à sa fin, puis la rend à la partie
+// (choix du propriétaire, 2026-12-09), même si la scène est fermée avant. Musique coupée : pas de chanson.
+const SCENE_SONGS = { pirates: 'pirates' };
 
 // Seconde chanson d'un thème de situation : sans elle, la première.
 const MOOD_FALLBACK = { blacklistb: 'blacklist' };
@@ -181,7 +186,7 @@ export class AudioManager {
   }
 
   setScene(name) {
-    if (name !== 'game') this.juke = null; // le juke-box ne joue que pendant la partie
+    if (name !== 'game') { this.juke = null; this.song = null; } // le juke-box et les chansons de scène ne jouent que pendant la partie
     if (name === this.sceneName) return;
     this.sceneName = name;
     this.playMusic(name);
@@ -253,6 +258,7 @@ export class AudioManager {
 
   // Son d'une scène d'événement, chargé à la demande.
   async playScene(kind) {
+    if (SCENE_SONGS[kind]) { this.playSong(SCENE_SONGS[kind]); return; }
     const c = this.ctx, name = `scene-${kind}`;
     if (!c || !this.settings.sfx || c.state !== 'running' || !SCENE_SOUNDS.has(kind)) return;
     this.buffers = this.buffers || {};
@@ -446,8 +452,16 @@ export class AudioManager {
     this.musicScene = null;
     this.playMusic(this.sceneName); // retour à la musique de la partie
   }
+  // Chanson d'une scène : elle passe une fois, puis la musique de la partie revient (écouteur 'ended' de playMusic).
+  playSong(id) {
+    if (!this.settings.music || this.sceneName !== 'game' || !TRACKS[id]) return;
+    this.song = id;
+    this.musicScene = null;
+    this.playMusic('game');
+  }
   setMusic(on) {
     this.settings.music = on;
+    if (!on) this.song = null; // musique coupée : la chanson en cours s'arrête pour de bon
     this.save();
     if (on) { this.musicScene = null; this.playMusic(this.sceneName); } else this.fadeOutMusic();
   }
@@ -467,6 +481,7 @@ export class AudioManager {
   }
   trackFor(scene) {
     const ok = (k) => TRACKS[k] && !this.missing?.has(TRACKS[k].src);
+    if (this.song && scene === 'game' && ok(this.song)) return this.song; // la chanson d'une scène, le temps qu'elle passe
     if (this.juke && ok(this.juke.id)) return this.juke.id; // le juke-box du bureau passe avant tout
     if (scene === 'game' && this.musicMood && ok(this.musicMood)) return this.musicMood;
     if (scene === 'game' && MOOD_FALLBACK[this.musicMood] && ok(MOOD_FALLBACK[this.musicMood])) return MOOD_FALLBACK[this.musicMood]; // sans la seconde chanson, la première continue
@@ -481,13 +496,13 @@ export class AudioManager {
   }
   playMusic(scene) {
     if (!this.unlocked && !window.AndroidBridge) { this.musicScene = null; return; }
-    const key = this.juke ? `juke:${this.juke.id}` : scene === 'game' ? `game:${this.musicTier ?? 0}:${this.musicMood || ''}` : scene;
+    const key = this.song && scene === 'game' ? `song:${this.song}` : this.juke ? `juke:${this.juke.id}` : scene === 'game' ? `game:${this.musicTier ?? 0}:${this.musicMood || ''}` : scene;
     if (key === this.musicScene) return;
     this.musicScene = key;
     const name = this.trackFor(scene);
     const track = TRACKS[name];
     if (!track || !this.settings.music) { this.fadeOutMusic(); return; }
-    const loop = this.juke ? this.juke.mode === 'one' : track.loop;
+    const loop = this.juke && name === this.juke.id ? this.juke.mode === 'one' : track.loop;
     if (this.music && this.musicSrc === track.src) { this.music.loop = loop; return; } // même morceau : il continue
     // Le morceau en cours ne s'efface que quand le suivant joue vraiment : si la seconde
     // chanson d'un niveau n'existe pas, la première continue sans reprendre au début.
@@ -498,6 +513,7 @@ export class AudioManager {
     el.musicBase = track.volume;
     // Juke-box « à la suite » : le morceau fini, on passe au suivant débloqué.
     el.addEventListener('ended', () => {
+      if (this.music === el && this.song === name) { this.song = null; this.musicScene = null; this.playMusic(this.sceneName); return; } // la chanson finie, la partie reprend sa musique
       if (this.music !== el || !this.juke || this.juke.mode !== 'all') return;
       const next = this.juke.next(this.juke.id);
       if (next === this.juke.id) { el.currentTime = 0; el.play().catch(() => {}); return; }
@@ -512,6 +528,7 @@ export class AudioManager {
     el.addEventListener('error', () => {
       (this.missing ||= new Set()).add(track.src);
       this.live.delete(el);
+      if (this.song === name) this.song = null;
       if (this.music !== el) return;
       if (prev && !prev.paused && prevKind === 'game' && scene === 'game') { this.music = prev; this.musicSrc = prevSrc; this.musicKind = prevKind; return; }
       this.stopOthers(null);
@@ -524,7 +541,7 @@ export class AudioManager {
       if (this.paused) el.pause(); // son coupé entre-temps : il reprendra au retour (resume)
       this.stopOthers(el); // le nouveau morceau joue : tous les autres s'effacent
       markHeard(name); // débloqué pour le juke-box
-      this.fade(el, () => this.musicLevel(track.volume), 2500);
+      this.fade(el, () => this.musicLevel(track.volume), this.song === name ? 300 : 2500); // une chanson de scène entre tout de suite
       // La musique couvre un peu l'ambiance.
       if (this.ambBus) this.ambBus.gain.setTargetAtTime(0.6, this.ctx.currentTime, 1);
     }).catch(() => {});

@@ -2799,6 +2799,8 @@ export default {
   "Frôler la faillite (sous 5 M$ de valeur nette, ou le banquier qui s'inquiète)": "Come close to bankruptcy (net worth under $5M, or a worried banker)",
   "Un concurrent va gagner": "A rival is about to win",
   "Voir un concurrent tout près d'une victoire": "See a rival close to a victory",
+  "La fête des pirates": "The pirate party",
+  "Voir une vague de piraterie": "See a pirate wave",
   "Seul maître à bord en vue": "Sole Master on Board in sight",
   "La plus respectée en vue": "The Most Respected in sight",
   "Compagnie légendaire en vue": "Legendary Company in sight",
