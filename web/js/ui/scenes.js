@@ -2261,6 +2261,7 @@ export const SCENES = {
 // choisie (app.sceneSpeed), appliquée quand la dernière fenêtre de la file se ferme (nextScene, main.js) ; la croix
 // laisse le jeu en pause. next : une fenêtre suit toujours cette scène (colis livré → la paie, navire détourné → la
 // rançon…) : pas de boutons du temps, la scène se ferme seule après un tour de son animation et la fenêtre s'ouvre.
+// content peut être une fonction (close) => nœud : des choix dans le texte qui ferment la scène avec leur valeur.
 export function showScene(app, kind, { title, text = '', content = null, color = '#c0392b', variant = null, force = null, ship = null, buttons = [], clickClose = true, next = false } = {}) {
   const S = SCENES[kind];
   if (!S) return Promise.resolve(null);
@@ -2308,7 +2309,7 @@ export function showScene(app, kind, { title, text = '', content = null, color =
       h('div.dialog.wide.scene-dialog', { class: [S.mood, S.grand ? 'scene-grand' : ''].filter(Boolean).join(' ') }, [
         h('button.dialog-close', { title: next ? 'Passer' : 'Fermer (le jeu reste en pause)', 'aria-label': 'Fermer', onclick: () => close(null) }, '✕'),
         h('h2', title || S.title),
-        h('div.scene', [canvas, bar, content ? h('div.scene-text', content) : text ? h('p.scene-text', text) : null]),
+        h('div.scene', [canvas, bar, content ? h('div.scene-text', typeof content === 'function' ? content(close) : content) : text ? h('p.scene-text', text) : null]),
         foot,
       ]),
     ]);

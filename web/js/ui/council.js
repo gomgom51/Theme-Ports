@@ -23,8 +23,14 @@ export async function councilDialog(app) {
   ];
   const scene = scenesOn() && councilScenesOn();
   const { color, logo } = state.companies[cid] || {};
+  // En scène : une ligne d'introduction, les trois mesures en cartes à cliquer (nom, effet en une ligne) ; sous l'image,
+  // seulement « Plus tard » et « Passer mon tour ».
+  const cards = (close) => h('div', [
+    h('p', `Une mesure pour six mois, annoncée à tous ${COUNCIL.notice} jours avant. L'ordre des mers monte de ${COUNCIL.order} points.`),
+    h('div.council-cards', MEASURE_IDS.map((id) => h('button.council-card', { type: 'button', onclick: () => close(id) }, [h('b', MEASURES[id].name), h('span', MEASURES[id].text)]))),
+  ]);
   const v = scene
-    ? await showScene(app, 'council', { title: 'Conseil maritime', content: body, buttons, clickClose: false, color, variant: { view: 'hemicycle', logo } })
+    ? await showScene(app, 'council', { title: 'Conseil maritime', content: cards, buttons: buttons.slice(0, 2), clickClose: false, color, variant: { view: 'hemicycle', logo } })
     : await dialog({ title: 'Conseil maritime', body, buttons });
   if (!v) return;
   const notes = []; // les autres joueurs de la partie l'apprennent aussi

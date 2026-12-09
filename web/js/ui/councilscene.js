@@ -188,7 +188,21 @@ function speakerBack(g, x, y, k, t) {
   px(10, 8 - arm * 3, coat, 2, 6); px(11, 6 - arm * 4, '#d29d76', 2, 2);
 }
 
-// Emblème du conseil : une barre à roue (jamais l'ancre, qui est le logo du jeu et l'emblème « Ancre » d'une compagnie).
+// Sceau du conseil : une barre à roue dans un anneau de cordage et une couronne de laurier. Un sceau en deux parties, pour
+// qu'il ne se lise ni comme l'ancre du jeu ni comme un emblème de compagnie (« Barre », « Ancre », « Rose »… dans logos.js).
+function seal(g, cx, cy, r, c) {
+  wheel(g, cx, cy, r, c);
+  const R0 = r + 5;
+  for (let k = 0; k < 48; k++) { if (k % 2) continue; const a = k * Math.PI / 24; P(g, cx + Math.round(Math.cos(a) * R0), cy + Math.round(Math.sin(a) * R0), 1, 1, '#d9c9a0'); }
+  for (let k = 0; k < 14; k++) { // laurier : deux branches qui montent de part et d'autre, ouvertes en haut
+    const a = Math.PI / 2 + (k + 1) * 0.19;
+    for (const sd of [-1, 1]) {
+      const aa = Math.PI / 2 + sd * (a - Math.PI / 2), x = cx + Math.cos(aa) * (R0 + 3), y = cy + Math.sin(aa) * (R0 + 3);
+      P(g, x, y, 2, 1, k % 2 ? '#7fa25a' : '#9cbf6e');
+    }
+  }
+}
+// La barre à roue seule.
 function wheel(g, cx, cy, r, c, hub = c) {
   for (let i = 0; i < 8; i++) { // rayons qui dépassent, poignées
     const a = i * Math.PI / 4;
@@ -315,8 +329,7 @@ function paintHemicycle(g, t, o) {
   g.drawImage(baked('hemi-chart', mw, mh, (b) => chart(b, 0, 0, mw, mh)), mx, my);
   routes(g, mx, my, mw, mh, t);
   // Cartouche sous la carte : barre à roue et lauriers
-  P(g, 282, my + mh + 4, 36, 18, BRASS); P(g, 283, my + mh + 5, 34, 16, '#2a3a48'); wheel(g, 300, my + mh + 13, 4, BRASSL);
-  for (let i = 0; i < 4; i++) { P(g, 286 + i * 2, my + mh + 15 - i, 2, 1, '#8fae6a'); P(g, 312 - i * 2, my + mh + 15 - i, 2, 1, '#8fae6a'); }
+  P(g, 280, my + mh + 2, 40, 24, BRASS); P(g, 281, my + mh + 3, 38, 22, '#2a3a48'); seal(g, 300, my + mh + 14, 2, BRASSL);
   // Bannières des pavillons, entre les fenêtres et sous la carte
   [176, 418].forEach((bx, i) => councilBanner(g, bx - 6, 40, 13, 70, t, i));
   // Rayons de lumière des fenêtres
@@ -368,7 +381,7 @@ function paintHemicycle(g, t, o) {
   P(g, 268, 290, 2, 46, '#3a2418'); P(g, 330, 290, 2, 46, '#3a2418');
   P(g, 276, 276, 14, 4, '#efe8d8'); P(g, 278, 277, 9, 1, '#9a948a'); // ses notes
   // Écusson de laiton sur le pupitre : la barre à roue du conseil
-  P(g, 288, 295, 24, 24, BRASS); P(g, 289, 296, 22, 22, '#2a3a48'); wheel(g, 300, 307, 6, BRASSL);
+  P(g, 284, 291, 32, 32, BRASS); P(g, 285, 292, 30, 30, '#2a3a48'); seal(g, 300, 307, 4, BRASSL);
   // Poussière dans la lumière
   for (let i = 0; i < 30; i++) {
     const x = (hash(i, 61) % FW + t * (3 + i % 4)) % FW, y = (hash(i, 62) % 240 + Math.sin(t + i) * 6 + 40);
