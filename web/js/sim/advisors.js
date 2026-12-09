@@ -16,7 +16,7 @@ import { ORDER, COUNCIL, orderOf, pullOf } from './order.js';
 import { councilWaits, seatOf } from './council.js';
 import { hon, deedCount, recordsHeld, recordHolder, honoursHeld, imageShare, imageFor, RECORDS, RECORD_IDS, DEEDS, DEED_IDS, DARK_COUNTRIES, HONOURS, IMAGE } from './honours.js';
 import { TAKEOVER, sizeRatio, mayBuy, takeoverPrice, netCash, nextBuyout } from './takeover.js';
-import { DARK, DARK_KINDS, SANCTION, trustAt, gangLevel, gangRivals, darkPorts, boardOf } from './dark.js';
+import { DARK, DARK_KINDS, SANCTION, trustAt, gangLevel, gangRivals, darkPorts, boardOf, vendettaOf } from './dark.js';
 import { SHADY_PORTS, gangName } from '../data/sanctions.js';
 import { BLACKLIST } from './shadow.js';
 import { HOME, shadowHome, homeKind } from './home.js';
@@ -569,6 +569,7 @@ const HINT = {
   brut: 'quelque chose qui coule', raffines: 'quelque chose qui coule',
   gnl: 'du froid sous pression', gpl: 'du froid sous pression',
   charbon: 'du lourd, en vrac', minerai: 'du lourd, en vrac',
+  vip: 'quelqu\'un qui paie pour disparaître',
 };
 const jobHint = (j) => HINT[j.kind === 'sanction' ? j.good : j.kind] || 'quelque chose de discret';
 function viktorDark(state, notes, c) {
@@ -584,6 +585,7 @@ function viktorDark(state, notes, c) {
   // Une parole par port et par jour (les affaires posées ensemble au même port en font une), une fois par affaire ; les
   // annonces de villes différentes restent séparées (une liste recollée ne se traduirait pas).
   for (const p of trusted) {
+    if (vendettaOf(state, c, p)) continue; // pays d'une vendetta : le gang ne propose rien, Viktor n'y envoie personne
     const jobs = boardOf(state, c, p).filter((j) => j.until > state.t && said[`job:${j.id}`] == null);
     if (!jobs.length) continue;
     const hints = [...new Set(jobs.map(jobHint))], until = formatDate(Math.min(...jobs.map((j) => j.until)));
