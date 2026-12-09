@@ -13,7 +13,7 @@ import { skillDefence, crewFight, repelBounty, FIGHTERS } from './crew.js';
 import { money } from './format.js';
 import { coverage } from './insurance.js';
 import { piratesK } from './perks.js';
-import { orderK, voyageOrder } from './order.js';
+import { orderK, orderOf, voyageOrder } from './order.js';
 
 const D = HOURS_PER_DAY;
 //  lon, lat : où se pose le pavillon pirate sur la carte
@@ -30,6 +30,17 @@ export const PIRACY_ZONES = [
     poly: [[96.6, 6.2], [98.8, 7.0], [100.3, 5.6], [101.0, 4.0], [101.6, 3.0], [102.6, 2.2], [103.6, 1.7], [104.9, 1.7], [104.9, 0.6], [103.4, 0.5], [102.0, 1.0], [100.8, 1.7], [99.6, 2.8], [98.4, 3.8], [97.0, 4.7]] },
   { id: 'sulu', name: 'Mers de Sulu et de Célèbes', lon: 121, lat: 6.5, rate: 0.0064, strength: [2, 5], level: 'moyenne',
     poly: [[119.0, 10.2], [121.6, 9.2], [122.4, 7.3], [124.0, 6.5], [125.3, 5.3], [125.3, 3.0], [123.8, 1.6], [120.8, 1.6], [118.8, 3.0], [118.5, 4.8], [118.9, 6.3], [118.6, 8.4]] },
+  // Zones endormies (choix du propriétaire 2026-12-09 : « l'intensité suit la tension, de nouvelles zones apparaissent ») :
+  // elles s'éveillent quand l'ordre des mers passe sous wake (celui du jour du départ pour un navire en mer, règle n° 1),
+  // ou le temps d'une vague de piraterie (événement « pirates »).
+  { id: 'mozambique', name: 'Canal du Mozambique', lon: 41, lat: -17, rate: 0.006, strength: [2, 5], level: 'moyenne', wake: 40,
+    poly: [[40.5, -10.5], [44.2, -11.8], [44.6, -16.0], [43.6, -20.5], [42.2, -24.8], [36.0, -25.6], [35.4, -21.5], [37.0, -17.6], [39.8, -15.2]] },
+  { id: 'chine_sud', name: 'Mer de Chine méridionale', lon: 111, lat: 8, rate: 0.005, strength: [1, 4], level: 'moyenne', wake: 40,
+    poly: [[105.8, 8.2], [109.2, 11.6], [113.0, 12.2], [116.2, 9.2], [114.6, 5.6], [110.2, 3.6], [106.2, 4.6]] },
+  { id: 'bengale', name: 'Golfe du Bengale', lon: 89.5, lat: 18, rate: 0.004, strength: [1, 3], level: 'faible', wake: 25,
+    poly: [[86.6, 21.0], [89.0, 21.8], [91.8, 21.6], [93.0, 18.2], [92.2, 14.2], [88.0, 14.6], [85.6, 17.2]] },
+  { id: 'haiti', name: 'Côtes d\'Haïti', lon: -72.5, lat: 18.6, rate: 0.006, strength: [2, 5], level: 'moyenne', wake: 25,
+    poly: [[-75.6, 20.6], [-71.6, 20.9], [-68.6, 19.6], [-68.8, 17.1], [-72.0, 16.8], [-76.0, 17.5], [-77.0, 19.0]] },
   { id: 'venezuela', name: 'Côtes du Venezuela', lon: -66, lat: 11.5, rate: 0.0052, strength: [1, 4], level: 'faible',
     poly: [[-71.6, 12.2], [-68.5, 12.8], [-65.5, 12.4], [-62.5, 11.9], [-61.2, 11.2], [-61.4, 10.2], [-62.8, 10.4], [-64.6, 10.0], [-66.6, 10.4], [-68.4, 10.3], [-69.6, 11.2], [-71.3, 10.9]] },
 ];
@@ -43,11 +54,49 @@ const attackerName = (s) => ATTACKERS.find((a) => s <= a.max).name;
 const LOOT = [40000, 140000];
 const lootSize = (ship) => Math.sqrt(SHIP_TYPES[ship.type].gt / 5000);
 
-export function piracyZoneAt(lon, lat) {
-  return PIRACY_ZONES.find((z) => inPoly(lon, lat, z.poly)) || null;
+// Tension et événements (choix du propriétaire 2026-12-09). repFrom / repDef : la marine répond plus vite à une compagnie
+// respectée, jusqu'à repDef points de défense à l'abordage et au combat à réputation 100 (rien sous repFrom).
+// wave : vague de piraterie (événement « pirates ») : une zone × k, ou une zone endormie qui s'éveille (wakeShare), days.
+// recession / drought : les deux événements qui poussent aussi les pirates (toutes les zones, ou zones), × k, days.
+export const PIRACY = {
+  repFrom: 60, repDef: 0.5,
+  wave: { k: 2.5, days: [28, 56], wakeShare: 0.4 },
+  recession: { k: 1.5, days: 90 },
+  drought: { k: 1.5, days: 60, zones: ['aden', 'guinee'] },
+};
+// Le contexte de piraterie du jour : niveau de l'ordre des mers, × par zone, zones endormies réveillées par un événement.
+// Un navire le garde du jour de son départ (voyage.pirates, règle n° 1).
+export function piracyNow(state) {
+  const k = {}, woke = [];
+  for (const b of state.piracy?.boosts || []) {
+    if (b.until <= state.t) continue;
+    for (const z of PIRACY_ZONES) {
+      if (b.zones && !b.zones.includes(z.id)) continue;
+      if (b.wake) { if (z.wake != null && !woke.includes(z.id)) woke.push(z.id); } else k[z.id] = (k[z.id] || 1) * b.k;
+    }
+  }
+  return { v: orderOf(state), k, woke };
 }
-// Zones traversées par une route, et milles parcourus dans chacune.
-export function piracyAlong(route) {
+const pirOf = (state, ship) => ship?.voyage?.pirates ?? piracyNow(state);
+// Une zone est-elle active dans ce contexte (sans contexte : seulement les zones de toujours) ?
+export const zoneOn = (z, p) => z.wake == null || (!!p && (p.v < z.wake || p.woke.includes(z.id)));
+const zoneK = (z, p) => p?.k?.[z.id] || 1;
+// Poussée de piraterie (événements) : zones (null : toutes), × k, jours ; wake : réveille les zones endormies visées.
+export function boostPiracy(state, zones, k, days, wake = false) {
+  const P = (state.piracy ??= { boosts: [] });
+  P.boosts = P.boosts.filter((b) => b.until > state.t);
+  const b = { zones, k, until: state.t + days * D, wake };
+  P.boosts.push(b);
+  return b;
+}
+// Défense en plus d'une compagnie respectée (réputation).
+export const repDefence = (rep) => PIRACY.repDef * Math.max(0, Math.min(1, ((rep ?? 0) - PIRACY.repFrom) / (100 - PIRACY.repFrom)));
+
+export function piracyZoneAt(lon, lat, p = null) {
+  return PIRACY_ZONES.find((z) => zoneOn(z, p) && inPoly(lon, lat, z.poly)) || null;
+}
+// Zones traversées par une route, et milles parcourus dans chacune (p : contexte de piraterie, piracyNow).
+export function piracyAlong(route, p = null) {
   if (!route?.points) return [];
   const found = new Map();
   const pts = route.points;
@@ -57,7 +106,7 @@ export function piracyAlong(route) {
     const n = Math.max(1, Math.ceil(seg / 50));
     for (let k = 0; k < n; k++) {
       const t = (k + 0.5) / n, lon = a[0] + (b[0] - a[0]) * t, lat = a[1] + (b[1] - a[1]) * t;
-      const z = piracyZoneAt(((lon + 540) % 360) - 180, lat);
+      const z = piracyZoneAt(((lon + 540) % 360) - 180, lat, p);
       if (z) found.set(z.id, { zone: z, nm: (found.get(z.id)?.nm || 0) + seg / n });
     }
   }
@@ -65,8 +114,8 @@ export function piracyAlong(route) {
 }
 
 // Les trois phases : valeur de défense et d'attaque de chacune.
-function phaseValues(ship, speed, s) {
-  const crew = crewFight(ship);
+function phaseValues(ship, speed, s, rep = 0) {
+  const crew = crewFight(ship) + repDefence(rep);
   return [
     { id: 'approche', label: 'Approche', def: Math.max(0, (speed - 13) / 2.5) + (hasEquip(ship, 'navigation') ? 0.7 : 0), att: s / 3,
       win: 'Le navire accélère et sème les embarcations.', lose: 'Les embarcations rattrapent le navire.' },
@@ -78,39 +127,42 @@ function phaseValues(ship, speed, s) {
 }
 const phaseOdds = (p) => Math.max(0.05, Math.min(0.95, 0.2 + 0.18 * (p.def - p.att)));
 // Chance de repousser une attaque de force s (affichée avant le départ).
-export function repelChance(ship, speed, s) {
+export function repelChance(ship, speed, s, rep = 0) {
   let fail = 1;
-  for (const p of phaseValues(ship, speed, s)) fail *= 1 - phaseOdds(p);
+  for (const p of phaseValues(ship, speed, s, rep)) fail *= 1 - phaseOdds(p);
   return 1 - fail;
 }
 // Risque d'un voyage : probabilité d'au moins une attaque, et de la repousser.
 // company : la compagnie du navire (haut fait « Corsaire » : attaques deux fois moins fréquentes, sim/perks.js).
 // ok : × les attaques selon l'ordre des mers (sim/order.js : orderK 'pirates', celui du jour du départ).
-export function piracyRisk(ship, route, speed, company = null, ok = 1) {
-  const zones = piracyAlong(route);
+// p : contexte de piraterie (piracyNow : zones réveillées, vagues) ; la réputation de la compagnie aide à repousser.
+export function piracyRisk(ship, route, speed, company = null, ok = 1, p = null) {
+  const zones = piracyAlong(route, p);
   if (!zones.length) return null;
   let noAttack = 1, worst = null;
   for (const { zone, nm } of zones) {
     const days = nm / (24 * speed);
-    noAttack *= Math.exp(-zone.rate * piratesK(company) * ok * days);
+    noAttack *= Math.exp(-zone.rate * zoneK(zone, p) * piratesK(company) * ok * days);
     if (!worst || zone.strength[1] > worst.strength[1]) worst = zone;
   }
   const mid = (worst.strength[0] + worst.strength[1]) / 2;
-  return { zones, attack: 1 - noAttack, repel: repelChance(ship, speed, mid), repelWorst: repelChance(ship, speed, worst.strength[1]), worst };
+  const rep = company?.reputation ?? 0;
+  return { zones, attack: 1 - noAttack, repel: repelChance(ship, speed, mid, rep), repelWorst: repelChance(ship, speed, worst.strength[1], rep), worst };
 }
 
 // Une heure de mer : une attaque survient-elle ? Renvoie le rapport de combat.
 export function piracyHour(state, rng, ship, pos) {
-  const z = piracyZoneAt(pos.lon, pos.lat);
+  const P = pirOf(state, ship);
+  const z = piracyZoneAt(pos.lon, pos.lat, P);
   if (!z) return null;
   const company = companyOf(state, ship);
-  // « Corsaire » : deux fois moins souvent ; l'ordre des mers du jour du départ multiplie (sim/order.js).
-  if (!rng.chance((z.rate * piratesK(company) * orderK(state, 'pirates', voyageOrder(state, ship))) / D)) return null;
+  // « Corsaire » : deux fois moins souvent ; l'ordre des mers et les vagues du jour du départ multiplient (sim/order.js).
+  if (!rng.chance((z.rate * zoneK(z, P) * piratesK(company) * orderK(state, 'pirates', voyageOrder(state, ship))) / D)) return null;
   const s = Math.round(rng.range(z.strength[0], z.strength[1]) * 10) / 10;
   const speed = ship.voyage?.speed || SHIP_TYPES[ship.type].speed;
   const phases = [];
   let repelled = false;
-  for (const p of phaseValues(ship, speed, s)) {
+  for (const p of phaseValues(ship, speed, s, company?.reputation)) {
     const ok = rng.chance(phaseOdds(p));
     phases.push({ label: p.label, def: Math.round(p.def * 10) / 10, att: Math.round(p.att * 10) / 10, ok, text: ok ? p.win : p.lose });
     if (ok) { repelled = true; break; }

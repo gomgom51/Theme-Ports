@@ -15,6 +15,10 @@ export const ORDER = {
   rest: 60,     // valeur de départ et de repos : les règles d'aujourd'hui
   drift: 1,     // points par mois vers le repos, tout seul
   pullMonths: 12, // traction d'une compagnie (victoire « La flotte fantôme ») : ce qu'elle a fait descendre la jauge sur 12 mois
+  // Poids qui monte avec la répétition (choix du propriétaire 2026-12-09 : « minimal la première fois, de plus en plus
+  // quand ça se répète ») : une affaire de l'ombre pèse × (affaires livrées sur pullMonths mois) / ramp, plein poids dès
+  // ramp ; un colis compte rampParcel d'affaire. Mois sur la liste, méfaits et grosse affaire gardent leur poids.
+  ramp: 12, rampParcel: 0.25,
   renown: 90,   // réputation à partir de laquelle une compagnie remonte l'ordre chaque mois
   // Ce qui la fait bouger (points).
   moves: {
@@ -35,7 +39,7 @@ export const ORDER = {
     sanction: [0.1, 0.35, 0.55], // part des escales où un port qui applique l'embargo met à l'amende un navire marqué
     customs: [0.5, 1, 1.4],      // × les chances que la douane trouve un colis ou une cargaison noire
     inspect: [0.6, 1, 1.4],      // × les inspections des navires usés
-    pirates: [2, 1, 0.5],        // × les attaques de pirates
+    pirates: [2, 1, 1],          // × les attaques de pirates (plus de baisse au-dessus de 60 : choix du propriétaire 2026-12-09)
     insurance: [1.3, 1, 0.85],   // × la prime d'assurance
     premium: [0.7, 1, 1.3],      // × les contrats premium proposés (confiance exigée PREMIUM_REP ou plus)
   },
@@ -113,6 +117,23 @@ function addPull(state, o, cid, d) {
   const row = ((o.pull ??= {})[cid] ??= {}), now = Math.floor(state.t / MONTH_H);
   row[now] = round1((row[now] || 0) + d);
   for (const k of Object.keys(row)) if (+k <= now - ORDER.pullMonths) delete row[k];
+}
+// Poids d'une compagnie sur l'ordre des mers : { n : affaires comptées sur ORDER.pullMonths mois, k : × du mouvement }.
+export function shadyWeight(state, cid) {
+  const list = state.seaOrder?.shady?.[cid] || [], from = state.t - ORDER.pullMonths * MONTH_H;
+  const n = round1(list.reduce((a, [t, w]) => a + (t > from ? w : 0), 0));
+  return { n, k: Math.min(1, n / ORDER.ramp) };
+}
+// Une affaire de l'ombre (why 'dark') ou un colis ('parcel') livré : compté avec celui du jour, puis la jauge bouge selon
+// le poids de la compagnie (k : moitié pour une cargaison sous sanctions). Renvoie le mouvement (points, négatif).
+export function moveShady(state, why, cid, k = 1) {
+  const o = book(state), from = state.t - ORDER.pullMonths * MONTH_H;
+  const list = ((o.shady ??= {})[cid] ??= []);
+  while (list.length && list[0][0] <= from) list.shift();
+  list.push([state.t, why === 'parcel' ? ORDER.rampParcel : 1]);
+  const v0 = o.v;
+  moveOrder(state, why, cid, (ORDER.moves[why] || 0) * k * shadyWeight(state, cid).k);
+  return o.v - v0;
 }
 // Une affaire saisie (choix du propriétaire 2026-12-09) : la traction du transporteur perd d points, pris sur ses mois
 // les plus récents, jamais en dessous de zéro.

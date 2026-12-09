@@ -24,7 +24,7 @@ import { watersLabel } from './waters.js';
 import { clientLine, riskLine, riskSummary, talkLine, foulLine } from './payment.js';
 import { contractK, PERKS } from '../sim/perks.js';
 import { gaugeInfo, tankEl, animateTank, hullBarEl, fuelCaption, hullCaption, hullTitle, fuelTitle, fuelForLeg, qtyText } from './gauge.js';
-import { riskLines, crewInfo, isStrict, hullLine, certLine, fragileLine } from './risk.js';
+import { riskLines, crewInfo, isStrict, hullLine, certLine, fragileLine, justWarn } from './risk.js';
 import { shadyLines, offersSection, papersCard, maybeProposeParcel, embargoStamp, riskWords, gapWarn, gapShort } from './shady.js';
 import { piracyLine, patrolLine } from './piracy.js';
 import { portServicesLink } from './plots.js';
@@ -62,11 +62,14 @@ function reservedTip(c) {
 const sailTags = (tags) => (tags.some(Boolean) ? h('span.sail-tags', tags) : null);
 const EMBARGO_TAG = () => h('span.tag.warn', { title: 'Pays sous embargo : y commercer marque le navire un an (amendes possibles dans les pays qui appliquent les sanctions).' }, '⚖ embargo');
 async function embargoOk(app, ship, port, value = 0) {
-  if (!isEmbargoed(port) || taintActive(app.state, ship)) return true;
+  if (!isEmbargoed(port)) return true;
+  const co = app.state.companies[ship.owner];
+  if (taintActive(app.state, ship)) return !justWarn(co) || confirmBox(`Commercer avec ${PORTS[port] ? portName(port) : 'ce pays'} ?`, h('div', [justWarn(co)]), 'Oui, commercer'); // « Le Juste » se perd même navire déjà marqué
   const risk = sanctionPreview(app.state, ship, value);
   return confirmBox(`Commercer avec ${PORTS[port] ? portName(port) : 'ce pays'} ?`, h('div', [
     h('p', `${portName(port)} est sous embargo. Le ${ship.name} sera marqué pendant ${Math.round(markDays(app.state, ship) / 30)} mois : à chaque escale en Europe, en Amérique du Nord, au Japon, en Corée ou en Océanie, il risquera une amende.`),
     papersActive(app.state, ship) ? h('p.warn-text', 'Ses papiers réécrits tomberont : le tampon revient, ancienne piste comprise.') : null,
+    justWarn(co),
     h('p.warn-text', `Risque à chaque escale : ${pct(risk.odds * 100)}, pour une amende d'environ ${money(risk.fine)}.`),
     h('p.muted', { title: 'L\'amende vaut le quart de la valeur commercée avec ces pays pendant le marquage (de 0,5 à 12 M$, 30 % de moins sous un pavillon qui n\'applique pas les sanctions).' }, 'Le risque est rappelé avant chaque départ.'),
   ]), 'Oui, commercer');
@@ -85,6 +88,7 @@ import { TECH_START, ELECTRIC } from '../data/tech.js';
 import { longPress } from './tooltip.js';
 import { saleReceipt, saleReceiptOn } from './salereceipt.js';
 import { orderK } from '../sim/order.js';
+import { piracyNow } from '../sim/piracy.js';
 
 const STATUS_ICON = { sea: '🌊', port: '⚓', laidup: '💤' };
 
@@ -1370,7 +1374,7 @@ function departTab(app, ship) {
           contract ? h('br') : null,
           contract ? h('span', { class: est.eta > contract.deadline ? 'neg' : 'pos' }, est.eta > contract.deadline ? `Attention : arrivée après le délai du ${date(contract.deadline, true)}` : `Dans les délais (avant le ${date(contract.deadline, true)})`) : null,
         ]),
-        est.error ? null : h('div.risk-box.compact', [...darkLines(state, ship, dest), ...iceLines(state, ship, dest, est), ...riskLines(state, ship, { seaDays: est.seaDays, to: dest, route: est.route }).slice(ship.condition >= 40 ? 1 : 0), piracyLine(ship, est.route, speed, state.companies[ship.owner], orderK(state, 'pirates')), patrolLine(ship, est.route, speed), ...shadyLines(state, ship, dest, { general: false })]),
+        est.error ? null : h('div.risk-box.compact', [...darkLines(state, ship, dest), ...iceLines(state, ship, dest, est), ...riskLines(state, ship, { seaDays: est.seaDays, to: dest, route: est.route }).slice(ship.condition >= 40 ? 1 : 0), piracyLine(ship, est.route, speed, state.companies[ship.owner], orderK(state, 'pirates'), piracyNow(state)), patrolLine(ship, est.route, speed), ...shadyLines(state, ship, dest, { general: false })]),
         h('label.check', [
           h('input', { type: 'checkbox', checked: autoRefuel, onchange: (e) => { app.form.autoRefuel[ship.id] = e.target.checked; } }),
           ' Faire le plein automatiquement si nécessaire',

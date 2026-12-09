@@ -7,6 +7,8 @@ import { haversineNm } from './routing.js';
 import { HOLD_TYPES, FREIGHT_MIN, FREIGHT_MAX, FREIGHT_REVERT } from './economy.js';
 import { isFragile } from './pollution.js';
 import { iceOpen } from './ice.js';
+import { PIRACY, PIRACY_ZONES, piracyNow, zoneOn, boostPiracy } from './piracy.js';
+import { num1 } from './format.js';
 
 const D = HOURS_PER_DAY;
 
@@ -96,7 +98,8 @@ export const EVENTS = [
     run(state, rng) {
       state.market.world.cereales *= rng.range(1.15, 1.35);
       state.market.freight.vrac *= rng.range(0.88, 0.95);
-      return { title: 'Sécheresse', text: 'Mauvaises récoltes dans plusieurs pays : le prix des céréales grimpe.', you: 'les céréales à bord se revendent plus cher, mais en acheter coûte plus ; le fret vrac paie un peu moins.' };
+      boostPiracy(state, PIRACY.drought.zones, PIRACY.drought.k, PIRACY.drought.days); // la faim pousse à la piraterie (choix du propriétaire 2026-12-09)
+      return { title: 'Sécheresse', text: 'Mauvaises récoltes dans plusieurs pays : le prix des céréales grimpe.', you: 'les céréales à bord se revendent plus cher, mais en acheter coûte plus ; le fret vrac paie un peu moins. Plus de pirates dans le golfe d\'Aden et le golfe de Guinée pendant deux mois.' };
     },
     after: { days: [60, 120], text: 'Les pluies sont revenues : les prochaines récoltes de céréales s\'annoncent normales.' },
     // Pénurie : des villes lancent des appels d'offres de céréales (dans la limite des opportunités ouvertes).
@@ -142,7 +145,8 @@ export const EVENTS = [
       state.market.cycle -= rng.range(0.15, 0.25);
       state.market.shipIndex *= 0.9;
       state.market.world.manufactures *= 0.92; state.market.world.machines *= 0.92;
-      return { title: 'Récession mondiale', text: 'Le commerce mondial recule : fret en baisse, navires d\'occasion moins chers.', you: 'fret moins payé partout, mais les navires coûtent moins cher : un moment pour acheter.' };
+      boostPiracy(state, null, PIRACY.recession.k, PIRACY.recession.days); // la misère pousse à la piraterie (choix du propriétaire 2026-12-09)
+      return { title: 'Récession mondiale', text: 'Le commerce mondial recule : fret en baisse, navires d\'occasion moins chers.', you: 'fret moins payé partout, mais les navires coûtent moins cher : un moment pour acheter. Les pirates s\'enhardissent partout pendant trois mois.' };
     },
   },
   {
@@ -158,6 +162,24 @@ export const EVENTS = [
     run(state, rng) {
       state.market.cycle += rng.range(0.15, 0.3);
       return { title: 'Reprise du commerce mondial', text: 'Les commandes affluent et les navires manquent : les taux de fret repartent à la hausse.', you: 'le fret remonte : le moment de réarmer les navires désarmés.' };
+    },
+  },
+  {
+    // Vague de piraterie (choix du propriétaire 2026-12-09) : une zone plus dangereuse, ou une zone endormie qui s'éveille,
+    // annoncée avec sa date de fin ; les navires déjà en mer gardent le risque de leur départ (règle n° 1).
+    id: 'pirates', weight: 2,
+    run(state, rng) {
+      const W = PIRACY.wave, days = rng.int(W.days[0], W.days[1]), P = piracyNow(state);
+      const asleep = PIRACY_ZONES.filter((z) => !zoneOn(z, P)), awake = PIRACY_ZONES.filter((z) => zoneOn(z, P));
+      const wake = asleep.length > 0 && rng.chance(W.wakeShare);
+      const z = rng.pick(wake ? asleep : awake);
+      const b = boostPiracy(state, [z.id], W.k, days, wake);
+      const end = formatDate(b.until, true);
+      (state.followUps ??= []).push({ t: b.until, text: `La vague de piraterie retombe : ${z.name} retrouve son calme d'avant.`, ev: 'pirates' });
+      const you = 'les routes qui la traversent sont plus exposées (risque affiché avant chaque départ) ; un navire déjà en mer garde le risque de son départ.';
+      return wake
+        ? { title: 'Vague de piraterie', text: `Des bandes armées écument une mer jusqu'ici tranquille : ${z.name}, jusqu'au ${end}.`, you }
+        : { title: 'Vague de piraterie', text: `Les pirates redoublent d'audace : ${z.name}, attaques ${num1(W.k)} fois plus fréquentes jusqu'au ${end}.`, you };
     },
   },
   {

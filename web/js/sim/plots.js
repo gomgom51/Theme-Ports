@@ -17,7 +17,7 @@ import { book, news, changeReputation, changeVirtue, shipLog, shipsOf, portName,
 import { BLACKLIST } from './shadow.js';
 import { VICTORY_KINDS, victoryOn, victoryProgress } from './victory.js';
 import { relationOf, clientRel, LOYAL } from './clients.js';
-import { piracyZoneAt } from './piracy.js';
+import { piracyZoneAt, piracyNow } from './piracy.js';
 import { onHostile, onDealt } from './honours.js';
 import { leakK, parryK } from './perks.js';
 import { money, pctOf, numMax1 } from './format.js';
@@ -202,7 +202,7 @@ function campaignHit(state, rng, p) {
     text = `Guerre des prix à ${portName(at)} : les chargeurs du ${ship.name} paient ${money(amount)} de moins`;
   } else {
     book(state, tg, -amount, 'sinistres', ship);
-    zone = !docked && at && PORTS[at] ? piracyZoneAt(PORTS[at].lon, PORTS[at].lat) : null;
+    zone = !docked && at && PORTS[at] ? piracyZoneAt(PORTS[at].lon, PORTS[at].lat, piracyNow(state)) : null;
     if (docked && corruption(PORTS[at]?.flag) > CORRUPT_MIN) { kind = 'officials'; text = `Fonctionnaires achetés : le ${ship.name} bloqué à ${portName(at)}, libéré contre ${money(amount)} (avocat, surestaries)`; }
     else if (zone) { kind = 'pirates'; text = `Pirates payés : le ${ship.name} pillé (${zone.name}), ${money(amount)} de cargaison et de dégâts`; }
     else if (docked) { kind = 'sabotage'; text = `Sabotage : le ${ship.name} endommagé à ${portName(at)}, réparations d'urgence ${money(amount)}`; }

@@ -851,17 +851,22 @@ function daily(state, ctx, rng, notes) {
 }
 
 // Ordre des mers (sim/order.js) : un palier franchi est annoncé à tous, dans les nouvelles et aux joueurs.
+// up : la jauge monte. Les zones de piraterie endormies (sim/piracy.js, wake 40 et 25) s'éveillent ou se rendorment.
 const ORDER_SAY = { // les cinq paliers de la jauge (orderBand), mêmes noms que la carte du classement
-  '-2': (v) => `Ordre des mers à ${v} : Sans loi. Les douanes et les ports qui appliquent l'embargo regardent à peine, les pirates et l'assurance flambent, les contrats premium se font rares.`,
-  '-1': (v) => `Ordre des mers à ${v} : Eaux troubles. Douanes et amendes d'embargo plus rares, inspections plus légères ; plus de pirates, assurance plus chère, moins de contrats premium.`,
-  0: (v) => `Ordre des mers à ${v} : Équilibre. Douanes, inspections, pirates et assurance reviennent à la normale.`,
-  1: (v) => `Ordre des mers à ${v} : Surveillées. Douanes, inspections et amendes d'embargo plus sévères ; moins de pirates, assurance moins chère, plus de contrats premium.`,
-  2: (v) => `Ordre des mers à ${v} : Sous contrôle. La douane trouve presque tout, les pirates se terrent, les contrats premium abondent.`,
+  '-2': (v) => `Ordre des mers à ${v} : Sans loi. Les douanes et les ports qui appliquent l'embargo regardent à peine, les pirates et l'assurance flambent, les contrats premium se font rares. Les pirates s'éveillent aussi dans le golfe du Bengale et sur les côtes d'Haïti.`,
+  '-1': (v, up) => (up
+    ? `Ordre des mers à ${v} : Eaux troubles. Douanes et amendes d'embargo plus rares, inspections plus légères ; plus de pirates, assurance plus chère, moins de contrats premium. Les pirates du golfe du Bengale et des côtes d'Haïti se rendorment.`
+    : `Ordre des mers à ${v} : Eaux troubles. Douanes et amendes d'embargo plus rares, inspections plus légères ; plus de pirates, assurance plus chère, moins de contrats premium. Les pirates s'éveillent dans le canal du Mozambique et en mer de Chine méridionale.`),
+  0: (v, up) => (up
+    ? `Ordre des mers à ${v} : Équilibre. Douanes, inspections, pirates et assurance reviennent à la normale ; les pirates du canal du Mozambique et de la mer de Chine méridionale se rendorment.`
+    : `Ordre des mers à ${v} : Équilibre. Douanes, inspections, pirates et assurance reviennent à la normale.`),
+  1: (v) => `Ordre des mers à ${v} : Surveillées. Douanes, inspections et amendes d'embargo plus sévères ; assurance moins chère, plus de contrats premium.`,
+  2: (v) => `Ordre des mers à ${v} : Sous contrôle. La douane trouve presque tout, les contrats premium abondent.`,
 };
 function orderDaily(state, notes) {
   const x = orderCrossing(state);
   if (!x) return;
-  const text = ORDER_SAY[x.band](Math.round(orderOf(state)));
+  const text = ORDER_SAY[x.band](Math.round(orderOf(state)), x.up);
   news(state, text, { kind: 'event' });
   for (const c of state.companies) if (c.human && !c.bankrupt) notes.push({ kind: 'order', company: c.id, text, up: x.up });
 }

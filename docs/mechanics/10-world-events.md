@@ -37,12 +37,13 @@ breakdown one refined-products tender, a record harvest two cereal bargain lots 
 | raffinerie | 2 | fuel premium ×1.12–1.25 |
 | crise_raffinage | 1.5 | **global refinery crisis** 14–28 days (`state.oilCrisis`), fuel ×1.08–1.15; removes every untaken oil contract outside embargoed countries; no new oil contracts or tenders outside embargoed countries until it ends (signed contracts honoured). Not while one is running. |
 | recolte_record | 2 | cereals ×0.8–0.9, vrac freight ×1.1–1.22, cereal stocks ×1.5 |
-| secheresse | 2 | cereals ×1.15–1.35, vrac freight ×0.88–0.95 |
+| secheresse | 2 | cereals ×1.15–1.35, vrac freight ×0.88–0.95; pirates × 1.5 in Aden and Guinea for 60 days (`PIRACY.drought`) |
+| pirates | 2 | **Vague de piraterie**: one active zone × 2.5 for 28–56 days, or (40 %) a dormant zone wakes for that time (`PIRACY.wave`, [09](09-sea-risks.md)); end news |
 | chine_relance | 2 | ore ×1.12–1.3, coal ×1.08–1.2, vrac freight ×1.12–1.3 |
 | chine_ralenti | 2 | ore ×0.75–0.88, coal ×0.82–0.92, vrac freight ×0.8–0.9 |
 | acier | 2 | steel ×1.15–1.3 (→ repair costs) |
 | boom_conteneurs | 2 | container freight ×1.2–1.45, divers ×1.05–1.15 |
-| recession | 1 | all freight ×0.8–0.9, cycle −0.15…−0.25, ship index ×0.9, manufactures/machines ×0.92 |
+| recession | 1 | all freight ×0.8–0.9, cycle −0.15…−0.25, ship index ×0.9, manufactures/machines ×0.92; pirates × 1.5 everywhere for 90 days (`PIRACY.recession`) |
 | surcapacite | 1 | cycle −0.15…−0.3, ship index ×0.93 |
 | reprise | 1 | cycle +0.15…+0.3 |
 | suez_ferme | 1 | Suez closed 6–28 days, liquid ×1.12, container ×1.1 freight |
@@ -80,7 +81,11 @@ it up, and six rules of the sea slide with it for everyone. The module only read
 it is computed (screen and roll agree, humans and rivals alike). On screen it is a card at the bottom, just right of the ranking (`ui/seaorder.js`, below).
 
 What moves it (`ORDER.moves`, `moveOrder(state, why, cid)`): a dark job delivered −1.5 (`onDarkDone`; a sanctioned cargo half, `SANCTION.order`), a discreet parcel
-delivered −0.2 (`onParcel`), a misdeed signed or taken −5 (`checkRecords`), a month on the blacklist −0.5 per company;
+delivered −0.2 (`onParcel`), both **weighted by the company's own repetition** (owner's pick 2026-12-09, `moveShady`,
+`shadyWeight`): × n / `ORDER.ramp` (12), n = its dark jobs plus a quarter (`rampParcel`) per parcel over the last
+`ORDER.pullMonths` 12 months, the current one included, capped at 1; a neutral company's odd job barely moves the gauge,
+a shadow fleet chaining jobs moves it in full (shown on the shadow medal page and in Viktor's stage); the big job's
+event adds what its dark job did not move (`j.darkMoved`); a misdeed signed or taken −5 (`checkRecords`), a month on the blacklist −0.5 per company;
 an emergency aid delivered on time +1, a dishonest shipper denounced +1, a deed earned +5, a month at reputation 90 or
 more +0.5 per company (`orderMonthly`, 1st of the month). A blacklisted company's big job ([11](11-grey-black-trade.md))
 costs −10 in all: −1.5 as a dark job at delivery, the rest (`'bigjob'`, `BIG.order` minus the dark job's move) on the
@@ -104,7 +109,7 @@ What slides (`ORDER.slides`, value at 0 / 60 / 100, a straight line between; `or
 | Enforcing port fines a marked ship | 10 % | 35 % | 55 % | `sanctionRisk`, `sanctionPreview` (`sim/shady.js`) | departure day (`voyage.seaOrder`) |
 | Customs find a parcel or a dark cargo | × 0.5 | × 1 | × 1.4 | `detectionChance(…, ok)`, `darkDetect` | taken with the cargo (`customsK`) |
 | Worn ships inspected | × 0.6 | × 1 | × 1.4 | `inspectionOdds(…, ok)` (`sim/incidents.js`) | departure day |
-| Pirate attacks | × 2 | × 1 | × 0.5 | `piracyRisk(…, ok)`, `piracyHour` | departure day |
+| Pirate attacks | × 2 | × 1 | × 1 | `piracyRisk(…, ok)`, `piracyHour`; under 40 and 25 dormant zones wake (`zoneOn`, [09](09-sea-risks.md)) | departure day |
 | Insurance premium | × 1.3 | × 1 | × 0.85 | `premiumPerDay`, `fleetPremium` | paid day by day |
 | Premium contracts on offer (trust 40+) | × 0.7 | × 1 | × 1.3 | `makeContract`, port offers only | the day's offers |
 
@@ -134,7 +139,7 @@ Inside a zone the marker moves in a straight line, so 60 sits just right of the 
 silver line (the shadow victory's outline colour) marks `VICTORY.shadowOrder` (10), where « La flotte fantôme » is won,
 while that victory is on (owner's pick 2026-12-09, v0.034). The
 stage's name is on a paper pill next to the title. Under the bar, on the journal's cream paper, what the stage
-changes as arrows (lawless side: pirates, insurance, customs, embargo fines; ordered side: pirates, insurance, premium
+changes as arrows (lawless side: pirates, insurance, customs, embargo fines; ordered side: insurance, premium
 contracts; « les règles d'aujourd'hui » in Équilibre). Hover: the six rules of the day (`orderRules`), with the usual
 embargo fine share. Click: what moved it since the 1st of the month, by cause and company (`orderMonth`), each push in
 the colour of its side (purple toward the knife, gold toward the star, never red/green: good or bad depends on how you

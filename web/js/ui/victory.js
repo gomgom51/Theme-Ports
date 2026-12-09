@@ -9,7 +9,7 @@ import { OFFICE_TIERS } from '../data/offices.js';
 import { honourSVG, deedIcon } from './trophyart.js';
 import * as TK from '../sim/takeover.js';
 import { BLACKLIST } from '../sim/shadow.js';
-import { ORDER } from '../sim/order.js';
+import { ORDER, shadyWeight } from '../sim/order.js';
 import { darkPorts } from '../sim/dark.js';
 import { PORTS } from '../data/ports.js';
 import { flagEl } from './flags.js';
@@ -74,10 +74,13 @@ export function raceTab(app, kind) {
 // ports noirs s'allument sur la carte tant que la page est ouverte (victoryPanel, mapPorts).
 function shadowStatus(state, c) {
   const inf = Math.floor(c.infamy || 0);
-  const H = hon(c), lead = shadowLead(state, c);
+  const H = hon(c), lead = shadowLead(state, c), w = shadyWeight(state, c.id);
   return h('div.vic-shadow-status', [
     h('h3', 'La route de l\'ombre'),
     h('p.small', [`Votre traction sur l'ordre des mers (${ORDER.pullMonths} mois) : ${lead.text}.`, ' ', listLine(c)]),
+    // Poids de la répétition (sim/order.js, choix du propriétaire 2026-12-09) : la prochaine affaire pèsera un cran de plus.
+    h('p.small', { title: `Une affaire de l'ombre fait descendre l'ordre des mers d'autant plus que vous les enchaînez : plein effet à partir de ${ORDER.ramp} affaires livrées sur ${ORDER.pullMonths} mois. Un colis compte pour un quart d'affaire.` },
+      `Votre poids sur l'ordre des mers : ×${dec(w.k, 2)} (${dec(w.n, 1)} affaires sur ${ORDER.pullMonths} mois, plein poids à ${ORDER.ramp}).`),
     ...darkPorts().map((p) => h('div.card', [h('div.card-main', [
       h('div.card-title', [flagEl(PORTS[p].flag), ` ${portName(p)}`, H.darkFrom[PORTS[p].flag] ? h('span.tag', { title: 'Une affaire noire de ce pays est déjà livrée.' }, '✓ pays') : null]),
       ...boardLines(state, c, p),

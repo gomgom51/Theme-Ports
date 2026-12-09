@@ -29,7 +29,7 @@ function posOf(v) {
 // Ce que chaque règle dit, à l'écran. tone : 'bad' quand une hausse vous coûte, 'good' quand elle vous rapporte,
 // 'ink' quand ça dépend de votre jeu. side : sur quelle bande du bas elle paraît (bas = côté sans loi, haut = côté ordre).
 const RULES = {
-  pirates: { ic: '☠', word: 'Pirates', tip: (k) => `☠ Pirates ×${numMax1(k)}`, up: 'bad', side: 'lowhigh' },
+  pirates: { ic: '☠', word: 'Pirates', tip: (k) => `☠ Pirates ×${numMax1(k)}`, up: 'bad', side: 'low' }, // plus de baisse au-dessus de 60 (2026-12-09)
   insurance: { word: 'Assurance', tip: (k) => `Assurance ×${numMax1(k)}`, up: 'bad', side: 'lowhigh' },
   customs: { word: 'Douane', tip: (k) => `Douane qui trouve un colis ×${numMax1(k)}`, up: 'ink', side: 'low' },
   sanction: { word: 'Amendes', tip: (k, rest) => `Amendes d'embargo : ${pctOf(k)} des escales (${pctOf(rest)} d'habitude)`, up: 'ink', side: 'low' },

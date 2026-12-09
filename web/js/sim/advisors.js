@@ -336,7 +336,7 @@ function routeOf(state, c, id) {
       () => `Dossier : ${Math.round(infamyTotal(c))} / ${BLACKLIST.infamy}`,
       () => !!c.blacklisted),
     stage('order', 'Faire basculer l\'ordre des mers', `Faire tomber l'ordre des mers à ${VICTORY.shadowOrder}`,
-      () => `L'ordre des mers est une jauge pour le monde entier, au repos à ${ORDER.rest}. Chaque affaire noire livrée la fait descendre, une cargaison sous sanctions moitié moins ; les colis, les mois sur la liste, les méfaits et la grosse affaire de l'année aussi. Les compagnies honnêtes la remontent (aides d'urgence, dénonciations, hauts faits, conseil maritime), et elle remonte seule chaque mois : une flotte qui s'arrête perd du terrain. Sous ${ORDER.low[0]}, le conseil maritime se réunit d'urgence. À ${VICTORY.shadowOrder}, la flotte fantôme gagne : celle qui l'a le plus fait descendre sur ${ORDER.pullMonths} mois, sur la liste noire avec une affaire dans chaque pays. Plus la jauge tombe, plus les pirates, l'assurance et les douanes distraites pèsent sur tout le monde : les autres ont une raison de la remonter.`,
+      () => `L'ordre des mers est une jauge pour le monde entier, au repos à ${ORDER.rest}. Chaque affaire noire livrée la fait descendre, d'autant plus que vous les enchaînez (plein effet à ${ORDER.ramp} sur ${ORDER.pullMonths} mois), une cargaison sous sanctions moitié moins ; les colis, les mois sur la liste, les méfaits et la grosse affaire de l'année aussi. Les compagnies honnêtes la remontent (aides d'urgence, dénonciations, hauts faits, conseil maritime), et elle remonte seule chaque mois : une flotte qui s'arrête perd du terrain. Sous ${ORDER.low[0]}, le conseil maritime se réunit d'urgence. À ${VICTORY.shadowOrder}, la flotte fantôme gagne : celle qui l'a le plus fait descendre sur ${ORDER.pullMonths} mois, sur la liste noire avec une affaire dans chaque pays. Plus la jauge tombe, plus les pirates, l'assurance et les douanes distraites pèsent sur tout le monde : les autres ont une raison de la remonter.`,
       () => `Bienvenue sur la liste. Il n'y a rien à attendre : il faut tirer. Chaque affaire livrée fait descendre l'ordre des mers, et il remonte tout seul chaque mois. Les honnêtes le remontent aussi, parce que ça leur coûte. Un tableau par gang, une affaire par mois chacun : plus vous en prenez, plus vite il tombe. À ${VICTORY.shadowOrder}, c'est fini. Pour eux.`,
       () => (shadowSet(c) ? `Ordre des mers : ${Math.round(v)} → ${VICTORY.shadowOrder} · traction : ${lead.text}` : `Ordre des mers : ${Math.round(v)} → ${VICTORY.shadowOrder} · pays sous embargo : ${DARK_COUNTRIES.filter((f) => H.darkFrom[f]).length} / ${DARK_COUNTRIES.length}`)),
   ];
@@ -510,15 +510,15 @@ function viktorDark(state, notes, c) {
     }
     const trip = `voyage:${s.id}:${s.voyage.departT}`;
     if (said[trip] != null || !fresh(`port:${p}`, every)) continue;
-    const j = boardOf(c, p).find((x) => x.until > s.voyage.eta && fitsJob(s, x));
-    const next = Math.max(boardNext(c, p, 'noir'), state.t);
+    const j = boardOf(state, c, p).find((x) => x.until > s.voyage.eta && fitsJob(s, x));
+    const next = Math.max(boardNext(state, c, p, 'noir'), state.t);
     tell([trip, `port:${p}`], j
       ? `Le ${s.name} arrive à ${portName(p)} le ${formatDate(s.voyage.eta)}. Au tableau de ${gangName(p)} jusqu'au ${formatDate(j.until)} : ${jobKind(j).low} pour ${portName(j.to)}. Cales vides, l'affaire est à lui s'il la veut.`
       : `Le ${s.name} arrive à ${portName(p)} le ${formatDate(s.voyage.eta)}, mais rien au tableau de ${gangName(p)} pour lui à cette date. Prochaine affaire noire le ${formatDate(next)} : la page du port tient le calendrier.`);
   }
   // Le port de l'ombre : une affaire attend au tableau, mais aucun navire ne peut la prendre.
   if (!home || state.t < ADVISE.tipFrom * MONTH || !fresh('ombre', every)) return;
-  const jobs = boardOf(c, home).filter((j) => j.until > state.t);
+  const jobs = boardOf(state, c, home).filter((j) => j.until > state.t);
   if (!jobs.length) return;
   const ready = shipsOf(state, c.id).some((s) => s.port === home && s.status === 'port' && !s.cargo && !s.dark && !s.contraband && !s.seized && jobs.some((j) => fitsJob(s, j)));
   if (!ready) tell(['ombre'], `Vos gens de ${portName(home)} ont une affaire au tableau jusqu'au ${formatDate(jobs[0].until)}. Il faut un navire à quai chez vous, cales vides, avec la bonne cale : un cargo pour une affaire noire, un pétrolier ou un vraquier pour une cargaison sous sanctions.`);

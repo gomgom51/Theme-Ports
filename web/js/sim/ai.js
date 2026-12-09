@@ -15,6 +15,7 @@ import { INCIDENT_BASE, wearRisk, inspectionThreshold, strictRisk } from './inci
 import { surveyOpen, surveyLate, surveyDaysLeft, surveyQuote, surveyEstimate, fakeQuote, refitDue } from './survey.js';
 import { ENFORCING } from '../data/sanctions.js';
 import { hasEquip, installEquipment } from './equipment.js';
+import { piracyAlong, piracyNow } from './piracy.js';
 import { acceptOffer, detectionChance, cargoSteps, cargoCustomsK, sanctionFine, taintActive, markedValue, papersQuote, buyPapers, taintEnd } from './shady.js';
 import { patrolRisk } from './patrols.js';
 import { isSeasonal } from './ice.js';
@@ -193,6 +194,7 @@ export function aiShipIdle(state, ctx, rng, ship) {
   const best = options[1]?.profit > 0 && aiMisses(state, rng) ? options[1] : options[0]; // raté (difficulté) : le deuxième meilleur fret
   if (best && best.profit > 0) {
     ship.aiIdleSince = null;
+    if (guardUp(state, ctx, company, ship, best.to)) return; // la vertueuse embarque des gardes avant les eaux des pirates (« Corsaire ») ; elle repart au prochain tour
     if (best.kind === 'contract') {
       // S'assurer de pouvoir payer le plein avant de s'engager.
       const p = act.planVoyage(state, ctx, ship, best.c.to, T.speed);
@@ -323,10 +325,12 @@ export function jobOptions(state, ctx, ship, o) {
   const T = SHIP_TYPES[ship.type];
   const here = ship.port;
   const options = [];
+  const shuns = (g) => o.virtuous && dirty(g) && cleanHolds(T); // la vertueuse vise « Mers propres » : pas de cargaison polluante si le navire sait porter autre chose
   if (surveyLate(state, ship)) return options; // visite du chantier en retard : ni contrat ni négoce
   for (const c of state.contracts) {
     if (c.from !== here || c.takenBy !== null) continue;
     if (c.embargo && o.avoidEmbargo) continue; // pavillon qui applique les sanctions, ou déjà sanctionnée : on s'abstient
+    if (shuns(c.good)) continue;
     if (act.checkContract(state, ctx, ship, c)) continue;
     if (grudgeAt(state, company, c.to)) continue; // un gang nous y attend
     if (strictRisk(ship, c.to)) continue; // simple coque, faux certificat : on évite les ports exigeants plutôt que de risquer l'amende
@@ -351,7 +355,7 @@ export function jobOptions(state, ctx, ship, o) {
   if (tradeBudget > 300000 && !(eco.isEmbargoedPort(here) && o.avoidEmbargo) && !hullBanned(state, ship, here)) { // côte fragile fermée : pas de chargement
     for (const g of Object.keys(PORTS[here].exp)) {
       const hold = eco.holdFor(ship.type, g);
-      if (!hold || !eco.portHandles(here, hold)) continue;
+      if (!hold || !eco.portHandles(here, hold) || shuns(g)) continue;
       const stock = buyableStock(state, here, g); // lot soldé compris (quoteBuy le compte à son prix)
       const unit = eco.buyPrice(state, here, g);
       // Financement par les négociants du port : une cale plus pleine, contre des intérêts.
@@ -404,6 +408,9 @@ export function jobOptions(state, ctx, ship, o) {
 // (Une compagnie de l'ombre passe outre : elle vise la flotte fantôme, et compte les amendes.)
 // Part du fret que l'IA vertueuse « paie » pour transporter du pétrole (sa vertu y fond).
 export const VIRTUOUS_OIL_PENALTY = 0.35;
+// Cargaison polluante (☣, comme le haut fait « Mers propres ») ; un navire qui sait porter au moins une marchandise propre.
+const dirty = (g) => (GOODS[g]?.pollution || 0) >= 0.2;
+const cleanHolds = (T) => Object.entries(GOODS).some(([g, G]) => !G.future && !dirty(g) && G.holds.some((hd) => T.holds.includes(hd)));
 const avoidsEmbargo = (state, company) => company.ai?.leaning !== 'ombre' && (ENFORCING.has(company.flag) || company.ai?.leaning === 'vertueux' || (company.ai?.noEmbargoUntil || 0) > state.t);
 // Amende attendue pour un commerce sous embargo (le navire finira presque toujours
 // par faire escale dans un pays qui applique les sanctions dans l'année).
@@ -512,7 +519,9 @@ export function aiDaily(state, ctx, rng, company) {
   if (company.debt > value * (ships.length < AI_RENEW.starter ? AI_STYLE_NEUTRAL.debt : S.debt) && ships.length) return; // sans navire, on rachète de quoi repartir (sinon la compagnie reste à quai pour toujours)
   // Taille de flotte en « points » : un petit cargo compte moins qu'un géant (un navire déjà remplacé ne compte plus).
   const points = ships.filter((sh) => !sh.aiRetire).reduce((s, sh) => s + fleetPoints(sh.type), 0);
-  const cap = eco.TUNING.aiFleet * (0.5 + 0.5 * (company.ai.skill || 1)) * (company.ai.leaning === 'batisseur' ? AI_BUILDER_FLEET : 1);
+  // La vertueuse grandit jusqu'à AI_VIRTUOUS.fleet navires quels que soient leurs points (« École de la mer »).
+  const cap = company.ai.leaning === 'vertueux' && count < AI_VIRTUOUS.fleet ? Infinity
+    : eco.TUNING.aiFleet * (0.5 + 0.5 * (company.ai.skill || 1)) * (company.ai.leaning === 'batisseur' ? AI_BUILDER_FLEET : 1);
   // En marché déprimé ou après un mois déficitaire : pas d'emprunt, et une réserve de trois mois.
   const avgFreight = eco.HOLD_TYPES.reduce((x, h) => x + state.market.freight[h], 0) / eco.HOLD_TYPES.length / eco.FREIGHT_NORMAL;
   const prudent = avgFreight < 0.88 || bookTotal(company.lastMonth) < 0;
@@ -539,6 +548,16 @@ export function aiDaily(state, ctx, rng, company) {
     have++;
   }
 }
+// La vertueuse vise « Corsaire » : avant une route qui traverse une zone de pirates, elle embarque une équipe de
+// gardes armés si le port a un chantier et qu'elle en a les moyens (AI_VIRTUOUS.guardCash).
+function guardUp(state, ctx, company, ship, to) {
+  if (company.ai?.leaning !== 'vertueux' || hasEquip(ship, 'gardes') || ship.busyWhat || !PORTS[ship.port].repair || company.cash < AI_VIRTUOUS.guardCash) return false;
+  const plan = act.planVoyage(state, ctx, ship, to, SHIP_TYPES[ship.type].speed);
+  if (plan.error || !piracyAlong(plan.route, piracyNow(state)).length) return false;
+  return !!installEquipment(state, ship.id, 'gardes').ok;
+}
+// La vertueuse (victoire de la réputation) : flotte d'au moins `fleet` navires (« École de la mer »), gardes au-delà de guardCash.
+export const AI_VIRTUOUS = { fleet: 12, guardCash: 6e6 };
 // Frais de siège : la limite que se donne l'ordinateur, comme un joueur qui lit ses résultats. Le n-ième navire coûte
 // (n − FLEET.free) × FLEET.step par mois : il l'achète tant que ces frais ne prennent pas plus de AI_OVERHEAD_SHARE de
 // ce que lui rapporte un navire en moyenne (company.perShip, game.js). Jamais plus de AI_OVERHEAD_MAX navires au-delà.

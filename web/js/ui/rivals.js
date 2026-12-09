@@ -12,6 +12,7 @@ import { logoBadge } from './logos.js';
 import { AI_STYLES } from '../data/aistyles.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { ageYears } from '../sim/economy.js';
+import { justWarn } from './risk.js';
 
 const badge = (c, size = 34) => h('span.badge-wrap', { html: logoBadge(c.logo, c.color, size) });
 
@@ -187,6 +188,7 @@ async function launchCampaign(app, c, k) {
   const ok = await confirmBox(`Lancer la campagne contre ${c.name} ?`, h('div', [
     h('p', pa ? `${F.name} · ${S.name} avec ${pa.name}, pendant deux mois.` : `${F.name} · ${S.name}, pendant deux mois.`),
     h('p.small.muted', pa ? `${c.name} entendra une rumeur, sans vos noms (deux compagnies), avec le prix pour parer.` : `${c.name} entendra une rumeur, sans votre nom, avec le prix pour parer.`),
+    c.blacklisted ? null : justWarn(state.companies[me]), // contre la liste noire, une campagne n'est pas un coup bas
   ]), `Lancer · ${money(price)}`, { dark: k.front === 'ships' });
   if (!ok) return;
   const r = app.act(() => app.withRng((rng) => P.orderCampaign(state, rng, me, { target: c.id, front: k.front, step: k.step, partner: pa ? pa.id : null })), { sound: 'pay' });

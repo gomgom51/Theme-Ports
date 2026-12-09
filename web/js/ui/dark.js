@@ -4,14 +4,14 @@ import { homeOf } from '../sim/home.js';
 import { portName, shipById, repCap, infamyTotal } from '../sim/core.js';
 import * as eco from '../sim/economy.js';
 import { tipK } from '../sim/plots.js';
-import { DARK, acceptDark, lateGrudge, resolveSeized, darkDetect, grudgeAt, jobFor, jobKind, boardOf, boardNext, gangLevel, darkPort, sanctionGoods, jobsToList } from '../sim/dark.js';
+import { DARK, acceptDark, lateGrudge, resolveSeized, darkDetect, grudgeAt, jobFor, jobKind, boardOf, boardNext, boardPay, gangRivals, gangLevel, darkPort, sanctionGoods, jobsToList } from '../sim/dark.js';
 import { PORTS } from '../data/ports.js';
 import { gangName } from '../data/sanctions.js';
 import { h, money, num, date, dialog, confirmBox, toast, pctOf } from './dom.js';
 import { riskWords } from './shady.js';
 import { flagEl } from './flags.js';
 import { cargoSteps, cargoCustomsK } from '../sim/shady.js';
-import { crewHint } from './risk.js';
+import { crewHint, justWarn } from './risk.js';
 import { crossesLine, BLACKLIST, shadowCreditFull } from '../sim/shadow.js';
 import { crownedByBlacklist } from '../sim/victory.js';
 import { crewPic } from './intel.js';
@@ -104,6 +104,7 @@ export async function takeDialog(app, ship, j) {
       : crossesLine(company, K.infamy + DARK.caughtInfamy) ? h('p.warn-text', `⛔ Si la douane trouve la cargaison, l'infamie gagnerait encore ${DARK.caughtInfamy} points et ferait entrer votre compagnie sur la liste noire internationale (à ${BLACKLIST.infamy}).`) : null,
     line ? h('p.small.muted', 'Sur la liste noire, on sort aussi du jeu des rachats : personne ne peut plus vous racheter, et vous ne rachetez plus personne.') : null,
     line && crowned ? h('p.warn-text', `⚠ ${crowned.name} a éliminé tous vos autres concurrents en règle : si vous entrez sur la liste noire, la victoire « Seul maître à bord » est à lui.`) : null,
+    justWarn(company),
     h('p.hint', 'La laisser ne coûte rien : elle reste au tableau jusqu\'à la suivante.'),
   ])]);
   const v = await dialog({ title: 'Une « vraie » affaire', body, wide: true, buttons: [{ label: 'Pas maintenant', value: 'no', kind: 'ghost' }, { label: 'Prendre l\'affaire', value: 'yes', kind: 'danger' }] });
@@ -117,24 +118,28 @@ export async function takeDialog(app, ship, j) {
 const levelClass = (p) => (p >= 0.2 ? 'neg' : p >= 0.1 ? 'warn-text' : '');
 // La confiance d'un gang en mots (choix du propriétaire, 2026-12-08 : pas de chiffres).
 export const gangWords = (lv) => (lv === 2 ? 'Ils vous voient comme un partenaire fiable.' : lv === 1 ? 'Ils ont vu un peu de quoi vous êtes capable.' : 'Ils ne vous connaissent pas.');
-const nextLine = (company, port, slot) => (slot === 'sanction' ? `Prochaine cargaison sous sanctions le ${date(boardNext(company, port, slot), true)}.` : `Prochaine affaire noire le ${date(boardNext(company, port, slot), true)}.`);
+const nextLine = (state, company, port, slot) => (slot === 'sanction' ? `Prochaine cargaison sous sanctions le ${date(boardNext(state, company, port, slot), true)}.` : `Prochaine affaire noire le ${date(boardNext(state, company, port, slot), true)}.`);
+// Un tableau partagé (choix du propriétaire 2026-12-09) : une autre compagnie a la confiance du gang, qui paie moins.
+const rivalLine = (state, company, port) => (gangRivals(state, company, port) ? h('p.small.warn-text', `Une autre compagnie travaille aussi pour ce gang : il vous paie ${pctOf(DARK.rivalry)} de moins, et la première qui prend une affaire l'emporte.`) : null);
 // Ce qu'il reste avant la liste noire, en affaires plutôt qu'en points d'infamie.
 export const listLine = (company) => {
   const n = jobsToList(company);
   return !n ? 'Sur la liste noire : chaque affaire use l\'ordre des mers.' : n > 1 ? `Encore ${n} affaires noires au plus avant la liste noire.` : 'Encore une affaire noire au plus avant la liste noire.';
 };
 // Une affaire du tableau en une ligne (page du port, page de la flotte fantôme) : vue de partout.
-export const jobLine = (j) => (j.kind === 'sanction'
+export const jobLine = (state, company, j) => (j.kind === 'sanction'
   ? `${jobKind(j).icon} ${jobKind(j).name} pour ${portName(j.to)}, environ deux fois le fret, jusqu'au ${date(j.until, true)}`
-  : `${jobKind(j).icon} ${jobKind(j).name} pour ${portName(j.to)}, ${money(j.pay)}, jusqu'au ${date(j.until, true)}`);
+  : `${jobKind(j).icon} ${jobKind(j).name} pour ${portName(j.to)}, ${money(boardPay(state, company, j))}, jusqu'au ${date(j.until, true)}`);
 // Le tableau, vu de loin : la confiance, les affaires, les prochaines dates.
 export function boardLines(state, company, port) {
   const lv = gangLevel(company, port);
   const out = [h('p.hint', { title: 'Chaque colis discret livré au départ de ce port gagne la confiance de ses gangs. Partenaire fiable : leur tableau propose une affaire noire par mois (chaque semaine à votre port de l\'ombre), et une cargaison sous sanctions dans les ports qui exportent brut, carburants, gaz, charbon ou minerai.' }, [`Gang : ${gangName(port)}`, ' · ', gangWords(lv)])]; // le nom du gang garde son article minuscule (milieu de phrase)
   if (lv < 2) { out.push(h('p.small.muted', 'Livrez un colis discret parti d\'ici pour gagner leur confiance.')); return out; }
-  const jobs = boardOf(company, port).filter((j) => j.until > state.t);
-  for (const j of jobs) out.push(h('p.small', jobLine(j)));
-  for (const slot of ['noir', ...(sanctionGoods(port).length ? ['sanction'] : [])]) if (!jobs.some((j) => j.slot === slot)) out.push(h('p.small.muted', nextLine(company, port, slot)));
+  const jobs = boardOf(state, company, port).filter((j) => j.until > state.t);
+  for (const j of jobs) out.push(h('p.small', jobLine(state, company, j)));
+  for (const slot of ['noir', ...(sanctionGoods(port).length ? ['sanction'] : [])]) if (!jobs.some((j) => j.slot === slot)) out.push(h('p.small.muted', nextLine(state, company, port, slot)));
+  const r = rivalLine(state, company, port);
+  if (r) out.push(r);
   return out;
 }
 
@@ -147,7 +152,9 @@ export function boardCard(app, ship) {
   const box = h('div', [h('h3.pic-title', [crewPic(SKILLS.contrebande.icon), `Le tableau de ${gangName(port)}`])]);
   box.append(h('p.hint', gangWords(lv)));
   if (lv < 2) { box.append(h('p.muted', 'Livrez un colis discret parti d\'ici (Propositions discrètes, plus bas) pour gagner leur confiance : leur tableau s\'ouvrira.')); return box; }
-  const jobs = boardOf(company, port).filter((j) => j.until > state.t);
+  const jobs = boardOf(state, company, port).filter((j) => j.until > state.t);
+  const r = rivalLine(state, company, port);
+  if (r) box.append(r);
   for (const j of jobs) {
     const K = jobKind(j), q = jobFor(state, ctx, ship, j);
     const p = tipK(state, ship, darkDetect(ship, j.to, company.homePort, cargoSteps(state, ship), cargoCustomsK(state)));
@@ -157,7 +164,7 @@ export function boardCard(app, ship) {
         h('div.card-sub', q.ok ? `À livrer avant le ${date(q.deadline, true)}, d'une traite. Au tableau jusqu'au ${date(j.until, true)}.` : q.why),
         h('div.card-sub', [`Douane à l'arrivée pour le ${ship.name} : `, h('b', { class: levelClass(p) }, riskWords(p, ship.crew || 0)), `. Infamie +${K.infamy}.`]),
       ]),
-      h('div.card-side', [h('div.price', q.ok ? money(q.pay) : j.pay ? money(j.pay) : '≈ 2 × fret'), h('button.btn.small', { disabled: !q.ok, title: q.ok ? null : q.why, onclick: () => takeDialog(app, ship, j) }, 'Prendre…')]),
+      h('div.card-side', [h('div.price', q.ok ? money(q.pay) : j.kind !== 'sanction' ? money(boardPay(state, company, j)) : '≈ 2 × fret'), h('button.btn.small', { disabled: !q.ok, title: q.ok ? null : q.why, onclick: () => takeDialog(app, ship, j) }, 'Prendre…')]),
     ]));
   }
   for (const slot of ['noir', ...(sanctionGoods(port).length ? ['sanction'] : [])]) if (!jobs.some((j) => j.slot === slot)) box.append(h('p.muted', nextLine(company, port, slot)));

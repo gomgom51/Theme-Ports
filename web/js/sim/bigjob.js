@@ -251,8 +251,8 @@ export function bigCargo(state, rng, ship, port, notes, note) {
   const tr = lastTrip(state, ship);
   if (tr && tr.rev == null) tr.rev = Math.round(dk.pay);
   shipLog(state, ship, `Grosse affaire livrée à ${portName(port)}`);
-  onDarkDone(state, company, dk.from); // compte comme une affaire noire du pays (méfaits, flotte fantôme)
-  if (j) j.status = 'delivered';
+  const moved = onDarkDone(state, company, dk.from); // compte comme une affaire noire du pays (méfaits, flotte fantôme)
+  if (j) { j.status = 'delivered'; j.darkMoved = moved; } // ce que la livraison a déjà pris à l'ordre (poids de la répétition)
   const n0 = notes.length;
   note(state, notes, 'paid', ship, deliveredText(state, j || { kind: dk.kind, date: dk.deadline, port: null }, ship, port, dk.pay));
   if (notes.length > n0) Object.assign(notes[n0], { amount: dk.pay, parcel: true, dark: true, darkKind: K.film || null, noFilm: !K.film, port });
@@ -286,8 +286,8 @@ function fire(state, j, notes) {
     state.strikes[j.port] = Math.max(state.strikes[j.port] || 0, state.t + K.days * D);
     ev = { id: 'greve', title: `Grève à ${portName(j.port)}`, text: `Les dockers de ${portName(j.port)}, port d'attache de ${nameOf(state, j.target)}, cessent le travail pour ${K.days} jours : chargements et déchargements suspendus. On parle d'une grève payée par ${co}.`, you: `rien ne se charge ni ne se décharge à ${portName(j.port)} : évitez d'y aller, ou attendez à quai.` };
   }
-  // L'ordre des mers prend le coup le jour où le monde le voit (l'affaire noire livrée a déjà compté le sien).
-  moveOrder(state, 'bigjob', j.by, BIG.order - (ORDER.moves.dark || 0));
+  // L'ordre des mers prend le coup le jour où le monde le voit (l'affaire noire livrée a déjà compté le sien) : BIG.order en tout.
+  moveOrder(state, 'bigjob', j.by, BIG.order - (j.darkMoved ?? ORDER.moves.dark ?? 0));
   (state.lastEvents ??= {})[ev.id] = state.t; // le même événement ne revient pas tout de suite par hasard (events.js)
   const text = `${ev.title} — ${ev.text} Pour vous : ${ev.you}`;
   news(state, text, { kind: 'event', ev: ev.id });

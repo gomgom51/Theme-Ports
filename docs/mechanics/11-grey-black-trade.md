@@ -135,12 +135,17 @@ wait on a board you can see and plan around, and saying no costs nothing.
   On the port page of each dark port, the board card, the shadow medal page, the parcel offers leaving a dark port
   (« Un colis livré au départ d'ici gagne la confiance de … », `ui/shady.js`), under the parcel's no-receipt paper when a
   delivery changes the level (`gang` on the 'paid' note, `ui/parcelpay.js`), and in Viktor's first stage progress.
-- **The board** (`refreshBoard`, `boardOf`, `company.darkBoard[port]`): once a gang sees you as a reliable partner, it
-  posts at most one job per slot: `noir` (a black job, kinds below) and, in a port exporting crude, fuels, gas, coal or
-  ore, `sanction` (a sanctioned cargo). A job stays `DARK.board` (30) days, `DARK.homeCooldown` (7) at your own shadow
-  home, then the next one replaces it; a job taken leaves its slot empty the same time (`company.darkOfferAt[slotKey]`,
-  `boardNext`). Nothing is rolled at arrival; frozen ports post nothing. Humans' boards are refreshed daily
-  (`darkDaily`); an AI's when one of its ships calls.
+- **The board** (`refreshBoard`, `boardOf(state, company, port)`): once a gang sees you as a reliable partner, you see
+  its board, which posts at most one job per slot: `noir` (a black job, kinds below) and, in a port exporting crude,
+  fuels, gas, coal or ore, `sanction` (a sanctioned cargo). **One board per gang, shared** by every company it trusts
+  (owner's pick 2026-12-09, « a real Mafia would exploit this »: `state.gangBoards[port] = { jobs, at }`): the first
+  company to take a job gets it, and while another company also holds the gang's trust it pays each of them
+  `DARK.rivalry` 20 % less (`gangRivals`, `boardPay`, sanctioned cargo included; the board card says so). A job stays
+  `DARK.board` (30) days, then the next one replaces it; a job taken leaves its slot empty the same time
+  (`at[slot]`, `boardNext`). At your own shadow home a private board (`company.darkBoard[port]`) adds one job every
+  `DARK.homeCooldown` (7) days that nobody else sees. A job's pay is stored as `base` and priced for whoever reads it
+  (`boardPay`: gang perk, rivalry). Nothing is rolled at arrival; frozen ports post nothing. Boards are refreshed daily
+  (`darkDaily`) and when an AI ship calls.
 - **Seen from anywhere**: port page (`boardLines`: trust words, today's jobs with destination, pay and end date, next
   dates), shadow medal page (all eight gangs). **Taken** in the Contracts tab of a ship docked there (`boardCard`:
   « Le tableau de {gang} », Prendre…), holds empty: unload a contract, then take the job. A toast « Le tableau » says when

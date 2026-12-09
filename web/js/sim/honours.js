@@ -19,12 +19,12 @@ import { GOODS, HOLDS, MARKET_GOODS } from '../data/goods.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { EMBARGOED } from '../data/sanctions.js';
 import { HOURS_PER_DAY } from './util.js';
-import { news, changeReputation, changeVirtue, standing, shipsOf, STANDING, infamyTotal } from './core.js';
+import { news, changeReputation, changeVirtue, standing, shipsOf, STANDING } from './core.js';
 import { pointsEarned, XP_STEPS } from './crew.js';
 import { MAX_LOYALTY } from './clients.js';
 import { money, num, num1, pctOf } from './format.js';
 import { PERKS } from './perks.js';
-import { moveOrder, ORDER } from './order.js';
+import { moveOrder, moveShady } from './order.js';
 
 const D = HOURS_PER_DAY;
 const YEAR = 365 * D;
@@ -41,7 +41,7 @@ export const HONOURS = {
   deedRep: 1,            // réputation gagnée (et plafond relevé) par haut fait, jusqu'à cinq
   aid: 10, denounce: 14, repelled: 12, loyal: 14, school: 12,
   cleanDays: 540, cleanShips: 12, cleanDeliveries: 150,
-  handsYears: 8,
+  handsYears: 2, justLoss: 15, // « Le Juste » : 2 ans propres ; perdu au premier écart avec 15 de vertu, regagné après 2 ans (choix du propriétaire 2026-12-09)
   seasYears: 3, seasDeliveries: 100, // 3 ans : choix du propriétaire 2026-12-09 (4 avant) // des années sans transporter de cargaison polluante (avec de l'activité)
   armada: 18, streak: 320, families: 7, goods: 15,
   // L'ami des villes, Le coup de l'année, Le brise-glace (proposés au propriétaire le 2026-11-29, mesurés sur 16 parties
@@ -105,7 +105,20 @@ export function onEmbargoTrade(company, value) { hon(company).embargoValue += va
 // Une tache sur l'année sans incident : retard, détention, marée noire, amende, saisie.
 export function onStain(state, company) { const H = hon(company); H.cleanSince = state.t; H.cleanDeliveries = 0; }
 // Un geste gris ou noir : commerce sous embargo, colis discret, affaire noire, coup bas.
-export function onDirty(state, company) { hon(company).lastDirty = state.t; }
+// « Le Juste » se perd au premier écart (choix du propriétaire 2026-12-09) : grosse perte de vertu, plafond redescendu, et
+// il revient après HONOURS.handsYears ans propres. L'écran prévient avant chaque geste qui le coûterait (justAtRisk).
+export function onDirty(state, company) {
+  const H = hon(company);
+  H.lastDirty = state.t;
+  if (!H.deeds.mainspropres) return;
+  delete H.deeds.mainspropres;
+  changeVirtue(company, -HONOURS.justLoss, 'Le Juste perdu');
+  changeReputation(company, 0, 'hauts faits'); // le plafond redescend d'un cran
+  news(state, `${company.name} perd le haut fait « Le Juste ».`, { company: company.id, kind: 'event' });
+  if (company.human) (state.queuedNotes ??= []).push({ kind: 'deed', company: company.id, text: `Haut fait perdu : « Le Juste » (${-HONOURS.justLoss} de vertu). Il reviendra après ${HONOURS.handsYears} ans sans écart.` });
+}
+// Le geste coûterait « Le Juste » (pour l'écran, avant la décision).
+export const justAtRisk = (company) => !!company?.hon?.deeds?.mainspropres;
 export function onAid(company, port) { const H = hon(company); H.aid++; if (port) H.aidPorts[port] = true; }
 // L'ami des villes : un appel d'offres clos ou échu revient à la compagnie qui y a livré le plus (sim/trade.js).
 export function onTenderWon(company) { hon(company).cities++; }
@@ -132,9 +145,9 @@ export function onDarkDone(state, company, fromPort, k = 1) {
   const flag = PORTS[fromPort]?.flag;
   if (flag) H.darkFrom[flag] = true;
   onDirty(state, company);
-  moveOrder(state, 'dark', company.id, ORDER.moves.dark * k); // l'ordre des mers s'use (sim/order.js) ; k : moitié pour une cargaison sous sanctions
+  return moveShady(state, 'dark', company.id, k); // l'ordre des mers s'use selon la répétition (sim/order.js) ; k : moitié pour une cargaison sous sanctions
 }
-export function onParcel(state, company) { hon(company).parcels++; onDirty(state, company); moveOrder(state, 'parcel', company.id); }
+export function onParcel(state, company) { hon(company).parcels++; onDirty(state, company); moveShady(state, 'parcel', company.id); }
 // Coup bas contre un concurrent : compté (méfait) et retenu chez la victime avec son prix (à qui revient sa ruine).
 // clean : une campagne contre la liste noire, qui n'est pas un coup bas (ni « hostile », ni sale).
 export function onHostile(state, by, target, cost, clean = false) {
@@ -198,10 +211,9 @@ export const DEEDS = {
     progress: (s, c) => { const v = hon(c).denounced; return { frac: frac(v, HONOURS.denounce), text: `${v} / ${HONOURS.denounce} dénonciations` }; },
   },
   mainspropres: {
-    name: 'Le Juste', icon: '⚖️', get text() { return `${HONOURS.handsYears} ans sans commerce sous embargo, colis discret, affaire noire ni coup bas, et jamais d'infamie.`; },
+    name: 'Le Juste', icon: '⚖️', get text() { return `${HONOURS.handsYears} ans sans commerce sous embargo, colis discret, affaire noire ni coup bas. Perdu au premier écart (${-HONOURS.justLoss} de vertu), regagné après ${HONOURS.handsYears} ans.`; },
     get perk() { return `La banque vous prête ${num(PERKS.loan * 100)} points moins cher`; },
     progress: (s, c) => {
-      if (infamyTotal(c) > 0) return { frac: 0, text: 'Impossible : votre compagnie porte une infamie.', impossible: true }; // dossier secret compris
       const y = (s.t - hon(c).lastDirty) / YEAR;
       return { frac: frac(y, HONOURS.handsYears), text: `${num1(Math.min(y, HONOURS.handsYears))} / ${HONOURS.handsYears} ans` };
     },
@@ -275,7 +287,8 @@ function checkDeeds(state, company, notes) {
     if (H.deeds[id]) continue;
     if (DEEDS[id].progress(state, company).frac < 1) continue;
     H.deeds[id] = state.t;
-    moveOrder(state, 'deed', company.id); // l'ordre des mers remonte (sim/order.js)
+    if (!H.deedsEver?.[id]) moveOrder(state, 'deed', company.id); // l'ordre des mers remonte (sim/order.js), une fois par haut fait (« Le Juste » se regagne)
+    (H.deedsEver ??= {})[id] = true;
     const n = deedCount(company);
     if (n <= 5) changeReputation(company, HONOURS.deedRep, 'hauts faits'); // le plafond vient de monter d'un point
     news(state, `${company.name} gagne le haut fait « ${DEEDS[id].name} ».`, { company: company.id, kind: 'event' });
