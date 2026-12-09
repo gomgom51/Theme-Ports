@@ -3,6 +3,53 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.036
+
+Many small adjustments. No balance numbers moved outside the new VIP job, which was not measured.
+
+### New
+
+- **Dark jobs are offered at the quay.** Port pages and the shadow medal page no longer list a gang's jobs or their
+  dates, only the gang's trust and who else works for it. When a ship with empty holds is in a gang port and the board
+  has a job it fits, the gang makes its pitch (a film, now one of two: the black car or the new stowage plan, never the
+  same twice in a row), then its board opens with every job, those this ship can't take greyed with the reason.
+- **Parcels and dark jobs share a ship.** A discreet parcel no longer blocks a dark job, a sanctioned cargo or the big
+  job, in either order. Customs still search each one on its own, and the risk that a parcel catch makes the job late
+  is shown before taking either.
+- **New dark job: the VIP passenger « Passager de marque » 🎩.** Any ship with empty holds, 10 to 16 M$, one leg to a
+  far port. Customs find him at twice a parcel's odds, never under 20 %. Caught, the ship is held 3 days with no fine,
+  but the Mafia that lost him opens a vendetta for a year: the first of your ships to arrive by sea and sit empty at a
+  quay in that country blows up or vanishes, uninsured, unless you pay the blood price (the job's pay). Shown before
+  taking the job, then on a violet map mark, in the important notifications, on the port page, in the Set sail list
+  and in a confirmation before sailing there.
+- **Advisors catch up.** Every advisor's money tip names your least cost-effective ship since purchase (Office ›
+  Results › By ship, « Rentabilité »), at most twice a year. Grace becomes « la Grande Dame du Conseil », leads you to
+  a seat at the maritime council and says which measure fits. Max teaches how honours add to your value. Viktor no
+  longer lists jobs in advance: he names the cities that have work for you, hints at the goods, and leaves the ship to
+  you.
+- **Order of the seas, explained.** Hovering the knife or the star on the order card lists what drags the order down
+  and what lifts it, with each cause's weight, and your own weight on the knife side.
+- **Opportunities arrive as breaking news.** A new tender, bargain lot, auction or prospecting lead slides in under a
+  « FLASH » band in its colour, timed with the Maritime Alert jingle (off with ☰ → Animations).
+- **Sounds.** The pirate party scene plays its own song, then hands the music back (unlocked in the jukebox once
+  heard). Trust going up now sounds like a bowling strike. The no-receipt parcel paper burns with an 8-bit crackle
+  before the cash register rings.
+- **Balance tools** (not in the game): four expert players, one per victory, that sit in a player's seat and play to
+  win their own path.
+
+### Fixes
+
+- **Small order moves were erased.** Symptom: in a real game, ten parcels left the order of the seas at 60. Cause: the
+  gauge was rounded to a tenth after every move, and a parcel early in a company's repetition ramp moves it by 0.004 to
+  0.04. Guard: the gauge, the month's causes and the pull keep their full value; only screens round.
+- **Next dark job dated year -112053.** Symptom: an empty slot on a gang's board read « Prochaine affaire noire le 17
+  août -112053 ». Cause: the line was computed without the game state since the shared boards. Guard: empty slots
+  follow the slots the simulation actually posts, and show a date only once it is set.
+- **Sanctioned cargo priced for the wrong ship.** Symptom: a coaster saw « ≈ 2 × fret » on a tanker's cargo. Cause: the
+  card priced the cargo with the ship docked. Guard: it now names the ship the cargo needs (« Pour un pétrolier »…),
+  and a ship that can carry it shows the same price as the job itself (`sanctionPay`).
+- **Advisor box over the order card.** The advisor's talking box now steps around the order-of-the-seas card.
+
 ## v0.035
 
 **Balance in progress.** Four tournaments of 64 rival-only games went into this release (one company per victory
