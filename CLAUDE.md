@@ -78,7 +78,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   ice-class extension, icebreaker escort fees, end-of-season contract premium,
   Northern Sea Route safety horizon) in `web/js/sim/ice.js`, seasonal windows (`ice` on
   ports in `web/js/data/ports.js`, `ICE_PASSAGES`), Arctic fee `CANAL_FEE.nsr` in `economy.js`;
-  dark jobs and pro bono (`DARK` incl. `board` days a job stays on a gang's shared board, `homeCooldown` for the private board at a shadow home and `rivalry`, the pay cut while two companies hold a gang's trust, `DARK_KINDS` pay/infamy, sanctioned cargo `SANCTION`: goods, pay × an ordinary freight, infamy, share of a dark job's order move; `CHARITY`) in `web/js/sim/dark.js`,
+  dark jobs and pro bono (the VIP passenger and the Mafia vendetta `VIP`: customs factor and floor, days held, vendetta length, blood price, blast share, AI pay; `DARK` incl. `board` days a job stays on a gang's shared board, `homeCooldown` for the private board at a shadow home and `rivalry`, the pay cut while two companies hold a gang's trust, `DARK_KINDS` pay/infamy, sanctioned cargo `SANCTION`: goods, pay × an ordinary freight, infamy, share of a dark job's order move; `CHARITY`) in `web/js/sim/dark.js`,
   the blacklisted company's yearly big job (`BIG`: yearly wait, re-offer days, pay 10–16 M$, date lead, infamy, customs watch
   share and odds, order move, AI cash and dump; `BIG_KINDS`: ships, destinations, event lengths) in `web/js/sim/bigjob.js`,
   infamy reputation cap `repCap` in `web/js/sim/core.js`; city tenders (`TENDER`: frequency, premium as a multiple of
@@ -342,8 +342,11 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   tougher customs (impoundment) and, for a job delivered late, a gang grudge shown on the map (seizure risk at each
   call, ransom or abandon, rule 2). The shadow network (owner's pick 2026-12-09, « very clunky for humans »): every
   port of an embargoed country has a gang (the four Russian ones added), trust shown in three worded levels, jobs wait
-  on each gang's board (one a month, weekly at a shadow home, seen from the port page and the shadow medal page),
-  sanctioned cargo for tankers and bulk, terms fixed when taken (one leg of fuel, ice windows), leaving a job is free. People smuggling, not human trafficking (store policies).
+  on each gang's board (one a month, weekly at a shadow home; read only at the quay: Viktor names the cities with work, a ship with empty holds there gets the deal film then the board, owner's pick 2026-12-09),
+  sanctioned cargo for tankers and bulk, terms fixed when taken (one leg of fuel, ice windows), leaving a job is free. The VIP passenger
+  (owner's picks 2026-12-09): any ship, paid like a big job; caught, the authorities are fine with it, the Mafia is not: for a
+  year (or until it strikes) the first ship of yours sitting empty at a quay of that country explodes or vanishes, uninsured,
+  unless you pay the blood price (the job's pay); shown on the map, in the important notifications and before sailing there. People smuggling, not human trafficking (store policies).
   Aftermath news never names real groups. Winks at real brands only on reliable shippers.
 - Map/routing: `tools/build_world.mjs` opens three Arctic corridors north of 66° N
   (Barents–Kara, Northern Sea Route marked as canal `nsr`, Chukchi–Beaufort); the rest

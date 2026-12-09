@@ -791,7 +791,7 @@ function daily(state, ctx, rng, notes) {
   shadowDaily(state, notes); // liste noire internationale
   iceDaily(state, notes);
   endHullBans(state); // côtes fragiles : fin des fermetures aux pétroliers sans coque renforcée
-  darkDaily(state, ctx, rng, notes);
+  darkDaily(state, ctx, rng, notes, note); // vendettas de la Mafia : un navire resté cales vides peut sauter
   bigDaily(state, rng, notes); // grosses affaires : surveillance des IA, événement le jour dit
   // Port de l'ombre : un navire libre et vide qui attend à quai chez lui reçoit aussi une affaire (sim/dark.js).
   for (const ship of state.ships) if (isIdle(ship) && !onOrders(ship) && shadowHome(companyOf(state, ship), ship.port)) maybeDarkOffer(state, ctx, rng, ship, ship.port, notes, note);

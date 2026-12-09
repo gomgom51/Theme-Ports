@@ -160,10 +160,27 @@ wait on a board you can see and plan around, and saying no costs nothing.
   `DARK.homeCooldown` (7) days that nobody else sees. A job's pay is stored as `base` and priced for whoever reads it
   (`boardPay`: gang perk, rivalry). Nothing is rolled at arrival; frozen ports post nothing. Boards are refreshed daily
   (`darkDaily`) and when an AI ship calls.
-- **Seen from anywhere**: port page (`boardLines`: trust words, today's jobs with destination, pay and end date, next
-  dates), shadow medal page (all eight gangs). **Taken** in the Contracts tab of a ship docked there (`boardCard`:
-  « Le tableau de {gang} », Prendre…), holds empty: unload a contract, then take the job. A toast « Le tableau » says when
-  a ship in port fits a job (note kind `darkboard`, once per job).
+- **Read only at the quay** (owner's pick 2026-12-09, « just hide the contracts before we come into port »): the port page
+  and the shadow medal page (`boardLines`) show the gang's trust words and the rivalry line, never the jobs nor their dates.
+  Viktor, as advisor, names the cities that have work, with a vague hint at the goods and « À vous de trouver le bateau »
+  (`sim/advisors.js`, advisors thread). When a ship with empty holds is in a gang port (arrival, end of unloading, or
+  daily at a shadow home) and the board holds a job it fits that the company has not seen (`toldTo`), `maybeDarkOffer`
+  sends note `darkoffer`: the gang's pitch film plays BEFORE the choice (owner's pick: it introduces the possibility of a
+  dark job and its scale against a parcel): `nextDeal` in `ui/scenes.js` draws at random, never twice in a row, the
+  black-car `deal` scene or `dealPlan` (`ui/dealplan.js`: on the car hood the boss draws the real ship's stowage plan,
+  crosses out a small parcel and hatches the whole hold in red; nothing is loaded; owner's pick 2026-12-09, « variety,
+  like the parcel payments »; the big job's offer draws the same way), then
+  the gang's board in a window (`darkOfferDialog` in `ui/dark.js`: `boardCard` with every job, the unfit ones greyed
+  with their reason). Prendre… opens the job's terms (`takeDialog`, no film). « Pas maintenant »: the jobs wait in the Contracts tab of a ship
+  docked there (`boardCard`: « Le tableau de {gang} », Prendre…), holds empty: unload a contract, then take the job. A discreet parcel takes no hold space and rides along, in either
+  order (owner's pick 2026-12-09: it used to block the job but not the reverse; the big job too). Customs search each
+  one on its own at every call, and a parcel found, in port or at sea, holds the ship 10 to 25 days, which can make the
+  job late: said before taking either (`parcelAboardLine`, `darkAboardLine` in `ui/risk.js`). A sanctioned cargo is paid by the ship that takes it
+  (`sanctionPay`, the same figure as `jobFor`): the card shows that ship's price even when something else blocks it
+  (holds full, too deep, too far), and on a ship without the hold it names the ship it needs (« Pour un pétrolier »,
+  méthanier, gazier, vraquier: `NEEDS` in `ui/dark.js`; owner's pick 2026-12-09, it used to read « ≈ 2 × fret »).
+  Empty slots show their next date (`nextLines`), only for the slots the simulation posts (`slotsAt`: no sanctioned
+  cargo once the embargo is lifted) and only once that date is set.
 - **Fixed when taken** (rule 1, `jobFor`, the one source for the screen, the simulation and the AI): the ship must reach
   the destination in one leg at service speed on full bunkers (`oneLeg`, no call where customs would search on the way),
   a seasonal destination must be open today and at the deadline (`iceOk`), the deadline is set from that distance, pay
@@ -176,6 +193,7 @@ wait on a board you can see and plan around, and saying no costs nothing.
 | armes (militia weapons) | divers / conteneurs | 3–6 M$ + 0.5 M per 5 000 nm | +15 | conflict ports (djibouti, luanda, lagos, karachi, …) |
 | drogue (industrial drugs) | divers / conteneurs | 5–10 M$ + … | +15 | rich ports (rotterdam, le_havre, new_york, …) |
 | migrants (people smuggling) | divers / conteneurs | 2–4.5 M$ + … | +20 | marseille, algesiras, genes, piree, mersin, constanta, new_york |
+| vip (« Passager de marque », 🎩) | any ship, holds empty | 10–16 M$ + … | +10 | djibouti, karachi, colon, lagos, mombasa, chittagong |
 | sanction (`SANCTION`) | a hold for the port's export (tankers, gas carriers, bulk) | `SANCTION.payK` 2 × what an ordinary shipper would pay that ship for that voyage (`sanctionFreight`: the contract formula without its random part, embargo premium included) | +`SANCTION.infamy` 8 | an importer outside the enforcing and embargoed countries |
 
 - **Accept** (`acceptDark`): whole hold taken (`ship.dark`, `kind` and `good` for sanctioned cargo), `crossed = true`,
@@ -186,6 +204,27 @@ wait on a board you can see and plan around, and saying no costs nothing.
   victory (sanctioned cargo included), order of the seas −1.5 (`SANCTION.order`: half for sanctioned cargo), aftermath
   news and film for black jobs only.
   Late → no pay and a grudge at the origin (`lateGrudge`), except a job taken at your own shadow home.
+- **VIP passenger** (`vip`, `VIP` in `dark.js`, owner's picks 2026-12-09: « very highly paid, but if you are getting
+  caught… the threat doesn't come from the authorities… it comes from the Mafia that lost someone important »; vendetta
+  length « one year, or until it strikes »): one of the four `noir` kinds (about one board job in four). Any ship with
+  empty holds (`jobFor` skips `darkCapable`); no delivery film yet (`film: false`: the parcel handover plays), aftermath
+  news of its own (`AFTERMATH.vip`, toast only: `main.js` skips the `darknews` film for it). Customs find him in
+  `max(VIP.detectMin 20 %, detectionChance × VIP.detect 2)`, capped 90 % (`darkDetect(..., kind)`). **Caught**
+  (`vipCaught`): the authorities take him and hold the ship `VIP.heldDays` 3 days (`busyWhat 'saisie'`); no fine, no
+  confiscation, no scandal, the secret file stays secret; order of the seas moves as for any catch (`'caught'`).
+  The gang's country opens a **vendetta** (`company.vendetta[flag] = { from, t, until, price }`, `VIP.vendettaDays` 365,
+  price = `VIP.blood` 1 × the job's pay): the first ship of the company that arrived by sea at a quay of that country
+  after the vendetta began (`lastTrip.d1 ≥ t`) and sits there with empty holds and no departure planned at the daily
+  pass (`vendettaTarget`, `vendettaDaily` in `darkDaily`) explodes or vanishes (`VIP.blast` 50/50, `vendettaStrike`):
+  total loss, no insurance, the vendetta ends. Loaded ships, ships passing, ships already there or bought there are safe.
+  Meanwhile that country's gangs offer nothing (`jobFor`, `maybeDarkOffer`, `maybeBigOffer`). **Way out** (rule 2):
+  `payBlood` ends it at once (Office alert, port page, the window after the arrest: `vendettaDialog`). Rule 1: the
+  terms, the board card and the ship's risk lines say it all before taking (`vipCaughtText`); afterwards the country's
+  ports carry a violet « Vendetta » mark on the map (`portmarks.js`, the gang's fedora; red is the embargo's,
+  already on those ports, and two stacked reds read as one), an urgent important notification 🧨, a « 🧨 vendetta » tag in the Set sail list, a
+  risk line, a confirmation before sailing there (`vendettaAsk`), and standing orders call (`routeFlags` 'vendetta') or
+  skip those ports (captain). AI: avoids those ports and pays the blood price once its cash holds `VIP.aiPay` 2 × it;
+  it rarely takes the job (`DARK.aiMaxDetect` 22 % against a 20 % floor).
 - **Blacklist counted in jobs**: the board card and the shadow medal say « Encore N affaires noires au plus avant la
   liste noire » (`jobsToList`, with the lightest black job); the secret file stays as it is.
 - **Grudge**: each call at that port → 30 % seizure. Shown on the map (thin black line under the port's name, a fedora and "Gang hostile" on
@@ -261,7 +300,7 @@ numbers (owner's answer "10 to 16M" to the proposal; knobs `BIG`, `BIG_KINDS`):
   through `darkOnArrival`'s `big` hooks and `portHour`; dark.js never imports bigjob.js). Certain, no roll, at most once
   a week (`BIG.reoffer`, `company.bigAskAt`). « Pas maintenant » costs nothing. After one is taken, the next comes
   `BIG.every` (365) days later (`company.bigNext`).
-- **Pick one of three** (`ui/bigjob.js` `bigOfferDialog`, the 'deal' scene first). Pay `BIG.pay` 10–16 M$ (with
+- **Pick one of three** (`ui/bigjob.js` `bigOfferDialog`, the 'deal' or 'dealPlan' scene first, `nextDeal`). Pay `BIG.pay` 10–16 M$ (with
   « Le couteau dans le bureau »'s bonus, `gangPay`), whole hold, counts as a dark job of that country (`onDarkDone`:
   misdeeds, shadow fleet). Infamy `BIG.infamy` (+15) at once.
 

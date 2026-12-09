@@ -22,7 +22,7 @@ import { crewMaxed, BRISCARD_LEVEL, loseBriscardPoint } from './crew.js';
 import { inspectionThreshold, isStrict, hullRisk, certRisk, strictRisk } from './incidents.js';
 import { surveyOpen, surveyLate, surveyDaysLeft, surveyQuote, refitDue } from './survey.js';
 import { piracyAlong, piracyNow } from './piracy.js';
-import { grudgeAt } from './dark.js';
+import { grudgeAt, vendettaOf } from './dark.js';
 import { papersActive, papersRisk, sanctionRisk } from './shady.js';
 import { orderK, orderOf, ORDER } from './order.js';
 import { isPolluting } from './pollution.js';
@@ -84,6 +84,7 @@ function routeFlags(state, ctx, ship, from, to) {
   for (const z of piracyAlong(route, P)) out.push(`pirates:${z.zone.id}${P.k[z.zone.id] > 1 ? ':boost' : ''}`); // une vague est un risque nouveau : l'ordre fait appeler
   if (eco.isEmbargoedPort(to) || eco.isEmbargoedPort(from)) out.push('embargo');
   if (grudgeAt(state, company, to)) out.push('gang');
+  if (vendettaOf(state, company, to)) out.push('vendetta');
   if (hullRisk(ship, to)) out.push('single-hull');
   if (certRisk(ship, to)) out.push('fake-cert');
   if (papersRisk(state, ship, to)) out.push('papers');
@@ -91,7 +92,7 @@ function routeFlags(state, ctx, ship, from, to) {
 }
 const FLAG_TEXT = {
   pirates: 'une zone de pirates sur la route', embargo: 'un pays sous embargo',
-  gang: 'un gang qui vous en veut à destination', 'single-hull': 'un contrôle des pétroliers à simple coque',
+  gang: 'un gang qui vous en veut à destination', vendetta: 'la vendetta de la Mafia à destination', 'single-hull': 'un contrôle des pétroliers à simple coque',
   'fake-cert': 'un contrôle des certificats d\'inspection', papers: 'un contrôle des papiers réécrits',
   ice: 'les glaces à l\'arrivée', worn: 'un navire usé dans un port exigeant',
 };
@@ -320,6 +321,7 @@ function captainStep(state, ctx, ship, o, call) {
     // Vague de piraterie ou zone réveillée depuis l'ordre : un risque jamais vu (règle 1).
     if (zones.some((z) => (P.k[z.zone.id] || 1) > 1 || (z.zone.wake != null && (o.seaOrder ?? ORDER.rest) >= z.zone.wake))) return false;
     if (ship.condition < inspectionThreshold(eco.ageYears(state, ship)) && isStrict(to)) return false; // détention possible
+    if (vendettaOf(state, company, to)) return false; // déchargé, cales vides, il y sauterait
     return true;
   };
   const goodOk = (g) => (L.polluting || !isPolluting(g)) && (L.oil || !OIL_GOODS.includes(g));
@@ -395,7 +397,7 @@ function captainStep(state, ctx, ship, o, call) {
   let target = null;
   for (const p of PORT_IDS) {
     if (p === here || p === o.cameFrom || !eco.fitsPort(p, ship) || strictRisk(ship, p)) continue;
-    if (grudgeAt(state, company, p)) continue;
+    if (grudgeAt(state, company, p) || vendettaOf(state, company, p)) continue;
     const n = state.contracts.filter((c) => c.from === p && c.takenBy === null && goodOk(c.good) && (L.embargo || !c.embargo)
       && !act.checkContract(state, ctx, { ...ship, port: p, cargo: null }, c)).length;
     if (!n) continue;

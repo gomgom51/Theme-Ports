@@ -403,4 +403,22 @@ Object.assign(MORE, {
     `<circle cx="26.5" cy="37" r="2" fill="${K}"/><circle cx="37.5" cy="37" r="2" fill="${K}"/>` +
     shape('M12 22Q11 11 32 9Q53 11 52 22Z', C.white, { shade: 'M34 6H56V24H34Z' }) + shape(rect(15, 21, 34, 6, 1), C.navy, {}) +
     shape(circ(32, 20, 4), C.brass, { w: 2.2 }) + shape('M16 27H48Q45 32 32 32Q19 32 16 27Z', C.oil, { light: 'M20 28H30V29.4H20Z' }),
+  // Haut-de-forme (affaire noire « Passager de marque » : un homme recherché qu'on fait sortir d'un pays sous embargo).
+  // Silhouette à contour unique (encre dessous, couleurs dessus) pour rester lisible à 16 px : calotte, ruban rouge, bord.
+  haut_de_forme: () => {
+    const HAT = ['#2a303b', '#465061', '#8e99ab'];
+    const crown = 'M18 12A14 3.6 0 0 1 46 12L44.6 45Q32 49 19.4 45Z', brim = 'M4 45.5Q4 39.5 13 39.5Q19 39.5 19.4 41.5Q32 45 44.6 41.5Q45 39.5 51 39.5Q60 39.5 60 45.5Q60 54 32 54Q4 54 4 45.5Z';
+    const els = `<path d="${brim}"/><path d="${crown}"/>`;
+    return `<g transform="rotate(-8 32 40)"><g fill="${K}" stroke="${K}" stroke-width="5.5" stroke-linejoin="round">${els}</g>` +
+      `<clipPath id="hdfb"><path d="${brim}"/></clipPath><clipPath id="hdfc"><path d="${crown}"/></clipPath>` +
+      `<path d="${brim}" fill="${HAT[1]}"/><path d="M0 47H64V60H0Z" fill="${HAT[0]}" clip-path="url(#hdfb)"/>` +
+      `<path d="M7 45Q7.5 42 12.5 41.6" fill="none" stroke="${HAT[2]}" stroke-width="2.4" stroke-linecap="round"/>` +
+      `<path d="${crown}" fill="${HAT[1]}"/><path d="M35.5 0H64V64H35.5Z" fill="${HAT[0]}" clip-path="url(#hdfc)"/>` +
+      `<path d="M21.6 17H25.2L24.4 33H21.1Z" fill="${HAT[2]}" clip-path="url(#hdfc)"/>` +
+      `<path d="M18 33.5Q32 37.4 46 33.5V41Q32 45 18 41Z" fill="${C.red[1]}" clip-path="url(#hdfc)"/>` +
+      `<path d="M35.5 36.6Q41 36 46 33.5V41Q41 43.4 35.5 44Z" fill="${C.red[0]}" clip-path="url(#hdfc)"/>` +
+      `<path d="M21.6 35.4Q25 36.4 28.6 36.9" fill="none" stroke="${C.red[2]}" stroke-width="1.6" stroke-linecap="round"/>` +
+      `<ellipse cx="32" cy="12" rx="12.4" ry="2.4" fill="${HAT[2]}"/>` +
+      `<path d="M19.4 45Q32 49 44.6 45" fill="none" stroke="${K}" stroke-width="2.2" stroke-linecap="round"/></g>`;
+  },
 });

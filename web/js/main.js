@@ -48,7 +48,7 @@ import { spillReport } from './ui/risk.js';
 import { escortFee } from './sim/ice.js';
 import { techShowDialog } from './ui/tech.js';
 import { onOrders, waitsForOrders } from './sim/orders.js';
-import { seizedDialog } from './ui/dark.js';
+import { seizedDialog, darkOfferDialog, vendettaDialog } from './ui/dark.js';
 import { bigOfferDialog, watchDialog, dumpDialog } from './ui/bigjob.js';
 import { bigJob, watchPrice } from './sim/bigjob.js';
 import { bidDialog, counterDialog } from './ui/rivals.js';
@@ -107,7 +107,7 @@ const PAUSE_KINDS = new Set(['idle', 'prospect', 'sunk', 'bank', 'banker', 'bank
 // Coups durs pour la trésorerie (choix du propriétaire, 2026-12-04) : amendes, saisies, naufrage, marée noire, banque,
 // trésorerie sous BANK.lowCash. Le temps s'arrête, pause auto ou non, et ne repart que quand vous le relancez : ni la
 // fermeture d'une scène, ni le dernier navire qui reçoit ses ordres ne le relancent (app.moneyHold).
-const LOSS_KINDS = new Set(['lowCash', 'sanction', 'detention', 'sunk', 'pollution', 'bank', 'banker', 'bankrupt', 'seized', 'hijack', 'customs', 'depotBank']);
+const LOSS_KINDS = new Set(['lowCash', 'sanction', 'detention', 'sunk', 'pollution', 'bank', 'banker', 'bankrupt', 'seized', 'hijack', 'customs', 'depotBank', 'vendetta']);
 const lossNote = (n) => LOSS_KINDS.has(n.kind) || (n.kind === 'patrol' && n.report?.outcome === 'seized');
 
 const ctx = makeContext();
@@ -792,12 +792,29 @@ function handleNotes(notes) {
     // Rapport de confiance du trimestre : un mot, et le rapport complet dans Bureau → Compagnie.
     if (n.kind === 'trustReport') { toast(h('span', [h('span', '📋'), ' ', prefixOf(n) ? h('span', prefixOf(n)) : null, h('span', n.text)]), { timeout: 15000, tag: `trust-${n.company}`, action: 'Voir le rapport', onAction: () => { setFold('rapport-trimestre', true); app.open('office', null, 'compagnie'); } }); continue; }
     // Affaires noires : la proposition, les saisies, et ce qu'on lit ensuite dans les nouvelles.
-    // Une affaire au tableau d'un gang pour un navire à quai (sim/dark.js) : une note, l'affaire attend dans l'onglet Contrats.
-    if (n.kind === 'darkboard') { toast(prefixOf(n) + n.text, { kind: 'info', timeout: 10000, action: 'Le tableau', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('ship', n.shipId, 'contrats'); } }); continue; }
+    // Le tableau d'un gang, à quai, cales vides (sim/dark.js) : la scène du marché, puis les affaires au choix.
+    if (n.kind === 'darkoffer') {
+      const cid = n.company;
+      popup(async () => { if (cid !== app.ui.activeCompany) switchCompany(cid); await darkOfferDialog(app, n); }, () => { const s = shipById(app.state, n.shipId); return !s || s.status !== 'port' || s.port !== n.port || !!s.dark || !!s.cargo || !!s.seized; });
+      continue;
+    }
     // La grosse affaire de l'année (sim/bigjob.js) : même voiture noire, trois affaires au choix.
     if (n.kind === 'bigoffer') {
       const cid = n.company;
       popup(async () => { if (cid !== app.ui.activeCompany) switchCompany(cid); await bigOfferDialog(app, n); }, () => !!shipById(app.state, n.shipId)?.dark || !!shipById(app.state, n.shipId)?.seized);
+      continue;
+    }
+    // Passager de marque arrêté (la vendetta commence : la fenêtre du prix du sang suit) ou la Mafia qui frappe (sim/dark.js).
+    if (n.kind === 'vendetta') {
+      const cid = n.company;
+      app.speed = 0;
+      app.audio.play('sunk');
+      toast(prefixOf(n) + n.text, { kind: 'bad', timeout: 20000 });
+      popup(async () => {
+        if (cid !== app.ui.activeCompany) switchCompany(cid);
+        if (n.caught) await vendettaDialog(app, n.flag);
+        else await dialog({ title: n.struck === 'blast' ? 'Explosion à quai' : 'Navire disparu', body: h('p', n.text), buttons: [{ label: 'Compris', value: 'ok', kind: 'primary' }] });
+      }, () => true); // une perte : le jeu reste en pause
       continue;
     }
     if (n.kind === 'seized') {
@@ -848,7 +865,7 @@ function handleNotes(notes) {
     if (n.kind === 'aftermath') {
       toast(`📰 ${prefixOf(n)}${n.text}`, { kind: 'bad', timeout: 16000 });
       const co = app.state.companies[n.company];
-      if (scenes && n.dark && darkNewsOn() && co) playScene('darknews', { variant: { key: n.key, office: officeOf(co, shownTier(co, assetWorth(app.state, co.id))) }, text: n.text, color: co.color }); // les suites d'une affaire noire, au journal du soir, dans votre bureau
+      if (scenes && n.dark && n.key !== 'vip' && darkNewsOn() && co) playScene('darknews', { variant: { key: n.key, office: officeOf(co, shownTier(co, assetWorth(app.state, co.id))) }, text: n.text, color: co.color }); // les suites d'une affaire noire, au journal du soir, dans votre bureau
       continue;
     }
     if (n.kind === 'charity') { app.audio.play('cash'); if (scenes) playScene('charity', sceneOpts(n)); else toast(prefixOf(n) + n.text, { kind: 'money', timeout: 9000 }); continue; }
