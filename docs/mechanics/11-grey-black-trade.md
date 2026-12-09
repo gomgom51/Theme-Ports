@@ -128,7 +128,8 @@ crew (customs, concealment, crew, patrol) × fine pass `expect` 3 % (`takeParcel
   delivery as before). The "paid" scene has four handovers (owner's pick 2026-12-08, "this one comes back a lot"), drawn at random and never the same twice in a row (`PAID_VARIANTS` in `ui/scenes.js`, `nextPaid` in `main.js`): the night quay, a café terrace at noon (newspaper swap), a night alley with a scooter (no headlight beam: beams on a parcel are the customs find), a taxi at early morning (not purple dusk: that is the parcel-search palette). A delivered parcel opens, after the "paid" scene, a greasy scrap of paper instead of the
   contract receipt: « ~~Reçu~~ Pas de reçu », a crossed-out cover story (the contents stay unknown), the agreed sum,
   a scribbled signature and a thumbprint where the seal would be. One button, « Empocher, brûler le papier »: the
-  cash sound, and the paper burns away. A delivered dark job opens a kraft envelope « pour le capitaine » in the dark
+  paper burns away with an 8-bit crackle (`burn`, `sons/papier-brule.mp3`, synthesized by `tools/sounds/retro.py`, owner's
+  pick 2026-12-10), then the cash register as it finishes (0.8 s). A delivered dark job opens a kraft envelope « pour le capitaine » in the dark
   Mafia window (wax drop with no crest, « Empocher l'enveloppe »). No infamy, no group name shown. ☰ → Scènes
   → « Paie discrète : en main propre / message » goes back to the old money message (`KEYS.parcelPay`).
 
