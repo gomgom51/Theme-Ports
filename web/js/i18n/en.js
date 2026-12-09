@@ -5077,6 +5077,7 @@ export default {
   "Passer mon tour": "Pass this year",
   "Pas de mesure du conseil cette année.": "No council measure this year.",
   "Mesure annoncée : « {0} ».": "Measure announced: “{0}”.",
+  "Vague de piraterie": "Pirate wave",
   "Le conseil vote": "The council votes",
   "Une mesure pour six mois, annoncée à tous {0} jours avant. L'ordre des mers monte de {1} points.": "One measure for six months, announced to everyone {0} days ahead. The order of the seas rises {1} points.",
   "« {0} » : annoncée à tous, en vigueur du {1} au {2}.": "“{0}”: announced to everyone, in force from {1} to {2}.",

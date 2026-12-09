@@ -3,6 +3,7 @@
 // Les mouvements qui se répètent ont une période qui divise la boucle, pour qu'elle soit sans à-coup.
 import { W, H, hash, clamp01, ease, R, bands, sea, stars, vignette, person, wake, gulls, DAY, line, smoke, flame, disc, rain, cloud, box, gantry, luffCrane, board, patrolBoat } from './pixel.js';
 import { sceneShip } from './sceneship.js';
+import { paintPirates } from './piratescene.js';
 
 const PI = Math.PI;
 const tex = new Map();
@@ -598,6 +599,9 @@ export const WORLD_SCENES = {
       vignette(g, 'rgba(30,10,40,A)', 0.3);
     },
   },
+  // Vague de piraterie : une bande fête son butin au couchant, vue de dos en ombres chinoises (ui/piratescene.js, pixel
+  // art fin). variant : 'plage' ou 'ponton', sinon l'un des deux au hasard. Pas de boucle : le soleil descend, le chapeau tourne, on chante.
+  pirates: { title: 'Vague de piraterie', mood: 'bad', res: 3, crisp: true, draw(g, t, o) { paintPirates(g, t, { view: o.variant }); } },
 };
 
 // Quelle scène pour quel événement mondial (identifiants de sim/events.js).
@@ -607,6 +611,7 @@ export const EVENT_SCENES = {
   chine_relance: 'steelBoom', chine_ralenti: 'steelDown', acier: 'steelPrice',
   boom_conteneurs: 'containers', recession: 'recession', surcapacite: 'overcapacity', reprise: 'recovery',
   suez_ferme: 'suez', panama_secheresse: 'panama', greve: 'strike', maree_noire: 'pollution',
+  pirates: 'pirates', // vague de piraterie (sim/events.js)
   brut_vole: 'oilDown', // grosse affaire de l'ombre (sim/bigjob.js) : le fret pétrolier tombe
   embargo_leve: 'embargoLift', embargo_retour: 'embargoBack', // l'ordre des mers lève ou rétablit les sanctions (sim/events.js)
 };
