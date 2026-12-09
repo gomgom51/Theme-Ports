@@ -1,0 +1,97 @@
+// Joueurs experts : une partie, heure par heure, avec un ou quatre experts assis à la place d'un joueur.
+// Outil d'équilibrage (pas en CI). Guide : docs/balance/experts.md.
+//
+//   node tools/experts/play.mjs --path domination|reputation|legend|shadow|all [--seed 1] [--years 14]
+//        [--home port] [--log] [--play-on] [--dump 1.5,3] [--out f.json]
+//
+// --path X   : l'expert X contre trois IA, une par autre penchant (les mêmes ports d'attache que les tournois) ;
+// --path all : les quatre experts entre eux, sans IA.
+// --log      : chaque décision importante de l'expert (achats, rachats, affaires noires, campagnes…) au fil de la partie.
+// --dump     : la flotte de chaque expert, navire par navire, aux années données (débogage).
+// --play-on  : après une victoire, la partie continue sans ce chemin (comme les tournois) jusqu'à --years.
+import { writeFileSync } from 'node:fs';
+import { makeContext } from '../../web/js/sim/context.js';
+import { newGame, tick } from '../../web/js/sim/game.js';
+import { netWorth, shipsOf, levelOf } from '../../web/js/sim/core.js';
+import { VICTORY_KINDS, victoryProgress } from '../../web/js/sim/victory.js';
+import { orderOf } from '../../web/js/sim/order.js';
+import { RECORDS, recordHolder, hon, DEED_IDS } from '../../web/js/sim/honours.js';
+import { Expert, D, YEAR } from './base.mjs';
+import { domination } from './domination.mjs';
+import { reputation } from './reputation.mjs';
+import { legend } from './legend.mjs';
+import { shadow } from './shadow.mjs';
+
+const BRAINS = { domination, reputation, legend, shadow };
+const LEANING = { domination: 'conquerant', reputation: 'vertueux', legend: 'batisseur', shadow: 'ombre' };
+// Ports d'attache des IA en face (ceux des tournois du 2026-12-09) : place financière, ville verte, port de l'ombre ; le
+// bâtisseur à Gdańsk (chantier national).
+const AI_HOME = { domination: 'houston', reputation: 'vancouver', legend: 'gdansk', shadow: 'puerto_la_cruz' };
+
+const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
+const flag = (k) => process.argv.includes(k);
+const path = arg('--path', 'all'), seed = +arg('--seed', 1), years = +arg('--years', 14), out = arg('--out', null);
+const log = flag('--log') ? (s) => console.log(s) : null, playOn = flag('--play-on');
+const dumps = (arg('--dump', '') || '').split(',').filter(Boolean).map((y) => Math.round(+y * 365) * 24);
+if (path !== 'all' && !BRAINS[path]) { console.error(`--path : ${Object.keys(BRAINS).join(', ')} ou all`); process.exit(1); }
+
+const experts = path === 'all' ? Object.keys(BRAINS) : [path];
+const homeOf = (k, i) => (path !== 'all' && arg('--home', null)) || BRAINS[k].homes[(seed + i) % BRAINS[k].homes.length];
+const seats = path === 'all'
+  ? experts.map((k, i) => ({ name: `Expert ${k}`, human: true, homePort: homeOf(k, i), expert: k }))
+  : [{ name: `Expert ${path}`, human: true, homePort: homeOf(path, 0), expert: path },
+    ...Object.keys(BRAINS).filter((k) => k !== path).map((k) => ({ name: `IA ${LEANING[k]}`, human: false, homePort: AI_HOME[k], leaning: LEANING[k] }))];
+// Deux sièges au même port : l'IA prend le port d'attache suivant de la liste de l'expert concerné.
+for (const s of seats) if (seats.some((o) => o !== s && o.homePort === s.homePort) && !s.human) s.homePort = 'busan';
+
+const ctx = makeContext();
+const st = newGame({ seed, duration: 0, difficulty: 'normal', victories: Object.fromEntries(VICTORY_KINDS.map((k) => [k, true])),
+  companies: seats.map(({ name, human, homePort, leaning }) => ({ name, human, homePort, leaning })) }, ctx);
+const xs = seats.map((s, i) => (s.expert ? new Expert(st, ctx, i, BRAINS[s.expert], log) : null)).filter(Boolean);
+
+const t0 = Date.now(), wins = [];
+const yr = (t) => +(t / YEAR).toFixed(2);
+let dayNotes = [];
+while (st.t < years * YEAR) {
+  const notes = tick(st, ctx, 1);
+  dayNotes.push(...notes);
+  for (const x of xs) x.hour(notes);
+  if (st.t % D === 0) {
+    for (const x of xs) x.day(dayNotes);
+    dayNotes = [];
+    if (st.t % (365 * D) === 0) console.log(status());
+    if (dumps.includes(st.t)) for (const x of xs) console.log(`— flotte à ${yr(st.t)} ans\n${x.fleet()}`);
+  }
+  if (st.over) {
+    if (!st.over.kind) break;
+    const w = st.companies[st.over.winner];
+    wins.push({ kind: st.over.kind, y: yr(st.over.t ?? st.t), winner: w.name });
+    console.log(`*** VICTOIRE ${st.over.kind} : ${w.name} à ${yr(st.over.t ?? st.t)} ans`);
+    const open = VICTORY_KINDS.filter((k) => st.settings.victories[k] && k !== st.over.kind);
+    if (!playOn || !open.length || st.companies.filter((c) => !c.bankrupt).length < 2) break;
+    st.settings.victories[st.over.kind] = false;
+    st.over = null; st.victoryClaimed = null;
+  }
+}
+
+function status() {
+  const lines = [`— année ${yr(st.t)} · ordre des mers ${Math.round(orderOf(st))} · ${((Date.now() - t0) / 1000).toFixed(0)} s`];
+  for (const c of st.companies) {
+    if (c.bankrupt) { lines.push(`  ${c.name.padEnd(18)} ${c.absorbed ? 'rachetée' : 'en faillite'}`); continue; }
+    const prog = VICTORY_KINDS.map((k) => `${k.slice(0, 3)} ${String(Math.round(victoryProgress(st, c, k).frac * 100)).padStart(3)}%`).join(' ');
+    lines.push(`  ${c.name.padEnd(18)} ${(netWorth(st, c.id) / 1e6).toFixed(0).padStart(5)} M$ · ${String(shipsOf(st, c.id).length).padStart(2)} navires · niv ${levelOf(c) + 1} · conf ${Math.round(c.confidence)} vertu ${Math.round(c.virtue)}${c.blacklisted ? ' · LISTE NOIRE' : ''} · ${prog}`);
+  }
+  return lines.join('\n');
+}
+console.log(status());
+// Records et hauts faits à la fin : qui tient quoi (valeur, part solide), ce que chacun a.
+const recs = Object.keys(RECORDS).map((id) => { const r = recordHolder(st, id); return r ? `${id} ${st.companies[r.holder]?.name} ${Math.round(r.value)}${r.solid != null ? ` (solide ${Math.round(r.solid)})` : ''}` : `${id} —`; });
+console.log(`records : ${recs.join(' · ')}`);
+for (const c of st.companies) if (!c.bankrupt) console.log(`  ${c.name} : hauts faits ${Object.keys(hon(c).deeds || {}).join(', ') || '—'} · records ${Object.keys(RECORDS).map((id) => `${id} ${Math.round(RECORDS[id].value(st, c))}`).join(', ')}`);
+console.log(wins.length ? wins.map((w) => `victoire ${w.kind} : ${w.winner} (${w.y} ans)`).join('\n') : 'aucune victoire');
+for (const x of xs) console.log(`${x.brain.id} : étapes ${JSON.stringify(x.marks)}`);
+if (out) {
+  writeFileSync(out, JSON.stringify({ seed, path, years, wins, seats: seats.map(({ name, homePort, expert, leaning }) => ({ name, homePort, expert, leaning })),
+    experts: xs.map((x) => ({ id: x.brain.id, marks: x.marks, sheet: x.sheet, events: x.events })) }, null, 1));
+  console.log(`écrit : ${out}`);
+}
