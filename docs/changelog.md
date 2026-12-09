@@ -3,6 +3,71 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.033 (bundle 33)
+
+**Not balance-tested.** Nothing in this release was measured as a whole: the honour advantages, the order of the
+seas, the maritime council, the shadow rework, the big job and the tax raise have never been through a balance run.
+Only the head-office costs were measured on their own, on an earlier test build. Balance comes later.
+
+### New
+
+- **The order of the seas.** One world gauge, from Sans loi to Sous contrôle, shown on a card right of the ranking
+  (knife on the left, star on the right, five stages, no number). Dark jobs, parcels, misdeeds and months on the
+  blacklist wear it down; emergency aid, denunciations, deeds and months at reputation 90 build it up; it drifts back
+  to the middle, which is the game as it played until now. Six rules slide with it for everyone: embargo fines,
+  customs finding parcels and dark cargo, inspections of worn ships, pirate attacks, insurance and premium contracts.
+  Hover the card for today's rules, click it for what moved it this month and who did it. Crossing a stage is
+  announced to all; a voyage keeps the odds of its departure day.
+- **The maritime council.** A company at reputation 90 with three deeds, off the blacklist, chooses one measure a
+  year for six months, announced 30 days ahead: inspections everywhere, embargo patrols, or a clean cargo charter.
+  It plays in an assembly scene (☰ → Scènes « Conseil maritime »).
+- **Honours give advantages.** Every deed, record and misdeed now gives its holder one perk in its own field
+  (cheaper insurance, earlier tenders, better golden deals, gangs paying more…), written on the honour before you
+  earn it and in the news when it changes hands. Deeds keep theirs; records and misdeeds lose it with the honour.
+  What you signed stays as signed when a perk changes hands.
+- **The shadow fleet path, rebuilt.** Every port of an embargoed country now has a gang (eight in all, four of them
+  new in Russia's other ports). Once a gang sees you as a reliable partner, its board posts one dark
+  job a month (every week at your shadow home), taken from the Contracts tab of an empty ship docked there; saying
+  no costs nothing. Tankers, gas and bulk carriers get sanctioned cargoes, paid about twice an ordinary freight.
+  You see how close you are to the blacklist in jobs, and the shadow medal page shows the road: each gang, its
+  jobs, your pull on the gauge against the leader's. The shadow fleet no longer waits 7 years with a ship count: on
+  the blacklist, with a dark job from each embargoed country, it wins when the order of the seas falls to 10, and
+  the company that pulled it down hardest over the last year takes it.
+- **The big job of the year.** A blacklisted company is offered, once a year, one job that shakes the world: arms
+  that close Suez for three weeks, stolen crude that sinks oil freight for a month, or a paid strike in a rival's
+  home port. The rumour gives the region and the date at once, any rival can pay customs to watch, and the carrier
+  can dump the cargo.
+- **« Le fossoyeur »** now goes to whoever made rivals lose the most through campaigns (at least 50 M$), and
+  changes hands like the other misdeeds.
+- **Head-office costs past twelve ships.** Twelve ships are free; each one beyond costs 250 k$ a month more than the
+  one before (20 ships: 9 M$ a month), shown before every purchase and in Office → Finances. Shadow fleet, Armada
+  (18 ships) and École de la mer (12 trained ships) need smaller fleets. In a buyout you tick which of the bought
+  ships to keep; the others go to the broker that day. Rivals keep their fleets lean too.
+- **Lowest profit taxes raised.** Every flag under 12 % moves halfway to 12 % (Dubai, Singapore and Colón now 6 %).
+- **Advisors.** Zafir and Max know the head-office costs (grow with bigger ships past twelve). Viktor teaches the
+  new shadow road, says when a gang's job is waiting and when the big job is ready. Gang trust shows in three plain
+  sentences, never numbers, on the port page and under the parcel's paper.
+- **New films.** A drug drop at sea by night; the dark job's aftermath now plays on the TV in your own office; the
+  arms aftermath follows your pickups into town, then the ruined street the next morning; seven warehouse films
+  (opening, theft, damaged goods, storm or fire; ☰ → Scènes « Votre entrepôt »); four parcel handovers drawn at
+  random (night quay, café terrace, alley with a scooter, taxi at dawn).
+- **New opportunity sound**, « Maritime Alert ».
+
+### Bug fixes
+
+- **Golden deal coins rang for deals the ship could not take.** The first-sight sound and blink ran for every golden
+  card, including those under « Hors de portée ». They now run only when nothing blocks the deal, and an
+  out-of-reach deal still rings later for a ship that can take it.
+- **The selected ship's name in the top bar was too small** (about 11 px instead of 16): the style of the line under
+  it also caught the name. The rule now targets only that line.
+- **Dark job offer film:** the truck stopped behind the henchmen; they now step aside to let it park.
+
+### Saves
+
+- Older saves keep loading (save format 5 unchanged, new fields filled in). A save with more than twelve ships pays
+  head-office costs from the day it loads, with a one-time notice. Old dark-offer clocks reset once. A v0.032 save is
+  now part of the save tests.
+
 ## v0.032 (bundle 32)
 
 ### New
