@@ -8,7 +8,7 @@ import { EM, CPS, unicodeRange } from './icons/all.mjs';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 // Restent du texte, dans la police du texte : symboles typographiques et commandes simples.
-const TEXT_GLYPHS = new Set([...'▶▲▼▴▾■●◎◐☆♪♫❚☰✕✖✔✓✎✚⇄↔↕↩↪⬆⬇⬅➡™©®‼⁉ℹ↗↘↙↖', '🎩']); // 🎩 : passager de marque (sim/dark.js), en attendant son dessin (fil des icônes)
+const TEXT_GLYPHS = new Set([...'▶▲▼▴▾■●◎◐☆♪♫❚☰✕✖✔✓✎✚⇄↔↕↩↪⬆⬇⬅➡™©®‼⁉ℹ↗↘↙↖']);
 const drawn = new Set(Object.values(CPS).flat());
 const problems = [];
 for (const n of Object.keys(CPS)) if (!EM[n]) problems.push(`cps.mjs : « ${n} » n'a pas de dessin`);
