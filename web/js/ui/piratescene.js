@@ -308,8 +308,13 @@ function paintJetty(g, t) {
 }
 
 const VIEWS = { plage: paintBeach, ponton: paintJetty };
+// Sans décor imposé, chaque vague de piraterie tire la plage ou le ponton au hasard (choix du propriétaire, 2026-12-09) :
+// le tirage se refait quand le temps de la scène repart de zéro, donc une fois par scène.
+let drawn = 'plage', lastT = Infinity;
 export function paintPirates(g, t, o = {}) {
+  if (t < lastT) drawn = Math.random() < 0.5 ? 'plage' : 'ponton';
+  lastT = t;
   g.save(); g.scale(1 / 3, 1 / 3); g.imageSmoothingEnabled = false;
-  (VIEWS[o.view] || paintBeach)(g, t);
+  VIEWS[VIEWS[o.view] ? o.view : drawn](g, t);
   g.restore();
 }

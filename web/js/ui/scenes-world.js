@@ -518,7 +518,7 @@ export const WORLD_SCENES = {
     },
   },
   // Vague de piraterie : une bande fête son butin au couchant, vue de dos en ombres chinoises (ui/piratescene.js, pixel
-  // art fin). variant : 'plage' (par défaut) ou 'ponton'. Pas de boucle : le soleil descend, le chapeau tourne, on chante.
+  // art fin). variant : 'plage' ou 'ponton', sinon l'un des deux au hasard. Pas de boucle : le soleil descend, le chapeau tourne, on chante.
   pirates: { title: 'Vague de piraterie', mood: 'bad', res: 3, crisp: true, draw(g, t, o) { paintPirates(g, t, { view: o.variant }); } },
 };
 

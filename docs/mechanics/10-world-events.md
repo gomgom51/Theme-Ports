@@ -32,7 +32,7 @@ beach of their cove with a driftwood fire, an open chest, their green-grey skiff
 trawler as mother ship. The owner's hints say pirates without a named character: a thin one spins a round hat, one
 with long hair raises a hook, one wears a knotted headscarf with gold drop earrings, a very tall captain with broad
 shoulders, long legs, long hair and a high-collared cape raises a bottle, a fiddler has a parrot on his shoulder; an
-accordion keeps the beat. A note's `variant` may ask for the jetty setting instead (`'ponton'`).
+accordion keeps the beat. Each wave draws one of two settings at random (owner's pick): that beach, or the jetty of their hideout with barrels and a swinging lantern; a note's `variant` (`'plage'`, `'ponton'`) can force one.
 
 **Shortages and surpluses bring opportunities** (`asks` on an event, `eventOpps` in `trade.js`): a drought opens two
 cereal tenders ("la sécheresse a vidé les silos", a city in need), a steel spike one steel tender, a refinery
