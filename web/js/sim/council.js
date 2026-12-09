@@ -3,11 +3,15 @@
 // COUNCIL.deeds hauts faits, hors liste noire, y siège (la mieux notée si elles sont plusieurs). Une fois par an
 // (pour le monde entier), elle choisit une mesure de six mois, annoncée à tous trente jours avant qu'elle commence ;
 // au début de la mesure, l'ordre des mers monte de COUNCIL.order points. Un joueur peut passer son tour (règle n° 2).
+// Séance d'urgence (choix du propriétaire 2026-12-09) : quand l'ordre tombe sous ORDER.low[0] (Eaux troubles) et qu'aucune
+// mesure n'est annoncée ni en cours, le conseil se réunit tout de suite, hors de son tour de l'année : la meilleure
+// réputation à COUNCIL.urgent ou plus, hors liste noire, sans haut fait exigé, choisit une mesure comme d'habitude. Une
+// fois par chute (`fall`) : toute séance tenue sous 40 compte, et il faut que l'ordre revienne au repos (60) pour la suivante.
 // Les règles elles-mêmes se lisent dans sim/order.js (councilOn, charterK), là où chaque règle se calcule.
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import { news } from './core.js';
 import { deedCount } from './honours.js';
-import { moveOrder, COUNCIL } from './order.js';
+import { moveOrder, orderOf, COUNCIL, ORDER } from './order.js';
 
 const D = HOURS_PER_DAY;
 export const MEASURES = {
@@ -18,32 +22,52 @@ export const MEASURES = {
 };
 export const MEASURE_IDS = Object.keys(MEASURES);
 
-const book = (state) => (state.council ??= { m: null, next: 0, asked: null });
-// Qui siège aujourd'hui (ou null).
-export function seatOf(state) {
+const book = (state) => (state.council ??= { m: null, next: 0, asked: null, fall: false });
+// Qui siège (ou null) : en séance de l'année, réputation COUNCIL.rep et COUNCIL.deeds hauts faits ; en séance
+// d'urgence, réputation COUNCIL.urgent, sans haut fait.
+function seatOf(state, urgent = false) {
   let best = null;
   for (const c of state.companies) {
-    if (c.bankrupt || c.blacklisted || (c.reputation ?? 0) < COUNCIL.rep || deedCount(c) < COUNCIL.deeds) continue;
+    if (c.bankrupt || c.blacklisted || (c.reputation ?? 0) < (urgent ? COUNCIL.urgent : COUNCIL.rep)) continue;
+    if (!urgent && deedCount(c) < COUNCIL.deeds) continue;
     if (!best || c.reputation > best.reputation) best = c;
   }
   return best;
 }
 // La mesure annoncée ou en cours (ou null), et le jour où le conseil pourra en choisir une autre.
 export const councilMeasure = (state) => state.council?.m || null;
-export const councilNext = (state) => state.council?.next || 0;
+const councilNext = (state) => state.council?.next || 0;
+// L'ordre est sous 40 (Eaux troubles) : une séance tenue maintenant compte pour la chute en cours.
+const falling = (state) => orderOf(state) < ORDER.low[0];
+// La séance ouverte aujourd'hui : { urgent, seat } (le tour de l'année d'abord), ou null.
+export function councilSession(state) {
+  const C = state.council;
+  if (C?.m) return null;
+  if (state.t >= councilNext(state)) { const seat = seatOf(state); if (seat) return { urgent: false, seat }; }
+  if (!C?.fall && falling(state)) { const seat = seatOf(state, true); if (seat) return { urgent: true, seat }; }
+  return null;
+}
 // Le siège attend la mesure d'un joueur ?
-export const councilWaits = (state, cid) => !state.council?.m && state.t >= councilNext(state) && seatOf(state)?.id === cid;
+export const councilWaits = (state, cid) => councilSession(state)?.seat.id === cid;
+// Une séance tenue (mesure ou tour passé) : le tour de l'année repart à zéro, sauf en urgence ; sous 40, la chute a eu
+// sa séance.
+function held(state, C, urgent) {
+  if (!urgent) C.next = state.t + COUNCIL.every * D;
+  if (falling(state)) C.fall = true;
+  C.asked = null;
+}
 
 // Choisir la mesure de l'année (le joueur dans sa fenêtre, l'ordinateur tout seul).
 export function pickMeasure(state, cid, id, notes = null) {
   if (!MEASURES[id]) return { ok: false, msg: 'Mesure inconnue.' };
   if (!councilWaits(state, cid)) return { ok: false, msg: "Le conseil maritime n'attend pas de mesure de vous." };
-  const C = book(state), by = state.companies[cid];
+  const C = book(state), by = state.companies[cid], { urgent } = councilSession(state);
   const start = state.t + COUNCIL.notice * D;
-  C.m = { id, by: cid, at: state.t, start, end: start + COUNCIL.lasts * D, begun: false };
-  C.next = state.t + COUNCIL.every * D;
-  C.asked = null;
-  const text = `Conseil maritime, à l'appel de ${by.name} : « ${MEASURES[id].name} » du ${formatDate(start)} au ${formatDate(C.m.end)}. ${MEASURES[id].text}`;
+  C.m = { id, by: cid, at: state.t, start, end: start + COUNCIL.lasts * D, begun: false, urgent };
+  held(state, C, urgent);
+  const text = urgent
+    ? `Conseil maritime d'urgence, l'ordre des mers sous ${ORDER.low[0]}, à l'appel de ${by.name} : « ${MEASURES[id].name} » du ${formatDate(start)} au ${formatDate(C.m.end)}. ${MEASURES[id].text}`
+    : `Conseil maritime, à l'appel de ${by.name} : « ${MEASURES[id].name} » du ${formatDate(start)} au ${formatDate(C.m.end)}. ${MEASURES[id].text}`;
   news(state, text, { company: cid, kind: 'event' });
   if (notes) for (const c of state.companies) if (c.human && !c.bankrupt) notes.push({ kind: 'council', company: c.id, text });
   return { ok: true };
@@ -51,9 +75,7 @@ export function pickMeasure(state, cid, id, notes = null) {
 // Passer son tour : pas de mesure cette année (règle n° 2).
 export function skipMeasure(state, cid) {
   if (!councilWaits(state, cid)) return { ok: false, msg: "Le conseil maritime n'attend pas de mesure de vous." };
-  const C = book(state);
-  C.next = state.t + COUNCIL.every * D;
-  C.asked = null;
+  held(state, book(state), councilSession(state).urgent);
   return { ok: true };
 }
 // L'ordinateur : la chasse aux trafics contre une compagnie de l'ombre (un vertueux dès qu'une rivale est sur la liste
@@ -63,9 +85,10 @@ function aiMeasure(state, company) {
   const shadow = state.companies.some((c) => !c.bankrupt && c.id !== company.id && (c.blacklisted || (!virtuous && c.ai?.leaning === 'ombre')));
   return shadow ? 'patrouilles' : virtuous ? 'charte' : 'inspections';
 }
-// Chaque jour : début et fin de la mesure, puis, le siège libre, la mesure de l'année.
+// Chaque jour : début et fin de la mesure, puis, le siège libre, la mesure de l'année ou celle de la séance d'urgence.
 export function councilDaily(state, notes) {
   const C = book(state), m = C.m;
+  if (orderOf(state) >= ORDER.rest) C.fall = false; // l'ordre revenu au repos : la prochaine chute aura sa séance d'urgence
   if (m) {
     if (!m.begun && state.t >= m.start) {
       m.begun = true;
@@ -78,11 +101,13 @@ export function councilDaily(state, notes) {
     }
     return;
   }
-  if (state.t < C.next) return;
-  const seat = seatOf(state);
-  if (!seat) return;
+  const session = councilSession(state);
+  if (!session) return;
+  const { seat, urgent } = session;
   if (seat.ai) { pickMeasure(state, seat.id, aiMeasure(state, seat), notes); return; }
   if (C.asked?.cid === seat.id && state.t - C.asked.t < COUNCIL.ask * D) return;
   C.asked = { cid: seat.id, t: state.t };
-  notes.push({ kind: 'councilSeat', company: seat.id, text: 'Vous siégez au conseil maritime : choisissez sa mesure de l\'année, ou passez votre tour.' });
+  notes.push({ kind: 'councilSeat', company: seat.id, text: urgent
+    ? `L'ordre des mers est tombé sous ${ORDER.low[0]} : le conseil maritime se réunit d'urgence et vous donne sa voix. Choisissez une mesure, ou passez votre tour.`
+    : 'Vous siégez au conseil maritime : choisissez sa mesure de l\'année, ou passez votre tour.' });
 }

@@ -65,6 +65,7 @@ function fillDefaults(state) {
   state.seaOrder ??= null; // ordre des mers (sim/order.js) : absent = au repos (60), créé au premier mouvement
   if (state.seaOrder) state.seaOrder.pull ??= {}; // traction de chaque compagnie sur la jauge (victoire « La flotte fantôme »)
   state.council ??= null; // conseil maritime (sim/council.js) : absent = siège libre, aucune mesure
+  if (state.council) { state.council.fall ??= false; if (state.council.m) state.council.m.urgent ??= false; } // séance d'urgence sous 40 : déjà tenue pendant cette chute ? mesure d'urgence ?
   state.bigJobs ??= []; state.oilGlut ??= null; // grosses affaires de l'année (sim/bigjob.js), brut volé sur le marché (sim/events.js)
   for (const c of state.companies) { c.bigNext ??= 0; c.bigAskAt ??= null; c.tipT ??= {}; } // prochaine grosse affaire possible, dernière proposée ; tipT : prochaine dénonciation possible, par rivale
   for (const b of state.bids || []) b.sell ??= []; // offre de rachat : navires de la cible que le racheteur ne garde pas (sim/takeover.js)

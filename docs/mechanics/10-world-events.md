@@ -86,7 +86,9 @@ more +0.5 per company (`orderMonthly`, 1st of the month). A blacklisted company'
 costs −10 in all: −1.5 as a dark job at delivery, the rest (`'bigjob'`, `BIG.order` minus the dark job's move) on the
 day its event fires; a job dumped or late moves nothing more. A dark job or big job **caught by customs** (`darkCaught` in
 `sim/dark.js`, owner's pick 2026-12-09) raises the gauge `caught` (+3) and takes as much off the carrier's pull (`cutPull`,
-from its latest months, never below 0): one catch undoes two deliveries. Each month it drifts `ORDER.drift` (1) point back toward 60.
+from its latest months, never below 0): one catch undoes two deliveries. Each month it drifts back toward 60: `ORDER.drift`
+(1) point from above, and from below 1 + (60 − gauge) ÷ `ORDER.driftLow` (20) points, so 2 at 40, 3 at 20, 3.5 at 10 (`driftAt`,
+owner's pick 2026-12-09: « other players will tend to go more towards order », one rule standing for the honest world).
 **Pull** (shadow-fleet victory, owner's pick 2026-12-09): every downward move made by a company (`cid` set) is added to
 its pull (`addPull`, monthly buckets in `seaOrder.pull[cid]`, pruned after `ORDER.pullMonths` 12 months; `pullOf(state,
 cid)`). Upward moves never subtract from anyone's pull. The shadow fleet wins when the gauge reaches `VICTORY.shadowOrder`
@@ -151,6 +153,15 @@ order of the seas rises `COUNCIL.order` (10) points (`moveOrder(…, 'council')`
 (`ui/council.js`: three measures, « Passer mon tour » = none this year, « Plus tard » = asked again in `COUNCIL.ask`
 days); a rival chooses alone (virtuous → charter, a shadow or blacklisted rival in the game → patrols, else
 inspections).
+
+**Emergency session** (owner's pick 2026-12-09, the duel test showed the seat came too late against a shadow surge):
+when the gauge is under `ORDER.low[0]` (40, Eaux troubles) and no measure is announced or running, the council meets at
+once, outside its yearly turn (`councilSession` → `{ urgent: true, seat }`). The best reputation at `COUNCIL.urgent` (75)
+or more, not blacklisted, sits; no deed needed. Same three measures, same notice, length and +10 order; the measure
+carries `urgent` and the news, window, toast and notification say « d'urgence ». It does not move the yearly turn
+(`council.next`). Once per fall (`council.fall`): any session held under 40 (yearly or emergency, a measure or a pass)
+uses it, and it is reset when the gauge is back at 60. The yearly turn comes first when both are open; a measure running
+when the gauge drops under 40 makes the emergency wait until it ends (and only if the gauge is still under 40).
 
 Picture (owner's ask 2026-12-08, "an assembly of respectable people from the world sea trade"): with scenes on and
 ☰ → Scènes « Conseil maritime » on (`councilScenesOn`), the window is the `council` scene (`ui/councilscene.js`, fine
