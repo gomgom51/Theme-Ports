@@ -25,7 +25,7 @@ It exists so that a new task can start here instead of re-reading 30 simulation 
 | 08 | [voyages-routing-ice.md](08-voyages-routing-ice.md) | Planning a voyage, routing and distance tables, canals, the hourly sailing step, arrival sequence, seasonal ice and the Northern Sea Route, standing orders (regular line, captain at the helm) | `actions.planVoyage`, `sim/routing.js`, `sim/ice.js`, `game.sailHour/arrive`, `sim/orders.js` |
 | 09 | [sea-risks.md](09-sea-risks.md) | Incidents, sinking, wear, port-state inspections and detention, insurance, pollution, piracy, coastguard patrols, storms | `sim/incidents.js`, `sim/insurance.js`, `sim/pollution.js`, `sim/piracy.js`, `sim/patrols.js`, `sim/events.js` (weather) |
 | 10 | [world-events.md](10-world-events.md) | The order of the seas (world gauge, the six rules that slide with it, the maritime council), random world events (oil shocks, refinery crisis, canals, strikes, recession…), what each means for the player, the tenders and lots they bring, and disasters that spawn aid contracts | `sim/events.js`, `dark.darkDaily`, `sim/order.js`, `sim/council.js` |
-| 11 | [grey-black-trade.md](11-grey-black-trade.md) | Embargo taint and sanctions fines, gap in the track (transponder switched at sea), rewritten papers (removing the stamp), discreet parcels and customs, bribes, dark jobs, gangs' trust and grudges, seizures, aftermath news, blacklist | `sim/shady.js`, `sim/dark.js`, `sim/shadow.js`, `data/sanctions.js` |
+| 11 | [grey-black-trade.md](11-grey-black-trade.md) | Embargo taint and sanctions fines, gap in the track (transponder switched at sea), rewritten papers (removing the stamp), discreet parcels and customs, bribes, dark jobs, gangs' trust and grudges, seizures, aftermath news, blacklist, the blacklisted company's yearly big job | `sim/shady.js`, `sim/dark.js`, `sim/shadow.js`, `sim/bigjob.js`, `data/sanctions.js` |
 | 12 | [finance-bank.md](12-finance-bank.md) | Cash, books, debt, credit limit, interest rate, overdraft, bank seizure, bankruptcy, taxes, net worth, shadow lender, head-office costs past twelve ships | `sim/core.js`, `game.checkBank/monthly`, `actions.borrow/repay`, `ui/fleetcost.js` |
 | 13 | [reputation.md](13-reputation.md) | Trust 🤝 and virtue 💚, caps, infamy, every source of gain and loss, who reads what | `sim/core.js` (standing), `sim/trust.js` (trust vs rivals, quarterly report), all callers |
 | 14 | [rivalry-takeovers.md](14-rivalry-takeovers.md) | Campaigns against a rival (three fronts, four steps, joint campaign, parry, leak), poaching, intel, tip-off, takeovers by size (2.5× the target's net worth) and bids | `sim/plots.js`, `sim/takeover.js` |
@@ -67,7 +67,7 @@ Key cross-links (each is explained in the target file):
 | **Net worth** (`netWorth`) | campaign price (share of the target's net worth); office level → takeover eligibility, reputation victory level, prospecting; cargo-loan cap; AI embargo-fine ceiling; takeover size test and price; family-first "biggest rival" |
 | **Ship condition** | incident rate, sinking, speed, inspection/detention, insurance validity (`SEAWORTHY` 40), ship value, AI repair decisions |
 | **Embargo taint** (`ship.taint`) | sanctions fine on arrival in an enforcing port; feeds "Briseur d'embargo" misdeed |
-| **Gang trust** (`company.trust[port]`) | unlocks dark-job offers (≥ 2 parcels from that port); shadow home port starts at 2 |
+| **Gang trust** (`company.trust[port]`) | opens that gang's board of dark jobs (≥ 2 parcels from that port, shown in three worded levels); shadow home port starts at 2 |
 | **Seasonal ice** | contract availability, escort fees, NSR routing, used market (no listings in ice) |
 | **World events** | world prices, freight, cycle, ship index, canals, strikes, oil-crisis contract purge |
 
@@ -89,6 +89,7 @@ Key cross-links (each is explained in the target file):
 | Incident / inspection / sinking rates | `RISK`, `INCIDENT_BASE`, `STRICT_FLAGS`, `IMAGE_PORT_FLAGS` in `sim/incidents.js` |
 | Victory thresholds | `VICTORY` in `sim/victory.js`, `HONOURS` in `sim/honours.js` |
 | Advantages of deeds, records and misdeeds | `PERKS` and one function per advantage in `sim/perks.js`; texts `perk` in `sim/honours.js`; table in [15](15-victories-honours.md) |
+| Shadow leader's big job (pay, yearly wait, date, customs watch price and odds, the three jobs and their events) | `BIG`, `BIG_KINDS` in `sim/bigjob.js`; events through `closeSuez`, `oilGlut` in `sim/events.js` |
 | Order of the seas (what moves it, drift, warnings, the six rules that slide) | `ORDER`, `PREMIUM_REP`, `PREMIUM_SHARE` in `sim/order.js`; warnings `ORDER_SAY` in `sim/game.js`; table in [10](10-world-events.md) |
 | Maritime council (seat, yearly measure, notice, length, effects) | `COUNCIL`, `councilOn`, `charterK` in `sim/order.js`; seat and choice in `sim/council.js` (`MEASURES`), window in `ui/council.js` |
 | Head-office costs past twelve ships (free ships, step), and the rivals' fleet limit | `FLEET` in `sim/core.js`; `AI_OVERHEAD_SHARE`, `AI_OVERHEAD_MAX`, `shipLimit` in `sim/ai.js`; screens in `ui/fleetcost.js` |
@@ -103,6 +104,7 @@ Key cross-links (each is explained in the target file):
 |---|---|
 | `confidence` / `virtue` / `reputation` | trust / virtue / min of the two |
 | `trust[port]` | gangs' trust per port (not reputation!) |
+| `darkBoard[port]`, `darkOfferAt[slot]` | the jobs on each gang's board for this company; when a job was last taken from a slot (`port` or `port:sanction`) |
 | `infamy`, `secretInfamy`, `blacklisted`, `crossed` | dark-job stain (public, secret file), international blacklist, has done a dark job |
 | `taint` | embargo mark on a ship (365 days) |
 | `contraband` / `dark` | discreet parcel on board / full dark cargo on board |

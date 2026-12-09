@@ -63,7 +63,10 @@ function fillDefaults(state) {
   state.dubiousLots ??= []; // lots louches (sim/trade.js)
   state.auction ??= null; // vente aux enchères d'un navire (sim/auction.js)
   state.seaOrder ??= null; // ordre des mers (sim/order.js) : absent = au repos (60), créé au premier mouvement
+  if (state.seaOrder) state.seaOrder.pull ??= {}; // traction de chaque compagnie sur la jauge (victoire « La flotte fantôme »)
   state.council ??= null; // conseil maritime (sim/council.js) : absent = siège libre, aucune mesure
+  state.bigJobs ??= []; state.oilGlut ??= null; // grosses affaires de l'année (sim/bigjob.js), brut volé sur le marché (sim/events.js)
+  for (const c of state.companies) { c.bigNext ??= 0; c.bigAskAt ??= null; } // prochaine grosse affaire possible, dernière proposée
   for (const b of state.bids || []) b.sell ??= []; // offre de rachat : navires de la cible que le racheteur ne garde pas (sim/takeover.js)
   state.settings.hardcore ??= false; // issues définitives (ui/save.js)
   state.saveSeq ??= 0;
@@ -101,7 +104,10 @@ function fillDefaults(state) {
     c.secretInfamy ??= 0; // dossier secret des affaires noires (sim/shadow.js) ; l'infamie déjà là reste publique
     if (c.human) c.advisor ??= newAdvisor(true); else c.advisor ??= null; // conseiller (sim/advisors.js) : Max d'office, point vert, sans fenêtre de choix
     if (c.advisor) { c.advisor.route ??= null; c.advisor.said ??= {}; delete c.advisor.ready; } // « La route » (version 0.031) : l'étape en cours, annoncée une fois au chargement ; les deux actions n'existent plus ; said : les paroles de Viktor sur les affaires noires (0.033)
+    if (c.hon) c.hon.dealt ??= 0; // « Le fossoyeur » : pertes infligées par vos campagnes (compte à partir de cette version)
+    if (c.advisor) c.advisor.bigSaid ??= null; // Viktor : la grosse affaire déjà annoncée (sa date de prochaine affaire, sim/advisors.js)
     c.depot ??= null; // entrepôt du port d'attache (sim/depot.js)
+    if (!c.darkBoard) { c.darkBoard = {}; delete c.darkOfferAt; } // tableau des gangs (sim/dark.js, réseau de l'ombre) : une partie d'avant l'ouvre au prochain jour, sans le délai de l'ancien tirage
     c.bankNotice ??= 0; // préavis de la banque avant une saisie (game.checkBank) : date limite, 0 sans préavis
     if (c.hon) { c.hon.cities ??= 0; c.hon.bestTrip ??= 0; c.hon.iceTrips ??= 0; c.hon.attacks ??= []; delete c.hon.lastAttack; c.hon.solid ??= { ice: 0, goods: {}, ports: {} }; c.hon.best.solidFleet ??= 0; c.hon.aidPorts ??= {}; } // records « L'ami des villes », « Le coup de l'année », « Le brise-glace » ; part solide des records
     if (c.ai && !c.ai.leaning) c.ai.leaning = AI_LEANINGS[c.id % AI_LEANINGS.length];

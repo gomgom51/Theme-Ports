@@ -74,7 +74,9 @@ export const startPort = (home) => START_PORT[home] || home;
 // 'mafia', 'marins', 'oreille', 'chantier', 'verte', ou null.
 const KIND_LISTS = [['hiver', 'winter'], ['famille', 'family'], ['mafia', 'mafia'], ['marins', 'sea'], ['oreille', 'tender'], ['chantier', 'yard'], ['verte', 'green']];
 export function portKind(port) {
-  if (EMBARGOED[PORTS[port]?.flag] && SHADY_PORTS.includes(port)) return 'ombre';
+  // Port de l'ombre : un port louche sous embargo qui n'a pas déjà son avantage (Mourmansk, Oust-Louga et Sabetta restent des
+  // ports d'hiver, Vladivostok une nation de marins, depuis que leurs gangs sont arrivés, 2026-12-09).
+  if (EMBARGOED[PORTS[port]?.flag] && SHADY_PORTS.includes(port) && !KIND_LISTS.some(([, list]) => HOME[list].includes(port))) return 'ombre';
   if (HOME.hubs.includes(port)) return 'place';
   if (HOME.grade[port]) return 'choix';
   for (const [kind, list] of KIND_LISTS) if (HOME[list].includes(port)) return kind;

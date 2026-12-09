@@ -14,6 +14,7 @@ import { USEFUL_GOODS, OIL_GOODS } from '../data/goods.js';
 export const ORDER = {
   rest: 60,     // valeur de départ et de repos : les règles d'aujourd'hui
   drift: 1,     // points par mois vers le repos, tout seul
+  pullMonths: 12, // traction d'une compagnie (victoire « La flotte fantôme ») : ce qu'elle a fait descendre la jauge sur 12 mois
   renown: 90,   // réputation à partir de laquelle une compagnie remonte l'ordre chaque mois
   // Ce qui la fait bouger (points).
   moves: {
@@ -85,7 +86,7 @@ export const orderK = (state, id, v = null) => slideAt(v ?? orderOf(state), ORDE
 export const voyageOrder = (state, ship) => ship?.voyage?.seaOrder ?? orderOf(state);
 
 function book(state) {
-  state.seaOrder ??= { v: ORDER.rest, from: ORDER.rest, moves: {}, last: null, band: 0 };
+  state.seaOrder ??= { v: ORDER.rest, from: ORDER.rest, moves: {}, last: null, band: 0, pull: {} };
   return state.seaOrder;
 }
 // Fait bouger l'ordre des mers. why : la cause (une clé de ORDER.moves), cid : la compagnie qui l'a fait (null : le
@@ -97,7 +98,24 @@ export function moveOrder(state, why, cid = null, delta = ORDER.moves[why]) {
   const key = `${why}|${cid ?? ''}`;
   const m = (o.moves[key] ??= { why, cid, n: 0, d: 0 });
   m.n++; m.d = round1(m.d + (v - o.v));
+  if (cid != null && v < o.v) addPull(state, o, cid, o.v - v);
   o.v = round1(v);
+}
+// Traction de chaque compagnie (victoire « La flotte fantôme », sim/victory.js, choix du propriétaire 2026-12-09) : ce
+// qu'elle a fait descendre la jauge, mois par mois (mois de 30 jours), gardé ORDER.pullMonths mois. Ni la dérive ni le
+// conseil n'en font partie (cid null ou montée).
+const MONTH_H = 30 * 24;
+function addPull(state, o, cid, d) {
+  const row = ((o.pull ??= {})[cid] ??= {}), now = Math.floor(state.t / MONTH_H);
+  row[now] = round1((row[now] || 0) + d);
+  for (const k of Object.keys(row)) if (+k <= now - ORDER.pullMonths) delete row[k];
+}
+// Ce qu'une compagnie a fait descendre la jauge sur les ORDER.pullMonths derniers mois (points, positif).
+export function pullOf(state, cid) {
+  const row = state.seaOrder?.pull?.[cid];
+  if (!row) return 0;
+  const now = Math.floor(state.t / MONTH_H);
+  return round1(Object.entries(row).reduce((a, [k, d]) => a + (+k > now - ORDER.pullMonths ? d : 0), 0));
 }
 // Le bilan du mois en cours : d'où l'ordre est parti, où il en est, et chaque cause (la plus forte d'abord).
 export function orderMonth(state) {

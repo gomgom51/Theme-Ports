@@ -17,6 +17,7 @@ import { CANAL_NAMES } from '../sim/context.js';
 import { holdFor, oilCrisis } from '../sim/economy.js';
 import { ICE_PLACES, ICE_PASSAGES } from '../sim/ice.js';
 import { frontWorthy } from './newspaper.js';
+import { BIG_KINDS, rumourText } from '../sim/bigjob.js';
 
 const FRESH_H = 72;     // heures de jeu : losange sarcelle « nouveau »
 const STORY_DAYS = 60;  // jours : durée d'une pastille d'événement sans fin annoncée (récolte, Chine, fret…)
@@ -97,6 +98,21 @@ export function worldNow(state, ctx, cid) {
     const list = mine.filter((s) => OIL_GOODS.some((g) => holdFor(s.type, g)));
     out.push({ key: 'raffinage', t: storyOf(state, 'crise_raffinage')?.t ?? state.t, parts: [[GOODS.brut.icon, 'Crise du raffinage', 0, null]], days: daysLeft(state, state.oilCrisis.until), ships: list.length,
       tip: tipOf(storyOf(state, 'crise_raffinage') ? storyLines(storyOf(state, 'crise_raffinage')) : 'Crise mondiale du raffinage.', `Jusqu'au ${date(state.oilCrisis.until)}.`, shipsLines(list)) });
+  }
+  // Brut volé écoulé par le chef de l'ombre (sim/bigjob.js) : le fret pétrolier en baisse jusqu'à la date dite
+  if (state.oilGlut && state.oilGlut.until > state.t) {
+    const list = mine.filter((s) => OIL_GOODS.some((g) => holdFor(s.type, g)));
+    const n = storyOf(state, 'brut_vole');
+    out.push({ key: 'brut_vole', t: n?.t ?? state.t, parts: [[GOODS.brut.icon, 'Fret pétrolier', -1, list.length ? 'bad' : 'ink']], days: daysLeft(state, state.oilGlut.until), ships: list.length,
+      tip: tipOf(n ? storyLines(n) : 'Du brut volé inonde le marché.', `Jusqu'au ${date(state.oilGlut.until)}.`, shipsLines(list)) });
+  }
+  // Rumeurs de grosses affaires : la région et la date, jusqu'au jour dit (règle n° 1 pour tout le monde)
+  for (const j of state.bigJobs || []) {
+    if (j.status !== 'open' && j.status !== 'delivered') continue;
+    const list = j.kind === 'greve' ? mine.filter((s) => s.port === j.port || s.voyage?.to === j.port) : [];
+    const word = j.kind === 'greve' ? `Rumeur · ${portName(j.port)}` : j.kind === 'milice' ? 'Rumeur · Suez' : 'Rumeur · pétrole';
+    out.push({ key: `big:${j.id}`, t: j.t, parts: [[BIG_KINDS[j.kind].icon, word, 0, null]], days: daysLeft(state, j.date), ships: list.length,
+      tip: tipOf(rumourText(state, j), j.watch ? `La douane de la région « ${j.region} » guette la cargaison.` : null, shipsLines(list)) });
   }
   // Glaces : ports saisonniers fermés, passage du Nord-Est
   const frozen = ICE_PLACES.filter((id) => state.ice?.[id] && !state.ice[id].open);

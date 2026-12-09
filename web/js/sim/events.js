@@ -4,7 +4,7 @@ import { HOURS_PER_DAY, monthOf, clamp, formatDate } from './util.js';
 import { OIL_GOODS } from '../data/goods.js';
 import { news, portName } from './core.js';
 import { haversineNm } from './routing.js';
-import { HOLD_TYPES, FREIGHT_MIN, FREIGHT_MAX } from './economy.js';
+import { HOLD_TYPES, FREIGHT_MIN, FREIGHT_MAX, FREIGHT_REVERT } from './economy.js';
 import { isFragile } from './pollution.js';
 import { iceOpen } from './ice.js';
 
@@ -166,9 +166,7 @@ export const EVENTS = [
     run(state, rng) {
       const days = rng.int(6, 28);
       const why = rng.pick(Object.keys(SUEZ_CAUSES));
-      state.canals.suez = { closed: true, until: state.t + days * D, why }; // la réouverture finira la même histoire
-      state.market.freight.liquide *= 1.12; state.market.freight.conteneurs *= 1.1;
-      const cause = SUEZ_CAUSES[why][0];
+      const cause = closeSuez(state, days, why);
       return { title: 'Canal de Suez fermé', text: `Le canal de Suez est fermé pour environ ${days} jours (${cause}). Les navires qui l'atteignent devront attendre, les autres passeront par le cap de Bonne-Espérance.`, variant: why === 'tensions' ? 'tension' : null, you: 'vos navires pour Suez attendent ou font le tour par le Cap (plus long, plus de carburant) ; fret pétrolier et conteneurs un peu mieux payé.' };
     },
   },
@@ -211,11 +209,34 @@ const OUTSIDE_SPILL_EVENT = {
 };
 
 // Fermeture du canal de Suez : la cause annoncée, puis la réouverture qui va avec.
-const SUEZ_CAUSES = {
+export const SUEZ_CAUSES = {
   echoue: ['un porte-conteneurs échoué en travers du chenal', 'Le porte-conteneurs échoué a été dégagé : le canal de Suez est rouvert à la navigation.'],
   tensions: ['des tensions militaires en mer Rouge', 'Les tensions en mer Rouge retombent : le canal de Suez est rouvert à la navigation.'],
   accident: ['un accident dans le chenal', 'Le chenal est dégagé après l\'accident : le canal de Suez est rouvert à la navigation.'],
 };
+
+// Ferme le canal de Suez pour `days` jours (événement du monde, ou grosse affaire des milices : sim/bigjob.js) : fret
+// pétrolier et conteneurs un peu mieux payé ; la réouverture finira la même histoire (why). Rend la cause, pour le texte.
+export function closeSuez(state, days, why) {
+  state.canals.suez = { closed: true, until: Math.max(state.canals.suez?.until || 0, state.t + days * D), why };
+  state.market.freight.liquide = clamp(state.market.freight.liquide * 1.12, FREIGHT_MIN, FREIGHT_MAX);
+  state.market.freight.conteneurs = clamp(state.market.freight.conteneurs * 1.1, FREIGHT_MIN, FREIGHT_MAX);
+  return SUEZ_CAUSES[why][0];
+}
+// Brut volé écoulé sous le manteau (grosse affaire, sim/bigjob.js) : le fret pétrolier tombe d'un coup (× k) pendant
+// `days` jours. Le marché en reprend de lui-même une partie chaque jour (FREIGHT_REVERT) ; la fin rend le reste.
+export function oilGlut(state, days, k) {
+  state.market.freight.liquide = clamp(state.market.freight.liquide * k, FREIGHT_MIN, FREIGHT_MAX);
+  state.oilGlut = { since: state.t, until: state.t + days * D, k };
+}
+function endOilGlut(state) {
+  const g = state.oilGlut;
+  if (!g || g.until > state.t) return;
+  state.oilGlut = null;
+  const left = Math.pow(1 - 1 / FREIGHT_REVERT, (g.until - g.since) / D); // part de la baisse que le marché n'a pas encore reprise
+  state.market.freight.liquide = clamp(state.market.freight.liquide * Math.pow(1 / g.k, left), FREIGHT_MIN, FREIGHT_MAX);
+  news(state, 'Le brut volé est écoulé : le fret pétrolier retrouve son niveau.', { kind: 'event', topic: 'end' });
+}
 
 // spawn(asks) : les opportunités qu'un événement amène (trade.js eventOpps), rend leurs ports.
 export function dailyEvents(state, rng, spawn = null) {
@@ -232,6 +253,7 @@ export function dailyEvents(state, rng, spawn = null) {
   for (const [p, until] of Object.entries(state.strikes)) {
     if (until <= state.t) { delete state.strikes[p]; news(state, `Fin de la grève à ${portName(p)}.`, { kind: 'event', topic: 'end' }); }
   }
+  endOilGlut(state); // fin du brut volé (grosse affaire)
   // Fin de la crise du raffinage.
   if (state.oilCrisis && !state.oilCrisis.ended && state.oilCrisis.until <= state.t) {
     state.oilCrisis.ended = true;

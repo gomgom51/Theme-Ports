@@ -2,7 +2,8 @@
 // avant de s'engager (douane, sanctions), décision après une saisie.
 import { homeOf } from '../sim/home.js';
 import { PORTS, FLAGS } from '../data/ports.js';
-import { EMBARGOED, ENFORCING, SHADY_PORTS, customsLevel, corruption } from '../data/sanctions.js';
+import { EMBARGOED, ENFORCING, SHADY_PORTS, customsLevel, corruption, gangName } from '../data/sanctions.js';
+import { darkPort, gangLevel } from '../sim/dark.js';
 import { portName, pickShipName } from '../sim/core.js';
 import { detectionChance, seizureFine, sanctionRisk, sanctionPreview, taintActive, isEmbargoed, acceptOffer, resolveCase, taintEnd, markDays, cargoSteps, cargoCustomsK, gangPay, proposeParcel, acceptProposal, PAPERS, papersActive, papersRisk, papersQuote, buyPapers, GAP, gapRisk } from '../sim/shady.js';
 import { Rng } from '../sim/util.js';
@@ -127,6 +128,8 @@ export function offersSection(app, ship) {
   const box = h('div');
   box.append(h('h3.pic-title', [crewPic(SKILLS.contrebande.icon), 'Propositions discrètes'])); // le contrebandier de l'équipage (choix du propriétaire, 2026-12-02)
   box.append(h('p.hint', { title: 'Un intermédiaire cherche un navire pour un petit colis, à cacher à bord en plus de votre cargaison. Payé en liquide à la livraison. Les cargos le cachent bien mieux que les pétroliers ; un équipage aguerri est plus discret.' }, 'Un petit colis à cacher à bord, payé en liquide à la livraison.'));
+  // Dans un port noir, le colis est aussi la clé du tableau du gang (sim/dark.js) : le dire là où on le prend.
+  if (darkPort(here) && gangLevel(state.companies[ship.owner], here) < 2) box.append(h('p.hint', `Un colis livré au départ d'ici gagne la confiance de ${gangName(here)} : leur tableau d'affaires noires s'ouvrira.`));
   if (sealedTransponder(ship)) { box.append(h('p.muted', '🔒 Transpondeur scellé : ce navire est suivi en permanence, aucun colis discret.')); return box; }
   box.append(concealEl(ship, cargoSteps(state, ship)));
   if (ship.contraband) { box.append(h('p.muted', `Un colis est déjà caché à bord (pour ${portName(ship.contraband.to)}).`)); return box; }

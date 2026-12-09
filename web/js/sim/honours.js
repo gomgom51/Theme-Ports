@@ -24,7 +24,7 @@ import { pointsEarned, XP_STEPS } from './crew.js';
 import { MAX_LOYALTY } from './clients.js';
 import { money, num, num1, pctOf } from './format.js';
 import { PERKS } from './perks.js';
-import { moveOrder } from './order.js';
+import { moveOrder, ORDER } from './order.js';
 
 const D = HOURS_PER_DAY;
 const YEAR = 365 * D;
@@ -47,8 +47,11 @@ export const HONOURS = {
   // L'ami des villes, Le coup de l'année, Le brise-glace (proposés au propriétaire le 2026-11-29, mesurés sur 16 parties
   // entre IA : 7 gagnées, médiane 9,7 ans, légende 5, réputation 2).
   cities: 20, cityShare: 0.25, coup: 20e6, ice: 30,
-  dark: 30, parcels: 60, embargo: 300e6, hostile: 25, eliminated: 2,
-  // Une faillite ne revient à un concurrent que s'il a payé pour : ses coups bas contre elle dans l'année ont coûté au
+  dark: 30, parcels: 60, embargo: 300e6, hostile: 25,
+  // « Le fossoyeur » : l'argent que vos campagnes ont fait perdre aux concurrents (choix du propriétaire, 2026-12-08 :
+  // les rachats et les ruines ne venaient presque jamais, surtout pour une compagnie de l'ombre, qui ne rachète personne).
+  dealt: 50e6,
+  // Une faillite (première étape de « Seul maître à bord ») ne revient à un concurrent que s'il a payé pour : ses coups bas contre elle dans l'année ont coûté au
   // moins ruin × sa plus haute valeur nette de l'année (choix du propriétaire, 2026-12-05 ; avant, un seul coup bas à
   // 300 k$ sur une compagnie mourante comptait comme une ruine, donc comme un premier rachat).
   ruin: 0.1,
@@ -64,7 +67,7 @@ export function hon(company) {
   return (company.hon ??= {
     tons: 0, streak: 0, goods: {}, aid: 0, denounced: 0, repelled: 0,
     lastPolluting: 0, seasDeliveries: 0, cleanSince: 0, cleanDeliveries: 0, lastDirty: 0,
-    darkDone: 0, darkFrom: {}, parcels: 0, embargoValue: 0, hostile: 0, eliminated: 0, attacks: [], // coups bas subis dans l'année (ruinedBy)
+    darkDone: 0, darkFrom: {}, parcels: 0, embargoValue: 0, hostile: 0, eliminated: 0, dealt: 0, attacks: [], // coups bas subis dans l'année (ruinedBy) ; dealt : pertes infligées par vos campagnes
     cities: 0, bestTrip: 0, iceTrips: 0, // appels d'offres remportés, meilleur bénéfice d'un voyage, voyages chargés des glaces
     best: { fleet: 0, streak: 0, crew: 0, solidFleet: 0 }, deeds: {},
     solid: { ice: 0, goods: {}, ports: {} }, // part solide (voyages chargés à moitié et payants)
@@ -123,13 +126,13 @@ export function onTripPaid(company, tr) {
 export function onDenounce(company) { hon(company).denounced++; }
 export function onRepelled(company) { hon(company).repelled++; }
 export function onSpill(state, company) { onStain(state, company); hon(company).lastSpill = state.t; }
-export function onDarkDone(state, company, fromPort) {
+export function onDarkDone(state, company, fromPort, k = 1) {
   const H = hon(company);
   H.darkDone++;
   const flag = PORTS[fromPort]?.flag;
   if (flag) H.darkFrom[flag] = true;
   onDirty(state, company);
-  moveOrder(state, 'dark', company.id); // l'ordre des mers s'use (sim/order.js)
+  moveOrder(state, 'dark', company.id, ORDER.moves.dark * k); // l'ordre des mers s'use (sim/order.js) ; k : moitié pour une cargaison sous sanctions
 }
 export function onParcel(state, company) { hon(company).parcels++; onDirty(state, company); moveOrder(state, 'parcel', company.id); }
 // Coup bas contre un concurrent : compté (méfait) et retenu chez la victime avec son prix (à qui revient sa ruine).
@@ -141,6 +144,15 @@ export function onHostile(state, by, target, cost) {
   H.attacks = H.attacks.filter((a) => state.t - a.t < YEAR);
   H.attacks.push({ by: by.id, t: state.t, cost: Math.round(cost) });
 }
+// Un coup de campagne porté (sim/plots.js) : le montant perdu par la cible compte pour « Le fossoyeur », partagé à
+// parts égales entre les commanditaires d'une campagne commune (chacun a payé sa part). Le front de l'image (des
+// points, pas de l'argent) ne compte pas ; une campagne parée ne frappe plus, donc ne compte plus.
+export function onDealt(state, ids, amount) {
+  for (const id of ids) {
+    const H = hon(state.companies[id]);
+    H.dealt = (H.dealt || 0) + amount / ids.length;
+  }
+}
 // À qui revient une faillite : au concurrent qui a le plus dépensé en coups bas contre la victime dans l'année, pourvu
 // que ce soit au moins HONOURS.ruin × sa plus haute valeur nette de l'année ; sinon à personne.
 export function ruinedBy(state, victim) {
@@ -151,7 +163,8 @@ export function ruinedBy(state, victim) {
   const peak = Math.max(0, ...victim.history.filter((p) => state.t - p.t < YEAR).map((p) => p.nw));
   return cost >= HONOURS.ruin * peak ? Number(id) : null;
 }
-// Une compagnie disparaît (faillite ou rachat) : le « fossoyeur » est le racheteur, ou celui qui a payé pour sa ruine.
+// Une compagnie disparaît (faillite ou rachat) : le racheteur, ou celui qui a payé pour sa ruine, l'a éliminée
+// (première étape de « Seul maître à bord », sim/victory.js).
 export function onEliminated(state, victim, byId = null) {
   const who = byId ?? ruinedBy(state, victim);
   const by = who != null ? state.companies[who] : null;
@@ -235,7 +248,7 @@ export const EVIL = {
   embargo: { perk: 'Le tampon de l\'embargo dure six mois sur vos navires, au lieu de douze', name: 'Briseur d\'embargo', text: 'Le plus de commerce avec les pays sous embargo', min: () => HONOURS.embargo, value: (s, c) => hon(c).embargoValue, fmt: money },
   marionnettiste: { perk: 'Vos campagnes s\'ébruitent deux fois moins souvent', name: 'Le marionnettiste', text: 'Le plus de coups bas contre les concurrents', min: () => HONOURS.hostile, value: (s, c) => hon(c).hostile, fmt: (v) => `${v} coups bas` },
   ennemi: { perk: 'La banque de l\'ombre vous prête tout son crédit, au lieu de la moitié', name: 'Ennemi public numéro un', text: 'La première compagnie sur la liste noire internationale', binary: true, min: () => 1, value: (s, c) => (c.blacklisted ? 1 : 0), fmt: (v) => (v ? 'sur la liste noire' : 'pas encore') },
-  fossoyeur: { get perk() { return `Parer vos campagnes coûte ${pctOf(PERKS.parry)} de plus à un concurrent`; }, name: 'Le fossoyeur', get text() { return `Le plus de concurrents rachetés ou ruinés (une faillite revient au concurrent qui a le plus dépensé en coups bas contre elle dans l'année, au moins ${pctOf(HONOURS.ruin)} de sa plus haute valeur nette de l'année)`; }, min: () => HONOURS.eliminated, value: (s, c) => hon(c).eliminated, fmt: (v) => `${v} compagnies` },
+  fossoyeur: { get perk() { return `Parer vos campagnes coûte ${pctOf(PERKS.parry)} de plus à un concurrent`; }, name: 'Le fossoyeur', text: 'Le plus d\'argent fait perdre aux concurrents par vos campagnes (navires et clients ; seuls les coups portés comptent, pas ceux qu\'une parade a arrêtés)', min: () => HONOURS.dealt, value: (s, c) => Math.round(hon(c).dealt || 0), fmt: money },
 };
 export const RECORD_IDS = Object.keys(RECORDS);
 export const EVIL_IDS = Object.keys(EVIL);

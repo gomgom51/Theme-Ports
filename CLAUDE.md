@@ -78,7 +78,9 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   ice-class extension, icebreaker escort fees, end-of-season contract premium,
   Northern Sea Route safety horizon) in `web/js/sim/ice.js`, seasonal windows (`ice` on
   ports in `web/js/data/ports.js`, `ICE_PASSAGES`), Arctic fee `CANAL_FEE.nsr` in `economy.js`;
-  dark jobs and pro bono (`DARK` incl. `homeCooldown` at a shadow home, `DARK_KINDS` pay/infamy, `CHARITY`) in `web/js/sim/dark.js`,
+  dark jobs and pro bono (`DARK` incl. `board` days a job stays on a gang's board and `homeCooldown` at a shadow home, `DARK_KINDS` pay/infamy, sanctioned cargo `SANCTION`: goods, pay × an ordinary freight, infamy, share of a dark job's order move; `CHARITY`) in `web/js/sim/dark.js`,
+  the blacklisted company's yearly big job (`BIG`: yearly wait, re-offer days, pay 10–16 M$, date lead, infamy, customs watch
+  share and odds, order move, AI cash and dump; `BIG_KINDS`: ships, destinations, event lengths) in `web/js/sim/bigjob.js`,
   infamy reputation cap `repCap` in `web/js/sim/core.js`; city tenders (`TENDER`: frequency, premium as a multiple of
   the good's natural spread with a floor and a cap, quantity, duration; reasons and thanks `TENDER_WHY`), bargain lots
   (`LOT`: the reverse, a small discounted lot from a named trading house, trust per purchase), dubious lots (`DUBIOUS`:
@@ -91,7 +93,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   (share of net worth) in `web/js/sim/ai.js`; prospecting for shippers (`PROSPECT`: duration,
   odds per port size / reputation / loyalty / office / negotiation skill, lead share and range, pay) in
   `web/js/sim/prospect.js`; advisors (`ADVISE`: Max's months before the end, Grace's trust and virtue, hold months, monthly-tip thresholds: empty share, loss months, worn condition, idle cash, record gap, Viktor's parcel reach `parcelDays` and dark job line spacing `darkEvery`, first tip `tipFrom`, stage reminder `remindMonths`; « La route » stage goals `loaded`, `loadedMin`, `earners`, `bulkShare`, `bulkMin`, `growLevel`, `records`; stages in `routeOf`) in `web/js/sim/advisors.js`; victories (`VICTORY`: alert steps, reputation level and deed count, legend record count,
-  shadow years and fleet, sole master's lead `domLead` and hold `domHoldDays`) in `web/js/sim/victory.js`, deed and record thresholds (`HONOURS`) in `web/js/sim/honours.js` (with the solid part of records: `solidFill`, `solidDays`, `stealShare`), legend hold `legendHoldDays` in `victory.js`,
+  shadow knife line `shadowOrder`, sole master's lead `domLead` and hold `domHoldDays`) in `web/js/sim/victory.js`, deed and record thresholds (`HONOURS`) in `web/js/sim/honours.js` (with the solid part of records: `solidFill`, `solidDays`, `stealShare`), legend hold `legendHoldDays` in `victory.js`,
   ordinary reputation cap `REP_BASE_CAP`, clean-conduct virtue gain `STANDING`, virtue sources `VIRTUE_SOURCES` and trust vs rivals `TRUST` (base, weight of the reliability gap, step, slip size and cap, memory, small-record prior, target overshoot above the cap, `deed`: target bonus per deed) in `core.js`, takeovers (`TAKEOVER`: size 2.5× the target's net worth, premium 15 % + 0.2 point per point of trust,
   level 5, one a year, warning at 80 % of the size, 30-day offer, six-month reprieve odds, AI chance and margin) in `web/js/sim/takeover.js`, campaigns against a rival (`CAMPAIGN`:
   60 days, steps with price share of the target's net worth, virtue, leak, hits, scandal; impact ×1.4–2.6 of the price, joint ×2.5,
@@ -157,8 +159,10 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   or losing voyages, ships kept under 3 months) is taken back by a rival who does better for real, from half the bar,
   "complete" ones included; owner's pick 2026-11-29: records you go after,
   not ones that grow with fleet size: city tenders won, best single-voyage profit, laden ice-port voyages replaced the
-  30-day tonnage, total tonnage and crew experience records), shadow fleet (years on the international
-  blacklist with a fleet and a dark job in every embargoed country). Everyone sees everyone's progress (one medal
+  30-day tonnage, total tonnage and crew experience records), shadow fleet (owner's pick 2026-12-09, « just waiting
+  for 7 years, that's not real fun »: on the international blacklist with a dark job in every embargoed country, the
+  order of the seas falls to 10; the eligible company that pulled it down the most over 12 months wins, `pullOf` in
+  `sim/order.js`; no ship count). Everyone sees everyone's progress (one medal
   per victory under the side rail, opening that path's page) and is warned at 75 % and 90 % (rule 1). Deeds are badges, records are trophies on the office shelf
   (award scene), misdeeds are grim proofs on a dark side table; a blacklisted company's office turns ostentatious
   (night outside, velvet, chandelier, gold bust, full safe: `paintOffice` option `shadow` in `ui/officepx.js`). The office is
@@ -180,8 +184,9 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   months (odds from trust) and is warned when a rival reaches 80 % of the size, then when it can buy. The blacklist
   takes a company out of the takeover game both ways (not bought, buys nobody, not counted for sole master, still
   ruinable): no special shadow rule, which is what made the other paths bounce. Its only road to domination is ruin,
-  which is how the gravedigger misdeed reaches a shadow fleet (a bankruptcy is credited to the rival that spent
-  the most attacking it within the year, at least `HONOURS.ruin` of its highest net worth that year). Among AIs only conquerors buy.
+  (a bankruptcy is credited to the rival that spent the most attacking it within the year, at least `HONOURS.ruin` of
+  its highest net worth that year). The gravedigger misdeed no longer counts ruins (owner's pick 2026-12-08, they almost
+  never happened): it goes to the most money made to lose by campaigns, at least `HONOURS.dealt` (50 M$). Among AIs only conquerors buy.
   Lessons: a price to save in cash while the target grows is never reached (0 of 16); a rule where every company
   buys removes the other paths' only contenders; a pariah priced like the others is the cheapest buy.
 - Reputation (owner's design): two scores, to make the reputation victory harder. Trust 🤝 (`confidence`): you can be
@@ -212,7 +217,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   in `core.js`; `FOSSIL_GOODS`, `USEFUL_GOODS` in `data/goods.js`.
 - Home port bonuses (owner's design, to help the least played victories; `HOME` in `web/js/sim/home.js`): a shadow port
   (smugglers' port of an embargoed country: Bandar Abbas, Puerto La Cruz, Novorossiysk, Nampo) has gang trust from day
-  one, home customs × 0.3, refusals at home without grudge or seizure, and up to 3 parcels on offer; a financial hub
+  one (its board posts weekly), home customs × 0.3, a late dark job at home without grudge, and up to 3 parcels on offer; a financial hub
   (the 8 size-5 ports) cuts takeover prices by 0 % at trust 50 up to 25 % at trust 100. Shown on the home-port picker,
   Office → Company and the relocation list; AI leanings follow the home port (shadow port → shadow AI, hub → conqueror, green city → virtuous, national yard → builder).
   A winter port (Murmansk, Valdez, Ust-Luga and the four seasonal ports, pickable as home) fits a free ice-class hull
@@ -249,7 +254,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
 - Head-office costs (owner's pick 2026-12-08, "handling 20 ships or more can quickly become a nightmare for a playing
   human"; mechanics doc 12): twelve ships free, each ship beyond costs 250 k$ a month more than the one before (15 ships
   1.5 M$ a month, 20 ships 9 M$), shown before every purchase (broker, auction, buyout window, Office → Finances). The
-  fleet-size requirements came down with it: shadow fleet 10 ships (16), Armada from 18 (26), École de la mer 12 (16).
+  fleet-size requirements came down with it: Armada from 18 (26), École de la mer 12 (16); the shadow fleet's ship count (10, was 16) went with the 7-year hold (2026-12-09).
   A human buyer picks which of a bought company's ships to keep, the rest is sold the same day (rule 2). Rivals give
   themselves a ship limit from what one ship earns and trade up instead of adding ships. Lessons (measured): at 100 k$ a
   step a twentieth ship still pays from year 8, so the step must sit near what a mid-game ship earns; any fleet-size
@@ -323,8 +328,11 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   balanced by permanent infamy (reputation cap → fewer premium contracts, dearer credit),
   which strikes when you are found out (owner's call 2026-11-29): until then it fills a secret file with no effect,
   made public at the first dark cargo customs find or at the blacklist line (`addInfamy` / `revealFile` in `sim/shadow.js`),
-  tougher customs (impoundment), seizure risk on refusal (ransom or abandon, rule 2) and
-  a gang grudge shown on the map. People smuggling, not human trafficking (store policies).
+  tougher customs (impoundment) and, for a job delivered late, a gang grudge shown on the map (seizure risk at each
+  call, ransom or abandon, rule 2). The shadow network (owner's pick 2026-12-09, « very clunky for humans »): every
+  port of an embargoed country has a gang (the four Russian ones added), trust shown in three worded levels, jobs wait
+  on each gang's board (one a month, weekly at a shadow home, seen from the port page and the shadow medal page),
+  sanctioned cargo for tankers and bulk, terms fixed when taken (one leg of fuel, ice windows), leaving a job is free. People smuggling, not human trafficking (store policies).
   Aftermath news never names real groups. Winks at real brands only on reliable shippers.
 - Map/routing: `tools/build_world.mjs` opens three Arctic corridors north of 66° N
   (Barents–Kara, Northern Sea Route marked as canal `nsr`, Chukchi–Beaufort); the rest

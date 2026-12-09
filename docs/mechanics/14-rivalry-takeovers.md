@@ -67,7 +67,8 @@ The player picks **where** (front) and **how far** (step):
   the misdeed « Le marionnettiste », averaged over the payers, [15](15-victories-honours.md)); if it leaks, on a random day the scandal hits every payer (virtue `scandal`, fine
   `fine` 50 % of its price, both names in the news), the victim learns who, and the campaign stops.
 - Each payer counts it toward « Le marionnettiste » and records its price on the victim (`onHostile`, `hon.attacks`,
-  kept a year). If the victim goes bankrupt, the ruin (« Le fossoyeur », domination step 1) goes to the rival that spent
+  kept a year), and each hit's amount toward « Le fossoyeur » (`onDealt`, split between the payers of a joint campaign).
+  If the victim goes bankrupt, the ruin (domination step 1) goes to the rival that spent
   the most against it within the year, and only if that reaches `HONOURS.ruin` (10 %) of its highest net worth that
   year (`ruinedBy`).
 - A takeover stops the bought company's campaigns and those against it, without a report.
@@ -138,7 +139,7 @@ follows its cash. A hub expelled to an embargoed country closes its own warehous
 - Execution: buyer pays price, takes target cash and debt, ships, orders, contracts, payments,
   receivables, shipper loyalties (best of both), ports served, lender track records; trust/virtue
   blend toward the target weighted by fleet value (50 %); public infamy inherited (weighted), never the target's secret file. Plots and bids
-  involving the target end. Target eliminated (buyer credited as "fossoyeur"). `lastBuyout` starts the buyer's year.
+  involving the target end. Target eliminated (the buyer's `hon.eliminated`, sole master's first step). `lastBuyout` starts the buyer's year.
 - Preview (`takeoverPreview`) shows resulting scores and infamy (warned if it would cross the
   blacklist line, the buyer's own secret file included).
 - **Keep or sell the bought ships** (owner's pick 2026-12-08, with the head-office costs of

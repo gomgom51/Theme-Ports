@@ -48,7 +48,7 @@ vancouver, tubarao, es_sider, sydney, manille, tema, chittagong, mombasa (the 12
 prudhoe_bay, nome, valdez, sabetta, churchill (the 5 weakest winter ports).
 
 `homeKind(port)` = `portKind` unless `HOME.off` (test switch; AI leanings still follow `portKind`).
-Overlaps resolved by order: murmansk/ust_luga/sabetta are winter even though embargoed (not shady, so not "ombre").
+Overlaps resolved by order: murmansk/ust_luga/sabetta are winter and vladivostok a seafaring nation even though they are embargoed gang ports since the shadow network (2026-12-09): `portKind` gives "ombre" only to an embargoed shady port with no other perk, so the shadow homes stay Bandar Abbas, Puerto La Cruz, Novorossiysk and Nampo.
 Hamburg and Gdańsk left the winter ports in the port review (owner's call: they did not fit): Hamburg is a tender
 insider, Gdańsk a national yard.
 
@@ -56,9 +56,9 @@ insider, Gdańsk a national yard.
 
 | Effect | Where |
 |---|---|
-| Gangs' trust at home starts at `DARK.trust` (2) → dark jobs offered from day one | `dark.trustAt` |
+| Gangs' trust at home starts at `DARK.trust` (2) → the home gang's board is open from day one, a new job every `DARK.homeCooldown` (7) days | `dark.trustAt`, `dark.boardEvery` |
 | Home customs × `HOME.customs` (0.3) for parcels and dark cargo | `shady.detectionChance` |
-| Refusing a dark job at home: no grudge, no seizure | `dark.refuseDark` |
+| A dark job taken at home and delivered late: no grudge (leaving a job is free everywhere) | `dark.lateGrudge` |
 | Up to `HOME.parcels` (3) parcel offers at home (2 elsewhere) | `shady.refreshOffers` |
 | Shadow lender available (all embargoed home ports, not only shadow) | see below |
 | AI with this home gets the `ombre` leaning | `game.newGame` |
