@@ -129,7 +129,8 @@ come back, also 30 days ahead. On the day (`embargoDaily`): world event `embargo
 withdrawn. What switches and what stays: [11](11-grey-black-trade.md). Signed contracts keep their status (rule 1).
 Russia and North Korea never lift.
 The films (`ui/scenes-world.js`): `embargoLift`, a morning at an oil terminal where the floating boom across the channel
-opens, the customs launch leaves with its lights off and a tanker in the player's colour comes alongside as the flare
+opens (red and white buoys, the closed-channel sign of the Suez scene), the customs launch leaves with its lights off and a
+tanker in the neutral hull (a ship of the world, not the player's) comes alongside as the flare
 lights again; `embargoBack`, at dusk, the customs launch lays the boom across the channel under its flashing lights and
 searchlight, the arriving tanker stops and turns back, and the terminal goes dark.
 

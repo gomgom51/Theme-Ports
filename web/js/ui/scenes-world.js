@@ -139,7 +139,7 @@ function oilTerminal(g, t, lit, flare) {
   R(g, 44, 62, 2, 14, '#e3b33b'); line(g, 45, 62, 50, 58, '#e3b33b'); line(g, 50, 58, 52, 68, '#e3b33b');
   for (const lx of [8, 28]) { R(g, lx, 66, 1, 10, '#2f3339'); R(g, lx - 1, 65, 3, 1, lit ? '#ffe9a8' : '#3a3f46'); if (lit) glow(g, lx, 66, 5, '#ffd877', 0.2); }
 }
-// La barrière flottante qui ferme le chenal : une chaîne de bouées qui part du premier plan vers le large.
+// La barrière flottante qui ferme le chenal (rouge et blanc, le même signe qu'à Suez) : une chaîne de bouées qui part du premier plan vers le large.
 // gap : 0 fermé, 1 grand ouvert (les bouées du milieu coulent) ; laid : part posée, du premier plan vers le large.
 // front : true = les bouées devant le navire (en bas), false = derrière (en haut).
 function boom(g, t, { gap = 0, laid = 1, front }) {
@@ -153,7 +153,7 @@ function boom(g, t, { gap = 0, laid = 1, front }) {
     const p = pts[i]; if ((p.y > 82) !== front || p.a <= 0.05) continue;
     const q = pts[i + 1];
     if (q && q.a > 0.05) { g.globalAlpha = Math.min(p.a, q.a); line(g, p.x, p.y, q.x, q.y, '#2a2f38'); }
-    g.globalAlpha = p.a; disc(g, p.x, p.y - p.r * 0.4, p.r, '#e8892f'); R(g, p.x - p.r, p.y - p.r * 0.4, p.r * 2, 1, '#2a2f38'); g.globalAlpha = 1;
+    g.globalAlpha = p.a; disc(g, p.x, p.y - p.r * 0.4, p.r, i % 2 ? '#f2efe6' : '#d0312d'); // rouge et blanc, comme au canal de Suez fermé R(g, p.x - p.r, p.y - p.r * 0.4, p.r * 2, 1, '#2a2f38'); g.globalAlpha = 1;
     if (p.a < 1 && p.a > 0) { const rr = Math.round((1 - p.a) * 5); R(g, p.x - rr, p.y + 1, rr * 2, 1, 'rgba(230,240,250,0.6)'); } // remous de la bouée qui coule
   }
 }
@@ -564,8 +564,8 @@ export const WORLD_SCENES = {
       const gap = ease((t - 0.8) / 1.2);
       boom(g, t, { gap, front: false });
       patrolQuiet(g, 128 + ease((t - 0.4) / 2.2) * 90, 70);
-      // Le pétrolier entre, cap à gauche, coque aux couleurs du joueur, sur lest
-      const sh = sceneShip(o, 'tank', { laden: false }), p = ease((t - 1.2) / 4.2), bx = 236 + sh.len * 0 - p * 182;
+      // Le pétrolier entre, cap à gauche, sur lest : coque neutre (un navire du monde, pas forcément le vôtre)
+      const sh = sceneShip(o, 'tank', { laden: false, color: '#2c3e50', ship: null }), p = ease((t - 1.2) / 4.2), bx = 236 + sh.len * 0 - p * 182;
       if (t > 1.2) { sh.draw(g, bx, 84, { flip: true }); if (p < 0.98) wake(g, bx + sh.len, 86, 1, t, 10); }
       boom(g, t, { gap, front: true });
       if (t > 4.8) gulls(g, t - 4.8, 3, [110, 30], 1);
@@ -584,7 +584,7 @@ export const WORLD_SCENES = {
       const laid = clamp01((t - 0.3) / 1.6);
       boom(g, t, { laid, front: false });
       // Le pétrolier arrive cap à gauche, ralentit, s'arrête devant la barrière, puis repart vers le large
-      const sh = sceneShip(o, 'tank', { laden: true });
+      const sh = sceneShip(o, 'tank', { laden: true, color: '#2c3e50', ship: null }); // coque neutre : pas le vôtre
       if (t < 3.4) { const p = ease(t / 2.6), bx = 220 - p * 92; sh.draw(g, bx, 84, { flip: true }); if (p < 0.9) wake(g, bx + sh.len, 86, 1, t, 8); }
       else { const p = clamp01((t - 3.4) / 3) ** 2, bx = 128 + sh.len + p * 140; sh.draw(g, bx, 84); if (p > 0.05) wake(g, bx - sh.len, 86, -1, t, 8); }
       // La vedette tire la barrière puis reste en travers, projecteur sur le pétrolier
