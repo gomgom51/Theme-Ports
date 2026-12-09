@@ -7,7 +7,7 @@
 // survol, les six règles du jour ; au clic, ce qui a fait bouger l'ordre ce mois-ci. La règle est dans sim/order.js.
 import { orderOf, orderRules, orderMonth, orderBand, ORDER } from '../sim/order.js';
 import { h, dialog, numMax1, pctOf } from './dom.js';
-import { getLang } from '../i18n.js';
+import { getLang, tr } from '../i18n.js';
 
 // Les cinq paliers, du sans-loi au contrôle (orderBand + 2) : nom et couleur du curseur.
 const STAGES = [
@@ -125,7 +125,7 @@ function tipOf(state, band) {
   const rules = orderRules(state);
   for (const id of [...STRIP, 'inspect']) { const r = rules.find((x) => x.id === id); lines.push(RULES[id].tip(r.k, r.rest)); }
   lines.push('Clic : ce qui l\'a fait bouger ce mois-ci');
-  return lines.join('\n');
+  return lines.map((l) => tr(l)).join('\n'); // ligne par ligne : la traduction ne découpe pas une bulle sur plusieurs lignes
 }
 
 // Chaque image (main.js, après le classement) : la carte suit le classement (place, hauteur) et l'ordre du jour.
