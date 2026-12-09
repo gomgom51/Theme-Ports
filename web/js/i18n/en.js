@@ -2746,7 +2746,7 @@ export default {
   "Cloche": "Bell",
   "Tic-tac": "Ticking clock",
   "Tasse vide": "Empty cup",
-  "Aigle": "Eagle",
+  "Strike au bowling": "Bowling strike",
   "Corbeau": "Crow",
   "Harpe": "Harp",
   "Monte-charge": "Freight elevator",
