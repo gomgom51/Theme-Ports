@@ -5,7 +5,8 @@
 // étoile, liseré argent → or. Cinq zones de même largeur, une par palier (orderBand) ; le curseur prend la couleur de
 // sa zone. En bas, sur le papier crème du journal, ce que le palier change (flèches, comme « En ce moment ») ; au
 // survol, les six règles du jour ; au clic, ce qui a fait bouger l'ordre ce mois-ci. La règle est dans sim/order.js.
-import { orderOf, orderRules, orderMonth, orderBand, ORDER } from '../sim/order.js';
+import { orderOf, orderRules, orderMonth, orderBand, pullOf, ORDER } from '../sim/order.js';
+import { VICTORY, victoryOn, shadowReady } from '../sim/victory.js';
 import { h, dialog, numMax1, pctOf } from './dom.js';
 import { getLang, tr } from '../i18n.js';
 
@@ -124,6 +125,7 @@ function tipOf(state, band) {
   const lines = [`Ordre des mers : ${STAGES[band + 2].name}`];
   const rules = orderRules(state);
   for (const id of [...STRIP, 'inspect']) { const r = rules.find((x) => x.id === id); lines.push(RULES[id].tip(r.k, r.rest)); }
+  if (victoryOn(state, 'shadow')) lines.push(`Trait argent à ${VICTORY.shadowOrder} : « La flotte fantôme » gagne`);
   lines.push('Clic : ce qui l\'a fait bouger ce mois-ci');
   return lines.map((l) => tr(l)).join('\n'); // ligne par ligne : la traduction ne découpe pas une bulle sur plusieurs lignes
 }
@@ -144,6 +146,8 @@ export function stepSeaOrder(app) {
   el.style.height = `${height}px`;
   const S = STAGES[band + 2], { knife, star } = drawings();
   const cuts = [20, 40, 60, 80].map((x) => h('i.so-cut', { style: { '--x': x } }));
+  // Trait argent (liseré de la victoire de l'ombre) là où « La flotte fantôme » se gagne (VICTORY.shadowOrder).
+  if (victoryOn(state, 'shadow')) cuts.push(h('i.so-win', { style: { '--x': posOf(VICTORY.shadowOrder) } }));
   el.replaceChildren(
     h('span.so-head', [h('span.so-title', 'Ordre des mers'), h('span.so-stage', { style: { '--c': S.col } }, [h('i'), S.name])]),
     h('span.so-main', [
@@ -174,12 +178,22 @@ function orderMonthDialog(app) {
     h('b', { class: x.d < 0 ? 'to-knife' : 'to-star' }, sign(x.d)),
   ]);
   const stage = (v) => STAGES[orderBand(v) + 2].name;
+  // « La flotte fantôme » : qui a fait descendre l'ordre sur ORDER.pullMonths mois (pullOf), en lice ou non (shadowReady).
+  const pulls = victoryOn(state, 'shadow') ? state.companies.filter((c) => !c.bankrupt)
+    .map((c) => ({ c, p: pullOf(state, c.id) })).filter((x) => x.p > 0).sort((a, b) => b.p - a.p) : [];
+  const pullLine = ({ c, p }) => h('li.so-move', [
+    h('span', [h('span', { 'data-no-tr': '' }, c.name), shadowReady(c) ? h('span.so-race', 'en lice') : null]),
+    h('b.to-knife', sign(-p)),
+  ]);
   dialog({
     title: 'Ordre des mers ce mois-ci',
     body: h('div.so-month', [
       h('p', `Depuis le 1er du mois : ${stage(m.from)} (${numMax1(m.from)}) → ${stage(m.to)} (${numMax1(m.to)}), sur 100. Au repos : ${ORDER.rest}, les règles d'aujourd'hui.`),
       m.moves.length ? h('ul.so-moves', m.moves.map(line)) : h('p.muted', 'Rien ne l\'a fait bouger ce mois-ci.'),
       m.last ? h('p.muted', `Le mois dernier : de ${numMax1(m.last.from)} à ${numMax1(m.last.to)}.`) : null,
+      victoryOn(state, 'shadow') ? h('h4.so-h', `Qui l'a fait descendre (${ORDER.pullMonths} derniers mois)`) : null,
+      victoryOn(state, 'shadow') ? h('p.muted', `À ${VICTORY.shadowOrder}, « La flotte fantôme » gagne : la compagnie en lice (liste noire et une affaire noire dans chaque pays sous embargo) qui l'a fait le plus descendre.`) : null,
+      pulls.length ? h('ul.so-moves', pulls.map(pullLine)) : victoryOn(state, 'shadow') ? h('p.muted', 'Personne ne l\'a fait descendre.') : null,
     ]),
     buttons: [{ label: 'Fermer', value: null, kind: 'primary' }],
   });

@@ -87,7 +87,7 @@ const domMonths = (state, company) => {
 // Progression d'une compagnie vers une victoire : parts (libellé, avancement 0..1, texte) et total.
 // « La flotte fantôme » : la traction de la compagnie sur la jauge (ce qu'elle l'a fait descendre sur ORDER.pullMonths mois)
 // face à la plus forte d'une autre compagnie qui pourrait gagner (liste noire et les quatre pays). frac 1 : elle mène.
-const shadowReady = (c) => !!c.blacklisted && DARK_COUNTRIES.every((f) => hon(c).darkFrom[f]);
+export const shadowReady = (c) => !!c.blacklisted && DARK_COUNTRIES.every((f) => hon(c).darkFrom[f]);
 const shadowRival = (state, company) => state.companies.filter((c) => c.id !== company.id && !c.bankrupt && shadowReady(c))
   .map((c) => ({ c, pull: pullOf(state, c.id) })).sort((a, b) => b.pull - a.pull)[0] || null;
 export function shadowLead(state, company) {

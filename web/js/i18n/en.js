@@ -5250,4 +5250,9 @@ export default {
   "Depuis le 1er du mois : {0} ({1}) → {2} ({3}), sur 100. Au repos : {4}, les règles d'aujourd'hui.": "Since the 1st of the month: {0} ({1}) → {2} ({3}), out of 100. At rest: {4}, today's rules.",
   "Rien ne l'a fait bouger ce mois-ci.": "Nothing moved it this month.",
   "Le mois dernier : de {0} à {1}.": "Last month: from {0} to {1}.",
+  "Trait argent à {0} : « La flotte fantôme » gagne": "Silver line at {0}: “The Shadow Fleet” wins",
+  "Qui l'a fait descendre ({0} derniers mois)": "Who pulled it down (last {0} months)",
+  "À {0}, « La flotte fantôme » gagne : la compagnie en lice (liste noire et une affaire noire dans chaque pays sous embargo) qui l'a fait le plus descendre.": "At {0}, “The Shadow Fleet” wins: the company in the running (blacklisted, with a dark job in every embargoed country) that pulled it down the most.",
+  "en lice": "in the running",
+  "Personne ne l'a fait descendre.": "Nobody pulled it down.",
 };

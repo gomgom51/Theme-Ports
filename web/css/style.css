@@ -436,6 +436,8 @@ html.no-motion .now-chip.in { animation: none; }
 .so-bar::before { content: ''; position: absolute; inset: 0; background: url('vic/shadows.svg') 0 -14px / 84px 84px #5b3a8c;
   -webkit-mask-image: linear-gradient(90deg, #000 0 8%, transparent 84%); mask-image: linear-gradient(90deg, #000 0 8%, transparent 84%); }
 .so-cut { position: absolute; top: 3px; bottom: 3px; left: calc(3px + var(--x) * 4.6px); width: 2px; margin-left: -1px; background: var(--ink); opacity: 0.55; }
+.so-win { position: absolute; top: -6px; bottom: -6px; left: calc(3px + var(--x) * 4.6px); width: 4px; margin-left: -2px; border-radius: 2px;
+  background: linear-gradient(#f4f6f7, #aab4ba); box-shadow: 0 0 0 1.5px var(--ink); }
 .so-mark { position: absolute; top: -9px; bottom: -9px; left: calc(3px + var(--pos) * 4.6px); width: 14px; margin-left: -7px; border-radius: 7px;
   background: var(--c); box-shadow: inset 3px 0 0 rgba(255, 255, 255, 0.35), 0 0 0 2.5px var(--ink), 0 0 0 4.5px #f3eee2, 0 2px 4px 3px rgba(0, 0, 0, 0.35);
   transition: left 0.6s ease-out; }
@@ -451,6 +453,8 @@ html.no-motion .so-mark { transition: none; }
 .so-move b { font-variant-numeric: tabular-nums; }
 .so-move b.to-star { color: #9a6b10; }
 .so-move b.to-knife { color: #5b3a8c; }
+.so-h { margin: 14px 0 2px; font-size: 14px; }
+.so-race { margin-left: 8px; padding: 0 6px; border-radius: 8px; background: #5b3a8c; color: #f3eee2; font-size: 12px; font-weight: 700; }
 @media (max-width: 600px) { .sea-order { display: none !important; } }
 
 /* ---------- Panneau latéral ---------- */

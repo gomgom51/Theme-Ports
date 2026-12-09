@@ -126,13 +126,17 @@ marble (the reputation's), with a silver-to-gold rim, cut into five equal zones,
 | Surveillées | 75 to 90 | white |
 | Sous contrôle | over 90 | gold |
 
-Inside a zone the marker moves in a straight line, so 60 sits just right of the middle. No number on the bar. The
+Inside a zone the marker moves in a straight line, so 60 sits just right of the middle. No number on the bar. A
+silver line (the shadow victory's outline colour) marks `VICTORY.shadowOrder` (10), where « La flotte fantôme » is won,
+while that victory is on (owner's pick 2026-12-09, v0.034). The
 stage's name is on a paper pill next to the title. Under the bar, on the journal's cream paper, what the stage
 changes as arrows (lawless side: pirates, insurance, customs, embargo fines; ordered side: pirates, insurance, premium
 contracts; « les règles d'aujourd'hui » in Équilibre). Hover: the six rules of the day (`orderRules`), with the usual
 embargo fine share. Click: what moved it since the 1st of the month, by cause and company (`orderMonth`), each push in
 the colour of its side (purple toward the knife, gold toward the star, never red/green: good or bad depends on how you
-play; no ⚖ anywhere on the card, it means embargo), and last month's change. A new cause key for `moveOrder` gets its label in `WHY` there (the shadow leader's big job is
+play; no ⚖ anywhere on the card, it means embargo), and last month's change. Under it, while the shadow victory is on: « Qui l'a fait descendre (12 derniers mois) »,
+every company's pull (`pullOf`, `ORDER.pullMonths`), biggest first, with a purple « en lice » pill for a company that
+can win it (`shadowReady` in `sim/victory.js`). A new cause key for `moveOrder` gets its label in `WHY` there (the shadow leader's big job is
 `bigjob`).
 
 ### The maritime council (`sim/council.js`, readers in `sim/order.js`)
