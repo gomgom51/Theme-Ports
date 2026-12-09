@@ -3,6 +3,23 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.034
+
+**Not balance-tested.** This release changes no rule or number. It only adds a display to the order-of-the-seas card.
+
+### New
+
+- **The shadow victory on the order card.** A silver line on the order-of-the-seas bar marks 10, where the shadow fleet
+  wins (shown only while that victory is on). Clicking the card now also lists who pulled the order down over the
+  last 12 months, biggest first, with an « en lice » tag for each company that can win it.
+
+### Fixes
+
+- **Two tooltips stayed in French in English.** Symptom: the repay chips in Office → Finances (« Rembourser … ») and
+  the switched-off transponder warning on a ship at sea showed French text. Cause: both tooltips glue a sentence to a
+  variable part, and the English dictionary had no entry for the whole template. Guard: entries added; the English
+  screen sweep (`tools/i18n-screens.mjs`, run at release) is what caught them.
+
 ## v0.033 (bundle 33)
 
 **Not balance-tested.** Nothing in this release was measured as a whole: the honour advantages, the order of the
