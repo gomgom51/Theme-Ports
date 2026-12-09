@@ -93,7 +93,7 @@ export const lateGrudge = (company, port) => (shadowHome(company, port) ? null :
 // papiers, pour un acheteur hors des pays qui appliquent les sanctions. Pétroliers, méthaniers, vraquiers.
 export const SANCTION = {
   goods: ['brut', 'raffines', 'gnl', 'gpl', 'charbon', 'minerai'],
-  payK: 2.5,    // × le coût du voyage pour ce navire : environ deux fois un fret ordinaire
+  payK: 2,      // × le fret qu'un chargeur ordinaire paierait ce navire pour ce voyage (sanctionFreight) : deux fois un fret
   infamy: 8,    // la moitié d'une affaire noire
   order: 0.5,   // part de l'usure d'une affaire noire sur l'ordre des mers (sim/order.js)
 };
@@ -178,13 +178,17 @@ export function jobFor(state, ctx, ship, j) {
   if (!leg) return no(`Trop loin d'une traite pour ses soutes : ${portName(j.to)} demanderait une escale.`);
   const deadline = deadlineFor(state, leg.nm);
   if (!iceOk(state, j.to, deadline)) return no(`${portName(j.to)} sera pris par les glaces.`);
-  let pay = j.pay;
-  if (j.kind === 'sanction') {
-    const T = SHIP_TYPES[ship.type];
-    const est = eco.voyageEstimate(state, { typeId: ship.type, flag: company.flag, from: j.from, to: j.to, qty: T.dwt, hold: eco.holdFor(ship.type, j.good), nm: leg.nm, canals: leg.canals, age: eco.ageYears(state, ship) });
-    pay = gangPay(state, company.id, est.total * SANCTION.payK);
-  }
+  const pay = j.kind === 'sanction' ? gangPay(state, company.id, sanctionFreight(state, ship, j, leg) * SANCTION.payK) : j.pay;
   return { ok: true, pay, deadline, nm: Math.round(leg.nm) };
+}
+// Le fret qu'un chargeur ordinaire paierait ce navire pour ce voyage, pleine cale (même calcul que makeContract dans
+// sim/economy.js, sans le hasard : coût d'un navire de 8 ans, retour à vide, niveau du marché, prime d'embargo).
+function sanctionFreight(state, ship, j, leg) {
+  const T = SHIP_TYPES[ship.type], hold = eco.holdFor(ship.type, j.good);
+  const est = eco.voyageEstimate(state, { typeId: ship.type, flag: null, from: j.from, to: j.to, qty: T.dwt, hold, nm: leg.nm, canals: leg.canals, age: 8, gear: false });
+  const ballast = eco.TUNING.ballast + ((eco.BALLAST_HOLD[hold] || 1) - 1) * 1.5;
+  const margin = ((state.market.freight[hold] || eco.FREIGHT_NORMAL) / eco.FREIGHT_NORMAL) * Math.pow(T.dwt / 12500, 0.05);
+  return (est.total + eco.portFee(T, j.from)) * ballast * margin * eco.EMBARGO_PREMIUM;
 }
 
 // Escale d'un navire dans un port noir (arrivée, fin du déchargement, ou chaque jour au port de l'ombre) : une IA décide

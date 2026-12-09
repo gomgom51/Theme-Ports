@@ -93,7 +93,7 @@ const shadowRival = (state, company) => state.companies.filter((c) => c.id !== c
 export function shadowLead(state, company) {
   const mine = pullOf(state, company.id), best = shadowRival(state, company);
   const frac = mine <= 0 ? 0 : !best || mine > best.pull ? 1 : mine / Math.max(best.pull, 0.1);
-  return { mine, best, frac, text: best && best.pull > 0 ? `vous ${dec(mine, 1)} · ${best.c.name} ${dec(best.pull, 1)}` : `vous ${dec(mine, 1)}` };
+  return { mine, best, frac, text: best && best.pull > 0 ? `${dec(mine, 1)} (${best.c.name} : ${dec(best.pull, 1)})` : dec(mine, 1) }; // la meilleure autre compagnie qui pourrait gagner, entre parenthèses
 }
 export function victoryProgress(state, company, kind) {
   const part = (label, f, text) => ({ label, frac: Math.max(0, Math.min(1, f)), text });

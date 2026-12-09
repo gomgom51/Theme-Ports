@@ -129,7 +129,7 @@ export const jobLine = (j) => (j.kind === 'sanction'
 // Le tableau, vu de loin : la confiance, les affaires, les prochaines dates.
 export function boardLines(state, company, port) {
   const lv = gangLevel(company, port);
-  const out = [h('p.hint', { title: 'Chaque colis discret livré au départ de ce port gagne la confiance de ses gangs. Partenaire fiable : leur tableau propose une affaire noire par mois (chaque semaine à votre port de l\'ombre), et une cargaison sous sanctions dans les ports qui exportent brut, carburants, gaz, charbon ou minerai.' }, `${gangName(port)} : ${gangWords(lv)}`)];
+  const out = [h('p.hint', { title: 'Chaque colis discret livré au départ de ce port gagne la confiance de ses gangs. Partenaire fiable : leur tableau propose une affaire noire par mois (chaque semaine à votre port de l\'ombre), et une cargaison sous sanctions dans les ports qui exportent brut, carburants, gaz, charbon ou minerai.' }, [`Gang : ${gangName(port)}`, ' · ', gangWords(lv)])]; // le nom du gang garde son article minuscule (milieu de phrase)
   if (lv < 2) { out.push(h('p.small.muted', 'Livrez un colis discret parti d\'ici pour gagner leur confiance.')); return out; }
   const jobs = boardOf(company, port).filter((j) => j.until > state.t);
   for (const j of jobs) out.push(h('p.small', jobLine(j)));
@@ -152,7 +152,7 @@ export function boardCard(app, ship) {
     const p = darkDetect(ship, j.to, company.homePort, cargoSteps(state, ship), cargoCustomsK(state));
     box.append(h('div.card', [
       h('div.card-main', [
-        h('div.card-title', [`${K.icon} ${K.name} pour `, flagEl(PORTS[j.to].flag), ` ${portName(j.to)}`]),
+        h('div.card-title', [`${K.icon} `, h('span', K.name), ' → ', flagEl(PORTS[j.to].flag), ` ${portName(j.to)}`]), // nœuds séparés : chacun se traduit
         h('div.card-sub', q.ok ? `À livrer avant le ${date(q.deadline, true)}, d'une traite. Au tableau jusqu'au ${date(j.until, true)}.` : q.why),
         h('div.card-sub', [`Douane à l'arrivée pour le ${ship.name} : `, h('b', { class: levelClass(p) }, riskWords(p, ship.crew || 0)), `. Infamie +${K.infamy}.`]),
       ]),

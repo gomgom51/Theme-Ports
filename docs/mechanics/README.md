@@ -67,7 +67,7 @@ Key cross-links (each is explained in the target file):
 | **Net worth** (`netWorth`) | campaign price (share of the target's net worth); office level → takeover eligibility, reputation victory level, prospecting; cargo-loan cap; AI embargo-fine ceiling; takeover size test and price; family-first "biggest rival" |
 | **Ship condition** | incident rate, sinking, speed, inspection/detention, insurance validity (`SEAWORTHY` 40), ship value, AI repair decisions |
 | **Embargo taint** (`ship.taint`) | sanctions fine on arrival in an enforcing port; feeds "Briseur d'embargo" misdeed |
-| **Gang trust** (`company.trust[port]`) | unlocks dark-job offers (≥ 2 parcels from that port); shadow home port starts at 2 |
+| **Gang trust** (`company.trust[port]`) | opens that gang's board of dark jobs (≥ 2 parcels from that port, shown in three worded levels); shadow home port starts at 2 |
 | **Seasonal ice** | contract availability, escort fees, NSR routing, used market (no listings in ice) |
 | **World events** | world prices, freight, cycle, ship index, canals, strikes, oil-crisis contract purge |
 
@@ -104,6 +104,7 @@ Key cross-links (each is explained in the target file):
 |---|---|
 | `confidence` / `virtue` / `reputation` | trust / virtue / min of the two |
 | `trust[port]` | gangs' trust per port (not reputation!) |
+| `darkBoard[port]`, `darkOfferAt[slot]` | the jobs on each gang's board for this company; when a job was last taken from a slot (`port` or `port:sanction`) |
 | `infamy`, `secretInfamy`, `blacklisted`, `crossed` | dark-job stain (public, secret file), international blacklist, has done a dark job |
 | `taint` | embargo mark on a ship (365 days) |
 | `contraband` / `dark` | discreet parcel on board / full dark cargo on board |

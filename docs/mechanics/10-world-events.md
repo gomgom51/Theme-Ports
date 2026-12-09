@@ -80,12 +80,16 @@ it up, and six rules of the sea slide with it for everyone. The module only read
 it is computed (screen and roll agree, humans and rivals alike). Its look in the top bar is built by the gauge thread
 from `orderOf`, `orderRules` (the six rules of the day) and `orderMonth` (what moved it this month, by cause and company).
 
-What moves it (`ORDER.moves`, `moveOrder(state, why, cid)`): a dark job delivered −1.5 (`onDarkDone`), a discreet parcel
+What moves it (`ORDER.moves`, `moveOrder(state, why, cid)`): a dark job delivered −1.5 (`onDarkDone`; a sanctioned cargo half, `SANCTION.order`), a discreet parcel
 delivered −0.2 (`onParcel`), a misdeed signed or taken −5 (`checkRecords`), a month on the blacklist −0.5 per company;
 an emergency aid delivered on time +1, a dishonest shipper denounced +1, a deed earned +5, a month at reputation 90 or
 more +0.5 per company (`orderMonthly`, 1st of the month). A blacklisted company's big job ([11](11-grey-black-trade.md))
 costs −10 in all: −1.5 as a dark job at delivery, the rest (`'bigjob'`, `BIG.order` minus the dark job's move) on the
 day its event fires; a job caught, dumped or late moves nothing more. Each month it drifts `ORDER.drift` (1) point back toward 60.
+**Pull** (shadow-fleet victory, owner's pick 2026-12-09): every downward move made by a company (`cid` set) is added to
+its pull (`addPull`, monthly buckets in `seaOrder.pull[cid]`, pruned after `ORDER.pullMonths` 12 months; `pullOf(state,
+cid)`). Upward moves never subtract from anyone's pull. The shadow fleet wins when the gauge reaches `VICTORY.shadowOrder`
+(10), for the eligible company with the biggest pull ([15](15-victories-honours.md)).
 Five stages (`orderBand`), named as on the gauge card: Sans loi (under 25), Eaux troubles (25–40), Équilibre
 (40–75), Surveillées (75–90), Sous contrôle (over 90). Entering a stage is announced to everyone with its name
 (`orderCrossing`, `orderDaily` in `game.js`: news and a toast); the rules slide smoothly, nothing jumps at a stage.
@@ -176,7 +180,7 @@ Lessons from the five-persona playtest (2026-11-28). Check them when adding an e
 a warning or an opportunity card:
 
 1. **The screen reads the simulation.** A risk, price or rule shown to the player comes from the same function
-   the simulation uses (e.g. `refusalRisk` in `dark.js` for dark-job refusals), never from a copy of its constants
+   the simulation uses (e.g. `jobFor` in `dark.js` for a job on a gang's board), never from a copy of its constants
    and conditions. A home-port perk added to the simulation but not to the window made the game threaten a
    seizure that could not happen (rule 1).
 2. **Events remember.** A new world event declares its opposites in `EVENT_MEMORY.against`. A text promises
