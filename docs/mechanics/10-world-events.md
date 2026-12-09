@@ -24,6 +24,15 @@ bar (« En ce moment », `ui/worldnow.js`: the event's chip stays while its stor
 else 60 days) and the event scene (`.scene-you`). Each event's news item carries its id (`ev`), and so does its pending
 close in `state.followUps`. No toast (owner's pick, 2026-11-29): the chip appears and the newspaper's tag glints.
 
+**Which scene** (`EVENT_SCENES` in `ui/scenes-world.js`, keyed by event id): with ☰ → Scènes « Événements du monde » on,
+the news note of an event plays its scene. The pirate wave (id `pirates`, « Vague de piraterie », owner's ask 2026-12-09)
+plays the `pirates` scene (`ui/piratescene.js`, fine pixel 600 × 336 like the council): a band seen from behind as pure
+shadows, singing and drinking in front of the title screen's sunset (`SKY`, `SEA`, `DARK` from `ui/intro.js`), on the
+beach of their cove with a driftwood fire, an open chest, their green-grey skiffs pulled up on the sand and an old
+trawler as mother ship. Four hints say pirates without a named character: one spins a round hat, one raises a hook, one
+wears a knotted headscarf with gold hoop earrings, one is very thin on long legs with long hair and a high-collared cape;
+an accordion keeps the beat. A note's `variant` may ask for the jetty setting instead (`'ponton'`).
+
 **Shortages and surpluses bring opportunities** (`asks` on an event, `eventOpps` in `trade.js`): a drought opens two
 cereal tenders ("la sécheresse a vidé les silos", a city in need), a steel spike one steel tender, a refinery
 breakdown one refined-products tender, a record harvest two cereal bargain lots ("silos pleins"). Forced past
