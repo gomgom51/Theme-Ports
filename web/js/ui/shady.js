@@ -4,7 +4,7 @@ import { homeOf } from '../sim/home.js';
 import { PORTS, FLAGS } from '../data/ports.js';
 import { EMBARGOED, ENFORCING, SHADY_PORTS, customsLevel, corruption } from '../data/sanctions.js';
 import { portName, pickShipName } from '../sim/core.js';
-import { detectionChance, seizureFine, sanctionRisk, sanctionPreview, taintActive, isEmbargoed, acceptOffer, resolveCase, TAINT_DAYS, proposeParcel, acceptProposal, PAPERS, papersActive, papersRisk, papersQuote, buyPapers, GAP, gapRisk } from '../sim/shady.js';
+import { detectionChance, seizureFine, sanctionRisk, sanctionPreview, taintActive, isEmbargoed, acceptOffer, resolveCase, taintEnd, markDays, cargoSteps, gangPay, proposeParcel, acceptProposal, PAPERS, papersActive, papersRisk, papersQuote, buyPapers, GAP, gapRisk } from '../sim/shady.js';
 import { Rng } from '../sim/util.js';
 import { h, money, date, dialog, toast, dec } from './dom.js';
 import { flagEl } from './flags.js';
@@ -31,7 +31,7 @@ export const customsWord = (flag) => { const c = customsLevel(flag); return c >=
 // (clin d'œil de l'auteur) ; le risque restant au survol (règle n° 1).
 export function embargoStamp(state, ship) {
   const taint = taintActive(state, ship);
-  if (taint) return h('span.embargo-stamp', { title: `Marqué par l'embargo jusqu'au ${date(taint.t + TAINT_DAYS * 24, true)} : risque d'amende à chaque escale dans un pays qui applique les sanctions.` }, 'Embargo');
+  if (taint) return h('span.embargo-stamp', { title: `Marqué par l'embargo jusqu'au ${date(taintEnd(taint), true)} : risque d'amende à chaque escale dans un pays qui applique les sanctions.` }, 'Embargo');
   return papersActive(state, ship) ? h('span.embargo-stamp.papered', { title: papersText(state, ship) }, ['Embargo', h('span.papers-strip', h('span', 'Totalement réglo !'))]) : null;
 }
 // Papiers réécrits : la piste, ce qu'elle coûte si on la remonte, et quand elle s'éteint.
@@ -53,7 +53,7 @@ export function shadyLines(state, ship, to, { general = true, short = false } = 
   if (short) return shadyShort(state, ship, to);
   const out = [];
   if (ship.contraband && to) {
-    const p = detectionChance(ship, to, homeOf(state, ship));
+    const p = detectionChance(ship, to, homeOf(state, ship), ship.contraband.steps || 0);
     const dest = ship.contraband.to === to;
     // Morceaux dans des nœuds séparés : chacun se traduit seul (la destination et le niveau de risque varient).
     out.push(h(`div.risk-line.${levelClass(p) || 'x'}`, [
@@ -67,7 +67,7 @@ export function shadyLines(state, ship, to, { general = true, short = false } = 
   const taint = taintActive(state, ship);
   if (taint) {
     const r = to ? sanctionRisk(state, ship, to) : null;
-    const where = `⚖ Le ${ship.name} a commercé avec un pays sous embargo (${FLAGS[PORTS[taint.port].flag].name}, le ${date(taint.t, true)}) : sanctionnable jusqu'au ${date(taint.t + TAINT_DAYS * 24, true)}.`;
+    const where = `⚖ Le ${ship.name} a commercé avec un pays sous embargo (${FLAGS[PORTS[taint.port].flag].name}, le ${date(taint.t, true)}) : sanctionnable jusqu'au ${date(taintEnd(taint), true)}.`;
     if (r) out.push(h('div.risk-line.warn-text', [h('span', where), ' ', h('span', `${FLAGS[PORTS[to].flag].name} applique les sanctions : risque d'amende ${riskWords(r.odds, 2)} (${money(r.fine)}).`)]));
     if (r && beaconIdle(ship)) out.push(beaconHint());
     else if (general) {
@@ -83,7 +83,7 @@ export function shadyLines(state, ship, to, { general = true, short = false } = 
   const gr = to ? gapRisk(ship, to) : null;
   if (gr) out.push(h('div.risk-line.warn-text', ['📡 ', h('span', gapText(gr, to))]));
   if (to) {
-    if (isEmbargoed(to)) out.push(h('div.risk-line.warn-text', `⚖ ${FLAGS[PORTS[to].flag].name} est sous embargo : y commercer marquera le navire pendant ${Math.round(TAINT_DAYS / 30)} mois. Pendant ce temps, chaque escale en Europe, en Amérique du Nord, au Japon, en Corée ou en Océanie peut coûter une amende.`));
+    if (isEmbargoed(to)) out.push(h('div.risk-line.warn-text', `⚖ ${FLAGS[PORTS[to].flag].name} est sous embargo : y commercer marquera le navire pendant ${Math.round(markDays(state, ship) / 30)} mois. Pendant ce temps, chaque escale en Europe, en Amérique du Nord, au Japon, en Corée ou en Océanie peut coûter une amende.`));
   }
   return out;
 }
@@ -92,7 +92,7 @@ export function shadyLines(state, ship, to, { general = true, short = false } = 
 function shadyShort(state, ship, to) {
   const out = [];
   if (ship.contraband && to) {
-    const p = detectionChance(ship, to, homeOf(state, ship));
+    const p = detectionChance(ship, to, homeOf(state, ship), ship.contraband.steps || 0);
     out.push(h(`div.risk-line.${levelClass(p) || 'x'}`, { title: `Si la douane le trouve : amende de ${money(seizureFine(ship.contraband.pay))} et 10 à 25 jours d'immobilisation.` }, [h('span', `🕵 Fouille du colis à ${portName(to)} :`), ' ', h('b', riskWords(p, ship.crew || 0))]));
   }
   const taint = taintActive(state, ship);
@@ -100,7 +100,7 @@ function shadyShort(state, ship, to) {
     const r = to ? sanctionRisk(state, ship, to) : null;
     const p = r || sanctionPreview(state, ship, 0);
     out.push(h('div.risk-line.warn-text', { title: `Le ${ship.name} a commercé avec un pays sous embargo (${FLAGS[PORTS[taint.port].flag].name}, le ${date(taint.t, true)}). Chaque escale en Europe, en Amérique du Nord, au Japon, en Corée ou en Océanie : risque d'amende ${riskWords(p.odds, 2)} (${money(p.fine)}).` },
-      r ? `⚖ Marqué par l'embargo : amende ${riskWords(r.odds, 2)} à ${portName(to)} (${money(r.fine)})` : `⚖ Marqué par l'embargo jusqu'au ${date(taint.t + TAINT_DAYS * 24, true)}`));
+      r ? `⚖ Marqué par l'embargo : amende ${riskWords(r.odds, 2)} à ${portName(to)} (${money(r.fine)})` : `⚖ Marqué par l'embargo jusqu'au ${date(taintEnd(taint), true)}`));
   }
   const P = papersActive(state, ship), pr = P && to ? papersRisk(state, ship, to) : null;
   if (P) out.push(h(`div.risk-line.${pr ? 'warn-text' : 'x'}`, { title: papersText(state, ship) },
@@ -109,7 +109,7 @@ function shadyShort(state, ship, to) {
   if (gr) out.push(h('div.risk-line.warn-text', { title: gapText(gr, to) }, `📡 Trou dans la trace : contrôle 1 sur ${Math.round(1 / gr.odds)} à ${portName(to)} (${money(gr.fine)})`));
   // En mer, l'allumer laisserait un trou dans la trace : le dire avec la suggestion (règle n° 1).
   else if (beaconIdle(ship) && to && (ship.contraband || (taint && sanctionRisk(state, ship, to)))) out.push(h('div.risk-line', { title: ship.status === 'sea' ? `Allumé (onglet Équipement), il rend les amendes et les contrôles en mer plus rares, mais augmente le risque d'abordage. ${gapWarn()}` : 'Allumé (onglet Équipement), il rend les amendes et les contrôles en mer plus rares, mais augmente le risque d\'abordage.' }, '📡 Transpondeur « discret » coupé'));
-  if (to && isEmbargoed(to)) out.push(h('div.risk-line.warn-text', { title: 'Pendant ce temps, chaque escale en Europe, en Amérique du Nord, au Japon, en Corée ou en Océanie peut coûter une amende.' }, `⚖ ${FLAGS[PORTS[to].flag].name} est sous embargo : le navire y sera marqué ${Math.round(TAINT_DAYS / 30)} mois`));
+  if (to && isEmbargoed(to)) out.push(h('div.risk-line.warn-text', { title: 'Pendant ce temps, chaque escale en Europe, en Amérique du Nord, au Japon, en Corée ou en Océanie peut coûter une amende.' }, `⚖ ${FLAGS[PORTS[to].flag].name} est sous embargo : le navire y sera marqué ${Math.round(markDays(state, ship) / 30)} mois`));
   return out;
 }
 
@@ -128,18 +128,18 @@ export function offersSection(app, ship) {
   box.append(h('h3.pic-title', [crewPic(SKILLS.contrebande.icon), 'Propositions discrètes'])); // le contrebandier de l'équipage (choix du propriétaire, 2026-12-02)
   box.append(h('p.hint', { title: 'Un intermédiaire cherche un navire pour un petit colis, à cacher à bord en plus de votre cargaison. Payé en liquide à la livraison. Les cargos le cachent bien mieux que les pétroliers ; un équipage aguerri est plus discret.' }, 'Un petit colis à cacher à bord, payé en liquide à la livraison.'));
   if (sealedTransponder(ship)) { box.append(h('p.muted', '🔒 Transpondeur scellé : ce navire est suivi en permanence, aucun colis discret.')); return box; }
-  box.append(concealEl(ship));
+  box.append(concealEl(ship, cargoSteps(state, ship)));
   if (ship.contraband) { box.append(h('p.muted', `Un colis est déjà caché à bord (pour ${portName(ship.contraband.to)}).`)); return box; }
   if (!offers.length) { box.append(h('p.muted', 'Personne ne vous a approché aujourd\'hui.')); return box; }
   for (const o of offers) {
-    const p = detectionChance(ship, o.to, homeOf(state, ship));
+    const p = detectionChance(ship, o.to, homeOf(state, ship), cargoSteps(state, ship)), pay = gangPay(state, ship.owner, o.pay);
     box.append(h('div.card', [
       h('div.card-main', [
         h('div.card-title', ['📦 Colis pour ', flagEl(PORTS[o.to].flag), ` ${portName(o.to)}`, h('span.tag', `douane ${customsWord(PORTS[o.to].flag)}`)]),
         h('div.card-sub', `À livrer avant le ${date(o.deadline, true)}. Risque de fouille à l'arrivée : `),
-        h('div.card-sub', [h('b', { class: levelClass(p) }, riskWords(p, ship.crew || 0)), ` (et à chaque escale en route). Si la douane le trouve : amende de ${money(seizureFine(o.pay))}, navire immobilisé 10 à 25 jours, vertu entachée.`, crewHint(ship.crew)]),
+        h('div.card-sub', [h('b', { class: levelClass(p) }, riskWords(p, ship.crew || 0)), ` (et à chaque escale en route). Si la douane le trouve : amende de ${money(seizureFine(pay))}, navire immobilisé 10 à 25 jours, vertu entachée.`, crewHint(ship.crew)]),
       ]),
-      h('div.card-side', [h('div.price', money(o.pay)), h('button.btn.small', { onclick: () => app.act(() => acceptOffer(state, ship.id, o.id)) }, 'Accepter')]),
+      h('div.card-side', [h('div.price', { title: pay > o.pay ? 'Méfait « Le couteau dans le bureau » : les gangs vous paient plus, compris dans ce prix.' : null }, money(pay)), h('button.btn.small', { onclick: () => app.act(() => acceptOffer(state, ship.id, o.id)) }, 'Accepter')]),
     ]));
   }
   return box;
@@ -198,7 +198,7 @@ export async function maybeProposeParcel(app, ship, to) {
   const o = app.withRng((rng) => proposeParcel(state, ctx, rng, ship, to));
   if (!o) return;
   const ask = async (offer, insisting) => {
-    const p = detectionChance(ship, offer.to, homeOf(state, ship));
+    const p = detectionChance(ship, offer.to, homeOf(state, ship), cargoSteps(state, ship));
     const title = insisting ? 'Il insiste' : 'Une proposition discrète';
     // Le contrebandier de l'équipage (onglet Équipage), en grand à gauche du texte (choix du propriétaire, 2026-11-30).
     const body = h('div.offer-body', [crewPic(SKILLS.contrebande.icon), h('div', [
@@ -206,7 +206,7 @@ export async function maybeProposeParcel(app, ship, to) {
         ? `L'intermédiaire revient à la charge : il double la mise, ${money(offer.pay)} en liquide pour le même colis.`
         : `Sur le quai, un intermédiaire vous aborde : un petit colis à glisser dans la cargaison du ${ship.name}, pour ${portName(offer.to)}, payé ${money(offer.pay)} en liquide à la livraison (avant le ${date(offer.deadline, true)}).`),
       h('p', [`Risque de fouille à l'arrivée : `, h('b', { class: levelClass(p) }, riskWords(p, ship.crew || 0)), ` (et à chaque escale en route). Si la douane le trouve : amende de ${money(seizureFine(offer.pay))}, 10 à 25 jours d'immobilisation, vertu entachée.`, crewHint(ship.crew)]),
-      concealEl(ship),
+      concealEl(ship, cargoSteps(state, ship)),
     ])]);
     const buttons = [
       ...(insisting ? [] : [{ label: 'Ne plus me proposer', value: 'jamais', kind: 'ghost' }]),

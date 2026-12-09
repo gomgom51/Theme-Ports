@@ -60,9 +60,11 @@ The player picks **where** (front) and **how far** (step):
   queue and the coins drop off its price board. `press`: its advert covered overnight by a caricature poster (rusty
   ship, rats, cracked star), passers-by stop at dawn. Payers only; the victim keeps its warn toast and parry. ☰ →
   Scènes "Coups de vos campagnes : scène / notification" (`KEYS.campaignScenes`, `campaignScenesOn`).
-- **Parry** (`counterPlot`): the victim pays what the attackers paid in total (`counter`), the rest stops; what hit
-  stays lost. Offered on the rumour toast (« Parer · X »), in the important notifications and in the parry window.
-- **Leak**: one roll at launch; if it leaks, on a random day the scandal hits every payer (virtue `scandal`, fine
+- **Parry** (`counterPlot`): the victim pays `counter`, the rest stops; what hit stays lost. `counter` = what the
+  attackers paid in total, 25 % more against the holder of the misdeed « Le fossoyeur » (`parryK`, averaged over the
+  payers, fixed at launch, [15](15-victories-honours.md)); the forecast, the rumour and the parry window all print `counter`. Offered on the rumour toast (« Parer · X »), in the important notifications and in the parry window.
+- **Leak**: one roll at launch (`campaignForecast().expose` = the step's `expose` × `leakK`: half for the holder of
+  the misdeed « Le marionnettiste », averaged over the payers, [15](15-victories-honours.md)); if it leaks, on a random day the scandal hits every payer (virtue `scandal`, fine
   `fine` 50 % of its price, both names in the news), the victim learns who, and the campaign stops.
 - Each payer counts it toward « Le marionnettiste » and records its price on the victim (`onHostile`, `hon.attacks`,
   kept a year). If the victim goes bankrupt, the ruin (« Le fossoyeur », domination step 1) goes to the rival that spent

@@ -66,12 +66,16 @@ function fillDefaults(state) {
   state.settings.hardcore ??= false; // issues définitives (ui/save.js)
   state.saveSeq ??= 0;
   state.aidCalls ??= []; // appels d'aide : livraisons par compagnie et marchandise, bonus dégressif (sim/dark.js)
-  for (const t of state.tenders || []) { t.why ??= null; t.thanks ??= null; t.need ??= false; t.thanked ??= []; t.by ??= {}; t.credited ??= false; t.pub ??= t.t0; t.announced ??= true; t.served ??= {}; } // raison et remerciement ; livraisons par compagnie (record « L'ami des villes ») ; date publique (l'oreille des villes) ; livraisons par compagnie (bonus dégressif)
+  for (const t of state.tenders || []) { t.why ??= null; t.thanks ??= null; t.need ??= false; t.thanked ??= []; t.by ??= {}; t.credited ??= false; t.pub ??= t.t0; t.announced ??= true; t.told ??= null; t.served ??= {}; } // raison et remerciement ; livraisons par compagnie (record « L'ami des villes ») ; date publique (l'oreille des villes) ; livraisons par compagnie (bonus dégressif)
   state.followUps ??= []; // fins d'histoires des événements (sim/events.js)
   for (const s of Object.values(state.seen || {})) s.news ??= state.t; // journal lu jusqu'à (losange du bouton 📰, ui/newspaper.js)
   for (const p of state.plots || []) { p.aiMissed ??= null; p.mafia ??= 0; } // raté d'une IA visée (data/aistyles.js, AI_MISS) ; liens avec la Mafia (sim/plots.js)
   state.campaignInvites ??= []; // invitations d'une IA à une campagne commune (sim/plots.js)
   for (const c of state.contracts) { c.express ??= false; c.future ??= false; c.minGen ??= 0; } // affaire en or express, contrat d'avenir
+  // Avantages des distinctions (sim/perks.js) : villes aidées (« Main tendue », celles d'avant ne sont pas connues),
+  // durée du tampon d'embargo et crans de discrétion pris avec un colis ou une affaire noire (ligne des navires),
+  // compagnies prévenues d'un appel d'offres (t.told ; null : partie d'avant, l'oreille des villes déjà prévenue).
+  // Mauvais procédé d'un chargeur (c.fate, sim/payments.js) : absent sur un contrat signé avant, tiré à l'encaissement.
   for (const c of state.contracts) if (c.charity) c.charity.leg ??= null; // délai de l'aide depuis la signature (sim/dark.js) ; null : date fixe d'avant
   state.market.cycle ??= 0;
   state.trustReport ??= null;
@@ -97,11 +101,11 @@ function fillDefaults(state) {
     if (c.advisor) { c.advisor.route ??= null; c.advisor.said ??= {}; delete c.advisor.ready; } // « La route » (version 0.031) : l'étape en cours, annoncée une fois au chargement ; les deux actions n'existent plus ; said : les paroles de Viktor sur les affaires noires (0.033)
     c.depot ??= null; // entrepôt du port d'attache (sim/depot.js)
     c.bankNotice ??= 0; // préavis de la banque avant une saisie (game.checkBank) : date limite, 0 sans préavis
-    if (c.hon) { c.hon.cities ??= 0; c.hon.bestTrip ??= 0; c.hon.iceTrips ??= 0; c.hon.attacks ??= []; delete c.hon.lastAttack; c.hon.solid ??= { ice: 0, goods: {}, ports: {} }; c.hon.best.solidFleet ??= 0; } // records « L'ami des villes », « Le coup de l'année », « Le brise-glace » ; part solide des records
+    if (c.hon) { c.hon.cities ??= 0; c.hon.bestTrip ??= 0; c.hon.iceTrips ??= 0; c.hon.attacks ??= []; delete c.hon.lastAttack; c.hon.solid ??= { ice: 0, goods: {}, ports: {} }; c.hon.best.solidFleet ??= 0; c.hon.aidPorts ??= {}; } // records « L'ami des villes », « Le coup de l'année », « Le brise-glace » ; part solide des records
     if (c.ai && !c.ai.leaning) c.ai.leaning = AI_LEANINGS[c.id % AI_LEANINGS.length];
     if (c.ai && c.ai.style === undefined) c.ai.style = defaultStyle(c, state.companies.map((o) => o.ai?.style).filter(Boolean)); // style de jeu (data/aistyles.js), sans tirage
   });
-  for (const s of state.ships) { s.orders ??= null; s.captainLimits ??= null; s.lotBuy ??= null; if (s.cargo) s.cargo.dubious ??= null; if (s.cargo && !s.cargo.contractId) { s.cargo.passed ??= []; s.cargo.aim ??= null; s.cargo.depot ??= null; } s.yardK ??= 1; s.aid ??= 0; s.gen ??= 0; s.opts ??= []; s.elecAhead ??= 0; s.warrantyUntil ??= 0; s.surveyDue ??= firstSurveyDue(state.t, s.builtT, SURVEY.graceSave); s.fakeCert ??= null; s.aiRetire ??= null; s.aiLate ??= null; s.papers ??= null; s.trackGap ??= false; s.fogg ??= null; s.fuelDeal ??= false; if (s.busyWhat === 'visite') s.busyWhat = 'inspection'; } // ordres permanents (sim/orders.js), lot soldé à acheter, marchandise louche ; cote du chantier et aide due ; visite du chantier (sim/survey.js) ; papiers réécrits et trou dans la trace (sim/shady.js) ; pari du capitaine « Fogg » (ui/eggs.js) ; cours visé d'un négoce (sim/trade.js aimCargo), sortie de l'entrepôt (sim/depot.js) ; plein automatique des mécaniciens (sim/crew.js)
+  for (const s of state.ships) { s.orders ??= null; s.captainLimits ??= null; s.lotBuy ??= null; if (s.cargo) s.cargo.dubious ??= null; if (s.cargo && !s.cargo.contractId) { s.cargo.passed ??= []; s.cargo.aim ??= null; s.cargo.depot ??= null; } s.yardK ??= 1; s.aid ??= 0; s.gen ??= 0; s.opts ??= []; s.elecAhead ??= 0; s.warrantyUntil ??= 0; s.surveyDue ??= firstSurveyDue(state.t, s.builtT, SURVEY.graceSave); s.fakeCert ??= null; s.aiRetire ??= null; s.aiLate ??= null; s.papers ??= null; s.trackGap ??= false; s.fogg ??= null; s.fuelDeal ??= false; if (s.taint) s.taint.days ??= 365; if (s.papers?.taint) s.papers.taint.days ??= 365; if (s.contraband) s.contraband.steps ??= 0; if (s.dark) s.dark.steps ??= 0; if (s.busyWhat === 'visite') s.busyWhat = 'inspection'; } // ordres permanents (sim/orders.js), lot soldé à acheter, marchandise louche ; cote du chantier et aide due ; visite du chantier (sim/survey.js) ; papiers réécrits et trou dans la trace (sim/shady.js) ; pari du capitaine « Fogg » (ui/eggs.js) ; cours visé d'un négoce (sim/trade.js aimCargo), sortie de l'entrepôt (sim/depot.js) ; plein automatique des mécaniciens (sim/crew.js)
   for (const l of state.used || []) l.gen ??= 0; // annonces d'avant la course technologique : navires classiques
   for (const o of state.orders || []) { o.aid ??= 0; o.gen ??= 0; o.opts ??= []; o.start ??= o.due - 90 * 24; o.elecAhead ??= 0; } // commandes d'avant l'aide remboursable et la course technologique
   for (const h of eco.HOLD_TYPES) state.market.freight[h] ??= rng.range(1.18, 1.42);

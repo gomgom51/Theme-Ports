@@ -19,7 +19,7 @@
 import { takeoverDiscount, embargoPenalty, HOME } from './home.js';
 import { PORTS, FLAGS } from '../data/ports.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
-import { netWorth, cargoLoans, fleetValue, shipsOf, news, book, standing, changeTrust, changeVirtue, levelOf, fleetName, removeShip, fleetOverhead } from './core.js';
+import { netWorth, cargoLoans, fleetValue, shipsOf, news, book, standing, changeTrust, changeVirtue, levelOf, fleetName, removeShip, fleetOverhead, fleetFree } from './core.js';
 import { salePrice } from './economy.js';
 import { onEliminated } from './honours.js';
 import { crossesLine } from './shadow.js';
@@ -125,7 +125,7 @@ export function buyoutFleet(state, buyerId, targetId, sell = []) {
   const ships = shipsOf(state, targetId).map((ship) => ({ ship, price: buyoutSale(state, ship), lock: buyoutLock(ship) }));
   const gone = ships.filter((x) => !x.lock && sell.includes(x.ship.id));
   const mine = shipsOf(state, buyerId).length, after = mine + ships.length - gone.length;
-  return { ships, mine, after, sold: gone.length, proceeds: gone.reduce((s, x) => s + x.price, 0), overheadNow: fleetOverhead(mine), overhead: fleetOverhead(after) };
+  return { ships, mine, after, sold: gone.length, proceeds: gone.reduce((s, x) => s + x.price, 0), overheadNow: fleetOverhead(mine, fleetFree(state, buyerId)), overhead: fleetOverhead(after, fleetFree(state, buyerId)) };
 }
 
 // Le rachat lui-même.

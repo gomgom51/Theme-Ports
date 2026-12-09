@@ -11,6 +11,7 @@ import { isSeasonal, iceOpen, iceRisk, ICE, ICE_SHIP } from './ice.js';
 import { techValueK, shipDraft, underWarranty, isElectric, canCharge, genNow } from './tech.js';
 import { ELECTRIC, FUTURE_CONTRACTS } from '../data/tech.js';
 import { fastRepair, FAST_REPAIR_HOURS, portFeeShare } from './crew.js';
+import { portFeeK } from './perks.js';
 
 export const FUEL_BASE = 620;          // $/t de fuel quand le cours des raffinés est à 1
 export const HOLD_TYPES = ['vrac', 'liquide', 'divers', 'conteneurs', 'chimique', 'gpl', 'gnl', 'vehicules', 'frigo', 'lourd'];
@@ -259,8 +260,10 @@ export function fixedDayCost(T, flag, status, age = 0, crewLevel = 0) {
   return opexDay(T, age) + crew;
 }
 export function portFee(T, p) { return (5000 + T.gt) * PORTS[p].fees; }
-// Droits de port d'un navire donné : les logisticiens au niveau 3 en font économiser une part (sim/crew.js portFeeShare).
-export const shipPortFee = (ship, p) => portFee(SHIP_TYPES[ship.type], p) * portFeeShare(ship);
+// Droits de port d'un navire donné : les logisticiens au niveau 3 en font économiser une part (sim/crew.js portFeeShare) ;
+// avec l'état, les avantages de sa compagnie comptent (sim/perks.js portFeeK : aucun droit dans une ville aidée pour
+// « Main tendue », 15 % de moins partout pour le détenteur de « Toutes les escales »).
+export const shipPortFee = (ship, p, state = null) => portFee(SHIP_TYPES[ship.type], p) * portFeeShare(ship) * (state ? portFeeK(state, state.companies[ship.owner], p) : 1);
 export function canalFee(T, canal) { return T.gt * (CANAL_FEE[canal] || 0); }
 
 // Cadence de manutention (t/jour) selon le port et le type de cale.

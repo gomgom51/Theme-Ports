@@ -45,7 +45,8 @@ function honourCard(kind, id) {
   const art = kind === 'deed'
     ? h('span.office-pop-medal', [h('span.deed-medal', [h('span.deed-ribbon'), h('span.deed-disc', { html: deedIcon(id, d.icon) })])])
     : h('span.office-pop-art', { html: honourSVG(kind, id, { size: 120 }) });
-  return [art, h('b', d.name), h('small', d.text)];
+  // L'avantage de la distinction (sim/perks.js), sous sa condition.
+  return [art, h('b', d.name), h('small', d.text), ...(d.perk ? [h('small', [h('span', 'Avantage :'), ' ', h('span', d.perk)])] : [])];
 }
 // La fiche se pose au-dessus de la distinction, ou à côté quand le haut de la pièce manque, sans jamais en sortir.
 function placeCard(card, layer, r) {

@@ -1,19 +1,21 @@
 // Compagnies gérées par l'ordinateur. Elles jouent avec les mêmes règles et
 // les mêmes actions que les joueurs humains.
 import { imageFactor } from './clients.js';
+import { foulK } from './payments.js';
+import { contractK } from './perks.js';
 import { nationalYard, winterPayK, electricLead } from './home.js';
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { SHIP_TYPES, SURVEY } from '../data/ships.js';
 import { GOODS, OIL_GOODS } from '../data/goods.js';
 import * as eco from './economy.js';
 import * as act from './actions.js';
-import { shipsOf, fleetValue, ordersValue, creditLimit, contractById, bookTotal, netWorth, pickShipName, FLEET } from './core.js';
+import { shipsOf, fleetValue, ordersValue, creditLimit, contractById, bookTotal, netWorth, pickShipName, FLEET, fleetFree } from './core.js';
 import { HOURS_PER_DAY } from './util.js';
 import { INCIDENT_BASE, wearRisk, inspectionThreshold, strictRisk } from './incidents.js';
 import { surveyOpen, surveyLate, surveyDaysLeft, surveyQuote, surveyEstimate, fakeQuote, refitDue } from './survey.js';
 import { ENFORCING } from '../data/sanctions.js';
 import { hasEquip, installEquipment } from './equipment.js';
-import { acceptOffer, detectionChance, sanctionFine, taintActive, markedValue, papersQuote, buyPapers, TAINT_DAYS } from './shady.js';
+import { acceptOffer, detectionChance, cargoSteps, sanctionFine, taintActive, markedValue, papersQuote, buyPapers, taintEnd } from './shady.js';
 import { patrolRisk } from './patrols.js';
 import { isSeasonal } from './ice.js';
 import { grudgeAt, aidVirtue } from './dark.js';
@@ -91,7 +93,7 @@ export function tripCost(state, ctx, ship, to, extraHours = 0) {
 export const AI_PAPERS = { days: 180, cash: 3 };
 function aiPapers(state, rng, ship, company) {
   const t = taintActive(state, ship), q = t && !company.blacklisted ? papersQuote(state, ship) : null;
-  if (!q || (t.t + TAINT_DAYS * HOURS_PER_DAY - state.t) / HOURS_PER_DAY < AI_PAPERS.days || company.cash < q.cost * AI_PAPERS.cash) return false;
+  if (!q || (taintEnd(t) - state.t) / HOURS_PER_DAY < AI_PAPERS.days || company.cash < q.cost * AI_PAPERS.cash) return false;
   return buyPapers(state, ship.id, pickShipName(state, rng, PORTS[ship.port].flag)).ok;
 }
 
@@ -337,7 +339,7 @@ export function jobOptions(state, ctx, ship, o) {
     // Aide d'urgence : à perte ; seule l'IA vertueuse (qui vise la victoire de la réputation) y gagne de la vertu utile.
     const virtuous = !!o.virtuous;
     const repValue = c.charity && virtuous ? aidVirtue(state, company, c) * 300000 : 0; // vertu dégressive si elle a déjà livré cette marchandise à cet appel
-    const pay = c.pay * imageFactor(company, c.client) * winterPayK(company, c); // chargeur soucieux de son image ; port d'hiver
+    const pay = c.pay * imageFactor(company, c.client) * winterPayK(company, c) * contractK(state, company.id, c) * foulK(state, company, c); // chargeur soucieux de son image ; port d'hiver ; records et haut fait (sim/perks.js)
     // L'IA vertueuse (victoire de la réputation) fuit le pétrole, qui lui coûte de la vertu : elle n'en
     // transporte que faute de mieux.
     const oilShame = virtuous && OIL_GOODS.includes(c.good) ? pay * VIRTUOUS_OIL_PENALTY : 0;
@@ -423,7 +425,7 @@ function takeParcel(state, ctx, company, ship, to) {
   if (!o) return;
   const route = ctx.route(ship.port, to, ctx.closedCanals(state, SHIP_TYPES[ship.type].draft, ship));
   const pr = patrolRisk({ ...ship, contraband: o }, route, SHIP_TYPES[ship.type].speed);
-  const caught = 1 - (1 - detectionChance(ship, to, company.homePort)) * (1 - (pr?.caught || 0));
+  const caught = 1 - (1 - detectionChance(ship, to, company.homePort, cargoSteps(state, ship))) * (1 - (pr?.caught || 0));
   if (caught < (company.ai?.leaning === 'ombre' ? 0.1 : 0.08)) acceptOffer(state, ship.id, o.id);
 }
 
@@ -493,7 +495,7 @@ export function aiDaily(state, ctx, rng, company) {
   // Nettement au-delà (après un rachat surtout) : vendre tout de suite les moins bons. À la limite : monter en gamme
   // (un navire plus gros remplace le plus petit).
   const kept = ships.filter((sh) => !sh.aiRetire);
-  const limit = shipLimit(company);
+  const limit = shipLimit(state, company);
   if (kept.length > limit + 1) {
     const worst = kept.slice().sort((a, b) => eco.shipValue(state, a) - eco.shipValue(state, b)).slice(0, kept.length - limit);
     for (const sh of worst) sh.aiRetire = -1; // vendu dès qu'il est libre et vide
@@ -540,9 +542,9 @@ export function aiDaily(state, ctx, rng, company) {
 // (n − FLEET.free) × FLEET.step par mois : il l'achète tant que ces frais ne prennent pas plus de AI_OVERHEAD_SHARE de
 // ce que lui rapporte un navire en moyenne (company.perShip, game.js). Jamais plus de AI_OVERHEAD_MAX navires au-delà.
 export const AI_OVERHEAD_SHARE = 0.7, AI_OVERHEAD_MAX = 12;
-function shipLimit(company) {
+function shipLimit(state, company) {
   const g = Math.max(0, company.perShip ?? 0);
-  return FLEET.free + Math.min(AI_OVERHEAD_MAX, Math.floor(AI_OVERHEAD_SHARE * g / FLEET.step));
+  return fleetFree(state, company.id) + Math.min(AI_OVERHEAD_MAX, Math.floor(AI_OVERHEAD_SHARE * g / FLEET.step));
 }
 const fleetPoints = (typeId) => Math.max(0.4, Math.sqrt(SHIP_TYPES[typeId].dwt / 50000));
 

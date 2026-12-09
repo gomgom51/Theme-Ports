@@ -19,6 +19,7 @@ import { VICTORY_KINDS, victoryOn, victoryProgress } from './victory.js';
 import { relationOf, clientRel, LOYAL } from './clients.js';
 import { piracyZoneAt } from './piracy.js';
 import { onHostile } from './honours.js';
+import { leakK, parryK } from './perks.js';
 import { money } from './format.js';
 import { styleOf, aiMisses, AI_STYLE_NEUTRAL, STYLE_SAFE_CASH } from '../data/aistyles.js';
 
@@ -95,7 +96,9 @@ export function campaignForecast(state, target, step, front, by = []) {
   const payers = S.joint ? 2 : 1;
   const mafia = front === 'ships' && by.length ? by.reduce((a, id) => a + mafiaBonus(state.companies[id]), 0) / by.length : 0;
   const base = (S.joint ? CAMPAIGN.jointBoost * price : price) * (1 + mafia);
-  const out = { price, payers, paid: price * payers, virtue: S.virtue, expose: S.expose, hits: S.hits, days: CAMPAIGN.days };
+  // Méfaits des commanditaires (sim/perks.js) : « Le marionnettiste » s'ébruite moins, parer « Le fossoyeur » coûte plus
+  // cher à la cible (counter : ce qu'elle paie pour parer ; sans eux, ce que la campagne a coûté). Fixés au lancement.
+  const out = { price, payers, paid: price * payers, counter: round10k(price * payers * parryK(state, by)), virtue: S.virtue, expose: S.expose * leakK(state, by), hits: S.hits, days: CAMPAIGN.days };
   if (front === 'image') return { ...out, points: CAMPAIGN.image[step] };
   return { ...out, mafia, lo: base * CAMPAIGN.impact[0], hi: base * CAMPAIGN.impact[1], mid: base * (CAMPAIGN.impact[0] + CAMPAIGN.impact[1]) / 2 };
 }
@@ -158,8 +161,8 @@ export function orderCampaign(state, rng, byId, opts) {
   const impact = front === 'image' ? f.points : Math.round((S.joint ? CAMPAIGN.jointBoost * f.price : f.price) * (1 + f.mafia) * rng.range(CAMPAIGN.impact[0], CAMPAIGN.impact[1]));
   const p = {
     id: state.nextId++, kind: 'campaign', front, step, by: byId, partner: S.joint ? partner : null, target,
-    start: state.t, until: state.t + days * D, price: f.price, paid: f.paid, counter: f.paid, impact, mafia: f.mafia || 0, dealt: 0, plan, hits: [],
-    exposeAt: rng.chance(S.expose) ? state.t + rng.range(3, days - 3) * D : 0, exposed: false, countered: false,
+    start: state.t, until: state.t + days * D, price: f.price, paid: f.paid, counter: f.counter, impact, mafia: f.mafia || 0, dealt: 0, plan, hits: [],
+    exposeAt: rng.chance(f.expose) ? state.t + rng.range(3, days - 3) * D : 0, exposed: false, countered: false,
     end: null, known: [...payers], announced: false, aiMissed: null,
   };
   (state.plots ??= []).push(p);

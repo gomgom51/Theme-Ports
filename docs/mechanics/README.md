@@ -29,7 +29,7 @@ It exists so that a new task can start here instead of re-reading 30 simulation 
 | 12 | [finance-bank.md](12-finance-bank.md) | Cash, books, debt, credit limit, interest rate, overdraft, bank seizure, bankruptcy, taxes, net worth, shadow lender, head-office costs past twelve ships | `sim/core.js`, `game.checkBank/monthly`, `actions.borrow/repay`, `ui/fleetcost.js` |
 | 13 | [reputation.md](13-reputation.md) | Trust 🤝 and virtue 💚, caps, infamy, every source of gain and loss, who reads what | `sim/core.js` (standing), `sim/trust.js` (trust vs rivals, quarterly report), all callers |
 | 14 | [rivalry-takeovers.md](14-rivalry-takeovers.md) | Campaigns against a rival (three fronts, four steps, joint campaign, parry, leak), poaching, intel, tip-off, takeovers by size (2.5× the target's net worth) and bids | `sim/plots.js`, `sim/takeover.js` |
-| 15 | [victories-honours.md](15-victories-honours.md) | Office levels, deeds, records, misdeeds, the four victories and their alerts, end of game, advisors (one guide per victory path: « La route » in stages, monthly tip) | `sim/victory.js`, `sim/honours.js`, `data/offices.js`, `sim/advisors.js` |
+| 15 | [victories-honours.md](15-victories-honours.md) | Office levels, deeds, records, misdeeds, the four victories and their alerts, end of game, advisors (one guide per victory path: « La route » in stages, monthly tip) | `sim/victory.js`, `sim/honours.js`, `sim/perks.js`, `data/offices.js`, `sim/advisors.js` |
 | 16 | [ai.md](16-ai.md) | How AI companies decide (ship idle loop, daily fleet/treasury, new ships and fleet renewal, leanings, play styles), every AI-only knob | `sim/ai.js`, `data/aistyles.js` + AI branches elsewhere |
 | — | [../balance/README.md](../balance/README.md) | Balance simulation: comparing two versions of the game on the same seeds (population, strategies, fleet, victories) | `tools/balance/compare.mjs`, `tools/balance/population.mjs` |
 | — | [../code-health.md](../code-health.md) | Code rules: where shared helpers live (formats, storage, save upgrades), what `tools/code-check.mjs` enforces, known debt | `sim/format.js`, `ui/storage.js`, `sim/migrations.js`, `tools/code-check.mjs` |
@@ -88,6 +88,7 @@ Key cross-links (each is explained in the target file):
 | Reputation sources | `VIRTUE_SOURCES`, `STANDING`, `TRUST` (trust vs rivals), caps in `sim/core.js`; per-event deltas at the call sites listed in [13](13-reputation.md) |
 | Incident / inspection / sinking rates | `RISK`, `INCIDENT_BASE`, `STRICT_FLAGS`, `IMAGE_PORT_FLAGS` in `sim/incidents.js` |
 | Victory thresholds | `VICTORY` in `sim/victory.js`, `HONOURS` in `sim/honours.js` |
+| Advantages of deeds, records and misdeeds | `PERKS` and one function per advantage in `sim/perks.js`; texts `perk` in `sim/honours.js`; table in [15](15-victories-honours.md) |
 | Head-office costs past twelve ships (free ships, step), and the rivals' fleet limit | `FLEET` in `sim/core.js`; `AI_OVERHEAD_SHARE`, `AI_OVERHEAD_MAX`, `shipLimit` in `sim/ai.js`; screens in `ui/fleetcost.js` |
 | Advisors: stage, moment and monthly-tip thresholds | `ADVISE` in `sim/advisors.js` (stages: `routeOf`; moments: `stepsOf`) |
 | Standing orders (gates, captain's fee, repair thresholds, call delays) | `ORDERS`, `canLine`, `canCaptain` in `sim/orders.js` |

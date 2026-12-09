@@ -152,7 +152,9 @@ in `ui/payment.js`). The icon font draws ★ in gold whatever the colour, so the
   can be poached, can order "payments" attack), `RESERVE_LOYALTY = 6`.
 - **Reservation** (`reserveFor`): 25 % of a shipper's new contracts in a port go first, for 3 days
   and +4 % pay, to its most loyal partner (≥ 6) with a ship there or bound there.
-- **Image pay** (`imageFactor`): image shippers pay −6 % at virtue 0 … +12 % at 100 (1 at 50).
+- **Image pay** (`imageFactor`): image shippers pay −6 % at virtue 0 … +12 % at 100 (1 at 50); always +12 % for a
+  company with the deed « Mers propres » ([15](15-victories-honours.md)). The deed « Partenaires fidèles » doubles the
+  share of contracts a loyal shipper reserves (`reserveK` in `reserveFor`).
 - **Office → Chargeurs** (`clientsTab` in `ui/panels.js`): the shippers you have worked with (deliveries, incidents or
   a grudge), then « Chez les concurrents », each rival's shippers at loyalty 2 or more with their loyalty scale
   (partners, ≥ `LOYAL`, framed in green; owner's twist 2026-11-30: you see who has built a lot of trust), then the
@@ -175,6 +177,17 @@ dispute  = max(0.02, 0.03 + (100−R)/450 + (60−trust)/700) × (pinailleur 1.8
 defer    = (0.04 + (100−R)/600) × (lent 2) × (1 − 0.04 L)  → paid in DEFER_DAYS 15–45 days (receivable)
 market move > 5 %: 25 % chance of renegotiation (−6 % max) or bonus (+5 % max)
 ```
+
+**Fixed at signing** (2026-12-08, with the honours' advantages): the event from `paymentRisk` (partial payment of a
+shipper going under, dispute, late payment) is decided when the contract is accepted (`contract.fate`, copied to the
+payment), with the odds shown on the offer at that moment. The draw depends only on the contract (`fateRoll`: its id,
+expiry and quantity), so `foulPlay(state, company, contract)` gives before signing exactly what signing will fix.
+Players see only the odds, as before, unless they hold the deed « Lanceur d'alerte »: the offer then carries the mark
+(`foulLine` in `ui/payment.js`, « 📣 Vos informateurs : … »), and a contract without the mark pays without a trick.
+Rivals and the captain at the helm holding the deed value marked contracts lower (`foulK`, `FOUL_LOSS`). A contract
+signed before this version has no `fate` and is drawn at collection as before. Records « Réglé comme une horloge »
+(+3 %) and « Le coup de l'année » (golden deals +10 %) raise the pay at signing (`contractK`, tag « 🏆 record » on
+the offer); see [15](15-victories-honours.md).
 
 Dispute: accept the 5–20 % withholding, or **contest** (fees 3 %, win odds `arbitrationOdds` =
 `0.45 + trust/250 − R/500`, trust ±1, paid in 20–40 days). The receipt shows the odds as precisely as the

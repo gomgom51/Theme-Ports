@@ -86,7 +86,9 @@ burnPerDay  = burn × (speed/serviceSpeed)^3 × (1 + 0.006 age)          (× equ
 crewDayCost = crew × 140 × FLAGS.crew × CREW_LEVELS.wage
 opexDay     = opex × (1 + AGING.opex(0.015) × age)
 laid up: opex × 0.3 + crew × 0.2
-portFee     = (5000 + gt) × PORTS.fees        canalFee = gt × CANAL_FEE {suez 12, panama 10, nsr 8}
+portFee     = (5000 + gt) × PORTS.fees   (shipPortFee(ship, port, state): × logisticians rank 3 × honours, doc 15:
+              0 in a city helped with « Main tendue », × 0.85 with the record « Toutes les escales »)
+canalFee    = gt × CANAL_FEE {suez 12, panama 10, nsr 8}
 wearPerHour = 0.0025 × (1 + age/15) condition points at sea
 upkeepPerSeaDay = wear × 24 × price × 1e6 × 0.0011 × 1.17 × repairIndex   (estimate only)
 ```

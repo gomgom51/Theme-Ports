@@ -169,8 +169,8 @@ function campaignForm(app, c) {
     h('div.camp-go', [
       h('div.grow', [...expect,
         h('div.small.muted', S.joint
-          ? `Chacune : vertu −${S.virtue} · ${pctOf(S.expose)} de fuite (vertu −${S.scandal}, amende ${money(fineOf(f.price))}, elle saura) · elle peut parer pour ${money(f.paid)}.`
-          : `Vous : vertu −${S.virtue} · ${pctOf(S.expose)} de fuite (vertu −${S.scandal}, amende ${money(fineOf(f.price))}, elle saura) · elle peut parer pour ${money(f.paid)}.`),
+          ? `Chacune : vertu −${S.virtue} · ${pctOf(f.expose)} de fuite (vertu −${S.scandal}, amende ${money(fineOf(f.price))}, elle saura) · elle peut parer pour ${money(f.counter)}.`
+          : `Vous : vertu −${S.virtue} · ${pctOf(f.expose)} de fuite (vertu −${S.scandal}, amende ${money(fineOf(f.price))}, elle saura) · elle peut parer pour ${money(f.counter)}.`),
         why && !(ans && !ans.ok) ? h('div.small.warn-text', why) : null]),
       h('button.btn.small.primary', { disabled: !!why, onclick: () => launchCampaign(app, c, k) }, `Lancer · ${money(f.price)}`),
     ]),
@@ -321,7 +321,7 @@ export async function counterDialog(app, plotId) {
   const ok = await confirmBox('Parer la campagne ?', h('div', [
     h('p', P.campaignRumour(state, p)),
     p.dealt ? h('p', `Déjà perdu : ${P.dealtText(p)}. Ce qui a frappé reste perdu.`) : null,
-    h('p.small.muted', 'Parer coûte ce que la campagne a coûté à ceux qui la mènent.'),
+    h('p.small.muted', 'Le prix pour parer suit ce que la campagne a coûté à ceux qui la mènent.'),
   ]), `Parer · ${money(p.counter)}`);
   if (!ok) return;
   const r = app.act(() => P.counterPlot(state, me, plotId), { sound: 'pay' });

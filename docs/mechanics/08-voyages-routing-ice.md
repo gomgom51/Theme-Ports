@@ -95,7 +95,8 @@ NSR (`ICE_PASSAGES.nsr`: open day 200, close 315, ±10).
   review).
 - `iceRisk(state, id, tArr, ship)` = probability the place is frozen at arrival, from the known
   window — shown before departure.
-- Escort fee `(60 000 + 2.5 × dwt) × (ice class ? 0.4 : 1)`, paid to enter a frozen port, to leave
+- Escort fee (`escortFee(ship, state)`; 0 for the holder of the record « Le brise-glace », read when it is paid and
+  written « 0 $ (record « Le brise-glace ») » by `escortText`, [15](15-victories-honours.md)) `(60 000 + 2.5 × dwt) × (ice class ? 0.4 : 1)`, paid to enter a frozen port, to leave
   one, or when the NSR refreezes before the ship crosses.
 - Contracts: no offers from a seasonal port unless ice-free for 4 days; destination seasonal only if
   deliverable before the freeze, or (end of season) reserved to ice-class ships at ×1.3 pay. On

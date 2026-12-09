@@ -23,6 +23,7 @@ import { shipDwt } from './tech.js';
 import { HONOURS, onTenderWon } from './honours.js';
 import { money, num } from './format.js';
 import { gradeBonus, tenderLead } from './home.js';
+import { tenderDays } from './perks.js';
 
 const D = HOURS_PER_DAY;
 
@@ -77,8 +78,10 @@ const TENDER_WHY = {
 };
 
 // L'oreille des villes (port d'attache, home.js) : un nouvel appel d'offres n'est public qu'à t.pub ; avant, seule la
-// compagnie qui a cet avantage le voit (tenderLead jours d'avance). company null : ce que voit tout le monde.
-export const tenderSeen = (state, t, company = null) => state.t >= (t.pub ?? t.t0) - tenderLead(company) * D;
+// compagnie qui a cet avantage le voit (tenderLead jours d'avance). Le record « L'ami des villes » ajoute un jour à son
+// détenteur (sim/perks.js). company null : ce que voit tout le monde.
+export const tenderAhead = (state, company) => (company ? tenderLead(company) + tenderDays(state, company.id) : 0);
+export const tenderSeen = (state, t, company = null) => state.t >= (t.pub ?? t.t0) - tenderAhead(state, company) * D;
 export const tenderAt = (state, port, good, company = null) => (state.tenders || []).find((t) => t.port === port && t.good === good && t.left > 0 && t.until > state.t && tenderSeen(state, t, company));
 // Quantité encore libre pour un navire : ce qui reste, moins les engagements des autres navires
 // (y compris ceux de sa propre compagnie : deux navires ne visent pas la même part).
@@ -118,6 +121,12 @@ export function sellTrend(state, p, g, qty, days, shipId = null) {
   const rest = qty - now.tenderQty;
   if (rest <= 0) return 'fixed';
   const d = eco.quoteTradeAt(state, p, g, rest, 'sell', days).avg / eco.quoteTrade(state, p, g, rest, 'sell').avg - 1;
+  return d > TREND_STEP ? 'up' : d < -TREND_STEP ? 'down' : 'flat';
+}
+// Tendance du cours d'un port sans navire en vue (onglet Marchés, record « Tout ce qui flotte ») : même mesure,
+// sur une tonne, à un mois.
+export function marketTrend(state, p, g, days = 30) {
+  const d = eco.quoteTradeAt(state, p, g, 1, 'sell', days).avg / eco.quoteTrade(state, p, g, 1, 'sell').avg - 1;
   return d > TREND_STEP ? 'up' : d < -TREND_STEP ? 'down' : 'flat';
 }
 // Ampleur habituelle du hasard sur le cours d'une marchandise en `days` jours (un écart type, en part du
@@ -182,10 +191,11 @@ function newTender(state, rng, forced = null) {
     const qty = clamp(Math.round((G.lot * rng.range(TENDER.lots[0], TENDER.lots[1])) / 1000) * 1000, TENDER.minQty, TENDER.maxQty);
     const days = rng.int(TENDER.days[0], TENDER.days[1]);
     const r = forced || rng.pick(TENDER_WHY[good] || [{ why: null, thanks: null }]);
-    // L'oreille des villes : public seulement après l'avance de la compagnie qui l'a (la plus grande s'il y en a plusieurs).
-    const lead = Math.max(0, ...state.companies.map(tenderLead));
+    // L'oreille des villes, « L'ami des villes » : public seulement après l'avance de la compagnie qui en a (la plus
+    // grande s'il y en a plusieurs). told : les compagnies déjà prévenues en privé.
+    const lead = Math.max(0, ...state.companies.map((co) => (co.bankrupt ? 0 : tenderAhead(state, co))));
     return {
-      id: state.nextId++, port, good, unit, qty, left: qty, t0: state.t, pub: Math.round(state.t + lead * D), until: Math.round(state.t + days * D), commits: [],
+      id: state.nextId++, port, good, unit, qty, left: qty, t0: state.t, pub: Math.round(state.t + lead * D), told: [], until: Math.round(state.t + days * D), commits: [],
       why: r.why, thanks: r.thanks, need: !!r.need && isCleanGood(good), thanked: [],
       by: {}, credited: false, // tonnes livrées par compagnie ; compté pour « L'ami des villes » à la clôture
       served: {}, // livraisons par compagnie : bonus de confiance et de vertu dégressif (tenderBonusShare)
@@ -193,22 +203,28 @@ function newTender(state, rng, forced = null) {
   }
   return null;
 }
-// Annonce d'un appel d'offres : à tous quand il devient public (t.pub) ; avant, en privé aux compagnies qui ont
-// l'oreille des villes (une fois, à sa création).
+// Annonce d'un appel d'offres : à tous quand il devient public (t.pub) ; avant, en privé à chaque compagnie qui a de
+// l'avance (l'oreille des villes, record « L'ami des villes »), le jour où elle le voit, une seule fois (t.told).
 function announceTender(state, t, notes) {
   const G = GOODS[t.good];
   const text = t.why
     ? `Appel d'offres : ${portName(t.port)} achète ${num(t.qty)} t de ${G.name.toLowerCase()} à ${num(t.unit)} $/t jusqu'au ${formatDate(t.until, true)} : ${t.why}.`
     : `Appel d'offres : ${portName(t.port)} achète ${num(t.qty)} t de ${G.name.toLowerCase()} à ${num(t.unit)} $/t, jusqu'au ${formatDate(t.until, true)}.`;
+  // Partie d'avant t.told : les compagnies à l'oreille des villes ont déjà eu leur annonce.
+  const told = (t.told ??= state.companies.filter((co) => tenderLead(co)).map((co) => co.id));
   if (state.t < (t.pub ?? t.t0)) {
     for (const co of state.companies) {
-      if (co.human && !co.bankrupt && tenderSeen(state, t, co)) notes.push({ kind: 'tender', company: co.id, tenderId: t.id, text: `L'oreille des villes, avant tout le monde (public le ${formatDate(t.pub, true)}) : ${text}` });
+      if (!co.human || co.bankrupt || told.includes(co.id) || !tenderSeen(state, t, co)) continue;
+      told.push(co.id);
+      notes.push({ kind: 'tender', company: co.id, tenderId: t.id, text: tenderLead(co)
+        ? `L'oreille des villes, avant tout le monde (public le ${formatDate(t.pub, true)}) : ${text}`
+        : `Record « L'ami des villes », avant les autres (public le ${formatDate(t.pub, true)}) : ${text}` });
     }
     return;
   }
   t.announced = true;
   news(state, text, { kind: 'event', topic: 'opp' });
-  for (const co of state.companies) if (co.human && !co.bankrupt && !tenderLead(co)) notes.push({ kind: 'tender', company: co.id, tenderId: t.id, text });
+  for (const co of state.companies) if (co.human && !co.bankrupt && !told.includes(co.id)) notes.push({ kind: 'tender', company: co.id, tenderId: t.id, text });
 }
 
 // ---------- Lots soldés ----------
@@ -385,7 +401,7 @@ export function tradeDaily(state, ctx, rng, notes) {
     if (co && !co.bankrupt) onTenderWon(co);
   }
   // L'oreille des villes : l'appel d'offres vu en avance devient public.
-  for (const t of state.tenders) if (!t.announced && state.t >= (t.pub ?? t.t0) && t.left > 0 && t.until > state.t) announceTender(state, t, notes);
+  for (const t of state.tenders) if (!t.announced && t.left > 0 && t.until > state.t) announceTender(state, t, notes);
   // Fin : complet ou échu (gardé quelques jours pour l'affichage, puis oublié).
   state.tenders = state.tenders.filter((t) => state.t - t.until < 5 * D && (t.left > 0 || state.t - (t.closedAt ?? state.t) < 5 * D));
   if (!oppsFull(state) && rng.chance(TENDER.chance)) {
