@@ -27,6 +27,7 @@ import { VICTORY, victoryOn } from '../sim/victory.js';
 import { pointsFree as crewPoints } from '../sim/crew.js';
 import { isSeasonal, iceRisk, iceForecast, forecastText, escortText, ICE } from '../sim/ice.js';
 import { DARK, darkDetect, jobKind } from '../sim/dark.js';
+import { tipK } from '../sim/plots.js';
 import { seizedDialog } from './dark.js';
 import { bigAlerts, watchDialog, dumpDialog } from './bigjob.js';
 import { isElectric } from '../sim/tech.js';
@@ -196,7 +197,7 @@ export function computeAlerts(state, ctx, companyId) {
       if (risk > 0) add(risk >= 1 ? 'urgent' : 'watch', '❄', `Le ${ship.name} risque de trouver ${PORTS[to].name} pris par les glaces à son arrivée (${risk >= 1 ? 'certain' : pct(risk * 100)}, ${forecastText(state, to, ship)}) : un brise-glace coûterait ${escortText(ship, state)}. Accélérez si possible.`, go, [ship.name, `glaces à l'arrivée à ${PORTS[to].name} (${risk >= 1 ? 'certain' : pct(risk * 100)})`]);
     }
     if (ship.dark && !ship.dark.big && ship.status === 'sea' && ship.voyage) { // grosse affaire : ui/bigjob.js bigAlerts
-      const p = darkDetect(ship, ship.voyage.to, company.homePort, ship.dark.steps || 0, ship.dark.customsK ?? 1);
+      const p = tipK(state, ship, darkDetect(ship, ship.voyage.to, company.homePort, ship.dark.steps || 0, ship.dark.customsK ?? 1));
       add(p >= 0.2 ? 'urgent' : 'watch', jobKind(ship.dark).icon, `Cargaison noire à bord du ${ship.name} : la douane de ${PORTS[ship.voyage.to].name} la trouve dans ${Math.round(p * 100)} % des cas (confiscation, scandale).`, go, [ship.name, `cargaison noire · fouille ${Math.round(p * 100)} % à ${PORTS[ship.voyage.to].name}`]);
     }
     // Visite du chantier (sim/survey.js) : un seul rappel, deux mois avant (SURVEY.remind), avec la valeur de revente

@@ -101,6 +101,12 @@ are navy, never red, on the attacker's side (the rival's loss is your gain); the
   heading (`ui/plots.js`).
 - **Tip-off** (`tipOff`, with a confirm): rival parcel ship searched at ≥ 80 % for 60 days; informant reward 15 % of
   the fine. The victim hears a rumour and may jettison.
+- **Dark cargo tip-off** (`tipDark`, owner's pick 2026-12-09, « reasonable »; `TIP_DARK`): the informant also lists rival
+  ships carrying dark cargo (big jobs included). Reporting one costs 3 M$, gives +2 virtue, and for 60 days multiplies that
+  ship's customs odds by 1.5, capped at 60 % (never lower than without it; `tipK`, read by the roll, the offers, the ship's
+  screens and the AI). Once a year per rival (`company.tipT`), one active tip-off per target company; on a big job the
+  watch and the tip-off don't stack (the higher counts). The victim gets a `threat` note and an urgent line with the new
+  odds. A virtuous AI reports the dark cargo of a blacklisted rival half way to a victory (`aiPlots`).
 
 ## Takeovers (`TAKEOVER`): the size rule
 

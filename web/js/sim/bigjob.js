@@ -24,7 +24,7 @@ import { isBlacklisted, closedPort, addInfamy } from './shadow.js';
 import { onDarkDone, onDirty } from './honours.js';
 import { moveOrder, ORDER } from './order.js';
 import { closeSuez, oilGlut } from './events.js';
-import { bestFrac } from './plots.js';
+import { bestFrac, tipK } from './plots.js';
 import { sealedTransponder, tankOf, speedMod } from './tech.js';
 import { burnMod } from './equipment.js';
 import { isSeasonal, iceOpen } from './ice.js';
@@ -187,7 +187,7 @@ export function bigDetect(state, ship, port) {
   const dk = ship.dark;
   const p = darkDetect(ship, port, homeOf(state, ship), dk.steps || 0, dk.customsK ?? 1);
   const j = bigJob(state, dk.id);
-  return j?.watch && j.ports.includes(port) ? watchedOdds(p) : p;
+  return Math.max(j?.watch && j.ports.includes(port) ? watchedOdds(p) : p, tipK(state, ship, p));
 }
 export function watchBig(state, cid, jobId) {
   const j = bigJob(state, jobId), c = state.companies[cid];
@@ -316,7 +316,7 @@ const leadsRace = (state, cid) => { const f = bestFrac(state, state.companies[ci
 function aiBigChoice(state, ship, o) {
   const company = companyOf(state, ship), home = company.homePort;
   if (company.cash < (tankOf(ship) - ship.fuel) * eco.fuelPrice(state, ship.port, ship)) return false; // pas de quoi faire le plein
-  const safe = (to) => darkDetect(ship, to, home, cargoSteps(state, ship), cargoCustomsK(state)) <= DARK.aiMaxDetect;
+  const safe = (to) => tipK(state, ship, darkDetect(ship, to, home, cargoSteps(state, ship), cargoCustomsK(state))) <= DARK.aiMaxDetect;
   const strike = o.jobs.find((j) => j.kind === 'greve').targets.filter((x) => safe(x.trip.to))
     .sort((a, b) => bestFrac(state, state.companies[b.cid]) - bestFrac(state, state.companies[a.cid]))[0];
   if (strike) return acceptBig(state, ship.id, o, 'greve', strike.cid).ok;

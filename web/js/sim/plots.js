@@ -20,7 +20,7 @@ import { relationOf, clientRel, LOYAL } from './clients.js';
 import { piracyZoneAt } from './piracy.js';
 import { onHostile, onDealt } from './honours.js';
 import { leakK, parryK } from './perks.js';
-import { money } from './format.js';
+import { money, pctOf, numMax1 } from './format.js';
 import { styleOf, aiMisses, AI_STYLE_NEUTRAL, STYLE_SAFE_CASH } from '../data/aistyles.js';
 
 const D = HOURS_PER_DAY;
@@ -30,6 +30,10 @@ export const SCANDAL = { poach: { rep: 6, fine: 0 } };
 export const TIP_DETECT = 0.8; // fouille quasi certaine d'un navire dénoncé
 export const TIP_REWARD = 0.15; // prime de l'informateur : part de l'amende
 export const TIP_DAYS = 60;
+// Dénoncer une cargaison noire (choix du propriétaire 2026-12-09 : l'outil d'une compagnie honnête contre l'ombre, « it
+// needs to be reasonable ») : × k les chances de fouille, au plus cap (jamais moins que sans tuyau), pendant days jours ;
+// prix fixe, vertu gagnée, une fois par an et par rivale, un seul tuyau à la fois sur une compagnie.
+export const TIP_DARK = { k: 1.5, cap: 0.6, days: 60, price: 3e6, virtue: 2, every: 365 };
 
 export const intelPrice = (port) => Math.round((60000 + 60000 * (1 - corruption(PORTS[port].flag))) / 10000) * 10000;
 
@@ -379,8 +383,8 @@ export function buyIntel(state, cid, port) {
   book(state, company, -price, 'divers');
   const plots = plotsAgainst(state, cid);
   for (const p of plots) if (!p.known.includes(cid)) p.known.push(cid);
-  const traffickers = state.ships.filter((s) => s.owner !== cid && s.contraband && !state.companies[s.owner].bankrupt)
-    .map((s) => ({ shipId: s.id, name: s.name, company: s.owner, to: s.contraband.to, next: s.voyage?.to || s.port, tipped: !!(s.tip && s.tip.until > state.t) }));
+  const traffickers = state.ships.filter((s) => s.owner !== cid && (s.contraband || s.dark) && !state.companies[s.owner].bankrupt)
+    .map((s) => ({ shipId: s.id, name: s.name, company: s.owner, dark: !s.contraband, to: (s.contraband || s.dark).to, next: s.voyage?.to || s.port, tipped: !!(s.tip && s.tip.until > state.t) }));
   company.intel = { t: state.t, port, plots: plots.map((p) => p.id), traffickers };
   return { ok: true, price, plots, traffickers };
 }
@@ -392,7 +396,32 @@ export function tipOff(state, cid, shipId) {
   queue(state, state.companies[ship.owner], 'threat', `Rumeurs : quelqu'un aurait parlé à la douane du colis caché à bord du ${ship.name}. Il sera presque sûrement fouillé à sa prochaine escale (environ ${Math.round(TIP_DETECT * 100)} %). Vous pouvez jeter le colis par-dessus bord.`, { shipId: ship.id });
   return { ok: true };
 }
-export const tipped = (state, ship) => !!(ship.tip && ship.tip.until > state.t);
+export const tipped = (state, ship) => !!(ship.tip && !ship.tip.dark && ship.tip.until > state.t);
+export const tippedDark = (state, ship) => !!(ship?.tip?.dark && ship.tip.until > state.t);
+// Chances de fouille d'une cargaison noire, tuyau compris (l'écran et le tirage lisent la même chose).
+export const tipK = (state, ship, p) => (tippedDark(state, ship) && p < TIP_DARK.cap ? Math.min(TIP_DARK.cap, p * TIP_DARK.k) : p);
+// Peut-on dénoncer la cargaison noire de ce navire ? (raison sinon)
+export function tipDarkCheck(state, cid, ship) {
+  const by = state.companies[cid];
+  if (!ship?.dark || ship.owner === cid) return 'Ce navire ne transporte plus rien de suspect.';
+  const rival = state.companies[ship.owner];
+  if (shipsOf(state, rival.id).some((s) => tippedDark(state, s))) return `La douane surveille déjà un navire de ${rival.name}.`;
+  const next = by.tipT?.[rival.id] ?? -Infinity;
+  if (state.t < next) return `Vous avez déjà dénoncé ${rival.name} cette année (de nouveau le ${formatDate(next)}).`;
+  if (by.cash < TIP_DARK.price) return `Il faut ${money(TIP_DARK.price)} en caisse.`;
+  return null;
+}
+export function tipDark(state, cid, shipId) {
+  const ship = state.ships.find((s) => s.id === shipId), by = state.companies[cid];
+  const why = tipDarkCheck(state, cid, ship);
+  if (why) return { ok: false, msg: why };
+  book(state, by, -TIP_DARK.price, 'divers');
+  changeVirtue(by, TIP_DARK.virtue, 'dénonciations');
+  (by.tipT ??= {})[ship.owner] = state.t + TIP_DARK.every * D;
+  ship.tip = { by: cid, until: state.t + TIP_DARK.days * D, dark: true };
+  queue(state, state.companies[ship.owner], 'threat', `Rumeurs : quelqu'un aurait parlé à la douane de la cargaison du ${ship.name}. Jusqu'au ${formatDate(ship.tip.until)}, ses chances d'être fouillé sont multipliées par ${numMax1(TIP_DARK.k)} (au plus ${pctOf(TIP_DARK.cap)}) : regardez-les avant chaque escale.`);
+  return { ok: true };
+}
 // Saisie d'un navire dénoncé : la prime revient à l'informateur.
 export function tipReward(state, ship, fine) {
   if (!tipped(state, ship)) return;
@@ -470,6 +499,11 @@ export function aiPlots(state, rng, company) {
     if (p.countered || p.end || company.cash <= p.counter * S.parry || !rng.chance(S.parry <= AI_STYLE_NEUTRAL.parry / 2 ? 0.95 : 0.6)) continue;
     if (p.aiMissed == null) p.aiMissed = aiMisses(state, rng); // raté (difficulté) : cette campagne-là passe, une fois pour toutes
     if (!p.aiMissed) counterPlot(state, company.id, p.id);
+  }
+  if (company.ai?.leaning === 'vertueux' && company.cash > TIP_DARK.price * 3) {
+    const ship = state.ships.find((s) => s.dark && s.owner !== company.id && state.companies[s.owner].blacklisted && bestFrac(state, state.companies[s.owner]) >= 0.5
+      && !tipDarkCheck(state, company.id, s));
+    if (ship && !aiMisses(state, rng)) tipDark(state, company.id, ship.id);
   }
   if (company.cash < 2.5e6) return;
   // Un vertueux pare, mais n'attaque que la liste noire : la compagnie de l'ombre la plus avancée, dès mi-chemin.

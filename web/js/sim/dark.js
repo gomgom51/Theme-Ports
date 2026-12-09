@@ -37,6 +37,7 @@ import { burnMod } from './equipment.js';
 import { isSeasonal, iceOpen } from './ice.js';
 import { newCrewXp } from './crew.js';
 import { moveOrder, cutPull, ORDER } from './order.js';
+import { tipK } from './plots.js';
 
 const D = HOURS_PER_DAY;
 const fail = (msg) => ({ ok: false, msg });
@@ -209,7 +210,7 @@ export function maybeDarkOffer(state, ctx, rng, ship, port, notes, note) {
   const shadow = company.ai?.leaning === 'ombre';
   for (const j of fits) {
     if (j.aiNo) continue;
-    const wary = (!shadow && crossesLine(company, jobKind(j).infamy + DARK.caughtInfamy)) || darkDetect(ship, j.to, company.homePort, cargoSteps(state, ship), cargoCustomsK(state)) > DARK.aiMaxDetect; // trop risqué pour la douane
+    const wary = (!shadow && crossesLine(company, jobKind(j).infamy + DARK.caughtInfamy)) || tipK(state, ship, darkDetect(ship, j.to, company.homePort, cargoSteps(state, ship), cargoCustomsK(state))) > DARK.aiMaxDetect; // trop risqué pour la douane
     if (company.ai?.daring && !wary && rng.chance(shadow ? DARK.aiAcceptShadow : DARK.aiAccept)) return acceptDark(state, ctx, ship.id, j).ok ? j : null;
     j.aiNo = true;
   }
@@ -334,7 +335,7 @@ export function darkOnArrival(state, ctx, rng, ship, port, notes, note, big = nu
       const home = !lateGrudge(company, dk.from);
       if (!home) (company.grudge ??= {})[dk.from] = state.t + DARK.grudgeDays * D;
       if (company.human) note(state, notes, 'info', ship, home ? `La cargaison noire du ${ship.name} arrive trop tard : les acheteurs ne veulent plus en entendre parler. Chez vous, à ${portName(dk.from)}, on passe l'éponge.` : `La cargaison noire du ${ship.name} arrive trop tard : les acheteurs ne veulent plus en entendre parler, et vos contacts de ${portName(dk.from)} vous en veulent.`);
-    } else if (rng.chance(darkDetect(ship, port, homeOf(state, ship), dk.steps || 0, dk.customsK ?? 1))) {
+    } else if (rng.chance(tipK(state, ship, darkDetect(ship, port, homeOf(state, ship), dk.steps || 0, dk.customsK ?? 1)))) {
       darkCaught(state, rng, ship, port, jobKind(dk).low, notes, note);
       return;
     } else if (port === dk.to) {

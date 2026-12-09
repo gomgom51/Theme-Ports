@@ -3,6 +3,7 @@
 import { homeOf } from '../sim/home.js';
 import { portName, shipById, repCap, infamyTotal } from '../sim/core.js';
 import * as eco from '../sim/economy.js';
+import { tipK } from '../sim/plots.js';
 import { DARK, acceptDark, lateGrudge, resolveSeized, darkDetect, grudgeAt, jobFor, jobKind, boardOf, boardNext, gangLevel, darkPort, sanctionGoods, jobsToList } from '../sim/dark.js';
 import { PORTS } from '../data/ports.js';
 import { gangName } from '../data/sanctions.js';
@@ -28,7 +29,7 @@ const ransomOf = (state, ship) => [Math.round(Math.max(500000, eco.shipValue(sta
 // Cargaison noire ordinaire ou grosse affaire de l'année (sim/bigjob.js) : sa sorte, et la fouille à une escale (la
 // douane qui guette une grosse affaire compte, même calcul que le tirage).
 const kindOf = (dk) => (dk.big ? BIG_KINDS[dk.kind] : jobKind(dk));
-const oddsAt = (state, ship, to) => (ship.dark.big ? bigDetect(state, ship, to) : darkDetect(ship, to, homeOf(state, ship), ship.dark.steps || 0, ship.dark.customsK ?? 1));
+const oddsAt = (state, ship, to) => (ship.dark.big ? bigDetect(state, ship, to) : tipK(state, ship, darkDetect(ship, to, homeOf(state, ship), ship.dark.steps || 0, ship.dark.customsK ?? 1)));
 const watchedLine = (state, ship) => {
   const j = ship.dark.big ? bigJob(state, ship.dark.id) : null;
   return j?.watch ? ` La douane de la région « ${j.region} » guette : fouille doublée dans ses ports.` : null;
@@ -79,7 +80,7 @@ export async function takeDialog(app, ship, j) {
   const company = state.companies[ship.owner];
   const K = jobKind(j);
   if (scenesOn()) await showScene(app, 'deal', { color: company.color, ship: sceneShipOf(state, ship), text: `À ${portName(j.from)}, ${gangName(j.from)} confie au ${ship.name} : ${K.low} pour ${portName(j.to)}.`, next: true }); // se ferme seule, le choix suit
-  const p = darkDetect(ship, j.to, company.homePort, cargoSteps(state, ship), cargoCustomsK(state));
+  const p = tipK(state, ship, darkDetect(ship, j.to, company.homePort, cargoSteps(state, ship), cargoCustomsK(state)));
   // Déjà connue (infamie publique) : l'infamie compte tout de suite ; sinon elle va au dossier secret (sim/shadow.js),
   // qui sort de lui-même si l'affaire fait franchir la ligne de la liste noire.
   const crowned = crownedByBlacklist(state, company); // un concurrent qui gagnerait si l'on passait sur la liste noire
@@ -149,7 +150,7 @@ export function boardCard(app, ship) {
   const jobs = boardOf(company, port).filter((j) => j.until > state.t);
   for (const j of jobs) {
     const K = jobKind(j), q = jobFor(state, ctx, ship, j);
-    const p = darkDetect(ship, j.to, company.homePort, cargoSteps(state, ship), cargoCustomsK(state));
+    const p = tipK(state, ship, darkDetect(ship, j.to, company.homePort, cargoSteps(state, ship), cargoCustomsK(state)));
     box.append(h('div.card', [
       h('div.card-main', [
         h('div.card-title', [`${K.icon} `, h('span', K.name), ' → ', flagEl(PORTS[j.to].flag), ` ${portName(j.to)}`]), // nœuds séparés : chacun se traduit
