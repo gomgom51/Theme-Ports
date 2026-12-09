@@ -10,8 +10,9 @@ tic-tac.mp3 tic-tac quand le temps repart, accéléré selon la vitesse (3 premi
             « clock ticking sound effect », Pixabay : utilisation libre), fourni par l'auteur du jeu
 tasse-vide.mp3  pas de quoi payer le plein d'un navire (« empty cup », freesound_community,
             Pixabay : utilisation libre), fourni par l'auteur du jeu
-confiance-plus.mp3  la confiance monte : le cri d'un aigle (« eagle », u_jfkxueyart, Pixabay : utilisation
-            libre, cri entier de 1,8 s), fourni par l'auteur du jeu
+confiance-plus.mp3  la confiance monte : un strike au bowling (« bowling strike », freesound_community,
+            Pixabay : utilisation libre, choix de Clement 2026-12-09, à la place du cri d'aigle ;
+            silence de tête retiré, fondu de 0,1 s, 1,3 s), fourni par l'auteur du jeu
 confiance-moins.mp3  la confiance baisse : deux longs croassements de corbeau, plus graves (choix de Clement,
             2026-12-02, à la place des deux courts ; 1,4 s tirées de « crow », freesound_community,
             Pixabay : utilisation libre), fourni par
@@ -47,6 +48,10 @@ scene-blacklist.mp3  entrée sur la liste noire, le tableau des départs (5,7 s 
             la musique sombre dès 0,35 s (ses coups à 0,4 s, 1,4 s, 3,07 s quand le bureau noir est là, 4,07 s), les
             palettes de 0,65 s à 3,2 s (début d'une rafale raccordé à la fin d'une autre qui ralentit), fondu jusqu'à
             5,7 s.
+papier-brule.mp3  le papier sans reçu d'un colis brûle (« Empocher, brûler le papier ») : un crépitement de vieille
+            console (canal de bruit d'une puce 8 bits imitée), 0,83 s. Calculé par tools/sounds/retro.py (numpy et
+            ffmpeg, aucun échantillon extérieur, graine fixe), choisi par Clement parmi trois essais, -21 LUFS, joué au
+            gain 0,7 ; la caisse suit quand le papier a fini de brûler
 
 Les autres bruitages (mer, mouettes, caisses, corne…) sont synthétisés par le jeu.
 Si un fichier manque, le jeu utilise sa version synthétisée.
@@ -122,7 +127,7 @@ confiance, carillon de verre pour la vertu ; notes qui montent ou qui descendent
 vos propres sons, déposer ces fichiers puis les ajouter à SAMPLES dans web/js/ui/audio.js
 (trustUp, trustDown, virtueUp, virtueDown) :
 
-  confiance-plus.mp3    la confiance monte   (fourni : cri d'aigle, 1,8 s)
+  confiance-plus.mp3    la confiance monte   (fourni : strike au bowling, 1,3 s)
   confiance-moins.mp3   la confiance baisse  (fourni : deux longs croassements de corbeau, 1,4 s)
   vertu-plus.mp3        la vertu monte       (fourni : harpe qui monte, 3,3 s)
   vertu-moins.mp3       la vertu baisse      (fourni : harpe qui retombe, 4,2 s)

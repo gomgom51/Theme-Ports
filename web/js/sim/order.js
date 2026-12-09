@@ -105,9 +105,11 @@ export function moveOrder(state, why, cid = null, delta = ORDER.moves[why]) {
   const v = clamp(o.v + delta, 0, 100);
   const key = `${why}|${cid ?? ''}`;
   const m = (o.moves[key] ??= { why, cid, n: 0, d: 0 });
-  m.n++; m.d = round1(m.d + (v - o.v));
+  // Valeurs gardées entières (sans arrondi) : un colis au début de la répétition pèse moins de 0,05 point, l'arrondi au
+  // dixième l'effaçait à chaque fois (dix colis livrés laissaient la jauge à 60). L'écran arrondit, pas la règle.
+  m.n++; m.d += v - o.v;
   if (cid != null && v < o.v) addPull(state, o, cid, o.v - v);
-  o.v = round1(v);
+  o.v = v;
 }
 // Traction de chaque compagnie (victoire « La flotte fantôme », sim/victory.js, choix du propriétaire 2026-12-09) : ce
 // qu'elle a fait descendre la jauge, mois par mois (mois de 30 jours), gardé ORDER.pullMonths mois. Ni la dérive ni le
@@ -115,13 +117,13 @@ export function moveOrder(state, why, cid = null, delta = ORDER.moves[why]) {
 const MONTH_H = 30 * 24;
 function addPull(state, o, cid, d) {
   const row = ((o.pull ??= {})[cid] ??= {}), now = Math.floor(state.t / MONTH_H);
-  row[now] = round1((row[now] || 0) + d);
+  row[now] = (row[now] || 0) + d;
   for (const k of Object.keys(row)) if (+k <= now - ORDER.pullMonths) delete row[k];
 }
 // Poids d'une compagnie sur l'ordre des mers : { n : affaires comptées sur ORDER.pullMonths mois, k : × du mouvement }.
 export function shadyWeight(state, cid) {
   const list = state.seaOrder?.shady?.[cid] || [], from = state.t - ORDER.pullMonths * MONTH_H;
-  const n = round1(list.reduce((a, [t, w]) => a + (t > from ? w : 0), 0));
+  const n = list.reduce((a, [t, w]) => a + (t > from ? w : 0), 0);
   return { n, k: Math.min(1, n / ORDER.ramp) };
 }
 // Une affaire de l'ombre (why 'dark') ou un colis ('parcel') livré : compté avec celui du jour, puis la jauge bouge selon
@@ -143,8 +145,8 @@ export function cutPull(state, cid, d) {
   for (const k of Object.keys(row).sort((a, b) => b - a)) {
     if (d <= 0) break;
     const take = Math.min(row[k], d);
-    row[k] = round1(row[k] - take); d -= take;
-    if (row[k] <= 0) delete row[k];
+    row[k] -= take; d -= take;
+    if (row[k] <= 1e-9) delete row[k];
   }
 }
 // Ce qu'une compagnie a fait descendre la jauge sur les ORDER.pullMonths derniers mois (points, positif).

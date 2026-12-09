@@ -10,18 +10,19 @@
 // scène du jeu fête déjà (niveau, haut fait, record, liste noire) n'a pas de parole de victoire : le conseiller explique
 // seulement l'étape suivante, après la scène.
 import { HOURS_PER_DAY, dateOf, formatDate } from './util.js';
-import { netWorth, assetWorth, shipsOf, levelOf, portName, bookTotal, infamyTotal, TRUST, REP_BASE_CAP, FLEET } from './core.js';
+import { netWorth, assetWorth, shipsOf, levelOf, portName, infamyTotal, shipYield, TRUST, REP_BASE_CAP, FLEET } from './core.js';
 import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, activeCompanies, dominationRivals, dominationLead, shadowLead } from './victory.js';
-import { ORDER, orderOf } from './order.js';
-import { hon, deedCount, recordsHeld, recordHolder, RECORDS, RECORD_IDS, DEEDS, DEED_IDS, DARK_COUNTRIES, HONOURS } from './honours.js';
+import { ORDER, COUNCIL, orderOf, pullOf } from './order.js';
+import { councilWaits, seatOf } from './council.js';
+import { hon, deedCount, recordsHeld, recordHolder, honoursHeld, imageShare, imageFor, RECORDS, RECORD_IDS, DEEDS, DEED_IDS, DARK_COUNTRIES, HONOURS, IMAGE } from './honours.js';
 import { TAKEOVER, sizeRatio, mayBuy, takeoverPrice, netCash, nextBuyout } from './takeover.js';
-import { DARK, DARK_KINDS, SANCTION, trustAt, darkCapable, gangLevel, darkPorts, boardOf, boardNext, jobKind, sanctionGoods, sanctionCapable } from './dark.js';
+import { DARK, DARK_KINDS, SANCTION, trustAt, gangLevel, gangRivals, darkPorts, boardOf, vendettaOf } from './dark.js';
 import { SHADY_PORTS, gangName } from '../data/sanctions.js';
 import { BLACKLIST } from './shadow.js';
-import { shadowHome } from './home.js';
+import { HOME, shadowHome, homeKind } from './home.js';
 import { OFFICE_TIERS } from '../data/offices.js';
-import { OIL_GOODS } from '../data/goods.js';
-import { SHIP_TYPES } from '../data/ships.js';
+import { OIL_GOODS, USEFUL_GOODS } from '../data/goods.js';
+import { inspectionThreshold } from './incidents.js';
 import { sealedTransponder } from './tech.js';
 import { bigReady } from './bigjob.js';
 import { seizureFine, FINE_SHARE } from './shady.js';
@@ -42,27 +43,34 @@ export const ADVISE = {
   domMonths: [6, 12, 18], // Zafir : mois tenus en tête
   holdMonths: 3,          // Grace et Leo : mois tenus (réputation 100, cinq records)
   emptyShare: 0.3, emptyDays: 90, emptyMin: 3, // conseil : part des voyages à vide sur 90 jours (au moins 3 voyages)
-  lossMonths: 6,          // conseil : un navire qui perd de l'argent sur six mois
+  // Conseil : le navire le moins rentable depuis son achat (choix du propriétaire 2026-12-09 : les pertes sur six mois
+  // accusaient les longues routes juste avant la paie). Jugé parmi les navires gardés yieldMonths mois ou plus, s'il y en
+  // a yieldShips : moins de yieldShare fois la rentabilité médiane de la flotte, ou en perte depuis l'achat. Au plus tous
+  // les yieldEvery mois, et jamais le même navire deux fois dans l'année.
+  yieldShips: 3, yieldMonths: 6, yieldShare: 0.5, yieldEvery: 6,
   worn: 60,               // conseil : un navire sous 60 % d'état
   idleCash: 0.2,          // Max : trésorerie au-delà de 20 % de la valeur nette, sans dette
   recordNear: 0.1,        // Leo : un concurrent à moins de 10 % d'un de vos records
   log: 12,                // paroles gardées dans le carnet du conseiller
   tipFrom: 1,             // pas de conseil du mois avant la fin du premier mois de jeu (2026-12-08 : 3 → 1, les conseils disent quoi faire)
   parcelDays: 10,         // Viktor : un navire à quai dans un port louche, ou qui y arrive dans les 10 jours
-  darkEvery: 30,          // Viktor, affaires noires : une parole par port noir (et une sur le port de l'ombre) au plus tous les 30 jours
+  rivalEvery: 180,        // Viktor : un gang qui travaille aussi pour un concurrent (tableau partagé), dit au plus tous les 180 jours par port
+  listedDays: 7,          // Viktor : ce qui change sur la liste noire (dénonciations, campagnes), dit une semaine après la scène
+  pullMin: 1,             // Grace, conseil maritime : un concurrent qui a fait descendre l'ordre des mers d'un point ou plus sur 12 mois
+  charterShare: 0.5,      // Grace, conseil maritime : la moitié des voyages chargés des six derniers mois en marchandises utiles
   remindMonths: 3,        // l'étape en cours redite en conseil du mois au plus une fois tous les trois mois
   // La route (2026-12-08). Les nombres écrits en toutes lettres dans les paroles (« trois voyages sur quatre »,
   // « quatre pays », « six mois ») suivent loaded, DARK_COUNTRIES et VICTORY : à réécrire s'ils changent.
   loaded: 0.75, loadedMin: 4, // Max, étape 1 : trois voyages sur quatre chargés (90 derniers jours, au moins 4 voyages)
-  earners: 3,             // Max, étape 2 : trois navires, aucun en perte sur six mois
-  bulkShare: 0.5, bulkMin: 2, // Max, étape 3 : des vraquiers pour la moitié de la flotte au moins (2 au minimum)
+  earners: 3,             // Max, étape 2 : trois navires, aucun en perte depuis son achat (parmi ceux gardés yieldMonths mois)
+  images: 3,              // Max, étape 3 : trois distinctions en même temps (hauts faits, records, méfaits : l'image, sim/honours.js)
   growLevel: 2,           // Zafir, étape 1 : le niveau 3 (indice 2)
   records: 3,             // Leo, étape 2 : trois records
 };
 
 // L'état du conseiller d'une compagnie d'un joueur (nouvelle partie : Max, pas encore choisi). route : l'étape en cours
 // de « La route » ({ at, t } : son indice, la dernière fois qu'elle a été dite), qui n'avance que vers l'avant.
-export const newAdvisor = (picked = false) => ({ id: 'max', picked, changed: null, done: {}, unread: picked, log: [], tip: null, snaps: {}, recs: [], watch: {}, route: null, bigSaid: null, said: {} });
+export const newAdvisor = (picked = false) => ({ id: 'max', picked, changed: null, done: {}, unread: picked, log: [], tip: null, recs: [], watch: {}, route: null, bigSaid: null, said: {} });
 
 // ---------- Changement libre, une fois par mois ----------
 const monthIndex = (t) => { const d = dateOf(t); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
@@ -147,6 +155,8 @@ function stepsOf(state, c, id) {
         () => `Réputation parfaite, capitaine, quelle fierté ! Tenez-la ${months} mois sans retomber sous ${VICTORY.repHoldFloor} : vous en êtes capable.`, { again: true }),
       step('hold', `${ADVISE.holdMonths} mois tenus`, () => heldMonths(state, c.repHold) >= ADVISE.holdMonths,
         () => `${ADVISE.holdMonths} mois tenus, magnifique ! Plus que ${months - ADVISE.holdMonths}, et vous serez la compagnie la plus respectée des mers.`, { again: true }),
+      // Le conseil attend la mesure du joueur (séance de l'année ou d'urgence) : celle qui sert le mieux maintenant.
+      step('voice', 'Le Conseil vous donne sa voix', () => councilWaits(state, c.id), () => councilAdvice(state, c), { again: true }),
     ];
   }
   if (id === 'leo') {
@@ -162,9 +172,29 @@ function stepsOf(state, c, id) {
   // alertes à 75 et 90 % ont déjà leurs annonces : rien de plus ici).
   const lead = shadowLead(state, c);
   return [
+    // Sur la liste noire, les autres frappent sans retenue (dénonciation à la douane, campagnes sans vertu ni fuite :
+    // sim/plots.js) ; dit une fois, une semaine après la scène de la liste.
+    step('listed', 'Sur la liste', () => !!c.blacklisted && state.t - (c.blacklisted.t ?? 0) >= ADVISE.listedDays * D,
+      () => 'Sur la liste, on vous vise sans remords. Les honnêtes paient un informateur pour signaler vos cargaisons noires à la douane, et leurs campagnes contre vous ne leur coûtent plus aucune vertu ni ne s\'ébruitent jamais. Vos affaires noires, dans un vieux petit cargo discret. Et quand la rumeur d\'une campagne arrive, parez.'),
     step('rival', 'Un autre tire plus fort', () => shadowSet(c) && !!lead.best && lead.best.pull > lead.mine,
       () => `${lead.best.c.name} a fait plus descendre l'ordre des mers que vous sur ${ORDER.pullMonths} mois. Si la jauge tombait à ${VICTORY.shadowOrder} aujourd'hui, c'est elle qui gagnerait. Plus d'affaires, plus souvent, et la grosse affaire de l'année dès qu'elle est prête.`), // une fois (la page de la flotte fantôme suit la course)
   ];
+}
+
+// Grace, quand le conseil attend la mesure du joueur : un concurrent qui fait tomber l'ordre des mers → la chasse aux
+// trafics ; le concurrent le plus près d'une victoire sur des navires usés → les inspections ; une flotte qui porte surtout
+// des marchandises utiles → la charte. Le joueur choisit dans la fenêtre du conseil.
+function councilAdvice(state, c) {
+  const rivals = activeCompanies(state).filter((r) => r.id !== c.id);
+  const puller = rivals.map((r) => ({ r, p: pullOf(state, r.id) })).filter((x) => x.p >= ADVISE.pullMin).sort((a, b) => b.p - a.p)[0];
+  if (puller) return `Le Conseil vous donne sa voix ! ${puller.r.name} tire l'ordre des mers vers le bas avec ses affaires de l'ombre : la « Chasse aux trafics » fera fouiller ses cales partout, et l'ordre remontera. À vous de choisir, bien sûr.`;
+  const kinds = Object.keys(VICTORY_INFO).filter((k) => victoryOn(state, k));
+  const lead = rivals.map((r) => ({ r, f: Math.max(0, ...kinds.map((k) => victoryProgress(state, r, k).frac)) })).sort((a, b) => b.f - a.f)[0];
+  const fleet = lead && shipsOf(state, lead.r.id), worn = fleet ? fleet.filter((s) => s.condition < inspectionThreshold((state.t - s.builtT) / (365 * D))).length : 0;
+  if (lead?.f > 0 && worn && worn >= fleet.length / 3) return `Le Conseil vous donne sa voix ! ${lead.r.name}, le plus près d'une victoire, navigue sur des navires usés : les « Inspections dans tous les ports » les retiendront plus souvent à quai. À vous de choisir, bien sûr.`;
+  const trips = shipsOf(state, c.id).flatMap((s) => (s.st?.trips || []).filter((tr) => tr.d0 >= state.t - 6 * MONTH && tr.kind !== 'lest'));
+  if (trips.length && trips.filter((tr) => USEFUL_GOODS.includes(tr.good)).length >= ADVISE.charterShare * trips.length) return `Le Conseil vous donne sa voix ! Vos navires portent surtout des marchandises utiles : avec la « Charte des cargaisons propres », elles paient ${pctOf(COUNCIL.charter)} de plus pour tout le monde, et le pétrole ${pctOf(COUNCIL.charter)} de moins. À vous de choisir, bien sûr.`;
+  return `Le Conseil vous donne sa voix ! Les inspections visent les navires usés, la chasse aux trafics vise l'ombre, la charte paie les cargaisons utiles : prenez celle qui gêne vos concurrents plus que vous. Chaque mesure remonte l'ordre des mers de ${COUNCIL.order}.`;
 }
 
 // ---------- La route : les étapes de chaque conseiller ----------
@@ -172,9 +202,19 @@ function stepsOf(state, c, id) {
 // relire ; say() : la même chose dans sa voix, dite à l'ouverture de l'étape (et en rappel, tous les trois mois au plus) ; prog() :
 // où vous en êtes ; done() : franchie. La dernière étape est la victoire elle-même : jamais franchie ici.
 const stage = (key, name, goal, how, say, prog, done = () => false) => ({ key, name, goal, how, say, prog, done });
-const familyCount = (state, c, fam) => shipsOf(state, c.id).filter((s) => SHIP_TYPES[s.type].holds[0] === fam).length;
-// Navires qui perdent de l'argent sur six mois (relevés du 1er de chaque mois), le pire d'abord.
-const losingShips = (state, c) => shipsOf(state, c.id).map((s) => { const v = c.advisor.snaps[s.id] || []; return { s, d: v.length > ADVISE.lossMonths ? v[v.length - 1] - v[0] : 0 }; }).filter((x) => x.d < 0).sort((a, b) => a.d - b.d);
+// Rentabilité depuis l'achat (choix du propriétaire 2026-12-09 : « souligner le moins rentable depuis le début ») : le
+// chiffre de Bureau › Résultats › Par navire, tri « Rentabilité » (sim/core.js shipYield). Seuls les navires gardés
+// ADVISE.yieldMonths mois ou plus sont jugés : sur une longue route, le fret n'est compté qu'à la livraison.
+const judged = (state, c) => shipsOf(state, c.id).map((s) => ({ s, f: shipYield(state, s) })).filter((x) => x.f.annual != null && x.f.days >= ADVISE.yieldMonths * 365 / 12);
+const lossMakers = (state, c) => judged(state, c).filter((x) => x.f.result < 0);
+// Le moins rentable, s'il traîne loin derrière la flotte (moins de la moitié de la médiane) ou perd de l'argent ; mid : la
+// rentabilité médiane de la flotte jugée.
+function worstShip(state, c) {
+  const xs = judged(state, c).sort((a, b) => a.f.annual - b.f.annual);
+  if (xs.length < ADVISE.yieldShips) return null;
+  const m = xs.length >> 1, mid = xs.length % 2 ? xs[m].f.annual : (xs[m - 1].f.annual + xs[m].f.annual) / 2;
+  return xs[0].f.result < 0 || xs[0].f.annual < ADVISE.yieldShare * mid ? { ...xs[0], mid } : null;
+}
 // Voyages des 90 derniers jours : nombre, et à vide (sans cargaison ni colis discret).
 function recentTrips(state, c) {
   const trips = shipsOf(state, c.id).flatMap((s) => (s.st?.trips || []).filter((tr) => tr.d0 >= state.t - ADVISE.emptyDays * D));
@@ -195,18 +235,18 @@ function routeOf(state, c, id) {
         () => { const t = recentTrips(state, c); return `Voyages chargés : ${t.n - t.empty} / ${t.n} (${ADVISE.emptyDays} derniers jours)`; },
         () => { const t = recentTrips(state, c); return t.n >= ADVISE.loadedMin && (t.n - t.empty) / t.n >= ADVISE.loaded; }),
       stage('earn', 'Grandir avec ce qui rapporte', `${ADVISE.earners} navires, tous rentables`,
-        () => 'On grandit avec des navires qui gagnent. Bureau › Résultats › Par navire montre ce que chacun rapporte. Chez le courtier, chaque modèle montre ses points forts sur des échelles ; un vieux navire bon marché coûte plus en réparations.',
-        () => 'Un navire de plus quand les autres rapportent, pas avant. Bureau › Résultats › Par navire : vous voyez qui gagne et qui coûte. Chez le courtier, les échelles disent à quoi sert chaque modèle. Les vieux pas chers ? Ils passent leur vie au chantier. Faites vos comptes, capitaine !',
-        () => `Navires : ${Math.min(n, ADVISE.earners)} / ${ADVISE.earners} · en perte : ${losingShips(state, c).length}`,
-        () => n >= ADVISE.earners && !losingShips(state, c).length),
-      stage('bulk', 'Les bons navires', 'Des vraquiers pour la moitié de la flotte',
-        () => 'Les vraquiers sont les gains les plus réguliers : du minerai, du charbon ou du grain à charger dans la plupart des ports, alors leurs cales voyagent rarement à vide.',
-        () => 'Vous voulez une machine à cash ? Des vraquiers ! Minerai, charbon, grain : il y en a à charger presque partout, alors leurs cales ne dorment jamais. Le reste de la flotte, c\'est pour le plaisir.',
-        () => `Vraquiers : ${familyCount(state, c, 'vrac')} / ${n} dans la flotte`,
-        () => { const b = familyCount(state, c, 'vrac'); return b >= ADVISE.bulkMin && b >= ADVISE.bulkShare * n; }),
+        () => `On grandit avec des navires qui gagnent. Bureau › Résultats › Par navire, tri « Rentabilité », montre ce que chacun rapporte pour son prix depuis l'achat ; un navire est jugé après ${ADVISE.yieldMonths} mois, le temps que ses longues routes paient. Chez le courtier, chaque modèle montre ses points forts sur des échelles ; un vieux navire bon marché coûte plus en réparations.`,
+        () => 'Un navire de plus quand les autres rapportent, pas avant. Bureau › Résultats › Par navire, tri « Rentabilité » : vous voyez qui gagne et qui coûte, depuis l\'achat. Chez le courtier, les échelles disent à quoi sert chaque modèle. Les vieux pas chers ? Ils passent leur vie au chantier. Faites vos comptes, capitaine !',
+        () => `Navires : ${Math.min(n, ADVISE.earners)} / ${ADVISE.earners} · en perte depuis l'achat : ${lossMakers(state, c).length}`,
+        () => n >= ADVISE.earners && !lossMakers(state, c).length),
+      stage('image', 'Une image qui vaut de l\'or', `${ADVISE.images} distinctions en même temps`,
+        () => `Le classement lit la valeur nette : vos actifs (navires et trésorerie, moins les dettes) plus l'image de vos distinctions. Chaque haut fait, record ou méfait tenu en ajoute une part : ${pctOf(imageFor(1))} des actifs pour une, ${pctOf(imageFor(2))} pour deux, ${pctOf(imageFor(3))} pour trois, jusqu'à ${pctOf(IMAGE.cap)}. Les hauts faits restent acquis (sauf « Le Juste ») ; un record ou un méfait part avec celui qui le prend. Les niveaux du bureau et les prêteurs ne comptent que les actifs. Chaque distinction donne aussi un avantage, écrit dessus.`,
+        () => `Vous voulez valoir plus sans acheter un seul navire ? Des distinctions, capitaine ! Chaque haut fait, record ou méfait tenu ajoute une part de vos actifs à votre valeur : ${pctOf(imageFor(ADVISE.images))} de plus au classement avec ${ADVISE.images}. Et les hauts faits, c'est à vie ! Les médailles 🌟 🏆 🗡 disent lesquels sont à portée.`,
+        () => `Distinctions : ${Math.min(honoursHeld(state, c), ADVISE.images)} / ${ADVISE.images} · image : +${pctOf(imageShare(state, c))} de vos actifs`,
+        () => honoursHeld(state, c) >= ADVISE.images),
       stage('first', 'Rester numéro un', state.settings.duration ? 'Numéro un du classement à la date limite' : 'Numéro un du classement',
-        () => `Le classement, c'est la valeur nette : navires et trésorerie, moins les dettes. Un concurrent à ${pctOf(ADVISE.rivalAt)} d'une victoire reçoit un point rouge, et Max vous dit comment le freiner (« À freiner », plus bas).`,
-        () => 'Maintenant, on reste devant ! Le classement, c\'est la valeur nette : navires plus caisse, moins les dettes. Et si un concurrent approche d\'une victoire, je vous le dis, avec la façon de le freiner. Personne ne gagne avant nous, capitaine !',
+        () => `Le classement, c'est la valeur nette : navires et trésorerie, moins les dettes, plus l'image de vos distinctions. Un concurrent à ${pctOf(ADVISE.rivalAt)} d'une victoire reçoit un point rouge, et Max vous dit comment le freiner (« À freiner », plus bas).`,
+        () => 'Maintenant, on reste devant ! Le classement, c\'est la valeur nette : navires plus caisse, moins les dettes, plus l\'image de vos distinctions. Et si un concurrent approche d\'une victoire, je vous le dis, avec la façon de le freiner. Personne ne gagne avant nous, capitaine !',
         () => (state.settings.duration ? `Rang : ${rankOf(state, c)} / ${activeCompanies(state).length} · ${Math.max(0, Math.round(monthsLeft(state)))} mois avant la fin` : `Rang : ${rankOf(state, c)} / ${activeCompanies(state).length}`)),
     ];
   }
@@ -215,8 +255,8 @@ function routeOf(state, c, id) {
     const top = TAKEOVER.premium + TAKEOVER.premiumTrust * 100, months = holdMonthsOf(VICTORY.domHoldDays);
     return [
       stage('grow', 'Grandir', `Le niveau ${ADVISE.growLevel + 1} : ${money(OFFICE_TIERS[ADVISE.growLevel].min)} de valeur nette`,
-        () => `Pour racheter un concurrent, il faut valoir ${size} fois plus que lui. La valeur nette, ce sont les navires et la trésorerie moins les dettes ; elle grandit avec ce que gagnent vos navires. Le plus rapide : des navires d'occasion bon marché, vite remboursés ; ils tombent plus souvent en panne, alors gardez-les réparés. Jusqu'à ${FLEET.free} navires, la flotte ne coûte rien de plus ; au-delà, chaque navire ajoute des frais de siège, de plus en plus chers : passé ce cap, grandissez avec de plus gros navires plutôt qu'avec plus de navires.`,
-        () => `Mon très cher ami, commençons par grandir. Pour acheter un rival, il faut valoir ${size} fois ce qu'il vaut, et votre valeur, ce sont vos navires et votre caisse, moins vos dettes. Le plus élégant ? De bons navires d'occasion, bon marché, qui se remboursent vite. Gardez-les bien réparés, ils le méritent. Et au-delà de ${FLEET.free} navires, le siège coûte un peu plus à chaque navire : passé ce cap, mon ami, préférez de plus gros navires à de plus nombreux.`,
+        () => `Pour racheter un concurrent, il faut valoir ${size} fois plus que lui. La valeur nette, ce sont les navires et la trésorerie moins les dettes, plus l'image de vos distinctions ; elle grandit avec ce que gagnent vos navires. Le plus rapide : des navires d'occasion bon marché, vite remboursés ; ils tombent plus souvent en panne, alors gardez-les réparés. Jusqu'à ${FLEET.free} navires, la flotte ne coûte rien de plus ; au-delà, chaque navire ajoute des frais de siège, de plus en plus chers : passé ce cap, grandissez avec de plus gros navires plutôt qu'avec plus de navires.`,
+        () => `Mon très cher ami, commençons par grandir. Pour acheter un rival, il faut valoir ${size} fois ce qu'il vaut, et votre valeur, ce sont vos navires et votre caisse, moins vos dettes, plus l'image de vos distinctions. Le plus élégant ? De bons navires d'occasion, bon marché, qui se remboursent vite. Gardez-les bien réparés, ils le méritent. Et au-delà de ${FLEET.free} navires, le siège coûte un peu plus à chaque navire : passé ce cap, mon ami, préférez de plus gros navires à de plus nombreux.`,
         () => `Valeur nette : ${money(worth)} / ${money(OFFICE_TIERS[ADVISE.growLevel].min)}`,
         () => levelOf(c) >= ADVISE.growLevel),
       stage('cash', `Le niveau ${lv}, en caisse`, `Le niveau ${lv} (${money(OFFICE_TIERS[TAKEOVER.minLevel].min)}), sans dette`,
@@ -244,7 +284,11 @@ function routeOf(state, c, id) {
     ];
   }
   if (id === 'grace') {
-    const months = holdMonthsOf(VICTORY.repHoldDays), floor = VICTORY.repHoldFloor;
+    // Grace siège au conseil maritime (choix du propriétaire 2026-12-09 : « elle devrait faire partie du conseil ») : la
+    // route passe par un siège à sa table. Le mot « conseil » reste hors des noms d'étape (le rail, la fenêtre du conseil
+    // et son titre le portent déjà).
+    const months = holdMonthsOf(VICTORY.repHoldDays), floor = VICTORY.repHoldFloor, green = homeKind(c.homePort) === 'verte';
+    const seat = seatOf(state), G = HOME.greenTax;
     return [
       stage('trust', 'Être fiable', `Confiance ${ADVISE.trust}`,
         () => 'La confiance suit vos livraisons à l\'heure comparées à celles des autres compagnies, sur une dizaine de mois : chaque retard ou cargaison abîmée compte. Prenez les contrats que votre navire peut tenir (l\'offre montre son arrivée prévue, et « retard probable » quand ça ne passe pas).',
@@ -252,13 +296,21 @@ function routeOf(state, c, id) {
         () => `Confiance : ${Math.floor(c.confidence ?? 0)} / ${ADVISE.trust}`,
         () => (c.confidence ?? 0) >= ADVISE.trust),
       stage('virtue', 'Soigner son image', `Vertu ${ADVISE.virtue}`,
-        () => 'La vertu, c\'est votre image dans la presse. Les cargaisons utiles (céréales, café et cacao, fruits, bois, vaccins), les aides d\'urgence et la vitesse réduite (bonus sous le curseur de vitesse) la font monter ; le pétrole, la contrebande et les amendes la font baisser. La réputation est la plus basse de la confiance et de la vertu.',
-        () => 'Maintenant, votre image ! La presse adore les cargaisons utiles : céréales, café, fruits, bois. Elle adore aussi les aides d\'urgence et les navires qui ralentissent, le bonus est sous le curseur de vitesse. Le pétrole et les affaires louches, beaucoup moins. Votre réputation, c\'est la plus basse de vos deux notes : soignons les deux !',
+        () => `La vertu, c'est votre image dans la presse. Les cargaisons utiles (céréales, café et cacao, fruits, bois, vaccins), les aides d'urgence et la vitesse réduite (bonus sous le curseur de vitesse) la font monter ; le pétrole, la contrebande et les amendes la font baisser. La réputation est la plus basse de la confiance et de la vertu.${green ? ` Votre port d'attache est une ville verte : au-dessus de ${G.from} de vertu, l'impôt sur les bénéfices baisse, jusqu'à ${pctOf(G.cut)} de moins à 100.` : ''}`,
+        () => `Maintenant, votre image ! La presse adore les cargaisons utiles : céréales, café, fruits, bois. Elle adore aussi les aides d'urgence et les navires qui ralentissent, le bonus est sous le curseur de vitesse. Le pétrole et les affaires louches, beaucoup moins. Votre réputation, c'est la plus basse de vos deux notes : soignons les deux !${green ? ` Et chez vous, ville verte, chaque point de vertu au-dessus de ${G.from} fait baisser vos impôts : jusqu'à ${pctOf(G.cut)} de moins à 100 !` : ''}`,
         () => `Vertu : ${Math.floor(c.virtue ?? 0)} / ${ADVISE.virtue}`,
         () => (c.virtue ?? 0) >= ADVISE.virtue),
+      stage('seat', 'Une place à la table', `Réputation ${COUNCIL.rep} et ${COUNCIL.deeds} hauts faits, la meilleure note`,
+        () => `Au conseil maritime siège la compagnie la mieux notée parmi celles à réputation ${COUNCIL.rep} avec ${COUNCIL.deeds} hauts faits, hors liste noire. Une fois par an, elle choisit une mesure de ${holdMonthsOf(COUNCIL.lasts)} mois pour le monde entier (inspections des navires usés, chasse aux trafics ou charte des cargaisons propres), annoncée ${COUNCIL.notice} jours avant ; au début de la mesure, l'ordre des mers monte de ${COUNCIL.order}. Sous ${ORDER.low[0]}, le conseil se réunit d'urgence : la meilleure réputation à ${COUNCIL.urgent} ou plus y siège. Les hauts faits les plus rapides : livrer à temps les aides d'urgence, dénoncer un chargeur qui vous triche (proposé au paiement), garder des chargeurs fidèles (Bureau › Chargeurs). Les huit sont sur la page de la médaille 🌟.`,
+        () => `Au Conseil, on parle de vous ! Pour y siéger : réputation ${COUNCIL.rep}, ${COUNCIL.deeds} hauts faits, et la meilleure note de toutes les compagnies. Les plus rapides : les aides d'urgence livrées à temps, un chargeur tricheur dénoncé, des chargeurs fidèles. Et une fois à la table, c'est vous qui choisissez la mesure de l'année : l'ordre des mers monte de ${COUNCIL.order}. Je vous garde une place !`,
+        () => {
+          const rep = Math.floor(c.reputation ?? 0), n = Math.min(deedCount(c), COUNCIL.deeds);
+          return seat && seat !== c ? `Réputation ${rep} / ${COUNCIL.rep} · hauts faits ${n} / ${COUNCIL.deeds} · ${seat.name} siège devant vous` : `Réputation ${rep} / ${COUNCIL.rep} · hauts faits ${n} / ${COUNCIL.deeds}`;
+        },
+        () => seat === c),
       stage('deeds', 'Les hauts faits', `${VICTORY.repDeeds} hauts faits`,
-        () => `La réputation s'arrête à ${REP_BASE_CAP} ; chacun de vos ${VICTORY.repDeeds} premiers hauts faits relève ce plafond d'un point et votre confiance de ${TRUST.deed}. Les plus rapides : livrer à temps les aides d'urgence, dénoncer un chargeur qui vous triche (proposé au paiement), garder des chargeurs fidèles (Bureau › Chargeurs). Les huit sont sur la page de la médaille 🌟.`,
-        () => `Les hauts faits, maintenant : c'est là que vous allez briller ! La réputation s'arrête à ${REP_BASE_CAP}, et chacun de vos ${VICTORY.repDeeds} premiers hauts faits relève ce plafond et fait monter votre confiance. Livrez les aides d'urgence à temps, dénoncez un chargeur qui triche, gardez vos chargeurs fidèles. Je suis sûre que vous en avez déjà un en vue !`,
+        () => `La réputation s'arrête à ${REP_BASE_CAP} ; chacun de vos ${VICTORY.repDeeds} premiers hauts faits relève ce plafond d'un point et votre confiance de ${TRUST.deed}. Chaque haut fait donne aussi un avantage, écrit dessus, gardé pour de bon (sauf « Le Juste », qui se perd et se regagne). Les huit sont sur la page de la médaille 🌟, avec ce qui manque pour chacun.`,
+        () => `Les hauts faits, maintenant : c'est là que vous allez briller ! La réputation s'arrête à ${REP_BASE_CAP}, et chacun de vos ${VICTORY.repDeeds} premiers hauts faits relève ce plafond et fait monter votre confiance. Chacun vous donne aussi un avantage, écrit dessus. La page de la médaille 🌟 dit lequel est le plus proche. Je suis sûre que vous en avez déjà un en vue !`,
         () => {
           const n = deedCount(c), had = c.hon?.deeds || {};
           const near = DEED_IDS.filter((d) => !had[d]).map((d) => ({ d, p: DEEDS[d].progress(state, c) })).filter((x) => !x.p.impossible).sort((a, b) => b.p.frac - a.p.frac)[0];
@@ -266,8 +318,8 @@ function routeOf(state, c, id) {
         },
         () => deedCount(c) >= VICTORY.repDeeds),
       stage('hold', 'Cent, tenu six mois', `Réputation 100 et niveau ${VICTORY.repLevel + 1}, puis ${months} mois sans retomber sous ${floor}`,
-        () => `Vos concurrents sont prévenus à ${pctOf(VICTORY.alerts[0])} et ${pctOf(VICTORY.alerts[1])} de votre victoire et peuvent lancer une campagne contre votre image. Retomber sous ${floor} remet le compte à zéro.`,
-        () => `Le sommet, capitaine ! Réputation 100 et le niveau ${VICTORY.repLevel + 1}, puis ${months} mois sans retomber sous ${floor}. Vos concurrents seront prévenus, et certains essaieront de vous salir. Restez irréprochable : sous ${floor}, le compte repart de zéro. Je crois en vous !`,
+        () => `Vos concurrents sont prévenus à ${pctOf(VICTORY.alerts[0])} et ${pctOf(VICTORY.alerts[1])} de votre victoire et peuvent lancer une campagne contre votre image. Retomber sous ${floor} remet le compte à zéro. Plus la réputation monte, plus la marine répond vite à vos appels : à 100, vos navires se défendent au mieux contre les pirates.`,
+        () => `Le sommet, capitaine ! Réputation 100 et le niveau ${VICTORY.repLevel + 1}, puis ${months} mois sans retomber sous ${floor}. Vos concurrents seront prévenus, et certains essaieront de vous salir. Restez irréprochable : sous ${floor}, le compte repart de zéro. Et à 100, la marine accourt dès que vos navires appellent : les pirates n'ont qu'à bien se tenir. Je crois en vous !`,
         () => {
           const rep = Math.floor(c.reputation ?? 0), lv = levelOf(c) + 1, need = VICTORY.repLevel + 1;
           return c.repHold ? `Réputation ${rep} · niveau ${lv} / ${need} · ${Math.floor(heldMonths(state, c.repHold))} / ${months} mois` : `Réputation ${rep} · niveau ${lv} / ${need}`;
@@ -316,13 +368,13 @@ function routeOf(state, c, id) {
       },
       () => (home ? H.parcels >= DARK.trust : trustedPorts(c).length > 0)),
     stage('dark', 'La première affaire noire', 'Livrer une affaire noire',
-      () => `Un gang qui vous voit comme un partenaire fiable affiche ses affaires sur son tableau : une par mois, une par semaine dans votre port de l'ombre. On le voit de partout (page du port, page de la flotte fantôme) ; on le prend dans l'onglet Contrats d'un navire à quai chez lui, cales vides : déchargez votre contrat, puis prenez l'affaire. Armes, drogue ou passagers pour les cargos et les porte-conteneurs ; dans les ports qui exportent brut, carburants, gaz, charbon ou minerai, une cargaison sous sanctions pour les pétroliers, les méthaniers et les vraquiers. La paie, la date limite et la douane sont fixées quand vous la prenez. La laisser ne coûte rien ; la livrer en retard ne paie rien et fâche le gang. Le meilleur outil reste un vieux petit cargo : la douane le regarde moins, et le perdre ne ruine pas.`,
+      () => `Un gang qui vous voit comme un partenaire fiable pose ses affaires sans les afficher : une par mois, une par semaine dans votre port de l'ombre. Viktor vous dit quelle ville a du travail pour vous, et à peu près quoi ; le navire, c'est à vous de le trouver. Amenez-le à quai dans ce port, cales vides : l'affaire vous est proposée là. Armes, drogue ou passagers voyagent en cargo ou en porte-conteneurs ; dans les ports qui exportent brut, carburants, gaz, charbon ou minerai, une cargaison sous sanctions part en pétrolier, méthanier ou vraquier. La paie, la date limite et la douane sont fixées quand vous la prenez. La laisser ne coûte rien ; la livrer en retard ne paie rien et fâche le gang. Le meilleur outil reste un vieux petit cargo : la douane le regarde moins, et le perdre ne ruine pas.`,
       () => {
         const p = trustedPorts(c)[0];
         if (!p) return routeOf(state, c, 'viktor')[1].how();
         return shadowHome(c, p)
-          ? `Le gang vous connaît. Chez vous, à ${portName(p)}, son tableau change chaque semaine. Un vieux petit cargo, cales vides, à quai : regardez le tableau dans l'onglet Contrats. Toute la cale, des millions, et un dossier secret à votre nom. Regardez la discrétion du navire avant de prendre : c'est votre risque à la douane. Laisser une affaire ne coûte rien. La livrer en retard, si.`
-          : `${portName(p)} vous connaît. Je me demande pourquoi. Son tableau est sur la page du port, avec la date de la prochaine affaire. Un contrat jusque là-bas, vous déchargez, et l'affaire est à votre navire s'il a la bonne cale. Un vieux petit cargo pour les armes et le reste ; un pétrolier ou un vraquier pour les cargaisons sous sanctions. Regardez la discrétion avant de prendre. Laisser une affaire ne coûte rien.`;
+          ? `Le gang vous connaît. Chez vous, à ${portName(p)}, il a du travail chaque semaine : je vous dirai quand, et à peu près quoi. Un navire à quai chez vous, cales vides, et on vous le propose. Toute la cale, des millions, et un dossier secret à votre nom. Regardez la discrétion du navire avant de prendre : c'est votre risque à la douane. Laisser une affaire ne coûte rien. La livrer en retard, si.`
+          : `${portName(p)} vous connaît. Je me demande pourquoi. Quand ses gens auront du travail, je vous dirai la ville, et à peu près quoi. Le bateau, c'est votre affaire. Un contrat jusque là-bas, vous videz les cales, et on vous propose l'affaire à quai. Regardez la discrétion avant de prendre. Laisser une affaire ne coûte rien.`;
       },
       () => (H.darkDone > 0 ? 'Affaire noire : faite' : 'Affaire noire : pas encore'),
       () => H.darkDone > 0),
@@ -399,12 +451,24 @@ const VOICE = {
     grace: () => 'Une astuce : dans Appareiller, le chiffre sur chaque port compte les contrats qui y attendent votre navire. Choisissez un port qui en a, et chaque retour paiera son carburant et ses escales !',
     leo: () => 'Mon secret, rien que pour vous : dans Appareiller, le chiffre sur chaque port compte les contrats qui y attendent le navire. Je n\'ai jamais choisi un port à zéro. Un retour chargé paie son carburant et ses escales.',
   },
-  loss: {
-    max: (s, x) => `Donnez une nouvelle route au ${s}, capitaine : il a perdu ${x} en ${ADVISE.lossMonths} mois. Bureau › Résultats › Par navire montre ce qui lui coûte. Visez des contrats qui le remplissent dans les deux sens, ou vendez-le pour un navire qui rapporte !`,
-    zafir: (s, x) => `Mon ami, offrons une nouvelle route à ce cher ${s} : il a perdu ${x} en ${ADVISE.lossMonths} mois, et cela pèse sur votre valeur nette. Bureau › Résultats › Par navire montre ce qui lui coûte. Des contrats mieux choisis, ou une vente élégante.`,
-    grace: (s, x) => `Le ${s} mérite une nouvelle route ! Il a perdu ${x} en ${ADVISE.lossMonths} mois : Bureau › Résultats › Par navire montre ce qui lui coûte. Des contrats à sa mesure, et il repartira, ou un nouveau propriétaire qui saura l'employer.`,
-    leo: (s, x) => `Changez la route du ${s} : il a perdu ${x} en ${ADVISE.lossMonths} mois. Moi, je regarde Bureau › Résultats › Par navire chaque semaine : on y voit ce qui coûte. Des contrats à sa mesure, ou vendez-le. Un navire qui perd ne bat aucun record.`,
-    viktor: (s, x) => `Donnez au ${s} un travail qui paie : il a perdu ${x} en ${ADVISE.lossMonths} mois. Un contrat, et un colis caché en plus. Bureau › Résultats › Par navire, si vous voulez savoir où part l'argent. Sinon, vendez-le.`,
+  // Le navire le moins rentable depuis son achat (s : son nom ; f : ses chiffres, sim/core.js shipYield ; mid : la
+  // rentabilité médiane de la flotte jugée). En perte, la somme ; sinon, sa rentabilité contre celle de la flotte.
+  rent: {
+    max: (s, f, mid) => (f.result < 0
+      ? `Trouvez au ${s} des contrats à sa taille, ou vendez-le pour un navire qui rapporte, capitaine : il a perdu ${money(-f.result)} depuis son achat. Bureau › Résultats › Par navire, tri « Rentabilité » : il est en bas de la liste !`
+      : `Trouvez au ${s} des contrats à sa taille, ou vendez-le pour un navire qui rapporte, capitaine : depuis son achat, il rapporte ${pctOf(f.annual)} de son prix par an, quand la moitié de la flotte fait ${pctOf(mid)} ou plus. Bureau › Résultats › Par navire, tri « Rentabilité » !`),
+    zafir: (s, f, mid) => (f.result < 0
+      ? `Mon ami, offrons au ${s} des contrats plus dignes de lui, ou une vente élégante : il a perdu ${money(-f.result)} depuis son achat, et cela pèse sur votre valeur nette. Bureau › Résultats › Par navire, tri « Rentabilité ».`
+      : `Mon ami, offrons au ${s} des contrats plus dignes de lui, ou une vente élégante : depuis son achat, il rapporte ${pctOf(f.annual)} de son prix par an, quand la moitié de votre flotte fait ${pctOf(mid)} ou plus. Bureau › Résultats › Par navire, tri « Rentabilité ».`),
+    grace: (s, f, mid) => (f.result < 0
+      ? `Des contrats à sa mesure pour le ${s}, ou un nouveau propriétaire qui saura l'employer ! Il a perdu ${money(-f.result)} depuis son achat : Bureau › Résultats › Par navire, tri « Rentabilité », montre ce qui lui coûte.`
+      : `Des contrats à sa mesure pour le ${s}, et il repartira ! Depuis son achat, il rapporte ${pctOf(f.annual)} de son prix par an, quand la moitié de vos navires font ${pctOf(mid)} ou plus : Bureau › Résultats › Par navire, tri « Rentabilité ».`),
+    leo: (s, f, mid) => (f.result < 0
+      ? `Changez la route du ${s}, ou vendez-le : il a perdu ${money(-f.result)} depuis son achat. Moi, je trie Bureau › Résultats › Par navire par « Rentabilité » chaque semaine. Un navire qui perd ne bat aucun record.`
+      : `Changez la route du ${s}, ou vendez-le : depuis son achat, il rapporte ${pctOf(f.annual)} de son prix par an, quand la moitié de vos navires font ${pctOf(mid)} ou plus. Moi, je trie Bureau › Résultats › Par navire par « Rentabilité » chaque semaine. Mes navires étaient tous en haut de la liste.`),
+    viktor: (s, f) => (f.result < 0
+      ? `Un contrat et un colis à chaque voyage pour le ${s}, ou vendez-le. Il a perdu ${money(-f.result)} depuis que vous l'avez acheté. Les autres paient pour lui. Bureau › Résultats › Par navire, tri « Rentabilité », si les chiffres vous intéressent.`
+      : `Un contrat et un colis à chaque voyage pour le ${s}, ou vendez-le. C'est le plus mauvais placement de votre flotte depuis que vous l'avez acheté : ${pctOf(f.annual)} de son prix par an. Les autres paient pour lui. Bureau › Résultats › Par navire, tri « Rentabilité », si les chiffres vous intéressent.`),
   },
   worn: {
     max: (s, x) => `Passez le ${s} au chantier, capitaine (onglet Escale) : à ${x} d'état, il tombe plus souvent en avarie et les inspecteurs le retiennent. Un navire réparé gagne de l'argent, un navire retenu en perd !`,
@@ -424,9 +488,10 @@ function tips(state, c) {
   // Voyages à vide sur les 90 derniers jours.
   const t = recentTrips(state, c);
   if (VOICE.empty[A.id] && t.n >= ADVISE.emptyMin && t.empty / t.n >= ADVISE.emptyShare) out.push({ key: 'empty', text: VOICE.empty[A.id]() });
-  // Un navire qui perd de l'argent sur six mois.
-  const losers = losingShips(state, c);
-  if (losers.length) out.push({ key: 'loss', text: VOICE.loss[A.id](losers[0].s.name, money(-losers[0].d)) });
+  // Le navire le moins rentable depuis son achat : au plus tous les six mois, jamais le même deux fois dans l'année (mark :
+  // les dates à garder dans A.said quand le conseil est dit).
+  const w = worstShip(state, c), said = A.said || {};
+  if (w && state.t - (said.rent ?? -1e9) >= ADVISE.yieldEvery * MONTH && state.t - (said[`rent:${w.s.id}`] ?? -1e9) >= 365 * D) out.push({ key: 'rent', text: VOICE.rent[A.id](w.s.name, w.f, w.mid), mark: ['rent', `rent:${w.s.id}`] });
   // Un navire usé.
   const worn = ships.filter((s) => s.condition < ADVISE.worn && s.busyWhat !== 'réparation').sort((a, b) => a.condition - b.condition)[0];
   if (worn) out.push({ key: 'worn', text: VOICE.worn[A.id](worn.name, pct(worn.condition)) });
@@ -453,6 +518,8 @@ function pathTip(state, c) {
     const nc = netCash(state, c);
     if (near && nc < near.price) return { key: 'buy', text: `Mon ami, remboursez vos prêts : ${near.r.name} est à portée, et un rachat se paie comptant. Il vous manque ${money(near.price - nc)} de trésorerie nette.` };
   } else if (id === 'grace') {
+    // L'ordre des mers en Eaux troubles : ce que la compagnie peut faire pour le remonter (sim/order.js ORDER.moves).
+    if (orderOf(state) < ORDER.low[0]) return { key: 'order', text: 'Remontons l\'ordre des mers ! Une aide d\'urgence livrée à temps, un chargeur tricheur dénoncé, ou l\'informateur d\'un port : il vous dit quel navire rival porte une cargaison noire, et la douane fait le reste. Plus l\'ordre remonte, plus il y a de contrats premium, et moins les pirates rôdent.' };
     const oil = shipsOf(state, c.id).some((s) => (s.st?.trips || []).some((tr) => tr.d0 >= state.t - MONTH && OIL_GOODS.includes(tr.good)));
     if (oil) return { key: 'oil', text: 'Pour « La plus respectée », préférez les céréales, le café et le cacao, les fruits et la viande, le bois : ils rapportent de la vertu. Chaque départ chargé de pétrole en coûte, laissez-le aux autres !' };
   } else if (id === 'leo') {
@@ -488,44 +555,59 @@ function pathTip(state, c) {
 }
 
 // ---------- Viktor : le tableau des gangs ----------
-// Choix du propriétaire, 2026-12-08 (« je ne comprends toujours pas quand une affaire noire va m'être proposée »), puis
-// réseau de l'ombre (2026-12-09) : les affaires attendent au tableau de chaque gang (sim/dark.js), Viktor montre le
-// tableau au bon moment, avec les vrais noms et les vraies dates. A.said : la date de chaque parole, par clé (un voyage,
-// un navire, un port), pour ne rien répéter.
+// Choix du propriétaire, 2026-12-08 (« je ne comprends toujours pas quand une affaire noire va m'être proposée »), réseau
+// de l'ombre (2026-12-09), puis 2026-12-09 au soir : les affaires des gangs ne s'affichent plus d'avance ; « que Viktor
+// nous dise quelles villes ont du travail pour nous », « vaguement sur la nature des marchandises », et « à vous de
+// trouver le bateau ». Ni destination, ni paie, ni type de navire : l'affaire se découvre à quai, cales vides. A.said : la
+// date de chaque parole, par clé (une affaire, un port, une annonce), pour ne rien répéter.
 const darkTitle = 'Affaires noires';
-// Ce navire peut-il prendre une affaire de ce tableau (cales, transpondeur) ?
-const boardFits = (ship, port) => darkCapable(ship) || sanctionGoods(port).some((g) => sanctionCapable(ship, g));
-const fitsJob = (ship, j) => (j.kind === 'sanction' ? sanctionCapable(ship, j.good) : darkCapable(ship));
+// Ce que Viktor dit d'une affaire : la marchandise, à mots couverts.
+const HINT = {
+  armes: 'des caisses qui ne doivent pas s\'ouvrir',
+  drogue: 'de la marchandise qui se vend au gramme',
+  migrants: 'des passagers sans billet',
+  brut: 'quelque chose qui coule', raffines: 'quelque chose qui coule',
+  gnl: 'du froid sous pression', gpl: 'du froid sous pression',
+  charbon: 'du lourd, en vrac', minerai: 'du lourd, en vrac',
+  vip: 'quelqu\'un qui paie pour disparaître',
+};
+const jobHint = (j) => HINT[j.kind === 'sanction' ? j.good : j.kind] || 'quelque chose de discret';
 function viktorDark(state, notes, c) {
-  const A = c.advisor, said = (A.said ??= {}), every = ADVISE.darkEvery * D;
-  for (const k of Object.keys(said)) if (state.t - said[k] > 365 * D) delete said[k];
+  const A = c.advisor, said = (A.said ??= {});
   const fresh = (k, span) => state.t - (said[k] ?? -1e9) >= span;
   const tell = (keys, text) => { for (const k of keys) said[k] = state.t; speak(state, notes, c, text, darkTitle); };
   const trusted = trustedPorts(c), home = trusted.find((p) => shadowHome(c, p));
-  // En route vers un port noir de confiance (hors du port de l'ombre) : ce qui l'attend au tableau.
+  // La levée des sanctions sur l'Iran et le Venezuela est annoncée (sim/events.js EMBARGO_LIFT) : les gangs restent.
+  const lift = state.embargo?.next?.kind === 'lift' ? state.embargo.next : null;
+  if (lift && fresh(`levee:${lift.at}`, 365 * D)) tell([`levee:${lift.at}`], `L'Iran et le Venezuela sortent de l'embargo le ${formatDate(lift.at)}. Les gangs restent, leurs tableaux aussi ; seules les cargaisons sous sanctions s'arrêtent là-bas. Et la victoire veut toujours une affaire dans chaque pays : l'Iran et le Venezuela comptent encore.`);
+  // Une affaire posée au tableau d'un gang qui vous fait confiance (tableau partagé, ou le vôtre au port de l'ombre ;
+  // sim/dark.js les met à jour chaque jour avant les conseillers) : la ville, la marchandise à mots couverts, la date.
+  // Une parole par port et par jour (les affaires posées ensemble au même port en font une), une fois par affaire ; les
+  // annonces de villes différentes restent séparées (une liste recollée ne se traduirait pas).
+  for (const p of trusted) {
+    if (vendettaOf(state, c, p)) continue; // pays d'une vendetta : le gang ne propose rien, Viktor n'y envoie personne
+    const jobs = boardOf(state, c, p).filter((j) => j.until > state.t && said[`job:${j.id}`] == null);
+    if (!jobs.length) continue;
+    const hints = [...new Set(jobs.map(jobHint))], until = formatDate(Math.min(...jobs.map((j) => j.until)));
+    const [a, b, d] = hints;
+    tell(jobs.map((j) => `job:${j.id}`), d
+      ? `${portName(p)} a du travail pour vous : ${a}, ${b}, et ${d}. Jusqu'au ${until}. À vous de trouver le bateau.`
+      : b
+        ? `${portName(p)} a du travail pour vous : ${a}, et ${b}. Jusqu'au ${until}. À vous de trouver le bateau.`
+        : `${portName(p)} a du travail pour vous : ${a}. Jusqu'au ${until}. À vous de trouver le bateau.`);
+  }
+  // Tableau partagé (sim/dark.js DARK.rivalry) : un navire en route vers un gang qu'un concurrent sert aussi ; un gang de
+  // confiance que personne d'autre ne sert, s'il y en a un.
   for (const s of shipsOf(state, c.id)) {
     const p = s.status === 'sea' ? s.voyage?.to : null;
-    if (!p || p === home || !trusted.includes(p) || s.dark || s.hijacked || s.seized) continue;
-    if (!boardFits(s, p)) {
-      if (fresh(`navire:${s.id}`, 365 * D)) tell([`navire:${s.id}`], sealedTransponder(s)
-        ? `Le ${s.name} ne prendra rien au tableau de ${gangName(p)} : un transpondeur scellé, et les gangs ne touchent pas à un navire suivi. Envoyez-y plutôt un vieux cargo.`
-        : `Le ${s.name} ne prendra rien au tableau de ${gangName(p)} : ce port n'a pas de cargaison pour sa cale, et les affaires noires veulent des cales de marchandises diverses ou des conteneurs. Envoyez-y plutôt un cargo.`);
-      continue;
-    }
-    const trip = `voyage:${s.id}:${s.voyage.departT}`;
-    if (said[trip] != null || !fresh(`port:${p}`, every)) continue;
-    const j = boardOf(state, c, p).find((x) => x.until > s.voyage.eta && fitsJob(s, x));
-    const next = Math.max(boardNext(state, c, p, 'noir'), state.t);
-    tell([trip, `port:${p}`], j
-      ? `Le ${s.name} arrive à ${portName(p)} le ${formatDate(s.voyage.eta)}. Au tableau de ${gangName(p)} jusqu'au ${formatDate(j.until)} : ${jobKind(j).low} pour ${portName(j.to)}. Cales vides, l'affaire est à lui s'il la veut.`
-      : `Le ${s.name} arrive à ${portName(p)} le ${formatDate(s.voyage.eta)}, mais rien au tableau de ${gangName(p)} pour lui à cette date. Prochaine affaire noire le ${formatDate(next)} : la page du port tient le calendrier.`);
+    if (!p || p === home || !trusted.includes(p) || s.hijacked || s.seized) continue;
+    if (!gangRivals(state, c, p) || !fresh(`shared:${p}`, ADVISE.rivalEvery * D)) continue;
+    const who = state.companies.find((x) => x !== c && !x.bankrupt && trustAt(x, p) >= DARK.trust);
+    const alone = trusted.find((q) => q !== p && !gangRivals(state, c, q));
+    tell([`shared:${p}`], alone
+      ? `Au tableau de ${gangName(p)}, vous n'êtes pas seul : ${who.name} y travaille aussi. Premier arrivé, premier servi, et la paie baisse de ${pctOf(DARK.rivalry)}. Le tableau de ${gangName(alone)}, à ${portName(alone)}, n'est qu'à vous.`
+      : `Au tableau de ${gangName(p)}, vous n'êtes pas seul : ${who.name} y travaille aussi. Premier arrivé, premier servi, et la paie baisse de ${pctOf(DARK.rivalry)}. Des colis depuis un autre port sous embargo, et un autre gang vous ouvrira son tableau.`);
   }
-  // Le port de l'ombre : une affaire attend au tableau, mais aucun navire ne peut la prendre.
-  if (!home || state.t < ADVISE.tipFrom * MONTH || !fresh('ombre', every)) return;
-  const jobs = boardOf(state, c, home).filter((j) => j.until > state.t);
-  if (!jobs.length) return;
-  const ready = shipsOf(state, c.id).some((s) => s.port === home && s.status === 'port' && !s.cargo && !s.dark && !s.contraband && !s.seized && jobs.some((j) => fitsJob(s, j)));
-  if (!ready) tell(['ombre'], `Vos gens de ${portName(home)} ont une affaire au tableau jusqu'au ${formatDate(jobs[0].until)}. Il faut un navire à quai chez vous, cales vides, avec la bonne cale : un cargo pour une affaire noire, un pétrolier ou un vraquier pour une cargaison sous sanctions.`);
 }
 
 // ---------- Chaque jour ----------
@@ -538,25 +620,14 @@ function speak(state, notes, c, text, title, extra = {}) {
   A.unread = true;
   notes.push({ kind: 'advisor', company: c.id, advisor: A.id, title, text, ...extra });
 }
-// Relevé du 1er du mois : le résultat cumulé de chaque navire (la cargaison de négoce encore à bord compte pour son prix).
-function snapshot(state, c) {
-  const A = c.advisor, ships = shipsOf(state, c.id), keep = new Set(ships.map((s) => String(s.id)));
-  for (const k of Object.keys(A.snaps)) if (!keep.has(k)) delete A.snaps[k];
-  for (const s of ships) {
-    const v = bookTotal(s.st?.book || {}) + (s.cargo && !s.cargo.contractId ? s.cargo.cost || 0 : 0);
-    const row = (A.snaps[s.id] ??= []);
-    row.push(Math.round(v));
-    if (row.length > ADVISE.lossMonths + 1) row.splice(0, row.length - ADVISE.lossMonths - 1);
-  }
-}
 export function advisorsDaily(state, notes) {
   if (state.over) return;
   const first = dateOf(state.t).getUTCDate() === 1;
   for (const c of state.companies) {
     const A = c.advisor;
-    if (!c.human || c.bankrupt || !A) continue;
-    if (first) snapshot(state, c);
-    if (!A.picked) continue;
+    if (!c.human || c.bankrupt || !A || !A.picked) continue;
+    // A.said : la date de chaque parole datée (affaires noires de Viktor, conseil de rentabilité), oubliée après un an.
+    if (first) for (const k of Object.keys(A.said ??= {})) if (state.t - A.said[k] > 365 * D) delete A.said[k];
     // La route : une étape franchie ouvre la suivante pas encore faite, annoncée une fois (une partie d'avant la route
     // annonce son étape en cours, une fois).
     const R = routeOf(state, c, A.id);
@@ -600,6 +671,7 @@ export function advisorsDaily(state, notes) {
       if (tip) {
         A.tip = { t: state.t, key: tip.key, text: tip.text, title: tip.title };
         if (tip.stage) A.route.t = state.t;
+        for (const k of tip.mark || []) (A.said ??= {})[k] = state.t;
         speak(state, notes, c, tip.text, tip.title || 'Ce mois-ci', { tip: tip.key, prog: tip.prog });
       }
     }

@@ -34,9 +34,11 @@ export const ADVISOR_INFO = {
     greet: 'Mon très cher ami, quel plaisir ! Un rival n\'est qu\'un futur partenaire que je n\'ai pas encore acheté. Grandissez d\'abord, puis offrons-nous le plus faible.',
   },
   grace: {
-    name: 'Grace Hautecœur', first: 'Grace', nick: 'la Grande Dame des quais', role: 'Votre conseillère · la plus respectée',
+    // Membre du conseil maritime (choix du propriétaire 2026-12-09) ; un seul « Conseil » dans son surnom (le rail et la
+    // fenêtre du conseil portent déjà le mot).
+    name: 'Grace Hautecœur', first: 'Grace', nick: 'la Grande Dame du Conseil', role: 'Votre conseillère · la plus respectée',
     line: 'On ne gagne pas seulement en étant efficace.',
-    greet: 'Quel bonheur de vous rencontrer, capitaine ! Le respect ne s\'achète pas, il se gagne : livrez à l\'heure, répondez aux appels à l\'aide, et le monde vous adorera.',
+    greet: 'Quel bonheur de vous rencontrer, capitaine ! Au Conseil maritime, on cherche des compagnies sur qui compter : livrez à l\'heure, répondez aux appels à l\'aide, et un jour, c\'est vous qui siégerez à notre table.',
   },
   leo: {
     name: 'Leo Kwan', first: 'Leo', nick: 'le Blouson', role: 'Votre conseiller · entrer dans la légende',
@@ -207,13 +209,13 @@ function drawStep(app) {
   cur.i++;
   timer = setTimeout(() => drawStep(app), FRAME_MS);
 }
-// En bas de la carte, entre la colonne de gauche (opportunités, classement) et le panneau ouvert (ou le rail) ; plus
+// En bas de la carte, entre la colonne de gauche (opportunités, classement, ordre des mers) et le panneau ouvert (ou le rail) ; plus
 // petite (portrait ×2) quand la place manque.
 function place(app) {
   if (!box || box.hidden) return;
   const { w: W } = viewport();
   let left = 12, right = W - 12;
-  for (const sel of ['.opps', '#standings']) {
+  for (const sel of ['.opps', '#standings', '#sea-order']) { // la carte de l'ordre des mers, juste à droite du classement
     const el = document.querySelector(sel);
     if (el && !el.hidden && getComputedStyle(el).display !== 'none') { const r = localRect(el); if (r.width > 0) left = Math.max(left, r.right + 14); } // (fixe : pas d'offsetParent)
   }

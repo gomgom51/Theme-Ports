@@ -32,6 +32,7 @@ It runs in about a second, and `npm test` and CI run it on every PR. The tool pr
 | Fold away a section that stays open across panel refreshes (one look for every fold) | `fold(key, summary, children)`, `setFold(key, open)` to open it before showing its panel | `ui/dom.js` |
 | A 1–5 rating | `gradeEl` (one rising-bars icon) | `ui/grade.js` |
 | Rivals of a company, office level of a company | `rivalsOf`, `levelOf` | `sim/core.js` |
+| A ship's result since purchase and its yearly return on its price (« Rentabilité », trade cargo on board at cost) | `shipYield`, `shipStock` | `sim/core.js` |
 | Office level rules (tiers, music steps) | `OFFICE_TIERS`, `officeTier`, `musicStep`, `reachedTier`, `shownTier` | `data/offices.js` |
 | Ship proportions for every drawing | `SHIP_ART` | `ui/shipshapes.js` |
 | A map ship's pixel measures, palette, pace and smoke (side view and turned views) | `shipDims`, `paceOf`, `sootOf`, `smokePlan`, `INK`, `WHITE`… | `ui/mapships.js` |

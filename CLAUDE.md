@@ -54,6 +54,8 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   --ref pr=origin/<branch> --suite full` runs population, strategies, fleet and victories on the same seeds for
   each version and writes a side-by-side report. Process, metrics and how to read them: `docs/balance/README.md`;
   past reports in `docs/balance/reports/`.
+- **Expert players** (what someone who knows the rules gets out of each path): `node tools/experts/play.mjs --path
+  domination|reputation|legend|shadow|all --seed N`, one expert per victory in a player's seat (`docs/balance/experts.md`).
 - `node tests/fleet.test.mjs` — every ship model profitable in a normal market.
 - `node tests/strategies.test.mjs` — no strategy dominates across seeds; each
   one wins in some markets.
@@ -78,7 +80,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   ice-class extension, icebreaker escort fees, end-of-season contract premium,
   Northern Sea Route safety horizon) in `web/js/sim/ice.js`, seasonal windows (`ice` on
   ports in `web/js/data/ports.js`, `ICE_PASSAGES`), Arctic fee `CANAL_FEE.nsr` in `economy.js`;
-  dark jobs and pro bono (`DARK` incl. `board` days a job stays on a gang's shared board, `homeCooldown` for the private board at a shadow home and `rivalry`, the pay cut while two companies hold a gang's trust, `DARK_KINDS` pay/infamy, sanctioned cargo `SANCTION`: goods, pay × an ordinary freight, infamy, share of a dark job's order move; `CHARITY`) in `web/js/sim/dark.js`,
+  dark jobs and pro bono (the VIP passenger and the Mafia vendetta `VIP`: customs factor and floor, days held, vendetta length, blood price, blast share, AI pay; `DARK` incl. `board` days a job stays on a gang's shared board, `homeCooldown` for the private board at a shadow home and `rivalry`, the pay cut while two companies hold a gang's trust, `DARK_KINDS` pay/infamy, sanctioned cargo `SANCTION`: goods, pay × an ordinary freight, infamy, share of a dark job's order move; `CHARITY`) in `web/js/sim/dark.js`,
   the blacklisted company's yearly big job (`BIG`: yearly wait, re-offer days, pay 10–16 M$, date lead, infamy, customs watch
   share and odds, order move, AI cash and dump; `BIG_KINDS`: ships, destinations, event lengths) in `web/js/sim/bigjob.js`,
   infamy reputation cap `repCap` in `web/js/sim/core.js`; city tenders (`TENDER`: frequency, premium as a multiple of
@@ -92,7 +94,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   cost of cash locked in cargo `AI_CAPITAL_COST` and the largest possible embargo fine it accepts `EMBARGO_FINE_MAX`
   (share of net worth) in `web/js/sim/ai.js`; prospecting for shippers (`PROSPECT`: duration,
   odds per port size / reputation / loyalty / office / negotiation skill, lead share and range, pay) in
-  `web/js/sim/prospect.js`; advisors (`ADVISE`: Max's months before the end, Grace's trust and virtue, hold months, monthly-tip thresholds: empty share, loss months, worn condition, idle cash, record gap, Viktor's parcel reach `parcelDays` and dark job line spacing `darkEvery`, first tip `tipFrom`, stage reminder `remindMonths`; « La route » stage goals `loaded`, `loadedMin`, `earners`, `bulkShare`, `bulkMin`, `growLevel`, `records`; stages in `routeOf`) in `web/js/sim/advisors.js`; victories (`VICTORY`: alert steps, reputation level and deed count, legend record count,
+  `web/js/sim/prospect.js`; advisors (`ADVISE`: Max's months before the end, Grace's trust and virtue, hold months, monthly-tip thresholds: empty share, least cost-effective ship since purchase `yieldShips` / `yieldMonths` / `yieldShare` / `yieldEvery`, worn condition, idle cash, record gap, Viktor's parcel reach `parcelDays`, shared-board line `rivalEvery` and blacklist line delay `listedDays`, Grace's council advice `pullMin` / `charterShare`, first tip `tipFrom`, stage reminder `remindMonths`; « La route » stage goals `loaded`, `loadedMin`, `earners`, `images`, `growLevel`, `records`; stages in `routeOf`) in `web/js/sim/advisors.js`; victories (`VICTORY`: alert steps, reputation level and deed count, legend record count,
   shadow knife line `shadowOrder`, sole master's lead `domLead` and hold `domHoldDays`) in `web/js/sim/victory.js`, deed and record thresholds (`HONOURS`, incl. « Le Juste » `handsYears` and its loss `justLoss`) and the image value of honours held (`IMAGE`: 2 % × n² of the assets, cap) in `web/js/sim/honours.js` (with the solid part of records: `solidFill`, `solidDays`, `stealShare`), legend hold `legendHoldDays` in `victory.js`,
   ordinary reputation cap `REP_BASE_CAP`, clean-conduct virtue gain `STANDING`, virtue sources `VIRTUE_SOURCES` and trust vs rivals `TRUST` (base, weight of the reliability gap, step, slip size and cap, memory, small-record prior, target overshoot above the cap, `deed`: target bonus per deed) in `core.js`, takeovers (`TAKEOVER`: size 2.5× the target's net worth, premium 15 % + 0.2 point per point of trust,
   level 5, one a year, warning at 80 % of the size, 30-day offer, six-month reprieve odds, AI chance and margin) in `web/js/sim/takeover.js`, campaigns against a rival (`CAMPAIGN`:
@@ -279,7 +281,8 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   knife planted point-down in a table (never a generic dagger) on the left, the gold star on the right; one bar, purple
   shadows fading into white marble, in five equal zones (Sans loi, Eaux troubles, Équilibre, Surveillées, Sous contrôle
   = `orderBand`), a marker in the colour of its zone, no number on it; under it, on the journal's cream paper, what the
-  stage changes (arrows); a silver line at 10 where the shadow victory ends; hover = the six rules of the day, click =
+  stage changes (arrows); a silver line at 10 where the shadow victory ends; hover = the six rules of the day, hover
+  the knife / the star = what drags it down / lifts it (weights as bars, thresholds by stage name, your own weight), click =
   what moved it this month and each company's 12-month pull. Never « mers bien
   tenues » (owner: bad name), and no red (domination) or ⚖ (embargo) for the gauge itself. The reputation leader's move is the maritime council
   (`sim/council.js`): reputation 90 with three deeds, one measure a year for six months announced 30 days ahead
@@ -342,8 +345,11 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   tougher customs (impoundment) and, for a job delivered late, a gang grudge shown on the map (seizure risk at each
   call, ransom or abandon, rule 2). The shadow network (owner's pick 2026-12-09, « very clunky for humans »): every
   port of an embargoed country has a gang (the four Russian ones added), trust shown in three worded levels, jobs wait
-  on each gang's board (one a month, weekly at a shadow home, seen from the port page and the shadow medal page),
-  sanctioned cargo for tankers and bulk, terms fixed when taken (one leg of fuel, ice windows), leaving a job is free. People smuggling, not human trafficking (store policies).
+  on each gang's board (one a month, weekly at a shadow home; read only at the quay: Viktor names the cities with work, a ship with empty holds there gets the deal film then the board, owner's pick 2026-12-09),
+  sanctioned cargo for tankers and bulk, terms fixed when taken (one leg of fuel, ice windows), leaving a job is free. The VIP passenger
+  (owner's picks 2026-12-09): any ship, paid like a big job; caught, the authorities are fine with it, the Mafia is not: for a
+  year (or until it strikes) the first ship of yours sitting empty at a quay of that country explodes or vanishes, uninsured,
+  unless you pay the blood price (the job's pay); shown on the map, in the important notifications and before sailing there. People smuggling, not human trafficking (store policies).
   Aftermath news never names real groups. Winks at real brands only on reliable shippers.
 - Map/routing: `tools/build_world.mjs` opens three Arctic corridors north of 66° N
   (Barents–Kara, Northern Sea Route marked as canal `nsr`, Chukchi–Beaufort); the rest

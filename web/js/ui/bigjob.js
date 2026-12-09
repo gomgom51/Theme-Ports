@@ -10,10 +10,10 @@ import { cargoSteps, cargoCustomsK } from '../sim/shady.js';
 import { gangName } from '../data/sanctions.js';
 import { h, money, num, date, dialog, confirmBox, toast, pctOf } from './dom.js';
 import { riskWords } from './shady.js';
-import { crewHint } from './risk.js';
+import { crewHint, parcelAboardLine } from './risk.js';
 import { bailOf } from './dark.js';
 import { crewPic } from './intel.js';
-import { showScene, scenesOn } from './scenes.js';
+import { showScene, scenesOn, nextDeal } from './scenes.js';
 import { sceneShipOf } from './sceneship.js';
 import { SKILLS } from '../sim/crew.js';
 import { concealEl } from './shiproles.js';
@@ -39,9 +39,9 @@ function whyNot(kind, j) {
 export async function bigOfferDialog(app, note) {
   const { state } = app;
   const ship = shipById(state, note.shipId), o = note.offer;
-  if (!ship || !o || ship.port !== o.from || ship.dark || ship.cargo || ship.contraband) return;
+  if (!ship || !o || ship.port !== o.from || ship.dark || ship.cargo) return;
   const company = state.companies[ship.owner];
-  if (scenesOn()) await showScene(app, 'deal', { color: company.color, ship: sceneShipOf(state, ship), text: note.text, next: true });
+  if (scenesOn()) await showScene(app, nextDeal(), { color: company.color, ship: sceneShipOf(state, ship), text: note.text, next: true });
   const steps = cargoSteps(state, ship), k = cargoCustomsK(state), crew = ship.crew || 0;
   const odds = (to) => darkDetect(ship, to, company.homePort, steps, k);
   const cap = repCap({ ...company, infamy: infamyTotal(company) + BIG.infamy });
@@ -81,6 +81,7 @@ export async function bigOfferDialog(app, note) {
     h('p.warn-text', `📣 Tout le monde le saura : dès que vous acceptez, la rumeur dit la région et la date (et le port visé, pour une grève). Chaque concurrent peut payer ${money(watchPrice(o))} la douane de cette région pour guetter : vos risques de fouille y doublent, jamais moins de ${pctOf(BIG.watchMin)}. Vous en seriez prévenu aussitôt, et pourriez jeter la cargaison par-dessus bord.`),
     h('p', [`Si la douane trouve : navire confisqué (caution de ${money(bailOf(state, ship))}), amende de ${money(o.pay * 0.5)}, scandale (infamie +${DARK.caughtInfamy}, vertu −25, confiance et vertu plafonnées à ${capOut}/100), et rien n'arrive.`, crewHint(crew)]),
     concealEl(ship, steps),
+    parcelAboardLine(company, ship, o.from),
     h('p.warn-text', `☠ Infamie +${BIG.infamy} : confiance et vertu plafonnées à ${cap}/100. Le jour de l'événement, l'ordre des mers perd ${Math.abs(BIG.order)} points.`),
     !risk ? h('p', 'En retard : plus de paie ni d\'événement, mais chez vous, on passe l\'éponge.') : h('p', `En retard : plus de paie ni d'événement, et ${gangName(o.from)} vous en voudra ${risk.grudgeDays} jours.`),
     h('p.hint', 'Une seule par an : la suivante viendra un an après celle-ci. Pas maintenant : rien à craindre, elle reviendra à votre prochaine escale dans un port noir qui vous fait confiance.'),

@@ -23,9 +23,9 @@ export const MEASURES = {
 export const MEASURE_IDS = Object.keys(MEASURES);
 
 const book = (state) => (state.council ??= { m: null, next: 0, asked: null, fall: false });
-// Qui siège (ou null) : en séance de l'année, réputation COUNCIL.rep et COUNCIL.deeds hauts faits ; en séance
+// Qui siège (ou null ; aussi la route de Grace, sim/advisors.js) : en séance de l'année, réputation COUNCIL.rep et COUNCIL.deeds hauts faits ; en séance
 // d'urgence, réputation COUNCIL.urgent, sans haut fait.
-function seatOf(state, urgent = false) {
+export function seatOf(state, urgent = false) {
   let best = null;
   for (const c of state.companies) {
     if (c.bankrupt || c.blacklisted || (c.reputation ?? 0) < (urgent ? COUNCIL.urgent : COUNCIL.rep)) continue;

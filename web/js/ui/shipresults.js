@@ -4,7 +4,7 @@
 import { SHIP_TYPES } from '../data/ships.js';
 import { GOODS } from '../data/goods.js';
 import * as eco from '../sim/economy.js';
-import { shipsOf, portName, BOOK_LABELS, bookTotal } from '../sim/core.js';
+import { shipsOf, portName, BOOK_LABELS, bookTotal, shipStock, shipYield } from '../sim/core.js';
 import { h, money, num, pct, date, days } from './dom.js';
 import { artForShip } from './shipart.js';
 import { verdictBars } from './salereceipt.js';
@@ -36,24 +36,19 @@ const dotted = (parts) => parts.filter(Boolean).flatMap((p, i) => (i ? [' · ', 
 // Suivi d'un navire ; vide pour un navire d'une ancienne sauvegarde pas encore suivi (le suivi
 // commence à la première heure de jeu).
 const trackOf = (state, ship) => ship.st || { since: state.t, book: {}, h: {}, trips: [], n: 0, nmL: 0, nmB: 0, late: 0, onTime: 0 };
-// Marchandises achetées et pas encore vendues : comptées à leur prix d'achat, pas comme une perte
-// (sinon un caboteur plein de marchandises affiche « −1 908 %/an » jusqu'à la vente).
-const stockOf = (ship) => (ship.cargo && !ship.cargo.contractId ? ship.cargo.cost || 0 : 0);
 
 // Les chiffres d'un navire.
 export function shipFigures(state, ship) {
   const s = trackOf(state, ship);
-  const d = Math.max(0, (state.t - s.since) / D);
-  const stock = stockOf(ship);
-  const result = bookTotal(s.book) + stock;
+  // Résultat depuis l'achat, marchandises pas encore vendues comptées à leur prix d'achat (sinon un caboteur plein de
+  // marchandises affiche « −1 908 %/an » jusqu'à la vente) : sim/core.js, le même chiffre que le conseil des conseillers.
+  const { days: d, stock, result, perDay, annual } = shipYield(state, ship);
   const H = sum(s.h) || 1;
   const sea = (s.h.charge || 0) + (s.h.lest || 0);
   const done = s.trips.filter((t) => t.d1 != null);
   const paidTrips = s.trips.filter((t) => t.kind !== 'lest' && t.rev != null);
-  const perDay = d >= 1 ? result / d : null;
   return {
-    days: d, result, perDay, early: d < MIN_DAYS, stock,
-    annual: ship.paid && perDay != null ? (perDay * 365) / ship.paid : null,
+    days: d, result, perDay, early: d < MIN_DAYS, stock, annual,
     active: ((s.h.charge || 0) + (s.h.escale || 0)) / H,
     ladenShare: sea ? (s.h.charge || 0) / sea : null,
     ballastMiles: s.nmL + s.nmB ? s.nmB / (s.nmL + s.nmB) : null,
@@ -67,7 +62,7 @@ export function shipFigures(state, ship) {
 // Moyenne de la profession pour un modèle : bénéfice par jour des autres navires du même modèle
 // (toutes compagnies), suivis depuis assez longtemps.
 function modelAverage(state, type, except) {
-  const xs = state.ships.filter((s) => s !== except && s.type === type && s.st && (state.t - s.st.since) / D >= 60).map((s) => (bookTotal(s.st.book) + stockOf(s)) / ((state.t - s.st.since) / D));
+  const xs = state.ships.filter((s) => s !== except && s.type === type && s.st && (state.t - s.st.since) / D >= 60).map((s) => (bookTotal(s.st.book) + shipStock(s)) / ((state.t - s.st.since) / D));
   return xs.length ? { avg: xs.reduce((a, b) => a + b, 0) / xs.length, n: xs.length } : null;
 }
 

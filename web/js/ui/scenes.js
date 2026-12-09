@@ -14,6 +14,7 @@ import { KEYS, readFlag, writeFlag } from './storage.js';
 import { sceneShip } from './sceneship.js';
 import { artOf } from './futureships.js';
 import { paintCouncil } from './councilscene.js';
+import { paintStowPlan } from './dealplan.js';
 import { drawOfficeShot, officeLeft } from './officescene.js';
 
 // Le navire de la scène (sceneship.js) : son modèle, à l'échelle, posé par l'étrave.
@@ -1666,6 +1667,9 @@ export const SCENES = {
       vignette(g, 'rgba(10,14,30,A)', 0.3);
     },
   },
+  // Une « vraie » affaire, l'autre version (ui/dealplan.js) : sur le capot de la berline, le patron barre un petit colis et
+  // hachure toute la cale sur le plan du vrai navire. Tirée au sort avec 'deal' (nextDeal).
+  dealPlan: { title: 'Une « vraie » affaire', mood: 'info', loop: [5.6, 6.6], draw(g, t, o) { paintStowPlan(g, t, o); } },
   // La banque saisit un navire (découvert trop important). Gros plan : le banquier du bureau (tempes grises, lunettes,
   // moustache, cravate rouge) devant la coque du vrai navire, le dossier du navire en main, qu'il referme d'un coup sec.
   // Puis plan large : le navire, passé au gris neutre des annonces du courtier, s'éloigne sans vous ; l'équipage reste
@@ -2678,6 +2682,11 @@ export const depotScenesOn = () => readFlag(KEYS.depotScenes, true);
 export const setDepotScenesOn = (on) => writeFlag(KEYS.depotScenes, on);
 // Les variantes de la scène « Colis livré » (main.js en tire une au hasard, jamais deux fois de suite).
 export const PAID_VARIANTS = ['quai', 'cafe', 'scooter', 'taxi'];
+// Le gang présente une affaire noire : la voiture noire et le camion, ou le plan de cale ; au hasard, jamais deux fois de
+// suite (choix du propriétaire 2026-12-09 : de la variété, comme pour les colis, car la scène revient souvent).
+const DEAL_SCENES = ['deal', 'dealPlan'];
+let lastDeal = null;
+export function nextDeal() { const pool = DEAL_SCENES.filter((k) => k !== lastDeal); lastDeal = pool[Math.floor(Math.random() * pool.length)]; return lastDeal; }
 export const darkNewsOn = () => readFlag(KEYS.darkNews, true);
 export const setDarkNewsOn = (on) => writeFlag(KEYS.darkNews, on);
 export const hostileScenesOn = () => readFlag(KEYS.hostileScenes, true);

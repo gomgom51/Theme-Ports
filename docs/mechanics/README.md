@@ -32,6 +32,7 @@ It exists so that a new task can start here instead of re-reading 30 simulation 
 | 15 | [victories-honours.md](15-victories-honours.md) | Office levels, deeds, records, misdeeds, the four victories and their alerts, end of game, advisors (one guide per victory path: « La route » in stages, monthly tip) | `sim/victory.js`, `sim/honours.js`, `sim/perks.js`, `data/offices.js`, `sim/advisors.js` |
 | 16 | [ai.md](16-ai.md) | How AI companies decide (ship idle loop, daily fleet/treasury, new ships and fleet renewal, leanings, play styles), every AI-only knob | `sim/ai.js`, `data/aistyles.js` + AI branches elsewhere |
 | — | [../balance/README.md](../balance/README.md) | Balance simulation: comparing two versions of the game on the same seeds (population, strategies, fleet, victories) | `tools/balance/compare.mjs`, `tools/balance/population.mjs` |
+| — | [../balance/experts.md](../balance/experts.md) | Expert players: one per victory, in a player's seat, each trying to win its own path like someone who knows the rules (balance tool, not in CI) | `tools/experts/*.mjs` |
 | — | [../code-health.md](../code-health.md) | Code rules: where shared helpers live (formats, storage, save upgrades), what `tools/code-check.mjs` enforces, known debt | `sim/format.js`, `ui/storage.js`, `sim/migrations.js`, `tools/code-check.mjs` |
 | — | [../changelog.md](../changelog.md) | What each release changed for players: new features and bug fixes (cause and guard) | — |
 

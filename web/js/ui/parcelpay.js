@@ -13,6 +13,9 @@ import { KEYS, readFlag, writeFlag } from './storage.js';
 export const parcelPayOn = () => readFlag(KEYS.parcelPay, true);
 export const setParcelPayOn = (on) => writeFlag(KEYS.parcelPay, on);
 
+// Durée de la flamme sur le papier (animation scrap-burn de style.css, son sons/papier-brule.mp3).
+const BURN_MS = 900;
+
 // L'empreinte de pouce : des ellipses à l'encre, en pointillés irréguliers.
 function thumbSVG(size) {
   let p = '';
@@ -55,10 +58,12 @@ function scrap(app, ship, n) {
       const take = () => {
         if (gone) return;
         gone = true;
-        app.audio.play('cash');
+        // Le papier crépite en brûlant, puis la caisse, quand il a fini de brûler (choix de Clement, 2026-12-10).
+        app.audio.play('burn');
+        setTimeout(() => app.audio.play('cash'), BURN_MS - 100);
         if (!animationsOn()) { close('take'); return; }
         paper.classList.add('burning');
-        setTimeout(() => close('take'), 900);
+        setTimeout(() => close('take'), BURN_MS);
       };
       return h('div', [
         shipHead(app, ship, n.port),

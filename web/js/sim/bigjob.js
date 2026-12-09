@@ -17,7 +17,7 @@ import { gangName } from '../data/sanctions.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import { book, news, changeReputation, portName, shipLog, shipById, companyOf, lastTrip, rivalsOf } from './core.js';
 import * as eco from './economy.js';
-import { DARK, darkPort, trustAt, darkCapable, darkDetect, darkCaught, lateGrudge, scheduleAftermath } from './dark.js';
+import { DARK, darkPort, trustAt, darkCapable, darkDetect, darkCaught, lateGrudge, scheduleAftermath, vendettaOf } from './dark.js';
 import { cargoSteps, cargoCustomsK, gangPay } from './shady.js';
 import { homeOf } from './home.js';
 import { isBlacklisted, closedPort, addInfamy } from './shadow.js';
@@ -123,7 +123,8 @@ function makeBigOffer(state, ctx, rng, ship, from) {
 export function maybeBigOffer(state, ctx, rng, ship, port, notes, note) {
   const company = companyOf(state, ship);
   if (!rng || !bigReady(state, company) || !darkPort(port) || trustAt(company, port) < DARK.trust) return false;
-  if (ship.status !== 'port' || ship.dark || ship.cargo || ship.contraband || ship.seized) return false;
+  if (ship.status !== 'port' || ship.dark || ship.cargo || ship.seized) return false; // un colis discret voyage avec
+  if (vendettaOf(state, company, port)) return false; // la Mafia de ce pays veut du sang, pas des affaires
   if (state.t - (company.bigAskAt ?? -1e9) < BIG.reoffer * D || !BIG_IDS.some((k) => bigFits(ship, k))) return false;
   const o = makeBigOffer(state, ctx, rng, ship, port);
   if (!o) return false;
@@ -141,7 +142,7 @@ export function acceptBig(state, shipId, o, kind, targetId = null) {
   const ship = shipById(state, shipId);
   const company = ship ? companyOf(state, ship) : null;
   if (!ship || ship.status !== 'port' || ship.port !== o.from) return fail('Le navire doit être à quai dans ce port.');
-  if (ship.cargo || ship.dark || ship.contraband) return fail('Les cales doivent être vides.');
+  if (ship.cargo || ship.dark) return fail('Les cales doivent être vides.');
   if (!bigReady(state, company)) return fail('Une seule grosse affaire par an.');
   const j = o.jobs.find((x) => x.kind === kind);
   const target = kind === 'greve' ? j?.targets.find((x) => x.cid === targetId) : null;

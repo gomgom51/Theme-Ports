@@ -2,7 +2,7 @@
 /* Icônes du jeu : une police en couleur qui dessine les émojis du code à la façon du jeu (tools/icons).
    La plage unicode limite la police à ces caractères : le texte n'attend jamais son chargement.
    Elle est en tête de chaque pile de polices (var(--icons)), y compris sur la carte (ui/map.js). */
-@font-face { font-family: 'PdaIcons'; font-display: block; src: url('../fonts/pda-icons.woff2') format('woff2'); unicode-range: U+200D, U+23ED, U+23F0, U+23F3, U+23F8-23F9, U+2605, U+2615, U+2620, U+2623, U+2665, U+2693-2694, U+2696-2697, U+2699, U+26A0-26A1, U+26AB, U+26D4, U+26F0, U+26F5, U+26FD, U+2708, U+2728, U+2744, U+2764, U+2B50, U+FE0E-FE0F, U+1F30A, U+1F310, U+1F31F, U+1F32C, U+1F331, U+1F33E-1F33F, U+1F34C, U+1F396, U+1F3AC, U+1F3B2, U+1F3B5, U+1F3C6, U+1F3D7, U+1F3DB-1F3DC, U+1F3E2, U+1F3E6, U+1F3ED, U+1F400, U+1F426, U+1F441, U+1F468, U+1F474, U+1F477, U+1F480, U+1F489-1F48A, U+1F49A, U+1F4A3-1F4A4, U+1F4A7, U+1F4AC, U+1F4B0, U+1F4B3, U+1F4BC, U+1F4C8-1F4C9, U+1F4CB, U+1F4D6, U+1F4DE, U+1F4E1, U+1F4E3, U+1F4E6, U+1F4F0, U+1F501-1F502, U+1F507-1F508, U+1F50A-1F50B, U+1F512, U+1F514, U+1F525, U+1F527, U+1F529, U+1F52B, U+1F52D, U+1F573-1F575, U+1F5A5, U+1F5E1, U+1F5E3, U+1F694, U+1F697, U+1F6A2, U+1F6A7-1F6A9, U+1F6AB, U+1F6E0-1F6E2, U+1F6F0, U+1F91D, U+1F92B, U+1F947-1F949, U+1F977, U+1F9BA, U+1F9CA, U+1F9D1, U+1F9D4, U+1F9E8, U+1F9EA, U+1F9ED, U+1F9EF-1F9F1, U+1F9F9, U+1FA96, U+1FA9D, U+1FA9F, U+1FAB5, U+1FAE7; }
+@font-face { font-family: 'PdaIcons'; font-display: block; src: url('../fonts/pda-icons.woff2') format('woff2'); unicode-range: U+200D, U+23ED, U+23F0, U+23F3, U+23F8-23F9, U+2605, U+2615, U+2620, U+2623, U+2665, U+2693-2694, U+2696-2697, U+2699, U+26A0-26A1, U+26AB, U+26D4, U+26F0, U+26F5, U+26FD, U+2708, U+2728, U+2744, U+2764, U+2B50, U+FE0E-FE0F, U+1F30A, U+1F310, U+1F31F, U+1F32C, U+1F331, U+1F33E-1F33F, U+1F34C, U+1F396, U+1F3A9, U+1F3AC, U+1F3B2, U+1F3B5, U+1F3C6, U+1F3D7, U+1F3DB-1F3DC, U+1F3E2, U+1F3E6, U+1F3ED, U+1F400, U+1F426, U+1F441, U+1F468, U+1F474, U+1F477, U+1F480, U+1F489-1F48A, U+1F49A, U+1F4A3-1F4A4, U+1F4A7, U+1F4AC, U+1F4B0, U+1F4B3, U+1F4BC, U+1F4C8-1F4C9, U+1F4CB, U+1F4D6, U+1F4DE, U+1F4E1, U+1F4E3, U+1F4E6, U+1F4F0, U+1F501-1F502, U+1F507-1F508, U+1F50A-1F50B, U+1F512, U+1F514, U+1F525, U+1F527, U+1F529, U+1F52B, U+1F52D, U+1F573-1F575, U+1F5A5, U+1F5E1, U+1F5E3, U+1F694, U+1F697, U+1F6A2, U+1F6A7-1F6A9, U+1F6AB, U+1F6E0-1F6E2, U+1F6F0, U+1F91D, U+1F92B, U+1F947-1F949, U+1F977, U+1F9BA, U+1F9CA, U+1F9D1, U+1F9D4, U+1F9E8, U+1F9EA, U+1F9ED, U+1F9EF-1F9F1, U+1F9F9, U+1FA96, U+1FA9D, U+1FA9F, U+1FAB5, U+1FAE7; }
 @font-face { font-family: 'Libre Baskerville'; font-weight: 700; font-style: normal; font-display: swap; src: url('../fonts/libre-baskerville-latin-700-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Libre Baskerville'; font-weight: 400; font-style: italic; font-display: swap; src: url('../fonts/libre-baskerville-latin-400-italic.woff2') format('woff2'); }
 /* Stardos Stencil : la police du logo (ui/brand.js), lettres de pochoir comme sur les caisses et les conteneurs. */
@@ -455,6 +455,26 @@ html.no-motion .so-mark { transition: none; }
 .so-move b.to-knife { color: #5b3a8c; }
 .so-h { margin: 14px 0 2px; font-size: 14px; }
 .so-race { margin-left: 8px; padding: 0 6px; border-radius: 8px; background: #5b3a8c; color: #f3eee2; font-size: 12px; font-weight: 700; }
+/* Survol du couteau / de l'étoile : ce qui fait tomber / relève l'ordre (fiche sur le papier crème du journal). */
+.so-pop { display: none; position: absolute; bottom: calc(100% + 10px); z-index: 5; width: 330px; flex-direction: column; gap: 5px;
+  padding: 9px 12px 10px; background: #f7f1e3; border: 2px solid var(--ink); border-radius: 8px; color: var(--ink);
+  text-align: left; white-space: normal; pointer-events: none; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35); }
+.so-pop.knife { left: 0; border-top: 6px solid #5b3a8c; }
+.so-pop.star { right: 0; border-top: 6px solid #e3b85c; }
+.sea-order:has(.so-ico.knife:hover) .so-pop.knife, .sea-order:has(.so-ico.star:hover) .so-pop.star { display: flex; }
+.so-pop-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 2px;
+  font-family: var(--stencil); font-size: 15px; font-weight: 700; }
+.so-pop-head small { font-family: var(--sans); font-size: 11px; font-weight: 600; color: var(--muted); }
+.so-pop-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; }
+.so-pop-l { display: flex; flex-direction: column; line-height: 1.2; }
+.so-pop-l em { font-size: 11.5px; font-weight: 500; color: var(--muted); }
+.so-pop.knife .so-pop-w { color: #5b3a8c; }
+.so-pop.star .so-pop-w { color: #9a6b10; }
+.so-pop-w { flex: none; line-height: 0; }
+.so-pop-note { margin-top: 3px; padding-top: 5px; border-top: 1px solid #d9cdb1; font-size: 12px; line-height: 1.3; }
+.so-pop-note + .so-pop-note { margin-top: 0; padding-top: 0; border-top: 0; }
+.so-pop-note.calm { font-style: italic; color: var(--muted); }
+.so-pop-note.mine { font-weight: 700; color: #5b3a8c; }
 @media (max-width: 600px) { .sea-order { display: none !important; } }
 
 /* ---------- Panneau latéral ---------- */
@@ -784,6 +804,7 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .sale-compare .stat-value { font-size: 15px; }
 .stat-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
 .price { font-weight: 800; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--navy); white-space: nowrap; }
+.price.need { font-size: 13px; font-weight: 700; color: var(--muted); }
 .price-inline { margin-left: auto; font-weight: 800; color: var(--navy); font-variant-numeric: tabular-nums; }
 .good-icon { font-size: 16px; }
 .tag {
@@ -1569,12 +1590,14 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 .in-game .opps:not([hidden]) { display: flex; }
 .opps-toggle { align-self: flex-start; border: 1px solid var(--line); background: rgba(251, 248, 241, 0.97); border-radius: 999px; padding: 3px 12px; font-size: 12.5px; font-weight: 800; color: var(--ink-2); box-shadow: var(--shadow); }
 /* Trois ou quatre lignes ; boutons dans la colonne de droite ; le détail se déplie au survol. */
-.opp { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; background: var(--paper); border: 1px solid var(--line); border-left: 5px solid #e0b84a; border-radius: 10px; padding: 6px 7px 6px 10px; font-size: 13px; line-height: 1.32; box-shadow: var(--shadow); }
-.opp.aid { border-left-color: #d0607a; }
-.opp.tender { border-left-color: var(--teal); }
-.opp.lot { border-left-color: #5f9a4e; }
-.opp.dubious { border-left-color: #5b4a6b; }
-.opp.auction { border-left-color: #a2703a; }
+/* Couleur de chaque sorte de carte (--kind) : le bord gauche, et le bandeau « FLASH » d'une carte qui arrive (aussi sur
+   le bouton de la colonne repliée, qui prend alors la sorte de la carte). */
+.opp { --kind: #e0b84a; position: relative; flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; background: var(--paper); border: 1px solid var(--line); border-left: 5px solid var(--kind); border-radius: 10px; padding: 6px 7px 6px 10px; font-size: 13px; line-height: 1.32; box-shadow: var(--shadow); }
+:is(.opp, .opps-toggle).aid { --kind: #d0607a; }
+:is(.opp, .opps-toggle).tender { --kind: var(--teal); }
+:is(.opp, .opps-toggle).lot { --kind: #5f9a4e; }
+:is(.opp, .opps-toggle).dubious { --kind: #5b4a6b; }
+:is(.opp, .opps-toggle).auction { --kind: #a2703a; }
 .opp.lot .opp-icon { color: #4d8a3c; }
 .opp.dubious .opp-icon { color: #5b4a6b; }
 .opp.auction .opp-icon { color: #8a5a28; }
@@ -1611,6 +1634,30 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 .opp-more-body > b:first-child { color: var(--ink); }
 .opp-ship-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Animations coupées (☰ → Animations, motion.js) */ html.no-motion .opp-more { transition: none; }
+/* Dernière minute (opps.js, flash) : une carte qui arrive avec son son passe sous un bandeau « FLASH » à sa couleur,
+   chevrons dorés qui défilent (crème sur une carte dorée), puis un reflet doré. Le calque ne prend aucun clic. */
+.opp, .opps-toggle { --flash-chev: #f2c14e; }
+:is(.opp, .opps-toggle).lead { --flash-chev: #fff3da; }
+.opps-toggle { --kind: #e0b84a; position: relative; }
+.opp-flash { position: absolute; inset: 0; z-index: 3; border-radius: inherit; overflow: hidden; pointer-events: none; }
+.flash-band {
+  --dk: color-mix(in srgb, var(--kind) 55%, black);
+  position: absolute; top: -2px; bottom: -2px; left: -18px; right: -18px; transform: skewX(-14deg); display: flex; align-items: center; gap: 14px; padding-left: 34px;
+  background: linear-gradient(color-mix(in srgb, var(--kind) 78%, white), var(--kind) 55%, color-mix(in srgb, var(--kind) 82%, black));
+  border-block: 3px solid var(--dk); box-shadow: inset 0 0 0 2px rgba(255, 236, 200, 0.35);
+}
+.flash-band::after { content: ''; position: absolute; top: 0; bottom: 0; right: 0; width: 22px; background: var(--flash-chev); border-left: 3px solid var(--dk); }
+.flash-word { transform: skewX(14deg); font-family: var(--stencil); font-weight: 700; font-size: 30px; letter-spacing: 3px; color: #fff3da; text-shadow: 2px 2px 0 var(--dk); }
+.flash-chev { transform: skewX(14deg); display: flex; gap: 6px; }
+.flash-chev i { width: 13px; height: 22px; background: var(--flash-chev); clip-path: polygon(0 0, 48% 0, 100% 50%, 48% 100%, 0 100%, 52% 50%); filter: drop-shadow(2px 2px 0 var(--dk)); }
+.flash-sheen { position: absolute; top: 0; bottom: 0; width: 60px; left: -80px; transform: skewX(-18deg); background: linear-gradient(90deg, transparent, rgba(255, 243, 200, 0.85), transparent); }
+/* Colonne repliée : le même flash, à la taille du bouton. */
+.opps-toggle .flash-band { gap: 6px; padding-left: 20px; border-block-width: 2px; }
+.opps-toggle .flash-word { font-size: 15px; letter-spacing: 1.5px; text-shadow: 1px 1px 0 var(--dk); }
+.opps-toggle .flash-chev { gap: 3px; }
+.opps-toggle .flash-chev i { width: 6px; height: 11px; filter: drop-shadow(1px 1px 0 var(--dk)); }
+.opps-toggle .flash-band::after { width: 9px; border-left-width: 2px; }
+html.no-motion .opp-flash { display: none; }
 /* Salle des ventes (ui/auction.js) */
 .auction-room { display: flex; flex-direction: column; gap: 10px; }
 .auction-ship { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 14px; align-items: center; }

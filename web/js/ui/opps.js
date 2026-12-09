@@ -23,6 +23,7 @@ import { rank } from '../sim/crew.js';
 import { bestSources } from '../sim/intel.js';
 import { onOrders } from '../sim/orders.js';
 import { PREP_RANK, prepFocus } from './intel.js';
+import { animationsOn } from './motion.js';
 
 const D = 24;
 const TAKEN_SHOWN = 3 * D; // « prise par … » reste affiché trois jours (ou jusqu'à fermeture)
@@ -362,6 +363,53 @@ function auctionCard(app, o) {
   };
 }
 
+// Dernière minute (choix du propriétaire, 2026-12-09 : le son « Maritime Alert » sonne comme un flash d'information) :
+// une carte sur laquelle vous pouvez agir arrive avec son son. La place se fait (les cartes du dessous descendent),
+// la carte entre par la gauche sous un bandeau « FLASH » à sa couleur, s'arrête net, le bandeau repart à droite et
+// la découvre ; un reflet doré la traverse et son bord clignote trois fois. Seulement quand le son joue (main.js
+// appelle breakingNews), jamais avec les animations coupées. La colonne se redessine souvent : l'effet reprend sur
+// la nouvelle carte là où il en était. Colonne repliée : le bouton « Opportunités » reçoit le flash.
+const FLASH = { ms: 2800, slot: 200, slide: 300, settle: 5, band: 1500, sheenAt: 1350, sheen: 600 };
+const EASE = 'cubic-bezier(.55,0,.25,1)';
+const breaking = new Map(); // « compagnie|clé de carte » → instant (performance.now()) où son flash a commencé
+export function breakingNews(app, cid, key) {
+  if (!animationsOn()) return;
+  breaking.set(`${cid}|${key}`, performance.now());
+  lastKey = ''; // la carte tout de suite, sur le coup du son
+  renderOpps(app);
+}
+// Le flash sur une carte (ou sur le bouton de la colonne repliée, kind : la sorte de la carte), t ms après son début.
+function flash(el, t, card, kind) {
+  el.querySelector(':scope > .opp-flash')?.remove();
+  if (!card) el.classList.add(kind); // le bouton prend la couleur de la carte
+  const band = h('div.flash-band', [h('span.flash-word', 'FLASH'), h('span.flash-chev', Array.from({ length: 14 }, () => h('i')))]);
+  const sheen = h('div.flash-sheen');
+  el.append(h('div.opp-flash', { 'aria-hidden': 'true' }, [band, sheen]));
+  const go = (node, frames, o) => { const a = node.animate(frames, { fill: 'backwards', ...o }); a.currentTime = t; return a; };
+  if (card) {
+    const gap = 5; // l'écart entre deux cartes (.opps gap)
+    go(el, [{ marginTop: `${-(el.offsetHeight + gap)}px`, easing: EASE }, { marginTop: '0px' }], { duration: FLASH.slot });
+    go(el, [
+      { transform: 'translateX(calc(-100% - 40px))', easing: EASE }, { transform: `translateX(${FLASH.settle}px)`, offset: 0.82, easing: 'ease-in-out' }, { transform: 'none' },
+    ], { duration: FLASH.slide, delay: 40 });
+  }
+  go(band.lastChild, [{ transform: 'skewX(14deg) translateX(0)' }, { transform: 'skewX(14deg) translateX(60px)' }], { duration: FLASH.band - 200 });
+  go(band, [
+    // Sur le bouton (qui ne bouge pas), le bandeau entre seul par la gauche.
+    ...(card ? [] : [{ transform: 'skewX(-14deg) translateX(calc(-100% - 40px))', easing: EASE }, { transform: 'skewX(-14deg) translateX(0)', offset: FLASH.slide / FLASH.band }]),
+    { transform: 'skewX(-14deg) translateX(0)' }, { transform: 'skewX(-14deg) translateX(0)', offset: 0.6, easing: 'cubic-bezier(.6,0,.4,1)' },
+    { transform: 'skewX(-14deg) translateX(calc(100% + 40px))' },
+  ], { duration: FLASH.band, fill: 'both' });
+  go(sheen, [{ transform: 'skewX(-18deg) translateX(0)' }, { transform: `skewX(-18deg) translateX(${el.offsetWidth + 140}px)` }], { duration: FLASH.sheen, delay: FLASH.sheenAt, easing: 'ease-in-out', fill: 'both' });
+  if (card) {
+    // Le bord gauche clignote dans la couleur des chevrons (or, ou crème sur une carte dorée), sur le rythme.
+    const cs = getComputedStyle(el), on = cs.getPropertyValue('--flash-chev').trim(), off = cs.borderLeftColor;
+    go(el, [[0, on], [0.45, on], [0.55, off], [0.65, on], [0.75, off], [0.85, on], [1, off]].map(([offset, c]) => ({ offset, borderLeftColor: c })), { duration: FLASH.ms });
+  }
+  // L'effet fini, plus rien ne reste sur la carte.
+  setTimeout(() => el.querySelector(':scope > .opp-flash')?.remove(), Math.max(0, FLASH.ms - t));
+}
+
 // La carte survolée se déplie (après un court instant, pour qu'un passage de souris ne fasse pas
 // sauter la colonne). Elle reste dépliée si la carte est redessinée pendant le survol.
 const OPEN_DELAY = 140;
@@ -401,7 +449,7 @@ export function renderOpps(app) {
     // Ouvertes à votre portée, puis hors de portée (grisées : aucun navire ne peut s'en charger), puis terminées.
     ...(collapsed ? [] : list.map((o) => ({ o, k: CARDS[o.kind](app, o) }))
       .map((x) => ({ ...x, rank: x.o.open === false ? 2 : x.k.reach === false ? 1 : 0 })).sort((a, b) => a.rank - b.rank).map(({ o, k, rank }) => {
-      const card = h('div.opp', { class: `${o.kind}${rank === 2 ? ' gone' : rank === 1 ? ' unreach' : ''}${k.more && openKey === o.key ? ' open' : ''}` }, [
+      const card = h('div.opp', { class: `${o.kind}${rank === 2 ? ' gone' : rank === 1 ? ' unreach' : ''}${k.more && openKey === o.key ? ' open' : ''}`, 'data-key': o.key }, [
         h('div.opp-main', [h('div.opp-head', k.head), ...k.lines.filter(Boolean)]),
         h('div.opp-side', [h('button.opp-close', { type: 'button', 'aria-label': 'Fermer', title: 'Fermer', onclick: () => dismiss(o.key) }, '✕'), ...k.actions]),
         k.more ? h('div.opp-more', [h('div.opp-more-in', [h('div.opp-more-body', k.more.filter(Boolean))])]) : null,
@@ -422,6 +470,17 @@ export function renderOpps(app) {
       return card;
     })),
   );
+  // Les flashs en cours (une carte arrivée avec son son) reprennent sur les cartes redessinées.
+  if (!animationsOn()) breaking.clear(); // animations coupées entre-temps
+  const now = performance.now();
+  for (const [id, at] of breaking) {
+    const t = now - at, [c, k] = id.split('|');
+    if (+c !== cid) { if (t >= FLASH.ms) breaking.delete(id); continue; } // une autre compagnie humaine : pas sa colonne
+    if (t >= FLASH.ms || !list.some((o) => o.key === k)) { breaking.delete(id); continue; }
+    const card = root.querySelector(`.opp[data-key="${CSS.escape(k)}"]`);
+    if (card) flash(card, t, true);
+    else if (collapsed) flash(root.querySelector('.opps-toggle'), t, false, k.split(':')[0]);
+  }
 }
 
 // Les fermetures anciennes sont oubliées (la sauvegarde ne grossit pas).

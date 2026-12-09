@@ -15,7 +15,7 @@ import { sceneShipOf } from './sceneship.js';
 import { SKILLS } from '../sim/crew.js';
 import { concealEl } from './shiproles.js';
 import { hasEquip, equipOff } from '../sim/equipment.js';
-import { crewHint, justWarn } from './risk.js';
+import { crewHint, justWarn, darkAboardLine } from './risk.js';
 import { sealedTransponder } from '../sim/tech.js';
 
 // Le risque, dit par l'équipage : avis général, arrondi, ou précis selon son expérience.
@@ -144,6 +144,8 @@ export function offersSection(app, ship) {
   box.append(concealEl(ship, cargoSteps(state, ship)));
   if (ship.contraband) { box.append(h('p.muted', `Un colis est déjà caché à bord (pour ${portName(ship.contraband.to)}).`)); return box; }
   if (!offers.length) { box.append(h('p.muted', 'Personne ne vous a approché aujourd\'hui.')); return box; }
+  const darkLine = darkAboardLine(state.companies[ship.owner], ship); // une cargaison noire à bord : un colis peut voyager avec
+  if (darkLine) box.append(darkLine);
   for (const o of offers) {
     const p = detectionChance(ship, o.to, homeOf(state, ship), cargoSteps(state, ship), cargoCustomsK(state)), pay = gangPay(state, ship.owner, o.pay);
     box.append(h('div.card', [
@@ -222,6 +224,7 @@ export async function maybeProposeParcel(app, ship, to) {
         : `Sur le quai, un intermédiaire vous aborde : un petit colis à glisser dans la cargaison du ${ship.name}, pour ${portName(offer.to)}, payé ${money(offer.pay)} en liquide à la livraison (avant le ${date(offer.deadline, true)}).`),
       h('p', [`Risque de fouille à l'arrivée : `, h('b', { class: levelClass(p) }, riskWords(p, ship.crew || 0)), ` (et à chaque escale en route). Si la douane le trouve : amende de ${money(seizureFine(offer.pay))}, 10 à 25 jours d'immobilisation, vertu entachée.`, crewHint(ship.crew)]),
       concealEl(ship, cargoSteps(state, ship)),
+      darkAboardLine(state.companies[ship.owner], ship),
     ])]);
     const buttons = [
       ...(insisting ? [] : [{ label: 'Ne plus me proposer', value: 'jamais', kind: 'ghost' }]),
