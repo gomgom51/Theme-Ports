@@ -1479,6 +1479,9 @@ html.no-motion .slot .input.refused { animation: none; }
 
 /* Notifications importantes */
 .badge.urgent { background: var(--bad); }
+/* Bouton Flotte : navires qui attendent vos ordres, fond à la couleur de la compagnie (posé par main.js, chiffre
+   encre ou crème selon la couleur, emblemInk) ; le liseré crème le détache des couleurs sombres comme claires. */
+.badge.own { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px rgba(28, 42, 51, 0.35); font-variant-numeric: tabular-nums; }
 /* Une ligne par alerte : icône, qui, quoi. La colonne « qui » prend la largeur du plus long nom (sous-grille). */
 .alert-list { display: grid; grid-template-columns: 24px max-content minmax(0, 1fr) 14px; column-gap: 10px; row-gap: 4px; }
 .alert-row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; width: 100%; text-align: left;

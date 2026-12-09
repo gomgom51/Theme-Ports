@@ -172,6 +172,12 @@ The **important notifications** panel (rule 1) is `ui/alerts.js`: it recomputes 
 (uninsured ships, held/seized ships, low fuel, overdraft, loans due, threats, lender quota…).
 Each alert carries its full sentence (`text`, shown on hover) and a one-line `short` = [who, what with the key figure]
 that the panel lists, one row per alert sorted by urgency (owner's call: bare minimum). A new alert needs both.
+The rail's 🔔 Alertes button carries a red count of the alerts not yet seen (`unreadCounts`, `seen.alerts`). The 🚢 Flotte
+button carries the number of your ships waiting for orders in port (`waitsForOrders`: docked, no job underway such as
+repairs, loading or a seizure, no departure planned, not under standing orders; laid-up ships don't count), shown as long
+as there are any, seen or not, in the company colour with an ink or cream number (`emblemInk`; owner's pick 2026-12-10:
+the old red unread count vanished once the panel was opened, so it never said how many ships were free). Payments to
+cash stay an alert row.
 Crew specialties to choose are one grouped row at the very bottom (`N équipages · spécialité d'équipage à choisir`,
 opening the first ship's Crew tab). The `crew` note plays the `crewxp` pixel scene, one per company, with a "Choisir la
 spécialité" button that opens the first ship's Crew tab; like every scene it stops the clock. The scene (owner's pick

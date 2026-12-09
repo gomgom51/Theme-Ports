@@ -109,6 +109,8 @@ export default {
   "Le fret est remonté pour les {0} : réarmer le {1} ?": "Freight rates are up again for {0}: reactivate the {1}?",
   "Le {0} attend vos ordres.": "The {0} is waiting for your orders.",
   "{0} navires attendent vos ordres.": "{0} ships are waiting for your orders.",
+  "{0} navires à quai attendent vos ordres": "{0} ships in port are waiting for your orders",
+  "1 navire à quai attend vos ordres": "1 ship in port is waiting for your orders",
   "{0} paiement{1} à encaisser.": "{0} payment{1} to collect.",
   "Rien à signaler : votre flotte navigue sans souci.": "Nothing to report: your fleet is sailing smoothly.",
   "Notifications importantes": "Important notifications",
