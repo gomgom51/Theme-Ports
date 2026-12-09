@@ -342,7 +342,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   tougher customs (impoundment) and, for a job delivered late, a gang grudge shown on the map (seizure risk at each
   call, ransom or abandon, rule 2). The shadow network (owner's pick 2026-12-09, « very clunky for humans »): every
   port of an embargoed country has a gang (the four Russian ones added), trust shown in three worded levels, jobs wait
-  on each gang's board (one a month, weekly at a shadow home, seen from the port page and the shadow medal page),
+  on each gang's board (one a month, weekly at a shadow home; read only at the quay: Viktor names the cities with work, a ship with empty holds there gets the deal film then the board, owner's pick 2026-12-09),
   sanctioned cargo for tankers and bulk, terms fixed when taken (one leg of fuel, ice windows), leaving a job is free. People smuggling, not human trafficking (store policies).
   Aftermath news never names real groups. Winks at real brands only on reliable shippers.
 - Map/routing: `tools/build_world.mjs` opens three Arctic corridors north of 66° N

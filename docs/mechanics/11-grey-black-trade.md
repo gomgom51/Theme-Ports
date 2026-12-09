@@ -160,10 +160,19 @@ wait on a board you can see and plan around, and saying no costs nothing.
   `DARK.homeCooldown` (7) days that nobody else sees. A job's pay is stored as `base` and priced for whoever reads it
   (`boardPay`: gang perk, rivalry). Nothing is rolled at arrival; frozen ports post nothing. Boards are refreshed daily
   (`darkDaily`) and when an AI ship calls.
-- **Seen from anywhere**: port page (`boardLines`: trust words, today's jobs with destination, pay and end date, next
-  dates), shadow medal page (all eight gangs). **Taken** in the Contracts tab of a ship docked there (`boardCard`:
-  « Le tableau de {gang} », Prendre…), holds empty: unload a contract, then take the job. A discreet parcel takes no hold space and rides along, in either order (owner's pick 2026-12-09: it used to block the job but not the reverse; the big job too). Customs search each one on its own at every call, and a parcel found, in port or at sea, holds the ship 10 to 25 days, which can make the job late: said before taking either (`parcelAboardLine`, `darkAboardLine` in `ui/risk.js`). A toast « Le tableau » says when
-  a ship in port fits a job (note kind `darkboard`, once per job). A sanctioned cargo is paid by the ship that takes it
+- **Read only at the quay** (owner's pick 2026-12-09, « just hide the contracts before we come into port »): the port page
+  and the shadow medal page (`boardLines`) show the gang's trust words and the rivalry line, never the jobs nor their dates.
+  Viktor, as advisor, names the cities that have work, with a vague hint at the goods and « À vous de trouver le bateau »
+  (`sim/advisors.js`, advisors thread). When a ship with empty holds is in a gang port (arrival, end of unloading, or
+  daily at a shadow home) and the board holds a job it fits that the company has not seen (`toldTo`), `maybeDarkOffer`
+  sends note `darkoffer`: the `deal` scene (black car), then the gang's board in a window (`darkOfferDialog` in
+  `ui/dark.js`: `boardCard` with every job, the unfit ones greyed with their reason). Prendre… opens the job's terms
+  (`takeDialog`), and once taken the loading scene `darkload` (variant = kind; drawn by the scenes thread, a no-op until
+  it exists) shows the whole hold filled, not a parcel. « Pas maintenant »: the jobs wait in the Contracts tab of a ship
+  docked there (`boardCard`: « Le tableau de {gang} », Prendre…), holds empty: unload a contract, then take the job. A discreet parcel takes no hold space and rides along, in either
+  order (owner's pick 2026-12-09: it used to block the job but not the reverse; the big job too). Customs search each
+  one on its own at every call, and a parcel found, in port or at sea, holds the ship 10 to 25 days, which can make the
+  job late: said before taking either (`parcelAboardLine`, `darkAboardLine` in `ui/risk.js`). A sanctioned cargo is paid by the ship that takes it
   (`sanctionPay`, the same figure as `jobFor`): the card shows that ship's price even when something else blocks it
   (holds full, too deep, too far), and on a ship without the hold it names the ship it needs (« Pour un pétrolier »,
   méthanier, gazier, vraquier: `NEEDS` in `ui/dark.js`; owner's pick 2026-12-09, it used to read « ≈ 2 × fret »).

@@ -222,17 +222,21 @@ function sanctionFreight(state, ship, j, leg) {
 }
 
 // Escale d'un navire dans un port noir (arrivée, fin du déchargement, ou chaque jour au port de l'ombre) : une IA décide
-// tout de suite ; un joueur reçoit une simple note (une fois par affaire), l'affaire l'attend au tableau (onglet Contrats).
+// tout de suite. Un joueur (choix du propriétaire 2026-12-09) : le tableau ne se lit qu'à quai ; dès qu'un navire aux cales
+// vides y trouve une affaire qu'il n'a pas encore vue, la scène du marché puis le tableau s'ouvrent (note 'darkoffer', une
+// fois par affaire et par compagnie) ; laissées, les affaires attendent dans l'onglet Contrats.
 export function maybeDarkOffer(state, ctx, rng, ship, port, notes, note) {
   const company = companyOf(state, ship);
   if (!darkPort(port) || ship.status !== 'port' || ship.dark || ship.cargo || ship.seized) return null;
   const fits = refreshBoard(state, ctx, rng, company, port).filter((j) => jobFor(state, ctx, ship, j).ok);
   if (company.human) {
-    const j = fits.find((x) => !x.told && !x.toldTo?.[company.id]);
-    if (!j) return null;
-    (j.toldTo ??= {})[company.id] = true; // un tableau partagé : chaque compagnie est prévenue une fois
-    note(state, notes, 'darkboard', ship, `À ${portName(port)}, ${gangName(port)} a une affaire au tableau pour le ${ship.name} : ${jobKind(j).low} pour ${portName(j.to)}.`);
-    return j;
+    const fresh = fits.filter((x) => !x.told && !x.toldTo?.[company.id]);
+    if (!fresh.length) return null;
+    for (const x of fits) (x.toldTo ??= {})[company.id] = true; // un tableau partagé : chaque compagnie le voit une fois
+    const n0 = notes.length;
+    note(state, notes, 'darkoffer', ship, `À ${portName(port)}, ${gangName(port)} a du travail pour le ${ship.name}.`);
+    if (notes.length > n0) notes[n0].port = port;
+    return fresh[0];
   }
   // L'ordinateur : une compagnie audacieuse la prend parfois ; sinon elle la laisse (une seule décision par affaire).
   const shadow = company.ai?.leaning === 'ombre';

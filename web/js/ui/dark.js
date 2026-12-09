@@ -71,16 +71,16 @@ export function darkLines(state, ship, to, { short = false } = {}) {
   return out;
 }
 
-// Prendre une affaire du tableau : la scène de la voiture noire (un grand moment, choix du propriétaire 2026-11-30), puis
-// les conditions, avec le contrebandier de l'équipage en grand à gauche. La laisser ne coûte rien (choix du propriétaire,
-// 2026-12-09) : elle reste au tableau jusqu'à son remplacement.
+// Prendre une affaire du tableau : les conditions, avec le contrebandier de l'équipage en grand à gauche (la scène de la
+// voiture noire passe avant, à l'arrivée : darkOfferDialog). Prise, la scène du chargement montre que ce n'est pas un colis
+// (scène 'darkload' du fil des scènes, sans effet tant qu'elle n'existe pas). La laisser ne coûte rien (choix du
+// propriétaire, 2026-12-09) : elle reste au tableau jusqu'à son remplacement.
 export async function takeDialog(app, ship, j) {
   const { state, ctx } = app;
   const q = jobFor(state, ctx, ship, j);
   if (!q.ok) return toast(q.why, { kind: 'warn' });
   const company = state.companies[ship.owner];
   const K = jobKind(j);
-  if (scenesOn()) await showScene(app, 'deal', { color: company.color, ship: sceneShipOf(state, ship), text: `À ${portName(j.from)}, ${gangName(j.from)} confie au ${ship.name} : ${K.low} pour ${portName(j.to)}.`, next: true }); // se ferme seule, le choix suit
   const p = tipK(state, ship, darkDetect(ship, j.to, company.homePort, cargoSteps(state, ship), cargoCustomsK(state)));
   // Déjà connue (infamie publique) : l'infamie compte tout de suite ; sinon elle va au dossier secret (sim/shadow.js),
   // qui sort de lui-même si l'affaire fait franchir la ligne de la liste noire.
@@ -114,7 +114,26 @@ export async function takeDialog(app, ship, j) {
   if (!company.crossed && !(await confirmBox('Point de non-retour', 'Votre compagnie n\'aura plus jamais une réputation intacte. Prendre l\'affaire quand même ?', 'Prendre'))) return;
   if (crossesLine(company, K.infamy) && !(await confirmBox('Entrer sur la liste noire ?', 'Votre compagnie sera sur la liste noire internationale, pour toujours. Prendre l\'affaire quand même ?', 'Prendre'))) return;
   const r = app.act(() => acceptDark(state, ctx, ship.id, j), { sound: 'crates' });
-  if (r?.ok) { toast(`Cargaison embarquée. Cap sur ${portName(j.to)} : personne ne doit savoir.`, { timeout: 6000 }); app.open('ship', ship.id, 'depart'); app.form.dest[ship.id] = j.to; app.refresh(); }
+  if (!r?.ok) return;
+  if (scenesOn()) await showScene(app, 'darkload', { color: company.color, ship: sceneShipOf(state, ship), variant: j.kind, next: true });
+  toast(`Cargaison embarquée. Cap sur ${portName(j.to)} : personne ne doit savoir.`, { timeout: 6000 });
+  app.open('ship', ship.id, 'depart'); app.form.dest[ship.id] = j.to; app.refresh();
+}
+
+// À quai dans un port noir, cales vides, une affaire jamais vue (note 'darkoffer', sim/dark.js) : la scène de la voiture
+// noire, puis le tableau du gang, toutes ses affaires côte à côte (celles que ce navire ne peut pas prendre, grisées avec
+// leur raison). Pas maintenant : elles attendent dans l'onglet Contrats du navire.
+export async function darkOfferDialog(app, note) {
+  const { state } = app;
+  const ship = shipById(state, note.shipId);
+  if (!ship || ship.status !== 'port' || ship.port !== note.port || ship.dark || ship.cargo || ship.seized) return;
+  const company = state.companies[ship.owner];
+  if (scenesOn()) await showScene(app, 'deal', { color: company.color, ship: sceneShipOf(state, ship), text: note.text, next: true }); // se ferme seule, le choix suit
+  let pick = null;
+  const body = (close) => boardCard(app, ship, { onTake: (j) => { pick = j; close('take'); } });
+  const v = await dialog({ title: `Le tableau de ${gangName(ship.port)}`, body, wide: true, buttons: [{ label: 'Pas maintenant', value: null, kind: 'ghost' }] });
+  if (v === 'take' && pick) return takeDialog(app, ship, pick);
+  toast('Pas maintenant. Les affaires restent au tableau, dans l\'onglet Contrats du navire.', { timeout: 5000 });
 }
 
 const levelClass = (p) => (p >= 0.2 ? 'neg' : p >= 0.1 ? 'warn-text' : '');
@@ -131,18 +150,13 @@ export const listLine = (company) => {
   const n = jobsToList(company);
   return !n ? 'Sur la liste noire : chaque affaire use l\'ordre des mers.' : n > 1 ? `Encore ${n} affaires noires au plus avant la liste noire.` : 'Encore une affaire noire au plus avant la liste noire.';
 };
-// Une affaire du tableau en une ligne (page du port, page de la flotte fantôme) : vue de partout.
-export const jobLine = (state, company, j) => (j.kind === 'sanction'
-  ? `${jobKind(j).icon} ${jobKind(j).name} pour ${portName(j.to)}, environ deux fois le fret, jusqu'au ${date(j.until, true)}`
-  : `${jobKind(j).icon} ${jobKind(j).name} pour ${portName(j.to)}, ${money(boardPay(state, company, j))}, jusqu'au ${date(j.until, true)}`);
-// Le tableau, vu de loin : la confiance, les affaires, les prochaines dates.
+// Le tableau, vu de loin (page du port, page de la flotte fantôme) : la confiance et la rivalité, jamais les affaires
+// (choix du propriétaire 2026-12-09 : elles ne se lisent qu'à quai ; Viktor dit quelles villes ont du travail).
 export function boardLines(state, company, port) {
   const lv = gangLevel(company, port);
   const out = [h('p.hint', { title: 'Chaque colis discret livré au départ de ce port gagne la confiance de ses gangs. Partenaire fiable : leur tableau propose une affaire noire par mois (chaque semaine à votre port de l\'ombre), et une cargaison sous sanctions dans les ports qui exportent brut, carburants, gaz, charbon ou minerai.' }, [`Gang : ${gangName(port)}`, ' · ', gangWords(lv)])]; // le nom du gang garde son article minuscule (milieu de phrase)
   if (lv < 2) { out.push(h('p.small.muted', 'Livrez un colis discret parti d\'ici pour gagner leur confiance.')); return out; }
-  const jobs = boardOf(state, company, port).filter((j) => j.until > state.t);
-  for (const j of jobs) out.push(h('p.small', jobLine(state, company, j)));
-  out.push(...nextLines(state, company, port, jobs, 'p.small.muted'));
+  out.push(h('p.small.muted', 'Leur tableau ne se lit qu\'à quai : amenez un navire aux cales vides.'));
   const r = rivalLine(state, company, port);
   if (r) out.push(r);
   return out;
@@ -163,12 +177,14 @@ function priceEl(app, ship, company, j, q) {
 }
 
 // Le tableau du gang dans l'onglet Contrats d'un navire à quai dans un port noir : prendre une affaire, ou la laisser.
-export function boardCard(app, ship) {
+// onTake : dans la fenêtre de l'arrivée (darkOfferDialog), prendre ferme la fenêtre et passe la main ; le titre est alors
+// celui de la fenêtre.
+export function boardCard(app, ship, { onTake = null } = {}) {
   const { state, ctx } = app;
   const port = ship.port, company = state.companies[ship.owner];
   if (!port || ship.status !== 'port' || !darkPort(port)) return null;
   const lv = gangLevel(company, port);
-  const box = h('div', [h('h3.pic-title', [crewPic(SKILLS.contrebande.icon), `Le tableau de ${gangName(port)}`])]);
+  const box = h('div', onTake ? [] : [h('h3.pic-title', [crewPic(SKILLS.contrebande.icon), `Le tableau de ${gangName(port)}`])]);
   box.append(h('p.hint', gangWords(lv)));
   if (lv < 2) { box.append(h('p.muted', 'Livrez un colis discret parti d\'ici (Propositions discrètes, plus bas) pour gagner leur confiance : leur tableau s\'ouvrira.')); return box; }
   const jobs = boardOf(state, company, port).filter((j) => j.until > state.t);
@@ -183,7 +199,7 @@ export function boardCard(app, ship) {
         h('div.card-sub', q.ok ? `À livrer avant le ${date(q.deadline, true)}, d'une traite. Au tableau jusqu'au ${date(j.until, true)}.` : q.why),
         h('div.card-sub', [`Douane à l'arrivée pour le ${ship.name} : `, h('b', { class: levelClass(p) }, riskWords(p, ship.crew || 0)), `. Infamie +${K.infamy}.`]),
       ]),
-      h('div.card-side', [priceEl(app, ship, company, j, q), h('button.btn.small', { disabled: !q.ok, title: q.ok ? null : q.why, onclick: () => takeDialog(app, ship, j) }, 'Prendre…')]),
+      h('div.card-side', [priceEl(app, ship, company, j, q), h('button.btn.small', { disabled: !q.ok, title: q.ok ? null : q.why, onclick: () => (onTake ? onTake(j) : takeDialog(app, ship, j)) }, 'Prendre…')]),
     ]));
   }
   box.append(...nextLines(state, company, port, jobs, 'p.muted'));
