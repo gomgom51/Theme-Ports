@@ -36,6 +36,11 @@ Déposez ici vos fichiers MP3 (générés avec Suno, par exemple) sous ces noms 
   menace.mp3       un concurrent est à 90 % d'une victoire : compte à rebours
   Sans ces fichiers, la musique du niveau continue.
 
+  Chansons de scène (jouées une fois en entier à la place de la musique, puis la partie reprend la sienne ;
+  rien si la musique est coupée ; SCENE_SONGS dans web/js/ui/audio.js) :
+  pirates.mp3      la fête des pirates (vague de piraterie) : « Toast Beneath the Moon » (27,6 s), faite par
+                   l'auteur du jeu avec Suno. Pochette et métadonnées retirées, -21 LUFS, jouée au gain 0,7
+
 Sans fichier, le jeu reste simplement sans musique (l'ambiance du port et les
 bruitages continuent). Les idées de styles et les paroles sont dans
 docs/musique-suno.md. La musique se coupe dans le menu (« Musique : oui/non »).
