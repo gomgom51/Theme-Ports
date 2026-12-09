@@ -98,7 +98,10 @@ export function campaignForecast(state, target, step, front, by = []) {
   const base = (S.joint ? CAMPAIGN.jointBoost * price : price) * (1 + mafia);
   // Méfaits des commanditaires (sim/perks.js) : « Le marionnettiste » s'ébruite moins, parer « Le fossoyeur » coûte plus
   // cher à la cible (counter : ce qu'elle paie pour parer ; sans eux, ce que la campagne a coûté). Fixés au lancement.
-  const out = { price, payers, paid: price * payers, counter: round10k(price * payers * parryK(state, by)), virtue: S.virtue, expose: S.expose * leakK(state, by), hits: S.hits, days: CAMPAIGN.days };
+  // Contre une compagnie de la liste noire, l'ennemi public (choix du propriétaire 2026-12-09) : une campagne propre, sans
+  // vertu perdue ni scandale possible, et qui ne compte pas comme un coup bas.
+  const clean = !!state.companies[target]?.blacklisted;
+  const out = { price, payers, paid: price * payers, counter: round10k(price * payers * parryK(state, by)), clean, virtue: clean ? 0 : S.virtue, expose: clean ? 0 : S.expose * leakK(state, by), hits: S.hits, days: CAMPAIGN.days };
   if (front === 'image') return { ...out, points: CAMPAIGN.image[step] };
   return { ...out, mafia, lo: base * CAMPAIGN.impact[0], hi: base * CAMPAIGN.impact[1], mid: base * (CAMPAIGN.impact[0] + CAMPAIGN.impact[1]) / 2 };
 }
@@ -108,7 +111,7 @@ export function partnerAnswer(state, partnerId, targetId, byId) {
   const pa = state.companies[partnerId], tg = state.companies[targetId];
   if (!pa || pa.bankrupt || !tg || partnerId === targetId || partnerId === byId) return { ok: false, why: 'Associée impossible.' };
   if (pa.human) return { ok: false, why: 'Un autre joueur ne peut pas encore être invité.' };
-  if (pa.ai?.leaning === 'vertueux') return { ok: false, why: `${pa.name} refuse : une compagnie vertueuse ne mène pas de campagne.` };
+  if (pa.ai?.leaning === 'vertueux' && !tg.blacklisted) return { ok: false, why: `${pa.name} refuse : une compagnie vertueuse ne mène pas de campagne, sauf contre la liste noire.` };
   const price = campaignPrice(state, targetId, 4);
   if (pa.cash < price * CAMPAIGN.partnerCash) return { ok: false, why: `${pa.name} refuse : elle n'en a pas les moyens.` };
   if (activePlots(state).some((p) => p.target === targetId && payersOf(p).includes(partnerId))) return { ok: false, why: `${pa.name} mène déjà sa propre campagne contre ${tg.name}.` };
@@ -153,8 +156,8 @@ export function orderCampaign(state, rng, byId, opts) {
   for (const id of payers) {
     const c = state.companies[id];
     book(state, c, -f.price, 'divers');
-    changeVirtue(c, -S.virtue, 'coups bas'); // le milieu jase, même sans preuve
-    onHostile(state, c, tg, f.price);
+    if (f.virtue) changeVirtue(c, -f.virtue, 'coups bas'); // le milieu jase, même sans preuve
+    onHostile(state, c, tg, f.price, f.clean);
   }
   const days = CAMPAIGN.days;
   const plan = Array.from({ length: S.hits }, () => state.t + rng.range(2, days - 1) * D).sort((a, b) => a - b);
@@ -468,10 +471,12 @@ export function aiPlots(state, rng, company) {
     if (p.aiMissed == null) p.aiMissed = aiMisses(state, rng); // raté (difficulté) : cette campagne-là passe, une fois pour toutes
     if (!p.aiMissed) counterPlot(state, company.id, p.id);
   }
-  if (company.cash < 2.5e6 || company.ai?.leaning === 'vertueux') return; // un vertueux pare, mais n'attaque pas
-  const rivals = rivalsOf(state, company.id);
+  if (company.cash < 2.5e6) return;
+  // Un vertueux pare, mais n'attaque que la liste noire : la compagnie de l'ombre la plus avancée, dès mi-chemin.
+  const virtuous = company.ai?.leaning === 'vertueux';
+  const rivals = rivalsOf(state, company.id).filter((c) => !virtuous || c.blacklisted);
   if (!rivals.length) return;
-  const aim = aiTarget(state, company, rivals);
+  const aim = virtuous ? (() => { const c = closest(state, rivals), f = bestFrac(state, c); return f >= 0.5 ? { c, f } : null; })() : aiTarget(state, company, rivals);
   if (!aim) return;
   const target = aim.c;
   const attack = company.cash > STYLE_SAFE_CASH ? S.attack : Math.min(1, S.attack); // un requin fragile ne se ruine pas en coups
@@ -483,7 +488,7 @@ export function aiPlots(state, rng, company) {
   const bold = company.ai?.leaning === 'conquerant';
   if (!rng.chance(Math.min(AI_ATTACK_MAX, (bold ? AI_ATTACK_CHANCE * 3 : AI_ATTACK_CHANCE) * attack))) return;
   // Avec des liens dans la Mafia, ses navires (ses liens y frappent plus fort).
-  const front = !shipsOf(state, target.id).length ? 'image' : infamyTotal(company) > 0 ? 'ships'
+  const front = !shipsOf(state, target.id).length ? 'image' : infamyTotal(company) > 0 || virtuous ? 'ships'
     : (target.confidence ?? target.reputation) >= 60 && rng.chance(1 / 3) ? 'image' : rng.pick(['ships', 'clients']);
   const step = [3, 2, 1].find((s) => company.cash > campaignPrice(state, target.id, s) * 4);
   if (!step || campaignCheck(state, company.id, { target: target.id, front, step })) return;

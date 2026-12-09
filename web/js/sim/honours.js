@@ -136,9 +136,9 @@ export function onDarkDone(state, company, fromPort, k = 1) {
 }
 export function onParcel(state, company) { hon(company).parcels++; onDirty(state, company); moveOrder(state, 'parcel', company.id); }
 // Coup bas contre un concurrent : compté (méfait) et retenu chez la victime avec son prix (à qui revient sa ruine).
-export function onHostile(state, by, target, cost) {
-  hon(by).hostile++;
-  onDirty(state, by);
+// clean : une campagne contre la liste noire, qui n'est pas un coup bas (ni « hostile », ni sale).
+export function onHostile(state, by, target, cost, clean = false) {
+  if (!clean) { hon(by).hostile++; onDirty(state, by); }
   if (!target) return;
   const H = hon(target);
   H.attacks = H.attacks.filter((a) => state.t - a.t < YEAR);

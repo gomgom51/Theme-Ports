@@ -12,7 +12,8 @@ import { moveOrder, COUNCIL } from './order.js';
 const D = HOURS_PER_DAY;
 export const MEASURES = {
   inspections: { name: 'Inspections dans tous les ports', text: 'Les navires usés sont inspectés deux fois plus souvent, dans tous les ports.' },
-  patrouilles: { name: "Patrouilles de l'embargo", text: "Le tampon de l'embargo est contrôlé dans tous les ports, pas seulement dans ceux qui appliquent l'embargo." },
+  // id gardé « patrouilles » (parties sauvées) ; choix du propriétaire 2026-12-09 : la mesure vise aussi l'ombre.
+  patrouilles: { name: 'Chasse aux trafics', text: "La douane fouille 1,5 fois plus les colis et les cargaisons noires, et le tampon de l'embargo est contrôlé dans tous les ports (cargaisons prises pendant la mesure)." },
   charte: { name: 'Charte des cargaisons propres', text: 'Les marchandises utiles paient 10 % de plus, le pétrole 10 % de moins, pour tout le monde (contrats proposés pendant la mesure).' },
 };
 export const MEASURE_IDS = Object.keys(MEASURES);
@@ -55,11 +56,12 @@ export function skipMeasure(state, cid) {
   C.asked = null;
   return { ok: true };
 }
-// L'ordinateur : la charte s'il est vertueux, les patrouilles contre une compagnie de l'ombre, sinon les inspections.
+// L'ordinateur : la chasse aux trafics contre une compagnie de l'ombre (un vertueux dès qu'une rivale est sur la liste
+// noire), sinon la charte s'il est vertueux, les inspections pour les autres.
 function aiMeasure(state, company) {
-  if (company.ai?.leaning === 'vertueux') return 'charte';
-  const shadow = state.companies.some((c) => !c.bankrupt && c.id !== company.id && (c.blacklisted || c.ai?.leaning === 'ombre'));
-  return shadow ? 'patrouilles' : 'inspections';
+  const virtuous = company.ai?.leaning === 'vertueux';
+  const shadow = state.companies.some((c) => !c.bankrupt && c.id !== company.id && (c.blacklisted || (!virtuous && c.ai?.leaning === 'ombre')));
+  return shadow ? 'patrouilles' : virtuous ? 'charte' : 'inspections';
 }
 // Chaque jour : début et fin de la mesure, puis, le siège libre, la mesure de l'année.
 export function councilDaily(state, notes) {

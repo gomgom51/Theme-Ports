@@ -36,6 +36,7 @@ import { sealedTransponder, tankOf, speedMod } from './tech.js';
 import { burnMod } from './equipment.js';
 import { isSeasonal, iceOpen } from './ice.js';
 import { newCrewXp } from './crew.js';
+import { moveOrder, cutPull, ORDER } from './order.js';
 
 const D = HOURS_PER_DAY;
 const fail = (msg) => ({ ok: false, msg });
@@ -305,6 +306,9 @@ export function darkCaught(state, rng, ship, port, name, notes, note) {
   onStain(state, company);
   book(state, company, -fine, 'sinistres', ship);
   costStat(state, 'douane', fine);
+  // L'ordre des mers remonte, et la traction du transporteur fond d'autant (une prise défait deux livraisons).
+  moveOrder(state, 'caught', company.id);
+  cutPull(state, company.id, ORDER.moves.caught);
   news(state, `Scandale : la douane de ${portName(port)} découvre à bord du ${ship.name} (${company.name}) ${name}. Amende de ${money(fine)}, l'équipage est arrêté.`, { company: company.id, kind: 'disaster' });
   seize(state, rng, ship, 'justice', notes, note, true);
 }

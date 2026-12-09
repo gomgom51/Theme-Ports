@@ -329,7 +329,9 @@ function aiBigChoice(state, ship, o) {
 // Les IA rivales paient la douane quand la grève les vise, ou quand le transporteur mène la course à une victoire.
 function aiWatch(state, rng, j) {
   for (const c of rivalsOf(state, j.by)) {
-    if (c.human || j.watch || (j.target !== c.id && !leadsRace(state, j.by))) continue;
+    // Un vertueux guette aussi toute grosse affaire d'une compagnie de l'ombre à mi-chemin de sa victoire.
+    const hunt = c.ai?.leaning === 'vertueux' && bestFrac(state, state.companies[j.by]) >= 0.5;
+    if (c.human || j.watch || (j.target !== c.id && !hunt && !leadsRace(state, j.by))) continue;
     if (c.cash < watchPrice(j) * BIG.aiCash || aiMisses(state, rng)) continue;
     watchBig(state, c.id, j.id);
   }

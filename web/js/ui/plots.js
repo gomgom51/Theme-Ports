@@ -56,7 +56,8 @@ export async function inviteDialog(app, inviteId) {
       h('p', `${from.name} vous propose de frapper ${tg.name} ensemble, pendant deux mois : ${front}.`),
       h('p', image ? `Attendu pour elle : confiance et vertu −${f.points}.` : `Attendu pour elle : ≈ ${money(f.mid)} (${money(f.lo)} à ${money(f.hi)}), deux fois et demie une guerre ouverte.`),
       f.mafia > 0 ? h('p.small', `Dont liens avec la Mafia, à deux : +${pctOf(f.mafia)}.`) : null,
-      h('p', `Votre part : ${money(f.price)}. Vous : vertu −${S.virtue} · ${pctOf(f.expose)} de fuite (les deux noms sortent : vertu −${S.scandal}, amende) · elle peut parer pour ${money(f.counter)}.`),
+      h('p', f.clean ? `Votre part : ${money(f.price)}. Liste noire : campagne propre, sans vertu perdue ni fuite · elle peut parer pour ${money(f.counter)}.`
+        : `Votre part : ${money(f.price)}. Vous : vertu −${S.virtue} · ${pctOf(f.expose)} de fuite (les deux noms sortent : vertu −${S.scandal}, amende) · elle peut parer pour ${money(f.counter)}.`),
       h('p.small.muted', image ? `Si vous refusez, ${from.name} part seule, en guerre ouverte (confiance et vertu −${solo.points} pour ${tg.name}). Réponse avant le ${end}.`
         : `Si vous refusez, ${from.name} part seule, en guerre ouverte (≈ ${money(solo.mid)} pour ${tg.name}). Réponse avant le ${end}.`),
       why ? h('p.warn-text', why) : null,

@@ -84,7 +84,9 @@ delivered −0.2 (`onParcel`), a misdeed signed or taken −5 (`checkRecords`), 
 an emergency aid delivered on time +1, a dishonest shipper denounced +1, a deed earned +5, a month at reputation 90 or
 more +0.5 per company (`orderMonthly`, 1st of the month). A blacklisted company's big job ([11](11-grey-black-trade.md))
 costs −10 in all: −1.5 as a dark job at delivery, the rest (`'bigjob'`, `BIG.order` minus the dark job's move) on the
-day its event fires; a job caught, dumped or late moves nothing more. Each month it drifts `ORDER.drift` (1) point back toward 60.
+day its event fires; a job dumped or late moves nothing more. A dark job or big job **caught by customs** (`darkCaught` in
+`sim/dark.js`, owner's pick 2026-12-09) raises the gauge `caught` (+3) and takes as much off the carrier's pull (`cutPull`,
+from its latest months, never below 0): one catch undoes two deliveries. Each month it drifts `ORDER.drift` (1) point back toward 60.
 **Pull** (shadow-fleet victory, owner's pick 2026-12-09): every downward move made by a company (`cid` set) is added to
 its pull (`addPull`, monthly buckets in `seaOrder.pull[cid]`, pruned after `ORDER.pullMonths` 12 months; `pullOf(state,
 cid)`). Upward moves never subtract from anyone's pull. The shadow fleet wins when the gauge reaches `VICTORY.shadowOrder`
@@ -166,8 +168,11 @@ window and the toast.
 | Measure | Effect | Where |
 |---|---|---|
 | Inspections dans tous les ports | worn ships inspected × `COUNCIL.inspect` (2) everywhere | `inspectK` in `sim/incidents.js` |
-| Patrouilles de l'embargo | the embargo stamp is checked in every port outside embargoed countries | `sanctionRisk` in `sim/shady.js` |
+| Chasse aux trafics (id `patrouilles`, owner's pick 2026-12-09) | customs odds on parcels and dark cargo × `COUNCIL.hunt` (1.5), frozen on cargo taken once the measure is announced; and the embargo stamp is checked in every port outside embargoed countries | `cargoCustomsK`, `sanctionRisk` in `sim/shady.js` |
 | Charte des cargaisons propres | contracts offered during the measure: useful goods +10 %, oil −10 % (`COUNCIL.charter`) | `charterK` in `makeContract` |
+
+AI seat (`aiMeasure`): Chasse aux trafics against a shadow rival (a virtuous seat as soon as a rival is blacklisted), else the
+charter for the virtuous, inspections for the others.
 
 Rule 1: a roll counts a measure only if it was announced before the ship sailed (`councilOn(state, id, departT)`);
 screens count it from its announcement.

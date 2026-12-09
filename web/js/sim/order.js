@@ -25,6 +25,7 @@ export const ORDER = {
     aid: 1,          // une aide d'urgence livrée à temps
     denounce: 1,     // un chargeur malhonnête dénoncé
     deed: 5,         // un haut fait gagné
+    caught: 3,       // une affaire de l'ombre saisie par la douane (et autant de moins sur la traction du transporteur)
     renown: 0.5,     // un mois à réputation 90 ou plus, par compagnie
   },
   // Paliers annoncés à tous : en descendant (40, 25), en montant (75, 90).
@@ -49,6 +50,7 @@ export const COUNCIL = {
   order: 10,          // points d'ordre des mers au début de la mesure
   inspect: 2,         // « inspections » : × les inspections des navires usés, dans tous les ports
   charter: 0.1,       // « charte » : fret des marchandises utiles en plus, du pétrole en moins
+  hunt: 1.5,          // « chasse aux trafics » : × les chances que la douane trouve un colis ou une cargaison noire, partout
   ask: 30,            // jours avant de redemander sa mesure à un joueur qui a fermé la fenêtre sans choisir
 };
 // Mesure id en vigueur ? Pour un tirage (departT : le jour du départ du navire), seulement si elle avait été annoncée
@@ -109,6 +111,18 @@ function addPull(state, o, cid, d) {
   const row = ((o.pull ??= {})[cid] ??= {}), now = Math.floor(state.t / MONTH_H);
   row[now] = round1((row[now] || 0) + d);
   for (const k of Object.keys(row)) if (+k <= now - ORDER.pullMonths) delete row[k];
+}
+// Une affaire saisie (choix du propriétaire 2026-12-09) : la traction du transporteur perd d points, pris sur ses mois
+// les plus récents, jamais en dessous de zéro.
+export function cutPull(state, cid, d) {
+  const row = state.seaOrder?.pull?.[cid];
+  if (!row) return;
+  for (const k of Object.keys(row).sort((a, b) => b - a)) {
+    if (d <= 0) break;
+    const take = Math.min(row[k], d);
+    row[k] = round1(row[k] - take); d -= take;
+    if (row[k] <= 0) delete row[k];
+  }
 }
 // Ce qu'une compagnie a fait descendre la jauge sur les ORDER.pullMonths derniers mois (points, positif).
 export function pullOf(state, cid) {

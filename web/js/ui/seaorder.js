@@ -45,6 +45,7 @@ const WHY = {
   dark: 'Affaires de l\'ombre livrées', parcel: 'Colis discrets livrés', evil: 'Méfaits', blacklist: 'Mois sur la liste noire',
   aid: 'Aides d\'urgence livrées', denounce: 'Chargeurs malhonnêtes dénoncés', deed: 'Hauts faits', renown: 'Mois à réputation 90 ou plus',
   drift: 'Retour vers l\'équilibre', council: 'Mesure du conseil maritime', bigjob: 'Grosse affaire de l\'ombre',
+  caught: 'Affaires de l\'ombre saisies par la douane',
 };
 
 // ---------- Dessins : le couteau planté dans la table (médaille de la flotte fantôme, sans le médaillon) et l'étoile ----------

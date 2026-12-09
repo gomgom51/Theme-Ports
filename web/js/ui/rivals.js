@@ -168,7 +168,9 @@ function campaignForm(app, c) {
     ans ? h('div.small', { class: ans.ok ? 'good' : 'warn-text' }, ans.why) : null,
     h('div.camp-go', [
       h('div.grow', [...expect,
-        h('div.small.muted', S.joint
+        h('div.small.muted', f.clean
+          ? `Liste noire : campagne propre, sans vertu perdue ni fuite · elle peut parer pour ${money(f.counter)}.`
+          : S.joint
           ? `Chacune : vertu −${S.virtue} · ${pctOf(f.expose)} de fuite (vertu −${S.scandal}, amende ${money(fineOf(f.price))}, elle saura) · elle peut parer pour ${money(f.counter)}.`
           : `Vous : vertu −${S.virtue} · ${pctOf(f.expose)} de fuite (vertu −${S.scandal}, amende ${money(fineOf(f.price))}, elle saura) · elle peut parer pour ${money(f.counter)}.`),
         why && !(ans && !ans.ok) ? h('div.small.warn-text', why) : null]),

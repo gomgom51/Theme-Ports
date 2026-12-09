@@ -29,6 +29,10 @@ The player picks **where** (front) and **how far** (step):
 | 3 Guerre ouverte | 2 % | −6 | 35 % | 4 | −12 |
 | 4 Campagne commune | 2 % each, two payers | −6 each | 35 % | 6 | −12 each |
 
+- **Against the blacklist** (owner's pick 2026-12-09, « fair indeed »): a campaign on a blacklisted company is clean: no
+  virtue lost, no leak, and it is not a hostile move (`clean` in `campaignForecast`, `onHostile(…, clean)`); the forecast
+  line says so. A virtuous AI campaigns only there, on the ships front, against the blacklisted rival closest to a victory
+  once it is half way (`aiPlots`), and may join a joint campaign against it (`partnerAnswer`).
 - Price = `max(10 k, round10k(share × max(worthFloor 5 M$, netWorth)))` (`campaignPrice`), so it follows the target's
   size. Lasts `days` 60; hits at random days 2–59, each a share of the total ± 25 %.
 - Money fronts: total loss `impact` = price × U(1.4, 2.6), about twice what was paid; joint: 2.5 × a single open war

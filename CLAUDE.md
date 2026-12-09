@@ -113,7 +113,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   fixed costs, stock fee, insurance and excess, theft / damaged goods / building damage odds and shares) in `web/js/data/depot.js`;
   order of the seas (`ORDER`: start and rest 60, monthly drift, moves, warning steps, the six slides at 0 / 60 / 100;
   `PREMIUM_REP`, `PREMIUM_SHARE`) and the maritime council (`COUNCIL`: seat, yearly measure, notice, length, order points,
-  inspections and charter factors) in `web/js/sim/order.js`;
+  inspections, charter and « chasse aux trafics » `hunt` factors; `caught` move) in `web/js/sim/order.js`;
   head-office costs past twelve ships (`FLEET`: free ships, step per extra ship) in `web/js/sim/core.js` and the rivals' ship
   limit under them (`AI_OVERHEAD_SHARE`, `AI_OVERHEAD_MAX`) in `web/js/sim/ai.js`.
 - Lessons (trade): AI trade estimates must use the price expected on arrival

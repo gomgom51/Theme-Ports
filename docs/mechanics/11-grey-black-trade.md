@@ -267,12 +267,14 @@ numbers (owner's answer "10 to 16M" to the proposal; knobs `BIG`, `BIG_KINDS`):
 - **Caught**: as a dark job (`darkCaught`, shared with dark.js: ship confiscated against bail, fine half the pay, secret
   file out, infamy +10, virtue −25), and no event. **Late**: no pay, no event, a grudge at the origin except at the
   shadow home.
-- **Order of the seas**: −10 in all ([10](10-world-events.md)).
+- **Order of the seas**: −10 in all ([10](10-world-events.md)); caught: +3 and as much off the carrier's pull, like any
+  dark job caught (`darkCaught`).
 - **Films**: the arms delivery plays the dark job's `darkpaid` / `armes` film and its aftermath news; the crude and the
   strike have no delivery film yet (`noFilm` on the `paid` note: straight to the envelope).
 - **AI**: a blacklisted rival takes it when it can pay a full tank (`aiBigChoice`): the strike aimed at the rival
   closest to a victory (`bestFrac`), else arms, else crude, only where customs odds stay under `DARK.aiMaxDetect`. AI
-  rivals pay the watch (`aiWatch`, once per job) when they are the target or when the carrier leads a victory race,
+  rivals pay the watch (`aiWatch`, once per job) when they are the target or when the carrier leads a victory race (a
+  virtuous rival also when the carrier is half way to a victory),
   with cash ≥ `BIG.aiCash` × the price, misses included (`aiMisses`); an AI carrier dumps when the watched odds reach
   `BIG.aiDump` (50 %).
 - Saved: `state.bigJobs[]` (`{id, by, kind, shipId, from, to, target, port, region, ports, pay, t, date, status: open |
