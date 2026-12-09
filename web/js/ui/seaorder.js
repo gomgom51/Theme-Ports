@@ -5,9 +5,13 @@
 // étoile, liseré argent → or. Cinq zones de même largeur, une par palier (orderBand) ; le curseur prend la couleur de
 // sa zone. En bas, sur le papier crème du journal, ce que le palier change (flèches, comme « En ce moment ») ; au
 // survol, les six règles du jour ; au clic, ce qui a fait bouger l'ordre ce mois-ci. La règle est dans sim/order.js.
-import { orderOf, orderRules, orderMonth, orderBand, pullOf, ORDER } from '../sim/order.js';
+import { orderOf, orderRules, orderMonth, orderBand, pullOf, shadyWeight, ORDER, COUNCIL } from '../sim/order.js';
 import { VICTORY, victoryOn, shadowReady } from '../sim/victory.js';
+import { EMBARGO_LIFT } from '../sim/events.js';
+import { SANCTION } from '../sim/dark.js';
+import { BIG } from '../sim/bigjob.js';
 import { h, dialog, numMax1, pctOf } from './dom.js';
+import { gradeSVG } from './grade.js';
 import { getLang, tr } from '../i18n.js';
 
 // Les cinq paliers, du sans-loi au contrôle (orderBand + 2) : nom et couleur du curseur.
@@ -47,6 +51,47 @@ const WHY = {
   drift: 'Retour vers l\'équilibre', council: 'Mesure du conseil maritime', bigjob: 'Grosse affaire de l\'ombre',
   caught: 'Affaires de l\'ombre saisies par la douane',
 };
+
+// ---------- Survol du couteau et de l'étoile : ce qui fait bouger la jauge (demande du propriétaire, 2026-12-09) ----------
+// Poids d'une cause en barres (gradeSVG) : une barre pour un demi-point, une de plus chaque fois que le mouvement double.
+const weight = (d) => Math.max(0.5, Math.min(5, Math.round((1 + Math.log2(Math.abs(d) / 0.5)) * 2) / 2));
+// [texte, points, précision] ; les points viennent des constantes (sim/order.js, dark.js, bigjob.js), l'écran suit les règles.
+const DOWN = () => [
+  ['Grosse affaire de l\'année', BIG.order],
+  ['Méfait signé ou ravi', ORDER.moves.evil],
+  ['Affaire de l\'ombre livrée', ORDER.moves.dark, 'plus lourde à chaque fois'],
+  ['Cargaison sous sanctions', ORDER.moves.dark * SANCTION.order],
+  ['Mois sur la liste noire', ORDER.moves.blacklist],
+  ['Colis discret livré', ORDER.moves.parcel, 'compte pour un quart d\'affaire'], // ORDER.rampParcel
+];
+const UP = () => [
+  ['Mesure du conseil maritime', COUNCIL.order],
+  ['Haut fait gagné', ORDER.moves.deed],
+  ['Prise de la douane', ORDER.moves.caught, 'tuyau de l\'indic compris'],
+  ['Aide d\'urgence livrée', ORDER.moves.aid],
+  ['Chargeur malhonnête dénoncé', ORDER.moves.denounce],
+  [`Mois à réputation ${ORDER.renown} ou plus`, ORDER.moves.renown],
+];
+function popOf(state, side, me) {
+  const down = side === 'knife';
+  // Les seuils par le nom de leur palier ou par le trait argent, jamais en chiffres : la barre n'en montre aucun.
+  const stageAt = (v) => STAGES[orderBand(v) + 2].name;
+  const notes = down
+    ? [`En ${stageAt(ORDER.low[0] - 0.1)} : les pirates se réveillent, les sanctions levées reviennent, le conseil siège d'urgence.`,
+      victoryOn(state, 'shadow') ? 'Au trait argent : « La flotte fantôme » gagne.' : null]
+    : [`Tenu en ${stageAt(EMBARGO_LIFT.at + 0.1)} pendant ${EMBARGO_LIFT.months} mois : les sanctions sur l'Iran et le Venezuela sont levées.`];
+  return h(`span.so-pop.${side}`, [
+    h('span.so-pop-head', [h('span', down ? 'Ce qui fait tomber l\'ordre' : 'Ce qui relève l\'ordre'), h('small', 'poids')]),
+    ...(down ? DOWN() : UP()).map(([label, d, more]) => h('span.so-pop-row', [
+      h('span.so-pop-l', [h('span', label), more ? h('em', more) : null]),
+      h('span.so-pop-w', { html: gradeSVG(weight(d)) }),
+    ])),
+    // Le poids de vos propres coups de l'ombre (sim/order.js shadyWeight) : pourquoi quelques colis ne la font pas bouger.
+    down && me ? h('span.so-pop-note.mine', `Vos coups pèsent ${pctOf(shadyWeight(state, me.id).k)} : ${numMax1(shadyWeight(state, me.id).n)} affaire(s) sur les ${ORDER.ramp} qu'il faut en ${ORDER.pullMonths} mois pour peser plein.`) : null,
+    ...notes.filter(Boolean).map((n) => h('span.so-pop-note', n)),
+    h('span.so-pop-note.calm', 'Tout seul, il revient peu à peu vers son point de repos, en Équilibre.'),
+  ]);
+}
 
 // ---------- Dessins : le couteau planté dans la table (médaille de la flotte fantôme, sans le médaillon) et l'étoile ----------
 const K = '#1c2a33';
@@ -140,7 +185,8 @@ export function stepSeaOrder(app) {
   if (el.hidden) return;
   const left = rank.offsetLeft + rank.offsetWidth + 12, height = rank.offsetHeight;
   const v = Math.round(orderOf(state) * 10) / 10, band = orderBand(v);
-  const key = `${v}|${band}|${left}|${height}|${getLang()}`;
+  const me = app.company?.(), mine = me ? shadyWeight(state, me.id).n : 0;
+  const key = `${v}|${band}|${left}|${height}|${getLang()}|${mine}`;
   if (el.dataset.key === key) return;
   el.dataset.key = key;
   el.style.left = `${left}px`;
@@ -152,13 +198,16 @@ export function stepSeaOrder(app) {
   el.replaceChildren(
     h('span.so-head', [h('span.so-title', 'Ordre des mers'), h('span.so-stage', { style: { '--c': S.col } }, [h('i'), S.name])]),
     h('span.so-main', [
-      h('span.so-ico', { html: knife }),
+      h('span.so-ico.knife', { html: knife }),
       h('span.so-rim', [h('span.so-bar'), ...cuts, h('i.so-mark', { style: { '--pos': posOf(v), '--c': S.col } })]),
-      h('span.so-ico', { html: star }),
+      h('span.so-ico.star', { html: star }),
     ]),
     h('span.so-strip', stripOf(state, band)),
+    popOf(state, 'knife', me), popOf(state, 'star', me),
   );
-  el.title = tipOf(state, band);
+  // La bulle des six règles sur le titre, la barre et la bande (le couteau et l'étoile ont la leur).
+  const tip = tipOf(state, band);
+  for (const n of el.querySelectorAll('.so-head, .so-rim, .so-strip')) n.title = tip;
   // Rayons : depuis le centre du couteau et de l'étoile, mesurés une fois la carte posée.
   const [ki, si] = el.querySelectorAll('.so-ico');
   const at = (n) => [n.offsetLeft + n.offsetWidth / 2, n.offsetTop + n.offsetHeight / 2];
