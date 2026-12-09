@@ -339,9 +339,9 @@ to get me offered »; reworked 2026-12-09 evening when the gangs' jobs stopped b
 with Viktor picked). When a gang that trusts you posts a job (its shared board or your private board at the shadow
 home, `boardOf`, refreshed by `darkDaily` before the advisors): the city, the goods in veiled words (`HINT`: crates
 that must not be opened, goods sold by the gram, passengers without tickets; for sanctioned cargo something that
-flows, cold under pressure, something heavy in bulk), the end date and « À vous de trouver le bateau. » Never the
+flows, cold under pressure, something heavy in bulk; a passager de marque: someone paying to disappear), the end date and « À vous de trouver le bateau. » Never the
 destination, the pay or the ship type: the job is discovered at the quay, holds empty. Jobs posted the same day at the
-same port make one line (up to three hints); each job once (`A.said['job:<id>']`); one line per city (a glued list of
+same port make one line (up to three hints); each job once (`A.said['job:<id>']`); nothing in a country where the Mafia holds a vendetta against you (`vendettaOf`, no offer comes there), the jobs still posted are named when it ends; one line per city (a glued list of
 cities would not translate). When a rival also works the gang a ship is heading to (`gangRivals`, shared board, pay
 cut `DARK.rivalry`): who, and a trusted gang nobody else serves if there is one (else: parcels from another embargoed
 port); at most once per port every `ADVISE.rivalEvery` (180) days. When the sanctions lift on Iran and Venezuela is

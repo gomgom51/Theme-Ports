@@ -5402,7 +5402,7 @@ export default {
   "du froid sous pression": "cold under pressure",
   "du lourd, en vrac": "something heavy, in bulk",
   "quelque chose de discret": "something discreet",
-  "quelqu'un qui paie pour disparaître": "someone who pays to disappear",
+  "quelqu'un qui paie pour disparaître": "someone paying to disappear",
   "{0} a du travail pour vous : {1}, {2}, et {3}. Jusqu'au {4}. À vous de trouver le bateau.": "{0} has work for you: {1}, {2}, and {3}. Until {4}. Figure the boat out.",
   "{0} a du travail pour vous : {1}, et {2}. Jusqu'au {3}. À vous de trouver le bateau.": "{0} has work for you: {1}, and {2}. Until {3}. Figure the boat out.",
   "{0} a du travail pour vous : {1}. Jusqu'au {2}. À vous de trouver le bateau.": "{0} has work for you: {1}. Until {2}. Figure the boat out.",
