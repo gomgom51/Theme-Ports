@@ -163,8 +163,8 @@ wait on a board you can see and plan around, and saying no costs nothing.
   (`darkDaily`) and when an AI ship calls.
 - **Read only at the quay** (owner's pick 2026-12-09, « just hide the contracts before we come into port »): the port page
   and the shadow medal page (`boardLines`) show the gang's trust words and the rivalry line, never the jobs nor their dates.
-  Viktor, as advisor, names the cities that have work, with a vague hint at the goods and « À vous de trouver le bateau »
-  (`sim/advisors.js` `HINT`, the VIP as « quelqu'un qui paie pour disparaître »; never a city under a vendetta). When a ship with empty holds is in a gang port (arrival, end of unloading, or
+  Viktor, as advisor, says once per city that its gang trusts you and will have work, never a job (`viktorDark` in
+  `sim/advisors.js`, owner's pick 2026-12-10; nothing for a city under a vendetta until it ends). When a ship with empty holds is in a gang port (arrival, end of unloading, or
   daily at a shadow home) and the board holds a job it fits that the company has not seen (`toldTo`), `maybeDarkOffer`
   sends note `darkoffer`: the gang's pitch film plays BEFORE the choice (owner's pick: it introduces the possibility of a
   dark job and its scale against a parcel): `nextDeal` in `ui/scenes.js` draws at random, never twice in a row, the
