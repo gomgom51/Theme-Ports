@@ -16,8 +16,8 @@ import { ORDER, COUNCIL, orderOf, pullOf } from './order.js';
 import { councilWaits, seatOf } from './council.js';
 import { hon, deedCount, recordsHeld, recordHolder, honoursHeld, imageShare, imageFor, RECORDS, RECORD_IDS, DEEDS, DEED_IDS, DARK_COUNTRIES, HONOURS, IMAGE } from './honours.js';
 import { TAKEOVER, sizeRatio, mayBuy, takeoverPrice, netCash, nextBuyout } from './takeover.js';
-import { DARK, DARK_KINDS, SANCTION, trustAt, gangLevel, gangRivals, darkPorts, boardOf, vendettaOf } from './dark.js';
-import { SHADY_PORTS, gangName } from '../data/sanctions.js';
+import { DARK, DARK_KINDS, SANCTION, trustAt, gangLevel, darkPorts, vendettaOf } from './dark.js';
+import { SHADY_PORTS } from '../data/sanctions.js';
 import { BLACKLIST } from './shadow.js';
 import { HOME, shadowHome, homeKind } from './home.js';
 import { OFFICE_TIERS } from '../data/offices.js';
@@ -54,7 +54,6 @@ export const ADVISE = {
   log: 12,                // paroles gardées dans le carnet du conseiller
   tipFrom: 1,             // pas de conseil du mois avant la fin du premier mois de jeu (2026-12-08 : 3 → 1, les conseils disent quoi faire)
   parcelDays: 10,         // Viktor : un navire à quai dans un port louche, ou qui y arrive dans les 10 jours
-  rivalEvery: 180,        // Viktor : un gang qui travaille aussi pour un concurrent (tableau partagé), dit au plus tous les 180 jours par port
   listedDays: 7,          // Viktor : ce qui change sur la liste noire (dénonciations, campagnes), dit une semaine après la scène
   pullMin: 1,             // Grace, conseil maritime : un concurrent qui a fait descendre l'ordre des mers d'un point ou plus sur 12 mois
   charterShare: 0.5,      // Grace, conseil maritime : la moitié des voyages chargés des six derniers mois en marchandises utiles
@@ -70,7 +69,7 @@ export const ADVISE = {
 
 // L'état du conseiller d'une compagnie d'un joueur (nouvelle partie : Max, pas encore choisi). route : l'étape en cours
 // de « La route » ({ at, t } : son indice, la dernière fois qu'elle a été dite), qui n'avance que vers l'avant.
-export const newAdvisor = (picked = false) => ({ id: 'max', picked, changed: null, done: {}, unread: picked, log: [], tip: null, recs: [], watch: {}, route: null, bigSaid: null, said: {} });
+export const newAdvisor = (picked = false) => ({ id: 'max', picked, changed: null, done: {}, unread: picked, log: [], tip: null, recs: [], watch: {}, route: null, bigSaid: null, said: {}, gangs: [] });
 
 // ---------- Changement libre, une fois par mois ----------
 const monthIndex = (t) => { const d = dateOf(t); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
@@ -368,13 +367,13 @@ function routeOf(state, c, id) {
       },
       () => (home ? H.parcels >= DARK.trust : trustedPorts(c).length > 0)),
     stage('dark', 'La première affaire noire', 'Livrer une affaire noire',
-      () => `Un gang qui vous voit comme un partenaire fiable pose ses affaires sans les afficher : une par mois, une par semaine dans votre port de l'ombre. Viktor vous dit quelle ville a du travail pour vous, et à peu près quoi ; le navire, c'est à vous de le trouver. Amenez-le à quai dans ce port, cales vides : l'affaire vous est proposée là. Armes, drogue ou passagers voyagent en cargo ou en porte-conteneurs ; dans les ports qui exportent brut, carburants, gaz, charbon ou minerai, une cargaison sous sanctions part en pétrolier, méthanier ou vraquier. La paie, la date limite et la douane sont fixées quand vous la prenez. La laisser ne coûte rien ; la livrer en retard ne paie rien et fâche le gang. Le meilleur outil reste un vieux petit cargo : la douane le regarde moins, et le perdre ne ruine pas.`,
+      () => `Un gang qui vous voit comme un partenaire fiable pose ses affaires sans les afficher : une par mois, une par semaine dans votre port de l'ombre. Viktor vous dit, une fois, quel gang vous fait confiance ; ce qu'il propose, vous le voyez à quai : amenez un navire dans son port, cales vides, et ses affaires vous sont proposées là. Armes, drogue ou passagers voyagent en cargo ou en porte-conteneurs ; dans les ports qui exportent brut, carburants, gaz, charbon ou minerai, une cargaison sous sanctions part en pétrolier, méthanier ou vraquier. La paie, la date limite et la douane sont fixées quand vous la prenez. La laisser ne coûte rien ; la livrer en retard ne paie rien et fâche le gang. Le meilleur outil reste un vieux petit cargo : la douane le regarde moins, et le perdre ne ruine pas.`,
       () => {
         const p = trustedPorts(c)[0];
         if (!p) return routeOf(state, c, 'viktor')[1].how();
         return shadowHome(c, p)
-          ? `Le gang vous connaît. Chez vous, à ${portName(p)}, il a du travail chaque semaine : je vous dirai quand, et à peu près quoi. Un navire à quai chez vous, cales vides, et on vous le propose. Toute la cale, des millions, et un dossier secret à votre nom. Regardez la discrétion du navire avant de prendre : c'est votre risque à la douane. Laisser une affaire ne coûte rien. La livrer en retard, si.`
-          : `${portName(p)} vous connaît. Je me demande pourquoi. Quand ses gens auront du travail, je vous dirai la ville, et à peu près quoi. Le bateau, c'est votre affaire. Un contrat jusque là-bas, vous videz les cales, et on vous propose l'affaire à quai. Regardez la discrétion avant de prendre. Laisser une affaire ne coûte rien.`;
+          ? `Le gang vous connaît. Chez vous, à ${portName(p)}, il a du travail chaque semaine. Un navire à quai chez vous, cales vides, et vous verrez ce qu'il propose. Toute la cale, des millions, et un dossier secret à votre nom. Regardez la discrétion du navire avant de prendre : c'est votre risque à la douane. Laisser une affaire ne coûte rien. La livrer en retard, si.`
+          : 'Les gangs qui vous font confiance, je vous les ai nommés. Je ne me répète pas. Un contrat jusque là-bas, vous videz les cales, et vous verrez à quai ce qu\'ils proposent. Regardez la discrétion avant de prendre. Laisser une affaire ne coûte rien.';
       },
       () => (H.darkDone > 0 ? 'Affaire noire : faite' : 'Affaire noire : pas encore'),
       () => H.darkDone > 0),
@@ -554,59 +553,27 @@ function pathTip(state, c) {
   return null;
 }
 
-// ---------- Viktor : le tableau des gangs ----------
-// Choix du propriétaire, 2026-12-08 (« je ne comprends toujours pas quand une affaire noire va m'être proposée »), réseau
-// de l'ombre (2026-12-09), puis 2026-12-09 au soir : les affaires des gangs ne s'affichent plus d'avance ; « que Viktor
-// nous dise quelles villes ont du travail pour nous », « vaguement sur la nature des marchandises », et « à vous de
-// trouver le bateau ». Ni destination, ni paie, ni type de navire : l'affaire se découvre à quai, cales vides. A.said : la
-// date de chaque parole, par clé (une affaire, un port, une annonce), pour ne rien répéter.
+// ---------- Viktor : les gangs qui vous font confiance ----------
+// Choix du propriétaire, 2026-12-10 (« il relance les joueurs comme un disque rayé ») : Viktor dit une seule fois par ville
+// qu'un gang vous fait confiance et aura du travail pour vous, et c'est tout ; pour voir ses affaires, on va à quai. A.gangs :
+// les ports déjà annoncés, jamais oubliés. Une vendetta de la Mafia dans le pays : rien d'annoncé tant qu'elle dure (le gang
+// ne propose rien), la ville est dite à sa fin. Viktor parle avant la route : l'étape « La première affaire noire » renvoie
+// aux villes qu'il vient de nommer, sans les redire.
 const darkTitle = 'Affaires noires';
-// Ce que Viktor dit d'une affaire : la marchandise, à mots couverts.
-const HINT = {
-  armes: 'des caisses qui ne doivent pas s\'ouvrir',
-  drogue: 'de la marchandise qui se vend au gramme',
-  migrants: 'des passagers sans billet',
-  brut: 'quelque chose qui coule', raffines: 'quelque chose qui coule',
-  gnl: 'du froid sous pression', gpl: 'du froid sous pression',
-  charbon: 'du lourd, en vrac', minerai: 'du lourd, en vrac',
-  vip: 'quelqu\'un qui paie pour disparaître',
-};
-const jobHint = (j) => HINT[j.kind === 'sanction' ? j.good : j.kind] || 'quelque chose de discret';
 function viktorDark(state, notes, c) {
-  const A = c.advisor, said = (A.said ??= {});
-  const fresh = (k, span) => state.t - (said[k] ?? -1e9) >= span;
-  const tell = (keys, text) => { for (const k of keys) said[k] = state.t; speak(state, notes, c, text, darkTitle); };
-  const trusted = trustedPorts(c), home = trusted.find((p) => shadowHome(c, p));
+  const A = c.advisor, said = (A.said ??= {}), heard = (A.gangs ??= []);
   // La levée des sanctions sur l'Iran et le Venezuela est annoncée (sim/events.js EMBARGO_LIFT) : les gangs restent.
   const lift = state.embargo?.next?.kind === 'lift' ? state.embargo.next : null;
-  if (lift && fresh(`levee:${lift.at}`, 365 * D)) tell([`levee:${lift.at}`], `L'Iran et le Venezuela sortent de l'embargo le ${formatDate(lift.at)}. Les gangs restent, leurs tableaux aussi ; seules les cargaisons sous sanctions s'arrêtent là-bas. Et la victoire veut toujours une affaire dans chaque pays : l'Iran et le Venezuela comptent encore.`);
-  // Une affaire posée au tableau d'un gang qui vous fait confiance (tableau partagé, ou le vôtre au port de l'ombre ;
-  // sim/dark.js les met à jour chaque jour avant les conseillers) : la ville, la marchandise à mots couverts, la date.
-  // Une parole par port et par jour (les affaires posées ensemble au même port en font une), une fois par affaire ; les
-  // annonces de villes différentes restent séparées (une liste recollée ne se traduirait pas).
-  for (const p of trusted) {
-    if (vendettaOf(state, c, p)) continue; // pays d'une vendetta : le gang ne propose rien, Viktor n'y envoie personne
-    const jobs = boardOf(state, c, p).filter((j) => j.until > state.t && said[`job:${j.id}`] == null);
-    if (!jobs.length) continue;
-    const hints = [...new Set(jobs.map(jobHint))], until = formatDate(Math.min(...jobs.map((j) => j.until)));
-    const [a, b, d] = hints;
-    tell(jobs.map((j) => `job:${j.id}`), d
-      ? `${portName(p)} a du travail pour vous : ${a}, ${b}, et ${d}. Jusqu'au ${until}. À vous de trouver le bateau.`
-      : b
-        ? `${portName(p)} a du travail pour vous : ${a}, et ${b}. Jusqu'au ${until}. À vous de trouver le bateau.`
-        : `${portName(p)} a du travail pour vous : ${a}. Jusqu'au ${until}. À vous de trouver le bateau.`);
+  if (lift && state.t - (said[`levee:${lift.at}`] ?? -1e9) >= 365 * D) {
+    said[`levee:${lift.at}`] = state.t;
+    speak(state, notes, c, `L'Iran et le Venezuela sortent de l'embargo le ${formatDate(lift.at)}. Les gangs restent, leurs tableaux aussi ; seules les cargaisons sous sanctions s'arrêtent là-bas. Et la victoire veut toujours une affaire dans chaque pays : l'Iran et le Venezuela comptent encore.`, darkTitle);
   }
-  // Tableau partagé (sim/dark.js DARK.rivalry) : un navire en route vers un gang qu'un concurrent sert aussi ; un gang de
-  // confiance que personne d'autre ne sert, s'il y en a un.
-  for (const s of shipsOf(state, c.id)) {
-    const p = s.status === 'sea' ? s.voyage?.to : null;
-    if (!p || p === home || !trusted.includes(p) || s.hijacked || s.seized) continue;
-    if (!gangRivals(state, c, p) || !fresh(`shared:${p}`, ADVISE.rivalEvery * D)) continue;
-    const who = state.companies.find((x) => x !== c && !x.bankrupt && trustAt(x, p) >= DARK.trust);
-    const alone = trusted.find((q) => q !== p && !gangRivals(state, c, q));
-    tell([`shared:${p}`], alone
-      ? `Au tableau de ${gangName(p)}, vous n'êtes pas seul : ${who.name} y travaille aussi. Premier arrivé, premier servi, et la paie baisse de ${pctOf(DARK.rivalry)}. Le tableau de ${gangName(alone)}, à ${portName(alone)}, n'est qu'à vous.`
-      : `Au tableau de ${gangName(p)}, vous n'êtes pas seul : ${who.name} y travaille aussi. Premier arrivé, premier servi, et la paie baisse de ${pctOf(DARK.rivalry)}. Des colis depuis un autre port sous embargo, et un autre gang vous ouvrira son tableau.`);
+  for (const p of trustedPorts(c)) {
+    if (heard.includes(p) || vendettaOf(state, c, p)) continue;
+    heard.push(p);
+    speak(state, notes, c, shadowHome(c, p)
+      ? `Chez vous, à ${portName(p)}, le gang vous fait déjà confiance. Il aura du travail pour vous : un navire à quai chez vous, cales vides, et vous verrez ce qu'il propose.`
+      : `Les gens de ${portName(p)} vous font confiance, maintenant. Je ne demanderai pas comment. Ils auront du travail pour vous : passez à quai, cales vides, et vous verrez.`, darkTitle);
   }
 }
 
@@ -628,6 +595,8 @@ export function advisorsDaily(state, notes) {
     if (!c.human || c.bankrupt || !A || !A.picked) continue;
     // A.said : la date de chaque parole datée (affaires noires de Viktor, conseil de rentabilité), oubliée après un an.
     if (first) for (const k of Object.keys(A.said ??= {})) if (state.t - A.said[k] > 365 * D) delete A.said[k];
+    // Viktor : un gang qui vous fait confiance, dit une fois par ville, avant l'étape qui y renvoie.
+    if (A.id === 'viktor') viktorDark(state, notes, c);
     // La route : une étape franchie ouvre la suivante pas encore faite, annoncée une fois (une partie d'avant la route
     // annonce son étape en cours, une fois).
     const R = routeOf(state, c, A.id);
@@ -656,7 +625,6 @@ export function advisorsDaily(state, notes) {
       A.bigSaid = c.bigNext ?? 0;
       speak(state, notes, c, 'Les gangs ont un gros coup pour vous. Amenez un navire libre et vide à quai dans un port noir qui vous fait confiance : un cargo ou un porte-conteneurs pour les armes ou la grève, un pétrolier de brut pour le brut volé.', 'Le gros coup');
     }
-    if (A.id === 'viktor') viktorDark(state, notes, c);
     // Max : un concurrent passe à 75 % d'une victoire (l'alerte officielle vient de partir) ; comment le freiner.
     const marks = rivalMarks(state, c);
     if (A.id === 'max') for (const k of Object.keys(marks)) {

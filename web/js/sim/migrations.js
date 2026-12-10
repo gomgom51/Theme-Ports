@@ -18,6 +18,7 @@ import { PORT_IDS } from '../data/ports.js';
 import { SURVEY } from '../data/ships.js';
 import { setLifted } from '../data/sanctions.js';
 import { newAdvisor } from './advisors.js';
+import { DARK } from './dark.js';
 
 export const SAVE_VERSION = 5;
 
@@ -115,6 +116,9 @@ function fillDefaults(state) {
     if (c.hon) c.hon.deedsEver ??= Object.fromEntries(Object.keys(c.hon.deeds || {}).map((id) => [id, true])); // hauts faits déjà comptés pour l'ordre des mers // « Le fossoyeur » : pertes infligées par vos campagnes (compte à partir de cette version)
     if (c.advisor) c.advisor.bigSaid ??= null; // Viktor : la grosse affaire déjà annoncée (sa date de prochaine affaire, sim/advisors.js)
     if (c.advisor) delete c.advisor.snaps; // relevés mensuels de l'ancien conseil « perte sur six mois » (remplacé par la rentabilité depuis l'achat, 0.036)
+    // Viktor : les ports dont il a déjà dit que le gang vous fait confiance (0.037) ; une partie en cours compte ceux qu'il
+    // connaît déjà, pour ne pas tous les redire au chargement.
+    if (c.advisor) c.advisor.gangs ??= c.advisor.id === 'viktor' ? Object.keys(c.trust || {}).filter((p) => c.trust[p] >= DARK.trust) : [];
     c.depot ??= null; // entrepôt du port d'attache (sim/depot.js)
     if (!c.darkBoard) { c.darkBoard = {}; delete c.darkOfferAt; } // tableau des gangs (sim/dark.js, réseau de l'ombre) : une partie d'avant l'ouvre au prochain jour, sans le délai de l'ancien tirage
     c.vendetta ??= {}; // vendettas de la Mafia après un passager de marque arrêté (sim/dark.js) : { pays: { from, t, until, price } }
