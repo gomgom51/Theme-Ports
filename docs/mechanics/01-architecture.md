@@ -119,7 +119,7 @@ ai{skill, nextFleet, daring, leaning, style (play style, `data/aistyles.js`), no
 Ship: `id, owner, type, name, builtT, condition, fuel, status, port, busyWhat, busyUntil,
 voyage{from,to,speed,closed,progress,departT,nm,eta,waitCanal,stalledUntil,storms,startCond,nsrEscort},
 cargo{good,qty,hold,contractId | cost,boughtAt,passed,loan,floor,aim (price aimed at departure, trade report), depot (port of the warehouse it came out of), damage}, plan, pendingDelivery, crew,
-xp, skills, equipment[], taint, contraband, dark (`big: true` for a big job, id = the job's), seized, hijacked, iced, tip, detention,
+xp, skills, equipment[], taint, contraband, dark (`big: true` for a big job, id = the job's; `drop`, `land` for a drug drop at sea off a closed port, doc 11), seized (`land`: where a ship caught at a drop sails on once bailed), hijacked, iced, tip, detention,
 repairTo, yardK, aid, gen, opts[], warrantyUntil, surveyDue, fakeCert (yard survey, sim/survey.js), papers (rewritten papers, sim/shady.js), trackGap (transponder switched at sea on this voyage, sim/shady.js GAP), fuelDeal (automatic full tank, crew advice), elecAhead (green city
 electric lead), aiRetire (AI: id of
 the order replacing it, sold at delivery), st (results tracking), log[]`.

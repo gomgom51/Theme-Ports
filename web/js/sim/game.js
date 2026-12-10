@@ -37,7 +37,7 @@ import { gainXp, aiTrain, skillWear, pointsEarned, XP_STEPS } from './crew.js';
 import { speedMod, autoFuel, selfRepairDaily, genNow, stepOf, sealedTransponder, tankOf, isElectric } from './tech.js';
 import { WARRANTY_DAYS, ELECTRIC, TECH_TRUST, TECH_START } from '../data/tech.js';
 import { iceDaily, isSeasonal, iceOpen, escortFee, escortText, forecastText } from './ice.js';
-import { darkOnArrival, darkDaily, maybeDarkOffer, darkPort, charityDelivered, aidVirtue } from './dark.js';
+import { darkOnArrival, darkDaily, maybeDarkOffer, darkPort, charityDelivered, aidVirtue, darkDrop } from './dark.js';
 import { maybeBigOffer, bigCargo, bigDaily } from './bigjob.js';
 import { honoursDaily, onDelivered, onStain, onEliminated, onAid, onVoyageProfit, onIceTrip, onTripPaid } from './honours.js';
 import { levelsDaily, victoryDaily } from './victory.js';
@@ -517,7 +517,7 @@ function seizedForCaptain(state, ctx, ship, company, to, notes) {
 function arrive(state, ctx, ship, notes, rng) {
   const T = SHIP_TYPES[ship.type];
   const company = companyOf(state, ship);
-  const to = ship.voyage.to;
+  const to = ship.voyage.to, speed = ship.voyage.speed;
   const ord = voyageOrder(state, ship), departT = ship.voyage.departT; // ordre des mers et mesures du conseil du jour du départ : amende d'embargo et inspection s'y tirent (règle n° 1)
   // Allure économique : moins d'émissions, un peu de vertu (selon le ralentissement et la longueur du voyage).
   const sv = slowVirtue(company, ship.voyage.speed, T.speed, (ship.voyage.nm || 0) / (24 * ship.voyage.speed));
@@ -528,6 +528,15 @@ function arrive(state, ctx, ship, notes, rng) {
   ship.port = to;
   ship.voyage = null;
   ctx.forget(ship.id);
+  // Largage au large d'un port fermé (sim/dark.js DROP) : le navire n'accoste pas, ni droits ni escale ; livré (ou en
+  // retard), il repart seul vers le port ouvert nommé à l'offre, le plein des deux étapes déjà fait.
+  if (ship.dark?.drop && ship.dark.to === to && rng) {
+    const land = darkDrop(state, rng, ship, notes, note);
+    if (land && !act.depart(state, ctx, ship.id, land, speed, false).ok && !act.depart(state, ctx, ship.id, land, speed, true).ok) {
+      note(state, notes, 'idle', ship, `Le ${ship.name} attend au large de ${portName(to)} : impossible de repartir vers ${portName(land)}. Donnez-lui une autre destination.`);
+    }
+    return;
+  }
   if (company.human && seizingFlag(ship.captainName) === PORTS[to].flag) { seizedForCaptain(state, ctx, ship, company, to, notes); return; }
   const fee = eco.shipPortFee(ship, to, state); // droits réduits : logisticiens au niveau 3, haut fait ou record (sim/perks.js)
   book(state, company, -fee, 'ports', ship);

@@ -167,13 +167,14 @@ export function planVoyage(state, ctx, ship, to, speed) {
   speed = Math.max(6, Math.min(T.maxSpeed, speed || T.speed));
   if (!from) return { error: 'Le navire n\'est pas au port.' };
   if (to === from) return { error: 'Le navire est déjà dans ce port.' };
-  if (!eco.fitsPort(to, ship)) {
+  const drop = ship.dark?.drop && ship.dark.to === to; // largage au large d'un port fermé (sim/dark.js DROP) : le navire n'y entre pas
+  if (!drop && !eco.fitsPort(to, ship)) {
     return { error: `Tirant d'eau trop important : ${shipDraft(ship)} m pour ${eco.portDraft(to, ship.type)} m maximum à ${portName(to)}.` };
   }
   if (bannedUntil(company, PORTS[to].flag) > state.t) {
     return { error: `${FLAGS[PORTS[to].flag].name} interdit ses ports à votre compagnie jusqu'au ${formatDate(bannedUntil(company, PORTS[to].flag))} (pollution).` };
   }
-  if (closedPort(company, to)) return { error: `Liste noire : ${FLAGS[PORTS[to].flag].name} saisirait le navire à son arrivée.` };
+  if (!drop && closedPort(company, to)) return { error: `Liste noire : ${FLAGS[PORTS[to].flag].name} saisirait le navire à son arrivée.` };
   // Côte fragile fermée après une marée noire : la cargaison d'un contrat signé avant passe quand même.
   if (hullBanned(state, ship, to) && contractById(state, ship.cargo?.contractId)?.to !== to) return { error: hullBanText(company, to) };
   if (ship.cargo) {
@@ -191,7 +192,10 @@ export function planVoyage(state, ctx, ship, to, speed) {
   const route = { nm: info.nm, canals: info.canals };
   const seaDays = route.nm / (24 * speed * speedMod(ship)); // mécaniciens experts, moteurs rapides
   const age = eco.ageYears(state, ship);
-  const needFuel = eco.burnPerDay(T, speed, age) * burnMod(ship) * seaDays * 1.08 + T.idleBurn;
+  // Largage : il repartira seul vers le port ouvert sans pouvoir faire le plein, le carburant de cette étape part avec.
+  const more = drop ? ctx.distanceInfo(to, ship.dark.land, closed) : null;
+  if (drop && !more) return { error: 'Aucune route maritime praticable.' };
+  const needFuel = eco.burnPerDay(T, speed, age) * burnMod(ship) * (seaDays + (more ? more.nm / (24 * speed * speedMod(ship)) : 0)) * 1.08 + T.idleBurn;
   const est = eco.voyageEstimate(state, {
     typeId: ship.type, flag: company.flag, from, to, speed, nm: route.nm, canals: route.canals, age,
   });
@@ -199,7 +203,7 @@ export function planVoyage(state, ctx, ship, to, speed) {
     get route() { return ctx.route(from, to, closed); },
     speed, nm: route.nm, seaDays, needFuel, closed, canals: route.canals,
     fuelCost: needFuel * eco.fuelPrice(state, from, ship), fixed: est.fixed,
-    fees: est.fees - eco.portFee(T, to) + eco.shipPortFee(ship, to, state), // droits réduits par des logisticiens au niveau 3, par un haut fait ou un record (sim/perks.js)
+    fees: est.fees - eco.portFee(T, to) + (drop ? 0 : eco.shipPortFee(ship, to, state)), // droits réduits par des logisticiens au niveau 3, par un haut fait ou un record (sim/perks.js)
     eta: state.t + Math.ceil(seaDays * HOURS_PER_DAY),
   };
   // Glaces : arrivée dans un port saisonnier (risque qu'il soit pris, escorte alors obligatoire)

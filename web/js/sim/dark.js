@@ -131,12 +131,13 @@ export function jobKind(j) {
 
 // D'une traite à la vitesse de service, soutes pleines (la règle d'autonomie du départ) : pas d'escale où la douane
 // fouillerait en route. null : hors de portée de ce navire.
-export function oneLeg(state, ctx, ship, from, to) {
-  const T = SHIP_TYPES[ship.type];
-  const info = ctx.distanceInfo(from, to, ctx.closedCanals?.(state, T.draft, ship));
-  if (!info) return null;
-  const days = info.nm / (24 * T.speed * speedMod(ship));
-  if (eco.burnPerDay(T, T.speed, eco.ageYears(state, ship)) * burnMod(ship) * days * 1.08 + T.idleBurn > tankOf(ship)) return null;
+// then : un largage au large (DROP), puis le port ouvert où le navire repart seul : le plein doit tenir les deux étapes.
+export function oneLeg(state, ctx, ship, from, to, then = null) {
+  const T = SHIP_TYPES[ship.type], closed = ctx.closedCanals?.(state, T.draft, ship);
+  const info = ctx.distanceInfo(from, to, closed), more = then ? ctx.distanceInfo(to, then, closed) : null;
+  if (!info || (then && !more)) return null;
+  const days = info.nm / (24 * T.speed * speedMod(ship)), all = (info.nm + (more?.nm || 0)) / (24 * T.speed * speedMod(ship));
+  if (eco.burnPerDay(T, T.speed, eco.ageYears(state, ship)) * burnMod(ship) * all * 1.08 + T.idleBurn > tankOf(ship)) return null;
   return { nm: info.nm, canals: info.canals || [], days };
 }
 // Un port saisonnier doit être ouvert aujourd'hui et à la date limite (on ne promet pas une livraison dans la glace).
@@ -160,7 +161,58 @@ export const boardNext = (state, company, port, slot = 'noir') => (shadowHome(co
 export const gangRivals = (state, company, port) => state.companies.some((c) => c !== company && !c.bankrupt && trustAt(c, port) >= DARK.trust);
 const rivalK = (state, company, port) => (gangRivals(state, company, port) ? 1 - DARK.rivalry : 1);
 // La paie d'une affaire noire pour cette compagnie (« Le couteau dans le bureau », rivalité), celle que l'écran montre.
-export const boardPay = (state, company, j) => Math.round(((j.base != null ? gangPay(state, company.id, j.base) : j.pay) * rivalK(state, company, j.from)) / 10000) * 10000;
+// base : celle de la route de cette compagnie (jobRoute, porte de derrière).
+export const boardPay = (state, company, j, base = j.base) => Math.round(((base != null ? gangPay(state, company.id, base) : j.pay) * rivalK(state, company, j.from)) / 10000) * 10000;
+
+// La drogue et les clandestins visent surtout des pays qui font respecter les sanctions, fermés à une compagnie sur la
+// liste noire (choix du propriétaire 2026-12-10, « Drugs at sea, migrants via a port ») :
+// - la porte de derrière : le gang fait débarquer les clandestins dans le port de cette liste le plus proche de la
+//   destination, payé pour sa distance (même calcul que makeBoardJob) ;
+// - le largage au large (DROP) : la drogue passe à un bateau rapide au large du port fermé, où le navire n'entre pas ; les
+//   garde-côtes y voient mieux qu'une douane (risk × les chances de la douane du port pour ce navire, jamais plus de 90 %).
+//   Puis il repart seul vers le port ouvert le plus proche (nommé dès l'offre, le plein compte les deux étapes).
+export const BACK_DOORS = { migrants: ['mersin', 'alexandrie', 'es_sider', 'jorf_lasfar', 'arzew'] };
+export const DROP = { kinds: ['drogue'], risk: 1.5 };
+export const dropOdds = (p) => Math.min(0.9, p * DROP.risk);
+// Chances que la cargaison noire à bord soit trouvée en arrivant à `to` (le largage compris) : le tirage et l'écran.
+export function darkOddsAt(state, ship, to) {
+  const dk = ship.dark, p = tipK(state, ship, darkDetect(ship, to, homeOf(state, ship), dk.steps || 0, dk.customsK ?? 1, dk.kind));
+  return dk.drop && to === dk.to ? dropOdds(p) : p;
+}
+// Le port ouvert le plus proche du largage, où le navire repart seul (ni fermé, ni sous embargo, ni saisonnier ; assez
+// profond pour ce navire s'il est donné).
+function landFor(ctx, company, at, ship) {
+  let best = null;
+  for (const p of PORT_IDS) {
+    if (p === at || closedPort(company, p) || isEmbargoed(p) || isSeasonal(p) || (ship && !eco.fitsPort(p, ship))) continue;
+    const d = ctx.distanceInfo(at, p);
+    if (d && (!best || d.nm < best.nm)) best = { p, nm: d.nm };
+  }
+  return best?.p || null;
+}
+// Où va une affaire du tableau pour cette compagnie : { to, nm, base, back } (back : par la porte de derrière) ; un
+// largage ajoute drop: true et land (le port où le navire repart seul). ship : pour un port d'arrivée assez profond.
+export function jobRoute(ctx, company, j, ship = null) {
+  const plain = { to: j.to, nm: j.nm, base: j.base, back: false };
+  if (!closedPort(company, j.to)) return plain;
+  if (DROP.kinds.includes(j.kind)) { const land = landFor(ctx, company, j.to, ship); return land ? { ...plain, drop: true, land } : plain; }
+  if (!BACK_DOORS[j.kind]) return plain;
+  let best = null;
+  for (const p of BACK_DOORS[j.kind]) {
+    if (p === j.from || !PORTS[p] || closedPort(company, p) || isEmbargoed(p)) continue;
+    const leg = ctx.distanceInfo(j.from, p), near = ctx.distanceInfo(j.to, p);
+    if (leg && near && (!best || near.nm < best.near)) best = { to: p, nm: Math.round(leg.nm), near: near.nm };
+  }
+  if (!best) return plain;
+  const base = j.base != null ? Math.round((j.base + ((best.nm - j.nm) / 5000) * 500000) / 10000) * 10000 : null;
+  return { to: best.to, nm: best.nm, base, back: true };
+}
+// Chances que la douane (ou les garde-côtes d'un largage) trouve cette affaire, pour ce navire, prise maintenant.
+export function jobOdds(state, ctx, ship, j) {
+  const company = companyOf(state, ship), r = jobRoute(ctx, company, j, ship);
+  const p = tipK(state, ship, darkDetect(ship, r.to, company.homePort, cargoSteps(state, ship), cargoCustomsK(state), j.kind));
+  return r.drop ? dropOdds(p) : p;
+}
 
 function makeBoardJob(state, ctx, rng, port, slot, until) {
   if (slot === 'noir') {
@@ -207,20 +259,21 @@ export function jobFor(state, ctx, ship, j) {
   const company = companyOf(state, ship);
   const no = (why) => ({ ok: false, why });
   if (!j || j.until <= state.t || !boardOf(state, company, j.from).includes(j)) return no('Cette affaire n\'est plus au tableau.');
-  if (closedPort(company, j.to)) return no(`${portName(j.to)} vous est fermé (liste noire).`);
+  const r = jobRoute(ctx, company, j, ship), to = r.to;
+  if (!r.drop && closedPort(company, to)) return no(`${portName(to)} vous est fermé (liste noire).`);
   if (vendettaOf(state, company, j.from)) return no('La Mafia de ce pays veut votre sang, pas vos services : rien tant que dure la vendetta.');
   if (ship.status !== 'port' || ship.port !== j.from) return no(`Le navire doit être à quai à ${portName(j.from)}.`);
   if (ship.seized || ship.hijacked) return no('Le navire est retenu.');
   if (ship.cargo || ship.dark) return no('Les cales doivent être vides : déchargez d\'abord.'); // un colis discret ne prend pas de place en cale : il voyage avec (choix du propriétaire 2026-12-09)
   if (sealedTransponder(ship)) return no('Transpondeur scellé : ce navire est suivi en permanence.');
   if (j.kind === 'sanction' ? !sanctionCapable(ship, j.good) : j.kind !== 'vip' && !darkCapable(ship)) return no(j.kind === 'sanction' ? `Il faut une cale pour ce produit : ${GOODS[j.good].name}.` : 'Il faut des cales de marchandises diverses ou des conteneurs.');
-  if (!eco.fitsPort(j.to, ship)) return no(`Trop profond pour ${portName(j.to)}.`);
-  const leg = oneLeg(state, ctx, ship, j.from, j.to);
-  if (!leg) return no(`Trop loin d'une traite pour ses soutes : ${portName(j.to)} demanderait une escale.`);
+  if (!r.drop && !eco.fitsPort(to, ship)) return no(`Trop profond pour ${portName(to)}.`);
+  const leg = oneLeg(state, ctx, ship, j.from, to, r.land);
+  if (!leg) return no(r.drop ? `Trop loin d'une traite pour ses soutes : le largage au large de ${portName(to)}, puis ${portName(r.land)}, demanderaient une escale.` : `Trop loin d'une traite pour ses soutes : ${portName(to)} demanderait une escale.`);
   const deadline = deadlineFor(state, leg.nm);
-  if (!iceOk(state, j.to, deadline)) return no(`${portName(j.to)} sera pris par les glaces.`);
-  const pay = j.kind === 'sanction' ? sanctionPay(state, ctx, ship, j, leg) : boardPay(state, company, j);
-  return { ok: true, pay, deadline, nm: Math.round(leg.nm) };
+  if (!iceOk(state, to, deadline)) return no(`${portName(to)} sera pris par les glaces.`);
+  const pay = j.kind === 'sanction' ? sanctionPay(state, ctx, ship, j, leg) : boardPay(state, company, j, r.base);
+  return { ok: true, pay, deadline, nm: Math.round(leg.nm), to, back: r.back, ...(r.drop ? { drop: true, land: r.land } : {}) };
 }
 // La paie d'une cargaison sous sanctions pour ce navire, celle que l'écran montre même quand autre chose le bloque (cales
 // pleines, trop loin d'une traite) : null s'il n'a pas la cale pour ce produit ou pas de route.
@@ -263,7 +316,7 @@ export function maybeDarkOffer(state, ctx, rng, ship, port, notes, note) {
   const shadow = company.ai?.leaning === 'ombre';
   for (const j of fits) {
     if (j.aiNo || j.noBy?.[company.id]) continue;
-    const wary = (!shadow && crossesLine(company, jobKind(j).infamy + (j.kind === 'vip' ? 0 : DARK.caughtInfamy))) || tipK(state, ship, darkDetect(ship, j.to, company.homePort, cargoSteps(state, ship), cargoCustomsK(state), j.kind)) > DARK.aiMaxDetect; // trop risqué pour la douane
+    const wary = (!shadow && crossesLine(company, jobKind(j).infamy + (j.kind === 'vip' ? 0 : DARK.caughtInfamy))) || jobOdds(state, ctx, ship, j) > DARK.aiMaxDetect; // trop risqué pour la douane
     if (company.ai?.daring && !wary && rng.chance(shadow ? DARK.aiAcceptShadow : DARK.aiAccept)) return acceptDark(state, ctx, ship.id, j).ok ? j : null;
     (j.noBy ??= {})[company.id] = true;
   }
@@ -278,7 +331,7 @@ export function acceptDark(state, ctx, shipId, j) {
   const company = companyOf(state, ship);
   const K = jobKind(j);
   // crans du « passeur » et douane de l'ordre des mers, pris avec la cargaison (règle n° 1)
-  ship.dark = { id: j.id, kind: j.kind, ...(j.good ? { good: j.good } : {}), from: j.from, to: j.to, pay: q.pay, nm: q.nm, deadline: q.deadline, steps: cargoSteps(state, ship), customsK: cargoCustomsK(state) };
+  ship.dark = { id: j.id, kind: j.kind, ...(j.good ? { good: j.good } : {}), from: j.from, to: q.to, ...(q.drop ? { drop: true, land: q.land } : {}), pay: q.pay, nm: q.nm, deadline: q.deadline, steps: cargoSteps(state, ship), customsK: cargoCustomsK(state) };
   // La place reste vide jusqu'à la prochaine affaire : pour tout le monde au tableau partagé, pour soi au port de l'ombre.
   if (j.shared) { const S = shared(state, j.from); S.jobs = S.jobs.filter((x) => x !== j); S.at[j.slot] = state.t; }
   else { (company.darkOfferAt ??= {})[slotKey(j.from, j.slot)] = state.t; company.darkBoard[j.from] = (company.darkBoard?.[j.from] || []).filter((x) => x !== j); }
@@ -286,7 +339,7 @@ export function acceptDark(state, ctx, shipId, j) {
   onDirty(state, company);
   addInfamy(company, K.infamy); // dossier secret tant que personne ne sait (sim/shadow.js)
   changeReputation(company, 0, 'infamie'); // le plafond baisse (infamie publique)
-  shipLog(state, ship, `Cargaison noire embarquée pour ${portName(j.to)}`);
+  shipLog(state, ship, `Cargaison noire embarquée pour ${portName(q.to)}`);
   return { ok: true, infamy: company.infamy || 0, secret: company.secretInfamy || 0, cap: repCap(company) };
 }
 // Affaires noires qu'il reste avant la liste noire (au plus, avec les moins chargées en infamie) : ce que l'écran dit
@@ -294,13 +347,14 @@ export function acceptDark(state, ctx, shipId, j) {
 export const jobsToList = (company) => (company?.blacklisted ? 0 : Math.max(1, Math.ceil((BLACKLIST.infamy - infamyTotal(company)) / Math.min(...DARK_IDS.map((k) => DARK_KINDS[k].infamy)))));
 
 // ---------- Saisies : gang (navire ou équipage) ou justice (navire) ----------
-export function seize(state, rng, ship, by, notes = null, note = null, caught = false) {
+// extra : gardé sur la saisie (land : le port ouvert où repart un navire pris au largage, une fois la caution payée).
+export function seize(state, rng, ship, by, notes = null, note = null, caught = false, extra = null) {
   const company = companyOf(state, ship);
   const port = ship.port;
   const kind = by === 'justice' ? 'ship' : rng.chance(0.55) ? 'ship' : 'crew';
   const value = eco.shipValue(state, ship);
   const ransom = Math.round((by === 'justice' ? Math.max(1e6, value * 0.6) : kind === 'ship' ? Math.max(500000, value * 0.35) : 150000 + 120000 * (ship.crew || 0)) / 10000) * 10000;
-  ship.seized = { by, kind, port, ransom, t: state.t };
+  ship.seized = { by, kind, port, ransom, t: state.t, ...extra };
   ship.busyWhat = by === 'justice' ? 'confisqué' : 'otages';
   ship.busyUntil = state.t + 365 * D;
   ship.plan = null;
@@ -329,6 +383,7 @@ export function resolveSeized(state, ctx, rng, shipId, choice) {
     costStat(state, 'rancons', s.ransom);
     ship.seized = null;
     ship.busyUntil = state.t + (s.by === 'justice' ? rng.int(10, 20) : rng.int(2, 5)) * D;
+    if (s.land) ship.plan = { to: s.land, speed: SHIP_TYPES[ship.type].speed, autoRefuel: true }; // pris au largage, dans un port fermé : il repart seul, rendu
     shipLog(state, ship, s.by === 'justice' ? `Caution versée (${money(s.ransom)})` : `Rançon versée (${money(s.ransom)})`);
     return { ok: true, paid: s.ransom };
   }
@@ -352,7 +407,7 @@ export function resolveSeized(state, ctx, rng, shipId, choice) {
 
 // La douane trouve une cargaison noire (name : ce qu'elle est, au milieu d'une phrase) : dossier secret dévoilé, scandale, amende de la moitié
 // de la paie, navire confisqué par la justice. Une grosse affaire (sim/bigjob.js) finit de la même façon.
-export function darkCaught(state, rng, ship, port, name, notes, note) {
+export function darkCaught(state, rng, ship, port, name, notes, note, extra = null) {
   const company = companyOf(state, ship), fine = Math.round(ship.dark.pay * 0.5);
   ship.dark = null;
   revealFile(state, company, 'douane'); // découverte : le dossier secret sort avec le scandale
@@ -365,7 +420,7 @@ export function darkCaught(state, rng, ship, port, name, notes, note) {
   moveOrder(state, 'caught', company.id);
   cutPull(state, company.id, ORDER.moves.caught);
   news(state, `Scandale : la douane de ${portName(port)} découvre à bord du ${ship.name} (${company.name}) ${name}. Amende de ${money(fine)}, l'équipage est arrêté.`, { company: company.id, kind: 'disaster' });
-  seize(state, rng, ship, 'justice', notes, note, true);
+  seize(state, rng, ship, 'justice', notes, note, true, extra);
 }
 
 // ---------- Escale ----------
@@ -383,33 +438,54 @@ export function darkOnArrival(state, ctx, rng, ship, port, notes, note, big = nu
   if (dk?.big) {
     if (big?.cargo()) return;
   } else if (dk) {
-    if (state.t > dk.deadline) {
-      ship.dark = null;
-      // Affaire prise dans votre port de l'ombre : pas de rancune chez vous (lateGrudge).
-      const home = !lateGrudge(company, dk.from);
-      if (!home) (company.grudge ??= {})[dk.from] = state.t + DARK.grudgeDays * D;
-      if (company.human && dk.kind === 'vip') note(state, notes, 'info', ship, home ? `Le passager du ${ship.name} arrive trop tard : ceux qui l'attendaient sont partis. Il ne paiera rien. Chez vous, à ${portName(dk.from)}, on passe l'éponge.` : `Le passager du ${ship.name} arrive trop tard : ceux qui l'attendaient sont partis. Il ne paiera rien, et vos contacts de ${portName(dk.from)} vous en veulent.`);
-      else if (company.human) note(state, notes, 'info', ship, home ? `La cargaison noire du ${ship.name} arrive trop tard : les acheteurs ne veulent plus en entendre parler. Chez vous, à ${portName(dk.from)}, on passe l'éponge.` : `La cargaison noire du ${ship.name} arrive trop tard : les acheteurs ne veulent plus en entendre parler, et vos contacts de ${portName(dk.from)} vous en veulent.`);
-    } else if (rng.chance(tipK(state, ship, darkDetect(ship, port, homeOf(state, ship), dk.steps || 0, dk.customsK ?? 1, dk.kind)))) {
+    if (state.t > dk.deadline) darkLate(state, ship, notes, note);
+    else if (rng.chance(darkOddsAt(state, ship, port))) {
       if (dk.kind === 'vip') vipCaught(state, ship, port, notes, note);
       else darkCaught(state, rng, ship, port, jobKind(dk).low, notes, note);
       return;
-    } else if (port === dk.to) {
-      ship.dark = null;
-      book(state, company, dk.pay, 'discret', ship);
-      const tr = lastTrip(state, ship);
-      if (tr && tr.rev == null) tr.rev = Math.round(dk.pay);
-      shipLog(state, ship, `Cargaison noire livrée à ${portName(port)}`);
-      onDarkDone(state, company, dk.from, dk.kind === 'sanction' ? SANCTION.order : 1); // la cargaison sous sanctions use moitié moins l'ordre des mers
-      if (company.human) {
-        const n0 = notes.length;
-        note(state, notes, 'paid', ship, `La cargaison noire du ${ship.name} est livrée à ${portName(port)} : ${money(dk.pay)} en liquide. Personne n'a rien vu.`);
-        if (notes.length > n0) Object.assign(notes[n0], { amount: dk.pay, parcel: true, dark: true, ...(DARK_KINDS[dk.kind] && DARK_KINDS[dk.kind].film !== false ? { darkKind: dk.kind } : {}), port }); // port : l'enveloppe (ui/parcelpay.js)
-      }
-      if (DARK_KINDS[dk.kind]) scheduleAftermath(state, rng, company, port, dk.kind, true); // la cargaison sous sanctions ne fait pas les nouvelles
-    }
+    } else if (port === dk.to) darkPaid(state, rng, ship, port, notes, note);
   }
   if (!big?.offer()) maybeDarkOffer(state, ctx, rng, ship, port, notes, note);
+}
+// Arrivée après la date : rien de payé, et une rancune (sauf chez vous, au port de l'ombre : lateGrudge).
+function darkLate(state, ship, notes, note) {
+  const company = companyOf(state, ship), dk = ship.dark;
+  ship.dark = null;
+  const home = !lateGrudge(company, dk.from);
+  if (!home) (company.grudge ??= {})[dk.from] = state.t + DARK.grudgeDays * D;
+  if (company.human && dk.kind === 'vip') note(state, notes, 'info', ship, home ? `Le passager du ${ship.name} arrive trop tard : ceux qui l'attendaient sont partis. Il ne paiera rien. Chez vous, à ${portName(dk.from)}, on passe l'éponge.` : `Le passager du ${ship.name} arrive trop tard : ceux qui l'attendaient sont partis. Il ne paiera rien, et vos contacts de ${portName(dk.from)} vous en veulent.`);
+  else if (company.human) note(state, notes, 'info', ship, home ? `La cargaison noire du ${ship.name} arrive trop tard : les acheteurs ne veulent plus en entendre parler. Chez vous, à ${portName(dk.from)}, on passe l'éponge.` : `La cargaison noire du ${ship.name} arrive trop tard : les acheteurs ne veulent plus en entendre parler, et vos contacts de ${portName(dk.from)} vous en veulent.`);
+}
+// Livrée : la paie en liquide, le film de la livraison (un largage au large : la même drogue, le même film).
+function darkPaid(state, rng, ship, port, notes, note) {
+  const company = companyOf(state, ship), dk = ship.dark;
+  ship.dark = null;
+  book(state, company, dk.pay, 'discret', ship);
+  const tr = lastTrip(state, ship);
+  if (tr && tr.rev == null) tr.rev = Math.round(dk.pay);
+  shipLog(state, ship, dk.drop ? `Cargaison noire larguée au large de ${portName(port)}` : `Cargaison noire livrée à ${portName(port)}`);
+  onDarkDone(state, company, dk.from, dk.kind === 'sanction' ? SANCTION.order : 1); // la cargaison sous sanctions use moitié moins l'ordre des mers
+  if (company.human) {
+    const n0 = notes.length;
+    note(state, notes, 'paid', ship, dk.drop ? `La cargaison noire du ${ship.name} est larguée au large de ${portName(port)} : ${money(dk.pay)} en liquide. Personne n'a rien vu. Le navire repart vers ${portName(dk.land)}.` : `La cargaison noire du ${ship.name} est livrée à ${portName(port)} : ${money(dk.pay)} en liquide. Personne n'a rien vu.`);
+    if (notes.length > n0) Object.assign(notes[n0], { amount: dk.pay, parcel: true, dark: true, ...(DARK_KINDS[dk.kind] && DARK_KINDS[dk.kind].film !== false ? { darkKind: dk.kind } : {}), port }); // port : l'enveloppe (ui/parcelpay.js)
+  }
+  if (DARK_KINDS[dk.kind]) scheduleAftermath(state, rng, company, port, dk.kind, true); // la cargaison sous sanctions ne fait pas les nouvelles
+}
+// Le navire d'un largage arrive au large du port fermé (sim/game.js arrive, avant tout accostage) : les garde-côtes, la
+// livraison ou le retard. Rend le port ouvert où il doit repartir seul, ou null s'il est saisi (après la caution, il y
+// repartira : seized.land, resolveSeized).
+export function darkDrop(state, rng, ship, notes, note) {
+  const dk = ship.dark, at = ship.port;
+  const tr = lastTrip(state, ship);
+  if (tr && tr.d1 == null) tr.d1 = state.t;
+  if (state.t > dk.deadline) darkLate(state, ship, notes, note);
+  else if (rng.chance(darkOddsAt(state, ship, at))) {
+    darkCaught(state, rng, ship, at, jobKind(dk).low, notes, note, { land: dk.land });
+    return null;
+  } else darkPaid(state, rng, ship, at, notes, note);
+  shipLog(state, ship, `Au large de ${portName(at)}, sans accoster`);
+  return dk.land;
 }
 
 // ---------- Passager de marque : arrestation et vendetta ----------

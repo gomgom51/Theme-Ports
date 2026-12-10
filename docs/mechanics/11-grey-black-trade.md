@@ -226,6 +226,25 @@ wait on a board you can see and plan around, and saying no costs nothing.
   risk line, a confirmation before sailing there (`vendettaAsk`), and standing orders call (`routeFlags` 'vendetta') or
   skip those ports (captain). AI: avoids those ports and pays the blood price once its cash holds `VIP.aiPay` 2 × it;
   it rarely takes the job (`DARK.aiMaxDetect` 22 % against a 20 % floor).
+- **Closed destinations once blacklisted** (owner's pick 2026-12-10, « Drugs at sea, migrants via a port »: 11 of the 12
+  drug destinations and 6 of the 7 migrant ones are in enforcing countries, closed to a blacklisted company, so half the
+  board pointed at ports it could not enter). The shared board keeps one destination; `jobRoute(ctx, company, j, ship)`
+  gives each company its own route, used by `jobFor`, `acceptDark`, the board card and the terms:
+  - **migrants via a port** (`BACK_DOORS.migrants`: mersin, alexandrie, es_sider, jorf_lasfar, arzew): the gang lands
+    them at the one nearest the closed destination, paid for that distance (same 0.5 M$ per 5 000 nm as `makeBoardJob`);
+    card and terms say « Porte de derrière : … » (`backDoorText`).
+  - **drugs dropped at sea** (`DROP`: kinds `drogue`, `risk` 1.5): the ship sails to the closed port, never enters it,
+    and the goods go to a fast boat offshore. The coast guard finds the cargo at `min(90 %, 1.5 × that port's customs odds
+    for the ship)` (`dropOdds`, `darkOddsAt` for the roll and every screen, `jobOdds` before taking). It then sails on
+    alone to the nearest open port (`landFor`: not closed, not embargoed, not seasonal, deep enough), named on the card
+    and the terms (`dropText`). `oneLeg(…, then)` and `planVoyage` count the fuel of both legs (no bunkering off a
+    closed port); `planVoyage` lets the ship head for that one closed port (`ship.dark.drop`, `ship.dark.land`), no port
+    fee there. At arrival `darkDrop` (called from `arrive` in `sim/game.js` before any docking) pays (the drug delivery
+    film, `darkPaid`), lets a late job lapse (`darkLate`) or, caught, hands over to `darkCaught`: the ship is impounded
+    at that port as for any find, and `seized.land` makes it sail on to the open port once the bail is paid
+    (`resolveSeized`). A short « stay off the port » film before the terms (`showScene(app, 'dropOff')`, a no-op until
+    the scenes thread draws it). The AI goes through the same `jobFor`, and its 22 % customs ceiling makes it rarely take
+    a drop.
 - **Blacklist counted in jobs**: the board card and the shadow medal say « Encore N affaires noires au plus avant la
   liste noire » (`jobsToList`, with the lightest black job); the secret file stays as it is.
 - **Grudge**: each call at that port → 30 % seizure. Shown on the map (thin black line under the port's name, a fedora and "Gang hostile" on
