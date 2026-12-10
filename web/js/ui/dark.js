@@ -187,7 +187,7 @@ export const listLine = (company) => {
   return !n ? 'Sur la liste noire : chaque affaire use l\'ordre des mers.' : n > 1 ? `Encore ${n} affaires noires au plus avant la liste noire.` : 'Encore une affaire noire au plus avant la liste noire.';
 };
 // Le tableau, vu de loin (page du port, page de la flotte fantôme) : la confiance et la rivalité, jamais les affaires
-// (choix du propriétaire 2026-12-09 : elles ne se lisent qu'à quai ; Viktor dit quelles villes ont du travail).
+// (choix du propriétaire 2026-12-09 : elles ne se lisent qu'à quai ; Viktor annonce seulement, une fois par ville, que le gang aura du travail).
 export function boardLines(state, company, port) {
   const lv = gangLevel(company, port);
   const out = [h('p.hint', { title: 'Chaque colis discret livré au départ de ce port gagne la confiance de ses gangs. Partenaire fiable : leur tableau propose une affaire noire par mois (chaque semaine à votre port de l\'ombre), et une cargaison sous sanctions dans les ports qui exportent brut, carburants, gaz, charbon ou minerai.' }, [`Gang : ${gangName(port)}`, ' · ', gangWords(lv)])]; // le nom du gang garde son article minuscule (milieu de phrase)
