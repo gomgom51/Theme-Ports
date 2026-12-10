@@ -2,7 +2,7 @@
 import { homeBonusBox } from './homebonus.js';
 import { depotSection } from './depot.js';
 import { DEPOT } from '../data/depot.js';
-import { HOME, homeKind, embargoedPort, setLender, electricLead, greenTaxCut, taxRate } from '../sim/home.js';
+import { HOME, homeKind, embargoedPort, setLender, electricLead, greenTaxCut, taxRate, taxDue, taxDateText } from '../sim/home.js';
 import { SHADOW_LENDER, BANK, firstSurveyDue } from '../sim/core.js';
 import { BLACKLIST } from '../sim/shadow.js';
 import { surveyEstimate, refitDue } from '../sim/survey.js';
@@ -659,6 +659,19 @@ function loanTerms(c) {
   ]);
 }
 
+// L'impôt du 1er qui vient (sim/home.js taxDue, le calcul même du prélèvement) : Finances et Résultats. En couleur
+// d'alerte s'il dépasse la trésorerie ; la règle au survol.
+function taxLine(state, c) {
+  const T = taxDue(c), when = taxDateText(state);
+  const rule = `Le 1er de chaque mois, l'impôt prend ${pctOf(T.rate)} du bénéfice du mois écoulé (Résultats, sans les rachats de compagnies ; les achats et ventes de navires n'y sont pas). Un mois en perte ne paie rien, et sa perte se déduit des bénéfices suivants : une cargaison achetée un mois et vendue le suivant n'est imposée que sur sa marge.`;
+  const text = T.tax > 0
+    ? (T.used ? `Impôts du ${when} : environ ${money(T.tax)}, ${pctOf(T.rate)} du bénéfice de ce mois (${money(T.result)}) moins ${money(T.used)} de pertes reportées.` : `Impôts du ${when} : environ ${money(T.tax)}, ${pctOf(T.rate)} du bénéfice de ce mois (${money(T.result)}).`)
+    : T.result > 0 ? `Pas d'impôt le ${when} pour l'instant : ${money(T.used)} de pertes reportées couvrent le bénéfice de ce mois.`
+      : T.carryAfter > 0 ? `Pas d'impôt le ${when} pour l'instant : mois en perte. ${money(T.carryAfter)} de pertes à déduire des prochains bénéfices.`
+        : `Pas d'impôt le ${when} pour l'instant : pas de bénéfice ce mois-ci.`;
+  return h(T.tax > Math.max(0, c.cash) ? 'p.hint.warn-text' : 'p.hint', { title: rule }, [h('span', '🏛'), ' ', h('span', text)]);
+}
+
 // Pays sous embargo : la banque (chère) ou le prêteur de l'ombre, contre quelques colis discrets.
 function lenderCard(app, c) {
   const { state } = app;
@@ -690,6 +703,7 @@ function financeTab(app) {
   ]));
   box.append(h('p.hint', { title: `La banque prête jusqu'à 60 % de la valeur de votre flotte, plus une part selon votre confiance. Un découvert coûte 20 %/an ; trop profond, la banque tire sur votre crédit libre, puis vous laisse ${BANK.noticeDays} jours avant de saisir un navire.` }, 'Crédit : 60 % de la flotte, plus selon votre confiance · découvert à 20 %/an, saisie s\'il est trop profond.'));
   box.append(loanTerms(c));
+  box.append(taxLine(state, c));
   box.append(h('p.hint', `Image : chaque haut fait, record ou méfait tenu ajoute ${pctOf(IMAGE.k)} × n² de vos actifs à votre valeur (1 : ${pctOf(IMAGE.k)}, 3 : ${pctOf(IMAGE.k * 9)}, au plus ${pctOf(IMAGE.cap)}). Elle compte pour le classement et les rachats, pas pour la banque ni le bureau.`));
   if (loanCut(c)) box.append(h('p.hint', `⚖️ Haut fait « Le Juste » : ${num(PERKS.loan * 100)} points de moins sur votre taux, compris.`));
   box.append(fleetHint(state, c.id));
@@ -732,6 +746,7 @@ function resultsTab(app) {
         h('tr.total', [h('td', 'Résultat'), cell(bookTotal(c.month)), cell(bookTotal(c.lastMonth)), cell(bookTotal(c.total))]),
       ]),
     ]),
+    taxLine(app.state, c),
     h('p.hint', 'Les achats et ventes de navires n\'apparaissent pas ici : ils changent la valeur de la flotte, pas le résultat.'),
   ]);
 }

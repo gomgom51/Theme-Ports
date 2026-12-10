@@ -20,10 +20,10 @@
 //   ans d'avance sur l'électrique (choix du propriétaire, 2026-12-01).
 import { PORTS, FLAGS } from '../data/ports.js';
 import { EMBARGOED, embargoOn, SHADY_PORTS } from '../data/sanctions.js';
-import { standing, netWorth, SHADOW_LENDER } from './core.js';
+import { standing, netWorth, SHADOW_LENDER, bookTotal } from './core.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import * as eco from './economy.js';
-import { HOURS_PER_DAY, formatDate } from './util.js';
+import { HOURS_PER_DAY, formatDate, dateOf } from './util.js';
 import { shipDwt } from './tech.js';
 import { ICE } from './ice.js';
 
@@ -139,6 +139,26 @@ export function greenTaxCut(company) {
   return Math.max(0, Math.min(1, (v - G.from) / (100 - G.from))) * G.cut;
 }
 export const taxRate = (company) => FLAGS[company.flag].tax * (1 - greenTaxCut(company));
+// Impôt sur les bénéfices, prélevé le 1er sur le mois écoulé (game.monthly) et annoncé avant (Bureau, alertes) : le
+// taux × le résultat du mois, rachats de compagnies mis à part (un achat, comme un navire, sinon un rachat effacerait
+// l'impôt des années), moins les pertes des mois d'avant pas encore déduites (company.taxLoss). Un mois en perte ne
+// paie rien et reporte sa perte. Sans ce report (choix du propriétaire, 2026-12-10), une cargaison achetée un mois et
+// vendue le suivant était imposée sur toute sa vente : 4,84 M$ au lieu de 2,7 dans la partie qui l'a montré.
+// `note` : un prélèvement à partir de ce montant est dit au joueur ; `warnDays` : jours d'avance de l'avertissement
+// quand l'impôt estimé dépasse la trésorerie.
+export const TAX = { note: 500000, warnDays: 7 };
+export function taxDue(company) {
+  const result = bookTotal(company.month) - (company.month.rachats || 0) - (company.month.impots || 0);
+  const carried = company.taxLoss || 0, rate = taxRate(company);
+  const used = result > 0 ? Math.min(carried, result) : 0;
+  return { result, carried, used, rate, tax: Math.max(0, result - used) * rate, carryAfter: carried - used + Math.max(0, -result) };
+}
+// Le 1er du mois qui vient (date du prochain prélèvement), en heures de jeu.
+export function taxDay(state) {
+  const d = dateOf(state.t);
+  return state.t + (Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) - d.getTime()) / 3600e3;
+}
+export const taxDateText = (state) => formatDate(taxDay(state)).replace(/^1 /, '1er ');
 // Ville verte : années d'avance sur les navires électriques (0 sinon) : l'option plus tôt, gros navires compris, et la
 // batterie de l'année + cette avance (sim/tech.js optionOpen, rangeDays ; gardée sur le navire, ship.elecAhead).
 export const electricLead = (company) => (perkHome(company, 'verte') ? HOME.greenElectric : 0);

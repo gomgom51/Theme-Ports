@@ -847,9 +847,11 @@ function handleNotes(notes) {
       popup(async () => { if (await techShowDialog(app, n.year)) app.open('broker', null, 'neuf'); });
       continue;
     }
-    // Trésorerie sous BANK.lowCash, ou la banque qui tire sur votre crédit : un mot, et le Bureau à portée de main.
-    if (n.kind === 'lowCash' || n.kind === 'bankDraw') {
+    // Trésorerie sous BANK.lowCash, la banque qui tire sur votre crédit, l'impôt prélevé le 1er ou annoncé une semaine
+    // avant (plus que la trésorerie : le temps s'arrête si l'arrêt automatique est choisi) : un mot, et le Bureau à portée de main.
+    if (n.kind === 'lowCash' || n.kind === 'bankDraw' || n.kind === 'tax' || n.kind === 'taxWarn') {
       const cid = n.company;
+      if (n.kind === 'taxWarn' && app.state.settings.autoPause) paused = true;
       toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: 'Bureau', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('office', null, 'finances'); } });
       continue;
     }

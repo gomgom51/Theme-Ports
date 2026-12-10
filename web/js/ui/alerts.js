@@ -34,6 +34,7 @@ import { bigAlerts, watchDialog, dumpDialog } from './bigjob.js';
 import { isElectric } from '../sim/tech.js';
 import { CANAL_NAMES } from '../sim/context.js';
 import { canalShips } from './worldnow.js';
+import { taxDue, taxDay, taxDateText, TAX } from '../sim/home.js';
 
 const LEVELS = { urgent: 0, watch: 1, info: 2 };
 
@@ -123,6 +124,12 @@ export function computeAlerts(state, ctx, companyId) {
     add(company.cash < -limit * 0.6 ? 'urgent' : 'watch', '🏦',
       `Découvert de ${money(-company.cash)} : au-delà de ${money(limit)}, la banque vous laisse ${BANK.noticeDays} jours, puis saisit un navire. Empruntez au Bureau ou vendez un navire.`,
       { panel: 'office' }, [`Découvert ${money(-company.cash)}`, `préavis de saisie à ${money(limit)}`]);
+  }
+  // Impôt du 1er plus gros que la trésorerie, dans la semaine qui précède (règle n° 1 ; sim/home.js taxDue, game.taxWarn).
+  const taxT = taxDue(company), taxAt = taxDay(state);
+  if (taxAt - state.t <= TAX.warnDays * 24 && taxT.tax > Math.max(0, company.cash)) {
+    add('watch', '🏛', `Impôts du ${taxDateText(state)} : environ ${money(taxT.tax)} sur les bénéfices de ce mois, plus que votre trésorerie (${money(company.cash)}). Encaissez, vendez une cargaison ou empruntez avant, ou vous passerez à découvert.`,
+      { panel: 'office' }, [`Impôts le ${taxDateText(state)}`, `environ ${money(taxT.tax)} · trésorerie ${money(company.cash)}`]);
   }
   const credit = creditLimit(state, company);
   if (company.debt > 0 && company.debt > credit * 0.85) {
