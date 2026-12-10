@@ -3,7 +3,7 @@
 // futur ») : une nouvelle génération qui se voit, et des navires qui touchent de moins en moins l'eau, étape
 // par étape :
 //  coques profilées (2028) : étrave inversée, passerelle fermée, coque claire à liserés sarcelle ;
-//  voiles rigides (2031)   : des ailes sur le pont, le haut aux couleurs de la compagnie (les navires restent à l'eau) ;
+//  voiles rigides (2029)   : des ailes sur le pont, le haut aux couleurs de la compagnie (les navires restent à l'eau) ;
 //  électrique (option)     : plus de cheminée (bande et emblème de la compagnie sur le château), panneaux solaires,
 //                            batteries ; portés par des ailes immergées, le caboteur sur un coussin d'air.
 // Les navires d'occasion et ceux d'avant la course (gen 0) gardent le dessin de leur modèle (shipshapes.js).

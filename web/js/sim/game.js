@@ -34,12 +34,12 @@ import { resolveProspect } from './prospect.js';
 import { coverage, premiumPerDay } from './insurance.js';
 import { patrolHour } from './patrols.js';
 import { gainXp, aiTrain, skillWear, pointsEarned, XP_STEPS } from './crew.js';
-import { speedMod, autoFuel, selfRepairDaily, genNow, stepOf, sealedTransponder, tankOf, isElectric } from './tech.js';
+import { speedMod, autoFuel, selfRepairDaily, genNow, stepsOf, sealedTransponder, tankOf, isElectric } from './tech.js';
 import { WARRANTY_DAYS, ELECTRIC, TECH_TRUST, TECH_START } from '../data/tech.js';
 import { iceDaily, isSeasonal, iceOpen, escortFee, escortText, forecastText } from './ice.js';
 import { darkOnArrival, darkDaily, maybeDarkOffer, darkPort, charityDelivered, aidVirtue } from './dark.js';
 import { maybeBigOffer, bigCargo, bigDaily } from './bigjob.js';
-import { honoursDaily, onDelivered, onStain, onEliminated, onAid, onVoyageProfit, onIceTrip, onTripPaid } from './honours.js';
+import { honoursDaily, armadaHour, onDelivered, onStain, onEliminated, onAid, onVoyageProfit, onIceTrip, onTripPaid } from './honours.js';
 import { levelsDaily, victoryDaily } from './victory.js';
 import { advisorsDaily, newAdvisor } from './advisors.js';
 import { takeoverDaily, aiTakeover } from './takeover.js';
@@ -156,7 +156,7 @@ function makeListing(state, rng, port, typeId, ageRange, condRange) {
   const T = SHIP_TYPES[typeId];
   const age = rng.range(...ageRange);
   const condition = Math.round(rng.range(...condRange));
-  // Génération de son année de construction (data/tech.js), sans options : un navire de 2031 revendu garde ses voiles.
+  // Génération de son année de construction (data/tech.js), sans options : un navire de 2029 revendu garde ses voiles.
   const builtT = state.t - age * 365 * D, year = yearOf(builtT), gen = year > TECH_START ? year : 0;
   const fake = { type: typeId, builtT, condition, gen };
   const price = Math.round((eco.shipValue(state, fake) * rng.range(...LISTING_MARKUP)) / 10000) * 10000;
@@ -201,13 +201,14 @@ function refreshUsedMarket(state, rng, initial = false, notes = null) {
   if (notes) alertBroker(state, notes, state.used.filter((l) => l.id >= firstNew));
 }
 
-// Salon naval (course technologique, sim/tech.js) : chaque 1er janvier, les chantiers présentent le progrès de
-// l'année ; les navires commandés ensuite l'emportent. La fenêtre (ui/tech.js) dit aussi l'étape suivante.
+// Salon naval (course technologique, sim/tech.js) : chaque 1er janvier, les chantiers présentent les progrès de
+// l'année ; les navires commandés ensuite les emportent. La fenêtre (ui/tech.js) dit aussi les étapes suivantes.
 function techShow(state, notes) {
-  const today = dateOf(state.t), step = stepOf(genNow(state));
-  if (today.getUTCMonth() !== 0 || today.getUTCDate() !== 1 || !step) return;
-  news(state, `Salon naval ${step.year} : ${step.name.toLowerCase()} sur les navires neufs.`, { kind: 'event' });
-  notes.push({ kind: 'techshow', year: step.year });
+  const today = dateOf(state.t), year = genNow(state), steps = stepsOf(year);
+  if (today.getUTCMonth() !== 0 || today.getUTCDate() !== 1 || !steps.length) return;
+  const [a, b] = steps.map((s) => s.name.toLowerCase());
+  news(state, b ? `Salon naval ${year} : ${a} et ${b} sur les navires neufs.` : `Salon naval ${year} : ${a} sur les navires neufs.`, { kind: 'event' });
+  notes.push({ kind: 'techshow', year });
 }
 
 // Alertes du courtier (actions.addBrokerAlert) : une notification par compagnie quand de nouvelles
@@ -281,6 +282,7 @@ function stepHour(state, ctx, rng, notes) {
     if (!c.human && !c.bankrupt && isIdle(ship)) aiShipIdle(state, ctx, rng, ship);
     else if (c.human && !c.bankrupt && ship.orders) ordersHour(state, ctx, ship, say); // ordres permanents des joueurs (sim/orders.js)
   }
+  armadaHour(state); // L'Armada : navires de chaque compagnie au travail en même temps (sim/honours.js)
   if (state.t % D === 0) daily(state, ctx, rng, notes);
 }
 
@@ -531,7 +533,7 @@ function arrive(state, ctx, ship, notes, rng) {
   if (company.human && seizingFlag(ship.captainName) === PORTS[to].flag) { seizedForCaptain(state, ctx, ship, company, to, notes); return; }
   const fee = eco.shipPortFee(ship, to, state); // droits réduits : logisticiens au niveau 3, haut fait ou record (sim/perks.js)
   book(state, company, -fee, 'ports', ship);
-  // Avitaillement automatique (navires de 2030 et après, sim/tech.js) : le plein à chaque escale, sans y penser.
+  // Avitaillement automatique (navires de 2029 et après, sim/tech.js) : le plein à chaque escale, sans y penser.
   if (autoFuel(ship)) act.buyFuel(state, ship.id, tankOf(ship)); // sans borne (électrique, petit port) : rien
   const tr = lastTrip(state, ship);
   if (tr && tr.d1 == null) {
@@ -814,7 +816,7 @@ function daily(state, ctx, rng, notes) {
     book(state, company, -crew, 'equipage', ship);
     book(state, company, -opex, 'exploitation', ship);
     ordersDaily(state, ship, company); // honoraires du capitaine à la barre
-    selfRepairDaily(ship); // nanomachines (navires de 2033 et après)
+    selfRepairDaily(ship); // nanomachines (navires de 2030 et après)
   }
 
   for (const company of state.companies) {

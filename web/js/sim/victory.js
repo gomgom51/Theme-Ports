@@ -3,7 +3,7 @@
 //                       concurrents en règle restants réunis ; le rester deux ans. Les éliminer tous gagne
 //                       aussitôt (une compagnie de la liste noire est hors du jeu des rachats : elle ne compte
 //                       pas, sauf pour une autre de la liste noire).
-//  La plus respectée  : réputation parfaite (100), cinq hauts faits, niveau 4.
+//  La plus respectée  : réputation parfaite (100), cinq hauts faits, niveau 3.
 //  Légendaire         : détenir cinq des huit records en même temps.
 //  La flotte fantôme  : sur la liste noire, une affaire noire dans chaque pays sous embargo, et l'ordre des mers
 //                       tombé à 10 : la compagnie qui l'a le plus fait descendre sur douze mois l'emporte (choix du
@@ -23,7 +23,8 @@ const D = HOURS_PER_DAY;
 const YEAR = 365 * D;
 
 export const VICTORY = {
-  repLevel: 3,          // niveau 4 (index 3) : « L'étage de direction »
+  repLevel: 2,          // niveau 3 (index 2) : « Le siège de la compagnie » (choix du propriétaire 2026-12-10 : le niveau 4 en
+                        // demandait 100 M$, la mesure du seul maître ; l'expert attendait un an et demi après son 5e haut fait)
   repHoldDays: 180,     // la réputation parfaite doit tenir six mois…
   repHoldFloor: 95,     // …sans retomber sous 95 (sinon le compte à rebours repart de zéro)
   repDeeds: 5,
@@ -38,7 +39,7 @@ export const VICTORY = {
 export const VICTORY_KINDS = ['domination', 'reputation', 'legend', 'shadow'];
 export const VICTORY_INFO = {
   domination: { name: 'Seul maître à bord', icon: '🚩', get text() { return `Racheter ou ruiner un concurrent, peser plus lourd que tous les autres réunis, et le rester ${Math.round(VICTORY.domHoldDays / 365 * 12)} mois. Ceux de la liste noire ne comptent pas.`; } },
-  reputation: { name: 'La plus respectée', icon: '🌟', get text() { return `Atteindre une réputation parfaite (100) avec au moins cinq hauts faits et le niveau 4, puis la tenir ${Math.round(VICTORY.repHoldDays / 30)} mois sans retomber sous ${VICTORY.repHoldFloor}.`; } },
+  reputation: { name: 'La plus respectée', icon: '🌟', get text() { return `Atteindre une réputation parfaite (100) avec au moins cinq hauts faits et le niveau ${VICTORY.repLevel + 1}, puis la tenir ${Math.round(VICTORY.repHoldDays / 30)} mois sans retomber sous ${VICTORY.repHoldFloor}.`; } },
   legend: { name: 'Compagnie légendaire', icon: '🏆', get text() { return `Détenir en même temps cinq des huit records, et les garder ${Math.round(VICTORY.legendHoldDays / 30)} mois.`; } },
   shadow: { name: 'La flotte fantôme', icon: '🗡', get text() { return `Sur la liste noire internationale, avec une affaire noire menée à bien dans chaque pays sous embargo, faire tomber l'ordre des mers à ${VICTORY.shadowOrder} : la compagnie qui l'a le plus fait descendre sur ${ORDER.pullMonths} mois l'emporte.`; } },
 };

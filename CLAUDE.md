@@ -107,7 +107,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   cash, yard, replacement family) in `web/js/sim/ai.js`, AI play styles (`AI_STYLES`, `AI_STYLE_NEUTRAL`, `AI_STYLE_FIT`:
   debt, borrowing, trade share, new-ship cash, renewal age, options, used listings, size/price/fuel tastes, repairs,
   lay-up, parcels, crew, attack, parry, takeover) and rival misses by difficulty (`AI_MISS`, `AI_LATE_DAYS`) in
-  `web/js/data/aistyles.js`, attack ceiling `AI_ATTACK_MAX` in `plots.js`; technology race (`TECH_STEPS`,
+  `web/js/data/aistyles.js`, attack ceiling `AI_ATTACK_MAX` in `plots.js`; technology race (`TECH_STEPS`: two a year, all out by 2030, owner's pick 2026-12-10,
   `TECH_YEARLY`, `SELF_REPAIR`, `WARRANTY_DAYS`, `BUILD_OPTIONS`, electric ships `ELECTRIC`: range, price, generator, virtue; future contracts `FUTURE_CONTRACTS`; trust bonuses `TECH_TRUST`, owner's maximums +10 recent fleet and +8 future contracts, never raise them) in `web/js/data/tech.js`, future goods and their routes (`future` on `GOODS`, `FUTURE_ROUTES`) in `web/js/data/goods.js`; ship cranes `GEAR_SIZE` (the smallest port size a geared ship loads at)
   in `economy.js`; standing orders (`ORDERS`: captain's fee as a multiple of one veteran sailor's wage, repair thresholds, call
   delays, default limits) in `web/js/sim/orders.js`; bank (`BANK`: low-cash pause, banker warning, overdraft limit,
@@ -155,7 +155,8 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   buying one is fine, buying the others only works when you are ahead": buy or ruin one rival, be worth more than all
   the rivals left together, keep that lead 24 months with everyone warned when the clock starts; it restarts if the lead
   is lost; every rival ruined or bought still wins at once; blacklisted rivals not counted), the most respected (reputation 100: ordinary gains stop at 95,
-  each of the first five of eight deeds raises the cap by one; level 4; then held six months without falling below 95,
+  each of the first five of eight deeds raises the cap by one; level 3 (owner's pick 2026-12-10, level 4 asked for the
+  sole master's 100 M$); then held six months without falling below 95,
   so rivals warned at 75–90 % have a window to strike), legendary (hold 5 of 8 exclusive records for 6 months;
   numbered records can be broken; owner's pick 2026-12-06: records are never blocked, but one held "on paper" (half-empty
   or losing voyages, ships kept under 3 months) is taken back by a rival who does better for real, from half the bar,
@@ -257,7 +258,8 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
 - Head-office costs (owner's pick 2026-12-08, "handling 20 ships or more can quickly become a nightmare for a playing
   human"; mechanics doc 12): twelve ships free, each ship beyond costs 250 k$ a month more than the one before (15 ships
   1.5 M$ a month, 20 ships 9 M$), shown before every purchase (broker, auction, buyout window, Office → Finances). The
-  fleet-size requirements came down with it: Armada from 18 (26), École de la mer 12 (16); the shadow fleet's ship count (10, was 16) went with the 7-year hold (2026-12-09).
+  fleet-size requirements came down with it: Armada from 18 (26; owner's pick 2026-12-10: kept 6 months, the whole fleet at work at the same time twice, so it
+  can't be bought in a day), École de la mer 12 (16); the shadow fleet's ship count (10, was 16) went with the 7-year hold (2026-12-09).
   A human buyer picks which of a bought company's ships to keep, the rest is sold the same day (rule 2). Rivals give
   themselves a ship limit from what one ship earns and trade up instead of adding ships. Lessons (measured): at 100 k$ a
   step a twentieth ship still pays from year 8, so the step must sit near what a mid-game ship earns; any fleet-size
@@ -424,7 +426,7 @@ work, not a failure: `tests/sim.test.mjs` prints the two apart; seeds 1 and 2 lo
   small, a Capesize fills the frame, a giant overflows), anchored by the bow, slopes by shifting pixel columns, never
   rotating (`sceneShip` / `sceneShipOf` in `ui/sceneship.js`; scenes with no ship of the game use a stand-in model).
   New ships look newer by generation (owner's pick, `ui/futureships.js`): pass the drawing key `artKey(type, gen, opts)`
-  wherever a ship is drawn; 2028 X-bow and pale hull, 2031 wing sails, electric ships on hydrofoils (small ones hover).
+  wherever a ship is drawn; 2028 X-bow and pale hull, 2029 wing sails, electric ships on hydrofoils (small ones hover).
   The level-up, record and misdeed scenes paint the pixel office (`ui/officescene.js`). Map sizes (owner's pick): ships ×1.5 and port names 13 px
   at 1920 × 1080, times `uiScale()` (`MAP_SHIPS`, `CITY_PX` in `mapships.js`); ships grow with the zoom by whole-pixel steps
   (owner's pick: pixels ×1, ×2, ×3 by the rounded square root of the zoom, `shipZoom`); port names are drawn over the ships,

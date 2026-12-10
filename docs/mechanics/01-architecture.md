@@ -52,7 +52,8 @@ The other repository (`Rocket-to-planet`, "Fusée Planètes") is a separate kids
 3. New-build orders due → `deliverOrder`.
 4. Every idle AI ship → `aiShipIdle` (see [16](16-ai.md)); every human ship with standing orders → `ordersHour`
    (`sim/orders.js`, see [08](08-voyages-routing-ice.md)).
-5. If `t % 24 == 0` → `daily`.
+5. `armadaHour`: each company's ships at work at the same time, the day's maximum (record « L'Armada », [15](15-victories-honours.md)).
+6. If `t % 24 == 0` → `daily`.
 
 `portHour`: idle fuel burn; when `busyUntil` passes, finishes the activity: delivery after
 unloading (`deliverContract`), dark-job offer after unloading in a dark port, repair target
@@ -68,9 +69,9 @@ dailyMarketUpdate → dailyEvents (+ eventOpps: tenders / lots an event asks for
 → dailyReceivables → clientsDaily → plotsDaily (also flushes queuedNotes) → takeoverDaily
 → shadowDaily (blacklist) → iceDaily → endHullBans (fragile-coast tanker bans that end) → darkDaily (aftermath, disasters)
 → tradeDaily (tenders, bargain and dubious lots) → auctionDaily (ship auction) → loansDaily
-→ homeDaily (family rival, family contracts, shadow lender) → techShow (1 January: the yards' new step, `techshow` note)
+→ homeDaily (family rival, family contracts, shadow lender) → techShow (1 January: the yards' new steps, `techshow` note)
 → per ship: insurance premium, crew + equipment upkeep, opex (laid up: crew ×0.2, opex ×0.3), captain's fee (`ordersDaily`),
-   self-repair of 2033+ hulls (`selfRepairDaily`)
+   self-repair of 2030+ hulls (`selfRepairDaily`)
 → per company: debt interest, overdraft interest (20 %/yr), checkBank, AI: aiDaily,
    aiPlots (day%30==15), aiTakeover (day%30==20)
 → weekly (day%7==0): refreshUsedMarket, recordHistory

@@ -19,7 +19,7 @@ import { SURVEY } from '../data/ships.js';
 import { setLifted } from '../data/sanctions.js';
 import { newAdvisor } from './advisors.js';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 // Étapes numérotées : STEPS[n] amène une sauvegarde de la version n − 1 à la version n.
 const STEPS = {
@@ -45,6 +45,17 @@ const STEPS = {
     state.plots = (state.plots || []).filter((p) => p.kind === 'campaign');
     for (const c of state.companies) delete c.creditCut;
     for (const s of state.ships) { delete s.heldBogus; delete s.lawyer; delete s.guardUntil; }
+  },
+  // Version 6 : deux progrès par an, tous sortis en 2030 (choix du propriétaire, 2026-12-10). Chaque génération déjà
+  // construite, en commande ou à vendre prend l'année qui porte au moins ses progrès (aucun navire n'en perd, aucun ne
+  // gagne le transpondeur scellé), et un contrat d'avenir garde la marchandise qu'il demandait.
+  6: (state) => {
+    const OLD = { 2028: 2028, 2029: 2028, 2030: 2029, 2031: 2029, 2032: 2030, 2033: 2030 };
+    const regen = (g) => (!g || g <= 2027 ? g : OLD[g] ?? g - 3);
+    for (const s of state.ships) s.gen = regen(s.gen);
+    for (const l of state.used || []) l.gen = regen(l.gen);
+    for (const o of state.orders || []) o.gen = regen(o.gen);
+    for (const c of state.contracts || []) if (c.minGen) c.minGen = regen(c.minGen);
   },
 };
 
@@ -119,7 +130,9 @@ function fillDefaults(state) {
     if (!c.darkBoard) { c.darkBoard = {}; delete c.darkOfferAt; } // tableau des gangs (sim/dark.js, réseau de l'ombre) : une partie d'avant l'ouvre au prochain jour, sans le délai de l'ancien tirage
     c.vendetta ??= {}; // vendettas de la Mafia après un passager de marque arrêté (sim/dark.js) : { pays: { from, t, until, price } }
     c.bankNotice ??= 0; // préavis de la banque avant une saisie (game.checkBank) : date limite, 0 sans préavis
-    if (c.hon) { c.hon.cities ??= 0; c.hon.bestTrip ??= 0; c.hon.iceTrips ??= 0; c.hon.attacks ??= []; delete c.hon.lastAttack; c.hon.solid ??= { ice: 0, goods: {}, ports: {} }; c.hon.best.solidFleet ??= 0; c.hon.aidPorts ??= {}; } // records « L'ami des villes », « Le coup de l'année », « Le brise-glace » ; part solide des records
+    if (c.hon) { c.hon.cities ??= 0; c.hon.bestTrip ??= 0; c.hon.iceTrips ??= 0; c.hon.attacks ??= []; delete c.hon.lastAttack; c.hon.solid ??= { ice: 0, goods: {}, ports: {} }; c.hon.aidPorts ??= {}; } // records « L'ami des villes », « Le coup de l'année », « Le brise-glace » ; part solide des records
+    // L'Armada gardée six mois (version 0.037) : une partie d'avant garde sa meilleure flotte gardée trois mois, et le compte des six mois part du chargement.
+    if (c.hon && !c.hon.armada) { c.hon.best.fleet = c.hon.best.solidFleet ?? c.hon.best.fleet; delete c.hon.best.solidFleet; c.hon.armada = { since: [], busy: [], today: 0 }; }
     if (c.ai && !c.ai.leaning) c.ai.leaning = AI_LEANINGS[c.id % AI_LEANINGS.length];
     if (c.ai && c.ai.style === undefined) c.ai.style = defaultStyle(c, state.companies.map((o) => o.ai?.style).filter(Boolean)); // style de jeu (data/aistyles.js), sans tirage
   });
