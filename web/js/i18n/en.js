@@ -1786,6 +1786,7 @@ export default {
   "Si la douane la trouve : navire confisqué (caution {0}), amende de {1}, scandale (infamie +{2}, réputation −25).": "If customs find it: ship impounded (bail {0}), fine of {1}, scandal (infamy +{2}, reputation −25).",
   "⚠ Un gang de {0} en veut à votre compagnie jusqu'au {1} : à chaque escale, {2} de risque qu'il s'empare du navire ou de l'équipage (rançon à payer).": "⚠ A gang in {0} has a grudge against your company until {1}: at every call, {2} risk that it seizes the ship or the crew (ransom to pay).",
   "Une « vraie » affaire": "A \"real\" job",
+  "Largage au large": "Drop at sea",
   "— de {0} à {1} ({2} milles), avant le {3}.": "— from {0} to {1} ({2} miles), before {3}.",
   "Payé": "Paid",
   "en liquide à la livraison. La marchandise occupe toute la cale : pas d'autre chargement pendant ce voyage.": "in cash on delivery. The goods fill the whole hold: no other cargo on this voyage.",

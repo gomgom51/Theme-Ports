@@ -168,7 +168,9 @@ wait on a board you can see and plan around, and saying no costs nothing.
   daily at a shadow home) and the board holds a job it fits that the company has not seen (`toldTo`), `maybeDarkOffer`
   sends note `darkoffer`: the gang's pitch film plays BEFORE the choice (owner's pick: it introduces the possibility of a
   dark job and its scale against a parcel): `nextDeal` in `ui/scenes.js` draws at random, never twice in a row, the
-  black-car `deal` scene or `dealPlan` (`ui/dealplan.js`: on the car hood the boss draws the real ship's stowage plan,
+  black-car `deal` scene or `dealPlan` (`ui/dealplan.js`; like `dropOff`, it opens on a night medium shot,
+  `gangIntro` in `ui/scenes.js`, where the boss leads the captain to the car hood and unfolds the paper, owner's ask
+  2026-12-10; then on the car hood the boss draws the real ship's stowage plan,
   crosses out a small parcel and hatches the whole hold in red; nothing is loaded; owner's pick 2026-12-09, « variety,
   like the parcel payments »; the big job's offer draws the same way), then
   the gang's board in a window (`darkOfferDialog` in `ui/dark.js`: `boardCard` with every job, the unfit ones greyed
@@ -242,8 +244,9 @@ wait on a board you can see and plan around, and saying no costs nothing.
     fee there. At arrival `darkDrop` (called from `arrive` in `sim/game.js` before any docking) pays (the drug delivery
     film, `darkPaid`), lets a late job lapse (`darkLate`) or, caught, hands over to `darkCaught`: the ship is impounded
     at that port as for any find, and `seized.land` makes it sail on to the open port once the bail is paid
-    (`resolveSeized`). A short « stay off the port » film before the terms (`showScene(app, 'dropOff')`, a no-op until
-    the scenes thread draws it). The AI goes through the same `jobFor`, and its 22 % customs ceiling makes it rarely take
+    (`resolveSeized`). A short « stay off the port » film before the terms (`dropOff`, `paintDropOff` in `ui/dealplan.js`: on
+    the car hood the boss circles the port on a sea chart and crosses it out, a coast guard boat patrols inside, his
+    finger pushes your ship to the edge, a white go-fast takes the cargo, the ship sails on to an open port). The AI goes through the same `jobFor`, and its 22 % customs ceiling makes it rarely take
     a drop.
 - **Blacklist counted in jobs**: the board card and the shadow medal say « Encore N affaires noires au plus avant la
   liste noire » (`jobsToList`, with the lightest black job); the secret file stays as it is.
