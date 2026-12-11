@@ -3,6 +3,15 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.037
+
+### New
+
+- **Scenes start with a projector.** Every small film (incidents, parcels, dark jobs, campaigns, world events, the
+  council, the warehouse, trophies) now opens with the click and whirr of an old film camera instead of the three
+  bells. The office lift, the blacklist board and the pirate party keep their own sounds. The bell stays for notices
+  and for pauses with no scene.
+
 ## v0.036
 
 Many small adjustments. No balance numbers moved outside the new VIP job, which was not measured.

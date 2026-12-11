@@ -2752,6 +2752,7 @@ export default {
   "Monte-charge": "Freight elevator",
   "Tableau des départs": "Departure board",
   "Musique de la liste noire": "Blacklist music",
+  "Projecteur": "Projector",
   "Tous sur Pixabay": "All from Pixabay",
   "la mer, les mouettes, les cornes et le reste sont synthétisés par le jeu": "the sea, the gulls, the horns and the rest are synthesised by the game",
   "Carte": "Map",
