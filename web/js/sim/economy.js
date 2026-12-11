@@ -8,7 +8,7 @@ import { clientRel, clientDown, clientDemand, reserveFor, RESERVE_DAYS, RESERVE_
 import { embargoOn } from '../data/sanctions.js';
 import { clamp, HOURS_PER_DAY } from './util.js';
 import { isSeasonal, iceOpen, iceRisk, ICE, ICE_SHIP } from './ice.js';
-import { techValueK, shipDraft, underWarranty, isElectric, canCharge, genNow } from './tech.js';
+import { techValueK, shipDraft, underWarranty, isElectric, canCharge, goodOpen, goodGen } from './tech.js';
 import { ELECTRIC, FUTURE_CONTRACTS } from '../data/tech.js';
 import { fastRepair, FAST_REPAIR_HOURS, portFeeShare } from './crew.js';
 import { portFeeK } from './perks.js';
@@ -380,8 +380,8 @@ export function bigTarget(p) {
 // Crise mondiale du raffinage en cours (events.js) : jusqu'à state.oilCrisis.until.
 export const oilCrisis = (state) => (state.oilCrisis?.until || 0) > state.t;
 
-// Marchandises d'avenir que les chantiers savent déjà transporter cette année, au départ de ce port.
-const futureGoodsAt = (state, from) => FUTURE_GOODS.filter((g) => GOODS[g].future <= genNow(state) && FUTURE_ROUTES[g].exp[from]);
+// Marchandises d'avenir déjà arrivées (une tous les neuf mois, sim/tech.js goodOpen), au départ de ce port.
+const futureGoodsAt = (state, from) => FUTURE_GOODS.filter((g) => goodOpen(state, g) && FUTURE_ROUTES[g].exp[from]);
 export const futureTarget = (state, p) => (futureGoodsAt(state, p).length ? FUTURE_CONTRACTS.perPort : 0);
 
 // future : contrat d'avenir (marchandise réservée aux navires récents, data/goods.js FUTURE_ROUTES).
@@ -480,7 +480,7 @@ export function makeContract(state, ctx, rng, from, forType = null, { regional =
   if (ok > 1 && minRep < PREMIUM_REP && rng.chance(Math.min(1, (ok - 1) / (1 - PREMIUM_SHARE)))) return makeContract(state, ctx, rng, from, forType, { regional, big, future, reach, again: true });
   return {
     id: state.nextId++, from, to, good, qty, hold, pay: ice ? Math.round((pay * ICE.iceContract) / 1000) * 1000 : pay, urgent, minRep, client, regional, big, minSpeed, embargo, ice,
-    future, minGen: future ? GOODS[good].future : 0, // contrat d'avenir : navire de cette génération ou plus récent
+    future, minGen: future ? goodGen(good) : 0, // contrat d'avenir : navire de l'année d'arrivée de la marchandise ou plus récent
     clientRep: client ? clientDemand(state, client) : 0,
     reservedFor, reservedUntil: reservedFor != null ? Math.round(state.t + RESERVE_DAYS * HOURS_PER_DAY) : 0,
     fuelAtStart: Math.round(worldFuelPrice(state)), priceAtStart: state.market.world[good],

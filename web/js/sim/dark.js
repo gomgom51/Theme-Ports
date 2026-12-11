@@ -113,7 +113,7 @@ export const darkPort = (port) => !!EMBARGOED[PORTS[port]?.flag] && SHADY_PORTS.
 let darkList = null; // les ports noirs : tout port d'un pays sous embargo (réseau de l'ombre, 2026-12-09) ; lus à la demande (modules croisés)
 export const darkPorts = () => (darkList ??= PORT_IDS.filter(darkPort));
 // Navire capable : cales de marchandises diverses ou conteneurs, vides.
-// Transpondeur scellé (navires de 2029 et après, sim/tech.js) : jamais d'affaires noires.
+// Transpondeur scellé (navires de 2030 et après, sim/tech.js) : jamais d'affaires noires.
 export const darkCapable = (ship) => !sealedTransponder(ship) && SHIP_TYPES[ship.type].holds.some((h) => h === 'divers' || h === 'conteneurs');
 // Ce navire peut-il prendre cette sorte d'affaire (DARK_KINDS ships) ?
 const BULK_HOLDS = ['liquide', 'chimique', 'vrac'];

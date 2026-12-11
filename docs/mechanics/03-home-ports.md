@@ -150,11 +150,11 @@ Handicaps kept: low starting trust/virtue (ratings 5–25), expensive bank, trad
 - `greenVirtueK(company, c)`: a useful-goods contract (`USEFUL_GOODS`) from or to the home port, delivered on time,
   earns `HOME.greenVirtue` [×2, ×3 big] the usual virtue (`deliverContract`). Tag "🌿 vertu × N" on the contract card.
 - Electric lead (owner's pick 2026-12-01, "give them benefits towards electric boats"): `electricLead(company)` =
-  `HOME.greenElectric` (2 years). The electric build option opens 2 years early (2028, ships over 60 000 t from 2030:
-  `optionOpen(id, type, gen, lead)`), and the battery is that many years ahead (a 2028 ship holds 6 days of sea like
-  a 2030 one; a 2030 ship 12). The lead is fixed on the order and the ship (`elecAhead`, `rangeDays`), so a later
+  `HOME.greenElectric` (2 years). The electric build option opens 2 years early (2030, ships over 60 000 t from 2033:
+  `optionOpen(id, type, gen, lead)`), and the battery is that many years ahead (a 2030 ship holds 6 days of sea like
+  a 2032 one; a 2032 ship 12). The lead is fixed on the order and the ship (`elecAhead`, `rangeDays`), so a later
   relocation or a sale keeps the battery. Shown on the perk card, the tag's tooltip and a 🌿 hint in Neuf; the AI's
-  renewal reads it too (a virtuous AI goes electric at 12 days of battery, so in 2030 instead of 2032). Electric
+  renewal reads it too (a virtuous AI goes electric at 12 days of battery, so in 2032 instead of 2034). Electric
   ships earn virtue at sea and count double in the recent-fleet trust bonus ([07](07-ships-crew-equipment.md)).
 - AI leanings also follow these two perks (`game.newGame`): green city → `vertueux`, national yard → `batisseur`.
 

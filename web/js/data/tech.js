@@ -1,6 +1,6 @@
-// Course technologique (choix du propriétaire) : chaque janvier, les chantiers présentent leurs progrès ; deux par an,
-// tous sortis en 2030 (choix du propriétaire 2026-12-10 : une partie se joue en sept à neuf ans, le calendrier d'avant
-// finissait en 2033, quand elle était déjà presque jouée).
+// Course technologique (choix du propriétaire) : chaque janvier, les chantiers présentent un progrès, de 2028 à 2033
+// (choix du propriétaire 2026-12-11, retour au rythme d'un par an après deux par an en v0.037 ; les marchandises
+// d'avenir arrivent à part, une tous les neuf mois : data/goods.js).
 // Un navire commandé emporte pour toujours les progrès de l'année de sa commande (ship.gen) ;
 // les navires d'occasion et ceux d'avant la course ont gen 0 (aucun progrès).
 export const TECH_START = 2027; // les navires d'aujourd'hui
@@ -11,14 +11,14 @@ export const TECH_START = 2027; // les navires d'aujourd'hui
 // électriques au chantier (sim/tech.js).
 export const TECH_STEPS = [
   { year: 2028, id: 'coques', name: 'Coques profilées', icon: '🌊', burn: 0.9 },
-  { year: 2028, id: 'moteurs', name: 'Moteurs rapides', icon: '⚙', knots: 1, price: 0.05 },
-  { year: 2029, id: 'avitaillement', name: 'Ravitaillement automatique', icon: '⛽', autoFuel: true, sealed: true },
-  { year: 2029, id: 'voiles', name: 'Voiles rigides', icon: '⛵', burn: 0.85, price: 0.05 },
-  { year: 2030, id: 'electrique', name: 'Propulsion électrique', icon: '⚡', electric: true },
-  { year: 2030, id: 'nanomachines', name: 'Nanomachines', icon: '🔧', selfRepair: true, price: 0.08 },
+  { year: 2029, id: 'moteurs', name: 'Moteurs rapides', icon: '⚙', knots: 1, price: 0.05 },
+  { year: 2030, id: 'avitaillement', name: 'Ravitaillement automatique', icon: '⛽', autoFuel: true, sealed: true },
+  { year: 2031, id: 'voiles', name: 'Voiles rigides', icon: '⛵', burn: 0.85, price: 0.05 },
+  { year: 2032, id: 'electrique', name: 'Propulsion électrique', icon: '⚡', electric: true },
+  { year: 2033, id: 'nanomachines', name: 'Nanomachines', icon: '🔧', selfRepair: true, price: 0.08 },
 ];
 // Ensuite, un petit progrès chaque année (annoncé un an à l'avance comme les autres).
-export const TECH_YEARLY = { from: 2031, name: 'Progrès de l\'année', icon: '⚙', burn: 0.97 };
+export const TECH_YEARLY = { from: 2034, name: 'Progrès de l\'année', icon: '⚙', burn: 0.97 };
 
 // Nanomachines : la coque se répare d'elle-même, sans arrêt au chantier, jusqu'à `max`.
 export const SELF_REPAIR = { perDay: 0.25, max: 95 };
@@ -31,7 +31,7 @@ export const WARRANTY_DAYS = 365;
 // (prix × generator) ; prix de l'énergie = priceShare du fuel de référence, ne suivant que `calm` de ses variations ;
 // vertu par mois de mer (moins près du sommet).
 // Les gros navires (plus de bigDwt t) n'ont leur version électrique qu'à partir de bigFrom.
-export const ELECTRIC = { from: 2030, bigFrom: 2032, bigDwt: 60000, range: 6, rangeStep: 3, rangeMax: 30, minPortSize: 3, generator: 3, priceShare: 0.55, calm: 0.3, virtue: 0.5 };
+export const ELECTRIC = { from: 2032, bigFrom: 2035, bigDwt: 60000, range: 6, rangeStep: 3, rangeMax: 30, minPortSize: 3, generator: 3, priceShare: 0.55, calm: 0.3, virtue: 0.5 };
 
 // Contrats d'avenir (marchandises `future` de data/goods.js) : fret × pay, contrats ouverts par port exportateur.
 export const FUTURE_CONTRACTS = { pay: 1.4, perPort: 1 };
@@ -40,7 +40,9 @@ export const FUTURE_CONTRACTS = { pay: 1.4, perPort: 1 };
 // confiance (sim/core.js). fleet : flotte récente, au prorata du port en lourd (moins de newYears ans : plein,
 // moins de recentYears : recentShare, électrique : × electric, part plafonnée à 1). future : par contrat d'avenir
 // livré à l'heure dans les futureDays derniers jours, jusqu'à futureMax.
-export const TECH_TRUST = { fleet: 10, newYears: 3, recentYears: 8, recentShare: 0.5, electric: 2, future: 2, futureMax: 8, futureDays: 365 };
+// latest / latestMax : « dernier cri » (choix du propriétaire 2026-12-11), par navire en service du progrès de l'année,
+// en plus des maximums de la flotte récente (fleet) et des contrats d'avenir (futureMax), qui ne montent pas.
+export const TECH_TRUST = { fleet: 10, newYears: 3, recentYears: 8, recentShare: 0.5, electric: 2, future: 2, futureMax: 8, futureDays: 365, latest: 1, latestMax: 3 };
 
 // Options de construction (Neuf) : prix en part du prix du navire, jours de chantier en plus.
 // glace : la coque renforcée de l'équipement « glace », posée au chantier à moitié prix.

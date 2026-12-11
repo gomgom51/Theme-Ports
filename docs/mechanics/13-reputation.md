@@ -79,8 +79,9 @@ honest company reached the cap of 95 within about eighteen months. Now shippers 
   also had 20 average deliveries. Without it one late delivery cut a two-ship company's target by 15 points
   (rule 3: small fleets must stay viable). A new company starts at the market's level.
 - **Market reliability**: all active companies, weighted by their deliveries.
-- **Bonuses** (`trustTargetBonuses` in `sim/trust.js`, `[{ src, value }]`): recent fleet up to +10 and "future"
-  contracts up to +8 (`techTrustBonuses` from `sim/tech.js`, doc 07, `TECH_TRUST`), and deeds: `TRUST.deed` 3 points
+- **Bonuses** (`trustTargetBonuses` in `sim/trust.js`, `[{ src, value }]`): recent fleet up to +10, "future"
+  contracts up to +8 and « dernier cri », +1 per ship of this year's step up to +3 (`techTrustBonuses` from
+  `sim/tech.js`, doc 07, `TECH_TRUST`; owner's pick 2026-12-11), and deeds: `TRUST.deed` 3 points
   for each of the first five deeds (`deedBonus` in `core.js`, line « hauts faits », up to +15; owner's pick 2026-12-07).
   Each line is added to the target and shown as its own line wherever the target is shown (Guide, quarterly report).
   Why deeds: in the fastest-route test an all-in honest company never won reputation (0 of 28 games): trust stalled

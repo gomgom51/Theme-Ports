@@ -65,7 +65,7 @@ function regionOf(port) {
 }
 const regionFor = (kind, to, port) => (kind === 'milice' ? { name: BIG_KINDS.milice.region, ports: BIG_KINDS.milice.dests } : regionOf(kind === 'greve' ? port : to));
 // Navire capable : cargo ou porte-conteneurs comme pour une affaire noire, pétrolier à brut pour le brut volé ; jamais
-// un transpondeur scellé (navires de 2029 et après).
+// un transpondeur scellé (navires de 2030 et après).
 export const bigFits = (ship, kind) => (BIG_KINDS[kind].tanker ? !!eco.holdFor(ship.type, 'brut') && !sealedTransponder(ship) : darkCapable(ship));
 export const bigOpen = (state, cid) => (state.bigJobs || []).find((j) => j.by === cid && j.status === 'open') || null;
 // La compagnie recevra-t-elle la grosse affaire à sa prochaine escale dans un port noir qui lui fait confiance ?

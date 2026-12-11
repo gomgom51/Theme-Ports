@@ -15,7 +15,7 @@ volatility), `depth` (t that moves a big port's price ~10 %), `lot` (typical car
 | Gas / chem | chimie (☣ 1.3, chimique), gpl, gnl |
 | General / boxes | manufactures, machines, cafe_cacao (conteneurs or divers) |
 | Special | vehicules, fruits (frigo, perishable), colis (lourd) |
-| Future (contracts only, from their year) | sable_silice and data_center 2028, verre_metal, pales, hydrogene and methanol 2029, vaccins and batteries 2030 (owner's pick 2026-12-10, with the inventions) (`future`, `FUTURE_GOODS`, routes in `FUTURE_ROUTES`) |
+| Future (contracts only, from their month) | one every nine months (owner's pick 2026-12-11): sable_silice 2028-01, data_center 2028-10, verre_metal 2029-07, pales 2030-04, hydrogene 2031-01, methanol 2031-10, vaccins 2032-07, batteries 2033-04 (`future`, `FUTURE_GOODS`, `goodOpen` in `sim/tech.js`, routes in `FUTURE_ROUTES`, arrival news and `newgood` note: doc 07) |
 
 Lists: `FOSSIL_GOODS` (brut, raffines, charbon, gpl, gnl), `USEFUL_GOODS` (cereales, cafe_cacao,
 fruits, bois, vaccins → virtue), `OIL_GOODS` (virtue loss per loaded departure, refinery crisis), `isCleanGood` = not
