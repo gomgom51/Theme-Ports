@@ -17,7 +17,7 @@ Advisors: `sim/advisors.js` (`ADVISE`, `advisorsDaily`, `chooseAdvisor`, `adviso
 | 4 | 100 M$ | L'étage de direction |
 | 5 | 300 M$ | La tour de verre |
 
-Sticky (`company.level` never goes down). Gates: takeovers (they open at level 5, [14](14-rivalry-takeovers.md)), reputation victory (level 4), prospecting
+Sticky (`company.level` never goes down). Gates: takeovers (they open at level 5, [14](14-rivalry-takeovers.md)), reputation victory (level 3 since v0.037, owner's pick 2026-12-10; level 4 before), prospecting
 (+0.04 per level). A blacklisted company's office turns ostentatious (`paintOffice` option `shadow`).
 A new level plays the elevator scene (`office` in `ui/scenes-office.js`, owner's pick 2026-11-30): the old room slides
 down, one floor slab per level gained (and the rooms in between), the new room settles in from above, a brass floor dial
@@ -33,6 +33,14 @@ name and line (`ui/officepx.js` `spots` and `plates`, `ui/officeroom.js`).
 Each of the first five raises both reputation caps by 1 (95 → 100) and both scores by 1, and the trust target by
 `TRUST.deed` 3 points (doc 13, bonuses: the reputation path leads with deeds; owner's pick 2026-12-07).
 
+**Moral credit** (owner's pick 2026-12-10, to buff the most respected): each deed held forgives `MORAL.perDeed` (1)
+late or damaged contract delivery per `MORAL.days` (365) rolling days (`moralCredit`, `useMoralCredit` in
+`sim/honours.js`, dates in `hon.forgiven`). At delivery (`deliverContract` in `game.js`) the shipper's penalty and the
+damage cut on pay stay, but neither trust loss (« retards », « cargaisons avariées ») happens, so no slip is counted
+for reliability either. Everything else a late delivery does stays (the « Réglé comme une horloge » streak, the
+« Sans tache » clock, the shipper's loyalty). All companies, AIs included. A human gets a note naming the ship and
+what is left; the Hauts faits tab shows the credit left. A deed lost (« Le Juste ») takes its credit with it.
+
 | id | Name | Condition (`HONOURS`) |
 |---|---|---|
 | aide | Main tendue | 10 aid deliveries on time |
@@ -41,14 +49,14 @@ Each of the first five raises both reputation caps by 1 (95 → 100) and both sc
 | alerte | Lanceur d'alerte | 14 shippers denounced |
 | mainspropres | Le Juste | 2 years without embargo trade, discreet parcel, dark job or dirty trick (`handsYears`). The only deed that can be **lost** (owner's pick 2026-12-09): the first such act takes it away with `justLoss` 15 virtue, its cap point, trust bonus and bank advantage (`onDirty`), and it comes back after 2 clean years; the order of the seas moves only the first time (`deedsEver`). Every screen that leads to such an act warns first (`justWarn` in `ui/risk.js`: dark job, parcel, campaign on a rival not blacklisted, embargo trade, even on a ship already marked) |
 | ecole | École de la mer | 12 ships with fully trained crews (6 points since the 6th XP step; 16 before the head-office costs, [12](12-finance-bank.md)) |
-| merspropres | Mers propres | 3 years without carrying polluting cargo, ≥ 100 deliveries (`seasYears`, 4 before 2026-12-09) |
+| merspropres | Mers propres | 2 years without carrying polluting cargo, ≥ 100 deliveries (`seasYears`; owner's pick 2026-12-10, 3 before, 4 before 2026-12-09) |
 | pirates | Corsaire | 12 pirate attacks repelled |
 
 ## Records (trophies, one holder; numbered ones can be beaten, a record held on paper is taken back for real)
 
 | id | Name | Threshold |
 |---|---|---|
-| armada | L'Armada | 18 ships (best fleet; 26 before the head-office costs) |
+| armada | L'Armada | 18 ships kept 6 months, all at work at the same time at least twice (`armada`, `armadaDays` 180, `armadaBusy` 2; owner's pick 2026-12-10, the best fleet before; 26 ships before the head-office costs) |
 | villes | L'ami des villes | 20 city tenders won (`cities`) |
 | coup | Le coup de l'année | 20 M$ profit on one voyage (`coup`) |
 | ponctuel | Réglé comme une horloge | 320 on-time deliveries in a row |
@@ -57,10 +65,23 @@ Each of the first five raises both reputation caps by 1 (95 → 100) and both sc
 | ports (complete) | Toutes les escales | all 66 ports served |
 | familles (complete) | La flotte complète | 7 of 10 ship families at once |
 
+**L'Armada, kept and at work** (owner's pick 2026-12-10: "keep 18 ships for 6 months, and make sure they are all
+delivering, loading, unloading or shipping at the same time at least 2 times"): every hour `armadaHour` (called from
+`stepHour` in `game.js`) counts each company's ships at work (at sea and neither hijacked nor seized, or in port with
+`busyWhat` « chargement » / « déchargement »), keeping the day's maximum in `hon.armada.today`. Each day `armadaDaily`
+(from `refreshBest`) keeps, for each fleet size n (slot n − 1), the day the fleet last reached n without dropping below
+it (`armada.since`) and the days since then when n ships were all at work at the same hour (`armada.busy`). The proven
+fleet is the largest n held `armadaDays` (180) days with at least `armadaBusy` (2) such days; `best.fleet` keeps the
+best proven fleet, the record's value (no paper part: the value is already "for real"). A fleet bought in a day no
+longer takes it; a laid-up ship keeps the whole fleet from counting. The Records tab shows, for the fleet to beat (the
+bar, or one more ship than the holder), the fleet, the months kept and the days all at work (`armadaProgress` in
+`ui/victory.js`, `armadaTrack`). Old saves (v0.036 and before) keep the best fleet of ships kept three months
+(`best.solidFleet`) and start counting at load.
+
 **Paper and solid** (owner's idea and pick, 2026-12-06, measured in `docs/balance/reports/2026-12-06-legend-steal/`):
-records are never blocked, but cheap ones are fragile. Five records keep a solid part beside their full count
-(`solid` on `RECORDS`): L'Armada counts the best fleet of ships kept `HONOURS.solidDays` (90) days
-(`best.solidFleet`, from `ship.boughtT`); La flotte complète the families among those ships; Le brise-glace, Tout ce
+records are never blocked, but cheap ones are fragile. Four records keep a solid part beside their full count
+(`solid` on `RECORDS`): La flotte complète counts the families among ships kept `HONOURS.solidDays` (90) days (from
+`ship.boughtT`); Le brise-glace, Tout ce
 qui flotte and Toutes les escales count only solid voyages (`onTripPaid`, called where a trip's revenue is written:
 contract delivery, trade sale at destination): laden (contract, trade or aid), hold filled to `solidFill` (50 %) or
 more (`trip.fill`, set at departure from `shipDwt`) and paid (revenue above the trip's costs); a solid voyage marks its
@@ -170,7 +191,7 @@ the next full balance check.
 | id | Name | Win when |
 |---|---|---|
 | domination | Seul maître à bord | three steps (owner's pick 2026-12-04, kept as built after one measured run): 1 buy or ruin one rival (`hon.eliminated`); 2 be worth more than all the counted rivals left, together (`domLead` 1, `dominationLead`); 3 keep that lead 24 months (`domHoldDays` 730, `domHold`). Every counted rival ruined or bought wins at once; a blacklisted rival still standing is not counted (`dominationRivals`) |
-| reputation | La plus respectée | reputation 100 with ≥ 5 deeds and level 4, then held 180 days without falling below 95 (`repHold`) |
+| reputation | La plus respectée | reputation 100 with ≥ 5 deeds and level 3 (`repLevel` 2, owner's pick 2026-12-10: level 4 asked for 100 M$, the sole master's yardstick), then held 180 days without falling below 95 (`repHold`) |
 | legend | Compagnie légendaire | hold 5 of the 8 records at once, then keep them 180 days (`legendHoldDays`, clock `legendHold`, restarts the day one is lost) |
 | shadow | La flotte fantôme | owner's pick 2026-12-09 (« just waiting for 7 years, that's not real fun »): on the blacklist and « de la famille » (★4, `sim/mafia.js`) with a gang of each embargoed country (IR, VE, RU, KP; Russia from any of its cities; `familyIn`, owner's pick 2026-12-10, it replaced « a dark job per country »), and the order of the seas falls to `shadowOrder` 10, then holds there `shadowHoldDays` 180 days (owner's pick 2026-12-10: « leaves room for players to react, tension »; one world clock `state.shadowHold`, started when the gauge is at 10 or less with an eligible company, everyone warned, restarts when the gauge goes above 10 or nobody is eligible); at the end the winner is the eligible company with the biggest own pull on the gauge over the last `ORDER.pullMonths` 12 months (`pullOf` in `sim/order.js`, `shadowLead`). No ship count. |
 
@@ -294,7 +315,7 @@ open (goal, explanation, progress in the path colour), later ones by name only.
 |---|---|
 | Max | 1 Gagner à l'aller et au retour (3 voyages in 4 laden over the last 90 days, at least 4: `ADVISE.loaded`, `loadedMin`) · 2 Grandir avec ce qui rapporte (3 ships, none that has lost money since purchase among those owned `ADVISE.yieldMonths` (6) months or more: `ADVISE.earners`) · 3 Une image qui vaut de l'or (owner's pick 2026-12-09, replaced « Les bons navires », bulk for half the fleet, which no rival reached in 128: `ADVISE.images` (3) honours held at once, deeds, records or misdeeds, `honoursHeld`; explains the image share 2 / 8 / 18 % … up to 50 % of the assets (`IMAGE`), deeds kept for good except « Le Juste », records and misdeeds leave with them, office levels and lenders count assets only) · 4 Rester numéro un (rank, months to the end; the ranking counts image) |
 | Zafir | 1 Grandir (office level 3, `ADVISE.growLevel`; worth 2.5× a rival to buy it, cheap used ships kept repaired up to `FLEET.free` (12) ships, then bigger ships rather than more: head-office costs, [12](12-finance-bank.md)) · 2 Le niveau 5, en caisse (level 5 and no debt; price = net worth + 15 to 35 %, net cash, never borrowed) · 3 Le premier rachat (buy or ruin one rival; progress = closest rival's size ratio; keep or sell each bought ship in the buyout window, those kept past twelve pay head-office costs) · 4 Peser plus que tous (worth more than the rest together, 24 months; parry the strikes) |
-| Grace | 1 Être fiable (trust `ADVISE.trust` 90) · 2 Soigner son image (virtue `ADVISE.virtue` 90; a green-city home, `HOME.green`, adds the profit-tax cut above `HOME.greenTax.from`) · 3 Une place à la table (owner's pick 2026-12-09: the maritime council seat, `seatOf` in `sim/council.js` = reputation `COUNCIL.rep`, `COUNCIL.deeds` deeds, off the blacklist, best rating; explains the yearly measure, +`COUNCIL.order` order, the emergency session under 40 and the three quickest deeds; progress names the company seated ahead; no « conseil » in the stage name, the word is on the rail and the council window already) · 4 Les hauts faits (5 deeds; each gives an advantage; progress names the closest deed) · 5 Cent, tenu six mois (reputation 100, level 4, then 6 months above 95; at 100 the navy defends best against pirates, `repDefence`) |
+| Grace | 1 Être fiable (trust `ADVISE.trust` 90) · 2 Soigner son image (virtue `ADVISE.virtue` 90; a green-city home, `HOME.green`, adds the profit-tax cut above `HOME.greenTax.from`) · 3 Une place à la table (owner's pick 2026-12-09: the maritime council seat, `seatOf` in `sim/council.js` = reputation `COUNCIL.rep`, `COUNCIL.deeds` deeds, off the blacklist, best rating; explains the yearly measure, +`COUNCIL.order` order, the emergency session under 40 and the three quickest deeds; progress names the company seated ahead; no « conseil » in the stage name, the word is on the rail and the council window already) · 4 Les hauts faits (5 deeds; each gives an advantage; progress names the closest deed) · 5 Cent, tenu six mois (reputation 100, level 3 (`VICTORY.repLevel` + 1), then 6 months above 95; at 100 the navy defends best against pirates, `repDefence`) |
 | Leo | 1 Choisir ses records (hold one) · 2 Élargir la flotte (3 records, `ADVISE.records`; families open records) · 3 Les tenir pour de vrai (5 at once; paper records are taken back) · 4 Six months (hold 5) |
 | Viktor | (stages rewritten for the stars, 0.037) 1 Les colis (owner's ask 2026-12-08: parcels are the path's income; `MAFIA.ladder[1].parcel` (2) parcels out of one embargoed city make its gang ★2, or from a shadow home, whose gang is ★2 already, 2 parcels delivered anywhere; explains that a parcel rides on top of the cargo so a contract to the same port pays twice, strict customs pay more and search more, a caught parcel costs at least 3× its pay (`seizureFine`), an old small cargo ship hides well (discretion 4 of 5) while a bulk carrier or tanker (1 or 2 of 5) should keep to lenient customs) · 2 Les services (★3 with a gang: contacts, the three favours) · 3 La première affaire noire (one delivered; a ★3 gang posts a job a month, a week at the shadow home, without showing it, and contacts find more; Viktor says once per star which gang takes you as an associate; ★3 and ★4 kinds; terms fixed when taken, leaving one is free, late costs a mission; two lines, home or elsewhere) · 4 De la famille (★4 in Iran, Venezuela, Russia and North Korea; a catch costs a star) · 5 La liste noire (infamy 80, secret file included; sanctioned cargo `SANCTION.infamy`) · 6 Faire tomber l'ordre des mers à 10 et l'y tenir 6 mois (the gauge, what moves it, why the others push back, the hold; progress = gauge → 10 and countries at ★4) |
 

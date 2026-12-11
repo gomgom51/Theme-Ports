@@ -13,7 +13,7 @@ import { CANAL_NAMES } from './context.js';
 import { bannedUntil, hullBanned, hullBanUntil } from './pollution.js';
 import { taintShip, isEmbargoed } from './shady.js';
 import { burnMod } from './equipment.js';
-import { clientRefusal, imageFactor, ABANDON, abandonFee, abandonGrudge } from './clients.js';
+import { clientRefusal, imageFactor, trustedK, ABANDON, abandonFee, abandonGrudge } from './clients.js';
 import { foulPlay } from './payments.js';
 import { contractK, yardK as yardTimeK } from './perks.js';
 import { lenderTerms, openLoan, settleLoan, tenderShare, deliverTender, commitOnDeparture, FINANCE, financedShare, lotShare, takeLot, lotById, commitLot, buyableStock, DUBIOUS, dubiousById, dubiousRisk, dubiousSellable, aimCargo, tradeVerdict, VERDICT } from './trade.js';
@@ -421,6 +421,9 @@ export function acceptContract(state, ctx, shipId, contractId, opts = {}) {
   // Chargeur soucieux de son image : le fret suit la vertu du transporteur (affiché avant).
   const img = imageFactor(companyOf(state, ship), c.client);
   if (img !== 1) { c.pay = Math.round((c.pay * img) / 1000) * 1000; c.imageK = img; }
+  // Transporteur de confiance : réputation 90 ou plus, tout chargeur paie un peu plus (affiché avant).
+  const tk = trustedK(companyOf(state, ship), c);
+  if (tk !== 1) { c.pay = Math.round((c.pay * tk) / 1000) * 1000; c.trustedK = tk; }
   // Port d'hiver : contrat depuis ou vers un port d'hiver mieux payé (affiché avant).
   const wk = winterPayK(companyOf(state, ship), c);
   if (wk !== 1) { c.pay = Math.round((c.pay * wk) / 1000) * 1000; c.winterK = wk; }
@@ -784,7 +787,7 @@ export function removeBrokerAlert(state, companyId, index) {
 // partie si le navire est revendu avant eco.NEWBUILD_AID.years ans).
 // La génération de l'année (sim/tech.js) et les options de construction s'ajoutent au prix ; la classe glace se
 // paie à part (moitié du prix de l'équipement), les autres options en part du prix.
-// Options proposées pour ce modèle cette année (l'électrique : dès 2032, les gros navires dès 2035 ; lead années plus
+// Options proposées pour ce modèle cette année (l'électrique : dès ELECTRIC.from, les gros navires dès ELECTRIC.bigFrom ; lead années plus
 // tôt pour une ville verte, sim/home.js electricLead).
 export const buildOpts = (state, typeId, opts = [], lead = 0) => [...new Set(opts)].filter((id) => BUILD_OPTIONS[id] && optionOpen(id, typeId, genNow(state), lead));
 // Délai de livraison d'un chantier, options comprises ; le record « La flotte complète » le raccourcit (sim/perks.js),

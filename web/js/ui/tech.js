@@ -1,7 +1,7 @@
 // Course technologique à l'écran : le salon naval de janvier (une fenêtre par an, rouverte depuis le courtier),
 // le bandeau de génération de l'onglet Neuf, les options de construction de la fenêtre de commande.
 import { TECH_START, TECH_STEPS, TECH_YEARLY, BUILD_OPTIONS } from '../data/tech.js';
-import { stepOf, genNow, sealedTransponder, genPriceK, electricRange, optionVisible } from '../sim/tech.js';
+import { stepsOf, genNow, sealedTransponder, genPriceK, electricRange, optionVisible } from '../sim/tech.js';
 import { electricLead } from '../sim/home.js';
 import { h, pct, money, dialog } from './dom.js';
 
@@ -33,20 +33,20 @@ function timeline(year) {
   }));
 }
 
-// Le salon naval de l'année `year` (et l'étape de l'an prochain). Renvoie true pour « Voir les navires neufs ».
+// Le salon naval de l'année `year` (deux progrès par an jusqu'en 2030, data/tech.js) et ceux de l'an prochain.
+// Renvoie true pour « Voir les navires neufs ».
 export function techShowDialog(app, year = genNow(app.state)) {
-  const step = stepOf(year);
-  const next = stepOf(year + 1);
-  const T = step ? STEP_TEXT[step.id] : null;
+  const steps = stepsOf(year), next = stepsOf(year + 1);
   const body = h('div.tech-show', [
     timeline(year),
-    step ? h('div.tech-head', [h('span.tech-big', step.icon), h('div', [h('h3', step.name), h('p.muted', T.desc)])])
-      : h('div.tech-head', [h('span.tech-big', '⚓'), h('div', [h('h3', 'Les navires d\'aujourd\'hui'), h('p.muted', `Le premier salon naval ouvre en janvier ${TECH_START + 1}.`)])]),
-    step ? h('div.tech-cols', { title: stepFigures(step) }, [
-      h('ul.tech-pros', T.gains.map((g) => h('li', g))),
-      h('ul.tech-cons', T.catches.map((c) => h('li', c))),
-    ]) : null,
-    next ? h('div.tech-next', [h('span', 'L\'an prochain :'), ' ', h('b', `${next.icon} ${next.name}`), h('span.muted', ` · ${STEP_TEXT[next.id].gains[0].toLowerCase()}`)]) : null,
+    ...(steps.length ? steps.flatMap((step) => [
+      h('div.tech-head', [h('span.tech-big', step.icon), h('div', [h('h3', step.name), h('p.muted', STEP_TEXT[step.id].desc)])]),
+      h('div.tech-cols', { title: stepFigures(step) }, [
+        h('ul.tech-pros', STEP_TEXT[step.id].gains.map((g) => h('li', g))),
+        h('ul.tech-cons', STEP_TEXT[step.id].catches.map((c) => h('li', c))),
+      ]),
+    ]) : [h('div.tech-head', [h('span.tech-big', '⚓'), h('div', [h('h3', 'Les navires d\'aujourd\'hui'), h('p.muted', `Le premier salon naval ouvre en janvier ${TECH_START + 1}.`)])])]),
+    next.length ? h('div.tech-next', [h('span', 'L\'an prochain :'), ...next.flatMap((n, i) => [i ? ' + ' : ' ', h('b', `${n.icon} ${n.name}`), h('span.muted', ` · ${STEP_TEXT[n.id].gains[0].toLowerCase()}`)])]) : null,
     h('p.small.muted', 'Un navire garde pour toujours la génération de sa commande.'),
   ]);
   return dialog({ title: `Salon naval · ${year}`, body, wide: true, shake: false, buttons: [{ label: 'Plus tard', value: false, kind: 'ghost' }, { label: 'Voir les navires neufs', value: true, kind: 'primary' }] });

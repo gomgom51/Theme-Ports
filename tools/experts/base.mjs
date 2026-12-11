@@ -190,7 +190,8 @@ export class Expert {
     if (this.reposition(ship)) return;
     if (!this.idleSince.has(ship.id)) this.idleSince.set(ship.id, st.t);
     // Désarmer seulement dans un marché déprimé (pas faute de trésorerie : un navire désarmé faute d'argent ne repart plus).
-    if (st.t - this.idleSince.get(ship.id) > K.layupDays * D && eco.freightLevel(st, ship.type) < K.layupFreight && c.cash > this.monthlyFixed() && act.layUp(st, ship.id).ok) { this.idleSince.delete(ship.id); return; }
+    // (jamais quand le cerveau veut toute la flotte au travail : L'Armada compte les jours où tous ses navires travaillent)
+    if (!B.keepWorking?.(this) && st.t - this.idleSince.get(ship.id) > K.layupDays * D && eco.freightLevel(st, ship.type) < K.layupFreight && c.cash > this.monthlyFixed() && act.layUp(st, ship.id).ok) { this.idleSince.delete(ship.id); return; }
     pause(12);
   }
 
@@ -366,7 +367,7 @@ export class Expert {
     for (const sh of this.ships) {
       if (sh.status !== 'laidup') continue;
       if (this.retire.has(sh.id)) { if (act.sellShip(st, ctx, sh.id).ok) this.retire.delete(sh.id); continue; }
-      if (eco.freightLevel(st, sh.type) >= 0.97 && c.cash > 20000 + SHIP_TYPES[sh.type].opex * 3 + 400000) act.reactivate(st, sh.id);
+      if ((eco.freightLevel(st, sh.type) >= 0.97 || this.brain.keepWorking?.(this)) && c.cash > 20000 + SHIP_TYPES[sh.type].opex * 3 + 400000) act.reactivate(st, sh.id);
     }
   }
   // Parer une campagne dont on a eu la rumeur, quand la parade coûte moins que ce qui reste à perdre.

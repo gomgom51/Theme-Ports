@@ -10,8 +10,11 @@ import { skillSpeed, skillHold } from './crew.js';
 // Génération proposée par les chantiers cette année (une annonce d'occasion garde celle de son année de construction).
 export const genNow = (state) => Math.max(TECH_START, yearOf(state.t));
 export const stepsUpTo = (gen) => TECH_STEPS.filter((s) => s.year <= gen);
-// Étape de l'année `year` : une des grandes étapes, ou le progrès annuel qui suit.
-export const stepOf = (year) => TECH_STEPS.find((s) => s.year === year) || (year >= TECH_YEARLY.from ? { ...TECH_YEARLY, year, id: 'annuel' } : null);
+// Étapes de l'année `year` : les grandes étapes (deux par an jusqu'en 2030), ou le progrès annuel qui suit.
+export function stepsOf(year) {
+  const big = TECH_STEPS.filter((s) => s.year === year);
+  return big.length ? big : year >= TECH_YEARLY.from ? [{ ...TECH_YEARLY, year, id: 'annuel' }] : [];
+}
 const yearlySteps = (gen) => Math.max(0, gen - TECH_YEARLY.from + 1);
 const hasOpt = (ship, id) => (ship.opts || []).includes(id);
 
@@ -47,7 +50,7 @@ export const rangeDays = (ship) => Math.min(electricRange((ship.gen || 0) + (shi
 // Contenance des soutes, ou de la batterie (en tonnes-équivalent fuel).
 export const tankOf = (ship) => (isElectric(ship) ? Math.round(SHIP_TYPES[ship.type].burn * techBurn(ship) * rangeDays(ship)) : SHIP_TYPES[ship.type].tank);
 export const canCharge = (p) => (PORTS[p]?.size || 0) >= ELECTRIC.minPortSize;
-// Une option est-elle proposée pour ce modèle cette année ? (l'électrique : dès 2032, les gros dès 2035 ; lead années
+// Une option est-elle proposée pour ce modèle cette année ? (l'électrique : dès ELECTRIC.from, les gros dès ELECTRIC.bigFrom ; lead années
 // plus tôt pour une ville verte, sim/home.js electricLead)
 export const optionOpen = (id, typeId, gen, lead = 0) => id !== 'electrique' || (gen + lead >= ELECTRIC.from && (SHIP_TYPES[typeId].dwt <= ELECTRIC.bigDwt || gen + lead >= ELECTRIC.bigFrom));
 export const optionVisible = (id, gen, lead = 0) => id !== 'electrique' || gen + lead >= ELECTRIC.from;

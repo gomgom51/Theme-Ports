@@ -3,7 +3,7 @@
 import { h, date, money, pctOf, dec } from './dom.js';
 import { logoBadge } from './logos.js';
 import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, shadowLead } from '../sim/victory.js';
-import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, HONOURS, deedCount, recordHolder, hon, recordSolid, onPaper, stealFloor } from '../sim/honours.js';
+import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, HONOURS, deedCount, recordHolder, hon, recordSolid, onPaper, stealFloor, armadaTrack, moralCredit, MORAL } from '../sim/honours.js';
 import { repCap, TRUST } from '../sim/core.js';
 import { OFFICE_TIERS } from '../data/offices.js';
 import { honourSVG, deedIcon } from './trophyart.js';
@@ -126,10 +126,19 @@ export function recordProgress(state, me, kind, id) {
     const need = Math.max(hs + 1, stealFloor(id));
     return h('div.rec-progress', { title: solidTip() }, [bar(s / Math.max(1e-9, need)), h('div.small.muted', `Vous : ${R.fmt(s)} pour de vrai · pour le reprendre : ${R.fmt(need)} pour de vrai`)]);
   }
+  if (kind !== 'evil' && id === 'armada') return armadaProgress(state, me, rec, bar);
   const target = rec ? rec.value : R.min();
   const miss = R.missing ? R.missing(state, me) : null;
   return h('div.rec-progress', [bar(v / Math.max(1e-9, target)), h('div.small.muted', rec ? `Vous : ${R.fmt(v)} · à battre : plus de ${R.fmt(rec.value)}` : `Vous : ${R.fmt(v)} / ${R.fmt(target)}`),
     miss && miss.length ? h('details.rec-missing', [h('summary.small', `Il vous manque : ${miss.length}`), h('div.small', miss.flatMap((m, i) => [i ? ', ' : null, h('span', m)]))]) : null]);
+}
+// L'Armada : la flotte à réunir (le seuil, ou un navire de plus que le détenteur), les mois gardés et les fois où tous ses
+// navires ont travaillé en même temps (sim/honours.js armadaTrack).
+function armadaProgress(state, me, rec, bar) {
+  const n = rec ? rec.value + 1 : HONOURS.armada, a = armadaTrack(state, me, n), months = Math.round(HONOURS.armadaDays / 30);
+  const fleet = Math.min(a.fleet, n), held = Math.min(months, Math.floor(a.days / 30)), busy = Math.min(a.busy, HONOURS.armadaBusy);
+  const k = (fleet / n + held / months + busy / HONOURS.armadaBusy) / 3;
+  return h('div.rec-progress', [bar(k), h('div.small.muted', `Pour ${n} navires : flotte ${fleet} / ${n} · gardée ${held} / ${months} mois · tous au travail en même temps ${busy} / ${HONOURS.armadaBusy} fois`)]);
 }
 // L'avantage d'une distinction (texte `perk`, sim/honours.js et sim/perks.js), dit sur sa carte avant même qu'elle soit
 // gagnée (onglets des victoires, guide, fiche du bureau).
@@ -170,6 +179,11 @@ export function deedsTab(app) {
   box.append(h('h3', `Hauts faits · ${n} / ${DEED_IDS.length}`));
   box.append(h('p.small.muted', `Chaque compagnie peut tous les gagner. La réputation ordinaire plafonne à 95 ; chacun des cinq premiers hauts faits relève le plafond d'un point et la cible de votre confiance de ${TRUST.deed} points. Votre plafond : ${Math.floor(repCap(me))}.`));
   box.append(perkRule('deed'));
+  // Crédit moral (sim/honours.js) : les retards et avaries pardonnés par les hauts faits tenus.
+  const mc = moralCredit(state, me);
+  box.append(h('p.small', { class: mc.total ? 'good' : 'muted' }, mc.total
+    ? `Crédit moral : chaque haut fait tenu pardonne une livraison en retard ou avariée par an (la pénalité du chargeur reste, votre confiance ne baisse pas). Il vous en reste ${mc.left} sur ${mc.total} sur les ${MORAL.days} derniers jours.`
+    : 'Crédit moral : chaque haut fait tenu pardonnera une livraison en retard ou avariée par an (la pénalité du chargeur reste, votre confiance ne baisse pas).'));
   box.append(h('div.deed-grid', DEED_IDS.map((id) => {
     const Dd = DEEDS[id], got = H.deeds[id];
     const p = got ? null : Dd.progress(state, me);

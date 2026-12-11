@@ -72,7 +72,9 @@ honest company reached the cap of 95 within about eighteen months. Now shippers 
 - **Reliability** = 1 − slips / deliveries (`company.rel = { d, s }`). Every trust loss from your service counts as
   a slip weighed by its size (`loss / TRUST.slip`, a late delivery ≈ 1, at most `TRUST.maxSlip` 3 for one mishap: a
   wreck is not six late deliveries). Not slips: the drift back to the target, a takeover, a change of flag. Both
-  counts fade by `TRUST.memory` (× 0.9) every month: shippers remember about ten months.
+  counts fade by `TRUST.memory` (× 0.9) every month: shippers remember about ten months. A late or damaged delivery
+  forgiven by the moral credit of the deeds held ([15](15-victories-honours.md), `MORAL`) costs no trust and no slip.
+- **Trusted carrier**: reputation 90 or more makes every shipper pay 5 % more (`TRUSTED`, doc 05).
 - **Small record, cautious judgement**: the gap to the market is weighed by d / (d + `TRUST.prior` 20), as if you
   also had 20 average deliveries. Without it one late delivery cut a two-ship company's target by 15 points
   (rule 3: small fleets must stay viable). A new company starts at the market's level.
