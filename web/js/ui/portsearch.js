@@ -24,7 +24,7 @@ const SHELVES = [
   ['vrac', ['cereales', 'minerai', 'charbon', 'engrais']],
   ['citernes', ['brut', 'raffines', 'chimie', 'gpl', 'gnl']],
   ['divers', ['manufactures', 'machines', 'cafe_cacao', 'acier', 'bois']],
-  ['speciaux', ['fruits', 'vehicules', 'colis']],
+  ['speciaux', ['fruits', 'vehicules', 'camions', 'colis']],
 ];
 // Chantier : au moins ce niveau (repair 0 à 3 de data/ports.js).
 const YARD_STEPS = [['Tous', 0], ['Petit', 1], ['Naval', 2], ['Grand', 3]];

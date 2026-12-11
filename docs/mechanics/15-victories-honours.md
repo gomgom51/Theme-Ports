@@ -61,7 +61,7 @@ what is left; the Hauts faits tab shows the credit left. A deed lost (« Le Just
 | coup | Le coup de l'année | 20 M$ profit on one voyage (`coup`) |
 | ponctuel | Réglé comme une horloge | 320 on-time deliveries in a row |
 | glace | Le brise-glace | 30 laden voyages to or from an ice port (`ice`) |
-| produits (complete) | Tout ce qui flotte | 15 of 17 goods carried |
+| produits (complete) | Tout ce qui flotte | 15 of 18 goods carried |
 | ports (complete) | Toutes les escales | all 66 ports served |
 | familles (complete) | La flotte complète | 7 of 10 ship families at once |
 

@@ -99,8 +99,8 @@ export const SHIP_ROLES = {
     cons: ['Peu de ports', 'Hors de prix', 'Frais fixes très élevés'],
   },
   porte_voitures: {
-    pros: ['Rapide', 'Seul à transporter les véhicules', 'Prend aussi les machines sur ses rampes'],
-    cons: ['Véhicules et machines seulement', 'Machines moins bien payées que les véhicules', 'Frais fixes élevés', 'Moins de ports'],
+    pros: ['Rapide', 'Seul à transporter les véhicules, camions et engins', 'Prend aussi les machines sur ses rampes', 'Plus tard, les pales d\'éoliennes sur ses ponts'],
+    cons: ['Véhicules, camions et machines seulement', 'Machines moins bien payées que les véhicules', 'Frais fixes élevés', 'Moins de ports'],
   },
   frigorifique: {
     pros: ['Très rapide', 'Fret bien payé', 'Fruits et viandes : bons pour la vertu'],

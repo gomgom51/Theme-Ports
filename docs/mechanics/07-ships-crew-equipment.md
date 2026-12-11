@@ -43,8 +43,9 @@ names (`ALL_SHIP_NAMES` in `i18n.js`).
 Giants (owner's pick 2026-12-11): the four models of 165 000 dwt or more (Capesize, VLCC, ULCC, giant container ship)
 get their own pool of giant-size cargo in the world and the prime de grand volume (+30 % over 150 000 t), doc
 [05](05-contracts-clients-payments.md); their broker cards say so (`GIANT_PAY` in `ui/shiproles.js`). The car carrier
-also loads machines on its ramps (`ROLL_ON_GOODS` in `data/goods.js`: 19 loading ports instead of 12; that freight is
-priced on cargo ships, so it pays less than cars, said in its cons).
+is the only ship for trucks and plant (« Camions et engins », `camions` in `data/goods.js`, owner's pick 2026-12-11), and
+also loads machines on its ramps and, from 2029, wind turbine blades on its decks (`ROLL_ON_GOODS`: that freight is
+priced on cargo and heavy-lift ships, so machines pay less than cars, said in its cons): 21 loading ports instead of 12.
 
 Other fields: `idleBurn`, `tank`, `category`, `blurb`. `vintage` models are never built, only sold
 used (26–42 years old) and are never contract reference ships. `gear` = ship cranes (faster handling in

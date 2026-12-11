@@ -54,7 +54,8 @@ non-payment reaches 1 % (`PAY_RISK_SHOWN`).
    regional ≤ 3 200 nm.
 4. Reference ship type: weight `exp(−ln(dwt/lot)²/3)` (big and giant: weight = dwt); `qty = dwt × 0.5–0.97` (giant: from
    the floor above). A model never is the reference for a good it only takes on the side (`ROLL_ON_GOODS`: machines on
-   the car carrier's ramps, `refHold`), so that freight stays priced on general cargo and container ships.
+   the car carrier's ramps, wind turbine blades on its decks, `refHold`), so that freight stays priced on general cargo,
+   container and heavy-lift ships.
 5. Cost basis = cheapest **reference voyage** (8-year-old ship of any non-vintage type that fits)
    + origin port fee.
 6. Pay:

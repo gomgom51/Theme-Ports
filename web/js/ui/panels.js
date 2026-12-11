@@ -1013,7 +1013,7 @@ const GOOD_SHELVES = [
   ['vrac', ['cereales', 'minerai', 'charbon', 'engrais'], 'Vrac sec'],
   ['citernes', ['brut', 'raffines', 'chimie', 'gpl', 'gnl'], 'Citernes'],
   ['divers', ['manufactures', 'machines', 'cafe_cacao', 'acier', 'bois'], 'Conteneurs et divers'],
-  ['speciaux', ['fruits', 'vehicules', 'colis'], 'Navires spéciaux'],
+  ['speciaux', ['fruits', 'vehicules', 'camions', 'colis'], 'Navires spéciaux'],
 ];
 function goodsTab(app) {
   const { state } = app;
