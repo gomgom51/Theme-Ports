@@ -4,17 +4,23 @@ import { TECH_START, TECH_STEPS, TECH_YEARLY, BUILD_OPTIONS, SELF_REPAIR, ELECTR
 import { SHIP_TYPES } from '../data/ships.js';
 import { PORTS } from '../data/ports.js';
 import { EQUIPMENT } from '../data/equipment.js';
-import { yearOf, HOURS_PER_DAY } from './util.js';
+import { GOODS } from '../data/goods.js';
+import { yearOf, HOURS_PER_DAY, START_YEAR } from './util.js';
 import { skillSpeed, skillHold } from './crew.js';
 
 // Génération proposée par les chantiers cette année (une annonce d'occasion garde celle de son année de construction).
 export const genNow = (state) => Math.max(TECH_START, yearOf(state.t));
 export const stepsUpTo = (gen) => TECH_STEPS.filter((s) => s.year <= gen);
-// Étapes de l'année `year` : les grandes étapes (deux par an jusqu'en 2030), ou le progrès annuel qui suit.
+// Étapes de l'année `year` : la grande étape (une par an jusqu'en 2033), ou le progrès annuel qui suit.
 export function stepsOf(year) {
   const big = TECH_STEPS.filter((s) => s.year === year);
   return big.length ? big : year >= TECH_YEARLY.from ? [{ ...TECH_YEARLY, year, id: 'annuel' }] : [];
 }
+// Marchandises d'avenir (data/goods.js `future` : 'AAAA-MM') : ouvertes le 1er de ce mois (heure de jeu) ; un contrat
+// d'avenir demande un navire commandé cette année-là ou après (goodGen).
+export const goodOpensAt = (g) => { const [y, mo] = GOODS[g].future.split('-').map(Number); return (Date.UTC(y, mo - 1, 1) - Date.UTC(START_YEAR, 0, 1)) / 3600e3; };
+export const goodOpen = (state, g) => !!GOODS[g].future && state.t >= goodOpensAt(g);
+export const goodGen = (g) => +GOODS[g].future.slice(0, 4);
 const yearlySteps = (gen) => Math.max(0, gen - TECH_YEARLY.from + 1);
 const hasOpt = (ship, id) => (ship.opts || []).includes(id);
 
@@ -71,13 +77,16 @@ export function selfRepairDaily(ship) {
   ship.condition = Math.min(SELF_REPAIR.max, ship.condition + SELF_REPAIR.perDay);
 }
 
-// Bonus de confiance de la flotte récente et des contrats d'avenir (TECH_TRUST), chacun en ligne { src, value } :
-// la cible de confiance (sim/trust.js) les ajoute et le rapport trimestriel les affiche tels quels.
+// Bonus de confiance de la flotte récente, du dernier cri et des contrats d'avenir (TECH_TRUST), chacun en ligne
+// { src, value } : la cible de confiance (sim/trust.js) les ajoute et le rapport trimestriel les affiche tels quels.
+// Dernier cri : chaque navire en service qui porte le progrès du dernier salon naval (commandé cette année, ship.gen)
+// ajoute `latest`, au plus `latestMax` ; au salon suivant, il devient le modèle de l'an dernier.
 export function techTrustBonuses(state, company) {
-  const T = TECH_TRUST, year = 365 * HOURS_PER_DAY;
-  let all = 0, recent = 0;
+  const T = TECH_TRUST, year = 365 * HOURS_PER_DAY, gen = genNow(state);
+  let all = 0, recent = 0, latest = 0;
   for (const s of state.ships) {
     if (s.owner !== company.id) continue;
+    if (gen > TECH_START && (s.gen || 0) >= gen) latest++;
     const dwt = SHIP_TYPES[s.type].dwt, age = (state.t - s.builtT) / year;
     const w = age < T.newYears ? 1 : age < T.recentYears ? T.recentShare : 0;
     all += dwt;
@@ -87,6 +96,7 @@ export function techTrustBonuses(state, company) {
   const round = (v) => Math.round(v * 10) / 10;
   const out = [];
   if (recent > 0) out.push({ src: 'flotte récente', value: round(T.fleet * Math.min(1, recent / all)) });
+  if (latest) out.push({ src: 'dernier cri', value: Math.min(T.latestMax, T.latest * latest) });
   if (done) out.push({ src: 'contrats d\'avenir', value: Math.min(T.futureMax, T.future * done) });
   return out;
 }

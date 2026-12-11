@@ -117,6 +117,21 @@ export const EM = {
       wheel(16.5, 46) + wheel(49, 46);
   },
 
+  // Camions et engins (navire roulier, à côté des véhicules) : un camion-benne jaune de chantier vu de profil, même
+  // vieux sprite et mêmes roues que le SUV ; cabine à droite, benne à nervures, trois essieux.
+  camions: () => {
+    const JAUNE = ['#c3860f', '#f0b429', '#fad776'];
+    const wheel = (x, y, r) => `<path d="M${x - r - 2} ${y}A${r + 2} ${r + 2} 0 0 1 ${x + r + 2} ${y}Z" fill="${K}"/>` +
+      shape(circ(x, y, r), C.oil, {}) + shape(circ(x, y, r * 0.64), C.steel, { w: 1.4, shade: `M${x} ${y - r}H${x + r}V${y + r}H${x}Z`, light: circ(x - 1.4, y - 1.4, 1.2) }) +
+      `<circle cx="${x}" cy="${y}" r="1.4" fill="${C.oil[1]}"/>`;
+    return `<path d="M5 44.5H59" stroke="${K}" stroke-width="4.5" stroke-linecap="round"/>` +
+      shape('M3 18H40V40.5H9.5Q6 40.5 5 37L3 27Z', JAUNE, { shade: 'M0 33H64V44H0Z', light: 'M6 20.6H37.5V22.6H6Z' }) +
+      `<path d="M13 24V37M21 24V37M29 24V37" stroke="${JAUNE[0]}" stroke-width="2.6" stroke-linecap="round"/>` +
+      shape('M42 44V19Q42 15.5 45.5 15.5H51.5Q54.5 15.5 56 18.5L60.5 28V40.5Q60.5 44 57 44Z', JAUNE, { shade: 'M0 35H64V48H0Z', light: 'M44.5 19H46.5V33H44.5Z' }) +
+      shape('M46.5 19.5H51.2Q52.6 19.5 53.3 20.8L56.6 27.6H46.5Z', C.blue, { w: 2.4, light: 'M48 27.6L51.5 19.5H53L49.5 27.6Z' }) +
+      `<path d="M56.5 33.5H60" stroke="#fffbe8" stroke-width="2.6" stroke-linecap="round"/>` +
+      wheel(13.5, 46, 6.6) + wheel(28.5, 46, 6.6) + wheel(51, 46, 6.6);
+  },
   alertes: () => shape(circ(32, 9, 4.5), C.brass, { light: circ(31, 8, 2) }) +
     shape('M32 12C21 12 17.5 21 17.5 31V39C17.5 43.5 13 46 10 49H54C51 46 46.5 43.5 46.5 39V31C46.5 21 43 12 32 12Z', C.brass,
       { shade: 'M38 10C46 16 48 30 48 39C48 44 54 46 56 50H40Z', light: 'M22 22C23 17 27 15 30 15C26 19 25 26 25 34V44H21V30Z' }) +

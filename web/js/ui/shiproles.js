@@ -14,6 +14,8 @@ import { sealedTransponder, techBurn, techKnots, autoFuel, selfRepairs, isElectr
 
 const OIL_VIRTUE = 'Le pétrole fait baisser la vertu';
 const OIL_CRISIS = 'Sans contrats pendant les crises du raffinage';
+// Cargaisons géantes (sim/economy.js GIANT) : une offre à leur taille dans le monde entier, mieux payée.
+const GIANT_PAY = 'Prime de grand volume sur les cargaisons géantes';
 
 export const SHIP_ROLES = {
   caboteur: {
@@ -45,7 +47,7 @@ export const SHIP_ROLES = {
     cons: ['Pas de grues : lent à charger dans les petits ports', 'Vrac seulement', 'Moins de ports'],
   },
   vraquier_capesize: {
-    pros: ['Le coût à la tonne le plus bas du vrac', 'Cargaisons géantes'],
+    pros: ['Le coût à la tonne le plus bas du vrac', 'Cargaisons géantes', GIANT_PAY],
     cons: ['Très peu de ports', 'Trop grand pour les canaux : longs détours', 'Vrac seulement'],
   },
   petrolier_ancien: {
@@ -69,11 +71,11 @@ export const SHIP_ROLES = {
     cons: ['Peu de ports', OIL_VIRTUE, OIL_CRISIS],
   },
   petrolier_vlcc: {
-    pros: ['Cargaisons énormes', 'Le coût à la tonne le plus bas'],
+    pros: ['Cargaisons énormes', 'Le coût à la tonne le plus bas', GIANT_PAY],
     cons: ['Une poignée de ports', 'Trop profond pour Suez : longs détours', 'Très cher', OIL_VIRTUE],
   },
   petrolier_ulcc: {
-    pros: ['Les plus grosses cargaisons du monde', 'Le coût à la tonne le plus bas'],
+    pros: ['Les plus grosses cargaisons du monde', 'Le coût à la tonne le plus bas', GIANT_PAY],
     cons: ['Quelques ports seulement', 'Très cher', OIL_VIRTUE, OIL_CRISIS],
   },
   gazier: {
@@ -93,12 +95,12 @@ export const SHIP_ROLES = {
     cons: ['Très gourmand en carburant', 'Moins de ports', 'Cher'],
   },
   pc_geant: {
-    pros: ['Le plus rapide des gros navires', 'Cargaisons énormes de marchandises chères'],
+    pros: ['Le plus rapide des gros navires', 'Cargaisons énormes de marchandises chères', GIANT_PAY],
     cons: ['Peu de ports', 'Hors de prix', 'Frais fixes très élevés'],
   },
   porte_voitures: {
-    pros: ['Rapide', 'Seul à transporter les véhicules'],
-    cons: ['Véhicules seulement', 'Frais fixes élevés', 'Moins de ports'],
+    pros: ['Rapide', 'Seul à transporter les véhicules, camions et engins', 'Prend aussi les machines sur ses rampes', 'Plus tard, les pales d\'éoliennes sur ses ponts'],
+    cons: ['Véhicules, camions et machines seulement', 'Machines moins bien payées que les véhicules', 'Frais fixes élevés', 'Moins de ports'],
   },
   frigorifique: {
     pros: ['Très rapide', 'Fret bien payé', 'Fruits et viandes : bons pour la vertu'],

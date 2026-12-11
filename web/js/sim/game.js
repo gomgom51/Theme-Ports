@@ -3,7 +3,7 @@ import { portKind, winterKit, startPort, homeDaily, familyContract, seaLearnK, g
 import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
 import { seizingFlag } from '../data/eggs.js';
 import { SHIP_TYPES, SURVEY } from '../data/ships.js';
-import { GOODS, USEFUL_GOODS, isCleanGood } from '../data/goods.js';
+import { GOODS, USEFUL_GOODS, isCleanGood, FUTURE_GOODS, FUTURE_ROUTES } from '../data/goods.js';
 import { Rng, HOURS_PER_DAY, formatDate, dateOf, yearOf } from './util.js';
 import * as eco from './economy.js';
 import * as act from './actions.js';
@@ -34,7 +34,7 @@ import { resolveProspect } from './prospect.js';
 import { coverage, premiumPerDay } from './insurance.js';
 import { patrolHour } from './patrols.js';
 import { gainXp, aiTrain, skillWear, pointsEarned, XP_STEPS } from './crew.js';
-import { speedMod, autoFuel, selfRepairDaily, genNow, stepsOf, sealedTransponder, tankOf, isElectric } from './tech.js';
+import { speedMod, autoFuel, selfRepairDaily, genNow, stepsOf, sealedTransponder, tankOf, isElectric, goodOpen, goodGen } from './tech.js';
 import { WARRANTY_DAYS, ELECTRIC, TECH_TRUST, TECH_START } from '../data/tech.js';
 import { iceDaily, isSeasonal, iceOpen, escortFee, escortText, forecastText } from './ice.js';
 import { darkOnArrival, darkDaily, maybeDarkOffer, darkPort, charityDelivered, aidVirtue, darkDrop } from './dark.js';
@@ -52,6 +52,7 @@ import { money, num1, numMax1, pctOf } from './format.js';
 import { SAVE_VERSION } from './migrations.js';
 import { moveOrder, orderMonthly, orderCrossing, orderOf, voyageOrder } from './order.js';
 import { councilDaily } from './council.js';
+import { drawWorks, syncWorks, worksDaily } from './works.js';
 
 const D = HOURS_PER_DAY;
 export const COMPANY_COLORS = ['#e5484d', '#3e8ef7', '#30a46c', '#f5a623'];
@@ -68,6 +69,7 @@ export const DURATIONS = [
 export function newGame(opts, ctx) {
   const seed = opts.seed ?? ((Math.random() * 2 ** 32) >>> 0);
   const rng = new Rng(seed);
+  syncWorks(null); // les ports tels que data/ports.js les décrit (une partie précédente a pu les agrandir, sim/works.js)
   const { market, ports } = eco.initMarket(rng);
   const state = {
     version: SAVE_VERSION, seed, t: 0, rng: 0, nextId: 1,
@@ -83,11 +85,13 @@ export function newGame(opts, ctx) {
     saveSeq: 0, // numéro de la dernière sauvegarde (issues définitives : un onglet en retard n'écrase pas la partie)
     market, ports,
     companies: [], ships: [], contracts: [], used: [], orders: [],
-    storms: [], canals: {}, strikes: {}, news: [], over: null, payments: [], receivables: [], trustReport: null,
+    storms: [], canals: {}, strikes: {}, news: [], goodsOpen: [], over: null, payments: [], receivables: [], trustReport: null,
     seaOrder: null, council: null, // ordre des mers (sim/order.js) et conseil maritime (sim/council.js), créés au premier besoin
     bigJobs: [], oilGlut: null, // grosses affaires de l'année (sim/bigjob.js), brut volé sur le marché (events.js)
     lots: [], dubiousLots: [], auction: null, followUps: [], aidCalls: [], campaignInvites: [], // lots soldés et louches (trade.js), enchères (auction.js), fins d'histoires (events.js), appels d'aide (dark.js), invitations à une campagne commune (plots.js)
   };
+  state.works = drawWorks(seed, 0, state.settings.duration); // grands travaux de la partie (sim/works.js), tirés à part
+  syncWorks(state);
   const diff = DIFFICULTIES[state.settings.difficulty];
   // Tempérament de chaque IA : le chemin de victoire qu'elle poursuit (variés dans une même partie).
   const leanings = [...AI_LEANINGS];
@@ -157,7 +161,7 @@ function makeListing(state, rng, port, typeId, ageRange, condRange) {
   const T = SHIP_TYPES[typeId];
   const age = rng.range(...ageRange);
   const condition = Math.round(rng.range(...condRange));
-  // Génération de son année de construction (data/tech.js), sans options : un navire de 2029 revendu garde ses voiles.
+  // Génération de son année de construction (data/tech.js), sans options : un navire de 2031 revendu garde ses voiles.
   const builtT = state.t - age * 365 * D, year = yearOf(builtT), gen = year > TECH_START ? year : 0;
   const fake = { type: typeId, builtT, condition, gen };
   const price = Math.round((eco.shipValue(state, fake) * rng.range(...LISTING_MARKUP)) / 10000) * 10000;
@@ -212,6 +216,20 @@ function techShow(state, notes) {
   notes.push({ kind: 'techshow', year });
 }
 
+// Une marchandise d'avenir arrive (une tous les neuf mois, data/goods.js `future`) : une ligne de nouvelles et, pour
+// chaque compagnie humaine, une note `newgood` (la scène d'arrivée, ui ; sans scène, le message). Chaque marchandise
+// une seule fois (state.goodsOpen) : une partie chargée ne rejoue pas celles déjà arrivées (sim/migrations.js).
+function goodsArrive(state, notes) {
+  for (const g of FUTURE_GOODS) {
+    if (state.goodsOpen.includes(g) || !goodOpen(state, g)) continue;
+    state.goodsOpen.push(g);
+    const n = Object.keys(FUTURE_ROUTES[g].exp).length, gen = goodGen(g);
+    const text = `Nouvelle marchandise : ${GOODS[g].name}. Contrats d'avenir au départ de ${n} ports, pour les navires de ${gen} ou plus récents.`;
+    news(state, text, { kind: 'event' });
+    for (const c of state.companies) if (c.human && !c.bankrupt) notes.push({ kind: 'newgood', company: c.id, good: g, text });
+  }
+}
+
 // Alertes du courtier (actions.addBrokerAlert) : une notification par compagnie quand de nouvelles
 // annonces correspondent ; « Voir » ouvre le courtier sur la première.
 function alertBroker(state, notes, fresh) {
@@ -231,6 +249,7 @@ function alertBroker(state, notes, fresh) {
 export function tick(state, ctx, hours = 1) {
   if (state.over) return [];
   setLifted(state.embargo?.lifted); // embargos levés de cette partie (data/sanctions.js)
+  syncWorks(state); // ports agrandis par les grands travaux de cette partie (sim/works.js)
   const rng = new Rng(state.rng);
   const notes = [];
   for (let h = 0; h < hours && !state.over; h++) {
@@ -546,7 +565,7 @@ function arrive(state, ctx, ship, notes, rng) {
   if (company.human && seizingFlag(ship.captainName) === PORTS[to].flag) { seizedForCaptain(state, ctx, ship, company, to, notes); return; }
   const fee = eco.shipPortFee(ship, to, state); // droits réduits : logisticiens au niveau 3, haut fait ou record (sim/perks.js)
   book(state, company, -fee, 'ports', ship);
-  // Ravitaillement automatique (navires de 2029 et après, sim/tech.js) : le plein à chaque escale, sans y penser.
+  // Ravitaillement automatique (navires de 2030 et après, sim/tech.js) : le plein à chaque escale, sans y penser.
   if (autoFuel(ship)) act.buyFuel(state, ship.id, tankOf(ship)); // sans borne (électrique, petit port) : rien
   const tr = lastTrip(state, ship);
   if (tr && tr.d1 == null) {
@@ -826,6 +845,8 @@ function daily(state, ctx, rng, notes) {
   homeDaily(state, ctx, rng, notes); // ports d'attache : famille d'abord, prêteur de l'ombre
   for (const ship of state.ships) offerFamily(state, ctx, rng, ship); // un contrat familial attend chaque navire libre chez lui
   techShow(state, notes); // chaque 1er janvier : le salon naval
+  worksDaily(state, notes); // grands travaux : annonces et ouvertures (sim/works.js)
+  goodsArrive(state, notes); // une marchandise d'avenir tous les neuf mois
 
   for (const ship of state.ships) {
     const T = SHIP_TYPES[ship.type];
@@ -839,7 +860,7 @@ function daily(state, ctx, rng, notes) {
     book(state, company, -crew, 'equipage', ship);
     book(state, company, -opex, 'exploitation', ship);
     ordersDaily(state, ship, company); // honoraires du capitaine à la barre
-    selfRepairDaily(ship); // nanomachines (navires de 2030 et après)
+    selfRepairDaily(ship); // nanomachines (navires de 2033 et après)
   }
 
   for (const company of state.companies) {

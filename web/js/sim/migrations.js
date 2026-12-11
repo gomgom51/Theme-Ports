@@ -13,15 +13,17 @@ import { standing, firstSurveyDue, bookTotal } from './core.js';
 import { AI_LEANINGS } from './ai.js';
 import { defaultStyle } from '../data/aistyles.js';
 import * as eco from './economy.js';
-import { GOODS } from '../data/goods.js';
+import { GOODS, FUTURE_GOODS } from '../data/goods.js';
+import { goodOpen } from './tech.js';
 import { PORT_IDS } from '../data/ports.js';
 import { SURVEY } from '../data/ships.js';
 import { setLifted } from '../data/sanctions.js';
 import { newAdvisor } from './advisors.js';
 import { darkPorts } from './dark.js';
 import { mafiaFromTrust, starAt } from './mafia.js';
+import { drawWorks, syncWorks } from './works.js';
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 // Étapes numérotées : STEPS[n] amène une sauvegarde de la version n − 1 à la version n.
 const STEPS = {
@@ -48,12 +50,17 @@ const STEPS = {
     for (const c of state.companies) delete c.creditCut;
     for (const s of state.ships) { delete s.heldBogus; delete s.lawyer; delete s.guardUntil; }
   },
-  // Version 6 : deux progrès par an, tous sortis en 2030 (choix du propriétaire, 2026-12-10). Chaque génération déjà
-  // construite, en commande ou à vendre prend l'année qui porte au moins ses progrès (aucun navire n'en perd, aucun ne
-  // gagne le transpondeur scellé), et un contrat d'avenir garde la marchandise qu'il demandait.
-  6: (state) => {
-    const OLD = { 2028: 2028, 2029: 2028, 2030: 2029, 2031: 2029, 2032: 2030, 2033: 2030 };
-    const regen = (g) => (!g || g <= 2027 ? g : OLD[g] ?? g - 3);
+  // Version 6 (v0.037) : deux progrès par an, tous sortis en 2030. La version 7 revient à un par an : une partie d'avant
+  // (version 5) est déjà à ce calendrier, elle n'a rien à remettre (l'étape 7 le lit dans state.genOld).
+  6: (state) => { state.genOld = true; },
+  // Version 7 : de nouveau un progrès par an, de 2028 à 2033 (choix du propriétaire, 2026-12-11). Une partie de la
+  // version 6 remet chaque génération déjà construite, en commande ou à vendre à l'année qui porte au moins ses progrès
+  // (aucun navire n'en perd : un navire de 2029 garde ses voiles, en avance sur le salon de 2031), et un contrat
+  // d'avenir demande les mêmes navires qu'avant.
+  7: (state) => {
+    if (state.genOld) { delete state.genOld; return; }
+    const NEW = { 2028: 2029, 2029: 2031, 2030: 2033 };
+    const regen = (g) => (!g || g <= 2027 ? g : NEW[g] ?? g + 3);
     for (const s of state.ships) s.gen = regen(s.gen);
     for (const l of state.used || []) l.gen = regen(l.gen);
     for (const o of state.orders || []) o.gen = regen(o.gen);
@@ -73,6 +80,7 @@ function fillDefaults(state) {
   state.offers ??= [];
   state.cases ??= [];
   state.lots ??= []; // lots soldés (sim/trade.js)
+  state.goodsOpen ??= FUTURE_GOODS.filter((g) => goodOpen(state, g)); // marchandises d'avenir déjà arrivées (pas de scène au chargement)
   for (const l of state.lots) l.trusted ??= []; // compagnies déjà remerciées par le vendeur (takeLot)
   state.dubiousLots ??= []; // lots louches (sim/trade.js)
   state.auction ??= null; // vente aux enchères d'un navire (sim/auction.js)
@@ -85,6 +93,7 @@ function fillDefaults(state) {
   state.piracy ??= { boosts: [] }; // vagues de piraterie en cours (sim/piracy.js)
   state.embargo ??= { lifted: [], high: 0, next: null }; // sanctions levées quand l'ordre l'emporte (sim/events.js)
   setLifted(state.embargo.lifted);
+  state.works ??= drawWorks(state.seed, state.t, state.settings.duration); // grands travaux (sim/works.js, 0.038) : tirés à partir d'aujourd'hui
   if (state.seaOrder) state.seaOrder.shady ??= {}; // affaires de l'ombre comptées pour le poids de la répétition (sim/order.js) // séance d'urgence sous 40 : déjà tenue pendant cette chute ? mesure d'urgence ?
   state.bigJobs ??= []; state.oilGlut ??= null; // grosses affaires de l'année (sim/bigjob.js), brut volé sur le marché (sim/events.js)
   for (const c of state.companies) { c.bigNext ??= 0; c.bigAskAt ??= null; c.tipT ??= {}; } // prochaine grosse affaire possible, dernière proposée ; tipT : prochaine dénonciation possible, par rivale
@@ -98,6 +107,7 @@ function fillDefaults(state) {
   for (const p of state.plots || []) { p.aiMissed ??= null; p.mafia ??= 0; } // raté d'une IA visée (data/aistyles.js, AI_MISS) ; liens avec la Mafia (sim/plots.js)
   state.campaignInvites ??= []; // invitations d'une IA à une campagne commune (sim/plots.js)
   for (const c of state.contracts) { c.express ??= false; c.future ??= false; c.minGen ??= 0; } // affaire en or express, contrat d'avenir
+  for (const c of state.contracts) { c.giant ??= null; c.giantPay ??= false; } // cargaison géante : son géant, prime de grand volume (sim/economy.js GIANT)
   // Avantages des distinctions (sim/perks.js) : villes aidées (« Main tendue », celles d'avant ne sont pas connues),
   // durée du tampon d'embargo et crans de discrétion pris avec un colis ou une affaire noire (ligne des navires),
   // compagnies prévenues d'un appel d'offres (t.told ; null : partie d'avant, l'oreille des villes déjà prévenue).
@@ -170,6 +180,7 @@ export function migrate(state) {
   if (from > SAVE_VERSION) throw new Error('Sauvegarde créée par une version plus récente du jeu.');
   for (let v = from + 1; v <= SAVE_VERSION; v++) STEPS[v]?.(state);
   fillDefaults(state);
+  syncWorks(state); // les ports de cette partie, agrandis par ses grands travaux déjà ouverts
   state.version = SAVE_VERSION;
   return state;
 }

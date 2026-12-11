@@ -66,8 +66,10 @@ milestones, and a monthly sheet.
 Money rules (learned the hard way, see Lessons):
 
 - Ships are bought on what they will earn: `yieldOf` = the freight of an 8-year-old reference ship × the ballast premium ×
-  the market, minus its own voyage cost, over 60 % of the year, minus a year of depreciation, surveys (and the refit near
-  the end of life) and incidents by age. Score = yearly yield / price.
+  the market (× the giant-cargo premium `GIANT.prime` over 150 000 t, once the game has it), minus its own voyage cost,
+  over 60 % of the year, minus a year of depreciation, surveys (and the refit near the end of life), incidents by age and
+  routine repairs (a year of wear at that age, paid at the model's repair price: `repairCost` counts on the new price, so
+  an old hull bought for little repairs like a new one). Score = yearly yield / price.
 - Buying budget: cash − 1.5 M$ cushion − a month of fixed costs + borrowing room, the room capped at 75 % of the credit
   limit and at the brain's `debtShare` of the fleet value.
 - A trade cargo only with what is left after a full tank and a month of fixed costs for the whole fleet (60 % of it).
@@ -86,9 +88,9 @@ campaigned away). The brain can replace this (`defendWith`).
 | Expert | File | Home ports | Playbook |
 |---|---|---|---|
 | 🚩 Sole master | `domination.mjs` | the 8 financial hubs (cheaper takeovers at high trust) | Grow on the best yields with cargo loans and debt (60 % of the fleet value), trade the smallest ship up every 45 days, up to the ships head-office costs allow. From 70 % of office level 5, save net cash (no ship purchase, no repayment) for the rival whose buyout shrinks "the rest together" the most; buy at level 5, keep the best ships, sell the rest the same day; then campaign on the biggest rival while not yet ahead. Avoids embargoes. |
-| 🌟 Most respected | `reputation.mjs` | Vancouver, Auckland, Sydney (green cities: virtue lowers the profit tax) | Two phases: grow with anything that pays (tankers included) until 40 M$ of assets or year 3; then a clean fleet only (no oil, nothing ☣, oil and chemical ships sold when free): the « Mers propres » clock starts there. Contracts only with slack before the deadline (Sans tache), slow steaming below virtue 93, useful goods and aid calls first (Main tendue), always denounces dishonest shippers (Lanceur d'alerte), never bribes, level-2 crews and the school (École de la mer), new eco ships from 6 ships. Calls the council (« Chasse aux trafics » if a rival is blacklisted, else the clean charter), tips off blacklisted rivals' dark cargo, campaigns only on the blacklist or against a rival about to win. |
+| 🌟 Most respected | `reputation.mjs` | Vancouver, Auckland, Sydney (green cities: virtue lowers the profit tax) | Two phases: grow with anything that pays (tankers included) until the office level the victory asks (`VICTORY.repLevel`: level 3 since v0.037) or year 2.5; then a clean fleet only (no oil, nothing ☣, oil and chemical ships sold when free): the « Mers propres » clock starts there. Contracts only with slack before the deadline (Sans tache), slow steaming below virtue 93, useful goods and aid calls first (Main tendue), always denounces dishonest shippers (Lanceur d'alerte), never bribes, level-2 crews and the school (École de la mer), no used hull over 30 years after the first two ships (a fleet kept long and held at condition 95 pays the fast wear and the end-of-life refit), new eco ships from 6 ships. Calls the council (« Chasse aux trafics » if a rival is blacklisted, else the clean charter), tips off blacklisted rivals' dark cargo, campaigns only on the blacklist or against a rival about to win. |
 | 🏆 Legend | `legend.mjs` | Hamburg (tender insider: L'ami des villes) | Plan: La flotte complète (seven families, the cheapest seven), Tout ce qui flotte (new goods on solid voyages), Réglé comme une horloge (never late: slack rule), L'ami des villes (tenders, at least 25 % of each), then the fifth closest of the ice breaker, the coup of the year or L'Armada (18 ships kept six months with no lay-up, so the whole fleet is at work at once at least twice: v0.037 rule; before, a fleet of 18 only while it took it, then back down). Always solid voyages (half-full hold, paid), so no record can be taken back "on paper". Avoids embargoes. |
-| 🗡 Shadow fleet | `shadow.mjs` | Bandar Abbas, Novorossiysk, Puerto La Cruz, Nampo (shadow ports) | Small old cargo ships with a free transponder, hiding places and the smuggler skill. Parcels open the gangs' boards (two each), then dark jobs from every embargoed country, the blacklist crossed on purpose, the shadow lender, the big job of the year (the strike at the rival closest to a win, else the militia, else crude), tip off any shadow rival that pulls harder. Never bets the company on one cargo: a job is taken only if customs find it at most 25 % of the time (30 % in a country still missing), the fine (half the pay) can be paid without the bank, the worst case (fine + the ship or its bail) stays under half the assets, and it pays on average. Ships sail empty to a board only for a job that would pass, one ship per job. |
+| 🗡 Shadow fleet | `shadow.mjs` | Bandar Abbas, Novorossiysk, Puerto La Cruz, Nampo (shadow ports) | Small old cargo ships with a free transponder, hiding places and the smuggler skill. Climbs the Mafia stars in the four embargoed countries (parcels, the contacts' favours and missions, then the boards' dark jobs from ✮3) up to ✮4 in each, guards a country's only ✮4 city (a caught job costs a star: jobs from it only at 5 % customs odds or less, no big job from it), carries an envelope to its port before the date or brings it back to the gang, the blacklist crossed on purpose, the shadow lender, the big job of the year (the strike at the rival closest to a win, else the militia, else crude), tip off any shadow rival that pulls harder. Never bets the company on one cargo: a job is taken only if customs find it at most 25 % of the time (30 % in a country still missing), the fine (half the pay) can be paid without the bank, the worst case (fine + the ship or its bail) stays under half the assets, and it pays on average. Ships sail empty to a board only for a job that would pass, one ship per job. |
 
 ## Reading the output
 
@@ -118,6 +120,32 @@ What the games say (to check over more seeds before any change, and every number
   Since v0.037 L'Armada needs the fleet kept six months and all at work at once twice, so it can no longer be bought in a day.
 - **Most respected**: in the target window when the sea stays ordered; starved under a lawless sea.
 
+## v0.037 test (2026-12-11): the same experts on v0.036 and v0.037
+
+Clement's ask once v0.037 merged: update the experts and test. Each path: the expert against three AIs (one per other
+leaning), seeds 1–6, 14 years; then the four experts together, seeds 1–3. The same expert code plays both versions (the
+shadow expert excepted: v0.036 has no Mafia stars, it keeps its own). Wins in years from the start (2027).
+
+| Path | v0.036 | v0.037 | What else happened (v0.037) |
+|---|---|---|---|
+| 🚩 Sole master | 4 of 6 (4.3–7.1) | 3 of 6 (5.9–6.3) | the virtuous AI won reputation first twice (8.2, 10.1), no win once |
+| 🌟 Most respected | 3 of 6 (6.4–11.5), one bankruptcy, one bought | **5 of 6 (6.0–9.8, median 8.4)** | bought by the conqueror AI once |
+| 🏆 Legend | 4 of 6 (4.4–7.8) | 4 of 6 (5.2–7.9) | bought once (both versions), the conqueror AI won domination first once |
+| 🗡 Shadow fleet | **6 of 6 (1.5–2.9)** | 8 of 12 (3.8–12.8, half by 4.3) | bankrupt 3 times at 3.2–4.6 years (caught early, blacklisted, starved), no win once |
+| All four experts | shadow 2, sole master 1 (1.9–6.1) | **legend 3 (5.2–9.9)** | the sole master bought the most respected expert in 2 of 3 games |
+
+Reading (a measure, not a ruling; every change is a proposal to Clement first):
+
+- The reputation buffs work: the most respected expert wins 5 of 6, and the virtuous AI now wins the path on its own.
+- The Mafia stars ended the two-year shadow runaway; the path is now a gamble that pays fast or ruins (3 of 12 bankrupt).
+- L'Armada's six months did not slow the legend; with the shadow tamed, the legend wins every four-expert game.
+- The sole master is unchanged in pace; it loses some games to the stronger reputation path.
+
+Expert fixes found by this test (tools only, nothing in the game): routine repairs in `yieldOf` (without them the most
+respected expert bought 40-year-old hulls, held them at 95 and went bankrupt in half its games, on both versions); the
+30-year hull rule for that expert; the shadow expert's star guard and envelopes (it held its four ✮4 a few days, then lost
+one for years to a caught job, a big job or an envelope left on board).
+
 ## Lessons (building the experts)
 
 - A ship that cannot pay for fuel must not be laid up: it never sails again, the fleet loses value and the bank seizes
@@ -128,6 +156,10 @@ What the games say (to check over more seeds before any change, and every number
 - Campaigns only against a rival really about to win (holding, or at 90 %+): campaigning at the first 75 % alert burned
   100 M$ for nothing in an early version.
 - An empty voyage to a gang's board for a job the ship will then refuse is pure loss: check the job first, one ship per job.
+- Routine repairs are priced on the model's new price: a forty-year-old hull bought for 2 M$ repairs like a new one and
+  wears twice as fast. Count a year of wear in the yield before buying, or the cheapest hulls eat all the freight.
+- Victory conditions held at once (the four ✮4) need guarding once reached: a risk worth taking on the climb is not worth
+  it when one catch costs the whole set.
 
 ## Changing an expert
 

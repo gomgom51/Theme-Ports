@@ -3,6 +3,49 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.038
+
+Giant ships and the car carrier get real work, ports grow during the game, and the technology race slows back down.
+**Not balance-tested:** the giant cargo pool, the large-volume premium, trucks, the car carrier's new loads, the
+Grands travaux, the new calendar and the « dernier cri » trust bonus were built to the owner's picks without a balance
+run; the late game in particular is not adjusted (owner's call, 2026-12-11).
+
+### New
+
+- **Giant-size cargo.** About twenty cargoes too big for anything but a Capesize, VLCC, ULCC or giant container ship are
+  open at once around the world, each larger than the next smaller ship takes on that route.
+- **Prime de grand volume.** Every contract over 150 000 t pays 30 % more (tag « grand volume +30 % » on the contract).
+- **Camions et engins 🚚.** A new good (trucks, buses, tractors, plant) for the car carrier only, 6 000 $/t, traded by
+  every port with a ro-ro terminal (16 exporters, 18 importers). It has its own tenders and its spot on the Navires
+  spéciaux shelf.
+- **The car carrier takes more.** Machines roll onto its ramps and, once they arrive (April 2030), wind turbine blades
+  ride its decks, both priced like on the ships they usually travel on. It now loads in 21 ports instead of 12. The
+  broker's pros and cons for the car carrier and the four giants say so.
+- **Grands travaux: ports that grow.** About ten projects in a 10-year or endless game (about four in a 5-year one,
+  none in a 2-year one), opening 2028–2036: a deeper channel, a bigger port, a new terminal or a new trade. Each is
+  announced 18 to 24 months ahead in the news, on the port page (🚧) and, while the works run, by a magenta
+  « Grands travaux » line under the port's name on the map; the company based there gets a note and an important
+  notification. Opening day comes with a film (nine variants) and the port changes for everyone. Ports only grow.
+- **New goods arrive with a film.** Each future good gets a short film on the day it arrives (where it is made, the
+  good up close, the first lot on a ship of its year), under ☰ → Scènes « Événements du monde ». Its « Marchés »
+  button opens Markets → Goods, where arrived future goods sit on their own shelf, « Marchandises d'avenir », with
+  their ports and the ship generation they need.
+- **« Dernier cri » trust bonus.** Each ship in service ordered this year adds +1 to your trust target, up to +3,
+  until the next ship show (on top of the recent-fleet and future-contract bonuses, which don't change).
+
+### Changed
+
+- **The technology race slows back down.** One invention a year from 2028 to 2033 (the v0.036 calendar), electric ships
+  from 2032 and big electric ships from 2035, then a yearly step from 2034. The eight future goods now arrive one every
+  nine months, from January 2028 to April 2033. Saves from v0.037 move each ship's generation to the year that carries
+  the same inventions: no ship loses one.
+- « Tout ce qui flotte » now counts 15 of 18 goods.
+
+### Fixes
+
+- No player-facing bug fixes in this release. The expert players (balance tools, not in the game) were brought up to
+  the v0.037 rules, count routine repairs and the large-volume premium, and stop losing their Mafia stars.
+
 ## v0.037
 
 The Mafia's stars, shipyard showrooms, a fairer profit tax and an easier road to « La plus respectée ». **Not
