@@ -155,7 +155,7 @@ never a closure (rule 1).
   hold (`vehicules`: ribbon cut and trucks, or cars when the good is `vehicules`, up the car carrier's ramp; `gnl`: the
   tanks' last dome, the first LNG carrier; `divers`: a mine truck lifted on board), `trade` by its good (`minerai`: the
   Arctic ore train, `machines`: a new factory, `brut`: the offshore field and its first shuttle tanker). « Le port » opens
-  the port page; scenes off: a toast. The port changes for everyone.
+  the port page; scenes off, or « Événements du monde » set to « nouvelle » (☰ → Scènes): a toast. The port changes for everyone.
 - **How the data changes**: `PORTS` is shared by every game of a tab (and of the tests). `syncWorks(state)` puts the
   touched ports back to their base values, then applies the game's opened projects (draft and size never go down,
   terminals and `exp` / `imp` weights are added) and clears the caches built from ports (`clearPortCaches` in
