@@ -123,6 +123,7 @@ function fillDefaults(state) {
     if (c.human) c.advisor ??= newAdvisor(true); else c.advisor ??= null; // conseiller (sim/advisors.js) : Max d'office, point vert, sans fenêtre de choix
     if (c.advisor) { c.advisor.route ??= null; c.advisor.said ??= {}; delete c.advisor.ready; } // « La route » (version 0.031) : l'étape en cours, annoncée une fois au chargement ; les deux actions n'existent plus ; said : les paroles datées (affaires noires de Viktor 0.033, conseil de rentabilité 0.036)
     if (c.hon) c.hon.dealt ??= 0;
+    if (c.hon) c.hon.forgiven ??= []; // crédit moral (0.037) : livraisons pardonnées par les hauts faits
     if (c.hon) c.hon.deedsEver ??= Object.fromEntries(Object.keys(c.hon.deeds || {}).map((id) => [id, true])); // hauts faits déjà comptés pour l'ordre des mers // « Le fossoyeur » : pertes infligées par vos campagnes (compte à partir de cette version)
     if (c.advisor) c.advisor.bigSaid ??= null; // Viktor : la grosse affaire déjà annoncée (sa date de prochaine affaire, sim/advisors.js)
     if (c.advisor) delete c.advisor.snaps; // relevés mensuels de l'ancien conseil « perte sur six mois » (remplacé par la rentabilité depuis l'achat, 0.036)

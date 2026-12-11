@@ -1,6 +1,6 @@
 // Compagnies gérées par l'ordinateur. Elles jouent avec les mêmes règles et
 // les mêmes actions que les joueurs humains.
-import { imageFactor } from './clients.js';
+import { shipperK } from './clients.js';
 import { foulK } from './payments.js';
 import { contractK } from './perks.js';
 import { nationalYard, winterPayK, electricLead } from './home.js';
@@ -347,7 +347,7 @@ export function jobOptions(state, ctx, ship, o) {
     // Aide d'urgence : à perte ; seule l'IA vertueuse (qui vise la victoire de la réputation) y gagne de la vertu utile.
     const virtuous = !!o.virtuous;
     const repValue = c.charity && virtuous ? aidVirtue(state, company, c) * 300000 : 0; // vertu dégressive si elle a déjà livré cette marchandise à cet appel
-    const pay = c.pay * imageFactor(company, c.client) * winterPayK(company, c) * contractK(state, company.id, c) * foulK(state, company, c); // chargeur soucieux de son image ; port d'hiver ; records et haut fait (sim/perks.js)
+    const pay = c.pay * shipperK(company, c) * winterPayK(company, c) * contractK(state, company.id, c) * foulK(state, company, c); // chargeur soucieux de son image ; port d'hiver ; records et haut fait (sim/perks.js)
     // L'IA vertueuse (victoire de la réputation) fuit le pétrole, qui lui coûte de la vertu : elle n'en
     // transporte que faute de mieux.
     const oilShame = virtuous && OIL_GOODS.includes(c.good) ? pay * VIRTUOUS_OIL_PENALTY : 0;

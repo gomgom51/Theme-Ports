@@ -33,6 +33,14 @@ name and line (`ui/officepx.js` `spots` and `plates`, `ui/officeroom.js`).
 Each of the first five raises both reputation caps by 1 (95 → 100) and both scores by 1, and the trust target by
 `TRUST.deed` 3 points (doc 13, bonuses: the reputation path leads with deeds; owner's pick 2026-12-07).
 
+**Moral credit** (owner's pick 2026-12-10, to buff the most respected): each deed held forgives `MORAL.perDeed` (1)
+late or damaged contract delivery per `MORAL.days` (365) rolling days (`moralCredit`, `useMoralCredit` in
+`sim/honours.js`, dates in `hon.forgiven`). At delivery (`deliverContract` in `game.js`) the shipper's penalty and the
+damage cut on pay stay, but neither trust loss (« retards », « cargaisons avariées ») happens, so no slip is counted
+for reliability either. Everything else a late delivery does stays (the « Réglé comme une horloge » streak, the
+« Sans tache » clock, the shipper's loyalty). All companies, AIs included. A human gets a note naming the ship and
+what is left; the Hauts faits tab shows the credit left. A deed lost (« Le Juste ») takes its credit with it.
+
 | id | Name | Condition (`HONOURS`) |
 |---|---|---|
 | aide | Main tendue | 10 aid deliveries on time |

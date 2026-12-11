@@ -13,7 +13,7 @@ import { CANAL_NAMES } from './context.js';
 import { bannedUntil, hullBanned, hullBanUntil } from './pollution.js';
 import { taintShip, isEmbargoed } from './shady.js';
 import { burnMod } from './equipment.js';
-import { clientRefusal, imageFactor, ABANDON, abandonFee, abandonGrudge } from './clients.js';
+import { clientRefusal, imageFactor, trustedK, ABANDON, abandonFee, abandonGrudge } from './clients.js';
 import { foulPlay } from './payments.js';
 import { contractK, yardK as yardTimeK } from './perks.js';
 import { lenderTerms, openLoan, settleLoan, tenderShare, deliverTender, commitOnDeparture, FINANCE, financedShare, lotShare, takeLot, lotById, commitLot, buyableStock, DUBIOUS, dubiousById, dubiousRisk, dubiousSellable, aimCargo, tradeVerdict, VERDICT } from './trade.js';
@@ -415,6 +415,9 @@ export function acceptContract(state, ctx, shipId, contractId, opts = {}) {
   // Chargeur soucieux de son image : le fret suit la vertu du transporteur (affiché avant).
   const img = imageFactor(companyOf(state, ship), c.client);
   if (img !== 1) { c.pay = Math.round((c.pay * img) / 1000) * 1000; c.imageK = img; }
+  // Transporteur de confiance : réputation 90 ou plus, tout chargeur paie un peu plus (affiché avant).
+  const tk = trustedK(companyOf(state, ship), c);
+  if (tk !== 1) { c.pay = Math.round((c.pay * tk) / 1000) * 1000; c.trustedK = tk; }
   // Port d'hiver : contrat depuis ou vers un port d'hiver mieux payé (affiché avant).
   const wk = winterPayK(companyOf(state, ship), c);
   if (wk !== 1) { c.pay = Math.round((c.pay * wk) / 1000) * 1000; c.winterK = wk; }

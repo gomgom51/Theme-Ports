@@ -12,7 +12,7 @@ import { gradeEl } from './grade.js';
 import { TAKEOVER, premiumOf } from '../sim/takeover.js';
 import { CLIENTS } from '../data/clients.js';
 import { FLAGS, PORT_IDS } from '../data/ports.js';
-import { imageFactor, IMAGE_PAY } from '../sim/clients.js';
+import { imageFactor, IMAGE_PAY, TRUSTED, trustedK } from '../sim/clients.js';
 import { IMAGE_PORT_FLAGS, INSPECT_VIRTUE, isImagePort, inspectVirtueK } from '../sim/incidents.js';
 import { VICTORY } from '../sim/victory.js';
 import { BLACKLIST } from '../sim/shadow.js';
@@ -165,8 +165,8 @@ export function reputationGuide(app) {
         'Chaque départ chargé de pétrole, les marées noires, la contrebande, les amendes d\'embargo, les pots-de-vin, les affaires noires, les coups bas.',
         h('p.small.good', `Rien n'est définitif : sous ${STANDING.forgiveTo}, on finit par oublier et elle y remonte d'elle-même.`)),
       scoreCard('★', 'Réputation', 'La plus basse des deux', Math.min(e.T, e.V), repCap(c),
-        'Elle ne sert qu\'à la victoire « La plus respectée ». Impossible de n\'en soigner qu\'une : l\'armateur efficace qui pollue plafonne, le saint qui livre en retard aussi. La note qui la retient s\'affiche en rouge.',
-        [],
+        'Elle mène à la victoire « La plus respectée ». Impossible de n\'en soigner qu\'une : l\'armateur efficace qui pollue plafonne, le saint qui livre en retard aussi. La note qui la retient s\'affiche en rouge.',
+        [li(`Transporteur de confiance : à ${TRUSTED.rep} ou plus, chaque chargeur vous paie ${pctOf(TRUSTED.pay)} de plus, fixé à la signature (l'aide d'urgence exceptée).`, trustedK(c) > 1 ? `Pour vous : +${pctOf(TRUSTED.pay)}.` : 'Pas encore pour vous.')],
         null, null,
         h('p.small', { title: `La victoire demande 100 aux deux notes (la conduite ordinaire s'arrête à ${REP_BASE_CAP}, chacun des ${VICTORY.repDeeds} premiers hauts faits ajoute un point), le bureau niveau ${VICTORY.repLevel + 1}, puis tenir ${Math.round(VICTORY.repHoldDays / 30)} mois sans repasser sous ${VICTORY.repHoldFloor}.` },
           `Victoire : 100 aux deux notes, bureau niveau ${VICTORY.repLevel + 1}, puis ${Math.round(VICTORY.repHoldDays / 30)} mois sans passer sous ${VICTORY.repHoldFloor}.`)),

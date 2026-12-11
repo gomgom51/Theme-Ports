@@ -39,7 +39,7 @@ import { WARRANTY_DAYS, ELECTRIC, TECH_TRUST, TECH_START } from '../data/tech.js
 import { iceDaily, isSeasonal, iceOpen, escortFee, escortText, forecastText } from './ice.js';
 import { darkOnArrival, darkDaily, maybeDarkOffer, darkPort, charityDelivered, aidVirtue } from './dark.js';
 import { maybeBigOffer, bigCargo, bigDaily } from './bigjob.js';
-import { honoursDaily, armadaHour, onDelivered, onStain, onEliminated, onAid, onVoyageProfit, onIceTrip, onTripPaid } from './honours.js';
+import { honoursDaily, armadaHour, useMoralCredit, moralCredit, onDelivered, onStain, onEliminated, onAid, onVoyageProfit, onIceTrip, onTripPaid } from './honours.js';
 import { levelsDaily, victoryDaily } from './victory.js';
 import { advisorsDaily, newAdvisor } from './advisors.js';
 import { takeoverDaily, aiTakeover } from './takeover.js';
@@ -663,7 +663,15 @@ function deliverContract(state, ship, rng, notes) {
   if (penalty > 0) st.late++; else st.onTime++;
   company.delivered++;
   company.rel.d += 1; // fiabilité face au marché (sim/core.js, TRUST)
-  if (damage > 0.005) changeTrust(company, -damage * 8, 'cargaisons avariées');
+  // Crédit moral (sim/honours.js) : un haut fait tenu pardonne un retard ou une avarie par an, la pénalité reste.
+  const forgiven = (penalty > 0 || damage > 0.005) && useMoralCredit(state, company);
+  if (forgiven) {
+    const left = moralCredit(state, company).left;
+    note(state, notes, 'moral', ship, penalty > 0
+      ? `Crédit moral : vos hauts faits font pardonner le retard du ${ship.name} à ${portName(c.to)}. La pénalité du chargeur reste, mais votre confiance ne baisse pas (encore ${left} cette année).`
+      : `Crédit moral : vos hauts faits font pardonner la cargaison avariée du ${ship.name} à ${portName(c.to)}. La pénalité du chargeur reste, mais votre confiance ne baisse pas (encore ${left} cette année).`);
+  }
+  if (damage > 0.005 && !forgiven) changeTrust(company, -damage * 8, 'cargaisons avariées');
   // Le paiement passe par l'encaissement (bouton « Encaisser » pour les joueurs).
   const payment = createPayment(state, ship, c, penalty, damage);
   if (c.embargo) taintShip(state, ship, c.to, c.pay); // le statut d'embargo signé fait foi (règle n° 1, embargo levé ou revenu)
@@ -685,7 +693,7 @@ function deliverContract(state, ship, rng, notes) {
   if (penalty > 0) {
     company.late++;
     company.trustQ.late++;
-    changeTrust(company, -(2 + penalty * 10), 'retards');
+    if (!forgiven) changeTrust(company, -(2 + penalty * 10), 'retards');
     shipLog(state, ship, `Livraison en retard à ${portName(c.to)} : ${money(pay)} (pénalité ${Math.round(penalty * 100)} %)`);
   } else {
     onTimeTrust(state, company); // un pas vers la cible : fiabilité face aux concurrents

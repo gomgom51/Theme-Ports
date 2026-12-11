@@ -76,6 +76,7 @@ export function hon(company) {
     best: { fleet: 0, streak: 0, crew: 0 }, deeds: {},
     armada: { since: [], busy: [], today: 0 }, // L'Armada : pour n navires (case n − 1), depuis quand la flotte en compte au moins n, et combien de jours ils ont tous travaillé en même temps
     solid: { ice: 0, goods: {}, ports: {} }, // part solide (voyages chargés à moitié et payants)
+    forgiven: [], // crédit moral : dates des livraisons pardonnées (MORAL)
     aidPorts: {}, // villes aidées à temps (avantage de « Main tendue » : plus de droits de port chez elles, sim/perks.js)
   });
 }
@@ -84,6 +85,17 @@ const solidOf = (company) => (hon(company).solid ??= { ice: 0, goods: {}, ports:
 // Navires gardés assez longtemps pour compter pour de vrai (La flotte complète).
 const keptShips = (state, company) => shipsOf(state, company.id).filter((sh) => state.t - (sh.boughtT ?? -Infinity) >= HONOURS.solidDays * D);
 export const deedCount = (company) => Object.keys(company.hon?.deeds || {}).length;
+// Crédit moral (choix du propriétaire 2026-12-10, pour la victoire « La plus respectée ») : chaque haut fait tenu pardonne,
+// sur MORAL.days jours glissants, MORAL.perDeed livraison en retard ou avariée : la pénalité du chargeur reste, la confiance
+// ne baisse pas (et la fiabilité ne compte pas de faux pas). Pour toutes les compagnies.
+export const MORAL = { perDeed: 1, days: 365 };
+const forgivenOf = (state, c) => (hon(c).forgiven || []).filter((t) => state.t - t < MORAL.days * D);
+export const moralCredit = (state, c) => { const total = deedCount(c) * MORAL.perDeed, used = forgivenOf(state, c).length; return { total, used, left: Math.max(0, total - used) }; };
+export function useMoralCredit(state, c) {
+  if (!moralCredit(state, c).left) return false;
+  hon(c).forgiven = [...forgivenOf(state, c), state.t];
+  return true;
+}
 // L'image (choix du propriétaire 2026-12-09) : chaque distinction tenue (haut fait, record, méfait) ajoute à la valeur de la
 // compagnie IMAGE.k × n² de ses actifs, au plus IMAGE.cap. La première pèse peu, la troisième déjà bien plus.
 export const IMAGE = { k: 0.02, cap: 0.5 };

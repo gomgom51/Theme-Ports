@@ -3,7 +3,7 @@
 import { h, date, money, pctOf, dec } from './dom.js';
 import { logoBadge } from './logos.js';
 import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, shadowLead } from '../sim/victory.js';
-import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, HONOURS, deedCount, recordHolder, hon, recordSolid, onPaper, stealFloor, armadaTrack } from '../sim/honours.js';
+import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, HONOURS, deedCount, recordHolder, hon, recordSolid, onPaper, stealFloor, armadaTrack, moralCredit, MORAL } from '../sim/honours.js';
 import { repCap, TRUST, portName } from '../sim/core.js';
 import { OFFICE_TIERS } from '../data/offices.js';
 import { honourSVG, deedIcon } from './trophyart.js';
@@ -174,6 +174,11 @@ export function deedsTab(app) {
   box.append(h('h3', `Hauts faits · ${n} / ${DEED_IDS.length}`));
   box.append(h('p.small.muted', `Chaque compagnie peut tous les gagner. La réputation ordinaire plafonne à 95 ; chacun des cinq premiers hauts faits relève le plafond d'un point et la cible de votre confiance de ${TRUST.deed} points. Votre plafond : ${Math.floor(repCap(me))}.`));
   box.append(perkRule('deed'));
+  // Crédit moral (sim/honours.js) : les retards et avaries pardonnés par les hauts faits tenus.
+  const mc = moralCredit(state, me);
+  box.append(h('p.small', { class: mc.total ? 'good' : 'muted' }, mc.total
+    ? `Crédit moral : chaque haut fait tenu pardonne une livraison en retard ou avariée par an (la pénalité du chargeur reste, votre confiance ne baisse pas). Il vous en reste ${mc.left} sur ${mc.total} sur les ${MORAL.days} derniers jours.`
+    : 'Crédit moral : chaque haut fait tenu pardonnera une livraison en retard ou avariée par an (la pénalité du chargeur reste, votre confiance ne baisse pas).'));
   box.append(h('div.deed-grid', DEED_IDS.map((id) => {
     const Dd = DEEDS[id], got = H.deeds[id];
     const p = got ? null : Dd.progress(state, me);

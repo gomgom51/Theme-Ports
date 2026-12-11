@@ -92,7 +92,7 @@ The "réservé pour vous" tag explains its origin (`reservedTip` in `ui/panel-sh
 +`RESERVE_BONUS`), a prospecting lead (`c.prospect`, freight × `PROSPECT.pay`) or a family-first contract (`c.family`,
 no trust requirement).
 
-On accept: image shipper factor (`imageFactor`, fixed at signing), golden-taken note, cargo loaded (taints if embargoed),
+On accept: image shipper factor (`imageFactor`) and trusted carrier (`trustedK`), both fixed at signing, golden-taken note, cargo loaded (taints if embargoed),
 loading time, departure queued.
 
 ## Emergency abandon (`abandonContract`, owner's pick 2026-12-05)
@@ -158,6 +158,11 @@ in `ui/payment.js`). The icon font draws ★ in gold whatever the colour, so the
 - **Image pay** (`imageFactor`): image shippers pay −6 % at virtue 0 … +12 % at 100 (1 at 50); always +12 % for a
   company with the deed « Mers propres » ([15](15-victories-honours.md)). The deed « Partenaires fidèles » doubles the
   share of contracts a loyal shipper reserves (`reserveK` in `reserveFor`).
+- **Trusted carrier** (`TRUSTED` in `sim/clients.js`, owner's pick 2026-12-10, to buff the most respected): at
+  reputation `TRUSTED.rep` (90) or more, every shipper pays `TRUSTED.pay` (5 %) more, on top of image pay; not
+  emergency aid (`trustedK`). `shipperK` = image × trusted is what every pay estimate reads (AI, captain at the helm,
+  intel, the contract card's price), so the screen and the signature agree. Tag « 🤝 confiance +5 % » on the contract
+  card (`trustedTag` in `ui/panel-ship.js`), a line on the Réputation card of the reputation page.
 - **Office → Chargeurs** (`clientsTab` in `ui/panels.js`): the shippers you have worked with (deliveries, incidents or
   a grudge), then « Chez les concurrents », each rival's shippers at loyalty 2 or more with their loyalty scale
   (partners, ≥ `LOYAL`, framed in green; owner's twist 2026-11-30: you see who has built a lot of trust), then the
