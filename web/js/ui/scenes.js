@@ -2122,11 +2122,11 @@ export const SCENES = {
       }
     },
   },
-  // Un concurrent agrandit sa flotte : son navire passe dans les jumelles, à ses couleurs.
-  // Variante 'kind/new' : navire neuf, escorté par un remorqueur qui lance ses jets d'eau.
   // Une marchandise d'avenir arrive (sim/game.js goodsArrive, note 'newgood') : son court film (ui/goodscenes.js), là où elle
   // naît, elle de près, le premier lot en mer. variant : l'identifiant de la marchandise (data/goods.js).
   newGood: { title: 'Nouvelle marchandise', mood: 'good', loop: [4.8, 7.6], draw(g, t, o) { paintNewGood(g, t, o); } },
+  // Un concurrent agrandit sa flotte : son navire passe dans les jumelles, à ses couleurs.
+  // Variante 'kind/new' : navire neuf, escorté par un remorqueur qui lance ses jets d'eau.
   rivalship: {
     title: 'Un concurrent agrandit sa flotte', mood: 'info', loop: [2.6, 4.6],
     draw(g, t, o) {
