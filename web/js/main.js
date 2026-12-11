@@ -15,7 +15,7 @@ import { PANELS } from './ui/panels.js';
 import { titleScreen, hideScreen, endScreen } from './ui/screens.js';
 import { playIntro } from './ui/intro.js';
 import { saveGame, saveHardcore, loadGame, savedStates, exportFile, importFile, isAndroid } from './ui/save.js';
-import { unlockEarned, unlockFromSaves, BLACKLIST_SONG_YEARS } from './ui/jukebox.js';
+import { unlockEarned, unlockFromSaves, BLACKLIST_SONG_YEARS, LAWLESS_SONG_ORDER } from './ui/jukebox.js';
 import { AudioManager } from './ui/audio.js';
 import { renderOpps, pruneDismissed, tenderServable, lotServable, breakingNews } from './ui/opps.js';
 import { guideTick, startGuide } from './ui/guide.js';
@@ -55,6 +55,7 @@ import { bidDialog, counterDialog } from './ui/rivals.js';
 import { recordsHeld, RECORDS, EVIL } from './sim/honours.js';
 import { honourSVG } from './ui/trophyart.js';
 import { VICTORY, VICTORY_KINDS, VICTORY_INFO, victoryOn, victoryProgress } from './sim/victory.js';
+import { orderOf } from './sim/order.js';
 import { inviteDialog } from './ui/plots.js';
 import { initTooltips } from './ui/tooltip.js';
 import { initBossKey } from './ui/boss.js';
@@ -406,7 +407,8 @@ function checkLevels(s) {
   }
 }
 // Thème de situation : une victoire en vue pour vous (75 %), la liste noire, ou un concurrent
-// tout près de gagner (90 %). Calculé une fois par jour de jeu.
+// tout près de gagner (90 %). Sous LAWLESS_SONG_ORDER, l'ordre des mers effondré prend le pas sur tous, sauf sur
+// « La flotte fantôme » en vue, qui garde son thème (choix du propriétaire, 2026-12-11). Calculé une fois par jour de jeu.
 let moodCache = { key: null, mood: null };
 function musicMood(s, c) {
   const key = `${c.id}:${Math.floor(s.t / 24)}`;
@@ -418,6 +420,7 @@ function musicMood(s, c) {
     if (f >= VICTORY.alerts[0] && f > best) { best = f; mood = k; }
     for (const o of s.companies) if (o.id !== c.id && !o.bankrupt) rival = Math.max(rival, victoryProgress(s, o, k).frac);
   }
+  if (mood !== 'shadow' && orderOf(s) < LAWLESS_SONG_ORDER) mood = 'lawless'; // le monde entier l'entend
   // Sur la liste noire : la première chanson, puis la seconde après deux ans (le chemin de l'ombre est long).
   if (!mood && c.blacklisted) mood = s.t - c.blacklisted.t >= BLACKLIST_SONG_YEARS * 365 * 24 ? 'blacklistb' : 'blacklist';
   if (!mood && rival >= VICTORY.alerts[1]) mood = 'menace';

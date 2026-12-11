@@ -181,6 +181,12 @@ in 12 months, a parcel a quarter), which is why a few parcels barely move it. Th
 title, the bar and the strip. A new cause key for `moveOrder` gets its label in `WHY` there (the shadow leader's big job is
 `bigjob`).
 
+Music (owner's pick 2026-12-11): while the gauge is under `LAWLESS_SONG_ORDER` (20, in `ui/jukebox.js`), every
+player hears Clement's « The Harbour March » (`musique/sans-loi.mp3`, track `lawless` in `audio.js`, picked in
+`musicMood` in `main.js`, checked once a game day). It takes over every other situation theme (other victories in
+sight, blacklist, a rival about to win), except « La flotte fantôme » in sight, which keeps its own theme; the jukebox
+and scene songs still play over it. Back at 20 or more, the usual music returns.
+
 ### The maritime council (`sim/council.js`, readers in `sim/order.js`)
 
 The reputation leader's move. A company at reputation `COUNCIL.rep` (90) with `COUNCIL.deeds` (3) deeds, not
