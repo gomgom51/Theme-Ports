@@ -2106,6 +2106,7 @@ span.juke-btn { cursor: default; border-style: dashed; }
 [data-fam="citernes"] { --fam: #43525c; --fam-bg: #e8ebed; --fam-line: #c9d0d4; }
 [data-fam="divers"] { --fam: #2c5784; --fam-bg: #e6eef7; --fam-line: #bcd0e6; }
 [data-fam="speciaux"] { --fam: #1a6365; --fam-bg: #e0f0ef; --fam-line: #b5d8d5; }
+[data-fam="avenir"] { --fam: #3d6b4f; --fam-bg: #e5f0e8; --fam-line: #bcd6c3; } /* marchandises d'avenir : contrats seulement */
 .good-tile { width: 84px; height: 70px; padding: 5px 4px 4px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; gap: 3px;
   background: var(--fam-bg); border-color: var(--fam-line); }
 .good-tile.active { background: var(--fam); border-color: var(--fam); color: #fff; }
