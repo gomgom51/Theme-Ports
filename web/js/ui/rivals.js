@@ -159,7 +159,7 @@ function campaignForm(app, c) {
   const why = P.campaignCheck(state, me, { target: c.id, front: k.front, step: k.step, partner: k.partner });
   const end = date(state.t + f.days * HOURS_PER_DAY, true);
   const expect = k.front === 'image'
-    ? [h('span', 'Attendu : sa confiance et sa vertu '), h('b.camp-amt', `−${f.points}`), h('span', ` d'ici le ${end}.`)]
+    ? [h('span', 'Attendu : sa confiance et sa vertu '), h('b.camp-amt', `−${f.points}`), h('span', " d'ici le "), h('span', `${end}.`)]
     : [h('span', 'Attendu : elle perd '), h('b.camp-amt', `≈ ${money(f.mid)}`), h('span', ` (${money(f.lo)} à ${money(f.hi)}) d'ici le ${end}.`),
       f.mafia > 0 ? h('div.small', S.joint ? `Dont liens avec la Mafia, à deux : +${pctOf(f.mafia)}.` : `Dont vos liens avec la Mafia : +${pctOf(f.mafia)}.`) : null];
   return [

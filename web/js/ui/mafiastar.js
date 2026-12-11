@@ -3,6 +3,7 @@
 // ports sur la carte. Sur la carte de l'ordre des mers, la même étoile au contour blanc, sans chiffre, à la place du couteau
 // (le couteau reste le symbole de la flotte fantôme : médaille, méfaits).
 import { h } from './dom.js';
+import { tr } from '../i18n.js';
 import { STAR_NAMES } from '../sim/mafia.js';
 
 const STAR = 'M32 4L39.6 21.6L58.6 23.3L44.2 35.9L48.5 54.6L32 44.8L15.5 54.6L19.8 35.9L5.4 23.3L24.4 21.6Z';
@@ -22,7 +23,7 @@ export function starSVG(level, { digit = true, edge = STAR_COL.edge, cls = 'mafi
     + '</svg>';
 }
 // L'étoile dans le texte (span), avec son nom au survol.
-export const starEl = (level, { size = 20, title = null } = {}) => h('span.mafia-star', { 'data-no-tr': '', style: { '--s': `${size}px` }, title: title ?? `✮${level} · ${STAR_NAMES[level]}`, html: starSVG(level) });
+export const starEl = (level, { size = 20, title = null } = {}) => h('span.mafia-star', { 'data-no-tr': '', style: { '--s': `${size}px` }, title: tr(title ?? `✮${level} · ${STAR_NAMES[level]}`), html: starSVG(level) });
 // Sur un canevas (noms des ports de la carte) : centre (x, y), taille s en pixels.
 const paths = {};
 const P = (d) => (paths[d] ??= new Path2D(d));

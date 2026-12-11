@@ -4967,6 +4967,8 @@ export default {
   "{0} chacune": "{0} each",
   "Attendu : sa confiance et sa vertu": "Expected: its trust and virtue",
   "d'ici le {0}.": "by {0}.",
+  "d'ici le": "by",
+  "✮{0} {1} : {2}": "✮{0} {1}: {2}",
   "Attendu : elle perd": "Expected: it loses",
   "Dont vos liens avec la Mafia : +{0}.": "Of which your underworld ties: +{0}.",
   "Dont liens avec la Mafia, à deux : +{0}.": "Of which underworld ties, both of you: +{0}.",
