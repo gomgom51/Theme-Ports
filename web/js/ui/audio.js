@@ -127,8 +127,9 @@ const EGG_SYNTH = { sonar: S.sonar, ghost: S.ghost, fanfare: S.fanfare };
 
 // Cloche, confiance, vertu : jamais en même temps (choix du propriétaire, 2026-12-09). Ceux qui arrivent
 // ensemble (même fenêtre de SEQ_WINDOW ms) passent dans cet ordre, chacun quand le précédent a fini ;
-// un son déjà en attente du même nom n'est pas empilé une seconde fois.
-const SEQ_ORDER = { bell: 0, pause: 0, trustUp: 1, trustDown: 1, virtueUp: 2, virtueDown: 2 };
+// un son déjà en attente du même nom n'est pas empilé une seconde fois. Le projecteur d'une scène tient la place
+// de la cloche (2026-12-11) : la confiance ou la vertu qui arrivent avec la scène attendent qu'il ait fini.
+const SEQ_ORDER = { bell: 0, pause: 0, projector: 0, trustUp: 1, trustDown: 1, virtueUp: 2, virtueDown: 2 };
 const SEQ_WINDOW = 120;
 const SEQ_GAP = 0.05;
 
@@ -376,6 +377,10 @@ export class AudioManager {
       // Un seul coup de cloche : une nouvelle qui mérite l'attention, sans arrêter le temps.
       return this.playSample('bell', { gain: 0.32, duration: 1.3, fadeOut: 0.4, at }) || 0;
     }
+    if (name === 'projector') {
+      // Une petite scène s'ouvre (playScene) : déclic puis ronron du projecteur ; rien s'il manque.
+      return this.playSample('projector', { gain: 0.7, fadeOut: 0.1, at }) || 0;
+    }
     // Confiance et vertu : fichiers de SAMPLES (sons/confiance-plus.mp3…) ; synthèse si l'un manque.
     // Le strike et le corbeau sont calés au même volume ; fondu court pour ne pas rogner le second croassement.
     const trust = name.startsWith('trust');
@@ -445,9 +450,6 @@ export class AudioManager {
     } else if (name === 'ping') {
       // Repérer sur la carte un navire ou une ville : le même ping clair (choix du propriétaire).
       S.ping(c, out, t, { gain: 0.15, reverb: r });
-    } else if (name === 'projector') {
-      // Une petite scène s'ouvre (playScene) : déclic puis ronron du projecteur ; rien s'il manque.
-      this.playSample('projector', { gain: 0.7, fadeOut: 0.1 });
     }
   }
 
