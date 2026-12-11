@@ -12,7 +12,7 @@ import { jukeboxDialog } from './jukebox.js';
 import { trustEffects, virtueEffects, repQuote, reputationLink, trustReportBox } from './reputation.js';
 import { PORTS, PORT_IDS, FLAGS, draftParts } from '../data/ports.js';
 import { SHIP_TYPES } from '../data/ships.js';
-import { GOODS, MARKET_GOODS, HOLDS } from '../data/goods.js';
+import { GOODS, MARKET_GOODS, HOLDS, FUTURE_ROUTES } from '../data/goods.js';
 import * as eco from '../sim/economy.js';
 import * as act from '../sim/actions.js';
 import {
@@ -56,7 +56,7 @@ import { VICTORY_INFO } from '../sim/victory.js';
 import { rivalsTab } from './rivals.js';
 import { recordsHeld, honoursHeld, IMAGE } from '../sim/honours.js';
 import { techStrip, optionRows, optionName } from './tech.js';
-import { genNow, shipDwt, shipDraft, techBurn, techKnots, isElectric, rangeDays } from '../sim/tech.js';
+import { genNow, goodGen, shipDwt, shipDraft, techBurn, techKnots, isElectric, rangeDays } from '../sim/tech.js';
 import { BUILD_OPTIONS, TECH_START, ELECTRIC } from '../data/tech.js';
 import { FRAGILE, hullBanUntil } from '../sim/pollution.js';
 import { iceOpen, forecastText } from '../sim/ice.js';
@@ -1024,9 +1024,22 @@ function goodsTab(app) {
   const placed = new Set(GOOD_SHELVES.flatMap(([, ids]) => ids));
   const shelves = GOOD_SHELVES.map(([fam, ids, name]) => [fam, ids.filter((id) => GOODS[id]), name]);
   shelves[shelves.length - 1][1].push(...MARKET_GOODS.filter((id) => !placed.has(id))); // une marchandise ajoutée sans rayon (pas celles d'avenir : contrats seulement)
+  // Les marchandises d'avenir arrivées (state.goodsOpen) : leur rayon, leurs routes, pas de cours (contrats seulement).
+  const fut = (state.goodsOpen || []).filter((id) => GOODS[id]);
+  if (fut.length) shelves.push(['avenir', fut, 'Marchandises d\'avenir']);
   box.append(h('div.goods-shelves', shelves.flatMap(([fam, ids, name]) => [h('div.goods-fam', { 'data-fam': fam }, name),
     h('div.chips', { 'data-fam': fam }, ids.map((id) => h('button.chip.good-tile', { class: id === g ? 'active' : '', onclick: () => { app.form.good = id; app.refresh(); } },
       [h('span.gi', { 'aria-hidden': 'true' }, GOODS[id].icon), h('span.gn', GOODS[id].name)])))])));
+  if (G.future) { // ni achat ni vente : qui l'envoie, qui la reçoit (FUTURE_ROUTES), et pour quels navires
+    const R = FUTURE_ROUTES[g] || { exp: {}, imp: {} };
+    box.append(h('p', `Contrats d'avenir seulement, pas de négoce : pour les navires de ${goodGen(g)} ou plus récents.`));
+    box.append(h('table.table', [
+      h('thead', h('tr', [h('th', 'Port'), h('th', 'Rôle')])),
+      h('tbody', [...Object.keys(R.exp).map((p) => [p, true]), ...Object.keys(R.imp).map((p) => [p, false])].filter(([p]) => PORTS[p])
+        .map(([p, exp]) => h('tr', [h('td', portName(p)), h('td', exp ? h('span.tag.good', 'exporte') : h('span.tag', 'importe'))]))),
+    ]));
+    return box;
+  }
   box.append(h('p', [h('span', 'Cours mondial :'), ' ', h('b', `${money(G.price * state.market.world[g])}/t`), ' · ', h('span', 'transport :'), ' ', ...G.holds.flatMap((x, i) => [i ? ' ' : null, i ? h('span', 'ou') : null, i ? ' ' : null, h('span', HOLDS[x])])]));
   const search = searchBox(app.form, 'marketSearch');
   box.append(search.input);

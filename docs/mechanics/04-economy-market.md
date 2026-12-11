@@ -19,7 +19,7 @@ volatility), `depth` (t that moves a big port's price ~10 %), `lot` (typical car
 
 Lists: `FOSSIL_GOODS` (brut, raffines, charbon, gpl, gnl), `USEFUL_GOODS` (cereales, cafe_cacao,
 fruits, bois, vaccins → virtue), `OIL_GOODS` (virtue loss per loaded departure, refinery crisis), `isCleanGood` = not
-fossil and pollution < 0.2. `MARKET_GOODS` = every good except the future ones (Markets shelves, records, trade);
+fossil and pollution < 0.2. `MARKET_GOODS` = every good except the future ones (Markets shelves, records, trade; arrived future goods get their own shelf with routes, no price, doc 07);
 future goods still get a world price and port entries so cargo values work.
 
 ## World prices and cycle (`dailyMarketUpdate`)

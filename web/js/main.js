@@ -897,11 +897,12 @@ function handleNotes(notes) {
       continue;
     }
     // Une marchandise d'avenir arrive (sim/game.js goodsArrive) : son film (ui/goodscenes.js), une seule fois même à
-    // plusieurs joueurs (une note par compagnie) ; « Marchés » ouvre la marchandise. Sans les scènes, le message.
+    // plusieurs joueurs (une note par compagnie) ; « Marchés » ouvre la marchandise. Sans les scènes, ou les événements du monde
+    // en « nouvelle » (menu ☰ → Scènes), le message sans pause.
     if (n.kind === 'newgood') {
       if (notes.findIndex((m) => m.kind === 'newgood' && m.good === n.good) !== notes.indexOf(n)) continue;
       const see = () => { app.form.good = n.good; app.open('markets', null, 'produits'); };
-      if (scenes) playScene('newGood', { variant: n.good, text: n.text, buttons: [{ label: 'Marchés', value: 'see', kind: 'primary' }] }, async (v) => { if (v !== 'see') return false; see(); return true; });
+      if (scenes && worldScenesOn()) playScene('newGood', { variant: n.good, text: n.text, buttons: [{ label: 'Marchés', value: 'see', kind: 'primary' }] }, async (v) => { if (v !== 'see') return false; see(); return true; });
       else toast(n.text, { kind: 'info', timeout: 12000, action: 'Marchés', onAction: see });
       continue;
     }
