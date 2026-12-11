@@ -896,6 +896,15 @@ function handleNotes(notes) {
       popup(async () => { if (await techShowDialog(app, n.year)) app.open('broker', null, 'neuf'); });
       continue;
     }
+    // Une marchandise d'avenir arrive (sim/game.js goodsArrive) : son film (ui/goodscenes.js), une seule fois même à
+    // plusieurs joueurs (une note par compagnie) ; « Marchés » ouvre la marchandise. Sans les scènes, le message.
+    if (n.kind === 'newgood') {
+      if (notes.findIndex((m) => m.kind === 'newgood' && m.good === n.good) !== notes.indexOf(n)) continue;
+      const see = () => { app.form.good = n.good; app.open('markets', null, 'produits'); };
+      if (scenes) playScene('newGood', { variant: n.good, text: n.text, buttons: [{ label: 'Marchés', value: 'see', kind: 'primary' }] }, async (v) => { if (v !== 'see') return false; see(); return true; });
+      else toast(n.text, { kind: 'info', timeout: 12000, action: 'Marchés', onAction: see });
+      continue;
+    }
     // Trésorerie sous BANK.lowCash, la banque qui tire sur votre crédit, l'impôt prélevé le 1er ou annoncé une semaine
     // avant (plus que la trésorerie : le temps s'arrête si l'arrêt automatique est choisi) : un mot, et le Bureau à portée de main.
     if (n.kind === 'lowCash' || n.kind === 'bankDraw' || n.kind === 'tax' || n.kind === 'taxWarn') {

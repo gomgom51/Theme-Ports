@@ -232,7 +232,10 @@ pick 2026-12-11 "so it's better spread", after all by 2030 in v0.037 and one or 
 sand 🏜 (bulk) January 2028, data centre containers 🖥 October 2028, metallic glass 🪟 July 2029, wind turbine blades 🌬
 April 2030, liquid hydrogen 🫧 January 2031, green methanol 🌱 October 2031, mRNA vaccines 💉 (perishable, useful goods:
 virtue) July 2032, grid batteries 🔋 April 2033 (`goodOpensAt`, `goodOpen`, `goodGen` in `sim/tech.js`). The day one
-arrives, `goodsArrive` (`sim/game.js`) puts a news line and a `newgood` note (`good`, `text`) for each human company;
+arrives, `goodsArrive` (`sim/game.js`) puts a news line and a `newgood` note (`good`, `text`) for each human company
+(`main.js`: the scene `newGood`, once even with several players, a short film per good drawn in `ui/goodscenes.js`:
+where it is made, the good up close, the first lot on a ship of the good's year, `goodGen`; « Marchés » opens the good;
+scenes off: a toast);
 each good once (`state.goodsOpen`; a loaded save starts with the goods already there, so nothing replays). They never
 reach the markets (`MARKET_GOODS`); each exporter in `FUTURE_ROUTES` (no embargoed country) offers one contract at a
 time (`FUTURE_CONTRACTS`: pay × 1.4), only for ships ordered in the good's arrival year or later (`minGen`, doc 05). Their drawings, and the

@@ -456,6 +456,7 @@ export default {
   "(ordinateur)": "(computer)",
   "{0} navires · réputation {1}": "{0} ships · reputation {1}",
   "Marchés": "Markets",
+  "Nouvelle marchandise": "New goods",
   "Marchandises": "Goods",
   "{0} {1} % sur un mois": "{0} {1}% over a month",
   "Fuel marine": "Marine fuel",
