@@ -21,6 +21,9 @@ import { nightShown, drawNight, nightStale, drawWaves, nightRoutes } from './map
 import { eggFx, swayOffset, drawEggFx, drawEggUnder } from './mapeggs.js';
 import { iceSheet, drawIce } from './mapice.js';
 import { drawStyledGround, mapStyle, SEA_INK } from './mapstyle.js';
+import { starAt } from '../sim/mafia.js';
+import { darkPorts } from '../sim/dark.js';
+import { drawStar } from './mafiastar.js';
 
 // Texte de la carte (noms de ports et de pays, badges) : Saira, la police du texte du jeu (--sans dans style.css).
 const SANS = 'PdaIcons, Saira, system-ui, sans-serif';
@@ -743,7 +746,9 @@ export class MapView {
       const flag = flagImage(P.flag);
       const hasFlag = flag.complete && flag.naturalWidth;
       const label = tr(P.name);
-      const tw = ng.measureText(label).width, bw = (hasFlag ? FW + gap : 0) + tw + 2 + tagsW;
+      // L'étoile de la Mafia (sim/mafia.js) au bout du nom d'une ville de gang qui vous connaît, avant les étiquettes.
+      const star = me ? starAt(me, id) : 0, sw = star ? Math.round(px * 1.6) : 0;
+      const tw = ng.measureText(label).width, bw = (hasFlag ? FW + gap : 0) + tw + 2 + tagsW + (sw ? sw + gap : 0);
       const below = marksBelow(marks) * u;
       const [pside, pdy] = LABEL_PLACE[id] || ['right', 0];
       const other = pside === 'left' ? 'right' : 'left';
@@ -775,6 +780,7 @@ export class MapView {
       ng.fillText(label, tx, ly);
       // Les étiquettes au bout du nom, loin du point : la vôtre d'abord, puis celles des concurrents.
       let cx = pick.side === 'left' ? tx - gap : tx + tw + gap;
+      if (sw) { drawStar(ng, pick.side === 'left' ? cx - sw / 2 : cx + sw / 2, ly, sw, star); cx += pick.side === 'left' ? -(sw + gap) : sw + gap; }
       for (const gr of groups) {
         const t = { port: id, co: gr.co, own: gr.own, ids: gr.ships.map((sh) => sh.id), x: pick.side === 'left' ? cx - gr.w : cx, y: Math.round(ly - gr.h / 2), w: gr.w, h: gr.h, k: gr.own ? k : k * RIVAL_TAG_K, side: pick.side, row: placed.length };
         this.drawTag(ng, t, gr.ships.length, this.state.companies[gr.co]?.color || '#c4372c');
@@ -1414,7 +1420,8 @@ export class MapView {
     const st = this.state;
     if (st && (st.t !== this.marksT || this.ui?.activeCompany !== this.marksCo)) {
       this.marksT = st.t; this.marksCo = this.ui?.activeCompany;
-      const key = marksKey(st, st.companies[this.marksCo]);
+      const me = st.companies[this.marksCo];
+      const key = marksKey(st, me) + darkPorts().map((p) => starAt(me, p)).join(''); // une étoile de gang gagnée ou perdue
       if (key !== this.marksSig) { this.marksSig = key; this.dirty = true; }
       if (this.iceMask(st) !== this.iceDrawn) this.dirty = true; // le passage du Nord-Est gèle ou dégèle
     }
@@ -1448,6 +1455,8 @@ export const PORT_STATUS = {
   'papiers réécrits': { color: '#7b5ea7', icon: 'cycle', label: 'Papiers réécrits' },
   installation: { color: '#7b5ea7', icon: 'gear', label: 'Installation d\'équipement' },
   'démarchage': { color: '#7b5ea7', icon: 'cycle', label: 'Démarchage des chargeurs' },
+  contacts: { color: '#5b3a8c', icon: 'cycle', label: 'Contacts activés' },
+  planque: { color: '#5b3a8c', icon: 'zzz', label: 'Planque pour un gang' },
   'détention': { color: '#c4362c', icon: 'stop', label: 'Retenu par les inspecteurs' },
   saisie: { color: '#c4362c', icon: 'stop', label: 'Retenu par la douane' },
   retenue: { color: '#c4362c', icon: 'stop', label: 'Retenu sans motif sérieux' },

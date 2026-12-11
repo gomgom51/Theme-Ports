@@ -1,0 +1,141 @@
+// La Mafia à l'écran (sim/mafia.js, choix du propriétaire 2026-12-10) : l'étoile de chaque gang et ses avantages (page du
+// port, page de la flotte fantôme), la carte « Vos contacts » de l'onglet Contrats d'un navire à quai dans une ville de
+// gang (l'étoile, ce qu'il manque pour la suivante, le bouton, l'attente, les services trouvés), et la fenêtre d'un service.
+// Les missions ne se voient qu'en activant les contacts ; la page du port ne montre que l'étoile et ses avantages.
+// Thème de la Mafia partout (fond --shady, or --shady-gold, titres en --serif).
+import { h, money, num, date, dialog, toast } from './dom.js';
+import { starEl } from './mafiastar.js';
+import { riskWords } from './shady.js';
+import { MAFIA, STAR_NAMES, STAR_PERKS, FAVOURS, starAt, ladderOf, contactsWhy, contactsDays, startContacts, stopWait, favourFor, acceptFavour, declineFavour, hideoutOdds } from '../sim/mafia.js';
+import { darkPort, vendettaOf } from '../sim/dark.js';
+import { gangName } from '../data/sanctions.js';
+import { portName, shipById } from '../sim/core.js';
+
+// Les avantages en deux mots (le texte entier au survol).
+const PERK_SHORT = { 2: 'Papiers −25 %', 3: 'Retard pardonné', 4: 'Jamais fouillé' };
+const MISSION_WORDS = { parcel: 'colis', favour: 'services', dark: 'affaires noires' };
+// Ce que les contacts rapportent à chaque étoile : le texte de la bulle, et la ligne de la carte avec les étoiles dessinées
+// (le ✮ du texte est l'étoile d'or de la réputation, ui/icons : jamais pour un gang là où l'on peut dessiner l'argent).
+const FINDS = {
+  2: 'un service : un prêt, une enveloppe à porter ou une planque',
+  3: 'une affaire noire de ✮3, ou un service tant qu\'il en manque un',
+  4: 'une affaire de ✮4 une fois sur trois, sinon de ✮3',
+};
+const s15 = (n) => starEl(n, { size: 16 });
+const FIND_NODES = {
+  2: () => [FINDS[2]],
+  3: () => [s15(3), ' une affaire noire, ou un service tant qu\'il en manque un'],
+  4: () => [s15(4), ' une fois sur trois, sinon ', s15(3)],
+};
+
+// Les trois avantages, ceux de votre étoile allumés.
+export const perkChips = (lv) => h('div.mafia-perks', [2, 3, 4].map((n) => h('span.mafia-perk', { class: n <= lv ? 'on' : null, title: `✮${n} ${STAR_NAMES[n]} : ${STAR_PERKS[n]}` }, [starEl(n, { size: 15 }), h('span', PERK_SHORT[n])])));
+// L'en-tête d'un gang : son étoile, le nom de l'étoile, le gang.
+export function gangHead(company, port) {
+  const lv = starAt(company, port);
+  return h('div.mafia-head', [starEl(lv, { size: 34, title: lv ? `✮${lv} · ${STAR_NAMES[lv]}` : 'Ce gang ne vous connaît pas.' }), h('div', [
+    h('div.mafia-name', lv ? STAR_NAMES[lv] : 'Inconnu'),
+    h('div.mafia-gang', `${gangName(port)} · ${portName(port)}`), // nom du gang : article minuscule (milieu de phrase)
+  ])]);
+}
+// La fiche d'un gang vue de loin (page du port, page de la flotte fantôme) : l'étoile et ses avantages, rien d'autre.
+// compact : la page de la flotte fantôme (huit gangs) : l'étoile et son nom, les avantages sont dits une fois en tête.
+export function gangCard(state, company, port, extra = [], { compact = false } = {}) {
+  const lv = starAt(company, port);
+  if (compact) return h('div.mafia-card.compact', [gangHead(company, port), ...extra]);
+  return h('div.mafia-card', [
+    gangHead(company, port),
+    perkChips(lv),
+    lv < MAFIA.contactsFrom ? h('p.small.mafia-dim', 'Livrez des colis discrets partis d\'ici pour ouvrir vos contacts.') : null,
+    ...extra,
+  ]);
+}
+
+// Ce qu'il manque pour l'étoile suivante : une puce par sorte de mission.
+function ladderRow(company, port) {
+  const L = ladderOf(company, port);
+  if (!L.need) return h('p.small.mafia-dim', 'Au sommet : vous êtes de la famille.');
+  return h('div.mafia-ladder', [h('span', ['Vers ', starEl(L.lv + 1, { size: 18 }), ' :']), ...Object.entries(L.need).map(([k, n]) => {
+    const have = Math.min(n, L.have[k] || 0);
+    return h('span.mafia-step', { class: have >= n ? 'done' : null }, `${MISSION_WORDS[k]} ${have}/${n}${have >= n ? ' ✓' : ''}`);
+  })]);
+}
+
+// Un service trouvé, en une ligne, avec son bouton.
+function favourRow(app, f) {
+  const { state } = app;
+  const F = FAVOURS[f.kind], q = favourFor(state, f);
+  const what = f.kind === 'pret' ? `Prêter ${money(f.amount)}, rendu dans ${MAFIA.loan.days} jours avec ${Math.round(MAFIA.loan.rate * 100)} %`
+    : f.kind === 'enveloppe' ? `Porter une enveloppe à ${portName(f.to)} · ${money(f.pay)}`
+      : `${f.days} jours à quai, cales vides · ${money(f.pay)}`;
+  return h('div.mafia-favour', [
+    h('div', [h('b', `${F.icon} ${F.name}`), ' ', h('span', what), h('div.small.mafia-dim', q.ok ? `Proposé jusqu'au ${date(f.until, true)}.` : q.why)]),
+    h('button.btn.small', { onclick: () => favourDialog(app, f.id) }, 'Voir…'),
+  ]);
+}
+
+// La carte « Vos contacts » (onglet Contrats d'un navire à quai dans une ville de gang).
+export function contactsCard(app, ship) {
+  const { state } = app;
+  const port = ship.port, company = state.companies[ship.owner];
+  if (!port || ship.status !== 'port' || !darkPort(port) || !company?.human) return null;
+  const lv = starAt(company, port);
+  const box = h('div.mafia-card.contacts', [gangHead(company, port), perkChips(lv)]);
+  if (!lv) { box.append(h('p.small.mafia-dim', 'Ce gang ne vous connaît pas. Livrez un colis discret parti d\'ici (Propositions discrètes, plus bas).')); return box; }
+  box.append(ladderRow(company, port));
+  const v = vendettaOf(state, company, port);
+  // L'attente en cours : les contacts, ou la planque (l'arrêter ne coûte rien, mais la planque ne compte pas).
+  if (ship.busyWhat === 'contacts') {
+    box.append(h('div.mafia-wait', [h('span', `Vos hommes cherchent. Réponse avant le ${date(ship.busyUntil, true)}.`), h('button.btn.small.ghost', { onclick: () => app.act(() => stopWait(state, ship.id)) }, 'Arrêter')]));
+  } else if (ship.busyWhat === 'planque' && ship.hideout) {
+    box.append(h('div.mafia-wait', [h('span', [`🕳 Planque jusqu'au ${date(ship.busyUntil, true)} : ${money(ship.hideout.pay)} à la fin. Descente de police : `, h('b', riskWords(ship.hideout.odds, ship.crew || 0)), '.']),
+      h('button.btn.small.ghost', { title: 'Le navire est libre, mais la planque ne compte pas et ne paie rien.', onclick: () => app.act(() => stopWait(state, ship.id)) }, 'Arrêter')]));
+  } else if (lv >= MAFIA.contactsFrom) {
+    const why = contactsWhy(state, ship);
+    const [a, b] = contactsDays(company, port);
+    box.append(h('div.mafia-go', [
+      h('button.btn.mafia-btn', { disabled: !!why, title: why, onclick: () => app.act(() => app.withRng((rng) => startContacts(state, rng, ship))) }, [starEl(lv, { size: 18 }), h('span', 'Activer vos contacts')]),
+      h('div.small', { title: `${num(a)} à ${num(b)} jours à quai${a < MAFIA.contacts.days[0] ? ' (deux fois moins chez vous)' : ''}. Trois fois sur quatre, vos hommes reviennent avec ${FINDS[Math.min(4, lv)]}, pour vous seul, gardé ${MAFIA.contacts.keep} jours. Sinon, rien : une autre escale.` },
+        [`${num(a)} à ${num(b)} jours à quai · 3 fois sur 4 : `, ...FIND_NODES[Math.min(4, lv)](), '.']),
+      why && !v ? h('div.small.mafia-dim', why) : null,
+    ]));
+  }
+  if (v) box.append(h('p.small.neg', 'Vendetta dans ce pays : la Mafia veut votre sang, pas vos services.'));
+  const mine = (company.favours || []).filter((f) => f.port === port && f.until > state.t && (f.kind === 'pret' || f.shipId === ship.id));
+  if (mine.length) box.append(h('div.mafia-favours', mine.map((f) => favourRow(app, f))));
+  const loans = (company.mafiaLoans || []).filter((L) => L.port === port);
+  for (const L of loans) box.append(h('p.small', `💰 Prêt de ${money(L.amount)} : rendu le ${date(L.due, true)}${L.late ? ' (déjà en retard)' : ` avec ${money(L.back - L.amount)} d'intérêts`}.`));
+  return box;
+}
+
+// La fenêtre d'un service : tout ce qu'il coûte et rapporte, et ce qui arrive s'il tourne mal (règle n° 1).
+export async function favourDialog(app, favourId) {
+  const { state } = app;
+  const company = app.company(), f = (company?.favours || []).find((x) => x.id === favourId);
+  if (!f) return toast('Ce service n\'est plus proposé.', { kind: 'warn' });
+  const F = FAVOURS[f.kind], ship = shipById(state, f.shipId), q = favourFor(state, f);
+  const L = MAFIA.loan;
+  const lines = f.kind === 'pret' ? [
+    h('p', [`${gangName(f.port)} a besoin de liquide. Prêtez-lui `, h('b', money(f.amount)), ` : il vous le rend le ${date(state.t + L.days * 24, true)} avec `, h('b.pos', money(Math.round(f.amount * L.rate))), ' d\'intérêts.']),
+    h('p.warn-text', `Mais la Mafia paie quand elle veut : une fois sur deux, ${Math.round(L.lateDays / 30)} mois de retard ; une fois sur dix, jamais. Un prêt jamais rendu compte alors pour deux services.`),
+    h('p.small.mafia-dim', 'Pas d\'infamie, pas de vertu perdue. Le prêt compte comme service dès qu\'il est fait.'),
+  ] : f.kind === 'enveloppe' ? [
+    h('p', [`Une enveloppe pour un fonctionnaire de ${portName(f.to)} (${num(f.nm)} milles d'ici) : à remettre avant le ${date(state.t + f.days * 24, true)}. `, h('b.pos', money(f.pay)), ' pour la course.']),
+    h('p', 'Le navire la prend avec n\'importe quelle cargaison ou contrat. Personne ne fouille une enveloppe.'),
+    h('p.warn-text', `En retard : rapportez-la à ${portName(f.port)} dans les ${MAFIA.envelope.back} jours, sinon ${gangName(f.port)} vous retire une étoile.`),
+  ] : [
+    h('p', [`Le ${ship?.name || 'navire'} reste ${f.days} jours à quai, cales vides, pour les affaires du gang : `, h('b.pos', money(f.pay)), ` (${money(MAFIA.hideout.perDay)} par jour).`]),
+    ship ? h('p.warn-text', ['Descente de police : ', h('b', riskWords(hideoutOdds(state, ship), ship.crew || 0)), ' (plus le navire est discret, moins elle vient). Si elle descend : rien à votre nom, mais le navire repart à vide vers le port ouvert le plus proche, et le service ne compte pas.']) : null,
+    h('p.small.mafia-dim', 'Vous pouvez l\'arrêter quand vous voulez : elle ne compte pas et ne paie rien.'),
+  ];
+  const body = h('div', [...lines, q.ok ? h('p.small.mafia-dim', `Proposé jusqu'au ${date(f.until, true)}.`) : h('p.warn-text', q.why)]);
+  const v = await dialog({ title: `${F.icon} ${F.name} · ${portName(f.port)}`, body, dark: true, buttons: [
+    { label: 'Refuser', value: 'no', kind: 'ghost' }, { label: 'Plus tard', value: null, kind: 'ghost' },
+    { label: f.kind === 'pret' ? `Prêter ${money(f.amount)}` : 'Accepter', value: 'yes', kind: 'primary', attrs: { disabled: !q.ok } },
+  ] });
+  if (v === 'no') { app.act(() => declineFavour(state, company.id, f.id)); return; }
+  if (v !== 'yes') return;
+  const r = app.act(() => acceptFavour(state, company.id, f.id), { sound: f.kind === 'pret' ? 'pay' : null });
+  if (!r?.ok) return;
+  toast(f.kind === 'pret' ? `${money(f.amount)} prêtés à ${gangName(f.port)}.` : f.kind === 'enveloppe' ? `L'enveloppe est à bord du ${ship.name}. Cap sur ${portName(f.to)} quand vous voulez.` : `Le ${ship.name} reste à quai pour ${gangName(f.port)}.`, { timeout: 6000 });
+}

@@ -70,3 +70,90 @@ export function paintStowPlan(g, t, o = {}) {
   }
   vignette(g, 'rgba(10,14,30,A)', 0.3);
 }
+
+// ---------- Largage au large : le patron montre qu'il ne faut pas entrer au port ----------
+// Pour un blacklisté, un port fermé (choix du propriétaire 2026-12-10) : même capot, même gant, cette fois une carte
+// marine. Il entoure le port de rouge et le barre, pousse du doigt votre navire jusqu'au bord du cercle, un go-fast blanc
+// sort de la côte prendre la marchandise, puis le navire repart seul vers un autre port, ouvert.
+const CHART = '#efe6cf', WATER = '#d4e3e4', DEEP = '#bfd4d8', LAND = '#d9c79a', COAST = '#5a4632';
+const coastX = (y) => Math.round(126 + 9 * Math.sin(y / 11) + (y > 40 && y < 60 ? 6 * Math.sin((y - 40) / 20 * Math.PI) : 0));
+const PORT = [130, 50], OTHER = [134, 86], RING = 20, DROP = [PORT[0] - RING - 1, PORT[1] + 3];
+// Le navire sur la carte, vu de dessus : coque pointue de la couleur de la compagnie, cap à droite (dir 1) ou à gauche.
+function token(g, x, y, c, dir = 1) {
+  x = Math.round(x); y = Math.round(y);
+  R(g, x - 7, y - 2, 12, 5, c); R(g, x + (dir > 0 ? 5 : -7), y - 1, 2, 3, c); R(g, x + (dir > 0 ? 7 : -8), y, 1, 1, c); // la coque, l'étrave
+  R(g, x - 7, y + 3, 12, 1, 'rgba(0,0,0,0.25)'); // son ombre sur le papier
+  R(g, x + (dir > 0 ? -6 : 2), y - 1, 3, 3, '#f4f1e6'); // la passerelle
+}
+function goFastToken(g, x, y, dir, t) {
+  x = Math.round(x); y = Math.round(y);
+  R(g, x - 3, y - 1, 7, 2, '#f4f4f4'); R(g, x + (dir > 0 ? 4 : -5), y - 1, 1, 1, '#f4f4f4'); R(g, x + (dir > 0 ? -3 : 3), y - 1, 1, 2, '#2f6db5');
+  for (let i = 1; i < 7; i++) if ((i + Math.floor(t * 10)) % 2) R(g, x - dir * (3 + i * 2), y - 1 + (i % 2), 1, 1, '#ffffff'); // le sillage
+}
+// La vedette des garde-côtes, grise, qui patrouille devant le port : la raison du cercle.
+// Gyrophare bleu qui clignote, comme la vedette des films de patrouille (Design coordination : sans lui, un gris neutre se
+// lit comme n'importe quel navire). Le go-fast reste blanc : c'est celui du film de livraison qui suit.
+function patrolToken(g, x, y, dir, t) {
+  x = Math.round(x); y = Math.round(y);
+  R(g, x - 4, y - 1, 8, 3, '#6b7480'); R(g, x + (dir > 0 ? 4 : -5), y, 1, 1, '#6b7480'); R(g, x - 1, y - 1, 2, 2, '#e8ecef');
+  if (Math.floor(t * 4) % 2) { R(g, x, y - 2, 1, 1, '#4aa3ff'); R(g, x - 1, y - 3, 3, 3, 'rgba(74,163,255,0.35)'); }
+}
+const lerp = (a, b, k) => a + (b - a) * k;
+export function paintDropOff(g, t, o = {}) {
+  g.drawImage(bands('sky-night-dark', NIGHT_SKY, 50), 0, 0);
+  R(g, 0, 50, W, 44, '#11141a');
+  // La carte : la mer, les fonds en pointillés, la terre à droite, le trait de côte
+  R(g, 12, 9, 178, 86, 'rgba(0,0,0,0.5)'); R(g, 10, 7, 178, 86, CHART);
+  for (let y = 8; y < 92; y++) {
+    const cx = coastX(y);
+    R(g, 11, y, cx - 11, 1, WATER); R(g, 11, y, Math.max(0, cx - 40), 1, DEEP);
+    R(g, cx, y, 187 - cx, 1, LAND); R(g, cx, y, 1, 1, COAST);
+    if (y % 2) { R(g, cx - 12, y, 1, 1, '#9fbfc6'); R(g, cx - 26, y, 1, 1, '#9fbfc6'); }
+  }
+  for (let x = 30; x < 120; x += 24) for (let y = 16; y < 90; y += 18) R(g, x, y, 1, 1, '#8aa8b0'); // les sondes
+  // La rose des vents, le coin qui rebique
+  R(g, 26, 18, 1, 9, COAST); R(g, 22, 22, 9, 1, COAST); R(g, 26, 16, 1, 1, RED);
+  R(g, 180, 7, 8, 8, '#d9ccb0'); R(g, 180, 7, 1, 8, '#fff8e6');
+  // Les deux ports : celui de l'affaire, celui où le navire finit
+  for (const [x, y] of [PORT, OTHER]) { R(g, x - 1, y - 1, 3, 3, COAST); R(g, x, y, 1, 1, CHART); }
+  R(g, 0, 94, W, 18, '#0d0d10'); R(g, 0, 94, W, 1, '#26262c'); R(g, 0, 100, W, 1, '#141418'); // le capot
+  R(g, 10, 7, 178, 86, 'rgba(255,246,192,0.05)');
+  const c = o.color || '#c0392b';
+  const pk = (Math.sin(t * 1.3) + 1) / 2; patrolToken(g, PORT[0] - 8 - pk * 6, PORT[1] - 6 + pk * 12, Math.cos(t * 1.3) > 0 ? 1 : -1, t);
+  // 1. Le cercle rouge autour du port, puis la croix
+  const p1 = clamp01((t - 0.4) / 0.9), p2 = clamp01((t - 1.4) / 0.3);
+  const n = Math.round(p1 * 64);
+  for (let i = 0; i < n; i++) { const a = Math.PI + (i / 64) * Math.PI * 2; if (i % 4 < 3) R(g, Math.round(PORT[0] + Math.cos(a) * RING), Math.round(PORT[1] + Math.sin(a) * RING * 0.9), 1, 1, RED); }
+  if (p2 > 0) { const k = Math.round(p2 * 7); for (let i = 0; i < k; i++) { R(g, PORT[0] - 3 + i, PORT[1] - 3 + i, 1, 1, RED); R(g, PORT[0] + 3 - i, PORT[1] - 3 + i, 1, 1, RED); } }
+  // 2. Le doigt pousse le navire jusqu'au bord du cercle ; la route en pointillé derrière lui
+  const S = [24, 72], p3 = ease(clamp01((t - 1.9) / 1.6));
+  let sx = lerp(S[0], DROP[0] - 8, p3), sy = lerp(S[1], DROP[1], p3), dir = 1;
+  for (let k = 0; k < p3; k += 0.04) if (Math.round(k * 25) % 2) R(g, Math.round(lerp(S[0], DROP[0] - 8, k)), Math.round(lerp(S[1], DROP[1], k)) + 2, 1, 1, COAST);
+  // 3. Le go-fast sort de la côte, prend la marchandise bord à bord, rentre
+  const p4 = clamp01((t - 3.7) / 1.4);
+  if (p4 > 0 && p4 < 1) {
+    const out = p4 < 0.45 ? ease(p4 / 0.45) : p4 < 0.6 ? 1 : 1 - ease((p4 - 0.6) / 0.4);
+    goFastToken(g, lerp(PORT[0] - 4, DROP[0] + 3, out), lerp(PORT[1] + 1, DROP[1] - 2, out), p4 < 0.6 ? -1 : 1, t);
+  }
+  // 4. Le navire repart seul, contourne le cercle, entre dans l'autre port
+  const p5 = ease(clamp01((t - 5.2) / 1.6));
+  if (p5 > 0) {
+    const path = [[DROP[0] - 8, DROP[1]], [DROP[0] - 6, OTHER[1] - 3], [OTHER[0] - 10, OTHER[1]]];
+    const seg = p5 < 0.5 ? 0 : 1, k = p5 < 0.5 ? p5 * 2 : (p5 - 0.5) * 2;
+    sx = lerp(path[seg][0], path[seg + 1][0], k); sy = lerp(path[seg][1], path[seg + 1][1], k);
+    for (let j = 0; j < 12; j++) { const q = j / 12; if (q < p5 && j % 2) { const s2 = q < 0.5 ? 0 : 1, k2 = q < 0.5 ? q * 2 : (q - 0.5) * 2; R(g, Math.round(lerp(path[s2][0], path[s2 + 1][0], k2)) - 3, Math.round(lerp(path[s2][1], path[s2 + 1][1], k2)) + 2, 1, 1, COAST); } }
+  }
+  token(g, sx, sy, c, dir);
+  if (p5 >= 1) { R(g, OTHER[0] - 3, OTHER[1] - 3, 7, 1, COAST); R(g, OTHER[0] - 3, OTHER[1] + 3, 7, 1, COAST); R(g, OTHER[0] - 3, OTHER[1] - 3, 1, 7, COAST); R(g, OTHER[0] + 3, OTHER[1] - 3, 1, 7, COAST); } // entouré : là, oui
+  // Le gant : le marqueur pour le cercle et la croix, puis l'index sur le navire ; il se retire quand le go-fast sort
+  let hx = null, hy = null, finger = false;
+  if (t > 0.2 && t < 1.4) { const a = Math.PI + clamp01((t - 0.4) / 0.9) * Math.PI * 2; hx = PORT[0] + Math.cos(a) * RING; hy = PORT[1] + Math.sin(a) * RING * 0.9; }
+  else if (t >= 1.4 && t < 1.9) { const k = p2; hx = PORT[0] + 3 - k * 6; hy = PORT[1] - 3 + k * 6; }
+  else if (t >= 1.9 && t < 3.7) { hx = sx - 9; hy = sy; finger = true; }
+  if (hx !== null) {
+    hx = Math.round(hx); hy = Math.round(hy);
+    if (finger) { R(g, hx, hy - 1, 3, 2, '#141418'); R(g, hx + 2, hy - 4, 6, 5, '#141418'); R(g, hx + 7, hy - 4, 26, 4, '#2b2b30'); R(g, hx + 7, hy - 4, 2, 4, '#e8e2d0'); } // l'index tendu, la main, la manche
+    else { line(g, hx, hy, hx + 4, hy - 6, '#c9c9c9'); R(g, hx, hy, 1, 1, RED); R(g, hx + 3, hy - 9, 6, 4, '#141418'); R(g, hx + 8, hy - 7, 14, 4, '#141418'); R(g, hx + 8, hy - 8, 14, 1, '#2b2b30'); R(g, hx + 20, hy - 8, 30, 6, '#2b2b30'); R(g, hx + 18, hy - 8, 2, 6, '#e8e2d0'); }
+  }
+  vignette(g, 'rgba(10,14,30,A)', 0.3);
+}

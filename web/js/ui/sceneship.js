@@ -6,6 +6,7 @@
 import { shipLayer } from './pixelship.js';
 import { artKey, artOf } from './futureships.js';
 import { wearOf } from './shipart.js';
+import { R, clamp01 } from './pixel.js';
 
 export const PX_PER_M = 0.55; // pixels de scène par mètre de navire
 // Modèle de remplacement quand la scène ne connaît pas le navire (générique, monde, aperçus).
@@ -27,6 +28,12 @@ export function sceneListing(l) {
   return { type: l.type, art: artKey(l.type, l.gen, l.opts), name: l.name || '', wear: wearOf(l.type, l.condition, l.age), dmg: (100 - l.condition) / 100, laden: false, color: LISTING_COLOR, logo: null, seed: `l${l.id}` };
 }
 export const LISTING_COLOR = '#8a8f96';
+// Étrave qui centre le navire en cx, sans dépasser maxBow : un grand navire déborde à gauche.
+export const bowAt = (sh, cx, maxBow = 196) => Math.min(maxBow, Math.round(cx + sh.len / 2));
+// Pont sous l'abscisse x, pour un navire posé en (bx, wy).
+export const deckUnder = (sh, bx, wy, x) => Math.round(wy + sh.deck(clamp01(sh.fr(x - bx))));
+// Passerelle en marches, du pont (x, y0) jusqu'au quai (y1), vers la droite.
+export function gangway(g, x, y0, y1, c = '#8a6a3a') { for (let i = 0; i * 2 < y1 - y0; i++) R(g, x + i * 2, y0 + i * 2, 3, 1, c); }
 
 const keels = new WeakMap();
 // Carène sous la flottaison, pour un navire sur sa cale : antifouling rouge, effilé aux bouts.

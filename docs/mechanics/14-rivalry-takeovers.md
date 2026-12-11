@@ -37,12 +37,12 @@ The player picks **where** (front) and **how far** (step):
   size. Lasts `days` 60; hits at random days 2–59, each a share of the total ± 25 %.
 - Money fronts: total loss `impact` = price × U(1.4, 2.6), about twice what was paid; joint: 2.5 × a single open war
   (`jointBoost`, owner's number).
-- **Mafia ties** (owner's pick 2026-12-07, "players that have bonds with mafia ... hit harder; infamy points should
-  help"): on the ships front only, the loss is × (1 + `mafia` 1 % × infamy), infamy = public + secret file
-  (`infamyTotal`: the gangs know even when the press doesn't), capped at the blacklist line (`BLACKLIST.infamy` 80,
-  so +80 % at most; `mafiaBonus`). In a joint campaign each payer brings its own ties for its half (the average).
-  Price, parry and leak odds are unchanged. Shown on the ships tile (« Vos liens : +N % », or « Plus fort avec de
-  l'infamie »; the rule in its tooltip) and as a line under the forecast; the victim's rumour range includes it
+- **Mafia ties** (owner's pick 2026-12-07, "players that have bonds with mafia ... hit harder"; since 0.037 from the
+  gangs' stars, owner's pick 2026-12-10): on the ships front only, the loss is × (1 + `MAFIA.ties` 5 % × every star above
+  ★1, all gangs together), capped at `MAFIA.tiesMax` 80 % (`mafiaTies` in `sim/mafia.js`, `mafiaBonus` in `plots.js`; the
+  old `CAMPAIGN.mafia` per infamy point is gone). In a joint campaign each payer brings its own ties for its half (the average).
+  Price, parry and leak odds are unchanged. Shown on the ships tile (« Vos liens : +N % », or « Plus fort avec des
+  étoiles chez les gangs »; the rule in its tooltip) and as a line under the forecast; the victim's rumour range includes it
   (`p.mafia`, kept on the campaign). The payers' hit notes carry `hit.mafia`. Image front: `image` [0, 4, 8, 12, 30] points over the campaign. The forecast
   (`campaignForecast`) shows the range before paying; every hit is a booked amount on a real ship, so it cannot be
   dodged and the promise is exact.

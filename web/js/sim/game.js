@@ -37,7 +37,8 @@ import { gainXp, aiTrain, skillWear, pointsEarned, XP_STEPS } from './crew.js';
 import { speedMod, autoFuel, selfRepairDaily, genNow, stepOf, sealedTransponder, tankOf, isElectric } from './tech.js';
 import { WARRANTY_DAYS, ELECTRIC, TECH_TRUST, TECH_START } from '../data/tech.js';
 import { iceDaily, isSeasonal, iceOpen, escortFee, escortText, forecastText } from './ice.js';
-import { darkOnArrival, darkDaily, maybeDarkOffer, darkPort, charityDelivered, aidVirtue } from './dark.js';
+import { darkOnArrival, darkDaily, maybeDarkOffer, darkPort, charityDelivered, aidVirtue, darkDrop } from './dark.js';
+import { resolveContacts, endHideout, envelopeOnArrival, mafiaDaily } from './mafia.js';
 import { maybeBigOffer, bigCargo, bigDaily } from './bigjob.js';
 import { honoursDaily, onDelivered, onStain, onEliminated, onAid, onVoyageProfit, onIceTrip, onTripPaid } from './honours.js';
 import { levelsDaily, victoryDaily } from './victory.js';
@@ -236,6 +237,7 @@ export function tick(state, ctx, hours = 1) {
     stepHour(state, ctx, rng, notes);
     lowCash(state, before, notes);
   }
+  if (state.queuedNotes?.length) { notes.push(...state.queuedNotes); state.queuedNotes = []; } // étoiles des gangs (sim/mafia.js) et autres notes mises de côté
   state.rng = rng.s;
   return notes;
 }
@@ -296,6 +298,8 @@ function portHour(state, ctx, rng, ship, notes) {
       return;
     }
     if (what === 'démarchage') { resolveProspect(state, ctx, rng, ship, notes); return; } // ses commerciaux ont fini : le résultat suffit
+    if (what === 'contacts') { resolveContacts(state, ctx, rng, ship, notes); return; } // ses contacts reviennent, avec ou sans travail (sim/mafia.js)
+    if (what === 'planque') endHideout(state, ctx, rng, ship, notes); // fin de la planque : la paie, ou la police et le départ à vide (sim/mafia.js)
     if (what === 'déchargement' && ship.pendingDelivery) deliverContract(state, ship, rng, notes);
     // Cales vides dans un port louche sous embargo : les gangs peuvent proposer une affaire.
     // La grosse affaire de l'année passe avant (sim/bigjob.js) : une seule proposition des gangs par escale.
@@ -313,7 +317,7 @@ function portHour(state, ctx, rng, ship, notes) {
       else note(state, notes, 'depart', ship, `Le ${ship.name} appareille.`);
       return;
     }
-    const labels = { chargement: 'a terminé son chargement', 'déchargement': 'a terminé son déchargement', 'réparation': 'est réparé', 'réarmement': 'est réarmé', 'détention': 'est remis en état et libéré par les inspecteurs', saisie: 'est libéré par la douane', installation: 'a son nouvel équipement', retenue: 'est enfin autorisé à repartir', otages: 'est libéré par ses ravisseurs', 'confisqué': 'est rendu par la justice', recrutement: 'a un nouvel équipage', inspection: 'a passé son inspection', refonte: 'sort de sa grande refonte', 'papiers réécrits': 'a ses papiers réécrits' };
+    const labels = { chargement: 'a terminé son chargement', 'déchargement': 'a terminé son déchargement', 'réparation': 'est réparé', 'réarmement': 'est réarmé', 'détention': 'est remis en état et libéré par les inspecteurs', saisie: 'est libéré par la douane', installation: 'a son nouvel équipement', retenue: 'est enfin autorisé à repartir', otages: 'est libéré par ses ravisseurs', 'confisqué': 'est rendu par la justice', recrutement: 'a un nouvel équipage', inspection: 'a passé son inspection', refonte: 'sort de sa grande refonte', 'papiers réécrits': 'a ses papiers réécrits', planque: 'a fini sa planque' };
     if (what === 'inspection' && ship.fakeCert?.t >= state.t - SURVEY.fake.hours - 1) labels.inspection = 'a ses nouveaux certificats';
     if (what !== 'chargement' && lotOnArrival(state, ctx, ship, notes)) return; // libéré : le lot soldé l'attendait
     offerFamily(state, ctx, rng, ship); // famille d'abord : un contrat l'attend chez lui
@@ -517,7 +521,7 @@ function seizedForCaptain(state, ctx, ship, company, to, notes) {
 function arrive(state, ctx, ship, notes, rng) {
   const T = SHIP_TYPES[ship.type];
   const company = companyOf(state, ship);
-  const to = ship.voyage.to;
+  const to = ship.voyage.to, speed = ship.voyage.speed;
   const ord = voyageOrder(state, ship), departT = ship.voyage.departT; // ordre des mers et mesures du conseil du jour du départ : amende d'embargo et inspection s'y tirent (règle n° 1)
   // Allure économique : moins d'émissions, un peu de vertu (selon le ralentissement et la longueur du voyage).
   const sv = slowVirtue(company, ship.voyage.speed, T.speed, (ship.voyage.nm || 0) / (24 * ship.voyage.speed));
@@ -528,6 +532,15 @@ function arrive(state, ctx, ship, notes, rng) {
   ship.port = to;
   ship.voyage = null;
   ctx.forget(ship.id);
+  // Largage au large d'un port fermé (sim/dark.js DROP) : le navire n'accoste pas, ni droits ni escale ; livré (ou en
+  // retard), il repart seul vers le port ouvert nommé à l'offre, le plein des deux étapes déjà fait.
+  if (ship.dark?.drop && ship.dark.to === to && rng) {
+    const land = darkDrop(state, rng, ship, notes, note);
+    if (land && !act.depart(state, ctx, ship.id, land, speed, false).ok && !act.depart(state, ctx, ship.id, land, speed, true).ok) {
+      note(state, notes, 'idle', ship, `Le ${ship.name} attend au large de ${portName(to)} : impossible de repartir vers ${portName(land)}. Donnez-lui une autre destination.`);
+    }
+    return;
+  }
   if (company.human && seizingFlag(ship.captainName) === PORTS[to].flag) { seizedForCaptain(state, ctx, ship, company, to, notes); return; }
   const fee = eco.shipPortFee(ship, to, state); // droits réduits : logisticiens au niveau 3, haut fait ou record (sim/perks.js)
   book(state, company, -fee, 'ports', ship);
@@ -553,6 +566,7 @@ function arrive(state, ctx, ship, notes, rng) {
     const onNote = (kind, text, extra = {}) => { const n0 = notes.length; note(state, notes, kind, ship, text); if (notes.length > n0) Object.assign(notes[notes.length - 1], extra); };
     checkSanctions(state, rng, ship, to, onNote, ord, departT);
     contrabandOnArrival(state, rng, ship, to, onNote);
+    envelopeOnArrival(state, ship, to, notes); // l'enveloppe d'un gang, remise ou rapportée (sim/mafia.js)
     // Gangs, cargaison noire ; la grosse affaire de l'année (sim/bigjob.js) : sa douane, sa livraison, sa proposition.
     darkOnArrival(state, ctx, rng, ship, to, notes, note, { cargo: () => bigCargo(state, rng, ship, to, notes, note), offer: () => maybeBigOffer(state, ctx, rng, ship, to, notes, note) });
   }
@@ -792,6 +806,7 @@ function daily(state, ctx, rng, notes) {
   iceDaily(state, notes);
   endHullBans(state); // côtes fragiles : fin des fermetures aux pétroliers sans coque renforcée
   darkDaily(state, ctx, rng, notes, note); // vendettas de la Mafia : un navire resté cales vides peut sauter
+  mafiaDaily(state, rng, notes); // prêts aux gangs échus, enveloppes en retard (sim/mafia.js)
   bigDaily(state, rng, notes); // grosses affaires : surveillance des IA, événement le jour dit
   // Port de l'ombre : un navire libre et vide qui attend à quai chez lui reçoit aussi une affaire (sim/dark.js).
   for (const ship of state.ships) if (isIdle(ship) && !onOrders(ship) && shadowHome(companyOf(state, ship), ship.port)) maybeDarkOffer(state, ctx, rng, ship, ship.port, notes, note);

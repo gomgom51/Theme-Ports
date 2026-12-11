@@ -25,7 +25,8 @@ cards and today's target with its parts.
   (see "Trust vs rivals" below).
 - Every change is logged by cause (`standingMonth`) for the monthly summary.
 
-(Do not confuse with `company.trust[port]` = gangs' trust, see [11](11-grey-black-trade.md).)
+(Do not confuse with `company.mafia[port]` = the gangs' stars ★1–★4, see [11](11-grey-black-trade.md); the old `company.trust[port]`
+is only read once, to convert a save.)
 
 ## Who reads trust
 

@@ -2,7 +2,7 @@
 // Un dessin sans émoji (variante en attente) reçoit seulement un point de code privé (U+E000…).
 export const CPS = {
   alertes: ['🔔'], flotte: ['🚢'], boutique: ['🏗'], bureau: ['💼', '🏢'], marches: ['📈'], journal: ['📰'],
-  confiance: ['🤝'], vertu: ['💚'], etoile: ['★', '⭐'], embargo: ['⚖'], cereales: ['🌾'], brut: ['🛢'], raffines: ['⛽'],
+  confiance: ['🤝'], vertu: ['💚'], etoile: ['★', '⭐'], etoile_mafia: ['✮'], enveloppe: ['✉'], embargo: ['⚖'], cereales: ['🌾'], brut: ['🛢'], raffines: ['⛽'],
   manufactures: ['📦'], cafe: ['☕'], fruits: ['🍌'], minerai: ['⛰'], charbon: ['⚫'], engrais: ['🧪'], machines: ['⚙'],
   acier: ['🔩'], bois: ['🪵'], chimie: ['⚗'], gpl: ['🔥'], gnl: ['💧'], vehicules: ['🚗'], colis: ['🏭'], ancre: ['⚓'],
   vic_domination: ['🚩'], vic_reputation: ['🌟'], vic_legend: ['🏆'], vic_shadow: ['🗡'], aide: ['❤'], famille: ['♥'], appel: ['📣'], dossier: ['📋'],

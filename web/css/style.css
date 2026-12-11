@@ -2,7 +2,7 @@
 /* Icônes du jeu : une police en couleur qui dessine les émojis du code à la façon du jeu (tools/icons).
    La plage unicode limite la police à ces caractères : le texte n'attend jamais son chargement.
    Elle est en tête de chaque pile de polices (var(--icons)), y compris sur la carte (ui/map.js). */
-@font-face { font-family: 'PdaIcons'; font-display: block; src: url('../fonts/pda-icons.woff2') format('woff2'); unicode-range: U+200D, U+23ED, U+23F0, U+23F3, U+23F8-23F9, U+2605, U+2615, U+2620, U+2623, U+2665, U+2693-2694, U+2696-2697, U+2699, U+26A0-26A1, U+26AB, U+26D4, U+26F0, U+26F5, U+26FD, U+2708, U+2728, U+2744, U+2764, U+2B50, U+FE0E-FE0F, U+1F30A, U+1F310, U+1F31F, U+1F32C, U+1F331, U+1F33E-1F33F, U+1F34C, U+1F396, U+1F3A9, U+1F3AC, U+1F3B2, U+1F3B5, U+1F3C6, U+1F3D7, U+1F3DB-1F3DC, U+1F3E2, U+1F3E6, U+1F3ED, U+1F400, U+1F426, U+1F441, U+1F468, U+1F474, U+1F477, U+1F480, U+1F489-1F48A, U+1F49A, U+1F4A3-1F4A4, U+1F4A7, U+1F4AC, U+1F4B0, U+1F4B3, U+1F4BC, U+1F4C8-1F4C9, U+1F4CB, U+1F4D6, U+1F4DE, U+1F4E1, U+1F4E3, U+1F4E6, U+1F4F0, U+1F501-1F502, U+1F507-1F508, U+1F50A-1F50B, U+1F512, U+1F514, U+1F525, U+1F527, U+1F529, U+1F52B, U+1F52D, U+1F573-1F575, U+1F5A5, U+1F5E1, U+1F5E3, U+1F694, U+1F697, U+1F6A2, U+1F6A7-1F6A9, U+1F6AB, U+1F6E0-1F6E2, U+1F6F0, U+1F91D, U+1F92B, U+1F947-1F949, U+1F977, U+1F9BA, U+1F9CA, U+1F9D1, U+1F9D4, U+1F9E8, U+1F9EA, U+1F9ED, U+1F9EF-1F9F1, U+1F9F9, U+1FA96, U+1FA9D, U+1FA9F, U+1FAB5, U+1FAE7; }
+@font-face { font-family: 'PdaIcons'; font-display: block; src: url('../fonts/pda-icons.woff2') format('woff2'); unicode-range: U+200D, U+23ED, U+23F0, U+23F3, U+23F8-23F9, U+2605, U+2615, U+2620, U+2623, U+2665, U+2693-2694, U+2696-2697, U+2699, U+26A0-26A1, U+26AB, U+26D4, U+26F0, U+26F5, U+26FD, U+2708-2709, U+2728, U+272E, U+2744, U+2764, U+2B50, U+FE0E-FE0F, U+1F30A, U+1F310, U+1F31F, U+1F32C, U+1F331, U+1F33E-1F33F, U+1F34C, U+1F396, U+1F3A9, U+1F3AC, U+1F3B2, U+1F3B5, U+1F3C6, U+1F3D7, U+1F3DB-1F3DC, U+1F3E2, U+1F3E6, U+1F3ED, U+1F400, U+1F426, U+1F441, U+1F468, U+1F474, U+1F477, U+1F480, U+1F489-1F48A, U+1F49A, U+1F4A3-1F4A4, U+1F4A7, U+1F4AC, U+1F4B0, U+1F4B3, U+1F4BC, U+1F4C8-1F4C9, U+1F4CB, U+1F4D6, U+1F4DE, U+1F4E1, U+1F4E3, U+1F4E6, U+1F4F0, U+1F501-1F502, U+1F507-1F508, U+1F50A-1F50B, U+1F512, U+1F514, U+1F525, U+1F527, U+1F529, U+1F52B, U+1F52D, U+1F573-1F575, U+1F5A5, U+1F5E1, U+1F5E3, U+1F694, U+1F697, U+1F6A2, U+1F6A7-1F6A9, U+1F6AB, U+1F6E0-1F6E2, U+1F6F0, U+1F91D, U+1F92B, U+1F947-1F949, U+1F977, U+1F9BA, U+1F9CA, U+1F9D1, U+1F9D4, U+1F9E8, U+1F9EA, U+1F9ED, U+1F9EF-1F9F1, U+1F9F9, U+1FA96, U+1FA9D, U+1FA9F, U+1FAB5, U+1FAE7; }
 @font-face { font-family: 'Libre Baskerville'; font-weight: 700; font-style: normal; font-display: swap; src: url('../fonts/libre-baskerville-latin-700-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Libre Baskerville'; font-weight: 400; font-style: italic; font-display: swap; src: url('../fonts/libre-baskerville-latin-400-italic.woff2') format('woff2'); }
 /* Stardos Stencil : la police du logo (ui/brand.js), lettres de pochoir comme sur les caisses et les conteneurs. */
@@ -426,7 +426,7 @@ html.no-motion .now-chip.in { animation: none; }
 .so-stage i { width: 11px; height: 11px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1.5px var(--ink); }
 .so-main { display: flex; align-items: center; gap: 6px; }
 .so-ico { display: block; line-height: 0; filter: drop-shadow(0 0 1.2px #f3eee2) drop-shadow(0 0 1.2px #f3eee2); }
-.so-ico .so-knife { width: 58px; height: 58px; margin: -6px -2px -4px -4px; }
+.so-ico .so-mstar { width: 46px; height: 46px; } /* étoile de la Mafia, contour blanc (ui/mafiastar.js) */
 .so-ico .so-star { width: 44px; height: 44px; }
 .so-rim { position: relative; padding: 3px; border-radius: 17px;
   background: linear-gradient(90deg, #b7c0c5, #dfe5e8 30%, #e3b85c 70%, #b07a14);
@@ -2190,3 +2190,57 @@ span.juke-btn { cursor: default; border-style: dashed; }
 /* Visite guidée : Max se présente pendant le premier contrat. */
 .guide-advisor { display: flex; gap: 10px; align-items: center; margin: 2px 0 8px; padding: 6px 8px 6px 6px; background: rgba(251, 248, 241, 0.1); border-radius: 8px; }
 .guide-advisor p { margin: 0; font-size: 13px; line-height: 1.35; }
+
+/* ---------- La Mafia (sim/mafia.js, ui/mafia.js, choix du propriétaire 2026-12-10) : l'étoile de chaque gang (argent,
+   contour violet, ui/mafiastar.js), la carte des contacts, le tableau, la page de la flotte fantôme. Thème sombre :
+   fond --shady, or --shady-gold, noms en --serif. ---------- */
+.mafia-star { display: inline-block; width: var(--s); height: var(--s); line-height: 0; vertical-align: -0.22em; flex: none; }
+.mafia-star svg { display: block; width: 100%; height: 100%; }
+.mafia-card { background: var(--shady); color: var(--shady-ink); border: 1px solid #17131b; border-top: 3px solid #5b3a8c;
+  border-radius: var(--radius); padding: 10px 12px; margin-bottom: 8px; }
+.mafia-head { display: flex; align-items: center; gap: 10px; }
+.mafia-name { font-family: var(--serif); font-weight: 700; font-size: 16px; color: var(--shady-gold); line-height: 1.2; }
+.mafia-gang { font-size: 12px; color: rgba(243, 238, 226, .7); }
+.mafia-perks { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
+.mafia-perk { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 700; padding: 2px 8px 2px 4px;
+  border-radius: 999px; border: 1px solid rgba(243, 238, 226, .16); color: rgba(243, 238, 226, .42); }
+.mafia-perk .mafia-star { opacity: .4; filter: grayscale(1); }
+.mafia-perk.on { color: var(--shady-ink); border-color: rgba(245, 194, 107, .55); background: rgba(245, 194, 107, .08); }
+.mafia-perk.on .mafia-star { opacity: 1; filter: none; }
+.mafia-dim { color: rgba(243, 238, 226, .62); margin: 6px 0 0; }
+.mafia-ladder { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px; margin: 8px 0 2px; }
+.mafia-step { padding: 1px 8px; border-radius: 999px; border: 1px dashed rgba(243, 238, 226, .35); }
+.mafia-step.done { border-style: solid; border-color: var(--shady-gold); color: var(--shady-gold); }
+.mafia-go { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 10px; }
+.mafia-go > .small { flex: 1 1 200px; }
+.btn.mafia-btn { display: inline-flex; align-items: center; gap: 6px; background: var(--shady-gold); color: var(--shady); border-color: var(--shady-gold); }
+.btn.mafia-btn:disabled { background: transparent; color: rgba(243, 238, 226, .5); border-color: rgba(243, 238, 226, .3); }
+.mafia-wait, .mafia-favour { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px;
+  padding: 6px 8px; border-radius: 8px; background: rgba(0, 0, 0, .28); font-size: 12.5px; }
+.mafia-favours { margin-top: 4px; }
+.mafia-card .btn.ghost { color: var(--shady-ink); border-color: rgba(243, 238, 226, .35); background: transparent; }
+.mafia-card .neg, .dialog.dark .neg { color: #ff9a8a; }
+.mafia-card .warn-text, .dialog.dark .warn-text { color: #f0b46a; }
+.dialog.dark .pos { color: #8fd6a4; }
+.tag.mafia-tag { display: inline-flex; align-items: center; gap: 3px; background: var(--shady); color: var(--shady-gold); border-color: #5b3a8c; }
+.mafia-country { margin: 12px 0; }
+.mafia-country-title { display: flex; align-items: center; gap: 6px; font-weight: 800; margin-bottom: 6px; }
+.mafia-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.mafia-grid .mafia-card { margin-bottom: 0; }
+.mafia-card.compact { padding: 8px 10px; }
+.mafia-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 10px 0 2px; }
+.mafia-legend .mafia-perks { margin: 0; }
+.mafia-legend .mafia-perk.on { background: var(--shady); }
+.mafia-go > .small .mafia-star, .mafia-ladder .mafia-star { vertical-align: -0.28em; }
+/* Le tableau du gang (ui/dark.js boardCard), dans le panneau du navire comme dans la fenêtre d'arrivée. */
+.mafia-board { background: var(--shady); color: var(--shady-ink); border: 1px solid #17131b; border-top: 3px solid #5b3a8c;
+  border-radius: var(--radius); padding: 10px 12px; margin-bottom: 8px; }
+.mafia-board .pic-title { color: var(--shady-gold); }
+.mafia-board .card { background: rgba(0, 0, 0, .28); border-color: rgba(243, 238, 226, .14); }
+.mafia-board .card-sub, .mafia-board .muted { color: rgba(243, 238, 226, .72); }
+.mafia-board .price { color: var(--shady-gold); }
+.mafia-board .card-side .btn { background: var(--shady-gold); color: var(--shady); border-color: var(--shady-gold); }
+.mafia-board .card-side .btn:disabled { background: transparent; color: rgba(243, 238, 226, .5); border-color: rgba(243, 238, 226, .3); }
+.mafia-board .neg { color: #ff9a8a; }
+.mafia-board .warn-text { color: #f0b46a; }
+.mafia-board .hint { color: var(--shady-ink); }

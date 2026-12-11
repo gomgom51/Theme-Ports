@@ -56,7 +56,7 @@ insider, Gdańsk a national yard.
 
 | Effect | Where |
 |---|---|
-| Gangs' trust at home starts at `DARK.trust` (2) → the home gang's board is open from day one, a new job every `DARK.homeCooldown` (7) days | `dark.trustAt`, `dark.boardEvery` |
+| The home gang starts at ★2 (`MAFIA.home`): contacts open from day one, half the wait (`MAFIA.contacts.homeK`); at ★3 its private board adds a job every `DARK.homeCooldown` (7) days | `mafia.starAt`, `mafia.contactsDays`, `dark.refreshBoard` |
 | Home customs × `HOME.customs` (0.3) for parcels and dark cargo | `shady.detectionChance` |
 | A dark job taken at home and delivered late: no grudge (leaving a job is free everywhere) | `dark.lateGrudge` |
 | Up to `HOME.parcels` (3) parcel offers at home (2 elsewhere) | `shady.refreshOffers` |

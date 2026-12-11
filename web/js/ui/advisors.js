@@ -62,7 +62,7 @@ const pathRule = (path) => ({
   domination: `Racheter ou ruiner un rival, puis peser plus que tous les autres réunis, ${months(VICTORY.domHoldDays)} mois.`,
   reputation: `Réputation 100, ${VICTORY.repDeeds} hauts faits et le niveau ${VICTORY.repLevel + 1}, tenue ${months(VICTORY.repHoldDays)} mois.`,
   legend: `${VICTORY.legendRecords} des ${RECORD_IDS.length} records en même temps, gardés ${months(VICTORY.legendHoldDays)} mois.`,
-  shadow: `Sur la liste noire, une affaire noire par pays sous embargo, puis faire tomber l'ordre des mers à ${VICTORY.shadowOrder}.`,
+  shadow: `Sur la liste noire, ✮4 dans les quatre pays sous embargo, puis l'ordre des mers à ${VICTORY.shadowOrder}, tenu ${months(VICTORY.shadowHoldDays)} mois.`,
 }[path]);
 const pathFull = (path) => (path === 'riche' ? 'Si personne ne remporte une victoire avant la date limite, la compagnie qui vaut le plus gagne la partie. Max vous aide à grossir, et à freiner celui qui s\'approche d\'une victoire.' : VICTORY_INFO[path].text);
 // La médaille de la victoire, comme sous les boutons du rail (l'anneau suit la progression).

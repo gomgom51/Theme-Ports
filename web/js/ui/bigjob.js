@@ -43,7 +43,7 @@ export async function bigOfferDialog(app, note) {
   const company = state.companies[ship.owner];
   if (scenesOn()) await showScene(app, nextDeal(), { color: company.color, ship: sceneShipOf(state, ship), text: note.text, next: true });
   const steps = cargoSteps(state, ship), k = cargoCustomsK(state), crew = ship.crew || 0;
-  const odds = (to) => darkDetect(ship, to, company.homePort, steps, k);
+  const odds = (to) => darkDetect(ship, to, company, steps, k);
   const cap = repCap({ ...company, infamy: infamyTotal(company) + BIG.infamy });
   const capOut = repCap({ ...company, infamy: infamyTotal(company) + BIG.infamy + DARK.caughtInfamy });
   const risk = lateGrudge(company, o.from);

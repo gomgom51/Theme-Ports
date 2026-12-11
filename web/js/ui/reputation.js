@@ -176,7 +176,7 @@ export function reputationGuide(app) {
         h('div', [h('p.small', c.infamy ? `Votre infamie : ${num(c.infamy)}. Plafond de vos deux notes : ${num(repCap(c))}.` : 'Votre infamie : aucune.'),
           c.secretInfamy ? h('p.small', `Votre dossier secret : infamie ${num(c.secretInfamy)}. Personne ne sait encore.`) : null])),
     ]),
-    h('p.hint', 'Ne pas confondre avec la confiance des gangs, port par port, qui ne compte que dans l\'ombre.'),
+    h('p.hint', 'Ne pas confondre avec les étoiles des gangs (✮), port par port, qui ne comptent que dans l\'ombre.'),
   ]);
 }
 
