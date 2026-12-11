@@ -61,9 +61,9 @@ export const EASTER_EGGS = [
   { id: 'valve', kind: 'company', names: ['Valve', 'Valve Corporation', 'Valve Software'], file: 'valve', on: ['rename'], toast: 'Ici, on ne gagne pas en ne faisant rien.' },
   { id: 'microsoft', kind: 'company', names: ['Microsoft', 'Microsoft Corporation'], toast: 'Chaque départ demandera votre autorisation.', askSail: true },
   // Capitaines
-  { id: 'nemo', kind: 'captain', names: ['Nemo'], toast: 'Personne ne m\'a jamais vu à terre.' },
+  { id: 'nemo', kind: 'captain', names: ['Nemo'], toast: 'Personne ne m\'a jamais vu à terre.', file: 'nemo', voice: true, on: ['rename'] },
   { id: 'achab', kind: 'captain', names: ['Achab', 'Ahab'], toast: 'Elle est là, quelque part…', map: 'whale' },
-  { id: 'flint', kind: 'captain', names: ['Flint'], toast: 'Un perroquet s\'installe sur l\'épaule du capitaine.', cash: 'Pièces de huit ! Pièces de huit !' },
+  { id: 'flint', kind: 'captain', names: ['Flint'], toast: 'Un perroquet s\'installe sur l\'épaule du capitaine.', cash: 'Pièces de huit ! Pièces de huit !', file: 'flint', on: ['rename'], cashEvery: 4 },
   { id: 'fogg', kind: 'captain', names: ['Fogg', 'Phileas Fogg', 'Mr Fogg', 'Monsieur Fogg'], toast: 'Je parie que je fais le tour du monde en quatre-vingts jours.', wager: 80 },
   { id: 'luffy', kind: 'captain', names: ['Luffy', 'Monkey D. Luffy'], toast: 'Un chapeau de paille sur la passerelle.', map: 'flag' },
   { id: 'elsa', kind: 'captain', names: ['Elsa'], toast: 'Un vent glacé se lève dans les voiles.', map: 'snow' },
