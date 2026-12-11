@@ -71,7 +71,7 @@ dailyMarketUpdate → dailyEvents (+ eventOpps: tenders / lots an event asks for
 → mafiaDaily (Mafia loans due, late envelopes, favours found that lapse; sim/mafia.js)
 → tradeDaily (tenders, bargain and dubious lots) → auctionDaily (ship auction) → loansDaily
 → homeDaily (family rival, family contracts, shadow lender) → techShow (1 January: the yards' new steps, `techshow` note)
-→ worksDaily (Grands travaux announced and opened, `works` note; [02](02-ports-and-flags.md))
+→ worksDaily (Grands travaux announced and opened, `works` note, opening film `portWorks` from `ui/portworks.js`; [02](02-ports-and-flags.md))
 → per ship: insurance premium, crew + equipment upkeep, opex (laid up: crew ×0.2, opex ×0.3), captain's fee (`ordersDaily`),
    self-repair of 2030+ hulls (`selfRepairDaily`)
 → per company: debt interest, overdraft interest (20 %/yr), checkBank, AI: aiDaily,

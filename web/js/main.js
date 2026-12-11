@@ -891,10 +891,13 @@ function handleNotes(notes) {
       } else toast(`🔔 ${prefixOf(n)}${n.text}`, { timeout: 15000, action: 'Voir', onAction: see });
       continue;
     }
-    // Grands travaux (sim/works.js) : un port s'agrandit pour tout le monde. La nouvelle, et le port à portée de main
-    // (n.works : le projet, son port, sa sorte, la marchandise ou la cale qu'il ouvre).
+    // Grands travaux (sim/works.js) : un port s'agrandit pour tout le monde. Le film de l'ouverture (ui/portworks.js, selon
+    // n.works : le projet, son port, sa sorte, la marchandise ou la cale qu'il ouvre), « Le port » à portée de main ;
+    // sans les scènes, la nouvelle seule.
     if (n.kind === 'works') {
-      toast(n.text, { kind: 'info', timeout: 12000, action: 'Le port', onAction: () => app.open('port', n.port) });
+      const see = () => app.open('port', n.port);
+      if (scenes) playScene('portWorks', { variant: n.works, text: n.text, buttons: [{ label: 'Le port', value: 'see', kind: 'primary' }] }, async (v) => { if (v !== 'see') return false; see(); return true; });
+      else toast(n.text, { kind: 'info', timeout: 12000, action: 'Le port', onAction: see });
       continue;
     }
     // Salon naval de janvier (course technologique) : la fenêtre de l'année, « Voir » ouvre l'onglet Neuf.

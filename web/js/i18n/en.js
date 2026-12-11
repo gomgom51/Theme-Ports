@@ -669,6 +669,7 @@ export default {
   "Réputation de départ": "Starting reputation",
   "Taux des prêts": "Loan rate",
   "Le port": "The port",
+  "Grands travaux": "Major works",
   "Terminaux": "Terminals",
   "Exporte :": "Exports:",
   "Importe :": "Imports:",

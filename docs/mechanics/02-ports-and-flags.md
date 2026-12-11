@@ -149,8 +149,13 @@ never a closure (rule 1).
   at Port Hedland), `trade` (a new export: Churchill iron ore, Veracruz machinery, Abidjan crude).
 - **Announcement** (`worksDaily`): news, a 🚧 line on the port page with the date and what changes (`worksEffects`), a
   note and an important notification (`ui/alerts.js`, info level) for a company whose home port it is.
-- **Opening**: news and a `works` note for the player (`main.js`: a toast with « Le port »; `n.works` = `{ id, port,
-  kind, good, hold }` for the opening film of the scenes thread). The port changes for everyone.
+- **Opening**: news and a `works` note for the player (`n.works` = `{ id, port, kind, good, hold }`). `main.js` plays the
+  scene `portWorks` (`ui/portworks.js`, three shots: the works, a close-up, the first ship or lot, world ships only): `deep`
+  a dredger and the first giant saluted by a fireboat, `size` new gantries arriving on a heavy-lift ship, `terminal` by its
+  hold (`vehicules`: ribbon cut and trucks, or cars when the good is `vehicules`, up the car carrier's ramp; `gnl`: the
+  tanks' last dome, the first LNG carrier; `divers`: a mine truck lifted on board), `trade` by its good (`minerai`: the
+  Arctic ore train, `machines`: a new factory, `brut`: the offshore field and its first shuttle tanker). « Le port » opens
+  the port page; scenes off: a toast. The port changes for everyone.
 - **How the data changes**: `PORTS` is shared by every game of a tab (and of the tests). `syncWorks(state)` puts the
   touched ports back to their base values, then applies the game's opened projects (draft and size never go down,
   terminals and `exp` / `imp` weights are added) and clears the caches built from ports (`clearPortCaches` in
