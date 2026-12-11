@@ -25,6 +25,8 @@ const SECTIONS = [
     ['Tasse vide', '« empty cup », freesound_community'],
     ['Strike au bowling', '« bowling strike », freesound_community'],
     ['Corbeau', '« crow », freesound_community'],
+    ['Feu de papier', '« lighting a fire », freesound_community'],
+    ['Compteuse de billets', '« 100 bank notes counted on loose note counter », arunangshubanerjee'],
     ['Harpe', '« harp transition music cue », freesound_community'],
     ['Monte-charge', '« freight elevator »'],
     ['Tableau des départs', '« split flap display »'],

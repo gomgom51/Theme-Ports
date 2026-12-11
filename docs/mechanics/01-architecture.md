@@ -26,7 +26,6 @@ tools/                   generators: build_world, build_distances, build_countri
                          code-check (guard: storage, formats, dead code; rules in docs/code-health.md),
                          save-fixture (makes a test save from any version of the game),
                          map/textures.py (the map style textures in web/cartes/, from NASA Blue Marble tiles)
-                         sounds/retro.py (8-bit chip sounds for web/sons/, computed with fixed seeds: papier-brule)
 docs/mechanics/          this reference
 ```
 
@@ -282,7 +281,7 @@ Rivals' `lotCommit` / `lotSold` toasts show only for a lot whose card the viewer
 | `bigjob.js` | the blacklisted company's big job: offer window (three jobs side by side, a line per strike target), customs-watch window for rivals, dump window for the carrier, important-notification lines (`bigAlerts`) ([11](11-grey-black-trade.md)) |
 | `payment.js` | collection window (accept / contest, denounce / stay discreet) |
 | `salereceipt.js` | trade report window opened by « Vendre ici » (prices, verdict seal; cash sound on its Sell button), the verdict bars of the recent-voyages list, ☰ → Scènes → « Vente au négoce : bilan / en un clic » (`KEYS.saleReceipt`) ([06](06-trade-tenders-finance.md)) |
-| `parcelpay.js` | cash in hand for a delivered parcel (scrap of paper with no receipt, burnt on « Empocher ») or dark job (envelope in the dark window); cash sound on its button; ☰ → Scènes → « Paie discrète » (`KEYS.parcelPay`) ([11](11-grey-black-trade.md)) |
+| `parcelpay.js` | cash in hand for a delivered parcel (scrap of paper with no receipt, burnt on « Empocher ») or dark job (envelope in the dark window); its button plays the flame or the banknote counter, then the cash; ☰ → Scènes → « Paie discrète » (`KEYS.parcelPay`) ([11](11-grey-black-trade.md)) |
 | `opps.js` | persistent opportunity cards (tenders, bargain lots, dubious lots, ship auction, aid, prospecting leads); a tender's « Où acheter » opens Markets → Goods on its good, exporters listed cheapest first; `breakingNews`: a card that comes with the opportunity sound arrives under a « FLASH » band in its colour (`FLASH` timings, [06](06-trade-tenders-finance.md)) |
 | `worldnow.js` | « En ce moment » in the top bar (`initWorldNow`, `stepWorldNow` from the main loop): one still chip per thing in effect (`worldNow`), ships touched by a closed canal (`canalShips`, also read by `alerts.js`) |
 | `seaorder.js` | the order of the seas card right of the ranking (`initSeaOrder`, `stepSeaOrder` from the main loop): five-zone bar, stage pill, effects strip, hover with the six rules, click with what moved it this month ([10](10-world-events.md)) |

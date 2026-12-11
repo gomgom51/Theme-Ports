@@ -2748,6 +2748,8 @@ export default {
   "Tasse vide": "Empty cup",
   "Strike au bowling": "Bowling strike",
   "Corbeau": "Crow",
+  "Feu de papier": "Burning paper",
+  "Compteuse de billets": "Banknote counter",
   "Harpe": "Harp",
   "Monte-charge": "Freight elevator",
   "Tableau des départs": "Departure board",
