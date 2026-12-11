@@ -153,7 +153,12 @@ wait on a board you can see and plan around, and saying no costs nothing.
   (`onMission`). The shadow home starts at ★2 (`MAFIA.home`). Getting caught steps back: a parcel found erases one mission
   (`loseMission`), a dark job, sanctioned cargo, VIP or big job found costs a star (`loseStar`, never under ★1, nor under
   ★2 at home), and so does an envelope not brought back. Each star changes note `gangLevel` {port, flag, from, to}
-  (a toast; the scenes thread's `SCENES.gangLevel` film when it exists); an AI reaching ★4 makes the news.
+  (a toast with scenes off; else the `gangLevel` film, `ui/gangscenes.js`, variant `IR-3` / `IR-down-3`, owner's picks
+  2026-12-10: one country look each (Iran, Venezuela, Russia for its five cities, North Korea), the hat man keeps his
+  fedora; ★2 he hands you a burner phone (close-up) and shakes your hand on the quay; ★3 he brings you to a bigger boss
+  who pours your tea or coffee himself; ★4 the big boss gives you the seat at his right and his ring, the whole table
+  toasts; a star lost: the hat man turns his back and leaves, the star cracks; the star is drawn in fine pixels over
+  the chunky scene, canvas `res: 3`); an AI reaching ★4 makes the news.
 - **Perks, in that city only, cumulative** (`STAR_PERKS`): ★2 rewritten papers `MAFIA.papers` 25 % cheaper (`papersK` in
   `papersQuote`, a « ★2 −25 % » tag on the card); ★3 a late job brings no grudge (`forgives` in `lateGrudge`); ★4 customs
   never search the company's ships there (`untouchable` in `detectionChance`, `darkDetect`, `hideoutOdds`). Campaign ties:
@@ -166,7 +171,8 @@ wait on a board you can see and plan around, and saying no costs nothing.
   (`found`) a mission for that company alone (`resolveContacts`): at ★2 a favour; at ★3 a ★3 job (a favour 1 in 3 while one
   is still missing); at ★4 a ★4 job 1 in 3, else ★3. A job goes on the company's own board (`company.darkBoard[port]`,
   `mine: true`, « Pour vous seul »); everything found is kept `keep` 7 days. Note `contacts` {found, what, jobId |
-  favourId}: toast or the scenes thread's `SCENES.contacts` film, then the terms (`takeDialog`) or the favour window
+  favourId}: toast or the `contacts` film (`ui/gangscenes.js`: your man walks into a shady bar, the hat man
+  rises from a dark booth, nods, and they leave together; the country from the ship's port), then the terms (`takeDialog`) or the favour window
   (`favourDialog`). The ship then waits for orders (pause kind, like prospecting). The AI's shadow leaning activates
   contacts where it is not yet ★4 in that country (`aiContacts`, `aiFavour`).
 - **Favours** (★2, `FAVOURS`, `company.favours`; no infamy, no virtue, no order move, low pay, low risk):

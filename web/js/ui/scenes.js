@@ -15,6 +15,7 @@ import { sceneShip } from './sceneship.js';
 import { artOf } from './futureships.js';
 import { paintCouncil } from './councilscene.js';
 import { paintStowPlan, paintDropOff } from './dealplan.js';
+import { paintGangLevel, paintContacts } from './gangscenes.js';
 import { drawOfficeShot, officeLeft } from './officescene.js';
 
 // Le navire de la scène (sceneship.js) : son modèle, à l'échelle, posé par l'étrave.
@@ -1709,6 +1710,11 @@ export const SCENES = {
   // Largage au large (ui/dealplan.js), avant une affaire de drogue vers un port fermé au blacklisté : sur la carte marine,
   // le patron barre le port, pousse votre navire au bord du cercle, un go-fast vient prendre la marchandise.
   dropOff: { title: 'Largage au large', mood: 'info', loop: [11.1, 12.1], draw(g, t, o) { withIntro(g, t, o, '#efe6cf', paintDropOff); } },
+  // Les étoiles de la Mafia (ui/gangscenes.js, sim/mafia.js) : vos contacts ont trouvé (votre homme au bar louche,
+  // l'homme au feutre le suit), puis une étoile gagnée dans une ville de gang, aux couleurs du pays (variante « IR-3 »),
+  // ou perdue (« IR-down-3 »). Décor en gros blocs, l'étoile en pixels fins (toile ×3).
+  contacts: { title: 'Vos contacts ont trouvé', mood: 'info', res: 3, crisp: true, loop: [4.6, 5.0], draw(g, t, o) { paintContacts(g, t, o); } },
+  gangLevel: { title: 'La confiance du gang', mood: 'info', res: 3, crisp: true, loop: [3.6, 4.6], draw(g, t, o) { paintGangLevel(g, t, o); } },
   // La banque saisit un navire (découvert trop important). Gros plan : le banquier du bureau (tempes grises, lunettes,
   // moustache, cravate rouge) devant la coque du vrai navire, le dossier du navire en main, qu'il referme d'un coup sec.
   // Puis plan large : le navire, passé au gris neutre des annonces du courtier, s'éloigne sans vous ; l'équipage reste

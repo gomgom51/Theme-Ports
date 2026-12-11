@@ -823,7 +823,7 @@ function handleNotes(notes) {
       const cid = n.company, up = n.to > n.from;
       app.audio.play(up ? 'cash' : 'bell');
       const see = () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('port', n.port); };
-      if (scenes && SCENES.gangLevel) playScene('gangLevel', sceneOpts(n, { variant: `${n.flag}-${up ? n.to : 'down'}`, from: n.from, to: n.to, flag: n.flag }));
+      if (scenes && SCENES.gangLevel) playScene('gangLevel', sceneOpts(n, { variant: `${n.flag}-${up ? n.to : `down-${n.from}`}`, from: n.from, to: n.to, flag: n.flag }));
       else toast(prefixOf(n) + n.text, { kind: up ? 'money' : 'warn', timeout: 12000, action: 'Voir', onAction: see });
       continue;
     }
