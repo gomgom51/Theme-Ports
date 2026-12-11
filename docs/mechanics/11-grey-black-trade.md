@@ -253,7 +253,10 @@ The three newest kinds have their own delivery and aftermath films (`ui/darkfilm
 
 - **Accept** (`acceptDark`): whole hold taken (`ship.dark`, `kind` and `good` for sanctioned cargo), `crossed = true`,
   infamy added at once: into the **secret file** (`company.secretInfamy`, no effect on the caps) while the company has
-  no public infamy, else public (caps drop). Detection at each call = `min(0.9, detectionChance × 1.7)`. Caught → the
+  no public infamy, else public (caps drop). Detection at each call = `min(0.9, detectionChance × weight)`, the weight per kind (`DARK_KINDS.detect`,
+  `SANCTION.detect`, owner's pick 2026-12-11: the ship's discretion stays the main factor, each kind weighs apart):
+  migrants ×2.2 (people can be heard), weapons, drugs and sanctioned cargo ×1.7, toxic waste ×1.5, counterfeits and
+  cigarettes ×1.3 (cartons blend into the cargo); the big job keeps `DARK.detect` 1.7, the VIP its own rule. Caught → the
   secret file goes public (`revealFile`), infamy +10, virtue −25, fine 50 % of pay, ship **confiscated by justice**
   (bail `max(1 M, 60 % value)` or abandon), and a star lost with the gang that gave the job (`loseStar`). Delivered → cash,
   "Le couteau" counter, a mission for that gang (`onMission(…, 'dark')`, sanctioned cargo included), the kind's virtue (toxic waste −10), order of the seas −1.5 (`SANCTION.order`: half for sanctioned cargo), aftermath

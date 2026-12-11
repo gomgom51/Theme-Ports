@@ -54,7 +54,7 @@ export const DARK = {
   homeCooldown: 7,   // port de l'ombre de la compagnie : la même chose, en jours, chaque semaine
   grudgeDays: 150,   // rancune contre la compagnie après une affaire livrée en retard
   grudgeSeize: 0.3,  // risque de saisie à chaque escale pendant la rancune
-  detect: 1.7,       // une cargaison entière se cache moins bien qu'un colis
+  detect: 1.7,       // une cargaison entière se cache moins bien qu'un colis (sans poids propre : la grosse affaire)
   caughtInfamy: 10,  // scandale public quand la douane trouve la cargaison
   aiAccept: 0.45,    // compagnie IA audacieuse : chance d'accepter
   aiAcceptShadow: 0.75, // compagnie IA de l'ombre (elle vise la flotte fantôme)
@@ -64,32 +64,34 @@ export const DARK = {
 // lv : l'étoile du gang qu'il faut pour se la voir proposer (sim/mafia.js) ; choix du propriétaire 2026-12-10 : les mieux
 // payées et les plus risquées à ✮4, les autres à ✮3. ships : 'cargo' (marchandises diverses ou conteneurs, par défaut),
 // 'any' (tout navire), 'bulk' (pétrolier, chimiquier ou vraquier). virtue : vertu perdue à la livraison.
+// detect : × les chances qu'un colis soit trouvé (choix du propriétaire 2026-12-11 : la discrétion du navire reste le
+// premier facteur, chaque sorte pèse à part : des passagers s'entendent, des cartons se mêlent à la cargaison).
 // film: false : pas de film de livraison à lui (la remise d'un colis) ; les autres ont le leur (ui/scenes.js, ui/darkfilms.js).
 export const DARK_KINDS = {
   armes: {
-    name: 'Armes de guerre pour une milice', icon: '💣', pay: [3e6, 6e6], infamy: 15, lv: 3,
+    name: 'Armes de guerre pour une milice', icon: '💣', pay: [3e6, 6e6], infamy: 15, lv: 3, detect: 1.7,
     dests: ['djibouti', 'luanda', 'lagos', 'karachi', 'chittagong', 'es_sider', 'mombasa', 'colon', 'cartagena', 'alexandrie', 'tema', 'abidjan'],
   },
   drogue: {
-    name: 'Drogue en quantité industrielle', icon: '💊', pay: [5e6, 10e6], infamy: 15, lv: 4,
+    name: 'Drogue en quantité industrielle', icon: '💊', pay: [5e6, 10e6], infamy: 15, lv: 4, detect: 1.7,
     dests: ['rotterdam', 'le_havre', 'hambourg', 'algesiras', 'genes', 'marseille', 'new_york', 'houston', 'los_angeles', 'santos', 'sydney', 'yokohama'],
   },
   migrants: {
-    name: 'Passagers clandestins entassés dans la cale', icon: '🚫', pay: [2e6, 4.5e6], infamy: 20, lv: 3,
+    name: 'Passagers clandestins entassés dans la cale', icon: '🚫', pay: [2e6, 4.5e6], infamy: 20, lv: 3, detect: 2.2,
     dests: ['marseille', 'algesiras', 'genes', 'piree', 'mersin', 'constanta', 'new_york'],
   },
   // De faux sacs, montres et médicaments pour les grands marchés hors des pays qui appliquent les sanctions.
   contrefacons: {
-    name: 'Contrefaçons de luxe', icon: '✨', pay: [2e6, 4e6], infamy: 10, lv: 3,
+    name: 'Contrefaçons de luxe', icon: '✨', pay: [2e6, 4e6], infamy: 10, lv: 3, detect: 1.3,
     dests: ['dubai', 'singapour', 'hong_kong', 'shanghai', 'mumbai', 'djeddah', 'santos', 'buenos_aires', 'durban', 'port_klang'],
   },
   cigarettes: {
-    name: 'Cigarettes de contrebande', icon: '📦', pay: [1.5e6, 3.5e6], infamy: 8, lv: 3,
+    name: 'Cigarettes de contrebande', icon: '📦', pay: [1.5e6, 3.5e6], infamy: 8, lv: 3, detect: 1.3,
     dests: ['djeddah', 'alexandrie', 'mersin', 'durban', 'lagos', 'manille', 'jakarta', 'ho_chi_minh', 'colombo', 'buenos_aires'],
   },
   // Des déchets toxiques déversés dans un port pauvre, sous de faux papiers de produits pétroliers.
   dechets: {
-    name: 'Déchets toxiques à déverser', icon: '☣', pay: [2e6, 4e6], infamy: 15, lv: 3, ships: 'bulk', virtue: -10,
+    name: 'Déchets toxiques à déverser', icon: '☣', pay: [2e6, 4e6], infamy: 15, lv: 3, detect: 1.5, ships: 'bulk', virtue: -10,
     dests: ['lagos', 'abidjan', 'tema', 'luanda', 'chittagong', 'karachi', 'djibouti', 'mombasa', 'es_sider'],
   },
   // Tout navire (une cabine suffit), cales vides.
@@ -122,12 +124,15 @@ export function kindCapable(ship, kind) {
 }
 const KIND_NEEDS = { cargo: 'Il faut des cales de marchandises diverses ou des conteneurs.', bulk: 'Il faut un pétrolier, un chimiquier ou un vraquier.' };
 export const grudgeAt = (state, company, port) => ((company?.grudge?.[port] || 0) > state.t ? company.grudge[port] : 0);
+// Le poids de la sorte d'affaire sur les chances de la douane (DARK_KINDS.detect, SANCTION.detect ; DARK.detect sinon).
+const detectK = (kind) => (kind === 'sanction' ? SANCTION.detect : DARK_KINDS[kind]?.detect) ?? DARK.detect;
 // kind : la sorte d'affaire ('vip' : le passager de marque se cherche autrement qu'une cargaison).
 // company : la compagnie du navire (port de l'ombre, ✮4 du gang de ce port : sim/shady.js detectionChance).
 export function darkDetect(ship, port, company = null, steps = 0, ok = 1, kind = null) {
   const p = detectionChance(ship, port, company, steps, ok);
   if (!p) return 0; // ✮4 : personne ne fouille ici
-  return kind === 'vip' ? Math.min(0.9, Math.max(VIP.detectMin, p * VIP.detect)) : Math.min(0.9, p * DARK.detect);
+  if (kind === 'vip') return Math.min(0.9, Math.max(VIP.detectMin, p * VIP.detect));
+  return Math.min(0.9, p * detectK(kind));
 }
 // Livrée en retard : rancune du gang, sauf au port de l'ombre de la compagnie (chez vous, on passe l'éponge) et là où la
 // compagnie est ✮3 ou plus (sim/mafia.js forgives). null : rien.
@@ -140,6 +145,7 @@ export const SANCTION = {
   payK: 2,      // × le fret qu'un chargeur ordinaire paierait ce navire pour ce voyage (sanctionFreight) : deux fois un fret
   infamy: 8,    // la moitié d'une affaire noire
   order: 0.5,   // part de l'usure d'une affaire noire sur l'ordre des mers (sim/order.js)
+  detect: 1.7,  // × les chances qu'un colis soit trouvé (DARK_KINDS.detect)
   lv: { brut: 4, gnl: 4 }, // l'étoile qu'il faut (sim/mafia.js) : brut et gaz naturel liquéfié à ✮4, le reste à ✮3
 };
 // L'étoile du gang qu'il faut pour cette affaire (sim/mafia.js).
