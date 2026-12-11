@@ -315,17 +315,19 @@ function paintDataCenter(g, t, gen) {
 function paintMetalGlass(g, t, gen) {
   if (t >= CUT[0] && t < CUT[1]) { // la démonstration : une bille d'acier rebondit sur une plaque de verre métallique, presque sans perdre
     const s = t - CUT[0];
-    g.drawImage(bands('ng-mg-lab', ['#1c2430', '#222c38', '#283442', '#2e3a4a'], H), 0, 0);
+    g.drawImage(bands('ng-mg-lab', ['#dfe6ea', '#e4eaee', '#e8eef0', '#eceff1'], H), 0, 0); // le labo en plein jour
     g.save(); g.scale(2, 2);
-    const halo = g.createRadialGradient(50, 26, 2, 50, 26, 30); halo.addColorStop(0, 'rgba(255,240,210,0.16)'); halo.addColorStop(1, 'rgba(255,240,210,0)'); g.fillStyle = halo; g.fillRect(0, 0, 100, 56); // le halo de la lampe
-    R(g, 20, 40, 60, 4, '#c8d0d8'); R(g, 20, 40, 60, 1, '#ffffff'); R(g, 22, 44, 56, 2, '#5a6470'); R(g, 26, 46, 4, 10, '#3a4450'); R(g, 70, 46, 4, 10, '#3a4450'); // la plaque miroir sur son socle
-    R(g, 46, 2, 8, 3, '#5a6470'); R(g, 49, 5, 2, 2, '#3a4450'); // le lanceur
+    R(g, 4, 4, 30, 30, '#9cc6e4'); cloud(g, 10, 16, 14); R(g, 18, 4, 1, 30, '#f4f6f6'); R(g, 4, 18, 30, 1, '#f4f6f6'); R(g, 3, 3, 32, 1, '#c8d0d6'); R(g, 3, 34, 32, 1, '#c8d0d6'); // la fenêtre
+    for (let i = 0; i < 8; i++) R(g, 34 + i * 4, 34 + i * 2, 6, 1, 'rgba(255,255,240,0.35)'); // le soleil sur le mur
+    R(g, 0, 46, 100, 10, '#f4f6f6'); R(g, 0, 46, 100, 1, '#ffffff'); R(g, 0, 48, 100, 1, '#c8d0d6'); // la paillasse blanche
+    R(g, 20, 40, 60, 4, '#c8d0d8'); R(g, 20, 40, 60, 1, '#ffffff'); R(g, 20, 43, 60, 1, '#7a8692'); R(g, 22, 44, 56, 2, '#5a6470'); // la plaque miroir sur son socle
+    R(g, 84, 4, 2, 42, '#8a949e'); R(g, 54, 4, 32, 2, '#8a949e'); R(g, 46, 2, 8, 4, '#5a6470'); R(g, 49, 6, 2, 1, '#3a4450'); R(g, 80, 44, 10, 2, '#5a6470'); // le statif et le lanceur
     const fall = 0.45, k = s - fall; // la chute, puis des rebonds qui ne perdent que 7 % de hauteur
     let yb;
     if (k < 0) yb = 8 + 31 * (Math.max(0, s) / fall) ** 2;
     else { const per = 0.5, n = Math.floor(k / per), ph = (k % per) / per; yb = 39 - 31 * 0.93 ** (n + 1) * 4 * ph * (1 - ph); }
-    disc(g, 50, yb - 2, 2.5, '#d8dde2'); R(g, 49, yb - 4, 1, 1, '#ffffff'); // la bille
-    R(g, 48, 41, 5, 1, `rgba(220,226,232,${(0.6 * (1 - (39 - yb) / 31)).toFixed(2)})`); // son reflet dans la plaque
+    disc(g, 50, yb - 2, 2.5, '#8a96a2'); disc(g, 49.5, yb - 2.5, 1.5, '#c8d0d8'); R(g, 49, yb - 4, 1, 1, '#ffffff'); // la bille
+    R(g, 48, 41, 5, 1, `rgba(110,122,134,${(0.6 * (1 - (39 - yb) / 31)).toFixed(2)})`); // son reflet dans la plaque
     if (yb > 37) for (let i = 0; i < 4; i++) R(g, 46 + i * 2, 38 - (i % 2), 1, 1, '#ffffff');
     g.restore();
     return;
