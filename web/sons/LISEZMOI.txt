@@ -53,10 +53,15 @@ scene-blacklist.mp3  entrée sur la liste noire, le tableau des départs (5,7 s 
             la musique sombre dès 0,35 s (ses coups à 0,4 s, 1,4 s, 3,07 s quand le bureau noir est là, 4,07 s), les
             palettes de 0,65 s à 3,2 s (début d'une rafale raccordé à la fin d'une autre qui ralentit), fondu jusqu'à
             5,7 s.
-papier-brule.mp3  le papier sans reçu d'un colis brûle (« Empocher, brûler le papier ») : un crépitement de vieille
-            console (canal de bruit d'une puce 8 bits imitée), 0,83 s. Calculé par tools/sounds/retro.py (numpy et
-            ffmpeg, aucun échantillon extérieur, graine fixe), choisi par Clement parmi trois essais, -21 LUFS, joué au
-            gain 0,7 ; la caisse suit quand le papier a fini de brûler
+papier-brule.mp3  le papier sans reçu d'un colis brûle (« Empocher, brûler le papier ») : l'allumette et la flamme
+            qui prend (1,5 s coupées dans « lighting a fire », freesound_community, Pixabay : utilisation libre),
+            fourni par Clement (2026-12-10). Montage : de 0,035 s à 1,535 s, fondu de 0,8 s à 1,5 s, sous la caisse
+            qui suit quand le papier a fini de brûler. -21 LUFS, joué au gain 0,7.
+billets-comptes.mp3  l'enveloppe d'une cargaison noire (« Empocher l'enveloppe ») : une compteuse de billets (1,4 s
+            montées à partir de « 100 bank notes counted on loose note counter (no errors) », arunangshubanerjee,
+            Pixabay : utilisation libre), fourni par Clement (2026-12-10). Montage : le départ du comptage (0,43 s à
+            0,95 s) raccordé à la fin du comptage et à l'arrêt de la machine (5,45 s à 6,35 s), fondu final de
+            0,12 s ; la caisse tombe quand le comptage s'arrête (0,95 s). -21 LUFS, joué au gain 0,7.
 
 Les autres bruitages (mer, mouettes, caisses, corne…) sont synthétisés par le jeu.
 Si un fichier manque, le jeu utilise sa version synthétisée.

@@ -2,8 +2,8 @@
 // un. Colis caché livré (sim/shady.js) : un bout de papier gras, « Reçu » barré, une empreinte de pouce au lieu du
 // cachet ; un seul bouton, « Empocher, brûler le papier », et le papier part en fumée. Cargaison noire livrée
 // (sim/dark.js) : la fenêtre sombre de la Mafia, une enveloppe kraft, une goutte de cire sans armoiries. Affichage
-// seulement : l'argent est déjà compté à la livraison ; le son de la caisse vient avec le bouton. ☰ → Scènes
-// « Paie discrète : message » : le message d'avant.
+// seulement : l'argent est déjà compté à la livraison ; le bouton joue la flamme ou la compteuse de billets, puis
+// la caisse. ☰ → Scènes « Paie discrète : message » : le message d'avant.
 import { portName, shipById } from '../sim/core.js';
 import { h, money, dialog } from './dom.js';
 import { artForShip } from './shipart.js';
@@ -15,6 +15,8 @@ export const setParcelPayOn = (on) => writeFlag(KEYS.parcelPay, on);
 
 // Durée de la flamme sur le papier (animation scrap-burn de style.css, son sons/papier-brule.mp3).
 const BURN_MS = 900;
+// La compteuse de billets de l'enveloppe (son sons/billets-comptes.mp3) : la caisse tombe quand le comptage s'arrête.
+const COUNT_MS = 950;
 
 // L'empreinte de pouce : des ellipses à l'encre, en pointillés irréguliers.
 function thumbSVG(size) {
@@ -37,7 +39,7 @@ function shipHead(app, ship, port) {
   ]);
 }
 
-// Colis caché : le papier sans reçu. Le bouton joue la caisse, le papier brûle, puis la fenêtre se ferme.
+// Colis caché : le papier sans reçu. Le bouton allume le papier, la caisse suit, puis la fenêtre se ferme.
 function scrap(app, ship, n) {
   const pay = money(n.amount);
   const cover = COVERS[((n.shipId || 0) + Math.round((n.amount || 0) / 1000)) % COVERS.length];
@@ -58,7 +60,7 @@ function scrap(app, ship, n) {
       const take = () => {
         if (gone) return;
         gone = true;
-        // Le papier crépite en brûlant, puis la caisse, quand il a fini de brûler (choix de Clement, 2026-12-10).
+        // L'allumette, la flamme, puis la caisse quand le papier a fini de brûler (choix de Clement, 2026-12-10).
         app.audio.play('burn');
         setTimeout(() => app.audio.play('cash'), BURN_MS - 100);
         if (!animationsOn()) { close('take'); return; }
@@ -91,7 +93,11 @@ async function envelope(app, ship, n) {
     ]),
     buttons: [{ label: 'Empocher l\'enveloppe', value: 'take', kind: 'primary' }],
   });
-  if (v === 'take') app.audio.play('cash');
+  if (v === 'take') {
+    // La compteuse de billets, puis la caisse à la fin du comptage (choix de Clement, 2026-12-10).
+    app.audio.play('count');
+    setTimeout(() => app.audio.play('cash'), COUNT_MS);
+  }
   return v;
 }
 
