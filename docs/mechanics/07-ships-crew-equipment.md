@@ -40,6 +40,12 @@ names (`ALL_SHIP_NAMES` in `i18n.js`).
 | porte_voitures | Transporteur de voitures | 21000 | vehicules | 19/20.5 | 65 | 10 | 22 | 8500 | 85 | 25 | 70000 |  |
 | frigorifique | Navire frigorifique | 12000 | frigo | 20/22 | 45 | 9.5 | 20 | 7000 | 40 | 25 | 11000 |  |
 
+Giants (owner's pick 2026-12-11): the four models of 165 000 dwt or more (Capesize, VLCC, ULCC, giant container ship)
+get their own pool of giant-size cargo in the world and the prime de grand volume (+30 % over 150 000 t), doc
+[05](05-contracts-clients-payments.md); their broker cards say so (`GIANT_PAY` in `ui/shiproles.js`). The car carrier
+also loads machines on its ramps (`ROLL_ON_GOODS` in `data/goods.js`: 19 loading ports instead of 12; that freight is
+priced on cargo ships, so it pays less than cars, said in its cons).
+
 Other fields: `idleBurn`, `tank`, `category`, `blurb`. `vintage` models are never built, only sold
 used (26–42 years old) and are never contract reference ships. `gear` = ship cranes (faster handling in
 small ports, see [04](04-economy-market.md)). `singleHull` (vieux pétrolier): at every call in one of the 18

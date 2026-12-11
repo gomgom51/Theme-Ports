@@ -19,7 +19,7 @@ export const GOODS = {
   brut:        { name: 'Pétrole brut',       icon: '🛢️', price: 560,  holds: ['liquide'],              spread: 0.085, vol: 0.016, depth: 600000, lot: 200000, pollution: 1 },
   raffines:    { name: 'Produits raffinés',  icon: '⛽', price: 760,  holds: ['liquide'],              spread: 0.12, vol: 0.015, depth: 350000, lot: 40000, pollution: 0.7 },
   manufactures:{ name: 'Biens manufacturés', icon: '📦', price: 2600, holds: ['conteneurs', 'divers'], spread: 0.075, vol: 0.004, depth: 300000, lot: 20000 },
-  machines:    { name: 'Machines',           icon: '⚙️', price: 5200, holds: ['conteneurs', 'divers'], spread: 0.065, vol: 0.004, depth: 120000, lot: 5000 },
+  machines:    { name: 'Machines',           icon: '⚙️', price: 5200, holds: ['conteneurs', 'divers', 'vehicules'], spread: 0.065, vol: 0.004, depth: 120000, lot: 5000 },
   acier:       { name: 'Acier',              icon: '🔩', price: 720,  holds: ['divers', 'vrac'],       spread: 0.14, vol: 0.009, depth: 300000, lot: 12000 },
   cafe_cacao:  { name: 'Café et cacao',      icon: '☕', price: 3600, holds: ['conteneurs', 'divers'], spread: 0.09, vol: 0.016, depth: 80000, lot: 5000 },
   bois:        { name: 'Bois',               icon: '🪵', price: 260,  holds: ['divers', 'vrac'],       spread: 0.20, vol: 0.008, depth: 200000, lot: 9000 },
@@ -50,6 +50,10 @@ export const FUTURE_ROUTES = {
   vaccins: { exp: { hambourg: 1, new_york: 1, le_havre: 1, mumbai: 1 }, imp: { lagos: 1, durban: 1, mombasa: 1, tema: 1, chittagong: 1, manille: 1, cartagena: 1 } },
   batteries: { exp: { shanghai: 2, busan: 1, yokohama: 1 }, imp: { los_angeles: 1, rotterdam: 1, hambourg: 1, sydney: 1, santos: 1 } },
 };
+
+// Chargement d'appoint du transporteur de véhicules : ces marchandises roulent aussi sur ses rampes (engins, tracteurs),
+// mais leur fret se calcule sur les cargos et les porte-conteneurs (jamais navire de référence, sim/economy.js).
+export const ROLL_ON_GOODS = ['machines'];
 
 // Vertu : les énergies fossiles et les marchandises polluantes (☣) n'en rapportent jamais ; les
 // marchandises utiles en rapportent un peu sur tout contrat livré à l'heure.

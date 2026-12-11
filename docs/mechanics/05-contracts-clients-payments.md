@@ -10,6 +10,16 @@ Per port, three categories with target open counts (`CONTRACT_DENSITY 0.75`):
 - normal: `round((3 + 1.7 size) × 0.75)`
 - regional (cabotage, ships ≤ 15 000 dwt, destination ≤ 3 200 nm): `round((1 + 0.7 size) × 0.75)`
 - big (ships ≥ 50 000 dwt, only ports with ≥ 14 m somewhere): `round(0.6 size × 0.75)`
+- giant (owner's pick 2026-12-11, "make giant ships worth buying"): `GIANT.open` (20) cargoes open in the whole world,
+  not per port. Each missing one picks a giant model at random (`GIANT_TYPES`: models of `GIANT.ship` 165 000 dwt or
+  more = Capesize, VLCC, ULCC, giant container ship), then a port where it loads an export it can deliver somewhere
+  (`giantPorts`, weighted by port size × export weights), then `makeContract(…, { giant: id })` with that model as the
+  only reference. Its quantity starts above `GIANT.cargo` and above the biggest smaller model that serves the route
+  (+1 %), up to 97 % of the giant: a VLCC cargo is more than a Suezmax takes, an ULCC cargo more than a VLCC takes
+  (crude from Ras Tanura). Before, the world had about 8 cargoes over 150 000 t open on an ordinary day (an ULCC-size
+  one almost never), shared with rivals, and giants sailed loaded a third of the time; with this pool about 23 (daily
+  average, two games of 4 months, owner's target "about three times"). Not all 20 slots are open at once: a draw can
+  fail (ice, refinery crisis) and refills follow the usual 60 % chance. Counted on `c.giant` (the model id).
 - future (`FUTURE_CONTRACTS.perPort` = 1 per exporter of a future good whose year has come, `futureTarget`): a
   future good to one of its `FUTURE_ROUTES` importers, pay × `FUTURE_CONTRACTS.pay` (1.4), `minGen` = the good's year;
   `checkContract` refuses older ships ("Contrat d'avenir : réservé aux navires neufs de N ou plus récents"), the card
@@ -42,14 +52,20 @@ non-payment reaches 1 % (`PAY_RISK_SHOWN`).
 2. Good: weighted by `exp` (and fitting the forced type / category).
 3. Destination: importer of that good, seasonal ports only if open (for an ice-class ship),
    regional ≤ 3 200 nm.
-4. Reference ship type: weight `exp(−ln(dwt/lot)²/3)` (big: weight = dwt); `qty = dwt × 0.5–0.97`.
+4. Reference ship type: weight `exp(−ln(dwt/lot)²/3)` (big and giant: weight = dwt); `qty = dwt × 0.5–0.97` (giant: from
+   the floor above). A model never is the reference for a good it only takes on the side (`ROLL_ON_GOODS`: machines on
+   the car carrier's ramps, `refHold`), so that freight stays priced on general cargo and container ships.
 5. Cost basis = cheapest **reference voyage** (8-year-old ship of any non-vintage type that fits)
    + origin port fee.
 6. Pay:
 
 ```
-pay = est.total × ballast × margin × riskPremium × urgent(1.18) × embargo(1.25)
+pay = est.total × ballast × margin × riskPremium × giant(GIANT.prime 1.3) × urgent(1.18) × embargo(1.25)
       × reserved(1 + RESERVE_BONUS 0.04) × golden(1.6–2.2) × express(1.15)
+giant       = prime de grand volume, on every contract over GIANT.cargo (150 000 t) whatever its pool (`c.giantPay`,
+              tag « grand volume +30 % » on the contract card, `giantTag` in ui/panel-ship.js): the shipper saves a
+              second ship. Without it a giant was paid its own cost × the same mark-up as a small ship, so its only
+              scale bonus was (dwt/12500)^0.05 while it waited longer for cargo.
 ballast     = BALLAST (1.8) + (BALLAST_HOLD[hold] − 1) × 1.5        (one-way trades pay more)
 margin      = freight[hold]/FREIGHT_NORMAL × U(0.9, 1.12) × (dwt/12500)^0.05
 riskPremium = 1 + (70 − clientRel)/300                              (unreliable shippers pay more)

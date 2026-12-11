@@ -98,6 +98,7 @@ function fillDefaults(state) {
   for (const p of state.plots || []) { p.aiMissed ??= null; p.mafia ??= 0; } // raté d'une IA visée (data/aistyles.js, AI_MISS) ; liens avec la Mafia (sim/plots.js)
   state.campaignInvites ??= []; // invitations d'une IA à une campagne commune (sim/plots.js)
   for (const c of state.contracts) { c.express ??= false; c.future ??= false; c.minGen ??= 0; } // affaire en or express, contrat d'avenir
+  for (const c of state.contracts) { c.giant ??= null; c.giantPay ??= false; } // cargaison géante : son géant, prime de grand volume (sim/economy.js GIANT)
   // Avantages des distinctions (sim/perks.js) : villes aidées (« Main tendue », celles d'avant ne sont pas connues),
   // durée du tampon d'embargo et crans de discrétion pris avec un colis ou une affaire noire (ligne des navires),
   // compagnies prévenues d'un appel d'offres (t.told ; null : partie d'avant, l'oreille des villes déjà prévenue).
