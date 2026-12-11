@@ -156,7 +156,9 @@ wait on a board you can see and plan around, and saying no costs nothing.
   (a toast with scenes off; else the `gangLevel` film, `ui/gangscenes.js`, variant `IR-3` / `IR-down-3`, owner's picks
   2026-12-10: one country look each (Iran, Venezuela, Russia for its five cities, North Korea), the hat man keeps his
   fedora; ★2 he hands you a burner phone (close-up) and shakes your hand on the quay; ★3 he brings you to a bigger boss
-  who pours your tea or coffee himself; ★4 the big boss gives you the seat at his right and his ring, the whole table
+  who pours your tea or coffee himself (one big boss per country, owner's ask 2026-12-11: a white-bearded
+  merchant with amber beads in Iran, a slick moustache with a gold chain and cigar in Venezuela, a shaved head in a
+  fur-collared leather coat in Russia, a thin man in a cap and glasses in North Korea; types, never real people); ★4 the big boss gives you the seat at his right and his ring, the whole table
   toasts; a star lost: the hat man turns his back and leaves, the star cracks; the star is drawn in fine pixels over
   the chunky scene, canvas `res: 3`); an AI reaching ★4 makes the news.
 - **Perks, in that city only, cumulative** (`STAR_PERKS`): ★2 rewritten papers `MAFIA.papers` 25 % cheaper (`papersK` in

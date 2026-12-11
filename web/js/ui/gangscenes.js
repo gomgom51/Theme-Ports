@@ -1,7 +1,7 @@
 // La confiance de la Mafia (sim/mafia.js, demandes du propriétaire 2026-12-10) : un film quand vos contacts reviennent
 // avec du travail, et un film à chaque étoile gagnée dans une ville de gang, aux couleurs du pays (Iran, Venezuela,
 // Russie, Corée du Nord) : ★1→2 Homme de confiance (le patron au feutre vous confie un téléphone), ★2→3 Associé (il vous
-// présente au grand patron, qui vous sert lui-même), ★3→4 De la famille (la place à la droite du grand patron, sa bague,
+// présente au grand patron du pays, qui vous sert lui-même), ★3→4 De la famille (la place à la droite du grand patron, sa bague,
 // toute la tablée trinque) ; et une étoile perdue (le patron vous tourne le dos). Le patron garde son feutre noir à ruban
 // ambre : c'est le signe du gang sur la carte. L'étoile, en pixels fins, est celle des panneaux (ui/mafiastar.js).
 import { W, H, R, clamp01, ease, bands, stars, sea, person, line, disc, vignette, hash } from './pixel.js';
@@ -20,15 +20,28 @@ function boss(g, x, y, step, t, hat = true, nod = 0, back = false) {
   if (hat) { R(g, x, hy - 2, 3, 1, '#111111'); R(g, x, hy - 1, 3, 1, AMBER); R(g, x - 1, hy, 5, 1, '#111111'); }
   else R(g, x + 1, hy, 1, 1, '#1a1410');
 }
-// Le grand patron, au-dessus de l'homme au feutre : plus large, cheveux gris, chaîne d'or, cigare ; son habit suit le
-// pays (T.big). Assis (`seated`) : jambes cachées par un coussin ou la table.
+// Le grand patron, au-dessus de l'homme au feutre : un par pays (T.big, demande du propriétaire 2026-12-11), toujours
+// un type, jamais une personne réelle. Iran : barbe blanche, costume crème, chapelet d'ambre ; Venezuela : cheveux
+// gominés, moustache, guayabera blanche, grosse chaîne, cigare ; Russie : crâne rasé, cuir noir à col de
+// fourrure, cigarette ; Corée du Nord : maigre, casquette, lunettes, veste grise, cigarette. Assis : jambes cachées.
 function bigBoss(g, x, y, t, T, seated = false) {
   x = Math.round(x); y = Math.round(y);
-  const B = T.big;
-  R(g, x + 1, y, 2, 1, '#9a9a9a'); R(g, x + 1, y + 1, 2, 1, '#b8865e'); R(g, x + 1, y + 2, 2, 1, '#9a9a9a'); // cheveux, visage, barbe
-  R(g, x, y + 3, 4, 3, B.suit); R(g, x - 1, y + 3, 1, 2, B.suit); R(g, x + 4, y + 3, 1, 2, B.suit); // les épaules larges
-  R(g, x + 1, y + 3, 2, 1, B.shirt); R(g, x + 2, y + 4, 1, 1, '#f2c94c'); R(g, x + 3, y + 3, 1, 3, B.fold);
-  R(g, x + 3, y + 2, 2, 1, '#7a4a2a'); if (Math.floor(t * 2) % 3 !== 0) R(g, x + 5, y + 2, 1, 1, '#ff7a3a'); // le cigare
+  const B = T.big, ember = Math.floor(t * 2) % 3 !== 0;
+  // La tête : crâne (cheveux, casquette ou crâne rasé), visage (lunettes), bas du visage (barbe, moustache)
+  if (B.cap) { R(g, x + 1, y, 2, 1, B.cap); R(g, x + 3, y, 1, 1, B.cap); } else R(g, x + 1, y, 2, 1, B.bald ? B.skin : B.hair);
+  if (B.bald) R(g, x + 1, y, 1, 1, '#f4d8bc'); // le reflet du crâne
+  R(g, x + 1, y + 1, 2, 1, B.skin);
+  if (B.glasses) R(g, x + 1, y + 1, 2, 1, '#c8d4dc');
+  R(g, x + 1, y + 2, 2, 1, B.beard || B.skin); if (B.moustache) R(g, x + 1, y + 2, 2, 1, B.moustache);
+  // Le corps : épaules larges (sauf le maigre), col, chaîne
+  R(g, x, y + 3, 4, 3, B.suit); if (!B.thin) { R(g, x - 1, y + 3, 1, 2, B.suit); R(g, x + 4, y + 3, 1, 2, B.suit); }
+  R(g, x + 1, y + 3, 2, 1, B.shirt); R(g, x + 3, y + 3, 1, 3, B.fold);
+  if (B.fur) R(g, x - (B.thin ? 0 : 1), y + 3, B.thin ? 4 : 6, 1, B.fur);
+  if (B.chain) R(g, x + 1, y + 4, 2, 1, '#f2c94c'); else if (!B.fur) R(g, x + 2, y + 4, 1, 1, '#f2c94c');
+  // Ce qu'il tient : cigare, cigarette, chapelet
+  if (B.hold === 'cigar') { R(g, x + 3, y + 2, 2, 1, '#7a4a2a'); if (ember) R(g, x + 5, y + 2, 1, 1, '#ff7a3a'); }
+  else if (B.hold === 'cigarette') { R(g, x + 3, y + 2, 2, 1, '#eeeae0'); if (ember) R(g, x + 5, y + 2, 1, 1, '#ff7a3a'); if (Math.floor(t * 3) % 4 === 0) R(g, x + 5, y + 1, 1, 1, 'rgba(200,200,210,0.5)'); }
+  else if (B.hold === 'beads') { const sw = Math.floor(t * 3) % 2; R(g, x + 4 + (B.thin ? 0 : 1), y + 4, 1, 1, '#d9902a'); R(g, x + 4 + (B.thin ? 0 : 1) + sw, y + 5, 1, 1, '#d9902a'); R(g, x + 4 + (B.thin ? 0 : 1), y + 6, 1, 1, '#a8661a'); }
   if (!seated) { R(g, x, y + 6, 1, 2, '#1b1b1f'); R(g, x + 3, y + 6, 1, 2, '#1b1b1f'); }
 }
 // Un verre (ou une tasse) près d'une main, levé de `up`.
@@ -69,7 +82,7 @@ const THEMES = {
     quay: ['#3a3640', '#5a5662', '#332f38'], lamp: '#ffd27a',
     drink: { glass: '#f4e8d0', fill: '#b5541c' }, hot: { glass: '#f4e8d0', fill: '#b5541c' }, dish: ['#e8c040', '#f4f0e0', '#7a4a2a'],
     lights: ['#ffd27a'], lightEvery: 15, ground: ['#2a2028', '#4a3a40'], shelf: ['#b5541c', '#7a8a6a', '#d9b45a', '#9a4a5a'], neon: '#ff6fae',
-    big: { suit: '#e6dcc3', shirt: '#2b2b30', fold: '#c9bc9e' }, seat: ['#2c4a7a', '#d9b45a'], table: '#5a3a22',
+    big: { hair: '#ececec', beard: '#ececec', skin: '#b8865e', suit: '#e6dcc3', shirt: '#2b2b30', fold: '#c9bc9e', hold: 'beads' }, seat: ['#2c4a7a', '#d9b45a'], table: '#5a3a22',
     skyline(g, y, c) { // les tours à vent (badgirs), les dômes
       for (const [x, w, h] of [[8, 10, 14], [22, 14, 9], [40, 8, 18], [52, 18, 10], [74, 9, 16], [88, 16, 8], [108, 10, 20], [124, 20, 11], [150, 8, 15], [162, 16, 9], [182, 10, 17]]) {
         R(g, x, y - h, w, h, c);
@@ -105,7 +118,7 @@ const THEMES = {
     quay: ['#4a3f38', '#62564c', '#41372f'], lamp: '#ffd27a',
     drink: { glass: '#e8dcc0', fill: '#c87a2a' }, hot: { glass: '#f4f0e8', fill: '#3a2416' }, dish: ['#e8c040', '#f4f0e0', '#c0502a'],
     lights: ['#ff6a4a', '#ffd24a', '#5ad0ff', '#7fe07a'], lightEvery: 9, ground: ['#3a2a22', '#5a4232'], shelf: ['#c87a2a', '#e8d8a0', '#7a3a1a', '#5a8a4a'], neon: '#5af08a',
-    big: { suit: '#f0ece0', shirt: '#f0ece0', fold: '#d4ccb8' }, seat: ['#c0903a', '#c0903a'], table: '#6a3a1e',
+    big: { hair: '#14100c', moustache: '#14100c', skin: '#a8724a', chain: true, suit: '#f0ece0', shirt: '#f0ece0', fold: '#d4ccb8', hold: 'cigar' }, seat: ['#c0903a', '#c0903a'], table: '#6a3a1e',
     skyline(g, y, c, t = 0) { // maisons basses, palmiers, la raffinerie et sa torchère au loin
       for (const [x, w, h] of [[0, 14, 7], [16, 10, 10], [30, 16, 6], [58, 12, 9], [72, 18, 7], [104, 12, 11], [120, 14, 6], [140, 10, 8]]) R(g, x, y - h, w, h, c);
       for (const x of [26, 52, 96, 136]) { // le tronc penché, les palmes qui retombent
@@ -136,7 +149,7 @@ const THEMES = {
     quay: ['#c9d0da', '#e8eef4', '#aab4c0'], lamp: '#ffd9a0', snow: true,
     drink: { glass: '#dfe8ef', fill: '#f4f8fb' }, hot: { glass: '#b8bcc4', fill: '#a0461c' }, dish: ['#c0302a', '#f0e8d0', '#6a7a3a'],
     lights: ['#ffd9a0'], lightEvery: 15, ground: ['#c9d0da', '#e8eef4'], braziers: true, shelf: ['#dfe8ef', '#a0461c', '#6a7a3a', '#c0302a'], neon: '#5aa8ff',
-    big: { suit: '#2e2e34', shirt: '#7a6a58', fold: '#24242a' }, seat: ['#6a1f2a', '#6a1f2a'], table: '#4a2e1c', samovar: true,
+    big: { bald: true, skin: '#e0b896', suit: '#1e1e22', shirt: '#1e1e22', fold: '#2e2e34', fur: '#8a7a68', hold: 'cigarette' }, seat: ['#6a1f2a', '#6a1f2a'], table: '#4a2e1c', samovar: true,
     skyline(g, y, c, t = 0) { // barres d'immeubles aux fenêtres éclairées, grues du port, cheminée qui fume ; neige sur les toits
       for (const [x, w, h] of [[0, 18, 22], [22, 26, 14], [52, 14, 26], [100, 24, 18], [128, 16, 24], [176, 24, 16]]) {
         R(g, x, y - h, w, h, c); R(g, x, y - h, w, 1, '#d8e0ea');
@@ -171,7 +184,7 @@ const THEMES = {
     quay: ['#5a5a58', '#6e6e6a', '#4e4e4c'], lamp: '#e8d8a0',
     drink: { glass: '#d8e8dc', fill: '#eef6ee' }, hot: { glass: '#e8e4d8', fill: '#b8803a' }, dish: ['#c0302a', '#f0ece0', '#6a8a3a'],
     lights: ['#e8d8a0'], lightEvery: 30, ground: ['#3a3a38', '#4e4e4a'], shelf: ['#d8e8dc', '#6a8a6a', '#b8803a', '#9a9a90'], neon: '#ffb070',
-    big: { suit: '#5a5a5e', shirt: '#f0f0ea', fold: '#4a4a4e' }, seat: ['#8a3a3a', '#3a5a8a'], table: '#5a3a22',
+    big: { cap: '#3e443e', skin: '#d0a882', glasses: true, thin: true, suit: '#6a6e66', shirt: '#d8d8d0', fold: '#5a5e56', hold: 'cigarette' }, seat: ['#8a3a3a', '#3a5a8a'], table: '#5a3a22',
     skyline(g, y, c, t = 0) { // blocs de béton, rares fenêtres éclairées, cheminées, une grue ; la brume
       for (const [x, w, h] of [[0, 22, 12], [26, 30, 18], [62, 16, 10], [96, 28, 20], [130, 18, 12], [160, 34, 16]]) {
         R(g, x, y - h, w, h, c);
