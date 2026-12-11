@@ -60,6 +60,9 @@ const SAMPLES = {
   trustUp: 'sons/confiance-plus.mp3', trustDown: 'sons/confiance-moins.mp3', virtueUp: 'sons/vertu-plus.mp3', virtueDown: 'sons/vertu-moins.mp3',
   // Une affaire en or paraît pour la première fois sur la fiche d'un navire : une pluie de pièces.
   gold: 'sons/pieces-or.mp3',
+  // Une petite scène s'ouvre : le projecteur, déclic puis ronron (« super 8 camera roll », freesound_community, Pixabay,
+  // fourni par Clement, 2026-12-11), à la place des trois coups de cloche du temps qui s'arrête.
+  projector: 'sons/projecteur.mp3',
   // Une opportunité du monde paraît (appel d'offres, lot, enchère, piste de prospection) : « Maritime Alert »
   // (Suno, fourni par l'auteur ; son à elle, pas la cloche).
   opportunity: 'sons/opportunite.mp3',
@@ -108,7 +111,7 @@ export const HORN_SYNTH = {
 };
 
 // Sons des scènes d'événements fournis (sons/scene-<nom>.mp3, liste dans sons/LISEZMOI.txt) :
-// chargés à la première scène qui les joue. Une scène sans son reste silencieuse.
+// chargés à la première scène qui les joue. Une scène sans son à elle (ni chanson) s'ouvre sur le projecteur.
 const SCENE_SOUNDS = new Set(['office', 'blacklist']);
 
 function loadSettings() {
@@ -272,11 +275,14 @@ export class AudioManager {
   // (caisse du nouveau niveau, coup de la liste noire).
   hasSceneSound(kind) { return SCENE_SOUNDS.has(kind); }
 
-  // Son d'une scène d'événement, chargé à la demande.
+  // Son d'une scène d'événement, chargé à la demande. Choix du propriétaire (2026-12-11) : chaque petite scène a son
+  // son d'ouverture, le projecteur, et le temps qui s'arrête ne sonne plus la cloche (timeSounds, main.js). Gardent le
+  // leur : celles de SCENE_SOUNDS (l'ascenseur du bureau, le tableau de la liste noire) et la fête des pirates (sa chanson).
   async playScene(kind) {
     if (SCENE_SONGS[kind]) { this.playSong(SCENE_SONGS[kind]); return; }
     const c = this.ctx, name = `scene-${kind}`;
-    if (!c || !this.settings.sfx || c.state !== 'running' || !SCENE_SOUNDS.has(kind)) return;
+    if (!c || !this.settings.sfx || c.state !== 'running') return;
+    if (!SCENE_SOUNDS.has(kind)) { this.play('projector'); return; }
     this.buffers = this.buffers || {};
     if (!this.buffers[name]) {
       try {
@@ -439,6 +445,9 @@ export class AudioManager {
     } else if (name === 'ping') {
       // Repérer sur la carte un navire ou une ville : le même ping clair (choix du propriétaire).
       S.ping(c, out, t, { gain: 0.15, reverb: r });
+    } else if (name === 'projector') {
+      // Une petite scène s'ouvre (playScene) : déclic puis ronron du projecteur ; rien s'il manque.
+      this.playSample('projector', { gain: 0.7, fadeOut: 0.1 });
     }
   }
 

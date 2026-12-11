@@ -232,6 +232,15 @@ thud (`audio.hasSceneSound`). The elevator has its sound (owner's file, 2026-11-
 elevator, start clank at 0.45 s, motor, stop clunk on the 2.4 s arrival, gate opening, fade; timings and source in
 `sons/LISEZMOI.txt`, credit in `ui/credits.js`. The blacklist board has its sound too (owner's files, same day): a dark
 music cue whose third hit lands as the last tiles turn (3.07 s), under the flaps from 0.65 to 3.2 s, 5.7 s in all.
+**Scene start sound** (owner's pick 2026-12-11, "instead of using the bell for everything, small scenes should have a
+sound on their own"): every scene opens with the projector, a double camera click then the film roll (`sons/projecteur.mp3`,
+1.1 s cut of the owner's Pixabay « super 8 camera roll », sample `projector`, played by `audio.playScene` from
+`showScene`), whether time was running or not. Three keep their own: the office lift and the blacklist board
+(`SCENE_SOUNDS`) and the pirate party (its song, `SCENE_SONGS`; owner's call). Time stopped by a scene no longer rings
+the three pause bells (`timeSounds` in `main.js` skips them while a `.scene-wrap` is open), and a misdeed's single bell
+gives way to the projector when its scene plays (`honourNote`). The bell stays for notices and for time stopped without
+a scene (a ship waiting, a ransom or payment window, the player's own pause); the cash register, the sinking horn and
+the other sounds that say what happened still play with their scene.
 **En ce moment** (`ui/worldnow.js`, owner's pick 2026-12-05, replacing the scrolling news line of v0.016: "I usually do not
 take the time to read it"; in one test year it carried 109 items, a third repeating the opportunity cards, a fifth ice
 dates port by port, a fifth rivals' small moves): after the reputation block, a paper well with the 📰 tag, then one still

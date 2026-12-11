@@ -435,9 +435,10 @@ function honourNote(n, scenes, prefix) {
   // Haut fait → « La plus respectée », record → « Compagnie légendaire », méfait → « La flotte fantôme ».
   const [vk, vt, label] = n.kind === 'deed' ? ['reputation', 'hauts-faits', 'Hauts faits'] : n.kind === 'evil' ? ['shadow', 'mefaits', 'Méfaits'] : ['legend', 'records', 'Records'];
   const open = () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', vk, vt); };
-  app.audio.play(n.kind === 'evil' ? 'bell' : 'cash');
-  toast(prefix + n.text, { kind: n.kind === 'evil' ? 'warn' : 'money', timeout: 12000, action: label, onAction: open });
   const co = app.state.companies[n.company];
+  if (n.kind !== 'evil') app.audio.play('cash');
+  else if (!scenes || !co) app.audio.play('bell'); // la scène du méfait s'ouvre sur le projecteur, sans cloche
+  toast(prefix + n.text, { kind: n.kind === 'evil' ? 'warn' : 'money', timeout: 12000, action: label, onAction: open });
   if (!scenes || n.kind === 'deed' || !co) return;
   const kind = n.kind === 'evil' ? 'evil' : 'record';
   const tier = shownTier(co, assetWorth(app.state, co.id));
@@ -1271,6 +1272,8 @@ function timeSounds() {
   if (sp === was) return;
   app.lastSpeed = sp;
   if (was == null) return; // début de partie
+  // Une scène s'ouvre et arrête le temps : son projecteur (ou son propre son) à la place de la cloche (audio.playScene).
+  if (sp === 0 && document.querySelector('.scene-wrap')) return;
   app.audio.play(sp === 0 ? 'pause' : 'time', sp);
 }
 

@@ -87,8 +87,14 @@ synthétise la corne.
 
 Sons des scènes d'événements (facultatifs)
 -------------------------------------------
-Chaque scène illustrée peut jouer un son : déposer le fichier sous le nom indiqué, puis
-ajouter le nom de la scène à SCENE_SOUNDS dans web/js/ui/audio.js. Sans fichier, silence.
+projecteur.mp3  une petite scène s'ouvre : le projecteur, à la place des trois coups de cloche du temps qui
+            s'arrête (choix de Clement, 2026-12-11). « super 8 camera roll » (freesound_community, Pixabay :
+            utilisation libre), fourni par l'auteur du jeu. Montage : le double déclic de la fin du fichier
+            (9,855–9,945 s) puis le ronron du début (0,105–1,105 s), fondu de sortie 0,35 s, 1,1 s ; -21 LUFS
+            (limiteur à -2 dBFS pour le déclic), joué au gain 0,7. Gardent leur son : le bureau, la liste noire
+            (fichiers ci-dessous) et la fête des pirates (sa chanson).
+Chaque scène illustrée peut aussi jouer un son à elle, à la place du projecteur : déposer le fichier sous le nom
+indiqué, puis ajouter le nom de la scène à SCENE_SOUNDS dans web/js/ui/audio.js. Hors de cette liste, le projecteur.
 
 Incidents
   scene-sunk.mp3       naufrage (tempête, hélicoptère)
