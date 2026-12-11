@@ -148,7 +148,9 @@ never a closure (rule 1).
   imports), Djibouti, Cartagena and Manille (truck imports); LNG imports at Richards Bay; general cargo and heavy lift
   at Port Hedland), `trade` (a new export: Churchill iron ore, Veracruz machinery, Abidjan crude).
 - **Announcement** (`worksDaily`): news, a 🚧 line on the port page with the date and what changes (`worksEffects`), a
-  note and an important notification (`ui/alerts.js`, info level) for a company whose home port it is.
+  note and an important notification (`ui/alerts.js`, info level) for a company whose home port it is. Until it opens,
+  the port's name on the map carries a magenta status line, « Grands travaux » with a crane on hover (`portmarks.js`,
+  owner's pick 2026-12-11), so the port is always named.
 - **Opening**: news and a `works` note for the player (`n.works` = `{ id, port, kind, good, hold }`). `main.js` plays the
   scene `portWorks` (`ui/portworks.js`, three shots: the works, a close-up, the first ship or lot, world ships only): `deep`
   a dredger and the first giant saluted by a fireboat, `size` new gantries arriving on a heavy-lift ship, `terminal` by its
