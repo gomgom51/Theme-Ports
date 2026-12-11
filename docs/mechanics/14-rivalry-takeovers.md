@@ -1,7 +1,8 @@
 # 14 · Rivalry: campaigns, shady tools, takeovers
 
 Files: `sim/plots.js` (campaigns, invitations, intel, poaching, AI), `sim/takeover.js` (takeovers, bids, AI),
-UI: `ui/rivals.js` (domination medal 🚩 under the side rail → Rivals tab: buyout and campaign box on each rival card,
+UI: `ui/rivals.js` (domination medal 🚩 under the side rail → Rivals tab, and the same tab in the Office, Bureau →
+Concurrents, owner's pick 2026-12-10: buyout and campaign box on each rival card,
 parry window), `ui/plots.js` (important notifications, invitation window, informant, shipper poaching). Every campaign
 is announced to the victim as a rumour with what threatens it, until when, the expected loss and the parry price
 (rule 1).
@@ -192,4 +193,4 @@ style's `attack` (Shark ×2.5, Gambler ×1.3, Pioneer ×0.8, Old firm ×0.5; at 
 image if the target has no ship; ships if the AI has any infamy (secret file included: its Mafia ties hit harder there);
 else image a third of the time against trust ≥ 60, otherwise ships or customers. Step: the highest
 whose price is under a quarter of its cash. Joint offers: see above.
-The rival card (Victoire → Concurrents) shows each computer rival's style, so a Shark's campaigns are no surprise.
+The rival card (Victoire → Concurrents, or Bureau → Concurrents) shows each computer rival's style, so a Shark's campaigns are no surprise.

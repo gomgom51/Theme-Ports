@@ -645,6 +645,8 @@ export function officePanel(app, _id, tab) {
       ['resultats', 'Résultats', () => resultsTab(app)],
       ['compagnie', 'Compagnie', () => companyTab(app)],
       ['chargeurs', 'Chargeurs', () => clientsTab(app)],
+      // Les mêmes cartes que l'onglet Concurrents de la médaille 🚩 : rachats et campagnes (choix du propriétaire, 2026-12-10).
+      ['concurrents', 'Concurrents', () => rivalsTab(app)],
     ],
     tab,
   };
