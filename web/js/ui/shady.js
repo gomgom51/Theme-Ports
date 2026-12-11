@@ -1,9 +1,9 @@
 // Interface du commerce gris et noir : propositions discrètes, risques affichés
 // avant de s'engager (douane, sanctions), décision après une saisie.
-import { homeOf } from '../sim/home.js';
 import { PORTS, FLAGS } from '../data/ports.js';
 import { EMBARGOED, embargoOn, LIFTABLE, ENFORCING, SHADY_PORTS, customsLevel, corruption, gangName } from '../data/sanctions.js';
-import { darkPort, gangLevel } from '../sim/dark.js';
+import { darkPort } from '../sim/dark.js';
+import { starAt, ladderOf, MAFIA } from '../sim/mafia.js';
 import { portName, pickShipName, assetWorth } from '../sim/core.js';
 import { detectionChance, seizureFine, sanctionRisk, sanctionPreview, taintActive, isEmbargoed, acceptOffer, resolveCase, taintEnd, markDays, cargoSteps, cargoCustomsK, gangPay, FINE_SHARE, proposeParcel, acceptProposal, PAPERS, papersActive, papersRisk, papersQuote, buyPapers, GAP, gapRisk } from '../sim/shady.js';
 import { Rng } from '../sim/util.js';
@@ -14,6 +14,7 @@ import { showScene, scenesOn } from './scenes.js';
 import { sceneShipOf } from './sceneship.js';
 import { SKILLS } from '../sim/crew.js';
 import { concealEl } from './shiproles.js';
+import { starEl } from './mafiastar.js';
 import { hasEquip, equipOff } from '../sim/equipment.js';
 import { crewHint, justWarn, darkAboardLine } from './risk.js';
 import { sealedTransponder } from '../sim/tech.js';
@@ -61,7 +62,7 @@ export function shadyLines(state, ship, to, { general = true, short = false } = 
   if (short) return shadyShort(state, ship, to);
   const out = [];
   if (ship.contraband && to) {
-    const p = detectionChance(ship, to, homeOf(state, ship), ship.contraband.steps || 0, ship.contraband.customsK ?? 1);
+    const p = detectionChance(ship, to, state.companies[ship.owner], ship.contraband.steps || 0, ship.contraband.customsK ?? 1);
     const dest = ship.contraband.to === to;
     // Morceaux dans des nœuds séparés : chacun se traduit seul (la destination et le niveau de risque varient).
     out.push(h(`div.risk-line.${levelClass(p) || 'x'}`, [
@@ -103,7 +104,7 @@ export function shadyLines(state, ship, to, { general = true, short = false } = 
 function shadyShort(state, ship, to) {
   const out = [];
   if (ship.contraband && to) {
-    const p = detectionChance(ship, to, homeOf(state, ship), ship.contraband.steps || 0, ship.contraband.customsK ?? 1);
+    const p = detectionChance(ship, to, state.companies[ship.owner], ship.contraband.steps || 0, ship.contraband.customsK ?? 1);
     out.push(h(`div.risk-line.${levelClass(p) || 'x'}`, { title: `Si la douane le trouve : amende de ${money(seizureFine(ship.contraband.pay))} et 10 à 25 jours d'immobilisation.` }, [h('span', `🕵 Fouille du colis à ${portName(to)} :`), ' ', h('b', riskWords(p, ship.crew || 0))]));
   }
   const taint = taintActive(state, ship);
@@ -139,7 +140,10 @@ export function offersSection(app, ship) {
   box.append(h('h3.pic-title', [crewPic(SKILLS.contrebande.icon), 'Propositions discrètes'])); // le contrebandier de l'équipage (choix du propriétaire, 2026-12-02)
   box.append(h('p.hint', { title: 'Un intermédiaire cherche un navire pour un petit colis, à cacher à bord en plus de votre cargaison. Payé en liquide à la livraison. Les cargos le cachent bien mieux que les pétroliers ; un équipage aguerri est plus discret.' }, 'Un petit colis à cacher à bord, payé en liquide à la livraison.'));
   // Dans un port noir, le colis est aussi la clé du tableau du gang (sim/dark.js) : le dire là où on le prend.
-  if (darkPort(here) && gangLevel(state.companies[ship.owner], here) < 2) box.append(h('p.hint', `Un colis livré au départ d'ici gagne la confiance de ${gangName(here)} : leur tableau d'affaires noires s'ouvrira.`));
+  if (darkPort(here) && starAt(state.companies[ship.owner], here) < MAFIA.contactsFrom) {
+    const L = ladderOf(state.companies[ship.owner], here), n = L.need.parcel - (L.have.parcel || 0);
+    box.append(h('p.hint', n > 1 ? `Un colis livré au départ d'ici gagne la confiance de ${gangName(here)} : encore ${n} colis, et vous serez ★${MAFIA.contactsFrom}.` : `Un colis livré au départ d'ici gagne la confiance de ${gangName(here)} : encore un, et vous serez ★${MAFIA.contactsFrom}.`));
+  }
   if (sealedTransponder(ship)) { box.append(h('p.muted', '🔒 Transpondeur scellé : ce navire est suivi en permanence, aucun colis discret.')); return box; }
   box.append(concealEl(ship, cargoSteps(state, ship)));
   if (ship.contraband) { box.append(h('p.muted', `Un colis est déjà caché à bord (pour ${portName(ship.contraband.to)}).`)); return box; }
@@ -147,7 +151,7 @@ export function offersSection(app, ship) {
   const darkLine = darkAboardLine(state.companies[ship.owner], ship); // une cargaison noire à bord : un colis peut voyager avec
   if (darkLine) box.append(darkLine);
   for (const o of offers) {
-    const p = detectionChance(ship, o.to, homeOf(state, ship), cargoSteps(state, ship), cargoCustomsK(state)), pay = gangPay(state, ship.owner, o.pay);
+    const p = detectionChance(ship, o.to, state.companies[ship.owner], cargoSteps(state, ship), cargoCustomsK(state)), pay = gangPay(state, ship.owner, o.pay);
     box.append(h('div.card', [
       h('div.card-main', [
         h('div.card-title', ['📦 Colis pour ', flagEl(PORTS[o.to].flag), ` ${portName(o.to)}`, h('span.tag', `douane ${customsWord(PORTS[o.to].flag)}`)]),
@@ -192,7 +196,7 @@ export function papersCard(app, ship) {
         h('div.card-title', `À ${portName(ship.port)}, ${q.gang} peut rebaptiser le ${ship.name}`),
         h('div.card-sub', q.home ? `🕴 La Mafia, chez vous : le tampon Embargo est recouvert et aucune piste ne reste.` : `Le tampon Embargo est recouvert, mais il reste une piste : ${odds} à chaque escale dans un pays qui applique les sanctions, jusqu'au ${date(q.until, true)}.`),
       ]),
-      h('div.card-side', [h('div.price', money(q.cost)), h('button.btn.small', { title: risk, disabled: !!ship.busyWhat, onclick: open }, 'Réécrire')]),
+      h('div.card-side', [q.star ? h('span.tag.mafia-tag', { title: `★2 et plus avec ce gang : papiers ${pctOf(MAFIA.papers)} moins chers.` }, [starEl(2, { size: 14 }), ` −${pctOf(MAFIA.papers)}`]) : null, h('div.price', money(q.cost)), h('button.btn.small', { title: risk, disabled: !!ship.busyWhat, onclick: open }, 'Réécrire')]),
     ]),
   ]);
 }
@@ -215,7 +219,7 @@ export async function maybeProposeParcel(app, ship, to) {
   const o = app.withRng((rng) => proposeParcel(state, ctx, rng, ship, to));
   if (!o) return;
   const ask = async (offer, insisting) => {
-    const p = detectionChance(ship, offer.to, homeOf(state, ship), cargoSteps(state, ship), cargoCustomsK(state));
+    const p = detectionChance(ship, offer.to, state.companies[ship.owner], cargoSteps(state, ship), cargoCustomsK(state));
     const title = insisting ? 'Il insiste' : 'Une proposition discrète';
     // Le contrebandier de l'équipage (onglet Équipage), en grand à gauche du texte (choix du propriétaire, 2026-11-30).
     const body = h('div.offer-body', [crewPic(SKILLS.contrebande.icon), h('div', [

@@ -41,14 +41,15 @@ import { initWorldNow, stepWorldNow } from './ui/worldnow.js';
 import { initSeaOrder, stepSeaOrder } from './ui/seaorder.js';
 import { hasUnread } from './ui/newspaper.js';
 import { companiesNamed, eggsDaily, searchQuip } from './ui/eggs.js';
-import { showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, campaignScenesOn, darkNewsOn, councilScenesOn, depotScenesOn, PAID_VARIANTS, shipKind } from './ui/scenes.js';
+import { SCENES, showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, campaignScenesOn, darkNewsOn, councilScenesOn, depotScenesOn, PAID_VARIANTS, shipKind } from './ui/scenes.js';
 import { sceneShipOf, sceneListing, LISTING_COLOR } from './ui/sceneship.js';
 import { EVENT_SCENES } from './ui/scenes-world.js';
 import { spillReport } from './ui/risk.js';
 import { escortFee } from './sim/ice.js';
 import { techShowDialog } from './ui/tech.js';
 import { onOrders, waitsForOrders } from './sim/orders.js';
-import { seizedDialog, darkOfferDialog, vendettaDialog } from './ui/dark.js';
+import { seizedDialog, darkOfferDialog, vendettaDialog, takeDialog } from './ui/dark.js';
+import { favourDialog } from './ui/mafia.js';
 import { bigOfferDialog, watchDialog, dumpDialog } from './ui/bigjob.js';
 import { bigJob, watchPrice } from './sim/bigjob.js';
 import { bidDialog, counterDialog } from './ui/rivals.js';
@@ -103,7 +104,7 @@ function staleGame() {
 // Pause automatique : navire qui attend des ordres (arrivé à vide, déchargement terminé…) ou coup dur.
 // L'arrivée d'un navire qui décharge ne met plus en pause : la cloche suffit.
 const INCIDENT_SCENES = { incendie: 'fire', abordage: 'collision', echouement: 'grounding', voie_eau: 'leak', machine: 'breakdown', froid: 'reefer', gros_temps: 'storm' };
-const PAUSE_KINDS = new Set(['idle', 'prospect', 'sunk', 'bank', 'banker', 'bankrupt', 'detention', 'pollution', 'sanction', 'threat', 'scandal']);
+const PAUSE_KINDS = new Set(['idle', 'prospect', 'contacts', 'sunk', 'bank', 'banker', 'bankrupt', 'detention', 'pollution', 'sanction', 'threat', 'scandal']);
 // Coups durs pour la trésorerie (choix du propriétaire, 2026-12-04) : amendes, saisies, naufrage, marée noire, banque,
 // trésorerie sous BANK.lowCash. Le temps s'arrête, pause auto ou non, et ne repart que quand vous le relancez : ni la
 // fermeture d'une scène, ni le dernier navire qui reçoit ses ordres ne le relancent (app.moneyHold).
@@ -779,7 +780,7 @@ function handleNotes(notes) {
   const delivered = new Set(notes.filter((n) => n.kind === 'payment').map((n) => n.shipId));
   const crewUps = []; // points de spécialité gagnés : une scène par compagnie (ou rien de plus que la ligne de nouvelles)
   const iceChanges = []; // gel et dégel du jour : une scène par sorte (port ou passage, gel ou dégel)
-  const waiting = notes.filter((n) => n.kind === 'idle' || n.kind === 'prospect'); // navires qui attendent vos ordres
+  const waiting = notes.filter((n) => n.kind === 'idle' || n.kind === 'prospect' || n.kind === 'contacts'); // navires qui attendent vos ordres
   for (const n of notes) {
     if (lossNote(n)) { app.moneyHold = true; paused = true; } // coup dur : le temps attend que vous le relanciez
     if (n.kind === 'crew') { crewUps.push(n); continue; }
@@ -796,6 +797,40 @@ function handleNotes(notes) {
     if (n.kind === 'darkoffer') {
       const cid = n.company;
       popup(async () => { if (cid !== app.ui.activeCompany) switchCompany(cid); await darkOfferDialog(app, n); }, () => { const s = shipById(app.state, n.shipId); return !s || s.status !== 'port' || s.port !== n.port || !!s.dark || !!s.cargo || !!s.seized; });
+      continue;
+    }
+    // Vos contacts reviennent (sim/mafia.js) : la scène du gang qui a trouvé (SCENES.contacts, du fil des scènes ; sinon un
+    // mot), puis l'affaire ou le service ; bredouilles, un mot. Le navire attend ensuite vos ordres, comme après un démarchage.
+    if (n.kind === 'contacts') {
+      const cid = n.company, wait = app.state.settings.autoPause;
+      const go = () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('ship', n.shipId, 'contrats'); app.focusShip(n.shipId); };
+      if (wait) { paused = true; if (cid !== app.ui.activeCompany && !switched) { switchCompany(cid); switched = true; } }
+      if (!n.found) { toast(prefixOf(n) + n.text, { timeout: 10000, action: 'Voir', onAction: go }); continue; }
+      app.audio.play('opportunity');
+      const open = async () => {
+        if (cid !== app.ui.activeCompany) switchCompany(cid);
+        const ship = shipById(app.state, n.shipId), j = app.state.companies[cid]?.darkBoard?.[n.port]?.find((x) => x.id === n.jobId);
+        if (n.what === 'job' && ship && j) await takeDialog(app, ship, j);
+        else if (n.favourId != null) await favourDialog(app, n.favourId);
+        return wait;
+      };
+      if (scenes && SCENES.contacts) playScene('contacts', sceneOpts(n, { variant: n.what, next: true }), open);
+      else { toast(prefixOf(n) + n.text, { kind: 'money', timeout: 10000, action: 'Voir', onAction: go }); popup(open, () => wait); }
+      continue;
+    }
+    // Une étoile gagnée ou perdue auprès d'un gang (sim/mafia.js) : la scène du pays (SCENES.gangLevel), sinon un mot.
+    if (n.kind === 'gangLevel') {
+      const cid = n.company, up = n.to > n.from;
+      app.audio.play(up ? 'cash' : 'bell');
+      const see = () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('port', n.port); };
+      if (scenes && SCENES.gangLevel) playScene('gangLevel', sceneOpts(n, { variant: `${n.flag}-${up ? n.to : 'down'}`, from: n.from, to: n.to, flag: n.flag }));
+      else toast(prefixOf(n) + n.text, { kind: up ? 'money' : 'warn', timeout: 12000, action: 'Voir', onAction: see });
+      continue;
+    }
+    // Un service rendu, payé, en retard, ou la police à la planque (sim/mafia.js) : un mot.
+    if (n.kind === 'favour') {
+      if (n.amount) app.audio.play('cash');
+      toast(prefixOf(n) + n.text, { kind: n.raid || n.warn ? 'warn' : n.amount ? 'money' : 'info', timeout: 10000, action: n.shipId != null && shipById(app.state, n.shipId) ? 'Voir' : null, onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('ship', n.shipId); app.focusShip(n.shipId); } });
       continue;
     }
     // La grosse affaire de l'année (sim/bigjob.js) : même voiture noire, trois affaires au choix.

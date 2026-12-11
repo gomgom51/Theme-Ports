@@ -426,7 +426,7 @@ html.no-motion .now-chip.in { animation: none; }
 .so-stage i { width: 11px; height: 11px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1.5px var(--ink); }
 .so-main { display: flex; align-items: center; gap: 6px; }
 .so-ico { display: block; line-height: 0; filter: drop-shadow(0 0 1.2px #f3eee2) drop-shadow(0 0 1.2px #f3eee2); }
-.so-ico .so-knife { width: 58px; height: 58px; margin: -6px -2px -4px -4px; }
+.so-ico .so-mstar { width: 46px; height: 46px; } /* étoile de la Mafia, contour blanc (ui/mafiastar.js) */
 .so-ico .so-star { width: 44px; height: 44px; }
 .so-rim { position: relative; padding: 3px; border-radius: 17px;
   background: linear-gradient(90deg, #b7c0c5, #dfe5e8 30%, #e3b85c 70%, #b07a14);
@@ -2190,3 +2190,40 @@ span.juke-btn { cursor: default; border-style: dashed; }
 /* Visite guidée : Max se présente pendant le premier contrat. */
 .guide-advisor { display: flex; gap: 10px; align-items: center; margin: 2px 0 8px; padding: 6px 8px 6px 6px; background: rgba(251, 248, 241, 0.1); border-radius: 8px; }
 .guide-advisor p { margin: 0; font-size: 13px; line-height: 1.35; }
+
+/* ---------- La Mafia (sim/mafia.js, ui/mafia.js, choix du propriétaire 2026-12-10) : l'étoile de chaque gang (argent,
+   contour violet, ui/mafiastar.js), la carte des contacts, le tableau, la page de la flotte fantôme. Thème sombre :
+   fond --shady, or --shady-gold, noms en --serif. ---------- */
+.mafia-star { display: inline-block; width: var(--s); height: var(--s); line-height: 0; vertical-align: -0.22em; flex: none; }
+.mafia-star svg { display: block; width: 100%; height: 100%; }
+.mafia-card { background: var(--shady); color: var(--shady-ink); border: 1px solid #17131b; border-top: 3px solid #5b3a8c;
+  border-radius: var(--radius); padding: 10px 12px; margin-bottom: 8px; }
+.mafia-head { display: flex; align-items: center; gap: 10px; }
+.mafia-name { font-family: var(--serif); font-weight: 700; font-size: 16px; color: var(--shady-gold); line-height: 1.2; }
+.mafia-gang { font-size: 12px; color: rgba(243, 238, 226, .7); }
+.mafia-perks { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
+.mafia-perk { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 700; padding: 2px 8px 2px 4px;
+  border-radius: 999px; border: 1px solid rgba(243, 238, 226, .16); color: rgba(243, 238, 226, .42); }
+.mafia-perk .mafia-star { opacity: .4; filter: grayscale(1); }
+.mafia-perk.on { color: var(--shady-ink); border-color: rgba(245, 194, 107, .55); background: rgba(245, 194, 107, .08); }
+.mafia-perk.on .mafia-star { opacity: 1; filter: none; }
+.mafia-dim { color: rgba(243, 238, 226, .62); margin: 6px 0 0; }
+.mafia-ladder { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px; margin: 8px 0 2px; }
+.mafia-step { padding: 1px 8px; border-radius: 999px; border: 1px dashed rgba(243, 238, 226, .35); }
+.mafia-step.done { border-style: solid; border-color: var(--shady-gold); color: var(--shady-gold); }
+.mafia-go { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 10px; }
+.mafia-go > .small { flex: 1 1 200px; }
+.btn.mafia-btn { display: inline-flex; align-items: center; gap: 6px; background: var(--shady-gold); color: var(--shady); border-color: var(--shady-gold); }
+.btn.mafia-btn:disabled { background: transparent; color: rgba(243, 238, 226, .5); border-color: rgba(243, 238, 226, .3); }
+.mafia-wait, .mafia-favour { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px;
+  padding: 6px 8px; border-radius: 8px; background: rgba(0, 0, 0, .28); font-size: 12.5px; }
+.mafia-favours { margin-top: 4px; }
+.mafia-card .btn.ghost { color: var(--shady-ink); border-color: rgba(243, 238, 226, .35); background: transparent; }
+.mafia-card .neg, .dialog.dark .neg { color: #ff9a8a; }
+.mafia-card .warn-text, .dialog.dark .warn-text { color: #f0b46a; }
+.dialog.dark .pos { color: #8fd6a4; }
+.tag.mafia-tag { display: inline-flex; align-items: center; gap: 3px; background: var(--shady); color: var(--shady-gold); border-color: #5b3a8c; }
+.mafia-country { margin: 12px 0; }
+.mafia-country-title { display: flex; align-items: center; gap: 6px; font-weight: 800; margin-bottom: 6px; }
+.mafia-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.mafia-grid .mafia-card { margin-bottom: 0; }

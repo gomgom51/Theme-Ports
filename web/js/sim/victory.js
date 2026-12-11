@@ -5,15 +5,17 @@
 //                       pas, sauf pour une autre de la liste noire).
 //  La plus respectée  : réputation parfaite (100), cinq hauts faits, niveau 4.
 //  Légendaire         : détenir cinq des huit records en même temps.
-//  La flotte fantôme  : sur la liste noire, une affaire noire dans chaque pays sous embargo, et l'ordre des mers
-//                       tombé à 10 : la compagnie qui l'a le plus fait descendre sur douze mois l'emporte (choix du
-//                       propriétaire, 2026-12-09 : un bras de fer, pas sept ans d'attente).
+//  La flotte fantôme  : sur la liste noire, ★4 avec un gang dans chaque pays sous embargo (sim/mafia.js, choix du
+//                       propriétaire 2026-12-10), et l'ordre des mers tombé à 10 puis tenu six mois (tout le monde
+//                       prévenu ; au-dessus de 10, le compte repart de zéro) : la compagnie qui l'a le plus fait descendre
+//                       sur douze mois l'emporte, si elle tient toujours ses quatre ★4.
 // Chaque compagnie voit la progression de toutes les autres (icônes de victoire de l'écran principal) ; à 75 % puis
 // à 90 % d'une victoire, tout le monde est prévenu (règle n° 1 : pas de défaite surprise).
 import { HOURS_PER_DAY } from './util.js';
 import { netWorth, assetWorth, news, levelOf } from './core.js';
 import { OFFICE_TIERS, officeTier } from '../data/offices.js';
-import { hon, deedCount, recordsHeld, RECORD_IDS, DARK_COUNTRIES } from './honours.js';
+import { hon, deedCount, recordsHeld, RECORD_IDS } from './honours.js';
+import { familyIn, DARK_FLAGS } from './mafia.js';
 import { EMBARGOED } from '../data/sanctions.js';
 import { TAKEOVER, sizeRatio, sizeGauge, mayBuy, outOfTakeovers } from './takeover.js';
 import { dec, money } from './format.js';
@@ -29,7 +31,8 @@ export const VICTORY = {
   repDeeds: 5,
   legendRecords: 5,
   legendHoldDays: 180,  // …tenus six mois (proposition 2026-12-06) : la fenêtre où les concurrents peuvent en voler un
-  shadowOrder: 10,      // « La flotte fantôme » : l'ordre des mers à faire tomber (de 60 au repos), la plus forte traction gagne
+  shadowOrder: 10,      // « La flotte fantôme » : l'ordre des mers à faire tomber (de 60 au repos)…
+  shadowHoldDays: 180,  // …et à y tenir six mois (choix du propriétaire 2026-12-10) ; au bout, la plus forte traction gagne
   domLead: 1,           // « numéro un » : valoir plus que domLead × les concurrents en course réunis…
   domHoldDays: 730,     // …et le rester deux ans (le compte à rebours repart de zéro dès que l'avance est perdue)
   domRetell: 90,        // jours : un compte à rebours qui repart aussitôt n'est pas annoncé une seconde fois
@@ -40,7 +43,7 @@ export const VICTORY_INFO = {
   domination: { name: 'Seul maître à bord', icon: '🚩', get text() { return `Racheter ou ruiner un concurrent, peser plus lourd que tous les autres réunis, et le rester ${Math.round(VICTORY.domHoldDays / 365 * 12)} mois. Ceux de la liste noire ne comptent pas.`; } },
   reputation: { name: 'La plus respectée', icon: '🌟', get text() { return `Atteindre une réputation parfaite (100) avec au moins cinq hauts faits et le niveau 4, puis la tenir ${Math.round(VICTORY.repHoldDays / 30)} mois sans retomber sous ${VICTORY.repHoldFloor}.`; } },
   legend: { name: 'Compagnie légendaire', icon: '🏆', get text() { return `Détenir en même temps cinq des huit records, et les garder ${Math.round(VICTORY.legendHoldDays / 30)} mois.`; } },
-  shadow: { name: 'La flotte fantôme', icon: '🗡', get text() { return `Sur la liste noire internationale, avec une affaire noire menée à bien dans chaque pays sous embargo, faire tomber l'ordre des mers à ${VICTORY.shadowOrder} : la compagnie qui l'a le plus fait descendre sur ${ORDER.pullMonths} mois l'emporte.`; } },
+  shadow: { name: 'La flotte fantôme', icon: '🗡', get text() { return `Sur la liste noire internationale, de la famille (★4) pour un gang de chaque pays sous embargo, faire tomber l'ordre des mers à ${VICTORY.shadowOrder} et l'y tenir ${Math.round(VICTORY.shadowHoldDays / 30)} mois : la compagnie qui l'a le plus fait descendre sur ${ORDER.pullMonths} mois l'emporte.`; } },
 };
 
 // Victoires activées pour cette partie (toutes par défaut, anciennes sauvegardes comprises).
@@ -87,7 +90,9 @@ const domMonths = (state, company) => {
 // Progression d'une compagnie vers une victoire : parts (libellé, avancement 0..1, texte) et total.
 // « La flotte fantôme » : la traction de la compagnie sur la jauge (ce qu'elle l'a fait descendre sur ORDER.pullMonths mois)
 // face à la plus forte d'une autre compagnie qui pourrait gagner (liste noire et les quatre pays). frac 1 : elle mène.
-export const shadowReady = (c) => !!c.blacklisted && DARK_COUNTRIES.every((f) => hon(c).darkFrom[f]);
+export const shadowReady = (c) => !!c.blacklisted && familyIn(c).length === DARK_FLAGS.length;
+// Le compte à rebours de la flotte fantôme (state.shadowHold : { since, told }), en jours.
+const shadowHeld = (state) => (state.shadowHold ? (state.t - state.shadowHold.since) / D : 0);
 const shadowRival = (state, company) => state.companies.filter((c) => c.id !== company.id && !c.bankrupt && shadowReady(c))
   .map((c) => ({ c, pull: pullOf(state, c.id) })).sort((a, b) => b.pull - a.pull)[0] || null;
 export function shadowLead(state, company) {
@@ -141,15 +146,15 @@ export function victoryProgress(state, company, kind) {
       part('Tenue', hold / VICTORY.legendHoldDays, company.legendHold ? `${Math.floor(hold)} / ${VICTORY.legendHoldDays} jours avec ${VICTORY.legendRecords} records` : `pas encore (${VICTORY.legendRecords} records)`),
     ];
   } else {
-    const H = hon(company);
-    const done = DARK_COUNTRIES.filter((f) => H.darkFrom[f]);
+    const done = familyIn(company);
     const v = orderOf(state), fall = (ORDER.rest - v) / (ORDER.rest - VICTORY.shadowOrder);
-    const lead = shadowLead(state, company);
+    const lead = shadowLead(state, company), held = shadowHeld(state), months = Math.round(VICTORY.shadowHoldDays / 30);
     parts = [
       part('Sur la liste noire', company.blacklisted ? 1 : 0, company.blacklisted ? 'oui' : 'pas encore'),
-      part('Pays sous embargo', done.length / DARK_COUNTRIES.length, [`${done.length} / ${DARK_COUNTRIES.length}`, ...(done.length < DARK_COUNTRIES.length // pays un à un (traduits chacun à l'écran)
-        ? [' ', '(reste :', ' ', ...DARK_COUNTRIES.filter((f) => !H.darkFrom[f]).flatMap((f, i) => [i ? ', ' : null, EMBARGOED[f].name]), ')'] : [])]),
+      part('De la famille (★4)', done.length / DARK_FLAGS.length, [`${done.length} / ${DARK_FLAGS.length}`, ...(done.length < DARK_FLAGS.length // pays un à un (traduits chacun à l'écran)
+        ? [' ', '(reste :', ' ', ...DARK_FLAGS.filter((f) => !done.includes(f)).flatMap((f, i) => [i ? ', ' : null, EMBARGOED[f].name]), ')'] : [])]),
       part('Ordre des mers', Math.max(0, Math.min(1, fall)), `${Math.round(v)} → ${VICTORY.shadowOrder}`),
+      part('Tenue', held / VICTORY.shadowHoldDays, state.shadowHold ? `${Math.floor(held / 30)} / ${months} mois à ${VICTORY.shadowOrder} ou moins` : `pas encore (ordre des mers à ${VICTORY.shadowOrder})`),
       part('Traction sur 12 mois', lead.frac, lead.text),
     ];
   }
@@ -231,6 +236,33 @@ export function victoryDaily(state, notes) {
         for (const h of humans) notes.push({ kind: 'victoryAlert', company: h.id, about: c.id, victory: 'legend', step: 0, text: h.id === c.id
           ? `Vous détenez ${VICTORY.legendRecords} records : gardez-les ${months} mois et la victoire « ${VICTORY_INFO.legend.name} » est à vous. Le compte repart de zéro si vous en perdez un.`
           : `${c.name} détient ${VICTORY.legendRecords} records : s'il les garde ${months} mois, il remporte la victoire « ${VICTORY_INFO.legend.name} ». Pour l'arrêter : lui prendre un record (un record tenu sur le papier se reprend par un coup honnête).` });
+      }
+    }
+  }
+  // Compte à rebours de la flotte fantôme (choix du propriétaire 2026-12-10 : « it leaves some room for players to react,
+  // and a bit of tension for the others ») : il démarre quand l'ordre des mers tombe à 10 avec au moins une compagnie en
+  // lice (liste noire, ★4 dans les quatre pays), tout le monde est prévenu ; il repart de zéro si la jauge remonte
+  // au-dessus de 10 ou s'il ne reste personne en lice.
+  if (victoryOn(state, 'shadow')) {
+    const on = orderOf(state) <= VICTORY.shadowOrder && activeCompanies(state).some(shadowReady);
+    const humans = state.companies.filter((x) => x.human && !x.bankrupt);
+    const months = Math.round(VICTORY.shadowHoldDays / 30), name = VICTORY_INFO.shadow.name;
+    if (state.shadowHold && !on) {
+      if (state.shadowHold.told) {
+        news(state, `L'ordre des mers remonte : le compte à rebours de « ${name} » repart de zéro.`, { kind: 'event' });
+        for (const h of humans) notes.push({ kind: 'victoryAlert', company: h.id, about: h.id, victory: 'shadow', step: 0, lost: true, text: `L'ordre des mers n'est plus à ${VICTORY.shadowOrder} (ou plus personne n'est en lice) : le compte à rebours de « ${name} » repart de zéro.` });
+      }
+      state.shadowHold = null;
+    } else if (!state.shadowHold && on) {
+      const told = state.shadowTold == null || state.t - state.shadowTold > VICTORY.domRetell * D;
+      state.shadowHold = { since: state.t, told };
+      if (told) {
+        state.shadowTold = state.t;
+        const top = activeCompanies(state).filter(shadowReady).sort((x, y) => pullOf(state, y.id) - pullOf(state, x.id))[0];
+        news(state, `L'ordre des mers est tombé à ${VICTORY.shadowOrder} : « ${name} » dans ${months} mois s'il y reste.`, { kind: 'event' });
+        for (const h of humans) notes.push({ kind: 'victoryAlert', company: h.id, about: top.id, victory: 'shadow', step: 0, text: shadowReady(h)
+          ? `L'ordre des mers est tombé à ${VICTORY.shadowOrder} : tenez-le là ${months} mois, gardez vos quatre ★4, et la compagnie qui l'a le plus fait descendre sur ${ORDER.pullMonths} mois gagne « ${name} ».`
+          : `L'ordre des mers est tombé à ${VICTORY.shadowOrder} : s'il y reste ${months} mois, la flotte fantôme gagne « ${name} ». Pour l'arrêter : le remonter au-dessus de ${VICTORY.shadowOrder} (aides d'urgence, dénonciations, conseil maritime), ou faire perdre une étoile à son chef (dénoncer ses cargaisons noires).` });
       }
     }
   }

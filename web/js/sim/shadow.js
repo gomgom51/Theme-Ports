@@ -5,8 +5,8 @@
 //  « banque de l'ombre » prête encore, chèrement et moins), et les bons chargeurs se détournent
 //  (réputation plafonnée au plus bas). Prévenu à 60 d'infamie, et avant chaque affaire qui
 //  ferait franchir la ligne (règle n° 1).
-//  Victoire « La flotte fantôme » : sur la liste, une affaire noire dans chaque pays sous embargo, et l'ordre des mers
-//  tombé à VICTORY.shadowOrder (sim/victory.js, sim/order.js).
+//  Victoire « La flotte fantôme » : sur la liste, ★4 auprès d'un gang de chaque pays sous embargo (sim/mafia.js), et l'ordre
+//  des mers tombé à VICTORY.shadowOrder et tenu (sim/victory.js, sim/order.js).
 //  Dossier secret (choix du propriétaire : l'infamie frappe quand on est découvert) : tant que personne ne sait
 //  (aucune infamie publique), les affaires noires remplissent un dossier caché (company.secretInfamy), sans effet sur
 //  les plafonds. La première cargaison noire trouvée par la douane le rend public d'un coup (sim/dark.js) ; il sort

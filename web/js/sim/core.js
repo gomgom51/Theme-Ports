@@ -141,8 +141,10 @@ export function pendingValue(state, companyId) {
 // prêteurs et les niveaux du bureau ne regardent que cela.
 export function assetWorth(state, companyId) {
   const c = state.companies[companyId];
-  return c.cash + fleetValue(state, companyId) + cargoValue(state, companyId) + depotWorth(c) + ordersValue(state, companyId) + pendingValue(state, companyId) - c.debt - cargoLoans(state, companyId);
+  return c.cash + fleetValue(state, companyId) + cargoValue(state, companyId) + depotWorth(c) + ordersValue(state, companyId) + pendingValue(state, companyId) + lentOut(c) - c.debt - cargoLoans(state, companyId);
 }
+// L'argent prêté aux gangs (« Le prêt », sim/mafia.js), encore dû : il reste à l'actif jusqu'au remboursement.
+export const lentOut = (c) => (c?.mafiaLoans || []).reduce((a, L) => a + L.amount, 0);
 // Valeur de la compagnie = ses actifs + son image (choix du propriétaire 2026-12-09 : « image also has value ») : chaque
 // distinction tenue (haut fait, record, méfait) en ajoute une part, de plus en plus grosse (imageShare, sim/honours.js).
 // C'est elle que lisent le classement, les rachats (règle de taille et prix) et le seul maître à bord.
@@ -180,7 +182,7 @@ export function interestRate(company) {
 }
 // Infamie (affaires noires, sim/dark.js) : une tache définitive qui abaisse le plafond de réputation.
 // Réputation = la plus basse de deux notes, pour qu'on ne puisse pas n'en pousser qu'une
-// (champs confidence et virtue ; company.trust est la confiance des gangs, port par port, voir dark.js) :
+// (champs confidence et virtue ; company.mafia porte les étoiles des gangs, port par port, voir mafia.js) :
 //  - la confiance : on peut compter sur vous (livraisons à l'heure, contrats tenus, cargaisons
 //    intactes ; retards, détentions, naufrages, rançons la font baisser) ;
 //  - la vertu : le bien commun (aide d'urgence, dénonciations, conduite propre ; marées noires,

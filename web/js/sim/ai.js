@@ -23,6 +23,7 @@ import { grudgeAt, aidVirtue, vendettaOf } from './dark.js';
 import { lenderTerms, quoteSellAt, loanRoom, buyableStock, lotRoom } from './trade.js';
 import { canProspect, startProspect, PROSPECT } from './prospect.js';
 import { darkPort, darkCapable } from './dark.js';
+import { aiContacts, starAt, starIn } from './mafia.js';
 import { closedPort } from './shadow.js';
 import { shipDwt, sealedTransponder, genNow, tankOf, electricRange, optionOpen } from './tech.js';
 import { styleOf, aiMisses, AI_STYLE_NEUTRAL, AI_LATE_DAYS } from '../data/aistyles.js';
@@ -180,6 +181,10 @@ export function aiShipIdle(state, ctx, rng, ship) {
   //        longtemps à courir et que la caisse le permet (sim/shady.js : PAPERS).
   if (company.ai?.leaning === 'ombre' && aiPapers(state, rng, ship, company)) return;
 
+  // 2 quater. L'ombre active ses contacts dans la ville d'un gang (★2 et plus, sim/mafia.js), tant qu'elle n'est pas « de la
+  //           famille » dans ce pays : un service ou une affaire, avant de chercher du fret.
+  if (company.ai?.leaning === 'ombre' && darkPort(here) && starIn(company, PORTS[here].flag) < 4 && aiContacts(state, rng, ship)) return;
+
   // 3. Évaluer les contrats et les occasions de négoce.
   // On garde de quoi faire le plein et payer quelques semaines de frais fixes.
   const reserve = tankOf(ship) * eco.fuelPrice(state, here, ship) + eco.fixedDayCost(T, company.flag, 'active') * 30 + 300000;
@@ -225,13 +230,13 @@ export function aiShipIdle(state, ctx, rng, ship) {
     }
   }
 
-  // 3 quater. Compagnie de l'ombre : aller chercher les affaires noires dans les ports louches sous
-  // embargo (la confiance des gangs, puis une affaire dans chaque pays).
+  // 3 quater. Compagnie de l'ombre : aller chercher les affaires noires dans les ports louches sous embargo, d'abord dans
+  // les pays où elle n'est pas encore « de la famille » (★4, sim/mafia.js), là où elle a déjà le plus d'étoiles.
+  if (aiContacts(state, rng, ship)) return;
   if (company.ai?.leaning === 'ombre' && darkCapable(ship) && !ship.cargo && rng.chance(0.4)) {
-    const H = company.hon || {};
     const dark = PORT_IDS.filter((p) => p !== here && darkPort(p) && !grudgeAt(state, company, p) && !vendettaOf(state, company, p) && eco.fitsPort(p, ship) && !closedPort(company, p) && ctx.distanceInfo(here, p)
       && !(isSeasonal(p) && act.planVoyage(state, ctx, ship, p, T.speed * 0.9).iceRisk > 0)) // ports russes du réseau de l'ombre : pas vers les glaces
-      .map((p) => [p, (H.darkFrom?.[PORTS[p].flag] ? 1 : 3) / (ctx.distanceInfo(here, p).nm + 1500)]);
+      .map((p) => [p, (starIn(company, PORTS[p].flag) >= 4 ? 1 : 3 + starAt(company, p)) / (ctx.distanceInfo(here, p).nm + 1500)]);
     if (dark.length && act.depart(state, ctx, ship.id, rng.weighted(dark), T.speed, true).ok) return;
   }
 
@@ -436,7 +441,7 @@ function takeParcel(state, ctx, company, ship, to) {
   if (!o) return;
   const route = ctx.route(ship.port, to, ctx.closedCanals(state, SHIP_TYPES[ship.type].draft, ship));
   const pr = patrolRisk({ ...ship, contraband: o }, route, SHIP_TYPES[ship.type].speed);
-  const caught = 1 - (1 - detectionChance(ship, to, company.homePort, cargoSteps(state, ship), cargoCustomsK(state))) * (1 - (pr?.caught || 0));
+  const caught = 1 - (1 - detectionChance(ship, to, company, cargoSteps(state, ship), cargoCustomsK(state))) * (1 - (pr?.caught || 0));
   // Ce que coûterait une prise, à sa taille (choix du propriétaire 2026-12-09 : les jeunes compagnies de l'ombre mouraient
   // de leurs premiers colis) : la chance d'être pris avec ce navire et cet équipage × l'amende, puis l'amende seule.
   const fine = seizureFine(o.pay), worth = Math.max(1, assetWorth(state, company.id));

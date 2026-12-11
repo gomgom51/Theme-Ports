@@ -2,7 +2,7 @@
 // Tous les risques sont dits avant la décision : douane, confiscation, infamie, refus.
 import { portName, shipById, repCap, infamyTotal } from '../sim/core.js';
 import * as eco from '../sim/economy.js';
-import { DARK, VIP, acceptDark, lateGrudge, resolveSeized, grudgeAt, jobFor, jobRoute, jobOdds, darkOddsAt, jobKind, boardOf, boardNext, boardPay, gangRivals, gangLevel, darkPort, slotsAt, sanctionPay, jobsToList, vendettaOf, payBlood } from '../sim/dark.js';
+import { DARK, VIP, acceptDark, lateGrudge, resolveSeized, grudgeAt, jobFor, jobRoute, jobOdds, darkOddsAt, jobKind, boardOf, boardNext, boardPay, gangRivals, jobLv, darkPort, slotsAt, sanctionPay, jobsToList, vendettaOf, payBlood } from '../sim/dark.js';
 import { PORTS, FLAGS } from '../data/ports.js';
 import { GOODS } from '../data/goods.js';
 import { gangName } from '../data/sanctions.js';
@@ -19,6 +19,9 @@ import { sceneShipOf } from './sceneship.js';
 import { SKILLS } from '../sim/crew.js';
 import { concealEl } from './shiproles.js';
 import { BIG_KINDS, bigDetect, bigJob, bigReady } from '../sim/bigjob.js';
+import { MAFIA, starAt } from '../sim/mafia.js';
+import { gangCard } from './mafia.js';
+import { starEl } from './mafiastar.js';
 
 
 // Ce qu'il en coûterait si la douane trouvait la cargaison (même calcul que la simulation).
@@ -133,7 +136,8 @@ export async function takeDialog(app, ship, j) {
     vip ? h('p.warn-text', [`Douane à l'arrivée : risque ${riskWords(p, ship.crew || 0)} à ${portName(to)} (un homme se cache moins bien qu'un colis). Le navire y va d'une traite, sans escale. ${vipCaughtText(j.from, q.pay * VIP.blood)}`, crewHint(ship.crew)]) : h('p', [q.drop ? `Garde-côtes au largage : risque ${riskWords(p, ship.crew || 0)} au large de ${portName(to)}, plus fort qu'à la douane du port. Le navire y va d'une traite, sans escale. S'ils trouvent : navire confisqué (caution de ${money(bailOf(state, ship))} pour le récupérer, ou il est perdu), amende de ${money(q.pay * 0.5)}, équipage arrêté, scandale public (infamie +${DARK.caughtInfamy}, vertu −25).` : `Douane à l'arrivée : risque ${riskWords(p, ship.crew || 0)} à ${portName(to)}. Le navire y va d'une traite, sans escale. Si elle trouve : navire confisqué (caution de ${money(bailOf(state, ship))} pour le récupérer, ou il est perdu), amende de ${money(q.pay * 0.5)}, équipage arrêté, scandale public (infamie +${DARK.caughtInfamy}, vertu −25).`, crewHint(ship.crew)]),
     concealEl(ship, cargoSteps(state, ship)),
     parcelAboardLine(company, ship, j.from),
-    !late ? h('p', 'En retard : plus de paie, mais chez vous, on passe l\'éponge.') : h('p', `En retard : plus de paie, et ${gangName(j.from)} vous en voudra ${late.grudgeDays} jours (${pctOf(late.grudgeSeize)} de risque de saisie à chaque escale de vos navires à ${portName(j.from)}).`),
+    h('p', starAt(company, j.from) < 4 ? `Livrée, elle compte pour ★4 auprès de ${gangName(j.from)}. Trouvée par la douane : une étoile perdue auprès de ce gang.` : `Trouvée par la douane : une étoile perdue auprès de ${gangName(j.from)}.`),
+    !late ? h('p', `En retard : plus de paie et une mission effacée vers l'étoile suivante, mais ${gangName(j.from)} passe l'éponge (★${MAFIA.board} et plus : pas de rancune).`) : h('p', `En retard : plus de paie, une mission effacée, et ${gangName(j.from)} vous en voudra ${late.grudgeDays} jours (${pctOf(late.grudgeSeize)} de risque de saisie à chaque escale de vos navires à ${portName(j.from)}).`),
     line
       ? h('p.warn-text', shadowCreditFull(state, company)
         ? `⛔ Liste noire : cette affaire porterait votre infamie à ${Math.round(infamyTotal(company) + K.infamy)}. À ${BLACKLIST.infamy}, votre compagnie entre sur la liste noire internationale, pour toujours : ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie fermés (navires saisis), banques régulières fermées (première sur la liste, la banque de l'ombre vous prêterait tout son crédit, 15 points plus cher), chargeurs honnêtes perdus. C'est aussi le chemin de la victoire « La flotte fantôme ».`
@@ -173,8 +177,6 @@ export async function darkOfferDialog(app, note) {
 }
 
 const levelClass = (p) => (p >= 0.2 ? 'neg' : p >= 0.1 ? 'warn-text' : '');
-// La confiance d'un gang en mots (choix du propriétaire, 2026-12-08 : pas de chiffres).
-export const gangWords = (lv) => (lv === 2 ? 'Ils vous voient comme un partenaire fiable.' : lv === 1 ? 'Ils ont vu un peu de quoi vous êtes capable.' : 'Ils ne vous connaissent pas.');
 const nextLine = (state, company, port, slot) => (slot === 'sanction' ? `Prochaine cargaison sous sanctions le ${date(boardNext(state, company, port, slot), true)}.` : `Prochaine affaire noire le ${date(boardNext(state, company, port, slot), true)}.`);
 // Les places vides du tableau et leur prochaine affaire (les mêmes places que la simulation : plus de cargaison sous
 // sanctions une fois l'embargo levé ; rien tant que la date n'est pas fixée, le tableau se remplit à la prochaine escale).
@@ -186,16 +188,14 @@ export const listLine = (company) => {
   const n = jobsToList(company);
   return !n ? 'Sur la liste noire : chaque affaire use l\'ordre des mers.' : n > 1 ? `Encore ${n} affaires noires au plus avant la liste noire.` : 'Encore une affaire noire au plus avant la liste noire.';
 };
-// Le tableau, vu de loin (page du port, page de la flotte fantôme) : la confiance et la rivalité, jamais les affaires
-// (choix du propriétaire 2026-12-09 : elles ne se lisent qu'à quai ; Viktor annonce seulement, une fois par ville, que le gang aura du travail).
+// Le gang, vu de loin (page du port, page de la flotte fantôme) : son étoile et ses avantages, et la rivalité ; jamais les
+// affaires ni les missions (choix du propriétaire 2026-12-10 : elles ne se voient qu'à quai, en activant vos contacts).
 export function boardLines(state, company, port) {
-  const lv = gangLevel(company, port);
-  const out = [h('p.hint', { title: 'Chaque colis discret livré au départ de ce port gagne la confiance de ses gangs. Partenaire fiable : leur tableau propose une affaire noire par mois (chaque semaine à votre port de l\'ombre), et une cargaison sous sanctions dans les ports qui exportent brut, carburants, gaz, charbon ou minerai.' }, [`Gang : ${gangName(port)}`, ' · ', gangWords(lv)])]; // le nom du gang garde son article minuscule (milieu de phrase)
-  if (lv < 2) { out.push(h('p.small.muted', 'Livrez un colis discret parti d\'ici pour gagner leur confiance.')); return out; }
-  out.push(h('p.small.muted', 'Leur tableau ne se lit qu\'à quai : amenez un navire aux cales vides.'));
-  const r = rivalLine(state, company, port);
-  if (r) out.push(r);
-  return out;
+  const lv = starAt(company, port);
+  return [gangCard(state, company, port, [
+    lv >= MAFIA.board ? h('p.small.mafia-dim', 'Leur tableau ne se lit qu\'à quai : amenez un navire aux cales vides.') : null,
+    rivalLine(state, company, port),
+  ])];
 }
 
 // Le navire qu'il faut pour une cargaison sous sanctions, selon la cale du produit.
@@ -219,10 +219,9 @@ export function boardCard(app, ship, { onTake = null } = {}) {
   const { state, ctx } = app;
   const port = ship.port, company = state.companies[ship.owner];
   if (!port || ship.status !== 'port' || !darkPort(port)) return null;
-  const lv = gangLevel(company, port);
-  const box = h('div', onTake ? [] : [h('h3.pic-title', [crewPic(SKILLS.contrebande.icon), `Le tableau de ${gangName(port)}`])]);
-  box.append(h('p.hint', gangWords(lv)));
-  if (lv < 2) { box.append(h('p.muted', 'Livrez un colis discret parti d\'ici (Propositions discrètes, plus bas) pour gagner leur confiance : leur tableau s\'ouvrira.')); return box; }
+  const lv = starAt(company, port);
+  if (lv < MAFIA.board) return null; // avant ★3 : la carte des contacts suffit (ui/mafia.js)
+  const box = h('div.mafia-board', onTake ? [] : [h('h3.pic-title', [crewPic(SKILLS.contrebande.icon), `Le tableau de ${gangName(port)}`])]);
   const jobs = boardOf(state, company, port).filter((j) => j.until > state.t);
   const r = rivalLine(state, company, port);
   if (r) box.append(r);
@@ -231,7 +230,7 @@ export function boardCard(app, ship, { onTake = null } = {}) {
     const p = jobOdds(state, ctx, ship, j);
     box.append(h('div.card', [
       h('div.card-main', [
-        h('div.card-title', [`${K.icon} `, h('span', K.name), ' → ', flagEl(PORTS[to].flag), ` ${portName(to)}`]), // nœuds séparés : chacun se traduit
+        h('div.card-title', [starEl(jobLv(j), { size: 18, title: `Affaire de ★${jobLv(j)}` }), ` ${K.icon} `, h('span', K.name), ' → ', flagEl(PORTS[to].flag), ` ${portName(to)}`, j.mine ? h('span.tag.mafia-tag', { title: 'Trouvée par vos contacts : aucune autre compagnie ne la voit.' }, 'Pour vous seul') : null]), // nœuds séparés : chacun se traduit
         route.back ? h('div.card-sub', `Porte de derrière : ${portName(j.to)} vous est fermé (liste noire), le gang fait livrer ici.`) : null,
         route.drop ? h('div.card-sub', `Largage au large : le port vous est fermé (liste noire), le navire n'y entre pas et repart seul vers ${portName(route.land)}.`) : null,
         h('div.card-sub', q.ok ? `À livrer avant le ${date(q.deadline, true)}, d'une traite. Au tableau jusqu'au ${date(j.until, true)}.` : q.why),

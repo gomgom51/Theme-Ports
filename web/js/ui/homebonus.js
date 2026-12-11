@@ -4,6 +4,7 @@ import { HOME, homeKind, takeoverDiscount, START_PORT, embargoedPort, perkVal } 
 import { SHADOW_LENDER } from '../sim/core.js';
 import { PAPERS } from '../sim/shady.js';
 import { YARDS } from '../sim/actions.js';
+import { MAFIA } from '../sim/mafia.js';
 import { WARRANTY_DAYS, ELECTRIC } from '../data/tech.js';
 import { PORTS } from '../data/ports.js';
 import { GOODS } from '../data/goods.js';
@@ -43,7 +44,7 @@ function kindBox(port, company) {
     return h('div.card.home-bonus.shadow', [h('div.card-main', [
       h('div.card-title', '💀 Port de l\'ombre : vers la flotte fantôme'),
       h('ul.home-list', [
-        h('li', 'Les gangs vous connaissent : des affaires noires vous sont proposées ici dès le départ.'),
+        h('li', `Le gang vous connaît : ★${MAFIA.home} d'emblée chez vous, vos contacts s'ouvrent dès le départ.`),
         h('li', `La douane regarde ailleurs chez vous : risque de fouille × ${String(HOME.customs).replace('.', ',')} pour les colis et les cargaisons noires.`),
         h('li', 'Refuser une affaire ici ne vous attire ni rancune ni saisie.'),
         h('li', `Jusqu'à ${HOME.parcels} colis discrets proposés à la fois (2 ailleurs).`),

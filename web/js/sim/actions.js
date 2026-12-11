@@ -29,6 +29,7 @@ import { money, num } from './format.js';
 import { DEPOT } from '../data/depot.js';
 import { orderOf } from './order.js';
 import { piracyNow } from './piracy.js';
+import { dropWait } from './mafia.js';
 
 // why : la raison, quand l'interface doit y réagir (« carburant-fonds » : pas de quoi payer le plein).
 const fail = (msg, why = null) => ({ ok: false, msg, why });
@@ -316,6 +317,7 @@ export function depart(state, ctx, shipId, to, speed, autoRefuel = true) {
   const p = planVoyage(state, ctx, ship, to, speed);
   if (p.error) return fail(p.error);
   const plan = { to, speed: p.speed, autoRefuel };
+  if (ship.busyWhat === 'contacts' || ship.busyWhat === 'planque') dropWait(state, ship); // appareiller arrête l'attente (sim/mafia.js)
   if (ship.busyWhat) {
     ship.plan = plan;
     commitOnDeparture(state, ship, to, p.eta + Math.max(0, (ship.busyUntil || state.t) - state.t)); // s'engage dès la décision
