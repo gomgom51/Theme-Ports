@@ -2,7 +2,7 @@
 // le film de livraison (scène darkpaid) et les suites au journal télévisé (darknews, reportage enveloppé par newsTV
 // dans scenes.js). Même découpage que les armes, la drogue et les passagers : plan large, gros plan (× 2), plan large.
 // Jamais une marque ni un groupe réel : sacs, montres et paquets sans nom ni logo connu.
-import { W, H, hash, clamp01, ease, R, bands, sea, stars, vignette, cone, person, quay, line, disc, smoke, flame } from './pixel.js';
+import { W, H, hash, clamp01, ease, R, bands, sea, vignette, person, quay, line, disc, smoke, flame } from './pixel.js';
 import { sceneShip, bowAt, deckUnder, gangway } from './sceneship.js';
 
 export const DARK_CUT = [3.2, 5.6]; // plan large, gros plan (× 2), plan large
@@ -13,13 +13,13 @@ function carton(g, x, y, w = 6, h = 4, c = '#b08a5a') {
   x = Math.round(x); y = Math.round(y);
   R(g, x, y, w, h, c); R(g, x, y, w, 1, '#c8a274'); R(g, x + Math.floor(w / 2), y, 1, h, '#8a6a40');
 }
-// Un sac à main de luxe sans marque (9 × 7) : motif en damier, fermoir doré, anse ; à l'échelle des gros plans.
+// Un sac à main sans marque (9 × 7) : uni, rabat d'un ton plus sombre, petit fermoir, anse ; à l'échelle des gros plans.
+// Jamais de motif répété (retour du design : motif + fermoir doré = un monogramme célèbre).
 function handbag(g, x, y, c, pat) {
   x = Math.round(x); y = Math.round(y);
   line(g, x + 2, y, x + 3, y - 3, '#3a2418'); line(g, x + 3, y - 3, x + 5, y - 3, '#3a2418'); line(g, x + 6, y, x + 5, y - 3, '#3a2418');
   R(g, x, y, 9, 7, c); R(g, x, y, 9, 1, 'rgba(255,255,255,0.25)'); R(g, x, y + 6, 9, 1, 'rgba(0,0,0,0.25)');
-  for (let j = 1; j < 6; j += 2) for (let i = (j % 4 === 1 ? 1 : 2); i < 9; i += 3) R(g, x + i, y + j, 1, 1, pat);
-  R(g, x + 3, y + 1, 3, 1, '#ffd23a');
+  R(g, x, y + 1, 9, 2, pat); R(g, x + 1, y + 3, 7, 1, pat); R(g, x + 4, y + 3, 1, 1, '#d8d8d0');
 }
 // Une montre dorée posée à plat (5 × 7) : bracelet, boîtier, cadran.
 function watch(g, x, y) {
@@ -51,12 +51,12 @@ function moto(g, x, y, n, rider, t = 0) {
 }
 
 // ---------- Contrefaçons de luxe : le soir dans un grand port, puis un marché de nuit ----------
-// Plan large : crépuscule rose sur les tours, les dockers descendent les cartons par la passerelle jusqu'à un fourgon
+// Plan large : l'après-midi, brume de chaleur sur les tours, les dockers descendent les cartons par la passerelle jusqu'à un fourgon
 // blanc ; un homme en costume clair compte. Gros plan : un étal du marché de nuit, les néons flous derrière ; on sort
 // un sac du carton et on le pend à la tringle, les montres brillent sur le velours, un client pose ses billets. Plan
 // large : la rue du marché, enseignes au néon sans lettres, sacs pendus aux étals, la foule ; votre fourgon au bout.
 const NEON = ['#ff4fa8', '#3ae0e8', '#ffd23a', '#9a6aff'];
-const BAGS = [['#8a5a3a', '#c89a6a'], ['#e8d8b8', '#b89a6a'], ['#2a2a2e', '#6a6a72'], ['#a8303a', '#e07a80'], ['#d8c090', '#8a6a3a']];
+const BAGS = [['#6a3a5a', '#4e2a42'], ['#e8d8b8', '#c8b898'], ['#2a2a2e', '#1a1a1e'], ['#a8303a', '#82242c'], ['#3a6a7a', '#2a5060']]; // sacs unis, rabat plus sombre
 function nightMarket(g, t, u) {
   R(g, 0, 0, W, H, '#120c1e');
   for (let i = 0; i < 8; i++) { // les façades et leurs enseignes au néon, sans lettres
@@ -76,7 +76,7 @@ function nightMarket(g, t, u) {
     for (let k = 0; k < 6; k++) R(g, sx + k * 8, 52, 8, 4, k % 2 ? '#e8e0d0' : '#c83a4a');
     disc(g, sx + 24, 58, 14, 'rgba(255,220,140,0.08)'); R(g, sx + 24, 56, 1, 2, '#ffe9a6');
     R(g, sx + 2, 58, 44, 1, '#8a8a90');
-    for (let k = 0; k < 7; k++) { const [c] = BAGS[(k + sx) % 5], bx = sx + 3 + k * 6; R(g, bx + 1, 59, 2, 1, '#3a2418'); R(g, bx, 60, 4, 3, c); R(g, bx + 1, 60, 2, 1, '#ffd23a'); }
+    for (let k = 0; k < 7; k++) { const [c] = BAGS[(k + sx) % 5], bx = sx + 3 + k * 6; R(g, bx + 1, 59, 2, 1, '#3a2418'); R(g, bx, 60, 4, 3, c); R(g, bx, 60, 4, 1, BAGS[(k + sx) % 5][1]); }
     R(g, sx + 2, 72, 44, 3, '#7a1e2a'); R(g, sx + 2, 75, 2, 6, '#3a2a2a'); R(g, sx + 44, 75, 2, 6, '#3a2a2a');
     for (let k = 0; k < 8; k++) R(g, sx + 6 + k * 5, 71, 2, 1, (Math.floor(t * 4) + k + sx) % 9 ? '#e0b040' : '#ffffff');
   }
@@ -116,14 +116,14 @@ export function darkFakes(g, t, o) {
     return;
   }
   if (t >= DARK_CUT[1]) { nightMarket(g, t, t - DARK_CUT[1]); vignette(g, 'rgba(20,10,30,A)', 0.3); return; }
-  g.drawImage(bands('sky-gulf-dusk', ['#2a1a3e', '#5a2a5a', '#a8466a', '#e88a5a'], 50), 0, 0);
+  g.drawImage(bands('sky-gulf-haze', ['#a8c4d4', '#bcd0d8', '#d0dad8', '#e0e0d4'], 50), 0, 0);
   for (let i = 0; i < 15; i++) { // les tours du grand port, fenêtres allumées
     const x = i * 14 - 4, w = 8 + (hash(i, 1) % 5), h2 = 12 + (hash(i, 2) % 26), top = 50 - h2;
-    R(g, x, top, w, h2, '#24183a');
-    for (let r = 0; r < h2 - 3; r += 3) for (let k = 1; k < w - 1; k += 2) if (hash(i * 7 + k, r) % 4 === 0) R(g, x + k, top + 2 + r, 1, 1, '#ffd88a');
+    R(g, x, top, w, h2, ['#8aa0b0', '#98aab6', '#7e94a4'][i % 3]); R(g, x, top, 1, h2, 'rgba(255,255,255,0.25)'); // les tours dans la brume de chaleur
+    for (let r = 0; r < h2 - 3; r += 3) R(g, x + 1, top + 2 + r, w - 2, 1, 'rgba(60,80,100,0.18)');
   }
-  R(g, 112, 4, 2, 46, '#24183a'); R(g, 110, 18, 6, 32, '#24183a'); R(g, 112, 2, 1, 2, '#ff4f4f'); // la très haute tour
-  sea(g, t, { cols: ['#3a2a4a', '#33243f', '#2c1f38', '#251a30'], crest: '#c87a7a' }, 50, 50, 84);
+  R(g, 112, 4, 2, 46, '#7e94a4'); R(g, 110, 18, 6, 32, '#7e94a4'); // la très haute tour
+  sea(g, t, { cols: ['#4a8a9a', '#407e8e', '#367282', '#2c6676'], crest: '#d8ecf0' }, 50, 50, 84);
   const sh = sceneShip(o), bx = bowAt(sh, 58, 100), wy = 81;
   sh.draw(g, bx, wy);
   quay(g, 84);
@@ -137,7 +137,7 @@ export function darkFakes(g, t, o) {
     person(g, x, 77, ['#2a3040', '#3a3a44', '#2a3a4a'][i], { head: ['#a8784e', '#c9946a', '#8a5a3a'][i], step: Math.floor(t * 5 + i) % 2 });
     if (!back) carton(g, x - 1, 74, 5, 3);
   }
-  vignette(g, 'rgba(20,10,30,A)', 0.3);
+  vignette(g, 'rgba(60,60,40,A)', 0.15);
 }
 
 // ---------- Cigarettes de contrebande : un quai poussiéreux, des motos, une rue ----------
@@ -145,13 +145,13 @@ export function darkFakes(g, t, o) {
 // les charge jusqu'au ciel et elles filent une à une. Gros plan : un cutter ouvre le carton, des cartouches de paquets
 // sans marque ; une main en sort un paquet, une cigarette, le briquet, la fumée. Plan large : au soleil couchant, une rue
 // où l'on vend des paquets sur des plateaux, le kiosque officiel rideau baissé, une moto chargée passe.
-const PACK = { body: '#f0eee6', band: '#2a7a8a', line: '#c8a040' };
+const PACK = { body: '#f0eee6', band: '#2a3a6a', line: '#c8a040' }; // bande bleu marine (le vert d'eau rappelait une marque de mentholées)
 function pack(g, x, y, w = 5, h = 7) {
   x = Math.round(x); y = Math.round(y);
   R(g, x, y, w, h, PACK.body); R(g, x, y, w, 2, PACK.band); R(g, x, y + 2, w, 1, PACK.line); R(g, x + w - 1, y, 1, h, 'rgba(0,0,0,0.12)');
 }
 function cigaretteStreet(g, t, u) {
-  g.drawImage(bands('sky-dust-dusk', ['#e8a860', '#f0c080', '#f4d4a0', '#f8e4c0'], 60), 0, 0);
+  g.drawImage(bands('sky-dust-dusk', ['#e8a860', '#f0c080', '#f4d4a0', '#f8e4c0'], 70), 0, 0);
   disc(g, 30, 52, 9, '#fff0c0');
   for (let i = 0; i < 7; i++) { // les immeubles bas, béton et crépi, enseignes sans lettres, réservoirs d'eau
     const x = i * 30 - 6, h2 = 24 + (hash(i, 4) % 14), top = 70 - h2, c = ['#c8b090', '#b8a48a', '#d4bc98'][i % 3];
@@ -178,7 +178,6 @@ export function darkSmokes(g, t, o) {
   if (t >= DARK_CUT[0] && t < DARK_CUT[1]) {
     const s = t - DARK_CUT[0];
     R(g, 0, 0, W, H, '#2a2018');
-    cone(g, 30, 0, -20, H, 120, H, '#ffe0a0', 0.12); // la lumière de la porte du hangar
     g.save(); g.scale(2, 2);
     R(g, 0, 44, 100, 12, '#3a2e22');
     R(g, 14, 16, 60, 28, '#b8925e'); R(g, 14, 16, 60, 1, '#d0aa74'); R(g, 14, 43, 60, 1, '#8a6a40'); // le grand carton
@@ -188,7 +187,7 @@ export function darkSmokes(g, t, o) {
       for (let c = 0; c < 6; c++) for (let r = 0; r < 2; r++) { // les cartouches de paquets, sans marque
         const x = 16 + c * 9.5, y = 18 + r * 12; R(g, x, y, 8, 11, PACK.body); R(g, x, y, 8, 3, PACK.band); R(g, x, y + 3, 8, 1, PACK.line); R(g, x + 7, y, 1, 11, 'rgba(0,0,0,0.12)');
       }
-      line(g, 14, 16, 8, 6 + Math.round((1 - open) * 10), '#d0aa74'); line(g, 74, 16, 82, 6 + Math.round((1 - open) * 10), '#d0aa74'); // les rabats ouverts
+      const fl = Math.round(open * 5); R(g, 10, 16 - fl, 4, fl + 1, '#a8824e'); R(g, 74, 16 - fl, 4, fl + 1, '#a8824e'); // les rabats rabattus de côté
     }
     // La main sort un paquet, une cigarette en sort, le briquet, la fumée.
     const take = ease(clamp01((s - 1.1) / 0.5));
@@ -232,7 +231,7 @@ export function darkSmokes(g, t, o) {
 }
 
 // ---------- Déchets toxiques : un vieux quai la nuit, une décharge, l'aube sur les toits ----------
-// Plan large : nuit sans lune, un appontement rouillé ; un tuyau noir va du pont du navire à trois vieux camions-citernes
+// Plan large : un crépuscule de fumées, un appontement rouillé loin de toute ville ; un tuyau noir va du pont du navire à trois vieux camions-citernes
 // peints d'une goutte de pétrole (les faux papiers), une fuite verte au raccord ; le premier camion part. Gros plan : à la
 // décharge, le chauffeur ouvre la vanne, la boue noire et verte gicle dans la fosse, il recule le nez dans le coude. Plan
 // large : l'aube sur la décharge au bord des cabanes, des fûts éventrés suintent, une brume jaune-vert rampe vers les
@@ -302,10 +301,9 @@ export function darkWaste(g, t, o) {
     return;
   }
   if (t >= DARK_CUT[1]) { dumpDawn(g, t, t - DARK_CUT[1]); vignette(g, 'rgba(30,30,10,A)', 0.25); return; }
-  g.drawImage(bands('sky-waste-night', ['#0a0c0e', '#10141a', '#161c20', '#1c2428'], 50), 0, 0);
-  stars(g, t, 10, 30);
-  R(g, 14, 44, 1, 6, '#2a2a2a'); flame(g, 14, 44, t, 1.5, 1); // une torchère, très loin
-  sea(g, t, { cols: ['#14181a', '#111517', '#0e1214', '#0b0f10'], crest: '#3a4a40' }, 50, 50, 84);
+  g.drawImage(bands('sky-waste-smog', ['#3a2a26', '#5a3a2e', '#7a4a32', '#8a5a3a'], 50), 0, 0); // le crépuscule sale, pas la nuit (le quai de nuit est celui de la douane)
+  disc(g, 150, 46, 6, '#c86a3a');
+  sea(g, t, { cols: ['#3a3430', '#33302c', '#2c2a26', '#262420'], crest: '#8a6a4a' }, 50, 50, 84);
   const sh = sceneShip(o, 'tank'), bx = bowAt(sh, 66, 112), wy = 81;
   sh.draw(g, bx, wy);
   R(g, 0, 84, W, 28, '#2a2620'); R(g, 0, 84, W, 1, '#4a3a2a'); for (let x = 0; x < W; x += 11) R(g, x, 85, 1, 27, '#1e1a16'); // l'appontement rouillé
@@ -339,7 +337,7 @@ export function feedFakes(g, t) {
   for (let r = 0; r < 4; r++) for (let k = 0; k < 22; k++) { // le tapis de contrefaçons, écrasé derrière le rouleau
     const x = 4 + k * 9 + (r % 2) * 4, y = 68 + r * 7;
     if (x + 4 < cx) { R(g, x, y + 3, 8, 2, ['#6a4a3a', '#8a7a5a', '#3a3a3a', '#8a3a3a'][(k + r) % 4]); if ((k + r) % 3 === 0) R(g, x + 2, y + 3, 2, 1, '#c8a040'); }
-    else if ((k + r) % 3) { const [c, p] = BAGS[(k + r) % 5]; R(g, x, y, 6, 5, c); R(g, x + 1, y + 1, 1, 1, p); R(g, x + 4, y + 3, 1, 1, p); R(g, x + 2, y, 2, 1, '#ffd23a'); }
+    else if ((k + r) % 3) { const [c, p] = BAGS[(k + r) % 5]; R(g, x, y, 6, 5, c); R(g, x, y, 6, 2, p); }
     else { disc(g, x + 3, y + 3, 2, '#e0b040'); R(g, x + 3, y + 3, 1, 1, '#f4f0e0'); }
   }
   R(g, rx, 66, 26, 10, '#e8b830'); R(g, rx, 66, 26, 1, '#ffd860'); R(g, rx + 2, 54, 1, 12, '#2a2a2e'); R(g, rx + 13, 54, 1, 12, '#2a2a2e'); R(g, rx + 1, 53, 14, 2, '#e8b830'); R(g, rx + 4, 60, 8, 6, '#3a3a3e'); // le corps, l'arceau, le siège

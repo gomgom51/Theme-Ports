@@ -331,14 +331,14 @@ behind; the camera goes into the screen (live banner, no ticker) and back out. T
 now armed, drive through a town, then a cut to the ruined street the next morning with one pickup burnt out and the
 stencilled crates empty in the rubble (weapons, owner's pick 2026-12-08 "both, one after the other"), police cars and an ambulance outside a club behind blue-and-white tape (drugs), survivors
 on a quay wrapped in crumpled silver-gold foil blankets, rescuers handing water, no bodies (passengers, owner's pick
-"sober film"). The three ★3 kinds of the Mafia's stars (2026-12-11, `ui/darkfilms.js`, no brand on any bag, watch or pack):
-counterfeits, dusk at a big port under towers, dockers carry cartons down the gangway into a white van, close-up of a
+"sober film"). The three ★3 kinds of the Mafia's stars (2026-12-11, `ui/darkfilms.js`, no brand on any bag, watch or pack: plain bags, never a repeated pattern; no night quay, no lamp over a crate):
+counterfeits, a hazy afternoon at a big port under towers, dockers carry cartons down the gangway into a white van, close-up of a
 night-market stall where a bag is hung on the rail and a buyer lays notes by the gold watches, then the neon market
 street; news, a yellow road roller crushes a carpet of fake bags and watches in a customs yard. Cigarettes, a hot dusty
 quay where the derrick lands a shrink-wrapped pallet and motorbikes leave stacked sky-high, close-up of a cutter opening
-the carton on unbranded packs and a cigarette lit, then a street of tray sellers by the shuttered official kiosk; news, a
+the carton on unbranded packs (navy band) and a cigarette lit, then a street of tray sellers by the shuttered official kiosk; news, a
 pyre of seized cartons in a yard. Toxic waste (tanker or bulk ship), a hose from the deck to three rusty tanker trucks
-painted with a petroleum drop (the fake papers) at a dark jetty, close-up of the sludge poured into a dump pit while the
+painted with a petroleum drop (the fake papers) at a rusty jetty under a smoggy dusk, close-up of the sludge poured into a dump pit while the
 driver backs away, then dawn on the dump by the shacks, oozing blue drums, a yellow-green haze, a woman with a jar who
 stops, hand to her mouth; news, two hazmat suits among the drums behind yellow-and-black tape, residents with cloth over
 their faces. Sober: nobody falls. Without an office (credits) it plays in an anonymous dark room. ☰ → Scènes
