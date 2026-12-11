@@ -17,7 +17,6 @@
 import { PORT_IDS, PORTS } from '../data/ports.js';
 import { GOODS, HOLDS, MARKET_GOODS } from '../data/goods.js';
 import { SHIP_TYPES } from '../data/ships.js';
-import { EMBARGOED } from '../data/sanctions.js';
 import { HOURS_PER_DAY } from './util.js';
 import { news, changeReputation, changeVirtue, standing, shipsOf, STANDING } from './core.js';
 import { pointsEarned, XP_STEPS } from './crew.js';
@@ -32,7 +31,6 @@ const YEAR = 365 * D;
 // Familles de navires (cale principale) et marchandises légales : pour les records « complets ».
 export const FAMILIES = [...new Set(Object.values(SHIP_TYPES).map((T) => T.holds[0]))];
 export const LEGAL_GOODS = MARKET_GOODS; // sans les marchandises d'avenir (contrats des navires récents)
-export const DARK_COUNTRIES = Object.keys(EMBARGOED);
 const ICE_PORTS = PORT_IDS.filter((p) => PORTS[p].ice); // ports saisonniers (Le brise-glace)
 const ICE_SET = new Set(ICE_PORTS);
 

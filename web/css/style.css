@@ -2227,3 +2227,20 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .mafia-country-title { display: flex; align-items: center; gap: 6px; font-weight: 800; margin-bottom: 6px; }
 .mafia-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
 .mafia-grid .mafia-card { margin-bottom: 0; }
+.mafia-card.compact { padding: 8px 10px; }
+.mafia-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 10px 0 2px; }
+.mafia-legend .mafia-perks { margin: 0; }
+.mafia-legend .mafia-perk.on { background: var(--shady); }
+.mafia-go > .small .mafia-star, .mafia-ladder .mafia-star { vertical-align: -0.28em; }
+/* Le tableau du gang (ui/dark.js boardCard), dans le panneau du navire comme dans la fenêtre d'arrivée. */
+.mafia-board { background: var(--shady); color: var(--shady-ink); border: 1px solid #17131b; border-top: 3px solid #5b3a8c;
+  border-radius: var(--radius); padding: 10px 12px; margin-bottom: 8px; }
+.mafia-board .pic-title { color: var(--shady-gold); }
+.mafia-board .card { background: rgba(0, 0, 0, .28); border-color: rgba(243, 238, 226, .14); }
+.mafia-board .card-sub, .mafia-board .muted { color: rgba(243, 238, 226, .72); }
+.mafia-board .price { color: var(--shady-gold); }
+.mafia-board .card-side .btn { background: var(--shady-gold); color: var(--shady); border-color: var(--shady-gold); }
+.mafia-board .card-side .btn:disabled { background: transparent; color: rgba(243, 238, 226, .5); border-color: rgba(243, 238, 226, .3); }
+.mafia-board .neg { color: #ff9a8a; }
+.mafia-board .warn-text { color: #f0b46a; }
+.mafia-board .hint { color: var(--shady-ink); }

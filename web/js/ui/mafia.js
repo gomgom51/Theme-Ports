@@ -14,11 +14,18 @@ import { portName, shipById } from '../sim/core.js';
 // Les avantages en deux mots (le texte entier au survol).
 const PERK_SHORT = { 2: 'Papiers −25 %', 3: 'Retard pardonné', 4: 'Jamais fouillé' };
 const MISSION_WORDS = { parcel: 'colis', favour: 'services', dark: 'affaires noires' };
-// Ce que les contacts rapportent à chaque étoile.
+// Ce que les contacts rapportent à chaque étoile : le texte de la bulle, et la ligne de la carte avec les étoiles dessinées
+// (le ★ du texte est l'étoile d'or de la réputation, ui/icons : jamais pour un gang là où l'on peut dessiner l'argent).
 const FINDS = {
   2: 'un service : un prêt, une enveloppe à porter ou une planque',
   3: 'une affaire noire de ★3, ou un service tant qu\'il en manque un',
   4: 'une affaire de ★4 une fois sur trois, sinon de ★3',
+};
+const s15 = (n) => starEl(n, { size: 16 });
+const FIND_NODES = {
+  2: () => [FINDS[2]],
+  3: () => [s15(3), ' une affaire noire, ou un service tant qu\'il en manque un'],
+  4: () => [s15(4), ' une fois sur trois, sinon ', s15(3)],
 };
 
 // Les trois avantages, ceux de votre étoile allumés.
@@ -32,12 +39,14 @@ export function gangHead(company, port) {
   ])]);
 }
 // La fiche d'un gang vue de loin (page du port, page de la flotte fantôme) : l'étoile et ses avantages, rien d'autre.
-export function gangCard(state, company, port, extra = []) {
+// compact : la page de la flotte fantôme (huit gangs) : l'étoile et son nom, les avantages sont dits une fois en tête.
+export function gangCard(state, company, port, extra = [], { compact = false } = {}) {
   const lv = starAt(company, port);
+  if (compact) return h('div.mafia-card.compact', [gangHead(company, port), ...extra]);
   return h('div.mafia-card', [
     gangHead(company, port),
     perkChips(lv),
-    lv < MAFIA.contactsFrom ? h('p.small.mafia-dim', `Livrez des colis discrets partis d'ici : à ★${MAFIA.contactsFrom}, vos contacts s'ouvrent.`) : null,
+    lv < MAFIA.contactsFrom ? h('p.small.mafia-dim', 'Livrez des colis discrets partis d\'ici pour ouvrir vos contacts.') : null,
     ...extra,
   ]);
 }
@@ -46,7 +55,7 @@ export function gangCard(state, company, port, extra = []) {
 function ladderRow(company, port) {
   const L = ladderOf(company, port);
   if (!L.need) return h('p.small.mafia-dim', 'Au sommet : vous êtes de la famille.');
-  return h('div.mafia-ladder', [h('span', `Vers ★${L.lv + 1} :`), ...Object.entries(L.need).map(([k, n]) => {
+  return h('div.mafia-ladder', [h('span', ['Vers ', starEl(L.lv + 1, { size: 18 }), ' :']), ...Object.entries(L.need).map(([k, n]) => {
     const have = Math.min(n, L.have[k] || 0);
     return h('span.mafia-step', { class: have >= n ? 'done' : null }, `${MISSION_WORDS[k]} ${have}/${n}${have >= n ? ' ✓' : ''}`);
   })]);
@@ -87,7 +96,7 @@ export function contactsCard(app, ship) {
     box.append(h('div.mafia-go', [
       h('button.btn.mafia-btn', { disabled: !!why, title: why, onclick: () => app.act(() => app.withRng((rng) => startContacts(state, rng, ship))) }, [starEl(lv, { size: 18 }), h('span', 'Activer vos contacts')]),
       h('div.small', { title: `${num(a)} à ${num(b)} jours à quai${a < MAFIA.contacts.days[0] ? ' (deux fois moins chez vous)' : ''}. Trois fois sur quatre, vos hommes reviennent avec ${FINDS[Math.min(4, lv)]}, pour vous seul, gardé ${MAFIA.contacts.keep} jours. Sinon, rien : une autre escale.` },
-        `${num(a)} à ${num(b)} jours à quai · 3 fois sur 4 : ${FINDS[Math.min(4, lv)]}.`),
+        [`${num(a)} à ${num(b)} jours à quai · 3 fois sur 4 : `, ...FIND_NODES[Math.min(4, lv)](), '.']),
       why && !v ? h('div.small.mafia-dim', why) : null,
     ]));
   }

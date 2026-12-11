@@ -67,6 +67,7 @@ applied, pending detention / bogus hold started, prospect resolved, queued `plan
 dailyMarketUpdate → dailyEvents (+ eventOpps: tenders / lots an event asks for) → dailyStorms → refreshContracts → refreshOffers (parcels)
 → dailyReceivables → clientsDaily → plotsDaily (also flushes queuedNotes) → takeoverDaily
 → shadowDaily (blacklist) → iceDaily → endHullBans (fragile-coast tanker bans that end) → darkDaily (aftermath, disasters)
+→ mafiaDaily (Mafia loans due, late envelopes, favours found that lapse; sim/mafia.js)
 → tradeDaily (tenders, bargain and dubious lots) → auctionDaily (ship auction) → loansDaily
 → homeDaily (family rival, family contracts, shadow lender) → techShow (1 January: the yards' new step, `techshow` note)
 → per ship: insurance premium, crew + equipment upkeep, opex (laid up: crew ×0.2, opex ×0.3), captain's fee (`ordersDaily`),
@@ -75,8 +76,9 @@ dailyMarketUpdate → dailyEvents (+ eventOpps: tenders / lots an event asks for
    aiPlots (day%30==15), aiTakeover (day%30==20)
 → weekly (day%7==0): refreshUsedMarket, recordHistory
 → 1st of month: monthly (quarterly report, trust and virtue, on the 1st of Jan/Apr/Jul/Oct, tax, books roll, standing summary note, reliability memory fades)
-→ levelsDaily → honoursDaily → victoryDaily → checkEnd
+→ levelsDaily → honoursDaily → victoryDaily (the shadow fleet's 6-month hold clock `state.shadowHold`) → checkEnd
 ```
+
 
 Order matters: e.g. victory is checked after honours; bank seizure happens before AI daily.
 
@@ -109,7 +111,8 @@ state = { version, seed, t (hours since 1 Jan 2027), rng (Rng state), nextId,
 ```
 
 Company: `id, name, human, homePort, flag, cash, debt, reputation, confidence, virtue, infamy, secretInfamy (hidden dark-job file),
-trust{port}, grudge{port}, vendetta{flag:{from,t,until,price}}, clients{id:{loyalty,deliveries,grudgeUntil,incidents,last}},
+mafia{port:{lv,p}} (gangs' stars, sim/mafia.js), favours[], mafiaLoans[], trust{port} (old gang trust, read once by the save
+conversion), grudge{port}, vendetta{flag:{from,t,until,price}}, clients{id:{loyalty,deliveries,grudgeUntil,incidents,last}},
 lenders{port:n}, lender (shadow lender), depot (home-port warehouse or null, sim/depot.js), bans{flag:until}, hullBans{port:until} (fragile coasts closed to its unreinforced tankers), insurance, level, hon{…}, rel{d,s} (reliability), trustQ (quarter: trust start, on-time, by client, virtue start `vStart` and causes `vBy`),
 blacklisted, bigNext and bigAskAt (yearly big job: next one due, last offer, [11](11-grey-black-trade.md)), reprieve, repHold, bankNotice (bank seizure deadline, 0 = none, [12](12-finance-bank.md)),
 lastBuyout, sizeWarned[], riskWarned{}, hostileSeen (takeovers by size, [14](14-rivalry-takeovers.md)), domHold{since,told}, domTold
@@ -119,7 +122,7 @@ ai{skill, nextFleet, daring, leaning, style (play style, `data/aistyles.js`), no
 Ship: `id, owner, type, name, builtT, condition, fuel, status, port, busyWhat, busyUntil,
 voyage{from,to,speed,closed,progress,departT,nm,eta,waitCanal,stalledUntil,storms,startCond,nsrEscort},
 cargo{good,qty,hold,contractId | cost,boughtAt,passed,loan,floor,aim (price aimed at departure, trade report), depot (port of the warehouse it came out of), damage}, plan, pendingDelivery, crew,
-xp, skills, equipment[], taint, contraband, dark (`big: true` for a big job, id = the job's; `drop`, `land` for a drug drop at sea off a closed port, doc 11), seized (`land`: where a ship caught at a drop sails on once bailed), hijacked, iced, tip, detention,
+xp, skills, equipment[], taint, contraband, envelope, hideout, contacted (Mafia favours and contacts, sim/mafia.js), dark (`big: true` for a big job, id = the job's; `drop`, `land` for a drug drop at sea off a closed port, doc 11), seized (`land`: where a ship caught at a drop sails on once bailed), hijacked, iced, tip, detention,
 repairTo, yardK, aid, gen, opts[], warrantyUntil, surveyDue, fakeCert (yard survey, sim/survey.js), papers (rewritten papers, sim/shady.js), trackGap (transponder switched at sea on this voyage, sim/shady.js GAP), fuelDeal (automatic full tank, crew advice), elecAhead (green city
 electric lead), aiRetire (AI: id of
 the order replacing it, sold at delivery), st (results tracking), log[]`.
@@ -144,14 +147,15 @@ on the same seeds). Ice dates use a separate hash of (seed, place, year) so they
 
 Sim functions push objects `{kind, company, shipId?, text, …extra}` into `notes` (only for human
 companies, via `note()` in game.js). Code paths that run outside the daily cycle (actions, contract
-generation) push to `state.queuedNotes`, flushed into the next day's notes by `plotsDaily`.
+generation) push to `state.queuedNotes`, flushed into the next day's notes by `plotsDaily`, and at the end of every `tick`
+(a Mafia star gained or lost mid-hour, `gangLevel`).
 `main.js → handleNotes` maps `kind` to popups/scenes/sounds and auto-pause. Kinds include
 `idle, depart, arrival, payment, incident, breakdown, storm, sunk, fuel, detention, held, customs,
 sanction, patrol, pirates, hijack, seized, darkoffer, paid, aftermath, golden, goldenTaken, aid,
 tender, tenderCommit, tenderDelivered, lot, lotCommit, lotSold, lotBought, threat, scandal, sabotage, bid, takeover, absorbed,
 takeoverRisk, victoryAlert, level, deed, record, recordLost, evil, blacklistWarn, blacklisted,
-ice, iceSoon, icecaught, crew, prospect, banker, bank, bankDraw, bankrupt, lowCash, standing, trustReport, event, over, info, broker, techshow, advisor` (`advisor`: a line of the company's advisor, `{advisor, title, text, tip?}`, shown in the talking box, never pauses).
-When an `idle` or `prospect` note stops time, `openWaitingShip` opens that ship's sheet (and centres
+ice, iceSoon, icecaught, crew, prospect, contacts, gangLevel, favour, banker, bank, bankDraw, bankrupt, lowCash, standing, trustReport, event, over, info, broker, techshow, advisor` (`advisor`: a line of the company's advisor, `{advisor, title, text, tip?}`, shown in the talking box, never pauses).
+When an `idle`, `prospect` or `contacts` note stops time, `openWaitingShip` opens that ship's sheet (and centres
 the map on it), unless the player is already giving orders to another waiting ship.
 Fewer interruptions (owner's call, with standing orders): ships on a regular line or under the captain at the helm
 send no `idle` note (only a call: "Le X vous appelle : …"), and the time stopped by their receipt resumes once it is
@@ -279,6 +283,7 @@ Rivals' `lotCommit` / `lotSold` toasts show only for a lot whose card the viewer
 | `panels.js` | fleet, port (plaque from `portplaque.js`; « Navires à quai » lists every company's ships in port, yours first, in `.port-docked`, the focus a map tag of several ships opens), broker (used + new builds), office (company, finances incl. shadow lender, results, shippers), markets, help (« Comment jouer »: the goal, first steps, contracts and trade, controls in view, with how to read the ship tags in a port's name and a line on the Ports tile; the other themes folded under « Pour aller plus loin ») |
 | `panel-ship.js` | ship sheet: contracts list, trade (buy/sell, financing, tenders), departure with risk lines, voyage, crew, equipment, log. Shared header on every tab (owner's call): picture with condition and fuel beside it, then the ship's status (« À quai à … », « En mer vers … ») as a blue pill on the row that ends with « À bord : … » (`.status-pill`, first item of `ordersRow`'s first row; alone on its row for rival or laid-up ships; owner's call 2026-11-30, it sat next to the name in v0.022), then one-liners (« Ordres » chips once unlocked, route, port services, short risk lines, full sentence on hover: `short` option of `riskLines` / `shadyLines` / `darkLines`). Contracts tab: the speed slider first (owner's pick 2026-12-05: `speedControl`, the same per-ship value `app.form.speed` as Appareiller; every contract's days, costs, profit and late risk follow it and « Accepter » plans the departure at that speed; a loading ship's « Modifier le départ » slider starts at its planned speed), then the contracts this ship can take, the Prospect card under them, then every other offer folded under « Hors de portée de ce navire (n) », each with its reason (open when none can be taken, so a player sees why). The full sheet (`shipDetails`: caption and pros/cons in view, radar and stat tiles folded under « Caractéristiques ») sits at the top of Appareiller; once a city is picked in the list, the « Cap sur … » departure card (with the speed slider, risks, ticks and « Appareiller ») opens right under that city's row, and moves when another city is picked (owner's pick 2026-12-05: no scrolling back up; `sailCard` in `departTab`, it carries the row's `data-search` so a search hides both). A ship loaded for a contract (fixed destination, no list) keeps the card at the top, sheet under it, or at the bottom of the first tab when there is no Appareiller tab (at sea, laid up, under orders). Appareiller list rows are `.sail-dest` (aligned columns, owner's pick 2026-12-04: flag, port name with its embargo badge, distance, trip cost in a fixed-width column; every other badge on a second line, right-aligned, `sailTags`); `.dest-row` is the buy dialog's destination grid, so never reuse it there (it overrode the Appareiller rows in v0.025) |
 | `risk.js`, `piracy.js`, `shady.js`, `dark.js` | risk lines shown before decisions (rule 1) and decision dialogs |
+| `mafia.js`, `mafiastar.js` | the Mafia's stars on screen ([11](11-grey-black-trade.md), owner's picks 2026-12-10): `mafiastar.js` draws the silver star with a purple outline and the gang's level inside (`starSVG`, `starEl` in the DOM, `drawStar` on the map canvas after a gang city's name; the order card's white-outlined star without digit); `mafia.js` the gang card (star, name, the three perks: port page, shadow medal page), the « Vos contacts » card at the top of a ship's Contracts tab in a gang city (ladder, button, wait, favours found, loans) and the favour window (`favourDialog`, dark Mafia dialog). Notes `contacts`, `gangLevel`, `favour` are handled in `main.js` |
 | `bigjob.js` | the blacklisted company's big job: offer window (three jobs side by side, a line per strike target), customs-watch window for rivals, dump window for the carrier, important-notification lines (`bigAlerts`) ([11](11-grey-black-trade.md)) |
 | `payment.js` | collection window (accept / contest, denounce / stay discreet) |
 | `salereceipt.js` | trade report window opened by « Vendre ici » (prices, verdict seal; cash sound on its Sell button), the verdict bars of the recent-voyages list, ☰ → Scènes → « Vente au négoce : bilan / en un clic » (`KEYS.saleReceipt`) ([06](06-trade-tenders-finance.md)) |

@@ -121,7 +121,8 @@ crew (customs, concealment, crew, patrol) × fine pass `expect` 3 % (`takeParcel
     (corruption > 0.15) a human chooses: pay, or **bribe** (35 % of the fine, success = corruption
     level; success: virtue −2, out in 12 h; failure: fine ×1.5, 1.5× days, virtue −5 more).
   - At destination → paid in cash (`discret` book), "Le passeur" counter, shadow lender quota,
-    gangs' trust +1 at the origin port if it is a dark port, possible aftermath news (70 % if not "nothing").
+    a mission for the gang of the origin port if it is a dark port (`onMission(…, 'parcel')`, Mafia stars below), possible
+    aftermath news (70 % if not "nothing"). Found, a parcel from a dark port erases one mission there (`loseMission`).
   - Late → parcel thrown overboard, no pay.
 - Patrols at sea (see [09](09-sea-risks.md)). Jettison is always possible (clears a tip-off).
 - **Cash in hand, no receipt** (owner's pick 2026-12-03, `ui/parcelpay.js`, display only: the money is booked at
@@ -144,17 +145,49 @@ wait on a board you can see and plan around, and saying no costs nothing.
   `data/sanctions.js`: la Confrérie du Chenal, la Bande de la Kola, la Meute de Yamal, la Fraternité de la Corne d'Or,
   names open to the owner's change); they also get parcels. They keep their home perk (winter port, seafaring nation):
   `portKind` gives 'ombre' only to an embargoed shady port with no other perk.
-- Gangs' trust `company.trust[port]` +1 per parcel delivered *from* that port; shadow home starts at 2.
-- Shown without numbers (owner's pick 2026-12-08, « don't use values »): `gangLevel` 0 « ils ne vous connaissent pas »,
-  1 « ils ont vu un peu de quoi vous êtes capable », 2 (≥ `DARK.trust`) « ils vous voient comme un partenaire fiable ».
-  On the port page of each dark port, the board card, the shadow medal page, the parcel offers leaving a dark port
-  (« Un colis livré au départ d'ici gagne la confiance de … », `ui/shady.js`), under the parcel's no-receipt paper when a
-  delivery changes the level (`gang` on the 'paid' note, `ui/parcelpay.js`), and in Viktor's first stage progress.
-- **The board** (`refreshBoard`, `boardOf(state, company, port)`): once a gang sees you as a reliable partner, you see
-  its board, which posts at most one job per slot: `noir` (a black job, kinds below) and, in a port exporting crude,
-  fuels, gas, coal or ore, `sanction` (a sanctioned cargo). **One board per gang, shared** by every company it trusts
+- **Mafia stars** (`sim/mafia.js`, owner's picks 2026-12-10, « 4 levels of trust per city »; proposal
+  https://claude.ai/artifact/2iWzMPSCUponSjuHHytSBp): each gang rates each company from ★1 to ★4 (`company.mafia[port] =
+  { lv, p: { parcel, favour, dark } }`, `starAt`; 0 = unknown): ★1 Coursier, ★2 Homme de confiance, ★3 Associé, ★4 De la
+  famille (`STAR_NAMES`). A star climbs when the missions of the current star are done (`MAFIA.ladder`, counters reset):
+  ★1→★2 two parcels from that city; ★2→★3 two favours and a parcel; ★3→★4 three dark jobs, a favour and a parcel
+  (`onMission`). The shadow home starts at ★2 (`MAFIA.home`). Getting caught steps back: a parcel found erases one mission
+  (`loseMission`), a dark job, sanctioned cargo, VIP or big job found costs a star (`loseStar`, never under ★1, nor under
+  ★2 at home), and so does an envelope not brought back. Each star changes note `gangLevel` {port, flag, from, to}
+  (a toast; the scenes thread's `SCENES.gangLevel` film when it exists); an AI reaching ★4 makes the news.
+- **Perks, in that city only, cumulative** (`STAR_PERKS`): ★2 rewritten papers `MAFIA.papers` 25 % cheaper (`papersK` in
+  `papersQuote`, a « ★2 −25 % » tag on the card); ★3 a late job brings no grudge (`forgives` in `lateGrudge`); ★4 customs
+  never search the company's ships there (`untouchable` in `detectionChance`, `darkDetect`, `hideoutOdds`). Campaign ties:
+  +`MAFIA.ties` 5 % ships-front loss per star above ★1, all gangs together, cap `MAFIA.tiesMax` 80 % (`mafiaTies`,
+  [14](14-rivalry-takeovers.md)).
+- **Activate your contacts** (from ★2, `MAFIA.contactsFrom`; card « Vos contacts » at the top of the Contracts tab of a ship
+  docked in a gang city, `contactsCard` in `ui/mafia.js`, the gang's star, the three perks, what the next star needs and the
+  button, disabled with its reason): a ship at the quay, holds empty, no order, once per call (`contactsWhy`) waits
+  `MAFIA.contacts.days` 1–6 days, half at home (`busyWhat 'contacts'`, cancellable for free, `stopWait`). Then 3 in 4
+  (`found`) a mission for that company alone (`resolveContacts`): at ★2 a favour; at ★3 a ★3 job (a favour 1 in 3 while one
+  is still missing); at ★4 a ★4 job 1 in 3, else ★3. A job goes on the company's own board (`company.darkBoard[port]`,
+  `mine: true`, « Pour vous seul »); everything found is kept `keep` 7 days. Note `contacts` {found, what, jobId |
+  favourId}: toast or the scenes thread's `SCENES.contacts` film, then the terms (`takeDialog`) or the favour window
+  (`favourDialog`). The ship then waits for orders (pause kind, like prospecting). The AI's shadow leaning activates
+  contacts where it is not yet ★4 in that country (`aiContacts`, `aiFavour`).
+- **Favours** (★2, `FAVOURS`, `company.favours`; no infamy, no virtue, no order move, low pay, low risk):
+  - 💰 *Le prêt*: lend `loanAmount` = 3 % of net worth (0.5–5 M$); it stays an asset (`lentOut` in `assetWorth`); after 60
+    days it comes back with 5 %, but 1 in 2 is paid 90 days late and 1 in 10 never (booked as a loss, and it counts as two
+    favours). Counts as a favour as soon as it is made (`company.mafiaLoans`, `mafiaDaily`).
+  - 🤫 *L'enveloppe*: 100–200 k$ for a run to a corrupt port (corruption > 0.15) within one leg among the 6 nearest
+    (`envelopeTo`), carried with any cargo, never searched (`ship.envelope`); handed over before the date → paid and
+    counted (`envelopeOnArrival`). Late → bring it back to the gang port within `MAFIA.envelope.back` 30 days, else a star
+    is lost. Shown in the ship's risk lines and the important notifications.
+  - 🕳 *La planque*: 5–10 days at the gang quay, holds empty, `MAFIA.hideout.perDay` 20 k$ a day (`busyWhat 'planque'`,
+    `ship.hideout`); police raid odds from the ship's 5-step discretion scale, 25 % (voyant) to 7 % (insoupçonnable),
+    0 at ★4 (`hideoutOdds`, frozen at acceptance). A raid: no fine, no count, the ship sails empty to the nearest open port
+    (`endHideout`). Stopping early pays nothing and does not count.
+- **Saves before 0.037**: `mafiaFromTrust` (`sim/migrations.js`): a gang that trusted you (old trust ≥ 2) → ★2, trust 1 →
+  ★1 with one parcel; the most trusting gang of a country where a dark job was delivered → ★3.
+- **The board** (`refreshBoard`, `boardOf(state, company, port)`): from ★3 (`MAFIA.board`) you see its board, only the
+  jobs at or below your star (`jobLv`: kind `lv`, sanctioned crude and LNG ★4, other sanctioned goods ★3), which posts at most one job per slot: `noir` (a black job, kinds below) and, in a port exporting crude,
+  fuels, gas, coal or ore, `sanction` (a sanctioned cargo). **One board per gang, shared** by every company at ★3 or more
   (owner's pick 2026-12-09, « a real Mafia would exploit this »: `state.gangBoards[port] = { jobs, at }`): the first
-  company to take a job gets it, and while another company also holds the gang's trust it pays each of them
+  company to take a job gets it, and while another company is also ★3+ with the gang (`associate`) it pays each of them
   `DARK.rivalry` 20 % less (`gangRivals`, `boardPay`, sanctioned cargo included; the board card says so). A job stays
   `DARK.board` (30) days, then the next one replaces it; a job taken leaves its slot empty the same time
   (`at[slot]`, `boardNext`). At your own shadow home a private board (`company.darkBoard[port]`) adds one job every
@@ -162,8 +195,9 @@ wait on a board you can see and plan around, and saying no costs nothing.
   (`boardPay`: gang perk, rivalry). Nothing is rolled at arrival; frozen ports post nothing. Boards are refreshed daily
   (`darkDaily`) and when an AI ship calls.
 - **Read only at the quay** (owner's pick 2026-12-09, « just hide the contracts before we come into port »): the port page
-  and the shadow medal page (`boardLines`) show the gang's trust words and the rivalry line, never the jobs nor their dates.
-  Viktor, as advisor, says once per city that its gang trusts you and will have work, never a job (`viktorDark` in
+  and the shadow medal page (`boardLines` → `gangCard` in `ui/mafia.js`, Mafia theme) show the gang's star, its perks and the
+  rivalry line, never the jobs, missions nor their dates (owner's pick 2026-12-10: missions only through the contacts).
+  Viktor, as advisor, says once per city and per new star what that star opens, never a job (`viktorDark` in
   `sim/advisors.js`, owner's pick 2026-12-10; nothing for a city under a vendetta until it ends). When a ship with empty holds is in a gang port (arrival, end of unloading, or
   daily at a shadow home) and the board holds a job it fits that the company has not seen (`toldTo`), `maybeDarkOffer`
   sends note `darkoffer`: the gang's pitch film plays BEFORE the choice (owner's pick: it introduces the possibility of a
@@ -191,30 +225,39 @@ wait on a board you can see and plan around, and saying no costs nothing.
 - **Saying no is free**: the job stays until the next one. The old refusal seizure and grudge (`refusalRisk`,
   `refuseDark`) are gone.
 
-| Kind | Ships | Pay | Infamy | Destinations |
-|---|---|---|---|---|
-| armes (militia weapons) | divers / conteneurs | 3–6 M$ + 0.5 M per 5 000 nm | +15 | conflict ports (djibouti, luanda, lagos, karachi, …) |
-| drogue (industrial drugs) | divers / conteneurs | 5–10 M$ + … | +15 | rich ports (rotterdam, le_havre, new_york, …) |
-| migrants (people smuggling) | divers / conteneurs | 2–4.5 M$ + … | +20 | marseille, algesiras, genes, piree, mersin, constanta, new_york |
-| vip (« Passager de marque », 🎩) | any ship, holds empty | 10–16 M$ + … | +10 | djibouti, karachi, colon, lagos, mombasa, chittagong |
-| sanction (`SANCTION`) | a hold for the port's export (tankers, gas carriers, bulk) | `SANCTION.payK` 2 × what an ordinary shipper would pay that ship for that voyage (`sanctionFreight`: the contract formula without its random part, embargo premium included) | +`SANCTION.infamy` 8 | an importer outside the enforcing and embargoed countries |
+Each kind needs a star (`lv`, owner's pick 2026-12-10: the best paid and riskiest at ★4, the rest at ★3; ranking from the
+game's own pay and customs figures).
+
+| Kind | ★ | Ships | Pay | Infamy | Destinations |
+|---|---|---|---|---|---|
+| armes (militia weapons) | 3 | divers / conteneurs | 3–6 M$ + 0.5 M per 5 000 nm | +15 | conflict ports (djibouti, luanda, lagos, karachi, …), lax customs |
+| migrants (people smuggling) | 3 | divers / conteneurs | 2–4.5 M$ + … | +20 | marseille, algesiras, genes, piree, mersin, constanta, new_york |
+| contrefacons (luxury counterfeits, ✨) | 3 | divers / conteneurs | 2–4 M$ + … | +10 | dubai, singapour, hong_kong, shanghai, mumbai, djeddah, santos, … |
+| cigarettes (contraband, 📦) | 3 | divers / conteneurs | 1.5–3.5 M$ + … | +8 | djeddah, alexandrie, mersin, durban, lagos, manille, jakarta, … |
+| dechets (toxic waste to dump, ☣) | 3 | tankers, chemical tankers, bulk (`ships: 'bulk'`) | 2–4 M$ + … | +15, virtue −10 at delivery | lagos, abidjan, tema, luanda, chittagong, karachi, … |
+| drogue (industrial drugs) | 4 | divers / conteneurs | 5–10 M$ + … | +15 | rich ports (rotterdam, le_havre, new_york, …), strict customs |
+| vip (« Passager de marque », 🎩) | 4 | any ship, holds empty | 10–16 M$ + … | +10 | djibouti, karachi, colon, lagos, mombasa, chittagong |
+| sanction (`SANCTION`) | 4 crude, LNG (`SANCTION.lv`); 3 others | a hold for the port's export (tankers, gas carriers, bulk) | `SANCTION.payK` 2 × what an ordinary shipper would pay that ship for that voyage (`sanctionFreight`: the contract formula without its random part, embargo premium included) | +`SANCTION.infamy` 8 | an importer outside the enforcing and embargoed countries |
+
+The three newest kinds have no delivery film yet (`film: false`: the parcel handover plays) but their own aftermath news.
 
 - **Accept** (`acceptDark`): whole hold taken (`ship.dark`, `kind` and `good` for sanctioned cargo), `crossed = true`,
   infamy added at once: into the **secret file** (`company.secretInfamy`, no effect on the caps) while the company has
   no public infamy, else public (caps drop). Detection at each call = `min(0.9, detectionChance × 1.7)`. Caught → the
   secret file goes public (`revealFile`), infamy +10, virtue −25, fine 50 % of pay, ship **confiscated by justice**
-  (bail `max(1 M, 60 % value)` or abandon). Delivered → cash, "Le couteau" counter, dark country recorded for the shadow
-  victory (sanctioned cargo included), order of the seas −1.5 (`SANCTION.order`: half for sanctioned cargo), aftermath
+  (bail `max(1 M, 60 % value)` or abandon), and a star lost with the gang that gave the job (`loseStar`). Delivered → cash,
+  "Le couteau" counter, a mission for that gang (`onMission(…, 'dark')`, sanctioned cargo included), the kind's virtue (toxic waste −10), order of the seas −1.5 (`SANCTION.order`: half for sanctioned cargo), aftermath
   news and film for black jobs only.
-  Late → no pay and a grudge at the origin (`lateGrudge`), except a job taken at your own shadow home.
+  Late → no pay, one mission erased (`loseMission`) and a grudge at the origin (`lateGrudge`), except at your own shadow
+  home or at ★3 and more with that gang (so in practice only after a star was lost on the way).
 - **VIP passenger** (`vip`, `VIP` in `dark.js`, owner's picks 2026-12-09: « very highly paid, but if you are getting
   caught… the threat doesn't come from the authorities… it comes from the Mafia that lost someone important »; vendetta
-  length « one year, or until it strikes »): one of the four `noir` kinds (about one board job in four). Any ship with
+  length « one year, or until it strikes »): a ★4 `noir` kind. Any ship with
   empty holds (`jobFor` skips `darkCapable`); no delivery film yet (`film: false`: the parcel handover plays), aftermath
   news of its own (`AFTERMATH.vip`, toast only: `main.js` skips the `darknews` film for it). Customs find him in
   `max(VIP.detectMin 20 %, detectionChance × VIP.detect 2)`, capped 90 % (`darkDetect(..., kind)`). **Caught**
   (`vipCaught`): the authorities take him and hold the ship `VIP.heldDays` 3 days (`busyWhat 'saisie'`); no fine, no
-  confiscation, no scandal, the secret file stays secret; order of the seas moves as for any catch (`'caught'`).
+  confiscation, no scandal, the secret file stays secret; a star lost with the gang; order of the seas moves as for any catch (`'caught'`).
   The gang's country opens a **vendetta** (`company.vendetta[flag] = { from, t, until, price }`, `VIP.vendettaDays` 365,
   price = `VIP.blood` 1 × the job's pay): the first ship of the company that arrived by sea at a quay of that country
   after the vendetta began (`lastTrip.d1 ≥ t`) and sits there with empty holds and no departure planned at the daily
@@ -293,8 +336,8 @@ a campaign against a rival (`plots.js`), a different thing.
 
 - Infamy only grows (dark jobs, caught cargo, takeover inheritance). Both reputation caps =
   `min(100 − min(80, infamy), 95 + deeds)`, public infamy only.
-- Infamy also counts as Mafia ties: a campaign on a rival's ships hits 1 % harder per infamy point, secret file included,
-  up to +80 % ([14](14-rivalry-takeovers.md), `CAMPAIGN.mafia`).
+- Mafia ties for campaigns now come from the stars, not infamy: +5 % per star above ★1, all gangs together, up to +80 %
+  (`mafiaTies` in `sim/mafia.js`, [14](14-rivalry-takeovers.md)).
 - **Secret file** (owner's call 2026-11-29: infamy strikes when you are found out). While nobody knows (public
   infamy 0), dark jobs fill `company.secretInfamy` (`addInfamy`). It goes public all at once (`revealFile`, news)
   at the first dark cargo customs find, or by itself when public + secret reaches the blacklist line (a shadow fleet
@@ -318,7 +361,7 @@ Step 3 of the owner's « order of the seas » design: a blacklisted company can 
 numbers (owner's answer "10 to 16M" to the proposal; knobs `BIG`, `BIG_KINDS`):
 
 - **Offer**: once blacklisted (`bigReady`: on the list, not bankrupt, a year since the last one taken, none open), the
-  gangs of a dark port that trust the company (trust ≥ `DARK.trust`, always at a shadow home) offer it to a free, empty
+  gang of a dark port where the company is ★4 ("de la famille") offers it to a free, empty
   ship at the quay, on arrival or after unloading, instead of that call's ordinary dark offer (`maybeBigOffer`, hooked
   through `darkOnArrival`'s `big` hooks and `portHour`; dark.js never imports bigjob.js). Certain, no roll, at most once
   a week (`BIG.reoffer`, `company.bigAskAt`). « Pas maintenant » costs nothing. After one is taken, the next comes

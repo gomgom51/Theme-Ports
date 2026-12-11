@@ -59,7 +59,7 @@ export const STAR_PERKS = {
 };
 export const FAVOURS = {
   pret: { name: 'Le prêt', icon: '💰' },
-  enveloppe: { name: 'L\'enveloppe', icon: '✉' },
+  enveloppe: { name: 'L\'enveloppe', icon: '🤫' },
   planque: { name: 'La planque', icon: '🕳' },
 };
 
@@ -221,6 +221,7 @@ export function stopWait(state, shipId) {
 export const loanAmount = (state, company) => Math.round(clamp(netWorth(state, company.id) * MAFIA.loan.share, MAFIA.loan.min, MAFIA.loan.max) / 10000) * 10000;
 // Les chances de descente de police pendant une planque, selon la discrétion du navire (1 voyant … 5 insoupçonnable).
 export function hideoutOdds(state, ship) {
+  if (untouchable(companyOf(state, ship), ship.port)) return 0; // ★4 : la Mafia tient la ville, la police ne descend pas
   const lv = concealLevel(concealFactor(ship, cargoSteps(state, ship)));
   const [hi, lo] = MAFIA.hideout.raid;
   return hi - ((lv - 1) / 4) * (hi - lo);

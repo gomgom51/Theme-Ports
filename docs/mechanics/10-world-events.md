@@ -106,8 +106,9 @@ from its latest months, never below 0): one catch undoes two deliveries. Each mo
 2026-12-09: it made the line at 10 a wall that a committed shadow could never reach).
 **Pull** (shadow-fleet victory, owner's pick 2026-12-09): every downward move made by a company (`cid` set) is added to
 its pull (`addPull`, monthly buckets in `seaOrder.pull[cid]`, pruned after `ORDER.pullMonths` 12 months; `pullOf(state,
-cid)`). Upward moves never subtract from anyone's pull. The shadow fleet wins when the gauge reaches `VICTORY.shadowOrder`
-(10), for the eligible company with the biggest pull ([15](15-victories-honours.md)).
+cid)`). Upward moves never subtract from anyone's pull. The shadow fleet wins once the gauge has held at `VICTORY.shadowOrder`
+(10) or less for `VICTORY.shadowHoldDays` (180 days, owner's pick 2026-12-10), for the eligible company with the biggest pull
+([15](15-victories-honours.md)).
 Five stages (`orderBand`), named as on the gauge card: Sans loi (under 25), Eaux troubles (25–40), Équilibre
 (40–75), Surveillées (75–90), Sous contrôle (over 90). Entering a stage is announced to everyone with its name
 (`orderCrossing`, `orderDaily` in `game.js`: news and a toast); the rules slide smoothly, nothing jumps at a stage.
@@ -147,9 +148,11 @@ searchlight, the arriving tanker stops and turns back, and the terminal goes dar
 ### The card on screen (`ui/seaorder.js`, owner's picks 2026-12-09)
 
 A card at the bottom of the screen, just right of the ranking (`#standings`) and always of its height (`stepSeaOrder`
-reads its place and size every frame). Grey storm sea (#46606b → #34484f) with faint chart rays behind the knife and,
-mirrored, behind the star. Left: the knife planted point-down in a table (the shadow medal's drawing without the
-medallion); right: the gold reputation star. One bar, purple shadows (the shadow victory's texture) fading into white
+reads its place and size every frame). Grey storm sea (#46606b → #34484f) with faint chart rays behind the left star and,
+mirrored, behind the right one. Left: the Mafia's silver star with a white outline and no digit (`starSVG` in
+`ui/mafiastar.js`, owner's pick 2026-12-10: the gangs' trust echoes on the card; it replaced the knife, which stays the
+shadow fleet's symbol on its medal and misdeeds; the element keeps the class `knife` for its pop-up); right: the gold
+reputation star. One bar, purple shadows (the shadow victory's texture) fading into white
 marble (the reputation's), with a silver-to-gold rim, cut into five equal zones, one per step of `orderBand`:
 
 | Zone | Value | Marker colour |
@@ -167,16 +170,16 @@ stage's name is on a paper pill next to the title. Under the bar, on the journal
 changes as arrows (lawless side: pirates, insurance, customs, embargo fines; ordered side: insurance, premium
 contracts; « les règles d'aujourd'hui » in Équilibre). Hover: the six rules of the day (`orderRules`), with the usual
 embargo fine share. Click: what moved it since the 1st of the month, by cause and company (`orderMonth`), each push in
-the colour of its side (purple toward the knife, gold toward the star, never red/green: good or bad depends on how you
+the colour of its side (purple toward the Mafia star, gold toward the gold star, never red/green: good or bad depends on how you
 play; no ⚖ anywhere on the card, it means embargo), and last month's change. Under it, while the shadow victory is on: « Qui l'a fait descendre (12 derniers mois) »,
 every company's pull (`pullOf`, `ORDER.pullMonths`), biggest first, with a purple « en lice » pill for a company that
-can win it (`shadowReady` in `sim/victory.js`). Hovering the knife or the star (owner's ask 2026-12-09, « the gauge does not indicate how it can move ») opens a
+can win it (`shadowReady` in `sim/victory.js`). Hovering the left (Mafia) or right (gold) star (owner's ask 2026-12-09, « the gauge does not indicate how it can move ») opens a
 cream pop-up: what drags the order down / what lifts it, each cause with its weight on the rising-bars scale
 (`weight` in `ui/seaorder.js`: one bar for half a point, one more each time the move doubles, read from `ORDER.moves`,
 `COUNCIL.order`, `SANCTION.order`, `BIG.order`), then what the thresholds do, named by their stage or the silver line,
 never in figures (the bar shows none): « En Eaux troubles » (pirates, lifted sanctions back, emergency council),
 « Au trait argent » (shadow victory), « Tenu en Surveillées » `EMBARGO_LIFT.months` months (sanctions lifted), and the
-drift back to rest. The knife's pop-up also gives the player's own weight (`shadyWeight`: n of the `ORDER.ramp` jobs
+drift back to rest. The Mafia star's pop-up also gives the player's own weight (`shadyWeight`: n of the `ORDER.ramp` jobs
 in 12 months, a parcel a quarter), which is why a few parcels barely move it. The six rules' tooltip sits on the
 title, the bar and the strip. A new cause key for `moveOrder` gets its label in `WHY` there (the shadow leader's big job is
 `bigjob`).

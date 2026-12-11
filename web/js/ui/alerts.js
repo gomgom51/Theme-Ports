@@ -211,6 +211,10 @@ export function computeAlerts(state, ctx, companyId) {
       if (ship.dark.kind === 'vip') add(p >= 0.2 ? 'urgent' : 'watch', jobKind(ship.dark).icon, `Passager de marque à bord du ${ship.name} : la douane de ${PORTS[ship.voyage.to].name} le trouve dans ${Math.round(p * 100)} % des cas (vendetta de la Mafia).`, go, [ship.name, `passager de marque · fouille ${Math.round(p * 100)} % à ${PORTS[ship.voyage.to].name}`]);
       else add(p >= 0.2 ? 'urgent' : 'watch', jobKind(ship.dark).icon, `Cargaison noire à bord du ${ship.name} : la douane de ${PORTS[ship.voyage.to].name} la trouve dans ${Math.round(p * 100)} % des cas (confiscation, scandale).`, go, [ship.name, `cargaison noire · fouille ${Math.round(p * 100)} % à ${PORTS[ship.voyage.to].name}`]);
     }
+    // L'enveloppe d'un gang (sim/mafia.js) : à remettre avant sa date ; en retard, à rapporter, sinon une étoile perdue.
+    const E = ship.envelope;
+    if (E && !E.back) add(E.deadline - state.t < 7 * 24 ? 'urgent' : 'watch', '🤫', `Enveloppe à bord du ${ship.name} : à remettre à ${PORTS[E.to].name} avant le ${date(E.deadline, true)} (${money(E.pay)}). En retard, il faudra la rapporter à ${PORTS[E.from].name}.`, go, [ship.name, `enveloppe pour ${PORTS[E.to].name} · avant le ${date(E.deadline, true)}`]);
+    else if (E) add('urgent', '🤫', `Trop tard pour l'enveloppe du ${ship.name} : rapportez-la à ${PORTS[E.from].name} avant le ${date(E.back, true)}, ou ${gangName(E.from)} vous retirera une étoile.`, go, [ship.name, `rapporter l'enveloppe à ${PORTS[E.from].name} · avant le ${date(E.back, true)}`]);
     // Visite du chantier (sim/survey.js) : un seul rappel, deux mois avant (SURVEY.remind), avec la valeur de revente
     // (vendre avant la visite est un choix), puis le retard.
     const stage = ship.status === 'laidup' ? null : surveyStage(state, ship);

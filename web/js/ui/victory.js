@@ -15,6 +15,7 @@ import { PORTS, FLAGS } from '../data/ports.js';
 import { DARK_FLAGS, starIn } from '../sim/mafia.js';
 import { flagEl } from './flags.js';
 import { boardLines, listLine } from './dark.js';
+import { perkChips } from './mafia.js';
 
 const D = 24;
 const badge = (c, size = 26) => h('span.badge-wrap', { html: logoBadge(c.logo, c.color, size) });
@@ -82,10 +83,12 @@ function shadowStatus(state, c) {
     // Poids de la répétition (sim/order.js, choix du propriétaire 2026-12-09) : la prochaine affaire pèsera un cran de plus.
     h('p.small', { title: `Une affaire de l'ombre fait descendre l'ordre des mers d'autant plus que vous les enchaînez : plein effet à partir de ${ORDER.ramp} affaires livrées sur ${ORDER.pullMonths} mois. Un colis compte pour un quart d'affaire.` },
       `Votre poids sur l'ordre des mers : ×${dec(w.k, 2)} (${dec(w.n, 1)} affaires sur ${ORDER.pullMonths} mois, plein poids à ${ORDER.ramp}).`),
-    // Les quatre pays, et leurs gangs : la victoire demande ★4 dans chacun (n'importe quelle ville de Russie).
+    // Les quatre pays, et leurs gangs : la victoire demande ★4 dans chacun (n'importe quelle ville de Russie). Les avantages
+    // des étoiles, une fois en tête (les mêmes dans chaque ville).
+    h('div.mafia-legend', [h('span.small', 'Dans la ville du gang :'), perkChips(4)]),
     ...DARK_FLAGS.map((f) => h('div.mafia-country', [
       h('div.mafia-country-title', [flagEl(f), ` ${FLAGS[f].name}`, starIn(c, f) >= 4 ? h('span.tag.mafia-tag', { title: 'De la famille (★4) dans ce pays : il compte pour la victoire.' }, '✓ De la famille') : null]),
-      h('div.mafia-grid', darkPorts().filter((p) => PORTS[p].flag === f).flatMap((p) => boardLines(state, c, p))),
+      h('div.mafia-grid', darkPorts().filter((p) => PORTS[p].flag === f).flatMap((p) => boardLines(state, c, p, { compact: true }))),
     ])),
     h('h3', 'Votre compagnie'),
     h('p', c.blacklisted ? `☠ Sur la liste noire depuis le ${date(c.blacklisted.t, true)}. Infamie : ${inf}.`

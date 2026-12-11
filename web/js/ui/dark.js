@@ -64,6 +64,11 @@ export function darkLines(state, ship, to, { short = false } = {}) {
         to ? [h('span', ship.dark.drop && to === ship.dark.to ? `${K.icon} Cargaison noire · garde-côtes au large de ${portName(to)} :` : `${K.icon} Cargaison noire · fouille à ${portName(to)} :`), ' ', h('b', riskWords(p, ship.crew || 0))]
           : ship.dark.drop ? `${K.icon} Cargaison noire à larguer au large de ${portName(ship.dark.to)} · ${money(ship.dark.pay)} · avant le ${date(ship.dark.deadline, true)}` : `${K.icon} Cargaison noire pour ${portName(ship.dark.to)} · ${money(ship.dark.pay)} · avant le ${date(ship.dark.deadline, true)}`));
     }
+    // L'enveloppe d'un gang (sim/mafia.js) : jamais fouillée ; la date, ou le retour au gang.
+    const E = ship.envelope;
+    if (E) out.push(E.back
+      ? h('div.risk-line.warn-text', { title: `En retard : rapportée à ${portName(E.from)} avant le ${date(E.back, true)}, rien n'est perdu ; sinon ${gangName(E.from)} vous retire une étoile.` }, `🤫 Enveloppe à rapporter à ${portName(E.from)} avant le ${date(E.back, true)}`)
+      : h('div.risk-line', { title: `Jamais fouillée. Remise à ${portName(E.to)} avant le ${date(E.deadline, true)} : ${money(E.pay)}, et un service pour ${gangName(E.from)}.` }, `🤫 Enveloppe pour ${portName(E.to)} · avant le ${date(E.deadline, true)}`));
     const g = to ? grudgeAt(state, company, to) : 0;
     if (g) out.push(h('div.risk-line.neg', { title: `Un gang de ${portName(to)} en veut à votre compagnie jusqu'au ${date(g, true)} : à chaque escale, ${pctOf(DARK.grudgeSeize)} de risque qu'il s'empare du navire ou de l'équipage (rançon à payer).` }, `⚠ Gang de ${portName(to)} : ${pctOf(DARK.grudgeSeize)} de saisie à l'escale`));
     const vs = vendettaLine(state, company, to, true);
@@ -190,12 +195,12 @@ export const listLine = (company) => {
 };
 // Le gang, vu de loin (page du port, page de la flotte fantôme) : son étoile et ses avantages, et la rivalité ; jamais les
 // affaires ni les missions (choix du propriétaire 2026-12-10 : elles ne se voient qu'à quai, en activant vos contacts).
-export function boardLines(state, company, port) {
+export function boardLines(state, company, port, { compact = false } = {}) {
   const lv = starAt(company, port);
   return [gangCard(state, company, port, [
-    lv >= MAFIA.board ? h('p.small.mafia-dim', 'Leur tableau ne se lit qu\'à quai : amenez un navire aux cales vides.') : null,
+    lv >= MAFIA.board && !compact ? h('p.small.mafia-dim', 'Leur tableau ne se lit qu\'à quai : amenez un navire aux cales vides.') : null,
     rivalLine(state, company, port),
-  ])];
+  ], { compact })];
 }
 
 // Le navire qu'il faut pour une cargaison sous sanctions, selon la cale du produit.
@@ -230,7 +235,7 @@ export function boardCard(app, ship, { onTake = null } = {}) {
     const p = jobOdds(state, ctx, ship, j);
     box.append(h('div.card', [
       h('div.card-main', [
-        h('div.card-title', [starEl(jobLv(j), { size: 18, title: `Affaire de ★${jobLv(j)}` }), ` ${K.icon} `, h('span', K.name), ' → ', flagEl(PORTS[to].flag), ` ${portName(to)}`, j.mine ? h('span.tag.mafia-tag', { title: 'Trouvée par vos contacts : aucune autre compagnie ne la voit.' }, 'Pour vous seul') : null]), // nœuds séparés : chacun se traduit
+        h('div.card-title', [starEl(jobLv(j), { size: 24, title: `Affaire de ★${jobLv(j)}` }), ` ${K.icon} `, h('span', K.name), ' → ', flagEl(PORTS[to].flag), ` ${portName(to)}`, j.mine ? h('span.tag.mafia-tag', { title: 'Trouvée par vos contacts : aucune autre compagnie ne la voit.' }, 'Pour vous seul') : null]), // nœuds séparés : chacun se traduit
         route.back ? h('div.card-sub', `Porte de derrière : ${portName(j.to)} vous est fermé (liste noire), le gang fait livrer ici.`) : null,
         route.drop ? h('div.card-sub', `Largage au large : le port vous est fermé (liste noire), le navire n'y entre pas et repart seul vers ${portName(route.land)}.`) : null,
         h('div.card-sub', q.ok ? `À livrer avant le ${date(q.deadline, true)}, d'une traite. Au tableau jusqu'au ${date(j.until, true)}.` : q.why),
