@@ -20,7 +20,7 @@ import { AudioManager } from './ui/audio.js';
 import { renderOpps, pruneDismissed, tenderServable, lotServable, breakingNews } from './ui/opps.js';
 import { guideTick, startGuide } from './ui/guide.js';
 import { advisorSay, advisorTick, updateAdvisorRail, resetAdvisors } from './ui/advisors.js';
-import { logoBadge, shareCertificate } from './ui/logos.js';
+import { logoBadge, shareCertificate, emblemInk } from './ui/logos.js';
 import { flagSVG } from './ui/flags.js';
 import * as eco from './sim/economy.js';
 import * as act from './sim/actions.js';
@@ -569,9 +569,18 @@ function updateHud() {
     app.alertsAt = now;
     app.alertsKey = c.id;
     const u = unreadCounts(s, ctx, c.id);
-    const badge = $('#badge-fleet');
-    badge.textContent = u.fleet || '';
-    badge.hidden = !u.fleet;
+    // Bouton Flotte (choix du propriétaire 2026-12-10) : combien de vos navires attendent vos ordres à quai, toujours
+    // affiché tant qu'il y en a (lu ou pas), dans la couleur de la compagnie. Les paiements restent dans les Alertes.
+    const idle = shipsOf(s, c.id).filter(waitsForOrders).length, badge = $('#badge-fleet');
+    const bKey = `${idle}|${c.color}`;
+    if (badge.dataset.key !== bKey) {
+      badge.dataset.key = bKey;
+      badge.textContent = idle || '';
+      badge.style.background = c.color;
+      badge.style.color = emblemInk(c.color);
+      badge.title = idle > 1 ? `${idle} navires à quai attendent vos ordres` : '1 navire à quai attend vos ordres';
+    }
+    badge.hidden = !idle;
     const ab = $('#badge-alerts');
     ab.textContent = u.alerts || '';
     ab.hidden = !u.alerts;
