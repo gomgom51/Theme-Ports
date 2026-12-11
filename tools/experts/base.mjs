@@ -434,7 +434,9 @@ export class Expert {
     const ref = eco.voyageEstimate(st, { ...leg, age: 8 }), mine = eco.voyageEstimate(st, { ...leg, age });
     const ballast = eco.TUNING.ballast + ((eco.BALLAST_HOLD[hold] || 1) - 1) * 1.5;
     const margin = (st.market.freight[hold] || eco.FREIGHT_NORMAL) / eco.FREIGHT_NORMAL;
-    const perTrip = ref.total * ballast * margin - mine.total;
+    // Prime de grand volume des cargaisons géantes (GIANT, × 1,3 au-delà de 150 000 t), quand le jeu l'a (PR 206).
+    const giant = eco.GIANT && T.dwt > eco.GIANT.cargo ? eco.GIANT.prime : 1;
+    const perTrip = ref.total * ballast * margin * giant - mine.total;
     const trips = (365 * 0.6) / mine.days; // une partie du temps à vide ou à quai
     const reach = Math.sqrt(PORT_IDS.filter((p) => eco.servesType(p, typeId)).length / 40);
     // Ce que la fiche du courtier laisse voir d'un vieux navire : la décote d'une année, les visites du chantier (et la
@@ -447,7 +449,12 @@ export class Expert {
     const surveys = (T.price * 1e6 * share) / SURVEY.every + (sAge + SURVEY.every >= SURVEY.refitAge ? (T.price * 1e6 * (SURVEY.refit + 0.04)) / SURVEY.every : 0);
     const incidents = INCIDENT_BASE * wearRisk(Math.max(condition, 85), age) * 150000 * Math.sqrt(T.gt / 5000) * 365 * 0.6;
     const fix = Math.max(0, 90 - condition) * T.price * 2500; // remise en état estimée
-    const yearly = perTrip * trips * reach - dep - surveys - incidents;
+    // L'entretien courant : l'usure d'une année en mer (plus rapide pour une vieille coque), payée au chantier au prix
+    // du point de ce modèle (eco.repairCost compte sur le prix neuf : une vieille coque achetée pour rien se répare
+    // comme une neuve). Oublié avant le 2026-12-11 : l'expert de la réputation, qui tient ses navires à 95, achetait des
+    // pétroliers de 40 ans et y laissait tout son fret.
+    const upkeep = eco.wearPerHour(age + 0.5) * HOURS_PER_DAY * 365 * 0.6 * T.price * 1e6 * 0.0011 * 1.15 * eco.repairIndex(st);
+    const yearly = perTrip * trips * reach - dep - surveys - incidents - upkeep;
     return { yearly, roi: yearly / (price + fix) };
   }
   // Combien de navires garder : ceux qui ne paient pas de frais de siège, plus ceux dont le pas reste sous ce que

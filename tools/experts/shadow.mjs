@@ -24,6 +24,7 @@ import { m, D } from './base.mjs';
 const RISK_MAX = 0.25; // chance de fouille au-delà de laquelle on laisse une affaire
 const WORST_SHARE = 0.5; // le pire d'une affaire (amende + navire perdu) au plus cette part des actifs
 const FINE_CASH = 0.8; // l'amende payable sans la banque : au plus cette part de la trésorerie et du crédit libre
+const KEEP_RISK = 0.05; // une affaire de la seule ville ✮4 d'un pays : au plus cette chance de fouille (sinon l'étoile part)
 const flagOf = (p) => PORTS[p].flag;
 
 export const shadow = {
@@ -37,6 +38,14 @@ export const shadow = {
   trusted(x) { return darkPorts().filter((p) => starAt(x.c, p) >= MAFIA.board); },
   // Les pays où l'on n'est pas encore « de la famille » (★4), comme la victoire les compte.
   missingCountries(x) { const fam = familyIn(x.c); return DARK_FLAGS.filter((f) => !fam.includes(f)); },
+  // Une affaire trouvée coûte une étoile au gang qui l'a confiée (sim/mafia.js loseStar) : quand ce gang est la seule
+  // ville ✮4 de son pays, le pays sort du compte de la victoire et il faut cinq missions pour y revenir. Sans cette
+  // prudence, l'expert tenait ses quatre ✮4 quelques jours puis en perdait un pour des années (2026-12-11, v0.037).
+  keepsStar(x, from) {
+    if (starAt(x.c, from) < 4) return false;
+    const f = flagOf(from);
+    return darkPorts().filter((p) => flagOf(p) === f && starAt(x.c, p) >= 4).length === 1;
+  },
   // Ce que coûte au pire une affaire noire prise (amende de la moitié de la paie, plus la caution ou le navire, le moindre des
   // deux) et ce qu'on en attend. Refusée si la douane la trouve trop souvent, si l'amende ne se paie pas sans la banque, ou
   // si le pire pèse trop lourd devant les actifs : la compagnie n'est jamais en jeu sur une seule cargaison.
@@ -47,7 +56,7 @@ export const shadow = {
     const ev = pay * (1 - p) - p * loss;
     const liquid = c.cash + Math.max(0, creditLimit(st, c) - c.debt);
     const missing = this.missingCountries(x).includes(flagOf(j.from));
-    if (p > (missing ? RISK_MAX * 1.2 : RISK_MAX) || fine > FINE_CASH * liquid || loss > WORST_SHARE * Math.max(5e6, assetWorth(st, x.cid)) || ev <= 0) return null;
+    if (p > (this.keepsStar(x, j.from) ? KEEP_RISK : missing ? RISK_MAX * 1.2 : RISK_MAX) || fine > FINE_CASH * liquid || loss > WORST_SHARE * Math.max(5e6, assetWorth(st, x.cid)) || ev <= 0) return null;
     return { p, ev };
   },
   // Un colis : le risque des escales et des patrouilles, l'amende à sa taille (FINE_SHARE, comme l'écran l'annonce).
@@ -70,6 +79,18 @@ export const shadow = {
       else declineFavour(st, x.cid, f.id);
     }
     if (ship.contraband || ship.cargo) return false;
+    // 0 bis. L'enveloppe à bord : la porter avant sa date (un chargement vers ce port s'il y en a, sinon à vide) ; en
+    // retard, la rapporter au gang qui l'a confiée sous 30 jours, sinon il retire une étoile. L'expert l'oubliait à bord
+    // et perdait ainsi des ✮4 (2026-12-11, v0.037).
+    const E = ship.envelope;
+    if (E) {
+      const to = E.back ? E.from : E.to;
+      if (to !== here) {
+        const job = x.options(ship).find((op) => op.to === to && op.value > 0);
+        if (job && x.take(ship, job)) return true;
+        if (x.sail(ship, to, T.speed)) return true;
+      }
+    }
     // 1. Une affaire au tableau d'ici, pour ce navire : la prendre si elle passe.
     if (darkPort(here)) {
       const jobs = boardOf(st, x.c, here).filter((j) => j.until > st.t).map((j) => ({ j, q: jobFor(st, ctx, ship, j) })).filter((r) => r.q.ok);
@@ -152,7 +173,7 @@ export const shadow = {
     const t = x.topThreat(0.3);
     const greve = o.jobs.find((j) => j.kind === 'greve')?.targets?.find((g) => t && g.cid === t.c.id);
     const pick = greve ? ['greve', greve.cid] : o.jobs.find((j) => j.kind === 'milice' && j.trip) ? ['milice'] : o.jobs.find((j) => j.kind === 'brut' && j.trip) ? ['brut'] : null;
-    if (!pick || !bigFits(ship, pick[0])) return;
+    if (!pick || !bigFits(ship, pick[0]) || this.keepsStar(x, ship.port)) return; // trouvée, elle coûte une étoile
     const r = acceptBig(st, ship.id, o, pick[0], pick[1] ?? null);
     if (r.ok) { x.note(`GROSSE AFFAIRE « ${pick[0]} » pour ${m(o.pay)}`); act.depart(st, x.ctx, ship.id, r.job.to, SHIP_TYPES[ship.type].speed, true); }
   },
