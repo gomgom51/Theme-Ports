@@ -1,7 +1,7 @@
 # 12 · Finance, bank, books, net worth
 
 Files: `sim/core.js` (`book`, books, `netWorth`, `creditLimit`, `interestRate`, `SHADOW_LENDER`, `BANK`, `seizureLimit`),
-`game.daily/monthly/checkBank`, `actions.borrow/repay`, `sim/home.js` (shadow lender),
+`game.daily/monthly/checkBank/taxWarn`, `actions.borrow/repay`, `sim/home.js` (shadow lender; taxes: `taxRate`, `taxDue`, `TAX`),
 `sim/trade.js` (cargo loans), UI Office → Finances (`ui/panels.js`), results `ui/shipresults.js`
 (Office → Results → By ship: goods bought and not yet sold count at their purchase price, `ship.cargo.cost`, not as a
 loss, so a ship carrying its own trade cargo doesn't show « −1 908 %/yr » until the sale).
@@ -70,8 +70,25 @@ largest acceptable embargo fine, campaign prices.
 
 ## Taxes
 
-Monthly, on positive profit of the month (sum of all books) × `taxRate(company)` = `FLAGS[flag].tax` (6 % … 21 %),
-less the green-city cut for a company based in Auckland, Vancouver or Sydney (`greenTaxCut`, [03](03-home-ports.md)).
+On the 1st of each month (`game.monthly`), `taxDue(company)` in `sim/home.js` (the same function the screens read):
+tax = `taxRate(company)` × (the month's result − losses carried forward), never below 0. `taxRate` = `FLAGS[flag].tax`
+(6 % … 21 %), less the green-city cut for a company based in Auckland, Vancouver or Sydney (`greenTaxCut`,
+[03](03-home-ports.md)).
+
+- **Result** = the sum of the month's books, without `rachats` (a company buyout is a purchase, like a ship, which is
+  off the books anyway; counted as a loss it would wipe out years of tax).
+- **Losses carried forward** (owner's pick 2026-12-10, `company.taxLoss`): a month with a negative result pays nothing
+  and adds its loss to `taxLoss`; the next profitable months deduct it first. Before this, a cargo bought one month
+  (`achats`) and sold the next (`negoce`) was taxed on the whole sale: the owner's save lost 4.84 M$ on 1 March 2029
+  (Jan −14.1 M$ untaxed, Feb +32.3 M$ taxed in full) instead of 2.72 M$. A save from before the rule starts with last
+  month's loss, if any (`fillDefaults`).
+- **Shown before it is paid** (rule 1): one line in Office → Finances (under the loan terms) and under the table in
+  Office → Résultats: « Impôts du 1er avril : environ X, 15 % du bénéfice de ce mois (Y) moins Z de pertes reportées »,
+  or why there is none, the rule on hover, in warning colour when it is more than the cash (`taxLine` in `ui/panels.js`).
+  In the last `TAX.warnDays` (7) days before the 1st, a tax larger than the cash puts a line in the important
+  notifications (🏛, `ui/alerts.js`) and sends one note (`taxWarn`, `company.taxWarned` = the date warned; time stops
+  if the auto-pause setting is on). A charge of `TAX.note` (500 k$) or more sends a note with its calculation (`tax`,
+  « Bureau » opens Finances). Players and rivals pay by the same rule; only players get the notes.
 
 ## Costs paid automatically each day
 

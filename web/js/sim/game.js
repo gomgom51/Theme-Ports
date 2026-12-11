@@ -1,5 +1,5 @@
 // Boucle de simulation : création d'une partie, avancée du temps heure par heure.
-import { portKind, winterKit, startPort, homeDaily, familyContract, seaLearnK, greenVirtueK, shadowHome, taxRate } from './home.js';
+import { portKind, winterKit, startPort, homeDaily, familyContract, seaLearnK, greenVirtueK, shadowHome, taxDue, taxDay, taxDateText, TAX } from './home.js';
 import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
 import { seizingFlag } from '../data/eggs.js';
 import { SHIP_TYPES, SURVEY } from '../data/ships.js';
@@ -48,7 +48,7 @@ import { shadowDaily } from './shadow.js';
 import { depotMonthly, liquidateDepot } from './depot.js';
 import { AI_LEANINGS } from './ai.js';
 import { pickStyle, styleOf } from '../data/aistyles.js';
-import { money, num1, numMax1 } from './format.js';
+import { money, num1, numMax1, pctOf } from './format.js';
 import { SAVE_VERSION } from './migrations.js';
 import { moveOrder, orderMonthly, orderCrossing, orderOf, voyageOrder } from './order.js';
 import { councilDaily } from './council.js';
@@ -119,7 +119,7 @@ export function newGame(opts, ctx) {
       id: i, name: c.name, captain: c.captain || '', color: c.color || COMPANY_COLORS[i], logo: c.logo || COMPANY_LOGOS[i], human: !!c.human,
       homePort: c.homePort, flag, cash: diff.cash, debt: 0,
       reputation: Math.round(FLAGS[flag].rating * 0.5 + 25), confidence: Math.round(FLAGS[flag].rating * 0.5 + 25), virtue: Math.round(FLAGS[flag].rating * 0.5 + 25),
-      portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, bankNotice: 0, depot: null, brokerAlerts: [], futureDone: [], hullBans: {}, lastBuyout: null, perShip: null, siegeTold: false, sizeWarned: [], riskWarned: {}, domHold: null, domTold: null, legendHold: null, legendTold: null, hostileSeen: false,
+      portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, bankNotice: 0, depot: null, brokerAlerts: [], futureDone: [], hullBans: {}, lastBuyout: null, perShip: null, siegeTold: false, taxLoss: 0, taxWarned: 0, sizeWarned: [], riskWarned: {}, domHold: null, domTold: null, legendHold: null, legendTold: null, hostileSeen: false,
       rel: { d: 0, s: 0 }, secretInfamy: 0, bigNext: 0, bigAskAt: null, tipT: {}, trustQ: { start: Math.round(FLAGS[flag].rating * 0.5 + 25), vStart: Math.round(FLAGS[flag].rating * 0.5 + 25), onTime: 0, late: 0, byClient: {}, vBy: {} },
       month: emptyBook(), lastMonth: emptyBook(), total: emptyBook(), history: [],
       // Certaines compagnies de l'ordinateur sont « audacieuses » : elles prennent des colis discrets (selon leur style).
@@ -870,6 +870,7 @@ function daily(state, ctx, rng, notes) {
   if (day % 7 === 0) { refreshUsedMarket(state, rng, false, notes); recordHistory(state); }
   const d = dateOf(state.t);
   if (d.getUTCDate() === 1) { monthly(state, notes); depotMonthly(state, rng, notes); } // entrepôts : frais et risques du mois
+  taxWarn(state, notes); // impôt du 1er plus gros que la trésorerie : prévenu une semaine avant
   levelsDaily(state, notes); // maturité des compagnies (niveaux acquis)
   honoursDaily(state, notes); // hauts faits, records, méfaits
   orderDaily(state, notes); // ordre des mers : palier franchi, annoncé à tous
@@ -899,6 +900,19 @@ function orderDaily(state, notes) {
   news(state, text, { kind: 'event' });
   for (const c of state.companies) if (c.human && !c.bankrupt) notes.push({ kind: 'order', company: c.id, text, up: x.up });
 }
+// Impôt à venir (règle 1) : dans la semaine avant le 1er, un joueur dont l'impôt estimé (sim/home.js taxDue) dépasse la
+// trésorerie est prévenu une fois ; la ligne reste dans les notifications importantes jusqu'au prélèvement (ui/alerts.js).
+function taxWarn(state, notes) {
+  const due = taxDay(state);
+  if (due - state.t > TAX.warnDays * D) return;
+  for (const c of state.companies) {
+    if (!c.human || c.bankrupt || c.taxWarned === due) continue;
+    const T = taxDue(c);
+    if (T.tax <= Math.max(0, c.cash)) continue;
+    c.taxWarned = due;
+    notes.push({ kind: 'taxWarn', company: c.id, text: `Impôts du ${taxDateText(state)} : environ ${money(T.tax)} sur les bénéfices de ce mois, plus que votre trésorerie (${money(c.cash)}). Encaissez, vendez une cargaison ou empruntez avant, ou vous passerez à découvert.` });
+  }
+}
 function monthly(state, notes) {
   orderMonthly(state, state.companies.filter((c) => !c.bankrupt)); // ordre des mers : liste noire, renom, retour vers 60
   embargoMonthly(state); // l'ordre l'emporte : sanctions levées (events.js)
@@ -913,10 +927,15 @@ function monthly(state, notes) {
   for (const company of state.companies) {
     if (company.bankrupt) continue;
     company.rel.d *= TRUST.memory; company.rel.s *= TRUST.memory; // les chargeurs oublient peu à peu
-    const profit = bookTotal(company.month);
-    if (profit > 0) {
-      const tax = profit * taxRate(company); // ville verte : moins d'impôt avec la vertu (sim/home.js)
-      if (tax > 0) book(state, company, -tax, 'impots');
+    // Impôt du mois écoulé (sim/home.js taxDue) : pertes des mois d'avant déduites, rachats à part ; ville verte : moins
+    // d'impôt avec la vertu. Un gros prélèvement est dit au joueur, avec son calcul.
+    const T = taxDue(company);
+    if (T.tax > 0) book(state, company, -T.tax, 'impots');
+    company.taxLoss = T.carryAfter;
+    if (company.human && notes && T.tax >= TAX.note) {
+      notes.push({ kind: 'tax', company: company.id, text: T.used
+        ? `Impôts sur les bénéfices du mois écoulé : ${money(T.tax)}, soit ${pctOf(T.rate)} de ${money(T.result - T.used)} (bénéfice de ${money(T.result)}, moins ${money(T.used)} de pertes reportées).`
+        : `Impôts sur les bénéfices du mois écoulé : ${money(T.tax)}, soit ${pctOf(T.rate)} de ${money(T.result)} de bénéfice.` });
     }
     company.lastMonth = company.month;
     // Ce que rapporte un navire en moyenne par mois, frais de siège et rachats mis à part (moyenne glissante) : ce

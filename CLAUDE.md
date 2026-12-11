@@ -390,6 +390,11 @@ work, not a failure: `tests/sim.test.mjs` prints the two apart; seeds 1 and 2 lo
   18 of 138; zero-tax cities 8 of 9). Owner's pick, no test asked: every tax under 12 % moved halfway to 12 % (range
   now 6 to 21 %). Keep the spread narrow; a perk cannot make up for a wide tax gap. The population suite cannot rank
   home ports (one or two games each): use the cities runner in `docs/balance/reports/2026-12-08-v032-check/tools/`.
+- Lesson (profit tax, owner's save 2026-12-10): the tax is monthly on the books, so a cargo bought one month and sold
+  the next was taxed on its whole sale (4.84 M$ instead of 2.72, unannounced). Losses are now carried forward
+  (`taxDue`, `company.taxLoss` in `sim/home.js`) and the coming tax is shown in Finances, Résultats and, when it beats
+  the cash, the important notifications. A purchase booked in the books (`rachats`) stays out of the tax base, or a
+  carried loss would erase years of tax.
 - Lessons: used-ship prices must follow earning power (slow `AGING.dep`),
   otherwise cheap old hulls give runaway returns; the AI must price expected
   embargo fines (it now does, `embargoCost` in `ai.js`) or it bleeds billions. No ship may be worth more than it
