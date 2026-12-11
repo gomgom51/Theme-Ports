@@ -125,6 +125,15 @@ effect, what it adds to this ship's price and delay, ✔ when on; an option the 
 reason), then the price, resale, delivery, warranty, loan or missing-money note and an optional ship name (24
 characters; otherwise one is picked at delivery). The Commander button follows the price through its three states.
 The last options ticked stay in `app.form.buildOpts` for the next window.
+Each yard is a showroom (owner's pick 2026-12-10, "the feeling of a premium dealership when choosing options"): in the
+order window the ship floats in an indoor display basin under two spotlights, in front of the yard's own hall, every
+yard in its country's style (`ui/showroompx.js`, `room: 'showroom:<yard>'` on the picture): Yokohama cypress and
+paper screens, Shanghai Art Deco, Busan painted beams and silk lanterns, Singapour shophouse tiles and shutters, Dubaï
+lattice screens and copper lanterns, Rotterdam brick and Delft tiles, Ras Laffan limestone niches and palm-mat ceiling,
+Haifa white modernism and glass blocks, Gdańsk brick Gothic and amber lamps. Through the window, the yard's own harbour
+(cranes, skyline, landmarks kept generic); in front, a local object and the yard's seal (a white hull on its slipway, in
+the country's colour; never a flag, which would read as a company). The ship is the order's real drawing (generation,
+options), its reflection ripples at 8 fps (still when animations are off); both ship styles work.
 Delivery time = `buildDays` (yard days + options), 20 % shorter for the holder of the record « La flotte complète »,
 fixed at the order ([15](15-victories-honours.md)).
 The quote also multiplies by the generation's price (`genPriceK`) and adds the build options (below). Warranty: a

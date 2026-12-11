@@ -27,6 +27,7 @@ import { h, money, tonnes, num, num1, pct, date, bar, confirmBox, lineChart, dia
 import { shipMarkup, artForShip } from './shipart.js';
 import { SHIP_ART } from './shipshapes.js';
 import { artKey } from './futureships.js';
+import { SHOWROOMS } from './showroompx.js';
 import { shipStats, radarSVG, AXES } from './radar.js';
 import { rolesEl } from './shiproles.js';
 import { LOGO_IDS, logoBadge } from './logos.js';
@@ -78,7 +79,8 @@ export function inspectShip({ typeId, condition = 100, age = 0, name = '', color
   return dialog({ title: name ? `${name} — ${T.name}` : T.name, body: h('div', [subtitle ? h('p.muted', subtitle) : null, extra, body]), buttons, wide: true });
 }
 // Le dessin, les atouts et défauts, le radar et les chiffres repliés (fiche d'inspection, fenêtre de commande).
-function inspectBody({ typeId, condition = 100, age = 0, name = '', color, logo, laden = false, seed, compare = [], ship = null }) {
+// room : la salle d'exposition du chantier derrière le navire (fenêtre de commande d'un navire neuf, showroompx.js).
+function inspectBody({ typeId, condition = 100, age = 0, name = '', color, logo, laden = false, seed, compare = [], ship = null, room = null }) {
   const T = SHIP_TYPES[typeId];
   const stats = shipStats(typeId, { condition, age });
   const radar = h('div.radar-wrap', { html: radarSVG(stats, { color, size: 320 }) });
@@ -98,7 +100,7 @@ function inspectBody({ typeId, condition = 100, age = 0, name = '', color, logo,
   drawChips();
   // Revue débutants (2026-11-30) : le dessin, puis les atouts et défauts ; le radar et les chiffres repliés.
   return h('div.inspect', [
-    h('div.inspect-art', { html: shipMarkup(typeId, { condition, age, color, logo, name, laden, seed: seed ?? name, gen: ship?.gen, buildOpts: ship?.opts, slot: 'big' }) }),
+    h('div.inspect-art', { html: shipMarkup(typeId, { condition, age, color, logo, name, laden, seed: seed ?? name, gen: ship?.gen, buildOpts: ship?.opts, slot: 'big', room }) }),
     h('div.inspect-specs', [h('p.blurb', T.blurb), rolesEl(typeId, { age, ship })]),
     fold('inspect-carac', 'Caractéristiques', h('div.inspect-row', [
       h('div', [radar, chips]),
@@ -498,7 +500,7 @@ async function orderWindow(app, id, yard) {
     const { price, aid, days, warranty } = quote(o);
     p = purchase(app, price, true);
     const model = { type: id, gen, opts: o, elecAhead: o.includes('electrique') ? lead : 0 }; // le navire tel qu'il serait livré
-    left.replaceChildren(inspectBody({ typeId: id, color: company.color, logo: company.logo, laden: true, seed: id, compare: compareSets(app, id, false), ship: model }));
+    left.replaceChildren(inspectBody({ typeId: id, color: company.color, logo: company.logo, laden: true, seed: id, compare: compareSets(app, id, false), ship: model, room: SHOWROOMS.includes(yard) ? `showroom:${yard}` : null }));
     right.replaceChildren(
       h('div.order-head', 'Options de construction'),
       h('p.muted.small', 'Seulement au chantier, à la commande.'),

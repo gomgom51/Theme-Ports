@@ -624,6 +624,8 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 /* Navire en pixel art (pixelship.js) : le canevas est posé à la taille du cadre, en pixels entiers. */
 .px-ship { position: relative; aspect-ratio: 400 / 110; overflow: hidden; }
 .px-ship canvas { position: absolute; image-rendering: pixelated; }
+/* Salle d'exposition du chantier derrière le navire (fenêtre de commande, showroompx.js) : 2 × 1. */
+.px-ship.room { aspect-ratio: 2 / 1; }
 /* L'image grandit avec le panneau jusqu'à sa largeur d'origine (panneau de 820 px), pas au-delà : un panneau élargi
    donne la place aux listes, l'en-tête reste centré. */
 .ship-hero-art { flex: 1; min-width: 0; max-width: 680px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); line-height: 0; }
