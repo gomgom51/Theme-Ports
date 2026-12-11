@@ -891,6 +891,12 @@ function handleNotes(notes) {
       } else toast(`🔔 ${prefixOf(n)}${n.text}`, { timeout: 15000, action: 'Voir', onAction: see });
       continue;
     }
+    // Grands travaux (sim/works.js) : un port s'agrandit pour tout le monde. La nouvelle, et le port à portée de main
+    // (n.works : le projet, son port, sa sorte, la marchandise ou la cale qu'il ouvre).
+    if (n.kind === 'works') {
+      toast(n.text, { kind: 'info', timeout: 12000, action: 'Le port', onAction: () => app.open('port', n.port) });
+      continue;
+    }
     // Salon naval de janvier (course technologique) : la fenêtre de l'année, « Voir » ouvre l'onglet Neuf.
     if (n.kind === 'techshow') {
       popup(async () => { if (await techShowDialog(app, n.year)) app.open('broker', null, 'neuf'); });

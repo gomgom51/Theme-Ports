@@ -11,6 +11,7 @@ web/                     static site (no build step), also wrapped by android/ (
   js/sim/                pure simulation (no DOM) — everything in these docs
   js/data/               static data: ports, flags, ships, goods, clients, equipment, offices,
                          sanctions (and port gangs), names (ship names by language, AI company names, trading houses), depot (warehouse knobs),
+                         works (the Grands travaux projects),
                          alliances (colour families of the political map);
                          generated: world.js, distances.js, countries.js, countryshapes.js (country outlines and
                          neighbours of the political map, loaded only by that style)
@@ -70,6 +71,7 @@ dailyMarketUpdate → dailyEvents (+ eventOpps: tenders / lots an event asks for
 → mafiaDaily (Mafia loans due, late envelopes, favours found that lapse; sim/mafia.js)
 → tradeDaily (tenders, bargain and dubious lots) → auctionDaily (ship auction) → loansDaily
 → homeDaily (family rival, family contracts, shadow lender) → techShow (1 January: the yards' new steps, `techshow` note)
+→ worksDaily (Grands travaux announced and opened, `works` note; [02](02-ports-and-flags.md))
 → per ship: insurance premium, crew + equipment upkeep, opex (laid up: crew ×0.2, opex ×0.3), captain's fee (`ordersDaily`),
    self-repair of 2030+ hulls (`selfRepairDaily`)
 → per company: debt interest, overdraft interest (20 %/yr), checkBank, AI: aiDaily,
@@ -107,7 +109,8 @@ state = { version, seed, t (hours since 1 Jan 2027), rng (Rng state), nextId,
   aftermath[], goodwill[], clients{id:{rel,downUntil,named}}, disasters{}, ice{}, iceSeason,
   oilCrisis, bigJobs[] and oilGlut (the blacklisted company's big jobs and the stolen crude's freight dip, [11](11-grey-black-trade.md)), records{}, evil{}, familyRival{}, spills[], wrecks[], stats{}, marketHistory[], trustReport,
   lastEvents{} and followUps[] (world-event memory and delayed closing news `{t, text, ev}`, [10](10-world-events.md)), rivalSeen (last
-  rival used-ship purchase shown), queuedNotes[], victoryClaimed, over }
+  rival used-ship purchase shown), queuedNotes[], victoryClaimed, over,
+  works[] ({id, ann, open, told, done}: the game's Grands travaux, [02](02-ports-and-flags.md)) }
 ```
 
 Company: `id, name, human, homePort, flag, cash, debt, reputation, confidence, virtue, infamy, secretInfamy (hidden dark-job file),
@@ -154,7 +157,7 @@ generation) push to `state.queuedNotes`, flushed into the next day's notes by `p
 sanction, patrol, pirates, hijack, seized, darkoffer, paid, aftermath, golden, goldenTaken, aid,
 tender, tenderCommit, tenderDelivered, lot, lotCommit, lotSold, lotBought, threat, scandal, sabotage, bid, takeover, absorbed,
 takeoverRisk, victoryAlert, level, deed, record, recordLost, evil, blacklistWarn, blacklisted,
-ice, iceSoon, icecaught, crew, prospect, contacts, gangLevel, favour, banker, bank, bankDraw, bankrupt, lowCash, standing, trustReport, event, over, info, broker, techshow, advisor` (`advisor`: a line of the company's advisor, `{advisor, title, text, tip?}`, shown in the talking box, never pauses).
+ice, iceSoon, icecaught, crew, prospect, contacts, gangLevel, favour, banker, bank, bankDraw, bankrupt, lowCash, standing, trustReport, event, over, info, broker, techshow, works, advisor` (`advisor`: a line of the company's advisor, `{advisor, title, text, tip?}`, shown in the talking box, never pauses).
 When an `idle`, `prospect` or `contacts` note stops time, `openWaitingShip` opens that ship's sheet (and centres
 the map on it), unless the player is already giving orders to another waiting ship.
 Fewer interruptions (owner's call, with standing orders): ships on a regular line or under the captain at the helm

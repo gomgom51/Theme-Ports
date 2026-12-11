@@ -341,7 +341,7 @@ export const CONTRACT_DENSITY = 0.75;
 export function contractTarget(p) { return Math.max(1, Math.round((3 + PORTS[p].size * 1.7) * CONTRACT_DENSITY)); }
 
 // Choisit un type de navire « de référence » capable de faire le transport.
-// (Données fixes : mises en cache par liaison et marchandise.)
+// (Données des ports : mises en cache par liaison et marchandise, vidées par clearPortCaches.)
 const refCache = new Map();
 function referenceTypes(from, to, good) {
   const key = from + '>' + to + ':' + good;
@@ -386,8 +386,11 @@ export const GIANT = { cargo: 150000, prime: 1.3, ship: 165000, open: 20 };
 const isGiantCargo = (qty) => qty > GIANT.cargo;
 const GIANT_TYPES = Object.keys(SHIP_TYPES).filter((id) => !SHIP_TYPES[id].vintage && SHIP_TYPES[id].dwt >= GIANT.ship);
 // Ports où ce géant charge une de leurs exportations pour un port où il peut la livrer, pondérés par la taille du port et
-// ces exportations (données fixes, en cache).
+// ces exportations (données des ports, en cache).
 const giantPortsCache = new Map();
+// Grands travaux (sim/works.js) : un port a changé (tirant d'eau, taille, terminal, commerce), les caches tirés des ports
+// sont à refaire.
+export function clearPortCaches() { refCache.clear(); giantPortsCache.clear(); }
 const giantRoute = (id, p, g) => PORT_IDS.some((d) => d !== p && (PORTS[d].imp[g] || 0) > 0 && referenceTypes(p, d, g).some(([r]) => r === id));
 function giantPorts(id) {
   if (!giantPortsCache.has(id)) {

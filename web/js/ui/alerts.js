@@ -35,6 +35,7 @@ import { isElectric } from '../sim/tech.js';
 import { CANAL_NAMES } from '../sim/context.js';
 import { canalShips } from './worldnow.js';
 import { taxDue, taxDay, taxDateText, TAX } from '../sim/home.js';
+import { worksAt, projectOf, worksEffects } from '../sim/works.js';
 
 const LEVELS = { urgent: 0, watch: 1, info: 2 };
 
@@ -85,6 +86,9 @@ export function computeAlerts(state, ctx, companyId) {
   if (emb) add('watch', '⚖', emb.kind === 'lift'
     ? `Sanctions levées le ${date(emb.at, true)} : l'Iran et le Venezuela sortent de l'embargo (plus de tampon ni d'amende pour y commercer).`
     : `Retour des sanctions le ${date(emb.at, true)} : après cette date, commercer avec l'Iran ou le Venezuela marquera vos navires. Les contrats signés avant gardent leurs conditions.`);
+  // Grands travaux annoncés dans votre port d'attache (sim/works.js) : ce qui change, et quand.
+  const works = worksAt(state, company.homePort), wp = works && !works.done && projectOf(works);
+  if (wp) add('info', '🚧', `Grands travaux chez vous, à ${PORTS[wp.port].name} : ${wp.name}, ouverture le ${date(works.open, true)}. Ce qui change : ${worksEffects(wp).join(', ')}.`, { panel: 'port', id: wp.port }, [`Grands travaux à ${PORTS[wp.port].name}`, `ouverture le ${date(works.open, true)}`]);
   // Crise mondiale du raffinage : les pétroliers n'ont plus de contrats hors des pays sous embargo.
   if (eco.oilCrisis(state) && shipsOf(state, companyId).some((s) => OIL_GOODS.some((g) => eco.holdFor(s.type, g)))) {
     add('watch', '🛢', `Crise mondiale du raffinage : plus aucun contrat ni appel d'offres de pétrole hors des pays sous embargo jusqu'au ${date(state.oilCrisis.until, true)}. Les contrats signés sont honorés ; désarmer un pétrolier coûte moins cher que l'attente.`, { panel: 'fleet' }, ['Crise du raffinage', `aucun contrat pétrolier jusqu'au ${date(state.oilCrisis.until, true)}`]);

@@ -52,6 +52,7 @@ import { money, num1, numMax1, pctOf } from './format.js';
 import { SAVE_VERSION } from './migrations.js';
 import { moveOrder, orderMonthly, orderCrossing, orderOf, voyageOrder } from './order.js';
 import { councilDaily } from './council.js';
+import { drawWorks, syncWorks, worksDaily } from './works.js';
 
 const D = HOURS_PER_DAY;
 export const COMPANY_COLORS = ['#e5484d', '#3e8ef7', '#30a46c', '#f5a623'];
@@ -68,6 +69,7 @@ export const DURATIONS = [
 export function newGame(opts, ctx) {
   const seed = opts.seed ?? ((Math.random() * 2 ** 32) >>> 0);
   const rng = new Rng(seed);
+  syncWorks(null); // les ports tels que data/ports.js les décrit (une partie précédente a pu les agrandir, sim/works.js)
   const { market, ports } = eco.initMarket(rng);
   const state = {
     version: SAVE_VERSION, seed, t: 0, rng: 0, nextId: 1,
@@ -88,6 +90,8 @@ export function newGame(opts, ctx) {
     bigJobs: [], oilGlut: null, // grosses affaires de l'année (sim/bigjob.js), brut volé sur le marché (events.js)
     lots: [], dubiousLots: [], auction: null, followUps: [], aidCalls: [], campaignInvites: [], // lots soldés et louches (trade.js), enchères (auction.js), fins d'histoires (events.js), appels d'aide (dark.js), invitations à une campagne commune (plots.js)
   };
+  state.works = drawWorks(seed, 0, state.settings.duration); // grands travaux de la partie (sim/works.js), tirés à part
+  syncWorks(state);
   const diff = DIFFICULTIES[state.settings.difficulty];
   // Tempérament de chaque IA : le chemin de victoire qu'elle poursuit (variés dans une même partie).
   const leanings = [...AI_LEANINGS];
@@ -231,6 +235,7 @@ function alertBroker(state, notes, fresh) {
 export function tick(state, ctx, hours = 1) {
   if (state.over) return [];
   setLifted(state.embargo?.lifted); // embargos levés de cette partie (data/sanctions.js)
+  syncWorks(state); // ports agrandis par les grands travaux de cette partie (sim/works.js)
   const rng = new Rng(state.rng);
   const notes = [];
   for (let h = 0; h < hours && !state.over; h++) {
@@ -826,6 +831,7 @@ function daily(state, ctx, rng, notes) {
   homeDaily(state, ctx, rng, notes); // ports d'attache : famille d'abord, prêteur de l'ombre
   for (const ship of state.ships) offerFamily(state, ctx, rng, ship); // un contrat familial attend chaque navire libre chez lui
   techShow(state, notes); // chaque 1er janvier : le salon naval
+  worksDaily(state, notes); // grands travaux : annonces et ouvertures (sim/works.js)
 
   for (const ship of state.ships) {
     const T = SHIP_TYPES[ship.type];

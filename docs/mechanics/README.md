@@ -16,7 +16,7 @@ It exists so that a new task can start here instead of re-reading 30 simulation 
 | # | File | Covers | Main code |
 |---|---|---|---|
 | 01 | [architecture.md](01-architecture.md) | Folder layout, game loop order (hour / day / month), state shape, `ctx`, RNG, saves, notes to the UI, UI and i18n map, tests and tools | `sim/game.js`, `sim/context.js`, `sim/util.js`, `main.js`, `ui/*` |
-| 02 | [ports-and-flags.md](02-ports-and-flags.md) | The 66 ports and 51 flags: fields, tables, lists (embargoed, enforcing, shady, strict, image, seasonal) | `data/ports.js`, `data/sanctions.js` |
+| 02 | [ports-and-flags.md](02-ports-and-flags.md) | The 66 ports and 51 flags: fields, tables, lists (embargoed, enforcing, shady, strict, image, seasonal); Grands travaux (ports that grow during a game) | `data/ports.js`, `data/sanctions.js`, `data/works.js`, `sim/works.js` |
 | 03 | [home-ports.md](03-home-ports.md) | Home port = flag; one perk per port (shadow, financial hub, winter with Arctic premium, family first, grade-A goods, la Mafia, seafaring nation, tender insider, national yard, green city; big version for the weakest), shadow lender, embargo takeover fine, relocation, start ports | `sim/home.js`, `actions.relocate` |
 | 04 | [economy-market.md](04-economy-market.md) | Goods, world prices, local prices and stocks, freight cycle, fuel, repairs, ship values, running costs, handling | `sim/economy.js`, `data/goods.js` |
 | 05 | [contracts-clients-payments.md](05-contracts-clients-payments.md) | Contract generation and pay formula, golden deals, reservations, shippers (reliability, loyalty, grudges, image), payment resolution and disputes, prospecting | `economy.makeContract`, `sim/clients.js`, `sim/payments.js`, `sim/prospect.js` |
@@ -84,6 +84,7 @@ Key cross-links (each is explained in the target file):
 | Opportunity frequencies (tenders, bargain and dubious lots, auctions, golden and express deals) and the open cap | `OPPS`, `TENDER`, `TENDER_WHY`, `LOT`, `DUBIOUS` in `sim/trade.js`; `AUCTION` in `sim/auction.js`; `GOLDEN_CHANCE`, `GOLDEN_EXPRESS` in `sim/economy.js`; event asks (`asks` on `EVENTS`) in `sim/events.js` |
 | Freight pay level | `BALLAST`, `BALLAST_HOLD`, `FREIGHT_*`, `CYCLE` in `sim/economy.js` |
 | Giant ships' cargo and pay (pool of giant-size cargo in the world, prime de grand volume) and the car carrier's side cargo | `GIANT` in `sim/economy.js`; `ROLL_ON_GOODS` in `data/goods.js` |
+| Grands travaux (ports that grow: projects per game, notice, list) | `WORKS`, `PROJECTS` in `data/works.js` |
 | Trade margins | `SPREAD`, `goodSpread`, `GOODS[].spread` |
 | Home-port warehouse (build price, size, monthly costs, risks, insurance) | `DEPOT` in `data/depot.js`, rules in `sim/depot.js` |
 | Bank: credit limit, overdraft, seizure notice, low-cash pause | `creditLimit`/`interestRate`/`BANK` in `sim/core.js`, `checkBank` in `sim/game.js`, `LOSS_KINDS` in `main.js` |

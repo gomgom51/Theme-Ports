@@ -20,6 +20,7 @@ import { setLifted } from '../data/sanctions.js';
 import { newAdvisor } from './advisors.js';
 import { darkPorts } from './dark.js';
 import { mafiaFromTrust, starAt } from './mafia.js';
+import { drawWorks, syncWorks } from './works.js';
 
 export const SAVE_VERSION = 6;
 
@@ -85,6 +86,7 @@ function fillDefaults(state) {
   state.piracy ??= { boosts: [] }; // vagues de piraterie en cours (sim/piracy.js)
   state.embargo ??= { lifted: [], high: 0, next: null }; // sanctions levées quand l'ordre l'emporte (sim/events.js)
   setLifted(state.embargo.lifted);
+  state.works ??= drawWorks(state.seed, state.t, state.settings.duration); // grands travaux (sim/works.js, 0.038) : tirés à partir d'aujourd'hui
   if (state.seaOrder) state.seaOrder.shady ??= {}; // affaires de l'ombre comptées pour le poids de la répétition (sim/order.js) // séance d'urgence sous 40 : déjà tenue pendant cette chute ? mesure d'urgence ?
   state.bigJobs ??= []; state.oilGlut ??= null; // grosses affaires de l'année (sim/bigjob.js), brut volé sur le marché (sim/events.js)
   for (const c of state.companies) { c.bigNext ??= 0; c.bigAskAt ??= null; c.tipT ??= {}; } // prochaine grosse affaire possible, dernière proposée ; tipT : prochaine dénonciation possible, par rivale
@@ -171,6 +173,7 @@ export function migrate(state) {
   if (from > SAVE_VERSION) throw new Error('Sauvegarde créée par une version plus récente du jeu.');
   for (let v = from + 1; v <= SAVE_VERSION; v++) STEPS[v]?.(state);
   fillDefaults(state);
+  syncWorks(state); // les ports de cette partie, agrandis par ses grands travaux déjà ouverts
   state.version = SAVE_VERSION;
   return state;
 }
