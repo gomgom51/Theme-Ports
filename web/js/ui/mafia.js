@@ -15,11 +15,11 @@ import { portName, shipById } from '../sim/core.js';
 const PERK_SHORT = { 2: 'Papiers −25 %', 3: 'Retard pardonné', 4: 'Jamais fouillé' };
 const MISSION_WORDS = { parcel: 'colis', favour: 'services', dark: 'affaires noires' };
 // Ce que les contacts rapportent à chaque étoile : le texte de la bulle, et la ligne de la carte avec les étoiles dessinées
-// (le ★ du texte est l'étoile d'or de la réputation, ui/icons : jamais pour un gang là où l'on peut dessiner l'argent).
+// (le ✮ du texte est l'étoile d'or de la réputation, ui/icons : jamais pour un gang là où l'on peut dessiner l'argent).
 const FINDS = {
   2: 'un service : un prêt, une enveloppe à porter ou une planque',
-  3: 'une affaire noire de ★3, ou un service tant qu\'il en manque un',
-  4: 'une affaire de ★4 une fois sur trois, sinon de ★3',
+  3: 'une affaire noire de ✮3, ou un service tant qu\'il en manque un',
+  4: 'une affaire de ✮4 une fois sur trois, sinon de ✮3',
 };
 const s15 = (n) => starEl(n, { size: 16 });
 const FIND_NODES = {
@@ -29,11 +29,11 @@ const FIND_NODES = {
 };
 
 // Les trois avantages, ceux de votre étoile allumés.
-export const perkChips = (lv) => h('div.mafia-perks', [2, 3, 4].map((n) => h('span.mafia-perk', { class: n <= lv ? 'on' : null, title: `★${n} ${STAR_NAMES[n]} : ${STAR_PERKS[n]}` }, [starEl(n, { size: 15 }), h('span', PERK_SHORT[n])])));
+export const perkChips = (lv) => h('div.mafia-perks', [2, 3, 4].map((n) => h('span.mafia-perk', { class: n <= lv ? 'on' : null, title: `✮${n} ${STAR_NAMES[n]} : ${STAR_PERKS[n]}` }, [starEl(n, { size: 15 }), h('span', PERK_SHORT[n])])));
 // L'en-tête d'un gang : son étoile, le nom de l'étoile, le gang.
 export function gangHead(company, port) {
   const lv = starAt(company, port);
-  return h('div.mafia-head', [starEl(lv, { size: 34, title: lv ? `★${lv} · ${STAR_NAMES[lv]}` : 'Ce gang ne vous connaît pas.' }), h('div', [
+  return h('div.mafia-head', [starEl(lv, { size: 34, title: lv ? `✮${lv} · ${STAR_NAMES[lv]}` : 'Ce gang ne vous connaît pas.' }), h('div', [
     h('div.mafia-name', lv ? STAR_NAMES[lv] : 'Inconnu'),
     h('div.mafia-gang', `${gangName(port)} · ${portName(port)}`), // nom du gang : article minuscule (milieu de phrase)
   ])]);

@@ -122,7 +122,7 @@ function makeBigOffer(state, ctx, rng, ship, from) {
 // elle est proposée à un joueur ou prise par une IA (l'affaire noire ordinaire attend alors une autre escale).
 export function maybeBigOffer(state, ctx, rng, ship, port, notes, note) {
   const company = companyOf(state, ship);
-  if (!rng || !bigReady(state, company) || !darkPort(port) || starAt(company, port) < 4) return false; // ★4 : « de la famille » (sim/mafia.js)
+  if (!rng || !bigReady(state, company) || !darkPort(port) || starAt(company, port) < 4) return false; // ✮4 : « de la famille » (sim/mafia.js)
   if (ship.status !== 'port' || ship.dark || ship.cargo || ship.seized) return false; // un colis discret voyage avec
   if (vendettaOf(state, company, port)) return false; // la Mafia de ce pays veut du sang, pas des affaires
   if (state.t - (company.bigAskAt ?? -1e9) < BIG.reoffer * D || !BIG_IDS.some((k) => bigFits(ship, k))) return false;

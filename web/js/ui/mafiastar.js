@@ -22,7 +22,7 @@ export function starSVG(level, { digit = true, edge = STAR_COL.edge, cls = 'mafi
     + '</svg>';
 }
 // L'étoile dans le texte (span), avec son nom au survol.
-export const starEl = (level, { size = 20, title = null } = {}) => h('span.mafia-star', { 'data-no-tr': '', style: { '--s': `${size}px` }, title: title ?? `★${level} · ${STAR_NAMES[level]}`, html: starSVG(level) });
+export const starEl = (level, { size = 20, title = null } = {}) => h('span.mafia-star', { 'data-no-tr': '', style: { '--s': `${size}px` }, title: title ?? `✮${level} · ${STAR_NAMES[level]}`, html: starSVG(level) });
 // Sur un canevas (noms des ports de la carte) : centre (x, y), taille s en pixels.
 const paths = {};
 const P = (d) => (paths[d] ??= new Path2D(d));

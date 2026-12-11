@@ -148,7 +148,9 @@ wait on a board you can see and plan around, and saying no costs nothing.
 - **Mafia stars** (`sim/mafia.js`, owner's picks 2026-12-10, « 4 levels of trust per city »; proposal
   https://claude.ai/artifact/2iWzMPSCUponSjuHHytSBp): each gang rates each company from ★1 to ★4 (`company.mafia[port] =
   { lv, p: { parcel, favour, dark } }`, `starAt`; 0 = unknown): ★1 Coursier, ★2 Homme de confiance, ★3 Associé, ★4 De la
-  famille (`STAR_NAMES`). A star climbs when the missions of the current star are done (`MAFIA.ladder`, counters reset):
+  famille (`STAR_NAMES`). On screen the gang star is silver with a purple outline: drawn with its digit inside in cards
+  and on the map (`ui/mafiastar.js`), and in running text the glyph ✮ followed by the level (« ✮3 », icon `etoile_mafia`
+  in `tools/icons/more.mjs`, owner's ask 2026-12-11), never ★, which stays the gold reputation star. A star climbs when the missions of the current star are done (`MAFIA.ladder`, counters reset):
   ★1→★2 two parcels from that city; ★2→★3 two favours and a parcel; ★3→★4 three dark jobs, a favour and a parcel
   (`onMission`). The shadow home starts at ★2 (`MAFIA.home`). Getting caught steps back: a parcel found erases one mission
   (`loseMission`), a dark job, sanctioned cargo, VIP or big job found costs a star (`loseStar`, never under ★1, nor under
@@ -181,7 +183,7 @@ wait on a board you can see and plan around, and saying no costs nothing.
   - 💰 *Le prêt*: lend `loanAmount` = 3 % of net worth (0.5–5 M$); it stays an asset (`lentOut` in `assetWorth`); after 60
     days it comes back with 5 %, but 1 in 2 is paid 90 days late and 1 in 10 never (booked as a loss, and it counts as two
     favours). Counts as a favour as soon as it is made (`company.mafiaLoans`, `mafiaDaily`).
-  - 🤫 *L'enveloppe*: 100–200 k$ for a run to a corrupt port (corruption > 0.15) within one leg among the 6 nearest
+  - ✉ *L'enveloppe*: 100–200 k$ for a run to a corrupt port (corruption > 0.15) within one leg among the 6 nearest
     (`envelopeTo`), carried with any cargo, never searched (`ship.envelope`); handed over before the date → paid and
     counted (`envelopeOnArrival`). Late → bring it back to the gang port within `MAFIA.envelope.back` 30 days, else a star
     is lost. Shown in the ship's risk lines and the important notifications.

@@ -213,8 +213,8 @@ export function computeAlerts(state, ctx, companyId) {
     }
     // L'enveloppe d'un gang (sim/mafia.js) : à remettre avant sa date ; en retard, à rapporter, sinon une étoile perdue.
     const E = ship.envelope;
-    if (E && !E.back) add(E.deadline - state.t < 7 * 24 ? 'urgent' : 'watch', '🤫', `Enveloppe à bord du ${ship.name} : à remettre à ${PORTS[E.to].name} avant le ${date(E.deadline, true)} (${money(E.pay)}). En retard, il faudra la rapporter à ${PORTS[E.from].name}.`, go, [ship.name, `enveloppe pour ${PORTS[E.to].name} · avant le ${date(E.deadline, true)}`]);
-    else if (E) add('urgent', '🤫', `Trop tard pour l'enveloppe du ${ship.name} : rapportez-la à ${PORTS[E.from].name} avant le ${date(E.back, true)}, ou ${gangName(E.from)} vous retirera une étoile.`, go, [ship.name, `rapporter l'enveloppe à ${PORTS[E.from].name} · avant le ${date(E.back, true)}`]);
+    if (E && !E.back) add(E.deadline - state.t < 7 * 24 ? 'urgent' : 'watch', '✉', `Enveloppe à bord du ${ship.name} : à remettre à ${PORTS[E.to].name} avant le ${date(E.deadline, true)} (${money(E.pay)}). En retard, il faudra la rapporter à ${PORTS[E.from].name}.`, go, [ship.name, `enveloppe pour ${PORTS[E.to].name} · avant le ${date(E.deadline, true)}`]);
+    else if (E) add('urgent', '✉', `Trop tard pour l'enveloppe du ${ship.name} : rapportez-la à ${PORTS[E.from].name} avant le ${date(E.back, true)}, ou ${gangName(E.from)} vous retirera une étoile.`, go, [ship.name, `rapporter l'enveloppe à ${PORTS[E.from].name} · avant le ${date(E.back, true)}`]);
     // Visite du chantier (sim/survey.js) : un seul rappel, deux mois avant (SURVEY.remind), avec la valeur de revente
     // (vendre avant la visite est un choix), puis le retard.
     const stage = ship.status === 'laidup' ? null : surveyStage(state, ship);

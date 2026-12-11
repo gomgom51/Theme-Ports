@@ -181,7 +181,7 @@ export function aiShipIdle(state, ctx, rng, ship) {
   //        longtemps à courir et que la caisse le permet (sim/shady.js : PAPERS).
   if (company.ai?.leaning === 'ombre' && aiPapers(state, rng, ship, company)) return;
 
-  // 2 quater. L'ombre active ses contacts dans la ville d'un gang (★2 et plus, sim/mafia.js), tant qu'elle n'est pas « de la
+  // 2 quater. L'ombre active ses contacts dans la ville d'un gang (✮2 et plus, sim/mafia.js), tant qu'elle n'est pas « de la
   //           famille » dans ce pays : un service ou une affaire, avant de chercher du fret.
   if (company.ai?.leaning === 'ombre' && darkPort(here) && starIn(company, PORTS[here].flag) < 4 && aiContacts(state, rng, ship)) return;
 
@@ -231,7 +231,7 @@ export function aiShipIdle(state, ctx, rng, ship) {
   }
 
   // 3 quater. Compagnie de l'ombre : aller chercher les affaires noires dans les ports louches sous embargo, d'abord dans
-  // les pays où elle n'est pas encore « de la famille » (★4, sim/mafia.js), là où elle a déjà le plus d'étoiles.
+  // les pays où elle n'est pas encore « de la famille » (✮4, sim/mafia.js), là où elle a déjà le plus d'étoiles.
   if (aiContacts(state, rng, ship)) return;
   if (company.ai?.leaning === 'ombre' && darkCapable(ship) && !ship.cargo && rng.chance(0.4)) {
     const dark = PORT_IDS.filter((p) => p !== here && darkPort(p) && !grudgeAt(state, company, p) && !vendettaOf(state, company, p) && eco.fitsPort(p, ship) && !closedPort(company, p) && ctx.distanceInfo(here, p)

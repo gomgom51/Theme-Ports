@@ -354,7 +354,8 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   sanctioned cargo for tankers and bulk, terms fixed when taken (one leg of fuel, ice windows), leaving a job is free.
   The Mafia's stars (owner's picks 2026-12-10, `sim/mafia.js`, mechanics doc 11): each gang city rates you ★1 Coursier,
   ★2 Homme de confiance, ★3 Associé, ★4 De la famille (silver star, purple outline, level inside; on the order card a white
-  outline and no digit, in place of the knife, which stays the shadow fleet's symbol). Climb: 2 parcels; 2 favours + 1
+  outline and no digit, in place of the knife, which stays the shadow fleet's symbol; in text the glyph ✮ + level, never the
+  gold ★ of reputation). Climb: 2 parcels; 2 favours + 1
   parcel; 3 dark jobs + 1 favour + 1 parcel (shadow home starts at ★2). « Activer vos contacts » from ★2 (ship at the quay,
   holds empty, a random wait, a mission for you alone, kept 7 days); favours at ★2 (loan, envelope, hideout: low pay, low
   risk, no infamy); the board and the quay offers from ★3, only jobs at or below your star (the best paid and riskiest at

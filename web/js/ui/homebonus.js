@@ -44,7 +44,7 @@ function kindBox(port, company) {
     return h('div.card.home-bonus.shadow', [h('div.card-main', [
       h('div.card-title', '💀 Port de l\'ombre : vers la flotte fantôme'),
       h('ul.home-list', [
-        h('li', `Le gang vous connaît : ★${MAFIA.home} d'emblée chez vous, vos contacts s'ouvrent dès le départ.`),
+        h('li', `Le gang vous connaît : ✮${MAFIA.home} d'emblée chez vous, vos contacts s'ouvrent dès le départ.`),
         h('li', `La douane regarde ailleurs chez vous : risque de fouille × ${String(HOME.customs).replace('.', ',')} pour les colis et les cargaisons noires.`),
         h('li', 'Refuser une affaire ici ne vous attire ni rancune ni saisie.'),
         h('li', `Jusqu'à ${HOME.parcels} colis discrets proposés à la fois (2 ailleurs).`),

@@ -118,8 +118,8 @@ function fillDefaults(state) {
     if (c.hon) c.hon.deedsEver ??= Object.fromEntries(Object.keys(c.hon.deeds || {}).map((id) => [id, true])); // hauts faits déjà comptés pour l'ordre des mers // « Le fossoyeur » : pertes infligées par vos campagnes (compte à partir de cette version)
     if (c.advisor) c.advisor.bigSaid ??= null; // Viktor : la grosse affaire déjà annoncée (sa date de prochaine affaire, sim/advisors.js)
     if (c.advisor) delete c.advisor.snaps; // relevés mensuels de l'ancien conseil « perte sur six mois » (remplacé par la rentabilité depuis l'achat, 0.036)
-    // Étoiles de la Mafia (sim/mafia.js, 0.037) : une partie en cours les tire de l'ancienne confiance des gangs (★2 pour un
-    // gang qui vous faisait confiance, ★3 pour le plus confiant d'un pays où une affaire noire est livrée).
+    // Étoiles de la Mafia (sim/mafia.js, 0.037) : une partie en cours les tire de l'ancienne confiance des gangs (✮2 pour un
+    // gang qui vous faisait confiance, ✮3 pour le plus confiant d'un pays où une affaire noire est livrée).
     mafiaFromTrust(c, c.hon?.darkFrom);
     c.favours ??= []; // services trouvés par les contacts, en attente de réponse
     c.mafiaLoans ??= []; // prêts aux gangs encore dus ({ id, port, amount, back, due, late })

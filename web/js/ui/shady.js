@@ -142,7 +142,7 @@ export function offersSection(app, ship) {
   // Dans un port noir, le colis est aussi la clé du tableau du gang (sim/dark.js) : le dire là où on le prend.
   if (darkPort(here) && starAt(state.companies[ship.owner], here) < MAFIA.contactsFrom) {
     const L = ladderOf(state.companies[ship.owner], here), n = L.need.parcel - (L.have.parcel || 0);
-    box.append(h('p.hint', n > 1 ? `Un colis livré au départ d'ici gagne la confiance de ${gangName(here)} : encore ${n} colis, et vous serez ★${MAFIA.contactsFrom}.` : `Un colis livré au départ d'ici gagne la confiance de ${gangName(here)} : encore un, et vous serez ★${MAFIA.contactsFrom}.`));
+    box.append(h('p.hint', n > 1 ? `Un colis livré au départ d'ici gagne la confiance de ${gangName(here)} : encore ${n} colis, et vous serez ✮${MAFIA.contactsFrom}.` : `Un colis livré au départ d'ici gagne la confiance de ${gangName(here)} : encore un, et vous serez ✮${MAFIA.contactsFrom}.`));
   }
   if (sealedTransponder(ship)) { box.append(h('p.muted', '🔒 Transpondeur scellé : ce navire est suivi en permanence, aucun colis discret.')); return box; }
   box.append(concealEl(ship, cargoSteps(state, ship)));
@@ -196,7 +196,7 @@ export function papersCard(app, ship) {
         h('div.card-title', `À ${portName(ship.port)}, ${q.gang} peut rebaptiser le ${ship.name}`),
         h('div.card-sub', q.home ? `🕴 La Mafia, chez vous : le tampon Embargo est recouvert et aucune piste ne reste.` : `Le tampon Embargo est recouvert, mais il reste une piste : ${odds} à chaque escale dans un pays qui applique les sanctions, jusqu'au ${date(q.until, true)}.`),
       ]),
-      h('div.card-side', [q.star ? h('span.tag.mafia-tag', { title: `★2 et plus avec ce gang : papiers ${pctOf(MAFIA.papers)} moins chers.` }, [starEl(2, { size: 14 }), ` −${pctOf(MAFIA.papers)}`]) : null, h('div.price', money(q.cost)), h('button.btn.small', { title: risk, disabled: !!ship.busyWhat, onclick: open }, 'Réécrire')]),
+      h('div.card-side', [q.star ? h('span.tag.mafia-tag', { title: `✮2 et plus avec ce gang : papiers ${pctOf(MAFIA.papers)} moins chers.` }, [starEl(2, { size: 14 }), ` −${pctOf(MAFIA.papers)}`]) : null, h('div.price', money(q.cost)), h('button.btn.small', { title: risk, disabled: !!ship.busyWhat, onclick: open }, 'Réécrire')]),
     ]),
   ]);
 }

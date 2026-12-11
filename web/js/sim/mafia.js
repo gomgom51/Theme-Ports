@@ -1,24 +1,24 @@
 // La confiance de la Mafia : quatre étoiles par ville (choix du propriétaire, 2026-12-10).
-//  Chaque gang d'un pays sous embargo (sim/dark.js darkPorts) juge votre compagnie à part : ★1 Coursier, ★2 Homme de
-//  confiance, ★3 Associé, ★4 De la famille. On monte d'une étoile en faisant les missions de l'étoile où l'on est :
-//    ★1 → ★2 : deux colis discrets partis de cette ville ;
-//    ★2 → ★3 : deux services et un colis ;
-//    ★3 → ★4 : trois affaires noires, un service et un colis.
-//  Votre port de l'ombre vous connaît déjà : ★2 d'emblée. Pris par la douane, on recule : un colis trouvé efface une mission,
+//  Chaque gang d'un pays sous embargo (sim/dark.js darkPorts) juge votre compagnie à part : ✮1 Coursier, ✮2 Homme de
+//  confiance, ✮3 Associé, ✮4 De la famille. On monte d'une étoile en faisant les missions de l'étoile où l'on est :
+//    ✮1 → ✮2 : deux colis discrets partis de cette ville ;
+//    ✮2 → ✮3 : deux services et un colis ;
+//    ✮3 → ✮4 : trois affaires noires, un service et un colis.
+//  Votre port de l'ombre vous connaît déjà : ✮2 d'emblée. Pris par la douane, on recule : un colis trouvé efface une mission,
 //  une affaire noire, une cargaison sous sanctions ou un passager trouvés font perdre une étoile.
-//  « Activer vos contacts » (dès ★2, navire à quai cales vides dans la ville du gang) : 1 à 6 jours d'attente (moitié chez
-//  vous), puis, trois fois sur quatre, une mission de votre étoile, pour vous seul : un service à ★2, une affaire noire de
-//  ★3 (ou un service tant qu'il en manque un) à ★3, une affaire de ★4 une fois sur trois à ★4.
-//  Les services (★2) : peu payés et peu risqués, sans infamie, sans vertu perdue, sans effet sur l'ordre des mers :
+//  « Activer vos contacts » (dès ✮2, navire à quai cales vides dans la ville du gang) : 1 à 6 jours d'attente (moitié chez
+//  vous), puis, trois fois sur quatre, une mission de votre étoile, pour vous seul : un service à ✮2, une affaire noire de
+//  ✮3 (ou un service tant qu'il en manque un) à ✮3, une affaire de ✮4 une fois sur trois à ✮4.
+//  Les services (✮2) : peu payés et peu risqués, sans infamie, sans vertu perdue, sans effet sur l'ordre des mers :
 //    « Le prêt » : prêter une part de sa valeur nette, rendue avec un intérêt après 60 jours (souvent en retard, parfois
 //      jamais ; jamais rendu, il compte pour deux services) ;
 //    « L'enveloppe » : porter de l'argent à un fonctionnaire d'un port corrompu, avec n'importe quelle cargaison, jamais
 //      fouillée ; pas remise à temps, il faut rapporter l'argent au gang sous 30 jours, sinon une étoile perdue ;
 //    « La planque » : laisser le navire cales vides à quai quelques jours pour les affaires du gang ; la police peut
 //      descendre (selon la discrétion du navire) : le navire repart alors à vide vers le port ouvert le plus proche.
-//  Chaque étoile donne un avantage dans sa ville, et ils s'ajoutent : ★2 papiers réécrits moins chers, ★3 un retard
-//  pardonné, ★4 aucune fouille de vos navires. Les campagnes (sim/plots.js) frappent plus fort avec vos étoiles.
-//  La flotte fantôme (sim/victory.js) demande ★4 dans chacun des quatre pays.
+//  Chaque étoile donne un avantage dans sa ville, et ils s'ajoutent : ✮2 papiers réécrits moins chers, ✮3 un retard
+//  pardonné, ✮4 aucune fouille de vos navires. Les campagnes (sim/plots.js) frappent plus fort avec vos étoiles.
+//  La flotte fantôme (sim/victory.js) demande ✮4 dans chacun des quatre pays.
 // Tout est dit avant la décision (règle n° 1) : chances, conséquences, et comment les éviter.
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { EMBARGOED, corruption, gangName } from '../data/sanctions.js';
@@ -39,13 +39,13 @@ export const MAFIA = {
   // Missions pour passer à l'étoile suivante, depuis l'étoile où l'on est.
   ladder: { 1: { parcel: 2 }, 2: { favour: 2, parcel: 1 }, 3: { dark: 3, favour: 1, parcel: 1 } },
   home: 2,          // port de l'ombre : on vous connaît déjà
-  board: 3,         // étoile qui ouvre le tableau du gang et ses propositions à quai (affaires de ★3)
+  board: 3,         // étoile qui ouvre le tableau du gang et ses propositions à quai (affaires de ✮3)
   contactsFrom: 2,  // étoile qui ouvre « Activer vos contacts »
   contacts: { days: [1, 6], homeK: 0.5, found: 0.75, top: 1 / 3, favour: 1 / 3, keep: 7 }, // keep : jours qu'une mission trouvée vous attend
   loan: { share: 0.03, min: 5e5, max: 5e6, days: 60, rate: 0.05, late: 0.5, lateDays: 90, never: 0.1 },
   envelope: { pay: [1e5, 2e5], back: 30, near: 6 }, // near : parmi les ports corrompus les plus proches, d'une traite
   hideout: { days: [5, 10], perDay: 20000, raid: [0.25, 0.07] }, // raid : du navire le plus voyant au plus discret
-  papers: 0.25,     // ★2 : papiers réécrits moins chers dans cette ville
+  papers: 0.25,     // ✮2 : papiers réécrits moins chers dans cette ville
   ties: 0.05,       // campagnes : pertes en plus par étoile au-dessus de la première, tous gangs confondus…
   tiesMax: 0.8,     // …jusqu'à +80 %
   ai: { contacts: 0.6, loanCash: 4, hideout: 0.7, envelope: 0.9 },
@@ -59,7 +59,7 @@ export const STAR_PERKS = {
 };
 export const FAVOURS = {
   pret: { name: 'Le prêt', icon: '💰' },
-  enveloppe: { name: 'L\'enveloppe', icon: '🤫' },
+  enveloppe: { name: 'L\'enveloppe', icon: '✉' },
   planque: { name: 'La planque', icon: '🕳' },
 };
 
@@ -74,9 +74,9 @@ export function starAt(company, port) {
 // La meilleure étoile d'une compagnie dans un pays (la Russie compte depuis n'importe laquelle de ses villes).
 export const starIn = (company, flag) => Math.max(0, ...darkPorts().filter((p) => PORTS[p].flag === flag).map((p) => starAt(company, p)));
 export const DARK_FLAGS = Object.keys(EMBARGOED);
-// Pays où la compagnie est « de la famille » (★4).
+// Pays où la compagnie est « de la famille » (✮4).
 export const familyIn = (company) => DARK_FLAGS.filter((f) => starIn(company, f) >= 4);
-// Ce qu'il manque pour l'étoile suivante : { lv, need: { sorte: n }, have: { sorte: n } } ; need null à ★4.
+// Ce qu'il manque pour l'étoile suivante : { lv, need: { sorte: n }, have: { sorte: n } } ; need null à ✮4.
 export function ladderOf(company, port) {
   const lv = Math.max(1, starAt(company, port)), e = entryOf(company, port);
   return { lv, need: MAFIA.ladder[lv] || null, have: { parcel: 0, favour: 0, dark: 0, ...(e && e.lv === lv ? e.p : {}) } };
@@ -87,13 +87,13 @@ function ensure(company, port) {
   if (e.lv < lv) { e.lv = lv; e.p = {}; } // port de l'ombre : l'étoile de départ
   return e;
 }
-// La note d'un changement d'étoile (scène du gang, ou un mot) : pour les joueurs ; une IA passe aux nouvelles à ★4.
+// La note d'un changement d'étoile (scène du gang, ou un mot) : pour les joueurs ; une IA passe aux nouvelles à ✮4.
 function told(state, company, port, from, to) {
   const flag = PORTS[port].flag, up = to > from;
   if (company.human) {
     const text = up
-      ? `À ${portName(port)}, ${gangName(port)} vous voit désormais ★${to} : ${STAR_NAMES[to]}. ${STAR_PERKS[to]}`
-      : `À ${portName(port)}, ${gangName(port)} vous retire sa confiance : retour à ★${to}, ${STAR_NAMES[to]}.`;
+      ? `À ${portName(port)}, ${gangName(port)} vous voit désormais ✮${to} : ${STAR_NAMES[to]}. ${STAR_PERKS[to]}`
+      : `À ${portName(port)}, ${gangName(port)} vous retire sa confiance : retour à ✮${to}, ${STAR_NAMES[to]}.`;
     (state.queuedNotes ??= []).push({ kind: 'gangLevel', company: company.id, port, flag, from, to, text });
   } else if (up && to >= 4) news(state, `${company.name} est désormais « de la famille » pour ${gangName(port)} (${portName(port)}).`, { company: company.id });
 }
@@ -119,7 +119,7 @@ export function loseMission(company, port, kind) {
   if (k) e.p[k]--;
 }
 // Une affaire noire, une cargaison sous sanctions, un passager, une grosse affaire trouvés, ou une enveloppe pas rapportée :
-// une étoile perdue (jamais sous ★1, ni sous ★2 chez soi), compteurs remis à zéro.
+// une étoile perdue (jamais sous ✮1, ni sous ✮2 chez soi), compteurs remis à zéro.
 export function loseStar(state, company, port) {
   if (!company || !darkPort(port)) return;
   const from = starAt(company, port), e = ensure(company, port);
@@ -128,15 +128,15 @@ export function loseStar(state, company, port) {
   const to = starAt(company, port);
   if (to < from) told(state, company, port, from, to);
 }
-// ★2 et plus : papiers réécrits moins chers dans la ville du gang (facteur de prix, sim/shady.js papersQuote).
+// ✮2 et plus : papiers réécrits moins chers dans la ville du gang (facteur de prix, sim/shady.js papersQuote).
 export const papersK = (company, port) => (starAt(company, port) >= 2 ? 1 - MAFIA.papers : 1);
-// ★3 et plus : un retard pardonné dans la ville du gang (sim/dark.js lateGrudge).
+// ✮3 et plus : un retard pardonné dans la ville du gang (sim/dark.js lateGrudge).
 export const forgives = (company, port) => starAt(company, port) >= 3;
-// ★4 : personne ne fouille les navires de la compagnie dans cette ville (sim/shady.js customsOdds).
+// ✮4 : personne ne fouille les navires de la compagnie dans cette ville (sim/shady.js customsOdds).
 export const untouchable = (company, port) => starAt(company, port) >= 4;
 // Liens avec la Mafia pour les campagnes (sim/plots.js) : pertes en plus sur le front des navires.
 export const mafiaTies = (company) => Math.min(MAFIA.tiesMax, MAFIA.ties * darkPorts().reduce((a, p) => a + Math.max(0, starAt(company, p) - 1), 0));
-// Deux compagnies associées (★3 ou plus) au même gang : il les fait jouer l'une contre l'autre (sim/dark.js rivalK).
+// Deux compagnies associées (✮3 ou plus) au même gang : il les fait jouer l'une contre l'autre (sim/dark.js rivalK).
 export const associate = (company, port) => starAt(company, port) >= MAFIA.board;
 
 // ---------- Activer vos contacts ----------
@@ -146,7 +146,7 @@ const contactedHere = (ship) => ship.contacted?.port === ship.port && ship.conta
 export function contactsWhy(state, ship) {
   const company = companyOf(state, ship), port = ship.port;
   if (!port || !darkPort(port)) return 'Seulement dans une ville d\'un pays sous embargo.';
-  if (starAt(company, port) < MAFIA.contactsFrom) return `Il faut ★${MAFIA.contactsFrom} avec ${gangName(port)} : livrez d'abord des colis discrets partis d'ici.`;
+  if (starAt(company, port) < MAFIA.contactsFrom) return `Il faut ✮${MAFIA.contactsFrom} avec ${gangName(port)} : livrez d'abord des colis discrets partis d'ici.`;
   if (vendettaOf(state, company, port)) return 'La Mafia de ce pays veut votre sang, pas vos services : rien tant que dure la vendetta.';
   if (ship.status !== 'port' || ship.busyWhat || ship.plan || ship.cargo || ship.dark || ship.seized) return 'Le navire doit être à quai, cales vides et sans ordre en cours.';
   if (contactedHere(ship)) return 'Vos contacts ont déjà été activés pendant cette escale.';
@@ -216,12 +216,12 @@ export function stopWait(state, shipId) {
   return { ok: true };
 }
 
-// ---------- Les services (★2) ----------
+// ---------- Les services (✮2) ----------
 // Le montant d'un prêt pour cette compagnie aujourd'hui.
 export const loanAmount = (state, company) => Math.round(clamp(netWorth(state, company.id) * MAFIA.loan.share, MAFIA.loan.min, MAFIA.loan.max) / 10000) * 10000;
 // Les chances de descente de police pendant une planque, selon la discrétion du navire (1 voyant … 5 insoupçonnable).
 export function hideoutOdds(state, ship) {
-  if (untouchable(companyOf(state, ship), ship.port)) return 0; // ★4 : la Mafia tient la ville, la police ne descend pas
+  if (untouchable(companyOf(state, ship), ship.port)) return 0; // ✮4 : la Mafia tient la ville, la police ne descend pas
   const lv = concealLevel(concealFactor(ship, cargoSteps(state, ship)));
   const [hi, lo] = MAFIA.hideout.raid;
   return hi - ((lv - 1) / 4) * (hi - lo);
@@ -383,8 +383,8 @@ export function aiFavour(state, rng, company, f) {
   declineFavour(state, company.id, f.id);
   return false;
 }
-// Les étoiles d'une partie d'avant cette version (sim/migrations.js) : un gang qui vous faisait confiance passe à ★2 ; un
-// pays où vous avez livré une affaire noire met son gang le plus confiant à ★3.
+// Les étoiles d'une partie d'avant cette version (sim/migrations.js) : un gang qui vous faisait confiance passe à ✮2 ; un
+// pays où vous avez livré une affaire noire met son gang le plus confiant à ✮3.
 export function mafiaFromTrust(company, darkFrom) {
   if (company.mafia) return;
   const M = (company.mafia = {});

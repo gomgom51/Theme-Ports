@@ -127,7 +127,7 @@ export function papersQuote(state, ship, port = ship.port) {
   const t = taintActive(state, ship);
   if (!t || !SHADY_PORTS.includes(port)) return null;
   const company = companyOf(state, ship), fine = sanctionFine(company, t), k = mafiaPapers(company, port), star = papersK(company, port);
-  const cost = Math.max(PAPERS.min, Math.round((fine * PAPERS.share) / 10000) * 10000) * (k ?? 1) * star; // ★2 du gang de ce port : moins cher (sim/mafia.js)
+  const cost = Math.max(PAPERS.min, Math.round((fine * PAPERS.share) / 10000) * 10000) * (k ?? 1) * star; // ✮2 du gang de ce port : moins cher (sim/mafia.js)
   return { cost: Math.round(cost / 10000) * 10000, fine, hours: PAPERS.hours, until: taintEnd(t), gang: gangName(port), home: k != null, star: star < 1 };
 }
 // Le risque qu'on remonte la piste à l'arrivée dans un port (affiché avant le départ, null s'il n'y en a pas).
@@ -184,7 +184,7 @@ function checkPapers(state, rng, ship, port, onNote) {
 // ---------- Colis discrets ----------
 export function crewDiscretion(ship) { return [1, 0.9, 0.8, 0.75][ship.crew || 0] ?? 1; }
 // Probabilité que la douane d'un port trouve le colis lors d'une escale.
-// company : le propriétaire (son port de l'ombre : la douane y regarde ailleurs ; ★4 avec le gang de ce port, sim/mafia.js :
+// company : le propriétaire (son port de l'ombre : la douane y regarde ailleurs ; ✮4 avec le gang de ce port, sim/mafia.js :
 // personne n'y fouille ses navires).
 // steps : crans de discrétion du méfait « Le passeur » (cargoSteps ci-dessous).
 // ok : la douane selon l'ordre des mers (sim/order.js), pris avec la cargaison (cargoCustomsK ci-dessous).
@@ -305,7 +305,7 @@ export function contrabandOnArrival(state, rng, ship, port, onNote) {
     onNote?.('info', `Le colis du ${ship.name} n'a pas été livré à temps : vos contacts ne paieront pas, il est passé par-dessus bord.`);
     return { late: true };
   }
-  // Un navire dénoncé par un concurrent est fouillé presque à coup sûr (sauf là où personne ne fouille : ★4, sim/mafia.js).
+  // Un navire dénoncé par un concurrent est fouillé presque à coup sûr (sauf là où personne ne fouille : ✮4, sim/mafia.js).
   const found = detectionChance(ship, port, company, cb.steps || 0, cb.customsK ?? 1);
   if (rng.chance(found && tipped(state, ship) ? Math.max(TIP_DETECT, found) : found)) {
     ship.contraband = null;

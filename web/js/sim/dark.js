@@ -1,8 +1,8 @@
 // Les affaires noires et leur contraire.
-//  Confiance : chaque gang d'un pays sous embargo vous juge en étoiles, de ★1 à ★4 (sim/mafia.js, choix du propriétaire
-//              2026-12-10) : colis, services puis affaires noires font monter d'une étoile. Dès ★3, leur tableau propose
+//  Confiance : chaque gang d'un pays sous embargo vous juge en étoiles, de ✮1 à ✮4 (sim/mafia.js, choix du propriétaire
+//              2026-12-10) : colis, services puis affaires noires font monter d'une étoile. Dès ✮3, leur tableau propose
 //              de « vraies » affaires, chaque mois (chaque semaine au port de l'ombre de la compagnie), lues à quai ; les
-//              affaires de ★4 (drogue, passager de marque, brut et gaz sous sanctions) seulement à ★4. « Activer vos
+//              affaires de ✮4 (drogue, passager de marque, brut et gaz sous sanctions) seulement à ✮4. « Activer vos
 //              contacts » (sim/mafia.js) en trouve d'autres, pour vous seul.
 //  Affaires noires (point de non-retour) : armes pour une milice, drogue en quantité
 //              industrielle, passagers clandestins, contrefaçons, cigarettes, déchets toxiques. Énormément payées, elles
@@ -62,7 +62,7 @@ export const DARK = {
   rivalry: 0.2,      // un gang servi par plusieurs compagnies les fait jouer l'une contre l'autre : il paie 20 % de moins
 };
 // lv : l'étoile du gang qu'il faut pour se la voir proposer (sim/mafia.js) ; choix du propriétaire 2026-12-10 : les mieux
-// payées et les plus risquées à ★4, les autres à ★3. ships : 'cargo' (marchandises diverses ou conteneurs, par défaut),
+// payées et les plus risquées à ✮4, les autres à ✮3. ships : 'cargo' (marchandises diverses ou conteneurs, par défaut),
 // 'any' (tout navire), 'bulk' (pétrolier, chimiquier ou vraquier). virtue : vertu perdue à la livraison.
 // film: false : pas encore de film de livraison (la remise d'un colis).
 export const DARK_KINDS = {
@@ -123,14 +123,14 @@ export function kindCapable(ship, kind) {
 const KIND_NEEDS = { cargo: 'Il faut des cales de marchandises diverses ou des conteneurs.', bulk: 'Il faut un pétrolier, un chimiquier ou un vraquier.' };
 export const grudgeAt = (state, company, port) => ((company?.grudge?.[port] || 0) > state.t ? company.grudge[port] : 0);
 // kind : la sorte d'affaire ('vip' : le passager de marque se cherche autrement qu'une cargaison).
-// company : la compagnie du navire (port de l'ombre, ★4 du gang de ce port : sim/shady.js detectionChance).
+// company : la compagnie du navire (port de l'ombre, ✮4 du gang de ce port : sim/shady.js detectionChance).
 export function darkDetect(ship, port, company = null, steps = 0, ok = 1, kind = null) {
   const p = detectionChance(ship, port, company, steps, ok);
-  if (!p) return 0; // ★4 : personne ne fouille ici
+  if (!p) return 0; // ✮4 : personne ne fouille ici
   return kind === 'vip' ? Math.min(0.9, Math.max(VIP.detectMin, p * VIP.detect)) : Math.min(0.9, p * DARK.detect);
 }
 // Livrée en retard : rancune du gang, sauf au port de l'ombre de la compagnie (chez vous, on passe l'éponge) et là où la
-// compagnie est ★3 ou plus (sim/mafia.js forgives). null : rien.
+// compagnie est ✮3 ou plus (sim/mafia.js forgives). null : rien.
 export const lateGrudge = (company, port) => (shadowHome(company, port) || forgives(company, port) ? null : { grudgeDays: DARK.grudgeDays, grudgeSeize: DARK.grudgeSeize });
 
 // Cargaison sous sanctions (réseau de l'ombre, choix du propriétaire 2026-12-09) : le produit du port sous de faux
@@ -140,7 +140,7 @@ export const SANCTION = {
   payK: 2,      // × le fret qu'un chargeur ordinaire paierait ce navire pour ce voyage (sanctionFreight) : deux fois un fret
   infamy: 8,    // la moitié d'une affaire noire
   order: 0.5,   // part de l'usure d'une affaire noire sur l'ordre des mers (sim/order.js)
-  lv: { brut: 4, gnl: 4 }, // l'étoile qu'il faut (sim/mafia.js) : brut et gaz naturel liquéfié à ★4, le reste à ★3
+  lv: { brut: 4, gnl: 4 }, // l'étoile qu'il faut (sim/mafia.js) : brut et gaz naturel liquéfié à ✮4, le reste à ✮3
 };
 // L'étoile du gang qu'il faut pour cette affaire (sim/mafia.js).
 export const jobLv = (j) => (j.kind === 'sanction' ? SANCTION.lv[j.good] || 3 : DARK_KINDS[j.kind]?.lv || 3);
@@ -188,7 +188,7 @@ const slotKey = (port, slot) => (slot === 'noir' ? port : `${port}:sanction`);
 const sharedNext = (state, port, slot) => (state.gangBoards?.[port]?.at?.[slot] ?? -1e9) + DARK.board * D;
 const ownNext = (company, port, slot) => (company?.darkOfferAt?.[slotKey(port, slot)] ?? -1e9) + DARK.homeCooldown * D;
 export const boardNext = (state, company, port, slot = 'noir') => (shadowHome(company, port) ? Math.min(sharedNext(state, port, slot), ownNext(company, port, slot)) : sharedNext(state, port, slot));
-// Un gang qui a une autre compagnie pour associée (★3 ou plus) paie moins : il les fait jouer l'une contre l'autre.
+// Un gang qui a une autre compagnie pour associée (✮3 ou plus) paie moins : il les fait jouer l'une contre l'autre.
 export const gangRivals = (state, company, port) => state.companies.some((c) => c !== company && !c.bankrupt && associate(c, port));
 const rivalK = (state, company, port) => (gangRivals(state, company, port) ? 1 - DARK.rivalry : 1);
 // La paie d'une affaire noire pour cette compagnie (« Le couteau dans le bureau », rivalité), celle que l'écran montre.
@@ -263,7 +263,7 @@ function makeBoardJob(state, ctx, rng, port, slot, until, kind = null, good = nu
   const to = rng.pick(dests);
   return { id: state.nextId++, slot, kind: 'sanction', good, from: port, to, nm: Math.round(ctx.distanceInfo(port, to).nm), posted: state.t, until };
 }
-// Met le tableau à jour (affaires échues remplacées, places libérées) et le rend. Vide sous ★3 (sim/mafia.js MAFIA.board),
+// Met le tableau à jour (affaires échues remplacées, places libérées) et le rend. Vide sous ✮3 (sim/mafia.js MAFIA.board),
 // et dans un port pris par les glaces.
 export function refreshBoard(state, ctx, rng, company, port) {
   if (!company || company.bankrupt || !darkPort(port) || starAt(company, port) < MAFIA.board || !iceOk(state, port, state.t)) return [];
@@ -315,7 +315,7 @@ export function jobFor(state, ctx, ship, j) {
   const r = jobRoute(ctx, company, j, ship), to = r.to;
   if (!r.drop && closedPort(company, to)) return no(`${portName(to)} vous est fermé (liste noire).`);
   if (vendettaOf(state, company, j.from)) return no('La Mafia de ce pays veut votre sang, pas vos services : rien tant que dure la vendetta.');
-  if (jobLv(j) > starAt(company, j.from)) return no(`Il faut ★${jobLv(j)} avec ${gangName(j.from)}.`);
+  if (jobLv(j) > starAt(company, j.from)) return no(`Il faut ✮${jobLv(j)} avec ${gangName(j.from)}.`);
   if (ship.status !== 'port' || ship.port !== j.from) return no(`Le navire doit être à quai à ${portName(j.from)}.`);
   if (ship.seized || ship.hijacked) return no('Le navire est retenu.');
   if (ship.cargo || ship.dark) return no('Les cales doivent être vides : déchargez d\'abord.'); // un colis discret ne prend pas de place en cale : il voyage avec (choix du propriétaire 2026-12-09)
@@ -506,7 +506,7 @@ export function darkOnArrival(state, ctx, rng, ship, port, notes, note, big = nu
   if (!big?.offer()) maybeDarkOffer(state, ctx, rng, ship, port, notes, note);
 }
 // Arrivée après la date : rien de payé, et une rancune (sauf chez vous, au port de l'ombre : lateGrudge).
-// Une mission perdue vers l'étoile suivante (sim/mafia.js) ; la rancune, sauf chez soi ou à ★3 et plus (lateGrudge).
+// Une mission perdue vers l'étoile suivante (sim/mafia.js) ; la rancune, sauf chez soi ou à ✮3 et plus (lateGrudge).
 function darkLate(state, ship, notes, note) {
   const company = companyOf(state, ship), dk = ship.dark;
   ship.dark = null;

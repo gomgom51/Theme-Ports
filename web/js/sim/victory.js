@@ -5,10 +5,10 @@
 //                       pas, sauf pour une autre de la liste noire).
 //  La plus respectée  : réputation parfaite (100), cinq hauts faits, niveau 4.
 //  Légendaire         : détenir cinq des huit records en même temps.
-//  La flotte fantôme  : sur la liste noire, ★4 avec un gang dans chaque pays sous embargo (sim/mafia.js, choix du
+//  La flotte fantôme  : sur la liste noire, ✮4 avec un gang dans chaque pays sous embargo (sim/mafia.js, choix du
 //                       propriétaire 2026-12-10), et l'ordre des mers tombé à 10 puis tenu six mois (tout le monde
 //                       prévenu ; au-dessus de 10, le compte repart de zéro) : la compagnie qui l'a le plus fait descendre
-//                       sur douze mois l'emporte, si elle tient toujours ses quatre ★4.
+//                       sur douze mois l'emporte, si elle tient toujours ses quatre ✮4.
 // Chaque compagnie voit la progression de toutes les autres (icônes de victoire de l'écran principal) ; à 75 % puis
 // à 90 % d'une victoire, tout le monde est prévenu (règle n° 1 : pas de défaite surprise).
 import { HOURS_PER_DAY } from './util.js';
@@ -43,7 +43,7 @@ export const VICTORY_INFO = {
   domination: { name: 'Seul maître à bord', icon: '🚩', get text() { return `Racheter ou ruiner un concurrent, peser plus lourd que tous les autres réunis, et le rester ${Math.round(VICTORY.domHoldDays / 365 * 12)} mois. Ceux de la liste noire ne comptent pas.`; } },
   reputation: { name: 'La plus respectée', icon: '🌟', get text() { return `Atteindre une réputation parfaite (100) avec au moins cinq hauts faits et le niveau 4, puis la tenir ${Math.round(VICTORY.repHoldDays / 30)} mois sans retomber sous ${VICTORY.repHoldFloor}.`; } },
   legend: { name: 'Compagnie légendaire', icon: '🏆', get text() { return `Détenir en même temps cinq des huit records, et les garder ${Math.round(VICTORY.legendHoldDays / 30)} mois.`; } },
-  shadow: { name: 'La flotte fantôme', icon: '🗡', get text() { return `Sur la liste noire internationale, de la famille (★4) pour un gang de chaque pays sous embargo, faire tomber l'ordre des mers à ${VICTORY.shadowOrder} et l'y tenir ${Math.round(VICTORY.shadowHoldDays / 30)} mois : la compagnie qui l'a le plus fait descendre sur ${ORDER.pullMonths} mois l'emporte.`; } },
+  shadow: { name: 'La flotte fantôme', icon: '🗡', get text() { return `Sur la liste noire internationale, de la famille (✮4) pour un gang de chaque pays sous embargo, faire tomber l'ordre des mers à ${VICTORY.shadowOrder} et l'y tenir ${Math.round(VICTORY.shadowHoldDays / 30)} mois : la compagnie qui l'a le plus fait descendre sur ${ORDER.pullMonths} mois l'emporte.`; } },
 };
 
 // Victoires activées pour cette partie (toutes par défaut, anciennes sauvegardes comprises).
@@ -151,7 +151,7 @@ export function victoryProgress(state, company, kind) {
     const lead = shadowLead(state, company), held = shadowHeld(state), months = Math.round(VICTORY.shadowHoldDays / 30);
     parts = [
       part('Sur la liste noire', company.blacklisted ? 1 : 0, company.blacklisted ? 'oui' : 'pas encore'),
-      part('De la famille (★4)', done.length / DARK_FLAGS.length, [`${done.length} / ${DARK_FLAGS.length}`, ...(done.length < DARK_FLAGS.length // pays un à un (traduits chacun à l'écran)
+      part('De la famille (✮4)', done.length / DARK_FLAGS.length, [`${done.length} / ${DARK_FLAGS.length}`, ...(done.length < DARK_FLAGS.length // pays un à un (traduits chacun à l'écran)
         ? [' ', '(reste :', ' ', ...DARK_FLAGS.filter((f) => !done.includes(f)).flatMap((f, i) => [i ? ', ' : null, EMBARGOED[f].name]), ')'] : [])]),
       part('Ordre des mers', Math.max(0, Math.min(1, fall)), `${Math.round(v)} → ${VICTORY.shadowOrder}`),
       part('Tenue', held / VICTORY.shadowHoldDays, state.shadowHold ? `${Math.floor(held / 30)} / ${months} mois à ${VICTORY.shadowOrder} ou moins` : `pas encore (ordre des mers à ${VICTORY.shadowOrder})`),
@@ -241,7 +241,7 @@ export function victoryDaily(state, notes) {
   }
   // Compte à rebours de la flotte fantôme (choix du propriétaire 2026-12-10 : « it leaves some room for players to react,
   // and a bit of tension for the others ») : il démarre quand l'ordre des mers tombe à 10 avec au moins une compagnie en
-  // lice (liste noire, ★4 dans les quatre pays), tout le monde est prévenu ; il repart de zéro si la jauge remonte
+  // lice (liste noire, ✮4 dans les quatre pays), tout le monde est prévenu ; il repart de zéro si la jauge remonte
   // au-dessus de 10 ou s'il ne reste personne en lice.
   if (victoryOn(state, 'shadow')) {
     const on = orderOf(state) <= VICTORY.shadowOrder && activeCompanies(state).some(shadowReady);
@@ -261,7 +261,7 @@ export function victoryDaily(state, notes) {
         const top = activeCompanies(state).filter(shadowReady).sort((x, y) => pullOf(state, y.id) - pullOf(state, x.id))[0];
         news(state, `L'ordre des mers est tombé à ${VICTORY.shadowOrder} : « ${name} » dans ${months} mois s'il y reste.`, { kind: 'event' });
         for (const h of humans) notes.push({ kind: 'victoryAlert', company: h.id, about: top.id, victory: 'shadow', step: 0, text: shadowReady(h)
-          ? `L'ordre des mers est tombé à ${VICTORY.shadowOrder} : tenez-le là ${months} mois, gardez vos quatre ★4, et la compagnie qui l'a le plus fait descendre sur ${ORDER.pullMonths} mois gagne « ${name} ».`
+          ? `L'ordre des mers est tombé à ${VICTORY.shadowOrder} : tenez-le là ${months} mois, gardez vos quatre ✮4, et la compagnie qui l'a le plus fait descendre sur ${ORDER.pullMonths} mois gagne « ${name} ».`
           : `L'ordre des mers est tombé à ${VICTORY.shadowOrder} : s'il y reste ${months} mois, la flotte fantôme gagne « ${name} ». Pour l'arrêter : le remonter au-dessus de ${VICTORY.shadowOrder} (aides d'urgence, dénonciations, conseil maritime), ou faire perdre une étoile à son chef (dénoncer ses cargaisons noires).` });
       }
     }
