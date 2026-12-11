@@ -27,6 +27,7 @@ import { h, money, tonnes, num, num1, pct, date, bar, confirmBox, lineChart, dia
 import { shipMarkup, artForShip } from './shipart.js';
 import { SHIP_ART } from './shipshapes.js';
 import { artKey } from './futureships.js';
+import { SHOWROOMS, BUILD_STAGES } from './showroompx.js';
 import { shipStats, radarSVG, AXES } from './radar.js';
 import { rolesEl } from './shiproles.js';
 import { LOGO_IDS, logoBadge } from './logos.js';
@@ -54,7 +55,7 @@ import { raceTab, deedsTab, recordsTab } from './victory.js';
 import { VICTORY_INFO } from '../sim/victory.js';
 import { rivalsTab } from './rivals.js';
 import { recordsHeld, honoursHeld, IMAGE } from '../sim/honours.js';
-import { techStrip, buildOptionsEl, optionName } from './tech.js';
+import { techStrip, optionRows, optionName } from './tech.js';
 import { genNow, shipDwt, shipDraft, techBurn, techKnots, isElectric, rangeDays } from '../sim/tech.js';
 import { BUILD_OPTIONS, TECH_START, ELECTRIC } from '../data/tech.js';
 import { FRAGILE, hullBanUntil } from '../sim/pollution.js';
@@ -71,6 +72,15 @@ const LIVERIES = ['#5d6b75', '#7a5c3e', '#3f5e4a', '#6b4f6b', '#4a5f7a', '#8a6d2
 // Grande fiche d'un navire : dessin, radar, atouts et défauts, caractéristiques.
 // compare : [{ label, stats }] : séries qu'on peut superposer au radar (en pointillés) pour comparer.
 export function inspectShip({ typeId, condition = 100, age = 0, name = '', color, logo, laden = false, seed, subtitle = '', buy = null, compare = [], extra = null, ship = null }) {
+  const T = SHIP_TYPES[typeId];
+  const body = inspectBody({ typeId, condition, age, name, color, logo, laden, seed, compare, ship });
+  // buy : { label } → boutons « Annuler » et achat ; la promesse renvoie 'buy' si le joueur achète.
+  const buttons = buy ? [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: buy.label, value: 'buy', kind: 'primary' }] : [{ label: 'Fermer', value: null, kind: 'primary' }];
+  return dialog({ title: name ? `${name} — ${T.name}` : T.name, body: h('div', [subtitle ? h('p.muted', subtitle) : null, extra, body]), buttons, wide: true });
+}
+// Le dessin, les atouts et défauts, le radar et les chiffres repliés (fiche d'inspection, fenêtre de commande).
+// room : la salle d'exposition du chantier derrière le navire (fenêtre de commande d'un navire neuf, showroompx.js).
+function inspectBody({ typeId, condition = 100, age = 0, name = '', color, logo, laden = false, seed, compare = [], ship = null, room = null }) {
   const T = SHIP_TYPES[typeId];
   const stats = shipStats(typeId, { condition, age });
   const radar = h('div.radar-wrap', { html: radarSVG(stats, { color, size: 320 }) });
@@ -89,8 +99,8 @@ export function inspectShip({ typeId, condition = 100, age = 0, name = '', color
   };
   drawChips();
   // Revue débutants (2026-11-30) : le dessin, puis les atouts et défauts ; le radar et les chiffres repliés.
-  const body = h('div.inspect', [
-    h('div.inspect-art', { html: shipMarkup(typeId, { condition, age, color, logo, name, laden, seed: seed ?? name, gen: ship?.gen, buildOpts: ship?.opts, slot: 'big' }) }),
+  return h('div.inspect', [
+    h('div.inspect-art', { html: shipMarkup(typeId, { condition, age, color, logo, name, laden, seed: seed ?? name, gen: ship?.gen, buildOpts: ship?.opts, slot: 'big', room }) }),
     h('div.inspect-specs', [h('p.blurb', T.blurb), rolesEl(typeId, { age, ship })]),
     fold('inspect-carac', 'Caractéristiques', h('div.inspect-row', [
       h('div', [radar, chips]),
@@ -106,9 +116,6 @@ export function inspectShip({ typeId, condition = 100, age = 0, name = '', color
       ]),
     ])),
   ]);
-  // buy : { label } → boutons « Annuler » et achat ; la promesse renvoie 'buy' si le joueur achète.
-  const buttons = buy ? [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: buy.label, value: 'buy', kind: 'primary' }] : [{ label: 'Fermer', value: null, kind: 'primary' }];
-  return dialog({ title: name ? `${name} — ${T.name}` : T.name, body: h('div', [subtitle ? h('p.muted', subtitle) : null, extra, body]), buttons, wide: true });
 }
 
 const REPAIR_LABEL = ['Aucun chantier', 'Petit chantier (jusqu\'à 70 %)', 'Chantier naval', 'Grand chantier naval'];
@@ -154,7 +161,8 @@ export function fleetPanel(app) {
   }
   if (orders.length) {
     body.append(h('h3', `En construction (${orders.length})`));
-    body.append(h('div.list.compact', orders.map((o) => h('div.row', [
+    body.append(h('div.list.compact', orders.map((o) => h('button.row.selectable.with-thumb', { onclick: () => buildWindow(app, o.id) }, [
+      h('span.thumb', { html: buildArt(app, o, 'thumb') }),
       h('span.grow', [h('b', o.name || 'Sans nom'), h('span.muted.small', ` ${SHIP_TYPES[o.type].name}`),
         o.gen >= TECH_START + 1 ? h('span.tag', `génération ${o.gen}`) : null,
         o.opts.length ? h('span.small', { title: o.opts.map(optionName).join(', ') }, ` ${o.opts.map((x) => BUILD_OPTIONS[x].icon).join(' ')}`) : null]),
@@ -428,55 +436,128 @@ function newTab(app) {
   const yard = yards[app.form.yard] ? app.form.yard : act.homeYard(company);
   const box = h('div');
   const F = FLAGS[company.flag];
-  // Course technologique (ui/tech.js) : génération de l'année, salon naval à rouvrir, options de construction.
-  const gen = genNow(state), opts = app.form.buildOpts || [];
+  // Course technologique (ui/tech.js) : génération de l'année, salon naval à rouvrir. Les options de construction se
+  // choisissent dans la fenêtre de commande du modèle (orderWindow) : la liste montre le prix sans option.
+  const gen = genNow(state);
   box.append(techStrip(app));
   box.append(h('p.hint', `Un navire neuf consomme moins, tombe rarement en panne et se revend bien. Réparations gratuites la première année. Livraison au chantier choisi.${F.subsidy ? ` Votre pavillon (${F.name}) paie ${pct(F.subsidy * 100)} du prix : revendu avant ${eco.NEWBUILD_AID.years} ans, le navire lui en rend une part.` : ''}`));
   box.append(h('div.chips', Object.entries(yards).map(([y, info]) => h('button.chip', {
     class: y === yard ? 'active' : '', onclick: () => { app.form.yard = y; app.refresh(); },
     title: info.home ? `Chantier national : livré plus tôt, ${Math.round(HOME.yardWarranty / 365)} ans de garantie.` : null,
-  }, info.home ? `🏗 ${portName(y)} · ${act.buildDays(state, company, y, opts)} j` : `${portName(y)} · ${act.buildDays(state, company, y, opts)} j`))));
+  }, info.home ? `🏗 ${portName(y)} · ${act.buildDays(state, company, y)} j` : `${portName(y)} · ${act.buildDays(state, company, y)} j`))));
   if (yardK(state, company.id) < 1) box.append(h('p.hint', `🏆 Record « La flotte complète » : vos commandes sont livrées ${pctOf(PERKS.yard)} plus vite, compris dans ces délais.`));
   if (yards[yard].home) box.append(h('p.hint', `🏗 Chantier national : construit chez vous, ${Math.round(HOME.yardWarranty / 365)} ans de garantie au lieu d'un.`));
   const lead = electricLead(company); // ville verte : l'électrique en avance (sim/home.js)
   if (lead) box.append(h('p.hint', `🌿 Ville verte : vos chantiers ont ${lead} ans d'avance sur l'électrique (dès ${ELECTRIC.from - lead}, les gros navires dès ${ELECTRIC.bigFrom - lead}, batterie d'avance d'autant).`));
   box.append(fleetHint(state, company.id));
-  box.append(buildOptionsEl(app));
   for (const [id, T] of Object.entries(SHIP_TYPES)) {
     if (T.vintage) continue; // plus construit
-    // Les options que ce modèle a cette année (pas encore d'électrique pour les gros navires : dit sur la carte).
-    const o = act.buildOpts(state, id, opts, lead), noElec = opts.includes('electrique') && !o.includes('electrique');
-    const model = { type: id, gen, opts: o, elecAhead: o.includes('electrique') ? lead : 0 }; // le navire tel qu'il serait livré
-    const { price, aid, days } = act.newBuildQuote(state, company, id, yard, o);
-    const look = { typeId: id, condition: 100, age: 0, name: '', color: company.color, logo: company.logo, laden: true, seed: id, gen, buildOpts: o };
+    const model = { type: id, gen, opts: [] }; // le navire sans option
+    const { price, aid } = act.newBuildQuote(state, company, id, yard);
+    const look = { typeId: id, condition: 100, age: 0, name: '', color: company.color, logo: company.logo, laden: true, seed: id, gen, buildOpts: [] };
     const p = purchase(app, price, true);
-    const resale = eco.resaleAt(state, id, { yardK: yards[yard].factor, aid, gen, opts: o });
-    const order = async () => {
-      // Un nom dès la commande (facultatif) : sinon le chantier en choisit un à la livraison.
-      const nameIn = p.ok ? h('input.input.order-name', { type: 'text', maxlength: 24, placeholder: 'Nom du navire (facultatif)', 'aria-label': 'Nom du navire (facultatif)', autocomplete: 'off' }) : null;
-      // Les options choisies, une étiquette chacune (traduites une à une).
-      const what = o.length ? h('div.order-opts', [h('span.muted.small', 'Options :'), ...o.map((x) => h('span.tag', `${BUILD_OPTIONS[x].icon} ${optionName(x)}`))]) : null;
-      const v = await inspectShip({ ...look, compare: compareSets(app, id, false), subtitle: `Neuf, génération ${gen}, aux couleurs de ${company.name} : ${money(price)} payés à la commande, livraison à ${portName(yard)} dans ${days} jours.${aid ? ` L'aide de l'État (${money(aid)}) se rembourse en partie si vous le revendez avant ${eco.NEWBUILD_AID.years} ans.` : ''}`, ship: model, extra: h('div.order-extra', [what, p.note?.cloneNode(true), nameIn]), buy: p.ok ? { label: p.dialogLabel } : null });
-      if (v === 'buy') app.act(() => act.orderNewShip(state, company.id, id, yard, nameIn?.value, { loan: p.loan, opts: o }), { sound: 'pay' });
-    };
+    const resale = eco.resaleAt(state, id, { yardK: yards[yard].factor, aid, gen, opts: [] });
+    const order = () => orderWindow(app, id, yard);
     box.append(h('div.card.with-art', { class: p.ok ? '' : 'disabled' }, [
-      h('button.card-art', { title: 'Inspecter', 'aria-label': `Inspecter : ${T.name}`, onclick: () => order(), html: shipMarkup(id, { ...look, slot: 'card' }) }),
+      h('button.card-art', { title: 'Inspecter', 'aria-label': `Inspecter : ${T.name}`, onclick: order, html: shipMarkup(id, { ...look, slot: 'card' }) }),
       h('div.card-main', [
         h('div.card-title', [T.name, h('span.tag', T.category)]),
         h('div.card-sub', T.blurb),
         h('div.card-sub.muted', typeSpecs(T, model)),
-        noElec ? h('div.card-sub.warn-text', `Pas de version électrique avant ${ELECTRIC.bigFrom - lead} pour ce modèle.`) : null,
         p.why,
       ]),
       h('div.card-side', [
-        miniRadar(shipStats(id), company.color, () => order()),
+        miniRadar(shipStats(id), company.color, order),
         h('div.price', money(price)),
         resaleEl(resale),
-        h('button.btn.small', { class: p.loan ? 'loan' : '', disabled: !p.ok, onclick: () => order() }, p.label),
+        h('button.btn.small', { class: p.loan ? 'loan' : '', disabled: !p.ok, onclick: order }, p.label),
       ]),
     ]));
   }
   return box;
+}
+
+// Fenêtre de commande d'un navire neuf (proposition du 28 novembre, choix du propriétaire) : le navire à gauche, tel
+// qu'il serait livré, les options de construction à cocher à droite ; prix, délai, revente et bouton suivent.
+// ---------- Suivi d'une commande ----------
+// Le navire commandé dans la salle de son chantier, bassin vidé : il y prend forme au fil du délai (showroompx.js).
+const buildShare = (state, o) => Math.max(0, Math.min(1, (state.t - o.start) / Math.max(1, o.due - o.start)));
+function buildArt(app, o, slot) {
+  const c = app.state.companies[o.owner], p = Math.floor(buildShare(app.state, o) * 100) / 100;
+  const room = SHOWROOMS.includes(o.yard) ? `showroom:${o.yard}@${p}` : null;
+  return shipMarkup(o.type, { color: c.color, logo: c.logo, name: o.name || '', seed: o.type, gen: o.gen, buildOpts: o.opts, slot, room, sky: slot !== 'thumb' });
+}
+export function buildWindow(app, orderId) {
+  const { state } = app;
+  const o = state.orders.find((x) => x.id === orderId);
+  if (!o) return;
+  const T = SHIP_TYPES[o.type], share = buildShare(state, o), left = Math.max(0, Math.ceil((o.due - state.t) / 24));
+  const at = BUILD_STAGES.findLastIndex(([from]) => share >= from);
+  const model = { type: o.type, gen: o.gen, opts: o.opts, elecAhead: o.elecAhead };
+  const inspect = inspectBody({ typeId: o.type, color: app.state.companies[o.owner].color, logo: app.state.companies[o.owner].logo, name: o.name || '', seed: o.type, ship: model });
+  inspect.querySelector('.inspect-art').innerHTML = buildArt(app, o, 'big');
+  const side = h('div.order-side', [
+    h('div.order-head', 'Au chantier'),
+    h('p.muted.small', `${portName(o.yard)}, commandé le ${date(o.start, true)}`),
+    // les marques de « La route » des conseillers : ✓ fait, numéro sinon, l'étape en cours en sarcelle
+    h('div.build-stages', BUILD_STAGES.map(([, name], i) => h('div.build-stage', { class: i < at ? 'done' : i === at ? 'now' : 'later' }, [h('span.build-dot', i < at ? '✓' : String(i + 1)), h('span', name)]))),
+    bar(share, { good: 0, warn: 0 }),
+    h('div.order-sum', [
+      h('div.order-total', [h('span', 'Livraison'), h('b', date(o.due, true))]),
+      h('div.order-line', left > 1 ? `Dans ${left} jours` : 'Demain'),
+      o.opts.length ? h('div.order-line', o.opts.map((x) => `${BUILD_OPTIONS[x].icon} ${optionName(x)}`).join(' · ')) : h('div.order-line.muted', 'Modèle de série'),
+      h('div.order-line', o.warranty ? `🔧 Réparations gratuites pendant ${Math.round(o.warranty / 365)} ans` : '🔧 Réparations gratuites la première année'),
+      h('div.order-line.muted', `Payé à la commande : ${money(o.paid)}`),
+    ]),
+  ]);
+  dialog({ title: o.name || T.name, body: h('div', [h('p.muted', `${T.name} neuf, génération ${o.gen}, aux couleurs de ${app.state.companies[o.owner].name}.`), h('div.order-cols', [h('div.order-ship', inspect), side])]), cls: 'order', buttons: [{ label: 'Fermer', value: null, kind: 'primary' }] });
+}
+
+async function orderWindow(app, id, yard) {
+  const { state } = app;
+  const company = app.company();
+  const T = SHIP_TYPES[id], gen = genNow(state), lead = electricLead(company);
+  const yards = act.yardsFor(company);
+  let on = app.form.buildOpts || [];
+  const optsOf = (list) => act.buildOpts(state, id, list, lead); // ce que ce modèle prend cette année
+  const quote = (list) => act.newBuildQuote(state, company, id, yard, list);
+  // Ce qu'une option ajoute à ce navire, les autres cochées ou non.
+  const cost = (x) => {
+    const without = on.filter((y) => y !== x), a = quote(without), b = quote([...without, x]);
+    return { price: b.price - a.price, days: b.days - a.days };
+  };
+  const closed = (x) => (optsOf([x]).length ? null : `Pas de version électrique avant ${ELECTRIC.bigFrom - lead} pour ce modèle.`);
+  const nameIn = h('input.input.order-name', { type: 'text', maxlength: 24, placeholder: 'Nom du navire (facultatif)', 'aria-label': 'Nom du navire (facultatif)', autocomplete: 'off' });
+  const left = h('div.order-ship'), right = h('div.order-side');
+  let p = null, o = [];
+  const draw = () => {
+    o = optsOf(on);
+    const { price, aid, days, warranty } = quote(o);
+    p = purchase(app, price, true);
+    const model = { type: id, gen, opts: o, elecAhead: o.includes('electrique') ? lead : 0 }; // le navire tel qu'il serait livré
+    left.replaceChildren(inspectBody({ typeId: id, color: company.color, logo: company.logo, laden: true, seed: id, compare: compareSets(app, id, false), ship: model, room: SHOWROOMS.includes(yard) ? `showroom:${yard}` : null }));
+    right.replaceChildren(
+      h('div.order-head', 'Options de construction'),
+      h('p.muted.small', 'Seulement au chantier, à la commande.'),
+      optionRows(app, { on: o, cost, closed, toggle: (x) => { on = on.includes(x) ? on.filter((y) => y !== x) : [...on, x]; app.form.buildOpts = on; draw(); } }),
+      h('div.order-sum', [
+        h('div.order-total', [h('span', 'Prix'), h('b', money(price))]),
+        resaleEl(eco.resaleAt(state, id, { yardK: yards[yard].factor, aid, gen, opts: o })),
+        h('div.order-line', `🏗 Livraison à ${portName(yard)} dans ${days} jours`),
+        h('div.order-line', warranty ? `🔧 Réparations gratuites pendant ${Math.round(warranty / 365)} ans` : '🔧 Réparations gratuites la première année'),
+        aid ? h('div.order-line.muted', `Aide de l'État : ${money(aid)}, en partie à rendre si vous le revendez avant ${eco.NEWBUILD_AID.years} ans.`) : null,
+        p.note,
+      ]),
+      nameIn,
+    );
+    const btn = right.closest('.dialog')?.querySelector('[data-order-buy]');
+    if (btn) { btn.textContent = p.ok ? p.dialogLabel : 'Commander'; btn.disabled = !p.ok; }
+  };
+  draw();
+  const body = h('div', [h('p.muted', `Neuf, génération ${gen}, aux couleurs de ${company.name}. Payé à la commande.`), h('div.order-cols', [left, right])]);
+  const opened = dialog({ title: T.name, body, cls: 'order', buttons: [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: p.ok ? p.dialogLabel : 'Commander', value: 'buy', kind: 'primary', attrs: { 'data-order-buy': '', disabled: !p.ok } }] });
+  const v = await opened;
+  if (v === 'buy' && p.ok) app.act(() => act.orderNewShip(state, company.id, id, yard, nameIn.value, { loan: p.loan, opts: o }), { sound: 'pay' });
 }
 
 function sellTab(app) {

@@ -434,7 +434,9 @@ work, not a failure: `tests/sim.test.mjs` prints the two apart; seeds 1 and 2 lo
   `viewport()` before positioning an element, and size a canvas with `pixelRatio()`; the map stays `.unzoom` and scales its own drawings.
 - Ship art (owner's pick): hand-pixel look, drawn procedurally from `SHIP_ART` (`ui/shipshapes.js`, proportions in metres, beam `B`). Detail
   views (inspect, ship sheet, broker cards, thumbnails) use `ui/pixelship.js` (a `<span class="px-ship">` that gets a
-  canvas, slot `big` animated at 8 fps); the map uses side-view sprites from `ui/mapships.js` (laden = company hull,
+  canvas, slot `big` animated at 8 fps; in the new-ship order window the ship floats in its yard's showroom, one country style
+  per yard, owner's pick 2026-12-10: `room` option, `ui/showroompx.js`; a ship on order is built in the same hall, basin
+  drained, opened from My fleet or its 🚧 yard tag on the map, owner's ask 2026-12-11: `buildWindow`, `room: 'showroom:<yard>@<share>'`); the map uses side-view sprites from `ui/mapships.js` (laden = company hull,
   empty = pale hull with a company stripe, routes dashed in the company colour) or, at the player's choice (owner's pick 2026-12-04, ☰ → Affichage → Navires sur la carte; from above by default since owner's pick 2026-12-07, a player's own pick is kept), ships turned to their heading, three-quarter (8 headings) or from above (16), rendered from the same `SHIP_ART` as voxel models (`ui/mapheading.js`); the wake shows the pace relative to the ship (`paceOf`: eco = a short pale stub, no white foam, no smoke; service = white wake; full = long wake, bow wave, grey smoke), and black smoke at every zoom means an old (over 20 years) or worn ship, thicker when damaged (`sootOf`, owner's pick 2026-12-04). Two styles,
   fine (default) and chunky, switched in the ☰ menu (`pda-ship-style`); both must keep working. Event scenes (owner's pick)
   draw the player's real ship, always chunky, to scale on the 200 × 112 scene grid (0.55 px per metre: a coaster stays

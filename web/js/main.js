@@ -11,7 +11,7 @@ import { MapView } from './ui/map.js';
 import { h, $, money, toast, dialog, num1, dialogHooks, setFold } from './ui/dom.js';
 import { drawerIn, drawerOutCopy, panelSwapBegin, wipeTab, slideTabLine, applyMotionClass } from './ui/motion.js';
 import { shipPanel } from './ui/panel-ship.js';
-import { PANELS } from './ui/panels.js';
+import { PANELS, buildWindow } from './ui/panels.js';
 import { titleScreen, hideScreen, endScreen } from './ui/screens.js';
 import { playIntro } from './ui/intro.js';
 import { saveGame, saveHardcore, loadGame, savedStates, exportFile, importFile, isAndroid } from './ui/save.js';
@@ -136,6 +136,8 @@ app.map = new MapView($('#map'), {
   // docked : l'étiquette de plusieurs de vos navires à quai, touchée sur la carte : la fiche du port, sur leur liste.
   onPort: (id, docked) => { if (app.mode === 'game') app.open('port', id, null, docked ? { focus: 'port-docked' } : {}); },
   onEmpty: () => { if (app.mode === 'game') { app.ui.selectedShip = null; } },
+  // l'étiquette grue d'un chantier : le navire en construction
+  onBuild: (id) => { if (app.mode === 'game') buildWindow(app, id); },
 });
 
 // Partie de démonstration derrière l'écran d'accueil.

@@ -117,7 +117,34 @@ delivered ship keeps its yard factor in its value (`ship.yardK`) and carries its
 `NEWBUILD_AID.years` (5), it pays back the unexpired share (`aidOwed`), which is also deducted from the fleet value
 meanwhile. Shown in the Neuf tab's hint, the order window and the Vendre tab.
 The Neuf tab opens on the company's own country's yard (`homeYard`: Rotterdam for NL, Shanghai for CN…), else the
-cheapest yard. The order window takes an optional ship name (24 characters; otherwise one is picked at delivery).
+cheapest yard; its yard chips and model cards show the delay and price without options. Picking a model (picture, radar
+or Commander) opens the **order window** (`orderWindow` in `ui/panels.js`, owner's pick 2026-12-09, as drawn in the
+2026-11-28 proposal): the ship on the left as it would be delivered (picture, pros and cons, Caractéristiques, all
+redrawn on every tick), the build options on the right, one row each to tick (`optionRows` in `ui/tech.js`: icon, name,
+effect, what it adds to this ship's price and delay, ✔ when on; an option the model can't take yet is greyed with the
+reason), then the price, resale, delivery, warranty, loan or missing-money note and an optional ship name (24
+characters; otherwise one is picked at delivery). The Commander button follows the price through its three states.
+The last options ticked stay in `app.form.buildOpts` for the next window.
+Each yard is a showroom (owner's pick 2026-12-10, "the feeling of a premium dealership when choosing options"): in the
+order window the ship floats in an indoor display basin under two spotlights, in front of the yard's own hall, every
+yard in its country's style (`ui/showroompx.js`, `room: 'showroom:<yard>'` on the picture): Yokohama cypress and
+paper screens, Shanghai Art Deco, Busan painted beams and silk lanterns, Singapour shophouse tiles and shutters, Dubaï
+lattice screens and copper lanterns, Rotterdam brick and Delft tiles, Ras Laffan limestone niches and palm-mat ceiling,
+Haifa white modernism and glass blocks, Gdańsk brick Gothic and amber lamps. Through the window, the yard's own harbour
+(cranes, skyline, landmarks kept generic); in front, a local object and the yard's seal (a white hull on its slipway, in
+the country's colour; never a flag, which would read as a company). The ship is the order's real drawing (generation,
+options), its reflection ripples at 8 fps (still when animations are off); both ship styles work.
+A ship on order can be followed (owner's ask 2026-12-11, "when i bought a new ship you cannot see anything about it
+anywhere"): its row under « En construction » in My fleet has a small picture and opens the order window again as a
+build tracker (`buildWindow` in `ui/panels.js`), and so does a 🚧 tag in your colour at the end of the yard's name on
+the map (doc 01). In the same hall the basin is drained into a dry dock (`showroom:<yard>@<share>`, share of the delay
+gone by, `buildFrame` in `showroompx.js`): the hull goes up in blocks laid from midship outward by the overhead crane
+(grey or rust shop primer, no name yet, scaffolding, welding sparks), then the superstructure rises by tiers, the paint
+spreads from stern to bow, the scaffolding comes down for the sea trials, and at delivery the basin floods (the showroom
+picture). The deck stays bare (`bare` drawing option: no containers). Right column: the five stages (`BUILD_STAGES`:
+Coque, Superstructure, Peinture, Essais, Livraison; marks as on the advisors' « La route »: ✓ done, numbers, current in
+teal), progress bar, delivery date and days left, the options, the warranty and the price paid. Nothing to decide there:
+the order itself does not change.
 Delivery time = `buildDays` (yard days + options), 20 % shorter for the holder of the record « La flotte complète »,
 fixed at the order ([15](15-victories-honours.md)).
 The quote also multiplies by the generation's price (`genPriceK`) and adds the build options (below). Warranty: a
@@ -147,7 +174,7 @@ Knots are a factor on the real speed (`speedMod` = crew skill × `techSpeed`), s
 slider and added to the ship's specs. Burn goes through `burnMod` (equipment × `techBurn`). The value and resale of a
 ship keep its generation and options (`techValueK` in `shipValue` and `resaleAt`), so a recent ship resells dearer.
 
-**Build options** (`BUILD_OPTIONS`, chips on the Neuf tab, kept in `app.form.buildOpts`, stored as `ship.opts`): Moteur
+**Build options** (`BUILD_OPTIONS`, ticked in the order window, kept in `app.form.buildOpts`, stored as `ship.opts`): Moteur
 économique (+6 %, +10 days, burn × 0.85), Moteur renforcé (+5 %, +10 days, +1 knot), Cales agrandies (+5 %, +15 days,
 capacity × 1.08, `shipDwt`), Faible tirant d'eau (+4 %, +15 days, draft −0.8 m, `shipDraft`, so `fitsPort(p, ship)`
 opens more ports), Classe glace (the `glace` equipment fitted at the yard at half its price, +10 days). Every capacity
@@ -173,7 +200,7 @@ dans les petits ports". The virtuous AI orders electric ships (with the economy 
 **Screens**: the January note `techshow` opens the ship show (`techShowDialog`: timeline of steps done, this year's
 and next year's, gains and catches in words, figures on hover; "Voir les navires neufs" opens the Neuf tab). The Neuf
 tab starts with a strip (generation, step icons, price rise, a 🏗 button to reopen the show, the sealed-transponder
-warning in red), then the yards and the option chips; cards and the order window show the generation's real figures
+warning in red), then the yards; cards and the order window show the generation's real figures
 and its pros (`shipRoles` with `ship`: burns less, faster, refuels itself, repairs itself, enlarged holds, shallow
 draught; con: sealed transponder, which also hides the discretion scale). The ship sheet has a Génération tile
 ("classique" for gen 0, "sous garantie" under it while the warranty runs). The AI orders the same way; the virtuous AI

@@ -662,7 +662,7 @@ function buildShip(typeId, o) {
       const bayL = xb - xa < 12.8 ? 6.3 : 12.8;
       for (let xm = xa; xm + bayL - 0.2 <= xb + 0.1; xm += bayL) {
         const batt = c.battery && a === c.battery.at; // batteries (navire électrique) : toujours à bord
-        const tiers = batt ? 2 : laden ? c.tiers - (r() < 0.3 ? 1 : 0) : (r() < 0.3 ? 1 : 0);
+        const tiers = batt ? 2 : laden ? c.tiers - (r() < 0.3 ? 1 : 0) : (r() < 0.3 && !o.bare ? 1 : 0); // bare : navire en construction, pont nu
         if (tiers <= 0) continue;
         const base = G.topAt(xm + bayL / 2) + 1.2, z = C2 - (B / 2 - 1), d = B - 2;
         const pick = () => (batt ? c.battery.color : BOXES[Math.floor(r() * BOXES.length)]);
@@ -1395,10 +1395,15 @@ const mounted = new Set();
 const animated = new Set();
 const esc = (t) => String(t).replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
 
-/** Balise à insérer dans le HTML ; le dessin est posé à l'affichage. */
+// Décors derrière le navire à la place du ciel et de la mer (salles d'exposition des chantiers, showroompx.js) :
+// nom → { ship(W, H) : taille du dessin du navire, frame(S, t, W, H, arg) : une image entière }.
+const backdrops = new Map();
+export function registerBackdrop(name, fn) { backdrops.set(name, fn); }
+
+/** Balise à insérer dans le HTML ; le dessin est posé à l'affichage. room : « décor:argument » (registerBackdrop). */
 export function pixelShipMarkup(typeId, o) {
-  const data = { t: typeId, l: o.laden ? 1 : 0, w: Math.round((o.wear || 0) * 100) / 100, d: Math.round((o.dmg || 0) * 100) / 100, c: o.color || '#3e8ef7', g: o.logo || 'ancre', n: o.name || '', s: String(o.seed ?? o.name ?? typeId), k: o.slot || 'card', y: o.sky === false ? 0 : 1 };
-  return `<span class="ship-art px-ship" role="img"${o.title ? ` aria-label="${esc(o.title)}"` : ''} data-px="${esc(JSON.stringify(data))}"></span>`;
+  const data = { t: typeId, l: o.laden ? 1 : 0, w: Math.round((o.wear || 0) * 100) / 100, d: Math.round((o.dmg || 0) * 100) / 100, c: o.color || '#3e8ef7', g: o.logo || 'ancre', n: o.name || '', s: String(o.seed ?? o.name ?? typeId), k: o.slot || 'card', y: o.sky === false ? 0 : 1, r: o.room || '' };
+  return `<span class="ship-art px-ship${o.room ? ' room' : ''}" role="img"${o.title ? ` aria-label="${esc(o.title)}"` : ''} data-px="${esc(JSON.stringify(data))}"></span>`;
 }
 
 function paint(el) {
@@ -1414,7 +1419,10 @@ function paint(el) {
   if (!cv) { cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true'); el.appendChild(cv); }
   const o = { style: st, W, H, laden: !!data.l, wear: data.w, dmg: data.d, color: data.c, logo: data.g, name: data.n, seed: data.s };
   const sky = !!data.y;
-  const key = `${st}|${data.t}|${data.l}|${data.w}|${data.d}|${data.c}|${data.g}|${data.n}|${data.s}|${W}x${H}|${sky}`;
+  const [room, arg] = (data.r || '').split(':'), bd = backdrops.get(room);
+  if (bd) Object.assign(o, bd.ship(W, H, arg)); // le navire, plus petit, posé dans le décor
+  const draw = bd ? (S, t) => bd.frame(S, t, W, H, arg) : (S, t) => compose(S, t, sky);
+  const key = `${st}|${data.t}|${data.l}|${data.w}|${data.d}|${data.c}|${data.g}|${data.n}|${data.s}|${W}x${H}|${sky}|${data.r || ''}`;
   const anim = data.k === 'big' && !reduceMotion();
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   const cssW = (W * dev) / dpr, cssH = (H * dev) / dpr;
@@ -1422,16 +1430,16 @@ function paint(el) {
   cv.style.left = `${Math.round(((w - cssW) / 2) * dpr) / dpr}px`; cv.style.top = `${Math.round(((h - cssH) / 2) * dpr) / dpr}px`;
   const g = cv.getContext('2d');
   if (anim) {
-    if (el._pxKey !== key) { el._pxKey = key; el._pxShip = buildShip(data.t, o); el._pxSky = sky; }
+    if (el._pxKey !== key) { el._pxKey = key; el._pxShip = buildShip(data.t, o); el._pxDraw = draw; }
     animated.add(el);
-    g.putImageData(compose(el._pxShip, performance.now() / 1000, sky), 0, 0);
+    g.putImageData(draw(el._pxShip, performance.now() / 1000), 0, 0);
     startLoop();
     return;
   }
   animated.delete(el);
   let img = cache.get(key);
   if (!img) {
-    img = compose(buildShip(data.t, o), 0.7 + (data.s.length % 5) * 0.37, sky);
+    img = draw(buildShip(data.t, o), 0.7 + (data.s.length % 5) * 0.37);
     cache.set(key, img);
     if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
   } else { cache.delete(key); cache.set(key, img); }
@@ -1449,7 +1457,7 @@ function startLoop() {
       lastFrame = now;
       for (const el of animated) {
         const cv = el.querySelector('canvas');
-        if (cv && el._pxShip) cv.getContext('2d').putImageData(compose(el._pxShip, now / 1000, el._pxSky), 0, 0);
+        if (cv && el._pxShip) cv.getContext('2d').putImageData(el._pxDraw(el._pxShip, now / 1000), 0, 0);
       }
     }
     requestAnimationFrame(step);

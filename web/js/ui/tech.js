@@ -1,9 +1,9 @@
 // Course technologique à l'écran : le salon naval de janvier (une fenêtre par an, rouverte depuis le courtier),
-// le bandeau de génération et les options de construction de l'onglet Neuf, les atouts d'une génération.
+// le bandeau de génération de l'onglet Neuf, les options de construction de la fenêtre de commande.
 import { TECH_START, TECH_STEPS, TECH_YEARLY, BUILD_OPTIONS } from '../data/tech.js';
 import { stepOf, genNow, sealedTransponder, genPriceK, electricRange, optionVisible } from '../sim/tech.js';
 import { electricLead } from '../sim/home.js';
-import { h, pct, dialog } from './dom.js';
+import { h, pct, money, dialog } from './dom.js';
 
 // Ce que chaque étape apporte et ce qu'elle coûte, en mots (pas de mur de chiffres : le détail au survol).
 const STEP_TEXT = {
@@ -67,7 +67,8 @@ export function techStrip(app) {
   ]);
 }
 
-// Options de construction (puces à cocher, gardées dans app.form.buildOpts) : prix et jours de chantier.
+// Options de construction : choisies dans la fenêtre de commande d'un modèle (colonne de droite), une ligne
+// cochable chacune avec ce qu'elle coûte et retarde pour ce navire. Le dernier choix reste dans app.form.buildOpts.
 const OPTION_TEXT = {
   eco: { name: 'Moteur économique', what: 'consommation −15 %' },
   moteur: { name: 'Moteur renforcé', what: '+1 nœud' },
@@ -77,14 +78,19 @@ const OPTION_TEXT = {
   electrique: { name: 'Électrique', what: 'plus de fioul ; recharge chère dans les petits ports' },
 };
 export const optionName = (id) => OPTION_TEXT[id].name;
-export function buildOptionsEl(app) {
-  const on = app.form.buildOpts || [], gen = genNow(app.state), lead = electricLead(app.company()); // ville verte : l'électrique en avance
-  const toggle = (id) => { app.form.buildOpts = on.includes(id) ? on.filter((x) => x !== id) : [...on, id]; app.refresh(); };
-  // L'électrique : sa batterie de l'année, en jours de mer (les gros navires plus tard, dit sur leur carte).
+// on : options cochées ; cost(id) → { price, days } : ce que l'option ajoute à ce navire ; closed(id) → raison si le
+// modèle ne la prend pas encore (l'électrique des gros navires) ; toggle(id) : coche ou décoche.
+export function optionRows(app, { on, cost, closed, toggle }) {
+  const gen = genNow(app.state), lead = electricLead(app.company()); // ville verte : l'électrique en avance
+  // L'électrique : sa batterie de l'année, en jours de mer.
   const what = (id) => (id === 'electrique' ? `batterie de ${electricRange(gen + lead)} jours de mer ; ${OPTION_TEXT[id].what}` : OPTION_TEXT[id].what);
-  return h('div.build-opts', [
-    h('span.muted.small', 'Options :'),
-    ...Object.entries(BUILD_OPTIONS).filter(([id]) => optionVisible(id, gen, lead)).map(([id, O]) => h('button.chip', { class: on.includes(id) ? 'active' : '', title: what(id), onclick: () => toggle(id) },
-      O.price ? `${O.icon} ${OPTION_TEXT[id].name} · +${pct(O.price * 100)} · +${O.days} j` : `${O.icon} ${OPTION_TEXT[id].name} · ½ prix · +${O.days} j`)),
-  ]);
+  return h('div.opt-rows', Object.entries(BUILD_OPTIONS).filter(([id]) => optionVisible(id, gen, lead)).map(([id, O]) => {
+    const no = closed(id), sel = !no && on.includes(id), c = no ? null : cost(id);
+    return h('button.opt-row', { class: [sel ? 'on' : '', no ? 'closed' : ''].filter(Boolean).join(' ') || null, disabled: !!no, 'aria-pressed': sel ? 'true' : 'false', onclick: () => toggle(id) }, [
+      h('span.opt-ico', O.icon),
+      h('span.opt-txt', [h('b', OPTION_TEXT[id].name), h('span', no || what(id))]),
+      c ? h('span.opt-cost', [h('b', `+${money(c.price)}`), h('span', `+${c.days} j`)]) : null,
+      h('span.opt-check', sel ? '✔' : ''),
+    ]);
+  }));
 }
