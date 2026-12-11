@@ -73,6 +73,7 @@ const TENDER_WHY = {
   gpl: [{ why: 'les foyers manquent de bouteilles de gaz', thanks: 'les foyers ont de quoi cuisiner' }],
   gnl: [{ why: 'le réseau de gaz est bas avant l\'hiver', thanks: 'le réseau de gaz est plein pour l\'hiver' }],
   vehicules: [{ why: 'un grand concessionnaire ouvre', thanks: 'le concessionnaire a ses voitures' }],
+  camions: [{ why: 'la ville renouvelle ses bus', thanks: 'les nouveaux bus roulent' }, { why: 'un grand chantier attend ses engins', thanks: 'les engins sont au travail' }],
   fruits: [{ why: 'les marchés sont vides après une tempête', thanks: 'les étals sont de nouveau pleins', need: true }],
   colis: [{ why: 'une centrale électrique est en construction', thanks: 'la centrale sort de terre' }],
 };

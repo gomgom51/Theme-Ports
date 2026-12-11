@@ -19,7 +19,7 @@ export const GOODS = {
   brut:        { name: 'Pétrole brut',       icon: '🛢️', price: 560,  holds: ['liquide'],              spread: 0.085, vol: 0.016, depth: 600000, lot: 200000, pollution: 1 },
   raffines:    { name: 'Produits raffinés',  icon: '⛽', price: 760,  holds: ['liquide'],              spread: 0.12, vol: 0.015, depth: 350000, lot: 40000, pollution: 0.7 },
   manufactures:{ name: 'Biens manufacturés', icon: '📦', price: 2600, holds: ['conteneurs', 'divers'], spread: 0.075, vol: 0.004, depth: 300000, lot: 20000 },
-  machines:    { name: 'Machines',           icon: '⚙️', price: 5200, holds: ['conteneurs', 'divers'], spread: 0.065, vol: 0.004, depth: 120000, lot: 5000 },
+  machines:    { name: 'Machines',           icon: '⚙️', price: 5200, holds: ['conteneurs', 'divers', 'vehicules'], spread: 0.065, vol: 0.004, depth: 120000, lot: 5000 },
   acier:       { name: 'Acier',              icon: '🔩', price: 720,  holds: ['divers', 'vrac'],       spread: 0.14, vol: 0.009, depth: 300000, lot: 12000 },
   cafe_cacao:  { name: 'Café et cacao',      icon: '☕', price: 3600, holds: ['conteneurs', 'divers'], spread: 0.09, vol: 0.016, depth: 80000, lot: 5000 },
   bois:        { name: 'Bois',               icon: '🪵', price: 260,  holds: ['divers', 'vrac'],       spread: 0.20, vol: 0.008, depth: 200000, lot: 9000 },
@@ -27,13 +27,15 @@ export const GOODS = {
   gpl:         { name: 'GPL (butane, propane)', icon: '🔥', price: 520, holds: ['gpl'],              spread: 0.16, vol: 0.020, depth: 250000, lot: 30000, hazard: true, pollution: 0.15 },
   gnl:         { name: 'Gaz naturel liquéfié', icon: '💧', price: 480, holds: ['gnl'],               spread: 0.30, vol: 0.025, depth: 500000, lot: 75000, hazard: true, pollution: 0.1 },
   vehicules:   { name: 'Véhicules',          icon: '🚗', price: 9000, holds: ['vehicules'],            spread: 0.06, vol: 0.003, depth: 80000, lot: 15000 },
+  // Camions, bus, tracteurs et engins de chantier : roulés à bord du transporteur de véhicules (le seul à les prendre).
+  camions:     { name: 'Camions et engins',  icon: '🚚', price: 6000, holds: ['vehicules'],            spread: 0.065, vol: 0.003, depth: 50000, lot: 8000 },
   fruits:      { name: 'Fruits et viandes',  icon: '🍌', price: 1600, holds: ['frigo'],                spread: 0.22, vol: 0.015, depth: 60000, lot: 6000, perishable: true },
   colis:       { name: 'Colis lourds',       icon: '🏭', price: 9000, holds: ['lourd'],                spread: 0.07, vol: 0.004, depth: 30000, lot: 7000 },
   // Marchandises d'avenir (dessins dans tools/icons/more.mjs).
   sable_silice: { name: 'Sable de silice pur', icon: '🏜', price: 420, holds: ['vrac'],                spread: 0.15, vol: 0.006, depth: 100000, lot: 30000, future: 2028 },
   data_center:  { name: 'Conteneurs de centres de données', icon: '🖥', price: 14000, holds: ['conteneurs'], spread: 0.06, vol: 0.004, depth: 20000, lot: 4000, future: 2028 },
   verre_metal:  { name: 'Verre métallique',  icon: '🪟', price: 8500, holds: ['divers'],                spread: 0.07, vol: 0.005, depth: 20000, lot: 3000, future: 2029 },
-  pales:        { name: 'Pales d\'éoliennes', icon: '🌬', price: 7000, holds: ['lourd'],                 spread: 0.07, vol: 0.004, depth: 20000, lot: 5000, future: 2029 },
+  pales:        { name: 'Pales d\'éoliennes', icon: '🌬', price: 7000, holds: ['lourd', 'vehicules'],    spread: 0.07, vol: 0.004, depth: 20000, lot: 5000, future: 2029 },
   hydrogene:    { name: 'Hydrogène liquide', icon: '🫧', price: 3200, holds: ['gnl'],                   spread: 0.15, vol: 0.010, depth: 100000, lot: 25000, hazard: true, future: 2029 },
   methanol:     { name: 'Méthanol vert',     icon: '🌱', price: 950,  holds: ['chimique', 'liquide'],   spread: 0.12, vol: 0.010, depth: 100000, lot: 20000, pollution: 0.1, future: 2029 },
   vaccins:      { name: 'Vaccins à ARN',     icon: '💉', price: 40000, holds: ['frigo'],                spread: 0.05, vol: 0.004, depth: 10000, lot: 1500, perishable: true, future: 2030 },
@@ -50,6 +52,11 @@ export const FUTURE_ROUTES = {
   vaccins: { exp: { hambourg: 1, new_york: 1, le_havre: 1, mumbai: 1 }, imp: { lagos: 1, durban: 1, mombasa: 1, tema: 1, chittagong: 1, manille: 1, cartagena: 1 } },
   batteries: { exp: { shanghai: 2, busan: 1, yokohama: 1 }, imp: { los_angeles: 1, rotterdam: 1, hambourg: 1, sydney: 1, santos: 1 } },
 };
+
+// Chargement d'appoint du transporteur de véhicules : ces marchandises roulent aussi sur ses rampes (machines) ou
+// sur ses ponts (pales d'éoliennes, sur des remorques), mais leur fret se calcule sur les cargos, les porte-conteneurs
+// et les navires à colis lourds (jamais navire de référence, sim/economy.js).
+export const ROLL_ON_GOODS = ['machines', 'pales'];
 
 // Vertu : les énergies fossiles et les marchandises polluantes (☣) n'en rapportent jamais ; les
 // marchandises utiles en rapportent un peu sur tout contrat livré à l'heure.

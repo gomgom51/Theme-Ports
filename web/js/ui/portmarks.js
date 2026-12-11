@@ -3,16 +3,18 @@
 // point, une étiquette par état : son pictogramme sur un carré de sa couleur et son nom (le détail et les dates restent
 // sur la fiche du port).
 //   glaces = bleu, embargo = rouge, côte fragile = vert, gang hostile = noir, grève des dockers = moutarde,
-//   marée noire = gris ardoise, vendetta de la Mafia = violet (le rouge est celui de l'embargo, déjà sur ces ports : deux rouges empilés se confondaient).
+//   marée noire = gris ardoise, vendetta de la Mafia = violet (le rouge est celui de l'embargo, déjà sur ces ports : deux rouges empilés se confondaient),
+//   grands travaux en cours = magenta (choix du propriétaire 2026-12-11 ; l'orange de chantier se fondait dans le trait de la grève).
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { embargoOn } from '../data/sanctions.js';
 import { iceOpen } from '../sim/ice.js';
 import { hullBanUntil } from '../sim/pollution.js';
 import { vendettaOf } from '../sim/dark.js';
+import { worksAt } from '../sim/works.js';
 import { tr } from '../i18n.js';
 import { pixelRatio, toLocal, viewport } from './scale.js';
 
-const COLOR = { ice: '#2c83c4', embargo: '#b8322a', fragile: '#2e8c4e', grudge: '#2b1d1a', strike: '#c98a12', ban: '#4f6d86', vendetta: '#8a3fa8' };
+const COLOR = { ice: '#2c83c4', embargo: '#b8322a', fragile: '#2e8c4e', grudge: '#2b1d1a', strike: '#c98a12', ban: '#4f6d86', vendetta: '#8a3fa8', works: '#c8327c' };
 const CREAM = 'rgba(251,248,241,0.95)';
 // Épaisseur d'un trait (traits empilés jointifs) : en px à 1920 × 1080.
 export const MARK = { h: 2.2 };
@@ -30,6 +32,8 @@ export function portMarks(state, id, me) {
   if (vendettaOf(state, me, id)) out.push('vendetta');
   if ((state.strikes?.[id] || 0) > t) out.push('strike');
   if (hullBanUntil(me, id) > t) out.push('ban');
+  const w = worksAt(state, id); // annoncés et pas encore ouverts (sim/works.js)
+  if (w && !w.done) out.push('works');
   return out;
 }
 
@@ -44,7 +48,7 @@ export function marksKey(state, me) {
 }
 
 // Le mot-clé de l'état sur son étiquette (en capitales à l'écran).
-const LABEL = { ice: 'Pris par les glaces', embargo: 'Embargo', fragile: 'Côte fragile', grudge: 'Gang hostile', strike: 'Grève des dockers', ban: 'Marée noire', vendetta: 'Vendetta' };
+const LABEL = { ice: 'Pris par les glaces', embargo: 'Embargo', fragile: 'Côte fragile', grudge: 'Gang hostile', strike: 'Grève des dockers', ban: 'Marée noire', vendetta: 'Vendetta', works: 'Grands travaux' };
 
 // Les traits sous le nom, empilés (un par état, toute la largeur), sur un liseré crème.
 export function drawUnderline(g, x1, x2, y, u, marks) {
@@ -62,7 +66,7 @@ export function drawUnderline(g, x1, x2, y, u, marks) {
 
 
 // Pictogrammes des étiquettes, dans un carré de ±12 unités : flocon, balance, corail, chapeau mou du gang, pancarte de
-// grève, goéland mazouté, dynamite de la vendetta. Dessinés d'une seule couleur claire sur le carré plein de la couleur de l'état.
+// grève, goéland mazouté, dynamite de la vendetta, grue des grands travaux. Dessinés d'une seule couleur claire sur le carré plein de la couleur de l'état.
 const INK = '#1c2a33', LIGHT = '#fbf8f1';
 const P2 = (f) => { const p = new Path2D(); f(p); return p; };
 const seg = (a, b, c, d) => P2((p) => { p.moveTo(a, b); p.lineTo(c, d); });
@@ -103,6 +107,11 @@ const SHAPES = {
     fills: [P2((p) => { p.moveTo(8.38, -0.29); p.lineTo(4.36, -6.03); p.lineTo(-10.38, 4.29); p.lineTo(-6.36, 10.03); p.closePath(); })],
     lines: [seg(3.47, 3.15, -0.55, -2.59), seg(-1.45, 6.59, -5.47, 0.85)],
   },
+  works: { // grue à tour : mât, flèche, contrepoids, crochet (pas 🚧, qui sur la carte est l'étiquette de vos navires en commande)
+    strokes: [[seg(-4, 11, -4, -7), 2.8], [seg(-11.5, -7, 11.5, -7), 2.4], [seg(-9, 11, 1, 11), 2.6],
+      [P2((p) => { p.moveTo(-11.5, -7); p.lineTo(-4, -12); p.lineTo(11.5, -7); }), 1.2], [seg(7.5, -7, 7.5, 1.5), 1.2]],
+    fills: [P2((p) => p.rect(-12, -7, 4.6, 4.6)), P2((p) => p.rect(5.6, 1.5, 3.8, 3.2))],
+  },
   strike: {
     strokes: [[seg(0, 0, 0, 11), 2.8]],
     fills: [P2((p) => p.rect(-10, -10.5, 20, 12))],
@@ -140,7 +149,7 @@ function drawSquare(g, kind, w) {
 
 // Bulle au survol (choix du propriétaire) : une étiquette par état, fond blanc bordé de sa couleur, le pictogramme à
 // gauche sur un carré plein, le mot-clé dans la couleur de l'état.
-const TEXT = { fragile: '#24703f', strike: '#8a5c08' }; // plus sombres que le trait, pour se lire sur le blanc
+const TEXT = { fragile: '#24703f', strike: '#8a5c08', works: '#a8245f' }; // plus sombres que le trait, pour se lire sur le blanc
 let tip = null;
 // above : au-dessus du point (appui long au doigt, qui cache le dessous).
 export function showPortTip(kinds, clientX, clientY, above = false) {

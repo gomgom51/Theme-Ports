@@ -14,6 +14,7 @@ import { KEYS, readFlag, writeFlag } from './storage.js';
 import { sceneShip, bowAt, deckUnder, gangway } from './sceneship.js';
 import { artOf } from './futureships.js';
 import { paintCouncil } from './councilscene.js';
+import { paintPortWorks } from './portworks.js';
 import { paintStowPlan, paintDropOff } from './dealplan.js';
 import { paintGangLevel, paintContacts } from './gangscenes.js';
 import { DARK_CUT, darkFakes, darkSmokes, darkWaste, feedFakes, feedSmokes, feedWaste } from './darkfilms.js';
@@ -2237,6 +2238,9 @@ export const SCENES = {
     },
   },
 
+  // Grands travaux (sim/works.js, note 'works') : le jour de l'ouverture, le film du chantier (ui/portworks.js) : chenal
+  // dragué, port agrandi, terminal (selon la cale) ou nouveau commerce (selon la marchandise). variant : la note works.
+  portWorks: { title: 'Grands travaux', mood: 'good', loop: [4.8, 7.6], draw(g, t, o) { paintPortWorks(g, t, o); } },
   // Les glaces reviennent : la neige tombe, la banquise gagne le port (variante 'sea' : le
   // passage du Nord-Est se referme sous les aurores, un ours polaire s'avance sur la glace).
   freeze: {

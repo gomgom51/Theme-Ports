@@ -4,7 +4,7 @@ File: `web/js/sim/economy.js` (unless noted). Goods data: `web/js/data/goods.js`
 
 ## Goods (`GOODS`)
 
-25 goods (17 traded, plus 8 future goods carried on contracts only) with `price` ($/t), `holds`, `spread` (natural exporter/importer gap), `vol` (daily world
+26 goods (18 traded, plus 8 future goods carried on contracts only) with `price` ($/t), `holds`, `spread` (natural exporter/importer gap), `vol` (daily world
 volatility), `depth` (t that moves a big port's price ~10 %), `lot` (typical cargo size), optional
 `hazard`, `pollution` (1 = crude; ☣ polluting if ≥ 0.2), `perishable`.
 
@@ -14,7 +14,7 @@ volatility), `depth` (t that moves a big port's price ~10 %), `lot` (typical car
 | Liquid | brut (☣ 1), raffines (☣ 0.7) — `OIL_GOODS` |
 | Gas / chem | chimie (☣ 1.3, chimique), gpl, gnl |
 | General / boxes | manufactures, machines, cafe_cacao (conteneurs or divers) |
-| Special | vehicules, fruits (frigo, perishable), colis (lourd) |
+| Special | vehicules, camions (« Camions et engins »: trucks, buses, tractors, plant; car carrier only, 6 000 $/t, 16 exporters and 18 importers, all ports with a ro-ro terminal, owner's pick 2026-12-11), fruits (frigo, perishable), colis (lourd); machines and, from 2029, pales also roll onto the car carrier (`ROLL_ON_GOODS`, owner's pick 2026-12-11: never its reference freight, so priced on cargo, container and heavy-lift ships) |
 | Future (contracts only, from their year) | sable_silice and data_center 2028, verre_metal, pales, hydrogene and methanol 2029, vaccins and batteries 2030 (owner's pick 2026-12-10, with the inventions) (`future`, `FUTURE_GOODS`, routes in `FUTURE_ROUTES`) |
 
 Lists: `FOSSIL_GOODS` (brut, raffines, charbon, gpl, gnl), `USEFUL_GOODS` (cereales, cafe_cacao,
@@ -116,7 +116,8 @@ Used by contract pricing (reference ship, 8 years old), AI trip costs, aid contr
 
 ## Knobs
 
-`BALLAST`, `BALLAST_HOLD`, `FREIGHT_NORMAL/MIN/MAX`, `SPREAD`, `CYCLE`, `AGING`, `AI_FLEET`,
+`BALLAST`, `BALLAST_HOLD`, `FREIGHT_NORMAL/MIN/MAX`, `SPREAD`, `CYCLE`, `AGING`, `AI_FLEET`, `GIANT` (giant cargo pool and
+prime de grand volume, doc [05](05-contracts-clients-payments.md)),
 `BID_ASK`, `FUEL_BASE`, `CANAL_FEE`, `HANDLING`, `HANDLING_COST`, `GEAR_SIZE`, `EMBARGO_PREMIUM`, `GOLDEN_CHANCE`,
 `GOLDEN_EXPRESS`. `BALLAST`, `SPREAD`, `AI_FLEET`, `CYCLE` and `AGING` are mirrored in `TUNING` (tests mutate `TUNING`,
 so code reads `TUNING.spread`, `TUNING.ballast`, `TUNING.cycleSd`, `TUNING.dep`, etc.).

@@ -1,6 +1,6 @@
 // Moteur économique : cours mondiaux, marchés locaux (offre et demande),
 // carburant, réparations, valeur des navires, contrats de fret.
-import { GOODS, GOOD_IDS, OIL_GOODS, FUTURE_GOODS, FUTURE_ROUTES } from '../data/goods.js';
+import { GOODS, GOOD_IDS, OIL_GOODS, FUTURE_GOODS, FUTURE_ROUTES, ROLL_ON_GOODS } from '../data/goods.js';
 import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
 import { SHIP_TYPES, CREW_DAY_COST, CREW_LEVELS } from '../data/ships.js';
 import { CLIENTS } from '../data/clients.js';
@@ -341,18 +341,21 @@ export const CONTRACT_DENSITY = 0.75;
 export function contractTarget(p) { return Math.max(1, Math.round((3 + PORTS[p].size * 1.7) * CONTRACT_DENSITY)); }
 
 // Choisit un type de navire « de référence » capable de faire le transport.
-// (Données fixes : mises en cache par liaison et marchandise.)
+// (Données des ports : mises en cache par liaison et marchandise, vidées par clearPortCaches.)
 const refCache = new Map();
 function referenceTypes(from, to, good) {
   const key = from + '>' + to + ':' + good;
   if (!refCache.has(key)) refCache.set(key, computeReferenceTypes(from, to, good));
   return refCache.get(key);
 }
+// Cale d'un navire de référence pour cette marchandise : pas le chargement d'appoint d'un transporteur de véhicules
+// (ROLL_ON_GOODS), dont le fret se calcule sur les cargos.
+const refHold = (id, good) => { const hd = holdFor(id, good); return hd && !(hd === 'vehicules' && ROLL_ON_GOODS.includes(good)) ? hd : null; };
 function computeReferenceTypes(from, to, good) {
   const list = [];
   for (const [id, T] of Object.entries(SHIP_TYPES)) {
     if (T.vintage) continue;
-    const hold = holdFor(id, good);
+    const hold = refHold(id, good);
     if (!hold || !portHandles(from, hold) || !portHandles(to, hold)) continue;
     if (!fitsPort(from, id) || !fitsPort(to, id)) continue;
     // Chaque marchandise a sa taille de lot typique : le brut part en superpétroliers,
@@ -374,9 +377,34 @@ export function bigTarget(p) {
   return deep >= 14 ? Math.round(P.size * 0.6 * CONTRACT_DENSITY) : 0;
 }
 
+// Cargaisons géantes : plus de GIANT.cargo tonnes, qu'un Capesize, un VLCC, un ULCC ou un porte-conteneurs géant prend
+// d'un coup. Le chargeur s'épargne deux navires : prime de grand volume (× GIANT.prime, montrée sur le contrat).
+// En plus des lots des ports, le monde offre en permanence GIANT.open cargaisons taillées pour un géant (GIANT.ship
+// tonnes ou plus), réparties entre les modèles : chacune dépasse ce que prend le navire plus petit sur cette route (un
+// ULCC y trouve ses 300 000 t et plus). Sans elles, un géant trouvait rarement une cargaison à sa taille.
+export const GIANT = { cargo: 150000, prime: 1.3, ship: 165000, open: 20 };
+const isGiantCargo = (qty) => qty > GIANT.cargo;
+const GIANT_TYPES = Object.keys(SHIP_TYPES).filter((id) => !SHIP_TYPES[id].vintage && SHIP_TYPES[id].dwt >= GIANT.ship);
+// Ports où ce géant charge une de leurs exportations pour un port où il peut la livrer, pondérés par la taille du port et
+// ces exportations (données des ports, en cache).
+const giantPortsCache = new Map();
+// Grands travaux (sim/works.js) : un port a changé (tirant d'eau, taille, terminal, commerce), les caches tirés des ports
+// sont à refaire.
+export function clearPortCaches() { refCache.clear(); giantPortsCache.clear(); }
+const giantRoute = (id, p, g) => PORT_IDS.some((d) => d !== p && (PORTS[d].imp[g] || 0) > 0 && referenceTypes(p, d, g).some(([r]) => r === id));
+function giantPorts(id) {
+  if (!giantPortsCache.has(id)) {
+    giantPortsCache.set(id, PORT_IDS.filter((p) => fitsPort(p, id)).map((p) => [p, PORTS[p].size * Object.entries(PORTS[p].exp)
+      .filter(([g, w]) => w > 0 && !GOODS[g].future && giantRoute(id, p, g)).reduce((t, [, w]) => t + w, 0)])
+      .filter(([, w]) => w > 0));
+  }
+  return giantPortsCache.get(id);
+}
+
 // forType : impose un type de navire de référence (contrats garantis en début de partie).
 // regional : contrat de cabotage (petit navire, destination proche).
 // big : grand volume (navire de plus de BIG_DWT tonnes).
+// giant : cargaison géante taillée pour ce géant (lot mondial GIANT.open, plus de GIANT.cargo tonnes).
 // Crise mondiale du raffinage en cours (events.js) : jusqu'à state.oilCrisis.until.
 export const oilCrisis = (state) => (state.oilCrisis?.until || 0) > state.t;
 
@@ -387,27 +415,30 @@ export const futureTarget = (state, p) => (futureGoodsAt(state, p).length ? FUTU
 // future : contrat d'avenir (marchandise réservée aux navires récents, data/goods.js FUTURE_ROUTES).
 // reach : filtre des destinations (port → vrai si le navire visé peut y aller), pour un contrat taillé
 // pour un navire précis (démarchage, famille d'abord, contrats du départ).
-export function makeContract(state, ctx, rng, from, forType = null, { regional = false, big = false, future = false, reach = null, again = false } = {}) {
+// giant : id d'un géant (GIANT_TYPES) : cargaison taillée pour lui, au-delà de ce que prend le navire plus petit.
+export function makeContract(state, ctx, rng, from, forType = null, { regional = false, big = false, giant = null, future = false, reach = null, again = false } = {}) {
   const P = PORTS[from];
   // Port saisonnier : des offres seulement s'il est libre de glace pour quelques jours encore.
   if (isSeasonal(from) && iceRisk(state, from, state.t + 4 * HOURS_PER_DAY) > 0) return null;
-  const sizeOk = (id) => (!regional || SHIP_TYPES[id].dwt <= REGIONAL_DWT) && (!big || (SHIP_TYPES[id].dwt >= BIG_DWT && fitsPort(from, id)));
+  const sizeOk = (id) => (!regional || SHIP_TYPES[id].dwt <= REGIONAL_DWT) && (!big || (SHIP_TYPES[id].dwt >= BIG_DWT && fitsPort(from, id)))
+    && (!giant || (id === giant && fitsPort(from, id)));
   const exports = future ? futureGoodsAt(state, from).map((g) => [g, FUTURE_ROUTES[g].exp[from]]) : Object.entries(P.exp);
   const goods = exports.filter(([g, w]) => w > 0
-    && (!forType || (holdFor(forType, g) && portHandles(from, holdFor(forType, g))))
-    && (!(regional || big) || Object.keys(SHIP_TYPES).some((id) => sizeOk(id) && !SHIP_TYPES[id].vintage && holdFor(id, g) && portHandles(from, holdFor(id, g)))));
+    && (!forType || (refHold(forType, g) && portHandles(from, refHold(forType, g))))
+    && (!(regional || big || giant) || Object.keys(SHIP_TYPES).some((id) => sizeOk(id) && !SHIP_TYPES[id].vintage && holdFor(id, g) && portHandles(from, holdFor(id, g)))));
   if (!goods.length) return null;
   const good = rng.weighted(goods);
   const imports = (p) => (future ? FUTURE_ROUTES[good].imp[p] : PORTS[p].imp[good]) || 0;
   const dests = PORT_IDS.filter((p) => p !== from && imports(p) > 0
     && (!isSeasonal(p) || iceOpen(state, p, state.t, ICE_SHIP))
     && (!regional || (ctx.distanceInfo(from, p)?.nm ?? Infinity) <= REGIONAL_NM)
+    && (!giant || referenceTypes(from, p, good).some(([id]) => sizeOk(id))) // un géant doit pouvoir y entrer
     && (!reach || reach(p)))
     .map((p) => [p, imports(p)]);
   if (!dests.length) return null;
   const to = rng.weighted(dests);
   let refs = referenceTypes(from, to, good).filter(([id]) => (!forType || id === forType) && sizeOk(id));
-  if (big) refs = refs.map(([id]) => [id, SHIP_TYPES[id].dwt]); // grands volumes : les plus grands navires sont favoris
+  if (big || giant) refs = refs.map(([id]) => [id, SHIP_TYPES[id].dwt]); // grands volumes : les plus grands navires sont favoris
   if (!refs.length) return null;
   const typeId = rng.weighted(refs);
   const T = SHIP_TYPES[typeId];
@@ -415,7 +446,9 @@ export function makeContract(state, ctx, rng, from, forType = null, { regional =
   const closed = ctx.closedCanals(state, T.draft);
   const route = ctx.distanceInfo(from, to, closed);
   if (!route) return null;
-  const qty = Math.round((T.dwt * rng.range(0.5, 0.97)) / 100) * 100;
+  // Cargaison géante : au-delà de GIANT.cargo et de ce que prend le plus grand navire plus petit sur cette route.
+  const floor = giant ? Math.max(GIANT.cargo, ...referenceTypes(from, to, good).map(([id]) => SHIP_TYPES[id].dwt).filter((d) => d < T.dwt)) * 1.01 : 0;
+  const qty = Math.round((T.dwt * rng.range(giant ? Math.min(0.96, floor / T.dwt) : 0.5, 0.97)) / 100) * 100;
   // Le marché paie ce que coûterait le transporteur le plus efficace capable de
   // faire ce voyage (navire « moyen » de 8 ans) : aucun modèle ne gagne plus que
   // le marché en prenant des cargaisons prévues pour des navires plus coûteux.
@@ -456,7 +489,9 @@ export function makeContract(state, ctx, rng, from, forType = null, { regional =
   const golden = reservedFor == null && rng.chance(GOLDEN_CHANCE);
   const express = golden && rng.chance(GOLDEN_EXPRESS.share);
   // Charte des cargaisons propres du conseil maritime (sim/order.js charterK) : marchandises utiles +10 %, pétrole −10 %.
-  const pay = Math.round((est.total * charterK(state, good) * ballast * margin * riskPremium * (future ? FUTURE_CONTRACTS.pay : 1) * (urgent ? 1.18 : 1) * (embargo ? EMBARGO_PREMIUM : 1) * (reservedFor != null ? 1 + RESERVE_BONUS : 1) * (golden ? rng.range(1.6, 2.2) : 1) * (express ? GOLDEN_EXPRESS.pay : 1)) / 1000) * 1000;
+  // Prime de grand volume : la cargaison qu'un seul géant prend d'un coup (GIANT).
+  const giantPay = isGiantCargo(qty);
+  const pay = Math.round((est.total * charterK(state, good) * ballast * margin * riskPremium * (giantPay ? GIANT.prime : 1) * (future ? FUTURE_CONTRACTS.pay : 1) * (urgent ? 1.18 : 1) * (embargo ? EMBARGO_PREMIUM : 1) * (reservedFor != null ? 1 + RESERVE_BONUS : 1) * (golden ? rng.range(1.6, 2.2) : 1) * (express ? GOLDEN_EXPRESS.pay : 1)) / 1000) * 1000;
   const deadlineDays = express ? est.days * GOLDEN_EXPRESS.deadline[0] + GOLDEN_EXPRESS.deadline[1] : est.days * (urgent ? 1.12 : 1.35) + 3;
   // Vers un port saisonnier : livrable avant les glaces, ou réservé (mieux payé) aux navires de
   // classe glace en fin de saison ; sinon, pas de contrat.
@@ -477,9 +512,9 @@ export function makeContract(state, ctx, rng, from, forType = null, { regional =
   // tenues (une offre ordinaire est tirée une seconde fois, ce qui donne parfois une premium). Au repos, rien ne change.
   const ok = again || forType ? 1 : orderK(state, 'premium'); // seulement les offres du port, pas celles faites pour un navire
   if (ok < 1 && minRep >= PREMIUM_REP && !rng.chance(ok)) return null;
-  if (ok > 1 && minRep < PREMIUM_REP && rng.chance(Math.min(1, (ok - 1) / (1 - PREMIUM_SHARE)))) return makeContract(state, ctx, rng, from, forType, { regional, big, future, reach, again: true });
+  if (ok > 1 && minRep < PREMIUM_REP && rng.chance(Math.min(1, (ok - 1) / (1 - PREMIUM_SHARE)))) return makeContract(state, ctx, rng, from, forType, { regional, big, giant, future, reach, again: true });
   return {
-    id: state.nextId++, from, to, good, qty, hold, pay: ice ? Math.round((pay * ICE.iceContract) / 1000) * 1000 : pay, urgent, minRep, client, regional, big, minSpeed, embargo, ice,
+    id: state.nextId++, from, to, good, qty, hold, pay: ice ? Math.round((pay * ICE.iceContract) / 1000) * 1000 : pay, urgent, minRep, client, regional, big, giant, giantPay, minSpeed, embargo, ice,
     future, minGen: future ? GOODS[good].future : 0, // contrat d'avenir : navire de cette génération ou plus récent
     clientRep: client ? clientDemand(state, client) : 0,
     reservedFor, reservedUntil: reservedFor != null ? Math.round(state.t + RESERVE_DAYS * HOURS_PER_DAY) : 0,
@@ -505,7 +540,7 @@ export function refreshContracts(state, ctx, rng, fill = false) {
   for (const c of state.contracts) {
     if (c.takenBy !== null) continue;
     if (c.reservedFor != null && c.reservedUntil > state.t) continue; // offre réservée : en plus du lot du port
-    const k = c.from + (c.future ? ':future' : c.regional ? ':regional' : c.big ? ':big' : ':normal');
+    const k = c.giant ? 'giant' : c.from + (c.future ? ':future' : c.regional ? ':regional' : c.big ? ':big' : ':normal');
     count[k] = (count[k] || 0) + 1;
   }
   for (const p of PORT_IDS) {
@@ -518,6 +553,14 @@ export function refreshContracts(state, ctx, rng, fill = false) {
         if (c) state.contracts.push(c);
       }
     }
+  }
+  // Cargaisons géantes (GIANT) : un modèle de géant au hasard, puis un port où il charge.
+  for (let k = 0; k < GIANT.open - (count.giant || 0); k++) {
+    if (!fill && k > 0 && !rng.chance(0.6)) break;
+    const id = rng.pick(GIANT_TYPES), ports = giantPorts(id);
+    if (!ports.length) continue;
+    const c = makeContract(state, ctx, rng, rng.weighted(ports), null, { giant: id });
+    if (c) state.contracts.push(c);
   }
 }
 

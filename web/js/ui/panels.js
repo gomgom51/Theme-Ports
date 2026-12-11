@@ -61,6 +61,7 @@ import { BUILD_OPTIONS, TECH_START, ELECTRIC } from '../data/tech.js';
 import { FRAGILE, hullBanUntil } from '../sim/pollution.js';
 import { iceOpen, forecastText } from '../sim/ice.js';
 import { DARK, grudgeAt, darkPort, darkPorts, vendettaOf } from '../sim/dark.js';
+import { worksAt, projectOf, worksEffects } from '../sim/works.js';
 import { boardLines, vendettaDialog } from './dark.js';
 import { pctOf } from '../sim/format.js';
 import { fleetFee, fleetHint } from './fleetcost.js';
@@ -204,6 +205,9 @@ export function portPanel(app, id) {
   if (isStrict(id)) body.append(h('p.hint', { title: 'Port exigeant : les navires usés (sous 55 %, 62 % après 20 ans) risquent d\'y être retenus, mis à l\'amende et réparés d\'office aux frais de l\'armateur.' }, 'Port exigeant : navires usés retenus (sous 55 %, 62 % après 20 ans).'));
   body.append(h('p', ['Terminaux : ', ...P.terminals.map((t) => h('span.tag', HOLDS[t]))]));
   if (state.strikes[id] > state.t) body.append(h('p.warn-text', `Grève des dockers jusqu'au ${date(state.strikes[id], true)}.`));
+  // Grands travaux (sim/works.js) : annoncés, puis ouverts ; ce qui change et quand.
+  const works = worksAt(state, id), wp = works && projectOf(works);
+  if (wp) body.append(h('p.hint', works.done ? `🚧 Grands travaux : ${wp.name}, ouvert le ${date(works.open, true)}. Ce qui change : ${worksEffects(wp).join(', ')}.` : `🚧 Grands travaux : ${wp.name}, ouverture prévue le ${date(works.open, true)}. Ce qui change : ${worksEffects(wp).join(', ')}.`));
   // Le détail des états soulignés sur la carte (la bulle de la carte n'en donne que le nom) : glaces et gang hostile.
   if (P.ice && !iceOpen(state, id)) body.append(h('p.warn-text', `❄ Pris par les glaces : ${forecastText(state, id)}.`));
   const grudge = grudgeAt(state, app.company(), id);
@@ -1013,7 +1017,7 @@ const GOOD_SHELVES = [
   ['vrac', ['cereales', 'minerai', 'charbon', 'engrais'], 'Vrac sec'],
   ['citernes', ['brut', 'raffines', 'chimie', 'gpl', 'gnl'], 'Citernes'],
   ['divers', ['manufactures', 'machines', 'cafe_cacao', 'acier', 'bois'], 'Conteneurs et divers'],
-  ['speciaux', ['fruits', 'vehicules', 'colis'], 'Navires spéciaux'],
+  ['speciaux', ['fruits', 'vehicules', 'camions', 'colis'], 'Navires spéciaux'],
 ];
 function goodsTab(app) {
   const { state } = app;
