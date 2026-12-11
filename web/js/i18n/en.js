@@ -3864,7 +3864,7 @@ export default {
   "Transpondeur scellé : ce navire est suivi en permanence, aucun colis discret.": "Sealed transponder: this ship is tracked at all times, no discreet parcels.",
   "Coques profilées": "Streamlined hulls",
   "Moteurs rapides": "Fast engines",
-  "Avitaillement automatique": "Automatic bunkering",
+  "Ravitaillement automatique": "Automatic refuelling",
   "Voiles rigides": "Rigid sails",
   "Propulsion électrique": "Electric propulsion",
   "Nanomachines": "Nanomachines",
