@@ -64,7 +64,7 @@ export const DARK = {
 // lv : l'étoile du gang qu'il faut pour se la voir proposer (sim/mafia.js) ; choix du propriétaire 2026-12-10 : les mieux
 // payées et les plus risquées à ✮4, les autres à ✮3. ships : 'cargo' (marchandises diverses ou conteneurs, par défaut),
 // 'any' (tout navire), 'bulk' (pétrolier, chimiquier ou vraquier). virtue : vertu perdue à la livraison.
-// film: false : pas encore de film de livraison (la remise d'un colis).
+// film: false : pas de film de livraison à lui (la remise d'un colis) ; les autres ont le leur (ui/scenes.js, ui/darkfilms.js).
 export const DARK_KINDS = {
   armes: {
     name: 'Armes de guerre pour une milice', icon: '💣', pay: [3e6, 6e6], infamy: 15, lv: 3,
@@ -80,16 +80,16 @@ export const DARK_KINDS = {
   },
   // De faux sacs, montres et médicaments pour les grands marchés hors des pays qui appliquent les sanctions.
   contrefacons: {
-    name: 'Contrefaçons de luxe', icon: '✨', pay: [2e6, 4e6], infamy: 10, lv: 3, film: false,
+    name: 'Contrefaçons de luxe', icon: '✨', pay: [2e6, 4e6], infamy: 10, lv: 3,
     dests: ['dubai', 'singapour', 'hong_kong', 'shanghai', 'mumbai', 'djeddah', 'santos', 'buenos_aires', 'durban', 'port_klang'],
   },
   cigarettes: {
-    name: 'Cigarettes de contrebande', icon: '📦', pay: [1.5e6, 3.5e6], infamy: 8, lv: 3, film: false,
+    name: 'Cigarettes de contrebande', icon: '📦', pay: [1.5e6, 3.5e6], infamy: 8, lv: 3,
     dests: ['djeddah', 'alexandrie', 'mersin', 'durban', 'lagos', 'manille', 'jakarta', 'ho_chi_minh', 'colombo', 'buenos_aires'],
   },
   // Des déchets toxiques déversés dans un port pauvre, sous de faux papiers de produits pétroliers.
   dechets: {
-    name: 'Déchets toxiques à déverser', icon: '☣', pay: [2e6, 4e6], infamy: 15, lv: 3, ships: 'bulk', virtue: -10, film: false,
+    name: 'Déchets toxiques à déverser', icon: '☣', pay: [2e6, 4e6], infamy: 15, lv: 3, ships: 'bulk', virtue: -10,
     dests: ['lagos', 'abidjan', 'tema', 'luanda', 'chittagong', 'karachi', 'djibouti', 'mombasa', 'es_sider'],
   },
   // Tout navire (une cabine suffit), cales vides.

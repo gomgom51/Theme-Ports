@@ -11,22 +11,17 @@ const sea_ = (...a) => sea(...a); // (la variable « sea » sert aussi de drapea
 import { SHIP_TYPES } from '../data/ships.js';
 import { getLang } from '../i18n.js';
 import { KEYS, readFlag, writeFlag } from './storage.js';
-import { sceneShip } from './sceneship.js';
+import { sceneShip, bowAt, deckUnder, gangway } from './sceneship.js';
 import { artOf } from './futureships.js';
 import { paintCouncil } from './councilscene.js';
 import { paintStowPlan, paintDropOff } from './dealplan.js';
 import { paintGangLevel, paintContacts } from './gangscenes.js';
+import { DARK_CUT, darkFakes, darkSmokes, darkWaste, feedFakes, feedSmokes, feedWaste } from './darkfilms.js';
 import { drawOfficeShot, officeLeft } from './officescene.js';
 
 // Le navire de la scène (sceneship.js) : son modèle, à l'échelle, posé par l'étrave.
-// Étrave qui centre le navire en cx, sans dépasser maxBow : un grand navire déborde à gauche.
-const bowAt = (sh, cx, maxBow = 196) => Math.min(maxBow, Math.round(cx + sh.len / 2));
 // Un personnage (3 × 7) debout sur la rangée floor.
 const stand = (floor) => Math.round(floor) - 7;
-// Pont sous l'abscisse x, pour un navire posé en (bx, wy).
-const deckUnder = (sh, bx, wy, x) => Math.round(wy + sh.deck(clamp01(sh.fr(x - bx))));
-// Passerelle en marches, du pont (x, y0) jusqu'au quai (y1), vers la droite.
-function gangway(g, x, y0, y1, c = '#8a6a3a') { for (let i = 0; i * 2 < y1 - y0; i++) R(g, x + i * 2, y0 + i * 2, 3, 1, c); }
 
 // Lettres de pixels (5 × 7) pour les gros titres des journaux.
 const GLYPHS = {
@@ -790,7 +785,6 @@ function campPress(g, t, o) {
 // ---------- Cargaisons noires livrées : un film par affaire (choix du propriétaire : « ce n'est pas qu'un colis ») ----------
 // Retours du design : jamais le décor de la douane (quai de nuit, lampadaire, ville au fond, caisse ouverte sous les
 // lampes, gyrophare), ni celui des pirates (échelle contre la coque, canot dessous), ni le orange de nos matelots.
-const DARK_CUT = [3.2, 5.6]; // plan large, gros plan (× 2), plan large
 // Pick-up de milice, tourné vers la droite (20 × 10), roues sur la rangée y ; bâche sur la benne, feux arrière quand il roule.
 function pickup(g, x, y, c, go = false) {
   x = Math.round(x); y = Math.round(y);
@@ -1097,6 +1091,7 @@ function feedMigrants(g, t) {
   person(g, 104, 76, '#b8322a', { legs: '#2a3040' });
 }
 const newsArms = newsTV(feedArms), newsDrugs = newsTV(feedDrugs), newsMigrants = newsTV(feedMigrants);
+const newsFakes = newsTV(feedFakes), newsSmokes = newsTV(feedSmokes), newsWaste = newsTV(feedWaste); // ui/darkfilms.js
 // ---------- L'entrepôt de la compagnie, au port d'attache (échantillons) ----------
 // Hangar de tôle ondulée (w × h, sol à la rangée y), bandeau aux couleurs de la compagnie, porte roulante (open 0..1),
 // toit à deux pans ; roof : tôles arrachées (0..1), hole : un trou dans le toit.
@@ -1647,12 +1642,12 @@ export const SCENES = {
   },
   darknews: {
     title: 'Dans les nouvelles', mood: 'bad', loop: [1.4, 7.4], res: 3, crisp: true,
-    // variant : la clé des suites (armes, drogue, migrants), ou { key, office } (office : officeShot du bureau du joueur).
-    draw(g, t, o) { const v = typeof o.variant === 'object' && o.variant ? o.variant : { key: o.variant }; ({ armes: newsArms, drogue: newsDrugs, migrants: newsMigrants }[v.key] || newsArms)(g, t, v.office?.() || null); },
+    // variant : la clé des suites (armes, drogue, migrants, contrefacons, cigarettes, dechets), ou { key, office } (office : officeShot du bureau du joueur).
+    draw(g, t, o) { const v = typeof o.variant === 'object' && o.variant ? o.variant : { key: o.variant }; ({ armes: newsArms, drogue: newsDrugs, migrants: newsMigrants, contrefacons: newsFakes, cigarettes: newsSmokes, dechets: newsWaste }[v.key] || newsArms)(g, t, v.office?.() || null); },
   },
   darkpaid: {
     title: 'Cargaison noire livrée', mood: 'info', loop: [6.6, 8.2],
-    draw(g, t, o) { ({ armes: darkArms, drogue: darkDrugs, migrants: darkMigrants }[o.variant] || darkArms)(g, t, o); },
+    draw(g, t, o) { ({ armes: darkArms, drogue: darkDrugs, migrants: darkMigrants, contrefacons: darkFakes, cigarettes: darkSmokes, dechets: darkWaste }[o.variant] || darkArms)(g, t, o); },
   },
   // Colis livré : quatre façons de le remettre (choix du propriétaire 2026-12-08), tirées au hasard, jamais deux fois de
   // suite (PAID_VARIANTS, main.js) : le quai de nuit, la terrasse, la ruelle au scooter, le taxi.

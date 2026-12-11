@@ -249,7 +249,7 @@ game's own pay and customs figures).
 | vip (« Passager de marque », 🎩) | 4 | any ship, holds empty | 10–16 M$ + … | +10 | djibouti, karachi, colon, lagos, mombasa, chittagong |
 | sanction (`SANCTION`) | 4 crude, LNG (`SANCTION.lv`); 3 others | a hold for the port's export (tankers, gas carriers, bulk) | `SANCTION.payK` 2 × what an ordinary shipper would pay that ship for that voyage (`sanctionFreight`: the contract formula without its random part, embargo premium included) | +`SANCTION.infamy` 8 | an importer outside the enforcing and embargoed countries |
 
-The three newest kinds have no delivery film yet (`film: false`: the parcel handover plays) but their own aftermath news.
+The three newest kinds have their own delivery and aftermath films (`ui/darkfilms.js`, described under **Films** below).
 
 - **Accept** (`acceptDark`): whole hold taken (`ship.dark`, `kind` and `good` for sanctioned cargo), `crossed = true`,
   infamy added at once: into the **secret file** (`company.secretInfamy`, no effect on the caps) while the company has
@@ -331,7 +331,17 @@ behind; the camera goes into the screen (live banner, no ticker) and back out. T
 now armed, drive through a town, then a cut to the ruined street the next morning with one pickup burnt out and the
 stencilled crates empty in the rubble (weapons, owner's pick 2026-12-08 "both, one after the other"), police cars and an ambulance outside a club behind blue-and-white tape (drugs), survivors
 on a quay wrapped in crumpled silver-gold foil blankets, rescuers handing water, no bodies (passengers, owner's pick
-"sober film"). Without an office (credits) it plays in an anonymous dark room. ☰ → Scènes
+"sober film"). The three ★3 kinds of the Mafia's stars (2026-12-11, `ui/darkfilms.js`, no brand on any bag, watch or pack):
+counterfeits, dusk at a big port under towers, dockers carry cartons down the gangway into a white van, close-up of a
+night-market stall where a bag is hung on the rail and a buyer lays notes by the gold watches, then the neon market
+street; news, a yellow road roller crushes a carpet of fake bags and watches in a customs yard. Cigarettes, a hot dusty
+quay where the derrick lands a shrink-wrapped pallet and motorbikes leave stacked sky-high, close-up of a cutter opening
+the carton on unbranded packs and a cigarette lit, then a street of tray sellers by the shuttered official kiosk; news, a
+pyre of seized cartons in a yard. Toxic waste (tanker or bulk ship), a hose from the deck to three rusty tanker trucks
+painted with a petroleum drop (the fake papers) at a dark jetty, close-up of the sludge poured into a dump pit while the
+driver backs away, then dawn on the dump by the shacks, oozing blue drums, a yellow-green haze, a woman with a jar who
+stops, hand to her mouth; news, two hazmat suits among the drums behind yellow-and-black tape, residents with cloth over
+their faces. Sober: nobody falls. Without an office (credits) it plays in an anonymous dark room. ☰ → Scènes
 "Suites de vos affaires noires : scène / notification" (`KEYS.darkNews`, `darkNewsOn`); ordinary parcels keep the toast. Never names real groups (store policy: people smuggling, not trafficking). None at an isolated
 terminal with no town (`NO_TOWN`: Sabetta, Prudhoe Bay, Nome, Churchill, Ras Laffan, Ras Tanura).
 
