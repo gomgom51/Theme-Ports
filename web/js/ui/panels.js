@@ -27,7 +27,7 @@ import { h, money, tonnes, num, num1, pct, date, bar, confirmBox, lineChart, dia
 import { shipMarkup, artForShip } from './shipart.js';
 import { SHIP_ART } from './shipshapes.js';
 import { artKey } from './futureships.js';
-import { SHOWROOMS } from './showroompx.js';
+import { SHOWROOMS, BUILD_STAGES } from './showroompx.js';
 import { shipStats, radarSVG, AXES } from './radar.js';
 import { rolesEl } from './shiproles.js';
 import { LOGO_IDS, logoBadge } from './logos.js';
@@ -161,7 +161,8 @@ export function fleetPanel(app) {
   }
   if (orders.length) {
     body.append(h('h3', `En construction (${orders.length})`));
-    body.append(h('div.list.compact', orders.map((o) => h('div.row', [
+    body.append(h('div.list.compact', orders.map((o) => h('button.row.selectable.with-thumb', { onclick: () => buildWindow(app, o.id) }, [
+      h('span.thumb', { html: buildArt(app, o, 'thumb') }),
       h('span.grow', [h('b', o.name || 'Sans nom'), h('span.muted.small', ` ${SHIP_TYPES[o.type].name}`),
         o.gen >= TECH_START + 1 ? h('span.tag', `génération ${o.gen}`) : null,
         o.opts.length ? h('span.small', { title: o.opts.map(optionName).join(', ') }, ` ${o.opts.map((x) => BUILD_OPTIONS[x].icon).join(' ')}`) : null]),
@@ -478,6 +479,40 @@ function newTab(app) {
 
 // Fenêtre de commande d'un navire neuf (proposition du 28 novembre, choix du propriétaire) : le navire à gauche, tel
 // qu'il serait livré, les options de construction à cocher à droite ; prix, délai, revente et bouton suivent.
+// ---------- Suivi d'une commande ----------
+// Le navire commandé dans la salle de son chantier, bassin vidé : il y prend forme au fil du délai (showroompx.js).
+const buildShare = (state, o) => Math.max(0, Math.min(1, (state.t - o.start) / Math.max(1, o.due - o.start)));
+function buildArt(app, o, slot) {
+  const c = app.state.companies[o.owner], p = Math.floor(buildShare(app.state, o) * 100) / 100;
+  const room = SHOWROOMS.includes(o.yard) ? `showroom:${o.yard}@${p}` : null;
+  return shipMarkup(o.type, { color: c.color, logo: c.logo, name: o.name || '', seed: o.type, gen: o.gen, buildOpts: o.opts, slot, room, sky: slot !== 'thumb' });
+}
+export function buildWindow(app, orderId) {
+  const { state } = app;
+  const o = state.orders.find((x) => x.id === orderId);
+  if (!o) return;
+  const T = SHIP_TYPES[o.type], share = buildShare(state, o), left = Math.max(0, Math.ceil((o.due - state.t) / 24));
+  const at = BUILD_STAGES.findLastIndex(([from]) => share >= from);
+  const model = { type: o.type, gen: o.gen, opts: o.opts, elecAhead: o.elecAhead };
+  const inspect = inspectBody({ typeId: o.type, color: app.state.companies[o.owner].color, logo: app.state.companies[o.owner].logo, name: o.name || '', seed: o.type, ship: model });
+  inspect.querySelector('.inspect-art').innerHTML = buildArt(app, o, 'big');
+  const side = h('div.order-side', [
+    h('div.order-head', 'Au chantier'),
+    h('p.muted.small', `${portName(o.yard)}, commandé le ${date(o.start, true)}`),
+    // les marques de « La route » des conseillers : ✓ fait, numéro sinon, l'étape en cours en sarcelle
+    h('div.build-stages', BUILD_STAGES.map(([, name], i) => h('div.build-stage', { class: i < at ? 'done' : i === at ? 'now' : 'later' }, [h('span.build-dot', i < at ? '✓' : String(i + 1)), h('span', name)]))),
+    bar(share, { good: 0, warn: 0 }),
+    h('div.order-sum', [
+      h('div.order-total', [h('span', 'Livraison'), h('b', date(o.due, true))]),
+      h('div.order-line', left > 1 ? `Dans ${left} jours` : 'Demain'),
+      o.opts.length ? h('div.order-line', o.opts.map((x) => `${BUILD_OPTIONS[x].icon} ${optionName(x)}`).join(' · ')) : h('div.order-line.muted', 'Modèle de série'),
+      h('div.order-line', o.warranty ? `🔧 Réparations gratuites pendant ${Math.round(o.warranty / 365)} ans` : '🔧 Réparations gratuites la première année'),
+      h('div.order-line.muted', `Payé à la commande : ${money(o.paid)}`),
+    ]),
+  ]);
+  dialog({ title: o.name || T.name, body: h('div', [h('p.muted', `${T.name} neuf, génération ${o.gen}, aux couleurs de ${app.state.companies[o.owner].name}.`), h('div.order-cols', [h('div.order-ship', inspect), side])]), cls: 'order', buttons: [{ label: 'Fermer', value: null, kind: 'primary' }] });
+}
+
 async function orderWindow(app, id, yard) {
   const { state } = app;
   const company = app.company();

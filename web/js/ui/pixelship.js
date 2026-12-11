@@ -662,7 +662,7 @@ function buildShip(typeId, o) {
       const bayL = xb - xa < 12.8 ? 6.3 : 12.8;
       for (let xm = xa; xm + bayL - 0.2 <= xb + 0.1; xm += bayL) {
         const batt = c.battery && a === c.battery.at; // batteries (navire électrique) : toujours à bord
-        const tiers = batt ? 2 : laden ? c.tiers - (r() < 0.3 ? 1 : 0) : (r() < 0.3 ? 1 : 0);
+        const tiers = batt ? 2 : laden ? c.tiers - (r() < 0.3 ? 1 : 0) : (r() < 0.3 && !o.bare ? 1 : 0); // bare : navire en construction, pont nu
         if (tiers <= 0) continue;
         const base = G.topAt(xm + bayL / 2) + 1.2, z = C2 - (B / 2 - 1), d = B - 2;
         const pick = () => (batt ? c.battery.color : BOXES[Math.floor(r() * BOXES.length)]);
@@ -1420,7 +1420,7 @@ function paint(el) {
   const o = { style: st, W, H, laden: !!data.l, wear: data.w, dmg: data.d, color: data.c, logo: data.g, name: data.n, seed: data.s };
   const sky = !!data.y;
   const [room, arg] = (data.r || '').split(':'), bd = backdrops.get(room);
-  if (bd) Object.assign(o, bd.ship(W, H)); // le navire, plus petit, posé dans le décor
+  if (bd) Object.assign(o, bd.ship(W, H, arg)); // le navire, plus petit, posé dans le décor
   const draw = bd ? (S, t) => bd.frame(S, t, W, H, arg) : (S, t) => compose(S, t, sky);
   const key = `${st}|${data.t}|${data.l}|${data.w}|${data.d}|${data.c}|${data.g}|${data.n}|${data.s}|${W}x${H}|${sky}|${data.r || ''}`;
   const anim = data.k === 'big' && !reduceMotion();

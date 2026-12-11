@@ -377,7 +377,8 @@ export class MapView {
     // le doigt (les noms passent au-dessus des navires, mais un navire visé reste à lui).
     // L'étiquette de vos navires à quai : un seul, il est choisi ; plusieurs, le port les liste.
     const tag = this.tagAt(x, y), name = !tag && this.nameAt(x, y);
-    if (tag && !(best && bestD < 8 * zs)) best = tag.ids.length === 1 ? { kind: 'ship', id: tag.ids[0] } : { kind: 'port', id: tag.port, docked: true };
+    if (tag?.build && !(best && bestD < 8 * zs)) best = { kind: 'build', id: tag.build[0] };
+    else if (tag && !(best && bestD < 8 * zs)) best = tag.ids.length === 1 ? { kind: 'ship', id: tag.ids[0] } : { kind: 'port', id: tag.port, docked: true };
     else if (name && !(best && bestD < 8 * zs)) best = { kind: 'port', id: name.id };
     if (!best) {
       // La copie du port la plus proche du point touché (le monde peut se répéter sur un écran très large).
@@ -390,6 +391,7 @@ export class MapView {
       }
     }
     if (best?.kind === 'ship') this.handlers.onShip?.(best.id);
+    else if (best?.kind === 'build') this.handlers.onBuild?.(best.id);
     else if (best?.kind === 'port') this.handlers.onPort?.(best.id, !!best.docked);
     else this.handlers.onEmpty?.();
   }
@@ -726,17 +728,22 @@ export class MapView {
     // doit pas disparaître sans rien qui montre où il est). Un port où des navires sont à quai garde donc toujours son nom.
     const co = this.ui?.activeCompany, docked = this.state ? dockedGroups(this.state, co) : new Map(), tags = [];
     const mine = (id) => docked.get(id)?.[0]?.co === co;
+    // Vos navires en construction : une étiquette chantier 🚧 à vos couleurs au bout du nom du chantier (le nombre s'ils
+    // sont plusieurs ; pas une grue, emblème de compagnie) ; touchée, le navire qui y prend forme (panels.js buildWindow).
+    const builds = new Map();
+    for (const o of this.state?.orders || []) if (o.owner === co && PORTS[o.yard]) (builds.get(o.yard) || builds.set(o.yard, []).get(o.yard)).push(o.id);
     for (const d of dots) d.marks = this.state ? portMarks(this.state, d.id, me) : [];
     // Recherche de ports en cours : les ports trouvés passent juste après le port sélectionné et gardent toujours leur
     // nom ; les autres ne gardent le leur que s'ils ont un état à connaître, des navires à quai ou un siège (règle n° 1).
     const homes = this.matchPorts ? new Set((this.state?.companies || []).filter((c) => !c.bankrupt).map((c) => c.homePort)) : null;
-    const named = (d) => !homes || d.hit || d.marks.length || docked.has(d.id) || homes.has(d.id);
-    const order = dots.filter((d) => named(d) && (d.hl || d.hit || d.marks.length || docked.has(d.id) || d.P.size >= 5 || scale > (d.P.size >= 4 ? 3 : 4.2)))
-      .sort((a, b) => (b.hl - a.hl) || (b.hit - a.hit) || ((b.marks.length > 0) - (a.marks.length > 0)) || (mine(b.id) - mine(a.id))
+    const named = (d) => !homes || d.hit || d.marks.length || docked.has(d.id) || builds.has(d.id) || homes.has(d.id);
+    const order = dots.filter((d) => named(d) && (d.hl || d.hit || d.marks.length || docked.has(d.id) || builds.has(d.id) || d.P.size >= 5 || scale > (d.P.size >= 4 ? 3 : 4.2)))
+      .sort((a, b) => (b.hl - a.hl) || (b.hit - a.hit) || ((b.marks.length > 0) - (a.marks.length > 0)) || ((mine(b.id) || builds.has(b.id)) - (mine(a.id) || builds.has(a.id)))
         || (docked.has(b.id) - docked.has(a.id)) || (b.P.size - a.P.size));
     for (const d of order) {
       const { id, P, x, y, r, hl, hit, marks } = d;
       const groups = (docked.get(id) || []).map((gr) => ({ ...gr, own: gr.co === co, ...this.tagSize(ng, gr.ships.length, gr.co === co ? k : k * RIVAL_TAG_K) }));
+      if (builds.has(id)) groups.splice(groups[0]?.own ? 1 : 0, 0, { co, own: true, build: builds.get(id), ships: [], ...this.tagSize(ng, builds.get(id).length, k) });
       const tagsW = groups.reduce((sum, gr) => sum + gr.w + gap, 0);
       const [px, font] = cityFont(P.size), half = Math.ceil(Math.max(FH, px, ...groups.map((gr) => gr.h)) / 2) + 1;
       ng.font = font;
@@ -776,8 +783,8 @@ export class MapView {
       // Les étiquettes au bout du nom, loin du point : la vôtre d'abord, puis celles des concurrents.
       let cx = pick.side === 'left' ? tx - gap : tx + tw + gap;
       for (const gr of groups) {
-        const t = { port: id, co: gr.co, own: gr.own, ids: gr.ships.map((sh) => sh.id), x: pick.side === 'left' ? cx - gr.w : cx, y: Math.round(ly - gr.h / 2), w: gr.w, h: gr.h, k: gr.own ? k : k * RIVAL_TAG_K, side: pick.side, row: placed.length };
-        this.drawTag(ng, t, gr.ships.length, this.state.companies[gr.co]?.color || '#c4372c');
+        const t = { port: id, co: gr.co, own: gr.own, build: gr.build || null, ids: gr.ships.map((sh) => sh.id), x: pick.side === 'left' ? cx - gr.w : cx, y: Math.round(ly - gr.h / 2), w: gr.w, h: gr.h, k: gr.own ? k : k * RIVAL_TAG_K, side: pick.side, row: placed.length };
+        this.drawTag(ng, t, gr.build ? gr.build.length : gr.ships.length, this.state.companies[gr.co]?.color || '#c4372c', gr.build ? '🚧' : '🚢');
         tags.push(t);
         cx += pick.side === 'left' ? -(gr.w + gap) : gr.w + gap;
       }
@@ -1166,7 +1173,7 @@ export class MapView {
   }
   // Pilule à vos couleurs, liseré blanc (et un fil d'encre, pour les couleurs claires sur la terre crème), le navire
   // de la police d'icônes et leur nombre s'ils sont plusieurs. Sur le calque des noms.
-  drawTag(g, t, n, color) {
+  drawTag(g, t, n, color, icon = '🚢') {
     const { x, y, w, h, k } = t, u = mapSize().ui, ly = y + h / 2;
     g.save();
     roundRect(g, x - 1.3 * u, y - 1.3 * u, w + 2.6 * u, h + 2.6 * u, h / 2 + 1.3 * u);
@@ -1176,7 +1183,7 @@ export class MapView {
     g.lineWidth = (t.own ? 1.6 : 1.2) * u; g.strokeStyle = '#fff'; g.stroke();
     g.textBaseline = 'middle'; g.textAlign = 'left';
     g.font = `${Math.round(12 * k)}px ${SANS}`;
-    g.fillText('🚢', x + 4 * k, ly + 0.5);
+    g.fillText(icon, x + 4 * k, ly + 0.5);
     if (n > 1) {
       g.font = `800 ${Math.round(10.5 * k)}px ${SANS}`; g.fillStyle = emblemInk(color);
       g.fillText(String(n), x + 4 * k + Math.round(13 * k) + 2 * k, ly + 0.5);
@@ -1189,6 +1196,7 @@ export class MapView {
   drawTagBadges(g, state, co, now) {
     const live = dockedGroups(state, co), u = mapSize().ui, tags = this.dockTags || [];
     for (const t of tags) {
+      if (t.build) continue; // navire en construction : ni activité ni position
       const ships = live.get(t.port)?.find((gr) => gr.co === t.co)?.ships;
       if (!ships) continue;
       const sel = ships.find((s) => s.id === this.ui?.selectedShip);
@@ -1422,6 +1430,7 @@ export class MapView {
     if (st) {
       let key = '';
       for (const s of st.ships) if (s.status !== 'sea') key += `${s.owner}:${s.id}@${s.port},`;
+      for (const o of st.orders || []) if (o.owner === this.ui?.activeCompany) key += `b${o.id}@${o.yard},`;
       if (key !== this.dockSig) { this.dockSig = key; this.dirty = true; }
     }
     if (running) this.animT = (this.animT || 0) + Math.min(0.1, now - (this.lastT || now));

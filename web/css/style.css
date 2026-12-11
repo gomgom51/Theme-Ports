@@ -779,6 +779,14 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .tech-strip-row .btn { margin-left: auto; }
 .tech-strip .warn-text { margin-top: 4px; }
 .tech-icons { font-size: 16px; letter-spacing: 2px; }
+/* Étapes d'un navire en construction : mêmes marques que « La route » des conseillers (✓, numéro, étape en sarcelle). */
+.build-stages { display: flex; flex-direction: column; gap: 5px; margin: 2px 0 4px; font-size: 14px; }
+.build-stage { display: flex; gap: 9px; align-items: center; color: var(--muted); font-weight: 600; }
+.build-stage.done { color: var(--ink-2); }
+.build-stage.now { color: var(--ink); font-weight: 800; }
+.build-dot { width: 20px; height: 20px; box-sizing: border-box; display: grid; place-items: center; border-radius: 50%; font-size: 11px; font-weight: 800; background: var(--paper); border: 2px solid var(--line); color: var(--ink-2); flex: none; }
+.build-stage.done .build-dot { background: var(--good); border-color: var(--good); color: #fff; }
+.build-stage.now .build-dot { background: var(--teal); border-color: var(--teal); color: #fff; }
 .build-progress { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex: none; min-width: 180px; }
 .build-progress .bar { width: 100%; }
 .tech-show { display: flex; flex-direction: column; gap: 14px; }

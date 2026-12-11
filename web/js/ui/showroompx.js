@@ -1031,6 +1031,36 @@ function amberCase(P, c) { // vitrine sur pied de chêne : morceaux d'ambre sur 
   P.rect(gx0, gy, gx1 - gx0 + 1, 1, I('#eef8fa')); P.line(gx0 + q(3), gy + 2, gx0 + q(7), fy - q(18), I('#ffffff'));
 }
 
+// ---------- Le bassin vidé : la cale de construction ----------
+// Mur du fond en gradins (les « autels » d'une forme de radoub), radier de béton aux joints fuyants, flaques où brillent
+// les lampes. Les tins (les cales sous la quille) se posent avec le navire, à sa longueur.
+function dryDock(P, c, S) {
+  const { q, W } = c, cs = RP('#8f8b83'), wet = I('#4f5862'), wallB = Math.round(c.w0 + (c.w1 - c.w0) * 0.36);
+  const vx = W / 2, vy = c.w0 - (c.w1 - c.w0) * 2.2, step = q(5);
+  for (let y = c.w0; y < c.w1; y++) {
+    const f = (y - c.w0) / (c.w1 - c.w0), inL = Math.ceil(c.bx0 + c.inset + 2 - (c.inset - 1) * f), inR = c.bx1 - c.inset - 2 + (c.inset - 1) * f;
+    for (let x = inL; x < inR; x++) {
+      let col;
+      if (y < wallB) { const s = (y - c.w0) % step; col = s === 0 ? cs[3] : s === 1 ? cs[2] : s === step - 1 ? cs[0] : cs[1]; }
+      else {
+        const g = (y - wallB) / (c.w1 - wallB), a = ((x - vx) / (y - vy)) * 14, fr = a - Math.floor(a);
+        col = y === wallB ? cs[0] : g < 0.12 ? cs[1] : cs[2];
+        if (fr < 0.06 * (1 + g)) col = cs[1];
+        if ((y - wallB) % Math.max(2, Math.round(q(3) + g * q(5))) === 0) col = cs[1];
+      }
+      P.d[y * P.W + x] = col;
+    }
+  }
+  reseed(21); // coulures d'humidité sur les gradins, flaques sur le radier
+  for (let i = 0; i < 26; i++) { const x = c.bx0 + c.inset + 4 + Math.floor(rnd() * (c.bx1 - c.bx0 - c.inset * 2 - 8)), len = q(2) + Math.floor(rnd() * q(6)); for (let k = 0; k < len; k++) P.tint(x, c.w0 + 1 + k, wet, 0.35 * (1 - k / len)); }
+  const wt = S.water.map(I), lamp = I(S.lamp);
+  for (let i = 0; i < 7; i++) {
+    const cx = c.bx0 + c.inset + q(10) + rnd() * (c.bx1 - c.bx0 - c.inset * 2 - q(20)), cy = wallB + q(3) + rnd() * (c.w1 - wallB - q(6)), rx = q(5) + rnd() * q(10), ry = Math.max(1, rx * 0.16);
+    for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1) P.tint(x, y, wt[1], 0.55);
+    P.line(cx - rx * 0.5, Math.round(cy), cx + rx * 0.2, Math.round(cy), mixI(wt[0], lamp, 0.6));
+  }
+}
+
 // ---------- La salle entière ----------
 function geometry(W, H) {
   const u = H / 150, q = (n) => Math.max(1, Math.round(n * u));
@@ -1040,7 +1070,7 @@ function geometry(W, H) {
   const w0 = by0 + 2, w1 = by1, wl = Math.round(w0 + (w1 - w0) * 0.42);
   return { W, H, u, q, ceil, wy, floorY, pw, p1, p2, bx0, bx1, by0, by1, inset, w0, w1, wl, spots: [Math.round(W * 0.4), Math.round(W * 0.62)] };
 }
-function paintRoom(yard, W, H) {
+function paintRoom(yard, W, H, dry = false) {
   const S = STYLES[yard] || STYLES.rotterdam, c = geometry(W, H), P = new Px(W, H), { q } = c;
   P.rect(0, 0, W, H, I(S.dark));
   // la baie : la vue du chantier, meneaux, reflets sur la vitre (arc brisé à Gdańsk)
@@ -1082,7 +1112,8 @@ function paintRoom(yard, W, H) {
   // le bassin : margelle, eau qui reflète la baie
   const st = RP(S.rim), wt = S.water.map(I);
   P.poly([[c.bx0 + c.inset, c.by0], [c.bx1 - c.inset, c.by0], [c.bx1, c.by1 + 2], [c.bx0, c.by1 + 2]], st[1]);
-  for (let y = c.w0; y < c.w1; y++) {
+  if (dry) dryDock(P, c, S);
+  else for (let y = c.w0; y < c.w1; y++) {
     const f = (y - c.w0) / (c.w1 - c.w0), inL = c.bx0 + c.inset + 2 - (c.inset - 1) * f, inR = c.bx1 - c.inset - 2 + (c.inset - 1) * f;
     const base = f < 0.4 ? wt[0] : f < 0.75 ? wt[1] : wt[2];
     for (let x = Math.ceil(inL); x < inR; x++) {
@@ -1099,8 +1130,9 @@ function paintRoom(yard, W, H) {
   if (S.speckle) { reseed(8); for (let i = 0; i < (c.bx1 - c.bx0) * 2; i++) P.set(c.bx0 + Math.floor(rnd() * (c.bx1 - c.bx0)), c.by1 + Math.floor(rnd() * (H - c.by1)), I(['#9a948a', '#c8a890', '#7aa8a0'][i % 3])); }
   for (let x = c.bx0 + q(18); x < c.bx1; x += q(26)) P.rect(x, c.by1 + 3, 1, H - c.by1 - 3, st[0]);
   // projecteurs et flaque de lumière sur l'eau
-  for (const sx of c.spots) spotCone(P, sx, c.ceil + 1, c.wl, q(30), 0.2, S.lamp);
-  P.glow(W * 0.51, c.wl + q(5), W * 0.34, q(7), I(S.lamp), 0.3);
+  for (const sx of c.spots) spotCone(P, sx, c.ceil + 1, dry ? c.w1 - q(8) : c.wl, q(30), 0.2, S.lamp);
+  if (dry) P.glow(W * 0.51, c.w1 - q(8), W * 0.36, q(6), I(S.lamp), 0.22);
+  else P.glow(W * 0.51, c.wl + q(5), W * 0.34, q(7), I(S.lamp), 0.3);
   // premier plan, devant le navire : l'accessoire du pays, le sceau du chantier sur son chevalet. Peints sur une copie de
   // la salle ; ce qui a changé devient le calque de premier plan (lueurs comprises).
   const back = P.d.slice();
@@ -1116,10 +1148,10 @@ function paintRoom(yard, W, H) {
 }
 
 const rooms = new Map(); // salles déjà peintes (une par chantier et par taille)
-function room(yard, W, H) {
-  const key = `${yard}|${W}x${H}`;
+function room(yard, W, H, dry = false) {
+  const key = `${yard}|${W}x${H}|${dry ? 1 : 0}`;
   let R = rooms.get(key);
-  if (!R) { R = paintRoom(yard, W, H); rooms.set(key, R); if (rooms.size > 12) rooms.delete(rooms.keys().next().value); }
+  if (!R) { R = paintRoom(yard, W, H, dry); rooms.set(key, R); if (rooms.size > 12) rooms.delete(rooms.keys().next().value); }
   return R;
 }
 // Le navire au-dessus de la flottaison, recadré (gardé sur le bâti du navire).
@@ -1165,10 +1197,161 @@ function frame(S, t, W, H, yard) {
   return img;
 }
 
+// ---------- Le navire en construction (fiche d'une commande) ----------
+// La même salle, bassin vidé : le navire y prend forme au fil du délai. Coque en blocs posés du milieu vers les
+// extrémités par le pont roulant, en apprêt (gris, quelques blocs rouille), sous les échafaudages et les étincelles de
+// soudure ; puis la superstructure monte par étages ; puis la peinture gagne de l'arrière vers l'avant ; les
+// échafaudages tombent. À la livraison, le bassin se remplit : c'est la salle d'exposition.
+const HULL_END = 0.6, HOUSE_END = 0.8, PAINT_END = 0.93;
+// Étapes montrées au joueur (fiche d'une commande), à la part du délai écoulé où elles commencent.
+export const BUILD_STAGES = [[0, 'Coque'], [HULL_END, 'Superstructure'], [HOUSE_END, 'Peinture'], [PAINT_END, 'Essais'], [1, 'Livraison']];
+const PRIMERS = ['#8a918d', '#7f8884', '#9a6248'];
+const lumOf = (v) => (0.3 * (v & 255) + 0.59 * ((v >>> 8) & 255) + 0.11 * ((v >>> 16) & 255)) / 255;
+// Le navire entier : œuvres mortes du bâti (pixelship) + œuvres vives dessinées ici (antifouling, bulbe, hélice,
+// safran), son double en apprêt, la partie de chaque pixel (1 coque, 2 superstructure) et le bloc de chaque colonne.
+function fullShip(S, depth, u) {
+  const key = `${depth}`;
+  if (S._yard?.key === key) return S._yard;
+  let x0 = S.W, x1 = -1, y0 = S.H;
+  for (let y = 0; y < S.WL; y++) for (let x = 0; x < S.W; x++) if (S.sh.c[y * S.W + x]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); }
+  const w0 = Math.max(1, x1 - x0 + 1), h = Math.max(1, S.WL - y0);
+  let hx0 = w0, hx1 = -1;
+  for (let x = 0; x < w0; x++) if (S.sh.c[(S.WL - 1) * S.W + x + x0]) { hx0 = Math.min(hx0, x); hx1 = Math.max(hx1, x); }
+  if (hx1 < 0) { hx0 = 0; hx1 = w0 - 1; }
+  const len = Math.max(4, hx1 - hx0), pad = Math.max(1, Math.round(depth * 0.4)), w = Math.max(w0, hx1 + pad + 1), H = h + depth;
+  const paint = new Uint32Array(w * H), part = new Uint8Array(w * H), deck = new Int16Array(w);
+  for (let x = 0; x < w; x++) deck[x] = Math.min(h - 1, Math.round(S.deckAt(((x + x0 + 0.5) - S.X(0)) * S.mpp / S.L)) - y0 + 1);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w0; x++) {
+    const col = S.sh.c[(y + y0) * S.W + x + x0];
+    if (col) { paint[y * w + x] = I(col); part[y * w + x] = y >= deck[x] ? 1 : 2; }
+  }
+  // œuvres vives : fond plat, voûte et hélice à l'arrière, étrave et bulbe à l'avant
+  const red = RP('#a8382c'), bronze = RP('#c48a3c');
+  const big = depth > 8; // bulbe d'étrave et hélice : pas sur une vignette
+  const inside = (x, j) => {
+    const fx = (x - hx0) / len, fj = (j + 0.5) / depth, dxb = hx1 - x;
+    if (big && x > hx1 - depth * 0.3 && ((x - hx1 - depth * 0.08) / (depth * 0.34)) ** 2 + ((j - depth * 0.62) / (depth * 0.2)) ** 2 <= 1) return true; // le bulbe
+    if (fx < 0 || x > hx1) return false;
+    if (fx < 0.075) return fj <= 0.32 + 0.68 * Math.max(0, (fx - 0.03) / 0.045) ** 0.6 || (big && fx > 0.012 && fx < 0.026 && fj > 0.28 && fj < 0.96);
+    // l'étrave : presque droite, un peu inclinée, le pied arrondi vers la quille
+    return dxb >= fj * depth * 0.12 + Math.max(0, (fj - 0.7) / 0.3) ** 2 * depth * 0.9;
+  };
+  for (let j = 0; j < depth; j++) for (let x = 0; x < w; x++) {
+    if (!inside(x, j)) continue;
+    const edge = !inside(x, j + 1) || !inside(x - 1, j) || !inside(x + 1, j), fj = j / depth;
+    paint[(h + j) * w + x] = edge ? red[0] : fj < 0.14 ? red[3] : fj < 0.6 ? red[2] : red[1];
+    part[(h + j) * w + x] = 1;
+  }
+  const px = hx0 + Math.round(len * 0.047), py = h + Math.round(depth * 0.62), pr = Math.max(2, Math.round(depth * 0.26)); // l'hélice
+  if (big) for (let j = -pr; j <= pr; j++) for (let i = -1; i <= 1; i++) { const k = (py + j) * w + px + i; if (px + i >= 0 && py + j < H) { paint[k] = Math.abs(j) === pr ? bronze[0] : i < 0 ? bronze[3] : bronze[2]; part[k] = 1; } }
+  // blocs : de la longueur de la coque, posés du milieu (salle des machines) vers les deux bouts
+  const nb = Math.max(5, Math.min(11, Math.round(len / (26 * u)))), block = new Int8Array(w), order = [];
+  for (let x = 0; x < w; x++) block[x] = Math.max(0, Math.min(nb - 1, Math.floor(((x - hx0) / len) * nb)));
+  const s0 = Math.floor(nb * 0.42);
+  for (let k = 0; order.length < nb; k++) for (const b of k ? [s0 + k, s0 - k] : [s0]) if (b >= 0 && b < nb) order.push(b);
+  const rank = new Int8Array(nb); order.forEach((b, i) => { rank[b] = i; });
+  const tone = (b) => RP(PRIMERS[(b * 7 + 3) % 10 < 3 ? 2 : b % 2]);
+  // l'apprêt est à plat (ni nom, ni hublots, ni liston) : contour, pont éclairé, bordé, œuvres vives plus sombres
+  const primer = new Uint32Array(w * H), rim = new Int16Array(w);
+  for (let x = 0; x < w; x++) rim[x] = Math.round(S.rimAt(((x + x0 + 0.5) - S.X(0)) * S.mpp / S.L)) - y0;
+  const has = (x, y) => x >= 0 && y >= 0 && x < w && y < H && part[y * w + x] === 1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < w; x++) {
+    const k = y * w + x, v = paint[k];
+    if (!v) continue;
+    const r = tone(block[x]);
+    if (part[k] === 2) { const l = lumOf(v); primer[k] = l < 0.16 ? r[0] : l < 0.33 ? r[1] : l < 0.6 ? r[2] : l < 0.82 ? r[3] : r[4]; continue; }
+    primer[k] = !has(x - 1, y) || !has(x + 1, y) || !has(x, y + 1) || !has(x, y - 1) ? r[0] : y < rim[x] ? r[3] : y === h ? r[1] : y > h ? (y > h + depth * 0.6 ? r[1] : r[2]) : r[2];
+  }
+  for (let b = 1; b < nb; b++) { const x = hx0 + Math.round((b / nb) * len); for (let y = 0; y < H; y++) if (part[y * w + x] === 1) primer[y * w + x] = mixI(primer[y * w + x], I('#2a2c2e'), 0.45); } // joints
+  let sup = 0;
+  for (let x = 0; x < w; x++) for (let y = 0; y < deck[x]; y++) if (part[y * w + x] === 2) { sup = Math.max(sup, deck[x] - y); break; }
+  S._yard = { key, w, H, h, depth, paint, primer, part, deck, block, rank, nb, hx0, hx1, len, sup };
+  return S._yard;
+}
+
+// Hauteur du bordé au milieu du navire (de la flottaison au pont) : les œuvres vives en découlent, au tirant d'eau
+// d'un navire lège (les deux tiers du franc-bord).
+function sideOf(S) {
+  if (S._side) return S._side;
+  let n = 0, sum = 0;
+  for (let fr = 0.35; fr <= 0.65; fr += 0.05) { sum += S.WL - S.rimAt(fr); n++; }
+  S._side = Math.max(2, Math.round(sum / n));
+  return S._side;
+}
+function buildFrame(S, t, W, H, yard, p) {
+  const R = room(yard, W, H, true), { c } = R, { q } = c, img = new ImageData(W, H), px = new Uint32Array(img.data.buffer);
+  px.set(R.d);
+  const keelY = c.w1 - q(7), depth = Math.max(q(4), Math.min(keelY - c.w0 - q(4), Math.round(sideOf(S) * 0.65)));
+  const F = fullShip(S, depth, c.u), sx = Math.round((W - (F.hx1 + F.hx0)) / 2), top = keelY - F.H; // le navire centré sur sa coque
+  const put = (x, y, v) => { if (v && x >= 0 && y >= 0 && x < W && y < H) px[y * W + x] = v; };
+  // tins sous la quille : socle de béton, chapeau de bois
+  const tb = RP('#9a958c'), tw = RP('#8a5a34');
+  for (let x = sx + F.hx0 + q(5); x < sx + F.hx1 - q(4); x += q(13)) { for (let j = 0; j < q(4); j++) for (let i = 0; i < q(5); i++) put(x + i, keelY + j, j < 1 ? tw[2] : i === 0 ? tb[3] : i === q(5) - 1 ? tb[0] : tb[1]); }
+  const ph = Math.max(0, Math.min(1, (p - 0.03) / (HULL_END - 0.03))) * F.nb, placed = Math.floor(ph), frac = ph - placed;
+  const ps = Math.max(0, Math.min(1, (p - HULL_END) / (HOUSE_END - HULL_END))), pp = Math.max(0, Math.min(1, (p - HOUSE_END) / (PAINT_END - HOUSE_END)));
+  const supShown = Math.floor((ps * (F.sup + 1)) / q(6)) * q(6) + (ps >= 1 ? F.sup + 1 : 0), paintX = pp > 0 ? F.hx0 - 2 + pp * (F.len + 4 + depth * 0.5) : -1e9;
+  const reach = 22 * c.u, light = (X, v) => { const dx = Math.min(...c.spots.map((s2) => Math.abs(X - s2))); return dx < reach ? mixI(v, R.light, 0.12 * (1 - dx / reach)) : v; };
+  const hang = placed < F.nb ? F.rank.indexOf(placed) : -1, lift = Math.round((1 - frac) ** 1.4 * q(34)), sway = Math.round(Math.sin(t * 1.3) * Math.min(2, lift / q(8)));
+  for (let y = 0; y < F.H; y++) for (let x = 0; x < F.w; x++) {
+    const k = y * F.w + x, part = F.part[k];
+    if (!part) continue;
+    const b = F.block[x], r = F.rank[b], painted = x < paintX;
+    if (part === 1) {
+      if (r < placed) put(sx + x, top + y, light(sx + x, painted ? F.paint[k] : F.primer[k]));
+      else if (b === hang) put(sx + x + sway, top + y - lift, F.primer[k]);
+    } else if (ps > 0 && F.deck[x] - y <= supShown) put(sx + x, top + y, light(sx + x, F.paint[k]));
+  }
+  // échafaudages devant la coque posée (ils tombent derrière la peinture) : montants d'acier, planchers de bois
+  if (p < PAINT_END) {
+    const pole = RP('#c3c8c6'), plank = RP('#c79a5c'), gap = q(16), deckTop = (x) => top + F.deck[Math.max(0, Math.min(F.w - 1, x))] - q(2);
+    const on = (x) => x >= F.hx0 - 1 && x <= F.hx1 + 1 && F.rank[F.block[Math.max(0, Math.min(F.w - 1, x))]] < placed && x >= paintX;
+    for (let x = F.hx0 + 2; x <= F.hx1; x += gap) if (on(x)) for (let y = deckTop(x); y < keelY + q(4); y++) { put(sx + x, y, pole[3]); put(sx + x + 1, y, pole[1]); }
+    for (let y = keelY + q(4) - q(11); y > top + q(4); y -= q(11)) for (let x = F.hx0; x <= F.hx1 + 1; x++) if (on(x) && y >= deckTop(x)) { put(sx + x, y, plank[3]); put(sx + x, y + 1, plank[1]); }
+  }
+  // étincelles de soudure au joint du dernier bloc posé (pendant la coque), au pied des étages (superstructure)
+  const seams = [];
+  if (placed > 0 && placed <= F.nb && p < HULL_END + 0.02) { const b = F.rank.indexOf(placed - 1); for (const e of [b, b + 1]) if (e > 0 && e < F.nb) seams.push([F.hx0 + Math.round((e / F.nb) * F.len), 'v']); }
+  else if (ps > 0 && ps < 1) seams.push([F.hx0 + Math.round(F.len * 0.12), 'h']);
+  const n8 = Math.floor(t * 8), hot = I('#fff6c8'), warm = I('#ffbf4a'), glowC = I('#ffd27a');
+  seams.forEach(([x, kind], si) => {
+    reseed(1 + n8 * 13 + si * 7);
+    const yTop = top + F.deck[x] - (kind === 'h' ? supShown : 0), yBot = kind === 'h' ? top + F.deck[x] : keelY - 1;
+    const sy = yTop + Math.floor(rnd() * Math.max(1, yBot - yTop)), gx = sx + x;
+    const gr = q(9);
+    for (let yy = sy - gr; yy <= sy + gr; yy++) for (let xx = gx - gr; xx <= gx + gr; xx++) { const d = Math.hypot(xx - gx, yy - sy) / gr; if (d < 1 && xx >= 0 && yy >= 0 && xx < W && yy < H) px[yy * W + xx] = mixI(px[yy * W + xx], glowC, 0.6 * (1 - d) ** 2); }
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) put(gx + i, sy + j, Math.abs(i) + Math.abs(j) < 2 ? hot : warm);
+    for (let i = 0; i < 14; i++) { // la gerbe : jaillit, retombe en arc
+      const dir = rnd() < 0.5 ? -1 : 1, vx = (0.4 + rnd() * 1.2) * dir, age = (rnd() + (t * 2.5 + i * 0.37)) % 1, d = age * q(10);
+      const x = Math.round(gx + vx * d), y = Math.round(sy - d * 0.5 + d * d * 0.09 / c.u);
+      put(x, y, age < 0.5 ? hot : warm); if (age < 0.4) put(x - Math.sign(vx), y - 1, warm);
+    }
+  });
+  // le pont roulant : poutre jaune sous la frise, chariot au-dessus du bloc suspendu (ou garé au bout, en peinture)
+  const cr = RP('#e2b236'), dk = I('#2a2624'), by = c.wy + q(2), bh = q(4);
+  for (let x = c.pw; x < W - c.pw; x++) for (let j = 0; j < bh; j++) {
+    const diag = (x + j * 2) % (bh * 2) === 0 || (x - j * 2 + 999) % (bh * 2) === 0;
+    put(x, by + j, j === 0 ? cr[3] : j === bh - 1 ? cr[0] : diag ? cr[1] : cr[2]);
+  }
+  let tx = c.pw + q(14), hookY = by + bh + q(6);
+  if (hang >= 0) { tx = sx + F.hx0 + Math.round(((hang + 0.5) / F.nb) * F.len) + sway; let yb = keelY; for (let x = 0; x < F.w; x++) if (F.block[x] === hang) for (let y = 0; y < F.H; y++) if (F.part[y * F.w + x] === 1) { yb = Math.min(yb, top + y - lift); break; } hookY = yb - q(5); }
+  else if (ps > 0 && ps < 1) { tx = sx + F.hx0 + Math.round(F.len * 0.12); hookY = top + F.deck[F.hx0 + Math.round(F.len * 0.12)] - supShown - q(10); }
+  hookY = Math.max(by + bh + q(3), hookY);
+  // bandes noir et jaune aux bouts de la poutre et sur le chariot : une machine, pas une moulure dorée
+  const stripe = (x, y) => (Math.floor((x + y) / q(2)) & 1 ? dk : cr[2]);
+  for (const x0 of [c.pw, W - c.pw - q(10)]) for (let x = x0; x < x0 + q(10); x++) for (let j = 1; j < bh - 1; j++) put(x, by + j, stripe(x, by + j));
+  for (let j = 0; j < q(4); j++) for (let i = -q(4); i <= q(4); i++) put(tx + i, by - q(2) + j, j === 0 ? cr[4] : i === -q(4) || i === q(4) ? cr[0] : stripe(tx + i, by + j)); // chariot
+  for (let y = by + bh; y < hookY; y++) { put(tx - 1, y, dk); put(tx + 1, y, dk); }
+  for (let j = 0; j < q(3); j++) for (let i = -q(2); i <= q(2); i++) put(tx + i, hookY + j, j === 0 ? I('#f0c040') : I('#3a3634'));
+  if (hang >= 0) { const bl = sx + F.hx0 + Math.round((hang / F.nb) * F.len) + sway, br = sx + F.hx0 + Math.round(((hang + 1) / F.nb) * F.len) + sway; const yy = hookY + q(5); for (let k = 0; k <= 20; k++) { put(Math.round(tx + ((bl + 1 - tx) * k) / 20), Math.round(hookY + q(3) + ((yy - hookY - q(3)) * k) / 20), dk); put(Math.round(tx + ((br - 2 - tx) * k) / 20), Math.round(hookY + q(3) + ((yy - hookY - q(3)) * k) / 20), dk); } }
+  for (let i = 0; i < px.length; i++) if (R.fg[i]) px[i] = R.fg[i];
+  return img;
+}
+
 registerBackdrop('showroom', {
   // le navire tient dans les trois quarts de la largeur, la moitié de la hauteur
-  ship: (W, H) => ({ W: Math.round(W * 0.74), H: Math.round(H * 0.46) }),
-  frame,
+  ship: (W, H, arg = '') => ({ W: Math.round(W * 0.74), H: Math.round(H * 0.46), bare: /@0?\.\d|@0$/.test(arg) }),
+  // « chantier@0.45 » : le navire en construction, à 45 % du délai (fiche d'une commande)
+  frame: (S, t, W, H, arg) => { const [yard, p] = String(arg).split('@'); return p !== undefined && +p < 1 ? buildFrame(S, t, W, H, yard, Math.max(0, +p)) : frame(S, t, W, H, yard); },
 });
 // Chantiers qui ont leur salle (les six chantiers et les trois chantiers nationaux, sim/home.js).
 export const SHOWROOMS = Object.keys(STYLES);

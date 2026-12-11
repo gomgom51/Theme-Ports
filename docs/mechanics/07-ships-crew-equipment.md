@@ -134,6 +134,17 @@ Haifa white modernism and glass blocks, Gdańsk brick Gothic and amber lamps. Th
 (cranes, skyline, landmarks kept generic); in front, a local object and the yard's seal (a white hull on its slipway, in
 the country's colour; never a flag, which would read as a company). The ship is the order's real drawing (generation,
 options), its reflection ripples at 8 fps (still when animations are off); both ship styles work.
+A ship on order can be followed (owner's ask 2026-12-11, "when i bought a new ship you cannot see anything about it
+anywhere"): its row under « En construction » in My fleet has a small picture and opens the order window again as a
+build tracker (`buildWindow` in `ui/panels.js`), and so does a 🚧 tag in your colour at the end of the yard's name on
+the map (doc 01). In the same hall the basin is drained into a dry dock (`showroom:<yard>@<share>`, share of the delay
+gone by, `buildFrame` in `showroompx.js`): the hull goes up in blocks laid from midship outward by the overhead crane
+(grey or rust shop primer, no name yet, scaffolding, welding sparks), then the superstructure rises by tiers, the paint
+spreads from stern to bow, the scaffolding comes down for the sea trials, and at delivery the basin floods (the showroom
+picture). The deck stays bare (`bare` drawing option: no containers). Right column: the five stages (`BUILD_STAGES`:
+Coque, Superstructure, Peinture, Essais, Livraison; marks as on the advisors' « La route »: ✓ done, numbers, current in
+teal), progress bar, delivery date and days left, the options, the warranty and the price paid. Nothing to decide there:
+the order itself does not change.
 Delivery time = `buildDays` (yard days + options), 20 % shorter for the holder of the record « La flotte complète »,
 fixed at the order ([15](15-victories-honours.md)).
 The quote also multiplies by the generation's price (`genPriceK`) and adds the build options (below). Warranty: a
