@@ -4,7 +4,7 @@ export const CPS = {
   alertes: ['🔔'], flotte: ['🚢'], boutique: ['🏗'], bureau: ['💼', '🏢'], marches: ['📈'], journal: ['📰'],
   confiance: ['🤝'], vertu: ['💚'], etoile: ['★', '⭐'], etoile_mafia: ['✮'], enveloppe: ['✉'], embargo: ['⚖'], cereales: ['🌾'], brut: ['🛢'], raffines: ['⛽'],
   manufactures: ['📦'], cafe: ['☕'], fruits: ['🍌'], minerai: ['⛰'], charbon: ['⚫'], engrais: ['🧪'], machines: ['⚙'],
-  acier: ['🔩'], bois: ['🪵'], chimie: ['⚗'], gpl: ['🔥'], gnl: ['💧'], vehicules: ['🚗'], colis: ['🏭'], ancre: ['⚓'],
+  acier: ['🔩'], bois: ['🪵'], chimie: ['⚗'], gpl: ['🔥'], gnl: ['💧'], vehicules: ['🚗'], camions: ['🚚'], colis: ['🏭'], ancre: ['⚓'],
   vic_domination: ['🚩'], vic_reputation: ['🌟'], vic_legend: ['🏆'], vic_shadow: ['🗡'], aide: ['❤'], famille: ['♥'], appel: ['📣'], dossier: ['📋'],
   medaille1: ['🥇'], medaille2: ['🥈'], medaille3: ['🥉'], eco: ['🌿'], glace: ['❄'], danger: ['⚠'],
   pirates: ['☠'], infamie: ['💀'], interdit: ['⛔'], refus: ['🚫'], toxique: ['☣'], goeland: ['🐦'], police: ['🚔'], alarme: ['🚨'], gardes: ['🔫'], combat: ['⚔'],
