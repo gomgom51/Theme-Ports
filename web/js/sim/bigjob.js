@@ -17,9 +17,9 @@ import { gangName } from '../data/sanctions.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import { book, news, changeReputation, portName, shipLog, shipById, companyOf, lastTrip, rivalsOf } from './core.js';
 import * as eco from './economy.js';
-import { DARK, darkPort, trustAt, darkCapable, darkDetect, darkCaught, lateGrudge, scheduleAftermath, vendettaOf } from './dark.js';
+import { DARK, darkPort, darkCapable, darkDetect, darkCaught, lateGrudge, scheduleAftermath, vendettaOf } from './dark.js';
+import { starAt } from './mafia.js';
 import { cargoSteps, cargoCustomsK, gangPay } from './shady.js';
-import { homeOf } from './home.js';
 import { isBlacklisted, closedPort, addInfamy } from './shadow.js';
 import { onDarkDone, onDirty } from './honours.js';
 import { moveOrder, ORDER } from './order.js';
@@ -65,7 +65,7 @@ function regionOf(port) {
 }
 const regionFor = (kind, to, port) => (kind === 'milice' ? { name: BIG_KINDS.milice.region, ports: BIG_KINDS.milice.dests } : regionOf(kind === 'greve' ? port : to));
 // Navire capable : cargo ou porte-conteneurs comme pour une affaire noire, pétrolier à brut pour le brut volé ; jamais
-// un transpondeur scellé (navires de 2030 et après).
+// un transpondeur scellé (navires de 2029 et après).
 export const bigFits = (ship, kind) => (BIG_KINDS[kind].tanker ? !!eco.holdFor(ship.type, 'brut') && !sealedTransponder(ship) : darkCapable(ship));
 export const bigOpen = (state, cid) => (state.bigJobs || []).find((j) => j.by === cid && j.status === 'open') || null;
 // La compagnie recevra-t-elle la grosse affaire à sa prochaine escale dans un port noir qui lui fait confiance ?
@@ -122,7 +122,7 @@ function makeBigOffer(state, ctx, rng, ship, from) {
 // elle est proposée à un joueur ou prise par une IA (l'affaire noire ordinaire attend alors une autre escale).
 export function maybeBigOffer(state, ctx, rng, ship, port, notes, note) {
   const company = companyOf(state, ship);
-  if (!rng || !bigReady(state, company) || !darkPort(port) || trustAt(company, port) < DARK.trust) return false;
+  if (!rng || !bigReady(state, company) || !darkPort(port) || starAt(company, port) < 4) return false; // ✮4 : « de la famille » (sim/mafia.js)
   if (ship.status !== 'port' || ship.dark || ship.cargo || ship.seized) return false; // un colis discret voyage avec
   if (vendettaOf(state, company, port)) return false; // la Mafia de ce pays veut du sang, pas des affaires
   if (state.t - (company.bigAskAt ?? -1e9) < BIG.reoffer * D || !BIG_IDS.some((k) => bigFits(ship, k))) return false;
@@ -186,7 +186,7 @@ function rumour(state, j) {
 export const watchedOdds = (p) => Math.min(BIG.watchMax, Math.max(BIG.watchMin, p * BIG.watchK));
 export function bigDetect(state, ship, port) {
   const dk = ship.dark;
-  const p = darkDetect(ship, port, homeOf(state, ship), dk.steps || 0, dk.customsK ?? 1);
+  const p = darkDetect(ship, port, companyOf(state, ship), dk.steps || 0, dk.customsK ?? 1);
   const j = bigJob(state, dk.id);
   return Math.max(j?.watch && j.ports.includes(port) ? watchedOdds(p) : p, tipK(state, ship, p));
 }
@@ -315,9 +315,9 @@ const leadsRace = (state, cid) => { const f = bestFrac(state, state.companies[ci
 // Une IA sur la liste noire prend l'affaire si sa douane reste raisonnable : la grève contre le concurrent le plus proche
 // d'une victoire, sinon les armes, sinon le brut.
 function aiBigChoice(state, ship, o) {
-  const company = companyOf(state, ship), home = company.homePort;
+  const company = companyOf(state, ship);
   if (company.cash < (tankOf(ship) - ship.fuel) * eco.fuelPrice(state, ship.port, ship)) return false; // pas de quoi faire le plein
-  const safe = (to) => tipK(state, ship, darkDetect(ship, to, home, cargoSteps(state, ship), cargoCustomsK(state))) <= DARK.aiMaxDetect;
+  const safe = (to) => tipK(state, ship, darkDetect(ship, to, company, cargoSteps(state, ship), cargoCustomsK(state))) <= DARK.aiMaxDetect;
   const strike = o.jobs.find((j) => j.kind === 'greve').targets.filter((x) => safe(x.trip.to))
     .sort((a, b) => bestFrac(state, state.companies[b.cid]) - bestFrac(state, state.companies[a.cid]))[0];
   if (strike) return acceptBig(state, ship.id, o, 'greve', strike.cid).ok;

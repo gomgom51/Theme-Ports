@@ -34,6 +34,9 @@ Déposez ici vos fichiers MP3 (générés avec Suno, par exemple) sous ces noms 
   liste-noire.mp3  la compagnie est sur la liste noire internationale : saga solennelle (valse lente, trompette seule)
   liste-noireb.mp3 seconde chanson de la liste noire, après deux ans sur la liste (sans elle, la première continue)
   menace.mp3       un concurrent est à 90 % d'une victoire : compte à rebours
+  sans-loi.mp3     l'ordre des mers est sous 20 : « The Harbour March », faite par l'auteur du jeu avec Suno
+                   (3 min 33, pochette et métadonnées retirées, -16,4 LUFS, jouée au gain 0,27). Tout le monde
+                   l'entend ; elle passe avant les autres thèmes de situation, sauf « La flotte fantôme » en vue
   Sans ces fichiers, la musique du niveau continue.
 
   Chansons de scène (jouées une fois en entier à la place de la musique, puis la partie reprend la sienne ;

@@ -2,6 +2,8 @@
 import { K, C, S, shape, rect, circ, sparkle } from './icons.mjs';
 
 const BONE = ['#c9bfa6', '#f1ead6', '#ffffff'];
+const SILVER = ['#8a959b', '#b4bdc2', '#f1f4f5']; // l'argent des étoiles des gangs (STAR_COL de ui/mafiastar.js)
+const MAFIA_EDGE = '#5b3a8c'; // le violet de la Mafia
 const YEL = ['#c48f25', '#f2c230', '#fbe38a'];
 const GULL = ['#7d8a93', '#a9b5bc', '#d3dadd']; // gris perle du dos d'un goéland
 const rot = (a, cx, cy, body) => `<g transform="rotate(${a} ${cx} ${cy})">${body}</g>`;
@@ -90,6 +92,21 @@ export const MORE = {
   drogue: () => rot(-38, 32, 32,
     shape('M32 23H18Q9 23 9 32Q9 41 18 41H32Z', C.red, { shade: 'M0 34H34V44H0Z', light: 'M14 26.5Q12 28 12.4 31H30V26Z' }) +
     shape('M32 23H46Q55 23 55 32Q55 41 46 41H32Z', C.white, { shade: 'M30 34H58V44H30Z' })),
+  // L'étoile d'un gang (sim/mafia.js, ui/mafiastar.js) : argent, contour violet de la Mafia, comme sur les panneaux ;
+  // jamais l'étoile d'or de la réputation (★). Le niveau suit en texte (« ✮3 »).
+  etoile_mafia: () => {
+    const d = 'M32 4L39.6 21.6L58.6 23.3L44.2 35.9L48.5 54.6L32 44.8L15.5 54.6L19.8 35.9L5.4 23.3L24.4 21.6Z';
+    return `<clipPath id="gm1"><path d="${d}"/></clipPath><path d="${d}" fill="${SILVER[1]}"/>` +
+      `<path d="M32 30L58.6 23.3L48.5 54.6L32 44.8Z" fill="${SILVER[0]}" clip-path="url(#gm1)"/>` +
+      `<path d="M32 9L27 22.5L12 24L22 25L32 12Z" fill="${SILVER[2]}" clip-path="url(#gm1)"/>` +
+      `<path d="${d}" fill="none" stroke="${MAFIA_EDGE}" stroke-width="4.4" stroke-linejoin="round"/>`;
+  },
+  // L'enveloppe d'un service à la Mafia (sim/mafia.js FAVOURS) : papier kraft, un billet qui dépasse, cachet de cire violet.
+  enveloppe: () => shape(rect(14, 8, 30, 22, 2), C.green, { shade: rect(36, 6, 10, 26), light: rect(17, 11, 10, 3) }) +
+    `<path d="M20 15H38M20 20H32" stroke="${C.green[0]}" stroke-width="2" stroke-linecap="round"/>` +
+    shape(rect(6, 20, 52, 34, 3), C.card, { shade: 'M58 20V54H6Z', light: rect(9, 23, 12, 3) }) +
+    `<path d="M7 22L32 40L57 22" fill="none" ${S(3)}/>` +
+    shape(circ(32, 40, 6.5), [MAFIA_EDGE, '#7b4fb0', '#a985d6'], { shade: 'M38 36L38 48L26 48Z', light: circ(30, 38, 2) })
 };
 
 const SKIN = ['#b97a52', '#e2a878', '#f3c9a0'];

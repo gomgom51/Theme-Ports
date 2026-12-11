@@ -34,6 +34,7 @@ import { bigAlerts, watchDialog, dumpDialog } from './bigjob.js';
 import { isElectric } from '../sim/tech.js';
 import { CANAL_NAMES } from '../sim/context.js';
 import { canalShips } from './worldnow.js';
+import { taxDue, taxDay, taxDateText, TAX } from '../sim/home.js';
 
 const LEVELS = { urgent: 0, watch: 1, info: 2 };
 
@@ -124,6 +125,12 @@ export function computeAlerts(state, ctx, companyId) {
       `Découvert de ${money(-company.cash)} : au-delà de ${money(limit)}, la banque vous laisse ${BANK.noticeDays} jours, puis saisit un navire. Empruntez au Bureau ou vendez un navire.`,
       { panel: 'office' }, [`Découvert ${money(-company.cash)}`, `préavis de saisie à ${money(limit)}`]);
   }
+  // Impôt du 1er plus gros que la trésorerie, dans la semaine qui précède (règle n° 1 ; sim/home.js taxDue, game.taxWarn).
+  const taxT = taxDue(company), taxAt = taxDay(state);
+  if (taxAt - state.t <= TAX.warnDays * 24 && taxT.tax > Math.max(0, company.cash)) {
+    add('watch', '🏛', `Impôts du ${taxDateText(state)} : environ ${money(taxT.tax)} sur les bénéfices de ce mois, plus que votre trésorerie (${money(company.cash)}). Encaissez, vendez une cargaison ou empruntez avant, ou vous passerez à découvert.`,
+      { panel: 'office' }, [`Impôts le ${taxDateText(state)}`, `environ ${money(taxT.tax)} · trésorerie ${money(company.cash)}`]);
+  }
   const credit = creditLimit(state, company);
   if (company.debt > 0 && company.debt > credit * 0.85) {
     add('watch', '💳', `Emprunts à ${pct((company.debt / Math.max(1, credit)) * 100)} de votre plafond de crédit : la banque ne prêtera bientôt plus.`, { panel: 'office' }, ['Crédit', `${pct((company.debt / Math.max(1, credit)) * 100)} du plafond utilisé`]);
@@ -186,7 +193,7 @@ export function computeAlerts(state, ctx, companyId) {
       const gr = gapRisk(ship, v.to); // transpondeur basculé en mer : le trou dans la trace (sim/shady.js)
       if (gr) add('watch', '📡', `Le ${ship.name} a basculé son transpondeur en mer et fait route vers ${PORTS[v.to].name} qui applique les sanctions : 1 risque sur ${Math.round(1 / gr.odds)} qu'on remarque le trou dans sa trace (amende de ${money(gr.fine)}, navire retenu ${gr.held} jours).`, go, [ship.name, `trou dans la trace · contrôle 1 sur ${Math.round(1 / gr.odds)} à ${PORTS[v.to].name}`]);
       if (ship.contraband) {
-        const p = detectionChance(ship, v.to, company.homePort, ship.contraband.steps || 0, ship.contraband.customsK ?? 1);
+        const p = detectionChance(ship, v.to, company, ship.contraband.steps || 0, ship.contraband.customsK ?? 1);
         if (p >= 0.15) add('watch', '📦', `Le ${ship.name} transporte un colis caché vers ${PORTS[v.to].name}, où la douane est sévère.`, go, [ship.name, `colis caché · fouille ${Math.round(p * 100)} % à ${PORTS[v.to].name}`]);
       }
       const c = ship.cargo?.contractId ? contractById(state, ship.cargo.contractId) : null;
@@ -207,10 +214,14 @@ export function computeAlerts(state, ctx, companyId) {
       if (risk > 0) add(risk >= 1 ? 'urgent' : 'watch', '❄', `Le ${ship.name} risque de trouver ${PORTS[to].name} pris par les glaces à son arrivée (${risk >= 1 ? 'certain' : pct(risk * 100)}, ${forecastText(state, to, ship)}) : un brise-glace coûterait ${escortText(ship, state)}. Accélérez si possible.`, go, [ship.name, `glaces à l'arrivée à ${PORTS[to].name} (${risk >= 1 ? 'certain' : pct(risk * 100)})`]);
     }
     if (ship.dark && !ship.dark.big && ship.status === 'sea' && ship.voyage) { // grosse affaire : ui/bigjob.js bigAlerts
-      const p = tipK(state, ship, darkDetect(ship, ship.voyage.to, company.homePort, ship.dark.steps || 0, ship.dark.customsK ?? 1, ship.dark.kind));
+      const p = tipK(state, ship, darkDetect(ship, ship.voyage.to, company, ship.dark.steps || 0, ship.dark.customsK ?? 1, ship.dark.kind));
       if (ship.dark.kind === 'vip') add(p >= 0.2 ? 'urgent' : 'watch', jobKind(ship.dark).icon, `Passager de marque à bord du ${ship.name} : la douane de ${PORTS[ship.voyage.to].name} le trouve dans ${Math.round(p * 100)} % des cas (vendetta de la Mafia).`, go, [ship.name, `passager de marque · fouille ${Math.round(p * 100)} % à ${PORTS[ship.voyage.to].name}`]);
       else add(p >= 0.2 ? 'urgent' : 'watch', jobKind(ship.dark).icon, `Cargaison noire à bord du ${ship.name} : la douane de ${PORTS[ship.voyage.to].name} la trouve dans ${Math.round(p * 100)} % des cas (confiscation, scandale).`, go, [ship.name, `cargaison noire · fouille ${Math.round(p * 100)} % à ${PORTS[ship.voyage.to].name}`]);
     }
+    // L'enveloppe d'un gang (sim/mafia.js) : à remettre avant sa date ; en retard, à rapporter, sinon une étoile perdue.
+    const E = ship.envelope;
+    if (E && !E.back) add(E.deadline - state.t < 7 * 24 ? 'urgent' : 'watch', '✉', `Enveloppe à bord du ${ship.name} : à remettre à ${PORTS[E.to].name} avant le ${date(E.deadline, true)} (${money(E.pay)}). En retard, il faudra la rapporter à ${PORTS[E.from].name}.`, go, [ship.name, `enveloppe pour ${PORTS[E.to].name} · avant le ${date(E.deadline, true)}`]);
+    else if (E) add('urgent', '✉', `Trop tard pour l'enveloppe du ${ship.name} : rapportez-la à ${PORTS[E.from].name} avant le ${date(E.back, true)}, ou ${gangName(E.from)} vous retirera une étoile.`, go, [ship.name, `rapporter l'enveloppe à ${PORTS[E.from].name} · avant le ${date(E.back, true)}`]);
     // Visite du chantier (sim/survey.js) : un seul rappel, deux mois avant (SURVEY.remind), avec la valeur de revente
     // (vendre avant la visite est un choix), puis le retard.
     const stage = ship.status === 'laidup' ? null : surveyStage(state, ship);

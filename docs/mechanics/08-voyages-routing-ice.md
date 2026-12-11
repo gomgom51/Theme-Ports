@@ -68,7 +68,7 @@ canal tolls paid, escort-out paid, `voyage` object created, trip record, tender 
 
 1. Slow-steaming virtue (`slowVirtue`, only if speed ≤ 95 % of service, full at ≤ 75 %, scaled by
    sea days up to 10); an electric ship earns `ELECTRIC.virtue` per month at sea.
-2. Port fee; automatic refuel for 2030+ ships (`autoFuel`, full tank); the trip record closes (a laden trip to or
+2. Port fee; automatic refuel for 2029+ ships (`autoFuel`, full tank); the trip record closes (a laden trip to or
    from a seasonal port counts for "Le brise-glace"); first visit to a port → trust +0.5 × (1 − trust/110) (and
    "Toutes les escales" record progress).
 3. Seasonal port already frozen → escort in, ship `iced`.

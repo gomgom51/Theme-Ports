@@ -25,7 +25,8 @@ cards and today's target with its parts.
   (see "Trust vs rivals" below).
 - Every change is logged by cause (`standingMonth`) for the monthly summary.
 
-(Do not confuse with `company.trust[port]` = gangs' trust, see [11](11-grey-black-trade.md).)
+(Do not confuse with `company.mafia[port]` = the gangs' stars ★1–★4, see [11](11-grey-black-trade.md); the old `company.trust[port]`
+is only read once, to convert a save.)
 
 ## Who reads trust
 
@@ -71,7 +72,9 @@ honest company reached the cap of 95 within about eighteen months. Now shippers 
 - **Reliability** = 1 − slips / deliveries (`company.rel = { d, s }`). Every trust loss from your service counts as
   a slip weighed by its size (`loss / TRUST.slip`, a late delivery ≈ 1, at most `TRUST.maxSlip` 3 for one mishap: a
   wreck is not six late deliveries). Not slips: the drift back to the target, a takeover, a change of flag. Both
-  counts fade by `TRUST.memory` (× 0.9) every month: shippers remember about ten months.
+  counts fade by `TRUST.memory` (× 0.9) every month: shippers remember about ten months. A late or damaged delivery
+  forgiven by the moral credit of the deeds held ([15](15-victories-honours.md), `MORAL`) costs no trust and no slip.
+- **Trusted carrier**: reputation 90 or more makes every shipper pay 5 % more (`TRUSTED`, doc 05).
 - **Small record, cautious judgement**: the gap to the market is weighed by d / (d + `TRUST.prior` 20), as if you
   also had 20 average deliveries. Without it one late delivery cut a two-ship company's target by 15 points
   (rule 3: small fleets must stay viable). A new company starts at the market's level.
@@ -160,7 +163,9 @@ HUD feedback (`main.js` `standingFloats`): each one-off change (any source excep
 `STANDING_DRIFT` = clean conduct, forgetting) is queued in `company.standingPings` (humans only) and
 shown at once as a floating "±x 🤝/💚" with its sound (trust: a bowling strike `sons/confiance-plus.mp3` (1.3 s; owner's pick 2026-12-09, in place of the eagle's cry) / two long, low crow caws
 `sons/confiance-moins.mp3` (1.4 s; owner's pick 2026-12-01, long caws instead of the short ones 2026-12-02), levelled together and played at the same gain; virtue: harp up / down),
-even under one point. The daily drift stays silent and only floats a number per whole point.
+even under one point. The daily drift stays silent and only floats a number per whole point. These sounds never overlap the
+bell (owner's pick 2026-12-09): the bell, trust and virtue sounds that arrive together play one after the other, in that
+order (`SEQ_ORDER` queue in `ui/audio.js`, below).
 
 Reputation 90 with three deeds also gives a seat at the maritime council: one measure a year for everyone
 ([10](10-world-events.md), `sim/council.js`).

@@ -17,6 +17,7 @@ const companyEgg = (co) => (co?.human ? eggFor(co.name, 'company') : null);
 // Son de départ un départ sur `every` : le premier après le baptême, puis tous les `every` (compteur de voyages du
 // navire, `st.n`). Le baptême est retenu pour la séance ; après un rechargement, le compte part du premier voyage.
 const namedAt = new Map();
+const cashCount = new Map(); // encaissements depuis le baptême, par navire (cashQuip)
 export function eggDue(ship, egg) {
   if (!egg.every) return true;
   const n = ship.st?.n ?? 1, base = namedAt.get(ship.id) ?? 0;
@@ -44,6 +45,7 @@ export function captainNamed(app, ship) {
   const line = comboFor(shipEgg(ship), egg) || egg.toast;
   if (line) app.toast(`✨ ${line}`, { timeout: 5000 });
   if (egg.wager) ship.fogg = null; // le pari repart du jour du baptême
+  cashCount.delete(ship.id); // le perroquet parle au premier encaissement après le baptême
 }
 
 // Début de partie : les compagnies des joueurs dont le nom cache quelque chose.
@@ -77,9 +79,16 @@ export async function sailAsk(app, ship) {
 export const searchQuip = (state, companyId) => companyEgg(state.companies[companyId])?.search || null;
 
 // Encaissement d'un contrat ou vente de négoce : le perroquet du capitaine.
+// Encaissement d'un navire dont le capitaine a un perroquet (Flint) : le mot à chaque fois, la voix (sa prise, montée et
+// voilée) au premier encaissement après le baptême puis un sur `cashEvery`, après la caisse (compte de la séance).
+const CASH_LEN = 1.0; // la caisse a sonné l'essentiel
 export function cashQuip(app, ship) {
   const egg = ship && captainEgg(ship);
-  if (egg?.cash && humanOwned(app.state, ship)) app.toast(`🐦 ${egg.cash}`, { timeout: 4000 });
+  if (!egg?.cash || !humanOwned(app.state, ship)) return;
+  app.toast(`🐦 ${egg.cash}`, { timeout: 4000 });
+  const n = (cashCount.get(ship.id) ?? 0) + 1;
+  cashCount.set(ship.id, n);
+  if (egg.file && (n - 1) % (egg.cashEvery || 1) === 0) app.audio.playEgg(egg, CASH_LEN);
 }
 
 // Une fois par jour de jeu : le pari du tour du monde. On cumule la longitude parcourue (signée) et on garde un repère

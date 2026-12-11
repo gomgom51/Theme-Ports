@@ -117,7 +117,34 @@ delivered ship keeps its yard factor in its value (`ship.yardK`) and carries its
 `NEWBUILD_AID.years` (5), it pays back the unexpired share (`aidOwed`), which is also deducted from the fleet value
 meanwhile. Shown in the Neuf tab's hint, the order window and the Vendre tab.
 The Neuf tab opens on the company's own country's yard (`homeYard`: Rotterdam for NL, Shanghai for CN…), else the
-cheapest yard. The order window takes an optional ship name (24 characters; otherwise one is picked at delivery).
+cheapest yard; its yard chips and model cards show the delay and price without options. Picking a model (picture, radar
+or Commander) opens the **order window** (`orderWindow` in `ui/panels.js`, owner's pick 2026-12-09, as drawn in the
+2026-11-28 proposal): the ship on the left as it would be delivered (picture, pros and cons, Caractéristiques, all
+redrawn on every tick), the build options on the right, one row each to tick (`optionRows` in `ui/tech.js`: icon, name,
+effect, what it adds to this ship's price and delay, ✔ when on; an option the model can't take yet is greyed with the
+reason), then the price, resale, delivery, warranty, loan or missing-money note and an optional ship name (24
+characters; otherwise one is picked at delivery). The Commander button follows the price through its three states.
+The last options ticked stay in `app.form.buildOpts` for the next window.
+Each yard is a showroom (owner's pick 2026-12-10, "the feeling of a premium dealership when choosing options"): in the
+order window the ship floats in an indoor display basin under two spotlights, in front of the yard's own hall, every
+yard in its country's style (`ui/showroompx.js`, `room: 'showroom:<yard>'` on the picture): Yokohama cypress and
+paper screens, Shanghai Art Deco, Busan painted beams and silk lanterns, Singapour shophouse tiles and shutters, Dubaï
+lattice screens and copper lanterns, Rotterdam brick and Delft tiles, Ras Laffan limestone niches and palm-mat ceiling,
+Haifa white modernism and glass blocks, Gdańsk brick Gothic and amber lamps. Through the window, the yard's own harbour
+(cranes, skyline, landmarks kept generic); in front, a local object and the yard's seal (a white hull on its slipway, in
+the country's colour; never a flag, which would read as a company). The ship is the order's real drawing (generation,
+options), its reflection ripples at 8 fps (still when animations are off); both ship styles work.
+A ship on order can be followed (owner's ask 2026-12-11, "when i bought a new ship you cannot see anything about it
+anywhere"): its row under « En construction » in My fleet has a small picture and opens the order window again as a
+build tracker (`buildWindow` in `ui/panels.js`), and so does a 🚧 tag in your colour at the end of the yard's name on
+the map (doc 01). In the same hall the basin is drained into a dry dock (`showroom:<yard>@<share>`, share of the delay
+gone by, `buildFrame` in `showroompx.js`): the hull goes up in blocks laid from midship outward by the overhead crane
+(grey or rust shop primer, no name yet, scaffolding, welding sparks), then the superstructure rises by tiers, the paint
+spreads from stern to bow, the scaffolding comes down for the sea trials, and at delivery the basin floods (the showroom
+picture). The deck stays bare (`bare` drawing option: no containers). Right column: the five stages (`BUILD_STAGES`:
+Coque, Superstructure, Peinture, Essais, Livraison; marks as on the advisors' « La route »: ✓ done, numbers, current in
+teal), progress bar, delivery date and days left, the options, the warranty and the price paid. Nothing to decide there:
+the order itself does not change.
 Delivery time = `buildDays` (yard days + options), 20 % shorter for the holder of the record « La flotte complète »,
 fixed at the order ([15](15-victories-honours.md)).
 The quote also multiplies by the generation's price (`genPriceK`) and adds the build options (below). Warranty: a
@@ -127,7 +154,8 @@ delivered ship gets free repairs for `WARRANTY_DAYS` (365) days (`ship.warrantyU
 
 ## Technology race (`data/tech.js`, `sim/tech.js`, `ui/tech.js`, owner's design "direction II")
 
-Every 1 January from 2028 the yards show one step (`TECH_STEPS`); a ship ordered that year carries every step up to
+Every 1 January from 2028 the yards show two steps, all six out by 2030 (`TECH_STEPS`; owner's pick 2026-12-10: a game is
+played in seven to nine years and the old one-a-year calendar ended in 2033, when most games were nearly decided); a ship ordered that year carries every step up to
 its order year for ever (`ship.gen`, set at order and delivery; starting fleets are `gen 0`, and a used listing carries
 the generation of its build year when it is after 2027, without options: `listing.gen`, priced in, shown as a
 "génération N" tag and in the specs, copied to the ship on purchase). Effects
@@ -136,28 +164,32 @@ are read off the ship, so tuning `data/tech.js` also changes ships already in se
 | Year | Step | Effect on new ships | Price |
 |---|---|---|---|
 | 2028 | Coques profilées 🌊 | burn × 0.9 | — |
-| 2029 | Moteurs rapides ⚙ | +1 knot for the same fuel | +5 % |
-| 2030 | Avitaillement automatique ⛽ | refuels at every call (`autoFuel`: the automatic refuel on arrival), **sealed transponder** (no discreet parcels, no dark jobs, no jammer; the shadow AI stops ordering new ships from then) | — |
-| 2031 | Voiles rigides ⛵ | burn × 0.85 | +5 % |
-| 2032 | Propulsion électrique ⚡ | the Électrique build option (below) | — |
-| 2033 | Nanomachines 🔧 | the hull repairs itself `SELF_REPAIR.perDay` (0.25) points a day up to 95 % | +8 % |
-| 2034+ | Progrès de l'année ⚙ | burn × 0.97 each year (`TECH_YEARLY`) | — |
+| 2028 | Moteurs rapides ⚙ | +1 knot for the same fuel | +5 % |
+| 2029 | Ravitaillement automatique ⛽ | refuels at every call (`autoFuel`: the automatic refuel on arrival), **sealed transponder** (no discreet parcels, no dark jobs, no jammer; the shadow AI stops ordering new ships from then) | — |
+| 2029 | Voiles rigides ⛵ | burn × 0.85 | +5 % |
+| 2030 | Propulsion électrique ⚡ | the Électrique build option (below) | — |
+| 2030 | Nanomachines 🔧 | the hull repairs itself `SELF_REPAIR.perDay` (0.25) points a day up to 95 % | +8 % |
+| 2031+ | Progrès de l'année ⚙ | burn × 0.97 each year (`TECH_YEARLY`) | — |
 
 Knots are a factor on the real speed (`speedMod` = crew skill × `techSpeed`), shown as "+1 nœud" beside the speed
 slider and added to the ship's specs. Burn goes through `burnMod` (equipment × `techBurn`). The value and resale of a
 ship keep its generation and options (`techValueK` in `shipValue` and `resaleAt`), so a recent ship resells dearer.
+Saves from v0.036 and before (save version 6, `STEPS[6]` in `sim/migrations.js`) move every generation already built,
+on order or for sale, and every future contract's `minGen`, to the new year that carries at least the same steps
+(2029 → 2028, 2030 and 2031 → 2029, 2032 and 2033 → 2030, 2034 on → three years earlier): no ship loses a step and none
+gains the sealed transponder.
 
-**Build options** (`BUILD_OPTIONS`, chips on the Neuf tab, kept in `app.form.buildOpts`, stored as `ship.opts`): Moteur
+**Build options** (`BUILD_OPTIONS`, ticked in the order window, kept in `app.form.buildOpts`, stored as `ship.opts`): Moteur
 économique (+6 %, +10 days, burn × 0.85), Moteur renforcé (+5 %, +10 days, +1 knot), Cales agrandies (+5 %, +15 days,
 capacity × 1.08, `shipDwt`), Faible tirant d'eau (+4 %, +15 days, draft −0.8 m, `shipDraft`, so `fitsPort(p, ship)`
 opens more ports), Classe glace (the `glace` equipment fitted at the yard at half its price, +10 days). Every capacity
 and draft check reads `shipDwt` / `shipDraft` from the ship (`fitsPort` takes the ship, or a type id for a model).
 
-**Electric ships** (`ELECTRIC`, option `electrique`: +25 %, +20 yard days; models up to 60 000 t from 2032, bigger
-ones from 2035, `optionOpen`; the card says "Pas de version électrique avant 2035" otherwise; a green-city home port is
+**Electric ships** (`ELECTRIC`, option `electrique`: +25 %, +20 yard days; models up to 60 000 t from 2030, bigger
+ones from 2032, `optionOpen`; the card says "Pas de version électrique avant 2032" otherwise; a green-city home port is
 two years ahead, option and battery, `electricLead` in [03](03-home-ports.md), `ship.elecAhead`). The battery replaces
 the fuel tank but keeps its units: `ship.fuel` is charge in tonnes-equivalent, so consumption, gauges, voyages and
-running dry use the same code. Capacity `tankOf(ship)` = service burn × `rangeDays` (6 days of sea for a 2032 ship,
+running dry use the same code. Capacity `tankOf(ship)` = service burn × `rangeDays` (6 days of sea for a 2030 ship,
 +3 per later generation, at most 30 and never more than the model's tank); every tank check reads `tankOf`. Energy
 price `eco.fuelPrice(state, port, ship)` = `elecPrice` (55 % of the reference fuel price, following only 30 % of its
 moves), times `ELECTRIC.generator` (3) in ports without a charging station (size 1–2: a rented generator, so a ship is
@@ -168,12 +200,12 @@ out of range at 85 % of service speed, so the AI and the captain never pick them
 charge in % "sur N j", the Port call pump becomes "Recharge" (full-charge price, charge in %), the departure card says
 "Batterie nécessaire", pros "Électrique : plus de fioul, de la vertu en mer", con "Autonomie N jours, recharge chère
 dans les petits ports". The virtuous AI orders electric ships (with the economy engine) once the battery lasts 12 days
-(2034).
+(2032).
 
 **Screens**: the January note `techshow` opens the ship show (`techShowDialog`: timeline of steps done, this year's
-and next year's, gains and catches in words, figures on hover; "Voir les navires neufs" opens the Neuf tab). The Neuf
+two and next year's two, gains and catches in words, figures on hover; "Voir les navires neufs" opens the Neuf tab). The Neuf
 tab starts with a strip (generation, step icons, price rise, a 🏗 button to reopen the show, the sealed-transponder
-warning in red), then the yards and the option chips; cards and the order window show the generation's real figures
+warning in red), then the yards; cards and the order window show the generation's real figures
 and its pros (`shipRoles` with `ship`: burns less, faster, refuels itself, repairs itself, enlarged holds, shallow
 draught; con: sealed transponder, which also hides the discretion scale). The ship sheet has a Génération tile
 ("classique" for gen 0, "sous garantie" under it while the warranty runs). The AI orders the same way; the virtuous AI
@@ -182,8 +214,8 @@ with the economy engine.
 
 **Look of new ships** (`ui/futureships.js`, owner's pick "new generation", lifted step by step): the drawing follows
 the ship's generation and options through a drawing key, `artKey(type, gen, opts)` → `type` (gen 0 and anything
-before 2028: today's art, unchanged), `type@n` (2028–2030: X-bow, enclosed bridge, pale hull `#eef0ec` with teal
-boot and trim), `type@s` (2031 on: the same plus rigid wing sails with company-colour tops, `SAILS` per model; the
+before 2028: today's art, unchanged), `type@n` (2028: X-bow, enclosed bridge, pale hull `#eef0ec` with teal
+boot and trim), `type@s` (2029 on: the same plus rigid wing sails with company-colour tops, `SAILS` per model; the
 containerships, the LNG carrier and the heavy-lift ship have none) or `type@e` (Électrique option: no funnel, company
 colour and emblem on a band across the house, solar panels on hatches and house roof, a teal battery bay, slim hull
 on hydrofoils `lift: { kind: 'foil' }`; the coaster hovers on an air cushion with ducted fans, `HOVER`). `artOf(key)`
@@ -194,9 +226,9 @@ and event scenes (`sceneShipOf` → `art`; a lifted ship shows no antifouling ke
 styles (fine, chunky) draw them. Age shows as rust and dents only on electric ships (no smoke).
 
 **Future goods and contracts** (owner's design: new goods reserved for newer ships, better paid). Eight goods appear
-one or two a year (`future` in `data/goods.js`, one per hold family): silica sand 🏜 2029 (bulk), data centre
-containers 🖥 2030, metallic glass 🪟 and wind turbine blades 🌬 2031, liquid hydrogen 🫧 and green methanol 🌱 2032,
-mRNA vaccines 💉 (perishable, useful goods: virtue) and grid batteries 🔋 2033. They never reach the markets
+with the inventions, all by 2030 (`future` in `data/goods.js`, one per hold family; owner's pick 2026-12-10, 2029–2033
+before): silica sand 🏜 (bulk) and data centre containers 🖥 2028, metallic glass 🪟, wind turbine blades 🌬, liquid
+hydrogen 🫧 and green methanol 🌱 2029, mRNA vaccines 💉 (perishable, useful goods: virtue) and grid batteries 🔋 2030. They never reach the markets
 (`MARKET_GOODS`); each exporter in `FUTURE_ROUTES` (no embargoed country) offers one contract at a time
 (`FUTURE_CONTRACTS`: pay × 1.4), only for ships of that generation or newer (doc 05). Their drawings, and the
 rigid sail ⛵ and electric ⚡ step icons (also the Électrique build option), are in `tools/icons/more.mjs` (owner's OK
@@ -221,7 +253,7 @@ report.
 Condition 0–100 falls at sea (`wearPerHour`, storms ≥ force 9, incidents, sabotage). Effects:
 incidents (`wearRisk`), sinking, speed below 50 %, inspections (threshold 55, or 62 if > 20 y),
 insurance void below `SEAWORTHY` 40 at departure, value. Repair at a yard (`repairCost`, see [04](04-economy-market.md));
-free during a new ship's first year (warranty), and ships of 2033 or later repair themselves up to 95 % (nanomachines).
+free during a new ship's first year (warranty), and ships of 2030 or later repair themselves up to 95 % (nanomachines).
 A ship held by port-state inspectors can be repaired above their forced target without waiting for release
 (`repairQuote`, see [09](09-sea-risks.md)).
 Thresholds have one definition each in `sim/incidents.js`: `inspectionThreshold`, `SLOW_BELOW` 50, `STORM_SINK_BELOW` 22

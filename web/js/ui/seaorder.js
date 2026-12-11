@@ -1,8 +1,9 @@
 // L'ordre des mers à l'écran (choix du propriétaire, 2026-12-08/09) : une carte en bas, juste à droite du classement,
 // de la même hauteur que lui. Fond de mer grise d'orage (#46606b → #34484f) avec des rayons de carte marine qui partent
-// de derrière le couteau et de derrière l'étoile, en miroir. Une barre : violet aux ombres (le fond de la victoire de
-// la flotte fantôme) côté couteau planté dans la table, qui se fond dans le marbre blanc (celui de la réputation) côté
-// étoile, liseré argent → or. Cinq zones de même largeur, une par palier (orderBand) ; le curseur prend la couleur de
+// de derrière les deux étoiles, en miroir. Une barre : violet aux ombres (le fond de la victoire de la flotte fantôme) côté
+// étoile de la Mafia (argent, contour blanc, sans chiffre : la confiance des gangs, choix du propriétaire 2026-12-10 ; elle
+// remplace le couteau, qui reste le symbole de la flotte fantôme), qui se fond dans le marbre blanc (celui de la réputation)
+// côté étoile d'or, liseré argent → or. Cinq zones de même largeur, une par palier (orderBand) ; le curseur prend la couleur de
 // sa zone. En bas, sur le papier crème du journal, ce que le palier change (flèches, comme « En ce moment ») ; au
 // survol, les six règles du jour ; au clic, ce qui a fait bouger l'ordre ce mois-ci. La règle est dans sim/order.js.
 import { orderOf, orderRules, orderMonth, orderBand, pullOf, shadyWeight, ORDER, COUNCIL } from '../sim/order.js';
@@ -13,6 +14,7 @@ import { BIG } from '../sim/bigjob.js';
 import { h, dialog, numMax1, pctOf } from './dom.js';
 import { gradeSVG } from './grade.js';
 import { getLang, tr } from '../i18n.js';
+import { starSVG, STAR_COL } from './mafiastar.js';
 
 // Les cinq paliers, du sans-loi au contrôle (orderBand + 2) : nom et couleur du curseur.
 const STAGES = [
@@ -52,7 +54,7 @@ const WHY = {
   caught: 'Affaires de l\'ombre saisies par la douane',
 };
 
-// ---------- Survol du couteau et de l'étoile : ce qui fait bouger la jauge (demande du propriétaire, 2026-12-09) ----------
+// ---------- Survol des deux étoiles (Mafia, or) : ce qui fait bouger la jauge (demande du propriétaire, 2026-12-09) ----------
 // Poids d'une cause en barres (gradeSVG) : une barre pour un demi-point, une de plus chaque fois que le mouvement double.
 const weight = (d) => Math.max(0.5, Math.min(5, Math.round((1 + Math.log2(Math.abs(d) / 0.5)) * 2) / 2));
 // [texte, points, précision] ; les points viennent des constantes (sim/order.js, dark.js, bigjob.js), l'écran suit les règles.
@@ -93,42 +95,23 @@ function popOf(state, side, me) {
   ]);
 }
 
-// ---------- Dessins : le couteau planté dans la table (médaille de la flotte fantôme, sans le médaillon) et l'étoile ----------
+// ---------- Dessins : l'étoile de la Mafia (ui/mafiastar.js, contour blanc) et l'étoile d'or ----------
 const K = '#1c2a33';
-const COL = {
-  brass: ['#c48f25', '#e6b23d', '#f6d679'], red: ['#872c28', '#c4362c', '#e0705f'],
-  steel: ['#647078', '#8f9aa0', '#c0c7ca'], wood: ['#843f1a', '#a6582a', '#c57944'],
-};
-let uid = 0;
-function shape(d, col, { shade, light } = {}) {
-  const id = `so${++uid}`;
-  return `<clipPath id="${id}"><path d="${d}"/></clipPath><path d="${d}" fill="${col[1]}"/>`
-    + (shade ? `<path d="${shade}" fill="${col[0]}" clip-path="url(#${id})"/>` : '')
-    + (light ? `<path d="${light}" fill="${col[2]}" clip-path="url(#${id})"/>` : '')
-    + `<path d="${d}" fill="none" stroke="${K}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
-}
-const rect = (x, y, w, hh, r = 0) => `M${x + r} ${y}H${x + w - r}${r ? `Q${x + w} ${y} ${x + w} ${y + r}` : ''}V${y + hh - r}${r ? `Q${x + w} ${y + hh} ${x + w - r} ${y + hh}` : ''}H${x + r}${r ? `Q${x} ${y + hh} ${x} ${y + hh - r}` : ''}V${y + r}${r ? `Q${x} ${y} ${x + r} ${y}` : ''}Z`;
-const circ = (cx, cy, r) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+const BRASS = ['#c48f25', '#e6b23d', '#f6d679'];
 let art = null;
 function drawings() {
   if (art) return art;
-  const knife = `<svg viewBox="0 0 64 64" class="so-knife" aria-hidden="true"><g transform="translate(32 30.5) scale(1.38) translate(-32 -30.5)">`
-    + `<g transform="rotate(9 32 46) translate(0 1.5)">`
-    + shape('M29.6 25H34.4V44L32 48L29.6 44Z', COL.steel, { shade: 'M32 23H36V50H32Z', light: rect(30.4, 26, 1.2, 15) })
-    + shape(rect(24, 21, 16, 4.6, 2.3), COL.brass, { shade: rect(32, 23.3, 10, 4) })
-    + shape(rect(29.4, 12.5, 5.2, 9, 1.4), COL.red, { shade: rect(32, 12, 4, 11) })
-    + `<path d="M29.4 15.5H34.6M29.4 18.5H34.6" stroke="${K}" stroke-width="1.3"/>`
-    + shape(circ(32, 11.5, 2.8), COL.brass) + '</g>'
-    + shape('M11 44H53L51 52H13Z', COL.wood, { shade: 'M0 49H64V60H0Z', light: rect(13, 45.2, 13, 1.8) })
-    + `<path d="M29.6 44.4L36 44.4" stroke="${K}" stroke-width="2.2" stroke-linecap="round"/>`
-    + `<path d="M20 50L22 47.5M43 51L45 48.5" stroke="${COL.wood[0]}" stroke-width="1.6" stroke-linecap="round"/></g></svg>`;
-  const star = '<svg viewBox="0 0 64 64" class="so-star" aria-hidden="true">'
-    + shape('M32 4L39.6 21.6L58.6 23.3L44.2 35.9L48.5 54.6L32 44.8L15.5 54.6L19.8 35.9L5.4 23.3L24.4 21.6Z', COL.brass,
-      { shade: 'M32 30L58.6 23.3L48.5 54.6L32 44.8Z', light: 'M32 9L27 22.5L12 24L22 25L32 12Z' }) + '</svg>';
+  // Côté ombre : la classe 'knife' reste (bulle « Ce qui fait tomber l'ordre », styles .so-ico.knife).
+  const knife = starSVG(4, { digit: false, edge: STAR_COL.white, cls: 'so-mstar' });
+  const S = 'M32 4L39.6 21.6L58.6 23.3L44.2 35.9L48.5 54.6L32 44.8L15.5 54.6L19.8 35.9L5.4 23.3L24.4 21.6Z';
+  const star = '<svg viewBox="0 0 64 64" class="so-star" aria-hidden="true"><clipPath id="so-gold"><path d="' + S + '"/></clipPath>'
+    + `<path d="${S}" fill="${BRASS[1]}"/><path d="M32 30L58.6 23.3L48.5 54.6L32 44.8Z" fill="${BRASS[0]}" clip-path="url(#so-gold)"/>`
+    + `<path d="M32 9L27 22.5L12 24L22 25L32 12Z" fill="${BRASS[2]}" clip-path="url(#so-gold)"/>`
+    + `<path d="${S}" fill="none" stroke="${K}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
   art = { knife, star };
   return art;
 }
-// Rayons de carte marine : une gerbe derrière le couteau, la même en miroir derrière l'étoile, chacune sur sa moitié.
+// Rayons de carte marine : une gerbe derrière l'étoile de la Mafia, la même en miroir derrière l'étoile d'or, chacune sur sa moitié.
 function raysSvg(w, hh, [kx, ky], [sx, sy]) {
   const fan = (x, y, dir) => {
     let l = '';
@@ -205,10 +188,10 @@ export function stepSeaOrder(app) {
     h('span.so-strip', stripOf(state, band)),
     popOf(state, 'knife', me), popOf(state, 'star', me),
   );
-  // La bulle des six règles sur le titre, la barre et la bande (le couteau et l'étoile ont la leur).
+  // La bulle des six règles sur le titre, la barre et la bande (les deux étoiles ont la leur).
   const tip = tipOf(state, band);
   for (const n of el.querySelectorAll('.so-head, .so-rim, .so-strip')) n.title = tip;
-  // Rayons : depuis le centre du couteau et de l'étoile, mesurés une fois la carte posée.
+  // Rayons : depuis le centre des deux étoiles, mesurés une fois la carte posée.
   const [ki, si] = el.querySelectorAll('.so-ico');
   const at = (n) => [n.offsetLeft + n.offsetWidth / 2, n.offsetTop + n.offsetHeight / 2];
   el.style.setProperty('--rays', raysSvg(el.offsetWidth, el.offsetHeight, at(ki), at(si)));
@@ -224,7 +207,7 @@ function orderMonthDialog(app) {
       x.cid == null ? null : h('span', { 'data-no-tr': '' }, ` (${state.companies[x.cid]?.name ?? '?'})`),
       x.n > 1 ? ` ×${x.n}` : null,
     ]),
-    // Couleur du côté vers lequel la cause pousse (violet = couteau, or = étoile), jamais rouge/vert : bon ou mauvais dépend de votre jeu.
+    // Couleur du côté vers lequel la cause pousse (violet = côté Mafia, or = côté étoile d'or), jamais rouge/vert : bon ou mauvais dépend de votre jeu.
     h('b', { class: x.d < 0 ? 'to-knife' : 'to-star' }, sign(x.d)),
   ]);
   const stage = (v) => STAGES[orderBand(v) + 2].name;
@@ -242,7 +225,7 @@ function orderMonthDialog(app) {
       m.moves.length ? h('ul.so-moves', m.moves.map(line)) : h('p.muted', 'Rien ne l\'a fait bouger ce mois-ci.'),
       m.last ? h('p.muted', `Le mois dernier : de ${numMax1(m.last.from)} à ${numMax1(m.last.to)}.`) : null,
       victoryOn(state, 'shadow') ? h('h4.so-h', `Qui l'a fait descendre (${ORDER.pullMonths} derniers mois)`) : null,
-      victoryOn(state, 'shadow') ? h('p.muted', `À ${VICTORY.shadowOrder}, « La flotte fantôme » gagne : la compagnie en lice (liste noire et une affaire noire dans chaque pays sous embargo) qui l'a fait le plus descendre.`) : null,
+      victoryOn(state, 'shadow') ? h('p.muted', `À ${VICTORY.shadowOrder}, « La flotte fantôme » gagne : la compagnie en lice (liste noire et ✮4 dans chaque pays sous embargo) qui l'a fait le plus descendre, après ${Math.round(VICTORY.shadowHoldDays / 30)} mois tenus à ${VICTORY.shadowOrder} ou moins.`) : null,
       pulls.length ? h('ul.so-moves', pulls.map(pullLine)) : victoryOn(state, 'shadow') ? h('p.muted', 'Personne ne l\'a fait descendre.') : null,
     ]),
     buttons: [{ label: 'Fermer', value: null, kind: 'primary' }],

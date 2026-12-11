@@ -3,17 +3,19 @@
 import { h, date, money, pctOf, dec } from './dom.js';
 import { logoBadge } from './logos.js';
 import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, shadowLead } from '../sim/victory.js';
-import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, HONOURS, deedCount, recordHolder, hon, recordSolid, onPaper, stealFloor } from '../sim/honours.js';
-import { repCap, TRUST, portName } from '../sim/core.js';
+import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, HONOURS, deedCount, recordHolder, hon, recordSolid, onPaper, stealFloor, armadaTrack, moralCredit, MORAL } from '../sim/honours.js';
+import { repCap, TRUST } from '../sim/core.js';
 import { OFFICE_TIERS } from '../data/offices.js';
 import { honourSVG, deedIcon } from './trophyart.js';
 import * as TK from '../sim/takeover.js';
 import { BLACKLIST } from '../sim/shadow.js';
 import { ORDER, shadyWeight } from '../sim/order.js';
 import { darkPorts } from '../sim/dark.js';
-import { PORTS } from '../data/ports.js';
+import { PORTS, FLAGS } from '../data/ports.js';
+import { DARK_FLAGS, starIn } from '../sim/mafia.js';
 import { flagEl } from './flags.js';
 import { boardLines, listLine } from './dark.js';
+import { perkChips } from './mafia.js';
 
 const D = 24;
 const badge = (c, size = 26) => h('span.badge-wrap', { html: logoBadge(c.logo, c.color, size) });
@@ -61,7 +63,7 @@ export function raceTab(app, kind) {
     if (kind === 'domination') card.append(h('p.small.muted', { title: `Étape 1 : racheter un concurrent (onglet Concurrents : peser ${dec(TK.TAKEOVER.size, 1)} fois sa valeur nette et payer comptant, un rachat par an, dès le niveau ${TK.TAKEOVER.minLevel + 1}) ou le ruiner (une faillite revient au concurrent qui a le plus dépensé en coups bas contre lui dans l'année, au moins ${pctOf(HONOURS.ruin)} de sa plus haute valeur nette de l'année). Étape 2 : votre valeur nette dépasse celle de tous les concurrents encore en course réunis. Étape 3 : garder cette avance ${Math.round(VICTORY.domHoldDays / 365 * 12)} mois ; tout le monde est prévenu quand le compte à rebours démarre, et il repart de zéro si l'avance est perdue. Une compagnie de la liste noire ne s'achète pas et ne compte pas. S'il ne reste aucun concurrent en course, la victoire est immédiate.` }, 'Le compte à rebours repart de zéro si l\'avance est perdue · éliminer tous ses concurrents gagne aussitôt.'));
     if (kind === 'legend') card.append(h('p.small.muted', { title: `${solidTip()} Cinq records, puis les garder ${Math.round(VICTORY.legendHoldDays / 30)} mois : tout le monde est prévenu au départ du compte à rebours, qui repart de zéro si un record est perdu.` },
       `Faire mieux que le détenteur lui prend un record ; un record tenu sur le papier se reprend pour de vrai · puis tenir ${Math.round(VICTORY.legendHoldDays / 30)} mois.`));
-    if (kind === 'shadow') card.append(h('p.small.muted', { title: `La liste noire tombe quand l'infamie atteint son maximum (affaires noires) : vous serez prévenu avant de franchir la ligne. Elle sort la compagnie du jeu des rachats : personne ne peut la racheter, elle ne rachète personne. Il reste à la ruiner. L'ordre des mers baisse avec chaque affaire noire, colis, mois sur la liste, méfait et grosse affaire ; il remonte avec les aides d'urgence, les dénonciations, les hauts faits, les compagnies très respectées, le conseil maritime, et chaque mois tout seul vers ${ORDER.rest}. Tout le monde est prévenu à ${ORDER.low[0]} et à ${ORDER.low[1]}.` }, `Faire tomber l'ordre des mers à ${VICTORY.shadowOrder} : les compagnies honnêtes le font remonter, et il remonte seul chaque mois.`));
+    if (kind === 'shadow') card.append(h('p.small.muted', { title: `La liste noire tombe quand l'infamie atteint son maximum (affaires noires) : vous serez prévenu avant de franchir la ligne. Elle sort la compagnie du jeu des rachats : personne ne peut la racheter, elle ne rachète personne. Il reste à la ruiner. Chaque gang vous donne une étoile de confiance (✮1 à ✮4) : colis, services puis affaires noires de sa ville ; une affaire trouvée par la douane en fait perdre une. L'ordre des mers baisse avec chaque affaire noire, colis, mois sur la liste, méfait et grosse affaire ; il remonte avec les aides d'urgence, les dénonciations, les hauts faits, les compagnies très respectées, le conseil maritime, et chaque mois tout seul vers ${ORDER.rest}. Tout le monde est prévenu à ${ORDER.low[0]} et à ${ORDER.low[1]}.` }, `✮4 dans les quatre pays, puis l'ordre des mers à ${VICTORY.shadowOrder} tenu ${Math.round(VICTORY.shadowHoldDays / 30)} mois : les compagnies honnêtes le font remonter, et il remonte seul chaque mois.`));
   } else {
     box.append(h('p.small.muted', 'Cette victoire est désactivée pour cette partie, mais ses autres onglets restent utiles.'));
   }
@@ -70,21 +72,24 @@ export function raceTab(app, kind) {
   return box;
 }
 // Où en est votre compagnie côté ombre : infamie (plafond des notes), liste noire, et la route entière (choix du
-// propriétaire, 2026-12-09 : une page pour tout le chemin) : les huit gangs, leur confiance en mots, leur tableau ; les
+// propriétaire, 2026-12-09 : une page pour tout le chemin) : les quatre pays, l'étoile de chaque gang et ses avantages ; les
 // ports noirs s'allument sur la carte tant que la page est ouverte (victoryPanel, mapPorts).
 function shadowStatus(state, c) {
   const inf = Math.floor(c.infamy || 0);
-  const H = hon(c), lead = shadowLead(state, c), w = shadyWeight(state, c.id);
+  const lead = shadowLead(state, c), w = shadyWeight(state, c.id);
   return h('div.vic-shadow-status', [
     h('h3', 'La route de l\'ombre'),
     h('p.small', [`Votre traction sur l'ordre des mers (${ORDER.pullMonths} mois) : ${lead.text}.`, ' ', listLine(c)]),
     // Poids de la répétition (sim/order.js, choix du propriétaire 2026-12-09) : la prochaine affaire pèsera un cran de plus.
     h('p.small', { title: `Une affaire de l'ombre fait descendre l'ordre des mers d'autant plus que vous les enchaînez : plein effet à partir de ${ORDER.ramp} affaires livrées sur ${ORDER.pullMonths} mois. Un colis compte pour un quart d'affaire.` },
       `Votre poids sur l'ordre des mers : ×${dec(w.k, 2)} (${dec(w.n, 1)} affaires sur ${ORDER.pullMonths} mois, plein poids à ${ORDER.ramp}).`),
-    ...darkPorts().map((p) => h('div.card', [h('div.card-main', [
-      h('div.card-title', [flagEl(PORTS[p].flag), ` ${portName(p)}`, H.darkFrom[PORTS[p].flag] ? h('span.tag', { title: 'Une affaire noire de ce pays est déjà livrée.' }, '✓ pays') : null]),
-      ...boardLines(state, c, p),
-    ])])),
+    // Les quatre pays, et leurs gangs : la victoire demande ✮4 dans chacun (n'importe quelle ville de Russie). Les avantages
+    // des étoiles, une fois en tête (les mêmes dans chaque ville).
+    h('div.mafia-legend', [h('span.small', 'Dans la ville du gang :'), perkChips(4)]),
+    ...DARK_FLAGS.map((f) => h('div.mafia-country', [
+      h('div.mafia-country-title', [flagEl(f), ` ${FLAGS[f].name}`, starIn(c, f) >= 4 ? h('span.tag.mafia-tag', { title: 'De la famille (✮4) dans ce pays : il compte pour la victoire.' }, '✓ De la famille') : null]),
+      h('div.mafia-grid', darkPorts().filter((p) => PORTS[p].flag === f).flatMap((p) => boardLines(state, c, p, { compact: true }))),
+    ])),
     h('h3', 'Votre compagnie'),
     h('p', c.blacklisted ? `☠ Sur la liste noire depuis le ${date(c.blacklisted.t, true)}. Infamie : ${inf}.`
       : inf ? `Infamie : ${inf} (la liste noire tombe à ${BLACKLIST.infamy}). Votre confiance et votre vertu ne pourront plus dépasser ${100 - Math.min(80, inf)}/100.`
@@ -121,10 +126,19 @@ export function recordProgress(state, me, kind, id) {
     const need = Math.max(hs + 1, stealFloor(id));
     return h('div.rec-progress', { title: solidTip() }, [bar(s / Math.max(1e-9, need)), h('div.small.muted', `Vous : ${R.fmt(s)} pour de vrai · pour le reprendre : ${R.fmt(need)} pour de vrai`)]);
   }
+  if (kind !== 'evil' && id === 'armada') return armadaProgress(state, me, rec, bar);
   const target = rec ? rec.value : R.min();
   const miss = R.missing ? R.missing(state, me) : null;
   return h('div.rec-progress', [bar(v / Math.max(1e-9, target)), h('div.small.muted', rec ? `Vous : ${R.fmt(v)} · à battre : plus de ${R.fmt(rec.value)}` : `Vous : ${R.fmt(v)} / ${R.fmt(target)}`),
     miss && miss.length ? h('details.rec-missing', [h('summary.small', `Il vous manque : ${miss.length}`), h('div.small', miss.flatMap((m, i) => [i ? ', ' : null, h('span', m)]))]) : null]);
+}
+// L'Armada : la flotte à réunir (le seuil, ou un navire de plus que le détenteur), les mois gardés et les fois où tous ses
+// navires ont travaillé en même temps (sim/honours.js armadaTrack).
+function armadaProgress(state, me, rec, bar) {
+  const n = rec ? rec.value + 1 : HONOURS.armada, a = armadaTrack(state, me, n), months = Math.round(HONOURS.armadaDays / 30);
+  const fleet = Math.min(a.fleet, n), held = Math.min(months, Math.floor(a.days / 30)), busy = Math.min(a.busy, HONOURS.armadaBusy);
+  const k = (fleet / n + held / months + busy / HONOURS.armadaBusy) / 3;
+  return h('div.rec-progress', [bar(k), h('div.small.muted', `Pour ${n} navires : flotte ${fleet} / ${n} · gardée ${held} / ${months} mois · tous au travail en même temps ${busy} / ${HONOURS.armadaBusy} fois`)]);
 }
 // L'avantage d'une distinction (texte `perk`, sim/honours.js et sim/perks.js), dit sur sa carte avant même qu'elle soit
 // gagnée (onglets des victoires, guide, fiche du bureau).
@@ -165,6 +179,11 @@ export function deedsTab(app) {
   box.append(h('h3', `Hauts faits · ${n} / ${DEED_IDS.length}`));
   box.append(h('p.small.muted', `Chaque compagnie peut tous les gagner. La réputation ordinaire plafonne à 95 ; chacun des cinq premiers hauts faits relève le plafond d'un point et la cible de votre confiance de ${TRUST.deed} points. Votre plafond : ${Math.floor(repCap(me))}.`));
   box.append(perkRule('deed'));
+  // Crédit moral (sim/honours.js) : les retards et avaries pardonnés par les hauts faits tenus.
+  const mc = moralCredit(state, me);
+  box.append(h('p.small', { class: mc.total ? 'good' : 'muted' }, mc.total
+    ? `Crédit moral : chaque haut fait tenu pardonne une livraison en retard ou avariée par an (la pénalité du chargeur reste, votre confiance ne baisse pas). Il vous en reste ${mc.left} sur ${mc.total} sur les ${MORAL.days} derniers jours.`
+    : 'Crédit moral : chaque haut fait tenu pardonnera une livraison en retard ou avariée par an (la pénalité du chargeur reste, votre confiance ne baisse pas).'));
   box.append(h('div.deed-grid', DEED_IDS.map((id) => {
     const Dd = DEEDS[id], got = H.deeds[id];
     const p = got ? null : Dd.progress(state, me);

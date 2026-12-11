@@ -1,7 +1,8 @@
 # 14 · Rivalry: campaigns, shady tools, takeovers
 
 Files: `sim/plots.js` (campaigns, invitations, intel, poaching, AI), `sim/takeover.js` (takeovers, bids, AI),
-UI: `ui/rivals.js` (domination medal 🚩 under the side rail → Rivals tab: buyout and campaign box on each rival card,
+UI: `ui/rivals.js` (domination medal 🚩 under the side rail → Rivals tab, and the same tab in the Office, Bureau →
+Concurrents, owner's pick 2026-12-10: buyout and campaign box on each rival card,
 parry window), `ui/plots.js` (important notifications, invitation window, informant, shipper poaching). Every campaign
 is announced to the victim as a rumour with what threatens it, until when, the expected loss and the parry price
 (rule 1).
@@ -37,12 +38,12 @@ The player picks **where** (front) and **how far** (step):
   size. Lasts `days` 60; hits at random days 2–59, each a share of the total ± 25 %.
 - Money fronts: total loss `impact` = price × U(1.4, 2.6), about twice what was paid; joint: 2.5 × a single open war
   (`jointBoost`, owner's number).
-- **Mafia ties** (owner's pick 2026-12-07, "players that have bonds with mafia ... hit harder; infamy points should
-  help"): on the ships front only, the loss is × (1 + `mafia` 1 % × infamy), infamy = public + secret file
-  (`infamyTotal`: the gangs know even when the press doesn't), capped at the blacklist line (`BLACKLIST.infamy` 80,
-  so +80 % at most; `mafiaBonus`). In a joint campaign each payer brings its own ties for its half (the average).
-  Price, parry and leak odds are unchanged. Shown on the ships tile (« Vos liens : +N % », or « Plus fort avec de
-  l'infamie »; the rule in its tooltip) and as a line under the forecast; the victim's rumour range includes it
+- **Mafia ties** (owner's pick 2026-12-07, "players that have bonds with mafia ... hit harder"; since 0.037 from the
+  gangs' stars, owner's pick 2026-12-10): on the ships front only, the loss is × (1 + `MAFIA.ties` 5 % × every star above
+  ★1, all gangs together), capped at `MAFIA.tiesMax` 80 % (`mafiaTies` in `sim/mafia.js`, `mafiaBonus` in `plots.js`; the
+  old `CAMPAIGN.mafia` per infamy point is gone). In a joint campaign each payer brings its own ties for its half (the average).
+  Price, parry and leak odds are unchanged. Shown on the ships tile (« Vos liens : +N % », or « Plus fort avec des
+  étoiles chez les gangs »; the rule in its tooltip) and as a line under the forecast; the victim's rumour range includes it
   (`p.mafia`, kept on the campaign). The payers' hit notes carry `hit.mafia`. Image front: `image` [0, 4, 8, 12, 30] points over the campaign. The forecast
   (`campaignForecast`) shows the range before paying; every hit is a booked amount on a real ship, so it cannot be
   dodged and the promise is exact.
@@ -192,4 +193,4 @@ style's `attack` (Shark ×2.5, Gambler ×1.3, Pioneer ×0.8, Old firm ×0.5; at 
 image if the target has no ship; ships if the AI has any infamy (secret file included: its Mafia ties hit harder there);
 else image a third of the time against trust ≥ 60, otherwise ships or customers. Step: the highest
 whose price is under a quarter of its cash. Joint offers: see above.
-The rival card (Victoire → Concurrents) shows each computer rival's style, so a Shark's campaigns are no surprise.
+The rival card (Victoire → Concurrents, or Bureau → Concurrents) shows each computer rival's style, so a Shark's campaigns are no surprise.

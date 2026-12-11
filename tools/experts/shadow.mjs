@@ -9,7 +9,8 @@ import { SHIP_TYPES } from '../../web/js/data/ships.js';
 import * as eco from '../../web/js/sim/economy.js';
 import * as act from '../../web/js/sim/actions.js';
 import { assetWorth, shipsOf, creditLimit } from '../../web/js/sim/core.js';
-import { DARK, darkPort, darkPorts, trustAt, boardOf, boardPay, jobFor, acceptDark, darkDetect, darkCapable, grudgeAt, jobKind, sanctionCapable } from '../../web/js/sim/dark.js';
+import { darkPort, darkPorts, boardOf, boardPay, jobFor, acceptDark, darkDetect, darkCapable, kindCapable, grudgeAt, jobKind, sanctionCapable } from '../../web/js/sim/dark.js';
+import { MAFIA, DARK_FLAGS, starAt, familyIn, contactsWhy, startContacts, acceptFavour, declineFavour, hideoutOdds } from '../../web/js/sim/mafia.js';
 import { detectionChance, cargoSteps, cargoCustomsK, seizureFine, acceptOffer, proposeParcel, acceptProposal } from '../../web/js/sim/shady.js';
 import { patrolRisk } from '../../web/js/sim/patrols.js';
 import { acceptBig, bigFits } from '../../web/js/sim/bigjob.js';
@@ -17,7 +18,6 @@ import { setLender } from '../../web/js/sim/home.js';
 import { sealedTransponder } from '../../web/js/sim/tech.js';
 import { fakeQuote, surveyOpen } from '../../web/js/sim/survey.js';
 import { tipDark, tipDarkCheck } from '../../web/js/sim/plots.js';
-import { hon, DARK_COUNTRIES } from '../../web/js/sim/honours.js';
 import { pullOf, orderOf } from '../../web/js/sim/order.js';
 import { m, D } from './base.mjs';
 
@@ -33,15 +33,16 @@ export const shadow = {
   finance: true,
   init(x) { x.mem = { lender: false }; },
   denounce: () => false,
-  // Les ports noirs où les gangs nous font déjà confiance (leurs tableaux se lisent de partout).
-  trusted(x) { return darkPorts().filter((p) => trustAt(x.c, p) >= DARK.trust); },
-  missingCountries(x) { const H = hon(x.c); return DARK_COUNTRIES.filter((f) => !H.darkFrom[f]); },
+  // Les ports noirs dont les gangs nous prennent pour associé (★3 : leurs tableaux s'ouvrent, sim/mafia.js).
+  trusted(x) { return darkPorts().filter((p) => starAt(x.c, p) >= MAFIA.board); },
+  // Les pays où l'on n'est pas encore « de la famille » (★4), comme la victoire les compte.
+  missingCountries(x) { const fam = familyIn(x.c); return DARK_FLAGS.filter((f) => !fam.includes(f)); },
   // Ce que coûte au pire une affaire noire prise (amende de la moitié de la paie, plus la caution ou le navire, le moindre des
   // deux) et ce qu'on en attend. Refusée si la douane la trouve trop souvent, si l'amende ne se paie pas sans la banque, ou
   // si le pire pèse trop lourd devant les actifs : la compagnie n'est jamais en jeu sur une seule cargaison.
   darkOk(x, ship, j, pay) {
     const { st, c } = x;
-    const p = darkDetect(ship, j.to, c.homePort, cargoSteps(st, ship), cargoCustomsK(st));
+    const p = darkDetect(ship, j.to, c, cargoSteps(st, ship), cargoCustomsK(st));
     const value = eco.shipValue(st, ship), fine = pay * 0.5, loss = fine + Math.min(value, Math.max(1e6, value * 0.6));
     const ev = pay * (1 - p) - p * loss;
     const liquid = c.cash + Math.max(0, creditLimit(st, c) - c.debt);
@@ -53,14 +54,21 @@ export const shadow = {
   parcelOk(x, ship, o) {
     const route = x.ctx.route(ship.port, o.to, x.ctx.closedCanals(x.st, SHIP_TYPES[ship.type].draft, ship));
     const pr = patrolRisk({ ...ship, contraband: o }, route, SHIP_TYPES[ship.type].speed);
-    const p = 1 - (1 - detectionChance(ship, o.to, x.c.homePort, cargoSteps(x.st, ship), cargoCustomsK(x.st))) * (1 - (pr?.caught || 0));
+    const p = 1 - (1 - detectionChance(ship, o.to, x.c, cargoSteps(x.st, ship), cargoCustomsK(x.st))) * (1 - (pr?.caught || 0));
     const fine = seizureFine(o.pay), worth = Math.max(5e6, assetWorth(x.st, x.cid));
-    const trust = darkPort(o.from) && trustAt(x.c, o.from) < DARK.trust; // il ouvre un tableau
+    const trust = darkPort(o.from) && starAt(x.c, o.from) < MAFIA.contactsFrom; // il ouvre les contacts (★2)
     if (fine > 0.25 * worth || p * fine > 0.04 * worth) return null;
     return p <= (trust ? 0.3 : 0.18) && o.pay * (1 - p) - p * fine > 0 ? { p } : null;
   },
   shipHook(x, ship) {
     const { st, ctx } = x, here = ship.port, T = SHIP_TYPES[ship.type];
+    // 0. Un service trouvé par les contacts : le prêt si la caisse en a quatre fois le montant, la planque avec un navire
+    // discret, l'enveloppe toujours (elle voyage avec n'importe quelle cargaison).
+    for (const f of [...(x.c.favours || [])].filter((f) => f.shipId === ship.id || f.kind === 'pret')) {
+      const yes = f.kind === 'pret' ? x.c.cash >= f.amount * 4 : f.kind === 'planque' ? hideoutOdds(st, ship) < 0.15 : true;
+      if (yes && acceptFavour(st, x.cid, f.id).ok) { x.note(`service (${f.kind}) pour ${PORTS[f.port].name}`); if (f.kind === 'planque') return true; }
+      else declineFavour(st, x.cid, f.id);
+    }
     if (ship.contraband || ship.cargo) return false;
     // 1. Une affaire au tableau d'ici, pour ce navire : la prendre si elle passe.
     if (darkPort(here)) {
@@ -75,6 +83,11 @@ export const shadow = {
           return true;
         }
       }
+    }
+    // 1 bis. Les contacts d'ici (★2 et plus), tant qu'il manque une étoile dans ce pays : ils trouvent un service ou une affaire.
+    if (darkPort(here) && this.missingCountries(x).includes(flagOf(here)) && !contactsWhy(st, ship)) {
+      const r = x.withRng((rng) => startContacts(st, rng, ship));
+      if (r.ok) { x.note(`contacts activés à ${PORTS[here].name} (★${starAt(x.c, here)})`); return true; }
     }
     // 2. Un colis d'ici (port louche) : le prendre et partir avec un chargement vers sa destination, ou à vide.
     if (!sealedTransponder(ship)) {
@@ -101,9 +114,9 @@ export const shadow = {
         const d = ctx.distanceInfo(here, p)?.nm;
         if (!d) continue;
         const days = d / (24 * T.speed) + 1, eta = st.t + days * D;
-        const fits = boardOf(st, x.c, p).filter((j) => j.until > eta && !chased[j.id] && (j.kind === 'sanction' ? sanctionCapable(ship, j.good) : darkCapable(ship)));
+        const fits = boardOf(st, x.c, p).filter((j) => j.until > eta && !chased[j.id] && (j.kind === 'sanction' ? sanctionCapable(ship, j.good) : kindCapable(ship, j.kind)));
         // la paie d'une cargaison sous sanctions dépend du navire à quai : ici, seule la chance de fouille compte
-        const ok = fits.map((j) => ({ j, r: this.darkOk(x, ship, j, j.kind === 'sanction' ? 0 : boardPay(st, x.c, j)) })).filter((o) => o.r || (o.j.kind === 'sanction' && darkDetect(ship, o.j.to, x.c.homePort, cargoSteps(st, ship), cargoCustomsK(st)) <= RISK_MAX));
+        const ok = fits.map((j) => ({ j, r: this.darkOk(x, ship, j, j.kind === 'sanction' ? 0 : boardPay(st, x.c, j)) })).filter((o) => o.r || (o.j.kind === 'sanction' && darkDetect(ship, o.j.to, x.c, cargoSteps(st, ship), cargoCustomsK(st)) <= RISK_MAX));
         if (!ok.length) continue;
         const w = (missing.includes(flagOf(p)) ? 3 : 1) / (d + 1000);
         if (!best || w > best.w) best = { p, w, j: ok[0].j, eta };
@@ -122,7 +135,7 @@ export const shadow = {
   repositionBonus(x, ship, p) {
     if (!darkPort(p) || !darkCapable(ship)) return 0;
     const f = flagOf(p), missing = this.missingCountries(x).includes(f);
-    return trustAt(x.c, p) < DARK.trust ? (missing ? 4 : 1) : missing ? 3 : 1;
+    return starAt(x.c, p) < MAFIA.contactsFrom ? (missing ? 4 : 1) : missing ? 3 : 1;
   },
   // Visite du chantier : le certificat de complaisance quand on est dans un pays sous embargo (moins cher, un jour).
   survey(x, ship) {
@@ -172,8 +185,8 @@ export const shadow = {
   speedFor: () => null,
   wantsType: (x, type) => SHIP_TYPES[type].holds.some((h) => h === 'divers' || h === 'conteneurs'),
   marks(x) {
-    for (const f of DARK_COUNTRIES) if (hon(x.c).darkFrom[f]) x.mark(`dark_${f}`);
-    for (const p of darkPorts()) if (trustAt(x.c, p) >= DARK.trust) x.mark(`trust_${flagOf(p)}`);
+    for (const f of familyIn(x.c)) x.mark(`star4_${f}`);
+    for (const p of darkPorts()) { const n = starAt(x.c, p); if (n >= 2) x.mark(`star${n}_${flagOf(p)}`); }
     if (orderOf(x.st) <= 25) x.mark('order25');
     if (orderOf(x.st) <= 10) x.mark('order10');
   },

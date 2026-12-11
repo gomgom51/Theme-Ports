@@ -11,16 +11,16 @@ import { MapView } from './ui/map.js';
 import { h, $, money, toast, dialog, num1, dialogHooks, setFold } from './ui/dom.js';
 import { drawerIn, drawerOutCopy, panelSwapBegin, wipeTab, slideTabLine, applyMotionClass } from './ui/motion.js';
 import { shipPanel } from './ui/panel-ship.js';
-import { PANELS } from './ui/panels.js';
+import { PANELS, buildWindow } from './ui/panels.js';
 import { titleScreen, hideScreen, endScreen } from './ui/screens.js';
 import { playIntro } from './ui/intro.js';
 import { saveGame, saveHardcore, loadGame, savedStates, exportFile, importFile, isAndroid } from './ui/save.js';
-import { unlockEarned, unlockFromSaves, BLACKLIST_SONG_YEARS } from './ui/jukebox.js';
+import { unlockEarned, unlockFromSaves, BLACKLIST_SONG_YEARS, LAWLESS_SONG_ORDER } from './ui/jukebox.js';
 import { AudioManager } from './ui/audio.js';
 import { renderOpps, pruneDismissed, tenderServable, lotServable, breakingNews } from './ui/opps.js';
 import { guideTick, startGuide } from './ui/guide.js';
 import { advisorSay, advisorTick, updateAdvisorRail, resetAdvisors } from './ui/advisors.js';
-import { logoBadge, shareCertificate } from './ui/logos.js';
+import { logoBadge, shareCertificate, emblemInk } from './ui/logos.js';
 import { flagSVG } from './ui/flags.js';
 import * as eco from './sim/economy.js';
 import * as act from './sim/actions.js';
@@ -41,20 +41,22 @@ import { initWorldNow, stepWorldNow } from './ui/worldnow.js';
 import { initSeaOrder, stepSeaOrder } from './ui/seaorder.js';
 import { hasUnread } from './ui/newspaper.js';
 import { companiesNamed, eggsDaily, searchQuip } from './ui/eggs.js';
-import { showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, campaignScenesOn, darkNewsOn, councilScenesOn, depotScenesOn, PAID_VARIANTS, shipKind } from './ui/scenes.js';
+import { SCENES, showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, campaignScenesOn, darkNewsOn, councilScenesOn, depotScenesOn, PAID_VARIANTS, shipKind } from './ui/scenes.js';
 import { sceneShipOf, sceneListing, LISTING_COLOR } from './ui/sceneship.js';
 import { EVENT_SCENES } from './ui/scenes-world.js';
 import { spillReport } from './ui/risk.js';
 import { escortFee } from './sim/ice.js';
 import { techShowDialog } from './ui/tech.js';
 import { onOrders, waitsForOrders } from './sim/orders.js';
-import { seizedDialog, darkOfferDialog, vendettaDialog } from './ui/dark.js';
+import { seizedDialog, darkOfferDialog, vendettaDialog, takeDialog } from './ui/dark.js';
+import { favourDialog } from './ui/mafia.js';
 import { bigOfferDialog, watchDialog, dumpDialog } from './ui/bigjob.js';
 import { bigJob, watchPrice } from './sim/bigjob.js';
 import { bidDialog, counterDialog } from './ui/rivals.js';
 import { recordsHeld, RECORDS, EVIL } from './sim/honours.js';
 import { honourSVG } from './ui/trophyart.js';
 import { VICTORY, VICTORY_KINDS, VICTORY_INFO, victoryOn, victoryProgress } from './sim/victory.js';
+import { orderOf } from './sim/order.js';
 import { inviteDialog } from './ui/plots.js';
 import { initTooltips } from './ui/tooltip.js';
 import { initBossKey } from './ui/boss.js';
@@ -103,7 +105,7 @@ function staleGame() {
 // Pause automatique : navire qui attend des ordres (arrivé à vide, déchargement terminé…) ou coup dur.
 // L'arrivée d'un navire qui décharge ne met plus en pause : la cloche suffit.
 const INCIDENT_SCENES = { incendie: 'fire', abordage: 'collision', echouement: 'grounding', voie_eau: 'leak', machine: 'breakdown', froid: 'reefer', gros_temps: 'storm' };
-const PAUSE_KINDS = new Set(['idle', 'prospect', 'sunk', 'bank', 'banker', 'bankrupt', 'detention', 'pollution', 'sanction', 'threat', 'scandal']);
+const PAUSE_KINDS = new Set(['idle', 'prospect', 'contacts', 'sunk', 'bank', 'banker', 'bankrupt', 'detention', 'pollution', 'sanction', 'threat', 'scandal']);
 // Coups durs pour la trésorerie (choix du propriétaire, 2026-12-04) : amendes, saisies, naufrage, marée noire, banque,
 // trésorerie sous BANK.lowCash. Le temps s'arrête, pause auto ou non, et ne repart que quand vous le relancez : ni la
 // fermeture d'une scène, ni le dernier navire qui reçoit ses ordres ne le relancent (app.moneyHold).
@@ -135,6 +137,8 @@ app.map = new MapView($('#map'), {
   // docked : l'étiquette de plusieurs de vos navires à quai, touchée sur la carte : la fiche du port, sur leur liste.
   onPort: (id, docked) => { if (app.mode === 'game') app.open('port', id, null, docked ? { focus: 'port-docked' } : {}); },
   onEmpty: () => { if (app.mode === 'game') { app.ui.selectedShip = null; } },
+  // l'étiquette grue d'un chantier : le navire en construction
+  onBuild: (id) => { if (app.mode === 'game') buildWindow(app, id); },
 });
 
 // Partie de démonstration derrière l'écran d'accueil.
@@ -406,7 +410,8 @@ function checkLevels(s) {
   }
 }
 // Thème de situation : une victoire en vue pour vous (75 %), la liste noire, ou un concurrent
-// tout près de gagner (90 %). Calculé une fois par jour de jeu.
+// tout près de gagner (90 %). Sous LAWLESS_SONG_ORDER, l'ordre des mers effondré prend le pas sur tous, sauf sur
+// « La flotte fantôme » en vue, qui garde son thème (choix du propriétaire, 2026-12-11). Calculé une fois par jour de jeu.
 let moodCache = { key: null, mood: null };
 function musicMood(s, c) {
   const key = `${c.id}:${Math.floor(s.t / 24)}`;
@@ -418,6 +423,7 @@ function musicMood(s, c) {
     if (f >= VICTORY.alerts[0] && f > best) { best = f; mood = k; }
     for (const o of s.companies) if (o.id !== c.id && !o.bankrupt) rival = Math.max(rival, victoryProgress(s, o, k).frac);
   }
+  if (mood !== 'shadow' && orderOf(s) < LAWLESS_SONG_ORDER) mood = 'lawless'; // le monde entier l'entend
   // Sur la liste noire : la première chanson, puis la seconde après deux ans (le chemin de l'ombre est long).
   if (!mood && c.blacklisted) mood = s.t - c.blacklisted.t >= BLACKLIST_SONG_YEARS * 365 * 24 ? 'blacklistb' : 'blacklist';
   if (!mood && rival >= VICTORY.alerts[1]) mood = 'menace';
@@ -429,9 +435,10 @@ function honourNote(n, scenes, prefix) {
   // Haut fait → « La plus respectée », record → « Compagnie légendaire », méfait → « La flotte fantôme ».
   const [vk, vt, label] = n.kind === 'deed' ? ['reputation', 'hauts-faits', 'Hauts faits'] : n.kind === 'evil' ? ['shadow', 'mefaits', 'Méfaits'] : ['legend', 'records', 'Records'];
   const open = () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', vk, vt); };
-  app.audio.play(n.kind === 'evil' ? 'bell' : 'cash');
-  toast(prefix + n.text, { kind: n.kind === 'evil' ? 'warn' : 'money', timeout: 12000, action: label, onAction: open });
   const co = app.state.companies[n.company];
+  if (n.kind !== 'evil') app.audio.play('cash');
+  else if (!scenes || !co) app.audio.play('bell'); // la scène du méfait s'ouvre sur le projecteur, sans cloche
+  toast(prefix + n.text, { kind: n.kind === 'evil' ? 'warn' : 'money', timeout: 12000, action: label, onAction: open });
   if (!scenes || n.kind === 'deed' || !co) return;
   const kind = n.kind === 'evil' ? 'evil' : 'record';
   const tier = shownTier(co, assetWorth(app.state, co.id));
@@ -483,9 +490,8 @@ function standingFloats(c, trEl, viEl) {
   for (const [k, key, el, icon, up, down] of [['t', 'confidence', trEl, '🤝', 'trustUp', 'trustDown'], ['v', 'virtue', viEl, '💚', 'virtueUp', 'virtueDown']]) {
     const e = pings[key] || 0;
     if (Math.abs(e) >= 0.05) {
-      const at = delay;
       float(el, e, icon);
-      setTimeout(() => app.audio.play(e > 0 ? up : down), at);
+      app.audio.play(e > 0 ? up : down); // la file de ui/audio.js joue cloche, puis confiance, puis vertu
     }
     prev[k] += e;
     const d = c[key] - prev[k]; // dérive lente, sans son
@@ -566,9 +572,18 @@ function updateHud() {
     app.alertsAt = now;
     app.alertsKey = c.id;
     const u = unreadCounts(s, ctx, c.id);
-    const badge = $('#badge-fleet');
-    badge.textContent = u.fleet || '';
-    badge.hidden = !u.fleet;
+    // Bouton Flotte (choix du propriétaire 2026-12-10) : combien de vos navires attendent vos ordres à quai, toujours
+    // affiché tant qu'il y en a (lu ou pas), dans la couleur de la compagnie. Les paiements restent dans les Alertes.
+    const idle = shipsOf(s, c.id).filter(waitsForOrders).length, badge = $('#badge-fleet');
+    const bKey = `${idle}|${c.color}`;
+    if (badge.dataset.key !== bKey) {
+      badge.dataset.key = bKey;
+      badge.textContent = idle || '';
+      badge.style.background = c.color;
+      badge.style.color = emblemInk(c.color);
+      badge.title = idle > 1 ? `${idle} navires à quai attendent vos ordres` : '1 navire à quai attend vos ordres';
+    }
+    badge.hidden = !idle;
     const ab = $('#badge-alerts');
     ab.textContent = u.alerts || '';
     ab.hidden = !u.alerts;
@@ -763,7 +778,7 @@ const depotFilm = (n) => ({
 // Colis livré : une des quatre remises au hasard, jamais la même deux fois de suite.
 let lastPaid = null;
 const nextPaid = () => { const pool = PAID_VARIANTS.filter((v) => v !== lastPaid); lastPaid = pool[Math.floor(Math.random() * pool.length)]; return lastPaid; };
-const DARK_TITLES = { armes: 'Armes livrées', drogue: 'Drogue livrée', migrants: 'Passagers débarqués' };
+const DARK_TITLES = { armes: 'Armes livrées', drogue: 'Drogue livrée', migrants: 'Passagers débarqués', contrefacons: 'Contrefaçons livrées', cigarettes: 'Cigarettes livrées', dechets: 'Déchets déversés' };
 const CAMPAIGN_TITLES = { sabotage: 'Sabotage', sabotageSea: 'Sabotage en mer', pirates: 'Pirates payés', officials: 'Fonctionnaires achetés', price: 'Guerre des prix', press: 'Campagne de presse' };
 function campaignSceneOpts(hit) {
   return { variant: hit.kind, title: CAMPAIGN_TITLES[hit.kind] || 'Votre campagne frappe', color: companyColor(hit.target), ship: noteShip({ shipId: hit.shipId, company: hit.target }) };
@@ -779,7 +794,7 @@ function handleNotes(notes) {
   const delivered = new Set(notes.filter((n) => n.kind === 'payment').map((n) => n.shipId));
   const crewUps = []; // points de spécialité gagnés : une scène par compagnie (ou rien de plus que la ligne de nouvelles)
   const iceChanges = []; // gel et dégel du jour : une scène par sorte (port ou passage, gel ou dégel)
-  const waiting = notes.filter((n) => n.kind === 'idle' || n.kind === 'prospect'); // navires qui attendent vos ordres
+  const waiting = notes.filter((n) => n.kind === 'idle' || n.kind === 'prospect' || n.kind === 'contacts'); // navires qui attendent vos ordres
   for (const n of notes) {
     if (lossNote(n)) { app.moneyHold = true; paused = true; } // coup dur : le temps attend que vous le relanciez
     if (n.kind === 'crew') { crewUps.push(n); continue; }
@@ -796,6 +811,40 @@ function handleNotes(notes) {
     if (n.kind === 'darkoffer') {
       const cid = n.company;
       popup(async () => { if (cid !== app.ui.activeCompany) switchCompany(cid); await darkOfferDialog(app, n); }, () => { const s = shipById(app.state, n.shipId); return !s || s.status !== 'port' || s.port !== n.port || !!s.dark || !!s.cargo || !!s.seized; });
+      continue;
+    }
+    // Vos contacts reviennent (sim/mafia.js) : la scène du gang qui a trouvé (SCENES.contacts, du fil des scènes ; sinon un
+    // mot), puis l'affaire ou le service ; bredouilles, un mot. Le navire attend ensuite vos ordres, comme après un démarchage.
+    if (n.kind === 'contacts') {
+      const cid = n.company, wait = app.state.settings.autoPause;
+      const go = () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('ship', n.shipId, 'contrats'); app.focusShip(n.shipId); };
+      if (wait) { paused = true; if (cid !== app.ui.activeCompany && !switched) { switchCompany(cid); switched = true; } }
+      if (!n.found) { toast(prefixOf(n) + n.text, { timeout: 10000, action: 'Voir', onAction: go }); continue; }
+      app.audio.play('opportunity');
+      const open = async () => {
+        if (cid !== app.ui.activeCompany) switchCompany(cid);
+        const ship = shipById(app.state, n.shipId), j = app.state.companies[cid]?.darkBoard?.[n.port]?.find((x) => x.id === n.jobId);
+        if (n.what === 'job' && ship && j) await takeDialog(app, ship, j);
+        else if (n.favourId != null) await favourDialog(app, n.favourId);
+        return wait;
+      };
+      if (scenes && SCENES.contacts) playScene('contacts', sceneOpts(n, { variant: n.what, next: true }), open);
+      else { toast(prefixOf(n) + n.text, { kind: 'money', timeout: 10000, action: 'Voir', onAction: go }); popup(open, () => wait); }
+      continue;
+    }
+    // Une étoile gagnée ou perdue auprès d'un gang (sim/mafia.js) : la scène du pays (SCENES.gangLevel), sinon un mot.
+    if (n.kind === 'gangLevel') {
+      const cid = n.company, up = n.to > n.from;
+      app.audio.play(up ? 'cash' : 'bell');
+      const see = () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('port', n.port); };
+      if (scenes && SCENES.gangLevel) playScene('gangLevel', sceneOpts(n, { variant: `${n.flag}-${up ? n.to : `down-${n.from}`}`, from: n.from, to: n.to, flag: n.flag }));
+      else toast(prefixOf(n) + n.text, { kind: up ? 'money' : 'warn', timeout: 12000, action: 'Voir', onAction: see });
+      continue;
+    }
+    // Un service rendu, payé, en retard, ou la police à la planque (sim/mafia.js) : un mot.
+    if (n.kind === 'favour') {
+      if (n.amount) app.audio.play('cash');
+      toast(prefixOf(n) + n.text, { kind: n.raid || n.warn ? 'warn' : n.amount ? 'money' : 'info', timeout: 10000, action: n.shipId != null && shipById(app.state, n.shipId) ? 'Voir' : null, onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('ship', n.shipId); app.focusShip(n.shipId); } });
       continue;
     }
     // La grosse affaire de l'année (sim/bigjob.js) : même voiture noire, trois affaires au choix.
@@ -847,9 +896,11 @@ function handleNotes(notes) {
       popup(async () => { if (await techShowDialog(app, n.year)) app.open('broker', null, 'neuf'); });
       continue;
     }
-    // Trésorerie sous BANK.lowCash, ou la banque qui tire sur votre crédit : un mot, et le Bureau à portée de main.
-    if (n.kind === 'lowCash' || n.kind === 'bankDraw') {
+    // Trésorerie sous BANK.lowCash, la banque qui tire sur votre crédit, l'impôt prélevé le 1er ou annoncé une semaine
+    // avant (plus que la trésorerie : le temps s'arrête si l'arrêt automatique est choisi) : un mot, et le Bureau à portée de main.
+    if (n.kind === 'lowCash' || n.kind === 'bankDraw' || n.kind === 'tax' || n.kind === 'taxWarn') {
       const cid = n.company;
+      if (n.kind === 'taxWarn' && app.state.settings.autoPause) paused = true;
       toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: 'Bureau', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('office', null, 'finances'); } });
       continue;
     }
@@ -1221,6 +1272,8 @@ function timeSounds() {
   if (sp === was) return;
   app.lastSpeed = sp;
   if (was == null) return; // début de partie
+  // Une scène s'ouvre et arrête le temps : son projecteur (ou son propre son) à la place de la cloche (audio.playScene).
+  if (sp === 0 && document.querySelector('.scene-wrap')) return;
   app.audio.play(sp === 0 ? 'pause' : 'time', sp);
 }
 

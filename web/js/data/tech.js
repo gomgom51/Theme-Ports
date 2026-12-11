@@ -1,4 +1,6 @@
-// Course technologique (choix du propriétaire) : chaque janvier, les chantiers présentent un progrès.
+// Course technologique (choix du propriétaire) : chaque janvier, les chantiers présentent leurs progrès ; deux par an,
+// tous sortis en 2030 (choix du propriétaire 2026-12-10 : une partie se joue en sept à neuf ans, le calendrier d'avant
+// finissait en 2033, quand elle était déjà presque jouée).
 // Un navire commandé emporte pour toujours les progrès de l'année de sa commande (ship.gen) ;
 // les navires d'occasion et ceux d'avant la course ont gen 0 (aucun progrès).
 export const TECH_START = 2027; // les navires d'aujourd'hui
@@ -9,27 +11,27 @@ export const TECH_START = 2027; // les navires d'aujourd'hui
 // électriques au chantier (sim/tech.js).
 export const TECH_STEPS = [
   { year: 2028, id: 'coques', name: 'Coques profilées', icon: '🌊', burn: 0.9 },
-  { year: 2029, id: 'moteurs', name: 'Moteurs rapides', icon: '⚙', knots: 1, price: 0.05 },
-  { year: 2030, id: 'avitaillement', name: 'Avitaillement automatique', icon: '⛽', autoFuel: true, sealed: true },
-  { year: 2031, id: 'voiles', name: 'Voiles rigides', icon: '⛵', burn: 0.85, price: 0.05 },
-  { year: 2032, id: 'electrique', name: 'Propulsion électrique', icon: '⚡', electric: true },
-  { year: 2033, id: 'nanomachines', name: 'Nanomachines', icon: '🔧', selfRepair: true, price: 0.08 },
+  { year: 2028, id: 'moteurs', name: 'Moteurs rapides', icon: '⚙', knots: 1, price: 0.05 },
+  { year: 2029, id: 'avitaillement', name: 'Ravitaillement automatique', icon: '⛽', autoFuel: true, sealed: true },
+  { year: 2029, id: 'voiles', name: 'Voiles rigides', icon: '⛵', burn: 0.85, price: 0.05 },
+  { year: 2030, id: 'electrique', name: 'Propulsion électrique', icon: '⚡', electric: true },
+  { year: 2030, id: 'nanomachines', name: 'Nanomachines', icon: '🔧', selfRepair: true, price: 0.08 },
 ];
 // Ensuite, un petit progrès chaque année (annoncé un an à l'avance comme les autres).
-export const TECH_YEARLY = { from: 2034, name: 'Progrès de l\'année', icon: '⚙', burn: 0.97 };
+export const TECH_YEARLY = { from: 2031, name: 'Progrès de l\'année', icon: '⚙', burn: 0.97 };
 
 // Nanomachines : la coque se répare d'elle-même, sans arrêt au chantier, jusqu'à `max`.
 export const SELF_REPAIR = { perDay: 0.25, max: 95 };
 // Garantie du chantier : réparations gratuites la première année.
 export const WARRANTY_DAYS = 365;
 
-// Navires électriques (option « electrique » dès 2032) : la batterie remplace le fuel. Elle se mesure en jours
+// Navires électriques (option « electrique » dès ELECTRIC.from) : la batterie remplace le fuel. Elle se mesure en jours
 // de mer à la vitesse de service, selon la génération (range + rangeStep par an, plafonnée à rangeMax et aux soutes
 // du modèle) ; bornes de recharge dans les ports de taille minPortSize ou plus, ailleurs un groupe électrogène loué
 // (prix × generator) ; prix de l'énergie = priceShare du fuel de référence, ne suivant que `calm` de ses variations ;
 // vertu par mois de mer (moins près du sommet).
 // Les gros navires (plus de bigDwt t) n'ont leur version électrique qu'à partir de bigFrom.
-export const ELECTRIC = { from: 2032, bigFrom: 2035, bigDwt: 60000, range: 6, rangeStep: 3, rangeMax: 30, minPortSize: 3, generator: 3, priceShare: 0.55, calm: 0.3, virtue: 0.5 };
+export const ELECTRIC = { from: 2030, bigFrom: 2032, bigDwt: 60000, range: 6, rangeStep: 3, rangeMax: 30, minPortSize: 3, generator: 3, priceShare: 0.55, calm: 0.3, virtue: 0.5 };
 
 // Contrats d'avenir (marchandises `future` de data/goods.js) : fret × pay, contrats ouverts par port exportateur.
 export const FUTURE_CONTRACTS = { pay: 1.4, perPort: 1 };

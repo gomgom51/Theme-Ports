@@ -13,7 +13,7 @@ import { CANAL_NAMES } from './context.js';
 import { bannedUntil, hullBanned, hullBanUntil } from './pollution.js';
 import { taintShip, isEmbargoed } from './shady.js';
 import { burnMod } from './equipment.js';
-import { clientRefusal, imageFactor, ABANDON, abandonFee, abandonGrudge } from './clients.js';
+import { clientRefusal, imageFactor, trustedK, ABANDON, abandonFee, abandonGrudge } from './clients.js';
 import { foulPlay } from './payments.js';
 import { contractK, yardK as yardTimeK } from './perks.js';
 import { lenderTerms, openLoan, settleLoan, tenderShare, deliverTender, commitOnDeparture, FINANCE, financedShare, lotShare, takeLot, lotById, commitLot, buyableStock, DUBIOUS, dubiousById, dubiousRisk, dubiousSellable, aimCargo, tradeVerdict, VERDICT } from './trade.js';
@@ -29,6 +29,7 @@ import { money, num } from './format.js';
 import { DEPOT } from '../data/depot.js';
 import { orderOf } from './order.js';
 import { piracyNow } from './piracy.js';
+import { dropWait } from './mafia.js';
 
 // why : la raison, quand l'interface doit y réagir (« carburant-fonds » : pas de quoi payer le plein).
 const fail = (msg, why = null) => ({ ok: false, msg, why });
@@ -167,13 +168,14 @@ export function planVoyage(state, ctx, ship, to, speed) {
   speed = Math.max(6, Math.min(T.maxSpeed, speed || T.speed));
   if (!from) return { error: 'Le navire n\'est pas au port.' };
   if (to === from) return { error: 'Le navire est déjà dans ce port.' };
-  if (!eco.fitsPort(to, ship)) {
+  const drop = ship.dark?.drop && ship.dark.to === to; // largage au large d'un port fermé (sim/dark.js DROP) : le navire n'y entre pas
+  if (!drop && !eco.fitsPort(to, ship)) {
     return { error: `Tirant d'eau trop important : ${shipDraft(ship)} m pour ${eco.portDraft(to, ship.type)} m maximum à ${portName(to)}.` };
   }
   if (bannedUntil(company, PORTS[to].flag) > state.t) {
     return { error: `${FLAGS[PORTS[to].flag].name} interdit ses ports à votre compagnie jusqu'au ${formatDate(bannedUntil(company, PORTS[to].flag))} (pollution).` };
   }
-  if (closedPort(company, to)) return { error: `Liste noire : ${FLAGS[PORTS[to].flag].name} saisirait le navire à son arrivée.` };
+  if (!drop && closedPort(company, to)) return { error: `Liste noire : ${FLAGS[PORTS[to].flag].name} saisirait le navire à son arrivée.` };
   // Côte fragile fermée après une marée noire : la cargaison d'un contrat signé avant passe quand même.
   if (hullBanned(state, ship, to) && contractById(state, ship.cargo?.contractId)?.to !== to) return { error: hullBanText(company, to) };
   if (ship.cargo) {
@@ -191,7 +193,10 @@ export function planVoyage(state, ctx, ship, to, speed) {
   const route = { nm: info.nm, canals: info.canals };
   const seaDays = route.nm / (24 * speed * speedMod(ship)); // mécaniciens experts, moteurs rapides
   const age = eco.ageYears(state, ship);
-  const needFuel = eco.burnPerDay(T, speed, age) * burnMod(ship) * seaDays * 1.08 + T.idleBurn;
+  // Largage : il repartira seul vers le port ouvert sans pouvoir faire le plein, le carburant de cette étape part avec.
+  const more = drop ? ctx.distanceInfo(to, ship.dark.land, closed) : null;
+  if (drop && !more) return { error: 'Aucune route maritime praticable.' };
+  const needFuel = eco.burnPerDay(T, speed, age) * burnMod(ship) * (seaDays + (more ? more.nm / (24 * speed * speedMod(ship)) : 0)) * 1.08 + T.idleBurn;
   const est = eco.voyageEstimate(state, {
     typeId: ship.type, flag: company.flag, from, to, speed, nm: route.nm, canals: route.canals, age,
   });
@@ -199,7 +204,7 @@ export function planVoyage(state, ctx, ship, to, speed) {
     get route() { return ctx.route(from, to, closed); },
     speed, nm: route.nm, seaDays, needFuel, closed, canals: route.canals,
     fuelCost: needFuel * eco.fuelPrice(state, from, ship), fixed: est.fixed,
-    fees: est.fees - eco.portFee(T, to) + eco.shipPortFee(ship, to, state), // droits réduits par des logisticiens au niveau 3, par un haut fait ou un record (sim/perks.js)
+    fees: est.fees - eco.portFee(T, to) + (drop ? 0 : eco.shipPortFee(ship, to, state)), // droits réduits par des logisticiens au niveau 3, par un haut fait ou un record (sim/perks.js)
     eta: state.t + Math.ceil(seaDays * HOURS_PER_DAY),
   };
   // Glaces : arrivée dans un port saisonnier (risque qu'il soit pris, escorte alors obligatoire)
@@ -312,6 +317,7 @@ export function depart(state, ctx, shipId, to, speed, autoRefuel = true) {
   const p = planVoyage(state, ctx, ship, to, speed);
   if (p.error) return fail(p.error);
   const plan = { to, speed: p.speed, autoRefuel };
+  if (ship.busyWhat === 'contacts' || ship.busyWhat === 'planque') dropWait(state, ship); // appareiller arrête l'attente (sim/mafia.js)
   if (ship.busyWhat) {
     ship.plan = plan;
     commitOnDeparture(state, ship, to, p.eta + Math.max(0, (ship.busyUntil || state.t) - state.t)); // s'engage dès la décision
@@ -415,6 +421,9 @@ export function acceptContract(state, ctx, shipId, contractId, opts = {}) {
   // Chargeur soucieux de son image : le fret suit la vertu du transporteur (affiché avant).
   const img = imageFactor(companyOf(state, ship), c.client);
   if (img !== 1) { c.pay = Math.round((c.pay * img) / 1000) * 1000; c.imageK = img; }
+  // Transporteur de confiance : réputation 90 ou plus, tout chargeur paie un peu plus (affiché avant).
+  const tk = trustedK(companyOf(state, ship), c);
+  if (tk !== 1) { c.pay = Math.round((c.pay * tk) / 1000) * 1000; c.trustedK = tk; }
   // Port d'hiver : contrat depuis ou vers un port d'hiver mieux payé (affiché avant).
   const wk = winterPayK(companyOf(state, ship), c);
   if (wk !== 1) { c.pay = Math.round((c.pay * wk) / 1000) * 1000; c.winterK = wk; }
@@ -778,7 +787,7 @@ export function removeBrokerAlert(state, companyId, index) {
 // partie si le navire est revendu avant eco.NEWBUILD_AID.years ans).
 // La génération de l'année (sim/tech.js) et les options de construction s'ajoutent au prix ; la classe glace se
 // paie à part (moitié du prix de l'équipement), les autres options en part du prix.
-// Options proposées pour ce modèle cette année (l'électrique : dès 2032, les gros navires dès 2035 ; lead années plus
+// Options proposées pour ce modèle cette année (l'électrique : dès ELECTRIC.from, les gros navires dès ELECTRIC.bigFrom ; lead années plus
 // tôt pour une ville verte, sim/home.js electricLead).
 export const buildOpts = (state, typeId, opts = [], lead = 0) => [...new Set(opts)].filter((id) => BUILD_OPTIONS[id] && optionOpen(id, typeId, genNow(state), lead));
 // Délai de livraison d'un chantier, options comprises ; le record « La flotte complète » le raccourcit (sim/perks.js),

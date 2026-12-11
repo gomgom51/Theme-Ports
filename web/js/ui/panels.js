@@ -2,7 +2,7 @@
 import { homeBonusBox } from './homebonus.js';
 import { depotSection } from './depot.js';
 import { DEPOT } from '../data/depot.js';
-import { HOME, homeKind, embargoedPort, setLender, electricLead, greenTaxCut, taxRate } from '../sim/home.js';
+import { HOME, homeKind, embargoedPort, setLender, electricLead, greenTaxCut, taxRate, taxDue, taxDateText } from '../sim/home.js';
 import { SHADOW_LENDER, BANK, firstSurveyDue } from '../sim/core.js';
 import { BLACKLIST } from '../sim/shadow.js';
 import { surveyEstimate, refitDue } from '../sim/survey.js';
@@ -27,6 +27,7 @@ import { h, money, tonnes, num, num1, pct, date, bar, confirmBox, lineChart, dia
 import { shipMarkup, artForShip } from './shipart.js';
 import { SHIP_ART } from './shipshapes.js';
 import { artKey } from './futureships.js';
+import { SHOWROOMS, BUILD_STAGES } from './showroompx.js';
 import { shipStats, radarSVG, AXES } from './radar.js';
 import { rolesEl } from './shiproles.js';
 import { LOGO_IDS, logoBadge } from './logos.js';
@@ -54,7 +55,7 @@ import { raceTab, deedsTab, recordsTab } from './victory.js';
 import { VICTORY_INFO } from '../sim/victory.js';
 import { rivalsTab } from './rivals.js';
 import { recordsHeld, honoursHeld, IMAGE } from '../sim/honours.js';
-import { techStrip, buildOptionsEl, optionName } from './tech.js';
+import { techStrip, optionRows, optionName } from './tech.js';
 import { genNow, shipDwt, shipDraft, techBurn, techKnots, isElectric, rangeDays } from '../sim/tech.js';
 import { BUILD_OPTIONS, TECH_START, ELECTRIC } from '../data/tech.js';
 import { FRAGILE, hullBanUntil } from '../sim/pollution.js';
@@ -71,6 +72,15 @@ const LIVERIES = ['#5d6b75', '#7a5c3e', '#3f5e4a', '#6b4f6b', '#4a5f7a', '#8a6d2
 // Grande fiche d'un navire : dessin, radar, atouts et défauts, caractéristiques.
 // compare : [{ label, stats }] : séries qu'on peut superposer au radar (en pointillés) pour comparer.
 export function inspectShip({ typeId, condition = 100, age = 0, name = '', color, logo, laden = false, seed, subtitle = '', buy = null, compare = [], extra = null, ship = null }) {
+  const T = SHIP_TYPES[typeId];
+  const body = inspectBody({ typeId, condition, age, name, color, logo, laden, seed, compare, ship });
+  // buy : { label } → boutons « Annuler » et achat ; la promesse renvoie 'buy' si le joueur achète.
+  const buttons = buy ? [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: buy.label, value: 'buy', kind: 'primary' }] : [{ label: 'Fermer', value: null, kind: 'primary' }];
+  return dialog({ title: name ? `${name} — ${T.name}` : T.name, body: h('div', [subtitle ? h('p.muted', subtitle) : null, extra, body]), buttons, wide: true });
+}
+// Le dessin, les atouts et défauts, le radar et les chiffres repliés (fiche d'inspection, fenêtre de commande).
+// room : la salle d'exposition du chantier derrière le navire (fenêtre de commande d'un navire neuf, showroompx.js).
+function inspectBody({ typeId, condition = 100, age = 0, name = '', color, logo, laden = false, seed, compare = [], ship = null, room = null }) {
   const T = SHIP_TYPES[typeId];
   const stats = shipStats(typeId, { condition, age });
   const radar = h('div.radar-wrap', { html: radarSVG(stats, { color, size: 320 }) });
@@ -89,8 +99,8 @@ export function inspectShip({ typeId, condition = 100, age = 0, name = '', color
   };
   drawChips();
   // Revue débutants (2026-11-30) : le dessin, puis les atouts et défauts ; le radar et les chiffres repliés.
-  const body = h('div.inspect', [
-    h('div.inspect-art', { html: shipMarkup(typeId, { condition, age, color, logo, name, laden, seed: seed ?? name, gen: ship?.gen, buildOpts: ship?.opts, slot: 'big' }) }),
+  return h('div.inspect', [
+    h('div.inspect-art', { html: shipMarkup(typeId, { condition, age, color, logo, name, laden, seed: seed ?? name, gen: ship?.gen, buildOpts: ship?.opts, slot: 'big', room }) }),
     h('div.inspect-specs', [h('p.blurb', T.blurb), rolesEl(typeId, { age, ship })]),
     fold('inspect-carac', 'Caractéristiques', h('div.inspect-row', [
       h('div', [radar, chips]),
@@ -106,9 +116,6 @@ export function inspectShip({ typeId, condition = 100, age = 0, name = '', color
       ]),
     ])),
   ]);
-  // buy : { label } → boutons « Annuler » et achat ; la promesse renvoie 'buy' si le joueur achète.
-  const buttons = buy ? [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: buy.label, value: 'buy', kind: 'primary' }] : [{ label: 'Fermer', value: null, kind: 'primary' }];
-  return dialog({ title: name ? `${name} — ${T.name}` : T.name, body: h('div', [subtitle ? h('p.muted', subtitle) : null, extra, body]), buttons, wide: true });
 }
 
 const REPAIR_LABEL = ['Aucun chantier', 'Petit chantier (jusqu\'à 70 %)', 'Chantier naval', 'Grand chantier naval'];
@@ -154,7 +161,8 @@ export function fleetPanel(app) {
   }
   if (orders.length) {
     body.append(h('h3', `En construction (${orders.length})`));
-    body.append(h('div.list.compact', orders.map((o) => h('div.row', [
+    body.append(h('div.list.compact', orders.map((o) => h('button.row.selectable.with-thumb', { onclick: () => buildWindow(app, o.id) }, [
+      h('span.thumb', { html: buildArt(app, o, 'thumb') }),
       h('span.grow', [h('b', o.name || 'Sans nom'), h('span.muted.small', ` ${SHIP_TYPES[o.type].name}`),
         o.gen >= TECH_START + 1 ? h('span.tag', `génération ${o.gen}`) : null,
         o.opts.length ? h('span.small', { title: o.opts.map(optionName).join(', ') }, ` ${o.opts.map((x) => BUILD_OPTIONS[x].icon).join(' ')}`) : null]),
@@ -202,8 +210,8 @@ export function portPanel(app, id) {
   if (grudge) body.append(h('p.warn-text', `⚠ Un gang de ${P.name} en veut à votre compagnie jusqu'au ${date(grudge, true)} : ${pctOf(DARK.grudgeSeize)} de risque de saisie à chaque escale.`));
   const vend = vendettaOf(state, app.company(), id); // vendetta de la Mafia (passager de marque arrêté) : le détail et le prix du sang
   if (vend) body.append(h('p.warn-text', [`🧨 Vendetta : jusqu'au ${date(vend.until, true)}, un de vos navires à quai cales vides ici explosera ou disparaîtra. `, h('button.btn.small', { onclick: () => vendettaDialog(app, P.flag) }, 'Prix du sang…')]));
-  // Port noir : la confiance de ses gangs, en mots (choix du propriétaire, 2026-12-08 : pas de chiffres), et leur tableau vu de
-  // loin (choix du propriétaire, 2026-12-09) : les affaires du moment et les prochaines dates.
+  // Port noir : l'étoile de son gang et ses avantages (sim/mafia.js, choix du propriétaire 2026-12-10) ; les missions et les
+  // affaires ne se voient qu'à quai.
   if (darkPort(id) && app.company()) body.append(...boardLines(state, app.company(), id));
   // Icône à gauche, nom (le stock dessous, en petit), prix à droite sur une ligne : la colonne est étroite,
   // les noms longs sont abrégés (le nom entier au survol).
@@ -428,55 +436,128 @@ function newTab(app) {
   const yard = yards[app.form.yard] ? app.form.yard : act.homeYard(company);
   const box = h('div');
   const F = FLAGS[company.flag];
-  // Course technologique (ui/tech.js) : génération de l'année, salon naval à rouvrir, options de construction.
-  const gen = genNow(state), opts = app.form.buildOpts || [];
+  // Course technologique (ui/tech.js) : génération de l'année, salon naval à rouvrir. Les options de construction se
+  // choisissent dans la fenêtre de commande du modèle (orderWindow) : la liste montre le prix sans option.
+  const gen = genNow(state);
   box.append(techStrip(app));
   box.append(h('p.hint', `Un navire neuf consomme moins, tombe rarement en panne et se revend bien. Réparations gratuites la première année. Livraison au chantier choisi.${F.subsidy ? ` Votre pavillon (${F.name}) paie ${pct(F.subsidy * 100)} du prix : revendu avant ${eco.NEWBUILD_AID.years} ans, le navire lui en rend une part.` : ''}`));
   box.append(h('div.chips', Object.entries(yards).map(([y, info]) => h('button.chip', {
     class: y === yard ? 'active' : '', onclick: () => { app.form.yard = y; app.refresh(); },
     title: info.home ? `Chantier national : livré plus tôt, ${Math.round(HOME.yardWarranty / 365)} ans de garantie.` : null,
-  }, info.home ? `🏗 ${portName(y)} · ${act.buildDays(state, company, y, opts)} j` : `${portName(y)} · ${act.buildDays(state, company, y, opts)} j`))));
+  }, info.home ? `🏗 ${portName(y)} · ${act.buildDays(state, company, y)} j` : `${portName(y)} · ${act.buildDays(state, company, y)} j`))));
   if (yardK(state, company.id) < 1) box.append(h('p.hint', `🏆 Record « La flotte complète » : vos commandes sont livrées ${pctOf(PERKS.yard)} plus vite, compris dans ces délais.`));
   if (yards[yard].home) box.append(h('p.hint', `🏗 Chantier national : construit chez vous, ${Math.round(HOME.yardWarranty / 365)} ans de garantie au lieu d'un.`));
   const lead = electricLead(company); // ville verte : l'électrique en avance (sim/home.js)
   if (lead) box.append(h('p.hint', `🌿 Ville verte : vos chantiers ont ${lead} ans d'avance sur l'électrique (dès ${ELECTRIC.from - lead}, les gros navires dès ${ELECTRIC.bigFrom - lead}, batterie d'avance d'autant).`));
   box.append(fleetHint(state, company.id));
-  box.append(buildOptionsEl(app));
   for (const [id, T] of Object.entries(SHIP_TYPES)) {
     if (T.vintage) continue; // plus construit
-    // Les options que ce modèle a cette année (pas encore d'électrique pour les gros navires : dit sur la carte).
-    const o = act.buildOpts(state, id, opts, lead), noElec = opts.includes('electrique') && !o.includes('electrique');
-    const model = { type: id, gen, opts: o, elecAhead: o.includes('electrique') ? lead : 0 }; // le navire tel qu'il serait livré
-    const { price, aid, days } = act.newBuildQuote(state, company, id, yard, o);
-    const look = { typeId: id, condition: 100, age: 0, name: '', color: company.color, logo: company.logo, laden: true, seed: id, gen, buildOpts: o };
+    const model = { type: id, gen, opts: [] }; // le navire sans option
+    const { price, aid } = act.newBuildQuote(state, company, id, yard);
+    const look = { typeId: id, condition: 100, age: 0, name: '', color: company.color, logo: company.logo, laden: true, seed: id, gen, buildOpts: [] };
     const p = purchase(app, price, true);
-    const resale = eco.resaleAt(state, id, { yardK: yards[yard].factor, aid, gen, opts: o });
-    const order = async () => {
-      // Un nom dès la commande (facultatif) : sinon le chantier en choisit un à la livraison.
-      const nameIn = p.ok ? h('input.input.order-name', { type: 'text', maxlength: 24, placeholder: 'Nom du navire (facultatif)', 'aria-label': 'Nom du navire (facultatif)', autocomplete: 'off' }) : null;
-      // Les options choisies, une étiquette chacune (traduites une à une).
-      const what = o.length ? h('div.order-opts', [h('span.muted.small', 'Options :'), ...o.map((x) => h('span.tag', `${BUILD_OPTIONS[x].icon} ${optionName(x)}`))]) : null;
-      const v = await inspectShip({ ...look, compare: compareSets(app, id, false), subtitle: `Neuf, génération ${gen}, aux couleurs de ${company.name} : ${money(price)} payés à la commande, livraison à ${portName(yard)} dans ${days} jours.${aid ? ` L'aide de l'État (${money(aid)}) se rembourse en partie si vous le revendez avant ${eco.NEWBUILD_AID.years} ans.` : ''}`, ship: model, extra: h('div.order-extra', [what, p.note?.cloneNode(true), nameIn]), buy: p.ok ? { label: p.dialogLabel } : null });
-      if (v === 'buy') app.act(() => act.orderNewShip(state, company.id, id, yard, nameIn?.value, { loan: p.loan, opts: o }), { sound: 'pay' });
-    };
+    const resale = eco.resaleAt(state, id, { yardK: yards[yard].factor, aid, gen, opts: [] });
+    const order = () => orderWindow(app, id, yard);
     box.append(h('div.card.with-art', { class: p.ok ? '' : 'disabled' }, [
-      h('button.card-art', { title: 'Inspecter', 'aria-label': `Inspecter : ${T.name}`, onclick: () => order(), html: shipMarkup(id, { ...look, slot: 'card' }) }),
+      h('button.card-art', { title: 'Inspecter', 'aria-label': `Inspecter : ${T.name}`, onclick: order, html: shipMarkup(id, { ...look, slot: 'card' }) }),
       h('div.card-main', [
         h('div.card-title', [T.name, h('span.tag', T.category)]),
         h('div.card-sub', T.blurb),
         h('div.card-sub.muted', typeSpecs(T, model)),
-        noElec ? h('div.card-sub.warn-text', `Pas de version électrique avant ${ELECTRIC.bigFrom - lead} pour ce modèle.`) : null,
         p.why,
       ]),
       h('div.card-side', [
-        miniRadar(shipStats(id), company.color, () => order()),
+        miniRadar(shipStats(id), company.color, order),
         h('div.price', money(price)),
         resaleEl(resale),
-        h('button.btn.small', { class: p.loan ? 'loan' : '', disabled: !p.ok, onclick: () => order() }, p.label),
+        h('button.btn.small', { class: p.loan ? 'loan' : '', disabled: !p.ok, onclick: order }, p.label),
       ]),
     ]));
   }
   return box;
+}
+
+// Fenêtre de commande d'un navire neuf (proposition du 28 novembre, choix du propriétaire) : le navire à gauche, tel
+// qu'il serait livré, les options de construction à cocher à droite ; prix, délai, revente et bouton suivent.
+// ---------- Suivi d'une commande ----------
+// Le navire commandé dans la salle de son chantier, bassin vidé : il y prend forme au fil du délai (showroompx.js).
+const buildShare = (state, o) => Math.max(0, Math.min(1, (state.t - o.start) / Math.max(1, o.due - o.start)));
+function buildArt(app, o, slot) {
+  const c = app.state.companies[o.owner], p = Math.floor(buildShare(app.state, o) * 100) / 100;
+  const room = SHOWROOMS.includes(o.yard) ? `showroom:${o.yard}@${p}` : null;
+  return shipMarkup(o.type, { color: c.color, logo: c.logo, name: o.name || '', seed: o.type, gen: o.gen, buildOpts: o.opts, slot, room, sky: slot !== 'thumb' });
+}
+export function buildWindow(app, orderId) {
+  const { state } = app;
+  const o = state.orders.find((x) => x.id === orderId);
+  if (!o) return;
+  const T = SHIP_TYPES[o.type], share = buildShare(state, o), left = Math.max(0, Math.ceil((o.due - state.t) / 24));
+  const at = BUILD_STAGES.findLastIndex(([from]) => share >= from);
+  const model = { type: o.type, gen: o.gen, opts: o.opts, elecAhead: o.elecAhead };
+  const inspect = inspectBody({ typeId: o.type, color: app.state.companies[o.owner].color, logo: app.state.companies[o.owner].logo, name: o.name || '', seed: o.type, ship: model });
+  inspect.querySelector('.inspect-art').innerHTML = buildArt(app, o, 'big');
+  const side = h('div.order-side', [
+    h('div.order-head', 'Au chantier'),
+    h('p.muted.small', `${portName(o.yard)}, commandé le ${date(o.start, true)}`),
+    // les marques de « La route » des conseillers : ✓ fait, numéro sinon, l'étape en cours en sarcelle
+    h('div.build-stages', BUILD_STAGES.map(([, name], i) => h('div.build-stage', { class: i < at ? 'done' : i === at ? 'now' : 'later' }, [h('span.build-dot', i < at ? '✓' : String(i + 1)), h('span', name)]))),
+    bar(share, { good: 0, warn: 0 }),
+    h('div.order-sum', [
+      h('div.order-total', [h('span', 'Livraison'), h('b', date(o.due, true))]),
+      h('div.order-line', left > 1 ? `Dans ${left} jours` : 'Demain'),
+      o.opts.length ? h('div.order-line', o.opts.map((x) => `${BUILD_OPTIONS[x].icon} ${optionName(x)}`).join(' · ')) : h('div.order-line.muted', 'Modèle de série'),
+      h('div.order-line', o.warranty ? `🔧 Réparations gratuites pendant ${Math.round(o.warranty / 365)} ans` : '🔧 Réparations gratuites la première année'),
+      h('div.order-line.muted', `Payé à la commande : ${money(o.paid)}`),
+    ]),
+  ]);
+  dialog({ title: o.name || T.name, body: h('div', [h('p.muted', `${T.name} neuf, génération ${o.gen}, aux couleurs de ${app.state.companies[o.owner].name}.`), h('div.order-cols', [h('div.order-ship', inspect), side])]), cls: 'order', buttons: [{ label: 'Fermer', value: null, kind: 'primary' }] });
+}
+
+async function orderWindow(app, id, yard) {
+  const { state } = app;
+  const company = app.company();
+  const T = SHIP_TYPES[id], gen = genNow(state), lead = electricLead(company);
+  const yards = act.yardsFor(company);
+  let on = app.form.buildOpts || [];
+  const optsOf = (list) => act.buildOpts(state, id, list, lead); // ce que ce modèle prend cette année
+  const quote = (list) => act.newBuildQuote(state, company, id, yard, list);
+  // Ce qu'une option ajoute à ce navire, les autres cochées ou non.
+  const cost = (x) => {
+    const without = on.filter((y) => y !== x), a = quote(without), b = quote([...without, x]);
+    return { price: b.price - a.price, days: b.days - a.days };
+  };
+  const closed = (x) => (optsOf([x]).length ? null : `Pas de version électrique avant ${ELECTRIC.bigFrom - lead} pour ce modèle.`);
+  const nameIn = h('input.input.order-name', { type: 'text', maxlength: 24, placeholder: 'Nom du navire (facultatif)', 'aria-label': 'Nom du navire (facultatif)', autocomplete: 'off' });
+  const left = h('div.order-ship'), right = h('div.order-side');
+  let p = null, o = [];
+  const draw = () => {
+    o = optsOf(on);
+    const { price, aid, days, warranty } = quote(o);
+    p = purchase(app, price, true);
+    const model = { type: id, gen, opts: o, elecAhead: o.includes('electrique') ? lead : 0 }; // le navire tel qu'il serait livré
+    left.replaceChildren(inspectBody({ typeId: id, color: company.color, logo: company.logo, laden: true, seed: id, compare: compareSets(app, id, false), ship: model, room: SHOWROOMS.includes(yard) ? `showroom:${yard}` : null }));
+    right.replaceChildren(
+      h('div.order-head', 'Options de construction'),
+      h('p.muted.small', 'Seulement au chantier, à la commande.'),
+      optionRows(app, { on: o, cost, closed, toggle: (x) => { on = on.includes(x) ? on.filter((y) => y !== x) : [...on, x]; app.form.buildOpts = on; draw(); } }),
+      h('div.order-sum', [
+        h('div.order-total', [h('span', 'Prix'), h('b', money(price))]),
+        resaleEl(eco.resaleAt(state, id, { yardK: yards[yard].factor, aid, gen, opts: o })),
+        h('div.order-line', `🏗 Livraison à ${portName(yard)} dans ${days} jours`),
+        h('div.order-line', warranty ? `🔧 Réparations gratuites pendant ${Math.round(warranty / 365)} ans` : '🔧 Réparations gratuites la première année'),
+        aid ? h('div.order-line.muted', `Aide de l'État : ${money(aid)}, en partie à rendre si vous le revendez avant ${eco.NEWBUILD_AID.years} ans.`) : null,
+        p.note,
+      ]),
+      nameIn,
+    );
+    const btn = right.closest('.dialog')?.querySelector('[data-order-buy]');
+    if (btn) { btn.textContent = p.ok ? p.dialogLabel : 'Commander'; btn.disabled = !p.ok; }
+  };
+  draw();
+  const body = h('div', [h('p.muted', `Neuf, génération ${gen}, aux couleurs de ${company.name}. Payé à la commande.`), h('div.order-cols', [left, right])]);
+  const opened = dialog({ title: T.name, body, cls: 'order', buttons: [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: p.ok ? p.dialogLabel : 'Commander', value: 'buy', kind: 'primary', attrs: { 'data-order-buy': '', disabled: !p.ok } }] });
+  const v = await opened;
+  if (v === 'buy' && p.ok) app.act(() => act.orderNewShip(state, company.id, id, yard, nameIn.value, { loan: p.loan, opts: o }), { sound: 'pay' });
 }
 
 function sellTab(app) {
@@ -564,6 +645,8 @@ export function officePanel(app, _id, tab) {
       ['resultats', 'Résultats', () => resultsTab(app)],
       ['compagnie', 'Compagnie', () => companyTab(app)],
       ['chargeurs', 'Chargeurs', () => clientsTab(app)],
+      // Les mêmes cartes que l'onglet Concurrents de la médaille 🚩 : rachats et campagnes (choix du propriétaire, 2026-12-10).
+      ['concurrents', 'Concurrents', () => rivalsTab(app)],
     ],
     tab,
   };
@@ -659,6 +742,19 @@ function loanTerms(c) {
   ]);
 }
 
+// L'impôt du 1er qui vient (sim/home.js taxDue, le calcul même du prélèvement) : Finances et Résultats. En couleur
+// d'alerte s'il dépasse la trésorerie ; la règle au survol.
+function taxLine(state, c) {
+  const T = taxDue(c), when = taxDateText(state);
+  const rule = `Le 1er de chaque mois, l'impôt prend ${pctOf(T.rate)} du bénéfice du mois écoulé (Résultats, sans les rachats de compagnies ; les achats et ventes de navires n'y sont pas). Un mois en perte ne paie rien, et sa perte se déduit des bénéfices suivants : une cargaison achetée un mois et vendue le suivant n'est imposée que sur sa marge.`;
+  const text = T.tax > 0
+    ? (T.used ? `Impôts du ${when} : environ ${money(T.tax)}, ${pctOf(T.rate)} du bénéfice de ce mois (${money(T.result)}) moins ${money(T.used)} de pertes reportées.` : `Impôts du ${when} : environ ${money(T.tax)}, ${pctOf(T.rate)} du bénéfice de ce mois (${money(T.result)}).`)
+    : T.result > 0 ? `Pas d'impôt le ${when} pour l'instant : ${money(T.used)} de pertes reportées couvrent le bénéfice de ce mois.`
+      : T.carryAfter > 0 ? `Pas d'impôt le ${when} pour l'instant : mois en perte. ${money(T.carryAfter)} de pertes à déduire des prochains bénéfices.`
+        : `Pas d'impôt le ${when} pour l'instant : pas de bénéfice ce mois-ci.`;
+  return h(T.tax > Math.max(0, c.cash) ? 'p.hint.warn-text' : 'p.hint', { title: rule }, [h('span', '🏛'), ' ', h('span', text)]);
+}
+
 // Pays sous embargo : la banque (chère) ou le prêteur de l'ombre, contre quelques colis discrets.
 function lenderCard(app, c) {
   const { state } = app;
@@ -690,6 +786,7 @@ function financeTab(app) {
   ]));
   box.append(h('p.hint', { title: `La banque prête jusqu'à 60 % de la valeur de votre flotte, plus une part selon votre confiance. Un découvert coûte 20 %/an ; trop profond, la banque tire sur votre crédit libre, puis vous laisse ${BANK.noticeDays} jours avant de saisir un navire.` }, 'Crédit : 60 % de la flotte, plus selon votre confiance · découvert à 20 %/an, saisie s\'il est trop profond.'));
   box.append(loanTerms(c));
+  box.append(taxLine(state, c));
   box.append(h('p.hint', `Image : chaque haut fait, record ou méfait tenu ajoute ${pctOf(IMAGE.k)} × n² de vos actifs à votre valeur (1 : ${pctOf(IMAGE.k)}, 3 : ${pctOf(IMAGE.k * 9)}, au plus ${pctOf(IMAGE.cap)}). Elle compte pour le classement et les rachats, pas pour la banque ni le bureau.`));
   if (loanCut(c)) box.append(h('p.hint', `⚖️ Haut fait « Le Juste » : ${num(PERKS.loan * 100)} points de moins sur votre taux, compris.`));
   box.append(fleetHint(state, c.id));
@@ -732,6 +829,7 @@ function resultsTab(app) {
         h('tr.total', [h('td', 'Résultat'), cell(bookTotal(c.month)), cell(bookTotal(c.lastMonth)), cell(bookTotal(c.total))]),
       ]),
     ]),
+    taxLine(app.state, c),
     h('p.hint', 'Les achats et ventes de navires n\'apparaissent pas ici : ils changent la valeur de la flotte, pas le résultat.'),
   ]);
 }
@@ -982,10 +1080,10 @@ export function helpPanel(app) {
       fold('aide-revenus', 'Autres revenus', [
         p('Affaires en or (★) : un chargeur pressé paie presque le double. Une carte s\'affiche (en bas à gauche) quand l\'un de vos navires peut la prendre à temps, avec sa date limite ; elle reste jusqu\'à ce que vous la fermiez, et vous savez quand un concurrent la prend.'),
         p('Équipage : il apprend en mer et gagne des points de spécialité (combattants, entretien, mécanique, contrebande, logistique, beaux parleurs), à choisir dans l\'onglet Équipage du navire.'),
-        p('Affaires noires : chaque port d\'un pays sous embargo (Iran, Venezuela, Russie, Corée du Nord) a ses gangs. Livrer des colis embarqués chez eux gagne leur confiance ; ils ouvrent alors leur tableau, vu de partout (page du port, médaille de la flotte fantôme) : une affaire par mois (chaque semaine à votre port de l\'ombre), à prendre dans l\'onglet Contrats d\'un navire à quai chez eux, cales vides. Armes pour une milice, drogue en quantité industrielle ou passagers clandestins pour les cargos et les porte-conteneurs ; dans les ports qui exportent brut, carburants, gaz, charbon ou minerai, une cargaison sous sanctions pour les pétroliers, les méthaniers et les vraquiers. Énormément payées, mais c\'est un point de non-retour : chaque affaire ajoute de l\'infamie, qui abaisse pour toujours le plafond de votre confiance et de votre vertu, et la douane les trouve plus facilement (navire confisqué). Laisser une affaire ne coûte rien ; la livrer en retard ne paie rien et fâche le gang. Ce que vous livrez finit parfois dans les nouvelles. À l\'inverse, après une catastrophe, des associations cherchent des navires pour l\'aide d\'urgence : contrats à perte, mais qui rendent de la vertu.'),
+        p('La Mafia : chaque ville d\'un pays sous embargo (Iran, Venezuela, Russie, Corée du Nord) a son gang, qui vous donne de une à quatre étoiles : ✮1 Coursier, ✮2 Homme de confiance, ✮3 Associé, ✮4 De la famille. Deux colis discrets partis de chez lui font ✮2 ; deux services et un colis, ✮3 ; trois affaires noires, un service et un colis, ✮4. Votre port de l\'ombre vous met à ✮2 d\'emblée. Chaque étoile a son avantage dans sa ville : papiers réécrits moins chers (✮2), un retard pardonné (✮3), plus aucune fouille (✮4). Dès ✮2, à quai cales vides chez le gang, « Activer vos contacts » (onglet Contrats) : quelques jours d\'attente, puis souvent une mission pour vous seul. Les services (✮2) : un prêt, une enveloppe à porter, une planque à quai ; peu payés, peu risqués, sans infamie. Dès ✮3, le gang propose aussi ses affaires à l\'arrivée : contrefaçons, cigarettes, armes, passagers clandestins, déchets toxiques, cargaisons sous sanctions ; à ✮4, la drogue, le brut et le gaz sous sanctions, le passager de marque et la grosse affaire de l\'année. Énormément payées, mais c\'est un point de non-retour : chaque affaire ajoute de l\'infamie, qui abaisse pour toujours le plafond de votre confiance et de votre vertu. Trouvée par la douane, une affaire coûte une étoile (un colis, une mission). Laisser une affaire ne coûte rien ; la livrer en retard ne paie rien. Ce que vous livrez finit parfois dans les nouvelles. À l\'inverse, après une catastrophe, des associations cherchent des navires pour l\'aide d\'urgence : contrats à perte, mais qui rendent de la vertu.'),
         p('Glaces : Churchill, Nome, Sabetta et Prudhoe Bay ne sont ouverts que l\'été, et le passage du Nord-Est (raccourci entre l\'Europe et l\'Asie) aussi. Le dégel et le retour des glaces tombent chaque année dans les mêmes semaines, à quelques jours près : la fenêtre est affichée, la date exacte est annoncée quinze jours avant. Un navire pris par les glaces peut attendre le dégel (désarmé, il coûte moins) ou partir avec un brise-glace. La coque de classe glace (équipement) allonge la saison de trois semaines à chaque bout et rend le brise-glace moins cher ; certains contrats de fin de saison lui sont réservés.'),
         p('Chargeurs : chaque contrat affiche les risques à l\'encaissement (impayé, litige, retard de paiement). Livrer à l\'heure rend un chargeur fidèle : moins d\'ennuis, et ses contrats vous sont proposés en priorité. Un chargeur qui vous paie mal, vous pouvez le dénoncer (il perd la confiance du marché, vous gagnez en vertu, il vous boude quatre mois) ou rester discret (certains vous en remercient). Bureau → Chargeurs.'),
-        p('Campagnes : sur la carte d\'un concurrent (médaille 🚩 → Concurrents), choisissez où frapper (ses navires, par la Mafia ; ses clients ; son image) et jusqu\'où (avertissement, offensive, guerre ouverte, ou campagne commune avec une autre compagnie, deux fois et demie plus forte). Le prix suit sa taille. En deux mois, elle perd environ deux fois ce que vous payez, coup par coup, et chaque coup vous est rapporté. Par la Mafia, vos liens comptent : chaque point d\'infamie ajoute 1 % de pertes. Elle entend une rumeur et peut parer, pour le prix dit dans la rumeur (ce que la campagne a coûté, en général). Chaque campagne coûte de la vertu et peut s\'ébruiter (scandale, amende, votre nom). Dans tout port où vous avez un navire, un informateur dit qui mène une campagne contre vous et quels navires rivaux cachent un colis. Les partenariats des chargeurs sont publics : on peut en débaucher un (Bureau → Chargeurs).'),
+        p('Campagnes : sur la carte d\'un concurrent (médaille 🚩 → Concurrents), choisissez où frapper (ses navires, par la Mafia ; ses clients ; son image) et jusqu\'où (avertissement, offensive, guerre ouverte, ou campagne commune avec une autre compagnie, deux fois et demie plus forte). Le prix suit sa taille. En deux mois, elle perd environ deux fois ce que vous payez, coup par coup, et chaque coup vous est rapporté. Par la Mafia, vos étoiles comptent : chaque étoile au-dessus de ✮1 chez un gang ajoute 5 % de pertes (80 % au plus). Elle entend une rumeur et peut parer, pour le prix dit dans la rumeur (ce que la campagne a coûté, en général). Chaque campagne coûte de la vertu et peut s\'ébruiter (scandale, amende, votre nom). Dans tout port où vous avez un navire, un informateur dit qui mène une campagne contre vous et quels navires rivaux cachent un colis. Les partenariats des chargeurs sont publics : on peut en débaucher un (Bureau → Chargeurs).'),
       ]),
       fold('aide-couts', 'Les coûts', [
         p('Carburant (consommation ∝ vitesse³ : ralentir économise beaucoup), équipage (selon votre pavillon), entretien, taxes portuaires et canaux, réparations. Un navire âgé consomme et coûte plus.'),
@@ -1008,7 +1106,7 @@ export function helpPanel(app) {
         p('En haut à gauche, sous votre trésorerie, trois chiffres. Chacun répond à une question.'),
         p('🤝 La confiance : peut-on compter sur vous ? C\'est elle qui fait tourner vos affaires : contrats premium, exigences des chargeurs, litiges, taux et plafond de la banque, prêts sur cargaison, démarchage, prix de rachat de votre compagnie. Elle monte quand vous livrez à l\'heure et tenez parole.'),
         p('💚 La vertu : que dit la presse de vous ? Votre image, qui compte pour la victoire « La plus respectée », pour quelques chargeurs soucieux de leur image et dans quelques ports (moins d\'inspections). Elle monte avec l\'aide d\'urgence, les marchandises utiles et une conduite propre ; elle baisse avec le pétrole, les marées noires, la contrebande et les coups bas.'),
-        p('★ La réputation : la plus basse des deux (celle qui la retient s\'affiche en rouge). Elle ne sert qu\'à la victoire « La plus respectée ». Touchez-la pour le détail au Bureau ; chaque mois, un court bilan dit ce qui a fait bouger vos notes.'),
+        p('★ La réputation : la plus basse des deux (celle qui la retient s\'affiche en rouge). Elle mène à la victoire « La plus respectée », et à 90 ou plus chaque chargeur paie un peu plus. Touchez-la pour le détail au Bureau ; chaque mois, un court bilan dit ce qui a fait bouger vos notes.'),
         h('button.btn.small.codex-link', { onclick: () => app.open('codex', null, 'reputation') }, '📖 Comprendre la réputation, avec vos chiffres'),
       ]),
       fold('aide-banque', 'La banque', [

@@ -11,21 +11,17 @@ const sea_ = (...a) => sea(...a); // (la variable « sea » sert aussi de drapea
 import { SHIP_TYPES } from '../data/ships.js';
 import { getLang } from '../i18n.js';
 import { KEYS, readFlag, writeFlag } from './storage.js';
-import { sceneShip } from './sceneship.js';
+import { sceneShip, bowAt, deckUnder, gangway } from './sceneship.js';
 import { artOf } from './futureships.js';
 import { paintCouncil } from './councilscene.js';
-import { paintStowPlan } from './dealplan.js';
+import { paintStowPlan, paintDropOff } from './dealplan.js';
+import { paintGangLevel, paintContacts } from './gangscenes.js';
+import { DARK_CUT, darkFakes, darkSmokes, darkWaste, feedFakes, feedSmokes, feedWaste } from './darkfilms.js';
 import { drawOfficeShot, officeLeft } from './officescene.js';
 
 // Le navire de la scène (sceneship.js) : son modèle, à l'échelle, posé par l'étrave.
-// Étrave qui centre le navire en cx, sans dépasser maxBow : un grand navire déborde à gauche.
-const bowAt = (sh, cx, maxBow = 196) => Math.min(maxBow, Math.round(cx + sh.len / 2));
 // Un personnage (3 × 7) debout sur la rangée floor.
 const stand = (floor) => Math.round(floor) - 7;
-// Pont sous l'abscisse x, pour un navire posé en (bx, wy).
-const deckUnder = (sh, bx, wy, x) => Math.round(wy + sh.deck(clamp01(sh.fr(x - bx))));
-// Passerelle en marches, du pont (x, y0) jusqu'au quai (y1), vers la droite.
-function gangway(g, x, y0, y1, c = '#8a6a3a') { for (let i = 0; i * 2 < y1 - y0; i++) R(g, x + i * 2, y0 + i * 2, 3, 1, c); }
 
 // Lettres de pixels (5 × 7) pour les gros titres des journaux.
 const GLYPHS = {
@@ -284,6 +280,42 @@ function gangWide(g, t, o) {
   const men = [[stopX + 2, foot + 13, 86], [stopX + 14, foot + 18, 86], [stopX + 20, foot + 15, 88]];
   men.forEach(([a, b, y], i) => { if (out > (i + 1) * 0.25) goon(g, X(a, b), y, step); });
   boss(g, X(bx0, bx1), 87, step, t);
+}
+// Avant le plan de cale ou la carte marine (dealPlan, dropOff ; demande du propriétaire 2026-12-10) : plan moyen de nuit
+// devant la coque, la berline garée phares allumés. Le patron va chercher le capitaine, l'emmène devant le capot et y
+// déplie un papier (paper : sa couleur). Puis coupe sur le gros plan du papier.
+const GANG_INTRO = 3.9;
+function gangIntro(g, t, o, paper) {
+  g.drawImage(bands('sky-night-dark', NIGHT_SKY, 50), 0, 0);
+  stars(g, t, 6, 18);
+  // La coque de près, comme dans le gros plan de 'deal' : tôles, hublots, liston aux couleurs de la compagnie
+  R(g, 0, 22, W, 50, '#1c2433'); R(g, 0, 22, W, 2, '#3c4a66');
+  for (let x = 6; x < W; x += 22) R(g, x, 26, 1, 46, '#161d29');
+  for (let x = 14; x < W; x += 44) { R(g, x, 32, 4, 4, '#0d121b'); R(g, x + 1, 33, 2, 2, (x / 44) % 2 ? '#3a4660' : '#e8c46a'); }
+  R(g, 0, 62, W, 3, o.color || '#c0392b'); R(g, 0, 65, W, 7, '#14191f');
+  R(g, 0, 72, W, H - 72, '#2a2e35'); R(g, 0, 72, W, 1, '#4a5058');
+  cone(g, 132, 92, 40, 70, 40, 112, '#fff6c0', 0.1 + 0.02 * Math.sin(t * 7)); // les phares
+  // Plan moyen (× 3) : la berline à droite, capot vers la gauche ; le capitaine à gauche ; le patron vient le chercher
+  g.save(); g.scale(3, 3);
+  const carX = 44;
+  blackCar(g, carX, 34, t, 0);
+  const a = ease(clamp01((t - 0.1) / 1.1)), b = ease(clamp01((t - 1.6) / 1));
+  const step = (a > 0 && a < 1) || (b > 0 && b < 1) ? Math.floor(t * 5) % 2 : 0;
+  const bossX = Math.round(70 + (16 - 70) * a + (36 - 16) * b), capX = Math.round(8 + (29 - 8) * b);
+  person(g, capX, 26, '#1d2f55', { hat: '#f4f4f4', step: b > 0 && b < 1 ? step : 0 });
+  boss(g, bossX, 26, step, t);
+  if (t > 1.2 && t < 1.7) R(g, bossX + 3, 28, 3, 1, '#2b2b30'); // il montre la voiture
+  // Le papier qu'il déplie sur le capot
+  const u = clamp01((t - 2.7) / 0.4);
+  if (u > 0) { const w = Math.max(1, Math.round(u * 9)); R(g, carX, 28, w, 2, paper); if (u >= 1) R(g, carX + 4, 28, 1, 2, 'rgba(0,0,0,0.25)'); R(g, bossX + 3, 28, 2, 1, '#141418'); }
+  g.restore();
+  vignette(g, 'rgba(10,14,30,A)', 0.3);
+}
+// Le plan moyen, puis le gros plan qui s'ouvre comme dans 'deal' (deux bandes noires qui se referment et se rouvrent).
+function withIntro(g, t, o, paper, close) {
+  if (t < GANG_INTRO) gangIntro(g, t, o, paper); else close(g, t - GANG_INTRO, o);
+  const v = t < GANG_INTRO ? clamp01((t - GANG_INTRO + 0.25) / 0.25) : clamp01((GANG_INTRO + 0.3 - t) / 0.3);
+  if (v > 0) { const hh = Math.round(ease(v) * H / 2); R(g, 0, 0, W, hh, '#05070d'); R(g, 0, H - hh, W, hh, '#05070d'); }
 }
 // Gros plan (× 3) : la coque en fond, le capitaine à gauche, le patron et ses trois hommes face à lui, phares dans le dos.
 function gangClose(g, t, o) {
@@ -753,7 +785,6 @@ function campPress(g, t, o) {
 // ---------- Cargaisons noires livrées : un film par affaire (choix du propriétaire : « ce n'est pas qu'un colis ») ----------
 // Retours du design : jamais le décor de la douane (quai de nuit, lampadaire, ville au fond, caisse ouverte sous les
 // lampes, gyrophare), ni celui des pirates (échelle contre la coque, canot dessous), ni le orange de nos matelots.
-const DARK_CUT = [3.2, 5.6]; // plan large, gros plan (× 2), plan large
 // Pick-up de milice, tourné vers la droite (20 × 10), roues sur la rangée y ; bâche sur la benne, feux arrière quand il roule.
 function pickup(g, x, y, c, go = false) {
   x = Math.round(x); y = Math.round(y);
@@ -1060,6 +1091,7 @@ function feedMigrants(g, t) {
   person(g, 104, 76, '#b8322a', { legs: '#2a3040' });
 }
 const newsArms = newsTV(feedArms), newsDrugs = newsTV(feedDrugs), newsMigrants = newsTV(feedMigrants);
+const newsFakes = newsTV(feedFakes), newsSmokes = newsTV(feedSmokes), newsWaste = newsTV(feedWaste); // ui/darkfilms.js
 // ---------- L'entrepôt de la compagnie, au port d'attache (échantillons) ----------
 // Hangar de tôle ondulée (w × h, sol à la rangée y), bandeau aux couleurs de la compagnie, porte roulante (open 0..1),
 // toit à deux pans ; roof : tôles arrachées (0..1), hole : un trou dans le toit.
@@ -1610,12 +1642,12 @@ export const SCENES = {
   },
   darknews: {
     title: 'Dans les nouvelles', mood: 'bad', loop: [1.4, 7.4], res: 3, crisp: true,
-    // variant : la clé des suites (armes, drogue, migrants), ou { key, office } (office : officeShot du bureau du joueur).
-    draw(g, t, o) { const v = typeof o.variant === 'object' && o.variant ? o.variant : { key: o.variant }; ({ armes: newsArms, drogue: newsDrugs, migrants: newsMigrants }[v.key] || newsArms)(g, t, v.office?.() || null); },
+    // variant : la clé des suites (armes, drogue, migrants, contrefacons, cigarettes, dechets), ou { key, office } (office : officeShot du bureau du joueur).
+    draw(g, t, o) { const v = typeof o.variant === 'object' && o.variant ? o.variant : { key: o.variant }; ({ armes: newsArms, drogue: newsDrugs, migrants: newsMigrants, contrefacons: newsFakes, cigarettes: newsSmokes, dechets: newsWaste }[v.key] || newsArms)(g, t, v.office?.() || null); },
   },
   darkpaid: {
     title: 'Cargaison noire livrée', mood: 'info', loop: [6.6, 8.2],
-    draw(g, t, o) { ({ armes: darkArms, drogue: darkDrugs, migrants: darkMigrants }[o.variant] || darkArms)(g, t, o); },
+    draw(g, t, o) { ({ armes: darkArms, drogue: darkDrugs, migrants: darkMigrants, contrefacons: darkFakes, cigarettes: darkSmokes, dechets: darkWaste }[o.variant] || darkArms)(g, t, o); },
   },
   // Colis livré : quatre façons de le remettre (choix du propriétaire 2026-12-08), tirées au hasard, jamais deux fois de
   // suite (PAID_VARIANTS, main.js) : le quai de nuit, la terrasse, la ruelle au scooter, le taxi.
@@ -1667,9 +1699,17 @@ export const SCENES = {
       vignette(g, 'rgba(10,14,30,A)', 0.3);
     },
   },
-  // Une « vraie » affaire, l'autre version (ui/dealplan.js) : sur le capot de la berline, le patron barre un petit colis et
+  // Une « vraie » affaire, l'autre version (ui/dealplan.js, après le plan large gangIntro) : sur le capot de la berline, le patron barre un petit colis et
   // hachure toute la cale sur le plan du vrai navire. Tirée au sort avec 'deal' (nextDeal).
-  dealPlan: { title: 'Une « vraie » affaire', mood: 'info', loop: [5.6, 6.6], draw(g, t, o) { paintStowPlan(g, t, o); } },
+  dealPlan: { title: 'Une « vraie » affaire', mood: 'info', loop: [9.5, 10.5], draw(g, t, o) { withIntro(g, t, o, '#4a7fc0', paintStowPlan); } },
+  // Largage au large (ui/dealplan.js), avant une affaire de drogue vers un port fermé au blacklisté : sur la carte marine,
+  // le patron barre le port, pousse votre navire au bord du cercle, un go-fast vient prendre la marchandise.
+  dropOff: { title: 'Largage au large', mood: 'info', loop: [11.1, 12.1], draw(g, t, o) { withIntro(g, t, o, '#efe6cf', paintDropOff); } },
+  // Les étoiles de la Mafia (ui/gangscenes.js, sim/mafia.js) : vos contacts ont trouvé (votre homme au bar louche,
+  // l'homme au feutre le suit), puis une étoile gagnée dans une ville de gang, aux couleurs du pays (variante « IR-3 »),
+  // ou perdue (« IR-down-3 »). Décor en gros blocs, l'étoile en pixels fins (toile ×3).
+  contacts: { title: 'Vos contacts ont trouvé', mood: 'info', res: 3, crisp: true, loop: [4.6, 5.0], draw(g, t, o) { paintContacts(g, t, o); } },
+  gangLevel: { title: 'La confiance du gang', mood: 'info', res: 3, crisp: true, loop: [3.6, 4.6], draw(g, t, o) { paintGangLevel(g, t, o); } },
   // La banque saisit un navire (découvert trop important). Gros plan : le banquier du bureau (tempes grises, lunettes,
   // moustache, cravate rouge) devant la coque du vrai navire, le dossier du navire en main, qu'il referme d'un coup sec.
   // Puis plan large : le navire, passé au gris neutre des annonces du courtier, s'éloigne sans vous ; l'équipage reste

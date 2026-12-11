@@ -67,6 +67,12 @@ export function imageFactor(company, id) {
   const V = company.virtue ?? company.reputation ?? 50;
   return V >= 50 ? 1 + IMAGE_PAY.up * (V - 50) / 50 : 1 - IMAGE_PAY.down * (50 - V) / 50;
 }
+// Transporteur de confiance (choix du propriétaire 2026-12-10, pour la victoire « La plus respectée ») : à réputation
+// TRUSTED.rep ou plus, tout chargeur paie TRUSTED.pay de plus, image comprise ; pas l'aide d'urgence. Fixé à la signature.
+export const TRUSTED = { rep: 90, pay: 0.05 };
+export const trustedK = (company, c) => (!c?.charity && (company?.reputation ?? 0) >= TRUSTED.rep ? 1 + TRUSTED.pay : 1);
+// Ce que la réputation fait au fret d'un contrat : l'image (chargeurs soucieux de leur image) × le transporteur de confiance.
+export const shipperK = (company, c) => imageFactor(company, c?.client) * trustedK(company, c);
 export function clientDemand(state, id) {
   const r = clientRel(state, id);
   return r >= 85 ? 50 : r >= 75 ? 40 : 0;

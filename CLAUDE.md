@@ -80,7 +80,10 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   ice-class extension, icebreaker escort fees, end-of-season contract premium,
   Northern Sea Route safety horizon) in `web/js/sim/ice.js`, seasonal windows (`ice` on
   ports in `web/js/data/ports.js`, `ICE_PASSAGES`), Arctic fee `CANAL_FEE.nsr` in `economy.js`;
-  dark jobs and pro bono (the VIP passenger and the Mafia vendetta `VIP`: customs factor and floor, days held, vendetta length, blood price, blast share, AI pay; `DARK` incl. `board` days a job stays on a gang's shared board, `homeCooldown` for the private board at a shadow home and `rivalry`, the pay cut while two companies hold a gang's trust, `DARK_KINDS` pay/infamy, sanctioned cargo `SANCTION`: goods, pay × an ordinary freight, infamy, share of a dark job's order move; `CHARITY`) in `web/js/sim/dark.js`,
+  dark jobs and pro bono (the VIP passenger and the Mafia vendetta `VIP`: customs factor and floor, days held, vendetta length, blood price, blast share, AI pay; `DARK` incl. `board` days a job stays on a gang's shared board, `homeCooldown` for the private board at a shadow home and `rivalry`, the pay cut while two companies are ★3+ with a gang, `DARK_KINDS` pay/infamy/star `lv`/customs weight `detect`, closed destinations once blacklisted (`BACK_DOORS`: migrants' landing ports; `DROP`: drugs dropped off the closed port, coast guard × `risk`), sanctioned cargo `SANCTION`: goods, pay × an ordinary freight, infamy, share of a dark job's order move, customs weight `detect`, star per good `lv`; `CHARITY`) in `web/js/sim/dark.js`,
+  the Mafia's stars per gang city (`MAFIA`: `ladder` missions per star, shadow-home star, board star, contacts wait / odds /
+  tier draws / days kept, loan share / bounds / days / rate / late and never odds, envelope pay / days to bring back, hideout
+  days / pay a day / raid odds by discretion, ★2 papers discount, campaign `ties` per star and cap, AI odds) in `web/js/sim/mafia.js`,
   the blacklisted company's yearly big job (`BIG`: yearly wait, re-offer days, pay 10–16 M$, date lead, infamy, customs watch
   share and odds, order move, AI cash and dump; `BIG_KINDS`: ships, destinations, event lengths) in `web/js/sim/bigjob.js`,
   infamy reputation cap `repCap` in `web/js/sim/core.js`; city tenders (`TENDER`: frequency, premium as a multiple of
@@ -94,12 +97,12 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   cost of cash locked in cargo `AI_CAPITAL_COST` and the largest possible embargo fine it accepts `EMBARGO_FINE_MAX`
   (share of net worth) in `web/js/sim/ai.js`; prospecting for shippers (`PROSPECT`: duration,
   odds per port size / reputation / loyalty / office / negotiation skill, lead share and range, pay) in
-  `web/js/sim/prospect.js`; advisors (`ADVISE`: Max's months before the end, Grace's trust and virtue, hold months, monthly-tip thresholds: empty share, least cost-effective ship since purchase `yieldShips` / `yieldMonths` / `yieldShare` / `yieldEvery`, worn condition, idle cash, record gap, Viktor's parcel reach `parcelDays`, shared-board line `rivalEvery` and blacklist line delay `listedDays`, Grace's council advice `pullMin` / `charterShare`, first tip `tipFrom`, stage reminder `remindMonths`; « La route » stage goals `loaded`, `loadedMin`, `earners`, `images`, `growLevel`, `records`; stages in `routeOf`) in `web/js/sim/advisors.js`; victories (`VICTORY`: alert steps, reputation level and deed count, legend record count,
-  shadow knife line `shadowOrder`, sole master's lead `domLead` and hold `domHoldDays`) in `web/js/sim/victory.js`, deed and record thresholds (`HONOURS`, incl. « Le Juste » `handsYears` and its loss `justLoss`) and the image value of honours held (`IMAGE`: 2 % × n² of the assets, cap) in `web/js/sim/honours.js` (with the solid part of records: `solidFill`, `solidDays`, `stealShare`), legend hold `legendHoldDays` in `victory.js`,
+  `web/js/sim/prospect.js`; advisors (`ADVISE`: Max's months before the end, Grace's trust and virtue, hold months, monthly-tip thresholds: empty share, least cost-effective ship since purchase `yieldShips` / `yieldMonths` / `yieldShare` / `yieldEvery`, worn condition, idle cash, record gap, Viktor's parcel reach `parcelDays` and blacklist line delay `listedDays`, Grace's council advice `pullMin` / `charterShare`, first tip `tipFrom`, stage reminder `remindMonths`; « La route » stage goals `loaded`, `loadedMin`, `earners`, `images`, `growLevel`, `records`; stages in `routeOf`) in `web/js/sim/advisors.js`; victories (`VICTORY`: alert steps, reputation level and deed count, legend record count,
+  shadow knife line `shadowOrder` and its hold `shadowHoldDays`, sole master's lead `domLead` and hold `domHoldDays`) in `web/js/sim/victory.js`, deed and record thresholds (`HONOURS`, incl. « Le Juste » `handsYears` and its loss `justLoss`) and the image value of honours held (`IMAGE`: 2 % × n² of the assets, cap) in `web/js/sim/honours.js` (with the solid part of records: `solidFill`, `solidDays`, `stealShare`), legend hold `legendHoldDays` in `victory.js`,
   ordinary reputation cap `REP_BASE_CAP`, clean-conduct virtue gain `STANDING`, virtue sources `VIRTUE_SOURCES` and trust vs rivals `TRUST` (base, weight of the reliability gap, step, slip size and cap, memory, small-record prior, target overshoot above the cap, `deed`: target bonus per deed) in `core.js`, takeovers (`TAKEOVER`: size 2.5× the target's net worth, premium 15 % + 0.2 point per point of trust,
   level 5, one a year, warning at 80 % of the size, 30-day offer, six-month reprieve odds, AI chance and margin) in `web/js/sim/takeover.js`, campaigns against a rival (`CAMPAIGN`:
   60 days, steps with price share of the target's net worth, virtue, leak, hits, scandal; impact ×1.4–2.6 of the price, joint ×2.5,
-  image points, scandal fine, partner cash, AI joint threshold, invitation days, Mafia ties `mafia`: ships-front loss per infamy point; `FRONTS`; `AI_ATTACK_CHANCE`) in `web/js/sim/plots.js`,
+  image points, scandal fine, partner cash, AI joint threshold, invitation days; Mafia ties come from the stars, `MAFIA.ties` in `mafia.js`; `FRONTS`; `AI_ATTACK_CHANCE`) in `web/js/sim/plots.js`,
   blacklist (`BLACKLIST`: infamy line, warning, shadow bank) in `web/js/sim/shadow.js`, rewritten papers that
   remove a ship's embargo stamp (`PAPERS`: price share and floor, days, IMO trace odds, fine factor, hold, virtue) and
   the gap in the track left by a transponder switched at sea (`GAP`: odds, fine, days held) and the parcel fine at your size (`FINE_SHARE`: shown, red, AI's expected-loss limit) in `web/js/sim/shady.js` and the shadow AI's use of the papers (`AI_PAPERS`) in `web/js/sim/ai.js`, the virtuous AI's deed hunting (`AI_VIRTUOUS`: fleet size, clean cargo from N ships, armed guards: cash, odds, teams) in `web/js/sim/ai.js`, AI leanings (`AI_LEANINGS`,
@@ -107,7 +110,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   cash, yard, replacement family) in `web/js/sim/ai.js`, AI play styles (`AI_STYLES`, `AI_STYLE_NEUTRAL`, `AI_STYLE_FIT`:
   debt, borrowing, trade share, new-ship cash, renewal age, options, used listings, size/price/fuel tastes, repairs,
   lay-up, parcels, crew, attack, parry, takeover) and rival misses by difficulty (`AI_MISS`, `AI_LATE_DAYS`) in
-  `web/js/data/aistyles.js`, attack ceiling `AI_ATTACK_MAX` in `plots.js`; technology race (`TECH_STEPS`,
+  `web/js/data/aistyles.js`, attack ceiling `AI_ATTACK_MAX` in `plots.js`; technology race (`TECH_STEPS`: two a year, all out by 2030, owner's pick 2026-12-10,
   `TECH_YEARLY`, `SELF_REPAIR`, `WARRANTY_DAYS`, `BUILD_OPTIONS`, electric ships `ELECTRIC`: range, price, generator, virtue; future contracts `FUTURE_CONTRACTS`; trust bonuses `TECH_TRUST`, owner's maximums +10 recent fleet and +8 future contracts, never raise them) in `web/js/data/tech.js`, future goods and their routes (`future` on `GOODS`, `FUTURE_ROUTES`) in `web/js/data/goods.js`; ship cranes `GEAR_SIZE` (the smallest port size a geared ship loads at)
   in `economy.js`; standing orders (`ORDERS`: captain's fee as a multiple of one veteran sailor's wage, repair thresholds, call
   delays, default limits) in `web/js/sim/orders.js`; bank (`BANK`: low-cash pause, banker warning, overdraft limit,
@@ -155,15 +158,18 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   buying one is fine, buying the others only works when you are ahead": buy or ruin one rival, be worth more than all
   the rivals left together, keep that lead 24 months with everyone warned when the clock starts; it restarts if the lead
   is lost; every rival ruined or bought still wins at once; blacklisted rivals not counted), the most respected (reputation 100: ordinary gains stop at 95,
-  each of the first five of eight deeds raises the cap by one; level 4; then held six months without falling below 95,
+  each of the first five of eight deeds raises the cap by one; level 3 (owner's pick 2026-12-10, level 4 asked for the
+  sole master's 100 M$); then held six months without falling below 95,
   so rivals warned at 75–90 % have a window to strike), legendary (hold 5 of 8 exclusive records for 6 months;
   numbered records can be broken; owner's pick 2026-12-06: records are never blocked, but one held "on paper" (half-empty
   or losing voyages, ships kept under 3 months) is taken back by a rival who does better for real, from half the bar,
   "complete" ones included; owner's pick 2026-11-29: records you go after,
   not ones that grow with fleet size: city tenders won, best single-voyage profit, laden ice-port voyages replaced the
   30-day tonnage, total tonnage and crew experience records), shadow fleet (owner's pick 2026-12-09, « just waiting
-  for 7 years, that's not real fun »: on the international blacklist with a dark job in every embargoed country, the
-  order of the seas falls to 10; the eligible company that pulled it down the most over 12 months wins, `pullOf` in
+  for 7 years, that's not real fun »: on the international blacklist and « de la famille » (★4) with a gang of every
+  embargoed country (owner's pick 2026-12-10, it replaced « a dark job per country »), the order of the seas falls to 10
+  and holds there 6 months (owner's pick 2026-12-10, « leaves room for players to react, tension »: one world clock,
+  everyone warned, restarts above 10); the eligible company that pulled it down the most over 12 months wins, `pullOf` in
   `sim/order.js`; no ship count). Everyone sees everyone's progress (one medal
   per victory under the side rail, opening that path's page) and is warned at 75 % and 90 % (rule 1). Deeds are badges, records are trophies on the office shelf
   (award scene), misdeeds are grim proofs on a dark side table; a blacklisted company's office turns ostentatious
@@ -203,8 +209,11 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   dishonest shippers, useful goods (cereals, coffee and cacao, fruit and meat, wood), golden deals and tenders on cargo
   neither fossil nor polluting, slow steaming (bonus shown under the speed slider), a slow monthly gain for clean
   conduct and, below 50, forgetting; oil spills, smuggling, embargo fines, bribes, dark jobs, dirty tricks and scandals
-  lower it. Reputation = the lower of the two; it only judges the reputation victory (and shows as ★ next to the cash,
+  lower it. Reputation = the lower of the two; it judges the reputation victory and, from 90, the trusted carrier pay (and shows as ★ next to the cash,
   the limiting score in red). Infamy caps both scores (the price of dark jobs). A smear campaign hits both.
+  Buffs for the most respected (owner's picks 2026-12-10): moral credit, each deed held forgives one late or damaged
+  delivery a year (penalty kept, no trust loss, no slip: `MORAL` in `honours.js`); trusted carrier, at reputation 90 every
+  shipper pays 5 % more, fixed at signing (`TRUSTED`, `trustedK`, `shipperK` in `clients.js`, read by every pay estimate).
   Virtue does reach the economy through a few image-minded actors only: six customers (`CLIENTS.image`, one of
   them an oil major polishing its window) pay from −6 % at virtue 0 to +12 % at 100 (`IMAGE_PAY` in `clients.js`,
   shown on the contract, fixed at signing), and image-minded ports (`IMAGE_PORT_FLAGS`: NL, DE, FR, CA, AU, SG, JP)
@@ -252,12 +261,13 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   forecast is exact), always costs virtue, may leak (scandal), the victim hears a rumour with the expected loss and the parry
   price (what the attackers paid, 25 % more against the holder of « Le fossoyeur »), and both sides get every hit and the end report. AIs parry when cheap and aim at the rival
   closest to a victory (conquerors at their cheapest prey); at 75 % they offer a joint campaign (a human gets an invitation).
-  Mafia ties (owner's pick 2026-12-07): on the ships front, +1 % loss per infamy point (secret file included), up to +80 %
-  at the blacklist line; price, parry and leak unchanged.
+  Mafia ties (owner's pick 2026-12-07, from the gangs' stars since 2026-12-10): on the ships front, +5 % loss per star
+  above ★1, all gangs together, up to +80 %; price, parry and leak unchanged.
 - Head-office costs (owner's pick 2026-12-08, "handling 20 ships or more can quickly become a nightmare for a playing
   human"; mechanics doc 12): twelve ships free, each ship beyond costs 250 k$ a month more than the one before (15 ships
   1.5 M$ a month, 20 ships 9 M$), shown before every purchase (broker, auction, buyout window, Office → Finances). The
-  fleet-size requirements came down with it: Armada from 18 (26), École de la mer 12 (16); the shadow fleet's ship count (10, was 16) went with the 7-year hold (2026-12-09).
+  fleet-size requirements came down with it: Armada from 18 (26; owner's pick 2026-12-10: kept 6 months, the whole fleet at work at the same time twice, so it
+  can't be bought in a day), École de la mer 12 (16); the shadow fleet's ship count (10, was 16) went with the 7-year hold (2026-12-09).
   A human buyer picks which of a bought company's ships to keep, the rest is sold the same day (rule 2). Rivals give
   themselves a ship limit from what one ship earns and trade up instead of adding ships. Lessons (measured): at 100 k$ a
   step a twentieth ship still pays from year 8, so the step must sit near what a mid-game ship earns; any fleet-size
@@ -344,9 +354,21 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   made public at the first dark cargo customs find or at the blacklist line (`addInfamy` / `revealFile` in `sim/shadow.js`),
   tougher customs (impoundment) and, for a job delivered late, a gang grudge shown on the map (seizure risk at each
   call, ransom or abandon, rule 2). The shadow network (owner's pick 2026-12-09, « very clunky for humans »): every
-  port of an embargoed country has a gang (the four Russian ones added), trust shown in three worded levels, jobs wait
+  port of an embargoed country has a gang (the four Russian ones added), jobs wait
   on each gang's board (one a month, weekly at a shadow home; read only at the quay: Viktor names the cities with work, a ship with empty holds there gets the deal film then the board, owner's pick 2026-12-09),
-  sanctioned cargo for tankers and bulk, terms fixed when taken (one leg of fuel, ice windows), leaving a job is free. The VIP passenger
+  sanctioned cargo for tankers and bulk, terms fixed when taken (one leg of fuel, ice windows), leaving a job is free.
+  The Mafia's stars (owner's picks 2026-12-10, `sim/mafia.js`, mechanics doc 11): each gang city rates you ★1 Coursier,
+  ★2 Homme de confiance, ★3 Associé, ★4 De la famille (silver star, purple outline, level inside; on the order card a white
+  outline and no digit, in place of the knife, which stays the shadow fleet's symbol; in text the glyph ✮ + level, never the
+  gold ★ of reputation). Climb: 2 parcels; 2 favours + 1
+  parcel; 3 dark jobs + 1 favour + 1 parcel (shadow home starts at ★2). « Activer vos contacts » from ★2 (ship at the quay,
+  holds empty, a random wait, a mission for you alone, kept 7 days); favours at ★2 (loan, envelope, hideout: low pay, low
+  risk, no infamy); the board and the quay offers from ★3, only jobs at or below your star (the best paid and riskiest at
+  ★4: VIP, drugs, sanctioned crude and LNG, big job). Perks in that city: ★2 papers −25 %, ★3 a late job forgiven, ★4 no
+  customs search. Caught: a parcel erases a mission, a dark job / sanctioned cargo / VIP / big job costs a star. The
+  port page and the shadow page show stars and perks only; missions only through the contacts. Mafia theme on every gang
+  card. Not measured.
+  The VIP passenger
   (owner's picks 2026-12-09): any ship, paid like a big job; caught, the authorities are fine with it, the Mafia is not: for a
   year (or until it strikes) the first ship of yours sitting empty at a quay of that country explodes or vanishes, uninsured,
   unless you pay the blood price (the job's pay); shown on the map, in the important notifications and before sailing there. People smuggling, not human trafficking (store policies).
@@ -368,6 +390,11 @@ work, not a failure: `tests/sim.test.mjs` prints the two apart; seeds 1 and 2 lo
   18 of 138; zero-tax cities 8 of 9). Owner's pick, no test asked: every tax under 12 % moved halfway to 12 % (range
   now 6 to 21 %). Keep the spread narrow; a perk cannot make up for a wide tax gap. The population suite cannot rank
   home ports (one or two games each): use the cities runner in `docs/balance/reports/2026-12-08-v032-check/tools/`.
+- Lesson (profit tax, owner's save 2026-12-10): the tax is monthly on the books, so a cargo bought one month and sold
+  the next was taxed on its whole sale (4.84 M$ instead of 2.72, unannounced). Losses are now carried forward
+  (`taxDue`, `company.taxLoss` in `sim/home.js`) and the coming tax is shown in Finances, Résultats and, when it beats
+  the cash, the important notifications. A purchase booked in the books (`rachats`) stays out of the tax base, or a
+  carried loss would erase years of tax.
 - Lessons: used-ship prices must follow earning power (slow `AGING.dep`),
   otherwise cheap old hulls give runaway returns; the AI must price expected
   embargo fines (it now does, `embargoCost` in `ai.js`) or it bleeds billions. No ship may be worth more than it
@@ -417,14 +444,16 @@ work, not a failure: `tests/sim.test.mjs` prints the two apart; seeds 1 and 2 lo
   `viewport()` before positioning an element, and size a canvas with `pixelRatio()`; the map stays `.unzoom` and scales its own drawings.
 - Ship art (owner's pick): hand-pixel look, drawn procedurally from `SHIP_ART` (`ui/shipshapes.js`, proportions in metres, beam `B`). Detail
   views (inspect, ship sheet, broker cards, thumbnails) use `ui/pixelship.js` (a `<span class="px-ship">` that gets a
-  canvas, slot `big` animated at 8 fps); the map uses side-view sprites from `ui/mapships.js` (laden = company hull,
+  canvas, slot `big` animated at 8 fps; in the new-ship order window the ship floats in its yard's showroom, one country style
+  per yard, owner's pick 2026-12-10: `room` option, `ui/showroompx.js`; a ship on order is built in the same hall, basin
+  drained, opened from My fleet or its 🚧 yard tag on the map, owner's ask 2026-12-11: `buildWindow`, `room: 'showroom:<yard>@<share>'`); the map uses side-view sprites from `ui/mapships.js` (laden = company hull,
   empty = pale hull with a company stripe, routes dashed in the company colour) or, at the player's choice (owner's pick 2026-12-04, ☰ → Affichage → Navires sur la carte; from above by default since owner's pick 2026-12-07, a player's own pick is kept), ships turned to their heading, three-quarter (8 headings) or from above (16), rendered from the same `SHIP_ART` as voxel models (`ui/mapheading.js`); the wake shows the pace relative to the ship (`paceOf`: eco = a short pale stub, no white foam, no smoke; service = white wake; full = long wake, bow wave, grey smoke), and black smoke at every zoom means an old (over 20 years) or worn ship, thicker when damaged (`sootOf`, owner's pick 2026-12-04). Two styles,
   fine (default) and chunky, switched in the ☰ menu (`pda-ship-style`); both must keep working. Event scenes (owner's pick)
   draw the player's real ship, always chunky, to scale on the 200 × 112 scene grid (0.55 px per metre: a coaster stays
   small, a Capesize fills the frame, a giant overflows), anchored by the bow, slopes by shifting pixel columns, never
   rotating (`sceneShip` / `sceneShipOf` in `ui/sceneship.js`; scenes with no ship of the game use a stand-in model).
   New ships look newer by generation (owner's pick, `ui/futureships.js`): pass the drawing key `artKey(type, gen, opts)`
-  wherever a ship is drawn; 2028 X-bow and pale hull, 2031 wing sails, electric ships on hydrofoils (small ones hover).
+  wherever a ship is drawn; 2028 X-bow and pale hull, 2029 wing sails, electric ships on hydrofoils (small ones hover).
   The level-up, record and misdeed scenes paint the pixel office (`ui/officescene.js`). Map sizes (owner's pick): ships ×1.5 and port names 13 px
   at 1920 × 1080, times `uiScale()` (`MAP_SHIPS`, `CITY_PX` in `mapships.js`); ships grow with the zoom by whole-pixel steps
   (owner's pick: pixels ×1, ×2, ×3 by the rounded square root of the zoom, `shipZoom`); port names are drawn over the ships,
@@ -440,7 +469,8 @@ work, not a failure: `tests/sim.test.mjs` prints the two apart; seeds 1 and 2 lo
 - ☰ menu (owner's pick, `ui/gamemenu.js`): tabs at the top like the panels, ⚓ Partie, 👁 Affichage, 🎬 Scènes, 🔊 Son, 📖 Aide, language
   button in the corner; settings switch in place (the menu stays open). A new setting goes in the tab that fits, not a new button;
   a scene players may not want to see gets its "scène / nouvelle" row in Scènes (owner's pick 2026-11-30), greyed while Illustrations is off.
-- Office keeps 4 tabs (Finances with insurance at the bottom, Résultats, Compagnie, Chargeurs). Each victory has a
+- Office keeps 5 tabs (Finances with insurance at the bottom, Résultats, Compagnie, Chargeurs, Concurrents: the same rival
+  cards as the domination medal's tab, buyouts and campaigns, owner's pick 2026-12-10). Each victory has a
   medal button under the side rail (🚩 🌟 🏆 🗡, own colour, texture and outline: domination red flag cloth with black iron, reputation white marble with gold, legend blue waves with yellow, shadow purple shadows with silver, owner's picks 2026-12-07, tiles in `web/css/vic/`; the ★ score stays gold; progress ring around it) (`.vic-rail`, `data-victory`) opening panel `victory` with tabs: `course` plus
   domination → `concurrents`, `classement`; reputation → `hauts-faits`; legend → `records`; shadow → `mefaits`.
   The reputation star ★ is always gold (`--star` / `.star` in `style.css`).

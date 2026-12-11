@@ -3,6 +3,87 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.037
+
+The Mafia's stars, shipyard showrooms, a fairer profit tax and an easier road to « La plus respectée ». **Not
+balance-tested:** the Mafia's stars and the dark-job changes (customs weight per kind, drops at sea), and the
+reputation changes (level 3, Mers propres, L'Armada, moral credit, trusted carrier, inventions by 2030) were built to
+the owner's picks without a balance run.
+
+### New
+
+- **The Mafia's stars.** Each gang city rates you from ✮1 Coursier to ✮4 De la famille.
+  - Climb with parcels, favours (a loan, an envelope ✉ to carry, a hideout at the quay) and dark jobs.
+  - « Activer vos contacts » (ship's Contracts tab, at the quay with empty holds) finds missions for you alone.
+  - Each star unlocks a perk in that city: cheaper papers, a late job forgiven, never searched.
+  - A film when your contacts find work, and one per country for each star won or lost.
+- **Dark jobs split by star.** The board opens at ✮3. The VIP, drugs, sanctioned crude and LNG and the big job need
+  ✮4. Three new ✮3 jobs: counterfeits ✨, cigarettes 📦 and toxic waste ☣, each with its delivery film and news report.
+- **Closed ports once blacklisted.** Drugs bound for a port you can no longer enter are handed to a fast boat offshore
+  (a new film shows the plan; the coast guard's odds, higher than in port, are on the terms), then the ship sails on to the
+  nearest open port. Migrants land through an open back door nearby (Mersin, Alexandria, Es Sider, Jorf Lasfar, Arzew),
+  paid for that distance.
+- **Shipyard showrooms.** Each of the nine yards shows the ship in its own hall, in its country's style, floating in a
+  display basin under the spotlights, with the yard's harbour through the window.
+- **Ships on order, shown being built.** Under « En construction » in My fleet, and on a 🚧 tag at the yard on the map:
+  click to watch the hull rise in the drained basin, stage by stage, with the delivery date and days left.
+- **Moral credit.** Each deed you hold forgives one late or damaged delivery a year: the shipper's penalty stays, the
+  trust loss doesn't. The Hauts faits tab shows the credit left.
+- **Trusted carrier.** At reputation 90 or more, every shipper pays 5 % more (tag « 🤝 confiance +5 % » on the
+  contract, fixed at signing).
+- **Rivals in the Office.** A fifth Office tab, « Concurrents », shows the rival cards with buyouts and campaigns (the
+  🚩 page keeps them too).
+- **A song for a lawless world.** When the order of the seas falls below 20, everyone hears « The Harbour March », a
+  new song that takes over the other situation music (victory in sight, blacklist, a rival about to win) until the
+  gauge climbs back. The company with « La flotte fantôme » in sight keeps its own villain theme. Unlocked in the
+  jukebox.
+- **Scenes start with a projector.** Every small film (incidents, parcels, dark jobs, campaigns, world events, the
+  council, the warehouse, trophies) now opens with the click and whirr of an old film camera instead of the three
+  bells. The office lift, the blacklist board and the pirate party keep their own sounds. The bell stays for notices
+  and for pauses with no scene.
+- **Shady payouts sound the part.** The parcel paper catches fire with a real match and flame, and the dark-job
+  envelope is counted by a banknote machine before the cash register rings.
+- A few famous captains now make themselves heard.
+
+### Changed
+
+- **Shadow victory.** You now need the blacklist and ✮4 in each of the four embargoed countries, then pull the order of
+  the seas down to 10 and hold it there 6 months (everyone is warned when the clock starts).
+- **Customs odds per kind of dark job.** Port customs × your ship's discretion, now weighted by the job: passengers are
+  the easiest to find (×2.2), weapons, drugs and sanctioned cargo ×1.7, toxic waste ×1.5, cigarettes and counterfeits
+  the hardest (×1.3).
+- **Campaign Mafia ties** come from your stars (+5 % per star above ✮1, up to 80 %), no longer from infamy.
+- **La plus respectée** needs office level 3 instead of 4. **Mers propres** comes after 2 clean years instead of 3.
+- **L'Armada** is now kept for real: the largest fleet held 6 months, all of it at work at the same hour on at least
+  two days. The record card shows the fleet, the months kept and those days.
+- **The technology race is faster.** Two inventions a year, all six out by 2030 (2028 hulls and engines, 2029
+  refuelling and sails, 2030 electric and nanomachines), then a yearly step. The eight future goods open with them.
+  Ships already built or on order keep every invention they had.
+- **New-ship options move into the order window.** The ship as delivered on the left (picture, pros and cons,
+  figures, redrawn at each tick), the options on the right with what each adds to price and delay, greyed with the
+  reason when the model can't take one yet.
+- **Viktor talks less.** He tells you once, per city, when a gang starts trusting you; to see what it offers, bring a
+  ship to its quay with empty holds.
+- **Flotte button count.** The number on 🚢 Flotte now always shows how many ships wait for your orders in port, in
+  your company colour.
+- **Bell, trust and virtue sounds** no longer overlap: they play one after the other, after a scene's projector.
+- **Vendetta map mark** shows a lit dynamite stick 🧨 instead of the gang's fedora.
+- « Avitaillement automatique » is now « Ravitaillement automatique ».
+
+### Fixes
+
+- **A sudden tax bill on the 1st.** Symptom: 4.84 M$ vanished on 1 March with no word, after buying 31 M$ of goods in
+  January and selling them in February. Cause: the profit tax is monthly, and a trade bought in one month and sold in
+  the next was taxed on the whole sale, the buying month's loss forgotten. Guard: losses carry forward to the next
+  months (`taxDue`, `company.taxLoss`), buyouts stay out of the tax base, and the next tax is shown in Office →
+  Finances and Résultats, with a warning in the last 7 days when it is larger than your cash.
+- **Viktor as a broken record.** Symptom: with a few trusted gangs, Viktor spoke about every posted job, about three
+  times a month and once a week at a shadow home port. Cause: each job had its own line. Guard: one line per city for
+  the whole game (`A.gangs`).
+- **Half the board out of reach once blacklisted.** Symptom: after the blacklist, 11 of 12 drug destinations and 6 of
+  7 migrant destinations were closed ports. Cause: jobs were posted for every company with the same destination.
+  Guard: each company gets its own route on the shared board (`jobRoute`: a drop at sea or a back door).
+
 ## v0.036
 
 Many small adjustments. No balance numbers moved outside the new VIP job, which was not measured.

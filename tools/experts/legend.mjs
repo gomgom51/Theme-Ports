@@ -1,7 +1,7 @@
 // Joueur expert « Compagnie légendaire » : cinq records tenus six mois. Le plan : une flotte de sept familles
 // (La flotte complète), des voyages pleins sur des marchandises nouvelles (Tout ce qui flotte), aucun retard
 // (Réglé comme une horloge), les appels d'offres (L'ami des villes), puis le plus à portée de Le brise-glace, Le coup
-// de l'année ou L'Armada (une flotte de 18 le temps de la prendre). Toujours des voyages « solides » (cale à moitié
+// de l'année ou L'Armada (une flotte de 18 gardée six mois, toute au travail en même temps deux fois : pas de désarmement). Toujours des voyages « solides » (cale à moitié
 // pleine et payants) : un record tenu sur le papier se reprend. Règles : sim/honours.js (RECORDS, HONOURS, onTripPaid).
 import { PORTS, PORT_IDS } from '../../web/js/data/ports.js';
 import { SHIP_TYPES } from '../../web/js/data/ships.js';
@@ -37,8 +37,8 @@ export const legend = {
     };
     const extra = ['glace', 'coup', 'armada'].map((id) => ({ id, r: reach(id) + (id === 'armada' ? (assetWorth(st, x.cid) > 150e6 ? 0.5 : 0) : 0) + (id === 'glace' && x.near ? 0.3 : 0) }));
     x.mem.fifth = extra.sort((a, b) => b.r - a.r)[0].id;
-    // L'Armada : quatre records tenus et le cinquième pas en vue, monter à 18 navires (ou un de plus que le détenteur) le
-    // temps de la prendre et de la tenir ; c'est cher en frais de siège, donc seulement quand la caisse le permet.
+    // L'Armada : quatre records tenus et le cinquième pas en vue, monter à 18 navires (ou un de plus que le détenteur),
+    // les garder six mois et tous au travail ; c'est cher en frais de siège, donc seulement quand la caisse le permet.
     const held = recordsHeld(st, x.cid);
     // Riche : viser tous les records encore à prendre, et acheter ce qu'il faut pour eux (un record de base perdu, comme
     // une série ponctuelle battue, ne doit pas bloquer la victoire).
@@ -46,6 +46,7 @@ export const legend = {
     x.mem.armada = !held.includes('armada') && held.length >= 3 && (x.mem.rich || c.cash > 60e6);
     if (x.mem.armada && !x.mem.plan.includes('armada')) x.mem.plan.push('armada');
   },
+  keepWorking: (x) => x.mem.armada, // L'Armada : aucun navire désarmé, les désarmés repartent
   target(x, id) { return x.mem.plan.includes(id) || x.mem.fifth === id || (x.mem.rich && ['glace', 'coup'].includes(id)); },
   // Les contrats seulement avec de la marge (un retard remet la série à zéro).
   keep(x, ship, o) {

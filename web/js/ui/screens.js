@@ -156,7 +156,7 @@ export function setupScreen(app) {
                 e.target.classList.remove('refused');
                 void e.target.offsetWidth; // relance l'animation à chaque refus
                 e.target.classList.add('refused');
-                app.audio.play('nofuel'); // la panne sèche : pas les moyens
+                app.audio.play('nofuel'); // la tasse vide : pas les moyens
                 // Le temps du tremblement, le champ n'écoute plus : la fin du mot tapé (« Lego|s ») ne s'ajoute pas au nom rendu.
                 const field = e.target;
                 field.readOnly = true;

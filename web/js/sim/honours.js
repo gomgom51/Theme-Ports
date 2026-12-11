@@ -17,7 +17,6 @@
 import { PORT_IDS, PORTS } from '../data/ports.js';
 import { GOODS, HOLDS, MARKET_GOODS } from '../data/goods.js';
 import { SHIP_TYPES } from '../data/ships.js';
-import { EMBARGOED } from '../data/sanctions.js';
 import { HOURS_PER_DAY } from './util.js';
 import { news, changeReputation, changeVirtue, standing, shipsOf, STANDING } from './core.js';
 import { pointsEarned, XP_STEPS } from './crew.js';
@@ -32,7 +31,6 @@ const YEAR = 365 * D;
 // Familles de navires (cale principale) et marchandises légales : pour les records « complets ».
 export const FAMILIES = [...new Set(Object.values(SHIP_TYPES).map((T) => T.holds[0]))];
 export const LEGAL_GOODS = MARKET_GOODS; // sans les marchandises d'avenir (contrats des navires récents)
-export const DARK_COUNTRIES = Object.keys(EMBARGOED);
 const ICE_PORTS = PORT_IDS.filter((p) => PORTS[p].ice); // ports saisonniers (Le brise-glace)
 const ICE_SET = new Set(ICE_PORTS);
 
@@ -42,8 +40,12 @@ export const HONOURS = {
   aid: 10, denounce: 14, repelled: 12, loyal: 14, school: 12,
   cleanDays: 540, cleanShips: 12, cleanDeliveries: 150,
   handsYears: 2, justLoss: 15, // « Le Juste » : 2 ans propres ; perdu au premier écart avec 15 de vertu, regagné après 2 ans (choix du propriétaire 2026-12-09)
-  seasYears: 3, seasDeliveries: 100, // 3 ans : choix du propriétaire 2026-12-09 (4 avant) // des années sans transporter de cargaison polluante (avec de l'activité)
+  seasYears: 2, seasDeliveries: 100, // des années sans transporter de cargaison polluante (avec de l'activité) ; 2 ans : choix du propriétaire 2026-12-10 (3 le 2026-12-09, 4 avant)
   armada: 18, streak: 320, families: 7, goods: 15,
+  // L'Armada (choix du propriétaire 2026-12-10) : la flotte gardée armadaDays jours sans descendre sous sa taille, tous ses
+  // navires au travail en même temps (en mer, au chargement ou au déchargement) au moins armadaBusy jours. Une flotte
+  // achetée d'un coup pour prendre le record ne suffit plus.
+  armadaDays: 180, armadaBusy: 2,
   // L'ami des villes, Le coup de l'année, Le brise-glace (proposés au propriétaire le 2026-11-29, mesurés sur 16 parties
   // entre IA : 7 gagnées, médiane 9,7 ans, légende 5, réputation 2).
   cities: 20, cityShare: 0.25, coup: 20e6, ice: 30,
@@ -69,16 +71,29 @@ export function hon(company) {
     lastPolluting: 0, seasDeliveries: 0, cleanSince: 0, cleanDeliveries: 0, lastDirty: 0,
     darkDone: 0, darkFrom: {}, parcels: 0, embargoValue: 0, hostile: 0, eliminated: 0, dealt: 0, attacks: [], // coups bas subis dans l'année (ruinedBy) ; dealt : pertes infligées par vos campagnes
     cities: 0, bestTrip: 0, iceTrips: 0, // appels d'offres remportés, meilleur bénéfice d'un voyage, voyages chargés des glaces
-    best: { fleet: 0, streak: 0, crew: 0, solidFleet: 0 }, deeds: {},
+    best: { fleet: 0, streak: 0, crew: 0 }, deeds: {},
+    armada: { since: [], busy: [], today: 0 }, // L'Armada : pour n navires (case n − 1), depuis quand la flotte en compte au moins n, et combien de jours ils ont tous travaillé en même temps
     solid: { ice: 0, goods: {}, ports: {} }, // part solide (voyages chargés à moitié et payants)
+    forgiven: [], // crédit moral : dates des livraisons pardonnées (MORAL)
     aidPorts: {}, // villes aidées à temps (avantage de « Main tendue » : plus de droits de port chez elles, sim/perks.js)
   });
 }
 // Part solide (anciennes sauvegardes comprises : elle part de zéro).
 const solidOf = (company) => (hon(company).solid ??= { ice: 0, goods: {}, ports: {} });
-// Navires gardés assez longtemps pour compter pour de vrai (L'Armada, La flotte complète).
+// Navires gardés assez longtemps pour compter pour de vrai (La flotte complète).
 const keptShips = (state, company) => shipsOf(state, company.id).filter((sh) => state.t - (sh.boughtT ?? -Infinity) >= HONOURS.solidDays * D);
 export const deedCount = (company) => Object.keys(company.hon?.deeds || {}).length;
+// Crédit moral (choix du propriétaire 2026-12-10, pour la victoire « La plus respectée ») : chaque haut fait tenu pardonne,
+// sur MORAL.days jours glissants, MORAL.perDeed livraison en retard ou avariée : la pénalité du chargeur reste, la confiance
+// ne baisse pas (et la fiabilité ne compte pas de faux pas). Pour toutes les compagnies.
+export const MORAL = { perDeed: 1, days: 365 };
+const forgivenOf = (state, c) => (hon(c).forgiven || []).filter((t) => state.t - t < MORAL.days * D);
+export const moralCredit = (state, c) => { const total = deedCount(c) * MORAL.perDeed, used = forgivenOf(state, c).length; return { total, used, left: Math.max(0, total - used) }; };
+export function useMoralCredit(state, c) {
+  if (!moralCredit(state, c).left) return false;
+  hon(c).forgiven = [...forgivenOf(state, c), state.t];
+  return true;
+}
 // L'image (choix du propriétaire 2026-12-09) : chaque distinction tenue (haut fait, record, méfait) ajoute à la valeur de la
 // compagnie IMAGE.k × n² de ses actifs, au plus IMAGE.cap. La première pèse peu, la troisième déjà bien plus.
 export const IMAGE = { k: 0.02, cap: 0.5 };
@@ -251,7 +266,7 @@ export const DEED_IDS = Object.keys(DEEDS);
 // value : meilleure valeur de la compagnie ; binary : premier arrivé, pour toujours ;
 // missing : ce qui manque encore à la compagnie (liste affichée, pour ne pas avoir à s'en souvenir).
 export const RECORDS = {
-  armada: { perk: 'Un navire de plus sans frais de siège', name: 'L\'Armada', text: 'La plus grande flotte jamais réunie', unit: 'navires', min: () => HONOURS.armada, value: (s, c) => hon(c).best.fleet, solid: (s, c) => hon(c).best.solidFleet || 0, fmt: (v) => `${v} navires` },
+  armada: { perk: 'Un navire de plus sans frais de siège', name: 'L\'Armada', get text() { return `La plus grande flotte gardée ${Math.round(HONOURS.armadaDays / 30)} mois, tous ses navires au travail en même temps (en mer, au chargement ou au déchargement) au moins ${HONOURS.armadaBusy} fois`; }, unit: 'navires', min: () => HONOURS.armada, value: (s, c) => hon(c).best.fleet, fmt: (v) => `${v} navires` },
   villes: { perk: 'Chaque appel d\'offres, un jour avant les autres', name: 'L\'ami des villes', get text() { return `Le plus d'appels d'offres remportés : chacun revient à la compagnie qui y a livré le plus, au moins ${pctOf(HONOURS.cityShare)} de la quantité demandée`; }, min: () => HONOURS.cities, value: (s, c) => hon(c).cities, fmt: (v) => `${v} appels d'offres` },
   coup: { get perk() { return `Les affaires en or vous paient ${pctOf(PERKS.golden)} de plus`; }, name: 'Le coup de l\'année', text: 'Le plus gros bénéfice sur un seul voyage : fret ou marge du négoce, moins carburant, ports, canaux et brise-glace (ni affaire noire, ni aide d\'urgence, ni pays sous embargo)', min: () => HONOURS.coup, value: (s, c) => hon(c).bestTrip, fmt: money },
   ponctuel: { get perk() { return `Chaque contrat vous paie ${pctOf(PERKS.contracts)} de plus`; }, name: 'Réglé comme une horloge', text: 'La plus longue série de livraisons à l\'heure', min: () => HONOURS.streak, value: (s, c) => hon(c).best.streak, fmt: (v) => `${num(v)} livraisons` },
@@ -276,12 +291,44 @@ export const recordHolder = (state, id, kind = 'record') => book(state, kind)[id
 // (seulement les records d'aujourd'hui : une ancienne partie garde ceux qui ont été remplacés, sans qu'ils comptent)
 export const recordsHeld = (state, cid, kind = 'record') => Object.entries(book(state, kind)).filter(([id, r]) => r.holder === cid && (kind === 'evil' ? EVIL : RECORDS)[id]).map(([id]) => id);
 
+// ---------- L'Armada ----------
+// Au travail : en mer (ni détourné, ni saisi), ou à quai à charger ou décharger.
+const atWork = (ship) => (ship.status === 'sea' && !ship.hijacked && !ship.seized)
+  || (ship.status === 'port' && (ship.busyWhat === 'chargement' || ship.busyWhat === 'déchargement'));
+const armadaOf = (company) => (hon(company).armada ??= { since: [], busy: [], today: 0 });
+// Chaque heure (game.js) : le plus de navires de chaque compagnie au travail en même temps, aujourd'hui.
+export function armadaHour(state) {
+  const n = {};
+  for (const sh of state.ships) if (atWork(sh)) n[sh.owner] = (n[sh.owner] || 0) + 1;
+  for (const c of state.companies) if (!c.bankrupt) { const A = armadaOf(c); A.today = Math.max(A.today, n[c.id] || 0); }
+}
+// Chaque jour : une flotte tombée sous n navires recommence à compter pour n ; un jour où n navires ont tous travaillé
+// en même temps compte pour n. Rend la plus grande flotte prouvée aujourd'hui (gardée assez longtemps, assez de jours au travail).
+function armadaDaily(state, company, fleet) {
+  const A = armadaOf(company), today = Math.min(A.today, fleet);
+  A.today = 0;
+  A.since.length = Math.min(A.since.length, fleet);
+  A.busy.length = Math.min(A.busy.length, fleet);
+  let proven = 0;
+  for (let i = 0; i < fleet; i++) {
+    if (A.since[i] == null) { A.since[i] = state.t; A.busy[i] = 0; }
+    if (i < today) A.busy[i]++;
+    if (state.t - A.since[i] >= HONOURS.armadaDays * D && A.busy[i] >= HONOURS.armadaBusy) proven = i + 1;
+  }
+  return proven;
+}
+// Où en est une compagnie pour une flotte de n navires (onglet Records) : jours gardés, jours tous au travail.
+export function armadaTrack(state, company, n) {
+  const A = armadaOf(company), fleet = shipsOf(state, company.id).length;
+  if (n < 1 || fleet < n || A.since[n - 1] == null) return { fleet, days: 0, busy: 0 };
+  return { fleet, days: Math.floor((state.t - A.since[n - 1]) / D), busy: A.busy[n - 1] || 0 };
+}
+
 // ---------- Chaque jour ----------
 function refreshBest(state, company) {
   const H = hon(company);
   const ships = shipsOf(state, company.id);
-  H.best.fleet = Math.max(H.best.fleet, ships.length);
-  H.best.solidFleet = Math.max(H.best.solidFleet || 0, keptShips(state, company).length); // navires gardés trois mois
+  H.best.fleet = Math.max(H.best.fleet, armadaDaily(state, company, ships.length));
   H.best.crew = Math.max(H.best.crew, ships.reduce((n, sh) => n + pointsEarned(sh), 0)); // (générique de fin)
 }
 function say(state, notes, company, kind, text, extra = {}) {

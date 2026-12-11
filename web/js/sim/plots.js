@@ -13,8 +13,8 @@ import { PORTS } from '../data/ports.js';
 import { CLIENTS } from '../data/clients.js';
 import { corruption } from '../data/sanctions.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
-import { book, news, changeReputation, changeVirtue, shipLog, shipsOf, portName, rivalsOf, netWorth, assetWorth, infamyTotal } from './core.js';
-import { BLACKLIST } from './shadow.js';
+import { book, news, changeReputation, changeVirtue, shipLog, shipsOf, portName, rivalsOf, netWorth, assetWorth } from './core.js';
+import { mafiaTies } from './mafia.js';
 import { VICTORY_KINDS, victoryOn, victoryProgress } from './victory.js';
 import { relationOf, clientRel, LOYAL } from './clients.js';
 import { piracyZoneAt, piracyNow } from './piracy.js';
@@ -70,10 +70,9 @@ export const CAMPAIGN = {
   partnerCash: 3, // une IA ne s'associe que si elle a trois fois sa part en caisse
   aiJoint: 0.75, // une IA propose une campagne commune contre la compagnie la plus proche d'une victoire, dès 75 %
   inviteDays: 10, // délai pour répondre à une invitation
-  // Front de ses navires : les liens avec la Mafia frappent plus fort, +1 % de pertes par point d'infamie du
-  // commanditaire (dossier secret compris : les gangs savent), jusqu'à la ligne de la liste noire (+80 %) ; à deux,
-  // chacune apporte ses liens pour sa moitié (choix du propriétaire, 2026-12-07).
-  mafia: 0.01,
+  // Front de ses navires : les liens avec la Mafia frappent plus fort, selon les étoiles du commanditaire auprès des gangs
+  // (sim/mafia.js MAFIA.ties : +5 % par étoile au-dessus de la première, tous gangs confondus, jusqu'à +80 %, choix du
+  // propriétaire 2026-12-10, à la place de l'infamie) ; à deux, chacune apporte ses liens pour sa moitié (2026-12-07).
 };
 export const FRONTS = {
   ships: { name: 'Ses navires', icon: '🕴', line: 'La Mafia : retenues, pirates, sabotage, là où vont ses navires', ships: true },
@@ -90,8 +89,8 @@ export function campaignPrice(state, target, step) {
   const S = CAMPAIGN.steps[step];
   return Math.max(10000, round10k(S.share * Math.max(CAMPAIGN.worthFloor, assetWorth(state, target))));
 }
-// Liens avec la Mafia d'une compagnie : la part de pertes en plus sur le front de ses navires.
-export const mafiaBonus = (company) => CAMPAIGN.mafia * Math.min(BLACKLIST.infamy, infamyTotal(company));
+// Liens avec la Mafia d'une compagnie : la part de pertes en plus sur le front de ses navires (ses étoiles, sim/mafia.js).
+export const mafiaBonus = mafiaTies;
 // Ce qu'on peut annoncer avant de payer : prix, ce que la cible devrait perdre (fourchette), ce que coûte la campagne.
 // `by` : les commanditaires (ids), pour leurs liens avec la Mafia.
 export function campaignForecast(state, target, step, front, by = []) {
@@ -521,8 +520,8 @@ export function aiPlots(state, rng, company) {
   // Une campagne au plus par mois (le style multiplie la chance : un requin attaque souvent, une vieille maison rarement).
   const bold = company.ai?.leaning === 'conquerant';
   if (!rng.chance(Math.min(AI_ATTACK_MAX, (bold ? AI_ATTACK_CHANCE * 3 : AI_ATTACK_CHANCE) * attack))) return;
-  // Avec des liens dans la Mafia, ses navires (ses liens y frappent plus fort).
-  const front = !shipsOf(state, target.id).length ? 'image' : infamyTotal(company) > 0 || virtuous ? 'ships'
+  // Avec des étoiles chez les gangs, ses navires (ses liens avec la Mafia y frappent plus fort).
+  const front = !shipsOf(state, target.id).length ? 'image' : mafiaTies(company) > 0 || virtuous ? 'ships'
     : (target.confidence ?? target.reputation) >= 60 && rng.chance(1 / 3) ? 'image' : rng.pick(['ships', 'clients']);
   const step = [3, 2, 1].find((s) => company.cash > campaignPrice(state, target.id, s) * 4);
   if (!step || campaignCheck(state, company.id, { target: target.id, front, step })) return;

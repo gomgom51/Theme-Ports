@@ -1,5 +1,5 @@
 // Boucle de simulation : création d'une partie, avancée du temps heure par heure.
-import { portKind, winterKit, startPort, homeDaily, familyContract, seaLearnK, greenVirtueK, shadowHome, taxRate } from './home.js';
+import { portKind, winterKit, startPort, homeDaily, familyContract, seaLearnK, greenVirtueK, shadowHome, taxDue, taxDay, taxDateText, TAX } from './home.js';
 import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
 import { seizingFlag } from '../data/eggs.js';
 import { SHIP_TYPES, SURVEY } from '../data/ships.js';
@@ -34,12 +34,13 @@ import { resolveProspect } from './prospect.js';
 import { coverage, premiumPerDay } from './insurance.js';
 import { patrolHour } from './patrols.js';
 import { gainXp, aiTrain, skillWear, pointsEarned, XP_STEPS } from './crew.js';
-import { speedMod, autoFuel, selfRepairDaily, genNow, stepOf, sealedTransponder, tankOf, isElectric } from './tech.js';
+import { speedMod, autoFuel, selfRepairDaily, genNow, stepsOf, sealedTransponder, tankOf, isElectric } from './tech.js';
 import { WARRANTY_DAYS, ELECTRIC, TECH_TRUST, TECH_START } from '../data/tech.js';
 import { iceDaily, isSeasonal, iceOpen, escortFee, escortText, forecastText } from './ice.js';
-import { darkOnArrival, darkDaily, maybeDarkOffer, darkPort, charityDelivered, aidVirtue } from './dark.js';
+import { darkOnArrival, darkDaily, maybeDarkOffer, darkPort, charityDelivered, aidVirtue, darkDrop } from './dark.js';
+import { resolveContacts, endHideout, envelopeOnArrival, mafiaDaily } from './mafia.js';
 import { maybeBigOffer, bigCargo, bigDaily } from './bigjob.js';
-import { honoursDaily, onDelivered, onStain, onEliminated, onAid, onVoyageProfit, onIceTrip, onTripPaid } from './honours.js';
+import { honoursDaily, armadaHour, useMoralCredit, moralCredit, onDelivered, onStain, onEliminated, onAid, onVoyageProfit, onIceTrip, onTripPaid } from './honours.js';
 import { levelsDaily, victoryDaily } from './victory.js';
 import { advisorsDaily, newAdvisor } from './advisors.js';
 import { takeoverDaily, aiTakeover } from './takeover.js';
@@ -47,7 +48,7 @@ import { shadowDaily } from './shadow.js';
 import { depotMonthly, liquidateDepot } from './depot.js';
 import { AI_LEANINGS } from './ai.js';
 import { pickStyle, styleOf } from '../data/aistyles.js';
-import { money, num1, numMax1 } from './format.js';
+import { money, num1, numMax1, pctOf } from './format.js';
 import { SAVE_VERSION } from './migrations.js';
 import { moveOrder, orderMonthly, orderCrossing, orderOf, voyageOrder } from './order.js';
 import { councilDaily } from './council.js';
@@ -118,7 +119,7 @@ export function newGame(opts, ctx) {
       id: i, name: c.name, captain: c.captain || '', color: c.color || COMPANY_COLORS[i], logo: c.logo || COMPANY_LOGOS[i], human: !!c.human,
       homePort: c.homePort, flag, cash: diff.cash, debt: 0,
       reputation: Math.round(FLAGS[flag].rating * 0.5 + 25), confidence: Math.round(FLAGS[flag].rating * 0.5 + 25), virtue: Math.round(FLAGS[flag].rating * 0.5 + 25),
-      portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, bankNotice: 0, depot: null, brokerAlerts: [], futureDone: [], hullBans: {}, lastBuyout: null, perShip: null, siegeTold: false, sizeWarned: [], riskWarned: {}, domHold: null, domTold: null, legendHold: null, legendTold: null, hostileSeen: false,
+      portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, bankNotice: 0, depot: null, brokerAlerts: [], futureDone: [], hullBans: {}, lastBuyout: null, perShip: null, siegeTold: false, taxLoss: 0, taxWarned: 0, sizeWarned: [], riskWarned: {}, domHold: null, domTold: null, legendHold: null, legendTold: null, hostileSeen: false,
       rel: { d: 0, s: 0 }, secretInfamy: 0, bigNext: 0, bigAskAt: null, tipT: {}, trustQ: { start: Math.round(FLAGS[flag].rating * 0.5 + 25), vStart: Math.round(FLAGS[flag].rating * 0.5 + 25), onTime: 0, late: 0, byClient: {}, vBy: {} },
       month: emptyBook(), lastMonth: emptyBook(), total: emptyBook(), history: [],
       // Certaines compagnies de l'ordinateur sont « audacieuses » : elles prennent des colis discrets (selon leur style).
@@ -156,7 +157,7 @@ function makeListing(state, rng, port, typeId, ageRange, condRange) {
   const T = SHIP_TYPES[typeId];
   const age = rng.range(...ageRange);
   const condition = Math.round(rng.range(...condRange));
-  // Génération de son année de construction (data/tech.js), sans options : un navire de 2031 revendu garde ses voiles.
+  // Génération de son année de construction (data/tech.js), sans options : un navire de 2029 revendu garde ses voiles.
   const builtT = state.t - age * 365 * D, year = yearOf(builtT), gen = year > TECH_START ? year : 0;
   const fake = { type: typeId, builtT, condition, gen };
   const price = Math.round((eco.shipValue(state, fake) * rng.range(...LISTING_MARKUP)) / 10000) * 10000;
@@ -201,13 +202,14 @@ function refreshUsedMarket(state, rng, initial = false, notes = null) {
   if (notes) alertBroker(state, notes, state.used.filter((l) => l.id >= firstNew));
 }
 
-// Salon naval (course technologique, sim/tech.js) : chaque 1er janvier, les chantiers présentent le progrès de
-// l'année ; les navires commandés ensuite l'emportent. La fenêtre (ui/tech.js) dit aussi l'étape suivante.
+// Salon naval (course technologique, sim/tech.js) : chaque 1er janvier, les chantiers présentent les progrès de
+// l'année ; les navires commandés ensuite les emportent. La fenêtre (ui/tech.js) dit aussi les étapes suivantes.
 function techShow(state, notes) {
-  const today = dateOf(state.t), step = stepOf(genNow(state));
-  if (today.getUTCMonth() !== 0 || today.getUTCDate() !== 1 || !step) return;
-  news(state, `Salon naval ${step.year} : ${step.name.toLowerCase()} sur les navires neufs.`, { kind: 'event' });
-  notes.push({ kind: 'techshow', year: step.year });
+  const today = dateOf(state.t), year = genNow(state), steps = stepsOf(year);
+  if (today.getUTCMonth() !== 0 || today.getUTCDate() !== 1 || !steps.length) return;
+  const [a, b] = steps.map((s) => s.name.toLowerCase());
+  news(state, b ? `Salon naval ${year} : ${a} et ${b} sur les navires neufs.` : `Salon naval ${year} : ${a} sur les navires neufs.`, { kind: 'event' });
+  notes.push({ kind: 'techshow', year });
 }
 
 // Alertes du courtier (actions.addBrokerAlert) : une notification par compagnie quand de nouvelles
@@ -236,6 +238,7 @@ export function tick(state, ctx, hours = 1) {
     stepHour(state, ctx, rng, notes);
     lowCash(state, before, notes);
   }
+  if (state.queuedNotes?.length) { notes.push(...state.queuedNotes); state.queuedNotes = []; } // étoiles des gangs (sim/mafia.js) et autres notes mises de côté
   state.rng = rng.s;
   return notes;
 }
@@ -281,6 +284,7 @@ function stepHour(state, ctx, rng, notes) {
     if (!c.human && !c.bankrupt && isIdle(ship)) aiShipIdle(state, ctx, rng, ship);
     else if (c.human && !c.bankrupt && ship.orders) ordersHour(state, ctx, ship, say); // ordres permanents des joueurs (sim/orders.js)
   }
+  armadaHour(state); // L'Armada : navires de chaque compagnie au travail en même temps (sim/honours.js)
   if (state.t % D === 0) daily(state, ctx, rng, notes);
 }
 
@@ -296,6 +300,8 @@ function portHour(state, ctx, rng, ship, notes) {
       return;
     }
     if (what === 'démarchage') { resolveProspect(state, ctx, rng, ship, notes); return; } // ses commerciaux ont fini : le résultat suffit
+    if (what === 'contacts') { resolveContacts(state, ctx, rng, ship, notes); return; } // ses contacts reviennent, avec ou sans travail (sim/mafia.js)
+    if (what === 'planque') endHideout(state, ctx, rng, ship, notes); // fin de la planque : la paie, ou la police et le départ à vide (sim/mafia.js)
     if (what === 'déchargement' && ship.pendingDelivery) deliverContract(state, ship, rng, notes);
     // Cales vides dans un port louche sous embargo : les gangs peuvent proposer une affaire.
     // La grosse affaire de l'année passe avant (sim/bigjob.js) : une seule proposition des gangs par escale.
@@ -313,7 +319,7 @@ function portHour(state, ctx, rng, ship, notes) {
       else note(state, notes, 'depart', ship, `Le ${ship.name} appareille.`);
       return;
     }
-    const labels = { chargement: 'a terminé son chargement', 'déchargement': 'a terminé son déchargement', 'réparation': 'est réparé', 'réarmement': 'est réarmé', 'détention': 'est remis en état et libéré par les inspecteurs', saisie: 'est libéré par la douane', installation: 'a son nouvel équipement', retenue: 'est enfin autorisé à repartir', otages: 'est libéré par ses ravisseurs', 'confisqué': 'est rendu par la justice', recrutement: 'a un nouvel équipage', inspection: 'a passé son inspection', refonte: 'sort de sa grande refonte', 'papiers réécrits': 'a ses papiers réécrits' };
+    const labels = { chargement: 'a terminé son chargement', 'déchargement': 'a terminé son déchargement', 'réparation': 'est réparé', 'réarmement': 'est réarmé', 'détention': 'est remis en état et libéré par les inspecteurs', saisie: 'est libéré par la douane', installation: 'a son nouvel équipement', retenue: 'est enfin autorisé à repartir', otages: 'est libéré par ses ravisseurs', 'confisqué': 'est rendu par la justice', recrutement: 'a un nouvel équipage', inspection: 'a passé son inspection', refonte: 'sort de sa grande refonte', 'papiers réécrits': 'a ses papiers réécrits', planque: 'a fini sa planque' };
     if (what === 'inspection' && ship.fakeCert?.t >= state.t - SURVEY.fake.hours - 1) labels.inspection = 'a ses nouveaux certificats';
     if (what !== 'chargement' && lotOnArrival(state, ctx, ship, notes)) return; // libéré : le lot soldé l'attendait
     offerFamily(state, ctx, rng, ship); // famille d'abord : un contrat l'attend chez lui
@@ -517,7 +523,7 @@ function seizedForCaptain(state, ctx, ship, company, to, notes) {
 function arrive(state, ctx, ship, notes, rng) {
   const T = SHIP_TYPES[ship.type];
   const company = companyOf(state, ship);
-  const to = ship.voyage.to;
+  const to = ship.voyage.to, speed = ship.voyage.speed;
   const ord = voyageOrder(state, ship), departT = ship.voyage.departT; // ordre des mers et mesures du conseil du jour du départ : amende d'embargo et inspection s'y tirent (règle n° 1)
   // Allure économique : moins d'émissions, un peu de vertu (selon le ralentissement et la longueur du voyage).
   const sv = slowVirtue(company, ship.voyage.speed, T.speed, (ship.voyage.nm || 0) / (24 * ship.voyage.speed));
@@ -528,10 +534,19 @@ function arrive(state, ctx, ship, notes, rng) {
   ship.port = to;
   ship.voyage = null;
   ctx.forget(ship.id);
+  // Largage au large d'un port fermé (sim/dark.js DROP) : le navire n'accoste pas, ni droits ni escale ; livré (ou en
+  // retard), il repart seul vers le port ouvert nommé à l'offre, le plein des deux étapes déjà fait.
+  if (ship.dark?.drop && ship.dark.to === to && rng) {
+    const land = darkDrop(state, rng, ship, notes, note);
+    if (land && !act.depart(state, ctx, ship.id, land, speed, false).ok && !act.depart(state, ctx, ship.id, land, speed, true).ok) {
+      note(state, notes, 'idle', ship, `Le ${ship.name} attend au large de ${portName(to)} : impossible de repartir vers ${portName(land)}. Donnez-lui une autre destination.`);
+    }
+    return;
+  }
   if (company.human && seizingFlag(ship.captainName) === PORTS[to].flag) { seizedForCaptain(state, ctx, ship, company, to, notes); return; }
   const fee = eco.shipPortFee(ship, to, state); // droits réduits : logisticiens au niveau 3, haut fait ou record (sim/perks.js)
   book(state, company, -fee, 'ports', ship);
-  // Avitaillement automatique (navires de 2030 et après, sim/tech.js) : le plein à chaque escale, sans y penser.
+  // Ravitaillement automatique (navires de 2029 et après, sim/tech.js) : le plein à chaque escale, sans y penser.
   if (autoFuel(ship)) act.buyFuel(state, ship.id, tankOf(ship)); // sans borne (électrique, petit port) : rien
   const tr = lastTrip(state, ship);
   if (tr && tr.d1 == null) {
@@ -553,6 +568,7 @@ function arrive(state, ctx, ship, notes, rng) {
     const onNote = (kind, text, extra = {}) => { const n0 = notes.length; note(state, notes, kind, ship, text); if (notes.length > n0) Object.assign(notes[notes.length - 1], extra); };
     checkSanctions(state, rng, ship, to, onNote, ord, departT);
     contrabandOnArrival(state, rng, ship, to, onNote);
+    envelopeOnArrival(state, ship, to, notes); // l'enveloppe d'un gang, remise ou rapportée (sim/mafia.js)
     // Gangs, cargaison noire ; la grosse affaire de l'année (sim/bigjob.js) : sa douane, sa livraison, sa proposition.
     darkOnArrival(state, ctx, rng, ship, to, notes, note, { cargo: () => bigCargo(state, rng, ship, to, notes, note), offer: () => maybeBigOffer(state, ctx, rng, ship, to, notes, note) });
   }
@@ -661,7 +677,15 @@ function deliverContract(state, ship, rng, notes) {
   if (penalty > 0) st.late++; else st.onTime++;
   company.delivered++;
   company.rel.d += 1; // fiabilité face au marché (sim/core.js, TRUST)
-  if (damage > 0.005) changeTrust(company, -damage * 8, 'cargaisons avariées');
+  // Crédit moral (sim/honours.js) : un haut fait tenu pardonne un retard ou une avarie par an, la pénalité reste.
+  const forgiven = (penalty > 0 || damage > 0.005) && useMoralCredit(state, company);
+  if (forgiven) {
+    const left = moralCredit(state, company).left;
+    note(state, notes, 'moral', ship, penalty > 0
+      ? `Crédit moral : vos hauts faits font pardonner le retard du ${ship.name} à ${portName(c.to)}. La pénalité du chargeur reste, mais votre confiance ne baisse pas (encore ${left} cette année).`
+      : `Crédit moral : vos hauts faits font pardonner la cargaison avariée du ${ship.name} à ${portName(c.to)}. La pénalité du chargeur reste, mais votre confiance ne baisse pas (encore ${left} cette année).`);
+  }
+  if (damage > 0.005 && !forgiven) changeTrust(company, -damage * 8, 'cargaisons avariées');
   // Le paiement passe par l'encaissement (bouton « Encaisser » pour les joueurs).
   const payment = createPayment(state, ship, c, penalty, damage);
   if (c.embargo) taintShip(state, ship, c.to, c.pay); // le statut d'embargo signé fait foi (règle n° 1, embargo levé ou revenu)
@@ -683,7 +707,7 @@ function deliverContract(state, ship, rng, notes) {
   if (penalty > 0) {
     company.late++;
     company.trustQ.late++;
-    changeTrust(company, -(2 + penalty * 10), 'retards');
+    if (!forgiven) changeTrust(company, -(2 + penalty * 10), 'retards');
     shipLog(state, ship, `Livraison en retard à ${portName(c.to)} : ${money(pay)} (pénalité ${Math.round(penalty * 100)} %)`);
   } else {
     onTimeTrust(state, company); // un pas vers la cible : fiabilité face aux concurrents
@@ -792,6 +816,7 @@ function daily(state, ctx, rng, notes) {
   iceDaily(state, notes);
   endHullBans(state); // côtes fragiles : fin des fermetures aux pétroliers sans coque renforcée
   darkDaily(state, ctx, rng, notes, note); // vendettas de la Mafia : un navire resté cales vides peut sauter
+  mafiaDaily(state, rng, notes); // prêts aux gangs échus, enveloppes en retard (sim/mafia.js)
   bigDaily(state, rng, notes); // grosses affaires : surveillance des IA, événement le jour dit
   // Port de l'ombre : un navire libre et vide qui attend à quai chez lui reçoit aussi une affaire (sim/dark.js).
   for (const ship of state.ships) if (isIdle(ship) && !onOrders(ship) && shadowHome(companyOf(state, ship), ship.port)) maybeDarkOffer(state, ctx, rng, ship, ship.port, notes, note);
@@ -814,7 +839,7 @@ function daily(state, ctx, rng, notes) {
     book(state, company, -crew, 'equipage', ship);
     book(state, company, -opex, 'exploitation', ship);
     ordersDaily(state, ship, company); // honoraires du capitaine à la barre
-    selfRepairDaily(ship); // nanomachines (navires de 2033 et après)
+    selfRepairDaily(ship); // nanomachines (navires de 2030 et après)
   }
 
   for (const company of state.companies) {
@@ -845,6 +870,7 @@ function daily(state, ctx, rng, notes) {
   if (day % 7 === 0) { refreshUsedMarket(state, rng, false, notes); recordHistory(state); }
   const d = dateOf(state.t);
   if (d.getUTCDate() === 1) { monthly(state, notes); depotMonthly(state, rng, notes); } // entrepôts : frais et risques du mois
+  taxWarn(state, notes); // impôt du 1er plus gros que la trésorerie : prévenu une semaine avant
   levelsDaily(state, notes); // maturité des compagnies (niveaux acquis)
   honoursDaily(state, notes); // hauts faits, records, méfaits
   orderDaily(state, notes); // ordre des mers : palier franchi, annoncé à tous
@@ -874,6 +900,19 @@ function orderDaily(state, notes) {
   news(state, text, { kind: 'event' });
   for (const c of state.companies) if (c.human && !c.bankrupt) notes.push({ kind: 'order', company: c.id, text, up: x.up });
 }
+// Impôt à venir (règle 1) : dans la semaine avant le 1er, un joueur dont l'impôt estimé (sim/home.js taxDue) dépasse la
+// trésorerie est prévenu une fois ; la ligne reste dans les notifications importantes jusqu'au prélèvement (ui/alerts.js).
+function taxWarn(state, notes) {
+  const due = taxDay(state);
+  if (due - state.t > TAX.warnDays * D) return;
+  for (const c of state.companies) {
+    if (!c.human || c.bankrupt || c.taxWarned === due) continue;
+    const T = taxDue(c);
+    if (T.tax <= Math.max(0, c.cash)) continue;
+    c.taxWarned = due;
+    notes.push({ kind: 'taxWarn', company: c.id, text: `Impôts du ${taxDateText(state)} : environ ${money(T.tax)} sur les bénéfices de ce mois, plus que votre trésorerie (${money(c.cash)}). Encaissez, vendez une cargaison ou empruntez avant, ou vous passerez à découvert.` });
+  }
+}
 function monthly(state, notes) {
   orderMonthly(state, state.companies.filter((c) => !c.bankrupt)); // ordre des mers : liste noire, renom, retour vers 60
   embargoMonthly(state); // l'ordre l'emporte : sanctions levées (events.js)
@@ -888,10 +927,15 @@ function monthly(state, notes) {
   for (const company of state.companies) {
     if (company.bankrupt) continue;
     company.rel.d *= TRUST.memory; company.rel.s *= TRUST.memory; // les chargeurs oublient peu à peu
-    const profit = bookTotal(company.month);
-    if (profit > 0) {
-      const tax = profit * taxRate(company); // ville verte : moins d'impôt avec la vertu (sim/home.js)
-      if (tax > 0) book(state, company, -tax, 'impots');
+    // Impôt du mois écoulé (sim/home.js taxDue) : pertes des mois d'avant déduites, rachats à part ; ville verte : moins
+    // d'impôt avec la vertu. Un gros prélèvement est dit au joueur, avec son calcul.
+    const T = taxDue(company);
+    if (T.tax > 0) book(state, company, -T.tax, 'impots');
+    company.taxLoss = T.carryAfter;
+    if (company.human && notes && T.tax >= TAX.note) {
+      notes.push({ kind: 'tax', company: company.id, text: T.used
+        ? `Impôts sur les bénéfices du mois écoulé : ${money(T.tax)}, soit ${pctOf(T.rate)} de ${money(T.result - T.used)} (bénéfice de ${money(T.result)}, moins ${money(T.used)} de pertes reportées).`
+        : `Impôts sur les bénéfices du mois écoulé : ${money(T.tax)}, soit ${pctOf(T.rate)} de ${money(T.result)} de bénéfice.` });
     }
     company.lastMonth = company.month;
     // Ce que rapporte un navire en moyenne par mois, frais de siège et rachats mis à part (moyenne glissante) : ce

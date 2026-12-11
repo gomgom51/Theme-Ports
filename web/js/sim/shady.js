@@ -3,7 +3,7 @@
 //         fait ensuite escale dans un pays qui applique les sanctions, il risque une amende.
 //  Noir : des intermédiaires confient un colis à cacher à bord, payé à la livraison.
 //         La douane de chaque port d'escale peut le trouver : saisie, amende, immobilisation.
-import { HOME, homeKind, homeOf, shadowHome, lenderParcel, mafiaPapers } from './home.js';
+import { HOME, homeKind, shadowHome, lenderParcel, mafiaPapers } from './home.js';
 import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
 import { embargoOn, ENFORCING, customsLevel, corruption, CONCEALMENT, SHADY_PORTS, gangName } from '../data/sanctions.js';
 import { book, news, changeVirtue, portName, shipLog, shipById, companyOf, costStat, fleetName } from './core.js';
@@ -12,7 +12,8 @@ import { equipMod } from './equipment.js';
 import { onDirty, onEmbargoTrade, onStain, onParcel } from './honours.js';
 import { tipped, tipReward, TIP_DETECT } from './plots.js';
 import { skillConceal } from './crew.js';
-import { addTrust, parcelNature, scheduleAftermath, darkPort, gangLevel } from './dark.js';
+import { parcelNature, scheduleAftermath, darkPort } from './dark.js';
+import { onMission, loseMission, papersK, untouchable } from './mafia.js';
 import { money } from './format.js';
 import { sealedTransponder } from './tech.js';
 import { taintDays, concealSteps, gangPayK } from './perks.js';
@@ -125,9 +126,9 @@ export const papersActive = (state, ship) => (ship.papers && state.t < ship.pape
 export function papersQuote(state, ship, port = ship.port) {
   const t = taintActive(state, ship);
   if (!t || !SHADY_PORTS.includes(port)) return null;
-  const company = companyOf(state, ship), fine = sanctionFine(company, t), k = mafiaPapers(company, port);
-  const cost = Math.max(PAPERS.min, Math.round((fine * PAPERS.share) / 10000) * 10000) * (k ?? 1);
-  return { cost: Math.round(cost / 10000) * 10000, fine, hours: PAPERS.hours, until: taintEnd(t), gang: gangName(port), home: k != null };
+  const company = companyOf(state, ship), fine = sanctionFine(company, t), k = mafiaPapers(company, port), star = papersK(company, port);
+  const cost = Math.max(PAPERS.min, Math.round((fine * PAPERS.share) / 10000) * 10000) * (k ?? 1) * star; // ✮2 du gang de ce port : moins cher (sim/mafia.js)
+  return { cost: Math.round(cost / 10000) * 10000, fine, hours: PAPERS.hours, until: taintEnd(t), gang: gangName(port), home: k != null, star: star < 1 };
 }
 // Le risque qu'on remonte la piste à l'arrivée dans un port (affiché avant le départ, null s'il n'y en a pas).
 export function papersRisk(state, ship, port) {
@@ -183,11 +184,13 @@ function checkPapers(state, rng, ship, port, onNote) {
 // ---------- Colis discrets ----------
 export function crewDiscretion(ship) { return [1, 0.9, 0.8, 0.75][ship.crew || 0] ?? 1; }
 // Probabilité que la douane d'un port trouve le colis lors d'une escale.
-// home : port d'attache du propriétaire (port de l'ombre : la douane y regarde ailleurs).
+// company : le propriétaire (son port de l'ombre : la douane y regarde ailleurs ; ✮4 avec le gang de ce port, sim/mafia.js :
+// personne n'y fouille ses navires).
 // steps : crans de discrétion du méfait « Le passeur » (cargoSteps ci-dessous).
 // ok : la douane selon l'ordre des mers (sim/order.js), pris avec la cargaison (cargoCustomsK ci-dessous).
-export function detectionChance(ship, port, home = null, steps = 0, ok = 1) {
-  const k = home === port && homeKind(port) === 'ombre' ? HOME.customs : 1;
+export function detectionChance(ship, port, company = null, steps = 0, ok = 1) {
+  if (untouchable(company, port)) return 0;
+  const k = company?.homePort === port && homeKind(port) === 'ombre' ? HOME.customs : 1;
   return k * ok * customsLevel(PORTS[port].flag) * concealFactor(ship, steps);
 }
 // Ce qui, à bord, cache un colis (plus bas = mieux caché) : la coque (CONCEALMENT), l'équipage,
@@ -302,11 +305,11 @@ export function contrabandOnArrival(state, rng, ship, port, onNote) {
     onNote?.('info', `Le colis du ${ship.name} n'a pas été livré à temps : vos contacts ne paieront pas, il est passé par-dessus bord.`);
     return { late: true };
   }
-  // Un navire dénoncé par un concurrent est fouillé presque à coup sûr.
-  const home = homeOf(state, ship);
-  const found = detectionChance(ship, port, home, cb.steps || 0, cb.customsK ?? 1);
-  if (rng.chance(tipped(state, ship) ? Math.max(TIP_DETECT, found) : found)) {
+  // Un navire dénoncé par un concurrent est fouillé presque à coup sûr (sauf là où personne ne fouille : ✮4, sim/mafia.js).
+  const found = detectionChance(ship, port, company, cb.steps || 0, cb.customsK ?? 1);
+  if (rng.chance(found && tipped(state, ship) ? Math.max(TIP_DETECT, found) : found)) {
     ship.contraband = null;
+    if (darkPort(cb.from)) loseMission(company, cb.from, 'parcel'); // le gang qui l'avait confié : une mission effacée (sim/mafia.js)
     const fine = seizureFine(cb.pay);
     tipReward(state, ship, fine);
     const days = rng.int(10, 25);
@@ -329,15 +332,9 @@ export function contrabandOnArrival(state, rng, ship, port, onNote) {
     shipLog(state, ship, `Colis discret livré à ${portName(port)}`);
     onParcel(state, company);
     lenderParcel(state, company); // prêteur de l'ombre : quota de colis
-    const lv0 = darkPort(cb.from) ? gangLevel(company, cb.from) : 2;
-    addTrust(company, cb.from); // les gangs d'un port sous embargo commencent à vous faire confiance
-    const lv = darkPort(cb.from) ? gangLevel(company, cb.from) : 2;
-    // La confiance gagnée, en mots, quand elle change de niveau (sous le papier sans reçu, ui/parcelpay.js).
-    const gang = lv === lv0 ? null : lv === 2
-      ? `Les gangs de ${portName(cb.from)} vous voient comme un partenaire fiable : leur tableau d'affaires noires s'ouvre à vous.`
-      : `Les gangs de ${portName(cb.from)} ont vu un peu de quoi vous êtes capable.`;
+    onMission(state, company, cb.from, 'parcel'); // une mission pour le gang d'un port sous embargo (sim/mafia.js)
     scheduleAftermath(state, rng, company, port, cb.nature); // ce qu'il contenait finira peut-être dans les nouvelles
-    onNote?.('paid', `Le colis caché à bord du ${ship.name} a été remis à ${portName(port)} : ${money(cb.pay)} en liquide.`, { amount: cb.pay, parcel: true, port, ...(gang ? { gang } : {}) }); // port : le papier sans reçu (ui/parcelpay.js)
+    onNote?.('paid', `Le colis caché à bord du ${ship.name} a été remis à ${portName(port)} : ${money(cb.pay)} en liquide.`, { amount: cb.pay, parcel: true, port }); // port : le papier sans reçu (ui/parcelpay.js)
     return { delivered: true };
   }
   return null;

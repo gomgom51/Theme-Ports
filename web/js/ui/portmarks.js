@@ -62,7 +62,7 @@ export function drawUnderline(g, x1, x2, y, u, marks) {
 
 
 // Pictogrammes des étiquettes, dans un carré de ±12 unités : flocon, balance, corail, chapeau mou du gang, pancarte de
-// grève, goéland mazouté. Dessinés d'une seule couleur claire sur le carré plein de la couleur de l'état.
+// grève, goéland mazouté, dynamite de la vendetta. Dessinés d'une seule couleur claire sur le carré plein de la couleur de l'état.
 const INK = '#1c2a33', LIGHT = '#fbf8f1';
 const P2 = (f) => { const p = new Path2D(); f(p); return p; };
 const seg = (a, b, c, d) => P2((p) => { p.moveTo(a, b); p.lineTo(c, d); });
@@ -97,7 +97,12 @@ const SHAPES = {
       P2((p) => p.ellipse(0, 3.6, 12, 3.6, 0, 0, Math.PI * 2))],
     band: P2((p) => { p.moveTo(-6.75, -1.2); p.lineTo(6.75, -1.2); p.lineTo(6.65, 1.6); p.lineTo(-6.65, 1.6); p.closePath(); }),
   },
-  get vendetta() { return SHAPES.grudge; }, // le chapeau mou du gang, sur le violet de la vendetta
+  vendetta: { // un bâton de dynamite et sa mèche allumée : le même signe 🧨 que la notification et la liste Appareiller
+    strokes: [[P2((p) => { p.moveTo(6.4, -3.2); p.quadraticCurveTo(9.6, -4.2, 9.6, -8.6); }), 1.6],
+      [seg(9.6, -11, 9.6, -12.4), 1.2], [seg(11, -9.6, 12.2, -9.6), 1.2], [seg(10.6, -10.6, 11.5, -11.5), 1.2], [seg(8.6, -10.6, 7.8, -11.4), 1.2]],
+    fills: [P2((p) => { p.moveTo(8.38, -0.29); p.lineTo(4.36, -6.03); p.lineTo(-10.38, 4.29); p.lineTo(-6.36, 10.03); p.closePath(); })],
+    lines: [seg(3.47, 3.15, -0.55, -2.59), seg(-1.45, 6.59, -5.47, 0.85)],
+  },
   strike: {
     strokes: [[seg(0, 0, 0, 11), 2.8]],
     fills: [P2((p) => p.rect(-10, -10.5, 20, 12))],
