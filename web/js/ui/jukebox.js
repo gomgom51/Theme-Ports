@@ -4,6 +4,7 @@ import { h, dialog } from './dom.js';
 import { unlockedTracks, unlockTracks, once } from './profile.js';
 import { OFFICE_TIERS, officeTier, MUSIC_LOW } from '../data/offices.js';
 import { VICTORY_KINDS } from '../sim/victory.js';
+import { orderOf } from '../sim/order.js';
 
 // id : clé de TRACKS (audio.js) ; title : le titre de la chanson ; role : où on l'entend.
 export const JUKEBOX = [
@@ -26,6 +27,7 @@ export const JUKEBOX = [
   { id: 'shadow', title: 'La flotte fantôme', role: 'La flotte de l\'ombre en vue', hint: 'Approcher de la victoire « La flotte fantôme »' },
   { id: 'blacklist', title: 'Pavillon noir', role: 'Sur la liste noire', hint: 'Finir sur la liste noire internationale' },
   { id: 'blacklistb', title: 'Pavillon noir (II)', role: 'Deux ans sur la liste noire', hint: 'Rester deux ans sur la liste noire' },
+  { id: 'lawless', title: 'The Harbour March', role: 'L\'ordre des mers s\'effondre', get hint() { return `Voir l'ordre des mers tomber sous ${LAWLESS_SONG_ORDER}`; } },
   { id: 'pirates', title: 'Toast Beneath the Moon', role: 'La fête des pirates', hint: 'Voir une vague de piraterie' },
   { id: 'end', title: 'Hissez le pavillon', role: 'Fin de partie', hint: 'Terminer une partie' },
   { id: 'credits', title: 'Port d\'attache', role: 'Générique de fin', hint: 'Regarder le générique' },
@@ -44,6 +46,7 @@ function unlocked() {
 // d'avant le juke-box. Mêmes étapes que la musique de la partie (musicStep, musicMood dans main.js).
 // nw : valeur nette actuelle (en partie) ; sinon, l'historique hebdomadaire suffit.
 export const BLACKLIST_SONG_YEARS = 2; // années sur la liste noire avant la seconde chanson
+export const LAWLESS_SONG_ORDER = 20;  // ordre des mers sous lequel « The Harbour March » joue (choix du propriétaire, 2026-12-11)
 export function earnedTracks(state, c, nw = null) {
   const ids = [];
   const nws = (c.history || []).map((x) => x.nw).filter(Number.isFinite);
@@ -66,6 +69,7 @@ export function earnedTracks(state, c, nw = null) {
     ids.push('blacklist');
     if (state.t - c.blacklisted.t >= BLACKLIST_SONG_YEARS * 365 * 24) ids.push('blacklistb');
   }
+  if (orderOf(state) < LAWLESS_SONG_ORDER) ids.push('lawless'); // l'ordre des mers effondré, en ce moment
   if (state.over) ids.push('end');
   return ids;
 }

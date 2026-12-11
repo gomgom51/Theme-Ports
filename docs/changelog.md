@@ -3,6 +3,15 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.037
+
+### New
+
+- **A song for a lawless world.** When the order of the seas falls below 20, everyone hears « The Harbour March », a
+  new song that takes over the other situation music (victory in sight, blacklist, a rival about to win) until the
+  gauge climbs back. The company with « La flotte fantôme » in sight keeps its own villain theme. Unlocked in the
+  jukebox.
+
 ## v0.036
 
 Many small adjustments. No balance numbers moved outside the new VIP job, which was not measured.

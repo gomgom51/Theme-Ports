@@ -32,7 +32,7 @@ const TRACKS = {
   tier4b: { src: 'musique/niveau4b.mp3', volume: 0.22, loop: true },
   tier5b: { src: 'musique/niveau5b.mp3', volume: 0.22, loop: true },
   // Thèmes de situation (prioritaires sur le niveau quand le fichier existe) : une victoire en vue
-  // (75 % du chemin), la liste noire, ou un concurrent sur le point de gagner.
+  // (75 % du chemin), l'ordre des mers effondré, la liste noire, ou un concurrent sur le point de gagner.
   domination: { src: 'musique/domination.mp3', volume: 0.24, loop: true },
   reputation: { src: 'musique/respect.mp3', volume: 0.24, loop: true },
   legend: { src: 'musique/legende.mp3', volume: 0.24, loop: true },
@@ -40,6 +40,8 @@ const TRACKS = {
   blacklist: { src: 'musique/liste-noire.mp3', volume: 0.28, loop: true }, // enregistrée un peu moins fort (−17 LUFS)
   blacklistb: { src: 'musique/liste-noireb.mp3', volume: 0.24, loop: true }, // seconde chanson, après deux ans sur la liste
   menace: { src: 'musique/menace.mp3', volume: 0.21, loop: true }, // enregistrée un peu plus fort (−14,5 LUFS)
+  // L'ordre des mers sous LAWLESS_SONG_ORDER (jukebox.js) : « The Harbour March » (Suno, faite par l'auteur), −16,4 LUFS.
+  lawless: { src: 'musique/sans-loi.mp3', volume: 0.27, loop: true }, // au niveau de « La flotte fantôme » (ombre, −15,4 LUFS à 0,24)
   // Chanson d'une scène (SCENE_SONGS) : jouée une fois en entier à la place de la musique de la partie.
   pirates: { src: 'musique/pirates.mp3', volume: 0.7, loop: false }, // « Toast Beneath the Moon », −21 LUFS
 };

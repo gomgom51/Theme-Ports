@@ -287,8 +287,9 @@ courte fanfare marine joyeuse, accordéon, cuivres légers, tambourin, chœur qu
 
 Ces morceaux remplacent la musique du niveau quand la situation l'exige, puis lui
 rendent la place quand elle passe. Chacun est facultatif : s'il manque, la musique du
-niveau continue. Priorité : une victoire en vue pour vous (75 % du chemin, Bureau →
-Victoires) ; sinon la liste noire ; sinon un concurrent à 90 % d'une victoire.
+niveau continue. Priorité : « La flotte fantôme » en vue pour vous ; sinon l'ordre des mers sous 20
+(`sans-loi.mp3`, pour tout le monde) ; sinon une autre victoire en vue pour vous (75 % du chemin,
+médailles sous le rail) ; sinon la liste noire ; sinon un concurrent à 90 % d'une victoire.
 
 Mêmes consignes que pour les niveaux : mode **Custom**, case **Instrumental** cochée
 (sauf mention contraire), 2 à 4 minutes, sans montée brutale, et garder la version
@@ -375,6 +376,13 @@ instrumental, dark orchestral thriller, villain theme, 104 bpm, relentless pulsi
 
 **Titre** : La flotte fantôme
 
+### `sans-loi.mp3` — L'ordre des mers sous 20
+
+Fournie par l'auteur (Suno) : « The Harbour March », 3 min 33, jouée en boucle tant que la jauge de l'ordre des
+mers reste sous 20 (`LAWLESS_SONG_ORDER` dans `web/js/ui/jukebox.js`). Pas de prompt à reproduire ici.
+
+**Titre** : The Harbour March
+
 ### `domination.mp3` — Seul maître à bord en vue
 
 Les concurrents tombent un à un, ruinés ou rachetés. Une marche de conquête, impériale
@@ -432,7 +440,7 @@ instrumental, tense countdown, 100 bpm, ticking clock percussion, insistent stac
 
 1. Télécharger les MP3 depuis Suno.
 2. Les renommer exactement `accueil.mp3`, `niveau1.mp3` à `niveau5.mp3`, `victoire.mp3`, et pour les
-   thèmes de situation `liste-noire.mp3` (et `liste-noireb.mp3`), `ombre.mp3`, `domination.mp3`, `respect.mp3`, `legende.mp3`
-   et `menace.mp3`.
+   thèmes de situation `liste-noire.mp3` (et `liste-noireb.mp3`), `ombre.mp3`, `domination.mp3`, `respect.mp3`, `legende.mp3`,
+   `sans-loi.mp3` et `menace.mp3`.
 3. Les déposer dans `web/musique/` du dépôt (sur GitHub : *Add file → Upload files*).
 4. Le prochain APK et la version PC les intègrent automatiquement.

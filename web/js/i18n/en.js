@@ -2855,6 +2855,8 @@ export default {
   "Finir sur la liste noire internationale": "End up on the international blacklist",
   "Deux ans sur la liste noire": "Two years on the blacklist",
   "Rester deux ans sur la liste noire": "Stay two years on the blacklist",
+  "L'ordre des mers s'effondre": "The order of the seas collapses",
+  "Voir l'ordre des mers tomber sous {0}": "See the order of the seas fall below {0}",
   "Fin de partie": "End of the game",
   "Terminer une partie": "Finish a game",
   "Générique de fin": "End credits",
