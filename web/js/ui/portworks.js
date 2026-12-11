@@ -278,10 +278,10 @@ function paintMachines(g, t) {
     const s = t - CUT[0];
     g.drawImage(bands('pw-mach-close', ['#5a5048', '#625850', '#6a6058', '#726860'], H), 0, 0);
     g.save(); g.scale(2, 2);
-    R(g, 10, 14, 80, 40, '#b88a4a'); R(g, 14, 18, 72, 34, '#3a3e44');
+    R(g, 10, 14, 80, 40, '#7a5a3a'); for (let y = 18; y < 54; y += 6) R(g, 10, y, 80, 1, '#5e4428'); R(g, 14, 18, 72, 34, '#3a3e44'); // la caisse en planches brutes (le laiton reste au bureau)
     R(g, 22, 24, 40, 24, '#2e7aa8'); R(g, 22, 24, 40, 2, '#5a9ac8'); R(g, 64, 30, 16, 18, '#9aa0a6');
     for (const [cx, cy, r, sp] of [[36, 36, 7, 1], [50, 38, 5, -1.4]]) { disc(g, cx, cy, r, '#c8ccd0'); disc(g, cx, cy, r - 2, '#9aa0a6'); for (let k = 0; k < 8; k++) { const a = t * 2 * sp + k * PI / 4; R(g, cx + Math.cos(a) * r - 1, cy + Math.sin(a) * r - 1, 2, 2, '#c8ccd0'); } disc(g, cx, cy, 1.5, '#3a3e44'); } // les engrenages
-    const lid = ease(clamp01((s - 1.2) / 0.7)); R(g, 10, 14 - (1 - lid) * 30, 80, 6, '#c89a5a'); if (lid >= 1) for (let k = 0; k < 6; k++) R(g, 16 + k * 14, 16, 2, 2, '#5a5a5a'); // le couvercle, les clous
+    const lid = ease(clamp01((s - 1.2) / 0.7)); R(g, 10, 14 - (1 - lid) * 30, 80, 6, '#8a6a44'); R(g, 10, 16 - (1 - lid) * 30, 80, 1, '#5e4428'); if (lid >= 1) for (let k = 0; k < 6; k++) R(g, 16 + k * 14, 16, 2, 2, '#5a5a5a'); // le couvercle, les clous
     g.restore();
     return;
   }
