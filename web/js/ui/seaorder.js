@@ -6,6 +6,9 @@
 // côté étoile d'or, liseré argent → or. Cinq zones de même largeur, une par palier (orderBand) ; le curseur prend la couleur de
 // sa zone. En bas, sur le papier crème du journal, ce que le palier change (flèches, comme « En ce moment ») ; au
 // survol, les six règles du jour ; au clic, ce qui a fait bouger l'ordre ce mois-ci. La règle est dans sim/order.js.
+// L'ordre qui bouge (choix du propriétaire 2026-12-12, « comme la confiance et la vertu ») : chaque mouvement fait
+// paraître sa flèche et sa cause dans la ligne du titre (jamais de chiffre, jamais sur la carte du monde, sans son),
+// et la barre garde la trace du mois : où il était le 1er (en pointillés), la bande parcourue, ▼ ou ▲ dans la pastille.
 import { orderOf, orderRules, orderMonth, orderBand, pullOf, shadyWeight, ORDER, COUNCIL } from '../sim/order.js';
 import { VICTORY, victoryOn, shadowReady } from '../sim/victory.js';
 import { EMBARGO_LIFT } from '../sim/events.js';
@@ -15,6 +18,7 @@ import { h, dialog, numMax1, pctOf } from './dom.js';
 import { gradeSVG } from './grade.js';
 import { getLang, tr } from '../i18n.js';
 import { starSVG, STAR_COL } from './mafiastar.js';
+import { localRect } from './scale.js';
 
 // Les cinq paliers, du sans-loi au contrôle (orderBand + 2) : nom et couleur du curseur.
 const STAGES = [
@@ -111,6 +115,23 @@ function drawings() {
   art = { knife, star };
   return art;
 }
+// Le curseur (choix du propriétaire 2026-12-12, à la place de la gélule) : une aiguille, tête pointée vers la barre à la
+// couleur du palier, tige fine à travers la barre qui finit en pointe ; liseré d'encre, halo crème pour les deux moitiés.
+// ghost : la même en pointillés, là où l'ordre était le 1er du mois.
+const CREAM = '#f3eee2';
+function markSvg(c, ghost) {
+  const head = 'M1 1H23L12 16Z', stem = 'M10 12H14V50L12 56L10 50Z';
+  if (ghost) {
+    const dash = `fill="none" stroke="${K}" stroke-width="1.6" stroke-dasharray="3 2.4" stroke-linejoin="round"`;
+    return `<svg viewBox="0 0 24 58" aria-hidden="true"><path d="${head}" ${dash}/><path d="M12 16V55" ${dash}/></svg>`;
+  }
+  return `<svg viewBox="0 0 24 58" aria-hidden="true">`
+    + `<path d="${head}" fill="none" stroke="${CREAM}" stroke-width="5" stroke-linejoin="round"/>`
+    + `<path d="${stem}" fill="none" stroke="${CREAM}" stroke-width="4" stroke-linejoin="round"/>`
+    + `<path d="${stem}" fill="${c}" stroke="${K}" stroke-width="1.5" stroke-linejoin="round"/>`
+    + `<path d="${head}" fill="${c}" stroke="${K}" stroke-width="2" stroke-linejoin="round"/>`
+    + `<path d="M5 3.5H12" stroke="rgba(255,255,255,0.5)" stroke-width="1.5" stroke-linecap="round"/></svg>`;
+}
 // Rayons de carte marine : une gerbe derrière l'étoile de la Mafia, la même en miroir derrière l'étoile d'or, chacune sur sa moitié.
 function raysSvg(w, hh, [kx, ky], [sx, sy]) {
   const fan = (x, y, dir) => {
@@ -125,6 +146,67 @@ function raysSvg(w, hh, [kx, ky], [sx, sy]) {
     + `<clipPath id='l'><rect width='${w / 2}' height='${hh}'/></clipPath><clipPath id='r'><rect x='${w / 2}' width='${w / 2}' height='${hh}'/></clipPath>`
     + `<g clip-path='url(#l)'>${fan(kx, ky, 1)}</g><g clip-path='url(#r)'>${fan(sx, sy, -1)}</g></g></svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
+// ---------- L'ordre qui bouge : une flèche et sa cause pour chaque mouvement ----------
+// Mot court par cause (clés de WHY), sans chiffre : la barre n'en montre aucun.
+const FLOAT = {
+  dark: 'affaire de l\'ombre', parcel: 'colis discret', evil: 'méfait', blacklist: 'liste noire', aid: 'aide d\'urgence',
+  denounce: 'chargeur dénoncé', deed: 'haut fait', renown: 'réputation', drift: 'retour à l\'équilibre',
+  council: 'conseil maritime', bigjob: 'grosse affaire', caught: 'prise de la douane',
+};
+const FLOAT_GAP = 800, FLOAT_MAX = 4; // ms entre deux flèches ; au plus quatre en attente (le jeu en accéléré)
+let seen = null; // { state, ref, v, moves: { clé: { n, d } } } : le bilan du mois tel que vu à l'image précédente
+const queue = [];
+let nextAt = 0;
+// Chaque image : ce qui a bougé depuis l'image précédente, cause par cause (le bilan du mois, sim/order.js moveOrder).
+const keyOf = (m) => `${m.why}|${m.cid ?? ''}`;
+const snap = (state, o) => ({ state, ref: o.moves, v: o.v, moves: Object.fromEntries(Object.values(o.moves).map((m) => [keyOf(m), { n: m.n, d: m.d }])) });
+function watchMoves(state) {
+  const o = state.seaOrder;
+  if (seen?.state !== state) { seen = o ? snap(state, o) : { state, ref: null, v: null, moves: {} }; return; } // partie chargée ou nouvelle
+  if (!o) return; // le bilan naît au premier mouvement de la partie (sim/order.js book) : compté depuis zéro
+  if (seen.ref === o.moves && seen.v === o.v) return;
+  const add = {};
+  const count = (m, was) => {
+    const d = m.d - (was?.d || 0);
+    if (m.n > (was?.n || 0) && Math.abs(d) > 1e-9) (add[m.why] ??= { why: m.why, d: 0 }).d += d;
+  };
+  if (seen.ref === o.moves) for (const m of Object.values(o.moves)) count(m, seen.moves[keyOf(m)]);
+  else {
+    // Le 1er du mois : la fin du bilan qui vient de se fermer (o.last), puis le nouveau, parti de zéro.
+    for (const m of o.last?.moves || []) count(m, seen.moves[keyOf(m)]);
+    for (const m of Object.values(o.moves)) count(m, null);
+  }
+  for (const x of Object.values(add)) enqueue(x);
+  seen = snap(state, o);
+}
+// Une même cause dans le même sens se fond dans la flèche qui attend ; au-delà de FLOAT_MAX, la plus petite cède sa place.
+function enqueue(x) {
+  const same = queue.find((q) => q.why === x.why && Math.sign(q.d) === Math.sign(x.d));
+  if (same) { same.d += x.d; return; }
+  if (queue.length >= FLOAT_MAX) {
+    const i = queue.reduce((b, q, j) => (Math.abs(q.d) < Math.abs(queue[b].d) ? j : b), 0);
+    if (Math.abs(queue[i].d) >= Math.abs(x.d)) return;
+    queue.splice(i, 1);
+  }
+  queue.push(x);
+}
+// Une flèche à la fois, dans la ligne du titre : au-dessus du curseur, sinon juste à droite de la pastille du palier.
+function pump(now) {
+  if (!queue.length || now < nextAt) return;
+  const x = queue.shift(), down = x.d < 0;
+  nextAt = now + FLOAT_GAP;
+  const head = el.querySelector('.so-head'), pill = el.querySelector('.so-stage'), mark = el.querySelector('.so-mark');
+  if (!head || !pill || !mark) return;
+  const f = h('span.so-float', { class: down ? 'down' : 'up' }, [h('b', down ? '▼' : '▲'), h('span', FLOAT[x.why] ?? (down ? 'coup de l\'ombre' : 'autre'))]);
+  for (const g of document.querySelectorAll('.so-float')) g.classList.add('gone'); // la précédente s'efface vite : une seule à la fois
+  document.body.append(f);
+  const card = localRect(el), hd = localRect(head), p = localRect(pill), m = localRect(mark), fr = localRect(f);
+  const x0 = Math.max(p.right + 10 + fr.width / 2, Math.min(card.right - 12 - fr.width / 2, m.left + m.width / 2));
+  f.style.left = `${Math.round(x0)}px`;
+  f.style.top = `${Math.round(hd.top + (hd.height - fr.height) / 2)}px`;
+  setTimeout(() => f.remove(), 1600);
 }
 
 // ---------- La carte ----------
@@ -150,8 +232,9 @@ function stripOf(state, band) {
   }
   return h('span.so-fx', parts);
 }
-function tipOf(state, band) {
+function tipOf(state, band, dir) {
   const lines = [`Ordre des mers : ${STAGES[band + 2].name}`];
+  if (dir) lines.push(dir < 0 ? 'En baisse ce mois-ci ; en pointillés, où il était le 1er' : 'En hausse ce mois-ci ; en pointillés, où il était le 1er');
   const rules = orderRules(state);
   for (const id of [...STRIP, 'inspect']) { const r = rules.find((x) => x.id === id); lines.push(RULES[id].tip(r.k, r.rest)); }
   if (victoryOn(state, 'shadow')) lines.push(`Trait argent à ${VICTORY.shadowOrder} : « La flotte fantôme » gagne`);
@@ -165,11 +248,16 @@ export function stepSeaOrder(app) {
   const state = app.mode === 'game' ? app.state : null;
   const rank = document.getElementById('standings');
   el.hidden = !state || !rank || rank.hidden;
-  if (el.hidden) return;
+  if (el.hidden) { seen = null; queue.length = 0; return; }
+  watchMoves(state);
+  pump(performance.now());
   const left = rank.offsetLeft + rank.offsetWidth + 12, height = rank.offsetHeight;
   const v = Math.round(orderOf(state) * 10) / 10, band = orderBand(v);
+  // Le 1er du mois (orderMonth().from) : la trace du mois sur la barre, et ▼ / ▲ dans la pastille dès un dixième de point.
+  const gap = orderOf(state) - orderMonth(state).from, from = Math.round(orderMonth(state).from * 10) / 10;
+  const dir = Math.abs(gap) >= 0.05 ? Math.sign(gap) : 0;
   const me = app.company?.(), mine = me ? shadyWeight(state, me.id).n : 0;
-  const key = `${v}|${band}|${left}|${height}|${getLang()}|${mine}`;
+  const key = `${v}|${from}|${dir}|${band}|${left}|${height}|${getLang()}|${mine}`;
   if (el.dataset.key === key) return;
   el.dataset.key = key;
   el.style.left = `${left}px`;
@@ -178,18 +266,31 @@ export function stepSeaOrder(app) {
   const cuts = [20, 40, 60, 80].map((x) => h('i.so-cut', { style: { '--x': x } }));
   // Trait argent (liseré de la victoire de l'ombre) là où « La flotte fantôme » se gagne (VICTORY.shadowOrder).
   if (victoryOn(state, 'shadow')) cuts.push(h('i.so-win', { style: { '--x': posOf(VICTORY.shadowOrder) } }));
+  // La trace du mois : bande hachurée entre le 1er et aujourd'hui, et le curseur du 1er en pointillés.
+  const pa = posOf(from), pv = posOf(v), trail = [];
+  if (dir && Math.abs(pv - pa) > 0.15) {
+    trail.push(h('i.so-trail', { style: { '--a': Math.min(pa, pv), '--b': Math.max(pa, pv) } }));
+    trail.push(h('i.so-mark.ghost', { style: { '--pos': pa }, html: markSvg(null, true) }));
+  }
+  // Le curseur glisse depuis sa place précédente (la carte est redessinée à chaque mouvement).
+  const was = el.dataset.pos == null ? pv : +el.dataset.pos;
+  el.dataset.pos = pv;
+  const mark = h('i.so-mark', { style: { '--pos': was, '--c': S.col }, html: markSvg(S.col, false) });
   el.replaceChildren(
-    h('span.so-head', [h('span.so-title', 'Ordre des mers'), h('span.so-stage', { style: { '--c': S.col } }, [h('i'), S.name])]),
+    h('span.so-head', [h('span.so-title', 'Ordre des mers'), h('span.so-stage', { style: { '--c': S.col } }, [
+      h('i'), S.name, dir ? h('b.so-dir', { class: dir < 0 ? 'down' : 'up' }, dir < 0 ? '▼' : '▲') : null,
+    ])]),
     h('span.so-main', [
       h('span.so-ico.knife', { html: knife }),
-      h('span.so-rim', [h('span.so-bar'), ...cuts, h('i.so-mark', { style: { '--pos': posOf(v), '--c': S.col } })]),
+      h('span.so-rim', [h('span.so-bar'), ...cuts, ...trail, mark]),
       h('span.so-ico.star', { html: star }),
     ]),
     h('span.so-strip', stripOf(state, band)),
     popOf(state, 'knife', me), popOf(state, 'star', me),
   );
   // La bulle des six règles sur le titre, la barre et la bande (les deux étoiles ont la leur).
-  const tip = tipOf(state, band);
+  if (was !== pv) requestAnimationFrame(() => mark.style.setProperty('--pos', pv));
+  const tip = tipOf(state, band, dir);
   for (const n of el.querySelectorAll('.so-head, .so-rim, .so-strip')) n.title = tip;
   // Rayons : depuis le centre des deux étoiles, mesurés une fois la carte posée.
   const [ki, si] = el.querySelectorAll('.so-ico');
