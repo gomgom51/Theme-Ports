@@ -48,6 +48,9 @@ oeufs/elsa-fr.mp3, oeufs/elsa-en.mp3  voix de baptême du capitaine « Elsa », 
 oeufs/goku-fr.mp3, oeufs/goku-en.mp3  voix de baptême des capitaines « Goku » et « Gohan » (les mêmes, choix de l'auteur), une prise par langue, faites par
             l'auteur du jeu avec Suno (française : la prise entre 7 et 14,6 s, le souffle d'élan compris ; anglaise : la
             première prise, de 0,15 à 6,85 s ; choix de l'auteur, fin du dernier mot gardée), -21 LUFS
+oeufs/vegeta-fr.mp3  voix de baptême du capitaine « Vegeta », faite par l'auteur du jeu avec Suno (la prise entre 9 et
+            14,45 s, choix de l'auteur, fin du dernier mot gardée ; la française pour les deux langues tant qu'il n'y a
+            pas d'anglaise), -21 LUFS
 oeufs/nemo-fr.mp3, oeufs/nemo-en.mp3  voix de l'œuf de Pâques du capitaine « Nemo » (au baptême, une prise par
             langue), enregistrée par l'auteur du jeu. Silences coupés, souffle atténué, -21 LUFS
 oeufs/flint.mp3  le perroquet du capitaine « Flint » (au baptême, puis au premier encaissement et un sur quatre) :
