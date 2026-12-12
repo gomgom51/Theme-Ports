@@ -2927,6 +2927,8 @@ export default {
   "Un capitaine au chapeau pointu prend la barre.": "A captain in a pointed hat takes the helm.",
   "Un capitaine qui a déjà transporté bien pire.": "A captain who has carried far worse.",
   "Cap à l'ouest, pour rejoindre l'est.": "Head west to reach the east.",
+  "Le capitaine prend la barre, d'un pas un peu chaloupé.": "The captain takes the helm with a slight swagger.",
+  "Le Black Pearl retrouve son capitaine légitime… Son capitaine tout court.": "The Black Pearl is back with her rightful captain… or wrongful captain. Just captain will do.",
   "Les machines poussées au-delà de leurs limites": "Engines pushed past their limits",
   "Le prince des mers ne vise que la première place.": "The prince of the seas settles for nothing but first.",
   "Calme en apparence, redoutable quand il le faut.": "Calm on the surface, fearsome when it counts.",
