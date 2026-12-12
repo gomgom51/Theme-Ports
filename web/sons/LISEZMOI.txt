@@ -36,8 +36,31 @@ oeufs/salve-laser.mp3  œufs de Pâques « USS Enterprise » et « Millennium Fa
             (1,4 s), -21 LUFS
 oeufs/phalanx.mp3, oeufs/serenity-fr.mp3, oeufs/serenity-en.mp3, oeufs/valve.mp3  voix des œufs de Pâques « Phalanx »
             (un départ sur vingt et au baptême ; une prise anglaise pour les deux langues), « Serenity » (au baptême, une
-            prise par langue) et « Valve » (création de la compagnie ; prise anglaise pour les deux langues). Faites par
-            l'auteur du jeu avec Suno (abonnement Premium : usage commercial), meilleure prise coupée, -21 LUFS
+            prise par langue) et « Valve » (création de la compagnie ; prise anglaise pour les deux langues, ses deux phrases
+            et le silence de 2,6 s entre elles, choix de l'auteur). Faites par
+            l'auteur du jeu avec Suno (abonnement Premium : usage commercial), meilleure prise coupée, -21 LUFS.
+            Les fichiers tirés de Suno n'emportent pas leurs étiquettes (titre, compte, identifiant)
+oeufs/falcon-fr.mp3, oeufs/falcon-en.mp3  voix de baptême du navire « Millennium Falcon », une prise par langue,
+            faites par l'auteur du jeu avec Suno (un seul fichier : l'anglaise de 0 à 8 s, la française de 8,5 à 16,6 s), -21 LUFS
+oeufs/elsa-fr.mp3, oeufs/elsa-en.mp3  voix de baptême du capitaine « Elsa », une prise par langue, faites par
+            l'auteur du jeu avec Suno (française : première prise, de 0,2 à 2,6 s, avec sa pause naturelle ; anglaise :
+            la prise entre 7 et 11 s, choix de l'auteur, silences coupés), -21 LUFS
+oeufs/goku-fr.mp3, oeufs/goku-en.mp3  voix de baptême des capitaines « Goku » et « Gohan » (les mêmes, choix de l'auteur), une prise par langue, faites par
+            l'auteur du jeu avec Suno (française : la prise entre 7 et 14,6 s, le souffle d'élan compris, montée de 2 demi-tons, formants gardés ; anglaise : la
+            première prise, de 0,15 à 6,85 s ; choix de l'auteur, fin du dernier mot gardée), -21 LUFS
+oeufs/vegeta-fr.mp3, oeufs/vegeta-en.mp3  voix de baptême du capitaine « Vegeta », une prise par langue, faites par
+            l'auteur du jeu avec Suno (française : de 9,05 à 14,45 s, fin du dernier mot gardée ; anglaise : de 7 à
+            10,85 s ; choix de l'auteur), -21 LUFS
+oeufs/enterprise-fr.mp3, oeufs/enterprise-en.mp3  voix de baptême du navire « USS Enterprise » et des capitaines
+            « Kirk », « Picard » et « Spock » (choix de l'auteur), une prise par langue, faites par l'auteur du jeu avec
+            Suno (premières prises : française de 0,25 à 3,2 s avec son silence au milieu, anglaise de 0 à 2,3 s), -21 LUFS
+oeufs/ulysse-fr.mp3  voix du capitaine « Ulysse » quand son navire appareille (le premier départ après le baptême,
+            puis un sur dix), faite par l'auteur du jeu avec Suno (première prise, de 0 à 3,4 s ; la française pour les
+            deux langues tant qu'il n'y a pas d'anglaise), -21 LUFS
+oeufs/luffy.mp3  voix de baptême du capitaine « Luffy », une seule prise (japonaise) pour les deux langues, faite par
+            l'auteur du jeu avec Suno (de 0,2 à 4,95 s). Musique retirée (séparation voix / musique, modèle MDX-Net
+            « Kim_Vocal_2 » d'Ultimate Vocal Remover), voix montée de 5 demi-tons (formants de 2), le « i » de « kita »
+            allongé (environ 80 à 140 ms), choix de l'auteur ; -21 LUFS
 oeufs/nemo-fr.mp3, oeufs/nemo-en.mp3  voix de l'œuf de Pâques du capitaine « Nemo » (au baptême, une prise par
             langue), enregistrée par l'auteur du jeu. Silences coupés, souffle atténué, -21 LUFS
 oeufs/flint.mp3  le perroquet du capitaine « Flint » (au baptême, puis au premier encaissement et un sur quatre) :
