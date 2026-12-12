@@ -68,7 +68,8 @@ export const optsShare = (opts = []) => opts.reduce((k, id) => k + (BUILD_OPTION
 export const optsDays = (opts = []) => opts.reduce((d, id) => d + (BUILD_OPTIONS[id]?.days || 0), 0);
 export const iceOptPrice = (typeId) => Math.round((EQUIPMENT.glace.price(SHIP_TYPES[typeId]) * BUILD_OPTIONS.glace.share) / 1000) * 1000;
 // Ce qu'un navire neuf vaut de plus que le modèle de base, pour toujours (valeur, revente) : génération et options.
-export const techValueK = (ship) => genPriceK(ship.gen || 0) * (1 + optsShare(ship.opts));
+// L'option offerte par le chantier (ship.freeOpt) ne compte pas dans la cote : jamais payée, elle ne se revend pas.
+export const techValueK = (ship) => genPriceK(ship.gen || 0) * (1 + optsShare((ship.opts || []).filter((x) => x !== ship.freeOpt)));
 
 // Garantie et nanomachines (appelé chaque jour pour chaque navire).
 export const underWarranty = (state, ship) => state.t < (ship.warrantyUntil || 0);

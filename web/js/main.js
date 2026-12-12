@@ -1130,6 +1130,8 @@ function handleNotes(notes) {
     }
     // Vente aux enchères d'un navire (très rare) : un coup de cloche, la carte attend dans la colonne.
     if (n.kind === 'auction') { app.audio.play('opportunity'); if (app.state.auction) breakingNews(app, n.company, `auction:${app.state.auction.id}`); toast(prefixOf(n) + n.text, { timeout: 10000 }); continue; }
+    // Commande annulée dans un chantier (sim/yarddeal.js) : de même.
+    if (n.kind === 'yarddeal') { app.audio.play('opportunity'); if (app.state.yardDeal) breakingNews(app, n.company, `yarddeal:${app.state.yardDeal.id}`); toast(prefixOf(n) + n.text, { timeout: 10000 }); continue; }
     // Une ville vous remercie d'avoir servi son appel d'offres ; si elle était dans le besoin, la scène du quai.
     if (n.kind === 'thanks') {
       if (n.need && scenes) playScene('charity', sceneOpts(n, { title: `${portName(n.port)} vous remercie` }));

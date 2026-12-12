@@ -17,7 +17,7 @@ import { clientRefusal, imageFactor, trustedK, ABANDON, abandonFee, abandonGrudg
 import { foulPlay } from './payments.js';
 import { contractK, yardK as yardTimeK } from './perks.js';
 import { lenderTerms, openLoan, settleLoan, tenderShare, deliverTender, commitOnDeparture, FINANCE, financedShare, lotShare, takeLot, lotById, commitLot, buyableStock, DUBIOUS, dubiousById, dubiousRisk, dubiousSellable, aimCargo, tradeVerdict, VERDICT } from './trade.js';
-import { skillHandling, skillWear, rank, MAX_RANK, fuelDealOpen, fuelDealOn } from './crew.js';
+import { skillHandling, hullWear, rank, MAX_RANK, fuelDealOpen, fuelDealOn } from './crew.js';
 import { speedMod, genNow, genPriceK, optsShare, optsDays, iceOptPrice, shipDwt, shipDraft, isElectric, tankOf, rangeDays, optionOpen } from './tech.js';
 import { BUILD_OPTIONS } from '../data/tech.js';
 import { isSeasonal, iceOpen, iceRisk, escortFee, escortText, iceClass, forecastText } from './ice.js';
@@ -35,14 +35,18 @@ import { icebergShip } from '../data/eggs.js';
 // why : la raison, quand l'interface doit y réagir (« carburant-fonds » : pas de quoi payer le plein).
 const fail = (msg, why = null) => ({ ok: false, msg, why });
 
-// Chantiers navals : coefficient de prix et délai de livraison (jours).
+// Chantiers navals : coefficient de prix et délai de livraison (jours), et la spécialité de chacun (choix du
+// propriétaire, 2026-12-12 : « de petits avantages, à peu près équilibrés, pour choisir un chantier ») :
+// free = une option de construction offerte (ni prix ni délai, hors de la cote : un cadeau, pas une plus-value) ;
+// sooner / soonerTypes = ces modèles livrés tant plus tôt ; fullTank = livré soutes pleines ; wear = usure du
+// navire construit là, pour toute sa vie (gardée sur le navire, ship.wearK).
 export const YARDS = {
-  shanghai: { factor: 0.92, days: 80 },
-  busan: { factor: 0.95, days: 75 },
-  yokohama: { factor: 1.0, days: 80 },
-  singapour: { factor: 1.03, days: 90 },
-  dubai: { factor: 1.05, days: 90 },
-  rotterdam: { factor: 1.12, days: 100 },
+  shanghai: { factor: 0.92, days: 80, free: 'cales' },
+  busan: { factor: 0.95, days: 75, sooner: 0.3, soonerTypes: ['gazier', 'methanier', 'petrolier_vlcc', 'petrolier_ulcc', 'vraquier_capesize', 'pc_geant'] },
+  yokohama: { factor: 1.0, days: 80, free: 'eco' },
+  singapour: { factor: 1.03, days: 90, free: 'moteur', fullTank: true },
+  dubai: { factor: 1.05, days: 90, free: 'tirant' },
+  rotterdam: { factor: 1.12, days: 100, wear: 0.8 },
 };
 
 export function notReady(ship) {
@@ -235,7 +239,7 @@ export function moveCost(state, ship, p) {
   const age = eco.ageYears(state, ship);
   const canals = p.canals.reduce((s, c) => s + eco.canalFee(T, c), 0);
   const escort = (p.escortOut || 0) + (p.iceRisk >= 1 ? p.iceFee : 0);
-  const wear = eco.upkeepPerSeaDay(state, T, age) * p.seaDays * skillWear(ship);
+  const wear = eco.upkeepPerSeaDay(state, T, age) * p.seaDays * hullWear(ship);
   const fuel = p.fuelCost, port = p.fees - canals;
   return { fuel, canals, port, escort, wear, total: fuel + canals + port + escort + wear,
     fixed: eco.fixedDayCost(T, companyOf(state, ship).flag, 'active', age, ship.crew) * p.seaDays };
@@ -756,6 +760,10 @@ export function notifyRivals(state, company, ship, text, newbuild) {
   (state.queuedNotes ??= []).push({ kind: 'rivalship', rival: company.id, color: company.color, shipId: ship.id, shipType: ship.type, newbuild, text });
 }
 
+// Ce que la spécialité du chantier laisse au navire livré (game.js deliverOrder) : option offerte (hors cote),
+// soutes pleines, usure.
+export const yardTraits = (Y, free = Y.free || null) => ({ free, fullTank: !!Y.fullTank, wearK: Y.wear ?? 1, startShare: 0 });
+
 // Les chantiers où cette compagnie peut commander : YARDS, plus le sien si son port d'attache est un chantier
 // national (home.js) : ouvert au prix catalogue là où il n'y en avait pas, livraison plus tôt, deux ans de garantie.
 export function yardsFor(company) {
@@ -793,27 +801,37 @@ export function removeBrokerAlert(state, companyId, index) {
 export const buildOpts = (state, typeId, opts = [], lead = 0) => [...new Set(opts)].filter((id) => BUILD_OPTIONS[id] && optionOpen(id, typeId, genNow(state), lead));
 // Délai de livraison d'un chantier, options comprises ; le record « La flotte complète » le raccourcit (sim/perks.js),
 // fixé à la commande.
-export const buildDays = (state, company, yard, opts = []) => Math.round((yardsFor(company)[yard].days + optsDays(opts)) * yardTimeK(state, company.id));
-export function newBuildQuote(state, company, typeId, yard, opts = []) {
-  opts = buildOpts(state, typeId, opts, electricLead(company));
+// Spécialité d'un chantier : son délai pour ce modèle (Busan : gaziers et géants plus tôt), l'option offerte.
+const yardDays = (Y, typeId) => (typeId && Y.soonerTypes?.includes(typeId) ? Y.days * (1 - Y.sooner) : Y.days);
+export const yardSooner = (yard, typeId) => !!YARDS[yard]?.soonerTypes?.includes(typeId);
+// Les options d'une commande dans ce chantier : l'option offerte y est toujours (ni prix ni délai).
+export const withFree = (Y, opts) => (Y.free && !opts.includes(Y.free) ? [...opts, Y.free] : opts);
+const paidOpts = (Y, opts) => opts.filter((x) => x !== Y.free);
+export const buildDays = (state, company, yard, opts = [], typeId = null) => {
   const Y = yardsFor(company)[yard];
+  return Math.round((yardDays(Y, typeId) + optsDays(paidOpts(Y, opts))) * yardTimeK(state, company.id));
+};
+export function newBuildQuote(state, company, typeId, yard, opts = []) {
+  const Y = yardsFor(company)[yard];
+  opts = withFree(Y, buildOpts(state, typeId, opts, electricLead(company)));
   const base = eco.newShipPrice(state, typeId) * Y.factor * genPriceK(genNow(state));
-  const gross = base * (1 + optsShare(opts)) + (opts.includes('glace') ? iceOptPrice(typeId) : 0);
+  const gross = base * (1 + optsShare(paidOpts(Y, opts))) + (opts.includes('glace') ? iceOptPrice(typeId) : 0);
   const aid = gross * (FLAGS[company.flag]?.subsidy || 0);
-  return { gross, aid, price: gross - aid, days: buildDays(state, company, yard, opts), yardK: Y.factor, warranty: Y.home ? HOME.yardWarranty : null };
+  return { gross, aid, price: gross - aid, days: buildDays(state, company, yard, opts, typeId), yardK: Y.factor, warranty: Y.home ? HOME.yardWarranty : null, opts, free: Y.free || null };
 }
 export const newBuildPrice = (state, company, typeId, yard, opts = []) => newBuildQuote(state, company, typeId, yard, opts).price;
 
 export function orderNewShip(state, companyId, typeId, yard, name, { loan = false, opts = [] } = {}) {
   const company = state.companies[companyId];
-  if (!yardsFor(company)[yard]) return fail('Chantier inconnu.');
-  opts = buildOpts(state, typeId, opts, electricLead(company));
-  const { price, aid, days, yardK, warranty } = newBuildQuote(state, company, typeId, yard, opts);
+  const Y = yardsFor(company)[yard];
+  if (!Y) return fail('Chantier inconnu.');
+  const { price, aid, days, yardK, warranty, opts: built, free } = newBuildQuote(state, company, typeId, yard, opts);
+  opts = built;
   if (loan) { const b = borrowFor(state, companyId, price); if (!b.ok) return b; }
   if (price > company.cash) return fail(`Il faut ${money(price)} pour cette commande.`);
   company.cash -= price;
   const due = state.t + days * HOURS_PER_DAY;
-  state.orders.push({ id: state.nextId++, owner: companyId, type: typeId, yard, yardK, warranty, start: state.t, due, paid: price, aid, gen: genNow(state), opts, elecAhead: opts.includes('electrique') ? electricLead(company) : 0, name: String(name || '').trim().slice(0, 24) || null });
+  state.orders.push({ id: state.nextId++, owner: companyId, type: typeId, yard, yardK, warranty, start: state.t, due, paid: price, aid, gen: genNow(state), opts, elecAhead: opts.includes('electrique') ? electricLead(company) : 0, name: String(name || '').trim().slice(0, 24) || null, ...yardTraits(Y, free) });
   news(state, `${company.name} commande un ${SHIP_TYPES[typeId].name.toLowerCase()} neuf à ${portName(yard)} (livraison le ${formatDate(due)}).`, { company: companyId, kind: 'fleet' });
   return { ok: true, due, price };
 }
