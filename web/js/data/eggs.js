@@ -52,8 +52,7 @@ export const EASTER_EGGS = [
     news: (ship, co) => `${co.name} baptise un navire ${ship.name} : les assureurs s'étranglent.` },
   // Pavillon pirate ; le Black Pearl rit au lieu de sonner la corne, un départ sur dix (« scary laugh », sergequadrado,
   // Pixabay). Jamais « Perle Noire » : c'est un nom que le jeu donne tout seul.
-  { id: 'black-pearl', kind: 'ship', names: ['Black Pearl'], file: 'black-pearl', on: ['rename', 'depart'], every: 10, replaceHorn: true, toast: 'Pavillon noir hissé, capitaine.', map: 'flag',
-    arriveFile: 'black-pearl-arrivee', arriveVoice: true, arriveEvery: 20 },
+  { id: 'black-pearl', kind: 'ship', names: ['Black Pearl'], file: 'black-pearl', on: ['rename', 'depart'], every: 10, replaceHorn: true, toast: 'Pavillon noir hissé, capitaine.', map: 'flag' },
   { id: 'going-merry', kind: 'ship', names: ['Going Merry', 'Vogue Merry'], file: 'going-merry', voice: true, on: ['rename'], toast: 'Petit navire, grand cœur.', map: 'flag' },
   { id: 'thousand-sunny', kind: 'ship', names: ['Thousand Sunny'], file: 'thousand-sunny', voice: true, on: ['rename'], toast: 'Le plein de cola, et en avant !', map: ['flag', 'cola'] },
   // Vaisseaux : une lueur de réacteur à la poupe. Salve de laser au lieu de la corne, un départ sur dix (« laser 1 »,

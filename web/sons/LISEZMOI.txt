@@ -80,12 +80,10 @@ oeufs/kirk-enterprise-*.mp3, oeufs/picard-enterprise-*.mp3, oeufs/spock-enterpri
             Spock baptisés à bord de l'« Enterprise » (au lieu de la voix de l'Enterprise), répliques originales, faites avec
             ElevenLabs comme ci-dessus (voix « Troy » / « Captain Commercial », « Etienne » / « David - Airline Captain »,
             « Adrian Laurent » / « Valerius »), -21 LUFS
-oeufs/jack-*.mp3, oeufs/jack-arrivee-*.mp3, oeufs/black-pearl-arrivee-*.mp3, oeufs/jack-black-pearl-*.mp3  voix du
-            capitaine « Jack Sparrow » (au baptême, puis à l'arrivée : la première après le baptême, puis une sur vingt),
-            voix d'arrivée du navire « Black Pearl » (de même) et voix du capitaine baptisé à bord du Black Pearl (au lieu
-            des deux autres), répliques originales acceptées par l'auteur (celle du couple est la sienne), faites avec
-            ElevenLabs comme ci-dessus (Jack : « Mathieu » / « Captain Bramble » ; Black Pearl : « Pierre » / « Captain
-            Blackbeard »), -21 LUFS
+oeufs/jack-*.mp3, oeufs/jack-arrivee-*.mp3, oeufs/jack-black-pearl-*.mp3  voix du capitaine « Jack Sparrow » (au
+            baptême, puis à l'arrivée : la première après le baptême, puis une sur vingt) et du capitaine baptisé à bord du
+            « Black Pearl » (au lieu des deux autres), répliques originales acceptées par l'auteur (celle du couple est la
+            sienne), faites avec ElevenLabs comme ci-dessus (voix « Mathieu » / « Captain Bramble »), -21 LUFS
 oeufs/tatiana-*.mp3  voix des œufs « Tatiana » (choix de l'auteur), enregistrées par l'auteur du jeu, une prise pour
             les deux langues : navire (au baptême « bateau » ou « beau », au hasard ; « bon-vent » au premier départ
             après le baptême puis un sur dix), capitaine (« capitaine » au baptême, « bon-vent » aux départs comme le
