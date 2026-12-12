@@ -21,6 +21,8 @@
 //   Son (ui/audio.js) :
 //     file  : web/sons/oeufs/<file>.mp3 ; sans fichier, le son synthétisé `synth` joue
 //     voice : le fichier est une voix, en deux prises : <file>-fr.mp3 et <file>-en.mp3, selon la langue du joueur
+//             (l'autre prise tant que celle de sa langue manque)
+//     nameFile, nameVoice : une voix de baptême à part (au lieu de `file` au baptême), même règle que file / voice
 //     synth : son du jeu en secours : 'sonar', 'ghost', 'fanfare' (ou rien : silence sans fichier)
 //     on    : quand il joue : 'rename' (au baptême du navire ou du capitaine, à la création de la compagnie),
 //             'depart' (après la corne), 'arrive'
@@ -51,7 +53,7 @@ export const EASTER_EGGS = [
   { id: 'phalanx', kind: 'ship', names: ['Phalanx', 'Phallanx'], file: 'phalanx', synth: 'fanfare', on: ['rename', 'depart'], every: 20, toast: 'Pour l\'Empereur !', map: 'reactor', glow: '#d6e4ff' },
   { id: 'serenity', kind: 'ship', names: ['Serenity'], file: 'serenity', voice: true, on: ['rename'], toast: 'Je suis une feuille dans le vent. Regardez-moi planer.', map: 'reactor', glow: '#ffc861' },
   { id: 'enterprise', kind: 'ship', names: ['USS Enterprise', 'Enterprise'], file: 'salve-laser', on: ['rename', 'depart'], every: 10, replaceHorn: true, toast: 'Cap sur des eaux inexplorées.', map: 'reactor', glow: '#6fd3ff' },
-  { id: 'falcon', kind: 'ship', names: ['Millennium Falcon', 'Millenium Falcon', 'Faucon Millenium', 'Faucon Millennium'], file: 'salve-laser', on: ['rename', 'depart'], every: 10, replaceHorn: true, toast: 'Un vieux tas de boulons… mais le plus rapide du port.', map: 'reactor', glow: '#b4ecff' },
+  { id: 'falcon', kind: 'ship', names: ['Millennium Falcon', 'Millenium Falcon', 'Faucon Millenium', 'Faucon Millennium'], file: 'salve-laser', on: ['rename', 'depart'], every: 10, replaceHorn: true, nameFile: 'falcon', nameVoice: true, toast: 'Un vieux tas de boulons… mais le plus rapide du port.', map: 'reactor', glow: '#b4ecff' },
   // Compagnies
   { id: 'indes', kind: 'company', names: ['Compagnie des Indes', 'Compagnie des Indes orientales', 'Compagnie française des Indes orientales', 'French East India Company'],
     toast: 'Les vieilles routes des Indes vous attendent.', news: (co) => `${co.name} renaît, deux siècles et demi après sa dissolution.` },

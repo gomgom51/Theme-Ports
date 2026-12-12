@@ -39,6 +39,8 @@ oeufs/phalanx.mp3, oeufs/serenity-fr.mp3, oeufs/serenity-en.mp3, oeufs/valve.mp3
             prise par langue) et « Valve » (création de la compagnie ; prise anglaise pour les deux langues, ses deux phrases
             et le silence de 2,6 s entre elles, choix de l'auteur). Faites par
             l'auteur du jeu avec Suno (abonnement Premium : usage commercial), meilleure prise coupée, -21 LUFS
+oeufs/falcon-en.mp3  voix de baptême du navire « Millennium Falcon » (prise anglaise de l'auteur du jeu faite
+            avec Suno, ses 8 premières secondes ; jouée aussi en français tant que la prise française manque), -21 LUFS
 oeufs/nemo-fr.mp3, oeufs/nemo-en.mp3  voix de l'œuf de Pâques du capitaine « Nemo » (au baptême, une prise par
             langue), enregistrée par l'auteur du jeu. Silences coupés, souffle atténué, -21 LUFS
 oeufs/flint.mp3  le perroquet du capitaine « Flint » (au baptême, puis au premier encaissement et un sur quatre) :

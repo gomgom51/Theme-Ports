@@ -249,21 +249,27 @@ export class AudioManager {
   }
 
   // Œuf de Pâques (data/eggs.js) : sons/oeufs/<file>.mp3 s'il existe (chargé à la première fois ; une voix : la prise
-  // de la langue du joueur, <file>-fr.mp3 ou <file>-en.mp3), sinon son synthétisé de secours. `delay` : secondes avant
-  // de jouer (après la corne).
-  async playEgg(egg, delay = 0) {
+  // de la langue du joueur, <file>-fr.mp3 ou <file>-en.mp3, l'autre tant qu'elle manque), sinon son
+  // synthétisé de secours. `delay` : secondes avant de jouer (après la corne). `file` / `voice` : un autre son de l'œuf
+  // (sa voix de baptême, `nameFile`).
+  async playEgg(egg, delay = 0, { file: base = egg?.file, voice = egg?.voice } = {}) {
     const c = this.ctx;
     if (!egg || !c || !this.settings.sfx || c.state !== 'running') return;
     this.buffers ??= {};
     this.eggMissing ??= new Set();
-    const file = egg.file && (egg.voice ? `${egg.file}-${getLang() === 'en' ? 'en' : 'fr'}` : egg.file);
-    const name = `oeuf-${file || egg.id}`;
-    if (file && !this.buffers[name] && !this.eggMissing.has(name)) {
-      try {
-        const res = await fetch(`sons/oeufs/${file}.mp3`);
-        if (!res.ok) throw new Error('absent');
-        this.buffers[name] = await c.decodeAudioData(await res.arrayBuffer());
-      } catch { this.eggMissing.add(name); }
+    const langs = getLang() === 'en' ? ['en', 'fr'] : ['fr', 'en'];
+    const takes = !base ? [] : voice ? langs.map((l) => `${base}-${l}`) : [base];
+    let name = `oeuf-${egg.id}`;
+    for (const file of takes) {
+      name = `oeuf-${file}`;
+      if (!this.buffers[name] && !this.eggMissing.has(name)) {
+        try {
+          const res = await fetch(`sons/oeufs/${file}.mp3`);
+          if (!res.ok) throw new Error('absent');
+          this.buffers[name] = await c.decodeAudioData(await res.arrayBuffer());
+        } catch { this.eggMissing.add(name); }
+      }
+      if (this.buffers[name]) break;
     }
     const go = () => {
       if (this.buffers[name]) this.playSample(name, { gain: 0.8, fadeOut: 0.3 });

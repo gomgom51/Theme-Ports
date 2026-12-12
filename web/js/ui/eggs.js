@@ -29,7 +29,9 @@ export function shipNamed(app, ship) {
   const egg = shipEgg(ship);
   if (!egg || !humanOwned(app.state, ship)) return;
   app.audio.play('secret'); // tout nom reconnu : le son du secret trouvé, puis le son de l'œuf s'il en a un
-  if (egg.on?.includes('rename')) app.audio.playEgg(egg, SECRET_LEN);
+  // Une voix de baptême (`nameFile`) prend la place du son de l'œuf au baptême ; sinon son propre son.
+  if (egg.nameFile) app.audio.playEgg(egg, SECRET_LEN, { file: egg.nameFile, voice: egg.nameVoice });
+  else if (egg.on?.includes('rename')) app.audio.playEgg(egg, SECRET_LEN);
   if (egg.every) namedAt.set(ship.id, ship.st?.n ?? 0);
   const line = comboFor(egg, captainEgg(ship)) || egg.toast;
   if (line) app.toast(`✨ ${line}`, { timeout: 5000 });
