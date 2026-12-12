@@ -45,6 +45,9 @@ oeufs/falcon-fr.mp3, oeufs/falcon-en.mp3  voix de baptême du navire « Millenni
 oeufs/elsa-fr.mp3, oeufs/elsa-en.mp3  voix de baptême du capitaine « Elsa », une prise par langue, faites par
             l'auteur du jeu avec Suno (française : première prise, de 0,2 à 2,6 s, avec sa pause naturelle ; anglaise :
             la prise entre 7 et 11 s, choix de l'auteur, silences coupés), -21 LUFS
+oeufs/goku-fr.mp3  voix de baptême du capitaine « Goku », faite par l'auteur du jeu avec Suno (la prise entre 7 et
+            14,6 s, choix de l'auteur, le souffle d'élan compris ; la française pour les deux langues tant qu'il n'y a
+            pas d'anglaise), -21 LUFS
 oeufs/nemo-fr.mp3, oeufs/nemo-en.mp3  voix de l'œuf de Pâques du capitaine « Nemo » (au baptême, une prise par
             langue), enregistrée par l'auteur du jeu. Silences coupés, souffle atténué, -21 LUFS
 oeufs/flint.mp3  le perroquet du capitaine « Flint » (au baptême, puis au premier encaissement et un sur quatre) :
