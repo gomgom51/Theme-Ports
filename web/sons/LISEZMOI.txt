@@ -51,9 +51,9 @@ oeufs/goku-fr.mp3, oeufs/goku-en.mp3  voix de baptême des capitaines « Goku »
 oeufs/vegeta-fr.mp3, oeufs/vegeta-en.mp3  voix de baptême du capitaine « Vegeta », une prise par langue, faites par
             l'auteur du jeu avec Suno (française : de 9,05 à 14,45 s, fin du dernier mot gardée ; anglaise : de 7 à
             10,85 s ; choix de l'auteur), -21 LUFS
-oeufs/enterprise-fr.mp3  voix de baptême du navire « USS Enterprise », faite par l'auteur du jeu avec Suno (première
-            prise, de 0,25 à 3,2 s, avec son silence au milieu ; la française pour les deux langues tant qu'il n'y a pas
-            d'anglaise), -21 LUFS
+oeufs/enterprise-fr.mp3, oeufs/enterprise-en.mp3  voix de baptême du navire « USS Enterprise » et des capitaines
+            « Kirk », « Picard » et « Spock » (choix de l'auteur), une prise par langue, faites par l'auteur du jeu avec
+            Suno (premières prises : française de 0,25 à 3,2 s avec son silence au milieu, anglaise de 0 à 2,3 s), -21 LUFS
 oeufs/nemo-fr.mp3, oeufs/nemo-en.mp3  voix de l'œuf de Pâques du capitaine « Nemo » (au baptême, une prise par
             langue), enregistrée par l'auteur du jeu. Silences coupés, souffle atténué, -21 LUFS
 oeufs/flint.mp3  le perroquet du capitaine « Flint » (au baptême, puis au premier encaissement et un sur quatre) :

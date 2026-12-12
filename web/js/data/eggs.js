@@ -69,6 +69,9 @@ export const EASTER_EGGS = [
   { id: 'fogg', kind: 'captain', names: ['Fogg', 'Phileas Fogg', 'Mr Fogg', 'Monsieur Fogg'], toast: 'Je parie que je fais le tour du monde en quatre-vingts jours.', wager: 80 },
   { id: 'luffy', kind: 'captain', names: ['Luffy', 'Monkey D. Luffy'], toast: 'Un chapeau de paille sur la passerelle.', map: 'flag' },
   { id: 'ulysse', kind: 'captain', names: ['Ulysse', 'Ulysses', 'Odysseus', 'Ulisse'], toast: 'Le plus long chemin vers le port d\'attache.' },
+  { id: 'kirk', kind: 'captain', names: ['Kirk', 'James Kirk', 'James T. Kirk'], toast: 'Le capitaine prend la passerelle, un sourire en coin.', file: 'enterprise', voice: true, on: ['rename'] },
+  { id: 'picard', kind: 'captain', names: ['Picard', 'Jean-Luc Picard'], toast: 'Le capitaine tire sur sa vareuse, et l\'on met le cap.', file: 'enterprise', voice: true, on: ['rename'] },
+  { id: 'spock', kind: 'captain', names: ['Spock'], toast: 'Un capitaine d\'une logique implacable.', file: 'enterprise', voice: true, on: ['rename'] },
   { id: 'elsa', kind: 'captain', names: ['Elsa'], toast: 'Un vent glacé se lève dans les voiles.', file: 'elsa', voice: true, on: ['rename'], map: 'snow' },
   { id: 'goku', kind: 'captain', names: ['Goku', 'Son Goku', 'Sangoku', 'San Goku'], toast: 'Les machines poussées au-delà de leurs limites !', file: 'goku', voice: true, on: ['rename'], map: 'aura' },
   { id: 'vegeta', kind: 'captain', names: ['Vegeta', 'Végéta'], toast: 'Le prince des mers ne vise que la première place.', file: 'vegeta', voice: true, on: ['rename'], map: 'aura' },
@@ -79,6 +82,9 @@ export const EASTER_EGGS = [
 const COMBOS = [
   { ship: 'nautilus', captain: 'nemo', toast: 'Mobilis in mobili, Capitaine.' },
   { ship: 'pequod', captain: 'achab', toast: 'Le Pequod a retrouvé son capitaine.' },
+  { ship: 'enterprise', captain: 'kirk', toast: 'L\'Enterprise a retrouvé son capitaine.' },
+  { ship: 'enterprise', captain: 'picard', toast: 'L\'Enterprise a retrouvé son capitaine.' },
+  { ship: 'enterprise', captain: 'spock', toast: 'L\'Enterprise a retrouvé son officier le plus logique.' },
   { ship: 'going-merry', captain: 'luffy', toast: 'L\'équipage au chapeau de paille est au complet.' },
   { ship: 'thousand-sunny', captain: 'luffy', toast: 'L\'équipage au chapeau de paille est au complet.' },
 ];
