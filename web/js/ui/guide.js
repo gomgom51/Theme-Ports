@@ -8,7 +8,7 @@ import { shipsOf, shipById } from '../sim/core.js';
 import { h, toast } from './dom.js';
 import { localRect, viewport } from './scale.js';
 import { KEYS, read, write } from './storage.js';
-import { guideAdvisor } from './advisors.js';
+import { guideFace } from './advisors.js';
 
 // Cochée d'office pour une première partie sur cet appareil.
 export const guideDefault = () => !read(KEYS.guideDone);
@@ -58,7 +58,8 @@ const noContract = (app, ship) => contractsSeen?.key === seenKey(app, ship) && !
 
 // Les étapes, par ordre de priorité. after : étapes à finir avant ; when : le bon moment ;
 // done : le geste est fait (vérifié aussi en avance si `ahead`) ; show : cible et texte, ou null
-// (attendre), ou 'skip' (rien à montrer sur cet écran) ; ok : bouton « Compris ».
+// (attendre), ou 'skip' (rien à montrer sur cet écran) ; ok : bouton « Compris » ; say : une réplique de Max, qui présente
+// la visite (son portrait est dans chaque bulle).
 const STEPS = [
   {
     id: 'navire', title: 'Votre premier navire', ahead: true,
@@ -76,7 +77,7 @@ const STEPS = [
     },
   },
   {
-    id: 'contrat', title: 'Un premier contrat', after: ['navire'], ahead: true,
+    id: 'contrat', title: 'Un premier contrat', after: ['navire'], ahead: true, say: '« Un navire à quai ne rapporte rien. Trouvons-lui un contrat. »',
     when: (app) => mine(app).length > 0,
     done: (app) => company(app).delivered > 0 || mine(app).some((s) => s.cargo?.contractId || s.pendingDelivery || s.status === 'sea' || s.plan || s.st?.n > 0),
     show: (app) => {
@@ -210,7 +211,7 @@ const STEPS = [
     done: (app) => panelIs(app, 'office') && shipTab(app) === 'compagnie',
     show: () => {
       const el = shown($('[data-guide="rep"]'));
-      return el && { el, text: '★ Votre réputation : la plus basse de deux notes. 🤝 La confiance (peut-on compter sur vous ?) fait tourner vos affaires : contrats, banque, rachat. 💚 La vertu (que dit la presse de vous ?) compte pour la victoire « La plus respectée » et quelques chargeurs. Touchez-la pour le détail.' };
+      return el && { el, text: '★ Votre réputation : la plus basse des deux notes. 🤝 La confiance (peut-on compter sur vous ?) fait tourner vos affaires : contrats, banque, rachat. 💚 La vertu (que dit la presse de vous ?) compte pour la victoire « La plus respectée » et quelques chargeurs. Touchez-la pour le détail.' };
     },
   },
   {
@@ -265,13 +266,18 @@ function render(app, step, view, n) {
   if (bubble.dataset.key !== key) {
     bubble.dataset.key = key;
     const g = app.state.guide;
+    // Max présente chaque étape : son portrait et son nom à gauche, sa réplique éventuelle au-dessus du texte.
     bubble.replaceChildren(
       h('div.guide-arrow'),
-      h('div.guide-step', `Premiers pas · ${n}/${STEPS.length}`),
-      h('h3', step.title),
-      // Premier contrat : Max, le conseiller par défaut, se présente (son portrait dans le coin, une ligne).
-      ...(step.id === 'contrat' && company(app)?.advisor && !company(app).advisor.picked ? [guideAdvisor()] : []), // (replaceChildren écrirait « null »)
-      h('p', view.text),
+      h('div.guide-main', [
+        guideFace(),
+        h('div.guide-body', [
+          h('div.guide-step', `Premiers pas · ${n}/${STEPS.length}`),
+          h('h3', step.title),
+          ...(step.say ? [h('p.guide-say', step.say)] : []), // (replaceChildren écrirait « null »)
+          h('p', view.text),
+        ]),
+      ]),
       h('div.guide-buttons', [
         step.last ? h('span') : h('button.guide-skip', { type: 'button', onclick: () => finish(app, true) }, 'Passer la visite'),
         step.ok ? h('button.btn.small', { type: 'button', onclick: () => { g.done[step.id] = true; if (step.last) finish(app, false); else hide(); run(app, true); } }, step.last ? 'Terminer' : 'Compris') : null,

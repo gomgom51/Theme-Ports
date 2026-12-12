@@ -231,6 +231,7 @@ function split(s, depth) {
 function part(v, depth) {
   const core = v.trim();
   if (!core || TOKEN_ONLY.test(core) || NAMES.has(core)) return v; // un nom connu (navire « Mistral ») reste tel quel
+  if (MONEY_ONLY.test(core)) return v.replace(core, englishFormats(core)); // « Prix : 12 k$ » → « Price: $12k »
   // Un nom propre absent du dictionnaire (navire, compagnie) reste tel quel : « Île de Batz ».
   if (looksLikeName(core) && !EXACT.has(core) && !LOWER.has(core.toLowerCase())) return v.replace(core, englishFormats(core));
   const r = /[A-Za-zÀ-ÿ]/.test(core) ? best(core, depth) : null;
@@ -306,7 +307,10 @@ function englishFormats(s) {
   return s
     .replace(RE_MONTH, (_, d, m) => `${d} ${MONTHS[m]}`)
     .replace(RE_SHORT, (_, d, m) => `${d} ${SHORT[m]}`)
-    .replace(/(\d),(\d)/g, '$1.$2')
+    // Virgule décimale → point ; mais pas « 1,234 » (trois chiffres pile) : c'est un nombre déjà passé à l'anglais
+    // (un texte traduit deux fois, nœud cloné par exemple), dont il ne faut pas faire « 1.234 ». Le jeu n'écrit
+    // jamais trois décimales.
+    .replace(/(\d),(\d)(?!\d\d(?!\d))/g, '$1.$2')
     .replace(new RegExp(`(\\d)${SP}(?=\\d{3}(?!\\d))`, 'g'), '$1,')
     .replace(new RegExp(`([+−-]?)(\\d[\\d.,]*)${SP}?Md\\$`, 'g'), '$1$$$2B')
     .replace(new RegExp(`([+−-]?)(\\d[\\d.,]*)${SP}?([kM])\\$`, 'g'), '$1$$$2$3')
@@ -316,6 +320,7 @@ function englishFormats(s) {
     .replace(new RegExp(`«${SP}?`, 'g'), '“').replace(new RegExp(`${SP}?»`, 'g'), '”');
 }
 
+const MONEY_ONLY = new RegExp(`^[+−-]?\\d[\\d.,\\u202f\\u00a0 ]*${SP}?(?:Md|[kM])?\\$$`);
 const cache = new Map();
 // Traduit un texte français affiché dans la langue choisie (inchangé en français).
 export function tr(s) {
@@ -331,6 +336,9 @@ export function tr(s) {
 }
 function translate(t) {
   if (NAMES.has(t)) return t; // un nom seul (navire « Mistral », chargeur) ne se traduit pas, même s'il ressemble à un mot
+  // Une somme seule (« 12,45 M$ », « 450 k$ », « 1,2 Md$ ») : rien à traduire, seulement le format anglais
+  // (« $12.45M ») ; sans cela, l'unité passait pour un mot et la somme restait à la française.
+  if (MONEY_ONLY.test(t)) return englishFormats(t);
   const whole = lookup(t, 0);
   if (whole != null && !looksFrench(whole)) return whole;
   // Les noms connus deviennent des jetons : « Le (E)(D) Ferdinand a terminé… » se découpe sans hésiter.

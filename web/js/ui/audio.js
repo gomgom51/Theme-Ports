@@ -421,7 +421,12 @@ export class AudioManager {
       S.gull(c, out, t, { calls: 3, pan: -0.3, distance: 0.25, gain: 0.2 });
       S.slap(c, out, t + 0.4, { gain: 0.2 });
       const egg = arg ? eggFor(arg.name) : null;
-      if (egg?.on?.includes('arrive')) this.playEgg(egg, 0.9);
+      const sound = egg?.on?.includes('arrive');
+      if (sound) this.playEgg(egg, 0.9);
+      // Voix d'arrivée (`arriveFile`) : celle du navire, sinon celle de son capitaine ; une arrivée sur `arriveEvery`.
+      const cap = arg ? eggFor(arg.captainName, 'captain') : null;
+      const land = [egg, cap].find((e) => e?.arriveFile && eggDue(arg, e, e.arriveEvery));
+      if (land) this.playEgg(land, sound ? 3.5 : 0.9, { file: land.arriveFile, voice: land.arriveVoice });
     } else if (name === 'opportunity') {
       // Une affaire à saisir : « Maritime Alert » ; la cloche s'il manque.
       if (!this.playSample('opportunity', { gain: 0.7, fadeOut: 0.2 })) this.playSample('bell', { gain: 0.32, duration: 1.3, fadeOut: 0.4 });

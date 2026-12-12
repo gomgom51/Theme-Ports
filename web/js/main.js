@@ -19,7 +19,7 @@ import { unlockEarned, unlockFromSaves, BLACKLIST_SONG_YEARS, LAWLESS_SONG_ORDER
 import { AudioManager } from './ui/audio.js';
 import { renderOpps, pruneDismissed, tenderServable, lotServable, breakingNews } from './ui/opps.js';
 import { guideTick, startGuide } from './ui/guide.js';
-import { advisorSay, advisorTick, updateAdvisorRail, resetAdvisors } from './ui/advisors.js';
+import { advisorSay, advisorTick, updateAdvisorRail, resetAdvisors, guideWelcome } from './ui/advisors.js';
 import { logoBadge, shareCertificate, emblemInk } from './ui/logos.js';
 import { flagSVG } from './ui/flags.js';
 import * as eco from './sim/economy.js';
@@ -40,7 +40,7 @@ import { portPlaque } from './ui/portplaque.js';
 import { initWorldNow, stepWorldNow } from './ui/worldnow.js';
 import { initSeaOrder, stepSeaOrder } from './ui/seaorder.js';
 import { hasUnread } from './ui/newspaper.js';
-import { companiesNamed, eggsDaily, searchQuip } from './ui/eggs.js';
+import { companiesNamed, eggsDaily, searchQuip, shipHome } from './ui/eggs.js';
 import { SCENES, showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, campaignScenesOn, darkNewsOn, councilScenesOn, depotScenesOn, PAID_VARIANTS, shipKind } from './ui/scenes.js';
 import { sceneShipOf, sceneListing, LISTING_COLOR } from './ui/sceneship.js';
 import { EVENT_SCENES } from './ui/scenes-world.js';
@@ -1137,7 +1137,7 @@ function handleNotes(notes) {
       continue;
     }
     // Votre navire charge le lot soldé choisi au départ : le son de l'arrivée et le message, sans pause.
-    if (n.kind === 'lotBought') { app.audio.play('arrive', shipById(app.state, n.shipId)); toast(prefixOf(n) + n.text, { kind: 'money', timeout: 9000 }); continue; }
+    if (n.kind === 'lotBought') { app.audio.play('arrive', shipById(app.state, n.shipId)); shipHome(app, shipById(app.state, n.shipId)); toast(prefixOf(n) + n.text, { kind: 'money', timeout: 9000 }); continue; }
     // Campagne d'un concurrent : la rumeur arrive avec le prix pour parer (le temps s'arrête, rien ne frappe encore).
     // Grosse affaire : la rumeur (payer la douane pour guetter) ou, pour le transporteur, la douane qui guette (jeter ?).
     if (n.kind === 'threat' && n.bigJob != null) {
@@ -1196,7 +1196,11 @@ function handleNotes(notes) {
       }, () => { const sh = shipById(app.state, n.shipId); return app.state.settings.autoPause && !(sh && onOrders(sh)); });
       continue;
     }
-    if (n.kind === 'arrival' || (n.kind === 'idle' && / est arrivé /.test(n.text))) app.audio.play('arrive', n.shipId != null ? shipById(app.state, n.shipId) : null);
+    if (n.kind === 'arrival' || (n.kind === 'idle' && / est arrivé /.test(n.text))) {
+      const sh = n.shipId != null ? shipById(app.state, n.shipId) : null;
+      app.audio.play('arrive', sh);
+      shipHome(app, sh); // œuf de Pâques : le capitaine Ulysse rentre au port d'attache (ui/eggs.js)
+    }
     // « Arrivé et décharge » : le son suffit, l'encaissement le dira (le message reste en cas de grève au port).
     if (n.kind === 'arrival') { const sh = shipById(app.state, n.shipId); if (!sh || !(app.state.strikes[sh.port] > app.state.t)) continue; }
     if (n.noFuelCash) app.audio.play('nofuel'); // départ programmé impossible : pas de quoi payer le plein
@@ -1407,8 +1411,9 @@ app.newGame = (opts) => {
     dialog({
       title: 'Bienvenue, armateur !',
       body: h('div', [
+        guideWelcome(), // Max présente la visite dès la première minute (choix du propriétaire 2026-12-12)
         h('p', `Vous disposez de ${money(app.company().cash)} pour fonder votre empire maritime${humans.length > 1 ? ' (chaque compagnie joue à son tour quand ses navires attendent des ordres)' : ''}.`),
-        h('p', 'Des bulles vont vous montrer les premiers gestes, au moment où ils servent. Vous pouvez arrêter la visite à tout moment, et la reprendre depuis le menu ☰.'),
+        h('p', 'Vous pouvez arrêter la visite à tout moment, et la reprendre depuis le menu ☰.'),
         hardcoreLine(state),
         h('p', 'Survolez un bouton ou un chiffre pour une explication. Sur téléphone ou tablette : gardez le doigt appuyé dessus.'),
       ]),

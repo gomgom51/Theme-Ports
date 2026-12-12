@@ -3,6 +3,43 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.040
+
+The order of the seas now visibly moves, Max shows you around from the first minute, two company colours stop
+looking alike, and a handful of English display bugs are gone. Display and voices only: no rule, price or odds change.
+
+### New
+
+- **Watch the order of the seas move.** Every move of the gauge, by any company, shows its arrow and cause on a small
+  cream note in the card's title row (never over the map, no figures). The month's trail stays on the bar: a dotted
+  needle where the order stood on the 1st and a hatched stretch since then, with ▼ or ▲ in the stage pill.
+- **A compass needle marks the order.** The round marker becomes a two-tone compass needle that leans toward where the
+  order heads this month and stands upright when it is still. The Mafia's silver star on the card is outlined in
+  purple, the gold star in white.
+- **Max shows you around.** The guided tour opens with Max, and every bubble of the tour shows his portrait and name.
+- **Two clearer company colours.** Vert is now a leaf green and Turquoise a lagoon blue; saved games switch to the new
+  colours on load.
+- **More hidden voices.** A few more names answer back, and some answer again later in the game. Cosmetic only.
+- **Finances shows cargo loans and net cash**, so it adds up with the top bar's « emprunté ».
+
+### Fixed
+
+- **The guided tour started without its presenter.** Symptom: the welcome window and the first bubbles had no advisor,
+  then Max appeared at the first contract. Cause: only the first-contract bubble carried his card. Guard: his portrait
+  is part of every tour bubble (`guideFace`).
+- **A typo in the tour.** Symptom: « la plus basse de deux notes » in the reputation step. Cause: a slip in the text.
+  Guard: corrected to « des deux notes » (English "the lower of the two scores").
+- **English screens showed French and odd numbers.** Symptom: « fait », « la sienne », « rachat » on the race page and
+  rival cards; "$1.733" for 1,733; "300 M$" instead of "$300M". Cause: missing dictionary entries; a number translated
+  twice lost its thousands comma; the k/M unit of a lone amount was read as a word. Guard: entries added; a comma
+  followed by exactly three digits is never read as a decimal comma in English.
+- **Finances didn't match the top bar.** Symptom: the top bar's "borrowed" was bigger than Finances' bank debt. Cause:
+  cargo loans weren't listed in Finances. Guard: Finances lists cargo loans and net cash.
+- **An alert date lost its year.** Symptom: "victory on 28 August" meant next year's. Cause: the important
+  notifications dropped the year for next year's dates as well as this year's. Guard: only this year's dates drop it.
+- **Two companies looked like one on the map.** Symptom: Vert and Turquoise hulls and rings could not be told apart.
+  Cause: the two colours were too close. Guard: both changed, and new colours are checked against the other nine.
+
 ## v0.039
 
 A small release of voices: a few more hidden names now answer back.
