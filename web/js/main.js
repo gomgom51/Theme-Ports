@@ -1213,7 +1213,7 @@ function handleNotes(notes) {
     // des frigos ; la cargaison qui ripe ou des conteneurs perdus par gros temps : la tempête.
     const incShip = n.incident ? shipById(app.state, n.shipId) : null;
     const incScene = INCIDENT_SCENES[n.incident];
-    const [scene, extra] = !scenes ? [null] : n.kind === 'sunk' ? ['sunk'] : n.kind === 'pollution' ? ['pollution', n.spill ? { content: spillReport(n.spill) } : {}]
+    const [scene, extra] = !scenes ? [null] : n.kind === 'sunk' ? [n.titanic && SCENES.titanic ? 'titanic' : 'sunk'] : n.kind === 'pollution' ? ['pollution', n.spill ? { content: spillReport(n.spill) } : {}]
       : incScene === 'storm' ? ['storm', { variant: n.lost, force: Math.max(n.force || 8, 8) }]
       : incScene && incShip ? [incScene, { variant: shipKind(incShip.type) }]
       : n.kind === 'detention' ? [n.seizure ? 'customs' : 'detention', n.sceneTitle ? { title: n.sceneTitle } : {}]

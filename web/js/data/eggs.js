@@ -48,6 +48,7 @@ export const EASTER_EGGS = [
   { id: 'pequod', kind: 'ship', names: ['Pequod', 'Péquod'], file: 'pequod', voice: true, on: ['rename'], toast: 'Appelez-moi Ismaël.', map: 'whale' },
   { id: 'argo', kind: 'ship', names: ['Argo'], file: 'argo', voice: true, on: ['rename'], toast: 'Cap sur la Toison d\'or !', map: 'glint' },
   { id: 'titanic', kind: 'ship', names: ['Titanic'], file: 'titanic', voice: true, on: ['rename'], toast: 'Insubmersible, paraît-il…', iceBell: true,
+    arriveFile: 'titanic-arrivee', arriveVoice: true, arriveEvery: 20, // il coule cinq ans après son baptême : ICEBERG plus bas
     news: (ship, co) => `${co.name} baptise un navire ${ship.name} : les assureurs s'étranglent.` },
   // Pavillon pirate ; le Black Pearl rit au lieu de sonner la corne, un départ sur dix (« scary laugh », sergequadrado,
   // Pixabay). Jamais « Perle Noire » : c'est un nom que le jeu donne tout seul.
@@ -62,7 +63,7 @@ export const EASTER_EGGS = [
   { id: 'enterprise', kind: 'ship', names: ['USS Enterprise', 'Enterprise'], file: 'salve-laser', nameFile: 'enterprise', nameVoice: true, on: ['rename', 'depart'], every: 10, replaceHorn: true, toast: 'Cap sur des eaux inexplorées.', map: 'reactor', glow: '#6fd3ff' },
   { id: 'falcon', kind: 'ship', names: ['Millennium Falcon', 'Millenium Falcon', 'Faucon Millenium', 'Faucon Millennium'], file: 'salve-laser', on: ['rename', 'depart'], every: 10, replaceHorn: true, nameFile: 'falcon', nameVoice: true, toast: 'Un vieux tas de boulons… mais le plus rapide du port.', map: 'reactor', glow: '#b4ecff' },
   { id: 'gandalf', kind: 'ship', names: ['Gandalf', 'Gandalf le Gris', 'Gandalf the Grey', 'Gandalf le Blanc', 'Gandalf the White', 'Mithrandir'],
-    toast: 'Un vieux navire gris, qui ne se presse jamais.', arriveFile: 'gandalf', arriveVoice: true, arriveEvery: 5 },
+    toast: 'Un vieux navire gris, qui ne se presse jamais.', arriveFile: 'gandalf', arriveVoice: true, arriveEvery: 20 },
   { id: 'tatiana', kind: 'ship', names: ['Tatiana'], toast: 'Le plus beau bateau du port.', nameFile: ['tatiana-bateau', 'tatiana-beau'], file: 'tatiana-bon-vent', on: ['depart'], every: 10 },
   // Compagnies
   { id: 'indes', kind: 'company', names: ['Compagnie des Indes', 'Compagnie des Indes orientales', 'Compagnie française des Indes orientales', 'French East India Company'],
@@ -77,10 +78,11 @@ export const EASTER_EGGS = [
   { id: 'nemo', kind: 'captain', names: ['Nemo'], toast: 'Personne ne m\'a jamais vu à terre.', file: 'nemo', voice: true, on: ['rename'] },
   { id: 'achab', kind: 'captain', names: ['Achab', 'Ahab'], file: 'achab', voice: true, on: ['rename'], toast: 'Elle est là, quelque part…', map: 'whale' },
   { id: 'flint', kind: 'captain', names: ['Flint'], toast: 'Un perroquet s\'installe sur l\'épaule du capitaine.', cash: 'Pièces de huit ! Pièces de huit !', file: 'flint', on: ['rename'], cashEvery: 4 },
-  { id: 'fogg', kind: 'captain', names: ['Fogg', 'Phileas Fogg', 'Mr Fogg', 'Monsieur Fogg'], file: 'fogg', voice: true, on: ['rename'], toast: 'Je parie que je fais le tour du monde en quatre-vingts jours.', wager: 80 },
+  { id: 'fogg', kind: 'captain', names: ['Fogg', 'Phileas Fogg', 'Mr Fogg', 'Monsieur Fogg'], file: 'fogg', voice: true, on: ['rename'], toast: 'Je parie que je fais le tour du monde en quatre-vingts jours.', wager: 80,
+    arriveFile: 'fogg-arrivee', arriveVoice: true, arriveEvery: 20 },
   { id: 'luffy', kind: 'captain', names: ['Luffy', 'Monkey D. Luffy'], toast: 'Un chapeau de paille sur la passerelle.', file: 'luffy', on: ['rename'], map: 'flag' },
   { id: 'gandalf-cap', kind: 'captain', names: ['Gandalf', 'Gandalf le Gris', 'Gandalf the Grey', 'Gandalf le Blanc', 'Gandalf the White', 'Mithrandir'],
-    toast: 'Un capitaine au chapeau pointu prend la barre.', arriveFile: 'gandalf', arriveVoice: true, arriveEvery: 5 },
+    toast: 'Un capitaine au chapeau pointu prend la barre.', arriveFile: 'gandalf', arriveVoice: true, arriveEvery: 20 },
   { id: 'ulysse', kind: 'captain', names: ['Ulysse', 'Ulysses', 'Odysseus', 'Ulisse'], toast: 'Le plus long chemin vers le port d\'attache.', file: 'ulysse', voice: true, on: ['depart'], every: 10,
     homeFile: 'ulysse-retour', homeVoice: true, homeEvery: 5, homeToast: 'Ithaque, enfin : le capitaine est rentré au port d\'attache.' },
   { id: 'kirk', kind: 'captain', names: ['Kirk', 'James Kirk', 'James T. Kirk'], toast: 'Le capitaine prend la passerelle, un sourire en coin.', file: 'enterprise', voice: true, on: ['rename'] },
@@ -90,16 +92,20 @@ export const EASTER_EGGS = [
   { id: 'goku', kind: 'captain', names: ['Goku', 'Son Goku', 'Sangoku', 'San Goku'], toast: 'Les machines poussées au-delà de leurs limites !', file: 'goku', voice: true, on: ['rename'], map: 'aura' },
   { id: 'vegeta', kind: 'captain', names: ['Vegeta', 'Végéta'], toast: 'Le prince des mers ne vise que la première place.', file: 'vegeta', voice: true, on: ['rename'], map: 'aura' },
   { id: 'gohan', kind: 'captain', names: ['Gohan', 'Son Gohan', 'Sangohan', 'San Gohan'], toast: 'Calme en apparence, redoutable quand il le faut.', file: 'goku', voice: true, on: ['rename'], map: 'aura' },
+  { id: 'noe', kind: 'captain', names: ['Noé', 'Noah'], toast: 'Un capitaine qui a déjà transporté bien pire.', arriveFile: 'noe', arriveVoice: true, arriveEvery: 20 },
+  { id: 'colomb', kind: 'captain', names: ['Christophe Colomb', 'Colomb', 'Christopher Columbus', 'Columbus', 'Cristoforo Colombo'],
+    toast: 'Cap à l\'ouest, pour rejoindre l\'est.', arriveFile: 'colomb', arriveVoice: true, arriveEvery: 20 },
   { id: 'tatiana-cap', kind: 'captain', names: ['Tatiana'], toast: 'La capitaine prend la barre.', nameFile: 'tatiana-capitaine', file: 'tatiana-bon-vent', on: ['depart'], every: 10 },
 ];
 
-// Un navire et son capitaine qui vont ensemble : le mot du baptême change.
+// Un navire et son capitaine qui vont ensemble : le mot du baptême change ; `file` / `voice` : une voix du couple, jouée au
+// baptême à la place de celle de l'œuf (même règle que file / voice plus haut).
 const COMBOS = [
   { ship: 'nautilus', captain: 'nemo', toast: 'Mobilis in mobili, Capitaine.' },
   { ship: 'pequod', captain: 'achab', toast: 'Le Pequod a retrouvé son capitaine.' },
-  { ship: 'enterprise', captain: 'kirk', toast: 'L\'Enterprise a retrouvé son capitaine.' },
-  { ship: 'enterprise', captain: 'picard', toast: 'L\'Enterprise a retrouvé son capitaine.' },
-  { ship: 'enterprise', captain: 'spock', toast: 'L\'Enterprise a retrouvé son officier le plus logique.' },
+  { ship: 'enterprise', captain: 'kirk', toast: 'L\'Enterprise a retrouvé son capitaine.', file: 'kirk-enterprise', voice: true },
+  { ship: 'enterprise', captain: 'picard', toast: 'L\'Enterprise a retrouvé son capitaine.', file: 'picard-enterprise', voice: true },
+  { ship: 'enterprise', captain: 'spock', toast: 'L\'Enterprise a retrouvé son officier le plus logique.', file: 'spock-enterprise', voice: true },
   { ship: 'going-merry', captain: 'luffy', toast: 'L\'équipage au chapeau de paille est au complet.' },
   { ship: 'thousand-sunny', captain: 'luffy', toast: 'L\'équipage au chapeau de paille est au complet.' },
 ];
@@ -129,13 +135,25 @@ const BRANDED = [
 const hits = (r, words) => (r.words || []).some((w) => words.includes(w)) || (!!r.all && r.all.every((w) => words.includes(w)));
 // Capitaines dont le nom fait saisir le navire (choix du propriétaire, 2026-12-07) : aucun effet au baptême (ni son, ni
 // mot) ; à son arrivée dans un port de ce pavillon, le navire est saisi et vendu (sim/game.js, arrive). Un mot suffit.
-// La seule exception aux règles 1 (aucun risque caché) et « œufs cosmétiques » : n'ajouter aucun autre nom ici.
+// Avec le « Titanic » (ICEBERG, plus bas), les deux seules exceptions aux règles 1 (aucun risque caché) et « œufs
+// cosmétiques », toutes deux voulues par le propriétaire : n'en ajouter aucune autre de soi-même.
 const SEIZED_CAPTAINS = [{ words: ['hitler'], flag: 'IL' }];
 // Le pavillon qui saisit le navire de ce capitaine, ou null.
 export const seizingFlag = (captainName) => {
   const words = norm(captainName || '').split(' ');
   return SEIZED_CAPTAINS.find((r) => hits(r, words))?.flag || null;
 };
+// Le navire qui coule (choix du propriétaire, 2026-12-12, « à quoi vous attendiez-vous ? ») : un navire du joueur baptisé
+// « Titanic » heurte un iceberg et coule `years` ans après son baptême (date gardée sur le navire, `ship.icebergT`, posée
+// par act.renameShip ; un autre nom l'efface), au premier passage dans les eaux à icebergs du Nord (sim/game.js, sailHour).
+// Rien au baptême que le mot de l'œuf et la brève des assureurs ; aucun avertissement, aucune assurance.
+export const ICEBERG = { egg: 'titanic', years: 5 };
+// Ce nom de navire porte-t-il la malédiction ?
+export const icebergShip = (name) => eggFor(name, 'ship')?.id === ICEBERG.egg;
+// Les eaux à icebergs du Nord : tout ce qui navigue au-delà de 63° N (mers de Norvège et de Barents, Islande, Groenland,
+// passage du Nord-Est, Béring), et l'Atlantique Nord entre 40° N (le Titanic a coulé par 41,7° N) et 63° N, de 60° O à
+// 30° O (Grands Bancs, mer du Labrador, sud du Groenland : la route d'Europe en Amérique du Nord y passe).
+export const icebergWaters = (lon, lat) => lat >= 63 || (lat >= 40 && lon >= -60 && lon <= -30);
 // Le mot du refus pour ce nom de compagnie, ou null.
 export const refusedName = (name) => {
   const words = norm(name || '').split(' ');

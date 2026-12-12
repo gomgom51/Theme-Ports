@@ -30,6 +30,7 @@ import { DEPOT } from '../data/depot.js';
 import { orderOf } from './order.js';
 import { piracyNow } from './piracy.js';
 import { dropWait } from './mafia.js';
+import { icebergShip } from '../data/eggs.js';
 
 // why : la raison, quand l'interface doit y réagir (« carburant-fonds » : pas de quoi payer le plein).
 const fail = (msg, why = null) => ({ ok: false, msg, why });
@@ -865,6 +866,9 @@ export function renameShip(state, shipId, name) {
   const ship = shipById(state, shipId);
   const clean = String(name || '').trim().slice(0, 24);
   if (!ship || !clean) return fail('Nom invalide.');
+  // Œuf « Titanic » (data/eggs.js ICEBERG) : l'horloge part du baptême ; un autre nom l'efface, le même nom la garde.
+  if (!icebergShip(clean)) ship.icebergT = null;
+  else if (ship.icebergT == null || !icebergShip(ship.name)) ship.icebergT = state.t;
   ship.name = clean;
   return { ok: true };
 }

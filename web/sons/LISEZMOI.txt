@@ -70,8 +70,16 @@ oeufs/<œuf>-fr.mp3, oeufs/<œuf>-en.mp3  voix de baptême (navire, capitaine) o
             « David Edward »), microsoft (« Antoine » / « Salih Jahic »), achab (« Olivier » / « Matthew Schmitz »),
             fogg (« Vincent » / « Posh Josh »)
 oeufs/gandalf-fr.mp3, oeufs/gandalf-en.mp3  voix d'arrivée du navire ou du capitaine « Gandalf » (la première arrivée
-            après le baptême, puis une sur cinq), réplique proposée par l'auteur du jeu, faites avec ElevenLabs (abonnement payant de l'auteur : usage commercial ; modèle eleven_v4, voix de la bibliothèque, une prise par réplique) (voix « Joël » / « Eldrin »),
+            après le baptême, puis une sur vingt), réplique proposée par l'auteur du jeu, faites avec ElevenLabs (abonnement payant de l'auteur : usage commercial ; modèle eleven_v4, voix de la bibliothèque, une prise par réplique) (voix « Joël » / « Eldrin »),
             -21 LUFS
+oeufs/titanic-arrivee-*.mp3, oeufs/fogg-arrivee-*.mp3, oeufs/noe-*.mp3, oeufs/colomb-*.mp3  voix d'arrivée (la première
+            arrivée après le baptême, puis une sur vingt, choix de l'auteur) du navire « Titanic » (« Leon » / « Cedric M ») et
+            des capitaines « Fogg » (« Vincent » / « Posh Josh »), « Noé » (« Peter » / « Alden ») et « Christophe Colomb »
+            (« Gaspard » / « Gerald »), faites avec ElevenLabs comme ci-dessus, -21 LUFS
+oeufs/kirk-enterprise-*.mp3, oeufs/picard-enterprise-*.mp3, oeufs/spock-enterprise-*.mp3  voix des capitaines Kirk, Picard et
+            Spock baptisés à bord de l'« Enterprise » (au lieu de la voix de l'Enterprise), répliques originales, faites avec
+            ElevenLabs comme ci-dessus (voix « Troy » / « Captain Commercial », « Etienne » / « David - Airline Captain »,
+            « Adrian Laurent » / « Valerius »), -21 LUFS
 oeufs/tatiana-*.mp3  voix des œufs « Tatiana » (choix de l'auteur), enregistrées par l'auteur du jeu, une prise pour
             les deux langues : navire (au baptême « bateau » ou « beau », au hasard ; « bon-vent » au premier départ
             après le baptême puis un sur dix), capitaine (« capitaine » au baptême, « bon-vent » aux départs comme le

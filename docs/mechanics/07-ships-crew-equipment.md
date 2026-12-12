@@ -407,9 +407,13 @@ everything already); the captain at the helm uses the rank-3 tick like a player'
 - Below rank 3, each card ends with a muted line naming the rank-3 power.
 
 A few ship and captain names hide a cosmetic easter egg (Nautilus, Pequod, Nemo, Achab, Flint, Fogg…; no effect on play,
-owner's pick 2026-12-05): `ui/eggs.js` and `data/eggs.js`, see 01-architecture. One exception, the owner's pick 2026-12-07:
-a captain named « Hitler » gets the ship seized and sold on arrival in Israel, with no warning (`seizingFlag`), the only
-name allowed to break the rules.
+owner's pick 2026-12-05): `ui/eggs.js` and `data/eggs.js`, see 01-architecture. Two exceptions, both the owner's own picks
+and the only names allowed to break the rules: a captain named « Hitler » gets the ship seized and sold on arrival in Israel,
+with no warning (`seizingFlag`, 2026-12-07); a ship named « Titanic » hits an iceberg and sinks five years after its naming,
+the first time it sails through northern iceberg waters (63° N and above, or the North Atlantic from 40° to 63° N between
+60° W and 30° W: `ICEBERG`, `icebergWaters`, clock `ship.icebergT` set by `renameShip`, cleared by another name; `icebergSinks`
+in `sim/game.js`, human companies only), with no warning, no insurance, the cargo lost, the contract ended without penalty,
+the crew safe and the line « À quoi vous attendiez-vous ? » (2026-12-12, « cold waters only »).
 
 Screen (Ship → Équipage tab, owner's pick 2026-11-29): each skill card, the captain's naming card and the named
 captain's line show a backlit portrait in a 44 px slot on the left (`crewPic` in `ui/intel.js`, `.crew-pic` in
