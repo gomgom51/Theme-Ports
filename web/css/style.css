@@ -1572,7 +1572,7 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 
 /* ---------- Visite guidée (premiers pas) ---------- */
 .guide {
-  position: fixed; z-index: 55; width: min(310px, calc(calc(100 * var(--vw)) - 16px)); padding: 11px 14px 10px;
+  position: fixed; z-index: 55; width: min(372px, calc(calc(100 * var(--vw)) - 16px)); padding: 11px 14px 10px 12px;
   background: var(--navy); color: #fbf8f1; border-radius: 12px; box-shadow: 0 12px 32px rgba(10, 22, 34, 0.35);
   font-size: 13.5px; line-height: 1.45;
 }
@@ -1581,6 +1581,13 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 .guide-step { font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #9fc3d4; }
 .guide h3 { margin: 2px 0 5px; font-family: var(--stencil); font-size: 16px; letter-spacing: 0.03em; text-transform: none; color: #fff; }
 .guide p { margin: 0 0 9px; }
+/* Max présente la visite (choix du propriétaire 2026-12-12) : son portrait et son nom à gauche de chaque bulle. */
+.guide-main { display: flex; gap: 12px; align-items: flex-start; }
+.guide-face { flex: none; width: 56px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 3px; }
+.guide-face canvas { border-radius: 8px; box-shadow: 0 0 0 2px rgba(251, 248, 241, 0.22); }
+.guide-face span { font-family: var(--stencil); font-size: 10.5px; line-height: 1.15; letter-spacing: 0.03em; text-align: center; color: #9fc3d4; }
+.guide-body { flex: 1; min-width: 0; }
+.guide .guide-say { font-style: italic; color: #f3e3bd; }
 .guide-buttons { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .guide-skip { background: none; border: 0; padding: 4px 0; color: rgba(251, 248, 241, 0.7); font-size: 12px; text-decoration: underline; cursor: var(--cursor-click); }
 .guide-skip:hover { color: #fff; }
@@ -2226,6 +2233,10 @@ span.juke-btn { cursor: default; border-style: dashed; }
 /* Visite guidée : Max se présente pendant le premier contrat. */
 .guide-advisor { display: flex; gap: 10px; align-items: center; margin: 2px 0 8px; padding: 6px 8px 6px 6px; background: rgba(251, 248, 241, 0.1); border-radius: 8px; }
 .guide-advisor p { margin: 0; font-size: 13px; line-height: 1.35; }
+/* La carte de Max dans le mot d'accueil de la visite (fenêtre claire). */
+.guide-welcome { margin: 0 0 12px; padding: 8px 12px 8px 8px; background: rgba(30, 58, 85, 0.07); }
+.guide-welcome canvas { border-radius: 8px; flex: none; }
+.guide-welcome p { font-size: 14px; }
 
 /* ---------- La Mafia (sim/mafia.js, ui/mafia.js, choix du propriétaire 2026-12-10) : l'étoile de chaque gang (argent,
    contour violet, ui/mafiastar.js), la carte des contacts, le tableau, la page de la flotte fantôme. Thème sombre :
