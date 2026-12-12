@@ -57,6 +57,10 @@ oeufs/enterprise-fr.mp3, oeufs/enterprise-en.mp3  voix de baptême du navire « 
 oeufs/ulysse-fr.mp3  voix du capitaine « Ulysse » quand son navire appareille (le premier départ après le baptême,
             puis un sur dix), faite par l'auteur du jeu avec Suno (première prise, de 0 à 3,4 s ; la française pour les
             deux langues tant qu'il n'y a pas d'anglaise), -21 LUFS
+oeufs/luffy.mp3  voix de baptême du capitaine « Luffy », une seule prise (japonaise) pour les deux langues, faite par
+            l'auteur du jeu avec Suno (de 0,2 à 4,95 s). Musique retirée (séparation voix / musique, modèle MDX-Net
+            « Kim_Vocal_2 » d'Ultimate Vocal Remover), voix montée de 5 demi-tons (formants de 2), le « i » de « kita »
+            allongé (environ 80 à 140 ms), choix de l'auteur ; -21 LUFS
 oeufs/nemo-fr.mp3, oeufs/nemo-en.mp3  voix de l'œuf de Pâques du capitaine « Nemo » (au baptême, une prise par
             langue), enregistrée par l'auteur du jeu. Silences coupés, souffle atténué, -21 LUFS
 oeufs/flint.mp3  le perroquet du capitaine « Flint » (au baptême, puis au premier encaissement et un sur quatre) :
