@@ -70,8 +70,13 @@ const STEPS = {
 
 // Ce qui manque est rempli, à chaque chargement (sans effet sur une partie à jour) : champs ajoutés au fil
 // des versions, et nouvelles données du jeu (marchandises, ports, types de fret) absentes de la partie.
+// Anciennes couleurs de compagnie trop proches l'une de l'autre (2026-12-12) → leur remplaçante (ui/logos.js COLORS).
+const OLD_COLORS = { '#30a46c': '#2f8f2a', '#12a594': '#0bb3c4' };
+
 function fillDefaults(state) {
   const rng = new Rng((state.seed ^ 0x9e3779b9) >>> 0);
+  for (const c of state.companies) c.color = OLD_COLORS[c.color] || c.color; // vert et turquoise distincts (0.040)
+  for (const n of state.queuedNotes || []) if (n.color) n.color = OLD_COLORS[n.color] || n.color;
   state.wrecks ??= [];
   state.payments ??= [];
   state.receivables ??= [];

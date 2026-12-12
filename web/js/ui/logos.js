@@ -211,10 +211,12 @@ export function logoField(logoId) {
   return (LOGOS[logoId] || LOGOS.ancre).field;
 }
 
-// Couleurs des compagnies (bien distinctes sur la carte).
+// Couleurs des compagnies (bien distinctes sur la carte). Vert feuille et turquoise lagon (choix du propriétaire,
+// 2026-12-12 : les anciens #30a46c et #12a594 se confondaient) ; les parties enregistrées changent au chargement
+// (OLD_COLORS dans sim/migrations.js).
 export const COLORS = [
-  { id: '#e5484d', name: 'Rouge' }, { id: '#3e8ef7', name: 'Bleu' }, { id: '#30a46c', name: 'Vert' },
-  { id: '#f5a623', name: 'Ambre' }, { id: '#8e4ec6', name: 'Violet' }, { id: '#12a594', name: 'Turquoise' },
+  { id: '#e5484d', name: 'Rouge' }, { id: '#3e8ef7', name: 'Bleu' }, { id: '#2f8f2a', name: 'Vert' },
+  { id: '#f5a623', name: 'Ambre' }, { id: '#8e4ec6', name: 'Violet' }, { id: '#0bb3c4', name: 'Turquoise' },
   { id: '#e93d82', name: 'Framboise' }, { id: '#f76b15', name: 'Orange' }, { id: '#d6c41d', name: 'Citron' },
   { id: '#a07850', name: 'Brun' },
 ];

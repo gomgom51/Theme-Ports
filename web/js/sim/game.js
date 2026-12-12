@@ -55,7 +55,7 @@ import { councilDaily } from './council.js';
 import { drawWorks, syncWorks, worksDaily } from './works.js';
 
 const D = HOURS_PER_DAY;
-export const COMPANY_COLORS = ['#e5484d', '#3e8ef7', '#30a46c', '#f5a623'];
+export const COMPANY_COLORS = ['#e5484d', '#3e8ef7', '#2f8f2a', '#f5a623'];
 export const COMPANY_LOGOS = ['ancre', 'phare', 'barre', 'rose'];
 export const DIFFICULTIES = {
   facile: { label: 'Facile', cash: 12e6, aiSkill: 0.7, text: '12 M$ au départ, concurrents prudents' },
