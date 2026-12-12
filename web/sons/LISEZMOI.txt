@@ -6,6 +6,7 @@ pompe.mp3   pompe à carburant (extrait de 6 s de « basement water pump »,
 caisse.mp3  caisse enregistreuse (encaissements et paiements), fourni par l'auteur du jeu
 cloche.mp3  trois coups de cloche quand le temps s'arrête (« opening bell », u_7xr5ffk4oq, Pixabay :
             utilisation libre), fourni par l'auteur du jeu
+            Son premier coup seul, joué un peu plus aigu, quand un conseiller surgit (en attendant son son à lui)
 tic-tac.mp3 tic-tac quand le temps repart, accéléré selon la vitesse (3 premières secondes de
             « clock ticking sound effect », Pixabay : utilisation libre), fourni par l'auteur du jeu
 tasse-vide.mp3  pas de quoi payer le plein d'un navire (« empty cup », freesound_community,
