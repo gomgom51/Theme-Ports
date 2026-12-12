@@ -15,6 +15,7 @@ import { sceneShip, bowAt, deckUnder, gangway } from './sceneship.js';
 import { artOf } from './futureships.js';
 import { paintCouncil } from './councilscene.js';
 import { paintPortWorks } from './portworks.js';
+import { paintTitanic } from './titanicscene.js';
 import { paintStowPlan, paintDropOff } from './dealplan.js';
 import { paintGangLevel, paintContacts } from './gangscenes.js';
 import { paintNewGood } from './goodscenes.js';
@@ -1416,6 +1417,9 @@ function searchedDeck(g, t) {
 }
 
 export const SCENES = {
+  // Le Titanic (œuf de nom, ui/titanicscene.js) : votre navire baptisé Titanic heurte un iceberg et sombre par l'avant, une
+  // nuit calme ; les canots s'éloignent. Note 'sunk' avec titanic (data/eggs.js), sinon la scène « sunk ».
+  titanic: { title: 'Iceberg droit devant', mood: 'bad', loop: [10.4, 11.4], draw(g, t, o) { paintTitanic(g, t, o); } },
   // Naufrage : tempête de nuit, le navire s'incline et sombre, l'hélicoptère hélitreuille l'équipage.
   sunk: {
     title: 'Naufrage !', mood: 'bad', loop: [5.6, 7.6],
