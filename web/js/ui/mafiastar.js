@@ -1,6 +1,6 @@
 // L'étoile de la Mafia (choix du propriétaire, 2026-12-10) : argent, contour violet, le niveau du gang (1 à 4) dedans.
 // Partout où la confiance d'un gang se lit : carte des contacts, page du port, page de la flotte fantôme, noms des huit
-// ports sur la carte. Sur la carte de l'ordre des mers, la même étoile au contour blanc, sans chiffre, à la place du couteau
+// ports sur la carte. Sur la carte de l'ordre des mers, la même étoile, sans chiffre, à la place du couteau
 // (le couteau reste le symbole de la flotte fantôme : médaille, méfaits).
 import { h } from './dom.js';
 import { tr } from '../i18n.js';
@@ -12,7 +12,7 @@ const LIGHT = 'M32 9L27 22.5L12 24L22 25L32 12Z';
 export const STAR_COL = { fill: '#b4bdc2', shade: '#8a959b', light: '#f1f4f5', edge: '#5b3a8c', ink: '#4a2d75', white: '#fbf8f1' };
 let uid = 0;
 // Le dessin, en SVG (64 × 64). level 0 : un gang qui ne vous connaît pas, l'étoile vide, sans chiffre.
-// digit : le niveau dedans ; edge : la couleur du contour (blanc sur la carte de l'ordre des mers).
+// digit : le niveau dedans ; edge : la couleur du contour (blanc : le contour de l'étoile d'or sur la carte de l'ordre des mers).
 export function starSVG(level, { digit = true, edge = STAR_COL.edge, cls = 'mafia-star-svg' } = {}) {
   const id = `ms${++uid}`;
   if (!level) return `<svg viewBox="0 0 64 64" class="${cls}" aria-hidden="true"><path d="${STAR}" fill="none" stroke="${edge}" stroke-width="4" stroke-linejoin="round" stroke-dasharray="5 4" opacity="0.7"/></svg>`;

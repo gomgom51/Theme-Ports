@@ -426,7 +426,7 @@ html.no-motion .now-chip.in { animation: none; }
 .so-stage i { width: 11px; height: 11px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1.5px var(--ink); }
 .so-main { display: flex; align-items: center; gap: 6px; }
 .so-ico { display: block; line-height: 0; filter: drop-shadow(0 0 1.2px #f3eee2) drop-shadow(0 0 1.2px #f3eee2); }
-.so-ico .so-mstar { width: 46px; height: 46px; } /* étoile de la Mafia, contour blanc (ui/mafiastar.js) */
+.so-ico .so-mstar { width: 46px; height: 46px; } /* étoile de la Mafia, contour violet (ui/mafiastar.js) */
 .so-ico .so-star { width: 44px; height: 44px; }
 .so-rim { position: relative; padding: 3px; border-radius: 17px;
   background: linear-gradient(90deg, #b7c0c5, #dfe5e8 30%, #e3b85c 70%, #b07a14);

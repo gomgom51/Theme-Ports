@@ -1,9 +1,9 @@
 // L'ordre des mers à l'écran (choix du propriétaire, 2026-12-08/09) : une carte en bas, juste à droite du classement,
 // de la même hauteur que lui. Fond de mer grise d'orage (#46606b → #34484f) avec des rayons de carte marine qui partent
 // de derrière les deux étoiles, en miroir. Une barre : violet aux ombres (le fond de la victoire de la flotte fantôme) côté
-// étoile de la Mafia (argent, contour blanc, sans chiffre : la confiance des gangs, choix du propriétaire 2026-12-10 ; elle
+// étoile de la Mafia (argent, contour violet, sans chiffre : la confiance des gangs, choix du propriétaire 2026-12-10 ; elle
 // remplace le couteau, qui reste le symbole de la flotte fantôme), qui se fond dans le marbre blanc (celui de la réputation)
-// côté étoile d'or, liseré argent → or. Cinq zones de même largeur, une par palier (orderBand) ; le curseur prend la couleur de
+// côté étoile d'or (contour blanc : chaque étoile cerclée de la couleur de son côté, choix du propriétaire 2026-12-12), liseré argent → or. Cinq zones de même largeur, une par palier (orderBand) ; le curseur prend la couleur de
 // sa zone. En bas, sur le papier crème du journal, ce que le palier change (flèches, comme « En ce moment ») ; au
 // survol, les six règles du jour ; au clic, ce qui a fait bouger l'ordre ce mois-ci. La règle est dans sim/order.js.
 // L'ordre qui bouge (choix du propriétaire 2026-12-12, « comme la confiance et la vertu ») : chaque mouvement fait
@@ -99,19 +99,19 @@ function popOf(state, side, me) {
   ]);
 }
 
-// ---------- Dessins : l'étoile de la Mafia (ui/mafiastar.js, contour blanc) et l'étoile d'or ----------
+// ---------- Dessins : l'étoile de la Mafia (ui/mafiastar.js, contour violet) et l'étoile d'or (contour blanc) ----------
 const K = '#1c2a33';
 const BRASS = ['#c48f25', '#e6b23d', '#f6d679'];
 let art = null;
 function drawings() {
   if (art) return art;
   // Côté ombre : la classe 'knife' reste (bulle « Ce qui fait tomber l'ordre », styles .so-ico.knife).
-  const knife = starSVG(4, { digit: false, edge: STAR_COL.white, cls: 'so-mstar' });
+  const knife = starSVG(4, { digit: false, cls: 'so-mstar' });
   const S = 'M32 4L39.6 21.6L58.6 23.3L44.2 35.9L48.5 54.6L32 44.8L15.5 54.6L19.8 35.9L5.4 23.3L24.4 21.6Z';
   const star = '<svg viewBox="0 0 64 64" class="so-star" aria-hidden="true"><clipPath id="so-gold"><path d="' + S + '"/></clipPath>'
     + `<path d="${S}" fill="${BRASS[1]}"/><path d="M32 30L58.6 23.3L48.5 54.6L32 44.8Z" fill="${BRASS[0]}" clip-path="url(#so-gold)"/>`
     + `<path d="M32 9L27 22.5L12 24L22 25L32 12Z" fill="${BRASS[2]}" clip-path="url(#so-gold)"/>`
-    + `<path d="${S}" fill="none" stroke="${K}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+    + `<path d="${S}" fill="none" stroke="${STAR_COL.white}" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
   art = { knife, star };
   return art;
 }

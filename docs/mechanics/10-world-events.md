@@ -149,10 +149,10 @@ searchlight, the arriving tanker stops and turns back, and the terminal goes dar
 
 A card at the bottom of the screen, just right of the ranking (`#standings`) and always of its height (`stepSeaOrder`
 reads its place and size every frame). Grey storm sea (#46606b → #34484f) with faint chart rays behind the left star and,
-mirrored, behind the right one. Left: the Mafia's silver star with a white outline and no digit (`starSVG` in
+mirrored, behind the right one. Left: the Mafia's silver star with its purple outline and no digit (`starSVG` in
 `ui/mafiastar.js`, owner's pick 2026-12-10: the gangs' trust echoes on the card; it replaced the knife, which stays the
 shadow fleet's symbol on its medal and misdeeds; the element keeps the class `knife` for its pop-up); right: the gold
-reputation star. One bar, purple shadows (the shadow victory's texture) fading into white
+reputation star with a white outline (owner's pick 2026-12-12: each star outlined in its side's colour, purple and white). One bar, purple shadows (the shadow victory's texture) fading into white
 marble (the reputation's), with a silver-to-gold rim, cut into five equal zones, one per step of `orderBand`:
 
 | Zone | Value | Marker colour |
