@@ -386,7 +386,7 @@ function yardDealCard(app, o) {
     actions: [h('button.btn.small', { onclick: () => dealWindow(app) }, 'Voir')],
     more: [
       h('b', 'Commande annulée'),
-      h('div', [h('span', `Un ${T.name.toLowerCase()} à moitié construit chez`), ' ', h('span', { 'data-no-tr': '' }, yardBrand(d.yard)), h('span', ` (${portName(d.yard)}) : ${d.why}.`)]),
+      h('div', [h('span', `Un ${T.name.toLowerCase()} à moitié construit chez`), ' ', h('span', { 'data-no-tr': '' }, yardBrand(d.yard)), h('span', ` (${portName(d.yard)}) : `), h('span', `${d.why}.`)]), // la raison dans son propre nœud : le traducteur coupe à sa virgule
       d.opts.length ? h('div', `Options : ${d.opts.map((x) => `${BUILD_OPTIONS[x].icon} ${optionName(x)}`).join(', ')}.`) : null,
       h('div', `${pctOf(YARD_DEAL.cut)} sous le prix du chantier, sans aide de l'État ; la cote du navire suit son prix.`),
       h('div.muted', 'Premier arrivé, premier servi : vos concurrents peuvent l\'acheter.'),
