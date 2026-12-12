@@ -291,7 +291,9 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   ranking and of its height, on a grey storm sea with chart rays behind the knife and, mirrored, behind the star; the
   knife planted point-down in a table (never a generic dagger) on the left, the gold star on the right; one bar, purple
   shadows fading into white marble, in five equal zones (Sans loi, Eaux troubles, Équilibre, Surveillées, Sous contrôle
-  = `orderBand`), a marker in the colour of its zone, no number on it; under it, on the journal's cream paper, what the
+  = `orderBand`), a compass needle, north half in the colour of its zone, leaning toward the month's heading (owner's pick 2026-12-12, not a round capsule), no number on it; each move shows
+  its arrow and cause in the card's title row, never over the map, no figure, no sound, and the bar keeps the month's trail
+  (dotted needle on the 1st's place, hatched stretch, ▼ / ▲ in the stage pill; owner's pick 2026-12-12, « like trust and virtue »); under it, on the journal's cream paper, what the
   stage changes (arrows); a silver line at 10 where the shadow victory ends; hover = the six rules of the day, hover
   the knife / the star = what drags it down / lifts it (weights as bars, thresholds by stage name, your own weight), click =
   what moved it this month and each company's 12-month pull. Never « mers bien
@@ -359,8 +361,8 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   on each gang's board (one a month, weekly at a shadow home; read only at the quay: Viktor names the cities with work, a ship with empty holds there gets the deal film then the board, owner's pick 2026-12-09),
   sanctioned cargo for tankers and bulk, terms fixed when taken (one leg of fuel, ice windows), leaving a job is free.
   The Mafia's stars (owner's picks 2026-12-10, `sim/mafia.js`, mechanics doc 11): each gang city rates you ★1 Coursier,
-  ★2 Homme de confiance, ★3 Associé, ★4 De la famille (silver star, purple outline, level inside; on the order card a white
-  outline and no digit, in place of the knife, which stays the shadow fleet's symbol; in text the glyph ✮ + level, never the
+  ★2 Homme de confiance, ★3 Associé, ★4 De la famille (silver star, purple outline, level inside; on the order card no digit,
+  the gold star across from it outlined in white (owner's pick 2026-12-12), in place of the knife, which stays the shadow fleet's symbol; in text the glyph ✮ + level, never the
   gold ★ of reputation). Climb: 2 parcels; 2 favours + 1
   parcel; 3 dark jobs + 1 favour + 1 parcel (shadow home starts at ★2). « Activer vos contacts » from ★2 (ship at the quay,
   holds empty, a random wait, a mission for you alone, kept 7 days); favours at ★2 (loan, envelope, hideout: low pay, low

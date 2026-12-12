@@ -149,10 +149,10 @@ searchlight, the arriving tanker stops and turns back, and the terminal goes dar
 
 A card at the bottom of the screen, just right of the ranking (`#standings`) and always of its height (`stepSeaOrder`
 reads its place and size every frame). Grey storm sea (#46606b → #34484f) with faint chart rays behind the left star and,
-mirrored, behind the right one. Left: the Mafia's silver star with a white outline and no digit (`starSVG` in
+mirrored, behind the right one. Left: the Mafia's silver star with its purple outline and no digit (`starSVG` in
 `ui/mafiastar.js`, owner's pick 2026-12-10: the gangs' trust echoes on the card; it replaced the knife, which stays the
 shadow fleet's symbol on its medal and misdeeds; the element keeps the class `knife` for its pop-up); right: the gold
-reputation star. One bar, purple shadows (the shadow victory's texture) fading into white
+reputation star with a white outline (owner's pick 2026-12-12: each star outlined in its side's colour, purple and white). One bar, purple shadows (the shadow victory's texture) fading into white
 marble (the reputation's), with a silver-to-gold rim, cut into five equal zones, one per step of `orderBand`:
 
 | Zone | Value | Marker colour |
@@ -163,7 +163,12 @@ marble (the reputation's), with a silver-to-gold rim, cut into five equal zones,
 | Surveillées | 75 to 90 | white |
 | Sous contrôle | over 90 | gold |
 
-Inside a zone the marker moves in a straight line, so 60 sits just right of the middle. No number on the bar. A
+Inside a zone the marker moves in a straight line, so 60 sits just right of the middle. No number on the bar. The marker
+is a compass needle (owner's picks 2026-12-12: a plain needle replaced a round capsule judged generic and hard to
+read, then « something more symbolic, like a compass needle »; `markSvg`): a two-tone diamond, the north half in the
+stage's colour and the south half steel, its pivot cap on the value; it leans toward where the order heads this month
+(toward the Mafia star when falling, the gold star when rising) and stands upright when the month is still. Ink outline and
+cream halo so it reads on both halves. It slides from its last place at each move. A
 silver line (the shadow victory's outline colour) marks `VICTORY.shadowOrder` (10), where « La flotte fantôme » is won,
 while that victory is on (owner's pick 2026-12-09, v0.034). The
 stage's name is on a paper pill next to the title. Under the bar, on the journal's cream paper, what the stage
@@ -182,7 +187,16 @@ never in figures (the bar shows none): « En Eaux troubles » (pirates, lifted s
 drift back to rest. The Mafia star's pop-up also gives the player's own weight (`shadyWeight`: n of the `ORDER.ramp` jobs
 in 12 months, a parcel a quarter), which is why a few parcels barely move it. The six rules' tooltip sits on the
 title, the bar and the strip. A new cause key for `moveOrder` gets its label in `WHY` there (the shadow leader's big job is
-`bigjob`).
+`bigjob`) and its short word in `FLOAT`.
+
+Seeing it move (owner's pick 2026-12-12, « like we do for trust and virtue », both options): every move, whoever made it,
+shows its arrow and cause (« ▼ méfait », « ▲ haut fait », « ▲ retour à l'équilibre » on the 1st) on a cream pill in the
+card's title row, above the needle or just right of the stage pill, never over the map; purple toward the Mafia star,
+gold toward the gold star; no figure and no sound. `watchMoves` compares `seaOrder.moves` with the previous frame (and
+`seaOrder.last` when the month closes), so nothing is saved for it; one pill at a time, 0.8 s apart, the same cause
+merged and at most four waiting when the game runs fast. The bar keeps the month's trail: an upright dotted needle where the order
+stood on the 1st (`seaOrder.from`), the stretch since then hatched in cream and ink between ink edges, and ▼ or ▲ in the
+stage pill once the month moved a tenth of a point; the tooltip says what the dotted needle is. It resets on the 1st.
 
 Music (owner's pick 2026-12-11): while the gauge is under `LAWLESS_SONG_ORDER` (20, in `ui/jukebox.js`), every
 player hears Clement's « The Harbour March » (`musique/sans-loi.mp3`, track `lawless` in `audio.js`, picked in
