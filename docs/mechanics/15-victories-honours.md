@@ -265,8 +265,10 @@ Each human company has its own; computer rivals have none. No random draw (seeds
 | leo | Leo Kwan « le Blouson » | Compagnie légendaire | keynote CEO, black leather jacket, record chart and gold cup |
 | viktor | Viktor Grom « l'Iceberg » | La flotte fantôme | cold heavyweight, blond flat-top, commando plate carrier (no uniform, no insignia) |
 
-- **When:** Max introduces himself in the guided tour's first-contract bubble (`guideAdvisor`, portrait + one line;
-  the tour steps are unchanged). After the first contract is cashed in (no payment left waiting, or 3 deliveries),
+- **When:** Max presents the guided tour from the first minute (owner's pick 2026-12-12: « the visite guidée should be
+  with max from min1 »): his card and a welcome line in the tour's welcome window (`guideWelcome`), then his portrait
+  and name at the left of every tour bubble (`guideFace`, `ui/guide.js`), with a line of his own on the first-contract
+  step (`say` on the step); he keeps presenting the tour after another advisor is picked (the tour steps are unchanged). After the first contract is cashed in (no payment left waiting, or 3 deliveries),
   the « Quelle victoire visez-vous ? » window opens (`pickAdvisor`), same without the tour. Victory first (owner's
   pick 2026-12-07, so players see that each advisor leads to one path): each card, outlined, opens on a textured band in the path colour
   with the victory's medal (the rail disc, `medal`), its name and its rule in one line (`pathRule`, numbers from

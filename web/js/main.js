@@ -19,7 +19,7 @@ import { unlockEarned, unlockFromSaves, BLACKLIST_SONG_YEARS, LAWLESS_SONG_ORDER
 import { AudioManager } from './ui/audio.js';
 import { renderOpps, pruneDismissed, tenderServable, lotServable, breakingNews } from './ui/opps.js';
 import { guideTick, startGuide } from './ui/guide.js';
-import { advisorSay, advisorTick, updateAdvisorRail, resetAdvisors } from './ui/advisors.js';
+import { advisorSay, advisorTick, updateAdvisorRail, resetAdvisors, guideWelcome } from './ui/advisors.js';
 import { logoBadge, shareCertificate, emblemInk } from './ui/logos.js';
 import { flagSVG } from './ui/flags.js';
 import * as eco from './sim/economy.js';
@@ -1407,8 +1407,9 @@ app.newGame = (opts) => {
     dialog({
       title: 'Bienvenue, armateur !',
       body: h('div', [
+        guideWelcome(), // Max présente la visite dès la première minute (choix du propriétaire 2026-12-12)
         h('p', `Vous disposez de ${money(app.company().cash)} pour fonder votre empire maritime${humans.length > 1 ? ' (chaque compagnie joue à son tour quand ses navires attendent des ordres)' : ''}.`),
-        h('p', 'Des bulles vont vous montrer les premiers gestes, au moment où ils servent. Vous pouvez arrêter la visite à tout moment, et la reprendre depuis le menu ☰.'),
+        h('p', 'Vous pouvez arrêter la visite à tout moment, et la reprendre depuis le menu ☰.'),
         hardcoreLine(state),
         h('p', 'Survolez un bouton ou un chiffre pour une explication. Sur téléphone ou tablette : gardez le doigt appuyé dessus.'),
       ]),

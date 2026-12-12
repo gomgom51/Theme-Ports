@@ -371,10 +371,14 @@ export function advisorPanel(app) {
   };
 }
 
-// ---------- Visite guidée : Max se présente pendant le premier contrat ----------
-export function guideAdvisor() {
-  return h('div.guide-advisor', [advisorPortrait('max', 56), h('p', [h('b', { 'data-no-tr': '' }, ADVISOR_INFO.max.name), h('span', ', votre conseiller'), h('br'),
-    h('span', '« Un navire à quai ne rapporte rien. Trouvons-lui un contrat. »')])]);
+// ---------- Visite guidée : Max la présente de bout en bout ----------
+// Choix du propriétaire 2026-12-12 (« la visite guidée devrait être avec Max dès la première minute ») : sa carte dans le mot
+// d'accueil (main.js), puis son portrait et son nom à gauche de chaque bulle (ui/guide.js), même après le choix d'un autre
+// conseiller : c'est lui qui fait visiter.
+export const guideFace = () => h('div.guide-face', [advisorPortrait('max', 56), h('span', { 'data-no-tr': '' }, ADVISOR_INFO.max.name)]);
+export function guideWelcome() {
+  return h('div.guide-advisor.guide-welcome', [advisorPortrait('max', 64), h('p', [h('b', { 'data-no-tr': '' }, ADVISOR_INFO.max.name), h('span', ', votre conseiller'), h('br'),
+    h('span', '« Bienvenue à bord, capitaine ! Je vous montre les premiers gestes, au moment où ils servent. Suivez-moi : l\'argent n\'attend pas ! »')])]);
 }
 
 // Paroles de la partie qui vient de se charger : rien ne reste de la précédente.
