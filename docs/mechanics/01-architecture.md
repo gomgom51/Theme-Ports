@@ -298,7 +298,9 @@ servable ones, before finished cards (`.opp.gone`). No "+N" and no muting (owner
 is the news of the world): instead the world never has more than `OPPS.max` (5) open at once (`openOpps` /
 `oppsFull` in `sim/trade.js`, read before any tender, lot, dubious lot, auction or disaster appears). Golden deals are
 never announced (owner's call: discovered at the port); the ship sheet plays the coin sound (`gold`,
-`sons/pieces-or.mp3`) and blinks the card the first time it shows on a ship that can take it (`goldenFirstSight`, `seenOpps['golden:id']`).
+`sons/pieces-or.mp3`) and blinks the card the first time it shows on a ship for which it is golden: one that can take it and
+that it beats every other contract for (`eco.goldenShown`, owner's pick 2026-12-12; `goldenFirstSight`, `seenOpps['golden:id']`;
+doc [05](05-contracts-clients-payments.md)).
 Rivals' `lotCommit` / `lotSold` toasts show only for a lot whose card the viewer saw or that it is heading for.
 
 ## UI map (`web/js/ui`)

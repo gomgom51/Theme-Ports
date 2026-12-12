@@ -81,7 +81,7 @@ Key cross-links (each is explained in the target file):
 | Home-port perks (lists, discounts, fines) | `HOME` in `web/js/sim/home.js` |
 | Which countries are embargoed / enforce / are shady, each shady port's gang | `web/js/data/sanctions.js` |
 | Ship names by language, AI company names, trading houses of bargain lots | `web/js/data/names.js` |
-| Opportunity frequencies (tenders, bargain and dubious lots, auctions, golden and express deals) and the open cap | `OPPS`, `TENDER`, `TENDER_WHY`, `LOT`, `DUBIOUS` in `sim/trade.js`; `AUCTION` in `sim/auction.js`; `YARD_DEAL` in `sim/yarddeal.js`; `GOLDEN_CHANCE`, `GOLDEN_EXPRESS` in `sim/economy.js`; event asks (`asks` on `EVENTS`) in `sim/events.js` |
+| Opportunity frequencies (tenders, bargain and dubious lots, auctions, golden and express deals) and the open cap | `OPPS`, `TENDER`, `TENDER_WHY`, `LOT`, `DUBIOUS` in `sim/trade.js`; `AUCTION` in `sim/auction.js`; `YARD_DEAL` in `sim/yarddeal.js`; `GOLDEN_CHANCE`, `GOLDEN_EXPRESS`, `GOLDEN_LEAD` (golden deals' lead over the port's other contracts) in `sim/economy.js`; event asks (`asks` on `EVENTS`) in `sim/events.js` |
 | Freight pay level | `BALLAST`, `BALLAST_HOLD`, `FREIGHT_*`, `CYCLE` in `sim/economy.js` |
 | Giant ships' cargo and pay (pool of giant-size cargo in the world, prime de grand volume) and the car carrier's side cargo | `GIANT` in `sim/economy.js`; `ROLL_ON_GOODS` in `data/goods.js` |
 | Grands travaux (ports that grow: projects per game, notice, list) | `WORKS`, `PROJECTS` in `data/works.js` |

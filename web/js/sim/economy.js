@@ -401,6 +401,23 @@ function giantPorts(id) {
   return giantPortsCache.get(id);
 }
 
+// Voyage de référence d'une cargaison : le moins cher des navires de référence (8 ans) qui prennent `qty` sur cette
+// route, frais du port de départ compris. Le chargeur paie la manutention au rythme des grues du port : un navire qui a
+// les siennes gagne le temps économisé dans les petits ports. Rend l'estimation (voyageEstimate) et `id`, le modèle, ou null.
+function refVoyage(state, ctx, from, to, good, qty) {
+  let est = null;
+  for (const [id] of referenceTypes(from, to, good)) {
+    const R = SHIP_TYPES[id];
+    if (R.dwt < qty) continue;
+    const rr = ctx.distanceInfo(from, to, ctx.closedCanals(state, R.draft));
+    if (!rr) continue;
+    const e = voyageEstimate(state, { typeId: id, flag: null, from, to, qty, hold: holdFor(id, good), nm: rr.nm, canals: rr.canals, age: 8, gear: false });
+    e.total += portFee(R, from);
+    if (!est || e.total < est.total) est = { ...e, id };
+  }
+  return est;
+}
+
 // forType : impose un type de navire de référence (contrats garantis en début de partie).
 // regional : contrat de cabotage (petit navire, destination proche).
 // big : grand volume (navire de plus de BIG_DWT tonnes).
@@ -452,18 +469,8 @@ export function makeContract(state, ctx, rng, from, forType = null, { regional =
   // Le marché paie ce que coûterait le transporteur le plus efficace capable de
   // faire ce voyage (navire « moyen » de 8 ans) : aucun modèle ne gagne plus que
   // le marché en prenant des cargaisons prévues pour des navires plus coûteux.
-  let est = null;
-  for (const [id] of referenceTypes(from, to, good)) {
-    const R = SHIP_TYPES[id];
-    if (R.dwt < qty) continue;
-    const rr = id === typeId ? route : ctx.distanceInfo(from, to, ctx.closedCanals(state, R.draft));
-    if (!rr) continue;
-    // Le chargeur paie la manutention au rythme des grues du port : un navire qui a les siennes
-    // gagne le temps économisé dans les petits ports.
-    const e = voyageEstimate(state, { typeId: id, flag: null, from, to, qty, hold: holdFor(id, good), nm: rr.nm, canals: rr.canals, age: 8, gear: false });
-    e.total += portFee(R, from);
-    if (!est || e.total < est.total) est = e;
-  }
+  const est = refVoyage(state, ctx, from, to, good, qty);
+  if (!est) return null;
   // Le fret couvre le coût du voyage d'un navire de référence, plus le retour à
   // vide et l'attente entre deux contrats (BALLAST), multiplié par l'état du marché.
   // Économies d'échelle : les gros chargements rapportent un peu plus par rapport à leur coût.
@@ -485,7 +492,8 @@ export function makeContract(state, ctx, rng, from, forType = null, { regional =
   if (OIL_GOODS.includes(good) && oilCrisis(state) && !embargo) return null;
   // La prime de retour à vide s'ajoute au taux de base (elle ne le multiplie pas).
   const ballast = TUNING.ballast + ((BALLAST_HOLD[hold] || 1) - 1) * 1.5;
-  // Affaire en or (rare) : un chargeur pressé paie bien plus, mais l'offre ne dure pas.
+  // Affaire en or (rare) : un chargeur pressé paie bien plus, mais l'offre ne dure pas. Ensuite, refreshContracts lui
+  // garde son avance sur les autres contrats du port (keepGoldenAhead, GOLDEN_LEAD).
   const golden = reservedFor == null && rng.chance(GOLDEN_CHANCE);
   const express = golden && rng.chance(GOLDEN_EXPRESS.share);
   // Charte des cargaisons propres du conseil maritime (sim/order.js charterK) : marchandises utiles +10 %, pétrole −10 %.
@@ -533,6 +541,49 @@ export const GOLDEN_CHANCE = 0.03;
 // l'allure), et paie encore un peu plus. Vitesse exigée et délai montrés sur le contrat (⏰). Une affaire en or ne
 // s'annonce pas : on la découvre au port, sur la fiche du navire (son de pièces, offre qui clignote).
 export const GOLDEN_EXPRESS = { share: 0.33, speed: 1.04, deadline: [1.0, 3], pay: 1.15 };
+// Une affaire en or est la meilleure offre (choix du propriétaire 2026-12-12 : « the golden deals need to be golden »).
+// priced : à son apparition, pour le navire de référence (le moins cher qui la prend), son bénéfice par jour dépasse
+// d'au moins 50 % celui du meilleur autre contrat ouvert dans ce port qu'il peut porter ; revu chaque jour tant
+// qu'elle est ouverte (le chargeur relève son offre, le fret ne baisse jamais).
+// shown : un navire ne la voit « en or » (étiquette, son de pièces, clignotement) que si elle bat d'au moins 25 %, par
+// jour, chaque contrat ordinaire qu'il peut prendre dans ce port (goldenShown) ; ailleurs, c'est un contrat ordinaire.
+export const GOLDEN_LEAD = { priced: 0.5, shown: 0.25 };
+
+// Bénéfice par jour du navire de référence `id` (8 ans) sur le contrat `o`, ou null s'il ne peut pas le porter (cale,
+// tonnage, tirant d'eau et terminaux des deux ports, route).
+function refPerDay(state, ctx, id, o) {
+  const R = SHIP_TYPES[id];
+  const hold = holdFor(id, o.good);
+  if (!hold || o.qty > R.dwt || !portHandles(o.from, hold) || !portHandles(o.to, hold) || !fitsPort(o.from, id) || !fitsPort(o.to, id)) return null;
+  const rr = ctx.distanceInfo(o.from, o.to, ctx.closedCanals(state, R.draft));
+  if (!rr) return null;
+  const e = voyageEstimate(state, { typeId: id, flag: null, from: o.from, to: o.to, qty: o.qty, hold, nm: rr.nm, canals: rr.canals, age: 8, gear: false });
+  return (o.pay - e.total - portFee(R, o.from)) / Math.max(1, e.days);
+}
+// Garde l'avance d'une affaire en or ouverte (GOLDEN_LEAD.priced) sur les autres contrats ouverts de son port que son
+// navire de référence peut porter : ni une autre affaire en or (elles se relanceraient sans fin), ni une offre réservée à
+// une compagnie (démarchage, famille d'abord, partenaire fidèle : on ne gonfle pas l'affaire en or avec sa propre piste),
+// ni une aide d'urgence. Le fret ne fait que monter.
+export function keepGoldenAhead(state, ctx, c) {
+  if (!c.golden || c.takenBy !== null) return;
+  const ref = refVoyage(state, ctx, c.from, c.to, c.good, c.qty);
+  if (!ref) return;
+  let best = 0;
+  for (const o of state.contracts) {
+    if (o.from !== c.from || o.golden || o.takenBy !== null || o.charity || (o.reservedFor != null && o.reservedUntil > state.t)) continue;
+    const v = refPerDay(state, ctx, ref.id, o);
+    if (v != null && v > best) best = v;
+  }
+  const need = Math.ceil((ref.total + (1 + GOLDEN_LEAD.priced) * best * Math.max(1, ref.days)) / 1000) * 1000;
+  if (need > c.pay) c.pay = need;
+}
+// Les affaires en or qu'un navire voit « en or » : rows = [{ c, perDay }], les contrats d'un même port que ce navire
+// peut prendre, avec son bénéfice par jour. Rend l'ensemble des id de celles qui battent d'au moins GOLDEN_LEAD.shown
+// chaque contrat ordinaire de la liste (deux affaires en or peuvent l'être toutes les deux).
+export function goldenShown(rows) {
+  const plain = Math.max(0, ...rows.filter((r) => !r.c.golden).map((r) => r.perDay));
+  return new Set(rows.filter((r) => r.c.golden && r.perDay > 0 && r.perDay >= (1 + GOLDEN_LEAD.shown) * plain).map((r) => r.c.id));
+}
 export function refreshContracts(state, ctx, rng, fill = false) {
   state.contracts = state.contracts.filter((c) => c.takenBy !== null || c.expires > state.t);
   // Contrats ouverts par port et par catégorie, comptés en une seule passe.
@@ -562,6 +613,8 @@ export function refreshContracts(state, ctx, rng, fill = false) {
     const c = makeContract(state, ctx, rng, rng.weighted(ports), null, { giant: id });
     if (c) state.contracts.push(c);
   }
+  // Affaires en or : chacune garde son avance sur les nouveaux contrats de son port (GOLDEN_LEAD).
+  for (const c of state.contracts) if (c.golden && c.takenBy === null) keepGoldenAhead(state, ctx, c);
 }
 
 // Retard : 3 % de pénalité par jour, plafonnée à 60 %.
