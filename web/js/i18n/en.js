@@ -421,6 +421,9 @@ export default {
   "Classement": "Ranking",
   "Trésorerie": "Cash",
   "Dette bancaire": "Bank debt",
+  "Prêts sur cargaison": "Cargo loans",
+  "Trésorerie nette": "Net cash",
+  "Liquidités moins dette bancaire et prêts sur cargaison : ce qui paie un rachat, comptant.": "Cash minus bank debt and cargo loans: what pays for a takeover, in cash.",
   "Valeur nette": "Net worth",
   "Flotte": "Fleet",
   "Plafond de crédit": "Credit limit",
@@ -4403,6 +4406,8 @@ export default {
   "À {0} et au niveau {1}, elle pourra faire une offre à vos actionnaires.": "At {0} and level {1}, it can make an offer to your shareholders.",
   "Sa taille :": "Its size:",
   "{0} la vôtre": "{0} yours",
+  "{0} la sienne": "{0} theirs", // carte d'un concurrent : « Votre taille : ×2,4 la sienne »
+  "rachat : {0}": "takeover: {0}",
   "· rachat possible à {0}": "· takeover possible at {0}",
   "Pour lui échapper : grandir plus vite qu'elle. Si l'offre arrive, vous aurez {0} jours et pourrez demander six mois à vos actionnaires.": "To escape it: grow faster than it does. If the offer comes, you will have {0} days and can ask your shareholders for six months.",
   "Taille : votre valeur nette doit atteindre {0} fois celle de la cible (les valeurs nettes du classement). Prix : sa valeur nette plus une prime de {1} % (confiance 0) à {2} % (confiance 100), payé avec votre trésorerie nette (liquidités moins dettes et prêts sur cargaison), sans emprunt. Les rachats s'ouvrent au niveau {3}, un seul par an. Une compagnie de la liste noire ne s'achète pas, n'achète personne et ne compte pas pour « Seul maître à bord ». Parmi les compagnies de l'ordinateur, seules les conquérantes rachètent. Une compagnie de l'ordinateur accepte aussitôt ; un joueur a {4} jours pour réagir.": "Size: your net worth must reach {0} times the target's (the net worths of the ranking). Price: its net worth plus a premium of {1}% (trust 0) to {2}% (trust 100), paid from your net cash (cash minus debts and cargo loans), without borrowing. Takeovers open at level {3}, only one a year. A blacklisted company cannot be bought, buys nobody and does not count for “Sole Master on Board”. Among computer companies, only conquerors buy. A computer company accepts at once; a player has {4} days to respond.",
@@ -4454,6 +4459,7 @@ export default {
   "Le compte à rebours repart de zéro si l'avance est perdue · éliminer tous ses concurrents gagne aussitôt.": "The countdown restarts from zero if the lead is lost · eliminating every rival wins at once.",
   "Racheter ou ruiner un concurrent, peser plus lourd que tous les autres réunis, et le rester {0} mois. Ceux de la liste noire ne comptent pas.": "Buy out or ruin a rival, be worth more than all the others together, and stay so for {0} months. Blacklisted ones do not count.",
   "1. Premier rachat": "1. First buyout",
+  "fait": "done", // page de la course : « 1. Premier rachat : fait »
   "Premier rachat": "First buyout", // « 1. Premier rachat : » (page de la domination) se découpe après « 1. »
   "2. Numéro un": "2. Number one",
   "3. Tenue": "3. Hold",

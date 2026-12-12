@@ -301,9 +301,10 @@ export function alertsPanel(app) {
   const body = h('div');
   if (!alerts.length) body.append(h('p.muted', 'Rien à signaler : votre flotte navigue sans souci.'));
   // Une ligne par alerte : icône, qui, quoi (le chiffre clé). La phrase complète au survol.
-  // Les dates proches perdent leur année (« jusqu'au 9 févr. ») ; une date plus ancienne la garde.
+  // Les dates de l'année en cours perdent leur année (« jusqu'au 9 févr. ») ; toute autre la garde : l'an prochain
+  // ôté, « victoire le 24 févr. » se lisait comme cette année.
   const yr = +(date(app.state.t).match(/\d{4}/) || [0])[0];
-  const near = (txt) => txt.replace(new RegExp(` (${yr}|${yr + 1})\\b`, 'g'), '');
+  const near = (txt) => txt.replace(new RegExp(` ${yr}\\b`, 'g'), '');
   const go = (a) => { if (a.target.ransom != null) openRansom(app, a.target.ransom); else if (a.target.customs != null) openCase(app, a.target.customs); else if (a.target.invite != null) inviteDialog(app, a.target.invite); else if (a.target.council) councilDialog(app); else if (a.target.counter != null) counterDialog(app, a.target.counter); else if (a.target.bid != null) bidDialog(app, a.target.bid); else if (a.target.jettison != null) jettisonDialog(app, a.target.jettison); else if (a.target.bigWatch != null) watchDialog(app, a.target.bigWatch); else if (a.target.bigDump != null) dumpDialog(app, a.target.bigDump); else if (a.target.seized != null) seizedDialog(app, a.target.seized); else if (a.target.vendetta != null) vendettaDialog(app, a.target.vendetta); else if (a.target.ship != null) { app.open('ship', a.target.ship, a.target.tab ?? null); app.focusShip(a.target.ship); } else app.open(a.target.panel, a.target.id ?? null, a.target.tab ?? null); };
   body.append(h('div.alert-list', alerts.map((a) => h(a.target ? 'button.alert-row' : 'div.alert-row', {
     type: a.target ? 'button' : null, class: `lv${a.level}${app.ui.newAlerts?.has(a.key) ? ' unread' : ''}`, title: a.text, onclick: a.target ? () => go(a) : null,

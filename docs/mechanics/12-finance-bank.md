@@ -24,6 +24,9 @@ netWorth = assetWorth + imageValue             (image: honours held, below)
 netCash  = cash − debt − cargoLoans            (takeovers are paid from this, never borrowed)
 ```
 
+Office → Finances lists cash, bank debt, cargo loans and net cash side by side (`financeTab` in `ui/panels.js`), so they
+add up with the top bar, whose « emprunté » line under the cash is bank debt + cargo loans (`updateHud` in `main.js`).
+
 **Image** (owner's pick 2026-12-09, "image also has value"; `imageShare` and `IMAGE` in `sim/honours.js`, `imageValue`
 in `sim/core.js`): every honour held (deed, record, misdeed: `honoursHeld`) adds `IMAGE.k` 2 % × n² of the assets, at
 most `IMAGE.cap` 50 % (1 honour +2 %, 2 +8 %, 3 +18 %, 4 +32 %, 5 or more +50 %). A lost record or deed takes its share
