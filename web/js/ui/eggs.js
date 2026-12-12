@@ -5,6 +5,7 @@
 import { PORTS } from '../data/ports.js';
 import { eggFor, comboFor } from '../data/eggs.js';
 import { news, shipLog } from '../sim/core.js';
+import { homeOf } from '../sim/home.js';
 import { HOURS_PER_DAY } from '../sim/util.js';
 import { h, dialog } from './dom.js';
 
@@ -56,6 +57,21 @@ export function captainNamed(app, ship) {
   if (egg.every) namedAt.set(namedKey(ship, egg), ship.st?.n ?? 0); // sa voix au premier départ qui suit
   if (egg.wager) ship.fogg = null; // le pari repart du jour du baptême
   cashCount.delete(ship.id); // le perroquet parle au premier encaissement après le baptême
+  if (egg.homeFile) ship.eggHome = 0; // sa voix au premier retour au port d'attache qui suit
+}
+
+// Navire arrivé au port d'attache de sa compagnie (choix du propriétaire, 2026-12-12) : le capitaine qui a un retour
+// (`homeFile`, Ulysse) parle au premier retour après son baptême, puis un retour sur `homeEvery`. Le compte est gardé
+// sur le navire (`ship.eggHome`, sauvegardé : les navires rentrent rarement). Le son d'arrivée du navire passe avant.
+const HOME_LEN = 1.2; // les mouettes et le clapot d'abord
+export function shipHome(app, ship) {
+  const egg = ship && captainEgg(ship);
+  if (!egg?.homeFile || !humanOwned(app.state, ship) || ship.port !== homeOf(app.state, ship)) return;
+  const n = (ship.eggHome ?? 0) + 1;
+  ship.eggHome = n;
+  if ((n - 1) % (egg.homeEvery || 1)) return;
+  if (!shipEgg(ship)?.on?.includes('arrive')) app.audio.playEgg(egg, HOME_LEN, { file: egg.homeFile, voice: egg.homeVoice });
+  if (egg.homeToast) app.toast(`✨ ${egg.homeToast}`, { timeout: 6000 });
 }
 
 // Début de partie : les compagnies des joueurs dont le nom cache quelque chose.

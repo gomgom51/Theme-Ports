@@ -28,6 +28,9 @@
 //     on    : quand il joue : 'rename' (au baptême du navire ou du capitaine, à la création de la compagnie),
 //             'depart' (après la corne ; un capitaine : au départ de son navire, si le navire n'a pas son propre son), 'arrive'
 //     every : au départ, seulement un départ sur `every` (le premier après le baptême, puis tous les `every`)
+//     homeFile, homeVoice, homeEvery, homeToast : capitaine : son retour au port d'attache de la compagnie (une voix, même
+//             règle que file / voice, et un mot) : le premier retour après le baptême, puis un retour sur `homeEvery`
+//             (compte gardé sur le navire, `ship.eggHome` ; le son d'arrivée du navire, s'il en a un, passe avant)
 //     replaceHorn : au départ, le son remplace la corne au lieu de la suivre
 //     iceBell : trois coups de cloche au départ vers un port d'hiver (HOME.winter)
 //   search  : compagnie : le mot ajouté quand une fouille ne trouve rien
@@ -71,7 +74,8 @@ export const EASTER_EGGS = [
   { id: 'flint', kind: 'captain', names: ['Flint'], toast: 'Un perroquet s\'installe sur l\'épaule du capitaine.', cash: 'Pièces de huit ! Pièces de huit !', file: 'flint', on: ['rename'], cashEvery: 4 },
   { id: 'fogg', kind: 'captain', names: ['Fogg', 'Phileas Fogg', 'Mr Fogg', 'Monsieur Fogg'], toast: 'Je parie que je fais le tour du monde en quatre-vingts jours.', wager: 80 },
   { id: 'luffy', kind: 'captain', names: ['Luffy', 'Monkey D. Luffy'], toast: 'Un chapeau de paille sur la passerelle.', file: 'luffy', on: ['rename'], map: 'flag' },
-  { id: 'ulysse', kind: 'captain', names: ['Ulysse', 'Ulysses', 'Odysseus', 'Ulisse'], toast: 'Le plus long chemin vers le port d\'attache.', file: 'ulysse', voice: true, on: ['depart'], every: 10 },
+  { id: 'ulysse', kind: 'captain', names: ['Ulysse', 'Ulysses', 'Odysseus', 'Ulisse'], toast: 'Le plus long chemin vers le port d\'attache.', file: 'ulysse', voice: true, on: ['depart'], every: 10,
+    homeFile: 'ulysse-retour', homeVoice: true, homeEvery: 5, homeToast: 'Ithaque, enfin : le capitaine est rentré au port d\'attache.' },
   { id: 'kirk', kind: 'captain', names: ['Kirk', 'James Kirk', 'James T. Kirk'], toast: 'Le capitaine prend la passerelle, un sourire en coin.', file: 'enterprise', voice: true, on: ['rename'] },
   { id: 'picard', kind: 'captain', names: ['Picard', 'Jean-Luc Picard'], toast: 'Le capitaine tire sur sa vareuse, et l\'on met le cap.', file: 'enterprise', voice: true, on: ['rename'] },
   { id: 'spock', kind: 'captain', names: ['Spock'], toast: 'Un capitaine d\'une logique implacable.', file: 'enterprise', voice: true, on: ['rename'] },
