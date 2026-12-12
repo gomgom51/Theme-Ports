@@ -52,7 +52,7 @@ export const EASTER_EGGS = [
   // l'Empereur et Valve en une prise (anglais, pour les deux langues), Serenity en deux (fr / en).
   { id: 'phalanx', kind: 'ship', names: ['Phalanx', 'Phallanx'], file: 'phalanx', synth: 'fanfare', on: ['rename', 'depart'], every: 20, toast: 'Pour l\'Empereur !', map: 'reactor', glow: '#d6e4ff' },
   { id: 'serenity', kind: 'ship', names: ['Serenity'], file: 'serenity', voice: true, on: ['rename'], toast: 'Je suis une feuille dans le vent. Regardez-moi planer.', map: 'reactor', glow: '#ffc861' },
-  { id: 'enterprise', kind: 'ship', names: ['USS Enterprise', 'Enterprise'], file: 'salve-laser', on: ['rename', 'depart'], every: 10, replaceHorn: true, toast: 'Cap sur des eaux inexplorées.', map: 'reactor', glow: '#6fd3ff' },
+  { id: 'enterprise', kind: 'ship', names: ['USS Enterprise', 'Enterprise'], file: 'salve-laser', nameFile: 'enterprise', nameVoice: true, on: ['rename', 'depart'], every: 10, replaceHorn: true, toast: 'Cap sur des eaux inexplorées.', map: 'reactor', glow: '#6fd3ff' },
   { id: 'falcon', kind: 'ship', names: ['Millennium Falcon', 'Millenium Falcon', 'Faucon Millenium', 'Faucon Millennium'], file: 'salve-laser', on: ['rename', 'depart'], every: 10, replaceHorn: true, nameFile: 'falcon', nameVoice: true, toast: 'Un vieux tas de boulons… mais le plus rapide du port.', map: 'reactor', glow: '#b4ecff' },
   // Compagnies
   { id: 'indes', kind: 'company', names: ['Compagnie des Indes', 'Compagnie des Indes orientales', 'Compagnie française des Indes orientales', 'French East India Company'],
