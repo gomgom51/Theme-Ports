@@ -127,9 +127,9 @@ const EGG_SYNTH = { sonar: S.sonar, ghost: S.ghost, fanfare: S.fanfare };
 
 // Cloche, confiance, vertu : jamais en même temps (choix du propriétaire, 2026-12-09). Ceux qui arrivent
 // ensemble (même fenêtre de SEQ_WINDOW ms) passent dans cet ordre, chacun quand le précédent a fini ;
-// un son déjà en attente du même nom n'est pas empilé une seconde fois. Le projecteur d'une scène tient la place
-// de la cloche (2026-12-11) : la confiance ou la vertu qui arrivent avec la scène attendent qu'il ait fini.
-const SEQ_ORDER = { bell: 0, pause: 0, projector: 0, trustUp: 1, trustDown: 1, virtueUp: 2, virtueDown: 2 };
+// un son déjà en attente du même nom n'est pas empilé une seconde fois. Le projecteur d'une scène n'entre pas dans la
+// file (choix du propriétaire, 2026-12-12 : il part avec la scène, jamais retardé) ; ceux de la file l'attendent.
+const SEQ_ORDER = { bell: 0, pause: 0, trustUp: 1, trustDown: 1, virtueUp: 2, virtueDown: 2 };
 const SEQ_WINDOW = 120;
 const SEQ_GAP = 0.05;
 
@@ -226,15 +226,16 @@ export class AudioManager {
     S.scheduleScene(c, this.ambBus, this.reverb, scene, this.state, now, now + 1.5);
   }
 
+  // Tous en même temps (et non l'un après l'autre) : chacun est prêt au plus tôt, le projecteur d'une première scène compris.
   async loadSamples() {
     this.buffers ??= {};
-    for (const [name, src] of Object.entries(SAMPLES)) {
+    await Promise.all(Object.entries(SAMPLES).map(async ([name, src]) => {
       try {
         const res = await fetch(src);
-        if (!res.ok) continue;
+        if (!res.ok) return;
         this.buffers[name] = await this.ctx.decodeAudioData(await res.arrayBuffer());
       } catch { /* on garde la version synthétisée */ }
-    }
+    }));
     for (const f of HORN_FILES) this.loadHorn(`corne-${f}`); // en arrière-plan : prêtes au premier départ
   }
 
@@ -289,7 +290,7 @@ export class AudioManager {
     if (SCENE_SONGS[kind]) { this.playSong(SCENE_SONGS[kind]); return; }
     const c = this.ctx, name = `scene-${kind}`;
     if (!c || !this.settings.sfx || c.state !== 'running') return;
-    if (!SCENE_SOUNDS.has(kind)) { this.play('projector'); return; }
+    if (!SCENE_SOUNDS.has(kind)) { this.playProjector(); return; }
     this.buffers = this.buffers || {};
     if (!this.buffers[name]) {
       try {
@@ -299,6 +300,14 @@ export class AudioManager {
       } catch { return; }
     }
     this.playSample(name, { gain: 0.8, fadeOut: 0.6 });
+  }
+
+  // Le projecteur d'une scène : la caméra 8 mm se met à tourner au moment où la scène paraît, jamais plus tard (choix du
+  // propriétaire, 2026-12-12 : « always with the start of the scene… don't delay it if something else happens »). Il ne
+  // passe pas par la file cloche → confiance → vertu : un son déjà lancé continue, et ceux qui arrivent l'attendent.
+  playProjector() {
+    const len = this.playSample('projector', { gain: 0.7, fadeOut: 0.1 });
+    if (len) this.seq.end = Math.max(this.seq.end, this.ctx.currentTime + 0.02 + len + SEQ_GAP);
   }
 
   // Corne de départ d'une famille (ou corne spéciale `special`, jouée sans changer sa hauteur) :
@@ -382,10 +391,6 @@ export class AudioManager {
     if (name === 'bell') {
       // Un seul coup de cloche : une nouvelle qui mérite l'attention, sans arrêter le temps.
       return this.playSample('bell', { gain: 0.32, duration: 1.3, fadeOut: 0.4, at }) || 0;
-    }
-    if (name === 'projector') {
-      // Une petite scène s'ouvre (playScene) : la caméra 8 mm se met à tourner ; rien s'il manque.
-      return this.playSample('projector', { gain: 0.7, fadeOut: 0.1, at }) || 0;
     }
     // Confiance et vertu : fichiers de SAMPLES (sons/confiance-plus.mp3…) ; synthèse si l'un manque.
     // Le strike et le corbeau sont calés au même volume ; fondu court pour ne pas rogner le second croassement.

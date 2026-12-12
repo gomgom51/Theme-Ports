@@ -10,6 +10,13 @@ included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their 
 - **A new projector sound for scenes.** Small films now open with an 8 mm film camera starting to roll (2.5 s),
   replacing the short click and whirr of v0.037.
 
+### Fixes
+
+- **The scene sound came late or not at all.** The projector waited its turn behind the bell, trust and virtue
+  sounds, so a harp or bell still playing pushed it back by up to four seconds, often after a short scene had already
+  closed. It now starts the instant the scene appears, whatever else is playing; the bell, trust and virtue sounds
+  that arrive meanwhile wait for it instead. Game sounds also load all at once, so it is ready for the first scene.
+
 ## v0.040
 
 The order of the seas now visibly moves, Max shows you around from the first minute, two company colours stop
