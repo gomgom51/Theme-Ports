@@ -233,6 +233,14 @@ model, map sprites (`map.js`: legs or skirt under the hull, sails as white block
 and event scenes (`sceneShipOf` → `art`; a lifted ship shows no antifouling keel on a slipway or in a storm). Both
 styles (fine, chunky) draw them. Age shows as rust and dents only on electric ships (no smoke).
 
+**Name on the hull** (`pixelship.js`, every detail view and the event scenes, in both styles): painted near the bow,
+following the sheer, over rust. Each letter keeps one bare hull row above it (under the trim, which climbs in steps
+toward the bow) and one below it (before the white boot-top line, and before the car carrier's band), plus two
+columns at its sides, or a line glued to a letter misreads it (a T underlined reads I, « TIIANIC » in a scene). The
+whole name moves as one block to fit; when it cannot, it slides aft along the hull. It also avoids a short piece of
+boot-top line that shows through a laden hull, ending under it (it read as an underline). Without room it gives up,
+in this order: accents and cedilla, then avoiding those pieces, then the room for the cargo pictogram in front of it.
+
 **Future goods and contracts** (owner's design: new goods reserved for newer ships, better paid). Eight goods arrive
 one every nine months, on the 1st of their month (`future: 'YYYY-MM'` in `data/goods.js`, one per hold family; owner's
 pick 2026-12-11 "so it's better spread", after all by 2030 in v0.037 and one or two a year 2029–2033 before): silica

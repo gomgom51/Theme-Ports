@@ -1064,11 +1064,13 @@ function buildShip(typeId, o) {
       for (let k = 1; k <= 8; k++) { const f = k / 8, xm = G.sternWL * (1 - f ** 0.55); stern.push([X(xm), Y(G.topAt(0) * f * 0.97, C2 - G.half(xm) * (0.75 + 0.25 * f))]); }
     } else stern.push([X(L * 0.009), Y(Math.min(0.8, G.fb * 0.3), C2 - G.half(L * 0.009) * 0.75)], [X(L * 0.001), Y(Math.min(2, G.fb * 0.6), nearZ(0))]);
     const trimRows = 1, lightHull = luma(C.hull) > 0.8;
+    // Ligne blanche du haut des œuvres vives (flottaison lège) : première rangée peinte en blanc.
+    const bootRow = (xm) => Math.round(Y(G.keel(xm) + G.bootTop, nearZ(xm) * 0.5 + (C2 - G.halfWL(xm)) * 0.5));
     poly(b, [...top, ...wl, ...stern], (x, y) => {
       const xm = xmOf(x);
       const tY = Math.round(topY(xm)), d = y - tY;
       const wlY = Y(G.keel(xm), C2 - G.halfWL(xm));
-      const bootY = Math.round(Y(G.keel(xm) + G.bootTop, nearZ(xm) * 0.5 + (C2 - G.halfWL(xm)) * 0.5));
+      const bootY = bootRow(xm);
       const turn = (C2 - G.half(xm)) / C2; // 0 sur le flanc droit, 1 à l'étrave
       if (y >= bootY && xm < L - G.STEM * 0.4) {
         if (y === bootY) return P.white[3];
@@ -1151,28 +1153,58 @@ function buildShip(typeId, o) {
       }
     }
     // Nom à la proue : il suit la tonture, n'est jamais coupé et passe par-dessus la rouille.
+    // Chaque colonne d'une lettre garde une rangée de coque nue au-dessus (sous le liseré, qui monte
+    // par marches vers l'étrave) et au-dessous (avant la ligne blanche des œuvres vives et la bande
+    // du transporteur de voitures) : sinon un liseré ou une ligne blanche colle à la lettre et la
+    // déforme (un T souligné se lit I). Le nom entier se décale d'un bloc pour tenir ; s'il ne tient
+    // pas, il recule vers l'arrière, où le flanc est plus haut.
     let nameStart = L;
     const nameJob = [];
     if (o.name && W >= (fine ? 200 : 150)) {
-      const glyphs = nameGlyphs(o.name);
-      const width = glyphs.reduce((s, g) => s + g.w + 1, -1);
-      const hasAcc = glyphs.some((g) => g.accent), hasCed = glyphs.some((g) => g.cedil);
-      const endX = Math.round(X(L * (A.lift ? 0.8 : A.box ? 0.84 : 0.87))); // coque portée : le dessous remonte vers l'étrave
-      const startX = endX - width;
+      const width = nameGlyphs(o.name).reduce((s, g) => s + g.w + 1, -1);
       const light = luma(C.hull) > 0.55;
       const ink = light ? INK : P.white[fine ? 3 : 4];
-      const yRoom = (xm) => Math.round(Y(G.keel(xm) + G.bootTop, nearZ(xm))) - Math.round(topY(xm)) - trimRows - 2;
-      const need = 5 + (hasAcc ? 2 : 0) + (hasCed ? 2 : 0);
-      if (startX > X(L * 0.3) && yRoom(xmOf(startX)) >= need + 1 && yRoom(xmOf(endX)) >= need + 1) {
-        nameStart = xmOf(startX);
-        let lx = startX;
+      const minX = X(L * 0.3);
+      const topFree = (x) => Math.round(topY(xmOf(x))) + trimRows + 2 + (TRIM2 ? 1 : 0);
+      const botFree = (x) => {
+        const xm = xmOf(x);
+        let y = Math.min(bootRow(xm), Math.round(Y(G.keel(xm), C2 - G.halfWL(xm)))) - 2;
+        if (A.box) y = Math.min(y, Math.round(Y(G.fb * 0.34, nearZ(xm))) - 2);
+        return y;
+      };
+      // La ligne blanche se voit-elle dans cette colonne ? En charge, elle n'affleure que par bouts sous la coque.
+      const bootSeen = (x) => { const xm = xmOf(x); return xm < L - G.STEM * 0.4 && bootRow(xm) < Math.round(Y(G.keel(xm), C2 - G.halfWL(xm))); };
+      const yAt = (xm, hasAcc) => (A.box ? Math.round(Y(G.fb * 0.44, nearZ(xm))) - 5 : Math.round(Y(G.topAt(xm), 0) + (topY(L * 0.5) - Y(G.topAt(L * 0.5), 0))) + trimRows + 2 + (hasAcc ? 2 : 0) + (fine ? 1 : 0));
+      // Lettres posées pour un nom qui finit en endX, décalées d'un bloc dans la place libre ; null si elle manque.
+      const place = (endX, glyphs, strict) => {
+        const job = [], hasAcc = glyphs.some((g) => g.accent);
+        let lx = endX - width, lo = -Infinity, hi = Infinity;
         for (const g of glyphs) {
-          const xm = xmOf(lx + g.w / 2);
-          const ny = A.box ? Math.round(Y(G.fb * 0.44, nearZ(xm))) - 5 : Math.round(Y(G.topAt(xm), 0) + (topY(L * 0.5) - Y(G.topAt(L * 0.5), 0))) + trimRows + 2 + (hasAcc ? 2 : 0) + (fine ? 1 : 0);
-          nameJob.push([g, lx, ny]);
+          const ny = yAt(xmOf(lx + g.w / 2), hasAcc), top = ny - (g.accent ? 2 : 0), bot = ny + 4 + (g.cedil ? 2 : 0);
+          for (let x = lx - 2; x <= lx + g.w + 1; x++) { lo = Math.max(lo, topFree(x) - top); hi = Math.min(hi, botFree(x) - bot); } // marge de deux colonnes : un bout de ligne contre la lettre se lirait comme un trait
+          job.push([g, lx, ny]);
           lx += g.w + 1;
         }
-        nameJob.ink = ink;
+        if (lo > hi) return null;
+        // Un bout de ligne qui commence ou finit sous le nom se lit comme un trait souligné : le nom l'évite si possible.
+        if (strict) for (let x = endX - width - 5, seen = bootSeen(x - 1); x <= endX + 5; x++) if (bootSeen(x) !== seen) return null;
+        const dy = lo > 0 ? lo : hi < 0 ? hi : 0;
+        for (const j of job) j[2] += dy;
+        return job;
+      };
+      const end0 = Math.round(X(L * (A.lift ? 0.8 : A.box ? 0.84 : 0.87))); // coque portée : le dessous remonte vers l'étrave
+      // Faute de place, on renonce dans l'ordre : aux accents et à la cédille, puis à éviter les bouts de ligne
+      // blanche, puis au pictogramme de la cargaison (qu'un nom trop reculé ne laisse plus peindre devant lui).
+      const full = nameGlyphs(o.name), plain = full.map((g) => ({ ...g, accent: null, cedil: false }));
+      const embX = minX + (A.emblem && !tiny ? (fine ? 8 : 10) + 1 : 0);
+      for (const from of embX > minX ? [embX, minX] : [minX]) for (const strict of [true, false]) for (const glyphs of full.some((g) => g.accent || g.cedil) ? [full, plain] : [full]) {
+        for (let endX = end0; endX - width > from && !nameJob.length; endX--) {
+          const job = place(endX, glyphs, strict);
+          if (!job) continue;
+          nameStart = xmOf(endX - width);
+          nameJob.push(...job);
+          nameJob.ink = ink;
+        }
       }
     }
     // Pictogramme de la cargaison (gaz, pétrole, chimie, fruits, voitures), devant le nom.
