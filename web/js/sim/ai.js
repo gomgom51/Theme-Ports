@@ -588,6 +588,18 @@ const fleetPoints = (typeId) => Math.max(0.4, Math.sqrt(SHIP_TYPES[typeId].dwt /
 // l'âge de son style atteint, par un neuf de la même famille (le vieux est vendu à la livraison). Sous le plafond :
 // elle grandit avec du neuf quand sa trésorerie dépasse le seuil de son style. Elle emprunte au chantier comme le joueur
 // (« Emprunter et acheter ») si son style emprunte, sans dépasser sa dette maximale, et prend les options de son style.
+const aiYard = (typeId, opts) => (act.yardSooner('busan', typeId) ? 'busan'
+  : Object.keys(act.YARDS).find((y) => opts.includes(act.YARDS[y].free)) || AI_RENEW.yard);
+// Commande annulée dans un chantier (sim/yarddeal.js) : l'ordinateur la prend si le modèle est des siens, sous sa
+// limite de navires, avec de quoi payer comptant et garder une marge.
+export const AI_YARD_DEAL = { cash: 1.5 };
+export function aiTakesDeal(state, company, d) {
+  if (!company.ai || company.bankrupt || company.cash < d.price * AI_YARD_DEAL.cash) return false;
+  if (company.ai.pool && !company.ai.pool.includes(d.type)) return false;
+  if (company.ai.leaning === 'vertueux' && SHIP_TYPES[d.type].holds.includes('liquide')) return false;
+  const fleet = shipsOf(state, company.id).length + state.orders.filter((o) => o.owner === company.id).length;
+  return fleet < shipLimit(state, company);
+}
 function aiNewBuild(state, rng, company, ships, { atCap, avgFreight, prudent, value, S }) {
   if (company.ai.leaning === 'ombre' && sealedTransponder({ gen: genNow(state) })) return false; // ni colis ni affaires noires
   if (avgFreight < 0.88) return false; // marché déprimé : on attend la reprise
@@ -623,7 +635,11 @@ function aiNewBuild(state, rng, company, ships, { atCap, avgFreight, prudent, va
       * (company.ai.leaning === 'batisseur' && !ships.some((sh) => SHIP_TYPES[sh.type].holds[0] === T.holds[0]) ? 4 : 1)]);
   if (!options.length) return false;
   const typeId = rng.weighted(options), opts = optsFor(typeId);
-  const r = act.orderNewShip(state, company.id, typeId, yard, null, { opts, loan: act.newBuildPrice(state, company, typeId, yard, opts) > company.cash });
+  // Le chantier par sa spécialité (actions.YARDS) : Busan pour ses gaziers et géants, sinon celui qui offre une option
+  // que veut son style, sinon le moins cher ; le chantier national d'abord. Gardé s'il reste dans le budget.
+  const pick = nationalYard(company) || aiYard(typeId, opts);
+  const at = act.newBuildPrice(state, company, typeId, pick, opts) <= budget ? pick : yard;
+  const r = act.orderNewShip(state, company.id, typeId, at, null, { opts, loan: act.newBuildPrice(state, company, typeId, at, opts) > company.cash });
   if (!r.ok) return false;
   if (old) old.aiRetire = state.orders[state.orders.length - 1].id; // vendu à la livraison du remplaçant
   return true;

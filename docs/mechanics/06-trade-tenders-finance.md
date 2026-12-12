@@ -90,7 +90,7 @@ them. Now the price the player aimed at is kept, and the sale is judged against 
 ## Open-opportunity cap (`OPPS`, owner's call)
 
 The world never has more than `OPPS.max` = 5 opportunities open at once: live tenders + bargain lots + dubious lots
-+ the open auction + emergency-aid groups (one per disaster: `to:charity.t`), prospecting leads excluded
++ the open auction + the open cancelled yard order ([07](07-ships-crew-equipment.md)) + emergency-aid groups (one per disaster: `to:charity.t`), prospecting leads excluded
 (`openOpps`, `oppsFull`). When it is full, no tender, lot, dubious lot, auction or disaster appears (each roll is
 skipped), and an event's asks are cut short (only what was created is announced). It replaces "+N" and muting in the
 column (owner's call: the column is the news of the world).

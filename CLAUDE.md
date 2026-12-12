@@ -93,7 +93,9 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   gang lots in shady ports, rewritten-papers surcharge, customs odds and penalty), the cap on open opportunities
   (`OPPS`, world news: tenders, lots, dubious lots, auction, aid) and cargo financing (`FINANCE`: share lent and rate per port profile, destination bonus, track record,
   60-day term, late and early-repayment fees, exposure cap = half the net worth) in `web/js/sim/trade.js`; ship auctions (`AUCTION`: frequency, starting
-  price, step, bidders' ceilings) in `web/js/sim/auction.js`; event asks (`asks` on `EVENTS`: tenders or lots a shortage or
+  price, step, bidders' ceilings) in `web/js/sim/auction.js`; yard specialties (`YARDS`: `free` option, Busan `sooner` / `soonerTypes`,
+  Singapour `fullTank`, Rotterdam `wear`, owner's picks 2026-12-12) in `web/js/sim/actions.js` and cancelled yard orders (`YARD_DEAL`:
+  frequency, days on sale, build days, cut, half built, extra option, rival odds; `AI_YARD_DEAL` cash in `ai.js`) in `web/js/sim/yarddeal.js`; event asks (`asks` on `EVENTS`: tenders or lots a shortage or
   surplus opens) in `web/js/sim/events.js`; virtue for a city in need `VIRTUE_SOURCES.tenderNeed` in `core.js`; AI opportunity
   cost of cash locked in cargo `AI_CAPITAL_COST` and the largest possible embargo fine it accepts `EMBARGO_FINE_MAX`
   (share of net worth) in `web/js/sim/ai.js`; prospecting for shippers (`PROSPECT`: duration,

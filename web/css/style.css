@@ -776,6 +776,7 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .opt-row:hover:not(:disabled), .opt-row:focus-visible { border-color: var(--teal); }
 .opt-row.on { background: #e3efee; border-color: var(--teal); }
 .opt-row.closed { opacity: 0.55; cursor: default; }
+.opt-row.gift { cursor: default; } /* option offerte par le chantier (actions.YARDS) : cochée d'office */
 .opt-ico { font-size: 20px; line-height: 1; text-align: center; }
 .opt-txt { display: flex; flex-direction: column; min-width: 0; }
 .opt-txt b { font-weight: 700; font-size: 14px; }

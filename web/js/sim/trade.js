@@ -28,7 +28,7 @@ import { tenderDays } from './perks.js';
 const D = HOURS_PER_DAY;
 
 // ---------- Opportunités du monde ----------
-// Appels d'offres, lots soldés, lots louches, vente aux enchères et appels à l'aide d'urgence : au plus
+// Appels d'offres, lots soldés, lots louches, vente aux enchères, commande annulée et appels à l'aide d'urgence : au plus
 // OPPS.max ouverts en même temps dans le monde, pour que la colonne des opportunités reste lisible. Le
 // compte plein, rien de nouveau n'apparaît (pas même ce qu'un événement aurait amené) avant qu'une ferme.
 export const OPPS = { max: 5 };
@@ -36,7 +36,8 @@ export function openOpps(state) {
   const live = (list) => (list || []).filter((x) => x.left > 0 && x.until > state.t).length;
   const aid = new Set(state.contracts.filter((c) => c.charity && c.takenBy === null && c.expires > state.t).map((c) => `${c.to}:${c.charity.t}`)).size;
   const auction = state.auction && !state.auction.closed && state.auction.until > state.t ? 1 : 0;
-  return live(state.tenders) + live(state.lots) + live(state.dubiousLots) + auction + aid;
+  const deal = state.yardDeal && !state.yardDeal.closed && state.yardDeal.until > state.t ? 1 : 0; // commande annulée (yarddeal.js)
+  return live(state.tenders) + live(state.lots) + live(state.dubiousLots) + auction + deal + aid;
 }
 export const oppsFull = (state) => openOpps(state) >= OPPS.max;
 

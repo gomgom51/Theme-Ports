@@ -30,10 +30,11 @@ import { equipMod, equipUpkeep, burnMod } from './equipment.js';
 import { piracyHour } from './piracy.js';
 import { tradeDaily, loansDaily, eventOpps } from './trade.js';
 import { auctionDaily } from './auction.js';
+import { yardDealDaily } from './yarddeal.js';
 import { resolveProspect } from './prospect.js';
 import { coverage, premiumPerDay } from './insurance.js';
 import { patrolHour } from './patrols.js';
-import { gainXp, aiTrain, skillWear, pointsEarned, XP_STEPS } from './crew.js';
+import { gainXp, aiTrain, hullWear, pointsEarned, XP_STEPS } from './crew.js';
 import { speedMod, autoFuel, selfRepairDaily, genNow, stepsOf, sealedTransponder, tankOf, isElectric, goodOpen, goodGen } from './tech.js';
 import { WARRANTY_DAYS, ELECTRIC, TECH_TRUST, TECH_START } from '../data/tech.js';
 import { iceDaily, isSeasonal, iceOpen, escortFee, escortText, forecastText } from './ice.js';
@@ -88,7 +89,7 @@ export function newGame(opts, ctx) {
     storms: [], canals: {}, strikes: {}, news: [], goodsOpen: [], over: null, payments: [], receivables: [], trustReport: null,
     seaOrder: null, council: null, // ordre des mers (sim/order.js) et conseil maritime (sim/council.js), créés au premier besoin
     bigJobs: [], oilGlut: null, // grosses affaires de l'année (sim/bigjob.js), brut volé sur le marché (events.js)
-    lots: [], dubiousLots: [], auction: null, followUps: [], aidCalls: [], campaignInvites: [], // lots soldés et louches (trade.js), enchères (auction.js), fins d'histoires (events.js), appels d'aide (dark.js), invitations à une campagne commune (plots.js)
+    lots: [], dubiousLots: [], auction: null, yardDeal: null, followUps: [], aidCalls: [], campaignInvites: [], // lots soldés et louches (trade.js), enchères (auction.js), commande annulée (yarddeal.js), fins d'histoires (events.js), appels d'aide (dark.js), invitations à une campagne commune (plots.js)
   };
   state.works = drawWorks(seed, 0, state.settings.duration); // grands travaux de la partie (sim/works.js), tirés à part
   syncWorks(state);
@@ -414,7 +415,7 @@ function sailHour(state, ctx, rng, ship, notes) {
   // Usure : plus rapide pour un vieux navire et par gros temps.
   let wear = eco.wearPerHour(age);
   if (wx.force >= 9) wear += (wx.force - 8) * 0.045 * (1 + (100 - ship.condition) / 100);
-  ship.condition = Math.max(0, ship.condition - wear * skillWear(ship)); // spécialistes de l'entretien
+  ship.condition = Math.max(0, ship.condition - wear * hullWear(ship)); // spécialistes de l'entretien, chantier de Rotterdam
 
   if (wx.storm && wx.force >= 9 && !v.storms.includes(wx.storm.id)) {
     v.storms.push(wx.storm.id);
@@ -802,13 +803,16 @@ function deliverOrder(state, rng, order, notes) {
   // Course technologique (sim/tech.js) : la génération de l'année de la commande, les options, un an de garantie.
   ship.gen = order.gen || 0;
   ship.opts = [...(order.opts || [])];
+  // Spécialité du chantier (actions.YARDS) : l'option offerte reste hors de la cote, l'usure suit le navire.
+  ship.freeOpt = order.free || null;
+  ship.wearK = order.wearK ?? 1;
   ship.elecAhead = order.elecAhead; // ville verte : batterie en avance (sim/home.js electricLead)
   ship.warrantyUntil = state.t + (order.warranty || WARRANTY_DAYS) * D; // chantier national : deux ans
   ship.equipment ??= [];
   if (ship.opts.includes('glace') && !ship.equipment.includes('glace')) ship.equipment.push('glace');
   if (sealedTransponder(ship)) { ship.equipment = ship.equipment.filter((id) => id !== 'brouilleur'); ship.equipOff = (ship.equipOff || []).filter((id) => id !== 'brouilleur'); } // toujours suivi
   winterKit(company, ship); // port d'hiver : classe glace offerte
-  ship.fuel = tankOf(ship) * 0.6;
+  ship.fuel = tankOf(ship) * (order.fullTank ? 1 : 0.6); // Singapour : livré soutes pleines
   shipLog(state, ship, `Livré neuf par le chantier de ${portName(order.yard)}`);
   news(state, `${company.name} prend livraison du ${ship.name}, ${SHIP_TYPES[order.type].name.toLowerCase()} neuf, à ${portName(order.yard)}.`, { company: company.id, kind: 'fleet' });
   const n0 = notes.length;
@@ -841,6 +845,7 @@ function daily(state, ctx, rng, notes) {
   for (const ship of state.ships) if (isIdle(ship) && !onOrders(ship) && shadowHome(companyOf(state, ship), ship.port)) maybeDarkOffer(state, ctx, rng, ship, ship.port, notes, note);
   tradeDaily(state, ctx, rng, notes); // appels d'offres des villes
   auctionDaily(state, rng, notes); // vente aux enchères d'un navire (très rare)
+  yardDealDaily(state, rng, notes); // commande annulée dans un chantier (≈ tous les quatre mois)
   loansDaily(state, notes); // prêts sur cargaison échus
   homeDaily(state, ctx, rng, notes); // ports d'attache : famille d'abord, prêteur de l'ombre
   for (const ship of state.ships) offerFamily(state, ctx, rng, ship); // un contrat familial attend chaque navire libre chez lui

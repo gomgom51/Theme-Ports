@@ -152,7 +152,32 @@ picture). The deck stays bare (`bare` drawing option: no containers). Right colu
 Coque, Superstructure, Peinture, Essais, Livraison; marks as on the advisors' « La route »: ✓ done, numbers, current in
 teal), progress bar, delivery date and days left, the options, the warranty and the price paid. Nothing to decide there:
 the order itself does not change.
-Delivery time = `buildDays` (yard days + options), 20 % shorter for the holder of the record « La flotte complète »,
+**Yard specialties** (owner's picks 2026-12-12, "small perks, more or less balanced, to choose one yard"; `YARDS` in
+`sim/actions.js`): each public yard has one, shown as a hint under the yard chips (`yardPerk` in `ui/panels.js`) and on the
+chip's hover. Shanghai offers 📦 Cales agrandies, Yokohama ⛽ Moteur économique, Singapour ⚙ Moteur renforcé (and delivers
+with full bunkers, `fullTank`), Dubaï ⚓ Faible tirant d'eau (`free`); Busan delivers gas carriers, VLCC, ULCC, Capesize
+and giant container ships 30 % sooner (`sooner`, `soonerTypes`); Rotterdam's ships wear 20 % slower all their life
+(`wear` → `ship.wearK`, read by `hullWear` in `sim/crew.js` with the Entretien skill: sea wear, trip cost estimates and
+crew advice). An express delivery for Dubaï was refused twice by the owner as too strong: delivery-time perks stay
+narrow. A free option is always on (`withFree`), costs neither price nor days, is ticked and locked in the order window
+(« Offert », `optionRows` `free`), and stays OUT of the ship's value (`ship.freeOpt`, skipped by `techValueK`), so it
+never makes a ship worth more than it cost. National yards keep their home perk ([03](03-home-ports.md)); the
+specialty of a public yard that is also a national yard (Busan, Yokohama) stacks with it. Order fields: `free`,
+`fullTank`, `wearK`, `startShare`.
+
+**Cancelled orders** (« Commande annulée », owner's pick 2026-12-12; `sim/yarddeal.js`, `YARD_DEAL`): about every four
+months (`chance` 1/120 a day, one at a time, counted in the open opportunities) a public yard sells a ship whose buyer
+walked away: a given model, this year's generation, the yard's free option and half the time one more option already
+fitted, 10 % below the yard's price (`cut`), no flag aid, on sale 14–21 days, delivered 20–30 days after purchase
+(`build`, shortened by « La flotte complète »). The discount goes into the ship's value (`yardK` = yard factor × 0.9),
+like a cheap yard: resold at once it loses the usual 5 %. First come first served: each day a rival may take it
+(`aiOdds` 5 %, `aiTakesDeal` in `sim/ai.js`: its model, under its ship limit, cash ≥ 1.5 × the price); unsold, it goes
+to a foreign owner (news). Opportunity card (🏗, `ui/opps.js`) with the opportunity sound; « Voir » opens `dealWindow`
+(`ui/panels.js`): the yard's hall with the basin half drained (`showroom:<yard>@0.5`), what is fitted, price, resale,
+delivery, a name, Acheter (bank loan as for an order). The bought order starts its build tracker at half
+(`order.startShare`).
+
+Delivery time = `buildDays` (yard days for this model + paid options), 20 % shorter for the holder of the record « La flotte complète »,
 fixed at the order ([15](15-victories-honours.md)).
 The quote also multiplies by the generation's price (`genPriceK`) and adds the build options (below). Warranty: a
 delivered ship gets free repairs for `WARRANTY_DAYS` (365) days (`ship.warrantyUntil`; `repairCost` returns 0 and

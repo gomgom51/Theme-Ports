@@ -246,8 +246,8 @@ export const aidOwed = (state, ship) => (ship.aid || 0) * Math.max(0, 1 - ageYea
 const SALE_SHARE = 0.95;
 export const salePrice = (state, ship) => Math.max(0, shipValue(state, ship) * SALE_SHARE - aidOwed(state, ship));
 // Revente immédiate d'un navire qu'on s'apprête à acheter (annonce ou commande) : affichée sous son prix.
-export const resaleAt = (state, type, { age = 0, condition = 100, yardK = 1, aid = 0, gen = 0, opts = [] } = {}) =>
-  salePrice(state, { type, builtT: state.t - age * 365 * HOURS_PER_DAY, condition, yardK, aid, gen, opts });
+export const resaleAt = (state, type, { age = 0, condition = 100, yardK = 1, aid = 0, gen = 0, opts = [], freeOpt = null } = {}) =>
+  salePrice(state, { type, builtT: state.t - age * 365 * HOURS_PER_DAY, condition, yardK, aid, gen, opts, freeOpt });
 
 // Un vieux navire consomme plus (coque encrassée, moteur fatigué) et coûte plus
 // cher à entretenir. `age` en années (0 pour un navire neuf ou une estimation).
