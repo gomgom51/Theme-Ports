@@ -3,6 +3,22 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.039
+
+A small release of voices: a few more hidden names now answer back.
+
+### New
+
+- **More hidden voices.** Some names you give your ships and captains are recognised and now speak up, recorded by the
+  author, in French and English where both takes exist (the other take plays while one is missing). Cosmetic only,
+  as always: no name changes money, odds or records.
+
+### Fixed
+
+- **A hidden voice was cut short.** Symptom: one recognised name played only the start of its line. Cause: the sound
+  file had been trimmed at the first pause of the recording. Guard: the whole take is now kept with its natural
+  silence, and every voice file is cut from the author's full recording.
+
 ## v0.038
 
 Giant ships and the car carrier get real work, ports grow during the game, and the technology race slows back down.

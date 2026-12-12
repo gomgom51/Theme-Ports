@@ -16,11 +16,13 @@ const companyEgg = (co) => (co?.human ? eggFor(co.name, 'company') : null);
 
 // Son de départ un départ sur `every` : le premier après le baptême, puis tous les `every` (compteur de voyages du
 // navire, `st.n`). Le baptême est retenu pour la séance ; après un rechargement, le compte part du premier voyage.
+// Celui du navire et celui de son capitaine se comptent à part.
 const namedAt = new Map();
 const cashCount = new Map(); // encaissements depuis le baptême, par navire (cashQuip)
+const namedKey = (ship, egg) => (egg.kind === 'captain' ? `c${ship.id}` : ship.id);
 export function eggDue(ship, egg) {
   if (!egg.every) return true;
-  const n = ship.st?.n ?? 1, base = namedAt.get(ship.id) ?? 0;
+  const n = ship.st?.n ?? 1, base = namedAt.get(namedKey(ship, egg)) ?? 0;
   return n > base && (n - base - 1) % egg.every === 0;
 }
 
@@ -29,8 +31,10 @@ export function shipNamed(app, ship) {
   const egg = shipEgg(ship);
   if (!egg || !humanOwned(app.state, ship)) return;
   app.audio.play('secret'); // tout nom reconnu : le son du secret trouvé, puis le son de l'œuf s'il en a un
-  if (egg.on?.includes('rename')) app.audio.playEgg(egg, SECRET_LEN);
-  if (egg.every) namedAt.set(ship.id, ship.st?.n ?? 0);
+  // Une voix de baptême (`nameFile`) prend la place du son de l'œuf au baptême ; sinon son propre son.
+  if (egg.nameFile) app.audio.playEgg(egg, SECRET_LEN, { file: egg.nameFile, voice: egg.nameVoice });
+  else if (egg.on?.includes('rename')) app.audio.playEgg(egg, SECRET_LEN);
+  if (egg.every) namedAt.set(namedKey(ship, egg), ship.st?.n ?? 0);
   const line = comboFor(egg, captainEgg(ship)) || egg.toast;
   if (line) app.toast(`✨ ${line}`, { timeout: 5000 });
   if (egg.news) news(app.state, egg.news(ship, app.state.companies[ship.owner]), { company: ship.owner, kind: 'fleet' });
@@ -44,6 +48,7 @@ export function captainNamed(app, ship) {
   if (egg.on?.includes('rename')) app.audio.playEgg(egg, SECRET_LEN);
   const line = comboFor(shipEgg(ship), egg) || egg.toast;
   if (line) app.toast(`✨ ${line}`, { timeout: 5000 });
+  if (egg.every) namedAt.set(namedKey(ship, egg), ship.st?.n ?? 0); // sa voix au premier départ qui suit
   if (egg.wager) ship.fogg = null; // le pari repart du jour du baptême
   cashCount.delete(ship.id); // le perroquet parle au premier encaissement après le baptême
 }

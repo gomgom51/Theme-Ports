@@ -21,9 +21,11 @@
 //   Son (ui/audio.js) :
 //     file  : web/sons/oeufs/<file>.mp3 ; sans fichier, le son synthétisé `synth` joue
 //     voice : le fichier est une voix, en deux prises : <file>-fr.mp3 et <file>-en.mp3, selon la langue du joueur
+//             (l'autre prise tant que celle de sa langue manque)
+//     nameFile, nameVoice : une voix de baptême à part (au lieu de `file` au baptême), même règle que file / voice
 //     synth : son du jeu en secours : 'sonar', 'ghost', 'fanfare' (ou rien : silence sans fichier)
 //     on    : quand il joue : 'rename' (au baptême du navire ou du capitaine, à la création de la compagnie),
-//             'depart' (après la corne), 'arrive'
+//             'depart' (après la corne ; un capitaine : au départ de son navire, si le navire n'a pas son propre son), 'arrive'
 //     every : au départ, seulement un départ sur `every` (le premier après le baptême, puis tous les `every`)
 //     replaceHorn : au départ, le son remplace la corne au lieu de la suivre
 //     iceBell : trois coups de cloche au départ vers un port d'hiver (HOME.winter)
@@ -50,8 +52,8 @@ export const EASTER_EGGS = [
   // l'Empereur et Valve en une prise (anglais, pour les deux langues), Serenity en deux (fr / en).
   { id: 'phalanx', kind: 'ship', names: ['Phalanx', 'Phallanx'], file: 'phalanx', synth: 'fanfare', on: ['rename', 'depart'], every: 20, toast: 'Pour l\'Empereur !', map: 'reactor', glow: '#d6e4ff' },
   { id: 'serenity', kind: 'ship', names: ['Serenity'], file: 'serenity', voice: true, on: ['rename'], toast: 'Je suis une feuille dans le vent. Regardez-moi planer.', map: 'reactor', glow: '#ffc861' },
-  { id: 'enterprise', kind: 'ship', names: ['USS Enterprise', 'Enterprise'], file: 'salve-laser', on: ['rename', 'depart'], every: 10, replaceHorn: true, toast: 'Cap sur des eaux inexplorées.', map: 'reactor', glow: '#6fd3ff' },
-  { id: 'falcon', kind: 'ship', names: ['Millennium Falcon', 'Millenium Falcon', 'Faucon Millenium', 'Faucon Millennium'], file: 'salve-laser', on: ['rename', 'depart'], every: 10, replaceHorn: true, toast: 'Un vieux tas de boulons… mais le plus rapide du port.', map: 'reactor', glow: '#b4ecff' },
+  { id: 'enterprise', kind: 'ship', names: ['USS Enterprise', 'Enterprise'], file: 'salve-laser', nameFile: 'enterprise', nameVoice: true, on: ['rename', 'depart'], every: 10, replaceHorn: true, toast: 'Cap sur des eaux inexplorées.', map: 'reactor', glow: '#6fd3ff' },
+  { id: 'falcon', kind: 'ship', names: ['Millennium Falcon', 'Millenium Falcon', 'Faucon Millenium', 'Faucon Millennium'], file: 'salve-laser', on: ['rename', 'depart'], every: 10, replaceHorn: true, nameFile: 'falcon', nameVoice: true, toast: 'Un vieux tas de boulons… mais le plus rapide du port.', map: 'reactor', glow: '#b4ecff' },
   // Compagnies
   { id: 'indes', kind: 'company', names: ['Compagnie des Indes', 'Compagnie des Indes orientales', 'Compagnie française des Indes orientales', 'French East India Company'],
     toast: 'Les vieilles routes des Indes vous attendent.', news: (co) => `${co.name} renaît, deux siècles et demi après sa dissolution.` },
@@ -65,17 +67,24 @@ export const EASTER_EGGS = [
   { id: 'achab', kind: 'captain', names: ['Achab', 'Ahab'], toast: 'Elle est là, quelque part…', map: 'whale' },
   { id: 'flint', kind: 'captain', names: ['Flint'], toast: 'Un perroquet s\'installe sur l\'épaule du capitaine.', cash: 'Pièces de huit ! Pièces de huit !', file: 'flint', on: ['rename'], cashEvery: 4 },
   { id: 'fogg', kind: 'captain', names: ['Fogg', 'Phileas Fogg', 'Mr Fogg', 'Monsieur Fogg'], toast: 'Je parie que je fais le tour du monde en quatre-vingts jours.', wager: 80 },
-  { id: 'luffy', kind: 'captain', names: ['Luffy', 'Monkey D. Luffy'], toast: 'Un chapeau de paille sur la passerelle.', map: 'flag' },
-  { id: 'elsa', kind: 'captain', names: ['Elsa'], toast: 'Un vent glacé se lève dans les voiles.', map: 'snow' },
-  { id: 'goku', kind: 'captain', names: ['Goku', 'Son Goku', 'Sangoku', 'San Goku'], toast: 'Les machines poussées au-delà de leurs limites !', map: 'aura' },
-  { id: 'vegeta', kind: 'captain', names: ['Vegeta', 'Végéta'], toast: 'Le prince des mers ne vise que la première place.', map: 'aura' },
-  { id: 'gohan', kind: 'captain', names: ['Gohan', 'Son Gohan', 'Sangohan', 'San Gohan'], toast: 'Calme en apparence, redoutable quand il le faut.', map: 'aura' },
+  { id: 'luffy', kind: 'captain', names: ['Luffy', 'Monkey D. Luffy'], toast: 'Un chapeau de paille sur la passerelle.', file: 'luffy', on: ['rename'], map: 'flag' },
+  { id: 'ulysse', kind: 'captain', names: ['Ulysse', 'Ulysses', 'Odysseus', 'Ulisse'], toast: 'Le plus long chemin vers le port d\'attache.', file: 'ulysse', voice: true, on: ['depart'], every: 10 },
+  { id: 'kirk', kind: 'captain', names: ['Kirk', 'James Kirk', 'James T. Kirk'], toast: 'Le capitaine prend la passerelle, un sourire en coin.', file: 'enterprise', voice: true, on: ['rename'] },
+  { id: 'picard', kind: 'captain', names: ['Picard', 'Jean-Luc Picard'], toast: 'Le capitaine tire sur sa vareuse, et l\'on met le cap.', file: 'enterprise', voice: true, on: ['rename'] },
+  { id: 'spock', kind: 'captain', names: ['Spock'], toast: 'Un capitaine d\'une logique implacable.', file: 'enterprise', voice: true, on: ['rename'] },
+  { id: 'elsa', kind: 'captain', names: ['Elsa'], toast: 'Un vent glacé se lève dans les voiles.', file: 'elsa', voice: true, on: ['rename'], map: 'snow' },
+  { id: 'goku', kind: 'captain', names: ['Goku', 'Son Goku', 'Sangoku', 'San Goku'], toast: 'Les machines poussées au-delà de leurs limites !', file: 'goku', voice: true, on: ['rename'], map: 'aura' },
+  { id: 'vegeta', kind: 'captain', names: ['Vegeta', 'Végéta'], toast: 'Le prince des mers ne vise que la première place.', file: 'vegeta', voice: true, on: ['rename'], map: 'aura' },
+  { id: 'gohan', kind: 'captain', names: ['Gohan', 'Son Gohan', 'Sangohan', 'San Gohan'], toast: 'Calme en apparence, redoutable quand il le faut.', file: 'goku', voice: true, on: ['rename'], map: 'aura' },
 ];
 
 // Un navire et son capitaine qui vont ensemble : le mot du baptême change.
 const COMBOS = [
   { ship: 'nautilus', captain: 'nemo', toast: 'Mobilis in mobili, Capitaine.' },
   { ship: 'pequod', captain: 'achab', toast: 'Le Pequod a retrouvé son capitaine.' },
+  { ship: 'enterprise', captain: 'kirk', toast: 'L\'Enterprise a retrouvé son capitaine.' },
+  { ship: 'enterprise', captain: 'picard', toast: 'L\'Enterprise a retrouvé son capitaine.' },
+  { ship: 'enterprise', captain: 'spock', toast: 'L\'Enterprise a retrouvé son officier le plus logique.' },
   { ship: 'going-merry', captain: 'luffy', toast: 'L\'équipage au chapeau de paille est au complet.' },
   { ship: 'thousand-sunny', captain: 'luffy', toast: 'L\'équipage au chapeau de paille est au complet.' },
 ];
