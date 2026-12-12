@@ -408,7 +408,9 @@ export class AudioManager {
       const fam = arg ? hornFamily(arg.type) : 'cargo';
       const pitch = arg ? hornPitch(arg.type, arg.id) : 1;
       const egg = arg ? eggFor(arg.name) : null; // œuf de Pâques : un nom de navire qui a son son
-      const sail = egg?.on?.includes('depart') && eggDue(arg, egg) ? egg : null; // `every` : un départ sur N
+      const cap = arg ? eggFor(arg.captainName, 'captain') : null; // ou son capitaine, si le navire n'a rien à dire
+      const due = (e) => (e?.on?.includes('depart') && eggDue(arg, e) ? e : null); // `every` : un départ sur N
+      const sail = due(egg) || due(cap);
       if (sail?.replaceHorn) { this.playEgg(sail); return; }
       const len = this.playHorn(fam, pitch, t, arg ? HORN_SPECIAL[arg.type] : null);
       S.chain(c, out, t + len + 0.2, { gain: 0.12, dur: 0.7, pan: 0.3 });
