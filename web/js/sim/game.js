@@ -1,7 +1,7 @@
 // Boucle de simulation : création d'une partie, avancée du temps heure par heure.
 import { portKind, winterKit, startPort, homeDaily, familyContract, seaLearnK, greenVirtueK, shadowHome, taxDue, taxDay, taxDateText, TAX } from './home.js';
 import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
-import { seizingFlag } from '../data/eggs.js';
+import { seizingFlag, icebergShip, icebergWaters, ICEBERG } from '../data/eggs.js';
 import { SHIP_TYPES, SURVEY } from '../data/ships.js';
 import { GOODS, USEFUL_GOODS, isCleanGood, FUTURE_GOODS, FUTURE_ROUTES } from '../data/goods.js';
 import { Rng, HOURS_PER_DAY, formatDate, dateOf, yearOf } from './util.js';
@@ -368,6 +368,7 @@ function sailHour(state, ctx, rng, ship, notes) {
   }
 
   const pos = pointAlong(route, v.progress);
+  if (company.human && icebergDue(state, ship) && icebergWaters(pos.lon, pos.lat)) { icebergSinks(state, ctx, ship, notes, pos); return; }
   const wx = weatherAt(state, pos.lon, pos.lat);
   const speedFactor = wx.force >= 7 ? Math.max(0.45, 1 - (wx.force - 6) * 0.08) : 1;
   const condFactor = ship.condition < SLOW_BELOW ? 1 - (SLOW_BELOW - ship.condition) / 120 : 1;
@@ -537,6 +538,27 @@ function seizedForCaptain(state, ctx, ship, company, to, notes) {
   note(state, notes, 'detention', ship, `Le ${ship.name} est saisi à son arrivée à ${portName(to)}, puis vendu. Avec ce capitaine, à quoi vous attendiez-vous ?`);
   if (notes.length > n0) Object.assign(notes[n0], { seizure: true, sceneTitle: 'Navire confisqué' }); // la scène de la douane, comme une confiscation par la justice
   removeShip(state, ctx, ship, 'saisi et vendu');
+}
+
+// Œuf de Pâques « Titanic » (data/eggs.js ICEBERG ; choix du propriétaire, 2026-12-12) : cinq ans après son baptême, au
+// premier passage dans les eaux à icebergs du Nord, le navire heurte un iceberg et coule. Comme le capitaine « Hitler »,
+// une exception voulue aux règles : aucun avertissement, aucune assurance, la cargaison perdue avec lui (un prêt sur la
+// cargaison reste dû, removeShip) ; le contrat s'arrête sans pénalité ni perte de confiance ; l'équipage est sauf.
+const icebergDue = (state, ship) => ship.icebergT != null && state.t - ship.icebergT >= ICEBERG.years * 365 * D && icebergShip(ship.name);
+function icebergSinks(state, ctx, ship, notes, pos) {
+  const company = companyOf(state, ship), T = SHIP_TYPES[ship.type];
+  const tr = lastTrip(state, ship);
+  if (tr && tr.d1 == null) tr.d1 = state.t;
+  const st = (state.stats ??= { incidents: {}, detentions: 0, inspections: 0, sinkings: 0, uninsured: 0 });
+  st.sinkings++;
+  st.uninsured++;
+  shipLog(state, ship, 'Heurte un iceberg et coule');
+  news(state, `Le ${ship.name} (${company.name}) a heurté un iceberg et coulé. L'équipage a été recueilli sain et sauf ; les assureurs, eux, ne paient pas.`, { company: company.id, kind: 'disaster' });
+  const n0 = notes.length;
+  note(state, notes, 'sunk', ship, `Le ${ship.name} a heurté un iceberg et coulé. L'équipage est sauf, l'assurance ne paie rien. À quoi vous attendiez-vous ?`);
+  if (notes.length > n0) notes[n0].titanic = true; // sa scène à lui, « Iceberg droit devant » (main.js ; le naufrage ordinaire tant qu'elle manque)
+  removeShip(state, ctx, ship, 'iceberg');
+  (state.wrecks ??= []).push({ lon: pos.lon, lat: pos.lat, name: ship.name, t: state.t, type: T.name });
 }
 
 function arrive(state, ctx, ship, notes, rng) {
