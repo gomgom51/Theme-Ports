@@ -1425,6 +1425,7 @@ export default {
   "Au rythme du mois dernier ({0} de bénéfice), il serait remboursé en {1} mois environ.": "At last month's pace ({0} profit), it would be repaid in about {1} months.",
   "En fin de partie, la dette restante est déduite de votre valeur nette.": "At the end of the game, any remaining debt is deducted from your net worth.",
   "Naufrage !": "Shipwreck!",
+  "Iceberg droit devant": "Iceberg, right ahead",
   "Navire détourné par des pirates": "Ship hijacked by pirates",
   "Attaque repoussée": "Attack repelled",
   "Navire pillé, équipage à l'abri": "Ship looted, crew safe",
