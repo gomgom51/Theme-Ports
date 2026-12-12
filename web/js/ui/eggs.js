@@ -26,14 +26,19 @@ export function eggDue(ship, egg) {
   return n > base && (n - base - 1) % egg.every === 0;
 }
 
+// Le son du baptême : la voix à part (`nameFile`, une au hasard s'il y en a plusieurs), sinon le son de l'œuf.
+function christen(app, egg) {
+  const file = Array.isArray(egg.nameFile) ? egg.nameFile[Math.floor(Math.random() * egg.nameFile.length)] : egg.nameFile;
+  if (file) app.audio.playEgg(egg, SECRET_LEN, { file, voice: egg.nameVoice });
+  else if (egg.on?.includes('rename')) app.audio.playEgg(egg, SECRET_LEN);
+}
+
 // Navire baptisé ou rebaptisé (✎ sur sa fiche).
 export function shipNamed(app, ship) {
   const egg = shipEgg(ship);
   if (!egg || !humanOwned(app.state, ship)) return;
   app.audio.play('secret'); // tout nom reconnu : le son du secret trouvé, puis le son de l'œuf s'il en a un
-  // Une voix de baptême (`nameFile`) prend la place du son de l'œuf au baptême ; sinon son propre son.
-  if (egg.nameFile) app.audio.playEgg(egg, SECRET_LEN, { file: egg.nameFile, voice: egg.nameVoice });
-  else if (egg.on?.includes('rename')) app.audio.playEgg(egg, SECRET_LEN);
+  christen(app, egg);
   if (egg.every) namedAt.set(namedKey(ship, egg), ship.st?.n ?? 0);
   const line = comboFor(egg, captainEgg(ship)) || egg.toast;
   if (line) app.toast(`✨ ${line}`, { timeout: 5000 });
@@ -45,7 +50,7 @@ export function captainNamed(app, ship) {
   const egg = captainEgg(ship);
   if (!egg || !humanOwned(app.state, ship)) return;
   app.audio.play('secret');
-  if (egg.on?.includes('rename')) app.audio.playEgg(egg, SECRET_LEN);
+  christen(app, egg);
   const line = comboFor(shipEgg(ship), egg) || egg.toast;
   if (line) app.toast(`✨ ${line}`, { timeout: 5000 });
   if (egg.every) namedAt.set(namedKey(ship, egg), ship.st?.n ?? 0); // sa voix au premier départ qui suit
@@ -59,7 +64,7 @@ export function companiesNamed(app) {
     const egg = companyEgg(co);
     if (!egg) continue;
     app.audio.play('secret');
-    if (egg.on?.includes('rename')) app.audio.playEgg(egg, SECRET_LEN);
+    christen(app, egg);
     if (egg.toast) app.toast(`✨ ${egg.toast}`, { timeout: 8000 });
     if (egg.news) news(app.state, egg.news(co), { company: co.id, kind: 'fleet' });
   }

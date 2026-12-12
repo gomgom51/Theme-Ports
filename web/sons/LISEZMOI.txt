@@ -61,6 +61,11 @@ oeufs/luffy.mp3  voix de baptême du capitaine « Luffy », une seule prise (jap
             l'auteur du jeu avec Suno (de 0,2 à 4,95 s). Musique retirée (séparation voix / musique, modèle MDX-Net
             « Kim_Vocal_2 » d'Ultimate Vocal Remover), voix montée de 5 demi-tons (formants de 2), choix de l'auteur ;
             -21 LUFS
+oeufs/tatiana-*.mp3  voix des œufs « Tatiana » (choix de l'auteur), enregistrées par l'auteur du jeu, une prise pour
+            les deux langues : navire (au baptême « bateau » ou « beau », au hasard ; « bon-vent » au premier départ
+            après le baptême puis un sur dix), capitaine (« capitaine » au baptême, « bon-vent » aux départs comme le
+            navire), compagnie (« bienvenue » en début de partie). Premières prises (« bon-vent » : de 9,4 à 11 s),
+            silences coupés, -21 LUFS
 oeufs/nemo-fr.mp3, oeufs/nemo-en.mp3  voix de l'œuf de Pâques du capitaine « Nemo » (au baptême, une prise par
             langue), enregistrée par l'auteur du jeu. Silences coupés, souffle atténué, -21 LUFS
 oeufs/flint.mp3  le perroquet du capitaine « Flint » (au baptême, puis au premier encaissement et un sur quatre) :
