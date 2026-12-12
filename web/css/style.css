@@ -438,8 +438,9 @@ html.no-motion .now-chip.in { animation: none; }
 .so-cut { position: absolute; top: 3px; bottom: 3px; left: calc(3px + var(--x) * 4.6px); width: 2px; margin-left: -1px; background: var(--ink); opacity: 0.55; }
 .so-win { position: absolute; top: -6px; bottom: -6px; left: calc(3px + var(--x) * 4.6px); width: 4px; margin-left: -2px; border-radius: 2px;
   background: linear-gradient(#f4f6f7, #aab4ba); box-shadow: 0 0 0 1.5px var(--ink); }
-/* Le curseur : une aiguille (markSvg dans ui/seaorder.js), qui glisse d'un mouvement à l'autre ; .ghost = où il était le 1er. */
-.so-mark { position: absolute; top: -14px; left: calc(3px + var(--pos) * 4.6px); width: 24px; height: 58px; margin-left: -12px; line-height: 0;
+/* Le curseur : une aiguille de compas (markSvg dans ui/seaorder.js), pivot sur la valeur, qui glisse d'un mouvement à l'autre ;
+   .ghost = où il était le 1er. */
+.so-mark { position: absolute; top: -13px; left: calc(3px + var(--pos) * 4.6px); width: 30px; height: 60px; margin-left: -15px; line-height: 0;
   pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35)); transition: left 0.6s ease-out; }
 .so-mark svg { display: block; width: 100%; height: 100%; }
 .so-mark.ghost { filter: none; transition: none; opacity: 0.85; }

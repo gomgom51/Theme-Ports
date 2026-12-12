@@ -115,22 +115,20 @@ function drawings() {
   art = { knife, star };
   return art;
 }
-// Le curseur (choix du propriétaire 2026-12-12, à la place de la gélule) : une aiguille, tête pointée vers la barre à la
-// couleur du palier, tige fine à travers la barre qui finit en pointe ; liseré d'encre, halo crème pour les deux moitiés.
-// ghost : la même en pointillés, là où l'ordre était le 1er du mois.
-const CREAM = '#f3eee2';
-function markSvg(c, ghost) {
-  const head = 'M1 1H23L12 16Z', stem = 'M10 12H14V50L12 56L10 50Z';
-  if (ghost) {
-    const dash = `fill="none" stroke="${K}" stroke-width="1.6" stroke-dasharray="3 2.4" stroke-linejoin="round"`;
-    return `<svg viewBox="0 0 24 58" aria-hidden="true"><path d="${head}" ${dash}/><path d="M12 16V55" ${dash}/></svg>`;
-  }
-  return `<svg viewBox="0 0 24 58" aria-hidden="true">`
-    + `<path d="${head}" fill="none" stroke="${CREAM}" stroke-width="5" stroke-linejoin="round"/>`
-    + `<path d="${stem}" fill="none" stroke="${CREAM}" stroke-width="4" stroke-linejoin="round"/>`
-    + `<path d="${stem}" fill="${c}" stroke="${K}" stroke-width="1.5" stroke-linejoin="round"/>`
-    + `<path d="${head}" fill="${c}" stroke="${K}" stroke-width="2" stroke-linejoin="round"/>`
-    + `<path d="M5 3.5H12" stroke="rgba(255,255,255,0.5)" stroke-width="1.5" stroke-linecap="round"/></svg>`;
+// Le curseur (choix du propriétaire 2026-12-12, à la place de la gélule) : une aiguille de compas, losange à deux tons (le
+// nord à la couleur du palier, le sud en acier), son pivot sur la valeur ; elle penche vers où l'ordre va ce mois-ci (dir :
+// −1 vers l'étoile de la Mafia, 1 vers l'étoile d'or, 0 droite). Liseré d'encre, halo crème pour les deux moitiés.
+// ghost : la même, droite et en pointillés, là où l'ordre était le 1er du mois.
+const CREAM = '#f3eee2', STEEL = '#3d4f59';
+function markSvg(c, ghost, dir = 0) {
+  const all = 'M15 3L21.5 30L15 57L8.5 30Z';
+  if (ghost) return `<svg viewBox="0 0 30 60" aria-hidden="true"><path d="${all}" fill="none" stroke="${K}" stroke-width="1.5" stroke-dasharray="3 2.4" stroke-linejoin="round"/></svg>`;
+  return `<svg viewBox="0 0 30 60" aria-hidden="true"><g transform="rotate(${dir * 28} 15 30)">`
+    + `<path d="${all}" fill="none" stroke="${CREAM}" stroke-width="5.5" stroke-linejoin="round"/>`
+    + `<path d="M8.5 30L21.5 30L15 57Z" fill="${STEEL}"/><path d="M15 3L21.5 30L8.5 30Z" fill="${c}"/>`
+    + `<path d="M15 3V57" stroke="rgba(0,0,0,0.25)" stroke-width="1"/>`
+    + `<path d="${all}" fill="none" stroke="${K}" stroke-width="1.8" stroke-linejoin="round"/></g>`
+    + `<circle cx="15" cy="30" r="4.6" fill="#dfe5e8" stroke="${K}" stroke-width="1.6"/><circle cx="14" cy="29" r="1.4" fill="#fff"/></svg>`;
 }
 // Rayons de carte marine : une gerbe derrière l'étoile de la Mafia, la même en miroir derrière l'étoile d'or, chacune sur sa moitié.
 function raysSvg(w, hh, [kx, ky], [sx, sy]) {
@@ -275,7 +273,7 @@ export function stepSeaOrder(app) {
   // Le curseur glisse depuis sa place précédente (la carte est redessinée à chaque mouvement).
   const was = el.dataset.pos == null ? pv : +el.dataset.pos;
   el.dataset.pos = pv;
-  const mark = h('i.so-mark', { style: { '--pos': was, '--c': S.col }, html: markSvg(S.col, false) });
+  const mark = h('i.so-mark', { style: { '--pos': was, '--c': S.col }, html: markSvg(S.col, false, dir) });
   el.replaceChildren(
     h('span.so-head', [h('span.so-title', 'Ordre des mers'), h('span.so-stage', { style: { '--c': S.col } }, [
       h('i'), S.name, dir ? h('b.so-dir', { class: dir < 0 ? 'down' : 'up' }, dir < 0 ? '▼' : '▲') : null,

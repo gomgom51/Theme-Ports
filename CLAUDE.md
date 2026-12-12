@@ -291,7 +291,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   ranking and of its height, on a grey storm sea with chart rays behind the knife and, mirrored, behind the star; the
   knife planted point-down in a table (never a generic dagger) on the left, the gold star on the right; one bar, purple
   shadows fading into white marble, in five equal zones (Sans loi, Eaux troubles, Équilibre, Surveillées, Sous contrôle
-  = `orderBand`), a needle in the colour of its zone (owner's pick 2026-12-12, not a round capsule), no number on it; each move shows
+  = `orderBand`), a compass needle, north half in the colour of its zone, leaning toward the month's heading (owner's pick 2026-12-12, not a round capsule), no number on it; each move shows
   its arrow and cause in the card's title row, never over the map, no figure, no sound, and the bar keeps the month's trail
   (dotted needle on the 1st's place, hatched stretch, ▼ / ▲ in the stage pill; owner's pick 2026-12-12, « like trust and virtue »); under it, on the journal's cream paper, what the
   stage changes (arrows); a silver line at 10 where the shadow victory ends; hover = the six rules of the day, hover

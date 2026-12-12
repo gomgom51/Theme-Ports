@@ -164,9 +164,11 @@ marble (the reputation's), with a silver-to-gold rim, cut into five equal zones,
 | Sous contrôle | over 90 | gold |
 
 Inside a zone the marker moves in a straight line, so 60 sits just right of the middle. No number on the bar. The marker
-is a needle (owner's pick 2026-12-12, it replaced a round capsule judged generic and hard to read; `markSvg`): a head
-pointing down at the bar in the stage's colour, a thin stem through the bar ending in a point, ink outline and cream halo
-so it reads on both halves. It slides from its last place at each move. A
+is a compass needle (owner's picks 2026-12-12: a plain needle replaced a round capsule judged generic and hard to
+read, then « something more symbolic, like a compass needle »; `markSvg`): a two-tone diamond, the north half in the
+stage's colour and the south half steel, its pivot cap on the value; it leans toward where the order heads this month
+(toward the Mafia star when falling, the gold star when rising) and stands upright when the month is still. Ink outline and
+cream halo so it reads on both halves. It slides from its last place at each move. A
 silver line (the shadow victory's outline colour) marks `VICTORY.shadowOrder` (10), where « La flotte fantôme » is won,
 while that victory is on (owner's pick 2026-12-09, v0.034). The
 stage's name is on a paper pill next to the title. Under the bar, on the journal's cream paper, what the stage
@@ -192,8 +194,8 @@ shows its arrow and cause (« ▼ méfait », « ▲ haut fait », « ▲ retour
 card's title row, above the needle or just right of the stage pill, never over the map; purple toward the Mafia star,
 gold toward the gold star; no figure and no sound. `watchMoves` compares `seaOrder.moves` with the previous frame (and
 `seaOrder.last` when the month closes), so nothing is saved for it; one pill at a time, 0.8 s apart, the same cause
-merged and at most four waiting when the game runs fast. The bar keeps the month's trail: the needle where the order stood
-on the 1st (`seaOrder.from`) dotted, the stretch since then hatched in cream and ink between ink edges, and ▼ or ▲ in the
+merged and at most four waiting when the game runs fast. The bar keeps the month's trail: an upright dotted needle where the order
+stood on the 1st (`seaOrder.from`), the stretch since then hatched in cream and ink between ink edges, and ▼ or ▲ in the
 stage pill once the month moved a tenth of a point; the tooltip says what the dotted needle is. It resets on the 1st.
 
 Music (owner's pick 2026-12-11): while the gauge is under `LAWLESS_SONG_ORDER` (20, in `ui/jukebox.js`), every
