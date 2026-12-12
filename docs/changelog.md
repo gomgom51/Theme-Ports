@@ -5,13 +5,44 @@ included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their 
 
 ## v0.041
 
+Shipyards each get a specialty and sometimes sell a cancelled order, golden deals become the best offer for real,
+the advisor moves out of your ships' way, and scenes start with their sound. Yard specialties, cancelled orders and
+the new golden-deal pay are **not balance-tested** yet (they wait for the final balance pass).
+
 ### New
 
+- **Every shipyard has a specialty.** Shanghai gives bigger holds, Yokohama the eco engine and Singapour the +1 knot
+  engine (delivered with full bunkers), Dubaï the shallow-draught option, all for free; Busan delivers gas carriers,
+  VLCC, ULCC, Capesize and giant container ships 30 % sooner; Rotterdam ships wear 20 % slower for life. A free option
+  shows « Offert » in the order window and adds nothing to the ship's value, so there is nothing to flip.
+- **Yards have names.** Each yard is now a brand with its city in the name (all names made up), national yards too.
+- **« Commande annulée ».** About every four months a yard sells a half-built ship from a cancelled order, 10 % under
+  its price, with no flag aid, delivered 20 to 30 days later. It shows among the opportunities and rivals can take it
+  first. The discount stays in the ship's value: an instant resale loses money.
+- **Golden deals are the best offer, every time.** A golden deal is now priced to pay at least 50 % more per day than
+  the best other contract in its port for the ship size it is meant for, checked every day while it is open (its pay
+  only goes up). The ★ tag, golden card and coin sound only show on a ship the deal beats by at least 25 % a day over
+  every contract it could take there; elsewhere it is a plain card.
+- **The advisor pops in on the left.** The talking box used to sit at the bottom of the map, over your ships. It now
+  slides in from the left over the opportunities column, under its button, with a light bell strike.
 - **A new projector sound for scenes.** Small films now open with an 8 mm film camera starting to roll (2.5 s),
   replacing the short click and whirr of v0.037.
+- **A new sound when trust drops**, a man doing a cartoon crow in place of the real one.
+- **More hidden voices.** Some names now speak again now and then when they arrive in port (one arrival in twenty),
+  and a few new names answer back.
 
 ### Fixes
 
+- **Golden deals often paid less than a plain contract.** A golden deal paid its own cargo's usual freight × 1.6–2.2
+  but was never compared with the other offers in its port, and every ship whose hold fitted heard the coins: a ship
+  much bigger than the cargo carried those tonnes at its own cost and did better on an ordinary contract. Cause: no
+  comparison with the port's offers. Guard: the deal is priced against the port's best contract every day, and gold
+  only shows where the test says it pays.
+- **Ship names were crossed by the hull's lines.** On some hulls (laden container ships, tankers, old cargo ships)
+  the white boot-top line or the trim ran through the name near the bow, so letters misread. Cause: the name was
+  painted over the hull's lines without keeping a clear row. Guard: every letter keeps a bare row above and below
+  it and clear columns at its sides, the line gives way under the name, and a check over 3,520 renders of every ship
+  type found no letter touching a line (86 before).
 - **The scene sound came late or not at all.** The projector waited its turn behind the bell, trust and virtue
   sounds, so a harp or bell still playing pushed it back by up to four seconds, often after a short scene had already
   closed. It now starts the instant the scene appears, whatever else is playing; the bell, trust and virtue sounds
