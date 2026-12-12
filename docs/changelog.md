@@ -3,6 +3,13 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.041
+
+### New
+
+- **A new projector sound for scenes.** Small films now open with an 8 mm film camera starting to roll (2.5 s),
+  replacing the short click and whirr of v0.037.
+
 ## v0.040
 
 The order of the seas now visibly moves, Max shows you around from the first minute, two company colours stop

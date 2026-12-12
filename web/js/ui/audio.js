@@ -60,8 +60,8 @@ const SAMPLES = {
   trustUp: 'sons/confiance-plus.mp3', trustDown: 'sons/confiance-moins.mp3', virtueUp: 'sons/vertu-plus.mp3', virtueDown: 'sons/vertu-moins.mp3',
   // Une affaire en or paraît pour la première fois sur la fiche d'un navire : une pluie de pièces.
   gold: 'sons/pieces-or.mp3',
-  // Une petite scène s'ouvre : le projecteur, déclic puis ronron (« super 8 camera roll », freesound_community, Pixabay,
-  // fourni par Clement, 2026-12-11), à la place des trois coups de cloche du temps qui s'arrête.
+  // Une petite scène s'ouvre : la caméra 8 mm qui se met à tourner, 2,5 s (« 8mm Film Camera », JamesMontour, Freesound,
+  // CC0, fourni par Clement, 2026-12-12), à la place des trois coups de cloche du temps qui s'arrête.
   projector: 'sons/projecteur.mp3',
   // Une opportunité du monde paraît (appel d'offres, lot, enchère, piste de prospection) : « Maritime Alert »
   // (Suno, fourni par l'auteur ; son à elle, pas la cloche).
@@ -384,7 +384,7 @@ export class AudioManager {
       return this.playSample('bell', { gain: 0.32, duration: 1.3, fadeOut: 0.4, at }) || 0;
     }
     if (name === 'projector') {
-      // Une petite scène s'ouvre (playScene) : déclic puis ronron du projecteur ; rien s'il manque.
+      // Une petite scène s'ouvre (playScene) : la caméra 8 mm se met à tourner ; rien s'il manque.
       return this.playSample('projector', { gain: 0.7, fadeOut: 0.1, at }) || 0;
     }
     // Confiance et vertu : fichiers de SAMPLES (sons/confiance-plus.mp3…) ; synthèse si l'un manque.
