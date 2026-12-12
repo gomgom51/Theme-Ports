@@ -46,7 +46,7 @@ oeufs/elsa-fr.mp3, oeufs/elsa-en.mp3  voix de baptême du capitaine « Elsa », 
             l'auteur du jeu avec Suno (française : première prise, de 0,2 à 2,6 s, avec sa pause naturelle ; anglaise :
             la prise entre 7 et 11 s, choix de l'auteur, silences coupés), -21 LUFS
 oeufs/goku-fr.mp3, oeufs/goku-en.mp3  voix de baptême des capitaines « Goku » et « Gohan » (les mêmes, choix de l'auteur), une prise par langue, faites par
-            l'auteur du jeu avec Suno (française : la prise entre 7 et 14,6 s, le souffle d'élan compris ; anglaise : la
+            l'auteur du jeu avec Suno (française : la prise entre 7 et 14,6 s, le souffle d'élan compris, montée de 2 demi-tons, formants gardés ; anglaise : la
             première prise, de 0,15 à 6,85 s ; choix de l'auteur, fin du dernier mot gardée), -21 LUFS
 oeufs/vegeta-fr.mp3, oeufs/vegeta-en.mp3  voix de baptême du capitaine « Vegeta », une prise par langue, faites par
             l'auteur du jeu avec Suno (française : de 9,05 à 14,45 s, fin du dernier mot gardée ; anglaise : de 7 à
