@@ -55,7 +55,8 @@ const MOOD_FALLBACK = { blacklistb: 'blacklist' };
 // Sons enregistrés (prioritaires sur les versions synthétisées quand ils existent).
 const SAMPLES = {
   fuel: 'sons/pompe.mp3', cash: 'sons/caisse.mp3', bell: 'sons/cloche.mp3', tick: 'sons/tic-tac.mp3', nofuel: 'sons/tasse-vide.mp3',
-  // Confiance : un strike au bowling quand elle monte, deux longs croassements de corbeau quand elle baisse.
+  // Confiance : un strike au bowling quand elle monte, un homme qui fait le corbeau des dessins animés japonais quand
+  // elle baisse (« ahô… ahô »).
   // Vertu : harpe qui monte / qui retombe.
   trustUp: 'sons/confiance-plus.mp3', trustDown: 'sons/confiance-moins.mp3', virtueUp: 'sons/vertu-plus.mp3', virtueDown: 'sons/vertu-moins.mp3',
   // Une affaire en or paraît pour la première fois sur la fiche d'un navire : une pluie de pièces.
@@ -388,7 +389,7 @@ export class AudioManager {
       return this.playSample('projector', { gain: 0.7, fadeOut: 0.1, at }) || 0;
     }
     // Confiance et vertu : fichiers de SAMPLES (sons/confiance-plus.mp3…) ; synthèse si l'un manque.
-    // Le strike et le corbeau sont calés au même volume ; fondu court pour ne pas rogner le second croassement.
+    // Le strike et le corbeau sont calés au même volume ; fondu court pour ne pas rogner le dernier « ahô ».
     const trust = name.startsWith('trust');
     const len = this.playSample(name, { gain: trust ? 0.7 : 0.5, fadeOut: trust ? 0.1 : 0.3, at });
     if (len) return len;
