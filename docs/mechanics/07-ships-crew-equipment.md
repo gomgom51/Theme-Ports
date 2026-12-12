@@ -153,8 +153,14 @@ Coque, Superstructure, Peinture, Essais, Livraison; marks as on the advisors' «
 teal), progress bar, delivery date and days left, the options, the warranty and the price paid. Nothing to decide there:
 the order itself does not change.
 **Yard specialties** (owner's picks 2026-12-12, "small perks, more or less balanced, to choose one yard"; `YARDS` in
-`sim/actions.js`): each public yard has one, shown as a hint under the yard chips (`yardPerk` in `ui/panels.js`) and on the
-chip's hover. Shanghai offers 📦 Cales agrandies, Yokohama ⛽ Moteur économique, Singapour ⚙ Moteur renforcé (and delivers
+`sim/actions.js`): each public yard has one. Yards read as brands (owner's pick 2026-12-12, « think marketing », city kept
+in the name): `ui/yards.js` gives each a made-up company name with its city (Shanghai Yunhai Shipbuilding, Busan Gorae
+Heavy Industries, Yokohama Tsuru Zosen, Singapore Lion Marine, Dubai Dhow & Steel, Rotterdam Oranjewerf; national yards
+Ras Laffan Gas Yards, Haifa Carmel Shipyards, Gdańsk Bursztyn Yard; checked against real yards, listed in
+`tools/i18n-ignore.json`), its seal colour (`sealColor` in `showroompx.js`) and a slogan for its specialty (`yardPerk`).
+The Neuf tab's yard chips start with the specialty's icon (`yardChip`), the chosen yard gets a plaque above the ships
+(`yardPlaque`: seal, brand, city and delay, slogan in large type), the order window a ribbon over the showroom picture
+(`yardRibbon`), and the cancelled-order card, window and build tracker name the brand. Shanghai offers 📦 Cales agrandies, Yokohama ⛽ Moteur économique, Singapour ⚙ Moteur renforcé (and delivers
 with full bunkers, `fullTank`), Dubaï ⚓ Faible tirant d'eau (`free`); Busan delivers gas carriers, VLCC, ULCC, Capesize
 and giant container ships 30 % sooner (`sooner`, `soonerTypes`); Rotterdam's ships wear 20 % slower all their life
 (`wear` → `ship.wearK`, read by `hullWear` in `sim/crew.js` with the Entretien skill: sea wear, trip cost estimates and
