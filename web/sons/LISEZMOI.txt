@@ -36,7 +36,8 @@ oeufs/salve-laser.mp3  œufs de Pâques « USS Enterprise » et « Millennium Fa
             (1,4 s), -21 LUFS
 oeufs/phalanx.mp3, oeufs/serenity-fr.mp3, oeufs/serenity-en.mp3, oeufs/valve.mp3  voix des œufs de Pâques « Phalanx »
             (un départ sur vingt et au baptême ; une prise anglaise pour les deux langues), « Serenity » (au baptême, une
-            prise par langue) et « Valve » (création de la compagnie ; prise anglaise pour les deux langues). Faites par
+            prise par langue) et « Valve » (création de la compagnie ; prise anglaise pour les deux langues, ses deux phrases,
+            le silence entre elles ramené à 0,45 s). Faites par
             l'auteur du jeu avec Suno (abonnement Premium : usage commercial), meilleure prise coupée, -21 LUFS
 oeufs/nemo-fr.mp3, oeufs/nemo-en.mp3  voix de l'œuf de Pâques du capitaine « Nemo » (au baptême, une prise par
             langue), enregistrée par l'auteur du jeu. Silences coupés, souffle atténué, -21 LUFS
