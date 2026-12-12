@@ -1153,58 +1153,63 @@ function buildShip(typeId, o) {
       }
     }
     // Nom à la proue : il suit la tonture, n'est jamais coupé et passe par-dessus la rouille.
-    // Chaque colonne d'une lettre garde une rangée de coque nue au-dessus (sous le liseré, qui monte
-    // par marches vers l'étrave) et au-dessous (avant la ligne blanche des œuvres vives et la bande
-    // du transporteur de voitures) : sinon un liseré ou une ligne blanche colle à la lettre et la
-    // déforme (un T souligné se lit I). Le nom entier se décale d'un bloc pour tenir ; s'il ne tient
-    // pas, il recule vers l'arrière, où le flanc est plus haut.
+    // Il garde une rangée de coque nue au-dessus de chaque lettre (sous le liseré, qui monte par marches
+    // vers l'étrave) et au-dessous, plus deux colonnes de côté : une ligne collée à une lettre la déforme
+    // (un T souligné se lit I). Le nom se décale d'un bloc pour tenir ; si le flanc est trop bas, la ligne
+    // blanche des œuvres vives s'interrompt sous lui (choix : le nom reste à l'étrave, entier).
     let nameStart = L;
     const nameJob = [];
     if (o.name && W >= (fine ? 200 : 150)) {
       const width = nameGlyphs(o.name).reduce((s, g) => s + g.w + 1, -1);
       const light = luma(C.hull) > 0.55;
       const ink = light ? INK : P.white[fine ? 3 : 4];
-      const minX = X(L * 0.3);
+      const endX = Math.round(X(L * (A.lift ? 0.8 : A.box ? 0.84 : 0.87))); // coque portée : le dessous remonte vers l'étrave
       const topFree = (x) => Math.round(topY(xmOf(x))) + trimRows + 2 + (TRIM2 ? 1 : 0);
-      const botFree = (x) => {
-        const xm = xmOf(x);
-        let y = Math.min(bootRow(xm), Math.round(Y(G.keel(xm), C2 - G.halfWL(xm)))) - 2;
-        if (A.box) y = Math.min(y, Math.round(Y(G.fb * 0.34, nearZ(xm))) - 2);
+      const wlRow = (x) => { const xm = xmOf(x); return Math.round(Y(G.keel(xm), C2 - G.halfWL(xm))); };
+      const lineFree = (x) => bootRow(xmOf(x)) - 2; // au-dessus de la ligne blanche
+      const hullFree = (x) => {
+        let y = wlRow(x) - 2;
+        if (A.box) y = Math.min(y, Math.round(Y(G.fb * 0.34, nearZ(xmOf(x)))) - 2);
         return y;
       };
-      // La ligne blanche se voit-elle dans cette colonne ? En charge, elle n'affleure que par bouts sous la coque.
-      const bootSeen = (x) => { const xm = xmOf(x); return xm < L - G.STEM * 0.4 && bootRow(xm) < Math.round(Y(G.keel(xm), C2 - G.halfWL(xm))); };
-      const yAt = (xm, hasAcc) => (A.box ? Math.round(Y(G.fb * 0.44, nearZ(xm))) - 5 : Math.round(Y(G.topAt(xm), 0) + (topY(L * 0.5) - Y(G.topAt(L * 0.5), 0))) + trimRows + 2 + (hasAcc ? 2 : 0) + (fine ? 1 : 0));
-      // Lettres posées pour un nom qui finit en endX, décalées d'un bloc dans la place libre ; null si elle manque.
-      const place = (endX, glyphs, strict) => {
-        const job = [], hasAcc = glyphs.some((g) => g.accent);
-        let lx = endX - width, lo = -Infinity, hi = Infinity;
+      // Lettres posées pour un nom qui finit en ex, décalées d'un bloc ; null si le liseré ou le fond de la coque manquent.
+      const place = (ex, glyphs, slack) => {
+        const job = [], acc = glyphs.some((g) => g.accent);
+        let lx = ex - width, lo = -Infinity, hi = Infinity, hiLine = Infinity;
         for (const g of glyphs) {
-          const ny = yAt(xmOf(lx + g.w / 2), hasAcc), top = ny - (g.accent ? 2 : 0), bot = ny + 4 + (g.cedil ? 2 : 0);
-          for (let x = lx - 2; x <= lx + g.w + 1; x++) { lo = Math.max(lo, topFree(x) - top); hi = Math.min(hi, botFree(x) - bot); } // marge de deux colonnes : un bout de ligne contre la lettre se lirait comme un trait
+          const xm = xmOf(lx + g.w / 2);
+          const ny = A.box ? Math.round(Y(G.fb * 0.44, nearZ(xm))) - 5 : Math.round(Y(G.topAt(xm), 0) + (topY(L * 0.5) - Y(G.topAt(L * 0.5), 0))) + trimRows + 2 + (acc ? 2 : 0) + (fine ? 1 : 0);
+          const top = ny - (g.accent ? 2 : 0), bot = ny + 4 + (g.cedil ? 2 : 0);
+          for (let x = lx - 2; x <= lx + g.w + 1; x++) { lo = Math.max(lo, topFree(x) - top); hi = Math.min(hi, hullFree(x) + slack - bot); hiLine = Math.min(hiLine, lineFree(x) - bot); }
           job.push([g, lx, ny]);
           lx += g.w + 1;
         }
         if (lo > hi) return null;
-        // Un bout de ligne qui commence ou finit sous le nom se lit comme un trait souligné : le nom l'évite si possible.
-        if (strict) for (let x = endX - width - 5, seen = bootSeen(x - 1); x <= endX + 5; x++) if (bootSeen(x) !== seen) return null;
-        const dy = lo > 0 ? lo : hi < 0 ? hi : 0;
+        const dy = Math.max(lo, Math.min(0, hiLine, hi));
         for (const j of job) j[2] += dy;
+        // En charge, la ligne n'affleure que par bouts : un bout qui finit près du nom se lirait comme un trait souligné.
+        const seen = (x) => { const xm = xmOf(x); return xm < L - G.STEM * 0.4 && bootRow(xm) < wlRow(x); };
+        let mixed = false;
+        for (let x = ex - width - 5; x <= ex + 5 && !mixed; x++) mixed = seen(x) !== seen(ex - width - 6);
+        job.cut = dy > hiLine || mixed;
+        job.span = [ex - width - 5, ex + 5];
         return job;
       };
-      const end0 = Math.round(X(L * (A.lift ? 0.8 : A.box ? 0.84 : 0.87))); // coque portée : le dessous remonte vers l'étrave
-      // Faute de place, on renonce dans l'ordre : aux accents et à la cédille, puis à éviter les bouts de ligne
-      // blanche, puis au pictogramme de la cargaison (qu'un nom trop reculé ne laisse plus peindre devant lui).
-      const full = nameGlyphs(o.name), plain = full.map((g) => ({ ...g, accent: null, cedil: false }));
-      const embX = minX + (A.emblem && !tiny ? (fine ? 8 : 10) + 1 : 0);
-      for (const from of embX > minX ? [embX, minX] : [minX]) for (const strict of [true, false]) for (const glyphs of full.some((g) => g.accent || g.cedil) ? [full, plain] : [full]) {
-        for (let endX = end0; endX - width > from && !nameJob.length; endX--) {
-          const job = place(endX, glyphs, strict);
+      // À l'étrave d'abord ; un flanc vraiment trop bas (petits navires, gros caractères) le fait reculer.
+      // Sur une coque sombre, des lettres claires peuvent encore toucher le trait sombre du fond ; en dernier
+      // recours le nom perd ses accents plutôt que de disparaître.
+      const full = nameGlyphs(o.name);
+      for (const [glyphs, slack] of [[full, 0], ...(light ? [] : [[full, 1]]), [full.map((g) => ({ ...g, accent: null, cedil: false })), 0]]) {
+        for (let ex = endX; ex - width > X(L * 0.3) && !nameJob.length; ex--) {
+          const job = place(ex, glyphs, slack);
           if (!job) continue;
-          nameStart = xmOf(endX - width);
           nameJob.push(...job);
+          nameJob.cut = job.cut;
+          nameJob.span = job.span;
           nameJob.ink = ink;
+          nameStart = xmOf(ex - width);
         }
+        if (nameJob.length) break;
       }
     }
     // Pictogramme de la cargaison (gaz, pétrole, chimie, fruits, voitures), devant le nom.
@@ -1218,6 +1223,15 @@ function buildShip(typeId, o) {
           if (d <= rr - 0.4) b.set(x + xx, cy + yy, '#f7f5ef'); else if (d <= rr + 0.5) b.set(x + xx, cy + yy, fine ? mix(HULL[0], INK, 0.4) : INK);
         }
         pc[size].forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== '.') b.set(x - (size >> 1) + i, cy - (size >> 1) + j, ch === 'B' ? pc.c[1] : pc.c[0]); }));
+      }
+    }
+    // Ligne blanche interrompue sous le nom quand le flanc manque de hauteur : la coque reprend sa teinte.
+    // (sur toute la largeur du nom et cinq colonnes de chaque côté ; le bas des œuvres vives touché par les lettres aussi).
+    if (nameJob.cut) {
+      const bot = Math.max(...nameJob.map(([g, , ny]) => ny + 4 + (g.cedil ? 2 : 0))), top = Math.min(...nameJob.map(([g, , ny]) => ny - (g.accent ? 2 : 0)));
+      for (let x = nameJob.span[0]; x <= nameJob.span[1]; x++) for (let y = top; y <= bot + 3; y++) {
+        const c = b.get(x, y);
+        if (c === P.white[3] || (y <= bot + 1 && BOOT.includes(c))) b.set(x, y, HULL[2]);
       }
     }
     for (const [g, lx, ny] of nameJob) {

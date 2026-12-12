@@ -235,11 +235,13 @@ styles (fine, chunky) draw them. Age shows as rust and dents only on electric sh
 
 **Name on the hull** (`pixelship.js`, every detail view and the event scenes, in both styles): painted near the bow,
 following the sheer, over rust. Each letter keeps one bare hull row above it (under the trim, which climbs in steps
-toward the bow) and one below it (before the white boot-top line, and before the car carrier's band), plus two
-columns at its sides, or a line glued to a letter misreads it (a T underlined reads I, « TIIANIC » in a scene). The
-whole name moves as one block to fit; when it cannot, it slides aft along the hull. It also avoids a short piece of
-boot-top line that shows through a laden hull, ending under it (it read as an underline). Without room it gives up,
-in this order: accents and cedilla, then avoiding those pieces, then the room for the cargo pictogram in front of it.
+toward the bow) and one below it, plus two columns at its sides, or a line glued to a letter misreads it (a T
+underlined reads I, « TIIANIC » in a scene). The whole name moves as one block to fit. Owner's pick 2026-12-12: the
+name stays at the bow, whole; where the hull is too shallow, the white boot-top line (and the boot under it) gives way
+under the letters, and a short piece of that line showing through a laden hull is cleared near the name (it read as
+an underline). Only a hull too shallow even then moves the name aft, a few pixels as a rule; on a dark hull light
+letters may then touch its dark bottom edge, and as a last resort (laden small ships at scene size) the name drops
+its accents and cedilla rather than vanish.
 
 **Future goods and contracts** (owner's design: new goods reserved for newer ships, better paid). Eight goods arrive
 one every nine months, on the 1st of their month (`future: 'YYYY-MM'` in `data/goods.js`, one per hold family; owner's
