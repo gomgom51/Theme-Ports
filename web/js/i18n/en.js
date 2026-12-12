@@ -2921,6 +2921,8 @@ export default {
   "Un vent glacé se lève dans les voiles.": "An icy wind rises in the sails.",
   "Le plus long chemin vers le port d'attache.": "The longest way back to the home port.",
   "Ithaque, enfin : le capitaine est rentré au port d'attache.": "Ithaca at last: the captain is back at the home port.",
+  "Un vieux navire gris, qui ne se presse jamais.": "An old grey ship that is never in a hurry.",
+  "Un capitaine au chapeau pointu prend la barre.": "A captain in a pointed hat takes the helm.",
   "Les machines poussées au-delà de leurs limites": "Engines pushed past their limits",
   "Le prince des mers ne vise que la première place.": "The prince of the seas settles for nothing but first.",
   "Calme en apparence, redoutable quand il le faut.": "Calm on the surface, fearsome when it counts.",

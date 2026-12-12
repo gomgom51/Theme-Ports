@@ -21,14 +21,17 @@ const companyEgg = (co) => (co?.human ? eggFor(co.name, 'company') : null);
 const namedAt = new Map();
 const cashCount = new Map(); // encaissements depuis le baptême, par navire (cashQuip)
 const namedKey = (ship, egg) => (egg.kind === 'captain' ? `c${ship.id}` : ship.id);
-export function eggDue(ship, egg) {
-  if (!egg.every) return true;
+// La voix d'arrivée (`arriveEvery`) se compte de même : l'arrivée du voyage n, compté à son départ.
+export function eggDue(ship, egg, every = egg.every) {
+  if (!every) return true;
   const n = ship.st?.n ?? 1, base = namedAt.get(namedKey(ship, egg)) ?? 0;
-  return n > base && (n - base - 1) % egg.every === 0;
+  return n > base && (n - base - 1) % every === 0;
 }
 
-// Le son du baptême : la voix à part (`nameFile`, une au hasard s'il y en a plusieurs), sinon le son de l'œuf.
-function christen(app, egg) {
+// Le son du baptême : la voix du couple navire-capitaine s'il en a une (COMBOS), sinon la voix à part (`nameFile`,
+// une au hasard s'il y en a plusieurs), sinon le son de l'œuf.
+function christen(app, egg, combo = null) {
+  if (combo?.file) { app.audio.playEgg(egg, SECRET_LEN, { file: combo.file, voice: combo.voice }); return; }
   const file = Array.isArray(egg.nameFile) ? egg.nameFile[Math.floor(Math.random() * egg.nameFile.length)] : egg.nameFile;
   if (file) app.audio.playEgg(egg, SECRET_LEN, { file, voice: egg.nameVoice });
   else if (egg.on?.includes('rename')) app.audio.playEgg(egg, SECRET_LEN);
@@ -39,9 +42,10 @@ export function shipNamed(app, ship) {
   const egg = shipEgg(ship);
   if (!egg || !humanOwned(app.state, ship)) return;
   app.audio.play('secret'); // tout nom reconnu : le son du secret trouvé, puis le son de l'œuf s'il en a un
-  christen(app, egg);
-  if (egg.every) namedAt.set(namedKey(ship, egg), ship.st?.n ?? 0);
-  const line = comboFor(egg, captainEgg(ship)) || egg.toast;
+  const combo = comboFor(egg, captainEgg(ship));
+  christen(app, egg, combo);
+  if (egg.every || egg.arriveEvery) namedAt.set(namedKey(ship, egg), ship.st?.n ?? 0);
+  const line = combo?.toast || egg.toast;
   if (line) app.toast(`✨ ${line}`, { timeout: 5000 });
   if (egg.news) news(app.state, egg.news(ship, app.state.companies[ship.owner]), { company: ship.owner, kind: 'fleet' });
 }
@@ -51,10 +55,11 @@ export function captainNamed(app, ship) {
   const egg = captainEgg(ship);
   if (!egg || !humanOwned(app.state, ship)) return;
   app.audio.play('secret');
-  christen(app, egg);
-  const line = comboFor(shipEgg(ship), egg) || egg.toast;
+  const combo = comboFor(shipEgg(ship), egg);
+  christen(app, egg, combo);
+  const line = combo?.toast || egg.toast;
   if (line) app.toast(`✨ ${line}`, { timeout: 5000 });
-  if (egg.every) namedAt.set(namedKey(ship, egg), ship.st?.n ?? 0); // sa voix au premier départ qui suit
+  if (egg.every || egg.arriveEvery) namedAt.set(namedKey(ship, egg), ship.st?.n ?? 0); // sa voix au premier départ (ou à la première arrivée) qui suit
   if (egg.wager) ship.fogg = null; // le pari repart du jour du baptême
   cashCount.delete(ship.id); // le perroquet parle au premier encaissement après le baptême
   if (egg.homeFile) ship.eggHome = 0; // sa voix au premier retour au port d'attache qui suit
@@ -70,7 +75,10 @@ export function shipHome(app, ship) {
   const n = (ship.eggHome ?? 0) + 1;
   ship.eggHome = n;
   if ((n - 1) % (egg.homeEvery || 1)) return;
-  if (!shipEgg(ship)?.on?.includes('arrive')) app.audio.playEgg(egg, HOME_LEN, { file: egg.homeFile, voice: egg.homeVoice });
+  const own = shipEgg(ship); // le son d'arrivée du navire, ou sa voix d'arrivée du jour, passe avant
+  if (!own?.on?.includes('arrive') && !(own?.arriveFile && eggDue(ship, own, own.arriveEvery))) {
+    app.audio.playEgg(egg, HOME_LEN, { file: egg.homeFile, voice: egg.homeVoice });
+  }
   if (egg.homeToast) app.toast(`✨ ${egg.homeToast}`, { timeout: 6000 });
 }
 

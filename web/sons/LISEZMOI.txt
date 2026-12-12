@@ -61,6 +61,17 @@ oeufs/ulysse-retour-fr.mp3, oeufs/ulysse-retour-en.mp3  voix du capitaine « Uly
             « Michael Moody »), silences coupés, -21 LUFS
 oeufs/luffy.mp3  voix de baptême du capitaine « Luffy », une seule prise (japonaise) pour les deux langues, texte de
             l'auteur du jeu, faite avec ElevenLabs (abonnement payant de l'auteur : usage commercial ; modèle eleven_v4, voix de la bibliothèque, une prise par réplique) (voix « Nana Hanabusa »), silences coupés, -21 LUFS
+oeufs/<œuf>-fr.mp3, oeufs/<œuf>-en.mp3  voix de baptême (navire, capitaine) ou de nouvelle partie (compagnie) des œufs
+            sans voix jusque-là (choix de l'auteur, 2026-12-12), une prise par langue, textes proposés et acceptés par l'auteur,
+            faites avec ElevenLabs (abonnement payant de l'auteur : usage commercial ; modèle eleven_v4, voix de la bibliothèque, une prise par réplique), silences coupés, -21 LUFS (voix française / anglaise) :
+            bateau-ivre (« Gaspard » / « Pirate Marshal »), pequod (« Antoine » / « Jacob L. »), argo (« Olivier » / « Jacob L. »),
+            titanic (« Leon » / « Cedric M »), going-merry (« Pierre » / « Lip »), thousand-sunny (« Grégory » / « Brock »),
+            indes (« Alain » / « Severin »), port-attache (« David » / « Michael Moody »), rien-a-declarer (« Marcel » /
+            « David Edward »), microsoft (« Antoine » / « Salih Jahic »), achab (« Olivier » / « Matthew Schmitz »),
+            fogg (« Vincent » / « Posh Josh »)
+oeufs/gandalf-fr.mp3, oeufs/gandalf-en.mp3  voix d'arrivée du navire ou du capitaine « Gandalf » (la première arrivée
+            après le baptême, puis une sur cinq), réplique proposée par l'auteur du jeu, faites avec ElevenLabs (abonnement payant de l'auteur : usage commercial ; modèle eleven_v4, voix de la bibliothèque, une prise par réplique) (voix « Joël » / « Eldrin »),
+            -21 LUFS
 oeufs/tatiana-*.mp3  voix des œufs « Tatiana » (choix de l'auteur), enregistrées par l'auteur du jeu, une prise pour
             les deux langues : navire (au baptême « bateau » ou « beau », au hasard ; « bon-vent » au premier départ
             après le baptême puis un sur dix), capitaine (« capitaine » au baptême, « bon-vent » aux départs comme le

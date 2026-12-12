@@ -31,6 +31,9 @@
 //     homeFile, homeVoice, homeEvery, homeToast : capitaine : son retour au port d'attache de la compagnie (une voix, même
 //             règle que file / voice, et un mot) : le premier retour après le baptême, puis un retour sur `homeEvery`
 //             (compte gardé sur le navire, `ship.eggHome` ; le son d'arrivée du navire, s'il en a un, passe avant)
+//     arriveFile, arriveVoice, arriveEvery : une voix à l'arrivée au port (même règle que file / voice), navire ou capitaine :
+//             la première arrivée après le baptême, puis une arrivée sur `arriveEvery` (le son d'arrivée `on: ['arrive']`
+//             du navire passe avant ; si celles du navire et du capitaine tombent ensemble, celle du navire)
 //     replaceHorn : au départ, le son remplace la corne au lieu de la suivre
 //     iceBell : trois coups de cloche au départ vers un port d'hiver (HOME.winter)
 //   search  : compagnie : le mot ajouté quand une fouille ne trouve rien
@@ -41,16 +44,16 @@ export const EASTER_EGGS = [
   // Navires
   { id: 'nautilus', kind: 'ship', names: ['Nautilus'], file: 'nautilus', synth: 'sonar', on: ['rename', 'depart'], toast: 'Mobilis in mobili.', map: 'bubbles' },
   { id: 'hollandais', kind: 'ship', names: ['Hollandais volant', 'Flying Dutchman', 'Vliegende Hollander'], file: 'hollandais', synth: 'ghost', on: ['rename', 'depart', 'arrive'], toast: 'On dit qu\'il ne touche jamais terre…', map: ['halo', 'stelmo'] },
-  { id: 'ivre', kind: 'ship', names: ['Bateau ivre', 'Drunken Boat'], toast: 'Comme je descendais des Fleuves impassibles…', map: 'sway' },
-  { id: 'pequod', kind: 'ship', names: ['Pequod', 'Péquod'], toast: 'Appelez-moi Ismaël.', map: 'whale' },
-  { id: 'argo', kind: 'ship', names: ['Argo'], toast: 'Cap sur la Toison d\'or !', map: 'glint' },
-  { id: 'titanic', kind: 'ship', names: ['Titanic'], toast: 'Insubmersible, paraît-il…', iceBell: true,
+  { id: 'ivre', kind: 'ship', names: ['Bateau ivre', 'Drunken Boat'], file: 'bateau-ivre', voice: true, on: ['rename'], toast: 'Comme je descendais des Fleuves impassibles…', map: 'sway' },
+  { id: 'pequod', kind: 'ship', names: ['Pequod', 'Péquod'], file: 'pequod', voice: true, on: ['rename'], toast: 'Appelez-moi Ismaël.', map: 'whale' },
+  { id: 'argo', kind: 'ship', names: ['Argo'], file: 'argo', voice: true, on: ['rename'], toast: 'Cap sur la Toison d\'or !', map: 'glint' },
+  { id: 'titanic', kind: 'ship', names: ['Titanic'], file: 'titanic', voice: true, on: ['rename'], toast: 'Insubmersible, paraît-il…', iceBell: true,
     news: (ship, co) => `${co.name} baptise un navire ${ship.name} : les assureurs s'étranglent.` },
   // Pavillon pirate ; le Black Pearl rit au lieu de sonner la corne, un départ sur dix (« scary laugh », sergequadrado,
   // Pixabay). Jamais « Perle Noire » : c'est un nom que le jeu donne tout seul.
   { id: 'black-pearl', kind: 'ship', names: ['Black Pearl'], file: 'black-pearl', on: ['rename', 'depart'], every: 10, replaceHorn: true, toast: 'Pavillon noir hissé, capitaine.', map: 'flag' },
-  { id: 'going-merry', kind: 'ship', names: ['Going Merry', 'Vogue Merry'], toast: 'Petit navire, grand cœur.', map: 'flag' },
-  { id: 'thousand-sunny', kind: 'ship', names: ['Thousand Sunny'], toast: 'Le plein de cola, et en avant !', map: ['flag', 'cola'] },
+  { id: 'going-merry', kind: 'ship', names: ['Going Merry', 'Vogue Merry'], file: 'going-merry', voice: true, on: ['rename'], toast: 'Petit navire, grand cœur.', map: 'flag' },
+  { id: 'thousand-sunny', kind: 'ship', names: ['Thousand Sunny'], file: 'thousand-sunny', voice: true, on: ['rename'], toast: 'Le plein de cola, et en avant !', map: ['flag', 'cola'] },
   // Vaisseaux : une lueur de réacteur à la poupe. Salve de laser au lieu de la corne, un départ sur dix (« laser 1 »,
   // freesound_community, Pixabay : six tirs). Pour l'Empereur, un départ sur vingt. Voix faites par l'auteur du jeu (Suno) :
   // l'Empereur et Valve en une prise (anglais, pour les deux langues), Serenity en deux (fr / en).
@@ -58,22 +61,26 @@ export const EASTER_EGGS = [
   { id: 'serenity', kind: 'ship', names: ['Serenity'], file: 'serenity', voice: true, on: ['rename'], toast: 'Je suis une feuille dans le vent. Regardez-moi planer.', map: 'reactor', glow: '#ffc861' },
   { id: 'enterprise', kind: 'ship', names: ['USS Enterprise', 'Enterprise'], file: 'salve-laser', nameFile: 'enterprise', nameVoice: true, on: ['rename', 'depart'], every: 10, replaceHorn: true, toast: 'Cap sur des eaux inexplorées.', map: 'reactor', glow: '#6fd3ff' },
   { id: 'falcon', kind: 'ship', names: ['Millennium Falcon', 'Millenium Falcon', 'Faucon Millenium', 'Faucon Millennium'], file: 'salve-laser', on: ['rename', 'depart'], every: 10, replaceHorn: true, nameFile: 'falcon', nameVoice: true, toast: 'Un vieux tas de boulons… mais le plus rapide du port.', map: 'reactor', glow: '#b4ecff' },
+  { id: 'gandalf', kind: 'ship', names: ['Gandalf', 'Gandalf le Gris', 'Gandalf the Grey', 'Gandalf le Blanc', 'Gandalf the White', 'Mithrandir'],
+    toast: 'Un vieux navire gris, qui ne se presse jamais.', arriveFile: 'gandalf', arriveVoice: true, arriveEvery: 5 },
   { id: 'tatiana', kind: 'ship', names: ['Tatiana'], toast: 'Le plus beau bateau du port.', nameFile: ['tatiana-bateau', 'tatiana-beau'], file: 'tatiana-bon-vent', on: ['depart'], every: 10 },
   // Compagnies
   { id: 'indes', kind: 'company', names: ['Compagnie des Indes', 'Compagnie des Indes orientales', 'Compagnie française des Indes orientales', 'French East India Company'],
-    toast: 'Les vieilles routes des Indes vous attendent.', news: (co) => `${co.name} renaît, deux siècles et demi après sa dissolution.` },
-  { id: 'pda', kind: 'company', names: ['Port d\'attache'],
+    file: 'indes', voice: true, on: ['rename'], toast: 'Les vieilles routes des Indes vous attendent.', news: (co) => `${co.name} renaît, deux siècles et demi après sa dissolution.` },
+  { id: 'pda', kind: 'company', names: ['Port d\'attache'], file: 'port-attache', voice: true, on: ['rename'],
     toast: 'Le nom est pris… mais on vous le prête.', news: (co) => `Une compagnie s'appelle ${co.name} : on se demande d'où lui vient l'idée.` },
-  { id: 'rien', kind: 'company', names: ['Rien à déclarer', 'Nothing to declare'], search: 'Rien à déclarer, en effet.' },
+  { id: 'rien', kind: 'company', names: ['Rien à déclarer', 'Nothing to declare'], file: 'rien-a-declarer', voice: true, on: ['rename'], search: 'Rien à déclarer, en effet.' },
   { id: 'valve', kind: 'company', names: ['Valve', 'Valve Corporation', 'Valve Software'], file: 'valve', on: ['rename'], toast: 'Ici, on ne gagne pas en ne faisant rien.' },
-  { id: 'microsoft', kind: 'company', names: ['Microsoft', 'Microsoft Corporation'], toast: 'Chaque départ demandera votre autorisation.', askSail: true },
+  { id: 'microsoft', kind: 'company', names: ['Microsoft', 'Microsoft Corporation'], file: 'microsoft', voice: true, on: ['rename'], toast: 'Chaque départ demandera votre autorisation.', askSail: true },
   { id: 'tatiana-co', kind: 'company', names: ['Tatiana'], toast: 'Bienvenue chez Tatiana.', file: 'tatiana-bienvenue', on: ['rename'] },
   // Capitaines
   { id: 'nemo', kind: 'captain', names: ['Nemo'], toast: 'Personne ne m\'a jamais vu à terre.', file: 'nemo', voice: true, on: ['rename'] },
-  { id: 'achab', kind: 'captain', names: ['Achab', 'Ahab'], toast: 'Elle est là, quelque part…', map: 'whale' },
+  { id: 'achab', kind: 'captain', names: ['Achab', 'Ahab'], file: 'achab', voice: true, on: ['rename'], toast: 'Elle est là, quelque part…', map: 'whale' },
   { id: 'flint', kind: 'captain', names: ['Flint'], toast: 'Un perroquet s\'installe sur l\'épaule du capitaine.', cash: 'Pièces de huit ! Pièces de huit !', file: 'flint', on: ['rename'], cashEvery: 4 },
-  { id: 'fogg', kind: 'captain', names: ['Fogg', 'Phileas Fogg', 'Mr Fogg', 'Monsieur Fogg'], toast: 'Je parie que je fais le tour du monde en quatre-vingts jours.', wager: 80 },
+  { id: 'fogg', kind: 'captain', names: ['Fogg', 'Phileas Fogg', 'Mr Fogg', 'Monsieur Fogg'], file: 'fogg', voice: true, on: ['rename'], toast: 'Je parie que je fais le tour du monde en quatre-vingts jours.', wager: 80 },
   { id: 'luffy', kind: 'captain', names: ['Luffy', 'Monkey D. Luffy'], toast: 'Un chapeau de paille sur la passerelle.', file: 'luffy', on: ['rename'], map: 'flag' },
+  { id: 'gandalf-cap', kind: 'captain', names: ['Gandalf', 'Gandalf le Gris', 'Gandalf the Grey', 'Gandalf le Blanc', 'Gandalf the White', 'Mithrandir'],
+    toast: 'Un capitaine au chapeau pointu prend la barre.', arriveFile: 'gandalf', arriveVoice: true, arriveEvery: 5 },
   { id: 'ulysse', kind: 'captain', names: ['Ulysse', 'Ulysses', 'Odysseus', 'Ulisse'], toast: 'Le plus long chemin vers le port d\'attache.', file: 'ulysse', voice: true, on: ['depart'], every: 10,
     homeFile: 'ulysse-retour', homeVoice: true, homeEvery: 5, homeToast: 'Ithaque, enfin : le capitaine est rentré au port d\'attache.' },
   { id: 'kirk', kind: 'captain', names: ['Kirk', 'James Kirk', 'James T. Kirk'], toast: 'Le capitaine prend la passerelle, un sourire en coin.', file: 'enterprise', voice: true, on: ['rename'] },
@@ -145,5 +152,6 @@ const INDEX = new Map(EASTER_EGGS.flatMap((e) => e.names.map((n) => [`${e.kind}|
 export const eggFor = (name, kind = 'ship') => (name ? INDEX.get(`${kind}|${norm(name)}`) || null : null);
 
 // Le mot du baptême quand le navire et son capitaine vont ensemble, ou null.
+// Le couple (son mot `toast`, et sa voix `file` / `voice` au baptême, à la place de celle de l'œuf), ou null.
 export const comboFor = (shipEgg, captainEgg) => (shipEgg && captainEgg
-  ? COMBOS.find((c) => c.ship === shipEgg.id && c.captain === captainEgg.id)?.toast || null : null);
+  ? COMBOS.find((c) => c.ship === shipEgg.id && c.captain === captainEgg.id) || null : null);
