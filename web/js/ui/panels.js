@@ -16,10 +16,11 @@ import { GOODS, MARKET_GOODS, HOLDS, FUTURE_ROUTES } from '../data/goods.js';
 import * as eco from '../sim/economy.js';
 import * as act from '../sim/actions.js';
 import {
-  shipsOf, portName, netWorth, assetWorth, imageValue, fleetValue, creditLimit, interestRate, BOOK_LABELS, bookTotal,
+  shipsOf, portName, netWorth, assetWorth, imageValue, fleetValue, creditLimit, interestRate, BOOK_LABELS, bookTotal, cargoLoans,
   standing, repLimit, trustCap, virtueCap,
 } from '../sim/core.js';
 import { ranking } from '../sim/game.js';
+import { netCash } from '../sim/takeover.js';
 import { yearOf } from '../sim/util.js';
 import { shipStatusText, shipRoute } from './panel-ship.js';
 import { waitsForOrders } from '../sim/orders.js';
@@ -778,10 +779,14 @@ function financeTab(app) {
   const c = app.company();
   const limit = creditLimit(state, c);
   const room = Math.max(0, limit - c.debt);
+  const loans = cargoLoans(state, c.id), net = netCash(state, c);
   const box = h('div');
   box.append(h('div.ship-stats', [
     stat('Trésorerie', h('span', { class: c.cash < 0 ? 'neg' : '' }, money(c.cash))),
     stat('Dette bancaire', money(c.debt)),
+    // Les prêts sur cargaison : la barre du haut les compte dans « emprunté », un rachat dans la trésorerie nette.
+    stat('Prêts sur cargaison', money(loans)),
+    stat('Trésorerie nette', h('span', { class: net < 0 ? 'neg' : '', title: 'Liquidités moins dette bancaire et prêts sur cargaison : ce qui paie un rachat, comptant.' }, money(net))),
     stat('Valeur nette', money(netWorth(state, c.id))),
     stat('dont image', `${money(imageValue(state, c))} · ${honoursHeld(state, c)} distinction${honoursHeld(state, c) > 1 ? 's' : ''}`),
     stat('Flotte', money(fleetValue(state, c.id))),
