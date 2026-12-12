@@ -68,6 +68,7 @@ export const EASTER_EGGS = [
   { id: 'flint', kind: 'captain', names: ['Flint'], toast: 'Un perroquet s\'installe sur l\'épaule du capitaine.', cash: 'Pièces de huit ! Pièces de huit !', file: 'flint', on: ['rename'], cashEvery: 4 },
   { id: 'fogg', kind: 'captain', names: ['Fogg', 'Phileas Fogg', 'Mr Fogg', 'Monsieur Fogg'], toast: 'Je parie que je fais le tour du monde en quatre-vingts jours.', wager: 80 },
   { id: 'luffy', kind: 'captain', names: ['Luffy', 'Monkey D. Luffy'], toast: 'Un chapeau de paille sur la passerelle.', map: 'flag' },
+  { id: 'ulysse', kind: 'captain', names: ['Ulysse', 'Ulysses', 'Odysseus', 'Ulisse'], toast: 'Le plus long chemin vers le port d\'attache.' },
   { id: 'elsa', kind: 'captain', names: ['Elsa'], toast: 'Un vent glacé se lève dans les voiles.', file: 'elsa', voice: true, on: ['rename'], map: 'snow' },
   { id: 'goku', kind: 'captain', names: ['Goku', 'Son Goku', 'Sangoku', 'San Goku'], toast: 'Les machines poussées au-delà de leurs limites !', file: 'goku', voice: true, on: ['rename'], map: 'aura' },
   { id: 'vegeta', kind: 'captain', names: ['Vegeta', 'Végéta'], toast: 'Le prince des mers ne vise que la première place.', file: 'vegeta', voice: true, on: ['rename'], map: 'aura' },
