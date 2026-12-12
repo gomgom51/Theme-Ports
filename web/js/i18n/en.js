@@ -2586,6 +2586,7 @@ export default {
   "💚 Allure économique : environ {0} % d'émissions en moins par mille ; vertu jusqu'à +{1} à l'arrivée (voyage de {2} jours de mer ou plus).": "💚 Slow steaming: about {0}% fewer emissions per mile; virtue up to +{1} on arrival (voyages of {2} days at sea or more).",
   "Le chargeur exige une confiance de {0}.": "The shipper requires a trust of {0}.",
   "Affaire en or sur une marchandise ni fossile ni polluante : livrée à l'heure, elle rapporte aussi de la vertu.": "Golden deal on a cargo that is neither fossil nor polluting: delivered on time, it also earns virtue.",
+  "Offre rare sur une marchandise ni fossile ni polluante : livrée à l'heure, elle rapporte aussi de la vertu.": "Rare offer on a cargo that is neither fossil nor polluting: delivered on time, it also earns virtue.",
   "Marchandise utile (céréales, café et cacao, fruits et viandes, bois, vaccins) : livrée à l'heure, elle rapporte aussi un peu de vertu.": "Useful goods (cereals, coffee and cacao, fruit and meat, wood, vaccines): delivered on time, they also earn a little virtue.",
   "💚 vertu": "💚 virtue",
   "🤝 Confiance et 💚 vertu si elle arrive à l'heure (marchandise ni fossile ni polluante).": "🤝 Trust and 💚 virtue if it arrives on time (cargo neither fossil nor polluting).",

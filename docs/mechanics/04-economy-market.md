@@ -119,5 +119,5 @@ Used by contract pricing (reference ship, 8 years old), AI trip costs, aid contr
 `BALLAST`, `BALLAST_HOLD`, `FREIGHT_NORMAL/MIN/MAX`, `SPREAD`, `CYCLE`, `AGING`, `AI_FLEET`, `GIANT` (giant cargo pool and
 prime de grand volume, doc [05](05-contracts-clients-payments.md)),
 `BID_ASK`, `FUEL_BASE`, `CANAL_FEE`, `HANDLING`, `HANDLING_COST`, `GEAR_SIZE`, `EMBARGO_PREMIUM`, `GOLDEN_CHANCE`,
-`GOLDEN_EXPRESS`. `BALLAST`, `SPREAD`, `AI_FLEET`, `CYCLE` and `AGING` are mirrored in `TUNING` (tests mutate `TUNING`,
+`GOLDEN_EXPRESS`, `GOLDEN_LEAD` (how far a golden deal stays ahead, doc [05](05-contracts-clients-payments.md)). `BALLAST`, `SPREAD`, `AI_FLEET`, `CYCLE` and `AGING` are mirrored in `TUNING` (tests mutate `TUNING`,
 so code reads `TUNING.spread`, `TUNING.ballast`, `TUNING.cycleSd`, `TUNING.dep`, etc.).

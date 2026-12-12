@@ -37,7 +37,7 @@ export function prepFocus(app, ship, t, src) {
 
 function oppLine(o) {
   const head = o.kind === 'contract'
-    ? (o.contract.golden ? h('span.tag.good', '★ affaire en or') : h('span.tag', 'contrat'))
+    ? (o.gold ? h('span.tag.good', '★ affaire en or') : h('span.tag', 'contrat'))
     : o.kind === 'tender' ? h('span.tag.good', '📣 appel d\'offres') : h('span.tag', 'négoce');
   const what = o.kind === 'tender'
     ? `${goodName(o.good)} : achat à ${portName(o.port)}, vente à ${portName(o.to)}`
