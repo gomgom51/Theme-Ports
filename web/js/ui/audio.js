@@ -431,6 +431,10 @@ export class AudioManager {
     } else if (name === 'opportunity') {
       // Une affaire à saisir : « Maritime Alert » ; la cloche s'il manque.
       if (!this.playSample('opportunity', { gain: 0.7, fadeOut: 0.2 })) this.playSample('bell', { gain: 0.32, duration: 1.3, fadeOut: 0.4 });
+    } else if (name === 'advisor') {
+      // Le conseiller surgit (ui/advisors.js) : le premier des trois coups de la cloche, un peu plus clair que la
+      // cloche des nouvelles, en attendant le son à lui que fournira Clement (choix du propriétaire, 2026-12-12).
+      this.playSample('bell', { gain: 0.3, rate: 1.25, duration: 0.3, fadeOut: 0.14 });
     } else if (name === 'time') {
       // Le temps repart : un tic-tac, d'autant plus rapide que la vitesse est grande.
       const rate = [1, 1, 1.4, 1.9][arg] || 1;

@@ -1,7 +1,8 @@
 // Conseillers (choix du propriétaire, 2026-12-07) : portraits parlants, à la manière des instructeurs des vieux jeux
 // 16 bits (la bouche, les clignements et un geste suivent le texte qui s'écrit). Le bouton « Conseil » du rail ouvre
-// la carte du conseiller ; la boîte qui parle sort en bas de la carte, sans arrêter le temps, sans couvrir le panneau,
-// la colonne des opportunités ni le classement, et passe derrière les fenêtres et les scènes. La fenêtre « Qui vous
+// la carte du conseiller ; la boîte qui parle surgit à gauche, par-dessus la colonne des opportunités (choix du
+// propriétaire, 2026-12-12 : « pas derrière les navires »), avec un coup de cloche, sans arrêter le temps, sans couvrir
+// le panneau ni le classement, et passe derrière les fenêtres et les scènes. La fenêtre « Qui vous
 // conseille ? » s'ouvre après le premier contrat encaissé. Les règles (la route, les paroles, le conseil du mois, le
 // changement) : sim/advisors.js.
 import { CAST, framed } from './advisorcast.js';
@@ -142,7 +143,9 @@ function timeline(id, text) {
 const FRAME_MS = 80;
 
 // ---------- La boîte qui parle ----------
-let box = null, queue = [], cur = null, timer = 0, closeAt = 0, hover = false;
+let box = null, queue = [], cur = null, timer = 0, closeAt = 0, hover = false, hiddenAt = -1e9;
+// Le conseiller qui surgit sonne ; une parole qui suit la précédente (boîte fermée depuis moins que ça) ne ressonne pas.
+const POP_QUIET_MS = 1500;
 const shownText = (s) => (getLang() === 'fr' ? frenchGrammar(s) : tr(s)); // écrite lettre à lettre : traduite d'avance
 const blocked = (app) => !!document.querySelector('.dialog-wrap, .scene-wrap') || !!app.sceneQueue?.length || app.mode !== 'game';
 
@@ -171,6 +174,7 @@ function buildBox(app) {
 }
 function hideBox() {
   clearTimeout(timer);
+  if (cur) hiddenAt = performance.now();
   cur = null;
   if (box) box.hidden = true;
 }
@@ -195,6 +199,12 @@ function start(app, line) {
   box.querySelector('.adv-line-title').replaceChildren(...(line.title ? [h('span', line.title)] : []), ...(line.prog ? [' · ', h('span', line.prog)] : []));
   box.hidden = false;
   place(app);
+  // Il surgit de la gauche, avec son coup de cloche (pas quand une parole enchaîne sur la précédente).
+  if (performance.now() - hiddenAt > POP_QUIET_MS) {
+    app.audio.play('advisor');
+    box.classList.remove('pop');
+    if (animationsOn()) { void box.offsetWidth; box.classList.add('pop'); }
+  }
   drawStep(app);
 }
 function drawStep(app) {
@@ -209,16 +219,20 @@ function drawStep(app) {
   cur.i++;
   timer = setTimeout(() => drawStep(app), FRAME_MS);
 }
-// En bas de la carte, entre la colonne de gauche (opportunités, classement, ordre des mers) et le panneau ouvert (ou le rail) ; plus
-// petite (portrait ×2) quand la place manque.
+// À gauche, par-dessus la colonne des opportunités (choix du propriétaire, 2026-12-12) : la grande boîte, son bord
+// gauche sur celui de la colonne, son haut sous le bouton « Opportunités (n) » (le compte reste lisible), jusqu'au
+// panneau ouvert (ou au rail) ; plus petite (portrait ×2) quand la place manque. Sans opportunité, la colonne est
+// cachée mais garde sa place (ui/opps.js pose top, bottom et width même alors).
 function place(app) {
   if (!box || box.hidden) return;
-  const { w: W } = viewport();
-  let left = 12, right = W - 12;
-  for (const sel of ['.opps', '#standings', '#sea-order']) { // la carte de l'ordre des mers, juste à droite du classement
-    const el = document.querySelector(sel);
-    if (el && !el.hidden && getComputedStyle(el).display !== 'none') { const r = localRect(el); if (r.width > 0) left = Math.max(left, r.right + 14); } // (fixe : pas d'offsetParent)
-  }
+  const { w: W, h: H } = viewport();
+  const col = document.querySelector('.opps'), cs = col && getComputedStyle(col);
+  const left = (cs && parseFloat(cs.left)) || 12;
+  let top = (col && parseFloat(col.style.top)) || 70;
+  const btn = col && !col.hidden && cs.display !== 'none' && col.querySelector('.opps-toggle');
+  if (btn) { const r = localRect(btn); if (r.height > 0) top = r.bottom + 6; } // (fixe : pas d'offsetParent)
+  const bottom = H - ((col && parseFloat(col.style.bottom)) || 46);
+  let right = W - 12;
   const panel = document.querySelector('#panel'), rail = document.querySelector('.rail');
   if (panel && !panel.hidden) right = Math.min(right, localRect(panel).left - 14);
   else if (rail) right = Math.min(right, localRect(rail).left - 14);
@@ -227,9 +241,10 @@ function place(app) {
   box.classList.toggle('compact', compact);
   const face = box.querySelector('.adv-face'), px = sideFor(compact ? 176 : 264);
   face.style.width = `${px}px`; face.style.height = `${px}px`;
-  const w = Math.min(compact ? 600 : 760, room);
-  box.style.width = `${w}px`;
-  box.style.left = `${Math.round(left + (room - w) / 2)}px`;
+  box.style.width = `${Math.min(compact ? 600 : 760, room)}px`;
+  box.style.left = `${Math.round(left)}px`;
+  box.style.top = `${Math.round(top)}px`;
+  box.style.maxHeight = `${Math.max(200, Math.round(bottom - top))}px`;
 }
 
 // ---------- Fenêtre « Quelle victoire visez-vous ? » (choix du conseiller) ----------

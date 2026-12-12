@@ -2152,14 +2152,18 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .rail-goal { position: absolute; left: calc(50% + 10px); top: 22px; width: 16px; height: 16px; border-radius: 50%; background: var(--paper); box-shadow: 0 0 0 1.5px var(--vic-edge); display: grid; place-items: center; font-size: 11px; line-height: 1; pointer-events: none; }
 .adv-face { display: block; flex: none; image-rendering: pixelated; }
 /* La boîte qui parle : crème, bord du haut à la couleur du chemin (pas le bleu marine de la visite guidée). Sous les
-   fenêtres et les scènes (z-index), placée par advisors.js entre la colonne de gauche et le panneau. */
+   fenêtres et les scènes (z-index), au-dessus de la colonne des opportunités (z-index 9) : advisors.js la pose à gauche,
+   sous le bouton « Opportunités (n) » (choix du propriétaire, 2026-12-12). Elle surgit de la gauche (.pop). */
 .adv-box {
-  position: fixed; z-index: 11; bottom: calc(46px + var(--safe-b)); display: flex; align-items: stretch; width: 760px;
+  position: fixed; z-index: 11; top: 70px; left: 12px; display: flex; align-items: stretch; width: 760px; overflow-y: auto;
   background: var(--paper); border: 1px solid var(--line); border-top: 4px solid var(--navy); border-radius: 12px;
-  box-shadow: 0 14px 30px rgba(28, 42, 51, 0.22); padding: 14px; cursor: var(--cursor-click);
+  box-shadow: 0 16px 34px rgba(28, 42, 51, 0.32); padding: 14px; cursor: var(--cursor-click);
   border-top-color: var(--vic-line, var(--navy));
 }
 .adv-box[hidden] { display: none; }
+.adv-box.pop { animation: adv-pop 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.15); }
+@keyframes adv-pop { from { transform: translateX(-60px) scale(0.97); opacity: 0; } }
+.no-motion .adv-box.pop { animation: none; }
 .adv-talk { flex: 1; min-width: 0; padding: 6px 6px 6px 20px; display: flex; flex-direction: column; position: relative; }
 .adv-name { font-family: var(--stencil); font-weight: 700; font-size: 24px; line-height: 1.1; color: var(--navy); letter-spacing: 0.02em; }
 .adv-nick { font-size: 15px; font-weight: 600; font-style: italic; color: var(--ink-2); margin-top: 2px; }
