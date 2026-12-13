@@ -80,7 +80,7 @@ export const EASTER_EGGS = [
   // Capitaines
   { id: 'nemo', kind: 'captain', names: ['Nemo'], toast: 'Personne ne m\'a jamais vu à terre.', file: 'nemo', voice: true, on: ['rename'] },
   { id: 'achab', kind: 'captain', names: ['Achab', 'Ahab'], file: 'achab', voice: true, on: ['rename'], toast: 'Elle est là, quelque part…', map: 'whale' },
-  { id: 'flint', kind: 'captain', names: ['Flint'], toast: 'Un perroquet s\'installe sur l\'épaule du capitaine.', cash: 'Pièces de huit ! Pièces de huit !', file: 'flint', on: ['rename'], cashEvery: 4 },
+  { id: 'flint', kind: 'captain', names: ['Flint'], toast: 'Un perroquet s\'installe sur l\'épaule du capitaine.', cash: 'Pièces de huit ! Pièces de huit !', file: 'flint', voice: true, on: ['rename'], cashEvery: 4 },
   { id: 'fogg', kind: 'captain', names: ['Fogg', 'Phileas Fogg', 'Mr Fogg', 'Monsieur Fogg'], file: 'fogg', voice: true, on: ['rename'], toast: 'Je parie que je fais le tour du monde en quatre-vingts jours.', wager: 80,
     arriveFile: 'fogg-arrivee', arriveVoice: true, arriveEvery: 20 },
   { id: 'luffy', kind: 'captain', names: ['Luffy', 'Monkey D. Luffy'], toast: 'Un chapeau de paille sur la passerelle.', file: 'luffy', on: ['rename'], map: 'flag' },

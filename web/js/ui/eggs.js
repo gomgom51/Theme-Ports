@@ -113,8 +113,8 @@ export async function sailAsk(app, ship) {
 export const searchQuip = (state, companyId) => companyEgg(state.companies[companyId])?.search || null;
 
 // Encaissement d'un contrat ou vente de négoce : le perroquet du capitaine.
-// Encaissement d'un navire dont le capitaine a un perroquet (Flint) : le mot à chaque fois, la voix (sa prise, montée et
-// voilée) au premier encaissement après le baptême puis un sur `cashEvery`, après la caisse (compte de la séance).
+// Encaissement d'un navire dont le capitaine a un perroquet (Flint) : le mot à chaque fois, la voix (une prise par
+// langue) au premier encaissement après le baptême puis un sur `cashEvery`, après la caisse (compte de la séance).
 const CASH_LEN = 1.0; // la caisse a sonné l'essentiel
 export function cashQuip(app, ship) {
   const egg = ship && captainEgg(ship);

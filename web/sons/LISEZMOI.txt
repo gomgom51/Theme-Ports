@@ -99,9 +99,12 @@ oeufs/tatiana-*.mp3  voix des œufs « Tatiana » (choix de l'auteur), enregistr
             l'auteur : à mesure égale, elles paraissaient plus faibles ; « capitaine » compressée et à -14,5 LUFS, plus forte encore)
 oeufs/nemo-fr.mp3, oeufs/nemo-en.mp3  voix de l'œuf de Pâques du capitaine « Nemo » (au baptême, une prise par
             langue), enregistrée par l'auteur du jeu. Silences coupés, souffle atténué, -21 LUFS
-oeufs/flint.mp3  le perroquet du capitaine « Flint » (au baptême, puis au premier encaissement et un sur quatre) :
-            prise française de l'auteur du jeu pour les deux langues, montée (hauteur ×1,68, formants compris),
-            accélérée de 12 %, voilée (saturation douce, grain) et chevrotante. Silences coupés, -21 LUFS
+oeufs/flint-fr.mp3, oeufs/flint-en.mp3  le perroquet du capitaine « Flint » (au baptême, puis au premier encaissement
+            et un sur quatre), « Pièces de huit ! Pièces de huit ! », une prise par langue, faites avec ElevenLabs comme
+            ci-dessus (voix « Katherine - Eccentric Mad Scientist », la même pour les deux langues, qui crie comme un
+            perroquet ; refaites le 2026-12-13 à la place de la prise de l'auteur). Rendues plus « oiseau » de notre côté
+            (formants montés de 25 % à hauteur égale, aigus serrés vers 2,9 kHz, vibrato rapide, légère saturation),
+            silences coupés, -21 LUFS
 scene-office.mp3  nouveau niveau du bureau, l'ascenseur (4,3 s montées à partir de « freight elevator », Pixabay :
             utilisation libre), fourni par l'auteur du jeu. Montage : le claquement de mise en route à 0,45 s
             (la cabine part à 0,6 s), le moteur qui tourne puis s'arrête vers 2,1 s, le choc d'arrêt à 2,4 s
