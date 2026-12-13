@@ -91,7 +91,7 @@ oeufs/tatiana-*.mp3  voix des œufs « Tatiana » (choix de l'auteur), enregistr
             navire), compagnie (« bienvenue » en début de partie). Recoupées aux repères de l'auteur (2026-12-13 : « c'est mon
             bateau », « il est très bon mon bateau », « la capitaine c'est moi », « bienvenue chez Tatiana », « bon vent
             Tatiana », de 8,85 à 11,2 s de sa prise), silences coupés, -17 LUFS (4 dB au-dessus des autres voix, demande de
-            l'auteur : à mesure égale, elles paraissaient plus faibles)
+            l'auteur : à mesure égale, elles paraissaient plus faibles ; « capitaine » compressée et à -14,5 LUFS, plus forte encore)
 oeufs/nemo-fr.mp3, oeufs/nemo-en.mp3  voix de l'œuf de Pâques du capitaine « Nemo » (au baptême, une prise par
             langue), enregistrée par l'auteur du jeu. Silences coupés, souffle atténué, -21 LUFS
 oeufs/flint.mp3  le perroquet du capitaine « Flint » (au baptême, puis au premier encaissement et un sur quatre) :
