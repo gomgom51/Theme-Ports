@@ -87,7 +87,8 @@ oeufs/jack-*.mp3, oeufs/jack-arrivee-*.mp3, oeufs/jack-black-pearl-*.mp3  voix d
             sienne), faites avec ElevenLabs comme ci-dessus (voix « Mathieu » / « Captain Bramble »), -21 LUFS
 oeufs/naruto-nom-*.mp3, oeufs/naruto-*.mp3  voix du capitaine « Naruto » (au baptême, puis au départ : le premier après
             le baptême, puis un sur dix), réplique de baptême originale acceptée par l'auteur, celle du départ est la sienne,
-            faites avec ElevenLabs comme ci-dessus (voix « Nico Doré » / « Valf »), -21 LUFS
+            faites avec ElevenLabs comme ci-dessus (voix « Philippine - Animation Creator », éraillée, / « Valf » ; en
+            français une voix de femme comme le doublage, choix de l'auteur du 2026-12-13), -21 LUFS
 oeufs/tatiana-*.mp3  voix des œufs « Tatiana » (choix de l'auteur), enregistrées par l'auteur du jeu, une prise pour
             les deux langues : navire (au baptême « bateau » ou « beau », au hasard ; « bon-vent » au premier départ
             après le baptême puis un sur dix), capitaine (« capitaine » au baptême, « bon-vent » aux départs comme le
