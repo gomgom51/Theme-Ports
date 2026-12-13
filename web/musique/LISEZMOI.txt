@@ -23,6 +23,8 @@ Déposez ici vos fichiers MP3 (générés avec Suno, par exemple) sous ces noms 
   et sa première chanson. Seul le niveau 0 (sous 5 M$) fait revenir le thème du doute.
   La musique monte dès le seuil franchi, mais ne redescend qu'à 10 % sous lui (MUSIC_MARGIN dans
   web/js/data/offices.js) : sous 9 M$ pour quitter la seconde chanson du niveau 1, sous 4,5 M$ pour le doute.
+  Quand la seconde chanson d'un niveau commence, une notification le dit (« Vous y arrivez : plus que …
+  avant le niveau suivant. Voici une nouvelle chanson ! »).
   jeu.mp3       en secours, si un thème de niveau manque
   victoire.mp3  courte musique de fin de partie
   generique.mp3 générique de fin (« Port d'attache », fourni par l'auteur) : joué après l'écran

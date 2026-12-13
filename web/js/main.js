@@ -417,9 +417,18 @@ function checkLevels(s) {
 let tierCache = { s: null, c: null, step: null };
 function musicTier(s, c) {
   const prev = tierCache.s === s && tierCache.c === c.id ? tierCache.step : null;
-  const step = musicStep(assetWorth(s, c.id), c.level ?? 0, prev);
+  const worth = assetWorth(s, c.id), step = musicStep(worth, c.level ?? 0, prev);
   tierCache = { s, c: c.id, step };
+  if (prev != null && step === prev + 1 && step % 2 === 1) halfwayNote(worth, (step - 1) / 2);
   return step;
+}
+// Mi-parcours d'un niveau : la seconde chanson du niveau commence. Un mot d'encouragement dit pourquoi la musique change
+// (choix du propriétaire, 2026-12-13), sans son à lui : la nouvelle chanson suffit. Musique coupée : rien à annoncer.
+function halfwayNote(worth, tier) {
+  if (!app.audio.settings.music) return;
+  const next = OFFICE_TIERS[tier + 1];
+  toast(next ? `🎵 Vous y arrivez : plus que ${money(Math.max(0, next.min - worth))} avant le niveau ${tier + 2}. Voici une nouvelle chanson !`
+    : '🎵 Le sommet vous va bien : voici une nouvelle chanson !', { kind: 'money', timeout: 9000 });
 }
 let moodCache = { key: null, mood: null };
 function musicMood(s, c) {

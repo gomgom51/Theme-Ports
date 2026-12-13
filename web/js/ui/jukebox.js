@@ -70,6 +70,9 @@ export function earnedTracks(state, c, nw = null) {
     if (state.t - c.blacklisted.t >= BLACKLIST_SONG_YEARS * 365 * 24) ids.push('blacklistb');
   }
   if (orderOf(state) < LAWLESS_SONG_ORDER) ids.push('lawless'); // l'ordre des mers effondré, en ce moment
+  // Une vague de piraterie au journal : la chanson de la fête des pirates, même sans l'avoir entendue (musique coupée,
+  // illustrations ou événements en « nouvelle »), choix du propriétaire 2026-12-13.
+  if ((state.news || []).some((n) => n.ev === 'pirates')) ids.push('pirates');
   if (state.over) ids.push('end');
   return ids;
 }

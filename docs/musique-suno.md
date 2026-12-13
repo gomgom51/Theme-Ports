@@ -1,6 +1,6 @@
 # Musiques à générer avec Suno
 
-Sept morceaux, à déposer dans `web/musique/` sous les noms indiqués. L'esprit
+Les morceaux du jeu (23 aujourd'hui, liste dans `web/musique/LISEZMOI.txt`), à déposer dans `web/musique/` sous les noms indiqués. L'esprit
 recherché : la chanson de marins française des années 80, avec accordéon, guitare
 et voix chaleureuse, entre la ballade de port et la valse qu'on chante en chœur au
 comptoir.
