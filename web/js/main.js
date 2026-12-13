@@ -1130,6 +1130,8 @@ function handleNotes(notes) {
     }
     // Vente aux enchères d'un navire (très rare) : un coup de cloche, la carte attend dans la colonne.
     if (n.kind === 'auction') { app.audio.play('opportunity'); if (app.state.auction) breakingNews(app, n.company, `auction:${app.state.auction.id}`); toast(prefixOf(n) + n.text, { timeout: 10000 }); continue; }
+    // Commande annulée dans un chantier (sim/yarddeal.js) : de même.
+    if (n.kind === 'yarddeal') { app.audio.play('opportunity'); if (app.state.yardDeal) breakingNews(app, n.company, `yarddeal:${app.state.yardDeal.id}`); toast(prefixOf(n) + n.text, { timeout: 10000 }); continue; }
     // Une ville vous remercie d'avoir servi son appel d'offres ; si elle était dans le besoin, la scène du quai.
     if (n.kind === 'thanks') {
       if (n.need && scenes) playScene('charity', sceneOpts(n, { title: `${portName(n.port)} vous remercie` }));
@@ -1213,7 +1215,7 @@ function handleNotes(notes) {
     // des frigos ; la cargaison qui ripe ou des conteneurs perdus par gros temps : la tempête.
     const incShip = n.incident ? shipById(app.state, n.shipId) : null;
     const incScene = INCIDENT_SCENES[n.incident];
-    const [scene, extra] = !scenes ? [null] : n.kind === 'sunk' ? ['sunk'] : n.kind === 'pollution' ? ['pollution', n.spill ? { content: spillReport(n.spill) } : {}]
+    const [scene, extra] = !scenes ? [null] : n.kind === 'sunk' ? [n.titanic && SCENES.titanic ? 'titanic' : 'sunk'] : n.kind === 'pollution' ? ['pollution', n.spill ? { content: spillReport(n.spill) } : {}]
       : incScene === 'storm' ? ['storm', { variant: n.lost, force: Math.max(n.force || 8, 8) }]
       : incScene && incShip ? [incScene, { variant: shipKind(incShip.type) }]
       : n.kind === 'detention' ? [n.seizure ? 'customs' : 'detention', n.sceneTitle ? { title: n.sceneTitle } : {}]

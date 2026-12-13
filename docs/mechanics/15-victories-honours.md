@@ -293,10 +293,14 @@ Each human company has its own; computer rivals have none. No random draw (seeds
   border in the path colour (not the tour's navy), an « Objectif : <victoire> » pill (textured, outlined) under the name, then the line's
   title (« Étape 2 / 5 · … », a moment's name, « Ce mois-ci ») if any, the portrait animated while the text types (mouth by letter,
   blinks, one gesture each; `timeline`), 80 ms a frame, click = finish then close, closes by itself once read.
-  It never pauses the game, waits behind windows and scenes (`blocked`), sits at the bottom between the left column
-  (opportunities, ranking, the order-of-the-seas card `#sea-order`) and the open panel or the rail, and shrinks (portrait ×2) when room is short
-  (`place`). Animations off: resting face and the whole text at once. Lines are kept in the advisor's log, not in
-  the public newspaper.
+  It never pauses the game and waits behind windows and scenes (`blocked`). Owner's pick 2026-12-12 (« pop up on the
+  left side, and talk over the opportunities. Not behind the ships »): it pops in on the left, over the opportunities
+  column (left edge on the column's, top just under the « Opportunités (n) » button so the count stays readable, never
+  down onto the ranking), slides in from the left (`.pop`) with one light strike of the ship's bell (`play('advisor')`
+  in `audio.js`: the first strike of `cloche.mp3`, higher; a stand-in until the owner brings the advisor's own sound),
+  no new strike when a line follows the previous one within 1.5 s (`POP_QUIET_MS`); full size (portrait 264) up to
+  the open panel or the rail, smaller (portrait ×2) when room is short (`place`). Animations off: resting face, no
+  slide, the whole text at once. Lines are kept in the advisor's log, not in the public newspaper.
 - **Rule 1, no doubling:** the official 75 % / 90 % warnings stay in `victory.js`. A stage finished on a step that
   already has a scene (office level, deed, record, blacklist) gets no victory line: the advisor only explains the next
   stage, after the scene (the box waits behind scenes).

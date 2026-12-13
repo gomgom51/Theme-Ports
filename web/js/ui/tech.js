@@ -80,17 +80,19 @@ const OPTION_TEXT = {
 };
 export const optionName = (id) => OPTION_TEXT[id].name;
 // on : options cochées ; cost(id) → { price, days } : ce que l'option ajoute à ce navire ; closed(id) → raison si le
-// modèle ne la prend pas encore (l'électrique des gros navires) ; toggle(id) : coche ou décoche.
-export function optionRows(app, { on, cost, closed, toggle }) {
+// modèle ne la prend pas encore (l'électrique des gros navires) ; toggle(id) : coche ou décoche ; free : { id, text },
+// l'option offerte par le chantier (actions.YARDS), cochée d'office, sans prix ni délai.
+export function optionRows(app, { on, cost, closed, toggle, free = null }) {
   const gen = genNow(app.state), lead = electricLead(app.company()); // ville verte : l'électrique en avance
   // L'électrique : sa batterie de l'année, en jours de mer.
   const what = (id) => (id === 'electrique' ? `batterie de ${electricRange(gen + lead)} jours de mer ; ${OPTION_TEXT[id].what}` : OPTION_TEXT[id].what);
   return h('div.opt-rows', Object.entries(BUILD_OPTIONS).filter(([id]) => optionVisible(id, gen, lead)).map(([id, O]) => {
-    const no = closed(id), sel = !no && on.includes(id), c = no ? null : cost(id);
-    return h('button.opt-row', { class: [sel ? 'on' : '', no ? 'closed' : ''].filter(Boolean).join(' ') || null, disabled: !!no, 'aria-pressed': sel ? 'true' : 'false', onclick: () => toggle(id) }, [
+    const gift = free?.id === id;
+    const no = gift ? null : closed(id), sel = !no && on.includes(id), c = no || gift ? null : cost(id);
+    return h('button.opt-row', { class: [sel ? 'on' : '', no ? 'closed' : '', gift ? 'gift' : ''].filter(Boolean).join(' ') || null, disabled: !!no || gift, 'aria-pressed': sel ? 'true' : 'false', onclick: () => toggle(id) }, [
       h('span.opt-ico', O.icon),
-      h('span.opt-txt', [h('b', OPTION_TEXT[id].name), h('span', no || what(id))]),
-      c ? h('span.opt-cost', [h('b', `+${money(c.price)}`), h('span', `+${c.days} j`)]) : null,
+      h('span.opt-txt', [h('b', OPTION_TEXT[id].name), h('span', no || (gift ? `${what(id)} ; ${free.text}` : what(id)))]),
+      gift ? h('span.opt-cost', [h('b', 'Offert')]) : c ? h('span.opt-cost', [h('b', `+${money(c.price)}`), h('span', `+${c.days} j`)]) : null,
       h('span.opt-check', sel ? '✔' : ''),
     ]);
   }));

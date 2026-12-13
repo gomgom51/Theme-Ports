@@ -66,8 +66,9 @@ function buyUnit(state, company, port, g, qty, hold, days, shipId = null) {
 
 // Contrats de fret que ce navire peut aller prendre (ici ou ailleurs), du plus rentable par jour au moins rentable.
 // Chaque entrée : { kind: 'contract', contract, port (départ du contrat), to, toPort (jours pour y aller), days (total),
-// profit, perDay }. Le trajet à vide jusqu'au port de départ est compté ; un contrat qui aura expiré à
-// l'arrivée, ou qu'on livrerait en retard, est écarté.
+// profit, perDay, gold }. Le trajet à vide jusqu'au port de départ est compté ; un contrat qui aura expiré à
+// l'arrivée, ou qu'on livrerait en retard, est écarté. gold : affaire en or pour ce navire (eco.goldenShown), comparée
+// aux autres contrats de son port sur le seul trajet chargé, comme la fiche du navire une fois au port.
 export function contractOffers(state, ctx, ship) {
   const at = freeAt(state, ship);
   if (!at || ship.cargo || ship.dark) return [];
@@ -87,9 +88,15 @@ export function contractOffers(state, ctx, ship) {
     const due = c.charity?.leg ? arrive + c.charity.leg : c.deadline; // aide d'urgence : le délai court à partir de la signature
     if (!leg || arrive + leg.days * D > due) continue;
     const days = at.wait + rep.days + leg.days;
-    const profit = c.pay * shipperK(company, c) * winterPayK(company, c) * contractK(state, company.id, c) - rep.cost - leg.cost;
-    out.push({ kind: 'contract', contract: c, port: c.from, to: c.to, good: c.good, toPort: at.wait + rep.days, days, profit, perDay: profit / Math.max(1, days) });
+    const pay = c.pay * shipperK(company, c) * winterPayK(company, c) * contractK(state, company.id, c);
+    const profit = pay - rep.cost - leg.cost;
+    out.push({ kind: 'contract', contract: c, port: c.from, to: c.to, good: c.good, toPort: at.wait + rep.days, days, profit, perDay: profit / Math.max(1, days), legPerDay: (pay - leg.cost) / Math.max(1, leg.days) });
   }
+  const byPort = new Map();
+  for (const o of out) { if (!byPort.has(o.port)) byPort.set(o.port, []); byPort.get(o.port).push({ c: o.contract, perDay: o.legPerDay }); }
+  const gold = new Set();
+  for (const rows of byPort.values()) for (const id of eco.goldenShown(rows)) gold.add(id);
+  for (const o of out) o.gold = gold.has(o.contract.id);
   return out.sort((a, b) => b.perDay - a.perDay);
 }
 

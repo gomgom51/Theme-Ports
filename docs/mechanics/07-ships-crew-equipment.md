@@ -152,7 +152,38 @@ picture). The deck stays bare (`bare` drawing option: no containers). Right colu
 Coque, Superstructure, Peinture, Essais, Livraison; marks as on the advisors' « La route »: ✓ done, numbers, current in
 teal), progress bar, delivery date and days left, the options, the warranty and the price paid. Nothing to decide there:
 the order itself does not change.
-Delivery time = `buildDays` (yard days + options), 20 % shorter for the holder of the record « La flotte complète »,
+**Yard specialties** (owner's picks 2026-12-12, "small perks, more or less balanced, to choose one yard"; `YARDS` in
+`sim/actions.js`): each public yard has one. Yards read as brands (owner's pick 2026-12-12, « think marketing », city kept
+in the name): `ui/yards.js` gives each a made-up company name with its city (Shanghai Yunhai Shipbuilding, Busan Gorae
+Heavy Industries, Yokohama Tsuru Zosen, Singapore Lion Marine, Dubai Dhow & Steel, Rotterdam Oranjewerf; national yards
+Ras Laffan Gas Yards, Haifa Carmel Shipyards, Gdańsk Bursztyn Yard; checked against real yards, listed in
+`tools/i18n-ignore.json`), its seal colour (`sealColor` in `showroompx.js`) and a slogan for its specialty (`yardPerk`).
+The Neuf tab's yard chips start with the specialty's icon (`yardChip`), the chosen yard gets a plaque above the ships
+(`yardPlaque`: seal, brand, city and delay, slogan in large type), the order window a ribbon over the showroom picture
+(`yardRibbon`), and the cancelled-order card, window and build tracker name the brand. Shanghai offers 📦 Cales agrandies, Yokohama ⛽ Moteur économique, Singapour ⚙ Moteur renforcé (and delivers
+with full bunkers, `fullTank`), Dubaï ⚓ Faible tirant d'eau (`free`); Busan delivers gas carriers, VLCC, ULCC, Capesize
+and giant container ships 30 % sooner (`sooner`, `soonerTypes`); Rotterdam's ships wear 20 % slower all their life
+(`wear` → `ship.wearK`, read by `hullWear` in `sim/crew.js` with the Entretien skill: sea wear, trip cost estimates and
+crew advice). An express delivery for Dubaï was refused twice by the owner as too strong: delivery-time perks stay
+narrow. A free option is always on (`withFree`), costs neither price nor days, is ticked and locked in the order window
+(« Offert », `optionRows` `free`), and stays OUT of the ship's value (`ship.freeOpt`, skipped by `techValueK`), so it
+never makes a ship worth more than it cost. National yards keep their home perk ([03](03-home-ports.md)); the
+specialty of a public yard that is also a national yard (Busan, Yokohama) stacks with it. Order fields: `free`,
+`fullTank`, `wearK`, `startShare`.
+
+**Cancelled orders** (« Commande annulée », owner's pick 2026-12-12; `sim/yarddeal.js`, `YARD_DEAL`): about every four
+months (`chance` 1/120 a day, one at a time, counted in the open opportunities) a public yard sells a ship whose buyer
+walked away: a given model, this year's generation, the yard's free option and half the time one more option already
+fitted, 10 % below the yard's price (`cut`), no flag aid, on sale 14–21 days, delivered 20–30 days after purchase
+(`build`, shortened by « La flotte complète »). The discount goes into the ship's value (`yardK` = yard factor × 0.9),
+like a cheap yard: resold at once it loses the usual 5 %. First come first served: each day a rival may take it
+(`aiOdds` 5 %, `aiTakesDeal` in `sim/ai.js`: its model, under its ship limit, cash ≥ 1.5 × the price); unsold, it goes
+to a foreign owner (news). Opportunity card (🏗, `ui/opps.js`) with the opportunity sound; « Voir » opens `dealWindow`
+(`ui/panels.js`): the yard's hall with the basin half drained (`showroom:<yard>@0.5`), what is fitted, price, resale,
+delivery, a name, Acheter (bank loan as for an order). The bought order starts its build tracker at half
+(`order.startShare`).
+
+Delivery time = `buildDays` (yard days for this model + paid options), 20 % shorter for the holder of the record « La flotte complète »,
 fixed at the order ([15](15-victories-honours.md)).
 The quote also multiplies by the generation's price (`genPriceK`) and adds the build options (below). Warranty: a
 delivered ship gets free repairs for `WARRANTY_DAYS` (365) days (`ship.warrantyUntil`; `repairCost` returns 0 and
@@ -232,6 +263,16 @@ the order window (`gen`, `buildOpts` on `shipMarkup`), the ship sheet and fleet 
 model, map sprites (`map.js`: legs or skirt under the hull, sails as white blocks, one more house row with the band)
 and event scenes (`sceneShipOf` → `art`; a lifted ship shows no antifouling keel on a slipway or in a storm). Both
 styles (fine, chunky) draw them. Age shows as rust and dents only on electric ships (no smoke).
+
+**Name on the hull** (`pixelship.js`, every detail view and the event scenes, in both styles): painted near the bow,
+following the sheer, over rust. Each letter keeps one bare hull row above it (under the trim, which climbs in steps
+toward the bow) and one below it, plus two columns at its sides, or a line glued to a letter misreads it (a T
+underlined reads I, « TIIANIC » in a scene). The whole name moves as one block to fit. Owner's pick 2026-12-12: the
+name stays at the bow, whole; where the hull is too shallow, the white boot-top line (and the boot under it) gives way
+under the letters, and a short piece of that line showing through a laden hull is cleared near the name (it read as
+an underline). Only a hull too shallow even then moves the name aft, a few pixels as a rule; on a dark hull light
+letters may then touch its dark bottom edge, and as a last resort (laden small ships at scene size) the name drops
+its accents and cedilla rather than vanish.
 
 **Future goods and contracts** (owner's design: new goods reserved for newer ships, better paid). Eight goods arrive
 one every nine months, on the 1st of their month (`future: 'YYYY-MM'` in `data/goods.js`, one per hold family; owner's
@@ -367,7 +408,7 @@ auto-assigns by ship family (`aiPriority`) and never takes Vieux briscards.
 | contrebande | customs detection −12 % |
 | logistique | loading/unloading −8 % (the ship's status line says « logisticiens −N h » while loading or unloading cargo still aboard); capacity +`STOWAGE.hold` 2 % (`skillHold` in `shipDwt`, `sim/tech.js`: better-stowed holds, stacks with the bigger-holds build option); rank 3: port dues −`STOWAGE.fees3` 25 % (`portFeeShare`, `eco.shipPortFee`: charged on arrival in `game.js`, and in `planVoyage` and `intel.js` estimates), owner's pick 2026-12-05 |
 | negociation (Beaux parleurs) | penalties, reserves, withholding, renegotiation −`TALK.cut` 25 % at collection, the receipt shows the sum saved; +0.05 prospecting; rank 3: prospecting at once with +`TALK.prospect3` 0.10 odds, a bad-faith dispute talked down on the spot, late payments half as long (announced on the contract card). Details in [05](05-contracts-clients-payments.md). Owner's pick 2026-12-05 |
-| briscard (Vieux briscards) | rank 1: the ship sheet (Contracts tab) names the best deal within reach (contract or golden deal anywhere, tender via its best source, trade from here) by profit per day; rank 2: for each city tender the ship can serve, the 3 closest ports to buy from (price, days, margin), and a « Préparer ‹navire› » button on the tender cards (owner's pick 2026-12-07, `PREP_RANK` in `ui/intel.js`; see [06](06-trade-tenders-finance.md)); the advice card's « Acheter » / « Y aller » rows prepare the ship the same way; rank 3: the trend of the sale price on arrival (▲ probably higher, ■ steady, ▼ probably lower; fixed for a tender reached in time) on every trade screen and the advice card, everyone else seeing only today's price (owner's pick 2026-12-02), and the crew becomes level 3 (skill text: « l'équipage sent la tendance… Niveau 4 d'équipage débloqué »). Estimates from `sim/intel.js` ([06](06-trade-tenders-finance.md)) |
+| briscard (Vieux briscards) | rank 1: the ship sheet (Contracts tab) names the best deal within reach (contract or golden deal anywhere, tender via its best source, trade from here) by profit per day, tagged « ★ affaire en or » only when the deal is golden for this ship (`gold` from `contractOffers`, doc [05](05-contracts-clients-payments.md)); rank 2: for each city tender the ship can serve, the 3 closest ports to buy from (price, days, margin), and a « Préparer ‹navire› » button on the tender cards (owner's pick 2026-12-07, `PREP_RANK` in `ui/intel.js`; see [06](06-trade-tenders-finance.md)); the advice card's « Acheter » / « Y aller » rows prepare the ship the same way; rank 3: the trend of the sale price on arrival (▲ probably higher, ■ steady, ▼ probably lower; fixed for a tender reached in time) on every trade screen and the advice card, everyone else seeing only today's price (owner's pick 2026-12-02), and the crew becomes level 3 (skill text: « l'équipage sent la tendance… Niveau 4 d'équipage débloqué »). Estimates from `sim/intel.js` ([06](06-trade-tenders-finance.md)) |
 
 ### Crew advice: fuel and repairs (`sim/advice.js`, `ui/intel.js`, owner's pick 2026-12-04)
 
@@ -407,9 +448,13 @@ everything already); the captain at the helm uses the rank-3 tick like a player'
 - Below rank 3, each card ends with a muted line naming the rank-3 power.
 
 A few ship and captain names hide a cosmetic easter egg (Nautilus, Pequod, Nemo, Achab, Flint, Fogg…; no effect on play,
-owner's pick 2026-12-05): `ui/eggs.js` and `data/eggs.js`, see 01-architecture. One exception, the owner's pick 2026-12-07:
-a captain named « Hitler » gets the ship seized and sold on arrival in Israel, with no warning (`seizingFlag`), the only
-name allowed to break the rules.
+owner's pick 2026-12-05): `ui/eggs.js` and `data/eggs.js`, see 01-architecture. Two exceptions, both the owner's own picks
+and the only names allowed to break the rules: a captain named « Hitler » gets the ship seized and sold on arrival in Israel,
+with no warning (`seizingFlag`, 2026-12-07); a ship named « Titanic » hits an iceberg and sinks five years after its naming,
+the first time it sails through northern iceberg waters (63° N and above, or the North Atlantic from 40° to 63° N between
+60° W and 30° W: `ICEBERG`, `icebergWaters`, clock `ship.icebergT` set by `renameShip`, cleared by another name; `icebergSinks`
+in `sim/game.js`, human companies only), with no warning, no insurance, the cargo lost, the contract ended without penalty,
+the crew safe and the line « À quoi vous attendiez-vous ? » (2026-12-12, « cold waters only »).
 
 Screen (Ship → Équipage tab, owner's pick 2026-11-29): each skill card, the captain's naming card and the named
 captain's line show a backlit portrait in a 44 px slot on the left (`crewPic` in `ui/intel.js`, `.crew-pic` in

@@ -12,6 +12,11 @@ import { portName, shipsOf, VIRTUE_SOURCES } from '../sim/core.js';
 import { aidVirtue } from '../sim/dark.js';
 import { lotStory, dubiousStory, DUBIOUS, tenderSeen, tenderBonusShare } from '../sim/trade.js';
 import { auctionOpen, nextBid, auctionResale } from '../sim/auction.js';
+import { yardDealOpen, yardDealResale, yardDealDays, YARD_DEAL } from '../sim/yarddeal.js';
+import { dealWindow } from './panels.js';
+import { yardBrand } from './yards.js';
+import { optionName } from './tech.js';
+import { BUILD_OPTIONS } from '../data/tech.js';
 import { h, money, tonnes, date, days, pct, pctOf, numMax1 } from './dom.js';
 import { etaOf } from './panel-ship.js';
 import { logoBadge } from './logos.js';
@@ -56,7 +61,7 @@ export function lotServable(state, cid, l) {
 }
 
 // Échéance d'une carte (pour mettre les plus pressées en tête).
-const deadlineOf = (o) => (o.kind === 'tender' ? o.t.until : o.kind === 'lot' || o.kind === 'dubious' ? o.l.until : o.kind === 'auction' ? o.a.until
+const deadlineOf = (o) => (o.kind === 'tender' ? o.t.until : o.kind === 'lot' || o.kind === 'dubious' ? o.l.until : o.kind === 'auction' ? o.a.until : o.kind === 'yarddeal' ? o.d.until
   : o.kind === 'lead' ? o.c.reservedUntil : Math.max(...o.list.map((c) => c.expires)));
 
 // Les opportunités du moment pour une compagnie (sans celles qu'elle a fermées).
@@ -104,6 +109,9 @@ export function opportunities(state, ctx, cid) {
   // Vente aux enchères : pas besoin de navire, sauf si vous vous en êtes retiré.
   const a = state.auction;
   if (auctionOpen(state) && dismissed[`auction:${a.id}`] == null && !a.out.includes(cid)) out.push({ key: `auction:${a.id}`, kind: 'auction', a, open: true });
+  // Commande annulée dans un chantier : pas besoin de navire non plus.
+  const d = state.yardDeal;
+  if (yardDealOpen(state) && dismissed[`yarddeal:${d.id}`] == null) out.push({ key: `yarddeal:${d.id}`, kind: 'yarddeal', d, open: true });
   // Les ouvertes d'abord, les plus pressées en tête ; les cartes « complet » ensuite.
   return out.sort((a, b) => (a.open === false) - (b.open === false) || deadlineOf(a) - deadlineOf(b));
 }
@@ -363,6 +371,29 @@ function auctionCard(app, o) {
   };
 }
 
+// Commande annulée : un navire à moitié construit, au chantier ; la fenêtre ouvre sa salle, bassin à moitié vidé.
+function yardDealCard(app, o) {
+  const { state } = app;
+  const d = o.d, T = SHIP_TYPES[d.type], cid = app.ui.activeCompany;
+  const icons = d.opts.map((x) => BUILD_OPTIONS[x].icon).join(' ');
+  return {
+    head: [h('span.opp-icon', '🏗'), h('b', 'Commande annulée'), h('span', ' · '), h('b', { 'data-no-tr': '' }, yardBrand(d.yard))],
+    lines: [
+      h('div.opp-body', [h('span', T.name), icons ? h('span', ` · ${icons}`) : null, ' · ', h('span', `livré en ${yardDealDays(state, d, cid)} j`)]),
+      h('div.opp-ships', [h('span', 'Prix'), ' ', h('b', money(d.price)), h('span.muted', ` · revente ≈ ${money(yardDealResale(state, d))}`)]),
+      untilLine(state, d.until),
+    ],
+    actions: [h('button.btn.small', { onclick: () => dealWindow(app) }, 'Voir')],
+    more: [
+      h('b', 'Commande annulée'),
+      h('div', [h('span', `Un ${T.name.toLowerCase()} à moitié construit chez`), ' ', h('span', { 'data-no-tr': '' }, yardBrand(d.yard)), h('span', ` (${portName(d.yard)}) : `), h('span', `${d.why}.`)]), // la raison dans son propre nœud : le traducteur coupe à sa virgule
+      d.opts.length ? h('div', `Options : ${d.opts.map((x) => `${BUILD_OPTIONS[x].icon} ${optionName(x)}`).join(', ')}.`) : null,
+      h('div', `${pctOf(YARD_DEAL.cut)} sous le prix du chantier, sans aide de l'État ; la cote du navire suit son prix.`),
+      h('div.muted', 'Premier arrivé, premier servi : vos concurrents peuvent l\'acheter.'),
+    ],
+  };
+}
+
 // Dernière minute (choix du propriétaire, 2026-12-09 : le son « Maritime Alert » sonne comme un flash d'information) :
 // une carte sur laquelle vous pouvez agir arrive avec son son. La place se fait (les cartes du dessous descendent),
 // la carte entre par la gauche sous un bandeau « FLASH » à sa couleur, s'arrête net, le bandeau repart à droite et
@@ -443,7 +474,7 @@ export function renderOpps(app) {
   const redraw = () => { lastKey = ''; renderOpps(app); };
   const toggle = () => { writeFlag(KEYS.oppsCollapsed, !collapsed); redraw(); };
   const dismiss = (k) => { (co.dismissedOpps ??= {})[k] = state.t; redraw(); };
-  const CARDS = { tender: tenderCard, lot: lotCard, dubious: dubiousCard, auction: auctionCard, lead: leadCard, aid: aidCard };
+  const CARDS = { tender: tenderCard, lot: lotCard, dubious: dubiousCard, auction: auctionCard, yarddeal: yardDealCard, lead: leadCard, aid: aidCard };
   root.replaceChildren(
     h('button.opps-toggle', { type: 'button', 'data-guide': 'opps', 'aria-expanded': collapsed ? 'false' : 'true', onclick: toggle }, [h('span', `Opportunités (${list.length})`), ' ', h('span', collapsed ? '▴' : '▾')]),
     // Ouvertes à votre portée, puis hors de portée (grisées : aucun navire ne peut s'en charger), puis terminées.

@@ -1064,11 +1064,13 @@ function buildShip(typeId, o) {
       for (let k = 1; k <= 8; k++) { const f = k / 8, xm = G.sternWL * (1 - f ** 0.55); stern.push([X(xm), Y(G.topAt(0) * f * 0.97, C2 - G.half(xm) * (0.75 + 0.25 * f))]); }
     } else stern.push([X(L * 0.009), Y(Math.min(0.8, G.fb * 0.3), C2 - G.half(L * 0.009) * 0.75)], [X(L * 0.001), Y(Math.min(2, G.fb * 0.6), nearZ(0))]);
     const trimRows = 1, lightHull = luma(C.hull) > 0.8;
+    // Ligne blanche du haut des œuvres vives (flottaison lège) : première rangée peinte en blanc.
+    const bootRow = (xm) => Math.round(Y(G.keel(xm) + G.bootTop, nearZ(xm) * 0.5 + (C2 - G.halfWL(xm)) * 0.5));
     poly(b, [...top, ...wl, ...stern], (x, y) => {
       const xm = xmOf(x);
       const tY = Math.round(topY(xm)), d = y - tY;
       const wlY = Y(G.keel(xm), C2 - G.halfWL(xm));
-      const bootY = Math.round(Y(G.keel(xm) + G.bootTop, nearZ(xm) * 0.5 + (C2 - G.halfWL(xm)) * 0.5));
+      const bootY = bootRow(xm);
       const turn = (C2 - G.half(xm)) / C2; // 0 sur le flanc droit, 1 à l'étrave
       if (y >= bootY && xm < L - G.STEM * 0.4) {
         if (y === bootY) return P.white[3];
@@ -1151,28 +1153,63 @@ function buildShip(typeId, o) {
       }
     }
     // Nom à la proue : il suit la tonture, n'est jamais coupé et passe par-dessus la rouille.
+    // Il garde une rangée de coque nue au-dessus de chaque lettre (sous le liseré, qui monte par marches
+    // vers l'étrave) et au-dessous, plus deux colonnes de côté : une ligne collée à une lettre la déforme
+    // (un T souligné se lit I). Le nom se décale d'un bloc pour tenir ; si le flanc est trop bas, la ligne
+    // blanche des œuvres vives s'interrompt sous lui (choix : le nom reste à l'étrave, entier).
     let nameStart = L;
     const nameJob = [];
     if (o.name && W >= (fine ? 200 : 150)) {
-      const glyphs = nameGlyphs(o.name);
-      const width = glyphs.reduce((s, g) => s + g.w + 1, -1);
-      const hasAcc = glyphs.some((g) => g.accent), hasCed = glyphs.some((g) => g.cedil);
-      const endX = Math.round(X(L * (A.lift ? 0.8 : A.box ? 0.84 : 0.87))); // coque portée : le dessous remonte vers l'étrave
-      const startX = endX - width;
+      const width = nameGlyphs(o.name).reduce((s, g) => s + g.w + 1, -1);
       const light = luma(C.hull) > 0.55;
       const ink = light ? INK : P.white[fine ? 3 : 4];
-      const yRoom = (xm) => Math.round(Y(G.keel(xm) + G.bootTop, nearZ(xm))) - Math.round(topY(xm)) - trimRows - 2;
-      const need = 5 + (hasAcc ? 2 : 0) + (hasCed ? 2 : 0);
-      if (startX > X(L * 0.3) && yRoom(xmOf(startX)) >= need + 1 && yRoom(xmOf(endX)) >= need + 1) {
-        nameStart = xmOf(startX);
-        let lx = startX;
+      const endX = Math.round(X(L * (A.lift ? 0.8 : A.box ? 0.84 : 0.87))); // coque portée : le dessous remonte vers l'étrave
+      const topFree = (x) => Math.round(topY(xmOf(x))) + trimRows + 2 + (TRIM2 ? 1 : 0);
+      const wlRow = (x) => { const xm = xmOf(x); return Math.round(Y(G.keel(xm), C2 - G.halfWL(xm))); };
+      const lineFree = (x) => bootRow(xmOf(x)) - 2; // au-dessus de la ligne blanche
+      const hullFree = (x) => {
+        let y = wlRow(x) - 2;
+        if (A.box) y = Math.min(y, Math.round(Y(G.fb * 0.34, nearZ(xmOf(x)))) - 2);
+        return y;
+      };
+      // Lettres posées pour un nom qui finit en ex, décalées d'un bloc ; null si le liseré ou le fond de la coque manquent.
+      const place = (ex, glyphs, slack) => {
+        const job = [], acc = glyphs.some((g) => g.accent);
+        let lx = ex - width, lo = -Infinity, hi = Infinity, hiLine = Infinity;
         for (const g of glyphs) {
           const xm = xmOf(lx + g.w / 2);
-          const ny = A.box ? Math.round(Y(G.fb * 0.44, nearZ(xm))) - 5 : Math.round(Y(G.topAt(xm), 0) + (topY(L * 0.5) - Y(G.topAt(L * 0.5), 0))) + trimRows + 2 + (hasAcc ? 2 : 0) + (fine ? 1 : 0);
-          nameJob.push([g, lx, ny]);
+          const ny = A.box ? Math.round(Y(G.fb * 0.44, nearZ(xm))) - 5 : Math.round(Y(G.topAt(xm), 0) + (topY(L * 0.5) - Y(G.topAt(L * 0.5), 0))) + trimRows + 2 + (acc ? 2 : 0) + (fine ? 1 : 0);
+          const top = ny - (g.accent ? 2 : 0), bot = ny + 4 + (g.cedil ? 2 : 0);
+          for (let x = lx - 2; x <= lx + g.w + 1; x++) { lo = Math.max(lo, topFree(x) - top); hi = Math.min(hi, hullFree(x) + slack - bot); hiLine = Math.min(hiLine, lineFree(x) - bot); }
+          job.push([g, lx, ny]);
           lx += g.w + 1;
         }
-        nameJob.ink = ink;
+        if (lo > hi) return null;
+        const dy = Math.max(lo, Math.min(0, hiLine, hi));
+        for (const j of job) j[2] += dy;
+        // En charge, la ligne n'affleure que par bouts : un bout qui finit près du nom se lirait comme un trait souligné.
+        const seen = (x) => { const xm = xmOf(x); return xm < L - G.STEM * 0.4 && bootRow(xm) < wlRow(x); };
+        let mixed = false;
+        for (let x = ex - width - 5; x <= ex + 5 && !mixed; x++) mixed = seen(x) !== seen(ex - width - 6);
+        job.cut = dy > hiLine || mixed;
+        job.span = [ex - width - 5, ex + 5];
+        return job;
+      };
+      // À l'étrave d'abord ; un flanc vraiment trop bas (petits navires, gros caractères) le fait reculer.
+      // Sur une coque sombre, des lettres claires peuvent encore toucher le trait sombre du fond ; en dernier
+      // recours le nom perd ses accents plutôt que de disparaître.
+      const full = nameGlyphs(o.name);
+      for (const [glyphs, slack] of [[full, 0], ...(light ? [] : [[full, 1]]), [full.map((g) => ({ ...g, accent: null, cedil: false })), 0]]) {
+        for (let ex = endX; ex - width > X(L * 0.3) && !nameJob.length; ex--) {
+          const job = place(ex, glyphs, slack);
+          if (!job) continue;
+          nameJob.push(...job);
+          nameJob.cut = job.cut;
+          nameJob.span = job.span;
+          nameJob.ink = ink;
+          nameStart = xmOf(ex - width);
+        }
+        if (nameJob.length) break;
       }
     }
     // Pictogramme de la cargaison (gaz, pétrole, chimie, fruits, voitures), devant le nom.
@@ -1186,6 +1223,15 @@ function buildShip(typeId, o) {
           if (d <= rr - 0.4) b.set(x + xx, cy + yy, '#f7f5ef'); else if (d <= rr + 0.5) b.set(x + xx, cy + yy, fine ? mix(HULL[0], INK, 0.4) : INK);
         }
         pc[size].forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== '.') b.set(x - (size >> 1) + i, cy - (size >> 1) + j, ch === 'B' ? pc.c[1] : pc.c[0]); }));
+      }
+    }
+    // Ligne blanche interrompue sous le nom quand le flanc manque de hauteur : la coque reprend sa teinte.
+    // (sur toute la largeur du nom et cinq colonnes de chaque côté ; le bas des œuvres vives touché par les lettres aussi).
+    if (nameJob.cut) {
+      const bot = Math.max(...nameJob.map(([g, , ny]) => ny + 4 + (g.cedil ? 2 : 0))), top = Math.min(...nameJob.map(([g, , ny]) => ny - (g.accent ? 2 : 0)));
+      for (let x = nameJob.span[0]; x <= nameJob.span[1]; x++) for (let y = top; y <= bot + 3; y++) {
+        const c = b.get(x, y);
+        if (c === P.white[3] || (y <= bot + 1 && BOOT.includes(c))) b.set(x, y, HULL[2]);
       }
     }
     for (const [g, lx, ny] of nameJob) {

@@ -28,7 +28,7 @@ Per port, three categories with target open counts (`CONTRACT_DENSITY 0.75`):
 Missing slots are filled (each extra one at 60 % chance unless initial fill). Reserved offers
 (loyal partner, family, prospect) are **extra**, not counted against the pool (CLAUDE.md lesson).
 Expired untaken contracts are dropped. Golden deals are never announced (owner's call: no card, no toast before
-being there): they are discovered on the ship sheet's Contracts tab at the port, where the first sight by a ship that can take it plays the coin
+being there): they are discovered on the ship sheet's Contracts tab at the port, where the first sight by a ship for which it is golden (below) plays the coin
 sound (`gold`, a 1.6 s cut of the author's clip, `sons/pieces-or.mp3`) and blinks the card for 2.4 s
 (`goldenFirstSight` in `ui/panel-ship.js`, remembered in `company.seenOpps['golden:<id>']`). Owner's rule (2026-12-08): a golden deal out of this ship's reach
 (listed under « Hors de portée ») neither rings nor blinks and is not marked seen, so it rings the first time a ship
@@ -46,6 +46,32 @@ an image-minded shipper's ±% with its explanation in the tooltip); no cabotage 
 collection risk in its tooltip (`riskSummary` in `ui/payment.js`); the red risk line under it only shows when
 non-payment reaches 1 % (`PAY_RISK_SHOWN`).
 
+### A golden deal is the best offer (`GOLDEN_LEAD`, owner's pick 2026-12-12)
+
+Owner, after three days of play: « the golden deal is rarely even the best deal offered… just make sure the profit is
+outmatched ». Its pay was the usual freight × 1.6–2.2 for its own cargo, never compared with the other offers; any ship
+whose hold fitted heard the coins, and a ship much bigger than the cargo carries those tonnes at its own cost, so a
+plain contract sized for it often paid more per day. Now:
+- **Priced to win** (`keepGoldenAhead` in `sim/economy.js`, run at the end of every `refreshContracts`, so on the day
+  it appears and every day it stays open): for its reference ship (`refVoyage`: the cheapest 8-year-old reference
+  model that takes the cargo, the one its pay is built on), its profit per day is at least `GOLDEN_LEAD.priced` (50 %)
+  above the best other contract open in that port that this model can carry (hold, tonnage, both ports' draught and
+  terminals, route; `refPerDay`). Not counted: other golden deals (two would raise each other forever), offers
+  reserved for one company (prospecting lead, family first, loyal partner: a player's own lead must not inflate the
+  golden deal) and aid. If a better contract appears there while it is open, the shipper raises the golden offer; its
+  pay never goes down, and what is signed stays signed. Quick check on three new games (seeds 7, 11): at the start, 3
+  of 39 golden deals needed a raise (+3 % to +28 %); for its reference ship a golden deal is usually far ahead already.
+- **Gold only where it is true** (`goldenShown`): the ★ tag, the golden card style, the coins and the blink show on a
+  ship only if the deal beats every ordinary contract that ship can take in that port by at least `GOLDEN_LEAD.shown`
+  (25 %) in profit per day, as the Contracts tab computes it (speed slider, the company's pay factors, its own costs).
+  Two golden deals can both be gold. Elsewhere (a ship much bigger than the cargo, one with a better reserved offer,
+  out of reach) it is an ordinary card with no sound; its clean-goods virtue tag still says it earns virtue, without
+  « en or ». Rough share in three AI games over 200 days (seeds 7, 11, 23; every golden deal × every 8-year-old model
+  that can carry it, not a balance run): gold for almost every ship the cargo fills to 60 % or more, about 4 in 5 at
+  35–60 %, about 2 in 5 for a ship more than three times the cargo.
+  The Vieux briscards advice (`contractOffers` in `sim/intel.js`, field `gold`) runs the same test on the loaded leg
+  only, against the other contracts of the same port.
+
 ## `makeContract(state, ctx, rng, from, forType?, {regional, big, future})`
 
 1. Seasonal origin must be ice-free for 4 more days.
@@ -57,12 +83,13 @@ non-payment reaches 1 % (`PAY_RISK_SHOWN`).
    the car carrier's ramps, wind turbine blades on its decks, `refHold`), so that freight stays priced on general cargo,
    container and heavy-lift ships.
 5. Cost basis = cheapest **reference voyage** (8-year-old ship of any non-vintage type that fits)
-   + origin port fee.
+   + origin port fee (`refVoyage`, also the reference ship of a golden deal's lead).
 6. Pay:
 
 ```
 pay = est.total × ballast × margin × riskPremium × giant(GIANT.prime 1.3) × urgent(1.18) × embargo(1.25)
       × reserved(1 + RESERVE_BONUS 0.04) × golden(1.6–2.2) × express(1.15)
+golden      = then raised if needed to stay GOLDEN_LEAD.priced ahead of the port's other contracts (above)
 giant       = prime de grand volume, on every contract over GIANT.cargo (150 000 t) whatever its pool (`c.giantPay`,
               tag « grand volume +30 % » on the contract card, `giantTag` in ui/panel-ship.js): the shipper saves a
               second ship. Without it a giant was paid its own cost × the same mark-up as a small ship, so its only

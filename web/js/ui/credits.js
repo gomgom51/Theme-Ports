@@ -31,7 +31,7 @@ const SECTIONS = [
     ['Monte-charge', '« freight elevator »'],
     ['Tableau des départs', '« split flap display »'],
     ['Musique de la liste noire', '« dark mystery intro »'],
-    ['Projecteur', '« super 8 camera roll », freesound_community'],
+    ['Projecteur', '« 8mm Film Camera », JamesMontour (Freesound)'],
     ['Tous sur Pixabay', 'la mer, les mouettes, les cornes et le reste sont synthétisés par le jeu'],
   ]],
   ['Carte', [['Natural Earth', 'domaine public, via world-atlas'], ['NASA Blue Marble', 'textures des styles de carte, domaine public'], ['Noms des pays', 'i18n-iso-countries']]],

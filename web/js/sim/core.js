@@ -340,7 +340,7 @@ export function createShip(state, rng, owner, typeId, { port, age = 0, condition
     busyUntil: 0, busyWhat: null, voyage: null, cargo: null, plan: null, pendingDelivery: null,
     earned: 0, spent: 0, log: [], boughtT: state.t, paid: null,
     yardK: 1, aid: 0, // navire neuf : coefficient de cote de son chantier, aide du pavillon (economy.aidOwed)
-    gen: 0, opts: [], elecAhead: 0, warrantyUntil: 0, // course technologique (sim/tech.js) : génération, options, avance de la batterie (ville verte), garantie
+    gen: 0, opts: [], elecAhead: 0, freeOpt: null, wearK: 1, warrantyUntil: 0, // course technologique (sim/tech.js) : génération, options, avance de la batterie (ville verte), option offerte par le chantier, usure (Rotterdam), garantie
     orders: null, captainLimits: null, // ordres permanents (sim/orders.js) : ligne régulière ou capitaine à la barre
     lotBuy: null, // lot soldé à acheter à l'arrivée (sim/trade.js)
     surveyDue: firstSurveyDue(state.t, builtT, grace), fakeCert: null, // visite du chantier (sim/survey.js), certificat de complaisance
@@ -350,6 +350,7 @@ export function createShip(state, rng, owner, typeId, { port, age = 0, condition
     papers: null, // papiers réécrits (sim/shady.js) : ancien marquage caché, que les inspecteurs peuvent remonter
     fogg: null, // œuf de Pâques du capitaine « Fogg » : le pari du tour du monde en cours (ui/eggs.js)
     eggHome: 0, // œuf de Pâques du capitaine « Ulysse » : retours au port d'attache depuis son baptême (ui/eggs.js)
+    icebergT: null, // œuf de Pâques « Titanic » : date du baptême, l'iceberg vient cinq ans plus tard (data/eggs.js ICEBERG)
     fuelDeal: false, // plein automatique quand c'est une bonne affaire (mécaniciens experts au niveau 3, sim/crew.js)
   };
   // Équipement livré avec le navire (petits cargos : transpondeur « discret »), coupé à la livraison.

@@ -1,7 +1,7 @@
 // Boucle de simulation : création d'une partie, avancée du temps heure par heure.
 import { portKind, winterKit, startPort, homeDaily, familyContract, seaLearnK, greenVirtueK, shadowHome, taxDue, taxDay, taxDateText, TAX } from './home.js';
 import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
-import { seizingFlag } from '../data/eggs.js';
+import { seizingFlag, icebergShip, icebergWaters, ICEBERG } from '../data/eggs.js';
 import { SHIP_TYPES, SURVEY } from '../data/ships.js';
 import { GOODS, USEFUL_GOODS, isCleanGood, FUTURE_GOODS, FUTURE_ROUTES } from '../data/goods.js';
 import { Rng, HOURS_PER_DAY, formatDate, dateOf, yearOf } from './util.js';
@@ -30,10 +30,11 @@ import { equipMod, equipUpkeep, burnMod } from './equipment.js';
 import { piracyHour } from './piracy.js';
 import { tradeDaily, loansDaily, eventOpps } from './trade.js';
 import { auctionDaily } from './auction.js';
+import { yardDealDaily } from './yarddeal.js';
 import { resolveProspect } from './prospect.js';
 import { coverage, premiumPerDay } from './insurance.js';
 import { patrolHour } from './patrols.js';
-import { gainXp, aiTrain, skillWear, pointsEarned, XP_STEPS } from './crew.js';
+import { gainXp, aiTrain, hullWear, pointsEarned, XP_STEPS } from './crew.js';
 import { speedMod, autoFuel, selfRepairDaily, genNow, stepsOf, sealedTransponder, tankOf, isElectric, goodOpen, goodGen } from './tech.js';
 import { WARRANTY_DAYS, ELECTRIC, TECH_TRUST, TECH_START } from '../data/tech.js';
 import { iceDaily, isSeasonal, iceOpen, escortFee, escortText, forecastText } from './ice.js';
@@ -88,7 +89,7 @@ export function newGame(opts, ctx) {
     storms: [], canals: {}, strikes: {}, news: [], goodsOpen: [], over: null, payments: [], receivables: [], trustReport: null,
     seaOrder: null, council: null, // ordre des mers (sim/order.js) et conseil maritime (sim/council.js), créés au premier besoin
     bigJobs: [], oilGlut: null, // grosses affaires de l'année (sim/bigjob.js), brut volé sur le marché (events.js)
-    lots: [], dubiousLots: [], auction: null, followUps: [], aidCalls: [], campaignInvites: [], // lots soldés et louches (trade.js), enchères (auction.js), fins d'histoires (events.js), appels d'aide (dark.js), invitations à une campagne commune (plots.js)
+    lots: [], dubiousLots: [], auction: null, yardDeal: null, followUps: [], aidCalls: [], campaignInvites: [], // lots soldés et louches (trade.js), enchères (auction.js), commande annulée (yarddeal.js), fins d'histoires (events.js), appels d'aide (dark.js), invitations à une campagne commune (plots.js)
   };
   state.works = drawWorks(seed, 0, state.settings.duration); // grands travaux de la partie (sim/works.js), tirés à part
   syncWorks(state);
@@ -368,6 +369,7 @@ function sailHour(state, ctx, rng, ship, notes) {
   }
 
   const pos = pointAlong(route, v.progress);
+  if (company.human && icebergDue(state, ship) && icebergWaters(pos.lon, pos.lat)) { icebergSinks(state, ctx, ship, notes, pos); return; }
   const wx = weatherAt(state, pos.lon, pos.lat);
   const speedFactor = wx.force >= 7 ? Math.max(0.45, 1 - (wx.force - 6) * 0.08) : 1;
   const condFactor = ship.condition < SLOW_BELOW ? 1 - (SLOW_BELOW - ship.condition) / 120 : 1;
@@ -414,7 +416,7 @@ function sailHour(state, ctx, rng, ship, notes) {
   // Usure : plus rapide pour un vieux navire et par gros temps.
   let wear = eco.wearPerHour(age);
   if (wx.force >= 9) wear += (wx.force - 8) * 0.045 * (1 + (100 - ship.condition) / 100);
-  ship.condition = Math.max(0, ship.condition - wear * skillWear(ship)); // spécialistes de l'entretien
+  ship.condition = Math.max(0, ship.condition - wear * hullWear(ship)); // spécialistes de l'entretien, chantier de Rotterdam
 
   if (wx.storm && wx.force >= 9 && !v.storms.includes(wx.storm.id)) {
     v.storms.push(wx.storm.id);
@@ -537,6 +539,27 @@ function seizedForCaptain(state, ctx, ship, company, to, notes) {
   note(state, notes, 'detention', ship, `Le ${ship.name} est saisi à son arrivée à ${portName(to)}, puis vendu. Avec ce capitaine, à quoi vous attendiez-vous ?`);
   if (notes.length > n0) Object.assign(notes[n0], { seizure: true, sceneTitle: 'Navire confisqué' }); // la scène de la douane, comme une confiscation par la justice
   removeShip(state, ctx, ship, 'saisi et vendu');
+}
+
+// Œuf de Pâques « Titanic » (data/eggs.js ICEBERG ; choix du propriétaire, 2026-12-12) : cinq ans après son baptême, au
+// premier passage dans les eaux à icebergs du Nord, le navire heurte un iceberg et coule. Comme le capitaine « Hitler »,
+// une exception voulue aux règles : aucun avertissement, aucune assurance, la cargaison perdue avec lui (un prêt sur la
+// cargaison reste dû, removeShip) ; le contrat s'arrête sans pénalité ni perte de confiance ; l'équipage est sauf.
+const icebergDue = (state, ship) => ship.icebergT != null && state.t - ship.icebergT >= ICEBERG.years * 365 * D && icebergShip(ship.name);
+function icebergSinks(state, ctx, ship, notes, pos) {
+  const company = companyOf(state, ship), T = SHIP_TYPES[ship.type];
+  const tr = lastTrip(state, ship);
+  if (tr && tr.d1 == null) tr.d1 = state.t;
+  const st = (state.stats ??= { incidents: {}, detentions: 0, inspections: 0, sinkings: 0, uninsured: 0 });
+  st.sinkings++;
+  st.uninsured++;
+  shipLog(state, ship, 'Heurte un iceberg et coule');
+  news(state, `Le ${ship.name} (${company.name}) a heurté un iceberg et coulé. L'équipage a été recueilli sain et sauf ; les assureurs, eux, ne paient pas.`, { company: company.id, kind: 'disaster' });
+  const n0 = notes.length;
+  note(state, notes, 'sunk', ship, `Le ${ship.name} a heurté un iceberg et coulé. L'équipage est sauf, l'assurance ne paie rien. À quoi vous attendiez-vous ?`);
+  if (notes.length > n0) notes[n0].titanic = true; // sa scène à lui, « Iceberg droit devant » (main.js ; le naufrage ordinaire tant qu'elle manque)
+  removeShip(state, ctx, ship, 'iceberg');
+  (state.wrecks ??= []).push({ lon: pos.lon, lat: pos.lat, name: ship.name, t: state.t, type: T.name });
 }
 
 function arrive(state, ctx, ship, notes, rng) {
@@ -802,13 +825,16 @@ function deliverOrder(state, rng, order, notes) {
   // Course technologique (sim/tech.js) : la génération de l'année de la commande, les options, un an de garantie.
   ship.gen = order.gen || 0;
   ship.opts = [...(order.opts || [])];
+  // Spécialité du chantier (actions.YARDS) : l'option offerte reste hors de la cote, l'usure suit le navire.
+  ship.freeOpt = order.free || null;
+  ship.wearK = order.wearK ?? 1;
   ship.elecAhead = order.elecAhead; // ville verte : batterie en avance (sim/home.js electricLead)
   ship.warrantyUntil = state.t + (order.warranty || WARRANTY_DAYS) * D; // chantier national : deux ans
   ship.equipment ??= [];
   if (ship.opts.includes('glace') && !ship.equipment.includes('glace')) ship.equipment.push('glace');
   if (sealedTransponder(ship)) { ship.equipment = ship.equipment.filter((id) => id !== 'brouilleur'); ship.equipOff = (ship.equipOff || []).filter((id) => id !== 'brouilleur'); } // toujours suivi
   winterKit(company, ship); // port d'hiver : classe glace offerte
-  ship.fuel = tankOf(ship) * 0.6;
+  ship.fuel = tankOf(ship) * (order.fullTank ? 1 : 0.6); // Singapour : livré soutes pleines
   shipLog(state, ship, `Livré neuf par le chantier de ${portName(order.yard)}`);
   news(state, `${company.name} prend livraison du ${ship.name}, ${SHIP_TYPES[order.type].name.toLowerCase()} neuf, à ${portName(order.yard)}.`, { company: company.id, kind: 'fleet' });
   const n0 = notes.length;
@@ -841,6 +867,7 @@ function daily(state, ctx, rng, notes) {
   for (const ship of state.ships) if (isIdle(ship) && !onOrders(ship) && shadowHome(companyOf(state, ship), ship.port)) maybeDarkOffer(state, ctx, rng, ship, ship.port, notes, note);
   tradeDaily(state, ctx, rng, notes); // appels d'offres des villes
   auctionDaily(state, rng, notes); // vente aux enchères d'un navire (très rare)
+  yardDealDaily(state, rng, notes); // commande annulée dans un chantier (≈ tous les quatre mois)
   loansDaily(state, notes); // prêts sur cargaison échus
   homeDaily(state, ctx, rng, notes); // ports d'attache : famille d'abord, prêteur de l'ombre
   for (const ship of state.ships) offerFamily(state, ctx, rng, ship); // un contrat familial attend chaque navire libre chez lui

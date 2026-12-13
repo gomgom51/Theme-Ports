@@ -49,7 +49,9 @@ export const learnRate = (ship, k = 1) => (1 + 0.25 * (ship.crew || 0)) * k;
 
 // Effets.
 export const skillSpeed = (ship) => 1 + 0.015 * rank(ship, 'mecanique');
-export const skillWear = (ship) => 1 - 0.06 * rank(ship, 'entretien');
+const skillWear = (ship) => 1 - 0.06 * rank(ship, 'entretien');
+// Usure d'un navire : ses spécialistes de l'entretien, et son chantier (Rotterdam : 20 % de moins, ship.wearK).
+export const hullWear = (ship) => skillWear(ship) * (ship.wearK ?? 1);
 export const skillDefence = (ship) => 0.6 * rank(ship, 'combat');
 // Force de l'équipage lui-même à l'abordage et au combat à bord (niveau d'équipage).
 export const crewFight = (ship) => CREW_LEVELS[ship.crew || 0]?.fight || 0;

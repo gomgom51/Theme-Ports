@@ -304,6 +304,7 @@ a warning or an opportunity card:
    ends with the city's thanks.
 6. **Alerts only when you can act.** A sound or toast for an opportunity only when one of your ships can use it
    (`tenderServable`, `lotServable`); the rest goes to the news or quietly to the opportunities column. Golden deals
-   are never announced: found at the port (coin sound and blink on first sight).
+   are never announced: found at the port (coin sound and blink on first sight, only on a ship for which the deal is
+   golden: it can take it and the deal beats its other contracts there, doc [05](05-contracts-clients-payments.md)).
 7. **Say what it means.** An event that moves a price says in `you` whether it is good or bad for the player, and a
    shortage it describes shows up as tenders (with the event's reason), not just a price.

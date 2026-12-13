@@ -693,7 +693,7 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .card-art .ship-art, .ship-hero-art .ship-art { background: linear-gradient(180deg, transparent 0 70%, rgba(195, 183, 156, 0.18) 70% 100%); }
 .card-art { border: 1px solid var(--line); background: none; padding: 0; border-radius: 8px; overflow: hidden; line-height: 0; }
 .card-art:hover { border-color: var(--teal); }
-.inspect-art { border-radius: 10px; overflow: hidden; border: 1px solid var(--line); line-height: 0; }
+.inspect-art { position: relative; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); line-height: 0; }
 .inspect-row { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; margin-top: 8px; }
 .inspect-specs { flex: 1; min-width: 220px; }
 
@@ -776,6 +776,20 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .opt-row:hover:not(:disabled), .opt-row:focus-visible { border-color: var(--teal); }
 .opt-row.on { background: #e3efee; border-color: var(--teal); }
 .opt-row.closed { opacity: 0.55; cursor: default; }
+.opt-row.gift { cursor: default; } /* option offerte par le chantier (actions.YARDS) : cochée d'office */
+/* Les chantiers comme des marques (ui/yards.js) : bouton avec l'icône de la spécialité, plaque du chantier choisi, ruban
+   sur la photo de sa salle. --seal : la couleur du sceau du chantier (showroompx.js). */
+.yard-chip-ico { margin-right: 4px; }
+.yard-chip.active .muted { color: inherit; opacity: 0.75; }
+.yard-plaque { display: flex; align-items: center; gap: 14px; margin: 10px 0 12px; padding: 12px 16px; background: var(--paper); border: 1px solid var(--line); border-left: 6px solid var(--seal); border-radius: var(--radius); }
+.yard-seal { flex: none; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: var(--seal); border: 3px solid #fff; box-shadow: 0 0 0 2px var(--seal); font-size: 28px; line-height: 1; }
+.yard-plaque-txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.yard-brand { font-family: var(--stencil); font-size: 22px; line-height: 1.1; color: var(--ink); }
+.yard-where { font-size: 12px; color: var(--muted); }
+.yard-slogan { font-size: 17px; font-weight: 700; color: var(--seal); }
+.yard-ribbon { position: absolute; left: 0; top: 14px; display: flex; flex-direction: column; gap: 2px; max-width: 70%; padding: 7px 16px 7px 12px; background: var(--seal); color: #fff; line-height: 1.25; border-radius: 0 8px 8px 0; box-shadow: var(--shadow); }
+.yard-ribbon b { font-family: var(--stencil); font-size: 17px; font-weight: 400; }
+.yard-ribbon > span { font-size: 13px; font-weight: 600; }
 .opt-ico { font-size: 20px; line-height: 1; text-align: center; }
 .opt-txt { display: flex; flex-direction: column; min-width: 0; }
 .opt-txt b { font-weight: 700; font-size: 14px; }
@@ -2152,14 +2166,18 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .rail-goal { position: absolute; left: calc(50% + 10px); top: 22px; width: 16px; height: 16px; border-radius: 50%; background: var(--paper); box-shadow: 0 0 0 1.5px var(--vic-edge); display: grid; place-items: center; font-size: 11px; line-height: 1; pointer-events: none; }
 .adv-face { display: block; flex: none; image-rendering: pixelated; }
 /* La boîte qui parle : crème, bord du haut à la couleur du chemin (pas le bleu marine de la visite guidée). Sous les
-   fenêtres et les scènes (z-index), placée par advisors.js entre la colonne de gauche et le panneau. */
+   fenêtres et les scènes (z-index), au-dessus de la colonne des opportunités (z-index 9) : advisors.js la pose à gauche,
+   sous le bouton « Opportunités (n) » (choix du propriétaire, 2026-12-12). Elle surgit de la gauche (.pop). */
 .adv-box {
-  position: fixed; z-index: 11; bottom: calc(46px + var(--safe-b)); display: flex; align-items: stretch; width: 760px;
+  position: fixed; z-index: 11; top: 70px; left: 12px; display: flex; align-items: stretch; width: 760px; overflow-y: auto;
   background: var(--paper); border: 1px solid var(--line); border-top: 4px solid var(--navy); border-radius: 12px;
-  box-shadow: 0 14px 30px rgba(28, 42, 51, 0.22); padding: 14px; cursor: var(--cursor-click);
+  box-shadow: 0 16px 34px rgba(28, 42, 51, 0.32); padding: 14px; cursor: var(--cursor-click);
   border-top-color: var(--vic-line, var(--navy));
 }
 .adv-box[hidden] { display: none; }
+.adv-box.pop { animation: adv-pop 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.15); }
+@keyframes adv-pop { from { transform: translateX(-60px) scale(0.97); opacity: 0; } }
+.no-motion .adv-box.pop { animation: none; }
 .adv-talk { flex: 1; min-width: 0; padding: 6px 6px 6px 20px; display: flex; flex-direction: column; position: relative; }
 .adv-name { font-family: var(--stencil); font-weight: 700; font-size: 24px; line-height: 1.1; color: var(--navy); letter-spacing: 0.02em; }
 .adv-nick { font-size: 15px; font-weight: 600; font-style: italic; color: var(--ink-2); margin-top: 2px; }

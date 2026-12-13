@@ -55,13 +55,14 @@ const MOOD_FALLBACK = { blacklistb: 'blacklist' };
 // Sons enregistrés (prioritaires sur les versions synthétisées quand ils existent).
 const SAMPLES = {
   fuel: 'sons/pompe.mp3', cash: 'sons/caisse.mp3', bell: 'sons/cloche.mp3', tick: 'sons/tic-tac.mp3', nofuel: 'sons/tasse-vide.mp3',
-  // Confiance : un strike au bowling quand elle monte, deux longs croassements de corbeau quand elle baisse.
+  // Confiance : un strike au bowling quand elle monte, un homme qui fait le corbeau des dessins animés japonais quand
+  // elle baisse (« ahô… ahô »).
   // Vertu : harpe qui monte / qui retombe.
   trustUp: 'sons/confiance-plus.mp3', trustDown: 'sons/confiance-moins.mp3', virtueUp: 'sons/vertu-plus.mp3', virtueDown: 'sons/vertu-moins.mp3',
   // Une affaire en or paraît pour la première fois sur la fiche d'un navire : une pluie de pièces.
   gold: 'sons/pieces-or.mp3',
-  // Une petite scène s'ouvre : le projecteur, déclic puis ronron (« super 8 camera roll », freesound_community, Pixabay,
-  // fourni par Clement, 2026-12-11), à la place des trois coups de cloche du temps qui s'arrête.
+  // Une petite scène s'ouvre : la caméra 8 mm qui se met à tourner, 2,5 s (« 8mm Film Camera », JamesMontour, Freesound,
+  // CC0, fourni par Clement, 2026-12-12), à la place des trois coups de cloche du temps qui s'arrête.
   projector: 'sons/projecteur.mp3',
   // Une opportunité du monde paraît (appel d'offres, lot, enchère, piste de prospection) : « Maritime Alert »
   // (Suno, fourni par l'auteur ; son à elle, pas la cloche).
@@ -127,9 +128,9 @@ const EGG_SYNTH = { sonar: S.sonar, ghost: S.ghost, fanfare: S.fanfare };
 
 // Cloche, confiance, vertu : jamais en même temps (choix du propriétaire, 2026-12-09). Ceux qui arrivent
 // ensemble (même fenêtre de SEQ_WINDOW ms) passent dans cet ordre, chacun quand le précédent a fini ;
-// un son déjà en attente du même nom n'est pas empilé une seconde fois. Le projecteur d'une scène tient la place
-// de la cloche (2026-12-11) : la confiance ou la vertu qui arrivent avec la scène attendent qu'il ait fini.
-const SEQ_ORDER = { bell: 0, pause: 0, projector: 0, trustUp: 1, trustDown: 1, virtueUp: 2, virtueDown: 2 };
+// un son déjà en attente du même nom n'est pas empilé une seconde fois. Le projecteur d'une scène n'entre pas dans la
+// file (choix du propriétaire, 2026-12-12 : il part avec la scène, jamais retardé) ; ceux de la file l'attendent.
+const SEQ_ORDER = { bell: 0, pause: 0, trustUp: 1, trustDown: 1, virtueUp: 2, virtueDown: 2 };
 const SEQ_WINDOW = 120;
 const SEQ_GAP = 0.05;
 
@@ -226,15 +227,16 @@ export class AudioManager {
     S.scheduleScene(c, this.ambBus, this.reverb, scene, this.state, now, now + 1.5);
   }
 
+  // Tous en même temps (et non l'un après l'autre) : chacun est prêt au plus tôt, le projecteur d'une première scène compris.
   async loadSamples() {
     this.buffers ??= {};
-    for (const [name, src] of Object.entries(SAMPLES)) {
+    await Promise.all(Object.entries(SAMPLES).map(async ([name, src]) => {
       try {
         const res = await fetch(src);
-        if (!res.ok) continue;
+        if (!res.ok) return;
         this.buffers[name] = await this.ctx.decodeAudioData(await res.arrayBuffer());
       } catch { /* on garde la version synthétisée */ }
-    }
+    }));
     for (const f of HORN_FILES) this.loadHorn(`corne-${f}`); // en arrière-plan : prêtes au premier départ
   }
 
@@ -289,7 +291,7 @@ export class AudioManager {
     if (SCENE_SONGS[kind]) { this.playSong(SCENE_SONGS[kind]); return; }
     const c = this.ctx, name = `scene-${kind}`;
     if (!c || !this.settings.sfx || c.state !== 'running') return;
-    if (!SCENE_SOUNDS.has(kind)) { this.play('projector'); return; }
+    if (!SCENE_SOUNDS.has(kind)) { this.playProjector(); return; }
     this.buffers = this.buffers || {};
     if (!this.buffers[name]) {
       try {
@@ -299,6 +301,14 @@ export class AudioManager {
       } catch { return; }
     }
     this.playSample(name, { gain: 0.8, fadeOut: 0.6 });
+  }
+
+  // Le projecteur d'une scène : la caméra 8 mm se met à tourner au moment où la scène paraît, jamais plus tard (choix du
+  // propriétaire, 2026-12-12 : « always with the start of the scene… don't delay it if something else happens »). Il ne
+  // passe pas par la file cloche → confiance → vertu : un son déjà lancé continue, et ceux qui arrivent l'attendent.
+  playProjector() {
+    const len = this.playSample('projector', { gain: 0.7, fadeOut: 0.1 });
+    if (len) this.seq.end = Math.max(this.seq.end, this.ctx.currentTime + 0.02 + len + SEQ_GAP);
   }
 
   // Corne de départ d'une famille (ou corne spéciale `special`, jouée sans changer sa hauteur) :
@@ -383,12 +393,8 @@ export class AudioManager {
       // Un seul coup de cloche : une nouvelle qui mérite l'attention, sans arrêter le temps.
       return this.playSample('bell', { gain: 0.32, duration: 1.3, fadeOut: 0.4, at }) || 0;
     }
-    if (name === 'projector') {
-      // Une petite scène s'ouvre (playScene) : déclic puis ronron du projecteur ; rien s'il manque.
-      return this.playSample('projector', { gain: 0.7, fadeOut: 0.1, at }) || 0;
-    }
     // Confiance et vertu : fichiers de SAMPLES (sons/confiance-plus.mp3…) ; synthèse si l'un manque.
-    // Le strike et le corbeau sont calés au même volume ; fondu court pour ne pas rogner le second croassement.
+    // Le strike et le corbeau sont calés au même volume ; fondu court pour ne pas rogner le dernier « ahô ».
     const trust = name.startsWith('trust');
     const len = this.playSample(name, { gain: trust ? 0.7 : 0.5, fadeOut: trust ? 0.1 : 0.3, at });
     if (len) return len;
@@ -430,6 +436,10 @@ export class AudioManager {
     } else if (name === 'opportunity') {
       // Une affaire à saisir : « Maritime Alert » ; la cloche s'il manque.
       if (!this.playSample('opportunity', { gain: 0.7, fadeOut: 0.2 })) this.playSample('bell', { gain: 0.32, duration: 1.3, fadeOut: 0.4 });
+    } else if (name === 'advisor') {
+      // Le conseiller surgit (ui/advisors.js) : le premier des trois coups de la cloche, un peu plus clair que la
+      // cloche des nouvelles, en attendant le son à lui que fournira Clement (choix du propriétaire, 2026-12-12).
+      this.playSample('bell', { gain: 0.3, rate: 1.25, duration: 0.3, fadeOut: 0.14 });
     } else if (name === 'time') {
       // Le temps repart : un tic-tac, d'autant plus rapide que la vitesse est grande.
       const rate = [1, 1, 1.4, 1.9][arg] || 1;
