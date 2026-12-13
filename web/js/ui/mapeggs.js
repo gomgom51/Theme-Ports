@@ -147,9 +147,24 @@ function cloneSpot(map, f, ship, t) {
   const r = Math.abs(Math.sin(n * 12.9898 + seed * 78.233) * 43758.5453) % 1; // tirage fixe pour cette apparition
   for (const side of r < 0.5 ? [-1, 1] : [1, -1]) {
     const ox = Math.round((p[0] * side * away - u[0] * back) / k) * k, oy = Math.round((p[1] * side * away - u[1] * back) / k) * k;
-    if (map.atSea((cx + ox) / dpr, (cy + oy) / dpr)) return { el, ox, oy };
+    if (clearSpot(map, f, cx + ox, cy + oy)) return { el, ox, oy };
   }
   return null;
+}
+
+// La place du clone (son centre, en pixels de l'écran) : toute sa coque en pleine eau, de l'étrave à la poupe et d'un
+// bord à l'autre, et sur aucun nom de port ni sa pastille (map.labelBoxes, de l'image d'avant), avis de Design
+// coordination : le double ne touche jamais la terre ni un port.
+function clearSpot(map, f, X, Y) {
+  const { u, stern, cx, cy, dpr, beam, hh, k } = f, p = [-u[1], u[0]];
+  const L = Math.hypot(stern[0] - cx, stern[1] - cy) + 2 * k, W = (beam || hh * 0.8) + 2 * k;
+  const boxes = map.labelBoxes || [];
+  for (const a of [-1, -0.5, 0, 0.5, 1]) for (const b of [-1, 0, 1]) {
+    const x = (X + u[0] * L * a + p[0] * W * b) / dpr, y = (Y + u[1] * L * a + p[1] * W * b) / dpr;
+    if (!map.atSea(x, y)) return false;
+    if (boxes.some((o) => x > o.x1 - 4 && x < o.x2 + 4 && y > o.y1 - 4 && y < o.y2 + 4)) return false;
+  }
+  return true;
 }
 
 // Les deux nuages de fumée : à l'apparition (ils couvrent le double qui surgit) et à la disparition.
@@ -163,28 +178,28 @@ function cloneSmoke(map, dot, f, ship, t) {
 }
 
 // Un nuage de fumée en pixels (a : de 0 à 1) : des boules blanches ombrées et cernées de gris (lisibles sur la mer
-// pâle) qui gonflent, montent un peu et s'effilochent par la fin (des pixels tombent, pas de fondu).
+// pâle) qui gonflent, puis fondent en rétrécissant et en montant. Jamais de pixels qui tombent un à un : à travers les
+// trous, le double se lirait comme une coque fantôme à demi dessinée (avis de Design coordination).
 const PUFFS = [[0, 0, 1], [-0.75, 0.15, 0.8], [0.75, 0.1, 0.85], [-0.35, -0.55, 0.75], [0.4, -0.5, 0.7], [-0.95, -0.35, 0.55], [1, -0.3, 0.55], [0.05, 0.5, 0.7]];
 function poof(dot, f, X, Y, a) {
   const { k, hw, hh, S } = f;
   const grow = 1 - (1 - Math.min(1, a / 0.45)) ** 2; // vite au début, puis il gonfle à peine
   const Rmax = Math.max(2, Math.min(7, Math.round((S * 0.75) / k)));
-  const keep = a < 0.55 ? 1 : 1 - (a - 0.55) / 0.45; // la part des pixels encore là
-  const rise = Math.round(a * 3) * k;
+  const melt = a < 0.5 ? 1 : 1 - (a - 0.5) / 0.5; // la fin : les boules rétrécissent jusqu'à disparaître
+  const rise = Math.round(a * a * 6) * k;
   const spread = 0.4 + 0.6 * grow; // une boule serrée qui s'ouvre en nuage
-  const balls = PUFFS.map(([px, py, size]) => [
+  const balls = PUFFS.map(([px, py, size], i) => [
     Math.round((X + px * hw * 0.85 * spread) / k) * k, Math.round((Y + py * hh * 0.8 * spread) / k) * k - rise,
-    Math.max(1, Math.round(Rmax * size * (0.35 + 0.65 * grow))),
-  ]);
+    Math.round(Rmax * size * (0.35 + 0.65 * grow) * Math.min(1, melt * (1.3 - (i % 3) * 0.15))), // pas toutes au même rythme
+  ]).filter(([, , R]) => R >= 1);
   // Deux passes : le liseré gris de toutes les boules, puis leur intérieur, pour ne cerner que le bord du nuage.
-  for (const edge of [true, false]) balls.forEach(([bx, by, R], i) => {
+  for (const edge of [true, false]) for (const [bx, by, R] of balls) {
     for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) {
       const d = Math.hypot(x, y);
       if (d > (edge ? R + 0.3 : R - 0.7)) continue;
-      if (keep < 1 && ((x * 7 + y * 13 + i * 5) & 15) / 16 >= keep) continue; // effilochage fixe, sans scintiller
       dot(bx + x * k, by + y * k, edge ? SMOKE_EDGE : x + y > R * 0.35 ? SMOKE_SHADE : SMOKE);
     }
-  });
+  }
 }
 
 // Lueur douce en ellipse (sous la coque ou à la poupe) : centre, rayons, couleurs [arrêt, 'r,g,b,a'].
