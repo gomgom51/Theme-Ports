@@ -23,6 +23,8 @@ import { BLACKLIST } from './shadow.js';
 import { HOME, shadowHome, homeKind } from './home.js';
 import { OFFICE_TIERS } from '../data/offices.js';
 import { OIL_GOODS, USEFUL_GOODS } from '../data/goods.js';
+import { SHIP_TYPES } from '../data/ships.js';
+import { BALLAST_HOLD } from './economy.js';
 import { inspectionThreshold } from './incidents.js';
 import { sealedTransponder } from './tech.js';
 import { bigReady } from './bigjob.js';
@@ -44,6 +46,11 @@ export const ADVISE = {
   domMonths: [6, 12, 18], // Zafir : mois tenus en tête
   holdMonths: 3,          // Grace et Leo : mois tenus (réputation 100, cinq records)
   emptyShare: 0.3, emptyDays: 90, emptyMin: 3, // conseil : part des voyages à vide sur 90 jours (au moins 3 voyages)
+  // Navires « aller simple » (Clement 2026-12-13 : « me dire de ne pas aller à vide de port en port avec un pétrolier et un
+  // frigorifique, ce n'est pas malin ») : leurs contrats paient déjà le retour à vide (BALLAST_HOLD de toutes leurs cales à
+  // oneWay ou plus : pétroliers, chimiquiers, gaziers, frigorifiques, transporteurs de voitures). Leurs voyages à vide ne
+  // comptent ni pour le conseil ni pour l'étape « Gagner à l'aller et au retour » de Max ; leurs voyages chargés, si.
+  oneWay: 1.3,
   // Conseil : le navire le moins rentable depuis son achat (choix du propriétaire 2026-12-09 : les pertes sur six mois
   // accusaient les longues routes juste avant la paie). Jugé parmi les navires gardés yieldMonths mois ou plus, s'il y en
   // a yieldShips : moins de yieldShare fois la rentabilité médiane de la flotte, ou en perte depuis l'achat. Au plus tous
@@ -215,9 +222,12 @@ function worstShip(state, c) {
   const m = xs.length >> 1, mid = xs.length % 2 ? xs[m].f.annual : (xs[m - 1].f.annual + xs[m].f.annual) / 2;
   return xs[0].f.result < 0 || xs[0].f.annual < ADVISE.yieldShare * mid ? { ...xs[0], mid } : null;
 }
-// Voyages des 90 derniers jours : nombre, et à vide (sans cargaison ni colis discret).
+// Un navire dont toutes les cales sont payées pour le retour à vide (ADVISE.oneWay).
+const oneWay = (s) => SHIP_TYPES[s.type].holds.every((h) => (BALLAST_HOLD[h] || 1) >= ADVISE.oneWay);
+// Voyages des 90 derniers jours : nombre, et à vide (sans cargaison ni colis discret). Les retours à vide des navires
+// « aller simple » ne comptent pas : leur contrat les a déjà payés.
 function recentTrips(state, c) {
-  const trips = shipsOf(state, c.id).flatMap((s) => (s.st?.trips || []).filter((tr) => tr.d0 >= state.t - ADVISE.emptyDays * D));
+  const trips = shipsOf(state, c.id).flatMap((s) => (s.st?.trips || []).filter((tr) => tr.d0 >= state.t - ADVISE.emptyDays * D && !(tr.kind === 'lest' && oneWay(s))));
   return { n: trips.length, empty: trips.filter((tr) => tr.kind === 'lest' && !tr.colis).length }; // un colis caché à bord, c'est un voyage qui paie
 }
 // Ports noirs où la compagnie a au moins `star` étoiles (sim/mafia.js), son port de l'ombre d'abord.
@@ -232,7 +242,7 @@ function routeOf(state, c, id) {
     const n = shipsOf(state, c.id).length;
     return [
       stage('loaded', 'Gagner à l\'aller et au retour', 'Trois voyages sur quatre chargés',
-        () => 'Un voyage à vide brûle du carburant et paie les escales pour rien. Dans Appareiller, le chiffre sur chaque port est le nombre de contrats qui y attendent ce navire : choisissez une destination qui en a, et il repart chargé.',
+        () => 'Un voyage à vide brûle du carburant et paie les escales pour rien. Dans Appareiller, le chiffre sur chaque port est le nombre de contrats qui y attendent ce navire : choisissez une destination qui en a, et il repart chargé. Pétroliers, gaziers, frigorifiques et transporteurs de voitures rentrent souvent à vide : leurs contrats paient déjà le retour, ces voyages-là ne comptent pas.',
         () => 'Règle numéro un, capitaine : un navire ne voyage jamais pour rien. À vide, c\'est du carburant et des escales payés de votre poche. Dans Appareiller, le chiffre sur chaque port, c\'est le nombre de contrats qui y attendent ce navire : visez-en un, et il gagne à l\'aller comme au retour !',
         () => { const t = recentTrips(state, c); return `Voyages chargés : ${t.n - t.empty} / ${t.n} (${ADVISE.emptyDays} derniers jours)`; },
         () => { const t = recentTrips(state, c); return t.n >= ADVISE.loadedMin && (t.n - t.empty) / t.n >= ADVISE.loaded; }),

@@ -346,7 +346,10 @@ Viktor's first stage names the four embargoed countries: rewrite it if those cha
 Monthly tip (on the 1st, from the end of the first month, `ADVISE.tipFrom` (1, was 3 before the tips said what to do),
 only when a check fires, most useful first, never the same one two months in a row; each says what to do, why, and
 where to click): first Viktor's parcel tip (below: an opportunity of the moment); empty voyages ≥ 30 % of the last 90 days (at least 3 voyages; a
-voyage with a hidden parcel counts as laden, trip flag `colis`, also for Max's first stage) → the contract count on
+voyage with a hidden parcel counts as laden, trip flag `colis`, also for Max's first stage; owner's ask 2026-12-13, the
+empty returns of one-way ships are left out of both, since their contracts already pay the way back: tankers, chemical
+tankers, gas carriers, reefers and car carriers, every hold at `BALLAST_HOLD` ≥ `ADVISE.oneWay` (1.3), `oneWay`; their
+laden trips still count, and Max's first stage says so) → the contract count on
 each port in Set sail (never from Viktor: his dark jobs are taken with empty holds); the least cost-effective ship since purchase (owner's ask 2026-12-09, the 6-month loss tip flagged ships on long
 routes just before their freight was booked): « Rentabilité » = result since purchase, trade cargo on board at cost, per
 year, against the price paid (`shipYield` in `sim/core.js`, the same figure as Office › Results › By ship, sort
