@@ -44,9 +44,10 @@ oeufs/phalanx.mp3, oeufs/serenity-fr.mp3, oeufs/serenity-en.mp3, oeufs/valve.mp3
 oeufs/falcon-fr.mp3, oeufs/falcon-en.mp3  voix de baptême du navire « Millennium Falcon », une prise par langue,
             faites avec ElevenLabs (abonnement payant de l'auteur : usage commercial ; modèle eleven_v4, voix de la bibliothèque, une prise par réplique), texte de l'auteur du jeu (voix « Mathieu » / « Sean »), silences coupés, -21 LUFS
 oeufs/elsa-fr.mp3, oeufs/elsa-en.mp3  voix de baptême du capitaine « Elsa » (et d'un navire dont le nom contient
-            le mot Elsa, depuis le 2026-12-13), une prise par langue, faites par
-            l'auteur du jeu avec Suno (française : première prise, de 0,2 à 2,6 s, avec sa pause naturelle ; anglaise :
-            la prise entre 7 et 11 s, choix de l'auteur, silences coupés), -21 LUFS
+            le mot Elsa, depuis le 2026-12-13), « C'est le moment de délivrer ! » / « Now is the time to let it go. »
+            (réplique de l'auteur), une prise par langue, faites avec ElevenLabs comme ci-dessus (voix « Morgane »,
+            enjouée, / « Laura », calme et royale ; refaites le 2026-12-13 à la place des prises Suno de l'auteur),
+            silences coupés, -21 LUFS
 oeufs/goku-fr.mp3, oeufs/goku-en.mp3  voix de baptême des capitaines « Goku » et « Gohan » (les mêmes, choix de l'auteur), une prise par langue, faites par
             l'auteur du jeu avec Suno (française : la prise entre 7 et 14,6 s, le souffle d'élan compris, montée de 2 demi-tons, formants gardés ; anglaise : la
             première prise, de 0,15 à 6,85 s ; choix de l'auteur, fin du dernier mot gardée), -21 LUFS
