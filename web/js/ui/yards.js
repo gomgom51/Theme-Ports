@@ -1,14 +1,13 @@
 // Les chantiers comme des marques (choix du propriétaire, 2026-12-12 : « pensons marketing ») : chaque chantier porte un
-// nom de société inventé qui contient sa ville (le navire y est livré), un sceau à sa couleur (le même que dans sa
-// salle, showroompx.js) et un slogan qui dit sa spécialité (sim/actions.js YARDS). Noms vérifiés : aucun n'est celui
+// nom de société inventé qui contient sa ville (le navire y est livré), son logo d'entreprise (ui/yardlogos.js) et un
+// slogan qui dit sa spécialité (sim/actions.js YARDS). Noms vérifiés : aucun n'est celui
 // d'un vrai chantier.
 import { YARDS } from '../sim/actions.js';
 import { HOME } from '../sim/home.js';
-import { BUILD_OPTIONS } from '../data/tech.js';
 import { portName } from '../sim/core.js';
 import { pctOf } from '../sim/format.js';
 import { h } from './dom.js';
-import { sealColor } from './showroompx.js';
+import { yardColor, yardMark, yardPlate } from './yardlogos.js';
 
 const BRANDS = {
   shanghai: 'Shanghai Yunhai Shipbuilding',
@@ -31,30 +30,30 @@ const FREE_LINE = {
 
 export const yardBrand = (yard) => BRANDS[yard] || portName(yard);
 
-// La spécialité d'un chantier : { icon, line } (null pour un chantier sans spécialité). info = la ligne de yardsFor
+// La spécialité d'un chantier : { line } (null pour un chantier sans spécialité). info = la ligne de yardsFor
 // (home : chantier national de la compagnie).
-export function yardPerk(yard, info = null) {
+function yardPerk(yard, info = null) {
   const Y = YARDS[yard];
-  if (Y?.free) return { icon: BUILD_OPTIONS[Y.free].icon, line: Y.fullTank ? `${FREE_LINE[Y.free]} Soutes pleines à la livraison.` : FREE_LINE[Y.free] };
-  if (Y?.soonerTypes) return { icon: '⏰', line: `Gaziers et géants livrés ${pctOf(Y.sooner)} plus tôt.` };
-  if (Y?.wear) return { icon: '🛡', line: `Construit pour durer : ${pctOf(1 - Y.wear)} d'usure en moins, toute sa vie.` };
-  if (info?.home) return { icon: '🏗', line: 'Votre chantier national.' };
+  if (Y?.free) return { line: Y.fullTank ? `${FREE_LINE[Y.free]} Soutes pleines à la livraison.` : FREE_LINE[Y.free] };
+  if (Y?.soonerTypes) return { line: `Gaziers et géants livrés ${pctOf(Y.sooner)} plus tôt.` };
+  if (Y?.wear) return { line: `Construit pour durer : ${pctOf(1 - Y.wear)} d'usure en moins, toute sa vie.` };
+  if (info?.home) return { line: 'Votre chantier national.' };
   return null;
 }
 const homeLine = () => `Chantier national : livré plus tôt, ${Math.round(HOME.yardWarranty / 365)} ans de garantie.`;
 
-// Bouton d'un chantier dans l'onglet Neuf : l'icône de sa spécialité, la marque, le délai.
+// Bouton d'un chantier dans l'onglet Neuf : son symbole, la marque, le délai (la spécialité au survol).
 export function yardChip(yard, info, days, active, onclick) {
   const perk = yardPerk(yard, info);
   return h('button.chip.yard-chip', { class: active ? 'active' : '', onclick, title: [perk?.line, info.home ? homeLine() : null].filter(Boolean).join(' ') || null },
-    [perk ? h('span.yard-chip-ico', perk.icon) : null, h('span', { 'data-no-tr': '' }, yardBrand(yard)), h('span.muted', ` · ${days} j`)]);
+    [h('span.yard-mark', { html: yardMark(yard) }), h('span', { 'data-no-tr': '' }, yardBrand(yard)), h('span.muted', ` · ${days} j`)]);
 }
 
-// La plaque du chantier choisi, au-dessus des navires : sceau, marque, ville et délai, slogan en grand.
+// La plaque du chantier choisi, au-dessus des navires : son logo sur sa plaque d'acier, marque, ville et délai, slogan en grand.
 export function yardPlaque(yard, info, days) {
   const perk = yardPerk(yard, info);
-  return h('div.yard-plaque', { style: `--seal: ${sealColor(yard) || 'var(--teal)'}` }, [
-    h('span.yard-seal', perk?.icon || '🏗'),
+  return h('div.yard-plaque', { style: `--seal: ${yardColor(yard) || 'var(--teal)'}` }, [
+    h('span.yard-logo', { 'data-no-tr': '', html: yardPlate(yard) }),
     h('div.yard-plaque-txt', [
       h('div.yard-brand', { 'data-no-tr': '' }, yardBrand(yard)),
       h('div.yard-where', `Chantier naval de ${portName(yard)} · livraison en ${days} jours`),
@@ -67,9 +66,9 @@ export function yardPlaque(yard, info, days) {
 // L'étiquette du chantier en haut à droite des fenêtres de commande (commande, commande annulée) : marque et spécialité, ou la ligne donnée
 // (une commande annulée a son délai et ses options à elle).
 export function yardRibbon(yard, info = null, line = null) {
-  const perk = line ? { icon: '🏗', line } : yardPerk(yard, info);
-  return h('div.yard-ribbon', { style: `--seal: ${sealColor(yard) || 'var(--teal)'}` }, [
-    h('b', { 'data-no-tr': '' }, yardBrand(yard)),
-    perk ? h('span', [h('span.yard-chip-ico', perk.icon), ' ', perk.line]) : null,
+  const perk = line ? { line } : yardPerk(yard, info);
+  return h('div.yard-ribbon', { style: `--seal: ${yardColor(yard) || 'var(--teal)'}` }, [
+    h('span.yard-logo', { 'data-no-tr': '', html: yardPlate(yard) }),
+    h('div.yard-ribbon-txt', [h('b', { 'data-no-tr': '' }, yardBrand(yard)), perk ? h('span', perk.line) : null]),
   ]);
 }
