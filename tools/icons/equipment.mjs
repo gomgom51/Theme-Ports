@@ -258,6 +258,84 @@ D.glace = () => {
   return g;
 };
 
+// IA de bord : sur la passerelle, devant les vitres, la boîte de l'IA et son œil cyan, l'écran de route à côté.
+D.ia = () => {
+  const g = new Grid();
+  g.rect(0, 0, N, 30, P.wall).rect(0, 30, N, 18, P.floor);
+  // Vitres de la passerelle : le ciel et la mer, montants sombres.
+  g.rect(2, 3, 44, 17, P.sky).rect(2, 3, 44, 5, P.sky2).rect(2, 14, 44, 6, P.sea).rect(2, 18, 44, 2, P.sea2);
+  [[6, 16], [20, 15], [33, 17], [40, 15]].forEach(([x, y]) => g.rect(x, y, 3, 1, P.foam));
+  [1, 16, 31, 46].forEach((x) => g.rect(x, 2, 2, 19, P.wall2));
+  g.rect(1, 2, 47, 1, P.wall2).rect(1, 20, 47, 2, P.wall2);
+  // Pupitre.
+  const c = new Grid();
+  c.poly([[0, 31], [48, 31], [48, 48], [0, 48]], P.steel2).rect(0, 31, N, 2, P.steel).rect(0, 31, N, 1, P.steel3);
+  c.rect(3, 36, 6, 2, P.gun).rect(4, 34, 2, 2, P.red).rect(38, 36, 7, 2, P.gun).rect(41, 33, 1, 3, P.gun3).rect(40, 32, 3, 1, P.gun3);
+  g.put(c);
+  // Écran de route.
+  const e = new Grid();
+  e.rect(28, 21, 15, 10, P.gun2).rect(29, 22, 13, 8, P.lcd).line(30, 28, 34, 24, P.lcd2).line(34, 24, 40, 26, P.lcd2).px(40, 26, P.amber);
+  e.rect(34, 31, 3, 1, P.gun);
+  g.put(e);
+  // La boîte de l'IA : un œil cyan qui luit, une rangée de diodes.
+  const b = new Grid();
+  b.rect(8, 17, 17, 15, P.gun).rect(8, 17, 17, 1, P.gun3).rect(21, 17, 4, 15, P.gun2);
+  b.ring(16.5, 23.5, 2.2, 4, '#3fd0e0').disc(16.5, 23.5, 2.2, '#0f2f3a').px(16, 23, '#d8fbff').px(17, 23, '#8ff0fa');
+  [10, 12, 14, 16, 18].forEach((x, k) => b.px(x, 29, k % 2 ? '#3fd0e0' : P.amber));
+  g.put(b);
+  [[11, 19], [22, 20], [12, 28], [21, 27]].forEach(([x, y]) => g.px(x, y, '#8ff0fa'));
+  return g;
+};
+// Rotors à vent : deux grands cylindres de Flettner qui tournent sur le pont, le vent qui les pousse.
+D.rotors = () => {
+  const g = dehors(new Grid(), 34);
+  const o = new Grid();
+  o.rect(0, 33, N, 8, P.hull).rect(0, 38, N, 3, P.hull2).rect(0, 33, N, 1, P.white).rect(38, 25, 8, 8, P.white).rect(43, 25, 3, 8, P.white2).rect(39, 27, 2, 2, P.win).rect(42, 27, 1, 2, P.win);
+  g.put(o);
+  const rotor = (x, top) => {
+    const r = new Grid();
+    r.rect(x, top, 7, 33 - top, P.white).rect(x + 5, top, 2, 33 - top, P.white2).rect(x + 1, top + 1, 1, 30 - top, P.ice3);
+    r.rect(x - 2, top - 2, 11, 2, P.steel).rect(x - 2, top - 2, 11, 1, P.steel3);
+    for (let y = top + 4; y < 32; y += 6) r.line(x, y + 2, x + 6, y, P.white2);
+    g.put(r);
+  };
+  rotor(8, 7); rotor(24, 11);
+  // Flèches de rotation (demi-ellipses devant chaque cylindre) et filets de vent.
+  const tour = (cx, cy) => {
+    for (let i = -6; i <= 6; i++) g.px(cx + i, cy + Math.round(2.2 * Math.sqrt(1 - (i / 6.5) ** 2)), P.navy);
+    g.px(cx + 6, cy - 1, P.navy).px(cx + 7, cy, P.navy).px(cx + 5, cy - 1, P.navy);
+  };
+  tour(11.5, 15); tour(11.5, 25); tour(27.5, 20);
+  [[1, 10, 4], [0, 30, 4], [18, 12, 3], [36, 14, 6], [37, 20, 5]].forEach(([x, y, w]) => g.rect(x, y, w, 1, P.cream));
+  return g;
+};
+// Nanomachines : sur la coque, un essaim de points lumineux referme une fissure ; derrière lui la tôle est neuve.
+D.nanos = () => {
+  const g = new Grid();
+  g.rect(0, 0, N, N, P.sea2).rect(0, 36, N, 12, P.sea3);
+  const o = new Grid();
+  o.rect(0, 4, N, 36, P.navy).rect(0, 4, N, 1, P.navy3);
+  [16, 32].forEach((x) => o.rect(x, 5, 1, 35, P.navy2));
+  o.rect(0, 22, N, 1, P.navy2);
+  for (let x = 3; x < N; x += 6) [7, 19, 25, 37].forEach((y) => o.px(x, y, P.navy3));
+  o.rect(0, 28, N, 12, P.hull).rect(0, 28, N, 1, P.hull3).rect(0, 37, N, 3, P.hull2);
+  // Tôle neuve et lisse derrière l'essaim.
+  o.rect(2, 9, 11, 1, '#8fb3cf').rect(2, 31, 11, 1, P.hull3);
+  g.put(o);
+  // La fissure, encore ouverte à droite.
+  [[22, 10], [24, 13], [23, 16], [26, 19], [25, 22], [28, 25], [27, 28], [30, 31], [29, 34]].forEach(([x, y], k, a) => {
+    if (k) g.line(a[k - 1][0], a[k - 1][1], x, y, '#0b1622');
+  });
+  g.line(28, 25, 33, 24, '#0b1622').line(26, 19, 30, 17, '#0b1622');
+  // L'essaim : points argent et cyan le long de la fissure, du côté refermé.
+  [[18, 9], [20, 11], [19, 13], [21, 14], [17, 15], [20, 17], [22, 18], [19, 19], [23, 20], [21, 22], [24, 23], [20, 24], [23, 26], [25, 27], [22, 28], [17, 12], [15, 18], [18, 22], [16, 25], [20, 30], [24, 31]]
+    .forEach(([x, y], k) => g.px(x, y, k % 3 ? '#8ff0fa' : '#eef6f8'));
+  [[14, 14], [13, 21], [15, 28], [11, 17]].forEach(([x, y]) => g.px(x, y, '#3fd0e0'));
+  // Petites étincelles de soudure au front de l'essaim.
+  [[23, 12], [25, 21]].forEach(([x, y]) => g.px(x, y, '#ffffff').px(x + 1, y, P.spark).px(x, y - 1, P.spark));
+  return g;
+};
+
 export const EQUIP_SVG = Object.fromEntries(Object.entries(D).map(([k, f]) => [k, f().svg()]));
 
 if (process.argv[1] && path.resolve(process.argv[1]) === new URL(import.meta.url).pathname) {

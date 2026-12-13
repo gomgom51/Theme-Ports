@@ -16,7 +16,7 @@ contour encre, un aplat, une ombre et un reflet, sur une grille de 64 ; lisible 
   de petites scènes à bord en pixel fin (grille de 48, calque d'objet cerné d'encre), dans un cadre de laiton, comme les
   navires et les showrooms ; jamais de cadenas. `node tools/icons/equipment.mjs` écrit un SVG par équipement dans
   `web/img/equipement/` (`protection`, `gardes`, `atelier`, `economiseur`, `cachettes`, `brouilleur`, `double_coque`,
-  `glace`) : 54 unités, à afficher à 108 px d'écran à 2560 × 1440 (81 px de la grille 1080), 2 pixels d'écran par pixel.
+  `glace`, `ia`, `rotors`, `nanos`) : 54 unités, à afficher à 108 px d'écran à 2560 × 1440 (81 px de la grille 1080), 2 pixels d'écran par pixel.
 - `dusk.mjs` : les couleurs du crépuscule de l'intro (`web/js/ui/intro.js`), pour les dessins à contre-jour.
 - `cps.mjs` : quels émojis chaque dessin remplace. Un dessin sans émoji n'a qu'un point de code privé (U+E000…).
 - `build.mjs` : construit la police et met à jour la `unicode-range` de sa `@font-face` dans `web/css/style.css`.
