@@ -410,8 +410,9 @@ function checkLevels(s) {
   }
 }
 // Thème de situation : une victoire en vue pour vous (75 %), la liste noire, ou un concurrent
-// tout près de gagner (90 %). Sous LAWLESS_SONG_ORDER, l'ordre des mers effondré prend le pas sur tous, sauf sur
-// « La flotte fantôme » en vue, qui garde son thème (choix du propriétaire, 2026-12-11). Calculé une fois par jour de jeu.
+// tout près de gagner (90 %). Sous LAWLESS_SONG_ORDER, l'ordre des mers effondré prend le pas sur tous, « La flotte
+// fantôme » en vue comprise : son thème à 75 %, puis « The Harbour March » sous 20 (choix du propriétaire, 2026-12-13).
+// Calculé une fois par jour de jeu.
 // Morceau du niveau (musicStep) : celui qui joue déjà sert de point de départ, pour la marge avant de redescendre.
 // Gardé par partie et par compagnie : un chargement ou une autre compagnie repartent de leur propre valeur nette.
 let tierCache = { s: null, c: null, step: null };
@@ -441,7 +442,7 @@ function musicMood(s, c) {
     if (f >= VICTORY.alerts[0] && f > best) { best = f; mood = k; }
     for (const o of s.companies) if (o.id !== c.id && !o.bankrupt) rival = Math.max(rival, victoryProgress(s, o, k).frac);
   }
-  if (mood !== 'shadow' && orderOf(s) < LAWLESS_SONG_ORDER) mood = 'lawless'; // le monde entier l'entend
+  if (orderOf(s) < LAWLESS_SONG_ORDER) mood = 'lawless'; // le monde entier l'entend, la flotte fantôme aussi
   // Sur la liste noire : la première chanson, puis la seconde après deux ans (le chemin de l'ombre est long).
   if (!mood && c.blacklisted) mood = s.t - c.blacklisted.t >= BLACKLIST_SONG_YEARS * 365 * 24 ? 'blacklistb' : 'blacklist';
   if (!mood && rival >= VICTORY.alerts[1]) mood = 'menace';
