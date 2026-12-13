@@ -14,6 +14,7 @@ const WHITE = '#f3efe4', RUST = '#8a4a2a', ORANGE = '#e8742c';
 const BOXES = ['#a2482f', '#3b6a8c', '#4a7d5c', '#c27a2e', '#7c878d', '#7b4a68', '#c9a443', '#4f7480', '#ddd6c4', '#8a3a2a', '#2f5f63']; // mêmes boîtes que le profil
 const STEEL_R = ['#262d33', '#424c54', '#647078', '#8f9aa0', '#c0c7ca'];
 const WIRE_C = '#39424a';
+const LIFT_EX = 1.6; // en vol sur ses ailes, la hauteur est exagérée (comme au profil) : les jambes se voient entrer dans l'eau
 const SKY = ['#9fd0e8', '#b3dbee', '#cbe6f2', '#e2f0f5'];
 const SEA_FINE = ['#5f9aa5', '#4f8d99', '#3f7f8c', '#356f7d', '#2c5f6d', '#244f5c'];
 const SEA_CHUNKY = ['#4f8d99', '#356f7d', '#244f5c'];
@@ -30,8 +31,10 @@ function buildModel(key, o) {
   const L = A.L, B = A.B || A.L * 0.15, T = laden ? A.T : A.Tb;
   const F = Math.max(1.5, A.D - T); // franc-bord
   const nx = Math.ceil((L + 4) / q) + 2, half = B / 2 + 2, ny = 2 * Math.ceil(half / q) + 1, cyv = (ny - 1) / 2;
-  // Navire électrique porté (futureships.js) : la coque monte de lift.h mètres, sur ses ailes ou son coussin d'air.
-  const LIFT = A.lift || null, up = LIFT ? LIFT.h : 0;
+  // Navire électrique porté (futureships.js) : en mer, la coque monte de lift.h mètres sur ses ailes ou son coussin
+  // d'air ; à quai, elle se pose (sur sa coque, ou sur sa jupe dégonflée qui touche l'eau).
+  const LIFT = A.lift || null, flying = LIFT && !o.docked ? LIFT.kind : ''; // 'foil', 'hover' ou ''
+  const up = !LIFT ? 0 : flying ? LIFT.h * (flying === 'foil' ? LIFT_EX : 1) : LIFT.kind === 'hover' ? T + 0.5 : 0;
   const top = up + F + (A.fc || 0) + 8 + (A.house ? A.house.decks * 2.8 + 12 : 0) + (A.box ? A.D : 0) + 40;
   const SINK = Math.max(2, (A.T || 6) * 0.4, LIFT?.kind === 'foil' ? LIFT.depth + 1.5 : 0), Z0 = Math.ceil(SINK / q), S0 = Z0 * q; // la coque continue sous l'eau
   const nz = Math.ceil(top / q) + 2 + Z0;
@@ -103,7 +106,7 @@ function buildModel(key, o) {
     const x = X * q, deck = deckAt(Math.min(L, x));
     for (let Z = 0; zm(Z) < deck + q * 0.5; Z++) {
       const z = zm(Z);
-      if (LIFT && z < -T) continue; // navire porté : rien sous la quille
+      if (up && z < -T) continue; // coque levée : rien sous la quille
       for (let Y = 0; Y < ny; Y++) {
         const y = (Y - cyv) * q, w = hwAt(x, z, deck);
         if (w < 0 || Math.abs(y) > w) continue;
@@ -293,13 +296,12 @@ function buildModel(key, o) {
       continue;
     }
     if (gr.kind === 'wing') { box(x - (gr.chord || 10) * 0.4, x + (gr.chord || 10) * 0.4, -0.6, 0.6, dz, dz + gr.h, mat('#f4f5f0')); box(x - (gr.chord || 10) * 0.4, x + (gr.chord || 10) * 0.4, -0.6, 0.6, dz + gr.h - 2.5, dz + gr.h, mCo); continue; }
-    if (gr.kind === 'duct') { // hélice carénée de l'aéroglisseur : un anneau debout, face à l'arrière
-      const r0 = gr.r || 3, zc = dz + (gr.h || 8) - r0, mD = mat('#3a4248', false, STEEL_R);
-      for (let a = 0; a < 24; a++) {
-        const a1 = (a / 24) * Math.PI * 2, a2 = ((a + 1) / 24) * Math.PI * 2;
-        for (const xx of [x - 0.6, x + 0.6]) rod(xx, Math.cos(a1) * r0, zc + Math.sin(a1) * r0, xx, Math.cos(a2) * r0, zc + Math.sin(a2) * r0, 0.35, mD, 0.35, 1);
-      }
-      rod(x, 0, dz, x, 0, zc - r0, 0.5, mD, 0.5, 1);
+    if (gr.kind === 'duct') { // hélice carénée de l'aéroglisseur : un tambour plein (jante claire, hélice sombre) sur son pied
+      const r0 = gr.r || 3, zc = dz + (gr.h || 8) - r0, mRim = mat(CL.house || WHITE), mFan = mat('#2a3036');
+      const inDisk = (rr) => (X, Y, Z) => { const dy = (Y - cyv) * q, dz2 = zm(Z) - zc; return dy * dy + dz2 * dz2 <= rr * rr; };
+      box(x, x, -r0, r0, zc - r0, zc + r0, mFan, inDisk(r0 - 0.7));
+      box(x - 0.9, x + 0.9, -r0, r0, zc - r0, zc + r0, mRim, (X, Y, Z) => { const dy = (Y - cyv) * q, dz2 = zm(Z) - zc, d2 = dy * dy + dz2 * dz2; return d2 <= r0 * r0 && d2 > (r0 - 0.7) ** 2; });
+      rod(x, 0, dz, x, 0, zc - r0, 0.5, mRim, 0.5, 1);
       continue;
     }
     if (gr.kind === 'crane') { // fût, cabine vitrée, flèche relevée à 40°, câbles jusqu'à la cale
@@ -330,11 +332,13 @@ function buildModel(key, o) {
     }
   }
   // ---------- Sous un navire porté : jambes et ailes, ou jupe du coussin d'air (comme au profil) ----------
+  // En vol, les jambes d'un ton plein entrent dans l'eau et chaque point d'entrée fait sa gerbe (contacts, dans frame).
+  const contacts = [];
   if (LIFT?.kind === 'foil') {
-    const mStrut = mat('#46525b', false, ['#1b2328', '#26323a', '#46525b', '#6f818c', '#9aabb5']), dep = LIFT.depth || 2.6;
+    const mStrut = mat('#8f9aa0', false, STEEL_R), dep = LIFT.depth || 2.6, rs = Math.max(0.5, q * 0.8);
     for (const fr of LIFT.struts) {
       const x = L * fr, half = Math.max(1.5, hwAt(x, 0, deckAt(x)) * 0.85 || B * 0.3);
-      for (const sg of [-1, 1]) rod(x, sg * half, -T + 0.2, x, sg * half, -up - dep, 0.5, mStrut, 0.5, 1);
+      for (const sg of [-1, 1]) { rod(x, sg * half, -T + 0.2, x, sg * half, -up - dep, rs, mStrut, rs, 1); contacts.push([x, sg * half]); }
       box(x - L * (LIFT.chord || 0.06) * 0.5, x + L * (LIFT.chord || 0.06) * 0.5, -half, half, -up - dep - 0.4, -up - dep + 0.3, mStrut); // aile portante
     }
   } else if (LIFT) {
@@ -342,7 +346,14 @@ function buildModel(key, o) {
     for (let x = L * 0.01; x < L - 1; x += q * 0.5) {
       const w = Math.max(hwAt(x, 0, deckAt(x)), B * 0.32 * Math.min(1, x / (L * 0.035)));
       if (w > 0) box(x, x, -w, w, -up, -T + 0.4, mRub);
+      if (flying && w > 0) contacts.push([x, w + 0.3], [x, -w - 0.3]); // la jupe soulève un anneau d'embruns
     }
+  }
+  // Ombre sur l'eau sous une coque en vol : le contour de la flottaison projeté à la surface.
+  const foot = [];
+  if (flying) {
+    for (let x = 0; x <= L; x += L / 24) foot.push([x, hwAt(x, 0, deckAt(x)) + 0.5]);
+    for (let x = L; x >= 0; x -= L / 24) foot.push([x, -hwAt(x, 0, deckAt(x)) - 0.5]);
   }
   // ---------- Port générique : quai, défenses, bollards, amarres, portiques, hangars (primitives en mètres) ----------
   const prims = [];
@@ -431,7 +442,7 @@ function buildModel(key, o) {
   // Repères rendus dans le monde (l'eau à 0) : cheminée pour la fumée et l'emblème.
   if (funnelTop) funnelTop[2] += up;
   if (funnelBox) { funnelBox[3] += up; funnelBox[4] += up; }
-  return { grid, mats, shape, shapes, prims, nx, ny, nz, q, cyv, L, B, F, bowX, funnelTop, funnelBox, mCo, z0: Z0, S0, up };
+  return { grid, mats, shape, shapes, prims, nx, ny, nz, q, cyv, L, B, F, bowX, funnelTop, funnelBox, mCo, z0: Z0, S0, up, flying, contacts, foot };
 }
 
 // ---------- Rendu ----------
@@ -585,16 +596,17 @@ function renderModel(M, cam, fine, o = {}) {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x;
     if (fill[i]) continue;
-    let n = null, nz2 = 0;
-    for (const j of [i + w, i - 1, i + 1, i - w]) if (j >= 0 && j < fill.length && fill[j] && Math.abs((j % w) - x) <= 1) { n = fill[j]; nz2 = zw[j]; break; }
-    if (n && nz2 > 0.5) outline.push([i, fine ? mix(n, INK, 0.75) : INK, nz2]);
+    let n = null, nz2 = 0, sh = 0;
+    for (const j of [i + w, i - 1, i + 1, i - w]) if (j >= 0 && j < fill.length && fill[j] && Math.abs((j % w) - x) <= 1) { n = fill[j]; nz2 = zw[j]; sh = isShip[j]; break; }
+    if (n && nz2 > 0.5) outline.push([i, fine ? mix(n, INK, 0.75) : INK, nz2, sh]);
   }
-  for (const [i, c, z] of outline) { cell[i] = c; zw[i] = z; }
+  for (const [i, c, z, sh] of outline) { cell[i] = c; zw[i] = z; isShip[i] = sh; } // le trait appartient à sa pièce (navire ou décor)
   return {
     cell, zw, isShip, w, h, dep,
     far: -cx0 * dir[0], // profondeur de la poupe : au-delà, le décor se perd dans la brume
     ship: [sx0 - minX + pad, sx1 - minX + pad, sy0 - minY + pad, sy1 - minY + pad],
     stem: P(M.bowX, 0, 0.2),
+    flying: M.flying, contacts: M.contacts.map(([x, y]) => P(x, y, 0)), foot: M.foot.map(([x, y]) => P(x, y, 0)), aft: [P(0, 0, 0), P(M.L, 0, 0)],
     hz: -dist * Math.tan(cam.pitch) - minY + pad, // l'horizon de la caméra : là où file la surface de l'eau
     funnel: M.funnelTop ? P(M.funnelTop[0], 0, M.funnelTop[2]) : null,
   };
@@ -608,7 +620,7 @@ const YAW = 0.36, DIST = 2.4; // l'étrave à 20° environ, perspective douce (c
 // vrai, donc la poupe et le bout du quai, plus loin, posent toujours sur l'eau. Trois rendus grossiers pour s'y caler.
 function frameShip(key, o, W, H, WL) {
   const A = artOf(key);
-  const hAir = Math.max(A.D - (o.laden ? A.T : A.Tb), 2) + (A.house ? A.house.decks * 2.8 + 8 : 0) + (A.lift ? A.lift.h : 0);
+  const hAir = Math.max(A.D - (o.laden ? A.T : A.Tb), 2) + (A.house ? A.house.decks * 2.8 + 8 : 0) + (A.lift ? A.lift.h * LIFT_EX : 0);
   const want = WL - Math.round(H * 0.3);
   let pitch = 0.12, q = 1;
   for (let i = 0; i < 3; i++) {
@@ -698,6 +710,19 @@ function frame(S, t) {
   for (let x = 0; x < W; x++) px[horizon * W + x] = '#93bfca';
   const inL = (x, y) => x - ox >= 0 && y - oy >= 0 && x - ox < R.w && y - oy < R.h;
   const L = (x, y) => (y - oy) * R.w + (x - ox);
+  if (R.flying && R.foot.length > 2) { // l'ombre de la coque en vol sur l'eau
+    const F = R.foot.map(([x, y]) => [x + ox, y + oy]);
+    const y0 = Math.max(horizon, Math.floor(Math.min(...F.map((p) => p[1])))), y1 = Math.min(H - 1, Math.ceil(Math.max(...F.map((p) => p[1]))));
+    for (let y = y0; y <= y1; y++) {
+      const xs = [];
+      for (let i = 0; i < F.length; i++) {
+        const [ax, ay] = F[i], [bx, by] = F[(i + 1) % F.length];
+        if ((ay <= y + 0.5) !== (by <= y + 0.5)) xs.push(ax + ((y + 0.5 - ay) * (bx - ax)) / (by - ay));
+      }
+      xs.sort((a, b) => a - b);
+      for (let k = 0; k + 1 < xs.length; k += 2) for (let x = Math.max(0, Math.round(xs[k])); x <= Math.min(W - 1, Math.round(xs[k + 1])); x++) px[y * W + x] = mix(px[y * W + x], '#0f2a33', 0.55);
+    }
+  }
   // Fumée derrière la cheminée : panaches qui grossissent vers l'arrière, légers au port, noirs sur un vieux moteur.
   if (R.funnel) {
     const [fx, fy] = [R.funnel[0] + ox, R.funnel[1] + oy], n = docked ? (fine ? 6 : 4) : fine ? 8 : 6, dark = S.dark;
@@ -729,6 +754,7 @@ function frame(S, t) {
     for (let y = H - 1; y > horizon; y--) {
       if (!inL(x, y) || !R.cell[L(x, y)] || R.zw[L(x, y)] < 0) continue;
       if (inL(x, y + 1) && R.cell[L(x, y + 1)] && R.zw[L(x, y + 1)] >= 0) continue;
+      if (R.flying && R.isShip[L(x, y)]) break; // coque en vol : pas de reflet collé dessous, l'ombre et les gerbes le disent
       for (let k = 1; y + k < H; k++) { // y = dernier pixel émergé de cette colonne : on renverse vers le bas
         const ty = y + k, sy = y - k + 1;
         if (inL(x, ty) && R.cell[L(x, ty)] && R.zw[L(x, ty)] >= 0) break; // un autre objet émergé
@@ -744,7 +770,7 @@ function frame(S, t) {
     }
   }
   // En mer, la moustache d'étrave : l'eau monte contre l'étrave et s'ouvre des deux côtés, en écume blanche.
-  if (!docked) {
+  if (!docked && !R.flying) {
     const bx = Math.round(R.stem[0] + ox), by = Math.round(R.stem[1] + oy);
     const shipAt = (x, y) => inL(x, y) && !!R.cell[L(x, y)];
     let x1 = bx, x2 = bx;
@@ -760,6 +786,22 @@ function frame(S, t) {
       } else {
         const e = d - 1, yy = by + Math.round(e * (fine ? 5 : 3) + wob), ph = (e * 3 - t * 1.4) % 1;
         if (((ph + 1) % 1) < 0.55 && bay(x, yy) < 0.9 - e * 0.9) set(x, yy, e < 0.3 ? FOAM : FOAM2);
+      }
+    }
+  }
+  if (R.flying) { // gerbes blanches où les jambes (ou la jupe) coupent l'eau, traînée vers l'arrière
+    const FOAM = '#f6f6f0', FOAM2 = '#cfe3ea';
+    const [[sx, sy], [bx, by]] = R.aft, n = Math.hypot(sx - bx, sy - by) || 1, ax = (sx - bx) / n, ay = (sy - by) / n;
+    const ring = R.flying === 'hover';
+    for (const [cx0, cy0] of R.contacts) {
+      const cx = Math.round(cx0 + ox), cy = Math.round(cy0 + oy);
+      if (ring) { if (bay(cx + Math.floor(t * 6), cy) < 0.7) set(cx, cy, FOAM); if (bay(cx, cy - 1 + Math.floor(t * 3)) < 0.35) set(cx, cy - 1, FOAM2); continue; }
+      for (let dx = -2; dx <= 2; dx++) set(cx + dx, cy, Math.abs(dx) < 2 ? FOAM : FOAM2);
+      for (let dx = -1; dx <= 1; dx++) if (bay(cx + dx, cy - 1 + Math.floor(t * 4)) < 0.75) set(cx + dx, cy - 1, FOAM);
+      if (fine && bay(cx, cy - 2 + Math.floor(t * 4)) < 0.5) set(cx, cy - 2, FOAM2);
+      for (let k = 3; k < (fine ? 12 : 8); k++) { // traînée
+        const x = Math.round(cx + ax * k), y = Math.round(cy + ay * k + (k % 2));
+        if (bay(x + Math.floor(t * 5), y) < 0.8 - k * 0.06) set(x, y, k < 6 ? FOAM : FOAM2);
       }
     }
   }
