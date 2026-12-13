@@ -43,7 +43,8 @@ oeufs/phalanx.mp3, oeufs/serenity-fr.mp3, oeufs/serenity-en.mp3, oeufs/valve.mp3
             Les fichiers tirés de Suno n'emportent pas leurs étiquettes (titre, compte, identifiant)
 oeufs/falcon-fr.mp3, oeufs/falcon-en.mp3  voix de baptême du navire « Millennium Falcon », une prise par langue,
             faites avec ElevenLabs (abonnement payant de l'auteur : usage commercial ; modèle eleven_v4, voix de la bibliothèque, une prise par réplique), texte de l'auteur du jeu (voix « Mathieu » / « Sean »), silences coupés, -21 LUFS
-oeufs/elsa-fr.mp3, oeufs/elsa-en.mp3  voix de baptême du capitaine « Elsa », une prise par langue, faites par
+oeufs/elsa-fr.mp3, oeufs/elsa-en.mp3  voix de baptême du capitaine « Elsa » (et d'un navire dont le nom contient
+            le mot Elsa, depuis le 2026-12-13), une prise par langue, faites par
             l'auteur du jeu avec Suno (française : première prise, de 0,2 à 2,6 s, avec sa pause naturelle ; anglaise :
             la prise entre 7 et 11 s, choix de l'auteur, silences coupés), -21 LUFS
 oeufs/goku-fr.mp3, oeufs/goku-en.mp3  voix de baptême des capitaines « Goku » et « Gohan » (les mêmes, choix de l'auteur), une prise par langue, faites par
