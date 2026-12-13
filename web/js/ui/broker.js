@@ -9,6 +9,7 @@ import { crispSide } from './scale.js';
 import { registerNames } from '../i18n.js';
 import { W } from './advisorkit.js';
 import { drawAugustin } from './brokercast.js';
+import { brokerQuip } from '../data/eggs.js';
 
 export const BROKER = { name: 'Augustin Carène', first: 'Augustin' };
 // Noms propres intraduisibles, même dans une phrase (« Augustin a trouvé votre navire »).
@@ -23,15 +24,19 @@ const GREET = [
 ];
 const WEEK = 7 * 24; // heures de jeu
 // kind : 'alert' (une annonce de vos alertes est en vente), 'none' (rien dans vos moyens), 'kept' (les navires de départ
-// gardés pour vous : n, port), 'sell' (onglet Vendre), sinon la bienvenue.
-export function brokerLine(state, kind, { n = 0, port = '' } = {}) {
+// gardés pour vous : n, port), 'sell' (onglet Vendre), sinon la bienvenue. company : le nom de la compagnie, pour sa
+// réplique d'œuf de nom (data/eggs.js, brokerQuip) : ses semaines-là, elle passe avant la bienvenue et les navires gardés
+// (chaque carte gardée le dit déjà : « réservé pour vous »), jamais avant une alerte ni « rien dans vos moyens ».
+export function brokerLine(state, kind, { n = 0, port = '', company = '' } = {}) {
   if (kind === 'alert') return 'Votre cuvée est arrivée. Elle ne restera pas longtemps en cave.';
   if (kind === 'none') return 'Rien dans vos moyens cette semaine. La cave se renouvelle : repassez.';
+  if (kind === 'sell') return 'Vous vous séparez d\'un cru ? Je lui trouverai une bonne table.';
+  const week = Math.floor(state.t / WEEK), quip = brokerQuip(company);
+  if (quip && week % quip.every === 0) return quip.line;
   if (kind === 'kept') return n > 1
     ? `J'ai mis quelques bouteilles de côté pour vous à ${port}. Personne n'y touchera ce mois-ci.`
     : `J'ai mis une bouteille de côté pour vous à ${port}. Personne n'y touchera ce mois-ci.`;
-  if (kind === 'sell') return 'Vous vous séparez d\'un cru ? Je lui trouverai une bonne table.';
-  return GREET[Math.floor(state.t / WEEK) % GREET.length];
+  return GREET[week % GREET.length];
 }
 
 // Le buste, peint une fois (au repos), à un nombre entier de pixels de l'écran par pixel du dessin.

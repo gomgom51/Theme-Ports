@@ -87,7 +87,9 @@ intended grey/black-trade tool. `darkCapable`: only ships with `divers` or `cont
   quay scenes (same suit, collar, hat, bell and briefcase colours), a dapper English gentleman with square dark glasses
   and a walrus moustache who talks about hulls like vintage wine and never about money. His line on Occasion, first that
   applies: a listing of your alerts is for sale; nothing within cash plus credit; the starter listings held for you (their
-  port); else one of three greetings, changed each game week (`brokerLine`). On Vendre: one sale line. His lines never
+  port); else one of three greetings, changed each game week (`brokerLine`). A name easter egg may take the place of the
+  greeting and of the held-listings line in some weeks (`brokerQuip` in `data/eggs.js`, see 01-architecture). On Vendre:
+  one sale line. His lines never
   say anything the cards do not show (rule 1). The `brokerfound` scene's title uses his first name (« Augustin a trouvé
   votre navire »).
 

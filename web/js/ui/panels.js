@@ -396,7 +396,7 @@ function usedTab(app) {
   const kept = list.filter((l) => act.reservedFor(state, l) === company.id);
   const say = list.some(alerted) ? 'alert' : !within.length ? 'none' : kept.length ? 'kept' : 'greet';
   return h('div', [
-    brokerDesk(brokerLine(state, say, { n: kept.length, port: kept.length ? portName(kept[0].port) : '' }), [
+    brokerDesk(brokerLine(state, say, { n: kept.length, port: kept.length ? portName(kept[0].port) : '', company: company.name }), [
       h('p.hint', { title: `Indice des prix des navires : ${num(state.market.shipIndex * 100)} (100 = prix habituel)` }, `Trésorerie : ${money(company.cash)} · crédit disponible : ${money(room)}. Un navire d'occasion vous attend dans le port où il est à vendre.`),
       fleetHint(state, company.id),
     ]),
@@ -611,7 +611,7 @@ export async function dealWindow(app) {
 function sellTab(app) {
   const { state, ctx } = app;
   const ships = shipsOf(state, app.ui.activeCompany);
-  if (!ships.length) return h('div', [brokerDesk(brokerLine(state, 'greet')), h('p.muted', 'Aucun navire à vendre.')]);
+  if (!ships.length) return h('div', [brokerDesk(brokerLine(state, 'greet', { company: app.company().name })), h('p.muted', 'Aucun navire à vendre.')]);
   return h('div', [brokerDesk(brokerLine(state, 'sell')), h('div.list', ships.map((s) => {
     const can = (s.status === 'port' || s.status === 'laidup') && !s.busyWhat && !s.cargo;
     const v = eco.salePrice(state, s), aid = eco.aidOwed(state, s);

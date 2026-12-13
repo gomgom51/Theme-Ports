@@ -167,6 +167,16 @@ export const brandFor = (name) => {
   const words = norm(name || '').split(' ');
   return BRANDED.find((r) => hits(r, words)) || null;
 };
+// La réplique d'Augustin, le courtier (ui/broker.js), pour une compagnie dont le nom porte ce mot (choix du propriétaire,
+// 2026-12-13) : la semaine 0, puis une semaine de jeu sur `every`, à la place de sa bienvenue. Un décor seulement.
+const BROKER_QUIPS = [
+  { words: ['wayne'], every: 4, line: 'Monsieur Wayne… Ma cave ne garde que des navires en bouteille. Pour vos activités nocturnes, il vous faudra une cave autrement plus profonde.' },
+];
+// La réplique du courtier pour ce nom de compagnie ({ every, line }), ou null.
+export const brokerQuip = (name) => {
+  const words = norm(name || '').split(' ');
+  return BROKER_QUIPS.find((r) => hits(r, words)) || null;
+};
 const INDEX = new Map(EASTER_EGGS.flatMap((e) => e.names.map((n) => [`${e.kind}|${norm(n)}`, e])));
 
 // L'œuf caché derrière ce nom (navire par défaut), ou null.

@@ -74,6 +74,7 @@ export default {
   "J'ai mis quelques bouteilles de côté pour vous à {0}. Personne n'y touchera ce mois-ci.": "I've set a few bottles aside for you in {0}. No one else will touch them this month.",
   "J'ai mis une bouteille de côté pour vous à {0}. Personne n'y touchera ce mois-ci.": "I've set a bottle aside for you in {0}. No one else will touch it this month.",
   "Vous vous séparez d'un cru ? Je lui trouverai une bonne table.": "Parting with a vintage? I'll find it a good table.",
+  "Monsieur Wayne… Ma cave ne garde que des navires en bouteille. Pour vos activités nocturnes, il vous faudra une cave autrement plus profonde.": "Mr Wayne. I'm afraid my cellar only keeps ships in bottles. For your night-time pursuits, you'll want a much deeper cave.",
   "Voir l'annonce": "See the listing",
   "Ne plus montrer ces scènes (juste une notification)": "Don't show these scenes again (just a notification)",
   "À réactiver dans le menu ☰ (Alertes du courtier).": "Turn back on in the ☰ menu (Broker alerts).",
