@@ -297,7 +297,9 @@ its accents and cedilla rather than vanish.
 **Seen from the bow** (`ui/shipbow.js`, owner's pick 2026-12-13): the Escale and Chantier tabs show the ship from the
 bow at about 20° instead of the side view: moored at a pier in port (berth by type: cranes, gantry, loading arms, car
 park), in open water at sea, so the picture follows the ship's status. The hull sits in the water with its reflection and
-the sea runs to the camera's horizon (owner's ask: nothing floats). The company shows on the funnel (colour, band,
+the sea runs to the camera's horizon (owner's ask: nothing floats). Electric ships rest on the water at the quay; at sea
+the hydrofoil is the one hull lifted on purpose (steel struts into the water, spray, shadow, no mirrored hull, lift ×1.6
+`LIFT_EX` so it reads) and the hovercraft sits on its skirt in a spray ring. The company shows on the funnel (colour, band,
 emblem); the hull name stays on the side view (unreadable at that angle).
 
 **Future goods and contracts** (owner's design: new goods reserved for newer ships, better paid). Eight goods arrive
