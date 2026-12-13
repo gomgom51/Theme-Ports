@@ -392,17 +392,18 @@ function usedTab(app) {
   const all = app.form.brokerAll, within = list.filter((l) => alerted(l) || purchase(app, l.price).ok);
   const shown = all ? list : within;
   const filter = (on, label, n) => h('button.chip', { class: on === !!all ? 'active' : '', onclick: () => { app.form.brokerAll = on; app.refresh(); } }, `${label} (${n})`);
-  // Augustin, le courtier (ui/broker.js) : sa réplique suit ce que montre la liste ; les deux lignes d'aide sous sa bulle.
+  // Augustin, le courtier (ui/broker.js) : sa réplique suit ce que montre la liste ; sous sa bulle, à côté du buste, les
+  // deux lignes d'aide et les filtres (Abordables, Tous, Alerte).
   const kept = list.filter((l) => act.reservedFor(state, l) === company.id);
   const say = list.some(alerted) ? 'alert' : !within.length ? 'none' : kept.length ? 'kept' : 'greet';
   return h('div', [
     brokerDesk(brokerLine(state, say, { n: kept.length, port: kept.length ? portName(kept[0].port) : '', company: company.name }), [
       h('p.hint', { title: `Indice des prix des navires : ${num(state.market.shipIndex * 100)} (100 = prix habituel)` }, `Trésorerie : ${money(company.cash)} · crédit disponible : ${money(room)}. Un navire d'occasion vous attend dans le port où il est à vendre.`),
       fleetHint(state, company.id),
-    ]),
-    h('div.chips.broker-bar', [
-      filter(false, 'Abordables', within.length), filter(true, 'Tous', list.length),
-      h('button.chip.ba-open', { class: app.form.alertOpen ? 'active' : '', title: 'Le courtier vous prévient dès qu\'un navire du modèle choisi est à vendre', onclick: () => { app.form.alertOpen = !app.form.alertOpen; app.refresh(); } }, '🔔 Alerte'),
+      h('div.chips.broker-bar', [
+        filter(false, 'Abordables', within.length), filter(true, 'Tous', list.length),
+        h('button.chip.ba-open', { class: app.form.alertOpen ? 'active' : '', title: 'Le courtier vous prévient dès qu\'un navire du modèle choisi est à vendre', onclick: () => { app.form.alertOpen = !app.form.alertOpen; app.refresh(); } }, '🔔 Alerte'),
+      ]),
     ]),
     brokerAlertBox(app),
     !shown.length ? h('p.hint', 'Aucun navire à votre portée pour l\'instant : « Tous » montre toute la liste.') : null,

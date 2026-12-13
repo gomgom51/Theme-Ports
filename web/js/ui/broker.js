@@ -39,18 +39,19 @@ export function brokerLine(state, kind, { n = 0, port = '', company = '' } = {})
   return GREET[week % GREET.length];
 }
 
-// Le buste, peint une fois (au repos), à un nombre entier de pixels de l'écran par pixel du dessin.
+// Le buste, peint une fois (au repos), à un nombre entier de pixels de l'écran par pixel du dessin : 3 pixels par pixel en
+// 1080p, 4 en 1440p (deux fois la taille d'avant, demande du propriétaire 2026-12-13 : « il est si petit ! »).
 let bust = null;
 function bustEl() {
   const cv = h('canvas.bk-face', { width: W, height: W, 'aria-hidden': 'true' });
   if (!bust) { const p = drawAugustin(); bust = new ImageData(p.rgba(), p.w, p.h); }
   cv.getContext('2d').putImageData(bust, 0, 0);
-  const px = crispSide(100, W);
+  const px = crispSide(240, W);
   cv.style.width = `${px}px`; cv.style.height = `${px}px`;
   return cv;
 }
 
-// Le comptoir : le buste, le nom, la réplique dans sa bulle, puis les lignes d'aide de l'onglet (mêmes textes qu'avant).
+// Le comptoir : le buste, le nom, la réplique dans sa bulle, puis ce que l'onglet place à côté de lui (lignes d'aide, filtres).
 export function brokerDesk(text, hints = []) {
   return h('div.bk-desk', [bustEl(), h('div.bk-talk', [h('div.bk-name', BROKER.name), h('p.bk-line', text), ...hints])]);
 }

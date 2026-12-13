@@ -82,8 +82,10 @@ intended grey/black-trade tool. `darkCapable`: only ships with `divers` or `cont
 - **The broker, Augustin Carène « le Sommelier »** (owner's pick 2026-12-13, cosmetic only: no price or rule depends on
   him; `ui/broker.js`, portrait `ui/brokercast.js`). At the top of the Occasion and Vendre tabs: his 80 × 80 pixel bust in
   a brass frame (not the advisors' wood: he keeps a shop, he does not advise; a whole number of screen pixels per art
-  pixel, `crispSide` in `scale.js`), his name, one line in a speech bubble, then the tab's two hint lines (cash and
-  credit, head-office costs) under it. He is the dark-suited man with the brass bell of the `brokerfound` and `buyship`
+  pixel, `crispSide` in `scale.js`: 3 at 1080p, 4 at 1440p, so 320 screen pixels on the reference screen; owner's pick
+  2026-12-13, « il est si petit ! », twice the first size), his name, one line in a speech bubble, then beside the bust,
+  under the bubble, the tab's two hint lines (cash and credit, head-office costs) and on Occasion the filters (Abordables,
+  Tous, 🔔 Alerte); the alert form opens under the desk. He is the dark-suited man with the brass bell of the `brokerfound` and `buyship`
   quay scenes (same suit, collar, hat, bell and briefcase colours), a dapper English gentleman with square dark glasses
   and a walrus moustache who talks about hulls like vintage wine and never about money. His line on Occasion, first that
   applies: a listing of your alerts is for sale; nothing within cash plus credit; the starter listings held for you (their
