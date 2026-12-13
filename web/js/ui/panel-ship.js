@@ -229,7 +229,7 @@ export function shipPanel(app, id, tab) {
   // (choix du propriétaire, 2026-11-30 : sur la ligne du contenu du navire, plus à côté du nom).
   const status = h('span.status-line.status-pill', [STATUS_ICON[ship.status] + ' ', shipStatusText(state, ctx, ship)]);
   const glance = h('div.ship-glance', [
-      h('div.ship-hero-art', { html: artForShip(state, ship, { slot: 'hero', ...(tab === 'chantier' || tab === 'escale' ? { view: 'bow' } : {}) }), title: `${T.name} — ${SHIP_ART[ship.type].L} m` }),
+      h('div.ship-hero-art', { html: artForShip(state, ship, { slot: 'hero', ...(tab === 'chantier' || tab === 'escale' || ship.status === 'laidup' ? { view: 'bow' } : {}) }), title: `${T.name} — ${SHIP_ART[ship.type].L} m` }),
       h('div.ship-gauges', [
         h('div.stat.g-hull', { title: hullTitle(state, ship, G) }, [h('div.stat-label', 'État'), h('div.stat-value', pct(ship.condition)), hullBarEl(ship, G), hullCaption(ship, G)]),
         h('div.stat.g-fuel', { title: fuelTitle(state, ctx, ship, G) }, [h('div.stat-label', G.electric ? 'Batterie' : 'Carburant'), h('div.g-tankrow', [
