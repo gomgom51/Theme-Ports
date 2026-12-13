@@ -64,7 +64,7 @@ export function yardPlaque(yard, info, days) {
   ]);
 }
 
-// Le ruban sur la photo de la salle (fenêtre de commande, commande annulée) : marque et spécialité, ou la ligne donnée
+// L'étiquette du chantier en haut à droite des fenêtres de commande (commande, commande annulée) : marque et spécialité, ou la ligne donnée
 // (une commande annulée a son délai et ses options à elle).
 export function yardRibbon(yard, info = null, line = null) {
   const perk = line ? { icon: '🏗', line } : yardPerk(yard, info);
