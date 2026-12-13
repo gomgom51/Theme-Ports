@@ -557,7 +557,7 @@ fuel-saving propeller under `ecoAge` 15 years (> `ecoCash`). Never the rest.
 
 On screen: the ship sheet's **Chantier** tab (`yardTab` in `ui/panel-ship.js`, owner's picks 2026-12-13), after Escale.
 Its label is normal in a port with a yard and greyed (`.tab.off`, with a title) at sea or in a port without one, but
-it always opens, so a player spots a yard at a glance. The ship header there keeps only the picture and the condition and
+it always opens, so a player spots a yard at a glance. The ship header there keeps only the picture (seen from the bow, as on Escale) and the condition and
 fuel tiles (no quay pill, informer banner, « À bord » pill or insurance box). Top: the port's plaque (`portPlaque`, as on
 the port page) and what its yard does (repairs up to 70 or 100 %, price, equipment, survey), the yard's brand plaque
 (`yardRibbon`) if it also builds new ships, or, without a yard, the nearest one in days at sea; at sea, the arrival
