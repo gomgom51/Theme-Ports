@@ -7,8 +7,8 @@ import { drawHead, drawNeck, eyes, brows, nose, mouth, lines, faceHW } from './a
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-// ---------- Fond générique : dégradé tramé ----------
-function gradient(p, stops, f) {
+// ---------- Fond générique : dégradé tramé (aussi pour le courtier, brokercast.js) ----------
+export function gradient(p, stops, f) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const v = clamp(f(x + 0.5, y + 0.5), 0, stops.length - 1.001);
     let b = Math.floor(v); const fr = v - b;
@@ -17,8 +17,8 @@ function gradient(p, stops, f) {
   }
 }
 
-// ---------- Buste : épaules symétriques, ombrées de gauche à droite ----------
-function torso(p, half, rmp, mat, opt = {}) {
+// ---------- Buste : épaules symétriques, ombrées de gauche à droite (aussi pour le courtier) ----------
+export function torso(p, half, rmp, mat, opt = {}) {
   const pts = sym(half);
   const m = maskOf(inPoly(pts));
   fill(p, m, rmp, (px, py) => {

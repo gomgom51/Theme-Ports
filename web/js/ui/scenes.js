@@ -21,6 +21,7 @@ import { paintGangLevel, paintContacts } from './gangscenes.js';
 import { paintNewGood } from './goodscenes.js';
 import { DARK_CUT, darkFakes, darkSmokes, darkWaste, feedFakes, feedSmokes, feedWaste } from './darkfilms.js';
 import { drawOfficeShot, officeLeft } from './officescene.js';
+import { BROKER } from './broker.js';
 
 // Le navire de la scène (sceneship.js) : son modèle, à l'échelle, posé par l'étrave.
 // Un personnage (3 × 7) debout sur la rangée floor.
@@ -1987,9 +1988,10 @@ export const SCENES = {
   // Le courtier a trouvé un navire de vos alertes (choix du propriétaire, piste A) : le navire de l'annonce au quai, une
   // planche vierge à son bastingage (pièce dorée, sans lettres) et une étiquette de prix au bas de la passerelle ; le
   // courtier de la scène d'achat arrive en courant sur le quai, clochette à la main. Ni papiers ni poignée de main : rien
-  // n'est encore acheté. Le navire est celui de l'annonce (sceneListing), à son échelle.
+  // n'est encore acheté. Le navire est celui de l'annonce (sceneListing), à son échelle. Le courtier a un nom depuis le
+  // 2026-12-13 (choix du propriétaire, ui/broker.js) : Augustin, le Sommelier.
   brokerfound: {
-    title: 'Le courtier a trouvé votre navire', mood: 'info', loop: [2.6, 4.6],
+    title: `${BROKER.first} a trouvé votre navire`, mood: 'info', loop: [2.6, 4.6],
     draw(g, t, o) {
       g.drawImage(bands('sky-buy', ['#78b3d6', '#8fc1de', '#a8d0e6', '#c4e1ef'], 50), 0, 0);
       for (let i = 0; i < 3; i++) cloud(g, ((t * 3 + i * 74) % (W + 50)) - 40, 8 + (i % 2) * 8, 22 + i * 4);

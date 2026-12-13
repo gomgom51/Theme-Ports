@@ -79,6 +79,19 @@ intended grey/black-trade tool. `darkCapable`: only ships with `divers` or `cont
 - **Abordables / Tous** (`app.form.brokerAll`): the Occasion tab shows by default only what cash plus credit can buy
   (`purchase(…).ok`) and the listings of your alerts; « Tous » shows the whole list. The ship price index left the panel
   subtitle for the tooltip of the cash and credit line.
+- **The broker, Augustin Carène « le Sommelier »** (owner's pick 2026-12-13, cosmetic only: no price or rule depends on
+  him; `ui/broker.js`, portrait `ui/brokercast.js`). At the top of the Occasion and Vendre tabs: his 80 × 80 pixel bust in
+  a brass frame (not the advisors' wood: he keeps a shop, he does not advise; a whole number of screen pixels per art
+  pixel, `crispSide` in `scale.js`), his name, one line in a speech bubble, then the tab's two hint lines (cash and
+  credit, head-office costs) under it. He is the dark-suited man with the brass bell of the `brokerfound` and `buyship`
+  quay scenes (same suit, collar, hat, bell and briefcase colours), a dapper English gentleman with square dark glasses
+  and a walrus moustache who talks about hulls like vintage wine and never about money. His line on Occasion, first that
+  applies: a listing of your alerts is for sale; nothing within cash plus credit; the starter listings held for you (their
+  port); else one of three greetings, changed each game week (`brokerLine`). A name easter egg may take the place of the
+  greeting and of the held-listings line in some weeks (`brokerQuip` in `data/eggs.js`, see 01-architecture). On Vendre:
+  one sale line. His lines never
+  say anything the cards do not show (rule 1). The `brokerfound` scene's title uses his first name (« Augustin a trouvé
+  votre navire »).
 
 ## Ship auction (`sim/auction.js`, `ui/auction.js`, owner's design)
 

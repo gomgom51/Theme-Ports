@@ -30,6 +30,9 @@ export const uiScale = () => z;
 export const pixelRatio = () => (window.devicePixelRatio || 1) * z;
 export const toLocal = (v) => v / z;
 export const viewport = () => ({ w: window.innerWidth / z, h: window.innerHeight / z });
+// Taille à l'écran d'un dessin au pixel de `side` pixels de côté, proche de `want` px de l'interface : un nombre entier de
+// pixels de l'écran par pixel du dessin, net à tous les zooms (portraits des conseillers et du courtier).
+export const crispSide = (want, side) => Math.max(1, Math.round((want * z) / side)) * side / z;
 // Le cadre d'un élément en px de l'interface, pour y poser un autre élément (bulle, chiffre flottant…).
 export function localRect(el) {
   const r = el.getBoundingClientRect();

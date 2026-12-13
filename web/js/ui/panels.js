@@ -58,6 +58,7 @@ import { VICTORY_INFO } from '../sim/victory.js';
 import { rivalsTab } from './rivals.js';
 import { recordsHeld, honoursHeld, IMAGE } from '../sim/honours.js';
 import { techStrip, optionRows, optionName } from './tech.js';
+import { brokerDesk, brokerLine } from './broker.js';
 import { genNow, goodGen, shipDwt, shipDraft, techBurn, techKnots, isElectric, rangeDays } from '../sim/tech.js';
 import { BUILD_OPTIONS, TECH_START, ELECTRIC } from '../data/tech.js';
 import { FRAGILE, hullBanUntil } from '../sim/pollution.js';
@@ -391,14 +392,19 @@ function usedTab(app) {
   const all = app.form.brokerAll, within = list.filter((l) => alerted(l) || purchase(app, l.price).ok);
   const shown = all ? list : within;
   const filter = (on, label, n) => h('button.chip', { class: on === !!all ? 'active' : '', onclick: () => { app.form.brokerAll = on; app.refresh(); } }, `${label} (${n})`);
+  // Augustin, le courtier (ui/broker.js) : sa réplique suit ce que montre la liste ; les deux lignes d'aide sous sa bulle.
+  const kept = list.filter((l) => act.reservedFor(state, l) === company.id);
+  const say = list.some(alerted) ? 'alert' : !within.length ? 'none' : kept.length ? 'kept' : 'greet';
   return h('div', [
+    brokerDesk(brokerLine(state, say, { n: kept.length, port: kept.length ? portName(kept[0].port) : '', company: company.name }), [
+      h('p.hint', { title: `Indice des prix des navires : ${num(state.market.shipIndex * 100)} (100 = prix habituel)` }, `Trésorerie : ${money(company.cash)} · crédit disponible : ${money(room)}. Un navire d'occasion vous attend dans le port où il est à vendre.`),
+      fleetHint(state, company.id),
+    ]),
     h('div.chips.broker-bar', [
       filter(false, 'Abordables', within.length), filter(true, 'Tous', list.length),
       h('button.chip.ba-open', { class: app.form.alertOpen ? 'active' : '', title: 'Le courtier vous prévient dès qu\'un navire du modèle choisi est à vendre', onclick: () => { app.form.alertOpen = !app.form.alertOpen; app.refresh(); } }, '🔔 Alerte'),
     ]),
     brokerAlertBox(app),
-    h('p.hint', { title: `Indice des prix des navires : ${num(state.market.shipIndex * 100)} (100 = prix habituel)` }, `Trésorerie : ${money(company.cash)} · crédit disponible : ${money(room)}. Un navire d'occasion vous attend dans le port où il est à vendre.`),
-    fleetHint(state, company.id),
     !shown.length ? h('p.hint', 'Aucun navire à votre portée pour l\'instant : « Tous » montre toute la liste.') : null,
     h('div.list', shown.map((l) => {
       const T = SHIP_TYPES[l.type];
@@ -605,8 +611,8 @@ export async function dealWindow(app) {
 function sellTab(app) {
   const { state, ctx } = app;
   const ships = shipsOf(state, app.ui.activeCompany);
-  if (!ships.length) return h('p.muted', 'Aucun navire à vendre.');
-  return h('div.list', ships.map((s) => {
+  if (!ships.length) return h('div', [brokerDesk(brokerLine(state, 'greet', { company: app.company().name })), h('p.muted', 'Aucun navire à vendre.')]);
+  return h('div', [brokerDesk(brokerLine(state, 'sell')), h('div.list', ships.map((s) => {
     const can = (s.status === 'port' || s.status === 'laidup') && !s.busyWhat && !s.cargo;
     const v = eco.salePrice(state, s), aid = eco.aidOwed(state, s);
     return h('div.card', { class: can ? '' : 'disabled' }, [
@@ -623,7 +629,7 @@ function sellTab(app) {
         } }, 'Vendre'),
       ]),
     ]);
-  }));
+  }))]);
 }
 
 // ---------- Bureau ----------
