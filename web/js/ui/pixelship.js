@@ -32,7 +32,7 @@ export function setShipStyle(s) {
 
 // ---------- Outils ----------
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-const bay = (x, y) => BAYER[(y & 3) * 4 + (x & 3)] / 16;
+export const bay = (x, y) => BAYER[(y & 3) * 4 + (x & 3)] / 16;
 export function rng(seed) {
   let s = 0;
   for (const ch of String(seed)) s = (Math.imul(s, 31) + ch.charCodeAt(0)) | 0;
@@ -60,12 +60,12 @@ export function ramp(base) {
 const INK = '#121b21';
 // Couleur → entier pour ImageData (ordre mémoire RGBA, petit-boutiste).
 const intCache = new Map();
-const toInt = (h) => {
+export const toInt = (h) => {
   let v = intCache.get(h);
   if (v === undefined) { const [r, g, b] = hex(h); v = ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0; intCache.set(h, v); }
   return v;
 };
-const mixInt = (a, b, k) => {
+export const mixInt = (a, b, k) => {
   const r = (a & 255) + (((b & 255) - (a & 255)) * k), g = ((a >>> 8) & 255) + ((((b >>> 8) & 255) - ((a >>> 8) & 255)) * k);
   const bl = ((a >>> 16) & 255) + ((((b >>> 16) & 255) - ((a >>> 16) & 255)) * k);
   return ((255 << 24) | (Math.round(bl) << 16) | (Math.round(g) << 8) | Math.round(r)) >>> 0;

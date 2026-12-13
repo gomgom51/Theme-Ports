@@ -10,6 +10,7 @@ import { registerNames } from '../i18n.js';
 import { W } from './advisorkit.js';
 import { drawAugustin } from './brokercast.js';
 import { brokerQuip } from '../data/eggs.js';
+import { SHIP_TYPES } from '../data/ships.js';
 
 export const BROKER = { name: 'Augustin Carène', first: 'Augustin' };
 // Noms propres intraduisibles, même dans une phrase (« Augustin a trouvé votre navire »).
@@ -37,6 +38,42 @@ export function brokerLine(state, kind, { n = 0, port = '', company = '' } = {})
     ? `J'ai mis quelques bouteilles de côté pour vous à ${port}. Personne n'y touchera ce mois-ci.`
     : `J'ai mis une bouteille de côté pour vous à ${port}. Personne n'y touchera ce mois-ci.`;
   return GREET[week % GREET.length];
+}
+
+// Sa note de dégustation sur chaque carte d'occasion (choix du propriétaire, 2026-12-13) : une ligne courte, tirée de ce
+// que la carte montre déjà (règles 1 et 4 : jamais un éloge que l'état, l'âge, le risque ou la visite démentent), la
+// première qui s'applique. Deux versions là où beaucoup de cartes tombent sur la même : elles alternent le long de la
+// liste (seen : une Map par liste affichée).
+// v : { refit, soon } (visite du chantier de l'annonce), risk : niveau de l'avis de l'expert (0 faible … 3 très élevé).
+const TASTE = {
+  refit: 'À reboucher avant de le servir.',
+  soon: ['Son bouchon est à changer sous peu.', 'Le bouchon fatigue : à changer bientôt.'],
+  risky: ['Un vin capricieux : à surveiller de près.', 'Un flacon fragile : à manier avec soin.'],
+  worn: ['Du dépôt au fond : il faudra le carafer.', 'Le flacon a souffert ; le vin tient encore.'],
+  gen: 'Une cuvée d\'avant-garde.',
+  oldKept: 'Vieux millésime, remarquablement conservé.',
+  young: ['Un cru jeune, encore vif.', 'Tout juste mis en bouteille.'],
+  old: 'Il a de la bouteille, celui-là.',
+};
+const FAMILY_TASTE = {
+  divers: ['Un vin de pays : il va avec tout.', 'Un vin de pays, servi partout.'],
+  vrac: 'Un vin de table, servi au tonneau.',
+  liquide: 'Un rouge épais, qui laisse des traces.', chimique: 'Un rouge épais, qui laisse des traces.',
+  gpl: 'Un pétillant, sous pression.', gnl: 'Un pétillant, sous pression.',
+  conteneurs: 'Un assemblage, caisse par caisse.',
+  vehicules: 'Un vin de garage : on y entre en voiture.',
+  frigo: 'Un blanc, à garder au frais.',
+  lourd: 'Un magnum, pour les grandes pièces.',
+};
+const tasteRule = (l, { refit, soon }, risk) => (refit ? TASTE.refit : soon ? TASTE.soon : risk >= 2 ? TASTE.risky
+  : l.condition < 60 ? TASTE.worn : l.gen ? TASTE.gen : l.age >= 20 && l.condition >= 80 ? TASTE.oldKept
+  : l.age < 8 && l.condition >= 80 ? TASTE.young : l.age >= 25 ? TASTE.old : FAMILY_TASTE[SHIP_TYPES[l.type].holds[0]]);
+export function brokerTaste(l, v, risk, seen) {
+  const r = tasteRule(l, v, risk);
+  if (!Array.isArray(r)) return r;
+  const n = seen.get(r) || 0;
+  seen.set(r, n + 1);
+  return r[n % r.length];
 }
 
 // Le buste, peint une fois (au repos), à un nombre entier de pixels de l'écran par pixel du dessin : 3 pixels par pixel en

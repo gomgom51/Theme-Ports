@@ -156,10 +156,11 @@ export function certLine(ship, to) {
   return h('div.risk-line.warn-text', `🤫 Faux certificat : ${FLAGS[r.flag].name} contrôle les certificats d'inspection. Risque ${Math.round(r.odds * 100)} % d'être découvert : détention le temps d'une vraie inspection au prix fort, amende de ${money(r.fine)} et confiance en baisse.`);
 }
 
+// Le risque d'incident d'un navire d'occasion (look : typeId, age, condition), équipage de base : la carte et le courtier.
+export const listingRisk = (state, look) => riskProfile(state, { type: look.typeId, builtT: state.t - look.age * 24 * 365, condition: look.condition, crew: 0 });
 // Avis rapide d'un expert maritime sur un navire d'occasion (avant l'achat).
 export function surveyTag(state, look) {
-  const fake = { type: look.typeId, builtT: state.t - look.age * 24 * 365, condition: look.condition, crew: 0 };
-  const prof = riskProfile(state, fake);
+  const prof = listingRisk(state, look);
   const cls = ['good', '', 'warn', 'bad'][prof.level];
   return h(`span.tag${cls ? '.' + cls : ''}`, { title: 'Avis de l\'expert maritime sur le risque d\'incident' }, `risque ${prof.label}${prof.insured ? '' : ' · non assurable en l\'état'}`);
 }

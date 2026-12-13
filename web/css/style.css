@@ -767,6 +767,8 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .bk-line::before { content: ''; position: absolute; left: -9px; top: 14px; width: 16px; height: 16px; background: #fffdf6; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); transform: rotate(45deg); }
 .bk-talk .hint { margin: 0; }
 .bk-talk .broker-bar { margin: 2px 0 0; }
+/* Sa note de dégustation sur chaque carte d'occasion : sa voix (Saira, comme sa bulle), en italique, filet de laiton. */
+.bk-taste { margin: 1px 0 3px; padding-left: 9px; border-left: 3px solid #b8913f; font-style: italic; font-weight: 500; font-size: 14px; line-height: 1.35; color: #5a4a2e; }
 .rs-list { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 4px; }
 .rs-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
 .rs-chip.partner { border-color: var(--good); }

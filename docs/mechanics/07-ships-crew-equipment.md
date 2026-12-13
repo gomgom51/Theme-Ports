@@ -85,7 +85,13 @@ intended grey/black-trade tool. `darkCapable`: only ships with `divers` or `cont
   pixel, `crispSide` in `scale.js`: 3 at 1080p, 4 at 1440p, so 320 screen pixels on the reference screen; owner's pick
   2026-12-13, « il est si petit ! », twice the first size), his name, one line in a speech bubble, then beside the bust,
   under the bubble, the tab's two hint lines (cash and credit, head-office costs) and on Occasion the filters (Abordables,
-  Tous, 🔔 Alerte); the alert form opens under the desk. He is the dark-suited man with the brass bell of the `brokerfound` and `buyship`
+  Tous, 🔔 Alerte); the alert form opens under the desk. On each Occasion card (owner's picks 2026-12-13): the ship sits in a
+  bottle lying on two wooden blocks on the card's paper (pale sky inside, putty sea, cork; `ui/bottlepx.js`, room `BOTTLE`
+  of `pixelship.js`; the inspect window, Neuf, Vendre, the ship sheet and the quay scenes keep their own pictures), and
+  under the name his one-line tasting note (`brokerTaste`), the first that applies of: big refit due, inspection within a
+  year, expert's risk high or worse (`listingRisk` in `ui/risk.js`), condition under 60 %, newer generation, 20+ years at
+  80 %+, under 8 years at 80 %+, 25+ years, else one per ship family (first hold). Never praise that the card's
+  condition, age, risk or inspection contradicts (rules 1 and 4); two takes alternate down the list where cards repeat. He is the dark-suited man with the brass bell of the `brokerfound` and `buyship`
   quay scenes (same suit, collar, hat, bell and briefcase colours), a dapper English gentleman with square dark glasses
   and a walrus moustache who talks about hulls like vintage wine and never about money. His line on Occasion, first that
   applies: a listing of your alerts is for sale; nothing within cash plus credit; the starter listings held for you (their

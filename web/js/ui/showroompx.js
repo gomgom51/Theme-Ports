@@ -1154,8 +1154,9 @@ function room(yard, W, H, dry = false) {
   if (!R) { R = paintRoom(yard, W, H, dry); rooms.set(key, R); if (rooms.size > 12) rooms.delete(rooms.keys().next().value); }
   return R;
 }
-// Le navire au-dessus de la flottaison, recadré (gardé sur le bâti du navire).
-function sprite(S) {
+// Le navire au-dessus de la flottaison, recadré (gardé sur le bâti du navire) : { w, h, d } en entiers RGBA, la
+// dernière rangée juste au-dessus de l'eau. Aussi pour les bouteilles du courtier (bottlepx.js).
+export function shipSprite(S) {
   if (S._room) return S._room;
   let x0 = S.W, x1 = -1, y0 = S.H;
   for (let y = 0; y < S.WL; y++) for (let x = 0; x < S.W; x++) if (S.sh.c[y * S.W + x]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); }
@@ -1169,7 +1170,7 @@ function sprite(S) {
 function frame(S, t, W, H, yard) {
   const R = room(yard, W, H), { c } = R, img = new ImageData(W, H), px = new Uint32Array(img.data.buffer);
   px.set(R.d);
-  const sp = sprite(S), sx = Math.round((W - sp.w) / 2), wl = c.wl, xl = c.bx0 + c.inset + 2, xr = c.bx1 - c.inset - 2;
+  const sp = shipSprite(S), sx = Math.round((W - sp.w) / 2), wl = c.wl, xl = c.bx0 + c.inset + 2, xr = c.bx1 - c.inset - 2;
   for (let dd = 0; dd < Math.min(sp.h, c.w1 - wl - 1); dd++) {
     if (dd % 4 === 3) continue;
     const row = sp.h - 1 - dd, y = wl + dd, off = Math.round(Math.sin(dd * 0.9 + t * 2.4) * Math.min(2, dd * 0.2));
