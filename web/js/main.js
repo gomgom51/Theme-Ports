@@ -412,6 +412,15 @@ function checkLevels(s) {
 // Thème de situation : une victoire en vue pour vous (75 %), la liste noire, ou un concurrent
 // tout près de gagner (90 %). Sous LAWLESS_SONG_ORDER, l'ordre des mers effondré prend le pas sur tous, sauf sur
 // « La flotte fantôme » en vue, qui garde son thème (choix du propriétaire, 2026-12-11). Calculé une fois par jour de jeu.
+// Morceau du niveau (musicStep) : celui qui joue déjà sert de point de départ, pour la marge avant de redescendre.
+// Gardé par partie et par compagnie : un chargement ou une autre compagnie repartent de leur propre valeur nette.
+let tierCache = { s: null, c: null, step: null };
+function musicTier(s, c) {
+  const prev = tierCache.s === s && tierCache.c === c.id ? tierCache.step : null;
+  const step = musicStep(assetWorth(s, c.id), c.level ?? 0, prev);
+  tierCache = { s, c: c.id, step };
+  return step;
+}
 let moodCache = { key: null, mood: null };
 function musicMood(s, c) {
   const key = `${c.id}:${Math.floor(s.t / 24)}`;
@@ -591,7 +600,7 @@ function updateHud() {
     $('#rail-news-new').hidden = !hasUnread(s, seenOf(s, c.id).news); // losange sarcelle : du nouveau dans le journal
     checkLevels(s);
     renderOpps(app); // cartes d'opportunité (affaires en or, aide d'urgence)
-    app.audio.setMusicTier(musicStep(assetWorth(s, c.id), c.level ?? 0));
+    app.audio.setMusicTier(musicTier(s, c));
     app.audio.setMusicMood(musicMood(s, c));
     // Juke-box : les chansons méritées se débloquent pour toutes les parties, même sans le son.
     const day = Math.floor(s.t / HOURS_PER_DAY);
