@@ -333,7 +333,8 @@ const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return
  * Dessine un navire orienté, sa ligne de flottaison centrée sur (x, y), en pixels d'écran entiers.
  * opts : moving, speed (nœuds), pace (paceOf : 'eco', 'service', 'full'), soot (sootOf), t (s), seed, smoke (de près),
  * zoom (shipZoom).
- * Renvoie le demi-encombrement en pixels CSS : { hw, hh, r, k } (k : pixels d'écran par pixel du dessin).
+ * Renvoie le demi-encombrement en pixels CSS : { hw, hh, r, k, beam } (k : pixels d'écran par pixel du dessin ; beam :
+ * demi-largeur de la coque sur l'eau).
  */
 export function drawHeadingShip(g, dpr, x, y, spr, { moving = false, speed = 0, pace = 'service', soot = 0, t = 0, seed = 0, smoke = false, zoom = 1 } = {}) {
   const k = Math.max(1, Math.round(dpr * spr.px * zoom)); // pixels d'écran par pixel du dessin
@@ -418,5 +419,5 @@ export function drawHeadingShip(g, dpr, x, y, spr, { moving = false, speed = 0, 
   }
   g.restore();
   const hw = W / dpr / 2, hh = H / dpr / 2;
-  return { hw, hh, r: Math.max(hw, hh), k };
+  return { hw, hh, r: Math.max(hw, hh), k, beam: (spr.half * k) / dpr }; // beam : demi-largeur de la coque (le clone de ui/mapeggs.js)
 }
