@@ -17,7 +17,8 @@
 //   news    : (navire ou compagnie, compagnie) → une brève du journal au baptême (Le Perroquet bourré)
 //   map     : touche(s) sur la carte, en mer (ui/mapeggs.js), un nom ou une liste : 'bubbles', 'stelmo', 'halo', 'sway',
 //             'whale', 'glint', 'flag' (pavillon pirate), 'cola' (bulles brunes à pleine vitesse), 'reactor' (lueur de
-//             réacteur à la poupe, couleur `glow`), 'snow' (flocons quand il navigue), 'aura' (halo doré à pleine vitesse)
+//             réacteur à la poupe, couleur `glow`), 'snow' (flocons quand il navigue), 'aura' (halo doré à pleine vitesse),
+//             'clone' (de temps en temps, un double du navire surgit dans la fumée, navigue 4 s à côté, puis disparaît)
 //   Son (ui/audio.js) :
 //     file  : web/sons/oeufs/<file>.mp3 ; sans fichier, le son synthétisé `synth` joue
 //     voice : le fichier est une voix, en deux prises : <file>-fr.mp3 et <file>-en.mp3, selon la langue du joueur
@@ -97,6 +98,8 @@ export const EASTER_EGGS = [
     toast: 'Cap à l\'ouest, pour rejoindre l\'est.', arriveFile: 'colomb', arriveVoice: true, arriveEvery: 20 },
   { id: 'jack-sparrow', kind: 'captain', names: ['Jack Sparrow', 'Sparrow'], toast: 'Le capitaine prend la barre, d\'un pas un peu chaloupé.', file: 'jack', voice: true, on: ['rename'],
     arriveFile: 'jack-arrivee', arriveVoice: true, arriveEvery: 20, map: 'flag' },
+  { id: 'naruto', kind: 'captain', names: ['Naruto', 'Naruto Uzumaki', 'Uzumaki Naruto', 'Uzumaki'], toast: 'Le nouveau capitaine semble être partout à la fois sur le pont.',
+    nameFile: 'naruto-nom', nameVoice: true, file: 'naruto', voice: true, on: ['depart'], every: 10, map: 'clone' },
   { id: 'tatiana-cap', kind: 'captain', names: ['Tatiana'], toast: 'La capitaine prend la barre.', nameFile: 'tatiana-capitaine', file: 'tatiana-bon-vent', on: ['depart'], every: 10 },
 ];
 

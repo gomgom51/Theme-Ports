@@ -55,11 +55,11 @@ oeufs/enterprise-fr.mp3, oeufs/enterprise-en.mp3  voix de baptême du navire « 
             « Kirk », « Picard » et « Spock » (choix de l'auteur), une prise par langue, faites par l'auteur du jeu avec
             Suno (premières prises : française de 0,25 à 3,2 s avec son silence au milieu, anglaise de 0 à 2,3 s), -21 LUFS
 oeufs/ulysse-fr.mp3, oeufs/ulysse-en.mp3  voix du capitaine « Ulysse » quand son navire appareille (le premier départ
-            après le baptême, puis un sur dix) : la française faite par l'auteur du jeu avec Suno (première prise, de 0 à
-            3,4 s), l'anglaise avec ElevenLabs (abonnement payant de l'auteur : usage commercial ; modèle eleven_v4, voix de la bibliothèque, une prise par réplique) (voix « Michael Moody »), -21 LUFS
+            après le baptême, puis un sur dix), faites avec ElevenLabs (abonnement payant de l'auteur : usage commercial ; modèle eleven_v4, voix de la bibliothèque, une prise par réplique) (voix « Mathieu - Warm, Confident » /
+            « Michael Moody » ; la française refaite le 2026-12-13, l'auteur trouvant sa prise Suno peu compréhensible), -21 LUFS
 oeufs/ulysse-retour-fr.mp3, oeufs/ulysse-retour-en.mp3  voix du capitaine « Ulysse » quand son navire rentre au port
-            d'attache (le premier retour après le baptême, puis un sur cinq), faites avec ElevenLabs (abonnement payant de l'auteur : usage commercial ; modèle eleven_v4, voix de la bibliothèque, une prise par réplique) (voix « Zion Aquila » /
-            « Michael Moody »), silences coupés, -21 LUFS
+            d'attache (le premier retour après le baptême, puis un sur cinq), faites avec ElevenLabs (abonnement payant de l'auteur : usage commercial ; modèle eleven_v4, voix de la bibliothèque, une prise par réplique) (voix « Mathieu - Warm, Confident »,
+            la même voix que le départ depuis le 2026-12-13, au lieu de « Zion Aquila » / « Michael Moody »), silences coupés, -21 LUFS
 oeufs/luffy.mp3  voix de baptême du capitaine « Luffy », une seule prise (japonaise) pour les deux langues, texte de
             l'auteur du jeu, faite avec ElevenLabs (abonnement payant de l'auteur : usage commercial ; modèle eleven_v4, voix de la bibliothèque, une prise par réplique) (voix « Nana Hanabusa »), silences coupés, -21 LUFS
 oeufs/<œuf>-fr.mp3, oeufs/<œuf>-en.mp3  voix de baptême (navire, capitaine) ou de nouvelle partie (compagnie) des œufs
@@ -85,6 +85,9 @@ oeufs/jack-*.mp3, oeufs/jack-arrivee-*.mp3, oeufs/jack-black-pearl-*.mp3  voix d
             baptême, puis à l'arrivée : la première après le baptême, puis une sur vingt) et du capitaine baptisé à bord du
             « Black Pearl » (au lieu des deux autres), répliques originales acceptées par l'auteur (celle du couple est la
             sienne), faites avec ElevenLabs comme ci-dessus (voix « Mathieu » / « Captain Bramble »), -21 LUFS
+oeufs/naruto-nom-*.mp3, oeufs/naruto-*.mp3  voix du capitaine « Naruto » (au baptême, puis au départ : le premier après
+            le baptême, puis un sur dix), réplique de baptême originale acceptée par l'auteur, celle du départ est la sienne,
+            faites avec ElevenLabs comme ci-dessus (voix « Nico Doré » / « Valf »), -21 LUFS
 oeufs/tatiana-*.mp3  voix des œufs « Tatiana » (choix de l'auteur), enregistrées par l'auteur du jeu, une prise pour
             les deux langues : navire (au baptême « bateau » ou « beau », au hasard ; « bon-vent » au premier départ
             après le baptême puis un sur dix), capitaine (« capitaine » au baptême, « bon-vent » aux départs comme le

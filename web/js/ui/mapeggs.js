@@ -14,6 +14,8 @@
 //   reactor (Phalanx, Serenity, Enterprise, Faucon Millenium) : lueur de réacteur à la poupe (couleur `glow` de l'œuf)
 //   snow (capitaine Elsa)       : des flocons tombent autour du navire
 //   aura (capitaines Goku, Vegeta, Gohan) : à pleine vitesse, un grand halo doré et ses flammes autour de la coque
+//   clone (capitaine Naruto)    : de temps en temps, un double du navire surgit à côté de lui dans un nuage de fumée,
+//                                 navigue 4 s avec lui, puis disparaît dans un autre nuage (eggClone : map.js le dessine)
 // Les halos (halo, aura) passent sous la coque (drawEggUnder, avant le navire), le reste par-dessus (drawEggFx).
 import { contractById } from '../sim/core.js';
 import { shipEgg, captainEgg } from './eggs.js';
@@ -22,6 +24,10 @@ import { isNight } from './mapambient.js';
 import { reducedMotion } from './motion.js';
 
 const WHALE = { every: 42, both: 16, len: 3.2 }; // une baleine toutes les ~42 s de jeu animé (16 s avec Pequod et Achab), 3,2 s à l'écran
+// Le clone : toutes les ~40 s de jeu animé ; le double paraît à `show` s et reste `len` s (4 s, demande du propriétaire),
+// chaque nuage dure `puff` s.
+const CLONE = { every: 40, show: 0.2, len: 4, puff: 0.7 };
+const SMOKE = '#fbfbf8', SMOKE_SHADE = '#d6dbe1', SMOKE_EDGE = 'rgba(150,160,172,0.9)';
 const BODY = '#eef2f1', BELLY = '#c5d1d3', SPRAY = 'rgba(236,246,250,0.9)', FOAM = 'rgba(255,255,255,0.75)';
 const GOLD = '#f0b93a', GOLD_HI = '#fff3c4', ELMO_HI = '#effaff';
 
@@ -72,7 +78,8 @@ function frame(map, x, y, half) {
   const L = side ? hw * 0.92 : Math.min(Math.abs(u[0]) > 0.05 ? hw / Math.abs(u[0]) : 1e9, Math.abs(u[1]) > 0.05 ? hh / Math.abs(u[1]) : 1e9) * 0.86;
   const stern = [cx - u[0] * L, cy - u[1] * L + (side ? hh * 0.3 : 0)];
   // S : la hauteur du navire à l'écran (de profil, sa hauteur ; tourné, la plus petite des deux tailles du dessin).
-  return { dpr, k, cx, cy, hw, hh, S: Math.min(hw, hh), u, stern, pace: half.pace || 'service' };
+  // beam : demi-largeur de la coque (vues tournées ; de profil, rien : la hauteur du dessin en tient lieu).
+  return { dpr, k, cx, cy, hw, hh, S: Math.min(hw, hh), u, stern, pace: half.pace || 'service', beam: half.beam ? half.beam * dpr : 0 };
 }
 
 // Sous la coque, avant le dessin du navire : le halo vert du Hollandais volant, l'aura dorée à pleine vitesse.
@@ -111,7 +118,73 @@ export function drawEggFx(map, g, fx, x, y, half, pos, ship, t, moving) {
   if (fx.has('snow')) snow(dot, f, still ? 0 : t, seed, still);
   if (fx.has('aura') && moving && f.pace === 'full' && !still) sparks(dot, f, t, seed);
   if (fx.has('whale') && !still) whale(map, dot, cx, cy, hw, hh, k, t, seed, fx.has('whales'), dpr);
+  if (fx.has('clone') && !still) cloneSmoke(map, dot, f, ship, t);
   g.restore();
+}
+
+// Capitaine Naruto : où est son double à cette image ({ dx, dy } en pixels CSS, à ajouter à la position du navire),
+// ou null. map.js redessine le navire là, avant lui (même cap, même allure, même sillage : un vrai double, jamais une
+// coque pâlie). Placé à côté, décalé vers la poupe, en pleine eau seulement ; sa taille vient de l'image d'avant.
+export function eggClone(map, fx, ship, t, x, y) {
+  if (!fx?.has('clone') || reducedMotion()) return null;
+  const half = lastHalf.get(ship.id);
+  if (!half) return null;
+  const c = cloneSpot(map, frame(map, x, y, half), ship, t);
+  if (!c || c.el < CLONE.show || c.el > CLONE.show + CLONE.len) return null;
+  return { dx: c.ox / map.dpr, dy: c.oy / map.dpr };
+}
+
+// Le moment du clone (el : secondes depuis le premier nuage) et son décalage en pixels de l'écran (ox, oy), ou null.
+// Un côté du navire tiré à chaque apparition ; si ce côté touche la terre, l'autre ; sinon rien cette fois.
+function cloneSpot(map, f, ship, t) {
+  const seed = (ship.id * 0.618) % 1 * 6.28, at = t + seed * 7;
+  const n = Math.floor(at / CLONE.every), el = at - n * CLONE.every;
+  if (el > CLONE.show + CLONE.len + CLONE.puff) return null;
+  const { k, u, hw, S, cx, cy, dpr, beam } = f, p = [-u[1], u[0]];
+  // Tourné : une largeur de coque d'eau entre les deux, en échelon. De profil : au-dessus ou au-dessous, décalé vers
+  // la poupe.
+  const away = beam ? 4 * beam + 2 * k : 2 * S + 3 * k, back = beam ? 3 * beam : hw * 0.4;
+  const r = Math.abs(Math.sin(n * 12.9898 + seed * 78.233) * 43758.5453) % 1; // tirage fixe pour cette apparition
+  for (const side of r < 0.5 ? [-1, 1] : [1, -1]) {
+    const ox = Math.round((p[0] * side * away - u[0] * back) / k) * k, oy = Math.round((p[1] * side * away - u[1] * back) / k) * k;
+    if (map.atSea((cx + ox) / dpr, (cy + oy) / dpr)) return { el, ox, oy };
+  }
+  return null;
+}
+
+// Les deux nuages de fumée : à l'apparition (ils couvrent le double qui surgit) et à la disparition.
+function cloneSmoke(map, dot, f, ship, t) {
+  const c = cloneSpot(map, f, ship, t);
+  if (!c) return;
+  const X = f.cx + c.ox, Y = f.cy + c.oy;
+  const out = CLONE.show + CLONE.len - CLONE.puff / 2; // le second nuage, centré sur le moment où le double s'efface
+  if (c.el < CLONE.puff) poof(dot, f, X, Y, c.el / CLONE.puff);
+  else if (c.el >= out && c.el < out + CLONE.puff) poof(dot, f, X, Y, (c.el - out) / CLONE.puff);
+}
+
+// Un nuage de fumée en pixels (a : de 0 à 1) : des boules blanches ombrées et cernées de gris (lisibles sur la mer
+// pâle) qui gonflent, montent un peu et s'effilochent par la fin (des pixels tombent, pas de fondu).
+const PUFFS = [[0, 0, 1], [-0.75, 0.15, 0.8], [0.75, 0.1, 0.85], [-0.35, -0.55, 0.75], [0.4, -0.5, 0.7], [-0.95, -0.35, 0.55], [1, -0.3, 0.55], [0.05, 0.5, 0.7]];
+function poof(dot, f, X, Y, a) {
+  const { k, hw, hh, S } = f;
+  const grow = 1 - (1 - Math.min(1, a / 0.45)) ** 2; // vite au début, puis il gonfle à peine
+  const Rmax = Math.max(2, Math.min(7, Math.round((S * 0.75) / k)));
+  const keep = a < 0.55 ? 1 : 1 - (a - 0.55) / 0.45; // la part des pixels encore là
+  const rise = Math.round(a * 3) * k;
+  const spread = 0.4 + 0.6 * grow; // une boule serrée qui s'ouvre en nuage
+  const balls = PUFFS.map(([px, py, size]) => [
+    Math.round((X + px * hw * 0.85 * spread) / k) * k, Math.round((Y + py * hh * 0.8 * spread) / k) * k - rise,
+    Math.max(1, Math.round(Rmax * size * (0.35 + 0.65 * grow))),
+  ]);
+  // Deux passes : le liseré gris de toutes les boules, puis leur intérieur, pour ne cerner que le bord du nuage.
+  for (const edge of [true, false]) balls.forEach(([bx, by, R], i) => {
+    for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) {
+      const d = Math.hypot(x, y);
+      if (d > (edge ? R + 0.3 : R - 0.7)) continue;
+      if (keep < 1 && ((x * 7 + y * 13 + i * 5) & 15) / 16 >= keep) continue; // effilochage fixe, sans scintiller
+      dot(bx + x * k, by + y * k, edge ? SMOKE_EDGE : x + y > R * 0.35 ? SMOKE_SHADE : SMOKE);
+    }
+  });
 }
 
 // Lueur douce en ellipse (sous la coque ou à la poupe) : centre, rayons, couleurs [arrêt, 'r,g,b,a'].
