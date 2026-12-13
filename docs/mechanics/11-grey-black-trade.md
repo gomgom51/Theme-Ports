@@ -28,33 +28,21 @@ signed with (`c.embargo`: a mark only if it was signed under embargo, rule 1).
   transponder halves it) → fine `clamp(25 % × taint value, 500 k, 12 M)` (× 0.7 if the company's
   flag is not enforcing), virtue −8, stain, taint cleared, AI avoids embargo for a year.
   `sanctionPreview` / `sanctionRisk` show odds and fine before trading and before departure.
-- Scene (owner's pick 2026-12-07, A "the hearing"): the three embargo fines (this one, a gap in the track, traced
-  papers) pass `fine` on their `sanction` note and play scene `sanction` (`ui/scenes.js`, `sanctionGavel`): a marble
+- Scene (owner's pick 2026-12-07, A "the hearing"): the embargo fines (this one and traced
+  papers; the gap in the track went with the transponder switch on 2026-12-13) pass `fine` on their `sanction` note and play scene `sanction` (`ui/scenes.js`, `sanctionGavel`): a marble
   courtroom under navy banners with the gold balance (the map's ⚖ embargo icon), the ship's file with a small red
   stamp, a gavel that falls three times, and a third of the gold coins flies off at each blow; how much gold there is
   follows the fine (`finePile`: 150 k$ a few coins, 12 M$ the whole table). The single-hull check also uses kind
   `sanction` but has no fine field, so it keeps its toast only. No wood panelling, green banknotes or black car: those
   belong to the banker, the richest-company victory and the gangs.
 
-### Gap in the track (owner's pick 2026-12-05: blinking the transponder near port is sanctioned, not blocked)
+### Transponder always on (owner's pick 2026-12-13: « we need a simplification on the transponder »)
 
-`GAP` in `sim/shady.js` (`odds 1/3, fine 150 k, held 3`), `gapRisk` / `checkGap`; `leavesGap` in `sim/equipment.js`.
-
-- Switching the transponder on or off **at sea** (`toggleEquipment` while `status === 'sea'`) sets `ship.trackGap`: the
-  ship vanished from the screens, then popped up out of nowhere (real world: SOLAS keeps AIS on; the US sanctions
-  advisory of May 2020 lists switching it off as a deceptive shipping practice). Switching in port leaves no gap, so
-  a transponder switched on at the quay and kept on all voyage stays the clean way to use it.
-- On arrival (first thing in `checkSanctions`) the gap is always cleared. In an enforcing port it is noticed 1 time
-  in 3: fine 150 k$ (`sinistres`, `sanctions` stat), ship held 3 days (`busyWhat 'saisie'`, unloading waits), news and
-  a `sanction` note (pauses the game, never auto-resumes), and the embargo check at that call ignores the transponder
-  (`sanctionRisk(…, seen)`: the full odds instead of half); before arrival the shown embargo odds blend both cases (about
-  23 % with the transponder on). No RNG draw without a gap (random streams unchanged).
-- Where: at sea the Voyage tab has a transponder card with its switch (`beaconAtSea` in `ui/panel-ship.js`; before
-  2026-12-05 the switch lived only on the Escale tab's equipment card, so only the simulation could flip it at sea).
-- Shown (rule 1): a confirmation when the switch would open a gap (`gapWarn` in `ui/shady.js`, `switchBtn` in
-  `ui/panel-ship.js`) and the same sentence on the button, a short version on the equipment and Voyage cards (`gapShort`), a warning on the card while the gap is open, a header line and a long risk
-  line when the destination enforces sanctions, an important notification while sailing to one (`alerts.js`), and the
-  "transponder off" hint says at sea that switching it on now would leave a gap. The AI never switches it.
+The « discreet » transponder (`brouilleur`) works as soon as it is fitted: no switch, no off state, no collision malus,
+and the gap in the track (switching it at sea, `GAP`, `trackGap`, the Voyage tab's switch card) is gone with the switch.
+It halves the embargo fine odds and the coastguard odds (equip `sanction`) and adds 0.2 to patrol evasion. The three
+small general cargo ships still come with it; ships of 2030 and later have a sealed transponder and can't take it.
+Old saves drop `equipOff` and `trackGap` on load.
 
 ### Rewritten papers (owner's pick 2026-11-30: removing the stamp must be imperfect and risky)
 

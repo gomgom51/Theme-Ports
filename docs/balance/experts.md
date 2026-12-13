@@ -47,8 +47,8 @@ needs several seeds and home ports (ask Clement before running many).
 - **Player-only levers it uses**: Vieux briscards crews (three points of the skill raise any crew to level 3 at its own
   wage; the AI never takes it), ship auctions, discreet parcels offered after a contract is signed (`proposeParcel`), the
   certificate of convenience at a survey in an embargoed port (shadow).
-- **Left out** (not needed so far, or a chore no expert would do better): the home-port warehouse, switching a transponder
-  off at sea, armed guards and the Corsaire deed, standing orders (an expert plays every ship by hand), « Toutes les
+- **Left out** (not needed so far, or a chore no expert would do better): the home-port warehouse, armed guards
+  hired per voyage and the Corsaire deed, standing orders (an expert plays every ship by hand), « Toutes les
   escales » (66 ports, embargoed ones included: a clean company must take an embargo mark to win it).
 
 ## Shared base (`base.mjs`)

@@ -4,6 +4,7 @@
 import { CREW_LEVELS } from '../data/ships.js';
 import { pctOf } from './format.js';
 import { crewStart } from './perks.js';
+import { EQUIPMENT } from '../data/equipment.js';
 
 // Spécialistes de l'entretien au niveau 3 : une remise en état, quelle qu'elle soit, prend au plus FAST_REPAIR_HOURS
 // (economy.repairCost ; la part des travaux d'une détention aussi). Leurs conseils : sim/advice.js.
@@ -44,12 +45,13 @@ export const pointsFree = (ship) => Math.max(0, pointsEarned(ship) - pointsSpent
 export const nextStep = (ship) => XP_STEPS.find((x) => (ship.xp || 0) < x) ?? null;
 // Expérience au maximum : tous les paliers gagnés (conditions d'automatisation, voir le fil des actions répétitives).
 export const crewMaxed = (ship) => pointsEarned(ship) >= XP_STEPS.length;
-// k : nation de marins (port d'attache, home.seaLearnK), × 1,25… ; 1 sinon.
-export const learnRate = (ship, k = 1) => (1 + 0.25 * (ship.crew || 0)) * k;
+// k : nation de marins (port d'attache, home.seaLearnK), × 1,25… ; 1 sinon. IA de bord (data/equipment.js `learn`) : × 1,2.
+export const gearLearn = (ship) => (ship?.equipment || []).reduce((m, id) => m * (EQUIPMENT[id]?.learn || 1), 1);
+export const learnRate = (ship, k = 1) => (1 + 0.25 * (ship.crew || 0)) * k * gearLearn(ship);
 
 // Effets.
 export const skillSpeed = (ship) => 1 + 0.015 * rank(ship, 'mecanique');
-const skillWear = (ship) => 1 - 0.06 * rank(ship, 'entretien');
+export const skillWear = (ship) => 1 - 0.06 * rank(ship, 'entretien');
 // Usure d'un navire : ses spécialistes de l'entretien, et son chantier (Rotterdam : 20 % de moins, ship.wearK).
 export const hullWear = (ship) => skillWear(ship) * (ship.wearK ?? 1);
 export const skillDefence = (ship) => 0.6 * rank(ship, 'combat');

@@ -28,7 +28,7 @@ import { closedPort } from './shadow.js';
 import { money, num } from './format.js';
 import { DEPOT } from '../data/depot.js';
 import { orderOf } from './order.js';
-import { piracyNow } from './piracy.js';
+import { piracyNow, guardQuote } from './piracy.js';
 import { dropWait } from './mafia.js';
 import { icebergShip } from '../data/eggs.js';
 
@@ -281,7 +281,20 @@ function launch(state, ctx, ship, plan) {
     shipLog(state, ship, `Escorte d'un brise-glace pour sortir de ${portName(ship.port)} : ${escortText(ship, state, p.escortOut)}`);
     ship.iced = null;
   }
+  // Gardes armés cochés pour ce départ (sim/piracy.js GUARDS) : payés ici, à bord jusqu'à l'arrivée ; sans pirates sur
+  // la route, personne n'embarque et rien n'est payé.
+  let guards = false;
+  if (ship.guardsNext) {
+    const q = guardQuote(p.route, p.speed, piracyNow(state));
+    if (q) {
+      book(state, company, -q.price, 'equipage', ship);
+      shipLog(state, ship, `Gardes armés embarqués pour ce voyage : ${money(q.price)}`);
+      guards = true;
+    }
+    ship.guardsNext = false;
+  }
   ship.voyage = {
+    guards, // gardes armés à bord pour ce voyage (sim/piracy.js)
     from: ship.port, to: plan.to, speed: p.speed, closed: p.closed, progress: 0,
     departT: state.t, nm: p.nm, eta: p.eta, waitCanal: null, stalledUntil: 0, storms: [], startCond: ship.condition,
     seaOrder: orderOf(state), // ordre des mers du départ : pirates, amende d'embargo et inspection s'y tirent (sim/order.js, règle n° 1)

@@ -346,15 +346,15 @@ export function createShip(state, rng, owner, typeId, { port, age = 0, condition
     surveyDue: firstSurveyDue(state.t, builtT, grace), fakeCert: null, // visite du chantier (sim/survey.js), certificat de complaisance
     aiRetire: null, // IA : commande du navire neuf qui le remplace (vendu à sa livraison, sim/ai.js)
     aiLate: null, // IA : tirage du raté de renouvellement (null : pas encore ; 0 : à l'heure ; sinon remplacé à partir de cette date)
-    trackGap: false, // transpondeur basculé en mer pendant ce voyage (sim/shady.js GAP)
+    guardsNext: false, // gardes armés cochés pour le prochain départ (sim/piracy.js GUARDS)
     papers: null, // papiers réécrits (sim/shady.js) : ancien marquage caché, que les inspecteurs peuvent remonter
     fogg: null, // œuf de Pâques du capitaine « Fogg » : le pari du tour du monde en cours (ui/eggs.js)
     eggHome: 0, // œuf de Pâques du capitaine « Ulysse » : retours au port d'attache depuis son baptême (ui/eggs.js)
     icebergT: null, // œuf de Pâques « Titanic » : date du baptême, l'iceberg vient cinq ans plus tard (data/eggs.js ICEBERG)
     fuelDeal: false, // plein automatique quand c'est une bonne affaire (mécaniciens experts au niveau 3, sim/crew.js)
   };
-  // Équipement livré avec le navire (petits cargos : transpondeur « discret »), coupé à la livraison.
-  if (T.stock) { ship.equipment = [...T.stock]; ship.equipOff = [...T.stock]; }
+  // Équipement livré avec le navire (petits cargos : transpondeur « discret », toujours actif).
+  if (T.stock) ship.equipment = [...T.stock];
   // Haut fait « École de la mer » : l'équipage arrive avec de l'expérience (sim/crew.js newCrewXp).
   const xp = newCrewXp(state.companies[owner]);
   if (xp) ship.xp = xp;

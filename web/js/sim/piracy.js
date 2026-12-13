@@ -6,7 +6,7 @@ import { haversineNm } from './routing.js';
 import { book, news, changeTrust, shipLog, companyOf, shipById, costStat } from './core.js';
 import { HOURS_PER_DAY, inPoly } from './util.js';
 import { EQUIPMENT } from '../data/equipment.js';
-import { hasCitadel, hasEquip, wired, crewWired } from './equipment.js';
+import { hasCitadel, wired, crewWired } from './equipment.js';
 import * as eco from './economy.js';
 import { onRepelled } from './honours.js';
 import { skillDefence, crewFight, repelBounty, FIGHTERS } from './crew.js';
@@ -89,6 +89,25 @@ export function boostPiracy(state, zones, k, days, wake = false) {
   P.boosts.push(b);
   return b;
 }
+// Gardes armés pour un voyage (choix du propriétaire 2026-12-13 : plus d'équipe payée chaque jour, à vie) : cochés à
+// l'appareillage, payés au départ `day` $ par jour dans les eaux des pirates (au moins `minDays`), `fight` points au
+// combat à bord, débarqués à l'arrivée (voyage.guards). Une route sans pirates n'en embarque pas.
+export const GUARDS = { day: 5000, minDays: 3, fight: 4 };
+// Jours dans les eaux des pirates d'une route à cette vitesse, et le prix des gardes (null : pas de pirates sur la route).
+export function guardQuote(route, speed, p = null) {
+  const zones = piracyAlong(route, p);
+  if (!zones.length) return null;
+  const days = zones.reduce((s, z) => s + z.nm / (24 * speed), 0);
+  return { days, price: Math.round(Math.max(GUARDS.minDays, days) * GUARDS.day / 1000) * 1000 };
+}
+// Le joueur coche (ou décoche) les gardes pour le prochain départ de ce navire (sim/actions.js launch les embarque).
+export function setGuards(state, shipId, on) {
+  const ship = shipById(state, shipId);
+  if (!ship || ship.status === 'sea') return { ok: false, msg: 'Le navire est en mer.' };
+  ship.guardsNext = !!on;
+  return { ok: true, on: ship.guardsNext };
+}
+
 // Défense en plus d'une compagnie respectée (réputation).
 export const repDefence = (rep) => PIRACY.repDef * Math.max(0, Math.min(1, ((rep ?? 0) - PIRACY.repFrom) / (100 - PIRACY.repFrom)));
 
@@ -113,30 +132,31 @@ export function piracyAlong(route, p = null) {
   return [...found.values()];
 }
 
-// Les trois phases : valeur de défense et d'attaque de chacune.
-function phaseValues(ship, speed, s, rep = 0) {
+// Les trois phases : valeur de défense et d'attaque de chacune. guards : des gardes armés à bord pour ce voyage.
+function phaseValues(ship, speed, s, rep = 0, guards = false) {
   const crew = crewFight(ship) + repDefence(rep);
   return [
-    { id: 'approche', label: 'Approche', def: Math.max(0, (speed - 13) / 2.5) + (hasEquip(ship, 'navigation') ? 0.7 : 0), att: s / 3,
+    { id: 'approche', label: 'Approche', def: Math.max(0, (speed - 13) / 2.5), att: s / 3,
       win: 'Le navire accélère et sème les embarcations.', lose: 'Les embarcations rattrapent le navire.' },
     { id: 'abordage', label: 'Abordage', def: (wired(ship) ? 1.6 : 0) + crew + skillDefence(ship), att: s / 2.2,
       win: 'Barbelés et lances à eau : les échelles retombent à la mer.', lose: 'Les assaillants grimpent à bord.' },
-    { id: 'combat', label: 'Combat à bord', def: (hasEquip(ship, 'gardes') ? 4 : 0) + crew + skillDefence(ship), att: s / 1.6,
-      win: 'Les gardes repoussent les assaillants.', lose: 'L\'équipage est débordé.' },
+    { id: 'combat', label: 'Combat à bord', def: (guards ? GUARDS.fight : 0) + crew + skillDefence(ship), att: s / 1.6,
+      win: guards ? 'Les gardes repoussent les assaillants.' : 'L\'équipage repousse les assaillants.', lose: 'L\'équipage est débordé.' },
   ];
 }
 const phaseOdds = (p) => Math.max(0.05, Math.min(0.95, 0.2 + 0.18 * (p.def - p.att)));
 // Chance de repousser une attaque de force s (affichée avant le départ).
-export function repelChance(ship, speed, s, rep = 0) {
+export function repelChance(ship, speed, s, rep = 0, guards = false) {
   let fail = 1;
-  for (const p of phaseValues(ship, speed, s, rep)) fail *= 1 - phaseOdds(p);
+  for (const p of phaseValues(ship, speed, s, rep, guards)) fail *= 1 - phaseOdds(p);
   return 1 - fail;
 }
 // Risque d'un voyage : probabilité d'au moins une attaque, et de la repousser.
 // company : la compagnie du navire (haut fait « Corsaire » : attaques deux fois moins fréquentes, sim/perks.js).
 // ok : × les attaques selon l'ordre des mers (sim/order.js : orderK 'pirates', celui du jour du départ).
 // p : contexte de piraterie (piracyNow : zones réveillées, vagues) ; la réputation de la compagnie aide à repousser.
-export function piracyRisk(ship, route, speed, company = null, ok = 1, p = null) {
+// guards : avec des gardes armés pour ce voyage (GUARDS).
+export function piracyRisk(ship, route, speed, company = null, ok = 1, p = null, guards = false) {
   const zones = piracyAlong(route, p);
   if (!zones.length) return null;
   let noAttack = 1, worst = null;
@@ -147,7 +167,7 @@ export function piracyRisk(ship, route, speed, company = null, ok = 1, p = null)
   }
   const mid = (worst.strength[0] + worst.strength[1]) / 2;
   const rep = company?.reputation ?? 0;
-  return { zones, attack: 1 - noAttack, repel: repelChance(ship, speed, mid, rep), repelWorst: repelChance(ship, speed, worst.strength[1], rep), worst };
+  return { zones, attack: 1 - noAttack, repel: repelChance(ship, speed, mid, rep, guards), repelWorst: repelChance(ship, speed, worst.strength[1], rep, guards), worst };
 }
 
 // Une heure de mer : une attaque survient-elle ? Renvoie le rapport de combat.
@@ -162,13 +182,15 @@ export function piracyHour(state, rng, ship, pos) {
   const speed = ship.voyage?.speed || SHIP_TYPES[ship.type].speed;
   const phases = [];
   let repelled = false;
-  for (const p of phaseValues(ship, speed, s, company?.reputation)) {
+  const guards = !!ship.voyage?.guards;
+  for (const p of phaseValues(ship, speed, s, company?.reputation, guards)) {
     const ok = rng.chance(phaseOdds(p));
     phases.push({ label: p.label, def: Math.round(p.def * 10) / 10, att: Math.round(p.att * 10) / 10, ok, text: ok ? p.win : p.lose });
     if (ok) { repelled = true; break; }
   }
-  const equipment = (ship.equipment || []).map((id) => EQUIPMENT[id].icon + ' ' + EQUIPMENT[id].name);
-  if (crewWired(ship)) equipment.push(`${EQUIPMENT.barbeles.icon} Barbelés posés par vos combattants`);
+  const equipment = (ship.equipment || []).filter((id) => EQUIPMENT[id].defence || EQUIPMENT[id].citadel).map((id) => EQUIPMENT[id].icon + ' ' + EQUIPMENT[id].name);
+  if (crewWired(ship)) equipment.push('🪝 Barbelés posés par vos combattants');
+  if (guards) equipment.push('🪖 Gardes armés pour ce voyage');
   const report = { zone: z.name, attackers: attackerName(s), strength: s, phases, equipment };
   const st = (state.stats ??= { incidents: {}, detentions: 0, inspections: 0, sinkings: 0, uninsured: 0 });
   st.piracy = st.piracy || { attacks: 0, repelled: 0, looted: 0, hijacked: 0 };

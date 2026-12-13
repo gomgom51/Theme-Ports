@@ -71,9 +71,10 @@ dailyMarketUpdate → dailyEvents (+ eventOpps: tenders / lots an event asks for
 → mafiaDaily (Mafia loans due, late envelopes, favours found that lapse; sim/mafia.js)
 → tradeDaily (tenders, bargain and dubious lots) → auctionDaily (ship auction) → yardDealDaily (cancelled yard order, `sim/yarddeal.js`) → loansDaily
 → homeDaily (family rival, family contracts, shadow lender) → techShow (1 January: the yards' new step, `techshow` note) → goodsArrive (a future good's arrival day: news, `newgood` note)
+→ gearArrives (a future equipment's day, `state.gearOpen`: news, `newgear` note, film `newGear`; [07](07-ships-crew-equipment.md))
 → worksDaily (Grands travaux announced and opened, `works` note, opening film `portWorks` from `ui/portworks.js`; [02](02-ports-and-flags.md))
-→ per ship: insurance premium, crew + equipment upkeep, opex (laid up: crew ×0.2, opex ×0.3), captain's fee (`ordersDaily`),
-   self-repair of 2033+ hulls (`selfRepairDaily`)
+→ per ship: insurance premium, crew wages, opex (laid up: crew ×0.2, opex ×0.3), captain's fee (`ordersDaily`),
+   self-repair of 2033+ hulls and of ships with nanomachines (`selfRepairDaily`)
 → per company: debt interest, overdraft interest (20 %/yr), checkBank, AI: aiDaily,
    aiPlots (day%30==15), aiTakeover (day%30==20)
 → weekly (day%7==0): refreshUsedMarket, recordHistory
@@ -123,10 +124,10 @@ lastBuyout, sizeWarned[], riskWarned{}, hostileSeen (takeovers by size, [14](14-
 ai{skill, nextFleet, daring, leaning, style (play style, `data/aistyles.js`), noEmbargoUntil, pool, noTrade}`.
 
 Ship: `id, owner, type, name, builtT, condition, fuel, status, port, busyWhat, busyUntil,
-voyage{from,to,speed,closed,progress,departT,nm,eta,waitCanal,stalledUntil,storms,startCond,nsrEscort},
+voyage{from,to,speed,closed,progress,departT,nm,eta,waitCanal,stalledUntil,storms,startCond,nsrEscort,guards (armed guards hired for this voyage)},
 cargo{good,qty,hold,contractId | cost,boughtAt,passed,loan,floor,aim (price aimed at departure, trade report), depot (port of the warehouse it came out of), damage}, plan, pendingDelivery, crew,
 xp, skills, equipment[], taint, contraband, envelope, hideout, contacted (Mafia favours and contacts, sim/mafia.js), dark (`big: true` for a big job, id = the job's; `drop`, `land` for a drug drop at sea off a closed port, doc 11), seized (`land`: where a ship caught at a drop sails on once bailed), hijacked, iced, tip, detention,
-repairTo, yardK, aid, gen, opts[], warrantyUntil, surveyDue, fakeCert (yard survey, sim/survey.js), papers (rewritten papers, sim/shady.js), trackGap (transponder switched at sea on this voyage, sim/shady.js GAP), fuelDeal (automatic full tank, crew advice), elecAhead (green city
+repairTo, yardK, aid, gen, opts[], warrantyUntil, surveyDue, fakeCert (yard survey, sim/survey.js), papers (rewritten papers, sim/shady.js), guardsNext (guards ticked for the next departure, sim/piracy.js), fuelDeal (automatic full tank, crew advice), elecAhead (green city
 electric lead), aiRetire (AI: id of
 the order replacing it, sold at delivery), st (results tracking), log[]`.
 
@@ -327,6 +328,7 @@ Rivals' `lotCommit` / `lotSold` toasts show only for a lot whose card the viewer
 | `advisors.js`, `advisorcast.js`, `advisorface.js`, `advisorkit.js`, `advisoricons.js` | advisors ([15](15-victories-honours.md)): the « Conseil » rail button under Journal (the advisor's smooth icon from `advisoricons.js`, green dot when there is something new), panel `advisor` (the advisor's card), the « Qui vous conseille ? » window and the talking box. Portraits: 80 × 80 pixel art drawn by `advisorcast.js` (`CAST.<id>(state)`, faces from `advisorface.js`, pixel kit `advisorkit.js`), framed 88 × 88 (`framed`), each state (mouth, eyelids, brows, gesture) painted once and cached (14–23 ms a frame), shown at a whole number of screen pixels per art pixel |
 | `alerts.js` | important notifications panel |
 | `gauge.js` | ship gauges: graduated fuel tank and hull bar marked at the thresholds, with captions and hover details (ship sheet header, fleet rows, Port call pump; [07](07-ships-crew-equipment.md)) |
+| `gear.js` | the Chantier tab's helpers ([07](07-ships-crew-equipment.md)): equipment pictures (`gearPic`, `web/img/equipement/`), what a card is worth on this ship (`gearWorth`, rising bars), what changes the ship (`shipBuffs`: build options, generation, fitted gear, crew skills) |
 | `tech.js` | technology race on screen: the January ship show (`techShowDialog`), the generation strip of the Neuf tab, the build-option rows of the order window ([07](07-ships-crew-equipment.md)) |
 | `route.js` | `routeChip`: a trip's destination and dates in one line (flag, port, arrival or "≈" estimate, deliver-by date marked when probably late), used on the ship sheet instead of burying them in a sentence |
 | `orders.js` | standing orders on the ship sheet: Orders row, regular-line tick on the Set sail card, captain's limits dialog, take-back confirmation ([08](08-voyages-routing-ice.md)) |

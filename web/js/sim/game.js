@@ -26,7 +26,8 @@ import { rollIncident, incidentText, sinkChance, hullInsurance, inspection, hull
 import { surveyQuote, surveyEstimate } from './survey.js';
 import { spill, isPolluting, endHullBans } from './pollution.js';
 import { taintShip, checkSanctions, contrabandOnArrival, refreshOffers, isEmbargoed } from './shady.js';
-import { equipMod, equipUpkeep, burnMod } from './equipment.js';
+import { equipMod, burnMod, hasEquip, gearOpen, FUTURE_GEAR } from './equipment.js';
+import { EQUIPMENT } from '../data/equipment.js';
 import { piracyHour } from './piracy.js';
 import { tradeDaily, loansDaily, eventOpps } from './trade.js';
 import { auctionDaily } from './auction.js';
@@ -86,7 +87,7 @@ export function newGame(opts, ctx) {
     saveSeq: 0, // numéro de la dernière sauvegarde (issues définitives : un onglet en retard n'écrase pas la partie)
     market, ports,
     companies: [], ships: [], contracts: [], used: [], orders: [],
-    storms: [], canals: {}, strikes: {}, news: [], goodsOpen: [], over: null, payments: [], receivables: [], trustReport: null,
+    storms: [], canals: {}, strikes: {}, news: [], goodsOpen: [], gearOpen: [], over: null, payments: [], receivables: [], trustReport: null,
     seaOrder: null, council: null, // ordre des mers (sim/order.js) et conseil maritime (sim/council.js), créés au premier besoin
     bigJobs: [], oilGlut: null, // grosses affaires de l'année (sim/bigjob.js), brut volé sur le marché (events.js)
     lots: [], dubiousLots: [], auction: null, yardDeal: null, followUps: [], aidCalls: [], campaignInvites: [], // lots soldés et louches (trade.js), enchères (auction.js), commande annulée (yarddeal.js), fins d'histoires (events.js), appels d'aide (dark.js), invitations à une campagne commune (plots.js)
@@ -228,6 +229,24 @@ function goodsArrive(state, notes) {
     const text = `Nouvelle marchandise : ${GOODS[g].name}. Contrats d'avenir au départ de ${n} ports, pour les navires de ${gen} ou plus récents.`;
     news(state, text, { kind: 'event' });
     for (const c of state.companies) if (c.human && !c.bankrupt) notes.push({ kind: 'newgood', company: c.id, good: g, text });
+  }
+}
+
+// Un équipement d'avenir arrive (data/equipment.js `from`, choix du propriétaire 2026-12-13) : une ligne de nouvelles
+// et, pour chaque compagnie humaine, une note `newgear` (son film, ui ; sans scène, le message). Chacun une seule fois
+// (state.gearOpen) : une partie chargée ne rejoue pas ceux déjà arrivés (sim/migrations.js).
+const GEAR_NEWS = {
+  ia: 'Les IA de bord deviennent conscientes… de leur utilité. Elles s\'installent au chantier, et les équipages apprennent plus vite.',
+  rotors: 'Ce n\'est pas un poisson d\'avril : les chantiers posent désormais des rotors à vent sur les navires en service. Moins de carburant, et la presse applaudit.',
+  nanos: 'Nanomachines : les chantiers les injectent désormais dans les navires en service. Ils se réparent seuls jusqu\'à 80 %.',
+};
+function gearArrives(state, notes) {
+  for (const id of FUTURE_GEAR) {
+    if (state.gearOpen.includes(id) || !gearOpen(state, id)) continue;
+    state.gearOpen.push(id);
+    const text = GEAR_NEWS[id] || `Nouvel équipement au chantier : ${EQUIPMENT[id].name}.`;
+    news(state, text, { kind: 'event' });
+    for (const c of state.companies) if (c.human && !c.bankrupt) notes.push({ kind: 'newgear', company: c.id, gear: id, text });
   }
 }
 
@@ -572,6 +591,8 @@ function arrive(state, ctx, ship, notes, rng) {
   if (sv > 0) changeVirtue(company, sv, 'allure économique');
   // Navire électrique : de la vertu pour chaque mois passé en mer (data/tech.js ELECTRIC.virtue).
   if (isElectric(ship)) earnVirtue(company, ELECTRIC.virtue * ((state.t - ship.voyage.departT) / (30 * D)), 'navire électrique');
+  // Rotors à vent (data/equipment.js) : un peu de vertu pour chaque mois passé en mer.
+  if (hasEquip(ship, 'rotors')) earnVirtue(company, EQUIPMENT.rotors.virtue * ((state.t - ship.voyage.departT) / (30 * D)), 'rotors à vent');
   ship.status = 'port';
   ship.port = to;
   ship.voyage = null;
@@ -832,7 +853,7 @@ function deliverOrder(state, rng, order, notes) {
   ship.warrantyUntil = state.t + (order.warranty || WARRANTY_DAYS) * D; // chantier national : deux ans
   ship.equipment ??= [];
   if (ship.opts.includes('glace') && !ship.equipment.includes('glace')) ship.equipment.push('glace');
-  if (sealedTransponder(ship)) { ship.equipment = ship.equipment.filter((id) => id !== 'brouilleur'); ship.equipOff = (ship.equipOff || []).filter((id) => id !== 'brouilleur'); } // toujours suivi
+  if (sealedTransponder(ship)) ship.equipment = ship.equipment.filter((id) => id !== 'brouilleur'); // toujours suivi
   winterKit(company, ship); // port d'hiver : classe glace offerte
   ship.fuel = tankOf(ship) * (order.fullTank ? 1 : 0.6); // Singapour : livré soutes pleines
   shipLog(state, ship, `Livré neuf par le chantier de ${portName(order.yard)}`);
@@ -874,6 +895,7 @@ function daily(state, ctx, rng, notes) {
   techShow(state, notes); // chaque 1er janvier : le salon naval
   worksDaily(state, notes); // grands travaux : annonces et ouvertures (sim/works.js)
   goodsArrive(state, notes); // une marchandise d'avenir tous les neuf mois
+  gearArrives(state, notes); // un équipement d'avenir à sa date (IA de bord, rotors, nanomachines)
 
   for (const ship of state.ships) {
     const T = SHIP_TYPES[ship.type];
@@ -881,13 +903,13 @@ function daily(state, ctx, rng, notes) {
     // Prime d'assurance selon la formule choisie par la compagnie.
     const prem = premiumPerDay(state, ship, company);
     if (prem) book(state, company, -prem, 'exploitation', ship);
-    // Salaires, plus les gardes armés éventuels (débarqués quand le navire est désarmé).
-    const crew = (eco.crewDayCost(T, company.flag, ship.crew) + equipUpkeep(ship)) * (ship.status === 'laidup' ? 0.2 : 1);
+    // Salaires (les gardes armés se paient au départ, pour un voyage : sim/piracy.js GUARDS).
+    const crew = eco.crewDayCost(T, company.flag, ship.crew) * (ship.status === 'laidup' ? 0.2 : 1);
     const opex = eco.opexDay(T, eco.ageYears(state, ship)) * (ship.status === 'laidup' ? 0.3 : 1);
     book(state, company, -crew, 'equipage', ship);
     book(state, company, -opex, 'exploitation', ship);
     ordersDaily(state, ship, company); // honoraires du capitaine à la barre
-    selfRepairDaily(ship); // nanomachines (navires de 2033 et après)
+    selfRepairDaily(ship); // nanomachines (navires de 2033 et après, ou posées au chantier)
   }
 
   for (const company of state.companies) {

@@ -10,7 +10,7 @@ import { hasEquip } from '../sim/equipment.js';
 import { rank } from '../sim/crew.js';
 import { h, num } from './dom.js';
 import { gradeEl } from './grade.js';
-import { sealedTransponder, techBurn, techKnots, autoFuel, selfRepairs, isElectric, rangeDays } from '../sim/tech.js';
+import { sealedTransponder, techBurn, techKnots, autoFuel, selfRepairMax, isElectric, rangeDays } from '../sim/tech.js';
 
 const OIL_VIRTUE = 'Le pétrole fait baisser la vertu';
 const OIL_CRISIS = 'Sans contrats pendant les crises du raffinage';
@@ -129,7 +129,7 @@ export function shipRoles(typeId, { ship = null, age = 0 } = {}) {
   } else if (ship && techBurn(ship) < 0.999) pros.push('Consomme moins (technologie récente)');
   if (ship && techKnots(ship) > 0) pros.push('Plus rapide pour le même carburant');
   if (ship && autoFuel(ship)) pros.push(electric ? 'Se recharge seul à chaque escale' : 'Fait le plein seul à chaque escale');
-  if (ship && selfRepairs(ship)) pros.push('Se répare seul, sans chantier');
+  if (ship && selfRepairMax(ship) != null) pros.push('Se répare seul, sans chantier');
   if (ship && (ship.opts || []).includes('cales')) pros.push('Cales agrandies');
   if (ship && (ship.opts || []).includes('tirant')) pros.push('Faible tirant d\'eau : plus de ports');
   if (sealed) cons.push('Transpondeur scellé : ni colis discrets ni affaires noires');

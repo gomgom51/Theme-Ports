@@ -2,7 +2,7 @@
 
 Files: `data/ships.js` (`SHIP_TYPES`, `CREW_LEVELS`, `CREW_DAY_COST`, `SHIP_NAMES`, `SURVEY`), `data/names.js` (names by language),
 `game.refreshUsedMarket/makeListing/deliverOrder`, `actions.buyUsedShip/orderNewShip/sellShip/
-layUp/reactivate/setCrew/repair/survey/renameShip`, yard surveys `sim/survey.js`, `sim/crew.js`, crew advice `sim/advice.js`, `sim/equipment.js`, `data/equipment.js`,
+layUp/reactivate/setCrew/repair/survey/renameShip`, yard surveys `sim/survey.js`, `sim/crew.js`, crew advice `sim/advice.js`, `sim/equipment.js`, `data/equipment.js`, Chantier tab helpers `ui/gear.js`, equipment pictures `web/img/equipement/` (`tools/icons/equipment.mjs`),
 `data/sanctions.js` (`CONCEALMENT`), technology race `data/tech.js`, `sim/tech.js`, `ui/tech.js`. Ship sheet UI:
 `ui/panel-ship.js`, radar card `ui/radar.js`, pros and cons `ui/shiproles.js`.
 
@@ -53,7 +53,7 @@ small ports, see [04](04-economy-market.md)). `singleHull` (vieux pétrolier): a
 strict-flag ports (`STRICT_FLAGS`) without `double_coque`, 49 % chance of a check: fine `max(250 k, 12 × gt)` (doubled in
 the three cleanest strict ports, on fragile coasts: Valdez, Le Havre, Yokohama) and trust −3, like a detention (`HULL_CHECK`, `hullRisk`, `hullCheck` in `incidents.js`). Shown on the broker card, the
 contract card and the departure risks; the AI simply avoids strict ports with such a ship. `stock`: equipment delivered with every new or used ship
-(`createShip`): the small general cargo ships get the transponder, switched off. `CONCEALMENT` (parcel hiding, lower
+(`createShip`): the small general cargo ships get the transponder (always on since 2026-12-13). `CONCEALMENT` (parcel hiding, lower
 is better): small general cargo ships 0.45–0.6 … gas carriers 1.3–1.35 → general cargo ships are the
 intended grey/black-trade tool. `darkCapable`: only ships with `divers` or `conteneurs` holds.
 
@@ -334,7 +334,8 @@ report.
 Condition 0–100 falls at sea (`wearPerHour`, storms ≥ force 9, incidents, sabotage). Effects:
 incidents (`wearRisk`), sinking, speed below 50 %, inspections (threshold 55, or 62 if > 20 y),
 insurance void below `SEAWORTHY` 40 at departure, value. Repair at a yard (`repairCost`, see [04](04-economy-market.md));
-free during a new ship's first year (warranty), and ships of 2033 or later repair themselves up to 95 % (nanomachines).
+free during a new ship's first year (warranty), and ships of 2033 or later repair themselves up to 95 % (nanomachines);
+older ships can get them at a yard from 2033-03-01, up to 80 % (`nanos` equipment, `selfRepairMax`).
 A ship held by port-state inspectors can be repaired above their forced target without waiting for release
 (`repairQuote`, see [09](09-sea-risks.md)).
 Thresholds have one definition each in `sim/incidents.js`: `inspectionThreshold`, `SLOW_BELOW` 50, `STORM_SINK_BELOW` 22
@@ -364,7 +365,7 @@ Every 5 years from its build date a ship needs a yard survey (`ship.surveyDue`, 
   "overdue" line (`surveyStage`). The alert key ignores money units, so a value moving from "998 k$" to "1 M$" does not
   bring the reminder back as unread. Automation (rivals, regular line, captain) heads for a yard `SURVEY.sail` 30 days
   ahead; a header one-liner on the ship sheet, the date under Age on the sheet, a
-  "Inspection au chantier" / "Grande refonte" section in the Port call tab (date, estimate, buttons when open), and the next
+  "Inspection au chantier" / "Grande refonte" section in the Chantier tab (date, estimate, buttons when open; the alert opens that tab), and the next
   date and estimate on every broker card (orange under a year).
 - **Overdue**: shippers refuse the ship: `checkContract` returns `LATE_SURVEY` and `buyCargo` refuses (no contracts, no
   trade, no bargain lots). Signed contracts and cargo already on board are honoured; the ship can sail empty to a yard.
@@ -403,7 +404,7 @@ Upgrading costs a hiring bonus = 30 days of the wage difference (never negative)
 comes free (no bonus, base wage) when the Vieux briscards skill reaches rank 3 (`unlock: 'briscard'`, gated in
 `setCrew`), and is shown locked in Port call → Crew until then. If the rank drops (poaching, `loseBriscardPoint`),
 `checkBriscards` puts the crew back to its former level (`ship.crewWas`). Crew level also sets discretion
-(`crewDiscretion` 1 / 0.9 / 0.8 / 0.75 on customs and patrols), XP speed (`learnRate = 1 + 0.25 level`), crew
+(`crewDiscretion` 1 / 0.9 / 0.8 / 0.75 on customs and patrols), XP speed (`learnRate = 1 + 0.25 level`, × 1.2 with the IA de bord), crew
 ransom size, and how precisely the screens give estimates (`info`): risks (`ui/risk.js`), customs odds
 (`riskWords`), dispute odds (`oddsWords`, receipt), what each destination pays (Set sail list: contract count /
 best pay rounded / exact best profit per day with the empty run there, `destPayInfo` in `ui/intel.js`). Wherever
@@ -422,7 +423,7 @@ auto-assigns by ship family (`aiPriority`) and never takes Vieux briscards.
 
 | Skill | Effect per rank |
 |---|---|
-| combat | +0.6 piracy defence (boarding and fight); rank 2 (`FIGHTERS.wire`): the crew puts up razor wire itself (`crewWire`, `wired` / `crewWired` in `sim/equipment.js`: the barbelés' boarding defence, nothing more if wire is already fitted, the yard refuses to sell it, Equipment shows it as « posés par vos combattants »); rank 3: each repelled attack earns an insurers' bonus = `FIGHTERS.reward` 60 % of a looting (40–140 k × size, `repelBounty`, [09](09-sea-risks.md)), owner's pick 2026-12-05 ("insurers never pay the whole risk avoided"), only if the ship is insured (owner's call 2026-12-05: a plan with hull cover and seaworthy at departure, `coverage`) |
+| combat | +0.6 piracy defence (boarding and fight); rank 2 (`FIGHTERS.wire`): the crew puts up razor wire itself (`crewWire`, `wired` / `crewWired` in `sim/equipment.js`: the barbelés' boarding defence, nothing more if the anti-piracy protection is fitted; « barbelés posés » on the crew line of the Chantier tab and in the battle report); rank 3: each repelled attack earns an insurers' bonus = `FIGHTERS.reward` 60 % of a looting (40–140 k × size, `repelBounty`, [09](09-sea-risks.md)), owner's pick 2026-12-05 ("insurers never pay the whole risk avoided"), only if the ship is insured (owner's call 2026-12-05: a plan with hull cover and seaworthy at departure, `coverage`) |
 | entretien | wear −6 %; from rank 1, advice on repairs (below); rank 3: every repair done in `FAST_REPAIR_HOURS` 12 h (`fastRepair`, applied in `eco.repairCost`, so also to the repair part of a detention, the AI's repairs and standing orders) |
 | mecanique | speed +1.5 % at the same setting; from rank 1, advice on refuelling (below); rank 3: a tick « Plein complet automatique au départ quand c'est une bonne affaire » (`ship.fuelDeal`, off by default, `act.setFuelDeal`; `fuelDealOpen` / `fuelDealOn`) |
 | contrebande | customs detection −12 % |
@@ -499,39 +500,73 @@ Crew XP is lost if the crew is abandoned to kidnappers or poached by the `crew` 
 takes control back from the captain at the helm (automation).
 Fully trained crews feed the "École de la mer" deed.
 
-## Equipment (`data/equipment.js`, installed at a yard)
+## Equipment (`data/equipment.js`, fitted at a yard; Chantier tab; owner's picks 2026-12-13)
 
-| id | Effect | Price | Upkeep/day |
+Owner's brief: « a few good cards, each for a way of playing », situational is fine. Seven cards, three later inventions.
+
+| id | Effect | Price | For |
 |---|---|---|---|
-| barbeles | +1.6 boarding defence | 30 k + 0.6 gt | — |
-| gardes | +4 on-board fight defence | 50 k | 2 600 |
-| citadelle | hijack becomes looting | 120 k + 1.2 gt | — |
-| navigation | collision ×0.6, grounding ×0.55, +0.7 approach defence | 90 k + 1.4 gt | — |
-| incendie | fire ×0.6, fire sinking ×0.5 | 60 k + gt | — |
-| double_coque | spill ×0.4 (tankers, chem, gas only); lifts the old tanker's single-hull check; keeps a tanker welcome in a fragile-coast port closed after a spill ([09](09-sea-risks.md)) | 20 × gt | — |
-| cachettes | parcel detection ×0.55 | 70 k | — |
-| economiseur | fuel ×0.92 | 3.5 % of new price | — |
-| brouilleur | sanctions/patrol odds ×0.5, collision ×1.3, patrol evasion +0.2; switchable | 25 k (free on caboteur, vieux cargo, polyvalent) | — |
-| glace (ice class) | +21 days each end of ice season, escort at 40 % (no fuel malus since the port review) | 150 k + 9 gt | — |
+| citadelle « Protection anti-pirates » 🛡 | armoured citadel + razor wire and water cannons: boarding defence (`wire`, the barbelés' 1.6 in the boarding phase, `defence` 1 on the ship sheet) and a hijack becomes a looting (`citadel`) | 120 k + 1.2 gt | Aden, Guinea |
+| atelier « Atelier de bord » 🧯 | breakdowns (`machine`) and leaks (`voie_eau`): damage, condition lost and stop × `fix` 0.5; fires × 0.6, fatal fires × 0.5 | 1 % of the new price | old ships |
+| economiseur | fuel × 0.92 | 3.5 % of the new price | any ship kept long |
+| cachettes | parcel detection × 0.55 | 70 k | parcels, smuggling |
+| brouilleur (transponder) | embargo fines and coastguard odds × 0.5 (`sanction`), patrol evasion +0.2; always on once fitted | 25 k (stock on caboteur, vieux cargo, polyvalent) | embargo calls, parcels |
+| double_coque | spill × 0.4 (tankers, chem, gas only); lifts the old tanker's single-hull check; keeps a tanker welcome in a fragile-coast port closed after a spill ([09](09-sea-risks.md)) | 20 × gt | the old tanker, fragile coasts |
+| glace (ice class) | +21 days each end of ice season, escort at 40 % (no fuel malus since the port review) | 150 k + 9 gt | Arctic ports, NSR |
+| ia « IA de bord » 🖥 | the crew earns XP × `learn` 1.2 (`gearLearn` in `sim/crew.js`, inside `learnRate`) | 3 % of the new price | a crew still learning |
+| rotors « Rotors à vent » 🌬 | fuel × 0.9, `virtue` +0.2 per month at sea (booked on arrival, « rotors à vent »); not on ships with wing sails | 5 % of the new price | long ocean legs |
+| nanos « Nanomachines » 🔧 | self-repair `SELF_REPAIR.perDay` a day up to `SELF_REPAIR.fitted` 80 % (`selfRepairMax` in `sim/tech.js`; ships of 2033 and later repair to 95 % by themselves and can't take it) | 10 % of the new price | late game, no yard trips |
 
-`equipMod(ship, key)` multiplies the `mods` of all installed items that are switched on. A `switchable` item
-(transponder) is switched on or off anywhere, even at sea (`toggleEquipment`, `ship.equipOff`): off, it has no
-effect at all (in port on the Escale tab's equipment card; at sea on a card of the Voyage tab). Switched at sea, it
-leaves a gap in the track (`ship.trackGap`, checked at the next enforcing port:
-see "Gap in the track" in doc 11), asked for confirmation first. When a tainted ship heads for an enforcing port, or a
-parcel is on board, with the transponder off, the departure risks remind the player. Removal is free (not at sea).
+Gone (owner's picks 2026-12-13): the separate razor wire (merged into the protection, at the citadel's price), the armed
+guard team fitted for good (2 600 $ a day for ever, a trap; now hired per voyage, below), modern navigation (« plays no
+role », collisions and groundings are rare) and the fire system (folded into the onboard workshop). Old saves: each
+removed item is refunded at its price of the day once, with a ship-log line « Retiré du jeu et remboursé » (`retireGear`
+in `sim/migrations.js`), the transponder's on/off state and `trackGap` are dropped.
+
+Future equipment (`from` on the item, `gearOpen(state, id)` / `FUTURE_GEAR` in `sim/equipment.js`): an invention fitted
+to ships already in service, each on its own day, never in January (the yearly boat show): IA de bord 2029-08-29,
+rotors 2032-04-01 (the news line opens « Ce n'est pas un poisson d'avril »), nanomachines 2033-03-01. On that day
+`gearArrives` (`sim/game.js`) writes a world news line (`GEAR_NEWS`) and gives each human company a note `newgear`
+(`gear`, `text`): `main.js` plays the scene `newGear` with variant `ia` / `rotors` / `nanos` (event-scene thread) when it
+exists and world scenes are on, else a toast; « Chantier » opens the Chantier tab of one of your ships in port (a yard
+port first). `state.gearOpen` keeps the ones already announced, so a loaded game never replays them.
+
+Armed guards per voyage (`GUARDS` in `sim/piracy.js`, owner's pick 2026-12-13): a tick box on the departure's pirate
+line, « 🪖 Gardes armés pour ce voyage », for a route through pirate waters: `GUARDS.day` 5 000 $ a day spent in pirate
+zones (`guardQuote`: at the chosen speed), `minDays` 3 at least, paid at departure (crew line « equipage »), + `fight` 4
+defence in the fight on board for that voyage only (`voyage.guards`). The box (`ship.guardsNext`, `setGuards`) shows the
+chance to repel an ordinary attack without → with them as rising bars. In a port with a yard and no protection, the same
+line offers « 🔧 Poser la protection anti-pirates ici » (price, departure + 2 days).
+
+`equipMod(ship, key)` multiplies the `mods` of all installed items. Removal is free (not at sea) and refunds nothing
+(equipment is never resold with the ship).
 
 Refit queue (`installEquipment`, `ship.refit`): while a ship is busy with an installation, more items can be added
 ("Ajouter à la file"): paid at once, fitted one after the other (each starts when the previous ends), and the ship
 stops for orders only once, when the last is done (`portHour` clears `ship.refit`). An item still waiting in the queue
 can be cancelled and refunded, the later ones move up; removing the item being fitted refunds nothing but cuts its
 remaining time. `installBlock` gives the reason when Install is unavailable (at sea, no yard, ship busy with something
-else, not enough cash), shown on the button and, for cash, under the card. The AI never queues (it installs only on an idle ship).
-AI installs barbeles (cash > 3 M$), citadelle (> 8 M$), cachettes (shadow AI).
+else, not enough cash, « Pas encore inventé. » before its date), shown on the button and, for cash, under the card.
+The AI never queues (it installs only on an idle ship).
 
-On screen (Port call tab, `portCallTab` in `ui/panel-ship.js`): installed or not reads at a glance (owner's request).
-Fitted gear stays in view; the rest folds under « Équipements à installer (n) » (new-player review 2026-11-30).
-Installed gear uses the shared "yours" card style `.card.owned` in `style.css` (green frame, no side bar: owner's pick; filled "✓" tag),
-also used for the crew level aboard, learned crew skills and the chosen insurance plan; installed but switched off = the
-same frame in grey (`.cut`); being fitted = teal frame with its "pose en cours" tag (`.job`); not installed = pale dashed
-card, icon kept in colour (`.card.lacking`, equipment only: dashed means "not installed" and nothing else).
+AI (`AI_GEAR` in `sim/ai.js`, `gearUp` before each departure): on a route whose attack odds reach `protectOdds` 3 %, it
+fits the protection at a yard when cash > `protectCash` 3 M$, else hires guards for the voyage when the odds reach
+`guardOdds` 8 % (virtuous rivals: `AI_VIRTUOUS.guardOdds` 5 %, the Corsaire deed) and cash > `guardCash` 1 M$. Idle at a
+yard: cachettes (shadow AI, > `hideCash`), the workshop on ships of `workshopAge` 18 years or more (> `workshopCash`), the
+fuel-saving propeller under `ecoAge` 15 years (> `ecoCash`). Never the rest.
+
+On screen: the ship sheet's **Chantier** tab (`yardTab` in `ui/panel-ship.js`, owner's picks 2026-12-13), after Escale.
+Its label is normal in a port with a yard and greyed (`.tab.off`, with a title) at sea or in a port without one, but
+it always opens, so a player spots a yard at a glance. The ship header there keeps only the picture and the condition and
+fuel tiles (no quay pill, informer banner, « À bord » pill or insurance box). Top: the port's plaque (`portPlaque`, as on
+the port page) and what its yard does (repairs up to 70 or 100 %, price, equipment, survey), the yard's brand plaque
+(`yardRibbon`) if it also builds new ships, or, without a yard, the nearest one in days at sea; at sea, the arrival
+port's. Then the repairs (also in Escale: `repairBlock`) and the five-year survey. « Ce navire » lists what changes this
+ship, one line each (`shipBuffs` in `ui/gear.js`): build options (« offert par le chantier » for a yard's free option),
+generation steps, yearly progress, « Construit pour durer »; fitted equipment with Retirer / Annuler and its queue tag;
+crew skills that act on the ship (Logisticiens, Entretien, Mécaniciens, Combattants, Contrebande, figures from the real
+formulas). « À installer » groups the cards by way of playing (`GEAR_GROUPS`: Pirates, Vieux navires, Économie,
+Équipage, Discrétion, Pétroliers, Glaces): each card has its brass-framed pixel picture (`web/img/equipement/`,
+`gearPic`), its text, a « worth on this ship » line (`gearWorth`: payback in years from `WORTH` sea days and the day's
+fuel price shown as 1–5 rising bars, or a « pour … » line where money is not the point), install days, price and
+Installer (greyed without a yard). Cards stay dashed (`.card.lacking`: "not installed").
