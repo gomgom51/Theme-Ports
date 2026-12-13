@@ -10,7 +10,7 @@
 // scène du jeu fête déjà (niveau, haut fait, record, liste noire) n'a pas de parole de victoire : le conseiller explique
 // seulement l'étape suivante, après la scène.
 import { HOURS_PER_DAY, dateOf, formatDate } from './util.js';
-import { netWorth, assetWorth, shipsOf, levelOf, portName, infamyTotal, shipYield, TRUST, REP_BASE_CAP, FLEET } from './core.js';
+import { netWorth, assetWorth, shipsOf, activityOf, levelOf, portName, infamyTotal, shipYield, TRUST, REP_BASE_CAP, FLEET } from './core.js';
 import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, activeCompanies, dominationRivals, dominationLead, shadowLead, shadowReady } from './victory.js';
 import { ORDER, COUNCIL, orderOf, pullOf } from './order.js';
 import { councilWaits, seatOf } from './council.js';
@@ -101,7 +101,7 @@ export function chooseAdvisor(state, companyId, id) {
   A.picked = true;
   A.unread = false;
   if (fresh) {
-    A.done = {};
+    A.done = A.done?.oneWay ? { oneWay: true } : {}; // le retour à vide normal n'est expliqué qu'une fois par partie
     for (const s of stepsOf(state, c, id)) if (s.test()) A.done[s.key] = true;
     A.recs = recordsHeld(state, c.id);
     A.watch = rivalMarks(state, c);
@@ -242,8 +242,8 @@ function routeOf(state, c, id) {
     const n = shipsOf(state, c.id).length;
     return [
       stage('loaded', 'Gagner à l\'aller et au retour', 'Trois voyages sur quatre chargés',
-        () => 'Un voyage à vide brûle du carburant et paie les escales pour rien. Dans Appareiller, le chiffre sur chaque port est le nombre de contrats qui y attendent ce navire : choisissez une destination qui en a, et il repart chargé. Pétroliers, gaziers, frigorifiques et transporteurs de voitures rentrent souvent à vide : leurs contrats paient déjà le retour, ces voyages-là ne comptent pas.',
-        () => 'Règle numéro un, capitaine : un navire ne voyage jamais pour rien. À vide, c\'est du carburant et des escales payés de votre poche. Dans Appareiller, le chiffre sur chaque port, c\'est le nombre de contrats qui y attendent ce navire : visez-en un, et il gagne à l\'aller comme au retour !',
+        () => 'Un voyage à vide brûle du carburant et paie les escales pour rien. Dans Appareiller, le chiffre sur chaque port est le nombre de contrats qui y attendent ce navire : choisissez une destination qui en a, et il repart chargé. Selon votre flotte, un retour à vide peut être normal : pétroliers, gaziers, frigorifiques et transporteurs de voitures chargent dans un sens, et leur contrat paie déjà le retour. Ces voyages-là ne comptent pas.',
+        () => 'Règle numéro un, capitaine : un navire ne voyage jamais pour rien. À vide, c\'est du carburant et des escales payés de votre poche. Dans Appareiller, le chiffre sur chaque port, c\'est le nombre de contrats qui y attendent ce navire : visez-en un, et il gagne à l\'aller comme au retour ! Vos pétroliers, gaziers, frigorifiques ou transporteurs de voitures rentrent à vide ? Normal : leur contrat a payé le retour, je ne les compte pas.',
         () => { const t = recentTrips(state, c); return `Voyages chargés : ${t.n - t.empty} / ${t.n} (${ADVISE.emptyDays} derniers jours)`; },
         () => { const t = recentTrips(state, c); return t.n >= ADVISE.loadedMin && (t.n - t.empty) / t.n >= ADVISE.loaded; }),
       stage('earn', 'Grandir avec ce qui rapporte', `${ADVISE.earners} navires, tous rentables`,
@@ -465,10 +465,10 @@ const VOICE = {
   // qu'il ne faut pas faire, dire quoi faire »). Jamais de Viktor sur les voyages à vide : ses affaires noires viennent aux
   // navires qui déchargent ou attendent vides à quai, et un colis caché à bord compte comme un chargement.
   empty: {
-    max: () => 'Faites travailler vos navires dans les deux sens, capitaine : dans Appareiller, le chiffre sur chaque port compte les contrats qui y attendent ce navire. Visez un port qui en a : le retour paie aussi le carburant et les escales.',
-    zafir: () => 'Mon ami, faites revenir vos navires chargés : dans Appareiller, le chiffre sur chaque port dit combien de contrats y attendent ce navire. Un retour chargé paie son carburant et ses escales, et votre valeur nette vous remerciera.',
-    grace: () => 'Une astuce : dans Appareiller, le chiffre sur chaque port compte les contrats qui y attendent votre navire. Choisissez un port qui en a, et chaque retour paiera son carburant et ses escales !',
-    leo: () => 'Mon secret, rien que pour vous : dans Appareiller, le chiffre sur chaque port compte les contrats qui y attendent le navire. Je n\'ai jamais choisi un port à zéro. Un retour chargé paie son carburant et ses escales.',
+    max: () => 'Faites travailler vos cargos, vraquiers et porte-conteneurs dans les deux sens, capitaine : dans Appareiller, le chiffre sur chaque port compte les contrats qui y attendent ce navire. Visez un port qui en a : le retour paie aussi le carburant et les escales. Pétroliers, gaziers, frigorifiques et transporteurs de voitures, eux, rentrent à vide : c\'est normal, leur contrat paie le retour.',
+    zafir: () => 'Mon ami, faites revenir vos cargos, vraquiers et porte-conteneurs chargés : dans Appareiller, le chiffre sur chaque port dit combien de contrats y attendent ce navire. Un retour chargé paie son carburant et ses escales, et votre valeur nette vous remerciera. Vos pétroliers, gaziers, frigorifiques et transporteurs de voitures, eux, rentrent à vide sans honte : leur contrat paie le retour.',
+    grace: () => 'Une astuce pour vos cargos, vraquiers et porte-conteneurs : dans Appareiller, le chiffre sur chaque port compte les contrats qui y attendent votre navire. Choisissez un port qui en a, et chaque retour paiera son carburant et ses escales ! Vos pétroliers, gaziers, frigorifiques et transporteurs de voitures, eux, rentrent à vide, et c\'est très bien : leur contrat paie le retour.',
+    leo: () => 'Mon secret, rien que pour vous : dans Appareiller, le chiffre sur chaque port compte les contrats qui y attendent le navire. Mes cargos, mes vraquiers et mes porte-conteneurs n\'ont jamais visé un port à zéro. Un retour chargé paie son carburant et ses escales. Mes pétroliers et mes gaziers, eux, rentraient à vide : leur contrat payait le retour.',
   },
   // Le navire le moins rentable depuis son achat (s : son nom ; f : ses chiffres, sim/core.js shipYield ; mid : la
   // rentabilité médiane de la flotte jugée). En perte, la somme ; sinon, sa rentabilité contre celle de la flotte.
@@ -488,6 +488,15 @@ const VOICE = {
     viktor: (s, f) => (f.result < 0
       ? `Un contrat et un colis à chaque voyage pour le ${s}, ou vendez-le. Il a perdu ${money(-f.result)} depuis que vous l'avez acheté. Les autres paient pour lui. Bureau › Résultats › Par navire, tri « Rentabilité », si les chiffres vous intéressent.`
       : `Un contrat et un colis à chaque voyage pour le ${s}, ou vendez-le. C'est le plus mauvais placement de votre flotte depuis que vous l'avez acheté : ${pctOf(f.annual)} de son prix par an. Les autres paient pour lui. Bureau › Résultats › Par navire, tri « Rentabilité », si les chiffres vous intéressent.`),
+  },
+  // Le premier départ à vide d'un navire « aller simple » (choix du propriétaire 2026-12-13 : « que le joueur comprenne
+  // qu'il ne fait pas une bêtise : selon les navires, c'est normal »). Une fois par partie, quel que soit le conseiller.
+  oneWay: {
+    max: () => 'Un retour à vide n\'est pas toujours de l\'argent perdu, capitaine : pétroliers, gaziers, frigorifiques et transporteurs de voitures chargent dans un sens, et leur contrat a déjà payé le retour. Ce sont vos cargos, vraquiers et porte-conteneurs qui doivent revenir pleins !',
+    zafir: () => 'Mon très cher ami, que ce retour à vide ne vous inquiète pas : pétroliers, gaziers, frigorifiques et transporteurs de voitures voyagent pleins dans un seul sens, et leur contrat paie déjà le retour. Les cargos, vraquiers et porte-conteneurs, eux, se font payer dans les deux sens.',
+    grace: () => 'Un retour à vide, et tout va bien ! Pétroliers, gaziers, frigorifiques et transporteurs de voitures chargent dans un sens ; leur contrat paie déjà le retour. Vos cargos, vraquiers et porte-conteneurs, eux, peuvent charger à l\'aller comme au retour.',
+    leo: () => 'Un retour à vide ? Mes pétroliers en faisaient tout le temps, et ils battaient des records : pétroliers, gaziers, frigorifiques et transporteurs de voitures chargent dans un sens, et leur contrat paie le retour. Mes cargos et mes vraquiers, eux, ne rentraient jamais vides.',
+    viktor: () => 'Un retour à vide. Ne vous excusez pas. Pétroliers, gaziers, frigorifiques et transporteurs de voitures chargent dans un sens, et le contrat paie le retour. Un cargo, lui, trouve toujours quelque chose à porter. Un colis, par exemple.',
   },
   worn: {
     max: (s, x) => `Passez le ${s} au chantier, capitaine (onglet Escale) : à ${x} d'état, il tombe plus souvent en avarie et les inspecteurs le retiennent. Un navire réparé gagne de l'argent, un navire retenu en perd !`,
@@ -638,6 +647,11 @@ export function advisorsDaily(state, notes) {
       if (!ok) continue;
       A.done[s.key] = true;
       speak(state, notes, c, s.say(), s.label);
+    }
+    // Un navire « aller simple » part à vide pour la première fois : ce n'est pas une bêtise, dit une fois par partie.
+    if (!A.done.oneWay && shipsOf(state, c.id).some((s) => oneWay(s) && activityOf(s) === 'lest')) {
+      A.done.oneWay = true;
+      speak(state, notes, c, VOICE.oneWay[A.id](), 'Retour à vide');
     }
     // Leo : un record perdu (la nouvelle officielle part de sim/honours.js) ; le conseil pour le reprendre.
     const held = recordsHeld(state, c.id);

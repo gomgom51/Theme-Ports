@@ -349,7 +349,11 @@ where to click): first Viktor's parcel tip (below: an opportunity of the moment)
 voyage with a hidden parcel counts as laden, trip flag `colis`, also for Max's first stage; owner's ask 2026-12-13, the
 empty returns of one-way ships are left out of both, since their contracts already pay the way back: tankers, chemical
 tankers, gas carriers, reefers and car carriers, every hold at `BALLAST_HOLD` ≥ `ADVISE.oneWay` (1.3), `oneWay`; their
-laden trips still count, and Max's first stage says so) → the contract count on
+laden trips still count, and Max's first stage says so; owner's ask the same day, « make sure the player understands
+he's not doing something stupid: depending on your ship mix, it can be normal »: the tip names the ships it is about
+(cargo ships, bulk carriers, container ships) and ends on the one-way ships coming back empty being normal; and the
+first time a one-way ship sails empty (`activityOf` 'lest'), the advisor says once per game, whoever it is, why that is
+fine (`VOICE.oneWay`, title « Retour à vide », kept in `A.done.oneWay` across an advisor change)) → the contract count on
 each port in Set sail (never from Viktor: his dark jobs are taken with empty holds); the least cost-effective ship since purchase (owner's ask 2026-12-09, the 6-month loss tip flagged ships on long
 routes just before their freight was booked): « Rentabilité » = result since purchase, trade cargo on board at cost, per
 year, against the price paid (`shipYield` in `sim/core.js`, the same figure as Office › Results › By ship, sort
