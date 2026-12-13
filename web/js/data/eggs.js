@@ -94,9 +94,9 @@ export const EASTER_EGGS = [
   { id: 'elsa', kind: 'captain', names: ['Elsa'], toast: 'Un vent glacé se lève dans les voiles.', file: 'elsa', voice: true, on: ['rename'], map: 'snow' },
   // Le même effet pour un navire dont le nom contient le mot Elsa (choix du propriétaire, 2026-12-13 : mot entier).
   { id: 'elsa-navire', kind: 'ship', names: ['Elsa'], word: true, toast: 'Un vent glacé se lève dans les voiles.', file: 'elsa', voice: true, on: ['rename'], map: 'snow' },
-  { id: 'goku', kind: 'captain', names: ['Goku', 'Son Goku', 'Sangoku', 'San Goku'], toast: 'Les machines poussées au-delà de leurs limites !', file: 'goku', voice: true, on: ['rename'], map: 'aura' },
+  { id: 'goku', kind: 'captain', names: ['Goku', 'Son Goku', 'Sangoku', 'San Goku'], toast: 'Les machines poussées au-delà de leurs limites !', file: 'goku', voice: true, on: ['depart'], every: 10, map: 'aura' },
   { id: 'vegeta', kind: 'captain', names: ['Vegeta', 'Végéta'], toast: 'Le prince des mers ne vise que la première place.', file: 'vegeta', voice: true, on: ['rename'], map: 'aura' },
-  { id: 'gohan', kind: 'captain', names: ['Gohan', 'Son Gohan', 'Sangohan', 'San Gohan'], toast: 'Calme en apparence, redoutable quand il le faut.', file: 'goku', voice: true, on: ['rename'], map: 'aura' },
+  { id: 'gohan', kind: 'captain', names: ['Gohan', 'Son Gohan', 'Sangohan', 'San Gohan'], toast: 'Calme en apparence, redoutable quand il le faut.', file: 'goku', voice: true, on: ['depart'], every: 10, map: 'aura' },
   { id: 'noe', kind: 'captain', names: ['Noé', 'Noah'], toast: 'Un capitaine qui a déjà transporté bien pire.', arriveFile: 'noe', arriveVoice: true, arriveEvery: 20 },
   { id: 'colomb', kind: 'captain', names: ['Christophe Colomb', 'Colomb', 'Christopher Columbus', 'Columbus', 'Cristoforo Colombo'],
     toast: 'Cap à l\'ouest, pour rejoindre l\'est.', arriveFile: 'colomb', arriveVoice: true, arriveEvery: 20 },

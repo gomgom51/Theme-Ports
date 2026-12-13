@@ -48,9 +48,11 @@ oeufs/elsa-fr.mp3, oeufs/elsa-en.mp3  voix de baptême du capitaine « Elsa » (
             (réplique de l'auteur), une prise par langue, faites avec ElevenLabs comme ci-dessus (voix « Morgane »,
             enjouée, / « Laura », calme et royale ; refaites le 2026-12-13 à la place des prises Suno de l'auteur),
             silences coupés, -21 LUFS
-oeufs/goku-fr.mp3, oeufs/goku-en.mp3  voix de baptême des capitaines « Goku » et « Gohan » (les mêmes, choix de l'auteur), une prise par langue, faites par
-            l'auteur du jeu avec Suno (française : la prise entre 7 et 14,6 s, le souffle d'élan compris, montée de 2 demi-tons, formants gardés ; anglaise : la
-            première prise, de 0,15 à 6,85 s ; choix de l'auteur, fin du dernier mot gardée), -21 LUFS
+oeufs/goku-fr.mp3, oeufs/goku-en.mp3  voix des capitaines « Goku » et « Gohan » (les mêmes, choix de l'auteur) quand leur
+            navire appareille (le premier départ après le baptême, puis un sur dix), « C'est le moment de pousser les moteurs,
+            AU-DELÀ, DE LEURS LIMITES ! » / « It's time to push the engines beyond THEIR LIMITS! » (réplique de l'auteur), une
+            prise par langue, faites avec ElevenLabs comme ci-dessus (voix « Kev » / « Kai - Energetic Anime Hero » ; refaites
+            le 2026-12-13 à la place des prises Suno de l'auteur, qui jouaient au baptême), silences coupés, -21 LUFS
 oeufs/vegeta-fr.mp3, oeufs/vegeta-en.mp3  voix de baptême du capitaine « Vegeta », une prise par langue, faites
             avec ElevenLabs (abonnement payant de l'auteur : usage commercial ; modèle eleven_v4, voix de la bibliothèque, une prise par réplique), texte de l'auteur du jeu (voix « Troy » / « Alaric »), silences coupés, -21 LUFS
 oeufs/enterprise-fr.mp3, oeufs/enterprise-en.mp3  voix de baptême du navire « USS Enterprise » et des capitaines
