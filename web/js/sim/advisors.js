@@ -10,7 +10,7 @@
 // scène du jeu fête déjà (niveau, haut fait, record, liste noire) n'a pas de parole de victoire : le conseiller explique
 // seulement l'étape suivante, après la scène.
 import { HOURS_PER_DAY, dateOf, formatDate } from './util.js';
-import { netWorth, assetWorth, shipsOf, activityOf, levelOf, portName, infamyTotal, shipYield, TRUST, REP_BASE_CAP, FLEET } from './core.js';
+import { netWorth, assetWorth, shipsOf, activityOf, STANDING_DRIFT, BACK_TO_TARGET, levelOf, portName, infamyTotal, shipYield, TRUST, REP_BASE_CAP, FLEET } from './core.js';
 import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, activeCompanies, dominationRivals, dominationLead, shadowLead, shadowReady } from './victory.js';
 import { ORDER, COUNCIL, orderOf, pullOf } from './order.js';
 import { councilWaits, seatOf } from './council.js';
@@ -57,6 +57,9 @@ export const ADVISE = {
   // les yieldEvery mois, et jamais le même navire deux fois dans l'année.
   yieldShips: 3, yieldMonths: 6, yieldShare: 0.5, yieldEvery: 6,
   worn: 60,               // conseil : un navire sous 60 % d'état
+  // Conseil : pourquoi la confiance ou la vertu a baissé le mois dernier (choix du propriétaire 2026-12-13). Une baisse
+  // nette d'au moins fallMin points, la cause qui a le plus pesé ; la même cause pas redite avant fallEvery mois.
+  fallMin: 2, fallEvery: 3,
   idleCash: 0.2,          // Max : trésorerie au-delà de 20 % de la valeur nette, sans dette
   recordNear: 0.1,        // Leo : un concurrent à moins de 10 % d'un de vos records
   log: 12,                // paroles gardées dans le carnet du conseiller
@@ -458,6 +461,53 @@ export const rivalsToBlock = (state, c) => Object.keys(rivalMarks(state, c)).map
 // ---------- Le conseil du mois ----------
 // Au plus un, le plus utile d'abord, seulement quand un test se déclenche ; jamais le même deux mois de suite (pas de
 // rengaine : le mois suivant, un autre conseil ou rien).
+// ---------- Pourquoi une note baisse ----------
+// Choix du propriétaire 2026-12-13 : « c'est un jeu de gestion, avec beaucoup de règles à digérer. Pas « améliorez votre
+// vertu », mais pourquoi elle baisse et comment elle remonte. » Le bilan du mois écoulé (company.standingLast, sim/game.js)
+// donne la cause qui a le plus pesé ; FALL_WHY dit ce qu'elle veut dire et comment l'éviter, FALL_UP comment la note
+// remonte. Les causes sont les libellés de changeTrust / changeVirtue (sim/core.js) ; une cause absente d'ici n'a que
+// FALL_UP.
+const FALL_WHY = {
+  'retards': 'Un retard reste dans la mémoire des chargeurs une dizaine de mois. Prenez les contrats que le navire tient à temps : l\'offre montre son arrivée prévue, et « retard probable » quand ça ne passe pas.',
+  'cargaisons avariées': 'Les tempêtes et les avaries en mer abîment la cargaison. Un navire en bon état en subit moins : passez au chantier les navires usés.',
+  'détentions': 'Les inspecteurs retiennent les navires usés. Passez au chantier avant un port strict : le risque d\'inspection est affiché avant d\'appareiller.',
+  'simple coque': 'Le vieux pétrolier à simple coque est contrôlé à chaque escale dans un port strict. Une coque renforcée, au chantier, y met fin.',
+  'pannes sèches': 'Un navire à court de carburant reste en panne en mer. Faites le plein avant de partir : Appareiller montre ce que demande la route.',
+  'contrats abandonnés': 'Un contrat abandonné, c\'est un chargeur laissé sans navire. Ne signez que ce que le navire peut tenir.',
+  'naufrages': 'Les vieux navires usés coulent plus souvent dans la tempête. Réparez-les, et lisez les risques de la route avant de partir.',
+  'navires détournés': 'Les pirates attaquent dans leurs zones, en rouge sur la carte. Contournez-les, ou prenez un équipage qui sait se défendre.',
+  'saisies de la banque': 'La banque saisit un navire quand le découvert dépasse ce qu\'elle tolère. Gardez de la trésorerie : le banquier prévient avant.',
+  'marchandise louche': 'Les lots douteux des ports louches coûtent de la confiance et de la vertu.',
+  [BACK_TO_TARGET]: 'Vos concurrents livrent plus souvent à l\'heure que vous : votre confiance glisse vers ce que vaut votre fiabilité face à eux.',
+  'campagnes de presse': 'Un concurrent mène une campagne de presse contre vous. La rumeur dit ce que coûte la parade.',
+  'pétrole': 'Chaque départ chargé de pétrole en coûte, brut ou raffiné.',
+  'affaires noires': 'Les affaires noires se savent, même sans preuve.',
+  'contrebande': 'Une cargaison de contrebande saisie fait la une.',
+  'douanes et amendes': 'Les amendes et les saisies de la douane font la une. Le risque de chaque colis et de chaque port sous embargo est écrit sur l\'offre.',
+  'marées noires': 'Une marée noire vient d\'un pétrolier usé ou à simple coque. Réparez-le, ou faites renforcer sa coque au chantier.',
+  'scandales': 'Une campagne contre un concurrent s\'est ébruitée : chaque coup peut fuir, et le scandale retombe sur vous.',
+  'coups bas': 'Le milieu jase sur vos coups bas, même sans preuve.',
+  'faux certificats': 'Le certificat de complaisance a été découvert.',
+  'infamie': 'L\'infamie, le prix des affaires noires découvertes, plafonne la confiance et la vertu, pour de bon.',
+};
+const FALL_UP = {
+  confidence: 'Pour la remonter : des livraisons à l\'heure, plus souvent que vos concurrents. Bureau › Compagnie compare votre fiabilité à celle du marché.',
+  virtue: 'Pour la remonter : des cargaisons utiles (céréales, café et cacao, fruits et viande, bois), une aide d\'urgence livrée à temps, un chargeur tricheur dénoncé, ou la vitesse réduite (bonus sous le curseur de vitesse).',
+};
+// La plus forte baisse nette du mois écoulé (au moins ADVISE.fallMin points) et la cause qui a le plus pesé, si elle n'a
+// pas été dite depuis ADVISE.fallEvery mois. La lente dérive (conduite propre, oubli) n'est pas une cause ; le retour
+// vers la cible, si : il dit que les concurrents font mieux.
+function fallOf(state, c) {
+  const L = c.standingLast, said = c.advisor.said || {};
+  if (!L) return null;
+  return ['confidence', 'virtue'].map((key) => {
+    const by = L[key] || {}, net = Object.values(by).reduce((a, b) => a + b, 0);
+    const src = Object.entries(by).filter(([k, v]) => v < 0 && (!STANDING_DRIFT.has(k) || k === BACK_TO_TARGET)).sort((a, b) => a[1] - b[1])[0]?.[0];
+    return { key, n: Math.round(-net), src };
+  }).filter((x) => x.src && x.n >= ADVISE.fallMin && state.t - (said[`fall:${x.key}:${x.src}`] ?? -1e9) >= ADVISE.fallEvery * MONTH)
+    .sort((a, b) => b.n - a.n)[0] || null;
+}
+
 // Les conseils communs, dans la voix de chaque conseiller (choix du propriétaire, 2026-12-07 : « Viktor presque jamais
 // aimable, voire moqueur ; Grace toujours positive ; le prince extrêmement amical » ; Leo parle toujours de lui).
 const VOICE = {
@@ -498,6 +548,14 @@ const VOICE = {
     leo: () => 'Un retour à vide ? Mes pétroliers en faisaient tout le temps, et ils battaient des records : pétroliers, gaziers, frigorifiques et transporteurs de voitures chargent dans un sens, et leur contrat paie le retour. Mes cargos et mes vraquiers, eux, ne rentraient jamais vides.',
     viktor: () => 'Un retour à vide. Ne vous excusez pas. Pétroliers, gaziers, frigorifiques et transporteurs de voitures chargent dans un sens, et le contrat paie le retour. Un cargo, lui, trouve toujours quelque chose à porter. Un colis, par exemple.',
   },
+  // Pourquoi une note a baissé (fallOf) : la phrase d'ouverture ; la cause, ce qu'elle veut dire et comment remonter
+  // suivent. Pas de Viktor : l'ombre se moque de l'image.
+  fall: {
+    max: (key, n) => (key === 'virtue' ? `Votre vertu a perdu ${n} points le mois dernier, capitaine.` : `Votre confiance a perdu ${n} points le mois dernier, capitaine.`),
+    zafir: (key, n) => (key === 'virtue' ? `Mon ami, votre vertu a perdu ${n} points le mois dernier.` : `Mon ami, votre confiance a perdu ${n} points le mois dernier.`),
+    grace: (key, n) => (key === 'virtue' ? `Votre vertu a perdu ${n} points le mois dernier, rien d'irréparable !` : `Votre confiance a perdu ${n} points le mois dernier, rien d'irréparable !`),
+    leo: (key, n) => (key === 'virtue' ? `Votre vertu a perdu ${n} points le mois dernier. La mienne ne baissait jamais.` : `Votre confiance a perdu ${n} points le mois dernier. Moi, les chargeurs m'attendaient.`),
+  },
   worn: {
     max: (s, x) => `Passez le ${s} au chantier, capitaine (onglet Escale) : à ${x} d'état, il tombe plus souvent en avarie et les inspecteurs le retiennent. Un navire réparé gagne de l'argent, un navire retenu en perd !`,
     zafir: (s, x) => `Mon ami, offrez une réparation au ${s} (onglet Escale) : à ${x} d'état, il tombe plus souvent en avarie et se fait retenir aux inspections.`,
@@ -513,6 +571,10 @@ function tips(state, c) {
   // conseils communs.
   const path = pathTip(state, c);
   if (path?.now) out.push(path);
+  // Pourquoi la confiance ou la vertu a baissé le mois dernier, et comment elle remonte.
+  const fall = VOICE.fall[A.id] && fallOf(state, c);
+  if (fall) out.push({ key: `fall-${fall.key}`, mark: [`fall:${fall.key}:${fall.src}`],
+    text: [VOICE.fall[A.id](fall.key, fall.n), `Cause principale : ${fall.src}.`, FALL_WHY[fall.src], FALL_UP[fall.key]].filter(Boolean).join(' ') });
   // Voyages à vide sur les 90 derniers jours.
   const t = recentTrips(state, c);
   if (VOICE.empty[A.id] && t.n >= ADVISE.emptyMin && t.empty / t.n >= ADVISE.emptyShare) out.push({ key: 'empty', text: VOICE.empty[A.id]() });
