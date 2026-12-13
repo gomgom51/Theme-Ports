@@ -3,6 +3,32 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.042
+
+The ship broker gets a face, shipyards get logos, and a few hidden voices are redone. Display and voices only: no
+rule, price or save change.
+
+### New
+
+- **Meet Augustin, the ship broker.** A pixel bust in a brass frame now sits at the top of the Occasion and Vendre
+  tabs, with one line in a speech bubble: a listing from your alerts is on sale, nothing within your means, the ships
+  held for you, or a greeting that changes each week. He talks about hulls like vintage wine and never says anything
+  the cards don't show. The cash, credit and head-office lines sit under his bubble, and the quay scene for a broker
+  alert is now « Augustin a trouvé votre navire ».
+- **Every shipyard has its own logo.** A bold two-tone symbol per yard replaces the specialty emoji on the yard
+  buttons and the cancelled-order card, and is painted on a riveted steel plate on the yard plaque.
+- **The yard tag moves to the corner.** In the new-ship order window and the cancelled-order window, the yard's brand
+  and specialty now sit at the top right, facing the title, instead of over the showroom picture.
+- **More hidden voices.** One more name answers back, with a little surprise at sea, and the broker has a word for a
+  certain company name.
+
+### Fixes
+
+- **Some hidden voices were hard to hear.** A few lines started a little late, ended a little early or played quieter
+  than the others, and one French voice was hard to understand. Cause: the recordings were cut and levelled by ear.
+  Guard: they are recut on the author's timings, levelled with the other voices, and the unclear French take is
+  replaced.
+
 ## v0.041
 
 Shipyards each get a specialty and sometimes sell a cancelled order, golden deals become the best offer for real,
