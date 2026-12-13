@@ -19,6 +19,7 @@ import { PORT_IDS } from '../data/ports.js';
 import { SURVEY, SHIP_TYPES } from '../data/ships.js';
 import { EQUIPMENT } from '../data/equipment.js';
 import { FUTURE_GEAR, gearOpen } from './equipment.js';
+import { xpCap } from './crew.js';
 import { setLifted } from '../data/sanctions.js';
 import { newAdvisor } from './advisors.js';
 import { darkPorts } from './dark.js';
@@ -86,6 +87,7 @@ function retireGear(state) {
   for (const s of state.ships) {
     delete s.equipOff; delete s.trackGap; // transpondeur toujours actif, plus de trou dans la trace
     s.guardsNext ??= false;
+    if ((s.xp || 0) > xpCap(s)) s.xp = xpCap(s); // l'expérience s'arrête au dernier palier (IA de bord : 8 points à gagner)
     if (s.refit) s.refit = s.refit.filter((r) => EQUIPMENT[r.id]);
     const gone = (s.equipment || []).filter((id) => !EQUIPMENT[id]);
     if (!gone.length) continue;

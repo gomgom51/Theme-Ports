@@ -12,7 +12,8 @@
 //  hours   : durée d'installation ; short : l'effet en quelques mots (« Ce navire », onglet Chantier)
 //  from    : date d'arrivée (« AAAA-MM-JJ », sim/equipment.js gearOpen) des équipements d'avenir, posés sur des navires
 //            déjà en service (choix du propriétaire 2026-12-13) ; un film les présente (note `newgear`).
-//  virtue  : vertu par mois de mer (rotors) ; learn : × l'expérience de l'équipage (IA de bord) ;
+//  virtue  : vertu par mois de mer (rotors) ; steps : paliers d'expérience de plus, en jours de mer (IA de bord :
+//            les points 7 et 8, gagnés en mer comme les autres, sim/crew.js xpSteps) ;
 //            selfRepair : se répare seul jusqu'à SELF_REPAIR.fitted (data/tech.js)
 export const EQUIPMENT = {
   citadelle: {
@@ -58,10 +59,10 @@ export const EQUIPMENT = {
   },
   // Équipements d'avenir (choix du propriétaire 2026-12-13) : une date chacun, jamais en janvier (le salon naval).
   ia: {
-    name: 'IA de bord', icon: '🖥', defence: 0, hours: 24, from: '2029-08-29', learn: 1.2,
+    name: 'IA de bord', icon: '🖥', defence: 0, hours: 24, from: '2029-08-29', steps: [1050, 1320],
     price: (T) => T.price * 1e6 * 0.03,
-    short: 'l\'équipage apprend 20 % plus vite',
-    blurb: 'Une IA sur la passerelle, qui retient tout ce que l\'équipage lui apprend : il gagne son expérience 20 % plus vite, les spécialités et les ordres permanents arrivent plus tôt.',
+    short: '8 points d\'expérience au lieu de 6',
+    blurb: 'Une IA sur la passerelle, qui retient tout ce que l\'équipage lui apprend : il peut monter jusqu\'à 8 points d\'expérience au lieu de 6. Elle n\'en donne aucun : les deux de plus se gagnent en mer, comme les autres.',
   },
   rotors: {
     name: 'Rotors à vent', icon: '🌬', defence: 0, hours: 168, from: '2032-04-01', virtue: 0.2,

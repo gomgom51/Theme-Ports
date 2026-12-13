@@ -39,15 +39,20 @@ export const rank = (ship, id) => ship.skills?.[id] || 0;
 // Expérience d'un équipage qui arrive (navire acheté, équipage remplacé) : des points d'avance pour une compagnie qui a
 // le haut fait « École de la mer » (sim/perks.js crewStart), rien sinon.
 export const newCrewXp = (company) => { const n = crewStart(company); return n ? XP_STEPS[Math.min(n, XP_STEPS.length) - 1] : 0; };
-export const pointsEarned = (ship) => XP_STEPS.filter((x) => (ship.xp || 0) >= x).length;
+// Paliers du navire : les six de tout équipage, plus ceux qu'ouvre un équipement (IA de bord : 7e et 8e, data/equipment.js
+// `steps`, choix du propriétaire 2026-12-13 : « elle permet 8 points, mais ne les donne pas »).
+export const xpSteps = (ship) => [...XP_STEPS, ...(ship?.equipment || []).flatMap((id) => EQUIPMENT[id]?.steps || [])].sort((a, b) => a - b);
+// L'expérience s'arrête au dernier palier : rien ne s'amasse d'avance pour une IA posée plus tard.
+export const xpCap = (ship) => xpSteps(ship).at(-1);
+export const pointsEarned = (ship) => xpSteps(ship).filter((x) => (ship.xp || 0) >= x).length;
 export const pointsSpent = (ship) => SKILL_IDS.reduce((s, id) => s + rank(ship, id), 0);
 export const pointsFree = (ship) => Math.max(0, pointsEarned(ship) - pointsSpent(ship));
-export const nextStep = (ship) => XP_STEPS.find((x) => (ship.xp || 0) < x) ?? null;
-// Expérience au maximum : tous les paliers gagnés (conditions d'automatisation, voir le fil des actions répétitives).
+export const nextStep = (ship) => xpSteps(ship).find((x) => (ship.xp || 0) < x) ?? null;
+// Expérience au maximum : les six paliers de tout équipage (automatisation, « École de la mer ») ; l'IA de bord n'en
+// fait pas une condition plus dure.
 export const crewMaxed = (ship) => pointsEarned(ship) >= XP_STEPS.length;
-// k : nation de marins (port d'attache, home.seaLearnK), × 1,25… ; 1 sinon. IA de bord (data/equipment.js `learn`) : × 1,2.
-export const gearLearn = (ship) => (ship?.equipment || []).reduce((m, id) => m * (EQUIPMENT[id]?.learn || 1), 1);
-export const learnRate = (ship, k = 1) => (1 + 0.25 * (ship.crew || 0)) * k * gearLearn(ship);
+// k : nation de marins (port d'attache, home.seaLearnK), × 1,25… ; 1 sinon.
+export const learnRate = (ship, k = 1) => (1 + 0.25 * (ship.crew || 0)) * k;
 
 // Effets.
 export const skillSpeed = (ship) => 1 + 0.015 * rank(ship, 'mecanique');
@@ -79,7 +84,7 @@ export const fuelDealOn = (ship) => fuelDealOpen(ship) && !!ship.fuelDeal;
 // Une heure de mer : renvoie true si un nouveau point vient d'être gagné.
 export function gainXp(ship, hours = 1, k = 1) {
   const before = pointsEarned(ship);
-  ship.xp = (ship.xp || 0) + (hours / 24) * learnRate(ship, k);
+  ship.xp = Math.min(xpCap(ship), (ship.xp || 0) + (hours / 24) * learnRate(ship, k));
   return pointsEarned(ship) > before;
 }
 export function train(state, shipId, id) {
@@ -111,7 +116,7 @@ export function loseBriscardPoint(ship) {
   if (r <= 0) return false;
   ship.skills = { ...ship.skills, briscard: r - 1 };
   const k = pointsEarned(ship);
-  ship.xp = k >= 2 ? XP_STEPS[k - 2] : 0;
+  ship.xp = k >= 2 ? xpSteps(ship)[k - 2] : 0;
   checkBriscards(ship);
   return true;
 }
