@@ -18,7 +18,7 @@ import { mapShipView, headingSprite, drawHeadingShip, screenHeading, headingDir 
 import { artKey } from './futureships.js';
 import { reducedMotion } from './motion.js';
 import { nightShown, drawNight, nightStale, drawWaves, nightRoutes } from './mapambient.js';
-import { eggFx, swayOffset, drawEggFx, drawEggUnder } from './mapeggs.js';
+import { eggFx, swayOffset, drawEggFx, drawEggUnder, eggClone } from './mapeggs.js';
 import { iceSheet, drawIce } from './mapice.js';
 import { drawStyledGround, mapStyle, SEA_INK } from './mapstyle.js';
 import { starAt } from '../sim/mafia.js';
@@ -995,6 +995,9 @@ export class MapView {
         const [ox, oy] = swayOffset(fx, t, (ship.id * 0.618) % 1 * 6.28, this.shipZ);
         const drawn = (sel) => {
           if (!sel) drawEggUnder(this, g, fx, x + ox, y + oy, ship, t, moving); // halos, sous la coque
+          // Le double du capitaine Naruto, avant le navire (sa fumée vient avec les autres touches).
+          const twin = !sel && eggClone(this, fx, ship, t, x + ox, y + oy);
+          if (twin) this.drawShip(g, x + ox + twin.dx, y + oy + twin.dy, ship, heading, company.color, own, false, moving ? v.speed : 0);
           const hf = this.drawShip(g, x + ox, y + oy, ship, heading, company.color, own, sel, moving ? v.speed : 0);
           drawEggFx(this, g, fx, x + ox, y + oy, hf, pos, ship, t, moving);
           return hf;

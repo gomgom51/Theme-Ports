@@ -1356,4 +1356,3 @@ registerBackdrop('showroom', {
 // Chantiers qui ont leur salle (les six chantiers et les trois chantiers nationaux, sim/home.js).
 export const SHOWROOMS = Object.keys(STYLES);
 // La couleur du sceau d'un chantier (plaque et ruban de sa marque, ui/yards.js).
-export const sealColor = (yard) => STYLES[yard]?.seal.col || null;
