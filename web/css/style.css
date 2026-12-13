@@ -787,18 +787,24 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .opt-row.closed { opacity: 0.55; cursor: default; }
 .opt-row.gift { cursor: default; } /* option offerte par le chantier (actions.YARDS) : cochée d'office */
 /* Les chantiers comme des marques (ui/yards.js) : bouton avec l'icône de la spécialité, plaque du chantier choisi, ruban
-   sur la photo de sa salle. --seal : la couleur du sceau du chantier (showroompx.js). */
-.yard-chip-ico { margin-right: 4px; }
+   en haut à droite des fenêtres de commande. --seal : la couleur du sceau du chantier (showroompx.js). */
+.yard-mark { display: inline-flex; vertical-align: -0.2em; margin-right: 5px; }
+.yard-mark svg { width: 1.35em; height: 1.35em; }
+.yard-logo { flex: none; display: block; width: 64px; height: 64px; }
+.yard-logo svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 2px 2px rgba(28, 42, 51, 0.25)); }
 .yard-chip.active .muted { color: inherit; opacity: 0.75; }
 .yard-plaque { display: flex; align-items: center; gap: 14px; margin: 10px 0 12px; padding: 12px 16px; background: var(--paper); border: 1px solid var(--line); border-left: 6px solid var(--seal); border-radius: var(--radius); }
-.yard-seal { flex: none; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: var(--seal); border: 3px solid #fff; box-shadow: 0 0 0 2px var(--seal); font-size: 28px; line-height: 1; }
 .yard-plaque-txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .yard-brand { font-family: var(--stencil); font-size: 22px; line-height: 1.1; color: var(--ink); }
 .yard-where { font-size: 12px; color: var(--muted); }
 .yard-slogan { font-size: 17px; font-weight: 700; color: var(--seal); }
-.yard-ribbon { position: absolute; left: 0; top: 14px; display: flex; flex-direction: column; gap: 2px; max-width: 70%; padding: 7px 16px 7px 12px; background: var(--seal); color: #fff; line-height: 1.25; border-radius: 0 8px 8px 0; box-shadow: var(--shadow); }
-.yard-ribbon b { font-family: var(--stencil); font-size: 17px; font-weight: 400; }
-.yard-ribbon > span { font-size: 13px; font-weight: 600; }
+.order-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; margin-bottom: 12px; }
+.order-top p { margin: 0; }
+.yard-ribbon { flex: none; display: flex; align-items: center; gap: 12px; max-width: 52%; padding: 6px 14px 6px 8px; background: var(--paper); border: 1px solid var(--line); border-left: 6px solid var(--seal); border-radius: 8px; line-height: 1.25; }
+.yard-ribbon .yard-logo { width: 52px; height: 52px; }
+.yard-ribbon-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.yard-ribbon b { font-family: var(--stencil); font-size: 19px; font-weight: 400; color: var(--ink); }
+.yard-ribbon-txt > span { font-size: 14px; font-weight: 700; color: var(--seal); }
 .opt-ico { font-size: 20px; line-height: 1; text-align: center; }
 .opt-txt { display: flex; flex-direction: column; min-width: 0; }
 .opt-txt b { font-weight: 700; font-size: 14px; }

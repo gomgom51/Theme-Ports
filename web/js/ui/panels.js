@@ -525,6 +525,9 @@ export function buildWindow(app, orderId) {
   dialog({ title: o.name || T.name, body: h('div', [h('p.muted', `${T.name} neuf, génération ${o.gen}, aux couleurs de ${app.state.companies[o.owner].name}.`), h('div.order-cols', [h('div.order-ship', inspect), side])]), cls: 'order', buttons: [{ label: 'Fermer', value: null, kind: 'primary' }] });
 }
 
+// L'en-tête des fenêtres de commande : titre et sous-titre à gauche, la marque du chantier à droite.
+const orderTop = (title, sub, tag) => h('div.order-top', [h('div', [h('h2', title), h('p.muted', sub)]), tag]);
+
 async function orderWindow(app, id, yard) {
   const { state } = app;
   const company = app.company();
@@ -550,7 +553,6 @@ async function orderWindow(app, id, yard) {
     p = purchase(app, price, true);
     const model = { type: id, gen, opts: o, elecAhead: o.includes('electrique') ? lead : 0 }; // le navire tel qu'il serait livré
     left.replaceChildren(inspectBody({ typeId: id, color: company.color, logo: company.logo, laden: true, seed: id, compare: compareSets(app, id, false), ship: model, room: SHOWROOMS.includes(yard) ? `showroom:${yard}` : null }));
-    left.querySelector('.inspect-art')?.append(yardRibbon(yard, yards[yard])); // la marque du chantier sur sa salle
     right.replaceChildren(
       h('div.order-head', 'Options de construction'),
       h('p.muted.small', 'Seulement au chantier, à la commande.'),
@@ -569,8 +571,9 @@ async function orderWindow(app, id, yard) {
     if (btn) { btn.textContent = p.ok ? p.dialogLabel : 'Commander'; btn.disabled = !p.ok; }
   };
   draw();
-  const body = h('div', [h('p.muted', `Neuf, génération ${gen}, aux couleurs de ${company.name}. Payé à la commande.`), h('div.order-cols', [left, right])]);
-  const opened = dialog({ title: T.name, body, cls: 'order', buttons: [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: p.ok ? p.dialogLabel : 'Commander', value: 'buy', kind: 'primary', attrs: { 'data-order-buy': '', disabled: !p.ok } }] });
+  // La marque du chantier en haut à droite, face au titre (choix du propriétaire 2026-12-13 : jamais sur la photo).
+  const body = h('div', [orderTop(T.name, `Neuf, génération ${gen}, aux couleurs de ${company.name}. Payé à la commande.`, yardRibbon(yard, yards[yard])), h('div.order-cols', [left, right])]);
+  const opened = dialog({ title: null, body, cls: 'order', buttons: [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: p.ok ? p.dialogLabel : 'Commander', value: 'buy', kind: 'primary', attrs: { 'data-order-buy': '', disabled: !p.ok } }] });
   const v = await opened;
   if (v === 'buy' && p.ok) app.act(() => act.orderNewShip(state, company.id, id, yard, nameIn.value, { loan: p.loan, opts: o }), { sound: 'pay' });
 }
@@ -587,7 +590,6 @@ export async function dealWindow(app) {
   const inspect = inspectBody({ typeId: d.type, color: company.color, logo: company.logo, seed: d.type, compare: compareSets(app, d.type, false), ship: model });
   const room = SHOWROOMS.includes(d.yard) ? `showroom:${d.yard}@${YARD_DEAL.half}` : null;
   inspect.querySelector('.inspect-art').innerHTML = shipMarkup(d.type, { color: company.color, logo: company.logo, seed: d.type, gen: d.gen, buildOpts: d.opts, slot: 'big', room, sky: true });
-  inspect.querySelector('.inspect-art').append(yardRibbon(d.yard, null, `Commande annulée : −${pctOf(YARD_DEAL.cut)}, livré en ${days} jours.`));
   const nameIn = h('input.input.order-name', { type: 'text', maxlength: 24, placeholder: 'Nom du navire (facultatif)', 'aria-label': 'Nom du navire (facultatif)', autocomplete: 'off' });
   const side = h('div.order-side', [
     h('div.order-head', 'Commande annulée'),
@@ -603,7 +605,8 @@ export async function dealWindow(app) {
     ]),
     nameIn,
   ]);
-  const v = await dialog({ title: T.name, body: h('div', [h('p.muted', `Neuf, génération ${d.gen}, aux couleurs de ${company.name}. Payé à l'achat.`), h('div.order-cols', [h('div.order-ship', inspect), side])]), cls: 'order',
+  const tag = yardRibbon(d.yard, null, `Commande annulée : −${pctOf(YARD_DEAL.cut)}, livré en ${days} jours.`);
+  const v = await dialog({ title: null, body: h('div', [orderTop(T.name, `Neuf, génération ${d.gen}, aux couleurs de ${company.name}. Payé à l'achat.`, tag), h('div.order-cols', [h('div.order-ship', inspect), side])]), cls: 'order',
     buttons: [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: p.ok ? p.dialogLabel : 'Acheter', value: 'buy', kind: 'primary', attrs: { disabled: !p.ok } }] });
   if (v === 'buy' && p.ok) app.act(() => takeYardDeal(state, company.id, { loan: p.loan, name: nameIn.value }), { sound: 'pay' });
 }

@@ -170,10 +170,17 @@ the order itself does not change.
 in the name): `ui/yards.js` gives each a made-up company name with its city (Shanghai Yunhai Shipbuilding, Busan Gorae
 Heavy Industries, Yokohama Tsuru Zosen, Singapore Lion Marine, Dubai Dhow & Steel, Rotterdam Oranjewerf; national yards
 Ras Laffan Gas Yards, Haifa Carmel Shipyards, Gdańsk Bursztyn Yard; checked against real yards, listed in
-`tools/i18n-ignore.json`), its seal colour (`sealColor` in `showroompx.js`) and a slogan for its specialty (`yardPerk`).
-The Neuf tab's yard chips start with the specialty's icon (`yardChip`), the chosen yard gets a plaque above the ships
-(`yardPlaque`: seal, brand, city and delay, slogan in large type), the order window a ribbon over the showroom picture
-(`yardRibbon`), and the cancelled-order card, window and build tracker name the brand. Shanghai offers 📦 Cales agrandies, Yokohama ⛽ Moteur économique, Singapour ⚙ Moteur renforcé (and delivers
+`tools/i18n-ignore.json`), a company logo and a slogan for its specialty (`yardPerk`). Logos (`ui/yardlogos.js`, owner's
+pick 2026-12-13, « think in terms of what a real company would use »; pictograms and illustrated scenes were rejected):
+one bold two-tone geometric symbol per yard, drawn from shipbuilding and the brand's name (Yunhai cloud bands, Gorae
+whale fluke on a keel line, Tsuru jib as crane bird and T, Lion faceted head, Dhow sail on an I-beam, Oranjewerf midship
+section as an O, Ras Laffan three LNG domes, Carmel mount over a bow, Bursztyn amber gem with hull frames), in the
+yard's colour (`yardColor`, kept off the victory colours, `--teal` and `--navy`), alone (`yardMark`) or painted on a
+riveted steel shield with the short name (`yardPlate`). The Neuf tab's yard chips start with the symbol, the specialty
+on hover (`yardChip`), the chosen yard gets a plaque above the ships (`yardPlaque`: plate, brand, city and delay, slogan
+in large type), the order windows a tag with the plate in their top-right corner, facing the title, never on the
+showroom picture (owner's pick 2026-12-13, `yardRibbon`), and the cancelled-order card shows the symbol; the card, the
+window and the build tracker name the brand. Shanghai offers 📦 Cales agrandies, Yokohama ⛽ Moteur économique, Singapour ⚙ Moteur renforcé (and delivers
 with full bunkers, `fullTank`), Dubaï ⚓ Faible tirant d'eau (`free`); Busan delivers gas carriers, VLCC, ULCC, Capesize
 and giant container ships 30 % sooner (`sooner`, `soonerTypes`); Rotterdam's ships wear 20 % slower all their life
 (`wear` → `ship.wearK`, read by `hullWear` in `sim/crew.js` with the Entretien skill: sea wear, trip cost estimates and

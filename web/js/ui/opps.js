@@ -15,6 +15,7 @@ import { auctionOpen, nextBid, auctionResale } from '../sim/auction.js';
 import { yardDealOpen, yardDealResale, yardDealDays, YARD_DEAL } from '../sim/yarddeal.js';
 import { dealWindow } from './panels.js';
 import { yardBrand } from './yards.js';
+import { yardMark } from './yardlogos.js';
 import { optionName } from './tech.js';
 import { BUILD_OPTIONS } from '../data/tech.js';
 import { h, money, tonnes, date, days, pct, pctOf, numMax1 } from './dom.js';
@@ -377,7 +378,7 @@ function yardDealCard(app, o) {
   const d = o.d, T = SHIP_TYPES[d.type], cid = app.ui.activeCompany;
   const icons = d.opts.map((x) => BUILD_OPTIONS[x].icon).join(' ');
   return {
-    head: [h('span.opp-icon', '🏗'), h('b', 'Commande annulée'), h('span', ' · '), h('b', { 'data-no-tr': '' }, yardBrand(d.yard))],
+    head: [h('span.opp-icon.yard-mark', { html: yardMark(d.yard) }), h('b', 'Commande annulée'), h('span', ' · '), h('b', { 'data-no-tr': '' }, yardBrand(d.yard))],
     lines: [
       h('div.opp-body', [h('span', T.name), icons ? h('span', ` · ${icons}`) : null, ' · ', h('span', `livré en ${yardDealDays(state, d, cid)} j`)]),
       h('div.opp-ships', [h('span', 'Prix'), ' ', h('b', money(d.price)), h('span.muted', ` · revente ≈ ${money(yardDealResale(state, d))}`)]),
