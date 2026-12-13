@@ -8,7 +8,7 @@
 import { CAST, framed } from './advisorcast.js';
 import { ADVISOR_ICONS } from './advisoricons.js';
 import { h, dialog, fold } from './dom.js';
-import { localRect, viewport, uiScale } from './scale.js';
+import { localRect, viewport, crispSide } from './scale.js';
 import { animationsOn } from './motion.js';
 import { getLang, tr, frenchGrammar, registerNames } from '../i18n.js';
 import { formatDate } from '../sim/util.js';
@@ -95,7 +95,7 @@ function frameOf(id, st) {
 }
 const paint = (cv, id, st) => cv.getContext('2d').putImageData(frameOf(id, st), 0, 0);
 // Taille à l'écran : un multiple entier de pixels de l'écran par pixel du dessin (net à tous les zooms).
-const sideFor = (want) => Math.max(1, Math.round((want * uiScale()) / SIDE)) * SIDE / uiScale();
+const sideFor = (want) => crispSide(want, SIDE);
 // Le portrait au repos, à peu près `want` pixels de l'interface de côté.
 export function advisorPortrait(id, want = 176, cls = '') {
   const cv = h('canvas.adv-face', { width: SIDE, height: SIDE, class: cls || null, 'aria-hidden': 'true' });
