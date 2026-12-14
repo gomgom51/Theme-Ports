@@ -9,7 +9,7 @@
 // service, vague d'étrave et fumée grise à plein régime ; la fumée noire dit un vieux navire ou un navire usé (sootOf).
 import { artOf } from './futureships.js';
 import { shipStyle, ramp, mix, rng } from './pixelship.js';
-import { mapSize, shipDims, smokePlan, INK, PAPER, WHITE, GLASS, STEEL, RED, SOOT, PALE, PALE_HI, BOXES } from './mapships.js';
+import { mapSize, shipDims, smokePlan, inkBox, INK, PAPER, WHITE, GLASS, STEEL, RED, SOOT, PALE, PALE_HI, BOXES } from './mapships.js';
 import { KEYS, read, write } from './storage.js';
 import { reducedMotion } from './motion.js';
 
@@ -418,6 +418,7 @@ export function drawHeadingShip(g, dpr, x, y, spr, { moving = false, speed = 0, 
     }
   }
   g.restore();
-  const hw = W / dpr / 2, hh = H / dpr / 2;
-  return { hw, hh, r: Math.max(hw, hh), k, beam: (spr.half * k) / dpr }; // beam : demi-largeur de la coque (le clone de ui/mapeggs.js)
+  const hw = W / dpr / 2, hh = H / dpr / 2, b = inkBox(spr);
+  // beam : demi-largeur de la coque (le clone de ui/mapeggs.js) ; top, mid : haut et milieu des pixels pleins (le fanion).
+  return { hw, hh, r: Math.max(hw, hh), k, beam: (spr.half * k) / dpr, top: (dy + b[1] * H) / dpr, mid: (dx + ((b[0] + b[2]) / 2) * W) / dpr };
 }

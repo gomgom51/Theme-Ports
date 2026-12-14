@@ -1,6 +1,7 @@
 // Actions des joueurs (et de l'IA). Chaque action renvoie { ok: true, ... }
 // ou { ok: false, msg } avec un message lisible par le joueur.
 import { HOME, winterKit, familyBlocked, familyDiscount, gradeBonus, nationalYard, perkVal, winterPayK, electricLead } from './home.js';
+import { handlingDelay, closedWhy } from './hurricanes.js';
 import { PORTS, FLAGS } from '../data/ports.js';
 import { SHIP_TYPES, CREW_LEVELS, SURVEY } from '../data/ships.js';
 import { GOODS, OIL_GOODS } from '../data/goods.js';
@@ -59,10 +60,14 @@ export function notReady(ship) {
 
 // Une grève bloque le chargement et le déchargement jusqu'à sa fin.
 export function startBusy(state, ship, what, hours) {
-  if (what === 'chargement' || what === 'déchargement') hours *= skillHandling(ship); // logisticiens
-  let until = state.t + hours;
+  let start = state.t;
+  if (what === 'chargement' || what === 'déchargement') {
+    hours *= skillHandling(ship); // logisticiens
+    ({ start, hours } = handlingDelay(state, ship.port, hours)); // ouragan : port fermé, puis quais engorgés (sim/hurricanes.js)
+  }
+  let until = start + hours;
   const strike = state.strikes[ship.port];
-  if (strike && strike > state.t && (what === 'chargement' || what === 'déchargement')) until = strike + hours;
+  if (strike && strike > state.t && (what === 'chargement' || what === 'déchargement')) until = Math.max(strike, start) + hours;
   ship.busyWhat = what;
   ship.busyUntil = until;
 }
@@ -255,6 +260,8 @@ function electricLimits(ship, to, res) {
 function launch(state, ctx, ship, plan) {
   const T = SHIP_TYPES[ship.type];
   const company = companyOf(state, ship);
+  const shut = closedWhy(state, ship.port); // port fermé par un ouragan (sim/hurricanes.js)
+  if (shut) return fail(shut);
   const p = planVoyage(state, ctx, ship, plan.to, plan.speed);
   if (p.error) return fail(p.error);
   // Mécaniciens experts au niveau 3, case cochée (sim/crew.js) : plein complet quand le fuel d'ici est une bonne

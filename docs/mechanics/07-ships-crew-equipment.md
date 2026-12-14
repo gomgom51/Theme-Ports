@@ -314,7 +314,7 @@ shows on the funnel (colour, band, emblem); the hull name stays on the side view
 **Future goods and contracts** (owner's design: new goods reserved for newer ships, better paid). Eight goods arrive
 one every nine months, on the 1st of their month (`future: 'YYYY-MM'` in `data/goods.js`, one per hold family; owner's
 pick 2026-12-11 "so it's better spread", after all by 2030 in v0.037 and one or two a year 2029–2033 before): silica
-sand 🏜 (bulk) January 2028, data centre containers 🖥 October 2028, metallic glass 🪟 July 2029, wind turbine blades 🌬
+sand 🏜 (bulk) January 2028, modular data centres 🖥 October 2028 (« Data center modulaire », renamed 2026-12-14 so the goods tile fits), metallic glass 🪟 July 2029, wind turbine blades 🌬
 April 2030, liquid hydrogen 🫧 January 2031, green methanol 🌱 October 2031, mRNA vaccines 💉 (perishable, useful goods:
 virtue) July 2032, grid batteries 🔋 April 2033 (`goodOpensAt`, `goodOpen`, `goodGen` in `sim/tech.js`). The day one
 arrives, `goodsArrive` (`sim/game.js`) puts a news line and a `newgood` note (`good`, `text`) for each human company
@@ -441,7 +441,7 @@ auto-assigns by ship family (`aiPriority`) and never takes Vieux briscards.
 
 | Skill | Effect per rank |
 |---|---|
-| combat | +0.6 piracy defence (boarding and fight); rank 2 (`FIGHTERS.wire`): the crew puts up razor wire itself (`crewWire`, `wired` / `crewWired` in `sim/equipment.js`: the barbelés' boarding defence, nothing more if the anti-piracy protection is fitted; « barbelés posés » on the crew line of the Chantier tab and in the battle report); rank 3: each repelled attack earns an insurers' bonus = `FIGHTERS.reward` 60 % of a looting (40–140 k × size, `repelBounty`, [09](09-sea-risks.md)), owner's pick 2026-12-05 ("insurers never pay the whole risk avoided"), only if the ship is insured (owner's call 2026-12-05: a plan with hull cover and seaworthy at departure, `coverage`) |
+| combat | +0.6 piracy defence (boarding and fight); rank 2 (`FIGHTERS.wire`): the crew puts up razor wire itself (`crewWire`, `wired` / `crewWired` in `sim/equipment.js`: the barbelés' boarding defence, nothing more if the anti-piracy protection is fitted; « barbelés posés » on the crew line of the Chantier tab and in the battle report); rank 3: each repelled attack earns an insurers' bonus = `FIGHTERS.reward` 60 % of a looting (40–140 k × size, `repelBounty`, [09](09-sea-risks.md)), owner's pick 2026-12-05 ("insurers never pay the whole risk avoided"), only if the ship is insured (owner's call 2026-12-05: a plan with hull cover and seaworthy at departure, `coverage`); the first thing compared in a crew brawl on the quay (`sim/brawl.js`, [09](09-sea-risks.md)) |
 | entretien | wear −6 %; from rank 1, advice on repairs (below); rank 3: every repair done in `FAST_REPAIR_HOURS` 12 h (`fastRepair`, applied in `eco.repairCost`, so also to the repair part of a detention, the AI's repairs and standing orders) |
 | mecanique | speed +1.5 % at the same setting; from rank 1, advice on refuelling (below); rank 3: a tick « Plein complet automatique au départ quand c'est une bonne affaire » (`ship.fuelDeal`, off by default, `act.setFuelDeal`; `fuelDealOpen` / `fuelDealOn`) |
 | contrebande | customs detection −12 % |
@@ -508,6 +508,12 @@ deckhand with a coiled line), 🔭 confirmé (officer with binoculars, deckhand 
 with a spanner between an officer and the captain), 👴 vieux briscards (two bearded old hands at nightfall, pipe and mug). Inline only the sky
 colour reads: the skill emoji stay out of running text (🧑‍✈️ still marks the captain's name in the Équipage stat of
 the Appareiller tab, as a small dusk badge).
+
+Decisions (Équipage tab, under the crew levels; owner's pick 2026-12-14, « the crew handles decisions »): « Ouragan sur
+la route » — Me demander / Toujours contourner / Toujours traverser (`ship.hurricane`, `setHurricaneChoice` in
+`sim/hurricanes.js`, `hurricaneSetting` in `ui/hurricane.js`). A kept choice is per ship; the crew still asks when
+crossing could bring the hull under 22 % or the detour would make a contract late that crossing delivers on time. A
+captain at the helm always picks the cheaper option himself ([09](09-sea-risks.md)).
 
 A point earned by a player's crew plays the `crewxp` scene, its crew lined up by level like the crew level portraits
 (optional, ☰ → Scènes), and adds a newspaper item, see
@@ -578,7 +584,8 @@ Its label is normal in a port with a yard and greyed (`.tab.off`, with a title) 
 it always opens, so a player spots a yard at a glance. The ship header there keeps only the picture (seen from the bow, as on Escale) and the condition and
 fuel tiles (no quay pill, informer banner, « À bord » pill or insurance box). Top: the port's plaque (`portPlaque`, as on
 the port page) and what its yard does (repairs up to 70 or 100 %, price, equipment, survey), the yard's brand plaque
-(`yardRibbon`) if it also builds new ships, or, without a yard, the nearest one in days at sea; at sea, the arrival
+(`yardRibbon`) if it also builds new ships (a button, owner's ask 2026-12-14: it opens the broker's Neuf tab on that
+yard, `app.form.yard`; ← comes back to the ship), or, without a yard, the nearest one in days at sea; at sea, the arrival
 port's. Then the repairs (also in Escale: `repairBlock`) and the five-year survey. « Ce navire » lists what changes this
 ship, one line each (`shipBuffs` in `ui/gear.js`): build options (« offert par le chantier » for a yard's free option),
 generation steps, yearly progress, « Construit pour durer »; fitted equipment with Retirer / Annuler and its queue tag;

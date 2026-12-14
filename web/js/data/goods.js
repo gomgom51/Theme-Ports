@@ -34,7 +34,7 @@ export const GOODS = {
   // Marchandises d'avenir (dessins dans tools/icons/more.mjs) : `future` = le mois de leur arrivée, une tous les neuf mois
   // de janvier 2028 à avril 2033 (choix du propriétaire 2026-12-11, « mieux réparties ») ; sim/tech.js goodOpen.
   sable_silice: { name: 'Sable de silice pur', icon: '🏜', price: 420, holds: ['vrac'],                spread: 0.15, vol: 0.006, depth: 100000, lot: 30000, future: '2028-01' },
-  data_center:  { name: 'Conteneurs de centres de données', icon: '🖥', price: 14000, holds: ['conteneurs'], spread: 0.06, vol: 0.004, depth: 20000, lot: 4000, future: '2028-10' },
+  data_center:  { name: 'Data center modulaire', icon: '🖥', price: 14000, holds: ['conteneurs'], spread: 0.06, vol: 0.004, depth: 20000, lot: 4000, future: '2028-10' },
   verre_metal:  { name: 'Verre métallique',  icon: '🪟', price: 8500, holds: ['divers'],                spread: 0.07, vol: 0.005, depth: 20000, lot: 3000, future: '2029-07' },
   pales:        { name: 'Pales d\'éoliennes', icon: '🌬', price: 7000, holds: ['lourd', 'vehicules'],    spread: 0.07, vol: 0.004, depth: 20000, lot: 5000, future: '2030-04' },
   hydrogene:    { name: 'Hydrogène liquide', icon: '🫧', price: 3200, holds: ['gnl'],                   spread: 0.15, vol: 0.010, depth: 100000, lot: 25000, hazard: true, future: '2031-01' },

@@ -79,6 +79,39 @@ pétrolier ▼ » in « En ce moment ») and a 7-day strike in the target's home
 sets `lastEvents` so the same random event does not follow at once. Until the date, « En ce moment » shows a chip per
 rumour (icon of the job, « Rumeur · Suez / pétrole / port », days to the date; hover: the rumour).
 
+**Hurricanes on ports** (`sim/hurricanes.js` `portStormHour`, owner's pick 2026-12-14): every hour, the forecast track
+of each tropical storm of force ≥ 10 is checked 24 hours ahead (`HURRICANE.warn`); when the eye will pass within a third
+of its radius of a port (`near`, nominal force ≥ 10), the port is announced closed: `state.portStorms[port]` =
+`{ storm, name, force, warn, from, until, backlog, hit, open }`, closed 1–2 / 2–4 / 4–7 days at force 10 / 11 / 12
+(`days`, drawn at the warning and final). About ten closures a year (Shanghai about four, Busan, Hong Kong, Nampo,
+Chittagong, Manila about one; Houston every 2–3 years with the western Caribbean zone, [09](09-sea-risks.md)).
+- **Warning** (24 h): news, a note to the companies concerned (home port, warehouse, a ship docked there, sailing or
+  planned there), the important notifications, a chip in « En ce moment », a mark under the port's name on the map
+  (`portmarks.js` kind `storm`: an ultramarine `#2424b8` line, and on hover a tag with the map's swirl, three arms
+  round an eye; the meteorological symbol read « S » or « 2 » at 16 px), a tag in the Set sail list and a line in the departure risks.
+  Ships may still leave. **Force majeure**: every contract from or to the port has its deadline pushed back by the
+  closure length, at the warning.
+- **Closed** (`portClosed`, `closedWhy`): no departure (`actions.launch`), a planned departure waits (`busyWhat`
+  'abri'), loading and unloading under way stop and resume at reopening, ships arriving anchor off the port
+  (`voyage.anchor`, idle burn) and enter at reopening. A warehouse there pays the roof bill of a storm
+  (`depotStormHit`, `DEPOT.damage` share, [06](06-trade-tenders-finance.md)). The note plays the film `hurricanePort`
+  (scenes thread, `ui/hurricanescene.js`: city for a size ≥ 4 port, tropical otherwise; your docked ship if any) when
+  that scene exists and ☰ → Scènes « Ouragans sur les ports » is on.
+- **Backlog**: from reopening, loading and unloading take × 1.5 (`backlog`) for as many days as the closure lasted
+  (`handlingDelay`, called by `actions.startBusy`). The port page and the Escale tab say so.
+- **On the map** (`map.js` `drawStorm`, owner's picks 2026-12-14: « A and B », light yellow lightning, clouds greyer with
+  force): the clouds go from white at force 7 to storm grey at 12 (`grey`, every puff pass and the core). Under
+  `HURRICANE.force` a storm keeps its soft halo in the force colour. From it: the sea darkens under the storm, rain
+  hatches it, the danger zone (`s.radius`, where its force applies) gets a faint tint and an ultramarine rim on a cream
+  line with short hatches turned inward (not the pirates' red tint and rim, not the embargo ring), and the eye's
+  forecast track is drawn (`stormTrack`: the same `stepStorm` as the simulation, so it is exact; up to 72 h, an ink
+  line on a cream halo, an arrow, ink diamonds « 1 » « 2 » at 24 and 48 h, cut around every port ring so no home ring
+  is crossed out). At force 11–12, light yellow bolts with an ink outline (`lightning`: one at 11, two at 12) flash about
+  once a second behind the eye (opposite its heading, never straight under it: the ports ahead and the force label stay
+  readable); with ☰ → Animations off they stay still. Design coordination's flags fixed before the pick: no red or orange
+  (pirates, embargo, company Rouge and Orange), no indigo (legend and shadow victory colours), no charcoal (oil spills),
+  neutral greys (slate blue read as violet).
+
 The refinery crisis was the owner's call to make tankers less of a safe default (CLAUDE.md); it is
 shown in news, important notifications and the tankers' Contracts tab. The AI's virtuous leaning
 also avoids oil (`VIRTUOUS_OIL_PENALTY`).
@@ -255,7 +288,7 @@ screens count it from its announcement.
   of a port, or a random disaster (1/70 per day) in one of `DISASTER_PORTS`, calls `disaster(port)`
   (cooldown 90 days per port). Each of those ports lists the disasters that fit it (no quake or landslide
   in the flat Ho Chi Minh City delta, floods only).
-- Tropical storms (`recurve`) lose 1 force per day beyond 35° of latitude, down to 8 (`moveStorms`), so a
+- Tropical storms (`recurve`) lose 1 force per day beyond 35° of latitude, down to 8 (`stepStorm`), so a
   typhoon no longer strikes Vladivostok as a disaster.
 - 2–3 aid contracts to that port from size ≥ 3 non-ice ports within 4 500 nm, cereals /
   manufactures / refined, ships ≤ 60 000 dwt, **paid 45 % of cost**, urgent, `minRep 0`.

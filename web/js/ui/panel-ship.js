@@ -13,6 +13,8 @@ import * as act from '../sim/actions.js';
 import { shipById, contractById, portName, creditLimit, interestRate, loanOwedAt } from '../sim/core.js';
 import { quoteSellNow, priceSwing, tradeVerdict, cargoUnitNow, tenderRoom, tenderSeen, lenderTerms, FINANCE, financedShare, loanRoom, lotAt, lotRoom, buyableStock, DUBIOUS, dubiousAt, dubiousStory, dubiousRisk } from '../sim/trade.js';
 import { weatherAt } from '../sim/events.js';
+import { skipOf, portStormOf, stormThe, HURRICANE } from '../sim/hurricanes.js';
+import { hurricaneWindow, hurricaneSetting, stormPill, portStormText, portStormTag } from './hurricane.js';
 import { pointAlong } from '../sim/routing.js';
 import { CANAL_NAMES } from '../sim/context.js';
 import { h, money, tonnes, num, num1, numMax1, pct, pctOf, date, duration, days, bar, confirmBox, promptBox, dialog, searchBox, fold } from './dom.js';
@@ -139,7 +141,9 @@ export function shipRoute(state, ctx, ship, compact = false) {
 export function etaOf(state, ctx, ship) {
   const route = ctx.shipRoute(ship);
   if (!route) return state.t;
-  return state.t + Math.ceil(Math.max(0, route.nm - ship.voyage.progress) / ship.voyage.speed);
+  const v = ship.voyage, wait = Math.max(0, (v.waitStorm?.until || 0) - state.t); // il laisse passer un ouragan
+  const shut = v.anchor ? Math.max(0, (portStormOf(state, v.to)?.until || 0) - state.t) : 0; // au mouillage devant un port fermé
+  return state.t + wait + shut + Math.ceil(Math.max(0, route.nm - v.progress) / v.speed);
 }
 
 // Glaces : ce qu'il faut savoir avant de partir (port saisonnier à l'arrivée, port pris au
@@ -389,23 +393,39 @@ function contractsBase(app, ship) {
     }
     const profit = est && !est.why ? c.pay * shipperK(state.companies[ship.owner], c) * winterPayK(state.companies[ship.owner], c) * contractK(state, ship.owner, c) - est.cost : null;
     const lateRisk = est && !est.why && state.t + est.totalDays * 24 > c.deadline;
-    return { c, why: why || est?.why, est, profit, perDay: profit != null ? profit / Math.max(1, est.totalDays) : -Infinity, lateRisk };
-  }).sort((a, b) => (!!a.why - !!b.why) || b.perDay - a.perDay);
-  const ok = rows.filter((r) => !r.why), out = rows.filter((r) => r.why);
+    // Trop vite pour les soutes (ou la batterie) : le contrat reste dans la liste, bouton grisé, avec l'allure la plus
+    // haute qui passe (choix de Clement, 2026-12-14 : sinon la réglette disparaît avec eux et il faut passer par
+    // Appareiller pour ralentir). Hors de portée même au plus lent de la réglette : plus bas, comme avant.
+    const slow = !why && est?.why && est.needFuel != null ? topSpeed(app, ship, c.to, speed) : null;
+    return { c, why: why || est?.why, est, slow, profit, perDay: profit != null ? profit / Math.max(1, est.totalDays) : -Infinity, lateRisk };
+  }).sort((a, b) => (!!a.why - !!b.why) || (b.slow ?? 0) - (a.slow ?? 0) || b.perDay - a.perDay);
+  const ok = rows.filter((r) => !r.why), slow = rows.filter((r) => r.why && r.slow != null), out = rows.filter((r) => r.why && r.slow == null);
   // « En or » seulement pour ce navire, quand l'affaire bat nettement chacun des autres contrats qu'il peut prendre ici
   // (eco.goldenShown, choix du propriétaire 2026-12-12) ; sinon, une carte ordinaire, sans son.
   const gold = eco.goldenShown(ok);
   const card = (r) => contractCard(app, ship, r, speed, gold.has(r.c.id));
+  const shown = [...ok, ...slow];
   return [
-    ...(ok.length ? speedControl(app, ship, speed, 0) : []),
-    ok.length ? h('div.list', ok.map(card)) : h('p.muted', `Aucun contrat à la portée du ${ship.name} ici : les raisons sont dans la liste plus bas.`),
+    ...(shown.length ? speedControl(app, ship, speed, 0) : []),
+    shown.length ? h('div.list', shown.map(card)) : h('p.muted', `Aucun contrat à la portée du ${ship.name} ici : les raisons sont dans la liste plus bas.`),
     prospectCard(app, ship),
-    out.length ? fold(`contrats-hors-${ship.id}`, `Hors de portée de ce navire (${out.length})`, h('div.list', out.map(card)), { open: !ok.length }) : null,
+    out.length ? fold(`contrats-hors-${ship.id}`, `Hors de portée de ce navire (${out.length})`, h('div.list', out.map(card)), { open: !shown.length }) : null,
   ];
 }
 
+// L'allure la plus haute de la réglette (pas de 0,5 nœud) à laquelle le navire rejoint `to` d'une traite, sous `speed` ;
+// null si même la plus lente ne suffit pas. La consommation du trajet croît avec la vitesse : on monte jusqu'à l'échec.
+function topSpeed(app, ship, to, speed) {
+  let top = null;
+  for (let v = speedMin(SHIP_TYPES[ship.type]); v < speed; v += 0.5) {
+    if (act.planVoyage(app.state, app.ctx, ship, to, v).error) break;
+    top = v;
+  }
+  return top;
+}
+
 // Un contrat du port : marchandise, route, chargeur, estimation, et le bouton (ou la raison qui l'empêche).
-function contractCard(app, ship, { c, why, est, profit, perDay, lateRisk }, speed, gold = false) {
+function contractCard(app, ship, { c, why, est, slow, profit, perDay, lateRisk }, speed, gold = false) {
   const { state, ctx } = app;
   const G = GOODS[c.good];
   const daysLeft = (c.deadline - state.t) / 24;
@@ -417,7 +437,11 @@ function contractCard(app, ship, { c, why, est, profit, perDay, lateRisk }, spee
   // elle bat nettement ses autres contrats ici, choix de Clement) : ailleurs, elle ne sonne pas, et sonnera la première
   // fois qu'un navire pour qui elle est en or la verra.
   const blink = gold ? goldenFirstSight(app, ship, c) : null;
-  return pressRoute(app, h('div.card.contract', { class: (why ? 'disabled ' : '') + (gold ? 'golden' : '') + (blink ? ' blink' : ''), style: blink, onmouseenter: () => app.hoverRoute(routeOf()), onmouseleave: () => app.hoverRoute(null) }, [
+  // Trop vite pour les soutes : la carte reste nette, seul le bouton est grisé, avec l'allure qui passe.
+  const fuelNote = slow != null ? (isElectric(ship)
+    ? `🔋 Batterie trop juste pour atteindre ${portName(c.to)} à cette vitesse : ${num1(slow)} nœuds au plus.`
+    : `⛽ Pas assez de carburant pour atteindre ${portName(c.to)} à cette vitesse : ${num1(slow)} nœuds au plus.`) : null;
+  return pressRoute(app, h('div.card.contract', { class: (why && !fuelNote ? 'disabled ' : '') + (gold ? 'golden' : '') + (blink ? ' blink' : ''), style: blink, onmouseenter: () => app.hoverRoute(routeOf()), onmouseleave: () => app.hoverRoute(null) }, [
     h('div.card-main', [
       h('div.card-title', [h('span.good-icon', G.icon), `${G.name} — ${tonnes(c.qty)}`, gold ? h('span.tag.gold', { title: `Rare : un chargeur pressé paie bien plus que d'habitude. L'offre expire le ${date(c.expires, true)}.` }, '★ affaire en or') : null, giantTag(c), c.express ? h('span.tag.warn', { title: `Express : navire de ${num1(c.minSpeed)} nœuds au moins, livraison avant le ${date(c.deadline, true)}, sans marge (prise tard, il faudra forcer l'allure).` }, '⏰ express') : null, c.urgent ? h('span.tag.warn', 'urgent') : null, c.future ? h('span.tag.good', { title: `Contrat d'avenir : réservé aux navires neufs de ${c.minGen} ou plus récents. Fret mieux payé ; livré à l'heure, il relève la confiance des chargeurs.` }, `avenir ${c.minGen}`) : null, c.minSpeed ? h('span.tag', `≥ ${num1(c.minSpeed)} nœuds`) : null, G.perishable ? h('span.tag.warn', { title: 'Chaque jour de retard en gâte 4 %.' }, 'périssable') : null, c.embargo ? h('span.tag.warn', { title: 'Pays sous embargo : fret bien payé, mais le navire sera marqué un an (amendes possibles dans les pays qui appliquent les sanctions).' }, '⚖ embargo') : null, (G.pollution || 0) >= 0.2 ? h('span.tag.warn', { title: 'En cas de naufrage ou d\'échouement, risque de marée noire (coût de nettoyage, couvert par l\'assurance si le navire est en état).' }, '☣ polluant') : null, why && c.minRep > (company.confidence ?? 0) ? h('span.tag', { title: `Le chargeur exige une confiance de ${c.minRep}.` }, 'contrat premium') : null, virtueTag(company, c, gold), winterTag(company, c), honourPayTag(state, company, c), trustedTag(company, c), greenTag(company, c), reserved ? h('span.tag.good', { title: reservedTip(c) }, 'réservé pour vous') : null, c.ice ? h('span.tag.warn', { title: 'Fin de saison : livrable seulement par un navire de classe glace (fret mieux payé).' }, '🧊 classe glace') : null, c.charity ? h('span.tag.good', { title: 'Aide d\'urgence : payée à prix coûtant partiel (vous perdrez de l\'argent), mais elle rend de la vertu.' }, '❤ aide d\'urgence') : null]),
       routeChip(c.to, { from: c.from, eta: est && !est.why ? state.t + est.totalDays * 24 : null, estimate: true, deadline: c.deadline, late: lateRisk }),
@@ -431,7 +455,7 @@ function contractCard(app, ship, { c, why, est, profit, perDay, lateRisk }, spee
       hullLine(ship, c.to),
       certLine(ship, c.to),
       fragileLine(c),
-      why ? h('div.card-why', why) : h('div.card-sub', [
+      fuelNote ? h('div.card-why', fuelNote) : why ? h('div.card-why', why) : h('div.card-sub', [
         `Voyage ≈ ${days(est.totalDays)} · coûts ≈ ${money(est.cost)} · `,
         h('b', { class: profit >= 0 ? 'pos' : 'neg' }, `bénéfice ${money(profit, true)}`),
         ` (${money(perDay)}/j)`,
@@ -440,7 +464,7 @@ function contractCard(app, ship, { c, why, est, profit, perDay, lateRisk }, spee
     ]),
     h('div.card-side', [
       h('div.price', money(c.pay * shipperK(company, c) * winterPayK(company, c) * contractK(state, company.id, c))),
-      why ? null : h('button.btn.primary.small', { 'data-guide': 'accept', onclick: async () => {
+      fuelNote ? h('button.btn.primary.small', { disabled: true, title: fuelNote }, 'Accepter') : why ? null : h('button.btn.primary.small', { 'data-guide': 'accept', onclick: async () => {
         if (c.embargo && !(await embargoOk(app, ship, isEmbargoed(c.from) ? c.from : c.to, c.pay))) return;
         const r = app.act(() => act.acceptContract(state, ctx, ship.id, c.id, { speed, autoRefuel: true }), { sound: 'crates' });
         if (r?.ok) {
@@ -904,6 +928,8 @@ function crewSkillsTab(app, ship) {
   const steps = crew.xpSteps(ship), prev = [0, ...steps].filter((x) => x <= xp).pop();
   // Le niveau d'équipage (embauche) vit ici avec les spécialités (revue débutants, 2026-11-30 : il était sous Escale).
   box.append(...crewLevelsSection(app, ship));
+  // L'équipage décide (choix du propriétaire 2026-12-14) : devant un ouragan, le choix gardé pour ce navire.
+  box.append(h('h3', 'Décisions'), hurricaneSetting(app, ship));
   box.append(h('h3', 'Spécialités'));
   box.append(h('p.hint', [
     ship.crew ? `L'équipage apprend en mer, d'autant plus vite qu'il est expérimenté (${CREW_LEVELS[ship.crew].name}). ` : 'L\'équipage apprend en mer. ',
@@ -1146,7 +1172,10 @@ function yardHead(app, ship) {
       portPlaque(P, YARD_NAME[P.repair]),
       h('div.yard-here-txt', [h('div.yard-here-title', P.repair ? `${YARD_NAME[P.repair]} de ${P.name}` : `Pas de chantier à ${P.name}`), ...lines.map((x) => h('div.yard-here-line', x))]),
     ]),
-    yards[ship.port] ? h('div.yard-here-brand', [h('span.muted', 'Construit aussi des navires neufs :'), yardRibbon(ship.port, yards[ship.port])]) : null,
+    // La plaque du chantier ouvre ses navires neufs chez le courtier (choix du propriétaire 2026-12-14) ; ← revient au navire.
+    yards[ship.port] ? h('div.yard-here-brand', [h('span.muted', 'Construit aussi des navires neufs :'),
+      h('button.yard-ribbon-link', { title: 'Voir ses navires neufs chez le courtier', onclick: () => { app.form.yard = ship.port; app.open('broker', null, 'neuf'); } },
+        [yardRibbon(ship.port, yards[ship.port]), h('span.yard-ribbon-go', 'Navires neufs ›')])]) : null,
   ]);
 }
 function yardTab(app, ship) {
@@ -1289,6 +1318,7 @@ function busyTab(app, ship) {
     if (chips.length) box.append(h('div.chips', chips));
   }
   if (state.strikes[ship.port] > state.t) box.append(h('p.warn-text', `Grève en cours à ${portName(ship.port)} jusqu'au ${date(state.strikes[ship.port], true)}.`));
+  if (portStormText(state, ship.port)) box.append(h('p.warn-text', portStormText(state, ship.port))); // ouragan sur le port (sim/hurricanes.js)
   if (ship.plan) {
     const p = act.planVoyage(state, ctx, ship, ship.plan.to, ship.plan.speed);
     box.append(h('div.card.highlight', [
@@ -1374,11 +1404,12 @@ function winterTag(company, c) {
 let destClick = null; // position du dernier clic dans la liste des destinations
 // Vitesse du prochain départ, propre à chaque navire (app.form.speed) : la même réglette dans Appareiller et en tête
 // des contrats (choix de Clement, 2026-12-05), avec la ligne de l'allure économique. destNm : milles du trajet, ou 0.
+const speedMin = (T) => Math.max(6, Math.round(T.speed * 0.6)); // le plus lent de la réglette
 function speedControl(app, ship, speed, destNm) {
   const T = SHIP_TYPES[ship.type];
   const company = app.state.companies[ship.owner];
   const speedOut = h('b', `${num1(speed)} nœuds`);
-  const slider = h('input.range', { type: 'range', min: Math.max(6, Math.round(T.speed * 0.6)), max: T.maxSpeed, step: 0.5, value: speed, 'aria-label': 'Vitesse' });
+  const slider = h('input.range', { type: 'range', min: speedMin(T), max: T.maxSpeed, step: 0.5, value: speed, 'aria-label': 'Vitesse' });
   // Allure économique : moins d'émissions, un peu de vertu à l'arrivée (affiché en direct).
   const ecoLine = h('p.eco-line.small');
   const showEco = (v) => {
@@ -1483,7 +1514,7 @@ function departTab(app, ship) {
           contract ? h('br') : null,
           contract ? h('span', { class: est.eta > contract.deadline ? 'neg' : 'pos' }, est.eta > contract.deadline ? `Attention : arrivée après le délai du ${date(contract.deadline, true)}` : `Dans les délais (avant le ${date(contract.deadline, true)})`) : null,
         ]),
-        est.error ? null : h('div.risk-box.compact', [...darkLines(state, ship, dest), ...iceLines(state, ship, dest, est), ...riskLines(state, ship, { seaDays: est.seaDays, to: dest, route: est.route }).slice(ship.condition >= 40 ? 1 : 0), piracyLine(ship, est.route, speed, state.companies[ship.owner], orderK(state, 'pirates'), piracyNow(state), app), patrolLine(ship, est.route, speed), ...shadyLines(state, ship, dest, { general: false })]),
+        est.error ? null : h('div.risk-box.compact', [...darkLines(state, ship, dest), ...iceLines(state, ship, dest, est), ...riskLines(state, ship, { seaDays: est.seaDays, to: dest, route: est.route }).slice(ship.condition >= 40 ? 1 : 0), piracyLine(ship, est.route, speed, state.companies[ship.owner], orderK(state, 'pirates'), piracyNow(state), app), patrolLine(ship, est.route, speed), ...shadyLines(state, ship, dest, { general: false }), portStormText(state, dest) ? h('div.risk-line.warn', portStormText(state, dest)) : null]),
         h('label.check', [
           h('input', { type: 'checkbox', checked: autoRefuel, onchange: (e) => { app.form.autoRefuel[ship.id] = e.target.checked; } }),
           ' Faire le plein automatiquement si nécessaire',
@@ -1588,6 +1619,7 @@ function departTab(app, ship) {
       grudgeAt(state, company, r.p) ? h('span.tag.bad', { title: 'Un gang de ce port en veut à votre compagnie : risque de saisie à l\'escale.' }, '⚠ gang') : null,
       vendettaOf(state, company, r.p) ? h('span.tag.bad', { title: 'Vendetta de la Mafia : un navire à quai cales vides y explose ou disparaît.' }, '🧨 vendetta') : null,
       ship.dark?.to === r.p ? h('span.tag.bad', 'livraison noire') : null,
+      portStormTag(state, r.p), // ouragan : port fermé, annoncé, ou quais engorgés (sim/hurricanes.js)
       lead(r.p) ? h('span.tag.good', { title: `Piste de démarchage : un contrat vous y est réservé jusqu'au ${date(lead(r.p).reservedUntil, true)}.` }, '📋 piste') : null,
       !r.why && !(company.portsServed || []).includes(r.p) ? h('span.tag.good', { title: 'Jamais desservi par votre compagnie : y faire escale compte pour le record « Toutes les escales », et donne un peu de confiance.' }, '✚ nouveau port') : null,
       r.famBlock ? h('span.tag.warn', { title: `Port familial de ${r.famBlock.name} : son plus grand concurrent n'y trouve ni contrat ni démarchage.` }, '♥ rien pour vous') : null,
@@ -1632,6 +1664,28 @@ function lotTick(app, ship, dest, eta) {
 }
 
 // ---------- En mer ----------
+// Ouragan (sim/hurricanes.js) : une décision qui attend, une attente, un détour, une traversée, un mouillage.
+function hurricaneVoyage(app, ship) {
+  const { state } = app, v = ship.voyage, out = [];
+  const storm = (id) => state.storms.find((s) => s.id === id);
+  if (v.askHurr && storm(v.askHurr.id)) {
+    out.push(h('div.risk-box.compact.hur-wait', [
+      h('div.risk-line', [stormPill(storm(v.askHurr.id)), ' barre la route : le navire attend votre décision. S\'il est rattrapé, il le traverse.']),
+      h('button.btn.small', { type: 'button', onclick: () => hurricaneWindow(app, ship.id) }, 'Contourner ou traverser ?'),
+    ]));
+  }
+  if (v.waitStorm && v.waitStorm.until > state.t && storm(v.waitStorm.id)) out.push(h('p.muted', `Il laisse passer ${stormThe(storm(v.waitStorm.id))} : il repart vers le ${date(v.waitStorm.until, true)}.`));
+  for (const [id, x] of Object.entries(v.hurr || {})) {
+    const s = storm(+id);
+    if (!s) continue;
+    if (x.c === 'avoid' && v.path) out.push(h('p.muted', `Il contourne ${stormThe(s)} par la mer.`));
+    if (x.c === 'cross' && !x.hit) out.push(h('p.warn-text', `Il traversera ${stormThe(s)} (force ${x.f}) à ${num(HURRICANE.speed * 100)} % de sa vitesse.`));
+  }
+  const ps = v.anchor && portStormOf(state, v.to);
+  if (ps) out.push(h('p.warn-text', `Au mouillage : ${portName(v.to)} est fermé par ${stormThe(ps)} jusqu'au ${date(ps.until, true)}.`));
+  return out;
+}
+
 function voyageTab(app, ship) {
   const { state, ctx } = app;
   const T = SHIP_TYPES[ship.type];
@@ -1639,7 +1693,7 @@ function voyageTab(app, ship) {
   const route = ctx.shipRoute(ship);
   const left = route ? Math.max(0, route.nm - v.progress) : 0;
   const pos = route ? pointAlong(route, v.progress) : null;
-  const wx = pos ? weatherAt(state, pos.lon, pos.lat) : { force: 4 };
+  const wx = pos ? weatherAt(state, pos.lon, pos.lat, skipOf(ship)) : { force: 4 };
   const contract = ship.cargo?.contractId ? contractById(state, ship.cargo.contractId) : null;
   const eta = etaOf(state, ctx, ship);
   const box = h('div');
@@ -1668,6 +1722,7 @@ function voyageTab(app, ship) {
     box.append(h('p', `${tonnes(ship.cargo.qty)} de ${GOODS[ship.cargo.good].name.toLowerCase()} à vendre à l'arrivée.`));
   } else box.append(h('p.muted', 'Voyage à vide.'));
   if (v.waitCanal) box.append(h('p.warn-text', `Le ${CANAL_NAMES[v.waitCanal]} est fermé : le navire attend sa réouverture.`));
+  box.append(...hurricaneVoyage(app, ship));
 
 
   const speedOut = h('b', `${num1(v.speed)} nœuds`);

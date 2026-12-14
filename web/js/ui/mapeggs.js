@@ -9,16 +9,22 @@
 //   sway (Bateau ivre)          : le navire tangue et zigzague par pixels entiers (jamais de rotation)
 //   whale (Pequod, capitaine Achab) : de temps en temps, une baleine blanche fait surface près de lui
 //   glint (Argo)                : une étincelle d'or à quatre branches quand il porte une affaire en or
-//   flag (Black Pearl, Going Merry, Thousand Sunny, capitaine Luffy) : pavillon noir à tête de mort, qui flotte
+//   flag (Black Pearl, Going Merry, Thousand Sunny, Arcadia, capitaines Luffy et Albator) : pavillon noir à tête de
+//                               mort, qui flotte
 //   cola (Thousand Sunny)       : à pleine vitesse, des bulles de cola caramel qui pétillent derrière la poupe
-//   reactor (Phalanx, Serenity, Enterprise, Faucon Millenium) : lueur de réacteur à la poupe (couleur `glow` de l'œuf)
+//   reactor (Phalanx, Serenity, Enterprise, Faucon Millenium, Arcadia, Hypérion) : lueur de réacteur à la poupe
+//                               (couleur `glow` de l'œuf)
 //   snow (capitaine Elsa)       : des flocons tombent autour du navire
 //   aura (capitaines Goku, Vegeta, Gohan) : à pleine vitesse, un grand halo doré et ses flammes autour de la coque
 //   clone (capitaine Naruto)    : de temps en temps, un double du navire surgit à côté de lui dans un nuage de fumée,
 //                                 navigue 4 s avec lui, puis disparaît dans un autre nuage (eggClone : map.js le dessine)
+//   speed (capitaine Ichigo)    : à pleine vitesse, de fins traits de vitesse le long des flancs et derrière la poupe
+//   fishing (capitaine Gon)     : de temps en temps, une ligne tombe de la poupe et un petit poisson saute hors de l'eau
+//   dragon (navire ou capitaine Tatiana) : un voyage sur `breathEvery`, des flammes jaillissent de l'étrave pendant 3 s,
+//                                 comme un dragon qui crache du feu, et la voix de l'œuf (`breathFile`) part avec elles
 // Les halos (halo, aura) passent sous la coque (drawEggUnder, avant le navire), le reste par-dessus (drawEggFx).
 import { contractById } from '../sim/core.js';
-import { shipEgg, captainEgg } from './eggs.js';
+import { shipEgg, captainEgg, eggDue } from './eggs.js';
 import { INK } from './mapships.js';
 import { isNight } from './mapambient.js';
 import { reducedMotion } from './motion.js';
@@ -30,6 +36,26 @@ const CLONE = { every: 40, show: 0.2, len: 4, puff: 0.7 };
 const SMOKE = '#fbfbf8', SMOKE_SHADE = '#d6dbe1', SMOKE_EDGE = 'rgba(150,160,172,0.9)';
 const BODY = '#eef2f1', BELLY = '#c5d1d3', SPRAY = 'rgba(236,246,250,0.9)', FOAM = 'rgba(255,255,255,0.75)';
 const GOLD = '#f0b93a', GOLD_HI = '#fff3c4', ELMO_HI = '#effaff';
+// Traits de vitesse (Ichigo) : `n` traits, longs de `len` pixels du dessin (plus longs qu'un tiret de route), qui
+// glissent vers l'arrière sur `run` pixels ; encre de jour, pâles de nuit (sinon perdus sur la mer sombre).
+const SPEED = { len: [9, 15], run: 16, day: '23,23,28', night: '236,242,255', a: 0.75 };
+// La pêche (Gon) : toutes les ~38 s de jeu animé, `len` s à l'écran (la ligne tombe, le bouchon flotte, le poisson saute,
+// la ligne remonte) ; jamais pendant la baleine d'un Pequod (avis de Design coordination, 2026-12-14).
+const FISHING = { every: 38, len: 3.4, drop: 0.5, jump: [1.5, 2.6] };
+const FISH = [ // un petit poisson, tête à droite : dos bleu acier (la mer de la carte est trop pâle pour un poisson argenté), ventre clair
+  'b..bbbb.',
+  'bbbbbbob',
+  'b..ssss.',
+];
+const FISH_BACK = '#3f6d96', FISH_BELLY = '#e6eef4', LINE = 'rgba(40,44,52,0.8)', FLOAT_TOP = '#f0b93a', FLOAT_LOW = '#fbfbf8';
+// Le souffle de dragon (Tatiana) : sur un voyage compté, `wait` s de jeu animé après que le navire paraît en mer (la corne
+// et sa voix de départ ont fini), `back` s s'il était hors de l'écran, et seulement en eau libre devant l'étrave (sinon il
+// attend : `retry` s) ; les flammes sortent en `grow` s, durent `len` s, et rentrent dans l'étrave en `fade` s (jamais une
+// boule de feu détachée sur l'eau : elle se lirait comme une explosion ou du pétrole en feu, avis de Design coordination,
+// 2026-12-14). `reach` : leur longueur, `width` : leur largeur au bout (pixels du dessin du navire).
+const DRAGON = { wait: 6, back: 1.5, retry: 0.5, len: 3, grow: 0.35, fade: 0.6, reach: 34, width: 14 };
+const FIRE = ['255,251,222', '255,220,72', '255,156,36', '240,88,30', '176,44,26']; // du cœur jaune pâle au bord rouge sombre
+const WISP = '178,182,192'; // le filet de fumée pâle qui sort de l'étrave quand le souffle s'éteint
 
 // Les touches d'un navire (un Set), ou null. Navires des joueurs seulement. Appelé à chaque image pour chaque navire :
 // les touches d'un couple (nom du navire, nom du capitaine) sont gardées, seule l'affaire en or se relit.
@@ -69,7 +95,7 @@ export function swayOffset(fx, t, seed, u) {
 // que le dessin de cette image ne dise sa taille. Un navire qui vient de prendre la mer a son halo à l'image suivante.
 const lastHalf = new Map();
 
-// Repères en pixels de l'écran : centre, demi-tailles, grille k, sens de l'étrave (u, normé), poupe.
+// Repères en pixels de l'écran : centre, demi-tailles, grille k, sens de l'étrave (u, normé), poupe, étrave.
 function frame(map, x, y, half) {
   const dpr = map.dpr, k = half.k || Math.max(1, Math.round(dpr));
   const cx = Math.round(x * dpr), cy = Math.round(y * dpr), hw = half.hw * dpr, hh = half.hh * dpr;
@@ -77,14 +103,16 @@ function frame(map, x, y, half) {
   const side = !dy; // de profil : la poupe à mi-hauteur de la coque ; tourné : au bord du dessin, dans l'axe
   const L = side ? hw * 0.92 : Math.min(Math.abs(u[0]) > 0.05 ? hw / Math.abs(u[0]) : 1e9, Math.abs(u[1]) > 0.05 ? hh / Math.abs(u[1]) : 1e9) * 0.86;
   const stern = [cx - u[0] * L, cy - u[1] * L + (side ? hh * 0.3 : 0)];
+  const bow = [cx + u[0] * L, cy + u[1] * L + (side ? hh * 0.15 : -2 * k)];
   // S : la hauteur du navire à l'écran (de profil, sa hauteur ; tourné, la plus petite des deux tailles du dessin).
   // beam : demi-largeur de la coque (vues tournées ; de profil, rien : la hauteur du dessin en tient lieu).
-  return { dpr, k, cx, cy, hw, hh, S: Math.min(hw, hh), u, stern, pace: half.pace || 'service', beam: half.beam ? half.beam * dpr : 0 };
+  return { dpr, k, cx, cy, hw, hh, S: Math.min(hw, hh), u, stern, bow, pace: half.pace || 'service', beam: half.beam ? half.beam * dpr : 0 };
 }
 
-// Sous la coque, avant le dessin du navire : le halo vert du Hollandais volant, l'aura dorée à pleine vitesse.
-export function drawEggUnder(map, g, fx, x, y, ship, t, moving) {
-  if (!fx || !(fx.has('halo') || fx.has('aura'))) return;
+// Sous la coque, avant le dessin du navire : le halo vert du Hollandais volant, l'aura dorée à pleine vitesse, les
+// traits de vitesse d'Ichigo (la coque passe par-dessus ceux qui la croisent, en vue de trois quarts surtout).
+export function drawEggUnder(map, g, fx, x, y, ship, t, moving, pos) {
+  if (!fx || !(fx.has('halo') || fx.has('aura') || fx.has('speed'))) return;
   const half = lastHalf.get(ship.id);
   if (!half) return;
   const f = frame(map, x, y, half), still = reducedMotion(), tt = still ? 0 : t;
@@ -93,6 +121,7 @@ export function drawEggUnder(map, g, fx, x, y, ship, t, moving) {
   g.setTransform(1, 0, 0, 1, 0, 0);
   if (fx.has('halo')) ghostHalo(g, f, tt, seed);
   if (fx.has('aura') && moving && f.pace === 'full') aura(g, f, tt, seed, still);
+  if (fx.has('speed') && moving && f.pace === 'full' && !still) speedLines(map, g, f, t, seed, !!pos && isNight(pos.lon, pos.lat));
   g.restore();
 }
 
@@ -119,6 +148,8 @@ export function drawEggFx(map, g, fx, x, y, half, pos, ship, t, moving) {
   if (fx.has('aura') && moving && f.pace === 'full' && !still) sparks(dot, f, t, seed);
   if (fx.has('whale') && !still) whale(map, dot, cx, cy, hw, hh, k, t, seed, fx.has('whales'), dpr);
   if (fx.has('clone') && !still) cloneSmoke(map, dot, f, ship, t);
+  if (fx.has('fishing') && !still && !(fx.has('whale') && whaleOn(t, seed, fx.has('whales')))) fishing(map, dot, f, t, seed);
+  if (fx.has('dragon')) { const e = breathAt(map, ship, f, t); if (e >= 0 && !still) dragonBreath(map, g, dot, f, e, seed, isNight(pos.lon, pos.lat)); }
   g.restore();
 }
 
@@ -379,9 +410,13 @@ const FLUKE = [
   '..o#o..',
   '..o#o..',
 ];
+const whaleAt = (t, seed, often) => {
+  const every = often ? WHALE.both : WHALE.every, n = Math.floor((t + seed * 5) / every);
+  return { n, el: (t + seed * 5) - n * every };
+};
+const whaleOn = (t, seed, often) => whaleAt(t, seed, often).el <= WHALE.len + 0.5;
 function whale(map, dot, cx, cy, hw, hh, k, t, seed, often, dpr) {
-  const every = often ? WHALE.both : WHALE.every;
-  const n = Math.floor((t + seed * 5) / every), el = (t + seed * 5) - n * every;
+  const { n, el } = whaleAt(t, seed, often);
   if (el > WHALE.len) return;
   const r = Math.abs(Math.sin(n * 12.9898 + seed * 78.233) * 43758.5453) % 1; // tirage fixe pour cette apparition
   const side = r < 0.5 ? -1 : 1, left = (r * 10) % 1 < 0.5;
@@ -408,5 +443,154 @@ function whale(map, dot, cx, cy, hw, hh, k, t, seed, often, dpr) {
     const f = (el - 2) / (WHALE.len - 2), rows = Math.round(5 * Math.min(1, f / 0.25, (1 - f) / 0.45)), x0 = wx - 3 * k;
     if (rows > 0) draw(FLUKE.slice(0, rows), x0, wy + (4 - rows) * k, left);
     foam(x0, 7);
+  }
+}
+
+// Capitaine Ichigo à pleine vitesse : de fins traits de vitesse, comme dans un manga, le long des deux flancs et derrière
+// la poupe, de part et d'autre de l'axe. Un trait = une ligne d'un demi-pixel du dessin d'épaisseur, plus longue qu'un
+// tiret de route ; elle glisse vers l'arrière, pâlit et revient (avis de Design coordination, 2026-12-14).
+function speedLines(map, g, f, t, seed, night) {
+  const { k, u, cx, cy, hw, hh, stern } = f, p = [-u[1], u[0]], side = !u[1];
+  const W = side ? hh : (f.beam || f.S); // demi-largeur de la coque vue d'ici
+  const L = Math.hypot(stern[0] - cx, stern[1] - cy) || hw;
+  const th = Math.max(1, Math.round(k / 2)), rgb = night ? SPEED.night : SPEED.day;
+  // [écart à l'axe, départ le long de l'axe] : trois traits par flanc, depuis l'avant de la coque ; deux derrière la poupe,
+  // de part et d'autre du sillage.
+  const lanes = [[W + 2 * k, L * 0.5], [-(W + 2 * k), L * 0.3], [W + 5 * k, L * 0.1], [-(W + 5 * k), L * 0.6],
+    [W + 8 * k, -L * 0.3], [-(W + 8 * k), -L * 0.1], [W * 0.55, -L - 2 * k], [-W * 0.55, -L - 4 * k]];
+  lanes.forEach(([o, a0], i) => {
+    const ph = (t * 1.7 + i * 0.37 + seed) % 1;
+    if (Math.sin(t * 19 + i * 2.7) > 0.9) return; // le trait vacille
+    const len = (SPEED.len[0] + ((i * 5) % (SPEED.len[1] - SPEED.len[0] + 1))) * k;
+    const a = a0 - ph * SPEED.run * k, X0 = cx + u[0] * a + p[0] * o, Y0 = cy + u[1] * a + p[1] * o;
+    // Sur la mer seulement : un trait qui toucherait la terre n'est pas tracé (avis de Design coordination, 2026-12-14).
+    if (!map.atSea(X0 / f.dpr, Y0 / f.dpr) || !map.atSea((X0 - u[0] * len) / f.dpr, (Y0 - u[1] * len) / f.dpr)) return;
+    g.fillStyle = `rgba(${rgb},${(SPEED.a * (1 - ph * 0.85)).toFixed(2)})`;
+    for (let d = 0; d < len; d += th) g.fillRect(Math.round(X0 - u[0] * d), Math.round(Y0 - u[1] * d), th, th);
+  });
+}
+
+// Capitaine Gon : de temps en temps, une ligne tombe de la poupe, un bouchon (blanc, haut ambre : jamais rouge, qui se
+// lirait comme une alerte) flotte derrière, un petit poisson saute hors de l'eau et retombe, puis la ligne remonte.
+// De profil, la ligne descend du pont à l'eau ; vu du dessus ou de trois quarts, elle file en arrière jusqu'au bouchon.
+function fishing(map, dot, f, t, seed) {
+  const n = Math.floor((t + seed * 7 + 19) / FISHING.every), el = (t + seed * 7 + 19) - n * FISHING.every;
+  if (el > FISHING.len) return;
+  const { k, u, cy, hh, stern, dpr } = f, side = !u[1], p = [-u[1], u[0]];
+  const r = Math.abs(Math.sin(n * 12.9898 + seed * 78.233) * 43758.5453) % 1, lr = r < 0.5 ? -1 : 1;
+  const top = side ? [stern[0], stern[1] - hh * 0.7] : stern; // le bout de la canne
+  const water = side ? cy + Math.round(hh * 0.5) : null;
+  const end = side ? [stern[0] - u[0] * 7 * k, water] : [stern[0] - u[0] * 7 * k + p[0] * lr * 6 * k, stern[1] - u[1] * 7 * k + p[1] * lr * 6 * k]; // à côté du sillage
+  if (!map.atSea(end[0] / dpr, end[1] / dpr)) return;
+  // La ligne : elle descend, puis remonte à la fin.
+  const out = Math.min(1, el / FISHING.drop, (FISHING.len - el) / FISHING.drop);
+  const bx = top[0] + (end[0] - top[0]) * out, by = top[1] + (end[1] - top[1]) * out;
+  const steps = Math.max(2, Math.round(Math.hypot(bx - top[0], by - top[1]) / k));
+  for (let i = 1; i < steps; i++) dot(top[0] + ((bx - top[0]) * i) / steps, top[1] + ((by - top[1]) * i) / steps, LINE);
+  const bob = out >= 1 ? Math.round(Math.sin(t * 6 + seed)) * k * 0.5 : 0;
+  dot(bx, by - k + bob, FLOAT_TOP);
+  dot(bx, by + bob, FLOAT_LOW);
+  // Le poisson : un saut en arc depuis le bouchon, vers l'extérieur, avec une gerbe blanche au départ et à l'arrivée.
+  const [j0, j1] = FISHING.jump;
+  if (el < j0 - 0.15 || el > j1 + 0.35) return;
+  const dir = Math.abs(u[0]) > 0.2 ? -Math.sign(u[0]) : lr; // vers l'arrière ; cap nord ou sud : d'un côté
+  const sx = bx + dir * k, ex = sx + dir * 7 * k, sy = by; // il saute là où le bouchon a plongé
+  const splash = (X) => { for (const [x, y] of [[-1, 0], [1, 0], [0, -1], [-2, -1], [2, -1]]) dot(X + x * k, sy + y * k, SPRAY); };
+  if (el < j0 + 0.2) splash(sx);
+  if (el > j1 - 0.1) splash(ex);
+  if (el < j0 || el > j1) return;
+  const q = (el - j0) / (j1 - j0), X = sx + (ex - sx) * q, Y = sy - Math.sin(q * Math.PI) * 7 * k;
+  FISH.forEach((row, jy) => [...row].forEach((ch, ix) => {
+    if (ch === '.') return;
+    const i = dir > 0 ? ix : row.length - 1 - ix;
+    dot(X + (i - 4) * k, Y + (jy - 1) * k, ch === 'o' ? INK : ch === 'b' ? FISH_BACK : FISH_BELLY);
+  }));
+}
+
+// Tatiana : sur un voyage compté (`breathEvery`, comme ses départs : le premier après le baptême, puis un sur N), le temps
+// écoulé dans son souffle de dragon (s), ou -1. Le souffle part `wait` s après que le navire paraît en mer ; s'il était
+// hors de l'écran, il attend qu'on le revoie. Sa voix (`breathFile`) part avec les flammes, une fois, même animations
+// coupées (le temps animé, lui, s'arrête avec la pause : la voix et les flammes restent ensemble).
+const breaths = new Map();
+let breathVoice = null;
+// Un point du souffle : `a` pixels du dessin devant l'étrave, `b` sur le côté ; la pointe monte un peu, comme un souffle.
+const breathRise = (f, a) => (a / DRAGON.reach) ** 2 * 4 * f.k;
+function breathPoint(f, a, b) {
+  const { k, u, bow } = f, p = [-u[1], u[0]];
+  return [bow[0] + (u[0] * a + p[0] * b) * k, bow[1] + (u[1] * a + p[1] * b) * k - breathRise(f, a)];
+}
+// Eau libre devant l'étrave, sur toute la gerbe, ses bords, son halo et le filet de fumée : sinon le souffle attend.
+function clearAhead(map, f) {
+  const D = DRAGON, R = Math.max(8, D.reach * 0.6);
+  const pts = [[D.reach / 2 + R, 0], [D.reach / 2, R * 0.7], [D.reach / 2, -R * 0.7]];
+  for (let a = 0; a <= D.reach + 3; a += 3) {
+    const w = 0.8 + (D.width / 2) * (a / D.reach) ** 0.7 + 3;
+    pts.push([a, 0], [a, w], [a, -w]);
+  }
+  const wisp = [f.bow[0], f.bow[1] - 12 * f.k];
+  return map.atSea(wisp[0] / f.dpr, wisp[1] / f.dpr) && pts.every(([a, b]) => { const [X, Y] = breathPoint(f, a, b); return map.atSea(X / f.dpr, Y / f.dpr); });
+}
+export function onBreath(fn) { breathVoice = fn; } // main.js : la voix de l'œuf, par app.audio
+function breathAt(map, ship, f, t) {
+  const egg = [shipEgg(ship), captainEgg(ship)].find((e) => e?.breathFile);
+  if (!egg) return -1;
+  const n = ship.st?.n ?? 1;
+  let b = breaths.get(ship.id);
+  if (!b || b.n !== n) {
+    b = { n, at: eggDue(ship, egg, egg.breathEvery) ? t + DRAGON.wait : null, last: t, said: false };
+    breaths.set(ship.id, b);
+    if (breaths.size > 200) breaths.delete(breaths.keys().next().value);
+  }
+  if (b.at === null) return -1;
+  if (!b.said && t - b.last > 1) b.at = Math.max(b.at, t + DRAGON.back);
+  b.last = t;
+  if (t < b.at) return -1;
+  if (!b.said && !clearAhead(map, f)) { b.at = t + DRAGON.retry; return -1; }
+  if (!b.said) { b.said = true; breathVoice?.(egg); }
+  return t - b.at <= DRAGON.len ? t - b.at : -1;
+}
+
+// Le souffle : une gerbe de flammes en pixels qui jaillit de l'étrave vers l'avant, s'évase et monte un peu vers la pointe
+// (cœur jaune pâle, bords orange et rouges qui crépitent), quelques braises. Toujours
+// devant l'étrave, jamais sur la coque (ce n'est pas un incendie à bord) ni sur la terre (clearAhead). Halo orangé dessous,
+// plus fort la nuit ; à la fin, la flamme rentre dans l'étrave et un filet de fumée pâle s'en échappe.
+function dragonBreath(map, g, dot, f, e, seed, night) {
+  const D = DRAGON, { k, u, bow } = f, p = [-u[1], u[0]];
+  const end = Math.max(0, (e - (D.len - D.fade)) / D.fade);
+  const a0 = 0, a1 = D.reach * Math.min(1, e / D.grow) * (1 - end); // à la fin, la flamme rentre dans l'étrave
+  const fade = 1 - end * 0.5, fr = Math.floor(e * 14);
+  const at = (a, b) => breathPoint(f, a, b);
+  const mid = at((a0 + a1) / 2, 0), R = Math.max(8 * k, (a1 - a0) * 0.6 * k);
+  glowAt(g, mid[0], mid[1], R, R * 0.7, [[0, `255,170,60,${((night ? 0.45 : 0.35) * fade).toFixed(2)}`], [1, '255,120,40,0']]);
+  const hash = (i, j) => Math.abs(Math.sin(i * 12.9898 + j * 78.233 + fr * 37.719 + seed) * 43758.5453) % 1;
+  // Les cases de la grille du navire (pas k, calée sur l'étrave) qui tombent dans la gerbe.
+  const W = D.width / 2 + 2, pts = [at(a0, -W), at(a0, W), at(a1, -W), at(a1, W)];
+  const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+  const i0 = Math.floor((Math.min(...xs) - bow[0]) / k) - 1, i1 = Math.ceil((Math.max(...xs) - bow[0]) / k) + 1;
+  const j0 = Math.floor((Math.min(...ys) - bow[1]) / k) - 1, j1 = Math.ceil((Math.max(...ys) - bow[1]) / k) + 1;
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+    const X = bow[0] + i * k, Y = bow[1] + j * k;
+    const a = (X - bow[0]) * u[0] / k + (Y - bow[1]) * u[1] / k;
+    if (a < a0 || a > a1 || a < 0) continue;
+    const b = (X - bow[0]) * p[0] / k + (Y + breathRise(f, a) - bow[1]) * p[1] / k;
+    const s = a / D.reach, h = hash(i, j);
+    const w = 0.8 + (D.width / 2) * s ** 0.7 + Math.sin(a * 0.8 - e * 22 + seed) * 0.9 * s;
+    const r = Math.abs(b) / w;
+    if (r > 1 || (r > 0.7 && h < 0.3) || (s > 0.8 && h < (s - 0.8) * 3.5)) continue;
+    if (!map.atSea(X / f.dpr, Y / f.dpr)) continue; // jamais sur la côte : on ne met pas le feu à la terre
+    const ci = Math.min(4, (r < 0.3 ? 0 : r < 0.52 ? 1 : r < 0.76 ? 2 : r < 0.92 ? 3 : 4) + (s > 0.72 ? 1 : 0));
+    dot(X, Y, `rgba(${FIRE[ci]},${(fade * (ci === 4 ? 0.85 : 1)).toFixed(2)})`);
+  }
+  // Des braises qui s'échappent sur les côtés et devant.
+  for (let m = 0; m < 6; m++) {
+    const h1 = hash(m, 91), h2 = hash(m, 37), a = a0 + (a1 - a0) * (0.3 + 0.8 * h1);
+    const side = (h2 < 0.5 ? -1 : 1) * (D.width / 2 * (a / D.reach) + 2 + h2 * 3);
+    const [X, Y] = at(a, side);
+    dot(X, Y - h1 * 3 * k, `rgba(${FIRE[h2 < 0.5 ? 1 : 2]},${fade.toFixed(2)})`);
+  }
+  // Quand il s'éteint : un mince filet de fumée pâle sort de l'étrave et monte (pas de nuage sombre sur l'eau).
+  if (end > 0) for (let m = 0; m < 3; m++) {
+    const life = Math.min(1, end * 1.2 + m * 0.18), [X, Y] = at(1 + m, 0);
+    dot(X + Math.round(Math.sin(e * 9 + m) * 1) * k, Y - (2 + life * 7 + m * 2) * k, `rgba(${WISP},${(0.75 * (1 - life * 0.8)).toFixed(2)})`);
   }
 }

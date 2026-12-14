@@ -1,4 +1,4 @@
-# 09 · Sea risks: incidents, inspections, insurance, pollution, piracy, patrols, weather
+# 09 · Sea risks: incidents, inspections, insurance, pollution, piracy, patrols, weather, crew brawls in port
 
 Every major setback here is shown before departure (rule 1): `incidents.riskProfile/voyageRisk`,
 `inspectionOdds`, `pollution.worstCase` (with the fragile-coast line), the hull ban (`pollution.hullBanned`), `piracy.piracyRisk`, `patrols.patrolRisk`,
@@ -183,9 +183,75 @@ faces, the laugh in the motion), and the parcel winks from the fire locker. An e
 
 ## Weather (`sim/events.js`)
 
-10 storm zones with season, area, force, drift, radius, life, daily rate (winter Atlantic, North
-Sea gales, hurricanes, typhoons, Bay of Bengal and South Indian cyclones, Roaring Forties, North
-Pacific, Mistral, Cape storms). Storms drift hourly (tropical ones recurve). `weatherAt` gives the
-Beaufort force at a point (4 by default; ramps up/down at the start and end of a storm's life).
+11 storm zones with season, area, force, drift, radius, life, daily rate (winter Atlantic, North
+Sea gales, Atlantic hurricanes, western Caribbean hurricanes (Aug–Oct, the ones that reach the Gulf of Mexico and close
+Houston about every 2–3 years; the Atlantic ones recurve north before it), typhoons, Bay of Bengal and South Indian
+cyclones, Roaring Forties, North Pacific, Mistral, Cape storms). Storms drift hourly (tropical ones recurve):
+`stepStorm` is the hour's move, without randomness, so `sim/hurricanes.js` forecasts a storm exactly by stepping a copy.
+`stormForceAt(s, lon, lat, t)` gives one storm's Beaufort force at a point, `weatherAt(state, lon, lat, skip)` the
+strongest (4 by default; ramps up/down at the start and end of a storm's life; `skip` = storms a ship goes around).
 Force affects speed, fuel, wear, cargo damage, incident rate, sinking. Hurricanes/typhoons/cyclones
 of force ≥ 11 reaching a port trigger aid contracts ([10](10-world-events.md)).
+
+### Hurricanes: go around or cross (`sim/hurricanes.js`, owner's pick 2026-12-14)
+
+"Hurricanes barely matter": crossing one cost a few hull points. Now a tropical storm (`isTropical`: Ouragan, Typhon,
+Cyclone) of force ≥ `HURRICANE.force` (10) whose force-10 winds will lie on a ship's route within `look` (24) hours of
+sailing makes the ship choose (`hurricaneHour`, every sea hour before the ship moves; `stormAhead` steps the storm and
+the ship hour by hour). A ship already inside force 10 when the storm is first seen has no choice: the ordinary storm
+rules below apply.
+
+- **Go around** (`avoid`): the faster of a detour on the real sea (`Router.detour` in `sim/routing.js`: a weighted
+  search on the 0.5° grid, each cell `1 + avoidK × (1 − d/radius)` near the forecast track of the eye, land and canals
+  not on the route forbidden, rejoining the route `rejoin` (120) miles after the storm; the ship's route becomes
+  `voyage.path`, cached by `ctx.shipRoute`) or waiting for the storm to pass (`voyage.waitStorm`, up to `waitMax` 96 h,
+  idle burn). No damage: the storm is skipped by `weatherAt` for this ship. The delay counts on contracts.
+- **Cross** (`cross`): 80 % of the speed in the storm (`speed`) instead of the force slowdown, no hourly storm wear and no
+  ordinary storm cargo roll; once, on entering force 10 (`crossingHit`): hull −(F − 8) × [3, 5] points (`hull`; × 1.5
+  under 50 % condition, `worn`/`wornK`), cargo damaged by (F − 8) × [4, 8] % for containers and vehicles, half for
+  general cargo, heavy lifts and reefers, (F − 8) × [0, 1.25] % for bulk, liquid and gas (`cargo`). F is the force the
+  window showed. Incident odds (`weatherRisk`) and the storm sinking roll under 22 % are unchanged.
+- **The window** (`ui/hurricane.js`, rule 1): both options with time, fuel, the contract (on time / late, penalty on
+  hover), hull before → after, cargo share, serious-accident and sinking odds (`stormOdds` in `sim/incidents.js`), and a
+  red line when the hull could fall under `STORM_SINK_BELOW` (22 %). The game pauses; the ship holds position until you
+  answer. Closed without answering, it keeps waiting (voyage tab button « Contourner ou traverser ? », important
+  notification); if the storm reaches it meanwhile, it crosses. While one of your ships faces the storm (to decide,
+  going around, waiting or crossing), « En ce moment » shows a chip « Ouragan · force N » listing each ship's choice
+  (`ui/worldnow.js`).
+- **Kept choice, per ship** (`ship.hurricane`: null / 'avoid' / 'cross'; ship sheet → Équipage → Décisions, or the
+  window's box): the crew decides alone, and asks again if crossing could bring the hull under 22 %, or if the detour
+  makes a contract late that crossing would deliver on time (`keptStands`). A note says what it did.
+- **Captain at the helm** 🧭 and **rivals** pick the cheaper (`crewPick`, `costs`: repairs, cargo, fuel, late penalty,
+  ship days at `dayShare` of the new price, sinking and serious-accident odds; never crossing if the hull could fall
+  under 22 %). The Gambler style (`flambeur`) counts crossing damage at `gambler` (60 %).
+
+Knobs: `HURRICANE` in `sim/hurricanes.js`.
+
+## Crew brawls in port (`sim/brawl.js`)
+
+Owner's idea and rules (2026-12-14; the numbers below are his pick « Build as proposed »). Ships of two rival companies
+docked in the same port can brawl on the quay. A small speed bump (rule 1: no warning before docking), never a major setback.
+
+- **When** (`brawlDaily`, in `daily` after `bigDaily`): each day, each port where ships of at least two companies are
+  docked and able to brawl rolls `BRAWL.chance` 2 %; on a hit, one ship is picked at random among them, then one of
+  another company. At most one brawl per port per day. Estimate, not measured: about 3 a year involving an 8-ship fleet.
+- **Who can brawl** (`canBrawl`): docked with the crew aboard: waiting, loading, unloading or under repair (`BUSY_OK`).
+  Not at sea, laid up, detained (or about to be), seized, hijacked, held, hiring a crew, recovering, on a yard job, nor a
+  bankrupt company's ship. A ship that brawled sits out `BRAWL.rest` 30 days (`ship.brawlT`), so a loser kept at the
+  quay is not beaten twice.
+- **Who wins** (`brawlWinner`, owner's order): more Combattants points (`rank(ship, 'combat')`), then the higher crew
+  level (`ship.crew`: de base < confirmé < chevronné < vieux briscards), then more XP points (`pointsEarned`), then the
+  bigger ship (`SHIP_TYPES[type].dwt`), then a coin toss. Rivals hardly ever train Combattants (`aiPriority` in
+  `sim/crew.js`: third choice for general cargo ships only), so one point already wins most brawls against them.
+- **Winner**: `BRAWL.trust` +1 trust (`changeTrust`, source « bagarres gagnées »).
+- **Loser** (`laidLow`): `BRAWL.days` 2 days more in port. Loading, unloading or repairs end 2 days later; a waiting ship
+  rests (`busyWhat` `'convalescence'`, map tag « L'équipage se remet d'une bagarre » (orange with the cycle icon, like a reactivation: the crew comes back aboard), counted as stopped in the
+  timesheet; when it ends: « Le X a son équipage remis sur pied à … », an `idle` note); a planned departure waits. The
+  contract on board (loading or unloading) gets the same 2 days on its `deadline`, so a brawl never makes a delivery
+  late. City tenders, cargo loans and dark jobs keep their dates.
+- **Seen**: rival against rival, same rules, only in each ship's log (no news). When a player's ship is involved: a
+  `brawl` note `{won, by, port, shipId, rivalShipId}` (the text says what decided it: « Vos combattants ont fait la
+  différence », « Pas de chance »…), a `fleet` news item, both ship logs. `main.js` plays the `brawl` film
+  (`brawlSceneOpts`: variant `win` / `lose`, `rival` ship and its colour, `port`, `by`) when `SCENES.brawl` exists and
+  ☰ → Scènes → « Bagarres d'équipage : scène / notification » is on (`KEYS.brawlScenes`, `brawlScenesOn`); otherwise a
+  toast (orange when lost). The film itself is drawn by the scenes thread.

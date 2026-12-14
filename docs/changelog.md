@@ -3,6 +3,54 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.044
+
+Hurricanes become a real choice and can close ports, crews of rival ships can brawl on the quay, and both get their own
+films. Hurricanes and crew brawls are **not balance-tested** yet (they wait for the final balance pass).
+
+### New
+
+- **Go around or cross a hurricane.** When a storm of force 10 or more will lie on a ship's route within 24 hours, the
+  game pauses and a window shows both options with their cost: going around (or waiting for the storm to pass) costs
+  time and fuel but no damage; crossing keeps 80 % of the speed but the hull and the cargo suffer (containers and
+  vehicles the most, bulk and tankers the least). Serious-accident odds are shown, with a red line when the hull could
+  fall low enough to sink.
+- **Keep the choice per ship** (in the window, or ship sheet → Crew → Decisions): the crew then decides alone and only
+  asks again when crossing could sink the ship or the detour would make a contract late. Captains at the helm and
+  rivals pick the cheaper option.
+- **Ports closed by hurricanes.** A hurricane passing over a port closes it for 1 to 7 days by force, announced 24 hours
+  ahead, then the quays stay congested for as long. Contract deadlines for that port move back by the closure; ships
+  arriving wait at anchor. Shown in the news, the important notifications, « En ce moment », the port page, the Set
+  sail list and the departure risks. A new hurricane zone in the western Caribbean reaches the Gulf of Mexico.
+- **Hurricanes stand out on the map:** clouds grey with force, a darker sea and rain from force 10, the danger zone
+  rimmed in blue, the eye's forecast track for 72 hours, and lightning at force 11 and 12.
+- **Crew brawls.** Two ships of rival companies docked in the same port can brawl on the quay (2 % a day per port).
+  More Combattants points win, then the more seasoned crew, then experience, then the bigger ship. The winner gains a
+  little trust; the loser stays 2 more days in port, and the contract on board gets 2 more days so it is never made
+  late. A ship that brawled sits out 30 days.
+- **Two new films:** a hurricane hitting one of your ports, and a crew brawl on the quay (won or lost). Each can be set
+  to scene or notification in ☰ → Scènes.
+- **A name flag for the selected ship:** a sailcloth flag with its name and company colour replaces the big ring.
+- **Rival names in their colour** inside sentences (news, notifications, dialogs), so you see at a glance who did what.
+- **Contracts a slower speed can reach stay listed.** A contract out of fuel range only at the slider's speed is no
+  longer hidden in « Hors de portée »: it shows greyed with the fastest speed that reaches it, and the speed slider
+  stays on the Contracts tab.
+- **New ships from the Chantier tab:** the plaque of a yard that builds new ships opens the broker on that yard.
+- **A calmer intro:** the coaster sails slower toward the sun, and only one horn sounds before the title song.
+- **More hidden voices,** and a famous name can now speak on a ship too.
+
+### Fixes
+
+- **Arctic routes hidden under the top bar.** Fully zoomed out, the top bar covered everything north of about 77° N,
+  ships on the Northern Sea Route included. Cause: the world's top edge sat at the screen's top edge. Guard: the map
+  can now be dragged down until the world's top sits just under the bar (`topInset()` in `ui/map.js`, read live from
+  the bar), the opening view unchanged.
+- **A future good's name cut off in its goods tile.** « Conteneurs de centres de données » needed three lines in its
+  tile; renamed « Data center modulaire » (English « Modular data centre »), and the English « Trucks and heavy
+  equipment » became « Trucks and diggers ».
+- **A ship and its captain both due a departure sound** only played the ship's; the captain now speaks once the ship's
+  sound ends, and the same sound never plays twice.
+
 ## v0.043
 
 Ship equipment is reworked around a new Chantier tab, ships are seen from the bow in port and at sea, and three

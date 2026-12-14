@@ -17,6 +17,8 @@ import { paintCouncil } from './councilscene.js';
 import { paintPortWorks } from './portworks.js';
 import { paintTitanic } from './titanicscene.js';
 import { paintNewGear } from './equipscenes.js';
+import { paintHurricanePort } from './hurricanescene.js';
+import { paintBrawl } from './brawlscene.js';
 import { paintStowPlan, paintDropOff } from './dealplan.js';
 import { paintGangLevel, paintContacts } from './gangscenes.js';
 import { paintNewGood } from './goodscenes.js';
@@ -2255,6 +2257,10 @@ export const SCENES = {
   // Un nouvel équipement arrive dans les chantiers (note 'newgear', une fois par partie) : son film (ui/equipscenes.js), sans texte.
   // variant : l'équipement ('ia', 'rotors', 'nanos').
   newGear: { title: 'Nouvel équipement', mood: 'good', loop: [4.8, 7.6], draw(g, t, o) { paintNewGear(g, t, o); } },
+  // L'œil d'un ouragan passe près d'un port (variant 'tropical' | 'city', force 10 à 12, o.ship : le navire du joueur à quai).
+  hurricanePort: { title: 'Ouragan sur le port', mood: 'bad', loop: [4.8, 7.6], draw(g, t, o) { paintHurricanePort(g, t, o); } },
+  // Bagarre d'équipages à quai (variant 'win' | 'lose', o.ship : le vôtre, o.rival + o.rivalColor : celui du rival).
+  brawl: { title: 'Bagarre sur le quai', mood: 'bad', loop: [5.6, 7.6], draw(g, t, o) { paintBrawl(g, t, o); } },
   // Les glaces reviennent : la neige tombe, la banquise gagne le port (variante 'sea' : le
   // passage du Nord-Est se referme sous les aurores, un ours polaire s'avance sur la glace).
   freeze: {
@@ -2737,6 +2743,9 @@ export const councilScenesOn = () => readFlag(KEYS.councilScenes, true);
 export const setCouncilScenesOn = (on) => writeFlag(KEYS.councilScenes, on);
 // Préférence : les petits films de votre entrepôt (oui par défaut). Coupée, l'avis reste une notification (avec « Entrepôt »).
 export const depotScenesOn = () => readFlag(KEYS.depotScenes, true);
+// Ouragan sur un de vos ports (port d'attache, entrepôt, navire à quai ou attendu : sim/hurricanes.js) : le film, ou la notification.
+export const hurricaneScenesOn = () => readFlag(KEYS.hurricaneScenes, true);
+export const setHurricaneScenesOn = (on) => writeFlag(KEYS.hurricaneScenes, on);
 export const setDepotScenesOn = (on) => writeFlag(KEYS.depotScenes, on);
 // Les variantes de la scène « Colis livré » (main.js en tire une au hasard, jamais deux fois de suite).
 export const PAID_VARIANTS = ['quai', 'cafe', 'scooter', 'taxi'];
@@ -2749,3 +2758,6 @@ export const darkNewsOn = () => readFlag(KEYS.darkNews, true);
 export const setDarkNewsOn = (on) => writeFlag(KEYS.darkNews, on);
 export const hostileScenesOn = () => readFlag(KEYS.hostileScenes, true);
 export const setHostileScenesOn = (on) => writeFlag(KEYS.hostileScenes, on);
+// Préférence : le film d'une bagarre d'équipage sur les quais (sim/brawl.js), oui par défaut. Coupée, une notification.
+export const brawlScenesOn = () => readFlag(KEYS.brawlScenes, true);
+export const setBrawlScenesOn = (on) => writeFlag(KEYS.brawlScenes, on);
