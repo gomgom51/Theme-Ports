@@ -41,6 +41,7 @@ import { initWorldNow, stepWorldNow } from './ui/worldnow.js';
 import { initSeaOrder, stepSeaOrder } from './ui/seaorder.js';
 import { hasUnread } from './ui/newspaper.js';
 import { companiesNamed, eggsDaily, piratesRepelled, searchQuip, shipHome } from './ui/eggs.js';
+import { onBreath } from './ui/mapeggs.js';
 import { SCENES, showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, campaignScenesOn, darkNewsOn, councilScenesOn, depotScenesOn, PAID_VARIANTS, shipKind } from './ui/scenes.js';
 import { sceneShipOf, sceneListing, LISTING_COLOR } from './ui/sceneship.js';
 import { EVENT_SCENES } from './ui/scenes-world.js';
@@ -123,6 +124,8 @@ const app = {
 
 // Boîtes de dialogue : le bruit du tampon, calé sur le contact (volume des bruitages).
 dialogHooks.onStamp = (delay) => app.audio.play('stamp', delay);
+// Œuf de Pâques : le souffle de dragon de Tatiana sur la carte part avec sa voix (ui/mapeggs.js).
+onBreath((egg) => app.audio.playEgg(egg, 0, { file: egg.breathFile, voice: egg.breathVoice }));
 
 // ---------- Carte ----------
 initScale(); // taille de l'interface : suit la taille de l'écran (et le réglage du menu ☰), avant tout dessin

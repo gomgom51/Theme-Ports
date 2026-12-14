@@ -23,7 +23,9 @@ import { ALL_SHIP_NAMES } from './names.js';
 //             'whale', 'glint', 'flag' (pavillon pirate), 'cola' (bulles brunes à pleine vitesse), 'reactor' (lueur de
 //             réacteur à la poupe, couleur `glow`), 'snow' (flocons quand il navigue), 'aura' (halo doré à pleine vitesse),
 //             'clone' (de temps en temps, un double du navire surgit dans la fumée, navigue 4 s à côté, puis disparaît),
-//             'speed' (traits de vitesse à pleine vitesse), 'fishing' (une ligne à la poupe, un petit poisson qui saute)
+//             'speed' (traits de vitesse à pleine vitesse), 'fishing' (une ligne à la poupe, un petit poisson qui saute),
+//             'dragon' (un voyage sur `breathEvery`, des flammes jaillissent de l'étrave 3 s ; sa voix `breathFile`, un
+//             fichier pour les deux langues, part avec elles)
 //   Son (ui/audio.js) :
 //     file  : web/sons/oeufs/<file>.mp3 ; sans fichier, le son synthétisé `synth` joue
 //     voice : le fichier est une voix, en deux prises : <file>-fr.mp3 et <file>-en.mp3, selon la langue du joueur
@@ -84,7 +86,7 @@ export const EASTER_EGGS = [
   { id: 'gandalf', kind: 'ship', names: ['Gandalf', 'Gandalf le Gris', 'Gandalf the Grey', 'Gandalf le Blanc', 'Gandalf the White', 'Mithrandir'],
     toast: 'Un vieux navire gris, qui ne se presse jamais.', arriveFile: 'gandalf', arriveVoice: true, arriveEvery: 20 },
   { id: 'tatiana', kind: 'ship', names: ['Tatiana'], toast: 'Le plus beau bateau du port.', nameFile: ['tatiana-bateau', 'tatiana-beau'], file: 'tatiana-bon-vent', on: ['depart'], every: 10,
-    arriveFile: 'tatiana-arrivee', arriveEvery: 15 },
+    arriveFile: 'tatiana-arrivee', arriveEvery: 15, map: 'dragon', breathFile: 'tatiana-magie', breathEvery: 10 },
   // Compagnies
   { id: 'indes', kind: 'company', names: ['Compagnie des Indes', 'Compagnie des Indes orientales', 'Compagnie française des Indes orientales', 'French East India Company'],
     file: 'indes', voice: true, on: ['rename'], toast: 'Les vieilles routes des Indes vous attendent.', news: (co) => `${co.name} renaît, deux siècles et demi après sa dissolution.` },
@@ -143,7 +145,7 @@ export const EASTER_EGGS = [
   { id: 'raynor', kind: 'captain', names: ['Raynor', 'Jim Raynor', 'James Raynor'], toast: 'Un ancien shérif monte à bord, l\'air de quelqu\'un qui a vu pire.',
     nameFile: 'raynor-nom', nameVoice: true, file: 'raynor', voice: true, on: ['depart'], every: 10 },
   { id: 'tatiana-cap', kind: 'captain', names: ['Tatiana'], toast: 'La capitaine prend la barre.', nameFile: 'tatiana-capitaine', file: 'tatiana-bon-vent', on: ['depart'], every: 10,
-    arriveFile: 'tatiana-arrivee', arriveEvery: 15 },
+    arriveFile: 'tatiana-arrivee', arriveEvery: 15, map: 'dragon', breathFile: 'tatiana-magie', breathEvery: 10 },
 ];
 
 // Un navire et son capitaine qui vont ensemble : le mot du baptême change ; `file` / `voice` : une voix du couple, jouée au

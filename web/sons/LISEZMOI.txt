@@ -111,8 +111,9 @@ oeufs/tatiana-*.mp3  voix des œufs « Tatiana » (choix de l'auteur), enregistr
             Tatiana », de 8,85 à 11,2 s de sa prise), silences coupés, -17 LUFS (4 dB au-dessus des autres voix, demande de
             l'auteur : à mesure égale, elles paraissaient plus faibles ; « capitaine » compressée et à -14,5 LUFS, plus forte encore).
             Ajoutées le 2026-12-14 (prises de l'auteur telles quelles, silences du début et de la fin coupés, -16,5 LUFS) :
-            « arrivee » (navire ou capitaine, à la première arrivée après le baptême puis une sur quinze) et « elsa » (la
-            capitaine sur un navire au nom d'Elsa, au baptême)
+            « arrivee » (navire ou capitaine, à la première arrivée après le baptême puis une sur quinze), « elsa » (la
+            capitaine sur un navire au nom d'Elsa, au baptême) et « magie » (avec le souffle de dragon sur la carte, aux
+            mêmes voyages que « bon-vent »)
 oeufs/nemo-fr.mp3, oeufs/nemo-en.mp3  voix de l'œuf de Pâques du capitaine « Nemo » (au baptême, une prise par
             langue), enregistrée par l'auteur du jeu. Silences coupés, souffle atténué, -21 LUFS
 oeufs/flint-fr.mp3, oeufs/flint-en.mp3  le perroquet du capitaine « Flint » (au baptême, puis au premier encaissement
