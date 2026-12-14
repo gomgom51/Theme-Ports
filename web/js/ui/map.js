@@ -22,6 +22,8 @@ import { eggFx, swayOffset, drawEggFx, drawEggUnder, eggClone } from './mapeggs.
 import { iceSheet, drawIce } from './mapice.js';
 import { drawStyledGround, mapStyle, SEA_INK } from './mapstyle.js';
 import { starAt } from '../sim/mafia.js';
+import { stepStorm } from '../sim/events.js';
+import { HURRICANE } from '../sim/hurricanes.js';
 import { darkPorts } from '../sim/dark.js';
 import { drawStar } from './mafiastar.js';
 
@@ -1278,20 +1280,58 @@ export class MapView {
   }
 
   // Tempête : bandes nuageuses en spirale autour du centre (sens inverse des aiguilles d'une montre
-  // au nord, dans le sens au sud), œil et mur de l'œil pour les cyclones tropicaux, halo teinté selon
-  // la force (jaune 7-8, orange 9-10, rouge 11-12). Petite à l'écran : le symbole météo du cyclone.
+  // au nord, dans le sens au sud), œil et mur de l'œil pour les cyclones tropicaux. Les nuages grisent avec la force
+  // (blancs à 7, gris sombre à 12 ; choix du propriétaire 2026-12-14). Sous la force d'un ouragan (HURRICANE.force) :
+  // halo teinté selon la force (jaune 7-8, orange 9). À partir d'elle : la zone de danger exacte (s.radius, liseré
+  // outremer à hachures), la mer assombrie, la pluie, la trajectoire prévue, et à 11-12 des éclairs jaune pâle.
+  // Petite à l'écran : le symbole météo du cyclone.
   drawStorm(g, x, y, r, s, now) {
-    const TAU = Math.PI * 2;
+    const TAU = Math.PI * 2, u = mapSize().ui;
     const hue = s.force >= 11 ? '214,58,50' : s.force >= 9 ? '230,126,20' : '214,170,30';
     const tropical = TROPICAL.has(s.name);
     const dir = s.lat >= 0 ? -1 : 1;
     const rot = dir * now * (tropical ? 0.45 : 0.25) + (s.lon * 7.3 % TAU);
-    const rg = g.createRadialGradient(x, y, 0, x, y, r * 1.1);
-    rg.addColorStop(0, `rgba(${hue},0.36)`);
-    rg.addColorStop(0.55, `rgba(${hue},0.16)`);
-    rg.addColorStop(1, `rgba(${hue},0)`);
-    g.fillStyle = rg;
-    g.beginPath(); g.arc(x, y, r * 1.1, 0, TAU); g.fill();
+    const wild = s.force >= HURRICANE.force;
+    const grey = Math.max(0, Math.min(1, (s.force - 7) / 5)); // 0 à force 7, 1 à force 12
+    const mix = (a, b) => a.map((v, i) => Math.round(v + (b[i] - v) * grey)).join(',');
+    if (wild) {
+      // Mer assombrie sous l'ouragan, puis la zone de danger : là où sa force s'applique.
+      const dg = g.createRadialGradient(x, y, 0, x, y, r * 1.1);
+      dg.addColorStop(0, 'rgba(38,62,104,0.30)'); dg.addColorStop(0.6, 'rgba(38,62,104,0.15)'); dg.addColorStop(1, 'rgba(38,62,104,0)');
+      g.fillStyle = dg; g.beginPath(); g.arc(x, y, r * 1.1, 0, TAU); g.fill();
+      if (r >= 22) {
+        g.save();
+        g.fillStyle = 'rgba(36,36,184,0.06)'; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+        g.lineWidth = 4 * u; g.strokeStyle = 'rgba(251,248,241,0.8)'; g.stroke();
+        g.lineWidth = 1.8 * u; g.strokeStyle = 'rgba(36,36,184,0.95)'; g.stroke();
+        // Hachures tournées vers l'intérieur : le mur de la tempête (ni une zone de pirates, ni l'anneau d'un embargo).
+        const nh = Math.max(16, Math.round((TAU * r) / (10 * u)));
+        g.beginPath();
+        for (let i = 0; i < nh; i++) {
+          const a = (i / nh) * TAU, c = Math.cos(a), sn = Math.sin(a);
+          g.moveTo(x + c * r, y + sn * r); g.lineTo(x + c * (r - 5.5 * u), y + sn * (r - 5.5 * u));
+        }
+        g.lineWidth = 1.5 * u; g.stroke();
+        // Pluie : de fines hachures obliques sous les bandes.
+        g.beginPath(); g.arc(x, y, r * 0.92, 0, TAU); g.clip();
+        g.beginPath();
+        let seed = Math.abs(Math.round(s.lon * 1000)) + 7;
+        const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+        for (let i = 0; i < Math.round(r * 1.6); i++) {
+          const a = rnd() * TAU, d = Math.sqrt(rnd()) * r * 0.9, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d, l = (3 + rnd() * 4) * u;
+          g.moveTo(px, py); g.lineTo(px - l * 0.45, py + l);
+        }
+        g.strokeStyle = 'rgba(48,66,96,0.36)'; g.lineWidth = 1.1 * u; g.stroke();
+        g.restore();
+      }
+    } else {
+      const rg = g.createRadialGradient(x, y, 0, x, y, r * 1.1);
+      rg.addColorStop(0, `rgba(${hue},0.36)`);
+      rg.addColorStop(0.55, `rgba(${hue},0.16)`);
+      rg.addColorStop(1, `rgba(${hue},0)`);
+      g.fillStyle = rg;
+      g.beginPath(); g.arc(x, y, r * 1.1, 0, TAU); g.fill();
+    }
 
     if (r < 22) {
       // Symbole : deux crochets autour d'un rond (cyclone), ou deux arcs (tempête).
@@ -1301,7 +1341,7 @@ export class MapView {
       for (let k = 0; k < 2; k++) {
         g.beginPath();
         for (let i = 0; i <= 10; i++) {
-          const u = i / 10, rho = 7 + u * (tropical ? 8 : 6), th = rot + k * Math.PI - dir * u * 1.7;
+          const v = i / 10, rho = 7 + v * (tropical ? 8 : 6), th = rot + k * Math.PI - dir * v * 1.7;
           const px = x + rho * Math.cos(th), py = y + rho * Math.sin(th);
           if (i) g.lineTo(px, py); else g.moveTo(px, py);
         }
@@ -1321,25 +1361,27 @@ export class MapView {
       for (let k = 0; k < arms; k++) {
         const len = tropical ? 1 : k ? 0.55 : 1; // dépression : une longue virgule et un bras court
         for (let i = 0; i < n * len; i++) {
-          const u = i / (n - 1);
-          const rho = r0 + u * (r * 0.95 - r0);
-          const th = rot + (k * TAU) / arms - dir * u * sweep;
-          const size = Math.max(0.6, grow + r * (tropical ? 0.16 : 0.14) * (1 - 0.72 * u) * (0.82 + 0.18 * Math.sin(i * 2.3 + k * 1.9)));
+          const v = i / (n - 1);
+          const rho = r0 + v * (r * 0.95 - r0);
+          const th = rot + (k * TAU) / arms - dir * v * sweep;
+          const size = Math.max(0.6, grow + r * (tropical ? 0.16 : 0.14) * (1 - 0.72 * v) * (0.82 + 0.18 * Math.sin(i * 2.3 + k * 1.9)));
           const px = x + rho * Math.cos(th) + dx, py = y + rho * Math.sin(th) + dy;
           g.moveTo(px + size, py); g.arc(px, py, size, 0, TAU);
         }
       }
     };
     const off = Math.max(1.5, r * 0.035);
-    puffs(off, off * 1.3, 0); g.fillStyle = 'rgba(28,50,70,0.2)'; g.fill();
-    puffs(0, 0, 0); g.fillStyle = 'rgba(255,255,255,0.8)'; g.fill();
-    puffs(-off * 0.4, -off * 0.5, -Math.max(1, r * 0.03)); g.fillStyle = 'rgba(255,255,255,0.75)'; g.fill();
+    // Ombre portée, dessous, flancs, sommets : du blanc au gris d'orage avec la force.
+    puffs(off * (1 + 0.4 * grey), off * (1.3 + 0.5 * grey), off * 0.4 * grey); g.fillStyle = `rgba(${mix([28, 50, 70], [40, 44, 56])},${(0.2 + 0.2 * grey).toFixed(2)})`; g.fill();
+    puffs(0, 0, 0); g.fillStyle = `rgba(${mix([255, 255, 255], [122, 126, 136])},${(0.8 + 0.15 * grey).toFixed(2)})`; g.fill();
+    puffs(-off * 0.4, -off * 0.5, -Math.max(1, r * 0.03)); g.fillStyle = `rgba(${mix([255, 255, 255], [164, 168, 177])},${(0.75 + 0.2 * grey).toFixed(2)})`; g.fill();
+    if (grey > 0) { puffs(-off * 0.9, -off * 1.1, -Math.max(1.6, r * 0.07)); g.fillStyle = `rgba(${mix([255, 255, 255], [202, 205, 212])},0.9)`; g.fill(); }
 
     // Masse nuageuse centrale.
     const core = r * (tropical ? 0.32 : 0.2);
     const cg = g.createRadialGradient(x, y, 0, x, y, core);
-    cg.addColorStop(0, 'rgba(255,255,255,0.98)');
-    cg.addColorStop(0.7, 'rgba(255,255,255,0.9)');
+    cg.addColorStop(0, `rgba(${mix([255, 255, 255], [152, 156, 166])},0.98)`);
+    cg.addColorStop(0.7, `rgba(${mix([255, 255, 255], [184, 188, 197])},0.9)`);
     cg.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = cg;
     g.beginPath(); g.arc(x, y, core, 0, TAU); g.fill();
@@ -1355,10 +1397,79 @@ export class MapView {
       g.beginPath(); g.arc(x + 0.6, y + 0.8, eye + Math.max(1.5, r * 0.03), 0, TAU); g.stroke();
     }
 
+    if (wild) {
+      this.stormTrack(g, s, u);
+      if (s.force >= 11) this.lightning(g, x, y, r, s, now, u);
+    }
     // Force (et nom quand la place le permet), sous le centre pour laisser voir l'œil.
     const force = Math.round(s.force); // la force décroît par fractions hors des tropiques (events.js)
     const text = r >= 46 ? `${tr(s.name)} · ${force}` : String(force);
     this.badge(g, x, y + Math.min(r * 0.6, core + 16), text, `rgb(${hue})`);
+  }
+
+  // Éclairs jaune pâle cernés d'encre (choix du propriétaire 2026-12-14 : à distinguer des nuages), derrière l'œil
+  // (à l'opposé de sa marche, pour laisser lisibles les ports qu'il va toucher), jamais juste dessous (le nom et la
+  // force). Un éclat bref à peu près une fois par seconde ; immobiles sans animations (motion.js).
+  lightning(g, x, y, r, s, now, u) {
+    const still = reducedMotion(), beat = Math.floor(now * 1.3 + s.lon), ph = now * 1.3 + s.lon - beat;
+    if (!still && ph >= 0.14) return;
+    let seed = ((still ? s.id : beat) * 7919 + 13) % 2147483647 || 3;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let b = 0; b < (s.force >= 12 ? 2 : 1); b++) {
+      let a = Math.atan2(-s.vn, s.ve) + Math.PI + (rnd() - 0.5) * 1.4;
+      const dd = Math.atan2(Math.sin(a - Math.PI / 2), Math.cos(a - Math.PI / 2));
+      if (Math.abs(dd) < 0.7) a = Math.PI / 2 + (dd < 0 ? -0.7 : 0.7);
+      const d = r * (0.16 + rnd() * 0.24);
+      let px = x + Math.cos(a) * d, py = y + Math.sin(a) * d - 8 * u;
+      g.save(); g.lineJoin = 'miter'; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(px, py);
+      for (let i = 0; i < 4; i++) { px += (i % 2 ? 5 : -6) * u; py += 7 * u; g.lineTo(px, py); }
+      g.shadowColor = 'rgba(255,238,140,0.95)'; g.shadowBlur = 14 * u;
+      g.strokeStyle = 'rgba(28,42,51,0.85)'; g.lineWidth = 4.6 * u; g.stroke();
+      g.shadowBlur = 0; g.strokeStyle = '#fff3a0'; g.lineWidth = 2.4 * u; g.stroke();
+      g.restore();
+    }
+  }
+
+  // Trajectoire prévue de l'œil : la marche exacte de la simulation (stepStorm), heure par heure, jusqu'à trois jours ou
+  // la fin de la tempête ; un losange par jour, une flèche au bout. Elle s'interrompt autour des ports, pour ne barrer
+  // ni leur anneau ni celui d'un siège.
+  stormTrack(g, s0, u) {
+    const t = this.state?.t || 0, hours = Math.min(72, Math.max(0, (s0.until || t) - t));
+    if (hours < 6) return;
+    const memo = this.stormPaths || (this.stormPaths = new WeakMap());
+    let k = memo.get(s0);
+    if (!k || k.t !== t) {
+      const c = { ...s0 }, pts = [[c.lon, c.lat]];
+      for (let h = 1; h <= hours; h++) { stepStorm(c); if (h % 3 === 0 || h === hours) pts.push([c.lon, c.lat]); }
+      memo.set(s0, (k = { t, pts }));
+    }
+    const xy = k.pts.map(([lo, la]) => this.toScreen(lo, la));
+    g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); g.rect(-50, -50, this.w + 100, this.h + 100);
+    for (const p of Object.values(PORTS)) {
+      const [px, py] = this.toScreen(p.lon, p.lat);
+      if (px < -40 || py < -40 || px > this.w + 40 || py > this.h + 40) continue;
+      g.moveTo(px + 17 * u, py); g.arc(px, py, 17 * u, 0, Math.PI * 2, true);
+    }
+    g.clip('evenodd');
+    const path = () => { g.beginPath(); xy.forEach(([px, py], i) => (i ? g.lineTo(px, py) : g.moveTo(px, py))); };
+    path(); g.lineWidth = 4.2 * u; g.strokeStyle = 'rgba(251,248,241,0.8)'; g.stroke();
+    path(); g.lineWidth = 2 * u; g.strokeStyle = 'rgba(28,42,51,0.78)'; g.stroke();
+    // Flèche au bout.
+    const [ax, ay] = xy[xy.length - 1], [bx, by] = xy[xy.length - 2], an = Math.atan2(ay - by, ax - bx), L = 9 * u;
+    g.beginPath(); g.moveTo(ax + Math.cos(an) * 3 * u, ay + Math.sin(an) * 3 * u);
+    g.lineTo(ax - Math.cos(an - 0.5) * L, ay - Math.sin(an - 0.5) * L); g.lineTo(ax - Math.cos(an + 0.5) * L, ay - Math.sin(an + 0.5) * L); g.closePath();
+    g.fillStyle = 'rgba(28,42,51,0.85)'; g.fill();
+    // Un losange par jour (24 h, 48 h), le numéro du jour dedans.
+    g.font = `800 ${Math.round(8.5 * u)}px ${SANS}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (let d = 1; d * 8 < xy.length - 1; d++) {
+      const [px, py] = xy[d * 8], q = 6.4 * u;
+      g.beginPath(); g.moveTo(px, py - q); g.lineTo(px + q, py); g.lineTo(px, py + q); g.lineTo(px - q, py); g.closePath();
+      g.fillStyle = 'rgba(28,42,51,0.95)'; g.fill(); g.lineWidth = 1.4 * u; g.strokeStyle = 'rgba(251,248,241,0.95)'; g.stroke();
+      g.fillStyle = '#fbf8f1'; g.fillText(String(d), px, py + 0.5 * u);
+    }
+    g.restore();
   }
 
   // Épingle du siège : pointe sur le port, tête ronde aux couleurs de la compagnie, maison blanche.

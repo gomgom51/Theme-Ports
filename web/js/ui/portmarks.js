@@ -75,15 +75,20 @@ const INK = '#1c2a33', LIGHT = '#fbf8f1';
 const P2 = (f) => { const p = new Path2D(); f(p); return p; };
 const seg = (a, b, c, d) => P2((p) => { p.moveTo(a, b); p.lineTo(c, d); });
 const SHAPES = {
-  // Ouragan : l'œil et ses deux bras en crochet.
-  storm: {
-    strokes: [
-      [P2((p) => p.arc(0, 0, 3.6, 0, Math.PI * 2)), 2.3],
-      [P2((p) => { p.moveTo(3.6, -1); p.quadraticCurveTo(5, -9, -4, -10); }), 2.3],
-      [P2((p) => { p.moveTo(-3.6, 1); p.quadraticCurveTo(-5, 9, 4, 10); }), 2.3],
-    ],
-    fills: [],
-  },
+  // Ouragan : la spirale de la carte, un œil et trois bras enroulés dans le même sens (plus lisible à 16 px que le
+  // symbole météo, qui se lit « S » ou « 2 »).
+  storm: (() => {
+    const strokes = [];
+    for (let k = 0; k < 3; k++) {
+      strokes.push([P2((p) => {
+        for (let i = 0; i <= 12; i++) {
+          const v = i / 12, rho = 4.4 + v * 7.2, th = (k * 2 * Math.PI) / 3 + v * 1.9;
+          if (i) p.lineTo(rho * Math.cos(th), rho * Math.sin(th)); else p.moveTo(rho * Math.cos(th), rho * Math.sin(th));
+        }
+      }), 2.6]);
+    }
+    return { strokes, fills: [P2((p) => p.arc(0, 0, 2.6, 0, Math.PI * 2))] };
+  })(),
   ice: (() => {
     const strokes = [];
     for (let k = 0; k < 3; k++) {

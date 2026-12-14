@@ -87,7 +87,8 @@ of its radius of a port (`near`, nominal force ≥ 10), the port is announced cl
 Chittagong, Manila about one; Houston every 2–3 years with the western Caribbean zone, [09](09-sea-risks.md)).
 - **Warning** (24 h): news, a note to the companies concerned (home port, warehouse, a ship docked there, sailing or
   planned there), the important notifications, a chip in « En ce moment », a mark under the port's name on the map
-  (`portmarks.js` kind `storm`, drawn by the map thread), a tag in the Set sail list and a line in the departure risks.
+  (`portmarks.js` kind `storm`: an ultramarine `#2424b8` line, and on hover a tag with the map's swirl, three arms
+  round an eye; the meteorological symbol read « S » or « 2 » at 16 px), a tag in the Set sail list and a line in the departure risks.
   Ships may still leave. **Force majeure**: every contract from or to the port has its deadline pushed back by the
   closure length, at the warning.
 - **Closed** (`portClosed`, `closedWhy`): no departure (`actions.launch`), a planned departure waits (`busyWhat`
@@ -98,6 +99,18 @@ Chittagong, Manila about one; Houston every 2–3 years with the western Caribbe
   that scene exists and ☰ → Scènes « Ouragans sur les ports » is on.
 - **Backlog**: from reopening, loading and unloading take × 1.5 (`backlog`) for as many days as the closure lasted
   (`handlingDelay`, called by `actions.startBusy`). The port page and the Escale tab say so.
+- **On the map** (`map.js` `drawStorm`, owner's picks 2026-12-14: « A and B », light yellow lightning, clouds greyer with
+  force): the clouds go from white at force 7 to storm grey at 12 (`grey`, every puff pass and the core). Under
+  `HURRICANE.force` a storm keeps its soft halo in the force colour. From it: the sea darkens under the storm, rain
+  hatches it, the danger zone (`s.radius`, where its force applies) gets a faint tint and an ultramarine rim on a cream
+  line with short hatches turned inward (not the pirates' red tint and rim, not the embargo ring), and the eye's
+  forecast track is drawn (`stormTrack`: the same `stepStorm` as the simulation, so it is exact; up to 72 h, an ink
+  line on a cream halo, an arrow, ink diamonds « 1 » « 2 » at 24 and 48 h, cut around every port ring so no home ring
+  is crossed out). At force 11–12, light yellow bolts with an ink outline (`lightning`: one at 11, two at 12) flash about
+  once a second behind the eye (opposite its heading, never straight under it: the ports ahead and the force label stay
+  readable); with ☰ → Animations off they stay still. Design coordination's flags fixed before the pick: no red or orange
+  (pirates, embargo, company Rouge and Orange), no indigo (legend and shadow victory colours), no charcoal (oil spills),
+  neutral greys (slate blue read as violet).
 
 The refinery crisis was the owner's call to make tankers less of a safe default (CLAUDE.md); it is
 shown in news, important notifications and the tankers' Contracts tab. The AI's virtuous leaning
