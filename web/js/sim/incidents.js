@@ -106,6 +106,20 @@ export function rollIncident(rng, ship, { age, force, nearCoast }) {
   return inc;
 }
 
+// Traversée d'un ouragan (sim/hurricanes.js) : chances, sur `hours` heures de vent de force `force`, d'un incident grave
+// (incendie, abordage, échouement, voie d'eau, gros temps qui fait ripper la cargaison) et d'y perdre le navire, avec
+// l'état de coque `condition`. Les mêmes règles que rollIncident et sinkChance, comptées pour la fenêtre du choix.
+export function stormOdds(ship, age, force, hours, condition = ship.condition) {
+  const s = { ...ship, condition };
+  const kinds = incidentKinds(s, age, force, false);
+  const severe = kinds.filter(([k]) => ['incendie', 'abordage', 'echouement', 'voie_eau'].includes(k) || (k === 'gros_temps' && force >= 10));
+  const p = (INCIDENT_BASE / D) * RISK.incidents * CREW_LEVELS[ship.crew || 0].safety * wearRisk(condition, age) * weatherRisk(force)
+    * (sumW(kinds) / sumW(incidentKinds(s, age, force, false, false))) * (sumW(severe) / sumW(kinds));
+  const serious = 1 - (1 - p) ** hours;
+  const storm = condition < STORM_SINK_BELOW && force >= 10 ? 1 - (1 - 0.004 * (force - 9)) ** hours : 0;
+  return { serious, sink: Math.min(1, serious * sinkChance(condition, force, ship.crew) + storm) };
+}
+
 // Texte de l'incident pour le journal et les notifications.
 export function incidentText(inc, ship) {
   const G = ship.cargo ? GOODS[ship.cargo.good] : null;

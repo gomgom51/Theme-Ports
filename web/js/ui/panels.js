@@ -1,5 +1,6 @@
 // Panneaux : flotte, port, courtier, bureau, marchés, aide (le journal : ui/newspaper.js).
 import { homeBonusBox } from './homebonus.js';
+import { portStormText } from './hurricane.js';
 import { depotSection } from './depot.js';
 import { DEPOT } from '../data/depot.js';
 import { HOME, homeKind, embargoedPort, setLender, electricLead, greenTaxCut, taxRate, taxDue, taxDateText } from '../sim/home.js';
@@ -210,6 +211,7 @@ export function portPanel(app, id) {
   if (isStrict(id)) body.append(h('p.hint', { title: 'Port exigeant : les navires usés (sous 55 %, 62 % après 20 ans) risquent d\'y être retenus, mis à l\'amende et réparés d\'office aux frais de l\'armateur.' }, 'Port exigeant : navires usés retenus (sous 55 %, 62 % après 20 ans).'));
   body.append(h('p', ['Terminaux : ', ...P.terminals.map((t) => h('span.tag', HOLDS[t]))]));
   if (state.strikes[id] > state.t) body.append(h('p.warn-text', `Grève des dockers jusqu'au ${date(state.strikes[id], true)}.`));
+  if (portStormText(state, id)) body.append(h('p.warn-text', portStormText(state, id))); // ouragan sur le port (sim/hurricanes.js)
   // Grands travaux (sim/works.js) : annoncés, puis ouverts ; ce qui change et quand.
   const works = worksAt(state, id), wp = works && projectOf(works);
   if (wp) body.append(h('p.hint', works.done ? `🚧 Grands travaux : ${wp.name}, ouvert le ${date(works.open, true)}. Ce qui change : ${worksEffects(wp).join(', ')}.` : `🚧 Grands travaux : ${wp.name}, ouverture prévue le ${date(works.open, true)}. Ce qui change : ${worksEffects(wp).join(', ')}.`));

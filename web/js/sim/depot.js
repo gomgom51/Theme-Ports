@@ -59,6 +59,16 @@ export function depotRisks(state, d) {
   };
 }
 
+// Ouragan sur le port (sim/hurricanes.js) : la facture du toit, comme une tempête du mois. hurricane : le film de
+// l'ouragan sur le port suffit (main.js ne joue pas celui de l'entrepôt).
+export function depotStormHit(state, c, notes) {
+  const d = depotOf(c);
+  if (!d || c.bankrupt) return;
+  const cost = depotRisks(state, d).damage.cost;
+  book(state, c, -cost, 'entrepot');
+  if (c.human && notes) notes.push({ company: c.id, port: d.port, kind: 'entrepot-degats', hurricane: true, good: null, tonnes: 0, amount: cost, cause: 'tempete', text: `Ouragan sur ${portName(d.port)} : le toit de votre entrepôt est à refaire, ${money(cost)} de réparations.` });
+}
+
 // ---------- Bâtiment ----------
 export function buildDepot(state, companyId) {
   const c = state.companies[companyId];

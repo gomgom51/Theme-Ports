@@ -347,6 +347,7 @@ export function createShip(state, rng, owner, typeId, { port, age = 0, condition
     aiRetire: null, // IA : commande du navire neuf qui le remplace (vendu à sa livraison, sim/ai.js)
     aiLate: null, // IA : tirage du raté de renouvellement (null : pas encore ; 0 : à l'heure ; sinon remplacé à partir de cette date)
     guardsNext: false, // gardes armés cochés pour le prochain départ (sim/piracy.js GUARDS)
+    hurricane: null, // choix gardé devant un ouragan, 'avoid' ou 'cross' (fiche → Équipage, sim/hurricanes.js) ; null : il demande
     papers: null, // papiers réécrits (sim/shady.js) : ancien marquage caché, que les inspecteurs peuvent remonter
     fogg: null, // œuf de Pâques du capitaine « Fogg » : le pari du tour du monde en cours (ui/eggs.js)
     eggHome: 0, // œuf de Pâques du capitaine « Ulysse » : retours au port d'attache depuis son baptême (ui/eggs.js)

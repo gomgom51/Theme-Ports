@@ -226,13 +226,15 @@ export class MapView {
   }
   // Cadre une route dans la partie visible (sous la barre, à gauche du panneau), en glissant
   // doucement ; ne bouge pas si elle est déjà entièrement visible, et ne fait que dézoomer.
-  fitRoute(points) {
+  // opts.x0 : bord gauche de la partie visible (une fenêtre à gauche, ui/hurricane.js) ; opts.zoomIn : cadre aussi en
+  // zoomant, même si tout est déjà visible.
+  fitRoute(points, opts = {}) {
     if (!points?.length) return;
     const right = this.visibleRight();
     if (right < this.w * 0.35) return; // panneau presque plein écran (téléphone) : rien à cadrer
-    const area = { x0: 16, x1: right - 16, y0: 110, y1: this.h - 60 };
+    const area = { x0: opts.x0 ?? 16, x1: right - 16, y0: 110, y1: this.h - 60 };
     const inside = points.every(([lon, lat]) => { const [x, y] = this.toScreen(lon, lat); return x > area.x0 && x < area.x1 && y > area.y0 && y < area.y1; });
-    if (inside) return;
+    if (inside && !opts.zoomIn) return;
     const lons = [points[0][0]];
     for (let i = 1; i < points.length; i++) {
       let l = points[i][0];
@@ -244,7 +246,7 @@ export class MapView {
     const minLon = Math.min(...lons), maxLon = Math.max(...lons), minLat = Math.min(...lats), maxLat = Math.max(...lats);
     const w = area.x1 - area.x0, h = area.y1 - area.y0;
     const fit = Math.min(w / Math.max(1, (maxLon - minLon) * 1.12), h / Math.max(1, (maxLat - minLat) * 1.12));
-    const scale = Math.max(this.minScale, Math.min(this.view.scale, fit));
+    const scale = Math.max(this.minScale, Math.min(opts.zoomIn ? 48 : this.view.scale, fit));
     const cLon = (minLon + maxLon) / 2, cLat = (minLat + maxLat) / 2;
     let cx = cLon + (this.w / 2 - (area.x0 + w / 2)) / scale;
     let cy = -cLat + (this.h / 2 - (area.y0 + h / 2)) / scale;
