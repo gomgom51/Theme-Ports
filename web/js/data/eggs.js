@@ -1,3 +1,6 @@
+import { ALL_SHIP_NAMES } from './names.js';
+import { CAPTAIN_NAMES } from './ships.js';
+
 // Œufs de Pâques des noms : certains noms de navire, de compagnie ou de capitaine cachent un clin d'œil. Rien qui
 // compte (choix du propriétaire, 2026-12-05) : un mot au baptême, une brève dans le journal, une ligne du journal de
 // bord, un son, une touche sur la carte. Jamais d'argent, de chances ni de record : aucun nom ne doit devenir un passage
@@ -43,6 +46,7 @@
 //   askSail : compagnie : chaque départ donné à la main demande confirmation (ui/eggs.js, sailAsk)
 //   cash    : capitaine : le mot à chaque encaissement (contrat ou vente de négoce) de son navire
 //   wager   : capitaine : un tour du monde (360° de longitude dans le même sens) en moins de `wager` jours
+// Un nom de navire marche aussi pour un capitaine, et l'inverse, pour la voix seulement (voiceEggFor, plus bas).
 export const EASTER_EGGS = [
   // Navires
   { id: 'nautilus', kind: 'ship', names: ['Nautilus'], file: 'nautilus', synth: 'sonar', on: ['rename', 'depart'], toast: 'Mobilis in mobili.', map: 'bubbles' },
@@ -196,6 +200,25 @@ export const eggFor = (name, kind = 'ship') => {
   if (exact) return exact;
   const words = ` ${norm(String(name).replace(/[\u0027\u2019]s\b/gi, ' '))} `;
   return WORDS.find((w) => w.e.kind === kind && w.names.some((n) => words.includes(n)))?.e || null;
+};
+
+// La voix d'un nom connu, qu'il soit porté par le navire ou par le capitaine (choix du propriétaire, 2026-12-14) : un nom
+// d'œuf de l'autre sorte (« Goku » pour un navire, « Nautilus » pour un capitaine) dit ses répliques aux mêmes moments
+// (baptême, départ, arrivée, encaissement), comptées comme celles de cette sorte. Le son seulement : ni mot au baptême, ni
+// brève, ni touche sur la carte, ni règle à part (le naufrage du « Titanic », la saisie, le pari de Fogg : eggFor seul).
+// L'œuf de la sorte même passe avant ; un navire et un capitaine qui ont chacun le leur suivent les règles habituelles.
+// Jamais un nom que le jeu donne tout seul à cette sorte (« Ulysse » est un nom de navire du jeu).
+const OTHER = { ship: 'captain', captain: 'ship' };
+const GIVEN = { ship: new Set(ALL_SHIP_NAMES.map(norm)), captain: new Set(CAPTAIN_NAMES.map(norm)) };
+const MIRRORS = new Map(); // l'œuf de l'autre sorte, vu comme un œuf de celle-ci (`mirror`), un seul objet par œuf et par sorte
+export const voiceEggFor = (name, kind = 'ship') => {
+  const own = eggFor(name, kind);
+  if (own || !OTHER[kind] || !name || GIVEN[kind].has(norm(name))) return own;
+  const egg = eggFor(name, OTHER[kind]);
+  if (!egg) return null;
+  const key = `${kind}|${egg.id}`;
+  if (!MIRRORS.has(key)) MIRRORS.set(key, { ...egg, kind, mirror: true });
+  return MIRRORS.get(key);
 };
 
 // Le mot du baptême quand le navire et son capitaine vont ensemble, ou null.
