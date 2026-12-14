@@ -108,7 +108,7 @@ export function drawEggUnder(map, g, fx, x, y, ship, t, moving, pos) {
   g.setTransform(1, 0, 0, 1, 0, 0);
   if (fx.has('halo')) ghostHalo(g, f, tt, seed);
   if (fx.has('aura') && moving && f.pace === 'full') aura(g, f, tt, seed, still);
-  if (fx.has('speed') && moving && f.pace === 'full' && !still) speedLines(g, f, t, seed, !!pos && isNight(pos.lon, pos.lat));
+  if (fx.has('speed') && moving && f.pace === 'full' && !still) speedLines(map, g, f, t, seed, !!pos && isNight(pos.lon, pos.lat));
   g.restore();
 }
 
@@ -435,7 +435,7 @@ function whale(map, dot, cx, cy, hw, hh, k, t, seed, often, dpr) {
 // Capitaine Ichigo à pleine vitesse : de fins traits de vitesse, comme dans un manga, le long des deux flancs et derrière
 // la poupe, de part et d'autre de l'axe. Un trait = une ligne d'un demi-pixel du dessin d'épaisseur, plus longue qu'un
 // tiret de route ; elle glisse vers l'arrière, pâlit et revient (avis de Design coordination, 2026-12-14).
-function speedLines(g, f, t, seed, night) {
+function speedLines(map, g, f, t, seed, night) {
   const { k, u, cx, cy, hw, hh, stern } = f, p = [-u[1], u[0]], side = !u[1];
   const W = side ? hh : (f.beam || f.S); // demi-largeur de la coque vue d'ici
   const L = Math.hypot(stern[0] - cx, stern[1] - cy) || hw;
@@ -449,6 +449,8 @@ function speedLines(g, f, t, seed, night) {
     if (Math.sin(t * 19 + i * 2.7) > 0.9) return; // le trait vacille
     const len = (SPEED.len[0] + ((i * 5) % (SPEED.len[1] - SPEED.len[0] + 1))) * k;
     const a = a0 - ph * SPEED.run * k, X0 = cx + u[0] * a + p[0] * o, Y0 = cy + u[1] * a + p[1] * o;
+    // Sur la mer seulement : un trait qui toucherait la terre n'est pas tracé (avis de Design coordination, 2026-12-14).
+    if (!map.atSea(X0 / f.dpr, Y0 / f.dpr) || !map.atSea((X0 - u[0] * len) / f.dpr, (Y0 - u[1] * len) / f.dpr)) return;
     g.fillStyle = `rgba(${rgb},${(SPEED.a * (1 - ph * 0.85)).toFixed(2)})`;
     for (let d = 0; d < len; d += th) g.fillRect(Math.round(X0 - u[0] * d), Math.round(Y0 - u[1] * d), th, th);
   });
