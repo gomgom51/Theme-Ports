@@ -1,5 +1,6 @@
 // « En ce moment » dans la barre du haut (choix du propriétaire, 2026-12-05 : le fil qui défilait n'était pas lu).
-// Immobiles, une pastille par chose en vigueur qui change vos affaires : canal fermé ou limité, grève, crise du raffinage,
+// Immobiles, une pastille par chose en vigueur qui change vos affaires : canal fermé ou limité, grève, port fermé par un
+// ouragan, crise du raffinage,
 // glaces, et les événements du monde (pétrole, céréales, acier, fret…) tant que leur histoire dure. Chaque pastille :
 // une icône, un ou deux mots, des flèches (vert : ça vous rapporte, rouge : ça vous coûte, à l'encre quand ça dépend
 // de vous), les jours restants si la fin est connue, et le nombre de vos navires touchés (le bord rouge le dit aussi).
@@ -18,6 +19,8 @@ import { holdFor, oilCrisis } from '../sim/economy.js';
 import { ICE_PLACES, ICE_PASSAGES } from '../sim/ice.js';
 import { frontWorthy } from './newspaper.js';
 import { BIG_KINDS, rumourText } from '../sim/bigjob.js';
+import { portStormOf, stormThe } from '../sim/hurricanes.js';
+import { portStormText } from './hurricane.js';
 
 const FRESH_H = 72;     // heures de jeu : losange sarcelle « nouveau »
 const STORY_DAYS = 60;  // jours : durée d'une pastille d'événement sans fin annoncée (récolte, Chine, fret…)
@@ -94,6 +97,27 @@ export function worldNow(state, ctx, cid) {
     const n = storyOf(state, 'greve', (x) => x.text.includes(portName(p)));
     out.push({ key: `greve:${p}`, t: n?.t ?? state.t, parts: [['⛔', `Grève · ${portName(p)}`, 0, null]], days: daysLeft(state, until), ships: list.length,
       tip: tipOf(n ? storyLines(n) : `Les dockers de ${portName(p)} sont en grève.`, `Jusqu'au ${date(until)}.`, shipsLines(list)) });
+  }
+  // Ouragans sur les ports (sim/hurricanes.js) : annoncé ou fermé ; vos navires attendus, à quai ou en route.
+  for (const p of Object.keys(state.portStorms || {})) {
+    const r = portStormOf(state, p);
+    if (!r || r.phase === 'engorgé') continue;
+    const list = mine.filter((s) => (s.port === p && s.status !== 'sea') || s.voyage?.to === p || s.plan?.to === p);
+    out.push({ key: `ouragan:${p}`, t: r.warn, parts: [['⚠', `Ouragan · ${portName(p)}`, 0, null]], days: daysLeft(state, r.until), ships: list.length,
+      tip: tipOf(portStormText(state, p), shipsLines(list)) });
+  }
+  // Ouragans en mer qui barrent la route de vos navires : à décider, contourné, attendu ou traversé.
+  for (const s of state.storms || []) {
+    const list = mine.filter((x) => x.status === 'sea' && x.voyage && (x.voyage.askHurr?.id === s.id || x.voyage.waitStorm?.id === s.id || x.voyage.hurr?.[s.id]));
+    if (!list.length) continue;
+    const what = (x) => {
+      const v = x.voyage, c = v.hurr?.[s.id]?.c;
+      if (v.askHurr?.id === s.id) return `${x.name} attend votre décision.`;
+      if (v.waitStorm?.id === s.id) return `${x.name} attend que ${stormThe(s)} passe.`;
+      return c === 'avoid' ? `${x.name} contourne ${stormThe(s)}.` : `${x.name} traverse ${stormThe(s)}.`;
+    };
+    out.push({ key: `tempete:${s.id}`, t: Math.min(...list.map((x) => x.voyage.askHurr?.t ?? state.t)), parts: [['⚠', `${s.name} · force ${Math.round(s.force)}`, 0, null]], ships: list.length,
+      tip: tipOf(list.map(what)) });
   }
   // Crise mondiale du raffinage
   if (oilCrisis(state)) {

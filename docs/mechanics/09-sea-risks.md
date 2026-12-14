@@ -183,9 +183,46 @@ faces, the laugh in the motion), and the parcel winks from the fire locker. An e
 
 ## Weather (`sim/events.js`)
 
-10 storm zones with season, area, force, drift, radius, life, daily rate (winter Atlantic, North
-Sea gales, hurricanes, typhoons, Bay of Bengal and South Indian cyclones, Roaring Forties, North
-Pacific, Mistral, Cape storms). Storms drift hourly (tropical ones recurve). `weatherAt` gives the
-Beaufort force at a point (4 by default; ramps up/down at the start and end of a storm's life).
+11 storm zones with season, area, force, drift, radius, life, daily rate (winter Atlantic, North
+Sea gales, Atlantic hurricanes, western Caribbean hurricanes (Aug–Oct, the ones that reach the Gulf of Mexico and close
+Houston about every 2–3 years; the Atlantic ones recurve north before it), typhoons, Bay of Bengal and South Indian
+cyclones, Roaring Forties, North Pacific, Mistral, Cape storms). Storms drift hourly (tropical ones recurve):
+`stepStorm` is the hour's move, without randomness, so `sim/hurricanes.js` forecasts a storm exactly by stepping a copy.
+`stormForceAt(s, lon, lat, t)` gives one storm's Beaufort force at a point, `weatherAt(state, lon, lat, skip)` the
+strongest (4 by default; ramps up/down at the start and end of a storm's life; `skip` = storms a ship goes around).
 Force affects speed, fuel, wear, cargo damage, incident rate, sinking. Hurricanes/typhoons/cyclones
 of force ≥ 11 reaching a port trigger aid contracts ([10](10-world-events.md)).
+
+### Hurricanes: go around or cross (`sim/hurricanes.js`, owner's pick 2026-12-14)
+
+"Hurricanes barely matter": crossing one cost a few hull points. Now a tropical storm (`isTropical`: Ouragan, Typhon,
+Cyclone) of force ≥ `HURRICANE.force` (10) whose force-10 winds will lie on a ship's route within `look` (24) hours of
+sailing makes the ship choose (`hurricaneHour`, every sea hour before the ship moves; `stormAhead` steps the storm and
+the ship hour by hour). A ship already inside force 10 when the storm is first seen has no choice: the ordinary storm
+rules below apply.
+
+- **Go around** (`avoid`): the faster of a detour on the real sea (`Router.detour` in `sim/routing.js`: a weighted
+  search on the 0.5° grid, each cell `1 + avoidK × (1 − d/radius)` near the forecast track of the eye, land and canals
+  not on the route forbidden, rejoining the route `rejoin` (120) miles after the storm; the ship's route becomes
+  `voyage.path`, cached by `ctx.shipRoute`) or waiting for the storm to pass (`voyage.waitStorm`, up to `waitMax` 96 h,
+  idle burn). No damage: the storm is skipped by `weatherAt` for this ship. The delay counts on contracts.
+- **Cross** (`cross`): 80 % of the speed in the storm (`speed`) instead of the force slowdown, no hourly storm wear and no
+  ordinary storm cargo roll; once, on entering force 10 (`crossingHit`): hull −(F − 8) × [3, 5] points (`hull`; × 1.5
+  under 50 % condition, `worn`/`wornK`), cargo damaged by (F − 8) × [4, 8] % for containers and vehicles, half for
+  general cargo, heavy lifts and reefers, (F − 8) × [0, 1.25] % for bulk, liquid and gas (`cargo`). F is the force the
+  window showed. Incident odds (`weatherRisk`) and the storm sinking roll under 22 % are unchanged.
+- **The window** (`ui/hurricane.js`, rule 1): both options with time, fuel, the contract (on time / late, penalty on
+  hover), hull before → after, cargo share, serious-accident and sinking odds (`stormOdds` in `sim/incidents.js`), and a
+  red line when the hull could fall under `STORM_SINK_BELOW` (22 %). The game pauses; the ship holds position until you
+  answer. Closed without answering, it keeps waiting (voyage tab button « Contourner ou traverser ? », important
+  notification); if the storm reaches it meanwhile, it crosses. While one of your ships faces the storm (to decide,
+  going around, waiting or crossing), « En ce moment » shows a chip « Ouragan · force N » listing each ship's choice
+  (`ui/worldnow.js`).
+- **Kept choice, per ship** (`ship.hurricane`: null / 'avoid' / 'cross'; ship sheet → Équipage → Décisions, or the
+  window's box): the crew decides alone, and asks again if crossing could bring the hull under 22 %, or if the detour
+  makes a contract late that crossing would deliver on time (`keptStands`). A note says what it did.
+- **Captain at the helm** 🧭 and **rivals** pick the cheaper (`crewPick`, `costs`: repairs, cargo, fuel, late penalty,
+  ship days at `dayShare` of the new price, sinking and serious-accident odds; never crossing if the hull could fall
+  under 22 %). The Gambler style (`flambeur`) counts crossing damage at `gambler` (60 %).
+
+Knobs: `HURRICANE` in `sim/hurricanes.js`.

@@ -41,7 +41,8 @@ import { initWorldNow, stepWorldNow } from './ui/worldnow.js';
 import { initSeaOrder, stepSeaOrder } from './ui/seaorder.js';
 import { hasUnread } from './ui/newspaper.js';
 import { companiesNamed, eggsDaily, searchQuip, shipHome } from './ui/eggs.js';
-import { SCENES, showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, campaignScenesOn, darkNewsOn, councilScenesOn, depotScenesOn, PAID_VARIANTS, shipKind } from './ui/scenes.js';
+import { SCENES, showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, campaignScenesOn, darkNewsOn, councilScenesOn, depotScenesOn, hurricaneScenesOn, PAID_VARIANTS, shipKind } from './ui/scenes.js';
+import { hurricaneWindow } from './ui/hurricane.js';
 import { sceneShipOf, sceneListing, LISTING_COLOR } from './ui/sceneship.js';
 import { EVENT_SCENES } from './ui/scenes-world.js';
 import { spillReport } from './ui/risk.js';
@@ -959,10 +960,28 @@ function handleNotes(notes) {
     }
     // Entrepôt du port d'attache (sim/depot.js) : ouverture, vol, marchandise abîmée, bâtiment endommagé, stock vendu
     // par la banque. « Entrepôt » ouvre la page du port d'attache.
+    // Ouragan droit devant (sim/hurricanes.js) : la fenêtre du choix, le temps arrêté jusqu'à la décision.
+    if (n.kind === 'hurricane') {
+      const cid = n.company;
+      paused = true;
+      popup(() => { if (cid !== app.ui.activeCompany) switchCompany(cid); return hurricaneWindow(app, n.shipId); }, (decided) => !decided);
+      continue;
+    }
+    // Le choix gardé ou le capitaine ont décidé : un mot, sans arrêter le temps.
+    if (n.kind === 'hurricaneAuto') { toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 9000, action: 'Voir', onAction: () => app.focusShip(n.shipId) }); continue; }
+    // Ouragan sur un de vos ports : annoncé 24 h avant (un mot), puis il frappe (le film, si le fil des scènes l'a dessiné).
+    if (n.kind === 'portStorm') {
+      const cid = n.company, open = () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('port', n.port); };
+      // Le film (ui/hurricanescene.js) : la ville et ses tours pour un grand port, les palmiers ailleurs ; votre navire à quai s'il y en a un.
+      const docked = app.state.ships.find((s) => s.owner === cid && s.port === n.port && s.status !== 'sea');
+      if (n.phase === 'fermé' && scenes && SCENES.hurricanePort && hurricaneScenesOn()) playScene('hurricanePort', { port: n.port, force: n.force, variant: (PORTS[n.port]?.size || 0) >= 4 ? 'city' : 'tropical', ship: docked ? sceneShipOf(app.state, docked) : null, title: `${n.storm} sur ${portName(n.port)}`, text: prefixOf(n) + n.text, color: companyColor(cid) });
+      else toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 12000, action: 'Port', onAction: open });
+      continue;
+    }
     if (n.kind?.startsWith('entrepot-') || n.kind === 'depotBank') {
       const cid = n.company;
       toast(prefixOf(n) + n.text, { kind: n.kind === 'entrepot-construit' ? 'money' : n.kind === 'depotBank' ? 'bad' : 'warn', timeout: 12000, action: 'Entrepôt', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('port', n.port); } });
-      const film = depotFilm(n); // le petit film (ui/scenes.js, scène « warehouse ») ; la vente par la banque n'en a pas
+      const film = !n.hurricane && depotFilm(n); // le petit film (ui/scenes.js, scène « warehouse ») ; la vente par la banque n'en a pas, l'ouragan a le sien
       if (scenes && film && depotScenesOn()) playScene('warehouse', { variant: film[0], title: film[1], text: prefixOf(n) + n.text, color: companyColor(cid) });
       continue;
     }

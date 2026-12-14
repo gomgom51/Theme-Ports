@@ -47,22 +47,30 @@ canal tolls paid, escort-out paid, `voyage` object created, trip record, tender 
   draft limit during drought, NSR unless `nsrUsable` (open now and safe for `ICE.nsrHorizon` 20 days)
   and draft ≤ 14. The NSR is only routed when safe (never a gamble).
 - After changing port coordinates or the map: `npm run build:world` / `build:distances`.
+- Hurricane detour (`Router.detour(from, to, weight, canals, pad)`, [09](09-sea-risks.md)): a weighted search on the
+  grid in a window around the two points, string-pulled without cutting deeper into the storm; the ship's route then
+  becomes `voyage.path` (the part already sailed + the detour + the rest of the route), which `ctx.shipRoute` uses
+  instead of the port-to-port route (canal positions recomputed).
 
 ## One hour at sea (`sailHour`)
 
+0. At anchor off a port closed by a hurricane (`voyage.anchor`) → idle burn; enters at reopening.
 1. Waiting at a closed canal → idle burn until it reopens.
 2. Stalled (breakdown, piracy, patrol) → idle burn.
-3. Weather at position (`weatherAt`): speed × (1 − 0.08 per force above 6, min 0.45) at force ≥ 7;
-   condition < 50 slows; mecanique skill speeds up.
+2b. Hurricane ahead (`hurricaneHour`, [09](09-sea-risks.md)): waiting for the player's choice or for the storm to pass
+   → idle burn; a new hurricane on the route → choice (window, kept choice, captain, AI), detour applied at once.
+3. Weather at position (`weatherAt`, avoided storms skipped): speed × (1 − 0.08 per force above 6, min 0.45) at force ≥ 7
+   (a hurricane crossed by choice: at least × 0.8); condition < 50 slows; mecanique skill speeds up.
 4. Crew XP; new point → note (human) or `aiTrain`.
 5. Canal crossing: NSR re-frozen → icebreaker escort fee; Suez/Panama closed → stop and wait.
-6. Progress; fuel burn (+6 % per force above 6); wear (+storm wear at force ≥ 9).
-7. Storm ≥ 9 first encounter: cargo damage chance `0.25 + (force−9)×0.12 + (100−cond)/300`.
+6. Progress; fuel burn (+6 % per force above 6); wear (+storm wear at force ≥ 9, not in a hurricane crossed by choice).
+7. Hurricane crossed by choice, first hour in force ≥ 10: the hull and cargo hit shown in the window (`crossingHit`).
+   Other storms ≥ 9, first encounter: cargo damage chance `0.25 + (force−9)×0.12 + (100−cond)/300`.
 8. Incident roll ([09](09-sea-risks.md)); severe with polluting cargo → partial spill; possible sinking.
 9. Piracy roll; coastguard patrol roll (only with a parcel).
 10. Sinking if condition 0, or < 22 in force ≥ 10 storm.
 11. Out of fuel → emergency bunkering (30 % tank at 2.5× price + 40 k$, 24 h stop, trust −1).
-12. Arrived → `arrive`.
+12. Arrived → `arrive`; destination closed by a hurricane → at anchor (step 0).
 
 ## Arrival sequence (`arrive`)
 

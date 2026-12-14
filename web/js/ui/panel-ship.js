@@ -13,6 +13,8 @@ import * as act from '../sim/actions.js';
 import { shipById, contractById, portName, creditLimit, interestRate, loanOwedAt } from '../sim/core.js';
 import { quoteSellNow, priceSwing, tradeVerdict, cargoUnitNow, tenderRoom, tenderSeen, lenderTerms, FINANCE, financedShare, loanRoom, lotAt, lotRoom, buyableStock, DUBIOUS, dubiousAt, dubiousStory, dubiousRisk } from '../sim/trade.js';
 import { weatherAt } from '../sim/events.js';
+import { skipOf, portStormOf, stormThe, HURRICANE } from '../sim/hurricanes.js';
+import { hurricaneWindow, hurricaneSetting, stormPill, portStormText, portStormTag } from './hurricane.js';
 import { pointAlong } from '../sim/routing.js';
 import { CANAL_NAMES } from '../sim/context.js';
 import { h, money, tonnes, num, num1, numMax1, pct, pctOf, date, duration, days, bar, confirmBox, promptBox, dialog, searchBox, fold } from './dom.js';
@@ -139,7 +141,9 @@ export function shipRoute(state, ctx, ship, compact = false) {
 export function etaOf(state, ctx, ship) {
   const route = ctx.shipRoute(ship);
   if (!route) return state.t;
-  return state.t + Math.ceil(Math.max(0, route.nm - ship.voyage.progress) / ship.voyage.speed);
+  const v = ship.voyage, wait = Math.max(0, (v.waitStorm?.until || 0) - state.t); // il laisse passer un ouragan
+  const shut = v.anchor ? Math.max(0, (portStormOf(state, v.to)?.until || 0) - state.t) : 0; // au mouillage devant un port fermé
+  return state.t + wait + shut + Math.ceil(Math.max(0, route.nm - v.progress) / v.speed);
 }
 
 // Glaces : ce qu'il faut savoir avant de partir (port saisonnier à l'arrivée, port pris au
@@ -904,6 +908,8 @@ function crewSkillsTab(app, ship) {
   const steps = crew.xpSteps(ship), prev = [0, ...steps].filter((x) => x <= xp).pop();
   // Le niveau d'équipage (embauche) vit ici avec les spécialités (revue débutants, 2026-11-30 : il était sous Escale).
   box.append(...crewLevelsSection(app, ship));
+  // L'équipage décide (choix du propriétaire 2026-12-14) : devant un ouragan, le choix gardé pour ce navire.
+  box.append(h('h3', 'Décisions'), hurricaneSetting(app, ship));
   box.append(h('h3', 'Spécialités'));
   box.append(h('p.hint', [
     ship.crew ? `L'équipage apprend en mer, d'autant plus vite qu'il est expérimenté (${CREW_LEVELS[ship.crew].name}). ` : 'L\'équipage apprend en mer. ',
@@ -1289,6 +1295,7 @@ function busyTab(app, ship) {
     if (chips.length) box.append(h('div.chips', chips));
   }
   if (state.strikes[ship.port] > state.t) box.append(h('p.warn-text', `Grève en cours à ${portName(ship.port)} jusqu'au ${date(state.strikes[ship.port], true)}.`));
+  if (portStormText(state, ship.port)) box.append(h('p.warn-text', portStormText(state, ship.port))); // ouragan sur le port (sim/hurricanes.js)
   if (ship.plan) {
     const p = act.planVoyage(state, ctx, ship, ship.plan.to, ship.plan.speed);
     box.append(h('div.card.highlight', [
@@ -1483,7 +1490,7 @@ function departTab(app, ship) {
           contract ? h('br') : null,
           contract ? h('span', { class: est.eta > contract.deadline ? 'neg' : 'pos' }, est.eta > contract.deadline ? `Attention : arrivée après le délai du ${date(contract.deadline, true)}` : `Dans les délais (avant le ${date(contract.deadline, true)})`) : null,
         ]),
-        est.error ? null : h('div.risk-box.compact', [...darkLines(state, ship, dest), ...iceLines(state, ship, dest, est), ...riskLines(state, ship, { seaDays: est.seaDays, to: dest, route: est.route }).slice(ship.condition >= 40 ? 1 : 0), piracyLine(ship, est.route, speed, state.companies[ship.owner], orderK(state, 'pirates'), piracyNow(state), app), patrolLine(ship, est.route, speed), ...shadyLines(state, ship, dest, { general: false })]),
+        est.error ? null : h('div.risk-box.compact', [...darkLines(state, ship, dest), ...iceLines(state, ship, dest, est), ...riskLines(state, ship, { seaDays: est.seaDays, to: dest, route: est.route }).slice(ship.condition >= 40 ? 1 : 0), piracyLine(ship, est.route, speed, state.companies[ship.owner], orderK(state, 'pirates'), piracyNow(state), app), patrolLine(ship, est.route, speed), ...shadyLines(state, ship, dest, { general: false }), portStormText(state, dest) ? h('div.risk-line.warn', portStormText(state, dest)) : null]),
         h('label.check', [
           h('input', { type: 'checkbox', checked: autoRefuel, onchange: (e) => { app.form.autoRefuel[ship.id] = e.target.checked; } }),
           ' Faire le plein automatiquement si nécessaire',
@@ -1588,6 +1595,7 @@ function departTab(app, ship) {
       grudgeAt(state, company, r.p) ? h('span.tag.bad', { title: 'Un gang de ce port en veut à votre compagnie : risque de saisie à l\'escale.' }, '⚠ gang') : null,
       vendettaOf(state, company, r.p) ? h('span.tag.bad', { title: 'Vendetta de la Mafia : un navire à quai cales vides y explose ou disparaît.' }, '🧨 vendetta') : null,
       ship.dark?.to === r.p ? h('span.tag.bad', 'livraison noire') : null,
+      portStormTag(state, r.p), // ouragan : port fermé, annoncé, ou quais engorgés (sim/hurricanes.js)
       lead(r.p) ? h('span.tag.good', { title: `Piste de démarchage : un contrat vous y est réservé jusqu'au ${date(lead(r.p).reservedUntil, true)}.` }, '📋 piste') : null,
       !r.why && !(company.portsServed || []).includes(r.p) ? h('span.tag.good', { title: 'Jamais desservi par votre compagnie : y faire escale compte pour le record « Toutes les escales », et donne un peu de confiance.' }, '✚ nouveau port') : null,
       r.famBlock ? h('span.tag.warn', { title: `Port familial de ${r.famBlock.name} : son plus grand concurrent n'y trouve ni contrat ni démarchage.` }, '♥ rien pour vous') : null,
@@ -1632,6 +1640,28 @@ function lotTick(app, ship, dest, eta) {
 }
 
 // ---------- En mer ----------
+// Ouragan (sim/hurricanes.js) : une décision qui attend, une attente, un détour, une traversée, un mouillage.
+function hurricaneVoyage(app, ship) {
+  const { state } = app, v = ship.voyage, out = [];
+  const storm = (id) => state.storms.find((s) => s.id === id);
+  if (v.askHurr && storm(v.askHurr.id)) {
+    out.push(h('div.risk-box.compact.hur-wait', [
+      h('div.risk-line', [stormPill(storm(v.askHurr.id)), ' barre la route : le navire attend votre décision. S\'il est rattrapé, il le traverse.']),
+      h('button.btn.small', { type: 'button', onclick: () => hurricaneWindow(app, ship.id) }, 'Contourner ou traverser ?'),
+    ]));
+  }
+  if (v.waitStorm && v.waitStorm.until > state.t && storm(v.waitStorm.id)) out.push(h('p.muted', `Il laisse passer ${stormThe(storm(v.waitStorm.id))} : il repart vers le ${date(v.waitStorm.until, true)}.`));
+  for (const [id, x] of Object.entries(v.hurr || {})) {
+    const s = storm(+id);
+    if (!s) continue;
+    if (x.c === 'avoid' && v.path) out.push(h('p.muted', `Il contourne ${stormThe(s)} par la mer.`));
+    if (x.c === 'cross' && !x.hit) out.push(h('p.warn-text', `Il traversera ${stormThe(s)} (force ${x.f}) à ${num(HURRICANE.speed * 100)} % de sa vitesse.`));
+  }
+  const ps = v.anchor && portStormOf(state, v.to);
+  if (ps) out.push(h('p.warn-text', `Au mouillage : ${portName(v.to)} est fermé par ${stormThe(ps)} jusqu'au ${date(ps.until, true)}.`));
+  return out;
+}
+
 function voyageTab(app, ship) {
   const { state, ctx } = app;
   const T = SHIP_TYPES[ship.type];
@@ -1639,7 +1669,7 @@ function voyageTab(app, ship) {
   const route = ctx.shipRoute(ship);
   const left = route ? Math.max(0, route.nm - v.progress) : 0;
   const pos = route ? pointAlong(route, v.progress) : null;
-  const wx = pos ? weatherAt(state, pos.lon, pos.lat) : { force: 4 };
+  const wx = pos ? weatherAt(state, pos.lon, pos.lat, skipOf(ship)) : { force: 4 };
   const contract = ship.cargo?.contractId ? contractById(state, ship.cargo.contractId) : null;
   const eta = etaOf(state, ctx, ship);
   const box = h('div');
@@ -1668,6 +1698,7 @@ function voyageTab(app, ship) {
     box.append(h('p', `${tonnes(ship.cargo.qty)} de ${GOODS[ship.cargo.good].name.toLowerCase()} à vendre à l'arrivée.`));
   } else box.append(h('p.muted', 'Voyage à vide.'));
   if (v.waitCanal) box.append(h('p.warn-text', `Le ${CANAL_NAMES[v.waitCanal]} est fermé : le navire attend sa réouverture.`));
+  box.append(...hurricaneVoyage(app, ship));
 
 
   const speedOut = h('b', `${num1(v.speed)} nœuds`);

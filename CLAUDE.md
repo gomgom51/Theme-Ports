@@ -78,7 +78,10 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   (`ADVICE`: reach, trend, "better elsewhere" margin, yards listed) in `web/js/sim/advice.js` with `FUEL_STEPS` in `economy.js`, crew levels (`CREW_LEVELS`: wage, safety, `fight`, the free fourth
   level unlocked by the Vieux briscards skill) in `web/js/data/ships.js`; yard surveys (`SURVEY`: every 5 years, early window,
   one reminder `remind` and the automation's yard trip `sail`, price shares by age, end-of-life refit, grace before the first date, certificate of convenience price, virtue and
-  odds) in `web/js/data/ships.js`, AI refit-or-scrap ratio `AI_REFIT_MAX` in `web/js/sim/ai.js`; ice (`ICE`: announcement delay,
+  odds) in `web/js/data/ships.js`, AI refit-or-scrap ratio `AI_REFIT_MAX` in `web/js/sim/ai.js`; hurricanes (`HURRICANE`: force that
+  makes a ship choose, hours looked ahead, crossing speed, hull and cargo hit per force step, worn-hull factor, detour weight
+  and rejoin, longest wait, captain's day value, the Gambler's discount, port closure distance, warning, days per force and
+  backlog; owner's pick 2026-12-14) in `web/js/sim/hurricanes.js`, storm zones `ZONES` in `web/js/sim/events.js`; ice (`ICE`: announcement delay,
   ice-class extension, icebreaker escort fees, end-of-season contract premium,
   Northern Sea Route safety horizon) in `web/js/sim/ice.js`, seasonal windows (`ice` on
   ports in `web/js/data/ports.js`, `ICE_PASSAGES`), Arctic fee `CANAL_FEE.nsr` in `economy.js`;

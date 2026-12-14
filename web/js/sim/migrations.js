@@ -87,6 +87,7 @@ function retireGear(state) {
   for (const s of state.ships) {
     delete s.equipOff; delete s.trackGap; // transpondeur toujours actif, plus de trou dans la trace
     s.guardsNext ??= false;
+    s.hurricane ??= null; // choix gardé devant un ouragan (sim/hurricanes.js, 0.044)
     if ((s.xp || 0) > xpCap(s)) s.xp = xpCap(s); // l'expérience s'arrête au dernier palier (IA de bord : 8 points à gagner)
     if (s.refit) s.refit = s.refit.filter((r) => EQUIPMENT[r.id]);
     const gone = (s.equipment || []).filter((id) => !EQUIPMENT[id]);
@@ -106,6 +107,7 @@ function fillDefaults(state) {
   for (const c of state.companies) c.color = OLD_COLORS[c.color] || c.color; // vert et turquoise distincts (0.040)
   for (const n of state.queuedNotes || []) if (n.color) n.color = OLD_COLORS[n.color] || n.color;
   state.wrecks ??= [];
+  state.portStorms ??= {}; // ports fermés par un ouragan (sim/hurricanes.js, 0.044)
   state.payments ??= [];
   state.receivables ??= [];
   state.marketHistory ??= [];
