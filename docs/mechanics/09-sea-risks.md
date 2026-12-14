@@ -208,7 +208,7 @@ docked in the same port can brawl on the quay. A small speed bump (rule 1: no wa
   `sim/crew.js`: third choice for general cargo ships only), so one point already wins most brawls against them.
 - **Winner**: `BRAWL.trust` +1 trust (`changeTrust`, source « bagarres gagnées »).
 - **Loser** (`laidLow`): `BRAWL.days` 2 days more in port. Loading, unloading or repairs end 2 days later; a waiting ship
-  rests (`busyWhat` `'convalescence'`, map tag « L'équipage se remet d'une bagarre », counted as stopped in the
+  rests (`busyWhat` `'convalescence'`, map tag « L'équipage se remet d'une bagarre » (orange with the cycle icon, like a reactivation: the crew comes back aboard), counted as stopped in the
   timesheet; when it ends: « Le X a son équipage remis sur pied à … », an `idle` note); a planned departure waits. The
   contract on board (loading or unloading) gets the same 2 days on its `deadline`, so a brawl never makes a delivery
   late. City tenders, cargo loans and dark jobs keep their dates.
