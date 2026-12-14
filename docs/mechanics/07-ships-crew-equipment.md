@@ -314,7 +314,7 @@ shows on the funnel (colour, band, emblem); the hull name stays on the side view
 **Future goods and contracts** (owner's design: new goods reserved for newer ships, better paid). Eight goods arrive
 one every nine months, on the 1st of their month (`future: 'YYYY-MM'` in `data/goods.js`, one per hold family; owner's
 pick 2026-12-11 "so it's better spread", after all by 2030 in v0.037 and one or two a year 2029–2033 before): silica
-sand 🏜 (bulk) January 2028, data centre containers 🖥 October 2028, metallic glass 🪟 July 2029, wind turbine blades 🌬
+sand 🏜 (bulk) January 2028, modular data centres 🖥 October 2028 (« Data center modulaire », renamed 2026-12-14 so the goods tile fits), metallic glass 🪟 July 2029, wind turbine blades 🌬
 April 2030, liquid hydrogen 🫧 January 2031, green methanol 🌱 October 2031, mRNA vaccines 💉 (perishable, useful goods:
 virtue) July 2032, grid batteries 🔋 April 2033 (`goodOpensAt`, `goodOpen`, `goodGen` in `sim/tech.js`). The day one
 arrives, `goodsArrive` (`sim/game.js`) puts a news line and a `newgood` note (`good`, `text`) for each human company

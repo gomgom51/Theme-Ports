@@ -255,7 +255,7 @@ function paintSand(g, t, gen) {
   if (a > 0.6) for (let i = 0; i < 5; i++) R(g, 40 - a * 6 + (hash(i, 9) % 6), 76 + (hash(i, 8) % 4), 1, 1, '#ffffff');
 }
 
-// ---------- Conteneurs de centres de données : la salle de serveurs dans une boîte ----------
+// ---------- Data center modulaire : la salle de serveurs dans une boîte ----------
 const LED = ['#4adf6a', '#4ab8f0', '#4adf6a', '#f0c040'];
 function dataBox(g, x, y, w = 24, h = 10, t = 0) { // conteneur blanc, grilles d'aération, bande bleu nuit, voyant
   R(g, x, y, w, h, '#eef0f2'); R(g, x, y, w, 1, '#ffffff'); R(g, x, y + h - 1, w, 1, '#b8bec4');
