@@ -489,6 +489,7 @@ export default {
   "{0} navires · réputation {1}": "{0} ships · reputation {1}",
   "Marchés": "Markets",
   "Nouvelle marchandise": "New goods",
+  "Nouvel équipement": "New equipment",
   "Marchandises d'avenir": "Goods of the future",
   "Contrats d'avenir seulement, pas de négoce : pour les navires de {0} ou plus récents.": "Contracts of the future only, no trading: for ships from {0} or newer.",
   "Marchandises": "Goods",
