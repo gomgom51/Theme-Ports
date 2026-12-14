@@ -17,6 +17,7 @@ import { paintCouncil } from './councilscene.js';
 import { paintPortWorks } from './portworks.js';
 import { paintTitanic } from './titanicscene.js';
 import { paintNewGear } from './equipscenes.js';
+import { paintHurricanePort } from './hurricanescene.js';
 import { paintStowPlan, paintDropOff } from './dealplan.js';
 import { paintGangLevel, paintContacts } from './gangscenes.js';
 import { paintNewGood } from './goodscenes.js';
@@ -2255,6 +2256,8 @@ export const SCENES = {
   // Un nouvel équipement arrive dans les chantiers (note 'newgear', une fois par partie) : son film (ui/equipscenes.js), sans texte.
   // variant : l'équipement ('ia', 'rotors', 'nanos').
   newGear: { title: 'Nouvel équipement', mood: 'good', loop: [4.8, 7.6], draw(g, t, o) { paintNewGear(g, t, o); } },
+  // L'œil d'un ouragan passe près d'un port (variant 'tropical' | 'city', force 10 à 12, o.ship : le navire du joueur à quai).
+  hurricanePort: { title: 'Ouragan sur le port', mood: 'bad', loop: [4.8, 7.6], draw(g, t, o) { paintHurricanePort(g, t, o); } },
   // Les glaces reviennent : la neige tombe, la banquise gagne le port (variante 'sea' : le
   // passage du Nord-Est se referme sous les aurores, un ours polaire s'avance sur la glace).
   freeze: {
