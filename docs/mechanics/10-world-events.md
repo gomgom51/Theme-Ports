@@ -200,8 +200,8 @@ stage pill once the month moved a tenth of a point; the tooltip says what the do
 
 Music (owner's pick 2026-12-11): while the gauge is under `LAWLESS_SONG_ORDER` (20, in `ui/jukebox.js`), every
 player hears Clement's « The Harbour March » (`musique/sans-loi.mp3`, track `lawless` in `audio.js`, picked in
-`musicMood` in `main.js`, checked once a game day). It takes over every other situation theme (other victories in
-sight, blacklist, a rival about to win), except « La flotte fantôme » in sight, which keeps its own theme; the jukebox
+`musicMood` in `main.js`, checked once a game day). It takes over every other situation theme (victories in
+sight, « La flotte fantôme » included since the owner's pick of 2026-12-13, blacklist, a rival about to win); the jukebox
 and scene songs still play over it. Back at 20 or more, the usual music returns.
 
 ### The maritime council (`sim/council.js`, readers in `sim/order.js`)

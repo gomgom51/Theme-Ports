@@ -32,7 +32,7 @@ export function setShipStyle(s) {
 
 // ---------- Outils ----------
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-const bay = (x, y) => BAYER[(y & 3) * 4 + (x & 3)] / 16;
+export const bay = (x, y) => BAYER[(y & 3) * 4 + (x & 3)] / 16;
 export function rng(seed) {
   let s = 0;
   for (const ch of String(seed)) s = (Math.imul(s, 31) + ch.charCodeAt(0)) | 0;
@@ -60,12 +60,12 @@ export function ramp(base) {
 const INK = '#121b21';
 // Couleur → entier pour ImageData (ordre mémoire RGBA, petit-boutiste).
 const intCache = new Map();
-const toInt = (h) => {
+export const toInt = (h) => {
   let v = intCache.get(h);
   if (v === undefined) { const [r, g, b] = hex(h); v = ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0; intCache.set(h, v); }
   return v;
 };
-const mixInt = (a, b, k) => {
+export const mixInt = (a, b, k) => {
   const r = (a & 255) + (((b & 255) - (a & 255)) * k), g = ((a >>> 8) & 255) + ((((b >>> 8) & 255) - ((a >>> 8) & 255)) * k);
   const bl = ((a >>> 16) & 255) + ((((b >>> 16) & 255) - ((a >>> 16) & 255)) * k);
   return ((255 << 24) | (Math.round(bl) << 16) | (Math.round(g) << 8) | Math.round(r)) >>> 0;
@@ -198,8 +198,8 @@ function loadLogo(id) {
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
 const maskCache = new Map();
-// Masque (lignes de booléens) qui tient dans wMax × hMax en gardant les proportions du dessin.
-function emblemMask(id, wMax, hMax) {
+// Masque (lignes de booléens) qui tient dans wMax × hMax en gardant les proportions du dessin (aussi shipbow.js).
+export function emblemMask(id, wMax, hMax) {
   const key = `${id}|${wMax}|${hMax}`;
   if (maskCache.has(key)) return maskCache.get(key);
   const a = logoAlpha.get(id);
@@ -1400,9 +1400,9 @@ function compose(S, t, sky) {
 
 // Rendu complet sur un canevas (aperçus, outils) : renvoie { W, H }.
 export function renderShipCanvas(canvas, typeId, o) {
-  const S = buildShip(typeId, o);
+  const V = views.get(o.view), S = V ? V.build(typeId, o) : buildShip(typeId, o);
   canvas.width = S.W; canvas.height = S.H;
-  canvas.getContext('2d').putImageData(compose(S, o.t ?? 0.7, o.sky !== false), 0, 0);
+  canvas.getContext('2d').putImageData(V ? V.frame(S, o.t ?? 0.7) : compose(S, o.t ?? 0.7, o.sky !== false), 0, 0);
   return S;
 }
 
@@ -1436,6 +1436,15 @@ function cssScale(st, w) {
   return w >= 400 ? 2 : 1;
 }
 const cache = new Map(); // rendus fixes déjà calculés (les panneaux se redessinent souvent)
+// Maquettes des autres vues gardées entre deux ouvertures d'onglet (200 à 500 ms à refaire) : les dernières seulement.
+const viewBuilds = new Map();
+function viewBuild(key, make) {
+  let S = viewBuilds.get(key);
+  if (S) viewBuilds.delete(key); else S = make();
+  viewBuilds.set(key, S);
+  if (viewBuilds.size > 6) viewBuilds.delete(viewBuilds.keys().next().value);
+  return S;
+}
 const CACHE_MAX = 160;
 const mounted = new Set();
 const animated = new Set();
@@ -1445,10 +1454,15 @@ const esc = (t) => String(t).replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&g
 // nom → { ship(W, H) : taille du dessin du navire, frame(S, t, W, H, arg) : une image entière }.
 const backdrops = new Map();
 export function registerBackdrop(name, fn) { backdrops.set(name, fn); }
+// Autres vues du navire à la place du profil (shipbow.js : vu de l'avant, à quai ou en mer) :
+// nom → { build(typeId, o), frame(S, t) : une image entière, maxW : largeur maximale du dessin }.
+const views = new Map();
+export function registerView(name, v) { views.set(name, v); }
 
-/** Balise à insérer dans le HTML ; le dessin est posé à l'affichage. room : « décor:argument » (registerBackdrop). */
+/** Balise à insérer dans le HTML ; le dessin est posé à l'affichage. room : « décor:argument » (registerBackdrop) ;
+ *  view : une autre vue (registerView, 'bow' : vu de l'avant), docked : à quai plutôt qu'en mer. */
 export function pixelShipMarkup(typeId, o) {
-  const data = { t: typeId, l: o.laden ? 1 : 0, w: Math.round((o.wear || 0) * 100) / 100, d: Math.round((o.dmg || 0) * 100) / 100, c: o.color || '#3e8ef7', g: o.logo || 'ancre', n: o.name || '', s: String(o.seed ?? o.name ?? typeId), k: o.slot || 'card', y: o.sky === false ? 0 : 1, r: o.room || '' };
+  const data = { t: typeId, l: o.laden ? 1 : 0, w: Math.round((o.wear || 0) * 100) / 100, d: Math.round((o.dmg || 0) * 100) / 100, c: o.color || '#3e8ef7', g: o.logo || 'ancre', n: o.name || '', s: String(o.seed ?? o.name ?? typeId), k: o.slot || 'card', y: o.sky === false ? 0 : 1, r: o.room || '', v: o.view || '', p: o.docked ? 1 : 0 };
   return `<span class="ship-art px-ship${o.room ? ' room' : ''}" role="img"${o.title ? ` aria-label="${esc(o.title)}"` : ''} data-px="${esc(JSON.stringify(data))}"></span>`;
 }
 
@@ -1459,16 +1473,22 @@ function paint(el) {
   const w = el.clientWidth, h = el.clientHeight;
   if (!w || !h) return;
   const dpr = pixelRatio(), st = shipStyle(); // pixels de l'écran par px CSS, zoom de l'interface compris
-  const dev = Math.max(1, Math.round(cssScale(st, w) * dpr));
+  // Autre vue (vu de l'avant) : pixels fins, un pixel d'écran par pixel du dessin, plafonné à vw.maxW de large ; en gros
+  // pixels, la taille du profil et un plafond deux fois plus bas.
+  const vw = views.get(data.v), chunky = st === 'chunky';
+  const dev = vw ? Math.max(1, chunky ? Math.round(cssScale(st, w) * dpr) : 1, Math.ceil((w * dpr) / (chunky ? vw.maxW / 2 : vw.maxW)))
+    : Math.max(1, Math.round(cssScale(st, w) * dpr));
   const W = Math.ceil((w * dpr) / dev), H = Math.ceil((h * dpr) / dev);
   let cv = el.querySelector('canvas');
   if (!cv) { cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true'); el.appendChild(cv); }
-  const o = { style: st, W, H, laden: !!data.l, wear: data.w, dmg: data.d, color: data.c, logo: data.g, name: data.n, seed: data.s };
+  // Vu de l'avant : l'usure au dixième (la maquette ne se refait pas à chaque point d'état perdu), pas de bosses.
+  const o = { style: st, W, H, laden: !!data.l, wear: vw ? Math.round(data.w * 10) / 10 : data.w, dmg: vw ? 0 : data.d, color: data.c, logo: data.g, name: data.n, seed: data.s, docked: !!data.p };
   const sky = !!data.y;
-  const [room, arg] = (data.r || '').split(':'), bd = backdrops.get(room);
+  const [room, arg] = (data.r || '').split(':'), bd = vw ? null : backdrops.get(room);
   if (bd) Object.assign(o, bd.ship(W, H, arg)); // le navire, plus petit, posé dans le décor
-  const draw = bd ? (S, t) => bd.frame(S, t, W, H, arg) : (S, t) => compose(S, t, sky);
-  const key = `${st}|${data.t}|${data.l}|${data.w}|${data.d}|${data.c}|${data.g}|${data.n}|${data.s}|${W}x${H}|${sky}|${data.r || ''}`;
+  const make = vw ? vw.build : buildShip;
+  const draw = vw ? vw.frame : bd ? (S, t) => bd.frame(S, t, W, H, arg) : (S, t) => compose(S, t, sky);
+  const key = `${st}|${data.t}|${data.l}|${o.wear}|${o.dmg}|${data.c}|${data.g}|${data.n}|${data.s}|${W}x${H}|${sky}|${data.r || ''}|${data.v || ''}|${data.p}`;
   const anim = data.k === 'big' && !reduceMotion();
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   const cssW = (W * dev) / dpr, cssH = (H * dev) / dpr;
@@ -1476,7 +1496,7 @@ function paint(el) {
   cv.style.left = `${Math.round(((w - cssW) / 2) * dpr) / dpr}px`; cv.style.top = `${Math.round(((h - cssH) / 2) * dpr) / dpr}px`;
   const g = cv.getContext('2d');
   if (anim) {
-    if (el._pxKey !== key) { el._pxKey = key; el._pxShip = buildShip(data.t, o); el._pxDraw = draw; }
+    if (el._pxKey !== key) { el._pxKey = key; el._pxShip = vw ? viewBuild(key, () => make(data.t, o)) : make(data.t, o); el._pxDraw = draw; }
     animated.add(el);
     g.putImageData(draw(el._pxShip, performance.now() / 1000), 0, 0);
     startLoop();
@@ -1485,7 +1505,7 @@ function paint(el) {
   animated.delete(el);
   let img = cache.get(key);
   if (!img) {
-    img = draw(buildShip(data.t, o), 0.7 + (data.s.length % 5) * 0.37);
+    img = draw(make(data.t, o), 0.7 + (data.s.length % 5) * 0.37);
     cache.set(key, img);
     if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
   } else { cache.delete(key); cache.set(key, img); }

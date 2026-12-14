@@ -79,6 +79,7 @@ const OPTION_TEXT = {
   electrique: { name: 'Électrique', what: 'plus de fioul ; recharge chère dans les petits ports' },
 };
 export const optionName = (id) => OPTION_TEXT[id].name;
+export const optionWhat = (id) => OPTION_TEXT[id].what;
 // on : options cochées ; cost(id) → { price, days } : ce que l'option ajoute à ce navire ; closed(id) → raison si le
 // modèle ne la prend pas encore (l'électrique des gros navires) ; toggle(id) : coche ou décoche ; free : { id, text },
 // l'option offerte par le chantier (actions.YARDS), cochée d'office, sans prix ni délai.

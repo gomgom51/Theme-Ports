@@ -348,17 +348,16 @@ export class Expert {
       }
     }
   }
-  // Barbelés puis citadelle au chantier (pirates) ; le cerveau ajoute le sien (cachettes, gardes…).
+  // Au chantier : protection anti-pirates, hélice économe, atelier de bord ; le cerveau ajoute le sien (cachettes…).
   equip() {
     const { st, c, K } = this;
     for (const sh of this.ships) {
       if (sh.status !== 'port' || sh.busyWhat || !PORTS[sh.port].repair) continue;
       const want = this.brain.equipment?.(this, sh) || [];
-      // L'armateur soigneux : barbelés, puis navigation et anti-incendie, l'hélice économe sur un navire gardé, la citadelle.
-      if (c.cash > 3e6 + K.cushion) want.push('barbeles');
-      if (c.cash > 6e6 + K.cushion) want.push('navigation', 'incendie');
+      // L'armateur soigneux : la protection anti-pirates, l'hélice économe sur un navire gardé, l'atelier sur un vieux.
+      if (c.cash > 3e6 + K.cushion) want.push('citadelle');
       if (c.cash > 8e6 + K.cushion && eco.ageYears(st, sh) < 18) want.push('economiseur');
-      if (c.cash > 10e6 + K.cushion) want.push('citadelle');
+      if (c.cash > 4e6 + K.cushion && eco.ageYears(st, sh) >= 18) want.push('atelier');
       for (const id of want) if (!hasEquip(sh, id) && canEquip(sh, id) && installEquipment(st, sh.id, id).ok) break;
     }
   }

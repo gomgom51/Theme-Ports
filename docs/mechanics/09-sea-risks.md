@@ -14,9 +14,11 @@ wearRisk(cond, age) = (1 + age/30) × (1 + ((100 − cond)/40)²)
 weatherRisk(force)  = force ≥ 8 ? 1 + 0.9 × (force − 7) : 1
 ```
 
-Kind weights: machine `4 + age/8`; fire 1 (×equip); collision 2.5 near coast / 0.4 (×equip);
-grounding 2 near coast (×equip); leak `0.4 + 2.5 × ((100−cond)/100)²`; heavy weather 5 (laden, force ≥ 8);
+Kind weights: machine `4 + age/8`; fire 1 (×equip); collision 2.5 near coast / 0.4;
+grounding 2 near coast; leak `0.4 + 2.5 × ((100−cond)/100)²`; heavy weather 5 (laden, force ≥ 8);
 reefer failure 2 (laden reefer). "Near coast" = within 150 nm of departure or arrival.
+The onboard workshop (`atelier`, equip `fix` 0.5, owner's pick 2026-12-13) halves the cost, condition lost and
+delay of `machine` and `voie_eau` once rolled (the draw itself is unchanged), and its `fire` / `fireSink` cut fires.
 
 | Kind | Cost (× √(gt/5000)) | Condition | Delay | Cargo damage | Trust | Severe |
 |---|---|---|---|---|---|---|
@@ -147,11 +149,15 @@ in the departure risk and the hourly roll, [15](15-victories-honours.md)).
 
 Three phases, each `p = clamp(0.2 + 0.18 × (def − att), 0.05, 0.95)`; the first success repels:
 (Each phase's def also gets the reputation bonus `repDefence`.)
-- approach: def `max(0, (speed − 13)/2.5) + navigation 0.7`, att `s/3`
-- boarding: def `barbeles 1.6 + crew×0.5 + combat`, att `s/2.2` (the wire fitted at a yard, or put up by a combat crew at rank 2: `wired`)
-- fight on board: def `gardes 4 + crew×0.5 + combat`, att `s/1.6`
+- approach: def `max(0, (speed − 13)/2.5)`, att `s/3` (modern navigation's +0.7 left with the item, 2026-12-13)
+- boarding: def `wire 1.6 + crew×0.5 + combat`, att `s/2.2` (the wire of the anti-piracy protection fitted at a yard, or put up by a combat crew at rank 2: `wired`)
+- fight on board: def `guards 4 + crew×0.5 + combat`, att `s/1.6` (guards hired for this voyage at departure, `voyage.guards`,
+  `GUARDS` in `sim/piracy.js`: 5 000 $ a day in pirate zones, 3 days at least, [07](07-ships-crew-equipment.md))
 
-Failure: with a citadel → looting (40–140 k × size, 3–12 % of general/box/reefer/vehicle cargo,
+The departure's pirate line (`piracyLine` in `ui/piracy.js`) gives the odds with the guards ticked or not, the
+guards' tick box with the repel chance before → after, and in a yard port the button that fits the protection there.
+
+Failure: with the anti-piracy protection (`citadel`) → looting (40–140 k × size, 3–12 % of general/box/reefer/vehicle cargo,
 12–36 h); without → **hijack**: ransom `clamp(10 % ship value + 2 % cargo value, 150 k, 9 M)`, trust −3.
 Once the ransom is paid, the release is announced in the news when the ship sails again (`voyage.released`).
 Choice (rule 2): pay (free in 3–7 days) or negotiate (55 %, 30–60 days, trust −3 more). AI pays.

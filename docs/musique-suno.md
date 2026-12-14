@@ -1,6 +1,6 @@
 # Musiques à générer avec Suno
 
-Sept morceaux, à déposer dans `web/musique/` sous les noms indiqués. L'esprit
+Les morceaux du jeu (23 aujourd'hui, liste dans `web/musique/LISEZMOI.txt`), à déposer dans `web/musique/` sous les noms indiqués. L'esprit
 recherché : la chanson de marins française des années 80, avec accordéon, guitare
 et voix chaleureuse, entre la ballade de port et la valse qu'on chante en chœur au
 comptoir.
@@ -287,9 +287,8 @@ courte fanfare marine joyeuse, accordéon, cuivres légers, tambourin, chœur qu
 
 Ces morceaux remplacent la musique du niveau quand la situation l'exige, puis lui
 rendent la place quand elle passe. Chacun est facultatif : s'il manque, la musique du
-niveau continue. Priorité : « La flotte fantôme » en vue pour vous ; sinon l'ordre des mers sous 20
-(`sans-loi.mp3`, pour tout le monde) ; sinon une autre victoire en vue pour vous (75 % du chemin,
-médailles sous le rail) ; sinon la liste noire ; sinon un concurrent à 90 % d'une victoire.
+niveau continue. Priorité : l'ordre des mers sous 20 (`sans-loi.mp3`, pour tout le monde, la flotte fantôme
+comprise) ; sinon une victoire en vue pour vous (75 % du chemin, médailles sous le rail) ; sinon la liste noire ; sinon un concurrent à 90 % d'une victoire.
 
 Mêmes consignes que pour les niveaux : mode **Custom**, case **Instrumental** cochée
 (sauf mention contraire), 2 à 4 minutes, sans montée brutale, et garder la version

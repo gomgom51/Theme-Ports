@@ -45,7 +45,7 @@ import { marketTrendTag } from './intel.js';
 import { seesTrends, insuranceK, loanCut, yardK, PERKS } from '../sim/perks.js';
 import { CLIENTS } from '../data/clients.js';
 import { clientRel, clientDown, relationOf, clientDemand, clientState, LOYAL, RESERVE_LOYALTY, imageFactor } from '../sim/clients.js';
-import { surveyTag, isStrict } from './risk.js';
+import { surveyTag, isStrict, listingRisk } from './risk.js';
 import { alertsPanel } from './alerts.js';
 import { portShadyInfo, embargoStamp } from './shady.js';
 import { portPlaque } from './portplaque.js';
@@ -58,7 +58,8 @@ import { VICTORY_INFO } from '../sim/victory.js';
 import { rivalsTab } from './rivals.js';
 import { recordsHeld, honoursHeld, IMAGE } from '../sim/honours.js';
 import { techStrip, optionRows, optionName } from './tech.js';
-import { brokerDesk, brokerLine } from './broker.js';
+import { brokerDesk, brokerLine, brokerTaste } from './broker.js';
+import { BOTTLE } from './bottlepx.js';
 import { genNow, goodGen, shipDwt, shipDraft, techBurn, techKnots, isElectric, rangeDays } from '../sim/tech.js';
 import { BUILD_OPTIONS, TECH_START, ELECTRIC } from '../data/tech.js';
 import { FRAGILE, hullBanUntil } from '../sim/pollution.js';
@@ -310,13 +311,18 @@ function compareSets(app, typeId, used) {
 }
 
 // Remise en état à 85 % à prévoir après l'achat (au prix d'un chantier courant).
-// Visite du chantier à prévoir (sim/survey.js) : la date et son prix, rouge sous un an.
-function listingSurvey(state, l) {
+// Visite du chantier à prévoir d'une annonce (sim/survey.js) : un navire fictif à sa date ; soon = sous un an (rouge),
+// refit = la grande refonte de fin de vie. Pour sa ligne sur la carte et la note du courtier.
+function listingVisit(state, l) {
   const builtT = state.t - l.age * 365 * 24;
   const fake = { type: l.type, builtT, condition: l.condition, surveyDue: firstSurveyDue(state.t, builtT, act.listingGrace(l)), warrantyUntil: 0 };
-  const soon = fake.surveyDue - state.t < 365 * 24;
+  return { fake, soon: fake.surveyDue - state.t < 365 * 24, refit: refitDue(fake) };
+}
+// Visite du chantier à prévoir : la date et son prix, rouge sous un an.
+function listingSurvey(state, l) {
+  const { fake, soon, refit } = listingVisit(state, l);
   return h(`div.card-sub${soon ? '.warn-text' : '.muted'}`, { title: 'Inspection au chantier : tous les cinq ans ; en fin de vie, une grande refonte. En retard, les chargeurs refusent le navire.' },
-    refitDue(fake) ? `🔧 Grande refonte avant le ${date(fake.surveyDue, true)} · ≈ ${money(surveyEstimate(state, fake).cost)}` : `🔧 Inspection avant le ${date(fake.surveyDue, true)} · ≈ ${money(surveyEstimate(state, fake).cost)}`);
+    refit ? `🔧 Grande refonte avant le ${date(fake.surveyDue, true)} · ≈ ${money(surveyEstimate(state, fake).cost)}` : `🔧 Inspection avant le ${date(fake.surveyDue, true)} · ≈ ${money(surveyEstimate(state, fake).cost)}`);
 }
 
 function repairsToExpect(state, l) {
@@ -392,17 +398,19 @@ function usedTab(app) {
   const all = app.form.brokerAll, within = list.filter((l) => alerted(l) || purchase(app, l.price).ok);
   const shown = all ? list : within;
   const filter = (on, label, n) => h('button.chip', { class: on === !!all ? 'active' : '', onclick: () => { app.form.brokerAll = on; app.refresh(); } }, `${label} (${n})`);
-  // Augustin, le courtier (ui/broker.js) : sa réplique suit ce que montre la liste ; les deux lignes d'aide sous sa bulle.
+  // Augustin, le courtier (ui/broker.js) : sa réplique suit ce que montre la liste ; sous sa bulle, à côté du buste, les
+  // deux lignes d'aide et les filtres (Abordables, Tous, Alerte).
   const kept = list.filter((l) => act.reservedFor(state, l) === company.id);
+  const tasted = new Map(); // ses notes de dégustation alternent le long de la liste (brokerTaste)
   const say = list.some(alerted) ? 'alert' : !within.length ? 'none' : kept.length ? 'kept' : 'greet';
   return h('div', [
     brokerDesk(brokerLine(state, say, { n: kept.length, port: kept.length ? portName(kept[0].port) : '', company: company.name }), [
       h('p.hint', { title: `Indice des prix des navires : ${num(state.market.shipIndex * 100)} (100 = prix habituel)` }, `Trésorerie : ${money(company.cash)} · crédit disponible : ${money(room)}. Un navire d'occasion vous attend dans le port où il est à vendre.`),
       fleetHint(state, company.id),
-    ]),
-    h('div.chips.broker-bar', [
-      filter(false, 'Abordables', within.length), filter(true, 'Tous', list.length),
-      h('button.chip.ba-open', { class: app.form.alertOpen ? 'active' : '', title: 'Le courtier vous prévient dès qu\'un navire du modèle choisi est à vendre', onclick: () => { app.form.alertOpen = !app.form.alertOpen; app.refresh(); } }, '🔔 Alerte'),
+      h('div.chips.broker-bar', [
+        filter(false, 'Abordables', within.length), filter(true, 'Tous', list.length),
+        h('button.chip.ba-open', { class: app.form.alertOpen ? 'active' : '', title: 'Le courtier vous prévient dès qu\'un navire du modèle choisi est à vendre', onclick: () => { app.form.alertOpen = !app.form.alertOpen; app.refresh(); } }, '🔔 Alerte'),
+      ]),
     ]),
     brokerAlertBox(app),
     !shown.length ? h('p.hint', 'Aucun navire à votre portée pour l\'instant : « Tous » montre toute la liste.') : null,
@@ -420,9 +428,11 @@ function usedTab(app) {
         if (r?.ok) { app.open('ship', r.ship.id); app.focusShip(r.ship.id, { quiet: true }); app.boughtShip?.(r.ship); }
       };
       return h(`div.card.with-art.listing-${l.id}`, { class: p.ok ? '' : 'disabled' }, [
-        h('button.card-art', { title: 'Inspecter le navire', 'aria-label': `Inspecter le ${l.name}`, onclick: buy, html: shipMarkup(l.type, { ...look, slot: 'card' }) }),
+        h('button.card-art', { title: 'Inspecter le navire', 'aria-label': `Inspecter le ${l.name}`, onclick: buy, html: shipMarkup(l.type, { ...look, slot: 'card', room: BOTTLE }) }),
         h('div.card-main', [
           h('div.card-title', [alerted(l) ? h('span.tag.good', '🔔 votre alerte') : null, h('span.nm', l.name), h('span.tag', T.name), l.gen ? h('span.tag', `génération ${l.gen}`) : null, mine ? h('span.tag.good', `réservé pour vous · ${Math.ceil((l.forUntil - state.t) / 24)} j`) : null]),
+          // La note de dégustation d'Augustin (ui/broker.js), tirée de ce que la carte montre.
+          h('p.bk-taste', brokerTaste(l, listingVisit(state, l), listingRisk(state, look).level, tasted)),
           h('div.card-sub', typeSpecs(T, l.gen ? { type: l.type, gen: l.gen, opts: [] } : null)),
           h('div.card-sub', [`${num1(l.age)} ans · état `, h('b', pct(l.condition)), ` · à ${portName(l.port)}`, l.port === company.homePort ? h('span.tag.good', 'votre port') : null]),
           h('div.card-sub', [surveyTag(state, look), repairsToExpect(state, l)]),

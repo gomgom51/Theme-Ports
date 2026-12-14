@@ -73,9 +73,12 @@ export const techValueK = (ship) => genPriceK(ship.gen || 0) * (1 + optsShare((s
 
 // Garantie et nanomachines (appelé chaque jour pour chaque navire).
 export const underWarranty = (state, ship) => state.t < (ship.warrantyUntil || 0);
+// Plafond de l'auto-réparation : nanomachines d'origine (max) ou posées au chantier (fitted, data/equipment.js), sinon null.
+export const selfRepairMax = (ship) => (selfRepairs(ship) ? SELF_REPAIR.max : (ship.equipment || []).some((id) => EQUIPMENT[id]?.selfRepair) ? SELF_REPAIR.fitted : null);
 export function selfRepairDaily(ship) {
-  if (!selfRepairs(ship) || ship.condition >= SELF_REPAIR.max) return;
-  ship.condition = Math.min(SELF_REPAIR.max, ship.condition + SELF_REPAIR.perDay);
+  const max = selfRepairMax(ship);
+  if (max == null || ship.condition >= max) return;
+  ship.condition = Math.min(max, ship.condition + SELF_REPAIR.perDay);
 }
 
 // Bonus de confiance de la flotte récente, du dernier cri et des contrats d'avenir (TECH_TRUST), chacun en ligne

@@ -14,7 +14,7 @@ import { HOURS_PER_DAY } from './util.js';
 import { INCIDENT_BASE, wearRisk, inspectionThreshold, strictRisk } from './incidents.js';
 import { surveyOpen, surveyLate, surveyDaysLeft, surveyQuote, surveyEstimate, fakeQuote, refitDue } from './survey.js';
 import { ENFORCING } from '../data/sanctions.js';
-import { hasEquip, installEquipment } from './equipment.js';
+import { hasEquip, installEquipment, canEquip } from './equipment.js';
 import { piracyRisk, piracyNow } from './piracy.js';
 import { acceptOffer, seizureFine, FINE_SHARE, detectionChance, cargoSteps, cargoCustomsK, sanctionFine, taintActive, markedValue, papersQuote, buyPapers, taintEnd } from './shady.js';
 import { patrolRisk } from './patrols.js';
@@ -199,7 +199,7 @@ export function aiShipIdle(state, ctx, rng, ship) {
   const best = options[1]?.profit > 0 && aiMisses(state, rng) ? options[1] : options[0]; // raté (difficulté) : le deuxième meilleur fret
   if (best && best.profit > 0) {
     ship.aiIdleSince = null;
-    if (guardUp(state, ctx, company, ship, best.to)) return; // la vertueuse embarque des gardes avant les eaux des pirates (« Corsaire ») ; elle repart au prochain tour
+    if (gearUp(state, ctx, company, ship, best.to)) return; // protection posée avant les eaux des pirates : il repart au prochain tour ; sinon des gardes peut-être
     if (best.kind === 'contract') {
       // S'assurer de pouvoir payer le plein avant de s'engager.
       const p = act.planVoyage(state, ctx, ship, best.c.to, T.speed);
@@ -486,11 +486,14 @@ export function aiDaily(state, ctx, rng, company) {
     const want = Math.max(0, Math.min(2, (T.price >= 120 ? 2 : T.price >= 55 && age < 20 ? 1 : 0) + S.crew));
     if ((sh.crew || 0) !== want && (sh.crew || 0) < 3 && company.cash > 2e6) act.setCrew(state, sh.id, want);
   }
-  // Un minimum de protection contre les pirates quand on passe au chantier.
+  // Au chantier, l'équipement qui paie sur ce navire (AI_GEAR) : cachettes pour l'ombre, atelier de bord sur un vieux
+  // navire, hélice économe sur un jeune. La protection anti-pirates et les gardes se décident selon la route (gearUp).
   for (const sh of ships) {
-    if (sh.status === 'port' && !sh.busyWhat && PORTS[sh.port].repair && !hasEquip(sh, 'barbeles') && company.cash > 3e6) installEquipment(state, sh.id, 'barbeles');
-    else if (sh.status === 'port' && !sh.busyWhat && PORTS[sh.port].repair && !hasEquip(sh, 'citadelle') && company.cash > 8e6) installEquipment(state, sh.id, 'citadelle');
-    else if (company.ai.leaning === 'ombre' && darkCapable(sh) && sh.status === 'port' && !sh.busyWhat && PORTS[sh.port].repair && !hasEquip(sh, 'cachettes') && company.cash > 1e6) installEquipment(state, sh.id, 'cachettes');
+    if (sh.status !== 'port' || sh.busyWhat || !PORTS[sh.port].repair) continue;
+    const age = eco.ageYears(state, sh), want = (id, cash) => !hasEquip(sh, id) && canEquip(sh, id) && company.cash > cash;
+    if (company.ai.leaning === 'ombre' && darkCapable(sh) && want('cachettes', AI_GEAR.hideCash)) installEquipment(state, sh.id, 'cachettes');
+    else if (age >= AI_GEAR.workshopAge && want('atelier', AI_GEAR.workshopCash)) installEquipment(state, sh.id, 'atelier');
+    else if (age < AI_GEAR.ecoAge && want('economiseur', AI_GEAR.ecoCash)) installEquipment(state, sh.id, 'economiseur');
   }
   // Réarmer les navires désarmés quand le fret repart. Une petite compagnie n'attend pas d'avoir
   // 1 M$ en caisse : sinon elle s'éteint, navires à quai, pendant que sa dette grossit.
@@ -560,20 +563,28 @@ export function aiDaily(state, ctx, rng, company) {
     have++;
   }
 }
-// La vertueuse vise « Corsaire » : avant un voyage où l'attaque est probable (au moins AI_VIRTUOUS.guardOdds), elle
-// embarque une équipe de gardes armés si le port a un chantier, qu'elle en a les moyens (guardCash) et qu'elle en a
-// moins de guardMax (les gardes sont payés chaque jour, sur tous les voyages).
-function guardUp(state, ctx, company, ship, to) {
-  const V = AI_VIRTUOUS;
-  if (company.ai?.leaning !== 'vertueux' || hasEquip(ship, 'gardes') || ship.busyWhat || !PORTS[ship.port].repair || company.cash < V.guardCash) return false;
-  if (shipsOf(state, company.id).filter((sh) => hasEquip(sh, 'gardes')).length >= V.guardMax) return false;
+// Avant un voyage dans les eaux des pirates (choix du propriétaire 2026-12-13 : « selon la route ») : au chantier, la
+// protection anti-pirates si l'attaque est probable (AI_GEAR.protectOdds), le navire repart au prochain tour ; sinon des
+// gardes armés pour ce voyage quand le risque reste fort (AI_GEAR.guardOdds ; la vertueuse, qui vise « Corsaire », dès
+// AI_VIRTUOUS.guardOdds). Renvoie vrai si le navire reste au chantier.
+function gearUp(state, ctx, company, ship, to) {
   const T = SHIP_TYPES[ship.type], plan = act.planVoyage(state, ctx, ship, to, T.speed);
-  if (plan.error || (piracyRisk(ship, plan.route, T.speed, company, 1, piracyNow(state))?.attack ?? 0) < V.guardOdds) return false;
-  return !!installEquipment(state, ship.id, 'gardes').ok;
+  const r = plan.error ? null : piracyRisk(ship, plan.route, T.speed, company, 1, piracyNow(state));
+  ship.guardsNext = false;
+  if (!r) return false;
+  if (!hasEquip(ship, 'citadelle') && !ship.busyWhat && PORTS[ship.port].repair && r.attack >= AI_GEAR.protectOdds && company.cash > AI_GEAR.protectCash
+    && installEquipment(state, ship.id, 'citadelle').ok) return true;
+  const odds = company.ai?.leaning === 'vertueux' ? AI_VIRTUOUS.guardOdds : AI_GEAR.guardOdds;
+  ship.guardsNext = r.attack >= odds && company.cash > AI_GEAR.guardCash;
+  return false;
 }
+// Équipement des rivaux : protection anti-pirates dès protectOdds d'attaque sur la route et protectCash en caisse ;
+// gardes pour un voyage dès guardOdds (guardCash en caisse) ; cachettes pour l'ombre (hideCash) ; atelier de bord à
+// partir de workshopAge ans (workshopCash) ; hélice économe sous ecoAge ans (ecoCash).
+export const AI_GEAR = { protectOdds: 0.03, protectCash: 3e6, guardOdds: 0.08, guardCash: 1e6, hideCash: 1e6, workshopAge: 18, workshopCash: 4e6, ecoAge: 15, ecoCash: 6e6 };
 // La vertueuse (victoire de la réputation) : flotte d'au moins `fleet` navires (« École de la mer », « Sans tache »),
-// cargaisons propres dès cleanFrom navires (« Mers propres »), au plus guardMax équipes de gardes (« Corsaire »).
-export const AI_VIRTUOUS = { fleet: 12, cleanFrom: 12, guardCash: 15e6, guardMax: 3, guardOdds: 0.05 };
+// cargaisons propres dès cleanFrom navires (« Mers propres »), gardes armés dès guardOdds d'attaque sur la route (« Corsaire »).
+export const AI_VIRTUOUS = { fleet: 12, cleanFrom: 12, guardOdds: 0.05 };
 // Frais de siège : la limite que se donne l'ordinateur, comme un joueur qui lit ses résultats. Le n-ième navire coûte
 // (n − FLEET.free) × FLEET.step par mois : il l'achète tant que ces frais ne prennent pas plus de AI_OVERHEAD_SHARE de
 // ce que lui rapporte un navire en moyenne (company.perShip, game.js). Jamais plus de AI_OVERHEAD_MAX navires au-delà.
