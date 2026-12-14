@@ -1,4 +1,4 @@
-# 09 · Sea risks: incidents, inspections, insurance, pollution, piracy, patrols, weather
+# 09 · Sea risks: incidents, inspections, insurance, pollution, piracy, patrols, weather, crew brawls in port
 
 Every major setback here is shown before departure (rule 1): `incidents.riskProfile/voyageRisk`,
 `inspectionOdds`, `pollution.worstCase` (with the fragile-coast line), the hull ban (`pollution.hullBanned`), `piracy.piracyRisk`, `patrols.patrolRisk`,
@@ -226,3 +226,32 @@ rules below apply.
   under 22 %). The Gambler style (`flambeur`) counts crossing damage at `gambler` (60 %).
 
 Knobs: `HURRICANE` in `sim/hurricanes.js`.
+
+## Crew brawls in port (`sim/brawl.js`)
+
+Owner's idea and rules (2026-12-14; the numbers below are his pick « Build as proposed »). Ships of two rival companies
+docked in the same port can brawl on the quay. A small speed bump (rule 1: no warning before docking), never a major setback.
+
+- **When** (`brawlDaily`, in `daily` after `bigDaily`): each day, each port where ships of at least two companies are
+  docked and able to brawl rolls `BRAWL.chance` 2 %; on a hit, one ship is picked at random among them, then one of
+  another company. At most one brawl per port per day. Estimate, not measured: about 3 a year involving an 8-ship fleet.
+- **Who can brawl** (`canBrawl`): docked with the crew aboard: waiting, loading, unloading or under repair (`BUSY_OK`).
+  Not at sea, laid up, detained (or about to be), seized, hijacked, held, hiring a crew, recovering, on a yard job, nor a
+  bankrupt company's ship. A ship that brawled sits out `BRAWL.rest` 30 days (`ship.brawlT`), so a loser kept at the
+  quay is not beaten twice.
+- **Who wins** (`brawlWinner`, owner's order): more Combattants points (`rank(ship, 'combat')`), then the higher crew
+  level (`ship.crew`: de base < confirmé < chevronné < vieux briscards), then more XP points (`pointsEarned`), then the
+  bigger ship (`SHIP_TYPES[type].dwt`), then a coin toss. Rivals hardly ever train Combattants (`aiPriority` in
+  `sim/crew.js`: third choice for general cargo ships only), so one point already wins most brawls against them.
+- **Winner**: `BRAWL.trust` +1 trust (`changeTrust`, source « bagarres gagnées »).
+- **Loser** (`laidLow`): `BRAWL.days` 2 days more in port. Loading, unloading or repairs end 2 days later; a waiting ship
+  rests (`busyWhat` `'convalescence'`, map tag « L'équipage se remet d'une bagarre » (orange with the cycle icon, like a reactivation: the crew comes back aboard), counted as stopped in the
+  timesheet; when it ends: « Le X a son équipage remis sur pied à … », an `idle` note); a planned departure waits. The
+  contract on board (loading or unloading) gets the same 2 days on its `deadline`, so a brawl never makes a delivery
+  late. City tenders, cargo loans and dark jobs keep their dates.
+- **Seen**: rival against rival, same rules, only in each ship's log (no news). When a player's ship is involved: a
+  `brawl` note `{won, by, port, shipId, rivalShipId}` (the text says what decided it: « Vos combattants ont fait la
+  différence », « Pas de chance »…), a `fleet` news item, both ship logs. `main.js` plays the `brawl` film
+  (`brawlSceneOpts`: variant `win` / `lose`, `rival` ship and its colour, `port`, `by`) when `SCENES.brawl` exists and
+  ☰ → Scènes → « Bagarres d'équipage : scène / notification » is on (`KEYS.brawlScenes`, `brawlScenesOn`); otherwise a
+  toast (orange when lost). The film itself is drawn by the scenes thread.

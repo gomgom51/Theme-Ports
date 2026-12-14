@@ -42,7 +42,7 @@ import { initSeaOrder, stepSeaOrder } from './ui/seaorder.js';
 import { hasUnread } from './ui/newspaper.js';
 import { companiesNamed, eggsDaily, piratesRepelled, searchQuip, shipHome } from './ui/eggs.js';
 import { onBreath } from './ui/mapeggs.js';
-import { SCENES, showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, campaignScenesOn, darkNewsOn, councilScenesOn, depotScenesOn, hurricaneScenesOn, PAID_VARIANTS, shipKind } from './ui/scenes.js';
+import { SCENES, showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, campaignScenesOn, darkNewsOn, councilScenesOn, depotScenesOn, hurricaneScenesOn, brawlScenesOn, PAID_VARIANTS, shipKind } from './ui/scenes.js';
 import { hurricaneWindow } from './ui/hurricane.js';
 import { sceneShipOf, sceneListing, LISTING_COLOR } from './ui/sceneship.js';
 import { EVENT_SCENES } from './ui/scenes-world.js';
@@ -809,6 +809,13 @@ function campaignSceneOpts(hit) {
   return { variant: hit.kind, title: CAMPAIGN_TITLES[hit.kind] || 'Votre campagne frappe', color: companyColor(hit.target), ship: noteShip({ shipId: hit.shipId, company: hit.target }) };
 }
 
+// Bagarre d'équipage sur les quais (sim/brawl.js) : votre navire et celui de la rivale, à quai dans ce port ; la fin du
+// film dit qui l'a emporté (variante win / lose).
+function brawlSceneOpts(n) {
+  const rival = shipById(app.state, n.rivalShipId);
+  return { variant: n.won ? 'win' : 'lose', title: n.won ? 'Bagarre gagnée' : 'Bagarre perdue', port: n.port, by: n.by, rival, rivalColor: rival ? companyColor(rival.owner) : null };
+}
+
 function handleNotes(notes) {
   let paused = false, switched = false;
   const scenes = scenesOn();
@@ -1281,11 +1288,12 @@ function handleNotes(notes) {
       : n.kind === 'scandal' ? ['scandal'] : n.kind === 'banker' ? ['banker'] : n.kind === 'bank' ? ['seizure']
       : n.kind === 'sanction' && n.fine ? ['sanction'] // les trois amendes de l'embargo (la coque simple n'a pas de scène)
       : n.kind === 'campaign' && n.hit && campaignScenesOn() ? ['campaign', campaignSceneOpts(n.hit)] // un coup de votre campagne, sur son navire
+      : n.kind === 'brawl' && SCENES.brawl && brawlScenesOn() ? ['brawl', brawlSceneOpts(n)] // bagarre sur les quais (sim/brawl.js) : gagnée ou perdue
       : n.newbuild && shipById(app.state, n.shipId) ? ['newbuild', { variant: shipKind(shipById(app.state, n.shipId).type) }] : [null];
     if (scene) playScene(scene, sceneOpts(n, extra));
     const company = n.company != null ? app.state.companies[n.company] : null;
     const prefix = company && app.state.companies.filter((c) => c.human).length > 1 ? `${company.name} : ` : '';
-    const kind = ['sunk', 'bankrupt', 'bank', 'banker', 'detention', 'pollution', 'sanction', 'scandal'].includes(n.kind) ? 'bad' : ['storm', 'breakdown', 'fuel', 'incident', 'threat', 'campaignHit'].includes(n.kind) ? 'warn' : 'info';
+    const kind = ['sunk', 'bankrupt', 'bank', 'banker', 'detention', 'pollution', 'sanction', 'scandal'].includes(n.kind) ? 'bad' : ['storm', 'breakdown', 'fuel', 'incident', 'threat', 'campaignHit'].includes(n.kind) || (n.kind === 'brawl' && !n.won) ? 'warn' : 'info';
     toast(prefix + n.text, {
       kind,
       timeout: PAUSE_KINDS.has(n.kind) ? 12000 : 7000,

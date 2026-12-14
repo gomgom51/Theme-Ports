@@ -21,7 +21,7 @@ export const STOWAGE = { hold: 0.02, fees3: 0.25 };
 // seulement (sim/piracy.js).
 export const FIGHTERS = { wire: 2, reward: 0.6 };
 export const SKILLS = {
-  combat: { name: 'Combattants', icon: '🪖', text: `Défense contre les pirates : +0,6 à l'abordage et au combat à bord, par niveau. Niveau ${FIGHTERS.wire} : ils posent eux-mêmes des barbelés. Niveau 3 : pour chaque attaque repoussée, les assureurs vous versent ${pctOf(FIGHTERS.reward)} de ce qu'un pillage leur aurait coûté, si le navire est assuré.` },
+  combat: { name: 'Combattants', icon: '🪖', text: `Défense contre les pirates : +0,6 à l'abordage et au combat à bord, par niveau. Niveau ${FIGHTERS.wire} : ils posent eux-mêmes des barbelés. Niveau 3 : pour chaque attaque repoussée, les assureurs vous versent ${pctOf(FIGHTERS.reward)} de ce qu'un pillage leur aurait coûté, si le navire est assuré. Dans une bagarre sur les quais, l'équipage qui a le plus de combattants l'emporte.` },
   entretien: { name: 'Spécialistes de l\'entretien', icon: '🧹', text: `Le navire s'use 6 % moins vite, par niveau. Ils disent si réparer ici vaut le coup, et où réparer au mieux. Niveau 3 : réparations faites en ${FAST_REPAIR_HOURS} h.` },
   mecanique: { name: 'Mécaniciens experts', icon: '🛠', text: '+1,5 % de vitesse au même régime (le voyage consomme donc moins), par niveau. Ils disent si le plein vaut le coup ici. Niveau 3 : plein automatique au départ quand c\'est une bonne affaire.' },
   contrebande: { name: 'Contrebandiers', icon: '🥷', text: 'Les colis cachés sont 12 % moins souvent trouvés, par niveau.' },

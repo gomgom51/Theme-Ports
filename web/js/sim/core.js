@@ -67,7 +67,7 @@ export function lastTrip(state, ship) {
   return tr.length ? tr[tr.length - 1] : null;
 }
 // Emploi du temps, heure par heure.
-const STOPPED = new Set(['réparation', 'installation', 'détention', 'retenue', 'saisie', 'confisqué', 'otages', 'recrutement', 'réarmement', 'inspection', 'refonte', 'papiers réécrits']);
+const STOPPED = new Set(['réparation', 'installation', 'détention', 'retenue', 'saisie', 'confisqué', 'otages', 'recrutement', 'réarmement', 'inspection', 'refonte', 'papiers réécrits', 'convalescence']);
 export function activityOf(ship) {
   if (ship.status === 'laidup') return 'desarme';
   if (ship.hijacked || ship.seized) return 'immobile';
@@ -353,6 +353,7 @@ export function createShip(state, rng, owner, typeId, { port, age = 0, condition
     eggHome: 0, // œuf de Pâques du capitaine « Ulysse » : retours au port d'attache depuis son baptême (ui/eggs.js)
     icebergT: null, // œuf de Pâques « Titanic » : date du baptême, l'iceberg vient cinq ans plus tard (data/eggs.js ICEBERG)
     fuelDeal: false, // plein automatique quand c'est une bonne affaire (mécaniciens experts au niveau 3, sim/crew.js)
+    brawlT: null, // dernière bagarre d'équipage sur les quais (sim/brawl.js : repos avant la suivante)
   };
   // Équipement livré avec le navire (petits cargos : transpondeur « discret », toujours actif).
   if (T.stock) ship.equipment = [...T.stock];

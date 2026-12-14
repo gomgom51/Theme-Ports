@@ -2758,3 +2758,6 @@ export const darkNewsOn = () => readFlag(KEYS.darkNews, true);
 export const setDarkNewsOn = (on) => writeFlag(KEYS.darkNews, on);
 export const hostileScenesOn = () => readFlag(KEYS.hostileScenes, true);
 export const setHostileScenesOn = (on) => writeFlag(KEYS.hostileScenes, on);
+// Préférence : le film d'une bagarre d'équipage sur les quais (sim/brawl.js), oui par défaut. Coupée, une notification.
+export const brawlScenesOn = () => readFlag(KEYS.brawlScenes, true);
+export const setBrawlScenesOn = (on) => writeFlag(KEYS.brawlScenes, on);
