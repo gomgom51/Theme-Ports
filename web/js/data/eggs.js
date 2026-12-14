@@ -13,6 +13,8 @@
 //   names   : les noms qui le déclenchent (majuscules, accents, ponctuation, article « le / la / les / l' / the » et
 //             « capitaine / captain » en tête sont ignorés : « le nautilus » = « Nautilus »). Jamais un nom que le jeu
 //             donne tout seul (data/names.js, SHIP_NAMES, CAPTAIN_NAMES) : l'œuf récompense un nom tapé.
+//   word    : le nom suffit comme mot entier n'importe où dans le nom tapé (« Reine Elsa », « Elsa II », « Elsa's Pride »,
+//             jamais « Elsass » ni « Kelsa ») ; un nom exact d'un autre œuf passe avant (eggFor)
 //   toast   : un petit mot affiché au baptême (texte français, entrée anglaise dans i18n/en.js)
 //   news    : (navire ou compagnie, compagnie) → une brève du journal au baptême (Le Perroquet bourré)
 //   map     : touche(s) sur la carte, en mer (ui/mapeggs.js), un nom ou une liste : 'bubbles', 'stelmo', 'halo', 'sway',
@@ -78,7 +80,7 @@ export const EASTER_EGGS = [
   // Capitaines
   { id: 'nemo', kind: 'captain', names: ['Nemo'], toast: 'Personne ne m\'a jamais vu à terre.', file: 'nemo', voice: true, on: ['rename'] },
   { id: 'achab', kind: 'captain', names: ['Achab', 'Ahab'], file: 'achab', voice: true, on: ['rename'], toast: 'Elle est là, quelque part…', map: 'whale' },
-  { id: 'flint', kind: 'captain', names: ['Flint'], toast: 'Un perroquet s\'installe sur l\'épaule du capitaine.', cash: 'Pièces de huit ! Pièces de huit !', file: 'flint', on: ['rename'], cashEvery: 4 },
+  { id: 'flint', kind: 'captain', names: ['Flint'], toast: 'Un perroquet s\'installe sur l\'épaule du capitaine.', cash: 'Pièces de huit ! Pièces de huit !', file: 'flint', voice: true, on: ['rename'], cashEvery: 4 },
   { id: 'fogg', kind: 'captain', names: ['Fogg', 'Phileas Fogg', 'Mr Fogg', 'Monsieur Fogg'], file: 'fogg', voice: true, on: ['rename'], toast: 'Je parie que je fais le tour du monde en quatre-vingts jours.', wager: 80,
     arriveFile: 'fogg-arrivee', arriveVoice: true, arriveEvery: 20 },
   { id: 'luffy', kind: 'captain', names: ['Luffy', 'Monkey D. Luffy'], toast: 'Un chapeau de paille sur la passerelle.', file: 'luffy', on: ['rename'], map: 'flag' },
@@ -90,9 +92,11 @@ export const EASTER_EGGS = [
   { id: 'picard', kind: 'captain', names: ['Picard', 'Jean-Luc Picard'], toast: 'Le capitaine tire sur sa vareuse, et l\'on met le cap.', file: 'enterprise', voice: true, on: ['rename'] },
   { id: 'spock', kind: 'captain', names: ['Spock'], toast: 'Un capitaine d\'une logique implacable.', file: 'enterprise', voice: true, on: ['rename'] },
   { id: 'elsa', kind: 'captain', names: ['Elsa'], toast: 'Un vent glacé se lève dans les voiles.', file: 'elsa', voice: true, on: ['rename'], map: 'snow' },
-  { id: 'goku', kind: 'captain', names: ['Goku', 'Son Goku', 'Sangoku', 'San Goku'], toast: 'Les machines poussées au-delà de leurs limites !', file: 'goku', voice: true, on: ['rename'], map: 'aura' },
+  // Le même effet pour un navire dont le nom contient le mot Elsa (choix du propriétaire, 2026-12-13 : mot entier).
+  { id: 'elsa-navire', kind: 'ship', names: ['Elsa'], word: true, toast: 'Un vent glacé se lève dans les voiles.', file: 'elsa', voice: true, on: ['rename'], map: 'snow' },
+  { id: 'goku', kind: 'captain', names: ['Goku', 'Son Goku', 'Sangoku', 'San Goku'], toast: 'Les machines poussées au-delà de leurs limites !', file: 'goku', voice: true, on: ['depart'], every: 10, map: 'aura' },
   { id: 'vegeta', kind: 'captain', names: ['Vegeta', 'Végéta'], toast: 'Le prince des mers ne vise que la première place.', file: 'vegeta', voice: true, on: ['rename'], map: 'aura' },
-  { id: 'gohan', kind: 'captain', names: ['Gohan', 'Son Gohan', 'Sangohan', 'San Gohan'], toast: 'Calme en apparence, redoutable quand il le faut.', file: 'goku', voice: true, on: ['rename'], map: 'aura' },
+  { id: 'gohan', kind: 'captain', names: ['Gohan', 'Son Gohan', 'Sangohan', 'San Gohan'], toast: 'Calme en apparence, redoutable quand il le faut.', file: 'goku', voice: true, on: ['depart'], every: 10, map: 'aura' },
   { id: 'noe', kind: 'captain', names: ['Noé', 'Noah'], toast: 'Un capitaine qui a déjà transporté bien pire.', arriveFile: 'noe', arriveVoice: true, arriveEvery: 20 },
   { id: 'colomb', kind: 'captain', names: ['Christophe Colomb', 'Colomb', 'Christopher Columbus', 'Columbus', 'Cristoforo Colombo'],
     toast: 'Cap à l\'ouest, pour rejoindre l\'est.', arriveFile: 'colomb', arriveVoice: true, arriveEvery: 20 },
@@ -182,8 +186,17 @@ export const brokerQuip = (name) => {
 };
 const INDEX = new Map(EASTER_EGGS.flatMap((e) => e.names.map((n) => [`${e.kind}|${norm(n)}`, e])));
 
-// L'œuf caché derrière ce nom (navire par défaut), ou null.
-export const eggFor = (name, kind = 'ship') => (name ? INDEX.get(`${kind}|${norm(name)}`) || null : null);
+// Les œufs qui se déclenchent sur un mot du nom (`word`), avec leurs noms simplifiés.
+const WORDS = EASTER_EGGS.filter((e) => e.word).map((e) => ({ e, names: e.names.map((n) => ` ${norm(n)} `) }));
+// L'œuf caché derrière ce nom (navire par défaut), ou null : le nom exact d'abord, puis un mot entier du nom (le « 's »
+// anglais ôté : « Elsa's Pride » contient Elsa).
+export const eggFor = (name, kind = 'ship') => {
+  if (!name) return null;
+  const exact = INDEX.get(`${kind}|${norm(name)}`);
+  if (exact) return exact;
+  const words = ` ${norm(String(name).replace(/[\u0027\u2019]s\b/gi, ' '))} `;
+  return WORDS.find((w) => w.e.kind === kind && w.names.some((n) => words.includes(n)))?.e || null;
+};
 
 // Le mot du baptême quand le navire et son capitaine vont ensemble, ou null.
 // Le couple (son mot `toast`, et sa voix `file` / `voice` au baptême, à la place de celle de l'œuf), ou null.
