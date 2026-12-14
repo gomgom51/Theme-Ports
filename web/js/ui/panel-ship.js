@@ -389,23 +389,39 @@ function contractsBase(app, ship) {
     }
     const profit = est && !est.why ? c.pay * shipperK(state.companies[ship.owner], c) * winterPayK(state.companies[ship.owner], c) * contractK(state, ship.owner, c) - est.cost : null;
     const lateRisk = est && !est.why && state.t + est.totalDays * 24 > c.deadline;
-    return { c, why: why || est?.why, est, profit, perDay: profit != null ? profit / Math.max(1, est.totalDays) : -Infinity, lateRisk };
-  }).sort((a, b) => (!!a.why - !!b.why) || b.perDay - a.perDay);
-  const ok = rows.filter((r) => !r.why), out = rows.filter((r) => r.why);
+    // Trop vite pour les soutes (ou la batterie) : le contrat reste dans la liste, bouton grisé, avec l'allure la plus
+    // haute qui passe (choix de Clement, 2026-12-14 : sinon la réglette disparaît avec eux et il faut passer par
+    // Appareiller pour ralentir). Hors de portée même au plus lent de la réglette : plus bas, comme avant.
+    const slow = !why && est?.why && est.needFuel != null ? topSpeed(app, ship, c.to, speed) : null;
+    return { c, why: why || est?.why, est, slow, profit, perDay: profit != null ? profit / Math.max(1, est.totalDays) : -Infinity, lateRisk };
+  }).sort((a, b) => (!!a.why - !!b.why) || (b.slow ?? 0) - (a.slow ?? 0) || b.perDay - a.perDay);
+  const ok = rows.filter((r) => !r.why), slow = rows.filter((r) => r.why && r.slow != null), out = rows.filter((r) => r.why && r.slow == null);
   // « En or » seulement pour ce navire, quand l'affaire bat nettement chacun des autres contrats qu'il peut prendre ici
   // (eco.goldenShown, choix du propriétaire 2026-12-12) ; sinon, une carte ordinaire, sans son.
   const gold = eco.goldenShown(ok);
   const card = (r) => contractCard(app, ship, r, speed, gold.has(r.c.id));
+  const shown = [...ok, ...slow];
   return [
-    ...(ok.length ? speedControl(app, ship, speed, 0) : []),
-    ok.length ? h('div.list', ok.map(card)) : h('p.muted', `Aucun contrat à la portée du ${ship.name} ici : les raisons sont dans la liste plus bas.`),
+    ...(shown.length ? speedControl(app, ship, speed, 0) : []),
+    shown.length ? h('div.list', shown.map(card)) : h('p.muted', `Aucun contrat à la portée du ${ship.name} ici : les raisons sont dans la liste plus bas.`),
     prospectCard(app, ship),
-    out.length ? fold(`contrats-hors-${ship.id}`, `Hors de portée de ce navire (${out.length})`, h('div.list', out.map(card)), { open: !ok.length }) : null,
+    out.length ? fold(`contrats-hors-${ship.id}`, `Hors de portée de ce navire (${out.length})`, h('div.list', out.map(card)), { open: !shown.length }) : null,
   ];
 }
 
+// L'allure la plus haute de la réglette (pas de 0,5 nœud) à laquelle le navire rejoint `to` d'une traite, sous `speed` ;
+// null si même la plus lente ne suffit pas. La consommation du trajet croît avec la vitesse : on monte jusqu'à l'échec.
+function topSpeed(app, ship, to, speed) {
+  let top = null;
+  for (let v = speedMin(SHIP_TYPES[ship.type]); v < speed; v += 0.5) {
+    if (act.planVoyage(app.state, app.ctx, ship, to, v).error) break;
+    top = v;
+  }
+  return top;
+}
+
 // Un contrat du port : marchandise, route, chargeur, estimation, et le bouton (ou la raison qui l'empêche).
-function contractCard(app, ship, { c, why, est, profit, perDay, lateRisk }, speed, gold = false) {
+function contractCard(app, ship, { c, why, est, slow, profit, perDay, lateRisk }, speed, gold = false) {
   const { state, ctx } = app;
   const G = GOODS[c.good];
   const daysLeft = (c.deadline - state.t) / 24;
@@ -417,7 +433,11 @@ function contractCard(app, ship, { c, why, est, profit, perDay, lateRisk }, spee
   // elle bat nettement ses autres contrats ici, choix de Clement) : ailleurs, elle ne sonne pas, et sonnera la première
   // fois qu'un navire pour qui elle est en or la verra.
   const blink = gold ? goldenFirstSight(app, ship, c) : null;
-  return pressRoute(app, h('div.card.contract', { class: (why ? 'disabled ' : '') + (gold ? 'golden' : '') + (blink ? ' blink' : ''), style: blink, onmouseenter: () => app.hoverRoute(routeOf()), onmouseleave: () => app.hoverRoute(null) }, [
+  // Trop vite pour les soutes : la carte reste nette, seul le bouton est grisé, avec l'allure qui passe.
+  const fuelNote = slow != null ? (isElectric(ship)
+    ? `🔋 Batterie trop juste pour atteindre ${portName(c.to)} à cette vitesse : ${num1(slow)} nœuds au plus.`
+    : `⛽ Pas assez de carburant pour atteindre ${portName(c.to)} à cette vitesse : ${num1(slow)} nœuds au plus.`) : null;
+  return pressRoute(app, h('div.card.contract', { class: (why && !fuelNote ? 'disabled ' : '') + (gold ? 'golden' : '') + (blink ? ' blink' : ''), style: blink, onmouseenter: () => app.hoverRoute(routeOf()), onmouseleave: () => app.hoverRoute(null) }, [
     h('div.card-main', [
       h('div.card-title', [h('span.good-icon', G.icon), `${G.name} — ${tonnes(c.qty)}`, gold ? h('span.tag.gold', { title: `Rare : un chargeur pressé paie bien plus que d'habitude. L'offre expire le ${date(c.expires, true)}.` }, '★ affaire en or') : null, giantTag(c), c.express ? h('span.tag.warn', { title: `Express : navire de ${num1(c.minSpeed)} nœuds au moins, livraison avant le ${date(c.deadline, true)}, sans marge (prise tard, il faudra forcer l'allure).` }, '⏰ express') : null, c.urgent ? h('span.tag.warn', 'urgent') : null, c.future ? h('span.tag.good', { title: `Contrat d'avenir : réservé aux navires neufs de ${c.minGen} ou plus récents. Fret mieux payé ; livré à l'heure, il relève la confiance des chargeurs.` }, `avenir ${c.minGen}`) : null, c.minSpeed ? h('span.tag', `≥ ${num1(c.minSpeed)} nœuds`) : null, G.perishable ? h('span.tag.warn', { title: 'Chaque jour de retard en gâte 4 %.' }, 'périssable') : null, c.embargo ? h('span.tag.warn', { title: 'Pays sous embargo : fret bien payé, mais le navire sera marqué un an (amendes possibles dans les pays qui appliquent les sanctions).' }, '⚖ embargo') : null, (G.pollution || 0) >= 0.2 ? h('span.tag.warn', { title: 'En cas de naufrage ou d\'échouement, risque de marée noire (coût de nettoyage, couvert par l\'assurance si le navire est en état).' }, '☣ polluant') : null, why && c.minRep > (company.confidence ?? 0) ? h('span.tag', { title: `Le chargeur exige une confiance de ${c.minRep}.` }, 'contrat premium') : null, virtueTag(company, c, gold), winterTag(company, c), honourPayTag(state, company, c), trustedTag(company, c), greenTag(company, c), reserved ? h('span.tag.good', { title: reservedTip(c) }, 'réservé pour vous') : null, c.ice ? h('span.tag.warn', { title: 'Fin de saison : livrable seulement par un navire de classe glace (fret mieux payé).' }, '🧊 classe glace') : null, c.charity ? h('span.tag.good', { title: 'Aide d\'urgence : payée à prix coûtant partiel (vous perdrez de l\'argent), mais elle rend de la vertu.' }, '❤ aide d\'urgence') : null]),
       routeChip(c.to, { from: c.from, eta: est && !est.why ? state.t + est.totalDays * 24 : null, estimate: true, deadline: c.deadline, late: lateRisk }),
@@ -431,7 +451,7 @@ function contractCard(app, ship, { c, why, est, profit, perDay, lateRisk }, spee
       hullLine(ship, c.to),
       certLine(ship, c.to),
       fragileLine(c),
-      why ? h('div.card-why', why) : h('div.card-sub', [
+      fuelNote ? h('div.card-why', fuelNote) : why ? h('div.card-why', why) : h('div.card-sub', [
         `Voyage ≈ ${days(est.totalDays)} · coûts ≈ ${money(est.cost)} · `,
         h('b', { class: profit >= 0 ? 'pos' : 'neg' }, `bénéfice ${money(profit, true)}`),
         ` (${money(perDay)}/j)`,
@@ -440,7 +460,7 @@ function contractCard(app, ship, { c, why, est, profit, perDay, lateRisk }, spee
     ]),
     h('div.card-side', [
       h('div.price', money(c.pay * shipperK(company, c) * winterPayK(company, c) * contractK(state, company.id, c))),
-      why ? null : h('button.btn.primary.small', { 'data-guide': 'accept', onclick: async () => {
+      fuelNote ? h('button.btn.primary.small', { disabled: true, title: fuelNote }, 'Accepter') : why ? null : h('button.btn.primary.small', { 'data-guide': 'accept', onclick: async () => {
         if (c.embargo && !(await embargoOk(app, ship, isEmbargoed(c.from) ? c.from : c.to, c.pay))) return;
         const r = app.act(() => act.acceptContract(state, ctx, ship.id, c.id, { speed, autoRefuel: true }), { sound: 'crates' });
         if (r?.ok) {
@@ -1377,11 +1397,12 @@ function winterTag(company, c) {
 let destClick = null; // position du dernier clic dans la liste des destinations
 // Vitesse du prochain départ, propre à chaque navire (app.form.speed) : la même réglette dans Appareiller et en tête
 // des contrats (choix de Clement, 2026-12-05), avec la ligne de l'allure économique. destNm : milles du trajet, ou 0.
+const speedMin = (T) => Math.max(6, Math.round(T.speed * 0.6)); // le plus lent de la réglette
 function speedControl(app, ship, speed, destNm) {
   const T = SHIP_TYPES[ship.type];
   const company = app.state.companies[ship.owner];
   const speedOut = h('b', `${num1(speed)} nœuds`);
-  const slider = h('input.range', { type: 'range', min: Math.max(6, Math.round(T.speed * 0.6)), max: T.maxSpeed, step: 0.5, value: speed, 'aria-label': 'Vitesse' });
+  const slider = h('input.range', { type: 'range', min: speedMin(T), max: T.maxSpeed, step: 0.5, value: speed, 'aria-label': 'Vitesse' });
   // Allure économique : moins d'émissions, un peu de vertu à l'arrivée (affiché en direct).
   const ecoLine = h('p.eco-line.small');
   const showEco = (v) => {

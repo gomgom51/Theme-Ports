@@ -4372,6 +4372,8 @@ export default {
   "Caractéristiques": "Specifications",
   "Aucun contrat à la portée du {0} ici : les raisons sont dans la liste plus bas.": "No contract within reach of the {0} here: the reasons are in the list below.",
   "Hors de portée de ce navire ({0})": "Out of this ship's reach ({0})",
+  "⛽ Pas assez de carburant pour atteindre {0} à cette vitesse : {1} nœuds au plus.": "⛽ Not enough fuel to reach {0} at this speed: {1} knots at most.",
+  "🔋 Batterie trop juste pour atteindre {0} à cette vitesse : {1} nœuds au plus.": "🔋 Not enough battery to reach {0} at this speed: {1} knots at most.",
   "Les ports des pays sous embargo restent sur la carte : seulement écartés des destinations proposées ici.": "Ports of embargoed countries stay on the map: they are only left out of the destinations suggested here.",
   "⚖ Sans ports sous embargo": "⚖ No embargoed ports",
   "Spécialités": "Specialties",
