@@ -14,9 +14,8 @@ const humanOwned = (state, ship) => !!state.companies[ship.owner]?.human;
 export const shipEgg = (ship) => eggFor(ship.name, 'ship');
 export const captainEgg = (ship) => eggFor(ship.captainName, 'captain');
 const companyEgg = (co) => (co?.human ? eggFor(co.name, 'company') : null);
-// Pour la voix seulement : l'œuf du nom, ou celui de l'autre sorte (« Goku » pour un navire ; data/eggs.js, voiceEggFor).
+// Pour la voix seulement : l'œuf du nom du navire, ou celui d'un capitaine de ce nom (« Goku » ; data/eggs.js, voiceEggFor).
 const shipVoice = (ship) => voiceEggFor(ship.name, 'ship');
-const captainVoice = (ship) => voiceEggFor(ship.captainName, 'captain');
 
 // Son de départ un départ sur `every` : le premier après le baptême, puis tous les `every` (compteur de voyages du
 // navire, `st.n`). Le baptême est retenu pour la séance ; après un rechargement, le compte part du premier voyage.
@@ -57,13 +56,12 @@ export function shipNamed(app, ship) {
 
 // Capitaine baptisé ou rebaptisé (fiche du navire → Équipage).
 export function captainNamed(app, ship) {
-  const egg = captainVoice(ship);
+  const egg = captainEgg(ship);
   if (!egg || !humanOwned(app.state, ship)) return;
   app.audio.play('secret');
-  const combo = egg.mirror ? null : comboFor(shipEgg(ship), egg);
+  const combo = comboFor(shipEgg(ship), egg);
   christen(app, egg, combo);
   if (egg.every || egg.arriveEvery) namedAt.set(namedKey(ship, egg), ship.st?.n ?? 0); // sa voix au premier départ (ou à la première arrivée) qui suit
-  if (egg.mirror) return; // un nom de navire : sa voix seulement
   const line = combo?.toast || egg.toast;
   if (line) app.toast(`✨ ${line}`, { timeout: 5000 });
   if (egg.wager) ship.fogg = null; // le pari repart du jour du baptême
@@ -123,7 +121,7 @@ export const searchQuip = (state, companyId) => companyEgg(state.companies[compa
 // langue) au premier encaissement après le baptême puis un sur `cashEvery`, après la caisse (compte de la séance).
 const CASH_LEN = 1.0; // la caisse a sonné l'essentiel
 export function cashQuip(app, ship) {
-  const egg = ship && [captainVoice(ship), shipVoice(ship)].find((e) => e?.cash); // le capitaine Flint, ou un navire « Flint »
+  const egg = ship && [captainEgg(ship), shipVoice(ship)].find((e) => e?.cash); // le capitaine Flint, ou un navire « Flint »
   if (!egg?.cash || !humanOwned(app.state, ship)) return;
   app.toast(`🐦 ${egg.cash}`, { timeout: 4000 });
   const n = (cashCount.get(ship.id) ?? 0) + 1;
