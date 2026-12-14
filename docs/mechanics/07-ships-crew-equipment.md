@@ -302,6 +302,15 @@ an underline). Only a hull too shallow even then moves the name aft, a few pixel
 letters may then touch its dark bottom edge, and as a last resort (laden small ships at scene size) the name drops
 its accents and cedilla rather than vanish.
 
+**Seen from the bow** (`ui/shipbow.js`, owner's pick 2026-12-13): the Escale and Chantier tabs show the ship from the
+bow at about 20° instead of the side view: moored at a terminal quay in port (berth and yard by type: cranes and sheds, gantries
+and container blocks, stockpiles, loading arms and tanks, car park; the quay runs out of the frame and the port fills
+the right side, owner's ask), in open water at sea, so the picture follows the ship's status. The hull sits in the water with its reflection and
+the sea runs to the camera's horizon (owner's ask: nothing floats). Electric ships rest on the water at the quay; at sea
+the hydrofoil is the one hull lifted on purpose (steel struts into the water, spray, shadow, no mirrored hull, lift ×1.6
+`LIFT_EX` so it reads) and the hovercraft sits on its skirt in a spray ring. Drawn in finer pixels than the side view (owner's pick 2026-12-14: the diagonal keeps the pixel look). The company
+shows on the funnel (colour, band, emblem); the hull name stays on the side view (unreadable at that angle).
+
 **Future goods and contracts** (owner's design: new goods reserved for newer ships, better paid). Eight goods arrive
 one every nine months, on the 1st of their month (`future: 'YYYY-MM'` in `data/goods.js`, one per hold family; owner's
 pick 2026-12-11 "so it's better spread", after all by 2030 in v0.037 and one or two a year 2029–2033 before): silica
