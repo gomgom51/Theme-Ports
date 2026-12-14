@@ -124,7 +124,10 @@ function loadSettings() {
 // Juke-box du bureau : un morceau entendu est débloqué pour toutes les parties (profil du joueur).
 // Ceux de la partie se débloquent aussi à leur étape, même sans le son (jukebox.js).
 const markHeard = (name) => unlockTracks([name]);
-const EGG_SYNTH = { sonar: S.sonar, ghost: S.ghost, fanfare: S.fanfare };
+// Octobre Rouge : un seul ping, plus grave que celui du Nautilus. SYNTH_LEN : leur durée en secondes (la voix d'un
+// capitaine attend la fin du son de son navire).
+const EGG_SYNTH = { sonar: S.sonar, ghost: S.ghost, fanfare: S.fanfare, ping: (c, out, t, o) => S.sonar(c, out, t, { ...o, echo: false, freq: 880, gain: 0.26 }) };
+const SYNTH_LEN = { sonar: 2.6, ghost: 3.2, fanfare: 1.2, ping: 1.6 };
 
 // Cloche, confiance, vertu : jamais en même temps (choix du propriétaire, 2026-12-09). Ceux qui arrivent
 // ensemble (même fenêtre de SEQ_WINDOW ms) passent dans cet ordre, chacun quand le précédent a fini ;
@@ -253,10 +256,10 @@ export class AudioManager {
   // Œuf de Pâques (data/eggs.js) : sons/oeufs/<file>.mp3 s'il existe (chargé à la première fois ; une voix : la prise
   // de la langue du joueur, <file>-fr.mp3 ou <file>-en.mp3, l'autre tant qu'elle manque), sinon son
   // synthétisé de secours. `delay` : secondes avant de jouer (après la corne). `file` / `voice` : un autre son de l'œuf
-  // (sa voix de baptême, `nameFile`).
+  // (sa voix de baptême, `nameFile`). Rend la durée du son en secondes (0 s'il ne joue rien).
   async playEgg(egg, delay = 0, { file: base = egg?.file, voice = egg?.voice } = {}) {
     const c = this.ctx;
-    if (!egg || !c || !this.settings.sfx || c.state !== 'running') return;
+    if (!egg || !c || !this.settings.sfx || c.state !== 'running') return 0;
     this.buffers ??= {};
     this.eggMissing ??= new Set();
     const langs = getLang() === 'en' ? ['en', 'fr'] : ['fr', 'en'];
@@ -278,6 +281,7 @@ export class AudioManager {
       else EGG_SYNTH[egg.synth]?.(c, this.sfxBus, c.currentTime + 0.03, { reverb: this.reverb });
     };
     if (delay > 0) setTimeout(go, delay * 1000); else go();
+    return this.buffers[name]?.duration ?? SYNTH_LEN[egg.synth] ?? 0;
   }
 
   // La scène a-t-elle son propre son (fourni et listé dans SCENE_SOUNDS) ? Il remplace alors le bruitage d'avant
@@ -419,10 +423,14 @@ export class AudioManager {
       const cap = arg ? eggFor(arg.captainName, 'captain') : null;
       const due = (e) => (e?.on?.includes('depart') && eggDue(arg, e) ? e : null); // `every` : un départ sur N
       const sail = due(egg) || due(cap);
-      if (sail?.replaceHorn) { this.playEgg(sail); return; }
+      // Le navire et son capitaine ont chacun leur son ce jour-là (Albator sur l'Arcadia) : le capitaine parle quand le
+      // son du navire a fini, sauf si c'est le même son (« Tatiana » et sa capitaine).
+      const next = sail && sail !== cap && due(cap) && cap.id !== sail.id && cap.file !== sail.file ? cap : null;
+      const then = (lead) => (n) => { if (next) this.playEgg(next, lead + n + 0.4); };
+      if (sail?.replaceHorn) { this.playEgg(sail).then(then(0)); return; }
       const len = this.playHorn(fam, pitch, t, arg ? HORN_SPECIAL[arg.type] : null);
       S.chain(c, out, t + len + 0.2, { gain: 0.12, dur: 0.7, pan: 0.3 });
-      if (sail) this.playEgg(sail, len + 0.5);
+      if (sail) this.playEgg(sail, len + 0.5).then(then(len + 0.5));
       // « Titanic » en route vers un port d'hiver : trois coups de cloche après la corne.
       if (egg?.iceBell && HOME.winter.includes(arg.voyage?.to)) setTimeout(() => this.playSample('bell', { gain: 0.45, fadeOut: 0.2 }), (len + 0.6) * 1000);
     } else if (name === 'arrive') {

@@ -9,9 +9,11 @@
 //   sway (Bateau ivre)          : le navire tangue et zigzague par pixels entiers (jamais de rotation)
 //   whale (Pequod, capitaine Achab) : de temps en temps, une baleine blanche fait surface près de lui
 //   glint (Argo)                : une étincelle d'or à quatre branches quand il porte une affaire en or
-//   flag (Black Pearl, Going Merry, Thousand Sunny, capitaine Luffy) : pavillon noir à tête de mort, qui flotte
+//   flag (Black Pearl, Going Merry, Thousand Sunny, Arcadia, capitaines Luffy et Albator) : pavillon noir à tête de
+//                               mort, qui flotte
 //   cola (Thousand Sunny)       : à pleine vitesse, des bulles de cola caramel qui pétillent derrière la poupe
-//   reactor (Phalanx, Serenity, Enterprise, Faucon Millenium) : lueur de réacteur à la poupe (couleur `glow` de l'œuf)
+//   reactor (Phalanx, Serenity, Enterprise, Faucon Millenium, Arcadia, Hypérion) : lueur de réacteur à la poupe
+//                               (couleur `glow` de l'œuf)
 //   snow (capitaine Elsa)       : des flocons tombent autour du navire
 //   aura (capitaines Goku, Vegeta, Gohan) : à pleine vitesse, un grand halo doré et ses flammes autour de la coque
 //   clone (capitaine Naruto)    : de temps en temps, un double du navire surgit à côté de lui dans un nuage de fumée,

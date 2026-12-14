@@ -30,9 +30,11 @@ import { ALL_SHIP_NAMES } from './names.js';
 //             (l'autre prise tant que celle de sa langue manque)
 //     nameFile, nameVoice : une voix de baptême à part (au lieu de `file` au baptême), même règle que file / voice ;
 //             une liste de fichiers : l'un d'eux au hasard à chaque baptême
-//     synth : son du jeu en secours : 'sonar', 'ghost', 'fanfare' (ou rien : silence sans fichier)
+//     synth : son du jeu en secours : 'sonar', 'ghost', 'fanfare', 'ping' (un seul ping de sonar, plus grave) (ou rien :
+//             silence sans fichier)
 //     on    : quand il joue : 'rename' (au baptême du navire ou du capitaine, à la création de la compagnie),
-//             'depart' (après la corne ; un capitaine : au départ de son navire, si le navire n'a pas son propre son), 'arrive'
+//             'depart' (après la corne ; un capitaine : au départ de son navire, après le son du navire si celui-ci en a
+//             un ce jour-là, sauf si c'est le même), 'arrive'
 //     every : au départ, seulement un départ sur `every` (le premier après le baptême, puis tous les `every`)
 //     homeFile, homeVoice, homeEvery, homeToast : capitaine : son retour au port d'attache de la compagnie (une voix, même
 //             règle que file / voice, et un mot) : le premier retour après le baptême, puis un retour sur `homeEvery`
@@ -70,6 +72,15 @@ export const EASTER_EGGS = [
   { id: 'serenity', kind: 'ship', names: ['Serenity'], file: 'serenity', voice: true, on: ['rename'], toast: 'Je suis une feuille dans le vent. Regardez-moi planer.', map: 'reactor', glow: '#ffc861' },
   { id: 'enterprise', kind: 'ship', names: ['USS Enterprise', 'Enterprise'], file: 'salve-laser', nameFile: 'enterprise', nameVoice: true, on: ['rename', 'depart'], every: 10, replaceHorn: true, toast: 'Cap sur des eaux inexplorées.', map: 'reactor', glow: '#6fd3ff' },
   { id: 'falcon', kind: 'ship', names: ['Millennium Falcon', 'Millenium Falcon', 'Faucon Millenium', 'Faucon Millennium'], file: 'salve-laser', on: ['rename', 'depart'], every: 10, replaceHorn: true, nameFile: 'falcon', nameVoice: true, toast: 'Un vieux tas de boulons… mais le plus rapide du port.', map: 'reactor', glow: '#b4ecff' },
+  // L'Arcadia et l'Hypérion : le son et la lueur des autres vaisseaux ; l'Arcadia hisse en plus le pavillon noir (choix du
+  // propriétaire, 2026-12-14). Leurs capitaines (Albator, Raynor) plus bas, et leur voix ensemble dans COMBOS.
+  { id: 'arcadia', kind: 'ship', names: ['Arcadia'], file: 'salve-laser', on: ['rename', 'depart'], every: 10, replaceHorn: true, nameFile: 'arcadia', nameVoice: true,
+    toast: 'Un pavillon à tête de mort flotte à la poupe.', map: ['flag', 'reactor'], glow: '#9dffc4' },
+  { id: 'hyperion', kind: 'ship', names: ['Hyperion', 'Hypérion'], file: 'salve-laser', on: ['rename', 'depart'], every: 10, replaceHorn: true, nameFile: 'hyperion', nameVoice: true,
+    toast: 'Un vieux croiseur cabossé, mais toujours debout.', map: 'reactor', glow: '#ffa66b' },
+  // Octobre Rouge : un seul ping de sonar au lieu de la corne, un départ sur dix ; son commandant (Ramius) plus bas.
+  { id: 'octobre-rouge', kind: 'ship', names: ['Octobre Rouge', 'Red October', 'Krasny Oktyabr'], synth: 'ping', on: ['depart'], every: 10, replaceHorn: true,
+    nameFile: 'octobre-rouge', nameVoice: true, toast: 'Un navire qui ne fait pas plus de bruit qu\'une ombre.' },
   { id: 'gandalf', kind: 'ship', names: ['Gandalf', 'Gandalf le Gris', 'Gandalf the Grey', 'Gandalf le Blanc', 'Gandalf the White', 'Mithrandir'],
     toast: 'Un vieux navire gris, qui ne se presse jamais.', arriveFile: 'gandalf', arriveVoice: true, arriveEvery: 20 },
   { id: 'tatiana', kind: 'ship', names: ['Tatiana'], toast: 'Le plus beau bateau du port.', nameFile: ['tatiana-bateau', 'tatiana-beau'], file: 'tatiana-bon-vent', on: ['depart'], every: 10 },
@@ -118,6 +129,18 @@ export const EASTER_EGGS = [
     nameFile: 'ichigo-nom', nameVoice: true, file: 'ichigo', voice: true, on: ['depart'], every: 10, repelFile: 'ichigo-pirates', repelVoice: true, map: 'speed' },
   { id: 'gon', kind: 'captain', names: ['Gon', 'Gon Freecss', 'Gon Freaks'], toast: 'Une canne à pêche dépasse déjà de la passerelle.',
     nameFile: 'gon-nom', nameVoice: true, file: 'gon', voice: true, on: ['depart'], every: 10, map: 'fishing' },
+  // Albator, Livaï, Vaiana, Ramius, Raynor (choix du propriétaire, 2026-12-14) : nos répliques, au baptême et au départ
+  // (le premier puis un sur 10) ; sur leur navire (l'Arcadia, Octobre Rouge, l'Hypérion), une voix du couple (COMBOS).
+  { id: 'harlock', kind: 'captain', names: ['Albator', 'Harlock'], toast: 'Un capitaine balafré, cape au vent, prend la passerelle.',
+    nameFile: 'harlock-nom', nameVoice: true, file: 'harlock', voice: true, on: ['depart'], every: 10, map: 'flag' },
+  { id: 'levi', kind: 'captain', names: ['Levi', 'Livaï', 'Levi Ackerman', 'Livaï Ackerman'], toast: 'Le nouveau capitaine passe un doigt sur la rambarde. Il fronce les sourcils.',
+    nameFile: 'levi-nom', nameVoice: true, file: 'levi', voice: true, on: ['depart'], every: 10 },
+  { id: 'moana', kind: 'captain', names: ['Moana', 'Vaiana'], toast: 'Une jeune capitaine lit déjà le ciel.',
+    nameFile: 'moana-nom', nameVoice: true, file: 'moana', voice: true, on: ['depart'], every: 10 },
+  { id: 'ramius', kind: 'captain', names: ['Ramius', 'Marko Ramius'], toast: 'Un vieux loup de mer, calme et impénétrable, prend le commandement.',
+    nameFile: 'ramius-nom', nameVoice: true, file: 'ramius', voice: true, on: ['depart'], every: 10 },
+  { id: 'raynor', kind: 'captain', names: ['Raynor', 'Jim Raynor', 'James Raynor'], toast: 'Un ancien shérif monte à bord, l\'air de quelqu\'un qui a vu pire.',
+    nameFile: 'raynor-nom', nameVoice: true, file: 'raynor', voice: true, on: ['depart'], every: 10 },
   { id: 'tatiana-cap', kind: 'captain', names: ['Tatiana'], toast: 'La capitaine prend la barre.', nameFile: 'tatiana-capitaine', file: 'tatiana-bon-vent', on: ['depart'], every: 10 },
 ];
 
@@ -132,6 +155,9 @@ const COMBOS = [
   { ship: 'black-pearl', captain: 'jack-sparrow', toast: 'Le Black Pearl retrouve son capitaine légitime… Son capitaine tout court.', file: 'jack-black-pearl', voice: true },
   { ship: 'going-merry', captain: 'luffy', toast: 'L\'équipage au chapeau de paille est au complet.' },
   { ship: 'thousand-sunny', captain: 'luffy', toast: 'L\'équipage au chapeau de paille est au complet.' },
+  { ship: 'arcadia', captain: 'harlock', toast: 'Le corsaire a retrouvé son navire.', file: 'harlock-arcadia', voice: true },
+  { ship: 'octobre-rouge', captain: 'ramius', toast: 'Le commandant et son navire silencieux, enfin réunis.', file: 'ramius-octobre', voice: true },
+  { ship: 'hyperion', captain: 'raynor', toast: 'Le cow-boy a retrouvé son croiseur.', file: 'raynor-hyperion', voice: true },
 ];
 
 const norm = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
