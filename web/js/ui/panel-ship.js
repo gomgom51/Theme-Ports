@@ -1146,7 +1146,10 @@ function yardHead(app, ship) {
       portPlaque(P, YARD_NAME[P.repair]),
       h('div.yard-here-txt', [h('div.yard-here-title', P.repair ? `${YARD_NAME[P.repair]} de ${P.name}` : `Pas de chantier à ${P.name}`), ...lines.map((x) => h('div.yard-here-line', x))]),
     ]),
-    yards[ship.port] ? h('div.yard-here-brand', [h('span.muted', 'Construit aussi des navires neufs :'), yardRibbon(ship.port, yards[ship.port])]) : null,
+    // La plaque du chantier ouvre ses navires neufs chez le courtier (choix du propriétaire 2026-12-14) ; ← revient au navire.
+    yards[ship.port] ? h('div.yard-here-brand', [h('span.muted', 'Construit aussi des navires neufs :'),
+      h('button.yard-ribbon-link', { title: 'Voir ses navires neufs chez le courtier', onclick: () => { app.form.yard = ship.port; app.open('broker', null, 'neuf'); } },
+        [yardRibbon(ship.port, yards[ship.port]), h('span.yard-ribbon-go', 'Navires neufs ›')])]) : null,
   ]);
 }
 function yardTab(app, ship) {

@@ -578,7 +578,8 @@ Its label is normal in a port with a yard and greyed (`.tab.off`, with a title) 
 it always opens, so a player spots a yard at a glance. The ship header there keeps only the picture (seen from the bow, as on Escale) and the condition and
 fuel tiles (no quay pill, informer banner, « À bord » pill or insurance box). Top: the port's plaque (`portPlaque`, as on
 the port page) and what its yard does (repairs up to 70 or 100 %, price, equipment, survey), the yard's brand plaque
-(`yardRibbon`) if it also builds new ships, or, without a yard, the nearest one in days at sea; at sea, the arrival
+(`yardRibbon`) if it also builds new ships (a button, owner's ask 2026-12-14: it opens the broker's Neuf tab on that
+yard, `app.form.yard`; ← comes back to the ship), or, without a yard, the nearest one in days at sea; at sea, the arrival
 port's. Then the repairs (also in Escale: `repairBlock`) and the five-year survey. « Ce navire » lists what changes this
 ship, one line each (`shipBuffs` in `ui/gear.js`): build options (« offert par le chantier » for a yard's free option),
 generation steps, yearly progress, « Construit pour durer »; fitted equipment with Retirer / Annuler and its queue tag;
