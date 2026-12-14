@@ -1,7 +1,7 @@
 // Intro au lancement : un petit caboteur quitte le port au coucher du soleil,
 // en pixel art dessiné dans le code (aucune image à charger).
 // Les navigateurs n'autorisent le son qu'après un premier clic : l'intro attend
-// donc « Embarquer », puis la corne de brume retentit, la chanson démarre, le
+// donc « Embarquer », puis la corne de brume retentit (une seule), la chanson démarre quand elle s'est tue, le
 // bateau appareille vers le soleil et le menu apparaît. Quand le son est déjà
 // permis (application Android, site autorisé), le bateau part tout de suite.
 import { h } from './dom.js';
@@ -35,7 +35,7 @@ const BOAT_SMALL = [
 const BOAT_TINY = ['.#.', '###'];
 const FUNNEL = { big: 10.5, small: 5 }; // colonne de la cheminée (fumée)
 
-const SAIL_SECONDS = 7.5; // traversée jusqu'au soleil
+const SAIL_SECONDS = 12; // traversée jusqu'au soleil (7.5 s avant le 2026-12-14 : le propriétaire la voulait plus lente)
 const HOLD_SECONDS = 0.9; // le point noir sur le soleil, avant le menu
 const FADE_MS = 900;
 
@@ -153,13 +153,13 @@ export function playIntro(app) {
   let sailStart = needClick ? null : t0;
   let last = t0, nextPuff = 0, raf = 0;
 
-  const horn = () => {
-    if (!a.ctx) return;
-    a.ctx.resume().then(() => a.play('depart')).catch(() => {});
-  };
+  // Une seule corne, puis la chanson d'accueil : la musique attend la corne (audio.introHorn).
+  if (soundOn) a.holdMusic(true);
+  const horn = () => { a.introHorn(); };
   function finish() {
     if (phase === 'done') return;
     phase = 'done';
+    a.holdMusic(false); // passée avant la corne : la musique entre tout de suite
     root.classList.add('leaving');
     document.querySelector('#screen .title-card')?.classList.add('pop-in');
     window.removeEventListener('keydown', onKey);
