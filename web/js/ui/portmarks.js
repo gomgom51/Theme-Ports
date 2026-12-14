@@ -16,7 +16,7 @@ import { portStormOf } from '../sim/hurricanes.js';
 import { tr } from '../i18n.js';
 import { pixelRatio, toLocal, viewport } from './scale.js';
 
-const COLOR = { ice: '#2c83c4', embargo: '#b8322a', fragile: '#2e8c4e', grudge: '#2b1d1a', strike: '#c98a12', ban: '#4f6d86', vendetta: '#8a3fa8', works: '#c8327c', storm: '#34409a' };
+const COLOR = { ice: '#2c83c4', embargo: '#b8322a', fragile: '#2e8c4e', grudge: '#2b1d1a', strike: '#c98a12', ban: '#4f6d86', vendetta: '#8a3fa8', works: '#c8327c', storm: '#2424b8' };
 const CREAM = 'rgba(251,248,241,0.95)';
 // Épaisseur d'un trait (traits empilés jointifs) : en px à 1920 × 1080.
 export const MARK = { h: 2.2 };
@@ -162,7 +162,7 @@ function drawSquare(g, kind, w) {
 
 // Bulle au survol (choix du propriétaire) : une étiquette par état, fond blanc bordé de sa couleur, le pictogramme à
 // gauche sur un carré plein, le mot-clé dans la couleur de l'état.
-const TEXT = { fragile: '#24703f', strike: '#8a5c08', works: '#a8245f', storm: '#2a3380' }; // plus sombres que le trait, pour se lire sur le blanc
+const TEXT = { fragile: '#24703f', strike: '#8a5c08', works: '#a8245f', storm: '#1c1c90' }; // plus sombres que le trait, pour se lire sur le blanc
 let tip = null;
 // above : au-dessus du point (appui long au doigt, qui cache le dessous).
 export function showPortTip(kinds, clientX, clientY, above = false) {
