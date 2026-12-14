@@ -1472,6 +1472,7 @@ export default {
   "douane {0}": "{0} customs",
   "risque {0}{1}": "{0} risk{1}",
   "{0} à {1} %": "{0} to {1}%",
+  "{0} à {1}": "{0} to {1}",
   "{0} jours": "{0} days",
   "{0} ans": "{0} years",
   "{0} pour {1}": "{0} for {1}",
