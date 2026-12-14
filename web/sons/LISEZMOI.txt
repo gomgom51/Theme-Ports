@@ -111,7 +111,8 @@ oeufs/levi-nom-*.mp3, oeufs/levi-*.mp3  Livaï au baptême et au départ (voix �
 oeufs/moana-nom-*.mp3, oeufs/moana-*.mp3  Vaiana au baptême et au départ (voix « Jessica - Martinican » / « Ruby Roo »)
 oeufs/octobre-rouge-*.mp3, oeufs/ramius-nom-*.mp3, oeufs/ramius-*.mp3, oeufs/ramius-octobre-*.mp3  Octobre Rouge au
             baptême (son départ : un ping de sonar synthétisé), Ramius au baptême et au départ, Ramius sur Octobre Rouge
-            (voix « Adrian Laurent », léger accent russe / « Maxim »)
+            (voix « David Zhelezny », voix russe qui lit le français, d'où l'accent / « Maksim - Raw Unpolished Deep » ;
+            refaites le jour même pour une voix plus grave, demande de l'auteur)
 oeufs/hyperion-*.mp3, oeufs/raynor-nom-*.mp3, oeufs/raynor-*.mp3, oeufs/raynor-hyperion-*.mp3  l'Hypérion au baptême,
             Raynor au baptême et au départ, Raynor sur l'Hypérion (voix « Michel Nice » / « Boone »)
 oeufs/tatiana-*.mp3  voix des œufs « Tatiana » (choix de l'auteur), enregistrées par l'auteur du jeu, une prise pour
