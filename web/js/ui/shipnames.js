@@ -9,12 +9,19 @@
 // anglais) : un clic le fait clignoter en vert sur la carte (onCityClick). Pas dans les boutons d'action ni
 // sur les écrans hors partie. Les noms des compagnies et des capitaines sont reconnus pour être laissés tels
 // quels : un capitaine Valdez ou une compagnie « Rotterdam Lines » ne deviennent pas des liens.
+// Le nom d'une compagnie de la partie, dans une phrase (pas un titre ni une étiquette où il est seul), reçoit un coup de
+// surligneur pâle de sa couleur (<span class="co">, choix du propriétaire 2026-12-14) : on voit d'un coup d'œil quel
+// concurrent agit, dans le journal, les notifications, les alertes et les fenêtres. La compagnie de celui qui joue
+// garde le pochoir sans surligneur (.mine), et change avec lui au tour à tour.
 import EN from '../i18n/en.js';
 import { PORTS } from '../data/ports.js';
 import { ALL_TRADER_NAMES } from '../data/names.js';
+import { markerTint } from './logos.js';
 
 const NAMES = new Set();
 const PLAIN = new Set(ALL_TRADER_NAMES); // compagnies, capitaines, négociants des lots : reconnus, jamais enveloppés
+const COMPANY = new Map(); // nom d'une compagnie de la partie → { id, color, tint } (cumulé : le journal parle des faillis)
+let mine = null; // la compagnie de celui qui joue
 let re = null;
 let list = [];
 
@@ -34,8 +41,8 @@ export function registerShipNames(names) {
   for (const n of names) if (typeof n === 'string' && n.trim().length >= 2) NAMES.add(n.trim());
   if (NAMES.size !== n0) re = null;
 }
-// Tous les navires d'une partie, et ceux du courtier.
-export function registerStateShips(state) {
+// Tous les navires d'une partie, et ceux du courtier ; les compagnies et leur couleur. me : la compagnie de celui qui joue.
+export function registerStateShips(state, me = null) {
   if (!state) return;
   registerShipNames([...(state.ships || []).map((s) => s.name), ...(state.used || []).map((l) => l.name)]);
   const n0 = PLAIN.size;
@@ -43,6 +50,17 @@ export function registerStateShips(state) {
     if (typeof n === 'string' && n.trim().length >= 2 && !CITY.has(n.trim())) PLAIN.add(n.trim());
   }
   if (PLAIN.size !== n0) re = null;
+  for (const c of state.companies || []) {
+    const name = typeof c.name === 'string' ? c.name.trim() : '';
+    const tint = markerTint(c.color);
+    const known = COMPANY.get(name);
+    if (name.length >= 2 && tint && (known?.color !== c.color || known.id !== String(c.id))) COMPANY.set(name, { id: String(c.id), color: c.color, tint });
+  }
+  const me2 = me == null ? null : String(me);
+  if (me2 !== mine) {
+    mine = me2;
+    document.querySelectorAll('span.co').forEach((s) => s.classList.toggle('mine', s.dataset.co === mine));
+  }
 }
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -55,8 +73,8 @@ function regex() {
 }
 
 // Là où l'on ne touche à rien : champs de saisie, dessins, noms déjà au pochoir ou déjà liens.
-const SKIP = 'script, style, textarea, input, select, option, canvas, svg, .nm, .city, [data-no-name]';
-// Là où une ville n'est pas un lien : boutons d'action (le bouton garde son rôle), écrans hors partie.
+const SKIP = 'script, style, textarea, input, select, option, canvas, svg, .nm, .city, .co, [data-no-name]';
+// Là où une ville n'est pas un lien, ni une compagnie surlignée : boutons d'action (le bouton garde son rôle), écrans hors partie.
 const NO_CITY = '.btn, .chip, .icon-btn, .opp-port, a[href], label, summary, #screen, [data-no-city]';
 
 function wrapText(node) {
@@ -68,12 +86,13 @@ function wrapText(node) {
   if (!r.test(t)) return;
   const parent = node.parentElement;
   if (parent.closest(SKIP)) return;
-  const cities = !parent.closest(NO_CITY);
+  const cities = !parent.closest(NO_CITY), alone = t.trim();
   const hits = [];
   r.lastIndex = 0;
   for (let m = r.exec(t); m; m = r.exec(t)) {
     const name = m[2], start = m.index + m[1].length;
     if (NAMES.has(name)) hits.push({ start, name, cls: 'nm' });
+    else if (COMPANY.has(name) && cities && alone !== name) hits.push({ start, name, cls: 'co', co: COMPANY.get(name) });
     else if (!PLAIN.has(name) && cities && CITY.has(name)) hits.push({ start, name, cls: 'city', port: CITY.get(name) });
   }
   if (!hits.length) return;
@@ -86,6 +105,11 @@ function wrapText(node) {
     const s = document.createElement('span');
     s.className = x.cls;
     if (x.port) s.dataset.port = x.port;
+    if (x.co) {
+      s.dataset.co = x.co.id;
+      s.style.setProperty('--co-tint', x.co.tint);
+      if (x.co.id === mine) s.classList.add('mine');
+    }
     s.textContent = x.name;
     out.append(s);
     last = x.start + x.name.length;
