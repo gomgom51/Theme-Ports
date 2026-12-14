@@ -83,7 +83,8 @@ export const EASTER_EGGS = [
     nameFile: 'octobre-rouge', nameVoice: true, toast: 'Un navire qui ne fait pas plus de bruit qu\'une ombre.' },
   { id: 'gandalf', kind: 'ship', names: ['Gandalf', 'Gandalf le Gris', 'Gandalf the Grey', 'Gandalf le Blanc', 'Gandalf the White', 'Mithrandir'],
     toast: 'Un vieux navire gris, qui ne se presse jamais.', arriveFile: 'gandalf', arriveVoice: true, arriveEvery: 20 },
-  { id: 'tatiana', kind: 'ship', names: ['Tatiana'], toast: 'Le plus beau bateau du port.', nameFile: ['tatiana-bateau', 'tatiana-beau'], file: 'tatiana-bon-vent', on: ['depart'], every: 10 },
+  { id: 'tatiana', kind: 'ship', names: ['Tatiana'], toast: 'Le plus beau bateau du port.', nameFile: ['tatiana-bateau', 'tatiana-beau'], file: 'tatiana-bon-vent', on: ['depart'], every: 10,
+    arriveFile: 'tatiana-arrivee', arriveEvery: 15 },
   // Compagnies
   { id: 'indes', kind: 'company', names: ['Compagnie des Indes', 'Compagnie des Indes orientales', 'Compagnie française des Indes orientales', 'French East India Company'],
     file: 'indes', voice: true, on: ['rename'], toast: 'Les vieilles routes des Indes vous attendent.', news: (co) => `${co.name} renaît, deux siècles et demi après sa dissolution.` },
@@ -141,7 +142,8 @@ export const EASTER_EGGS = [
     nameFile: 'ramius-nom', nameVoice: true, file: 'ramius', voice: true, on: ['depart'], every: 10 },
   { id: 'raynor', kind: 'captain', names: ['Raynor', 'Jim Raynor', 'James Raynor'], toast: 'Un ancien shérif monte à bord, l\'air de quelqu\'un qui a vu pire.',
     nameFile: 'raynor-nom', nameVoice: true, file: 'raynor', voice: true, on: ['depart'], every: 10 },
-  { id: 'tatiana-cap', kind: 'captain', names: ['Tatiana'], toast: 'La capitaine prend la barre.', nameFile: 'tatiana-capitaine', file: 'tatiana-bon-vent', on: ['depart'], every: 10 },
+  { id: 'tatiana-cap', kind: 'captain', names: ['Tatiana'], toast: 'La capitaine prend la barre.', nameFile: 'tatiana-capitaine', file: 'tatiana-bon-vent', on: ['depart'], every: 10,
+    arriveFile: 'tatiana-arrivee', arriveEvery: 15 },
 ];
 
 // Un navire et son capitaine qui vont ensemble : le mot du baptême change ; `file` / `voice` : une voix du couple, jouée au
@@ -158,6 +160,9 @@ const COMBOS = [
   { ship: 'arcadia', captain: 'harlock', toast: 'Le corsaire a retrouvé son navire.', file: 'harlock-arcadia', voice: true },
   { ship: 'octobre-rouge', captain: 'ramius', toast: 'Le commandant et son navire silencieux, enfin réunis.', file: 'ramius-octobre', voice: true },
   { ship: 'hyperion', captain: 'raynor', toast: 'Le cow-boy a retrouvé son croiseur.', file: 'raynor-hyperion', voice: true },
+  // La capitaine Tatiana sur un navire au nom d'Elsa (« Elsa », « Reine Elsa »…) : sa voix à elle (enregistrement de l'auteur
+  // du jeu, une prise pour les deux langues, 2026-12-14) ; les mots du baptême restent ceux de l'œuf.
+  { ship: 'elsa-navire', captain: 'tatiana-cap', file: 'tatiana-elsa' },
 ];
 
 const norm = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
