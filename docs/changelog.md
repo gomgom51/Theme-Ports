@@ -3,6 +3,51 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.043
+
+Ship equipment is reworked around a new Chantier tab, ships are seen from the bow in port and at sea, and three
+pieces of future equipment arrive with their own films. The equipment rework is **not balance-tested** yet (it waits
+for the final balance pass).
+
+### New
+
+- **A Chantier tab on every ship.** It sits after Escale, normal in a port with a yard and greyed (still clickable) at
+  sea or without one, so a yard can be spotted at a glance. It gathers what the yard does (or the nearest yard),
+  repairs, the five-year survey, the ship's build options and its equipment.
+- **A shorter equipment list.** « Protection anti-pirates » merges the citadel and the razor wire at the citadel's
+  price, and a new « Atelier de bord » halves the damage and length of breakdowns and leaks and makes fires rarer and
+  less deadly. Modern navigation, the fire system, lone razor wire and the permanent guards are gone: a saved game
+  refunds each of them once at the price paid, with a line in the ship's log.
+- **Armed guards per voyage.** A tick box on the departure's pirate line hires guards for that voyage only, at
+  5 000 $ a day in pirate waters (3 days minimum), with the chance to repel boarders shown before and after.
+- **The transponder stays on.** Once fitted it can no longer be switched off: no gap in the track and no collision
+  malus.
+- **Future equipment.** The onboard AI (2029, the crew learns 15 % faster and can reach 8 skill points instead of 6, still earned at sea),
+  wind rotors (2032, less fuel and a little virtue every month at sea) and nanomachines (2033, the hull repairs
+  itself) are fitted at a yard once they arrive, each announced by a short film.
+- **Rivals fit equipment too,** by route and age: protection or guards on pirate routes, hiding places for the shadow
+  fleets, a workshop on old ships, the propeller on young ones.
+- **Ships seen from the bow.** The picture at the top of the Escale and Chantier tabs now shows the ship from the bow,
+  in fine pixels: moored at a terminal that matches its type in port, with a bow wave at sea.
+- **Augustin is twice as big,** the Occasion cards show each ship in a bottle, and he adds a tasting note to every
+  listing.
+- **A song for halfway.** When the music moves to a level's second song, a notice cheers you on with how much is left
+  before the next level. Under 20 on the order of the seas, « The Harbour March » now plays for everyone, shadow fleet
+  included, and the pirate song unlocks in the jukebox once a pirate wave makes the news.
+- **Advisors say why a score fell.** On the 1st, if trust or virtue lost 2 points or more last month, your advisor
+  names the main cause and how to win the points back.
+- **More hidden voices,** and a few old ones remade.
+
+### Fixes
+
+- **The music restarted again and again near a level line.** A net worth hovering around 5, 10, 23, 55, 175 or
+  600 M$ switched the song back and forth at every payment, each time from its intro. Cause: the music followed the
+  level line with no margin. Guard: it moves up at the line as before but goes back down only 10 % under it.
+- **Advisors scolded tankers and reefers for sailing back empty.** Their contracts already pay for the empty way
+  back, yet those trips counted in the empty-voyage tip and in Max's « Gagner à l'aller et au retour » stage. Cause:
+  the tip counted every ship's empty legs. Guard: the empty legs of tankers, gas carriers, reefers and car carriers
+  are left out, and the first time one sails back empty your advisor explains that it is normal for that ship.
+
 ## v0.042
 
 The ship broker gets a face, shipyards get logos, and a few hidden voices are redone. Display and voices only: no

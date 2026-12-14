@@ -49,17 +49,16 @@ export function sanctionFine(company, taint) {
   const base = Math.min(12e6, Math.max(500000, taint.value * 0.25));
   return ENFORCING.has(company.flag) ? base : base * 0.7; // les compagnies sous pavillon « sanctionneur » paient plein tarif
 }
-// Risque d'amende à l'arrivée dans un port (affiché avant le départ). seen : un trou dans la trace remarqué à
-// cette escale (le transpondeur « discret » n'y compte pas) ; sans seen, l'affichage mêle les deux cas d'un trou ouvert.
+// Risque d'amende à l'arrivée dans un port (affiché avant le départ) ; le transpondeur « discret » le réduit, toujours
+// actif une fois posé (choix du propriétaire 2026-12-13 : plus d'interrupteur ni de trou dans la trace).
 // ord : l'ordre des mers du jour du départ (sim/order.js, 35 % des escales au repos) ; sans lui, celui du voyage en
 // cours vers ce port, sinon celui du jour.
 // departT : le jour du départ, pour la mesure « patrouilles » du conseil maritime (contrôle dans tous les ports, si elle
 // avait été annoncée avant le départ) ; absent, pour un écran, elle compte dès son annonce.
-export function sanctionRisk(state, ship, port, seen = null, ord = null, departT = null) {
+export function sanctionRisk(state, ship, port, ord = null, departT = null) {
   const t = taintActive(state, ship);
   if (!t || !(enforces(port) || (!isEmbargoed(port) && councilOn(state, 'patrouilles', departT)))) return null;
-  const mod = equipMod(ship, 'sanction'), gap = seen === null ? gapRisk(ship, port) : null;
-  const k = seen ? 1 : gap ? gap.odds + (1 - gap.odds) * mod : mod;
+  const k = equipMod(ship, 'sanction');
   const v = ord ?? (ship.voyage?.to === port ? ship.voyage.seaOrder : null);
   return { odds: orderK(state, 'sanction', v) * k, fine: sanctionFine(companyOf(state, ship), t), taint: t };
 }
@@ -68,8 +67,7 @@ export function sanctionPreview(state, ship, value) {
   return { odds: orderK(state, 'sanction') * equipMod(ship, 'sanction'), fine: sanctionFine(companyOf(state, ship), { value: markedValue(state, ship) + value }) };
 }
 export function checkSanctions(state, rng, ship, port, onNote, ord = null, departT = state.t) {
-  const seen = checkGap(state, rng, ship, port, onNote); // le trou dans la trace d'abord : remarqué, le transpondeur ne compte pas
-  const risk = sanctionRisk(state, ship, port, seen, ord, departT);
+  const risk = sanctionRisk(state, ship, port, ord, departT);
   if (!risk || !rng.chance(risk.odds)) return checkPapers(state, rng, ship, port, onNote);
   const company = companyOf(state, ship);
   book(state, company, -risk.fine, 'sinistres', ship);
@@ -84,31 +82,6 @@ export function checkSanctions(state, rng, ship, port, onNote, ord = null, depar
   news(state, text, { company: company.id, kind: 'disaster' });
   onNote?.('sanction', text, { fine: risk.fine }); // fine : la scène de l'audience (ui/scenes.js) mise à la hauteur de l'amende
   return risk;
-}
-
-// ---------- Trou dans la trace (choix de l'auteur, 2026-12-05) ----------
-// Allumer ou couper le transpondeur « discret » en mer (sim/equipment.js leavesGap) laisse un trou dans la trace :
-// le navire disparaît des écrans puis surgit de nulle part. Dans la réalité, la balise doit rester allumée (SOLAS)
-// et l'avis des sanctions américaines de mai 2020 classe sa coupure parmi les pratiques trompeuses. À l'arrivée dans
-// un pays qui applique les sanctions, les inspecteurs le remarquent une fois sur trois (odds) : amende (fine), navire
-// retenu (held, en jours), et le transpondeur ne compte pas à cette escale. Ailleurs, le trou s'oublie à l'arrivée.
-// Allumé au port et gardé tout le voyage, il ne laisse aucun trou. Tout est dit avant de basculer l'interrupteur.
-export const GAP = { odds: 1 / 3, fine: 150000, held: 3 };
-export const gapRisk = (ship, port) => (ship.trackGap && enforces(port) ? GAP : null);
-function checkGap(state, rng, ship, port, onNote) {
-  const risk = gapRisk(ship, port);
-  ship.trackGap = false; // remarqué ou non, le trou s'oublie à l'arrivée
-  if (!risk || !rng.chance(risk.odds)) return false; // aucun tirage sans trou : le hasard des autres parties ne change pas
-  const company = companyOf(state, ship);
-  book(state, company, -risk.fine, 'sinistres', ship);
-  costStat(state, 'sanctions', risk.fine);
-  ship.busyWhat = 'saisie'; // retenu : le déchargement attendra (comme une saisie de la douane)
-  ship.busyUntil = Math.max(ship.busyUntil || 0, state.t) + risk.held * D;
-  const text = `Sanctions à ${portName(port)} : le ${ship.name} a disparu des écrans puis surgi de nulle part. Les inspecteurs n'aiment pas les trous dans la trace : amende de ${money(risk.fine)}, navire retenu ${risk.held} jours.`;
-  news(state, text, { company: company.id, kind: 'disaster' });
-  shipLog(state, ship, `Trou dans la trace remarqué à ${portName(port)}`);
-  onNote?.('sanction', text, { fine: risk.fine });
-  return true;
 }
 
 // ---------- Papiers réécrits (choix de l'auteur, 2026-11-30 : « new papers ») ----------

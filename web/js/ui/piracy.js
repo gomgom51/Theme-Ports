@@ -1,24 +1,53 @@
 // Interface de la piraterie : risque affiché avant le départ, rapport de combat
 // (votre défense, les assaillants, les trois phases), décision sur la rançon.
-import { piracyRisk, resolveHijack } from '../sim/piracy.js';
+import { piracyRisk, resolveHijack, guardQuote, setGuards, GUARDS } from '../sim/piracy.js';
 import { patrolRisk } from '../sim/patrols.js';
 import { piratesK } from '../sim/perks.js';
-import { defence, crewWired } from '../sim/equipment.js';
+import { defence, crewWired, hasEquip, canEquip, equipPrice, installBlock, installEquipment } from '../sim/equipment.js';
 import { EQUIPMENT } from '../data/equipment.js';
-import { h, money, dialog, toast, pctOf } from './dom.js';
+import { h, money, dialog, toast, pctOf, num1 } from './dom.js';
+import { gradeEl } from './grade.js';
+import { PORTS } from '../data/ports.js';
 
 
 // Ligne de risque pour un voyage (zones traversées, risque d'attaque, chance de repousser).
 // company : la compagnie du navire (haut fait « Corsaire », sim/perks.js : attaques deux fois moins fréquentes).
 // ok : × les attaques selon l'ordre des mers (sim/order.js) ; p : contexte de piraterie du jour (sim/piracy.js piracyNow).
-export function piracyLine(ship, route, speed, company = null, ok = 1, p = null) {
-  const r = piracyRisk(ship, route, speed, company, ok, p);
+// app : sur l'onglet Appareiller d'un navire à quai, les deux parades sous la ligne (choix du propriétaire 2026-12-13) :
+// des gardes armés pour ce voyage (case à cocher, la chance de repousser avant → après) et, dans un port à chantier, la
+// protection anti-pirates posée ici (le départ attend la pose).
+export function piracyLine(ship, route, speed, company = null, ok = 1, p = null, app = null) {
+  const guards = !!ship.guardsNext;
+  const r = piracyRisk(ship, route, speed, company, ok, p, guards);
   if (!r) return null;
   // Une zone par morceau de texte : la traduction anglaise les reconnaît une à une.
   const names = r.zones.flatMap((x, i) => [i ? ', ' : null, h('span', `${x.zone.name} (piraterie ${x.zone.level})`)]);
   const cls = r.attack * (1 - r.repel) > 0.05 ? 'neg' : r.attack > 0.03 ? 'warn-text' : '';
-  const equip = [...(ship.equipment || []).filter((id) => EQUIPMENT[id].defence || EQUIPMENT[id].citadel), ...(crewWired(ship) ? ['barbeles'] : [])].map((id) => EQUIPMENT[id].icon).join(' ');
-  return h(`div.risk-line${cls ? '.' + cls : ''}`, [h('span', '☠ Votre route traverse :'), ' ', ...names, '. ', h('span', `Risque d'attaque ≈ ${pctOf(r.attack)}. Défense ${Math.round(defence(ship) * 10) / 10}${equip ? ` (${equip})` : ''} : chance de repousser une attaque ordinaire ${pctOf(r.repel)}, les plus dangereuses ${pctOf(r.repelWorst)}. Sans citadelle, un navire abordé est détourné contre rançon. Ralentir allonge le passage ; aller vite aide à semer les pirates.`), piratesK(company) < 1 ? h('span.good', ' Haut fait « Corsaire » : deux fois moins d\'attaques, compris dans ce risque.') : null]);
+  const icons = [...(ship.equipment || []).filter((id) => EQUIPMENT[id].defence || EQUIPMENT[id].citadel).map((id) => EQUIPMENT[id].icon), crewWired(ship) ? '🪝' : null, guards ? '🪖' : null].filter(Boolean).join(' ');
+  const line = h(`div.risk-line${cls ? '.' + cls : ''}`, [h('span', '☠ Votre route traverse :'), ' ', ...names, '. ', h('span', `Risque d'attaque ≈ ${pctOf(r.attack)}. Défense ${num1(defence(ship) + (guards ? GUARDS.fight : 0))}${icons ? ` (${icons})` : ''} : chance de repousser une attaque ordinaire ${pctOf(r.repel)}, les plus dangereuses ${pctOf(r.repelWorst)}. Sans protection anti-pirates, un navire abordé est détourné contre rançon. Ralentir allonge le passage ; aller vite aide à semer les pirates.`), piratesK(company) < 1 ? h('span.good', ' Haut fait « Corsaire » : deux fois moins d\'attaques, compris dans ce risque.') : null]);
+  if (!app || ship.status !== 'port') return line;
+  return h('div', [line, piracyFixes(app, ship, route, speed, company, ok, p, guards)]);
+}
+// Les parades d'un départ dans les eaux des pirates : gardes pour ce voyage, protection posée ici.
+function piracyFixes(app, ship, route, speed, company, ok, p, guards) {
+  const { state } = app;
+  const q = guardQuote(route, speed, p);
+  const without = piracyRisk(ship, route, speed, company, ok, p, false), withG = piracyRisk(ship, route, speed, company, ok, p, true);
+  const bars = (v) => gradeEl(Math.max(0.5, Math.min(5, v * 5)), { title: `Chance de repousser une attaque ordinaire : ${pctOf(v)}` });
+  const days = Math.max(GUARDS.minDays, Math.ceil(q.days));
+  const box = h('div.risk-fix', [
+    h('label.check.guard-pick', { title: `Quatre anciens militaires embarqués pour ce voyage : +${GUARDS.fight} de défense au combat à bord. ${money(GUARDS.day)} par jour dans les eaux des pirates (${days} j, ${GUARDS.minDays} au moins), payés au départ ; débarqués à l'arrivée.` }, [
+      h('input', { type: 'checkbox', checked: guards, onchange: (e) => app.act(() => setGuards(state, ship.id, e.target.checked)) }),
+      h('span', `🪖 Gardes armés pour ce voyage · ${money(q.price)}`), h('span.muted', ' · repousser '), bars(without.repel), h('span.muted', ' → '), bars(withG.repel),
+    ]),
+  ]);
+  // La protection anti-pirates, posée ici avant de partir (seulement dans un port à chantier).
+  if (!hasEquip(ship, 'citadelle') && canEquip(ship, 'citadelle') && PORTS[ship.port]?.repair) {
+    const why = installBlock(state, ship, 'citadelle'), E = EQUIPMENT.citadelle;
+    box.append(h('div', h('button.btn.small', { disabled: !!why, title: why || E.blurb, onclick: () => app.act(() => installEquipment(state, ship.id, 'citadelle'), { sound: 'pay' }) },
+      `🔧 Poser la protection anti-pirates ici · ${money(equipPrice(ship, 'citadelle'))} · départ +${Math.round(E.hours / 24)} j`)));
+  }
+  return box;
 }
 
 // Rapport de combat (auto battler) : défense, assaillants, phases, résultat.

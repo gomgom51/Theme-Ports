@@ -20,8 +20,9 @@ export const TECH_STEPS = [
 // Ensuite, un petit progrès chaque année (annoncé un an à l'avance comme les autres).
 export const TECH_YEARLY = { from: 2034, name: 'Progrès de l\'année', icon: '⚙', burn: 0.97 };
 
-// Nanomachines : la coque se répare d'elle-même, sans arrêt au chantier, jusqu'à `max`.
-export const SELF_REPAIR = { perDay: 0.25, max: 95 };
+// Nanomachines : la coque se répare d'elle-même, sans arrêt au chantier, jusqu'à `max` (navires de 2033 et après), ou
+// `fitted` une fois posées au chantier sur un navire plus ancien (data/equipment.js nanos, choix du propriétaire 2026-12-13).
+export const SELF_REPAIR = { perDay: 0.25, max: 95, fitted: 80 };
 // Garantie du chantier : réparations gratuites la première année.
 export const WARRANTY_DAYS = 365;
 

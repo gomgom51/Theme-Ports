@@ -58,7 +58,7 @@ against it, and copy it to the project files folder for Clement.
   player; a model whose net per ship-year or AI purchase count moves a lot is where players will
   feel the change.
 - **The AI only does what `sim/ai.js` tells it.** A new player option the AI never uses (for example
-  a switchable item delivered off) shows no effect here: say so in the report rather than
+  an equipment card the AI never fits) shows no effect here: say so in the report rather than
   concluding "no impact".
 - Check the targets in `CLAUDE.md` → "Final balance pass (done) — targets to preserve" (past results: [history.md](history.md)).
 - Per the project rules, balance is tuned at the final pass; between features, the report is used

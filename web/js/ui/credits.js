@@ -30,7 +30,7 @@ const SECTIONS = [
     ['Harpe', '« harp transition music cue », freesound_community'],
     ['Monte-charge', '« freight elevator »'],
     ['Tableau des départs', '« split flap display »'],
-    ['Musique de la liste noire', '« dark mystery intro »'],
+    ['Tableau de la liste noire', '« dark mystery intro »'],
     ['Projecteur', '« 8mm Film Camera », JamesMontour (Freesound)'],
     ['Tous sur Pixabay', 'la mer, les mouettes, les cornes et le reste sont synthétisés par le jeu'],
   ]],

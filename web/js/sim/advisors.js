@@ -10,7 +10,7 @@
 // scène du jeu fête déjà (niveau, haut fait, record, liste noire) n'a pas de parole de victoire : le conseiller explique
 // seulement l'étape suivante, après la scène.
 import { HOURS_PER_DAY, dateOf, formatDate } from './util.js';
-import { netWorth, assetWorth, shipsOf, levelOf, portName, infamyTotal, shipYield, TRUST, REP_BASE_CAP, FLEET } from './core.js';
+import { netWorth, assetWorth, shipsOf, activityOf, STANDING_DRIFT, BACK_TO_TARGET, levelOf, portName, infamyTotal, shipYield, TRUST, REP_BASE_CAP, FLEET } from './core.js';
 import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, activeCompanies, dominationRivals, dominationLead, shadowLead, shadowReady } from './victory.js';
 import { ORDER, COUNCIL, orderOf, pullOf } from './order.js';
 import { councilWaits, seatOf } from './council.js';
@@ -23,6 +23,8 @@ import { BLACKLIST } from './shadow.js';
 import { HOME, shadowHome, homeKind } from './home.js';
 import { OFFICE_TIERS } from '../data/offices.js';
 import { OIL_GOODS, USEFUL_GOODS } from '../data/goods.js';
+import { SHIP_TYPES } from '../data/ships.js';
+import { BALLAST_HOLD } from './economy.js';
 import { inspectionThreshold } from './incidents.js';
 import { sealedTransponder } from './tech.js';
 import { bigReady } from './bigjob.js';
@@ -44,12 +46,20 @@ export const ADVISE = {
   domMonths: [6, 12, 18], // Zafir : mois tenus en tête
   holdMonths: 3,          // Grace et Leo : mois tenus (réputation 100, cinq records)
   emptyShare: 0.3, emptyDays: 90, emptyMin: 3, // conseil : part des voyages à vide sur 90 jours (au moins 3 voyages)
+  // Navires « aller simple » (Clement 2026-12-13 : « me dire de ne pas aller à vide de port en port avec un pétrolier et un
+  // frigorifique, ce n'est pas malin ») : leurs contrats paient déjà le retour à vide (BALLAST_HOLD de toutes leurs cales à
+  // oneWay ou plus : pétroliers, chimiquiers, gaziers, frigorifiques, transporteurs de voitures). Leurs voyages à vide ne
+  // comptent ni pour le conseil ni pour l'étape « Gagner à l'aller et au retour » de Max ; leurs voyages chargés, si.
+  oneWay: 1.3,
   // Conseil : le navire le moins rentable depuis son achat (choix du propriétaire 2026-12-09 : les pertes sur six mois
   // accusaient les longues routes juste avant la paie). Jugé parmi les navires gardés yieldMonths mois ou plus, s'il y en
   // a yieldShips : moins de yieldShare fois la rentabilité médiane de la flotte, ou en perte depuis l'achat. Au plus tous
   // les yieldEvery mois, et jamais le même navire deux fois dans l'année.
   yieldShips: 3, yieldMonths: 6, yieldShare: 0.5, yieldEvery: 6,
   worn: 60,               // conseil : un navire sous 60 % d'état
+  // Conseil : pourquoi la confiance ou la vertu a baissé le mois dernier (choix du propriétaire 2026-12-13). Une baisse
+  // nette d'au moins fallMin points, la cause qui a le plus pesé ; la même cause pas redite avant fallEvery mois.
+  fallMin: 2, fallEvery: 3,
   idleCash: 0.2,          // Max : trésorerie au-delà de 20 % de la valeur nette, sans dette
   recordNear: 0.1,        // Leo : un concurrent à moins de 10 % d'un de vos records
   log: 12,                // paroles gardées dans le carnet du conseiller
@@ -94,7 +104,7 @@ export function chooseAdvisor(state, companyId, id) {
   A.picked = true;
   A.unread = false;
   if (fresh) {
-    A.done = {};
+    A.done = A.done?.oneWay ? { oneWay: true } : {}; // le retour à vide normal n'est expliqué qu'une fois par partie
     for (const s of stepsOf(state, c, id)) if (s.test()) A.done[s.key] = true;
     A.recs = recordsHeld(state, c.id);
     A.watch = rivalMarks(state, c);
@@ -215,9 +225,12 @@ function worstShip(state, c) {
   const m = xs.length >> 1, mid = xs.length % 2 ? xs[m].f.annual : (xs[m - 1].f.annual + xs[m].f.annual) / 2;
   return xs[0].f.result < 0 || xs[0].f.annual < ADVISE.yieldShare * mid ? { ...xs[0], mid } : null;
 }
-// Voyages des 90 derniers jours : nombre, et à vide (sans cargaison ni colis discret).
+// Un navire dont toutes les cales sont payées pour le retour à vide (ADVISE.oneWay).
+const oneWay = (s) => SHIP_TYPES[s.type].holds.every((h) => (BALLAST_HOLD[h] || 1) >= ADVISE.oneWay);
+// Voyages des 90 derniers jours : nombre, et à vide (sans cargaison ni colis discret). Les retours à vide des navires
+// « aller simple » ne comptent pas : leur contrat les a déjà payés.
 function recentTrips(state, c) {
-  const trips = shipsOf(state, c.id).flatMap((s) => (s.st?.trips || []).filter((tr) => tr.d0 >= state.t - ADVISE.emptyDays * D));
+  const trips = shipsOf(state, c.id).flatMap((s) => (s.st?.trips || []).filter((tr) => tr.d0 >= state.t - ADVISE.emptyDays * D && !(tr.kind === 'lest' && oneWay(s))));
   return { n: trips.length, empty: trips.filter((tr) => tr.kind === 'lest' && !tr.colis).length }; // un colis caché à bord, c'est un voyage qui paie
 }
 // Ports noirs où la compagnie a au moins `star` étoiles (sim/mafia.js), son port de l'ombre d'abord.
@@ -232,8 +245,8 @@ function routeOf(state, c, id) {
     const n = shipsOf(state, c.id).length;
     return [
       stage('loaded', 'Gagner à l\'aller et au retour', 'Trois voyages sur quatre chargés',
-        () => 'Un voyage à vide brûle du carburant et paie les escales pour rien. Dans Appareiller, le chiffre sur chaque port est le nombre de contrats qui y attendent ce navire : choisissez une destination qui en a, et il repart chargé.',
-        () => 'Règle numéro un, capitaine : un navire ne voyage jamais pour rien. À vide, c\'est du carburant et des escales payés de votre poche. Dans Appareiller, le chiffre sur chaque port, c\'est le nombre de contrats qui y attendent ce navire : visez-en un, et il gagne à l\'aller comme au retour !',
+        () => 'Un voyage à vide brûle du carburant et paie les escales pour rien. Dans Appareiller, le chiffre sur chaque port est le nombre de contrats qui y attendent ce navire : choisissez une destination qui en a, et il repart chargé. Selon votre flotte, un retour à vide peut être normal : pétroliers, gaziers, frigorifiques et transporteurs de voitures chargent dans un sens, et leur contrat paie déjà le retour. Ces voyages-là ne comptent pas.',
+        () => 'Règle numéro un, capitaine : un navire ne voyage jamais pour rien. À vide, c\'est du carburant et des escales payés de votre poche. Dans Appareiller, le chiffre sur chaque port, c\'est le nombre de contrats qui y attendent ce navire : visez-en un, et il gagne à l\'aller comme au retour ! Vos pétroliers, gaziers, frigorifiques ou transporteurs de voitures rentrent à vide ? Normal : leur contrat a payé le retour, je ne les compte pas.',
         () => { const t = recentTrips(state, c); return `Voyages chargés : ${t.n - t.empty} / ${t.n} (${ADVISE.emptyDays} derniers jours)`; },
         () => { const t = recentTrips(state, c); return t.n >= ADVISE.loadedMin && (t.n - t.empty) / t.n >= ADVISE.loaded; }),
       stage('earn', 'Grandir avec ce qui rapporte', `${ADVISE.earners} navires, tous rentables`,
@@ -448,6 +461,53 @@ export const rivalsToBlock = (state, c) => Object.keys(rivalMarks(state, c)).map
 // ---------- Le conseil du mois ----------
 // Au plus un, le plus utile d'abord, seulement quand un test se déclenche ; jamais le même deux mois de suite (pas de
 // rengaine : le mois suivant, un autre conseil ou rien).
+// ---------- Pourquoi une note baisse ----------
+// Choix du propriétaire 2026-12-13 : « c'est un jeu de gestion, avec beaucoup de règles à digérer. Pas « améliorez votre
+// vertu », mais pourquoi elle baisse et comment elle remonte. » Le bilan du mois écoulé (company.standingLast, sim/game.js)
+// donne la cause qui a le plus pesé ; FALL_WHY dit ce qu'elle veut dire et comment l'éviter, FALL_UP comment la note
+// remonte. Les causes sont les libellés de changeTrust / changeVirtue (sim/core.js) ; une cause absente d'ici n'a que
+// FALL_UP.
+const FALL_WHY = {
+  'retards': 'Un retard reste dans la mémoire des chargeurs une dizaine de mois. Prenez les contrats que le navire tient à temps : l\'offre montre son arrivée prévue, et « retard probable » quand ça ne passe pas.',
+  'cargaisons avariées': 'Les tempêtes et les avaries en mer abîment la cargaison. Un navire en bon état en subit moins : passez au chantier les navires usés.',
+  'détentions': 'Les inspecteurs retiennent les navires usés. Passez au chantier avant un port strict : le risque d\'inspection est affiché avant d\'appareiller.',
+  'simple coque': 'Le vieux pétrolier à simple coque est contrôlé à chaque escale dans un port strict. Une coque renforcée, au chantier, y met fin.',
+  'pannes sèches': 'Un navire à court de carburant reste en panne en mer. Faites le plein avant de partir : Appareiller montre ce que demande la route.',
+  'contrats abandonnés': 'Un contrat abandonné, c\'est un chargeur laissé sans navire. Ne signez que ce que le navire peut tenir.',
+  'naufrages': 'Les vieux navires usés coulent plus souvent dans la tempête. Réparez-les, et lisez les risques de la route avant de partir.',
+  'navires détournés': 'Les pirates attaquent dans leurs zones, en rouge sur la carte. Contournez-les, ou prenez un équipage qui sait se défendre.',
+  'saisies de la banque': 'La banque saisit un navire quand le découvert dépasse ce qu\'elle tolère. Gardez de la trésorerie : le banquier prévient avant.',
+  'marchandise louche': 'Les lots douteux des ports louches coûtent de la confiance et de la vertu.',
+  [BACK_TO_TARGET]: 'Vos concurrents livrent plus souvent à l\'heure que vous : votre confiance glisse vers ce que vaut votre fiabilité face à eux.',
+  'campagnes de presse': 'Un concurrent mène une campagne de presse contre vous. La rumeur dit ce que coûte la parade.',
+  'pétrole': 'Chaque départ chargé de pétrole en coûte, brut ou raffiné.',
+  'affaires noires': 'Les affaires noires se savent, même sans preuve.',
+  'contrebande': 'Une cargaison de contrebande saisie fait la une.',
+  'douanes et amendes': 'Les amendes et les saisies de la douane font la une. Le risque de chaque colis et de chaque port sous embargo est écrit sur l\'offre.',
+  'marées noires': 'Une marée noire vient d\'un pétrolier usé ou à simple coque. Réparez-le, ou faites renforcer sa coque au chantier.',
+  'scandales': 'Une campagne contre un concurrent s\'est ébruitée : chaque coup peut fuir, et le scandale retombe sur vous.',
+  'coups bas': 'Le milieu jase sur vos coups bas, même sans preuve.',
+  'faux certificats': 'Le certificat de complaisance a été découvert.',
+  'infamie': 'L\'infamie, le prix des affaires noires découvertes, plafonne la confiance et la vertu, pour de bon.',
+};
+const FALL_UP = {
+  confidence: 'Pour la remonter : des livraisons à l\'heure, plus souvent que vos concurrents. Bureau › Compagnie compare votre fiabilité à celle du marché.',
+  virtue: 'Pour la remonter : des cargaisons utiles (céréales, café et cacao, fruits et viande, bois), une aide d\'urgence livrée à temps, un chargeur tricheur dénoncé, ou la vitesse réduite (bonus sous le curseur de vitesse).',
+};
+// La plus forte baisse nette du mois écoulé (au moins ADVISE.fallMin points) et la cause qui a le plus pesé, si elle n'a
+// pas été dite depuis ADVISE.fallEvery mois. La lente dérive (conduite propre, oubli) n'est pas une cause ; le retour
+// vers la cible, si : il dit que les concurrents font mieux.
+function fallOf(state, c) {
+  const L = c.standingLast, said = c.advisor.said || {};
+  if (!L) return null;
+  return ['confidence', 'virtue'].map((key) => {
+    const by = L[key] || {}, net = Object.values(by).reduce((a, b) => a + b, 0);
+    const src = Object.entries(by).filter(([k, v]) => v < 0 && (!STANDING_DRIFT.has(k) || k === BACK_TO_TARGET)).sort((a, b) => a[1] - b[1])[0]?.[0];
+    return { key, n: Math.round(-net), src };
+  }).filter((x) => x.src && x.n >= ADVISE.fallMin && state.t - (said[`fall:${x.key}:${x.src}`] ?? -1e9) >= ADVISE.fallEvery * MONTH)
+    .sort((a, b) => b.n - a.n)[0] || null;
+}
+
 // Les conseils communs, dans la voix de chaque conseiller (choix du propriétaire, 2026-12-07 : « Viktor presque jamais
 // aimable, voire moqueur ; Grace toujours positive ; le prince extrêmement amical » ; Leo parle toujours de lui).
 const VOICE = {
@@ -455,10 +515,10 @@ const VOICE = {
   // qu'il ne faut pas faire, dire quoi faire »). Jamais de Viktor sur les voyages à vide : ses affaires noires viennent aux
   // navires qui déchargent ou attendent vides à quai, et un colis caché à bord compte comme un chargement.
   empty: {
-    max: () => 'Faites travailler vos navires dans les deux sens, capitaine : dans Appareiller, le chiffre sur chaque port compte les contrats qui y attendent ce navire. Visez un port qui en a : le retour paie aussi le carburant et les escales.',
-    zafir: () => 'Mon ami, faites revenir vos navires chargés : dans Appareiller, le chiffre sur chaque port dit combien de contrats y attendent ce navire. Un retour chargé paie son carburant et ses escales, et votre valeur nette vous remerciera.',
-    grace: () => 'Une astuce : dans Appareiller, le chiffre sur chaque port compte les contrats qui y attendent votre navire. Choisissez un port qui en a, et chaque retour paiera son carburant et ses escales !',
-    leo: () => 'Mon secret, rien que pour vous : dans Appareiller, le chiffre sur chaque port compte les contrats qui y attendent le navire. Je n\'ai jamais choisi un port à zéro. Un retour chargé paie son carburant et ses escales.',
+    max: () => 'Faites travailler vos cargos, vraquiers et porte-conteneurs dans les deux sens, capitaine : dans Appareiller, le chiffre sur chaque port compte les contrats qui y attendent ce navire. Visez un port qui en a : le retour paie aussi le carburant et les escales. Pétroliers, gaziers, frigorifiques et transporteurs de voitures, eux, rentrent à vide : c\'est normal, leur contrat paie le retour.',
+    zafir: () => 'Mon ami, faites revenir vos cargos, vraquiers et porte-conteneurs chargés : dans Appareiller, le chiffre sur chaque port dit combien de contrats y attendent ce navire. Un retour chargé paie son carburant et ses escales, et votre valeur nette vous remerciera. Vos pétroliers, gaziers, frigorifiques et transporteurs de voitures, eux, rentrent à vide sans honte : leur contrat paie le retour.',
+    grace: () => 'Une astuce pour vos cargos, vraquiers et porte-conteneurs : dans Appareiller, le chiffre sur chaque port compte les contrats qui y attendent votre navire. Choisissez un port qui en a, et chaque retour paiera son carburant et ses escales ! Vos pétroliers, gaziers, frigorifiques et transporteurs de voitures, eux, rentrent à vide, et c\'est très bien : leur contrat paie le retour.',
+    leo: () => 'Mon secret, rien que pour vous : dans Appareiller, le chiffre sur chaque port compte les contrats qui y attendent le navire. Mes cargos, mes vraquiers et mes porte-conteneurs n\'ont jamais visé un port à zéro. Un retour chargé paie son carburant et ses escales. Mes pétroliers et mes gaziers, eux, rentraient à vide : leur contrat payait le retour.',
   },
   // Le navire le moins rentable depuis son achat (s : son nom ; f : ses chiffres, sim/core.js shipYield ; mid : la
   // rentabilité médiane de la flotte jugée). En perte, la somme ; sinon, sa rentabilité contre celle de la flotte.
@@ -479,6 +539,23 @@ const VOICE = {
       ? `Un contrat et un colis à chaque voyage pour le ${s}, ou vendez-le. Il a perdu ${money(-f.result)} depuis que vous l'avez acheté. Les autres paient pour lui. Bureau › Résultats › Par navire, tri « Rentabilité », si les chiffres vous intéressent.`
       : `Un contrat et un colis à chaque voyage pour le ${s}, ou vendez-le. C'est le plus mauvais placement de votre flotte depuis que vous l'avez acheté : ${pctOf(f.annual)} de son prix par an. Les autres paient pour lui. Bureau › Résultats › Par navire, tri « Rentabilité », si les chiffres vous intéressent.`),
   },
+  // Le premier départ à vide d'un navire « aller simple » (choix du propriétaire 2026-12-13 : « que le joueur comprenne
+  // qu'il ne fait pas une bêtise : selon les navires, c'est normal »). Une fois par partie, quel que soit le conseiller.
+  oneWay: {
+    max: () => 'Un retour à vide n\'est pas toujours de l\'argent perdu, capitaine : pétroliers, gaziers, frigorifiques et transporteurs de voitures chargent dans un sens, et leur contrat a déjà payé le retour. Ce sont vos cargos, vraquiers et porte-conteneurs qui doivent revenir pleins !',
+    zafir: () => 'Mon très cher ami, que ce retour à vide ne vous inquiète pas : pétroliers, gaziers, frigorifiques et transporteurs de voitures voyagent pleins dans un seul sens, et leur contrat paie déjà le retour. Les cargos, vraquiers et porte-conteneurs, eux, se font payer dans les deux sens.',
+    grace: () => 'Un retour à vide, et tout va bien ! Pétroliers, gaziers, frigorifiques et transporteurs de voitures chargent dans un sens ; leur contrat paie déjà le retour. Vos cargos, vraquiers et porte-conteneurs, eux, peuvent charger à l\'aller comme au retour.',
+    leo: () => 'Un retour à vide ? Mes pétroliers en faisaient tout le temps, et ils battaient des records : pétroliers, gaziers, frigorifiques et transporteurs de voitures chargent dans un sens, et leur contrat paie le retour. Mes cargos et mes vraquiers, eux, ne rentraient jamais vides.',
+    viktor: () => 'Un retour à vide. Ne vous excusez pas. Pétroliers, gaziers, frigorifiques et transporteurs de voitures chargent dans un sens, et le contrat paie le retour. Un cargo, lui, trouve toujours quelque chose à porter. Un colis, par exemple.',
+  },
+  // Pourquoi une note a baissé (fallOf) : la phrase d'ouverture ; la cause, ce qu'elle veut dire et comment remonter
+  // suivent. Pas de Viktor : l'ombre se moque de l'image.
+  fall: {
+    max: (key, n) => (key === 'virtue' ? `Votre vertu a perdu ${n} points le mois dernier, capitaine.` : `Votre confiance a perdu ${n} points le mois dernier, capitaine.`),
+    zafir: (key, n) => (key === 'virtue' ? `Mon ami, votre vertu a perdu ${n} points le mois dernier.` : `Mon ami, votre confiance a perdu ${n} points le mois dernier.`),
+    grace: (key, n) => (key === 'virtue' ? `Votre vertu a perdu ${n} points le mois dernier, rien d'irréparable !` : `Votre confiance a perdu ${n} points le mois dernier, rien d'irréparable !`),
+    leo: (key, n) => (key === 'virtue' ? `Votre vertu a perdu ${n} points le mois dernier. La mienne ne baissait jamais.` : `Votre confiance a perdu ${n} points le mois dernier. Moi, les chargeurs m'attendaient.`),
+  },
   worn: {
     max: (s, x) => `Passez le ${s} au chantier, capitaine (onglet Escale) : à ${x} d'état, il tombe plus souvent en avarie et les inspecteurs le retiennent. Un navire réparé gagne de l'argent, un navire retenu en perd !`,
     zafir: (s, x) => `Mon ami, offrez une réparation au ${s} (onglet Escale) : à ${x} d'état, il tombe plus souvent en avarie et se fait retenir aux inspections.`,
@@ -494,6 +571,10 @@ function tips(state, c) {
   // conseils communs.
   const path = pathTip(state, c);
   if (path?.now) out.push(path);
+  // Pourquoi la confiance ou la vertu a baissé le mois dernier, et comment elle remonte.
+  const fall = VOICE.fall[A.id] && fallOf(state, c);
+  if (fall) out.push({ key: `fall-${fall.key}`, mark: [`fall:${fall.key}:${fall.src}`],
+    text: [VOICE.fall[A.id](fall.key, fall.n), `Cause principale : ${fall.src}.`, FALL_WHY[fall.src], FALL_UP[fall.key]].filter(Boolean).join(' ') });
   // Voyages à vide sur les 90 derniers jours.
   const t = recentTrips(state, c);
   if (VOICE.empty[A.id] && t.n >= ADVISE.emptyMin && t.empty / t.n >= ADVISE.emptyShare) out.push({ key: 'empty', text: VOICE.empty[A.id]() });
@@ -628,6 +709,11 @@ export function advisorsDaily(state, notes) {
       if (!ok) continue;
       A.done[s.key] = true;
       speak(state, notes, c, s.say(), s.label);
+    }
+    // Un navire « aller simple » part à vide pour la première fois : ce n'est pas une bêtise, dit une fois par partie.
+    if (!A.done.oneWay && shipsOf(state, c.id).some((s) => oneWay(s) && activityOf(s) === 'lest')) {
+      A.done.oneWay = true;
+      speak(state, notes, c, VOICE.oneWay[A.id](), 'Retour à vide');
     }
     // Leo : un record perdu (la nouvelle officielle part de sim/honours.js) ; le conseil pour le reprendre.
     const held = recordsHeld(state, c.id);
