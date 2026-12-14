@@ -364,21 +364,42 @@ function buildModel(key, o) {
     const k = Math.max(0.5, Math.min(1.3, L / 220)), qe = B / 2 + 2.6, zq = 3.2 * Math.max(0.7, k), x0 = -0.8 * L, x1 = 1.32 * L;
     const mConc = mat('#948e85'), mAsph = mat('#767a7d', true), mAlg = mat('#4e5a4f'), mYel = mat('#e3b23c', true), mDark = mat('#2e383f');
     const mFend = mat('#1f272d'), mRope = mat('#e6dcc0', true), mCrane = mat('#c9622c'), mJib = mat('#cf6a2e', true), mBoom = mat('#e2ddd0'), mRoof = mat('#8a9499');
-    // Un môle dans le bassin, qui finit en musoir devant l'étrave : son mur plonge sous l'eau (teinté par la mer) et
-    // l'eau peinte va jusqu'à l'horizon de la caméra, donc il pose sur l'eau partout (essai d'une terre jusqu'à
-    // l'horizon : une grande plaque grise derrière le navire, écartée).
-    const far = qe + 90 * k;
-    P('box', { a: [x0, qe, -S0], b: [x1, far, zq], m: mConc, top: mAsph });
-    P('box', { a: [x0, qe - 0.08, -S0], b: [x1 + 0.08, far, 0.7], m: mAlg }); // algues au pied du mur
-    P('box', { a: [x0, qe + 0.6, zq], b: [x1 - 1, qe + 1.1, zq + 0.05], m: mYel }); // ligne de sécurité
+    // Le quai borde le terre-plein du terminal, qui remplit la droite de l'image jusqu'au lointain et sort du cadre vers
+    // la caméra : pas de bout de môle isolé dans l'eau (demande du propriétaire). Dalles et mur en morceaux, pour que la
+    // profondeur (brume, ordre d'affichage) reste juste de près comme de loin. L'eau peinte va jusqu'à l'horizon de la
+    // caméra : le mur plonge sous l'eau (teinté par la mer), rien ne flotte.
+    const XN = 2.3 * L, FAR = qe + 14 * L, YF = qe + Math.max(700, 4 * L); // bout du quai (hors cadre, vers la caméra), fond de la terre (fondue dans la brume), fond du parc
+    const NX = 10, xsT = Array.from({ length: NX + 1 }, (_, i) => x0 + ((XN - x0) * i) / NX), ysT = [qe];
+    for (let s = 24 * k; ysT[ysT.length - 1] < FAR; s *= 1.45) ysT.push(Math.min(FAR, ysT[ysT.length - 1] + s));
+    const Q = (pts, n, m) => P('quad', { pts, n, m });
+    const strip = (xa, xb, ya, yb, z, m) => Q([[xa, ya, z], [xb, ya, z], [xb, yb, z], [xa, yb, z]], [0, 0, 1], m);
+    // Le bord gauche de la terre file en biais vers le fond, derrière la poupe : la terre monte jusqu'à l'horizon à droite.
+    // Des aires de teintes voisines (bitume, béton) et, au-delà du parc, quelques bâtiments que la brume efface.
+    const xl = (y) => x0 - 1.6 * (y - qe), xAt = (y, i) => xl(y) + ((XN - xl(y)) * i) / NX, rt = rng('terre' + key);
+    const PAVE = [mAsph, mAsph, mat('#83868a', true), mat('#6d7174', true), mat('#8c887f', true)];
+    for (let j = 0; j + 1 < ysT.length; j++) for (let i = 0; i < NX; i++) {
+      const ya = ysT[j], yb = ysT[j + 1];
+      Q([[xAt(ya, i), ya, zq], [xAt(ya, i + 1), ya, zq], [xAt(yb, i + 1), yb, zq], [xAt(yb, i), yb, zq]], [0, 0, 1], j ? PAVE[Math.floor(rt() * PAVE.length)] : mAsph);
+    }
+    const SKYL = ['#c9c4b8', '#aeb4b6', '#d6d2c8', '#9aa3a6'];
+    for (let y = YF; y < qe + 10 * L; y += 130 * k) for (let n = 0; n < 6; n++) {
+      const x = xl(y) + rt() * (XN - xl(y)), w = (30 + rt() * 60) * k, h = (8 + rt() * 24) * k;
+      P('box', { a: [x, y, zq], b: [x + w, y + w * 0.5, zq + h], m: mat(SKYL[Math.floor(rt() * SKYL.length)]) });
+    }
+    for (let i = 0; i < NX; i++) {
+      const xa = xsT[i], xb = xsT[i + 1];
+      Q([[xa, qe, -S0], [xb, qe, -S0], [xb, qe, zq], [xa, qe, zq]], [0, -1, 0], mConc); // mur de quai
+      Q([[xa, qe - 0.1, -1], [xb, qe - 0.1, -1], [xb, qe - 0.1, 0.7], [xa, qe - 0.1, 0.7]], [0, -1, 0], mAlg); // algues au pied du mur
+      strip(xa, xb, qe + 0.6, qe + 1.1, zq + 0.15, mYel); // ligne de sécurité
+    }
     for (let x = 0.04 * L; x < L * 0.98; x += Math.max(14, L / 9)) P('box', { a: [x - 1.3, qe - 1.3, 0.2], b: [x + 1.3, qe, Math.min(zq - 0.4, 2.6)], m: mFend }); // défenses
     const bstep = Math.max(12, 22 * k);
-    for (let x = x0 + bstep / 2; x < x1 - 2; x += bstep) P('box', { a: [x - 0.45, qe + 1.6, zq], b: [x + 0.45, qe + 2.5, zq + 0.9], m: mDark }); // bollards
+    for (let x = x0 + bstep / 2; x < XN - 2; x += bstep) P('box', { a: [x - 0.45, qe + 1.6, zq], b: [x + 0.45, qe + 2.5, zq + 0.9], m: mDark }); // bollards
     const bol = (x) => [x0 + bstep / 2 + Math.round((x - x0 - bstep / 2) / bstep) * bstep, qe + 2, zq + 0.7];
     const fl = (x) => [x, B / 2 - 0.5, deckW(x) + 0.8];
     for (const [from, to] of [[0.97 * L, L + 0.18 * L], [0.92 * L, L + 0.05 * L], [0.86 * L, 0.7 * L], [0.04 * L, -0.18 * L], [0.08 * L, -0.04 * L], [0.14 * L, 0.3 * L]]) P('line', { a: fl(from), b: bol(to), m: mRope }); // amarres
-    const sts = (cx) => { // portique à conteneurs : quatre pieds, poutres, flèche au-dessus du navire, salle des machines
-      const yw = qe + 3 * k, yl = qe + 33 * k, top = Math.max(zq + 24 * k, deckW(cx) + 25 * k), lg = 0.9 * k, hx = 9 * k; // assez haut pour passer au-dessus des piles
+    const sts = (cx, idle) => { // portique à conteneurs : quatre pieds, poutres, flèche au-dessus du navire, salle des machines
+      const yw = qe + 3 * k, yl = qe + 33 * k, top = Math.max(zq + 24 * k, (idle ? F + up : deckW(cx)) + 25 * k), lg = 0.9 * k, hx = 9 * k; // assez haut pour passer au-dessus des piles
       for (const dx of [-hx, hx]) for (const yy of [yw, yl]) P('box', { a: [cx + dx - lg, yy - lg, zq], b: [cx + dx + lg, yy + lg, top], m: mCrane });
       for (const yy of [yw, yl]) P('box', { a: [cx - hx - lg, yy - lg, top - 2.2 * k], b: [cx + hx + lg, yy + lg, top], m: mCrane });
       for (const dx of [-hx, hx]) P('box', { a: [cx + dx - lg, yw, top - 2 * k], b: [cx + dx + lg, yl, top], m: mCrane });
@@ -388,29 +409,31 @@ function buildModel(key, o) {
       for (const dx of [-hx * 0.9, hx * 0.9]) { P('line', { a: [cx + dx, yw, top], b: ap, m: mCrane }); P('line', { a: [cx + dx, yl, top], b: ap, m: mCrane }); }
       P('line', { a: ap, b: [cx, -B / 2 - 6 * k, top + 5 * k], m: mDark }); P('line', { a: ap, b: [cx, yl + 15 * k, top + 5 * k], m: mDark });
     };
-    const luff = (cx) => { // grue de quai sur portique : pieds sur rails, cabine tournante, flèche relevée vers le navire
+    const luff = (cx, idle) => { // grue de quai sur portique : pieds sur rails, cabine tournante, flèche relevée vers le navire
       const yw = qe + 2 * k, yl = qe + 12 * k, ph = 9 * k, lg = 0.7 * k;
       for (const dx of [-3.5 * k, 3.5 * k]) for (const yy of [yw, yl]) P('box', { a: [cx + dx - lg, yy - lg, zq], b: [cx + dx + lg, yy + lg, zq + ph], m: mCrane });
       P('box', { a: [cx - 4.5 * k, yw - lg, zq + ph], b: [cx + 4.5 * k, yl + lg, zq + ph + 1.6 * k], m: mCrane });
       const cy = (yw + yl) / 2, cz = zq + ph + 1.6 * k;
       P('box', { a: [cx - 3 * k, cy - 2.6 * k, cz], b: [cx + 3 * k, cy + 3.4 * k, cz + 5 * k], m: mBoom, top: mRoof }); // cabine
       P('box', { a: [cx - 2.9 * k, cy - 2.7 * k, cz + 2.4 * k], b: [cx + 2.9 * k, cy - 2.6 * k, cz + 3.6 * k], m: mat(GLASS, true) });
-      const tip = [cx + 6 * k, -B * 0.15, Math.max(cz + 30 * k, deckW(cx + 6 * k) + 16 * k)]; // flèche relevée bien au-dessus du pont
+      const hook = idle ? zq + 6 : deckW(cx + 6 * k) + 5; // au repos, le crochet pend au-dessus du quai
+      const tip = [cx + 6 * k, idle ? qe - 4 * k : -B * 0.15, Math.max(cz + 30 * k, hook + 11 * k)]; // flèche relevée bien au-dessus du pont
       P('beam', { a: [cx, cy - 2.6 * k, cz + 1], b: tip, r: 0.9 * k, r2: 0.35 * k, m: mJib }); // flèche
       P('line', { a: [cx, cy + 1, cz + 9 * k], b: tip, m: mDark }); // hauban
       P('beam', { a: [cx, cy + 1, cz + 5 * k], b: [cx, cy + 1, cz + 9 * k], r: 0.5 * k, m: mJib }); // chevalet
-      P('line', { a: tip, b: [tip[0], tip[1], deckW(tip[0]) + 6], m: mDark }); // câble et crochet
-      P('box', { a: [tip[0] - 0.5, tip[1] - 0.5, deckW(tip[0]) + 5], b: [tip[0] + 0.5, tip[1] + 0.5, deckW(tip[0]) + 6], m: mat('#e3b23c') });
+      P('line', { a: tip, b: [tip[0], tip[1], hook + 1], m: mDark }); // câble et crochet
+      P('box', { a: [tip[0] - 0.5, tip[1] - 0.5, hook], b: [tip[0] + 0.5, tip[1] + 0.5, hook + 1], m: mat('#e3b23c') });
     };
     // Le poste à quai suit le navire : bras de chargement pour les citernes, portique pour les porte-conteneurs,
-    // parc à voitures pour le roulier, grues de quai pour le reste. Pas de hangar ni de lampadaires : le navire reste lisible.
+    // parc à voitures pour le roulier, grues de quai pour le reste. Pas de hangar ni de lampadaires près du navire : il
+    // reste lisible ; le terminal derrière (parc, hangars, cuves) se perd dans la brume.
     const berth = /^(petrolier|chimiquier|methanier|gazier)/.test(key) ? 'arms' : /^(pc_|feeder)/.test(key) ? 'gantry' : key === 'porte_voitures' ? 'cars' : 'cranes';
     const rb = rng('quai' + key);
     const boxes = () => { for (let x = 1.02 * L; x < 1.24 * L - 12; x += 12.6) for (let yy = qe + 36 * k; yy < qe + 36 * k + 10; yy += 2.6) { // conteneurs empilés
       const n = 1 + Math.floor(rb() * 3), kc = Math.max(0.6, Math.min(1, k));
       for (let i = 0; i < n; i++) P('box', { a: [x, yy, zq + i * 2.6 * kc], b: [x + 12.2 * kc, yy + 2.45 * kc, zq + (i * 2.6 + 2.55) * kc], m: mat(BOXES[Math.floor(rb() * BOXES.length)]) });
     } };
-    if (berth === 'cranes' || berth === 'gantry') for (const yy of [qe + 2 * k, qe + (berth === 'gantry' ? 33 : 12) * k]) P('box', { a: [x0, yy - 0.3, zq], b: [x1 - 3, yy + 0.3, zq + 0.04], m: mat('#3e4246', true) }); // rails
+    if (berth === 'cranes' || berth === 'gantry') for (const yy of [qe + 2 * k, qe + (berth === 'gantry' ? 33 : 12) * k]) for (let i = 0; i < NX; i++) strip(xsT[i], xsT[i + 1], yy - 0.3, yy + 0.3, zq + 0.15, mat('#3e4246', true)); // rails
     if (berth === 'cranes') {
       luff(0.5 * L); luff(0.14 * L);
       if (/^vraquier/.test(key)) { // tas de vrac devant l'étrave
@@ -437,6 +460,60 @@ function buildModel(key, o) {
         if (rb() < 0.12) continue;
         P('box', { a: [x, yy, zq], b: [x + 4.6, yy + 1.9, zq + 1.5], m: mat(CARS[Math.floor(rb() * CARS.length)]) });
       }
+    }
+    // Le terminal derrière le poste : travées en grille ; de loin, des blocs plus simples (sous le pixel, la brume fait
+    // le reste). Conteneurs pour les porte-conteneurs et les cargos, hangars en plus pour les cargos, tas et convoyeurs
+    // pour les vraquiers, voitures et parking à étages pour le roulier, cuves et racks de tuyaux pour les citernes.
+    const pick = (arr) => arr[Math.floor(rb() * arr.length)];
+    const near = (y) => y < qe + 240 * k;
+    const grid = (y0, dx, dy, fn) => { let r = 0; for (let y = y0; y < YF - dy * 0.6; y += dy, r++) for (let x = x0 + 8 + (r % 2) * dx * 0.3; x < XN - dx * 0.5; x += dx) fn(x, y, r); };
+    const stack = (xa, ya, len, rows) => { // travée de conteneurs : rangées de couleurs et de hauteurs variées
+      const rw = near(ya) ? 2.5 : 7.5, low = ya < qe + 100 * k; // le premier rang reste bas : il ne cache pas le navire
+      for (let r = 0; r < rows; r++) for (let x = xa; x < xa + len - 6;) {
+        const seg = Math.min(xa + len - x, 12.2 * (low ? 1 : near(ya) ? 1 + Math.floor(rb() * 3) : 3 + Math.floor(rb() * 3)));
+        P('box', { a: [x, ya + r * rw, zq], b: [x + seg - 0.5, ya + r * rw + rw - 0.1, zq + (1 + Math.floor(rb() * (low ? 2 : 4))) * 2.6], m: mat(pick(BOXES)) });
+        x += seg;
+      }
+    };
+    const blocks = (y0) => grid(y0, 86, 24, (x, y) => stack(x, y, 74, near(y) ? 6 : 2));
+    if (berth === 'gantry') {
+      sts(1.3 * L, true);
+      blocks(qe + 52 * k);
+    } else if (berth === 'cranes' && /^vraquier/.test(key)) {
+      luff(1.3 * L, true);
+      const ORE = ['#6e4a36', '#8a6a45', '#3d3a38', '#a48a5c', '#7a3f2c'], mBelt = mat('#6f7a80');
+      grid(qe + 56 * k, 190 * k, 64 * k, (x, y) => { // tas de vrac en longueur, convoyeur à côté
+        const mH = mat(pick(ORE));
+        for (let i = 0; i < 4; i++) { const dx = 76 * k - i * 14 * k, dy = 20 * k - i * 4.6 * k; P('box', { a: [x + 80 * k - dx, y + 22 * k - dy, zq + i * 3 * k], b: [x + 80 * k + dx, y + 22 * k + dy, zq + (i + 1) * 3 * k], m: mH }); }
+      });
+      for (let y = qe + 54 * k; y < Math.min(YF, qe + 500 * k); y += 64 * k) P('box', { a: [x0, y - 1.2 * k, zq + 5 * k], b: [XN, y + 1.2 * k, zq + 6.6 * k], m: mBelt }); // convoyeurs
+      for (const [fx, fy] of [[1.3, 360], [1.38, 360], [1.46, 360]]) P('beam', { a: [fx * L, qe + fy * k, zq], b: [fx * L, qe + fy * k, zq + 34 * k], r: 9 * k, m: mat('#d6d2c8') }); // silos
+    } else if (berth === 'cranes') {
+      luff(1.27 * L, true);
+      const WALL = ['#b9b1a0', '#a9a69b', '#c2baa8'], ROOF = ['#7f8a90', '#9b5f45', '#6d7a73'], mDoor = mat('#4a5258', true);
+      grid(qe + 52 * k, 150 * k, 60 * k, (x, y, r) => {
+        if (r !== 1 && r !== 2) { stack(x, y, 120 * k, near(y) ? 8 : 3); return; }
+        P('box', { a: [x, y, zq], b: [x + 120 * k, y + 40 * k, zq + 11 * k], m: mat(pick(WALL)), top: mat(pick(ROOF), true) }); // hangar
+        for (let d = x + 8 * k; d < x + 112 * k; d += 16 * k) P('box', { a: [d, y - 0.3, zq], b: [d + 8 * k, y, zq + 7 * k], m: mDoor }); // portes roulantes
+      });
+    } else if (berth === 'cars') {
+      const CARS = ['#f2f0ea', '#b9c0c4', '#2a2e33', '#a83a2c', '#2f5f8a', '#d8d2c2', '#5a6670'];
+      P('box', { a: [1.45 * L, qe + 80 * k, zq], b: [1.85 * L, qe + 130 * k, zq + 3.2 * k], m: mat('#c8c4bb') }); // parking à étages
+      for (let f = 1; f <= 4; f++) { P('box', { a: [1.45 * L, qe + 80 * k, zq + (f * 4 - 0.8) * k], b: [1.85 * L, qe + 130 * k, zq + f * 4 * k], m: mat('#c8c4bb') }); if (f < 4) P('box', { a: [1.452 * L, qe + 80.2 * k, zq + f * 4 * k - 3.2 * k], b: [1.848 * L, qe + 129.8 * k, zq + f * 4 * k - 0.8 * k], m: mat('#3a4248') }); }
+      grid(qe + 76 * k, 70, 34, (x, y) => {
+        if (x > 1.4 * L && x < 1.9 * L && y < qe + 140 * k) return;
+        const rows = near(y) ? 9 : 3, rw = near(y) ? 3.4 : 10.2;
+        for (let r = 0; r < rows; r++) for (let xx = x; xx < x + 60; xx += near(y) ? 10 : 30) P('box', { a: [xx, y + r * rw, zq], b: [xx + (near(y) ? 9.4 : 29.4), y + r * rw + rw - 1.2, zq + 1.5], m: mat(pick(CARS)) });
+      });
+    } else { // citernes : cuves rondes en rangées, racks de tuyaux du poste vers le parc
+      const mPipe2 = mat('#8c949a'), TANK = ['#e4e1d8', '#d8d4ca', '#ece9e2', '#cfd3d2'];
+      for (const yy of [qe + 6 * k, qe + 8 * k]) P('box', { a: [0.48 * L, yy, zq + 1.2 * k], b: [0.52 * L, Math.min(YF, qe + 420 * k), zq + 2.2 * k], m: mPipe2 }); // rack vers les cuves
+      const rT = 9 * Math.max(0.8, k), mRoofT = mat('#f4f2ec', true);
+      grid(qe + 150 * k, rT * 3.6, rT * 3.6, (x, y) => { // cuve : fût vertical et toit rond plus clair
+        const cx = x + rT, cy = y + rT, h = zq + rT * (0.7 + rb() * 0.4);
+        P('beam', { a: [cx, cy, zq], b: [cx, cy, h], r: rT, m: mat(pick(TANK)) });
+        P('quad', { pts: Array.from({ length: 10 }, (_, i) => [cx + rT * Math.cos((i * Math.PI) / 5), cy + rT * Math.sin((i * Math.PI) / 5), h]), n: [0, 0, 1], m: mRoofT });
+      });
     }
   }
   // Repères rendus dans le monde (l'eau à 0) : cheminée pour la fumée et l'emblème.
@@ -472,8 +549,9 @@ function renderModel(M, cam, fine, o = {}) {
   };
   const buf = new Map();
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  let clip = [-4000, 4000, -4000, 4000]; // le décor ne se trace que dans le cadre (le terminal sort de l'image)
   const plot = (ix, iy, d, c, m, zw, ship) => {
-    if (ix < -4000 || ix > 4000 || iy < -4000 || iy > 4000) return;
+    if (ix < clip[0] || ix > clip[1] || iy < clip[2] || iy > clip[3]) return;
     const kk = ix + 8192 * iy, cur = buf.get(kk);
     if (!cur || d > cur.d) buf.set(kk, { d, c, ix, iy, m, zw, ship });
   };
@@ -508,6 +586,11 @@ function renderModel(M, cam, fine, o = {}) {
       }
     }
   }
+  // Le cadre est connu dès que le navire est tracé : build() le place d'après son emprise et son étrave.
+  if (o.clip) {
+    const { W, H, WL, at } = o.clip, st = proj(M.bowX / q - cx0, 0, 0.2 / q), cx = (sx0 + sx1) / 2 - at * W, cy = st[1] - WL;
+    clip = [Math.floor(cx) - 3, Math.ceil(cx + W) + 3, Math.floor(cy) - 3, Math.ceil(cy + H) + 3];
+  }
   // Décor (quai, grues, hangars) : boîtes et câbles en mètres, tracés en triangles avec leur profondeur.
   const toV = (p) => [p[0] / q - cx0, p[1] / q, p[2] / q];
   const tri = (A, B, C, c, m) => {
@@ -515,7 +598,7 @@ function renderModel(M, cam, fine, o = {}) {
     const y0 = Math.floor(Math.min(A[1], B[1], C[1])), y1 = Math.ceil(Math.max(A[1], B[1], C[1]));
     const den = (B[1] - C[1]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[1] - C[1]);
     if (Math.abs(den) < 1e-9) return;
-    for (let y = Math.max(y0, -4000); y <= Math.min(y1, 4000); y++) for (let x = Math.max(x0, -4000); x <= Math.min(x1, 4000); x++) {
+    for (let y = Math.max(y0, clip[2]); y <= Math.min(y1, clip[3]); y++) for (let x = Math.max(x0, clip[0]); x <= Math.min(x1, clip[1]); x++) {
       const w1 = ((B[1] - C[1]) * (x - C[0]) + (C[0] - B[0]) * (y - C[1])) / den, w2 = ((C[1] - A[1]) * (x - C[0]) + (A[0] - C[0]) * (y - C[1])) / den, w3 = 1 - w1 - w2;
       if (w1 < -1e-6 || w2 < -1e-6 || w3 < -1e-6) continue;
       plot(x, y, w1 * A[2] + w2 * B[2] + w3 * C[2], c, m, w1 * A[3] + w2 * B[3] + w3 * C[3], false);
@@ -530,6 +613,13 @@ function renderModel(M, cam, fine, o = {}) {
       const Q = [[A[0] + nx2 * ra, A[1] + ny2 * ra, A[2], A[3]], [Bp[0] + nx2 * rb2, Bp[1] + ny2 * rb2, Bp[2], Bp[3]], [Bp[0] - nx2 * rb2, Bp[1] - ny2 * rb2, Bp[2], Bp[3]], [A[0] - nx2 * ra, A[1] - ny2 * ra, A[2], A[3]]];
       const M2 = [[A[0], A[1], A[2], A[3]], [Bp[0], Bp[1], Bp[2], Bp[3]]];
       tri(Q[0], Q[1], M2[1], c1, pr.m); tri(Q[0], M2[1], M2[0], c1, pr.m); tri(M2[0], M2[1], Q[2], c2, pr.m); tri(M2[0], Q[2], Q[3], c2, pr.m);
+      continue;
+    }
+    if (pr.type === 'quad') { // polygone plat convexe, normale donnée (terre-plein, mur de quai, toit de cuve)
+      const n = pr.n;
+      if (n[0] * dir[0] + n[1] * dir[1] + n[2] * dir[2] <= 0.01) continue;
+      const c = tone(mats[pr.m - 1], n[0] * light[0] + n[1] * light[1] + n[2] * light[2], n[2]), Q = pr.pts.map(P4);
+      for (let i = 1; i + 1 < Q.length; i++) tri(Q[0], Q[i], Q[i + 1], c, pr.m);
       continue;
     }
     if (pr.type === 'line') {
@@ -644,9 +734,10 @@ function build(key, o) {
   const { W, H } = o, fine = o.style !== 'chunky', docked = !!o.docked;
   const WL = H - Math.max(3, Math.round(H * 0.12));
   const { cam, q } = frameShip(key, o, W, H, WL);
-  const R = renderModel(buildModel(key, { ...o, q, fine, port: docked }), cam, fine, o);
   // À quai, le navire un peu à gauche (le quai occupe la droite) ; en mer, au milieu. L'étrave sur la ligne d'eau.
-  const ox = Math.round(W * (docked ? 0.42 : 0.5) - (R.ship[0] + R.ship[1]) / 2), oy = WL - Math.round(R.stem[1]);
+  const at = docked ? 0.42 : 0.5;
+  const R = renderModel(buildModel(key, { ...o, q, fine, port: docked }), cam, fine, { ...o, clip: { W, H, WL, at } });
+  const ox = Math.round(W * at - (R.ship[0] + R.ship[1]) / 2), oy = WL - Math.round(R.stem[1]);
   const horizon = Math.max(3, Math.min(WL - 4, oy + Math.round(R.hz)));
   return { W, H, fine, docked, R, ox, oy, horizon, dark: (o.wear || 0) > 0.45, span: artOf(key).L / q };
 }
