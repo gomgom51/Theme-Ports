@@ -37,7 +37,11 @@ that can take it shows it. Express golden deals
 
 On the ship sheet's Contracts tab (`contractsTab` / `contractCard` in `ui/panel-ship.js`, new-player review
 2026-11-30, owner's calls): the contracts this ship can take come first, then the Prospect card, then every other offer
-folded under « Hors de portée de ce navire (n) » with its reason (open by itself when none can be taken). The informant
+folded under « Hors de portée de ce navire (n) » with its reason (open by itself when none can be taken). A contract
+that is out of fuel (or battery) range only at the slider's speed stays in the list, after the takeable ones, with a grey
+« Accepter » and « ⛽ Pas assez de carburant pour atteindre … à cette vitesse : N nœuds au plus » (`topSpeed`: the
+fastest slider step that reaches it), so the speed slider stays and the player slides back from there (owner's ask
+2026-12-14; before, it went to the folded list and the slider vanished with the last takeable contract). The informant
 and Mafia banners stay above the list (players would not find them otherwise). A card's route reads « current port →
 destination » with flags (`routeChip(to, { from })`). Only tags that change the pick stay: golden, express, urgent,
 avenir, speed, perishable, embargo, ☣ polluting, reserved, ice class, aid, hostile port; « contrat premium » only when
