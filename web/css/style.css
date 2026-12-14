@@ -148,6 +148,12 @@ b.nm, .panel-sub.nm { font-weight: 700; }
 /* Noms de villes (shipnames.js) : rien au repos ; au survol, soulignés en vert et main du pointeur. Un clic la fait clignoter sur la carte. */
 .city { cursor: var(--cursor-click); border-radius: 3px; }
 .city:hover { text-decoration: underline 2px #2e9e5b; text-underline-offset: 3px; background: rgba(46, 158, 91, 0.1); }
+/* Le nom d'une compagnie dans une phrase (ui/shipnames.js, choix du propriétaire 2026-12-14) : écrit dans sa couleur, en
+   demi-gras, assombrie pour rester lisible sur le papier (--co-ink), éclaircie dans les fenêtres sombres (--co-light).
+   Celle de celui qui joue reste à l'encre (.mine). */
+.co { color: var(--co-ink); font-weight: 650; }
+:is(.dialog.dark, .mafia-card, .mafia-board, .camp-front.mafia) .co { color: var(--co-light); }
+.co.mine, :is(.dialog.dark, .mafia-card, .mafia-board, .camp-front.mafia) .co.mine { color: inherit; font-weight: inherit; }
 .hud-cash { font-weight: 800; font-variant-numeric: tabular-nums; }
 .hud-cash.neg { color: var(--bad); }
 /* Sous la trésorerie : ce qui est emprunté (banque et prêts sur cargaison, le détail au survol). */

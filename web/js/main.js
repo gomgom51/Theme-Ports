@@ -732,6 +732,7 @@ function turnBanner(company) {
 function switchCompany(id, { banner = true } = {}) {
   app.ui.activeCompany = id;
   app.ui.selectedShip = null;
+  registerStateShips(app.state, id); // son nom perd le surligneur dans les phrases, celui du joueur d'avant le reprend
   if (banner) turnBanner(app.company());
   if (app.ui.panel && app.ui.panel.type !== 'port' && app.ui.panel.type !== 'markets' && app.ui.panel.type !== 'news' && app.ui.panel.type !== 'help') app.close();
   const home = PORTS[app.company().homePort];
@@ -1371,7 +1372,7 @@ function loop(now) {
   // Touche patron (ui/boss.js) : la carte nue, rien d'autre ne tourne (temps, scènes, barre du haut, visite guidée).
   if (app.boss) { app.map.frame(0, false); requestAnimationFrame(loop); return; }
   // Noms de navires et de compagnies : la traduction les reconnaît, quels qu'ils soient.
-  if (now - lastNames > 1000) { lastNames = now; registerGameNames(app.mode === 'game' ? app.state : app.demo); if (app.mode === 'game') registerStateShips(app.state); }
+  if (now - lastNames > 1000) { lastNames = now; registerGameNames(app.mode === 'game' ? app.state : app.demo); if (app.mode === 'game') registerStateShips(app.state, app.ui.activeCompany); }
   if (app.mode === 'title' && app.demo) {
     acc += dt * 10;
     const n = Math.floor(acc);
