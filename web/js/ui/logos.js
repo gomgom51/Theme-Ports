@@ -237,14 +237,16 @@ export function shade(hex, k) {
   const t = k < 0 ? 0 : 255;
   return '#' + c.map((v) => Math.round(v + (t - v) * Math.abs(k)).toString(16).padStart(2, '0')).join('');
 }
-// Le surligneur des noms de compagnies dans les phrases (ui/shipnames.js) : la couleur éclaircie jusqu'à une même clarté
-// pour toutes, assez pâle pour que l'encre reste lisible dessus, sur le papier comme dans une fenêtre sombre.
-const MARKER_LUM = 0.56;
-export function markerTint(hex) {
+// Le nom d'une compagnie dans une phrase (ui/shipnames.js) s'écrit dans sa couleur, assombrie jusqu'à un contraste de
+// 4,5:1 sur le papier le plus foncé des panneaux (--paper-2), ou éclaircie de même dans une fenêtre sombre (--shady).
+const contrast = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+export function nameInks(hex) {
   if (!rgb(hex)) return null;
-  let out = hex;
-  for (let k = 0.05; luminance(out) < MARKER_LUM && k <= 0.95; k += 0.05) out = shade(hex, k);
-  return out;
+  const paper = luminance('#f3eee2'), shady = luminance('#2b2630');
+  let ink = hex, light = hex;
+  for (let k = 0.05; contrast(luminance(ink), paper) < 4.5 && k <= 0.95; k += 0.05) ink = shade(hex, -k);
+  for (let k = 0.05; contrast(luminance(light), shady) < 4.5 && k <= 0.95; k += 0.05) light = shade(hex, k);
+  return { ink, light };
 }
 const INK = '#1d2731', CREAM = '#fbf1d8';
 export const emblemInk = (color) => (isLightColor(color) ? '#1c2a33' : '#fffaf0');

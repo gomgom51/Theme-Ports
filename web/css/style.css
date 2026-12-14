@@ -148,15 +148,12 @@ b.nm, .panel-sub.nm { font-weight: 700; }
 /* Noms de villes (shipnames.js) : rien au repos ; au survol, soulignés en vert et main du pointeur. Un clic la fait clignoter sur la carte. */
 .city { cursor: var(--cursor-click); border-radius: 3px; }
 .city:hover { text-decoration: underline 2px #2e9e5b; text-underline-offset: 3px; background: rgba(46, 158, 91, 0.1); }
-/* Le nom d'une compagnie dans une phrase (ui/shipnames.js, choix du propriétaire 2026-12-14) : un coup de surligneur pâle
-   de sa couleur (--co-tint, une même clarté pour toutes), en biais, derrière une encre qui ne change pas, sur le papier
-   comme dans une fenêtre sombre ; jamais coupé en fin de ligne. Celle de celui qui joue garde le pochoir, sans surligneur (.mine). */
-.co { position: relative; isolation: isolate; white-space: nowrap; margin: 0 0.1em; color: var(--ink);
-  font-family: var(--stencil); letter-spacing: 0.03em; font-size: 1.06em; } /* au pochoir, comme les noms de navires */
-.co::before { content: ''; position: absolute; z-index: -1; inset: 0.22em -0.2em 0.04em -0.16em;
-  background: var(--co-tint); border-radius: 0.14em 0.32em 0.18em 0.4em; transform: skewX(-12deg); }
-.co.mine { margin: 0; color: inherit; }
-.co.mine::before { content: none; }
+/* Le nom d'une compagnie dans une phrase (ui/shipnames.js, choix du propriétaire 2026-12-14) : écrit dans sa couleur, en
+   demi-gras, assombrie pour rester lisible sur le papier (--co-ink), éclaircie dans les fenêtres sombres (--co-light).
+   Celle de celui qui joue reste à l'encre (.mine). */
+.co { color: var(--co-ink); font-weight: 650; }
+:is(.dialog.dark, .mafia-card, .mafia-board, .camp-front.mafia) .co { color: var(--co-light); }
+.co.mine, :is(.dialog.dark, .mafia-card, .mafia-board, .camp-front.mafia) .co.mine { color: inherit; font-weight: inherit; }
 .hud-cash { font-weight: 800; font-variant-numeric: tabular-nums; }
 .hud-cash.neg { color: var(--bad); }
 /* Sous la trésorerie : ce qui est emprunté (banque et prêts sur cargaison, le détail au survol). */

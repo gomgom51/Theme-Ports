@@ -9,18 +9,18 @@
 // anglais) : un clic le fait clignoter en vert sur la carte (onCityClick). Pas dans les boutons d'action ni
 // sur les écrans hors partie. Les noms des compagnies et des capitaines sont reconnus pour être laissés tels
 // quels : un capitaine Valdez ou une compagnie « Rotterdam Lines » ne deviennent pas des liens.
-// Le nom d'une compagnie de la partie, dans une phrase (pas un titre ni une étiquette où il est seul), reçoit un coup de
-// surligneur pâle de sa couleur (<span class="co">, choix du propriétaire 2026-12-14) : on voit d'un coup d'œil quel
-// concurrent agit, dans le journal, les notifications, les alertes et les fenêtres. La compagnie de celui qui joue
-// garde le pochoir sans surligneur (.mine), et change avec lui au tour à tour.
+// Le nom d'une compagnie de la partie, dans une phrase (pas un titre ni une étiquette où il est seul), s'écrit dans sa
+// couleur (<span class="co">, choix du propriétaire 2026-12-14) : on voit d'un coup d'œil quel concurrent agit, dans le
+// journal, les notifications, les alertes et les fenêtres. La compagnie de celui qui joue reste à l'encre (.mine), et
+// change avec lui au tour à tour.
 import EN from '../i18n/en.js';
 import { PORTS } from '../data/ports.js';
 import { ALL_TRADER_NAMES } from '../data/names.js';
-import { markerTint } from './logos.js';
+import { nameInks } from './logos.js';
 
 const NAMES = new Set();
 const PLAIN = new Set(ALL_TRADER_NAMES); // compagnies, capitaines, négociants des lots : reconnus, jamais enveloppés
-const COMPANY = new Map(); // nom d'une compagnie de la partie → { id, color, tint } (cumulé : le journal parle des faillis)
+const COMPANY = new Map(); // nom d'une compagnie de la partie → { id, color, ink, light } (cumulé : le journal parle des faillis)
 let mine = null; // la compagnie de celui qui joue
 let re = null;
 let list = [];
@@ -52,9 +52,8 @@ export function registerStateShips(state, me = null) {
   if (PLAIN.size !== n0) re = null;
   for (const c of state.companies || []) {
     const name = typeof c.name === 'string' ? c.name.trim() : '';
-    const tint = markerTint(c.color);
-    const known = COMPANY.get(name);
-    if (name.length >= 2 && tint && (known?.color !== c.color || known.id !== String(c.id))) COMPANY.set(name, { id: String(c.id), color: c.color, tint });
+    const inks = nameInks(c.color), known = COMPANY.get(name);
+    if (name.length >= 2 && inks && (known?.color !== c.color || known.id !== String(c.id))) COMPANY.set(name, { id: String(c.id), color: c.color, ...inks });
   }
   const me2 = me == null ? null : String(me);
   if (me2 !== mine) {
@@ -107,7 +106,8 @@ function wrapText(node) {
     if (x.port) s.dataset.port = x.port;
     if (x.co) {
       s.dataset.co = x.co.id;
-      s.style.setProperty('--co-tint', x.co.tint);
+      s.style.setProperty('--co-ink', x.co.ink);
+      s.style.setProperty('--co-light', x.co.light);
       if (x.co.id === mine) s.classList.add('mine');
     }
     s.textContent = x.name;
