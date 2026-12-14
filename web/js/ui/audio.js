@@ -1,7 +1,7 @@
 // Gestion du son : ambiance du port (écran d'accueil), ambiance marine (en jeu) et
 // bruitages liés aux actions. Le son démarre au premier toucher ou clic, comme
 // l'exigent les navigateurs.
-import { eggFor } from '../data/eggs.js';
+import { eggFor, voiceEggFor } from '../data/eggs.js';
 import { eggDue } from './eggs.js';
 import { getLang } from '../i18n.js';
 import { HOME } from '../sim/home.js';
@@ -124,7 +124,9 @@ function loadSettings() {
 // Juke-box du bureau : un morceau entendu est débloqué pour toutes les parties (profil du joueur).
 // Ceux de la partie se débloquent aussi à leur étape, même sans le son (jukebox.js).
 const markHeard = (name) => unlockTracks([name]);
+// SYNTH_LEN : leur durée en secondes (la voix d'un capitaine attend la fin du son de son navire).
 const EGG_SYNTH = { sonar: S.sonar, ghost: S.ghost, fanfare: S.fanfare };
+const SYNTH_LEN = { sonar: 2.6, ghost: 3.2, fanfare: 1.2 };
 
 // Cloche, confiance, vertu : jamais en même temps (choix du propriétaire, 2026-12-09). Ceux qui arrivent
 // ensemble (même fenêtre de SEQ_WINDOW ms) passent dans cet ordre, chacun quand le précédent a fini ;
@@ -253,10 +255,10 @@ export class AudioManager {
   // Œuf de Pâques (data/eggs.js) : sons/oeufs/<file>.mp3 s'il existe (chargé à la première fois ; une voix : la prise
   // de la langue du joueur, <file>-fr.mp3 ou <file>-en.mp3, l'autre tant qu'elle manque), sinon son
   // synthétisé de secours. `delay` : secondes avant de jouer (après la corne). `file` / `voice` : un autre son de l'œuf
-  // (sa voix de baptême, `nameFile`).
+  // (sa voix de baptême, `nameFile`). Rend la durée du son en secondes (0 s'il ne joue rien).
   async playEgg(egg, delay = 0, { file: base = egg?.file, voice = egg?.voice } = {}) {
     const c = this.ctx;
-    if (!egg || !c || !this.settings.sfx || c.state !== 'running') return;
+    if (!egg || !c || !this.settings.sfx || c.state !== 'running') return 0;
     this.buffers ??= {};
     this.eggMissing ??= new Set();
     const langs = getLang() === 'en' ? ['en', 'fr'] : ['fr', 'en'];
@@ -278,6 +280,7 @@ export class AudioManager {
       else EGG_SYNTH[egg.synth]?.(c, this.sfxBus, c.currentTime + 0.03, { reverb: this.reverb });
     };
     if (delay > 0) setTimeout(go, delay * 1000); else go();
+    return this.buffers[name]?.duration ?? SYNTH_LEN[egg.synth] ?? 0;
   }
 
   // La scène a-t-elle son propre son (fourni et listé dans SCENE_SOUNDS) ? Il remplace alors le bruitage d'avant
@@ -413,25 +416,31 @@ export class AudioManager {
       // arg : le navire qui appareille (sa famille, et sa hauteur à lui).
       const fam = arg ? hornFamily(arg.type) : 'cargo';
       const pitch = arg ? hornPitch(arg.type, arg.id) : 1;
-      const egg = arg ? eggFor(arg.name) : null; // œuf de Pâques : un nom de navire qui a son son
-      const cap = arg ? eggFor(arg.captainName, 'captain') : null; // ou son capitaine, si le navire n'a rien à dire
+      // Œuf de Pâques : un nom de navire qui a son son, ou son capitaine, si le navire n'a rien à dire ; un navire au nom
+      // d'un capitaine connu compte aussi (« Goku » : data/eggs.js, voiceEggFor).
+      const egg = arg ? voiceEggFor(arg.name, 'ship') : null;
+      const cap = arg ? eggFor(arg.captainName, 'captain') : null;
       const due = (e) => (e?.on?.includes('depart') && eggDue(arg, e) ? e : null); // `every` : un départ sur N
       const sail = due(egg) || due(cap);
-      if (sail?.replaceHorn) { this.playEgg(sail); return; }
+      // Le navire et son capitaine ont chacun leur son ce jour-là (Albator sur l'Arcadia) : le capitaine parle quand le
+      // son du navire a fini, sauf si c'est le même son (« Tatiana » et sa capitaine).
+      const next = sail && sail !== cap && due(cap) && cap.id !== sail.id && cap.file !== sail.file ? cap : null;
+      const then = (lead) => (n) => { if (next) this.playEgg(next, lead + n + 0.4); };
+      if (sail?.replaceHorn) { this.playEgg(sail).then(then(0)); return; }
       const len = this.playHorn(fam, pitch, t, arg ? HORN_SPECIAL[arg.type] : null);
       S.chain(c, out, t + len + 0.2, { gain: 0.12, dur: 0.7, pan: 0.3 });
-      if (sail) this.playEgg(sail, len + 0.5);
+      if (sail) this.playEgg(sail, len + 0.5).then(then(len + 0.5));
       // « Titanic » en route vers un port d'hiver : trois coups de cloche après la corne.
       if (egg?.iceBell && HOME.winter.includes(arg.voyage?.to)) setTimeout(() => this.playSample('bell', { gain: 0.45, fadeOut: 0.2 }), (len + 0.6) * 1000);
       return len;
     } else if (name === 'arrive') {
       S.gull(c, out, t, { calls: 3, pan: -0.3, distance: 0.25, gain: 0.2 });
       S.slap(c, out, t + 0.4, { gain: 0.2 });
-      const egg = arg ? eggFor(arg.name) : null;
+      const egg = arg ? voiceEggFor(arg.name, 'ship') : null;
+      const cap = arg ? eggFor(arg.captainName, 'captain') : null;
       const sound = egg?.on?.includes('arrive');
       if (sound) this.playEgg(egg, 0.9);
       // Voix d'arrivée (`arriveFile`) : celle du navire, sinon celle de son capitaine ; une arrivée sur `arriveEvery`.
-      const cap = arg ? eggFor(arg.captainName, 'captain') : null;
       const land = [egg, cap].find((e) => e?.arriveFile && eggDue(arg, e, e.arriveEvery));
       if (land) this.playEgg(land, sound ? 3.5 : 0.9, { file: land.arriveFile, voice: land.arriveVoice });
     } else if (name === 'opportunity') {

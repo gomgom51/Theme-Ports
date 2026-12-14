@@ -93,13 +93,44 @@ oeufs/naruto-nom-*.mp3, oeufs/naruto-*.mp3  voix du capitaine « Naruto » (au b
             le baptême, puis un sur dix), réplique de baptême originale acceptée par l'auteur, celle du départ est la sienne,
             faites avec ElevenLabs comme ci-dessus (voix « Philippine - Animation Creator », éraillée, / « Valf » ; en
             français une voix de femme comme le doublage, choix de l'auteur du 2026-12-13), -21 LUFS
+oeufs/ichigo-nom-*.mp3, oeufs/ichigo-*.mp3, oeufs/ichigo-pirates-*.mp3  voix du capitaine « Ichigo » (au baptême, au
+            départ : le premier après le baptême, puis un sur dix, et chaque fois que son navire repousse des pirates),
+            répliques de l'auteur du jeu, faites avec ElevenLabs comme ci-dessus (voix « Victor - Punchy » / « Harry -
+            Fierce Warrior »), -21 LUFS
+oeufs/gon-nom-*.mp3, oeufs/gon-*.mp3  voix du capitaine « Gon » (au baptême, puis au départ : le premier après le
+            baptême, puis un sur dix), répliques originales acceptées par l'auteur, faites avec ElevenLabs comme ci-dessus
+            (voix « Lucie » / « Clover » ; des voix de jeune femme comme le doublage, choix de l'auteur du 2026-12-14), -21 LUFS
+oeufs/luffy-depart-*.mp3  voix du capitaine « Luffy » au départ (le premier après le baptême, puis un sur dix),
+            réplique originale acceptée par l'auteur, faite avec ElevenLabs comme ci-dessus (voix « Nana Hanabusa », la même
+            que son cri japonais du baptême), -21 LUFS
+Capitaines Albator, Livaï, Vaiana, Ramius, Raynor et navires Arcadia, Octobre Rouge, Hypérion (2026-12-14) : nos
+            répliques, acceptées par l'auteur, faites avec ElevenLabs comme ci-dessus (une prise par langue, fr / en), -21 LUFS :
+oeufs/harlock-nom-*.mp3, oeufs/harlock-*.mp3, oeufs/arcadia-*.mp3, oeufs/harlock-arcadia-*.mp3  Albator au baptême et au
+            départ, l'Arcadia au baptême, Albator sur l'Arcadia (voix « Pierre » / « Kall »)
+oeufs/levi-nom-*.mp3, oeufs/levi-*.mp3  Livaï au baptême et au départ (voix « Leon » / « Connor DeLeon »)
+oeufs/moana-nom-*.mp3, oeufs/moana-*.mp3  Vaiana au baptême et au départ (voix « Jessica - Martinican » / « Ruby Roo »)
+oeufs/octobre-rouge-fr.mp3, oeufs/octobre-rouge-en.mp3, oeufs/ramius-nom-*.mp3, oeufs/ramius-*.mp3,
+oeufs/ramius-octobre-*.mp3  Octobre Rouge au baptême, Ramius au baptême et au départ, Ramius sur Octobre Rouge
+            (en français, une voix créée sur ElevenLabs à partir d'une description, « Commandant Ramius », voix très
+            grave d'un vieux commandant ; les quatre répliques découpées dans sa prise d'essai, choisie par l'auteur /
+            en anglais « Maksim - Raw Unpolished Deep » ; refaites le jour même pour une voix plus grave, demande de l'auteur)
+oeufs/octobre-rouge-sonar.mp3  Octobre Rouge au départ, au lieu de la corne : fichier fourni par l'auteur du jeu
+            (2026-12-14), « Sonar 830Hz synthesized » de muray sur Freesound (n° 684783 ; licence Creative Commons, vérifiée
+            par l'auteur du jeu le 2026-12-14 ; crédit : « muray », freesound.org/s/684783). Ses deux premiers pings
+            (3 s, choix de l'auteur), fondu sur la fin, -21 LUFS
+oeufs/hyperion-*.mp3, oeufs/raynor-nom-*.mp3, oeufs/raynor-*.mp3, oeufs/raynor-hyperion-*.mp3  l'Hypérion au baptême,
+            Raynor au baptême et au départ, Raynor sur l'Hypérion (voix « Michel Nice » / « Boone »)
 oeufs/tatiana-*.mp3  voix des œufs « Tatiana » (choix de l'auteur), enregistrées par l'auteur du jeu, une prise pour
             les deux langues : navire (au baptême « bateau » ou « beau », au hasard ; « bon-vent » au premier départ
             après le baptême puis un sur dix), capitaine (« capitaine » au baptême, « bon-vent » aux départs comme le
             navire), compagnie (« bienvenue » en début de partie). Recoupées aux repères de l'auteur (2026-12-13 : « c'est mon
             bateau », « il est très bon mon bateau », « la capitaine c'est moi », « bienvenue chez Tatiana », « bon vent
             Tatiana », de 8,85 à 11,2 s de sa prise), silences coupés, -17 LUFS (4 dB au-dessus des autres voix, demande de
-            l'auteur : à mesure égale, elles paraissaient plus faibles ; « capitaine » compressée et à -14,5 LUFS, plus forte encore)
+            l'auteur : à mesure égale, elles paraissaient plus faibles ; « capitaine » compressée et à -14,5 LUFS, plus forte encore).
+            Ajoutées le 2026-12-14 (prises de l'auteur telles quelles, silences du début et de la fin coupés, -16,5 LUFS) :
+            « arrivee » (navire ou capitaine, à la première arrivée après le baptême puis une sur quinze), « elsa » (la
+            capitaine sur un navire au nom d'Elsa, au baptême) et « magie » (avec le souffle de dragon sur la carte, aux
+            mêmes voyages que « bon-vent »)
 oeufs/nemo-fr.mp3, oeufs/nemo-en.mp3  voix de l'œuf de Pâques du capitaine « Nemo » (au baptême, une prise par
             langue), enregistrée par l'auteur du jeu. Silences coupés, souffle atténué, -21 LUFS
 oeufs/flint-fr.mp3, oeufs/flint-en.mp3  le perroquet du capitaine « Flint » (au baptême, puis au premier encaissement

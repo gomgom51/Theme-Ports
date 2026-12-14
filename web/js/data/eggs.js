@@ -1,3 +1,5 @@
+import { ALL_SHIP_NAMES } from './names.js';
+
 // Œufs de Pâques des noms : certains noms de navire, de compagnie ou de capitaine cachent un clin d'œil. Rien qui
 // compte (choix du propriétaire, 2026-12-05) : un mot au baptême, une brève dans le journal, une ligne du journal de
 // bord, un son, une touche sur la carte. Jamais d'argent, de chances ni de record : aucun nom ne doit devenir un passage
@@ -20,7 +22,10 @@
 //   map     : touche(s) sur la carte, en mer (ui/mapeggs.js), un nom ou une liste : 'bubbles', 'stelmo', 'halo', 'sway',
 //             'whale', 'glint', 'flag' (pavillon pirate), 'cola' (bulles brunes à pleine vitesse), 'reactor' (lueur de
 //             réacteur à la poupe, couleur `glow`), 'snow' (flocons quand il navigue), 'aura' (halo doré à pleine vitesse),
-//             'clone' (de temps en temps, un double du navire surgit dans la fumée, navigue 4 s à côté, puis disparaît)
+//             'clone' (de temps en temps, un double du navire surgit dans la fumée, navigue 4 s à côté, puis disparaît),
+//             'speed' (traits de vitesse à pleine vitesse), 'fishing' (une ligne à la poupe, un petit poisson qui saute),
+//             'dragon' (un voyage sur `breathEvery`, des flammes jaillissent de l'étrave 3 s ; sa voix `breathFile`, un
+//             fichier pour les deux langues, part avec elles)
 //   Son (ui/audio.js) :
 //     file  : web/sons/oeufs/<file>.mp3 ; sans fichier, le son synthétisé `synth` joue
 //     voice : le fichier est une voix, en deux prises : <file>-fr.mp3 et <file>-en.mp3, selon la langue du joueur
@@ -29,7 +34,8 @@
 //             une liste de fichiers : l'un d'eux au hasard à chaque baptême
 //     synth : son du jeu en secours : 'sonar', 'ghost', 'fanfare' (ou rien : silence sans fichier)
 //     on    : quand il joue : 'rename' (au baptême du navire ou du capitaine, à la création de la compagnie),
-//             'depart' (après la corne ; un capitaine : au départ de son navire, si le navire n'a pas son propre son), 'arrive'
+//             'depart' (après la corne ; un capitaine : au départ de son navire, après le son du navire si celui-ci en a
+//             un ce jour-là, sauf si c'est le même), 'arrive'
 //     every : au départ, seulement un départ sur `every` (le premier après le baptême, puis tous les `every`)
 //     homeFile, homeVoice, homeEvery, homeToast : capitaine : son retour au port d'attache de la compagnie (une voix, même
 //             règle que file / voice, et un mot) : le premier retour après le baptême, puis un retour sur `homeEvery`
@@ -37,12 +43,14 @@
 //     arriveFile, arriveVoice, arriveEvery : une voix à l'arrivée au port (même règle que file / voice), navire ou capitaine :
 //             la première arrivée après le baptême, puis une arrivée sur `arriveEvery` (le son d'arrivée `on: ['arrive']`
 //             du navire passe avant ; si celles du navire et du capitaine tombent ensemble, celle du navire)
+//     repelFile, repelVoice : une voix quand le navire repousse des pirates (même règle que file / voice), à chaque fois
 //     replaceHorn : au départ, le son remplace la corne au lieu de la suivre
 //     iceBell : trois coups de cloche au départ vers un port d'hiver (HOME.winter)
 //   search  : compagnie : le mot ajouté quand une fouille ne trouve rien
 //   askSail : compagnie : chaque départ donné à la main demande confirmation (ui/eggs.js, sailAsk)
 //   cash    : capitaine : le mot à chaque encaissement (contrat ou vente de négoce) de son navire
 //   wager   : capitaine : un tour du monde (360° de longitude dans le même sens) en moins de `wager` jours
+// Un nom de capitaine marche aussi pour un navire, pour la voix seulement (voiceEggFor, plus bas) ; pas l'inverse.
 export const EASTER_EGGS = [
   // Navires
   { id: 'nautilus', kind: 'ship', names: ['Nautilus'], file: 'nautilus', synth: 'sonar', on: ['rename', 'depart'], toast: 'Mobilis in mobili.', map: 'bubbles' },
@@ -65,9 +73,20 @@ export const EASTER_EGGS = [
   { id: 'serenity', kind: 'ship', names: ['Serenity'], file: 'serenity', voice: true, on: ['rename'], toast: 'Je suis une feuille dans le vent. Regardez-moi planer.', map: 'reactor', glow: '#ffc861' },
   { id: 'enterprise', kind: 'ship', names: ['USS Enterprise', 'Enterprise'], file: 'salve-laser', nameFile: 'enterprise', nameVoice: true, on: ['rename', 'depart'], every: 10, replaceHorn: true, toast: 'Cap sur des eaux inexplorées.', map: 'reactor', glow: '#6fd3ff' },
   { id: 'falcon', kind: 'ship', names: ['Millennium Falcon', 'Millenium Falcon', 'Faucon Millenium', 'Faucon Millennium'], file: 'salve-laser', on: ['rename', 'depart'], every: 10, replaceHorn: true, nameFile: 'falcon', nameVoice: true, toast: 'Un vieux tas de boulons… mais le plus rapide du port.', map: 'reactor', glow: '#b4ecff' },
+  // L'Arcadia et l'Hypérion : le son et la lueur des autres vaisseaux ; l'Arcadia hisse en plus le pavillon noir (choix du
+  // propriétaire, 2026-12-14). Leurs capitaines (Albator, Raynor) plus bas, et leur voix ensemble dans COMBOS.
+  { id: 'arcadia', kind: 'ship', names: ['Arcadia'], file: 'salve-laser', on: ['rename', 'depart'], every: 10, replaceHorn: true, nameFile: 'arcadia', nameVoice: true,
+    toast: 'Un pavillon à tête de mort flotte à la poupe.', map: ['flag', 'reactor'], glow: '#9dffc4' },
+  { id: 'hyperion', kind: 'ship', names: ['Hyperion', 'Hypérion'], file: 'salve-laser', on: ['rename', 'depart'], every: 10, replaceHorn: true, nameFile: 'hyperion', nameVoice: true,
+    toast: 'Un vieux croiseur cabossé, mais toujours debout.', map: 'reactor', glow: '#ffa66b' },
+  // Octobre Rouge : le sonar de l'auteur du jeu au lieu de la corne, deux pings (3 s, pour ne pas le confondre avec le
+  // ping qui repère un navire ou une ville sur la carte), un départ sur dix ; son commandant (Ramius) plus bas.
+  { id: 'octobre-rouge', kind: 'ship', names: ['Octobre Rouge', 'Red October', 'Krasny Oktyabr'], file: 'octobre-rouge-sonar', on: ['depart'], every: 10, replaceHorn: true,
+    nameFile: 'octobre-rouge', nameVoice: true, toast: 'Un navire qui ne fait pas plus de bruit qu\'une ombre.' },
   { id: 'gandalf', kind: 'ship', names: ['Gandalf', 'Gandalf le Gris', 'Gandalf the Grey', 'Gandalf le Blanc', 'Gandalf the White', 'Mithrandir'],
     toast: 'Un vieux navire gris, qui ne se presse jamais.', arriveFile: 'gandalf', arriveVoice: true, arriveEvery: 20 },
-  { id: 'tatiana', kind: 'ship', names: ['Tatiana'], toast: 'Le plus beau bateau du port.', nameFile: ['tatiana-bateau', 'tatiana-beau'], file: 'tatiana-bon-vent', on: ['depart'], every: 10 },
+  { id: 'tatiana', kind: 'ship', names: ['Tatiana'], toast: 'Le plus beau bateau du port.', nameFile: ['tatiana-bateau', 'tatiana-beau'], file: 'tatiana-bon-vent', on: ['depart'], every: 10,
+    arriveFile: 'tatiana-arrivee', arriveEvery: 15, map: 'dragon', breathFile: 'tatiana-magie', breathEvery: 10 },
   // Compagnies
   { id: 'indes', kind: 'company', names: ['Compagnie des Indes', 'Compagnie des Indes orientales', 'Compagnie française des Indes orientales', 'French East India Company'],
     file: 'indes', voice: true, on: ['rename'], toast: 'Les vieilles routes des Indes vous attendent.', news: (co) => `${co.name} renaît, deux siècles et demi après sa dissolution.` },
@@ -83,7 +102,9 @@ export const EASTER_EGGS = [
   { id: 'flint', kind: 'captain', names: ['Flint'], toast: 'Un perroquet s\'installe sur l\'épaule du capitaine.', cash: 'Pièces de huit ! Pièces de huit !', file: 'flint', voice: true, on: ['rename'], cashEvery: 4 },
   { id: 'fogg', kind: 'captain', names: ['Fogg', 'Phileas Fogg', 'Mr Fogg', 'Monsieur Fogg'], file: 'fogg', voice: true, on: ['rename'], toast: 'Je parie que je fais le tour du monde en quatre-vingts jours.', wager: 80,
     arriveFile: 'fogg-arrivee', arriveVoice: true, arriveEvery: 20 },
-  { id: 'luffy', kind: 'captain', names: ['Luffy', 'Monkey D. Luffy'], toast: 'Un chapeau de paille sur la passerelle.', file: 'luffy', on: ['rename'], map: 'flag' },
+  // Luffy : son cri japonais au baptême, sa voix (même comédienne) au départ, le premier puis un sur 10 (choix du propriétaire, 2026-12-14).
+  { id: 'luffy', kind: 'captain', names: ['Luffy', 'Monkey D. Luffy'], toast: 'Un chapeau de paille sur la passerelle.', nameFile: 'luffy',
+    file: 'luffy-depart', voice: true, on: ['depart'], every: 10, map: 'flag' },
   { id: 'gandalf-cap', kind: 'captain', names: ['Gandalf', 'Gandalf le Gris', 'Gandalf the Grey', 'Gandalf le Blanc', 'Gandalf the White', 'Mithrandir'],
     toast: 'Un capitaine au chapeau pointu prend la barre.', arriveFile: 'gandalf', arriveVoice: true, arriveEvery: 20 },
   { id: 'ulysse', kind: 'captain', names: ['Ulysse', 'Ulysses', 'Odysseus', 'Ulisse'], toast: 'Le plus long chemin vers le port d\'attache.', file: 'ulysse', voice: true, on: ['depart'], every: 10,
@@ -104,7 +125,27 @@ export const EASTER_EGGS = [
     arriveFile: 'jack-arrivee', arriveVoice: true, arriveEvery: 20, map: 'flag' },
   { id: 'naruto', kind: 'captain', names: ['Naruto', 'Naruto Uzumaki', 'Uzumaki Naruto', 'Uzumaki'], toast: 'Le nouveau capitaine semble être partout à la fois sur le pont.',
     nameFile: 'naruto-nom', nameVoice: true, file: 'naruto', voice: true, on: ['depart'], every: 10, map: 'clone' },
-  { id: 'tatiana-cap', kind: 'captain', names: ['Tatiana'], toast: 'La capitaine prend la barre.', nameFile: 'tatiana-capitaine', file: 'tatiana-bon-vent', on: ['depart'], every: 10 },
+  // Les grands noms de l'animation japonaise (choix du propriétaire, 2026-12-14 : « juste les personnages principaux ») ;
+  // nos propres répliques, celles d'Ichigo écrites par le propriétaire. Ichigo parle aussi quand son navire repousse des
+  // pirates (`repelFile`, ui/eggs.js piratesRepelled) ; à pleine vitesse, des traits de vitesse (carte) ; Gon pêche depuis la poupe.
+  { id: 'ichigo', kind: 'captain', names: ['Ichigo', 'Ichigo Kurosaki', 'Kurosaki Ichigo', 'Kurosaki'], toast: 'Une tignasse orange monte à la passerelle, l\'air pas commode.',
+    nameFile: 'ichigo-nom', nameVoice: true, file: 'ichigo', voice: true, on: ['depart'], every: 10, repelFile: 'ichigo-pirates', repelVoice: true, map: 'speed' },
+  { id: 'gon', kind: 'captain', names: ['Gon', 'Gon Freecss', 'Gon Freaks'], toast: 'Une canne à pêche dépasse déjà de la passerelle.',
+    nameFile: 'gon-nom', nameVoice: true, file: 'gon', voice: true, on: ['depart'], every: 10, map: 'fishing' },
+  // Albator, Livaï, Vaiana, Ramius, Raynor (choix du propriétaire, 2026-12-14) : nos répliques, au baptême et au départ
+  // (le premier puis un sur 10) ; sur leur navire (l'Arcadia, Octobre Rouge, l'Hypérion), une voix du couple (COMBOS).
+  { id: 'harlock', kind: 'captain', names: ['Albator', 'Harlock'], toast: 'Un capitaine balafré, cape au vent, prend la passerelle.',
+    nameFile: 'harlock-nom', nameVoice: true, file: 'harlock', voice: true, on: ['depart'], every: 10, map: 'flag' },
+  { id: 'levi', kind: 'captain', names: ['Levi', 'Livaï', 'Levi Ackerman', 'Livaï Ackerman'], toast: 'Le nouveau capitaine passe un doigt sur la rambarde. Il fronce les sourcils.',
+    nameFile: 'levi-nom', nameVoice: true, file: 'levi', voice: true, on: ['depart'], every: 10 },
+  { id: 'moana', kind: 'captain', names: ['Moana', 'Vaiana'], toast: 'Une jeune capitaine lit déjà le ciel.',
+    nameFile: 'moana-nom', nameVoice: true, file: 'moana', voice: true, on: ['depart'], every: 10 },
+  { id: 'ramius', kind: 'captain', names: ['Ramius', 'Marko Ramius'], toast: 'Un vieux loup de mer, calme et impénétrable, prend le commandement.',
+    nameFile: 'ramius-nom', nameVoice: true, file: 'ramius', voice: true, on: ['depart'], every: 10 },
+  { id: 'raynor', kind: 'captain', names: ['Raynor', 'Jim Raynor', 'James Raynor'], toast: 'Un ancien shérif monte à bord, l\'air de quelqu\'un qui a vu pire.',
+    nameFile: 'raynor-nom', nameVoice: true, file: 'raynor', voice: true, on: ['depart'], every: 10 },
+  { id: 'tatiana-cap', kind: 'captain', names: ['Tatiana'], toast: 'La capitaine prend la barre.', nameFile: 'tatiana-capitaine', file: 'tatiana-bon-vent', on: ['depart'], every: 10,
+    arriveFile: 'tatiana-arrivee', arriveEvery: 15, map: 'dragon', breathFile: 'tatiana-magie', breathEvery: 10 },
 ];
 
 // Un navire et son capitaine qui vont ensemble : le mot du baptême change ; `file` / `voice` : une voix du couple, jouée au
@@ -118,6 +159,12 @@ const COMBOS = [
   { ship: 'black-pearl', captain: 'jack-sparrow', toast: 'Le Black Pearl retrouve son capitaine légitime… Son capitaine tout court.', file: 'jack-black-pearl', voice: true },
   { ship: 'going-merry', captain: 'luffy', toast: 'L\'équipage au chapeau de paille est au complet.' },
   { ship: 'thousand-sunny', captain: 'luffy', toast: 'L\'équipage au chapeau de paille est au complet.' },
+  { ship: 'arcadia', captain: 'harlock', toast: 'Le corsaire a retrouvé son navire.', file: 'harlock-arcadia', voice: true },
+  { ship: 'octobre-rouge', captain: 'ramius', toast: 'Le commandant et son navire silencieux, enfin réunis.', file: 'ramius-octobre', voice: true },
+  { ship: 'hyperion', captain: 'raynor', toast: 'Le cow-boy a retrouvé son croiseur.', file: 'raynor-hyperion', voice: true },
+  // La capitaine Tatiana sur un navire au nom d'Elsa (« Elsa », « Reine Elsa »…) : sa voix à elle (enregistrement de l'auteur
+  // du jeu, une prise pour les deux langues, 2026-12-14) ; les mots du baptême restent ceux de l'œuf.
+  { ship: 'elsa-navire', captain: 'tatiana-cap', file: 'tatiana-elsa' },
 ];
 
 const norm = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
@@ -196,6 +243,25 @@ export const eggFor = (name, kind = 'ship') => {
   if (exact) return exact;
   const words = ` ${norm(String(name).replace(/[\u0027\u2019]s\b/gi, ' '))} `;
   return WORDS.find((w) => w.e.kind === kind && w.names.some((n) => words.includes(n)))?.e || null;
+};
+
+// La voix d'un capitaine connu, portée aussi par un navire de ce nom (choix du propriétaire, 2026-12-14 : « les noms de
+// capitaine marchent sur le capitaine et sur le navire, pas l'inverse ») : un navire « Goku » dit les répliques de Goku aux
+// mêmes moments (baptême, départ, arrivée, encaissement), comptées comme celles du navire. Le son seulement : ni mot au
+// baptême, ni touche sur la carte, ni règle à part (le pari de Fogg : eggFor seul). L'œuf du navire passe avant ; un navire
+// et un capitaine qui ont chacun le leur suivent les règles habituelles. Jamais un nom que le jeu donne tout seul aux
+// navires (« Ulysse »). Un capitaine n'emprunte jamais la voix d'un navire.
+const OTHER = { ship: 'captain' };
+const GIVEN = { ship: new Set(ALL_SHIP_NAMES.map(norm)) };
+const MIRRORS = new Map(); // l'œuf de l'autre sorte, vu comme un œuf de celle-ci (`mirror`), un seul objet par œuf et par sorte
+export const voiceEggFor = (name, kind = 'ship') => {
+  const own = eggFor(name, kind);
+  if (own || !OTHER[kind] || !name || GIVEN[kind].has(norm(name))) return own;
+  const egg = eggFor(name, OTHER[kind]);
+  if (!egg) return null;
+  const key = `${kind}|${egg.id}`;
+  if (!MIRRORS.has(key)) MIRRORS.set(key, { ...egg, kind, mirror: true });
+  return MIRRORS.get(key);
 };
 
 // Le mot du baptême quand le navire et son capitaine vont ensemble, ou null.
