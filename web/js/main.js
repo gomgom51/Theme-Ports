@@ -302,9 +302,10 @@ function renderPanel() {
       def.headArt || null, // dessin juste après le nom (plaque d'un port)
       h('div.panel-actions', [...(def.headerActions || []), h('button.icon-btn', { 'aria-label': 'Fermer', title: 'Fermer', onclick: app.close }, '✕')]),
     ]),
-    tabs ? h('div.tabs', { role: 'tablist' }, tabs.map(([id, label]) => h('button.tab', {
-      'data-tab': id, role: 'tab', class: id === tabId ? 'active' : '', 'aria-selected': id === tabId ? 'true' : 'false',
-      onclick: () => app.openTab(id),
+    // Quatrième élément d'un onglet : { off, title } grisé mais ouvert (onglet Chantier d'un port sans chantier).
+    tabs ? h('div.tabs', { role: 'tablist' }, tabs.map(([id, label, , opt]) => h('button.tab', {
+      'data-tab': id, role: 'tab', class: [id === tabId ? 'active' : '', opt?.off ? 'off' : ''].filter(Boolean).join(' '), 'aria-selected': id === tabId ? 'true' : 'false',
+      title: opt?.title || null, onclick: () => app.openTab(id),
     }, label))) : null,
     body,
   ].filter(Boolean));
@@ -922,6 +923,20 @@ function handleNotes(notes) {
     // Salon naval de janvier (course technologique) : la fenêtre de l'année, « Voir » ouvre l'onglet Neuf.
     if (n.kind === 'techshow') {
       popup(async () => { if (await techShowDialog(app, n.year)) app.open('broker', null, 'neuf'); });
+      continue;
+    }
+    // Un équipement d'avenir arrive (sim/game.js gearArrives) : son film (scène « newGear »), une seule fois même à
+    // plusieurs joueurs ; « Chantier » ouvre l'onglet Chantier d'un de vos navires à quai (dans un port à chantier s'il y
+    // en a un). Sans les scènes, ou les événements du monde en « nouvelle », le message sans pause.
+    if (n.kind === 'newgear') {
+      if (notes.findIndex((m) => m.kind === 'newgear' && m.gear === n.gear) !== notes.indexOf(n)) continue;
+      const see = () => {
+        const mine = app.state.ships.filter((s) => s.owner === app.ui.activeCompany && s.status === 'port');
+        const ship = mine.find((s) => PORTS[s.port]?.repair) || mine[0] || app.state.ships.find((s) => s.owner === app.ui.activeCompany);
+        if (ship) app.open('ship', ship.id, 'chantier');
+      };
+      if (scenes && worldScenesOn() && SCENES.newGear) playScene('newGear', { variant: n.gear, text: n.text, buttons: [{ label: 'Chantier', value: 'see', kind: 'primary' }] }, async (v) => { if (v !== 'see') return false; see(); return true; });
+      else toast(n.text, { kind: 'info', timeout: 12000, action: 'Chantier', onAction: see });
       continue;
     }
     // Une marchandise d'avenir arrive (sim/game.js goodsArrive) : son film (ui/goodscenes.js), une seule fois même à

@@ -5,8 +5,7 @@ import * as act from '../sim/actions.js';
 import { inspectionThreshold, SEAWORTHY, SLOW_BELOW, STORM_SINK_BELOW } from '../sim/incidents.js';
 import { HOURS_PER_DAY } from '../sim/util.js';
 import { money, num, num1, pctOf } from '../sim/format.js';
-import { selfRepairs, autoFuel, tankOf, isElectric } from '../sim/tech.js';
-import { SELF_REPAIR } from '../data/tech.js';
+import { selfRepairMax, autoFuel, tankOf, isElectric } from '../sim/tech.js';
 
 // Jauges d'un navire : cuve graduée et barre de coque marquée (choix du propriétaire, option A).
 // La cuve : verre cerclé de laiton, graduations, niveau du fuel, trait bleu du besoin pour l'étape, manque
@@ -164,7 +163,7 @@ export function hullTitle(state, ship, I) {
     const rc = eco.repairCost(state, ship, ship.port, Math.min(85, eco.REPAIR_MAX[PORTS[ship.port].repair]));
     if (rc.points > 0) parts.push(rc.warranty ? `Réparer à ${rc.to} % ici : gratuit, sous garantie.` : `Réparer à ${rc.to} % ici : ${money(rc.cost)}.`);
   }
-  if (selfRepairs(ship)) parts.push(`Nanomachines : la coque se répare seule jusqu'à ${SELF_REPAIR.max} %.`);
+  if (selfRepairMax(ship) != null) parts.push(`Nanomachines : la coque se répare seule jusqu'à ${selfRepairMax(ship)} %.`);
   return parts.join(' ');
 }
 export function fuelTitle(state, ctx, ship, I) {

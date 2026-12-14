@@ -42,7 +42,7 @@ export function coastPort(voyage, routeNm) {
   if (!voyage) return null;
   return voyage.progress < NEAR_COAST_NM ? voyage.from : routeNm - voyage.progress < NEAR_COAST_NM ? voyage.to : null;
 }
-// Poids des différents incidents ; l'équipement (radar, anti-incendie…) en réduit certains.
+// Poids des différents incidents ; l'équipement (atelier de bord : incendies) en réduit certains.
 function incidentKinds(ship, age, force, nearCoast, mods = true) {
   const m = (k) => (mods ? equipMod(ship, k) : 1);
   const laden = !!ship.cargo;
@@ -95,6 +95,12 @@ export function rollIncident(rng, ship, { age, force, nearCoast }) {
     case 'froid':
       Object.assign(inc, { cost: r(15000, 50000) * size, cond: r(0, 2), damage: r(0.1, 0.4) });
       break;
+  }
+  // Atelier de bord (data/equipment.js `fix`) : une panne ou une voie d'eau fait moitié moins de dégâts et d'arrêt.
+  const fix = equipMod(ship, 'fix');
+  if (fix < 1 && (kind === 'machine' || kind === 'voie_eau')) {
+    inc.cost *= fix; inc.cond *= fix; inc.damage *= fix;
+    inc.delayH = Math.round(inc.delayH * fix);
   }
   inc.cost = Math.round(inc.cost);
   return inc;

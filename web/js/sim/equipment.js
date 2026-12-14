@@ -4,52 +4,45 @@ import { SHIP_TYPES } from '../data/ships.js';
 import { PORTS } from '../data/ports.js';
 import { book, shipById, companyOf, shipLog, portName } from './core.js';
 import { skillDefence, crewFight, crewWire } from './crew.js';
-import { techBurn, sealedTransponder } from './tech.js';
+import { techBurn, sealedTransponder, stepsUpTo, selfRepairs } from './tech.js';
+import { START_YEAR } from './util.js';
 import { money } from './format.js';
 
 const fail = (msg) => ({ ok: false, msg });
 export const hasEquip = (ship, id) => !!ship?.equipment?.includes(id);
-// Barbelés à bord : installés au chantier, ou posés par des combattants (sim/crew.js crewWire, niveau 2).
-export const crewWired = (ship) => crewWire(ship) && !hasEquip(ship, 'barbeles');
-export const wired = (ship) => hasEquip(ship, 'barbeles') || crewWire(ship);
-// Équipement qu'on allume ou coupe à volonté (EQUIPMENT.switchable), même en mer : coupé, il n'a aucun effet.
-export const equipOff = (ship, id) => !!ship?.equipOff?.includes(id);
-export const equipActive = (ship, id) => hasEquip(ship, id) && !equipOff(ship, id);
-// Produit des multiplicateurs d'un effet sur tous les équipements installés (et allumés).
+// Barbelés à bord : ceux de la protection anti-pirates (installée au chantier), ou posés par des combattants (sim/crew.js
+// crewWire, niveau 2) ; crewWired : seulement ceux des combattants.
+const wireFitted = (ship) => (ship?.equipment || []).some((id) => EQUIPMENT[id]?.wire);
+export const crewWired = (ship) => crewWire(ship) && !wireFitted(ship);
+export const wired = (ship) => wireFitted(ship) || crewWire(ship);
+const WIRE_DEFENCE = 1; // les barbelés des combattants comptent comme ceux de la protection
+// Produit des multiplicateurs d'un effet sur tous les équipements installés.
 export function equipMod(ship, key) {
   let m = 1;
-  for (const id of ship?.equipment || []) if (!equipOff(ship, id)) m *= EQUIPMENT[id]?.mods?.[key] ?? 1;
+  for (const id of ship?.equipment || []) m *= EQUIPMENT[id]?.mods?.[key] ?? 1;
   return m;
 }
-// Consommation × d'un navire : équipements (hélice) et génération ou moteur économique (sim/tech.js).
+// Consommation × d'un navire : équipements (hélice, rotors) et génération ou moteur économique (sim/tech.js).
 export const burnMod = (ship) => equipMod(ship, 'burn') * techBurn(ship);
-// Transpondeur « discret » allumé ou coupé en mer : le navire disparaît ou surgit sur les écrans, un trou dans
-// sa trace jusqu'à l'arrivée (contrôle possible dans un pays qui applique les sanctions, sim/shady.js GAP).
-export const leavesGap = (ship, id) => id === 'brouilleur' && ship?.status === 'sea';
-export function toggleEquipment(state, shipId, id) {
-  const ship = shipById(state, shipId);
-  if (!ship || !hasEquip(ship, id) || !EQUIPMENT[id]?.switchable) return fail('Rien à allumer ici.');
-  const on = equipOff(ship, id);
-  ship.equipOff = on ? ship.equipOff.filter((x) => x !== id) : [...(ship.equipOff || []), id];
-  shipLog(state, ship, `${EQUIPMENT[id].name} : ${on ? 'en service' : 'coupé'}`);
-  if (leavesGap(ship, id) && !ship.trackGap) { ship.trackGap = true; shipLog(state, ship, 'Transpondeur basculé en mer : un trou dans la trace'); }
-  return { ok: true, on };
-}
+// Équipements d'avenir (EQUIPMENT.from) : l'heure de jeu de leur arrivée, et s'ils existent déjà.
+const gearOpensAt = (id) => { const f = EQUIPMENT[id]?.from; if (!f) return 0; const [y, mo, d] = f.split('-').map(Number); return (Date.UTC(y, mo - 1, d) - Date.UTC(START_YEAR, 0, 1)) / 3600e3; };
+export const gearOpen = (state, id) => state.t >= gearOpensAt(id);
+export const FUTURE_GEAR = Object.keys(EQUIPMENT).filter((id) => EQUIPMENT[id].from);
 // Points de défense contre un abordage : équipements, plus un peu pour un équipage aguerri.
 export function defence(ship) {
   let d = crewFight(ship) + skillDefence(ship); // l'équipage et ses combattants
   for (const id of ship.equipment || []) d += EQUIPMENT[id]?.defence || 0;
-  if (crewWired(ship)) d += EQUIPMENT.barbeles.defence; // barbelés posés par les combattants
+  if (crewWired(ship)) d += WIRE_DEFENCE; // barbelés posés par les combattants
   return d;
 }
 export const hasCitadel = (ship) => (ship.equipment || []).some((id) => EQUIPMENT[id]?.citadel);
-export function equipUpkeep(ship) {
-  return (ship.equipment || []).reduce((s, id) => s + (EQUIPMENT[id]?.upkeep || 0), 0);
-}
 export function equipPrice(ship, id) { return Math.round(EQUIPMENT[id].price(SHIP_TYPES[ship.type]) / 1000) * 1000; }
 export function canEquip(ship, id) {
   const E = EQUIPMENT[id];
+  if (!E) return false;
   if (id === 'brouilleur' && sealedTransponder(ship)) return false; // transpondeur scellé (sim/tech.js)
+  if (id === 'rotors' && stepsUpTo(ship.gen || 0).some((s) => s.id === 'voiles')) return false; // voiles rigides d'origine
+  if (E.selfRepair && selfRepairs(ship)) return false; // nanomachines d'origine (2033 et après)
   if (!E.holds) return true;
   return SHIP_TYPES[ship.type].holds.some((h) => E.holds.includes(h));
 }
@@ -65,7 +58,7 @@ export function installBlock(state, ship, id) {
   if (!P?.repair) return `Pas de chantier à ${portName(ship.port)} : il faut un port avec chantier naval.`;
   if (ship.busyWhat && ship.busyWhat !== 'installation') return `Le navire est occupé (${ship.busyWhat}) : possible dès qu'il sera libre.`;
   if (hasEquip(ship, id)) return 'Déjà installé.';
-  if (id === 'barbeles' && crewWire(ship)) return 'Vos combattants en ont déjà posé.';
+  if (!gearOpen(state, id)) return 'Pas encore inventé.';
   if (!canEquip(ship, id)) return 'Inutile sur ce type de navire.';
   const price = equipPrice(ship, id);
   if (price > companyOf(state, ship).cash) return `Il faut ${money(price)} en caisse.`;
@@ -115,7 +108,6 @@ export function removeEquipment(state, shipId, id) {
     ship.busyUntil -= left;
   }
   ship.equipment = ship.equipment.filter((x) => x !== id);
-  if (ship.equipOff) ship.equipOff = ship.equipOff.filter((x) => x !== id);
   shipLog(state, ship, `Retiré : ${EQUIPMENT[id].name.toLowerCase()}`);
   return { ok: true };
 }

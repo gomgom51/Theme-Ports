@@ -1560,6 +1560,39 @@ html.no-motion .slot .input.refused { animation: none; }
 .risk-box.oneliners { padding: 6px 10px; font-size: 12.5px; }
 .risk-box.oneliners .risk-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .risk-box.oneliners .risk-line + .risk-line { margin-top: 1px; }
+/* Départ : les parades aux pirates sous la ligne du risque (ui/piracy.js) : gardes pour ce voyage, protection posée ici. */
+.risk-fix { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 2px 2px; }
+.risk-fix .guard-pick { margin-top: 0; flex-wrap: wrap; color: var(--ink); }
+.risk-fix .guard-pick .grade { vertical-align: -2px; }
+
+/* Onglet Chantier (ui/panel-ship.js yardTab) : grisé sans chantier dans le port, mais toujours ouvert. */
+.tab.off { color: var(--line-2); font-weight: 600; }
+.tab.off.active { color: var(--muted); }
+/* En tête : la plaque du port (portPlaque, comme sur la page du port) et ce que fait son chantier. */
+.yard-here { display: flex; align-items: center; gap: 14px; padding: 10px 12px; margin-bottom: 8px; background: var(--paper-2); border: 1px solid var(--line); border-radius: var(--radius); }
+.yard-here.none { background: var(--paper); border-style: dashed; }
+.yard-here.none .port-plaque { filter: grayscale(0.7) opacity(0.75); }
+.yard-here .port-plaque { margin-left: 0; }
+.yard-here .port-plaque svg { width: 144px; height: 92px; }
+.yard-here-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.yard-here-title { font-family: var(--stencil); font-size: 19px; color: var(--ink); }
+.yard-here-line { font-size: 13px; color: var(--ink-2); }
+.yard-here-brand { display: flex; align-items: center; gap: 10px; margin: -2px 0 10px; font-size: 12.5px; }
+.yard-here-brand .yard-ribbon { max-width: none; }
+/* « Ce navire » : options de construction, équipement, spécialités de l'équipage, une ligne chacun. */
+.gear-group { margin: 12px 0 4px; font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.gear-note { margin: -2px 0 6px; }
+.buff-list { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper-2); }
+.buff-row { display: grid; grid-template-columns: 24px minmax(150px, 38%) 1fr auto; align-items: center; gap: 8px; padding: 5px 10px; font-size: 13px; }
+.buff-row + .buff-row { border-top: 1px dashed var(--line); }
+.buff-icon { text-align: center; font-size: 16px; }
+.buff-name { font-weight: 700; color: var(--ink); }
+.buff-what { color: var(--ink-2); font-size: 12.5px; }
+.buff-side { display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
+/* « À installer » : l'image en laiton (web/img/equipement/), ce que ça vaut sur ce navire en barres. */
+.gear-card { align-items: center; }
+.gear-pic { flex: none; width: 81px; height: 81px; image-rendering: pixelated; border: 0; }
+.gear-worth { display: flex; align-items: center; gap: 4px; color: var(--ink); }
 
 /* Notifications importantes */
 .badge.urgent { background: var(--bad); }

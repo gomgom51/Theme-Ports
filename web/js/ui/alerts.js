@@ -14,7 +14,7 @@ import * as act from '../sim/actions.js';
 import { h, money, pct, date, dec } from './dom.js';
 import { FLAGS } from '../data/ports.js';
 import { isPolluting, hullBanShip, hullBanUntil } from '../sim/pollution.js';
-import { sanctionRisk, detectionChance, papersRisk, gapRisk } from '../sim/shady.js';
+import { sanctionRisk, detectionChance, papersRisk } from '../sim/shady.js';
 import { etaOf } from './panel-ship.js';
 import { openCase } from './shady.js';
 import { openRansom } from './piracy.js';
@@ -194,8 +194,6 @@ export function computeAlerts(state, ctx, companyId) {
       if (sr) add('watch', '⚖', `Le ${ship.name}, passé par un pays sous embargo, fait route vers ${PORTS[v.to].name} qui applique les sanctions : risque d'amende de ${money(sr.fine)}.`, go, [ship.name, `amende possible à ${PORTS[v.to].name} : ${money(sr.fine)}`]);
       const pr = papersRisk(state, ship, v.to); // papiers réécrits : la piste du numéro OMI (sim/shady.js)
       if (pr) add('watch', '🕴', `Le ${ship.name}, aux papiers réécrits, fait route vers ${PORTS[v.to].name} qui applique les sanctions : ${Math.round(pr.odds * 100)} % de risque qu'on remonte son numéro OMI (amende de ${money(pr.fine)}, navire retenu).`, go, [ship.name, `papiers réécrits · piste ${Math.round(pr.odds * 100)} % à ${PORTS[v.to].name}`]);
-      const gr = gapRisk(ship, v.to); // transpondeur basculé en mer : le trou dans la trace (sim/shady.js)
-      if (gr) add('watch', '📡', `Le ${ship.name} a basculé son transpondeur en mer et fait route vers ${PORTS[v.to].name} qui applique les sanctions : 1 risque sur ${Math.round(1 / gr.odds)} qu'on remarque le trou dans sa trace (amende de ${money(gr.fine)}, navire retenu ${gr.held} jours).`, go, [ship.name, `trou dans la trace · contrôle 1 sur ${Math.round(1 / gr.odds)} à ${PORTS[v.to].name}`]);
       if (ship.contraband) {
         const p = detectionChance(ship, v.to, company, ship.contraband.steps || 0, ship.contraband.customsK ?? 1);
         if (p >= 0.15) add('watch', '📦', `Le ${ship.name} transporte un colis caché vers ${PORTS[v.to].name}, où la douane est sévère.`, go, [ship.name, `colis caché · fouille ${Math.round(p * 100)} % à ${PORTS[v.to].name}`]);
@@ -230,7 +228,7 @@ export function computeAlerts(state, ctx, companyId) {
     // (vendre avant la visite est un choix), puis le retard.
     const stage = ship.status === 'laidup' ? null : surveyStage(state, ship);
     if (stage) {
-      const refit = refitDue(ship), due = date(ship.surveyDue, true), at = { ship: ship.id, tab: 'escale' };
+      const refit = refitDue(ship), due = date(ship.surveyDue, true), at = { ship: ship.id, tab: 'chantier' };
       if (stage === 'late') {
         if (refit) add('urgent', '🔧', `Le ${ship.name} a passé la date de sa grande refonte (${due}) : les chargeurs le refusent. Refondez-le dans un grand chantier, ou vendez-le.`, at, [ship.name, 'grande refonte en retard · chargeurs refusés']);
         else add('urgent', '🔧', `Le ${ship.name} a passé la date de son inspection au chantier (${due}) : les chargeurs le refusent. Faites-la dans un port à chantier, ou vendez-le.`, at, [ship.name, 'inspection au chantier en retard · chargeurs refusés']);

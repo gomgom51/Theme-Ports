@@ -95,7 +95,7 @@ tax = `taxRate(company)` × (the month's result − losses carried forward), nev
 
 ## Costs paid automatically each day
 
-Insurance premium (plan rate × ship value / 365), crew wages (+ guards' upkeep), opex (aged), laid-up
+Insurance premium (plan rate × ship value / 365), crew wages (armed guards are paid per voyage at departure, under « equipage »), opex (aged), laid-up
 reductions — see [04](04-economy-market.md) and [09](09-sea-risks.md). Head-office costs past twelve ships: below.
 
 ## Head-office costs (« Frais de siège », `FLEET` in `sim/core.js`)

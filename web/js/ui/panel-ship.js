@@ -25,7 +25,7 @@ import { clientLine, riskLine, riskSummary, talkLine, foulLine } from './payment
 import { contractK, PERKS } from '../sim/perks.js';
 import { gaugeInfo, tankEl, animateTank, hullBarEl, fuelCaption, hullCaption, hullTitle, fuelTitle, fuelForLeg, qtyText } from './gauge.js';
 import { riskLines, crewInfo, isStrict, hullLine, certLine, fragileLine, justWarn } from './risk.js';
-import { shadyLines, offersSection, papersCard, maybeProposeParcel, embargoStamp, riskWords, gapWarn, gapShort } from './shady.js';
+import { shadyLines, offersSection, papersCard, maybeProposeParcel, embargoStamp, riskWords } from './shady.js';
 import { piracyLine, patrolLine } from './piracy.js';
 import { portServicesLink } from './plots.js';
 import { isEmbargoed, taintActive, markDays, sanctionPreview, papersActive } from '../sim/shady.js';
@@ -75,8 +75,11 @@ async function embargoOk(app, ship, port, value = 0) {
     h('p.muted', { title: 'L\'amende vaut le quart de la valeur commercée avec ces pays pendant le marquage (de 0,5 à 12 M$, 30 % de moins sous un pavillon qui n\'applique pas les sanctions).' }, 'Le risque est rappelé avant chaque départ.'),
   ]), 'Oui, commercer');
 }
-import { EQUIPMENT, EQUIPMENT_IDS } from '../data/equipment.js';
-import { hasEquip, equipPrice, canEquip, installEquipment, removeEquipment, defence, equipOff, toggleEquipment, refitQueue, installBlock, crewWired, leavesGap } from '../sim/equipment.js';
+import { EQUIPMENT } from '../data/equipment.js';
+import { hasEquip, equipPrice, canEquip, installEquipment, removeEquipment, defence, refitQueue, installBlock, gearOpen } from '../sim/equipment.js';
+import { gearPic, gearWorth, shipBuffs } from './gear.js';
+import { portPlaque } from './portplaque.js';
+import { yardRibbon } from './yards.js';
 import { rolesEl } from './shiproles.js';
 import { gradeEl } from './grade.js';
 import { CREW_LEVELS } from '../data/ships.js';
@@ -181,12 +184,12 @@ function shipDetails(state, ship) {
     fold('fiche-carac', 'Caractéristiques', h('div.ship-sheet-top', [radarEl(shipStats(ship.type, { condition: ship.condition, age }), { color: company.color, size: 220 }), h('div.ship-sheet-side', h('div.ship-stats', [
       stat('Cargaison', ship.cargo ? [`${GOODS[ship.cargo.good].icon} ${tonnes(ship.cargo.qty)}`, ship.cargo.damage > 0.005 ? ' · ' : null, ship.cargo.damage > 0.005 ? h('span', `avariée ${pct(ship.cargo.damage * 100)}`) : null] : 'Cales vides'),
       stat('Capacité', tonnes(shipDwt(ship))),
-      stat('Âge', `${num1(age)} ans`, h('div.stat-sub', { title: 'Inspection au chantier : tous les cinq ans, dans un port à chantier (onglet Escale).' }, refitDue(ship) ? `refonte le ${date(ship.surveyDue, true)}` : `inspection le ${date(ship.surveyDue, true)}`)),
+      stat('Âge', `${num1(age)} ans`, h('div.stat-sub', { title: 'Inspection au chantier : tous les cinq ans, dans un port à chantier (onglet Chantier).' }, refitDue(ship) ? `refonte le ${date(ship.surveyDue, true)}` : `inspection le ${date(ship.surveyDue, true)}`)),
       // Génération (course technologique) : l'année de commande d'un navire neuf, à vie ; la garantie du chantier.
       stat('Génération', ship.gen > TECH_START ? String(ship.gen) : 'classique', underWarranty(state, ship) ? h('div.stat-sub', { title: `Réparations gratuites jusqu'au ${date(ship.warrantyUntil, true)}.` }, 'sous garantie') : null),
       stat('Valeur', money(eco.shipValue(state, ship))),
       stat('Équipage', crewInfo(ship).short, ship.captainName ? h('div.stat-sub', { 'data-no-tr': '' }, `🧑‍✈️ ${ship.captainName}`) : null),
-      stat('Équipement', (ship.equipment || []).length ? (ship.equipment || []).filter((id) => !equipOff(ship, id)).map((id) => EQUIPMENT[id].icon).join(' ') || 'coupé' : 'aucun'),
+      stat('Équipement', (ship.equipment || []).length ? (ship.equipment || []).map((id) => EQUIPMENT[id]?.icon).join(' ') : 'aucun'),
     ]))])),
   ]);
 }
@@ -202,7 +205,7 @@ function surveyLines(state, ship) {
       : h('div.risk-line.neg', { title: `Inspection au chantier en retard depuis le ${due} : les chargeurs refusent le navire (ni contrat ni négoce). Il peut naviguer à vide jusqu'à un chantier.` }, '🔧 Inspection au chantier en retard · chargeurs refusés'));
   } else if (stage) {
     const due = date(ship.surveyDue, true), cost = money((surveyQuote(state, ship) || surveyEstimate(state, ship)).cost);
-    out.push(h(`div.risk-line${surveyDaysLeft(state, ship) <= SURVEY.sail ? '.warn-text' : ''}`, { title: `À faire dans un port à chantier (onglet Escale), ou vendez le navire avant (${money(eco.salePrice(state, ship))} aujourd'hui). En retard, les chargeurs le refuseront.` },
+    out.push(h(`div.risk-line${surveyDaysLeft(state, ship) <= SURVEY.sail ? '.warn-text' : ''}`, { title: `À faire dans un port à chantier (onglet Chantier), ou vendez le navire avant (${money(eco.salePrice(state, ship))} aujourd'hui). En retard, les chargeurs le refuseront.` },
       refitDue(ship) ? `🔧 Grande refonte avant le ${due} · ≈ ${cost}` : `🔧 Inspection au chantier avant le ${due} · ≈ ${cost}`));
   }
   if (ship.fakeCert) out.push(h('div.risk-line.warn-text', { title: `Certificat de complaisance acheté à ${portName(ship.fakeCert.port)}. Chaque port exigeant peut le découvrir : détention le temps d'une vraie inspection au prix fort, amende de ${money(certFine(ship))} et confiance en baisse. Une vraie inspection le remplace.` }, `🤫 Faux certificat · ${pctOf(certOdds())} de risque par port exigeant`));
@@ -225,9 +228,8 @@ export function shipPanel(app, id, tab) {
   // Où il est et ce qu'il fait : pastille bleue sur la rangée de la cargaison (« À bord : … »), sous l'image
   // (choix du propriétaire, 2026-11-30 : sur la ligne du contenu du navire, plus à côté du nom).
   const status = h('span.status-line.status-pill', [STATUS_ICON[ship.status] + ' ', shipStatusText(state, ctx, ship)]);
-  const header = h('div.ship-head', [
-    h('div.ship-glance', [
-      h('div.ship-hero-art', { html: artForShip(state, ship, { slot: 'hero' }), title: `${T.name} — ${SHIP_ART[ship.type].L} m` }),
+  const glance = h('div.ship-glance', [
+      h('div.ship-hero-art', { html: artForShip(state, ship, { slot: 'hero', ...(tab === 'chantier' || tab === 'escale' || ship.status === 'laidup' ? { view: 'bow' } : {}) }), title: `${T.name} — ${SHIP_ART[ship.type].L} m` }),
       h('div.ship-gauges', [
         h('div.stat.g-hull', { title: hullTitle(state, ship, G) }, [h('div.stat-label', 'État'), h('div.stat-value', pct(ship.condition)), hullBarEl(ship, G), hullCaption(ship, G)]),
         h('div.stat.g-fuel', { title: fuelTitle(state, ctx, ship, G) }, [h('div.stat-label', G.electric ? 'Batterie' : 'Carburant'), h('div.g-tankrow', [
@@ -237,7 +239,12 @@ export function shipPanel(app, id, tab) {
             : [h('span.stat-value', `${num(ship.fuel)} t`), h('span.muted.small', `sur ${num(T.tank)} t`), fuelCaption(state, ship, G)]),
         ])]),
       ]),
-    ]),
+    ]);
+  // Onglet Chantier (choix du propriétaire 2026-12-13) : l'image et les jauges seules, ni l'état du navire, ni
+  // l'informateur, ni la cargaison, ni l'assurance : le chantier a sa propre carte juste en dessous.
+  const yardOpen = mine && tab === 'chantier' && ship.status !== 'laidup';
+  const header = yardOpen ? h('div.ship-head', [glance]) : h('div.ship-head', [
+    glance,
     // L'état en tête, puis les ordres permanents (joueur à la barre, ligne régulière, capitaine à la barre), la cargaison au bout.
     // Navire d'un rival ou désarmé : pas de rangée d'ordres, l'état seul.
     (mine && ordersRow(app, ship, status)) || h('div.chips.orders-row', [status]),
@@ -258,23 +265,29 @@ export function shipPanel(app, id, tab) {
     };
   }
 
+  // Onglet Chantier (choix du propriétaire 2026-12-13) : en noir dans un port à chantier, grisé ailleurs (et en mer),
+  // toujours ouvert ; on voit d'un coup d'œil s'il y a un chantier ici.
+  const yardHere = ship.status === 'port' && PORTS[ship.port]?.repair;
+  const yardTabDef = ['chantier', 'Chantier', () => yardTab(app, ship), yardHere ? null : { off: true, title: ship.status === 'sea' ? 'En mer : rien à installer ni à réparer avant un port à chantier.' : `Pas de chantier à ${portName(ship.port)} : ni réparations ni équipement ici.` }];
   let tabs;
-  if (ship.status === 'sea') tabs = [['voyage', 'Voyage', () => voyageTab(app, ship)]];
+  if (ship.status === 'sea') tabs = [['voyage', 'Voyage', () => voyageTab(app, ship)], yardTabDef];
   else if (ship.status === 'laidup') tabs = [['escale', 'Désarmé', () => laidUpTab(app, ship)]];
   else if (ship.busyWhat) {
     tabs = [
       ['attente', 'En cours', () => busyTab(app, ship)],
       onOrders(ship) ? null : ['depart', ship.plan ? 'Modifier le départ' : 'Programmer le départ', () => departTab(app, ship)],
       ['escale', 'Escale', () => portCallTab(app, ship)],
+      yardTabDef,
     ].filter(Boolean);
   }
   // Sous ordres, le navire choisit et repart seul : pas de contrats ni de départ à donner.
-  else if (onOrders(ship)) tabs = [['ordres', 'Ordres', () => ordersTab(app, ship)], ['escale', 'Escale', () => portCallTab(app, ship)]];
+  else if (onOrders(ship)) tabs = [['ordres', 'Ordres', () => ordersTab(app, ship)], ['escale', 'Escale', () => portCallTab(app, ship)], yardTabDef];
   else {
     tabs = [
       ['contrats', 'Contrats', () => contractsTab(app, ship)],
       ['negoce', 'Négoce', () => tradeTab(app, ship)],
       ['escale', 'Escale', () => portCallTab(app, ship)],
+      yardTabDef,
       ['depart', 'Appareiller', () => departTab(app, ship)],
     ];
     if (ship.cargo?.contractId && !tab) tab = 'depart';
@@ -1038,68 +1051,7 @@ function portCallTab(app, ship) {
     } else box.append(h('p.muted', electric ? 'Batterie chargée.' : 'Soutes pleines.'));
   }
 
-  box.append(h('h3', 'Réparations'));
-  if (repairTip) box.append(repairTipCard(app, ship, repairTip));
-  const held = act.heldForRepair(ship);
-  if (held) box.append(h('p.hint', heldRepairText(ship)));
-  if (!P.repair) { if (!repairTip) box.append(h('p.muted', `Pas de chantier naval à ${P.name}.`)); } // la carte des spécialistes le dit déjà
-  else if (ship.busyWhat && !held) box.append(h('p.muted', 'Impossible pendant une opération en cours.'));
-  else {
-    if (P.repair === 1) box.append(h('p.hint', 'Petit chantier : remise en état limitée à 70 %.'));
-    const chips = repairChips(app, ship, repairTip);
-    if (chips.length) box.append(h('div.chips', chips));
-    else if (!held) box.append(h('p.muted', 'Le navire est en bon état.'));
-  }
-  box.append(...surveySection(app, ship));
-  const insp = inspectionThreshold(eco.ageYears(state, ship));
-  box.append(h('p.hint', { title: `Seuils à retenir : sous ${insp} %, les ports exigeants peuvent retenir le navire ; sous 40 %, l'assurance ne le couvre plus ; sous 50 %, il ralentit ; sous 22 %, une tempête de force 10 ou plus peut le couler ; et à tout état, un incident grave peut l'envoyer par le fond, d'autant plus souvent que la coque est usée.` },
-    `Seuils : ${insp} % inspections · 50 % vitesse · 40 % assurance · 22 % tempêtes`));
-
-  // Équipement : installé au chantier, il réduit certains risques ou défend le navire.
-  box.append(h('h3', 'Équipement'));
-  box.append(h('p.hint', `Défense contre un abordage : ${num1(defence(ship))} point${defence(ship) >= 2 ? 's' : ''}.${P.repair ? '' : ` Pas de chantier à ${P.name} : installation impossible ici.`}`));
-  // File du chantier : plusieurs installations à la suite, un seul arrêt à la fin.
-  const queue = refitQueue(state, ship);
-  if (queue.length) box.append(h('p.hint', { title: 'Le navire attend vos ordres à la fin ; d\'autres équipements peuvent s\'ajouter à la file.' }, `🔧 Chantier : ${queue.length > 1 ? `${queue.length} installations à la suite` : 'une installation'}, terminé le ${date(ship.busyUntil)}.`));
-  else if (P.repair && ship.busyWhat) box.append(h('p.hint', `Le navire est occupé (${ship.busyWhat}) : installation possible dès qu'il sera libre.`));
-  // Installé (ou en pose) : toujours en vue ; le reste du catalogue replié (revue débutants, 2026-11-30).
-  const equipCard = (id) => {
-    const E = EQUIPMENT[id], on = hasEquip(ship, id), price = equipPrice(ship, id);
-    // Barbelés posés par les combattants (niveau 2) : à vous, sans rien à acheter ni à retirer.
-    if (id === 'barbeles' && crewWired(ship)) {
-      return h('div.card.owned', [h('div.card-main', [
-        h('div.card-title', [`${E.icon} ${E.name}`, h('span.tag.good', 'posés par vos combattants')]),
-        h('div.card-sub', E.blurb),
-        h('div.card-sub.muted', `défense +${E.defence}`),
-      ])]);
-    }
-    const off = on && equipOff(ship, id);
-    const job = queue.find((r) => r.id === id), waiting = job && job.start > state.t;
-    const why = on ? null : installBlock(state, ship, id);
-    // Équipement qu'on allume ou coupe (transpondeur « discret ») : sans effet, ni bon ni mauvais, une fois coupé.
-    const toggle = on && E.switchable ? switchBtn(app, ship, id) : null;
-    // Installé ou non se lit d'un coup d'œil : style « à vous » commun (.card.owned), gris si coupé, sarcelle
-    // pendant la pose ; carte pâle en pointillé sinon (.card.lacking).
-    const look = on ? `owned${off ? ' cut' : ''}${job ? ' job' : ''}` : 'lacking';
-    return h('div.card', { class: look }, [
-      h('div.card-main', [
-        h('div.card-title', [`${E.icon} ${E.name}`, job ? h('span.tag', waiting ? `en file · posé le ${date(job.until)}` : `pose en cours · prêt le ${date(job.until)}`)
-          : on ? h('span.tag', { class: off ? '' : 'good' }, off ? 'installé, coupé' : E.switchable ? 'en service' : 'installé') : null]),
-        h('div.card-sub', E.blurb),
-        E.switchable && on ? h('div.card-sub.muted', id === 'brouilleur' ? ['S\'allume ou se coupe à tout moment. Coupé, il n\'a aucun effet.', ' ', gapShort()] : 'S\'allume ou se coupe à tout moment, même en mer. Coupé, il n\'a aucun effet.') : null,
-        ship.trackGap && id === 'brouilleur' ? h('div.card-sub.warn-text', 'Basculé en mer pendant ce voyage : un trou dans la trace jusqu\'à l\'arrivée.') : null,
-        h('div.card-sub.muted', [E.defence ? `défense +${E.defence}` : null, E.upkeep ? `${money(E.upkeep)}/jour` : null, `${Math.max(1, Math.round(E.hours / 24))} j d'installation`].filter(Boolean).join(' · ')),
-        why && price > company.cash && P.repair ? h('div.card-sub.warn-text', why) : null, // le reste est dit une fois, au-dessus
-      ]),
-      h('div.card-side', on
-        ? [job ? null : toggle, h('button.btn.small.ghost', { title: waiting ? 'Pas encore commencé : annulé et remboursé.' : null, onclick: () => app.act(() => removeEquipment(state, ship.id, id)) }, waiting ? 'Annuler' : 'Retirer')]
-        : [h('div.price', money(price)), h('button.btn.small', { disabled: !!why, title: why, onclick: () => app.act(() => installEquipment(state, ship.id, id), { sound: 'pay' }) }, queue.length ? 'Ajouter à la file' : 'Installer')]),
-    ]);
-  };
-  const fits = EQUIPMENT_IDS.filter((id) => canEquip(ship, id));
-  const fitted = fits.filter((id) => hasEquip(ship, id) || queue.some((r) => r.id === id) || (id === 'barbeles' && crewWired(ship))), others = fits.filter((id) => !fitted.includes(id));
-  if (fitted.length) box.append(h('div.list', fitted.map(equipCard)));
-  if (others.length) box.append(fold('equipement', `Équipements à installer (${others.length})`, h('div.list', others.map(equipCard))));
+  box.append(...repairBlock(app, ship, repairTip)); // aussi sur l'onglet Chantier (choix du propriétaire 2026-12-13)
 
   if (!ship.busyWhat) {
     box.append(h('h3', 'Désarmer ou vendre'));
@@ -1119,6 +1071,143 @@ function portCallTab(app, ship) {
   return box;
 }
 
+// Réparations : le conseil des spécialistes de l'entretien, les boutons du chantier d'ici, les seuils à retenir
+// (onglets Escale et Chantier).
+function repairBlock(app, ship, repairTip) {
+  const { state } = app;
+  const P = PORTS[ship.port], out = [h('h3', 'Réparations')];
+  if (repairTip) out.push(repairTipCard(app, ship, repairTip));
+  const held = act.heldForRepair(ship);
+  if (held) out.push(h('p.hint', heldRepairText(ship)));
+  if (!P.repair) { if (!repairTip) out.push(h('p.muted', `Pas de chantier naval à ${P.name}.`)); } // la carte des spécialistes le dit déjà
+  else if (ship.busyWhat && !held) out.push(h('p.muted', 'Impossible pendant une opération en cours.'));
+  else {
+    if (P.repair === 1) out.push(h('p.hint', 'Petit chantier : remise en état limitée à 70 %.'));
+    const chips = repairChips(app, ship, repairTip);
+    if (chips.length) out.push(h('div.chips', chips));
+    else if (!held) out.push(h('p.muted', 'Le navire est en bon état.'));
+  }
+  const insp = inspectionThreshold(eco.ageYears(state, ship));
+  out.push(h('p.hint', { title: `Seuils à retenir : sous ${insp} %, les ports exigeants peuvent retenir le navire ; sous 40 %, l'assurance ne le couvre plus ; sous 50 %, il ralentit ; sous 22 %, une tempête de force 10 ou plus peut le couler ; et à tout état, un incident grave peut l'envoyer par le fond, d'autant plus souvent que la coque est usée.` },
+    `Seuils : ${insp} % inspections · 50 % vitesse · 40 % assurance · 22 % tempêtes`));
+  return out;
+}
+
+// ---------- Chantier ----------
+// Onglet Chantier (choix du propriétaire 2026-12-13) : le chantier d'ici (la plaque de la ville, ce qu'il fait, sa marque
+// s'il construit aussi des navires neufs), les réparations, l'inspection des cinq ans, tout ce que porte le navire
+// (« Ce navire » : construction, équipement, équipage) et les équipements à installer, groupés par façon de jouer.
+const YARD_NAME = ['Pas de chantier', 'Petit chantier', 'Chantier naval', 'Grand chantier naval'];
+// Groupes du catalogue : [titre, équipements, note].
+const GEAR_GROUPS = [
+  ['Pirates', ['citadelle'], '🪖 Gardes armés : à cocher à l\'appareillage, pour un voyage.'],
+  ['Vieux navires', ['atelier', 'nanos']],
+  ['Économie', ['economiseur', 'rotors']],
+  ['Équipage', ['ia']],
+  ['Discrétion', ['cachettes', 'brouilleur']],
+  ['Pétroliers', ['double_coque']],
+  ['Glaces', ['glace']],
+];
+// Le port à chantier le plus proche (par la route), et ses jours de mer à la vitesse de service.
+function nearestYard(app, ship) {
+  const from = ship.port, T = SHIP_TYPES[ship.type];
+  let best = null;
+  for (const id of PORT_IDS) {
+    if (id === from || !PORTS[id].repair) continue;
+    const d = app.ctx.distanceInfo(from, id);
+    if (d && (!best || d.nm < best.nm)) best = { id, nm: d.nm };
+  }
+  return best && { id: best.id, days: Math.max(1, Math.round(best.nm / (24 * T.speed))) };
+}
+function yardHead(app, ship) {
+  const { state } = app;
+  if (ship.status === 'sea') {
+    const to = PORTS[ship.voyage.to];
+    return h('div.yard-here.none', [portPlaque(to, YARD_NAME[to.repair]), h('div.yard-here-txt', [
+      h('div.yard-here-title', 'En mer'),
+      h('div.yard-here-line', to.repair ? `À l'arrivée à ${to.name} : ${YARD_NAME[to.repair].toLowerCase()}.` : `Pas de chantier à ${to.name}, à l'arrivée.`),
+    ])]);
+  }
+  const P = PORTS[ship.port];
+  const lines = [];
+  if (P.repair) {
+    lines.push(P.repair === 1 ? 'Réparations jusqu\'à 70 %, 25 % plus chères' : P.repair === 3 ? 'Réparations jusqu\'à 100 %, 15 % moins chères' : 'Réparations jusqu\'à 100 %');
+    lines.push('Équipement : tout s\'installe ici');
+    lines.push('Inspection des cinq ans');
+  } else {
+    lines.push(`Ni réparations ni équipement à ${P.name}.`);
+    const near = nearestYard(app, ship);
+    if (near) lines.push(`Le plus proche : ${portName(near.id)}, ≈ ${near.days} j de mer.`);
+  }
+  const yards = act.yardsFor(state.companies[ship.owner]);
+  return h('div', [
+    h('div.yard-here', { class: P.repair ? null : 'none' }, [
+      portPlaque(P, YARD_NAME[P.repair]),
+      h('div.yard-here-txt', [h('div.yard-here-title', P.repair ? `${YARD_NAME[P.repair]} de ${P.name}` : `Pas de chantier à ${P.name}`), ...lines.map((x) => h('div.yard-here-line', x))]),
+    ]),
+    yards[ship.port] ? h('div.yard-here-brand', [h('span.muted', 'Construit aussi des navires neufs :'), yardRibbon(ship.port, yards[ship.port])]) : null,
+  ]);
+}
+function yardTab(app, ship) {
+  const { state, ctx } = app;
+  const company = state.companies[ship.owner];
+  const atSea = ship.status === 'sea';
+  const P = atSea ? null : PORTS[ship.port];
+  const box = h('div', [yardHead(app, ship)]);
+  if (!atSea) {
+    const aim = ship.plan?.to || app.form.dest?.[ship.id] || null;
+    box.append(...repairBlock(app, ship, repairAdvice(state, ctx, ship, aim)));
+    box.append(...surveySection(app, ship));
+  }
+
+  // Ce navire : tout ce qui le change, d'où que ça vienne.
+  const queue = refitQueue(state, ship);
+  const B = shipBuffs(ship);
+  const row = (r, extra = null) => h('div.buff-row', [h('span.buff-icon', r.icon), h('span.buff-name', r.name), h('span.buff-what', r.what || ''), extra]);
+  const gearRow = (r) => {
+    const job = queue.find((x) => x.id === r.id), waiting = job && job.start > state.t;
+    return row(r, h('span.buff-side', [
+      job ? h('span.tag', waiting ? `en file · posé le ${date(job.until)}` : `pose en cours · prêt le ${date(job.until)}`) : null,
+      atSea ? null : h('button.btn.small.ghost', { title: waiting ? 'Pas encore commencé : annulé et remboursé.' : 'Un équipement ne se revend pas.', onclick: () => app.act(() => removeEquipment(state, ship.id, r.id)) }, waiting ? 'Annuler' : 'Retirer'),
+    ]));
+  };
+  const group = (label, rows, empty) => [h('div.gear-group', label), rows.length ? h('div.buff-list', rows) : h('p.muted.small', empty)];
+  box.append(h('h3', 'Ce navire'));
+  box.append(...group('Construction', B.build.map((r) => row(r, r.tag ? h('span.tag', r.tag) : null)), 'Navire classique, sans option.'));
+  box.append(...group('Équipement', B.gear.map(gearRow), 'Aucun équipement.'));
+  box.append(...group('Équipage', B.crew.map((r) => row(r)), 'Aucune spécialité qui touche le navire.'));
+
+  // À installer, groupé par façon de jouer.
+  box.append(h('h3', 'À installer'));
+  if (queue.length) box.append(h('p.hint', { title: 'Le navire attend vos ordres à la fin ; d\'autres équipements peuvent s\'ajouter à la file.' }, `🔧 Chantier : ${queue.length > 1 ? `${queue.length} installations à la suite` : 'une installation'}, terminé le ${date(ship.busyUntil)}.`));
+  else if (P?.repair && ship.busyWhat) box.append(h('p.hint', `Le navire est occupé (${ship.busyWhat}) : installation possible dès qu'il sera libre.`));
+  box.append(h('p.hint', [`Un équipement ne se revend pas avec le navire. Défense contre un abordage : ${num1(defence(ship))}.`, ' ',
+    atSea ? 'En mer : à installer au prochain port avec un chantier.' : P.repair ? '' : `Pas de chantier à ${P.name} : à installer au prochain port avec un chantier.`]));
+  const card = (id) => {
+    const E = EQUIPMENT[id], price = equipPrice(ship, id), why = installBlock(state, ship, id), w = gearWorth(state, ship, id);
+    return h('div.card.lacking.gear-card', [
+      gearPic(id),
+      h('div.card-main', [
+        h('div.card-title', `${E.icon} ${E.name}`),
+        h('div.card-sub', E.blurb),
+        w.steps ? h('div.card-sub.gear-worth', { title: w.title || null }, [gradeEl(w.steps, { title: w.title || w.words }), ' ', h('span', w.words)])
+          : w.for ? h('div.card-sub.gear-worth', h('span.muted', w.for)) : null,
+        h('div.card-sub.muted', `${Math.max(1, Math.round(E.hours / 24))} j d'installation`),
+        why && price > company.cash && P?.repair ? h('div.card-sub.warn-text', why) : null, // le reste est dit une fois, au-dessus
+      ]),
+      h('div.card-side', [h('div.price', money(price)), h('button.btn.small', { disabled: !!why, title: why, onclick: () => app.act(() => installEquipment(state, ship.id, id), { sound: 'pay' }) }, queue.length ? 'Ajouter à la file' : 'Installer')]),
+    ]);
+  };
+  for (const [label, ids, note] of GEAR_GROUPS) {
+    const fit = ids.filter((id) => canEquip(ship, id) && gearOpen(state, id) && !hasEquip(ship, id));
+    if (!fit.length) continue;
+    box.append(h('div.gear-group', label));
+    if (note) box.append(h('p.hint.gear-note', note));
+    box.append(h('div.list', fit.map(card)));
+  }
+  return box;
+}
+
 // Visite du chantier (sim/survey.js) : l'échéance, son prix, et les boutons quand la fenêtre est ouverte.
 function surveySection(app, ship) {
   const { state } = app;
@@ -1128,7 +1217,7 @@ function surveySection(app, ship) {
   if (surveyLate(state, ship)) out.push(h('p.neg', `En retard depuis le ${due} : les chargeurs refusent le navire.`));
   else out.push(h('p', [h('span', refit ? `Fin de vie : avant le ${due} · ≈ ${cost}` : `Tous les cinq ans : avant le ${due} · ≈ ${cost}`),
     open ? null : h('span.muted', ` · possible dès le ${date(ship.surveyDue - SURVEY.early * 24, true)}`)]));
-  if (refit) out.push(h('p.hint', `Réparations à ${SURVEY.refitTo} % comprises, un mois au chantier. Sinon, vendez-le (plus bas).`));
+  if (refit) out.push(h('p.hint', `Réparations à ${SURVEY.refitTo} % comprises, un mois au chantier. Sinon, vendez-le (onglet Escale).`));
   if (!open) return out;
   if (ship.busyWhat) { out.push(h('p.muted', 'Impossible pendant une opération en cours.')); return out; }
   const chips = [];
@@ -1393,7 +1482,7 @@ function departTab(app, ship) {
           contract ? h('br') : null,
           contract ? h('span', { class: est.eta > contract.deadline ? 'neg' : 'pos' }, est.eta > contract.deadline ? `Attention : arrivée après le délai du ${date(contract.deadline, true)}` : `Dans les délais (avant le ${date(contract.deadline, true)})`) : null,
         ]),
-        est.error ? null : h('div.risk-box.compact', [...darkLines(state, ship, dest), ...iceLines(state, ship, dest, est), ...riskLines(state, ship, { seaDays: est.seaDays, to: dest, route: est.route }).slice(ship.condition >= 40 ? 1 : 0), piracyLine(ship, est.route, speed, state.companies[ship.owner], orderK(state, 'pirates'), piracyNow(state)), patrolLine(ship, est.route, speed), ...shadyLines(state, ship, dest, { general: false })]),
+        est.error ? null : h('div.risk-box.compact', [...darkLines(state, ship, dest), ...iceLines(state, ship, dest, est), ...riskLines(state, ship, { seaDays: est.seaDays, to: dest, route: est.route }).slice(ship.condition >= 40 ? 1 : 0), piracyLine(ship, est.route, speed, state.companies[ship.owner], orderK(state, 'pirates'), piracyNow(state), app), patrolLine(ship, est.route, speed), ...shadyLines(state, ship, dest, { general: false })]),
         h('label.check', [
           h('input', { type: 'checkbox', checked: autoRefuel, onchange: (e) => { app.form.autoRefuel[ship.id] = e.target.checked; } }),
           ' Faire le plein automatiquement si nécessaire',
@@ -1542,28 +1631,6 @@ function lotTick(app, ship, dest, eta) {
 }
 
 // ---------- En mer ----------
-// Bouton d'un équipement qu'on allume ou coupe. En mer, le transpondeur « discret » qui bascule laisse un trou dans
-// la trace (sim/shady.js GAP) : une confirmation le dit avant (règle n° 1), une fois par voyage.
-function switchBtn(app, ship, id) {
-  const off = equipOff(ship, id), gap = leavesGap(ship, id) && !ship.trackGap;
-  const flip = async () => {
-    if (gap && !(await confirmBox(off ? 'Allumer le transpondeur « discret » en mer ?' : 'Couper le transpondeur « discret » en mer ?', h('p.warn-text', gapWarn()), off ? 'Allumer quand même' : 'Couper quand même'))) return;
-    app.act(() => toggleEquipment(app.state, ship.id, id));
-  };
-  return h('button.btn.small', { class: off ? '' : 'primary', title: gap ? gapWarn() : null, onclick: flip }, off ? 'Allumer' : 'Couper');
-}
-// En mer, le transpondeur « discret » se bascule ici (l'onglet Escale et ses équipements n'existent qu'à quai).
-function beaconAtSea(app, ship) {
-  const off = equipOff(ship, 'brouilleur');
-  return h('div.card', { class: `owned${off ? ' cut' : ''}` }, [
-    h('div.card-main', [
-      h('div.card-title', `📡 ${EQUIPMENT.brouilleur.name} : ${off ? 'coupé, le navire reste suivi' : 'en service, le navire a disparu des écrans'}`),
-      ship.trackGap ? h('div.card-sub.warn-text', 'Basculé en mer pendant ce voyage : un trou dans la trace jusqu\'à l\'arrivée.') : h('div.card-sub.muted', gapShort()),
-    ]),
-    h('div.card-side', [switchBtn(app, ship, 'brouilleur')]),
-  ]);
-}
-
 function voyageTab(app, ship) {
   const { state, ctx } = app;
   const T = SHIP_TYPES[ship.type];
@@ -1601,7 +1668,6 @@ function voyageTab(app, ship) {
   } else box.append(h('p.muted', 'Voyage à vide.'));
   if (v.waitCanal) box.append(h('p.warn-text', `Le ${CANAL_NAMES[v.waitCanal]} est fermé : le navire attend sa réouverture.`));
 
-  if (hasEquip(ship, 'brouilleur')) box.append(beaconAtSea(app, ship));
 
   const speedOut = h('b', `${num1(v.speed)} nœuds`);
   const slider = h('input.range', { type: 'range', min: 6, max: T.maxSpeed, step: 0.5, value: v.speed, 'aria-label': 'Vitesse' });
