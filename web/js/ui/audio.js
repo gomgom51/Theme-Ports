@@ -423,6 +423,7 @@ export class AudioManager {
       if (sail) this.playEgg(sail, len + 0.5);
       // « Titanic » en route vers un port d'hiver : trois coups de cloche après la corne.
       if (egg?.iceBell && HOME.winter.includes(arg.voyage?.to)) setTimeout(() => this.playSample('bell', { gain: 0.45, fadeOut: 0.2 }), (len + 0.6) * 1000);
+      return len;
     } else if (name === 'arrive') {
       S.gull(c, out, t, { calls: 3, pan: -0.3, distance: 0.25, gain: 0.2 });
       S.slap(c, out, t + 0.4, { gain: 0.2 });
@@ -583,6 +584,7 @@ export class AudioManager {
   }
   playMusic(scene) {
     if (!this.unlocked && !window.AndroidBridge) { this.musicScene = null; return; }
+    if (this.musicHeld) { this.musicScene = null; return; } // l'intro : la corne d'abord (introHorn)
     const key = this.song && scene === 'game' ? `song:${this.song}` : this.juke ? `juke:${this.juke.id}` : scene === 'game' ? `game:${this.musicTier ?? 0}:${this.musicMood || ''}` : scene;
     if (key === this.musicScene) return;
     this.musicScene = key;
@@ -635,6 +637,27 @@ export class AudioManager {
     this.music = el;
     this.musicSrc = track.src;
     this.musicKind = scene;
+  }
+  // L'intro (ui/intro.js) : une seule corne avant la chanson d'accueil (choix du propriétaire, 2026-12-14).
+  // holdMusic(true) retient la musique ; holdMusic(false) la laisse entrer (sans effet si rien n'est retenu).
+  holdMusic(on) {
+    if (!on && !this.musicHeld) return;
+    this.musicHeld = on;
+    this.musicScene = null;
+    if (on) this.fadeOutMusic(); else this.playMusic(this.sceneName);
+  }
+  // La corne du caboteur : la corne d'ambiance du port attend son tour suivant, et la musique
+  // entre quand la corne s'est tue (tout de suite si les bruitages sont coupés).
+  async introHorn() {
+    const c = this.ctx;
+    let len = 0;
+    if (c) {
+      await c.resume().catch(() => {});
+      const ev = S.SCENES.title.events.horn;
+      if (this.sceneName === 'title') this.state.horn = c.currentTime + ev.every[0] + Math.random() * (ev.every[1] - ev.every[0]);
+      len = this.play('depart') || 0;
+    }
+    setTimeout(() => this.holdMusic(false), len * 1000);
   }
   // Efface tous les morceaux en cours sauf `keep`.
   stopOthers(keep) {
