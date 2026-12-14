@@ -109,11 +109,15 @@ oeufs/harlock-nom-*.mp3, oeufs/harlock-*.mp3, oeufs/arcadia-*.mp3, oeufs/harlock
             départ, l'Arcadia au baptême, Albator sur l'Arcadia (voix « Pierre » / « Kall »)
 oeufs/levi-nom-*.mp3, oeufs/levi-*.mp3  Livaï au baptême et au départ (voix « Leon » / « Connor DeLeon »)
 oeufs/moana-nom-*.mp3, oeufs/moana-*.mp3  Vaiana au baptême et au départ (voix « Jessica - Martinican » / « Ruby Roo »)
-oeufs/octobre-rouge-*.mp3, oeufs/ramius-nom-*.mp3, oeufs/ramius-*.mp3, oeufs/ramius-octobre-*.mp3  Octobre Rouge au
-            baptême (son départ : un ping de sonar synthétisé), Ramius au baptême et au départ, Ramius sur Octobre Rouge
+oeufs/octobre-rouge-fr.mp3, oeufs/octobre-rouge-en.mp3, oeufs/ramius-nom-*.mp3, oeufs/ramius-*.mp3,
+oeufs/ramius-octobre-*.mp3  Octobre Rouge au baptême, Ramius au baptême et au départ, Ramius sur Octobre Rouge
             (en français, une voix créée sur ElevenLabs à partir d'une description, « Commandant Ramius », voix très
             grave d'un vieux commandant ; les quatre répliques découpées dans sa prise d'essai, choisie par l'auteur /
             en anglais « Maksim - Raw Unpolished Deep » ; refaites le jour même pour une voix plus grave, demande de l'auteur)
+oeufs/octobre-rouge-sonar.mp3  Octobre Rouge au départ, au lieu de la corne : fichier fourni par l'auteur du jeu
+            (2026-12-14), « Sonar 830Hz synthesized » de muray sur Freesound (n° 684783 ; licence à garder avec le fichier,
+            à vérifier sur freesound.org/s/684783 : CC0 = rien à faire, CC BY = créditer « muray »). Ses deux premiers pings
+            (3 s, choix de l'auteur), fondu sur la fin, -21 LUFS
 oeufs/hyperion-*.mp3, oeufs/raynor-nom-*.mp3, oeufs/raynor-*.mp3, oeufs/raynor-hyperion-*.mp3  l'Hypérion au baptême,
             Raynor au baptême et au départ, Raynor sur l'Hypérion (voix « Michel Nice » / « Boone »)
 oeufs/tatiana-*.mp3  voix des œufs « Tatiana » (choix de l'auteur), enregistrées par l'auteur du jeu, une prise pour

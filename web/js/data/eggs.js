@@ -32,8 +32,7 @@ import { ALL_SHIP_NAMES } from './names.js';
 //             (l'autre prise tant que celle de sa langue manque)
 //     nameFile, nameVoice : une voix de baptême à part (au lieu de `file` au baptême), même règle que file / voice ;
 //             une liste de fichiers : l'un d'eux au hasard à chaque baptême
-//     synth : son du jeu en secours : 'sonar', 'ghost', 'fanfare', 'ping' (un seul ping de sonar, plus grave) (ou rien :
-//             silence sans fichier)
+//     synth : son du jeu en secours : 'sonar', 'ghost', 'fanfare' (ou rien : silence sans fichier)
 //     on    : quand il joue : 'rename' (au baptême du navire ou du capitaine, à la création de la compagnie),
 //             'depart' (après la corne ; un capitaine : au départ de son navire, après le son du navire si celui-ci en a
 //             un ce jour-là, sauf si c'est le même), 'arrive'
@@ -80,8 +79,9 @@ export const EASTER_EGGS = [
     toast: 'Un pavillon à tête de mort flotte à la poupe.', map: ['flag', 'reactor'], glow: '#9dffc4' },
   { id: 'hyperion', kind: 'ship', names: ['Hyperion', 'Hypérion'], file: 'salve-laser', on: ['rename', 'depart'], every: 10, replaceHorn: true, nameFile: 'hyperion', nameVoice: true,
     toast: 'Un vieux croiseur cabossé, mais toujours debout.', map: 'reactor', glow: '#ffa66b' },
-  // Octobre Rouge : un seul ping de sonar au lieu de la corne, un départ sur dix ; son commandant (Ramius) plus bas.
-  { id: 'octobre-rouge', kind: 'ship', names: ['Octobre Rouge', 'Red October', 'Krasny Oktyabr'], synth: 'ping', on: ['depart'], every: 10, replaceHorn: true,
+  // Octobre Rouge : le sonar de l'auteur du jeu au lieu de la corne, deux pings (3 s, pour ne pas le confondre avec le
+  // ping qui repère un navire ou une ville sur la carte), un départ sur dix ; son commandant (Ramius) plus bas.
+  { id: 'octobre-rouge', kind: 'ship', names: ['Octobre Rouge', 'Red October', 'Krasny Oktyabr'], file: 'octobre-rouge-sonar', on: ['depart'], every: 10, replaceHorn: true,
     nameFile: 'octobre-rouge', nameVoice: true, toast: 'Un navire qui ne fait pas plus de bruit qu\'une ombre.' },
   { id: 'gandalf', kind: 'ship', names: ['Gandalf', 'Gandalf le Gris', 'Gandalf the Grey', 'Gandalf le Blanc', 'Gandalf the White', 'Mithrandir'],
     toast: 'Un vieux navire gris, qui ne se presse jamais.', arriveFile: 'gandalf', arriveVoice: true, arriveEvery: 20 },

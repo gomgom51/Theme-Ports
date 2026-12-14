@@ -124,10 +124,9 @@ function loadSettings() {
 // Juke-box du bureau : un morceau entendu est débloqué pour toutes les parties (profil du joueur).
 // Ceux de la partie se débloquent aussi à leur étape, même sans le son (jukebox.js).
 const markHeard = (name) => unlockTracks([name]);
-// Octobre Rouge : un seul ping, plus grave que celui du Nautilus. SYNTH_LEN : leur durée en secondes (la voix d'un
-// capitaine attend la fin du son de son navire).
-const EGG_SYNTH = { sonar: S.sonar, ghost: S.ghost, fanfare: S.fanfare, ping: (c, out, t, o) => S.sonar(c, out, t, { ...o, echo: false, freq: 880, gain: 0.26 }) };
-const SYNTH_LEN = { sonar: 2.6, ghost: 3.2, fanfare: 1.2, ping: 1.6 };
+// SYNTH_LEN : leur durée en secondes (la voix d'un capitaine attend la fin du son de son navire).
+const EGG_SYNTH = { sonar: S.sonar, ghost: S.ghost, fanfare: S.fanfare };
+const SYNTH_LEN = { sonar: 2.6, ghost: 3.2, fanfare: 1.2 };
 
 // Cloche, confiance, vertu : jamais en même temps (choix du propriétaire, 2026-12-09). Ceux qui arrivent
 // ensemble (même fenêtre de SEQ_WINDOW ms) passent dans cet ordre, chacun quand le précédent a fini ;

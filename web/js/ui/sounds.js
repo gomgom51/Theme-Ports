@@ -498,13 +498,13 @@ export function ping(ctx, out, t, { freq = 1180, gain = 0.15, reverb = null } = 
 }
 
 // ---------- Œufs de Pâques (sons de secours, sans fichier) ----------
-// Sonar : un « ping » clair qui s'éteint dans l'eau, puis son écho (`echo: false` : le ping seul ; `freq` : sa hauteur).
-export function sonar(ctx, out, t, { gain = 0.22, reverb = null, echo = true, freq = 1180 } = {}) {
-  for (const [dt, g] of echo ? [[0, 1], [0.95, 0.35]] : [[0, 1]]) {
+// Sonar : un « ping » clair qui s'éteint dans l'eau, puis son écho.
+export function sonar(ctx, out, t, { gain = 0.22, reverb = null } = {}) {
+  for (const [dt, g] of [[0, 1], [0.95, 0.35]]) {
     const o = ctx.createOscillator(), e = envelope(ctx, t + dt, { attack: 0.004, decay: 1.6, peak: gain * g });
     o.type = 'sine';
-    o.frequency.setValueAtTime(freq, t + dt);
-    o.frequency.exponentialRampToValueAtTime(freq * 0.95, t + dt + 1.6);
+    o.frequency.setValueAtTime(1180, t + dt);
+    o.frequency.exponentialRampToValueAtTime(1120, t + dt + 1.6);
     o.connect(e).connect(out);
     if (reverb) e.connect(reverb);
     o.start(t + dt); o.stop(t + dt + 1.8);
