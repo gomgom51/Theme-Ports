@@ -455,7 +455,7 @@ function buildModel(key, o) {
         P('box', { a: [bx - 0.6, B / 2 - 2, deckW(bx) + 0.6], b: [bx + 0.6, B / 2 - 0.8, deckW(bx) + 2], m: mDark });
       }
     } else { // parc à voitures du terminal roulier
-      const CARS = ['#f2f0ea', '#b9c0c4', '#2a2e33', '#a83a2c', '#2f5f8a', '#d8d2c2', '#5a6670'];
+      const CARS = ['#e9e7e0', '#c4c9cb', '#9aa2a6', '#d8d2c2', '#5c646a', '#e9e7e0', '#c4c9cb', '#a83a2c', '#2f5f8a']; // surtout blanc, gris
       for (let x = 1.0 * L; x < 1.28 * L; x += 5.4) for (let yy = qe + 8 * k; yy < qe + 70 * k; yy += 3.2) {
         if (rb() < 0.12) continue;
         P('box', { a: [x, yy, zq], b: [x + 4.6, yy + 1.9, zq + 1.5], m: mat(CARS[Math.floor(rb() * CARS.length)]) });
@@ -467,18 +467,18 @@ function buildModel(key, o) {
     const pick = (arr) => arr[Math.floor(rb() * arr.length)];
     const near = (y) => y < qe + 240 * k;
     const grid = (y0, dx, dy, fn) => { let r = 0; for (let y = y0; y < YF - dy * 0.6; y += dy, r++) for (let x = x0 + 8 + (r % 2) * dx * 0.3; x < XN - dx * 0.5; x += dx) fn(x, y, r); };
+    const YARD = BOXES.map((c) => mix(c, '#7d8588', 0.45)); // couleurs du parc ternies : les piles du navire restent devant
     const stack = (xa, ya, len, rows) => { // travée de conteneurs : rangées de couleurs et de hauteurs variées
       const rw = near(ya) ? 2.5 : 7.5, low = ya < qe + 100 * k; // le premier rang reste bas : il ne cache pas le navire
       for (let r = 0; r < rows; r++) for (let x = xa; x < xa + len - 6;) {
         const seg = Math.min(xa + len - x, 12.2 * (low ? 1 : near(ya) ? 1 + Math.floor(rb() * 3) : 3 + Math.floor(rb() * 3)));
-        P('box', { a: [x, ya + r * rw, zq], b: [x + seg - 0.5, ya + r * rw + rw - 0.1, zq + (1 + Math.floor(rb() * (low ? 2 : 4))) * 2.6], m: mat(pick(BOXES)) });
+        P('box', { a: [x, ya + r * rw, zq], b: [x + seg - 0.5, ya + r * rw + rw - 0.1, zq + (1 + Math.floor(rb() * (low ? 2 : 4))) * 2.6], m: mat(pick(YARD)) });
         x += seg;
       }
     };
     const blocks = (y0) => grid(y0, 86, 24, (x, y) => stack(x, y, 74, near(y) ? 6 : 2));
     if (berth === 'gantry') {
-      sts(1.3 * L, true);
-      blocks(qe + 52 * k);
+      blocks(qe + 64 * k);
     } else if (berth === 'cranes' && /^vraquier/.test(key)) {
       luff(1.3 * L, true);
       const ORE = ['#6e4a36', '#8a6a45', '#3d3a38', '#a48a5c', '#7a3f2c'], mBelt = mat('#6f7a80');
@@ -497,18 +497,18 @@ function buildModel(key, o) {
         for (let d = x + 8 * k; d < x + 112 * k; d += 16 * k) P('box', { a: [d, y - 0.3, zq], b: [d + 8 * k, y, zq + 7 * k], m: mDoor }); // portes roulantes
       });
     } else if (berth === 'cars') {
-      const CARS = ['#f2f0ea', '#b9c0c4', '#2a2e33', '#a83a2c', '#2f5f8a', '#d8d2c2', '#5a6670'];
+      const CARS = ['#d9d7d0', '#bfc4c6', '#a3aaad', '#d4cdbd', '#7c8489']; // de loin, des rangées calmes
       P('box', { a: [1.45 * L, qe + 80 * k, zq], b: [1.85 * L, qe + 130 * k, zq + 3.2 * k], m: mat('#c8c4bb') }); // parking à étages
       for (let f = 1; f <= 4; f++) { P('box', { a: [1.45 * L, qe + 80 * k, zq + (f * 4 - 0.8) * k], b: [1.85 * L, qe + 130 * k, zq + f * 4 * k], m: mat('#c8c4bb') }); if (f < 4) P('box', { a: [1.452 * L, qe + 80.2 * k, zq + f * 4 * k - 3.2 * k], b: [1.848 * L, qe + 129.8 * k, zq + f * 4 * k - 0.8 * k], m: mat('#3a4248') }); }
       grid(qe + 76 * k, 70, 34, (x, y) => {
         if (x > 1.4 * L && x < 1.9 * L && y < qe + 140 * k) return;
         const rows = near(y) ? 9 : 3, rw = near(y) ? 3.4 : 10.2;
-        for (let r = 0; r < rows; r++) for (let xx = x; xx < x + 60; xx += near(y) ? 10 : 30) P('box', { a: [xx, y + r * rw, zq], b: [xx + (near(y) ? 9.4 : 29.4), y + r * rw + rw - 1.2, zq + 1.5], m: mat(pick(CARS)) });
+        for (let r = 0; r < rows; r++) for (let xx = x; xx < x + 60; xx += 30) P('box', { a: [xx, y + r * rw, zq], b: [xx + 29.4, y + r * rw + rw - 1.2, zq + 1.5], m: mat(pick(CARS)) });
       });
     } else { // citernes : cuves rondes en rangées, racks de tuyaux du poste vers le parc
-      const mPipe2 = mat('#8c949a'), TANK = ['#e4e1d8', '#d8d4ca', '#ece9e2', '#cfd3d2'];
+      const mPipe2 = mat('#8c949a'), TANK = ['#aab0ae', '#b9b6ab', '#a2a9a6', '#c0c2bc']; // gris moyens : une coque blanche reste devant
       for (const yy of [qe + 6 * k, qe + 8 * k]) P('box', { a: [0.48 * L, yy, zq + 1.2 * k], b: [0.52 * L, Math.min(YF, qe + 420 * k), zq + 2.2 * k], m: mPipe2 }); // rack vers les cuves
-      const rT = 9 * Math.max(0.8, k), mRoofT = mat('#f4f2ec', true);
+      const rT = 9 * Math.max(0.8, k), mRoofT = mat('#d6d8d2', true);
       grid(qe + 150 * k, rT * 3.6, rT * 3.6, (x, y) => { // cuve : fût vertical et toit rond plus clair
         const cx = x + rT, cy = y + rT, h = zq + rT * (0.7 + rb() * 0.4);
         P('beam', { a: [cx, cy, zq], b: [cx, cy, h], r: rT, m: mat(pick(TANK)) });
