@@ -2,6 +2,8 @@
 // seul endroit (navires non assurés, retenus, à court de fuel, découvert, etc.),
 // pour ne pas avoir à ouvrir chaque navire et chaque port.
 import { SHADOW_LENDER } from '../sim/core.js';
+import { portStormOf } from '../sim/hurricanes.js';
+import { portStormText } from './hurricane.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { PORTS } from '../data/ports.js';
 import { GOODS, OIL_GOODS } from '../data/goods.js';
@@ -105,6 +107,19 @@ export function computeAlerts(state, ctx, companyId) {
       ? (list.length > 1 ? `Le ${CANAL_NAMES[c]} est fermé jusqu'au ${until} : ${list.length} de vos navires attendront devant (${names}).` : `Le ${CANAL_NAMES[c]} est fermé jusqu'au ${until} : le ${list[0].name} attendra devant.`)
       : (list.length > 1 ? `Le ${CANAL_NAMES[c]} limite le tirant d'eau jusqu'au ${until} : ${list.length} de vos navires, trop profonds, attendront devant (${names}).` : `Le ${CANAL_NAMES[c]} limite le tirant d'eau jusqu'au ${until} : le ${list[0].name}, trop profond, attendra devant.`);
     add('watch', '⛔', text, { ship: list[0].id }, [list.length > 1 ? `${list.length} navires` : list[0].name, ev.closed ? `${CANAL_NAMES[c]} fermé jusqu'au ${until}` : `${CANAL_NAMES[c]} limité jusqu'au ${until}`]);
+  }
+
+  // Ouragans (sim/hurricanes.js) : un navire qui attend votre choix, et les ports fermés qui vous concernent (port
+  // d'attache, entrepôt, navire à quai, en route ou programmé pour y aller).
+  for (const s of shipsOf(state, companyId)) {
+    if (s.voyage?.askHurr) add('urgent', '⚠', `Un ouragan barre la route du ${s.name} : il attend votre choix, contourner ou traverser (fiche du navire → Voyage). S'il est rattrapé, il le traverse.`, { ship: s.id }, [s.name, 'ouragan : contourner ou traverser ?']);
+  }
+  for (const port of Object.keys(state.portStorms || {})) {
+    const r = portStormOf(state, port);
+    if (!r || r.phase === 'engorgé') continue;
+    const mine = company.homePort === port || company.depot?.port === port
+      || shipsOf(state, companyId).some((s) => (s.port === port && s.status !== 'sea') || s.voyage?.to === port || s.plan?.to === port);
+    if (mine) add('watch', '⚠', portStormText(state, port), { panel: 'port', id: port }, [r.phase === 'fermé' ? `${PORTS[port].name} fermé` : `${PORTS[port].name} fermera`, r.phase === 'fermé' ? `ouragan · jusqu'au ${date(r.until, true)}` : `ouragan · du ${date(r.from, true)} au ${date(r.until, true)}`]);
   }
 
   // Côtes fragiles fermées à vos pétroliers sans coque renforcée après votre marée noire (règle n° 1).

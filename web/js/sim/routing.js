@@ -143,6 +143,79 @@ export class Router {
     return prev;
   }
 
+  // Contournement d'un ouragan (sim/hurricanes.js) : le plus court chemin en mer de `from` à `to` (points [lon, lat]),
+  // dans une fenêtre de `pad` degrés autour d'eux, où weight(lon, lat) ≥ 1 renchérit une cellule (l'œil et ses abords) ;
+  // terre et canaux fermés interdits. Rend les points lissés, longitudes continues depuis `from`, ou null.
+  detour(from, to, weight, closed = new Set(), pad = 8) {
+    let tLon = to[0];
+    while (tLon - from[0] > 180) tLon -= 360;
+    while (tLon - from[0] < -180) tLon += 360;
+    const lat1 = Math.min(84, Math.max(from[1], to[1]) + pad), lat0 = Math.max(-78, Math.min(from[1], to[1]) - pad);
+    const col0 = Math.floor((Math.min(from[0], tLon) - pad + 180) / RES), row0 = Math.floor((90 - lat1) / RES);
+    const nc = Math.ceil((Math.abs(tLon - from[0]) + 2 * pad) / RES) + 2, nr = Math.ceil((lat1 - lat0) / RES) + 2;
+    const n = nc * nr;
+    const lonOf = (i) => -180 + (col0 + (i % nc) + 0.5) * RES, latOf = (i) => 90 - (row0 + ((i / nc) | 0) + 0.5) * RES;
+    const glob = (i) => { const r = row0 + ((i / nc) | 0); return r < 0 || r >= H ? -1 : r * W + (((col0 + (i % nc)) % W) + W) % W; };
+    const locOf = (lon, lat) => {
+      const lc = Math.floor((lon + 180) / RES) - col0, lr = Math.floor((90 - lat) / RES) - row0;
+      return lc < 0 || lr < 0 || lc >= nc || lr >= nr ? -1 : lr * nc + lc;
+    };
+    const blocked = (g) => g < 0 || this.land[g] || (this.canalOf[g] >= 0 && closed.has(this.canalIds[this.canalOf[g]]));
+    // Les deux bouts sur l'eau (un port est souvent dans une cellule de terre).
+    const water = (lon, lat) => {
+      let i = locOf(lon, lat);
+      if (i >= 0 && !blocked(glob(i))) return i;
+      const g = this.nearestWater(lon, lat);
+      if (g < 0) return -1;
+      let [x, y] = this.center(g);
+      x += 360 * Math.round((lon - x) / 360);
+      i = locOf(x, y);
+      return i;
+    };
+    const start = water(from[0], from[1]), end = water(tLon, to[1]);
+    if (start < 0 || end < 0) return null;
+    const w = new Float32Array(n);
+    for (let i = 0; i < n; i++) w[i] = blocked(glob(i)) ? Infinity : weight(lonOf(i), latOf(i)) * (this.coast[glob(i)] ? 1.3 : 1);
+    const dist = new Float32Array(n).fill(Infinity), prev = new Int32Array(n).fill(-1), heap = new Heap(1024);
+    dist[start] = 0; heap.push(0, start);
+    while (heap.n) {
+      const c = heap.pop();
+      if (c === end) break;
+      const d = dist[c], lr = (c / nc) | 0, lc = c % nc;
+      const dy = RES * NM_PER_DEG, dx = dy * Math.cos((latOf(c) * Math.PI) / 180);
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+        if (!dr && !dc) continue;
+        const r = lr + dr, cc = lc + dc;
+        if (r < 0 || cc < 0 || r >= nr || cc >= nc) continue;
+        const k = r * nc + cc;
+        if (w[k] === Infinity) continue;
+        if (dr && dc && w[lr * nc + cc] === Infinity && w[r * nc + lc] === Infinity) continue; // pas de coin de terre coupé
+        const nd = d + (dr && dc ? Math.hypot(dx, dy) : dr ? dy : dx) * w[k];
+        if (nd < dist[k] - 1e-3) { dist[k] = nd; prev[k] = c; heap.push(nd, k); }
+      }
+    }
+    if (dist[end] === Infinity) return null;
+    const cells = [];
+    for (let c = end; c >= 0; c = prev[c]) { cells.push(c); if (c === start) break; }
+    cells.reverse();
+    const pts = [from, ...cells.slice(1, -1).map((c) => [lonOf(c), latOf(c)]), [tLon, to[1]]];
+    // Tirage de ficelle : un segment reste en mer et ne s'enfonce pas plus dans l'ouragan que ses deux bouts.
+    const cost = (lon, lat) => { const i = locOf(lon, lat); return i < 0 ? Infinity : w[i]; };
+    const clear = (a, b) => {
+      const top = Math.max(cost(...a), cost(...b), 1.3);
+      const k = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (RES / 4)) + 1;
+      for (let j = 1; j < k; j++) { const t = j / k; if (cost(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) > top) return false; }
+      return true;
+    };
+    const out = [pts[0]];
+    for (let at = 0; at < pts.length - 1;) {
+      let j = pts.length - 1;
+      while (j > at + 1 && !clear(pts[at], pts[j])) j--;
+      out.push(pts[j]); at = j;
+    }
+    return out;
+  }
+
   // Chemin de cellules -> points [lon, lat] avec longitudes continues (sans saut à ±180°).
   unwrap(cells) {
     const pts = [];

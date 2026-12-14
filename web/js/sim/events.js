@@ -312,6 +312,9 @@ const ZONES = [
   { name: 'Tempête d\'hiver', months: [9, 10, 11, 0, 1, 2], lat: [42, 58], lon: [-50, -15], force: [8, 11], ve: [12, 25], vn: [-3, 6], radius: [300, 600], life: [3, 7], rate: 0.14 },
   { name: 'Coup de vent', months: [9, 10, 11, 0, 1, 2], lat: [52, 60], lon: [-5, 8], force: [8, 10], ve: [8, 18], vn: [-3, 3], radius: [180, 320], life: [2, 4], rate: 0.06 },
   { name: 'Ouragan', months: [5, 6, 7, 8, 9, 10], lat: [12, 20], lon: [-58, -35], force: [10, 12], ve: [-14, -8], vn: [2, 6], recurve: true, radius: [200, 420], life: [6, 12], rate: 0.06 },
+  // Ouragans nés dans l'ouest des Caraïbes (août à octobre, choix du propriétaire 2026-12-14) : ceux de l'Atlantique
+  // remontent vers le nord avant le golfe du Mexique ; ceux-ci y vont, et ferment Houston environ tous les deux ou trois ans.
+  { name: 'Ouragan', months: [7, 8, 9], lat: [14, 22], lon: [-86, -68], force: [10, 12], ve: [-9, -4], vn: [2, 5], recurve: true, radius: [180, 350], life: [4, 8], rate: 0.035 },
   { name: 'Typhon', months: [5, 6, 7, 8, 9, 10, 11], lat: [9, 20], lon: [128, 150], force: [10, 12], ve: [-12, -6], vn: [3, 7], recurve: true, radius: [220, 450], life: [6, 11], rate: 0.08 },
   { name: 'Cyclone', months: [3, 4, 5, 9, 10, 11], lat: [10, 17], lon: [84, 92], force: [9, 12], ve: [-4, 3], vn: [3, 7], radius: [180, 350], life: [4, 7], rate: 0.035 },
   { name: 'Cyclone', months: [10, 11, 0, 1, 2, 3], lat: [-20, -10], lon: [55, 95], force: [9, 12], ve: [-10, -4], vn: [-6, -2], recurve: true, radius: [200, 400], life: [5, 10], rate: 0.06 },
@@ -338,33 +341,43 @@ export function dailyStorms(state, rng) {
 }
 
 const TROPICAL_LAT = 35;
-export function moveStorms(state) {
-  for (const s of state.storms) {
-    s.lat += s.vn / 60;
-    s.lon += s.ve / (60 * Math.max(0.2, Math.cos((s.lat * Math.PI) / 180)));
-    // Les cyclones tropicaux remontent vers les pôles et repartent vers l'est. Au-delà de 35° de
-    // latitude, sur des eaux plus froides, ils perdent un degré de force par jour (jusqu'à 8) : ils
-    // n'atteignent plus la force d'une catastrophe (CHARITY.stormForce) à Vladivostok ou à Valdez.
-    if (s.recurve) {
-      const sign = s.lat >= 0 ? 1 : -1;
-      s.vn += sign * 0.02;
-      s.ve += 0.03;
-      if (Math.abs(s.lat) > TROPICAL_LAT && s.force > 8) s.force = Math.max(8, s.force - 1 / D);
-    }
-    if (s.lon > 180) s.lon -= 360;
-    if (s.lon < -180) s.lon += 360;
+// Cyclones tropicaux (ouragan, typhon, cyclone) : ceux qui ferment des ports et que l'on contourne (sim/hurricanes.js).
+export const isTropical = (s) => /^(Ouragan|Typhon|Cyclone)/.test(s.name);
+// Une heure de route d'une tempête (moveStorms, et les prévisions de sim/hurricanes.js sur une copie).
+export function stepStorm(s) {
+  s.lat += s.vn / 60;
+  s.lon += s.ve / (60 * Math.max(0.2, Math.cos((s.lat * Math.PI) / 180)));
+  // Les cyclones tropicaux remontent vers les pôles et repartent vers l'est. Au-delà de 35° de
+  // latitude, sur des eaux plus froides, ils perdent un degré de force par jour (jusqu'à 8) : ils
+  // n'atteignent plus la force d'une catastrophe (CHARITY.stormForce) à Vladivostok ou à Valdez.
+  if (s.recurve) {
+    const sign = s.lat >= 0 ? 1 : -1;
+    s.vn += sign * 0.02;
+    s.ve += 0.03;
+    if (Math.abs(s.lat) > TROPICAL_LAT && s.force > 8) s.force = Math.max(8, s.force - 1 / D);
   }
+  if (s.lon > 180) s.lon -= 360;
+  if (s.lon < -180) s.lon += 360;
+}
+export function moveStorms(state) {
+  for (const s of state.storms) stepStorm(s);
 }
 
-// Force du vent (Beaufort) en un point : 4 par défaut, plus sous une tempête.
-export function weatherAt(state, lon, lat) {
+// Force du vent (Beaufort) d'une tempête en un point, à l'heure t : montée en puissance les premières heures, déclin à
+// la fin ; 4 hors de son rayon.
+export function stormForceAt(s, lon, lat, t) {
+  const d = haversineNm(lon, lat, s.lon, s.lat);
+  if (d > s.radius) return 4;
+  const life = Math.min(1, (t - s.born) / 18, (s.until - t) / 18);
+  return Math.round(4 + (s.force - 4) * (1 - 0.45 * (d / s.radius)) * Math.max(0.3, life));
+}
+// Force du vent (Beaufort) en un point : 4 par défaut, plus sous une tempête. skip : tempêtes qu'un navire contourne
+// (sim/hurricanes.js) : elles ne le touchent pas.
+export function weatherAt(state, lon, lat, skip = null) {
   let force = 4, storm = null;
   for (const s of state.storms) {
-    const d = haversineNm(lon, lat, s.lon, s.lat);
-    if (d > s.radius) continue;
-    // Montée en puissance les premières heures, déclin à la fin.
-    const life = Math.min(1, (state.t - s.born) / 18, (s.until - state.t) / 18);
-    const f = Math.round(4 + (s.force - 4) * (1 - 0.45 * (d / s.radius)) * Math.max(0.3, life));
+    if (skip?.has(s.id)) continue;
+    const f = stormForceAt(s, lon, lat, state.t);
     if (f > force) { force = f; storm = s; }
   }
   return { force, storm };

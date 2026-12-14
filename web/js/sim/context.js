@@ -1,5 +1,5 @@
 // Contexte d'exécution partagé (non sauvegardé) : calcul de routes et caches.
-import { Router, pointAlong } from './routing.js';
+import { Router, pointAlong, makeRoute } from './routing.js';
 import { DISTANCES, DISTANCES_CLOSED } from '../data/distances.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { nsrUsable } from './ice.js';
@@ -37,19 +37,16 @@ export function makeContext() {
     },
     route(from, to, closed = []) {
       const r = router.route(from, to, closed);
-      if (r && !r.canalAt) {
-        r.canalAt = {};
-        for (const c of r.canals) r.canalAt[c] = nmNear(r, CANAL_POINT[c]);
-      }
-      return r;
+      return r && !r.canalAt ? withCanals(r) : r;
     },
+    // v.path : la route redessinée en mer, détour autour d'un ouragan compris (sim/hurricanes.js).
     shipRoute(ship) {
       const v = ship.voyage;
       if (!v) return null;
-      const key = `${v.from}>${v.to}|${v.closed.join(',')}`;
+      const key = `${v.from}>${v.to}|${v.closed.join(',')}|${v.path ? v.path.length + ':' + v.path[1]?.[0] : ''}`;
       let cached = shipRoutes.get(ship.id);
       if (!cached || cached.key !== key) {
-        cached = { key, route: ctx.route(v.from, v.to, v.closed) };
+        cached = { key, route: v.path ? withCanals(makeRoute(v.path, v.pathCanals || [])) : ctx.route(v.from, v.to, v.closed) };
         shipRoutes.set(ship.id, cached);
       }
       return cached.route;
@@ -64,6 +61,12 @@ export function makeContext() {
   return ctx;
 }
 
+// Où la route passe chaque canal (le navire s'arrête devant un canal fermé).
+function withCanals(r) {
+  r.canalAt = {};
+  for (const c of r.canals) r.canalAt[c] = nmNear(r, CANAL_POINT[c]);
+  return r;
+}
 // Distance parcourue le long de la route jusqu'au point le plus proche du canal.
 function nmNear(route, [lon, lat]) {
   let best = 0, bestD = Infinity;

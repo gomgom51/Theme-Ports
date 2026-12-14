@@ -2392,3 +2392,33 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .mafia-board .neg { color: #ff9a8a; }
 .mafia-board .warn-text { color: #f0b46a; }
 .mafia-board .hint { color: var(--shady-ink); }
+
+/* ---------- Ouragan droit devant (ui/hurricane.js, choix du propriétaire 2026-12-14) ----------
+   Fenêtre à gauche, sans voile sur la carte : l'ouragan et le détour (pointillés sarcelle) restent visibles à sa droite.
+   Deux options côte à côte, deux boutons neutres (aucun choix par défaut), la case à bord plein. */
+.dialog-wrap:has(> .dialog.hur) { background: transparent; justify-content: flex-start; align-items: flex-start; padding: 96px 16px 16px 20px; pointer-events: none; }
+.dialog.hur { pointer-events: auto; width: min(640px, 100%); border-top-color: #d63a32; }
+.hur-sub { color: var(--ink-2); font-size: 14px; margin: 0 0 12px; }
+.storm-pill { display: inline-block; padding: 1px 7px; border-radius: 4px; border: 1.5px solid currentColor; background: rgba(251, 248, 241, 0.92); font-weight: 700; font-size: 13px; }
+.storm-pill.f-hi { color: rgb(214, 58, 50); }
+.storm-pill.f-mid { color: rgb(200, 108, 14); }
+.hur-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.hur-opt { background: var(--paper-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.hur-opt h3 { margin: 0 0 6px; }
+.hur-opt.cross h3 { color: var(--ink); }
+.hur-opt ul { list-style: none; padding: 0; margin: 0; }
+.hur-opt li { display: grid; grid-template-columns: 24px 1fr; gap: 4px; margin: 7px 0; font-size: 14px; }
+.hur-opt li[title] b { text-decoration: underline dotted var(--line-2); text-underline-offset: 3px; cursor: help; }
+.hur-opt li b { font-weight: 600; }
+.hur-opt li .sub { display: block; color: var(--muted); font-size: 12.5px; }
+.hur-opt li.good b { color: var(--good); }
+.hur-opt li.warn b { color: var(--warn); }
+.hur-opt li.bad b { color: var(--bad); }
+.hur-ic { text-align: center; }
+.hur-keep { display: grid; grid-template-columns: 22px 1fr; gap: 6px; align-items: start; margin-top: 12px; padding: 9px 11px; border: 1px solid var(--line-2); border-radius: 10px; cursor: pointer; }
+.hur-keep input { margin-top: 3px; }
+.hur-keep .sub { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.hur-wait { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+/* Fiche → Équipage : les décisions de l'équipage. */
+.crew-decide-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.crew-decide-label { font-weight: 700; }

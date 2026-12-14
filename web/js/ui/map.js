@@ -22,6 +22,8 @@ import { eggFx, swayOffset, drawEggFx, drawEggUnder, eggClone } from './mapeggs.
 import { iceSheet, drawIce } from './mapice.js';
 import { drawStyledGround, mapStyle, SEA_INK } from './mapstyle.js';
 import { starAt } from '../sim/mafia.js';
+import { stepStorm } from '../sim/events.js';
+import { HURRICANE } from '../sim/hurricanes.js';
 import { darkPorts } from '../sim/dark.js';
 import { drawStar } from './mafiastar.js';
 
@@ -116,7 +118,7 @@ function buildWatersImage() {
   return { canvas: smooth, owner };
 }
 
-const LAT_TOP = 85, LAT_BOTTOM = -60; // jusqu'au passage du Nord-Est (78° N), sous la barre du haut
+const LAT_TOP = 85, LAT_BOTTOM = -60; // bords du monde ; tirée vers le bas, la carte arrête son haut sous la barre du haut
 
 function buildPath(str) {
   const path = new Path2D();
@@ -167,7 +169,8 @@ export class MapView {
     document.fonts?.load('16px PdaIcons', '⚓☠🚢').then(() => { this.dirty = true; }, () => {});
     document.fonts?.load('700 16px Saira', 'Aa').then(() => { this.dirty = true; }, () => {});
     // Taille de l'interface changée (écran, menu ☰) : navires et noms de ports suivent.
-    window.addEventListener('uiscale', () => { this.dirty = true; });
+    // (la barre du haut change de hauteur : la butée du haut de la carte la suit)
+    window.addEventListener('uiscale', () => this.setView(this.view.cx, this.view.cy, this.view.scale));
     this.pointers = new Map();
     this.preview = null;
     this.highlightPorts = null;
@@ -202,10 +205,19 @@ export class MapView {
     this.setView(this.view.cx, this.view.cy, Math.max(this.view.scale, this.minScale));
   }
 
+  // Bas de la barre du haut, en px de la carte (0 tant qu'elle est cachée : écran titre).
+  topInset() {
+    const hud = document.getElementById('hud');
+    if (!hud?.offsetHeight) return 0;
+    return Math.max(0, Math.min(this.h / 2, hud.getBoundingClientRect().bottom - this.root.getBoundingClientRect().top));
+  }
+
   setView(cx, cy, scale) {
     scale = Math.max(this.minScale || 1, Math.min(80, scale));
-    const halfH = this.h / 2 / scale;
-    const top = -LAT_TOP + halfH, bottom = -LAT_BOTTOM - halfH;
+    // En haut, la carte glisse jusqu'à mettre le haut du monde sous la barre du haut (et non sous l'écran) : le
+    // passage du Nord-Est (77,8° N) et ses navires se découvrent en tirant la carte vers le bas, même tout dézoomé
+    // (choix du propriétaire, 2026-12-14 : la taille du monde ne change pas, le grand sud sort alors de l'écran).
+    const top = -LAT_TOP + (this.h / 2 - this.topInset()) / scale, bottom = -LAT_BOTTOM - this.h / 2 / scale;
     cy = top > bottom ? (top + bottom) / 2 : Math.max(top, Math.min(bottom, cy));
     cx = ((cx + 540) % 360) - 180;
     this.view = { cx, cy, scale };
@@ -226,13 +238,15 @@ export class MapView {
   }
   // Cadre une route dans la partie visible (sous la barre, à gauche du panneau), en glissant
   // doucement ; ne bouge pas si elle est déjà entièrement visible, et ne fait que dézoomer.
-  fitRoute(points) {
+  // opts.x0 : bord gauche de la partie visible (une fenêtre à gauche, ui/hurricane.js) ; opts.zoomIn : cadre aussi en
+  // zoomant, même si tout est déjà visible.
+  fitRoute(points, opts = {}) {
     if (!points?.length) return;
     const right = this.visibleRight();
     if (right < this.w * 0.35) return; // panneau presque plein écran (téléphone) : rien à cadrer
-    const area = { x0: 16, x1: right - 16, y0: 110, y1: this.h - 60 };
+    const area = { x0: opts.x0 ?? 16, x1: right - 16, y0: 110, y1: this.h - 60 };
     const inside = points.every(([lon, lat]) => { const [x, y] = this.toScreen(lon, lat); return x > area.x0 && x < area.x1 && y > area.y0 && y < area.y1; });
-    if (inside) return;
+    if (inside && !opts.zoomIn) return;
     const lons = [points[0][0]];
     for (let i = 1; i < points.length; i++) {
       let l = points[i][0];
@@ -244,7 +258,7 @@ export class MapView {
     const minLon = Math.min(...lons), maxLon = Math.max(...lons), minLat = Math.min(...lats), maxLat = Math.max(...lats);
     const w = area.x1 - area.x0, h = area.y1 - area.y0;
     const fit = Math.min(w / Math.max(1, (maxLon - minLon) * 1.12), h / Math.max(1, (maxLat - minLat) * 1.12));
-    const scale = Math.max(this.minScale, Math.min(this.view.scale, fit));
+    const scale = Math.max(this.minScale, Math.min(opts.zoomIn ? 48 : this.view.scale, fit));
     const cLon = (minLon + maxLon) / 2, cLat = (minLat + maxLat) / 2;
     let cx = cLon + (this.w / 2 - (area.x0 + w / 2)) / scale;
     let cy = -cLat + (this.h / 2 - (area.y0 + h / 2)) / scale;
@@ -271,7 +285,7 @@ export class MapView {
     };
     requestAnimationFrame(step);
   }
-  fitWorld() { this.setView(15, -18, this.minScale); }
+  fitWorld() { this.setView(15, -LAT_BOTTOM, this.minScale); } // le bas du monde au bas de l'écran, comme avant
 
   // Coordonnées écran d'un point ; la copie du monde la plus proche du centre est choisie (décalée d'un tour du
   // monde pendant eachCopy).
@@ -997,17 +1011,17 @@ export class MapView {
           if (!sel) drawEggUnder(this, g, fx, x + ox, y + oy, ship, t, moving, pos); // halos, traits de vitesse, sous la coque
           // Le double du capitaine Naruto, avant le navire (sa fumée vient avec les autres touches).
           const twin = !sel && eggClone(this, fx, ship, t, x + ox, y + oy);
-          if (twin) this.drawShip(g, x + ox + twin.dx, y + oy + twin.dy, ship, heading, company.color, own, false, moving ? v.speed : 0);
-          const hf = this.drawShip(g, x + ox, y + oy, ship, heading, company.color, own, sel, moving ? v.speed : 0);
+          if (twin) this.drawShip(g, x + ox + twin.dx, y + oy + twin.dy, ship, heading, company.color, own, moving ? v.speed : 0);
+          const hf = this.drawShip(g, x + ox, y + oy, ship, heading, company.color, own, moving ? v.speed : 0);
           drawEggFx(this, g, fx, x + ox, y + oy, hf, pos, ship, t, moving);
           return hf;
         };
-        const half = drawn(false);
+        drawn(false);
         this.shipScreenPos.push({ id: ship.id, x, y, own });
         if (ship.id === ui.selectedShip) late.push(() => {
-          // Le navire choisi repasse au-dessus des noms des ports, avec son anneau et son nom.
-          drawn(true);
-          this.label(g, x + ox + Math.min(9, half.hw * 0.5), y + oy - half.hh - 7, ship.name);
+          // Le navire choisi repasse au-dessus des noms des ports, son nom sur un fanion de toile pointé sur lui.
+          const hf = drawn(true);
+          this.nameFlag(g, hf.mid, hf.top, ship.name, company.color);
         });
       }
     });
@@ -1112,7 +1126,7 @@ export class MapView {
   // Navire en mer, au choix du joueur (☰ → Affichage) : de profil (mapships.js), tourné vers l'est ou l'ouest, ou
   // tourné vers son cap à l'écran (mapheading.js : trois quarts ou du dessus). Le sillage dit l'allure (vitesse en
   // nœuds, 0 à l'arrêt).
-  drawShip(g, x, y, ship, heading, color, own, selected, speed) {
+  drawShip(g, x, y, ship, heading, color, own, speed) {
     const key = artKey(ship.type, ship.gen, ship.opts), view = mapShipView();
     const opts = { moving: speed > 0, speed, pace: paceOf(ship.type, speed), soot: this.state ? sootOf(this.state, ship) : 0, t: this.animT || 0, seed: (ship.id * 0.618) % 1 * 6.28, smoke: this.view.scale >= 10, zoom: this.shipZ };
     let half;
@@ -1129,10 +1143,6 @@ export class MapView {
       half.dir = headingDir(heading, view);
     }
     half.pace = opts.pace; // pour les touches des œufs de Pâques (ui/mapeggs.js) : l'allure et le sens de l'étrave
-    if (selected) {
-      g.beginPath(); g.arc(x, y, Math.max(13, half.r + 3), 0, Math.PI * 2);
-      g.strokeStyle = C.portHl; g.lineWidth = 2.2; g.stroke();
-    }
     return half;
   }
 
@@ -1209,21 +1219,12 @@ export class MapView {
       const ships = live.get(t.port)?.find((gr) => gr.co === t.co)?.ships;
       if (!ships) continue;
       const sel = ships.find((s) => s.id === this.ui?.selectedShip);
-      if (sel) { // l'anneau sous la pastille
-        roundRect(g, t.x - 3 * u, t.y - 3 * u, t.w + 6 * u, t.h + 6 * u, t.h / 2 + 3 * u);
-        g.strokeStyle = C.portHl; g.lineWidth = 2.4 * u; g.stroke();
-      }
       if (t.own) {
         let kind = null;
         for (const s of ships) { const kd = portActivity(s); if (!kind || urgency(kd) > urgency(kind)) kind = kd; }
         g.save(); g.translate(t.x + t.w - t.k, t.y - t.k); g.scale(0.72, 0.72); this.statusBadge(g, 0, 0, kind, now); g.restore();
       }
-      if (sel) {
-        // Son nom au-delà de la dernière étiquette du port (de l'autre côté, il y a le nom du port).
-        const row = tags.filter((o) => o.row === t.row); // les étiquettes de ce nom (sur cette copie du monde)
-        if (t.side === 'left') this.label(g, Math.min(...row.map((o) => o.x)) - 7 * u, t.y + t.h / 2, sel.name, 'right');
-        else this.label(g, Math.max(...row.map((o) => o.x + o.w)) + 7 * u, t.y + t.h / 2, sel.name);
-      }
+      if (sel) this.nameFlag(g, t.x + t.w / 2, t.y - 2 * u, sel.name, state.companies[t.co]?.color || C.ink); // son fanion pointé sur l'étiquette
       for (const s of ships) this.shipScreenPos.push({ id: s.id, x: t.x + t.w / 2, y: t.y + t.h / 2, own: t.own, docked: true });
     }
   }
@@ -1266,20 +1267,58 @@ export class MapView {
   }
 
   // Tempête : bandes nuageuses en spirale autour du centre (sens inverse des aiguilles d'une montre
-  // au nord, dans le sens au sud), œil et mur de l'œil pour les cyclones tropicaux, halo teinté selon
-  // la force (jaune 7-8, orange 9-10, rouge 11-12). Petite à l'écran : le symbole météo du cyclone.
+  // au nord, dans le sens au sud), œil et mur de l'œil pour les cyclones tropicaux. Les nuages grisent avec la force
+  // (blancs à 7, gris sombre à 12 ; choix du propriétaire 2026-12-14). Sous la force d'un ouragan (HURRICANE.force) :
+  // halo teinté selon la force (jaune 7-8, orange 9). À partir d'elle : la zone de danger exacte (s.radius, liseré
+  // outremer à hachures), la mer assombrie, la pluie, la trajectoire prévue, et à 11-12 des éclairs jaune pâle.
+  // Petite à l'écran : le symbole météo du cyclone.
   drawStorm(g, x, y, r, s, now) {
-    const TAU = Math.PI * 2;
+    const TAU = Math.PI * 2, u = mapSize().ui;
     const hue = s.force >= 11 ? '214,58,50' : s.force >= 9 ? '230,126,20' : '214,170,30';
     const tropical = TROPICAL.has(s.name);
     const dir = s.lat >= 0 ? -1 : 1;
     const rot = dir * now * (tropical ? 0.45 : 0.25) + (s.lon * 7.3 % TAU);
-    const rg = g.createRadialGradient(x, y, 0, x, y, r * 1.1);
-    rg.addColorStop(0, `rgba(${hue},0.36)`);
-    rg.addColorStop(0.55, `rgba(${hue},0.16)`);
-    rg.addColorStop(1, `rgba(${hue},0)`);
-    g.fillStyle = rg;
-    g.beginPath(); g.arc(x, y, r * 1.1, 0, TAU); g.fill();
+    const wild = s.force >= HURRICANE.force;
+    const grey = Math.max(0, Math.min(1, (s.force - 7) / 5)); // 0 à force 7, 1 à force 12
+    const mix = (a, b) => a.map((v, i) => Math.round(v + (b[i] - v) * grey)).join(',');
+    if (wild) {
+      // Mer assombrie sous l'ouragan, puis la zone de danger : là où sa force s'applique.
+      const dg = g.createRadialGradient(x, y, 0, x, y, r * 1.1);
+      dg.addColorStop(0, 'rgba(38,62,104,0.30)'); dg.addColorStop(0.6, 'rgba(38,62,104,0.15)'); dg.addColorStop(1, 'rgba(38,62,104,0)');
+      g.fillStyle = dg; g.beginPath(); g.arc(x, y, r * 1.1, 0, TAU); g.fill();
+      if (r >= 22) {
+        g.save();
+        g.fillStyle = 'rgba(36,36,184,0.06)'; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+        g.lineWidth = 4 * u; g.strokeStyle = 'rgba(251,248,241,0.8)'; g.stroke();
+        g.lineWidth = 1.8 * u; g.strokeStyle = 'rgba(36,36,184,0.95)'; g.stroke();
+        // Hachures tournées vers l'intérieur : le mur de la tempête (ni une zone de pirates, ni l'anneau d'un embargo).
+        const nh = Math.max(16, Math.round((TAU * r) / (10 * u)));
+        g.beginPath();
+        for (let i = 0; i < nh; i++) {
+          const a = (i / nh) * TAU, c = Math.cos(a), sn = Math.sin(a);
+          g.moveTo(x + c * r, y + sn * r); g.lineTo(x + c * (r - 5.5 * u), y + sn * (r - 5.5 * u));
+        }
+        g.lineWidth = 1.5 * u; g.stroke();
+        // Pluie : de fines hachures obliques sous les bandes.
+        g.beginPath(); g.arc(x, y, r * 0.92, 0, TAU); g.clip();
+        g.beginPath();
+        let seed = Math.abs(Math.round(s.lon * 1000)) + 7;
+        const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+        for (let i = 0; i < Math.round(r * 1.6); i++) {
+          const a = rnd() * TAU, d = Math.sqrt(rnd()) * r * 0.9, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d, l = (3 + rnd() * 4) * u;
+          g.moveTo(px, py); g.lineTo(px - l * 0.45, py + l);
+        }
+        g.strokeStyle = 'rgba(48,66,96,0.36)'; g.lineWidth = 1.1 * u; g.stroke();
+        g.restore();
+      }
+    } else {
+      const rg = g.createRadialGradient(x, y, 0, x, y, r * 1.1);
+      rg.addColorStop(0, `rgba(${hue},0.36)`);
+      rg.addColorStop(0.55, `rgba(${hue},0.16)`);
+      rg.addColorStop(1, `rgba(${hue},0)`);
+      g.fillStyle = rg;
+      g.beginPath(); g.arc(x, y, r * 1.1, 0, TAU); g.fill();
+    }
 
     if (r < 22) {
       // Symbole : deux crochets autour d'un rond (cyclone), ou deux arcs (tempête).
@@ -1289,7 +1328,7 @@ export class MapView {
       for (let k = 0; k < 2; k++) {
         g.beginPath();
         for (let i = 0; i <= 10; i++) {
-          const u = i / 10, rho = 7 + u * (tropical ? 8 : 6), th = rot + k * Math.PI - dir * u * 1.7;
+          const v = i / 10, rho = 7 + v * (tropical ? 8 : 6), th = rot + k * Math.PI - dir * v * 1.7;
           const px = x + rho * Math.cos(th), py = y + rho * Math.sin(th);
           if (i) g.lineTo(px, py); else g.moveTo(px, py);
         }
@@ -1309,25 +1348,27 @@ export class MapView {
       for (let k = 0; k < arms; k++) {
         const len = tropical ? 1 : k ? 0.55 : 1; // dépression : une longue virgule et un bras court
         for (let i = 0; i < n * len; i++) {
-          const u = i / (n - 1);
-          const rho = r0 + u * (r * 0.95 - r0);
-          const th = rot + (k * TAU) / arms - dir * u * sweep;
-          const size = Math.max(0.6, grow + r * (tropical ? 0.16 : 0.14) * (1 - 0.72 * u) * (0.82 + 0.18 * Math.sin(i * 2.3 + k * 1.9)));
+          const v = i / (n - 1);
+          const rho = r0 + v * (r * 0.95 - r0);
+          const th = rot + (k * TAU) / arms - dir * v * sweep;
+          const size = Math.max(0.6, grow + r * (tropical ? 0.16 : 0.14) * (1 - 0.72 * v) * (0.82 + 0.18 * Math.sin(i * 2.3 + k * 1.9)));
           const px = x + rho * Math.cos(th) + dx, py = y + rho * Math.sin(th) + dy;
           g.moveTo(px + size, py); g.arc(px, py, size, 0, TAU);
         }
       }
     };
     const off = Math.max(1.5, r * 0.035);
-    puffs(off, off * 1.3, 0); g.fillStyle = 'rgba(28,50,70,0.2)'; g.fill();
-    puffs(0, 0, 0); g.fillStyle = 'rgba(255,255,255,0.8)'; g.fill();
-    puffs(-off * 0.4, -off * 0.5, -Math.max(1, r * 0.03)); g.fillStyle = 'rgba(255,255,255,0.75)'; g.fill();
+    // Ombre portée, dessous, flancs, sommets : du blanc au gris d'orage avec la force.
+    puffs(off * (1 + 0.4 * grey), off * (1.3 + 0.5 * grey), off * 0.4 * grey); g.fillStyle = `rgba(${mix([28, 50, 70], [40, 44, 56])},${(0.2 + 0.2 * grey).toFixed(2)})`; g.fill();
+    puffs(0, 0, 0); g.fillStyle = `rgba(${mix([255, 255, 255], [122, 126, 136])},${(0.8 + 0.15 * grey).toFixed(2)})`; g.fill();
+    puffs(-off * 0.4, -off * 0.5, -Math.max(1, r * 0.03)); g.fillStyle = `rgba(${mix([255, 255, 255], [164, 168, 177])},${(0.75 + 0.2 * grey).toFixed(2)})`; g.fill();
+    if (grey > 0) { puffs(-off * 0.9, -off * 1.1, -Math.max(1.6, r * 0.07)); g.fillStyle = `rgba(${mix([255, 255, 255], [202, 205, 212])},0.9)`; g.fill(); }
 
     // Masse nuageuse centrale.
     const core = r * (tropical ? 0.32 : 0.2);
     const cg = g.createRadialGradient(x, y, 0, x, y, core);
-    cg.addColorStop(0, 'rgba(255,255,255,0.98)');
-    cg.addColorStop(0.7, 'rgba(255,255,255,0.9)');
+    cg.addColorStop(0, `rgba(${mix([255, 255, 255], [152, 156, 166])},0.98)`);
+    cg.addColorStop(0.7, `rgba(${mix([255, 255, 255], [184, 188, 197])},0.9)`);
     cg.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = cg;
     g.beginPath(); g.arc(x, y, core, 0, TAU); g.fill();
@@ -1343,10 +1384,79 @@ export class MapView {
       g.beginPath(); g.arc(x + 0.6, y + 0.8, eye + Math.max(1.5, r * 0.03), 0, TAU); g.stroke();
     }
 
+    if (wild) {
+      this.stormTrack(g, s, u);
+      if (s.force >= 11) this.lightning(g, x, y, r, s, now, u);
+    }
     // Force (et nom quand la place le permet), sous le centre pour laisser voir l'œil.
     const force = Math.round(s.force); // la force décroît par fractions hors des tropiques (events.js)
     const text = r >= 46 ? `${tr(s.name)} · ${force}` : String(force);
     this.badge(g, x, y + Math.min(r * 0.6, core + 16), text, `rgb(${hue})`);
+  }
+
+  // Éclairs jaune pâle cernés d'encre (choix du propriétaire 2026-12-14 : à distinguer des nuages), derrière l'œil
+  // (à l'opposé de sa marche, pour laisser lisibles les ports qu'il va toucher), jamais juste dessous (le nom et la
+  // force). Un éclat bref à peu près une fois par seconde ; immobiles sans animations (motion.js).
+  lightning(g, x, y, r, s, now, u) {
+    const still = reducedMotion(), beat = Math.floor(now * 1.3 + s.lon), ph = now * 1.3 + s.lon - beat;
+    if (!still && ph >= 0.14) return;
+    let seed = ((still ? s.id : beat) * 7919 + 13) % 2147483647 || 3;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let b = 0; b < (s.force >= 12 ? 2 : 1); b++) {
+      let a = Math.atan2(-s.vn, s.ve) + Math.PI + (rnd() - 0.5) * 1.4;
+      const dd = Math.atan2(Math.sin(a - Math.PI / 2), Math.cos(a - Math.PI / 2));
+      if (Math.abs(dd) < 0.7) a = Math.PI / 2 + (dd < 0 ? -0.7 : 0.7);
+      const d = r * (0.16 + rnd() * 0.24);
+      let px = x + Math.cos(a) * d, py = y + Math.sin(a) * d - 8 * u;
+      g.save(); g.lineJoin = 'miter'; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(px, py);
+      for (let i = 0; i < 4; i++) { px += (i % 2 ? 5 : -6) * u; py += 7 * u; g.lineTo(px, py); }
+      g.shadowColor = 'rgba(255,238,140,0.95)'; g.shadowBlur = 14 * u;
+      g.strokeStyle = 'rgba(28,42,51,0.85)'; g.lineWidth = 4.6 * u; g.stroke();
+      g.shadowBlur = 0; g.strokeStyle = '#fff3a0'; g.lineWidth = 2.4 * u; g.stroke();
+      g.restore();
+    }
+  }
+
+  // Trajectoire prévue de l'œil : la marche exacte de la simulation (stepStorm), heure par heure, jusqu'à trois jours ou
+  // la fin de la tempête ; un losange par jour, une flèche au bout. Elle s'interrompt autour des ports, pour ne barrer
+  // ni leur anneau ni celui d'un siège.
+  stormTrack(g, s0, u) {
+    const t = this.state?.t || 0, hours = Math.min(72, Math.max(0, (s0.until || t) - t));
+    if (hours < 6) return;
+    const memo = this.stormPaths || (this.stormPaths = new WeakMap());
+    let k = memo.get(s0);
+    if (!k || k.t !== t) {
+      const c = { ...s0 }, pts = [[c.lon, c.lat]];
+      for (let h = 1; h <= hours; h++) { stepStorm(c); if (h % 3 === 0 || h === hours) pts.push([c.lon, c.lat]); }
+      memo.set(s0, (k = { t, pts }));
+    }
+    const xy = k.pts.map(([lo, la]) => this.toScreen(lo, la));
+    g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); g.rect(-50, -50, this.w + 100, this.h + 100);
+    for (const p of Object.values(PORTS)) {
+      const [px, py] = this.toScreen(p.lon, p.lat);
+      if (px < -40 || py < -40 || px > this.w + 40 || py > this.h + 40) continue;
+      g.moveTo(px + 17 * u, py); g.arc(px, py, 17 * u, 0, Math.PI * 2, true);
+    }
+    g.clip('evenodd');
+    const path = () => { g.beginPath(); xy.forEach(([px, py], i) => (i ? g.lineTo(px, py) : g.moveTo(px, py))); };
+    path(); g.lineWidth = 4.2 * u; g.strokeStyle = 'rgba(251,248,241,0.8)'; g.stroke();
+    path(); g.lineWidth = 2 * u; g.strokeStyle = 'rgba(28,42,51,0.78)'; g.stroke();
+    // Flèche au bout.
+    const [ax, ay] = xy[xy.length - 1], [bx, by] = xy[xy.length - 2], an = Math.atan2(ay - by, ax - bx), L = 9 * u;
+    g.beginPath(); g.moveTo(ax + Math.cos(an) * 3 * u, ay + Math.sin(an) * 3 * u);
+    g.lineTo(ax - Math.cos(an - 0.5) * L, ay - Math.sin(an - 0.5) * L); g.lineTo(ax - Math.cos(an + 0.5) * L, ay - Math.sin(an + 0.5) * L); g.closePath();
+    g.fillStyle = 'rgba(28,42,51,0.85)'; g.fill();
+    // Un losange par jour (24 h, 48 h), le numéro du jour dedans.
+    g.font = `800 ${Math.round(8.5 * u)}px ${SANS}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (let d = 1; d * 8 < xy.length - 1; d++) {
+      const [px, py] = xy[d * 8], q = 6.4 * u;
+      g.beginPath(); g.moveTo(px, py - q); g.lineTo(px + q, py); g.lineTo(px, py + q); g.lineTo(px - q, py); g.closePath();
+      g.fillStyle = 'rgba(28,42,51,0.95)'; g.fill(); g.lineWidth = 1.4 * u; g.strokeStyle = 'rgba(251,248,241,0.95)'; g.stroke();
+      g.fillStyle = '#fbf8f1'; g.fillText(String(d), px, py + 0.5 * u);
+    }
+    g.restore();
   }
 
   // Épingle du siège : pointe sur le port, tête ronde aux couleurs de la compagnie, maison blanche.
@@ -1388,16 +1498,45 @@ export class MapView {
   }
 
   // Nom du navire sélectionné (lui seul, choix du propriétaire), au pochoir comme partout ailleurs.
-  label(g, x, y, text, align = 'left') {
+  // Fanion du navire choisi (choix du propriétaire 2026-12-14, à la place de l'anneau et du nom au trait) : son nom au
+  // pochoir sur un carré de toile à voile (trame fine, ourlet replié), le pavillon de sa compagnie à gauche, une pointe
+  // vers le navire (cx : milieu, top : haut de sa coque ou de son étiquette). Toile plus blanche que les terres et bord
+  // d'encre : il se lit aussi au-dessus d'un continent. Il flotte doucement ; immobile sans animations.
+  nameFlag(g, cx, top, name, color) {
+    const u = mapSize().ui, bob = reducedMotion() ? 0 : Math.sin((this.animT || 0) * 2.6) * 1.5 * u;
     g.save();
-    g.textAlign = align;
-    g.font = `700 ${Math.round(15 * mapSize().ui)}px PdaIcons, "Stardos Stencil", Georgia, serif`;
-    g.textBaseline = 'middle';
-    g.lineJoin = 'round'; g.lineWidth = 3.5; g.strokeStyle = C.halo;
-    g.strokeText(text, x, y);
-    g.fillStyle = C.ink; g.fillText(text, x, y);
+    g.font = `700 ${Math.round(14 * u)}px PdaIcons, "Stardos Stencil", Georgia, serif`;
+    const tw = g.measureText(name).width, h = 22 * u, fw = 10 * u, w = tw + fw + 22 * u, tip = 7 * u;
+    const by = Math.round(top - 5 * u - tip - h + bob), bx = Math.round(cx - w / 2);
+    const shape = () => {
+      roundRect(g, bx, by, w, h, 3 * u);
+      g.moveTo(cx - 6 * u, by + h - 1); g.lineTo(cx, by + h + tip); g.lineTo(cx + 6 * u, by + h - 1); g.closePath();
+    };
+    g.shadowColor = 'rgba(20,30,45,0.4)'; g.shadowBlur = 5 * u; g.shadowOffsetY = 2 * u;
+    shape(); g.fillStyle = '#f8f4ea'; g.fill();
+    g.shadowColor = 'transparent';
+    // Trame de la toile, quelques fils plus clairs ou plus sombres (fixés par le nom : ils ne bougent pas), l'ourlet.
+    g.save(); g.clip();
+    const st = Math.max(2, Math.round(2 * u));
+    g.fillStyle = 'rgba(120,98,60,0.09)';
+    for (let x = bx; x < bx + w; x += st) g.fillRect(x, by, 1, h + tip);
+    for (let y = by; y < by + h + tip; y += st) g.fillRect(bx, y, w, 1);
+    let seed = 7;
+    for (const ch of name) seed = (seed * 31 + ch.charCodeAt(0)) % 2147483647;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 40; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.22)' : 'rgba(120,98,60,0.16)'; g.fillRect(bx + rnd() * w, by + rnd() * h, st, 1); }
+    roundRect(g, bx + 2.5 * u, by + 2.5 * u, w - 5 * u, h - 5 * u, 1.5 * u);
+    g.strokeStyle = 'rgba(120,98,60,0.45)'; g.lineWidth = Math.max(1, 0.8 * u); g.stroke();
+    g.restore();
+    shape(); g.lineWidth = 1.6 * u; g.strokeStyle = C.ink; g.stroke();
+    const fx = bx + 8 * u, fy = by + h / 2 - 4 * u;
+    g.fillStyle = color; g.fillRect(fx, fy, fw, 8 * u);
+    g.lineWidth = 1.2 * u; g.strokeRect(fx, fy, fw, 8 * u);
+    g.fillStyle = C.ink; g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.fillText(name, fx + fw + 6 * u, by + h / 2 + 1 * u);
     g.restore();
   }
+
 
   // Le nom d'une ville (drapeau et traits compris) ou son point sous ce point de l'écran.
   nameAt(x, y) {

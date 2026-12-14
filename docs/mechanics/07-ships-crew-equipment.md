@@ -509,6 +509,12 @@ with a spanner between an officer and the captain), 👴 vieux briscards (two be
 colour reads: the skill emoji stay out of running text (🧑‍✈️ still marks the captain's name in the Équipage stat of
 the Appareiller tab, as a small dusk badge).
 
+Decisions (Équipage tab, under the crew levels; owner's pick 2026-12-14, « the crew handles decisions »): « Ouragan sur
+la route » — Me demander / Toujours contourner / Toujours traverser (`ship.hurricane`, `setHurricaneChoice` in
+`sim/hurricanes.js`, `hurricaneSetting` in `ui/hurricane.js`). A kept choice is per ship; the crew still asks when
+crossing could bring the hull under 22 % or the detour would make a contract late that crossing delivers on time. A
+captain at the helm always picks the cheaper option himself ([09](09-sea-risks.md)).
+
 A point earned by a player's crew plays the `crewxp` scene, its crew lined up by level like the crew level portraits
 (optional, ☰ → Scènes), and adds a newspaper item, see
 [01](01-architecture.md).

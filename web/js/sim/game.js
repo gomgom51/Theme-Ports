@@ -18,6 +18,7 @@ import { onTimeTrust, closeTrustQuarter } from './trust.js';
 import { aiShipIdle, aiDaily } from './ai.js';
 import { ordersHour, ordersDaily, onOrders } from './orders.js';
 import { pointAlong } from './routing.js';
+import { HURRICANE, hurricaneHour, crossingHit, skipOf, stormThe, portStormHour, portClosed, portStormOf } from './hurricanes.js';
 import { CANAL_NAMES } from './context.js';
 import { createPayment, resolution, collect, dailyReceivables } from './payments.js';
 import { noteDelivery, reportClient, clientsDaily, aiDenounces } from './clients.js';
@@ -87,7 +88,7 @@ export function newGame(opts, ctx) {
     saveSeq: 0, // numéro de la dernière sauvegarde (issues définitives : un onglet en retard n'écrase pas la partie)
     market, ports,
     companies: [], ships: [], contracts: [], used: [], orders: [],
-    storms: [], canals: {}, strikes: {}, news: [], goodsOpen: [], gearOpen: [], over: null, payments: [], receivables: [], trustReport: null,
+    storms: [], portStorms: {}, canals: {}, strikes: {}, news: [], goodsOpen: [], gearOpen: [], over: null, payments: [], receivables: [], trustReport: null,
     seaOrder: null, council: null, // ordre des mers (sim/order.js) et conseil maritime (sim/council.js), créés au premier besoin
     bigJobs: [], oilGlut: null, // grosses affaires de l'année (sim/bigjob.js), brut volé sur le marché (events.js)
     lots: [], dubiousLots: [], auction: null, yardDeal: null, followUps: [], aidCalls: [], campaignInvites: [], // lots soldés et louches (trade.js), enchères (auction.js), commande annulée (yarddeal.js), fins d'histoires (events.js), appels d'aide (dark.js), invitations à une campagne commune (plots.js)
@@ -307,6 +308,7 @@ function note(state, notes, kind, ship, text) {
 function stepHour(state, ctx, rng, notes) {
   state.t += 1;
   moveStorms(state);
+  portStormHour(state, rng, notes); // ouragans sur les ports : annonce 24 h avant, fermeture, réouverture (sim/hurricanes.js)
   for (const ship of [...state.ships]) {
     const h = ship.hours || (ship.hours = { laden: 0, ballast: 0, port: 0, laidup: 0 });
     if (ship.status === 'sea') h[ship.cargo ? 'laden' : 'ballast']++;
@@ -348,6 +350,8 @@ function portHour(state, ctx, rng, ship, notes) {
     if ((what === 'réparation' || what === 'détention' || what === 'refonte') && ship.repairTo != null) { ship.condition = Math.max(ship.condition, ship.repairTo); ship.repairTo = null; }
     // Navire retenu par les inspecteurs : la remise en état commence après le déchargement.
     if (ship.detention) { act.startBusy(state, ship, 'détention', ship.detention.hours); ship.detentionStart = state.t; ship.detention = null; return; }
+    // Port fermé par un ouragan (sim/hurricanes.js) : le départ programmé attend la réouverture.
+    if (ship.plan && portClosed(state, ship.port)) { ship.busyWhat = 'abri'; ship.busyUntil = portStormOf(state, ship.port).until; return; }
     if (ship.plan) {
       const r = act.runPlan(state, ctx, ship);
       if (!r.ok) {
@@ -358,7 +362,7 @@ function portHour(state, ctx, rng, ship, notes) {
       else note(state, notes, 'depart', ship, `Le ${ship.name} appareille.`);
       return;
     }
-    const labels = { chargement: 'a terminé son chargement', 'déchargement': 'a terminé son déchargement', 'réparation': 'est réparé', 'réarmement': 'est réarmé', 'détention': 'est remis en état et libéré par les inspecteurs', saisie: 'est libéré par la douane', installation: 'a son nouvel équipement', retenue: 'est enfin autorisé à repartir', otages: 'est libéré par ses ravisseurs', 'confisqué': 'est rendu par la justice', recrutement: 'a un nouvel équipage', inspection: 'a passé son inspection', refonte: 'sort de sa grande refonte', 'papiers réécrits': 'a ses papiers réécrits', planque: 'a fini sa planque' };
+    const labels = { chargement: 'a terminé son chargement', 'déchargement': 'a terminé son déchargement', 'réparation': 'est réparé', 'réarmement': 'est réarmé', 'détention': 'est remis en état et libéré par les inspecteurs', saisie: 'est libéré par la douane', installation: 'a son nouvel équipement', retenue: 'est enfin autorisé à repartir', otages: 'est libéré par ses ravisseurs', 'confisqué': 'est rendu par la justice', recrutement: 'a un nouvel équipage', inspection: 'a passé son inspection', refonte: 'sort de sa grande refonte', 'papiers réécrits': 'a ses papiers réécrits', planque: 'a fini sa planque', abri: 'peut repartir, le port rouvre' };
     if (what === 'inspection' && ship.fakeCert?.t >= state.t - SURVEY.fake.hours - 1) labels.inspection = 'a ses nouveaux certificats';
     if (what !== 'chargement' && lotOnArrival(state, ctx, ship, notes)) return; // libéré : le lot soldé l'attendait
     offerFamily(state, ctx, rng, ship); // famille d'abord : un contrat l'attend chez lui
@@ -369,9 +373,16 @@ function portHour(state, ctx, rng, ship, notes) {
 function sailHour(state, ctx, rng, ship, notes) {
   const T = SHIP_TYPES[ship.type];
   const v = ship.voyage;
-  const route = ctx.shipRoute(ship);
+  let route = ctx.shipRoute(ship);
   const company = companyOf(state, ship);
   if (!route) { arrive(state, ctx, ship, notes, rng); return; }
+  // Au mouillage devant un port fermé par un ouragan (sim/hurricanes.js) : il entre à la réouverture.
+  if (v.anchor) {
+    if (portClosed(state, v.to)) { ship.fuel = Math.max(0, ship.fuel - T.idleBurn / D); return; }
+    v.anchor = false;
+    arrive(state, ctx, ship, notes, rng);
+    return;
+  }
 
   // En attente devant un canal fermé.
   if (v.waitCanal) {
@@ -386,11 +397,18 @@ function sailHour(state, ctx, rng, ship, notes) {
     news(state, `Le ${ship.name} (${company.name}) a été relâché par les pirates après ${Math.max(1, Math.round((state.t - v.released.t0) / D))} jours de captivité. Il reprend sa route.`, { company: company.id, kind: 'event' });
     v.released = null;
   }
+  // Ouragan devant (sim/hurricanes.js) : contourner ou traverser. Le navire attend votre décision, ou qu'il passe.
+  const say = (kind, text, extra) => { const n0 = notes.length; note(state, notes, kind, ship, text); if (notes.length > n0) Object.assign(notes[n0], extra); };
+  if (hurricaneHour(state, ctx, ship, say)) return;
+  route = ctx.shipRoute(ship); // le détour, s'il vient d'être choisi
 
   const pos = pointAlong(route, v.progress);
   if (company.human && icebergDue(state, ship) && icebergWaters(pos.lon, pos.lat)) { icebergSinks(state, ctx, ship, notes, pos); return; }
-  const wx = weatherAt(state, pos.lon, pos.lat);
-  const speedFactor = wx.force >= 7 ? Math.max(0.45, 1 - (wx.force - 6) * 0.08) : 1;
+  const wx = weatherAt(state, pos.lon, pos.lat, skipOf(ship)); // un ouragan contourné ne le touche pas
+  // Ouragan traversé par choix : 80 % de la vitesse, et ses dégâts une fois (crossingHit) au lieu du gros temps.
+  const crossing = !!wx.storm && v.hurr?.[wx.storm.id]?.c === 'cross';
+  const slowed = wx.force >= 7 ? Math.max(0.45, 1 - (wx.force - 6) * 0.08) : 1;
+  const speedFactor = crossing ? Math.max(HURRICANE.speed, slowed) : slowed;
   const condFactor = ship.condition < SLOW_BELOW ? 1 - (SLOW_BELOW - ship.condition) / 120 : 1;
   const step = v.speed * speedFactor * condFactor * speedMod(ship); // mécaniciens experts, moteurs rapides : un peu plus vite
   // L'équipage apprend en mer : un point de spécialité à chaque palier.
@@ -434,10 +452,23 @@ function sailHour(state, ctx, rng, ship, notes) {
 
   // Usure : plus rapide pour un vieux navire et par gros temps.
   let wear = eco.wearPerHour(age);
-  if (wx.force >= 9) wear += (wx.force - 8) * 0.045 * (1 + (100 - ship.condition) / 100);
+  if (wx.force >= 9 && !crossing) wear += (wx.force - 8) * 0.045 * (1 + (100 - ship.condition) / 100);
   ship.condition = Math.max(0, ship.condition - wear * hullWear(ship)); // spécialistes de l'entretien, chantier de Rotterdam
 
-  if (wx.storm && wx.force >= 9 && !v.storms.includes(wx.storm.id)) {
+  if (crossing && wx.force >= HURRICANE.force) {
+    const hit = crossingHit(state, rng, ship, wx.storm);
+    if (hit) {
+      v.storms.push(wx.storm.id);
+      const boxes = ship.cargo?.hold === 'conteneurs', lost = hit.share >= 0.005;
+      if (lost) { const st = (state.stats ??= { incidents: {}, detentions: 0, inspections: 0, sinkings: 0, uninsured: 0 }); st.incidents.tempete = (st.incidents.tempete || 0) + 1; }
+      const cargo = !lost ? '' : boxes ? `, des conteneurs passés par-dessus bord (${pctOf(hit.share)} de la cargaison)` : `, ${pctOf(hit.share)} de la cargaison avariée`;
+      const n0 = notes.length;
+      note(state, notes, 'incident', ship, `Le ${ship.name} traverse ${stormThe(wx.storm)} (force ${hit.force}) : la coque perd ${Math.round(hit.points)} points${cargo}.`);
+      if (notes.length > n0) Object.assign(notes[n0], { storm: wx.storm.name, force: hit.force, lost: lost ? (boxes ? 'boxes' : 'cargo') : null });
+      shipLog(state, ship, lost ? `${wx.storm.name} traversé : coque −${Math.round(hit.points)} points, cargaison avariée` : `${wx.storm.name} traversé : coque −${Math.round(hit.points)} points`);
+    }
+  }
+  if (wx.storm && wx.force >= 9 && !crossing && !v.storms.includes(wx.storm.id)) {
     v.storms.push(wx.storm.id);
     // La cargaison souffre : conteneurs arrachés, cales qui prennent l'eau, chargement qui ripe.
     let lost = '';
@@ -536,7 +567,17 @@ function sailHour(state, ctx, rng, ship, notes) {
     shipLog(state, ship, electric ? 'Batterie à plat, recharge d\'urgence' : 'Panne sèche, soutage d\'urgence');
   }
 
-  if (v.progress >= route.nm) arrive(state, ctx, ship, notes, rng);
+  if (v.progress >= route.nm) {
+    // Port fermé par un ouragan : au mouillage jusqu'à la réouverture.
+    if (portClosed(state, v.to)) {
+      v.progress = route.nm;
+      v.anchor = true;
+      note(state, notes, 'info', ship, `Le ${ship.name} mouille devant ${portName(v.to)}, fermé par ${stormThe(portStormOf(state, v.to))} jusqu'au ${formatDate(portStormOf(state, v.to).until, true)}.`);
+      shipLog(state, ship, `Au mouillage devant ${portName(v.to)} (port fermé)`);
+      return;
+    }
+    arrive(state, ctx, ship, notes, rng);
+  }
 }
 
 function articleStorm(name) {

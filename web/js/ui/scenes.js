@@ -2737,6 +2737,9 @@ export const councilScenesOn = () => readFlag(KEYS.councilScenes, true);
 export const setCouncilScenesOn = (on) => writeFlag(KEYS.councilScenes, on);
 // Préférence : les petits films de votre entrepôt (oui par défaut). Coupée, l'avis reste une notification (avec « Entrepôt »).
 export const depotScenesOn = () => readFlag(KEYS.depotScenes, true);
+// Ouragan sur un de vos ports (port d'attache, entrepôt, navire à quai ou attendu : sim/hurricanes.js) : le film, ou la notification.
+export const hurricaneScenesOn = () => readFlag(KEYS.hurricaneScenes, true);
+export const setHurricaneScenesOn = (on) => writeFlag(KEYS.hurricaneScenes, on);
 export const setDepotScenesOn = (on) => writeFlag(KEYS.depotScenes, on);
 // Les variantes de la scène « Colis livré » (main.js en tire une au hasard, jamais deux fois de suite).
 export const PAID_VARIANTS = ['quai', 'cafe', 'scooter', 'taxi'];
