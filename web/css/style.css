@@ -1579,6 +1579,12 @@ html.no-motion .slot .input.refused { animation: none; }
 .yard-here-line { font-size: 13px; color: var(--ink-2); }
 .yard-here-brand { display: flex; align-items: center; gap: 10px; margin: -2px 0 10px; font-size: 12.5px; }
 .yard-here-brand .yard-ribbon { max-width: none; }
+/* Plaque cliquable : elle ouvre l'onglet Neuf du courtier sur ce chantier. */
+.yard-ribbon-link { display: flex; align-items: center; gap: 12px; padding: 0; background: none; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.yard-ribbon-link .yard-ribbon { transition: border-color .12s, box-shadow .12s, transform .12s; }
+.yard-ribbon-link:hover .yard-ribbon, .yard-ribbon-link:focus-visible .yard-ribbon { border-color: var(--seal); box-shadow: 0 2px 8px rgba(0, 0, 0, .18); transform: translateY(-1px); }
+.yard-ribbon-go { font-size: 13px; font-weight: 700; color: var(--teal); white-space: nowrap; }
+.yard-ribbon-link:hover .yard-ribbon-go { text-decoration: underline; }
 /* « Ce navire » : options de construction, équipement, spécialités de l'équipage, une ligne chacun. */
 .gear-group { margin: 12px 0 4px; font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 .gear-note { margin: -2px 0 6px; }

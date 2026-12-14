@@ -1222,6 +1222,8 @@ export default {
   "Le plus proche : {0}, ≈ {1} j de mer.": "Nearest: {0}, ≈ {1} d at sea.",
   "Pas de chantier à {0}": "No shipyard in {0}",
   "Construit aussi des navires neufs :": "Also builds new ships:",
+  "Voir ses navires neufs chez le courtier": "See its new ships at the broker",
+  "Navires neufs ›": "New ships ›",
   "Un équipement ne se revend pas.": "Equipment can't be resold.",
   "Navire classique, sans option.": "Standard ship, no build option.",
   "Aucun équipement.": "No equipment.",
