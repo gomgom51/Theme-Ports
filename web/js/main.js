@@ -40,7 +40,7 @@ import { portPlaque } from './ui/portplaque.js';
 import { initWorldNow, stepWorldNow } from './ui/worldnow.js';
 import { initSeaOrder, stepSeaOrder } from './ui/seaorder.js';
 import { hasUnread } from './ui/newspaper.js';
-import { companiesNamed, eggsDaily, searchQuip, shipHome } from './ui/eggs.js';
+import { companiesNamed, eggsDaily, piratesRepelled, searchQuip, shipHome } from './ui/eggs.js';
 import { SCENES, showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, campaignScenesOn, darkNewsOn, councilScenesOn, depotScenesOn, PAID_VARIANTS, shipKind } from './ui/scenes.js';
 import { sceneShipOf, sceneListing, LISTING_COLOR } from './ui/sceneship.js';
 import { EVENT_SCENES } from './ui/scenes-world.js';
@@ -1025,6 +1025,7 @@ function handleNotes(notes) {
     if (n.kind === 'pirates') {
       toast(n.text, { kind: n.report?.outcome === 'repelled' ? 'info' : 'warn', timeout: 12000, action: 'Le combat', onAction: () => showBattle(app, n) });
       if (scenes && n.report) playScene(n.report.outcome === 'repelled' ? 'repelled' : 'looted', sceneOpts(n, { buttons: [{ label: 'Le combat', value: 'more', kind: 'ghost' }] }), async (v) => { if (v === 'more') await showBattle(app, n); return false; });
+      if (n.report?.outcome === 'repelled') piratesRepelled(app, shipById(app.state, n.shipId)); // œuf de Pâques : le capitaine Ichigo (ui/eggs.js)
       continue;
     }
     if (n.kind === 'customs') {

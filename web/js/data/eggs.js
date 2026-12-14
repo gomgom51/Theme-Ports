@@ -22,7 +22,8 @@ import { ALL_SHIP_NAMES } from './names.js';
 //   map     : touche(s) sur la carte, en mer (ui/mapeggs.js), un nom ou une liste : 'bubbles', 'stelmo', 'halo', 'sway',
 //             'whale', 'glint', 'flag' (pavillon pirate), 'cola' (bulles brunes à pleine vitesse), 'reactor' (lueur de
 //             réacteur à la poupe, couleur `glow`), 'snow' (flocons quand il navigue), 'aura' (halo doré à pleine vitesse),
-//             'clone' (de temps en temps, un double du navire surgit dans la fumée, navigue 4 s à côté, puis disparaît)
+//             'clone' (de temps en temps, un double du navire surgit dans la fumée, navigue 4 s à côté, puis disparaît),
+//             'speed' (traits de vitesse à pleine vitesse), 'fishing' (une ligne à la poupe, un petit poisson qui saute)
 //   Son (ui/audio.js) :
 //     file  : web/sons/oeufs/<file>.mp3 ; sans fichier, le son synthétisé `synth` joue
 //     voice : le fichier est une voix, en deux prises : <file>-fr.mp3 et <file>-en.mp3, selon la langue du joueur
@@ -39,6 +40,7 @@ import { ALL_SHIP_NAMES } from './names.js';
 //     arriveFile, arriveVoice, arriveEvery : une voix à l'arrivée au port (même règle que file / voice), navire ou capitaine :
 //             la première arrivée après le baptême, puis une arrivée sur `arriveEvery` (le son d'arrivée `on: ['arrive']`
 //             du navire passe avant ; si celles du navire et du capitaine tombent ensemble, celle du navire)
+//     repelFile, repelVoice : une voix quand le navire repousse des pirates (même règle que file / voice), à chaque fois
 //     replaceHorn : au départ, le son remplace la corne au lieu de la suivre
 //     iceBell : trois coups de cloche au départ vers un port d'hiver (HOME.winter)
 //   search  : compagnie : le mot ajouté quand une fouille ne trouve rien
@@ -86,7 +88,9 @@ export const EASTER_EGGS = [
   { id: 'flint', kind: 'captain', names: ['Flint'], toast: 'Un perroquet s\'installe sur l\'épaule du capitaine.', cash: 'Pièces de huit ! Pièces de huit !', file: 'flint', voice: true, on: ['rename'], cashEvery: 4 },
   { id: 'fogg', kind: 'captain', names: ['Fogg', 'Phileas Fogg', 'Mr Fogg', 'Monsieur Fogg'], file: 'fogg', voice: true, on: ['rename'], toast: 'Je parie que je fais le tour du monde en quatre-vingts jours.', wager: 80,
     arriveFile: 'fogg-arrivee', arriveVoice: true, arriveEvery: 20 },
-  { id: 'luffy', kind: 'captain', names: ['Luffy', 'Monkey D. Luffy'], toast: 'Un chapeau de paille sur la passerelle.', file: 'luffy', on: ['rename'], map: 'flag' },
+  // Luffy : son cri japonais au baptême, sa voix (même comédienne) au départ, le premier puis un sur 10 (choix du propriétaire, 2026-12-14).
+  { id: 'luffy', kind: 'captain', names: ['Luffy', 'Monkey D. Luffy'], toast: 'Un chapeau de paille sur la passerelle.', nameFile: 'luffy',
+    file: 'luffy-depart', voice: true, on: ['depart'], every: 10, map: 'flag' },
   { id: 'gandalf-cap', kind: 'captain', names: ['Gandalf', 'Gandalf le Gris', 'Gandalf the Grey', 'Gandalf le Blanc', 'Gandalf the White', 'Mithrandir'],
     toast: 'Un capitaine au chapeau pointu prend la barre.', arriveFile: 'gandalf', arriveVoice: true, arriveEvery: 20 },
   { id: 'ulysse', kind: 'captain', names: ['Ulysse', 'Ulysses', 'Odysseus', 'Ulisse'], toast: 'Le plus long chemin vers le port d\'attache.', file: 'ulysse', voice: true, on: ['depart'], every: 10,
@@ -107,6 +111,13 @@ export const EASTER_EGGS = [
     arriveFile: 'jack-arrivee', arriveVoice: true, arriveEvery: 20, map: 'flag' },
   { id: 'naruto', kind: 'captain', names: ['Naruto', 'Naruto Uzumaki', 'Uzumaki Naruto', 'Uzumaki'], toast: 'Le nouveau capitaine semble être partout à la fois sur le pont.',
     nameFile: 'naruto-nom', nameVoice: true, file: 'naruto', voice: true, on: ['depart'], every: 10, map: 'clone' },
+  // Les grands noms de l'animation japonaise (choix du propriétaire, 2026-12-14 : « juste les personnages principaux ») ;
+  // nos propres répliques, celles d'Ichigo écrites par le propriétaire. Ichigo parle aussi quand son navire repousse des
+  // pirates (`repelFile`, ui/eggs.js piratesRepelled) ; à pleine vitesse, des traits de vitesse (carte) ; Gon pêche depuis la poupe.
+  { id: 'ichigo', kind: 'captain', names: ['Ichigo', 'Ichigo Kurosaki', 'Kurosaki Ichigo', 'Kurosaki'], toast: 'Une tignasse orange monte à la passerelle, l\'air pas commode.',
+    nameFile: 'ichigo-nom', nameVoice: true, file: 'ichigo', voice: true, on: ['depart'], every: 10, repelFile: 'ichigo-pirates', repelVoice: true, map: 'speed' },
+  { id: 'gon', kind: 'captain', names: ['Gon', 'Gon Freecss', 'Gon Freaks'], toast: 'Une canne à pêche dépasse déjà de la passerelle.',
+    nameFile: 'gon-nom', nameVoice: true, file: 'gon', voice: true, on: ['depart'], every: 10, map: 'fishing' },
   { id: 'tatiana-cap', kind: 'captain', names: ['Tatiana'], toast: 'La capitaine prend la barre.', nameFile: 'tatiana-capitaine', file: 'tatiana-bon-vent', on: ['depart'], every: 10 },
 ];
 

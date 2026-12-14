@@ -3059,6 +3059,8 @@ export default {
   "Cap à l'ouest, pour rejoindre l'est.": "Head west to reach the east.",
   "Le capitaine prend la barre, d'un pas un peu chaloupé.": "The captain takes the helm with a slight swagger.",
   "Le nouveau capitaine semble être partout à la fois sur le pont.": "The new captain seems to be everywhere on deck at once.",
+  "Une tignasse orange monte à la passerelle, l'air pas commode.": "A mop of orange hair climbs to the bridge, looking far from friendly.",
+  "Une canne à pêche dépasse déjà de la passerelle.": "A fishing rod already pokes out from the bridge.",
   "Le Black Pearl retrouve son capitaine légitime… Son capitaine tout court.": "The Black Pearl is back with her rightful captain… or wrongful captain. Just captain will do.",
   "Les machines poussées au-delà de leurs limites": "Engines pushed past their limits",
   "Le prince des mers ne vise que la première place.": "The prince of the seas settles for nothing but first.",

@@ -994,7 +994,7 @@ export class MapView {
         const fx = eggFx(state, ship), t = this.animT || 0;
         const [ox, oy] = swayOffset(fx, t, (ship.id * 0.618) % 1 * 6.28, this.shipZ);
         const drawn = (sel) => {
-          if (!sel) drawEggUnder(this, g, fx, x + ox, y + oy, ship, t, moving); // halos, sous la coque
+          if (!sel) drawEggUnder(this, g, fx, x + ox, y + oy, ship, t, moving, pos); // halos, traits de vitesse, sous la coque
           // Le double du capitaine Naruto, avant le navire (sa fumée vient avec les autres touches).
           const twin = !sel && eggClone(this, fx, ship, t, x + ox, y + oy);
           if (twin) this.drawShip(g, x + ox + twin.dx, y + oy + twin.dy, ship, heading, company.color, own, false, moving ? v.speed : 0);

@@ -86,6 +86,15 @@ export function shipHome(app, ship) {
   if (egg.homeToast) app.toast(`✨ ${egg.homeToast}`, { timeout: 6000 });
 }
 
+// Attaque de pirates repoussée : la voix du capitaine qui en a une (`repelFile`, Ichigo), ou d'un navire à son nom
+// (voiceEggFor), à chaque fois (c'est rare), une fois la scène lancée.
+const REPEL_LEN = 1.5;
+export function piratesRepelled(app, ship) {
+  const egg = ship && [captainEgg(ship), shipVoice(ship)].find((e) => e?.repelFile);
+  if (!egg || !humanOwned(app.state, ship)) return;
+  app.audio.playEgg(egg, REPEL_LEN, { file: egg.repelFile, voice: egg.repelVoice });
+}
+
 // Début de partie : les compagnies des joueurs dont le nom cache quelque chose.
 export function companiesNamed(app) {
   for (const co of app.state.companies) {
