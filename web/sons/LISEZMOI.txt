@@ -103,6 +103,17 @@ oeufs/gon-nom-*.mp3, oeufs/gon-*.mp3  voix du capitaine « Gon » (au baptême, 
 oeufs/luffy-depart-*.mp3  voix du capitaine « Luffy » au départ (le premier après le baptême, puis un sur dix),
             réplique originale acceptée par l'auteur, faite avec ElevenLabs comme ci-dessus (voix « Nana Hanabusa », la même
             que son cri japonais du baptême), -21 LUFS
+Capitaines Albator, Livaï, Vaiana, Ramius, Raynor et navires Arcadia, Octobre Rouge, Hypérion (2026-12-14) : nos
+            répliques, acceptées par l'auteur, faites avec ElevenLabs comme ci-dessus (une prise par langue, fr / en), -21 LUFS :
+oeufs/harlock-nom-*.mp3, oeufs/harlock-*.mp3, oeufs/arcadia-*.mp3, oeufs/harlock-arcadia-*.mp3  Albator au baptême et au
+            départ, l'Arcadia au baptême, Albator sur l'Arcadia (voix « Pierre » / « Kall »)
+oeufs/levi-nom-*.mp3, oeufs/levi-*.mp3  Livaï au baptême et au départ (voix « Leon » / « Connor DeLeon »)
+oeufs/moana-nom-*.mp3, oeufs/moana-*.mp3  Vaiana au baptême et au départ (voix « Jessica - Martinican » / « Ruby Roo »)
+oeufs/octobre-rouge-*.mp3, oeufs/ramius-nom-*.mp3, oeufs/ramius-*.mp3, oeufs/ramius-octobre-*.mp3  Octobre Rouge au
+            baptême (son départ : un ping de sonar synthétisé), Ramius au baptême et au départ, Ramius sur Octobre Rouge
+            (voix « Adrian Laurent », léger accent russe / « Maxim »)
+oeufs/hyperion-*.mp3, oeufs/raynor-nom-*.mp3, oeufs/raynor-*.mp3, oeufs/raynor-hyperion-*.mp3  l'Hypérion au baptême,
+            Raynor au baptême et au départ, Raynor sur l'Hypérion (voix « Michel Nice » / « Boone »)
 oeufs/tatiana-*.mp3  voix des œufs « Tatiana » (choix de l'auteur), enregistrées par l'auteur du jeu, une prise pour
             les deux langues : navire (au baptême « bateau » ou « beau », au hasard ; « bon-vent » au premier départ
             après le baptême puis un sur dix), capitaine (« capitaine » au baptême, « bon-vent » aux départs comme le
