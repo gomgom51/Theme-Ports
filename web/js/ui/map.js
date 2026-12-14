@@ -1469,6 +1469,7 @@ export const PORT_STATUS = {
   'démarchage': { color: '#7b5ea7', icon: 'cycle', label: 'Démarchage des chargeurs' },
   contacts: { color: '#5b3a8c', icon: 'cycle', label: 'Contacts activés' },
   planque: { color: '#5b3a8c', icon: 'zzz', label: 'Planque pour un gang' },
+  convalescence: { color: '#d9822b', icon: 'zzz', label: 'L\'équipage se remet d\'une bagarre' },
   'détention': { color: '#c4362c', icon: 'stop', label: 'Retenu par les inspecteurs' },
   saisie: { color: '#c4362c', icon: 'stop', label: 'Retenu par la douane' },
   retenue: { color: '#c4362c', icon: 'stop', label: 'Retenu sans motif sérieux' },

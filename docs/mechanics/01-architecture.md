@@ -68,7 +68,7 @@ applied, pending detention / bogus hold started, prospect resolved, queued `plan
 dailyMarketUpdate → dailyEvents (+ eventOpps: tenders / lots an event asks for) → dailyStorms → refreshContracts → refreshOffers (parcels)
 → dailyReceivables → clientsDaily → plotsDaily (also flushes queuedNotes) → takeoverDaily
 → shadowDaily (blacklist) → iceDaily → endHullBans (fragile-coast tanker bans that end) → darkDaily (aftermath, disasters)
-→ mafiaDaily (Mafia loans due, late envelopes, favours found that lapse; sim/mafia.js)
+→ mafiaDaily (Mafia loans due, late envelopes, favours found that lapse; sim/mafia.js) → bigDaily → brawlDaily (crew brawls between rival ships in port, sim/brawl.js)
 → tradeDaily (tenders, bargain and dubious lots) → auctionDaily (ship auction) → yardDealDaily (cancelled yard order, `sim/yarddeal.js`) → loansDaily
 → homeDaily (family rival, family contracts, shadow lender) → techShow (1 January: the yards' new step, `techshow` note) → goodsArrive (a future good's arrival day: news, `newgood` note)
 → gearArrives (a future equipment's day, `state.gearOpen`: news, `newgear` note, film `newGear`; [07](07-ships-crew-equipment.md))
@@ -157,7 +157,7 @@ generation) push to `state.queuedNotes`, flushed into the next day's notes by `p
 `idle, depart, arrival, payment, incident, breakdown, storm, sunk, fuel, detention, held, customs,
 sanction, patrol, pirates, hijack, seized, darkoffer, paid, aftermath, golden, goldenTaken, aid,
 tender, tenderCommit, tenderDelivered, lot, lotCommit, lotSold, lotBought, threat, scandal, sabotage, bid, takeover, absorbed,
-takeoverRisk, victoryAlert, level, deed, record, recordLost, evil, blacklistWarn, blacklisted,
+takeoverRisk, victoryAlert, level, deed, record, recordLost, evil, blacklistWarn, blacklisted, brawl,
 ice, iceSoon, icecaught, crew, prospect, contacts, gangLevel, favour, banker, bank, bankDraw, bankrupt, lowCash, standing, trustReport, event, over, info, broker, techshow, works, advisor` (`advisor`: a line of the company's advisor, `{advisor, title, text, tip?}`, shown in the talking box, never pauses).
 When an `idle`, `prospect` or `contacts` note stops time, `openWaitingShip` opens that ship's sheet (and centres
 the map on it), unless the player is already giving orders to another waiting ship.
@@ -226,6 +226,8 @@ The maritime council window and a measure announced by another company play the 
 [10](10-world-events.md)); ☰ → Scènes line "Conseil maritime" (`KEYS.councilScenes`, `councilScenesOn`).
 The home-port warehouse's notes play the `warehouse` scene ([06](06-trade-tenders-finance.md)); ☰ → Scènes line "Votre
 entrepôt" (`KEYS.depotScenes`, `depotScenesOn`).
+A crew brawl on the quay involving a player's ship (`brawl` note) plays the `brawl` film, won or lost, once `SCENES.brawl`
+exists ([09](09-sea-risks.md)); ☰ → Scènes line "Bagarres d'équipage" (`KEYS.brawlScenes`, `brawlScenesOn`).
 A new office level (`level` note, `levelUp` in `main.js`) plays the `office` scene, the elevator (owner's pick
 2026-11-30, `ui/scenes-office.js`): the old room slides down, a floor slab passes for each level gained (with the rooms
 in between), the new room comes down from above and settles by one pixel, a brass floor dial swings to the new level

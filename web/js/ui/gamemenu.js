@@ -9,7 +9,7 @@ import { formatDate } from '../sim/util.js';
 import { netWorth } from '../sim/core.js';
 import { saveGame, exportFile } from './save.js';
 import { savePicker, loadList } from './savelist.js';
-import { scenesOn, setScenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, setWorldScenesOn, hostileScenesOn, setHostileScenesOn, campaignScenesOn, setCampaignScenesOn, darkNewsOn, setDarkNewsOn, councilScenesOn, setCouncilScenesOn, depotScenesOn, setDepotScenesOn } from './scenes.js';
+import { scenesOn, setScenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, setWorldScenesOn, hostileScenesOn, setHostileScenesOn, campaignScenesOn, setCampaignScenesOn, darkNewsOn, setDarkNewsOn, councilScenesOn, setCouncilScenesOn, depotScenesOn, setDepotScenesOn, brawlScenesOn, setBrawlScenesOn } from './scenes.js';
 import { shipStyle, setShipStyle } from './pixelship.js';
 import { nightShown, setNightShown } from './mapambient.js';
 import { MAP_STYLES, mapStyle, setMapStyle } from './mapstyle.js';
@@ -85,6 +85,8 @@ function sceneRows() {
     choice('Conseil maritime', [[true, 'scène'], [false, 'notification']], councilScenesOn, setCouncilScenesOn),
     // Votre entrepôt : ouverture, vol de nuit, marchandises abîmées (eau, feu, nuisibles), tempête ou incendie : le film, ou la notification.
     choice('Votre entrepôt', [[true, 'scène'], [false, 'notification']], depotScenesOn, setDepotScenesOn),
+    // Une bagarre d'équipage sur les quais contre un navire rival (sim/brawl.js) : le film, gagnée ou perdue, ou la notification.
+    choice('Bagarres d\'équipage', [[true, 'scène'], [false, 'notification']], brawlScenesOn, setBrawlScenesOn),
   ];
   const sync = () => {
     for (const row of rows) {

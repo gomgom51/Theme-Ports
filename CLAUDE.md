@@ -67,7 +67,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   margins), `CYCLE` (freight cycle amplitude), `AGING` (used-ship depreciation,
   ageing costs), `AI_FLEET` (AI fleet cap) in `web/js/sim/economy.js` (all
   mirrored in `TUNING` for test sweeps); `RISK` and rates in
-  `web/js/sim/incidents.js`; pirates (`PIRACY`: reputation defence `repFrom` / `repDef`, pirate wave event, recession and drought boosts; dormant zones' `wake` order in `PIRACY_ZONES`) in `web/js/sim/piracy.js`; fragile coasts (`FRAGILE`: clean-up factor, virtue loss, hull-ban days; `fragile` on 12 ports) in
+  `web/js/sim/incidents.js`; pirates (`PIRACY`: reputation defence `repFrom` / `repDef`, pirate wave event, recession and drought boosts; dormant zones' `wake` order in `PIRACY_ZONES`) in `web/js/sim/piracy.js`; crew brawls between rival ships in port (`BRAWL`: daily odds per shared port, trust won, days lost, rest between brawls; owner's pick 2026-12-14) in `web/js/sim/brawl.js`; fragile coasts (`FRAGILE`: clean-up factor, virtue loss, hull-ban days; `fragile` on 12 ports) in
   `web/js/sim/pollution.js`, outside tanker's spill `OUTSIDE_SPILL` (about one every four years) and the sanctions lift on Iran and Venezuela when order prevails (`EMBARGO_LIFT`: gauge, months, return line, notice) in `web/js/sim/events.js`; flag `tax` / `crew` in `web/js/data/ports.js`;
   shippers (`RESERVE_*`, `DENOUNCE_HIT`, `AI_DENOUNCE`, `GRUDGE_DAYS`, `GRATITUDE`, emergency contract abandon `ABANDON`: penalty share of pay, trust, shipper's refusal days,
   `clientDemand`) in `web/js/sim/clients.js`; shipper poaching (`EXPOSE`, `SCANDAL`, price, `AI_POACH_CHANCE`) in `web/js/sim/plots.js`;
