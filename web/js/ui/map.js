@@ -116,7 +116,7 @@ function buildWatersImage() {
   return { canvas: smooth, owner };
 }
 
-const LAT_TOP = 85, LAT_BOTTOM = -60; // jusqu'au passage du Nord-Est (78° N), sous la barre du haut
+const LAT_TOP = 85, LAT_BOTTOM = -60; // le haut du monde au-dessus du passage du Nord-Est (77,8° N), sous la barre du haut
 
 function buildPath(str) {
   const path = new Path2D();
@@ -167,7 +167,7 @@ export class MapView {
     document.fonts?.load('16px PdaIcons', '⚓☠🚢').then(() => { this.dirty = true; }, () => {});
     document.fonts?.load('700 16px Saira', 'Aa').then(() => { this.dirty = true; }, () => {});
     // Taille de l'interface changée (écran, menu ☰) : navires et noms de ports suivent.
-    window.addEventListener('uiscale', () => { this.dirty = true; });
+    window.addEventListener('uiscale', () => this.resize()); // la barre du haut change de hauteur
     this.pointers = new Map();
     this.preview = null;
     this.highlightPorts = null;
@@ -196,16 +196,27 @@ export class MapView {
       c.width = Math.round(this.w * this.dpr); c.height = Math.round(this.h * this.dpr);
       c.style.width = this.w + 'px'; c.style.height = this.h + 'px';
     }
-    // Tout dézoomé, le monde tient de haut en bas, quel que soit le format de l'écran. Sur un écran très large
-    // (32:9), il est alors plus large qu'un tour du monde : il se répète sur les côtés (eachCopy), deux tours au plus.
-    this.minScale = Math.max(this.h / (LAT_TOP - LAT_BOTTOM), this.w / 720);
-    this.setView(this.view.cx, this.view.cy, Math.max(this.view.scale, this.minScale));
+    // Tout dézoomé, on le reste (la taille du monde suit la fenêtre).
+    const atMin = this.view.scale <= (this.minScale || 0) * 1.0001;
+    this.setView(this.view.cx, this.view.cy, atMin ? 0 : this.view.scale);
+  }
+
+  // Bas de la barre du haut, en px de la carte (0 tant qu'elle est cachée : écran titre). Le monde ne monte pas
+  // plus haut : le passage du Nord-Est et ses navires ne passent jamais dessous.
+  topInset() {
+    const hud = document.getElementById('hud');
+    if (!hud?.offsetHeight) return 0;
+    return Math.max(0, Math.min(this.h / 2, hud.getBoundingClientRect().bottom - this.root.getBoundingClientRect().top));
   }
 
   setView(cx, cy, scale) {
-    scale = Math.max(this.minScale || 1, Math.min(80, scale));
-    const halfH = this.h / 2 / scale;
-    const top = -LAT_TOP + halfH, bottom = -LAT_BOTTOM - halfH;
+    // Tout dézoomé, le monde tient de haut en bas sous la barre du haut, quel que soit le format de l'écran. Sur un
+    // écran très large (32:9), il est alors plus large qu'un tour du monde : il se répète sur les côtés (eachCopy),
+    // deux tours au plus.
+    const T = this.topInset();
+    this.minScale = Math.max((this.h - T) / (LAT_TOP - LAT_BOTTOM), this.w / 720);
+    scale = Math.max(this.minScale, Math.min(80, scale));
+    const top = -LAT_TOP + (this.h / 2 - T) / scale, bottom = -LAT_BOTTOM - this.h / 2 / scale;
     cy = top > bottom ? (top + bottom) / 2 : Math.max(top, Math.min(bottom, cy));
     cx = ((cx + 540) % 360) - 180;
     this.view = { cx, cy, scale };
@@ -271,7 +282,7 @@ export class MapView {
     };
     requestAnimationFrame(step);
   }
-  fitWorld() { this.setView(15, -18, this.minScale); }
+  fitWorld() { this.setView(15, -18, 0); } // 0 : le plus petit zoom, compté avec la barre du haut du moment
 
   // Coordonnées écran d'un point ; la copie du monde la plus proche du centre est choisie (décalée d'un tour du
   // monde pendant eachCopy).
