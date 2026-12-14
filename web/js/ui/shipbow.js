@@ -904,8 +904,13 @@ function frame(S, t) {
   }
   { // deux mouettes, comme sur le profil
     const gy = Math.round(Math.min(H * 0.2, horizon * 0.5)), gx = Math.round((W * 0.6 + t * 5) % (W + 20)) - 10, flap = Math.floor(t * 3) % 2, gc = '#3a464e';
-    const gull = (x, y) => { set(x - 1, y - flap, gc); set(x, y, gc); set(x + 1, y - flap, gc); if (fine) { set(x - 2, y - flap, gc); set(x + 2, y - flap, gc); } };
-    gull(gx, gy); gull(gx + (fine ? 10 : 6), gy + 3);
+    // Aux pixels fins, une mouette en « M » : ailes en pente, bouts qui battent (sinon deux tirets).
+    const GULL = [[-4, -1, 1], [-3, -2, 1], [-2, -2, 0], [-1, -1, 0], [0, 0, 0], [1, -1, 0], [2, -2, 0], [3, -2, 1], [4, -1, 1]];
+    const gull = (x, y) => {
+      if (u >= 1.5) { for (const [dx, dy, tip] of GULL) set(x + dx, y + dy - (tip ? flap : 0), gc); return; }
+      set(x - 1, y - flap, gc); set(x, y, gc); set(x + 1, y - flap, gc); if (fine) { set(x - 2, y - flap, gc); set(x + 2, y - flap, gc); }
+    };
+    gull(gx, gy); gull(gx + Math.round((fine ? 10 : 6) * u), gy + Math.round(3 * u));
   }
   const img = new ImageData(W, H), out = new Uint32Array(img.data.buffer);
   for (let i = 0; i < px.length; i++) out[i] = toInt(px[i] || SKY[0]);
