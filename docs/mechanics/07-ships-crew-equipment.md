@@ -421,7 +421,7 @@ Upgrading costs a hiring bonus = 30 days of the wage difference (never negative)
 comes free (no bonus, base wage) when the Vieux briscards skill reaches rank 3 (`unlock: 'briscard'`, gated in
 `setCrew`), and is shown locked in Port call → Crew until then. If the rank drops (poaching, `loseBriscardPoint`),
 `checkBriscards` puts the crew back to its former level (`ship.crewWas`). Crew level also sets discretion
-(`crewDiscretion` 1 / 0.9 / 0.8 / 0.75 on customs and patrols), XP speed (`learnRate = 1 + 0.25 level`, × 1.2 with the IA de bord), crew
+(`crewDiscretion` 1 / 0.9 / 0.8 / 0.75 on customs and patrols), XP speed (`learnRate = 1 + 0.25 level`), crew
 ransom size, and how precisely the screens give estimates (`info`): risks (`ui/risk.js`), customs odds
 (`riskWords`), dispute odds (`oddsWords`, receipt), what each destination pays (Set sail list: contract count /
 best pay rounded / exact best profit per day with the empty run there, `destPayInfo` in `ui/intel.js`). Wherever
@@ -432,7 +432,8 @@ about your own company (books, values, records, loan room) are always exact.
 
 A new crew starts at 0 XP, or with 2 points for a company with the deed « École de la mer » (`newCrewXp`, [15](15-victories-honours.md)).
 XP = days at sea × learnRate × the seafaring-nation home perk (`seaLearnK`, [03](03-home-ports.md)); points at `XP_STEPS` 60, 150, 270, 420, 600, 810 days (6 points, enough to max
-two skills; max rank 3 per skill). `crewMaxed` = all 6 earned (an automation gate).
+two skills; max rank 3 per skill); with the IA de bord, two more at 1 050 and 1 320 days (`xpSteps`). XP stops at the
+ship's last step (`xpCap`). `crewMaxed` = the 6 base points earned (an automation gate and « École de la mer », never harder with the IA).
 Automation gates (owner's call, [08](08-voyages-routing-ice.md) standing orders): the regular line needs a crew
 confirmé or better with `crewMaxed`; the captain at the helm needs crew level 3 (vieux briscards). A basic crew means
 every order by hand. Player assigns; AI
@@ -530,7 +531,7 @@ Owner's brief: « a few good cards, each for a way of playing », situational is
 | brouilleur (transponder) | embargo fines and coastguard odds × 0.5 (`sanction`), patrol evasion +0.2; always on once fitted | 25 k (stock on caboteur, vieux cargo, polyvalent) | embargo calls, parcels |
 | double_coque | spill × 0.4 (tankers, chem, gas only); lifts the old tanker's single-hull check; keeps a tanker welcome in a fragile-coast port closed after a spill ([09](09-sea-risks.md)) | 20 × gt | the old tanker, fragile coasts |
 | glace (ice class) | +21 days each end of ice season, escort at 40 % (no fuel malus since the port review) | 150 k + 9 gt | Arctic ports, NSR |
-| ia « IA de bord » 🖥 | the crew earns XP × `learn` 1.2 (`gearLearn` in `sim/crew.js`, inside `learnRate`) | 3 % of the new price | a crew still learning |
+| ia « IA de bord » 🖥 | the crew can reach 8 XP points instead of 6 (`steps` 1 050 and 1 320 days, `xpSteps` in `sim/crew.js`); it gives none, they are earned at sea (owner's pick 2026-12-13: « allows 8 points, but does not give them »). XP stops at the ship's last step (`xpCap`), so nothing piles up before it is fitted; once a 7th point is earned it can't be removed (`removeBlock`) | 3 % of the new price | any crew kept long, even at 6 points |
 | rotors « Rotors à vent » 🌬 | fuel × 0.9, `virtue` +0.2 per month at sea (booked on arrival, « rotors à vent »); not on ships with wing sails | 5 % of the new price | long ocean legs |
 | nanos « Nanomachines » 🔧 | self-repair `SELF_REPAIR.perDay` a day up to `SELF_REPAIR.fitted` 80 % (`selfRepairMax` in `sim/tech.js`; ships of 2033 and later repair to 95 % by themselves and can't take it) | 10 % of the new price | late game, no yard trips |
 

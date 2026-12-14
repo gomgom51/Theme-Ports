@@ -35,7 +35,7 @@ import { yardDealDaily } from './yarddeal.js';
 import { resolveProspect } from './prospect.js';
 import { coverage, premiumPerDay } from './insurance.js';
 import { patrolHour } from './patrols.js';
-import { gainXp, aiTrain, hullWear, pointsEarned, XP_STEPS } from './crew.js';
+import { gainXp, aiTrain, hullWear, pointsEarned, xpSteps } from './crew.js';
 import { speedMod, autoFuel, selfRepairDaily, genNow, stepsOf, sealedTransponder, tankOf, isElectric, goodOpen, goodGen } from './tech.js';
 import { WARRANTY_DAYS, ELECTRIC, TECH_TRUST, TECH_START } from '../data/tech.js';
 import { iceDaily, isSeasonal, iceOpen, escortFee, escortText, forecastText } from './ice.js';
@@ -236,7 +236,7 @@ function goodsArrive(state, notes) {
 // et, pour chaque compagnie humaine, une note `newgear` (son film, ui ; sans scène, le message). Chacun une seule fois
 // (state.gearOpen) : une partie chargée ne rejoue pas ceux déjà arrivés (sim/migrations.js).
 const GEAR_NEWS = {
-  ia: 'Les IA de bord deviennent conscientes… de leur utilité. Elles s\'installent au chantier, et les équipages apprennent plus vite.',
+  ia: 'Les IA de bord deviennent conscientes… de leur utilité. Elles s\'installent au chantier, et les équipages peuvent tout leur confier : deux points d\'expérience de plus, à gagner en mer.',
   rotors: 'Ce n\'est pas un poisson d\'avril : les chantiers posent désormais des rotors à vent sur les navires en service. Moins de carburant, et la presse applaudit.',
   nanos: 'Nanomachines : les chantiers les injectent désormais dans les navires en service. Ils se réparent seuls jusqu\'à 80 %.',
 };
@@ -399,7 +399,7 @@ function sailHour(state, ctx, rng, ship, notes) {
     const co = companyOf(state, ship);
     if (co.human) {
       note(state, notes, 'crew', ship, `L'équipage du ${ship.name} a gagné en expérience : une spécialité à choisir (fiche du navire → Équipage).`);
-      news(state, `L'équipage du ${ship.name} (${co.name}) gagne un point d'expérience : ${pointsEarned(ship)} sur ${XP_STEPS.length}.`, { company: co.id, kind: 'fleet' });
+      news(state, `L'équipage du ${ship.name} (${co.name}) gagne un point d'expérience : ${pointsEarned(ship)} sur ${xpSteps(ship).length}.`, { company: co.id, kind: 'fleet' });
     } else aiTrain(ship, T.holds);
   }
 

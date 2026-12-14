@@ -76,7 +76,7 @@ async function embargoOk(app, ship, port, value = 0) {
   ]), 'Oui, commercer');
 }
 import { EQUIPMENT } from '../data/equipment.js';
-import { hasEquip, equipPrice, canEquip, installEquipment, removeEquipment, defence, refitQueue, installBlock, gearOpen } from '../sim/equipment.js';
+import { hasEquip, equipPrice, canEquip, installEquipment, removeEquipment, removeBlock, defence, refitQueue, installBlock, gearOpen } from '../sim/equipment.js';
 import { gearPic, gearWorth, shipBuffs } from './gear.js';
 import { portPlaque } from './portplaque.js';
 import { yardRibbon } from './yards.js';
@@ -901,14 +901,15 @@ function crewSkillsTab(app, ship) {
   const { state } = app;
   const box = h('div');
   const xp = ship.xp || 0, next = crew.nextStep(ship), free = crew.pointsFree(ship);
-  const prev = [0, ...crew.XP_STEPS].filter((x) => x <= xp).pop();
+  const steps = crew.xpSteps(ship), prev = [0, ...steps].filter((x) => x <= xp).pop();
   // Le niveau d'équipage (embauche) vit ici avec les spécialités (revue débutants, 2026-11-30 : il était sous Escale).
   box.append(...crewLevelsSection(app, ship));
   box.append(h('h3', 'Spécialités'));
   box.append(h('p.hint', [
     ship.crew ? `L'équipage apprend en mer, d'autant plus vite qu'il est expérimenté (${CREW_LEVELS[ship.crew].name}). ` : 'L\'équipage apprend en mer. ',
     seaLearnK(state.companies[ship.owner]) > 1 ? `Nation de marins : vos équipages apprennent ${Math.round((seaLearnK(state.companies[ship.owner]) - 1) * 100)} % plus vite. ` : '',
-    `À chaque palier, choisissez une spécialité : ${crew.MAX_RANK} niveaux au plus par spécialité, ${crew.XP_STEPS.length} points en tout. L'équipage reste avec le navire.`,
+    `À chaque palier, choisissez une spécialité : ${crew.MAX_RANK} niveaux au plus par spécialité, ${steps.length} points en tout. L'équipage reste avec le navire.`,
+    steps.length > crew.XP_STEPS.length ? ` L'IA de bord en permet ${steps.length - crew.XP_STEPS.length} de plus, à gagner en mer.` : '',,
   ]));
   const cap = captainCard(app, ship);
   if (cap) box.append(cap); // pas encore de premier point : pas de carte (et surtout pas le mot « null »)
@@ -1168,7 +1169,7 @@ function yardTab(app, ship) {
     const job = queue.find((x) => x.id === r.id), waiting = job && job.start > state.t;
     return row(r, h('span.buff-side', [
       job ? h('span.tag', waiting ? `en file · posé le ${date(job.until)}` : `pose en cours · prêt le ${date(job.until)}`) : null,
-      atSea ? null : h('button.btn.small.ghost', { title: waiting ? 'Pas encore commencé : annulé et remboursé.' : 'Un équipement ne se revend pas.', onclick: () => app.act(() => removeEquipment(state, ship.id, r.id)) }, waiting ? 'Annuler' : 'Retirer'),
+      atSea ? null : h('button.btn.small.ghost', { disabled: !waiting && !!removeBlock(ship, r.id), title: waiting ? 'Pas encore commencé : annulé et remboursé.' : removeBlock(ship, r.id) || 'Un équipement ne se revend pas.', onclick: () => app.act(() => removeEquipment(state, ship.id, r.id)) }, waiting ? 'Annuler' : 'Retirer'),
     ]));
   };
   const group = (label, rows, empty) => [h('div.gear-group', label), rows.length ? h('div.buff-list', rows) : h('p.muted.small', empty)];

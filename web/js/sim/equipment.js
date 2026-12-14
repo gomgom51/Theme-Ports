@@ -3,7 +3,7 @@ import { EQUIPMENT } from '../data/equipment.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { PORTS } from '../data/ports.js';
 import { book, shipById, companyOf, shipLog, portName } from './core.js';
-import { skillDefence, crewFight, crewWire } from './crew.js';
+import { skillDefence, crewFight, crewWire, pointsEarned, xpCap, XP_STEPS } from './crew.js';
 import { techBurn, sealedTransponder, stepsUpTo, selfRepairs } from './tech.js';
 import { START_YEAR } from './util.js';
 import { money } from './format.js';
@@ -83,10 +83,14 @@ export function installEquipment(state, shipId, id) {
   shipLog(state, ship, queued ? `Installation ajoutée à la file du chantier : ${E.name.toLowerCase()}` : `Installation : ${E.name.toLowerCase()}`);
   return { ok: true, price, queued };
 }
+// Ce qui empêche de retirer un équipement : l'IA de bord, dès que l'équipage a gagné un point qu'elle seule permet.
+export const removeBlock = (ship, id) => (EQUIPMENT[id]?.steps && pointsEarned(ship) > XP_STEPS.length ? 'L\'équipage s\'appuie sur elle : il perdrait les points qu\'elle lui permet.' : null);
 export function removeEquipment(state, shipId, id) {
   const ship = shipById(state, shipId);
   if (!ship || !hasEquip(ship, id)) return fail('Rien à retirer.');
   if (ship.status === 'sea') return fail('Impossible en mer.');
+  const block = removeBlock(ship, id);
+  if (block) return fail(block);
   // Encore dans la file, pas commencé : annulé et remboursé, les suivants avancent d'autant.
   const q = refitQueue(state, ship), k = q.findIndex((r) => r.id === id && r.start > state.t);
   if (k >= 0) {
@@ -108,6 +112,7 @@ export function removeEquipment(state, shipId, id) {
     ship.busyUntil -= left;
   }
   ship.equipment = ship.equipment.filter((x) => x !== id);
+  ship.xp = Math.min(ship.xp || 0, xpCap(ship)); // l'avance vers un palier qu'elle ouvrait s'en va avec elle
   shipLog(state, ship, `Retiré : ${EQUIPMENT[id].name.toLowerCase()}`);
   return { ok: true };
 }

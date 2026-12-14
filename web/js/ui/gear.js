@@ -49,7 +49,7 @@ export function gearWorth(state, ship, id) {
   const T = SHIP_TYPES[ship.type];
   if (id === 'citadelle') return { steps: 5, words: 'Indispensable par Aden et la Guinée, inutile ailleurs', title: 'Un navire abordé sans protection est détourné contre rançon.' };
   if (id === 'double_coque') return T.singleHull ? { steps: 5, words: 'Lève le contrôle des simples coques', title: 'Plus d\'amende dans les ports exigeants.' } : { steps: 1, words: 'Pour la vertu et les côtes fragiles', title: 'L\'assurance paie déjà la plupart des marées noires.' };
-  if (id === 'ia') return crewMaxed(ship) ? { steps: 1, words: 'Inutile : l\'équipage a déjà toute son expérience' } : { for: 'Pour un équipage qui apprend encore' };
+  if (id === 'ia') return { for: crewMaxed(ship) ? 'Pour un équipage déjà à 6 points : deux de plus à gagner' : 'Pour un navire gardé longtemps : deux points de plus à gagner' };
   return { for: { cachettes: 'Pour les colis discrets', brouilleur: 'Pour les escales sous embargo et les colis', glace: 'Pour les ports arctiques et le passage du Nord-Est', nanos: 'Pour ne plus repasser au chantier' }[id] || null };
 }
 
