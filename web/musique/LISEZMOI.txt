@@ -21,6 +21,10 @@ Déposez ici vos fichiers MP3 (générés avec Suno, par exemple) sous ces noms 
   (à 175) ; niveau 5 au-delà de 300 M$ (à 600).
   Un niveau atteint est acquis : en repassant sous son seuil, on garde son bureau
   et sa première chanson. Seul le niveau 0 (sous 5 M$) fait revenir le thème du doute.
+  La musique monte dès le seuil franchi, mais ne redescend qu'à 10 % sous lui (MUSIC_MARGIN dans
+  web/js/data/offices.js) : sous 9 M$ pour quitter la seconde chanson du niveau 1, sous 4,5 M$ pour le doute.
+  Quand la seconde chanson d'un niveau commence, une notification le dit (« Vous y arrivez : plus que …
+  avant le niveau suivant. Voici une nouvelle chanson ! »).
   jeu.mp3       en secours, si un thème de niveau manque
   victoire.mp3  courte musique de fin de partie
   generique.mp3 générique de fin (« Port d'attache », fourni par l'auteur) : joué après l'écran
@@ -36,7 +40,7 @@ Déposez ici vos fichiers MP3 (générés avec Suno, par exemple) sous ces noms 
   menace.mp3       un concurrent est à 90 % d'une victoire : compte à rebours
   sans-loi.mp3     l'ordre des mers est sous 20 : « The Harbour March », faite par l'auteur du jeu avec Suno
                    (3 min 33, pochette et métadonnées retirées, -16,4 LUFS, jouée au gain 0,27). Tout le monde
-                   l'entend ; elle passe avant les autres thèmes de situation, sauf « La flotte fantôme » en vue
+                   l'entend ; elle passe avant tous les autres thèmes de situation, « La flotte fantôme » en vue comprise
   Sans ces fichiers, la musique du niveau continue.
 
   Chansons de scène (jouées une fois en entier à la place de la musique, puis la partie reprend la sienne ;

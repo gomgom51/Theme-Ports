@@ -410,8 +410,27 @@ function checkLevels(s) {
   }
 }
 // Thème de situation : une victoire en vue pour vous (75 %), la liste noire, ou un concurrent
-// tout près de gagner (90 %). Sous LAWLESS_SONG_ORDER, l'ordre des mers effondré prend le pas sur tous, sauf sur
-// « La flotte fantôme » en vue, qui garde son thème (choix du propriétaire, 2026-12-11). Calculé une fois par jour de jeu.
+// tout près de gagner (90 %). Sous LAWLESS_SONG_ORDER, l'ordre des mers effondré prend le pas sur tous, « La flotte
+// fantôme » en vue comprise : son thème à 75 %, puis « The Harbour March » sous 20 (choix du propriétaire, 2026-12-13).
+// Calculé une fois par jour de jeu.
+// Morceau du niveau (musicStep) : celui qui joue déjà sert de point de départ, pour la marge avant de redescendre.
+// Gardé par partie et par compagnie : un chargement ou une autre compagnie repartent de leur propre valeur nette.
+let tierCache = { s: null, c: null, step: null };
+function musicTier(s, c) {
+  const prev = tierCache.s === s && tierCache.c === c.id ? tierCache.step : null;
+  const worth = assetWorth(s, c.id), step = musicStep(worth, c.level ?? 0, prev);
+  tierCache = { s, c: c.id, step };
+  if (prev != null && step === prev + 1 && step % 2 === 1) halfwayNote(worth, (step - 1) / 2);
+  return step;
+}
+// Mi-parcours d'un niveau : la seconde chanson du niveau commence. Un mot d'encouragement dit pourquoi la musique change
+// (choix du propriétaire, 2026-12-13), sans son à lui : la nouvelle chanson suffit. Musique coupée : rien à annoncer.
+function halfwayNote(worth, tier) {
+  if (!app.audio.settings.music) return;
+  const next = OFFICE_TIERS[tier + 1];
+  toast(next ? `🎵 Vous y arrivez : plus que ${money(Math.max(0, next.min - worth))} avant le niveau ${tier + 2}. Voici une nouvelle chanson !`
+    : '🎵 Le sommet vous va bien : voici une nouvelle chanson !', { kind: 'money', timeout: 9000 });
+}
 let moodCache = { key: null, mood: null };
 function musicMood(s, c) {
   const key = `${c.id}:${Math.floor(s.t / 24)}`;
@@ -423,7 +442,7 @@ function musicMood(s, c) {
     if (f >= VICTORY.alerts[0] && f > best) { best = f; mood = k; }
     for (const o of s.companies) if (o.id !== c.id && !o.bankrupt) rival = Math.max(rival, victoryProgress(s, o, k).frac);
   }
-  if (mood !== 'shadow' && orderOf(s) < LAWLESS_SONG_ORDER) mood = 'lawless'; // le monde entier l'entend
+  if (orderOf(s) < LAWLESS_SONG_ORDER) mood = 'lawless'; // le monde entier l'entend, la flotte fantôme aussi
   // Sur la liste noire : la première chanson, puis la seconde après deux ans (le chemin de l'ombre est long).
   if (!mood && c.blacklisted) mood = s.t - c.blacklisted.t >= BLACKLIST_SONG_YEARS * 365 * 24 ? 'blacklistb' : 'blacklist';
   if (!mood && rival >= VICTORY.alerts[1]) mood = 'menace';
@@ -591,7 +610,7 @@ function updateHud() {
     $('#rail-news-new').hidden = !hasUnread(s, seenOf(s, c.id).news); // losange sarcelle : du nouveau dans le journal
     checkLevels(s);
     renderOpps(app); // cartes d'opportunité (affaires en or, aide d'urgence)
-    app.audio.setMusicTier(musicStep(assetWorth(s, c.id), c.level ?? 0));
+    app.audio.setMusicTier(musicTier(s, c));
     app.audio.setMusicMood(musicMood(s, c));
     // Juke-box : les chansons méritées se débloquent pour toutes les parties, même sans le son.
     const day = Math.floor(s.t / HOURS_PER_DAY);
