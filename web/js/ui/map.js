@@ -1011,17 +1011,17 @@ export class MapView {
           if (!sel) drawEggUnder(this, g, fx, x + ox, y + oy, ship, t, moving); // halos, sous la coque
           // Le double du capitaine Naruto, avant le navire (sa fumée vient avec les autres touches).
           const twin = !sel && eggClone(this, fx, ship, t, x + ox, y + oy);
-          if (twin) this.drawShip(g, x + ox + twin.dx, y + oy + twin.dy, ship, heading, company.color, own, false, moving ? v.speed : 0);
-          const hf = this.drawShip(g, x + ox, y + oy, ship, heading, company.color, own, sel, moving ? v.speed : 0);
+          if (twin) this.drawShip(g, x + ox + twin.dx, y + oy + twin.dy, ship, heading, company.color, own, moving ? v.speed : 0);
+          const hf = this.drawShip(g, x + ox, y + oy, ship, heading, company.color, own, moving ? v.speed : 0);
           drawEggFx(this, g, fx, x + ox, y + oy, hf, pos, ship, t, moving);
           return hf;
         };
-        const half = drawn(false);
+        drawn(false);
         this.shipScreenPos.push({ id: ship.id, x, y, own });
         if (ship.id === ui.selectedShip) late.push(() => {
-          // Le navire choisi repasse au-dessus des noms des ports, avec son anneau et son nom.
-          drawn(true);
-          this.label(g, x + ox + Math.min(9, half.hw * 0.5), y + oy - half.hh - 7, ship.name);
+          // Le navire choisi repasse au-dessus des noms des ports, son nom sur un fanion de toile pointé sur lui.
+          const hf = drawn(true);
+          this.nameFlag(g, hf.mid, hf.top, ship.name, company.color);
         });
       }
     });
@@ -1126,7 +1126,7 @@ export class MapView {
   // Navire en mer, au choix du joueur (☰ → Affichage) : de profil (mapships.js), tourné vers l'est ou l'ouest, ou
   // tourné vers son cap à l'écran (mapheading.js : trois quarts ou du dessus). Le sillage dit l'allure (vitesse en
   // nœuds, 0 à l'arrêt).
-  drawShip(g, x, y, ship, heading, color, own, selected, speed) {
+  drawShip(g, x, y, ship, heading, color, own, speed) {
     const key = artKey(ship.type, ship.gen, ship.opts), view = mapShipView();
     const opts = { moving: speed > 0, speed, pace: paceOf(ship.type, speed), soot: this.state ? sootOf(this.state, ship) : 0, t: this.animT || 0, seed: (ship.id * 0.618) % 1 * 6.28, smoke: this.view.scale >= 10, zoom: this.shipZ };
     let half;
@@ -1143,10 +1143,6 @@ export class MapView {
       half.dir = headingDir(heading, view);
     }
     half.pace = opts.pace; // pour les touches des œufs de Pâques (ui/mapeggs.js) : l'allure et le sens de l'étrave
-    if (selected) {
-      g.beginPath(); g.arc(x, y, Math.max(13, half.r + 3), 0, Math.PI * 2);
-      g.strokeStyle = C.portHl; g.lineWidth = 2.2; g.stroke();
-    }
     return half;
   }
 
@@ -1223,21 +1219,12 @@ export class MapView {
       const ships = live.get(t.port)?.find((gr) => gr.co === t.co)?.ships;
       if (!ships) continue;
       const sel = ships.find((s) => s.id === this.ui?.selectedShip);
-      if (sel) { // l'anneau sous la pastille
-        roundRect(g, t.x - 3 * u, t.y - 3 * u, t.w + 6 * u, t.h + 6 * u, t.h / 2 + 3 * u);
-        g.strokeStyle = C.portHl; g.lineWidth = 2.4 * u; g.stroke();
-      }
       if (t.own) {
         let kind = null;
         for (const s of ships) { const kd = portActivity(s); if (!kind || urgency(kd) > urgency(kind)) kind = kd; }
         g.save(); g.translate(t.x + t.w - t.k, t.y - t.k); g.scale(0.72, 0.72); this.statusBadge(g, 0, 0, kind, now); g.restore();
       }
-      if (sel) {
-        // Son nom au-delà de la dernière étiquette du port (de l'autre côté, il y a le nom du port).
-        const row = tags.filter((o) => o.row === t.row); // les étiquettes de ce nom (sur cette copie du monde)
-        if (t.side === 'left') this.label(g, Math.min(...row.map((o) => o.x)) - 7 * u, t.y + t.h / 2, sel.name, 'right');
-        else this.label(g, Math.max(...row.map((o) => o.x + o.w)) + 7 * u, t.y + t.h / 2, sel.name);
-      }
+      if (sel) this.nameFlag(g, t.x + t.w / 2, t.y - 2 * u, sel.name, state.companies[t.co]?.color || C.ink); // son fanion pointé sur l'étiquette
       for (const s of ships) this.shipScreenPos.push({ id: s.id, x: t.x + t.w / 2, y: t.y + t.h / 2, own: t.own, docked: true });
     }
   }
@@ -1511,16 +1498,45 @@ export class MapView {
   }
 
   // Nom du navire sélectionné (lui seul, choix du propriétaire), au pochoir comme partout ailleurs.
-  label(g, x, y, text, align = 'left') {
+  // Fanion du navire choisi (choix du propriétaire 2026-12-14, à la place de l'anneau et du nom au trait) : son nom au
+  // pochoir sur un carré de toile à voile (trame fine, ourlet replié), le pavillon de sa compagnie à gauche, une pointe
+  // vers le navire (cx : milieu, top : haut de sa coque ou de son étiquette). Toile plus blanche que les terres et bord
+  // d'encre : il se lit aussi au-dessus d'un continent. Il flotte doucement ; immobile sans animations.
+  nameFlag(g, cx, top, name, color) {
+    const u = mapSize().ui, bob = reducedMotion() ? 0 : Math.sin((this.animT || 0) * 2.6) * 1.5 * u;
     g.save();
-    g.textAlign = align;
-    g.font = `700 ${Math.round(15 * mapSize().ui)}px PdaIcons, "Stardos Stencil", Georgia, serif`;
-    g.textBaseline = 'middle';
-    g.lineJoin = 'round'; g.lineWidth = 3.5; g.strokeStyle = C.halo;
-    g.strokeText(text, x, y);
-    g.fillStyle = C.ink; g.fillText(text, x, y);
+    g.font = `700 ${Math.round(14 * u)}px PdaIcons, "Stardos Stencil", Georgia, serif`;
+    const tw = g.measureText(name).width, h = 22 * u, fw = 10 * u, w = tw + fw + 22 * u, tip = 7 * u;
+    const by = Math.round(top - 5 * u - tip - h + bob), bx = Math.round(cx - w / 2);
+    const shape = () => {
+      roundRect(g, bx, by, w, h, 3 * u);
+      g.moveTo(cx - 6 * u, by + h - 1); g.lineTo(cx, by + h + tip); g.lineTo(cx + 6 * u, by + h - 1); g.closePath();
+    };
+    g.shadowColor = 'rgba(20,30,45,0.4)'; g.shadowBlur = 5 * u; g.shadowOffsetY = 2 * u;
+    shape(); g.fillStyle = '#f8f4ea'; g.fill();
+    g.shadowColor = 'transparent';
+    // Trame de la toile, quelques fils plus clairs ou plus sombres (fixés par le nom : ils ne bougent pas), l'ourlet.
+    g.save(); g.clip();
+    const st = Math.max(2, Math.round(2 * u));
+    g.fillStyle = 'rgba(120,98,60,0.09)';
+    for (let x = bx; x < bx + w; x += st) g.fillRect(x, by, 1, h + tip);
+    for (let y = by; y < by + h + tip; y += st) g.fillRect(bx, y, w, 1);
+    let seed = 7;
+    for (const ch of name) seed = (seed * 31 + ch.charCodeAt(0)) % 2147483647;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 40; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.22)' : 'rgba(120,98,60,0.16)'; g.fillRect(bx + rnd() * w, by + rnd() * h, st, 1); }
+    roundRect(g, bx + 2.5 * u, by + 2.5 * u, w - 5 * u, h - 5 * u, 1.5 * u);
+    g.strokeStyle = 'rgba(120,98,60,0.45)'; g.lineWidth = Math.max(1, 0.8 * u); g.stroke();
+    g.restore();
+    shape(); g.lineWidth = 1.6 * u; g.strokeStyle = C.ink; g.stroke();
+    const fx = bx + 8 * u, fy = by + h / 2 - 4 * u;
+    g.fillStyle = color; g.fillRect(fx, fy, fw, 8 * u);
+    g.lineWidth = 1.2 * u; g.strokeRect(fx, fy, fw, 8 * u);
+    g.fillStyle = C.ink; g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.fillText(name, fx + fw + 6 * u, by + h / 2 + 1 * u);
     g.restore();
   }
+
 
   // Le nom d'une ville (drapeau et traits compris) ou son point sous ce point de l'écran.
   nameAt(x, y) {
