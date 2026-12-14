@@ -27,7 +27,7 @@ riche de la planète.
   coûte moins cher mais consomme plus, s'use vite et tombe en panne.
 * **17 marchandises**, chacune avec sa taille de lot : le brut voyage en
   superpétroliers, les machines en petits lots. Huit marchandises d'avenir (sable de silice,
-  conteneurs de centres de données, hydrogène, vaccins…) arrivent de 2029 à 2033, en contrats réservés
+  data centers modulaires, hydrogène, vaccins…) arrivent de 2029 à 2033, en contrats réservés
   aux navires neufs. Contrats de **cabotage** pour les
   petits navires, **grands volumes** au départ des ports profonds.
 * **Deux façons de gagner de l'argent** :
