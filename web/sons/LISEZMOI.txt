@@ -93,6 +93,16 @@ oeufs/naruto-nom-*.mp3, oeufs/naruto-*.mp3  voix du capitaine « Naruto » (au b
             le baptême, puis un sur dix), réplique de baptême originale acceptée par l'auteur, celle du départ est la sienne,
             faites avec ElevenLabs comme ci-dessus (voix « Philippine - Animation Creator », éraillée, / « Valf » ; en
             français une voix de femme comme le doublage, choix de l'auteur du 2026-12-13), -21 LUFS
+oeufs/ichigo-nom-*.mp3, oeufs/ichigo-*.mp3, oeufs/ichigo-pirates-*.mp3  voix du capitaine « Ichigo » (au baptême, au
+            départ : le premier après le baptême, puis un sur dix, et chaque fois que son navire repousse des pirates),
+            répliques de l'auteur du jeu, faites avec ElevenLabs comme ci-dessus (voix « Victor - Punchy » / « Harry -
+            Fierce Warrior »), -21 LUFS
+oeufs/gon-nom-*.mp3, oeufs/gon-*.mp3  voix du capitaine « Gon » (au baptême, puis au départ : le premier après le
+            baptême, puis un sur dix), répliques originales acceptées par l'auteur, faites avec ElevenLabs comme ci-dessus
+            (voix « Lucie » / « Clover » ; des voix de jeune femme comme le doublage, choix de l'auteur du 2026-12-14), -21 LUFS
+oeufs/luffy-depart-*.mp3  voix du capitaine « Luffy » au départ (le premier après le baptême, puis un sur dix),
+            réplique originale acceptée par l'auteur, faite avec ElevenLabs comme ci-dessus (voix « Nana Hanabusa », la même
+            que son cri japonais du baptême), -21 LUFS
 oeufs/tatiana-*.mp3  voix des œufs « Tatiana » (choix de l'auteur), enregistrées par l'auteur du jeu, une prise pour
             les deux langues : navire (au baptême « bateau » ou « beau », au hasard ; « bon-vent » au premier départ
             après le baptême puis un sur dix), capitaine (« capitaine » au baptême, « bon-vent » aux départs comme le
