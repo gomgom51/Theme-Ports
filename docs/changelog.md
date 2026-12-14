@@ -22,7 +22,7 @@ for the final balance pass).
   5 000 $ a day in pirate waters (3 days minimum), with the chance to repel boarders shown before and after.
 - **The transponder stays on.** Once fitted it can no longer be switched off: no gap in the track and no collision
   malus.
-- **Future equipment.** The onboard AI (2029, raises the crew's cap from 6 to 8 skill points, still earned at sea),
+- **Future equipment.** The onboard AI (2029, the crew learns 15 % faster and can reach 8 skill points instead of 6, still earned at sea),
   wind rotors (2032, less fuel and a little virtue every month at sea) and nanomachines (2033, the hull repairs
   itself) are fitted at a yard once they arrive, each announced by a short film.
 - **Rivals fit equipment too,** by route and age: protection or guards on pirate routes, hiding places for the shadow

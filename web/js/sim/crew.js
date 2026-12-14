@@ -51,8 +51,9 @@ export const nextStep = (ship) => xpSteps(ship).find((x) => (ship.xp || 0) < x) 
 // Expérience au maximum : les six paliers de tout équipage (automatisation, « École de la mer ») ; l'IA de bord n'en
 // fait pas une condition plus dure.
 export const crewMaxed = (ship) => pointsEarned(ship) >= XP_STEPS.length;
-// k : nation de marins (port d'attache, home.seaLearnK), × 1,25… ; 1 sinon.
-export const learnRate = (ship, k = 1) => (1 + 0.25 * (ship.crew || 0)) * k;
+// k : nation de marins (port d'attache, home.seaLearnK), × 1,25… ; 1 sinon. IA de bord (data/equipment.js `learn`) : × 1,15.
+export const gearLearn = (ship) => (ship?.equipment || []).reduce((m, id) => m * (EQUIPMENT[id]?.learn || 1), 1);
+export const learnRate = (ship, k = 1) => (1 + 0.25 * (ship.crew || 0)) * k * gearLearn(ship);
 
 // Effets.
 export const skillSpeed = (ship) => 1 + 0.015 * rank(ship, 'mecanique');

@@ -169,7 +169,7 @@ export async function takeBackFlow(app, ship) {
     // Jours de mer pour regagner le palier perdu, au rythme de l'équipage d'avant.
     const k = crew.pointsEarned(ship);
     const st = crew.xpSteps(ship);
-    const days = Math.round((st[k - 1] - (k >= 2 ? st[k - 2] : 0)) / crew.learnRate({ crew: ship.crewWas || 0 }, seaLearnK(state.companies[ship.owner])));
+    const days = Math.round((st[k - 1] - (k >= 2 ? st[k - 2] : 0)) / crew.learnRate({ crew: ship.crewWas || 0, equipment: ship.equipment }, seaLearnK(state.companies[ship.owner])));
     const ok = await dialog({
       title: 'Reprendre la barre ?',
       body: h('div', [

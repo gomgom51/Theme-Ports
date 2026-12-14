@@ -421,7 +421,7 @@ Upgrading costs a hiring bonus = 30 days of the wage difference (never negative)
 comes free (no bonus, base wage) when the Vieux briscards skill reaches rank 3 (`unlock: 'briscard'`, gated in
 `setCrew`), and is shown locked in Port call → Crew until then. If the rank drops (poaching, `loseBriscardPoint`),
 `checkBriscards` puts the crew back to its former level (`ship.crewWas`). Crew level also sets discretion
-(`crewDiscretion` 1 / 0.9 / 0.8 / 0.75 on customs and patrols), XP speed (`learnRate = 1 + 0.25 level`), crew
+(`crewDiscretion` 1 / 0.9 / 0.8 / 0.75 on customs and patrols), XP speed (`learnRate = 1 + 0.25 level`, × 1.15 with the IA de bord), crew
 ransom size, and how precisely the screens give estimates (`info`): risks (`ui/risk.js`), customs odds
 (`riskWords`), dispute odds (`oddsWords`, receipt), what each destination pays (Set sail list: contract count /
 best pay rounded / exact best profit per day with the empty run there, `destPayInfo` in `ui/intel.js`). Wherever
@@ -531,7 +531,7 @@ Owner's brief: « a few good cards, each for a way of playing », situational is
 | brouilleur (transponder) | embargo fines and coastguard odds × 0.5 (`sanction`), patrol evasion +0.2; always on once fitted | 25 k (stock on caboteur, vieux cargo, polyvalent) | embargo calls, parcels |
 | double_coque | spill × 0.4 (tankers, chem, gas only); lifts the old tanker's single-hull check; keeps a tanker welcome in a fragile-coast port closed after a spill ([09](09-sea-risks.md)) | 20 × gt | the old tanker, fragile coasts |
 | glace (ice class) | +21 days each end of ice season, escort at 40 % (no fuel malus since the port review) | 150 k + 9 gt | Arctic ports, NSR |
-| ia « IA de bord » 🖥 | the crew can reach 8 XP points instead of 6 (`steps` 1 050 and 1 320 days, `xpSteps` in `sim/crew.js`); it gives none, they are earned at sea (owner's pick 2026-12-13: « allows 8 points, but does not give them »). XP stops at the ship's last step (`xpCap`), so nothing piles up before it is fitted; once a 7th point is earned it can't be removed (`removeBlock`) | 3 % of the new price | any crew kept long, even at 6 points |
+| ia « IA de bord » 🖥 | the crew earns XP × `learn` 1.15 (`gearLearn` in `sim/crew.js`, inside `learnRate`; owner's pick 2026-12-14, « 8 and 15 % faster ») and can reach 8 XP points instead of 6 (`steps` 1 050 and 1 320 days, `xpSteps` in `sim/crew.js`); it gives none, they are earned at sea (owner's pick 2026-12-13: « allows 8 points, but does not give them »). XP stops at the ship's last step (`xpCap`), so nothing piles up before it is fitted; once a 7th point is earned it can't be removed (`removeBlock`) | 3 % of the new price | any crew kept long, even at 6 points |
 | rotors « Rotors à vent » 🌬 | fuel × 0.9, `virtue` +0.2 per month at sea (booked on arrival, « rotors à vent »); not on ships with wing sails | 5 % of the new price | long ocean legs |
 | nanos « Nanomachines » 🔧 | self-repair `SELF_REPAIR.perDay` a day up to `SELF_REPAIR.fitted` 80 % (`selfRepairMax` in `sim/tech.js`; ships of 2033 and later repair to 95 % by themselves and can't take it) | 10 % of the new price | late game, no yard trips |
 
