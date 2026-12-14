@@ -1,5 +1,5 @@
 // Le navire vu de l'avant, de trois quarts (choix du propriétaire 2026-12-13) : l'image en tête des onglets Escale et
-// Chantier. À quai (navire au port), il est amarré le long d'un quai dont le poste suit le type de navire ; en mer, il
+// Chantier. À quai (navire au port), il est amarré au quai d'un terminal dont le poste et le parc suivent le type de navire ; en mer, il
 // avance en eau libre. Tout vient de SHIP_ART (futureships.js : générations futures comprises) : une maquette en cubes
 // au mètre près (coque aux normales exactes, château, cheminée aux couleurs de la compagnie, cargaison et apparaux aux
 // pièces et proportions du profil de pixelship.js), rendue en perspective douce, pixel par pixel, jamais une image tournée.
@@ -559,6 +559,9 @@ function renderModel(M, cam, fine, o = {}) {
   for (let Z = 0; Z < nz; Z++) for (let Y = 0; Y < ny; Y++) for (let X = 0; X < nx; X++) {
     const m = grid[X + nx * (Y + ny * Z)];
     if (!m) continue;
+    let open = false; // un cube tout entouré (l'intérieur de la coque) ne montre aucune face : on passe vite
+    for (const [fx, fy, fz] of FACES) if (fx * dir[0] + fy * dir[1] + fz * dir[2] > 0.01 && !has(X + fx, Y + fy, Z + fz)) { open = true; break; }
+    if (!open) continue;
     const U0 = X - cx0, V0 = Y - cyv, Zc = Z - z0;
     // Normale douce : d'où vient le vide autour du cube.
     let gx = 0, gy = 0, gz = 0;
@@ -716,7 +719,8 @@ function frameShip(key, o, W, H, WL) {
   for (let i = 0; i < 3; i++) {
     const cam = { yaw: YAW, pitch, dist: DIST };
     const projW = A.B * 1.1 + A.L * Math.sin(YAW), projH = hAir + A.L * Math.sin(pitch) * 0.55;
-    const q0 = 2 * Math.max(projH / (H * 0.74), projW / (W * 0.66));
+    // Rendus grossiers à la taille d'un petit cadre (214 px) : les rapports mesurés ne dépendent pas de la finesse.
+    const q0 = 2 * Math.max(projH / (H * 0.74), projW / (W * 0.66)) * Math.max(1, W / 214);
     const R0 = renderModel(buildModel(key, { ...o, q: q0, fine: false, port: false }), cam, false);
     const sw0 = R0.ship[1] - R0.ship[0], sh0 = R0.stem[1] - R0.ship[2];
     let a0 = 0;
@@ -753,6 +757,7 @@ const toInt = (h) => {
 // ---------- Une image : ciel, côte, mer ou bassin, fumée, navire et quai, reflet, écume, mouettes ----------
 function frame(S, t) {
   const { W, H, fine, docked, R, ox, oy, horizon } = S;
+  const u = Math.max(1, H / 59); // écume et embruns à l'échelle du cadre (dessiné autrefois à 214 × 59, pixels fins depuis)
   const px = new Array(W * H).fill(null);
   const set = (x, y, c) => { if (x >= 0 && y >= 0 && x < W && y < H) px[y * W + x] = c; };
   const sea = fine ? SEA_FINE : SEA_CHUNKY;
@@ -792,7 +797,7 @@ function frame(S, t) {
     for (let x = 0; x < W; x++) px[y * W + x] = fr > 0.75 && bay(x, y) < (fr - 0.75) * 3 ? nxt : sea[i];
     for (let j = 0; j < (docked ? 1 : fine ? 3 : 2); j++) {
       if (docked && !(y % 2)) continue;
-      const len = 2 + Math.floor(d * (docked ? (fine ? 6 : 4) : fine ? 8 : 5)), seed = (y * 7919 + j * 104729 + (docked ? 104729 : 0)) % 9973;
+      const len = Math.round((2 + Math.floor(d * (docked ? (fine ? 6 : 4) : fine ? 8 : 5))) * u), seed = (y * 7919 + j * 104729 + (docked ? 104729 : 0)) % 9973;
       const v = docked ? 2 + d * 4 : 5 + d * 9;
       const xx = Math.floor((((seed * 13.37 + t * v * (y % 2 ? 1 : -0.7)) % (W + 20)) + W + 20) % (W + 20)) - 10;
       for (let k = 0; k < len; k++) if (xx + k >= 0 && xx + k < W) px[y * W + xx + k] = d < 0.35 ? '#a9d3d6' : sea[Math.max(0, i - (docked ? 1 : 2))];
@@ -871,12 +876,12 @@ function frame(S, t) {
     for (let x = Math.floor(bx - span * 1.6); x <= bx + span * 1.6; x++) {
       const d = Math.abs(x - bx) / span, wob = Math.sin(x * 0.7 + t * 6) * 0.6;
       if (d <= 1.05) {
-        const hgt = Math.round((fine ? 2.5 : 1.5) * (1 - d) ** 1.5 + 1 + wob * 0.5);
-        for (let k = 0; k < hgt; k++) if (bay(x, by - k) < 0.85 - k * 0.15) set(x, by - k, k ? FOAM : FOAM2);
-        set(x, by + 1, FOAM2);
+        const hgt = Math.round(((fine ? 2.5 : 1.5) * (1 - d) ** 1.5 + 1 + wob * 0.5) * u);
+        for (let k = 0; k < hgt; k++) if (bay(x, by - k) < 0.85 - (k / u) * 0.15) set(x, by - k, k >= u ? FOAM : FOAM2);
+        for (let k = 1; k <= u; k++) set(x, by + k, FOAM2);
       } else {
-        const e = d - 1, yy = by + Math.round(e * (fine ? 5 : 3) + wob), ph = (e * 3 - t * 1.4) % 1;
-        if (((ph + 1) % 1) < 0.55 && bay(x, yy) < 0.9 - e * 0.9) set(x, yy, e < 0.3 ? FOAM : FOAM2);
+        const e = d - 1, yy = by + Math.round((e * (fine ? 5 : 3) + wob) * u), ph = (e * 3 - t * 1.4) % 1;
+        if (((ph + 1) % 1) < 0.55 && bay(x, yy) < 0.9 - e * 0.9) for (let k = 0; k < u; k++) set(x, yy + k, e < 0.3 ? FOAM : FOAM2);
       }
     }
   }
@@ -886,11 +891,12 @@ function frame(S, t) {
     const ring = R.flying === 'hover';
     for (const [cx0, cy0] of R.contacts) {
       const cx = Math.round(cx0 + ox), cy = Math.round(cy0 + oy);
-      if (ring) { if (bay(cx + Math.floor(t * 6), cy) < 0.7) set(cx, cy, FOAM); if (bay(cx, cy - 1 + Math.floor(t * 3)) < 0.35) set(cx, cy - 1, FOAM2); continue; }
-      for (let dx = -2; dx <= 2; dx++) set(cx + dx, cy, Math.abs(dx) < 2 ? FOAM : FOAM2);
-      for (let dx = -1; dx <= 1; dx++) if (bay(cx + dx, cy - 1 + Math.floor(t * 4)) < 0.75) set(cx + dx, cy - 1, FOAM);
-      if (fine && bay(cx, cy - 2 + Math.floor(t * 4)) < 0.5) set(cx, cy - 2, FOAM2);
-      for (let k = 3; k < (fine ? 12 : 8); k++) { // traînée
+      const U = Math.round(u);
+      if (ring) { for (let dx = 0; dx < U; dx++) { if (bay(cx + dx + Math.floor(t * 6), cy) < 0.7) set(cx + dx, cy, FOAM); if (bay(cx + dx, cy - 1 + Math.floor(t * 3)) < 0.35) set(cx + dx, cy - 1, FOAM2); } continue; }
+      for (let dx = -2 * U; dx <= 2 * U; dx++) for (let k = 0; k < U; k++) set(cx + dx, cy + k, Math.abs(dx) < 2 * U ? FOAM : FOAM2);
+      for (let dx = -U; dx <= U; dx++) for (let k = 1; k <= U; k++) if (bay(cx + dx, cy - k + Math.floor(t * 4)) < 0.75) set(cx + dx, cy - k, FOAM);
+      if (fine) for (let k = U + 1; k <= 2 * U; k++) if (bay(cx, cy - k + Math.floor(t * 4)) < 0.5) set(cx, cy - k, FOAM2);
+      for (let k = 3 * U; k < (fine ? 12 : 8) * U; k++) { // traînée
         const x = Math.round(cx + ax * k), y = Math.round(cy + ay * k + (k % 2));
         if (bay(x + Math.floor(t * 5), y) < 0.8 - k * 0.06) set(x, y, k < 6 ? FOAM : FOAM2);
       }
@@ -906,6 +912,7 @@ function frame(S, t) {
   return img;
 }
 
-// Dans pixelship.js : pixelShipMarkup(…, { view: 'bow', docked }) ; dessin plafonné à 240 pixels de large (le grand
-// cadre fait environ 214 × 59 à 2560 × 1440), au-delà les pixels grossissent : la maquette reste rapide et le grain constant.
-registerView('bow', { maxW: 240, build, frame });
+// Dans pixelship.js : pixelShipMarkup(…, { view: 'bow', docked }). Pixels fins (choix du propriétaire 2026-12-14) : un
+// pixel d'écran par pixel du dessin, plafonné à 480 de large (le grand cadre fait environ 428 × 118 à 2560 × 1440) ; au-delà
+// les pixels grossissent, la maquette reste rapide. En style gros pixels, plafond à moitié (240), comme avant.
+registerView('bow', { maxW: 480, build, frame });

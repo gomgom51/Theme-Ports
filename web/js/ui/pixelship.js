@@ -1436,6 +1436,15 @@ function cssScale(st, w) {
   return w >= 400 ? 2 : 1;
 }
 const cache = new Map(); // rendus fixes déjà calculés (les panneaux se redessinent souvent)
+// Maquettes des autres vues gardées entre deux ouvertures d'onglet (200 à 500 ms à refaire) : les dernières seulement.
+const viewBuilds = new Map();
+function viewBuild(key, make) {
+  let S = viewBuilds.get(key);
+  if (S) viewBuilds.delete(key); else S = make();
+  viewBuilds.set(key, S);
+  if (viewBuilds.size > 6) viewBuilds.delete(viewBuilds.keys().next().value);
+  return S;
+}
 const CACHE_MAX = 160;
 const mounted = new Set();
 const animated = new Set();
@@ -1464,8 +1473,11 @@ function paint(el) {
   const w = el.clientWidth, h = el.clientHeight;
   if (!w || !h) return;
   const dpr = pixelRatio(), st = shipStyle(); // pixels de l'écran par px CSS, zoom de l'interface compris
-  const vw = views.get(data.v); // autre vue (vu de l'avant) : dessin plafonné à vw.maxW pixels de large
-  const dev = Math.max(1, Math.round(cssScale(st, w) * dpr), vw ? Math.ceil((w * dpr) / vw.maxW) : 1);
+  // Autre vue (vu de l'avant) : pixels fins, un pixel d'écran par pixel du dessin, plafonné à vw.maxW de large ; en gros
+  // pixels, la taille du profil et un plafond deux fois plus bas.
+  const vw = views.get(data.v), chunky = st === 'chunky';
+  const dev = vw ? Math.max(1, chunky ? Math.round(cssScale(st, w) * dpr) : 1, Math.ceil((w * dpr) / (chunky ? vw.maxW / 2 : vw.maxW)))
+    : Math.max(1, Math.round(cssScale(st, w) * dpr));
   const W = Math.ceil((w * dpr) / dev), H = Math.ceil((h * dpr) / dev);
   let cv = el.querySelector('canvas');
   if (!cv) { cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true'); el.appendChild(cv); }
@@ -1484,7 +1496,7 @@ function paint(el) {
   cv.style.left = `${Math.round(((w - cssW) / 2) * dpr) / dpr}px`; cv.style.top = `${Math.round(((h - cssH) / 2) * dpr) / dpr}px`;
   const g = cv.getContext('2d');
   if (anim) {
-    if (el._pxKey !== key) { el._pxKey = key; el._pxShip = make(data.t, o); el._pxDraw = draw; }
+    if (el._pxKey !== key) { el._pxKey = key; el._pxShip = vw ? viewBuild(key, () => make(data.t, o)) : make(data.t, o); el._pxDraw = draw; }
     animated.add(el);
     g.putImageData(draw(el._pxShip, performance.now() / 1000), 0, 0);
     startLoop();
