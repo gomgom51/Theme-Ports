@@ -52,7 +52,7 @@ export function marksKey(state, me) {
 }
 
 // Le mot-clé de l'état sur son étiquette (en capitales à l'écran).
-const LABEL = { ice: 'Pris par les glaces', embargo: 'Embargo', fragile: 'Côte fragile', grudge: 'Gang hostile', strike: 'Grève des dockers', ban: 'Marée noire', vendetta: 'Vendetta', works: 'Grands travaux', storm: 'Ouragan : port fermé' };
+const LABEL = { ice: 'Pris par les glaces', embargo: 'Embargo', fragile: 'Côte fragile', grudge: 'Gang hostile', strike: 'Grève des dockers', ban: 'Marée noire', vendetta: 'Vendetta', works: 'Grands travaux', storm: 'Ouragan sur le port' };
 
 // Les traits sous le nom, empilés (un par état, toute la largeur), sur un liseré crème.
 export function drawUnderline(g, x1, x2, y, u, marks) {

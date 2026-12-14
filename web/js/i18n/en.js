@@ -6045,7 +6045,7 @@ export default {
   "ouragan · jusqu'au {0}": "hurricane · until {0}",
   "ouragan · du {0} au {1}": "hurricane · from {0} to {1}",
   "Ouragan · {0}": "Hurricane · {0}",
-  "Ouragan : port fermé": "Hurricane: port closed",
+  "Ouragan sur le port": "Hurricane at the port",
   "Ouragans sur les ports": "Hurricanes on ports",
   "fermé": "closed",
   "engorgé": "congested",
