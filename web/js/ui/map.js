@@ -1269,8 +1269,9 @@ export class MapView {
   // Tempête : bandes nuageuses en spirale autour du centre (sens inverse des aiguilles d'une montre
   // au nord, dans le sens au sud), œil et mur de l'œil pour les cyclones tropicaux. Les nuages grisent avec la force
   // (blancs à 7, gris sombre à 12 ; choix du propriétaire 2026-12-14). Sous la force d'un ouragan (HURRICANE.force) :
-  // halo teinté selon la force (jaune 7-8, orange 9). À partir d'elle : la zone de danger exacte (s.radius, liseré
-  // outremer à hachures), la mer assombrie, la pluie, la trajectoire prévue, et à 11-12 des éclairs jaune pâle.
+  // halo teinté selon la force (jaune 7-8, orange 9). À partir d'elle : la mer assombrie et la pluie sur la zone de
+  // danger (s.radius), sans trait de bord (choix du propriétaire 2026-12-14 : l'anneau hachuré de la v0.044 était
+  // « un peu trop »), la trajectoire prévue, et à 11-12 des éclairs jaune pâle.
   // Petite à l'écran : le symbole météo du cyclone.
   drawStorm(g, x, y, r, s, now) {
     const TAU = Math.PI * 2, u = mapSize().ui;
@@ -1282,23 +1283,12 @@ export class MapView {
     const grey = Math.max(0, Math.min(1, (s.force - 7) / 5)); // 0 à force 7, 1 à force 12
     const mix = (a, b) => a.map((v, i) => Math.round(v + (b[i] - v) * grey)).join(',');
     if (wild) {
-      // Mer assombrie sous l'ouragan, puis la zone de danger : là où sa force s'applique.
+      // Mer assombrie et pluie sur la zone de danger (là où sa force s'applique), sans trait de bord.
       const dg = g.createRadialGradient(x, y, 0, x, y, r * 1.1);
       dg.addColorStop(0, 'rgba(38,62,104,0.30)'); dg.addColorStop(0.6, 'rgba(38,62,104,0.15)'); dg.addColorStop(1, 'rgba(38,62,104,0)');
       g.fillStyle = dg; g.beginPath(); g.arc(x, y, r * 1.1, 0, TAU); g.fill();
       if (r >= 22) {
         g.save();
-        g.fillStyle = 'rgba(36,36,184,0.06)'; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
-        g.lineWidth = 4 * u; g.strokeStyle = 'rgba(251,248,241,0.8)'; g.stroke();
-        g.lineWidth = 1.8 * u; g.strokeStyle = 'rgba(36,36,184,0.95)'; g.stroke();
-        // Hachures tournées vers l'intérieur : le mur de la tempête (ni une zone de pirates, ni l'anneau d'un embargo).
-        const nh = Math.max(16, Math.round((TAU * r) / (10 * u)));
-        g.beginPath();
-        for (let i = 0; i < nh; i++) {
-          const a = (i / nh) * TAU, c = Math.cos(a), sn = Math.sin(a);
-          g.moveTo(x + c * r, y + sn * r); g.lineTo(x + c * (r - 5.5 * u), y + sn * (r - 5.5 * u));
-        }
-        g.lineWidth = 1.5 * u; g.stroke();
         // Pluie : de fines hachures obliques sous les bandes.
         g.beginPath(); g.arc(x, y, r * 0.92, 0, TAU); g.clip();
         g.beginPath();
