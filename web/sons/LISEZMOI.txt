@@ -115,8 +115,8 @@ oeufs/ramius-octobre-*.mp3  Octobre Rouge au baptême, Ramius au baptême et au 
             grave d'un vieux commandant ; les quatre répliques découpées dans sa prise d'essai, choisie par l'auteur /
             en anglais « Maksim - Raw Unpolished Deep » ; refaites le jour même pour une voix plus grave, demande de l'auteur)
 oeufs/octobre-rouge-sonar.mp3  Octobre Rouge au départ, au lieu de la corne : fichier fourni par l'auteur du jeu
-            (2026-12-14), « Sonar 830Hz synthesized » de muray sur Freesound (n° 684783 ; licence à garder avec le fichier,
-            à vérifier sur freesound.org/s/684783 : CC0 = rien à faire, CC BY = créditer « muray »). Ses deux premiers pings
+            (2026-12-14), « Sonar 830Hz synthesized » de muray sur Freesound (n° 684783 ; licence Creative Commons, vérifiée
+            par l'auteur du jeu le 2026-12-14 ; crédit : « muray », freesound.org/s/684783). Ses deux premiers pings
             (3 s, choix de l'auteur), fondu sur la fin, -21 LUFS
 oeufs/hyperion-*.mp3, oeufs/raynor-nom-*.mp3, oeufs/raynor-*.mp3, oeufs/raynor-hyperion-*.mp3  l'Hypérion au baptême,
             Raynor au baptême et au départ, Raynor sur l'Hypérion (voix « Michel Nice » / « Boone »)
