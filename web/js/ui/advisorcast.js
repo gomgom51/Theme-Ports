@@ -1,6 +1,6 @@
 // Les cinq conseillers, dessinés au pixel (80 × 80) : chacun est une fonction draw(state) → Pix.
-// state : { mouth, blink ('open' | 'half' | 'closed'), brow (humeur), lift (sourcils levés 0/1), dy (hochement 0/1),
-//           t (n° d'image), gesture (0..1) }
+// state : { mouth, blink ('open' | 'half' | 'closed' | 'lid'), brow (humeur), lift (sourcils levés 0/1), dy (hochement 0/1),
+//           gy (geste de Max) }
 import { W, H, CX, Pix, mix, maskOf, inPoly, inEll, sym, fill, outline, lit, stamp, stampC, line, hash, bay, hex } from './advisorkit.js';
 import { LAND_COARSE } from '../data/world.js';
 import { drawHead, drawNeck, eyes, brows, nose, mouth, lines, faceHW } from './advisorface.js';
@@ -196,176 +196,144 @@ export function drawMax(st = {}) {
 
 
 // =====================================================================================================
-// PRINCE ZAFIR, « l'Acheteur » : ghutra tout blanc et agal noir, barbe noire taillée, regard lourd, sans sourire ;
-// bisht noir bordé d'or sur le thobe blanc ; faucon chaperonné sur son gant. Fond : majlis, mur turquoise à motif
-// d'étoiles dorées, fenêtre en arc à gauche (la lumière vient d'elle).
+// PETRUȚA MARINESCU, « DG », capitaine du port de Constanța : la quarantaine, châtain clair aux épaules, raie sur le côté,
+// paupières un peu lourdes sur des yeux gris-vert, bouche fermée (elle parle peu) ; manteau de laine rouge au col relevé,
+// écharpe de laine noire dont un pan descend jusqu'en bas. Fond : son port, le quai de pierre, une coque amarrée à
+// droite, un remorqueur sur la mer Noire à gauche, ciel couvert percé de soleil à gauche.
 // =====================================================================================================
-const ZAF = {
-  skin: ['#5a301f', '#8e5435', '#b97a52', '#d39769', '#e6b588'],
-  cloth: ['#8a95a3', '#bfc8d2', '#e7ebf0', '#f7f9fb', '#ffffff'],
-  bisht: ['#080707', '#151210', '#241e1a', '#383029', '#50463d'],
-  beard: ['#0b0807', '#17110e', '#241a15', '#3a2c24', '#56443a'],
-  iris: '#4a2a16',
+const PET = {
+  skin: ['#7a4436', '#bb7c66', '#e3ab90', '#f3c9ae', '#fde6d4'],
+  hair: ['#2e1c10', '#523620', '#7a5634', '#a07a4c', '#c8a26a'],
+  iris: '#62787a',
+  coat: ['#3a080b', '#640f13', '#93191d', '#bb2629', '#dc4842'],    // laine rouge
+  scarf: ['#060608', '#111116', '#1d1d24', '#2c2c36', '#42424e'],   // laine noire
+  red: ['#4a0e0c', '#7c1a16', '#b52a22', '#d9483a'],                 // remorqueur, ligne de flottaison
 };
-function zafirBackground(p) {
-  // mur turquoise profond, plus clair près de la fenêtre
-  gradient(p, ['#0f3a40', '#155058', '#1d6670', '#287a80'], (x, y) => 2.6 - x / 32 - y / 160);
-  // treillis d'étoiles à huit branches dorées (petites, discrètes)
-  for (let y = 4; y < H; y += 10) for (let x = 30 + ((y / 10) % 2) * 5; x < W; x += 10) {
-    const g = x < 50 ? '#c79a3e' : '#9c7630';
-    for (const [dx, dy] of [[0, -2], [0, 2], [-2, 0], [2, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]]) p.set(x + dx, y + dy, g, 0);
-    p.set(x, y, '#e9c66a', 0);
-  }
-  // fenêtre en arc brisé à gauche : ciel doré et mer lointaine, encadrement de pierre claire
-  const arch = (px, py) => px > 2 && px < 24 && (py > 22 || ((px - 13) / 11) ** 2 + ((py - 22) / 16) ** 2 <= 1 && Math.abs(px - 13) < 11 - (22 - py) * 0.25);
-  const frameM = maskOf((px, py) => arch(px + 1.5, py) || arch(px - 1.5, py) || arch(px, py + 1.5));
-  for (const [x, y] of frameM) p.set(x, y, x < 13 ? '#e8d6b0' : '#b9a27a', 0);
-  const win = maskOf(arch);
-  for (const [x, y] of win) {
-    const v = y < 46 ? 3.4 - y / 20 + (hash(x, y, 1) > 0.5 ? 0 : 0) : 0;
-    const sky = ['#f9d98c', '#fbe6a8', '#fdf1c8', '#fff8e2'];
-    let b = Math.floor(clamp(v, 0, 3)); if (clamp(v, 0, 3) - b > bay(x, y)) b = Math.min(3, b + 1);
-    p.set(x, y, y < 46 ? sky[b] : y < 50 ? '#7fb3c4' : (y + x) % 5 === 0 ? '#a8d0dc' : '#5f97ab', 0);
-  }
-  // soleil bas dans la fenêtre
-  for (const [x, y] of maskOf(inEll(9, 42, 4, 4))) p.set(x, y, '#fffbe8', 0);
-  // lumière qui entre (sol et mur, tramée)
-  for (let y = 50; y < H; y++) for (let x = 0; x < 26; x++) if (!win.some(([a, b]) => a === x && b === y) && bay(x, y) < 0.18) p.set(x, y, '#3f8f90', 0);
+function petBackground(p) {
+  const R = PET.red;
+  gradient(p, ['#5a6470', '#76808a', '#98a0a6', '#bcc0c0', '#dcdad0'], (x, y) => 4.4 - Math.hypot(x - 4, y - 2) / 20);
+  // rayons de soleil entre les nuages, à gauche
+  for (let y = 0; y < 44; y++) for (let x = 0; x < 50; x++) { const a = Math.atan2(y - 2, x - 4); if (Math.abs(Math.sin(a * 7)) < 0.18 && bay(x, y) < 0.3 - y / 160) p.set(x, y, '#f4eedc', 0); }
+  for (const [cx, cy, rx] of [[22, 8, 9], [34, 6, 7], [62, 10, 11], [74, 7, 8]]) for (const [x, y] of maskOf(inEll(cx, cy, rx, rx * 0.4))) p.set(x, y, y < cy ? '#d8d8d4' : '#a8acb0', 0);
+  // mer Noire
+  for (let y = 36; y < 56; y++) for (let x = 0; x < W; x++) p.set(x, y, (x * 7 + y * 5) % 17 === 0 ? '#7c908a' : y < 38 ? '#56686a' : '#3a4c4e', 0);
+  // remorqueur rouge et blanc qui entre par la gauche, son sillage
+  for (let x = 0; x < 8; x++) { p.set(x, 46, R[3], 0); p.set(x, 47, R[2], 0); if (x < 7) p.set(x, 48, R[1], 0); }
+  for (let y = 42; y < 46; y++) for (let x = 1; x < 6; x++) p.set(x, y, y === 42 ? '#b8b0a0' : x === 1 ? '#ffffff' : y === 44 ? '#2a3440' : '#e8e2d4', 0);
+  for (let y = 39; y < 42; y++) { p.set(3, y, '#2a2a2e', 0); p.set(4, y, R[1], 0); }
+  p.set(8, 48, '#e8f0f0', 0); p.set(9, 49, '#e8f0f0', 0);
+  // grande coque sombre amarrée à droite, aussières qui descendent vers une bitte
+  const hull = maskOf(inPoly([[50, 20], [80, 20], [80, 56], [56, 56], [52, 40]]));
+  fill(p, hull, ['#0e0e12', '#1a1a20', '#26262e', '#363642', '#4a4a58'], (px) => 2.2 - (px - 50) / 26, 0, 3);
+  outline(p, hull, ['#060608', '#1a1a20'], { dark: '#060608' });
+  for (let x = 51; x < W; x++) { p.set(x, 20, '#c8c0b0', 0); p.set(x, 46, R[1], 0); p.set(x, 47, R[2], 0); }   // pavois et ligne de flottaison
+  for (const [x, y] of [[60, 24], [68, 23]]) for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) p.set(x + i, y + j, (i + j) % 2 ? '#3a3a44' : '#5a5a66', 0); // écubiers
+  line(p, 62, 27, 46, 58, '#d8ccaa'); line(p, 70, 26, 48, 58, '#b8ac8a');
+  // quai de pierre et bitte d'amarrage
+  for (let y = 56; y < H; y++) for (let x = 0; x < W; x++) p.set(x, y, y === 56 ? '#c8bea8' : (x + (Math.floor(y / 4) % 2) * 5) % 10 === 0 || y % 4 === 3 ? '#6a6458' : '#948a76', 0);
+  for (let y = 54; y < 60; y++) for (let x = 44; x < 50; x++) p.set(x, y, y === 54 ? '#3a3e46' : x === 44 ? '#4a505a' : '#22262c', 0);
 }
-// Faucon chaperonné sur le gant (à droite) : chaperon de cuir à plumet, bec crochu, poitrine barrée, ailes ardoise.
-function falcon(p, t = 0, ruffle = 0) {
-  // faucon pèlerin de face sur le poing ganté : calotte ardoise, moustaches noires sur joues blanches, cercle jaune
-  // autour des yeux, bec crochu, poitrine crème barrée, ailes repliées ardoise, pattes jaunes.
-  const x0 = 56, y0 = 30 + (ruffle ? 1 : 0);
-  const pal = { o: '#121216', K: '#2a303c', k: '#3e4858', y: '#f0b429', Y: '#ffd45e', e: '#08080a', g: '#ffffff', b: '#1d2029', B: '#5c6a82',
-    w: '#f4efe4', W: '#d8d0bf', c: '#eee2c8', C: '#cbbd9c', x: '#5e5444', S: '#4b5870', s: '#323b4c', T: '#6f819c', t: '#93a6c0', f: '#e3a12a', F: '#a8741a' };
-  const rows = [
-    '.......ooooo....',
-    '.....ooKKKKKoo..',
-    '....oKKkkkkkKKo.',
-    '...oKkyyykkkkKo.',
-    '...oKyegykkkkKKo',
-    '.ooKKyyyKkkkkKKo',
-    'oBYYwKKKkkkkkKKo',
-    'obbBwwKwwkkkKKo.',
-    'oobowwKwwwkKKKo.',
-    '..o.owKwwwwKKKo.',
-    '...oKwKwwwwwKKo.',
-    'oTSKwWcccccWKSso',
-    'oTSSccxxccxxSSso',
-    'oTSScccccccccsso',
-    'oTSSxxccxxccSsso',
-    'otTSccccccccSsso',
-    'otTScxxccxxcSsso',
-    'otTSScccccccSsso',
-    'otTSScxxccxxSsso',
-    '.otTSSccccSSsso.',
-    '.otTStSxxSSSsso.',
-    '..otTtSSSSSsso..',
-    '...otStSSSSso...',
-    '....oFfoofFo....',
-    '...ofFffffFfo...',
-  ];
-  stamp(p, x0, y0, rows, pal);
-  void t;
+// Bouches : lèvre haute fine, lèvre basse un peu pleine, trait doux ; elle bouge peu les lèvres.
+// « bine » : l'ombre d'un sourire, pour son plus grand compliment.
+const PET_MOUTHS = {
+  rest: ['...UUUU...', '.kKKKKKKk.', '..LlLLLL..', '...ssss...'],
+  flat: ['..........', '.kKKKKKKk.', '..LLLLLL..', '...ssss...'],
+  talkA: ['...UUUU...', '.kKKKKKKk.', '..KDDDDK..', '..LlLLLL..', '...ssss...'],
+  talkB: ['...UUUU...', '.kKTTTTKk.', '..KDDDDK..', '..LlLLLL..', '...ssss...'],
+  talkO: ['...UUUU...', '..kKKKKk..', '...KDDK...', '...LlLL...', '....ss....'],
+  bine: ['k........k', '.kUUUUUUk.', '..KKKKKK..', '..LlLLLL..', '...ssss...'],
+};
+// Visage : ovale, front haut et large, pommettes pleines, menton petit et rond ; pli de paupière marqué, petit creux
+// sous l'œil, sourcils fins et doux placés haut, nez droit au bout arrondi, joues un peu rosées.
+function petFace(p, o, st) {
+  const dy = o.dy, sk = PET.skin, ey = o.eyeY + dy;
+  const blink = st.blink || 'open';
+  eyes(p, o, blink);
+  if (blink !== 'closed') for (let i = 1; i < 6; i++) { p.set(30 + i, ey - 1, mix(sk[2], sk[1], 0.55)); p.set(49 - i, ey - 1, mix(sk[2], sk[1], 0.8)); }
+  for (const i of [2, 3, 4]) { p.set(30 + i, ey + 3, mix(sk[2], sk[1], 0.3)); p.set(49 - i, ey + 3, mix(sk[2], sk[1], 0.5)); }
+  brows(p, o, st.brow || 'soft', st.lift || 0);
+  nose(p, o, 'mid');
+  const rows = PET_MOUTHS[st.mouth] || PET_MOUTHS.rest;
+  stampC(p, o.mouthY + dy, rows, { K: '#7a3a34', k: mix('#7a3a34', sk[2], 0.5), U: o.lipU, L: o.lip, l: o.lipL, T: '#f4efe6', D: '#4a1c1e', s: mix(sk[2], sk[1], 0.7) });
+  p.set(31, 36 + dy, sk[3]); p.set(32, 36 + dy, sk[3]); p.set(31, 37 + dy, sk[3]);
+  p.set(47, 37 + dy, mix(sk[2], sk[1], 0.3));
+  p.set(31, 38 + dy, mix(sk[3], '#e88a80', 0.25)); p.set(32, 38 + dy, mix(sk[2], '#e88a80', 0.2)); p.set(47, 38 + dy, mix(sk[2], '#d07a70', 0.2));
 }
-// Avant-bras droit du prince (à l'écran à droite) dans la manche du bisht, gant de cuir fauve tenu à l'horizontale.
-function zafirArm(p) {
-  const sl = ZAF.bisht;
-  const sleeve = maskOf(inPoly([[58, 80], [62, 66], [70, 62], [80, 62], [80, 80]]));
-  fill(p, sleeve, sl, (px, py) => 2.6 - (px - 58) / 14 - (py - 62) / 30, 5, 3);
-  outline(p, sleeve, sl, { allDark: true });
-  // bordure dorée au bout de la manche
-  for (let y = 62; y < 72; y++) { const x = Math.round(62 - (y - 66) * 0.3 + (y < 66 ? (66 - y) * 2 : 0)); }
-  const gl = ['#3b2414', '#6a4024', '#93603a', '#b98452', '#d6a774'];
-  // gantelet évasé (vers la manche) puis poing fermé sous les serres
-  const cuff = maskOf(inPoly([[63, 52.5], [75, 50], [77, 66], [64, 65]]));
-  fill(p, cuff, gl, (px, py) => 2.4 - (px - 63) / 12 - (py - 52) / 20, 6, 3);
-  outline(p, cuff, gl, { allDark: true });
-  for (let y = 51; y < 66; y++) p.set(Math.round(74.5 + (y - 51) * 0.1), y, gl[3]);
-  for (let y = 53; y < 65; y += 2) p.set(Math.round(73.5 + (y - 51) * 0.1), y, gl[1]); // piqûres
-  const fist = maskOf((px, py) => (((px - 61) / 7) ** 2 + ((py - 59) / 6) ** 2 <= 1) && py > 54);
-  fill(p, fist, gl, (px, py) => 3 - (px - 55) / 10 - (py - 54) / 8, 6, 3);
-  outline(p, fist, gl, { allDark: true });
-  // jointures (bosses) et plis des doigts, de longueurs différentes
-  for (const [x, y, l] of [[56, 57, 3], [56, 59, 5], [57, 61, 4], [59, 63, 2]]) for (let i = 0; i < l; i++) p.set(x + i, y, gl[1]);
-  p.set(55, 58, gl[0]); p.set(55, 60, gl[0]); p.set(56, 62, gl[0]);
-  p.set(57, 56, gl[4]); p.set(58, 55, gl[4]);
+// Cheveux, derrière : la masse lisse qui tombe derrière le cou et sur les épaules, pointes plus claires, un peu inégales.
+function petHairBack(p, dy) {
+  const h = PET.hair;
+  const m = maskOf((px, py) => {
+    const y = py - dy, ax = Math.abs(px - CX);
+    const crown = ((px - CX) / 14.8) ** 2 + ((y - 24.5) / 17) ** 2 <= 1;
+    const end = 57.6 + Math.round(Math.sin(px * 0.85) * 0.9 + (ax > 13 ? 0.6 : 0));
+    return crown || (y > 24.5 && y < end && ax < 14.8 + (y > 40 ? (y - 40) * 0.16 : 0));
+  });
+  fill(p, m, h, (px, py) => {
+    const y = py - dy, ax = Math.abs(px - CX);
+    let v = 1.5 + (lit((px - CX) / 16, (y - 20) / 22) - 0.4) * 2.2;
+    if (Math.round(px * 0.8) % 3 === 0) v -= 0.5;                                 // mèches droites
+    if (hash(Math.round(px * 0.8), 3) < 0.25) v += 0.6;                           // mèches plus claires
+    if (y > 50) v += 0.4;                                                          // pointes plus claires
+    if (ax < 6 && y > 44) v -= 1.2;                                                // ombre derrière le cou
+    return v;
+  }, 4, 3);
+  outline(p, m, h, { allDark: true });
 }
-
-export function drawZafir(st = {}) {
+// Cheveux, devant : raie sur le côté gauche, la masse balayée vers la droite sur le front, longueurs sur les joues.
+function petHairFront(p, dy) {
+  const h = PET.hair, PART = 35;
+  const edgeY = (px) => px <= PART ? 14.5 + (PART - px) * 1.6 : px <= 45 ? 14.5 + (px - PART) * 0.42 : 18.7 + (px - 45) * 1.5;
+  const m = maskOf((px, py) => {
+    const y = py - dy, ax = Math.abs(px - CX);
+    const crown = ((px - CX) / 14.8) ** 2 + ((y - 24.5) / 17) ** 2 <= 1;
+    const side = y > 18 && ax > (px < CX ? 10.8 : 11) && y < 49 - (ax < 11.8 ? 3 : 0) && ax < 14.8 + (y > 40 ? (y - 40) * 0.16 : 0);
+    return side || (crown && y < edgeY(px));
+  });
+  fill(p, m, h, (px, py) => {
+    const y = py - dy, ax = Math.abs(px - CX);
+    let v = 1.9 + (lit((px - CX) / 14, (y - 18) / 16) - 0.42) * 2.2;
+    const r = Math.hypot(px - 40, (y - 25) * 1.05), a = Math.atan2(y - 25, px - 40);
+    if (r > 12 && r < 14 && a < -1.5 && a > -2.6) v += 1.1;                     // reflet du lissé, côté lumière
+    if (y < edgeY(px) && px > PART + 1) { const s = ((px * 0.45 - y * 0.9) % 3.6 + 3.6) % 3.6; if (s < 0.8) v -= 0.7; } // mèches balayées
+    if (ax > 10 && Math.round(px * 0.8) % 3 === 0) v -= 0.5;
+    if (ax > 10 && hash(Math.round(px * 0.8), 3) < 0.25) v += 0.6;
+    if (px > CX + 2 && y > 22) v -= 0.4;
+    return v;
+  }, 4, 4);
+  outline(p, m, h, { skip: (x, y, e) => e.d && Math.abs(x + 0.5 - CX) < 10 });
+  for (let y = 9; y < 15; y++) p.set(PART, y + dy, h[0]);                       // raie
+}
+// Écharpe de laine noire : un tour autour du cou, un large pan qui descend jusqu'en bas ; côtes du tricot.
+function petScarf(p, dy) {
+  const m = maskOf((px, py) => {
+    const y = py - dy, ax = Math.abs(px - CX);
+    return (y > 50 && y < 57.5 && ax < 10 - Math.max(0, y - 54) * 0.5) || (y >= 55 && y < 81 && Math.abs(px - (38 - (y - 55) * 0.08)) < 4.4 + (y - 55) * 0.06);
+  });
+  fill(p, m, PET.scarf, (px, py) => 2.5 - (px - CX) / 9 - (py - dy > 60 ? 0.3 : 0), 6, 4);
+  outline(p, m, PET.scarf, { allDark: true, dark: '#000000' });
+  for (const [x, y] of m) { const yy = y - dy; if ((yy < 56 && yy % 2 === 0 && x % 3 === 0) || (yy >= 57 && x % 2 === 0 && yy % 3 !== 0)) p.set(x, y, mix(p.get(x, y), '#000000', 0.35)); }
+}
+export function drawPetruta(st = {}) {
   const p = new Pix();
   const dy = st.dy || 0;
-  zafirBackground(p);
-  // bisht noir sur les épaules
-  const half = [[34, 55], [26, 57], [16, 60], [9, 64], [4, 70], [1, 76], [0, 80]];
-  torso(p, half, ZAF.bisht, 5, { top: 57 });
-  // thobe blanc au milieu, col officier
-  const thobe = maskOf(inPoly([[33.5, 54], [46.5, 54], [45.5, 80], [34.5, 80]]));
-  fill(p, thobe, ZAF.cloth, (px) => 2.7 - (px - CX) / 7, 6);
-  // bordures d'or du bisht (zari) qui descendent en V ouvert
-  for (let y = 56; y < H; y++) {
-    const off = (y - 56) * 0.18;
-    for (const side of [-1, 1]) {
-      const xe = Math.round(CX + side * (6.5 + off));
-      for (let k = 0; k < 3; k++) {
-        const x = xe + side * k;
-        const col = k === 1 ? ((y % 3 === 0) ? '#fff0a8' : '#e6b84a') : side < 0 ? '#b5862e' : '#8a6420';
-        p.set(x, y, col);
-      }
-      p.set(xe - side, y, ZAF.bisht[0]);
-    }
-  }
-  const o = { skin: ZAF.skin, top: 18, cheekY: 30, jawY: 43, chinY: 52, hwF: 11, hwC: 12.4, hwJ: 11.4, hwChin: 5, eyeY: 31, mouthY: 43, dy,
-    iris: ZAF.iris, brow: '#120c0a', browS: '#3a2a22', lash: '#120a08', lip: '#7a3f30', lipL: '#9a5442', neck: { hw: 6, y1: 57 }, ears: false };
-  // ghutra : dessus de la tête et pans qui tombent de chaque côté du visage jusque sur les épaules
-  const gh = maskOf((px, py) => {
-    const y = py - dy;
-    const crown = ((px - CX) / 16.5) ** 2 + ((y - 25) / 19) ** 2 <= 1 && y < 26;
-    const drape = y >= 24 && y < 74 && Math.abs(px - CX) < 16 + Math.max(0, y - 44) * 0.5 && Math.abs(px - CX) > (y < 56 ? 0 : 8 + (y - 56) * 0.75);
-    return crown || drape;
-  });
-  fill(p, gh, ZAF.cloth, (px, py) => {
-    const y = py - dy, nx = (px - CX) / 17;
-    let v = 2.75 + (lit(nx * 0.9, (y - 22) / 26) - 0.45) * 2.6;
-    // plis des pans : sillons doux qui s'écartent vers le bas
-    const ax = Math.abs(px - CX);
-    if (y > 28) { const f = (ax - 12 - (y - 28) * 0.22); const d = Math.abs(f - Math.round(f / 5) * 5); if (d < 0.6) v -= 0.9; else if (d < 1.3 && f > Math.round(f / 5) * 5) v -= 0.35; }
-    return Math.min(v, 3.9);
-  }, 6, 4);
-  outline(p, gh, ZAF.cloth, { allDark: true, dark: '#5e6773' });
-  // ombre du ghutra sur les joues (bords du visage plus sombres) : géré par le visage ; cou dans l'ombre
+  const C = PET.coat;
+  petBackground(p);
+  torso(p, [[34, 55], [26, 57], [17, 59.5], [10.5, 62.5], [6, 68], [3.5, 74], [2.5, 80]], C, 5, { top: 57 });
+  // col relevé (deux grandes pointes) et deux rangées de gros boutons de corne noire
+  const colL = maskOf(inPoly([[34, 50], [27, 53], [25, 60], [29, 66], [36, 72], [37, 58]]));
+  const colR = maskOf(inPoly([[46, 50], [53, 53], [55, 60], [51, 66], [44, 72], [43, 58]]));
+  fill(p, colL, C, (px, py) => 3.2 - (py - 50) / 20, 5); fill(p, colR, C, (px, py) => 1.9 - (py - 50) / 25, 5);
+  outline(p, colL, C, { allDark: true }); outline(p, colR, C, { allDark: true });
+  for (const [x, y] of [[31, 73], [31, 78], [48, 73], [48, 78]]) stamp(p, x, y, ['.hb.', 'hbbd', '.dd.'], { h: '#6a5a58', b: '#1c1416', d: '#060404' });
+  const o = { skin: PET.skin, top: 18, cheekY: 30, jawY: 43, chinY: 51, hwF: 10.9, hwC: 11.9, hwJ: 10.1, hwChin: 4.5, eyeY: 31, mouthY: 43, dy,
+    iris: PET.iris, brow: '#6a4a32', browS: '#9a7258', lash: '#2a1a14', lip: '#b8706a', lipL: '#d08e84', lipU: '#a05e58', fem: true,
+    neck: { hw: 4.6, y1: 58.5 }, noNeck: true, glint: '#fffaf2', white: '#f6f0ea', browGap: 1 };
+  petHairBack(p, dy);
+  drawNeck(p, o);
+  petScarf(p, dy);
   drawHead(p, o);
-  // barbe noire taillée : pattes le long des joues, menton, moustache reliée
-  const hw = faceHW(o);
-  const beard = maskOf((px, py) => {
-    const y = py - dy, w = hw(y); if (w <= 0) return false;
-    const ax = Math.abs(px - CX);
-    if (ax > w - 0.2) return false;
-    const cheekLine = 36 + (12.4 - ax) * 0.55; // ligne de barbe nette, en diagonale
-    const side = ax > w - 3.2 && y > 36;
-    const low = y > cheekLine && y > 39;
-    return (side || low) && !(y < 41.5 && ax < 8.5 && y > 38.5 && ax > 5.5 && false);
-  });
-  fill(p, beard, ZAF.beard, (px, py) => 2.2 - (px - CX) / 9 + (py - dy < 46 ? 0.2 : 0) - (py - dy > 50 ? 0.5 : 0), 8, 3);
-  outline(p, beard, ZAF.beard, { allDark: true, skip: (x, y, e) => !e.u, dark: ZAF.beard[1] });
-  // peau autour de la bouche (la barbe s'ouvre pour les lèvres)
-  eyes(p, o, st.blink || 'stare');
-  brows(p, o, st.brow || 'hard', st.lift || 0);
-  nose(p, o, 'strong');
-  // moustache pleine reliée à la barbe
-  stampC(p, 41 + dy, ['..MMMMMMMM..', '.MMMMMMMMMM.', 'MMmm....mmMM'], { M: ZAF.beard[2], m: ZAF.beard[3] });
-  mouth(p, o, st.mouth || 'rest', 1);
-  // ghutra : bord avant sur le front (pli net, pointe légère au milieu) et agal noir à double cordon
-  const front = maskOf((px, py) => { const y = py - dy, ax = Math.abs(px - CX); return ax < 14.5 && y >= 17 + ax * 0.06 && y < 21 - ax * 0.1 + (ax < 2 ? 0.8 : 0); });
-  fill(p, front, ZAF.cloth, (px, py) => (py - dy > 19.5 ? 1.4 : 3.2) - (px - CX) / 14, 6);
-  for (let x = 23; x < 57; x++) {
-    const ax = Math.abs(x + 0.5 - CX), yb = Math.round(10.4 + (1 - (ax / 16) ** 2) * 1.6 + dy);
-    if (ax > 15.6) continue;
-    p.set(x, yb, '#0d0d0f'); p.set(x, yb + 1, x < 40 ? '#4a4a52' : '#2a2a30'); p.set(x, yb + 2, '#0d0d0f'); p.set(x, yb + 3, x < 40 ? '#3a3a42' : '#1d1d22'); p.set(x, yb + 4, '#0d0d0f');
-  }
-  zafirArm(p);
-  falcon(p, st.t || 0, st.gesture > 0.5 ? 1 : 0);
+  petHairFront(p, dy);
+  petFace(p, o, st);
   return p;
 }
 
@@ -799,8 +767,7 @@ export function drawViktor(st = {}) {
   return p;
 }
 
-// petruta : le dessin du prince Zafir, provisoire, jusqu'à son portrait (fil « Draw the advisor portraits »).
-export const CAST = { max: drawMax, petruta: drawZafir, grace: drawGrace, leo: drawLeo, viktor: drawViktor };
+export const CAST = { max: drawMax, petruta: drawPetruta, grace: drawGrace, leo: drawLeo, viktor: drawViktor };
 
 // ---------- Cadre ----------
 // Cadre de bois sombre (4 pixels du dessin) autour du portrait 80 × 80 → 88 × 88. Lumière en haut à gauche :

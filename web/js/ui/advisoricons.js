@@ -82,38 +82,35 @@ const max = () =>
   shape(rect(4.2, 49.6, 11.4, 4, 1.4), MAX.gold, { shade: 'M10 48H18V55H10Z' });
 
 // =====================================================================================================
-// Prince Zafir : ghutra tout blanc qui tombe sur les épaules, agal noir à double cordon, barbe noire taillée, regard dur,
-// bisht noir bordé d'or sur le thobe blanc ; faucon sur son gant de fauconnier, à droite.
+// Petruța Marinescu : châtain clair lisse aux épaules, raie sur le côté gauche, la masse balayée sur le front vers la
+// droite ; regard posé (paupières un peu lourdes), yeux gris-vert, bouche fermée ; manteau rouge au col relevé, écharpe
+// noire dont un pan descend tout droit.
 // =====================================================================================================
-const ZAF = { skin: ['#9c6440', '#c98d62', '#e8b48a'], beard: ['#0b0807', '#1d1612', '#3a2c24'], bisht: ['#151210', '#2a2420', '#50463d'],
-  gold: ['#a8781e', '#e6b84a', '#fff0a8'], slate: ['#323b4c', '#4b5870', '#7486a0'], cream: ['#cbbd9c', '#efe4cc', '#fffaf0'], glove: ['#6a4024', '#93603a', '#b98452'] };
-const zafir = () =>
-  shape('M7 64Q8 52 21 48.5L32 52L43 48.5Q56 52 57 64Z', ZAF.bisht, { shade: 'M39 46H60V66H39Z', light: 'M12 57Q14 52 19 50.5Q15 54 14 58Z' }) +
-  shape('M26 49.5L32 52L38 49.5L36.6 64H27.4Z', WHITE, { shade: 'M32.5 48H41V66H32.5Z' }) +
-  line('M26.2 50.5L27.6 63.5M37.8 50.5L36.4 63.5', ZAF.gold[1], 2.2) +
-  inside('M13 55Q11 33 15.6 19Q19.6 6 32 6Q44.4 6 48.4 19Q53 33 51 55Q45 51 42 42H22Q19 51 13 55Z', WHITE[1],
-    `<path d="M41 4H60V60H41Z" fill="${WHITE[0]}"/>` + line('M17.4 33V51M20.4 38V48M46.6 33V51M43.6 38V48', WHITE[0], 1.2), 2.6) +
-  neck(ZAF.skin) + head(ZAF.skin, { ears: false }) +
-  shape('M22 33Q22.5 45.6 32 45.6Q41.5 45.6 42 33Q40 38.6 32 38.2Q24 38.6 22 33Z', ZAF.beard, { shade: 'M37.5 30H46V48H37.5Z' }) +
-  shape('M26.6 36.4Q32 33.8 37.4 36.4Q35 37.6 32 37Q29 37.6 26.6 36.4Z', ZAF.beard, { w: 1.6 }) +
-  line('M29.2 40.2H34.8', '#9a5442', 1.6) +
-  inside('M18 26Q17.4 8 32 8Q46.6 8 46 26Q43 20.2 32 20.2Q21 20.2 18 26Z', WHITE[1],
-    `<path d="M40 4H50V30H40Z" fill="${WHITE[0]}"/><path d="M22.6 19.4Q27 17.4 31 17.6Q26.6 18.6 23.6 21Z" fill="#ffffff"/>`, 2.6) +
-  // agal noir à double cordon posé haut sur le crâne, le ghutra blanc encadre le front dessous
-  line('M18.2 14Q32 8.6 45.8 14', K, 2.7) + line('M18.4 17.3Q32 11.9 45.6 17.3', K, 2.7) +
-  eyes('#4a2a16', { narrow: true }) + line('M23.2 23.4L30.4 25.6M33.6 25.6L40.8 23.4', K, 2.6) + nose(ZAF.skin) +
-  // faucon sur le gant (à droite), tourné vers le prince : capuchon ardoise, joue claire barrée d'une moustache sombre,
-  // grand plastron crème moucheté, bec jaune crochu, cercle jaune autour de l'œil
-  shape('M47.6 57Q47 53 50.4 52.4H58.4Q62.4 52.6 62.4 56.4Q62.2 60 58.4 60H50.6Q47.8 60 47.6 57Z', ZAF.glove, { shade: 'M56.6 50H64V62H56.6Z', light: 'M49.6 55Q50.4 53.8 52.4 53.8Q50.8 54.8 50.4 56.2Z' }) +
-  shape('M49.4 52.6Q47.4 44.6 49.6 39Q51.4 34.6 55.4 34.4Q60 34.6 61 39.6Q62 45.4 60 52.6Z', ZAF.slate, { shade: 'M58.4 33H64V54H58.4Z' }) +
-  shape('M51 52Q49.8 45.6 51.6 40.8H57Q58.8 45.6 57.8 52Z', ZAF.cream, { shade: 'M56.4 40H60V53H56.4Z', w: 1.4 }) +
-  line('M52.6 44.4L53.8 44.8M55.4 44.6L56.6 44.2M52.4 47.6L53.6 48M55.2 47.8L56.4 47.4M53.6 50.4L54.8 50.6', ZAF.slate[0], 1.1) +
-  shape('M49.4 37.8Q49.6 31.2 54.8 30.8Q60 30.8 60.4 35.4Q60.2 39 56.4 40.2H51.2Z', ZAF.slate, { shade: 'M57.4 29H62V41H57.4Z', light: 'M51 34.2Q51.8 32 54.2 31.8Q52.4 33 52.2 35Z', w: 1.8 }) +
-  `<path d="M50.6 35.8Q51.8 34.4 54 35.2Q55.2 37.8 53.8 40.2H51.6Q50.4 38 50.6 35.8Z" fill="${ZAF.cream[1]}"/>` +
-  line('M53.6 35.6Q53 37.8 53.8 40', '#1a1e28', 1.4) +
-  `<path d="M50 34.4L46.8 35.4Q46.2 37.2 47.8 38.2L50.4 37.2Z" fill="${ZAF.gold[1]}" ${S(1.2)}/>` +
-  dot(52.4, 34.2, 1.4, ZAF.gold[1]) + dot(52.4, 34.2, 0.75, '#0a0a0c') + dot(52.1, 33.9, 0.25, '#ffffff') +
-  line('M52.2 52.8V54.6M56.6 52.8V54.6', ZAF.gold[0], 1.4);
+const PET = { skin: ['#bb7c66', '#e3ab90', '#f6d3bc'], hair: ['#523620', '#8a6640', '#c8a26a'], coat: ['#7a1216', '#bb2629', '#e05a50'],
+  scarf: ['#0c0c10', '#1d1d24', '#3e3e4a'] };
+const petruta = () =>
+  shape('M15.4 50Q12.6 30 16.6 18.4Q21.4 9 32 9Q42.6 9 47.4 18.4Q51.4 30 48.6 50Q44 51.6 41 46H23Q20 51.6 15.4 50Z', PET.hair,
+    { shade: 'M40 6H56V54H40Z', light: 'M15.6 40Q14.6 28 17.6 20Q16.6 30 17.6 40Z' }) +
+  shape('M4 64Q5 52.4 19.6 48.6L32 51L44.4 48.6Q59 52.4 60 64Z', PET.coat, { shade: 'M40 46H66V66H40Z', light: 'M8 57Q10 52 17 50.2Q12 53.2 10.4 58Z' }) +
+  // col relevé : deux pointes de part et d'autre de l'écharpe
+  shape('M24.6 46.6L18.6 50.4L21.4 58L27.6 63Z', PET.coat, { light: 'M18 48H23V60H18Z', w: 2.4 }) +
+  shape('M39.4 46.6L45.4 50.4L42.6 58L36.4 63Z', PET.coat, { shade: 'M38 46H48V64H38Z', w: 2.4 }) +
+  neck(PET.skin, 9) +
+  // écharpe noire : un tour serré au cou, un large pan qui descend jusqu'en bas
+  shape('M27.6 49.6H36.2V64H26.8Z', PET.scarf, { shade: 'M33 48H38V66H33Z', light: 'M28.4 51H29.8V63H28.4Z', w: 2.4 }) +
+  shape(rect(22.6, 44.6, 18.8, 6.2, 3), PET.scarf, { shade: 'M36 43H44V52H36Z', light: 'M24 45.6H31V47H24Z', w: 2.4 }) +
+  line('M26 46.6V49M29 46.6V49M32 46.6V49M35 46.6V49M38 46.6V49', PET.scarf[0], 0.9) + // côtes du tricot
+  head(PET.skin, { d: FACE_NARROW, ears: false }) +
+  // dessus : raie à gauche, la masse balayée vers la droite, longueurs qui encadrent les joues
+  shape('M17.6 43Q15.6 15.4 32 9.4Q48.4 15.4 46.4 43Q43.6 44.2 40.8 42.6Q41.6 30 41.2 23.2Q37.4 16.4 28.6 14.2Q24.4 17.2 23.4 23Q22.4 30 23.2 42.6Q20.4 44.2 17.6 43Z', PET.hair,
+    { shade: 'M40 6H52V46H40Z', light: 'M19.4 30Q19.4 16.6 30 11.2Q23.4 16.4 21.6 30Z', w: 2.2 }) +
+  line('M28.6 14.2L30.2 10.2', PET.hair[0], 1.3) + // raie
+  line('M33.4 13.4Q38.6 15.6 42.4 21.6M19.6 30V40M44.4 30V40', PET.hair[0], 1.1) + // mèches balayées
+  line('M23.8 25.4Q27 23.8 30.2 24.8M33.8 24.8Q37 23.8 40.2 25.4', '#6a4a32', 1.5) + // sourcils fins, placés haut
+  eyes('#62787a', { narrow: true }) +
+  nose(PET.skin) +
+  `<path d="M29.2 38.4Q32 40.8 34.8 38.4Q32 39.2 29.2 38.4Z" fill="#c07a72"/>` + line('M28.6 38.1Q32 38.7 35.4 38.1', '#7a3a34', 1.4) + // bouche fermée
+  dot(25.8, 34.4, 1.1, '#eba894') + dot(38.2, 34.4, 1.1, '#d8987f'); // joues un peu rosées
 
 // =====================================================================================================
 // Grace Hautecœur : silhouette fine, cheveux aux épaules avec frange balayée (raie à droite), sourire franc, rang de
@@ -180,5 +177,4 @@ const viktor = () =>
   line('M28.4 38.6H35.6', K, 2) +
   shape(circ(19.6, 32.4, 2.1), VIK.base, { w: 1.6 }) + line('M19.4 35V37L20.4 38L19.4 39L20.4 40L19.4 41L20.4 42L19.6 43.4', K, 1.2);
 
-// petruta : l'icône du prince Zafir, provisoire, jusqu'à la sienne.
-export const ADVISOR_ICONS = { max, petruta: zafir, grace, leo, viktor };
+export const ADVISOR_ICONS = { max, petruta, grace, leo, viktor };
