@@ -3,11 +3,11 @@
 // une ligne du journal de bord, un clin d'œil à l'encaissement ou après une fouille. Joueurs seulement. Tout nom reconnu
 // joue d'abord le son du secret trouvé (sons/nom-reconnu.mp3, choix du propriétaire, 2026-12-05).
 import { PORTS } from '../data/ports.js';
-import { eggFor, voiceEggFor, comboFor } from '../data/eggs.js';
+import { eggFor, voiceEggFor, comboFor, refusedFor } from '../data/eggs.js';
 import { news, shipLog } from '../sim/core.js';
 import { homeOf } from '../sim/home.js';
 import { HOURS_PER_DAY } from '../sim/util.js';
-import { h, dialog } from './dom.js';
+import { h, dialog, toast } from './dom.js';
 
 const SECRET_LEN = 1.6; // secondes entre le son d'un nom reconnu et le son propre de l'œuf
 const humanOwned = (state, ship) => !!state.companies[ship.owner]?.human;
@@ -37,6 +37,17 @@ function christen(app, egg, combo = null) {
   const file = Array.isArray(egg.nameFile) ? egg.nameFile[Math.floor(Math.random() * egg.nameFile.length)] : egg.nameFile;
   if (file) app.audio.playEgg(egg, SECRET_LEN, { file, voice: egg.nameVoice });
   else if (egg.on?.includes('rename')) app.audio.playEgg(egg, SECRET_LEN);
+}
+
+// Nom de navire ou de capitaine que sa compagnie ne peut pas porter (data/eggs.js, refusedFor : « Half-Life 3 » chez
+// Valve) : le mot du refus et le bruit de la panne sèche, comme un nom de compagnie refusé ; le nom ne passe pas.
+export function nameRefused(app, ship, name) {
+  const co = app.state.companies[ship.owner];
+  const why = co?.human ? refusedFor(name, co.name) : null;
+  if (!why) return false;
+  toast(why, { kind: 'warn', timeout: 6000 });
+  app.audio.play('nofuel');
+  return true;
 }
 
 // Navire baptisé ou rebaptisé (✎ sur sa fiche).

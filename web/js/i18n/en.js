@@ -3092,6 +3092,7 @@ export default {
   "Éditeur vérifié : {0}": "Verified publisher: {0}",
   "Oui, ne plus demander": "Yes, don't ask again",
   "Le développeur n'est pas assez riche pour vous laisser mettre ce nom.": "The dev is not rich enough to let you put this name.",
+  "Chez Valve, on ne compte pas jusqu'à trois.": "At Valve, we don't count to three.",
   "Le développeur n'est pas assez riche pour vous laisser mettre ce nom. Et on dit « briques LEGO ».": "The dev is not rich enough to let you put this name. And it's \"LEGO Bricks\".",
   "Chez Ferrari, on court en rouge.": "At Ferrari, you race in red.",
   "Un marteau sur le pavillon, évidemment.": "A hammer on the flag, of course.",

@@ -228,6 +228,20 @@ export const refusedName = (name) => {
   const words = norm(name || '').split(' ');
   return REFUSED.find((r) => hits(r, words))?.why || null;
 };
+// Noms refusés selon la compagnie (choix du propriétaire, 2026-12-15) : une compagnie « Valve » (l'œuf `valve`) ne peut
+// baptiser ni navire ni capitaine « Half-Life 3 », quelle que soit la graphie (« Half Life 3 », « HalfLife3 »,
+// « Half-Life III », « Half-Life³ », « Half-Life Three », « HL3 »), seul ou dans un nom plus long. Le nom ne passe pas : ce mot et le bruit de la panne sèche
+// (ui/eggs.js, nameRefused). `squash` : collé, sans espaces ; `words` : un mot entier du nom.
+const COMPANY_REFUSED = [
+  { company: 'valve', squash: ['halflife3', 'halflifeiii', 'halflifetrois', 'halflifethree'], words: ['hl3'], why: 'Chez Valve, on ne compte pas jusqu\'à trois.' },
+];
+// Le mot du refus pour ce nom de navire ou de capitaine dans cette compagnie, ou null.
+export const refusedFor = (name, companyName) => {
+  const co = eggFor(companyName, 'company')?.id;
+  if (!co || !name) return null;
+  const n = norm(String(name).normalize('NFKD')), squash = n.replace(/ /g, ''), words = n.split(' '); // « ³ » → « 3 »
+  return COMPANY_REFUSED.find((r) => r.company === co && (r.squash.some((w) => squash.includes(w)) || r.words.some((w) => words.includes(w))))?.why || null;
+};
 // La marque qu'impose ce nom de compagnie ({ color } ou { logo }, et son mot), ou null.
 export const brandFor = (name) => {
   const words = norm(name || '').split(' ');
