@@ -255,3 +255,11 @@ docked in the same port can brawl on the quay. A small speed bump (rule 1: no wa
   (`brawlSceneOpts`: variant `win` / `lose`, `rival` ship and its colour, `port`, `by`) when `SCENES.brawl` exists and
   ☰ → Scènes → « Bagarres d'équipage : scène / notification » is on (`KEYS.brawlScenes`, `brawlScenesOn`); otherwise a
   toast (orange when lost). The film itself is drawn by the scenes thread.
+- **Easter eggs** (owner's ask 2026-12-14, `fighter` / `eggBrawl`): a player's ship whose captain is « Goku » or
+  « Vegeta » (`fight` in `data/eggs.js`) always picks a fight. In a port where it can brawl next to a ship of another
+  company, the brawl happens that day without the 2 % roll, and a coin toss decides it (the note says « Votre capitaine ne
+  refuse jamais une bagarre… »); the 30-day rest still applies, so about one brawl per call once a month. Goku always
+  beats Vegeta when both can brawl in the same port (`beats`), even two ships of the same fleet: then no trust, one note
+  for both (« … entre deux navires de votre flotte »), Vegeta's ship stays the 2 days. A port without such a captain keeps
+  exactly the old roll (rivals' games unchanged). The captains' voices (start line, Ichigo's on a win, Vegeta's revenge on
+  a loss) are in `brawlVoices`, `ui/eggs.js` (doc 01, `eggs.js`).

@@ -40,7 +40,7 @@ import { portPlaque } from './ui/portplaque.js';
 import { initWorldNow, stepWorldNow } from './ui/worldnow.js';
 import { initSeaOrder, stepSeaOrder } from './ui/seaorder.js';
 import { hasUnread } from './ui/newspaper.js';
-import { companiesNamed, eggsDaily, piratesRepelled, searchQuip, shipHome } from './ui/eggs.js';
+import { brawlVoices, companiesNamed, eggsDaily, piratesAttacked, searchQuip, shipHome } from './ui/eggs.js';
 import { onBreath } from './ui/mapeggs.js';
 import { SCENES, showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, campaignScenesOn, darkNewsOn, councilScenesOn, depotScenesOn, hurricaneScenesOn, brawlScenesOn, PAID_VARIANTS, shipKind } from './ui/scenes.js';
 import { hurricaneWindow } from './ui/hurricane.js';
@@ -1057,7 +1057,7 @@ function handleNotes(notes) {
     if (n.kind === 'pirates') {
       toast(n.text, { kind: n.report?.outcome === 'repelled' ? 'info' : 'warn', timeout: 12000, action: 'Le combat', onAction: () => showBattle(app, n) });
       if (scenes && n.report) playScene(n.report.outcome === 'repelled' ? 'repelled' : 'looted', sceneOpts(n, { buttons: [{ label: 'Le combat', value: 'more', kind: 'ghost' }] }), async (v) => { if (v === 'more') await showBattle(app, n); return false; });
-      if (n.report?.outcome === 'repelled') piratesRepelled(app, shipById(app.state, n.shipId)); // œuf de Pâques : le capitaine Ichigo (ui/eggs.js)
+      if (n.report) piratesAttacked(app, shipById(app.state, n.shipId), n.report.outcome === 'repelled'); // œufs de Pâques : Goku, Vegeta, Ichigo (ui/eggs.js)
       continue;
     }
     if (n.kind === 'customs') {
@@ -1298,6 +1298,7 @@ function handleNotes(notes) {
       : n.kind === 'brawl' && SCENES.brawl && brawlScenesOn() ? ['brawl', brawlSceneOpts(n)] // bagarre sur les quais (sim/brawl.js) : gagnée ou perdue
       : n.newbuild && shipById(app.state, n.shipId) ? ['newbuild', { variant: shipKind(shipById(app.state, n.shipId).type) }] : [null];
     if (scene) playScene(scene, sceneOpts(n, extra));
+    if (n.kind === 'brawl') brawlVoices(app, shipById(app.state, n.shipId), shipById(app.state, n.rivalShipId), n.won, scene === 'brawl'); // œufs de Pâques : Goku, Vegeta, Ichigo (ui/eggs.js)
     const company = n.company != null ? app.state.companies[n.company] : null;
     const prefix = company && app.state.companies.filter((c) => c.human).length > 1 ? `${company.name} : ` : '';
     const kind = ['sunk', 'bankrupt', 'bank', 'banker', 'detention', 'pollution', 'sanction', 'scandal'].includes(n.kind) ? 'bad' : ['storm', 'breakdown', 'fuel', 'incident', 'threat', 'campaignHit'].includes(n.kind) || (n.kind === 'brawl' && !n.won) ? 'warn' : 'info';

@@ -3,7 +3,8 @@ import { ALL_SHIP_NAMES } from './names.js';
 // Œufs de Pâques des noms : certains noms de navire, de compagnie ou de capitaine cachent un clin d'œil. Rien qui
 // compte (choix du propriétaire, 2026-12-05) : un mot au baptême, une brève dans le journal, une ligne du journal de
 // bord, un son, une touche sur la carte. Jamais d'argent, de chances ni de record : aucun nom ne doit devenir un passage
-// obligé. Seuls les navires, compagnies et capitaines du joueur font leur effet (ui/eggs.js, ui/audio.js, ui/mapeggs.js).
+// obligé. Seuls les navires, compagnies et capitaines du joueur font leur effet (ui/eggs.js, ui/audio.js, ui/mapeggs.js ;
+// les capitaines bagarreurs, sim/brawl.js).
 //
 // Pour en ajouter un : une entrée dans EASTER_EGGS ; le minimum est { kind, names, toast }. Tout nom reconnu joue le
 // son du secret trouvé (sons/nom-reconnu.mp3) ; le reste est facultatif. Noms connus bienvenus (choix du
@@ -43,13 +44,18 @@ import { ALL_SHIP_NAMES } from './names.js';
 //     arriveFile, arriveVoice, arriveEvery : une voix à l'arrivée au port (même règle que file / voice), navire ou capitaine :
 //             la première arrivée après le baptême, puis une arrivée sur `arriveEvery` (le son d'arrivée `on: ['arrive']`
 //             du navire passe avant ; si celles du navire et du capitaine tombent ensemble, celle du navire)
-//     repelFile, repelVoice : une voix quand le navire repousse des pirates (même règle que file / voice), à chaque fois
+//     repelFile, repelVoice : une voix quand le navire repousse des pirates ou gagne une bagarre sur les quais (même règle
+//             que file / voice), à chaque fois
+//     fightFile, fightVoice : une voix au début de chaque bagarre sur les quais et de chaque attaque de pirates du navire
+//     loseFile, loseVoice : une voix quand le navire perd une bagarre ou se fait piller par des pirates (après fightFile)
 //     replaceHorn : au départ, le son remplace la corne au lieu de la suivre
 //     iceBell : trois coups de cloche au départ vers un port d'hiver (HOME.winter)
 //   search  : compagnie : le mot ajouté quand une fouille ne trouve rien
 //   askSail : compagnie : chaque départ donné à la main demande confirmation (ui/eggs.js, sailAsk)
 //   cash    : capitaine : le mot à chaque encaissement (contrat ou vente de négoce) de son navire
 //   wager   : capitaine : un tour du monde (360° de longitude dans le même sens) en moins de `wager` jours
+//   fight   : capitaine : il cherche toujours la bagarre sur les quais (sim/brawl.js : dès qu'un équipage rival est à quai
+//             avec lui, à pile ou face) ; `beats` : les œufs qu'il bat toujours, dès qu'ils sont dans le même port
 // Un nom de capitaine marche aussi pour un navire, pour la voix seulement (voiceEggFor, plus bas) ; pas l'inverse.
 export const EASTER_EGGS = [
   // Navires
@@ -115,8 +121,13 @@ export const EASTER_EGGS = [
   { id: 'elsa', kind: 'captain', names: ['Elsa'], toast: 'Un vent glacé se lève dans les voiles.', file: 'elsa', voice: true, on: ['rename'], map: 'snow' },
   // Le même effet pour un navire dont le nom contient le mot Elsa (choix du propriétaire, 2026-12-13 : mot entier).
   { id: 'elsa-navire', kind: 'ship', names: ['Elsa'], word: true, toast: 'Un vent glacé se lève dans les voiles.', file: 'elsa', voice: true, on: ['rename'], map: 'snow' },
-  { id: 'goku', kind: 'captain', names: ['Goku', 'Son Goku', 'Sangoku', 'San Goku'], toast: 'Les machines poussées au-delà de leurs limites !', file: 'goku', voice: true, on: ['depart'], every: 10, map: 'aura' },
-  { id: 'vegeta', kind: 'captain', names: ['Vegeta', 'Végéta'], toast: 'Le prince des mers ne vise que la première place.', file: 'vegeta', voice: true, on: ['rename'], map: 'aura' },
+  // Goku et Vegeta cherchent toujours la bagarre sur les quais, et Goku bat toujours Vegeta (choix du propriétaire,
+  // 2026-12-14 : sim/brawl.js) ; leurs répliques au début de chaque bagarre et de chaque attaque de pirates, celle de
+  // l'auteur du jeu pour Goku et pour la revanche de Vegeta.
+  { id: 'goku', kind: 'captain', names: ['Goku', 'Son Goku', 'Sangoku', 'San Goku'], toast: 'Les machines poussées au-delà de leurs limites !', file: 'goku', voice: true, on: ['depart'], every: 10, map: 'aura',
+    fight: true, beats: ['vegeta'], fightFile: 'goku-bagarre', fightVoice: true },
+  { id: 'vegeta', kind: 'captain', names: ['Vegeta', 'Végéta'], toast: 'Le prince des mers ne vise que la première place.', file: 'vegeta', voice: true, on: ['rename'], map: 'aura',
+    fight: true, fightFile: 'vegeta-bagarre', fightVoice: true, loseFile: 'vegeta-revanche', loseVoice: true },
   { id: 'gohan', kind: 'captain', names: ['Gohan', 'Son Gohan', 'Sangohan', 'San Gohan'], toast: 'Calme en apparence, redoutable quand il le faut.', file: 'goku', voice: true, on: ['depart'], every: 10, map: 'aura' },
   { id: 'noe', kind: 'captain', names: ['Noé', 'Noah'], toast: 'Un capitaine qui a déjà transporté bien pire.', arriveFile: 'noe', arriveVoice: true, arriveEvery: 20 },
   { id: 'colomb', kind: 'captain', names: ['Christophe Colomb', 'Colomb', 'Christopher Columbus', 'Columbus', 'Cristoforo Colombo'],
@@ -193,7 +204,8 @@ const hits = (r, words) => (r.words || []).some((w) => words.includes(w)) || (!!
 // Capitaines dont le nom fait saisir le navire (choix du propriétaire, 2026-12-07) : aucun effet au baptême (ni son, ni
 // mot) ; à son arrivée dans un port de ce pavillon, le navire est saisi et vendu (sim/game.js, arrive). Un mot suffit.
 // Avec le « Titanic » (ICEBERG, plus bas), les deux seules exceptions aux règles 1 (aucun risque caché) et « œufs
-// cosmétiques », toutes deux voulues par le propriétaire : n'en ajouter aucune autre de soi-même.
+// cosmétiques », toutes deux voulues par le propriétaire : n'en ajouter aucune autre de soi-même. (Les capitaines
+// bagarreurs, `fight`, touchent aussi aux règles, voulus par le propriétaire, mais sans revers majeur : des bagarres.)
 const SEIZED_CAPTAINS = [{ words: ['hitler'], flag: 'IL' }];
 // Le pavillon qui saisit le navire de ce capitaine, ou null.
 export const seizingFlag = (captainName) => {
