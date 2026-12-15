@@ -612,7 +612,7 @@ export class AudioManager {
     if (this.music && this.musicSrc === track.src) { this.music.loop = loop; return; } // même morceau : il continue
     // Le morceau en cours ne s'efface que quand le suivant joue vraiment : si la seconde
     // chanson d'un niveau n'existe pas, la première continue sans reprendre au début.
-    const prev = this.music, prevSrc = this.musicSrc, prevKind = this.musicKind;
+    const prev = this.music, prevSrc = this.musicSrc, prevKind = this.musicKind, prevName = this.musicName;
     const el = new Audio(track.src);
     el.loop = loop;
     el.volume = 0;
@@ -636,7 +636,7 @@ export class AudioManager {
       this.live.delete(el);
       if (this.song === name) this.song = null;
       if (this.music !== el) return;
-      if (prev && !prev.paused && prevKind === 'game' && scene === 'game') { this.music = prev; this.musicSrc = prevSrc; this.musicKind = prevKind; return; }
+      if (prev && !prev.paused && prevKind === 'game' && scene === 'game') { this.music = prev; this.musicSrc = prevSrc; this.musicKind = prevKind; this.musicName = prevName; return; }
       this.stopOthers(null);
       this.music = null; this.musicSrc = null;
       // Fichier absent : on se rabat sur le morceau suivant (première chanson, puis jeu.mp3).
@@ -654,7 +654,16 @@ export class AudioManager {
     }).catch(() => {});
     this.music = el;
     this.musicSrc = track.src;
+    this.musicName = name;
     this.musicKind = scene;
+  }
+  // La chanson de l'écran de fin qui joue vraiment (celle de la victoire, ou victoire.mp3 si son fichier manque) et sa
+  // position en secondes : les films de fin la suivent. null si rien ne joue (musique coupée, lecture bloquée, autre écran) :
+  // le film suit alors sa propre horloge. Une chanson finie rend sa durée.
+  endPlaying() {
+    const el = this.music;
+    if (this.sceneName !== 'end' || !el || (el.paused && !el.ended)) return null;
+    return { id: this.musicName, t: el.currentTime };
   }
   // L'intro (ui/intro.js) : une seule corne avant la chanson d'accueil (choix du propriétaire, 2026-12-14).
   // holdMusic(true) retient la musique ; holdMusic(false) la laisse entrer (sans effet si rien n'est retenu).

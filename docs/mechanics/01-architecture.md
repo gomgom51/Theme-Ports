@@ -101,7 +101,9 @@ The end screen plays the won victory's own song, whoever won (`endSong(state.ove
 the most respected = « Les ports vous saluent », `victoire-respect.mp3`; legendary = « On chantera votre nom »,
 `victoire-legende.mp3`; shadow fleet = « Ni foi ni loi », `victoire-ombre.mp3`);
 an end with no victory (time limit, every player company bankrupt or bought) or a missing file plays `victoire.mp3`,
-« Au soleil couchant » (owner's ask 2026-12-15; it replaced the old fanfare). The song unlocks in the
+« Au soleil couchant » (owner's ask 2026-12-15; it replaced the old fanfare). `audio.endPlaying()` gives the end song
+really playing (`id`, a `TRACKS` key) and its position `t` in seconds, or null when nothing plays (music off, playback
+blocked), so an end film can follow its song. The song unlocks in the
 jukebox from the finished game.
 
 ## State shape (main fields)
