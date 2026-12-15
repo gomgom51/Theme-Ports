@@ -18,7 +18,7 @@ import { KEYS, readJSON, writeJSON } from './storage.js';
 const TRACKS = {
   title: { src: 'musique/accueil.mp3', volume: 0.45, loop: true },
   game: { src: 'musique/jeu.mp3', volume: 0.22, loop: true },
-  end: { src: 'musique/victoire.mp3', volume: 0.5, loop: false }, // fin de partie sans chanson propre (date limite, victoire sans la sienne)
+  end: { src: 'musique/victoire.mp3', volume: 0.45, loop: false }, // fin sans victoire (date limite) : « Au soleil couchant », −14,3 LUFS
   // Chanson de fin propre à une victoire (END_SONGS dans jukebox.js), à la place de victoire.mp3.
   endDomination: { src: 'musique/victoire-domination.mp3', volume: 0.5, loop: false }, // « Hissez le pavillon », chœur de marins, −15,5 LUFS
   endReputation: { src: 'musique/victoire-respect.mp3', volume: 0.5, loop: false }, // « Les ports vous saluent », −15,3 LUFS

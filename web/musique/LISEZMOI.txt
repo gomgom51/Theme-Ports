@@ -26,12 +26,13 @@ Déposez ici vos fichiers MP3 (générés avec Suno, par exemple) sous ces noms 
   Quand la seconde chanson d'un niveau commence, une notification le dit (« Vous y arrivez : plus que …
   avant le niveau suivant. Voici une nouvelle chanson ! »).
   jeu.mp3       en secours, si un thème de niveau manque
-  victoire.mp3  courte musique de fin de partie (« Fanfare du quai ») : fin à la date limite, et
-                toute victoire qui n'a pas encore sa propre chanson
+  victoire.mp3  fin de partie sans victoire (date limite, ou joueurs en faillite ou rachetés), et toute victoire
+                dont le fichier manque : « Au soleil couchant », chœur de marins fait par l'auteur avec Suno
+                (58 s, entière, pochette et métadonnées retirées, -14,3 LUFS, gain 0,45 ; a remplacé la fanfare)
   victoire-domination.mp3  fin sur la victoire « Seul maître à bord » : « Hissez le pavillon », chœur de
                 marins fait par l'auteur avec Suno (35 s, entière, pochette et métadonnées retirées,
-                -15,5 LUFS, gain 0,5). Chaque victoire aura la sienne (END_SONGS dans web/js/ui/jukebox.js) ;
-                la fin à la date limite aura aussi la sienne (consignes dans docs/musique-suno.md)
+                -15,5 LUFS, gain 0,5). Chaque victoire a la sienne (END_SONGS dans web/js/ui/jukebox.js ;
+                consignes Suno dans docs/musique-suno.md)
   victoire-respect.mp3  fin sur la victoire « La plus respectée » : « Les ports vous saluent », chœur fait par
                 l'auteur avec Suno (48 s, entière, pochette et métadonnées retirées, -15,3 LUFS, gain 0,5)
   victoire-legende.mp3  fin sur la victoire « Compagnie légendaire » : « On chantera votre nom », saga celtique

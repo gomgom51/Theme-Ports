@@ -275,12 +275,13 @@ En secours, si un de ces fichiers manque, le jeu joue `jeu.mp3` s'il existe
 
 ---
 
-## 3. Chansons de fin : une par victoire (30 à 60 secondes)
+## 3. Chansons de fin : une par victoire, et la date limite (30 à 60 secondes)
 
 Choix de l'auteur (2026-12-15) : moins de fanfare, plutôt des chœurs de marins, et une chanson pour chaque victoire.
 L'écran de fin joue la chanson de la victoire remportée (`END_SONGS` dans `web/js/ui/jukebox.js`), quel que soit le
-gagnant ; une victoire qui n'a pas encore la sienne, et la fin à la date limite, gardent `victoire.mp3` (la fanfare,
-« Fanfare du quai » au juke-box). Mode **Custom**, voix gardées. Suno fait souvent deux minutes ou plus : garder la
+gagnant ; la fin sans victoire (date limite, ou toutes les compagnies des joueurs en faillite ou rachetées) joue
+`victoire.mp3`, comme une victoire dont le fichier manquerait. Les cinq chansons sont en jeu depuis le 2026-12-15 (la
+fanfare d'avant est retirée). Mode **Custom**, voix gardées. Suno fait souvent deux minutes ou plus : garder la
 prise au meilleur final, elle sera coupée sur sa dernière note et mise au niveau des autres (−15 à −16 LUFS, gain 0,5).
 
 ### `victoire-domination.mp3` — Seul maître à bord (en jeu depuis le 2026-12-15)
@@ -431,9 +432,9 @@ La flotte fantôme a pris le pouvoir !
 La prise fait 54 s : gardée entière, pochette et métadonnées retirées. Enregistrée un peu plus fort (−14,1 LUFS) :
 jouée au gain 0,43 pour sonner comme les autres.
 
-### `victoire.mp3` — Fin à la date limite (sans victoire, la plus grande valeur nette gagne)
+### `victoire.mp3` — Fin à la date limite (en jeu depuis le 2026-12-15)
 
-Demandée par l'auteur le 2026-12-15 : elle remplacera la fanfare (« Fanfare du quai »), qui ne joue plus qu'ici.
+Sans victoire, la plus grande valeur nette gagne. Demandée par l'auteur le 2026-12-15 : elle remplace la fanfare.
 Pas de cloches ni d'hymne d'église (la première version de « Les ports vous saluent » sonnait comme Noël).
 
 **Style of Music** :
@@ -462,6 +463,9 @@ Au plus riche du port, on trinque jusqu'au matin !
 [Outro]
 (Jusqu'au matin !)
 ```
+
+La prise fait 58 s et finit d'elle-même : gardée entière, pochette et métadonnées retirées. Enregistrée un peu plus fort
+(−14,3 LUFS) : jouée au gain 0,45.
 
 ---
 

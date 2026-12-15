@@ -100,7 +100,8 @@ The end screen plays the won victory's own song, whoever won (`endSong(state.ove
 `END_SONGS` in `jukebox.js`, owner's pick 2026-12-15: sole master = « Hissez le pavillon », `victoire-domination.mp3`;
 the most respected = « Les ports vous saluent », `victoire-respect.mp3`; legendary = « On chantera votre nom »,
 `victoire-legende.mp3`; shadow fleet = « Ni foi ni loi », `victoire-ombre.mp3`);
-a victory without its song yet, the time limit, or a missing file falls back to `victoire.mp3`. The song unlocks in the
+an end with no victory (time limit, every player company bankrupt or bought) or a missing file plays `victoire.mp3`,
+« Au soleil couchant » (owner's ask 2026-12-15; it replaced the old fanfare). The song unlocks in the
 jukebox from the finished game.
 
 ## State shape (main fields)

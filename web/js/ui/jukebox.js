@@ -29,7 +29,7 @@ export const JUKEBOX = [
   { id: 'blacklistb', title: 'Pavillon noir (II)', role: 'Deux ans sur la liste noire', hint: 'Rester deux ans sur la liste noire' },
   { id: 'lawless', title: 'The Harbour March', role: 'L\'ordre des mers s\'effondre', get hint() { return `Voir l'ordre des mers tomber sous ${LAWLESS_SONG_ORDER}`; } },
   { id: 'pirates', title: 'Toast Beneath the Moon', role: 'La fête des pirates', hint: 'Voir une vague de piraterie' },
-  { id: 'end', title: 'Fanfare du quai', role: 'Fin de partie', hint: 'Terminer une partie' },
+  { id: 'end', title: 'Au soleil couchant', role: 'Fin de partie sans victoire', hint: 'Voir une partie finir sans victoire' },
   { id: 'endDomination', title: 'Hissez le pavillon', role: 'Victoire « Seul maître à bord »', hint: 'Voir une partie finir sur la victoire « Seul maître à bord »' },
   { id: 'endReputation', title: 'Les ports vous saluent', role: 'Victoire « La plus respectée »', hint: 'Voir une partie finir sur la victoire « La plus respectée »' },
   { id: 'endLegend', title: 'On chantera votre nom', role: 'Victoire « Compagnie légendaire »', hint: 'Voir une partie finir sur la victoire « Compagnie légendaire »' },
@@ -45,8 +45,8 @@ function unlocked() {
   return set;
 }
 
-// Chanson de fin propre à chaque victoire (clé de TRACKS dans audio.js), choix du propriétaire 2026-12-15 ; une victoire
-// sans la sienne, ou la date limite, garde victoire.mp3 (« end »). Une nouvelle chanson : TRACKS, ici, et une ligne de JUKEBOX.
+// Chanson de fin propre à chaque victoire (clé de TRACKS dans audio.js), choix du propriétaire 2026-12-15 ; une fin sans
+// victoire (date limite, joueurs en faillite ou rachetés) joue victoire.mp3 (« end »).
 const END_SONGS = { domination: 'endDomination', reputation: 'endReputation', legend: 'endLegend', shadow: 'endShadow' };
 export const endSong = (over) => END_SONGS[over?.kind] || 'end';
 
