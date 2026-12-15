@@ -31,9 +31,11 @@ Déposez ici vos fichiers MP3 (générés avec Suno, par exemple) sous ces noms 
   victoire-domination.mp3  fin sur la victoire « Seul maître à bord » : « Hissez le pavillon », chœur de
                 marins fait par l'auteur avec Suno (35 s, entière, pochette et métadonnées retirées,
                 -15,5 LUFS, gain 0,5). Chaque victoire aura la sienne (END_SONGS dans web/js/ui/jukebox.js) ;
-                victoire-legende.mp3 et victoire-ombre.mp3 viendront (consignes dans docs/musique-suno.md)
+                victoire-ombre.mp3 viendra (consignes dans docs/musique-suno.md)
   victoire-respect.mp3  fin sur la victoire « La plus respectée » : « Les ports vous saluent », chœur fait par
                 l'auteur avec Suno (48 s, entière, pochette et métadonnées retirées, -15,3 LUFS, gain 0,5)
+  victoire-legende.mp3  fin sur la victoire « Compagnie légendaire » : « On chantera votre nom », saga celtique
+                faite par l'auteur avec Suno (48 s, entière, pochette et métadonnées retirées, -15,0 LUFS, gain 0,5)
   generique.mp3 générique de fin (« Port d'attache », fourni par l'auteur) : joué après l'écran
                 de victoire et depuis le bouton « Générique et crédits » de l'accueil
 

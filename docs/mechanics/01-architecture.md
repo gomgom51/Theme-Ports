@@ -98,7 +98,8 @@ the game earlier (`victoryDaily` sets `state.over`). « Continuer à jouer » on
 (`audio.setScene('game')`; up to v0.044 the end screen's music, then silence, stayed on after continuing).
 The end screen plays the won victory's own song, whoever won (`endSong(state.over)` → `audio.setScene('end', song)`,
 `END_SONGS` in `jukebox.js`, owner's pick 2026-12-15: sole master = « Hissez le pavillon », `victoire-domination.mp3`;
-the most respected = « Les ports vous saluent », `victoire-respect.mp3`);
+the most respected = « Les ports vous saluent », `victoire-respect.mp3`; legendary = « On chantera votre nom »,
+`victoire-legende.mp3`);
 a victory without its song yet, the time limit, or a missing file falls back to `victoire.mp3`. The song unlocks in the
 jukebox from the finished game.
 

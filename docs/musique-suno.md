@@ -354,7 +354,7 @@ de la première version sonnaient comme un chant de Noël (« Sonnez les cloches
 retiré). Leçon pour les prochaines : pas de cloches ni d'hymne d'église dans une chanson de victoire. La prise fait
 48 s et finit d'elle-même : gardée entière, pochette et métadonnées retirées (−15,3 LUFS). En jeu depuis le 2026-12-15.
 
-### `victoire-legende.mp3` — Compagnie légendaire
+### `victoire-legende.mp3` — Compagnie légendaire (en jeu depuis le 2026-12-15)
 
 **Style of Music** :
 
@@ -390,6 +390,9 @@ Votre légende tient bon !
 [Outro]
 (Tient bon !)
 ```
+
+Réussie du premier coup avec cette demande telle quelle. La prise fait 48 s : gardée entière, pochette et métadonnées
+retirées (−15,0 LUFS).
 
 ### `victoire-ombre.mp3` — La flotte fantôme
 

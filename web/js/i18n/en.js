@@ -3418,6 +3418,7 @@ export default {
   "Hissez le pavillon": "Hoist the Flag",
   "Fanfare du quai": "Quayside Fanfare",
   "Les ports vous saluent": "The Ports Salute You",
+  "On chantera votre nom": "They Will Sing Your Name",
   "💚 soigne son image : fret {0}{1} %": "💚 image-minded: freight {0}{1}%",
   "port de l'ombre": "shadow port",
   "place financière": "financial hub",
