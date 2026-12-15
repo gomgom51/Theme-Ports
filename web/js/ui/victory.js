@@ -4,7 +4,7 @@ import { h, date, money, pctOf, dec, num } from './dom.js';
 import { logoBadge } from './logos.js';
 import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, shadowLead } from '../sim/victory.js';
 import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, HONOURS, deedCount, recordHolder, hon, recordSolid, onPaper, stealFloor, armadaTrack, moralCredit, MORAL } from '../sim/honours.js';
-import { repCap, TRUST } from '../sim/core.js';
+import { repCap, TRUST, portName } from '../sim/core.js';
 import { OFFICE_TIERS } from '../data/offices.js';
 import { honourSVG, deedIcon } from './trophyart.js';
 import { BLACKLIST } from '../sim/shadow.js';
@@ -15,7 +15,8 @@ import { DARK_FLAGS, starIn } from '../sim/mafia.js';
 import { flagEl } from './flags.js';
 import { boardLines, listLine } from './dark.js';
 import { perkChips } from './mafia.js';
-import { REGIONS, SEA_RULE, seaShares, seaShare, seaHeld, seaPointsText } from '../sim/seas.js';
+import { SEA_RULE, seaShares, seaShare, seaHeld, seaPointsText, seaThreats } from '../sim/seas.js';
+import { REGIONS, SEA_PERKS, seaPerksText } from '../sim/regions.js';
 
 const D = 24;
 const badge = (c, size = 26) => h('span.badge-wrap', { html: logoBadge(c.logo, c.color, size) });
@@ -67,7 +68,7 @@ export function raceTab(app, kind) {
     box.append(h('p.small.muted', 'Cette victoire est désactivée pour cette partie, mais ses autres onglets restent utiles.'));
   }
   box.append(card);
-  if (kind === 'domination' && on) box.append(seaTable(state, state.companies[me]));
+  if (kind === 'domination' && on) box.append(seaTable(state, state.companies[me], app.ctx));
   if (kind === 'shadow') box.append(shadowStatus(state, state.companies[me]));
   return box;
 }
@@ -76,8 +77,21 @@ const seaRuleTip = () => `Une région est à la compagnie qui y fait plus de la 
 // Le tableau des régions (Maître des mers, choix du propriétaire 2026-12-15) : chaque région, la part de chaque compagnie
 // sur douze mois (barre aux couleurs des compagnies, trait à la moitié), son maître, et la vôtre ; ▲ la plus à portée.
 // Les régions et leurs maîtres sont aussi peints sur la carte tant que la page est ouverte (ui/seamap.js).
-function seaTable(state, me) {
+// Région à vous : les navires concurrents chargés qui y marqueront (sim/seas.js seaThreats, choix du propriétaire 2026-12-16 :
+// « a potential ship coming for the steal ») : ⛵ +points, en rouge ⚠ s'ils vous la prennent, la liste au survol.
+function threatChip(state, t) {
+  const cos = state.companies;
+  const lines = t.rivals.map((e) => (e.pts > 1
+    ? `${e.ship.name} (${cos[e.co].name}) arrive à ${portName(e.to)} vers le ${date(e.at, true)} : +${e.pts} points.`
+    : `${e.ship.name} (${cos[e.co].name}) arrive à ${portName(e.to)} vers le ${date(e.at, true)} : +1 point.`));
+  const end = !t.lost ? 'À points d\'aujourd\'hui, la région reste à vous.'
+    : t.lost.by != null ? `À points d'aujourd'hui, ${cos[t.lost.by].name} vous la prend vers le ${date(t.lost.at, true)}. Pour la garder : y faire des voyages chargés d'ici là.`
+    : `À points d'aujourd'hui, elle n'est plus à vous vers le ${date(t.lost.at, true)}. Pour la garder : y faire des voyages chargés d'ici là.`;
+  return h('span.sea-threat', { class: t.lost ? 'lost' : '', title: `Navires concurrents chargés qui vont marquer ici.\n${lines.join('\n')}\n${end}` }, `${t.lost ? '⚠' : '⛵'} +${t.gain}`);
+}
+function seaTable(state, me, ctx) {
   const S = seaShares(state), rulers = state.seaRulers || [], cos = state.companies;
+  const threats = new Map(seaThreats(state, ctx, me.id).map((t) => [t.ix, t]));
   const near = S.filter((r) => rulers[r.ix] !== me.id && r.pts[me.id] > 0).sort((a, b) => seaShare(b, me.id) - seaShare(a, me.id))[0];
   const rows = [];
   let cont = null;
@@ -92,12 +106,15 @@ function seaTable(state, me) {
       h('span.sea-name', [h('span', R.name), r === near ? h('span.sea-near', { title: 'La région la plus proche de basculer pour vous' }, ' ▲ à portée') : null]),
       h('span.sea-bar', { title: `${num(r.total)} points sur douze mois` }, [...segs, h('i')]),
       h('span.sea-who', who),
-      h('span.sea-mine', ruler !== me.id && r.total >= SEA_RULE.floor && r.pts[me.id] > 0 ? `vous ${pctOf(seaShare(r, me.id))}` : ''),
+      ruler === me.id && threats.has(R.ix) ? h('span.sea-mine', threatChip(state, threats.get(R.ix)))
+        : h('span.sea-mine', ruler !== me.id && r.total >= SEA_RULE.floor && r.pts[me.id] > 0 ? `vous ${pctOf(seaShare(r, me.id))}` : ''),
     ]));
   }
   return h('div.vic-card.sea-table', [
     h('div.sea-title', { title: seaRuleTip() }, [h('b', 'Les régions'), h('span.small.muted', `vous en tenez ${seaHeld(state, me.id)} sur ${VICTORY.domRegions} · points des 12 derniers mois`)]),
     ...rows,
+    h('p.small.muted.sea-perks', { title: `Dans les ports d'une région que vous tenez, pour vous comme pour vos concurrents : droits de port −${pctOf(SEA_PERKS.fees)} à l'arrivée (en plus du record « Toutes les escales ») ; chaque nouveau contrat a une seconde chance d'être une affaire en or, gardée à vous seul ${SEA_PERKS.goldenDays} jours puis ouverte à tous ; démarchage des chargeurs +${Math.round(SEA_PERKS.prospect * 100)} points de chance. ⛵ sur une région à vous : des navires concurrents chargés vont y marquer (⚠ en rouge : assez pour vous la prendre).` },
+      `Région tenue : ${seaPerksText()}.`),
   ]);
 }
 // Où en est votre compagnie côté ombre : infamie (plafond des notes), liste noire, et la route entière (choix du

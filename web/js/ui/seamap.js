@@ -2,7 +2,7 @@
 // autour des ports d'une région prend la couleur de son maître (sim/seas.js), avec le nom de la région en mer, tant que la
 // page 🚩 est ouverte (victoryPanel, mapSeas) ou toujours (☰ → Affichage → Régions sur la carte). La terre recouvre la teinte.
 import { PORTS } from '../data/ports.js';
-import { REGIONS, regionAt } from '../sim/seas.js';
+import { REGIONS, regionAt } from '../sim/regions.js';
 import { readFlag, writeFlag, KEYS } from './storage.js';
 
 let shown = null;

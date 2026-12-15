@@ -19,7 +19,8 @@ import { deedCount, recordsHeld, RECORD_IDS } from './honours.js';
 import { familyIn, DARK_FLAGS } from './mafia.js';
 import { EMBARGOED } from '../data/sanctions.js';
 import { outOfTakeovers } from './takeover.js';
-import { seaHeld, REGIONS } from './seas.js';
+import { seaHeld } from './seas.js';
+import { REGIONS } from './regions.js';
 import { dec } from './format.js';
 import { orderOf, pullOf, ORDER } from './order.js';
 

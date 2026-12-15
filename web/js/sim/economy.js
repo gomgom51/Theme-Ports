@@ -12,6 +12,7 @@ import { techValueK, shipDraft, underWarranty, isElectric, canCharge, goodOpen, 
 import { ELECTRIC, FUTURE_CONTRACTS } from '../data/tech.js';
 import { fastRepair, FAST_REPAIR_HOURS, portFeeShare } from './crew.js';
 import { portFeeK } from './perks.js';
+import { holderOf, seaFeeK, SEA_PERKS } from './regions.js';
 import { orderK, PREMIUM_REP, PREMIUM_SHARE, charterK } from './order.js';
 
 export const FUEL_BASE = 620;          // $/t de fuel quand le cours des raffinés est à 1
@@ -266,7 +267,7 @@ export function portFee(T, p) { return (5000 + T.gt) * PORTS[p].fees; }
 // Droits de port d'un navire donné : les logisticiens au niveau 3 en font économiser une part (sim/crew.js portFeeShare) ;
 // avec l'état, les avantages de sa compagnie comptent (sim/perks.js portFeeK : aucun droit dans une ville aidée pour
 // « Main tendue », 15 % de moins partout pour le détenteur de « Toutes les escales »).
-export const shipPortFee = (ship, p, state = null) => portFee(SHIP_TYPES[ship.type], p) * portFeeShare(ship) * (state ? portFeeK(state, state.companies[ship.owner], p) : 1);
+export const shipPortFee = (ship, p, state = null) => portFee(SHIP_TYPES[ship.type], p) * portFeeShare(ship) * (state ? portFeeK(state, state.companies[ship.owner], p) * seaFeeK(state, ship.owner, p) : 1);
 export function canalFee(T, canal) { return T.gt * (CANAL_FEE[canal] || 0); }
 
 // Cadence de manutention (t/jour) selon le port et le type de cale.
@@ -494,7 +495,12 @@ export function makeContract(state, ctx, rng, from, forType = null, { regional =
   const ballast = TUNING.ballast + ((BALLAST_HOLD[hold] || 1) - 1) * 1.5;
   // Affaire en or (rare) : un chargeur pressé paie bien plus, mais l'offre ne dure pas. Ensuite, refreshContracts lui
   // garde son avance sur les autres contrats du port (keepGoldenAhead, GOLDEN_LEAD).
-  const golden = reservedFor == null && rng.chance(GOLDEN_CHANCE);
+  // Région tenue (sim/seas.js SEA_PERKS) : une seconde chance d'affaire en or dans ses ports, gardée à son maître quelques
+  // jours (pas pour un contrat fait pour un navire : démarchage, contrat familial).
+  const seaFor = reservedFor == null && !forType ? holderOf(state, from) : null;
+  let golden = reservedFor == null && rng.chance(GOLDEN_CHANCE);
+  const seaDeal = !golden && seaFor != null && rng.chance(GOLDEN_CHANCE);
+  if (seaDeal) golden = true;
   const express = golden && rng.chance(GOLDEN_EXPRESS.share);
   // Charte des cargaisons propres du conseil maritime (sim/order.js charterK) : marchandises utiles +10 %, pétrole −10 %.
   // Prime de grand volume : la cargaison qu'un seul géant prend d'un coup (GIANT).
@@ -525,11 +531,12 @@ export function makeContract(state, ctx, rng, from, forType = null, { regional =
     id: state.nextId++, from, to, good, qty, hold, pay: ice ? Math.round((pay * ICE.iceContract) / 1000) * 1000 : pay, urgent, minRep, client, regional, big, giant, giantPay, minSpeed, embargo, ice,
     future, minGen: future ? goodGen(good) : 0, // contrat d'avenir : navire de l'année d'arrivée de la marchandise ou plus récent
     clientRep: client ? clientDemand(state, client) : 0,
-    reservedFor, reservedUntil: reservedFor != null ? Math.round(state.t + RESERVE_DAYS * HOURS_PER_DAY) : 0,
+    reservedFor: seaDeal ? seaFor : reservedFor, reservedUntil: seaDeal ? Math.round(state.t + SEA_PERKS.goldenDays * HOURS_PER_DAY) : reservedFor != null ? Math.round(state.t + RESERVE_DAYS * HOURS_PER_DAY) : 0,
+    ...(seaDeal ? { seaDeal: true } : {}), // affaire en or d'une région tenue : à son maître seul, puis à tous
     fuelAtStart: Math.round(worldFuelPrice(state)), priceAtStart: state.market.world[good],
     nm: Math.round(route.nm),
     deadline: Math.round(state.t + deadlineDays * HOURS_PER_DAY),
-    expires: Math.round(state.t + (golden ? rng.range(2, 4) : rng.range(4, 12)) * HOURS_PER_DAY),
+    expires: Math.round(state.t + ((seaDeal ? SEA_PERKS.goldenDays : 0) + (golden ? rng.range(2, 4) : rng.range(4, 12))) * HOURS_PER_DAY),
     golden, express,
     takenBy: null,
   };

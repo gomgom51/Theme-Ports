@@ -205,7 +205,7 @@ the next full balance check.
   `domTold`) is not announced twice; when an announced clock is lost, everyone is told. The important notifications
   keep a line with the victory date while a clock runs (`ui/alerts.js`).
 
-### Maître des mers: the regions (`sim/seas.js`, `SEA_RULE`)
+### Maître des mers: the regions (`sim/seas.js`, `SEA_RULE`; `sim/regions.js`)
 
 Owner's pick 2026-12-15 after a human playtest of v0.044 (« grinding sole master is not fun »: the first move was to
 climb to office level 5, then buy the smallest rival and wait 24 months; the net-worth tests grew with size, so the first
@@ -213,7 +213,9 @@ company at level 5 was already out of reach). Opinions from three gameplay threa
 is a brilliant idea » and his ask for a cargo-size compromise (« not only small ships, rather than huge ones »).
 
 - **Regions**: the 16 sub-regions of the home-port picker (`PORT_REGIONS` in `data/ports.js`, land names kept:
-  Europe du Nord et Baltique … Alaska et Canada). Save order `SEA_IDS` (append-only), `REGIONS`, `regionOf(port)`.
+  Europe du Nord et Baltique … Alaska et Canada). Save order `SEA_IDS` (append-only), `REGIONS`, `regionOf(port)`, all in
+  the leaf module `sim/regions.js` (it reads only the state and the data, so the economy and prospecting can call it
+  without an import loop); points, shares and holders stay in `sim/seas.js`.
 - **Points**: a paid voyage (`kinds`: contract delivered, trade sold, emergency aid) that left with the hold at least
   half full (`fill` 0.5, the trip's `fill`) scores in the region where it loaded and in the region where it delivered
   (once if the same). Dark jobs, parcels and empty legs score nothing. A voyage is worth 1 to 5 points by the ship's
@@ -224,12 +226,35 @@ is a brilliant idea » and his ask for a cargo-size compromise (« not only smal
   (`company.seaPts`, ring indexed by `state.seaBlock`); the oldest block is emptied when a new one starts
   (`rollSeas`). Rulers are read again every day (`seasDaily`, `state.seaRulers`): each change goes to the news, and a
   human who gains or loses a region gets a note (toast with « Les régions »). No news while the victory is off or claimed.
+- **Holder's advantages** (owner's pick 2026-12-16: « Increase golden contracts, and demarchage odds, with 1 and 5 »;
+  his read: « all players can focus some regions, and I like the fact that it forces sole master to play embargoed
+  zones »; `SEA_PERKS` in `sim/regions.js`, `holderOf(state, port)` / `holdsPort`), for every company, player or rival,
+  in the ports of each region it holds, and nothing while the victory is switched off in the game settings (`regionsOn`):
+  - port dues −`fees` 25 % on arrival (`seaFeeK` in `eco.shipPortFee`, multiplied with the « Toutes les escales »
+    record: −36 % with both); the trip cost's hover says « région tenue, −25 % »;
+  - golden deals twice as often: each new port contract (not one made for a ship: prospecting, family) gets a second
+    `GOLDEN_CHANCE` roll; a deal won that way (`seaDeal: true`) is kept for the holder `goldenDays` 5 days
+    (`reservedFor` / `reservedUntil`, outside the port's pool like a loyal shipper's offer), then lives its usual 2 to 4
+    days open to all (`makeContract` in `economy.js`). Others see it greyed: « Affaire gardée à X, maître de la région,
+    jusqu'au … » (`clientRefusal` kind `region`, checked before the shipper). Measured on one 3.5-year AI game: golden
+    deals 3.1 % of contracts outside held regions, 5.5 % inside;
+  - prospecting +`prospect` 10 points of odds (`parts.region` in `prospectOdds`, its own line « région tenue »).
+  What is signed stays signed (rule 1): the advantage counts on the day of the departure, the contract or the prospecting.
+- **Ships coming for the steal** (owner, 2026-12-16: « the only valuable info for humans: a potential ship coming for the
+  steal »; a rival ship's sheet already showed its destination, arrival date and cargo): `seaThreats(state, ctx, id)` lists,
+  for each region `id` holds, the rivals' paid voyages under way (at sea, or a contract being unloaded) with the hold
+  half full that will score there (load or delivery region), with points and estimated arrival, and replays them in
+  arrival order on today's points: `lost = { at, by }` when the region would no longer be the holder's (old blocks
+  leaving the 12 months are not counted). The region table shows ⛵ +points on such a region of yours (⚠ in red when
+  they take it; the ships, dates and outcome on hover), and the important notifications warn as soon as ships already
+  under way would take it (`ui/alerts.js`).
 - **Buyouts** stay as built ([14](14-rivalry-takeovers.md)), an optional shortcut: the ships kept score from the
   buyout, the bought company's points leave with it. No blacklist rule: a blacklisted company's honest voyages count.
 - **On screen** (no new button): the 🚩 medal's « La course » tab shows the region table under the race
   card (hover its title = the whole rule with the points scale), by continent: a bar per region stacked by company colour with a tick at 50 %, the
   holder and its share (« à vous », « personne », « trop peu de trafic »), your own share and « ▲ à portée » for your
-  closest region. While the 🚩 page is open the map is tinted by holder (nearest-port grid clipped to the sea, region
+  closest region, and under the table one line on what holding a region gives (hover: the full advantages and the ⛵ / ⚠
+  marks). While the 🚩 page is open the map is tinted by holder (nearest-port grid clipped to the sea, region
   names in the holder's colour, `ui/seamap.js`, `mapSeas` on the panel); ☰ → Affichage → « Régions sur la carte »
   keeps the tint on all the time (`pda-sea-map`).
 - **Old saves** (before 0.046): `seasFromTrips` rebuilds the 12 months from the ships' trip logs (the last 20 voyages

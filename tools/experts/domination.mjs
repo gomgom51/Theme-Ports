@@ -5,7 +5,8 @@
 import { SHIP_TYPES } from '../../web/js/data/ships.js';
 import * as eco from '../../web/js/sim/economy.js';
 import { netWorth, assetWorth, levelOf, shipsOf } from '../../web/js/sim/core.js';
-import { seaShares, seaShare, seaHeld, regionOf, SEA_RULE } from '../../web/js/sim/seas.js';
+import { seaShares, seaShare, seaHeld, SEA_RULE } from '../../web/js/sim/seas.js';
+import { regionOf } from '../../web/js/sim/regions.js';
 import { canTakeover, makeBid, netCash, TAKEOVER, sizeRatio } from '../../web/js/sim/takeover.js';
 import { VICTORY } from '../../web/js/sim/victory.js';
 import { OFFICE_TIERS } from '../../web/js/data/offices.js';
