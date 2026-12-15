@@ -217,11 +217,15 @@ function petBackground(p) {
   for (const [cx, cy, rx] of [[22, 8, 9], [34, 6, 7], [62, 10, 11], [74, 7, 8]]) for (const [x, y] of maskOf(inEll(cx, cy, rx, rx * 0.4))) p.set(x, y, y < cy ? '#d8d8d4' : '#a8acb0', 0);
   // mer Noire
   for (let y = 36; y < 56; y++) for (let x = 0; x < W; x++) p.set(x, y, (x * 7 + y * 5) % 17 === 0 ? '#7c908a' : y < 38 ? '#56686a' : '#3a4c4e', 0);
-  // remorqueur rouge et blanc qui entre par la gauche, son sillage
-  for (let x = 0; x < 8; x++) { p.set(x, 46, R[3], 0); p.set(x, 47, R[2], 0); if (x < 7) p.set(x, 48, R[1], 0); }
-  for (let y = 42; y < 46; y++) for (let x = 1; x < 6; x++) p.set(x, y, y === 42 ? '#b8b0a0' : x === 1 ? '#ffffff' : y === 44 ? '#2a3440' : '#e8e2d4', 0);
-  for (let y = 39; y < 42; y++) { p.set(3, y, '#2a2a2e', 0); p.set(4, y, R[1], 0); }
-  p.set(8, 48, '#e8f0f0', 0); p.set(9, 49, '#e8f0f0', 0);
+  // remorqueur rouge et blanc au large, qui rentre au port par la gauche : loin derrière le cargo amarré, donc petit et
+  // près de l'horizon (flottaison 4 rangs sous l'horizon, le cargo à 10) ; coque basse et longue, défense noire, timonerie
+  // blanche, cheminée, mât ; vague d'étrave
+  for (let x = 1; x < 15; x++) { p.set(x, 37, '#1e1e22', 0); p.set(x, 38, R[3], 0); if (x > 1 && x < 14) p.set(x, 39, R[2], 0); }
+  for (let x = 4; x < 13; x++) p.set(x, 36, x === 4 ? '#ffffff' : '#e8e2d4', 0);
+  for (let x = 8; x < 12; x++) { p.set(x, 33, '#b8b0a0', 0); p.set(x, 34, x === 8 || x === 11 ? '#e8e2d4' : '#2a3440', 0); p.set(x, 35, '#e8e2d4', 0); }
+  for (const y of [34, 35]) { p.set(6, y, y === 34 ? '#2a2a2e' : R[2], 0); p.set(7, y, y === 34 ? '#2a2a2e' : R[1], 0); }
+  p.set(10, 31, '#3a3a40', 0); p.set(10, 32, '#3a3a40', 0);
+  p.set(15, 38, '#e8f0f0', 0); p.set(15, 39, '#c8d4d2', 0); p.set(16, 40, '#a8b8b6', 0);
   // grande coque sombre amarrée à droite, aussières qui descendent vers une bitte
   const hull = maskOf(inPoly([[50, 20], [80, 20], [80, 56], [56, 56], [52, 40]]));
   fill(p, hull, ['#0e0e12', '#1a1a20', '#26262e', '#363642', '#4a4a58'], (px) => 2.2 - (px - 50) / 26, 0, 3);
