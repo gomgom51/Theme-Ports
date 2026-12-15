@@ -102,8 +102,9 @@ Chittagong, Manila about one; Houston every 2–3 years with the western Caribbe
 - **On the map** (`map.js` `drawStorm`, owner's picks 2026-12-14: « A and B », light yellow lightning, clouds greyer with
   force): the clouds go from white at force 7 to storm grey at 12 (`grey`, every puff pass and the core). Under
   `HURRICANE.force` a storm keeps its soft halo in the force colour. From it: the sea darkens under the storm, rain
-  hatches it, the danger zone (`s.radius`, where its force applies) gets a faint tint and an ultramarine rim on a cream
-  line with short hatches turned inward (not the pirates' red tint and rim, not the embargo ring), and the eye's
+  hatches it over the danger zone (`s.radius`, where its force applies), with no line at its edge (owner's pick
+  2026-12-14, « B. No line », after v0.044's hatched ultramarine rim on a cream line was « a bit too much »; a thin line
+  with a soft inner glow was the other option; the avoid-or-cross window still warns every ship before it enters), and the eye's
   forecast track is drawn (`stormTrack`: the same `stepStorm` as the simulation, so it is exact; up to 72 h, an ink
   line on a cream halo, an arrow, ink diamonds « 1 » « 2 » at 24 and 48 h, cut around every port ring so no home ring
   is crossed out). At force 11–12, light yellow bolts with an ink outline (`lightning`: one at 11, two at 12) flash about
