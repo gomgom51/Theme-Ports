@@ -275,9 +275,15 @@ En secours, si un de ces fichiers manque, le jeu joue `jeu.mp3` s'il existe
 
 ---
 
-## 3. `victoire.mp3` : fin de partie (45 à 80 secondes)
+## 3. Chansons de fin : une par victoire (30 à 60 secondes)
 
-Choix de l'auteur (2026-12-15) : moins de fanfare, plutôt un chœur de marins. Mode **Custom**, voix gardées.
+Choix de l'auteur (2026-12-15) : moins de fanfare, plutôt des chœurs de marins, et une chanson pour chaque victoire.
+L'écran de fin joue la chanson de la victoire remportée (`END_SONGS` dans `web/js/ui/jukebox.js`), quel que soit le
+gagnant ; une victoire qui n'a pas encore la sienne, et la fin à la date limite, gardent `victoire.mp3` (la fanfare,
+« Fanfare du quai » au juke-box). Mode **Custom**, voix gardées. Suno fait souvent deux minutes ou plus : garder la
+prise au meilleur final, elle sera coupée sur sa dernière note et mise au niveau des autres (−15 à −16 LUFS, gain 0,5).
+
+### `victoire-domination.mp3` — Seul maître à bord (en jeu depuis le 2026-12-15)
 
 **Style of Music** :
 
@@ -311,7 +317,112 @@ On a gagné l'océan !
 (Oh hisse !)
 ```
 
-Suno fait souvent deux minutes ou plus : garder la prise au meilleur final, elle sera coupée sur sa dernière note.
+La prise de l'auteur fait 35 s et finit d'elle-même : gardée entière, pochette et métadonnées retirées (−15,5 LUFS).
+
+### `victoire-respect.mp3` — La plus respectée
+
+**Style of Music** :
+
+```
+noble sea hymn victory chorus, warm mixed choir of sailors and harbour townsfolk, harbour church bells, accordion and strings, slow swaying 3/4, gentle start then a bright heartfelt last chorus, majestic, warm hall reverb
+```
+
+**Exclude Styles** : `brass, fanfare, drums, rock, pop, EDM`
+
+**Titre** : Les ports vous saluent
+
+**Paroles** :
+
+```
+[Intro]
+(Ding, dong !)
+
+[Chorus]
+Sonnez les cloches, de quai en quai,
+Votre parole a tenu toutes les marées,
+Dans chaque port on hisse les couleurs
+Pour le pavillon d'honneur !
+
+[Chorus]
+Sonnez les cloches, de quai en quai,
+Votre parole a tenu toutes les marées,
+Dans chaque port on hisse les couleurs
+Pour le pavillon d'honneur !
+
+[Outro]
+(Pour le pavillon d'honneur !)
+```
+
+### `victoire-legende.mp3` — Compagnie légendaire
+
+**Style of Music** :
+
+```
+epic Celtic folk saga, a lone male voice then a whole tavern crowd joins in, bodhrán, fiddle and low whistle, driving 6/8, rising key change into the last chorus, legendary and proud, big room reverb
+```
+
+**Exclude Styles** : `brass, fanfare, orchestral, pop, EDM`
+
+**Titre** : On chantera votre nom
+
+**Paroles** :
+
+```
+[Intro]
+
+[Verse]
+Quand les vieux marins boiront ce soir,
+Ils raconteront votre histoire !
+
+[Chorus]
+On chantera votre nom
+D'un bout à l'autre des océans,
+Les records, la gloire et le vent :
+Votre légende tient bon !
+
+[Chorus]
+On chantera votre nom
+D'un bout à l'autre des océans,
+Les records, la gloire et le vent :
+Votre légende tient bon !
+
+[Outro]
+(Tient bon !)
+```
+
+### `victoire-ombre.mp3` — La flotte fantôme
+
+**Style of Music** :
+
+```
+dark pirate drinking song, deep low male voices, minor key, slow heavy 6/8, creaking hull and rattling chains, fiddle drone and accordion, sinister laughs, menacing but jolly, ends on one big shout
+```
+
+**Exclude Styles** : `happy, major key, brass, fanfare, pop, EDM`
+
+**Titre** : Ni foi ni loi
+
+**Paroles** :
+
+```
+[Intro]
+(Ho ho ho...)
+
+[Chorus]
+Ni foi ni loi, la nuit est à nous,
+Les ports se taisent, les douaniers à genoux,
+Remplissez les cales, hissez le noir,
+La flotte fantôme a pris le pouvoir !
+
+[Chorus]
+Ni foi ni loi, la nuit est à nous,
+Les ports se taisent, les douaniers à genoux,
+Remplissez les cales, hissez le noir,
+La flotte fantôme a pris le pouvoir !
+
+[Outro]
+(Ni foi ni loi !)
+```
 
 ---
 
@@ -470,7 +581,8 @@ instrumental, tense countdown, 100 bpm, ticking clock percussion, insistent stac
 ## Ensuite
 
 1. Télécharger les MP3 depuis Suno.
-2. Les renommer exactement `accueil.mp3`, `niveau1.mp3` à `niveau5.mp3`, `victoire.mp3`, et pour les
+2. Les renommer exactement `accueil.mp3`, `niveau1.mp3` à `niveau5.mp3`, `victoire.mp3` (et
+   `victoire-domination.mp3`, `victoire-respect.mp3`, `victoire-legende.mp3`, `victoire-ombre.mp3`), et pour les
    thèmes de situation `liste-noire.mp3` (et `liste-noireb.mp3`), `ombre.mp3`, `domination.mp3`, `respect.mp3`, `legende.mp3`,
    `sans-loi.mp3` et `menace.mp3`.
 3. Les déposer dans `web/musique/` du dépôt (sur GitHub : *Add file → Upload files*).

@@ -18,7 +18,9 @@ import { KEYS, readJSON, writeJSON } from './storage.js';
 const TRACKS = {
   title: { src: 'musique/accueil.mp3', volume: 0.45, loop: true },
   game: { src: 'musique/jeu.mp3', volume: 0.22, loop: true },
-  end: { src: 'musique/victoire.mp3', volume: 0.5, loop: false },
+  end: { src: 'musique/victoire.mp3', volume: 0.5, loop: false }, // fin de partie sans chanson propre (date limite, victoire sans la sienne)
+  // Chanson de fin propre à une victoire (END_SONGS dans jukebox.js), à la place de victoire.mp3.
+  endDomination: { src: 'musique/victoire-domination.mp3', volume: 0.5, loop: false }, // « Hissez le pavillon », chœur de marins, −15,5 LUFS
   credits: { src: 'musique/generique.mp3', volume: 0.47, loop: true }, // générique de fin : « Port d'attache »
   tier0: { src: 'musique/niveau0.mp3', volume: 0.22, loop: true },
   tier1: { src: 'musique/niveau1.mp3', volume: 0.22, loop: true },
@@ -208,8 +210,10 @@ export class AudioManager {
     if (scene) this.setScene(scene);
   }
 
-  setScene(name) {
+  // song : pour la fin de partie, la chanson de la victoire remportée (endSong dans jukebox.js) ; victoire.mp3 sinon.
+  setScene(name, song = null) {
     if (name !== 'game') { this.juke = null; this.song = null; } // le juke-box et les chansons de scène ne jouent que pendant la partie
+    this.endSong = name === 'end' ? song : null;
     if (name === this.sceneName) return;
     this.sceneName = name;
     this.playMusic(name);
@@ -589,12 +593,13 @@ export class AudioManager {
       const kb = step % 2 ? `${k}b` : null;
       return kb && ok(kb) ? kb : ok(k) ? k : ok('game') ? 'game' : null;
     }
+    if (scene === 'end' && this.endSong && ok(this.endSong)) return this.endSong; // la chanson de la victoire remportée
     return ok(scene) ? scene : null;
   }
   playMusic(scene) {
     if (!this.unlocked && !window.AndroidBridge) { this.musicScene = null; return; }
     if (this.musicHeld) { this.musicScene = null; return; } // l'intro : la corne d'abord (introHorn)
-    const key = this.song && scene === 'game' ? `song:${this.song}` : this.juke ? `juke:${this.juke.id}` : scene === 'game' ? `game:${this.musicTier ?? 0}:${this.musicMood || ''}` : scene;
+    const key = this.song && scene === 'game' ? `song:${this.song}` : this.juke ? `juke:${this.juke.id}` : scene === 'game' ? `game:${this.musicTier ?? 0}:${this.musicMood || ''}` : scene === 'end' ? `end:${this.endSong || ''}` : scene;
     if (key === this.musicScene) return;
     this.musicScene = key;
     const name = this.trackFor(scene);
@@ -633,6 +638,7 @@ export class AudioManager {
       this.music = null; this.musicSrc = null;
       // Fichier absent : on se rabat sur le morceau suivant (première chanson, puis jeu.mp3).
       if (scene === 'game' && name !== 'game') { this.musicScene = null; this.playMusic('game'); }
+      if (scene === 'end' && name !== 'end') { this.musicScene = null; this.playMusic('end'); } // sans la chanson de cette victoire : victoire.mp3
     });
     el.play().then(() => {
       if (this.music !== el) { el.pause(); this.live.delete(el); return; }

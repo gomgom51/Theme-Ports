@@ -29,7 +29,8 @@ export const JUKEBOX = [
   { id: 'blacklistb', title: 'Pavillon noir (II)', role: 'Deux ans sur la liste noire', hint: 'Rester deux ans sur la liste noire' },
   { id: 'lawless', title: 'The Harbour March', role: 'L\'ordre des mers s\'effondre', get hint() { return `Voir l'ordre des mers tomber sous ${LAWLESS_SONG_ORDER}`; } },
   { id: 'pirates', title: 'Toast Beneath the Moon', role: 'La fête des pirates', hint: 'Voir une vague de piraterie' },
-  { id: 'end', title: 'Hissez le pavillon', role: 'Fin de partie', hint: 'Terminer une partie' },
+  { id: 'end', title: 'Fanfare du quai', role: 'Fin de partie', hint: 'Terminer une partie' },
+  { id: 'endDomination', title: 'Hissez le pavillon', role: 'Victoire « Seul maître à bord »', hint: 'Voir une partie finir sur la victoire « Seul maître à bord »' },
   { id: 'credits', title: 'Port d\'attache', role: 'Générique de fin', hint: 'Regarder le générique' },
 ];
 const byId = Object.fromEntries(JUKEBOX.map((t) => [t.id, t]));
@@ -40,6 +41,11 @@ function unlocked() {
   set.add('title');
   return set;
 }
+
+// Chanson de fin propre à chaque victoire (clé de TRACKS dans audio.js), choix du propriétaire 2026-12-15 ; une victoire
+// sans la sienne, ou la date limite, garde victoire.mp3 (« end »). Une nouvelle chanson : TRACKS, ici, et une ligne de JUKEBOX.
+const END_SONGS = { domination: 'endDomination' };
+export const endSong = (over) => END_SONGS[over?.kind] || 'end';
 
 // Chansons méritées par une compagnie, lues dans la partie elle-même : elles se débloquent même si
 // la musique était coupée, si le juke-box jouait autre chose à ce moment-là, ou si la partie date
@@ -73,7 +79,7 @@ export function earnedTracks(state, c, nw = null) {
   // Une vague de piraterie au journal : la chanson de la fête des pirates, même sans l'avoir entendue (musique coupée,
   // illustrations ou événements en « nouvelle »), choix du propriétaire 2026-12-13.
   if ((state.news || []).some((n) => n.ev === 'pirates')) ids.push('pirates');
-  if (state.over) ids.push('end');
+  if (state.over) ids.push(endSong(state.over)); // la chanson de fin qui a joué
   return ids;
 }
 
