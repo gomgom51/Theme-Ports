@@ -3,6 +3,27 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.045
+
+Every ending now has its own song and its own film.
+
+### New
+
+- **One end song per ending:** a sailors' chorus for the sole master, a celebration for the most respected, a saga for
+  the legendary company, a dark drinking song for the shadow fleet, « Au soleil couchant » when time runs out (it
+  replaces the old fanfare) and a lament, « Le quai désert », when every player company has gone under. The song plays
+  for every player, whoever won, and each one joins the jukebox once heard.
+- **One film per end song,** played full screen before the results: the winner's colours, house flag and three finest
+  ships (your own emptied office when the game is lost), timed to the song. « Passer ⏭ » or Escape skips it, it is not
+  shown with illustrations off (☰ → Scènes), and « 🎬 Revoir le film » on the results screen plays it again with its song.
+- **Lighter hurricanes on the map:** the ring around the danger zone is gone; the darker sea and the rain still show it.
+
+### Fixed
+
+- **Music after « Continuer à jouer ».** After a win, going on playing left the sound on the end screen: the victory
+  song, then silence, no level song and no sea. Cause: going back to the game never told the sound it was back
+  (`continueEndless` in `main.js`). Guard: the end-of-game docs list what « Continuer à jouer » must restore.
+
 ## v0.044
 
 Hurricanes become a real choice and can close ports, crews of rival ships can brawl on the quay, and both get their own

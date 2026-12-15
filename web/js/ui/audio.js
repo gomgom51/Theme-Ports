@@ -666,6 +666,14 @@ export class AudioManager {
     if (this.sceneName !== 'end' || !el || (el.paused && !el.ended)) return null;
     return { id: this.musicName, t: el.currentTime };
   }
+  // « Revoir le film » (endfilms.js) : la chanson de fin repart du début avec le film, même finie ; sinon le film, calé sur
+  // elle, sauterait à sa fin.
+  restartEndSong() {
+    const el = this.music;
+    if (this.sceneName !== 'end' || !el) return;
+    el.currentTime = 0;
+    if (!this.paused) el.play().catch(() => {});
+  }
   // L'intro (ui/intro.js) : une seule corne avant la chanson d'accueil (choix du propriétaire, 2026-12-14).
   // holdMusic(true) retient la musique ; holdMusic(false) la laisse entrer (sans effet si rien n'est retenu).
   holdMusic(on) {

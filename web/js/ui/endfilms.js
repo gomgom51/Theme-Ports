@@ -433,6 +433,7 @@ function filmData(app, id) {
 export function playEndFilm(app, onDone, { force = false } = {}) {
   const id = endFilmOf(app.state);
   if (!force && !scenesOn()) return onDone();
+  if (force) app.audio?.restartEndSong?.(); // revu : la chanson repart avec lui
   const o = filmData(app, id), len = END_FILM_LENGTH[id];
   const root = document.getElementById('screen');
   const canvas = h('canvas.ef-canvas', { width: W, height: H, 'aria-hidden': 'true' });
