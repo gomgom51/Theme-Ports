@@ -14,6 +14,7 @@ import { scenesOn } from './scenes.js';
 import { shipsOf } from '../sim/core.js';
 import { ranking } from '../sim/game.js';
 import { shipValue } from '../sim/economy.js';
+import { officeShot, OFFICE_SCENE } from './officescene.js';
 
 const PI = Math.PI;
 const SKIN = ['#e8b98f', '#a86f4c', '#f0c8a0', '#8d5a3b', '#c68a5e', '#e0aa80'];
@@ -45,6 +46,8 @@ function bowFlag(g, sh, bx, wy, o, t) {
   flag(g, px - 12, top, o.color, t, 12, 8, 0, o.logo || 'ancre', true);
 }
 // Le pavillon de maison accroché droit à une tringle de laiton (au mur, au marbre) : sa couleur, son emblème.
+// Un Z de sommeil, 5 × 5 : barre du haut, diagonale, barre du bas.
+function zee(g, x, y, c) { R(g, x, y, 5, 1, c); R(g, x + 3, y + 1, 1, 1, c); R(g, x + 2, y + 2, 1, 1, c); R(g, x + 1, y + 3, 1, 1, c); R(g, x, y + 4, 5, 1, c); }
 function crest(g, x, y, s, o) {
   const c = o.color || '#2f8f2a', w = Math.round(s * 1.5), m = logoMask(o.logo || 'ancre', s - 4), ink = isLightColor(c) ? '#1a1a1a' : '#ffffff';
   R(g, x - 2, y - 2, w + 4, 2, GOLD_D); R(g, x - 3, y - 3, 2, 3, GOLD); R(g, x + w + 1, y - 3, 2, 3, GOLD); // la tringle et ses pommeaux
@@ -162,7 +165,8 @@ const REP = [
     R(g, 0, 80, W, H - 80, '#e8e4dc'); R(g, 0, 80, W, 2, '#fffaf0'); for (let i = 0; i < 14; i++) line(g, hash(i, 1) % W, 84 + hash(i, 2) % 26, hash(i, 1) % W + 12, 86 + hash(i, 2) % 26, '#c8c0b4'); // le marbre blanc veiné
     for (let x = 10; x < W; x += 46) { R(g, x, 48, 3, 32, GOLD_D); R(g, x - 2, 46, 7, 2, GOLD); R(g, x - 1, 42, 5, 4, '#ffe8a0'); g.globalAlpha = 0.2; R(g, x - 5, 38, 13, 12, '#ffe8a0'); g.globalAlpha = 1; } // les lampadaires d'or
     for (let i = 0; i < 9; i++) { const k = (t * 0.12 + i / 9) % 1, x = 20 + hash(i, 11) % 160 + Math.sin(t + i) * 3, y = 78 - k * 70; R(g, x, y, 2, 3, '#ffcf70'); R(g, x, y + 3, 2, 1, '#e08a30'); } // les lanternes qui s'envolent
-    crest(g, 88, 88, 16, o); // votre pavillon, tendu sur le marbre
+    R(g, 18, 50, 40, 34, '#f4f0e8'); R(g, 16, 48, 44, 3, GOLD); R(g, 18, 50, 1, 34, '#d8d0c4'); R(g, 57, 50, 1, 34, '#c8c0b4'); R(g, 14, 82, 48, 4, '#d8d0c4'); // la stèle de marbre, debout sur le quai, son fronton d'or
+    crest(g, 26, 56, 16, o); // votre pavillon, tendu sur la stèle
   }],
 ];
 
@@ -241,7 +245,7 @@ const SHA = [
       R(g, x, 54, 10, 12, '#2c3e66'); R(g, x + 8, 66, 4, 3, '#2c3e66'); R(g, x + 10, 69, 3, 17, '#1a1a1a'); R(g, x + 1, 66, 4, 3, '#2c3e66'); R(g, x + 3, 69, 3, 17, '#1a1a1a'); // assis, jambes allongées
       const tip = k ? 2 : -2, z = Math.floor(t * 1.2 + k) % 2;
       R(g, x + 2 + tip, 47 + z, 6, 6, SKIN[k * 2]); R(g, x + 1 + tip, 45 + z, 8, 3, '#1a2440'); R(g, x + 1 + tip, 48 + z, 8, 1, GOLD_D); // la tête qui tombe, la casquette rabattue
-      for (let i = 0; i < 3; i++) { const q = (t * 0.5 + i / 3 + k * 0.5) % 1, zx = x + 10 + q * 12, zy = 42 - q * 16, c = 'rgba(220,220,255,' + (1 - q).toFixed(2) + ')'; R(g, zx, zy, 3, 1, c); R(g, zx + 1, zy + 1, 1, 1, c); R(g, zx, zy + 2, 3, 1, c); } // les z du sommeil
+      for (let i = 0; i < 3; i++) { const q = (t * 0.5 + i / 3 + k * 0.5) % 1, zx = x + 10 + q * 12, zy = 42 - q * 16, c = 'rgba(220,220,255,' + (1 - q).toFixed(2) + ')'; zee(g, Math.round(zx), Math.round(zy), c); } // les z du sommeil
     }
   }],
   [26, 42, function load(g, t, o) { // les cales se remplissent à la lumière violette
@@ -262,8 +266,14 @@ const SHA = [
     R(g, 0, 78, W, 34, '#4a3020'); R(g, 0, 78, W, 2, '#6a4a2a'); for (let x = 0; x < W; x += 30) R(g, x, 80, 1, 32, '#3a2418'); // la table, en gros plan
     g.save(); g.translate(100, 82); g.scale(3, 3); knife(g, -1, 0); g.restore(); // le couteau planté, pointe en bas, en grand
     const shout = t > 5.5 && t < 7.2, clink = shout ? 0 : Math.round(Math.abs(Math.sin(t * 2)) * 6);
-    for (let i = 0; i < 4; i++) { const x = 22 + i * 44 + (i < 2 ? clink : -clink), y = 46 - (shout ? 10 : 0) + (i % 2) * 4; line(g, x + 4, y + 8, x + (i < 2 ? -4 : 12), 100, i % 2 ? '#5a4a6a' : '#4a2a4a'); line(g, x + 5, y + 8, x + (i < 2 ? -3 : 13), 100, i % 2 ? '#5a4a6a' : '#4a2a4a'); R(g, x + 2, y + 5, 5, 4, SKIN[i]); R(g, x, y - 4, 10, 10, '#a8a0a0'); R(g, x, y - 4, 10, 2, '#e8e0f0'); R(g, x + 10, y - 2, 2, 5, '#787070'); } // les chopes d'étain
-    for (const [hx, c] of [[4, '#3a2a3a'], [168, '#2a2a3a']]) { R(g, hx, 92, 28, 20, c); R(g, hx + 8, 82, 12, 12, '#2a1a20'); R(g, hx + 7, 80, 14, 4, '#1a1018'); } // deux de l'équipage, de dos, au bord de la table
+    // Quatre de l'équipage, de dos, assis au bord de la table : chacun lève sa chope d'étain au-dessus de sa tête.
+    [[30, '#3a2a3a', '#2a1a20'], [68, '#2a2a3a', '#1a1a1a'], [132, '#3a2a34', '#3a2418'], [170, '#2a2a3a', '#2a1a20']].forEach(([cx, coat, hair], i) => {
+      const side = i < 2 ? 1 : -1, mx = cx - 5 + side * (8 + clink), my = 46 - (shout ? 8 : 0) + (i % 2) * 3;
+      for (let k = 0; k <= 40; k++) { const ax = Math.round(cx + side * 9 + (mx + 5 - cx - side * 9) * k / 40), ay = Math.round(92 + (my + 9 - 92) * k / 40); R(g, ax - 2, ay, 4, 2, coat); } // le bras, épais, de l'épaule à la chope
+      R(g, mx + 2, my + 7, 6, 4, SKIN[i]); // la main
+      R(g, mx, my - 4, 10, 11, '#a8a0a0'); R(g, mx, my - 4, 10, 2, '#e8e0f0'); R(g, mx + (side > 0 ? 10 : -2), my - 1, 2, 5, '#787070'); // la chope
+      R(g, cx - 15, 90, 30, 22, coat); R(g, cx - 8, 76, 16, 16, hair); R(g, cx - 9, 74, 18, 4, i % 2 ? '#1a1018' : '#4a3a5a'); // le dos, la tête, le bonnet
+    });
     if (shout) for (let i = 0; i < 10; i++) R(g, 60 + hash(i, 3) % 80, 30 + hash(i, 4) % 20, 2, 1, '#f0e0ff'); // les éclaboussures du grand cri
   }],
 ];
@@ -293,7 +303,7 @@ const TIME = [
     R(g, 0, 0, W, H, '#3a3430'); for (let y = 0; y < H; y += 8) R(g, 0, y, W, 1, '#322c28');
     for (let c = 0; c < 6; c++) for (let k = 0; k < 9; k++) notes(g, 16 + c * 16, 92 - k * 3 + 3, 1); // les liasses empilées
     for (let c = 0; c < 4; c++) for (let k = 0; k < 6; k++) notes(g, 24 + c * 16, 64 - k * 3, 1);
-    crest(g, 128, 14, 16, o); // le pavillon de la compagnie, au mur
+    R(g, 136, 14, 28, 10, GOLD_D); R(g, 138, 16, 24, 6, '#3a2e1a'); for (let i = 0; i < 4; i++) R(g, 141 + i * 6, 18, 3, 2, GOLD); // la plaque de laiton de la salle forte
     const k = ease(clamp01((t - 5) / 4)), dw = Math.round(70 * (1 - k)); // la porte ronde qui se referme
     R(g, 112, 30, 76, 72, '#2a2622');
     for (let dy = -30; dy <= 30; dy++) { const w = Math.round(Math.sqrt(900 - dy * dy)); R(g, 150 - w, 66 + dy, 2 * w, 1, '#1a1614'); }
@@ -314,7 +324,7 @@ const TIME = [
     quayFront(g, 84, '#4a4048', '#6a6068');
     notes(g, 96, 100, 6); notes(g, 110, 100, 4); // un marin endormi contre les liasses, sa chope renversée
     R(g, 86, 88, 9, 10, o.color); R(g, 80, 96, 10, 3, '#2a2f38'); R(g, 78, 97, 3, 2, '#1a1a1a'); R(g, 89, 82, 6, 6, SKIN[1]); R(g, 88, 81, 8, 2, '#f4f4f4'); R(g, 76, 98, 4, 3, '#f0e0b0'); // un marin endormi, assis contre les liasses, la tête penchée, sa chope à ses pieds
-    for (let i = 0; i < 3; i++) { const q = (t * 0.4 + i / 3) % 1, c = 'rgba(255,255,255,' + (1 - q).toFixed(2) + ')', zx = 98 + q * 10, zy = 78 - q * 14; R(g, zx, zy, 3, 1, c); R(g, zx + 1, zy + 1, 1, 1, c); R(g, zx, zy + 2, 3, 1, c); } // les z du sommeil
+    for (let i = 0; i < 3; i++) { const q = (t * 0.4 + i / 3) % 1, c = 'rgba(255,255,255,' + (1 - q).toFixed(2) + ')', zx = 98 + q * 10, zy = 78 - q * 14; zee(g, Math.round(zx), Math.round(zy), c); } // les z du sommeil
   }],
 ];
 
@@ -342,15 +352,11 @@ const LOST = [
     R(g, x - 5, 70, 7, 5, o.color || '#2f8f2a'); R(g, x - 5, 72, 7, 1, 'rgba(255,255,255,0.6)'); // le pavillon plié sous le bras
     rain(g, t, 50, 'rgba(200,210,220,0.35)', 110, 10);
   }],
-  [40, 58, function office(g, t, o) { // le bureau vide : la lampe s'éteint, la maquette sous un drap, la poussière dans le rayon
-    R(g, 0, 0, W, H, '#4a4440'); for (let x = 0; x < W; x += 16) R(g, x, 0, 1, 80, '#443e3a'); R(g, 0, 80, W, 32, '#3a322c');
-    R(g, 130, 16, 44, 34, '#8a98a8'); for (let i = 0; i < 4; i++) R(g, 130, 22 + i * 7, 44, 2, '#5a5248'); R(g, 151, 16, 2, 34, '#5a5248'); // la fenêtre, les volets entrouverts
-    g.globalAlpha = 0.12; for (let y = 0; y < 60; y++) R(g, 128 - y * 0.9, 50 + y * 0.5, 46, 1, '#e8e0c8'); g.globalAlpha = 1;
-    for (let i = 0; i < 14; i++) { const q = (t * 0.05 + i / 14) % 1; R(g, 70 + hash(i, 5) % 80 - q * 10, 60 + hash(i, 6) % 30 - q * 20, 1, 1, '#d8d0b8'); } // la poussière
-    R(g, 30, 70, 90, 5, '#5a3a22'); R(g, 34, 75, 3, 22, '#3a2418'); R(g, 112, 75, 3, 22, '#3a2418'); // le bureau
-    R(g, 56, 60, 34, 10, '#d8d4c8'); R(g, 58, 56, 30, 5, '#e4e0d4'); R(g, 70, 52, 8, 5, '#e4e0d4'); // la maquette sous son drap
-    R(g, 40, 58, 2, 12, '#3a3a3a'); R(g, 36, 56, 10, 3, '#2a5a3a'); const on = t < 4 && Math.floor(t * 6) % 3 !== 0; if (on) { g.globalAlpha = 0.2; R(g, 30, 58, 22, 14, '#f0d890'); g.globalAlpha = 1; } // la lampe verte du banquier, qui s'éteint
-    R(g, 140, 64, 14, 22, '#2a1a12'); R(g, 142, 60, 10, 6, '#3a2418'); // le fauteuil vide
+  [40, 58, function office(g, t, o) { // votre propre bureau (officepx.js), vidé : plus de trophées ni de maquette ; la nuit tombe, la poussière danse
+    const shot = (o.office ||= officeShot({ tier: 1, color: o.color, logo: o.logo, model: null, held: { record: [], evil: [] } }))();
+    if (shot) { const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.drawImage(shot.canvas, (OFFICE_SCENE.W - W) / 2 * 2, (OFFICE_SCENE.H - H) * 2, W * 2, H * 2, 0, 0, W, H); g.imageSmoothingEnabled = sm; } // le centre de la pièce, un pixel du bureau par pixel du film
+    g.globalAlpha = 0.35 + 0.3 * clamp01(t / 14); R(g, 0, 0, W, H, '#14161c'); g.globalAlpha = 1;
+    for (let i = 0; i < 16; i++) { const q = (t * 0.05 + i / 16) % 1; R(g, 40 + hash(i, 5) % 120 - q * 10, 30 + hash(i, 6) % 60 - q * 20, 1, 1, '#d8d0b8'); } // la poussière
   }],
   [58, 82, function hope(g, t, o) { // « un jour viendra ton retour » : la pluie cesse, un rayon sur le quai vide, un bateau de papier
     const k = clamp01(t / 6);
@@ -372,8 +378,8 @@ const CUTS = Object.fromEntries(Object.entries(FILMS).map(([k, f]) => [k, f.slic
 // Gros plans ×2 dans les plans longs (coupe franche) : [début, fin, centre x, centre y] en secondes du film.
 const CLOSE = {
   endDomination: [[23, 28, 100, 84]],
-  endReputation: [[7, 12, 100, 62], [19, 24, 100, 84], [42, 48, 100, 84]],
-  endLegend: [[8, 14, 70, 62], [22, 30, 100, 54], [41, 48, 100, 40]],
+  endReputation: [[7, 12, 100, 62], [19, 24, 100, 84], [42, 48, 100, 36]],
+  endLegend: [[8, 14, 70, 62], [22, 30, 100, 54]],
   endShadow: [[8, 14, 70, 68], [20, 26, 120, 62], [34, 42, 100, 62]],
   end: [[9, 16, 100, 60], [22, 28, 100, 80], [50, 58, 95, 84]],
   endLost: [[10, 20, 80, 70], [20, 27, 60, 50], [50, 58, 60, 62], [72, 82, 100, 66]],
@@ -417,7 +423,8 @@ function filmData(app, id) {
   const hero = id === 'endLost' ? me || r[0].company : (state.over.winner != null ? state.companies[state.over.winner] : null) || r[0].company;
   const ships = shipsOf(state, hero.id).map((s) => [s, shipValue(state, s)]).sort((a, b) => b[1] - a[1]).map(([s]) => s).slice(0, 3).map((s) => sceneShipOf(state, s));
   const rivals = state.companies.filter((c) => c !== hero && !c.bankrupt && !c.absorbed).map((c) => c.color);
-  return { variant: id, color: hero.color, logo: hero.logo, ships, rivals };
+  const office = id === 'endLost' ? officeShot({ tier: hero.level ?? 0, shadow: !!hero.blacklisted, color: hero.color, logo: hero.logo, model: null, held: { record: [], evil: [] } }) : null; // son bureau, vidé
+  return { variant: id, color: hero.color, logo: hero.logo, ships, rivals, office };
 }
 
 // Le film joue une fois, calé sur la chanson qui joue (app.audio.endPlaying, s'il existe et que c'est bien sa chanson),
