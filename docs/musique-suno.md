@@ -467,6 +467,36 @@ Au plus riche du port, on trinque jusqu'au matin !
 La prise fait 58 s et finit d'elle-même : gardée entière, pochette et métadonnées retirées. Enregistrée un peu plus fort
 (−14,3 LUFS) : jouée au gain 0,45.
 
+### `defaite.mp3` — Partie perdue (toutes les compagnies des joueurs en faillite ou rachetées)
+
+Demandée par l'auteur le 2026-12-15 (« we need a gameover song ») : « Au soleil couchant » trinquait au plus riche du
+port même quand le joueur venait d'être ruiné. Sans ce fichier, la fin sans victoire joue `victoire.mp3`.
+
+**Style of Music** :
+
+```
+slow melancholic sea lament, a lone weary male voice, concertina and a single fiddle, gentle waves and distant gulls, minor key, slow 6/8, quiet and bare, ends softly on a faint hopeful last line
+```
+
+**Exclude Styles** : `brass, fanfare, bells, church, christmas, drums, upbeat, pop, EDM`
+
+**Titre** : Le quai désert
+
+**Paroles** :
+
+```
+[Intro]
+
+[Verse]
+Les navires sont vendus, le quai est désert,
+Le banquier a tout pris, jusqu'à mon vieux verre,
+Mais la mer est patiente, elle attend toujours :
+Un jour, capitaine, viendra ton retour.
+
+[Outro]
+(Un jour...)
+```
+
 ---
 
 ## 4. Thèmes de situation : une victoire en vue, la liste noire, la menace
