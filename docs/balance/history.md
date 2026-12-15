@@ -237,3 +237,10 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   first victory may come a little later than year 9.7. The owner also read the check against his goals: one victory
   path with more than half the wins and one with none (v0.032), one ship style first in 9 markets of 16 and tankers in
   none (both versions) is not balanced, whatever the 60 % line of the strategies test says.
+- Sole master « Maître des mers » (2026-12-15, owner's go for one victory run; PR #255,
+  `reports/2026-12-15-maitre-des-mers/`: hold 8 of 16 regions for 6 months, a region = more than half of the laden
+  voyages' points over 12 months, 1 to 5 points by deadweight). 16 AI games, same seeds as main v0.045: 16 of 16 won
+  in both; median 8.4 years (main 7.8), all before year 10; reputation 12 in both; sole master 3 (main 4): builders at
+  5.1 and 7.4 years, a conqueror at 5.4 after buying the builder; legend 1. Someone reached 8 regions in 6 games; the
+  clock started 23 times and ran to a win 3 times: rivals now break leads (on the old rule no lead older than a month
+  was ever lost). About 10 to 25 region changes a year. To watch: reputation takes 12 of 16 on v0.045.

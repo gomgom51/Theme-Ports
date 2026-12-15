@@ -264,6 +264,7 @@ function renderPanel() {
     if (app.mode === 'game') drawerOutCopy(panelEl); // le tiroir rentre sous le rail
     panelEl.hidden = true; panelEl.replaceChildren(); panelEl.dataset.ident = ''; document.body.classList.remove('panel-open', 'room-open', 'narrow-open'); app.ui.openedType = null;
     app.map.setMatchPorts(null); // la recherche de ports refermée : plus rien d'allumé
+    app.map.setSeaRegions(false); // la page 🚩 refermée : les régions s'éteignent (sauf ☰ → Affichage)
     return;
   }
   // Ouvrir un panneau, c'est lire : les alertes, la flotte, un navire, les paiements.
@@ -321,6 +322,7 @@ function renderPanel() {
   document.body.classList.toggle('room-open', !!def.room); // le Bureau s'ouvre plus large (sa pièce, panelsize.js)
   document.body.classList.toggle('narrow-open', !!def.narrow); // la recherche de ports, plus étroite : la carte voit loin
   app.map.setMatchPorts(def.mapPorts || null); // les ports trouvés par la recherche s'allument sur la carte (ui/portsearch.js)
+  app.map.setSeaRegions(!!def.mapSeas); // la page 🚩 : les régions du monde et leurs maîtres sur la carte (ui/seamap.js)
   document.body.classList.add('panel-open');
   panelEl._mount = def.mount ? () => def.mount(body) : null;
   panelEl._mount?.(); // la pièce se mesure une fois le panneau affiché
@@ -1139,6 +1141,11 @@ function handleNotes(notes) {
     }
     if (n.kind === 'recordLost') {
       toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 10000, action: n.evil ? 'Méfaits' : 'Records', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', n.evil ? 'shadow' : 'legend', n.evil ? 'mefaits' : 'records'); } });
+      continue;
+    }
+    // Une région du monde gagnée ou perdue (« Seul maître à bord », sim/seas.js).
+    if (n.kind === 'sea') {
+      toast(prefixOf(n) + n.text, { kind: n.gain ? 'money' : 'warn', timeout: 9000, action: 'Les régions', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', 'domination', 'course'); } });
       continue;
     }
     if (n.kind === 'victoryAlert') {

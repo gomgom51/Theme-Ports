@@ -32,8 +32,7 @@ in `sim/core.js`): every honour held (deed, record, misdeed: `honoursHeld`) adds
 most `IMAGE.cap` 50 % (1 honour +2 %, 2 +8 %, 3 +18 %, 4 +32 %, 5 or more +50 %). A lost record or deed takes its share
 away. Shown in Office → Finances (« dont image ») and on each rival card.
 
-Net worth (assets + image) drives: takeovers (size rule and price, [14](14-rivalry-takeovers.md)), « Seul maître à
-bord » (worth more than all the rivals left together), AI targeting, family-first biggest rival, the ranking and its
+Net worth (assets + image) drives: takeovers (size rule and price, [14](14-rivalry-takeovers.md)), AI targeting, family-first biggest rival, the ranking and its
 history (`recordHistory`). Assets alone drive: office levels (sticky) and the music, the cargo-loan cap, the AI's
 largest acceptable embargo fine, campaign prices.
 
@@ -59,7 +58,7 @@ largest acceptable embargo fine, campaign prices.
      `shipId` (the seizure scene draws that ship from `pastShips`). Traded cargo on a seized ship is lost.
 - **Rivals** keep the old rule (balance unchanged): seizure of the cheapest ship the first day below −limit.
 - No ship left (after the notice for a player) → **bankruptcy** (company eliminated; a rival that
-  spent enough attacking it in the last year is credited with the ruin, sole master's first step).
+  spent enough attacking it in the last year is credited with the ruin, `hon.eliminated`).
 - **Time stops on money blows** (`main.js`): cash falling under `BANK.lowCash` (100 k$) during a tick (not from the
   player's own purchase, made between ticks) sends `lowCash`; fines, seizures, sinking, oil spill and bank notes
   (`LOSS_KINDS`) set `app.moneyHold`: time stops whatever the auto-pause setting, and neither a closing scene

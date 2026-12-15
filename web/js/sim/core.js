@@ -147,7 +147,7 @@ export function assetWorth(state, companyId) {
 export const lentOut = (c) => (c?.mafiaLoans || []).reduce((a, L) => a + L.amount, 0);
 // Valeur de la compagnie = ses actifs + son image (choix du propriétaire 2026-12-09 : « image also has value ») : chaque
 // distinction tenue (haut fait, record, méfait) en ajoute une part, de plus en plus grosse (imageShare, sim/honours.js).
-// C'est elle que lisent le classement, les rachats (règle de taille et prix) et le seul maître à bord.
+// C'est elle que lisent le classement et les rachats (règle de taille et prix).
 export const imageValue = (state, c, assets = assetWorth(state, c.id)) => Math.max(0, assets) * imageShare(state, c);
 export function netWorth(state, companyId) {
   const a = assetWorth(state, companyId);

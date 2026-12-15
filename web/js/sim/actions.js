@@ -23,6 +23,7 @@ import { speedMod, genNow, genPriceK, optsShare, optsDays, iceOptPrice, shipDwt,
 import { BUILD_OPTIONS } from '../data/tech.js';
 import { isSeasonal, iceOpen, iceRisk, escortFee, escortText, iceClass, forecastText } from './ice.js';
 import { onTradeSale, onDirty, onVoyageProfit, onStain, onTripPaid } from './honours.js';
+import { onSeaTrip } from './seas.js';
 import { surveyOpen, surveyLate, surveyQuote, fakeQuote, refitDue, nextSurveyDue } from './survey.js';
 import { SHADY_PORTS } from '../data/sanctions.js';
 import { closedPort } from './shadow.js';
@@ -654,6 +655,7 @@ export function sellCargo(state, ctx, shipId, checked = false) {
     if (verdict?.step) tr.verdict = verdict.step;
     if (!isEmbargoed(ship.port) && !isEmbargoed(ship.cargo.boughtAt)) onVoyageProfit(company, tr.rev - (tr.cost || 0));
     onTripPaid(company, tr); // part solide des records
+    onSeaTrip(state, company, ship, tr); // ses points dans les régions du départ et de l'arrivée (sim/seas.js)
   }
   taintShip(state, ship, ship.port, q.net);
   if (!quiet) onTradeSale(state, company, { qty: ship.cargo.qty, good: ship.cargo.good, value: q.net });

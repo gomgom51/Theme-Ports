@@ -286,8 +286,8 @@ export function computeAlerts(state, ctx, companyId) {
   if (victoryOn(state, 'domination')) for (const o of state.companies) {
     if (o.bankrupt || !o.domHold) continue;
     const day = date(o.domHold.since + VICTORY.domHoldDays * 24, true);
-    if (o.id === companyId) add('info', '🚩', `Vous pesez plus lourd que tous vos concurrents réunis : victoire « Seul maître à bord » le ${day} si vous gardez cette avance.`, { panel: 'victory', id: 'domination', tab: 'course' }, ['Numéro un', `victoire le ${day}`]);
-    else add('watch', '🚩', `${o.name} pèse plus lourd que tous ses concurrents réunis : victoire « Seul maître à bord » pour lui le ${day} s'il garde cette avance. Pour l'arrêter : que ses concurrents réunis repassent devant lui.`, { panel: 'victory', id: 'domination', tab: 'course' }, [o.name, `seul maître à bord le ${day}`]);
+    if (o.id === companyId) add('info', '🚩', `Vous tenez ${VICTORY.domRegions} régions du monde : victoire « Seul maître à bord » le ${day} si vous les gardez.`, { panel: 'victory', id: 'domination', tab: 'course' }, [`${VICTORY.domRegions} régions`, `victoire le ${day}`]);
+    else add('watch', '🚩', `${o.name} tient ${VICTORY.domRegions} régions du monde : victoire « Seul maître à bord » pour lui le ${day} s'il les garde. Pour l'arrêter : lui reprendre une région (y faire plus de points que lui).`, { panel: 'victory', id: 'domination', tab: 'course' }, [o.name, `seul maître à bord le ${day}`]);
   }
   // « Compagnie légendaire » : cinq records tenus, le compte à rebours court (règle n° 1).
   if (victoryOn(state, 'legend')) for (const o of state.companies) {

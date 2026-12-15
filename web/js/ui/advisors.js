@@ -14,6 +14,7 @@ import { getLang, tr, frenchGrammar, registerNames } from '../i18n.js';
 import { formatDate } from '../sim/util.js';
 import { pctOf } from '../sim/format.js';
 import { VICTORY, VICTORY_INFO } from '../sim/victory.js';
+import { REGIONS } from '../sim/seas.js';
 import { RECORD_IDS } from '../sim/honours.js';
 import { ADVISOR_IDS, ADVISOR_PATH, chooseAdvisor, canChange, nextChange, advisorGoal, rivalsToBlock, monthTip, BLOCK_HOW, advisorRoute, stageTitle } from '../sim/advisors.js';
 
@@ -29,10 +30,14 @@ export const ADVISOR_INFO = {
     line: 'Le seul score qui compte : le compte en banque.',
     greet: 'Écoutez-moi bien, capitaine. Un navire qui rentre à vide, c\'est de l\'argent qui coule. Enchaînez les contrats, et faites travailler votre trésorerie !',
   },
-  zafir: {
-    name: 'Prince Zafir', first: 'Zafir', nick: 'l\'Acheteur', role: 'Votre conseiller · dominer les mers',
-    line: 'Pourquoi battre un concurrent, quand on peut l\'acheter ?',
-    greet: 'Mon très cher ami, quel plaisir ! Un rival n\'est qu\'un futur partenaire que je n\'ai pas encore acheté. Grandissez d\'abord, puis offrons-nous le plus faible.',
+  // Petruța Marinescu, capitaine du port de Constanța (choix du propriétaire 2026-12-15, elle remplace le prince Zafir) :
+  // une quarantaine d'années, roumaine, a travaillé sur tous les continents ; peu de mots, des silences, rarement
+  // positive, toujours juste. « DG » vient de « Degetul » (le doigt qui fait bouger tout le port) ; « Bine » est son plus
+  // grand compliment.
+  petruta: {
+    name: 'Petruța Marinescu', first: 'Petruța', nick: 'DG', role: 'Votre conseillère · dominer les mers',
+    line: 'Une mer ne s\'achète pas. Elle se tient.',
+    greet: 'Petruța. Capitainerie de Constanța. … J\'ai vu toutes les mers. Elles obéissent à ceux qui y passent chargés.',
   },
   grace: {
     // Membre du conseil maritime (choix du propriétaire 2026-12-09) ; un seul « Conseil » dans son surnom (le rail et la
@@ -60,7 +65,7 @@ const pathIcon = (path) => (path === 'riche' ? '💰' : VICTORY_INFO[path].icon)
 // La règle de la victoire en une ligne (carte de choix) et en entier (carte du conseiller) ; les nombres viennent de VICTORY.
 const pathRule = (path) => ({
   riche: 'Si personne n\'a gagné à la date limite, la plus grosse fortune l\'emporte.',
-  domination: `Racheter ou ruiner un rival, puis peser plus que tous les autres réunis, ${months(VICTORY.domHoldDays)} mois.`,
+  domination: `${VICTORY.domRegions} des ${REGIONS.length} régions du monde en même temps, gardées ${months(VICTORY.domHoldDays)} mois.`,
   reputation: `Réputation 100, ${VICTORY.repDeeds} hauts faits et le niveau ${VICTORY.repLevel + 1}, tenue ${months(VICTORY.repHoldDays)} mois.`,
   legend: `${VICTORY.legendRecords} des ${RECORD_IDS.length} records en même temps, gardés ${months(VICTORY.legendHoldDays)} mois.`,
   shadow: `Sur la liste noire, ✮4 dans les quatre pays sous embargo, puis l'ordre des mers à ${VICTORY.shadowOrder}, tenu ${months(VICTORY.shadowHoldDays)} mois.`,
@@ -75,7 +80,8 @@ export const advisorIcon = (id, size) => `<svg xmlns="http://www.w3.org/2000/svg
 // Une image coûte 14 à 23 ms à peindre : chaque état (bouche, paupières, sourcils, geste) est peint une fois et gardé.
 const TALK = {
   max: { rest: 'grin', open: ['talkB', 'grinOpen', 'talkO'], half: ['talkA', 'grin'], close: 'grin' },
-  zafir: { rest: 'rest', open: ['talkB', 'talkO'], half: ['talkA', 'flatTalk'], close: 'rest' },
+  // Petruța : bouche tenue fermée sur ses silences « … » (`silence` images), l'ombre d'un sourire sur « Bine ».
+  petruta: { rest: 'rest', open: ['talkB', 'talkO'], half: ['talkA', 'flat'], close: 'rest', silence: 10, praise: /Bine[.!]\s?$/, praiseMouth: 'bine' },
   grace: { rest: 'smileF', open: ['talkFO', 'grinF', 'talkF'], half: ['talkF', 'smileF'], close: 'smileF' },
   leo: { rest: 'grin', open: ['grinOpen', 'talkB', 'talkO'], half: ['talkA', 'grin'], close: 'grin' },
   viktor: { rest: 'flat', open: ['flatTalkB', 'flatTalk'], half: ['flatTalk', 'flat'], close: 'flat' },
@@ -83,7 +89,7 @@ const TALK = {
 const SIDE = 88;
 const frames = new Map();
 function frameOf(id, st) {
-  const key = `${id}|${st.mouth}|${st.blink || ''}|${st.brow || ''}|${st.lift || 0}|${st.dy || 0}|${st.gy || 0}|${st.gesture || 0}`;
+  const key = `${id}|${st.mouth}|${st.blink || ''}|${st.brow || ''}|${st.lift || 0}|${st.dy || 0}|${st.gy || 0}`;
   let img = frames.get(key);
   if (!img) {
     const f = framed(CAST[id](st));
@@ -106,12 +112,13 @@ export function advisorPortrait(id, want = 176, cls = '') {
 }
 
 // Ce qui bouge pendant la parole : la bouche suit les lettres (voyelle ouverte, consonne mi-close, ponctuation fermée
-// et tenue), un clignement de temps en temps, un geste propre à chacun selon l'avancement (0..1).
+// et tenue ; « … » tenu `silence` images, `quiet`), un clignement de temps en temps, un geste propre à chacun selon
+// l'avancement (0..1).
 const VOW = /[aeiouyàâéèêëîïôûùœAEIOUYÉÈ]/;
-function gesture(id, i, prog) {
+function gesture(id, i, prog, quiet) {
   const st = {};
   if (id === 'max') { if (prog > 0.05 && prog < 0.2) st.gy = -1; if (prog > 0.55 && prog < 0.75) { st.lift = 1; st.gy = i % 4 < 2 ? -1 : 0; } }
-  if (id === 'zafir') { if (prog > 0.35 && prog < 0.42) st.gesture = 1; if (prog > 0.6 && prog < 0.8) st.brow = 'flat'; if (prog > 0.62 && prog < 0.7) st.dy = 1; }
+  if (id === 'petruta') { if (quiet) { st.blink = 'lid'; st.brow = 'flat'; } if (prog > 0.62 && prog < 0.7) st.dy = 1; } // le silence : paupières baissées, elle jauge
   if (id === 'grace') { if (prog > 0.1 && prog < 0.3) st.lift = 1; if (prog > 0.5 && prog < 0.58) st.dy = 1; }
   if (id === 'leo') { if ((prog > 0.08 && prog < 0.32) || (prog > 0.62 && prog < 0.78)) st.lift = 1; if (prog > 0.3 && prog < 0.36) st.dy = 1; }
   if (id === 'viktor') { if (prog > 0.18 && prog < 0.24) st.dy = 1; if (prog > 0.6 && prog < 0.74) st.blink = 'lid'; }
@@ -119,22 +126,25 @@ function gesture(id, i, prog) {
 }
 function timeline(id, text) {
   const T = TALK[id], out = [];
-  let n = 0, hold = 0, k = 0;
+  let n = 0, hold = 0, k = 0, shut = T.close, quiet = false;
   for (let i = 0; i < 4; i++) out.push({ chars: 0, mouth: T.rest });
   while (n < text.length) {
-    if (hold > 0) { hold--; out.push({ chars: n, mouth: T.close }); continue; }
+    if (hold > 0) { hold--; out.push({ chars: n, mouth: shut, quiet }); continue; }
     const chunk = text.slice(n, n + 2);
     n = Math.min(text.length, n + 2);
     const last = chunk[chunk.length - 1];
+    shut = T.close; quiet = false;
     let mouth;
-    if (/[.,!?:;…]/.test(last)) { mouth = T.close; hold = /[,:]/.test(last) ? 2 : 4; }
+    if (T.praise?.test(text.slice(0, n))) { shut = T.praiseMouth; mouth = shut; hold = 6; }
+    else if (chunk.includes('…')) { mouth = T.close; hold = T.silence || 4; quiet = true; }
+    else if (/[.,!?:;]/.test(last)) { mouth = T.close; hold = /[,:]/.test(last) ? 2 : 4; }
     else if (last === ' ') mouth = T.half[1] || T.close;
     else if (VOW.test(last)) mouth = T.open[k++ % T.open.length];
     else mouth = T.half[0];
-    out.push({ chars: n, mouth });
+    out.push({ chars: n, mouth, quiet });
   }
   return out.map((f, i) => {
-    const st = { mouth: f.mouth, ...gesture(id, i, f.chars / text.length) };
+    const st = { mouth: f.mouth, ...gesture(id, i, f.chars / text.length, f.quiet) };
     const b = (i - 3) % 28; // un clignement toutes les 28 images (2,2 s)
     if (i >= 3 && b <= 2) st.blink = b === 1 ? 'closed' : 'half';
     return { chars: f.chars, st };

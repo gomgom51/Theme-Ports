@@ -105,7 +105,9 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   (share of net worth) in `web/js/sim/ai.js`; prospecting for shippers (`PROSPECT`: duration,
   odds per port size / reputation / loyalty / office / negotiation skill, lead share and range, pay) in
   `web/js/sim/prospect.js`; advisors (`ADVISE`: Max's months before the end, Grace's trust and virtue, hold months, monthly-tip thresholds: why trust or virtue fell `fallMin` / `fallEvery`, empty share, one-way ships left out `oneWay`, least cost-effective ship since purchase `yieldShips` / `yieldMonths` / `yieldShare` / `yieldEvery`, worn condition, idle cash, record gap, Viktor's parcel reach `parcelDays` and blacklist line delay `listedDays`, Grace's council advice `pullMin` / `charterShare`, first tip `tipFrom`, stage reminder `remindMonths`; « La route » stage goals `loaded`, `loadedMin`, `earners`, `images`, `growLevel`, `records`; stages in `routeOf`) in `web/js/sim/advisors.js`; victories (`VICTORY`: alert steps, reputation level and deed count, legend record count,
-  shadow knife line `shadowOrder` and its hold `shadowHoldDays`, sole master's lead `domLead` and hold `domHoldDays`) in `web/js/sim/victory.js`, deed and record thresholds (`HONOURS`, incl. « Le Juste » `handsYears` and its loss `justLoss`) and the image value of honours held (`IMAGE`: 2 % × n² of the assets, cap) in `web/js/sim/honours.js` (with the solid part of records: `solidFill`, `solidDays`, `stealShare`), legend hold `legendHoldDays` in `victory.js`,
+  shadow knife line `shadowOrder` and its hold `shadowHoldDays`, sole master's regions `domRegions` and hold `domHoldDays`) in `web/js/sim/victory.js`, the regions' points and holder rule
+  (`SEA_RULE`: block days, blocks, hold fill, floor, deadweight steps, kinds of voyage) in `web/js/sim/seas.js` and the rivals' aim
+  at regions (`AI_SEAS`: tilt, spare regions, home threat, safe share) in `web/js/sim/ai.js`, deed and record thresholds (`HONOURS`, incl. « Le Juste » `handsYears` and its loss `justLoss`) and the image value of honours held (`IMAGE`: 2 % × n² of the assets, cap) in `web/js/sim/honours.js` (with the solid part of records: `solidFill`, `solidDays`, `stealShare`), legend hold `legendHoldDays` in `victory.js`,
   ordinary reputation cap `REP_BASE_CAP`, clean-conduct virtue gain `STANDING`, virtue sources `VIRTUE_SOURCES` and trust vs rivals `TRUST` (base, weight of the reliability gap, step, slip size and cap, memory, small-record prior, target overshoot above the cap, `deed`: target bonus per deed) in `core.js`, takeovers (`TAKEOVER`: size 2.5× the target's net worth, premium 15 % + 0.2 point per point of trust,
   level 5, one a year, warning at 80 % of the size, 30-day offer, six-month reprieve odds, AI chance and margin) in `web/js/sim/takeover.js`, campaigns against a rival (`CAMPAIGN`:
   60 days, steps with price share of the target's net worth, virtue, leak, hits, scandal; impact ×1.4–2.6 of the price, joint ×2.5,
@@ -160,10 +162,14 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   and say what the player has to learn), and never slow a victory with waiting time (a longer hold, a longer gap
   between buyouts: "the player just has to hold, the gameplay becomes very passive"); a slower path must give the
   leader more to do.
-  Sole master on board (three steps, owner's pick 2026-12-04 on a measured build, after "domination is not a complete path:
-  buying one is fine, buying the others only works when you are ahead": buy or ruin one rival, be worth more than all
-  the rivals left together, keep that lead 24 months with everyone warned when the clock starts; it restarts if the lead
-  is lost; every rival ruined or bought still wins at once; blacklisted rivals not counted), the most respected (reputation 100: ordinary gains stop at 95,
+  Sole master on board (« Maître des mers », owner's pick 2026-12-15 after his playtest: « grinding sole master is not
+  fun », the net-worth steps of 2026-12-04 scaled with size, so the first company at level 5 bought the smallest rival
+  and nobody could catch up): hold 8 of the 16 regions of the home-port picker at once, then keep them 6 months, everyone
+  warned when the clock starts, restarted under 8 (`sim/seas.js`, mechanics doc 15). A region belongs to the company with
+  more than half of its points over 12 months (12 points at least in all); a paid laden voyage (hold half full) scores in
+  its load and delivery regions, 1 to 5 points by deadweight (owner's ask: a size compromise, neither "only giants" nor
+  "only small ships"); dark jobs and parcels score nothing. Buyouts are an optional shortcut; every rival ruined or
+  bought still wins at once; blacklisted rivals not counted for that), the most respected (reputation 100: ordinary gains stop at 95,
   each of the first five of eight deeds raises the cap by one; level 3 (owner's pick 2026-12-10, level 4 asked for the
   sole master's 100 M$); then held six months without falling below 95,
   so rivals warned at 75–90 % have a window to strike), legendary (hold 5 of 8 exclusive records for 6 months;

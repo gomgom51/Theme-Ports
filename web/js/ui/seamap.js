@@ -1,0 +1,82 @@
+// Les régions du monde sur la carte (« Seul maître à bord », Maître des mers, choix du propriétaire 2026-12-15) : la mer
+// autour des ports d'une région prend la couleur de son maître (sim/seas.js), avec le nom de la région en mer, tant que la
+// page 🚩 est ouverte (victoryPanel, mapSeas) ou toujours (☰ → Affichage → Régions sur la carte). La terre recouvre la teinte.
+import { PORTS } from '../data/ports.js';
+import { REGIONS, regionAt } from '../sim/seas.js';
+import { readFlag, writeFlag, KEYS } from './storage.js';
+
+let shown = null;
+export function seaMapShown() {
+  if (shown == null) shown = readFlag(KEYS.seaMap, false);
+  return shown;
+}
+export function setSeaMapShown(on) {
+  shown = !!on;
+  writeFlag(KEYS.seaMap, shown);
+}
+
+// La teinte s'étale jusqu'à RADIUS degrés d'arc du port le plus proche de la région, en s'effaçant ; ALPHA au port.
+const W = 360, H = 180, RADIUS = 15, ALPHA = 0.42;
+// Le nom de chaque région, posé en mer (longitude, latitude).
+const LABEL_AT = {
+  eun: [-1, 59], med: [18, 35.2], noi: [34, 43.4], afn: [-17, 30], afo: [-14, -4], afe: [52, -24],
+  moy: [61, 11.5], asu: [86, 9], ase: [112, 6.5], aes: [136, 28], amn: [-60, 35], amc: [-60, 21],
+  ams: [-28, -27], oce: [163, -33], arc: [55, 75], ala: [-150, 55],
+};
+
+// Pour chaque case d'un degré : la région du port le plus proche (à moins de RADIUS degrés) et la force de la teinte.
+let grid = null;
+function nearGrid() {
+  if (grid) return grid;
+  const rad = Math.PI / 180, ix = new Int8Array(W * H).fill(-1), k = new Float32Array(W * H);
+  const pts = REGIONS.flatMap((r) => r.ports.filter((p) => PORTS[p]).map((p) => ({ ix: r.ix, la: PORTS[p].lat * rad, lo: PORTS[p].lon * rad, s: Math.sin(PORTS[p].lat * rad), c: Math.cos(PORTS[p].lat * rad) })));
+  for (let y = 0; y < H; y++) {
+    const la = (90 - y - 0.5) * rad, sl = Math.sin(la), cl = Math.cos(la);
+    for (let x = 0; x < W; x++) {
+      const lo = (-180 + x + 0.5) * rad;
+      let best = -2, bi = -1;
+      for (const p of pts) {
+        const d = sl * p.s + cl * p.c * Math.cos(lo - p.lo); // cosinus de la distance : le plus grand est le plus proche
+        if (d > best) { best = d; bi = p.ix; }
+      }
+      const deg = Math.acos(Math.min(1, best)) / rad;
+      if (deg < RADIUS) { ix[y * W + x] = bi; k[y * W + x] = Math.pow(1 - deg / RADIUS, 0.55); }
+    }
+  }
+  grid = { ix, k };
+  return grid;
+}
+
+// La clé de ce qu'il y a à peindre : maître et couleur de chaque région (vide : rien à peindre).
+export function seaMapKey(state) {
+  if (!state?.seaRulers?.some((r) => r != null)) return '';
+  return state.seaRulers.map((r) => (r == null ? '-' : state.companies[r]?.color || '-')).join(',');
+}
+let tint = { key: null, canvas: null };
+// Le calque de la teinte (W × H, un pixel par degré, monde entier), refait quand un maître change.
+export function seaTint(state) {
+  const key = seaMapKey(state);
+  if (!key) return null;
+  if (tint.key === key) return tint.canvas;
+  const { ix, k } = nearGrid();
+  const cv = tint.canvas || document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const g = cv.getContext('2d'), img = g.createImageData(W, H);
+  const rgb = state.seaRulers.map((r) => {
+    const col = r == null ? null : state.companies[r]?.color;
+    return col && /^#[0-9a-f]{6}$/i.test(col) ? [1, 3, 5].map((i) => parseInt(col.slice(i, i + 2), 16)) : null;
+  });
+  for (let i = 0; i < W * H; i++) {
+    const c = ix[i] >= 0 ? rgb[ix[i]] : null;
+    if (!c) continue;
+    img.data[i * 4] = c[0]; img.data[i * 4 + 1] = c[1]; img.data[i * 4 + 2] = c[2]; img.data[i * 4 + 3] = Math.round(ALPHA * k[i] * 255);
+  }
+  g.putImageData(img, 0, 0);
+  tint = { key, canvas: cv };
+  return cv;
+}
+
+// Les noms des régions tenues, en mer, à la couleur de leur maître (labels : [{ lon, lat, name, color }]).
+export function seaLabels(state) {
+  return (state?.seaRulers || []).map((r, i) => (r == null ? null : { lon: LABEL_AT[regionAt(i).id][0], lat: LABEL_AT[regionAt(i).id][1], name: regionAt(i).name, color: state.companies[r]?.color || '#333' })).filter(Boolean);
+}

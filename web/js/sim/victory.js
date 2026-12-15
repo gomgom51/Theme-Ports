@@ -1,8 +1,9 @@
 // Conditions de victoire (en plus du classement à la fin du temps imparti).
-//  Seul maître à bord : trois étapes. Racheter ou ruiner un concurrent ; peser plus lourd que tous les
-//                       concurrents en règle restants réunis ; le rester deux ans. Les éliminer tous gagne
-//                       aussitôt (une compagnie de la liste noire est hors du jeu des rachats : elle ne compte
-//                       pas, sauf pour une autre de la liste noire).
+//  Seul maître à bord : « Maître des mers » (choix du propriétaire 2026-12-15) : tenir huit des seize régions du monde
+//                       en même temps (plus de la moitié des points des voyages chargés sur douze mois, sim/seas.js),
+//                       puis les garder six mois. Racheter ou ruiner tous ses concurrents gagne aussitôt (une compagnie
+//                       de la liste noire est hors du jeu des rachats : elle ne compte pas, sauf pour une autre de la
+//                       liste noire).
 //  La plus respectée  : réputation parfaite (100), cinq hauts faits, niveau 3.
 //  Légendaire         : détenir cinq des huit records en même temps.
 //  La flotte fantôme  : sur la liste noire, ✮4 avec un gang dans chaque pays sous embargo (sim/mafia.js, choix du
@@ -12,13 +13,14 @@
 // Chaque compagnie voit la progression de toutes les autres (icônes de victoire de l'écran principal) ; à 75 % puis
 // à 90 % d'une victoire, tout le monde est prévenu (règle n° 1 : pas de défaite surprise).
 import { HOURS_PER_DAY } from './util.js';
-import { netWorth, assetWorth, news, levelOf } from './core.js';
+import { assetWorth, news, levelOf } from './core.js';
 import { OFFICE_TIERS, officeTier } from '../data/offices.js';
-import { hon, deedCount, recordsHeld, RECORD_IDS } from './honours.js';
+import { deedCount, recordsHeld, RECORD_IDS } from './honours.js';
 import { familyIn, DARK_FLAGS } from './mafia.js';
 import { EMBARGOED } from '../data/sanctions.js';
-import { TAKEOVER, sizeRatio, sizeGauge, mayBuy, outOfTakeovers } from './takeover.js';
-import { dec, money } from './format.js';
+import { outOfTakeovers } from './takeover.js';
+import { seaHeld, REGIONS } from './seas.js';
+import { dec } from './format.js';
 import { orderOf, pullOf, ORDER } from './order.js';
 
 const D = HOURS_PER_DAY;
@@ -34,14 +36,14 @@ export const VICTORY = {
   legendHoldDays: 180,  // …tenus six mois (proposition 2026-12-06) : la fenêtre où les concurrents peuvent en voler un
   shadowOrder: 10,      // « La flotte fantôme » : l'ordre des mers à faire tomber (de 60 au repos)…
   shadowHoldDays: 180,  // …et à y tenir six mois (choix du propriétaire 2026-12-10) ; au bout, la plus forte traction gagne
-  domLead: 1,           // « numéro un » : valoir plus que domLead × les concurrents en course réunis…
-  domHoldDays: 730,     // …et le rester deux ans (le compte à rebours repart de zéro dès que l'avance est perdue)
+  domRegions: 8,        // « Seul maître à bord » : tenir 8 des 16 régions en même temps (sim/seas.js)…
+  domHoldDays: 180,     // …et les garder six mois, comme les autres victoires (le compte repart de zéro sous 8)
   domRetell: 90,        // jours : un compte à rebours qui repart aussitôt n'est pas annoncé une seconde fois
   alerts: [0.75, 0.9],
 };
 export const VICTORY_KINDS = ['domination', 'reputation', 'legend', 'shadow'];
 export const VICTORY_INFO = {
-  domination: { name: 'Seul maître à bord', icon: '🚩', get text() { return `Racheter ou ruiner un concurrent, peser plus lourd que tous les autres réunis, et le rester ${Math.round(VICTORY.domHoldDays / 365 * 12)} mois. Ceux de la liste noire ne comptent pas.`; } },
+  domination: { name: 'Seul maître à bord', icon: '🚩', get text() { return `Tenir ${VICTORY.domRegions} des ${REGIONS.length} régions du monde en même temps, puis les garder ${Math.round(VICTORY.domHoldDays / 30)} mois. Une région est à qui y fait plus de la moitié des voyages chargés sur douze mois (1 à 5 points selon la taille du navire). Racheter ou ruiner tous ses concurrents gagne aussitôt.`; } },
   reputation: { name: 'La plus respectée', icon: '🌟', get text() { return `Atteindre une réputation parfaite (100) avec au moins cinq hauts faits et le niveau ${VICTORY.repLevel + 1}, puis la tenir ${Math.round(VICTORY.repHoldDays / 30)} mois sans retomber sous ${VICTORY.repHoldFloor}.`; } },
   legend: { name: 'Compagnie légendaire', icon: '🏆', get text() { return `Détenir en même temps cinq des huit records, et les garder ${Math.round(VICTORY.legendHoldDays / 30)} mois.`; } },
   shadow: { name: 'La flotte fantôme', icon: '🗡', get text() { return `Sur la liste noire internationale, de la famille (✮4) pour un gang de chaque pays sous embargo, faire tomber l'ordre des mers à ${VICTORY.shadowOrder} et l'y tenir ${Math.round(VICTORY.shadowHoldDays / 30)} mois : la compagnie qui l'a le plus fait descendre sur ${ORDER.pullMonths} mois l'emporte.`; } },
@@ -73,19 +75,10 @@ export function crownedByBlacklist(state, company) {
   }) || null;
 }
 
-// Les deux premières étapes de « Seul maître à bord » : first = un concurrent racheté ou ruiné par cette compagnie
-// (le compte du « fossoyeur » : une faillite revient au dernier concurrent qui l'a attaquée dans l'année) ;
-// ahead = sa valeur nette dépasse celle de tous les concurrents en course réunis (own contre rest).
-export function dominationLead(state, company) {
-  const { left } = dominationRivals(state, company);
-  const own = netWorth(state, company.id);
-  const rest = left.reduce((a, c) => a + Math.max(0, netWorth(state, c.id)), 0);
-  return { own, rest, first: hon(company).eliminated > 0, ahead: left.length > 0 && own > rest * VICTORY.domLead };
-}
 // Mois (entiers) depuis le début du compte à rebours, et mois restants.
 const domMonths = (state, company) => {
   const held = company.domHold ? (state.t - company.domHold.since) / D : 0;
-  return { held, done: Math.floor(held / 365 * 12), left: Math.max(1, Math.ceil((VICTORY.domHoldDays - held) / 365 * 12)) };
+  return { held, done: Math.floor(held / 30), left: Math.max(1, Math.ceil((VICTORY.domHoldDays - held) / 30)) };
 };
 
 // Progression d'une compagnie vers une victoire : parts (libellé, avancement 0..1, texte) et total.
@@ -105,31 +98,15 @@ export function victoryProgress(state, company, kind) {
   const part = (label, f, text) => ({ label, frac: Math.max(0, Math.min(1, f)), text });
   let parts;
   if (kind === 'domination') {
+    // Racheter ou ruiner tous les concurrents en course gagne aussitôt ; sinon deux parts : les régions tenues
+    // (VICTORY.domRegions), puis la tenue (VICTORY.domHoldDays).
     const { counted, left, out, aside } = dominationRivals(state, company);
-    const count = aside ? `${out} / ${counted.length} (liste noire, hors course : ${aside})` : `${out} / ${counted.length}`;
-    if (!counted.length) parts = [part('Concurrents éliminés', 0, count)];
-    else if (!left.length) parts = [part('Concurrents éliminés', 1, count)];
-    else {
-      // Trois étapes (il reste au moins un concurrent en course). 1 : un premier rachat (ou une ruine) ; tant qu'il
-      // manque, la jauge de taille face au concurrent le plus à portée (0 : pas plus gros que lui ; 1 :
-      // TAKEOVER.size fois sa valeur nette), bornée par le chemin vers le niveau qui ouvre les rachats ; rien pour
-      // qui ne rachète pas (liste noire, ordinateur non conquérant) : il lui reste à en ruiner un. 2 : peser plus
-      // lourd que tous les concurrents en course réunis. 3 : le rester VICTORY.domHoldDays jours.
-      const L = dominationLead(state, company), m = domMonths(state, company);
-      const lvMin = OFFICE_TIERS[TAKEOVER.minLevel].min;
-      const lv = levelOf(company) >= TAKEOVER.minLevel ? 1 : Math.max(0, assetWorth(state, company.id) / lvMin);
-      const near = left.slice().sort((a, b) => sizeRatio(state, company, b) - sizeRatio(state, company, a))[0];
-      const ratio = dec(Math.max(0, sizeRatio(state, company, near)), 1);
-      const vs = left.length === 1 ? `${money(L.own)} contre ${money(L.rest)} pour ${left[0].name}` : `${money(L.own)} contre ${money(L.rest)} pour ses ${left.length} concurrents réunis`;
-      parts = [
-        L.first ? part('1. Premier rachat', 1, 'fait')
-          : part('1. Premier rachat', mayBuy(company) ? Math.min(0.99, sizeGauge(state, company, near), lv) : 0, !mayBuy(company) ? 'reste à ruiner un concurrent (pas de rachat)'
-            : lv < 1 ? `${near.name} : ${ratio} fois sa valeur nette sur ${dec(TAKEOVER.size, 1)} (rachats ouverts au niveau ${TAKEOVER.minLevel + 1})`
-              : `${near.name} : ${ratio} fois sa valeur nette sur ${dec(TAKEOVER.size, 1)}`),
-        part('2. Numéro un', L.ahead ? 1 : Math.min(0.99, L.rest > 0 ? L.own / (L.rest * VICTORY.domLead) : 0), aside ? `${vs} (liste noire, hors course : ${aside})` : vs),
-        part('3. Tenue', m.held / VICTORY.domHoldDays, company.domHold ? `${m.done} / ${Math.round(VICTORY.domHoldDays / 365 * 12)} mois en tête` : 'pas encore (étapes 1 et 2)'),
-      ];
-    }
+    const n = seaHeld(state, company.id), m = domMonths(state, company), need = VICTORY.domRegions;
+    if (counted.length && !left.length) parts = [part('Concurrents éliminés', 1, aside ? `${out} / ${counted.length} (liste noire, hors course : ${aside})` : `${out} / ${counted.length}`)];
+    else parts = [
+      part('1. Régions', n / need, `${n} / ${need}`),
+      part('2. Tenue', m.held / VICTORY.domHoldDays, company.domHold ? `${m.done} / ${Math.round(VICTORY.domHoldDays / 30)} mois avec ${need} régions` : `pas encore (${need} régions)`),
+    ];
   } else if (kind === 'reputation') {
     const n = deedCount(company), lv = levelOf(company);
     const hold = company.repHold ? (state.t - company.repHold.since) / D : 0;
@@ -186,18 +163,18 @@ export function victoryDaily(state, notes) {
     if (c.repHold && c.reputation < VICTORY.repHoldFloor) c.repHold = null;
     else if (!c.repHold && c.reputation >= 100 && levelOf(c) >= VICTORY.repLevel) c.repHold = { since: state.t };
   }
-  // Compte à rebours du numéro un : il démarre quand les étapes 1 et 2 sont réunies (tout le monde est prévenu,
-  // règle n° 1) et repart de zéro dès que l'avance est perdue.
+  // Compte à rebours des régions : il démarre quand la compagnie tient VICTORY.domRegions régions (tout le monde est
+  // prévenu, règle n° 1) et repart de zéro dès qu'elle passe en dessous.
   if (victoryOn(state, 'domination')) for (const c of activeCompanies(state)) {
-    const L = dominationLead(state, c), on = L.first && L.ahead;
+    const need = VICTORY.domRegions, on = seaHeld(state, c.id) >= need;
     const humans = state.companies.filter((x) => x.human && !x.bankrupt);
-    const months = Math.round(VICTORY.domHoldDays / 365 * 12);
+    const months = Math.round(VICTORY.domHoldDays / 30);
     if (c.domHold && !on) {
       if (c.domHold.told) {
-        news(state, `${c.name} ne pèse plus autant que ses concurrents réunis : son compte à rebours repart de zéro.`, { company: c.id, kind: 'event' });
+        news(state, `${c.name} ne tient plus ${need} régions : son compte à rebours de « ${VICTORY_INFO.domination.name} » repart de zéro.`, { company: c.id, kind: 'event' });
         for (const h of humans) notes.push({ kind: 'victoryAlert', company: h.id, about: c.id, victory: 'domination', step: 0, lost: true, text: h.id === c.id
-          ? `Vos concurrents réunis pèsent de nouveau plus lourd que vous : le compte à rebours de « ${VICTORY_INFO.domination.name} » repart de zéro.`
-          : `${c.name} ne pèse plus autant que ses concurrents réunis : son compte à rebours repart de zéro.` });
+          ? `Vous ne tenez plus ${need} régions : le compte à rebours de « ${VICTORY_INFO.domination.name} » repart de zéro.`
+          : `${c.name} ne tient plus ${need} régions : son compte à rebours de « ${VICTORY_INFO.domination.name} » repart de zéro.` });
       }
       c.domHold = null;
       if (c.victoryMarks) c.victoryMarks.domination = 0; // les alertes à 75 % et 90 % préviendront de nouveau
@@ -206,10 +183,10 @@ export function victoryDaily(state, notes) {
       c.domHold = { since: state.t, told };
       if (told) {
         c.domTold = state.t;
-        news(state, `${c.name} pèse plus lourd que tous ses concurrents réunis : « ${VICTORY_INFO.domination.name} » dans ${months} mois si rien ne change.`, { company: c.id, kind: 'event' });
+        news(state, `${c.name} tient ${need} régions du monde : « ${VICTORY_INFO.domination.name} » dans ${months} mois s'il les garde.`, { company: c.id, kind: 'event' });
         for (const h of humans) notes.push({ kind: 'victoryAlert', company: h.id, about: c.id, victory: 'domination', step: 0, text: h.id === c.id
-          ? `Vous pesez plus lourd que tous vos concurrents réunis : gardez cette avance ${months} mois et la victoire « ${VICTORY_INFO.domination.name} » est à vous. Le compte repart de zéro si vous la perdez.`
-          : `${c.name} pèse plus lourd que tous ses concurrents réunis : s'il garde cette avance ${months} mois, il remporte la victoire « ${VICTORY_INFO.domination.name} ». Pour l'arrêter : que ses concurrents réunis repassent devant lui (grandir, ou le freiner).` });
+          ? `Vous tenez ${need} régions du monde : gardez-les ${months} mois et la victoire « ${VICTORY_INFO.domination.name} » est à vous. Le compte repart de zéro si vous passez sous ${need}.`
+          : `${c.name} tient ${need} régions du monde : s'il les garde ${months} mois, il remporte la victoire « ${VICTORY_INFO.domination.name} ». Pour l'arrêter : lui reprendre une région (y faire plus de points que lui, médaille 🚩).` });
       }
     }
   }
@@ -286,11 +263,11 @@ export function victoryDaily(state, notes) {
         const pc = Math.round(VICTORY.alerts[step - 1] * 100);
         news(state, `${c.name} approche de la victoire « ${VICTORY_INFO[kind].name} » (${pc} %).`, { company: c.id, kind: 'event' });
         for (const h of state.companies.filter((x) => x.human && !x.bankrupt)) {
-          const m = kind === 'domination' ? domMonths(state, c) : null;
+          const m = kind === 'domination' && c.domHold ? domMonths(state, c) : null;
           notes.push({ kind: 'victoryAlert', company: h.id, about: c.id, victory: kind, step, text: h.id === c.id
-            ? (m ? `Vous pesez plus lourd que tous vos concurrents réunis depuis ${m.done} mois : encore ${m.left} mois et la victoire « ${VICTORY_INFO[kind].name} » est à vous (${pc} %).` : `Vous approchez de la victoire « ${VICTORY_INFO[kind].name} » : ${pc} % du chemin.`)
+            ? (m ? `Vous tenez ${VICTORY.domRegions} régions depuis ${m.done} mois : encore ${m.left} mois et la victoire « ${VICTORY_INFO[kind].name} » est à vous (${pc} %).` : `Vous approchez de la victoire « ${VICTORY_INFO[kind].name} » : ${pc} % du chemin.`)
             : m
-              ? `${c.name} pèse plus lourd que tous ses concurrents réunis depuis ${m.done} mois : encore ${m.left} mois et il remporte la victoire « ${VICTORY_INFO[kind].name} » (${pc} %). Pour l'arrêter : que ses concurrents réunis repassent devant lui (grandir, ou le freiner).`
+              ? `${c.name} tient ${VICTORY.domRegions} régions depuis ${m.done} mois : encore ${m.left} mois et il remporte la victoire « ${VICTORY_INFO[kind].name} » (${pc} %). Pour l'arrêter : lui reprendre une région (y faire plus de points que lui, médaille 🚩).`
               : `${c.name} approche de la victoire « ${VICTORY_INFO[kind].name} » : ${pc} % du chemin. Touchez l'icône de cette victoire pour voir où il en est.` });
         }
       } else if (step < (marks[kind] || 0) && p.frac < VICTORY.alerts[0] - 0.1) marks[kind] = step; // reparti en arrière : on pourra prévenir de nouveau
