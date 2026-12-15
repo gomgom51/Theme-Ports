@@ -18,10 +18,10 @@ import { mapShipView, headingSprite, drawHeadingShip, screenHeading, headingDir 
 import { artKey } from './futureships.js';
 import { reducedMotion } from './motion.js';
 import { nightShown, drawNight, nightStale, drawWaves, nightRoutes } from './mapambient.js';
-import { seaMapShown, seaMapKey, seaTint, seaLabels } from './seamap.js';
+import { seaMapShown, seaMapKey, seaTint, seaMarks, seaLabels, MARKS } from './seamap.js';
 import { eggFx, swayOffset, drawEggFx, drawEggUnder, eggClone } from './mapeggs.js';
 import { iceSheet, drawIce } from './mapice.js';
-import { drawStyledGround, mapStyle, pixelStyle, SEA_INK } from './mapstyle.js';
+import { drawStyledGround, mapStyle, pixelStyle, pixelSize, SEA_INK } from './mapstyle.js';
 import { starAt } from '../sim/mafia.js';
 import { stepStorm } from '../sim/events.js';
 import { HURRICANE } from '../sim/hurricanes.js';
@@ -416,6 +416,42 @@ export class MapView {
     else this.handlers.onEmpty?.();
   }
 
+  // Trame claire des régions bleues et turquoises (MARKS dans ui/seamap.js), sur la grille de pixels de la carte : le
+  // masque (force de la teinte) mis à une case par pixel de carte, la trame accrochée au monde (elle suit la carte qu'on
+  // fait glisser), puis agrandie sans lissage.
+  drawSeaMarks(g, mask) {
+    const { cx, cy, scale } = this.view, dpr = this.dpr, P = pixelSize(this);
+    const x0 = (this.w / 2 + (-180 - cx) * scale) * dpr, y0 = (this.h / 2 + (-90 - cy) * scale) * dpr;
+    const sx = ((x0 % P) + P) % P, sy = ((y0 % P) + P) % P;
+    const dw = Math.ceil(this.w * dpr / P) + 2, dh = Math.ceil(this.h * dpr / P) + 2;
+    const c = this.marksCanvas || (this.marksCanvas = document.createElement('canvas'));
+    if (c.width !== dw || c.height !== dh) { c.width = dw; c.height = dh; }
+    const m = c.getContext('2d');
+    m.globalCompositeOperation = 'source-over';
+    m.clearRect(0, 0, dw, dh);
+    m.imageSmoothingEnabled = true;
+    this.copies((off) => m.drawImage(mask, (x0 + off * scale * dpr - sx) / P + 1, (y0 - sy) / P + 1, (360 * scale * dpr) / P, (180 * scale * dpr) / P));
+    const kind = MARKS.kind, T = kind === 'dots' ? MARKS.dots : MARKS.hatch;
+    if (!this.marksTile || this.marksTile.kind !== kind) {
+      const t = document.createElement('canvas');
+      t.width = t.height = T;
+      const tg = t.getContext('2d');
+      tg.fillStyle = MARKS.color;
+      for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+        if (kind === 'dots' ? (x === 0 && y === 0) || (x === T / 2 && y === T / 2) : (x - y + T) % T === 0) tg.fillRect(x, y, 1, 1);
+      }
+      this.marksTile = { kind, tile: t };
+    }
+    const pat = m.createPattern(this.marksTile.tile, 'repeat');
+    const ox = Math.round((x0 - sx) / P) + 1, oy = Math.round((y0 - sy) / P) + 1; // case du coin du monde
+    pat.setTransform(new DOMMatrix().translate(((ox % T) + T) % T, ((oy % T) + T) % T));
+    m.globalCompositeOperation = 'source-in';
+    m.fillStyle = pat;
+    m.fillRect(0, 0, dw, dh);
+    g.imageSmoothingEnabled = false;
+    g.drawImage(c, (sx - P) / dpr, (sy - P) / dpr, (dw * P) / dpr, (dh * P) / dpr);
+  }
+
   // Glaces : les cellules prises (ui/mapice.js en fait la banquise dessinée et son contour), refaites quand un lieu
   // gèle ou dégèle.
   iceMask(state) {
@@ -678,6 +714,8 @@ export class MapView {
       g.clip(clip, 'evenodd');
       g.imageSmoothingEnabled = true;
       this.copies((off) => g.drawImage(tint, this.w / 2 + (off - 180 - cx) * scale, this.h / 2 + (-90 - cy) * scale, 360 * scale, 180 * scale));
+      const marks = strong ? seaMarks(this.state) : null;
+      if (marks) this.drawSeaMarks(g, marks);
       g.restore();
       g.font = `italic 700 ${T(scale > 6 ? 15 : 13)}px ${SANS}`;
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
@@ -687,8 +725,8 @@ export class MapView {
         for (const l of labels) {
           const [x, y] = this.toScreen(l.lon, l.lat), name = tr(l.name);
           if (x < -200 || x > this.w + 200 || y < -20 || y > this.h + 20) continue;
-          g.lineWidth = 4; g.strokeStyle = 'rgba(250,246,234,0.92)'; g.strokeText(name, x, y);
-          // Sur une couleur franche, le nom à la couleur du maître s'y perdrait : à l'encre, la mer dit le maître.
+          // Sur une couleur franche, le nom à la couleur du maître s'y perdrait : à l'encre, liseré de sa couleur.
+          g.lineWidth = 4; g.strokeStyle = strong ? l.color : 'rgba(250,246,234,0.92)'; g.strokeText(name, x, y);
           g.fillStyle = strong ? '#1f2a36' : l.color; g.fillText(name, x, y);
         }
       });

@@ -65,6 +65,16 @@ function hueOf([r, g, b]) {
   const h = mx === r ? (g - b) / (mx - mn) : mx === g ? 2 + (b - r) / (mx - mn) : 4 + (r - g) / (mx - mn);
   return (h * 60 + 360) % 360;
 }
+// Couleur [r, g, b] du maître de chaque région (null : personne).
+function rulerRgb(state) {
+  return state.seaRulers.map((r) => {
+    const col = r == null ? null : state.companies[r]?.color;
+    return col && /^#[0-9a-f]{6}$/i.test(col) ? [1, 3, 5].map((i) => parseInt(col.slice(i, i + 2), 16)) : null;
+  });
+}
+// Bleus et turquoises : proches de la mer elle-même.
+const seaLike = (c) => { const h = hueOf(c); return h >= STRONG.seaHue[0] && h <= STRONG.seaHue[1]; };
+
 let tint = { key: null, canvas: null };
 // Le calque de la teinte (W × H, monde entier), refait quand un maître change ; strong : cartes en pixels (STRONG).
 export function seaTint(state, strong = false) {
@@ -75,15 +85,8 @@ export function seaTint(state, strong = false) {
   const cv = tint.canvas || document.createElement('canvas');
   cv.width = W; cv.height = H;
   const g = cv.getContext('2d'), img = g.createImageData(W, H);
-  const rgb = state.seaRulers.map((r) => {
-    const col = r == null ? null : state.companies[r]?.color;
-    return col && /^#[0-9a-f]{6}$/i.test(col) ? [1, 3, 5].map((i) => parseInt(col.slice(i, i + 2), 16)) : null;
-  });
-  const alpha = rgb.map((c) => {
-    if (!c || !strong) return ALPHA;
-    const h = hueOf(c);
-    return h >= STRONG.seaHue[0] && h <= STRONG.seaHue[1] ? STRONG.seaAlpha : STRONG.alpha;
-  });
+  const rgb = rulerRgb(state);
+  const alpha = rgb.map((c) => (!c || !strong ? ALPHA : seaLike(c) ? STRONG.seaAlpha : STRONG.alpha));
   for (let i = 0; i < W * H; i++) {
     const c = ix[i] >= 0 ? rgb[ix[i]] : null;
     if (!c) continue;
@@ -92,6 +95,31 @@ export function seaTint(state, strong = false) {
   g.putImageData(img, 0, 0);
   tint = { key, canvas: cv };
   return cv;
+}
+
+// Cartes en pixels : même franche, la couleur d'un maître bleu ou turquoise se lit comme de la mer plus claire ; une
+// trame claire par-dessus (MARKS, dessinée par map.js sur la grille de pixels de la carte) la distingue : des hachures
+// « \ » (kind 'hatch', une ligne toutes les `hatch` cases, à rebours des eaux nationales « / » et de la pluie des
+// ouragans) ou des points (kind 'dots', deux par carré de `dots` cases).
+export const MARKS = { kind: 'hatch', color: 'rgba(251,248,241,0.55)', hatch: 5, dots: 4 };
+let marks = { key: null, canvas: null };
+// Le masque de la trame (W × H, alpha = force de la teinte), seulement sur les régions d'un maître bleu ou turquoise.
+export function seaMarks(state) {
+  const key = seaMapKey(state);
+  if (!key) return null;
+  if (marks.key === key) return marks.canvas;
+  const rgb = rulerRgb(state), on = rgb.map((c) => !!c && seaLike(c));
+  let canvas = null;
+  if (on.some(Boolean)) {
+    const { ix, k } = nearGrid();
+    canvas = document.createElement('canvas');
+    canvas.width = W; canvas.height = H;
+    const g = canvas.getContext('2d'), img = g.createImageData(W, H);
+    for (let i = 0; i < W * H; i++) if (ix[i] >= 0 && on[ix[i]]) { img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = 255; img.data[i * 4 + 3] = Math.round(k[i] * 255); }
+    g.putImageData(img, 0, 0);
+  }
+  marks = { key, canvas };
+  return canvas;
 }
 
 // Les noms des régions tenues, en mer, à la couleur de leur maître (labels : [{ lon, lat, name, color }]).
