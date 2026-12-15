@@ -55,7 +55,8 @@ import { PLANS, PLAN_IDS, fleetPremium, planOf } from '../sim/insurance.js';
 import { shipResults } from './shipresults.js';
 import { gaugeInfo, tankEl, hullBarEl, fuelCaption, hullCaption, hullTitle, fuelTitle } from './gauge.js';
 import { raceTab, deedsTab, recordsTab } from './victory.js';
-import { VICTORY_INFO } from '../sim/victory.js';
+import { VICTORY, VICTORY_INFO } from '../sim/victory.js';
+import { REGIONS } from '../sim/seas.js';
 import { rivalsTab } from './rivals.js';
 import { recordsHeld, honoursHeld, IMAGE } from '../sim/honours.js';
 import { techStrip, optionRows, optionName } from './tech.js';
@@ -730,6 +731,7 @@ export function victoryPanel(app, kind, tab) {
     tabs: [['course', 'La course', () => raceTab(app, k)], ...VICTORY_TABS[k](app)],
     tab,
     ...(k === 'shadow' ? { mapPorts: darkPorts() } : {}), // la flotte fantôme : les ports noirs s'allument sur la carte (comme la recherche de ports)
+    ...(k === 'domination' ? { mapSeas: true } : {}), // seul maître à bord : les régions du monde à la couleur de leur maître (ui/seamap.js)
   };
 }
 
@@ -1139,7 +1141,7 @@ export function helpPanel(app) {
     title: 'Comment jouer',
     body: h('div.help', [
       h('h3', 'Le but'),
-      p('Faire de votre compagnie maritime la plus riche (valeur nette : trésorerie + navires − dettes) à la fin du temps imparti, ou finir la partie plus tôt par l\'une des quatre victoires : seul maître à bord (tous les concurrents ruinés ou rachetés), la plus respectée (réputation parfaite), compagnie légendaire (cinq records en même temps) ou flotte fantôme (faire tomber l\'ordre des mers depuis la liste noire). En chemin, huit hauts faits à décrocher, des trophées pour vos records… et des méfaits pour les autres.'),
+      p(`Faire de votre compagnie maritime la plus riche (valeur nette : trésorerie + navires − dettes) à la fin du temps imparti, ou finir la partie plus tôt par l\'une des quatre victoires : seul maître à bord (${VICTORY.domRegions} des ${REGIONS.length} régions du monde, tenues ${Math.round(VICTORY.domHoldDays / 30)} mois), la plus respectée (réputation parfaite), compagnie légendaire (cinq records en même temps) ou flotte fantôme (faire tomber l\'ordre des mers depuis la liste noire). En chemin, huit hauts faits à décrocher, des trophées pour vos records… et des méfaits pour les autres.`),
       h('button.btn.small.codex-link', { onclick: () => app.open('codex') }, '📖 Toutes les victoires, hauts faits, trophées et méfaits, avec leurs conditions'),
       h('h3', 'Démarrer'),
       p('1. Ouvrez le Courtier 🏗️ et achetez un premier navire d\'occasion : deux bateaux abordables vous attendent dans votre port d\'attache.'),

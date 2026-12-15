@@ -1,11 +1,13 @@
-// Joueur expert « Seul maître à bord » : grandir vite, garder de la trésorerie nette pour le niveau 5, racheter le
-// concurrent dont la disparition allège le plus « les autres réunis », puis tenir 24 mois en tête.
-// Règles : sim/victory.js (dominationLead), sim/takeover.js (taille 2,5×, prix, trésorerie nette).
+// Joueur expert « Seul maître à bord » (Maître des mers, 2026-12-15) : grandir vite, préférer les voyages chargés qui
+// touchent les régions les plus à portée (sim/seas.js), racheter quand c'est possible (raccourci : ses navires marquent
+// aussitôt), puis tenir huit régions six mois.
+// Règles : sim/victory.js (VICTORY.domRegions), sim/seas.js, sim/takeover.js (taille 2,5×, prix, trésorerie nette).
 import { SHIP_TYPES } from '../../web/js/data/ships.js';
 import * as eco from '../../web/js/sim/economy.js';
 import { netWorth, assetWorth, levelOf, shipsOf } from '../../web/js/sim/core.js';
+import { seaShares, seaShare, seaHeld, regionOf, SEA_RULE } from '../../web/js/sim/seas.js';
 import { canTakeover, makeBid, netCash, TAKEOVER, sizeRatio } from '../../web/js/sim/takeover.js';
-import { dominationLead, victoryProgress } from '../../web/js/sim/victory.js';
+import { VICTORY } from '../../web/js/sim/victory.js';
 import { OFFICE_TIERS } from '../../web/js/data/offices.js';
 import { m, D } from './base.mjs';
 
@@ -40,11 +42,11 @@ export const domination = {
     x.mem.saving = !!target && target.need > 0;
     // 1. Racheter dès que possible : la cible qui fait le plus baisser « les autres réunis » par dollar payé.
     if (levelOf(c) >= TAKEOVER.minLevel) this.buyout(x);
-    // 2. Numéro un : premier rachat fait, mais pas encore devant tous les autres réunis → campagne contre le plus gros.
-    const L = dominationLead(st, c);
-    if (L.first && !L.ahead && L.own > L.rest * 0.7) {
-      const big = st.companies.filter((r) => r.id !== cid && !r.bankrupt && !r.blacklisted).sort((a, b) => netWorth(st, b.id) - netWorth(st, a.id))[0];
-      if (big) x.campaign(big, 'ships', 3);
+    // 2. Régions : à une ou deux régions des huit, campagne contre le maître de la plus à portée.
+    const held = seaHeld(st, cid);
+    if (held >= VICTORY.domRegions - 2 && held < VICTORY.domRegions) {
+      const near = seaShares(st).filter((r) => r.ruler != null && r.ruler !== cid).sort((a, b) => seaShare(b, cid) - seaShare(a, cid))[0];
+      if (near) x.campaign(st.companies[near.ruler], 'ships', 3);
     }
     // 3. Flotte : pas pendant l'épargne.
     if (!x.mem.saving) this.fleet(x);
@@ -80,12 +82,23 @@ export const domination = {
   // Défense : ce chemin a besoin de valeur nette ; contre un concurrent proche d'une victoire, la campagne sur ses
   // navires baisse aussi « les autres réunis ».
   defendWith(x, t) { if (t.kind !== 'legend') x.campaign(t.c, t.kind === 'reputation' ? 'image' : 'ships', 3); },
+  // Les régions les plus à portée (autant qu'il en faut, plus deux) : un voyage chargé qui les touche vaut 30 % de plus par
+  // région (comme le conquérant de l'IA, sim/ai.js AI_SEAS).
+  bonus(x, ship, o) {
+    if (!(o.value ?? o.profit) || o.profit <= 0) return 0;
+    const qty = o.kind === 'contract' ? o.c.qty : o.qty;
+    if (qty < SEA_RULE.fill * SHIP_TYPES[ship.type].dwt) return 0;
+    const S = seaShares(x.st), id = x.cid;
+    const aim = new Set(S.slice().sort((a, b) => seaShare(b, id) - seaShare(a, id) || a.total - b.total).slice(0, VICTORY.domRegions + 2).map((r) => r.ix));
+    const a = regionOf(ship.port), b = regionOf(o.to);
+    return o.profit * 0.3 * ((aim.has(a) ? 1 : 0) + (b !== a && aim.has(b) ? 1 : 0));
+  },
   wantsType: (x, type) => SHIP_TYPES[type].dwt >= 20000,
   speedFor: () => null,
   marks(x) {
-    const L = dominationLead(x.st, x.c);
-    if (L.first) x.mark('firstBuy');
-    if (L.first && L.ahead) x.mark('numberOne');
+    const held = seaHeld(x.st, x.cid);
+    if (held >= 1) x.mark('firstRegion');
+    if (held >= 3) x.mark('threeRegions');
     if (x.c.domHold) x.mark('holdStart');
   },
 };
