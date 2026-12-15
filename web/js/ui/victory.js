@@ -60,7 +60,6 @@ export function raceTab(app, kind) {
     // Une ligne chacune ; la règle complète au survol.
     if (kind === 'reputation') card.append(h('p.small.muted', { title: `Réputation ordinaire plafonnée à 95 ; chacun des cinq premiers hauts faits (onglet Hauts faits) relève le plafond d'un point, jusqu'à 100, et la cible de votre confiance de ${TRUST.deed} points. Niveau ${VICTORY.repLevel + 1} : ${OFFICE_TIERS[VICTORY.repLevel].name.toLowerCase()} (${money(OFFICE_TIERS[VICTORY.repLevel].min)} de valeur nette, un niveau atteint est acquis). Une fois 100 atteint, le compte à rebours de ${VICTORY.repHoldDays} jours démarre ; sous ${VICTORY.repHoldFloor} (retards, scandale, dénigrement), il repart de zéro.` },
       `Plafond 95, +1 par haut fait · niveau ${VICTORY.repLevel + 1} · puis tenir ${VICTORY.repHoldDays} jours sans passer sous ${VICTORY.repHoldFloor}.`));
-    if (kind === 'domination') card.append(h('p.small.muted', { title: seaRuleTip() }, 'Une région est à qui y fait plus de la moitié des points sur 12 mois · un voyage chargé marque 1 à 5 points selon la taille du navire · racheter ou ruiner tous ses concurrents gagne aussitôt.'));
     if (kind === 'legend') card.append(h('p.small.muted', { title: `${solidTip()} Cinq records, puis les garder ${Math.round(VICTORY.legendHoldDays / 30)} mois : tout le monde est prévenu au départ du compte à rebours, qui repart de zéro si un record est perdu.` },
       `Faire mieux que le détenteur lui prend un record ; un record tenu sur le papier se reprend pour de vrai · puis tenir ${Math.round(VICTORY.legendHoldDays / 30)} mois.`));
     if (kind === 'shadow') card.append(h('p.small.muted', { title: `La liste noire tombe quand l'infamie atteint son maximum (affaires noires) : vous serez prévenu avant de franchir la ligne. Elle sort la compagnie du jeu des rachats : personne ne peut la racheter, elle ne rachète personne. Il reste à la ruiner. Chaque gang vous donne une étoile de confiance (✮1 à ✮4) : colis, services puis affaires noires de sa ville ; une affaire trouvée par la douane en fait perdre une. L'ordre des mers baisse avec chaque affaire noire, colis, mois sur la liste, méfait et grosse affaire ; il remonte avec les aides d'urgence, les dénonciations, les hauts faits, les compagnies très respectées, le conseil maritime, et chaque mois tout seul vers ${ORDER.rest}. Tout le monde est prévenu à ${ORDER.low[0]} et à ${ORDER.low[1]}.` }, `✮4 dans les quatre pays, puis l'ordre des mers à ${VICTORY.shadowOrder} tenu ${Math.round(VICTORY.shadowHoldDays / 30)} mois : les compagnies honnêtes le font remonter, et il remonte seul chaque mois.`));
@@ -72,7 +71,7 @@ export function raceTab(app, kind) {
   if (kind === 'shadow') box.append(shadowStatus(state, state.companies[me]));
   return box;
 }
-// La règle des régions en entier (au survol).
+// La règle des régions en entier (au survol du titre du tableau ; la carte de la course en donne l'essentiel).
 const seaRuleTip = () => `Une région est à la compagnie qui y fait plus de la moitié des points des douze derniers mois (${SEA_RULE.floor} points au moins en tout, sinon à personne). Un voyage payé (contrat, négoce, aide d'urgence), parti la cale à moitié pleine au moins, marque ses points dans la région où il charge et dans celle où il livre, selon la taille du navire : ${seaPointsText()}. Les affaires noires et les colis ne comptent pas. À ${VICTORY.domRegions} régions, le compte à rebours de ${Math.round(VICTORY.domHoldDays / 30)} mois démarre et tout le monde est prévenu ; il repart de zéro sous ${VICTORY.domRegions}. Rachats (onglet Concurrents) : les navires gardés marquent pour vous dès le rachat, les points de la compagnie rachetée disparaissent avec elle. Racheter ou ruiner tous les concurrents en course gagne aussitôt (une compagnie de la liste noire ne s'achète pas et ne compte pas pour cela).`;
 // Le tableau des régions (Maître des mers, choix du propriétaire 2026-12-15) : chaque région, la part de chaque compagnie
 // sur douze mois (barre aux couleurs des compagnies, trait à la moitié), son maître, et la vôtre ; ▲ la plus à portée.
@@ -97,7 +96,7 @@ function seaTable(state, me) {
     ]));
   }
   return h('div.vic-card.sea-table', [
-    h('div.sea-title', [h('b', 'Les régions'), h('span.small.muted', `vous en tenez ${seaHeld(state, me.id)} sur ${VICTORY.domRegions} · points des 12 derniers mois`)]),
+    h('div.sea-title', { title: seaRuleTip() }, [h('b', 'Les régions'), h('span.small.muted', `vous en tenez ${seaHeld(state, me.id)} sur ${VICTORY.domRegions} · points des 12 derniers mois`)]),
     ...rows,
   ]);
 }

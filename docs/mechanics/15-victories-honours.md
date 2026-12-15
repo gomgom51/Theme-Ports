@@ -226,8 +226,8 @@ is a brilliant idea » and his ask for a cargo-size compromise (« not only smal
   human who gains or loses a region gets a note (toast with « Les régions »). No news while the victory is off or claimed.
 - **Buyouts** stay as built ([14](14-rivalry-takeovers.md)), an optional shortcut: the ships kept score from the
   buyout, the bought company's points leave with it. No blacklist rule: a blacklisted company's honest voyages count.
-- **On screen** (no new button): the 🚩 medal's « La course » tab shows the rule line (hover = the points scale) and the
-  region table under the race card, by continent: a bar per region stacked by company colour with a tick at 50 %, the
+- **On screen** (no new button): the 🚩 medal's « La course » tab shows the region table under the race
+  card (hover its title = the whole rule with the points scale), by continent: a bar per region stacked by company colour with a tick at 50 %, the
   holder and its share (« à vous », « personne », « trop peu de trafic »), your own share and « ▲ à portée » for your
   closest region. While the 🚩 page is open the map is tinted by holder (nearest-port grid clipped to the sea, region
   names in the holder's colour, `ui/seamap.js`, `mapSeas` on the panel); ☰ → Affichage → « Régions sur la carte »
