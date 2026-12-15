@@ -2969,6 +2969,7 @@ export default {
   "{0} Victoire : {1} — {2}": "{0} Victory: {1} — {2}",
   "{0} l'emporte": "{0} wins",
   "🎬 Générique": "🎬 Credits",
+  "🎬 Revoir le film": "🎬 Watch the film again",
   "Développement": "Development",
   "programmation, illustrations, scènes animées, textes et équilibrage": "programming, art, animated scenes, writing and balancing",
   "toutes les chansons du jeu": "every song in the game",
