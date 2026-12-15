@@ -799,7 +799,8 @@ export function drawViktor(st = {}) {
   return p;
 }
 
-export const CAST = { max: drawMax, zafir: drawZafir, grace: drawGrace, leo: drawLeo, viktor: drawViktor };
+// petruta : le dessin du prince Zafir, provisoire, jusqu'à son portrait (fil « Draw the advisor portraits »).
+export const CAST = { max: drawMax, petruta: drawZafir, grace: drawGrace, leo: drawLeo, viktor: drawViktor };
 
 // ---------- Cadre ----------
 // Cadre de bois sombre (4 pixels du dessin) autour du portrait 80 × 80 → 88 × 88. Lumière en haut à gauche :

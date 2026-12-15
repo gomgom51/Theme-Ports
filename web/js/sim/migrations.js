@@ -179,6 +179,9 @@ function fillDefaults(state) {
     if (c.hon) c.hon.dealt ??= 0;
     if (c.hon) c.hon.forgiven ??= []; // crédit moral (0.037) : livraisons pardonnées par les hauts faits
     if (c.hon) c.hon.deedsEver ??= Object.fromEntries(Object.keys(c.hon.deeds || {}).map((id) => [id, true])); // hauts faits déjà comptés pour l'ordre des mers // « Le fossoyeur » : pertes infligées par vos campagnes (compte à partir de cette version)
+    // Petruța remplace le prince Zafir (version 0.046) : même voie, même route ; le carnet garde ses paroles.
+    if (c.advisor?.id === 'zafir') c.advisor.id = 'petruta';
+    for (const l of c.advisor?.log || []) if (l.id === 'zafir') l.id = 'petruta';
     if (c.advisor) c.advisor.bigSaid ??= null; // Viktor : la grosse affaire déjà annoncée (sa date de prochaine affaire, sim/advisors.js)
     if (c.advisor) delete c.advisor.snaps; // relevés mensuels de l'ancien conseil « perte sur six mois » (remplacé par la rentabilité depuis l'achat, 0.036)
     // Étoiles de la Mafia (sim/mafia.js, 0.037) : une partie en cours les tire de l'ancienne confiance des gangs (✮2 pour un

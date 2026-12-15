@@ -30,10 +30,14 @@ export const ADVISOR_INFO = {
     line: 'Le seul score qui compte : le compte en banque.',
     greet: 'Écoutez-moi bien, capitaine. Un navire qui rentre à vide, c\'est de l\'argent qui coule. Enchaînez les contrats, et faites travailler votre trésorerie !',
   },
-  zafir: {
-    name: 'Prince Zafir', first: 'Zafir', nick: 'l\'Acheteur', role: 'Votre conseiller · dominer les mers',
-    line: 'Pourquoi battre un concurrent, quand on peut l\'acheter ?',
-    greet: 'Mon très cher ami, quel plaisir ! Les mers se prennent une à une : faites-y plus de la moitié des voyages chargés, et elles sont à vous. Et un rival trop gênant, nous pourrons toujours l\'acheter.',
+  // Petruța Marinescu, capitaine du port de Constanța (choix du propriétaire 2026-12-15, elle remplace le prince Zafir) :
+  // une quarantaine d'années, roumaine, a travaillé sur tous les continents ; peu de mots, des silences, rarement
+  // positive, toujours juste. « DG » vient de « Degetul » (le doigt qui fait bouger tout le port) ; « Bine » est son plus
+  // grand compliment.
+  petruta: {
+    name: 'Petruța Marinescu', first: 'Petruța', nick: 'DG', role: 'Votre conseillère · dominer les mers',
+    line: 'Une mer ne s\'achète pas. Elle se tient.',
+    greet: 'Petruța. Capitainerie de Constanța. … J\'ai vu toutes les mers. Elles obéissent à ceux qui y passent chargés.',
   },
   grace: {
     // Membre du conseil maritime (choix du propriétaire 2026-12-09) ; un seul « Conseil » dans son surnom (le rail et la
@@ -76,7 +80,7 @@ export const advisorIcon = (id, size) => `<svg xmlns="http://www.w3.org/2000/svg
 // Une image coûte 14 à 23 ms à peindre : chaque état (bouche, paupières, sourcils, geste) est peint une fois et gardé.
 const TALK = {
   max: { rest: 'grin', open: ['talkB', 'grinOpen', 'talkO'], half: ['talkA', 'grin'], close: 'grin' },
-  zafir: { rest: 'rest', open: ['talkB', 'talkO'], half: ['talkA', 'flatTalk'], close: 'rest' },
+  petruta: { rest: 'rest', open: ['talkB', 'talkO'], half: ['talkA', 'flatTalk'], close: 'rest' }, // dessin provisoire (celui du prince Zafir) en attendant son portrait
   grace: { rest: 'smileF', open: ['talkFO', 'grinF', 'talkF'], half: ['talkF', 'smileF'], close: 'smileF' },
   leo: { rest: 'grin', open: ['grinOpen', 'talkB', 'talkO'], half: ['talkA', 'grin'], close: 'grin' },
   viktor: { rest: 'flat', open: ['flatTalkB', 'flatTalk'], half: ['flatTalk', 'flat'], close: 'flat' },
@@ -112,7 +116,7 @@ const VOW = /[aeiouyàâéèêëîïôûùœAEIOUYÉÈ]/;
 function gesture(id, i, prog) {
   const st = {};
   if (id === 'max') { if (prog > 0.05 && prog < 0.2) st.gy = -1; if (prog > 0.55 && prog < 0.75) { st.lift = 1; st.gy = i % 4 < 2 ? -1 : 0; } }
-  if (id === 'zafir') { if (prog > 0.35 && prog < 0.42) st.gesture = 1; if (prog > 0.6 && prog < 0.8) st.brow = 'flat'; if (prog > 0.62 && prog < 0.7) st.dy = 1; }
+  if (id === 'petruta') { if (prog > 0.35 && prog < 0.42) st.gesture = 1; if (prog > 0.6 && prog < 0.8) st.brow = 'flat'; if (prog > 0.62 && prog < 0.7) st.dy = 1; }
   if (id === 'grace') { if (prog > 0.1 && prog < 0.3) st.lift = 1; if (prog > 0.5 && prog < 0.58) st.dy = 1; }
   if (id === 'leo') { if ((prog > 0.08 && prog < 0.32) || (prog > 0.62 && prog < 0.78)) st.lift = 1; if (prog > 0.3 && prog < 0.36) st.dy = 1; }
   if (id === 'viktor') { if (prog > 0.18 && prog < 0.24) st.dy = 1; if (prog > 0.6 && prog < 0.74) st.blink = 'lid'; }

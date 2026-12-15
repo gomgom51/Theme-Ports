@@ -180,4 +180,5 @@ const viktor = () =>
   line('M28.4 38.6H35.6', K, 2) +
   shape(circ(19.6, 32.4, 2.1), VIK.base, { w: 1.6 }) + line('M19.4 35V37L20.4 38L19.4 39L20.4 40L19.4 41L20.4 42L19.6 43.4', K, 1.2);
 
-export const ADVISOR_ICONS = { max, zafir, grace, leo, viktor };
+// petruta : l'icône du prince Zafir, provisoire, jusqu'à la sienne.
+export const ADVISOR_ICONS = { max, petruta: zafir, grace, leo, viktor };
