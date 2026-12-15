@@ -1543,6 +1543,7 @@ app.continueEndless = () => {
   app.state.settings.duration = 0;
   app.state.over = null;
   app.mode = 'game';
+  app.audio.setScene('game'); // la musique de la partie revient (niveau, thèmes) : sinon la fin de partie restait en boucle
   hideScreen();
   app.refresh();
 };

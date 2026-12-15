@@ -93,7 +93,9 @@ standing log (`standingMonth`) rolls to `standingLast` and a `standing` note is 
 ### End (`checkEnd`)
 
 Duration elapsed (`settings.duration` years; 0 = endless) or every human bankrupt. Victories end
-the game earlier (`victoryDaily` sets `state.over`).
+the game earlier (`victoryDaily` sets `state.over`). « Continuer à jouer » on the end screen (`continueEndless` in
+`main.js`) makes the game endless and puts the sound back on the game: level songs, situation themes and the sea
+(`audio.setScene('game')`; up to v0.044 the end screen's music, then silence, stayed on after continuing).
 
 ## State shape (main fields)
 
