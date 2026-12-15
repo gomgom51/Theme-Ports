@@ -3,6 +3,50 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.046
+
+« Seul maître à bord » becomes « Maître des mers »: you win it by ruling the world's seas region by region, not by
+outgrowing everyone, and a new advisor, Petruța « DG », guides that path. The new victory was **measured on one run
+of 16 AI-only games** against v0.045 on the same seeds (all 16 won in both, first victory at a median 8.4 years
+against 7.8, sole master 3 wins against 4); it waits for the next full balance pass like the other recent rules.
+
+### New
+
+- **« Maître des mers »:** hold 8 of the world's 16 regions at the same time for 6 months. A region belongs to the
+  company that made more than half of its points over the last 12 months (12 points at least in all, otherwise to
+  nobody). A paid voyage (contract, trade, emergency aid) that leaves with its hold at least half full scores in the
+  region where it loads and the one where it delivers: 1 point for a ship up to 15 kt deadweight, 2 up to 40 kt, 3 up to
+  90 kt, 4 up to 200 kt, 5 above, so five coasters weigh as much as one giant. Dark jobs, parcels and empty legs score
+  nothing. With 8 regions the clock starts and every company is warned; under 8 it starts again. Buying or ruining
+  every rival still wins at once.
+- **The old three steps are gone** (buy one rival, be worth more than all the others together, hold that lead 24
+  months). Buyouts work as before and become a shortcut: the bought company's points leave with it, and the ships you
+  keep score from the day of the buyout.
+- **Regions on screen, no new button:** the 🚩 page « La course » shows the region table by continent (holder and
+  share, your share, the regions within reach), and the map is tinted by holder while that page is open, or always
+  with ☰ → Affichage → « Régions sur la carte ». News and notifications when a region changes hands.
+- **Rivals chase regions too:** conquerors lean their laden voyages toward the regions closest to them, and every
+  rival defends its home region once another company passes 40 % of its points.
+- **New advisor Petruța « DG »** replaces Prince Zafir on the sole master path: harbour master of Constanța, few words,
+  long silences, rarely pleased, always fair. Her route: your region, then three, then eight, then keep them. Her own
+  portrait on the quay of her port, with her mouth shut through every silence, and her own rail icon.
+- **More hidden voices,** and a few captains with a temper.
+
+### Saves
+
+- A game in progress switches to the new rule when loaded: region points are rebuilt from each ship's last voyages,
+  the old « number one » clock is dropped, and a company that had picked Zafir now has Petruța.
+
+### Fixed
+
+- **Advisors' mouths kept moving through some « … » pauses.** Cause: the talking animation reads the text two letters
+  at a time and only paused when « … » was the second of the two (`timeline` in `ui/advisors.js`). Guard: the pause now
+  looks for « … » anywhere in the pair.
+- **Hurricane closures half in French in English.** Hovering the « En ce moment » chip of a port a hurricane will close
+  showed the notice in French when one of your ships was affected. Cause: the hover joins its lines (the notice, then
+  your ships) and the translation only reads a single line (`tipOf` in `ui/worldnow.js`). Guard: each line of a chip's
+  hover is now translated on its own, as on the order of the seas card.
+
 ## v0.045
 
 Every ending now has its own song and its own film.

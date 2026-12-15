@@ -55,6 +55,17 @@ oeufs/goku-fr.mp3, oeufs/goku-en.mp3  voix des capitaines « Goku » et « Gohan
             le 2026-12-13 à la place des prises Suno de l'auteur, qui jouaient au baptême), silences coupés, -21 LUFS
 oeufs/vegeta-fr.mp3, oeufs/vegeta-en.mp3  voix de baptême du capitaine « Vegeta », une prise par langue, faites
             avec ElevenLabs (abonnement payant de l'auteur : usage commercial ; modèle eleven_v4, voix de la bibliothèque, une prise par réplique), texte de l'auteur du jeu (voix « Troy » / « Alaric »), silences coupés, -21 LUFS
+oeufs/goku-bagarre-fr.mp3, oeufs/goku-bagarre-en.mp3  voix du capitaine « Goku » au début de chaque bagarre sur les quais
+            et de chaque attaque de pirates de son navire, « J'espère que vous êtes aussi forts que vous en avez l'air ! » /
+            « I hope you're as strong as you look! » (réplique de l'auteur), une prise par langue, faites avec ElevenLabs comme
+            ci-dessus (voix « Kev » / « Kai - Energetic Anime Hero »), silences coupés, -21 LUFS
+oeufs/vegeta-bagarre-fr.mp3, oeufs/vegeta-bagarre-en.mp3  voix du capitaine « Vegeta » aux mêmes moments, « Des moins que
+            rien qui osent défier mon équipage ? Je vais leur apprendre le respect. » / « Nobodies daring to challenge my crew?
+            I'll teach them some respect. », une prise par langue, faites avec ElevenLabs comme ci-dessus (voix « Troy -
+            Cartoon Hero » / « Alaric - Intense and Theatrical »), silences coupés, -21 LUFS
+oeufs/vegeta-revanche-fr.mp3, oeufs/vegeta-revanche-en.mp3  voix du capitaine « Vegeta » quand son navire perd une bagarre
+            ou se fait piller par des pirates, « J'aurai ma revanche ! » / « I'll have my revenge! » (réplique de l'auteur),
+            une prise par langue, mêmes voix, silences coupés, -21 LUFS
 oeufs/enterprise-fr.mp3, oeufs/enterprise-en.mp3  voix de baptême du navire « USS Enterprise » et des capitaines
             « Kirk », « Picard » et « Spock » (choix de l'auteur), une prise par langue, faites par l'auteur du jeu avec
             Suno (premières prises : française de 0,25 à 3,2 s avec son silence au milieu, anglaise de 0 à 2,3 s), -21 LUFS

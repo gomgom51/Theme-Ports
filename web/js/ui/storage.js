@@ -24,6 +24,7 @@ export const KEYS = {
   shipStyle: 'pda-ship-style', // ui/pixelship.js (fin ou gros pixels)
   mapShipView: 'pda-map-ship-view', // ui/mapheading.js (navires de la carte : de profil, trois quarts ou du dessus)
   mapNight: 'pda-map-night', // ui/mapambient.js (nuit à l'heure réelle sur la carte)
+  seaMap: 'pda-sea-map', // ui/seamap.js (régions du monde toujours sur la carte, pas seulement avec la page 🚩)
   mapStyle: 'pda-map-style', // ui/mapstyle.js (style de carte : classique, peinte, pixel, pixel fin, papier découpé, politique)
   panelWidth: 'pda-panel-w', // ui/panelsize.js
   panelRoomWidth: 'pda-panel-room-w', // ui/panelsize.js (largeur du Bureau)

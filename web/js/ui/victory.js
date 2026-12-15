@@ -1,13 +1,12 @@
 // Une page par victoire (icônes de l'écran principal) : où en est chaque compagnie sur ce chemin,
 // et ce qui s'y rattache (hauts faits, records, méfaits ; concurrents et classement dans panels.js).
-import { h, date, money, pctOf, dec } from './dom.js';
+import { h, date, money, pctOf, dec, num } from './dom.js';
 import { logoBadge } from './logos.js';
 import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, shadowLead } from '../sim/victory.js';
 import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, HONOURS, deedCount, recordHolder, hon, recordSolid, onPaper, stealFloor, armadaTrack, moralCredit, MORAL } from '../sim/honours.js';
 import { repCap, TRUST } from '../sim/core.js';
 import { OFFICE_TIERS } from '../data/offices.js';
 import { honourSVG, deedIcon } from './trophyart.js';
-import * as TK from '../sim/takeover.js';
 import { BLACKLIST } from '../sim/shadow.js';
 import { ORDER, shadyWeight } from '../sim/order.js';
 import { darkPorts } from '../sim/dark.js';
@@ -16,6 +15,7 @@ import { DARK_FLAGS, starIn } from '../sim/mafia.js';
 import { flagEl } from './flags.js';
 import { boardLines, listLine } from './dark.js';
 import { perkChips } from './mafia.js';
+import { REGIONS, SEA_RULE, seaShares, seaShare, seaHeld, seaPointsText } from '../sim/seas.js';
 
 const D = 24;
 const badge = (c, size = 26) => h('span.badge-wrap', { html: logoBadge(c.logo, c.color, size) });
@@ -60,7 +60,6 @@ export function raceTab(app, kind) {
     // Une ligne chacune ; la règle complète au survol.
     if (kind === 'reputation') card.append(h('p.small.muted', { title: `Réputation ordinaire plafonnée à 95 ; chacun des cinq premiers hauts faits (onglet Hauts faits) relève le plafond d'un point, jusqu'à 100, et la cible de votre confiance de ${TRUST.deed} points. Niveau ${VICTORY.repLevel + 1} : ${OFFICE_TIERS[VICTORY.repLevel].name.toLowerCase()} (${money(OFFICE_TIERS[VICTORY.repLevel].min)} de valeur nette, un niveau atteint est acquis). Une fois 100 atteint, le compte à rebours de ${VICTORY.repHoldDays} jours démarre ; sous ${VICTORY.repHoldFloor} (retards, scandale, dénigrement), il repart de zéro.` },
       `Plafond 95, +1 par haut fait · niveau ${VICTORY.repLevel + 1} · puis tenir ${VICTORY.repHoldDays} jours sans passer sous ${VICTORY.repHoldFloor}.`));
-    if (kind === 'domination') card.append(h('p.small.muted', { title: `Étape 1 : racheter un concurrent (onglet Concurrents : peser ${dec(TK.TAKEOVER.size, 1)} fois sa valeur nette et payer comptant, un rachat par an, dès le niveau ${TK.TAKEOVER.minLevel + 1}) ou le ruiner (une faillite revient au concurrent qui a le plus dépensé en coups bas contre lui dans l'année, au moins ${pctOf(HONOURS.ruin)} de sa plus haute valeur nette de l'année). Étape 2 : votre valeur nette dépasse celle de tous les concurrents encore en course réunis. Étape 3 : garder cette avance ${Math.round(VICTORY.domHoldDays / 365 * 12)} mois ; tout le monde est prévenu quand le compte à rebours démarre, et il repart de zéro si l'avance est perdue. Une compagnie de la liste noire ne s'achète pas et ne compte pas. S'il ne reste aucun concurrent en course, la victoire est immédiate.` }, 'Le compte à rebours repart de zéro si l\'avance est perdue · éliminer tous ses concurrents gagne aussitôt.'));
     if (kind === 'legend') card.append(h('p.small.muted', { title: `${solidTip()} Cinq records, puis les garder ${Math.round(VICTORY.legendHoldDays / 30)} mois : tout le monde est prévenu au départ du compte à rebours, qui repart de zéro si un record est perdu.` },
       `Faire mieux que le détenteur lui prend un record ; un record tenu sur le papier se reprend pour de vrai · puis tenir ${Math.round(VICTORY.legendHoldDays / 30)} mois.`));
     if (kind === 'shadow') card.append(h('p.small.muted', { title: `La liste noire tombe quand l'infamie atteint son maximum (affaires noires) : vous serez prévenu avant de franchir la ligne. Elle sort la compagnie du jeu des rachats : personne ne peut la racheter, elle ne rachète personne. Il reste à la ruiner. Chaque gang vous donne une étoile de confiance (✮1 à ✮4) : colis, services puis affaires noires de sa ville ; une affaire trouvée par la douane en fait perdre une. L'ordre des mers baisse avec chaque affaire noire, colis, mois sur la liste, méfait et grosse affaire ; il remonte avec les aides d'urgence, les dénonciations, les hauts faits, les compagnies très respectées, le conseil maritime, et chaque mois tout seul vers ${ORDER.rest}. Tout le monde est prévenu à ${ORDER.low[0]} et à ${ORDER.low[1]}.` }, `✮4 dans les quatre pays, puis l'ordre des mers à ${VICTORY.shadowOrder} tenu ${Math.round(VICTORY.shadowHoldDays / 30)} mois : les compagnies honnêtes le font remonter, et il remonte seul chaque mois.`));
@@ -68,8 +67,38 @@ export function raceTab(app, kind) {
     box.append(h('p.small.muted', 'Cette victoire est désactivée pour cette partie, mais ses autres onglets restent utiles.'));
   }
   box.append(card);
+  if (kind === 'domination' && on) box.append(seaTable(state, state.companies[me]));
   if (kind === 'shadow') box.append(shadowStatus(state, state.companies[me]));
   return box;
+}
+// La règle des régions en entier (au survol du titre du tableau ; la carte de la course en donne l'essentiel).
+const seaRuleTip = () => `Une région est à la compagnie qui y fait plus de la moitié des points des douze derniers mois (${SEA_RULE.floor} points au moins en tout, sinon à personne). Un voyage payé (contrat, négoce, aide d'urgence), parti la cale à moitié pleine au moins, marque ses points dans la région où il charge et dans celle où il livre, selon la taille du navire : ${seaPointsText()}. Les affaires noires et les colis ne comptent pas. À ${VICTORY.domRegions} régions, le compte à rebours de ${Math.round(VICTORY.domHoldDays / 30)} mois démarre et tout le monde est prévenu ; il repart de zéro sous ${VICTORY.domRegions}. Rachats (onglet Concurrents) : les navires gardés marquent pour vous dès le rachat, les points de la compagnie rachetée disparaissent avec elle. Racheter ou ruiner tous les concurrents en course gagne aussitôt (une compagnie de la liste noire ne s'achète pas et ne compte pas pour cela).`;
+// Le tableau des régions (Maître des mers, choix du propriétaire 2026-12-15) : chaque région, la part de chaque compagnie
+// sur douze mois (barre aux couleurs des compagnies, trait à la moitié), son maître, et la vôtre ; ▲ la plus à portée.
+// Les régions et leurs maîtres sont aussi peints sur la carte tant que la page est ouverte (ui/seamap.js).
+function seaTable(state, me) {
+  const S = seaShares(state), rulers = state.seaRulers || [], cos = state.companies;
+  const near = S.filter((r) => rulers[r.ix] !== me.id && r.pts[me.id] > 0).sort((a, b) => seaShare(b, me.id) - seaShare(a, me.id))[0];
+  const rows = [];
+  let cont = null;
+  for (const R of REGIONS) {
+    const r = S[R.ix], ruler = rulers[R.ix] ?? null;
+    if (R.cont !== cont) { cont = R.cont; rows.push(h('div.sea-cont', cont)); }
+    const segs = r.pts.map((p, i) => (p > 0 && !cos[i].bankrupt ? h('span', { style: { width: `${(p / r.total) * 100}%`, background: cos[i].color }, title: `${cos[i].name} : ${num(p)} points` }) : null));
+    const who = ruler == null ? h('span.muted', r.total < SEA_RULE.floor ? 'trop peu de trafic' : 'personne')
+      : ruler === me.id ? h('b', { style: { color: me.color } }, ['à vous', ` · ${pctOf(seaShare(r, me.id))}`])
+      : h('span', [badge(cos[ruler], 16), ' ', h('b', { 'data-no-tr': '', style: { color: cos[ruler].color } }, cos[ruler].name), ` ${pctOf(seaShare(r, ruler))}`]);
+    rows.push(h('div.sea-row', { class: ruler === me.id ? 'mine' : '' }, [
+      h('span.sea-name', [h('span', R.name), r === near ? h('span.sea-near', { title: 'La région la plus proche de basculer pour vous' }, ' ▲ à portée') : null]),
+      h('span.sea-bar', { title: `${num(r.total)} points sur douze mois` }, [...segs, h('i')]),
+      h('span.sea-who', who),
+      h('span.sea-mine', ruler !== me.id && r.total >= SEA_RULE.floor && r.pts[me.id] > 0 ? `vous ${pctOf(seaShare(r, me.id))}` : ''),
+    ]));
+  }
+  return h('div.vic-card.sea-table', [
+    h('div.sea-title', { title: seaRuleTip() }, [h('b', 'Les régions'), h('span.small.muted', `vous en tenez ${seaHeld(state, me.id)} sur ${VICTORY.domRegions} · points des 12 derniers mois`)]),
+    ...rows,
+  ]);
 }
 // Où en est votre compagnie côté ombre : infamie (plafond des notes), liste noire, et la route entière (choix du
 // propriétaire, 2026-12-09 : une page pour tout le chemin) : les quatre pays, l'étoile de chaque gang et ses avantages ; les

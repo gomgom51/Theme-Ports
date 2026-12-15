@@ -112,8 +112,9 @@ are navy, never red, on the attacker's side (the rival's loss is your gain); the
 ## Takeovers (`TAKEOVER`): the size rule
 
 Owner's pick 2026-12-01, after the share slices were judged too complicated and too central ("you have to care about
-who buys who"). One move, one question: are you big enough? The owner kept these numbers as built on 2026-12-04,
-with "Sole master on board" in three steps, after two measured builds (`docs/balance/history.md`).
+who buys who"). One move, one question: are you big enough? The owner kept these numbers as built on 2026-12-04
+after two measured builds (`docs/balance/history.md`). Since 2026-12-15 (« Maître des mers ») a buyout is no longer a
+step of "Sole master on board", only a shortcut.
 
 Net worth here is assets plus image (honours held, owner's pick 2026-12-09, [12](12-finance-bank.md)): a company with
 4 deeds needs a buyer worth 3.3 times its assets, 3.75 times from 5 honours, and costs that much more.
@@ -137,9 +138,10 @@ follows its cash. A hub expelled to an embargoed country closes its own warehous
   dismantling, no shell-company price, no special reprieve odds: the shadow fleet no longer interacts with takeovers.
   A clean target can flee a buyer by crossing the blacklist line; if it was the buyer's last clean rival, the buyer
   wins (warned before the dark job that crosses the line, `crownedByBlacklist`).
-- **A first buyout is step 1 of "Sole master on board"** ([15](15-victories-honours.md)): after it the buyer no longer
-  has to buy the others, it must outweigh them together and keep that lead 24 months. Each further buyout still
-  helps (one rival less to outweigh), and buying them all wins at once.
+- **Buyouts and "Sole master on board"** ([15](15-victories-honours.md)): the victory is won by holding 8 of the 16
+  regions of the world (owner's pick 2026-12-15). A buyout is an optional shortcut: the ships kept score in the regions
+  from the buyout day, the bought company's own points leave with it. Buying or ruining every counted rival still wins
+  at once.
 - AI target: immediate. Human target: 30-day bid (`makeBid`); executes if it still holds (size, cash). The target can
   accept, or ask for six months (`askReprieve`, once per bid, odds
   `clamp(0.3 + trust × 0.006 − 0.25 × previous reprieves, 0.05, 0.95)`). The first bid of a game plays the office
@@ -153,7 +155,7 @@ follows its cash. A hub expelled to an embargoed country closes its own warehous
 - Execution: buyer pays price, takes target cash and debt, ships, orders, contracts, payments,
   receivables, shipper loyalties (best of both), ports served, lender track records; trust/virtue
   blend toward the target weighted by fleet value (50 %); public infamy inherited (weighted), never the target's secret file. Plots and bids
-  involving the target end. Target eliminated (the buyer's `hon.eliminated`, sole master's first step). `lastBuyout` starts the buyer's year.
+  involving the target end. Target eliminated (the buyer's `hon.eliminated`). `lastBuyout` starts the buyer's year.
 - Preview (`takeoverPreview`) shows resulting scores and infamy (warned if it would cross the
   blacklist line, the buyer's own secret file included).
 - **Keep or sell the bought ships** (owner's pick 2026-12-08, with the head-office costs of

@@ -40,7 +40,7 @@ import { portPlaque } from './ui/portplaque.js';
 import { initWorldNow, stepWorldNow } from './ui/worldnow.js';
 import { initSeaOrder, stepSeaOrder } from './ui/seaorder.js';
 import { hasUnread } from './ui/newspaper.js';
-import { companiesNamed, eggsDaily, piratesRepelled, searchQuip, shipHome } from './ui/eggs.js';
+import { brawlVoices, companiesNamed, eggsDaily, piratesAttacked, searchQuip, shipHome } from './ui/eggs.js';
 import { onBreath } from './ui/mapeggs.js';
 import { SCENES, showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, campaignScenesOn, darkNewsOn, councilScenesOn, depotScenesOn, hurricaneScenesOn, brawlScenesOn, PAID_VARIANTS, shipKind } from './ui/scenes.js';
 import { hurricaneWindow } from './ui/hurricane.js';
@@ -264,6 +264,7 @@ function renderPanel() {
     if (app.mode === 'game') drawerOutCopy(panelEl); // le tiroir rentre sous le rail
     panelEl.hidden = true; panelEl.replaceChildren(); panelEl.dataset.ident = ''; document.body.classList.remove('panel-open', 'room-open', 'narrow-open'); app.ui.openedType = null;
     app.map.setMatchPorts(null); // la recherche de ports refermée : plus rien d'allumé
+    app.map.setSeaRegions(false); // la page 🚩 refermée : les régions s'éteignent (sauf ☰ → Affichage)
     return;
   }
   // Ouvrir un panneau, c'est lire : les alertes, la flotte, un navire, les paiements.
@@ -321,6 +322,7 @@ function renderPanel() {
   document.body.classList.toggle('room-open', !!def.room); // le Bureau s'ouvre plus large (sa pièce, panelsize.js)
   document.body.classList.toggle('narrow-open', !!def.narrow); // la recherche de ports, plus étroite : la carte voit loin
   app.map.setMatchPorts(def.mapPorts || null); // les ports trouvés par la recherche s'allument sur la carte (ui/portsearch.js)
+  app.map.setSeaRegions(!!def.mapSeas); // la page 🚩 : les régions du monde et leurs maîtres sur la carte (ui/seamap.js)
   document.body.classList.add('panel-open');
   panelEl._mount = def.mount ? () => def.mount(body) : null;
   panelEl._mount?.(); // la pièce se mesure une fois le panneau affiché
@@ -1055,7 +1057,7 @@ function handleNotes(notes) {
     if (n.kind === 'pirates') {
       toast(n.text, { kind: n.report?.outcome === 'repelled' ? 'info' : 'warn', timeout: 12000, action: 'Le combat', onAction: () => showBattle(app, n) });
       if (scenes && n.report) playScene(n.report.outcome === 'repelled' ? 'repelled' : 'looted', sceneOpts(n, { buttons: [{ label: 'Le combat', value: 'more', kind: 'ghost' }] }), async (v) => { if (v === 'more') await showBattle(app, n); return false; });
-      if (n.report?.outcome === 'repelled') piratesRepelled(app, shipById(app.state, n.shipId)); // œuf de Pâques : le capitaine Ichigo (ui/eggs.js)
+      if (n.report) piratesAttacked(app, shipById(app.state, n.shipId), n.report.outcome === 'repelled'); // œufs de Pâques : Goku, Vegeta, Ichigo (ui/eggs.js)
       continue;
     }
     if (n.kind === 'customs') {
@@ -1139,6 +1141,11 @@ function handleNotes(notes) {
     }
     if (n.kind === 'recordLost') {
       toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 10000, action: n.evil ? 'Méfaits' : 'Records', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', n.evil ? 'shadow' : 'legend', n.evil ? 'mefaits' : 'records'); } });
+      continue;
+    }
+    // Une région du monde gagnée ou perdue (« Seul maître à bord », sim/seas.js).
+    if (n.kind === 'sea') {
+      toast(prefixOf(n) + n.text, { kind: n.gain ? 'money' : 'warn', timeout: 9000, action: 'Les régions', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', 'domination', 'course'); } });
       continue;
     }
     if (n.kind === 'victoryAlert') {
@@ -1291,6 +1298,7 @@ function handleNotes(notes) {
       : n.kind === 'brawl' && SCENES.brawl && brawlScenesOn() ? ['brawl', brawlSceneOpts(n)] // bagarre sur les quais (sim/brawl.js) : gagnée ou perdue
       : n.newbuild && shipById(app.state, n.shipId) ? ['newbuild', { variant: shipKind(shipById(app.state, n.shipId).type) }] : [null];
     if (scene) playScene(scene, sceneOpts(n, extra));
+    if (n.kind === 'brawl') brawlVoices(app, shipById(app.state, n.shipId), shipById(app.state, n.rivalShipId), n.won, scene === 'brawl'); // œufs de Pâques : Goku, Vegeta, Ichigo (ui/eggs.js)
     const company = n.company != null ? app.state.companies[n.company] : null;
     const prefix = company && app.state.companies.filter((c) => c.human).length > 1 ? `${company.name} : ` : '';
     const kind = ['sunk', 'bankrupt', 'bank', 'banker', 'detention', 'pollution', 'sanction', 'scandal'].includes(n.kind) ? 'bad' : ['storm', 'breakdown', 'fuel', 'incident', 'threat', 'campaignHit'].includes(n.kind) || (n.kind === 'brawl' && !n.won) ? 'warn' : 'info';

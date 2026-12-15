@@ -18,6 +18,7 @@ import { mapShipView, headingSprite, drawHeadingShip, screenHeading, headingDir 
 import { artKey } from './futureships.js';
 import { reducedMotion } from './motion.js';
 import { nightShown, drawNight, nightStale, drawWaves, nightRoutes } from './mapambient.js';
+import { seaMapShown, seaMapKey, seaTint, seaLabels } from './seamap.js';
 import { eggFx, swayOffset, drawEggFx, drawEggUnder, eggClone } from './mapeggs.js';
 import { iceSheet, drawIce } from './mapice.js';
 import { drawStyledGround, mapStyle, SEA_INK } from './mapstyle.js';
@@ -184,6 +185,8 @@ export class MapView {
   setGame(state, ctx, ui) { this.state = state; this.ctx = ctx; this.ui = ui; this.dirty = true; }
   // Carte nue (touche patron) : terres, mers, frontières, noms des pays et des mers, rien du jeu.
   setBare(on) { this.bare = on; this.dirty = true; }
+  // Régions du monde (ui/seamap.js) : allumées tant que la page 🚩 est ouverte (victoryPanel, mapSeas).
+  setSeaRegions(on) { if (!!on !== !!this.seaRegions) { this.seaRegions = !!on; this.dirty = true; } }
   // Recherche de ports (ui/portsearch.js) : les ports qui conviennent, ou null quand le panneau est fermé ou sans filtre.
   setMatchPorts(ids) {
     const key = ids ? ids.join(',') + '|' : '';
@@ -662,6 +665,33 @@ export class MapView {
     this.iceDrawn = this.state ? this.iceMask(this.state) : null;
     if (!this.bare) drawIce(this, g, this.iceDrawn, this.iceEdgePath, styled);
     if (!styled) land();
+    // Régions du monde (« Seul maître à bord », ui/seamap.js) : la mer autour de chaque région à la couleur de son maître, et
+    // son nom en mer, tant que la page 🚩 est ouverte ou toujours (☰ → Affichage) ; la terre reste nette (découpée).
+    const tint = !this.bare && this.state && (this.seaRegions || seaMapShown()) ? seaTint(this.state) : null;
+    if (tint) {
+      g.save();
+      const clip = new Path2D();
+      clip.rect(0, 0, this.w, this.h);
+      this.copies((off) => clip.addPath(path, new DOMMatrix([scale, 0, 0, scale, this.w / 2 + (off - cx) * scale, this.h / 2 - cy * scale])));
+      g.clip(clip, 'evenodd');
+      g.imageSmoothingEnabled = true;
+      this.copies((off) => g.drawImage(tint, this.w / 2 + (off - 180 - cx) * scale, this.h / 2 + (-90 - cy) * scale, 360 * scale, 180 * scale));
+      g.restore();
+      g.font = `italic 700 ${T(scale > 6 ? 15 : 13)}px ${SANS}`;
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+      if ('letterSpacing' in g) g.letterSpacing = '0.5px';
+      const labels = seaLabels(this.state);
+      this.eachCopy(() => {
+        for (const l of labels) {
+          const [x, y] = this.toScreen(l.lon, l.lat), name = tr(l.name);
+          if (x < -200 || x > this.w + 200 || y < -20 || y > this.h + 20) continue;
+          g.lineWidth = 4; g.strokeStyle = 'rgba(250,246,234,0.92)'; g.strokeText(name, x, y);
+          g.fillStyle = l.color; g.fillText(name, x, y);
+        }
+      });
+      if ('letterSpacing' in g) g.letterSpacing = '0px';
+      g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    }
     // Nuit à l'heure réelle (option) : le voile sur la mer et la terre, sous les noms et les ports.
     const night = nightShown();
     if (night) drawNight(this, g);
@@ -1564,6 +1594,8 @@ export class MapView {
       const key = marksKey(st, me) + darkPorts().map((p) => starAt(me, p)).join(''); // une étoile de gang gagnée ou perdue
       if (key !== this.marksSig) { this.marksSig = key; this.dirty = true; }
       if (this.iceMask(st) !== this.iceDrawn) this.dirty = true; // le passage du Nord-Est gèle ou dégèle
+      const sea = this.seaRegions || seaMapShown() ? seaMapKey(st) : ''; // une région change de maître (ui/seamap.js)
+      if (sea !== this.seaSig) { this.seaSig = sea; this.dirty = true; }
     }
     // Un navire arrive, part, est acheté, vendu ou racheté (même en pause) : les étiquettes des ports sont à refaire.
     if (st) {
