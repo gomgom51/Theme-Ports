@@ -18,7 +18,13 @@ import { KEYS, readJSON, writeJSON } from './storage.js';
 const TRACKS = {
   title: { src: 'musique/accueil.mp3', volume: 0.45, loop: true },
   game: { src: 'musique/jeu.mp3', volume: 0.22, loop: true },
-  end: { src: 'musique/victoire.mp3', volume: 0.5, loop: false },
+  end: { src: 'musique/victoire.mp3', volume: 0.45, loop: false }, // fin sans victoire (date limite) : « Au soleil couchant », −14,3 LUFS
+  // Chanson de fin propre à une victoire (END_SONGS dans jukebox.js), à la place de victoire.mp3.
+  endDomination: { src: 'musique/victoire-domination.mp3', volume: 0.5, loop: false }, // « Hissez le pavillon », chœur de marins, −15,5 LUFS
+  endReputation: { src: 'musique/victoire-respect.mp3', volume: 0.5, loop: false }, // « Les ports vous saluent », −15,3 LUFS
+  endLegend: { src: 'musique/victoire-legende.mp3', volume: 0.5, loop: false }, // « On chantera votre nom », −15,0 LUFS
+  endShadow: { src: 'musique/victoire-ombre.mp3', volume: 0.43, loop: false }, // « Ni foi ni loi », enregistrée plus fort (−14,1 LUFS)
+  endLost: { src: 'musique/defaite.mp3', volume: 0.45, loop: false }, // partie perdue : « Le quai désert », −14,5 LUFS
   credits: { src: 'musique/generique.mp3', volume: 0.47, loop: true }, // générique de fin : « Port d'attache »
   tier0: { src: 'musique/niveau0.mp3', volume: 0.22, loop: true },
   tier1: { src: 'musique/niveau1.mp3', volume: 0.22, loop: true },
@@ -208,8 +214,10 @@ export class AudioManager {
     if (scene) this.setScene(scene);
   }
 
-  setScene(name) {
+  // song : pour la fin de partie, sa chanson (endSong dans jukebox.js : la victoire remportée, ou la partie perdue) ; victoire.mp3 sinon.
+  setScene(name, song = null) {
     if (name !== 'game') { this.juke = null; this.song = null; } // le juke-box et les chansons de scène ne jouent que pendant la partie
+    this.endSong = name === 'end' ? song : null;
     if (name === this.sceneName) return;
     this.sceneName = name;
     this.playMusic(name);
@@ -589,12 +597,13 @@ export class AudioManager {
       const kb = step % 2 ? `${k}b` : null;
       return kb && ok(kb) ? kb : ok(k) ? k : ok('game') ? 'game' : null;
     }
+    if (scene === 'end' && this.endSong && ok(this.endSong)) return this.endSong; // la chanson de cette fin (victoire, partie perdue)
     return ok(scene) ? scene : null;
   }
   playMusic(scene) {
     if (!this.unlocked && !window.AndroidBridge) { this.musicScene = null; return; }
     if (this.musicHeld) { this.musicScene = null; return; } // l'intro : la corne d'abord (introHorn)
-    const key = this.song && scene === 'game' ? `song:${this.song}` : this.juke ? `juke:${this.juke.id}` : scene === 'game' ? `game:${this.musicTier ?? 0}:${this.musicMood || ''}` : scene;
+    const key = this.song && scene === 'game' ? `song:${this.song}` : this.juke ? `juke:${this.juke.id}` : scene === 'game' ? `game:${this.musicTier ?? 0}:${this.musicMood || ''}` : scene === 'end' ? `end:${this.endSong || ''}` : scene;
     if (key === this.musicScene) return;
     this.musicScene = key;
     const name = this.trackFor(scene);
@@ -604,7 +613,7 @@ export class AudioManager {
     if (this.music && this.musicSrc === track.src) { this.music.loop = loop; return; } // même morceau : il continue
     // Le morceau en cours ne s'efface que quand le suivant joue vraiment : si la seconde
     // chanson d'un niveau n'existe pas, la première continue sans reprendre au début.
-    const prev = this.music, prevSrc = this.musicSrc, prevKind = this.musicKind;
+    const prev = this.music, prevSrc = this.musicSrc, prevKind = this.musicKind, prevName = this.musicName;
     const el = new Audio(track.src);
     el.loop = loop;
     el.volume = 0;
@@ -628,11 +637,12 @@ export class AudioManager {
       this.live.delete(el);
       if (this.song === name) this.song = null;
       if (this.music !== el) return;
-      if (prev && !prev.paused && prevKind === 'game' && scene === 'game') { this.music = prev; this.musicSrc = prevSrc; this.musicKind = prevKind; return; }
+      if (prev && !prev.paused && prevKind === 'game' && scene === 'game') { this.music = prev; this.musicSrc = prevSrc; this.musicKind = prevKind; this.musicName = prevName; return; }
       this.stopOthers(null);
       this.music = null; this.musicSrc = null;
       // Fichier absent : on se rabat sur le morceau suivant (première chanson, puis jeu.mp3).
       if (scene === 'game' && name !== 'game') { this.musicScene = null; this.playMusic('game'); }
+      if (scene === 'end' && name !== 'end') { this.musicScene = null; this.playMusic('end'); } // sans la chanson de cette victoire : victoire.mp3
     });
     el.play().then(() => {
       if (this.music !== el) { el.pause(); this.live.delete(el); return; }
@@ -645,7 +655,16 @@ export class AudioManager {
     }).catch(() => {});
     this.music = el;
     this.musicSrc = track.src;
+    this.musicName = name;
     this.musicKind = scene;
+  }
+  // La chanson de l'écran de fin qui joue vraiment (celle de la victoire, ou victoire.mp3 si son fichier manque) et sa
+  // position en secondes : les films de fin la suivent. null si rien ne joue (musique coupée, lecture bloquée, autre écran) :
+  // le film suit alors sa propre horloge. Une chanson finie rend sa durée.
+  endPlaying() {
+    const el = this.music;
+    if (this.sceneName !== 'end' || !el || (el.paused && !el.ended)) return null;
+    return { id: this.musicName, t: el.currentTime };
   }
   // L'intro (ui/intro.js) : une seule corne avant la chanson d'accueil (choix du propriétaire, 2026-12-14).
   // holdMusic(true) retient la musique ; holdMusic(false) la laisse entrer (sans effet si rien n'est retenu).
