@@ -22,6 +22,7 @@ import { loadList } from './savelist.js';
 import { creditsScreen } from './credits.js';
 import { creditsUnlocked } from './profile.js';
 import { brandTitle } from './brand.js';
+import { playEndFilm } from './endfilms.js';
 
 // Noms fictifs qui font un clin d'œil à de grands armateurs (Marseille, Hambourg, Taïwan, Genève)
 // sans reprendre leur nom.
@@ -338,6 +339,8 @@ function rollCredits(app, winner, info, onDone) {
 
 export function endScreen(app) {
   const { state } = app;
+  // Le film de la chanson de fin passe d'abord, une fois par fin de partie (endfilms.js) ; puis les résultats.
+  if (app.endFilmFor !== state.over) { app.endFilmFor = state.over; return playEndFilm(app, () => endScreen(app)); }
   const r = ranking(state);
   const byVictory = state.over.winner != null ? r.find((x) => x.company.id === state.over.winner) : null;
   const winner = byVictory || r[0];
@@ -358,6 +361,7 @@ export function endScreen(app) {
     h('div.setup-buttons', [
       // Le générique de fin roule avant le retour à l'accueil (on peut le passer).
       h('button.btn.ghost', { onclick: () => rollCredits(app, winner, info, () => app.toTitle()) }, 'Menu principal'),
+      h('button.btn.ghost', { onclick: () => playEndFilm(app, () => endScreen(app), { force: true }) }, '🎬 Revoir le film'),
       h('button.btn.ghost', { onclick: () => rollCredits(app, winner, info, () => endScreen(app)) }, '🎬 Générique'),
       state.companies.some((c) => c.human && !c.bankrupt) ? h('button.btn.primary', { onclick: () => app.continueEndless() }, info ? 'Continuer à jouer' : 'Continuer sans limite de temps') : null,
     ]),
