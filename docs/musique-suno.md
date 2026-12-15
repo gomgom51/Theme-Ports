@@ -275,11 +275,231 @@ En secours, si un de ces fichiers manque, le jeu joue `jeu.mp3` s'il existe
 
 ---
 
-## 3. `victoire.mp3` : fin de partie (30 à 60 secondes)
+## 3. Chansons de fin : une par victoire, et la date limite (30 à 60 secondes)
+
+Choix de l'auteur (2026-12-15) : moins de fanfare, plutôt des chœurs de marins, et une chanson pour chaque victoire.
+L'écran de fin joue la chanson de la victoire remportée (`END_SONGS` dans `web/js/ui/jukebox.js`), quel que soit le
+gagnant ; la partie perdue (toutes les compagnies des joueurs en faillite ou rachetées) joue `defaite.mp3`, et la fin
+à la date limite `victoire.mp3`, comme toute fin dont le fichier manquerait. Les six chansons sont en jeu depuis le
+2026-12-15 (la fanfare d'avant est retirée). Mode **Custom**, voix gardées. Suno fait souvent deux minutes ou plus : garder la
+prise au meilleur final, elle sera coupée sur sa dernière note et mise au niveau des autres (−15 à −16 LUFS, gain 0,5).
+
+### `victoire-domination.mp3` — Seul maître à bord (en jeu depuis le 2026-12-15)
+
+**Style of Music** :
 
 ```
-courte fanfare marine joyeuse, accordéon, cuivres légers, tambourin, chœur qui chante « oh hisse », fête sur le quai, 6/8, final triomphant
+rousing sea shanty victory chorus, male sailors' choir, call and response then full harmony, stomping feet, hand claps, accordion and fiddle, swaying 6/8, builds to a big last chorus, warm tavern reverb
 ```
+
+**Exclude Styles** : `brass, trumpet, fanfare, orchestral, pop, EDM`
+
+**Titre** : Hissez le pavillon
+
+**Paroles** :
+
+```
+[Intro]
+(Oh hisse !)
+
+[Chorus]
+Levez vos verres, gars de la marée,
+La mer est à nous, la flotte est rentrée !
+Oh hisse, oh ho, le port nous attend,
+On a gagné l'océan !
+
+[Chorus]
+Levez vos verres, gars de la marée,
+La mer est à nous, la flotte est rentrée !
+Oh hisse, oh ho, le port nous attend,
+On a gagné l'océan !
+
+[Outro]
+(Oh hisse !)
+```
+
+La prise de l'auteur fait 35 s et finit d'elle-même : gardée entière, pochette et métadonnées retirées (−15,5 LUFS).
+
+### `victoire-respect.mp3` — La plus respectée (en jeu depuis le 2026-12-15)
+
+**Style of Music** :
+
+```
+noble sea hymn victory chorus, warm mixed choir of sailors and harbour townsfolk, harbour church bells, accordion and strings, slow swaying 3/4, gentle start then a bright heartfelt last chorus, majestic, warm hall reverb
+```
+
+**Exclude Styles** : `brass, fanfare, drums, rock, pop, EDM`
+
+**Titre** : Les ports vous saluent
+
+**Paroles** :
+
+```
+[Intro]
+
+[Chorus]
+Célébrez, de quai en quai,
+Votre parole a tenu toutes les marées,
+Dans chaque port on hisse les couleurs
+Pour le pavillon d'honneur !
+Pour le pavillon d'honneur !
+
+[Chorus]
+
+[Outro]
+(Pour le pavillon d'honneur !)
+```
+
+Paroles de la prise retenue : l'auteur a retouché la demande, car les cloches, le « Ding, dong » et l'hymne en 3/4
+de la première version sonnaient comme un chant de Noël (« Sonnez les cloches » devenu « Célébrez », « Ding, dong »
+retiré). Leçon pour les prochaines : pas de cloches ni d'hymne d'église dans une chanson de victoire. La prise fait
+48 s et finit d'elle-même : gardée entière, pochette et métadonnées retirées (−15,3 LUFS). En jeu depuis le 2026-12-15.
+
+### `victoire-legende.mp3` — Compagnie légendaire (en jeu depuis le 2026-12-15)
+
+**Style of Music** :
+
+```
+epic Celtic folk saga, a lone male voice then a whole tavern crowd joins in, bodhrán, fiddle and low whistle, driving 6/8, rising key change into the last chorus, legendary and proud, big room reverb
+```
+
+**Exclude Styles** : `brass, fanfare, orchestral, pop, EDM`
+
+**Titre** : On chantera votre nom
+
+**Paroles** :
+
+```
+[Intro]
+
+[Verse]
+Quand les vieux marins boiront ce soir,
+Ils raconteront votre histoire !
+
+[Chorus]
+On chantera votre nom
+D'un bout à l'autre des océans,
+Les records, la gloire et le vent :
+Votre légende tient bon !
+
+[Chorus]
+On chantera votre nom
+D'un bout à l'autre des océans,
+Les records, la gloire et le vent :
+Votre légende tient bon !
+
+[Outro]
+(Tient bon !)
+```
+
+Réussie du premier coup avec cette demande telle quelle. La prise fait 48 s : gardée entière, pochette et métadonnées
+retirées (−15,0 LUFS).
+
+### `victoire-ombre.mp3` — La flotte fantôme (en jeu depuis le 2026-12-15)
+
+**Style of Music** :
+
+```
+dark pirate drinking song, deep low male voices, minor key, slow heavy 6/8, creaking hull and rattling chains, fiddle drone and accordion, sinister laughs, menacing but jolly, ends on one big shout
+```
+
+**Exclude Styles** : `happy, major key, brass, fanfare, pop, EDM`
+
+**Titre** : Ni foi ni loi
+
+**Paroles** :
+
+```
+[Intro]
+(Ho ho ho...)
+
+[Chorus]
+Ni foi ni loi, la nuit est à nous,
+Les ports se taisent, les douaniers à genoux,
+Remplissez les cales, hissez le noir,
+La flotte fantôme a pris le pouvoir !
+
+[Chorus]
+Ni foi ni loi, la nuit est à nous,
+Les ports se taisent, les douaniers à genoux,
+Remplissez les cales, hissez le noir,
+La flotte fantôme a pris le pouvoir !
+
+[Outro]
+(Ni foi ni loi !)
+```
+
+La prise fait 54 s : gardée entière, pochette et métadonnées retirées. Enregistrée un peu plus fort (−14,1 LUFS) :
+jouée au gain 0,43 pour sonner comme les autres.
+
+### `victoire.mp3` — Fin à la date limite (en jeu depuis le 2026-12-15)
+
+Sans victoire, la plus grande valeur nette gagne. Demandée par l'auteur le 2026-12-15 : elle remplace la fanfare.
+Pas de cloches ni d'hymne d'église (la première version de « Les ports vous saluent » sonnait comme Noël).
+
+**Style of Music** :
+
+```
+bittersweet farewell sea shanty, sailors' choir singing as the ships come home at sunset, accordion and fiddle, gentle swaying 6/8, starts softly then a warm proud last chorus, ends on one long held note
+```
+
+**Exclude Styles** : `brass, fanfare, bells, church, christmas, orchestral, pop, EDM`
+
+**Titre** : Au soleil couchant
+
+**Paroles** :
+
+```
+[Intro]
+
+[Chorus]
+Le temps a filé, la marée descend,
+Les navires rentrent au soleil couchant,
+Ni trône ni légende, mais les coffres pleins :
+Au plus riche du port, on trinque jusqu'au matin !
+
+[Chorus]
+
+[Outro]
+(Jusqu'au matin !)
+```
+
+La prise fait 58 s et finit d'elle-même : gardée entière, pochette et métadonnées retirées. Enregistrée un peu plus fort
+(−14,3 LUFS) : jouée au gain 0,45.
+
+### `defaite.mp3` — Partie perdue (en jeu depuis le 2026-12-15)
+
+Demandée par l'auteur le 2026-12-15 (« we need a gameover song ») : « Au soleil couchant » trinquait au plus riche du
+port même quand le joueur venait d'être ruiné. Elle joue quand toutes les compagnies des joueurs ont fait faillite ou
+ont été rachetées ; sans ce fichier, `victoire.mp3`.
+
+**Style of Music** :
+
+```
+slow melancholic sea lament, a lone weary male voice, concertina and a single fiddle, gentle waves and distant gulls, minor key, slow 6/8, quiet and bare, ends softly on a faint hopeful last line
+```
+
+**Exclude Styles** : `brass, fanfare, bells, church, christmas, drums, upbeat, pop, EDM`
+
+**Titre** : Le quai désert
+
+**Paroles** :
+
+```
+[Intro]
+
+[Verse]
+Les navires sont vendus, le quai est désert,
+Le vent a tout pris, jusqu'à mon dernier verre,
+Mais la mer est patiente, elle attend toujours :
+Un jour, capitaine, nous verrons ton retour.
+
+[Outro]
+(Un jour...)
+```
+
+Paroles de la prise retenue (l'auteur a retouché deux vers). Elle fait 1 min 22 et finit d'elle-même : gardée entière,
+pochette et métadonnées retirées. Enregistrée un peu plus fort (−14,5 LUFS) : jouée au gain 0,45.
 
 ---
 
@@ -438,7 +658,8 @@ instrumental, tense countdown, 100 bpm, ticking clock percussion, insistent stac
 ## Ensuite
 
 1. Télécharger les MP3 depuis Suno.
-2. Les renommer exactement `accueil.mp3`, `niveau1.mp3` à `niveau5.mp3`, `victoire.mp3`, et pour les
+2. Les renommer exactement `accueil.mp3`, `niveau1.mp3` à `niveau5.mp3`, `victoire.mp3` (et
+   `victoire-domination.mp3`, `victoire-respect.mp3`, `victoire-legende.mp3`, `victoire-ombre.mp3`), et pour les
    thèmes de situation `liste-noire.mp3` (et `liste-noireb.mp3`), `ombre.mp3`, `domination.mp3`, `respect.mp3`, `legende.mp3`,
    `sans-loi.mp3` et `menace.mp3`.
 3. Les déposer dans `web/musique/` du dépôt (sur GitHub : *Add file → Upload files*).
