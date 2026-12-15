@@ -319,7 +319,7 @@ On a gagné l'océan !
 
 La prise de l'auteur fait 35 s et finit d'elle-même : gardée entière, pochette et métadonnées retirées (−15,5 LUFS).
 
-### `victoire-respect.mp3` — La plus respectée
+### `victoire-respect.mp3` — La plus respectée (en jeu depuis le 2026-12-15)
 
 **Style of Music** :
 
@@ -335,23 +335,24 @@ noble sea hymn victory chorus, warm mixed choir of sailors and harbour townsfolk
 
 ```
 [Intro]
-(Ding, dong !)
 
 [Chorus]
-Sonnez les cloches, de quai en quai,
+Célébrez, de quai en quai,
 Votre parole a tenu toutes les marées,
 Dans chaque port on hisse les couleurs
 Pour le pavillon d'honneur !
+Pour le pavillon d'honneur !
 
 [Chorus]
-Sonnez les cloches, de quai en quai,
-Votre parole a tenu toutes les marées,
-Dans chaque port on hisse les couleurs
-Pour le pavillon d'honneur !
 
 [Outro]
 (Pour le pavillon d'honneur !)
 ```
+
+Paroles de la prise retenue : l'auteur a retouché la demande, car les cloches, le « Ding, dong » et l'hymne en 3/4
+de la première version sonnaient comme un chant de Noël (« Sonnez les cloches » devenu « Célébrez », « Ding, dong »
+retiré). Leçon pour les prochaines : pas de cloches ni d'hymne d'église dans une chanson de victoire. La prise fait
+48 s et finit d'elle-même : gardée entière, pochette et métadonnées retirées (−15,3 LUFS). En jeu depuis le 2026-12-15.
 
 ### `victoire-legende.mp3` — Compagnie légendaire
 

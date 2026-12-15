@@ -31,6 +31,7 @@ export const JUKEBOX = [
   { id: 'pirates', title: 'Toast Beneath the Moon', role: 'La fête des pirates', hint: 'Voir une vague de piraterie' },
   { id: 'end', title: 'Fanfare du quai', role: 'Fin de partie', hint: 'Terminer une partie' },
   { id: 'endDomination', title: 'Hissez le pavillon', role: 'Victoire « Seul maître à bord »', hint: 'Voir une partie finir sur la victoire « Seul maître à bord »' },
+  { id: 'endReputation', title: 'Les ports vous saluent', role: 'Victoire « La plus respectée »', hint: 'Voir une partie finir sur la victoire « La plus respectée »' },
   { id: 'credits', title: 'Port d\'attache', role: 'Générique de fin', hint: 'Regarder le générique' },
 ];
 const byId = Object.fromEntries(JUKEBOX.map((t) => [t.id, t]));
@@ -44,7 +45,7 @@ function unlocked() {
 
 // Chanson de fin propre à chaque victoire (clé de TRACKS dans audio.js), choix du propriétaire 2026-12-15 ; une victoire
 // sans la sienne, ou la date limite, garde victoire.mp3 (« end »). Une nouvelle chanson : TRACKS, ici, et une ligne de JUKEBOX.
-const END_SONGS = { domination: 'endDomination' };
+const END_SONGS = { domination: 'endDomination', reputation: 'endReputation' };
 export const endSong = (over) => END_SONGS[over?.kind] || 'end';
 
 // Chansons méritées par une compagnie, lues dans la partie elle-même : elles se débloquent même si

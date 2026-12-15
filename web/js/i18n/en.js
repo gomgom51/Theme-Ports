@@ -3417,6 +3417,7 @@ export default {
   "Pavillon noir (II)": "Black Flag (II)",
   "Hissez le pavillon": "Hoist the Flag",
   "Fanfare du quai": "Quayside Fanfare",
+  "Les ports vous saluent": "The Ports Salute You",
   "💚 soigne son image : fret {0}{1} %": "💚 image-minded: freight {0}{1}%",
   "port de l'ombre": "shadow port",
   "place financière": "financial hub",

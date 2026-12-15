@@ -21,6 +21,7 @@ const TRACKS = {
   end: { src: 'musique/victoire.mp3', volume: 0.5, loop: false }, // fin de partie sans chanson propre (date limite, victoire sans la sienne)
   // Chanson de fin propre à une victoire (END_SONGS dans jukebox.js), à la place de victoire.mp3.
   endDomination: { src: 'musique/victoire-domination.mp3', volume: 0.5, loop: false }, // « Hissez le pavillon », chœur de marins, −15,5 LUFS
+  endReputation: { src: 'musique/victoire-respect.mp3', volume: 0.5, loop: false }, // « Les ports vous saluent », −15,3 LUFS
   credits: { src: 'musique/generique.mp3', volume: 0.47, loop: true }, // générique de fin : « Port d'attache »
   tier0: { src: 'musique/niveau0.mp3', volume: 0.22, loop: true },
   tier1: { src: 'musique/niveau1.mp3', volume: 0.22, loop: true },
