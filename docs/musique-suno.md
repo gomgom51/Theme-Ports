@@ -394,7 +394,7 @@ Votre légende tient bon !
 Réussie du premier coup avec cette demande telle quelle. La prise fait 48 s : gardée entière, pochette et métadonnées
 retirées (−15,0 LUFS).
 
-### `victoire-ombre.mp3` — La flotte fantôme
+### `victoire-ombre.mp3` — La flotte fantôme (en jeu depuis le 2026-12-15)
 
 **Style of Music** :
 
@@ -426,6 +426,41 @@ La flotte fantôme a pris le pouvoir !
 
 [Outro]
 (Ni foi ni loi !)
+```
+
+La prise fait 54 s : gardée entière, pochette et métadonnées retirées. Enregistrée un peu plus fort (−14,1 LUFS) :
+jouée au gain 0,43 pour sonner comme les autres.
+
+### `victoire.mp3` — Fin à la date limite (sans victoire, la plus grande valeur nette gagne)
+
+Demandée par l'auteur le 2026-12-15 : elle remplacera la fanfare (« Fanfare du quai »), qui ne joue plus qu'ici.
+Pas de cloches ni d'hymne d'église (la première version de « Les ports vous saluent » sonnait comme Noël).
+
+**Style of Music** :
+
+```
+bittersweet farewell sea shanty, sailors' choir singing as the ships come home at sunset, accordion and fiddle, gentle swaying 6/8, starts softly then a warm proud last chorus, ends on one long held note
+```
+
+**Exclude Styles** : `brass, fanfare, bells, church, christmas, orchestral, pop, EDM`
+
+**Titre** : Au soleil couchant
+
+**Paroles** :
+
+```
+[Intro]
+
+[Chorus]
+Le temps a filé, la marée descend,
+Les navires rentrent au soleil couchant,
+Ni trône ni légende, mais les coffres pleins :
+Au plus riche du port, on trinque jusqu'au matin !
+
+[Chorus]
+
+[Outro]
+(Jusqu'au matin !)
 ```
 
 ---

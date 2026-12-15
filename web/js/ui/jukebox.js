@@ -33,6 +33,7 @@ export const JUKEBOX = [
   { id: 'endDomination', title: 'Hissez le pavillon', role: 'Victoire « Seul maître à bord »', hint: 'Voir une partie finir sur la victoire « Seul maître à bord »' },
   { id: 'endReputation', title: 'Les ports vous saluent', role: 'Victoire « La plus respectée »', hint: 'Voir une partie finir sur la victoire « La plus respectée »' },
   { id: 'endLegend', title: 'On chantera votre nom', role: 'Victoire « Compagnie légendaire »', hint: 'Voir une partie finir sur la victoire « Compagnie légendaire »' },
+  { id: 'endShadow', title: 'Ni foi ni loi', role: 'Victoire « La flotte fantôme »', hint: 'Voir une partie finir sur la victoire « La flotte fantôme »' },
   { id: 'credits', title: 'Port d\'attache', role: 'Générique de fin', hint: 'Regarder le générique' },
 ];
 const byId = Object.fromEntries(JUKEBOX.map((t) => [t.id, t]));
@@ -46,7 +47,7 @@ function unlocked() {
 
 // Chanson de fin propre à chaque victoire (clé de TRACKS dans audio.js), choix du propriétaire 2026-12-15 ; une victoire
 // sans la sienne, ou la date limite, garde victoire.mp3 (« end »). Une nouvelle chanson : TRACKS, ici, et une ligne de JUKEBOX.
-const END_SONGS = { domination: 'endDomination', reputation: 'endReputation', legend: 'endLegend' };
+const END_SONGS = { domination: 'endDomination', reputation: 'endReputation', legend: 'endLegend', shadow: 'endShadow' };
 export const endSong = (over) => END_SONGS[over?.kind] || 'end';
 
 // Chansons méritées par une compagnie, lues dans la partie elle-même : elles se débloquent même si

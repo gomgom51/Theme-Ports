@@ -23,6 +23,7 @@ const TRACKS = {
   endDomination: { src: 'musique/victoire-domination.mp3', volume: 0.5, loop: false }, // « Hissez le pavillon », chœur de marins, −15,5 LUFS
   endReputation: { src: 'musique/victoire-respect.mp3', volume: 0.5, loop: false }, // « Les ports vous saluent », −15,3 LUFS
   endLegend: { src: 'musique/victoire-legende.mp3', volume: 0.5, loop: false }, // « On chantera votre nom », −15,0 LUFS
+  endShadow: { src: 'musique/victoire-ombre.mp3', volume: 0.43, loop: false }, // « Ni foi ni loi », enregistrée plus fort (−14,1 LUFS)
   credits: { src: 'musique/generique.mp3', volume: 0.47, loop: true }, // générique de fin : « Port d'attache »
   tier0: { src: 'musique/niveau0.mp3', volume: 0.22, loop: true },
   tier1: { src: 'musique/niveau1.mp3', volume: 0.22, loop: true },

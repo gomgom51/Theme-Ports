@@ -3419,6 +3419,7 @@ export default {
   "Fanfare du quai": "Quayside Fanfare",
   "Les ports vous saluent": "The Ports Salute You",
   "On chantera votre nom": "They Will Sing Your Name",
+  "Ni foi ni loi": "Neither Faith nor Law",
   "💚 soigne son image : fret {0}{1} %": "💚 image-minded: freight {0}{1}%",
   "port de l'ombre": "shadow port",
   "place financière": "financial hub",
