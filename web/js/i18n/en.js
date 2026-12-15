@@ -5778,6 +5778,8 @@ export default {
   "ruée sur les conteneurs": "container rush",
   "pétrole abondant": "oil glut",
   "contrôles renforcés": "tighter controls",
+  "L'ordre des mers recule un peu.": "The order of the seas slips a little.",
+  "L'ordre des mers se raffermit un peu.": "The order of the seas firms up a little.",
   "{0} L'ordre des mers recule un peu.": "{0} The order of the seas slips a little.",
   "{0} L'ordre des mers se raffermit un peu.": "{0} The order of the seas firms up a little.",
   // La Mafia : étoiles des gangs, contacts, services (sim/mafia.js, 0.037)
