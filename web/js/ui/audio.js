@@ -24,6 +24,7 @@ const TRACKS = {
   endReputation: { src: 'musique/victoire-respect.mp3', volume: 0.5, loop: false }, // « Les ports vous saluent », −15,3 LUFS
   endLegend: { src: 'musique/victoire-legende.mp3', volume: 0.5, loop: false }, // « On chantera votre nom », −15,0 LUFS
   endShadow: { src: 'musique/victoire-ombre.mp3', volume: 0.43, loop: false }, // « Ni foi ni loi », enregistrée plus fort (−14,1 LUFS)
+  endLost: { src: 'musique/defaite.mp3', volume: 0.45, loop: false }, // partie perdue : « Le quai désert », −14,5 LUFS
   credits: { src: 'musique/generique.mp3', volume: 0.47, loop: true }, // générique de fin : « Port d'attache »
   tier0: { src: 'musique/niveau0.mp3', volume: 0.22, loop: true },
   tier1: { src: 'musique/niveau1.mp3', volume: 0.22, loop: true },
@@ -213,7 +214,7 @@ export class AudioManager {
     if (scene) this.setScene(scene);
   }
 
-  // song : pour la fin de partie, la chanson de la victoire remportée (endSong dans jukebox.js) ; victoire.mp3 sinon.
+  // song : pour la fin de partie, sa chanson (endSong dans jukebox.js : la victoire remportée, ou la partie perdue) ; victoire.mp3 sinon.
   setScene(name, song = null) {
     if (name !== 'game') { this.juke = null; this.song = null; } // le juke-box et les chansons de scène ne jouent que pendant la partie
     this.endSong = name === 'end' ? song : null;
@@ -596,7 +597,7 @@ export class AudioManager {
       const kb = step % 2 ? `${k}b` : null;
       return kb && ok(kb) ? kb : ok(k) ? k : ok('game') ? 'game' : null;
     }
-    if (scene === 'end' && this.endSong && ok(this.endSong)) return this.endSong; // la chanson de la victoire remportée
+    if (scene === 'end' && this.endSong && ok(this.endSong)) return this.endSong; // la chanson de cette fin (victoire, partie perdue)
     return ok(scene) ? scene : null;
   }
   playMusic(scene) {

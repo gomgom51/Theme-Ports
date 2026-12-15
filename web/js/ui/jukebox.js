@@ -29,7 +29,8 @@ export const JUKEBOX = [
   { id: 'blacklistb', title: 'Pavillon noir (II)', role: 'Deux ans sur la liste noire', hint: 'Rester deux ans sur la liste noire' },
   { id: 'lawless', title: 'The Harbour March', role: 'L\'ordre des mers s\'effondre', get hint() { return `Voir l'ordre des mers tomber sous ${LAWLESS_SONG_ORDER}`; } },
   { id: 'pirates', title: 'Toast Beneath the Moon', role: 'La fête des pirates', hint: 'Voir une vague de piraterie' },
-  { id: 'end', title: 'Au soleil couchant', role: 'Fin de partie sans victoire', hint: 'Voir une partie finir sans victoire' },
+  { id: 'end', title: 'Au soleil couchant', role: 'Fin à la date limite', hint: 'Voir une partie finir à la date limite, sans victoire' },
+  { id: 'endLost', title: 'Le quai désert', role: 'Partie perdue', hint: 'Perdre la partie : faillite ou rachat' },
   { id: 'endDomination', title: 'Hissez le pavillon', role: 'Victoire « Seul maître à bord »', hint: 'Voir une partie finir sur la victoire « Seul maître à bord »' },
   { id: 'endReputation', title: 'Les ports vous saluent', role: 'Victoire « La plus respectée »', hint: 'Voir une partie finir sur la victoire « La plus respectée »' },
   { id: 'endLegend', title: 'On chantera votre nom', role: 'Victoire « Compagnie légendaire »', hint: 'Voir une partie finir sur la victoire « Compagnie légendaire »' },
@@ -45,10 +46,16 @@ function unlocked() {
   return set;
 }
 
-// Chanson de fin propre à chaque victoire (clé de TRACKS dans audio.js), choix du propriétaire 2026-12-15 ; une fin sans
-// victoire (date limite, joueurs en faillite ou rachetés) joue victoire.mp3 (« end »).
+// Chanson de l'écran de fin (clé de TRACKS dans audio.js), choix du propriétaire 2026-12-15 : celle de la victoire remportée ;
+// sans victoire, « Le quai désert » si toutes les compagnies des joueurs ont fait faillite ou ont été rachetées (checkEnd
+// dans sim/game.js), sinon victoire.mp3 (« end », la date limite).
 const END_SONGS = { domination: 'endDomination', reputation: 'endReputation', legend: 'endLegend', shadow: 'endShadow' };
-export const endSong = (over) => END_SONGS[over?.kind] || 'end';
+export function endSong(state) {
+  const over = state?.over;
+  if (END_SONGS[over?.kind]) return END_SONGS[over.kind];
+  const humans = (state?.companies || []).filter((c) => c.human);
+  return humans.length && humans.every((c) => c.bankrupt) ? 'endLost' : 'end';
+}
 
 // Chansons méritées par une compagnie, lues dans la partie elle-même : elles se débloquent même si
 // la musique était coupée, si le juke-box jouait autre chose à ce moment-là, ou si la partie date
@@ -82,7 +89,7 @@ export function earnedTracks(state, c, nw = null) {
   // Une vague de piraterie au journal : la chanson de la fête des pirates, même sans l'avoir entendue (musique coupée,
   // illustrations ou événements en « nouvelle »), choix du propriétaire 2026-12-13.
   if ((state.news || []).some((n) => n.ev === 'pirates')) ids.push('pirates');
-  if (state.over) ids.push(endSong(state.over)); // la chanson de fin qui a joué
+  if (state.over) ids.push(endSong(state)); // la chanson de fin qui a joué
   return ids;
 }
 

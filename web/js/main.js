@@ -1025,7 +1025,7 @@ function handleNotes(notes) {
       if (app.state.settings.autoPause) paused = true;
       continue;
     }
-    if (n.kind === 'over') { app.speed = 0; unlockEarned(app.state); markGameFinished(); autoSave(app.state); endScreen(app); app.mode = 'end'; app.audio.setScene('end', endSong(app.state.over)); return true; }
+    if (n.kind === 'over') { app.speed = 0; unlockEarned(app.state); markGameFinished(); autoSave(app.state); endScreen(app); app.mode = 'end'; app.audio.setScene('end', endSong(app.state)); return true; }
     if (n.kind === 'event') {
       // Pas de bulle : la pastille « En ce moment » paraît dans la barre du haut (ui/worldnow.js), la nouvelle fait la une du journal.
       // Sous l'image : l'événement, puis ce qu'il change pour vous (« Pour vous : … »).

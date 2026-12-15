@@ -96,12 +96,12 @@ Duration elapsed (`settings.duration` years; 0 = endless) or every human bankrup
 the game earlier (`victoryDaily` sets `state.over`). « Continuer à jouer » on the end screen (`continueEndless` in
 `main.js`) makes the game endless and puts the sound back on the game: level songs, situation themes and the sea
 (`audio.setScene('game')`; up to v0.044 the end screen's music, then silence, stayed on after continuing).
-The end screen plays the won victory's own song, whoever won (`endSong(state.over)` → `audio.setScene('end', song)`,
+The end screen plays the won victory's own song, whoever won (`endSong(state)` → `audio.setScene('end', song)`,
 `END_SONGS` in `jukebox.js`, owner's pick 2026-12-15: sole master = « Hissez le pavillon », `victoire-domination.mp3`;
 the most respected = « Les ports vous saluent », `victoire-respect.mp3`; legendary = « On chantera votre nom »,
 `victoire-legende.mp3`; shadow fleet = « Ni foi ni loi », `victoire-ombre.mp3`);
-an end with no victory (time limit, every player company bankrupt or bought) or a missing file plays `victoire.mp3`,
-« Au soleil couchant » (owner's ask 2026-12-15; it replaced the old fanfare). `audio.endPlaying()` gives the end song
+a lost game (every player company bankrupt or bought, `checkEnd`) plays « Le quai désert », `defaite.mp3`; the time
+limit or a missing file plays `victoire.mp3`, « Au soleil couchant » (owner's asks 2026-12-15; it replaced the old fanfare). `audio.endPlaying()` gives the end song
 really playing (`id`, a `TRACKS` key) and its position `t` in seconds, or null when nothing plays (music off, playback
 blocked), so an end film can follow its song. The song unlocks in the
 jukebox from the finished game.

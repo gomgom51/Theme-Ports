@@ -26,9 +26,11 @@ Déposez ici vos fichiers MP3 (générés avec Suno, par exemple) sous ces noms 
   Quand la seconde chanson d'un niveau commence, une notification le dit (« Vous y arrivez : plus que …
   avant le niveau suivant. Voici une nouvelle chanson ! »).
   jeu.mp3       en secours, si un thème de niveau manque
-  victoire.mp3  fin de partie sans victoire (date limite, ou joueurs en faillite ou rachetés), et toute victoire
-                dont le fichier manque : « Au soleil couchant », chœur de marins fait par l'auteur avec Suno
+  victoire.mp3  fin à la date limite, sans victoire, et toute fin dont le fichier manque : « Au soleil couchant », chœur de marins fait par l'auteur avec Suno
                 (58 s, entière, pochette et métadonnées retirées, -14,3 LUFS, gain 0,45 ; a remplacé la fanfare)
+  defaite.mp3   partie perdue (toutes les compagnies des joueurs en faillite ou rachetées) : « Le quai désert »,
+                complainte faite par l'auteur avec Suno (1 min 22, entière, pochette et métadonnées retirées,
+                -14,5 LUFS, gain 0,45)
   victoire-domination.mp3  fin sur la victoire « Seul maître à bord » : « Hissez le pavillon », chœur de
                 marins fait par l'auteur avec Suno (35 s, entière, pochette et métadonnées retirées,
                 -15,5 LUFS, gain 0,5). Chaque victoire a la sienne (END_SONGS dans web/js/ui/jukebox.js ;
