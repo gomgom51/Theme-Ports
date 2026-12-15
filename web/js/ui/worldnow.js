@@ -21,6 +21,7 @@ import { frontWorthy } from './newspaper.js';
 import { BIG_KINDS, rumourText } from '../sim/bigjob.js';
 import { portStormOf, stormThe } from '../sim/hurricanes.js';
 import { portStormText } from './hurricane.js';
+import { tr } from '../i18n.js';
 
 const FRESH_H = 72;     // heures de jeu : losange sarcelle « nouveau »
 const STORY_DAYS = 60;  // jours : durée d'une pastille d'événement sans fin annoncée (récolte, Chine, fret…)
@@ -58,7 +59,7 @@ function storyLines(n) {
   return you ? [`${head}.`, `Pour vous : ${you}`] : [body];
 }
 const shipsLines = (list) => (!list.length ? [] : list.length > 1 ? [`🚢 Vos navires concernés : ${list.map((s) => s.name).join(', ')}.`] : [`🚢 Votre navire concerné : ${list[0].name}.`]);
-const tipOf = (...groups) => groups.flat().filter(Boolean).join('\n');
+const tipOf = (...groups) => groups.flat().filter(Boolean).map((l) => tr(l)).join('\n'); // ligne par ligne : la traduction ne découpe pas une bulle sur plusieurs lignes
 
 // Vos navires qui vont buter sur un canal fermé (ou trop peu profond pour eux) : en mer, le canal encore devant eux.
 export function canalShips(state, ctx, cid, canal) {
