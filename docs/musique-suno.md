@@ -275,11 +275,43 @@ En secours, si un de ces fichiers manque, le jeu joue `jeu.mp3` s'il existe
 
 ---
 
-## 3. `victoire.mp3` : fin de partie (30 à 60 secondes)
+## 3. `victoire.mp3` : fin de partie (45 à 80 secondes)
+
+Choix de l'auteur (2026-12-15) : moins de fanfare, plutôt un chœur de marins. Mode **Custom**, voix gardées.
+
+**Style of Music** :
 
 ```
-courte fanfare marine joyeuse, accordéon, cuivres légers, tambourin, chœur qui chante « oh hisse », fête sur le quai, 6/8, final triomphant
+rousing sea shanty victory chorus, male sailors' choir, call and response then full harmony, stomping feet, hand claps, accordion and fiddle, swaying 6/8, builds to a big last chorus, warm tavern reverb
 ```
+
+**Exclude Styles** : `brass, trumpet, fanfare, orchestral, pop, EDM`
+
+**Titre** : Hissez le pavillon
+
+**Paroles** :
+
+```
+[Intro]
+(Oh hisse !)
+
+[Chorus]
+Levez vos verres, gars de la marée,
+La mer est à nous, la flotte est rentrée !
+Oh hisse, oh ho, le port nous attend,
+On a gagné l'océan !
+
+[Chorus]
+Levez vos verres, gars de la marée,
+La mer est à nous, la flotte est rentrée !
+Oh hisse, oh ho, le port nous attend,
+On a gagné l'océan !
+
+[Outro]
+(Oh hisse !)
+```
+
+Suno fait souvent deux minutes ou plus : garder la prise au meilleur final, elle sera coupée sur sa dernière note.
 
 ---
 
