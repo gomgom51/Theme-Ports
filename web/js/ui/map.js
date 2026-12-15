@@ -21,7 +21,7 @@ import { nightShown, drawNight, nightStale, drawWaves, nightRoutes } from './map
 import { seaMapShown, seaMapKey, seaTint, seaLabels } from './seamap.js';
 import { eggFx, swayOffset, drawEggFx, drawEggUnder, eggClone } from './mapeggs.js';
 import { iceSheet, drawIce } from './mapice.js';
-import { drawStyledGround, mapStyle, SEA_INK } from './mapstyle.js';
+import { drawStyledGround, mapStyle, pixelStyle, SEA_INK } from './mapstyle.js';
 import { starAt } from '../sim/mafia.js';
 import { stepStorm } from '../sim/events.js';
 import { HURRICANE } from '../sim/hurricanes.js';
@@ -666,8 +666,10 @@ export class MapView {
     if (!this.bare) drawIce(this, g, this.iceDrawn, this.iceEdgePath, styled);
     if (!styled) land();
     // Régions du monde (« Seul maître à bord », ui/seamap.js) : la mer autour de chaque région à la couleur de son maître, et
-    // son nom en mer, tant que la page 🚩 est ouverte ou toujours (☰ → Affichage) ; la terre reste nette (découpée).
-    const tint = !this.bare && this.state && (this.seaRegions || seaMapShown()) ? seaTint(this.state) : null;
+    // son nom en mer, tant que la page 🚩 est ouverte ou toujours (☰ → Affichage) ; la terre reste nette (découpée). Sur les
+    // cartes en pixels, à la mer sombre, la couleur est franche (STRONG dans seamap.js).
+    const strong = styled && pixelStyle();
+    const tint = !this.bare && this.state && (this.seaRegions || seaMapShown()) ? seaTint(this.state, strong) : null;
     if (tint) {
       g.save();
       const clip = new Path2D();
@@ -686,7 +688,8 @@ export class MapView {
           const [x, y] = this.toScreen(l.lon, l.lat), name = tr(l.name);
           if (x < -200 || x > this.w + 200 || y < -20 || y > this.h + 20) continue;
           g.lineWidth = 4; g.strokeStyle = 'rgba(250,246,234,0.92)'; g.strokeText(name, x, y);
-          g.fillStyle = l.color; g.fillText(name, x, y);
+          // Sur une couleur franche, le nom à la couleur du maître s'y perdrait : à l'encre, la mer dit le maître.
+          g.fillStyle = strong ? '#1f2a36' : l.color; g.fillText(name, x, y);
         }
       });
       if ('letterSpacing' in g) g.letterSpacing = '0px';

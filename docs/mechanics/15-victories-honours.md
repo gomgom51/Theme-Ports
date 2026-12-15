@@ -231,7 +231,10 @@ is a brilliant idea » and his ask for a cargo-size compromise (« not only smal
   holder and its share (« à vous », « personne », « trop peu de trafic »), your own share and « ▲ à portée » for your
   closest region. While the 🚩 page is open the map is tinted by holder (nearest-port grid clipped to the sea, region
   names in the holder's colour, `ui/seamap.js`, `mapSeas` on the panel); ☰ → Affichage → « Régions sur la carte »
-  keeps the tint on all the time (`pda-sea-map`).
+  keeps the tint on all the time (`pda-sea-map`). The grid has two cells per degree, so the edge between two holders
+  stays sharp (a fade would mix two colours into a third company's). On the two pixel map styles (Pixel, Pixel fin), whose
+  dark textured sea swallowed the 42 % tint, the holder's colour is strong: 72 % at the port, 88 % for blue and
+  turquoise hues (`STRONG`, owner's pick 2026-12-15), and the region names are in ink there, since the water already shows the holder.
 - **Old saves** (before 0.046): `seasFromTrips` rebuilds the 12 months from the ships' trip logs (the last 20 voyages
   of each) and the old number-one clock is cleared.
 - Rivals: [16](16-ai.md) (`AI_SEAS`). Not measured yet beyond the first victory run (PR body).
