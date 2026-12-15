@@ -33,7 +33,7 @@ export const ADVISOR_INFO = {
   zafir: {
     name: 'Prince Zafir', first: 'Zafir', nick: 'l\'Acheteur', role: 'Votre conseiller · dominer les mers',
     line: 'Pourquoi battre un concurrent, quand on peut l\'acheter ?',
-    greet: 'Mon très cher ami, quel plaisir ! Un rival n\'est qu\'un futur partenaire que je n\'ai pas encore acheté. Grandissez d\'abord, puis offrons-nous le plus faible.',
+    greet: 'Mon très cher ami, quel plaisir ! Les mers se prennent une à une : faites-y plus de la moitié des voyages chargés, et elles sont à vous. Et un rival trop gênant, nous pourrons toujours l\'acheter.',
   },
   grace: {
     // Membre du conseil maritime (choix du propriétaire 2026-12-09) ; un seul « Conseil » dans son surnom (le rail et la
