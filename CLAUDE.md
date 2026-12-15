@@ -124,7 +124,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   delays, default limits) in `web/js/sim/orders.js`; bank (`BANK`: low-cash pause, banker warning, overdraft limit,
   seizure notice days) in `web/js/sim/core.js`; home-port warehouse (`DEPOT`: sizes and build prices, resale share, monthly
   fixed costs, stock fee, insurance and excess, theft / damaged goods / building damage odds and shares) in `web/js/data/depot.js`;
-  order of the seas (`ORDER`: start and rest 60, monthly drift, moves, `ramp` / `rampParcel` (a company's dark moves weigh n / 12 of its own jobs in 12 months), warning steps, the six slides at 0 / 60 / 100;
+  order of the seas (`ORDER`: start and rest 60, monthly drift, moves, `ramp` / `rampParcel` (a company's dark moves weigh n / 12 of its own jobs in 12 months), warning steps, the six slides at 0 / 60 / 100, `world`: the world events that push it 3 points inside Équilibre only, owner's pick 2026-12-15;
   `PREMIUM_REP`, `PREMIUM_SHARE`) and the maritime council (`COUNCIL`: seat, emergency seat `urgent`, yearly measure, notice, length, order points,
   inspections, charter and « chasse aux trafics » `hunt` factors; `caught` move) in `web/js/sim/order.js`;
   head-office costs past twelve ships (`FLEET`: free ships, step per extra ship) in `web/js/sim/core.js` and the rivals' ship

@@ -9,7 +9,7 @@ import { isFragile } from './pollution.js';
 import { iceOpen } from './ice.js';
 import { PIRACY, PIRACY_ZONES, piracyNow, zoneOn, boostPiracy } from './piracy.js';
 import { num1 } from './format.js';
-import { orderOf } from './order.js';
+import { orderOf, worldPush } from './order.js';
 import { LIFTABLE, setLifted } from '../data/sanctions.js';
 
 const D = HOURS_PER_DAY;
@@ -295,6 +295,9 @@ export function dailyEvents(state, rng, spawn = null) {
     (state.lastEvents ??= {})[ev.id] = state.t;
     // « Pour vous » : ce que l'événement change pour un armateur, et les opportunités qu'il amène.
     const ports = ev.asks && spawn ? spawn(ev.asks) : [];
+    // Un coup dur ou une embellie bouscule l'ordre des mers, en Équilibre seulement (sim/order.js ORDER.world).
+    const pushed = worldPush(state, ev.id, r.variant);
+    if (pushed) r.you = `${r.you} ${pushed < 0 ? 'L\'ordre des mers recule un peu.' : 'L\'ordre des mers se raffermit un peu.'}`;
     if (ports.length) r.you = `${r.you} ${ev.asks[0].kind === 'tender' ? `Appels d'offres : ${ports.map(portName).join(', ')}.` : `Lots soldés : ${ports.map(portName).join(', ')}.`}`;
     if (ev.after) state.followUps.push({ t: Math.round(state.t + rng.int(ev.after.days[0], ev.after.days[1]) * D), text: ev.after.text, ev: ev.id });
     for (const h of HOLD_TYPES) state.market.freight[h] = clamp(state.market.freight[h], FREIGHT_MIN, FREIGHT_MAX);
