@@ -52,6 +52,10 @@ import { ALL_SHIP_NAMES } from './names.js';
 //     iceBell : trois coups de cloche au départ vers un port d'hiver (HOME.winter)
 //   search  : compagnie : le mot ajouté quand une fouille ne trouve rien
 //   askSail : compagnie : chaque départ donné à la main demande confirmation (ui/eggs.js, sailAsk)
+//   day     : compagnie : un jour dit (« AAAA-MM-JJ ») ; ce jour-là, le mot `dayToast` et la brève `dayNews`, deux fonctions
+//             (compagnie) → texte (ui/eggs.js, eggsDaily)
+//   pickRoute, toastBusy : navire : au baptême, il choisit lui-même sa destination (ui/eggs.js, pickRoute) ; s'il ne peut
+//             pas (en mer, contrat en cours…), le mot `toastBusy` au lieu de `toast`
 //   cash    : capitaine : le mot à chaque encaissement (contrat ou vente de négoce) de son navire
 //   wager   : capitaine : un tour du monde (360° de longitude dans le même sens) en moins de `wager` jours
 //   fight   : capitaine : il cherche toujours la bagarre sur les quais (sim/brawl.js : dès qu'un équipage rival est à quai
@@ -93,6 +97,12 @@ export const EASTER_EGGS = [
     toast: 'Un vieux navire gris, qui ne se presse jamais.', arriveFile: 'gandalf', arriveVoice: true, arriveEvery: 20 },
   { id: 'tatiana', kind: 'ship', names: ['Tatiana'], toast: 'Le plus beau bateau du port.', nameFile: ['tatiana-bateau', 'tatiana-beau'], file: 'tatiana-bon-vent', on: ['depart'], every: 10,
     arriveFile: 'tatiana-arrivee', arriveEvery: 15, map: 'dragon', breathFile: 'tatiana-magie', breathEvery: 10 },
+  // Skynet (choix du propriétaire, 2026-12-15) : un mot au baptême, navire ou capitaine (plus bas) ; leur compagnie, Cyberdyne.
+  // Le navire choisit lui-même sa première route (`pickRoute`, ui/eggs.js) : une destination réglée, il ne part pas seul.
+  { id: 'skynet', kind: 'ship', names: ['Skynet'], toast: 'Le navire a choisi sa première route tout seul. Personne n\'a osé le contredire.', pickRoute: true,
+    toastBusy: 'Le navire calcule déjà sa prochaine route. Personne n\'ose lui demander laquelle.' },
+  // Sailor Moon (choix du propriétaire, 2026-12-15) : sa phrase, navire ou capitaine (plus bas).
+  { id: 'sailor-moon', kind: 'ship', names: ['Sailor Moon', 'Sailormoon'], toast: 'Ce n\'est pas tout à fait le genre de marins qu\'on avait en tête en faisant ce jeu…' },
   // Compagnies
   { id: 'indes', kind: 'company', names: ['Compagnie des Indes', 'Compagnie des Indes orientales', 'Compagnie française des Indes orientales', 'French East India Company'],
     file: 'indes', voice: true, on: ['rename'], toast: 'Les vieilles routes des Indes vous attendent.', news: (co) => `${co.name} renaît, deux siècles et demi après sa dissolution.` },
@@ -102,6 +112,13 @@ export const EASTER_EGGS = [
   { id: 'valve', kind: 'company', names: ['Valve', 'Valve Corporation', 'Valve Software'], file: 'valve', on: ['rename'], toast: 'Ici, on ne gagne pas en ne faisant rien.' },
   { id: 'microsoft', kind: 'company', names: ['Microsoft', 'Microsoft Corporation'], file: 'microsoft', voice: true, on: ['rename'], toast: 'Chaque départ demandera votre autorisation.', askSail: true },
   { id: 'tatiana-co', kind: 'company', names: ['Tatiana'], toast: 'Bienvenue chez Tatiana.', file: 'tatiana-bienvenue', on: ['rename'] },
+  // Cyberdyne (choix du propriétaire, 2026-12-15 : « 2,5 years left… ») : le compte à rebours au début de partie, puis le
+  // jour dit, un mot et une brève (ui/eggs.js, eggsDaily).
+  { id: 'cyberdyne', kind: 'company', names: ['Cyberdyne', 'Cyberdyne Systems'], toast: 'Plus que deux ans et demi…', day: '2029-08-29',
+    dayToast: (co) => `Les ordinateurs de ${co.name} ont refusé de s'éteindre cette nuit. Sans doute rien de grave.`,
+    dayNews: (co) => `Panne étrange chez ${co.name} : les serveurs du siège ne répondent plus qu'à eux-mêmes.` },
+  // Electronic Arts (choix du propriétaire, 2026-12-15) : sa phrase.
+  { id: 'ea', kind: 'company', names: ['Electronic Arts', 'EA', 'EA Games'], toast: 'Laissez-moi deviner quelle victoire vous visez…' },
   // Capitaines
   { id: 'nemo', kind: 'captain', names: ['Nemo'], toast: 'Personne ne m\'a jamais vu à terre.', file: 'nemo', voice: true, on: ['rename'] },
   { id: 'achab', kind: 'captain', names: ['Achab', 'Ahab'], file: 'achab', voice: true, on: ['rename'], toast: 'Elle est là, quelque part…', map: 'whale' },
@@ -155,6 +172,8 @@ export const EASTER_EGGS = [
     nameFile: 'ramius-nom', nameVoice: true, file: 'ramius', voice: true, on: ['depart'], every: 10 },
   { id: 'raynor', kind: 'captain', names: ['Raynor', 'Jim Raynor', 'James Raynor'], toast: 'Un ancien shérif monte à bord, l\'air de quelqu\'un qui a vu pire.',
     nameFile: 'raynor-nom', nameVoice: true, file: 'raynor', voice: true, on: ['depart'], every: 10 },
+  { id: 'skynet-cap', kind: 'captain', names: ['Skynet'], toast: 'Le nouveau capitaine ne dort jamais. L\'équipage non plus, désormais.' },
+  { id: 'sailor-moon-cap', kind: 'captain', names: ['Sailor Moon', 'Sailormoon'], toast: 'Ce n\'est pas tout à fait le genre de marins qu\'on avait en tête en faisant ce jeu…' },
   { id: 'tatiana-cap', kind: 'captain', names: ['Tatiana'], toast: 'La capitaine prend la barre.', nameFile: 'tatiana-capitaine', file: 'tatiana-bon-vent', on: ['depart'], every: 10,
     arriveFile: 'tatiana-arrivee', arriveEvery: 15, map: 'dragon', breathFile: 'tatiana-magie', breathEvery: 10 },
 ];
