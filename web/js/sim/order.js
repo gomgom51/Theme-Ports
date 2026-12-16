@@ -2,7 +2,8 @@
 // actually could impact other players… some influence of the "order" could be lost… players succeeding at reputation
 // should have another impact on the game »). Une jauge pour le monde entier, de 0 (mers sans loi) à 100 (mers bien
 // tenues), au repos à 60 = les règles d'aujourd'hui. Une règle à apprendre : les affaires de l'ombre l'usent, les
-// bonnes actions la remontent, et six règles de la mer glissent avec elle, pour tout le monde.
+// bonnes actions la remontent, les nouvelles du monde la bousculent un peu en Équilibre (ORDER.world), et six règles de
+// la mer glissent avec elle, pour tout le monde.
 // Règle n° 1 : ce qui se tire en route se tire à la valeur du jour du départ (`voyage.seaOrder`), ce qui est pris à bord
 // garde la valeur du jour où on l'a pris (`customsK` d'un colis ou d'une cargaison noire) ; ce qui se paie au jour
 // le jour (l'assurance) suit la valeur du jour ; les offres du jour (contrats premium) suivent celle du jour.
@@ -31,6 +32,21 @@ export const ORDER = {
     deed: 5,         // un haut fait gagné
     caught: 3,       // une affaire de l'ombre saisie par la douane (et autant de moins sur la traction du transporteur)
     renown: 0.5,     // un mois à réputation 90 ou plus, par compagnie
+  },
+  // Les nouvelles du monde (choix du propriétaire 2026-12-15 : « if there's no Shadow player or no respect player, it's
+  // just sitting there… influenced by the random events that seem to impact the world order, shortages, pirates ») : un
+  // événement mondial (sim/events.js) pousse la jauge de step points, -1 vers l'ombre (un coup dur), 1 vers l'ordre (une
+  // embellie), seulement en Équilibre et sans jamais l'en faire sortir : les paliers restent l'affaire des compagnies
+  // (trait argent, levée des sanctions, conseil d'urgence, pirates qui se réveillent). Les autres événements ne la bougent
+  // pas. { variant, d } : seulement pour cette variante de l'événement (Suez fermé par des tensions, pas par un accident).
+  world: {
+    step: 3,
+    events: {
+      pirates: -1, secheresse: -1, recession: -1, crise_raffinage: -1, raffinerie: -1, petrole_hausse: -1,
+      suez_ferme: { variant: 'tension', d: -1 },
+      recolte_record: 1, reprise: 1, chine_relance: 1, boom_conteneurs: 1, petrole_baisse: 1,
+      maree_noire: 1, // la marée noire d'un pétrolier étranger : les contrôles se durcissent
+    },
   },
   // Paliers annoncés à tous : en descendant (40, 25), en montant (75, 90).
   low: [40, 25], high: [75, 90],
@@ -155,6 +171,19 @@ export function pullOf(state, cid) {
   if (!row) return 0;
   const now = Math.floor(state.t / MONTH_H);
   return round1(Object.entries(row).reduce((a, [k, d]) => a + (+k > now - ORDER.pullMonths ? d : 0), 0));
+}
+// Un événement mondial id (variante variant) vient d'arriver : la jauge bouge de ORDER.world.step points s'il en fait partie,
+// tant qu'elle est en Équilibre et sans en sortir (bornée à ORDER.low[0] et ORDER.high[0]). Cause : l'identifiant de
+// l'événement, sans compagnie (pas de traction pour personne). Renvoie le mouvement (points, 0 si rien n'a bougé).
+export function worldPush(state, id, variant = null) {
+  const e = ORDER.world.events[id];
+  const dir = typeof e === 'object' ? (e.variant === variant ? e.d : 0) : e || 0;
+  const o = state.seaOrder, v0 = o?.v ?? ORDER.rest;
+  if (!dir || orderBand(v0) !== 0) return 0;
+  const v = clamp(v0 + dir * ORDER.world.step, ORDER.low[0], ORDER.high[0]);
+  if (v === v0) return 0;
+  moveOrder(state, id, null, v - v0);
+  return v - v0;
 }
 // Le bilan du mois en cours : d'où l'ordre est parti, où il en est, et chaque cause (la plus forte d'abord).
 export function orderMonth(state) {

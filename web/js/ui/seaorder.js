@@ -57,6 +57,24 @@ const WHY = {
   drift: 'Retour vers l\'équilibre', council: 'Mesure du conseil maritime', bigjob: 'Grosse affaire de l\'ombre',
   caught: 'Affaires de l\'ombre saisies par la douane',
 };
+// Les nouvelles du monde qui la bousculent (ORDER.world, sim/order.js ; clé : l'identifiant de l'événement de sim/events.js) :
+// [titre au clic, mot court sur la flèche]. Un nouvel événement dans ORDER.world.events reçoit ici ses deux libellés.
+const WORLD = {
+  pirates: ['Vague de piraterie', 'vague de piraterie'],
+  secheresse: ['Sécheresse', 'sécheresse'],
+  recession: ['Récession mondiale', 'récession'],
+  crise_raffinage: ['Crise mondiale du raffinage', 'crise du raffinage'],
+  raffinerie: ['Panne de raffineries', 'panne de raffineries'],
+  petrole_hausse: ['Le pétrole s\'envole', 'tensions au Moyen-Orient'],
+  suez_ferme: ['Canal de Suez fermé', 'tensions en mer Rouge'],
+  recolte_record: ['Récolte record', 'récolte record'],
+  reprise: ['Reprise du commerce mondial', 'reprise du commerce'],
+  chine_relance: ['Plan de relance en Asie', 'plan de relance'],
+  boom_conteneurs: ['Ruée sur les conteneurs', 'ruée sur les conteneurs'],
+  petrole_baisse: ['Surproduction pétrolière', 'pétrole abondant'],
+  maree_noire: ['Marée noire d\'un pétrolier étranger', 'contrôles renforcés'],
+};
+const whyOf = (why) => WHY[why] ?? WORLD[why]?.[0];
 
 // ---------- Survol des deux étoiles (Mafia, or) : ce qui fait bouger la jauge (demande du propriétaire, 2026-12-09) ----------
 // Poids d'une cause en barres (gradeSVG) : une barre pour un demi-point, une de plus chaque fois que le mouvement double.
@@ -65,6 +83,7 @@ const weight = (d) => Math.max(0.5, Math.min(5, Math.round((1 + Math.log2(Math.a
 const DOWN = () => [
   ['Grosse affaire de l\'année', BIG.order],
   ['Méfait signé ou ravi', ORDER.moves.evil],
+  ['Coup dur dans le monde', -ORDER.world.step, 'pirates, pénuries, crises'],
   ['Affaire de l\'ombre livrée', ORDER.moves.dark, 'plus lourde à chaque fois'],
   ['Cargaison sous sanctions', ORDER.moves.dark * SANCTION.order],
   ['Mois sur la liste noire', ORDER.moves.blacklist],
@@ -74,6 +93,7 @@ const UP = () => [
   ['Mesure du conseil maritime', COUNCIL.order],
   ['Haut fait gagné', ORDER.moves.deed],
   ['Prise de la douane', ORDER.moves.caught, 'tuyau de l\'indic compris'],
+  ['Embellie dans le monde', ORDER.world.step, 'récoltes, reprises, relances'],
   ['Aide d\'urgence livrée', ORDER.moves.aid],
   ['Chargeur malhonnête dénoncé', ORDER.moves.denounce],
   [`Mois à réputation ${ORDER.renown} ou plus`, ORDER.moves.renown],
@@ -95,7 +115,7 @@ function popOf(state, side, me) {
     // Le poids de vos propres coups de l'ombre (sim/order.js shadyWeight) : pourquoi quelques colis ne la font pas bouger.
     down && me ? h('span.so-pop-note.mine', `Vos coups pèsent ${pctOf(shadyWeight(state, me.id).k)} : ${numMax1(shadyWeight(state, me.id).n)} affaire(s) sur les ${ORDER.ramp} qu'il faut en ${ORDER.pullMonths} mois pour peser plein.`) : null,
     ...notes.filter(Boolean).map((n) => h('span.so-pop-note', n)),
-    h('span.so-pop-note.calm', 'Tout seul, il revient peu à peu vers son point de repos, en Équilibre.'),
+    h('span.so-pop-note.calm', 'Tout seul, il revient peu à peu vers son point de repos, en Équilibre ; les nouvelles du monde l\'y bousculent sans l\'en faire sortir.'),
   ]);
 }
 
@@ -147,7 +167,7 @@ function raysSvg(w, hh, [kx, ky], [sx, sy]) {
 }
 
 // ---------- L'ordre qui bouge : une flèche et sa cause pour chaque mouvement ----------
-// Mot court par cause (clés de WHY), sans chiffre : la barre n'en montre aucun.
+// Mot court par cause (clés de WHY ; ceux du monde sont dans WORLD), sans chiffre : la barre n'en montre aucun.
 const FLOAT = {
   dark: 'affaire de l\'ombre', parcel: 'colis discret', evil: 'méfait', blacklist: 'liste noire', aid: 'aide d\'urgence',
   denounce: 'chargeur dénoncé', deed: 'haut fait', renown: 'réputation', drift: 'retour à l\'équilibre',
@@ -197,7 +217,7 @@ function pump(now) {
   nextAt = now + FLOAT_GAP;
   const head = el.querySelector('.so-head'), pill = el.querySelector('.so-stage'), mark = el.querySelector('.so-mark');
   if (!head || !pill || !mark) return;
-  const f = h('span.so-float', { class: down ? 'down' : 'up' }, [h('b', down ? '▼' : '▲'), h('span', FLOAT[x.why] ?? (down ? 'coup de l\'ombre' : 'autre'))]);
+  const f = h('span.so-float', { class: down ? 'down' : 'up' }, [h('b', down ? '▼' : '▲'), h('span', FLOAT[x.why] ?? WORLD[x.why]?.[1] ?? (down ? 'coup de l\'ombre' : 'autre'))]);
   for (const g of document.querySelectorAll('.so-float')) g.classList.add('gone'); // la précédente s'efface vite : une seule à la fois
   document.body.append(f);
   const card = localRect(el), hd = localRect(head), p = localRect(pill), m = localRect(mark), fr = localRect(f);
@@ -248,7 +268,6 @@ export function stepSeaOrder(app) {
   el.hidden = !state || !rank || rank.hidden;
   if (el.hidden) { seen = null; queue.length = 0; return; }
   watchMoves(state);
-  pump(performance.now());
   const left = rank.offsetLeft + rank.offsetWidth + 12, height = rank.offsetHeight;
   const v = Math.round(orderOf(state) * 10) / 10, band = orderBand(v);
   // Le 1er du mois (orderMonth().from) : la trace du mois sur la barre, et ▼ / ▲ dans la pastille dès un dixième de point.
@@ -256,7 +275,7 @@ export function stepSeaOrder(app) {
   const dir = Math.abs(gap) >= 0.05 ? Math.sign(gap) : 0;
   const me = app.company?.(), mine = me ? shadyWeight(state, me.id).n : 0;
   const key = `${v}|${from}|${dir}|${band}|${left}|${height}|${getLang()}|${mine}`;
-  if (el.dataset.key === key) return;
+  if (el.dataset.key === key) { pump(performance.now()); return; }
   el.dataset.key = key;
   el.style.left = `${left}px`;
   el.style.height = `${height}px`;
@@ -294,6 +313,7 @@ export function stepSeaOrder(app) {
   const [ki, si] = el.querySelectorAll('.so-ico');
   const at = (n) => [n.offsetLeft + n.offsetWidth / 2, n.offsetTop + n.offsetHeight / 2];
   el.style.setProperty('--rays', raysSvg(el.offsetWidth, el.offsetHeight, at(ki), at(si)));
+  pump(performance.now()); // après le dessin : la flèche se cale sur la pastille telle qu'elle est (▼ / ▲ du premier mouvement du mois)
 }
 
 // Clic : ce qui a fait bouger l'ordre ce mois-ci (par cause et par compagnie), et le bilan du mois dernier.
@@ -302,7 +322,7 @@ function orderMonthDialog(app) {
   // Cause, compagnie (nom tel quel, sans traduction) et nombre de fois, en morceaux séparés pour la traduction.
   const line = (x) => h('li.so-move', [
     h('span', [
-      h('span', WHY[x.why] ?? (x.d < 0 ? 'Coup de l\'ombre' : 'Autre')),
+      h('span', whyOf(x.why) ?? (x.d < 0 ? 'Coup de l\'ombre' : 'Autre')),
       x.cid == null ? null : h('span', { 'data-no-tr': '' }, ` (${state.companies[x.cid]?.name ?? '?'})`),
       x.n > 1 ? ` ×${x.n}` : null,
     ]),
