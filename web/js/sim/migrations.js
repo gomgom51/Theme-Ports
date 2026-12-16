@@ -77,6 +77,21 @@ const STEPS = {
 // des versions, et nouvelles données du jeu (marchandises, ports, types de fret) absentes de la partie.
 // Anciennes couleurs de compagnie trop proches l'une de l'autre (2026-12-12) → leur remplaçante (ui/logos.js COLORS).
 const OLD_COLORS = { '#30a46c': '#2f8f2a', '#12a594': '#0bb3c4' };
+// Couleurs retirées de la palette (2026-12-16 : Ambre, Framboise et Brun se confondaient avec une autre sur la carte des
+// régions) → la première libre de leur liste, puis de la palette (ui/logos.js COLORS) ; la compagnie humaine en est
+// prévenue, sa coque, son bureau et son pavillon changeant de couleur.
+const RETIRED_COLORS = { '#f5a623': ['#f76b15', '#d6c41d'], '#e93d82': ['#8e4ec6', '#e5484d'], '#a07850': ['#f76b15', '#2f8f2a'] };
+const PALETTE = ['#e5484d', '#3e8ef7', '#2f8f2a', '#8e4ec6', '#0bb3c4', '#f76b15', '#d6c41d'];
+function retireColors(state) {
+  for (const c of state.companies) {
+    const wish = RETIRED_COLORS[c.color];
+    if (!wish) continue;
+    const used = new Set(state.companies.filter((o) => o !== c).map((o) => o.color)), old = c.color;
+    c.color = [...wish, ...PALETTE].find((x) => !used.has(x)) || wish[0];
+    for (const n of state.queuedNotes || []) if (n.color === old) n.color = c.color;
+    if (c.human && !c.bankrupt) (state.queuedNotes ??= []).push({ company: c.id, text: `La couleur de ${c.name} a changé : l'ancienne se confondait avec une autre sur la carte des régions.` });
+  }
+}
 // Équipements retirés du jeu (choix du propriétaire 2026-12-13) : barbelés (dans la protection anti-pirates), gardes
 // (embarqués pour un voyage), navigation moderne et anti-incendie (remplacés par l'atelier de bord). Ceux d'une partie
 // en cours sont remboursés au prix payé ; rien à refaire une fois retirés.
@@ -107,6 +122,7 @@ function fillDefaults(state) {
   const rng = new Rng((state.seed ^ 0x9e3779b9) >>> 0);
   for (const c of state.companies) c.color = OLD_COLORS[c.color] || c.color; // vert et turquoise distincts (0.040)
   for (const n of state.queuedNotes || []) if (n.color) n.color = OLD_COLORS[n.color] || n.color;
+  retireColors(state); // Ambre, Framboise et Brun retirés (0.048)
   state.wrecks ??= [];
   state.portStorms ??= {}; // ports fermés par un ouragan (sim/hurricanes.js, 0.044)
   state.payments ??= [];
