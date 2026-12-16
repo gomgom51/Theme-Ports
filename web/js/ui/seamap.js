@@ -1,8 +1,7 @@
-// Les régions du monde sur la carte (« Seul maître à bord », Maître des mers, choix du propriétaire 2026-12-15) : les routes
-// habituelles d'une région prennent la couleur de son maître (sim/seas.js), avec le nom de la région en mer, tant que la
+// Les régions du monde sur la carte (« Seul maître à bord », Maître des mers, choix du propriétaire 2026-12-15) : la mer
+// autour des ports d'une région prend la couleur de son maître (sim/seas.js), avec le nom de la région en mer, tant que la
 // page 🚩 est ouverte (victoryPanel, mapSeas) ou toujours (☰ → Affichage → Régions sur la carte). La terre recouvre la teinte.
 import { PORTS } from '../data/ports.js';
-import { LANES } from '../data/lanes.js';
 import { REGIONS, regionAt } from '../sim/regions.js';
 import { readFlag, writeFlag, KEYS } from './storage.js';
 
@@ -16,18 +15,12 @@ export function setSeaMapShown(on) {
   writeFlag(KEYS.seaMap, shown);
 }
 
-// La zone d'une région s'étend jusqu'à RADIUS degrés d'arc de son port le plus proche, la couleur s'y effaçant sur le
-// dernier 1 / EDGE. Dans la zone, la couleur suit seulement les routes que prennent les navires entre deux ports
-// (data/lanes.js, tools/build_lanes.mjs ; choix du propriétaire 2026-12-17 : « just apply colors on the lines, only when
-// they are in the initial zones you painted ») : les navires passent sur la couleur la plus dense. ALPHA au plus fort.
-// CELL cases par degré (celles de data/lanes.js) : assez fines pour que la limite entre deux maîtres reste nette (sans
-// fondu, deux couleurs mêlées feraient une troisième compagnie : rouge + citron = orange).
-const CELL = LANES.cell, W = 360 * CELL, H = 180 * CELL, RADIUS = 15, EDGE = 3, ALPHA = 0.62;
-// Une case compte comme route à partir de `from` routes entre ports, à pleine force à `full` (échelle logarithmique),
-// `floor` pour la plus faible ; son halo s'étend sur `glow` cases et s'éteint en puissance `fade`.
-const LANE = { from: 25, full: 250, floor: 0.6, glow: 5, fade: 1.3 };
-// Cartes en pixels (Pixel, Pixel fin ; choix du propriétaire 2026-12-15) : leur mer sombre et texturée boit la teinte, la
-// couleur du maître y est donc plus franche (alpha au plus fort), plus encore pour les bleus et turquoises (teinte entre
+// La teinte s'étale jusqu'à RADIUS degrés d'arc du port le plus proche de la région, en s'effaçant ; ALPHA au port.
+// CELL cases par degré : assez fines pour que la limite entre deux maîtres reste nette (sans fondu, deux couleurs
+// mêlées feraient une troisième compagnie : rouge + ambre = orange).
+const CELL = 2, W = 360 * CELL, H = 180 * CELL, RADIUS = 15, ALPHA = 0.42;
+// Cartes en pixels (Pixel, Pixel fin ; choix du propriétaire 2026-12-15) : leur mer sombre et texturée boit une teinte à
+// 42 %, la couleur du maître y est donc franche (alpha au port), plus encore pour les bleus et turquoises (teinte entre
 // seaHue[0] et seaHue[1] degrés), qui sinon se confondent avec la mer.
 const STRONG = { alpha: 0.72, seaAlpha: 0.88, seaHue: [170, 235] };
 // Le nom de chaque région, posé en mer (longitude, latitude).
@@ -37,42 +30,15 @@ const LABEL_AT = {
   ams: [-28, -27], oce: [163, -33], arc: [55, 75], ala: [-150, 55],
 };
 
-// La force des routes habituelles sur chaque case (0 à 1) : chaque case de data/lanes.js avec son halo.
-function laneGrid() {
-  const lane = new Float32Array(W * H), bin = atob(LANES.data), G = LANE.glow;
-  const lo = Math.log1p(LANE.from), span = Math.log1p(LANE.full) - lo, disk = [];
-  for (let dy = -G; dy <= G; dy++) for (let dx = -G; dx <= G; dx++) {
-    const d = Math.hypot(dx, dy);
-    if (d <= G + 0.5) disk.push([dx, dy, Math.pow(Math.max(0, 1 - d / (G + 1)), LANE.fade)]);
-  }
-  let at = 0, c = -1;
-  const next = () => { let v = 0, sh = 0, b; do { b = bin.charCodeAt(at++); v += (b & 127) * 2 ** sh; sh += 7; } while (b & 128); return v; };
-  while (at < bin.length) {
-    c += next();
-    const s = Math.min(1, (Math.log1p(next()) - lo) / span);
-    if (s <= 0) continue;
-    const v = LANE.floor + (1 - LANE.floor) * s, cx = c % W, cy = (c / W) | 0;
-    for (const [dx, dy, f] of disk) {
-      const y = cy + dy;
-      if (y < 0 || y >= H) continue;
-      const i = y * W + ((cx + dx + W) % W);
-      if (v * f > lane[i]) lane[i] = v * f;
-    }
-  }
-  return lane;
-}
-
-// Pour chaque case (1 / CELL degré) : la région du port le plus proche (à moins de RADIUS degrés) et la force de la teinte
-// (route habituelle × bord de la zone).
+// Pour chaque case (1 / CELL degré) : la région du port le plus proche (à moins de RADIUS degrés) et la force de la teinte.
 let grid = null;
 function nearGrid() {
   if (grid) return grid;
-  const rad = Math.PI / 180, ix = new Int8Array(W * H).fill(-1), k = new Float32Array(W * H), lane = laneGrid();
+  const rad = Math.PI / 180, ix = new Int8Array(W * H).fill(-1), k = new Float32Array(W * H);
   const pts = REGIONS.flatMap((r) => r.ports.filter((p) => PORTS[p]).map((p) => ({ ix: r.ix, la: PORTS[p].lat * rad, lo: PORTS[p].lon * rad, s: Math.sin(PORTS[p].lat * rad), c: Math.cos(PORTS[p].lat * rad) })));
   for (let y = 0; y < H; y++) {
     const la = (90 - (y + 0.5) / CELL) * rad, sl = Math.sin(la), cl = Math.cos(la);
     for (let x = 0; x < W; x++) {
-      if (!lane[y * W + x]) continue; // loin des routes : rien à peindre
       const lo = (-180 + (x + 0.5) / CELL) * rad;
       let best = -2, bi = -1;
       for (const p of pts) {
@@ -80,7 +46,7 @@ function nearGrid() {
         if (d > best) { best = d; bi = p.ix; }
       }
       const deg = Math.acos(Math.min(1, best)) / rad;
-      if (deg < RADIUS) { ix[y * W + x] = bi; k[y * W + x] = lane[y * W + x] * Math.min(1, (1 - deg / RADIUS) * EDGE); }
+      if (deg < RADIUS) { ix[y * W + x] = bi; k[y * W + x] = Math.pow(1 - deg / RADIUS, 0.55); }
     }
   }
   grid = { ix, k };

@@ -255,12 +255,10 @@ is a brilliant idea » and his ask for a cargo-size compromise (« not only smal
   holder and its share (« à vous », « personne », « trop peu de trafic »), your own share and « ▲ à portée » for your
   closest region, and under the table one line on what holding a region gives (hover: the full advantages and the ⛵ / ⚠
   marks). While the 🚩 page is open the map is tinted by holder (nearest-port grid clipped to the sea, region
-  names in the holder's colour, `ui/seamap.js`, `mapSeas` on the panel); the colour runs only along the usual sea lanes
-  inside each region's zone, so ships sail on the densest colour (owner's pick 2026-12-17, `data/lanes.js` made by
-  `tools/build_lanes.mjs`, `LANE`); ☰ → Affichage → « Régions sur la carte »
+  names in the holder's colour, `ui/seamap.js`, `mapSeas` on the panel); ☰ → Affichage → « Régions sur la carte »
   keeps the tint on all the time (`pda-sea-map`). The grid has two cells per degree, so the edge between two holders
   stays sharp (a fade would mix two colours into a third company's). On the two pixel map styles (Pixel, Pixel fin), whose
-  dark textured sea swallowed the 42 % tint, the holder's colour is strong: 72 % on the main lanes (62 % on the other styles), 88 % for blue and
+  dark textured sea swallowed the 42 % tint, the holder's colour is strong: 72 % at the port, 88 % for blue and
   turquoise hues (`STRONG`, owner's pick 2026-12-15), and the region names are in ink with a halo of the holder's colour there. Blue and turquoise holders still read as lighter sea, so their regions get a pale texture on top, on the map's pixel grid (`MARKS`, `seaMarks`, `drawSeaMarks` in `map.js`).
 - **Old saves** (before 0.046): `seasFromTrips` rebuilds the 12 months from the ships' trip logs (the last 20 voyages
   of each) and the old number-one clock is cleared.
