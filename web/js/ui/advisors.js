@@ -14,7 +14,7 @@ import { getLang, tr, frenchGrammar, registerNames } from '../i18n.js';
 import { formatDate } from '../sim/util.js';
 import { pctOf } from '../sim/format.js';
 import { VICTORY, VICTORY_INFO } from '../sim/victory.js';
-import { REGIONS } from '../sim/seas.js';
+import { REGIONS } from '../sim/regions.js';
 import { RECORD_IDS } from '../sim/honours.js';
 import { ADVISOR_IDS, ADVISOR_PATH, chooseAdvisor, canChange, nextChange, advisorGoal, rivalsToBlock, monthTip, BLOCK_HOW, advisorRoute, stageTitle } from '../sim/advisors.js';
 

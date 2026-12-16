@@ -56,7 +56,7 @@ import { shipResults } from './shipresults.js';
 import { gaugeInfo, tankEl, hullBarEl, fuelCaption, hullCaption, hullTitle, fuelTitle } from './gauge.js';
 import { raceTab, deedsTab, recordsTab } from './victory.js';
 import { VICTORY, VICTORY_INFO } from '../sim/victory.js';
-import { REGIONS } from '../sim/seas.js';
+import { REGIONS } from '../sim/regions.js';
 import { rivalsTab } from './rivals.js';
 import { recordsHeld, honoursHeld, IMAGE } from '../sim/honours.js';
 import { techStrip, optionRows, optionName } from './tech.js';

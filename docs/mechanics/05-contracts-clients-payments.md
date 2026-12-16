@@ -26,7 +26,10 @@ Per port, three categories with target open counts (`CONTRACT_DENSITY 0.75`):
   shows an `avenir N` tag. Delivered on time, it counts for the trust bonus (doc 07, `company.futureDone`).
 
 Missing slots are filled (each extra one at 60 % chance unless initial fill). Reserved offers
-(loyal partner, family, prospect) are **extra**, not counted against the pool (CLAUDE.md lesson).
+(loyal partner, family, prospect, a region holder's golden deal) are **extra**, not counted against the pool (CLAUDE.md lesson).
+In the ports of a region a company holds (« Maître des mers », `SEA_PERKS` in `sim/regions.js`, doc 15), each new port
+contract gets a second golden roll; a golden deal won that way (`seaDeal`) is kept for the holder 5 days, then open to all
+for its usual 2 to 4 days; others see « Affaire gardée à X, maître de la région » (`clientRefusal` kind `region`).
 Expired untaken contracts are dropped. Golden deals are never announced (owner's call: no card, no toast before
 being there): they are discovered on the ship sheet's Contracts tab at the port, where the first sight by a ship for which it is golden (below) plays the coin
 sound (`gold`, a 1.6 s cut of the author's clip, `sons/pieces-or.mp3`) and blinks the card for 2.4 s
@@ -137,8 +140,8 @@ on offer when the ship gets there (`expires` ≥ arrival). Before v0.010 that co
 speed and terminals, so it promised contracts the ship would be refused (trust, shipper, ice class) or find gone.
 
 The "réservé pour vous" tag explains its origin (`reservedTip` in `ui/panel-ship.js`): a loyal shipper (freight
-+`RESERVE_BONUS`), a prospecting lead (`c.prospect`, freight × `PROSPECT.pay`) or a family-first contract (`c.family`,
-no trust requirement).
++`RESERVE_BONUS`), a prospecting lead (`c.prospect`, freight × `PROSPECT.pay`), a family-first contract (`c.family`,
+no trust requirement) or a held region's golden deal (`c.seaDeal`).
 
 On accept: image shipper factor (`imageFactor`) and trusted carrier (`trustedK`), both fixed at signing, golden-taken note, cargo loaded (taints if embargoed),
 loading time, departure queued.
@@ -271,7 +274,8 @@ Pending payments and receivables count in net worth.
 Ship idle in port with empty holds, once per call: 24–48 h (Beaux parleurs at rank 3: at once, the result's
 notification shown straight away, `startProspect` returns its `notes`). Odds
 `0.1 + 0.06 size + (trust−50)×0.004 + 0.03 × best local loyalty + 0.04 × level + 0.05 × negociation rank`
-(+ `TALK.prospect3` 0.10 at rank 3),
+(+ `TALK.prospect3` 0.10 at rank 3) + `SEA_PERKS.prospect` 0.10 in a port of a region the company holds
+(« Maître des mers », `sim/regions.js`, its own line « région tenue »),
 clamp 0.08–0.85; blocked at a rival's family port. Success: 35 % (or always, if nothing loads
 here) a **lead** at a port ≤ 1 800 nm, reserved until arrival + 3 days; otherwise a tailored contract
 here reserved 2 days. Tailored = `makeContract` for the ship type (vintage → nearest modern proxy),

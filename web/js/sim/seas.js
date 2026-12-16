@@ -12,11 +12,11 @@
 // compagnie rachetée disparaissent avec elle. Rien de spécial pour la liste noire : ses voyages honnêtes comptent.
 // Les points vivent par paquets de 30 jours (state.seaBlock, company.seaPts : SEA_RULE.blocks paquets de 16 régions) ;
 // les maîtres (state.seaRulers) sont relus chaque jour, et chaque changement va aux nouvelles.
-import { PORT_REGIONS } from '../data/ports.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { HOURS_PER_DAY } from './util.js';
-import { news } from './core.js';
+import { news, lastTrip } from './core.js';
 import { pctOf, num } from './format.js';
+import { SEA_IDS, regionAt, regionOf, regionsOn } from './regions.js';
 
 const D = HOURS_PER_DAY;
 
@@ -28,21 +28,7 @@ export const SEA_RULE = {
   steps: [15000, 40000, 90000, 200000], // points d'un voyage : 1 jusqu'à 15 000 t de port en lourd, 2 jusqu'à 40 000, … 5 au-delà
   kinds: ['contrat', 'negoce', 'aide'],
 };
-
-// Ordre des sauvegardes (company.seaPts, state.seaRulers) : une nouvelle région s'ajoute à la fin, jamais au milieu.
-export const SEA_IDS = ['eun', 'med', 'noi', 'afn', 'afo', 'afe', 'moy', 'asu', 'ase', 'aes', 'amn', 'amc', 'ams', 'oce', 'arc', 'ala'];
-const KEY = {
-  'Europe du Nord et Baltique': 'eun', 'Méditerranée européenne': 'med', 'Mer Noire': 'noi',
-  'Afrique du Nord': 'afn', 'Afrique de l\'Ouest et centrale': 'afo', 'Afrique de l\'Est et australe': 'afe',
-  'Moyen-Orient': 'moy', 'Asie du Sud': 'asu', 'Asie du Sud-Est': 'ase', 'Asie de l\'Est': 'aes',
-  'Amérique du Nord': 'amn', 'Amérique centrale et Caraïbes': 'amc', 'Amérique du Sud': 'ams',
-  'Océanie': 'oce', 'Arctique russe': 'arc', 'Alaska et Canada': 'ala',
-};
-// Les régions dans l'ordre du choix du port d'attache (continent, nom, ports) ; ix : leur place dans SEA_IDS.
-export const REGIONS = PORT_REGIONS.flatMap(([cont, subs]) => subs.map(([name, ports]) => ({ id: KEY[name], ix: SEA_IDS.indexOf(KEY[name]), name, cont, ports })));
-export const regionAt = (ix) => REGIONS.find((r) => r.ix === ix);
-const PORT_REGION = Object.fromEntries(REGIONS.flatMap((r) => r.ports.map((p) => [p, r.ix])));
-export const regionOf = (port) => PORT_REGION[port] ?? -1;
+// Les régions elles-mêmes (SEA_IDS, REGIONS) et les avantages de leur maître (SEA_PERKS) : sim/regions.js.
 
 // Points d'un voyage de ce type de navire (1 à 5), et leur barème en clair (aide, conseiller).
 export const seaPoints = (type) => 1 + SEA_RULE.steps.filter((s) => SHIP_TYPES[type].dwt > s).length;
@@ -115,6 +101,58 @@ export function seasDaily(state, notes) {
       ? `${R.name} : ${who.name} vous prend la région (${seaHeld(state, was)} régions tenues).`
       : `${R.name} : la région n'est plus à vous (${seaHeld(state, was)} régions tenues).` });
   }
+}
+
+// Ce qui vient prendre une région (règle n° 1 ; choix du propriétaire 2026-12-16 : « the only valuable info for humans :
+// a potential ship coming for the steal ») : les voyages payés en cours (en mer, ou un contrat qu'on décharge), partis la
+// cale à moitié pleine au moins, marqueront à la livraison dans leur région de chargement et dans celle de livraison.
+// Pour chaque région que tient `id` où un concurrent en a, ses navires (date d'arrivée estimée) et, à points d'aujourd'hui,
+// le jour où elle lui échapperait (lost : { at, by } ; by = null si elle n'est plus à personne). Ce calcul ne retire pas
+// les vieux paquets qui sortiront des douze mois d'ici là : il ne dit que ce que les navires apportent.
+function pendingAt(state, ctx, s) {
+  const tr = lastTrip(state, s);
+  if (!tr || tr.rev != null || !SEA_RULE.kinds.includes(tr.kind) || (tr.fill ?? 0) < SEA_RULE.fill) return null;
+  if (s.status === 'port') return s.pendingDelivery != null && s.port === tr.to ? Math.max(state.t, s.busyUntil || 0) : null;
+  const v = s.voyage;
+  if (s.status !== 'sea' || !v || v.to !== tr.to) return null;
+  const route = ctx?.shipRoute?.(s);
+  return route && v.speed > 0 ? state.t + Math.max(0, route.nm - v.progress) / v.speed : Math.max(state.t, v.eta || state.t);
+}
+export function seaThreats(state, ctx, id) {
+  if (!regionsOn(state)) return [];
+  const S = seaShares(state), rulers = state.seaRulers || [];
+  const mine = new Set(S.filter((r) => rulers[r.ix] === id).map((r) => r.ix));
+  if (!mine.size) return [];
+  const evs = new Map(); // région → voyages qui y marqueront
+  for (const s of state.ships) {
+    const co = state.companies[s.owner];
+    if (!co || co.bankrupt) continue;
+    const at = pendingAt(state, ctx, s);
+    if (at == null) continue;
+    const tr = lastTrip(state, s), pts = seaPoints(s.type);
+    for (const ix of new Set([regionOf(tr.from), regionOf(tr.to)])) {
+      if (!mine.has(ix)) continue;
+      if (!evs.has(ix)) evs.set(ix, []);
+      evs.get(ix).push({ ship: s, co: s.owner, to: tr.to, pts, at });
+    }
+  }
+  const out = [];
+  for (const [ix, list] of evs) {
+    const rivals = list.filter((e) => e.co !== id).sort((a, b) => a.at - b.at);
+    if (!rivals.length) continue;
+    const row = S[ix], pts = row.pts.slice();
+    let total = row.total, lost = null;
+    for (const e of [...list].sort((a, b) => a.at - b.at)) {
+      pts[e.co] += e.pts;
+      total += e.pts;
+      if (pts[id] * 2 > total) continue;
+      const top = pts.indexOf(Math.max(...pts));
+      lost = { at: e.at, by: pts[top] * 2 > total ? top : null };
+      break;
+    }
+    out.push({ ix, rivals, lost, gain: rivals.reduce((a, e) => a + e.pts, 0) });
+  }
+  return out;
 }
 
 // Ancienne sauvegarde (avant la version 0.046) : les points des voyages encore dans le suivi des navires (les vingt
