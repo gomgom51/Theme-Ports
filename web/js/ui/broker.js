@@ -49,8 +49,8 @@ export function brokerLine(state, kind, { n = 0, port = '', company = '' } = {})
 // v : { refit, soon } (visite du chantier de l'annonce), risk : niveau de l'avis de l'expert (0 faible … 3 très élevé).
 // Avant toutes les autres, une mise en garde : le vieux pétrolier à simple coque (amendes dans les ports exigeants,
 // HULL_CHECK dans sim/incidents.js) a sa note à lui, en rouge avec ⚠, le détail au survol (la phrase du propriétaire,
-// 2026-12-16 : « une ligne qui sonne comme un avertissement » ; règle 4, le prix bas attire, le piège se voit).
-const HULL_WARN = 'Un vieux fût au bouquet attractif, mais qui peut vite tourner au vinaigre en cas de problème dans certains ports : pour ceux qui savent décanter avec soin uniquement.';
+// 2026-12-16, coupée à deux lignes à son choix : « une ligne qui sonne comme un avertissement » ; règle 4, le prix bas attire, le piège se voit).
+const HULL_WARN = 'Un vieux fût au bouquet attractif, qui tourne vite au vinaigre dans certains ports : à décanter.';
 const TASTE = {
   refit: 'À reboucher avant de le servir.',
   soon: ['Son bouchon est à changer sous peu.', 'Le bouchon fatigue : à changer bientôt.'],

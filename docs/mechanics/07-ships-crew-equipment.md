@@ -89,9 +89,8 @@ intended grey/black-trade tool. `darkCapable`: only ships with `divers` or `cont
   bottle lying on two wooden blocks on the card's paper (pale sky inside, putty sea, cork; `ui/bottlepx.js`, room `BOTTLE`
   of `pixelship.js`; the inspect window, Neuf, Vendre, the ship sheet and the quay scenes keep their own pictures), and
   under the name his one-line tasting note (`brokerTaste`). A single-hull old tanker always gets his warning instead, in red
-  with ⚠ (owner's line 2026-12-16, rule 4: the low price draws new players in): « Un vieux fût au bouquet attractif, mais
-  qui peut vite tourner au vinaigre en cas de problème dans certains ports : pour ceux qui savent décanter avec soin
-  uniquement. », the single-hull line of the ship's cons on hover (`SINGLE_HULL` in `ui/shiproles.js`, the same test as
+  with ⚠ (owner's line 2026-12-16, cut to two lines at his pick; rule 4: the low price draws new players in): « Un vieux
+  fût au bouquet attractif, qui tourne vite au vinaigre dans certains ports : à décanter. », the single-hull line of the ship's cons on hover (`SINGLE_HULL` in `ui/shiproles.js`, the same test as
   the roll, `singleHull` in `incidents.js`). Otherwise the first that applies of: big refit due, inspection within a
   year, expert's risk high or worse (`listingRisk` in `ui/risk.js`), condition under 60 %, newer generation, 20+ years at
   80 %+, under 8 years at 80 %+, 25+ years, else one per ship family (first hold). Never praise that the card's
