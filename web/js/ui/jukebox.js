@@ -5,6 +5,7 @@ import { unlockedTracks, unlockTracks, once } from './profile.js';
 import { OFFICE_TIERS, officeTier, MUSIC_LOW } from '../data/offices.js';
 import { VICTORY_KINDS } from '../sim/victory.js';
 import { orderOf } from '../sim/order.js';
+import { eggFor } from '../data/eggs.js';
 
 // id : clé de TRACKS (audio.js) ; title : le titre de la chanson ; role : où on l'entend.
 export const JUKEBOX = [
@@ -36,6 +37,7 @@ export const JUKEBOX = [
   { id: 'endLegend', title: 'On chantera votre nom', role: 'Victoire « Compagnie légendaire »', hint: 'Voir une partie finir sur la victoire « Compagnie légendaire »' },
   { id: 'endShadow', title: 'Ni foi ni loi', role: 'Victoire « La flotte fantôme »', hint: 'Voir une partie finir sur la victoire « La flotte fantôme »' },
   { id: 'credits', title: 'Port d\'attache', role: 'Générique de fin', hint: 'Regarder le générique' },
+  { id: 'levelUp', title: 'Level Up', role: 'Un nom bien trouvé', hint: 'Trouver le bon nom pour un navire ou un capitaine' },
 ];
 const byId = Object.fromEntries(JUKEBOX.map((t) => [t.id, t]));
 
@@ -89,6 +91,11 @@ export function earnedTracks(state, c, nw = null) {
   // Une vague de piraterie au journal : la chanson de la fête des pirates, même sans l'avoir entendue (musique coupée,
   // illustrations ou événements en « nouvelle »), choix du propriétaire 2026-12-13.
   if ((state.news || []).some((n) => n.ev === 'pirates')) ids.push('pirates');
+  // La chanson d'un nom (data/eggs.js `song`, « Grand Taurus ») : un navire ou un capitaine de la compagnie qui le porte.
+  for (const s of state.ships || []) {
+    if (s.owner !== c.id) continue;
+    for (const e of [eggFor(s.name, 'ship'), eggFor(s.captainName, 'captain')]) if (e?.song) ids.push(e.song);
+  }
   if (state.over) ids.push(endSong(state)); // la chanson de fin qui a joué
   return ids;
 }

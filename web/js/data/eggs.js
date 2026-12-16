@@ -56,6 +56,8 @@ import { ALL_SHIP_NAMES } from './names.js';
 //             (compagnie) → texte (ui/eggs.js, eggsDaily)
 //   pickRoute, toastBusy : navire : au baptême, il choisit lui-même sa destination (ui/eggs.js, pickRoute) ; s'il ne peut
 //             pas (en mer, contrat en cours…), le mot `toastBusy` au lieu de `toast`
+//   song    : navire ou capitaine : au baptême, cette chanson (clé de TRACKS, ui/audio.js) passe une fois à la place de la
+//             musique de la partie et se débloque au juke-box (ui/jukebox.js, earnedTracks : même lue dans les sauvegardes)
 //   cash    : capitaine : le mot à chaque encaissement (contrat ou vente de négoce) de son navire
 //   wager   : capitaine : un tour du monde (360° de longitude dans le même sens) en moins de `wager` jours
 //   fight   : capitaine : il cherche toujours la bagarre sur les quais (sim/brawl.js : dès qu'un équipage rival est à quai
@@ -101,6 +103,9 @@ export const EASTER_EGGS = [
   // Le navire choisit lui-même sa première route (`pickRoute`, ui/eggs.js) : une destination réglée, il ne part pas seul.
   { id: 'skynet', kind: 'ship', names: ['Skynet'], toast: 'Le navire a choisi sa première route tout seul. Personne n\'a osé le contredire.', pickRoute: true,
     toastBusy: 'Le navire calcule déjà sa prochaine route. Personne n\'ose lui demander laquelle.' },
+  // Grand Taurus (choix du propriétaire, 2026-12-16) : sa chanson « Level Up » passe une fois à la place de la musique
+  // de la partie et se débloque au juke-box, navire ou capitaine (plus bas).
+  { id: 'grand-taurus', kind: 'ship', names: ['Grand Taurus'], song: 'levelUp', toast: 'Une nouvelle chanson se débloque au juke-box du bureau.' },
   // Sailor Moon (choix du propriétaire, 2026-12-15) : sa phrase, navire ou capitaine (plus bas).
   { id: 'sailor-moon', kind: 'ship', names: ['Sailor Moon', 'Sailormoon'], toast: 'Ce n\'est pas tout à fait le genre de marins qu\'on avait en tête en faisant ce jeu…' },
   // Compagnies
@@ -173,6 +178,7 @@ export const EASTER_EGGS = [
   { id: 'raynor', kind: 'captain', names: ['Raynor', 'Jim Raynor', 'James Raynor'], toast: 'Un ancien shérif monte à bord, l\'air de quelqu\'un qui a vu pire.',
     nameFile: 'raynor-nom', nameVoice: true, file: 'raynor', voice: true, on: ['depart'], every: 10 },
   { id: 'skynet-cap', kind: 'captain', names: ['Skynet'], toast: 'Le nouveau capitaine ne dort jamais. L\'équipage non plus, désormais.' },
+  { id: 'grand-taurus-cap', kind: 'captain', names: ['Grand Taurus'], song: 'levelUp', toast: 'Une nouvelle chanson se débloque au juke-box du bureau.' },
   { id: 'sailor-moon-cap', kind: 'captain', names: ['Sailor Moon', 'Sailormoon'], toast: 'Ce n\'est pas tout à fait le genre de marins qu\'on avait en tête en faisant ce jeu…' },
   { id: 'tatiana-cap', kind: 'captain', names: ['Tatiana'], toast: 'La capitaine prend la barre.', nameFile: 'tatiana-capitaine', file: 'tatiana-bon-vent', on: ['depart'], every: 10,
     arriveFile: 'tatiana-arrivee', arriveEvery: 15, map: 'dragon', breathFile: 'tatiana-magie', breathEvery: 10 },
