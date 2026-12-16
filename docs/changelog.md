@@ -3,6 +3,48 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.047
+
+Holding a sea region now pays, the world's news stirs the order of the seas, and storms look like a satellite photo.
+The two rule changes (region holders' advantages, world events moving the gauge) are **not balance-tested**; they wait
+for the next full balance pass like the other recent rules.
+
+### New
+
+- **A region you hold pays off** (« Maître des mers »), for players and rivals alike, in every port of that region:
+  port dues −25 % on arrival (−36 % with the « Toutes les escales » record), golden deals twice as often (a deal won
+  that way is kept for the holder 5 days, then opens to everyone as usual; others see it greyed with the date), and
+  prospecting +10 points of odds, on its own line « région tenue ». Nothing changes while the sole master victory is
+  switched off. What is already signed stays as signed.
+- **Ships coming to take your region:** the 🚩 region table shows, for each region you hold, the rival ships on their
+  way laden there and the points they bring (⛵, a red ⚠ when they would take it at today's points); hover lists each
+  ship, its port and date. The important notifications warn as soon as ships already under way would take one of your
+  regions. One line under the table says what holding a region gives.
+- **World news stirs the order of the seas:** hard times (pirate wave, drought, recession, refinery crisis or
+  breakdown, oil surge, Suez closed by tensions) pull the gauge 3 points toward the Mafia star; good times (record
+  harvest, trade recovery, Asian stimulus, container rush, oil glut, a foreign tanker's spill that tightens controls)
+  push it 3 points toward the gold star. Only inside Équilibre (40 to 75), never out of it: the silver line, the
+  sanctions lift, the emergency council and the waking pirates stay in the companies' hands, and nobody's pull changes.
+  Each push shows its arrow and cause on the card, its line in the event's « Pour vous », and a world row in both
+  star hovers.
+- **Sea regions readable on the pixel maps:** on the two pixel map styles, each holder's colour is now clear on the dark
+  sea, blue and turquoise holders get light hatching, and region names are in ink with a halo in the holder's colour.
+  On every map style the edge between two holders is crisp, so two colours no longer blend into what looks like a
+  third company.
+- **Storms seen from above:** clouds in spiral arms (three for a cyclone, a comma for a winter storm), loose bright
+  patches past the arms, a dark eye on a big cyclone, and new lightning: a thin forked bolt that whitens the clouds
+  around it, in a quick double flash.
+- **A few more names get a reaction.**
+
+### Fixed
+
+- **A move of the order of the seas could hide the month's ▼ / ▲.** The first move of a month sometimes landed its
+  arrow over the ▼ / ▲ that appears in the stage pill. Cause: the arrow was placed before the card was redrawn
+  (`pump` in `ui/seaorder.js`). Guard: it is now placed after the redraw.
+- **Some hovers ran their lines together in English.** A hover written one sentence per line came out as one long
+  line once translated. Cause: the translator split the text into sentences and joined them back with spaces
+  (`bySentence` in `i18n.js`). Guard: a line break between two sentences is kept through the translation.
+
 ## v0.046
 
 « Seul maître à bord » becomes « Maître des mers »: you win it by ruling the world's seas region by region, not by
