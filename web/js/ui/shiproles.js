@@ -16,6 +16,8 @@ const OIL_VIRTUE = 'Le pétrole fait baisser la vertu';
 const OIL_CRISIS = 'Sans contrats pendant les crises du raffinage';
 // Cargaisons géantes (sim/economy.js GIANT) : une offre à leur taille dans le monde entier, mieux payée.
 const GIANT_PAY = 'Prime de grand volume sur les cargaisons géantes';
+// Vieux pétrolier à simple coque (sim/incidents.js HULL_CHECK) : aussi au survol de la mise en garde du courtier.
+export const SINGLE_HULL = 'Simple coque : amendes dans les ports exigeants, sauf avec une coque renforcée';
 
 export const SHIP_ROLES = {
   caboteur: {
@@ -118,7 +120,7 @@ export function shipRoles(typeId, { ship = null, age = 0 } = {}) {
   const R = SHIP_ROLES[typeId] || { pros: [], cons: [] };
   const pros = [], cons = [];
   if (T.gear) pros.push('Grues de bord : charge vite même dans les petits ports');
-  if (T.singleHull && !(ship && hasEquip(ship, 'double_coque'))) cons.push('Simple coque : amendes dans les ports exigeants, sauf avec une coque renforcée');
+  if (T.singleHull && !(ship && hasEquip(ship, 'double_coque'))) cons.push(SINGLE_HULL);
   const sealed = ship && sealedTransponder(ship);
   if (T.stock?.includes('brouilleur') && !sealed) pros.push('Transpondeur « discret » fourni');
   // Course technologique (sim/tech.js) : ce que la génération et les options du navire apportent.
