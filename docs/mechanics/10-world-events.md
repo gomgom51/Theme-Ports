@@ -40,23 +40,35 @@ breakdown one refined-products tender, a record harvest two cereal bargain lots 
 `TENDER.max` / `LOT.max` but within the open cap `OPPS`; the ports actually opened are added to `you`
 ("Appels d'offres : …", "Lots soldés : …"). Serving such a tender brings the city's thanks ([06](06-trade-tenders-finance.md)).
 
+**They stir the order of the seas** (`ORDER.world`, `worldPush` in `sim/order.js`, owner's pick 2026-12-15: « if there's no
+Shadow player or no respect player, it's just sitting there… influenced by the random events that seem to impact the world
+order, shortages, pirates »): a hard-times event pushes the gauge `step` (3) points toward the Mafia star, a good-times event
+3 toward the gold star (« order » column below; a Suez closure only when its cause is the Red Sea tensions, the foreign
+tanker's spill ▲ because controls get tighter). Only while the gauge is in Équilibre (40 to 75), and never out of it (the
+move stops at the edge): the stages stay in the companies' hands, so the silver line, the sanctions lift, the emergency
+council and the pirate zones waking never come from the news. No company is behind it: it adds to nobody's pull. The move
+is a cause of its own in the month's list (the event's id, `moveOrder(state, id, null, d)`), and `you` gets « L'ordre
+des mers recule un peu. » or « … se raffermit un peu. » before any tenders or lots. Paper estimate with no company
+moving it (a toy walk of the event draw and the monthly drift, not a game run): about 7 pushes a year, mostly between 52
+and 63. The random stream is unchanged (no new draw).
+
 | id | weight | Effect |
 |---|---|---|
-| petrole_hausse | 3 | crude ×1.2–1.45, refined follows ×0.85 of the move |
-| petrole_baisse | 3 | crude ×0.7–0.85 |
-| raffinerie | 2 | fuel premium ×1.12–1.25 |
-| crise_raffinage | 1.5 | **global refinery crisis** 14–28 days (`state.oilCrisis`), fuel ×1.08–1.15; removes every untaken oil contract outside embargoed countries; no new oil contracts or tenders outside embargoed countries until it ends (signed contracts honoured). Not while one is running. |
-| recolte_record | 2 | cereals ×0.8–0.9, vrac freight ×1.1–1.22, cereal stocks ×1.5 |
-| secheresse | 2 | cereals ×1.15–1.35, vrac freight ×0.88–0.95; pirates × 1.5 in Aden and Guinea for 60 days (`PIRACY.drought`) |
-| pirates | 2 | **Vague de piraterie**: one active zone × 2.5 for 28–56 days, or (40 %) a dormant zone wakes for that time (`PIRACY.wave`, [09](09-sea-risks.md)); end news |
-| chine_relance | 2 | ore ×1.12–1.3, coal ×1.08–1.2, vrac freight ×1.12–1.3 |
+| petrole_hausse | 3 | crude ×1.2–1.45, refined follows ×0.85 of the move; order ▼3 |
+| petrole_baisse | 3 | crude ×0.7–0.85; order ▲3 |
+| raffinerie | 2 | fuel premium ×1.12–1.25; order ▼3 |
+| crise_raffinage | 1.5 | **global refinery crisis** 14–28 days (`state.oilCrisis`), fuel ×1.08–1.15; removes every untaken oil contract outside embargoed countries; no new oil contracts or tenders outside embargoed countries until it ends (signed contracts honoured). Not while one is running. Order ▼3 |
+| recolte_record | 2 | cereals ×0.8–0.9, vrac freight ×1.1–1.22, cereal stocks ×1.5; order ▲3 |
+| secheresse | 2 | cereals ×1.15–1.35, vrac freight ×0.88–0.95; pirates × 1.5 in Aden and Guinea for 60 days (`PIRACY.drought`); order ▼3 |
+| pirates | 2 | **Vague de piraterie**: one active zone × 2.5 for 28–56 days, or (40 %) a dormant zone wakes for that time (`PIRACY.wave`, [09](09-sea-risks.md)); end news; order ▼3 |
+| chine_relance | 2 | ore ×1.12–1.3, coal ×1.08–1.2, vrac freight ×1.12–1.3; order ▲3 |
 | chine_ralenti | 2 | ore ×0.75–0.88, coal ×0.82–0.92, vrac freight ×0.8–0.9 |
 | acier | 2 | steel ×1.15–1.3 (→ repair costs) |
-| boom_conteneurs | 2 | container freight ×1.2–1.45, divers ×1.05–1.15 |
-| recession | 1 | all freight ×0.8–0.9, cycle −0.15…−0.25, ship index ×0.9, manufactures/machines ×0.92; pirates × 1.5 everywhere for 90 days (`PIRACY.recession`) |
+| boom_conteneurs | 2 | container freight ×1.2–1.45, divers ×1.05–1.15; order ▲3 |
+| recession | 1 | all freight ×0.8–0.9, cycle −0.15…−0.25, ship index ×0.9, manufactures/machines ×0.92; pirates × 1.5 everywhere for 90 days (`PIRACY.recession`); order ▼3 |
 | surcapacite | 1 | cycle −0.15…−0.3, ship index ×0.93 |
-| reprise | 1 | cycle +0.15…+0.3 |
-| suez_ferme | 1 | Suez closed 6–28 days, liquid ×1.12, container ×1.1 freight |
+| reprise | 1 | cycle +0.15…+0.3; order ▲3 |
+| suez_ferme | 1 | Suez closed 6–28 days, liquid ×1.12, container ×1.1 freight; order ▼3 when the cause is the Red Sea tensions |
 | panama_secheresse | 1 | Panama draft limit 10.5–12 m for 30–90 days |
 | greve | 2 | dock strike at a random port 4–14 days: loading/unloading wait for the end (map: thin mustard line under the port's name; date on the port card) |
 
@@ -67,7 +79,7 @@ once its 180 days of memory have passed (`OUTSIDE_SPILL.perDay` = 1/1280, so abo
 days; owner's call, once a year was too often), so it
 adds to the other events without making them rarer. Announced in the news ("Pour vous": the port stays open; a spill by
 one of your own tankers on a fragile coast would close it to your unreinforced tankers for a year); scene `pollution`,
-variant `etranger` (a neutral hull, not the player's colours).
+variant `etranger` (a neutral hull, not the player's colours). Controls get tighter: order ▲3 (`ORDER.world`, above).
 
 **Events a player sets off** (the blacklisted company's yearly big job, [11](11-grey-black-trade.md), `sim/bigjob.js`):
 on the date announced by the rumour, a delivered big job fires one of three events through the same code as the random
@@ -100,18 +112,29 @@ Chittagong, Manila about one; Houston every 2–3 years with the western Caribbe
 - **Backlog**: from reopening, loading and unloading take × 1.5 (`backlog`) for as many days as the closure lasted
   (`handlingDelay`, called by `actions.startBusy`). The port page and the Escale tab say so.
 - **On the map** (`map.js` `drawStorm`, owner's picks 2026-12-14: « A and B », light yellow lightning, clouds greyer with
-  force): the clouds go from white at force 7 to storm grey at 12 (`grey`, every puff pass and the core). Under
+  force; 2026-12-16: clouds like his satellite photo): the clouds are seen from above (`mapstorm.js` `stormCloud`):
+  spiral arms (three for a tropical cyclone, a comma of two for a winter storm), thick and dense at the centre, broken
+  into stretches at the edge and streaked by the wind, bright cloud patches loose in the gaps between the arms and past
+  their ends (owner's ask: « patches of clouds that are separated from the main spiral arcs »), and a dark, sharp eye
+  only when the cyclone is big enough on screen (smaller, it read as a dot at the end of the track). The arms reach 92 %
+  of the danger radius so the loose patches stay inside it. They go from white at force 7 to storm grey at 12 (`grey`);
+  the force colour lives only in the badge. Painted once per storm on a layer (radius rounded to ~13 % steps, capped
+  at 420 device pixels, so a zoom repaints rarely) that turns slowly, with a soft shadow below; the same smooth look on
+  every map style (owner's pick « A. Satellite » over flat pixel steps on the pixel maps). Under
   `HURRICANE.force` a storm keeps its soft halo in the force colour. From it: the sea darkens under the storm, rain
   hatches it over the danger zone (`s.radius`, where its force applies), with no line at its edge (owner's pick
   2026-12-14, « B. No line », after v0.044's hatched ultramarine rim on a cream line was « a bit too much »; a thin line
   with a soft inner glow was the other option; the avoid-or-cross window still warns every ship before it enters), and the eye's
   forecast track is drawn (`stormTrack`: the same `stepStorm` as the simulation, so it is exact; up to 72 h, an ink
   line on a cream halo, an arrow, ink diamonds « 1 » « 2 » at 24 and 48 h, cut around every port ring so no home ring
-  is crossed out). At force 11–12, light yellow bolts with an ink outline (`lightning`: one at 11, two at 12) flash about
-  once a second behind the eye (opposite its heading, never straight under it: the ports ahead and the force label stay
-  readable); with ☰ → Animations off they stay still. Design coordination's flags fixed before the pick: no red or orange
-  (pirates, embargo, company Rouge and Orange), no indigo (legend and shadow victory colours), no charcoal (oil spills),
-  neutral greys (slate blue read as violet).
+  is crossed out). At force 11–12, lightning in the clouds (`lightning`: one cell at 11, two at 12, each at its own
+  rhythm): a thin forked bolt in light yellow, no ink outline, and the cloud whitening around it, a quick double flash
+  about once a second behind the eye (opposite its heading, never straight under it: the ports ahead and the force label
+  stay readable); with ☰ → Animations off they stay still. The glow is white, not yellow (Design coordination: a yellow
+  glow read as the halo of a force 7–8 storm, the gold pulse of a ship found from the fleet, or a port light at night).
+  Design coordination's flags fixed before the 2026-12-14 pick: no red or orange (pirates, embargo, company Rouge and
+  Orange), no indigo (legend and shadow victory colours), no charcoal (oil spills), neutral greys (slate blue read as
+  violet).
 
 The refinery crisis was the owner's call to make tankers less of a safe default (CLAUDE.md); it is
 shown in news, important notifications and the tankers' Contracts tab. The AI's virtuous leaning
@@ -138,6 +161,10 @@ day its event fires; a job dumped or late moves nothing more. A dark job or big 
 from its latest months, never below 0): one catch undoes two deliveries. Each month it drifts back toward 60: `ORDER.drift`
 (1) point a month, from above or below (a harder pull-back below 60 was tried in PR 179 and removed, owner's pick
 2026-12-09: it made the line at 10 a wall that a committed shadow could never reach).
+**World news** (owner's pick 2026-12-15, `ORDER.world`, `worldPush`): hard times (pirate wave, drought, recession, refinery
+crisis or breakdown, oil surge, Suez closed by tensions) push it 3 points down, good times (record harvest, recovery,
+Asian stimulus, container rush, oil glut, a foreign tanker's spill) 3 up, only inside Équilibre and never out of it, with
+no company behind (no pull). The list and why: « They stir the order of the seas » above.
 **Pull** (shadow-fleet victory, owner's pick 2026-12-09): every downward move made by a company (`cid` set) is added to
 its pull (`addPull`, monthly buckets in `seaOrder.pull[cid]`, pruned after `ORDER.pullMonths` 12 months; `pullOf(state,
 cid)`). Upward moves never subtract from anyone's pull. The shadow fleet wins once the gauge has held at `VICTORY.shadowOrder`
@@ -215,13 +242,15 @@ every company's pull (`pullOf`, `ORDER.pullMonths`), biggest first, with a purpl
 can win it (`shadowReady` in `sim/victory.js`). Hovering the left (Mafia) or right (gold) star (owner's ask 2026-12-09, « the gauge does not indicate how it can move ») opens a
 cream pop-up: what drags the order down / what lifts it, each cause with its weight on the rising-bars scale
 (`weight` in `ui/seaorder.js`: one bar for half a point, one more each time the move doubles, read from `ORDER.moves`,
+`ORDER.world.step` for « Coup dur dans le monde » / « Embellie dans le monde »,
 `COUNCIL.order`, `SANCTION.order`, `BIG.order`), then what the thresholds do, named by their stage or the silver line,
 never in figures (the bar shows none): « En Eaux troubles » (pirates, lifted sanctions back, emergency council),
 « Au trait argent » (shadow victory), « Tenu en Surveillées » `EMBARGO_LIFT.months` months (sanctions lifted), and the
-drift back to rest. The Mafia star's pop-up also gives the player's own weight (`shadyWeight`: n of the `ORDER.ramp` jobs
+drift back to rest, where world news jostles it without ever pushing it out of Équilibre. The Mafia star's pop-up also gives the player's own weight (`shadyWeight`: n of the `ORDER.ramp` jobs
 in 12 months, a parcel a quarter), which is why a few parcels barely move it. The six rules' tooltip sits on the
 title, the bar and the strip. A new cause key for `moveOrder` gets its label in `WHY` there (the shadow leader's big job is
-`bigjob`) and its short word in `FLOAT`.
+`bigjob`) and its short word in `FLOAT`; a world event added to `ORDER.world.events` gets both in `WORLD` (its title in the
+month's list, a short word on its pill: « ▼ vague de piraterie », « ▲ récolte record »).
 
 Seeing it move (owner's pick 2026-12-12, « like we do for trust and virtue », both options): every move, whoever made it,
 shows its arrow and cause (« ▼ méfait », « ▲ haut fait », « ▲ retour à l'équilibre » on the 1st) on a cream pill in the

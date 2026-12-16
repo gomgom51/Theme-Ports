@@ -278,7 +278,9 @@ function bySeparator(t, sep, depth) {
 // en essayant d'abord jusqu'à trois phrases ensemble (« Incendie… ! L'équipage… »).
 function bySentence(t, depth) {
   // Sans « lookbehind » (?<=…) : Safari ne le comprend qu'à partir de la 16.4, et l'erreur empêchait le jeu de charger.
-  const s = t.replace(/([.!?…])\s+(?=\S)/g, '$1\u0000').split('\u0000');
+  // Un retour à la ligne entre deux phrases (liste au survol, une phrase par ligne) se garde à la traduction.
+  const gaps = [];
+  const s = t.replace(/([.!?…])(\s+)(?=\S)/g, (m, p, ws) => { gaps.push(ws.includes('\n') ? '\n' : ' '); return `${p}\u0000`; }).split('\u0000');
   if (s.length < 2) return null;
   const out = [];
   let changed = false;
@@ -292,9 +294,12 @@ function bySentence(t, depth) {
       if (!looksFrench(r)) { pick = { r, n }; break; }
       pick ??= { r, n };
     }
-    if (pick) { out.push(pick.r); i += pick.n; changed = true; } else { out.push(englishFormats(s[i])); i++; }
+    const n = pick ? pick.n : 1;
+    out.push((pick ? pick.r : englishFormats(s[i])) + (i + n < s.length ? gaps[i + n - 1] : ''));
+    if (pick) changed = true;
+    i += n;
   }
-  return changed ? out.join(' ') : null;
+  return changed ? out.join('') : null;
 }
 
 // Nombres, sommes et dates à l'anglaise : « 1 234,5 M$ » → « $1,234.5M », « 12 mars 2026 » → « 12 March 2026 ».

@@ -1,7 +1,7 @@
 // Fiche d'un navire : contrats, négoce, escale, départ, voyage en cours, journal.
 import { familyDiscount, familyBlocked, winterPayK, gradeBonus, seaLearnK, greenVirtueK } from '../sim/home.js';
 import { depotShipBox } from './depot.js';
-import { shipNamed, captainNamed, cashQuip, sailAsk } from './eggs.js';
+import { shipNamed, captainNamed, cashQuip, sailAsk, nameRefused } from './eggs.js';
 import { searchText } from './panels.js';
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { SHIP_TYPES, CAPTAIN_NAMES, SURVEY } from '../data/ships.js';
@@ -58,6 +58,7 @@ function pressRoute(app, el, routeOf) {
 function reservedTip(c) {
   const until = date(c.reservedUntil, true);
   if (c.family) return `Contrat familial : votre port d'attache vous le garde jusqu'au ${until}, sans exigence de confiance.`;
+  if (c.seaDeal) return `Région tenue : cette affaire en or vous est gardée jusqu'au ${until}, puis elle s'ouvre à tous.`;
   if (c.prospect) return `Piste de vos commerciaux : gardée pour ce navire jusqu'au ${until}, avec un fret ${Math.round((1 - PROSPECT.pay) * 100)} % moins payé (on est venu le chercher).`;
   return `Votre chargeur fidèle vous le propose en priorité jusqu'au ${until}, avec un fret ${Math.round(RESERVE_BONUS * 100)} % plus élevé.`;
 }
@@ -95,6 +96,7 @@ import { longPress } from './tooltip.js';
 import { saleReceipt, saleReceiptOn } from './salereceipt.js';
 import { orderK } from '../sim/order.js';
 import { piracyNow } from '../sim/piracy.js';
+import { holdsPort, SEA_PERKS } from '../sim/regions.js';
 
 const STATUS_ICON = { sea: '🌊', port: '⚓', laidup: '💤' };
 
@@ -311,7 +313,7 @@ export function shipPanel(app, id, tab) {
     headerActions: [
       h('button.icon-btn', { title: 'Renommer', 'aria-label': 'Renommer', onclick: async () => {
         const n = await promptBox('Renommer le navire', ship.name);
-        if (!n || !app.act(() => act.renameShip(state, ship.id, n))?.ok) return;
+        if (!n || nameRefused(app, ship, n) || !app.act(() => act.renameShip(state, ship.id, n))?.ok) return; // « Half-Life 3 » chez Valve (ui/eggs.js)
         shipNamed(app, ship); // œuf de Pâques : ce nom cache un mot, un son, une touche sur la carte (data/eggs.js)
       } }, '✎'),
       h('button.icon-btn', { title: 'Centrer sur la carte', 'aria-label': 'Centrer sur la carte', onclick: () => app.focusShip(ship.id) }, '◎'),
@@ -351,7 +353,7 @@ function prospectCard(app, ship) {
         ? h('div.card-sub', { title: `Vos beaux parleurs proposent le ${ship.name} aux chargeurs et ont la réponse tout de suite. Résultat : un contrat taillé pour ce navire, une piste dans un port proche (réservée le temps d'y aller), ou rien.` }, 'Réponse immédiate (beaux parleurs) : un contrat pour ce navire, une piste proche, ou rien.')
         : h('div.card-sub', { title: `Vos commerciaux proposent le ${ship.name} aux chargeurs : 1 à 2 jours à quai. Résultat : un contrat taillé pour ce navire, une piste dans un port proche (réservée le temps d'y aller), ou rien.` }, '1 à 2 jours à quai : un contrat pour ce navire, une piste proche, ou rien.'),
       o.why ? null : h('div.card-sub', [h('span', 'Chances estimées :'), ' ', h('b', pct(o.p * 100)), ' ', h('span.muted', '('),
-        ...[part('port', o.parts.port), part('confiance', o.parts.rep), part('chargeurs fidèles', o.parts.loyalty), part('bureau', o.parts.office), part('beaux parleurs à bord', o.parts.talk)].filter(Boolean).flatMap((x, i) => (i ? [', ', x] : [x])),
+        ...[part('port', o.parts.port), part('confiance', o.parts.rep), part('chargeurs fidèles', o.parts.loyalty), part('bureau', o.parts.office), part('beaux parleurs à bord', o.parts.talk), part('région tenue', o.parts.region)].filter(Boolean).flatMap((x, i) => (i ? [', ', x] : [x])),
         h('span.muted', ')')]),
       !o.why && !o.here ? h('div.card-sub.muted', 'Rien à charger ici pour ce navire : en cas de succès, ce sera une piste dans un port proche.') : null,
       why ? h('div.card-why', why) : null,
@@ -901,7 +903,7 @@ function captainCard(app, ship) {
   if (ship.owner !== app.ui.activeCompany) return ship.captainName ? h('p.captain-line', [crewPic('🧑‍✈️'), h('span', 'Capitaine'), h('b', { 'data-no-tr': '' }, ship.captainName)]) : null;
   const rename = async () => {
     const v = await promptBox('Nom du capitaine', ship.captainName || '', `Capitaine du ${ship.name}`);
-    if (v) { ship.captainName = v.slice(0, 30); captainNamed(app, ship); app.refresh(); }
+    if (v && !nameRefused(app, ship, v)) { ship.captainName = v.slice(0, 30); captainNamed(app, ship); app.refresh(); }
   };
   if (ship.captainName) {
     return h('p.captain-line', [crewPic('🧑‍✈️'), h('span', 'Capitaine'), h('b', { 'data-no-tr': '' }, ship.captainName),
@@ -911,7 +913,11 @@ function captainCard(app, ship) {
   const used = new Set(state.ships.map((s) => s.captainName).filter(Boolean));
   const free = CAPTAIN_NAMES.filter((n) => !used.has(n));
   const input = h('input.input', { maxlength: 30, placeholder: 'Nom du capitaine', 'aria-label': 'Nom du capitaine' });
-  const save = () => { const v = input.value.trim(); if (v) { ship.captainName = v.slice(0, 30); captainNamed(app, ship); app.refresh(); } };
+  const save = () => {
+    const v = input.value.trim();
+    if (v && nameRefused(app, ship, v)) { input.value = ''; return; } // « Half-Life 3 » chez Valve (ui/eggs.js)
+    if (v) { ship.captainName = v.slice(0, 30); captainNamed(app, ship); app.refresh(); }
+  };
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') save(); });
   return h('div.card.captain-card', [crewPic('🧑‍✈️'), h('div.card-main', [
     h('div.card-title', 'Un capitaine qui a fait ses preuves'),
@@ -1356,7 +1362,8 @@ function virtueTag(company, c, gold = false) {
 // sont dits à part : ils tombent chaque jour, que le navire parte ou non.
 function moveCostLine(state, ship, plan) {
   const c = act.moveCost(state, ship, plan);
-  const parts = [`carburant ${money(c.fuel)}`, c.canals ? `péages ${money(c.canals)}` : null, `frais de port ${money(c.port)}`,
+  const held = holdsPort(state, ship.owner, plan.to); // région tenue à l'arrivée : droits de port réduits (sim/seas.js)
+  const parts = [`carburant ${money(c.fuel)}`, c.canals ? `péages ${money(c.canals)}` : null, held ? `frais de port ${money(c.port)} (région tenue, −${pctOf(SEA_PERKS.fees)})` : `frais de port ${money(c.port)}`,
     c.escort ? `brise-glace ${money(c.escort)}` : null, `usure ${money(c.wear)} (réparations à venir)`].filter(Boolean);
   return h('span.move-cost', { title: `${parts.join(' · ')}. Équipage et frais fixes : ${money(c.fixed)} pour ces jours de mer, payés même à quai.` }, [
     h('b', ship.cargo ? `Coût du trajet ≈ ${money(c.total)}` : `Trajet à vide ≈ ${money(c.total)}`),

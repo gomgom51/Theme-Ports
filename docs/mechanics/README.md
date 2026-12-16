@@ -94,9 +94,10 @@ Key cross-links (each is explained in the target file):
 | Crew brawls in port (daily odds, trust won, days lost, rest between brawls) | `BRAWL` in `sim/brawl.js` |
 | Victory thresholds | `VICTORY` in `sim/victory.js`, `HONOURS` in `sim/honours.js` |
 | Regions of « Seul maître à bord » (points per voyage by ship size, more than half over 12 months, floor) | `SEA_RULE` in `sim/seas.js`; 8 regions held 6 months: `VICTORY.domRegions`, `domHoldDays`; rivals' aim `AI_SEAS` in `sim/ai.js`; map tint `ui/seamap.js` |
+| A region holder's advantages (port dues, golden deals kept 5 days, prospecting) and the ships coming to take a region | `SEA_PERKS`, `holderOf` in `sim/regions.js` (the 16 regions themselves too); `seaThreats` in `sim/seas.js` |
 | Advantages of deeds, records and misdeeds | `PERKS` and one function per advantage in `sim/perks.js`; texts `perk` in `sim/honours.js`; table in [15](15-victories-honours.md) |
 | Shadow leader's big job (pay, yearly wait, date, customs watch price and odds, the three jobs and their events) | `BIG`, `BIG_KINDS` in `sim/bigjob.js`; events through `closeSuez`, `oilGlut` in `sim/events.js` |
-| Order of the seas (what moves it, drift, warnings, the six rules that slide) | `ORDER`, `PREMIUM_REP`, `PREMIUM_SHARE` in `sim/order.js`; warnings `ORDER_SAY` in `sim/game.js`; table in [10](10-world-events.md) |
+| Order of the seas (what moves it, drift, world events' push, warnings, the six rules that slide) | `ORDER` (`world`: events and step), `PREMIUM_REP`, `PREMIUM_SHARE` in `sim/order.js`; warnings `ORDER_SAY` in `sim/game.js`; table in [10](10-world-events.md) |
 | Maritime council (seat, yearly measure, notice, length, effects) | `COUNCIL`, `councilOn`, `charterK` in `sim/order.js`; seat and choice in `sim/council.js` (`MEASURES`), window in `ui/council.js` |
 | Head-office costs past twelve ships (free ships, step), and the rivals' fleet limit | `FLEET` in `sim/core.js`; `AI_OVERHEAD_SHARE`, `AI_OVERHEAD_MAX`, `shipLimit` in `sim/ai.js`; screens in `ui/fleetcost.js` |
 | Advisors: stage, moment and monthly-tip thresholds | `ADVISE` in `sim/advisors.js` (stages: `routeOf`; moments: `stepsOf`) |

@@ -12,7 +12,8 @@
 import { HOURS_PER_DAY, dateOf, formatDate } from './util.js';
 import { netWorth, assetWorth, shipsOf, activityOf, STANDING_DRIFT, BACK_TO_TARGET, levelOf, portName, infamyTotal, shipYield, TRUST, REP_BASE_CAP, FLEET } from './core.js';
 import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, activeCompanies, shadowLead, shadowReady } from './victory.js';
-import { SEA_RULE, seaShares, seaShare, seaHeld, regionOf, regionAt, seaPointsText } from './seas.js';
+import { SEA_RULE, seaShares, seaShare, seaHeld, seaPointsText } from './seas.js';
+import { regionOf, regionAt } from './regions.js';
 import { ORDER, COUNCIL, orderOf, pullOf } from './order.js';
 import { councilWaits, seatOf } from './council.js';
 import { hon, deedCount, recordsHeld, recordHolder, honoursHeld, imageShare, imageFor, RECORDS, RECORD_IDS, DEEDS, DEED_IDS, HONOURS, IMAGE } from './honours.js';

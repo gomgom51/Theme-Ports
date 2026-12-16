@@ -28,7 +28,8 @@ import { closedPort } from './shadow.js';
 import { shipDwt, sealedTransponder, genNow, tankOf, electricRange, optionOpen } from './tech.js';
 import { styleOf, aiMisses, AI_STYLE_NEUTRAL, AI_LATE_DAYS } from '../data/aistyles.js';
 import { hullBanned } from './pollution.js';
-import { SEA_RULE, seaShares, seaShare, regionOf } from './seas.js';
+import { SEA_RULE, seaShares, seaShare } from './seas.js';
+import { regionOf } from './regions.js';
 import { VICTORY, victoryOn } from './victory.js';
 
 const D = HOURS_PER_DAY;

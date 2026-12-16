@@ -18,10 +18,11 @@ import { mapShipView, headingSprite, drawHeadingShip, screenHeading, headingDir 
 import { artKey } from './futureships.js';
 import { reducedMotion } from './motion.js';
 import { nightShown, drawNight, nightStale, drawWaves, nightRoutes } from './mapambient.js';
-import { seaMapShown, seaMapKey, seaTint, seaLabels } from './seamap.js';
+import { seaMapShown, seaMapKey, seaTint, seaMarks, seaLabels, MARKS } from './seamap.js';
 import { eggFx, swayOffset, drawEggFx, drawEggUnder, eggClone } from './mapeggs.js';
 import { iceSheet, drawIce } from './mapice.js';
-import { drawStyledGround, mapStyle, SEA_INK } from './mapstyle.js';
+import { stormCloud } from './mapstorm.js';
+import { drawStyledGround, mapStyle, pixelStyle, pixelSize, SEA_INK } from './mapstyle.js';
 import { starAt } from '../sim/mafia.js';
 import { stepStorm } from '../sim/events.js';
 import { HURRICANE } from '../sim/hurricanes.js';
@@ -416,6 +417,42 @@ export class MapView {
     else this.handlers.onEmpty?.();
   }
 
+  // Trame claire des régions bleues et turquoises (MARKS dans ui/seamap.js), sur la grille de pixels de la carte : le
+  // masque (force de la teinte) mis à une case par pixel de carte, la trame accrochée au monde (elle suit la carte qu'on
+  // fait glisser), puis agrandie sans lissage.
+  drawSeaMarks(g, mask) {
+    const { cx, cy, scale } = this.view, dpr = this.dpr, P = pixelSize(this);
+    const x0 = (this.w / 2 + (-180 - cx) * scale) * dpr, y0 = (this.h / 2 + (-90 - cy) * scale) * dpr;
+    const sx = ((x0 % P) + P) % P, sy = ((y0 % P) + P) % P;
+    const dw = Math.ceil(this.w * dpr / P) + 2, dh = Math.ceil(this.h * dpr / P) + 2;
+    const c = this.marksCanvas || (this.marksCanvas = document.createElement('canvas'));
+    if (c.width !== dw || c.height !== dh) { c.width = dw; c.height = dh; }
+    const m = c.getContext('2d');
+    m.globalCompositeOperation = 'source-over';
+    m.clearRect(0, 0, dw, dh);
+    m.imageSmoothingEnabled = true;
+    this.copies((off) => m.drawImage(mask, (x0 + off * scale * dpr - sx) / P + 1, (y0 - sy) / P + 1, (360 * scale * dpr) / P, (180 * scale * dpr) / P));
+    const kind = MARKS.kind, T = kind === 'dots' ? MARKS.dots : MARKS.hatch;
+    if (!this.marksTile || this.marksTile.kind !== kind) {
+      const t = document.createElement('canvas');
+      t.width = t.height = T;
+      const tg = t.getContext('2d');
+      tg.fillStyle = MARKS.color;
+      for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+        if (kind === 'dots' ? (x === 0 && y === 0) || (x === T / 2 && y === T / 2) : (x - y + T) % T === 0) tg.fillRect(x, y, 1, 1);
+      }
+      this.marksTile = { kind, tile: t };
+    }
+    const pat = m.createPattern(this.marksTile.tile, 'repeat');
+    const ox = Math.round((x0 - sx) / P) + 1, oy = Math.round((y0 - sy) / P) + 1; // case du coin du monde
+    pat.setTransform(new DOMMatrix().translate(((ox % T) + T) % T, ((oy % T) + T) % T));
+    m.globalCompositeOperation = 'source-in';
+    m.fillStyle = pat;
+    m.fillRect(0, 0, dw, dh);
+    g.imageSmoothingEnabled = false;
+    g.drawImage(c, (sx - P) / dpr, (sy - P) / dpr, (dw * P) / dpr, (dh * P) / dpr);
+  }
+
   // Glaces : les cellules prises (ui/mapice.js en fait la banquise dessinée et son contour), refaites quand un lieu
   // gèle ou dégèle.
   iceMask(state) {
@@ -666,8 +703,10 @@ export class MapView {
     if (!this.bare) drawIce(this, g, this.iceDrawn, this.iceEdgePath, styled);
     if (!styled) land();
     // Régions du monde (« Seul maître à bord », ui/seamap.js) : la mer autour de chaque région à la couleur de son maître, et
-    // son nom en mer, tant que la page 🚩 est ouverte ou toujours (☰ → Affichage) ; la terre reste nette (découpée).
-    const tint = !this.bare && this.state && (this.seaRegions || seaMapShown()) ? seaTint(this.state) : null;
+    // son nom en mer, tant que la page 🚩 est ouverte ou toujours (☰ → Affichage) ; la terre reste nette (découpée). Sur les
+    // cartes en pixels, à la mer sombre, la couleur est franche (STRONG dans seamap.js).
+    const strong = styled && pixelStyle();
+    const tint = !this.bare && this.state && (this.seaRegions || seaMapShown()) ? seaTint(this.state, strong) : null;
     if (tint) {
       g.save();
       const clip = new Path2D();
@@ -676,6 +715,8 @@ export class MapView {
       g.clip(clip, 'evenodd');
       g.imageSmoothingEnabled = true;
       this.copies((off) => g.drawImage(tint, this.w / 2 + (off - 180 - cx) * scale, this.h / 2 + (-90 - cy) * scale, 360 * scale, 180 * scale));
+      const marks = strong ? seaMarks(this.state) : null;
+      if (marks) this.drawSeaMarks(g, marks);
       g.restore();
       g.font = `italic 700 ${T(scale > 6 ? 15 : 13)}px ${SANS}`;
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
@@ -685,8 +726,9 @@ export class MapView {
         for (const l of labels) {
           const [x, y] = this.toScreen(l.lon, l.lat), name = tr(l.name);
           if (x < -200 || x > this.w + 200 || y < -20 || y > this.h + 20) continue;
-          g.lineWidth = 4; g.strokeStyle = 'rgba(250,246,234,0.92)'; g.strokeText(name, x, y);
-          g.fillStyle = l.color; g.fillText(name, x, y);
+          // Sur une couleur franche, le nom à la couleur du maître s'y perdrait : à l'encre, liseré de sa couleur.
+          g.lineWidth = 4; g.strokeStyle = strong ? l.color : 'rgba(250,246,234,0.92)'; g.strokeText(name, x, y);
+          g.fillStyle = strong ? '#1f2a36' : l.color; g.fillText(name, x, y);
         }
       });
       if ('letterSpacing' in g) g.letterSpacing = '0px';
@@ -1296,13 +1338,13 @@ export class MapView {
     g.restore();
   }
 
-  // Tempête : bandes nuageuses en spirale autour du centre (sens inverse des aiguilles d'une montre
-  // au nord, dans le sens au sud), œil et mur de l'œil pour les cyclones tropicaux. Les nuages grisent avec la force
-  // (blancs à 7, gris sombre à 12 ; choix du propriétaire 2026-12-14). Sous la force d'un ouragan (HURRICANE.force) :
-  // halo teinté selon la force (jaune 7-8, orange 9). À partir d'elle : la mer assombrie et la pluie sur la zone de
-  // danger (s.radius), sans trait de bord (choix du propriétaire 2026-12-14 : l'anneau hachuré de la v0.044 était
-  // « un peu trop »), la trajectoire prévue, et à 11-12 des éclairs jaune pâle.
-  // Petite à l'écran : le symbole météo du cyclone.
+  // Tempête : des nuages vus du ciel comme sur une photo satellite (ui/mapstorm.js, choix du propriétaire 2026-12-16), bras
+  // en spirale (sens inverse des aiguilles d'une montre au nord, dans le sens au sud), paquets détachés entre eux, œil
+  // sombre pour les grands cyclones tropicaux. Les nuages grisent avec la force (blancs à 7, gris d'orage à 12 ; choix du
+  // propriétaire 2026-12-14). Sous la force d'un ouragan (HURRICANE.force) : halo teinté selon la force (jaune 7-8,
+  // orange 9). À partir d'elle : la mer assombrie et la pluie sur la zone de danger (s.radius), sans trait de bord (choix
+  // du propriétaire 2026-12-14 : l'anneau hachuré de la v0.044 était « un peu trop »), la trajectoire prévue, et à 11-12
+  // des éclairs. Petite à l'écran : le symbole météo du cyclone.
   drawStorm(g, x, y, r, s, now) {
     const TAU = Math.PI * 2, u = mapSize().ui;
     const hue = s.force >= 11 ? '214,58,50' : s.force >= 9 ? '230,126,20' : '214,170,30';
@@ -1310,8 +1352,6 @@ export class MapView {
     const dir = s.lat >= 0 ? -1 : 1;
     const rot = dir * now * (tropical ? 0.45 : 0.25) + (s.lon * 7.3 % TAU);
     const wild = s.force >= HURRICANE.force;
-    const grey = Math.max(0, Math.min(1, (s.force - 7) / 5)); // 0 à force 7, 1 à force 12
-    const mix = (a, b) => a.map((v, i) => Math.round(v + (b[i] - v) * grey)).join(',');
     if (wild) {
       // Mer assombrie et pluie sur la zone de danger (là où sa force s'applique), sans trait de bord.
       const dg = g.createRadialGradient(x, y, 0, x, y, r * 1.1);
@@ -1359,49 +1399,14 @@ export class MapView {
       return;
     }
 
-    // Bandes nuageuses : des chapelets de nuages ronds le long de spirales, ombrés pour le relief.
-    const arms = tropical ? 4 : 2, sweep = tropical ? 2.7 : 3.3;
-    const r0 = r * (tropical ? 0.17 : 0.08);
-    const n = Math.max(10, Math.min(40, Math.round(r / 2.2)));
-    const puffs = (dx, dy, grow) => {
-      g.beginPath();
-      for (let k = 0; k < arms; k++) {
-        const len = tropical ? 1 : k ? 0.55 : 1; // dépression : une longue virgule et un bras court
-        for (let i = 0; i < n * len; i++) {
-          const v = i / (n - 1);
-          const rho = r0 + v * (r * 0.95 - r0);
-          const th = rot + (k * TAU) / arms - dir * v * sweep;
-          const size = Math.max(0.6, grow + r * (tropical ? 0.16 : 0.14) * (1 - 0.72 * v) * (0.82 + 0.18 * Math.sin(i * 2.3 + k * 1.9)));
-          const px = x + rho * Math.cos(th) + dx, py = y + rho * Math.sin(th) + dy;
-          g.moveTo(px + size, py); g.arc(px, py, size, 0, TAU);
-        }
-      }
-    };
-    const off = Math.max(1.5, r * 0.035);
-    // Ombre portée, dessous, flancs, sommets : du blanc au gris d'orage avec la force.
-    puffs(off * (1 + 0.4 * grey), off * (1.3 + 0.5 * grey), off * 0.4 * grey); g.fillStyle = `rgba(${mix([28, 50, 70], [40, 44, 56])},${(0.2 + 0.2 * grey).toFixed(2)})`; g.fill();
-    puffs(0, 0, 0); g.fillStyle = `rgba(${mix([255, 255, 255], [122, 126, 136])},${(0.8 + 0.15 * grey).toFixed(2)})`; g.fill();
-    puffs(-off * 0.4, -off * 0.5, -Math.max(1, r * 0.03)); g.fillStyle = `rgba(${mix([255, 255, 255], [164, 168, 177])},${(0.75 + 0.2 * grey).toFixed(2)})`; g.fill();
-    if (grey > 0) { puffs(-off * 0.9, -off * 1.1, -Math.max(1.6, r * 0.07)); g.fillStyle = `rgba(${mix([255, 255, 255], [202, 205, 212])},0.9)`; g.fill(); }
-
-    // Masse nuageuse centrale.
+    // Nuages vus du ciel (ui/mapstorm.js), qu'on fait tourner ; ombre portée dessous. Bras à 92 % du rayon : les paquets
+    // détachés au-delà restent dans la zone de danger (s.radius), qu'on juge à l'étendue des nuages.
     const core = r * (tropical ? 0.32 : 0.2);
-    const cg = g.createRadialGradient(x, y, 0, x, y, core);
-    cg.addColorStop(0, `rgba(${mix([255, 255, 255], [152, 156, 166])},0.98)`);
-    cg.addColorStop(0.7, `rgba(${mix([255, 255, 255], [184, 188, 197])},0.9)`);
-    cg.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = cg;
-    g.beginPath(); g.arc(x, y, core, 0, TAU); g.fill();
-
-    if (tropical) {
-      // L'œil : la mer à nu, cerclée d'un mur de nuages, liseré à la couleur de la force.
-      const eye = Math.max(2.5, r * 0.07);
-      g.fillStyle = '#6f97ad';
-      g.beginPath(); g.arc(x, y, eye, 0, TAU); g.fill();
-      g.strokeStyle = `rgba(${hue},0.95)`; g.lineWidth = Math.max(1.2, r * 0.018);
-      g.stroke();
-      g.strokeStyle = 'rgba(28,50,70,0.25)'; g.lineWidth = 1;
-      g.beginPath(); g.arc(x + 0.6, y + 0.8, eye + Math.max(1.5, r * 0.03), 0, TAU); g.stroke();
+    const dpr = this.dpr, R0 = r * 0.92, cl = stormCloud(s, R0 * dpr, dir, tropical), sz = (cl.size * R0) / cl.R;
+    const spin = dir * now * (tropical ? 0.18 : 0.1) + (s.lon * 7.3 % TAU);
+    const off = Math.max(1.5, r * 0.03);
+    for (const [cv, dx, dy] of [[cl.shadow, off, off * 1.3], [cl.canvas, 0, 0]]) {
+      g.save(); g.translate(x + dx, y + dy); g.rotate(spin); g.drawImage(cv, -sz / 2, -sz / 2, sz, sz); g.restore();
     }
 
     if (wild) {
@@ -1414,26 +1419,46 @@ export class MapView {
     this.badge(g, x, y + Math.min(r * 0.6, core + 16), text, `rgb(${hue})`);
   }
 
-  // Éclairs jaune pâle cernés d'encre (choix du propriétaire 2026-12-14 : à distinguer des nuages), derrière l'œil
-  // (à l'opposé de sa marche, pour laisser lisibles les ports qu'il va toucher), jamais juste dessous (le nom et la
-  // force). Un éclat bref à peu près une fois par seconde ; immobiles sans animations (motion.js).
+  // Éclairs dans les nuages vus du ciel : un trait fin jaune pâle qui se ramifie, et le nuage qui blanchit autour (choix du
+  // propriétaire 2026-12-16 ; jaune pâle pour le distinguer du nuage, 2026-12-14). Une cellule à la force 11, deux à 12,
+  // chacune à son rythme, derrière l'œil (à l'opposé de sa marche), jamais juste dessous ; un double éclat bref, immobile
+  // sans animations (motion.js).
   lightning(g, x, y, r, s, now, u) {
-    const still = reducedMotion(), beat = Math.floor(now * 1.3 + s.lon), ph = now * 1.3 + s.lon - beat;
-    if (!still && ph >= 0.14) return;
-    let seed = ((still ? s.id : beat) * 7919 + 13) % 2147483647 || 3;
-    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    for (let b = 0; b < (s.force >= 12 ? 2 : 1); b++) {
-      let a = Math.atan2(-s.vn, s.ve) + Math.PI + (rnd() - 0.5) * 1.4;
+    const TAU = Math.PI * 2, still = reducedMotion();
+    for (let c = 0; c < (s.force >= 12 ? 2 : 1); c++) {
+      const t = now * 0.9 + s.lon * 0.37 + c * 0.47, beat = Math.floor(t), ph = t - beat;
+      const I = still ? 0.85 : ph < 0.05 ? 1 : ph < 0.09 ? 0.3 : ph < 0.24 ? 0.85 * (1 - (ph - 0.09) / 0.15) : 0;
+      if (I <= 0) continue;
+      let seed = ((still ? s.id * 31 + c : beat * 3 + c) * 7919 + 13) % 2147483647 || 3;
+      const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      let a = Math.atan2(-s.vn, s.ve) + Math.PI + (c ? (c % 2 ? 1 : -1) * 0.9 : 0) + (rnd() - 0.5) * 0.8;
       const dd = Math.atan2(Math.sin(a - Math.PI / 2), Math.cos(a - Math.PI / 2));
       if (Math.abs(dd) < 0.7) a = Math.PI / 2 + (dd < 0 ? -0.7 : 0.7);
-      const d = r * (0.16 + rnd() * 0.24);
-      let px = x + Math.cos(a) * d, py = y + Math.sin(a) * d - 8 * u;
-      g.save(); g.lineJoin = 'miter'; g.lineCap = 'round';
-      g.beginPath(); g.moveTo(px, py);
-      for (let i = 0; i < 4; i++) { px += (i % 2 ? 5 : -6) * u; py += 7 * u; g.lineTo(px, py); }
-      g.shadowColor = 'rgba(255,238,140,0.95)'; g.shadowBlur = 14 * u;
-      g.strokeStyle = 'rgba(28,42,51,0.85)'; g.lineWidth = 4.6 * u; g.stroke();
-      g.shadowBlur = 0; g.strokeStyle = '#fff3a0'; g.lineWidth = 2.4 * u; g.stroke();
+      const d = r * (0.2 + rnd() * 0.25), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d;
+      const R = Math.max(12 * u, Math.min(56 * u, r * 0.16));
+      // le trait d'abord (une ligne brisée et une branche), pour poser la lueur le long de lui
+      const L = Math.max(16 * u, Math.min(36 * u, r * 0.18)), seg = L / 5;
+      let ang = rnd() * TAU, qx = px - Math.cos(ang) * L * 0.5, qy = py - Math.sin(ang) * L * 0.5;
+      const pts = [[qx, qy]];
+      for (let i = 0; i < 5; i++) { const b = ang + (rnd() - 0.5) * 1.2; qx += Math.cos(b) * seg; qy += Math.sin(b) * seg; pts.push([qx, qy]); }
+      const [bx, by] = pts[2], ba = ang + (rnd() < 0.5 ? -0.8 : 0.8);
+      const fork = [[bx + Math.cos(ba) * seg * 1.1, by + Math.sin(ba) * seg * 1.1], [bx + Math.cos(ba + 0.5) * seg * 2, by + Math.sin(ba + 0.5) * seg * 2]];
+      g.save();
+      // la lueur : le nuage blanchit autour du trait, en taches diffuses (pas une boule) ; blanche, pour ne pas se lire comme
+      // le halo jaune des petites tempêtes, la lueur d'un navire retrouvé ou les lumières d'un port la nuit
+      for (const [gx, gy, k] of [[...pts[1], 0.7], [...pts[3], 0.85], [...pts[5], 0.6], [...fork[1], 0.5]]) {
+        const rr = R * k, glow = g.createRadialGradient(gx, gy, 0, gx, gy, rr);
+        glow.addColorStop(0, `rgba(250,250,255,${(0.5 * I).toFixed(3)})`);
+        glow.addColorStop(0.5, `rgba(240,243,255,${(0.2 * I).toFixed(3)})`);
+        glow.addColorStop(1, 'rgba(240,243,255,0)');
+        g.fillStyle = glow; g.beginPath(); g.arc(gx, gy, rr, 0, TAU); g.fill();
+      }
+      g.lineJoin = 'miter'; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(...pts[0]); for (const p of pts.slice(1)) g.lineTo(...p);
+      g.moveTo(bx, by); g.lineTo(...fork[0]); g.lineTo(...fork[1]);
+      g.shadowColor = `rgba(255,224,100,${(0.9 * I).toFixed(3)})`; g.shadowBlur = 5 * u;
+      g.strokeStyle = `rgba(255,230,120,${Math.min(1, I + 0.1).toFixed(3)})`; g.lineWidth = 2.6 * u; g.stroke();
+      g.shadowBlur = 0; g.strokeStyle = `rgba(255,248,205,${Math.min(1, I + 0.1).toFixed(3)})`; g.lineWidth = 1.1 * u; g.stroke();
       g.restore();
     }
   }
