@@ -112,18 +112,29 @@ Chittagong, Manila about one; Houston every 2–3 years with the western Caribbe
 - **Backlog**: from reopening, loading and unloading take × 1.5 (`backlog`) for as many days as the closure lasted
   (`handlingDelay`, called by `actions.startBusy`). The port page and the Escale tab say so.
 - **On the map** (`map.js` `drawStorm`, owner's picks 2026-12-14: « A and B », light yellow lightning, clouds greyer with
-  force): the clouds go from white at force 7 to storm grey at 12 (`grey`, every puff pass and the core). Under
+  force; 2026-12-16: clouds like his satellite photo): the clouds are seen from above (`mapstorm.js` `stormCloud`):
+  spiral arms (three for a tropical cyclone, a comma of two for a winter storm), thick and dense at the centre, broken
+  into stretches at the edge and streaked by the wind, bright cloud patches loose in the gaps between the arms and past
+  their ends (owner's ask: « patches of clouds that are separated from the main spiral arcs »), and a dark, sharp eye
+  only when the cyclone is big enough on screen (smaller, it read as a dot at the end of the track). The arms reach 92 %
+  of the danger radius so the loose patches stay inside it. They go from white at force 7 to storm grey at 12 (`grey`);
+  the force colour lives only in the badge. Painted once per storm on a layer (radius rounded to ~13 % steps, capped
+  at 420 device pixels, so a zoom repaints rarely) that turns slowly, with a soft shadow below; the same smooth look on
+  every map style (owner's pick « A. Satellite » over flat pixel steps on the pixel maps). Under
   `HURRICANE.force` a storm keeps its soft halo in the force colour. From it: the sea darkens under the storm, rain
   hatches it over the danger zone (`s.radius`, where its force applies), with no line at its edge (owner's pick
   2026-12-14, « B. No line », after v0.044's hatched ultramarine rim on a cream line was « a bit too much »; a thin line
   with a soft inner glow was the other option; the avoid-or-cross window still warns every ship before it enters), and the eye's
   forecast track is drawn (`stormTrack`: the same `stepStorm` as the simulation, so it is exact; up to 72 h, an ink
   line on a cream halo, an arrow, ink diamonds « 1 » « 2 » at 24 and 48 h, cut around every port ring so no home ring
-  is crossed out). At force 11–12, light yellow bolts with an ink outline (`lightning`: one at 11, two at 12) flash about
-  once a second behind the eye (opposite its heading, never straight under it: the ports ahead and the force label stay
-  readable); with ☰ → Animations off they stay still. Design coordination's flags fixed before the pick: no red or orange
-  (pirates, embargo, company Rouge and Orange), no indigo (legend and shadow victory colours), no charcoal (oil spills),
-  neutral greys (slate blue read as violet).
+  is crossed out). At force 11–12, lightning in the clouds (`lightning`: one cell at 11, two at 12, each at its own
+  rhythm): a thin forked bolt in light yellow, no ink outline, and the cloud whitening around it, a quick double flash
+  about once a second behind the eye (opposite its heading, never straight under it: the ports ahead and the force label
+  stay readable); with ☰ → Animations off they stay still. The glow is white, not yellow (Design coordination: a yellow
+  glow read as the halo of a force 7–8 storm, the gold pulse of a ship found from the fleet, or a port light at night).
+  Design coordination's flags fixed before the 2026-12-14 pick: no red or orange (pirates, embargo, company Rouge and
+  Orange), no indigo (legend and shadow victory colours), no charcoal (oil spills), neutral greys (slate blue read as
+  violet).
 
 The refinery crisis was the owner's call to make tankers less of a safe default (CLAUDE.md); it is
 shown in news, important notifications and the tankers' Contracts tab. The AI's virtuous leaning
