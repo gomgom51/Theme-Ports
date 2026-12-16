@@ -1026,9 +1026,16 @@ export class MapView {
 
       // Route prévisualisée (onglet « Appareiller »).
       const routes = []; // [points, depuis, couleur, tirets, largeur, route] : redessinées plus claires la nuit
+      // Régions sur la carte (ui/seamap.js) : leur couleur suit les routes habituelles, celles que suivent aussi nos
+      // routes ; un liseré crème sous chaque tiret (comme la nuit) les empêche de s'y fondre, surtout dans sa couleur.
+      const onLanes = !!seaMapKey(state) && (this.seaRegions || seaMapShown());
+      const cased = (points, from, color, dash, width, route) => {
+        if (onLanes) this.polyline(g, points, from, 'rgba(251,248,241,0.85)', dash, width + 2.4, route);
+        this.polyline(g, points, from, color, dash, width, route);
+      };
       if (this.preview) {
         routes.push([this.preview.points, 0, 'rgba(15,111,118,0.95)', [7, 5], 2.4]);
-        this.polyline(g, ...routes[0]);
+        cased(...routes[0]);
         // Port d'arrivée : un anneau pour le repérer d'un coup d'œil.
         const end = this.preview.points[this.preview.points.length - 1];
         if (end) {
@@ -1052,7 +1059,7 @@ export class MapView {
         const co = state.companies[ship.owner].color;
         const dash = selected ? [6, 4] : [4, 4], width = selected ? 2.2 : 1.4;
         routes.push([route.points, ship.voyage.progress, co, dash, width, route]);
-        this.polyline(g, route.points, ship.voyage.progress, alpha(co, selected ? 0.95 : 0.5), dash, width, route);
+        cased(route.points, ship.voyage.progress, onLanes ? co : alpha(co, selected ? 0.95 : 0.5), dash, width, route);
       }
       // La nuit : liseré crème sous chaque tiret et couleur pleine, comme les noms des pays (côté nuit seulement).
       if (routes.length) nightRoutes(this, g, (lg) => {
