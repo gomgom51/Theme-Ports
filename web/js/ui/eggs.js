@@ -2,12 +2,17 @@
 // (ui/mapeggs.js). Rien qui compte (choix du propriétaire, 2026-12-05) : un mot au baptême, une brève dans le journal,
 // une ligne du journal de bord, un clin d'œil à l'encaissement ou après une fouille. Joueurs seulement. Tout nom reconnu
 // joue d'abord le son du secret trouvé (sons/nom-reconnu.mp3, choix du propriétaire, 2026-12-05).
-import { PORTS } from '../data/ports.js';
-import { eggFor, voiceEggFor, comboFor } from '../data/eggs.js';
+import { PORTS, PORT_IDS } from '../data/ports.js';
+import { SHIP_TYPES } from '../data/ships.js';
+import { eggFor, voiceEggFor, comboFor, refusedFor } from '../data/eggs.js';
 import { news, shipLog } from '../sim/core.js';
-import { homeOf } from '../sim/home.js';
-import { HOURS_PER_DAY } from '../sim/util.js';
-import { h, dialog } from './dom.js';
+import { homeOf, familyBlocked } from '../sim/home.js';
+import { planVoyage } from '../sim/actions.js';
+import { isEmbargoed } from '../sim/shady.js';
+import { portStormOf } from '../sim/hurricanes.js';
+import { onOrders } from '../sim/orders.js';
+import { HOURS_PER_DAY, START_YEAR } from '../sim/util.js';
+import { h, dialog, toast } from './dom.js';
 
 const SECRET_LEN = 1.6; // secondes entre le son d'un nom reconnu et le son propre de l'œuf
 const humanOwned = (state, ship) => !!state.companies[ship.owner]?.human;
@@ -39,6 +44,17 @@ function christen(app, egg, combo = null) {
   else if (egg.on?.includes('rename')) app.audio.playEgg(egg, SECRET_LEN);
 }
 
+// Nom de navire ou de capitaine que sa compagnie ne peut pas porter (data/eggs.js, refusedFor : « Half-Life 3 » chez
+// Valve) : le mot du refus et le bruit de la panne sèche, comme un nom de compagnie refusé ; le nom ne passe pas.
+export function nameRefused(app, ship, name) {
+  const co = app.state.companies[ship.owner];
+  const why = co?.human ? refusedFor(name, co.name) : null;
+  if (!why) return false;
+  toast(why, { kind: 'warn', timeout: 6000 });
+  app.audio.play('nofuel');
+  return true;
+}
+
 // Navire baptisé ou rebaptisé (✎ sur sa fiche).
 export function shipNamed(app, ship) {
   const egg = shipVoice(ship);
@@ -49,9 +65,29 @@ export function shipNamed(app, ship) {
   if (egg.every || egg.arriveEvery) namedAt.set(namedKey(ship, egg), ship.st?.n ?? 0);
   if (egg.cash) cashCount.delete(ship.id); // un navire « Flint » : le perroquet parle au premier encaissement qui suit
   if (egg.mirror) return; // un nom de capitaine : sa voix seulement
-  const line = combo?.toast || egg.toast;
+  const to = egg.pickRoute ? pickRoute(app, ship) : null;
+  const line = combo?.toast || (egg.pickRoute && !to ? egg.toastBusy : egg.toast);
   if (line) app.toast(`✨ ${line}`, { timeout: 5000 });
   if (egg.news) news(app.state, egg.news(ship, app.state.companies[ship.owner]), { company: ship.owner, kind: 'fleet' });
+  if (to) { app.form.dest[ship.id] = to; app.open('ship', ship.id, 'depart'); }
+}
+
+// « Skynet » (choix du propriétaire, 2026-12-15) : le navire choisit lui-même sa première route. Une destination
+// seulement, réglée dans Appareiller : il ne part jamais seul, le joueur garde la main (et peut en choisir une autre).
+// Un port au hasard parmi les douze plus proches où l'on peut aller sans histoire : à quai, sans contrat ni travail
+// au noir en cours, ni départ déjà prévu ou ordres permanents ; port accessible (tirant d'eau, autonomie, liste noire,
+// pollution : planVoyage), ni glaces, ni embargo, ni ouragan, ni port familial fermé. Rien ne compte : aucun tirage de
+// la partie (Math.random), le même choix que le joueur aurait pu faire.
+function pickRoute(app, ship) {
+  const { state, ctx } = app;
+  if (ship.status !== 'port' || ship.plan || ship.cargo?.contractId || ship.dark || onOrders(ship)) return null;
+  const company = state.companies[ship.owner], speed = SHIP_TYPES[ship.type].speed;
+  const ok = PORT_IDS.filter((p) => p !== ship.port && !isEmbargoed(p) && !portStormOf(state, p) && !familyBlocked(state, company, p))
+    .map((p) => ({ p, v: planVoyage(state, ctx, ship, p, speed) }))
+    .filter(({ v }) => !v.error && !v.iceRisk)
+    .sort((a, b) => a.v.nm - b.v.nm)
+    .slice(0, 12);
+  return ok.length ? ok[Math.floor(Math.random() * ok.length)].p : null;
 }
 
 // Capitaine baptisé ou rebaptisé (fiche du navire → Équipage).
@@ -162,11 +198,29 @@ export function cashQuip(app, ship) {
   if (egg.file && (n - 1) % (egg.cashEvery || 1) === 0) app.audio.playEgg(egg, CASH_LEN);
 }
 
-// Une fois par jour de jeu : le pari du tour du monde. On cumule la longitude parcourue (signée) et on garde un repère
-// par jour ; un écart de 360° avec un repère de moins de `wager` jours, et le pari est tenu (une fois par navire).
+// Le jour dit d'une compagnie (`day`, Cyberdyne) : le mot et la brève, une fois, quand la partie passe ce jour-là (le jour
+// d'avant est retenu pour la séance : un chargement après la date ne rejoue rien).
+const dayOf = (iso) => { const [y, m, d] = iso.split('-').map(Number); return (Date.UTC(y, m - 1, d) - Date.UTC(START_YEAR, 0, 1)) / 864e5; };
+let seen = { state: null, day: 0 };
+function companyDays(app, day) {
+  const prev = seen.state === app.state ? seen.day : day;
+  seen = { state: app.state, day };
+  for (const co of app.state.companies) {
+    const egg = companyEgg(co);
+    if (!egg?.day || !(prev < dayOf(egg.day) && dayOf(egg.day) <= day)) continue;
+    app.audio.play('secret');
+    if (egg.dayToast) app.toast(`✨ ${egg.dayToast(co)}`, { timeout: 10000 });
+    if (egg.dayNews) news(app.state, egg.dayNews(co), { company: co.id, kind: 'fleet' });
+  }
+}
+
+// Une fois par jour de jeu : le jour dit des compagnies (plus haut), puis le pari du tour du monde. On cumule la longitude
+// parcourue (signée) et on garde un repère par jour ; un écart de 360° avec un repère de moins de `wager` jours, et le pari
+// est tenu (une fois par navire).
 export function eggsDaily(app) {
   const { state, ctx } = app;
   const day = Math.floor(state.t / HOURS_PER_DAY);
+  companyDays(app, day);
   for (const ship of state.ships) {
     const egg = ship.captainName ? captainEgg(ship) : null;
     if (!egg?.wager || !humanOwned(state, ship)) continue;

@@ -1425,7 +1425,7 @@ function loop(now) {
       const day = Math.floor(app.state.t / HOURS_PER_DAY);
       const notes = tick(app.state, ctx, 1);
       if (notes.length) changed = true;
-      if (Math.floor(app.state.t / HOURS_PER_DAY) !== day) eggsDaily(app); // œufs de Pâques : le pari du tour du monde
+      if (Math.floor(app.state.t / HOURS_PER_DAY) !== day) eggsDaily(app); // œufs de Pâques : le jour dit de Cyberdyne, le pari du tour du monde
       if (Math.floor(app.state.t / HOURS_PER_DAY) !== day && (app.state.t / HOURS_PER_DAY) % 7 === 0) autoSave(app.state);
       else if (notes.length && app.state.settings.hardcore) autoSave(app.state); // issues définitives : enregistré avant d'être montré
       if (staleTab) { acc = 0; break; }

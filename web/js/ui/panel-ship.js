@@ -1,7 +1,7 @@
 // Fiche d'un navire : contrats, négoce, escale, départ, voyage en cours, journal.
 import { familyDiscount, familyBlocked, winterPayK, gradeBonus, seaLearnK, greenVirtueK } from '../sim/home.js';
 import { depotShipBox } from './depot.js';
-import { shipNamed, captainNamed, cashQuip, sailAsk } from './eggs.js';
+import { shipNamed, captainNamed, cashQuip, sailAsk, nameRefused } from './eggs.js';
 import { searchText } from './panels.js';
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { SHIP_TYPES, CAPTAIN_NAMES, SURVEY } from '../data/ships.js';
@@ -311,7 +311,7 @@ export function shipPanel(app, id, tab) {
     headerActions: [
       h('button.icon-btn', { title: 'Renommer', 'aria-label': 'Renommer', onclick: async () => {
         const n = await promptBox('Renommer le navire', ship.name);
-        if (!n || !app.act(() => act.renameShip(state, ship.id, n))?.ok) return;
+        if (!n || nameRefused(app, ship, n) || !app.act(() => act.renameShip(state, ship.id, n))?.ok) return; // « Half-Life 3 » chez Valve (ui/eggs.js)
         shipNamed(app, ship); // œuf de Pâques : ce nom cache un mot, un son, une touche sur la carte (data/eggs.js)
       } }, '✎'),
       h('button.icon-btn', { title: 'Centrer sur la carte', 'aria-label': 'Centrer sur la carte', onclick: () => app.focusShip(ship.id) }, '◎'),
@@ -901,7 +901,7 @@ function captainCard(app, ship) {
   if (ship.owner !== app.ui.activeCompany) return ship.captainName ? h('p.captain-line', [crewPic('🧑‍✈️'), h('span', 'Capitaine'), h('b', { 'data-no-tr': '' }, ship.captainName)]) : null;
   const rename = async () => {
     const v = await promptBox('Nom du capitaine', ship.captainName || '', `Capitaine du ${ship.name}`);
-    if (v) { ship.captainName = v.slice(0, 30); captainNamed(app, ship); app.refresh(); }
+    if (v && !nameRefused(app, ship, v)) { ship.captainName = v.slice(0, 30); captainNamed(app, ship); app.refresh(); }
   };
   if (ship.captainName) {
     return h('p.captain-line', [crewPic('🧑‍✈️'), h('span', 'Capitaine'), h('b', { 'data-no-tr': '' }, ship.captainName),
@@ -911,7 +911,11 @@ function captainCard(app, ship) {
   const used = new Set(state.ships.map((s) => s.captainName).filter(Boolean));
   const free = CAPTAIN_NAMES.filter((n) => !used.has(n));
   const input = h('input.input', { maxlength: 30, placeholder: 'Nom du capitaine', 'aria-label': 'Nom du capitaine' });
-  const save = () => { const v = input.value.trim(); if (v) { ship.captainName = v.slice(0, 30); captainNamed(app, ship); app.refresh(); } };
+  const save = () => {
+    const v = input.value.trim();
+    if (v && nameRefused(app, ship, v)) { input.value = ''; return; } // « Half-Life 3 » chez Valve (ui/eggs.js)
+    if (v) { ship.captainName = v.slice(0, 30); captainNamed(app, ship); app.refresh(); }
+  };
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') save(); });
   return h('div.card.captain-card', [crewPic('🧑‍✈️'), h('div.card-main', [
     h('div.card-title', 'Un capitaine qui a fait ses preuves'),
