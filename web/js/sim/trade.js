@@ -554,8 +554,7 @@ export function lenderTerms(company, port, dest = false) {
   const why = company.confidence < F.minRep ? `confiance ${F.minRep} exigée` : null;
   return { port, profile: key, label: F.label, ltv, rate, track, why, dest };
 }
-export const loanOwed = loanOwedAt;
-export const loanInterest = (loan, t) => loanOwedAt(loan, t) - loan.amount;
+const loanInterest = (loan, t) => loanOwedAt(loan, t) - loan.amount;
 // Crée le prêt au moment de l'achat (appelé par buyCargo, qui a déjà vérifié la trésorerie).
 export function openLoan(state, company, ship, terms, cost) {
   const amount = Math.round((cost * (terms.share ?? terms.ltv)) / 1000) * 1000;
@@ -579,7 +578,7 @@ export function settleLoan(state, company, ship, port, credit = true) {
 export function loanToDebt(state, company, ship, late = false) {
   const loan = ship.cargo?.loan;
   if (!loan) return 0;
-  const owed = loanOwed(loan, state.t) + (late ? loan.amount * FINANCE.lateFee : 0);
+  const owed = loanOwedAt(loan, state.t) + (late ? loan.amount * FINANCE.lateFee : 0);
   company.debt += owed;
   ship.cargo.loan = null;
   shipLog(state, ship, late ? `Prêt sur cargaison échu : ${money(owed)} passent en dette bancaire` : `Cargaison perdue : le prêt (${money(owed)}) passe en dette bancaire`);

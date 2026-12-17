@@ -21,6 +21,7 @@ export const KEYS = {
   darkNews: 'pda-dark-news', // ui/scenes.js (les suites d'une affaire noire dans les nouvelles : scène, ou une notification)
   hostileScenes: 'pda-hostile-scenes', // ui/scenes.js (première offre de rachat d'une rivale : scène, ou une notification)
   brawlScenes: 'pda-brawl-scenes', // ui/scenes.js (bagarre d'équipage sur les quais : scène, ou une notification)
+  voteScenes: 'pda-vote-scenes', // ui/scenes.js (vote des actionnaires sur une offre de rachat : le film, ou la notification)
   shipStyle: 'pda-ship-style', // ui/pixelship.js (fin ou gros pixels)
   mapShipView: 'pda-map-ship-view', // ui/mapheading.js (navires de la carte : de profil, trois quarts ou du dessus)
   mapNight: 'pda-map-night', // ui/mapambient.js (nuit à l'heure réelle sur la carte)

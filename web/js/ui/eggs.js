@@ -13,6 +13,7 @@ import { portStormOf } from '../sim/hurricanes.js';
 import { onOrders } from '../sim/orders.js';
 import { HOURS_PER_DAY, START_YEAR } from '../sim/util.js';
 import { h, dialog, toast } from './dom.js';
+import { unlockTracks } from './profile.js';
 
 const SECRET_LEN = 1.6; // secondes entre le son d'un nom reconnu et le son propre de l'œuf
 const humanOwned = (state, ship) => !!state.companies[ship.owner]?.human;
@@ -65,11 +66,20 @@ export function shipNamed(app, ship) {
   if (egg.every || egg.arriveEvery) namedAt.set(namedKey(ship, egg), ship.st?.n ?? 0);
   if (egg.cash) cashCount.delete(ship.id); // un navire « Flint » : le perroquet parle au premier encaissement qui suit
   if (egg.mirror) return; // un nom de capitaine : sa voix seulement
+  nameSong(app, egg);
   const to = egg.pickRoute ? pickRoute(app, ship) : null;
   const line = combo?.toast || (egg.pickRoute && !to ? egg.toastBusy : egg.toast);
   if (line) app.toast(`✨ ${line}`, { timeout: 5000 });
   if (egg.news) news(app.state, egg.news(ship, app.state.companies[ship.owner]), { company: ship.owner, kind: 'fleet' });
   if (to) { app.form.dest[ship.id] = to; app.open('ship', ship.id, 'depart'); }
+}
+
+// La chanson d'un nom (`song`, « Grand Taurus ») : une fois, à la place de la musique de la partie (rien si la musique est
+// coupée), puis la partie reprend la sienne ; débloquée au juke-box même sans le son.
+function nameSong(app, egg) {
+  if (!egg.song) return;
+  unlockTracks([egg.song]);
+  app.audio.playSong(egg.song);
 }
 
 // « Skynet » (choix du propriétaire, 2026-12-15) : le navire choisit lui-même sa première route. Une destination
@@ -100,6 +110,7 @@ export function captainNamed(app, ship) {
   if (egg.every || egg.arriveEvery) namedAt.set(namedKey(ship, egg), ship.st?.n ?? 0); // sa voix au premier départ (ou à la première arrivée) qui suit
   const line = combo?.toast || egg.toast;
   if (line) app.toast(`✨ ${line}`, { timeout: 5000 });
+  nameSong(app, egg);
   if (egg.wager) ship.fogg = null; // le pari repart du jour du baptême
   cashCount.delete(ship.id); // le perroquet parle au premier encaissement après le baptême
   if (egg.homeFile) ship.eggHome = 0; // sa voix au premier retour au port d'attache qui suit

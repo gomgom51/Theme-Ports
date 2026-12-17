@@ -3,13 +3,11 @@
 // l'équipement de près (× 2 ou × 4), le navire équipé en mer. Navires du monde (jamais la couleur du joueur), des modèles
 // d'aujourd'hui : ces équipements se posent sur des navires qui naviguent déjà.
 import { W, H, hash, clamp01, ease, R, bands, sea, person, line, disc, smoke, vignette, gulls, cloud, DAY } from './pixel.js';
-import { sceneShip, bowAt, deckUnder } from './sceneship.js';
+import { worldShip, WORLD_HULL, bowAt, deckUnder } from './sceneship.js';
 
 const CUT = [2.6, 4.8]; // plan large, gros plan, plan large
 const PI = Math.PI;
 // Coque des navires du monde : le gris-bleu neutre #2c3e50 (celui des navires d'autrui) ; jamais la couleur d'une compagnie.
-const WORLD_HULL = '#2c3e50';
-const worldShip = (type, opts = {}) => sceneShip({}, 'box', { type, color: WORLD_HULL, name: '', laden: false, ...opts });
 const CYAN = '#5fe0f0', CYAN_D = '#1f7f90';
 const SKY = ['#8ab8d8', '#a4c8e0', '#bed8e8', '#d4e4ee'];
 

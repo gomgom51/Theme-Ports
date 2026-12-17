@@ -10,18 +10,18 @@
 //  5. Pas d'export que personne n'utilise (code mort), pas d'import inutilisé.
 //  6. Les petits formats locaux retirés au ménage (fr, pc, k$, fmtM…) ne sont plus appelés : une branche
 //     écrite avant le ménage qui les appelle encore plante à l'écran (« fr is not defined »).
-// Rapport seulement (n'échoue pas) : dépendances circulaires entre modules de sim/.
+//  7. Pas de nom local (non exporté) déclaré et jamais lu : du code mort que la règle 5 ne voit pas.
+//  8. Pas de nouvelle boucle d'imports dans sim/ : celles d'aujourd'hui sont dans KNOWN_KNOTS (à défaire peu à peu,
+//     la liste ne fait que rétrécir) ; chaque module de sim/ et data/ se charge seul, en premier, sans planter (une boucle
+//     d'imports qui lit un nom au chargement donne « Cannot access … before initialization », écran noir).
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, relative, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const WEB = join(ROOT, 'web/js');
 // Exports gardés exprès alors que rien ne les importe (avec la raison).
-const KEEP_EXPORTS = {
-  'sim/crew.js:crewMaxed': 'pour le fil « ordres permanents » (choix du capitaine), PR #43',
-  'sim/crew.js:loseBriscardPoint': 'pour le fil « ordres permanents » (reprise en main du capitaine), PR #43',
-};
+const KEEP_EXPORTS = {};
 
 function walk(dir, out = []) {
   for (const f of readdirSync(dir)) {
@@ -152,7 +152,17 @@ for (const f of files) {
   }
 }
 
-// Rapport : dépendances circulaires dans sim/ (à défaire peu à peu ; voir docs/code-health.md).
+// 7. Noms locaux (non exportés) déclarés au niveau du fichier et jamais lus ailleurs dans ce fichier.
+for (const f of files) {
+  const c = code.get(f);
+  for (const m of c.matchAll(/^(?:async\s+)?(?:function\*?\s+([\w$]+)|(?:const|let)\s+([\w$]+)\s*=)/gm)) {
+    const name = m[1] || m[2];
+    const rest = c.slice(0, m.index) + c.slice(m.index + m[0].length);
+    if (!used(name, rest)) problems.push(`${rel(f)}:${lineOf(c, m.index)}  nom local jamais lu : ${name} (code mort, à retirer)`);
+  }
+}
+
+// 8. Dépendances circulaires dans sim/.
 const simFiles = files.filter((f) => rel(f).startsWith('sim/'));
 const deps = new Map(simFiles.map((f) => {
   const out = new Set();
@@ -162,24 +172,48 @@ const deps = new Map(simFiles.map((f) => {
   }
   return [f, out];
 }));
-const cycles = new Set();
-for (const start of simFiles) {
-  const stack = [[start, [start]]];
-  const seen = new Set();
-  while (stack.length) {
-    const [node, path] = stack.pop();
-    for (const next of deps.get(node)) {
-      if (next === start && path.length > 1) {
-        const names = path.map((p) => rel(p).slice(4, -3));
-        const k = names.indexOf(names.slice().sort()[0]);
-        cycles.add([...names.slice(k), ...names.slice(0, k)].join(' → '));
-      } else if (!seen.has(next) && path.length < 4) { seen.add(next); stack.push([next, [...path, next]]); }
+// Les nœuds : groupes de modules qui s'importent en boucle (composantes fortement connexes, Tarjan).
+const knots = [];
+{
+  let n = 0; const idx = new Map(), low = new Map(), stack = [], on = new Set();
+  const visit = (v) => {
+    idx.set(v, n); low.set(v, n); n++; stack.push(v); on.add(v);
+    for (const w of deps.get(v)) {
+      if (!idx.has(w)) { visit(w); low.set(v, Math.min(low.get(v), low.get(w))); } else if (on.has(w)) low.set(v, Math.min(low.get(v), idx.get(w)));
     }
-  }
+    if (low.get(v) === idx.get(v)) {
+      const k = []; let w;
+      do { w = stack.pop(); on.delete(w); k.push(rel(w).slice(4, -3)); } while (w !== v);
+      if (k.length > 1) knots.push(k.sort());
+    }
+  };
+  for (const f of simFiles) if (!idx.has(f)) visit(f);
+}
+// Les nœuds connus au 2026-12-17 (docs/code-health.md, dette) : un module en sort quand on défait sa boucle (le retirer
+// ici), aucun n'y entre, et deux nœuds ne se rejoignent jamais.
+const KNOWN_KNOTS = [
+  ['actions', 'dark', 'depot', 'hurricanes', 'mafia', 'plots', 'shadow', 'shady', 'takeover', 'victory'],
+  ['clients', 'core', 'economy', 'equipment', 'honours', 'ice'],
+];
+for (const k of knots) {
+  const home = KNOWN_KNOTS.filter((K) => k.some((m) => K.includes(m)));
+  const extra = k.filter((m) => !KNOWN_KNOTS.some((K) => K.includes(m)));
+  if (home.length !== 1 || extra.length) problems.push(`sim/  nouvelle boucle d'imports : ${k.join(', ')} (descendre la fonction partagée dans un module feuille, docs/code-health.md règle 8)`);
+}
+const freed = KNOWN_KNOTS.flat().filter((m) => !knots.some((k) => k.includes(m)));
+if (freed.length) problems.push(`tools/code-check.mjs  sorti des boucles, à retirer de KNOWN_KNOTS : ${freed.join(', ')}`);
+
+// 8 (suite). Chaque module de sim/ et data/ se charge seul et en premier (une boucle qui lit un nom importé au chargement
+// plante selon l'ordre des imports : « Cannot access 'x' before initialization »).
+if (!process.argv.includes('--fast')) {
+  const { execFile } = await import('node:child_process');
+  const mods = files.filter((f) => /^(sim|data)\//.test(rel(f)));
+  const run = (f) => new Promise((ok) => execFile(process.execPath, ['--input-type=module', '-e', `await import(${JSON.stringify(pathToFileURL(f).href)})`], { timeout: 20000 }, (err, _o, e) => ok(err ? `${rel(f)}  ne se charge pas seul : ${(e.split('\n').find((l) => /Error/.test(l)) || err.message).trim().slice(0, 140)}` : null)));
+  for (let i = 0; i < mods.length; i += 8) for (const p of await Promise.all(mods.slice(i, i + 8).map(run))) if (p) problems.push(p);
 }
 
-if (process.argv.includes('--cycles')) for (const c of [...cycles].sort()) console.log(`  cycle : ${c}`);
-console.log(`${files.length} fichiers vérifiés ; ${cycles.size} dépendances circulaires dans sim/ (rapport seulement, --cycles pour la liste).`);
+if (process.argv.includes('--cycles')) for (const k of knots) console.log(`  boucle : ${k.join(', ')}`);
+console.log(`${files.length} fichiers vérifiés ; ${knots.flat().length} modules de sim/ pris dans ${knots.length} boucles d'imports connues (--cycles pour la liste).`);
 if (problems.length) {
   console.log(`\n${problems.length} problème(s) :\n${problems.map((p) => `  ${p}`).join('\n')}`);
   console.log('\nRègles et raisons : docs/code-health.md');

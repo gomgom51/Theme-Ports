@@ -39,10 +39,12 @@ import { initPanelSize, gripAfter } from './ui/panelsize.js';
 import { portPlaque } from './ui/portplaque.js';
 import { initWorldNow, stepWorldNow } from './ui/worldnow.js';
 import { initSeaOrder, stepSeaOrder } from './ui/seaorder.js';
+import { initSeaHeld } from './ui/seaheld.js';
 import { hasUnread } from './ui/newspaper.js';
 import { brawlVoices, companiesNamed, eggsDaily, piratesAttacked, searchQuip, shipHome } from './ui/eggs.js';
 import { onBreath } from './ui/mapeggs.js';
-import { SCENES, showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, campaignScenesOn, darkNewsOn, councilScenesOn, depotScenesOn, hurricaneScenesOn, brawlScenesOn, PAID_VARIANTS, shipKind } from './ui/scenes.js';
+import { SCENES, showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, campaignScenesOn, darkNewsOn, councilScenesOn, depotScenesOn, hurricaneScenesOn, brawlScenesOn, voteScenesOn, PAID_VARIANTS, shipKind } from './ui/scenes.js';
+import { nextVoteStyle, voteBallots } from './ui/votescene.js';
 import { hurricaneWindow } from './ui/hurricane.js';
 import { sceneShipOf, sceneListing, LISTING_COLOR } from './ui/sceneship.js';
 import { EVENT_SCENES } from './ui/scenes-world.js';
@@ -353,7 +355,7 @@ function updateStandings(s, me) {
   el.hidden = false;
   if (el.dataset.key === key) return;
   el.dataset.key = key;
-  el.replaceChildren(...rows.map((r, i) => h('span.standings-row', { class: [r.company.id === me ? 'me' : '', r.company.bankrupt ? 'out' : ''].join(' ') }, [
+  el.replaceChildren(...rows.map((r, i) => h('span.standings-row', { class: [r.company.id === me ? 'me' : '', r.company.bankrupt ? 'out' : ''].join(' '), 'data-co': r.company.id }, [
     h('span.standings-rank', MEDALS[i] || `${i + 1}.`),
     h('span.standings-logo', { html: logoBadge(r.company.logo, r.company.color, 22) }),
     h('span.standings-name', r.company.name),
@@ -818,6 +820,15 @@ function brawlSceneOpts(n) {
   return { variant: n.won ? 'win' : 'lose', title: n.won ? 'Bagarre gagnée' : 'Bagarre perdue', port: n.port, by: n.by, rival, rivalColor: rival ? companyColor(rival.owner) : null };
 }
 
+// Le vote des actionnaires sur une offre de rachat (sim/takeover.js, note.vote) : un film puis l'autre (ui/votescene.js),
+// aux couleurs et emblèmes des deux compagnies ; les bulletins suivent la chance annoncée, la majorité le verdict.
+function voteSceneOpts(n, text) {
+  const v = n.vote, b = app.state.companies[v.by], t = app.state.companies[v.target], style = nextVoteStyle();
+  const title = n.company === v.target ? (v.yes ? 'Vos actionnaires vendent' : 'Vos actionnaires refusent')
+    : v.yes ? `Les actionnaires de ${t.name} acceptent` : `Les actionnaires de ${t.name} refusent`;
+  return { title, text, color: b.color, variant: { style, yes: v.yes, votes: voteBallots(style === 'balls' ? 7 : 6, v.odds ?? 0.5, v.yes, v.id ?? 0), buyer: { color: b.color, logo: b.logo }, target: { color: t.color, logo: t.logo } } };
+}
+
 function handleNotes(notes) {
   let paused = false, switched = false;
   const scenes = scenesOn();
@@ -1113,11 +1124,25 @@ function handleNotes(notes) {
       } else { app.audio.play('pause'); popup(react); }
       continue;
     }
-    if (n.kind === 'takeover') { app.audio.play('cash'); toast(prefixOf(n) + n.text, { kind: 'money', timeout: 10000 }); continue; }
+    // Le verdict des actionnaires : le film (☰ → Scènes « Vote des actionnaires »), sinon la notification d'avant.
+    const voteFilm = n.vote && scenes && voteScenesOn() && app.state.companies[n.vote.by] && app.state.companies[n.vote.target];
+    if (n.kind === 'takeover') {
+      if (voteFilm) playScene('vote', voteSceneOpts(n, prefixOf(n) + n.text));
+      else { app.audio.play('cash'); toast(prefixOf(n) + n.text, { kind: 'money', timeout: 10000 }); }
+      continue;
+    }
+    if (n.vote && n.kind === 'info' && voteFilm) { playScene('vote', voteSceneOpts(n, prefixOf(n) + n.text)); continue; } // un refus
     if (n.kind === 'absorbed') {
+      if (voteFilm) playScene('vote', voteSceneOpts(n, prefixOf(n) + n.text));
       app.speed = 0;
       app.audio.play('sunk');
       popup(() => dialog({ title: 'Votre compagnie est rachetée', body: h('p', n.text), buttons: [{ label: 'Compris', value: 'ok', kind: 'primary' }] }));
+      continue;
+    }
+    if (n.kind === 'bidRisk') { // votre offre ne tient plus d'ici le vote (sim/takeover.js)
+      app.audio.play('bell');
+      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: 'Concurrents', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', 'domination', 'concurrents'); } });
+      if (app.state.settings.autoPause) paused = true;
       continue;
     }
     if (n.kind === 'takeoverRisk') {
@@ -1614,6 +1639,7 @@ if ('serviceWorker' in navigator && !isAndroid() && (location.protocol === 'http
 }
 
 $('#standings').addEventListener('click', () => app.open('victory', 'domination', 'classement'));
+initSeaHeld(app); // survol d'une compagnie au classement : ses régions tenues, sur la carte et dans une petite carte
 
 // ---------- Lancement ----------
 initTooltips();

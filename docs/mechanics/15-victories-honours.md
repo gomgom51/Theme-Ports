@@ -248,15 +248,20 @@ is a brilliant idea » and his ask for a cargo-size compromise (« not only smal
   leaving the 12 months are not counted). The region table shows ⛵ +points on such a region of yours (⚠ in red when
   they take it; the ships, dates and outcome on hover), and the important notifications warn as soon as ships already
   under way would take it (`ui/alerts.js`).
-- **Buyouts** stay as built ([14](14-rivalry-takeovers.md)), an optional shortcut: the ships kept score from the
-  buyout, the bought company's points leave with it. No blacklist rule: a blacklisted company's honest voyages count.
+- **Buyouts** ([14](14-rivalry-takeovers.md): an offer, a fee per try, the shareholders' vote since 2026-12-17), an
+  optional shortcut: the ships kept score from the buyout; the bought company's points stay in its regions as nobody's
+  until they leave the twelve months (`ghostPts`: counted in the region's total, never a holder; grey hatched segment
+  in the region table, `.sea-ghost`). A company ruined (bankrupt, not bought) loses its points. No blacklist rule: a
+  blacklisted company's honest voyages count.
 - **On screen** (no new button): the 🚩 medal's « La course » tab shows the region table under the race
   card (hover its title = the whole rule with the points scale), by continent: a bar per region stacked by company colour with a tick at 50 %, the
   holder and its share (« à vous », « personne », « trop peu de trafic »), your own share and « ▲ à portée » for your
   closest region, and under the table one line on what holding a region gives (hover: the full advantages and the ⛵ / ⚠
   marks). While the 🚩 page is open the map is tinted by holder (nearest-port grid clipped to the sea, region
   names in the holder's colour, `ui/seamap.js`, `mapSeas` on the panel); ☰ → Affichage → « Régions sur la carte »
-  keeps the tint on all the time (`pda-sea-map`). The grid has two cells per degree, so the edge between two holders
+  keeps the tint on all the time (`pda-sea-map`). Hovering the ranking (bottom left) shows every region in its holder's
+  colour; on a company's name or emblem, only its regions, with a small card giving its count out of 16 and their names
+  (`ui/seaheld.js`, owner's picks 2026-12-17). The grid has two cells per degree, so the edge between two holders
   stays sharp (a fade would mix two colours into a third company's). On the two pixel map styles (Pixel, Pixel fin), whose
   dark textured sea swallowed the 42 % tint, the holder's colour is strong: 72 % at the port, 88 % for blue and
   turquoise hues (`STRONG`, owner's pick 2026-12-15), and the region names are in ink with a halo of the holder's colour there. Blue and turquoise holders still read as lighter sea, so their regions get a pale texture on top, on the map's pixel grid (`MARKS`, `seaMarks`, `drawSeaMarks` in `map.js`).
@@ -315,7 +320,7 @@ Each human company has its own; computer rivals have none. No random draw (seeds
 | id | Advisor | Path | Look (archetype, no real name, logo or flag) |
 |---|---|---|---|
 | max | Max Mako « le Requin » (default) | be the richest at the end, and stop the others winning first | 80s broker, slicked blond hair, pinstripes, black tie with yellow stripes, brick phone |
-| petruta | Petruța Marinescu « DG » (owner's pick 2026-12-15, replaced Prince Zafir « l'Acheteur »; « DG » from *Degetul*, the finger that moves the whole harbour; old saves move from `zafir`, `fillDefaults`) | Seul maître à bord | harbour master of Constanța (Mer Noire), about 40, Romanian, worked on every continent; portrait (owner's picks 2026-12-15: face drawn from reference photos, light-brown hair loose to the shoulders, red wool coat, black scarf, on the stone quay of her port with a moored hull and a tug far out near the horizon, at the scale of its distance (2026-12-15); `drawPetruta` = `CAST.petruta` in `ui/advisorcast.js`) and rail icon (`ADVISOR_ICONS.petruta`); while she talks the mouth stays shut and the lids drop on each « … » (`TALK.petruta.silence` frames, `quiet` in `ui/advisors.js`) and « Bine » gets the shadow of a smile (`praise`) |
+| petruta | Petruța Marinescu « DG » (owner's pick 2026-12-15, replaced Prince Zafir « l'Acheteur »; « DG » from *Degetul*, the finger that moves the whole harbour; old saves move from `zafir`, `fillDefaults`) | Seul maître à bord | harbour master of Constanța (Mer Noire), about 40, Romanian, worked on every continent; portrait (owner's picks 2026-12-15: face drawn from reference photos, light-brown hair loose to the shoulders, red wool coat, black scarf, on the stone quay of her port with a moored hull and a tug far out near the horizon, at the scale of its distance (2026-12-15); `drawPetruta` = `CAST.petruta` in `ui/advisorcast.js`) and rail icon (`ADVISOR_ICONS.petruta`); while she talks the mouth stays shut and the lids drop on each « … » (`MOUTHS.petruta.silence` frames, `quiet` in `ui/advisors.js`) and « Bine » gets the shadow of a smile (`praise`) |
 | grace | Grace Hautecœur « la Grande Dame du Conseil » (member of the maritime council, owner's pick 2026-12-09) | La plus respectée | elegant speaker in the maritime council chamber, the council's world chart behind her (owner's pick B « la grande carte », no seal, no window, empty benches) |
 | leo | Leo Kwan « le Blouson » | Compagnie légendaire | keynote CEO, black leather jacket, record chart and gold cup |
 | viktor | Viktor Grom « l'Iceberg » | La flotte fantôme | cold heavyweight, blond flat-top, commando plate carrier (no uniform, no insignia) |
@@ -380,7 +385,7 @@ open (goal, explanation, progress in the path colour), later ones by name only.
 | Leo | 1 Choisir ses records (hold one) · 2 Élargir la flotte (3 records, `ADVISE.records`; families open records) · 3 Les tenir pour de vrai (5 at once; paper records are taken back) · 4 Six months (hold 5) |
 | Viktor | (stages rewritten for the stars, 0.037) 1 Les colis (owner's ask 2026-12-08: parcels are the path's income; `MAFIA.ladder[1].parcel` (2) parcels out of one embargoed city make its gang ★2, or from a shadow home, whose gang is ★2 already, 2 parcels delivered anywhere; explains that a parcel rides on top of the cargo so a contract to the same port pays twice, strict customs pay more and search more, a caught parcel costs at least 3× its pay (`seizureFine`), an old small cargo ship hides well (discretion 4 of 5) while a bulk carrier or tanker (1 or 2 of 5) should keep to lenient customs) · 2 Les services (★3 with a gang: contacts, the three favours) · 3 La première affaire noire (one delivered; a ★3 gang posts a job a month, a week at the shadow home, without showing it, and contacts find more; Viktor says once per star which gang takes you as an associate; ★3 and ★4 kinds; terms fixed when taken, leaving one is free, late costs a mission; two lines, home or elsewhere) · 4 De la famille (★4 in Iran, Venezuela, Russia and North Korea; a catch costs a star) · 5 La liste noire (infamy 80, secret file included; sanctioned cargo `SANCTION.infamy`) · 6 Faire tomber l'ordre des mers à 10 et l'y tenir 6 mois (the gauge, what moves it, why the others push back, the hold; progress = gauge → 10 and countries at ★4) |
 
-Moments (`stepsOf`, spoken once, `again` = re-armed when lost so a restarted clock is announced again), for what the
+Moments (`momentsOf`, spoken once, `again` = re-armed when lost so a restarted clock is announced again), for what the
 road does not already say: Max number one in the ranking, `ADVISE.endMonths` (15) months before the end (time-limited
 games), a rival at 75 % of a victory and how to block it (once per rival and path, `watch`); Petruța 8 regions held
 (`domHold`, the clock starts), 3 months held (`ADVISE.domMonths`); Grace
@@ -396,7 +401,7 @@ talks about himself (« Moi, j'avais… », bragging), Viktor cold, almost never
 have one line per advisor (`VOICE`; no empty-voyage line for Viktor). Every tip opens with what to do, then why
 (owner's ask 2026-12-08: « instead of telling you what not to do, tell you what to do »): it never counts your
 mistakes. Numbers written as words in a few lines
-(« trois voyages sur quatre », « quatre pays », « six mois ») follow `ADVISE.loaded`, `DARK_COUNTRIES` and `VICTORY`;
+(« trois voyages sur quatre », « quatre pays », « six mois ») follow `ADVISE.loaded`, `DARK_FLAGS` (`sim/mafia.js`) and `VICTORY`;
 Viktor's first stage names the four embargoed countries: rewrite it if those change.
 
 Monthly tip (on the 1st, from the end of the first month, `ADVISE.tipFrom` (1, was 3 before the tips said what to do),
@@ -445,3 +450,56 @@ parcel tip, « Le gros coup » (once per big job) and the stage reminder (every 
 
 Victory roughly around year 10, every path wins sometimes, none always. See the results history in
 `CLAUDE.md` (`node tests/victories.test.mjs`).
+
+## Owner's design notes (moved from CLAUDE.md, 2026-12-17)
+
+The owner's picks for this system, as they stood in `CLAUDE.md` (moved here so each rule is written once; the sections
+above say how the code does it). Keep them up to date with the code like the rest of this file.
+
+- Victories (owner's design, "civilization approach"): the time limit still decides if nobody wins.
+  Owner's rules for balancing them (2026-12-07): simplify while balancing (remove a rule or move an existing number,
+  and say what the player has to learn), and never slow a victory with waiting time (a longer hold, a longer gap
+  between buyouts: "the player just has to hold, the gameplay becomes very passive"); a slower path must give the
+  leader more to do.
+  Sole master on board (« Maître des mers », owner's pick 2026-12-15 after his playtest: « grinding sole master is not
+  fun », the net-worth steps of 2026-12-04 scaled with size, so the first company at level 5 bought the smallest rival
+  and nobody could catch up): hold 8 of the 16 regions of the home-port picker at once, then keep them 6 months, everyone
+  warned when the clock starts, restarted under 8 (`sim/seas.js`, mechanics doc 15). A region belongs to the company with
+  more than half of its points over 12 months (12 points at least in all); a paid laden voyage (hold half full) scores in
+  its load and delivery regions, 1 to 5 points by deadweight (owner's ask: a size compromise, neither "only giants" nor
+  "only small ships"); dark jobs and parcels score nothing. Buyouts are an optional shortcut; every rival ruined or
+  bought still wins at once; blacklisted rivals not counted for that), the most respected (reputation 100: ordinary gains stop at 95,
+  each of the first five of eight deeds raises the cap by one; level 3 (owner's pick 2026-12-10, level 4 asked for the
+  sole master's 100 M$); then held six months without falling below 95,
+  so rivals warned at 75–90 % have a window to strike), legendary (hold 5 of 8 exclusive records for 6 months;
+  numbered records can be broken; owner's pick 2026-12-06: records are never blocked, but one held "on paper" (half-empty
+  or losing voyages, ships kept under 3 months) is taken back by a rival who does better for real, from half the bar,
+  "complete" ones included; owner's pick 2026-11-29: records you go after,
+  not ones that grow with fleet size: city tenders won, best single-voyage profit, laden ice-port voyages replaced the
+  30-day tonnage, total tonnage and crew experience records), shadow fleet (owner's pick 2026-12-09, « just waiting
+  for 7 years, that's not real fun »: on the international blacklist and « de la famille » (★4) with a gang of every
+  embargoed country (owner's pick 2026-12-10, it replaced « a dark job per country »), the order of the seas falls to 10
+  and holds there 6 months (owner's pick 2026-12-10, « leaves room for players to react, tension »: one world clock,
+  everyone warned, restarts above 10); the eligible company that pulled it down the most over 12 months wins, `pullOf` in
+  `sim/order.js`; no ship count). Everyone sees everyone's progress (one medal
+  per victory under the side rail, opening that path's page) and is warned at 75 % and 90 % (rule 1). Deeds are badges, records are trophies on the office shelf
+  (award scene), misdeeds are grim proofs on a dark side table; a blacklisted company's office turns ostentatious
+  (night outside, velvet, chandelier, gold bust, full safe: `paintOffice` option `shadow` in `ui/officepx.js`). The office is
+  the Office panel's background on every tab, in the ships' fine pixel style (owner's pick): level on a brass plate, clickable jukebox, the
+  figures on a paper sheet that slides over the room (`ui/officeroom.js`). Each level has its own view and furniture (owner's
+  picks): rain on the quay, a fishing harbour at dawn, the harbour mouth at sunset, skyscrapers and the sea from a
+  mahogany-and-blue-velvet floor (windows only, no paintings), above the clouds in white and black marble (no wood).
+  Trophies, deeds and misdeeds are painted smooth at screen resolution on their own layer so they stand out on purpose (`hi`
+  output of `paintOffice`, options `S`, `smooth`). The Office opens wide (owner's pick, `--panel-room-w`): each level spreads
+  out (`WIDE` in `officepx.js`), deeds lie as small medals in a sloped vitrine at the room's scale, each case has a small
+  plaque (Hauts faits, Trophées, Méfaits) and hovering any honour shows it large on a paper card; a narrow panel keeps the
+  320-pixel room. Office levels are sticky (company maturity) and gate
+  takeovers (they open at level 5) and the reputation victory.
+- Advantages of the honours (owner's pick 2026-12-08, "records, deeds and misdeeds should give some kind of rewards or
+  capacity"; `sim/perks.js`, table in mechanics doc 15): every deed, record and misdeed gives its holder one advantage
+  in its own field, written on the honour before it is earned (`perk` text, « Avantage : … »). A deed's advantage is
+  kept for good (except « Le Juste », the one deed that can be lost and won back); a record's or a misdeed's leaves with it, and the news says so. What is already signed stays as signed
+  (contract pay and payment outcome, a parcel's pay and discretion step, the length of an embargo mark, a campaign's
+  leak and parry price, a yard's delivery date): an advantage changing hands never changes a risk on the way (rule 1).
+  A new honour gets its `perk` and its function in `perks.js`, called where the rule is computed so the screen and the
+  roll agree. Knobs: `PERKS`. Not measured yet (next full balance check).

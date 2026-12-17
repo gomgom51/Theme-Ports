@@ -8,6 +8,7 @@
 import { artOf } from './futureships.js';
 import { ramp, mix, rng, emblemMask, registerView } from './pixelship.js';
 import { emblemInk } from './logos.js';
+import { BAYER } from './pixel.js';
 
 const INK = '#121b21', GLASS = '#26343c', GLASS_HI = '#4d6470', SOOT = '#1a1f23', RED = '#c4362c';
 const WHITE = '#f3efe4', RUST = '#8a4a2a', ORANGE = '#e8742c';
@@ -18,7 +19,6 @@ const LIFT_EX = 1.6; // en vol sur ses ailes, la hauteur est exagérée (comme a
 const SKY = ['#9fd0e8', '#b3dbee', '#cbe6f2', '#e2f0f5'];
 const SEA_FINE = ['#5f9aa5', '#4f8d99', '#3f7f8c', '#356f7d', '#2c5f6d', '#244f5c'];
 const SEA_CHUNKY = ['#4f8d99', '#356f7d', '#244f5c'];
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const bay = (x, y) => BAYER[(y & 3) * 4 + (x & 3)] / 16;
 
 // ---------- Maquette ----------

@@ -15,7 +15,7 @@ import { DARK_FLAGS, starIn } from '../sim/mafia.js';
 import { flagEl } from './flags.js';
 import { boardLines, listLine } from './dark.js';
 import { perkChips } from './mafia.js';
-import { SEA_RULE, seaShares, seaShare, seaHeld, seaPointsText, seaThreats } from '../sim/seas.js';
+import { SEA_RULE, seaShares, seaShare, seaHeld, seaPointsText, seaThreats, ghostPts } from '../sim/seas.js';
 import { REGIONS, SEA_PERKS, seaPerksText } from '../sim/regions.js';
 
 const D = 24;
@@ -73,7 +73,7 @@ export function raceTab(app, kind) {
   return box;
 }
 // La règle des régions en entier (au survol du titre du tableau ; la carte de la course en donne l'essentiel).
-const seaRuleTip = () => `Une région est à la compagnie qui y fait plus de la moitié des points des douze derniers mois (${SEA_RULE.floor} points au moins en tout, sinon à personne). Un voyage payé (contrat, négoce, aide d'urgence), parti la cale à moitié pleine au moins, marque ses points dans la région où il charge et dans celle où il livre, selon la taille du navire : ${seaPointsText()}. Les affaires noires et les colis ne comptent pas. À ${VICTORY.domRegions} régions, le compte à rebours de ${Math.round(VICTORY.domHoldDays / 30)} mois démarre et tout le monde est prévenu ; il repart de zéro sous ${VICTORY.domRegions}. Rachats (onglet Concurrents) : les navires gardés marquent pour vous dès le rachat, les points de la compagnie rachetée disparaissent avec elle. Racheter ou ruiner tous les concurrents en course gagne aussitôt (une compagnie de la liste noire ne s'achète pas et ne compte pas pour cela).`;
+const seaRuleTip = () => `Une région est à la compagnie qui y fait plus de la moitié des points des douze derniers mois (${SEA_RULE.floor} points au moins en tout, sinon à personne). Un voyage payé (contrat, négoce, aide d'urgence), parti la cale à moitié pleine au moins, marque ses points dans la région où il charge et dans celle où il livre, selon la taille du navire : ${seaPointsText()}. Les affaires noires et les colis ne comptent pas. À ${VICTORY.domRegions} régions, le compte à rebours de ${Math.round(VICTORY.domHoldDays / 30)} mois démarre et tout le monde est prévenu ; il repart de zéro sous ${VICTORY.domRegions}. Rachats (onglet Concurrents) : les navires gardés marquent pour vous dès le rachat ; les points de la compagnie rachetée restent dans ses régions, à personne, jusqu'à sortir des douze mois. Racheter ou ruiner tous les concurrents en course gagne aussitôt (une compagnie de la liste noire ne s'achète pas et ne compte pas pour cela).`;
 // Le tableau des régions (Maître des mers, choix du propriétaire 2026-12-15) : chaque région, la part de chaque compagnie
 // sur douze mois (barre aux couleurs des compagnies, trait à la moitié), son maître, et la vôtre ; ▲ la plus à portée.
 // Les régions et leurs maîtres sont aussi peints sur la carte tant que la page est ouverte (ui/seamap.js).
@@ -98,7 +98,9 @@ function seaTable(state, me, ctx) {
   for (const R of REGIONS) {
     const r = S[R.ix], ruler = rulers[R.ix] ?? null;
     if (R.cont !== cont) { cont = R.cont; rows.push(h('div.sea-cont', cont)); }
-    const segs = r.pts.map((p, i) => (p > 0 && !cos[i].bankrupt ? h('span', { style: { width: `${(p / r.total) * 100}%`, background: cos[i].color }, title: `${cos[i].name} : ${num(p)} points` }) : null));
+    // Les points d'une compagnie rachetée restent, à personne (gris), jusqu'à sortir des douze mois (sim/seas.js ghostPts).
+    const segs = r.pts.map((p, i) => (p <= 0 ? null : !cos[i].bankrupt ? h('span', { style: { width: `${(p / r.total) * 100}%`, background: cos[i].color }, title: `${cos[i].name} : ${num(p)} points` })
+      : ghostPts(cos[i]) ? h('span.sea-ghost', { style: { width: `${(p / r.total) * 100}%` }, title: `${cos[i].name}, rachetée : ${num(p)} points à personne, jusqu'à sortir des douze mois` }) : null));
     const who = ruler == null ? h('span.muted', r.total < SEA_RULE.floor ? 'trop peu de trafic' : 'personne')
       : ruler === me.id ? h('b', { style: { color: me.color } }, ['à vous', ` · ${pctOf(seaShare(r, me.id))}`])
       : h('span', [badge(cos[ruler], 16), ' ', h('b', { 'data-no-tr': '', style: { color: cos[ruler].color } }, cos[ruler].name), ` ${pctOf(seaShare(r, ruler))}`]);

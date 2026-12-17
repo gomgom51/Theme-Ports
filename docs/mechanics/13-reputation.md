@@ -32,7 +32,9 @@ is only read once, to convert a save.)
 
 contract `minRep` (`checkContract`), shipper `clientRep`, dispute odds and arbitration (`payments.js`),
 credit limit and interest rate (`core.js`), cargo-loan access and LTV (`trade.lenderTerms`),
-prospecting odds, takeover premium (+15 % at trust 0 to +35 % at 100, `premiumOf`), financial-hub discount, reprieve odds,
+prospecting odds, financial-hub discount, reprieve odds; through reputation (the lower of trust and virtue), the
+shareholders' vote on a buyout offer (−0.3 point of the buyer's odds per point of the target's reputation, `takeoverOdds`
+in `sim/takeover.js`, [14](14-rivalry-takeovers.md)),
 AI conqueror prey choice.
 
 ## Trust sources
@@ -170,3 +172,38 @@ order (`SEQ_ORDER` queue in `ui/audio.js`, below).
 
 Reputation 90 with three deeds also gives a seat at the maritime council: one measure a year for everyone
 ([10](10-world-events.md), `sim/council.js`).
+
+## Owner's design notes (moved from CLAUDE.md, 2026-12-17)
+
+The owner's picks for this system, as they stood in `CLAUDE.md` (moved here so each rule is written once; the sections
+above say how the code does it). Keep them up to date with the code like the rest of this file.
+
+- Reputation (owner's design): two scores, to make the reputation victory harder. Trust 🤝 (`confidence`): you can be
+  counted on — the whole economy reads it (premium contracts, shippers' requirements, disputes, credit, cargo loans,
+  prospecting, through reputation the buyout odds against you): on-time deliveries, golden deals and city tenders served, new ports; late or damaged
+  cargo, detentions, running dry, abandoned contracts, wrecks, lost disputes, hijacks. Trust vs rivals (owner's choice): an on-time delivery
+  no longer adds a fixed amount (gains grew with the fleet, every honest company hit 95 in 18 months); it pulls trust
+  toward a target = 82 + 300 × (own reliability − market reliability) + bonuses (it may sit up to 5 above the cap, so
+  trust really reaches the cap), reliability = 1 − slips / deliveries over about ten months. A quarterly report (Office → Compagnie) shows who gained shippers' trust, and each company's virtue with the cause that weighed most. Alone it
+  keeps everyone under ~90: new-ship and "future" contract bonuses (`techTrustBonuses`, `TECH_TRUST` in `sim/tech.js`) feed it through `trustTargetBonuses` in `sim/trust.js`, and so does each of the first five deeds (+3 on the target, `TRUST.deed`, owner's pick 2026-12-07: without it an all-in honest company never won, 0 of 28). Virtue 💚 (`virtue`): the
+  greater good, or at least the press image ("you cannot win just by being efficient") — emergency aid, reporting
+  dishonest shippers, useful goods (cereals, coffee and cacao, fruit and meat, wood), golden deals and tenders on cargo
+  neither fossil nor polluting, slow steaming (bonus shown under the speed slider), a slow monthly gain for clean
+  conduct and, below 50, forgetting; oil spills, smuggling, embargo fines, bribes, dark jobs, dirty tricks and scandals
+  lower it. Reputation = the lower of the two; it judges the reputation victory and, from 90, the trusted carrier pay (and shows as ★ next to the cash,
+  the limiting score in red). Infamy caps both scores (the price of dark jobs). A smear campaign hits both.
+  Buffs for the most respected (owner's picks 2026-12-10): moral credit, each deed held forgives one late or damaged
+  delivery a year (penalty kept, no trust loss, no slip: `MORAL` in `honours.js`); trusted carrier, at reputation 90 every
+  shipper pays 5 % more, fixed at signing (`TRUSTED`, `trustedK`, `shipperK` in `clients.js`, read by every pay estimate).
+  Virtue does reach the economy through a few image-minded actors only: six customers (`CLIENTS.image`, one of
+  them an oil major polishing its window) pay from −6 % at virtue 0 to +12 % at 100 (`IMAGE_PAY` in `clients.js`,
+  shown on the contract, fixed at signing), and image-minded ports (`IMAGE_PORT_FLAGS`: NL, DE, FR, CA, AU, SG, JP)
+  scale the chance of inspecting a worn ship from ×1.3 at virtue 0 to ×0.6 at 100 (`INSPECT_VIRTUE` in
+  `incidents.js`, shown in the departure risks); detention once inspected still depends only on the ship.
+  Carrying oil (crude, refined) costs virtue on every loaded departure (`VIRTUE_SOURCES.oil`, once per cargo, so the hit and its harp come as the ship sails), so an oil fleet cannot win the
+  reputation victory; and a world event, the global refinery crisis (weight 1.5 in `EVENTS`, about one every 18 months,
+  2 to 4 weeks: `OIL_CRISIS` in `events.js`), removes every oil contract and tender outside embargoed countries
+  (signed contracts honoured), announced with its end date in the news, the important notifications and the tankers'
+  Contracts tab. Owner's call to make tankers less of a safe default (they led the strategy test in every run).
+  `company.mafia` is something else: the gangs' stars, port by port (`sim/mafia.js`). Knobs: `STANDING`, `VIRTUE_SOURCES`
+  in `core.js`; `FOSSIL_GOODS`, `USEFUL_GOODS` in `data/goods.js`.

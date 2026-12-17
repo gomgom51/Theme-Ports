@@ -13,7 +13,7 @@ import { isStrict, inspectionThreshold, SEAWORTHY, certRisk } from '../sim/incid
 import { surveyStage, surveyEstimate, refitDue } from '../sim/survey.js';
 import * as eco from '../sim/economy.js';
 import * as act from '../sim/actions.js';
-import { h, money, pct, date, dec } from './dom.js';
+import { h, money, pct, pctOf, oddsText, date, dec } from './dom.js';
 import { FLAGS } from '../data/ports.js';
 import { isPolluting, hullBanShip, hullBanUntil } from '../sim/pollution.js';
 import { sanctionRisk, detectionChance, papersRisk } from '../sim/shady.js';
@@ -23,7 +23,7 @@ import { openRansom } from './piracy.js';
 import { plotAlerts, jettisonDialog, inviteDialog } from './plots.js';
 import { councilAlerts, councilDialog } from './council.js';
 import { counterDialog, bidDialog } from './rivals.js';
-import { pendingBid, canTakeover, takeoverPrice, mayBuy, sizeRatio, outOfTakeovers, TAKEOVER } from '../sim/takeover.js';
+import { pendingBid, ownBid, canTakeover, takeoverOdds, mayBuy, sizeRatio, outOfTakeovers, TAKEOVER } from '../sim/takeover.js';
 import { BLACKLIST, shadowCreditFull } from '../sim/shadow.js';
 import { VICTORY, victoryOn } from '../sim/victory.js';
 import { seaThreats } from '../sim/seas.js';
@@ -273,16 +273,26 @@ export function computeAlerts(state, ctx, companyId) {
   else if ((company.infamy || 0) >= BLACKLIST.warn) add('watch', '⛔', `Infamie ${Math.round(company.infamy)} : à ${BLACKLIST.infamy}, liste noire internationale pour toujours (ports des pays qui appliquent les sanctions et banques régulières fermés).`, null, [`Infamie ${Math.round(company.infamy)}`, `liste noire à ${BLACKLIST.infamy}`]);
   // Rachat : une offre sur la table, ou des concurrents qui en ont les moyens.
   const bid = pendingBid(state, companyId);
-  if (bid) add('urgent', '🤝', `${state.companies[bid.by].name} veut racheter votre compagnie (${money(bid.price)}) : la vente se fera le ${date(bid.until, true)} si l'offre tient toujours.`, { bid: bid.id }, [state.companies[bid.by].name, `offre de rachat ${money(bid.price)} · le ${date(bid.until, true)}`]);
+  if (bid) add('urgent', '🤝', `${state.companies[bid.by].name} veut racheter votre compagnie (${money(bid.price)}) : vos actionnaires votent le ${date(bid.until, true)} si l'offre tient toujours, ${oddsText(bid.odds ?? 1)} de chances qu'ils vendent.`, { bid: bid.id }, [state.companies[bid.by].name, `offre de rachat ${money(bid.price)} · vote le ${date(bid.until, true)} (${oddsText(bid.odds ?? 1)})`]);
   else {
     const buyers = state.companies.filter((o) => o.id !== companyId && !o.bankrupt && canTakeover(state, o.id, companyId).ok);
     // …ou qui approchent de la taille requise (le plus gros).
     const near = outOfTakeovers(company) ? [] : state.companies.filter((o) => o.id !== companyId && mayBuy(o) && !buyers.includes(o) && sizeRatio(state, o, company) >= TAKEOVER.size * TAKEOVER.warnAt)
       .sort((a, b) => sizeRatio(state, b, company) - sizeRatio(state, a, company));
+    // Les meilleures chances d'un acheteur : son offre la plus haute (règle n° 1, la chance avant l'offre).
+    const best = Math.max(0, ...buyers.map((o) => takeoverOdds(state, o, company, TAKEOVER.offerMax).p));
     if (buyers.length) add('watch', '🤝', buyers.length > 1
-      ? `${buyers.map((o) => o.name).join(', ')} pourraient racheter votre compagnie (${money(Math.min(...buyers.map((o) => takeoverPrice(state, company, o))))}). Pour leur échapper : grandir plus vite qu'eux.`
-      : `${buyers[0].name} pourrait racheter votre compagnie (${money(takeoverPrice(state, company, buyers[0]))}). Pour lui échapper : grandir plus vite que lui.`, { panel: 'victory', id: 'domination', tab: 'concurrents' }, [buyers.length > 1 ? `${buyers.length} rivaux` : buyers[0].name, buyers.length > 1 ? `peuvent vous racheter (${money(Math.min(...buyers.map((o) => takeoverPrice(state, company, o))))})` : `peut vous racheter (${money(takeoverPrice(state, company, buyers[0]))})`]);
-    else if (near.length) add('watch', '🤝', `${near[0].name} pèse ${dec(sizeRatio(state, near[0], company), 1)} fois votre compagnie : à ${dec(TAKEOVER.size, 1)} fois, elle pourra la racheter. Pour lui échapper : grandir plus vite qu'elle.`, { panel: 'victory', id: 'domination', tab: 'concurrents' }, [near[0].name, `pèse ${dec(sizeRatio(state, near[0], company), 1)} fois votre compagnie`]);
+      ? `${buyers.map((o) => o.name).join(', ')} pourraient faire une offre à vos actionnaires : à +${pctOf(TAKEOVER.offerMax)}, ils vendraient avec ${oddsText(best)} de chances au plus. Pour leur échapper : grandir plus vite qu'eux ; votre réputation retient vos actionnaires.`
+      : `${buyers[0].name} pourrait faire une offre à vos actionnaires : à +${pctOf(TAKEOVER.offerMax)}, ils vendraient avec ${oddsText(best)} de chances. Pour lui échapper : grandir plus vite que lui ; votre réputation retient vos actionnaires.`, { panel: 'victory', id: 'domination', tab: 'concurrents' }, [buyers.length > 1 ? `${buyers.length} rivaux` : buyers[0].name, buyers.length > 1 ? `peuvent faire une offre (${oddsText(best)} au plus)` : `peut faire une offre (${oddsText(best)} au plus)`]);
+    else if (near.length) add('watch', '🤝', `${near[0].name} pèse ${dec(sizeRatio(state, near[0], company), 1)} fois votre compagnie : à ${dec(TAKEOVER.size, 1)} fois, elle pourra faire une offre à vos actionnaires. Pour lui échapper : grandir plus vite qu'elle.`, { panel: 'victory', id: 'domination', tab: 'concurrents' }, [near[0].name, `pèse ${dec(sizeRatio(state, near[0], company), 1)} fois votre compagnie`]);
+  }
+  // Votre offre sur un concurrent, en attente du vote de ses actionnaires ; en rouge si elle ne tient plus (règle n° 1).
+  const mine = ownBid(state, companyId);
+  if (mine) {
+    const tg = state.companies[mine.target], day = date(mine.until, true), odds = oddsText(mine.odds ?? 1);
+    const chk = canTakeover(state, companyId, mine.target, { ignoreBid: mine.id, offer: mine.offer, feePaid: true });
+    if (chk.ok) add('info', '🤝', `Votre offre sur ${tg.name} (${money(mine.price)}) : ses actionnaires votent le ${day}, ${odds} de chances qu'ils vendent.`, { panel: 'victory', id: 'domination', tab: 'concurrents' }, [tg.name, `vote sur votre offre le ${day} (${odds})`]);
+    else add('urgent', '🤝', `Votre offre sur ${tg.name} ne tient plus : ${chk.why} Si rien ne change d'ici le vote, le ${day}, elle tombera et les frais seront perdus.`, { panel: 'victory', id: 'domination', tab: 'concurrents' }, [tg.name, `votre offre ne tient plus · vote le ${day}`]);
   }
   // « Seul maître à bord » : un compte à rebours en cours, le vôtre ou celui d'un concurrent (règle n° 1).
   if (victoryOn(state, 'domination')) for (const o of state.companies) {

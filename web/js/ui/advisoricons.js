@@ -24,8 +24,6 @@ const rect = (x, y, w, h, r = 0) => `M${x + r} ${y}H${x + w - r}Q${x + w} ${y} $
 const circ = (cx, cy, r) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
 const line = (d, c, w) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const dot = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
-// Polygone symétrique : moitié gauche de haut en bas, la droite en miroir autour de l'axe.
-const symPoly = (half) => { const all = [...half, ...half.slice().reverse().map(([x, y]) => [2 * AX - x, y])]; return 'M' + all.map(([x, y]) => `${+x.toFixed(2)} ${+y.toFixed(2)}`).join('L') + 'Z'; };
 
 // ---------- Couleurs (ombre, aplat, reflet), reprises des portraits v4 ----------
 const WHITE = ['#c3cbd5', '#f2f4f6', '#ffffff'];

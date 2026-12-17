@@ -41,7 +41,7 @@ function shareAt(age) {
   return S[S.length - 1][1];
 }
 // Le prix de la visite elle-même (sans le tarif du chantier ni les réparations d'une refonte).
-const basePrice = (state, ship) => SHIP_TYPES[ship.type].price * 1e6 * shareAt(surveyAge(ship)) * eco.repairIndex(state);
+const surveyBase = (state, ship) => SHIP_TYPES[ship.type].price * 1e6 * shareAt(surveyAge(ship)) * eco.repairIndex(state);
 
 // Devis au port p, ou null : pas de chantier (une refonte demande un grand chantier, niveau 2 ou plus).
 // { refit, cost (réparations comprises), repairs, hours, to (état après une refonte) }
@@ -51,7 +51,7 @@ export function surveyQuote(state, ship, p = ship.port) {
   if (!P?.repair || (refit && P.repair < 2)) return null;
   const repairs = refit ? eco.repairCost(state, ship, p, SURVEY.refitTo)?.cost || 0 : 0;
   const days = refit ? SURVEY.refitDays : (SURVEY.days + SURVEY.daysPerYear * surveyAge(ship)) * (P.repair === 3 ? 0.8 : 1);
-  const cost = Math.round((basePrice(state, ship) * eco.REPAIR_FACTOR[P.repair] + repairs) / 1000) * 1000;
+  const cost = Math.round((surveyBase(state, ship) * eco.REPAIR_FACTOR[P.repair] + repairs) / 1000) * 1000;
   return { refit, cost, repairs: Math.round(repairs), hours: Math.ceil(days * D), to: refit ? SURVEY.refitTo : null };
 }
 // Devis indicatif, quel que soit le port (rappels, courtier) : au tarif d'un chantier moyen (niveau 2).
@@ -61,5 +61,5 @@ export const surveyEstimate = (state, ship) => surveyQuote(state, ship, REF_YARD
 // ne répare rien.
 export function fakeQuote(state, ship, p = ship.port) {
   if (!eco.isEmbargoedPort(p)) return null;
-  return { refit: refitDue(ship), cost: Math.round(basePrice(state, ship) * SURVEY.fake.share / 1000) * 1000, hours: SURVEY.fake.hours };
+  return { refit: refitDue(ship), cost: Math.round(surveyBase(state, ship) * SURVEY.fake.share / 1000) * 1000, hours: SURVEY.fake.hours };
 }

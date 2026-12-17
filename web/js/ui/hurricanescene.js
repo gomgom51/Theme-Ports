@@ -5,17 +5,16 @@
 // ('tropical' : palmiers, maisons basses ; 'city' : tours et portiques), force 10 à 12 : la violence. Le navire du
 // joueur à quai s'il y en a un (o.ship), sinon un navire du monde.
 import { W, H, hash, clamp01, ease, R, bands, sea, line, vignette, gantry, box, STORM } from './pixel.js';
-import { sceneShip, bowAt } from './sceneship.js';
+import { sceneShip, worldShip, bowAt } from './sceneship.js';
 
 const CUT = [2.6, 4.8];
 const PI = Math.PI;
-const WORLD_HULL = '#2c3e50';
 // Les couleurs de la scène de tempête du jeu (« Dans la tempête ») : mer marine, ciel de coup de vent puis de nuit.
 const GALE = ['#262f3d', '#33404f', '#43505f', '#56626f'], NIGHT_SKY = ['#04070d', '#0a1120', '#111b30', '#18263f'];
 const FLASH = ['#5b6f99', '#6c80aa', '#7d91bb'];
 const WATER = '#14284a', DEEP = '#0d1c33', LIGHT = '#6f8db3', FOAM = '#e8f0f8', STREAK = '#4f6f99', ROPE = '#6a5a40';
 const SURGE = 5; // plan 3 : la mer monte de 5 px, le navire avec elle
-const shipOf = (o) => (o.ship ? sceneShip(o) : sceneShip({}, 'box', { type: 'feeder', color: WORLD_HULL, name: '', laden: true }));
+const shipOf = (o) => (o.ship ? sceneShip(o) : worldShip('feeder', { laden: true }));
 
 // Les nuages bas qui filent avec le vent (de gauche à droite).
 function scud(g, t, f, c) {

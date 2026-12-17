@@ -1,0 +1,100 @@
+# Conventions: interface, art, text and English
+
+The owner's conventions for the screens, the art, the texts and the English version, moved from `CLAUDE.md`
+(2026-12-17). Code rules (formats, storage, saves, dead code, imports) are in [code-health.md](code-health.md).
+Read the bullet for what you are changing before you start; a change to one of them is the owner's call.
+
+- **Code health (read `docs/code-health.md` before adding a helper, a setting or a saved field):** sums and
+  percentages through `sim/format.js` (`money`, `num`, `pctOf`…), money booked with `book(state, …)`, storage only
+  through `ui/storage.js`, a new saved field gets a default in `fillDefaults` (`sim/migrations.js`) and released
+  saves in `tests/saves/` must keep loading, no dead exports or imports. `node tools/code-check.mjs` (npm test, CI)
+  enforces the mechanical rules.
+- In-game text is French; code comments in French.
+- English option: French stays the source language in the code. `web/js/i18n.js`
+  translates every French text as it reaches the screen (DOM text nodes and
+  title/aria-label attributes via a MutationObserver; map canvas labels via `tr()`),
+  using the dictionary `web/js/i18n/en.js` (French text → English, `{0}` for
+  variable parts, which are translated recursively). Whenever you add or change a
+  French UI/news text, add its English entry, then run `node tools/i18n-check.mjs`
+  (also part of `npm test` and CI): it fails while any code text, or any text a 2-year
+  game produces (notifications, news, logs, with trap ship names), still shows French in
+  English. The translator only sees whole text nodes: a template whose variable part is a
+  French fragment (`…${x}${glace ? ' (classe glace)' : ''}.`) is recomposed with each fragment
+  and must translate too, and French text glued with `+` is refused (write a template or
+  separate text nodes). `node tools/i18n-screens.mjs` (Playwright, not in CI: run at release, part of `npm test`)
+  plays a 2-year game in English in a hidden browser, opens every panel, tab and event
+  window, and fails on any French actually on screen (runtime-glued pieces, lone words,
+  status labels, French around names in `data-no-tr`). Proper names and never-shown texts go in `tools/i18n-ignore.json`. In French, the
+  screen contracts generated text around names (`frenchGrammar` in `i18n.js`: « à Le Havre » → « au Havre », « du Écume » →
+  « de l'Écume »): write templates plainly (`à ${port}`, `du ${ship.name}`), never pre-contract them. Ship,
+  company and captain names are registered at runtime (`registerGameNames`) and treated
+  as untranslatable tokens, so any player-typed name works inside a sentence. Served on
+  localhost or with `?dev`, the game warns in the console about every text still in
+  French (`window.__i18nMissing`). Mark an element `data-no-tr` to leave it untouched.
+- Vanilla JS ES modules, no build step (`web/`), Android WebView wrapper in `android/`.
+- Interface size (`web/js/ui/scale.js`, owner's pick): one reference format, 16:9 at 2560 × 1440 (the owner's screen); check
+  every screen change there first, then 1920 × 1080, 2560 × 1600 (16:10), 3440 × 1440 (21:9) and, for the map and the side
+  panel, 3840 × 1080 (32:9, two 1080p screens side by side). The page is zoomed by
+  `uiScale()` = the largest 16:9 that fits the screen (the code counts in 1920 × 1080 px: 1 at 1080p, 1.33 at 1440p), never
+  below 0.75 on small screens (`MIN`), adjustable in the ☰ menu. On other shapes the interface keeps that 16:9 size, anchored
+  to the edges, and the map fills the rest (no black bars); dialogs and scenes stay centred cards of bounded width. On a screen
+  wider than about 2.5:1 (32:9), the fully zoomed-out map still shows the whole world top to bottom (dragged down, its top stops under the top bar, `topInset`, so the Arctic route can always be seen; owner's pick 2026-12-14) and repeats at the sides
+  like an online map (owner's pick 2026-11-30): anything drawn at a point of the world goes through `eachCopy` in `map.js`.
+  The side panel can't be dragged wider than on a 16:9 screen of the same height. Write `calc(N * var(--vw))` / `var(--vh)` instead of `vw` / `vh`, convert screen coordinates with `localRect()` /
+  `viewport()` before positioning an element, and size a canvas with `pixelRatio()`; the map stays `.unzoom` and scales its own drawings.
+- Ship art (owner's pick): hand-pixel look, drawn procedurally from `SHIP_ART` (`ui/shipshapes.js`, proportions in metres, beam `B`). Detail
+  views (inspect, ship sheet, broker cards, thumbnails) use `ui/pixelship.js` (a `<span class="px-ship">` that gets a
+  canvas, slot `big` animated at 8 fps; in the new-ship order window the ship floats in its yard's showroom, one country style
+  per yard, owner's pick 2026-12-10: `room` option, `ui/showroompx.js`; a ship on order is built in the same hall, basin
+  drained, opened from My fleet or its 🚧 yard tag on the map, owner's ask 2026-12-11: `buildWindow`, `room: 'showroom:<yard>@<share>'`); the map uses side-view sprites from `ui/mapships.js` (laden = company hull,
+  empty = pale hull with a company stripe, routes dashed in the company colour) or, at the player's choice (owner's pick 2026-12-04, ☰ → Affichage → Navires sur la carte; from above by default since owner's pick 2026-12-07, a player's own pick is kept), ships turned to their heading, three-quarter (8 headings) or from above (16), rendered from the same `SHIP_ART` as voxel models (`ui/mapheading.js`); the wake shows the pace relative to the ship (`paceOf`: eco = a short pale stub, no white foam, no smoke; service = white wake; full = long wake, bow wave, grey smoke), and black smoke at every zoom means an old (over 20 years) or worn ship, thicker when damaged (`sootOf`, owner's pick 2026-12-04). Two styles,
+  fine (default) and chunky, switched in the ☰ menu (`pda-ship-style`); both must keep working. The Escale and Chantier tabs show the ship from the bow at about 20° (owner's pick 2026-12-13, `ui/shipbow.js`, `view: 'bow'`; finer pixels than the side view, one screen pixel each, owner's pick 2026-12-14):
+  docked at a terminal quay whose berth and yard follow the type while in port (the port fills the right side, no isolated pier), open water at sea; the hull continues under the waterline and the painted sea runs to
+  the camera's own horizon, so nothing floats (owner's ask). Event scenes (owner's pick)
+  draw the player's real ship, always chunky, to scale on the 200 × 112 scene grid (0.55 px per metre: a coaster stays
+  small, a Capesize fills the frame, a giant overflows), anchored by the bow, slopes by shifting pixel columns, never
+  rotating (`sceneShip` / `sceneShipOf` in `ui/sceneship.js`; scenes with no ship of the game use a stand-in model).
+  New ships look newer by generation (owner's pick, `ui/futureships.js`): pass the drawing key `artKey(type, gen, opts)`
+  wherever a ship is drawn; 2028 X-bow and pale hull, 2029 wing sails, electric ships on hydrofoils (small ones hover).
+  The level-up, record and misdeed scenes paint the pixel office (`ui/officescene.js`). Map sizes (owner's pick): ships ×1.5 and port names 13 px
+  at 1920 × 1080, times `uiScale()` (`MAP_SHIPS`, `CITY_PX` in `mapships.js`); ships grow with the zoom by whole-pixel steps
+  (owner's pick: pixels ×1, ×2, ×3 by the rounded square root of the zoom, `shipZoom`); port names are drawn over the ships,
+  under the selected ship and the tags' badges; chunky blocks stop at 3 screen pixels before that zoom step. Docked ships
+  are not drawn on the water (owner's pick 2026-12-05: zoomed out, the free water was often far from the port): ships
+  in port make tags at the end of the port's name, one per company at every zoom (yours first: pill in your colour, 🚢,
+  count, badge of the most urgent activity; a rival's is smaller, no badge, so its ships never vanish when they dock);
+  one ship → click opens it, several → the port page on its ship list; such a port is always named (`drawTag` in
+  `ui/map.js`, mechanics doc 01).
+- Guided tour (`web/js/ui/guide.js`): bubbles point at real buttons through stable markers
+  (`data-guide="buy|accept|dest|sail|collect"`, panel tabs' `data-tab`, rail `data-panel`).
+  Keep these attributes when reworking those buttons, or the tour silently loses its targets.
+- ☰ menu (owner's pick, `ui/gamemenu.js`): tabs at the top like the panels, ⚓ Partie, 👁 Affichage, 🎬 Scènes, 🔊 Son, 📖 Aide, language
+  button in the corner; settings switch in place (the menu stays open). A new setting goes in the tab that fits, not a new button;
+  a scene players may not want to see gets its "scène / nouvelle" row in Scènes (owner's pick 2026-11-30), greyed while Illustrations is off.
+- Office keeps 5 tabs (Finances with insurance at the bottom, Résultats, Compagnie, Chargeurs, Concurrents: the same rival
+  cards as the domination medal's tab, buyouts and campaigns, owner's pick 2026-12-10). Each victory has a
+  medal button under the side rail (🚩 🌟 🏆 🗡, own colour, texture and outline: domination red flag cloth with black iron, reputation white marble with gold, legend blue waves with yellow, shadow purple shadows with silver, owner's picks 2026-12-07, tiles in `web/css/vic/`; the ★ score stays gold; progress ring around it) (`.vic-rail`, `data-victory`) opening panel `victory` with tabs: `course` plus
+  domination → `concurrents`, `classement`; reputation → `hauts-faits`; legend → `records`; shadow → `mefaits`.
+  The reputation star ★ is always gold (`--star` / `.star` in `style.css`).
+- Logo (`web/js/ui/brand.js`, owner's choice): the sunset-anchor seal crowning a sea-chart plaque, name in Stardos Stencil
+  (`web/fonts/`, OFL), tagline "Your fleet awaits, Captain" in English in both languages. One master anchor (`anchorShapes`)
+  for the logo, app icon, cursor stock and Steam assets; the "Ancre" company emblem (`logos.js`) is a separate drawing.
+  Title card, intro and credits draw the plaque with `brandTitle` (`data-no-tr`). Icons and the logo-only Steam assets are
+  made by `node tools/brand/render.mjs` (Playwright, not in CI) into `web/icon.svg`, `web/icons/` and `store/`
+  (`store/README.md` says which file goes in which Steamworks slot). Ask the owner for direction before drawing new art.
+- Text font (owner's pick 2026-12-01): Saira (`web/fonts/`, OFL, variable 100–900, latin and latin-ext) for all plain
+  text, numbers, buttons, tabs and the map's port and country names: `--sans` in `style.css`, `SANS` in `map.js`, credited in
+  `credits.js`. Titles and names stay in Stardos Stencil. A new font stack or canvas `font` uses these, never `system-ui` alone.
+- End credits (`web/js/ui/credits.js`): film-style roll on `musique/generique.mp3`, every game animation fading in
+  and out around it (captions use the player's own figures), after the victory screen and from the title screen (link shown only once a game has been finished, owner's pick). No scene names under the extracts; they fade in, drift slowly and fade out.
+  `AUTHOR` holds the name shown for the author; add a scene to `NOT_ALONE` if it cannot draw without game data.
+- Icons (owner's pick, "smooth" style: ink outline, flat fill, one shade, one highlight): the code keeps its emoji and
+  the colour font `web/fonts/pda-icons.woff2` (COLR, `unicode-range` limited to the game's emoji) draws each one in the
+  game's style, in the DOM and on the map canvas. Every font stack starts with `var(--icons)`, every map `g.font`
+  with `PdaIcons`. Drawings in `tools/icons/` (`cps.mjs` says which emoji each replaces), built by
+  `node tools/icons/build.mjs` (Python fonttools, picosvg, skia-pathops). `node tools/icons-check.mjs` (npm test, CI)
+  fails on any emoji without a drawing: draw it, or list it in `TEXT_GLYPHS` if it should stay plain text. Sizes: 16 px
+  in 14 px text, 32 px drawings at 28 px (rail, goods tiles). Goods are grouped by ship on shelves (Markets → Goods).
+  Ask the owner for direction before adding a new family of drawings.
+- Original game only: never reuse the name, art, music or screens of
+  *Ports of Call*; keep only the general mechanics.

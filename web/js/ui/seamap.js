@@ -53,10 +53,14 @@ function nearGrid() {
   return grid;
 }
 
+// Les maîtres des régions (indice de compagnie ou null) ; only : ceux d'une seule compagnie, les autres régions libres
+// (survol de son nom au classement, en bas à gauche).
+const rulersOf = (state, only = null) => (state?.seaRulers || []).map((r) => (only == null || r === only ? r : null));
 // La clé de ce qu'il y a à peindre : maître et couleur de chaque région (vide : rien à peindre).
-export function seaMapKey(state) {
-  if (!state?.seaRulers?.some((r) => r != null)) return '';
-  return state.seaRulers.map((r) => (r == null ? '-' : state.companies[r]?.color || '-')).join(',');
+export function seaMapKey(state, only = null) {
+  const rulers = rulersOf(state, only);
+  if (!rulers.some((r) => r != null)) return '';
+  return rulers.map((r) => (r == null ? '-' : state.companies[r]?.color || '-')).join(',');
 }
 // Teinte (degrés) d'une couleur [r, g, b].
 function hueOf([r, g, b]) {
@@ -66,8 +70,8 @@ function hueOf([r, g, b]) {
   return (h * 60 + 360) % 360;
 }
 // Couleur [r, g, b] du maître de chaque région (null : personne).
-function rulerRgb(state) {
-  return state.seaRulers.map((r) => {
+function rulerRgb(state, only = null) {
+  return rulersOf(state, only).map((r) => {
     const col = r == null ? null : state.companies[r]?.color;
     return col && /^#[0-9a-f]{6}$/i.test(col) ? [1, 3, 5].map((i) => parseInt(col.slice(i, i + 2), 16)) : null;
   });
@@ -77,15 +81,15 @@ const seaLike = (c) => { const h = hueOf(c); return h >= STRONG.seaHue[0] && h <
 
 let tint = { key: null, canvas: null };
 // Le calque de la teinte (W × H, monde entier), refait quand un maître change ; strong : cartes en pixels (STRONG).
-export function seaTint(state, strong = false) {
-  const key = seaMapKey(state) && `${seaMapKey(state)}|${strong ? 1 : 0}`;
+export function seaTint(state, strong = false, only = null) {
+  const key = seaMapKey(state, only) && `${seaMapKey(state, only)}|${strong ? 1 : 0}`;
   if (!key) return null;
   if (tint.key === key) return tint.canvas;
   const { ix, k } = nearGrid();
   const cv = tint.canvas || document.createElement('canvas');
   cv.width = W; cv.height = H;
   const g = cv.getContext('2d'), img = g.createImageData(W, H);
-  const rgb = rulerRgb(state);
+  const rgb = rulerRgb(state, only);
   const alpha = rgb.map((c) => (!c || !strong ? ALPHA : seaLike(c) ? STRONG.seaAlpha : STRONG.alpha));
   for (let i = 0; i < W * H; i++) {
     const c = ix[i] >= 0 ? rgb[ix[i]] : null;
@@ -104,11 +108,11 @@ export function seaTint(state, strong = false) {
 export const MARKS = { kind: 'hatch', color: 'rgba(251,248,241,0.55)', hatch: 5, dots: 4 };
 let marks = { key: null, canvas: null };
 // Le masque de la trame (W × H, alpha = force de la teinte), seulement sur les régions d'un maître bleu ou turquoise.
-export function seaMarks(state) {
-  const key = seaMapKey(state);
+export function seaMarks(state, only = null) {
+  const key = seaMapKey(state, only);
   if (!key) return null;
   if (marks.key === key) return marks.canvas;
-  const rgb = rulerRgb(state), on = rgb.map((c) => !!c && seaLike(c));
+  const rgb = rulerRgb(state, only), on = rgb.map((c) => !!c && seaLike(c));
   let canvas = null;
   if (on.some(Boolean)) {
     const { ix, k } = nearGrid();
@@ -123,6 +127,6 @@ export function seaMarks(state) {
 }
 
 // Les noms des régions tenues, en mer, à la couleur de leur maître (labels : [{ lon, lat, name, color }]).
-export function seaLabels(state) {
-  return (state?.seaRulers || []).map((r, i) => (r == null ? null : { lon: LABEL_AT[regionAt(i).id][0], lat: LABEL_AT[regionAt(i).id][1], name: regionAt(i).name, color: state.companies[r]?.color || '#333' })).filter(Boolean);
+export function seaLabels(state, only = null) {
+  return rulersOf(state, only).map((r, i) => (r == null ? null : { lon: LABEL_AT[regionAt(i).id][0], lat: LABEL_AT[regionAt(i).id][1], name: regionAt(i).name, color: state.companies[r]?.color || '#333' })).filter(Boolean);
 }

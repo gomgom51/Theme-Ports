@@ -106,7 +106,7 @@ export function chooseAdvisor(state, companyId, id) {
   A.unread = false;
   if (fresh) {
     A.done = A.done?.oneWay ? { oneWay: true } : {}; // le retour à vide normal n'est expliqué qu'une fois par partie
-    for (const s of stepsOf(state, c, id)) if (s.test()) A.done[s.key] = true;
+    for (const s of momentsOf(state, c, id)) if (s.test()) A.done[s.key] = true;
     A.recs = recordsHeld(state, c.id);
     A.watch = rivalMarks(state, c);
     A.tip = null;
@@ -130,7 +130,7 @@ const rankOf = (state, c) => {
 // La région qui basculerait le plus vite vers la compagnie (pas encore à elle, où elle fait déjà la plus grosse part).
 const nearSea = (state, c) => seaShares(state).filter((r) => r.ruler !== c.id && r.pts[c.id] > 0).sort((a, b) => seaShare(b, c.id) - seaShare(a, c.id))[0] || null;
 
-function stepsOf(state, c, id) {
+function momentsOf(state, c, id) {
   if (id === 'max') {
     const solo = activeCompanies(state).length < 2;
     return [
@@ -279,7 +279,7 @@ function routeOf(state, c, id) {
         () => `Régions tenues : ${Math.min(n, 3)} / 3${nearText}`,
         () => n >= 3),
       stage('eight', `${need} régions`, `Tenir ${need} régions en même temps`,
-        () => `À ${need} régions, le compte à rebours de ${months} mois démarre, et tout le monde est prévenu. Un concurrent reprend une région en y faisant plus de points que vous ; il peut aussi lancer une campagne contre vos navires (parez-la, onglet Concurrents). Un rachat reste un raccourci, dès le niveau ${TAKEOVER.minLevel + 1} : les navires gardés marquent pour vous dès le rachat, mais les points de la compagnie rachetée disparaissent avec elle.`,
+        () => `À ${need} régions, le compte à rebours de ${months} mois démarre, et tout le monde est prévenu. Un concurrent reprend une région en y faisant plus de points que vous ; il peut aussi lancer une campagne contre vos navires (parez-la, onglet Concurrents). Un rachat reste un raccourci, dès le niveau ${TAKEOVER.minLevel + 1}, si ses actionnaires acceptent votre offre : les navires gardés marquent pour vous dès le rachat, mais les points de la compagnie rachetée restent dans ses régions, à personne, jusqu'à sortir des douze mois.`,
         () => `Trois. … Correct. Maintenant, ${need}. Quand vous y serez, tout le monde le saura. Un rachat peut aider : les navires gardés marquent le jour même. Le reste se gagne voyage après voyage.`,
         () => `Régions tenues : ${n} / ${need}${nearText}`,
         () => n >= need),
@@ -699,7 +699,7 @@ export function advisorsDaily(state, notes) {
       speak(state, notes, c, r.say, stageTitle(r));
     }
     // Les moments : une parole chacun (ré-armée si le moment ne tient plus).
-    for (const s of stepsOf(state, c, A.id)) {
+    for (const s of momentsOf(state, c, A.id)) {
       const ok = s.test();
       if (A.done[s.key]) { if (s.again && !ok) delete A.done[s.key]; continue; }
       if (!ok) continue;

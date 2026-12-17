@@ -61,7 +61,7 @@ function clipsFor(company) {
   if (H_.parcels) add('paid', `Colis discrets livrés : ${num(H_.parcels)}`);
   const rest = Object.keys(SCENES).filter((k) => !used.has(k) && !NOT_ALONE.has(k));
   for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
-  const VARIANTS = { buyship: { variant: 'bulk' }, rivalship: { variant: 'tank' }, storm: { force: 11 } };
+  const VARIANTS = { buyship: { variant: 'bulk' }, rivalship: { variant: 'tank' }, storm: { force: 11 }, vote: { variant: { style: 'balls', yes: true } } };
   for (const k of rest) add(k, null, VARIANTS[k] || {});
   return clips;
 }

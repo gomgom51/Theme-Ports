@@ -38,7 +38,7 @@ const STATES = [
   ['fragile', '', 'Côte fragile', (p) => !!PORTS[p].fragile],
 ];
 // Atouts de port d'attache (sim/home.js) : l'icône et le mot de l'étiquette, sa bulle (homeTag) au survol.
-const PERKS = [
+const PERK_FILTERS = [
   ['ombre', '💀', 'port de l\'ombre'], ['place', '$', 'place financière'], ['hiver', '❄', 'port d\'hiver'], ['famille', '♥', 'famille d\'abord'],
   ['choix', '', 'premier choix'], ['mafia', '🕴', 'la Mafia'], ['marins', '👨', 'nation de marins'], ['oreille', '📣', 'l\'oreille des villes'],
   ['chantier', '🏗', 'chantier national'], ['verte', '🌿', 'ville verte'],
@@ -105,7 +105,7 @@ function filtersEl(app, f, ships) {
         onclick: () => { f.states = { ...(f.states || {}), [k]: v === 0 ? 1 : v > 0 ? -1 : 0 }; app.refresh(); },
       }, [v < 0 ? h('span', 'sans') : null, ...iconWord(icon, word)]);
     })),
-    row('Atout', PERKS.map(([k, icon, word]) => {
+    row('Atout', PERK_FILTERS.map(([k, icon, word]) => {
       const port = PORT_IDS.find((p) => homeKind(p) === k);
       return h('button.chip', { type: 'button', class: f.perk === k ? 'active' : '', title: port ? homeTag(port)?.title || '' : '', onclick: () => set('perk', k) }, iconWord(icon, word));
     })),

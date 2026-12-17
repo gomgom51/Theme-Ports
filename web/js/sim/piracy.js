@@ -63,6 +63,8 @@ export const PIRACY = {
   wave: { k: 2.5, days: [28, 56], wakeShare: 0.4 },
   recession: { k: 1.5, days: 90 },
   drought: { k: 1.5, days: 60, zones: ['aden', 'guinee'] },
+  // Rançon : payée, le navire repart en `release` jours ; négociée, `deal` du prix mais `dealDays` jours de captivité.
+  release: [3, 7], deal: 0.55, dealDays: [30, 60],
 };
 // Le contexte de piraterie du jour : niveau de l'ordre des mers, × par zone, zones endormies réveillées par un événement.
 // Un navire le garde du jour de son départ (voyage.pirates, règle n° 1).
@@ -245,14 +247,15 @@ export function piracyHour(state, rng, ship, pos) {
   return report;
 }
 
-// Rançon : 'payer' (libéré en quelques jours) ou 'negocier' (55 % du prix, mais 1 à 2 mois de captivité).
+// Rançon : 'payer' (libéré en quelques jours) ou 'negocier' (PIRACY.deal du prix, mais un à deux mois de captivité).
+export const dealPrice = (ransom) => Math.round((ransom * PIRACY.deal) / 10000) * 10000;
 export function resolveHijack(state, rng, shipId, choice) {
   const ship = shipById(state, shipId);
   if (!ship?.hijacked) return { ok: false, msg: 'Aucun navire retenu.' };
   const company = companyOf(state, ship);
   const h = ship.hijacked;
-  const pay = choice === 'negocier' ? Math.round(h.ransom * 0.55 / 10000) * 10000 : h.ransom;
-  const days = choice === 'negocier' ? rng.int(30, 60) : rng.int(3, 7);
+  const pay = choice === 'negocier' ? dealPrice(h.ransom) : h.ransom;
+  const days = choice === 'negocier' ? rng.int(...PIRACY.dealDays) : rng.int(...PIRACY.release);
   book(state, company, -pay, 'sinistres', ship);
   costStat(state, 'rancons', pay);
   ship.voyage.stalledUntil = state.t + days * D;

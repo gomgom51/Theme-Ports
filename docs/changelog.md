@@ -3,6 +3,47 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.048
+
+Buying a rival now goes through its shareholders, the company colours are easier to tell apart, and hovering the
+ranking shows who holds which sea regions. The new buyout rule is **not balance-tested**; it waits for the next full
+balance pass like the other recent rules.
+
+### New
+
+- **Buyouts go to the shareholders' vote**, for players and rivals alike. Once you weigh 2.5 times a rival (office
+  level 5, as before), you offer +20 % to +100 % above its net worth, paid in cash only if the buyout goes through.
+  Every try costs a fee of 3 % of its net worth, lost either way. Its shareholders meet and vote **7 days later**; the
+  odds are shown before you offer (a higher offer helps; the target's reputation and public infamy, and your own
+  infamy, hold them back; your reputation helps) and the offer must still hold on vote day (size, price in net cash),
+  or it falls with its fee. You are warned as soon as it stops holding. After a refusal, no new offer to those
+  shareholders for 3 months. One successful buyout a year. The vote date and odds show on the rival card and in the
+  important notifications, and a target sees the best odds of any rival that can buy it.
+- **Two verdict films** for the vote, taken in turn, accepted or refused, in both companies' colours (☰ → Scènes →
+  « Vote des actionnaires »).
+- **A bought company's region points no longer change hands overnight:** they stay in their regions as nobody's
+  (grey hatching in the 🚩 table) until they leave the twelve months.
+- **Seven company colours instead of ten:** Ambre, Framboise and Brun are gone, as they blurred with Orange, Citron and
+  Rouge on the region map. A saved game with one of them gets a free colour, with a one-line notice.
+- **Hover the ranking to see the regions:** anywhere on the score card, the map shows every region in its holder's
+  colour; on a company's name or emblem, only that company's regions, with a small card naming them.
+- **Storms turn half as fast** on the map.
+- **Augustin warns about the single-hull old tanker** on its broker listing, in red, with the fines it risks on hover.
+- **A name finds a song** for the office jukebox.
+
+### Fixed
+
+- **An ice-class ship was turned away by the gang at Sabetta in its longer ice window.** The board stayed empty,
+  « Activer vos contacts » said the port was frozen, and jobs to a seasonal port were refused, while contracts already
+  counted the ice class. Cause: dark jobs, the board and the contacts used their own ice test. Guard: they all use the
+  same one as contracts (`iceOpenTill` in `sim/ice.js`).
+- **The pirates' « Négocier » price now shows exactly** (it was rounded with ≈), and a captivity reads « 30 à 60
+  jours » instead of « 1 à 2 mois ». Cause: those screens wrote their own numbers. Guard: the screens now read the
+  simulation's values.
+- **Some simulation files crashed when loaded first** (in the test tools, never seen in the game). Cause: one module
+  copied another's function while the files were still loading. Guard: the code check now loads every simulation
+  module alone and fails if one cannot.
+
 ## v0.047
 
 Holding a sea region now pays, the world's news stirs the order of the seas, and storms look like a satellite photo.

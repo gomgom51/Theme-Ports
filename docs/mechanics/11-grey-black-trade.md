@@ -105,7 +105,7 @@ crew (customs, concealment, crew, patrol) × fine pass `expect` 3 % (`takeParcel
   loaded, so a misdeed lost on the way changes nothing on board ([15](15-victories-honours.md)). The holder of « Le couteau dans le
   bureau » is paid 15 % more by the gangs (`gangPay`: at the offer for a dark job or a quay proposal, at loading for
   a parcel of the pool; the fine, 3 × the pay, follows).
-  - Found → fine `max(500 k, 3 × pay)`, ship held 10–25 days, virtue −15, stain. In a corrupt port
+  - Found → fine `max(500 k, 3 × pay)`, ship held 10–25 days (`PARCEL_HOLD` in `sim/shady.js`, written from it on screen), virtue −15, stain. In a corrupt port
     (corruption > 0.15) a human chooses: pay, or **bribe** (35 % of the fine, success = corruption
     level; success: virtue −2, out in 12 h; failure: fine ×1.5, 1.5× days, virtue −5 more).
   - At destination → paid in cash (`discret` book), "Le passeur" counter, shadow lender quota,
@@ -191,7 +191,10 @@ wait on a board you can see and plan around, and saying no costs nothing.
   `DARK.board` (30) days, then the next one replaces it; a job taken leaves its slot empty the same time
   (`at[slot]`, `boardNext`). At your own shadow home a private board (`company.darkBoard[port]`) adds one job every
   `DARK.homeCooldown` (7) days that nobody else sees. A job's pay is stored as `base` and priced for whoever reads it
-  (`boardPay`: gang perk, rivalry). Nothing is rolled at arrival; frozen ports post nothing. Boards are refreshed daily
+  (`boardPay`: gang perk, rivalry). Nothing is rolled at arrival; frozen ports post nothing. Ice counts the ship (owner's
+  ask 2026-12-17): an ice-class hull docked at Sabetta in its longer window (`ICE.iceClass` days each side) reads the board,
+  activates its contacts and takes jobs whose port stays open for it until the deadline (`iceOpenTill(state, port, t, ship)`
+  in `sim/ice.js`, the same test as contracts and the big job). Boards are refreshed daily
   (`darkDaily`) and when an AI ship calls.
 - **Read only at the quay** (owner's pick 2026-12-09, « just hide the contracts before we come into port »): the port page
   and the shadow medal page (`boardLines` → `gangCard` in `ui/mafia.js`, Mafia theme) show the gang's star, its perks and the
@@ -247,7 +250,7 @@ The three newest kinds have their own delivery and aftermath films (`ui/darkfilm
   migrants ×2.2 (people can be heard), weapons, drugs and sanctioned cargo ×1.7, toxic waste ×1.5, counterfeits and
   cigarettes ×1.3 (cartons blend into the cargo); the big job keeps `DARK.detect` 1.7, the VIP its own rule. Caught → the
   secret file goes public (`revealFile`), infamy +10, virtue −25, fine 50 % of pay, ship **confiscated by justice**
-  (bail `max(1 M, 60 % value)` or abandon), and a star lost with the gang that gave the job (`loseStar`). Delivered → cash,
+  (bail `max(1 M, 60 % value)`, `bailOf`, or abandon), and a star lost with the gang that gave the job (`loseStar`). Delivered → cash,
   "Le couteau" counter, a mission for that gang (`onMission(…, 'dark')`, sanctioned cargo included), the kind's virtue (toxic waste −10), order of the seas −1.5 (`SANCTION.order`: half for sanctioned cargo), aftermath
   news and film for black jobs only.
   Late → no pay, one mission erased (`loseMission`) and a grudge at the origin (`lateGrudge`), except at your own shadow
@@ -298,7 +301,8 @@ The three newest kinds have their own delivery and aftermath films (`ui/darkfilm
 - **Grudge**: each call at that port → 30 % seizure. Shown on the map (thin black line under the port's name, a fedora and "Gang hostile" on
   hover) and on the port card with its end date; AI avoids those ports.
 - **Seizure choice** (rule 2, `resolveSeized`): pay ransom (ship `max(500 k, 35 % value)`, crew
-  `150 k + 120 k × crew level`, justice bail as above; freed in 2–5 / 10–20 days) or abandon (ship
+  `150 k + 120 k × crew level`, justice bail as above; all in `RANSOM` in `sim/dark.js`, with `bailOf` and `darkFine` (half the
+  pay) that the offer cards call; freed in 2–5 / 10–20 days) or abandon (ship
   lost; abandoning a crew hires a new level-0 crew for 60 k$, XP lost; both cost virtue −8 for gangs).
 - Before any dark job that would cross the blacklist line (including the +10 if caught), the player
   is warned (`crossesLine`).
@@ -421,3 +425,38 @@ numbers (owner's answer "10 to 16M" to the proposal; knobs `BIG`, `BIG_KINDS`):
 
 Hired pirates, bought officials and sabotage are no longer sold port by port: they are the flavour of the ships front
 of a campaign launched from the rival card, with no docked ship needed — see [14](14-rivalry-takeovers.md).
+
+## Owner's design notes (moved from CLAUDE.md, 2026-12-17)
+
+The owner's picks for this system, as they stood in `CLAUDE.md` (moved here so each rule is written once; the sections
+above say how the code does it). Keep them up to date with the code like the rest of this file.
+
+- Blacklist (infamy 80): enforcing ports closed, shadow bank only (half the credit, full for the first company on the
+  list, « Ennemi public numéro un »; +15 points), but shady ports'
+  shippers ignore reputation (the shadow network) — without it a blacklisted company starves. Warned at 60, and before
+  any dark job that would cross the line (including the +10 if customs find the cargo).
+- Dark jobs (owner's choice: "insane advantage, but tarnish forever"): very high pay is
+  balanced by permanent infamy (reputation cap → fewer premium contracts, dearer credit),
+  which strikes when you are found out (owner's call 2026-11-29): until then it fills a secret file with no effect,
+  made public at the first dark cargo customs find or at the blacklist line (`addInfamy` / `revealFile` in `sim/shadow.js`),
+  tougher customs (impoundment) and, for a job delivered late, a gang grudge shown on the map (seizure risk at each
+  call, ransom or abandon, rule 2). The shadow network (owner's pick 2026-12-09, « very clunky for humans »): every
+  port of an embargoed country has a gang (the four Russian ones added), jobs wait
+  on each gang's board (one a month, weekly at a shadow home; read only at the quay: Viktor names the cities with work, a ship with empty holds there gets the deal film then the board, owner's pick 2026-12-09),
+  sanctioned cargo for tankers and bulk, terms fixed when taken (one leg of fuel, ice windows), leaving a job is free.
+  The Mafia's stars (owner's picks 2026-12-10, `sim/mafia.js`, mechanics doc 11): each gang city rates you ★1 Coursier,
+  ★2 Homme de confiance, ★3 Associé, ★4 De la famille (silver star, purple outline, level inside; on the order card no digit,
+  the gold star across from it outlined in white (owner's pick 2026-12-12), in place of the knife, which stays the shadow fleet's symbol; in text the glyph ✮ + level, never the
+  gold ★ of reputation). Climb: 2 parcels; 2 favours + 1
+  parcel; 3 dark jobs + 1 favour + 1 parcel (shadow home starts at ★2). « Activer vos contacts » from ★2 (ship at the quay,
+  holds empty, a random wait, a mission for you alone, kept 7 days); favours at ★2 (loan, envelope, hideout: low pay, low
+  risk, no infamy); the board and the quay offers from ★3, only jobs at or below your star (the best paid and riskiest at
+  ★4: VIP, drugs, sanctioned crude and LNG, big job). Perks in that city: ★2 papers −25 %, ★3 a late job forgiven, ★4 no
+  customs search. Caught: a parcel erases a mission, a dark job / sanctioned cargo / VIP / big job costs a star. The
+  port page and the shadow page show stars and perks only; missions only through the contacts. Mafia theme on every gang
+  card. Not measured.
+  The VIP passenger
+  (owner's picks 2026-12-09): any ship, paid like a big job; caught, the authorities are fine with it, the Mafia is not: for a
+  year (or until it strikes) the first ship of yours sitting empty at a quay of that country explodes or vanishes, uninsured,
+  unless you pay the blood price (the job's pay); shown on the map, in the important notifications and before sailing there. People smuggling, not human trafficking (store policies).
+  Aftermath news never names real groups. Winks at real brands only on reliable shippers.

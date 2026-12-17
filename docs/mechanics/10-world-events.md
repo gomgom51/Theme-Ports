@@ -136,7 +136,7 @@ Chittagong, Manila about one; Houston every 2–3 years with the western Caribbe
   Orange), no indigo (legend and shadow victory colours), no charcoal (oil spills), neutral greys (slate blue read as
   violet).
 
-The refinery crisis was the owner's call to make tankers less of a safe default (CLAUDE.md); it is
+The refinery crisis was the owner's call to make tankers less of a safe default (owner's notes in [13](13-reputation.md)); it is
 shown in news, important notifications and the tankers' Contracts tab. The AI's virtuous leaning
 also avoids oil (`VIRTUOUS_OIL_PENALTY`).
 
@@ -371,3 +371,34 @@ a warning or an opportunity card:
    golden: it can take it and the deal beats its other contracts there, doc [05](05-contracts-clients-payments.md)).
 7. **Say what it means.** An event that moves a price says in `you` whether it is good or bad for the player, and a
    shortage it describes shows up as tenders (with the event's reason), not just a price.
+
+## Owner's design notes (moved from CLAUDE.md, 2026-12-17)
+
+The owner's picks for this system, as they stood in `CLAUDE.md` (moved here so each rule is written once; the sections
+above say how the code does it). Keep them up to date with the code like the rest of this file.
+
+- Order of the seas (owner's pick 2026-12-08, "shadow companies should reach a level where some dark jobs actually
+  could impact other players… players succeeding at reputation should have another impact on the game"; `sim/order.js`,
+  mechanics doc 10): one world gauge 0 (Sans loi) to 100 (Sous contrôle), five named stages, at rest at 60 = the rules as they were. Dark jobs,
+  parcels (weighted by how many the company chained in 12 months, owner's pick 2026-12-09: a neutral player's odd job barely
+  shows), misdeeds and blacklist months wear it down; aid, denunciations, deeds and months at reputation 90 build it up;
+  it drifts back toward 60 by 1 point each month (a harder pull-back below 60 was measured and removed, owner's pick
+  2026-12-09: it made the line at 10 a wall). Six rules slide with it for everyone (embargo-mark fine odds, customs finds,
+  worn-ship inspections, pirates (lawless side only; new pirate zones wake under 40 and 25), insurance, premium contracts). Rule 1: what is rolled on the way uses the order of the
+  departure day, what is taken on board keeps the day it was taken, standing orders never take odds higher than the day
+  they were given. On screen (owner's picks 2026-12-09, `ui/seaorder.js`): a card at the bottom, just right of the
+  ranking and of its height, on a grey storm sea with chart rays behind the knife and, mirrored, behind the star; the
+  knife planted point-down in a table (never a generic dagger) on the left, the gold star on the right; one bar, purple
+  shadows fading into white marble, in five equal zones (Sans loi, Eaux troubles, Équilibre, Surveillées, Sous contrôle
+  = `orderBand`), a compass needle, north half in the colour of its zone, leaning toward the month's heading (owner's pick 2026-12-12, not a round capsule), no number on it; each move shows
+  its arrow and cause in the card's title row, never over the map, no figure, no sound, and the bar keeps the month's trail
+  (dotted needle on the 1st's place, hatched stretch, ▼ / ▲ in the stage pill; owner's pick 2026-12-12, « like trust and virtue »); under it, on the journal's cream paper, what the
+  stage changes (arrows); a silver line at 10 where the shadow victory ends; hover = the six rules of the day, hover
+  the knife / the star = what drags it down / lifts it (weights as bars, thresholds by stage name, your own weight), click =
+  what moved it this month and each company's 12-month pull. Never « mers bien
+  tenues » (owner: bad name), and no red (domination) or ⚖ (embargo) for the gauge itself. The reputation leader's move is the maritime council
+  (`sim/council.js`): reputation 90 with three deeds, one measure a year for six months announced 30 days ahead
+  (inspections everywhere, « chasse aux trafics », clean cargo charter), +10 order; a player may pass (rule 2). Below 40
+  it meets in emergency session (owner's pick 2026-12-09, so the reputation player can answer a shadow surge): the best
+  reputation at 75 or more, no deed needed, picks one more measure, once per fall (the gauge must get back to 60).
+  The shadow leader's big job belongs to the shadow-trade thread. Not measured.

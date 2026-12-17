@@ -8,10 +8,10 @@ import { ramp, mix, renderShipCanvas } from './pixelship.js';
 import { logoMarkup, emblemInk, isLightColor, shade } from './logos.js';
 import { honourSVG, DEED_ART } from './trophyart.js';
 import { RECORD_IDS, EVIL_IDS, DEEDS } from '../sim/honours.js';
+import { BAYER } from './pixel.js';
 
 export const CORE_W = 320;
 export const FLOOR_GAP = 10; // pixels de sol visibles sous le mur, au-dessus de la feuille
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const bay = (x, y) => BAYER[(y & 3) * 4 + (x & 3)] / 16;
 const INK = '#121b21';
 
