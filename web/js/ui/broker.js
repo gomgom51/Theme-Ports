@@ -11,6 +11,8 @@ import { W } from './advisorkit.js';
 import { drawAugustin } from './brokercast.js';
 import { brokerQuip } from '../data/eggs.js';
 import { SHIP_TYPES } from '../data/ships.js';
+import { singleHull } from '../sim/incidents.js';
+import { SINGLE_HULL } from './shiproles.js';
 
 export const BROKER = { name: 'Augustin Carène', first: 'Augustin' };
 // Noms propres intraduisibles, même dans une phrase (« Augustin a trouvé votre navire »).
@@ -45,6 +47,10 @@ export function brokerLine(state, kind, { n = 0, port = '', company = '' } = {})
 // première qui s'applique. Deux versions là où beaucoup de cartes tombent sur la même : elles alternent le long de la
 // liste (seen : une Map par liste affichée).
 // v : { refit, soon } (visite du chantier de l'annonce), risk : niveau de l'avis de l'expert (0 faible … 3 très élevé).
+// Avant toutes les autres, une mise en garde : le vieux pétrolier à simple coque (amendes dans les ports exigeants,
+// HULL_CHECK dans sim/incidents.js) a sa note à lui, en rouge avec ⚠, le détail au survol (la phrase du propriétaire,
+// 2026-12-16, coupée à deux lignes à son choix : « une ligne qui sonne comme un avertissement » ; règle 4, le prix bas attire, le piège se voit).
+const HULL_WARN = 'Un vieux fût au bouquet attractif, qui tourne vite au vinaigre dans certains ports : à décanter.';
 const TASTE = {
   refit: 'À reboucher avant de le servir.',
   soon: ['Son bouchon est à changer sous peu.', 'Le bouchon fatigue : à changer bientôt.'],
@@ -68,12 +74,14 @@ const FAMILY_TASTE = {
 const tasteRule = (l, { refit, soon }, risk) => (refit ? TASTE.refit : soon ? TASTE.soon : risk >= 2 ? TASTE.risky
   : l.condition < 60 ? TASTE.worn : l.gen ? TASTE.gen : l.age >= 20 && l.condition >= 80 ? TASTE.oldKept
   : l.age < 8 && l.condition >= 80 ? TASTE.young : l.age >= 25 ? TASTE.old : FAMILY_TASTE[SHIP_TYPES[l.type].holds[0]]);
+// Rend la note (un <p>) : la mise en garde de la simple coque, sinon la première règle qui s'applique.
 export function brokerTaste(l, v, risk, seen) {
+  if (singleHull(l)) return h('p.bk-taste.warn', { title: SINGLE_HULL }, [h('span', { 'aria-hidden': 'true' }, '⚠ '), HULL_WARN]);
   const r = tasteRule(l, v, risk);
-  if (!Array.isArray(r)) return r;
+  if (!Array.isArray(r)) return h('p.bk-taste', r);
   const n = seen.get(r) || 0;
   seen.set(r, n + 1);
-  return r[n % r.length];
+  return h('p.bk-taste', r[n % r.length]);
 }
 
 // Le buste, peint une fois (au repos), à un nombre entier de pixels de l'écran par pixel du dessin : 3 pixels par pixel en

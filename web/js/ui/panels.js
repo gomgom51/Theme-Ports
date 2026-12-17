@@ -435,7 +435,7 @@ function usedTab(app) {
         h('div.card-main', [
           h('div.card-title', [alerted(l) ? h('span.tag.good', '🔔 votre alerte') : null, h('span.nm', l.name), h('span.tag', T.name), l.gen ? h('span.tag', `génération ${l.gen}`) : null, mine ? h('span.tag.good', `réservé pour vous · ${Math.ceil((l.forUntil - state.t) / 24)} j`) : null]),
           // La note de dégustation d'Augustin (ui/broker.js), tirée de ce que la carte montre.
-          h('p.bk-taste', brokerTaste(l, listingVisit(state, l), listingRisk(state, look).level, tasted)),
+          brokerTaste(l, listingVisit(state, l), listingRisk(state, look).level, tasted),
           h('div.card-sub', typeSpecs(T, l.gen ? { type: l.type, gen: l.gen, opts: [] } : null)),
           h('div.card-sub', [`${num1(l.age)} ans · état `, h('b', pct(l.condition)), ` · à ${portName(l.port)}`, l.port === company.homePort ? h('span.tag.good', 'votre port') : null]),
           h('div.card-sub', [surveyTag(state, look), repairsToExpect(state, l)]),

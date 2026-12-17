@@ -51,8 +51,8 @@ Other fields: `idleBurn`, `tank`, `category`, `blurb`. `vintage` models are neve
 used (26–42 years old) and are never contract reference ships. `gear` = ship cranes (faster handling in
 small ports, see [04](04-economy-market.md)). `singleHull` (vieux pétrolier): at every call in one of the 18
 strict-flag ports (`STRICT_FLAGS`) without `double_coque`, 49 % chance of a check: fine `max(250 k, 12 × gt)` (doubled in
-the three cleanest strict ports, on fragile coasts: Valdez, Le Havre, Yokohama) and trust −3, like a detention (`HULL_CHECK`, `hullRisk`, `hullCheck` in `incidents.js`). Shown on the broker card, the
-contract card and the departure risks; the AI simply avoids strict ports with such a ship. `stock`: equipment delivered with every new or used ship
+the three cleanest strict ports, on fragile coasts: Valdez, Le Havre, Yokohama) and trust −3, like a detention (`HULL_CHECK`, `hullRisk`, `hullCheck` in `incidents.js`). Shown on the broker card (and Augustin's red warning on its
+Occasion card), the contract card and the departure risks; the AI simply avoids strict ports with such a ship. `stock`: equipment delivered with every new or used ship
 (`createShip`): the small general cargo ships get the transponder (always on since 2026-12-13). `CONCEALMENT` (parcel hiding, lower
 is better): small general cargo ships 0.45–0.6 … gas carriers 1.3–1.35 → general cargo ships are the
 intended grey/black-trade tool. `darkCapable`: only ships with `divers` or `conteneurs` holds.
@@ -88,7 +88,10 @@ intended grey/black-trade tool. `darkCapable`: only ships with `divers` or `cont
   Tous, 🔔 Alerte); the alert form opens under the desk. On each Occasion card (owner's picks 2026-12-13): the ship sits in a
   bottle lying on two wooden blocks on the card's paper (pale sky inside, putty sea, cork; `ui/bottlepx.js`, room `BOTTLE`
   of `pixelship.js`; the inspect window, Neuf, Vendre, the ship sheet and the quay scenes keep their own pictures), and
-  under the name his one-line tasting note (`brokerTaste`), the first that applies of: big refit due, inspection within a
+  under the name his one-line tasting note (`brokerTaste`). A single-hull old tanker always gets his warning instead, in red
+  with ⚠ (owner's line 2026-12-16, cut to two lines at his pick; rule 4: the low price draws new players in): « Un vieux
+  fût au bouquet attractif, qui tourne vite au vinaigre dans certains ports : à décanter. », the single-hull line of the ship's cons on hover (`SINGLE_HULL` in `ui/shiproles.js`, the same test as
+  the roll, `singleHull` in `incidents.js`). Otherwise the first that applies of: big refit due, inspection within a
   year, expert's risk high or worse (`listingRisk` in `ui/risk.js`), condition under 60 %, newer generation, 20+ years at
   80 %+, under 8 years at 80 %+, 25+ years, else one per ship family (first hold). Never praise that the card's
   condition, age, risk or inspection contradicts (rules 1 and 4); two takes alternate down the list where cards repeat. He is the dark-suited man with the brass bell of the `brokerfound` and `buyship`

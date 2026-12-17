@@ -3308,6 +3308,7 @@ export default {
   "insoupçonnable": "above suspicion",
   "Grues de bord : charge vite même dans les petits ports": "Own cranes: loads fast even in small ports",
   "Simple coque : amendes dans les ports exigeants, sauf avec une coque renforcée": "Single hull: fines in strict ports, unless fitted with a reinforced hull",
+  "Un vieux fût au bouquet attractif, qui tourne vite au vinaigre dans certains ports : à décanter.": "An old cask with an attractive bouquet that soon turns to vinegar in some ports: decant first.",
   "Transpondeur « discret » fourni": "\"Discreet\" transponder included",
   "Très discret à la douane": "Very discreet at customs",
   "Discret à la douane": "Discreet at customs",
