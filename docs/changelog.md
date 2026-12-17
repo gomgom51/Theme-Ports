@@ -40,8 +40,9 @@ balance pass like the other recent rules.
 - **The pirates' « Négocier » price now shows exactly** (it was rounded with ≈), and a captivity reads « 30 à 60
   jours » instead of « 1 à 2 mois ». Cause: those screens wrote their own numbers. Guard: the screens now read the
   simulation's values.
-- **A rare crash when some files loaded first.** Cause: one module copied another's function while the files were still
-  loading. Guard: the code check now loads every simulation module alone and fails if one cannot.
+- **Some simulation files crashed when loaded first** (in the test tools, never seen in the game). Cause: one module
+  copied another's function while the files were still loading. Guard: the code check now loads every simulation
+  module alone and fails if one cannot.
 
 ## v0.047
 
