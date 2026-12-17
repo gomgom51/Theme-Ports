@@ -112,7 +112,7 @@ export function reserveFor(state, rng, id, port) {
 
 // Contrat ouvert à cette compagnie ? Sinon, la raison (rancune, réservation, exigence).
 export function clientRefusal(state, company, contract) {
-  // Affaire en or d'une région tenue (sim/seas.js SEA_PERKS) : à son maître seul quelques jours, quel que soit le chargeur.
+  // Affaire en or d'une mer tenue (sim/seas.js SEA_PERKS) : à son maître seul quelques jours, quel que soit le chargeur.
   if (contract.seaDeal && contract.reservedFor !== company.id && contract.reservedUntil > state.t) return { kind: 'region', until: contract.reservedUntil, by: contract.reservedFor };
   const id = contract.client;
   if (!id || !CLIENTS[id]) return null;

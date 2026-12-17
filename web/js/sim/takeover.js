@@ -21,7 +21,7 @@
 //    n'achète personne, et ne compte pas pour « Seul maître à bord » (sim/victory.js).
 //  Le racheteur reprend tout : navires, commandes, contrats en cours, liquidités et dettes, ses
 //    chargeurs (la meilleure fidélité des deux) ; sa réputation se rapproche de celle de la cible.
-//  Régions (« Maître des mers », sim/seas.js) : les points de la compagnie rachetée restent dans ses régions, à personne,
+//  Mers (« Maître des mers », sim/seas.js) : les tonnes de la compagnie rachetée restent dans ses mers, à personne,
 //    jusqu'à sortir des douze mois (absorbed.ghost) : pas de bascule du jour au lendemain. Les navires gardés marquent
 //    pour le racheteur dès le rachat.
 //  Navires : un joueur choisit dans la fenêtre du rachat ceux qu'il garde ; les autres sont repris par le courtier le
@@ -252,7 +252,7 @@ export function executeTakeover(state, buyerId, targetId, notes = null, { sell =
   for (const b of state.bids || []) if ((b.target === target.id || b.by === target.id) && b.status === 'pending') b.status = b.target === target.id ? 'done' : 'void';
   target.cash = 0; target.debt = 0;
   target.bankrupt = true;
-  // ghost : ses points de régions restent là où ils sont, à personne, jusqu'à sortir des douze mois (sim/seas.js).
+  // ghost : ses tonnes dans les mers restent là où elles sont, à personne, jusqu'à sortir des douze mois (sim/seas.js).
   target.absorbed = { by: buyer.id, t: state.t, price: chk.price, ghost: true };
   onEliminated(state, target, buyer.id);
   news(state, `Les actionnaires de ${target.name} acceptent l'offre de ${buyer.name} : ${money(chk.price)}, sa flotte de ${pv.ships} navire(s) passe sous ses couleurs.`, { company: buyer.id, kind: 'event' });

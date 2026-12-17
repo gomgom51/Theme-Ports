@@ -14,7 +14,7 @@ import { getLang, tr, frenchGrammar, registerNames } from '../i18n.js';
 import { formatDate } from '../sim/util.js';
 import { pctOf } from '../sim/format.js';
 import { VICTORY, VICTORY_INFO } from '../sim/victory.js';
-import { REGIONS } from '../sim/regions.js';
+import { SEAS } from '../sim/regions.js';
 import { RECORD_IDS } from '../sim/honours.js';
 import { ADVISOR_IDS, ADVISOR_PATH, chooseAdvisor, canChange, nextChange, advisorGoal, rivalsToBlock, monthTip, BLOCK_HOW, advisorRoute, stageTitle } from '../sim/advisors.js';
 
@@ -65,7 +65,7 @@ const pathIcon = (path) => (path === 'riche' ? '💰' : VICTORY_INFO[path].icon)
 // La règle de la victoire en une ligne (carte de choix) et en entier (carte du conseiller) ; les nombres viennent de VICTORY.
 const pathRule = (path) => ({
   riche: 'Si personne n\'a gagné à la date limite, la plus grosse fortune l\'emporte.',
-  domination: `${VICTORY.domRegions} des ${REGIONS.length} régions du monde en même temps, gardées ${months(VICTORY.domHoldDays)} mois.`,
+  domination: `${VICTORY.domSeas} des ${SEAS.length} mers du monde en même temps, gardées ${months(VICTORY.domHoldDays)} mois.`,
   reputation: `Réputation 100, ${VICTORY.repDeeds} hauts faits et le niveau ${VICTORY.repLevel + 1}, tenue ${months(VICTORY.repHoldDays)} mois.`,
   legend: `${VICTORY.legendRecords} des ${RECORD_IDS.length} records en même temps, gardés ${months(VICTORY.legendHoldDays)} mois.`,
   shadow: `Sur la liste noire, ✮4 dans les quatre pays sous embargo, puis l'ordre des mers à ${VICTORY.shadowOrder}, tenu ${months(VICTORY.shadowHoldDays)} mois.`,

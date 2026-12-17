@@ -155,10 +155,10 @@ follows its cash. A hub expelled to an embargoed country closes its own warehous
   dismantling, no shell-company price, no special reprieve odds: the shadow fleet no longer interacts with takeovers.
   A clean target can flee a buyer by crossing the blacklist line; if it was the buyer's last clean rival, the buyer
   wins (warned before the dark job that crosses the line, `crownedByBlacklist`).
-- **Buyouts and "Sole master on board"** ([15](15-victories-honours.md)): the victory is won by holding 8 of the 16
-  regions of the world (owner's pick 2026-12-15). A buyout is an optional shortcut: the ships kept score in the regions
-  from the buyout day; the bought company's own points stay in its regions as nobody's until they leave the twelve
-  months (owner's pick 2026-12-17, `absorbed.ghost`, `ghostPts` in `sim/seas.js`): no overnight region swing. Buying or
+- **Buyouts and "Sole master on board"** ([15](15-victories-honours.md)): the victory is won by holding 4 of the 7
+  seas of the world (owner's pick 2026-12-15, seven seas 2026-12-17). A buyout is an optional shortcut: the ships kept
+  count in the seas from the buyout day; the bought company's own tonnes stay in its seas as nobody's until they leave
+  the twelve months (owner's pick 2026-12-17, `absorbed.ghost`, `ghostPts` in `sim/seas.js`): no overnight sea swing. Buying or
   ruining every counted rival still wins at once.
 - **The vote comes a week later** (owner's pick 2026-12-17, "could it take 7 days for them to actually gather and vote
   (so the player has to wait a bit)"). `makeBid(state, buyer, target, notes, { offer, sell })` books the fee and lays a
@@ -268,8 +268,8 @@ above say how the code does it). Keep them up to date with the code like the res
   meet and vote a week after the offer (owner's pick 2026-12-17, « so the player has to wait a bit »: one waiting offer per
   buyer, it must still hold that day or it falls with its fee, a film for the human side, `ui/votescene.js`). A human
   target gets a 30-day offer with the odds frozen, can ask for six months (odds from trust) or sell at once, and is
-  warned when a rival reaches 80 % of the size, then when it can buy (with its best odds). A bought company's region
-  points stay as nobody's until they leave the twelve months (no overnight region swing). The blacklist
+  warned when a rival reaches 80 % of the size, then when it can buy (with its best odds). A bought company's sea
+  tonnes stay as nobody's until they leave the twelve months (no overnight sea swing). The blacklist
   takes a company out of the takeover game both ways (not bought, buys nobody, not counted for sole master, still
   ruinable): no special shadow rule, which is what made the other paths bounce. Its only road to domination is ruin,
   (a bankruptcy is credited to the rival that spent the most attacking it within the year, at least `HONOURS.ruin` of

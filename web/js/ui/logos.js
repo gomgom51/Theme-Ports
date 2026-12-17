@@ -211,9 +211,9 @@ export function logoField(logoId) {
   return (LOGOS[logoId] || LOGOS.ancre).field;
 }
 
-// Couleurs des compagnies (bien distinctes sur la carte, y compris mêlées à la mer par la teinte des régions). Vert
+// Couleurs des compagnies (bien distinctes sur la carte, y compris mêlées à la mer par la teinte des mers). Vert
 // feuille et turquoise lagon (choix du propriétaire, 2026-12-12 : les anciens #30a46c et #12a594 se confondaient) ; sept
-// couleurs depuis le 2026-12-16 (Ambre, Framboise et Brun retirés : sur la carte des régions, Ambre se confondait avec
+// couleurs depuis le 2026-12-16 (Ambre, Framboise et Brun retirés : sur la carte des mers, Ambre se confondait avec
 // Citron et Orange, Framboise avec Rouge, Brun avec Orange). Les parties enregistrées changent au chargement
 // (OLD_COLORS et RETIRED_COLORS dans sim/migrations.js).
 export const COLORS = [

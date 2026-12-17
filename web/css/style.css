@@ -1893,8 +1893,7 @@ html.no-motion .opp-flash { display: none; }
    moitié), maître, votre part. */
 .sea-table { display: flex; flex-direction: column; gap: 3px; }
 .sea-title { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
-.sea-cont { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-2); margin-top: 6px; }
-.sea-row { display: grid; grid-template-columns: minmax(0, 13em) minmax(60px, 1fr) minmax(0, 15em) 4.6em; align-items: center; gap: 10px; padding: 3px 6px; border-radius: 6px; background: var(--paper); }
+.sea-row { display: grid; grid-template-columns: minmax(0, 13em) minmax(60px, 1fr) minmax(0, 15em) 8.5em; align-items: center; gap: 10px; padding: 3px 6px; border-radius: 6px; background: var(--paper); }
 .sea-row.mine { box-shadow: inset 3px 0 0 var(--teal); }
 .sea-name { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sea-near { font-size: 11px; color: #b2541e; font-weight: 700; }
@@ -1910,6 +1909,8 @@ html.no-motion .opp-flash { display: none; }
 .sea-threat { display: inline-block; padding: 0 6px; border-radius: 9px; background: var(--paper-3); color: var(--ink-2); font-weight: 700; cursor: help; }
 .sea-threat.lost { background: #b8322a; color: #fff; }
 .sea-perks { margin: 6px 2px 0; }
+.sea-cap { margin: 6px 2px 0; }
+.sea-mine.capped { color: #b2541e; cursor: help; }
 .trophies h3 { margin: 16px 0 4px; }
 .trophies h3:first-child { margin-top: 0; }
 .deed-grid, .trophy-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; margin-top: 6px; }

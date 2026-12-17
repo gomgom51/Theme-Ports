@@ -495,7 +495,7 @@ export function makeContract(state, ctx, rng, from, forType = null, { regional =
   const ballast = TUNING.ballast + ((BALLAST_HOLD[hold] || 1) - 1) * 1.5;
   // Affaire en or (rare) : un chargeur pressé paie bien plus, mais l'offre ne dure pas. Ensuite, refreshContracts lui
   // garde son avance sur les autres contrats du port (keepGoldenAhead, GOLDEN_LEAD).
-  // Région tenue (sim/seas.js SEA_PERKS) : une seconde chance d'affaire en or dans ses ports, gardée à son maître quelques
+  // Mer tenue (sim/seas.js SEA_PERKS) : une seconde chance d'affaire en or dans ses ports, gardée à son maître quelques
   // jours (pas pour un contrat fait pour un navire : démarchage, contrat familial).
   const seaFor = reservedFor == null && !forType ? holderOf(state, from) : null;
   let golden = reservedFor == null && rng.chance(GOLDEN_CHANCE);
@@ -532,7 +532,7 @@ export function makeContract(state, ctx, rng, from, forType = null, { regional =
     future, minGen: future ? goodGen(good) : 0, // contrat d'avenir : navire de l'année d'arrivée de la marchandise ou plus récent
     clientRep: client ? clientDemand(state, client) : 0,
     reservedFor: seaDeal ? seaFor : reservedFor, reservedUntil: seaDeal ? Math.round(state.t + SEA_PERKS.goldenDays * HOURS_PER_DAY) : reservedFor != null ? Math.round(state.t + RESERVE_DAYS * HOURS_PER_DAY) : 0,
-    ...(seaDeal ? { seaDeal: true } : {}), // affaire en or d'une région tenue : à son maître seul, puis à tous
+    ...(seaDeal ? { seaDeal: true } : {}), // affaire en or d'une mer tenue : à son maître seul, puis à tous
     fuelAtStart: Math.round(worldFuelPrice(state)), priceAtStart: state.market.world[good],
     nm: Math.round(route.nm),
     deadline: Math.round(state.t + deadlineDays * HOURS_PER_DAY),

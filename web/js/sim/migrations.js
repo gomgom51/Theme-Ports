@@ -28,7 +28,7 @@ import { drawWorks, syncWorks } from './works.js';
 import { icebergShip } from '../data/eggs.js';
 import { seasFromTrips } from './seas.js';
 
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 // Étapes numérotées : STEPS[n] amène une sauvegarde de la version n − 1 à la version n.
 const STEPS = {
@@ -71,6 +71,9 @@ const STEPS = {
     for (const o of state.orders || []) o.gen = regen(o.gen);
     for (const c of state.contracts || []) if (c.minGen) c.minGen = regen(c.minGen);
   },
+  // Version 8 : les seize régions deviennent sept mers, et leurs points des tonnes (choix du propriétaire 2026-12-17) ;
+  // l'ancien compte ne se convertit pas : fillDefaults le refait depuis les voyages encore suivis par les navires.
+  8: (state) => { if (state.seaRulers) state.seaRulers = null; },
 };
 
 // Ce qui manque est rempli, à chaque chargement (sans effet sur une partie à jour) : champs ajoutés au fil
@@ -89,7 +92,7 @@ function retireColors(state) {
     const used = new Set(state.companies.filter((o) => o !== c).map((o) => o.color)), old = c.color;
     c.color = [...wish, ...PALETTE].find((x) => !used.has(x)) || wish[0];
     for (const n of state.queuedNotes || []) if (n.color === old) n.color = c.color;
-    if (c.human && !c.bankrupt) (state.queuedNotes ??= []).push({ company: c.id, text: `La couleur de ${c.name} a changé : l'ancienne se confondait avec une autre sur la carte des régions.` });
+    if (c.human && !c.bankrupt) (state.queuedNotes ??= []).push({ company: c.id, text: `La couleur de ${c.name} a changé : l'ancienne se confondait avec une autre sur la carte des mers.` });
   }
 }
 // Équipements retirés du jeu (choix du propriétaire 2026-12-13) : barbelés (dans la protection anti-pirates), gardes
@@ -187,7 +190,7 @@ function fillDefaults(state) {
     c.taxWarned ??= 0; // date du prélèvement déjà annoncé (game.taxWarn)
     c.futureDone ??= []; // contrats d'avenir livrés à l'heure (bonus de confiance, sim/tech.js)
     c.lastBuyout ??= null; c.sizeWarned ??= []; c.riskWarned ??= {}; c.hostileSeen ??= false; c.bidWait ??= {}; // rachats : un réussi par an, concurrents déjà signalés à l'approche de la taille requise, dernier avis « peut vous racheter » par concurrent, scène de l'offre déjà vue, attente après un refus des actionnaires par cible (sim/takeover.js)
-    c.domHold ??= null; c.domTold ??= null; // « Seul maître à bord » : compte à rebours des régions tenues ({ since, told }), dernière annonce de son départ
+    c.domHold ??= null; c.domTold ??= null; // « Seul maître à bord » : compte à rebours des mers tenues ({ since, told }), dernière annonce de son départ
     c.legendHold ??= null; c.legendTold ??= null; // « Compagnie légendaire » : compte à rebours des cinq records ({ since, told }), dernière annonce
     c.secretInfamy ??= 0; // dossier secret des affaires noires (sim/shadow.js) ; l'infamie déjà là reste publique
     if (c.human) c.advisor ??= newAdvisor(true); else c.advisor ??= null; // conseiller (sim/advisors.js) : Max d'office, point vert, sans fenêtre de choix
@@ -219,11 +222,13 @@ function fillDefaults(state) {
     if (c.ai && c.ai.style === undefined) c.ai.style = defaultStyle(c, state.companies.map((o) => o.ai?.style).filter(Boolean)); // style de jeu (data/aistyles.js), sans tirage
   });
   for (const s of state.ships) { s.orders ??= null; s.captainLimits ??= null; s.lotBuy ??= null; if (s.cargo) s.cargo.dubious ??= null; if (s.cargo && !s.cargo.contractId) { s.cargo.passed ??= []; s.cargo.aim ??= null; s.cargo.depot ??= null; } s.yardK ??= 1; s.aid ??= 0; s.gen ??= 0; s.opts ??= []; s.elecAhead ??= 0; s.freeOpt ??= null; s.wearK ??= 1; s.warrantyUntil ??= 0; s.surveyDue ??= firstSurveyDue(state.t, s.builtT, SURVEY.graceSave); s.fakeCert ??= null; s.aiRetire ??= null; s.aiLate ??= null; s.papers ??= null; s.fogg ??= null; s.eggHome ??= 0; s.icebergT ??= icebergShip(s.name) ? state.t : null; s.fuelDeal ??= false; s.brawlT ??= null; s.envelope ??= null; s.hideout ??= null; s.contacted ??= null; if (s.taint) s.taint.days ??= 365; if (s.papers?.taint) s.papers.taint.days ??= 365; if (s.contraband) { s.contraband.steps ??= 0; s.contraband.customsK ??= 1; } if (s.dark) { s.dark.steps ??= 0; s.dark.customsK ??= 1; } if (s.voyage) s.voyage.seaOrder ??= null; if (s.orders) s.orders.seaOrder ??= null; if (s.busyWhat === 'visite') s.busyWhat = 'inspection'; } // ordres permanents (sim/orders.js), lot soldé à acheter, marchandise louche ; cote du chantier et aide due ; visite du chantier (sim/survey.js) ; papiers réécrits (sim/shady.js) ; pari du capitaine « Fogg » et retours au port d'attache du capitaine « Ulysse » (ui/eggs.js), horloge du « Titanic » (un ancien, depuis le chargement) ; cours visé d'un négoce (sim/trade.js aimCargo), sortie de l'entrepôt (sim/depot.js) ; plein automatique des mécaniciens (sim/crew.js) ; dernière bagarre sur les quais (sim/brawl.js)
-  // Maître des mers (0.046, sim/seas.js) : une partie d'avant reprend les points des voyages encore suivis par ses navires ;
-  // le compte à rebours de l'ancien « numéro un » (peser plus que les autres réunis) ne vaut plus rien.
+  // Maître des mers (0.046, sim/seas.js ; sept mers en 0.049) : une partie d'avant reprend les tonnes des voyages encore
+  // suivis par ses navires. Le compte à rebours de l'ancien « numéro un » (avant 0.046 : peser plus que les autres réunis)
+  // ne vaut plus rien ; celui des seize régions continue s'il tient toujours assez de mers (sim/victory.js le relit).
   if (state.seaRulers == null) {
+    const old = !state.companies.some((c) => c.seaPts);
     seasFromTrips(state);
-    for (const c of state.companies) { c.domHold = null; if (c.victoryMarks) c.victoryMarks.domination = 0; }
+    if (old) for (const c of state.companies) { c.domHold = null; if (c.victoryMarks) c.victoryMarks.domination = 0; }
   }
   for (const l of state.used || []) l.gen ??= 0; // annonces d'avant la course technologique : navires classiques
   for (const o of state.orders || []) { o.aid ??= 0; o.gen ??= 0; o.opts ??= []; o.start ??= o.due - 90 * 24; o.elecAhead ??= 0; o.free ??= null; o.fullTank ??= false; o.wearK ??= 1; o.startShare ??= 0; } // commandes d'avant l'aide remboursable et la course technologique

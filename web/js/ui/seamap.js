@@ -1,8 +1,9 @@
-// Les régions du monde sur la carte (« Seul maître à bord », Maître des mers, choix du propriétaire 2026-12-15) : la mer
-// autour des ports d'une région prend la couleur de son maître (sim/seas.js), avec le nom de la région en mer, tant que la
-// page 🚩 est ouverte (victoryPanel, mapSeas) ou toujours (☰ → Affichage → Régions sur la carte). La terre recouvre la teinte.
+// Les sept mers du monde sur la carte (« Seul maître à bord », Maître des mers, choix du propriétaire 2026-12-15 ; sept mers
+// le 2026-12-17) : l'eau autour des ports d'une mer prend la couleur de son maître (sim/seas.js), avec le nom de la mer, tant
+// que la page 🚩 est ouverte (victoryPanel, mapSeas) ou toujours (☰ → Affichage → Mers sur la carte). La terre recouvre la
+// teinte.
 import { PORTS } from '../data/ports.js';
-import { REGIONS, regionAt } from '../sim/regions.js';
+import { SEAS, seaAt } from '../sim/regions.js';
 import { readFlag, writeFlag, KEYS } from './storage.js';
 
 let shown = null;
@@ -15,7 +16,7 @@ export function setSeaMapShown(on) {
   writeFlag(KEYS.seaMap, shown);
 }
 
-// La teinte s'étale jusqu'à RADIUS degrés d'arc du port le plus proche de la région, en s'effaçant ; ALPHA au port.
+// La teinte s'étale jusqu'à RADIUS degrés d'arc du port le plus proche de la mer, en s'effaçant ; ALPHA au port.
 // CELL cases par degré : assez fines pour que la limite entre deux maîtres reste nette (sans fondu, deux couleurs
 // mêlées feraient une troisième compagnie : rouge + ambre = orange).
 const CELL = 2, W = 360 * CELL, H = 180 * CELL, RADIUS = 15, ALPHA = 0.42;
@@ -23,19 +24,17 @@ const CELL = 2, W = 360 * CELL, H = 180 * CELL, RADIUS = 15, ALPHA = 0.42;
 // 42 %, la couleur du maître y est donc franche (alpha au port), plus encore pour les bleus et turquoises (teinte entre
 // seaHue[0] et seaHue[1] degrés), qui sinon se confondent avec la mer.
 const STRONG = { alpha: 0.72, seaAlpha: 0.88, seaHue: [170, 235] };
-// Le nom de chaque région, posé en mer (longitude, latitude).
+// Le nom de chaque mer, posé sur l'eau (longitude, latitude).
 const LABEL_AT = {
-  eun: [-1, 59], med: [18, 35.2], noi: [34, 43.4], afn: [-17, 30], afo: [-14, -4], afe: [52, -24],
-  moy: [61, 11.5], asu: [86, 9], ase: [112, 6.5], aes: [136, 28], amn: [-60, 35], amc: [-60, 21],
-  ams: [-28, -27], oce: [163, -33], arc: [55, 75], ala: [-150, 55],
+  eur: [-25, 50], afr: [-8, -6], moy: [61, 18], ias: [87, 13], aeo: [140, 22], ame: [-58, 28], gno: [50, 75],
 };
 
-// Pour chaque case (1 / CELL degré) : la région du port le plus proche (à moins de RADIUS degrés) et la force de la teinte.
+// Pour chaque case (1 / CELL degré) : la mer du port le plus proche (à moins de RADIUS degrés) et la force de la teinte.
 let grid = null;
 function nearGrid() {
   if (grid) return grid;
   const rad = Math.PI / 180, ix = new Int8Array(W * H).fill(-1), k = new Float32Array(W * H);
-  const pts = REGIONS.flatMap((r) => r.ports.filter((p) => PORTS[p]).map((p) => ({ ix: r.ix, la: PORTS[p].lat * rad, lo: PORTS[p].lon * rad, s: Math.sin(PORTS[p].lat * rad), c: Math.cos(PORTS[p].lat * rad) })));
+  const pts = SEAS.flatMap((r) => r.ports.filter((p) => PORTS[p]).map((p) => ({ ix: r.ix, la: PORTS[p].lat * rad, lo: PORTS[p].lon * rad, s: Math.sin(PORTS[p].lat * rad), c: Math.cos(PORTS[p].lat * rad) })));
   for (let y = 0; y < H; y++) {
     const la = (90 - (y + 0.5) / CELL) * rad, sl = Math.sin(la), cl = Math.cos(la);
     for (let x = 0; x < W; x++) {
@@ -53,10 +52,10 @@ function nearGrid() {
   return grid;
 }
 
-// Les maîtres des régions (indice de compagnie ou null) ; only : ceux d'une seule compagnie, les autres régions libres
+// Les maîtres des mers (indice de compagnie ou null) ; only : ceux d'une seule compagnie, les autres mers libres
 // (survol de son nom au classement, en bas à gauche).
 const rulersOf = (state, only = null) => (state?.seaRulers || []).map((r) => (only == null || r === only ? r : null));
-// La clé de ce qu'il y a à peindre : maître et couleur de chaque région (vide : rien à peindre).
+// La clé de ce qu'il y a à peindre : maître et couleur de chaque mer (vide : rien à peindre).
 export function seaMapKey(state, only = null) {
   const rulers = rulersOf(state, only);
   if (!rulers.some((r) => r != null)) return '';
@@ -69,7 +68,7 @@ function hueOf([r, g, b]) {
   const h = mx === r ? (g - b) / (mx - mn) : mx === g ? 2 + (b - r) / (mx - mn) : 4 + (r - g) / (mx - mn);
   return (h * 60 + 360) % 360;
 }
-// Couleur [r, g, b] du maître de chaque région (null : personne).
+// Couleur [r, g, b] du maître de chaque mer (null : personne).
 function rulerRgb(state, only = null) {
   return rulersOf(state, only).map((r) => {
     const col = r == null ? null : state.companies[r]?.color;
@@ -107,7 +106,7 @@ export function seaTint(state, strong = false, only = null) {
 // ouragans) ou des points (kind 'dots', deux par carré de `dots` cases).
 export const MARKS = { kind: 'hatch', color: 'rgba(251,248,241,0.55)', hatch: 5, dots: 4 };
 let marks = { key: null, canvas: null };
-// Le masque de la trame (W × H, alpha = force de la teinte), seulement sur les régions d'un maître bleu ou turquoise.
+// Le masque de la trame (W × H, alpha = force de la teinte), seulement sur les mers d'un maître bleu ou turquoise.
 export function seaMarks(state, only = null) {
   const key = seaMapKey(state, only);
   if (!key) return null;
@@ -126,7 +125,7 @@ export function seaMarks(state, only = null) {
   return canvas;
 }
 
-// Les noms des régions tenues, en mer, à la couleur de leur maître (labels : [{ lon, lat, name, color }]).
+// Les noms des mers tenues, sur l'eau, à la couleur de leur maître (labels : [{ lon, lat, name, color }]).
 export function seaLabels(state, only = null) {
-  return rulersOf(state, only).map((r, i) => (r == null ? null : { lon: LABEL_AT[regionAt(i).id][0], lat: LABEL_AT[regionAt(i).id][1], name: regionAt(i).name, color: state.companies[r]?.color || '#333' })).filter(Boolean);
+  return rulersOf(state, only).map((r, i) => (r == null ? null : { lon: LABEL_AT[seaAt(i).id][0], lat: LABEL_AT[seaAt(i).id][1], name: seaAt(i).name, color: state.companies[r]?.color || '#333' })).filter(Boolean);
 }

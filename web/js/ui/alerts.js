@@ -27,7 +27,7 @@ import { pendingBid, ownBid, canTakeover, takeoverOdds, mayBuy, sizeRatio, outOf
 import { BLACKLIST, shadowCreditFull } from '../sim/shadow.js';
 import { VICTORY, victoryOn } from '../sim/victory.js';
 import { seaThreats } from '../sim/seas.js';
-import { regionAt } from '../sim/regions.js';
+import { seaAt } from '../sim/regions.js';
 import { pointsFree as crewPoints } from '../sim/crew.js';
 import { isSeasonal, iceRisk, iceForecast, forecastText, escortText, ICE } from '../sim/ice.js';
 import { DARK, darkDetect, jobKind } from '../sim/dark.js';
@@ -298,18 +298,16 @@ export function computeAlerts(state, ctx, companyId) {
   if (victoryOn(state, 'domination')) for (const o of state.companies) {
     if (o.bankrupt || !o.domHold) continue;
     const day = date(o.domHold.since + VICTORY.domHoldDays * 24, true);
-    if (o.id === companyId) add('info', '🚩', `Vous tenez ${VICTORY.domRegions} régions du monde : victoire « Seul maître à bord » le ${day} si vous les gardez.`, { panel: 'victory', id: 'domination', tab: 'course' }, [`${VICTORY.domRegions} régions`, `victoire le ${day}`]);
-    else add('watch', '🚩', `${o.name} tient ${VICTORY.domRegions} régions du monde : victoire « Seul maître à bord » pour lui le ${day} s'il les garde. Pour l'arrêter : lui reprendre une région (y faire plus de points que lui).`, { panel: 'victory', id: 'domination', tab: 'course' }, [o.name, `seul maître à bord le ${day}`]);
+    if (o.id === companyId) add('info', '🚩', `Vous tenez ${VICTORY.domSeas} mers du monde : victoire « Seul maître à bord » le ${day} si vous les gardez.`, { panel: 'victory', id: 'domination', tab: 'course' }, [`${VICTORY.domSeas} mers`, `victoire le ${day}`]);
+    else add('watch', '🚩', `${o.name} tient ${VICTORY.domSeas} mers du monde : victoire « Seul maître à bord » pour lui le ${day} s'il les garde. Pour l'arrêter : lui reprendre une mer (y charger plus de tonnes que lui).`, { panel: 'victory', id: 'domination', tab: 'course' }, [o.name, `seul maître à bord le ${day}`]);
   }
-  // Maître des mers : des navires concurrents chargés qui, à points d'aujourd'hui, vous prendront une région (règle n° 1 ;
-  // choix du propriétaire 2026-12-16 : « a potential ship coming for the steal »). Le détail : tableau des régions du 🚩.
+  // Maître des mers : des navires concurrents chargés qui, à tonnes d'aujourd'hui, vous prendront une mer (règle n° 1 ;
+  // choix du propriétaire 2026-12-16 : « a potential ship coming for the steal »). Le détail : tableau des mers du 🚩.
   for (const t of seaThreats(state, ctx, companyId)) {
     if (!t.lost) continue;
-    const R = regionAt(t.ix), day = date(t.lost.at, true), by = t.lost.by != null ? state.companies[t.lost.by] : null;
-    add('watch', '🚩', by
-      ? `${R.name} : des navires chargés de ${by.name} vont y marquer ; à points d'aujourd'hui, la région est à lui vers le ${day}. Pour la garder : y faire des voyages chargés d'ici là.`
-      : `${R.name} : des navires concurrents chargés vont y marquer ; à points d'aujourd'hui, elle n'est plus à vous vers le ${day}. Pour la garder : y faire des voyages chargés d'ici là.`,
-    { panel: 'victory', id: 'domination', tab: 'course' }, [R.name, by ? `${by.name} la prend vers le ${day}` : `perdue vers le ${day}`]);
+    const R = seaAt(t.ix), day = date(t.lost.at, true), by = state.companies[t.lost.by];
+    add('watch', '🚩', `${R.name} : des navires chargés de ${by.name} y arrivent ; à tonnes d'aujourd'hui, la mer est à lui vers le ${day}. Pour la garder : y faire des voyages chargés d'ici là.`,
+    { panel: 'victory', id: 'domination', tab: 'course' }, [R.name, `${by.name} la prend vers le ${day}`]);
   }
   // « Compagnie légendaire » : cinq records tenus, le compte à rebours court (règle n° 1).
   if (victoryOn(state, 'legend')) for (const o of state.companies) {
