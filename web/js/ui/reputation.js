@@ -3,13 +3,13 @@
 // Onglet « Réputation » du guide (codex.js, avec le bilan des points cause par cause) et bloc
 // réputation de Bureau → Compagnie (phrase d'ambiance, effets du jour en deux colonnes).
 // Chaque chiffre du joueur est un nœud de texte à part (traduit seul par i18n.js).
-import { h, num, num1, pct, pctOf, bar, fold } from './dom.js';
+import { h, num, num1, numMax1, pct, pctOf, bar, fold } from './dom.js';
 import { standingCauses } from './standing.js';
 import { standing, interestRate, trustCap, virtueCap, repCap, REP_BASE_CAP, STANDING } from '../sim/core.js';
 import { trustTarget } from '../sim/trust.js';
 import { dateOf } from '../sim/util.js';
 import { gradeEl } from './grade.js';
-import { TAKEOVER, premiumOf } from '../sim/takeover.js';
+import { TAKEOVER } from '../sim/takeover.js';
 import { CLIENTS } from '../data/clients.js';
 import { FLAGS, PORT_IDS } from '../data/ports.js';
 import { imageFactor, IMAGE_PAY, TRUSTED, trustedK } from '../sim/clients.js';
@@ -29,7 +29,7 @@ export function standingEffects(company) {
     T, V,
     rate, rate100: rate - ((100 - T) / 100) * 0.06, // la confiance enlève jusqu'à 6 points au taux
     premium: Math.floor(T), // contrats dont l'exigence de confiance est à votre portée
-    takeoverK: company.blacklisted ? null : premiumOf(company), // prime de rachat (sim/takeover.js)
+    takeoverK: company.blacklisted ? null : Math.min(T, V) * TAKEOVER.odds.rep, // points de chance retirés à un acheteur (sim/takeover.js, takeoverOdds)
     imagePay: IMAGE_CLIENTS.length ? imageFactor(company, IMAGE_CLIENTS[0]) : 1,
     inspectK: IMAGE_PORT ? inspectVirtueK(IMAGE_PORT, V) : 1,
   };
@@ -60,7 +60,7 @@ export function trustEffects(company, state) {
     ['Cible', num(Math.floor(T.value)), vsMarket(T.known ? T.rivals : null).label],
     ['Taux du crédit', `${rate1(e.rate)}`, `${rate1(e.rate100)} à 100`],
     ['Contrats accessibles', `jusqu'à ${e.premium}`, 'de confiance exigée'],
-    e.takeoverK ? ['Prix de rachat', `× ${num1(e.takeoverK)}`, 'votre valeur nette'] : null,
+    e.takeoverK != null ? ['Rachat', `−${num(Math.round(e.takeoverK * 100))} points`, 'de chance pour un acheteur'] : null,
   ].filter(Boolean);
 }
 export function virtueEffects(company) {
@@ -149,7 +149,7 @@ export function reputationGuide(app) {
           li('Banque : chaque point manquant renchérit le crédit et réduit votre plafond d\'emprunt.', `Votre taux : ${rate1(e.rate)} (${rate1(e.rate100)} à 100).`),
           li('Litiges : plus elle est haute, plus vous gagnez les arbitrages contre un chargeur qui ne paie pas.'),
           li('Prêts sur cargaison et démarchage des chargeurs : meilleures conditions, meilleures chances.'),
-          e.takeoverK ? li(`Rachat : un concurrent qui vous rachète paie votre valeur nette plus une prime, de ${pctOf(TAKEOVER.premium)} (confiance 0) à ${pctOf(TAKEOVER.premium + 100 * TAKEOVER.premiumTrust)} (confiance 100). Une petite protection : c'est surtout votre taille qui compte.`, `Pour vous : + ${pctOf(e.takeoverK)}.`) : null,
+          e.takeoverK != null ? li(`Rachat : vos actionnaires votent l'offre d'un concurrent ; chaque point de réputation (★, la plus basse des deux notes) lui retire ${numMax1(TAKEOVER.odds.rep * 100)} point de chance. Une protection, mais c'est d'abord votre taille qui compte.`, `Pour vous : −${num(Math.round(e.takeoverK * 100))} points.`) : null,
         ].filter(Boolean),
         'Chaque livraison à l\'heure la rapproche de sa cible. Les chargeurs placent cette cible selon votre fiabilité face à celle de vos concurrents : moins de faux pas qu\'eux, elle monte ; plus, elle baisse. Les appels d\'offres servis et le premier passage dans un port la poussent un temps au-dessus.',
         'Les retards, les cargaisons avariées, les détentions, les pannes sèches, les contrats abandonnés, les naufrages, les litiges perdus, les navires détournés. Chacun abaisse aussi votre fiabilité, donc votre cible, pendant une dizaine de mois.',

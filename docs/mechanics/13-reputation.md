@@ -32,7 +32,9 @@ is only read once, to convert a save.)
 
 contract `minRep` (`checkContract`), shipper `clientRep`, dispute odds and arbitration (`payments.js`),
 credit limit and interest rate (`core.js`), cargo-loan access and LTV (`trade.lenderTerms`),
-prospecting odds, takeover premium (+15 % at trust 0 to +35 % at 100, `premiumOf`), financial-hub discount, reprieve odds,
+prospecting odds, financial-hub discount, reprieve odds; through reputation (the lower of trust and virtue), the
+shareholders' vote on a buyout offer (−0.3 point of the buyer's odds per point of the target's reputation, `takeoverOdds`
+in `sim/takeover.js`, [14](14-rivalry-takeovers.md)),
 AI conqueror prey choice.
 
 ## Trust sources
@@ -178,7 +180,7 @@ above say how the code does it). Keep them up to date with the code like the res
 
 - Reputation (owner's design): two scores, to make the reputation victory harder. Trust 🤝 (`confidence`): you can be
   counted on — the whole economy reads it (premium contracts, shippers' requirements, disputes, credit, cargo loans,
-  prospecting, takeover price): on-time deliveries, golden deals and city tenders served, new ports; late or damaged
+  prospecting, through reputation the buyout odds against you): on-time deliveries, golden deals and city tenders served, new ports; late or damaged
   cargo, detentions, running dry, abandoned contracts, wrecks, lost disputes, hijacks. Trust vs rivals (owner's choice): an on-time delivery
   no longer adds a fixed amount (gains grew with the fleet, every honest company hit 95 in 18 months); it pulls trust
   toward a target = 82 + 300 × (own reliability − market reliability) + bonuses (it may sit up to 5 above the cap, so

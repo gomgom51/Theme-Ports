@@ -762,6 +762,14 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .buyout-ship.sold .nm { text-decoration: line-through; color: var(--muted); }
 .buyout-ship.sold .buyout-price { color: var(--good); font-weight: 600; }
 .buyout-sum { margin: 8px 0 4px; }
+/* L'offre aux actionnaires : le curseur (+20 à +100 %), la chance du vote et ce qui la fait (choix du propriétaire 2026-12-17). */
+.buyout-offer { margin: 0 0 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper-2); }
+.buyout-offer .range { width: 100%; margin: 6px 0 2px; }
+.buyout-odds { margin-top: 6px; font-size: 15px; }
+.buyout-odds b { font-size: 20px; }
+.buyout-parts { margin-top: 2px; color: var(--muted); }
+.buyout-offer p { margin: 8px 0 0; }
+.dialog-buttons:empty { display: none; }
 .resale { font-size: 11.5px; color: var(--muted); white-space: nowrap; margin-top: -4px; }
 .resale b { font-weight: 700; color: var(--ink-2); }
 .btn.loan { white-space: nowrap; background: var(--teal); color: #fff; border-color: transparent; }
@@ -1892,6 +1900,8 @@ html.no-motion .opp-flash { display: none; }
 .sea-near { font-size: 11px; color: #b2541e; font-weight: 700; }
 .sea-bar { position: relative; display: flex; height: 9px; border-radius: 4px; overflow: hidden; background: var(--paper-3); }
 .sea-bar > span { display: block; height: 100%; }
+/* Points d'une compagnie rachetée : à personne, gris hachuré, jusqu'à sortir des douze mois (ui/victory.js). */
+.sea-bar > span.sea-ghost { background: repeating-linear-gradient(135deg, #a9a49a 0 3px, #c9c4b9 3px 6px); }
 .sea-bar > i { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px; background: rgba(40, 30, 20, 0.55); }
 .sea-who { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sea-who .badge-wrap { display: inline-block; vertical-align: middle; }
@@ -2069,6 +2079,7 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .camp-hit { font-size: 12.5px; color: var(--ink-2); }
 .camp-report { font-size: 12.5px; color: var(--ink-2); }
 .bid-banner { background: #f8e3dc; border: 1px solid #d79a86; border-radius: 8px; padding: 8px 10px; }
+.bid-wait { margin-top: 3px; padding: 3px 7px; border-radius: 6px; background: #fbf1d6; border: 1px solid #e0c78a; }
 /* Rachats : la jauge de taille (dix tuiles au médaillon de l'acheteur, le repère du seuil au bout), le prix et le bouton
    dessous ; l'encadré rose quand c'est vous la proie (ui/rivals.js). */
 .stake { display: grid; gap: 6px; padding: 8px 12px 8px 10px; border-radius: 8px; background: var(--paper); }

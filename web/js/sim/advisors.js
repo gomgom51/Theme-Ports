@@ -279,7 +279,7 @@ function routeOf(state, c, id) {
         () => `Régions tenues : ${Math.min(n, 3)} / 3${nearText}`,
         () => n >= 3),
       stage('eight', `${need} régions`, `Tenir ${need} régions en même temps`,
-        () => `À ${need} régions, le compte à rebours de ${months} mois démarre, et tout le monde est prévenu. Un concurrent reprend une région en y faisant plus de points que vous ; il peut aussi lancer une campagne contre vos navires (parez-la, onglet Concurrents). Un rachat reste un raccourci, dès le niveau ${TAKEOVER.minLevel + 1} : les navires gardés marquent pour vous dès le rachat, mais les points de la compagnie rachetée disparaissent avec elle.`,
+        () => `À ${need} régions, le compte à rebours de ${months} mois démarre, et tout le monde est prévenu. Un concurrent reprend une région en y faisant plus de points que vous ; il peut aussi lancer une campagne contre vos navires (parez-la, onglet Concurrents). Un rachat reste un raccourci, dès le niveau ${TAKEOVER.minLevel + 1}, si ses actionnaires acceptent votre offre : les navires gardés marquent pour vous dès le rachat, mais les points de la compagnie rachetée restent dans ses régions, à personne, jusqu'à sortir des douze mois.`,
         () => `Trois. … Correct. Maintenant, ${need}. Quand vous y serez, tout le monde le saura. Un rachat peut aider : les navires gardés marquent le jour même. Le reste se gagne voyage après voyage.`,
         () => `Régions tenues : ${n} / ${need}${nearText}`,
         () => n >= need),

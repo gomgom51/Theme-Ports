@@ -30,5 +30,7 @@ export const pct = (v) => `${nf0.format(v)} %`;
 export const pctOf = (x) => `${nf0.format(x * 100)} %`;
 // Une probabilité, lisible même petite : « moins de 0,1 % », « 0,4 % », « 12 % ».
 export const chance = (p) => (p < 0.001 ? 'moins de 0,1 %' : p < 0.01 ? `${nf1.format(p * 100)} %` : `${nf0.format(p * 100)} %`);
+// Une chance qui peut être nulle pour de bon (vote des actionnaires, sim/takeover.js) : « 0 % », sinon comme chance().
+export const oddsText = (p) => (p <= 0 ? '0 %' : chance(p));
 // Un nombre avec d décimales exactement : « 2,50 ».
 export const dec = (x, d = 0) => x.toLocaleString('fr-FR', { maximumFractionDigits: d, minimumFractionDigits: d });
