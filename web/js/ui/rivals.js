@@ -72,6 +72,7 @@ export function rivalsTab(app) {
     const lv = c.level ?? 0;
     const lo = TK.takeoverPrice(state, c, me, T.offerMin), hi = TK.takeoverPrice(state, c, me, T.offerMax);
     const pLo = TK.takeoverOdds(state, me, c, T.offerMin).p, pHi = TK.takeoverOdds(state, me, c, T.offerMax).p;
+    const own = TK.ownBid(state, me.id), waiting = own?.target === c.id ? own : null; // votre offre sur elle, en attente du vote
     box.append(h('div.rival-card', [
       h('div.rival-head', [
         badge(c),
@@ -90,9 +91,10 @@ export function rivalsTab(app) {
             h('div.stake-foot', [
               h('div.grow', [
                 h('div', { title: takeoverRuleTip() }, [h('span', `Offre de +${pctOf(T.offerMin)} à +${pctOf(T.offerMax)} : `), h('b', `${money(lo)} à ${money(hi)}`)]),
-                h('div', { title: takeoverRuleTip() }, [h('span', 'Ses actionnaires vendent : '), h('b', { style: { whiteSpace: 'nowrap' } }, `${oddsText(pLo)} à ${oddsText(pHi)}`)]),
+                h('div', { title: takeoverRuleTip() }, [h('span', 'Ses actionnaires vendraient : '), h('b', { style: { whiteSpace: 'nowrap' } }, `${oddsText(pLo)} à ${oddsText(pHi)}`)]),
                 h('div.small.muted', `Frais à chaque tentative : ${money(TK.takeoverFee(state, c))}, perdus s'ils refusent.`),
-                chk.ok ? null : h('div.small.muted', chk.small ? 'Pas encore : grandissez, ou affaiblissez-la.' : chk.why)]),
+                waiting ? h('div.bid-wait', [h('b', 'Offre déposée : '), `vote de ses actionnaires le ${date(waiting.until, true)}, ${oddsText(waiting.odds ?? 1)} de chances qu'ils vendent.`])
+                  : chk.ok ? null : h('div.small.muted', chk.small ? 'Pas encore : grandissez, ou affaiblissez-la.' : chk.why)]),
               h('button.btn.small.primary', { disabled: !chk.ok, onclick: () => takeoverDialog(app, c.id) }, 'Faire une offre'),
             ]),
           ]),
@@ -268,7 +270,7 @@ function buyoutShips(state, me, targetId, sell) {
 // La règle entière (survol) : taille, offre, frais, vote, attente, rythme (sim/takeover.js, choix du propriétaire 2026-12-17).
 function takeoverRuleTip() {
   const T = TK.TAKEOVER, O = T.odds;
-  return `Taille : votre valeur nette doit atteindre ${dec(T.size, 1)} fois celle de la cible (les valeurs nettes du classement). Offre : de +${pctOf(T.offerMin)} à +${pctOf(T.offerMax)} au-dessus de sa valeur nette (une place financière paie moins), payée avec votre trésorerie nette (liquidités moins dettes et prêts sur cargaison), sans emprunt, seulement si ses actionnaires acceptent. Frais : ${pctOf(T.fee)} de sa valeur nette à chaque tentative, perdus quoi qu'il arrive. Vote des actionnaires : +${num(O.offer * 10)} points de chance par 10 % d'offre ; −${numMax1(O.rep * 100)} point par point de réputation de la cible et −${numMax1(O.infamy * 100)} par point de son infamie publique ; votre réputation, de −${num(O.buyerRep * 50)} points (0) à +${num(O.buyerRep * 50)} (100) ; −${numMax1(O.buyerInfamy * 100)} point par point de votre infamie publique ; ${pctOf(O.max)} au plus. Après un refus, pas de nouvelle offre à ces actionnaires avant ${Math.round(T.waitDays / 30)} mois. Les rachats s'ouvrent au niveau ${T.minLevel + 1}, un seul réussi par an. Une compagnie de la liste noire ne s'achète pas, n'achète personne et ne compte pas pour « Seul maître à bord ». Parmi les compagnies de l'ordinateur, seules les conquérantes rachètent, avec la même règle. Les actionnaires d'une compagnie de l'ordinateur votent aussitôt ; ceux d'un joueur au bout de ${T.bidDays} jours.`;
+  return `Taille : votre valeur nette doit atteindre ${dec(T.size, 1)} fois celle de la cible (les valeurs nettes du classement). Offre : de +${pctOf(T.offerMin)} à +${pctOf(T.offerMax)} au-dessus de sa valeur nette (une place financière paie moins), payée avec votre trésorerie nette (liquidités moins dettes et prêts sur cargaison), sans emprunt, seulement si ses actionnaires acceptent. Frais : ${pctOf(T.fee)} de sa valeur nette à chaque tentative, perdus quoi qu'il arrive. Vote des actionnaires : +${num(O.offer * 10)} points de chance par 10 % d'offre ; −${numMax1(O.rep * 100)} point par point de réputation de la cible et −${numMax1(O.infamy * 100)} par point de son infamie publique ; votre réputation, de −${num(O.buyerRep * 50)} points (0) à +${num(O.buyerRep * 50)} (100) ; −${numMax1(O.buyerInfamy * 100)} point par point de votre infamie publique ; ${pctOf(O.max)} au plus. Après un refus, pas de nouvelle offre à ces actionnaires avant ${Math.round(T.waitDays / 30)} mois. Les rachats s'ouvrent au niveau ${T.minLevel + 1}, un seul réussi par an. Une compagnie de la liste noire ne s'achète pas, n'achète personne et ne compte pas pour « Seul maître à bord ». Parmi les compagnies de l'ordinateur, seules les conquérantes rachètent, avec la même règle. Les actionnaires se réunissent et votent ${T.voteDays} jours après l'offre (ceux d'un joueur au bout de ${T.bidDays} jours), à la chance affichée ce jour-là, si l'offre tient toujours ; une offre en attente à la fois.`;
 }
 // Ce qui fait la chance du vote (takeoverOdds) : chaque part en points, signée, sans les parts nulles.
 const ODDS_PARTS = { offer: 'votre offre', rep: 'sa réputation', infamy: 'son infamie', buyerRep: 'votre réputation', buyerInfamy: 'votre infamie' };
@@ -304,7 +306,7 @@ export async function takeoverDialog(app, targetId) {
       h('div.buyout-offer-top', [h('span', 'Votre offre : '), h('b', `sa valeur nette + ${pctOf(offer)}`), h('span', ' = '), h('b', money(x.price))]),
       slider,
       top < T.offerMax ? h('div.small.muted', `Au-delà de +${pctOf(top)}, votre trésorerie nette ne suit pas.`) : null,
-      h('div.buyout-odds', { title: takeoverRuleTip() }, [h('span', c.human ? 'Ses actionnaires vendraient : ' : 'Ses actionnaires vendent : '), h('b', oddsText(odds.p))]),
+      h('div.buyout-odds', { title: takeoverRuleTip() }, [h('span', 'Ses actionnaires vendraient : '), h('b', oddsText(odds.p))]),
       oddsParts(odds),
       h('p', fine
         ? `Frais de la tentative : ${money(x.fee)}, payés tout de suite et perdus s'ils refusent. S'ils acceptent : ${money(x.price)} comptant, plus ${money(fine)} d'amende.`
@@ -312,7 +314,7 @@ export async function takeoverDialog(app, targetId) {
       odds.p <= 0 ? h('p.warn-text', 'À cette offre, ils refuseraient à coup sûr : montez-la.') : null,
     ].filter(Boolean));
     go.disabled = odds.p <= 0;
-    go.textContent = c.human ? `Faire l'offre · ${money(x.fee)} de frais` : `Tenter · ${money(x.fee)} de frais`;
+    go.textContent = `Faire l'offre · ${money(x.fee)} de frais`;
   };
   slider.oninput = () => { offer = TK.offerOf(Number(slider.value) / 100); drawOffer(); };
   drawOffer();
@@ -325,17 +327,15 @@ export async function takeoverDialog(app, targetId) {
       h('p', [`Votre confiance passerait de ${Math.floor(buyer.confidence ?? 0)} à environ ${Math.floor(pv.confidence)}, votre vertu de ${Math.floor(buyer.virtue ?? 0)} à environ ${Math.floor(pv.virtue)}.`, pv.infamy > (buyer.infamy || 0) + 0.5 ? ' Vous hériteriez aussi d\'une part de son infamie.' : null]),
       crossesLine(buyer, pv.infamy - (buyer.infamy || 0)) ? h('p.warn-text', `⛔ Son infamie porterait la vôtre à ${Math.round(pv.infamy + (buyer.secretInfamy || 0))} : à ${BLACKLIST.infamy}, votre compagnie entrerait sur la liste noire internationale, pour toujours.`) : null,
       h('p.small.muted', `Un rachat réussi par an. S'ils refusent, pas de nouvelle offre à ces actionnaires avant ${Math.round(T.waitDays / 30)} mois.`),
-      c.human ? h('p.warn-text', `${c.name} est dirigée par un joueur : ses actionnaires voteront dans ${T.bidDays} jours, avec la chance affichée ici, si votre offre tient toujours (taille, trésorerie). D'ici là, son dirigeant peut leur demander six mois.`) : null,
+      c.human ? h('p.warn-text', `${c.name} est dirigée par un joueur : ses actionnaires voteront dans ${T.bidDays} jours, avec la chance affichée ici, si votre offre tient toujours (taille, trésorerie). D'ici là, son dirigeant peut leur demander six mois.`)
+        : h('p.warn-text', `Ses actionnaires se réunissent et votent dans ${T.voteDays} jours, avec la chance affichée ici, si votre offre tient toujours : gardez la taille et le prix en trésorerie nette jusque-là. Une offre en attente à la fois.`),
       chk.embargo ? embargoWarning(state, chk.embargo, buyer) : null,
       h('div.dialog-buttons', [h('button.btn.ghost', { onclick: () => close(false) }, 'Annuler'), go]),
     ]);
   } });
   if (!ok) return;
-  const r = app.act(() => app.withRng((rng) => TK.makeBid(state, me, targetId, state.queuedNotes ??= [], { sell: [...sell], ctx: app.ctx, offer, rng })), { sound: (x) => (x.refused || x.bid ? 'pay' : 'cash') });
-  if (!r?.ok) return;
-  if (r.bid) toast(`Offre déposée : les actionnaires de ${c.name} voteront le ${date(r.bid.until, true)} (${oddsText(r.p)} de chances qu'ils vendent).`, { kind: 'money', timeout: 8000 });
-  else if (r.refused) toast(`Les actionnaires de ${c.name} refusent votre offre : les frais (${money(r.fee)}) sont perdus, et pas de nouvelle offre avant le ${date(r.until, true)}.`, { kind: 'bad', timeout: 10000 });
-  else toast(`Ses actionnaires acceptent : ${c.name} est à vous.`, { kind: 'money', timeout: 6000 });
+  const r = app.act(() => TK.makeBid(state, me, targetId, state.queuedNotes ??= [], { sell: [...sell], offer }), { sound: 'pay' });
+  if (r?.ok) toast(`Offre déposée : les actionnaires de ${c.name} voteront le ${date(r.bid.until, true)} (${oddsText(r.p)} de chances qu'ils vendent).`, { kind: 'money', timeout: 8000 });
 }
 
 // Place financière qui rachèterait une compagnie d'un pays sous embargo (règle n° 1 : avant de décider).

@@ -19,6 +19,7 @@ import { paintTitanic } from './titanicscene.js';
 import { paintNewGear } from './equipscenes.js';
 import { paintHurricanePort } from './hurricanescene.js';
 import { paintBrawl } from './brawlscene.js';
+import { paintVote, VOTE_LOOP } from './votescene.js';
 import { paintStowPlan, paintDropOff } from './dealplan.js';
 import { paintGangLevel, paintContacts } from './gangscenes.js';
 import { paintNewGood } from './goodscenes.js';
@@ -2261,6 +2262,9 @@ export const SCENES = {
   hurricanePort: { title: 'Ouragan sur le port', mood: 'bad', loop: [4.8, 7.6], draw(g, t, o) { paintHurricanePort(g, t, o); } },
   // Bagarre d'équipages à quai (variant 'win' | 'lose', o.ship : le vôtre, o.rival + o.rivalColor : celui du rival).
   brawl: { title: 'Bagarre sur le quai', mood: 'bad', loop: [5.6, 7.6], draw(g, t, o) { paintBrawl(g, t, o); } },
+  // Le vote des actionnaires sur une offre de rachat (ui/votescene.js) : variant = { style 'hands' | 'balls' (joués l'un
+  // après l'autre), yes, votes, buyer, target }.
+  vote: { title: 'Le vote des actionnaires', mood: 'info', loop: VOTE_LOOP, draw(g, t, o) { paintVote(g, t, o); } },
   // Les glaces reviennent : la neige tombe, la banquise gagne le port (variante 'sea' : le
   // passage du Nord-Est se referme sous les aurores, un ours polaire s'avance sur la glace).
   freeze: {
@@ -2759,5 +2763,7 @@ export const setDarkNewsOn = (on) => writeFlag(KEYS.darkNews, on);
 export const hostileScenesOn = () => readFlag(KEYS.hostileScenes, true);
 export const setHostileScenesOn = (on) => writeFlag(KEYS.hostileScenes, on);
 // Préférence : le film d'une bagarre d'équipage sur les quais (sim/brawl.js), oui par défaut. Coupée, une notification.
+export const voteScenesOn = () => readFlag(KEYS.voteScenes, true);
+export const setVoteScenesOn = (on) => writeFlag(KEYS.voteScenes, on);
 export const brawlScenesOn = () => readFlag(KEYS.brawlScenes, true);
 export const setBrawlScenesOn = (on) => writeFlag(KEYS.brawlScenes, on);

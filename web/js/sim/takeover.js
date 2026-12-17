@@ -12,6 +12,10 @@
 //    de la cible la baisse, son infamie publique bien plus (une compagnie très infâme ne trouve pas preneur : ses
 //    actionnaires craignent les enquêtes ; le dossier secret ne compte qu'une fois sorti) ; la réputation de l'acheteur
 //    l'ajuste un peu, son infamie publique la baisse. Après un refus, plus d'offre à ces actionnaires avant trois mois.
+//    Ils se réunissent et votent une semaine après l'offre (TAKEOVER.voteDays ; choix du propriétaire, 2026-12-17 : « so
+//    the player has to wait a bit »), à la chance affichée ce jour-là, si l'offre tient toujours (taille, trésorerie) ;
+//    un acheteur n'a qu'une offre en attente à la fois, et un joueur est prévenu dès que la sienne ne tient plus.
+//    Le verdict a son film (ui/votescene.js) pour le joueur acheteur ou visé.
 //  Rythme : les rachats s'ouvrent au dernier niveau de bureau, et un seul rachat réussi par an (le conseil digère).
 //  Liste noire : hors du jeu des rachats, dans les deux sens. Une compagnie de la liste noire ne s'achète pas,
 //    n'achète personne, et ne compte pas pour « Seul maître à bord » (sim/victory.js).
@@ -23,8 +27,8 @@
 //  Navires : un joueur choisit dans la fenêtre du rachat ceux qu'il garde ; les autres sont repris par le courtier le
 //    jour même, voyage en cours compris (frais de siège, core.js : une flotte rachetée dépasse vite les 12 navires
 //    sans frais ; règle n° 2, pas de corvée de vente). L'ordinateur revend de lui-même (ai.js).
-//  Cible humaine : l'offre est annoncée, avec la chance du vote, figée ce jour-là (règle n° 1) ; les actionnaires votent
-//    au bout de 30 jours si l'offre tient toujours (taille, trésorerie). Le dirigeant peut demander six mois aux
+//  Cible humaine : l'offre est annoncée, avec la chance du vote, figée ce jour-là (règle n° 1) ; ses actionnaires votent
+//    au bout de 30 jours (TAKEOVER.bidDays, le temps de répondre) si l'offre tient toujours (taille, trésorerie). Le dirigeant peut demander six mois aux
 //    actionnaires pour redresser la barre (chance affichée, selon sa confiance), ou vendre tout de suite. Il est prévenu
 //    dès qu'un concurrent approche de la taille requise.
 //  Ordinateur : seules les compagnies conquérantes rachètent (leur fiche le dit), avec la même règle (aiOffer).
@@ -61,7 +65,8 @@ export const TAKEOVER = {
   warnAt: 0.8,           // la cible humaine est prévenue quand un concurrent atteint 80 % de la taille requise
   rewarnDays: 365,       // « il peut vous racheter » : au plus une fois par an et par concurrent
   minWorth: 1e6,         // une compagnie au bord du gouffre vaut au moins cela pour ses actionnaires
-  bidDays: 30,           // délai avant le vote des actionnaires d'une compagnie humaine
+  voteDays: 7,           // les actionnaires se réunissent et votent une semaine après l'offre…
+  bidDays: 30,           // …ceux d'une compagnie humaine au bout de 30 jours : son dirigeant a le temps de répondre
   reprieveDays: 180,     // « donnez-moi six mois pour redresser la barre »
   reprieveBase: 0.3, reprieveRep: 0.006, reprieveRepeat: 0.25,
   repBlend: 0.5,         // poids de la réputation de la cible (pondérée par la taille des flottes)
@@ -111,12 +116,14 @@ export const outOfTakeovers = (c) => !!c.blacklisted;
 export const mayBuy = (c) => !c.bankrupt && !outOfTakeovers(c) && (c.human || c.ai?.leaning === 'conquerant');
 export const reprieveOf = (state, c) => (c.reprieve && c.reprieve.until > state.t ? c.reprieve : null);
 export const pendingBid = (state, targetId) => (state.bids || []).find((b) => b.target === targetId && b.status === 'pending') || null;
+// L'offre de cet acheteur qui attend le vote (une à la fois).
+export const ownBid = (state, buyerId, ignore = null) => (state.bids || []).find((b) => b.by === buyerId && b.status === 'pending' && b.id !== ignore) || null;
 export const reprieveChance = (c) => Math.max(0.05, Math.min(0.95, TAKEOVER.reprieveBase + standing(c).confidence * TAKEOVER.reprieveRep - (c.reprieve?.n || 0) * TAKEOVER.reprieveRepeat));
 // Après un refus : la date d'avant laquelle cet acheteur ne peut pas refaire d'offre à ces actionnaires.
 export const bidWaitOf = (state, buyer, targetId) => { const u = buyer.bidWait?.[targetId]; return u != null && u > state.t ? u : null; };
 
 // Peut-on faire une offre sur cette compagnie ? (raison sinon, et de quoi l'afficher). offer : de TAKEOVER.offerMin à
-// offerMax. feePaid : les frais de la tentative sont déjà payés (vote au bout des 30 jours, vente acceptée).
+// offerMax. feePaid : les frais de la tentative sont déjà payés (le jour du vote, vente acceptée).
 export function canTakeover(state, buyerId, targetId, { ignoreBid = null, offer = TAKEOVER.offerMin, feePaid = false } = {}) {
   const buyer = state.companies[buyerId], target = state.companies[targetId];
   if (!buyer || !target || buyer === target || buyer.bankrupt) return { ok: false, why: 'Rachat impossible.' };
@@ -139,8 +146,8 @@ export function canTakeover(state, buyerId, targetId, { ignoreBid = null, offer 
   if (rp) return { ...base, why: `Ses actionnaires ont accordé six mois à son dirigeant : aucun rachat avant le ${formatDate(rp.until, true)}.`, reprieve: rp };
   const bid = pendingBid(state, targetId);
   if (bid && bid.id !== ignoreBid) return { ...base, why: bid.by === buyerId ? 'Votre offre est déjà sur la table.' : 'Une autre offre est déjà sur la table.' };
-  const own = (state.bids || []).find((b) => b.by === buyerId && b.status === 'pending' && b.id !== ignoreBid);
-  if (own) return { ...base, why: `Votre offre sur ${state.companies[own.target].name} est déjà sur la table : une à la fois.` };
+  const own = ownBid(state, buyerId, ignoreBid);
+  if (own) return { ...base, why: `Votre offre sur ${state.companies[own.target].name} attend le vote de ses actionnaires, le ${formatDate(own.until, true)} : une à la fois.` };
   const wait = !feePaid && bidWaitOf(state, buyer, targetId);
   if (wait) return { ...base, wait, why: `Ses actionnaires ont refusé votre dernière offre : pas de nouvelle offre avant le ${formatDate(wait, true)}.` };
   // Même à l'offre la plus haute, ses actionnaires ne vendraient pas : pas de tentative perdue d'avance (règle n° 4).
@@ -206,8 +213,9 @@ export function buyoutFleet(state, buyerId, targetId, sell = []) {
 }
 
 // Le rachat lui-même.
-// offer : l'offre retenue ; feePaid : les frais de la tentative sont déjà payés (makeBid).
-export function executeTakeover(state, buyerId, targetId, notes = null, { sell = [], ctx = null, offer = TAKEOVER.offerMin, feePaid = true } = {}) {
+// offer : l'offre retenue ; feePaid : les frais de la tentative sont déjà payés (makeBid) ; vote : le verdict des actionnaires
+// (takeoverDaily), joint aux notes des joueurs pour son film.
+export function executeTakeover(state, buyerId, targetId, notes = null, { sell = [], ctx = null, offer = TAKEOVER.offerMin, feePaid = true, vote = null } = {}) {
   const chk = canTakeover(state, buyerId, targetId, { ignoreBid: pendingBid(state, targetId)?.id, offer, feePaid });
   if (!chk.ok) return { ok: false, msg: chk.why };
   const buyer = state.companies[buyerId], target = state.companies[targetId];
@@ -270,41 +278,39 @@ export function executeTakeover(state, buyerId, targetId, notes = null, { sell =
     if (notes && buyer.human && depotCash) notes.push({ kind: 'info', company: buyer.id, text: `Expulsion : votre entrepôt est fermé, stock vendu au cours et bâtiment revendu (${money(depotCash)}).` });
   }
   if (notes) {
-    if (buyer.human) notes.push({ kind: 'takeover', company: buyer.id, other: target.id, text: sold
+    if (buyer.human) notes.push({ kind: 'takeover', company: buyer.id, other: target.id, vote, text: sold
       ? `Vous avez racheté ${target.name} pour ${money(chk.price)} : ${pv.ships - sold} navire(s) gardé(s), ${sold} vendu(s) le jour même pour ${money(proceeds)}.`
       : `Vous avez racheté ${target.name} pour ${money(chk.price)} : sa flotte de ${pv.ships} navire(s) rejoint la vôtre.` });
-    if (target.human) notes.push({ kind: 'absorbed', company: target.id, other: buyer.id, text: `${buyer.name} a racheté votre compagnie pour ${money(chk.price)}. Vos actionnaires ont vendu : la partie est finie pour ${target.name}.` });
+    if (target.human) notes.push({ kind: 'absorbed', company: target.id, other: buyer.id, vote, text: `${buyer.name} a racheté votre compagnie pour ${money(chk.price)}. Vos actionnaires ont vendu : la partie est finie pour ${target.name}.` });
   }
   return { ok: true, price: chk.price, ships: pv.ships, sold, proceeds };
 }
 
 // Un refus des actionnaires : les frais sont perdus, et plus d'offre de cet acheteur avant TAKEOVER.waitDays.
-// later : le vote d'une offre faite il y a 30 jours (l'acheteur humain l'apprend par une note ; sur-le-champ, par l'écran).
-function refuse(state, buyer, target, offer, fee, notes, later) {
+// vote : le verdict (takeoverDaily), joint aux notes des joueurs pour son film.
+function refuse(state, buyer, target, offer, fee, notes, vote) {
   const until = state.t + TAKEOVER.waitDays * D;
   (buyer.bidWait ??= {})[target.id] = until;
   news(state, `Les actionnaires de ${target.name} refusent l'offre de ${buyer.name} (valeur nette + ${pctOf(offer)}).`, { company: target.id, kind: 'event' });
-  if (notes && buyer.human && later) notes.push({ kind: 'info', company: buyer.id, text: `Les actionnaires de ${target.name} refusent votre offre : les frais (${money(fee)}) sont perdus, et pas de nouvelle offre à ces actionnaires avant le ${formatDate(until, true)}.` });
-  if (notes && target.human) notes.push({ kind: 'info', company: target.id, text: `Vos actionnaires refusent l'offre de ${buyer.name} : ${target.name} reste à vous. Pas de nouvelle offre de sa part avant le ${formatDate(until, true)}.` });
+  if (notes && buyer.human) notes.push({ kind: 'info', company: buyer.id, vote, text: `Les actionnaires de ${target.name} refusent votre offre : les frais (${money(fee)}) sont perdus, et pas de nouvelle offre à ces actionnaires avant le ${formatDate(until, true)}.` });
+  if (notes && target.human) notes.push({ kind: 'info', company: target.id, vote, text: `Vos actionnaires refusent l'offre de ${buyer.name} : ${target.name} reste à vous. Pas de nouvelle offre de sa part avant le ${formatDate(until, true)}.` });
   return { ok: true, refused: true, until, fee };
 }
 
-// Faire une offre : les frais sont payés tout de suite ; sur une compagnie de l'ordinateur, ses actionnaires votent
-// sur-le-champ ; sur une compagnie humaine, l'offre est annoncée et ils votent au bout de TAKEOVER.bidDays.
+// Faire une offre : les frais sont payés tout de suite, la chance du vote est figée ce jour-là, et les actionnaires
+// votent au bout de TAKEOVER.voteDays (ceux d'une compagnie humaine, prévenue, au bout de TAKEOVER.bidDays).
 // offer : de TAKEOVER.offerMin à offerMax ; `sell` : les navires de la cible que le racheteur ne garde pas.
-export function makeBid(state, buyerId, targetId, notes = null, { sell = [], ctx = null, offer = TAKEOVER.offerMin, rng = null } = {}) {
+export function makeBid(state, buyerId, targetId, notes = null, { sell = [], offer = TAKEOVER.offerMin } = {}) {
   const chk = canTakeover(state, buyerId, targetId, { offer });
   if (!chk.ok) return { ok: false, msg: chk.why };
   if (chk.odds.p <= 0) return { ok: false, msg: 'À cette offre, ses actionnaires refuseraient à coup sûr : montez-la.' };
   const target = state.companies[targetId], buyer = state.companies[buyerId];
   book(state, buyer, -chk.fee, 'rachats'); // banquiers et avocats : payés quoi qu'il arrive
-  if (!target.human) {
-    if (rng.chance(chk.odds.p)) return { ...executeTakeover(state, buyerId, targetId, notes, { sell, ctx, offer: chk.offer, feePaid: true }), fee: chk.fee, p: chk.odds.p };
-    return { ...refuse(state, buyer, target, chk.offer, chk.fee, notes, false), p: chk.odds.p };
-  }
-  const bid = { id: state.nextId++, by: buyerId, target: targetId, offer: chk.offer, price: chk.price, fee: chk.fee, odds: chk.odds.p, t: state.t, until: state.t + TAKEOVER.bidDays * D, status: 'pending', asked: false, sell };
+  const days = target.human ? TAKEOVER.bidDays : TAKEOVER.voteDays;
+  const bid = { id: state.nextId++, by: buyerId, target: targetId, offer: chk.offer, price: chk.price, fee: chk.fee, odds: chk.odds.p, t: state.t, until: state.t + days * D, status: 'pending', asked: false, sell };
   (state.bids ??= []).push(bid);
-  news(state, `${buyer.name} fait une offre de rachat sur ${target.name} : ${money(chk.price)} (valeur nette + ${pctOf(chk.offer)}). Ses actionnaires voteront dans ${TAKEOVER.bidDays} jours.`, { company: buyer.id, kind: 'event' });
+  news(state, `${buyer.name} fait une offre de rachat sur ${target.name} : ${money(chk.price)} (valeur nette + ${pctOf(chk.offer)}). Ses actionnaires voteront dans ${days} jours.`, { company: buyer.id, kind: 'event' });
+  if (!target.human) return { ok: true, bid, fee: chk.fee, p: chk.odds.p };
   const first = !target.hostileSeen; // la première offre de la partie : la scène du bureau (ui)
   target.hostileSeen = true;
   (notes || (state.queuedNotes ??= [])).push({ kind: 'bid', company: targetId, bidId: bid.id, by: buyerId, first, text: `${buyer.name} propose ${money(chk.price)} à vos actionnaires (votre valeur nette + ${pctOf(chk.offer)}) pour racheter votre compagnie. Ils voteront le ${formatDate(bid.until, true)} si l'offre tient toujours : ${oddsText(chk.odds.p)} de chances qu'ils vendent.` });
@@ -333,20 +339,32 @@ export function acceptBid(state, bidId, notes = null, ctx = null) {
 }
 
 // Chaque jour : les actionnaires votent les offres arrivées à échéance (si elles tiennent toujours), avec la chance
-// annoncée le jour de l'offre ; les compagnies humaines rachetables sont prévenues.
+// annoncée le jour de l'offre ; un joueur dont l'offre attend est prévenu dès qu'elle ne tient plus ; les compagnies
+// humaines rachetables sont prévenues.
 export function takeoverDaily(state, notes, ctx, rng) {
   for (const bid of state.bids || []) {
-    if (bid.status !== 'pending' || bid.until > state.t) continue;
+    if (bid.status !== 'pending') continue;
     const t = state.companies[bid.target], b = state.companies[bid.by];
     const chk = canTakeover(state, bid.by, bid.target, { ignoreBid: bid.id, offer: bid.offer, feePaid: true });
+    if (bid.until > state.t) {
+      // En attendant le vote : l'acheteur humain est prévenu quand son offre cesse de tenir (règle n° 1), puis si elle tient à nouveau.
+      if (b.human && !b.bankrupt && !chk.ok !== !!bid.risk) {
+        bid.risk = !chk.ok;
+        notes.push(chk.ok
+          ? { kind: 'info', company: b.id, text: `Votre offre sur ${t.name} tient de nouveau : ses actionnaires votent le ${formatDate(bid.until, true)}.` }
+          : { kind: 'bidRisk', company: b.id, other: t.id, text: `Votre offre sur ${t.name} ne tient plus : ${chk.why} Si rien ne change d'ici le vote, le ${formatDate(bid.until, true)}, elle tombera et les frais seront perdus.` });
+      }
+      continue;
+    }
     if (!chk.ok) {
       bid.status = 'failed';
       if (t.human && !t.bankrupt) notes.push({ kind: 'info', company: t.id, text: `L'offre de rachat de ${b.name} tombe d'elle-même : elle ne tient plus.` });
       if (b.human && !b.bankrupt) notes.push({ kind: 'info', company: b.id, text: `Votre offre sur ${t.name} tombe d'elle-même, les frais sont perdus : ${chk.why}` });
       continue;
     }
-    if (rng.chance(bid.odds ?? 1)) executeTakeover(state, bid.by, bid.target, notes, { sell: bid.sell || [], ctx, offer: bid.offer, feePaid: true });
-    else { bid.status = 'refused'; refuse(state, b, t, bid.offer, bid.fee || 0, notes, true); }
+    const yes = rng.chance(bid.odds ?? 1), vote = { yes, by: b.id, target: t.id, odds: bid.odds ?? 1, offer: bid.offer, id: bid.id };
+    if (yes) executeTakeover(state, bid.by, bid.target, notes, { sell: bid.sell || [], ctx, offer: bid.offer, feePaid: true, vote });
+    else { bid.status = 'refused'; refuse(state, b, t, bid.offer, bid.fee || 0, notes, vote); }
   }
   state.bids = (state.bids || []).filter((b) => b.status === 'pending' || state.t - b.until < 90 * D);
   // Compagnies humaines : prévenues quand un concurrent approche de la taille requise (une fois par concurrent),
@@ -395,5 +413,5 @@ export function aiTakeover(state, rng, company, notes = null) {
     const worth = netWorth(state, t.id);
     if (!best || worth > best.worth) best = { t, worth, offer: o.offer };
   }
-  if (best) makeBid(state, company.id, best.t.id, notes, { offer: best.offer, rng });
+  if (best) makeBid(state, company.id, best.t.id, notes, { offer: best.offer });
 }

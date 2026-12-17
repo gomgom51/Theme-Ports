@@ -160,15 +160,30 @@ follows its cash. A hub expelled to an embargoed country closes its own warehous
   from the buyout day; the bought company's own points stay in its regions as nobody's until they leave the twelve
   months (owner's pick 2026-12-17, `absorbed.ghost`, `ghostPts` in `sim/seas.js`): no overnight region swing. Buying or
   ruining every counted rival still wins at once.
-- `makeBid(state, buyer, target, notes, { offer, rng, sell, ctx })` books the fee, then: AI target, the shareholders
-  vote at once (`rng.chance(odds)`: accepted → `executeTakeover`; refused → `bidWait` 90 days, news, the human buyer
-  sees the result on screen, a human target gets a note). Human target: 30-day bid with the offer, the fee and the
-  odds frozen on the bid (`bid.offer`, `bid.fee`, `bid.odds`, rule 1); on the due day (`takeoverDaily(state, notes,
-  ctx, rng)`) it falls through if it no longer holds (size, cash: both sides get a note, the fee stays lost), else the
-  shareholders vote with the frozen odds. The target can accept now (« Vendre maintenant »: sale without vote), or ask
-  for six months (`askReprieve`, once per bid, odds
+- **The vote comes a week later** (owner's pick 2026-12-17, "could it take 7 days for them to actually gather and vote
+  (so the player has to wait a bit)"). `makeBid(state, buyer, target, notes, { offer, sell })` books the fee and lays a
+  pending bid with the offer, the fee and the odds frozen on it (`bid.offer`, `bid.fee`, `bid.odds`, rule 1); the news
+  says when the shareholders vote. AI target: they meet and vote after 7 days (`voteDays`); human target: after 30 days
+  (`bidDays`), so the player has time to answer. One waiting offer per buyer (`ownBid`). On the due day
+  (`takeoverDaily(state, notes, ctx, rng)`) the offer must still hold (size, net cash for the price; the fee is already
+  paid): if not, it falls, both sides get a note and the fee stays lost. Otherwise the shareholders vote with the frozen
+  odds (`rng.chance(odds)`: accepted → `executeTakeover`; refused → `bidWait` 90 days, news). Every note of the verdict
+  carries `vote = { yes, by, target, odds, offer, id }` so the screen can play the film. While it waits, a human buyer is
+  warned the day its offer stops holding (`bid.risk`, note `bidRisk`: why, the vote date, the fee lost if nothing
+  changes) and again the day it holds once more; the rival card (« Offre déposée : vote … le DATE, NN % ») and the
+  important notifications (🤝, urgent while it does not hold) show the vote date and odds. The human target can accept
+  now (« Vendre maintenant »: sale without vote), or ask for six months (`askReprieve`, once per bid, odds
   `clamp(0.3 + trust × 0.006 − 0.25 × previous reprieves, 0.05, 0.95)`). The first bid of a game plays the office
   scene (`hostile`: the rival's share certificate lands on the desk; ☰ → Scènes → Offre de rachat; `hostileSeen`).
+- **The verdict film** (owner's pick 2026-12-17, "these are 2 good ones and should play alternately"; `ui/votescene.js`,
+  scene `vote`, 200 × 112 chunky): for a human buyer or target, two films taken in turn (`nextVoteStyle`, the first one
+  random). « À main levée »: the offer letter opens in the target's boardroom (portraits of the founders, brass lamps,
+  the target's banner), hands rise for and arms fold against, the gavel falls; accepted, the target's banner rolls up and
+  the buyer's unrolls; refused, the letter is torn. « Boules blanches, boules noires »: shareholders arrive at the
+  target's tower at dusk, drop white or black balls in a brass urn, the tray is counted; accepted, the roof flag changes
+  and fireworks rise in the buyer's colour; refused, the lights go out in the rain. The count follows the odds and the
+  majority the verdict (`voteBallots`); colours and emblems are the two companies' own (`voteSceneOpts` in `main.js`).
+  ☰ → Scènes → « Vote des actionnaires » (scène / notification, `pda-vote-scenes`). The credits play the balls film.
 - Humans are warned twice (`takeoverDaily`, rule 1): once per rival when a level-5 rival that may buy reaches 80 % of
   the required size (`warnAt`, ×2.0; `sizeWarned`), then when it has the size and the cash (at most once a year per
   rival, `rewarnDays`, `riskWarned`: its cash crosses the line back and forth; never for a rival whose offer is already
@@ -201,8 +216,9 @@ taille : ×1,9 la sienne · il faut ×2,5", ten tiles filled with your badge (`s
 blacklisted rival shows one grey line instead. The buyout window (`takeoverDialog`) opens on +50 % (or the most your
 net cash pays): a slider from +20 % up to what you can pay, the price, the odds in large type with their parts in points
 (`oddsParts`: your offer, its reputation, its infamy, your reputation, your infamy), the fee and what is paid on
-success; the button « Tenter · fee » (AI target) or « Faire l'offre · fee » (human target) is off at 0 %. The result
-comes as a toast at once (accepted, or refused with the fee lost and the date of the next possible offer). The
+success; the button « Faire l'offre · fee » is off at 0 %, and the window says when the shareholders vote and that the offer must
+still hold that day. A toast gives the vote date and odds; the verdict comes on that day (film, or toast with the next
+possible offer after a refusal). The
 victim's window (`bidDialog`) and the pink banner show the offer, the vote date and its odds. Reputation card
 (`ui/reputation.js`): « Rachat : −N points » = the chance your reputation takes from a buyer.
 

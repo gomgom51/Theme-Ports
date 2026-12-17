@@ -2,13 +2,14 @@
 // touchent les régions les plus à portée (sim/seas.js), racheter quand c'est possible (raccourci : ses navires marquent
 // aussitôt), puis tenir huit régions six mois.
 // Règles : sim/victory.js (VICTORY.domRegions), sim/seas.js, sim/takeover.js (taille 2,5×, offre de +20 à +100 %, frais de
-// 3 % par tentative, vote des actionnaires, trésorerie nette) : il offre comme l'IA (aiOffer), sans marge de trésorerie.
+// 3 % par tentative, vote des actionnaires une semaine après l'offre, trésorerie nette) : il offre comme l'IA (aiOffer), sans
+// marge de trésorerie, et garde le prix en caisse jusqu'au vote.
 import { SHIP_TYPES } from '../../web/js/data/ships.js';
 import * as eco from '../../web/js/sim/economy.js';
 import { netWorth, assetWorth, levelOf, shipsOf } from '../../web/js/sim/core.js';
 import { seaShares, seaShare, seaHeld, SEA_RULE } from '../../web/js/sim/seas.js';
 import { regionOf } from '../../web/js/sim/regions.js';
-import { canTakeover, makeBid, netCash, TAKEOVER, sizeRatio, aiOffer } from '../../web/js/sim/takeover.js';
+import { canTakeover, makeBid, netCash, TAKEOVER, sizeRatio, aiOffer, ownBid } from '../../web/js/sim/takeover.js';
 import { VICTORY } from '../../web/js/sim/victory.js';
 import { OFFICE_TIERS } from '../../web/js/data/offices.js';
 import { m, D } from './base.mjs';
@@ -41,7 +42,7 @@ export const domination = {
   day(x) {
     const { st, cid, c } = x;
     const target = this.saving(x);
-    x.mem.saving = !!target && target.need > 0;
+    x.mem.saving = (!!target && target.need > 0) || !!ownBid(st, cid); // une offre attend le vote : le prix reste en caisse
     // 1. Racheter dès que possible : la cible qui fait le plus baisser « les autres réunis » par dollar payé.
     if (levelOf(c) >= TAKEOVER.minLevel) this.buyout(x);
     // 2. Régions : à une ou deux régions des huit, campagne contre le maître de la plus à portée.
@@ -72,12 +73,10 @@ export const domination = {
     const mine = x.ships.length, cap = x.shipTarget(16);
     const theirs = shipsOf(st, best.r.id).sort((a, b) => x.yieldOf(b.type, eco.ageYears(st, b), b.condition, eco.shipValue(st, b)).roi - x.yieldOf(a.type, eco.ageYears(st, a), a.condition, eco.shipValue(st, a)).roi);
     const sell = theirs.slice(Math.max(0, cap - mine)).map((s) => s.id);
-    const r = x.withRng((rng) => makeBid(st, cid, best.r.id, null, { sell, ctx: x.ctx, offer: best.offer, rng }));
-    // Une compagnie de joueur reçoit une offre et vote dans 30 jours (elle peut demander six mois) ; une IA vote sur-le-champ.
+    const r = makeBid(st, cid, best.r.id, null, { sell, offer: best.offer });
+    // Les actionnaires votent une semaine plus tard (ceux d'un joueur au bout de 30 jours) : le verdict est dans les nouvelles.
     const at = `+${Math.round(best.offer * 100)} %, ${Math.round(best.p * 100)} % de chances`;
-    if (r.ok) x.note(r.bid ? `offre de rachat à ${best.r.name} pour ${m(best.price)} (${at} ; vote dans 30 jours)`
-      : r.refused ? `offre refusée par les actionnaires de ${best.r.name} (${at} ; frais ${m(r.fee)} perdus)`
-        : `RACHÈTE ${best.r.name} pour ${m(best.price)} (${at} ; garde ${theirs.length - sell.length} navires, en vend ${sell.length})`);
+    if (r.ok) x.note(`offre de rachat à ${best.r.name} pour ${m(best.price)} (${at} ; frais ${m(r.fee)} ; vote dans ${Math.round((r.bid.until - st.t) / D)} jours ; garderait ${theirs.length - sell.length} navires, en vendrait ${sell.length})`);
   },
   fleet(x) {
     const { st, c } = x;
