@@ -78,7 +78,7 @@ export const advisorIcon = (id, size) => `<svg xmlns="http://www.w3.org/2000/svg
 
 // ---------- Portrait (80 × 80 dans son cadre de bois : 88 × 88) ----------
 // Une image coûte 14 à 23 ms à peindre : chaque état (bouche, paupières, sourcils, geste) est peint une fois et gardé.
-const TALK = {
+const MOUTHS = {
   max: { rest: 'grin', open: ['talkB', 'grinOpen', 'talkO'], half: ['talkA', 'grin'], close: 'grin' },
   // Petruța : bouche tenue fermée sur ses silences « … » (`silence` images), l'ombre d'un sourire sur « Bine ».
   petruta: { rest: 'rest', open: ['talkB', 'talkO'], half: ['talkA', 'flat'], close: 'rest', silence: 10, praise: /Bine[.!]\s?$/, praiseMouth: 'bine' },
@@ -107,7 +107,7 @@ export function advisorPortrait(id, want = 176, cls = '') {
   const cv = h('canvas.adv-face', { width: SIDE, height: SIDE, class: cls || null, 'aria-hidden': 'true' });
   const px = sideFor(want);
   cv.style.width = `${px}px`; cv.style.height = `${px}px`;
-  paint(cv, id, { mouth: TALK[id].rest });
+  paint(cv, id, { mouth: MOUTHS[id].rest });
   return cv;
 }
 
@@ -125,7 +125,7 @@ function gesture(id, i, prog, quiet) {
   return st;
 }
 function timeline(id, text) {
-  const T = TALK[id], out = [];
+  const T = MOUTHS[id], out = [];
   let n = 0, hold = 0, k = 0, shut = T.close, quiet = false;
   for (let i = 0; i < 4; i++) out.push({ chars: 0, mouth: T.rest });
   while (n < text.length) {
@@ -221,7 +221,7 @@ function drawStep(app) {
   clearTimeout(timer);
   if (!cur || !box) return;
   const f = cur.tl[cur.i], done = cur.i >= cur.tl.length - 1;
-  paint(box.querySelector('.adv-face'), cur.id, done ? { mouth: TALK[cur.id].rest } : f.st);
+  paint(box.querySelector('.adv-face'), cur.id, done ? { mouth: MOUTHS[cur.id].rest } : f.st);
   box.querySelector('.adv-text').textContent = done ? cur.text : cur.text.slice(0, f.chars);
   box.querySelector('.adv-next').textContent = done ? '▼' : '';
   box.classList.toggle('done', done);

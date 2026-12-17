@@ -11,6 +11,7 @@
 // l'écran et le tirage donnent le même chiffre, au joueur comme à ses concurrents. L'apparence de la jauge est ailleurs
 // (interface) : elle lit orderOf, orderRules et orderMonth.
 import { USEFUL_GOODS, OIL_GOODS } from '../data/goods.js';
+import { clamp } from './util.js';
 
 export const ORDER = {
   rest: 60,     // valeur de départ et de repos : les règles d'aujourd'hui
@@ -95,7 +96,6 @@ export const PREMIUM_REP = 40;
 // le bon nombre de contrats premium en plus quand l'ordre monte.
 export const PREMIUM_SHARE = 0.29;
 
-const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const round1 = (x) => Math.round(x * 10) / 10;
 
 export const orderOf = (state) => state.seaOrder?.v ?? ORDER.rest;
@@ -109,7 +109,7 @@ export const orderK = (state, id, v = null) => slideAt(v ?? orderOf(state), ORDE
 // Niveau d'ordre d'un voyage : celui du jour du départ (en mer), sinon celui du jour.
 export const voyageOrder = (state, ship) => ship?.voyage?.seaOrder ?? orderOf(state);
 
-function book(state) {
+function orderState(state) {
   state.seaOrder ??= { v: ORDER.rest, from: ORDER.rest, moves: {}, last: null, band: 0, pull: {} };
   return state.seaOrder;
 }
@@ -117,7 +117,7 @@ function book(state) {
 // monde). Retenu par cause et par compagnie pour le bilan du mois (ce que la jauge montre au clic).
 export function moveOrder(state, why, cid = null, delta = ORDER.moves[why]) {
   if (!delta) return;
-  const o = book(state);
+  const o = orderState(state);
   const v = clamp(o.v + delta, 0, 100);
   const key = `${why}|${cid ?? ''}`;
   const m = (o.moves[key] ??= { why, cid, n: 0, d: 0 });
@@ -145,7 +145,7 @@ export function shadyWeight(state, cid) {
 // Une affaire de l'ombre (why 'dark') ou un colis ('parcel') livré : compté avec celui du jour, puis la jauge bouge selon
 // le poids de la compagnie (k : moitié pour une cargaison sous sanctions). Renvoie le mouvement (points, négatif).
 export function moveShady(state, why, cid, k = 1) {
-  const o = book(state), from = state.t - ORDER.pullMonths * MONTH_H;
+  const o = orderState(state), from = state.t - ORDER.pullMonths * MONTH_H;
   const list = ((o.shady ??= {})[cid] ??= []);
   while (list.length && list[0][0] <= from) list.shift();
   list.push([state.t, why === 'parcel' ? ORDER.rampParcel : 1]);
@@ -198,7 +198,7 @@ export const orderRules = (state, v = null) => Object.keys(ORDER.slides).map((id
 export const orderBand = (v) => (v < ORDER.low[1] ? -2 : v < ORDER.low[0] ? -1 : v > ORDER.high[1] ? 2 : v > ORDER.high[0] ? 1 : 0);
 // Chaque jour : un palier franchi ? Renvoie { band, up } (à annoncer à tous) ou null.
 export function orderCrossing(state) {
-  const o = book(state), b = orderBand(o.v);
+  const o = orderState(state), b = orderBand(o.v);
   if (b === o.band) return null;
   const up = b > o.band;
   o.band = b;
@@ -207,7 +207,7 @@ export function orderCrossing(state) {
 // Le 1er du mois : liste noire et réputation de chaque compagnie, retour vers le repos, puis le bilan du mois se ferme.
 // companies : celles encore en jeu ({ blacklisted, reputation }).
 export function orderMonthly(state, companies) {
-  const o = book(state);
+  const o = orderState(state);
   for (const c of companies) {
     if (c.blacklisted) moveOrder(state, 'blacklist', c.id);
     if ((c.reputation ?? 0) >= ORDER.renown) moveOrder(state, 'renown', c.id);

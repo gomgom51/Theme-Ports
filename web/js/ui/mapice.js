@@ -10,7 +10,7 @@ import { mapSize } from './mapships.js';
 import { GRID } from '../data/world.js';
 import { Rng } from '../sim/util.js';
 
-const ICE = {
+const ICE_PAINT = {
   alpha: 0.96, // opacité de la banquise sur la mer
   sheet: 4, // pixels du masque par cellule de la grille (le bord se lisse entre deux)
   edge: 96, // seuil du masque lissé (128 = mi-chemin entre glace et mer) : un peu plus bas, la glace passe sous le trait
@@ -33,7 +33,7 @@ export function iceSheet(ice, shore) {
   const W = GRID.w, H = GRID.h, cells = Uint8Array.from(ice);
   // La terre du routage déborde un peu la terre dessinée : la glace gagne les cellules de côte qui ne touchent
   // aucune mer libre (sinon une bande de mer resterait bleue le long du rivage ; la côte dessinée coupe le reste).
-  for (let pass = 0; pass < ICE.shore; pass++) {
+  for (let pass = 0; pass < ICE_PAINT.shore; pass++) {
     const add = [];
     for (let i = 0; i < W * H; i++) {
       if (cells[i] || !shore[i]) continue;
@@ -52,7 +52,7 @@ export function iceSheet(ice, shore) {
   for (let i = 0; i < W * H; i++) if (cells[i]) { const r = (i / W) | 0; r0 = Math.min(r0, r); r1 = Math.max(r1, r); }
   if (r1 < 0) return null;
   r0 = Math.max(0, r0 - 2); r1 = Math.min(H - 1, r1 + 2);
-  const rows = r1 - r0 + 1, K = ICE.sheet;
+  const rows = r1 - r0 + 1, K = ICE_PAINT.sheet;
   // Une colonne de chaque côté, reprise de l'autre bord : le lissage passe l'antiméridien sans couture.
   const small = document.createElement('canvas');
   small.width = W + 2; small.height = rows;
@@ -68,7 +68,7 @@ export function iceSheet(ice, shore) {
   bg.drawImage(small, -K, 0, (W + 2) * K, rows * K);
   const out = bg.getImageData(0, 0, big.width, big.height), d = out.data, s = 255 / K;
   for (let o = 3; o < d.length; o += 4) {
-    const a = Math.max(0, Math.min(255, (d[o] - ICE.edge) * (256 / s) + 128));
+    const a = Math.max(0, Math.min(255, (d[o] - ICE_PAINT.edge) * (256 / s) + 128));
     d[o - 3] = d[o - 2] = d[o - 1] = 255; d[o] = a;
   }
   bg.putImageData(out, 0, 0);
@@ -94,20 +94,20 @@ function tiledNoise(rng, N, octaves) {
 const tiles = {};
 function tileFor(pix, dpr) {
   const key = pix ? 'pixel' : dpr;
-  return (tiles[key] ||= snowTile(pix ? ICE.pixelTexels : Math.round(ICE.texels * dpr), pix ? 1 : dpr, pix));
+  return (tiles[key] ||= snowTile(pix ? ICE_PAINT.pixelTexels : Math.round(ICE_PAINT.texels * dpr), pix ? 1 : dpr, pix));
 }
-// Le motif et le même deux fois plus petit (2 × 2 dans la même place), fondus à t (ICE.fade pas) : les deux paliers de
+// Le motif et le même deux fois plus petit (2 × 2 dans la même place), fondus à t (ICE_PAINT.fade pas) : les deux paliers de
 // zoom en un seul aplat. Gardés une fois faits.
 const blends = {};
 function blendFor(dpr, t) {
-  const step = Math.round(t * ICE.fade), key = `${dpr}|${step}`, base = tileFor(false, dpr);
+  const step = Math.round(t * ICE_PAINT.fade), key = `${dpr}|${step}`, base = tileFor(false, dpr);
   if (!step) return base;
   if (!blends[key]) {
     const N = base.width, c = document.createElement('canvas');
     c.width = c.height = N;
     const g = c.getContext('2d');
     g.drawImage(base, 0, 0);
-    g.globalAlpha = step / ICE.fade; g.imageSmoothingQuality = 'high';
+    g.globalAlpha = step / ICE_PAINT.fade; g.imageSmoothingQuality = 'high';
     for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]]) g.drawImage(base, (x * N) / 2, (y * N) / 2, N / 2, N / 2);
     blends[key] = c;
   }
@@ -217,7 +217,7 @@ export function drawIce(map, g, sheet, edge, cutLand) {
   let tile, D;
   if (pix) { tile = tileFor(true, dpr); D = 360 / 2 ** Math.floor(Math.log2((360 * a) / tile.width)); }
   else {
-    const lv = Math.log2((360 * scale) / (ICE.tile * mapSize().ui)), n0 = Math.floor(lv);
+    const lv = Math.log2((360 * scale) / (ICE_PAINT.tile * mapSize().ui)), n0 = Math.floor(lv);
     tile = blendFor(dpr, lv - n0); D = 360 / 2 ** n0;
   }
   const pattern = lg.createPattern(tile, 'repeat'), s = (D * a) / tile.width;
@@ -233,8 +233,8 @@ export function drawIce(map, g, sheet, edge, cutLand) {
       const off = kk * 360;
       if (edge.x0 + off > cx + span || edge.x1 + off < cx - span) continue;
       world(off);
-      lg.strokeStyle = ICE.frost; lg.lineWidth = Math.max(4.5 * u, pix ? 2 / a : 0); lg.stroke(edge.path); // givre clair
-      lg.strokeStyle = ICE.outline; lg.lineWidth = Math.max(2 * u, pix ? 1 / a : 0); lg.stroke(edge.path);
+      lg.strokeStyle = ICE_PAINT.frost; lg.lineWidth = Math.max(4.5 * u, pix ? 2 / a : 0); lg.stroke(edge.path); // givre clair
+      lg.strokeStyle = ICE_PAINT.outline; lg.lineWidth = Math.max(2 * u, pix ? 1 / a : 0); lg.stroke(edge.path);
     }
   }
   if (cutLand) {
@@ -245,7 +245,7 @@ export function drawIce(map, g, sheet, edge, cutLand) {
   }
   g.save();
   g.setTransform(1, 0, 0, 1, 0, 0);
-  g.imageSmoothingEnabled = !pix; g.globalAlpha = ICE.alpha;
+  g.imageSmoothingEnabled = !pix; g.globalAlpha = ICE_PAINT.alpha;
   g.drawImage(layer, 0, 0, lw, lh, lx0, ly0, lw * P, lh * P);
   g.restore();
 }

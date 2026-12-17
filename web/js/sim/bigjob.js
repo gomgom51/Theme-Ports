@@ -15,7 +15,7 @@ import { PORTS, PORT_REGIONS } from '../data/ports.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { gangName } from '../data/sanctions.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
-import { book, news, changeReputation, portName, shipLog, shipById, companyOf, lastTrip, rivalsOf } from './core.js';
+import { book, news, changeReputation, portName, shipLog, shipById, companyOf, lastTrip, rivalsOf, companyName } from './core.js';
 import * as eco from './economy.js';
 import { DARK, darkPort, darkCapable, darkDetect, darkCaught, lateGrudge, scheduleAftermath, vendettaOf } from './dark.js';
 import { starAt } from './mafia.js';
@@ -27,7 +27,7 @@ import { closeSuez, oilGlut } from './events.js';
 import { bestFrac, tipK } from './plots.js';
 import { sealedTransponder, tankOf, speedMod } from './tech.js';
 import { burnMod } from './equipment.js';
-import { isSeasonal, iceOpen } from './ice.js';
+import { iceOpenTill } from './ice.js';
 import { aiMisses } from '../data/aistyles.js';
 import { money, pctOf } from './format.js';
 
@@ -59,11 +59,11 @@ export const BIG_IDS = Object.keys(BIG_KINDS);
 
 // ---------- Qui, où, quel navire ----------
 // La région d'un port (celles du choix du port d'attache, data/ports.js) : son nom et ses ports.
-function regionOf(port) {
+function regionArea(port) {
   for (const [, regions] of PORT_REGIONS) for (const [name, ports] of regions) if (ports.includes(port)) return { name, ports };
   return { name: portName(port), ports: [port] };
 }
-const regionFor = (kind, to, port) => (kind === 'milice' ? { name: BIG_KINDS.milice.region, ports: BIG_KINDS.milice.dests } : regionOf(kind === 'greve' ? port : to));
+const regionFor = (kind, to, port) => (kind === 'milice' ? { name: BIG_KINDS.milice.region, ports: BIG_KINDS.milice.dests } : regionArea(kind === 'greve' ? port : to));
 // Navire capable : cargo ou porte-conteneurs comme pour une affaire noire, pétrolier à brut pour le brut volé ; jamais
 // un transpondeur scellé (navires de 2030 et après).
 export const bigFits = (ship, kind) => (BIG_KINDS[kind].tanker ? !!eco.holdFor(ship.type, 'brut') && !sealedTransponder(ship) : darkCapable(ship));
@@ -82,11 +82,10 @@ function tripTo(state, ctx, ship, from, to) {
   const days = info.nm / (24 * T.speed * speedMod(ship));
   if (eco.burnPerDay(T, T.speed, eco.ageYears(state, ship)) * burnMod(ship) * days * 1.08 + T.idleBurn > tankOf(ship)) return null;
   const date = Math.round(state.t + Math.max(BIG.lead, Math.ceil(days * BIG.slack + BIG.spare)) * D);
-  return iceOk(state, ship, to, date) ? { to, nm: Math.round(info.nm), date } : null;
+  return iceOpenTill(state, to, date, ship) ? { to, nm: Math.round(info.nm), date } : null;
 }
 // Un port saisonnier doit être ouvert aujourd'hui et le jour de l'événement (on ne promet pas une livraison dans la glace).
-const iceOk = (state, ship, p, t) => !isSeasonal(p) || (iceOpen(state, p, state.t, ship) && iceOpen(state, p, t, ship));
-const usable = (state, company, ship, from, p) => p !== from && PORTS[p] && eco.fitsPort(p, ship) && !closedPort(company, p) && iceOk(state, ship, p, state.t + BIG.lead * D);
+const usable = (state, company, ship, from, p) => p !== from && PORTS[p] && eco.fitsPort(p, ship) && !closedPort(company, p) && iceOpenTill(state, p, state.t + BIG.lead * D, ship);
 function nearestTrip(state, ctx, company, ship, from, ports) {
   let best = null;
   for (const p of ports) {
@@ -100,7 +99,7 @@ function nearestTrip(state, ctx, company, ship, from, ports) {
 // entrer (liste noire : les ports des pays qui appliquent les sanctions sont fermés).
 function strikeTrip(state, ctx, company, ship, from, home) {
   if (usable(state, company, ship, from, home)) return tripTo(state, ctx, ship, from, home);
-  const near = regionOf(home).ports.filter((p) => usable(state, company, ship, from, p))
+  const near = regionArea(home).ports.filter((p) => usable(state, company, ship, from, p))
     .map((p) => ({ p, nm: ctx.distanceInfo(home, p)?.nm ?? Infinity })).sort((a, b) => a.nm - b.nm)[0];
   return near && near.nm < Infinity ? tripTo(state, ctx, ship, from, near.p) : null;
 }
@@ -167,13 +166,12 @@ export function acceptBig(state, shipId, o, kind, targetId = null) {
 }
 
 // ---------- La rumeur et la douane qui guette ----------
-const nameOf = (state, id) => state.companies[id]?.name ?? '?';
 // Ce que la rumeur annonce : une phrase entière par affaire (la traduction lit des phrases entières).
 export function rumourText(state, j) {
-  const co = nameOf(state, j.by), d = formatDate(j.date, true), K = BIG_KINDS[j.kind];
+  const co = companyName(state, j.by), d = formatDate(j.date, true), K = BIG_KINDS[j.kind];
   if (j.kind === 'milice') return `Rumeurs : ${co} transporterait des armes pour une milice de la mer Rouge. Si elles arrivent à temps, le canal de Suez fermera le ${d}, pour ${K.days} jours.`;
   if (j.kind === 'brut') return `Rumeurs : ${co} écoulerait du brut volé dans la région « ${j.region} ». S'il arrive à temps, le fret pétrolier perdra ${pctOf(1 - K.k)} le ${d}, pour ${K.days} jours.`;
-  return `Rumeurs : ${co} paierait une grève des dockers à ${portName(j.port)}, port d'attache de ${nameOf(state, j.target)}. Si l'argent arrive à temps (région « ${j.region} »), le port s'arrêtera le ${d}, pour ${K.days} jours.`;
+  return `Rumeurs : ${co} paierait une grève des dockers à ${portName(j.port)}, port d'attache de ${companyName(state, j.target)}. Si l'argent arrive à temps (région « ${j.region} »), le port s'arrêtera le ${d}, pour ${K.days} jours.`;
 }
 export const watchText = (j) => `Payer la douane de la région « ${j.region} » pour guetter la cargaison : ${money(watchPrice(j))}. Ses chances de fouille doublent, et ne descendent jamais sous ${pctOf(BIG.watchMin)}.`;
 function rumour(state, j) {
@@ -201,7 +199,7 @@ export function watchBig(state, cid, jobId) {
   const ship = shipById(state, j.shipId);
   const before = ship?.dark?.id === j.id ? bigDetect(state, ship, j.to) : null;
   j.watch = { by: cid, t: state.t, price };
-  news(state, `Rumeurs : quelqu'un a payé la douane de la région « ${j.region} » pour guetter la cargaison de ${nameOf(state, j.by)}.`, { kind: 'event' });
+  news(state, `Rumeurs : quelqu'un a payé la douane de la région « ${j.region} » pour guetter la cargaison de ${companyName(state, j.by)}.`, { kind: 'event' });
   // Le transporteur le sait tout de suite, avec ses nouvelles chances (règle n° 1), et peut jeter la cargaison.
   const carrier = state.companies[j.by];
   if (carrier?.human && before != null) {
@@ -275,7 +273,7 @@ function tellWatcher(state, j, ship) {
 // ---------- L'événement, le jour dit ----------
 function fire(state, j, notes) {
   j.status = 'done'; j.endT = state.t;
-  const K = BIG_KINDS[j.kind], co = nameOf(state, j.by);
+  const K = BIG_KINDS[j.kind], co = companyName(state, j.by);
   let ev;
   if (j.kind === 'milice') {
     closeSuez(state, K.days, 'tensions');
@@ -285,7 +283,7 @@ function fire(state, j, notes) {
     ev = { id: 'brut_vole', title: 'Brut volé sur le marché', text: `Du brut volé, écoulé sous le manteau par ${co}, inonde les raffineries de la région « ${j.region} » : le fret pétrolier perd ${pctOf(1 - K.k)} pour ${K.days} jours.`, you: 'vos pétroliers sont moins bien payés pendant un mois ; les autres navires ne voient rien.' };
   } else {
     state.strikes[j.port] = Math.max(state.strikes[j.port] || 0, state.t + K.days * D);
-    ev = { id: 'greve', title: `Grève à ${portName(j.port)}`, text: `Les dockers de ${portName(j.port)}, port d'attache de ${nameOf(state, j.target)}, cessent le travail pour ${K.days} jours : chargements et déchargements suspendus. On parle d'une grève payée par ${co}.`, you: `rien ne se charge ni ne se décharge à ${portName(j.port)} : évitez d'y aller, ou attendez à quai.` };
+    ev = { id: 'greve', title: `Grève à ${portName(j.port)}`, text: `Les dockers de ${portName(j.port)}, port d'attache de ${companyName(state, j.target)}, cessent le travail pour ${K.days} jours : chargements et déchargements suspendus. On parle d'une grève payée par ${co}.`, you: `rien ne se charge ni ne se décharge à ${portName(j.port)} : évitez d'y aller, ou attendez à quai.` };
   }
   // L'ordre des mers prend le coup le jour où le monde le voit (l'affaire noire livrée a déjà compté le sien) : BIG.order en tout.
   moveOrder(state, 'bigjob', j.by, BIG.order - (j.darkMoved ?? ORDER.moves.dark ?? 0));

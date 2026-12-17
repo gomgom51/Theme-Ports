@@ -1,6 +1,6 @@
 // Interface de la piraterie : risque affiché avant le départ, rapport de combat
 // (votre défense, les assaillants, les trois phases), décision sur la rançon.
-import { piracyRisk, resolveHijack, guardQuote, setGuards, GUARDS } from '../sim/piracy.js';
+import { piracyRisk, resolveHijack, guardQuote, setGuards, GUARDS, PIRACY, dealPrice } from '../sim/piracy.js';
 import { patrolRisk } from '../sim/patrols.js';
 import { piratesK } from '../sim/perks.js';
 import { defence, crewWired, hasEquip, canEquip, equipPrice, installBlock, installEquipment } from '../sim/equipment.js';
@@ -93,10 +93,10 @@ export async function openRansom(app, shipId, report = null) {
     body: h('div', [
       report ? battleReport(report) : null,
       h('p', `Les pirates réclament ${money(r.ransom)}. L'équipage est retenu à bord.`),
-      h('p', `Payer : le navire est libéré en 3 à 7 jours. Négocier : vous paierez environ ${money(r.ransom * 0.55)}, mais la captivité durera 1 à 2 mois (contrat en retard, confiance entamée).`),
+      h('p', `Payer : le navire est libéré en ${PIRACY.release[0]} à ${PIRACY.release[1]} jours. Négocier : vous paierez ${money(dealPrice(r.ransom))}, mais la captivité durera ${PIRACY.dealDays[0]} à ${PIRACY.dealDays[1]} jours (contrat en retard, confiance entamée).`),
     ]),
     buttons: [
-      { label: `Négocier (≈ ${money(r.ransom * 0.55)})`, value: 'negocier', kind: 'ghost' },
+      { label: `Négocier · ${money(dealPrice(r.ransom))}`, value: 'negocier', kind: 'ghost' },
       { label: `Payer la rançon · ${money(r.ransom)}`, value: 'payer', kind: 'primary' },
     ],
   });

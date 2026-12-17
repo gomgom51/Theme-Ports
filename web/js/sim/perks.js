@@ -77,7 +77,7 @@ export const concealSteps = (state, cid) => (holdsEvil(state, cid, 'passeur') ? 
 // Briseur d'embargo : durée d'un nouveau tampon, en jours (base : shady.TAINT_DAYS), gardée sur le tampon.
 export const taintDays = (state, cid, base) => (holdsEvil(state, cid, 'embargo') ? Math.min(base, PERKS.taintDays) : base);
 // Le marionnettiste : risque de fuite × 0,5 ; le fossoyeur : parade × 1,25. À deux, chacune pour sa moitié
-// (comme les liens avec la Mafia, plots.mafiaBonus). `by` : les commanditaires (ids).
+// (comme les liens avec la Mafia, mafia.mafiaTies). `by` : les commanditaires (ids).
 const mean = (by, f) => (by.length ? by.reduce((a, id) => a + f(id), 0) / by.length : 1);
 export const leakK = (state, by) => mean(by, (id) => (holdsEvil(state, id, 'marionnettiste') ? PERKS.leak : 1));
 export const parryK = (state, by) => mean(by, (id) => (holdsEvil(state, id, 'fossoyeur') ? 1 + PERKS.parry : 1));

@@ -3,15 +3,13 @@
 // monde (jamais la couleur du joueur) ; aucun drapeau national, des fanions de couleurs unies.
 // variant : la note 'works' de sim/works.js, { id, port, kind: 'deep' | 'size' | 'terminal' | 'trade', good, hold }.
 import { W, H, hash, clamp01, ease, R, bands, sea, person, quay, line, disc, smoke, flame, vignette, gulls, cloud, gantry, luffCrane, box } from './pixel.js';
-import { sceneShip, bowAt, deckUnder } from './sceneship.js';
+import { worldShip, bowAt, deckUnder } from './sceneship.js';
 
 const CUT = [2.6, 4.8]; // plan large, gros plan (× 2), plan large
 const PI = Math.PI;
 const DAY = { cols: ['#3f7f8c', '#356f7d', '#2c5f6d', '#244f5c'], crest: '#a9d3d6' };
 const SKY = ['#8ab8d8', '#a4c8e0', '#bed8e8', '#d4e4ee'];
 const BUNTING = ['#e8c030', '#3a8ad8', '#e8ecee', '#4aa86a'];
-const WORLD_HULL = '#2c3e50'; // la coque neutre des navires d'autrui (jamais la couleur d'une compagnie)
-const worldShip = (type, color = WORLD_HULL) => sceneShip({}, 'box', { type, color, name: '' });
 
 function buoy(g, x, y, c, t) { const b = Math.round(Math.sin(t * 2 + x) * 0.6); R(g, x, y - 4 + b, 3, 4, c); R(g, x + 1, y - 6 + b, 1, 2, c); R(g, x - 1, y + b, 5, 1, '#2a2a2a'); }
 function bunting(g, x0, x1, y, t) { // une guirlande de fanions unis
@@ -107,7 +105,7 @@ function paintRoro(g, t, o) {
   cloud(g, 150, 18, 26);
   sea(g, t, DAY, 56, 56, 82);
   const cars = o.works.good === 'vehicules'; // un terminal à voitures : des voitures ; une rampe ro-ro : camions, tracteurs, cars
-  const sh = worldShip('porte_voitures', '#e8ecee'), wy = 82, bx = bowAt(sh, 50, 120);
+  const sh = worldShip('porte_voitures', { color: '#e8ecee' }), wy = 82, bx = bowAt(sh, 50, 120);
   sh.draw(g, bx, wy);
   quay(g, 82);
   const rx = Math.round(bx - 34), rtop = 66; // la rampe latérale, du flanc au quai
@@ -256,7 +254,7 @@ function paintOre(g, t) {
     R(g, 0, 50, W, 10, '#e8eef2');
     sea(g, t, { cols: ['#4a6a7e', '#40606f', '#365464', '#2c4858'], crest: '#e8f0f4' }, 60);
     for (let i = 0; i < 9; i++) { const x = (hash(i, 1) % 220) - 10 - u * 3, y = 64 + (hash(i, 2) % 44); R(g, x, y, 8 + hash(i, 3) % 10, 2, '#e8f0f4'); R(g, x + 1, y + 2, 6 + hash(i, 3) % 8, 1, '#b8c8d4'); } // les plaques de glace
-    const sh = worldShip('vraquier_panamax', WORLD_HULL), wy = 92, bx = bowAt(sh, 90 + u * 7, 190); sh.draw(g, bx, wy);
+    const sh = worldShip('vraquier_panamax'), wy = 92, bx = bowAt(sh, 90 + u * 7, 190); sh.draw(g, bx, wy);
     for (let i = 0; i < 6; i++) R(g, Math.round(bx - sh.len) - 3 - i * 5, wy + (i % 2), 4, 1, 'rgba(255,255,255,0.6)');
     return;
   }

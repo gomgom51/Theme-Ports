@@ -25,7 +25,6 @@ import { dec } from './format.js';
 import { orderOf, pullOf, ORDER } from './order.js';
 
 const D = HOURS_PER_DAY;
-const YEAR = 365 * D;
 
 export const VICTORY = {
   repLevel: 2,          // niveau 3 (index 2) : « Le siège de la compagnie » (choix du propriétaire 2026-12-10 : le niveau 4 en

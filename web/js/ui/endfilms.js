@@ -212,7 +212,7 @@ const LEG = [
 ];
 
 // ---------- 4. La flotte fantôme : « Ni foi ni loi » (54 s, chanson à boire pirate, sombre) ----------
-const NOIR = '#0a0a12', PURPLE = '#8a4ad8', FOG = 'rgba(150,140,170,0.18)';
+const PURPLE = '#8a4ad8', FOG = 'rgba(150,140,170,0.18)';
 // Un navire teinté (ombre de la flotte fantôme, silhouette au soleil couchant) : dessiné à part, puis recouvert de la teinte.
 let tintCv = null;
 function tinted(g, sh, bx, wy, c, a, opts) {

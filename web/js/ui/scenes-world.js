@@ -46,11 +46,6 @@ function valve(g, x, y, a) {
   line(g, x - Math.cos(a) * 3, y - Math.sin(a) * 3, x + Math.cos(a) * 3, y + Math.sin(a) * 3, '#c0392b');
   line(g, x + Math.sin(a) * 3, y - Math.cos(a) * 3, x - Math.sin(a) * 3, y + Math.cos(a) * 3, '#c0392b');
 }
-function tug(g, x, y, dir, t) {
-  R(g, x, y, 12, 2, '#c0392b'); R(g, x + 1, y + 2, 10, 1, '#1d1d1d');
-  R(g, x + (dir > 0 ? 3 : 5), y - 3, 4, 3, '#f2efe6'); R(g, x + (dir > 0 ? 4 : 6), y - 5, 1, 2, '#1d1d1d');
-  for (let i = 0; i < 6; i++) if ((hash(i, Math.floor(t * 8)) & 3) !== 0) R(g, dir > 0 ? x - 2 - i : x + 13 + i, y + 1 + (i % 2), 1, 1, '#e8f6ff');
-}
 function truck(g, x, gy, load) {
   R(g, x - 12, gy - 4, 24, 2, '#2a2f38');
   R(g, x + 6, gy - 11, 6, 7, '#f2efe6'); R(g, x + 9, gy - 10, 3, 3, '#7fb6d8');

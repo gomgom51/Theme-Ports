@@ -150,7 +150,7 @@ export function contactsWhy(state, ship) {
   if (vendettaOf(state, company, port)) return 'La Mafia de ce pays veut votre sang, pas vos services : rien tant que dure la vendetta.';
   if (ship.status !== 'port' || ship.busyWhat || ship.plan || ship.cargo || ship.dark || ship.seized) return 'Le navire doit être à quai, cales vides et sans ordre en cours.';
   if (contactedHere(ship)) return 'Vos contacts ont déjà été activés pendant cette escale.';
-  if (isSeasonal(port) && !iceOpen(state, port, state.t)) return 'Le port est pris par les glaces.';
+  if (!iceOpen(state, port, state.t, ship)) return 'Le port est pris par les glaces.'; // une coque classe glace y reste plus longtemps
   return null;
 }
 // L'attente annoncée (en jours), chez soi deux fois plus courte.

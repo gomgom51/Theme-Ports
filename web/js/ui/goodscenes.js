@@ -3,7 +3,7 @@
 // de près (× 2), le premier lot qui part en mer. Navires du monde (jamais la couleur du joueur), dessinés de l'année exigée par les contrats d'avenir de la marchandise
 // (goodGen, sim/tech.js).
 import { W, H, hash, clamp01, ease, R, bands, sea, person, line, disc, smoke, vignette, gulls, cloud, gantry } from './pixel.js';
-import { sceneShip, bowAt, deckUnder } from './sceneship.js';
+import { worldShip, bowAt, deckUnder } from './sceneship.js';
 import { artKey } from './futureships.js';
 import { GOODS } from '../data/goods.js';
 import { goodGen } from '../sim/tech.js';
@@ -13,8 +13,6 @@ const PI = Math.PI;
 const DAWN = { cols: ['#5a7a92', '#4e6e86', '#44627a', '#3a566e'], crest: '#f0d8c0' };
 const DAY = { cols: ['#3f7f8c', '#356f7d', '#2c5f6d', '#244f5c'], crest: '#a9d3d6' };
 // Coque des navires du monde : le gris-bleu neutre #2c3e50 (celui des navires d'autrui), ou blanche ; jamais la couleur d'une compagnie.
-const WORLD_HULL = '#2c3e50';
-const worldShip = (type, year, color = WORLD_HULL, laden = false) => sceneShip({}, 'box', { type: artKey(type, year), color, name: '', laden });
 
 // Une pale d'éolienne couchée (L de long, pied rond à gauche, pointe à droite), blanche, l'ombre dessous.
 function blade(g, x, y, L, flip = false, wide = 6) {
@@ -58,7 +56,7 @@ function paintBlades(g, t, gen) {
     disc(g, 40, 54, 8, '#fff0d0');
     for (let i = 0; i < 7; i++) turbine(g, 110 + i * 13, 56, 14 + (i % 2) * 3, t, i);
     sea(g, t, DAWN, 56);
-    const sh = worldShip('colis_lourds', gen), wy = 88, bx = bowAt(sh, 76 + u * 6, 150);
+    const sh = worldShip(artKey('colis_lourds', gen)), wy = 88, bx = bowAt(sh, 76 + u * 6, 150);
     sh.draw(g, bx, wy);
     const dx = Math.round(bx + sh.x(0.35)), dy = deckUnder(sh, bx, wy, dx);
     for (let k = 0; k < 3; k++) blade(g, dx - 30, dy - 4 - k * 4, 74 - k * 4);
@@ -112,7 +110,7 @@ function paintVaccines(g, t, gen) {
     g.drawImage(bands('ng-morning-sea', ['#a8c8e0', '#c0d8e8', '#d8e6ee', '#f0ecdc'], 54), 0, 0); // le matin (le crépuscule violet est celui des fouilles)
     disc(g, 30, 46, 7, '#fff8e0');
     sea(g, t, DAY, 54);
-    const sh = worldShip('frigorifique', gen, '#e8ecee'), wy = 90, bx = bowAt(sh, 90 + u * 8, 170);
+    const sh = worldShip(artKey('frigorifique', gen), { color: '#e8ecee' }), wy = 90, bx = bowAt(sh, 90 + u * 8, 170);
     sh.draw(g, bx, wy);
     const x0 = Math.round(bx + sh.x(0.25)), x1 = Math.round(bx + sh.x(0.75));
     for (let x = x0, i = 0; x + 16 <= x1; x += 17, i++) { const dy = deckUnder(sh, bx, wy, x + 8); reefer(g, x, dy - 7, t, i); if (i % 2) reefer(g, x, dy - 14, t, i + 1); }
@@ -165,7 +163,7 @@ function paintHydrogen(g, t, gen) {
     g.drawImage(bands('ng-dawn-h2', ['#c8b0c8', '#e0c0c0', '#f0d4c0', '#f8e4cc'], 56), 0, 0);
     disc(g, 150, 56, 9, '#fff4d8');
     sea(g, t, DAWN, 56);
-    const sh = worldShip('methanier', gen), wy = 88, bx = bowAt(sh, 80 + u * 6, 160);
+    const sh = worldShip(artKey('methanier', gen)), wy = 88, bx = bowAt(sh, 80 + u * 6, 160);
     sh.draw(g, bx, wy);
     const fx = Math.round(bx + sh.x(0.12)), fy = Math.round(wy + sh.deck(0.12)) - 16;
     smoke(g, fx, fy, t, { n: 8, color: '#ffffff', alpha: 0.5, rise: 3, drift: -2, size: 2, seed: 5, life: 2 });
@@ -181,7 +179,7 @@ function paintHydrogen(g, t, gen) {
   sphereTank(g, 150, 46, 12, 0.6); R(g, 140, 56, 3, 8, '#9aa0a6'); R(g, 157, 56, 3, 8, '#9aa0a6');
   sea(g, t, DAY, 82);
   line(g, 160, 60, 196, 80, '#c8ccd0'); // le tuyau vers l'appontement
-  const sh = worldShip('methanier', gen), wy = 104, bx = bowAt(sh, 120, 196);
+  const sh = worldShip(artKey('methanier', gen)), wy = 104, bx = bowAt(sh, 120, 196);
   sh.draw(g, bx, wy);
   smoke(g, 150, 38, t, { n: 6, color: '#ffffff', alpha: 0.4, rise: 3, drift: 2, size: 2, seed: 2, life: 2 }); // la vapeur froide de la soupape
 }
@@ -228,7 +226,7 @@ function paintSand(g, t, gen) {
     g.drawImage(bands('ng-sand-port', ['#8ab8d8', '#a4c8e0', '#bed8e8', '#d4e4ee'], 60), 0, 0);
     cloud(g, 30, 22, 26); cloud(g, 150, 14, 20);
     sea(g, t, DAY, 60);
-    const sh = worldShip('vraquier_panamax', gen), wy = 92, bx = bowAt(sh, 96, 196);
+    const sh = worldShip(artKey('vraquier_panamax', gen)), wy = 92, bx = bowAt(sh, 96, 196);
     sh.draw(g, bx, wy);
     const hx = Math.round(bx + sh.x(0.55 + Math.min(u, 2) * 0.03)), hy = deckUnder(sh, bx, wy, hx);
     const sy = hy - 16;
@@ -289,7 +287,7 @@ function paintDataCenter(g, t, gen) {
     g.drawImage(bands('ng-dc-sea', ['#90b8d8', '#a8c8e0', '#c0d8e8', '#e8e4d4'], 56), 0, 0);
     cloud(g, 40, 18, 30); cloud(g, 140, 28, 22);
     sea(g, t, DAY, 56);
-    const sh = worldShip('pc_panamax', gen, WORLD_HULL, true), wy = 92, bx = bowAt(sh, 94 + u * 8, 196);
+    const sh = worldShip(artKey('pc_panamax', gen), { laden: true }), wy = 92, bx = bowAt(sh, 94 + u * 8, 196);
     sh.draw(g, bx, wy);
     for (let i = 0; i < 3; i++) { const x = Math.round(bx + sh.x(0.4 + i * 0.12)); const y = Math.round(wy + sh.top) + 12; dataBox(g, x, y - 6, 12, 6, t + i); }
     for (let i = 0; i < 6; i++) R(g, Math.round(bx - sh.len) - 3 - i * 5, wy + (i % 2), 4, 1, 'rgba(255,255,255,0.6)');
@@ -298,7 +296,7 @@ function paintDataCenter(g, t, gen) {
   // L'usine au bord du quai : un technicien referme le module, le portique le soulève vers le navire.
   g.drawImage(bands('ng-dc-sky', ['#9ac0dc', '#b0cee4', '#c8dcea', '#dce8f0'], 86), 0, 0);
   R(g, 0, 40, 74, 46, '#d0d4d8'); R(g, 0, 40, 74, 2, '#a8b0b6'); for (let x = 6; x < 74; x += 10) R(g, x, 50, 6, 3, '#6a8aa8'); // le hall de montage
-  const sh = worldShip('pc_panamax', gen, WORLD_HULL, true), bx = bowAt(sh, 150, 220);
+  const sh = worldShip(artKey('pc_panamax', gen), { laden: true }), bx = bowAt(sh, 150, 220);
   sea(g, t, DAY, 74, 74, 86); sh.draw(g, bx, 84);
   R(g, 0, 86, W, 26, '#7a7e82'); R(g, 0, 86, W, 1, '#9a9ea2'); for (let x = 0; x < W; x += 18) R(g, x, 100, 9, 1, '#e8e4d0');
   const lift = ease(clamp01((t - 1.3) / 1.2)), cy = 90 - lift * 54, doors = clamp01((t - 0.3) / 0.8);
@@ -337,7 +335,7 @@ function paintMetalGlass(g, t, gen) {
     g.drawImage(bands('ng-mg-sea', ['#8ab8d8', '#a4c8e0', '#bed8e8', '#d4e4ee'], 56), 0, 0);
     disc(g, 170, 20, 7, '#fff8e0'); cloud(g, 30, 24, 28);
     sea(g, t, DAY, 56);
-    const sh = worldShip('polyvalent', gen), wy = 90, bx = bowAt(sh, 96 + u * 6, 180);
+    const sh = worldShip(artKey('polyvalent', gen)), wy = 90, bx = bowAt(sh, 96 + u * 6, 180);
     sh.draw(g, bx, wy);
     for (let i = 0; i < 3; i++) {
       const x = Math.round(bx + sh.x(0.38 + i * 0.13)), y = deckUnder(sh, bx, wy, x) - 3;
@@ -385,7 +383,7 @@ function paintMethanol(g, t, gen) {
     g.drawImage(bands('ng-meoh-sea', ['#7ab4dc', '#94c4e4', '#b0d4ea', '#d0e4ee'], 56), 0, 0);
     cloud(g, 26, 20, 24); cloud(g, 120, 12, 30);
     sea(g, t, DAY, 56);
-    const sh = worldShip('chimiquier', gen), wy = 90, bx = bowAt(sh, 84 + u * 7, 168);
+    const sh = worldShip(artKey('chimiquier', gen)), wy = 90, bx = bowAt(sh, 84 + u * 7, 168);
     sh.draw(g, bx, wy);
     for (let d = 0; d < 2; d++) { // les dauphins
       const k = ((u * 0.7 + d * 0.45) % 1), x = bx + 8 + d * 10 + k * 14, y = wy + 2 - Math.sin(k * PI) * 9;
@@ -441,7 +439,7 @@ function paintBatteries(g, t, gen) {
       for (let wy = 0; wy < h - 3; wy += 3) for (let wx = 1; wx < 6; wx += 2) if (hash(b * 50 + wy * 7 + wx, 9) % 100 < u * 55) R(g, x + wx, 60 - h + 2 + wy, 1, 1, '#ffe08a');
     }
     sea(g, t, { cols: ['#4a6a7a', '#40606f', '#365464', '#2c4858'], crest: '#f8c898' }, 60);
-    const sh = worldShip('feeder', gen, WORLD_HULL, true), wy = 94, bx = bowAt(sh, 60 + u * 8, 150);
+    const sh = worldShip(artKey('feeder', gen), { laden: true }), wy = 94, bx = bowAt(sh, 60 + u * 8, 150);
     sh.draw(g, bx, wy);
     for (let i = 0; i < 6; i++) R(g, Math.round(bx - sh.len) - 3 - i * 5, wy + (i % 2), 4, 1, 'rgba(255,240,220,0.6)');
     return;

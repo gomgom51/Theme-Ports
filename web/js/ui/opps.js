@@ -32,7 +32,6 @@ import { PREP_RANK, prepFocus } from './intel.js';
 import { animationsOn } from './motion.js';
 
 const D = 24;
-const TAKEN_SHOWN = 3 * D; // « prise par … » reste affiché trois jours (ou jusqu'à fermeture)
 
 // Délai (jours) pour qu'un navire soit disponible dans un port : fin du voyage ou de l'escale en
 // cours, puis la traversée. null s'il ne peut pas y aller (immobilisé, passage fermé).
