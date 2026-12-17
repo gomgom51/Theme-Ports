@@ -12,8 +12,9 @@
 import { HOURS_PER_DAY, dateOf, formatDate } from './util.js';
 import { netWorth, assetWorth, shipsOf, activityOf, STANDING_DRIFT, BACK_TO_TARGET, levelOf, portName, infamyTotal, shipYield, TRUST, REP_BASE_CAP, FLEET } from './core.js';
 import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, activeCompanies, shadowLead, shadowReady } from './victory.js';
-import { SEA_RULE, seaShares, seaShare, seaHeld, seaPointsText } from './seas.js';
-import { regionOf, regionAt } from './regions.js';
+import { SEA_RULE, seaShares, seaShare, seaHeld, seaScoreText, seaCap, seaReach, seaChaser, nearSea } from './seas.js';
+import { seaOf, seaAt } from './regions.js';
+import { OFFICE_TIERS } from '../data/offices.js';
 import { ORDER, COUNCIL, orderOf, pullOf } from './order.js';
 import { councilWaits, seatOf } from './council.js';
 import { hon, deedCount, recordsHeld, recordHolder, honoursHeld, imageShare, imageFor, RECORDS, RECORD_IDS, DEEDS, DEED_IDS, HONOURS, IMAGE } from './honours.js';
@@ -30,7 +31,7 @@ import { inspectionThreshold } from './incidents.js';
 import { sealedTransponder } from './tech.js';
 import { bigReady } from './bigjob.js';
 import { seizureFine, FINE_SHARE } from './shady.js';
-import { money, pct, pctOf } from './format.js';
+import { money, pct, pctOf, tonnesShort } from './format.js';
 
 const D = HOURS_PER_DAY;
 const MONTH = 365 / 12 * D;
@@ -44,8 +45,8 @@ export const ADVISE = {
   endMonths: 15,          // Max : « un an et trois mois avant la fin » (parties à durée fixe)
   rivalAt: 0.75,          // Max : un concurrent à 75 % d'une victoire (l'alerte officielle), comment le freiner
   trust: 90, virtue: 90,  // Grace, étapes 1 et 2 : confiance 90, vertu 90
-  domMonths: [3],         // Petruța : mois tenus avec les régions de la victoire
-  seaThin: 0.55,          // Petruța : une région à vous où vous faites moins de 55 % des points ne tient qu'à un fil
+  domMonths: [3],         // Petruța : mois tenus avec les mers de la victoire
+  seaThin: 0.8,           // Petruța : une mer à vous où un concurrent fait 80 % de vos tonnes ou plus ne tient qu'à un fil
   holdMonths: 3,          // Grace et Leo : mois tenus (réputation 100, cinq records)
   emptyShare: 0.3, emptyDays: 90, emptyMin: 3, // conseil : part des voyages à vide sur 90 jours (au moins 3 voyages)
   // Navires « aller simple » (Clement 2026-12-13 : « me dire de ne pas aller à vide de port en port avec un pétrolier et un
@@ -127,8 +128,10 @@ const rankOf = (state, c) => {
   const own = netWorth(state, c.id);
   return 1 + activeCompanies(state).filter((o) => o.id !== c.id && netWorth(state, o.id) > own).length;
 };
-// La région qui basculerait le plus vite vers la compagnie (pas encore à elle, où elle fait déjà la plus grosse part).
-const nearSea = (state, c) => seaShares(state).filter((r) => r.ruler !== c.id && r.pts[c.id] > 0).sort((a, b) => seaShare(b, c.id) - seaShare(a, c.id))[0] || null;
+// Une mer vue par la compagnie : ses tonnes face au seuil à passer (le maître à dépasser, ou la moitié si elle est à personne).
+const seaVs = (state, row, c) => (row.ruler != null && row.ruler !== c.id
+  ? `vous ${tonnesShort(row.pts[c.id])}, ${state.companies[row.ruler].name} ${tonnesShort(row.pts[row.ruler])}`
+  : `vous ${pctOf(seaShare(row, c.id))} des tonnes`);
 
 function momentsOf(state, c, id) {
   if (id === 'max') {
@@ -146,13 +149,13 @@ function momentsOf(state, c, id) {
   }
   if (id === 'petruta') {
     // Petruța ne loue presque jamais : « Bine » est son plus grand compliment (le propriétaire, 2026-12-15), gardé pour
-    // les grands moments (huit régions).
-    const months = holdMonthsOf(VICTORY.domHoldDays), need = VICTORY.domRegions;
+    // les grands moments (les mers de la victoire).
+    const months = holdMonthsOf(VICTORY.domHoldDays), need = VICTORY.domSeas;
     return [
-      step('clock', `${need} régions : la tenue commence`, () => !!c.domHold,
-        () => `${need} régions. … Bine. Tenez-les ${months} mois. Ils vont tous venir en reprendre une.`, { again: true }),
+      step('clock', `${need} mers : la tenue commence`, () => !!c.domHold,
+        () => `${need} mers. … Bine. Tenez-les ${months} mois. Ils vont tous venir en reprendre une.`, { again: true }),
       ...ADVISE.domMonths.filter((m) => m < months).map((m) => step(`dom${m}`, `${m} mois tenus`, () => heldMonths(state, c.domHold) >= m,
-        () => `${m} mois. … Encore ${months - m}. Les régions à peine au-dessus de la moitié : c'est là qu'on vous attend.`, { again: true })),
+        () => `${m} mois. … Encore ${months - m}. Les mers où l'on vous suit de près : c'est là qu'on vous attend.`, { again: true })),
     ];
   }
   if (id === 'grace') {
@@ -263,30 +266,37 @@ function routeOf(state, c, id) {
     ];
   }
   if (id === 'petruta') {
-    // Maître des mers (choix du propriétaire 2026-12-15) : la région d'attache, trois régions, huit, puis les garder.
-    const S = seaShares(state), need = VICTORY.domRegions, months = holdMonthsOf(VICTORY.domHoldDays), n = seaHeld(state, c.id);
-    const home = regionAt(regionOf(c.homePort)), H = home ? S[home.ix] : null, near = nearSea(state, c), R = near ? regionAt(near.ix) : null;
-    const nearText = near ? ` · la plus à portée : ${R.name} (${pctOf(seaShare(near, c.id))})` : '';
+    // Maître des mers (choix du propriétaire 2026-12-15 ; sept mers le 2026-12-17) : la mer d'attache, deux mers, quatre,
+    // puis les garder. Le plafond (une mer par niveau de bureau) suit la même marche : niveau 2 pour deux, 4 pour quatre.
+    const S = seaShares(state), need = VICTORY.domSeas, months = holdMonthsOf(VICTORY.domHoldDays), n = seaHeld(state, c.id), cap = seaCap(c);
+    const home = seaAt(seaOf(c.homePort)), H = home ? S[home.ix] : null, near = nearSea(state, c.id), R = near ? seaAt(near.ix) : null;
+    // Une phrase entière par cas : des morceaux collés (« …${a}${b} ») se traduisent mal.
+    const heldText = (x, k) => {
+      if (cap < k && near) return `Mers tenues : ${x} / ${k} · niveau ${k} du bureau pour en tenir ${k} · la plus à portée : ${R.name} (${seaVs(state, near, c)})`;
+      if (cap < k) return `Mers tenues : ${x} / ${k} · niveau ${k} du bureau pour en tenir ${k}`;
+      if (near) return `Mers tenues : ${x} / ${k} · la plus à portée : ${R.name} (${seaVs(state, near, c)})`;
+      return `Mers tenues : ${x} / ${k}`;
+    };
     return [
-      stage('home', 'Votre région', `Être maître de votre région : ${home?.name}`,
-        () => `Une région est à la compagnie qui y fait plus de la moitié des points des douze derniers mois (${SEA_RULE.floor} points au moins en tout). Chaque voyage payé, parti la cale à moitié pleine au moins (contrat, négoce, aide d'urgence), marque des points dans la région où il charge et dans celle où il livre, selon la taille du navire : ${seaPointsText()}. Les affaires noires et les colis ne comptent pas. La médaille 🚩 montre chaque région, et la colore sur la carte.`,
-        () => `${home?.name}. Votre mer d'abord. … Plus de la moitié des voyages chargés, sur douze mois. Un caboteur marque un point, un géant cinq. Cinq caboteurs aussi.`,
-        () => (H ? `${home.name} : vous ${pctOf(seaShare(H, c.id))} des points · il en faut plus de la moitié` : 'Aucune région'),
+      stage('home', 'Votre mer', `Être maître de votre mer : ${home?.name}`,
+        () => `Une mer sans maître va à la compagnie qui y fait plus de la moitié des tonnes chargées des douze derniers mois (${tonnesShort(SEA_RULE.floor)} au moins en tout). Ensuite, elle lui reste tant que personne n'y en fait plus qu'elle. Chaque voyage payé, parti la cale à moitié pleine au moins (contrat, négoce, aide d'urgence), compte ${seaScoreText()}, dans la mer où il charge et dans celle où il livre. Les affaires noires et les colis ne comptent pas. Votre niveau de bureau dit combien de mers vous pouvez tenir : une au niveau 1, ${need} au niveau ${need}. La médaille 🚩 montre les sept mers, et les colore sur la carte.`,
+        () => `${home?.name}. Votre mer d'abord. … Plus de la moitié des tonnes, sur douze mois. Ensuite, restez devant. C'est tout.`,
+        () => (H ? `${home.name} : ${seaVs(state, H, c)} · ${H.ruler != null ? 'il faut faire plus que son maître' : 'il en faut plus de la moitié'}` : 'Aucune mer'),
         () => !!H && H.ruler === c.id),
-      stage('three', 'Trois régions', 'Tenir trois régions en même temps',
-        () => 'Un voyage marque à son départ et à son arrivée : la même ligne fait vivre deux régions. Visez celles où vous pesez déjà, et celles où peu de compagnies passent : la mer Noire, l\'Océanie ou le Grand Nord comptent autant que l\'Asie de l\'Est.',
-        () => 'Une région. … Ce n\'est rien. À trois, on commence à vous regarder. Une ligne nourrit deux régions. Les petites mers comptent autant que les grandes, et on y est moins nombreux.',
-        () => `Régions tenues : ${Math.min(n, 3)} / 3${nearText}`,
-        () => n >= 3),
-      stage('eight', `${need} régions`, `Tenir ${need} régions en même temps`,
-        () => `À ${need} régions, le compte à rebours de ${months} mois démarre, et tout le monde est prévenu. Un concurrent reprend une région en y faisant plus de points que vous ; il peut aussi lancer une campagne contre vos navires (parez-la, onglet Concurrents). Un rachat reste un raccourci, dès le niveau ${TAKEOVER.minLevel + 1}, si ses actionnaires acceptent votre offre : les navires gardés marquent pour vous dès le rachat, mais les points de la compagnie rachetée restent dans ses régions, à personne, jusqu'à sortir des douze mois.`,
-        () => `Trois. … Correct. Maintenant, ${need}. Quand vous y serez, tout le monde le saura. Un rachat peut aider : les navires gardés marquent le jour même. Le reste se gagne voyage après voyage.`,
-        () => `Régions tenues : ${n} / ${need}${nearText}`,
+      stage('two', 'Deux mers', 'Tenir deux mers en même temps',
+        () => `Un voyage compte à son départ et à son arrivée : la même ligne fait vivre deux mers. Une mer tenue par un concurrent passe à vous dès que vous y chargez plus de tonnes que lui sur douze mois. Un navire neuf compte plus qu'un vieux. Il faut le niveau 2 du bureau (${OFFICE_TIERS[1].name.toLowerCase()}) pour tenir deux mers.`,
+        () => 'Une mer. … Ce n\'est rien. Une ligne chargée en nourrit deux. Et un navire neuf pèse plus qu\'un vieux.',
+        () => heldText(Math.min(n, 2), 2),
+        () => n >= 2),
+      stage('four', `${need} mers`, `Tenir ${need} mers en même temps`,
+        () => `À ${need} mers, le compte à rebours de ${months} mois démarre, et tout le monde est prévenu. Il faut le niveau ${need} du bureau (${OFFICE_TIERS[need - 1].name.toLowerCase()}) pour les tenir. Un concurrent vous prend une mer en y chargeant plus de tonnes que vous ; il peut aussi lancer une campagne contre vos navires (parez-la, onglet Concurrents). Un rachat reste un raccourci, dès le niveau ${TAKEOVER.minLevel + 1}, si ses actionnaires acceptent votre offre : les navires gardés comptent pour vous dès le rachat, mais les tonnes de la compagnie rachetée restent dans ses mers, à personne, jusqu'à sortir des douze mois.`,
+        () => `Deux. … Correct. Maintenant, ${need}. Quand vous y serez, tout le monde le saura. Le reste se gagne voyage après voyage.`,
+        () => heldText(n, need),
         () => n >= need),
-      stage('hold', 'Les garder', `${need} régions, ${months} mois`,
-        () => `Sous ${need} régions, le compte repart de zéro. Une région où vous dépassez à peine la moitié se perd en quelques voyages : gardez de la marge, surtout là où un concurrent pèse lourd.`,
-        () => `${months} mois avec ${need} régions. … Sous ${need}, tout recommence. Gardez de la marge partout.`,
-        () => (c.domHold ? `${Math.floor(heldMonths(state, c.domHold))} / ${months} mois · régions tenues : ${n}` : `Régions tenues : ${n} / ${need}`)),
+      stage('hold', 'Les garder', `${need} mers, ${months} mois`,
+        () => `Sous ${need} mers, le compte repart de zéro. Une mer reste à vous tant que personne n'y charge plus de tonnes que vous : surveillez celles où un concurrent vous suit de près (⛵ et ⚠ sur la médaille 🚩 : ses navires chargés en route).`,
+        () => `${months} mois avec ${need} mers. … Sous ${need}, tout recommence. Regardez qui vous suit de près.`,
+        () => (c.domHold ? `${Math.floor(heldMonths(state, c.domHold))} / ${months} mois · mers tenues : ${n}` : `Mers tenues : ${n} / ${need}`)),
     ];
   }
   if (id === 'grace') {
@@ -428,7 +438,7 @@ export function advisorGoal(state, c) {
 
 // ---------- Max : un concurrent à 75 % d'une victoire, et comment le freiner ----------
 export const BLOCK_HOW = {
-  domination: 'Pour le freiner : reprenez-lui une région (y faire plus de points que lui, médaille 🚩). Une campagne contre ses navires y aide.',
+  domination: 'Pour le freiner : reprenez-lui une mer (y charger plus de tonnes que lui, médaille 🚩). Une campagne contre ses navires y aide.',
   get reputation() { return `Pour le freiner : une campagne contre son image le fait retomber sous ${VICTORY.repHoldFloor}, et son compte à rebours repart de zéro.`; },
   legend: 'Pour le freiner : prenez-lui un record. Un record tenu sur le papier se reprend par un coup honnête.',
   shadow: 'Pour le freiner : ruinez-le. Une faillite efface sa flotte fantôme (campagnes contre ses navires ou ses clients, à deux c\'est plus fort).',
@@ -508,7 +518,7 @@ const VOICE = {
   // navires qui déchargent ou attendent vides à quai, et un colis caché à bord compte comme un chargement.
   empty: {
     max: () => 'Faites travailler vos cargos, vraquiers et porte-conteneurs dans les deux sens, capitaine : dans Appareiller, le chiffre sur chaque port compte les contrats qui y attendent ce navire. Visez un port qui en a : le retour paie aussi le carburant et les escales. Pétroliers, gaziers, frigorifiques et transporteurs de voitures, eux, rentrent à vide : c\'est normal, leur contrat paie le retour.',
-    petruta: () => 'Faites revenir vos cargos, vraquiers et porte-conteneurs chargés. Dans Appareiller, le chiffre sur chaque port : les contrats qui y attendent ce navire. Un retour chargé paie son carburant, ses escales, et marque des points dans deux régions. … À vide, rien. Pétroliers, gaziers, frigorifiques et transporteurs de voitures, eux, rentrent à vide : leur contrat paie le retour.',
+    petruta: () => 'Faites revenir vos cargos, vraquiers et porte-conteneurs chargés. Dans Appareiller, le chiffre sur chaque port : les contrats qui y attendent ce navire. Un retour chargé paie son carburant, ses escales, et compte ses tonnes dans deux mers. … À vide, rien. Pétroliers, gaziers, frigorifiques et transporteurs de voitures, eux, rentrent à vide : leur contrat paie le retour.',
     grace: () => 'Une astuce pour vos cargos, vraquiers et porte-conteneurs : dans Appareiller, le chiffre sur chaque port compte les contrats qui y attendent votre navire. Choisissez un port qui en a, et chaque retour paiera son carburant et ses escales ! Vos pétroliers, gaziers, frigorifiques et transporteurs de voitures, eux, rentrent à vide, et c\'est très bien : leur contrat paie le retour.',
     leo: () => 'Mon secret, rien que pour vous : dans Appareiller, le chiffre sur chaque port compte les contrats qui y attendent le navire. Mes cargos, mes vraquiers et mes porte-conteneurs n\'ont jamais visé un port à zéro. Un retour chargé paie son carburant et ses escales. Mes pétroliers et mes gaziers, eux, rentraient à vide : leur contrat payait le retour.',
   },
@@ -595,13 +605,16 @@ function pathTip(state, c) {
       ? `Mettez ces ${money(c.cash)} au travail, capitaine : au-delà de ${FLEET.free} navires, chaque navire de plus ajoute des frais de siège. Vendez un petit navire et achetez-en un plus gros : plus de cale, et pas un sou de frais en plus !`
       : `Mettez ces ${money(c.cash)} au travail, capitaine : un navire de plus, tant que les autres rapportent. L'argent qui dort en caisse, sans dette, ne rapporte rien !` };
   } else if (id === 'petruta') {
-    // Une région à vous qui ne tient qu'à un fil d'abord, sinon celle qui basculerait le plus vite vers vous.
-    const thin = seaShares(state).filter((r) => r.ruler === c.id && seaShare(r, c.id) < ADVISE.seaThin).sort((a, b) => seaShare(a, c.id) - seaShare(b, c.id))[0];
-    if (thin) return { key: 'seaThin', text: `Des voyages chargés vers ${regionAt(thin.ix).name}. Vous n'y faites que ${pctOf(seaShare(thin, c.id))} des points. … Ça ne tient pas.` };
-    const near = nearSea(state, c);
-    if (near) {
-      const R = regionAt(near.ix);
-      return { key: 'seaNear', text: `Des voyages chargés vers ${R.name}. Vous y faites ${pctOf(seaShare(near, c.id))} des points ; il en faut plus de la moitié. … Elle est à prendre.` };
+    // Une mer à vous où un concurrent vous suit de près d'abord, sinon celle qui basculerait le plus vite vers vous.
+    const thin = seaShares(state).filter((r) => r.ruler === c.id).map((r) => ({ r, ch: seaChaser(state, r, c.id) }))
+      .filter((x) => x.ch && x.ch.k >= ADVISE.seaThin).sort((a, b) => b.ch.k - a.ch.k)[0];
+    if (thin) return { key: 'seaThin', text: `Des voyages chargés vers ${seaAt(thin.r.ix).name}. ${state.companies[thin.ch.co].name} y charge déjà ${pctOf(thin.ch.k)} de vos tonnes. … Ça ne tient pas.` };
+    const near = nearSea(state, c.id);
+    if (near && seaHeld(state, c.id) < seaCap(c)) {
+      const R = seaAt(near.ix), by = near.ruler != null ? state.companies[near.ruler] : null;
+      return { key: 'seaNear', text: by
+        ? `Des voyages chargés vers ${R.name}. Vous y chargez ${pctOf(seaReach(near, c.id))} des tonnes de ${by.name} ; plus que lui, et elle est à vous. … Elle est à prendre.`
+        : `Des voyages chargés vers ${R.name}. Vous y faites ${pctOf(seaShare(near, c.id))} des tonnes ; il en faut plus de la moitié. … Elle est à prendre.` };
     }
   } else if (id === 'grace') {
     // L'ordre des mers en Eaux troubles : ce que la compagnie peut faire pour le remonter (sim/order.js ORDER.moves).

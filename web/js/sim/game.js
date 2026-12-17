@@ -92,7 +92,7 @@ export function newGame(opts, ctx) {
     market, ports,
     companies: [], ships: [], contracts: [], used: [], orders: [],
     storms: [], portStorms: {}, canals: {}, strikes: {}, news: [], goodsOpen: [], gearOpen: [], over: null, payments: [], receivables: [], trustReport: null,
-    seaBlock: 0, seaN: 0, seaRulers: SEA_IDS.map(() => null), // régions du monde et leurs maîtres (sim/seas.js)
+    seaBlock: 0, seaN: 0, seaRulers: SEA_IDS.map(() => null), // mers du monde et leurs maîtres (sim/seas.js)
     seaOrder: null, council: null, // ordre des mers (sim/order.js) et conseil maritime (sim/council.js), créés au premier besoin
     bigJobs: [], oilGlut: null, // grosses affaires de l'année (sim/bigjob.js), brut volé sur le marché (events.js)
     lots: [], dubiousLots: [], auction: null, yardDeal: null, followUps: [], aidCalls: [], campaignInvites: [], // lots soldés et louches (trade.js), enchères (auction.js), commande annulée (yarddeal.js), fins d'histoires (events.js), appels d'aide (dark.js), invitations à une campagne commune (plots.js)
@@ -781,7 +781,7 @@ function deliverContract(state, ship, rng, notes) {
     tr.rev = Math.round(pay);
     if (!c.charity && !isEmbargoed(c.from) && !isEmbargoed(c.to)) onVoyageProfit(company, tr.rev - (tr.cost || 0));
     onTripPaid(company, tr); // part solide des records
-    onSeaTrip(state, company, ship, tr); // ses points dans les régions du départ et de l'arrivée (sim/seas.js)
+    onSeaTrip(state, company, ship, tr); // ses tonnes dans les mers du départ et de l'arrivée (sim/seas.js)
   }
   if (penalty > 0) st.late++; else st.onTime++;
   company.delivered++;
@@ -992,7 +992,7 @@ function daily(state, ctx, rng, notes) {
   honoursDaily(state, notes); // hauts faits, records, méfaits
   orderDaily(state, notes); // ordre des mers : palier franchi, annoncé à tous
   councilDaily(state, notes); // conseil maritime : siège, mesure de l'année, début et fin
-  seasDaily(state, notes); // régions du monde : maîtres relus (sim/seas.js, « Seul maître à bord »)
+  seasDaily(state, notes); // mers du monde : maîtres relus (sim/seas.js, « Seul maître à bord »)
   victoryDaily(state, notes);
   advisorsDaily(state, notes); // conseillers : caps franchis, conseil du mois (après les victoires du jour)
   checkEnd(state, notes);

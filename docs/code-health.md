@@ -84,7 +84,7 @@ for this file". If the helper is not in the table yet, add a row.
 4. ✓ **Names say what they do.** `book(state, …)` records money. `money(x)` writes a sum. Since the review,
    `money(state, …)` no longer exists in the simulation.
    - One name, one meaning. A local helper that fetches a record from the save is named for it (`orderState`,
-     `councilState`, `heldOf`), never `book`. Don't write a second `regionOf` or `stepsOf` with another meaning: import
+     `councilState`, `heldOf`), never `book`. Don't write a second `seaOf` or `stepsOf` with another meaning: import
      the shared one, or pick a name of your own (the 2026-12-17 review renamed seven such pairs).
    - No second name for the same function (`export const a = b`): it hides who calls what, and one of them (`mafiaBonus`)
      made the game crash at load when files loaded in another order.

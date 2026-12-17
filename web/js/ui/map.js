@@ -186,10 +186,10 @@ export class MapView {
   setGame(state, ctx, ui) { this.state = state; this.ctx = ctx; this.ui = ui; this.dirty = true; }
   // Carte nue (touche patron) : terres, mers, frontières, noms des pays et des mers, rien du jeu.
   setBare(on) { this.bare = on; this.dirty = true; }
-  // Régions du monde (ui/seamap.js) : allumées tant que la page 🚩 est ouverte (victoryPanel, mapSeas).
+  // Mers du monde (ui/seamap.js) : allumées tant que la page 🚩 est ouverte (victoryPanel, mapSeas).
   setSeaRegions(on) { if (!!on !== !!this.seaRegions) { this.seaRegions = !!on; this.dirty = true; } }
   // Survol du classement (en bas à gauche, ui/seaheld.js) : l'indice d'une compagnie (son nom ou son emblème : seules ses
-  // régions, à sa couleur), 'all' (le reste du classement : toutes les régions, chacune à la couleur de son maître) ou
+  // mers, à sa couleur), 'all' (le reste du classement : toutes les mers, chacune à la couleur de son maître) ou
   // null (fin du survol).
   setSeaFocus(id) { if ((id ?? null) !== (this.seaFocus ?? null)) { this.seaFocus = id ?? null; this.dirty = true; } }
   // Recherche de ports (ui/portsearch.js) : les ports qui conviennent, ou null quand le panneau est fermé ou sans filtre.
@@ -421,7 +421,7 @@ export class MapView {
     else this.handlers.onEmpty?.();
   }
 
-  // Trame claire des régions bleues et turquoises (MARKS dans ui/seamap.js), sur la grille de pixels de la carte : le
+  // Trame claire des mers bleues et turquoises (MARKS dans ui/seamap.js), sur la grille de pixels de la carte : le
   // masque (force de la teinte) mis à une case par pixel de carte, la trame accrochée au monde (elle suit la carte qu'on
   // fait glisser), puis agrandie sans lissage.
   drawSeaMarks(g, mask) {
@@ -706,8 +706,8 @@ export class MapView {
     this.iceDrawn = this.state ? this.iceMask(this.state) : null;
     if (!this.bare) drawIce(this, g, this.iceDrawn, this.iceEdgePath, styled);
     if (!styled) land();
-    // Régions du monde (« Seul maître à bord », ui/seamap.js) : la mer autour de chaque région à la couleur de son maître, et
-    // son nom en mer, tant que la page 🚩 est ouverte ou toujours (☰ → Affichage) ; la terre reste nette (découpée). Sur les
+    // Mers du monde (« Seul maître à bord », ui/seamap.js) : l'eau autour des ports de chaque mer à la couleur de son maître,
+    // et son nom, tant que la page 🚩 est ouverte ou toujours (☰ → Affichage) ; la terre reste nette (découpée). Sur les
     // cartes en pixels, à la mer sombre, la couleur est franche (STRONG dans seamap.js).
     const strong = styled && pixelStyle();
     const focus = this.seaFocus ?? null, only = typeof focus === 'number' ? focus : null; // survol du classement
@@ -1625,7 +1625,7 @@ export class MapView {
       const key = marksKey(st, me) + darkPorts().map((p) => starAt(me, p)).join(''); // une étoile de gang gagnée ou perdue
       if (key !== this.marksSig) { this.marksSig = key; this.dirty = true; }
       if (this.iceMask(st) !== this.iceDrawn) this.dirty = true; // le passage du Nord-Est gèle ou dégèle
-      const sea = this.seaFocus != null ? `${this.seaFocus}:${seaMapKey(st, typeof this.seaFocus === 'number' ? this.seaFocus : null)}` : this.seaRegions || seaMapShown() ? seaMapKey(st) : ''; // une région change de maître (ui/seamap.js)
+      const sea = this.seaFocus != null ? `${this.seaFocus}:${seaMapKey(st, typeof this.seaFocus === 'number' ? this.seaFocus : null)}` : this.seaRegions || seaMapShown() ? seaMapKey(st) : ''; // une mer change de maître (ui/seamap.js)
       if (sea !== this.seaSig) { this.seaSig = sea; this.dirty = true; }
     }
     // Un navire arrive, part, est acheté, vendu ou racheté (même en pause) : les étiquettes des ports sont à refaire.

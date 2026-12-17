@@ -421,7 +421,7 @@ export function checkContract(state, ctx, ship, contract) {
     ? `${refusal.name} refuse vos navires depuis que vous avez abandonné sa cargaison (jusqu'au ${formatDate(refusal.until)}).`
     : `${refusal.name} ne travaille plus avec vous depuis que vous l'avez dénoncé (jusqu'au ${formatDate(refusal.until)}).`;
   if (refusal?.kind === 'reserve') return `${refusal.name} réserve ce contrat à son partenaire le plus fidèle jusqu'au ${formatDate(refusal.until)}.`;
-  if (refusal?.kind === 'region') return `Affaire gardée à ${state.companies[refusal.by]?.name ?? '?'}, maître de la région, jusqu'au ${formatDate(refusal.until)}.`;
+  if (refusal?.kind === 'region') return `Affaire gardée à ${state.companies[refusal.by]?.name ?? '?'}, maître de la mer, jusqu'au ${formatDate(refusal.until)}.`;
   // Le réseau de l'ombre : dans les ports louches, on ne demande pas sa réputation à une compagnie de la liste noire.
   const grey = company.blacklisted && SHADY_PORTS.includes(contract.from);
   if (refusal?.kind === 'exigence' && !grey) return `${refusal.name} ne travaille qu'avec des armateurs réputés (${refusal.rep} exigée) ou avec ses partenaires fidèles.`;
@@ -656,7 +656,7 @@ export function sellCargo(state, ctx, shipId, checked = false) {
     if (verdict?.step) tr.verdict = verdict.step;
     if (!isEmbargoed(ship.port) && !isEmbargoed(ship.cargo.boughtAt)) onVoyageProfit(company, tr.rev - (tr.cost || 0));
     onTripPaid(company, tr); // part solide des records
-    onSeaTrip(state, company, ship, tr); // ses points dans les régions du départ et de l'arrivée (sim/seas.js)
+    onSeaTrip(state, company, ship, tr); // ses tonnes dans les mers du départ et de l'arrivée (sim/seas.js)
   }
   taintShip(state, ship, ship.port, q.net);
   if (!quiet) onTradeSale(state, company, { qty: ship.cargo.qty, good: ship.cargo.good, value: q.net });

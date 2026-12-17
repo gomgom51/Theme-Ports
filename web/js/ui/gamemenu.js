@@ -135,8 +135,8 @@ function panes(app, act) {
       choice('Style de carte', MAP_STYLES, mapStyle, (v) => { setMapStyle(v); app.map.dirty = true; key.paint(); }, true),
       key,
       choice('Nuit à l\'heure réelle', YES_NO, nightShown, (v) => { setNightShown(v); app.map.dirty = true; }),
-      // Régions du monde (« Seul maître à bord », ui/seamap.js) : toujours sur la carte, et pas seulement avec la page 🚩.
-      choice('Régions sur la carte', YES_NO, seaMapShown, (v) => { setSeaMapShown(v); app.map.dirty = true; }),
+      // Mers du monde (« Seul maître à bord », ui/seamap.js) : toujours sur la carte, et pas seulement avec la page 🚩.
+      choice('Mers sur la carte', YES_NO, seaMapShown, (v) => { setSeaMapShown(v); app.map.dirty = true; }),
     ],
     scenes: sceneRows(),
     son: SOUND_ROWS.map(([kind, label]) => volume(app.audio, kind, label)),

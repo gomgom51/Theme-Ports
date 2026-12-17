@@ -28,8 +28,8 @@ import { closedPort } from './shadow.js';
 import { shipDwt, sealedTransponder, genNow, tankOf, electricRange, optionOpen } from './tech.js';
 import { styleOf, aiMisses, AI_STYLE_NEUTRAL, AI_LATE_DAYS } from '../data/aistyles.js';
 import { hullBanned } from './pollution.js';
-import { SEA_RULE, seaShares, seaShare } from './seas.js';
-import { regionOf } from './regions.js';
+import { SEA_RULE, seaShares, seaReach, seaChaser } from './seas.js';
+import { seaOf } from './regions.js';
 import { VICTORY, victoryOn } from './victory.js';
 
 const D = HOURS_PER_DAY;
@@ -191,7 +191,7 @@ export function aiShipIdle(state, ctx, rng, ship) {
   // 3. Évaluer les contrats et les occasions de négoce.
   // On garde de quoi faire le plein et payer quelques semaines de frais fixes.
   const reserve = tankOf(ship) * eco.fuelPrice(state, here, ship) + eco.fixedDayCost(T, company.flag, 'active') * 30 + 300000;
-  const aim = seaAim(state, company); // régions visées (« Seul maître à bord », sim/seas.js)
+  const aim = seaAim(state, company); // mers visées (« Seul maître à bord », sim/seas.js)
   const options = jobOptions(state, ctx, ship, {
     costNoise: (v) => noisy(rng, v, skill * 2),
     saleNoise: () => 1 + rng.normal() * 0.012 / skill,
@@ -288,23 +288,26 @@ export function aiShipIdle(state, ctx, rng, ship) {
   ship.aiWait = state.t + rng.int(18, 48);
 }
 
-// Maître des mers (sim/seas.js, choix du propriétaire 2026-12-15) : un voyage chargé qui touche une région visée vaut plus aux
-// yeux de l'IA, tilt de plus par région visée (départ, arrivée), sur un voyage déjà rentable seulement. Le conquérant vise
-// les régions où il pèse déjà le plus (autant qu'il en faut pour gagner, plus spare) ; chacun défend sa région d'attache dès
-// qu'un concurrent y fait plus de threat des points. Le capitaine à la barre des joueurs ne vise rien (sim/orders.js).
-export const AI_SEAS = { tilt: 0.3, spare: 2, threat: 0.4, safe: 0.6 };
+// Maître des mers (sim/seas.js, choix du propriétaire 2026-12-15 ; sept mers le 2026-12-17) : un voyage chargé qui touche
+// une mer visée vaut plus aux yeux de l'IA, tilt de plus par mer visée (départ, arrivée), sur un voyage déjà rentable
+// seulement. Le conquérant vise les mers les plus à sa portée (sim/seas.js seaReach : autant qu'il en faut pour gagner,
+// plus spare), moitié moins celles qu'il tient sans personne derrière (un poursuivant sous safe de ses tonnes) ; chacun
+// défend sa mer d'attache quand elle n'est pas à lui, ou quand un concurrent y charge threat de ses tonnes ou plus. Le
+// capitaine à la barre des joueurs ne vise rien (sim/orders.js).
+export const AI_SEAS = { tilt: 0.3, spare: 1, threat: 0.7, safe: 0.6 };
 function seaAim(state, company) {
   if (!victoryOn(state, 'domination')) return null;
   const S = seaShares(state), id = company.id, w = new Array(S.length).fill(0);
+  const chased = (r) => seaChaser(state, r, id)?.k ?? 0;
   if (company.ai?.leaning === 'conquerant') {
-    const ranked = S.slice().sort((a, b) => seaShare(b, id) - seaShare(a, id) || a.total - b.total).slice(0, VICTORY.domRegions + AI_SEAS.spare);
-    for (const r of ranked) w[r.ix] = r.ruler === id && seaShare(r, id) >= AI_SEAS.safe ? 0.5 : 1;
+    const ranked = S.slice().sort((a, b) => (b.ruler === id ? 9 : seaReach(b, id)) - (a.ruler === id ? 9 : seaReach(a, id)) || a.total - b.total).slice(0, VICTORY.domSeas + AI_SEAS.spare);
+    for (const r of ranked) w[r.ix] = r.ruler === id && chased(r) < AI_SEAS.safe ? 0.5 : 1;
   }
-  const home = regionOf(company.homePort);
-  if (home >= 0 && S[home].pts.some((x, i) => i !== id && seaShare(S[home], i) > AI_SEAS.threat)) w[home] = 1;
+  const home = seaOf(company.homePort), H = home >= 0 ? S[home] : null;
+  if (H && (H.ruler !== id ? H.total > 0 : chased(H) >= AI_SEAS.threat)) w[home] = 1;
   if (!w.some((x) => x > 0)) return null;
   return (from, to) => {
-    const a = regionOf(from), b = regionOf(to);
+    const a = seaOf(from), b = seaOf(to);
     return 1 + AI_SEAS.tilt * ((a >= 0 ? w[a] : 0) + (b >= 0 && b !== a ? w[b] : 0));
   };
 }
@@ -383,7 +386,7 @@ export function jobOptions(state, ctx, ship, o) {
     // transporte que faute de mieux.
     const oilShame = virtuous && OIL_GOODS.includes(c.good) ? pay * VIRTUOUS_OIL_PENALTY : 0;
     let profit = pay - o.costNoise(trip.cost) - (c.embargo ? embargoCost(state, company, ship, c.pay) : 0) + repValue - oilShame;
-    if (o.seaK && profit > 0 && c.qty >= SEA_RULE.fill * shipDwt(ship)) profit *= o.seaK(here, c.to); // régions visées (seaAim)
+    if (o.seaK && profit > 0 && c.qty >= SEA_RULE.fill * shipDwt(ship)) profit *= o.seaK(here, c.to); // mers visées (seaAim)
     options.push({ kind: 'contract', c, to: c.to, profit, perDay: profit / Math.max(1, trip.days), days: trip.days });
   }
   const tradeBudget = o.tradeBudget || 0;
@@ -429,7 +432,7 @@ export function jobOptions(state, ctx, ship, o) {
           const tainted = (eco.isEmbargoedPort(here) ? buy.total : 0) + (eco.isEmbargoedPort(p) ? sell : 0);
           const oilShame = o.virtuous && OIL_GOODS.includes(g) ? sell * VIRTUOUS_OIL_PENALTY : 0; // l'IA vertueuse fuit le pétrole
           let profit = sell * o.saleNoise() - buy.total - trip.cost - risk - interest - locked - (tainted ? embargoCost(state, company, ship, tainted) : 0) - oilShame;
-          if (o.seaK && profit > 0 && qty >= SEA_RULE.fill * shipDwt(ship)) profit *= o.seaK(here, p); // régions visées (seaAim)
+          if (o.seaK && profit > 0 && qty >= SEA_RULE.fill * shipDwt(ship)) profit *= o.seaK(here, p); // mers visées (seaAim)
           options.push({ kind: 'trade', good: g, qty, to: p, finance: fin ? { source: 'origin' } : null, profit, perDay: profit / Math.max(1, trip.days), days: trip.days });
         }
       }
