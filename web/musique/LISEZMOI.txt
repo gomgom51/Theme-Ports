@@ -61,6 +61,10 @@ Déposez ici vos fichiers MP3 (générés avec Suno, par exemple) sous ces noms 
   rien si la musique est coupée ; SCENE_SONGS dans web/js/ui/audio.js) :
   pirates.mp3      la fête des pirates (vague de piraterie) : « Toast Beneath the Moon » (27,6 s), faite par
                    l'auteur du jeu avec Suno. Pochette et métadonnées retirées, -21 LUFS, jouée au gain 0,7
+  level-up.mp3     « Level Up » (2 min 12), faite par l'auteur du jeu avec Suno : passe une fois au baptême d'un
+                   navire ou d'un capitaine au nom secret (œuf de Pâques, `song` dans web/js/data/eggs.js) et se
+                   débloque au juke-box. Son tel quel (pochette et métadonnées retirées, sans réencodage), -15,6 LUFS,
+                   jouée au gain 0,37 (au niveau de la fête des pirates)
 
 Sans fichier, le jeu reste simplement sans musique (l'ambiance du port et les
 bruitages continuent). Les idées de styles et les paroles sont dans
