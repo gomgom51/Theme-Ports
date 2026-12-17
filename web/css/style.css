@@ -408,6 +408,16 @@ html.no-motion .now-chip.in { animation: none; }
 .standings-rep { font-size: 11px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 .standings-rep.low { color: var(--bad); }
 .standings-level { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 3px; margin-top: 4px; padding-top: 5px; border-top: 1px solid var(--line); color: var(--ink-2); }
+/* Survol d'une compagnie au classement : ses régions tenues (ui/seaheld.js), au-dessus du classement ; liseré du haut à la
+   couleur de « Seul maître à bord » (data-vic). Elle ne prend jamais la souris (le survol reste au classement). */
+.sea-held { position: fixed; z-index: 9; display: flex; flex-direction: column; gap: 6px; width: 340px; padding: 10px 12px;
+  background: rgba(251, 248, 241, 0.97); border: 1px solid var(--line); border-top: 6px solid var(--vic); border-radius: 10px;
+  box-shadow: var(--shadow); font-size: 13px; color: var(--ink-2); pointer-events: none; }
+.sea-held[hidden] { display: none; }
+.sea-held-head { display: flex; align-items: center; gap: 8px; font-family: var(--stencil); font-size: 16px; color: var(--ink); }
+.sea-held-head span { line-height: 0; }
+.sea-held-count { font-weight: 700; }
+.sea-held-list { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 12px; font-weight: 600; color: var(--ink); }
 .level-bar { display: block; height: 5px; border-radius: 3px; background: var(--paper-3); overflow: hidden; }
 .level-bar > span { display: block; height: 100%; background: var(--teal); border-radius: 3px; }
 @media (max-width: 600px) { .standings-row:not(.me) > * { display: none; } }
