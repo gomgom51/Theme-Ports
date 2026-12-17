@@ -3,6 +3,29 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.049
+
+« Maître des mers » is simpler to follow: seven seas instead of sixteen regions, counted in tonnes, and a sea you
+take stays yours until someone actually loads more there. The new rule is **not balance-tested**; it waits for the
+next full balance pass like the other recent rules. The traffic floor (100 000 t) is a first guess, not measured.
+
+### New
+
+- **Seven seas instead of sixteen regions:** Europe, Afrique, Moyen-Orient (Djibouti included), Inde et Asie du
+  Sud-Est, Asie de l'Est et Océanie, Amériques, Grand Nord. Each has its own list of ports; the home-port picker keeps
+  its groups.
+- **A sea counts tonnes, not points:** the tonnes loaded on paid voyages (contract, trade, emergency aid, hold at least
+  half full) over the last twelve months, counted in the sea where the voyage loads and the one where it delivers.
+  Ships 5 years old or less count 1.5 times, ships over 20 years half. Ship size gives no bonus of its own.
+- **A sea stays with its master:** an unheld sea goes to the company that loads more than half of its tonnes, once
+  the sea sees at least 100 000 t in all. After that it stays yours as long as nobody loads more there, and passes
+  straight to whoever does: it no longer falls back to « personne » when a rival's single voyage comes in.
+- **One sea per office level**, and the victory is **4 of the 7 seas held for 6 months** (it was 8 of 16). The 🚩
+  table « Les sept mers » shows tonnes, the cap, and the ships coming to take a sea, as before.
+- **Petruța's route is rebuilt** around the seas: Votre mer, Deux mers, 4 mers, Les garder, with new lines and a
+  warning when a rival loads close to your tonnes in a sea you hold.
+- Older saves load: the seas and their tonnes are rebuilt from the voyages already made.
+
 ## v0.048
 
 Buying a rival now goes through its shareholders, the company colours are easier to tell apart, and hovering the

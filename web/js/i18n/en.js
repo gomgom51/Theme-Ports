@@ -6149,7 +6149,7 @@ export default {
   "Bagarre perdue": "Brawl lost",
   "Défense contre les pirates : +0,6 à l'abordage et au combat à bord, par niveau. Niveau {0} : ils posent eux-mêmes des barbelés. Niveau 3 : pour chaque attaque repoussée, les assureurs vous versent {1} de ce qu'un pillage leur aurait coûté, si le navire est assuré. Dans une bagarre sur les quais, l'équipage qui a le plus de combattants l'emporte.": "Defence against pirates: +0.6 at boarding and in the fight on board, per level. Level {0}: they put up razor wire themselves. Level 3: for every attack repelled, the insurers pay you {1} of what a looting would have cost them, if the ship is insured. In a brawl on the docks, the crew with the most fighters wins.",
   // Maître des mers (« Seul maître à bord », sim/seas.js, 2026-12-15).
-  "Régions": "Regions",
+  "Mers": "Seas",
   "Dernière ligne droite, mon très cher ami : {0} mois avec {1} régions. Gardez de la marge partout, et ne laissez personne s'installer chez vous.": "The home stretch, my dearest friend: {0} months with {1} regions. Keep a margin everywhere, and let nobody settle in on your turf.",
   "Les garder": "Keep them",
   "Magnifique, mon ami : {0} régions sont à vous ! Tenez-les {1} mois. Tous voudront vous en reprendre une : gardez de la marge là où vous dépassez à peine la moitié.": "Magnificent, my friend: {0} regions are yours! Hold them {1} months. Everyone will want to take one back: keep a margin wherever you are barely above half.",
