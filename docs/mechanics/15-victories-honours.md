@@ -248,8 +248,11 @@ is a brilliant idea » and his ask for a cargo-size compromise (« not only smal
   leaving the 12 months are not counted). The region table shows ⛵ +points on such a region of yours (⚠ in red when
   they take it; the ships, dates and outcome on hover), and the important notifications warn as soon as ships already
   under way would take it (`ui/alerts.js`).
-- **Buyouts** stay as built ([14](14-rivalry-takeovers.md)), an optional shortcut: the ships kept score from the
-  buyout, the bought company's points leave with it. No blacklist rule: a blacklisted company's honest voyages count.
+- **Buyouts** ([14](14-rivalry-takeovers.md): an offer, a fee per try, the shareholders' vote since 2026-12-17), an
+  optional shortcut: the ships kept score from the buyout; the bought company's points stay in its regions as nobody's
+  until they leave the twelve months (`ghostPts`: counted in the region's total, never a holder; grey hatched segment
+  in the region table, `.sea-ghost`). A company ruined (bankrupt, not bought) loses its points. No blacklist rule: a
+  blacklisted company's honest voyages count.
 - **On screen** (no new button): the 🚩 medal's « La course » tab shows the region table under the race
   card (hover its title = the whole rule with the points scale), by continent: a bar per region stacked by company colour with a tick at 50 %, the
   holder and its share (« à vous », « personne », « trop peu de trafic »), your own share and « ▲ à portée » for your

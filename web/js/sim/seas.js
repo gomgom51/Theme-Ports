@@ -8,8 +8,10 @@
 // les voyages à vide ne comptent pas. Compromis sur la taille (le propriétaire, 2026-12-15 : ni « que des géants », ni
 // « que des petits ») : un voyage vaut de 1 à 5 points selon le port en lourd du navire. Par dollar, les petits et moyens
 // navires marquent plus ; par navire (frais de siège au-delà de douze), les géants.
-// Rachats : inchangés (sim/takeover.js), un raccourci : les navires gardés marquent dès le rachat, les points de la
-// compagnie rachetée disparaissent avec elle. Rien de spécial pour la liste noire : ses voyages honnêtes comptent.
+// Rachats (sim/takeover.js), un raccourci : les navires gardés marquent dès le rachat ; les points de la compagnie rachetée
+// restent dans ses régions, à personne, jusqu'à sortir des douze mois (choix du propriétaire 2026-12-17 : plus de bascule
+// du jour au lendemain ; company.absorbed.ghost). Une compagnie en faillite perd les siens. Rien de spécial pour la liste
+// noire : ses voyages honnêtes comptent.
 // Les points vivent par paquets de 30 jours (state.seaBlock, company.seaPts : SEA_RULE.blocks paquets de 16 régions) ;
 // les maîtres (state.seaRulers) sont relus chaque jour, et chaque changement va aux nouvelles.
 import { SHIP_TYPES } from '../data/ships.js';
@@ -61,18 +63,26 @@ export function onSeaTrip(state, company, ship, tr) {
   state.seaN = (state.seaN || 0) + 1;
 }
 
-// Les points de chaque compagnie dans chaque région sur douze mois (les compagnies disparues ne comptent plus), leur
-// total et le maître du jour (plus de la moitié, au moins SEA_RULE.floor en tout) : un tableau dans l'ordre de SEA_IDS.
+// Les points de chaque compagnie dans chaque région sur douze mois (une compagnie en faillite ne compte plus ; celle qui a
+// été rachetée garde les siens, à personne : ghostPts), leur total et le maître du jour (une compagnie en lice, plus de la
+// moitié, au moins SEA_RULE.floor en tout) : un tableau dans l'ordre de SEA_IDS.
+export const ghostPts = (c) => !!(c.bankrupt && c.absorbed?.ghost);
+// La compagnie en lice qui a le plus de points (la première en cas d'égalité), ou -1.
+function liveTop(state, pts) {
+  let top = -1;
+  pts.forEach((x, i) => { if (!state.companies[i].bankrupt && (top < 0 || x > pts[top])) top = i; });
+  return top;
+}
 const cache = new WeakMap();
 export function seaShares(state) {
   const key = `${state.seaBlock}:${state.seaN || 0}:${state.companies.map((c) => (c.bankrupt ? 1 : 0)).join('')}`;
   const hit = cache.get(state);
   if (hit?.key === key) return hit.val;
   const val = SEA_IDS.map((id, ix) => {
-    const pts = state.companies.map((c) => (c.bankrupt || !c.seaPts ? 0 : c.seaPts.reduce((a, row) => a + (row[ix] || 0), 0)));
+    const pts = state.companies.map((c) => ((c.bankrupt && !ghostPts(c)) || !c.seaPts ? 0 : c.seaPts.reduce((a, row) => a + (row[ix] || 0), 0)));
     const total = pts.reduce((a, x) => a + x, 0);
-    const top = pts.indexOf(Math.max(...pts));
-    return { ix, pts, total, ruler: total >= SEA_RULE.floor && pts[top] * 2 > total ? top : null };
+    const top = liveTop(state, pts);
+    return { ix, pts, total, ruler: top >= 0 && total >= SEA_RULE.floor && pts[top] * 2 > total ? top : null };
   });
   cache.set(state, { key, val });
   return val;
@@ -146,8 +156,8 @@ export function seaThreats(state, ctx, id) {
       pts[e.co] += e.pts;
       total += e.pts;
       if (pts[id] * 2 > total) continue;
-      const top = pts.indexOf(Math.max(...pts));
-      lost = { at: e.at, by: pts[top] * 2 > total ? top : null };
+      const top = liveTop(state, pts);
+      lost = { at: e.at, by: top >= 0 && pts[top] * 2 > total ? top : null };
       break;
     }
     out.push({ ix, rivals, lost, gain: rivals.reduce((a, e) => a + e.pts, 0) });

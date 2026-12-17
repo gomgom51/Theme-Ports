@@ -110,7 +110,8 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   its region's ports (`SEA_PERKS`: port dues cut, days a second-roll golden deal is kept for the holder, prospecting points;
   owner's pick 2026-12-16) in `web/js/sim/regions.js`, and the rivals' aim
   at regions (`AI_SEAS`: tilt, spare regions, home threat, safe share) in `web/js/sim/ai.js`, deed and record thresholds (`HONOURS`, incl. « Le Juste » `handsYears` and its loss `justLoss`) and the image value of honours held (`IMAGE`: 2 % × n² of the assets, cap) in `web/js/sim/honours.js` (with the solid part of records: `solidFill`, `solidDays`, `stealShare`), legend hold `legendHoldDays` in `victory.js`,
-  ordinary reputation cap `REP_BASE_CAP`, clean-conduct virtue gain `STANDING`, virtue sources `VIRTUE_SOURCES` and trust vs rivals `TRUST` (base, weight of the reliability gap, step, slip size and cap, memory, small-record prior, target overshoot above the cap, `deed`: target bonus per deed) in `core.js`, takeovers (`TAKEOVER`: size 2.5× the target's net worth, premium 15 % + 0.2 point per point of trust,
+  ordinary reputation cap `REP_BASE_CAP`, clean-conduct virtue gain `STANDING`, virtue sources `VIRTUE_SOURCES` and trust vs rivals `TRUST` (base, weight of the reliability gap, step, slip size and cap, memory, small-record prior, target overshoot above the cap, `deed`: target bonus per deed) in `core.js`, takeovers (`TAKEOVER`: size 2.5× the target's net worth, offer +20 to +100 % `offerMin` / `offerMax` / `offerStep`, fee 3 % per try,
+  shareholders' vote `odds` (offer, target's reputation and public infamy, buyer's reputation and public infamy, 90 % cap), 90-day wait after a refusal `waitDays`, AI offer `aiOdds` / `aiOddsMin`,
   level 5, one a year, warning at 80 % of the size, 30-day offer, six-month reprieve odds, AI chance and margin) in `web/js/sim/takeover.js`, campaigns against a rival (`CAMPAIGN`:
   60 days, steps with price share of the target's net worth, virtue, leak, hits, scandal; impact ×1.4–2.6 of the price, joint ×2.5,
   image points, scandal fine, partner cash, AI joint threshold, invitation days; Mafia ties come from the stars, `MAFIA.ties` in `mafia.js`; `FRONTS`; `AI_ATTACK_CHANCE`) in `web/js/sim/plots.js`,
@@ -201,9 +202,16 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
 - Takeovers, the size rule (owner's pick 2026-12-01, kept as built 2026-12-04 after two measured builds; the share
   slices before it were judged "too complicated and too central, you have to care about who buys who"; mechanics
   doc 14): one move, once the buyer's net worth (assets + image of the honours held, owner's pick 2026-12-09) is 2.5 times
-  the target's; price = its net worth plus 15 % (trust 0) to 35 % (trust 100), paid from net cash (cash − debt − cargo
-  loans), never borrowed; from office level 5, one buyout a year. A human target gets a 30-day offer, can ask for six
-  months (odds from trust) and is warned when a rival reaches 80 % of the size, then when it can buy. The blacklist
+  the target's; from office level 5, one successful buyout a year. Shareholders' vote (owner's design 2026-12-17, « we
+  need to nerf the buying of competitors », « why would shareholders sell you if you just offer the value they hold? »,
+  « high infamy is like almost impossible to buy out »): the buyer offers +20 to +100 % above net worth (paid from net
+  cash = cash − debt − cargo loans, never borrowed, only on success), every try costs 3 % of the target's net worth
+  (lost either way), the odds are shown before the try (+8 points per 10 % of offer, −0.3 per point of the target's
+  reputation, −1 per point of its public infamy, buyer's reputation −10 to +10, −0.5 per point of its public infamy,
+  0 to 90 %), and after a refusal no new offer to those shareholders for 3 months; AIs use the same rule. A human
+  target gets a 30-day offer with the odds frozen, can ask for six months (odds from trust) or sell at once, and is
+  warned when a rival reaches 80 % of the size, then when it can buy (with its best odds). A bought company's region
+  points stay as nobody's until they leave the twelve months (no overnight region swing). The blacklist
   takes a company out of the takeover game both ways (not bought, buys nobody, not counted for sole master, still
   ruinable): no special shadow rule, which is what made the other paths bounce. Its only road to domination is ruin,
   (a bankruptcy is credited to the rival that spent the most attacking it within the year, at least `HONOURS.ruin` of
@@ -213,7 +221,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   buys removes the other paths' only contenders; a pariah priced like the others is the cheapest buy.
 - Reputation (owner's design): two scores, to make the reputation victory harder. Trust 🤝 (`confidence`): you can be
   counted on — the whole economy reads it (premium contracts, shippers' requirements, disputes, credit, cargo loans,
-  prospecting, takeover price): on-time deliveries, golden deals and city tenders served, new ports; late or damaged
+  prospecting, through reputation the buyout odds against you): on-time deliveries, golden deals and city tenders served, new ports; late or damaged
   cargo, detentions, running dry, abandoned contracts, wrecks, lost disputes, hijacks. Trust vs rivals (owner's choice): an on-time delivery
   no longer adds a fixed amount (gains grew with the fleet, every honest company hit 95 in 18 months); it pulls trust
   toward a target = 82 + 300 × (own reliability − market reliability) + bonuses (it may sit up to 5 above the cap, so

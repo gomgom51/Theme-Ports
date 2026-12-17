@@ -109,27 +109,44 @@ are navy, never red, on the attacker's side (the rival's loss is your gain); the
   watch and the tip-off don't stack (the higher counts). The victim gets a `threat` note and an urgent line with the new
   odds. A virtuous AI reports the dark cargo of a blacklisted rival half way to a victory (`aiPlots`).
 
-## Takeovers (`TAKEOVER`): the size rule
+## Takeovers (`TAKEOVER`): the size rule and the shareholders' vote
 
 Owner's pick 2026-12-01, after the share slices were judged too complicated and too central ("you have to care about
 who buys who"). One move, one question: are you big enough? The owner kept these numbers as built on 2026-12-04
 after two measured builds (`docs/balance/history.md`). Since 2026-12-15 (« Maître des mers ») a buyout is no longer a
 step of "Sole master on board", only a shortcut.
 
+**Shareholders' vote** (owner's design 2026-12-17, "we need to nerf the buying of competitors"; "why would shareholders
+sell you if you just offer the value they hold?"; "high infamy is like almost impossible to buy out"; "this will keep
+this mechanic inside the game, but will not allow some player that scaled instantly absorb others without any
+drawbacks"): the buyer picks an offer, pays a fee on every try, and the target's shareholders accept with odds shown
+before the try. Not balance-measured.
+
 Net worth here is assets plus image (honours held, owner's pick 2026-12-09, [12](12-finance-bank.md)): a company with
 4 deeds needs a buyer worth 3.3 times its assets, 3.75 times from 5 honours, and costs that much more.
 
 ```
 size   : netWorth(buyer) ≥ 2.5 × max(1 M$, netWorth(target))                    (size, sizeRatio)
-price  : max(1 M$, netWorth(target)) × (1 + 0.15 + 0.002 × trust(target)) × (1 − hub discount), never below net worth
-         → +15 % at trust 0, +35 % at trust 100 (premiumOf): trust keeps a small influence
+offer  : k from +20 % to +100 % above net worth, steps of 10 % (offerMin, offerMax, offerStep; OFFERS, offerOf)
+price  : max(1 M$, netWorth(target)) × (1 + k) × (1 − hub discount), never below net worth   (takeoverPrice)
+         paid in cash only if the shareholders accept
+fee    : 3 % × max(1 M$, netWorth(target)) per try, paid at once, lost either way (fee, takeoverFee; books 'rachats')
+odds   : clamp(0.8 k − 0.003 rep(target) − 0.01 infamy(target) + 0.2 (rep(buyer)/100 − 0.5) − 0.005 infamy(buyer), 0, 0.9)
+         (odds, takeoverOdds; rep = the lower of trust and virtue; infamy = the PUBLIC part, the secret file counts
+         only once revealed). Examples: target ★80, buyer ★90: +50 % → 24 %, +100 % → 64 %; target infamy 50 and
+         ★40: +50 % → 0, +100 % → 26 %
+wait   : after a refusal, no new offer from that buyer to those shareholders for 90 days (waitDays; company.bidWait)
 gauge  : (sizeRatio − 1) / (2.5 − 1), 0…1 (sizeGauge): the ten tiles of the Rivals tab
 ```
 
 Conditions (`canTakeover`, in this order): neither side on the blacklist; a computer buyer must be a conqueror
 (`mayBuy`); buyer at office level 5 (`minLevel` 4); size reached; no buyout by this buyer in the last 365 days
-(`lastBuyout`, `nextBuyout`); no reprieve running; no other pending bid on the target, and none of the buyer's own
-elsewhere; **net cash** ≥ price (+ embargo fine for a hub buying an embargoed company, see [03](03-home-ports.md)).
+(`lastBuyout`, `nextBuyout`: only a successful buyout counts); no reprieve running; no other pending bid on the target,
+and none of the buyer's own elsewhere; no refusal from those shareholders in the last 90 days (`bidWait`, `bidWaitOf`);
+odds above 0 at least at +100 % (`never`: no try lost in advance); **net cash** ≥ price + fee (+ embargo fine for a hub
+buying an embargoed company, see [03](03-home-ports.md)). `canTakeover` takes `{ offer }` (default +20 %) and
+`{ feePaid }` (the vote of a bid, a sale accepted: the fee is already paid); `maxOffer` = the highest offer the net cash
+pays, fee and fine included.
 The target's home-port warehouse, if any, is closed first (stock sold at market, building sold, `closeDepot`): the money
 follows its cash. A hub expelled to an embargoed country closes its own warehouse the same way (said on the confirmation).
 
@@ -140,22 +157,30 @@ follows its cash. A hub expelled to an embargoed country closes its own warehous
   wins (warned before the dark job that crosses the line, `crownedByBlacklist`).
 - **Buyouts and "Sole master on board"** ([15](15-victories-honours.md)): the victory is won by holding 8 of the 16
   regions of the world (owner's pick 2026-12-15). A buyout is an optional shortcut: the ships kept score in the regions
-  from the buyout day, the bought company's own points leave with it. Buying or ruining every counted rival still wins
-  at once.
-- AI target: immediate. Human target: 30-day bid (`makeBid`); executes if it still holds (size, cash). The target can
-  accept, or ask for six months (`askReprieve`, once per bid, odds
+  from the buyout day; the bought company's own points stay in its regions as nobody's until they leave the twelve
+  months (owner's pick 2026-12-17, `absorbed.ghost`, `ghostPts` in `sim/seas.js`): no overnight region swing. Buying or
+  ruining every counted rival still wins at once.
+- `makeBid(state, buyer, target, notes, { offer, rng, sell, ctx })` books the fee, then: AI target, the shareholders
+  vote at once (`rng.chance(odds)`: accepted → `executeTakeover`; refused → `bidWait` 90 days, news, the human buyer
+  sees the result on screen, a human target gets a note). Human target: 30-day bid with the offer, the fee and the
+  odds frozen on the bid (`bid.offer`, `bid.fee`, `bid.odds`, rule 1); on the due day (`takeoverDaily(state, notes,
+  ctx, rng)`) it falls through if it no longer holds (size, cash: both sides get a note, the fee stays lost), else the
+  shareholders vote with the frozen odds. The target can accept now (« Vendre maintenant »: sale without vote), or ask
+  for six months (`askReprieve`, once per bid, odds
   `clamp(0.3 + trust × 0.006 − 0.25 × previous reprieves, 0.05, 0.95)`). The first bid of a game plays the office
   scene (`hostile`: the rival's share certificate lands on the desk; ☰ → Scènes → Offre de rachat; `hostileSeen`).
 - Humans are warned twice (`takeoverDaily`, rule 1): once per rival when a level-5 rival that may buy reaches 80 % of
   the required size (`warnAt`, ×2.0; `sizeWarned`), then when it has the size and the cash (at most once a year per
   rival, `rewarnDays`, `riskWarned`: its cash crosses the line back and forth; never for a rival whose offer is already
-  on the table). The Rivals
-  tab shows the same in a pink box with the rival's gauge, and the important notifications keep a line. How to escape:
-  grow faster than the rival; ask for six months when the offer lands.
+  on the table); that second warning gives the odds of its best offer (+100 %). The Rivals
+  tab shows the same in a pink box with the rival's gauge, and the important notifications keep a line (with the odds).
+  How to escape: grow faster than the rival; a higher reputation holds the shareholders back; ask for six months when
+  the offer lands.
 - Execution: buyer pays price, takes target cash and debt, ships, orders, contracts, payments,
   receivables, shipper loyalties (best of both), ports served, lender track records; trust/virtue
   blend toward the target weighted by fleet value (50 %); public infamy inherited (weighted), never the target's secret file. Plots and bids
-  involving the target end. Target eliminated (the buyer's `hon.eliminated`). `lastBuyout` starts the buyer's year.
+  involving the target end. Target eliminated (the buyer's `hon.eliminated`), `absorbed = { by, t, price, ghost }`.
+  `lastBuyout` starts the buyer's year.
 - Preview (`takeoverPreview`) shows resulting scores and infamy (warned if it would cross the
   blacklist line, the buyer's own secret file included).
 - **Keep or sell the bought ships** (owner's pick 2026-12-08, with the head-office costs of
@@ -167,12 +192,24 @@ follows its cash. A hub expelled to an embargoed country closes its own warehous
   (`buyoutLock`: dark job or discreet parcel on board, held by pirates, seized). The window shows the fleet after the
   buyout, its head-office costs next to today's, and the proceeds, live (`buyoutFleet`). The choice travels with the
   move: `makeBid(…, { sell, ctx })` keeps it on the bid for a human target (`bid.sell`) and `executeTakeover` sells
-  after the transfer; the buyer's note says how many were kept and sold. A computer buyer keeps everything and prunes
+  after the transfer (only if the shareholders accept); the buyer's note says how many were kept and sold. A computer buyer keeps everything and prunes
   by its own fleet rule ([16](16-ai.md)): measured, a buyer goes from 13 ships to 22 and back to 15 within two months.
 
-Rivals tab (`ui/rivals.js`): one line of rule at the top (full rule on hover); per rival, "Votre taille : ×1,9 la
-sienne · il faut ×2,5", ten tiles filled with your badge (`sizeTiles`, CSS `.stake*`), the price as "net worth + N %"
-and the buy button; a blacklisted rival shows one grey line instead.
+Rivals tab (`ui/rivals.js`): one line of rule at the top (full rule on hover, `takeoverRuleTip`); per rival, "Votre
+taille : ×1,9 la sienne · il faut ×2,5", ten tiles filled with your badge (`sizeTiles`, CSS `.stake*`), the offer range
+(+20 % to +100 %: price and the shareholders' odds at both ends), the fee per try, and « Faire une offre »; a
+blacklisted rival shows one grey line instead. The buyout window (`takeoverDialog`) opens on +50 % (or the most your
+net cash pays): a slider from +20 % up to what you can pay, the price, the odds in large type with their parts in points
+(`oddsParts`: your offer, its reputation, its infamy, your reputation, your infamy), the fee and what is paid on
+success; the button « Tenter · fee » (AI target) or « Faire l'offre · fee » (human target) is off at 0 %. The result
+comes as a toast at once (accepted, or refused with the fee lost and the date of the next possible offer). The
+victim's window (`bidDialog`) and the pink banner show the offer, the vote date and its odds. Reputation card
+(`ui/reputation.js`): « Rachat : −N points » = the chance your reputation takes from a buyer.
+
+AI (`aiTakeover`, same rule): once a month, a conqueror that can try picks its offer with `aiOffer`: the lowest offer
+giving 50 % (`aiOdds`), else the highest it can pay with its 10 % margin if that gives at least 30 % (`aiOddsMin`), else
+no try; it aims at the biggest such target. The domination expert (`tools/experts/domination.mjs`) uses `aiOffer`
+without the margin and weighs targets by net worth per dollar × odds.
 
 AI (`aiTakeover`, monthly day 20): conquerors only. 60 % chance (`aiChance`) times the style's `takeover` (Old firm
 and Scrapper ×0.8, Gambler and Shark ×1.5, at most 90 %; styles in [16](16-ai.md)); among the targets it can buy with

@@ -77,7 +77,7 @@ export const CAMPAIGN = {
 export const FRONTS = {
   ships: { name: 'Ses navires', icon: '🕴', line: 'La Mafia : retenues, pirates, sabotage, là où vont ses navires', ships: true },
   clients: { name: 'Ses clients', icon: '📉', line: 'Fret moins payé, là où chargent ses navires', ships: true },
-  image: { name: 'Son image', icon: '📰', line: 'Confiance et vertu en baisse ; son prix de rachat aussi', ships: false },
+  image: { name: 'Son image', icon: '📰', line: 'Confiance et vertu en baisse ; ses actionnaires résistent moins à un rachat', ships: false },
 };
 export const FRONT_IDS = Object.keys(FRONTS);
 // Ce que vise une campagne, vu par sa cible (« contre vos navires »).

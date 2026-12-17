@@ -1,13 +1,14 @@
 // Joueur expert « Seul maître à bord » (Maître des mers, 2026-12-15) : grandir vite, préférer les voyages chargés qui
 // touchent les régions les plus à portée (sim/seas.js), racheter quand c'est possible (raccourci : ses navires marquent
 // aussitôt), puis tenir huit régions six mois.
-// Règles : sim/victory.js (VICTORY.domRegions), sim/seas.js, sim/takeover.js (taille 2,5×, prix, trésorerie nette).
+// Règles : sim/victory.js (VICTORY.domRegions), sim/seas.js, sim/takeover.js (taille 2,5×, offre de +20 à +100 %, frais de
+// 3 % par tentative, vote des actionnaires, trésorerie nette) : il offre comme l'IA (aiOffer), sans marge de trésorerie.
 import { SHIP_TYPES } from '../../web/js/data/ships.js';
 import * as eco from '../../web/js/sim/economy.js';
 import { netWorth, assetWorth, levelOf, shipsOf } from '../../web/js/sim/core.js';
 import { seaShares, seaShare, seaHeld, SEA_RULE } from '../../web/js/sim/seas.js';
 import { regionOf } from '../../web/js/sim/regions.js';
-import { canTakeover, makeBid, netCash, TAKEOVER, sizeRatio } from '../../web/js/sim/takeover.js';
+import { canTakeover, makeBid, netCash, TAKEOVER, sizeRatio, aiOffer } from '../../web/js/sim/takeover.js';
 import { VICTORY } from '../../web/js/sim/victory.js';
 import { OFFICE_TIERS } from '../../web/js/data/offices.js';
 import { m, D } from './base.mjs';
@@ -31,7 +32,7 @@ export const domination = {
       const chk = canTakeover(st, cid, r.id);
       const size = sizeRatio(st, c, r);
       if (size < TAKEOVER.size * 0.9) continue;
-      const need = chk.price - netCash(st, c);
+      const need = chk.price + chk.fee - netCash(st, c); // l'offre la plus basse, frais compris
       if (!best || need < best.need) best = { r, need, price: chk.price, ok: chk.ok };
     }
     return best;
@@ -59,19 +60,24 @@ export const domination = {
       if (r.id === cid || r.bankrupt) continue;
       const chk = canTakeover(st, cid, r.id);
       if (!chk.ok) continue;
-      // Ce que la cible pèse dans « les autres réunis », par dollar ; bonus si elle est proche d'une victoire.
+      const o = aiOffer(st, cid, r.id, 1); // la plus basse offre pour une chance sur deux, sinon la plus haute qu'il paie
+      if (!o) continue;
+      // Ce que la cible pèse, par dollar et par chance de réussir ; bonus si elle est proche d'une victoire.
       const threat = Math.max(...['reputation', 'legend', 'shadow', 'domination'].map((k) => x.progress(r, k)));
-      const s = (netWorth(st, r.id) / chk.price) * (1 + threat);
-      if (!best || s > best.s) best = { r, s, price: chk.price };
+      const s = (netWorth(st, r.id) / o.price) * o.p * (1 + threat);
+      if (!best || s > best.s) best = { r, s, price: o.price, offer: o.offer, p: o.p };
     }
     if (!best) return;
     // Garder les navires qui paient (jusqu'à la limite sans frais de siège qui pèsent trop), vendre le reste aussitôt.
     const mine = x.ships.length, cap = x.shipTarget(16);
     const theirs = shipsOf(st, best.r.id).sort((a, b) => x.yieldOf(b.type, eco.ageYears(st, b), b.condition, eco.shipValue(st, b)).roi - x.yieldOf(a.type, eco.ageYears(st, a), a.condition, eco.shipValue(st, a)).roi);
     const sell = theirs.slice(Math.max(0, cap - mine)).map((s) => s.id);
-    const r = makeBid(st, cid, best.r.id, null, { sell, ctx: x.ctx });
-    // Une compagnie de joueur reçoit une offre de 30 jours (elle peut demander six mois) ; une IA est rachetée sur-le-champ.
-    if (r.ok) x.note(r.bid ? `offre de rachat à ${best.r.name} pour ${m(best.price)} (30 jours pour répondre)` : `RACHÈTE ${best.r.name} pour ${m(best.price)} (garde ${theirs.length - sell.length} navires, en vend ${sell.length})`);
+    const r = x.withRng((rng) => makeBid(st, cid, best.r.id, null, { sell, ctx: x.ctx, offer: best.offer, rng }));
+    // Une compagnie de joueur reçoit une offre et vote dans 30 jours (elle peut demander six mois) ; une IA vote sur-le-champ.
+    const at = `+${Math.round(best.offer * 100)} %, ${Math.round(best.p * 100)} % de chances`;
+    if (r.ok) x.note(r.bid ? `offre de rachat à ${best.r.name} pour ${m(best.price)} (${at} ; vote dans 30 jours)`
+      : r.refused ? `offre refusée par les actionnaires de ${best.r.name} (${at} ; frais ${m(r.fee)} perdus)`
+        : `RACHÈTE ${best.r.name} pour ${m(best.price)} (${at} ; garde ${theirs.length - sell.length} navires, en vend ${sell.length})`);
   },
   fleet(x) {
     const { st, c } = x;

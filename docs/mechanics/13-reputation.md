@@ -32,7 +32,9 @@ is only read once, to convert a save.)
 
 contract `minRep` (`checkContract`), shipper `clientRep`, dispute odds and arbitration (`payments.js`),
 credit limit and interest rate (`core.js`), cargo-loan access and LTV (`trade.lenderTerms`),
-prospecting odds, takeover premium (+15 % at trust 0 to +35 % at 100, `premiumOf`), financial-hub discount, reprieve odds,
+prospecting odds, financial-hub discount, reprieve odds; through reputation (the lower of trust and virtue), the
+shareholders' vote on a buyout offer (−0.3 point of the buyer's odds per point of the target's reputation, `takeoverOdds`
+in `sim/takeover.js`, [14](14-rivalry-takeovers.md)),
 AI conqueror prey choice.
 
 ## Trust sources
