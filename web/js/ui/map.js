@@ -188,6 +188,8 @@ export class MapView {
   setBare(on) { this.bare = on; this.dirty = true; }
   // Régions du monde (ui/seamap.js) : allumées tant que la page 🚩 est ouverte (victoryPanel, mapSeas).
   setSeaRegions(on) { if (!!on !== !!this.seaRegions) { this.seaRegions = !!on; this.dirty = true; } }
+  // Une compagnie survolée au classement (en bas à gauche) : seules ses régions, à sa couleur (null : fin du survol).
+  setSeaFocus(id) { if ((id ?? null) !== (this.seaFocus ?? null)) { this.seaFocus = id ?? null; this.dirty = true; } }
   // Recherche de ports (ui/portsearch.js) : les ports qui conviennent, ou null quand le panneau est fermé ou sans filtre.
   setMatchPorts(ids) {
     const key = ids ? ids.join(',') + '|' : '';
@@ -706,7 +708,8 @@ export class MapView {
     // son nom en mer, tant que la page 🚩 est ouverte ou toujours (☰ → Affichage) ; la terre reste nette (découpée). Sur les
     // cartes en pixels, à la mer sombre, la couleur est franche (STRONG dans seamap.js).
     const strong = styled && pixelStyle();
-    const tint = !this.bare && this.state && (this.seaRegions || seaMapShown()) ? seaTint(this.state, strong) : null;
+    const focus = this.seaFocus ?? null; // compagnie survolée au classement : seules ses régions
+    const tint = !this.bare && this.state && (focus != null || this.seaRegions || seaMapShown()) ? seaTint(this.state, strong, focus) : null;
     if (tint) {
       g.save();
       const clip = new Path2D();
@@ -715,13 +718,13 @@ export class MapView {
       g.clip(clip, 'evenodd');
       g.imageSmoothingEnabled = true;
       this.copies((off) => g.drawImage(tint, this.w / 2 + (off - 180 - cx) * scale, this.h / 2 + (-90 - cy) * scale, 360 * scale, 180 * scale));
-      const marks = strong ? seaMarks(this.state) : null;
+      const marks = strong ? seaMarks(this.state, focus) : null;
       if (marks) this.drawSeaMarks(g, marks);
       g.restore();
       g.font = `italic 700 ${T(scale > 6 ? 15 : 13)}px ${SANS}`;
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
       if ('letterSpacing' in g) g.letterSpacing = '0.5px';
-      const labels = seaLabels(this.state);
+      const labels = seaLabels(this.state, focus);
       this.eachCopy(() => {
         for (const l of labels) {
           const [x, y] = this.toScreen(l.lon, l.lat), name = tr(l.name);
@@ -1619,7 +1622,7 @@ export class MapView {
       const key = marksKey(st, me) + darkPorts().map((p) => starAt(me, p)).join(''); // une étoile de gang gagnée ou perdue
       if (key !== this.marksSig) { this.marksSig = key; this.dirty = true; }
       if (this.iceMask(st) !== this.iceDrawn) this.dirty = true; // le passage du Nord-Est gèle ou dégèle
-      const sea = this.seaRegions || seaMapShown() ? seaMapKey(st) : ''; // une région change de maître (ui/seamap.js)
+      const sea = this.seaFocus != null ? `${this.seaFocus}:${seaMapKey(st, this.seaFocus)}` : this.seaRegions || seaMapShown() ? seaMapKey(st) : ''; // une région change de maître (ui/seamap.js)
       if (sea !== this.seaSig) { this.seaSig = sea; this.dirty = true; }
     }
     // Un navire arrive, part, est acheté, vendu ou racheté (même en pause) : les étiquettes des ports sont à refaire.

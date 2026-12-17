@@ -39,6 +39,7 @@ import { initPanelSize, gripAfter } from './ui/panelsize.js';
 import { portPlaque } from './ui/portplaque.js';
 import { initWorldNow, stepWorldNow } from './ui/worldnow.js';
 import { initSeaOrder, stepSeaOrder } from './ui/seaorder.js';
+import { initSeaHeld } from './ui/seaheld.js';
 import { hasUnread } from './ui/newspaper.js';
 import { brawlVoices, companiesNamed, eggsDaily, piratesAttacked, searchQuip, shipHome } from './ui/eggs.js';
 import { onBreath } from './ui/mapeggs.js';
@@ -353,7 +354,7 @@ function updateStandings(s, me) {
   el.hidden = false;
   if (el.dataset.key === key) return;
   el.dataset.key = key;
-  el.replaceChildren(...rows.map((r, i) => h('span.standings-row', { class: [r.company.id === me ? 'me' : '', r.company.bankrupt ? 'out' : ''].join(' ') }, [
+  el.replaceChildren(...rows.map((r, i) => h('span.standings-row', { class: [r.company.id === me ? 'me' : '', r.company.bankrupt ? 'out' : ''].join(' '), 'data-co': r.company.id }, [
     h('span.standings-rank', MEDALS[i] || `${i + 1}.`),
     h('span.standings-logo', { html: logoBadge(r.company.logo, r.company.color, 22) }),
     h('span.standings-name', r.company.name),
@@ -1614,6 +1615,7 @@ if ('serviceWorker' in navigator && !isAndroid() && (location.protocol === 'http
 }
 
 $('#standings').addEventListener('click', () => app.open('victory', 'domination', 'classement'));
+initSeaHeld(app); // survol d'une compagnie au classement : ses régions tenues, sur la carte et dans une petite carte
 
 // ---------- Lancement ----------
 initTooltips();

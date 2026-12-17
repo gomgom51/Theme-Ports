@@ -256,7 +256,8 @@ is a brilliant idea » and his ask for a cargo-size compromise (« not only smal
   closest region, and under the table one line on what holding a region gives (hover: the full advantages and the ⛵ / ⚠
   marks). While the 🚩 page is open the map is tinted by holder (nearest-port grid clipped to the sea, region
   names in the holder's colour, `ui/seamap.js`, `mapSeas` on the panel); ☰ → Affichage → « Régions sur la carte »
-  keeps the tint on all the time (`pda-sea-map`). The grid has two cells per degree, so the edge between two holders
+  keeps the tint on all the time (`pda-sea-map`). Hovering a company in the ranking (bottom left) paints only its regions
+  and shows a small card with its count out of 16 and their names (`ui/seaheld.js`, owner's pick 2026-12-17). The grid has two cells per degree, so the edge between two holders
   stays sharp (a fade would mix two colours into a third company's). On the two pixel map styles (Pixel, Pixel fin), whose
   dark textured sea swallowed the 42 % tint, the holder's colour is strong: 72 % at the port, 88 % for blue and
   turquoise hues (`STRONG`, owner's pick 2026-12-15), and the region names are in ink with a halo of the holder's colour there. Blue and turquoise holders still read as lighter sea, so their regions get a pale texture on top, on the map's pixel grid (`MARKS`, `seaMarks`, `drawSeaMarks` in `map.js`).

@@ -6247,4 +6247,7 @@ export default {
   "Affaire gardée à {0}, maître de la région, jusqu'au {1}.": "Deal kept for {0}, master of the region, until {1}.",
   "droits de port −{0}, deux fois plus d'affaires en or (la seconde vous est gardée {1} jours), démarchage +{2} points": "port dues −{0}, twice as many golden deals (the second kept for you {1} days), approaching shippers +{2} points",
   "La couleur de {0} a changé : l'ancienne se confondait avec une autre sur la carte des régions.": "{0}'s colour has changed: the old one blurred with another on the regions map.",
+  "🚩 Aucune région tenue": "🚩 No region held",
+  "🚩 {0} régions sur {1} · il en faut {2}": "🚩 {0} regions of {1} · {2} needed",
+  "🚩 {0} région sur {1} · il en faut {2}": "🚩 {0} region of {1} · {2} needed",
 };
