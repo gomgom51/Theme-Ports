@@ -1408,7 +1408,8 @@ export class MapView {
     // détachés au-delà restent dans la zone de danger (s.radius), qu'on juge à l'étendue des nuages.
     const core = r * (tropical ? 0.32 : 0.2);
     const dpr = this.dpr, R0 = r * 0.92, cl = stormCloud(s, R0 * dpr, dir, tropical), sz = (cl.size * R0) / cl.R;
-    const spin = dir * now * (tropical ? 0.18 : 0.1) + (s.lon * 7.3 % TAU);
+    // Lente rotation (choix du propriétaire, 2026-12-17 : moitié de l'ancienne) : un tour en 70 s pour un cyclone, 2 min pour une tempête.
+    const spin = dir * now * (tropical ? 0.09 : 0.05) + (s.lon * 7.3 % TAU);
     const off = Math.max(1.5, r * 0.03);
     for (const [cv, dx, dy] of [[cl.shadow, off, off * 1.3], [cl.canvas, 0, 0]]) {
       g.save(); g.translate(x + dx, y + dy); g.rotate(spin); g.drawImage(cv, -sz / 2, -sz / 2, sz, sz); g.restore();
