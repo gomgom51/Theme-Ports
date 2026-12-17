@@ -98,7 +98,7 @@ for this file". If the helper is not in the table yet, add a row.
    - A deliberate exception goes in `KEEP_EXPORTS` (`tools/code-check.mjs`), with its reason.
    - When you remove a feature, remove its helpers, styles and `en.js` entries in the same PR.
 7. **One definition per knob.** A tuning value lives in one exported constant. The tuning knobs are listed in
-   `CLAUDE.md`, and the screen reads them from there.
+   `docs/mechanics/README.md` (« Every tuning knob »), and the screen reads them from there.
    - Never retype a number in a text: write `${pctOf(RISK.x)}`, not "12 %".
    - Rule 1 (no hidden risk) depends on it: the figure shown must be the figure simulated. A risk or a price shown
      before a decision calls the same function the simulation uses.
@@ -133,7 +133,7 @@ for this file". If the helper is not in the table yet, add a row.
     - A text field keeps its value and cursor only with `data-focus-key`.
     - Panel functions run often, so cache heavy drawings.
     - Nothing animates on a refresh (`motion.js`).
-12. **Interface size.** Follow the `CLAUDE.md` conventions: `calc(N * var(--vw))`, `localRect()` / `viewport()`,
+12. **Interface size.** Follow `docs/conventions.md` (Interface size): `calc(N * var(--vw))`, `localRect()` / `viewport()`,
     and `pixelRatio()` for canvases. The reference screen is 2560 × 1440; also check 1920 × 1080, 16:10 and 21:9.
 13. **Desktop first.** The phone version is dropped. Existing phone code stays as it is, but don't add new
     phone-only or touch-only paths.

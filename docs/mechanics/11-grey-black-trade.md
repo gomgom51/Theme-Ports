@@ -425,3 +425,38 @@ numbers (owner's answer "10 to 16M" to the proposal; knobs `BIG`, `BIG_KINDS`):
 
 Hired pirates, bought officials and sabotage are no longer sold port by port: they are the flavour of the ships front
 of a campaign launched from the rival card, with no docked ship needed — see [14](14-rivalry-takeovers.md).
+
+## Owner's design notes (moved from CLAUDE.md, 2026-12-17)
+
+The owner's picks for this system, as they stood in `CLAUDE.md` (moved here so each rule is written once; the sections
+above say how the code does it). Keep them up to date with the code like the rest of this file.
+
+- Blacklist (infamy 80): enforcing ports closed, shadow bank only (half the credit, full for the first company on the
+  list, « Ennemi public numéro un »; +15 points), but shady ports'
+  shippers ignore reputation (the shadow network) — without it a blacklisted company starves. Warned at 60, and before
+  any dark job that would cross the line (including the +10 if customs find the cargo).
+- Dark jobs (owner's choice: "insane advantage, but tarnish forever"): very high pay is
+  balanced by permanent infamy (reputation cap → fewer premium contracts, dearer credit),
+  which strikes when you are found out (owner's call 2026-11-29): until then it fills a secret file with no effect,
+  made public at the first dark cargo customs find or at the blacklist line (`addInfamy` / `revealFile` in `sim/shadow.js`),
+  tougher customs (impoundment) and, for a job delivered late, a gang grudge shown on the map (seizure risk at each
+  call, ransom or abandon, rule 2). The shadow network (owner's pick 2026-12-09, « very clunky for humans »): every
+  port of an embargoed country has a gang (the four Russian ones added), jobs wait
+  on each gang's board (one a month, weekly at a shadow home; read only at the quay: Viktor names the cities with work, a ship with empty holds there gets the deal film then the board, owner's pick 2026-12-09),
+  sanctioned cargo for tankers and bulk, terms fixed when taken (one leg of fuel, ice windows), leaving a job is free.
+  The Mafia's stars (owner's picks 2026-12-10, `sim/mafia.js`, mechanics doc 11): each gang city rates you ★1 Coursier,
+  ★2 Homme de confiance, ★3 Associé, ★4 De la famille (silver star, purple outline, level inside; on the order card no digit,
+  the gold star across from it outlined in white (owner's pick 2026-12-12), in place of the knife, which stays the shadow fleet's symbol; in text the glyph ✮ + level, never the
+  gold ★ of reputation). Climb: 2 parcels; 2 favours + 1
+  parcel; 3 dark jobs + 1 favour + 1 parcel (shadow home starts at ★2). « Activer vos contacts » from ★2 (ship at the quay,
+  holds empty, a random wait, a mission for you alone, kept 7 days); favours at ★2 (loan, envelope, hideout: low pay, low
+  risk, no infamy); the board and the quay offers from ★3, only jobs at or below your star (the best paid and riskiest at
+  ★4: VIP, drugs, sanctioned crude and LNG, big job). Perks in that city: ★2 papers −25 %, ★3 a late job forgiven, ★4 no
+  customs search. Caught: a parcel erases a mission, a dark job / sanctioned cargo / VIP / big job costs a star. The
+  port page and the shadow page show stars and perks only; missions only through the contacts. Mafia theme on every gang
+  card. Not measured.
+  The VIP passenger
+  (owner's picks 2026-12-09): any ship, paid like a big job; caught, the authorities are fine with it, the Mafia is not: for a
+  year (or until it strikes) the first ship of yours sitting empty at a quay of that country explodes or vanishes, uninsured,
+  unless you pay the blood price (the job's pay); shown on the map, in the important notifications and before sailing there. People smuggling, not human trafficking (store policies).
+  Aftermath news never names real groups. Winks at real brands only on reliable shippers.

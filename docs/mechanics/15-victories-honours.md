@@ -445,3 +445,56 @@ parcel tip, « Le gros coup » (once per big job) and the stage reminder (every 
 
 Victory roughly around year 10, every path wins sometimes, none always. See the results history in
 `CLAUDE.md` (`node tests/victories.test.mjs`).
+
+## Owner's design notes (moved from CLAUDE.md, 2026-12-17)
+
+The owner's picks for this system, as they stood in `CLAUDE.md` (moved here so each rule is written once; the sections
+above say how the code does it). Keep them up to date with the code like the rest of this file.
+
+- Victories (owner's design, "civilization approach"): the time limit still decides if nobody wins.
+  Owner's rules for balancing them (2026-12-07): simplify while balancing (remove a rule or move an existing number,
+  and say what the player has to learn), and never slow a victory with waiting time (a longer hold, a longer gap
+  between buyouts: "the player just has to hold, the gameplay becomes very passive"); a slower path must give the
+  leader more to do.
+  Sole master on board (« Maître des mers », owner's pick 2026-12-15 after his playtest: « grinding sole master is not
+  fun », the net-worth steps of 2026-12-04 scaled with size, so the first company at level 5 bought the smallest rival
+  and nobody could catch up): hold 8 of the 16 regions of the home-port picker at once, then keep them 6 months, everyone
+  warned when the clock starts, restarted under 8 (`sim/seas.js`, mechanics doc 15). A region belongs to the company with
+  more than half of its points over 12 months (12 points at least in all); a paid laden voyage (hold half full) scores in
+  its load and delivery regions, 1 to 5 points by deadweight (owner's ask: a size compromise, neither "only giants" nor
+  "only small ships"); dark jobs and parcels score nothing. Buyouts are an optional shortcut; every rival ruined or
+  bought still wins at once; blacklisted rivals not counted for that), the most respected (reputation 100: ordinary gains stop at 95,
+  each of the first five of eight deeds raises the cap by one; level 3 (owner's pick 2026-12-10, level 4 asked for the
+  sole master's 100 M$); then held six months without falling below 95,
+  so rivals warned at 75–90 % have a window to strike), legendary (hold 5 of 8 exclusive records for 6 months;
+  numbered records can be broken; owner's pick 2026-12-06: records are never blocked, but one held "on paper" (half-empty
+  or losing voyages, ships kept under 3 months) is taken back by a rival who does better for real, from half the bar,
+  "complete" ones included; owner's pick 2026-11-29: records you go after,
+  not ones that grow with fleet size: city tenders won, best single-voyage profit, laden ice-port voyages replaced the
+  30-day tonnage, total tonnage and crew experience records), shadow fleet (owner's pick 2026-12-09, « just waiting
+  for 7 years, that's not real fun »: on the international blacklist and « de la famille » (★4) with a gang of every
+  embargoed country (owner's pick 2026-12-10, it replaced « a dark job per country »), the order of the seas falls to 10
+  and holds there 6 months (owner's pick 2026-12-10, « leaves room for players to react, tension »: one world clock,
+  everyone warned, restarts above 10); the eligible company that pulled it down the most over 12 months wins, `pullOf` in
+  `sim/order.js`; no ship count). Everyone sees everyone's progress (one medal
+  per victory under the side rail, opening that path's page) and is warned at 75 % and 90 % (rule 1). Deeds are badges, records are trophies on the office shelf
+  (award scene), misdeeds are grim proofs on a dark side table; a blacklisted company's office turns ostentatious
+  (night outside, velvet, chandelier, gold bust, full safe: `paintOffice` option `shadow` in `ui/officepx.js`). The office is
+  the Office panel's background on every tab, in the ships' fine pixel style (owner's pick): level on a brass plate, clickable jukebox, the
+  figures on a paper sheet that slides over the room (`ui/officeroom.js`). Each level has its own view and furniture (owner's
+  picks): rain on the quay, a fishing harbour at dawn, the harbour mouth at sunset, skyscrapers and the sea from a
+  mahogany-and-blue-velvet floor (windows only, no paintings), above the clouds in white and black marble (no wood).
+  Trophies, deeds and misdeeds are painted smooth at screen resolution on their own layer so they stand out on purpose (`hi`
+  output of `paintOffice`, options `S`, `smooth`). The Office opens wide (owner's pick, `--panel-room-w`): each level spreads
+  out (`WIDE` in `officepx.js`), deeds lie as small medals in a sloped vitrine at the room's scale, each case has a small
+  plaque (Hauts faits, Trophées, Méfaits) and hovering any honour shows it large on a paper card; a narrow panel keeps the
+  320-pixel room. Office levels are sticky (company maturity) and gate
+  takeovers (they open at level 5) and the reputation victory.
+- Advantages of the honours (owner's pick 2026-12-08, "records, deeds and misdeeds should give some kind of rewards or
+  capacity"; `sim/perks.js`, table in mechanics doc 15): every deed, record and misdeed gives its holder one advantage
+  in its own field, written on the honour before it is earned (`perk` text, « Avantage : … »). A deed's advantage is
+  kept for good (except « Le Juste », the one deed that can be lost and won back); a record's or a misdeed's leaves with it, and the news says so. What is already signed stays as signed
+  (contract pay and payment outcome, a parcel's pay and discretion step, the length of an embargo mark, a campaign's
+  leak and parry price, a yard's delivery date): an advantage changing hands never changes a risk on the way (rule 1).
+  A new honour gets its `perk` and its function in `perks.js`, called where the rule is computed so the screen and the
+  roll agree. Knobs: `PERKS`. Not measured yet (next full balance check).

@@ -107,7 +107,7 @@ were left at 6 days then; since 2026-12-04 they stay 21–35 days like lots ([10
   bombarded). Random port, not embargoed, not seasonal; good = one it imports that some non-embargoed port
   exports; no oil during the refinery crisis.
 - Unit price = sell price × `clamp(1 + spread × U(0.6, 1.2), 1.04, 1.3)` (premium follows each good's
-  natural spread — the CLAUDE.md lesson about machines/manufactures).
+  natural spread — the lesson about machines/manufactures in `docs/balance/lessons.md`).
 - Qty = lot × U(0.8, 2.0), clamp 3 000–150 000 t; duration 42–70 days (24–42 before 2026-12-01). Always in the news; the card, its sound
   (`opportunity`: tenders, lots, auction and prospecting leads share one sound, not the bell; `sons/opportunite.mp3`,
   « Maritime Alert », 3.2 s, made by the author with Suno, -21 LUFS like the trust sounds (owner's pick 2026-12-08;

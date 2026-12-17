@@ -126,3 +126,19 @@ ships from year 5 with ships twice as big and the same monthly income; a ship ea
 None directly since v0.032: the old `bank` attack (credit limit halved) and `payments` attack (a shipper's payments
 delayed) were removed with the other dirty tricks. A rival's campaign costs money through its hits on your ships
 (`sinistres`) or your freight (`fret`), never through your bank or credit. See [14](14-rivalry-takeovers.md).
+
+## Owner's design notes (moved from CLAUDE.md, 2026-12-17)
+
+The owner's picks for this system, as they stood in `CLAUDE.md` (moved here so each rule is written once; the sections
+above say how the code does it). Keep them up to date with the code like the rest of this file.
+
+- Head-office costs (owner's pick 2026-12-08, "handling 20 ships or more can quickly become a nightmare for a playing
+  human"; mechanics doc 12): twelve ships free, each ship beyond costs 250 k$ a month more than the one before (15 ships
+  1.5 M$ a month, 20 ships 9 M$), shown before every purchase (broker, auction, buyout window, Office → Finances). The
+  fleet-size requirements came down with it: Armada from 18 (26; owner's pick 2026-12-10: kept 6 months, the whole fleet at work at the same time twice, so it
+  can't be bought in a day), École de la mer 12 (16); the shadow fleet's ship count (10, was 16) went with the 7-year hold (2026-12-09).
+  A human buyer picks which of a bought company's ships to keep, the rest is sold the same day (rule 2). Rivals give
+  themselves a ship limit from what one ship earns and trade up instead of adding ships. Lessons (measured): at 100 k$ a
+  step a twentieth ship still pays from year 8, so the step must sit near what a mid-game ship earns; any fleet-size
+  requirement left above the free ships quietly closes its path (École de la mer at 16 cut reputation wins from 6 to 2
+  of 16); a bought fleet turns into cash within two months, so this is not a brake on sole master.

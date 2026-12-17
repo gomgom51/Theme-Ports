@@ -165,3 +165,25 @@ the goods name and fill share on hover, owner's pick), so the cargo shows on eve
   replace `isIdle` wherever the UI counts ships waiting for the player (alerts, fleet, auto-resume, Tab).
 - Hooks: `game.stepHour` runs `ordersHour` for every human ship with orders (after the AI loop's branch, so the AI
   RNG order is unchanged); `daily` runs `ordersDaily` per ship; `note()` drops `idle` notes of ships on orders.
+
+## Owner's design notes (moved from CLAUDE.md, 2026-12-17)
+
+The owner's picks for this system, as they stood in `CLAUDE.md` (moved here so each rule is written once; the sections
+above say how the code does it). Keep them up to date with the code like the rest of this file.
+
+- Standing orders (owner's design, `sim/orders.js`, mechanics doc 08): automation is earned and paid for. The regular
+  line ↻ needs a crew confirmé or better with all 6 XP points; the captain at the helm 🧭 needs the vieux briscards crew,
+  costs 3 × one veteran sailor's wage a day (marginal next to what the ship makes, owner's call) and picks like the AI
+  with no estimation error, within the player's limits. Taking
+  control back from the captain without a call costs one Vieux briscards rank (the old hand leaves). A basic
+  crew means every order by hand. Receipts stay manual (cashing in is the fun part). Rule 1: a ship under orders never
+  takes a risk the player did not see when giving the order; a new one makes it call and wait.
+- Ice (rule 1): freeze/thaw dates are random each year but the window is always shown,
+  the exact date is announced `ICE.announce` days ahead, and every ice cost (escort in or
+  out, risk at arrival) appears before the decision. Notifications (owner's call): one global freeze and one global thaw
+  event when `ICE.season` (80 %) of the seasonal ports have changed, not one per port (each port still goes to the
+  news); the 14-day announcement only alerts companies with a ship at, bound for, or planned for that port. The Northern Sea Route is only routed
+  when safe (never a gamble); seasonal ports may be a gamble, with the risk shown.
+- Map/routing: `tools/build_world.mjs` opens three Arctic corridors north of 66° N
+  (Barents–Kara, Northern Sea Route marked as canal `nsr`, Chukchi–Beaufort); the rest
+  stays pack ice. Distance tables store closed-passage cases as diffs.

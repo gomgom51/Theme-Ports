@@ -595,3 +595,18 @@ formulas). « À installer » groups the cards by way of playing (`GEAR_GROUPS`:
 `gearPic`), its text, a « worth on this ship » line (`gearWorth`: payback in years from `WORTH` sea days and the day's
 fuel price shown as 1–5 rising bars, or a « pour … » line where money is not the point), install days, price and
 Installer (greyed without a yard). Cards stay dashed (`.card.lacking`: "not installed").
+
+## Owner's design notes (moved from CLAUDE.md, 2026-12-17)
+
+The owner's picks for this system, as they stood in `CLAUDE.md` (moved here so each rule is written once; the sections
+above say how the code does it). Keep them up to date with the code like the rest of this file.
+
+- Ship readability (owner's design): broker cards and ship sheets (Appareiller tab; the shared header keeps only picture, condition, fuel and one-liners, owner's call) list pros and cons as scales, never figures
+  (`SHIP_ROLES` in `ui/shiproles.js`), so new players stop picking the biggest radar star (the radar's capacity,
+  economy and range axes all grow with size). The ship's discretion at customs is shown as a 5-step scale with its
+  sources on every parcel and dark-job offer; every graded scale uses one rising-bars icon (`ui/grade.js`, owner's call). Ship cranes (`gear`) load at medium-port speed in small ports, the
+  1970s tanker is single-hulled (owner's call: no refusal, but a 49 % check at each strict-port call, fine (doubled in
+  the three cleanest: Valdez, Le Havre, Yokohama) and trust loss like a detention, `HULL_CHECK` in `incidents.js`, until a reinforced hull is fitted), and the small general cargo
+  ships come with the transponder (always on once fitted, owner's pick 2026-12-13: no switch, no gap in the track). Owner's call: no built-in hiding places (players can
+  commit further by fitting them). To check in the final pass: `BALLAST_HOLD` pays the empty-return premium on every
+  oil, gas and fruit contract, even when the ship chains loaded legs (refined products: 22 exporters, 29 importers).
