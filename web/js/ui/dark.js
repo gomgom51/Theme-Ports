@@ -2,12 +2,12 @@
 // Tous les risques sont dits avant la décision : douane, confiscation, infamie, refus.
 import { portName, shipById, repCap, infamyTotal } from '../sim/core.js';
 import * as eco from '../sim/economy.js';
-import { DARK, VIP, acceptDark, lateGrudge, resolveSeized, grudgeAt, jobFor, jobRoute, jobOdds, darkOddsAt, jobKind, boardOf, boardNext, boardPay, gangRivals, jobLv, darkPort, slotsAt, sanctionPay, jobsToList, vendettaOf, payBlood } from '../sim/dark.js';
+import { DARK, VIP, bailOf, darkFine, acceptDark, lateGrudge, resolveSeized, grudgeAt, jobFor, jobRoute, jobOdds, darkOddsAt, jobKind, boardOf, boardNext, boardPay, gangRivals, jobLv, darkPort, slotsAt, sanctionPay, jobsToList, vendettaOf, payBlood } from '../sim/dark.js';
 import { PORTS, FLAGS } from '../data/ports.js';
 import { GOODS } from '../data/goods.js';
 import { gangName } from '../data/sanctions.js';
 import { h, money, num, date, dialog, confirmBox, toast, pctOf } from './dom.js';
-import { riskWords } from './shady.js';
+import { riskWords, levelClass } from './shady.js';
 import { flagEl } from './flags.js';
 import { cargoSteps } from '../sim/shady.js';
 import { crewHint, justWarn, parcelAboardLine } from './risk.js';
@@ -24,9 +24,6 @@ import { gangCard } from './mafia.js';
 import { starEl } from './mafiastar.js';
 
 
-// Ce qu'il en coûterait si la douane trouvait la cargaison (même calcul que la simulation).
-export const bailOf = (state, ship) => Math.round(Math.max(1e6, eco.shipValue(state, ship) * 0.6) / 10000) * 10000;
-const ransomOf = (state, ship) => [Math.round(Math.max(500000, eco.shipValue(state, ship) * 0.35) / 10000) * 10000, Math.round((150000 + 120000 * (ship.crew || 0)) / 10000) * 10000];
 
 // Cargaison noire ordinaire ou grosse affaire de l'année (sim/bigjob.js) : sa sorte, et la fouille à une escale (la
 // douane qui guette une grosse affaire compte, même calcul que le tirage).
@@ -59,8 +56,8 @@ export function darkLines(state, ship, to, { short = false } = {}) {
       if (ship.dark.kind === 'vip') out.push(h(`div.risk-line.${p >= 0.2 ? 'neg' : 'warn-text'}`, { title: vipCaughtText(ship.dark.from, ship.dark.pay * VIP.blood) },
         to ? [h('span', `${K.icon} Passager de marque · fouille à ${portName(to)} :`), ' ', h('b', riskWords(p, ship.crew || 0))] : `${K.icon} Passager de marque pour ${portName(ship.dark.to)} · ${money(ship.dark.pay)} · avant le ${date(ship.dark.deadline, true)}`));
       else out.push(h(`div.risk-line.${p >= 0.2 ? 'neg' : 'warn-text'}`, { title: company.secretInfamy
-        ? `Si la douane la trouve : navire confisqué (caution ${money(bailOf(state, ship))}), amende de ${money(ship.dark.pay * 0.5)}, scandale (infamie +${DARK.caughtInfamy}, vertu −25), et votre dossier secret sort avec (infamie +${num(company.secretInfamy)}).`
-        : `Si la douane la trouve : navire confisqué (caution ${money(bailOf(state, ship))}), amende de ${money(ship.dark.pay * 0.5)}, scandale (infamie +${DARK.caughtInfamy}, vertu −25).` },
+        ? `Si la douane la trouve : navire confisqué (caution ${money(bailOf(state, ship))}), amende de ${money(darkFine(ship.dark.pay))}, scandale (infamie +${DARK.caughtInfamy}, vertu −25), et votre dossier secret sort avec (infamie +${num(company.secretInfamy)}).`
+        : `Si la douane la trouve : navire confisqué (caution ${money(bailOf(state, ship))}), amende de ${money(darkFine(ship.dark.pay))}, scandale (infamie +${DARK.caughtInfamy}, vertu −25).` },
         to ? [h('span', ship.dark.drop && to === ship.dark.to ? `${K.icon} Cargaison noire · garde-côtes au large de ${portName(to)} :` : `${K.icon} Cargaison noire · fouille à ${portName(to)} :`), ' ', h('b', riskWords(p, ship.crew || 0))]
           : ship.dark.drop ? `${K.icon} Cargaison noire à larguer au large de ${portName(ship.dark.to)} · ${money(ship.dark.pay)} · avant le ${date(ship.dark.deadline, true)}` : `${K.icon} Cargaison noire pour ${portName(ship.dark.to)} · ${money(ship.dark.pay)} · avant le ${date(ship.dark.deadline, true)}`));
     }
@@ -94,7 +91,7 @@ export function darkLines(state, ship, to, { short = false } = {}) {
       to ? (here && ship.dark.drop ? ` Garde-côtes au large de ${portName(to)} : risque ${riskWords(p, ship.crew || 0)}.` : here ? ` Fouille à ${portName(to)}, port de livraison : risque ${riskWords(p, ship.crew || 0)}.` : ` Fouille à ${portName(to)} : risque ${riskWords(p, ship.crew || 0)}.`) : null,
       to ? crewHint(ship.crew) : null,
       watchedLine(state, ship),
-      ` Si la douane la trouve : navire confisqué (caution ${money(bailOf(state, ship))}), amende de ${money(ship.dark.pay * 0.5)}, scandale (infamie +${DARK.caughtInfamy}, vertu −25).`,
+      ` Si la douane la trouve : navire confisqué (caution ${money(bailOf(state, ship))}), amende de ${money(darkFine(ship.dark.pay))}, scandale (infamie +${DARK.caughtInfamy}, vertu −25).`,
       company.secretInfamy ? ` Votre dossier secret sortirait avec : confiance et vertu plafonnées à ${num(repCap({ ...company, infamy: infamyTotal(company) + DARK.caughtInfamy }))}/100.` : null,
     ]));
   }
@@ -138,7 +135,7 @@ export async function takeDialog(app, ship, j) {
     known
       ? h('p.warn-text', `☠ Point de non-retour : infamie +${K.infamy}. Votre confiance et votre vertu ne pourront plus jamais dépasser ${cap}/100 (confiance aujourd'hui : ${Math.round(company.confidence ?? company.reputation)}). Moins de confiance : moins de bons contrats, des prêts plus chers.`)
       : h('p.warn-text', `☠ Point de non-retour : infamie +${K.infamy} dans votre dossier secret (${num(file)} en tout). Tant que personne ne sait, vos notes ne bougent pas. Si la douane trouve une cargaison noire, tout sort : confiance et vertu plafonnées à ${capOut}/100, pour toujours.`),
-    vip ? h('p.warn-text', [`Douane à l'arrivée : risque ${riskWords(p, ship.crew || 0)} à ${portName(to)} (un homme se cache moins bien qu'un colis). Le navire y va d'une traite, sans escale. ${vipCaughtText(j.from, q.pay * VIP.blood)}`, crewHint(ship.crew)]) : h('p', [q.drop ? `Garde-côtes au largage : risque ${riskWords(p, ship.crew || 0)} au large de ${portName(to)}, plus fort qu'à la douane du port. Le navire y va d'une traite, sans escale. S'ils trouvent : navire confisqué (caution de ${money(bailOf(state, ship))} pour le récupérer, ou il est perdu), amende de ${money(q.pay * 0.5)}, équipage arrêté, scandale public (infamie +${DARK.caughtInfamy}, vertu −25).` : `Douane à l'arrivée : risque ${riskWords(p, ship.crew || 0)} à ${portName(to)}. Le navire y va d'une traite, sans escale. Si elle trouve : navire confisqué (caution de ${money(bailOf(state, ship))} pour le récupérer, ou il est perdu), amende de ${money(q.pay * 0.5)}, équipage arrêté, scandale public (infamie +${DARK.caughtInfamy}, vertu −25).`, crewHint(ship.crew)]),
+    vip ? h('p.warn-text', [`Douane à l'arrivée : risque ${riskWords(p, ship.crew || 0)} à ${portName(to)} (un homme se cache moins bien qu'un colis). Le navire y va d'une traite, sans escale. ${vipCaughtText(j.from, q.pay * VIP.blood)}`, crewHint(ship.crew)]) : h('p', [q.drop ? `Garde-côtes au largage : risque ${riskWords(p, ship.crew || 0)} au large de ${portName(to)}, plus fort qu'à la douane du port. Le navire y va d'une traite, sans escale. S'ils trouvent : navire confisqué (caution de ${money(bailOf(state, ship))} pour le récupérer, ou il est perdu), amende de ${money(darkFine(q.pay))}, équipage arrêté, scandale public (infamie +${DARK.caughtInfamy}, vertu −25).` : `Douane à l'arrivée : risque ${riskWords(p, ship.crew || 0)} à ${portName(to)}. Le navire y va d'une traite, sans escale. Si elle trouve : navire confisqué (caution de ${money(bailOf(state, ship))} pour le récupérer, ou il est perdu), amende de ${money(darkFine(q.pay))}, équipage arrêté, scandale public (infamie +${DARK.caughtInfamy}, vertu −25).`, crewHint(ship.crew)]),
     concealEl(ship, cargoSteps(state, ship)),
     parcelAboardLine(company, ship, j.from),
     h('p', starAt(company, j.from) < 4 ? `Livrée, elle compte pour ✮4 auprès de ${gangName(j.from)}. Trouvée par la douane : une étoile perdue auprès de ce gang.` : `Trouvée par la douane : une étoile perdue auprès de ${gangName(j.from)}.`),
@@ -181,7 +178,6 @@ export async function darkOfferDialog(app, note) {
   toast('Pas maintenant. Les affaires restent au tableau, dans l\'onglet Contrats du navire.', { timeout: 5000 });
 }
 
-const levelClass = (p) => (p >= 0.2 ? 'neg' : p >= 0.1 ? 'warn-text' : '');
 const nextLine = (state, company, port, slot) => (slot === 'sanction' ? `Prochaine cargaison sous sanctions le ${date(boardNext(state, company, port, slot), true)}.` : `Prochaine affaire noire le ${date(boardNext(state, company, port, slot), true)}.`);
 // Les places vides du tableau et leur prochaine affaire (les mêmes places que la simulation : plus de cargaison sous
 // sanctions une fois l'embargo levé ; rien tant que la date n'est pas fixée, le tableau se remplit à la prochaine escale).

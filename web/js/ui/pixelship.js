@@ -15,6 +15,7 @@ import { logoMarkup, emblemInk } from './logos.js';
 import { pixelRatio } from './scale.js';
 import { reducedMotion as reduceMotion } from './motion.js';
 import { KEYS, read, write } from './storage.js';
+import { BAYER } from './pixel.js';
 
 // ---------- Réglage du joueur ----------
 let style = null;
@@ -31,7 +32,6 @@ export function setShipStyle(s) {
 }
 
 // ---------- Outils ----------
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 export const bay = (x, y) => BAYER[(y & 3) * 4 + (x & 3)] / 16;
 export function rng(seed) {
   let s = 0;

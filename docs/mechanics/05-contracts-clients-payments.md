@@ -26,7 +26,7 @@ Per port, three categories with target open counts (`CONTRACT_DENSITY 0.75`):
   shows an `avenir N` tag. Delivered on time, it counts for the trust bonus (doc 07, `company.futureDone`).
 
 Missing slots are filled (each extra one at 60 % chance unless initial fill). Reserved offers
-(loyal partner, family, prospect, a region holder's golden deal) are **extra**, not counted against the pool (CLAUDE.md lesson).
+(loyal partner, family, prospect, a region holder's golden deal) are **extra**, not counted against the pool (lesson in `docs/balance/lessons.md`).
 In the ports of a region a company holds (« Maître des mers », `SEA_PERKS` in `sim/regions.js`, doc 15), each new port
 contract gets a second golden roll; a golden deal won that way (`seaDeal`) is kept for the holder 5 days, then open to all
 for its usual 2 to 4 days; others see « Affaire gardée à X, maître de la région » (`clientRefusal` kind `region`).

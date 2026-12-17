@@ -40,7 +40,7 @@ import { money } from './format.js';
 import { oppsFull } from './trade.js';
 import { sealedTransponder, tankOf, speedMod } from './tech.js';
 import { burnMod } from './equipment.js';
-import { isSeasonal, iceOpen } from './ice.js';
+import { isSeasonal, iceOpenTill } from './ice.js';
 import { newCrewXp } from './crew.js';
 import { moveOrder, cutPull, ORDER } from './order.js';
 import { tipK } from './plots.js';
@@ -172,7 +172,6 @@ export function oneLeg(state, ctx, ship, from, to, then = null) {
   return { nm: info.nm, canals: info.canals || [], days };
 }
 // Un port saisonnier doit être ouvert aujourd'hui et à la date limite (on ne promet pas une livraison dans la glace).
-const iceOk = (state, p, t) => !isSeasonal(p) || (iceOpen(state, p, state.t) && iceOpen(state, p, t));
 const deadlineFor = (state, nm) => Math.round(state.t + ((nm / (24 * 13)) * 1.5 + 8) * D);
 
 // Le tableau d'un gang (choix du propriétaire 2026-12-09 : deux compagnies de l'ombre se disputent les mêmes affaires) :
@@ -270,9 +269,9 @@ function makeBoardJob(state, ctx, rng, port, slot, until, kind = null, good = nu
   return { id: state.nextId++, slot, kind: 'sanction', good, from: port, to, nm: Math.round(ctx.distanceInfo(port, to).nm), posted: state.t, until };
 }
 // Met le tableau à jour (affaires échues remplacées, places libérées) et le rend. Vide sous ✮3 (sim/mafia.js MAFIA.board),
-// et dans un port pris par les glaces.
-export function refreshBoard(state, ctx, rng, company, port) {
-  if (!company || company.bankrupt || !darkPort(port) || starAt(company, port) < MAFIA.board || !iceOk(state, port, state.t)) return [];
+// et dans un port pris par les glaces (ship : le navire à quai, une coque classe glace y reste plus longtemps).
+export function refreshBoard(state, ctx, rng, company, port, ship = null) {
+  if (!company || company.bankrupt || !darkPort(port) || starAt(company, port) < MAFIA.board || !iceOpenTill(state, port, state.t, ship)) return [];
   const S = shared(state, port);
   S.jobs = S.jobs.filter((j) => j.until > state.t);
   for (const slot of slotsAt(port)) {
@@ -312,6 +311,13 @@ export function contactJob(state, ctx, rng, ship, tier) {
   }
   return null;
 }
+// Saisie d'un navire (règle n° 1 : l'écran montre le même calcul) : caution de la justice quand la douane trouve une
+// cargaison noire (part de la valeur du navire, plancher), rançon d'un gang pour le navire ou pour l'équipage (fixe + par
+// marin), amende de la cargaison trouvée (part de la paie).
+export const RANSOM = { bail: 0.6, bailMin: 1e6, ship: 0.35, shipMin: 500000, crew: 150000, perSailor: 120000, fine: 0.5 };
+const r10k = (x) => Math.round(x / 10000) * 10000;
+export const bailOf = (state, ship) => r10k(Math.max(RANSOM.bailMin, eco.shipValue(state, ship) * RANSOM.bail));
+export const darkFine = (pay) => Math.round(pay * RANSOM.fine);
 // Ce navire peut-il prendre cette affaire, et à quelles conditions ? Seule source de vérité pour la simulation, l'IA et
 // l'écran (règle n° 1) : { ok, why, pay, deadline, nm }. La paie d'une cargaison sous sanctions dépend du navire.
 export function jobFor(state, ctx, ship, j) {
@@ -331,7 +337,7 @@ export function jobFor(state, ctx, ship, j) {
   const leg = oneLeg(state, ctx, ship, j.from, to, r.land);
   if (!leg) return no(r.drop ? `Trop loin d'une traite pour ses soutes : le largage au large de ${portName(to)}, puis ${portName(r.land)}, demanderaient une escale.` : `Trop loin d'une traite pour ses soutes : ${portName(to)} demanderait une escale.`);
   const deadline = deadlineFor(state, leg.nm);
-  if (!iceOk(state, to, deadline)) return no(`${portName(to)} sera pris par les glaces.`);
+  if (!iceOpenTill(state, to, deadline, ship)) return no(`${portName(to)} sera pris par les glaces.`);
   const pay = j.kind === 'sanction' ? sanctionPay(state, ctx, ship, j, leg) : boardPay(state, company, j, r.base);
   return { ok: true, pay, deadline, nm: Math.round(leg.nm), to, back: r.back, ...(r.drop ? { drop: true, land: r.land } : {}) };
 }
@@ -362,7 +368,7 @@ export function maybeDarkOffer(state, ctx, rng, ship, port, notes, note) {
   const company = companyOf(state, ship);
   if (!darkPort(port) || ship.status !== 'port' || ship.dark || ship.cargo || ship.seized) return null;
   if (vendettaOf(state, company, port)) return null; // le pays d'une vendetta : la Mafia veut du sang, pas des affaires
-  const fits = refreshBoard(state, ctx, rng, company, port).filter((j) => jobFor(state, ctx, ship, j).ok);
+  const fits = refreshBoard(state, ctx, rng, company, port, ship).filter((j) => jobFor(state, ctx, ship, j).ok);
   if (company.human) {
     const fresh = fits.filter((x) => !x.told && !x.toldTo?.[company.id]);
     if (!fresh.length) return null;
@@ -416,7 +422,7 @@ export function seize(state, rng, ship, by, notes = null, note = null, caught = 
   const port = ship.port;
   const kind = by === 'justice' ? 'ship' : rng.chance(0.55) ? 'ship' : 'crew';
   const value = eco.shipValue(state, ship);
-  const ransom = Math.round((by === 'justice' ? Math.max(1e6, value * 0.6) : kind === 'ship' ? Math.max(500000, value * 0.35) : 150000 + 120000 * (ship.crew || 0)) / 10000) * 10000;
+  const ransom = by === 'justice' ? bailOf(state, ship) : kind === 'ship' ? r10k(Math.max(RANSOM.shipMin, value * RANSOM.ship)) : r10k(RANSOM.crew + RANSOM.perSailor * (ship.crew || 0));
   ship.seized = { by, kind, port, ransom, t: state.t, ...extra };
   ship.busyWhat = by === 'justice' ? 'confisqué' : 'otages';
   ship.busyUntil = state.t + 365 * D;
@@ -471,7 +477,7 @@ export function resolveSeized(state, ctx, rng, shipId, choice) {
 // La douane trouve une cargaison noire (name : ce qu'elle est, au milieu d'une phrase) : dossier secret dévoilé, scandale, amende de la moitié
 // de la paie, navire confisqué par la justice. Une grosse affaire (sim/bigjob.js) finit de la même façon.
 export function darkCaught(state, rng, ship, port, name, notes, note, extra = null) {
-  const company = companyOf(state, ship), fine = Math.round(ship.dark.pay * 0.5);
+  const company = companyOf(state, ship), fine = darkFine(ship.dark.pay);
   loseStar(state, company, ship.dark.from); // le gang qui l'avait confiée vous retire une étoile (sim/mafia.js)
   ship.dark = null;
   revealFile(state, company, 'douane'); // découverte : le dossier secret sort avec le scandale

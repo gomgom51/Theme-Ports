@@ -31,7 +31,7 @@ needs several seeds and home ports (ask Clement before running many).
 ## The seat (rules every expert keeps)
 
 - **A player's seat**: the expert's company is `human: true`. It acts only through the player's actions
-  (`sim/actions.js` and the buttons of the other modules: `acceptContract`, `buyCargo`, `depart`, `buyShip`,
+  (`sim/actions.js` and the buttons of the other modules: `acceptContract`, `buyCargo`, `depart`, `buyUsedShip`,
   `auctionBid`, `train`, `installEquipment`, `orderCampaign`, `makeBid`, `acceptDark`, `acceptOffer`, `pickMeasure`…).
 - **What the screens show**: the job choice is the captain-at-the-helm estimate (`jobOptions` with no estimation noise:
   each contract and each trade at the price expected on arrival, fuel, canals, ports, the cargo loan). Risks are read

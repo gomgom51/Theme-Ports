@@ -40,7 +40,7 @@ The player picks **where** (front) and **how far** (step):
   (`jointBoost`, owner's number).
 - **Mafia ties** (owner's pick 2026-12-07, "players that have bonds with mafia ... hit harder"; since 0.037 from the
   gangs' stars, owner's pick 2026-12-10): on the ships front only, the loss is × (1 + `MAFIA.ties` 5 % × every star above
-  ★1, all gangs together), capped at `MAFIA.tiesMax` 80 % (`mafiaTies` in `sim/mafia.js`, `mafiaBonus` in `plots.js`; the
+  ★1, all gangs together), capped at `MAFIA.tiesMax` 80 % (`mafiaTies` in `sim/mafia.js`, read by `plots.js`; the
   old `CAMPAIGN.mafia` per infamy point is gone). In a joint campaign each payer brings its own ties for its half (the average).
   Price, parry and leak odds are unchanged. Shown on the ships tile (« Vos liens : +N % », or « Plus fort avec des
   étoiles chez les gangs »; the rule in its tooltip) and as a line under the forecast; the victim's rumour range includes it
@@ -196,3 +196,30 @@ image if the target has no ship; ships if the AI has any infamy (secret file inc
 else image a third of the time against trust ≥ 60, otherwise ships or customers. Step: the highest
 whose price is under a quarter of its cash. Joint offers: see above.
 The rival card (Victoire → Concurrents, or Bureau → Concurrents) shows each computer rival's style, so a Shark's campaigns are no surprise.
+
+## Owner's design notes (moved from CLAUDE.md, 2026-12-17)
+
+The owner's picks for this system, as they stood in `CLAUDE.md` (moved here so each rule is written once; the sections
+above say how the code does it). Keep them up to date with the code like the rest of this file.
+
+- Takeovers, the size rule (owner's pick 2026-12-01, kept as built 2026-12-04 after two measured builds; the share
+  slices before it were judged "too complicated and too central, you have to care about who buys who"; mechanics
+  doc 14): one move, once the buyer's net worth (assets + image of the honours held, owner's pick 2026-12-09) is 2.5 times
+  the target's; price = its net worth plus 15 % (trust 0) to 35 % (trust 100), paid from net cash (cash − debt − cargo
+  loans), never borrowed; from office level 5, one buyout a year. A human target gets a 30-day offer, can ask for six
+  months (odds from trust) and is warned when a rival reaches 80 % of the size, then when it can buy. The blacklist
+  takes a company out of the takeover game both ways (not bought, buys nobody, not counted for sole master, still
+  ruinable): no special shadow rule, which is what made the other paths bounce. Its only road to domination is ruin,
+  (a bankruptcy is credited to the rival that spent the most attacking it within the year, at least `HONOURS.ruin` of
+  its highest net worth that year). The gravedigger misdeed no longer counts ruins (owner's pick 2026-12-08, they almost
+  never happened): it goes to the most money made to lose by campaigns, at least `HONOURS.dealt` (50 M$). Among AIs only conquerors buy.
+  Lessons: a price to save in cash while the target grows is never reached (0 of 16); a rule where every company
+  buys removes the other paths' only contenders; a pariah priced like the others is the cheapest buy.
+- Campaigns against a rival (owner's pick 2026-12-07, mechanics doc 14: one campaign per rival, fronts ships / customers /
+  image, steps 0.5 / 1 / 2 % of the target's net worth, the target loses about twice what was paid over 60 days, joint
+  campaign at 2.5 × an open war, « everyone can team up »): every hit is a booked amount on a real ship (never dodged, the
+  forecast is exact), always costs virtue, may leak (scandal), the victim hears a rumour with the expected loss and the parry
+  price (what the attackers paid, 25 % more against the holder of « Le fossoyeur »), and both sides get every hit and the end report. AIs parry when cheap and aim at the rival
+  closest to a victory (conquerors at their cheapest prey); at 75 % they offer a joint campaign (a human gets an invitation).
+  Mafia ties (owner's pick 2026-12-07, from the gangs' stars since 2026-12-10): on the ships front, +5 % loss per star
+  above ★1, all gangs together, up to +80 %; price, parry and leak unchanged.

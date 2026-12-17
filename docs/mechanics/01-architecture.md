@@ -158,8 +158,8 @@ the order replacing it, sold at delivery), st (results tracking), log[]`.
 ## RNG and determinism
 
 `Rng` (`sim/util.js`) is a seeded PRNG; its state is stored in `state.rng` after each tick.
-Any added random draw reshuffles all later events for a seed (CLAUDE.md: compare balance variants
-on the same seeds). Ice dates use a separate hash of (seed, place, year) so they don't consume RNG.
+Any added random draw reshuffles all later events for a seed (`docs/balance/lessons.md`: compare balance
+variants on the same seeds). Ice dates use a separate hash of (seed, place, year) so they don't consume RNG.
 
 ## Notifications to the UI
 

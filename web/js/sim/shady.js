@@ -21,6 +21,8 @@ import { orderK, councilOn, COUNCIL } from './order.js';
 
 const D = HOURS_PER_DAY;
 export const TAINT_DAYS = 365;
+// Jours d'immobilisation quand la douane trouve un colis discret (écrits tels quels avant de le prendre, règle n° 1).
+export const PARCEL_HOLD = [10, 25];
 export const isEmbargoed = (port) => embargoOn(PORTS[port]?.flag); // embargo en vigueur aujourd'hui (levé : non, data/sanctions.js)
 export const enforces = (port) => ENFORCING.has(PORTS[port]?.flag);
 const fail = (msg) => ({ ok: false, msg });
@@ -285,7 +287,7 @@ export function contrabandOnArrival(state, rng, ship, port, onNote) {
     if (darkPort(cb.from)) loseMission(company, cb.from, 'parcel'); // le gang qui l'avait confié : une mission effacée (sim/mafia.js)
     const fine = seizureFine(cb.pay);
     tipReward(state, ship, fine);
-    const days = rng.int(10, 25);
+    const days = rng.int(...PARCEL_HOLD);
     const corrupt = corruption(PORTS[port].flag);
     if (company.human && corrupt > 0.15) {
       // Le joueur décide : payer l'amende ou tenter de soudoyer le douanier.

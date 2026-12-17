@@ -180,3 +180,38 @@ seafaring perk (big version).
 - AI leaning assignment follows `portKind` even when `HOME.off`.
 - The financial-hub discount reads **trust**, so reputation strategy and domination strategy overlap.
 - A family-first company's biggest rival can change daily; the block follows it.
+
+## Owner's design notes (moved from CLAUDE.md, 2026-12-17)
+
+The owner's picks for this system, as they stood in `CLAUDE.md` (moved here so each rule is written once; the sections
+above say how the code does it). Keep them up to date with the code like the rest of this file.
+
+- Home port bonuses (owner's design, to help the least played victories; `HOME` in `web/js/sim/home.js`): a shadow port
+  (smugglers' port of an embargoed country: Bandar Abbas, Puerto La Cruz, Novorossiysk, Nampo) starts at ✮2 with its gang
+  (contacts from day one; at ✮3 its private board adds a job every week), home customs × 0.3, a late dark job at home without grudge, and up to 3 parcels on offer; a financial hub
+  (the 8 size-5 ports) cuts takeover prices by 0 % at trust 50 up to 25 % at trust 100. Shown on the home-port picker,
+  Office → Company and the relocation list; AI leanings follow the home port (shadow port → shadow AI, hub → conqueror, green city → virtuous, national yard → builder).
+  A winter port (Murmansk, Valdez, Ust-Luga and the four seasonal ports, pickable as home) fits a free ice-class hull
+  (no fuel malus, owner's call) on every ship bought (`winterKit`) and is paid +30 % on contracts from or to any winter
+  port, +50 % in the five weakest (`winterPayK`, `HOME.winterPay`, not stacked with the end-of-season ice premium); a
+  seasonal home port, frozen at the January start, puts the first ships and contracts in the nearest open port
+  (`START_PORT`), and the AI never starts there.
+  Port review (owner's rules 2026-11-30, mechanics doc 03): every port has exactly one perk, home company only (it
+  follows the head office), nothing stacks; the 36 ports that had none got grade-A goods (`HOME.grade`, resale bonus
+  carried on `cargo.grade`), la Mafia (papers rewritten at home never traced; always « la Mafia », never « le milieu »),
+  seafaring nation (crews learn faster; chip icon 👨 = the old captain face), tender insider (tenders seen days before
+  the public date `t.pub`), national yard (`yardsFor`: order at home, sooner, two-year warranty; Gdańsk) and green city
+  (useful goods from or to home earn more virtue; electric ships two years ahead, option and battery, owner's pick
+  2026-12-01: `HOME.greenElectric`, `electricLead`; profit tax cut by virtue, 0 at 60 up to 30 % at 100 (60 % measured: reputation won 35 of 64), owner's pick
+  2026-12-09: `HOME.greenTax`, `taxRate`). Hamburg is a tender insider. The weakest ports on paper get the big
+  version (`HOME.big`, `perkVal`). Knobs: `HOME` in `home.js`.
+  Owner's rules (round 2): a company based in a financial hub that buys a company based in an embargoed country pays a
+  fine (half the price, at least 5 M$, `HOME.embargoFine*`) and is expelled: its head office moves to the bought
+  company's port (warned on the rival card and in the confirmation; a conqueror AI does it only for its very last clean rival); other buyers buy normally. Embargoed countries keep their dear bank, but a shadow lender is an opt-in
+  alternative (Office → Finances): `SHADOW_LENDER` rate (8 %) while 2 discreet parcels are delivered every 6 months,
+  else the bank rate until the quota is caught up (alert 45 days ahead; the shadow AI opts in). "Family first" ports
+  (Buenos Aires, Luanda, Lagos, Cartagena, Veracruz, Arzew, Durban, Richards Bay, Djibouti: the flags that lost on every
+  axis) always hold a reserved contract fitting the home company's free ship (`familyContract`, made as soon as the ship
+  is free there), never offer anything to its biggest competitor by net worth (no contract, no prospecting, shown on
+  its screens), and sell goods 5 % cheaper to the home company.
+  Map: a ring in each company's colour around its home port, and a house pin over yours.

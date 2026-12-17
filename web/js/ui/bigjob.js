@@ -3,22 +3,20 @@
 // Règle n° 1 : avant de prendre l'affaire, tout est dit (paie, date, événement, rumeur publique, douane qui peut
 // guetter et ce qu'elle change, saisie, retard, infamie, ordre des mers) ; la cible d'une grève et chaque concurrent
 // lisent la rumeur avec la région et la date, et le transporteur est prévenu dès que la douane guette.
-import { portName, shipById, repCap, infamyTotal } from '../sim/core.js';
-import { DARK, darkDetect, lateGrudge } from '../sim/dark.js';
+import { portName, shipById, repCap, infamyTotal, companyName } from '../sim/core.js';
+import { DARK, darkDetect, lateGrudge, bailOf, darkFine } from '../sim/dark.js';
 import { BIG, BIG_KINDS, BIG_IDS, acceptBig, bigJob, bigDetect, watchedOdds, watchPrice, watchBig, dumpBig, rumourText } from '../sim/bigjob.js';
 import { cargoSteps, cargoCustomsK } from '../sim/shady.js';
 import { gangName } from '../data/sanctions.js';
 import { h, money, num, date, dialog, confirmBox, toast, pctOf } from './dom.js';
 import { riskWords } from './shady.js';
 import { crewHint, parcelAboardLine } from './risk.js';
-import { bailOf } from './dark.js';
 import { crewPic } from './intel.js';
 import { showScene, scenesOn, nextDeal } from './scenes.js';
 import { sceneShipOf } from './sceneship.js';
 import { SKILLS } from '../sim/crew.js';
 import { concealEl } from './shiproles.js';
 
-const nameOf = (state, id) => state.companies[id]?.name ?? '?';
 
 // Ce qui arrive le jour dit, en une phrase entière par affaire (la traduction lit des phrases entières).
 function eventText(kind, j) {
@@ -68,10 +66,10 @@ export async function bigOfferDialog(app, note) {
       h('div', `Une semaine sans chargement ni déchargement dans le port d'attache du concurrent que vous visez, le jour dit (${BIG_KINDS.greve.days} jours).`),
       ...j.targets.map((x) => h('div.big-target', [
         h('div', x.trip.to === x.port
-          ? `${nameOf(state, x.cid)} · ${portName(x.port)} : argent livré sur place (${num(x.trip.nm)} milles) avant le ${date(x.trip.date, true)}.`
-          : `${nameOf(state, x.cid)} · ${portName(x.port)} : argent livré à ${portName(x.trip.to)}, le port voisin qui vous reste ouvert (${num(x.trip.nm)} milles), avant le ${date(x.trip.date, true)}.`),
+          ? `${companyName(state, x.cid)} · ${portName(x.port)} : argent livré sur place (${num(x.trip.nm)} milles) avant le ${date(x.trip.date, true)}.`
+          : `${companyName(state, x.cid)} · ${portName(x.port)} : argent livré à ${portName(x.trip.to)}, le port voisin qui vous reste ouvert (${num(x.trip.nm)} milles), avant le ${date(x.trip.date, true)}.`),
         customs(x.trip.to),
-        h('button.btn.small.danger', { onclick: () => close({ kind, target: x.cid }) }, `Viser ${nameOf(state, x.cid)}`),
+        h('button.btn.small.danger', { onclick: () => close({ kind, target: x.cid }) }, `Viser ${companyName(state, x.cid)}`),
       ])),
     ]);
   };
@@ -79,7 +77,7 @@ export async function bigOfferDialog(app, note) {
     h('p', [`À ${portName(o.from)}, ${gangName(o.from)} vous propose la grosse affaire de l'année, au choix. Payé `, h('b.pos', money(o.pay)), ' en liquide à la livraison ; elle compte comme une affaire noire dans ce pays. La marchandise occupe toute la cale.']),
     h('div.big-jobs', BIG_IDS.map((kind) => card(kind, close))),
     h('p.warn-text', `📣 Tout le monde le saura : dès que vous acceptez, la rumeur dit la région et la date (et le port visé, pour une grève). Chaque concurrent peut payer ${money(watchPrice(o))} la douane de cette région pour guetter : vos risques de fouille y doublent, jamais moins de ${pctOf(BIG.watchMin)}. Vous en seriez prévenu aussitôt, et pourriez jeter la cargaison par-dessus bord.`),
-    h('p', [`Si la douane trouve : navire confisqué (caution de ${money(bailOf(state, ship))}), amende de ${money(o.pay * 0.5)}, scandale (infamie +${DARK.caughtInfamy}, vertu −25, confiance et vertu plafonnées à ${capOut}/100), et rien n'arrive.`, crewHint(crew)]),
+    h('p', [`Si la douane trouve : navire confisqué (caution de ${money(bailOf(state, ship))}), amende de ${money(darkFine(o.pay))}, scandale (infamie +${DARK.caughtInfamy}, vertu −25, confiance et vertu plafonnées à ${capOut}/100), et rien n'arrive.`, crewHint(crew)]),
     concealEl(ship, steps),
     parcelAboardLine(company, ship, o.from),
     h('p.warn-text', `☠ Infamie +${BIG.infamy} : confiance et vertu plafonnées à ${cap}/100. Le jour de l'événement, l'ordre des mers perd ${Math.abs(BIG.order)} points.`),
@@ -107,7 +105,7 @@ export async function watchDialog(app, jobId) {
     title: 'Payer la douane pour guetter ?',
     body: h('div', [
       h('p', rumourText(state, j)),
-      h('p', `Pour ${money(price)}, la douane de la région « ${j.region} » guette la cargaison de ${nameOf(state, j.by)} : dans chacun de ses ports, les risques de fouille doublent, jamais moins de ${pctOf(BIG.watchMin)}.`),
+      h('p', `Pour ${money(price)}, la douane de la région « ${j.region} » guette la cargaison de ${companyName(state, j.by)} : dans chacun de ses ports, les risques de fouille doublent, jamais moins de ${pctOf(BIG.watchMin)}.`),
       h('p', 'Si elle trouve : rien n\'arrive, et vous en serez prévenu. Sinon, l\'argent est perdu. Le transporteur saura que la douane guette (pas qui l\'a payée), et peut jeter sa cargaison.'),
     ]),
     buttons: [{ label: 'Plus tard', value: null, kind: 'ghost' }, { label: `Payer la douane · ${money(price)}`, value: 'pay', kind: 'primary', attrs: state.companies[cid].cash < price ? { disabled: true } : {} }],
@@ -145,10 +143,10 @@ export function bigAlerts(state, cid, add) {
       continue;
     }
     const target = j.target === cid, paid = j.watch?.by === cid, watch = j.status === 'open' && !j.watch;
-    if (paid && !target) { add('info', '👁', `Vous avez payé la douane de la région « ${j.region} » pour guetter la cargaison de ${nameOf(state, j.by)}. Vous saurez si elle trouve.`, null, ['Douane payée', `région « ${j.region} » · le ${when}`]); continue; }
+    if (paid && !target) { add('info', '👁', `Vous avez payé la douane de la région « ${j.region} » pour guetter la cargaison de ${companyName(state, j.by)}. Vous saurez si elle trouve.`, null, ['Douane payée', `région « ${j.region} » · le ${when}`]); continue; }
     const text = watch ? `${rumourText(state, j)} ${watchPriceLine(j)}` : paid ? `${rumourText(state, j)} Vous avez payé la douane de la région pour guetter : vous saurez si elle trouve.` : rumourText(state, j);
     add(target ? 'urgent' : 'watch', K.icon, text, watch ? { bigWatch: j.id } : null,
-      [target ? 'Grève contre vous' : 'Rumeur', target ? `grève à ${portName(j.port)} le ${when}` : `${nameOf(state, j.by)} · région « ${j.region} » · le ${when}`]);
+      [target ? 'Grève contre vous' : 'Rumeur', target ? `grève à ${portName(j.port)} le ${when}` : `${companyName(state, j.by)} · région « ${j.region} » · le ${when}`]);
   }
 }
 function deliveredLine(j, when) {

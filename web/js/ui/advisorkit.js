@@ -2,8 +2,8 @@
 // contours sombres plus clairs côté lumière, dégradés tramés Bayer 4 × 4).
 // Coordonnées continues : le pixel (x, y) couvre [x, x + 1] ; l'axe du visage est x = CX = 40 (entre les pixels 39 et 40),
 // donc un visage est symétrique au pixel près.
+import { BAYER } from './pixel.js';
 export const W = 80, H = 80, CX = 40;
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 export const bay = (x, y) => (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
 
 export const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];

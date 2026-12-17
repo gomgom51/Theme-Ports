@@ -14,7 +14,7 @@ import { AI_STYLES } from '../data/aistyles.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { ageYears } from '../sim/economy.js';
 import { justWarn } from './risk.js';
-import { MAFIA } from '../sim/mafia.js';
+import { MAFIA, mafiaTies } from '../sim/mafia.js';
 
 const badge = (c, size = 34) => h('span.badge-wrap', { html: logoBadge(c.logo, c.color, size) });
 
@@ -138,7 +138,7 @@ function campaignForm(app, c) {
   if (k.partner != null && !others.some((o) => o.id === k.partner)) k.partner = null;
   const answers = new Map(others.map((o) => [o.id, P.partnerAnswer(state, o.id, c.id, me)]));
   if (k.step === 4 && k.partner == null) k.partner = others.find((o) => answers.get(o.id).ok)?.id ?? others[0]?.id ?? null;
-  const ties = P.mafiaBonus(state.companies[me]); // vos liens avec la Mafia : le front de ses navires frappe plus fort
+  const ties = mafiaTies(state.companies[me]); // vos liens avec la Mafia : le front de ses navires frappe plus fort
   const fronts = P.FRONT_IDS.map((id) => {
     const F = P.FRONTS[id], off = F.ships && !hasShips, on = k.front === id, mafia = id === 'ships';
     const title = off ? `${c.name} n'a aucun navire.` : mafia ? `+${pctOf(MAFIA.ties)} de pertes pour elle par étoile au-dessus de la première auprès des gangs (tous gangs confondus), jusqu'à +${pctOf(MAFIA.tiesMax)}.` : null;

@@ -286,10 +286,10 @@ export const EVIL = {
 export const RECORD_IDS = Object.keys(RECORDS);
 export const EVIL_IDS = Object.keys(EVIL);
 
-const book = (state, kind) => (kind === 'evil' ? (state.evil ??= {}) : (state.records ??= {}));
-export const recordHolder = (state, id, kind = 'record') => book(state, kind)[id] || null;
+const heldOf = (state, kind) => (kind === 'evil' ? (state.evil ??= {}) : (state.records ??= {}));
+export const recordHolder = (state, id, kind = 'record') => heldOf(state, kind)[id] || null;
 // (seulement les records d'aujourd'hui : une ancienne partie garde ceux qui ont été remplacés, sans qu'ils comptent)
-export const recordsHeld = (state, cid, kind = 'record') => Object.entries(book(state, kind)).filter(([id, r]) => r.holder === cid && (kind === 'evil' ? EVIL : RECORDS)[id]).map(([id]) => id);
+export const recordsHeld = (state, cid, kind = 'record') => Object.entries(heldOf(state, kind)).filter(([id, r]) => r.holder === cid && (kind === 'evil' ? EVIL : RECORDS)[id]).map(([id]) => id);
 
 // ---------- L'Armada ----------
 // Au travail : en mer (ni détourné, ni saisi), ou à quai à charger ou décharger.
@@ -357,7 +357,7 @@ export const recordSolid = (state, id, c) => solidValue(state, RECORDS[id], c);
 export const onPaper = (rec, id) => !!rec && rec.solid != null && !!RECORDS[id]?.solid && paperHeld(rec.value, rec.solid, RECORDS[id].min());
 export const stealFloor = (id) => Math.ceil(RECORDS[id].min() * HONOURS.stealShare);
 function checkRecords(state, notes, kind) {
-  const defs = kind === 'evil' ? EVIL : RECORDS, b = book(state, kind);
+  const defs = kind === 'evil' ? EVIL : RECORDS, b = heldOf(state, kind);
   const active = state.companies.filter((c) => !c.bankrupt);
   const solidOn = kind !== 'evil'; // les méfaits n'ont pas de part « papier »
   for (const [id, R] of Object.entries(defs)) {

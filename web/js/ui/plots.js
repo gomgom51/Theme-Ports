@@ -1,16 +1,15 @@
 // Interface des campagnes entre concurrents (côté cible et invitations ; le lancement est sur la carte du
 // concurrent, ui/rivals.js), de l'informateur et du débauchage d'un chargeur.
 import { CLIENTS } from '../data/clients.js';
-import { shipsOf, portName } from '../sim/core.js';
+import { shipsOf, portName, companyName } from '../sim/core.js';
 import { relationOf } from '../sim/clients.js';
 import * as P from '../sim/plots.js';
 import { h, money, date, dialog, confirmBox, toast, pctOf } from './dom.js';
 import { numMax1 } from '../sim/format.js';
 
-const nameOf = (state, id) => state.companies[id]?.name || '?';
 // Qui mène une campagne : un nom, ou deux (campagne commune), en phrases entières pour la traduction.
 function behind(state, p) {
-  const [a, b] = P.payersOf(p).map((id) => nameOf(state, id));
+  const [a, b] = P.payersOf(p).map((id) => companyName(state, id));
   return b ? `Derrière : ${a} et ${b}.` : `Derrière : ${a}.`;
 }
 
@@ -28,13 +27,13 @@ export function plotAlerts(state, cid, add) {
   }
   const rivals = { panel: 'victory', id: 'domination', tab: 'concurrents' };
   for (const p of P.plotsBy(state, cid)) {
-    const tg = nameOf(state, p.target);
+    const tg = companyName(state, p.target);
     add('info', P.FRONTS[p.front].icon, `Votre campagne contre ${tg} (${P.FRONTS[p.front].name.toLowerCase()}) court jusqu'au ${date(p.until, true)} : ${P.dealtText(p)} pour elle jusqu'ici.`, rivals,
       [`Campagne contre ${tg}`, `${P.dealtText(p)} · jusqu'au ${date(p.until, true)}`]);
   }
   for (const inv of P.openInvites(state, cid)) {
-    add('urgent', '📞', `${nameOf(state, inv.from)} vous propose une campagne commune contre ${nameOf(state, inv.target)}. Réponse avant le ${date(inv.until, true)}.`, { invite: inv.id },
-      [nameOf(state, inv.from), `campagne commune contre ${nameOf(state, inv.target)} · avant le ${date(inv.until, true)}`]);
+    add('urgent', '📞', `${companyName(state, inv.from)} vous propose une campagne commune contre ${companyName(state, inv.target)}. Réponse avant le ${date(inv.until, true)}.`, { invite: inv.id },
+      [companyName(state, inv.from), `campagne commune contre ${companyName(state, inv.target)} · avant le ${date(inv.until, true)}`]);
   }
 }
 
@@ -114,7 +113,7 @@ function darkRow(app, t) {
     const res = app.act(() => P.tipDark(state, me, t.shipId), { sound: 'pay' });
     if (res?.ok) { btn.disabled = true; btn.textContent = 'Dénoncé'; toast(`La douane est prévenue pour le ${t.name}.`, { timeout: 3000 }); }
   } }, t.tipped ? 'Déjà dénoncé' : `Dénoncer · ${money(T.price)}`);
-  return h('div.row', [h('span.grow', [`🐀 Le ${t.name} (`, h('span', { 'data-no-tr': '' }, nameOf(state, t.company)), `) porte une cargaison noire pour ${portName(t.to)} ; prochaine escale : ${portName(t.next)}.`]), btn]);
+  return h('div.row', [h('span.grow', [`🐀 Le ${t.name} (`, h('span', { 'data-no-tr': '' }, companyName(state, t.company)), `) porte une cargaison noire pour ${portName(t.to)} ; prochaine escale : ${portName(t.next)}.`]), btn]);
 }
 export async function showIntel(app, r) {
   const { state } = app;
@@ -128,7 +127,7 @@ export async function showIntel(app, r) {
       const res = app.act(() => P.tipOff(state, me, t.shipId));
       if (res?.ok) { btn.disabled = true; btn.textContent = 'Dénoncé'; toast(`La douane est prévenue pour le ${t.name}.`, { timeout: 3000 }); }
     } }, t.tipped ? 'Déjà dénoncé' : 'Dénoncer à la douane');
-    return h('div.row', [h('span.grow', [`📦 Le ${t.name} (`, h('span', { 'data-no-tr': '' }, nameOf(state, t.company)), `) cache un colis pour ${portName(t.to)} ; prochaine escale : ${portName(t.next)}.`]), btn]);
+    return h('div.row', [h('span.grow', [`📦 Le ${t.name} (`, h('span', { 'data-no-tr': '' }, companyName(state, t.company)), `) cache un colis pour ${portName(t.to)} ; prochaine escale : ${portName(t.next)}.`]), btn]);
   });
   await dialog({
     title: 'Ce que dit l\'informateur',

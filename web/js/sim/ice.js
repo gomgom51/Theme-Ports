@@ -79,6 +79,10 @@ export function iceOpen(state, id, t = state.t, ship = null) {
 
 // Prochain changement vu d'aujourd'hui : gel (le lieu est libre) ou dégel (il est pris).
 // known : date exacte annoncée (at) ; sinon la fenêtre [from, to] des dates possibles.
+// Ouvert aujourd'hui et encore à la date t : une coque classe glace profite de son allongement (ICE.iceClass jours), pour
+// un contrat comme pour une affaire noire, une mission des contacts ou la grosse affaire.
+export const iceOpenTill = (state, id, t, ship = null) => iceOpen(state, id, state.t, ship) && iceOpen(state, id, t, ship);
+
 export function iceForecast(state, id, ship = null) {
   const t = state.t, y = yearAt(t), e = ext(ship);
   const d = iceDates(state, id, y);

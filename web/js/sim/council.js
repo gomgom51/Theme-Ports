@@ -22,7 +22,7 @@ export const MEASURES = {
 };
 export const MEASURE_IDS = Object.keys(MEASURES);
 
-const book = (state) => (state.council ??= { m: null, next: 0, asked: null, fall: false });
+const councilState = (state) => (state.council ??= { m: null, next: 0, asked: null, fall: false });
 // Qui siège (ou null ; aussi la route de Grace, sim/advisors.js) : en séance de l'année, réputation COUNCIL.rep et COUNCIL.deeds hauts faits ; en séance
 // d'urgence, réputation COUNCIL.urgent, sans haut fait.
 export function seatOf(state, urgent = false) {
@@ -61,7 +61,7 @@ function held(state, C, urgent) {
 export function pickMeasure(state, cid, id, notes = null) {
   if (!MEASURES[id]) return { ok: false, msg: 'Mesure inconnue.' };
   if (!councilWaits(state, cid)) return { ok: false, msg: "Le conseil maritime n'attend pas de mesure de vous." };
-  const C = book(state), by = state.companies[cid], { urgent } = councilSession(state);
+  const C = councilState(state), by = state.companies[cid], { urgent } = councilSession(state);
   const start = state.t + COUNCIL.notice * D;
   C.m = { id, by: cid, at: state.t, start, end: start + COUNCIL.lasts * D, begun: false, urgent };
   held(state, C, urgent);
@@ -75,7 +75,7 @@ export function pickMeasure(state, cid, id, notes = null) {
 // Passer son tour : pas de mesure cette année (règle n° 2).
 export function skipMeasure(state, cid) {
   if (!councilWaits(state, cid)) return { ok: false, msg: "Le conseil maritime n'attend pas de mesure de vous." };
-  held(state, book(state), councilSession(state).urgent);
+  held(state, councilState(state), councilSession(state).urgent);
   return { ok: true };
 }
 // L'ordinateur : la chasse aux trafics contre une compagnie de l'ombre (un vertueux dès qu'une rivale est sur la liste
@@ -87,7 +87,7 @@ function aiMeasure(state, company) {
 }
 // Chaque jour : début et fin de la mesure, puis, le siège libre, la mesure de l'année ou celle de la séance d'urgence.
 export function councilDaily(state, notes) {
-  const C = book(state), m = C.m;
+  const C = councilState(state), m = C.m;
   if (orderOf(state) >= ORDER.rest) C.fall = false; // l'ordre revenu au repos : la prochaine chute aura sa séance d'urgence
   if (m) {
     if (!m.begun && state.t >= m.start) {

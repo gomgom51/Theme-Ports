@@ -5,8 +5,8 @@
 // recomposés à chaque image (8 images par seconde, comme la fiche du navire).
 // Les dessins se calent sur la hauteur : u = H / 150 (la salle mesure 2 × 1).
 import { ramp, registerBackdrop } from './pixelship.js';
+import { BAYER } from './pixel.js';
 
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const bay = (x, y) => BAYER[(y & 3) * 4 + (x & 3)] / 16;
 const ints = new Map();
 const I = (h) => {

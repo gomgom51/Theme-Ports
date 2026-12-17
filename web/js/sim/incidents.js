@@ -152,7 +152,9 @@ export function hullInsurance(state, ship, startCond, company) {
 export const STRICT_FLAGS = new Set(['NL', 'DE', 'FR', 'GR', 'US', 'CA', 'JP', 'AU', 'KR', 'SG']);
 export const DETENTION_REPAIR = 65;
 
-export const inspectionThreshold = (age) => (age > 20 ? 62 : 55);
+// Navire usé aux yeux d'un port exigeant : état sous `below` %, sous `belowOld` % passé `oldAge` ans (écrit tel quel à l'écran).
+export const WORN = { below: 55, belowOld: 62, oldAge: 20 };
+export const inspectionThreshold = (age) => (age > WORN.oldAge ? WORN.belowOld : WORN.below);
 // Autres seuils de la coque (marqués sur la barre d'état, ui/gauge.js) : sous SLOW_BELOW le navire ralentit,
 // sous STORM_SINK_BELOW une tempête de force 10 ou plus peut le couler (game.js) ; SEAWORTHY : l'assurance.
 export const SLOW_BELOW = 50, STORM_SINK_BELOW = 22;

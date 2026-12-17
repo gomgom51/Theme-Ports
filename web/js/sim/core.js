@@ -96,6 +96,7 @@ export function news(state, text, opts = {}) {
 }
 
 export const companyOf = (state, ship) => state.companies[ship.owner];
+export const companyName = (state, id) => state.companies[id]?.name ?? '?';
 export const shipsOf = (state, companyId) => state.ships.filter((s) => s.owner === companyId);
 // Concurrents encore en lice (ni la compagnie elle-même, ni les faillites).
 export const rivalsOf = (state, companyId) => state.companies.filter((c) => c.id !== companyId && !c.bankrupt);

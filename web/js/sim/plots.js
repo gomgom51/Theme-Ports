@@ -89,15 +89,13 @@ export function campaignPrice(state, target, step) {
   const S = CAMPAIGN.steps[step];
   return Math.max(10000, round10k(S.share * Math.max(CAMPAIGN.worthFloor, assetWorth(state, target))));
 }
-// Liens avec la Mafia d'une compagnie : la part de pertes en plus sur le front de ses navires (ses étoiles, sim/mafia.js).
-export const mafiaBonus = mafiaTies;
 // Ce qu'on peut annoncer avant de payer : prix, ce que la cible devrait perdre (fourchette), ce que coûte la campagne.
 // `by` : les commanditaires (ids), pour leurs liens avec la Mafia.
 export function campaignForecast(state, target, step, front, by = []) {
   const S = CAMPAIGN.steps[step];
   const price = campaignPrice(state, target, step);
   const payers = S.joint ? 2 : 1;
-  const mafia = front === 'ships' && by.length ? by.reduce((a, id) => a + mafiaBonus(state.companies[id]), 0) / by.length : 0;
+  const mafia = front === 'ships' && by.length ? by.reduce((a, id) => a + mafiaTies(state.companies[id]), 0) / by.length : 0;
   const base = (S.joint ? CAMPAIGN.jointBoost * price : price) * (1 + mafia);
   // Méfaits des commanditaires (sim/perks.js) : « Le marionnettiste » s'ébruite moins, parer « Le fossoyeur » coûte plus
   // cher à la cible (counter : ce qu'elle paie pour parer ; sans eux, ce que la campagne a coûté). Fixés au lancement.

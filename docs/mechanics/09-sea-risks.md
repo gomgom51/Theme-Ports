@@ -46,7 +46,7 @@ becomes debt; contract removed.
 
 ## Port-state inspection and detention
 
-- Threshold `inspectionThreshold(age)` = 55 (62 if > 20 y). Above it: never inspected.
+- Threshold `inspectionThreshold(age)` = 55 (62 if > 20 y): `WORN` in `sim/incidents.js`, written from it on the port page and in the guide. Above it: never inspected.
 - Single-hull tankers (`singleHull`, vieux pétrolier) without a reinforced hull: at every strict-flag call, 49 %
   chance of a check (`HULL_CHECK`): fine `max(250 k, 12 × gt)`, doubled at Valdez, Le Havre and Yokohama, trust −3, stain; shown before the contract and the
   departure (`hullLine` in `ui/risk.js`).
@@ -160,7 +160,8 @@ guards' tick box with the repel chance before → after, and in a yard port the 
 Failure: with the anti-piracy protection (`citadel`) → looting (40–140 k × size, 3–12 % of general/box/reefer/vehicle cargo,
 12–36 h); without → **hijack**: ransom `clamp(10 % ship value + 2 % cargo value, 150 k, 9 M)`, trust −3.
 Once the ransom is paid, the release is announced in the news when the ship sails again (`voyage.released`).
-Choice (rule 2): pay (free in 3–7 days) or negotiate (55 %, 30–60 days, trust −3 more). AI pays.
+Choice (rule 2): pay (free in 3–7 days) or negotiate (55 %, 30–60 days, trust −3 more): `PIRACY.release`, `deal`, `dealDays`;
+the window shows the exact negotiated price (`dealPrice`). AI pays.
 Repelled attacks count for the "Corsaire" deed. With Combattants at rank 3 (`repelBounty`), a repelled attack also pays
 an insurers' bonus of `FIGHTERS.reward` 60 % of a looting draw (`LOOT` 40–140 k × size), booked under « Sinistres,
 amendes et indemnités », in the news line, the ship log and the battle report. Only for an insured ship (owner's call

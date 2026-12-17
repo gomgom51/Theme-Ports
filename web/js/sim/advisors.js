@@ -106,7 +106,7 @@ export function chooseAdvisor(state, companyId, id) {
   A.unread = false;
   if (fresh) {
     A.done = A.done?.oneWay ? { oneWay: true } : {}; // le retour à vide normal n'est expliqué qu'une fois par partie
-    for (const s of stepsOf(state, c, id)) if (s.test()) A.done[s.key] = true;
+    for (const s of momentsOf(state, c, id)) if (s.test()) A.done[s.key] = true;
     A.recs = recordsHeld(state, c.id);
     A.watch = rivalMarks(state, c);
     A.tip = null;
@@ -130,7 +130,7 @@ const rankOf = (state, c) => {
 // La région qui basculerait le plus vite vers la compagnie (pas encore à elle, où elle fait déjà la plus grosse part).
 const nearSea = (state, c) => seaShares(state).filter((r) => r.ruler !== c.id && r.pts[c.id] > 0).sort((a, b) => seaShare(b, c.id) - seaShare(a, c.id))[0] || null;
 
-function stepsOf(state, c, id) {
+function momentsOf(state, c, id) {
   if (id === 'max') {
     const solo = activeCompanies(state).length < 2;
     return [
@@ -699,7 +699,7 @@ export function advisorsDaily(state, notes) {
       speak(state, notes, c, r.say, stageTitle(r));
     }
     // Les moments : une parole chacun (ré-armée si le moment ne tient plus).
-    for (const s of stepsOf(state, c, A.id)) {
+    for (const s of momentsOf(state, c, A.id)) {
       const ok = s.test();
       if (A.done[s.key]) { if (s.again && !ok) delete A.done[s.key]; continue; }
       if (!ok) continue;
