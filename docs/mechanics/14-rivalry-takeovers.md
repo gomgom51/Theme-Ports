@@ -40,7 +40,7 @@ The player picks **where** (front) and **how far** (step):
   (`jointBoost`, owner's number).
 - **Mafia ties** (owner's pick 2026-12-07, "players that have bonds with mafia ... hit harder"; since 0.037 from the
   gangs' stars, owner's pick 2026-12-10): on the ships front only, the loss is × (1 + `MAFIA.ties` 5 % × every star above
-  ★1, all gangs together), capped at `MAFIA.tiesMax` 80 % (`mafiaTies` in `sim/mafia.js`, `mafiaBonus` in `plots.js`; the
+  ★1, all gangs together), capped at `MAFIA.tiesMax` 80 % (`mafiaTies` in `sim/mafia.js`, read by `plots.js`; the
   old `CAMPAIGN.mafia` per infamy point is gone). In a joint campaign each payer brings its own ties for its half (the average).
   Price, parry and leak odds are unchanged. Shown on the ships tile (« Vos liens : +N % », or « Plus fort avec des
   étoiles chez les gangs »; the rule in its tooltip) and as a line under the forecast; the victim's rumour range includes it

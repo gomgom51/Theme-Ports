@@ -8,7 +8,7 @@ Many threads change the same files. The code review of 2026-11-28 found what tha
 - two drawing styles side by side.
 
 These rules stop it from coming back. The mechanical ones (✓) are checked by `node tools/code-check.mjs`.
-It runs in about a second, and `npm test` and CI run it on every PR. The tool prints the file, line and rule.
+It runs in about three seconds (`--fast` skips the load test of rule 8), and `npm test` and CI run it on every PR. The tool prints the file, line and rule.
 
 ## Buttons (owner's picks, button review 2026-12-07)
 
@@ -31,18 +31,20 @@ It runs in about a second, and `npm test` and CI run it on every PR. The tool pr
 | Build the interface | `h()`, `dialog`, `confirmBox`, `toast` | `ui/dom.js` |
 | Fold away a section that stays open across panel refreshes (one look for every fold) | `fold(key, summary, children)`, `setFold(key, open)` to open it before showing its panel | `ui/dom.js` |
 | A 1–5 rating | `gradeEl` (one rising-bars icon) | `ui/grade.js` |
-| Rivals of a company, office level of a company | `rivalsOf`, `levelOf` | `sim/core.js` |
+| Rivals of a company, office level of a company, a company's name from its id | `rivalsOf`, `levelOf`, `companyName` | `sim/core.js` |
+| Is a port open for this ship today and still at a date (seasonal ice; an ice-class hull counts) | `iceOpenTill(state, port, t, ship)` | `sim/ice.js` |
 | A ship's result since purchase and its yearly return on its price (« Rentabilité », trade cargo on board at cost) | `shipYield`, `shipStock` | `sim/core.js` |
 | Office level rules (tiers, music steps) | `OFFICE_TIERS`, `officeTier`, `musicStep`, `reachedTier`, `shownTier` | `data/offices.js` |
 | Ship proportions for every drawing | `SHIP_ART` | `ui/shipshapes.js` |
 | A map ship's pixel measures, palette, pace and smoke (side view and turned views) | `shipDims`, `paceOf`, `sootOf`, `smokePlan`, `INK`, `WHITE`… | `ui/mapships.js` |
-| A ship in an event scene (real model, to scale, chunky) | `sceneShip`, `sceneShipOf` | `ui/sceneship.js` |
-| Pixel colours in an `ImageData` drawing (hex → integer, mix two, 4 × 4 dither), a ship's sprite above the waterline | `toInt`, `mixInt`, `bay`; `shipSprite(S)` | `ui/pixelship.js`; `ui/showroompx.js` |
+| A ship in an event scene (real model, to scale, chunky); someone else's ship in a film (neutral hull, no name) | `sceneShip`, `sceneShipOf`; `worldShip`, `WORLD_HULL` | `ui/sceneship.js` |
+| Pixel colours in an `ImageData` drawing (hex → integer, mix two, 4 × 4 dither), a ship's sprite above the waterline | `toInt`, `mixInt`, `bay`; `shipSprite(S)`; the dither table `BAYER` | `ui/pixelship.js`; `ui/showroompx.js`; `ui/pixel.js` |
 | The office in a scene | `officeShot`, `drawOfficeShot` | `ui/officescene.js` |
 | A computer rival's play style settings (debt, renewal age, tastes, attack…) | `styleOf(company)` (neutral for humans and companies with no style) | `data/aistyles.js` |
 | Contracts and trades a ship could take now (sorted by profit per day), best port to sell its cargo | `jobOptions`, `bestOutlet` (AI and captain at the helm) | `sim/ai.js` |
 | A ship waiting for the player's orders (counts, alerts, auto-resume, Tab) | `waitsForOrders`, not `isIdle` (which also counts ships on standing orders); `onOrders` | `sim/orders.js` |
-| Risk shown before a decision (rule 1) | `riskLines`, `shadyLines`, `darkLines`, `piracyLine`, `patrolLine`, `iceLines` | `ui/risk.js`, `ui/shady.js`, `ui/dark.js`, `ui/piracy.js`, `ui/panel-ship.js` |
+| Risk shown before a decision (rule 1) | `riskLines`, `shadyLines`, `darkLines`, `piracyLine`, `patrolLine`, `iceLines`; colour of a customs risk `levelClass` | `ui/risk.js`, `ui/shady.js`, `ui/dark.js`, `ui/piracy.js`, `ui/panel-ship.js` |
+| What a seizure would cost (bail, ransom, the fine on a dark cargo found), the parcel hold, the pirates' deal | `bailOf`, `darkFine`, `RANSOM`; `PARCEL_HOLD`; `dealPrice`, `PIRACY.release` / `dealDays` | `sim/dark.js`; `sim/shady.js`; `sim/piracy.js` |
 
 If a helper you need is missing, add it to the file in the table and import it. Don't write a local copy "just
 for this file". If the helper is not in the table yet, add a row.
@@ -81,12 +83,18 @@ for this file". If the helper is not in the table yet, add a row.
      Move them to `fillDefaults` when you touch that code.
 4. ✓ **Names say what they do.** `book(state, …)` records money. `money(x)` writes a sum. Since the review,
    `money(state, …)` no longer exists in the simulation.
+   - One name, one meaning. A local helper that fetches a record from the save is named for it (`orderState`,
+     `councilState`, `heldOf`), never `book`. Don't write a second `regionOf` or `stepsOf` with another meaning: import
+     the shared one, or pick a name of your own (the 2026-12-17 review renamed seven such pairs).
+   - No second name for the same function (`export const a = b`): it hides who calls what, and one of them (`mafiaBonus`)
+     made the game crash at load when files loaded in another order.
 5. ✓ **The simulation stays pure.** `web/js/sim/` imports nothing from `ui/` and never touches `document`,
    `window` or storage. This keeps it testable in node, by the balance tools and by the save tests.
    - Random draws only use the `Rng` that is passed in (`Math.random` is used once, for a new game's seed).
    - A new draw reshuffles every later event for a seed. Mention it in the PR if balance results matter.
 6. ✓ **No dead code.**
-   - An exported function that nothing uses, or an import a file doesn't use, fails the check.
+   - An exported function that nothing uses, an import a file doesn't use, or a local name (function or constant at the
+     top of a file) that nothing reads, fails the check.
    - A deliberate exception goes in `KEEP_EXPORTS` (`tools/code-check.mjs`), with its reason.
    - When you remove a feature, remove its helpers, styles and `en.js` entries in the same PR.
 7. **One definition per knob.** A tuning value lives in one exported constant. The tuning knobs are listed in
@@ -97,8 +105,16 @@ for this file". If the helper is not in the table yet, add a row.
 8. **Import direction.**
    - `data/` ← `sim/` ← `ui/` ← `main.js`.
    - `sim/core.js` should only import `sim/util.js`.
-   - Today the simulation has 9 import cycles (`node tools/code-check.mjs --cycles`). Don't add one. When you
-     touch those files, break one by moving the shared function down (into `core.js`, or a small new module).
+   - ✓ Today 16 modules of the simulation are caught in two import loops (`node tools/code-check.mjs --cycles`): one around
+     `core` / `economy` / `ice` / `equipment` / `honours` / `clients`, one around the shadow trade (`dark`, `mafia`,
+     `shady`, `plots`, `shadow`, `victory`, `takeover`, `actions`, `depot`, `hurricanes`). The check fails when a new
+     module joins a loop or two loops join (`KNOWN_KNOTS`). When you touch those files, break one by moving the shared
+     function down into a leaf module (`sim/regions.js` and `sim/perks.js` are built that way), and take the module off
+     the list.
+   - ✓ Every module of `sim/` and `data/` must load first and alone. Inside a loop, a module that reads an imported name
+     while the files load (`export const a = imported`, a table built from an imported function) crashes with « Cannot
+     access … before initialization » when another file happens to load first: a black screen. The check loads each one
+     in its own process.
 9. **Texts.**
    - French is the source, and the English entry goes in `en.js` in the same change.
    - Sentences are whole templates (`…${x}…`), never glued with `+`.
@@ -126,7 +142,7 @@ for this file". If the helper is not in the table yet, add a row.
 
 ## Before opening a PR
 
-- `node tools/code-check.mjs` (one second).
+- `node tools/code-check.mjs` (about three seconds).
 - A branch that started before a clean-up: merge main first and re-run the check. A helper the other side
   removed only fails on screen, when that line runs.
 - Added or changed a text: `node tools/i18n-check.mjs 0` (a few seconds).
@@ -135,8 +151,9 @@ for this file". If the helper is not in the table yet, add a row.
 
 ## Known debt (not fixed yet)
 
-- 9 import cycles in the simulation (list: `node tools/code-check.mjs --cycles`).
-- About 100 scattered `??=` defaults in `sim/` (rule 3; it was 80 at v0.009).
+- 16 simulation modules in two import loops (rule 8; list: `node tools/code-check.mjs --cycles`).
+- About 280 `??=` in `sim/` (rule 3; 80 at v0.009, 100 at v0.020), not all on stored fields.
+- About 60 random ranges in `sim/` written in place (`rng.int(10, 20)`) instead of a named knob. When one is shown to the
+  player, move it to a knob and write the screen text from it (rule 7), as `PARCEL_HOLD` and `PIRACY.release` were.
 - `en.js` still holds entries no code uses any more. Composed texts make automatic pruning unreliable, so remove
   entries by hand when you remove their text.
-- The body text uses the operating system's font. Waiting for the owner's choice.

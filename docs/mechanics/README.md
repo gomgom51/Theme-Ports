@@ -68,8 +68,8 @@ Key cross-links (each is explained in the target file):
 | **Net worth** (`netWorth`) | campaign price (share of the target's net worth); office level → takeover eligibility, reputation victory level, prospecting; cargo-loan cap; AI embargo-fine ceiling; takeover size test and price; family-first "biggest rival" |
 | **Ship condition** | incident rate, sinking, speed, inspection/detention, insurance validity (`SEAWORTHY` 40), ship value, AI repair decisions |
 | **Embargo taint** (`ship.taint`) | sanctions fine on arrival in an enforcing port; feeds "Briseur d'embargo" misdeed |
-| **Gang trust** (`company.trust[port]`) | opens that gang's board of dark jobs (≥ 2 parcels from that port, shown in three worded levels); shadow home port starts at 2 |
-| **Seasonal ice** | contract availability, escort fees, NSR routing, used market (no listings in ice) |
+| **Mafia stars** (`company.mafia[port]`, ✮1–✮4, `sim/mafia.js`) | contacts and favours from ✮2, that gang's board of dark jobs from ✮3 (only jobs at or below your star), city perks (papers, a late job forgiven, no customs search); a shadow home starts at ✮2 |
+| **Seasonal ice** | contract availability, dark jobs, contacts and the big job (an ice-class hull gets `ICE.iceClass` more days each side, `iceOpenTill`), escort fees, NSR routing, used market (no listings in ice) |
 | **World events** | world prices, freight, cycle, ship index, canals, strikes, oil-crisis contract purge |
 
 ## Where do I change…? (quick lookup)
@@ -100,7 +100,7 @@ Key cross-links (each is explained in the target file):
 | Order of the seas (what moves it, drift, world events' push, warnings, the six rules that slide) | `ORDER` (`world`: events and step), `PREMIUM_REP`, `PREMIUM_SHARE` in `sim/order.js`; warnings `ORDER_SAY` in `sim/game.js`; table in [10](10-world-events.md) |
 | Maritime council (seat, yearly measure, notice, length, effects) | `COUNCIL`, `councilOn`, `charterK` in `sim/order.js`; seat and choice in `sim/council.js` (`MEASURES`), window in `ui/council.js` |
 | Head-office costs past twelve ships (free ships, step), and the rivals' fleet limit | `FLEET` in `sim/core.js`; `AI_OVERHEAD_SHARE`, `AI_OVERHEAD_MAX`, `shipLimit` in `sim/ai.js`; screens in `ui/fleetcost.js` |
-| Advisors: stage, moment and monthly-tip thresholds | `ADVISE` in `sim/advisors.js` (stages: `routeOf`; moments: `stepsOf`) |
+| Advisors: stage, moment and monthly-tip thresholds | `ADVISE` in `sim/advisors.js` (stages: `routeOf`; moments: `momentsOf`) |
 | Standing orders (gates, captain's fee, repair thresholds, call delays) | `ORDERS`, `canLine`, `canCaptain` in `sim/orders.js` |
 | AI behaviour | `sim/ai.js` (+ `aiTakeover` in takeover.js, `aiPlots` in plots.js, dark-job AI in dark.js); play styles `AI_STYLES` in `data/aistyles.js`, fleet renewal `AI_RENEW` in `sim/ai.js` |
 | Player-facing text | French string in code + English entry in `web/js/i18n/en.js`, then `node tools/i18n-check.mjs` (fails on any French left in English, glued fragments included) and `node tools/i18n-screens.mjs` (same, on the real screens) |

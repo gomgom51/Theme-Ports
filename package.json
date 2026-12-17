@@ -2,7 +2,7 @@
   "name": "port-dattache",
   "private": true,
   "type": "module",
-  "description": "Port d'Attache : jeu de gestion de compagnie maritime (Android et navigateur).",
+  "description": "Port d'Attache : jeu de gestion de compagnie maritime (PC, dans le navigateur).",
   "scripts": {
     "start": "python3 -m http.server 8080 --directory web",
     "test": "node tools/code-check.mjs && node tests/routing.test.mjs && node tests/sim.test.mjs 3 12345 && node tests/saves.test.mjs && node tools/i18n-check.mjs && node tools/icons-check.mjs && node tools/i18n-screens.mjs",

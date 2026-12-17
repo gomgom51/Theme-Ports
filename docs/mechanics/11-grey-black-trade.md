@@ -105,7 +105,7 @@ crew (customs, concealment, crew, patrol) × fine pass `expect` 3 % (`takeParcel
   loaded, so a misdeed lost on the way changes nothing on board ([15](15-victories-honours.md)). The holder of « Le couteau dans le
   bureau » is paid 15 % more by the gangs (`gangPay`: at the offer for a dark job or a quay proposal, at loading for
   a parcel of the pool; the fine, 3 × the pay, follows).
-  - Found → fine `max(500 k, 3 × pay)`, ship held 10–25 days, virtue −15, stain. In a corrupt port
+  - Found → fine `max(500 k, 3 × pay)`, ship held 10–25 days (`PARCEL_HOLD` in `sim/shady.js`, written from it on screen), virtue −15, stain. In a corrupt port
     (corruption > 0.15) a human chooses: pay, or **bribe** (35 % of the fine, success = corruption
     level; success: virtue −2, out in 12 h; failure: fine ×1.5, 1.5× days, virtue −5 more).
   - At destination → paid in cash (`discret` book), "Le passeur" counter, shadow lender quota,
@@ -191,7 +191,10 @@ wait on a board you can see and plan around, and saying no costs nothing.
   `DARK.board` (30) days, then the next one replaces it; a job taken leaves its slot empty the same time
   (`at[slot]`, `boardNext`). At your own shadow home a private board (`company.darkBoard[port]`) adds one job every
   `DARK.homeCooldown` (7) days that nobody else sees. A job's pay is stored as `base` and priced for whoever reads it
-  (`boardPay`: gang perk, rivalry). Nothing is rolled at arrival; frozen ports post nothing. Boards are refreshed daily
+  (`boardPay`: gang perk, rivalry). Nothing is rolled at arrival; frozen ports post nothing. Ice counts the ship (owner's
+  ask 2026-12-17): an ice-class hull docked at Sabetta in its longer window (`ICE.iceClass` days each side) reads the board,
+  activates its contacts and takes jobs whose port stays open for it until the deadline (`iceOpenTill(state, port, t, ship)`
+  in `sim/ice.js`, the same test as contracts and the big job). Boards are refreshed daily
   (`darkDaily`) and when an AI ship calls.
 - **Read only at the quay** (owner's pick 2026-12-09, « just hide the contracts before we come into port »): the port page
   and the shadow medal page (`boardLines` → `gangCard` in `ui/mafia.js`, Mafia theme) show the gang's star, its perks and the
@@ -247,7 +250,7 @@ The three newest kinds have their own delivery and aftermath films (`ui/darkfilm
   migrants ×2.2 (people can be heard), weapons, drugs and sanctioned cargo ×1.7, toxic waste ×1.5, counterfeits and
   cigarettes ×1.3 (cartons blend into the cargo); the big job keeps `DARK.detect` 1.7, the VIP its own rule. Caught → the
   secret file goes public (`revealFile`), infamy +10, virtue −25, fine 50 % of pay, ship **confiscated by justice**
-  (bail `max(1 M, 60 % value)` or abandon), and a star lost with the gang that gave the job (`loseStar`). Delivered → cash,
+  (bail `max(1 M, 60 % value)`, `bailOf`, or abandon), and a star lost with the gang that gave the job (`loseStar`). Delivered → cash,
   "Le couteau" counter, a mission for that gang (`onMission(…, 'dark')`, sanctioned cargo included), the kind's virtue (toxic waste −10), order of the seas −1.5 (`SANCTION.order`: half for sanctioned cargo), aftermath
   news and film for black jobs only.
   Late → no pay, one mission erased (`loseMission`) and a grudge at the origin (`lateGrudge`), except at your own shadow
@@ -298,7 +301,8 @@ The three newest kinds have their own delivery and aftermath films (`ui/darkfilm
 - **Grudge**: each call at that port → 30 % seizure. Shown on the map (thin black line under the port's name, a fedora and "Gang hostile" on
   hover) and on the port card with its end date; AI avoids those ports.
 - **Seizure choice** (rule 2, `resolveSeized`): pay ransom (ship `max(500 k, 35 % value)`, crew
-  `150 k + 120 k × crew level`, justice bail as above; freed in 2–5 / 10–20 days) or abandon (ship
+  `150 k + 120 k × crew level`, justice bail as above; all in `RANSOM` in `sim/dark.js`, with `bailOf` and `darkFine` (half the
+  pay) that the offer cards call; freed in 2–5 / 10–20 days) or abandon (ship
   lost; abandoning a crew hires a new level-0 crew for 60 k$, XP lost; both cost virtue −8 for gangs).
 - Before any dark job that would cross the blacklist line (including the +10 if caught), the player
   is warned (`crossesLine`).
