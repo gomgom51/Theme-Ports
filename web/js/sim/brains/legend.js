@@ -3,14 +3,14 @@
 // (Réglé comme une horloge), les appels d'offres (L'ami des villes), puis le plus à portée de Le brise-glace, Le coup
 // de l'année ou L'Armada (une flotte de 18 gardée six mois, toute au travail en même temps deux fois : pas de désarmement). Toujours des voyages « solides » (cale à moitié
 // pleine et payants) : un record tenu sur le papier se reprend. Règles : sim/honours.js (RECORDS, HONOURS, onTripPaid).
-import { PORTS, PORT_IDS } from '../../web/js/data/ports.js';
-import { SHIP_TYPES } from '../../web/js/data/ships.js';
-import * as eco from '../../web/js/sim/economy.js';
-import { assetWorth } from '../../web/js/sim/core.js';
-import { hon, HONOURS, RECORDS, recordHolder, recordsHeld, FAMILIES, LEGAL_GOODS } from '../../web/js/sim/honours.js';
-import { tenderAt } from '../../web/js/sim/trade.js';
-import { shipDwt } from '../../web/js/sim/tech.js';
-import { m, D } from './base.mjs';
+import { PORTS, PORT_IDS } from '../../data/ports.js';
+import { SHIP_TYPES } from '../../data/ships.js';
+import * as eco from '../economy.js';
+import { assetWorth } from '../core.js';
+import { hon, HONOURS, RECORDS, recordHolder, recordsHeld, LEGAL_GOODS } from '../honours.js';
+import { tenderAt } from '../trade.js';
+import { shipDwt } from '../tech.js';
+import { D } from './base.js';
 
 const ICE = new Set(PORT_IDS.filter((p) => PORTS[p].ice));
 const fam = (type) => SHIP_TYPES[type].holds[0];

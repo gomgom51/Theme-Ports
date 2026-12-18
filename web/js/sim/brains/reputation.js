@@ -2,18 +2,17 @@
 // faits choisis pour être à portée (Le Juste, Mers propres, Sans tache, École de la mer, puis Main tendue ou Lanceur
 // d'alerte), le niveau 3 (VICTORY.repLevel), puis tenir six mois à 100. Règles : sim/victory.js, sim/core.js (TRUST, VIRTUE_SOURCES),
 // sim/trust.js (cible de confiance), sim/honours.js (DEEDS).
-import { SHIP_TYPES } from '../../web/js/data/ships.js';
-import { GOODS, OIL_GOODS, USEFUL_GOODS, FOSSIL_GOODS } from '../../web/js/data/goods.js';
-import * as eco from '../../web/js/sim/economy.js';
-import * as act from '../../web/js/sim/actions.js';
-import { VIRTUE_SOURCES, standing, shipsOf, levelOf, assetWorth } from '../../web/js/sim/core.js';
-import { aidVirtue } from '../../web/js/sim/dark.js';
-import { tipDark, tipDarkCheck, CAMPAIGN } from '../../web/js/sim/plots.js';
-import { hon, deedCount, HONOURS } from '../../web/js/sim/honours.js';
-import { pointsEarned, XP_STEPS } from '../../web/js/sim/crew.js';
-import { tenderAt } from '../../web/js/sim/trade.js';
-import { VICTORY } from '../../web/js/sim/victory.js';
-import { m, D } from './base.mjs';
+import { SHIP_TYPES } from '../../data/ships.js';
+import { GOODS, OIL_GOODS, USEFUL_GOODS, FOSSIL_GOODS } from '../../data/goods.js';
+import * as eco from '../economy.js';
+import * as act from '../actions.js';
+import { VIRTUE_SOURCES, standing, shipsOf, levelOf } from '../core.js';
+import { aidVirtue } from '../dark.js';
+import { tipDark, tipDarkCheck } from '../plots.js';
+import { hon, HONOURS } from '../honours.js';
+import { tenderAt } from '../trade.js';
+import { VICTORY } from '../victory.js';
+import { D } from './base.js';
 
 const dirty = (g) => (GOODS[g]?.pollution || 0) >= 0.2; // ☣ : ce qui casse « Mers propres »
 // Familles qui ont assez de cargaisons propres (pas de pétrolier ni de chimiquier : tout ce qu'ils portent salit).

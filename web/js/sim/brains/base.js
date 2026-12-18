@@ -1,37 +1,45 @@
-// Joueurs experts (outil d'équilibrage, pas en CI) : la base commune aux quatre.
-// Un expert s'assoit à la place d'un joueur (company.human) : il n'agit qu'avec les actions du joueur (sim/actions.js et
-// les boutons des autres modules), lit ce que montrent les écrans et répond à chaque question posée au joueur
-// (encaissements, saisies, pirates, offre de rachat, invitations, conseil). Aucun raté volontaire, aucun raccourci de l'IA.
-// Son « cerveau » (domination.mjs, reputation.mjs, legend.mjs, shadow.mjs) dit ce qu'il vise ; la base fait tourner les
-// navires comme un armateur soigneux et défend la compagnie. Guide : docs/balance/experts.md.
-import { PORTS, PORT_IDS } from '../../web/js/data/ports.js';
-import { SHIP_TYPES, SURVEY } from '../../web/js/data/ships.js';
-import * as eco from '../../web/js/sim/economy.js';
-import * as act from '../../web/js/sim/actions.js';
-import { Rng, HOURS_PER_DAY } from '../../web/js/sim/util.js';
-import { shipsOf, netWorth, assetWorth, levelOf, contractById, fleetFree, fleetStep, creditLimit, fleetValue, isIdle, standing, seizureLimit } from '../../web/js/sim/core.js';
-import { jobOptions, bestOutlet, carryCargo } from '../../web/js/sim/ai.js';
-import { inspectionThreshold, strictRisk, INCIDENT_BASE, wearRisk } from '../../web/js/sim/incidents.js';
-import { surveyOpen, surveyLate, surveyDaysLeft, surveyQuote, surveyEstimate, refitDue } from '../../web/js/sim/survey.js';
-import { collect, resolution, arbitrationOdds } from '../../web/js/sim/payments.js';
-import { reportClient } from '../../web/js/sim/clients.js';
-import { resolveSeized, grudgeAt } from '../../web/js/sim/dark.js';
-import { resolveCase } from '../../web/js/sim/shady.js';
-import { resolveHijack } from '../../web/js/sim/piracy.js';
-import { askReprieve } from '../../web/js/sim/takeover.js';
-import { openInvites, answerInvite, inviteCheck, plotsAgainst, plotsBy, counterPlot, orderCampaign, campaignCheck, campaignPrice } from '../../web/js/sim/plots.js';
-import { councilWaits, pickMeasure } from '../../web/js/sim/council.js';
-import { VICTORY_KINDS, victoryProgress, victoryOn } from '../../web/js/sim/victory.js';
-import { train, pointsFree, rank, MAX_RANK } from '../../web/js/sim/crew.js';
-import { installEquipment, hasEquip, canEquip } from '../../web/js/sim/equipment.js';
-import { canProspect, startProspect } from '../../web/js/sim/prospect.js';
-import { tankOf } from '../../web/js/sim/tech.js';
-import { auctionOpen, nextBid, auctionResale, auctionBid } from '../../web/js/sim/auction.js';
-import { isSeasonal } from '../../web/js/sim/ice.js';
-import { deedCount, recordsHeld } from '../../web/js/sim/honours.js';
-import { stormAhead, hurricaneOptions, crewPick, decideHurricane } from '../../web/js/sim/hurricanes.js';
-import { yardDealOpen, takeYardDeal } from '../../web/js/sim/yarddeal.js';
-import { BUILD_OPTIONS } from '../../web/js/data/tech.js';
+// Les cerveaux qui jouent pour gagner : la base commune aux quatre chemins de victoire. Deux usages (choix du propriétaire
+// 2026-12-18 : « l'IA doit être bonne pour ce qu'elle cherche à atteindre, son but avant son style ») :
+// - les joueurs experts (tools/experts/play.mjs, outil d'équilibrage, pas en CI) : assis à la place d'un joueur
+//   (company.human), ils n'agissent qu'avec les actions du joueur (sim/actions.js et les boutons des autres modules),
+//   lisent ce que montrent les écrans et répondent à chaque question posée au joueur (encaissements, saisies, pirates,
+//   offre de rachat, invitations, conseil), sans raté ni raccourci de l'IA. Guide : docs/balance/experts.md ;
+// - les dirigeants de l'ordinateur (sim/leaders.js) : une compagnie de l'IA menée par le cerveau de son plan ; le jeu
+//   décide pour elle ce qu'il décide pour toute IA (encaissements, saisies, ouragans), et elle rate comme l'IA selon la
+//   difficulté (aiMisses : le deuxième meilleur fret, une campagne pas parée). Sa mémoire vit dans la sauvegarde
+//   (company.ai.leader.mind), en objets simples.
+// Le « cerveau » (domination.js, reputation.js, legend.js, shadow.js) dit ce qu'il vise ; la base fait tourner les
+// navires comme un armateur soigneux et défend la compagnie.
+import { PORTS, PORT_IDS } from '../../data/ports.js';
+import { SHIP_TYPES, SURVEY } from '../../data/ships.js';
+import * as eco from '../economy.js';
+import * as act from '../actions.js';
+import { Rng, HOURS_PER_DAY } from '../util.js';
+import { shipsOf, netWorth, assetWorth, levelOf, contractById, fleetFree, fleetStep, creditLimit, fleetValue, isIdle, standing, seizureLimit } from '../core.js';
+import { jobOptions, bestOutlet, carryCargo } from '../ai.js';
+import { inspectionThreshold, strictRisk, INCIDENT_BASE, wearRisk } from '../incidents.js';
+import { surveyOpen, surveyLate, surveyDaysLeft, surveyQuote, surveyEstimate, refitDue } from '../survey.js';
+import { collect, resolution, arbitrationOdds } from '../payments.js';
+import { reportClient } from '../clients.js';
+import { resolveSeized, grudgeAt } from '../dark.js';
+import { resolveCase } from '../shady.js';
+import { resolveHijack } from '../piracy.js';
+import { askReprieve } from '../takeover.js';
+import { openInvites, answerInvite, inviteCheck, plotsAgainst, plotsBy, counterPlot, orderCampaign, campaignCheck, campaignPrice } from '../plots.js';
+import { councilWaits, pickMeasure } from '../council.js';
+import { VICTORY_KINDS, victoryProgress, victoryOn } from '../victory.js';
+import { train, pointsFree, rank, MAX_RANK } from '../crew.js';
+import { installEquipment, hasEquip, canEquip } from '../equipment.js';
+import { canProspect, startProspect } from '../prospect.js';
+import { tankOf } from '../tech.js';
+import { auctionOpen, nextBid, auctionResale, auctionBid } from '../auction.js';
+import { isSeasonal } from '../ice.js';
+import { deedCount, recordsHeld } from '../honours.js';
+import { stormAhead, hurricaneOptions, crewPick, decideHurricane } from '../hurricanes.js';
+import { yardDealOpen, takeYardDeal } from '../yarddeal.js';
+import { BUILD_OPTIONS } from '../../data/tech.js';
+import { aiMisses } from '../../data/aistyles.js';
+import { money } from '../format.js';
 
 export const D = HOURS_PER_DAY;
 export const YEAR = 365 * D;
@@ -52,29 +60,49 @@ export const BASE = {
 const YARD_CASH = 0.3; // part du prix d'une commande qui compte au choix du chantier (le reste revient dans la cote)
 const fleetPoints = (typeId) => Math.max(0.4, Math.sqrt(SHIP_TYPES[typeId].dwt / 50000));
 
+// Une table gardée dans un objet simple (sauvegardable) : l'interface d'une Map (get, set, has, delete) et d'un Set (add).
+const keyed = (o) => ({
+  get: (k) => o[k], has: (k) => k in o, delete: (k) => delete o[k],
+  set(k, v) { o[k] = v; return this; }, add(k) { o[k] = 1; return this; },
+  keys: () => Object.keys(o),
+});
+
 export class Expert {
-  constructor(st, ctx, cid, brain, log = null) {
-    this.st = st; this.ctx = ctx; this.cid = cid; this.brain = brain; this.log = log;
+  // opts : log (fonction : chaque décision importante), report (le relevé des outils : étapes, relevés mensuels),
+  // mind (la mémoire, un objet simple : celle d'un dirigeant vit dans la sauvegarde), leader (un dirigeant de l'IA).
+  constructor(st, ctx, cid, brain, { log = null, report = false, mind = {}, leader = false } = {}) {
+    this.st = st; this.ctx = ctx; this.cid = cid; this.brain = brain; this.log = log; this.report = report; this.leader = leader;
     this.K = { ...BASE, ...(brain.knobs || {}) };
-    this.wait = new Map(); // navire → heure avant laquelle on ne le regarde plus
-    this.idleSince = new Map();
-    this.cameFrom = new Map(); // navire → port quitté à vide (on n'y retourne pas aussitôt)
-    this.retire = new Set(); // navires à vendre dès qu'ils sont libres et vides (montée en gamme)
-    this.threats = new Set(); // campagnes dont la rumeur est arrivée
+    this.rng = null; // un dirigeant reçoit le hasard de la journée (sim/game.js) ; un expert passe par state.rng
+    const M = (this.mind = mind);
+    this.wait = keyed(M.wait ??= {}); // navire → heure avant laquelle on ne le regarde plus
+    this.idleSince = keyed(M.idle ??= {});
+    this.cameFrom = keyed(M.from ??= {}); // navire → port quitté à vide (on n'y retourne pas aussitôt)
+    this.retire = keyed(M.retire ??= {}); // navires à vendre dès qu'ils sont libres et vides (montée en gamme)
+    this.threats = keyed(M.threats ??= {}); // campagnes dont la rumeur est arrivée
     this.marks = {}; // dates des étapes (le relevé de la partie)
     this.sheet = []; // un relevé par mois
     this.events = []; // ce qui s'est passé d'important (rachats, campagnes, liste noire…)
     this.storms = { avoid: 0, cross: 0 }; // réponses aux ouragans (le relevé)
-    brain.init?.(this);
+    if (M.mem === undefined) brain.init?.(this);
   }
+  // La mémoire propre au cerveau (x.mem), dans celle de la compagnie.
+  get mem() { return this.mind.mem; }
+  set mem(v) { this.mind.mem = v; }
   get c() { return this.st.companies[this.cid]; }
   get ships() { return shipsOf(this.st, this.cid); }
   year() { return this.st.t / YEAR; }
-  // Le hasard des actions passe par la suite de la partie, comme les boutons du jeu (main.js, app.withRng).
-  withRng(fn) { const r = new Rng(this.st.rng); const out = fn(r); this.st.rng = r.s; return out; }
+  // Le hasard des actions passe par la suite de la partie, comme les boutons du jeu (main.js, app.withRng) ; un dirigeant
+  // reçoit celui de la journée en cours.
+  withRng(fn) {
+    if (this.rng) return fn(this.rng);
+    const r = new Rng(this.st.rng); const out = fn(r); this.st.rng = r.s; return out;
+  }
+  // Raté (difficulté) d'un dirigeant, comme toute IA : jamais pour un expert.
+  misses() { return this.leader && this.withRng((r) => aiMisses(this.st, r)); }
   note(text) {
     const y = this.year().toFixed(2);
-    this.events.push({ y: +y, text });
+    if (this.report) this.events.push({ y: +y, text });
     this.log?.(`${y} ${this.brain.id} · ${text}`);
   }
   mark(key) { if (this.marks[key] == null) this.marks[key] = +this.year().toFixed(2); }
@@ -197,7 +225,8 @@ export class Expert {
     if (ship.condition < 52 && PORTS[here].repair < 2 && this.toYard(ship, 2)) return;
     if (surveyOpen(st, ship) && this.survey(ship)) return;
     if (B.shipHook?.(this, ship)) return;
-    const best = this.options(ship)[0];
+    const opts = this.options(ship);
+    const best = opts[1]?.score > 0 && this.misses() ? opts[1] : opts[0]; // raté d'un dirigeant : le deuxième meilleur
     if (best && best.score > 0) { if (this.take(ship, best)) { this.idleSince.delete(ship.id); this.cameFrom.delete(ship.id); return; } }
     if (!canProspect(ship) && this.withRng((rng) => startProspect(st, rng, ship, ctx)).ok) return;
     if (this.reposition(ship)) return;
@@ -318,12 +347,22 @@ export class Expert {
     this.equip();
     this.laidUp();
     this.parry();
-    this.auction();
-    this.yardDeal();
+    // Enchères et commandes annulées : les boutons du joueur ; l'IA (et donc un dirigeant) a les siens (sim/auction.js,
+    // sim/yarddeal.js aiTakesDeal).
+    if (c.human) { this.auction(); this.yardDeal(); }
     this.brain.day?.(this, notes);
     this.defend();
+    if (st.t % (30 * D) === 0) this.prune();
+    if (!this.report) return;
     this.marksDaily();
     if (st.t % (30 * D) === 0) this.snapshot();
+  }
+  // Une fois par mois : oublier les navires partis et les campagnes finies (la mémoire d'un dirigeant est sauvegardée).
+  prune() {
+    const own = new Set(this.ships.map((s) => String(s.id)));
+    for (const T of [this.wait, this.idleSince, this.cameFrom, this.retire]) for (const k of T.keys()) if (!own.has(k)) T.delete(k);
+    const live = new Set(plotsAgainst(this.st, this.cid).map((p) => String(p.id)));
+    for (const k of this.threats.keys()) if (!live.has(k)) this.threats.delete(k);
   }
   monthlyFixed() { return this.ships.reduce((s, sh) => s + eco.fixedDayCost(SHIP_TYPES[sh.type], this.c.flag, sh.status, 0, sh.crew) * 30, 0); }
   treasury() {
@@ -332,9 +371,9 @@ export class Expert {
     // Découvert que la banque ne couvre plus : vendre soi-même le navire qui rapporte le moins (à quai et vide), avant
     // qu'elle ne saisisse (elle vend au hasard, et chaque navire saisi baisse encore le plafond de crédit).
     // Même chose quand il ne reste ni trésorerie ni crédit pour le carburant du mois : les navires resteraient à quai.
-    const dry = c.cash + Math.max(0, creditLimit(st, c) - c.debt) < fixed * 0.5 + 300000 && st.t - (this.lastRescue || -1e9) > 20 * D;
+    const dry = c.cash + Math.max(0, creditLimit(st, c) - c.debt) < fixed * 0.5 + 300000 && st.t - (this.mind.rescue ?? -1e9) > 20 * D;
     if ((c.bankNotice || c.cash < -0.8 * seizureLimit(st, c) || dry) && this.ships.length > 1) {
-      this.lastRescue = st.t;
+      this.mind.rescue = st.t;
       const idle = this.ships.filter((s) => s.status !== 'sea' && !s.cargo && (!s.busyWhat || s.status === 'laidup') && !s.dark && !s.contraband);
       const weak = idle.sort((a, b) => this.yieldOf(a.type, eco.ageYears(st, a), a.condition, eco.shipValue(st, a)).roi - this.yieldOf(b.type, eco.ageYears(st, b), b.condition, eco.shipValue(st, b)).roi)[0];
       if (weak && act.sellShip(st, this.ctx, weak.id).ok) this.note(`vend le ${weak.name} pour couvrir un découvert`);
@@ -387,7 +426,10 @@ export class Expert {
   parry() {
     const { st, c } = this;
     for (const p of plotsAgainst(st, this.cid)) {
-      if (p.countered || !this.threats.has(p.id)) continue;
+      // Un joueur pare ce dont la rumeur lui est parvenue ; une IA voit tout ce qui la vise, et rate comme toute IA (une
+      // campagne pas parée, une fois pour toutes : p.aiMissed, sim/plots.js aiPlots).
+      if (p.countered || (!this.leader && !this.threats.has(p.id))) continue;
+      if (this.leader && (p.aiMissed ??= this.misses())) continue;
       const left = p.front === 'image' ? (this.brain.imageCost?.(this, p) ?? 0) : p.impact - p.dealt;
       if (left > p.counter * 1.05 && c.cash > p.counter + this.K.cushion && counterPlot(st, this.cid, p.id).ok) this.note(`pare une campagne (${p.front}) pour ${m(p.counter)}`);
     }
@@ -590,4 +632,5 @@ export class Expert {
   }
 }
 
-export const m = (v) => `${(v / 1e6).toFixed(1)} M$`;
+// Les sommes des notes du relevé (outils) : la mise en forme du jeu.
+export const m = (v) => money(v);

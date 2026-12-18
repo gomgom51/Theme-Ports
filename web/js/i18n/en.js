@@ -6369,4 +6369,18 @@ export default {
   "{0} tient {1} mers depuis {2} mois : encore {3} mois et il remporte la victoire « {4} » ({5} %). Pour l'arrêter : lui reprendre une mer (y charger plus de tonnes que lui, médaille 🚩).": "{0} has held {1} seas for {2} months: {3} more months and they win the “{4}” victory ({5} %). To stop them: take a sea back (load more tonnes there than they do, 🚩 medal).",
   "il faut faire plus que son maître": "you must beat its master",
   "il en faut plus de la moitié": "more than half needed",
+  // Dirigeants de l'ordinateur (data/leaders.js, ui/leaders.js, ui/screens.js, sim/leaders.js)
+  "Dirigeant au hasard": "Random leader",
+  "Dirigeant de la compagnie {0}": "Leader of company {0}",
+  "Un dirigeant de l'ordinateur, tiré au sort au départ.": "A computer leader, drawn at random at the start.",
+  "Vise d'ordinaire :": "Usually aims for:",
+  "l'Acheteur": "the Buyer",
+  "la Gardienne": "the Guardian",
+  "la Madrina": "la Madrina",
+  "le Collectionneur": "the Collector",
+  "Mon très cher ami, tout s'achète. Même la mer.": "My dearest friend, everything can be bought. Even the sea.",
+  "Sauver la faune ne s'arrête pas à la terre ferme. La mer aussi a besoin d'être sauvée.": "Saving wildlife is not limited to dry land. The sea needs saving too.",
+  "Je n'oublie jamais un ami. Ni une dette.": "I never forget a friend. Or a debt.",
+  "Une de chaque. Et jamais en retard.": "One of each. And never late.",
+  "{0} ({1}) change de cap.": "{0} ({1}) changes course.",
 };

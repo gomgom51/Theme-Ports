@@ -37,7 +37,7 @@ export const HOME = {
   winter: ['murmansk', 'valdez', 'ust_luga', 'sabetta', 'prudhoe_bay', 'nome', 'churchill'],
   winterPay: [0.3, 0.5], // port d'hiver : fret des contrats depuis ou vers un port d'hiver (+30 %, +50 % en version forte)
   // Famille d'abord : les ports sans autre atout (pavillons défavorisés).
-  family: ['buenos_aires', 'luanda', 'lagos', 'cartagena', 'veracruz', 'arzew', 'durban', 'richards_bay', 'djibouti'],
+  family: ['buenos_aires', 'luanda', 'lagos', 'cartagena', 'veracruz', 'arzew', 'durban', 'richards_bay'],
   familyDays: 5,       // le contrat familial reste réservé ce nombre de jours
   familyDiscount: 0.05, // marchandises achetées 5 % moins cher chez soi
   // Un avantage par port, [version normale, version forte] (big : les ports les plus faibles sur le papier).
@@ -46,7 +46,9 @@ export const HOME = {
     colombo: ['cafe_cacao'], mersin: ['fruits'], ho_chi_minh: ['cafe_cacao'], santos: ['cafe_cacao', 'cereales'], le_havre: ['cereales'],
   },
   gradeBonus: [0.1, 0.15], // achetées chez soi, revendues tant de plus (marché ou appel d'offres)
-  mafia: ['es_sider', 'manille', 'tema', 'chittagong', 'mombasa', 'abidjan', 'karachi', 'colon', 'alexandrie', 'marseille'],
+  // Djibouti prend la Mafia de Mombasa, devenue ville verte (choix du propriétaire 2026-12-18, Akinyi Odhiambo, ancienne
+  // gardienne d'un parc national kényan) ; le gang de Mombasa reste dans sa ville (data/sanctions.js).
+  mafia: ['es_sider', 'manille', 'tema', 'chittagong', 'djibouti', 'abidjan', 'karachi', 'colon', 'alexandrie', 'marseille'],
   mafiaPapers: [1, 0.5], // la Mafia : prix des papiers réécrits chez soi (jamais de trace)
   sea: ['vladivostok', 'jakarta', 'constanta', 'piree', 'mumbai'],
   seaLearn: [0.25, 0.5], // nation de marins : les équipages apprennent tant plus vite
@@ -56,12 +58,12 @@ export const HOME = {
   yardSooner: [0.25, 0.4], // chantier national : livraison chez soi tant plus tôt…
   yardWarranty: 730,     // … garantie (jours) des navires construits chez soi
   yardNew: { factor: 1, days: 90 }, // chantier ouvert chez soi là où il n'y en avait pas : prix catalogue
-  green: ['auckland', 'vancouver', 'sydney'],
+  green: ['auckland', 'vancouver', 'sydney', 'mombasa'],
   greenElectric: 2,    // ville verte : années d'avance de ses chantiers sur l'électrique (choix du propriétaire, 2026-12-01)
   greenVirtue: [2, 3],   // ville verte : vertu des marchandises utiles livrées depuis ou vers chez soi, × tant
   greenTax: { from: 60, cut: 0.3 }, // ville verte : impôt sur les bénéfices réduit de 0 à vertu `from` jusqu'à `cut` à vertu 100 (choix du propriétaire 2026-12-09 ; 60 % mesuré : la réputation gagnait 35 parties sur 64)
   big: ['auckland', 'port_hedland', 'valparaiso', 'vladivostok', 'vancouver', 'tubarao', 'es_sider', 'sydney', 'manille', 'tema',
-    'chittagong', 'mombasa', 'prudhoe_bay', 'nome', 'valdez', 'sabetta', 'churchill'],
+    'chittagong', 'mombasa', 'djibouti', 'prudhoe_bay', 'nome', 'valdez', 'sabetta', 'churchill'],
   // Racheter une compagnie d'un pays sous embargo depuis un pays en règle : amende et expulsion.
   embargoFine: 0.5,    // part du prix de rachat
   embargoFineMin: 5e6,

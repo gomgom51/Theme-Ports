@@ -16,11 +16,12 @@ import { netWorth, shipsOf, levelOf } from '../../web/js/sim/core.js';
 import { VICTORY_KINDS, victoryProgress } from '../../web/js/sim/victory.js';
 import { orderOf } from '../../web/js/sim/order.js';
 import { RECORDS, recordHolder, hon, DEED_IDS } from '../../web/js/sim/honours.js';
-import { Expert, D, YEAR } from './base.mjs';
-import { domination } from './domination.mjs';
-import { reputation } from './reputation.mjs';
-import { legend } from './legend.mjs';
-import { shadow } from './shadow.mjs';
+// Les cerveaux vivent dans le jeu (web/js/sim/brains/) : les dirigeants de l'ordinateur jouent avec les mêmes.
+import { Expert, D, YEAR } from '../../web/js/sim/brains/base.js';
+import { domination } from '../../web/js/sim/brains/domination.js';
+import { reputation } from '../../web/js/sim/brains/reputation.js';
+import { legend } from '../../web/js/sim/brains/legend.js';
+import { shadow } from '../../web/js/sim/brains/shadow.js';
 
 const BRAINS = { domination, reputation, legend, shadow };
 const LEANING = { domination: 'conquerant', reputation: 'vertueux', legend: 'batisseur', shadow: 'ombre' };
@@ -47,7 +48,7 @@ for (const s of seats) if (seats.some((o) => o !== s && o.homePort === s.homePor
 const ctx = makeContext();
 const st = newGame({ seed, duration: 0, difficulty: 'normal', victories: Object.fromEntries(VICTORY_KINDS.map((k) => [k, true])),
   companies: seats.map(({ name, human, homePort, leaning }) => ({ name, human, homePort, leaning })) }, ctx);
-const xs = seats.map((s, i) => (s.expert ? new Expert(st, ctx, i, BRAINS[s.expert], log) : null)).filter(Boolean);
+const xs = seats.map((s, i) => (s.expert ? new Expert(st, ctx, i, BRAINS[s.expert], { log, report: true }) : null)).filter(Boolean);
 
 const t0 = Date.now(), wins = [];
 const yr = (t) => +(t / YEAR).toFixed(2);

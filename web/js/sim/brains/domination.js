@@ -4,15 +4,15 @@
 // Règles : sim/victory.js (VICTORY.domSeas), sim/seas.js, sim/takeover.js (taille 2,5×, offre de +20 à +100 %, frais de
 // 3 % par tentative, vote des actionnaires une semaine après l'offre, trésorerie nette) : il offre comme l'IA (aiOffer), sans
 // marge de trésorerie, et garde le prix en caisse jusqu'au vote.
-import { SHIP_TYPES } from '../../web/js/data/ships.js';
-import * as eco from '../../web/js/sim/economy.js';
-import { netWorth, assetWorth, levelOf, shipsOf } from '../../web/js/sim/core.js';
-import { seaShares, seaHeld, seaReach, nearSea, SEA_RULE } from '../../web/js/sim/seas.js';
-import { seaOf } from '../../web/js/sim/regions.js';
-import { canTakeover, makeBid, netCash, TAKEOVER, sizeRatio, aiOffer, ownBid } from '../../web/js/sim/takeover.js';
-import { VICTORY } from '../../web/js/sim/victory.js';
-import { OFFICE_TIERS } from '../../web/js/data/offices.js';
-import { m, D } from './base.mjs';
+import { SHIP_TYPES } from '../../data/ships.js';
+import * as eco from '../economy.js';
+import { netWorth, assetWorth, levelOf, shipsOf } from '../core.js';
+import { seaShares, seaHeld, seaReach, nearSea, SEA_RULE } from '../seas.js';
+import { seaOf } from '../regions.js';
+import { canTakeover, makeBid, netCash, TAKEOVER, sizeRatio, aiOffer, ownBid } from '../takeover.js';
+import { VICTORY } from '../victory.js';
+import { OFFICE_TIERS } from '../../data/offices.js';
+import { m, D } from './base.js';
 
 const LV5 = OFFICE_TIERS[TAKEOVER.minLevel].min;
 

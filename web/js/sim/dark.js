@@ -765,9 +765,10 @@ export function disaster(state, ctx, rng, port, cause) {
 export function darkDaily(state, ctx, rng, notes, note) {
   aftermathDaily(state, notes);
   vendettaDaily(state, ctx, rng, notes, note);
-  // Le tableau des gangs, à jour chaque jour pour les joueurs (page du port, onglet Contrats, page de la flotte fantôme) ;
-  // celui d'une IA se met à jour à ses escales.
-  for (const c of state.companies) if (c.human && !c.bankrupt) for (const p of darkPorts()) refreshBoard(state, ctx, rng, c, p);
+  // Le tableau des gangs, à jour chaque jour pour les joueurs (page du port, onglet Contrats, page de la flotte fantôme) et
+  // les dirigeants de l'ordinateur (sim/leaders.js : ils le lisent comme un joueur) ; celui d'une autre IA se met à jour à
+  // ses escales.
+  for (const c of state.companies) if ((c.human || c.ai?.leader) && !c.bankrupt) for (const p of darkPorts()) refreshBoard(state, ctx, rng, c, p);
   // Appel d'aide encore ouvert : son délai suit la date du jour (signé aujourd'hui, livré avant…), fixé à la signature.
   for (const c of state.contracts) if (c.charity?.leg && c.takenBy === null) c.deadline = state.t + c.charity.leg;
   for (const s of state.storms || []) {

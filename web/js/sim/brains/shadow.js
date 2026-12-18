@@ -4,22 +4,22 @@
 // mers vers 10 plus fort que les autres. Jamais la flotte en jeu : une affaire n'est prise que si la douane la trouve
 // rarement et que le pire (amende, caution du navire) reste petit devant les actifs.
 // Règles : sim/dark.js, sim/shady.js, sim/bigjob.js, sim/order.js (pullOf), sim/victory.js (shadow).
-import { PORTS, PORT_IDS } from '../../web/js/data/ports.js';
-import { SHIP_TYPES } from '../../web/js/data/ships.js';
-import * as eco from '../../web/js/sim/economy.js';
-import * as act from '../../web/js/sim/actions.js';
-import { assetWorth, shipsOf, creditLimit } from '../../web/js/sim/core.js';
-import { darkPort, darkPorts, boardOf, boardPay, jobFor, acceptDark, darkDetect, darkCapable, kindCapable, grudgeAt, jobKind, sanctionCapable } from '../../web/js/sim/dark.js';
-import { MAFIA, DARK_FLAGS, starAt, familyIn, contactsWhy, startContacts, acceptFavour, declineFavour, hideoutOdds } from '../../web/js/sim/mafia.js';
-import { detectionChance, cargoSteps, cargoCustomsK, seizureFine, acceptOffer, proposeParcel, acceptProposal } from '../../web/js/sim/shady.js';
-import { patrolRisk } from '../../web/js/sim/patrols.js';
-import { acceptBig, bigFits } from '../../web/js/sim/bigjob.js';
-import { setLender } from '../../web/js/sim/home.js';
-import { sealedTransponder } from '../../web/js/sim/tech.js';
-import { fakeQuote, surveyOpen } from '../../web/js/sim/survey.js';
-import { tipDark, tipDarkCheck } from '../../web/js/sim/plots.js';
-import { pullOf, orderOf } from '../../web/js/sim/order.js';
-import { m, D } from './base.mjs';
+import { PORTS } from '../../data/ports.js';
+import { SHIP_TYPES } from '../../data/ships.js';
+import * as eco from '../economy.js';
+import * as act from '../actions.js';
+import { assetWorth, shipsOf, creditLimit } from '../core.js';
+import { darkPort, darkPorts, boardOf, boardPay, jobFor, acceptDark, darkDetect, darkCapable, kindCapable, grudgeAt, jobKind, sanctionCapable } from '../dark.js';
+import { MAFIA, DARK_FLAGS, starAt, familyIn, contactsWhy, startContacts, acceptFavour, declineFavour, hideoutOdds } from '../mafia.js';
+import { detectionChance, cargoSteps, cargoCustomsK, seizureFine, acceptOffer, proposeParcel, acceptProposal } from '../shady.js';
+import { patrolRisk } from '../patrols.js';
+import { acceptBig, bigFits } from '../bigjob.js';
+import { setLender } from '../home.js';
+import { sealedTransponder } from '../tech.js';
+import { fakeQuote } from '../survey.js';
+import { tipDark, tipDarkCheck } from '../plots.js';
+import { pullOf, orderOf } from '../order.js';
+import { m, D } from './base.js';
 
 const RISK_MAX = 0.25; // chance de fouille au-delà de laquelle on laisse une affaire
 const WORST_SHARE = 0.5; // le pire d'une affaire (amende + navire perdu) au plus cette part des actifs

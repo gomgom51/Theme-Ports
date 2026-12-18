@@ -2472,3 +2472,9 @@ span.juke-btn { cursor: default; border-style: dashed; }
 /* Fiche → Équipage : les décisions de l'équipage. */
 .crew-decide-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .crew-decide-label { font-weight: 700; }
+/* Dirigeants de l'ordinateur (ui/leaders.js leaderLine) : sous un siège de nouvelle partie et sur la carte d'un concurrent. */
+.leader-line { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.leader-face { display: block; flex: none; image-rendering: pixelated; }
+.slot-leader { grid-column: 1 / -1; padding: 0 4px; }
+.rival-leader { padding: 6px 8px; border-radius: 8px; background: var(--paper); }
+.slot .leader-pick { width: 100%; }

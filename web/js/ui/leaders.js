@@ -1,9 +1,14 @@
 // Portraits des dirigeants rivaux nommés (les compagnies de l'ordinateur) : même atelier que les conseillers (80 × 80, de face,
 // symétrique, lumière en haut à gauche, fond qui dit quelque chose de la personne). Les dirigeants sont plus jeunes que les
-// conseillers. Images fixes : LEADERS[id](state) rend un Pix, à encadrer avec framed() (advisorcast.js).
+// conseillers. Images fixes : leaderPortrait(id) les peint encadrées (cadre des conseillers, advisorcast.js framed), pour
+// le choix des concurrents d'une nouvelle partie (ui/screens.js) et leur carte (ui/rivals.js).
 import { W, H, CX, Pix, mix, maskOf, inPoly, inEll, sym, fill, outline, lit, stamp, stampC, stampPair, line, hash, bay } from './advisorkit.js';
 import { drawHead, drawNeck, eyes, brows, nose, mouth, faceHW } from './advisorface.js';
-import { gradient, torso } from './advisorcast.js';
+import { gradient, torso, framed } from './advisorcast.js';
+import { h } from './dom.js';
+import { crispSide } from './scale.js';
+import { LEADER_ROSTER, planA } from '../data/leaders.js';
+import { VICTORY_INFO } from '../sim/victory.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -559,4 +564,31 @@ function drawZafir(st = {}) {
   return p;
 }
 
-export const LEADERS = { zafir: drawZafir, lucia: drawLucia, akinyi: drawAkinyi, hector: drawHector };
+const LEADERS = { zafir: drawZafir, lucia: drawLucia, akinyi: drawAkinyi, hector: drawHector };
+
+// Le portrait au repos, encadré (88 × 88 avec le cadre de bois des conseillers), à peu près `want` pixels de l'interface
+// de côté, un multiple entier de pixels de l'écran par pixel du dessin (net à tous les zooms). Peint une fois.
+const still = new Map();
+export function leaderPortrait(id, want = 88, cls = '') {
+  let img = still.get(id);
+  if (!img) { const f = framed(LEADERS[id]({})); img = new ImageData(f.d, f.w, f.h); still.set(id, img); }
+  const cv = h('canvas.leader-face', { width: img.width, height: img.height, class: cls || null, 'aria-hidden': 'true' });
+  const px = crispSide(want, img.width);
+  cv.style.width = `${px}px`; cv.style.height = `${px}px`;
+  cv.getContext('2d').putImageData(img, 0, 0);
+  return cv;
+}
+// Qui c'est : portrait, nom et surnom, devise, et ce qu'il vise d'ordinaire (son plan A ; il peut viser autre chose dans une
+// partie donnée, et changer de cap en cours de route). Sous un siège de nouvelle partie (ui/screens.js) et sur la carte d'un
+// concurrent (ui/rivals.js).
+export function leaderLine(id, want = 64) {
+  const L = LEADER_ROSTER[id];
+  return h('div.leader-line', [
+    leaderPortrait(id, want),
+    h('div', [
+      h('div', [h('b', L.name), h('span.muted', ` « ${L.nick} »`)]),
+      h('div.small.muted', `« ${L.motto} »`),
+      h('div.small', [h('span', 'Vise d\'ordinaire : '), h('b', VICTORY_INFO[planA(id)].name)]),
+    ]),
+  ]);
+}

@@ -16,6 +16,7 @@ import { dailyEvents, dailyStorms, moveStorms, weatherAt, embargoDaily, embargoM
 import { setLifted } from '../data/sanctions.js';
 import { onTimeTrust, closeTrustQuarter } from './trust.js';
 import { aiShipIdle, aiDaily } from './ai.js';
+import { leaderOf, leaderShipIdle, leaderDaily, rollPlan, newLeader, PLAN_LEANING } from './leaders.js';
 import { ordersHour, ordersDaily, onOrders } from './orders.js';
 import { pointAlong } from './routing.js';
 import { HURRICANE, hurricaneHour, crossingHit, skipOf, stormThe, portStormHour, portClosed, portStormOf } from './hurricanes.js';
@@ -106,7 +107,15 @@ export function newGame(opts, ctx) {
   // Le tempérament suit le port d'attache : l'IA d'un port de l'ombre vise la flotte fantôme, celle d'une
   // place financière la domination, celle d'une ville verte la réputation, celle d'un chantier national bâtit
   // (échanges sans tirage : la suite aléatoire ne change pas ; un tempérament déjà placé n'est plus déplacé).
-  const aiSlots = opts.companies.filter((c) => !c.human && !c.leaning), fixed = new Set();
+  // Les dirigeants (sim/leaders.js, data/leaders.js) : leur plan, tiré à part (la suite aléatoire de la partie ne bouge pas),
+  // donne leur tempérament ; ils ne prennent pas part aux échanges de tempérament ci-dessous.
+  const planRng = new Rng((seed ^ 0x1eade5) >>> 0);
+  const seats = opts.companies.map((c) => {
+    if (c.human || !c.leader) return c;
+    const plan = rollPlan(planRng, c.leader, state.settings.victories);
+    return { ...c, plan, leaning: PLAN_LEANING[plan] };
+  });
+  const aiSlots = seats.filter((c) => !c.human && !c.leaning), fixed = new Set();
   const want = (kind, lean) => {
     const k = aiSlots.findIndex((c) => portKind(c.homePort) === kind), cur = leanings.indexOf(lean);
     if (k < 0 || cur < 0 || k >= leanings.length || portKind(aiSlots[cur]?.homePort) === kind || fixed.has(k) || fixed.has(cur)) return;
@@ -120,10 +129,10 @@ export function newGame(opts, ctx) {
   let nextLeaning = 0;
   // Style de jeu de chaque IA (data/aistyles.js), tiré à part pour ne pas décaler la suite aléatoire de la partie.
   const styleRng = new Rng((seed ^ 0x5717e5) >>> 0), stylesTaken = [];
-  opts.companies.forEach((c, i) => {
+  seats.forEach((c, i) => {
     // c.leaning : imposé (tests) ; 'neutre' : aucun chemin particulier (et pas de style, sauf c.style imposé).
     const leaning = c.human ? null : c.leaning === 'neutre' ? null : (c.leaning || leanings[nextLeaning++ % leanings.length]);
-    const style = c.human ? null : c.style || (leaning ? pickStyle(styleRng, leaning, stylesTaken) : null);
+    const style = c.human || c.leader ? null : c.style || (leaning ? pickStyle(styleRng, leaning, stylesTaken) : null); // un dirigeant n'a pas de style : son but d'abord
     if (style) stylesTaken.push(style);
     const flag = PORTS[c.homePort].flag;
     state.companies.push({
@@ -134,7 +143,7 @@ export function newGame(opts, ctx) {
       rel: { d: 0, s: 0 }, secretInfamy: 0, bigNext: 0, bigAskAt: null, tipT: {}, trustQ: { start: Math.round(FLAGS[flag].rating * 0.5 + 25), vStart: Math.round(FLAGS[flag].rating * 0.5 + 25), onTime: 0, late: 0, byClient: {}, vBy: {} },
       month: emptyBook(), lastMonth: emptyBook(), total: emptyBook(), history: [],
       // Certaines compagnies de l'ordinateur sont « audacieuses » : elles prennent des colis discrets (selon leur style).
-      ai: c.human ? null : { skill: diff.aiSkill, nextFleet: rng.int(1, 5) * D, daring: leaning === 'ombre' || (leaning !== 'vertueux' && rng.chance(styleOf({ ai: { style } }).daring)), leaning, style },
+      ai: c.human ? null : { skill: diff.aiSkill, nextFleet: rng.int(1, 5) * D, daring: leaning === 'ombre' || (leaning !== 'vertueux' && rng.chance(styleOf({ ai: { style } }).daring)), leaning, style, leader: c.leader ? newLeader(c.leader, c.plan) : null },
       advisor: c.human ? newAdvisor() : null, // conseiller (sim/advisors.js) : Max, choisi pour de bon après le premier contrat encaissé
     });
   });
@@ -326,7 +335,7 @@ function stepHour(state, ctx, rng, notes) {
   const say = (kind, ship, text) => note(state, notes, kind, ship, text);
   for (const ship of state.ships) {
     const c = companyOf(state, ship);
-    if (!c.human && !c.bankrupt && isIdle(ship)) aiShipIdle(state, ctx, rng, ship);
+    if (!c.human && !c.bankrupt && isIdle(ship)) (leaderOf(c) ? leaderShipIdle : aiShipIdle)(state, ctx, rng, ship); // un dirigeant (sim/leaders.js) joue avec son cerveau
     else if (c.human && !c.bankrupt && ship.orders) ordersHour(state, ctx, ship, say); // ordres permanents des joueurs (sim/orders.js)
   }
   armadaHour(state); // L'Armada : navires de chaque compagnie au travail en même temps (sim/honours.js)
@@ -976,7 +985,8 @@ function daily(state, ctx, rng, notes) {
       }
     }
     checkBank(state, ctx, company, notes);
-    if (!company.human) {
+    if (leaderOf(company)) leaderDaily(state, ctx, rng, company, notes); // un dirigeant : son cerveau (sim/leaders.js)
+    else if (!company.human) {
       aiDaily(state, ctx, rng, company);
       if (Math.round(state.t / D) % 30 === 15) aiPlots(state, rng, company); // une fois par mois
       if (Math.round(state.t / D) % 30 === 20) aiTakeover(state, rng, company, notes);

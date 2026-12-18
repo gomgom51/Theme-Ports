@@ -99,8 +99,8 @@ F frigo, H lourd (heavy lift). Deep terminals in brackets.
 | gdansk | Gdańsk | PL | 3 | 15 | 2 | 0.98 | 0.9 | VLDCChNH | winter, enforcing, fragile coast |
 | constanta | Constanța | RO | 4 | 19 | 2 | 0.97 | 0.85 | VLDCChGVeH | enforcing |
 | bandar_abbas | Bandar Abbas | IR | 3 | 15 (L22) | 1 | 0.7 | 0.8 | VLDCChG | shadow home, embargoed, shady |
-| djibouti | Djibouti | DJ | 2 | 15 | 0 | 1 | 0.9 | VLDCG | family first, shady |
-| mombasa | Mombasa | KE | 2 | 13.5 | 1 | 1.05 | 0.95 | VLDCFVe | shady |
+| djibouti | Djibouti | DJ | 2 | 15 | 0 | 1 | 0.9 | VLDCG | Mafia (since 2026-12-18), shady |
+| mombasa | Mombasa | KE | 2 | 13.5 | 1 | 1.05 | 0.95 | VLDCFVe | green city (since 2026-12-18), shady |
 | luanda | Luanda | AO | 2 | 12.5 (L22) | 0 | 0.95 | 1.1 | VLDCN | family first, shady |
 | tema | Tema | GH | 2 | 14 | 1 | 1.04 | 0.95 | VLDCF | shady |
 | karachi | Karachi | PK | 3 | 13.5 | 1 | 0.95 | 0.85 | VLDCChN | shady |

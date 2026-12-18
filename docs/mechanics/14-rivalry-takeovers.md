@@ -224,7 +224,7 @@ victim's window (`bidDialog`) and the pink banner show the offer, the vote date 
 
 AI (`aiTakeover`, same rule): once a month, a conqueror that can try picks its offer with `aiOffer`: the lowest offer
 giving 50 % (`aiOdds`), else the highest it can pay with its 10 % margin if that gives at least 30 % (`aiOddsMin`), else
-no try; it aims at the biggest such target. The domination expert (`tools/experts/domination.mjs`) uses `aiOffer`
+no try; it aims at the biggest such target. The domination expert (`web/js/sim/brains/domination.js`) uses `aiOffer`
 without the margin and weighs targets by net worth per dollar × odds.
 
 AI (`aiTakeover`, monthly day 20): conquerors only. 60 % chance (`aiChance`) times the style's `takeover` (Old firm

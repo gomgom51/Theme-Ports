@@ -11,6 +11,7 @@ import { gradeEl } from './grade.js';
 import { HOURS_PER_DAY } from '../sim/util.js';
 import { logoBadge } from './logos.js';
 import { AI_STYLES } from '../data/aistyles.js';
+import { leaderLine } from './leaders.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { ageYears } from '../sim/economy.js';
 import { justWarn } from './risk.js';
@@ -83,6 +84,7 @@ export function rivalsTab(app) {
           imageLine(state, c),
         ]),
       ]),
+      c.ai?.leader ? h('div.rival-leader', [leaderLine(c.ai.leader.id, 56)]) : null,
       TK.outOfTakeovers(me) ? null
         : TK.outOfTakeovers(c) ? h('div.rival-buy', [h('div.grow.small.muted', 'Sur la liste noire : elle ne s\'achète pas et ne compte plus pour « Seul maître à bord ». On peut encore la ruiner.')])
           : h('div.stake', [
