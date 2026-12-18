@@ -502,9 +502,10 @@ per part, the move first, then why; a « Tenue » part means the leader already 
 to slow it, `BLOCK_HOW`; Max's line is how to grow net worth); and, only when `otherRoad` finds one, that path and its
 advisor (`VOICE.far[id].road`). Switching stays the player's choice (one free change a month).
 
-The computer leaders read the same judge to change plan: after `COURSE.switchAfter` (2) « Loin derrière » checks in a row,
-at most once every `COURSE.switchEvery` (24) months, and only to a plan where `otherRoad` finds them in the race
-(`steer` in `sim/leaders.js`, [16](16-ai.md)).
+The computer leaders read the same judge to change plan: after `COURSE.switchAfter` (2) checks in a row where their plan
+fails (« Loin derrière » on it, or more than `COURSE.far` behind the rival closest to any victory, `raceTop`), at most once
+every `COURSE.switchEvery` (24) months, to a plan where `otherRoad` finds them in the race, else back to plan A
+(`steer` in `sim/leaders.js`, [16](16-ai.md)). The advisors keep reading one path at a time.
 
 ## Balance targets (CLAUDE.md)
 

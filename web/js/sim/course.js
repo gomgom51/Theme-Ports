@@ -92,6 +92,22 @@ export function lagOn(state, c, path, best) {
   return lag?.label || null;
 }
 
+// Le plus avancé des autres compagnies, tous chemins de victoire confondus (« Le plus riche » n'en est pas un) :
+// { c, path, frac }, ou null. Un dirigeant de l'ordinateur se juge aussi face à lui : loin derrière celui qui approche
+// d'une autre victoire, son plan ne marche pas (sim/leaders.js).
+export function raceTop(state, c) {
+  let top = null;
+  for (const o of activeCompanies(state)) {
+    if (o.id === c.id) continue;
+    for (const p of VICTORY_KINDS) {
+      if (!victoryOn(state, p)) continue;
+      const frac = victoryProgress(state, o, p).frac;
+      if (!top || frac > top.frac) top = { c: o, path: p, frac };
+    }
+  }
+  return top;
+}
+
 // Un autre chemin où la compagnie est dans la course avec déjà COURSE.road points, parmi `paths` (sans `path` lui-même) :
 // celui où elle se tient le mieux (le plus petit écart, une avance comptant comme un écart négatif). null : aucun, et donc
 // aucun changement de cap à conseiller.

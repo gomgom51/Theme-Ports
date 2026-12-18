@@ -4,17 +4,19 @@
 // experts : « l'IA doit être bonne pour ce qu'elle cherche à atteindre, son but avant son style ») et le tempérament de
 // l'IA (leaning) que lisent les autres règles (rachats du conquérant, affaires noires de l'ombre…).
 // Changer de cap (le propriétaire : « pivoter vers le plan B s'ils voient une occasion et que le plan A ne semble pas
-// marcher », jugé comme les conseillers) : à chaque relevé du juge (sim/course.js), loin derrière sur son plan deux fois
-// de suite, et dans la course sur un autre de ses plans → il en change, au plus une fois tous les deux ans ; il peut
-// revenir au plan A. Une nouvelle le dit, sans nommer le plan (les médailles et les alertes à 75 et 90 % montrent déjà où
+// marcher », jugé comme les conseillers ; puis « ils doivent pouvoir pivoter quand le plan A n'est pas le plus adapté ») :
+// à chaque relevé du juge (sim/course.js), son plan ne marche pas deux fois de suite (loin derrière sur ce chemin, ou loin
+// derrière le concurrent le plus proche d'une victoire, quelle qu'elle soit) → il passe à un autre de ses plans où il
+// est dans la course ; s'il n'y en a pas et qu'il suit un plan B, il revient à son plan A (ce qu'il sait le mieux faire).
+// Au plus une fois tous les deux ans. Une nouvelle le dit, sans nommer le plan (les médailles et les alertes à 75 et 90 % montrent déjà où
 // va un concurrent, règle n° 1). Les ratés de l'IA (difficulté) restent : sim/brains/base.js.
 import { PORTS, PORT_IDS } from '../data/ports.js';
-import { LEADER_ROSTER, LEADER_IDS } from '../data/leaders.js';
+import { LEADER_ROSTER, LEADER_IDS, planA } from '../data/leaders.js';
 import { HOURS_PER_DAY, dateOf } from './util.js';
 import { news } from './core.js';
 import { portKind } from './home.js';
 import { victoryOn } from './victory.js';
-import { COURSE, courseDue, standOn, otherRoad } from './course.js';
+import { COURSE, courseDue, standOn, otherRoad, raceTop } from './course.js';
 import { Expert } from './brains/base.js';
 import { domination } from './brains/domination.js';
 import { reputation } from './brains/reputation.js';
@@ -93,12 +95,17 @@ export function leaderDaily(state, ctx, rng, c, notes) {
 function steer(state, c) {
   const L = c.ai.leader, R = LEADER_ROSTER[L.id];
   const open = Object.keys(R.plans).filter((p) => victoryOn(state, p));
-  const s = victoryOn(state, L.plan) ? standOn(state, c, L.plan) : null;
   const closed = !victoryOn(state, L.plan); // sa victoire n'est plus en jeu (une partie qui continue après une victoire)
-  L.far = s?.word === 'far' ? L.far + 1 : 0;
+  const s = closed ? null : standOn(state, c, L.plan), top = raceTop(state, c);
+  // Son plan ne marche pas : loin derrière sur ce chemin, ou plus de COURSE.far points derrière celui qui approche le plus
+  // d'une victoire (un plan où personne n'avance, pendant qu'un autre file vers la sienne, ne marche pas non plus).
+  const failing = s?.word === 'far' || (!!s && !!top && top.frac - s.mine > COURSE.far);
+  L.far = failing ? L.far + 1 : 0;
   if (!closed && (L.far < COURSE.switchAfter || (L.switched != null && state.t - L.switched < COURSE.switchEvery * MONTH))) return;
-  // Un autre de ses plans où il est dans la course (le plus proche du meneur) ; sa victoire fermée, le premier encore ouvert.
-  const to = otherRoad(state, c, L.plan, open) || (closed ? open[0] : null);
+  // Un autre de ses plans où il est dans la course (le plus proche du meneur) ; sinon, d'un plan B, retour au plan A ;
+  // sa victoire fermée, le premier encore ouvert.
+  const A = planA(L.id);
+  const to = otherRoad(state, c, L.plan, open) || (A !== L.plan && open.includes(A) ? A : null) || (closed ? open[0] : null);
   if (!to || to === L.plan) return;
   L.plan = to;
   L.far = 0;

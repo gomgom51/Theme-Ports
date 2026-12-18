@@ -15,12 +15,15 @@ three of the game's rival AIs and serves only to debug that expert.
 ## Command
 
 ```sh
-node tools/experts/play.mjs --path domination|reputation|legend|shadow|all [--seed 1] [--years 14]
+node tools/experts/play.mjs --path domination|reputation|legend|shadow|all|leaders [--seed 1] [--years 14]
      [--home port] [--log] [--play-on] [--dump 1.5,3] [--out f.json]
 ```
 
 - `--path X`: expert X against three rival AIs, one per other leaning, on the tournaments' home ports (conqueror
   Houston, virtuous Vancouver, builder Gdańsk, shadow Puerto La Cruz). `--path all`: the four experts against each other.
+- `--path leaders`: the four computer leaders against each other (`data/leaders.js`, their own home ports), as in a game:
+  plans drawn from the seed, misses at Normal, changes of course printed (`>>>` lines, `turns` in `--out`). A check of the
+  leaders, not an expert game.
 - `--home`: the expert's home port (default: one of its brain's `homes`, picked by the seed).
 - `--log`: every important decision (ships bought and sold, dark jobs, campaigns, buyouts, council, fines) as it happens.
 - `--play-on`: after a victory the game goes on without that path, like the tournaments, until `--years`.

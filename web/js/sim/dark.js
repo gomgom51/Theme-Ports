@@ -378,6 +378,7 @@ export function maybeDarkOffer(state, ctx, rng, ship, port, notes, note) {
     if (notes.length > n0) notes[n0].port = port;
     return fresh[0];
   }
+  if (company.ai?.leader) return null; // un dirigeant lit le tableau lui-même, comme un joueur (sim/brains/shadow.js)
   // L'ordinateur : une compagnie audacieuse la prend parfois ; sinon elle la laisse (une seule décision par affaire).
   const shadow = company.ai?.leaning === 'ombre';
   for (const j of fits) {
