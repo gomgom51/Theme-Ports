@@ -160,6 +160,12 @@ export function papersCard(app, ship) {
   const risk = q.home
     ? `🕴 La Mafia, chez vous : du travail propre. Jusqu'au ${until}, les inspecteurs ne remontent aucune piste.`
     : `Le numéro OMI ne change jamais : jusqu'au ${until}, à chaque escale en Europe, en Amérique du Nord, au Japon, en Corée ou en Océanie, risque de ${odds} que les inspecteurs remontent la piste. Alors : amende de ${fine} (${numMax1(PAPERS.fineK)} × l'amende d'origine), navire retenu ${PAPERS.held} jours, vertu −${-PAPERS.virtue}, puis plus aucun tampon.`;
+  // La même chose au bas de la fenêtre, l'amende, les jours retenus et la vertu en gras (demande du propriétaire 2026-12-18).
+  const riskEls = q.home ? [h('span', risk)] : [
+    h('span', `Le numéro OMI ne change jamais : jusqu'au ${until}, à chaque escale en Europe, en Amérique du Nord, au Japon, en Corée ou en Océanie, risque de ${odds} que les inspecteurs remontent la piste.`),
+    ' ', h('span', 'Alors :'), ' ', h('b', `amende de ${fine}`), ' ', h('span', `(${numMax1(PAPERS.fineK)} × l'amende d'origine),`), ' ',
+    h('b', `navire retenu ${PAPERS.held} jours`), ', ', h('b', `vertu −${-PAPERS.virtue}`), ', ', h('span', 'puis plus aucun tampon.'),
+  ];
   const open = async () => {
     const input = h('input.input', { value: pickShipName(state, new Rng(Date.now()), PORTS[ship.port].flag), maxlength: 24, 'aria-label': 'Nouveau nom' });
     const ok = await dialog({
@@ -168,7 +174,7 @@ export function papersCard(app, ship) {
         h('p', `À ${portName(ship.port)}, ${q.gang} rebaptise le ${ship.name} et le passe sous un pavillon de complaisance : ${money(q.cost)}, ${Math.round(q.hours / 24)} jours à quai. Le tampon Embargo est recouvert (amende en jeu aujourd'hui : ${money(q.fine)}).`),
         h('p.mafia-say', '« Crois-moi, mon ami : c\'est le meilleur prix que tu trouveras. »'),
         h('label.field-label', 'Nouveau nom'), input,
-        h('p.papers-note', ['* ', h('span', risk), ' ', h('span', `Un nouveau commerce sous embargo fait tomber les papiers ; après le ${until}, tout est oublié.`)]),
+        h('p.papers-note', ['* ', ...riskEls, ' ', h('span', `Un nouveau commerce sous embargo fait tomber les papiers ; après le ${until}, tout est oublié.`)]),
       ]),
       buttons: [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: 'Payer', value: 'ok', kind: 'primary' }],
     });
