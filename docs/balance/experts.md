@@ -5,7 +5,10 @@ test the balance indirectly. "Design AIs from scratch that will try to win speci
 experts answer one question the tournaments cannot: **what does someone who knows the rules get out of each victory
 path?** A path an expert wins in two years is broken; a path an expert cannot win is closed.
 
-They are a balance tool (not in CI, not in the game). Code in `tools/experts/`, the game is untouched.
+They are a balance tool (not in CI, not in the game). Code in `tools/experts/`, the game is untouched. They are the
+« Experts » shelf of the tester catalogue ([../testing/profiles.md](../testing/profiles.md)). **An expert game is
+`--path all` only** (the four experts against each other, owner's rule 2026-12-16); `--path X` puts one expert against
+three of the game's rival AIs and serves only to debug that expert.
 
 ## Command
 

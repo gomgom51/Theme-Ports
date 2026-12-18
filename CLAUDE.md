@@ -65,6 +65,8 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   past reports in `docs/balance/reports/`.
 - **Expert players** (what someone who knows the rules gets out of each path): `node tools/experts/play.mjs --path
   domination|reputation|legend|shadow|all --seed N`, one expert per victory in a player's seat (`docs/balance/experts.md`).
+- **Tester profiles** (who to send for a test, picked by name: four expert bots, five blind player types, newcomer,
+  outside designer, exploit hunter; their briefs and the browser harness `tools/playtest/`): `docs/testing/profiles.md`.
 - `node tests/fleet.test.mjs` — every ship model profitable in a normal market.
 - `node tests/strategies.test.mjs` — no strategy dominates across seeds; each
   one wins in some markets.
