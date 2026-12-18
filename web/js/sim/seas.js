@@ -24,6 +24,7 @@ import { news, lastTrip, levelOf } from './core.js';
 import { shipDwt } from './tech.js';
 import { pctOf } from './format.js';
 import { SEA_IDS, seaAt, seaOf, seasOn } from './regions.js';
+import { leaderSay } from './leadersay.js';
 
 const D = HOURS_PER_DAY, YEAR = 365 * D;
 
@@ -166,6 +167,8 @@ export function seasDaily(state, notes) {
     if (old?.human && !old.bankrupt) notes.push({ kind: 'sea', company: was, gain: false, text: who
       ? `${R.name} : ${who.name} y a fait plus de tonnes que vous et vous prend la mer (${seaHeld(state, was)} tenues).`
       : `${R.name} : vos navires n'y ont plus rien chargé depuis douze mois, la mer n'est plus à vous (${seaHeld(state, was)} tenues).` });
+    // Un dirigeant de l'ordinateur le dit de sa voix (sim/leadersay.js) : il vous la prend, ou vous la lui prenez.
+    if (who && old) { leaderSay(state, who, old, 'sea', { sea: R.name }); leaderSay(state, old, who, 'lostSea', { sea: R.name }); }
   }
 }
 

@@ -22,6 +22,7 @@ import { onHostile, onDealt } from './honours.js';
 import { leakK, parryK } from './perks.js';
 import { money, pctOf, numMax1 } from './format.js';
 import { styleOf, aiMisses, AI_STYLE_NEUTRAL, STYLE_SAFE_CASH } from '../data/aistyles.js';
+import { leaderSay } from './leadersay.js';
 
 const D = HOURS_PER_DAY;
 export const CORRUPT_MIN = 0.15; // corruption d'un port à partir de laquelle ses fonctionnaires se laissent acheter
@@ -219,6 +220,8 @@ function logHit(state, p, text, v, hit = {}) {
     queue(state, tg, 'campaignHit', `Campagne contre ${FRONT_YOURS[p.front]} · ${text}.`, hit.shipId != null ? { shipId: hit.shipId } : {});
     const full = { ...hit, target: tg.id, front: p.front, step: p.step, amount: v, joint: p.partner != null, mafia: p.mafia > 0 };
     for (const id of payersOf(p)) queue(state, state.companies[id], 'campaign', `Campagne contre ${tg.name} · ${text}.`, { hit: full });
+    // Un dirigeant de l'ordinateur frappé réagit, une fois par campagne (son premier coup), sans savoir qui le vise.
+    if (p.hits.filter((x) => x.v).length === 1) for (const id of payersOf(p)) leaderSay(state, tg, state.companies[id], 'hit');
   }
 }
 // Total infligé, dans l'unité du front.
@@ -245,6 +248,7 @@ function endCampaign(state, p, end) {
     exposed: `Rapport : la campagne contre ${yours} s'arrête sur un scandale. Bilan : ${d}.` }[end];
   for (const id of payersOf(p)) queue(state, state.companies[id], 'campaign', mine);
   queue(state, tg, 'campaignHit', theirs);
+  if (end === 'parried') for (const id of payersOf(p)) leaderSay(state, tg, state.companies[id], 'parry'); // un dirigeant qui pare le dit
 }
 // Fuite : scandale, chaque commanditaire paie (vertu, amende), la campagne s'arrête et la cible sait.
 function scandal(state, p) {
@@ -261,6 +265,7 @@ function scandal(state, p) {
   }
   news(state, b ? `Scandale : ${a} et ${b} sont accusées d'avoir mené une campagne contre ${tg.name}.` : `Scandale : ${a} est accusée d'avoir mené une campagne contre ${tg.name}.`, { company: p.by, kind: 'disaster' });
   queue(state, tg, 'info', b ? `On sait désormais qui menait la campagne contre ${FRONT_YOURS[p.front]} : ${a} et ${b}.` : `On sait désormais qui menait la campagne contre ${FRONT_YOURS[p.front]} : ${a}.`);
+  for (const id of payersOf(p)) leaderSay(state, state.companies[id], tg, 'exposed'); // démasqué, un dirigeant l'assume
   endCampaign(state, p, 'exposed');
 }
 // La cible pare : elle paie ce que la campagne a coûté à ses commanditaires ; la suite s'arrête, ce qui a frappé reste.
@@ -428,6 +433,7 @@ export function tipReward(state, ship, fine) {
   const reward = Math.round(fine * TIP_REWARD / 1000) * 1000;
   book(state, by, reward, 'divers');
   queue(state, by, 'paid', `Votre tuyau a payé : la douane a saisi le colis du ${ship.name}. Prime d'informateur : ${money(reward)}.`, { amount: reward });
+  leaderSay(state, state.companies[ship.owner], by, 'seized', { ship: ship.name }); // un dirigeant saisi réagit, sans savoir qui
 }
 export function jettison(state, shipId) {
   const ship = state.ships.find((s) => s.id === shipId);

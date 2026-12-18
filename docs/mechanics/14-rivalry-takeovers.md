@@ -238,6 +238,13 @@ and the shadow fleet needed special rules that made the other paths bounce. A si
 as the ranking, so growing is progress; the level-5 gate and one buyout a year keep the first eight years to the other
 paths.
 
+## A computer leader's voice
+
+When the other side is a computer leader ([16](16-ai.md)), it speaks to the player in the advisors' talking box
+(`sim/leadersay.js`): at the first hit of the player's campaign on it (once per campaign, never per hit; it does not know
+who), when it parries the player's campaign, when its own campaign against the player makes a scandal, when a customs tip
+from the player catches its cargo, and when either side makes a buyout offer on the other.
+
 ## AI campaigns (`aiPlots`, monthly day 15)
 
 Parries any campaign against it it can afford × the style's `parry` (8 for most; Old firm 3 and 95 % of the time,

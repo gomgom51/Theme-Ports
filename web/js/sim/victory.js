@@ -24,6 +24,7 @@ import { seaHeld } from './seas.js';
 import { SEAS } from './regions.js';
 import { dec } from './format.js';
 import { orderOf, pullOf, ORDER } from './order.js';
+import { leaderSay } from './leadersay.js';
 
 const D = HOURS_PER_DAY;
 
@@ -266,11 +267,14 @@ export function victoryDaily(state, notes) {
         news(state, `${c.name} approche de la victoire « ${VICTORY_INFO[kind].name} » (${pc} %).`, { company: c.id, kind: 'event' });
         for (const h of state.companies.filter((x) => x.human && !x.bankrupt)) {
           const m = kind === 'domination' && c.domHold ? domMonths(state, c) : null;
-          notes.push({ kind: 'victoryAlert', company: h.id, about: c.id, victory: kind, step, text: h.id === c.id
+          notes.push({ kind: 'victoryAlert', company: h.id, about: c.id, victory: kind, step, voiced: h.id !== c.id && !!c.ai?.leader, text: h.id === c.id
             ? (m ? `Vous tenez ${VICTORY.domSeas} mers depuis ${m.done} mois : encore ${m.left} mois et la victoire « ${VICTORY_INFO[kind].name} » est à vous (${pc} %).` : `Vous approchez de la victoire « ${VICTORY_INFO[kind].name} » : ${pc} % du chemin.`)
             : m
               ? `${c.name} tient ${VICTORY.domSeas} mers depuis ${m.done} mois : encore ${m.left} mois et il remporte la victoire « ${VICTORY_INFO[kind].name} » (${pc} %). Pour l'arrêter : lui reprendre une mer (y charger plus de tonnes que lui, médaille 🚩).`
               : `${c.name} approche de la victoire « ${VICTORY_INFO[kind].name} » : ${pc} % du chemin. Touchez l'icône de cette victoire pour voir où il en est.` });
+          // Un dirigeant de l'ordinateur le dit de sa voix, à tout le monde (choix du propriétaire 2026-12-18 : « ils se
+          // vantent quand ils approchent de la victoire ») : la même alerte, son portrait dans la boîte qui parle.
+          if (h.id !== c.id) leaderSay(state, c, h, step >= 2 ? 'brag2' : 'brag1', { goal: VICTORY_INFO[kind].name }, notes);
         }
       } else if (step < (marks[kind] || 0) && p.frac < VICTORY.alerts[0] - 0.1) marks[kind] = step; // reparti en arrière : on pourra prévenir de nouveau
     }

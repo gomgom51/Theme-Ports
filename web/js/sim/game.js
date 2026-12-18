@@ -17,6 +17,7 @@ import { setLifted } from '../data/sanctions.js';
 import { onTimeTrust, closeTrustQuarter } from './trust.js';
 import { aiShipIdle, aiDaily } from './ai.js';
 import { leaderOf, leaderShipIdle, leaderDaily, rollPlan, newLeader, PLAN_LEANING } from './leaders.js';
+import { closenessMonthly } from './closeness.js';
 import { ordersHour, ordersDaily, onOrders } from './orders.js';
 import { pointAlong } from './routing.js';
 import { HURRICANE, hurricaneHour, crossingHit, skipOf, stormThe, portStormHour, portClosed, portStormOf } from './hurricanes.js';
@@ -1042,6 +1043,7 @@ function taxWarn(state, notes) {
   }
 }
 function monthly(state, notes) {
+  closenessMonthly(state); // proximité de chaque victoire (sim/closeness.js) : le relevé du mois, pour le rythme
   orderMonthly(state, state.companies.filter((c) => !c.bankrupt)); // ordre des mers : liste noire, renom, retour vers 60
   embargoMonthly(state); // l'ordre l'emporte : sanctions levées (events.js)
   // Rapport du trimestre (confiance et vertu) au début de chaque trimestre (janvier, avril, juillet, octobre), sauf au lancement.

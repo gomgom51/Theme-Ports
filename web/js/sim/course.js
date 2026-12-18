@@ -3,12 +3,16 @@
 // Un seul juge pour deux usages : le conseiller du joueur dit quand il est vraiment loin derrière (sim/advisors.js), et
 // un dirigeant de l'ordinateur change de plan (sim/leaders.js). Le propriétaire : « on ne conseille de changer de cap que
 // si le joueur est vraiment derrière les autres, et si un autre chemin semble meilleur ; sinon, aucun intérêt ». Le juge
-// ne compare que les compagnies d'une même partie : l'avancement que montrent les médailles (victoryProgress), en points
-// sur 100, face au concurrent le plus avancé sur ce chemin. Pour « Le plus riche » (Max), la valeur nette à la date limite
+// ne compare que les compagnies d'une même partie : leur proximité de la victoire (sim/closeness.js, les étapes et
+// l'avancement de chacune), en points sur 100, face au concurrent le plus avancé sur ce chemin. Pour « Le plus riche » (Max), la valeur nette à la date limite
 // au rythme des douze derniers mois, face à la plus grosse.
 import { HOURS_PER_DAY } from './util.js';
 import { netWorth } from './core.js';
 import { VICTORY_KINDS, victoryOn, victoryProgress, activeCompanies } from './victory.js';
+import { closeness } from './closeness.js';
+
+// Où en est une compagnie sur un chemin (0 à 1), étapes à moitié faites comprises.
+const near = (state, c, path) => closeness(state, c, path)?.frac ?? 0;
 
 const MONTH = (365 / 12) * HOURS_PER_DAY;
 
@@ -54,8 +58,8 @@ export function standOn(state, c, path) {
     return { word, mine: Math.min(1, k), best: top, gap: 1 - k };
   }
   if (!victoryOn(state, path)) return null;
-  const mine = victoryProgress(state, c, path).frac;
-  const best = rivals.map((o) => ({ c: o, frac: victoryProgress(state, o, path).frac })).sort((a, b) => b.frac - a.frac)[0];
+  const mine = near(state, c, path);
+  const best = rivals.map((o) => ({ c: o, frac: near(state, o, path) })).sort((a, b) => b.frac - a.frac)[0];
   const gap = best.frac - mine;
   const alarm = best.frac >= COURSE.alarm[0] && mine < COURSE.alarm[1];
   const word = alarm || gap > COURSE.far ? 'far' : gap > COURSE.behind ? 'behind' : 'race';
@@ -101,7 +105,7 @@ export function raceTop(state, c) {
     if (o.id === c.id) continue;
     for (const p of VICTORY_KINDS) {
       if (!victoryOn(state, p)) continue;
-      const frac = victoryProgress(state, o, p).frac;
+      const frac = near(state, o, p);
       if (!top || frac > top.frac) top = { c: o, path: p, frac };
     }
   }

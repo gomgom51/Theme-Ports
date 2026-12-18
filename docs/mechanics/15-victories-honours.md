@@ -481,8 +481,9 @@ another path would look better; if not, there's no point in changing ». One jud
 advisors and the computer leaders (who change plan with it). It only compares the companies of the same game, so it
 needs no measured pace:
 
-- From game month `COURSE.from` (18), every `COURSE.every` (3) months on the 1st (`courseDue`), it reads the progress the
-  victory rings show (`victoryProgress(...).frac`) of the company and of the most advanced rival on that path.
+- From game month `COURSE.from` (18), every `COURSE.every` (3) months on the 1st (`courseDue`), it reads how close the
+  company and the most advanced rival on that path are (`closeness(...).frac`, below: partial credit inside each step,
+  since 2026-12-18; before, the finished steps the rings show, which left a legend plan at 0 % for years).
 - **Dans la course** (in the race): no rival more than `COURSE.behind` (10 points of 100) ahead. **En retard** (behind):
   10 to `COURSE.far` (25) points. **Loin derrière** (really behind): more than 25 points, or a rival past `COURSE.alarm`
   75 % (the official warning) while the company is under 50 %.
@@ -506,6 +507,43 @@ The computer leaders read the same judge to change plan: after `COURSE.switchAft
 fails (« Loin derrière » on it, or more than `COURSE.far` behind the rival closest to any victory, `raceTop`), at most once
 every `COURSE.switchEvery` (24) months, to a plan where `otherRoad` finds them in the race, else back to plan A
 (`steer` in `sim/leaders.js`, [16](16-ai.md)). The advisors keep reading one path at a time.
+
+### How close to each victory (`sim/closeness.js`, owner's ask 2026-12-18)
+
+The owner: « do you have any reliable system that is capturing how close from victory a player is? … if legend player is
+at 0 records, but is at 90 % from achieving them, he's at 90 % »; for sole master, « all the seas in % and the level of
+the player (which is key to actually reach win capability) ». The medals (`victoryProgress`) count finished steps and
+stay what the player sees, with the official 75 / 90 % alerts; this second scale gives each step its partial credit and
+serves the computer brains, the judge above and the advisor's « En tête » line. Each path is the average of its parts,
+0 to 1 (`closeness(state, c, kind)` → `{ frac, parts, … }`):
+
+- **Seul maître à bord**: `seas` = the average of the company's best `VICTORY.domSeas` (4) seas, each in % (held: 100;
+  else its 12-month tonnes against what takes the sea, `seaReach`, at most 99); `level` = office level towards the one
+  that opens four seas (index 3), with the share of assets towards the next level (`levelReach`); `hold` = the countdown.
+  Having bought out every rival: 1.
+- **Compagnie légendaire**: `records` = the average of the best `VICTORY.legendRecords` (5) records, each in % (held: 100;
+  free: its value against the threshold; held by another: the better of an honest take, solid share against
+  max(steal floor, holder's solid share + 1), and a better number, `recordReach`); `hold`.
+- **La plus respectée**: `rep` (reputation from 50 to 100; 1 while the hold runs), `deeds` (best `VICTORY.repDeeds`
+  deeds, each at its progress), `level` (towards `VICTORY.repLevel`), `hold`.
+- **La flotte fantôme**: `list` (infamy towards the blacklist), `stars` (average ✮ towards ✮4 in the four countries),
+  `order` (the gauge from rest towards `VICTORY.shadowOrder`), `hold`, `pull` (`shadowLead`).
+
+`frontRunner` (once per game day) names the company closest to any victory and the next one's closeness. **Who leads
+clearly** (`clearLead`, `LEAD_RULE`): the front-runner at `front` (0.5) or more, with `ahead` (0.15) over every other
+company, all paths together. On the 1st of each month `closenessMonthly` logs each company's closeness per path in
+`company.closeLog` (`CLOSE_LOG` 13 entries; `paceOf` reads months to victory at the last 12 months' pace).
+
+### The advisor names who leads (`leadLine`, owner's ask 2026-12-18)
+
+« Your advisor should tell you that this player is currently leading because he sees this »; « no need for the advisor to
+point the threshold himself ». On the 1st, when a rival leads clearly (`clearLead`) and it is a new leader or a new path
+(`advisor.lead = { key, t }`), at most every `ADVISE.leadEvery` (6) months (`A.said.lead`), the advisor says it, title « En
+tête », in place of the monthly tip (one line a month: the « Loin derrière » warning goes first): who and towards which
+victory in its own voice (`VOICE.lead`), why in whole sentences (`leadWhy`: seas held and the office level; records held;
+reputation and deeds; blacklist and family countries; « Son compte à rebours tourne déjà »), then how to slow it
+(`BLOCK_HOW`). No closeness number is shown. The advisor's card shows an « En tête » block (the leader's portrait for a
+computer leader, its colour otherwise, the victory, the why) above « À freiner », live.
 
 ## Balance targets (CLAUDE.md)
 

@@ -43,6 +43,7 @@ import { OFFICE_TIERS } from '../data/offices.js';
 import { money, dec, pctOf, oddsText } from './format.js';
 import { styleOf } from '../data/aistyles.js';
 import { closeDepot } from './depot.js';
+import { leaderSay } from './leadersay.js';
 
 const D = HOURS_PER_DAY;
 export const TAKEOVER = {
@@ -310,10 +311,12 @@ export function makeBid(state, buyerId, targetId, notes = null, { sell = [], off
   const bid = { id: state.nextId++, by: buyerId, target: targetId, offer: chk.offer, price: chk.price, fee: chk.fee, odds: chk.odds.p, t: state.t, until: state.t + days * D, status: 'pending', asked: false, sell };
   (state.bids ??= []).push(bid);
   news(state, `${buyer.name} fait une offre de rachat sur ${target.name} : ${money(chk.price)} (valeur nette + ${pctOf(chk.offer)}). Ses actionnaires voteront dans ${days} jours.`, { company: buyer.id, kind: 'event' });
+  leaderSay(state, target, buyer, 'bidOn'); // un dirigeant de l'ordinateur répond à votre offre (sim/leadersay.js)
   if (!target.human) return { ok: true, bid, fee: chk.fee, p: chk.odds.p };
   const first = !target.hostileSeen; // la première offre de la partie : la scène du bureau (ui)
   target.hostileSeen = true;
   (notes || (state.queuedNotes ??= [])).push({ kind: 'bid', company: targetId, bidId: bid.id, by: buyerId, first, text: `${buyer.name} propose ${money(chk.price)} à vos actionnaires (votre valeur nette + ${pctOf(chk.offer)}) pour racheter votre compagnie. Ils voteront le ${formatDate(bid.until, true)} si l'offre tient toujours : ${oddsText(chk.odds.p)} de chances qu'ils vendent.` });
+  leaderSay(state, buyer, target, 'bid', {}, notes); // un dirigeant de l'ordinateur le dit de sa voix
   return { ok: true, bid, fee: chk.fee, p: chk.odds.p };
 }
 

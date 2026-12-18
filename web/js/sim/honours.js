@@ -24,6 +24,7 @@ import { MAX_LOYALTY } from './clients.js';
 import { money, num, num1, pctOf } from './format.js';
 import { PERKS } from './perks.js';
 import { moveOrder, moveShady } from './order.js';
+import { leaderSay } from './leadersay.js';
 
 const D = HOURS_PER_DAY;
 const YEAR = 365 * D;
@@ -410,6 +411,8 @@ function checkRecords(state, notes, kind) {
     if (prev && prev.human && !prev.bankrupt) say(state, notes, prev, 'recordLost', evil ? `${best.c.name} vous ravit le méfait « ${R.name} » (${R.fmt(best.v)}). Vous perdez son avantage : ${R.perk}.`
       : best.paper ? `${best.c.name} vous reprend le record « ${R.name} » par un coup honnête : vous le teniez sur le papier. Vous perdez son avantage : ${R.perk}. Pour le reprendre, faites mieux pour de vrai.`
         : `${best.c.name} vous prend le record « ${R.name} » (${R.fmt(best.v)}). Vous perdez son avantage : ${R.perk}.`, { record: id, evil });
+    // Un dirigeant de l'ordinateur le dit de sa voix (sim/leadersay.js) : il vous prend un record, ou vous le lui prenez.
+    if (prev && !evil) { leaderSay(state, best.c, prev, 'record', { record: R.name }); leaderSay(state, prev, best.c, 'lostRecord', { record: R.name }); }
   }
 }
 // Conduite propre : sans geste gris ou noir (embargo, colis discret, affaire noire, coup bas) ni marée

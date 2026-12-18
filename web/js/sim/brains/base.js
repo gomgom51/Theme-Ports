@@ -39,6 +39,7 @@ import { stormAhead, hurricaneOptions, crewPick, decideHurricane } from '../hurr
 import { yardDealOpen, takeYardDeal } from '../yarddeal.js';
 import { BUILD_OPTIONS } from '../../data/tech.js';
 import { aiMisses } from '../../data/aistyles.js';
+import { watch, counterBonus, counterReposition, counterDay, counterKeepsWorking, counterCouncil } from './counter.js';
 import { money } from '../format.js';
 
 export const D = HOURS_PER_DAY;
@@ -184,7 +185,7 @@ export class Expert {
       if (join && r.ok) this.note(`rejoint la campagne commune contre ${st.companies[inv.target].name}`);
     }
     if (councilWaits(st, cid)) {
-      const id = this.brain.council?.(this) || 'charte';
+      const id = counterCouncil(this) || this.brain.council?.(this) || 'charte';
       if (pickMeasure(st, cid, id).ok) this.note(`conseil maritime : « ${id} »`);
     }
   }
@@ -233,7 +234,7 @@ export class Expert {
     if (!this.idleSince.has(ship.id)) this.idleSince.set(ship.id, st.t);
     // Désarmer seulement dans un marché déprimé (pas faute de trésorerie : un navire désarmé faute d'argent ne repart plus).
     // (jamais quand le cerveau veut toute la flotte au travail : L'Armada compte les jours où tous ses navires travaillent)
-    if (!B.keepWorking?.(this) && st.t - this.idleSince.get(ship.id) > K.layupDays * D && eco.freightLevel(st, ship.type) < K.layupFreight && c.cash > this.monthlyFixed() && act.layUp(st, ship.id).ok) { this.idleSince.delete(ship.id); return; }
+    if (!B.keepWorking?.(this) && !counterKeepsWorking(this) && st.t - this.idleSince.get(ship.id) > K.layupDays * D && eco.freightLevel(st, ship.type) < K.layupFreight && c.cash > this.monthlyFixed() && act.layUp(st, ship.id).ok) { this.idleSince.delete(ship.id); return; }
     pause(12);
   }
 
@@ -252,7 +253,7 @@ export class Expert {
     const out = [];
     for (const o of raw) {
       if (B.keep && !B.keep(this, ship, o)) continue;
-      o.value = o.profit + (B.bonus?.(this, ship, o) || 0);
+      o.value = o.profit + (B.bonus?.(this, ship, o) || 0) + counterBonus(this, ship, o); // contrer le meneur (counter.js)
       o.score = o.value / Math.max(1, o.days);
       out.push(o);
     }
@@ -330,7 +331,7 @@ export class Expert {
       if (!d) continue;
       if (isSeasonal(p) && act.planVoyage(st, ctx, ship, p, T.speed * 0.9).iceRisk > 0) continue;
       const n = st.contracts.filter((k) => k.from === p && k.takenBy === null && eco.holdFor(ship.type, k.good) && !act.checkContract(st, ctx, { ...ship, port: p, cargo: null }, k)).length;
-      const w = (n + (B.repositionBonus?.(this, ship, p) || 0)) / (d + 800);
+      const w = (n + (B.repositionBonus?.(this, ship, p) || 0) + counterReposition(this, ship, p)) / (d + 800);
       if (w > 0 && (!best || w > best.w)) best = { p, w };
     }
     if (!best || !this.sail(ship, best.p, T.speed * 0.9)) return false;
@@ -347,6 +348,8 @@ export class Expert {
     this.equip();
     this.laidUp();
     this.parry();
+    watch(this); // qui commence à gagner, et le contrer (counter.js)
+    counterDay(this);
     // Enchères et commandes annulées : les boutons du joueur ; l'IA (et donc un dirigeant) a les siens (sim/auction.js,
     // sim/yarddeal.js aiTakesDeal).
     if (c.human) { this.auction(); this.yardDeal(); }

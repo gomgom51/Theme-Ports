@@ -101,6 +101,14 @@ sole master holding, shadow at 85 %, legend holding) gets a campaign from each e
 cash), on the image front against reputation and the ships front otherwise; never against legend (records cannot be
 campaigned away). The brain can replace this (`defendWith`).
 
+Countering whoever leads (`web/js/sim/brains/counter.js`, owner 2026-12-18, before any of the above holds): once a week
+each brain looks for a company that leads clearly on the closeness scale (`sim/closeness.js` `clearLead`: 0.5 or more,
+15 points ahead of everyone) and counters it with what stops that path: loads in the sole master's weakest sea, then in
+its own strongest sea; beats the legend's nearest record by as much as possible; campaigns against a respected rival's
+image; campaigns against a shadow rival's ships, tips off its dark cargo and calls the « Chasse aux trafics ». The effort
+grows with the leader's closeness. The log prints « contre … » when it starts. Details and knobs (`COUNTER`): mechanics
+doc 16. Not measured yet.
+
 ## The four experts
 
 | Expert | File | Home ports | Playbook |

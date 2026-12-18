@@ -2356,6 +2356,9 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .adv-tip { margin: 0; padding: 10px 12px; background: #fff6dc; border: 1px solid #ecd9a3; border-radius: 10px; line-height: 1.45; }
 .adv-tip.quiet { background: var(--paper-2); border-color: var(--line); color: var(--ink-2); }
 .adv-block { padding: 6px 10px; margin-bottom: 4px; border-left: 3px solid var(--bad); background: var(--paper-2); border-radius: 6px; }
+/* Qui mène nettement (sim/closeness.js clearLead) : portrait du dirigeant de l'ordinateur, ou la couleur de la compagnie. */
+.adv-lead { display: flex; gap: 10px; align-items: center; padding: 6px 10px; margin-bottom: 4px; border-left: 3px solid var(--warn, #c9921f); background: var(--paper-2); border-radius: 6px; }
+.adv-lead-dot { flex: none; width: 14px; height: 14px; border-radius: 50%; }
 /* « La route » : les étapes du conseiller, reliées par un trait (finies cochées, en cours ouverte aux couleurs de la
    victoire, suivantes au nom seulement). */
 .adv-route { list-style: none; margin: 4px 0 0; padding: 0; }

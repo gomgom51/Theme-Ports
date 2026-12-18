@@ -9,10 +9,13 @@ web/                     static site (no build step), also wrapped by android/ (
   js/i18n.js, i18n/en.js French→English translation at display time; in French, `frenchGrammar` contracts
                          generated text around names (« à Le Havre » → « au Havre », « du Écume » → « de l'Écume »)
   js/sim/                pure simulation (no DOM) — everything in these docs; sim/brains/ = the expert brains that
-                         play the computer leaders and the balance tool's expert players
+                         play the computer leaders and the balance tool's expert players (counter.js: countering
+                         whoever leads); closeness.js = how close each company is to each victory; leadersay.js =
+                         the computer leaders' lines to players ([17](17-victory-paths-index.md) lists everything
+                         that depends on the victory path)
   js/data/               static data: ports, flags, ships, goods, clients, equipment, offices,
                          sanctions (and port gangs), names (ship names by language, AI company names, trading houses), depot (warehouse knobs),
-                         leaders (the computer leaders' roster),
+                         leaders (the computer leaders' roster), leaderlines (what they say to players),
                          works (the Grands travaux projects),
                          alliances (colour families of the political map);
                          generated: world.js, distances.js, countries.js, countryshapes.js (country outlines and
@@ -80,7 +83,7 @@ dailyMarketUpdate → dailyEvents (+ eventOpps: tenders / lots an event asks for
 → per company: debt interest, overdraft interest (20 %/yr), checkBank, AI: aiDaily,
    aiPlots (day%30==15), aiTakeover (day%30==20); a computer leader: leaderDaily instead (its course on check days, then its brain)
 → weekly (day%7==0): refreshUsedMarket, recordHistory
-→ 1st of month: monthly (quarterly report, trust and virtue, on the 1st of Jan/Apr/Jul/Oct, tax, books roll, standing summary note, reliability memory fades)
+→ 1st of month: monthly (first `closenessMonthly`, each company's closeness to each victory in `closeLog`; quarterly report, trust and virtue, on the 1st of Jan/Apr/Jul/Oct, tax, books roll, standing summary note, reliability memory fades)
 → levelsDaily → honoursDaily → seasDaily (the seven seas' holders, `sim/seas.js`) → victoryDaily (the shadow fleet's 6-month hold clock
    `state.shadowHold`) → checkEnd
 ```
@@ -136,8 +139,8 @@ lenders{port:n}, lender (shadow lender), depot (home-port warehouse or null, sim
 blacklisted, bigNext and bigAskAt (yearly big job: next one due, last offer, [11](11-grey-black-trade.md)), reprieve, repHold, bankNotice (bank seizure deadline, 0 = none, [12](12-finance-bank.md)),
 lastBuyout, sizeWarned[], riskWarned{}, hostileSeen (takeovers by size, [14](14-rivalry-takeovers.md)), domHold{since,told}, domTold
 (seas clock of « Seul maître à bord », [15](15-victories-honours.md)), seaPts (12 × 7 tonnes of laden voyages by 30-day
-block and sea, `sim/seas.js`), advisor (humans only, `null` for the computer: `{id, picked, changed, done{}, unread, log[], tip, recs[], watch{}, route, bigSaid, said{}, gangs[]}` (gangs: the ports Viktor already said trust you), advisors in [15](15-victories-honours.md)), month/lastMonth/total books, history[], pastShips[], brokerAlerts[], futureDone[] (on-time future contracts, trust bonus),
-ai{skill, nextFleet, daring, leaning, style (play style, `data/aistyles.js`), leader (a computer leader: `{id, plan, far, switched, mind}`, `sim/leaders.js`; `null` for the older AI), noEmbargoUntil, pool, noTrade}`.
+block and sea, `sim/seas.js`), advisor (humans only, `null` for the computer: `{id, picked, changed, done{}, unread, log[], tip, recs[], watch{}, route, bigSaid, said{}, gangs[], course, lead}` (gangs: the ports Viktor already said trust you; course: the judge's last word; lead: the rival last named « En tête »), advisors in [15](15-victories-honours.md)), closeLog[] (`{t, f{path: closeness}}`, one a month, 13 kept, `sim/closeness.js`), month/lastMonth/total books, history[], pastShips[], brokerAlerts[], futureDone[] (on-time future contracts, trust bonus),
+ai{skill, nextFleet, daring, leaning, style (play style, `data/aistyles.js`), leader (a computer leader: `{id, plan, far, switched, mind, said{playerId: t}}`, `sim/leaders.js`, `sim/leadersay.js`; `null` for the older AI), noEmbargoUntil, pool, noTrade}`.
 
 Ship: `id, owner, type, name, builtT, condition, fuel, status, port, busyWhat, busyUntil,
 voyage{from,to,speed,closed,progress,departT,nm,eta,waitCanal,stalledUntil,storms,startCond,nsrEscort,guards (armed guards hired for this voyage)},
@@ -174,7 +177,7 @@ generation) push to `state.queuedNotes`, flushed into the next day's notes by `p
 sanction, patrol, pirates, hijack, seized, darkoffer, paid, aftermath, golden, goldenTaken, aid,
 tender, tenderCommit, tenderDelivered, lot, lotCommit, lotSold, lotBought, threat, scandal, sabotage, bid, bidRisk, takeover, absorbed,
 takeoverRisk, victoryAlert, level, deed, record, recordLost, evil, blacklistWarn, blacklisted, brawl,
-ice, iceSoon, icecaught, crew, prospect, contacts, gangLevel, favour, banker, bank, bankDraw, bankrupt, lowCash, standing, trustReport, event, over, info, broker, techshow, works, advisor` (`advisor`: a line of the company's advisor, `{advisor, title, text, tip?}`, shown in the talking box, never pauses).
+ice, iceSoon, icecaught, crew, prospect, contacts, gangLevel, favour, banker, bank, bankDraw, bankrupt, lowCash, standing, trustReport, event, over, info, broker, techshow, works, advisor, leader` (`advisor`: a line of the company's advisor, `{advisor, title, text, tip?}`, shown in the talking box, never pauses; `leader`: a computer leader speaking to the player, `{leader, by, path, event, text}`, `sim/leadersay.js`, shown in the same box with its still portrait; a `victoryAlert` about a computer leader carries `voiced` and rings no bell, the leader's box does).
 When an `idle`, `prospect` or `contacts` note stops time, `openWaitingShip` opens that ship's sheet (and centres
 the map on it), unless the player is already giving orders to another waiting ship.
 Fewer interruptions (owner's call, with standing orders): ships on a regular line or under the captain at the helm
@@ -349,7 +352,7 @@ Rivals' `lotCommit` / `lotSold` toasts show only for a lot whose card the viewer
 | `auction.js` | the auction room opened by the auction card: the ship, its value and resale, bid by bid against outside buyers ([07](07-ships-crew-equipment.md)) |
 | `rivals.js`, `plots.js` | Rivals tab of the domination medal, also the Office's fifth tab « Concurrents » (a computer leader's card shows its `leaderLine`, the older AI its style line; takeover; campaign box on each rival card: front tiles, step chips, partner chips for the joint step, forecast and « Lancer · prix », running campaign and last report; parry window), campaign alerts, invitation window, informant and shipper poaching ([14](14-rivalry-takeovers.md)) |
 | `victory.js`, `codex.js`, `standing.js` | victory panel opened by the four medals under the side rail (`.vic-rail`, see [15](15-victories-honours.md)), trophies, victory guide, monthly trust/virtue summary |
-| `advisors.js`, `advisorcast.js`, `advisorface.js`, `advisorkit.js`, `advisoricons.js` | advisors ([15](15-victories-honours.md)): the « Conseil » rail button under Journal (the advisor's smooth icon from `advisoricons.js`, green dot when there is something new), panel `advisor` (the advisor's card), the « Qui vous conseille ? » window and the talking box. Portraits: 80 × 80 pixel art drawn by `advisorcast.js` (`CAST.<id>(state)`, faces from `advisorface.js`, pixel kit `advisorkit.js`), framed 88 × 88 (`framed`), each state (mouth, eyelids, brows, gesture) painted once and cached (14–23 ms a frame), shown at a whole number of screen pixels per art pixel |
+| `advisors.js`, `advisorcast.js`, `advisorface.js`, `advisorkit.js`, `advisoricons.js` | advisors ([15](15-victories-honours.md)): the « Conseil » rail button under Journal (the advisor's smooth icon from `advisoricons.js`, green dot when there is something new), panel `advisor` (the advisor's card), the « Qui vous conseille ? » window and the talking box. Portraits: 80 × 80 pixel art drawn by `advisorcast.js` (`CAST.<id>(state)`, faces from `advisorface.js`, pixel kit `advisorkit.js`), framed 88 × 88 (`framed`), each state (mouth, eyelids, brows, gesture) painted once and cached (14–23 ms a frame), shown at a whole number of screen pixels per art pixel The computer leaders speak in the same box (`startLeader`: the leader's still portrait painted by `paintLeader` from `leaders.js`, name, nickname, company in place of the objective pill); the card's « En tête » block names who leads clearly (`clearLead`, `leadWhy`). |
 | `leaders.js` | portraits of the computer leaders (owner's picks 2026-12-18, stills) and `leaderLine(id, size)`, the leader's block (portrait, name « nickname », motto, « Vise d'ordinaire » plan A) under a computer seat of the new-game screen (`ui/screens.js`) and on its rival card (`ui/rivals.js`, Victoire → Concurrents). `leaderPortrait(id, size)` frames a still with the advisors' wood (`framed` from `advisorcast.js`), painted once per leader, at a whole number of screen pixels per art pixel (`crispSide`). `LEADERS.<id>(state)` paints an 80 × 80 portrait with the advisors' kit (`advisorkit.js`, `advisorface.js`, `gradient` / `torso` / `framed` from `advisorcast.js`). `zafir`: Prince Zafir, the old sole-master advisor portrait, unchanged; `lucia`: Lucía Ferrer, about 30, brown waves, smoky eyes, frowning brows and a toothy smile, black lace top, on a Puerto La Cruz bar terrace at sunset; `akinyi`: Akinyi Odhiambo, about 45, ex park warden, hair in a bun tied with a printed cloth, beaded earrings, calm smile, ranger shirt and binocular strap, Mombasa old harbour with a dhow; `hector`: Hector Lebrun, barely 20, thin, messy black hair, rectangle tortoiseshell glasses, blue tee, his Le Havre study (window on the port, ship in a bottle, three-master under glass). Faces are drawn, never traced; no real person is named anywhere |
 | `alerts.js` | important notifications panel |
 | `gauge.js` | ship gauges: graduated fuel tank and hull bar marked at the thresholds, with captions and hover details (ship sheet header, fleet rows, Port call pump; [07](07-ships-crew-equipment.md)) |

@@ -569,9 +569,15 @@ const LEADERS = { zafir: drawZafir, lucia: drawLucia, akinyi: drawAkinyi, hector
 // Le portrait au repos, encadré (88 × 88 avec le cadre de bois des conseillers), à peu près `want` pixels de l'interface
 // de côté, un multiple entier de pixels de l'écran par pixel du dessin (net à tous les zooms). Peint une fois.
 const still = new Map();
-export function leaderPortrait(id, want = 88, cls = '') {
+function stillOf(id) {
   let img = still.get(id);
   if (!img) { const f = framed(LEADERS[id]({})); img = new ImageData(f.d, f.w, f.h); still.set(id, img); }
+  return img;
+}
+// Dans une toile déjà là (la boîte qui parle des conseillers, ui/advisors.js : un dirigeant y parle, son portrait fixe).
+export const paintLeader = (cv, id) => cv.getContext('2d').putImageData(stillOf(id), 0, 0);
+export function leaderPortrait(id, want = 88, cls = '') {
+  const img = stillOf(id);
   const cv = h('canvas.leader-face', { width: img.width, height: img.height, class: cls || null, 'aria-hidden': 'true' });
   const px = crispSide(want, img.width);
   cv.style.width = `${px}px`; cv.style.height = `${px}px`;
