@@ -540,7 +540,7 @@ company, all paths together. On the 1st of each month `closenessMonthly` logs ea
 point the threshold himself ». On the 1st, when a rival leads clearly (`clearLead`) and it is a new leader or a new path
 (`advisor.lead = { key, t }`), at most every `ADVISE.leadEvery` (6) months (`A.said.lead`), the advisor says it, title « En
 tête », in place of the monthly tip (one line a month: the « Loin derrière » warning goes first): who and towards which
-victory in its own voice (`VOICE.lead`), why in whole sentences (`leadWhy`: seas held and the office level; records held;
+victory in its own voice (`VOICE.lead`), why in whole sentences (`leadWhy`, one whole sentence per case, singular and plural apart: seas held and the office level; records held;
 reputation and deeds; blacklist and family countries; « Son compte à rebours tourne déjà »), then how to slow it
 (`BLOCK_HOW`). No closeness number is shown. The advisor's card shows an « En tête » block (the leader's portrait for a
 computer leader, its colour otherwise, the victory, the why) above « À freiner », live.

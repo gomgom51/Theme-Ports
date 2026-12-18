@@ -610,11 +610,21 @@ export function leadWhy(state, F) {
   const x = F.info, n = F.c.name, out = [];
   if (F.kind === 'domination') {
     if (x.parts[0].key === 'buyout') return [`${n} a racheté ou dépassé tous ses concurrents.`];
-    out.push(x.held ? `${n} tient ${x.held} mer(s) sur les ${VICTORY.domSeas} de la victoire.` : `${n} charge plus que les autres dans plusieurs mers, sans en tenir encore une.`);
+    out.push(!x.held ? `${n} charge plus que les autres dans plusieurs mers, sans en tenir encore une.`
+      : x.held === 1 ? `${n} tient déjà une des ${VICTORY.domSeas} mers de la victoire.` : `${n} tient ${x.held} des ${VICTORY.domSeas} mers de la victoire.`);
     out.push(x.level >= 1 ? `Son bureau a déjà le niveau qui ouvre ${VICTORY.domSeas} mers.` : `Son bureau grandit vers le niveau qui ouvre ${VICTORY.domSeas} mers.`);
-  } else if (F.kind === 'legend') out.push(`${n} tient ${x.held} record(s) sur les ${VICTORY.legendRecords} de la victoire.`);
-  else if (F.kind === 'reputation') out.push(`${n} est à ${Math.round(F.c.reputation)} de réputation, avec ${x.done} haut(s) fait(s) sur les ${VICTORY.repDeeds} de la victoire.`);
-  else out.push(F.c.blacklisted ? `${n} est sur la liste noire, de la famille (✮4) dans ${x.family} des ${DARK_FLAGS.length} pays sous embargo.` : `${n} s'approche de la liste noire, et les gangs lui font confiance.`);
+  } else if (F.kind === 'legend') {
+    out.push(!x.held ? `${n} ne tient encore aucun record, mais s'approche de plusieurs.`
+      : x.held === 1 ? `${n} tient déjà un des ${VICTORY.legendRecords} records de la victoire.` : `${n} tient ${x.held} des ${VICTORY.legendRecords} records de la victoire.`);
+  } else if (F.kind === 'reputation') {
+    const r = Math.round(F.c.reputation);
+    out.push(!x.done ? `${n} est à ${r} de réputation, sans haut fait encore.`
+      : x.done === 1 ? `${n} est à ${r} de réputation, avec déjà un des ${VICTORY.repDeeds} hauts faits de la victoire.` : `${n} est à ${r} de réputation, avec ${x.done} des ${VICTORY.repDeeds} hauts faits de la victoire.`);
+  } else if (!F.c.blacklisted) out.push(`${n} s'approche de la liste noire, et les gangs lui font confiance.`);
+  else {
+    out.push(!x.family ? `${n} est sur la liste noire, sans être encore de la famille (✮4) dans un des ${DARK_FLAGS.length} pays sous embargo.`
+      : x.family === 1 ? `${n} est sur la liste noire, de la famille (✮4) dans un des ${DARK_FLAGS.length} pays sous embargo.` : `${n} est sur la liste noire, de la famille (✮4) dans ${x.family} des ${DARK_FLAGS.length} pays sous embargo.`);
+  }
   if (x.parts.some((p) => p.key === 'hold' && p.frac > 0)) out.push('Son compte à rebours tourne déjà.');
   return out;
 }
