@@ -21,7 +21,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const WEB = join(ROOT, 'web/js');
 // Exports gardés exprès alors que rien ne les importe (avec la raison).
-const KEEP_EXPORTS = {};
+const KEEP_EXPORTS = {
+  // portraits des dirigeants rivaux : dessinés avant le chantier qui les affiche ; retirer cette ligne quand il les branche
+  'ui/leaders.js:LEADERS': 'portraits en attente du chantier des dirigeants',
+};
 
 function walk(dir, out = []) {
   for (const f of readdirSync(dir)) {
