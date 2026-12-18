@@ -2417,6 +2417,9 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .mafia-card .warn-text, .dialog.dark .warn-text { color: #f0b46a; }
 .dialog.dark .pos { color: #8fd6a4; }
 .tag.mafia-tag { display: inline-flex; align-items: center; gap: 3px; background: var(--shady); color: var(--shady-gold); border-color: #5b3a8c; }
+/* Papiers réécrits (ui/shady.js papersCard) : la réplique du gang, et la piste écrite en petit au bas de la fenêtre. */
+.mafia-say { font-style: italic; color: #5b3a8c; margin: 6px 0 10px; }
+.papers-note { color: var(--muted); font-size: 11.5px; margin: 12px 0 0; padding-top: 8px; border-top: 1px dashed var(--line); }
 .mafia-country { margin: 12px 0; }
 .mafia-country-title { display: flex; align-items: center; gap: 6px; font-weight: 800; margin-bottom: 6px; }
 .mafia-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }

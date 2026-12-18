@@ -46,27 +46,44 @@ Old saves drop `equipOff` and `trackGap` on load.
 
 ### Rewritten papers (owner's pick 2026-11-30: removing the stamp must be imperfect and risky)
 
-`PAPERS` in `sim/shady.js` (`share 1/3, min 100 k, hours 48, trace 0.05, fineK 1.5, held [5, 10], virtue −10`),
-`papersQuote` / `buyPapers` / `papersRisk` / `checkPapers`; UI card « 🕴 Papiers réécrits » at the top of the discreet
-offers (Contracts tab, `papersCard` in `ui/shady.js`). La Mafia home port ([03](03-home-ports.md)): papers bought at
-home are never traced (`papers.home`), half price in the big version (`mafiaPapers`).
+`PAPERS` in `sim/shady.js` (`share 0.03, min 100 k, hours 48, trace 0.05, fineK 1.5, held 30, virtue −10`, `rate`),
+`papersQuote` / `papersRate` / `cheapestPapers` / `buyPapers` / `papersRisk` / `checkPapers`; UI card « 🕴 Papiers
+réécrits » at the top of the discreet offers (Contracts tab, `papersCard` in `ui/shady.js`). La Mafia home port
+([03](03-home-ports.md)): papers bought at home are never traced (`papers.home`), half price in the big version (`mafiaPapers`).
 
-- In any `SHADY_PORTS` port, a stamped ship (active taint) can have its papers rewritten by the local gang: a third of
-  the fine at stake today (at least 100 k$, `discret` book), 48 h at the quay (`busyWhat 'papiers réécrits'`). The
-  player picks the new name (a free name in the port's language is suggested; `fleetName` avoids a duplicate in the
-  fleet). The taint is cleared and kept in `ship.papers {t, port, until, fine, taint, oldName}`. Counts as a grey act
-  (`onDirty`). Refused for a blacklisted company (useless: its ports stay closed).
+- In any `SHADY_PORTS` port, a stamped ship (active taint) can have its papers rewritten by the local gang, 48 h at the
+  quay (`busyWhat 'papiers réécrits'`, `discret` book). The player picks the new name (a free name in the port's language
+  is suggested; `fleetName` avoids a duplicate in the fleet). The taint is cleared and kept in `ship.papers {t, port,
+  until, fine, taint, oldName}`. Counts as a grey act (`onDirty`). Refused for a blacklisted company (useless: its ports
+  stay closed).
+- **Price** (owner's pick 2026-12-18): `share` 3 % of the ship's value today (`shipValue`: model, age, condition, ship
+  market), at least `min` 100 k$, × the gang's going rate (`papersRate`), × the Mafia's friendship (`mafiaFriend` in
+  `sim/mafia.js`), × the Mafia home perk. Never explained on screen: the gang only says « Crois-moi, mon ami : c'est le
+  meilleur prix que tu trouveras. » The fine at stake stays shown next to it.
+- **Going rate** (`PAPERS.rate`, `papersRate`): each gang its own, from `low` 0.7 to `high` 1.3 on three swells
+  (`waves`, periods 23 / 11 / 5 days), and in each `block` of 20 days a `spike` chance (35 %) of a 3–8-day surge
+  multiplying it up to ×1.8–×3.5 (`peak`). Reproducible noise (`rand01` in `sim/util.js`: game seed, port, day), so
+  nothing is saved and the game's random stream is untouched. Over a year: median ≈ 1, never under 0.7, above 1.6 about
+  6 % of the time, peaks near ×4. Shown in words (bas, habituel, élevé, en flambée) on the card and on the page of every
+  shady port; the card also lists the three gangs that would do this ship's papers cheapest today (`cheapestPapers`).
+- **Mafia's friendship** (`MAFIA.friend`): one point per star above ✮1, all gang cities together, plus one per set of
+  papers bought in the last 365 days (`company.papersT`, dates); Client from 1 point (−10 %), Ami from 3 (−20 %),
+  Famille from 6 (−30 %), everywhere. The level's word shows as a tag on the card (« 🕴 Ami »), never its discount.
 - Imperfect: the IMO number never changes. Until the original mark's end (`until`), every arrival in an enforcing port
-  rolls `trace` 5 % (the transponder does not help: it is the papers, not the position). Traced: fine = the fine at
-  stake when bought × 1.5, ship held 5–10 days (`busyWhat 'saisie'`, unloading waits), virtue −10, stain, news naming
-  the old name, the stamp comes back for the rest of the original year (`ship.taint = papers.taint`), papers cleared.
-  No RNG is drawn when a ship has no papers (random streams unchanged).
+  rolls `trace` 5 % (the transponder does not help: it is the papers, not the position). Traced (owner's pick
+  2026-12-18): fine = the fine at stake when bought × 1.5, ship held `held` 30 days (`busyWhat 'saisie'`, unloading
+  waits), virtue −10, stain, news naming the old name; then the ship is clean: no stamp, no trail (`ship.taint` and
+  `ship.papers` cleared). No RNG is drawn when a ship has no papers (random streams unchanged).
+- **Order of the seas** (owner's pick 2026-12-18, `ORDER.moves`, [10](10-world-events.md)): a ship taking the stamp
+  (`taintShip`, not when already stamped) ▼0.5 (`stamp`), papers bought ▼1 (`papers`), full weight from the first time
+  (no repetition ramp), nothing for a blacklisted company.
 - Simple (owner's call 2026-11-30): only a stamped ship can buy papers, so a stamp and papers never coexist. At the end
   of the original mark everything is forgotten: no stamp, no trace, no line, and the new name is the ship's name for good
   (`papersActive` returns null; `checkPapers` clears the record at the next arrival). New trade with an embargoed
   country makes the papers fall off: `taintShip` stamps the ship again with the old trail's value folded in
   (`markedValue`, also used by `sanctionPreview` and the AI's `embargoCost`), said in the trade confirm window.
-- Shown (rule 1): the confirm window (price, days, trace odds, consequence, end date, what happens after), the same
+- Shown (rule 1): the confirm window (price, days, the gang's line, then the trace odds, consequence, end date and what
+  happens after as a small « * » line at the bottom, just before paying), the same
   red EMBARGO stamp next to the name with a paper strip stuck across it (`.embargo-stamp.papered`, torn edges, « Totalement
   réglo ! » / "Totally Legit!" written in ink on it, owner's wink, `.papers-strip`; the risk sentence on hover, `embargoStamp`), a header line and a departure line when the destination
   enforces sanctions (`shadyLines`), and an important notification while sailing to one (`alerts.js`).
@@ -152,8 +169,8 @@ wait on a board you can see and plan around, and saying no costs nothing.
   fur-collared leather coat in Russia, a thin man in a cap and glasses in North Korea; types, never real people); ★4 the big boss gives you the seat at his right and his ring, the whole table
   toasts; a star lost: the hat man turns his back and leaves, the star cracks; the star is drawn in fine pixels over
   the chunky scene, canvas `res: 3`); an AI reaching ★4 makes the news.
-- **Perks, in that city only, cumulative** (`STAR_PERKS`): ★2 rewritten papers `MAFIA.papers` 25 % cheaper (`papersK` in
-  `papersQuote`, a « ★2 −25 % » tag on the card); ★3 a late job brings no grudge (`forgives` in `lateGrudge`); ★4 customs
+- **Perks, cumulative** (`STAR_PERKS`): ★2 a step towards the Mafia's friendship, cheaper rewritten papers everywhere
+  (each star above ★1 is a friendship point, `mafiaFriend`, see Rewritten papers); in that city, ★3 a late job brings no grudge (`forgives` in `lateGrudge`); ★4 customs
   never search the company's ships there (`untouchable` in `detectionChance`, `darkDetect`, `hideoutOdds`). Campaign ties:
   +`MAFIA.ties` 5 % ships-front loss per star above ★1, all gangs together, cap `MAFIA.tiesMax` 80 % (`mafiaTies`,
   [14](14-rivalry-takeovers.md)).
@@ -451,7 +468,7 @@ above say how the code does it). Keep them up to date with the code like the res
   parcel; 3 dark jobs + 1 favour + 1 parcel (shadow home starts at ★2). « Activer vos contacts » from ★2 (ship at the quay,
   holds empty, a random wait, a mission for you alone, kept 7 days); favours at ★2 (loan, envelope, hideout: low pay, low
   risk, no infamy); the board and the quay offers from ★3, only jobs at or below your star (the best paid and riskiest at
-  ★4: VIP, drugs, sanctioned crude and LNG, big job). Perks in that city: ★2 papers −25 %, ★3 a late job forgiven, ★4 no
+  ★4: VIP, drugs, sanctioned crude and LNG, big job). Perks: ★2 cheaper papers everywhere (friendship), in that city ★3 a late job forgiven, ★4 no
   customs search. Caught: a parcel erases a mission, a dark job / sanctioned cargo / VIP / big job costs a star. The
   port page and the shadow page show stars and perks only; missions only through the contacts. Mafia theme on every gang
   card. Not measured.
@@ -460,3 +477,10 @@ above say how the code does it). Keep them up to date with the code like the res
   year (or until it strikes) the first ship of yours sitting empty at a quay of that country explodes or vanishes, uninsured,
   unless you pay the blood price (the job's pay); shown on the map, in the important notifications and before sailing there. People smuggling, not human trafficking (store policies).
   Aftermath news never names real groups. Winks at real brands only on reliable shippers.
+- Rewritten papers (owner's picks 2026-12-18): the fine-based price was « no service would bill you like this » and
+  unexplained (he searched the game for « less expensive mafias »). Now: priced on the ship (model, age) and each gang's
+  rate « way more volatile. It goes down to 0,7 but can go way higher than the median price on small periods »;
+  friends of the Mafia pay less (« if you invest in their services, or if you have more stars »); no explanation of the
+  price (« believe me my friend, it's the best price you can get »). Traced: « hold the boat for 1 month, and clean the
+  boat of stamps », said as a small « * » line before paying. Papers and stamps move the order gauge « flat » for
+  companies not blacklisted (« we want this to move »).

@@ -213,6 +213,7 @@ function fillDefaults(state) {
     if (c.advisor && (!c.advisor.gangs || Array.isArray(c.advisor.gangs))) c.advisor.gangs = c.advisor.id === 'viktor' ? Object.fromEntries(darkPorts().map((p) => [p, starAt(c, p)]).filter(([, n]) => n >= 2)) : {};
     c.depot ??= null; // entrepôt du port d'attache (sim/depot.js)
     if (!c.darkBoard) { c.darkBoard = {}; delete c.darkOfferAt; } // tableau des gangs (sim/dark.js, réseau de l'ombre) : une partie d'avant l'ouvre au prochain jour, sans le délai de l'ancien tirage
+    c.papersT ??= []; // papiers réécrits achetés (dates, sur MAFIA.friend.days) : l'amitié de la Mafia (sim/mafia.js mafiaFriend)
     c.vendetta ??= {}; // vendettas de la Mafia après un passager de marque arrêté (sim/dark.js) : { pays: { from, t, until, price } }
     c.bankNotice ??= 0; // préavis de la banque avant une saisie (game.checkBank) : date limite, 0 sans préavis
     if (c.hon) { c.hon.cities ??= 0; c.hon.bestTrip ??= 0; c.hon.iceTrips ??= 0; c.hon.attacks ??= []; delete c.hon.lastAttack; c.hon.solid ??= { ice: 0, goods: {}, ports: {} }; c.hon.aidPorts ??= {}; } // records « L'ami des villes », « Le coup de l'année », « Le brise-glace » ; part solide des records

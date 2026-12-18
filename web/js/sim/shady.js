@@ -7,17 +7,18 @@ import { HOME, homeKind, shadowHome, lenderParcel, mafiaPapers } from './home.js
 import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
 import { embargoOn, ENFORCING, customsLevel, corruption, CONCEALMENT, SHADY_PORTS, gangName } from '../data/sanctions.js';
 import { book, news, changeVirtue, portName, shipLog, shipById, companyOf, costStat, fleetName } from './core.js';
-import { HOURS_PER_DAY, formatDate } from './util.js';
+import { HOURS_PER_DAY, formatDate, rand01 } from './util.js';
+import { shipValue } from './economy.js';
 import { equipMod } from './equipment.js';
 import { onDirty, onEmbargoTrade, onStain, onParcel } from './honours.js';
 import { tipped, tipReward, TIP_DETECT } from './plots.js';
 import { skillConceal } from './crew.js';
 import { parcelNature, scheduleAftermath, darkPort } from './dark.js';
-import { onMission, loseMission, papersK, untouchable } from './mafia.js';
+import { onMission, loseMission, mafiaFriend, untouchable, MAFIA } from './mafia.js';
 import { money } from './format.js';
 import { sealedTransponder } from './tech.js';
 import { taintDays, concealSteps, gangPayK } from './perks.js';
-import { orderK, councilOn, COUNCIL } from './order.js';
+import { orderK, councilOn, COUNCIL, moveOrder } from './order.js';
 
 const D = HOURS_PER_DAY;
 export const TAINT_DAYS = 365;
@@ -33,10 +34,14 @@ export function taintShip(state, ship, port, value) {
   // Des papiers réécrits tombent au premier nouveau commerce sous embargo : le tampon revient, ancienne piste comprise.
   // days : la durée du tampon, fixée ici (le méfait « Briseur d'embargo » la raccourcit, sim/perks.js) : elle ne
   // change plus si le méfait change de mains.
+  const fresh = !taintActive(state, ship); // le navire prend le tampon (déjà marqué : l'ordre des mers ne bouge pas)
   ship.taint = { t: state.t, port, value: Math.round(markedValue(state, ship) + value), days: markDays(state, ship) };
   ship.papers = null;
   const owner = companyOf(state, ship);
   if (owner) { onEmbargoTrade(owner, value); onDirty(state, owner); }
+  // L'ordre des mers (choix du propriétaire 2026-12-18 : « for non black listed companies, just make it flat for the
+  // gauge. We want this to move ») : plein poids dès la première fois ; rien pour une compagnie sur la liste noire.
+  if (owner && fresh && !owner.blacklisted) moveOrder(state, 'stamp', owner.id);
   shipLog(state, ship, `Commerce avec un pays sous embargo (${FLAGS[PORTS[port].flag].name})`);
 }
 // Durée d'un nouveau tampon pour ce navire (jours), et fin d'un tampon posé (heures de jeu).
@@ -93,17 +98,46 @@ export function checkSanctions(state, rng, ship, port, onNote, ord = null, depar
 // amende d'origine × fineK, navire retenu (held, en jours), vertu, et le tampon revient. Tout est dit avant.
 // Simple (choix de l'auteur) : seul un navire marqué en achète ; à la fin du marquage d'origine, tout est oublié
 // et le nouveau nom reste ; un nouveau commerce sous embargo fait tomber les papiers (le tampon revient).
-//  share : part de l'amende en jeu (au moins min) ; hours : temps à quai.
-export const PAPERS = { share: 1 / 3, min: 100000, hours: 48, trace: 0.05, fineK: 1.5, held: [5, 10], virtue: -10 };
+// Prix (choix du propriétaire 2026-12-18 : « linked to the ship model, age, and fluctuate like other goods ») : share de la
+// valeur du navire (au moins min), × le cours du gang (rate), × l'amitié de la Mafia (sim/mafia.js mafiaFriend). Le prix
+// ne s'explique pas à l'écran (« believe me my friend, it's the best price you can get »).
+//  hours : temps à quai ; trace : piste par escale dans un pays qui applique les sanctions ; fineK : × l'amende d'origine ;
+//  held : jours retenu, après quoi le navire est propre (choix du propriétaire 2026-12-18 : « hold the boat for 1 month,
+//  and clean the boat of stamps ») ; virtue : vertu perdue.
+//  rate : le cours de chaque gang (« way more volatile. It goes down to 0,7 but can go way higher than the median price on
+//  small periods ») : une houle de low à high (waves : [période en jours, poids]), et dans chaque tranche de block jours,
+//  une chance sur spike d'une flambée de days jours qui multiplie le cours jusqu'à peak.
+export const PAPERS = {
+  share: 0.03, min: 100000, hours: 48, trace: 0.05, fineK: 1.5, held: 30, virtue: -10,
+  rate: { low: 0.7, high: 1.3, waves: [[23, 0.5], [11, 0.3], [5, 0.2]], block: 20, spike: 0.35, days: [3, 8], peak: [1.8, 3.5] },
+};
 export const papersActive = (state, ship) => (ship.papers && state.t < ship.papers.until ? ship.papers : null);
-// Le prix des papiers ici, pour ce navire (null si ce port n'en vend pas ou si le navire n'est pas marqué).
+// Le cours des papiers chez le gang de ce port aujourd'hui (1 : le prix habituel). Hasard reproductible (graine de la
+// partie, port, jour) : rien à sauver, et le tirage de la partie ne bouge pas.
+export function papersRate(state, port) {
+  const R = PAPERS.rate, day = state.t / D, r = (...k) => rand01(state.seed, 'papiers', port, ...k);
+  const u = R.waves.reduce((a, [days, w], i) => a + w * Math.sin(2 * Math.PI * (day / days + r('houle', i))), 0);
+  let k = R.low + ((R.high - R.low) * (1 + u)) / 2;
+  const b = Math.floor(day / R.block);
+  if (r('flambee', b) < R.spike) {
+    const len = R.days[0] + r('jours', b) * (R.days[1] - R.days[0]), start = b * R.block + r('debut', b) * (R.block - len);
+    const peak = R.peak[0] + r('pic', b) * (R.peak[1] - R.peak[0]);
+    if (day >= start && day < start + len) k *= 1 + (peak - 1) * Math.sin((Math.PI * (day - start)) / len);
+  }
+  return k;
+}
+// Le prix des papiers dans ce port, pour ce navire (null si ce port n'en vend pas ou si le navire n'est pas marqué).
 // La Mafia (port d'attache, home.js) : chez soi, jamais de trace (home), et moitié prix en version forte.
 export function papersQuote(state, ship, port = ship.port) {
   const t = taintActive(state, ship);
   if (!t || !SHADY_PORTS.includes(port)) return null;
-  const company = companyOf(state, ship), fine = sanctionFine(company, t), k = mafiaPapers(company, port), star = papersK(company, port);
-  const cost = Math.max(PAPERS.min, Math.round((fine * PAPERS.share) / 10000) * 10000) * (k ?? 1) * star; // ✮2 du gang de ce port : moins cher (sim/mafia.js)
-  return { cost: Math.round(cost / 10000) * 10000, fine, hours: PAPERS.hours, until: taintEnd(t), gang: gangName(port), home: k != null, star: star < 1 };
+  const company = companyOf(state, ship), fine = sanctionFine(company, t), k = mafiaPapers(company, port), friend = mafiaFriend(state, company);
+  const cost = Math.max(PAPERS.min, PAPERS.share * shipValue(state, ship)) * papersRate(state, port) * friend.k * (k ?? 1);
+  return { cost: Math.max(10000, Math.round(cost / 10000) * 10000), fine, hours: PAPERS.hours, until: taintEnd(t), gang: gangName(port), home: k != null, friend: friend.lv };
+}
+// Les gangs qui font les papiers de ce navire le moins cher aujourd'hui, ici exclu : [{ port, cost }] (n au plus).
+export function cheapestPapers(state, ship, n = 3) {
+  return SHADY_PORTS.filter((p) => p !== ship.port).map((port) => ({ port, cost: papersQuote(state, ship, port)?.cost })).filter((x) => x.cost).sort((a, b) => a.cost - b.cost).slice(0, n);
 }
 // Le risque qu'on remonte la piste à l'arrivée dans un port (affiché avant le départ, null s'il n'y en a pas).
 export function papersRisk(state, ship, port) {
@@ -124,6 +158,10 @@ export function buyPapers(state, shipId, name) {
   if (q.cost > company.cash) return fail(`Il faut ${money(q.cost)} pour ces papiers.`);
   book(state, company, -q.cost, 'discret', ship);
   onDirty(state, company);
+  // Un service de plus payé à la Mafia (son amitié compte les papiers sur MAFIA.friend.days), et l'ordre des mers recule (plein poids).
+  const from = state.t - MAFIA.friend.days * D;
+  company.papersT = [...(company.papersT || []).filter((x) => x > from), state.t];
+  moveOrder(state, 'papers', company.id);
   ship.papers = { t: state.t, port: ship.port, until: q.until, fine: q.fine, taint: ship.taint, oldName: ship.name, home: q.home };
   ship.taint = null;
   const old = ship.name;
@@ -139,7 +177,7 @@ function checkPapers(state, rng, ship, port, onNote) {
   const risk = papersRisk(state, ship, port);
   if (!risk || !rng.chance(risk.odds)) return null;
   const company = companyOf(state, ship), P = ship.papers;
-  const days = rng.int(risk.held[0], risk.held[1]);
+  const days = risk.held;
   book(state, company, -risk.fine, 'sinistres', ship);
   costStat(state, 'sanctions', risk.fine);
   onStain(state, company);
@@ -147,9 +185,9 @@ function checkPapers(state, rng, ship, port, onNote) {
   changeVirtue(company, PAPERS.virtue, 'douanes et amendes');
   ship.busyWhat = 'saisie'; // retenu : le déchargement attendra (comme une saisie de la douane)
   ship.busyUntil = Math.max(ship.busyUntil || 0, state.t) + days * D;
-  ship.taint = P.taint; // le tampon revient, jusqu'à la fin du marquage d'origine
+  ship.taint = null; // l'amende payée et le mois passé à quai, le navire est propre : plus de tampon, plus de piste
   ship.papers = null;
-  const text = `Sanctions à ${portName(port)} : les inspecteurs ont remonté le numéro OMI du ${ship.name}, l'ancien ${P.oldName}, passé par un pays sous embargo. Amende de ${money(risk.fine)}, navire retenu ${days} jours.`;
+  const text = `Sanctions à ${portName(port)} : les inspecteurs ont remonté le numéro OMI du ${ship.name}, l'ancien ${P.oldName}, passé par un pays sous embargo. Amende de ${money(risk.fine)}, navire retenu ${days} jours, puis plus aucun tampon.`;
   news(state, text, { company: company.id, kind: 'disaster' });
   shipLog(state, ship, `Papiers réécrits découverts à ${portName(port)}`);
   onNote?.('sanction', text, { fine: risk.fine });

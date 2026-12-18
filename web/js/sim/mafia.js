@@ -16,8 +16,8 @@
 //      fouillée ; pas remise à temps, il faut rapporter l'argent au gang sous 30 jours, sinon une étoile perdue ;
 //    « La planque » : laisser le navire cales vides à quai quelques jours pour les affaires du gang ; la police peut
 //      descendre (selon la discrétion du navire) : le navire repart alors à vide vers le port ouvert le plus proche.
-//  Chaque étoile donne un avantage dans sa ville, et ils s'ajoutent : ✮2 papiers réécrits moins chers, ✮3 un retard
-//  pardonné, ✮4 aucune fouille de vos navires. Les campagnes (sim/plots.js) frappent plus fort avec vos étoiles.
+//  Chaque étoile donne un avantage, et ils s'ajoutent : ✮2 papiers réécrits moins chers partout (un pas vers l'amitié de
+//  la Mafia, mafiaFriend), ✮3 un retard pardonné dans sa ville, ✮4 aucune fouille de vos navires dans sa ville. Les campagnes (sim/plots.js) frappent plus fort avec vos étoiles.
 //  La flotte fantôme (sim/victory.js) demande ✮4 dans chacun des quatre pays.
 // Tout est dit avant la décision (règle n° 1) : chances, conséquences, et comment les éviter.
 import { PORTS, PORT_IDS } from '../data/ports.js';
@@ -45,7 +45,11 @@ export const MAFIA = {
   loan: { share: 0.03, min: 5e5, max: 5e6, days: 60, rate: 0.05, late: 0.5, lateDays: 90, never: 0.1 },
   envelope: { pay: [1e5, 2e5], back: 30, near: 6 }, // near : parmi les ports corrompus les plus proches, d'une traite
   hideout: { days: [5, 10], perDay: 20000, raid: [0.25, 0.07] }, // raid : du navire le plus voyant au plus discret
-  papers: 0.25,     // ✮2 : papiers réécrits moins chers dans cette ville
+  // Ami de la Mafia (choix du propriétaire 2026-12-18 : « you are a "friend" of mafia if you invest in their services, or if
+  // you have more stars in the shadow fleet ports ») : un point par étoile au-dessus de ✮1, tous gangs confondus, et un
+  // point par papiers réécrits achetés sur `days` jours. levels : [points, remise sur les papiers, partout] (Client, Ami,
+  // Famille : les mots sont à l'écran, ui/shady.js).
+  friend: { days: 365, levels: [[1, 0.1], [3, 0.2], [6, 0.3]] },
   ties: 0.05,       // campagnes : pertes en plus par étoile au-dessus de la première, tous gangs confondus…
   tiesMax: 0.8,     // …jusqu'à +80 %
   ai: { contacts: 0.6, loanCash: 4, hideout: 0.7, envelope: 0.9 },
@@ -53,7 +57,7 @@ export const MAFIA = {
 export const STAR_NAMES = ['Inconnu', 'Coursier', 'Homme de confiance', 'Associé', 'De la famille'];
 // L'avantage de chaque étoile dans sa ville (cumulés), pour l'écran.
 export const STAR_PERKS = {
-  2: `Papiers réécrits ${Math.round(MAFIA.papers * 100)} % moins chers ici.`,
+  2: 'Un pas vers l\'amitié de la Mafia : papiers réécrits moins chers, partout.',
   3: 'Un retard est pardonné ici : pas de rancune.',
   4: 'Personne ne fouille vos navires ici : la Mafia tient la ville.',
 };
@@ -128,8 +132,15 @@ export function loseStar(state, company, port) {
   const to = starAt(company, port);
   if (to < from) told(state, company, port, from, to);
 }
-// ✮2 et plus : papiers réécrits moins chers dans la ville du gang (facteur de prix, sim/shady.js papersQuote).
-export const papersK = (company, port) => (starAt(company, port) >= 2 ? 1 - MAFIA.papers : 1);
+// Ami de la Mafia : { pts, k (× le prix des papiers), lv (0 : inconnu, 1 à 3 : MAFIA.friend.levels) } (sim/shady.js papersQuote). Le prix ne
+// s'explique pas (choix du propriétaire 2026-12-18 : « believe me my friend, it's the best price you can get »).
+export function mafiaFriend(state, company) {
+  const F = MAFIA.friend, from = state.t - F.days * D;
+  const stars = darkPorts().reduce((a, p) => a + Math.max(0, starAt(company, p) - 1), 0);
+  const pts = stars + (company?.papersT || []).filter((t) => t > from).length;
+  const lv = F.levels.filter(([n]) => pts >= n).length;
+  return { pts, k: lv ? 1 - F.levels[lv - 1][1] : 1, lv };
+}
 // ✮3 et plus : un retard pardonné dans la ville du gang (sim/dark.js lateGrudge).
 export const forgives = (company, port) => starAt(company, port) >= 3;
 // ✮4 : personne ne fouille les navires de la compagnie dans cette ville (sim/shady.js customsOdds).

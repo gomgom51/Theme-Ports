@@ -5,16 +5,15 @@ import { EMBARGOED, embargoOn, LIFTABLE, ENFORCING, SHADY_PORTS, customsLevel, c
 import { darkPort } from '../sim/dark.js';
 import { starAt, ladderOf, MAFIA } from '../sim/mafia.js';
 import { portName, pickShipName, assetWorth } from '../sim/core.js';
-import { PARCEL_HOLD, detectionChance, seizureFine, sanctionRisk, sanctionPreview, taintActive, isEmbargoed, acceptOffer, resolveCase, taintEnd, markDays, cargoSteps, cargoCustomsK, gangPay, FINE_SHARE, proposeParcel, acceptProposal, PAPERS, papersActive, papersRisk, papersQuote, buyPapers } from '../sim/shady.js';
+import { PARCEL_HOLD, detectionChance, seizureFine, sanctionRisk, sanctionPreview, taintActive, isEmbargoed, acceptOffer, resolveCase, taintEnd, markDays, cargoSteps, cargoCustomsK, gangPay, FINE_SHARE, proposeParcel, acceptProposal, PAPERS, papersActive, papersRisk, papersQuote, papersRate, cheapestPapers, buyPapers } from '../sim/shady.js';
 import { Rng } from '../sim/util.js';
-import { h, money, date, dialog, toast, dec, pctOf } from './dom.js';
+import { h, money, date, dialog, toast, dec, pctOf, numMax1 } from './dom.js';
 import { flagEl } from './flags.js';
 import { crewPic } from './intel.js';
 import { showScene, scenesOn } from './scenes.js';
 import { sceneShipOf } from './sceneship.js';
 import { SKILLS } from '../sim/crew.js';
 import { concealEl } from './shiproles.js';
-import { starEl } from './mafiastar.js';
 import { crewHint, justWarn, darkAboardLine } from './risk.js';
 import { sealedTransponder } from '../sim/tech.js';
 
@@ -40,7 +39,7 @@ export function embargoStamp(state, ship) {
 function papersText(state, ship) {
   const P = papersActive(state, ship), fine = money(Math.round((P.fine * PAPERS.fineK) / 10000) * 10000);
   if (P.home) return `Papiers réécrits par la Mafia de votre port d'attache (ancien ${P.oldName}) jusqu'au ${date(P.until, true)} : du travail propre, les inspecteurs ne remontent aucune piste.`;
-  return `Papiers réécrits (ancien ${P.oldName}) jusqu'au ${date(P.until, true)} : à chaque escale en Europe, en Amérique du Nord, au Japon, en Corée ou en Océanie, risque de ${dec(PAPERS.trace * 100)} % que les inspecteurs remontent le numéro OMI. Alors : amende de ${fine}, navire retenu ${PAPERS.held[0]} à ${PAPERS.held[1]} jours, vertu −${-PAPERS.virtue} et le tampon revient.`;
+  return `Papiers réécrits (ancien ${P.oldName}) jusqu'au ${date(P.until, true)} : à chaque escale en Europe, en Amérique du Nord, au Japon, en Corée ou en Océanie, risque de ${dec(PAPERS.trace * 100)} % que les inspecteurs remontent le numéro OMI. Alors : amende de ${fine}, navire retenu ${PAPERS.held} jours, vertu −${-PAPERS.virtue}, puis plus aucun tampon.`;
 }
 
 // L'amende d'une prise, rapportée à ce que possède la compagnie (choix du propriétaire 2026-12-09 : une jeune compagnie
@@ -149,47 +148,59 @@ export function offersSection(app, ship) {
 }
 
 // Papiers réécrits (sim/shady.js) : dans un port louche, le gang rebaptise un navire marqué par l'embargo.
-// Le prix, le temps et la piste qui reste sont dits avant de payer ; le joueur choisit le nouveau nom.
-// En tête de l'onglet Contrats (au bas, sous la liste des contrats, on ne la voyait pas).
+// Le prix ne s'explique pas (choix du propriétaire 2026-12-18 : « believe me my friend, it's the best price you can get ») ;
+// le cours du moment et les gangs les moins chers aujourd'hui sont dits, et la piste qui reste est écrite en petit au bas
+// de la fenêtre, juste avant de payer. En tête de l'onglet Contrats (au bas, sous la liste des contrats, on ne la voyait pas).
 export function papersCard(app, ship) {
   const { state } = app;
   const q = papersQuote(state, ship);
   if (!q || state.companies[ship.owner]?.blacklisted) return null;
   const odds = `${dec(PAPERS.trace * 100)} %`, fine = money(Math.round((q.fine * PAPERS.fineK) / 10000) * 10000);
-  const risk = q.home ? `🕴 La Mafia, chez vous : du travail propre. Jusqu'au ${date(q.until, true)}, les inspecteurs ne remontent aucune piste.` : `Le numéro OMI ne change jamais : jusqu'au ${date(q.until, true)}, à chaque escale en Europe, en Amérique du Nord, au Japon, en Corée ou en Océanie, risque de ${odds} que les inspecteurs remontent la piste. Alors : amende de ${fine}, navire retenu ${PAPERS.held[0]} à ${PAPERS.held[1]} jours, vertu −${-PAPERS.virtue} et le tampon revient.`;
+  const until = date(q.until, true);
+  const risk = q.home
+    ? `🕴 La Mafia, chez vous : du travail propre. Jusqu'au ${until}, les inspecteurs ne remontent aucune piste.`
+    : `Le numéro OMI ne change jamais : jusqu'au ${until}, à chaque escale en Europe, en Amérique du Nord, au Japon, en Corée ou en Océanie, risque de ${odds} que les inspecteurs remontent la piste. Alors : amende de ${fine} (${numMax1(PAPERS.fineK)} × l'amende d'origine), navire retenu ${PAPERS.held} jours, vertu −${-PAPERS.virtue}, puis plus aucun tampon.`;
   const open = async () => {
     const input = h('input.input', { value: pickShipName(state, new Rng(Date.now()), PORTS[ship.port].flag), maxlength: 24, 'aria-label': 'Nouveau nom' });
     const ok = await dialog({
       title: 'Faire réécrire les papiers ?',
       body: h('div', [
         h('p', `À ${portName(ship.port)}, ${q.gang} rebaptise le ${ship.name} et le passe sous un pavillon de complaisance : ${money(q.cost)}, ${Math.round(q.hours / 24)} jours à quai. Le tampon Embargo est recouvert (amende en jeu aujourd'hui : ${money(q.fine)}).`),
-        h(q.home ? 'p.hint' : 'p.warn-text', risk),
-        h('p.muted', `Après le ${date(q.until, true)}, l'embargo est oublié et le nouveau nom reste. Un nouveau commerce sous embargo fait tomber les papiers.`),
+        h('p.mafia-say', '« Crois-moi, mon ami : c\'est le meilleur prix que tu trouveras. »'),
         h('label.field-label', 'Nouveau nom'), input,
+        h('p.papers-note', ['* ', h('span', risk), ' ', h('span', `Un nouveau commerce sous embargo fait tomber les papiers ; après le ${until}, tout est oublié.`)]),
       ]),
       buttons: [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: 'Payer', value: 'ok', kind: 'primary' }],
     });
     if (ok) app.act(() => buyPapers(state, ship.id, input.value), { sound: 'pay' });
   };
+  const cheap = cheapestPapers(state, ship);
   return h('div', [
     h('h3', '🕴 Papiers réécrits'),
     h('div.card', [
       h('div.card-main', [
         h('div.card-title', `À ${portName(ship.port)}, ${q.gang} peut rebaptiser le ${ship.name}`),
-        h('div.card-sub', q.home ? `🕴 La Mafia, chez vous : le tampon Embargo est recouvert et aucune piste ne reste.` : `Le tampon Embargo est recouvert, mais il reste une piste : ${odds} à chaque escale dans un pays qui applique les sanctions, jusqu'au ${date(q.until, true)}.`),
+        h('div.card-sub', q.home ? `🕴 La Mafia, chez vous : le tampon Embargo est recouvert et aucune piste ne reste.` : `Le tampon Embargo est recouvert, mais il reste une piste : ${odds} à chaque escale dans un pays qui applique les sanctions, jusqu'au ${until}.`),
+        h('div.card-sub', `Prix du moment ici : ${rateWord(papersRate(state, ship.port))}.`),
+        cheap.length ? h('div.card-sub.muted', ['Ailleurs aujourd\'hui : ', ...cheap.flatMap((c, i) => [i ? ' · ' : '', h('b', portName(c.port)), ` ${money(c.cost)}`])]) : null,
       ]),
-      h('div.card-side', [q.star ? h('span.tag.mafia-tag', { title: `✮2 et plus avec ce gang : papiers ${pctOf(MAFIA.papers)} moins chers.` }, [starEl(2, { size: 14 }), ` −${pctOf(MAFIA.papers)}`]) : null, h('div.price', money(q.cost)), h('button.btn.small', { title: risk, disabled: !!ship.busyWhat, onclick: open }, 'Réécrire')]),
+      h('div.card-side', [q.friend ? h('span.tag.mafia-tag', { title: 'Ce que la Mafia pense de vous : elle soigne ses amis.' }, ['🕴 ', h('span', FRIEND_WORDS[q.friend])]) : null, h('div.price', money(q.cost)), h('button.btn.small', { title: risk, disabled: !!ship.busyWhat, onclick: open }, 'Réécrire')]),
     ]),
   ]);
 }
+// Le cours des papiers d'un gang en un mot (sim/shady.js papersRate : 1 = le prix habituel).
+const rateWord = (k) => (k < 0.85 ? 'bas' : k < 1.15 ? 'habituel' : k < 1.6 ? 'élevé' : 'en flambée');
+// L'amitié de la Mafia (sim/mafia.js MAFIA.friend : niveau 1 à 3) : le mot sur la carte.
+const FRIEND_WORDS = [null, 'Client', 'Ami', 'Famille'];
 
 // Fiche du port : douane, corruption, embargo.
-export function portShadyInfo(id) {
+export function portShadyInfo(id, state) {
   const P = PORTS[id], F = FLAGS[P.flag];
   const lines = [];
   if (embargoOn(P.flag)) lines.push(h('p.warn-text', `⚖ Pays sous embargo (${EMBARGOED[P.flag].why}) : ses importations se paient cher, son brut est bradé et le fret y est mieux payé, mais un navire qui y commerce risque des amendes pendant un an dans les pays qui appliquent les sanctions.`));
   if (ENFORCING.has(P.flag)) lines.push(h('p.hint', `${F.name} applique les sanctions : un navire passé par un pays sous embargo dans l'année peut y être mis à l'amende.`));
   lines.push(h('p.hint', `Douane ${customsWord(P.flag)}${corruption(P.flag) > 0.15 ? ', fonctionnaires réputés accommodants' : ''}.${SHADY_PORTS.includes(id) ? ' Des intermédiaires y proposent des colis discrets.' : ''}`));
+  if (SHADY_PORTS.includes(id) && state) lines.push(h('p.hint', `🕴 Papiers réécrits chez ${gangName(id)} : prix du moment ${rateWord(papersRate(state, id))}.`));
   return lines;
 }
 

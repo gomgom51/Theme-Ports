@@ -131,7 +131,7 @@ Company: `id, name, human, homePort, flag, cash, debt, reputation, confidence, v
 mafia{port:{lv,p}} (gangs' stars, sim/mafia.js), favours[], mafiaLoans[], trust{port} (old gang trust, read once by the save
 conversion), grudge{port}, vendetta{flag:{from,t,until,price}}, clients{id:{loyalty,deliveries,grudgeUntil,incidents,last}},
 lenders{port:n}, lender (shadow lender), depot (home-port warehouse or null, sim/depot.js), bans{flag:until}, hullBans{port:until} (fragile coasts closed to its unreinforced tankers), insurance, level, hon{…}, rel{d,s} (reliability), trustQ (quarter: trust start, on-time, by client, virtue start `vStart` and causes `vBy`),
-blacklisted, bigNext and bigAskAt (yearly big job: next one due, last offer, [11](11-grey-black-trade.md)), reprieve, repHold, bankNotice (bank seizure deadline, 0 = none, [12](12-finance-bank.md)),
+blacklisted, bigNext and bigAskAt (yearly big job: next one due, last offer, [11](11-grey-black-trade.md)), papersT (dates of rewritten papers bought in the last year: the Mafia's friendship, [11](11-grey-black-trade.md)), reprieve, repHold, bankNotice (bank seizure deadline, 0 = none, [12](12-finance-bank.md)),
 lastBuyout, sizeWarned[], riskWarned{}, hostileSeen (takeovers by size, [14](14-rivalry-takeovers.md)), domHold{since,told}, domTold
 (seas clock of « Seul maître à bord », [15](15-victories-honours.md)), seaPts (12 × 7 tonnes of laden voyages by 30-day
 block and sea, `sim/seas.js`), advisor (humans only, `null` for the computer: `{id, picked, changed, done{}, unread, log[], tip, recs[], watch{}, route, bigSaid, said{}, gangs[]}` (gangs: the ports Viktor already said trust you), advisors in [15](15-victories-honours.md)), month/lastMonth/total books, history[], pastShips[], brokerAlerts[], futureDone[] (on-time future contracts, trust bonus),
@@ -159,7 +159,8 @@ the order replacing it, sold at delivery), st (results tracking), log[]`.
 
 `Rng` (`sim/util.js`) is a seeded PRNG; its state is stored in `state.rng` after each tick.
 Any added random draw reshuffles all later events for a seed (`docs/balance/lessons.md`: compare balance
-variants on the same seeds). Ice dates use a separate hash of (seed, place, year) so they don't consume RNG.
+variants on the same seeds). Ice dates and the gangs' rates for rewritten papers use a separate hash (`rand01(seed, …keys)` in
+`sim/util.js`: seed, place, year or day) so they don't consume RNG.
 
 ## Notifications to the UI
 
