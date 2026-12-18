@@ -202,6 +202,7 @@ function fillDefaults(state) {
     if (c.advisor?.id === 'zafir') c.advisor.id = 'petruta';
     for (const l of c.advisor?.log || []) if (l.id === 'zafir') l.id = 'petruta';
     if (c.advisor) c.advisor.bigSaid ??= null; // Viktor : la grosse affaire déjà annoncée (sa date de prochaine affaire, sim/advisors.js)
+    if (c.advisor) c.advisor.course ??= null; // le cap (sim/course.js) : le dernier relevé pour le chemin du conseiller, sur sa carte (0.050)
     if (c.advisor) delete c.advisor.snaps; // relevés mensuels de l'ancien conseil « perte sur six mois » (remplacé par la rentabilité depuis l'achat, 0.036)
     // Étoiles de la Mafia (sim/mafia.js, 0.037) : une partie en cours les tire de l'ancienne confiance des gangs (✮2 pour un
     // gang qui vous faisait confiance, ✮3 pour le plus confiant d'un pays où une affaire noire est livrée).

@@ -2344,6 +2344,10 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .adv-obj-k { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-2); }
 .adv-obj-name { font-family: var(--stencil); font-weight: 700; font-size: 22px; color: var(--vic-text); line-height: 1.1; }
 .adv-obj-rule { margin: 0; font-size: 14px; line-height: 1.45; }
+/* Le cap (sim/course.js) : dans la course, en retard, loin derrière. */
+.adv-obj-course { display: inline-block; margin-top: 4px; padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 800; color: #fff; background: var(--good); }
+.adv-obj-course.behind { background: var(--warn); }
+.adv-obj-course.far { background: var(--bad); }
 .adv-goal-val { margin-left: auto; font-weight: 800; color: var(--vic-text, var(--ink)); }
 .adv-objective .adv-goal-val { font-size: 18px; }
 .adv-block .adv-goal-val { margin-left: 4px; }

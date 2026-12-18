@@ -16,6 +16,7 @@ import { pctOf } from '../sim/format.js';
 import { VICTORY, VICTORY_INFO } from '../sim/victory.js';
 import { SEAS } from '../sim/regions.js';
 import { RECORD_IDS } from '../sim/honours.js';
+import { COURSE_WORDS } from '../sim/course.js';
 import { ADVISOR_IDS, ADVISOR_PATH, chooseAdvisor, canChange, nextChange, advisorGoal, rivalsToBlock, monthTip, BLOCK_HOW, advisorRoute, stageTitle } from '../sim/advisors.js';
 
 // ---------- Qui ils sont ----------
@@ -355,6 +356,8 @@ export function advisorPanel(app) {
   const tip = monthTip(state, c);
   const block = path === 'riche' ? rivalsToBlock(state, c) : [];
   const off = goal.path !== 'riche' && !goal.on;
+  // Le cap (sim/course.js) : où en est la compagnie face aux autres sur ce chemin, en mots, du 18e mois.
+  const course = A.course?.path === path ? A.course.word : null;
   return {
     title: I.name, subtitle: `« ${I.nick} »`, color: PATH_LINE[path], nameSub: false,
     icon: h('span.vic-panel-icon', { class: path === 'reputation' ? 'star' : '' }, pathIcon(path)),
@@ -362,7 +365,8 @@ export function advisorPanel(app) {
       h('div.adv-hero', [
         h('button.adv-hero-btn', { type: 'button', title: replay ? 'Réécouter sa dernière parole' : I.role, onclick: replay || (() => advisorSay(app, { company: c.id, advisor: A.id, text: I.greet })) }, [hero]),
         h('div.adv-hero-side', [
-          h('div.adv-objective', [medal(path, 56, goal.path === 'riche' || off ? 0 : goal.frac), h('div', [h('div.adv-obj-k', 'Votre objectif'), h('div.adv-obj-name', pathName(path))]),
+          h('div.adv-objective', [medal(path, 56, goal.path === 'riche' || off ? 0 : goal.frac), h('div', [h('div.adv-obj-k', 'Votre objectif'), h('div.adv-obj-name', pathName(path)),
+            course ? h('span.adv-obj-course', { class: course, title: 'Votre place face aux autres compagnies sur ce chemin, relevée tous les trois mois.' }, COURSE_WORDS[course]) : null]),
             goal.path === 'riche' ? h('span.adv-goal-val', `${goal.rank} / ${goal.of} au classement`) : h('span.adv-goal-val', off ? 'désactivée' : pctOf(goal.frac))]),
           h('p.adv-obj-rule', [h('b', 'Pour gagner :'), ' ', h('span', pathFull(path))]),
           h('p.adv-quote', `« ${I.line} »`),

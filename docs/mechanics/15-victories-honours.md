@@ -5,7 +5,8 @@ Files: `data/offices.js` (`OFFICE_TIERS`), `sim/victory.js` (`VICTORY`, `victory
 `sim/perks.js` (`PERKS`: the advantage each honour gives, one function per rule),
 UI: `ui/victory.js`, `ui/codex.js`, office art `ui/officepx.js` (pixel room behind the Office panel, `ui/officeroom.js`; `ui/officescene.js` paints the same room in the award and level-up scenes), trophies `ui/trophyart.js`,
 scenes `ui/scenes-honours.js` (records, misdeeds) and `ui/scenes-office.js` (new level, blacklist).
-Advisors: `sim/advisors.js` (`ADVISE`, `advisorsDaily`, `chooseAdvisor`, `advisorRoute`), UI `ui/advisors.js` (portraits `ui/advisorcast.js`).
+Advisors: `sim/advisors.js` (`ADVISE`, `advisorsDaily`, `chooseAdvisor`, `advisorRoute`), UI `ui/advisors.js` (portraits `ui/advisorcast.js`);
+the course judge they read: `sim/course.js` (`COURSE`, `standOn`).
 
 ## Office levels (company maturity)
 
@@ -471,6 +472,35 @@ and their boards stay, only sanctioned cargo stops there, and both still count f
 (v0.036), the shared-board warning when a rival works the same gang (`ADVISE.rivalEvery`; the port page and the shadow
 medal page show the rivalry line, `rivalLine` in `ui/dark.js`), the en-route lines and `ADVISE.darkEvery` (v0.036), the arrival « miss » line (`advisorDarkMiss`). His monthly
 parcel tip, « Le gros coup » (once per big job) and the stage reminder (every `ADVISE.remindMonths`) stay.
+
+### On course or really behind (`sim/course.js`, owner's picks 2026-12-18)
+
+The owner: advisors should tell players who are really too far behind, never in the first 18 months (« early game is all
+about development »), and suggest a change of course « only if the current player is really behind the others, and if
+another path would look better; if not, there's no point in changing ». One judge, `standOn(state, c, path)`, serves the
+advisors and the computer leaders (who change plan with it). It only compares the companies of the same game, so it
+needs no measured pace:
+
+- From game month `COURSE.from` (18), every `COURSE.every` (3) months on the 1st (`courseDue`), it reads the progress the
+  victory rings show (`victoryProgress(...).frac`) of the company and of the most advanced rival on that path.
+- **Dans la course** (in the race): no rival more than `COURSE.behind` (10 points of 100) ahead. **En retard** (behind):
+  10 to `COURSE.far` (25) points. **Loin derrière** (really behind): more than 25 points, or a rival past `COURSE.alarm`
+  75 % (the official warning) while the company is under 50 %.
+- Max (« Le plus riche ») has no ring: each company's net worth is pushed to the deadline at the pace of its last
+  `COURSE.pace` (12) months (`company.history`, weekly), `COURSE.endless` (36) months ahead in a game with no end;
+  under `COURSE.rich` 90 % of the biggest = behind, under 75 % = really behind.
+- `lagOn`: the part of the victory where the leader is furthest ahead (the medal's part label). `otherRoad`: another path
+  where the company is in the race with at least `COURSE.road` (25 points) on it, the closest one if several; none =
+  nothing to suggest.
+
+The advisor's card shows the word of its path under the objective name (`.adv-obj-course`, green / amber / red; never a
+number; `advisor.course = { word, path, t }`, judged again at once when the player changes advisor, saved, default in
+`fillDefaults`). When the word is « Loin derrière », on a check day, the advisor says so once every `COURSE.say` (6)
+months (`A.said.far`), title « Loin derrière », in place of the monthly tip of that month (`farWarning`): who leads, in its
+own voice (`VOICE.far[id].open`); « Là où ça coince : » the lagging part; the move for that part (`LAG_MOVE`: one sentence
+per part, the move first, then why; a « Tenue » part means the leader already holds its countdown, so the move is how
+to slow it, `BLOCK_HOW`; Max's line is how to grow net worth); and, only when `otherRoad` finds one, that path and its
+advisor (`VOICE.far[id].road`). Switching stays the player's choice (one free change a month).
 
 ## Balance targets (CLAUDE.md)
 

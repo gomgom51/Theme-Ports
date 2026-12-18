@@ -32,6 +32,7 @@ import { sealedTransponder } from './tech.js';
 import { bigReady } from './bigjob.js';
 import { seizureFine, FINE_SHARE } from './shady.js';
 import { money, pct, pctOf, tonnesShort } from './format.js';
+import { COURSE, COURSE_WORDS, courseDue, courseOpen, standOn, lagOn, otherRoad } from './course.js';
 
 const D = HOURS_PER_DAY;
 const MONTH = 365 / 12 * D;
@@ -82,7 +83,7 @@ export const ADVISE = {
 
 // L'état du conseiller d'une compagnie d'un joueur (nouvelle partie : Max, pas encore choisi). route : l'étape en cours
 // de « La route » ({ at, t } : son indice, la dernière fois qu'elle a été dite), qui n'avance que vers l'avant.
-export const newAdvisor = (picked = false) => ({ id: 'max', picked, changed: null, done: {}, unread: picked, log: [], tip: null, recs: [], watch: {}, route: null, bigSaid: null, said: {}, gangs: {} });
+export const newAdvisor = (picked = false) => ({ id: 'max', picked, changed: null, done: {}, unread: picked, log: [], tip: null, recs: [], watch: {}, route: null, bigSaid: null, said: {}, gangs: {}, course: null });
 
 // ---------- Changement libre, une fois par mois ----------
 const monthIndex = (t) => { const d = dateOf(t); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
@@ -112,6 +113,7 @@ export function chooseAdvisor(state, companyId, id) {
     A.watch = rivalMarks(state, c);
     A.tip = null;
     A.route = { at: openAt(routeOf(state, c, id), 0), t: state.t };
+    judgeCourse(state, c); // la carte du nouveau conseiller dit tout de suite où en est la compagnie sur son chemin
   }
   return { ok: true, fresh };
 }
@@ -565,7 +567,76 @@ const VOICE = {
     leo: (s, x) => `Réparez le ${s} (onglet Escale) : à ${x} d'état, il tombe en avarie et se fait retenir aux inspections. Mes navires, eux, brillaient comme ma première coupe.`,
     viktor: (s, x) => `Réparez le ${s} (onglet Escale). À ${x} d'état, il casse, et les inspecteurs le retiennent. Un vieux cargo, oui. Une épave, non.`,
   },
+  // Le cap (farWarning) : la compagnie est vraiment loin derrière sur le chemin du conseiller. open : qui mène (r) sur quel
+  // chemin (p) ; road : l'autre chemin (p) où elle est dans la course, et le conseiller qui y mène (who), dit seulement
+  // s'il existe (choix du propriétaire 2026-12-18 : « sinon, aucun intérêt à changer »).
+  far: {
+    max: {
+      open: (r) => `À ce rythme, ${r} finira bien plus riche que vous, capitaine.`,
+      road: (p, who) => `Si l'argent ne suit pas : sur « ${p} », vous êtes dans la course. ${who} saurait vous y mener.`,
+    },
+    petruta: {
+      open: (r, p) => `${r}. Loin devant vous, sur « ${p} ». …`,
+      road: (p, who) => `Sur « ${p} », vous êtes dans la course. … ${who} vous y mènerait.`,
+    },
+    grace: {
+      open: (r, p) => `Capitaine, ${r} a pris une belle avance sur « ${p} », mais rien n'est joué !`,
+      road: (p, who) => `Et entre nous, sur « ${p} », vous êtes dans la course : ${who} saurait vous y mener !`,
+    },
+    leo: {
+      open: (r, p) => `${r} vous a largement distancé sur « ${p} ». Moi, personne ne me distançait.`,
+      road: (p, who) => `Ou alors, sur « ${p} », vous êtes dans la course. ${who} vous y mènerait. Moins bien que moi, évidemment.`,
+    },
+    viktor: {
+      open: (r) => `${r} vous laisse loin derrière dans l'ombre. Je m'en doutais.`,
+      road: (p, who) => `Sur « ${p} », vous êtes encore dans la course. Allez voir ${who}. Je ne vous retiendrai pas.`,
+    },
+  },
 };
+
+// ---------- Le cap : vraiment loin derrière (sim/course.js) ----------
+const PATH_ADVISOR = Object.fromEntries(Object.entries(ADVISOR_PATH).map(([id, p]) => [p, id]));
+const FIRST = { max: 'Max', petruta: 'Petruța', grace: 'Grace', leo: 'Leo', viktor: 'Viktor' };
+const roadName = (p) => (p === 'riche' ? 'Le plus riche' : VICTORY_INFO[p].name);
+// Quoi faire sur la part de la victoire où le meneur a le plus d'avance (libellés de victoryProgress), le geste d'abord,
+// puis pourquoi. Une part « Tenue » : le meneur tient déjà son compte à rebours, le geste est de le freiner (BLOCK_HOW).
+// '' : « Le plus riche », qui n'a pas de parts. Une part absente d'ici : l'étape en cours de la route.
+const LAG_MOVE = {
+  riche: { '': () => 'Faites grossir votre valeur nette : des navires qui rapportent, des voyages chargés dans les deux sens, et des distinctions (chaque haut fait, record ou méfait tenu ajoute une part de vos actifs).' },
+  domination: { '1. Mers': () => 'Prenez une mer de plus : chargez-y plus de tonnes que son maître sur douze mois (la page de la médaille 🚩 montre chaque mer). Une mer par niveau de bureau : grossir ouvre la suivante.' },
+  reputation: {
+    'Réputation': () => 'Remontez la plus basse de vos deux notes : votre réputation, c\'est elle. Des livraisons à l\'heure pour la confiance ; des cargaisons utiles, des aides d\'urgence et la vitesse réduite pour la vertu.',
+    'Hauts faits': () => 'Visez les hauts faits les plus rapides : les aides d\'urgence livrées à temps, un chargeur tricheur dénoncé, des chargeurs fidèles (Bureau › Chargeurs). Chacun relève aussi le plafond de votre réputation.',
+    'Niveau': () => 'Grossissez : le niveau du bureau suit vos actifs, navires et trésorerie moins les dettes. Des contrats longs et bien payés, et un navire de plus quand les autres rapportent.',
+  },
+  legend: { 'Records détenus': () => 'Battez un record mal gardé : la page de la médaille 🏆 donne chaque barre et qui la tient. Le plus gros bénéfice sur un voyage tombe en un grand coup ; un record tenu sur le papier se reprend par un coup honnête.' },
+  shadow: {
+    'Sur la liste noire': () => `Franchissez la ligne : chaque affaire noire grossit votre dossier secret, et à ${BLACKLIST.infamy} d'infamie, c'est la liste noire. Les ports louches vous ouvrent alors leurs chargeurs.`,
+    'De la famille (✮4)': () => 'Montez vos étoiles dans les pays sous embargo qui vous manquent : trois affaires noires, un service et un colis pour le même gang font passer de ✮3 à ✮4. Prise par la douane, une affaire noire coûte une étoile.',
+    'Ordre des mers': () => 'Enchaînez les affaires noires : chacune fait descendre l\'ordre des mers, d\'autant plus que vous les enchaînez, et la jauge remonte seule chaque mois.',
+    'Traction sur 12 mois': () => `Enchaînez les affaires noires : la victoire va à la compagnie qui a le plus fait descendre l'ordre des mers sur ${ORDER.pullMonths} mois.`,
+  },
+};
+// Le relevé pour le chemin du conseiller, gardé pour sa carte : A.course = { word, path, t } (word null : pas de relevé,
+// chemin fermé ou personne en face) ; rien avant le 18e mois.
+function judgeCourse(state, c) {
+  const A = c.advisor, path = ADVISOR_PATH[A.id];
+  if (!courseOpen(state)) { A.course = null; return null; }
+  const s = standOn(state, c, path);
+  A.course = { word: s?.word || null, path, t: state.t };
+  return s;
+}
+// La mise en garde, dans la voix du conseiller : qui mène, là où ça coince (la part de la victoire où le meneur a le plus
+// d'avance), quoi faire (LAG_MOVE), puis l'autre chemin, seulement si la compagnie y est dans la course.
+function farWarning(state, c, s) {
+  const A = c.advisor, path = ADVISOR_PATH[A.id], V = VOICE.far[A.id];
+  const lag = lagOn(state, c, path, s.best);
+  const R = advisorRoute(state, c);
+  const move = /Tenue$/.test(lag || '') ? BLOCK_HOW[path] : LAG_MOVE[path]?.[lag ?? '']?.() || `Votre étape en cours : « ${R.stages[R.at].name} ».`;
+  const road = otherRoad(state, c, path, Object.values(ADVISOR_PATH));
+  return [V.open(s.best.c.name, roadName(path)), lag ? `Là où ça coince : « ${lag} ».` : null, move,
+    road ? V.road(roadName(road), FIRST[PATH_ADVISOR[road]]) : null].filter(Boolean).join(' ');
+}
 function tips(state, c) {
   if (state.t < ADVISE.tipFrom * MONTH) return null; // la visite guidée et la première étape suffisent pour commencer
   const ships = shipsOf(state, c.id), A = c.advisor, out = [];
@@ -744,8 +815,22 @@ export function advisorsDaily(state, notes) {
       speak(state, notes, c, `Alerte, capitaine ! ${state.companies[+rid].name} est à ${pctOf(ADVISE.rivalAt)} de la victoire « ${VICTORY_INFO[kind].name} ». ${BLOCK_HOW[kind]}`, 'À freiner');
     }
     A.watch = marks;
+    // Le cap (choix du propriétaire 2026-12-18) : du 18e mois, un relevé tous les trois mois, le 1er (et dès qu'un autre
+    // chemin est sur la carte). Vraiment loin derrière, le conseiller le dit, au plus tous les COURSE.say mois : cette
+    // parole prend la place du conseil du mois.
+    let warned = false;
+    if ((first && courseDue(state)) || (courseOpen(state) && A.course?.path !== ADVISOR_PATH[A.id])) {
+      const s = judgeCourse(state, c);
+      if (first && courseDue(state) && s?.word === 'far' && state.t - (A.said.far ?? -1e9) >= (COURSE.say - 0.5) * MONTH) {
+        const text = farWarning(state, c, s);
+        A.said.far = state.t;
+        A.tip = { t: state.t, key: 'far', text, title: COURSE_WORDS.far };
+        speak(state, notes, c, text, COURSE_WORDS.far, { tip: 'far' });
+        warned = true;
+      }
+    }
     // Le conseil du mois, le 1er.
-    if (first) {
+    if (first && !warned) {
       const tip = tips(state, c);
       if (tip) {
         A.tip = { t: state.t, key: tip.key, text: tip.text, title: tip.title };
