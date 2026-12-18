@@ -29,6 +29,9 @@ import { tankOf } from '../../web/js/sim/tech.js';
 import { auctionOpen, nextBid, auctionResale, auctionBid } from '../../web/js/sim/auction.js';
 import { isSeasonal } from '../../web/js/sim/ice.js';
 import { deedCount, recordsHeld } from '../../web/js/sim/honours.js';
+import { stormAhead, hurricaneOptions, crewPick, decideHurricane } from '../../web/js/sim/hurricanes.js';
+import { yardDealOpen, takeYardDeal } from '../../web/js/sim/yarddeal.js';
+import { BUILD_OPTIONS } from '../../web/js/data/tech.js';
 
 export const D = HOURS_PER_DAY;
 export const YEAR = 365 * D;
@@ -46,6 +49,7 @@ export const BASE = {
   campaignCash: 0.15, // une campagne coûte au plus cette part de la trésorerie
 };
 
+const YARD_CASH = 0.3; // part du prix d'une commande qui compte au choix du chantier (le reste revient dans la cote)
 const fleetPoints = (typeId) => Math.max(0.4, Math.sqrt(SHIP_TYPES[typeId].dwt / 50000));
 
 export class Expert {
@@ -60,6 +64,7 @@ export class Expert {
     this.marks = {}; // dates des étapes (le relevé de la partie)
     this.sheet = []; // un relevé par mois
     this.events = []; // ce qui s'est passé d'important (rachats, campagnes, liste noire…)
+    this.storms = { avoid: 0, cross: 0 }; // réponses aux ouragans (le relevé)
     brain.init?.(this);
   }
   get c() { return this.st.companies[this.cid]; }
@@ -122,6 +127,14 @@ export class Expert {
         this.note(pay ? `paie ${m(s.ransom)} pour le ${ship.name} (${s.by === 'justice' ? 'caution' : 'rançon'})` : `abandonne le ${ship.name} (rançon ${m(s.ransom)})`);
       }
       if (ship.hijacked) { this.cashFor(ship.hijacked.ransom); this.withRng((rng) => resolveHijack(st, rng, ship.id, 'payer')); }
+      // Ouragan droit devant (sim/hurricanes.js, depuis la v0.044) : le choix de l'équipage, le moins cher tout compris
+      // (réparations, cargaison, carburant, retard) sans jamais risquer le navire, avec les chiffres de la fenêtre. Sans
+      // réponse, le navire attendait en mer jusqu'au passage de l'ouragan.
+      if (ship.voyage?.askHurr) {
+        const a = stormAhead(st, ctx, ship, ship.voyage.askHurr.id);
+        const pick = a && crewPick(st, ship, hurricaneOptions(st, ctx, ship, a));
+        if (pick && decideHurricane(st, ctx, ship.id, pick).ok) this.storms[pick]++;
+      }
     }
     // Colis trouvé par une douane corrompue : l'arrangement quand il coûte moins en moyenne que l'amende (pot-de-vin
     // perdu et amende ×1,5 si le douanier refuse), sinon l'amende.
@@ -306,6 +319,7 @@ export class Expert {
     this.laidUp();
     this.parry();
     this.auction();
+    this.yardDeal();
     this.brain.day?.(this, notes);
     this.defend();
     this.marksDaily();
@@ -387,6 +401,16 @@ export class Expert {
       const r = this.withRng((rng) => auctionBid(st, rng, this.cid));
       if (r.outcome === 'won') this.note(`emporte aux enchères un ${SHIP_TYPES[a.type].name} pour ${m(r.price)}`);
     }
+  }
+  // Commande annulée (sim/yarddeal.js) : un modèle que le cerveau veut, à moitié construit, 10 % sous le prix du chantier
+  // et livré en un mois, s'il rapporte, si la flotte a de la place et si le budget garde de la marge.
+  yardDeal() {
+    const { st, c } = this, d = st.yardDeal;
+    if (!yardDealOpen(st) || !this.brain.wantsType?.(this, d.type)) return;
+    if (this.ships.length + st.orders.filter((o) => o.owner === this.cid).length >= this.shipTarget(16)) return;
+    if (this.yieldOf(d.type, 0, 100, d.price).yearly <= 0 || d.price * 1.3 > this.budget()) return;
+    const r = takeYardDeal(st, this.cid, { loan: d.price > c.cash - this.K.cushion });
+    if (r.ok) this.note(`rachète un ${SHIP_TYPES[d.type].name} d'une commande annulée (${m(r.price)})`);
   }
   // Défense : frapper quand une victoire adverse est imminente, dans la fenêtre que laissent les règles (règle n° 1 :
   // tout le monde est prévenu) : la réputation parfaite qui tient (une campagne de presse la fait retomber sous 95),
@@ -501,12 +525,30 @@ export class Expert {
     if (bought) this.retire.add(small.id);
     return bought;
   }
+  // Le chantier le plus avantageux pour ce modèle (actions.YARDS, leurs spécialités). Le coefficient du chantier entre
+  // dans la cote du navire (yardK) : payer moins, c'est aussi valoir moins (valeur nette, revente). Le prix ne compte
+  // donc que pour la trésorerie immobilisée (YARD_CASH) ; s'y ajoutent ce que vaut la spécialité (l'option offerte que
+  // le cerveau ne demandait pas, l'usure plus lente de Rotterdam, la garantie du chantier national, les soutes
+  // pleines) et le fret perdu à attendre la livraison.
+  bestYard(typeId, opts = []) {
+    const { st, c } = this;
+    const daily = Math.max(0, this.yieldOf(typeId, 0, 100, eco.newShipPrice(st, typeId)).yearly) / 365;
+    let best = null;
+    for (const [yard, Y] of Object.entries(act.yardsFor(c))) {
+      const q = act.newBuildQuote(st, c, typeId, yard, opts);
+      const gift = Y.free && !opts.includes(Y.free) ? q.gross * BUILD_OPTIONS[Y.free].price * 0.7 : 0;
+      const extra = q.gross * ((Y.wear ? 0.04 : 0) + (q.warranty ? 0.02 : 0) + (Y.fullTank ? 0.01 : 0));
+      const cost = q.price * YARD_CASH - gift - extra + q.days * daily;
+      if (!best || cost < best.cost) best = { yard, cost };
+    }
+    return best?.yard || act.homeYard(c);
+  }
   orderNew(typeId, opts = []) {
     const { st, c } = this;
-    const yard = act.homeYard(c);
+    const yard = this.bestYard(typeId, opts);
     const price = act.newBuildPrice(st, c, typeId, yard, opts);
     const r = act.orderNewShip(st, this.cid, typeId, yard, null, { opts, loan: price > c.cash - this.K.cushion });
-    if (r.ok) this.note(`commande un ${SHIP_TYPES[typeId].name} neuf (${m(r.price)})`);
+    if (r.ok) this.note(`commande un ${SHIP_TYPES[typeId].name} neuf à ${yard} (${m(r.price)})`);
     return r.ok;
   }
 

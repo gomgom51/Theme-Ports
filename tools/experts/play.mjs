@@ -89,9 +89,9 @@ const recs = Object.keys(RECORDS).map((id) => { const r = recordHolder(st, id); 
 console.log(`records : ${recs.join(' · ')}`);
 for (const c of st.companies) if (!c.bankrupt) console.log(`  ${c.name} : hauts faits ${Object.keys(hon(c).deeds || {}).join(', ') || '—'} · records ${Object.keys(RECORDS).map((id) => `${id} ${Math.round(RECORDS[id].value(st, c))}`).join(', ')}`);
 console.log(wins.length ? wins.map((w) => `victoire ${w.kind} : ${w.winner} (${w.y} ans)`).join('\n') : 'aucune victoire');
-for (const x of xs) console.log(`${x.brain.id} : étapes ${JSON.stringify(x.marks)}`);
+for (const x of xs) console.log(`${x.brain.id} : étapes ${JSON.stringify(x.marks)} · ouragans contournés ${x.storms.avoid}, traversés ${x.storms.cross}`);
 if (out) {
   writeFileSync(out, JSON.stringify({ seed, path, years, wins, seats: seats.map(({ name, homePort, expert, leaning }) => ({ name, homePort, expert, leaning })),
-    experts: xs.map((x) => ({ id: x.brain.id, marks: x.marks, sheet: x.sheet, events: x.events })) }, null, 1));
+    experts: xs.map((x) => ({ id: x.brain.id, marks: x.marks, storms: x.storms, sheet: x.sheet, events: x.events })) }, null, 1));
   console.log(`écrit : ${out}`);
 }

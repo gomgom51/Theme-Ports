@@ -45,7 +45,10 @@ needs several seeds and home ports (ask Clement before running many).
   60 % or more; denounce a dishonest shipper or keep quiet, per brain), ship seizures (bail or ransom if the ship is worth
   it, always for a kidnapped crew), corrupt customs (the bribe when it costs less on average than the fine; never for the
   most respected), pirates (ransom), takeover offers (ask for the six months), joint-campaign invitations, the maritime
-  council, the big job of the year, campaign rumours (parry when the parry costs less than the loss still to come).
+  council, the big job of the year, campaign rumours (parry when the parry costs less than the loss still to come),
+  hurricanes ahead (since 2026-12-18: the crew's own pick, `crewPick` in `sim/hurricanes.js`, the cheapest option all
+  costs counted and never a crossing that could sink the ship; before, an expert's ship waited at sea until each storm
+  had passed, since the v0.044 window was never answered).
 - **No misses, no AI shortcuts**: no `AI_MISS`, no AI-only branch, nothing the AI gets for free.
 - **Player-only levers it uses**: Vieux briscards crews (three points of the skill raise any crew to level 3 at its own
   wage; the AI never takes it), ship auctions, discreet parcels offered after a contract is signed (`proposeParcel`), the
@@ -63,8 +66,15 @@ the best job by profit per day (`options`: `jobOptions` plus the brain's bonuses
 toward the port with the most contracts within reach; lay-up after 14 idle days in a market below 0.9 (only while there is
 a month of fixed costs in cash: a ship laid up for lack of money never sails again); otherwise wait 12 hours.
 
-Each day: treasury, crew, equipment, laid-up ships, parries, auctions, the brain's day (fleet, buyouts, council…), defence,
-milestones, and a monthly sheet.
+Each day: treasury, crew, equipment, laid-up ships, parries, auctions, a cancelled order (« Commande annulée »,
+`sim/yarddeal.js`: taken when the brain wants that model, it pays, the fleet has room and the price fits 1.3 times in the
+budget), the brain's day (fleet, buyouts, council…), defence, milestones, and a monthly sheet.
+
+New ships go to the yard worth most for that model (`bestYard`, since 2026-12-18; before, always the home or flag yard):
+the yard's price counts only for the cash it ties up (`YARD_CASH`, 30 %: the yard factor goes into the ship's value, so a
+cheaper yard also means a ship worth less), minus its specialty (a free option the brain did not ask for, at 70 % of its
+price; Rotterdam's slower wear; the national yard's warranty; Singapore's full tank), plus the freight lost waiting for
+delivery. With these weights Shanghai (cheapest, free extra holds) wins for most models.
 
 Money rules (learned the hard way, see Lessons):
 

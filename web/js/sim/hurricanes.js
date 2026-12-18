@@ -227,8 +227,9 @@ function costs(state, ship, o, gamble = 1) {
   const avoid = a ? a.fuel + a.late.penalty + (a.hours / D) * day + (a.late.dark ? 1e12 : 0) + (a.fuelShort ? 200000 : 0) : Infinity;
   return { cross, avoid };
 }
-// Le choix de l'équipage : le moins cher, sans jamais risquer le navire (coque possible sous 22 %).
-function crewPick(state, ship, o, gamble = 1) {
+// Le choix de l'équipage : le moins cher, sans jamais risquer le navire (coque possible sous 22 %). Les joueurs
+// experts (tools/experts) répondent ainsi à la fenêtre.
+export function crewPick(state, ship, o, gamble = 1) {
   if (!o.avoid) return 'cross';
   if (o.cross.sinkable) return 'avoid';
   const k = costs(state, ship, o, gamble);
