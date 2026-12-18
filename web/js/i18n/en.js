@@ -4309,7 +4309,6 @@ export default {
   "« Crois-moi, mon ami : c'est le meilleur prix que tu trouveras. »": "“Believe me, my friend: it's the best price you can get.”",
   "Un nouveau commerce sous embargo fait tomber les papiers ; après le {0}, tout est oublié.": "New trade with an embargoed country makes the papers fall off; after {0}, it is all forgotten.",
   "Prix du moment ici : {0}.": "Price here right now: {0}.",
-  "Ailleurs aujourd'hui :": "Elsewhere today:",
   "Ce que la Mafia pense de vous : elle soigne ses amis.": "What the Mafia thinks of you: it looks after its friends.",
   "bas": "low",
   "habituel": "usual",

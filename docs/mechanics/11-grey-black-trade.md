@@ -47,7 +47,7 @@ Old saves drop `equipOff` and `trackGap` on load.
 ### Rewritten papers (owner's pick 2026-11-30: removing the stamp must be imperfect and risky)
 
 `PAPERS` in `sim/shady.js` (`share 0.03, min 100 k, hours 48, trace 0.05, fineK 1.5, held 30, virtue −10`, `rate`),
-`papersQuote` / `papersRate` / `cheapestPapers` / `buyPapers` / `papersRisk` / `checkPapers`; UI card « 🕴 Papiers
+`papersQuote` / `papersRate` / `buyPapers` / `papersRisk` / `checkPapers`; UI card « 🕴 Papiers
 réécrits » at the top of the discreet offers (Contracts tab, `papersCard` in `ui/shady.js`). La Mafia home port
 ([03](03-home-ports.md)): papers bought at home are never traced (`papers.home`), half price in the big version (`mafiaPapers`).
 
@@ -65,7 +65,8 @@ réécrits » at the top of the discreet offers (Contracts tab, `papersCard` in 
   multiplying it up to ×1.8–×3.5 (`peak`). Reproducible noise (`rand01` in `sim/util.js`: game seed, port, day), so
   nothing is saved and the game's random stream is untouched. Over a year: median ≈ 1, never under 0.7, above 1.6 about
   6 % of the time, peaks near ×4. Shown in words (bas, habituel, élevé, en flambée) on the card and on the page of every
-  shady port; the card also lists the three gangs that would do this ship's papers cheapest today (`cheapestPapers`).
+  shady port, each gang telling only its own price (owner's pick 2026-12-18: other ports' prices are never shared,
+  « what kind of Mafia would do that? »).
 - **Mafia's friendship** (`MAFIA.friend`): one point per star above ✮1, all gang cities together, plus one per set of
   papers bought in the last 365 days (`company.papersT`, dates); Client from 1 point (−10 %), Ami from 3 (−20 %),
   Famille from 6 (−30 %), everywhere. The level's word shows as a tag on the card (« 🕴 Ami »), never its discount.
@@ -482,5 +483,6 @@ above say how the code does it). Keep them up to date with the code like the res
   rate « way more volatile. It goes down to 0,7 but can go way higher than the median price on small periods »;
   friends of the Mafia pay less (« if you invest in their services, or if you have more stars »); no explanation of the
   price (« believe me my friend, it's the best price you can get »). Traced: « hold the boat for 1 month, and clean the
-  boat of stamps », said as a small « * » line before paying. Papers and stamps move the order gauge « flat » for
+  boat of stamps », said as a small « * » line before paying. A gang never quotes another gang's price (« what kind of Mafia
+  would do that? »). Papers and stamps move the order gauge « flat » for
   companies not blacklisted (« we want this to move »).

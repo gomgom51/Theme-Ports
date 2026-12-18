@@ -5,7 +5,7 @@ import { EMBARGOED, embargoOn, LIFTABLE, ENFORCING, SHADY_PORTS, customsLevel, c
 import { darkPort } from '../sim/dark.js';
 import { starAt, ladderOf, MAFIA } from '../sim/mafia.js';
 import { portName, pickShipName, assetWorth } from '../sim/core.js';
-import { PARCEL_HOLD, detectionChance, seizureFine, sanctionRisk, sanctionPreview, taintActive, isEmbargoed, acceptOffer, resolveCase, taintEnd, markDays, cargoSteps, cargoCustomsK, gangPay, FINE_SHARE, proposeParcel, acceptProposal, PAPERS, papersActive, papersRisk, papersQuote, papersRate, cheapestPapers, buyPapers } from '../sim/shady.js';
+import { PARCEL_HOLD, detectionChance, seizureFine, sanctionRisk, sanctionPreview, taintActive, isEmbargoed, acceptOffer, resolveCase, taintEnd, markDays, cargoSteps, cargoCustomsK, gangPay, FINE_SHARE, proposeParcel, acceptProposal, PAPERS, papersActive, papersRisk, papersQuote, papersRate, buyPapers } from '../sim/shady.js';
 import { Rng } from '../sim/util.js';
 import { h, money, date, dialog, toast, dec, pctOf, numMax1 } from './dom.js';
 import { flagEl } from './flags.js';
@@ -149,8 +149,8 @@ export function offersSection(app, ship) {
 
 // Papiers réécrits (sim/shady.js) : dans un port louche, le gang rebaptise un navire marqué par l'embargo.
 // Le prix ne s'explique pas (choix du propriétaire 2026-12-18 : « believe me my friend, it's the best price you can get ») ;
-// le cours du moment et les gangs les moins chers aujourd'hui sont dits, et la piste qui reste est écrite en petit au bas
-// de la fenêtre, juste avant de payer. En tête de l'onglet Contrats (au bas, sous la liste des contrats, on ne la voyait pas).
+// le gang dit son propre cours du moment, jamais celui des autres (choix du propriétaire 2026-12-18 : « what kind of Mafia
+// would do that? »), et la piste qui reste est écrite en petit au bas de la fenêtre, juste avant de payer. En tête de l'onglet Contrats (au bas, sous la liste des contrats, on ne la voyait pas).
 export function papersCard(app, ship) {
   const { state } = app;
   const q = papersQuote(state, ship);
@@ -174,7 +174,6 @@ export function papersCard(app, ship) {
     });
     if (ok) app.act(() => buyPapers(state, ship.id, input.value), { sound: 'pay' });
   };
-  const cheap = cheapestPapers(state, ship);
   return h('div', [
     h('h3', '🕴 Papiers réécrits'),
     h('div.card', [
@@ -182,7 +181,6 @@ export function papersCard(app, ship) {
         h('div.card-title', `À ${portName(ship.port)}, ${q.gang} peut rebaptiser le ${ship.name}`),
         h('div.card-sub', q.home ? `🕴 La Mafia, chez vous : le tampon Embargo est recouvert et aucune piste ne reste.` : `Le tampon Embargo est recouvert, mais il reste une piste : ${odds} à chaque escale dans un pays qui applique les sanctions, jusqu'au ${until}.`),
         h('div.card-sub', `Prix du moment ici : ${rateWord(papersRate(state, ship.port))}.`),
-        cheap.length ? h('div.card-sub.muted', ['Ailleurs aujourd\'hui : ', ...cheap.flatMap((c, i) => [i ? ' · ' : '', h('b', portName(c.port)), ` ${money(c.cost)}`])]) : null,
       ]),
       h('div.card-side', [q.friend ? h('span.tag.mafia-tag', { title: 'Ce que la Mafia pense de vous : elle soigne ses amis.' }, ['🕴 ', h('span', FRIEND_WORDS[q.friend])]) : null, h('div.price', money(q.cost)), h('button.btn.small', { title: risk, disabled: !!ship.busyWhat, onclick: open }, 'Réécrire')]),
     ]),

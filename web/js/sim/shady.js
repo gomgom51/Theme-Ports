@@ -135,10 +135,6 @@ export function papersQuote(state, ship, port = ship.port) {
   const cost = Math.max(PAPERS.min, PAPERS.share * shipValue(state, ship)) * papersRate(state, port) * friend.k * (k ?? 1);
   return { cost: Math.max(10000, Math.round(cost / 10000) * 10000), fine, hours: PAPERS.hours, until: taintEnd(t), gang: gangName(port), home: k != null, friend: friend.lv };
 }
-// Les gangs qui font les papiers de ce navire le moins cher aujourd'hui, ici exclu : [{ port, cost }] (n au plus).
-export function cheapestPapers(state, ship, n = 3) {
-  return SHADY_PORTS.filter((p) => p !== ship.port).map((port) => ({ port, cost: papersQuote(state, ship, port)?.cost })).filter((x) => x.cost).sort((a, b) => a.cost - b.cost).slice(0, n);
-}
 // Le risque qu'on remonte la piste à l'arrivée dans un port (affiché avant le départ, null s'il n'y en a pas).
 export function papersRisk(state, ship, port) {
   const P = papersActive(state, ship);
