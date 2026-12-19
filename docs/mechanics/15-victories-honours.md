@@ -82,7 +82,11 @@ before `techShow`.
 - **Virtue**: `SHOW.perAnchor` (0.5) per anchor, at most `SHOW.virtueMax` (2) per ship, flat (`changeVirtue`, source
   « salon naval »).
 - **Pavillon d'honneur**: the company with the most anchors in total gets `SHOW.prize` (+2) virtue and the front page;
-  a tie shares it. Each win adds one to `hon.showWins`, which feeds the deed.
+  a tie shares it. It also gets a « Pavillon d'honneur » line of `SHOW.trust` (+3) on its trust target for the year of
+  the show, until the next one replaces it (`showTrustBonus`, read by `trustTargetBonuses` in `sim/trust.js`; shown in
+  the Guide and the quarterly report like the other lines, [13](13-reputation.md)); trust then climbs toward it with
+  on-time deliveries. Shown before entering (entry window, card), at the ceremony and in the results. Each win adds
+  one to `hon.showWins`, which feeds the deed.
 - **Coup de cœur du jury**: one ship among those that parade (refused ones excluded) gets one anchor more (it counts in
   the total) and `SHOW.fav.virtue` (+0.5) above the per-ship cap. A weighted draw (`rand01(seed, 'coeur', year)`):
   `luck` 1 for every ship, plus `seasonedW` 1 for a crew with `seasoned` (3) experience points or more, `careW` 1 per
@@ -124,7 +128,7 @@ before `techShow`.
   parade, the last part of the gala: the jury still rates every ship, names its favourite and the Pavillon d'honneur
   (the win counts for « Grand pavois »), but the winners stay at the quay. Virtue then: the winners keep
   `keep.winners` (0) of their marks' virtue, the others `keep.others` (1), and the Pavillon's +2 is lost (`res.share`,
-  `res.lost`). Shown before paying: that effect, the order of the seas dropping `ORDER.moves.fireship` (8, counted as
+  `res.lost`), and so is its trust line. Shown before paying: that effect, the order of the seas dropping `ORDER.moves.fireship` (8, counted as
   the sender's pull, shadow victory), and the odds of being caught, `caught` (25 %) × the customs slide of the order
   of the seas (`orderK(state, 'customs')`: ×0.5 lawless, ×1.4 controlled; at most 90 %), fixed on the day it is sent.
   Caught → the parade goes on, the sender is named in the news, loses `virtue` (6, source « scandales ») and pays a
@@ -773,6 +777,9 @@ above say how the code does it). Keep them up to date with the code like the res
   up without the player to make his own suspense ». Virtue lost: built on the recommended option (winners lose all
   their show virtue, the others keep theirs), pick pending on his card. For the picture he picked the scenes thread's « lock gates jammed »
   (ships waiting in the lock basin behind a gate with a broken capstan), so the sabotage is shown as « Saboter l'écluse ».
+- **Trust for the Pavillon d'honneur** (Clement 2026-12-19, 20:54 UTC): « Could the winner of the boat gala actually
+  win respect points, meaning virtue and trust? » Picked on his card (20:57 UTC) « +3 trust target for a year », over a
+  one-off +2 trust (fades within a few deliveries) and virtue only. Not balance-tested.
 - **Reminder a month before** (Clement 2026-12-19, 14:56 UTC): « make the salon du bateau as an opportunity 1 month
   prior (on top of the initial message). That would help keeping an eye on it. » The card already shows from the
   announcement; a month before it comes back (even if closed) with the FLASH, plus a reminder of your entries.

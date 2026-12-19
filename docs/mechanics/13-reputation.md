@@ -84,7 +84,9 @@ honest company reached the cap of 95 within about eighteen months. Now shippers 
 - **Bonuses** (`trustTargetBonuses` in `sim/trust.js`, `[{ src, value }]`): recent fleet up to +10, "future"
   contracts up to +8 and « dernier cri », +1 per ship of this year's step up to +3 (`techTrustBonuses` from
   `sim/tech.js`, doc 07, `TECH_TRUST`; owner's pick 2026-12-11), and deeds: `TRUST.deed` 3 points
-  for each of the first five deeds (`deedBonus` in `core.js`, line « hauts faits », up to +15; owner's pick 2026-12-07).
+  for each of the first five deeds (`deedBonus` in `core.js`, line « hauts faits », up to +15; owner's pick 2026-12-07),
+  and the Salon naval's Pavillon d'honneur: `SHOW.trust` 3 for the year of the show (`showTrustBonus` in
+  `sim/boatshow.js`, line « Pavillon d'honneur »; owner's pick 2026-12-19, [15](15-victories-honours.md)).
   Each line is added to the target and shown as its own line wherever the target is shown (Guide, quarterly report).
   Why deeds: in the fastest-route test an all-in honest company never won reputation (0 of 28 games): trust stalled
   around 90 because the only bonuses came from new ships. With the deed bonus it wins 7 of 28 at 8.6–11.8 years, and

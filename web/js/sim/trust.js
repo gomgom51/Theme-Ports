@@ -3,6 +3,7 @@
 // et les bonus de cible (flotte récente, contrats d'avenir : sim/tech.js, refonte des navires neufs) se branchent ici.
 import { TRUST, ON_TIME, BACK_TO_TARGET, changeTrust, standing, trustCap, deedBonus } from './core.js';
 import { techTrustBonuses } from './tech.js';
+import { showTrustBonus } from './boatshow.js';
 
 const reliability = (company) => (company.rel?.d >= 1 ? Math.max(0, 1 - company.rel.s / company.rel.d) : null);
 // Fiabilité du marché : moyenne de toutes les compagnies en activité, pesée par leurs livraisons.
@@ -26,6 +27,8 @@ function rivalsGap(state, company, m = marketReliability(state)) {
 function trustTargetBonuses(state, company) {
   const out = techTrustBonuses(state, company), deeds = deedBonus(company);
   if (deeds) out.push({ src: 'hauts faits', value: TRUST.deed * deeds });
+  const show = showTrustBonus(state, company); // Pavillon d'honneur du salon naval de l'année (sim/boatshow.js)
+  if (show) out.push({ src: 'Pavillon d\'honneur', value: show });
   return out;
 }
 // La cible et ses parts, pour la simulation et pour l'écran (mêmes chiffres).
