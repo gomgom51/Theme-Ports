@@ -1901,7 +1901,7 @@ html.no-motion .opp-flash { display: none; }
 .sea-bar > span { display: block; height: 100%; }
 /* Points d'une compagnie rachetée : à personne, gris hachuré, jusqu'à sortir des douze mois (ui/victory.js). */
 .sea-bar > span.sea-ghost { background: repeating-linear-gradient(135deg, #a9a49a 0 3px, #c9c4b9 3px 6px); }
-.sea-bar > span.sea-local { background: #bdb5a6; } /* les armateurs locaux, toujours au bout de la barre */
+.sea-bar > span.sea-local { background: #7b8591; } /* les armateurs locaux, toujours au bout de la barre : ardoise, loin du gris hachuré des rachetées */
 .sea-bar > i { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px; background: rgba(40, 30, 20, 0.55); }
 .sea-who { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sea-who .badge-wrap { display: inline-block; vertical-align: middle; }

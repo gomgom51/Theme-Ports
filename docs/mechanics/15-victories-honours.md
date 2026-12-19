@@ -281,7 +281,7 @@ are too many subsets, and you keep losing influence here and there… not make t
   blacklisted company's honest voyages count.
 - **On screen** (no new button): the 🚩 medal's « La course » tab shows « Les sept mers » under the race card (hover its
   title = the whole rule): a bar per sea stacked by company colour (a tick at 50 % only on a sea with no holder, the
-  share to pass to take it, the local shipowners' part in grey at the end of the bar, `.sea-local`), the holder and its
+  share to pass to take it, the local shipowners' part in slate grey at the end of the bar, `.sea-local` #7b8591, kept clear of the hatched grey of a bought company), the holder and its
   tonnes (« à vous », « personne »), your own tonnes (your share on a sea with no holder), « ▲ à portée » on your closest sea (`nearSea`, `seaReach`: your tonnes
   against the holder's, or against the other half), « · plafond » in orange when you load enough to take a sea but are
   at your cap (hover: the next office level and its net worth), one line « Une mer par niveau de bureau : vous pouvez en
