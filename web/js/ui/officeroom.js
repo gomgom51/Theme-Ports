@@ -22,7 +22,7 @@ const toURL = (img) => {
   return c.toDataURL('image/png');
 };
 function art(o, W, H, S) {
-  const key = JSON.stringify([o.tier, o.shadow, o.color, o.logo, o.model, o.held, W, H, S, officeArtVersion()]);
+  const key = JSON.stringify([o.tier, o.shadow, !!o.watch, o.color, o.logo, o.model, o.held, W, H, S, officeArtVersion()]);
   let a = cache.get(key);
   if (!a) {
     const r = paintOffice({ ...o, W, H, S, smooth: true });
@@ -39,7 +39,10 @@ const TAGS = { deed: 'Hauts faits', evil: 'Méfaits', record: 'Trophées' };
 
 // Au survol d'une distinction dans la pièce : son dessin en grand, son nom et sa ligne, sur une fiche de papier.
 const BOOK = { record: RECORDS, evil: EVIL, deed: DEEDS };
+// L'auditeur des actionnaires (compagnie sous surveillance du pacte, sim/pact.js) : pourquoi il est là, jusqu'à quand.
+const WATCH_CARD = () => [h('b', 'L\'auditeur des actionnaires'), h('small', '⚠ Sous surveillance : deux promesses rompues de suite. Le conseil n\'offre que le palier prudent, sans navire de plus, jusqu\'à ce qu\'une promesse soit tenue.')];
 function honourCard(kind, id) {
+  if (kind === 'watch') return WATCH_CARD();
   const d = BOOK[kind]?.[id];
   if (!d) return null;
   const art = kind === 'deed'
@@ -71,7 +74,7 @@ function geometry(bw, bh) {
 }
 
 /**
- * o : tier, shadow, color, logo, model, held (voir paintOffice) ;
+ * o : tier, shadow, watch, color, logo, model, held (voir paintOffice) ;
  * plate : { name, level, fill (0..1 ou null), title } ; juke : { on, open }.
  * Renvoie { top, mount } : top se place en tête du corps du panneau, mount(body) peint la pièce une fois
  * le panneau affiché (et quand il change de taille).

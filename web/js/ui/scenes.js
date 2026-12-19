@@ -20,6 +20,7 @@ import { paintNewGear } from './equipscenes.js';
 import { paintHurricanePort } from './hurricanescene.js';
 import { paintBrawl } from './brawlscene.js';
 import { paintVote, VOTE_LOOP } from './votescene.js';
+import { paintPact } from './pactscene.js';
 import { paintStowPlan, paintDropOff } from './dealplan.js';
 import { paintGangLevel, paintContacts } from './gangscenes.js';
 import { paintNewGood } from './goodscenes.js';
@@ -2265,6 +2266,10 @@ export const SCENES = {
   // Le vote des actionnaires sur une offre de rachat (ui/votescene.js) : variant = { style 'hands' | 'balls' (joués l'un
   // après l'autre), yes, votes, buyer, target }.
   vote: { title: 'Le vote des actionnaires', mood: 'info', loop: VOTE_LOOP, draw(g, t, o) { paintVote(g, t, o); } },
+  // Le pacte des actionnaires (ui/pactscene.js, regard A du propriétaire, 2026-12-19) : variant = { kind 'welcome' |
+  // 'kept' | 'short' | 'broken' | 'makegood' | 'pick' | 'letter', me: { color, logo }, ships, more, pick: { row, col } }.
+  // Chaque film tient sa dernière image (PACT_LENGTH) ; la règle du pacte les déclenchera.
+  pact: { title: 'Le pacte des actionnaires', mood: 'info', loop: [8, 9.2], draw(g, t, o) { paintPact(g, t, o); } },
   // Les glaces reviennent : la neige tombe, la banquise gagne le port (variante 'sea' : le
   // passage du Nord-Est se referme sous les aurores, un ours polaire s'avance sur la glace).
   freeze: {

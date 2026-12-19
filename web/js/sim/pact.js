@@ -1,0 +1,275 @@
+// Pacte des actionnaires (choix du propriétaire 2026-12-19, doc 12 « Shareholders' pact ») : la flotte grandit au
+// rythme des promesses faites au conseil, jugées à chaque réunion de fin juin, quand l'exercice (juillet à juin) se clôt.
+// - An 1 : la charte, PACT.charter navires et un plafond bancaire de PACT.floor de la flotte. Fin juin de l'an 1, le
+//   conseil se présente et ne demande rien ; le premier pacte se signe fin juin de l'an 2.
+// - Chaque réunion : le verdict de l'exercice (tenue, juste, rompue), puis une promesse pour le suivant (un genre, un
+//   palier) ou aucune. Le palier fixe la limite de navires (au-delà, la part des actionnaires sur le bénéfice du mois)
+//   et le plafond de la banque. Le prêteur de l'ombre ignore le pacte (sim/core.js bankShare).
+// La réunion du 30 juin se tient au premier jour de juillet, une fois le mois de juin compté (game.daily).
+import { HOURS_PER_DAY, dateOf } from './util.js';
+import { assetWorth, shipsOf, book, bookTotal, changeTrust, news, cargoLoans } from './core.js';
+import { money, pctOf } from './format.js';
+
+const D = HOURS_PER_DAY;
+
+// Les réglages du pacte (doc 12, choix du propriétaire 2026-12-19 ; chiffres proposés, non mesurés) :
+// charter / floor : la charte de l'an 1 (navires, part de la flotte que prête la banque), plancher du plafond bancaire ;
+// tiers : navires de plus et plafond bancaire de chaque palier ; goal : ce que promet chaque genre, par palier
+// (bénéfice et dividende en part de la valeur des actifs, points de réputation gagnés, hauts faits ou méfaits gagnés,
+// un record comptant double) ; hold : la réputation à tenir pour une compagnie déjà à holdFrom ou plus (juste à
+// holdShort points près) ; short : part tenue au moins pour un verdict « juste » ; repHigh / repLow / repKept : la
+// réputation lue par le conseil (un navire de plus, un de moins, promesse tenue à 90 %) ; missShips / missBank : ce que
+// coûte au pacte suivant un verdict juste (navires) ou rompu (navires et plafond) ; brokenTrust : confiance perdue sur une
+// promesse rompue ; makeGood : le dédommagement, en multiple de ce qui manque ; cut : la part des actionnaires sur le
+// bénéfice du mois pour le premier navire au-delà de la limite, chaque navire de plus en prenant autant de plus que le
+// précédent (6 %, puis 12 %, puis 18 %…) ; month : le mois de la réunion (juillet, pour fin juin) ; letters : lettres du
+// conseil (mois → mois restants) ; pickDays : jours pour choisir la promesse après la réunion.
+export const PACT = {
+  charter: 4, floor: 0.2,
+  tiers: [{ id: 'prudent', ships: 1, bank: 0.3 }, { id: 'ambitieux', ships: 2, bank: 0.45 }, { id: 'audacieux', ships: 3, bank: 0.6 }],
+  goal: { profit: [0.1, 0.25, 0.45], respect: [5, 10, 15], dividend: [0.03, 0.06, 0.1], honours: [1, 2, 3] },
+  hold: [85, 90, 95], holdFrom: 85, holdShort: 5,
+  short: 0.75, repHigh: 70, repLow: 30, repKept: 0.9,
+  missShips: 1, missBank: 0.15, brokenTrust: 5, makeGood: 1.5,
+  cut: 0.06, month: 6, letters: { 0: 6, 3: 3 }, pickDays: 7,
+};
+export const PACT_KINDS = ['profit', 'respect', 'dividend', 'honours'];
+export const KIND_NAMES = { profit: 'bénéfice', respect: 'respect', dividend: 'dividende', honours: 'honneurs' };
+export const GRADE_NAMES = { kept: 'tenue', short: 'juste', broken: 'rompue' };
+
+// Le bilan de l'exercice en cours, pris au début : date, valeur des actifs (sans l'image), réputation, honneurs gagnés.
+const snap = (state, c) => ({ t: state.t, worth: Math.max(1e6, assetWorth(state, c.id) || 0), rep: c.reputation, won: c.hon?.won ?? 0 });
+const empty = () => ({ profit: 0, paid: 0, hold: false, wrote: {}, open: null }); // un exercice qui s'ouvre
+export const newPact = (state, c) => ({
+  stage: 'charter', limit: PACT.charter, prevLimit: PACT.charter, bank: PACT.floor, kind: null, tier: null,
+  start: snap(state, c), last: null, chain: null, watch: false, pen: { ships: 0, bank: 0 }, ...empty(),
+  over: 0, days: 0, lastCut: null, // navires-jours au-delà de la limite ce mois-ci, et la part prise le mois dernier
+});
+// Partie d'avant le pacte : la flotte qu'elle a, au plafond bancaire d'avant (bankShare, sim/core.js), jusqu'à sa
+// première réunion de fin juin, qui ouvre son premier pacte.
+export function legacyPact(state, c) {
+  const n = Math.max(PACT.charter, shipsOf(state, c.id).length);
+  return { ...newPact(state, c), stage: 'legacy', limit: n, prevLimit: n, bank: null };
+}
+
+// Navires que la compagnie peut avoir sans payer la part des actionnaires (ai.js, brains/base.js, l'écran).
+export const pactRoom = (c) => c.pact?.limit ?? Infinity;
+// Part du bénéfice du mois prise pour k navires au-delà de la limite (k peut être une moyenne du mois) : jamais plus que
+// le bénéfice entier.
+export const cutShare = (k) => (k > 0 ? Math.min(1, PACT.cut * k * (k + 1) / 2) : 0);
+// Résultat d'un mois (le même que l'impôt, sim/home.js taxDue : sans les rachats) ; base de la part des actionnaires :
+// le bénéfice avant impôt et avant ce qui va déjà aux actionnaires.
+const monthResult = (b) => bookTotal(b) - (b.rachats || 0);
+const cutBase = (b) => Math.max(0, monthResult(b) - (b.impots || 0) - (b.actionnaires || 0));
+const netCashOf = (state, c) => c.cash - c.debt - cargoLoans(state, c.id);
+// Réputation lue par le conseil : un navire de plus à repHigh, un de moins sous repLow (jamais sous +0).
+const repShips = (c) => (c.reputation >= PACT.repHigh ? 1 : c.reputation < PACT.repLow ? -1 : 0);
+
+// Le verdict appliqué, sans rien changer (la réunion le montre, settle le signe) : le verdict final (dédommagé, il
+// devient « juste » ; deux « justes » de suite comptent comme une promesse rompue), la limite d'où part le pacte suivant,
+// sa sanction, la mise sous surveillance.
+export function outcome(c, verdict, makeGood = false) {
+  const P = c.pact;
+  let grade = verdict?.grade ?? null, base = P.limit, pen = P.pen, watch = P.watch;
+  if (grade === 'broken' && makeGood && verdict.makeGood != null) grade = 'short';
+  if (grade === 'short' && P.chain === 'short') grade = 'broken';
+  if (grade === 'short') pen = { ships: PACT.missShips, bank: 0 };
+  if (grade === 'broken') { base = P.prevLimit; pen = { ships: PACT.missShips, bank: PACT.missBank }; watch = watch || P.chain === 'broken'; }
+  if (grade === 'kept') { pen = { ships: 0, bank: 0 }; watch = false; }
+  return { grade, base, pen, watch };
+}
+// Ce qu'un palier donnerait (navires de plus, plafond), d'après un verdict appliqué (outcome) : sanction et mise sous
+// surveillance comprises, réputation lue aujourd'hui.
+export function tierGives(c, tier, o) {
+  const T = PACT.tiers[tier];
+  const ships = o.watch ? 0 : Math.max(0, T.ships - o.pen.ships + repShips(c));
+  return { ships, bank: Math.max(PACT.floor, T.bank - o.pen.bank) };
+}
+// La promesse d'un genre et d'un palier, chiffrée pour cette compagnie (worth : valeur des actifs au départ).
+export function goalOf(kind, tier, worth, hold) {
+  if (kind === 'respect' && hold) return { need: PACT.hold[tier], hold: true };
+  const g = PACT.goal[kind][tier];
+  return kind === 'profit' || kind === 'dividend' ? { need: g * worth, money: true } : { need: g };
+}
+
+// Où en est la promesse de l'exercice (l'écran, les lettres, le verdict). final : à la réunion, le mois de juin déjà
+// compté (le mois en cours, tout neuf, n'entre pas).
+export function progress(state, c, final = false) {
+  const P = c.pact;
+  if (!P?.kind) return null;
+  const G = goalOf(P.kind, P.tier, P.start.worth, P.hold);
+  let have;
+  if (P.kind === 'profit') have = P.profit + (final ? 0 : monthResult(c.month));
+  else if (P.kind === 'dividend') have = final ? P.paid : Math.max(0, c.cash); // en cours d'exercice : ce que la trésorerie paierait aujourd'hui
+  else if (P.kind === 'respect') have = G.hold ? c.reputation : c.reputation - P.start.rep;
+  else have = (c.hon?.won ?? 0) - P.start.won;
+  const ratio = G.hold ? (have >= G.need ? 1 : 0) : have / Math.max(1e-9, G.need);
+  const elapsed = Math.max(0, Math.min(1, (state.t - P.start.t) / (365 * D)));
+  // En retard : sous le rythme (bénéfice, points, honneurs), sous le niveau à tenir, ou pas de quoi payer le dividende.
+  const behind = G.hold ? have < G.need : P.kind === 'dividend' ? have < G.need : have < G.need * elapsed;
+  return { ...G, have, ratio, elapsed, behind, kind: P.kind, tier: P.tier };
+}
+// Le verdict d'une promesse (sans la règle « deux justes de suite », appliquée par settle).
+function gradeOf(c, p) {
+  if (p.hold) return p.have >= p.need ? 'kept' : p.have >= p.need - PACT.holdShort ? 'short' : 'broken';
+  if (p.kind === 'honours') return p.have >= p.need ? 'kept' : p.have >= p.need - 1 ? 'short' : 'broken';
+  if (p.ratio >= 1 || (c.reputation >= PACT.repHigh && p.ratio >= PACT.repKept)) return 'kept';
+  return p.ratio >= PACT.short ? 'short' : 'broken';
+}
+// Le dédommagement (bénéfice et dividende seulement : le respect et les honneurs ne s'achètent pas) : ce qui manque,
+// fois PACT.makeGood. Rien après un « juste » : le second de suite compterait comme rompu de toute façon.
+function makeGoodPrice(P, p, grade) {
+  if (grade !== 'broken' || !p.money || P.chain === 'short') return null;
+  return Math.round(Math.max(0, p.need - p.have) * PACT.makeGood);
+}
+// Jugement de fin d'exercice : le dividende promis est versé (ce que la trésorerie permet), puis le verdict.
+function judge(state, c) {
+  const P = c.pact;
+  if (P.kind === 'dividend') {
+    const need = goalOf('dividend', P.tier, P.start.worth).need, pay = Math.min(need, Math.max(0, c.cash));
+    c.cash -= pay; // une distribution, pas une dépense : hors des comptes (comme un remboursement d'emprunt)
+    P.paid = pay;
+  }
+  const p = progress(state, c, true), grade = gradeOf(c, p);
+  return { grade, kind: P.kind, tier: P.tier, have: p.have, need: p.need, ratio: p.ratio, hold: !!p.hold, money: !!p.money, makeGood: makeGoodPrice(P, p, grade) };
+}
+// Ce que la compagnie a fait de l'exercice clos, pour chaque genre de promesse : ce que montre la réunion (« l'an
+// dernier »), et ce que lit l'ordinateur pour choisir.
+export function yearStats(state, c, live = false) {
+  const P = c.pact, S = P.start;
+  return {
+    profit: (P.profit + (live ? monthResult(c.month) : 0)) / S.worth, repGain: c.reputation - S.rep, rep: c.reputation, won: (c.hon?.won ?? 0) - S.won,
+    cash: Math.max(0, netCashOf(state, c)) / Math.max(1e6, assetWorth(state, c.id)),
+  };
+}
+// Une promesse que l'exercice clos n'aurait pas tenue : « risqué » à la réunion.
+export function risky(kind, tier, stats) {
+  const g = PACT.goal[kind][tier];
+  if (kind === 'profit') return stats.profit < g;
+  if (kind === 'dividend') return Math.max(stats.profit, stats.cash) < g;
+  if (kind === 'respect') return stats.rep >= PACT.holdFrom ? stats.rep < PACT.hold[tier] : stats.repGain < g;
+  return stats.won < g;
+}
+
+// ---------- Réunion de fin juin ----------
+function meeting(state, c, notes) {
+  const P = c.pact;
+  if (P.stage === 'charter') { // an 1 : le conseil se présente, ne demande rien ; l'exercice qui s'ouvre se lit déjà
+    P.stage = 'intro';
+    Object.assign(P, empty(), { start: snap(state, c) });
+    if (c.human) notes.push({ kind: 'pactIntro', company: c.id, text: 'Réunion des actionnaires : le conseil se présente. L\'an prochain, plus de navires et plus de crédit viendront avec une promesse.' });
+    return;
+  }
+  const verdict = P.kind ? judge(state, c) : null, stats = yearStats(state, c), start = snap(state, c);
+  if (c.human) {
+    P.open = { until: state.t + PACT.pickDays * D, verdict, stats, start };
+    notes.push({ kind: 'pactMeeting', company: c.id, text: verdict ? `Réunion des actionnaires : promesse ${GRADE_NAMES[verdict.grade]}. Choisissez celle de l'exercice qui s'ouvre.` : 'Réunion des actionnaires : choisissez votre promesse pour l\'exercice qui s\'ouvre.' });
+    return;
+  }
+  // L'ordinateur : il dédommage s'il en a largement les moyens, puis choisit d'après son exercice clos.
+  const pay = verdict?.makeGood != null && netCashOf(state, c) >= verdict.makeGood * 2 && c.cash >= verdict.makeGood;
+  settle(state, c, { verdict, start, makeGood: pay, ...aiPick(c, stats) });
+}
+// Choix de l'ordinateur (lu de son propre exercice, sans bascule à date fixe) : le palier le plus haut qu'il aurait
+// tenu, dans le genre qui lui ressemble à palier égal ; aucune promesse s'il n'aurait rien tenu. Le fil des joueurs de
+// l'ordinateur pourra l'affiner (doc 16).
+const TASTE = { conquerant: 'profit', vertueux: 'respect', ombre: 'honours', batisseur: 'honours' };
+function aiPick(c, stats) {
+  const first = TASTE[c.ai?.leaning], order = [first, ...PACT_KINDS.filter((k) => k !== first)].filter(Boolean);
+  for (let tier = c.pact.watch ? 0 : 2; tier >= 0; tier--) {
+    const kind = order.find((k) => !risky(k, tier, stats));
+    if (kind) return { kind, tier };
+  }
+  return { kind: null, tier: null };
+}
+// La réunion se clôt : dédommagement éventuel, verdict appliqué, nouveau pacte signé (ou aucune promesse).
+function settle(state, c, { verdict, start, makeGood = false, kind = null, tier = null }) {
+  const P = c.pact, pay = !!makeGood && verdict?.makeGood != null && verdict.grade === 'broken' && c.cash >= verdict.makeGood;
+  const o = outcome(c, verdict, pay);
+  if (pay) book(state, c, -verdict.makeGood, 'actionnaires');
+  if (o.grade === 'broken') {
+    changeTrust(c, -PACT.brokenTrust, 'promesse rompue');
+    news(state, `${c.name} manque la promesse faite à ses actionnaires : ses limites baissent.`, { company: c.id, kind: 'event' });
+  }
+  P.chain = o.grade;
+  if (o.grade) P.last = { grade: o.grade, kind: verdict.kind, tier: verdict.tier, have: verdict.have, need: verdict.need, hold: verdict.hold, money: verdict.money, paid: pay ? verdict.makeGood : 0, year: dateOf(state.t).getUTCFullYear() };
+  P.pen = o.pen; P.watch = o.watch;
+  if (o.watch && tier != null) tier = 0; // sous surveillance : le palier prudent seulement
+  P.stage = 'pact';
+  P.prevLimit = o.base;
+  if (kind == null) Object.assign(P, { kind: null, tier: null, limit: o.base, bank: PACT.floor }); // la sanction attend la prochaine promesse
+  else {
+    const G = tierGives(c, tier, o);
+    Object.assign(P, { kind, tier, limit: o.base + G.ships, bank: G.bank, pen: { ships: 0, bank: 0 } });
+  }
+  Object.assign(P, empty(), { start: start || snap(state, c) });
+  P.hold = kind === 'respect' && P.start.rep >= PACT.holdFrom;
+  return o.grade;
+}
+// Le choix du joueur, à la réunion (ui/pact.js) : verdict appliqué, promesse signée pour l'exercice.
+export function pickPact(state, cid, { kind = null, tier = null, makeGood = false } = {}) {
+  const c = state.companies[cid], P = c?.pact;
+  if (!P?.open) return { ok: false, msg: 'Pas de réunion en cours.' };
+  if (kind != null && (!PACT_KINDS.includes(kind) || !PACT.tiers[tier])) return { ok: false, msg: 'Promesse inconnue.' };
+  if (makeGood && P.open.verdict?.makeGood != null && c.cash < P.open.verdict.makeGood) return { ok: false, msg: 'Pas assez de trésorerie pour dédommager.' };
+  const { verdict, start } = P.open;
+  settle(state, c, { verdict, start, makeGood, kind, tier });
+  return { ok: true };
+}
+
+// ---------- Chaque jour ----------
+// Le 1er du mois (après game.monthly, qui a clos le mois) : le bénéfice de l'exercice, la part des actionnaires sur les
+// navires au-delà de la limite (en moyenne sur le mois), la réunion de fin juin, les lettres du conseil. Chaque jour :
+// les navires au-delà de la limite, et la fin du délai de choix d'un joueur.
+export function pactDaily(state, notes) {
+  const d = dateOf(state.t);
+  for (const c of state.companies) {
+    const P = c.pact;
+    if (c.bankrupt || !P) continue;
+    if (d.getUTCDate() === 1 && state.t > 0) {
+      const L = c.lastMonth || {};
+      P.profit += monthResult(L);
+      const k = P.days ? P.over / P.days : 0, cut = Math.round(cutBase(L) * cutShare(k));
+      P.over = 0; P.days = 0;
+      if (cut > 0) book(state, c, -cut, 'actionnaires');
+      P.lastCut = { k, share: cutShare(k), amount: cut };
+      const m = d.getUTCMonth();
+      if (m === PACT.month) meeting(state, c, notes);
+      else if (PACT.letters[m] && c.human && P.kind && !P.wrote[m]) {
+        const p = progress(state, c);
+        if (p.behind) { P.wrote[m] = true; notes.push({ kind: 'pactLetter', company: c.id, text: letterText(c, p, PACT.letters[m]) }); }
+      }
+    }
+    P.over += Math.max(0, shipsOf(state, c.id).length - P.limit);
+    P.days += 1;
+    if (P.open && state.t >= P.open.until) { // faute de choix : aucune promesse cette année
+      const grade = settle(state, c, { verdict: P.open.verdict, start: P.open.start });
+      if (c.human) notes.push({ kind: 'pactAuto', company: c.id, text: grade === 'broken'
+        ? `Faute de réponse au conseil, aucune promesse cette année. Promesse de l'an dernier rompue : votre limite revient à ${P.limit} navires, la banque prête ${pctOf(P.bank)} de la flotte.`
+        : `Faute de réponse au conseil, aucune promesse cette année : votre limite reste à ${P.limit} navires, la banque prête ${pctOf(P.bank)} de la flotte.` });
+    }
+  }
+}
+
+// Ce que coûterait de manquer la promesse (lettres, écran).
+export function missText(c) {
+  const P = c.pact;
+  const fall = P.prevLimit < P.limit ? `votre limite reviendrait à ${P.prevLimit} navires` : `votre limite resterait à ${P.limit} navires`;
+  return `Promesse rompue : ${fall}, le pacte suivant donnerait un navire de moins à chaque palier et ${Math.round(PACT.missBank * 100)} points de moins de plafond bancaire, confiance −${PACT.brokenTrust}.`;
+}
+// Ce qui manque, en mots (lettres, écran).
+export function gapText(p) {
+  if (p.money) return `${money(Math.max(0, p.need - p.have))} manquent sur ${money(p.need)}`;
+  if (p.hold) return `réputation ${Math.floor(p.have)}, il faut tenir ${p.need}`;
+  if (p.kind === 'respect') { const n = Math.max(0, Math.floor(p.have)); return n > 1 ? `${n} points gagnés sur ${p.need}` : `${n} point gagné sur ${p.need}`; }
+  const n = Math.max(0, p.have);
+  return n > 1 ? `${n} distinctions gagnées sur ${p.need}` : `${n} distinction gagnée sur ${p.need}`;
+}
+function letterText(c, p, left) {
+  return `Lettre du conseil, ${left} mois avant la réunion : votre promesse (${KIND_NAMES[p.kind]}, ${PACT.tiers[p.tier].id}) prend du retard : ${gapText(p)}. ${missText(c)} Le conseil n'entend pas d'excuses.`;
+}
+// La part des actionnaires d'un navire de plus (rang : la place qu'il aurait dans la flotte), pour l'écran.
+export function cutAt(c, rank) {
+  const k = Math.max(0, rank - pactRoom(c));
+  return { k, share: cutShare(k), more: cutShare(k) - cutShare(k - 1) };
+}

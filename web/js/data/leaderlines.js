@@ -27,7 +27,7 @@ export const LEADER_LINES = {
     brag1: (x) => `Mes très chers amis, « ${x.goal} » est presque à moi. Il est encore temps de me vendre ce qui vous reste.`,
     brag2: (x) => `Mes très chers amis, encore un peu et « ${x.goal} » est à moi. Je vous ferai une offre pour la suite.`,
   },
-  // Akinyi Odhiambo « la Gardienne » : calme, chaleureuse, ancienne gardienne de parc ; elle protège la mer.
+  // Amani Kamau « la Gardienne » : calme, chaleureuse, ancienne gardienne de parc ; elle protège la mer.
   akinyi: {
     counter: (x) => `Vous approchez de « ${x.goal} ». J'ai passé vingt ans à guetter : je serai sur votre route.`,
     bid: () => 'Une compagnie se protège comme un troupeau. J\'ai fait une offre à vos actionnaires : je prendrai soin de vos navires.',

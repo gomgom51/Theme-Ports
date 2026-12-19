@@ -10,6 +10,7 @@ import { GOODS, OIL_GOODS } from '../data/goods.js';
 import * as eco from './economy.js';
 import * as act from './actions.js';
 import { shipsOf, fleetValue, ordersValue, creditLimit, contractById, bookTotal, assetWorth, pickShipName, FLEET, fleetFree } from './core.js';
+import { pactRoom } from './pact.js';
 import { HOURS_PER_DAY } from './util.js';
 import { INCIDENT_BASE, wearRisk, inspectionThreshold, strictRisk } from './incidents.js';
 import { surveyOpen, surveyLate, surveyDaysLeft, surveyQuote, surveyEstimate, fakeQuote, refitDue } from './survey.js';
@@ -653,7 +654,8 @@ export const AI_VIRTUOUS = { fleet: 12, cleanFrom: 12, guardOdds: 0.05 };
 export const AI_OVERHEAD_SHARE = 0.7, AI_OVERHEAD_MAX = 12;
 function shipLimit(state, company) {
   const g = Math.max(0, company.perShip ?? 0);
-  return fleetFree(state, company.id) + Math.min(AI_OVERHEAD_MAX, Math.floor(AI_OVERHEAD_SHARE * g / FLEET.step));
+  // Jamais au-delà de la limite du pacte des actionnaires (sim/pact.js) : la part qu'ils prendraient coûte plus qu'un navire ne rapporte.
+  return Math.min(pactRoom(company), fleetFree(state, company.id) + Math.min(AI_OVERHEAD_MAX, Math.floor(AI_OVERHEAD_SHARE * g / FLEET.step)));
 }
 const fleetPoints = (typeId) => Math.max(0.4, Math.sqrt(SHIP_TYPES[typeId].dwt / 50000));
 

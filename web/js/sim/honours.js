@@ -45,10 +45,11 @@ export const HONOURS = {
   cleanDays: 540, cleanShips: 12, cleanDeliveries: 150,
   handsYears: 2, justLoss: 15, // « Le Juste » : 2 ans propres ; perdu au premier écart avec 15 de vertu, regagné après 2 ans (choix du propriétaire 2026-12-09)
   seasYears: 2, seasDeliveries: 100, // des années sans transporter de cargaison polluante (avec de l'activité) ; 2 ans : choix du propriétaire 2026-12-10 (3 le 2026-12-09, 4 avant)
-  armada: 18, streak: 320, families: 7, goods: 15,
+  armada: 15, streak: 320, families: 7, goods: 15,
   // L'Armada (choix du propriétaire 2026-12-10) : la flotte gardée armadaDays jours sans descendre sous sa taille, tous ses
   // navires au travail en même temps (en mer, au chargement ou au déchargement) au moins armadaBusy jours. Une flotte
-  // achetée d'un coup pour prendre le record ne suffit plus.
+  // achetée d'un coup pour prendre le record ne suffit plus. 15 navires (choix du propriétaire 2026-12-19, 18 avant) : la
+  // plupart des parties se finissent entre 5 et 10 ans, et 18 navires ne venaient à personne avec une flotte qui grandit lentement.
   armadaDays: 180, armadaBusy: 2,
   // L'ami des villes, Le coup de l'année, Le brise-glace (proposés au propriétaire le 2026-11-29, mesurés sur 16 parties
   // entre IA : 7 gagnées, médiane 9,7 ans, légende 5, réputation 2).
@@ -80,6 +81,7 @@ export function hon(company) {
     solid: { ice: 0, goods: {}, ports: {} }, // part solide (voyages chargés à moitié et payants)
     forgiven: [], // crédit moral : dates des livraisons pardonnées (MORAL)
     aidPorts: {}, // villes aidées à temps (avantage de « Main tendue » : plus de droits de port chez elles, sim/perks.js)
+    won: 0, // distinctions gagnées depuis le début : haut fait ou méfait 1, record 2 (promesse « honneurs » du pacte, sim/pact.js)
   });
 }
 // Part solide (anciennes sauvegardes comprises : elle part de zéro).
@@ -349,6 +351,7 @@ function checkDeeds(state, company, notes) {
     if (H.deeds[id]) continue;
     if (DEEDS[id].progress(state, company).frac < 1) continue;
     H.deeds[id] = state.t;
+    H.won += 1; // promesse « honneurs » (sim/pact.js)
     if (!H.deedsEver?.[id]) moveOrder(state, 'deed', company.id); // l'ordre des mers remonte (sim/order.js), une fois par haut fait (« Le Juste » se regagne)
     (H.deedsEver ??= {})[id] = true;
     const n = deedCount(company);
@@ -405,6 +408,7 @@ function checkRecords(state, notes, kind) {
     const prev = cur ? state.companies[cur.holder] : null;
     b[id] = solidOn ? { holder: best.c.id, value: best.v, solid: best.s, t: state.t } : { holder: best.c.id, value: best.v, t: state.t };
     const evil = kind === 'evil';
+    hon(best.c).won += evil ? 1 : 2; // promesse « honneurs » (sim/pact.js) : un record compte double
     if (evil) moveOrder(state, 'evil', best.c.id); // un méfait signé ou ravi use l'ordre des mers (sim/order.js)
     // L'avantage suit la distinction (sim/perks.js) : les nouvelles disent qu'il change de mains, les deux compagnies
     // lisent lequel (gagné ici, perdu là).

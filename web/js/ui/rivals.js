@@ -1,5 +1,6 @@
 // Victoire ⚓ → Concurrents : racheter une compagnie, ou mener une campagne contre elle (seul ou à deux).
 // Et, côté victime : l'offre de rachat (demander six mois, vendre), parer une campagne.
+import { pactLine, pactAfter } from './pact.js';
 import { PORTS, FLAGS } from '../data/ports.js';
 import { netWorth, shipsOf, rivalsOf, imageValue } from '../sim/core.js';
 import { honoursHeld } from '../sim/honours.js';
@@ -82,6 +83,7 @@ export function rivalsTab(app) {
           h('div.small.muted', `Niveau ${lv + 1} · ${shipsOf(state, c.id).length} navires · réputation ${Math.floor(c.reputation)} (🤝 ${Math.floor(c.confidence ?? c.reputation)} · 💚 ${Math.floor(c.virtue ?? c.reputation)}) · valeur nette ${money(netWorth(state, c.id))}`),
           styleLine(c),
           imageLine(state, c),
+          pactLine(c), // son pacte des actionnaires et son dernier verdict (ui/pact.js)
         ]),
       ]),
       c.ai?.leader ? h('div.rival-leader', [leaderLine(c.ai.leader.id, 56)]) : null,
@@ -247,6 +249,7 @@ function buyoutShips(state, me, targetId, sell) {
     sum.replaceChildren(...[
       h('span', `Votre flotte après le rachat : ${f.after} navires.`), ' ',
       h('span', { class: f.overhead > f.overheadNow ? 'warn-text' : '' }, `🏢 Frais de siège : ${money(f.overhead)} par mois (aujourd'hui : ${money(f.overheadNow)}).`),
+      pactAfter(state.companies[me], f.after), // la part des actionnaires au-delà du pacte (ui/pact.js)
       f.sold ? h('span.pos', ` Vendus le jour même : ${f.sold} pour ${money(f.proceeds)}.`) : null,
     ].filter(Boolean));
     list.replaceChildren(...pick.map(({ ship, price, lock }) => h('label.check.buyout-ship', { class: lock ? 'locked' : sell.has(ship.id) ? 'sold' : '' }, [
