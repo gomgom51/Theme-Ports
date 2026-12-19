@@ -6343,4 +6343,8 @@ export default {
   "{0} tient {1} mers depuis {2} mois : encore {3} mois et il remporte la victoire « {4} » ({5} %). Pour l'arrêter : lui reprendre une mer (y charger plus de tonnes que lui, médaille 🚩).": "{0} has held {1} seas for {2} months: {3} more months and they win the “{4}” victory ({5} %). To stop them: take a sea back (load more tonnes there than they do, 🚩 medal).",
   "il faut faire plus que son maître": "you must beat its master",
   "il en faut plus de la moitié": "more than half needed",
+  // Équipements sous les boutons de la fiche du navire, le nom centre la carte (2026-12-19)
+  "Gardes armés à bord pour ce voyage": "Armed guards on board for this voyage",
+  "{0} : {1}": "{0}: {1}",
+  "{0} (onglet Chantier)": "{0} (Yard tab)",
 };

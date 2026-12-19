@@ -556,6 +556,16 @@ html.no-motion .so-float.gone { display: none; }
 }
 .panel-sub { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .panel-actions { display: flex; gap: 6px; }
+/* Équipements du navire sous les boutons de l'en-tête (demande du propriétaire 2026-12-19) : une seconde ligne, à droite. */
+.panel-actions:has(.ship-gear) { flex-wrap: wrap; justify-content: flex-end; max-width: 50%; row-gap: 5px; }
+.ship-gear { flex-basis: 100%; order: 9; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+.ship-gear-btn { display: inline-flex; padding: 0; border: 0; background: none; border-radius: 3px; cursor: help; }
+button.ship-gear-btn { cursor: pointer; }
+button.ship-gear-btn:hover { outline: 2px solid var(--teal); outline-offset: 1px; }
+.gear-mini { display: block; width: 36px; height: 36px; image-rendering: pixelated; }
+/* Le nom du navire centre la carte (à la place du bouton ◎). */
+.ship-locate { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ship-locate:hover { color: var(--teal); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 /* Les onglets passent à la ligne quand ils ne tiennent pas : un onglet caché hors de l'écran,
    sans barre de défilement visible, passait inaperçu (Concurrents, Victoires, Trophées du bureau). */
 .tabs { position: relative; display: flex; flex-wrap: wrap; gap: 2px; padding: 0 10px; background: var(--paper); border-bottom: 1px solid var(--line); }
