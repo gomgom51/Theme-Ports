@@ -39,7 +39,14 @@ const FLAG_SVG = {
   TR: '<rect width="30" height="20" fill="#e30a17"/><circle cx="11" cy="10" r="5" fill="#fff"/><circle cx="12.3" cy="10" r="4" fill="#e30a17"/><g fill="#fff">' + starPts(17.3, 10, 2.2, Math.PI) + '</g>',
   PL: hStripes(['#fff', '#dc143c']),
   RO: vStripes(['#002b7f', '#fcd116', '#ce1126']),
-  IR: hStripes(['#239f40', '#fff', '#da0000']) + '<circle cx="15" cy="10" r="2.2" fill="none" stroke="#da0000" stroke-width="1"/>',
+  // Iran : l'emblème rouge (l'épée, le tadjid au-dessus, deux croissants de chaque côté, en miroir), pas un anneau
+  // (lu comme une bouée en grand, au salon naval). Le takbir des bords est laissé de côté (pointillés à petite taille).
+  IR: hStripes(['#239f40', '#fff', '#da0000']) + (() => {
+    const half = 'M12.8 7.25A3.15 3.15 0 0 0 14.55 12.95A3.9 3.9 0 0 1 12.8 7.25ZM14.15 8.35A2.3 2.3 0 0 0 14.55 12.45A2.9 2.9 0 0 1 14.15 8.35Z';
+    return `<g fill="#da0000"><path d="${half}"/><path d="${half}" transform="matrix(-1 0 0 1 30 0)"/>`
+      + '<path d="M15 7.75L15.27 8.4L15.2 12.55L15 13.05L14.8 12.55L14.73 8.4Z"/>'
+      + '<path d="M14.5 7l.25.42.25-.34.25.34.25-.42" fill="none" stroke="#da0000" stroke-width=".22" stroke-linejoin="round"/></g>';
+  })(),
   DJ: hStripes(['#6ab2e7', '#12ad2b']) + '<path d="M0 0 L13 10 L0 20 Z" fill="#fff"/><g fill="#d7141a">' + starPts(4.5, 10, 2) + '</g>',
   KE: '<rect width="30" height="20" fill="#fff"/><rect width="30" height="5.6" fill="#000"/><rect y="7" width="30" height="6" fill="#bb0000"/><rect y="14.4" width="30" height="5.6" fill="#006600"/><ellipse cx="15" cy="10" rx="2.6" ry="5.4" fill="#bb0000" stroke="#000" stroke-width=".8"/><rect x="14.5" y="6" width="1" height="8" fill="#fff"/>',
   AO: hStripes(['#cc092f', '#000']) + '<path d="M11.5 12.5 a4.2 4.2 0 1 1 6.5 1.6" fill="none" stroke="#ffcb00" stroke-width="1.3"/><g fill="#ffcb00">' + starPts(15.5, 9, 1.6) + '</g>',
