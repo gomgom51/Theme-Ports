@@ -120,18 +120,18 @@ export const daysToWorse = (e, t) => (e.s === 0 && DEFECTS[e.id].worse ? Math.ma
 export const worseningSoon = (ship, t) => listOf(ship).filter((e) => { const d = daysToWorse(e, t); return d != null && d <= DEFECT.warnDays; });
 
 // Les réparations de bord, une fois par jour : l'atelier de bord, en mer, une mineure des machines tous les
-// DEFECT.atelierDays jours ; les nanomachines une mineure tous les DEFECT.nanoDays jours, tant que l'état est sous
-// leur plafond `nanoMax` (sim/tech.js selfRepairMax). La réparation faite, ou null.
-export function onboardFix(ship, t, atSea, nanoMax) {
-  const day = Math.floor(t / D) + ship.id;
-  const oldestMinor = (part) => listOf(ship).filter((e) => e.s === 0 && (!part || partOf(e) === part)).sort((a, b) => a.t - b.t)[0];
-  let e = null, by = null;
-  if (atSea && has(ship, 'atelier') && day % DEFECT.atelierDays === 0) { e = oldestMinor('machines'); by = 'atelier'; }
-  if (!e && nanoMax != null && ship.condition < nanoMax && day % DEFECT.nanoDays === 0) { e = oldestMinor(null); by = 'nanos'; }
-  if (!e) return null;
-  ship.defects.splice(ship.defects.indexOf(e), 1);
-  syncCondition(ship);
-  return { e, by };
+// DEFECT.atelierDays jours ; les spécialistes de l'entretien au niveau 3 (`crewFix`), en mer ou au port, une mineure du
+// pont tous les DEFECT.crewDays jours, les 🏛 d'abord ; les nanomachines une mineure tous les DEFECT.nanoDays jours,
+// tant que l'état est sous leur plafond `nanoMax` (sim/tech.js selfRepairMax). Les réparations faites [{ e, by }].
+export function onboardFix(ship, t, atSea, nanoMax, crewFix = false) {
+  const day = Math.floor(t / D) + ship.id, out = [];
+  const minors = (part) => listOf(ship).filter((e) => e.s === 0 && (!part || partOf(e) === part));
+  const fix = (e, by) => { if (!e) return; ship.defects.splice(ship.defects.indexOf(e), 1); out.push({ e, by }); };
+  if (atSea && has(ship, 'atelier') && day % DEFECT.atelierDays === 0) fix(minors('machines').sort((a, b) => a.t - b.t)[0], 'atelier');
+  if (crewFix && day % DEFECT.crewDays === 0) fix(byUrgency(minors('pont'))[0], 'equipage');
+  if (nanoMax != null && ship.condition < nanoMax && day % DEFECT.nanoDays === 0) fix(minors(null).sort((a, b) => a.t - b.t)[0], 'nanos');
+  if (out.length) syncCondition(ship);
+  return out;
 }
 
 // ---------- Chantiers ----------

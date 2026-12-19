@@ -146,7 +146,7 @@ A new knob gets its line here in the PR that adds it.
   `web/js/sim/incidents.js` (with `DETENTION`: a detention's yard surcharge, hours, flown-in team time); the defects
   logbook (owner's picks 2026-12-19: `DEFECTS` the 28 defects, their effects `fx`, wear weights `w`, incidents and texts;
   `DEFECT`: points per minor / serious, `worsenDays` 180, `warnDays`, `wearStep`, deck wear per handling hour `handHour`,
-  `patch` share, flown-in `team` factor, `atelierDays`, `nanoDays`, `specialty` 0.8, `depth`, `dryDockDays`, failed start
+  `patch` share, flown-in `team` factor, `atelierDays`, `crewDays` (Entretien rank 3's deck fix), `nanoDays`, `specialty` 0.8, `depth`, `dryDockDays`, failed start
   and mooring delays and bill; `PARTS` shares; `YARD_PARTS` what each yard size fixes) in `web/js/data/defects.js`, repair
   prices `REPAIR_FACTOR` and `pointCost` in `web/js/sim/defects.js`, the map's smoking ships `SOOT_KNOTS` in
   `web/js/ui/mapships.js`; pirates (`PIRACY`: reputation defence `repFrom` / `repDef`, pirate wave event, recession and drought boosts; dormant zones' `wake` order in `PIRACY_ZONES`) in `web/js/sim/piracy.js`; crew brawls between rival ships in port (`BRAWL`: daily odds per shared port, trust won, days lost, rest between brawls; owner's pick 2026-12-14) in `web/js/sim/brawl.js`; fragile coasts (`FRAGILE`: clean-up factor, virtue loss, hull-ban days; `fragile` on 12 ports) in
@@ -156,7 +156,7 @@ A new knob gets its line here in the PR that adds it.
   per-goods trade spread `goodSpread`, `GOLDEN_CHANCE`, express golden deals `GOLDEN_EXPRESS` and the golden deal's lead over the port's other contracts
   `GOLDEN_LEAD` (priced +50 %, shown gold at +25 % for the viewing ship, owner's pick 2026-12-12), giant ships' cargo pool and
   prime de grand volume `GIANT` (owner's pick 2026-12-11) in `economy.js`, the car carrier's side cargo `ROLL_ON_GOODS` in `data/goods.js`; ports that grow (« Grands travaux », owner's pick 2026-12-11: `WORKS` count, lead, notice, end, and the 25 `PROJECTS`) in `web/js/data/works.js`; crew skill
-  effects, `XP_STEPS`, `FAST_REPAIR_HOURS` (Entretien rank 3), `TALK` (Beaux parleurs), `STOWAGE` (Logisticiens) and `FIGHTERS` (Combattants) in `web/js/sim/crew.js`, crew fuel and repair advice
+  effects, `XP_STEPS`, `FAST_REPAIR_HOURS` (Entretien rank 3), `CREW_CARE` (wear cut per rank on each crew's part of the ship, Mécaniciens' speed per rank), `TALK` (Beaux parleurs), `STOWAGE` (Logisticiens) and `FIGHTERS` (Combattants) in `web/js/sim/crew.js`, crew fuel and repair advice
   (`ADVICE`: reach, trend, "better elsewhere" margin, yards listed) in `web/js/sim/advice.js` with `FUEL_STEPS` in `economy.js`, crew levels (`CREW_LEVELS`: wage, safety, `fight`, the free fourth
   level unlocked by the Vieux briscards skill) in `web/js/data/ships.js`; yard surveys (`SURVEY`: every 5 years, early window,
   one reminder `remind` and the automation's yard trip `sail`, price shares by age, end-of-life refit, grace before the first date, certificate of convenience price, virtue and

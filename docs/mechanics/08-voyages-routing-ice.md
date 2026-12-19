@@ -26,7 +26,7 @@ worst case and voyage incident/sink risk, are shown before departure (rule 1, `u
 
 **Voyage cost** (`actions.moveCost(state, ship, plan)`, shown in Appareiller): what the trip costs on top of what is
 paid anyway at the quay = fuel burned (`fuelCost`) + canal tolls + arrival port dues + icebreaker escort (`escortOut`,
-plus the arrival escort only when `iceRisk ≥ 1`) + wear (`upkeepPerSeaDay × seaDays × skillWear`, repairs to come). Same
+plus the arrival escort only when `iceRisk ≥ 1`) + wear (`upkeepPerSeaDay × seaDays × wearAvg`: the hull and engine crews' wear cuts, repairs to come). Same
 items as the AI's `ai.tripCost`. Crew and fixed costs for the sea days come apart (`fixed`): they fall daily even at the
 quay. UI: the "Cap sur…" card shows one line "Trajet à vide ≈ X" ("Coût du trajet" with traded cargo, or a contract)
 with the breakdown on hover, plus the fixed costs in grey; each destination row shows "≈ X" after miles and days.

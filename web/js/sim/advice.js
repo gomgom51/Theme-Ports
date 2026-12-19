@@ -9,7 +9,7 @@
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import * as eco from './economy.js';
-import { rank, hullWear } from './crew.js';
+import { rank, wearAvg } from './crew.js';
 import { legEstimate } from './intel.js';
 import { underWarranty, isElectric, tankOf } from './tech.js';
 import { SEAWORTHY } from './insurance.js';
@@ -88,7 +88,7 @@ export function repairAdvice(state, ctx, ship, dest = null) {
   if (underWarranty(state, ship)) return { warranty: ship.warrantyUntil };
   if (ship.condition >= 97) return null;
   const here = ship.port, size = PORTS[here].repair;
-  const age = eco.ageYears(state, ship), wearDay = eco.wearPerHour(age) * hullWear(ship) * 24;
+  const age = eco.ageYears(state, ship), wearDay = eco.wearPerHour(age) * wearAvg(ship) * 24;
   const inspLine = inspectionThreshold(age);
   const holding = holdingDefects(ship, holdSerious(state));
   const fixedDay = eco.fixedDayCost(SHIP_TYPES[ship.type], state.companies[ship.owner].flag, 'active', age, ship.crew);

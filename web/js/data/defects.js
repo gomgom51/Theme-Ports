@@ -18,11 +18,13 @@ export const PART_IDS = Object.keys(PARTS);
 // patch : un chantier moyen rapièce une avarie grave de coque (elle redevient mineure) pour cette part du prix.
 // team : une équipe envoyée sur place (port sans chantier) répare les avaries 🏛, au prix d'un chantier × team.
 // atelierDays, nanoDays : l'atelier de bord répare une mineure des machines tous les N jours en mer, les nanomachines
-// une mineure tous les N jours (jusqu'à leur plafond, data/tech.js SELF_REPAIR).
+// une mineure tous les N jours (jusqu'à leur plafond, data/tech.js SELF_REPAIR) ; crewDays : les spécialistes de
+// l'entretien au niveau 3 réparent eux-mêmes une mineure du pont tous les N jours, en mer ou au port (choix du
+// propriétaire, 2026-12-19).
 // depart, moor : chance d'un démarrage raté au départ, d'une amarre qui casse à l'arrivée [mineure, grave].
 export const DEFECT = {
   pts: [3, 6], worsenDays: 180, warnDays: 30, wearStep: 3, handHour: 1, patch: 0.5, team: 2,
-  atelierDays: 7, nanoDays: 30, specialty: 0.8, depth: [1.15, 1.45], dryDockDays: 2,
+  atelierDays: 7, nanoDays: 30, crewDays: 14, specialty: 0.8, depth: [1.15, 1.45], dryDockDays: 2,
   departDelay: [6, 12], moorDelay: 6, moorBill: 15000,
 };
 

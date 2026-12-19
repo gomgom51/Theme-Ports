@@ -71,11 +71,16 @@ function benefits(ship) {
   }
   if (has(ship, 'economiseur')) add('machines', E.economiseur.icon, `Hélice et peinture économes : carburant −${pctOf(1 - E.economiseur.mods.burn)}`);
   if (has(ship, 'rotors')) add('machines', E.rotors.icon, `Rotors à vent : carburant −${pctOf(1 - E.rotors.mods.burn)}`);
-  if (r('mecanique')) add('machines', SKILLS.mecanique.icon, `Mécaniciens experts : vitesse +${numMax1((skillSpeed(ship) - 1) * 100)} %`);
+  if (r('mecanique')) add('machines', SKILLS.mecanique.icon, `Mécaniciens experts : usure −${pctOf(1 - skillWear(ship, 'machines'))}, vitesse +${numMax1((skillSpeed(ship) - 1) * 100)} %`);
   if (has(ship, 'citadelle')) add('pont', E.citadelle.icon, 'Protection anti-pirates : abordages repoussés');
   if (r('logistique')) add('pont', SKILLS.logistique.icon, `Logisticiens : chargement et déchargement −${pctOf(1 - skillHandling(ship))}`);
-  if (r('entretien')) add('all', SKILLS.entretien.icon, r('entretien') >= MAX_RANK ? `Spécialistes de l'entretien : usure −${pctOf(1 - skillWear(ship))}, réparations en ${FAST_REPAIR_HOURS} h`
-    : `Spécialistes de l'entretien : usure −${pctOf(1 - skillWear(ship))}`);
+  if (r('entretien')) {
+    const less = pctOf(1 - skillWear(ship, 'coque'));
+    add('coque', SKILLS.entretien.icon, `Spécialistes de l'entretien : usure −${less}`);
+    add('pont', SKILLS.entretien.icon, r('entretien') >= MAX_RANK ? `Spécialistes de l'entretien : usure −${less}, une avarie mineure réparée par l'équipage tous les ${DEFECT.crewDays} j`
+      : `Spécialistes de l'entretien : usure −${less}`);
+    if (r('entretien') >= MAX_RANK) add('all', SKILLS.entretien.icon, `Spécialistes de l'entretien : réparations au chantier en ${FAST_REPAIR_HOURS} h`);
+  }
   if ((ship.wearK ?? 1) < 1) add('all', '🏗', `Construit pour durer : usure −${pctOf(1 - ship.wearK)}`);
   const nano = selfRepairMax(ship);
   if (nano != null) add('all', E.nanos.icon, `Nanomachines : une avarie mineure réparée tous les ${DEFECT.nanoDays} j, jusqu'à ${nano} %`);

@@ -38,7 +38,7 @@ import { yardDealDaily } from './yarddeal.js';
 import { resolveProspect } from './prospect.js';
 import { coverage, premiumPerDay } from './insurance.js';
 import { patrolHour } from './patrols.js';
-import { gainXp, aiTrain, hullWear, pointsEarned, xpSteps } from './crew.js';
+import { gainXp, aiTrain, hullWear, pointsEarned, xpSteps, fastRepair } from './crew.js';
 import { speedMod, autoFuel, selfRepairMax, genNow, stepsOf, sealedTransponder, tankOf, isElectric, goodOpen, goodGen } from './tech.js';
 import { WARRANTY_DAYS, ELECTRIC, TECH_TRUST, TECH_START } from '../data/tech.js';
 import { iceDaily, isSeasonal, iceOpen, escortFee, escortText, forecastText } from './ice.js';
@@ -357,7 +357,7 @@ function portHour(state, ctx, rng, ship, notes) {
   ship.fuel = Math.max(0, ship.fuel - T.idleBurn / D);
   // Le pont s'use au chargement et au déchargement (grues, panneaux, amarres : sim/defects.js).
   if ((ship.busyWhat === 'chargement' || ship.busyWhat === 'déchargement') && state.t < ship.busyUntil && ship.defects) {
-    newDefects(state, notes, ship, wearPart(ship, 'pont', eco.wearPerHour(eco.ageYears(state, ship)) * DEFECT.handHour * hullWear(ship), rng, state.t));
+    newDefects(state, notes, ship, wearPart(ship, 'pont', eco.wearPerHour(eco.ageYears(state, ship)) * DEFECT.handHour * hullWear(ship, 'pont'), rng, state.t));
   }
   if (ship.busyWhat && state.t >= ship.busyUntil) {
     const what = ship.busyWhat;
@@ -488,13 +488,14 @@ function sailHour(state, ctx, rng, ship, notes) {
   ship.fuel -= (eco.burnPerDay(T, v.speed, age) * burnMod(ship) / D) * (1 + Math.max(0, wx.force - 6) * 0.06);
 
   // Usure : plus rapide pour un vieux navire, la coque par gros temps et dans les glaces, les machines à pleine vitesse.
-  // Elle remplit le carnet d'avaries partie par partie (sim/defects.js) ; spécialistes de l'entretien, chantier de Rotterdam.
+  // Elle remplit le carnet d'avaries partie par partie (sim/defects.js) ; chaque partie a son équipage (la coque : les
+  // spécialistes de l'entretien ; les machines : les mécaniciens experts, sim/crew.js hullWear) et le chantier de Rotterdam.
   const nearPort = coastPort(v, route.nm), icy = !!nearPort && isSeasonal(nearPort);
-  const wear = eco.wearPerHour(age) * hullWear(ship);
-  const storm = wx.force >= 9 && !crossing ? (wx.force - 8) * 0.045 * (1 + (100 - ship.condition) / 100) * hullWear(ship) : 0;
+  const wear = eco.wearPerHour(age);
+  const storm = wx.force >= 9 && !crossing ? (wx.force - 8) * 0.045 * (1 + (100 - ship.condition) / 100) : 0;
   newDefects(state, notes, ship, [
-    ...wearPart(ship, 'coque', wear * PARTS.coque.share + storm, rng, state.t, icy),
-    ...wearPart(ship, 'machines', wear * PARTS.machines.share * (v.speed / T.speed) ** 2, rng, state.t),
+    ...wearPart(ship, 'coque', (wear * PARTS.coque.share + storm) * hullWear(ship, 'coque'), rng, state.t, icy),
+    ...wearPart(ship, 'machines', wear * PARTS.machines.share * (v.speed / T.speed) ** 2 * hullWear(ship, 'machines'), rng, state.t),
   ]);
 
   if (crossing && wx.force >= HURRICANE.force) {
@@ -969,8 +970,10 @@ function defectsDaily(state, ship, notes) {
     shipLog(state, ship, `Avarie aggravée : ${DEFECTS[e.id].name.toLowerCase()} → ${DEFECTS[e.id].worse.toLowerCase()}`);
     note(state, notes, 'info', ship, `Sur le ${ship.name}, « ${DEFECTS[e.id].name} » est devenu « ${DEFECTS[e.id].worse} », faute de réparation.`);
   }
-  const fix = onboardFix(ship, state.t, ship.status === 'sea', selfRepairMax(ship));
-  if (fix) shipLog(state, ship, fix.by === 'atelier' ? `Atelier de bord : ${defectName(fix.e).toLowerCase()}, réparé en mer` : `Nanomachines : ${defectName(fix.e).toLowerCase()}, réparé`);
+  for (const fix of onboardFix(ship, state.t, ship.status === 'sea', selfRepairMax(ship), fastRepair(ship))) {
+    const what = defectName(fix.e).toLowerCase();
+    shipLog(state, ship, fix.by === 'atelier' ? `Atelier de bord : ${what}, réparé en mer` : fix.by === 'equipage' ? `Spécialistes de l'entretien : ${what}, réparé par l'équipage` : `Nanomachines : ${what}, réparé`);
+  }
 }
 
 // ---------- Une fois par jour ----------

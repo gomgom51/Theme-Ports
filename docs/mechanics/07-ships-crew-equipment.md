@@ -369,7 +369,9 @@ smaller yards fix only some parts. Full spec: the « Carnet d'avaries » doc
   (the old `SLOW_BELOW` 50 is gone): only engine defects slow a ship.
 - **How defects come**: wear fills each part (`ship.wear`, points since its last defect) and every `DEFECT.wearStep` 3
   points add one (`wearPart`): one drawn by weight `w` among those not there yet, else the oldest minor of that part
-  worsens. Hull: `wearPerHour × hullWear × PARTS.coque.share` 0.4 at sea, plus the storm wear at force ≥ 9 (and in the
+  worsens. Each part's wear is × `hullWear(ship, part)`: the crew skill that looks after it (hull and deck: Spécialistes
+  de l'entretien; engines: Mécaniciens experts; −6 % per rank) × the Rotterdam yard's `wearK`. Hull: `wearPerHour ×
+  PARTS.coque.share` 0.4 at sea, plus the storm wear at force ≥ 9 (and in the
   ice near a seasonal port, a ship without ice class may get « Quille et bouchains abîmés », 30 %). Engines: share 0.35
   × (speed / service speed)², so full speed wears them. Deck: `DEFECT.handHour` (1) sea hour of wear per hour of loading
   or unloading. Incidents (`incidentDamage` in `sim/incidents.js`) turn their condition points into defects of the part
@@ -405,7 +407,8 @@ smaller yards fix only some parts. Full spec: the « Carnet d'avaries » doc
   `ship.repairJobs` and leave the logbook when the work ends (`applyJobs`, `finishRepairs` in `game.js`; a save's old
   `repairTo` is finished on the most urgent defects). A detained ship can tick more while held (`repairQuote` on
   `afterWork`: jobs already paid are never priced twice), see [09](09-sea-risks.md).
-- **On board**: the Atelier de bord fixes one minor engine defect every `DEFECT.atelierDays` 7 days at sea; nanomachines
+- **On board**: the Atelier de bord fixes one minor engine defect every `DEFECT.atelierDays` 7 days at sea; Spécialistes
+  de l'entretien at rank 3 one minor deck defect every `DEFECT.crewDays` 14 days, at sea or in port, 🏛 first; nanomachines
   (2033+ ships up to 95 %, retrofitted ones up to `SELF_REPAIR.fitted` 80 %, `selfRepairMax`) one minor every
   `nanoDays` 30 days (`onboardFix`). The ice class keeps the keel safe in the ice.
 - **Used ships, auctions, old saves**: a seeded logbook that gives the listed condition (`seedDefects`, `listingDefects`:
@@ -513,8 +516,8 @@ auto-assigns by ship family (`aiPriority`) and never takes Vieux briscards.
 | Skill | Effect per rank |
 |---|---|
 | combat | +0.6 piracy defence (boarding and fight); rank 2 (`FIGHTERS.wire`): the crew puts up razor wire itself (`crewWire`, `wired` / `crewWired` in `sim/equipment.js`: the barbelés' boarding defence, nothing more if the anti-piracy protection is fitted; « barbelés posés » on the crew line of the Chantier tab and in the battle report); rank 3: each repelled attack earns an insurers' bonus = `FIGHTERS.reward` 60 % of a looting (40–140 k × size, `repelBounty`, [09](09-sea-risks.md)), owner's pick 2026-12-05 ("insurers never pay the whole risk avoided"), only if the ship is insured (owner's call 2026-12-05: a plan with hull cover and seaworthy at departure, `coverage`); the first thing compared in a crew brawl on the quay (`sim/brawl.js`, [09](09-sea-risks.md)) |
-| entretien | wear −6 %; from rank 1, advice on repairs (below); rank 3: every repair done in `FAST_REPAIR_HOURS` 12 h (`fastRepair`, applied in `eco.repairCost`, so also to the repair part of a detention, the AI's repairs and standing orders) |
-| mecanique | speed +1.5 % at the same setting; from rank 1, advice on refuelling (below); rank 3: a tick « Plein complet automatique au départ quand c'est une bonne affaire » (`ship.fuelDeal`, off by default, `act.setFuelDeal`; `fuelDealOpen` / `fuelDealOn`) |
+| entretien | hull and deck wear −`CREW_CARE.wear` 6 % (`skillWear(ship, part)`; owner's pick 2026-12-19: engines are the Mécaniciens' part); from rank 1, advice on repairs (below); rank 3: every repair done in `FAST_REPAIR_HOURS` 12 h (`fastRepair`, applied in `eco.repairCost`, so also to the repair part of a detention, the AI's repairs and standing orders) and the crew fixes one minor deck defect every `DEFECT.crewDays` 14 days, free, at sea or in port, 🏛 first (`onboardFix`) |
+| mecanique | speed +`CREW_CARE.speed` 1 % at the same setting (1.5 % before 2026-12-19, owner's « slight nerf » when they took the engine wear); engine wear −`CREW_CARE.wear` 6 %; they fix nothing; from rank 1, advice on refuelling (below); rank 3: a tick « Plein complet automatique au départ quand c'est une bonne affaire » (`ship.fuelDeal`, off by default, `act.setFuelDeal`; `fuelDealOpen` / `fuelDealOn`) |
 | contrebande | customs detection −12 % |
 | logistique | loading/unloading −8 % (the ship's status line says « logisticiens −N h » while loading or unloading cargo still aboard); capacity +`STOWAGE.hold` 2 % (`skillHold` in `shipDwt`, `sim/tech.js`: better-stowed holds, stacks with the bigger-holds build option); rank 3: port dues −`STOWAGE.fees3` 25 % (`portFeeShare`, `eco.shipPortFee`: charged on arrival in `game.js`, and in `planVoyage` and `intel.js` estimates), owner's pick 2026-12-05 |
 | negociation (Beaux parleurs) | penalties, reserves, withholding, renegotiation −`TALK.cut` 25 % at collection, the receipt shows the sum saved; +0.05 prospecting; rank 3: prospecting at once with +`TALK.prospect3` 0.10 odds, a bad-faith dispute talked down on the spot, late payments half as long (announced on the contract card). Details in [05](05-contracts-clients-payments.md). Owner's pick 2026-12-05 |
@@ -690,3 +693,7 @@ above say how the code does it). Keep them up to date with the code like the res
   engine; medium: + all engine + minor hull, and patch a serious hull defect at half price; large: all); gear shows as a
   benefit under the part it helps; the logbook pops up from the condition tile, the pump from the fuel tile. Not
   balance-tested yet.
+- Crew and the logbook (owner's pick 2026-12-19, « build as proposed, but a slight nerf on the speed bonus of
+  mecanicien seems fair »): each crew looks after its part. Spécialistes de l'entretien: hull and deck wear −6 % per rank,
+  and at rank 3 they fix a light deck defect themselves (« slower than a port, but for free »). Mécaniciens experts:
+  engine wear −6 % per rank, speed +1 % per rank (was 1.5 %), and they never fix anything.

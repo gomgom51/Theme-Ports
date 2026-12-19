@@ -18,7 +18,7 @@ import { clientRefusal, imageFactor, trustedK, ABANDON, abandonFee, abandonGrudg
 import { foulPlay } from './payments.js';
 import { contractK, yardK as yardTimeK } from './perks.js';
 import { lenderTerms, openLoan, settleLoan, tenderShare, deliverTender, commitOnDeparture, FINANCE, financedShare, lotShare, takeLot, lotById, commitLot, buyableStock, DUBIOUS, dubiousById, dubiousRisk, dubiousSellable, aimCargo, tradeVerdict, VERDICT } from './trade.js';
-import { skillHandling, hullWear, rank, MAX_RANK, fuelDealOpen, fuelDealOn } from './crew.js';
+import { skillHandling, wearAvg, rank, MAX_RANK, fuelDealOpen, fuelDealOn } from './crew.js';
 import { speedMod, genNow, genPriceK, optsShare, optsDays, iceOptPrice, shipDwt, shipDraft, isElectric, tankOf, rangeDays, optionOpen } from './tech.js';
 import { BUILD_OPTIONS } from '../data/tech.js';
 import { isSeasonal, iceOpen, iceRisk, escortFee, escortText, iceClass, forecastText } from './ice.js';
@@ -252,7 +252,7 @@ export function moveCost(state, ship, p) {
   const age = eco.ageYears(state, ship);
   const canals = p.canals.reduce((s, c) => s + eco.canalFee(T, c), 0);
   const escort = (p.escortOut || 0) + (p.iceRisk >= 1 ? p.iceFee : 0);
-  const wear = eco.upkeepPerSeaDay(state, T, age) * p.seaDays * hullWear(ship);
+  const wear = eco.upkeepPerSeaDay(state, T, age) * p.seaDays * wearAvg(ship);
   const fuel = p.fuelCost, port = p.fees - canals;
   return { fuel, canals, port, escort, wear, total: fuel + canals + port + escort + wear,
     fixed: eco.fixedDayCost(T, companyOf(state, ship).flag, 'active', age, ship.crew) * p.seaDays };
