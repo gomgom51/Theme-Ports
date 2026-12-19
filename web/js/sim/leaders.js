@@ -121,6 +121,6 @@ function steer(state, c) {
   L.far = 0;
   L.switched = state.t;
   c.ai.leaning = PLAN_LEANING[to];
-  L.mind = { wait: L.mind.wait, idle: L.mind.idle, from: L.mind.from, purse: L.mind.purse, purseM: L.mind.purseM, showY: L.mind.showY }; // un nouveau cerveau : ses projets repartent de zéro (la bourse et les inscrits du salon restent à la compagnie)
+  L.mind = { wait: L.mind.wait, idle: L.mind.idle, from: L.mind.from, purse: L.mind.purse, purseM: L.mind.purseM, showY: L.mind.showY, base: L.mind.base }; // un nouveau cerveau : ses projets repartent de zéro (la bourse, les inscrits du salon et les bénéfices des douze derniers mois restent à la compagnie)
   news(state, `${R.name} (${c.name}) change de cap.`, { company: c.id });
 }

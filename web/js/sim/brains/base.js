@@ -501,7 +501,10 @@ export class Expert {
     if (M.purseM === key) return;
     M.purseM = key;
     if (!this.report) this.spent = {}; // (le relevé des outils le vide à chaque feuille du mois)
-    const result = bookTotal(c.lastMonth || {}) - (c.lastMonth?.rachats || 0), spare = c.cash - this.safety();
+    const L = c.lastMonth || {}, result = bookTotal(L) - (L.rachats || 0), spare = c.cash - this.safety();
+    // Le bénéfice du mois avant l'impôt et la part des actionnaires (ce sur quoi elle se prend, sim/pact.js cutBase), les
+    // douze derniers (yearProfit).
+    if (c.lastMonth) M.base = [...(M.base || []), result - (L.impots || 0) - (L.actionnaires || 0)].slice(-12);
     if (result > 0 && spare > 0 && !this.growing()) M.purse = (M.purse || 0) + result;
     M.purse = Math.max(0, Math.min(M.purse || 0, spare));
   }
@@ -667,7 +670,10 @@ export class Expert {
     const { st, c } = this, P = c.pact;
     if (!P?.open) { this.overLimit(); return; }
     const v = P.open.verdict, pay = this.makeGood(v);
-    const pick = this.promise(P.open.stats, pactOutcome(c, v, pay), P.open.start.worth);
+    // L'exercice clos se lit sur la valeur d'il y a un an ; la promesse se chiffre sur celle d'aujourd'hui (goalOf) : le même
+    // bénéfice pèse moins dans une compagnie qui a grandi.
+    const stats = { ...P.open.stats, profit: P.open.stats.profit * (P.start.worth / Math.max(1, P.open.start.worth)) };
+    const pick = this.promise(stats, pactOutcome(c, v, pay), P.open.start.worth);
     if (pickPact(st, this.cid, { kind: pick.kind, tier: pick.tier, makeGood: pay }).ok) {
       const was = v ? `promesse ${v.grade}${pay ? ' (dédommagée)' : ''}, ` : '';
       this.note(`réunion des actionnaires : ${was}${pick.kind ? `promet ${pick.kind} (${PACT.tiers[pick.tier].id})` : 'aucune promesse'} : limite ${c.pact.limit} navires`);
@@ -726,11 +732,12 @@ export class Expert {
     if (k <= 0) return 0;
     return (cutShare(k) - cutShare(k - 1)) * Math.max(0, base) + cutShare(k) * Math.max(0, y);
   }
-  // Le bénéfice d'une année, au rythme de l'exercice en cours (sim/pact.js, P.profit) ; au premier mois, celui du mois écoulé.
+  // Le bénéfice d'une année avant l'impôt et la part des actionnaires (ce sur quoi elle se prend), au rythme des douze
+  // derniers mois (purseMonth). Lu après la part (P.profit), il baissait à chaque navire au-delà de la limite et la faisait
+  // paraître petite : au premier essai (2026-12-19), des dirigeants lui laissaient presque tout leur bénéfice.
   yearProfit() {
-    const { st, c } = this, P = c.pact, L = c.lastMonth || {};
-    const n = P?.start ? Math.floor((st.t - P.start.t) / (30 * D)) : 0;
-    return Math.max(0, n >= 1 ? P.profit / n : bookTotal(L) - (L.rachats || 0)) * 12;
+    const B = this.mind.base || [];
+    return B.length ? (Math.max(0, B.reduce((a, v) => a + v, 0)) / B.length) * 12 : 0;
   }
   // Le dividende promis, mis de côté au fil de l'exercice (la réunion le verse de la trésorerie).
   dividendDue() {
