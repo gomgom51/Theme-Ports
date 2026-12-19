@@ -33,18 +33,21 @@ restriction (an embargoed home port can be chosen; the AI cannot pick a seasonal
 2. `'place'` — `HOME.hubs` → rotterdam, dubai, singapour, shanghai, new_york, houston, los_angeles, hong_kong (the 8 size-5 ports)
 3. `'choix'` — keys of `HOME.grade` (grade-A goods, 10 ports)
 4. `'hiver'` — `HOME.winter` → murmansk, valdez, ust_luga, sabetta, prudhoe_bay, nome, churchill
-5. `'famille'` — `HOME.family` → buenos_aires, luanda, lagos, cartagena, veracruz, arzew, durban, richards_bay, djibouti
-6. `'mafia'` — `HOME.mafia` → es_sider, manille, tema, chittagong, mombasa, abidjan, karachi, colon, alexandrie, marseille
+5. `'famille'` — `HOME.family` → buenos_aires, luanda, lagos, cartagena, veracruz, arzew, durban, richards_bay
+6. `'mafia'` — `HOME.mafia` → es_sider, manille, tema, chittagong, djibouti, abidjan, karachi, colon, alexandrie, marseille
 7. `'marins'` — `HOME.sea` → vladivostok, jakarta, constanta, piree, mumbai
 8. `'oreille'` — `HOME.tender` → algesiras, port_klang, genes, djeddah, hambourg
 9. `'chantier'` — `HOME.yard` → ras_laffan, haifa, yokohama, busan, gdansk
-10. `'verte'` — `HOME.green` → auckland, vancouver, sydney
+10. `'verte'` — `HOME.green` → auckland, vancouver, sydney, mombasa
 
-(4 + 8 + 10 + 7 + 9 + 10 + 5 + 5 + 5 + 3 = 66.) Kinds 6 to 10 come from `KIND_LISTS`.
+(4 + 8 + 10 + 7 + 8 + 10 + 5 + 5 + 5 + 4 = 66.) Owner's pick 2026-12-18 (the leader Akinyi Odhiambo, an ex park
+warden, is based there): Mombasa left the Mafia for the green cities and Djibouti left « family first » for the Mafia
+(strong version); Mombasa's gang stays in its city. A saved game based in either port gets the new perk on load. Kinds 6 to 10 come from `KIND_LISTS`.
 
 **Big version** (`HOME.big`, `bigPerk(port)`, `perkVal([standard, big], port)`): the weakest ports on paper (flag, port
 size, trade, location) get the stronger value of their perk: auckland, port_hedland, valparaiso, vladivostok,
-vancouver, tubarao, es_sider, sydney, manille, tema, chittagong, mombasa (the 12 weakest of the 36 new ones) and
+vancouver, tubarao, es_sider, sydney, manille, tema, chittagong, mombasa (the 12 weakest of the 36 new ones), djibouti
+(since it took the Mafia, 2026-12-18) and
 prudhoe_bay, nome, valdez, sabetta, churchill (the 5 weakest winter ports).
 
 `homeKind(port)` = `portKind` unless `HOME.off` (test switch; AI leanings still follow `portKind`).
@@ -210,7 +213,7 @@ above say how the code does it). Keep them up to date with the code like the res
   company's port (warned on the rival card and in the confirmation; a conqueror AI does it only for its very last clean rival); other buyers buy normally. Embargoed countries keep their dear bank, but a shadow lender is an opt-in
   alternative (Office → Finances): `SHADOW_LENDER` rate (8 %) while 2 discreet parcels are delivered every 6 months,
   else the bank rate until the quota is caught up (alert 45 days ahead; the shadow AI opts in). "Family first" ports
-  (Buenos Aires, Luanda, Lagos, Cartagena, Veracruz, Arzew, Durban, Richards Bay, Djibouti: the flags that lost on every
+  (Buenos Aires, Luanda, Lagos, Cartagena, Veracruz, Arzew, Durban, Richards Bay: the flags that lost on every
   axis) always hold a reserved contract fitting the home company's free ship (`familyContract`, made as soon as the ship
   is free there), never offer anything to its biggest competitor by net worth (no contract, no prospecting, shown on
   its screens), and sell goods 5 % cheaper to the home company.

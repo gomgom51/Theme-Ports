@@ -16,6 +16,8 @@ import { dailyEvents, dailyStorms, moveStorms, weatherAt, embargoDaily, embargoM
 import { setLifted } from '../data/sanctions.js';
 import { onTimeTrust, closeTrustQuarter } from './trust.js';
 import { aiShipIdle, aiDaily } from './ai.js';
+import { leaderOf, leaderShipIdle, leaderDaily, leaderDenounces, rollPlan, newLeader, PLAN_LEANING } from './leaders.js';
+import { closenessMonthly } from './closeness.js';
 import { ordersHour, ordersDaily, onOrders } from './orders.js';
 import { pointAlong } from './routing.js';
 import { HURRICANE, hurricaneHour, crossingHit, skipOf, stormThe, portStormHour, portClosed, portStormOf } from './hurricanes.js';
@@ -46,7 +48,7 @@ import { darkOnArrival, darkDaily, maybeDarkOffer, darkPort, charityDelivered, a
 import { resolveContacts, endHideout, envelopeOnArrival, mafiaDaily } from './mafia.js';
 import { brawlDaily } from './brawl.js';
 import { maybeBigOffer, bigCargo, bigDaily } from './bigjob.js';
-import { honoursDaily, armadaHour, useMoralCredit, moralCredit, onDelivered, onStain, onEliminated, onAid, onVoyageProfit, onIceTrip, onTripPaid } from './honours.js';
+import { honoursDaily, armadaHour, useMoralCredit, moralCredit, onDelivered, onStain, onEliminated, onAid, onVoyageProfit, onIceTrip, onTripPaid, DEEDS, HONOURS } from './honours.js';
 import { levelsDaily, victoryDaily } from './victory.js';
 import { seasDaily, onSeaTrip, emptySeaPts } from './seas.js';
 import { SEA_IDS } from './regions.js';
@@ -60,6 +62,7 @@ import { money, num1, numMax1, pctOf } from './format.js';
 import { SAVE_VERSION } from './migrations.js';
 import { moveOrder, orderMonthly, orderCrossing, orderOf, voyageOrder } from './order.js';
 import { councilDaily } from './council.js';
+import { familyDaily } from './family.js';
 import { drawWorks, syncWorks, worksDaily } from './works.js';
 
 const D = HOURS_PER_DAY;
@@ -108,7 +111,15 @@ export function newGame(opts, ctx) {
   // Le tempérament suit le port d'attache : l'IA d'un port de l'ombre vise la flotte fantôme, celle d'une
   // place financière la domination, celle d'une ville verte la réputation, celle d'un chantier national bâtit
   // (échanges sans tirage : la suite aléatoire ne change pas ; un tempérament déjà placé n'est plus déplacé).
-  const aiSlots = opts.companies.filter((c) => !c.human && !c.leaning), fixed = new Set();
+  // Les dirigeants (sim/leaders.js, data/leaders.js) : leur plan, tiré à part (la suite aléatoire de la partie ne bouge pas),
+  // donne leur tempérament ; ils ne prennent pas part aux échanges de tempérament ci-dessous.
+  const planRng = new Rng((seed ^ 0x1eade5) >>> 0);
+  const seats = opts.companies.map((c) => {
+    if (c.human || !c.leader) return c;
+    const plan = rollPlan(planRng, c.leader, state.settings.victories);
+    return { ...c, plan, leaning: PLAN_LEANING[plan] };
+  });
+  const aiSlots = seats.filter((c) => !c.human && !c.leaning), fixed = new Set();
   const want = (kind, lean) => {
     const k = aiSlots.findIndex((c) => portKind(c.homePort) === kind), cur = leanings.indexOf(lean);
     if (k < 0 || cur < 0 || k >= leanings.length || portKind(aiSlots[cur]?.homePort) === kind || fixed.has(k) || fixed.has(cur)) return;
@@ -122,10 +133,10 @@ export function newGame(opts, ctx) {
   let nextLeaning = 0;
   // Style de jeu de chaque IA (data/aistyles.js), tiré à part pour ne pas décaler la suite aléatoire de la partie.
   const styleRng = new Rng((seed ^ 0x5717e5) >>> 0), stylesTaken = [];
-  opts.companies.forEach((c, i) => {
+  seats.forEach((c, i) => {
     // c.leaning : imposé (tests) ; 'neutre' : aucun chemin particulier (et pas de style, sauf c.style imposé).
     const leaning = c.human ? null : c.leaning === 'neutre' ? null : (c.leaning || leanings[nextLeaning++ % leanings.length]);
-    const style = c.human ? null : c.style || (leaning ? pickStyle(styleRng, leaning, stylesTaken) : null);
+    const style = c.human || c.leader ? null : c.style || (leaning ? pickStyle(styleRng, leaning, stylesTaken) : null); // un dirigeant n'a pas de style : son but d'abord
     if (style) stylesTaken.push(style);
     const flag = PORTS[c.homePort].flag;
     state.companies.push({
@@ -133,10 +144,10 @@ export function newGame(opts, ctx) {
       homePort: c.homePort, flag, cash: diff.cash, debt: 0,
       reputation: Math.round(FLAGS[flag].rating * 0.5 + 25), confidence: Math.round(FLAGS[flag].rating * 0.5 + 25), virtue: Math.round(FLAGS[flag].rating * 0.5 + 25),
       portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, bankNotice: 0, depot: null, brokerAlerts: [], futureDone: [], hullBans: {}, lastBuyout: null, perShip: null, siegeTold: false, taxLoss: 0, taxWarned: 0, sizeWarned: [], riskWarned: {}, bidWait: {}, seaPts: emptySeaPts(), domHold: null, domTold: null, legendHold: null, legendTold: null, hostileSeen: false,
-      rel: { d: 0, s: 0 }, secretInfamy: 0, bigNext: 0, bigAskAt: null, tipT: {}, papersT: [], trustQ: { start: Math.round(FLAGS[flag].rating * 0.5 + 25), vStart: Math.round(FLAGS[flag].rating * 0.5 + 25), onTime: 0, late: 0, byClient: {}, vBy: {} },
+      rel: { d: 0, s: 0 }, secretInfamy: 0, bigNext: 0, bigAskAt: null, tipT: {}, family: { until: {}, next: {} }, papersT: [], trustQ: { start: Math.round(FLAGS[flag].rating * 0.5 + 25), vStart: Math.round(FLAGS[flag].rating * 0.5 + 25), onTime: 0, late: 0, byClient: {}, vBy: {} },
       month: emptyBook(), lastMonth: emptyBook(), total: emptyBook(), history: [],
       // Certaines compagnies de l'ordinateur sont « audacieuses » : elles prennent des colis discrets (selon leur style).
-      ai: c.human ? null : { skill: diff.aiSkill, nextFleet: rng.int(1, 5) * D, daring: leaning === 'ombre' || (leaning !== 'vertueux' && rng.chance(styleOf({ ai: { style } }).daring)), leaning, style },
+      ai: c.human ? null : { skill: diff.aiSkill, nextFleet: rng.int(1, 5) * D, daring: leaning === 'ombre' || (leaning !== 'vertueux' && rng.chance(styleOf({ ai: { style } }).daring)), leaning, style, leader: c.leader ? newLeader(c.leader, c.plan) : null },
       advisor: c.human ? newAdvisor() : null, // conseiller (sim/advisors.js) : Max, choisi pour de bon après le premier contrat encaissé
     });
   });
@@ -328,7 +339,7 @@ function stepHour(state, ctx, rng, notes) {
   const say = (kind, ship, text) => note(state, notes, kind, ship, text);
   for (const ship of state.ships) {
     const c = companyOf(state, ship);
-    if (!c.human && !c.bankrupt && isIdle(ship)) aiShipIdle(state, ctx, rng, ship);
+    if (!c.human && !c.bankrupt && isIdle(ship)) (leaderOf(c) ? leaderShipIdle : aiShipIdle)(state, ctx, rng, ship); // un dirigeant (sim/leaders.js) joue avec son cerveau
     else if (c.human && !c.bankrupt && ship.orders) ordersHour(state, ctx, ship, say); // ordres permanents des joueurs (sim/orders.js)
   }
   armadaHour(state); // L'Armada : navires de chaque compagnie au travail en même temps (sim/honours.js)
@@ -859,12 +870,17 @@ function deliverContract(state, ship, rng, notes) {
     const contest = res.event?.kind === 'contestation' && res.event.withheld > 150000 && rng.chance(0.5);
     const r = collect(state, rng, payment.id, contest ? 'contester' : 'accepter');
     // Les IA dénoncent parfois, sinon restent discrètes : la réputation des chargeurs vit aussi sans le joueur.
-    if (r.incident) reportClient(state, rng, company, r.incident, aiDenounces(rng, company, r.incident) ? 'denoncer' : 'discret');
+    // Un dirigeant (sim/leaders.js) : son cerveau décide.
+    if (r.incident) {
+      const say = (leaderOf(company) ? leaderDenounces(state, company, r.incident) : null) ?? aiDenounces(rng, company, r.incident);
+      reportClient(state, rng, company, r.incident, say ? 'denoncer' : 'discret');
+    }
   }
   noteDelivery(state, company, c.client, { late: penalty > 0, damaged: damage > 0.005 });
   onDelivered(state, company, { qty: c.qty, good: c.good, late: penalty > 0 }); // records et hauts faits
   if (c.charity && !(penalty > 0)) { onAid(company, c.to); moveOrder(state, 'aid', company.id); } // l'ordre des mers remonte (sim/order.js)
-  charityDelivered(state, company, ship, c, penalty > 0); // aide d'urgence : réputation et bonne presse
+  const full = charityDelivered(state, company, ship, c, penalty > 0); // aide d'urgence : réputation et bonne presse
+  if (full) note(state, notes, 'charity', ship, `Vous avez servi en entier l'appel de ${c.charity.name} à ${portName(c.to)} : ses ${full} livraisons comptent ${HONOURS.aidFull} fois pour « ${DEEDS.aide.name} ».`);
   if (penalty > 0) {
     company.late++;
     company.trustQ.late++;
@@ -1042,7 +1058,8 @@ function daily(state, ctx, rng, notes) {
       }
     }
     checkBank(state, ctx, company, notes);
-    if (!company.human) {
+    if (leaderOf(company)) leaderDaily(state, ctx, rng, company, notes); // un dirigeant : son cerveau (sim/leaders.js)
+    else if (!company.human) {
       aiDaily(state, ctx, rng, company);
       if (Math.round(state.t / D) % 30 === 15) aiPlots(state, rng, company); // une fois par mois
       if (Math.round(state.t / D) % 30 === 20) aiTakeover(state, rng, company, notes);
@@ -1057,6 +1074,7 @@ function daily(state, ctx, rng, notes) {
   levelsDaily(state, notes); // maturité des compagnies (niveaux acquis)
   honoursDaily(state, notes); // hauts faits, records, méfaits
   orderDaily(state, notes); // ordre des mers : palier franchi, annoncé à tous
+  familyDaily(state); // coups de la famille : finis, ou perdus avec une étoile (avant le conseil, qui les lit)
   councilDaily(state, notes); // conseil maritime : siège, mesure de l'année, début et fin
   seasDaily(state, notes); // mers du monde : maîtres relus (sim/seas.js, « Seul maître à bord »)
   victoryDaily(state, notes);
@@ -1098,6 +1116,7 @@ function taxWarn(state, notes) {
   }
 }
 function monthly(state, notes) {
+  closenessMonthly(state); // proximité de chaque victoire (sim/closeness.js) : le relevé du mois, pour le rythme
   orderMonthly(state, state.companies.filter((c) => !c.bankrupt)); // ordre des mers : liste noire, renom, retour vers 60
   embargoMonthly(state); // l'ordre l'emporte : sanctions levées (events.js)
   // Rapport du trimestre (confiance et vertu) au début de chaque trimestre (janvier, avril, juillet, octobre), sauf au lancement.

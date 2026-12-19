@@ -5,17 +5,25 @@ test the balance indirectly. "Design AIs from scratch that will try to win speci
 experts answer one question the tournaments cannot: **what does someone who knows the rules get out of each victory
 path?** A path an expert wins in two years is broken; a path an expert cannot win is closed.
 
-They are a balance tool (not in CI, not in the game). Code in `tools/experts/`, the game is untouched.
+They are a balance tool (not in CI). Their brains live in the game since 2026-12-18 (`web/js/sim/brains/`: the base and
+one brain per path), because the computer leaders play with the same brains (`sim/leaders.js`, mechanics doc 16); the
+runner stays in `tools/experts/play.mjs`. An expert keeps its single path: only the leaders change plan. They are the
+« Experts » shelf of the tester catalogue ([../testing/profiles.md](../testing/profiles.md)). **An expert game is
+`--path all` only** (the four experts against each other, owner's rule 2026-12-16); `--path X` puts one expert against
+three of the game's rival AIs and serves only to debug that expert.
 
 ## Command
 
 ```sh
-node tools/experts/play.mjs --path domination|reputation|legend|shadow|all [--seed 1] [--years 14]
+node tools/experts/play.mjs --path domination|reputation|legend|shadow|all|leaders [--seed 1] [--years 14]
      [--home port] [--log] [--play-on] [--dump 1.5,3] [--out f.json]
 ```
 
 - `--path X`: expert X against three rival AIs, one per other leaning, on the tournaments' home ports (conqueror
   Houston, virtuous Vancouver, builder Gdańsk, shadow Puerto La Cruz). `--path all`: the four experts against each other.
+- `--path leaders`: the four computer leaders against each other (`data/leaders.js`, their own home ports), as in a game:
+  plans drawn from the seed, misses at Normal, changes of course printed (`>>>` lines, `turns` in `--out`). A check of the
+  leaders, not an expert game.
 - `--home`: the expert's home port (default: one of its brain's `homes`, picked by the seed).
 - `--log`: every important decision (ships bought and sold, dark jobs, campaigns, buyouts, council, fines) as it happens.
 - `--play-on`: after a victory the game goes on without that path, like the tournaments, until `--years`.
@@ -42,7 +50,10 @@ needs several seeds and home ports (ask Clement before running many).
   60 % or more; denounce a dishonest shipper or keep quiet, per brain), ship seizures (bail or ransom if the ship is worth
   it, always for a kidnapped crew), corrupt customs (the bribe when it costs less on average than the fine; never for the
   most respected), pirates (ransom), takeover offers (ask for the six months), joint-campaign invitations, the maritime
-  council, the big job of the year, campaign rumours (parry when the parry costs less than the loss still to come).
+  council, the big job of the year, campaign rumours (parry when the parry costs less than the loss still to come),
+  hurricanes ahead (since 2026-12-18: the crew's own pick, `crewPick` in `sim/hurricanes.js`, the cheapest option all
+  costs counted and never a crossing that could sink the ship; before, an expert's ship waited at sea until each storm
+  had passed, since the v0.044 window was never answered).
 - **No misses, no AI shortcuts**: no `AI_MISS`, no AI-only branch, nothing the AI gets for free.
 - **Player-only levers it uses**: Vieux briscards crews (three points of the skill raise any crew to level 3 at its own
   wage; the AI never takes it), ship auctions, discreet parcels offered after a contract is signed (`proposeParcel`), the
@@ -51,7 +62,7 @@ needs several seeds and home ports (ask Clement before running many).
   hired per voyage and the Corsaire deed, standing orders (an expert plays every ship by hand), « Toutes les
   escales » (66 ports, embargoed ones included: a clean company must take an embargo mark to win it).
 
-## Shared base (`base.mjs`)
+## Shared base (`web/js/sim/brains/base.js`)
 
 Each hour, every idle ship, in this order: deliver dark cargo; sell a ship marked for sale; repair at the inspection line;
 deliver its contract (or abandon one it can no longer deliver); sell or carry its traded cargo (`bestOutlet`); repair below
@@ -60,8 +71,15 @@ the best job by profit per day (`options`: `jobOptions` plus the brain's bonuses
 toward the port with the most contracts within reach; lay-up after 14 idle days in a market below 0.9 (only while there is
 a month of fixed costs in cash: a ship laid up for lack of money never sails again); otherwise wait 12 hours.
 
-Each day: treasury, crew, equipment, laid-up ships, parries, auctions, the brain's day (fleet, buyouts, council…), defence,
-milestones, and a monthly sheet.
+Each day: treasury, crew, equipment, laid-up ships, parries, auctions, a cancelled order (« Commande annulée »,
+`sim/yarddeal.js`: taken when the brain wants that model, it pays, the fleet has room and the price fits 1.3 times in the
+budget), the brain's day (fleet, buyouts, council…), defence, milestones, and a monthly sheet.
+
+New ships go to the yard worth most for that model (`bestYard`, since 2026-12-18; before, always the home or flag yard):
+the yard's price counts only for the cash it ties up (`YARD_CASH`, 30 %: the yard factor goes into the ship's value, so a
+cheaper yard also means a ship worth less), minus its specialty (a free option the brain did not ask for, at 70 % of its
+price; Rotterdam's slower wear; the national yard's warranty; Singapore's full tank), plus the freight lost waiting for
+delivery. With these weights Shanghai (cheapest, free extra holds) wins for most models.
 
 Money rules (learned the hard way, see Lessons):
 
@@ -83,14 +101,22 @@ sole master holding, shadow at 85 %, legend holding) gets a campaign from each e
 cash), on the image front against reputation and the ships front otherwise; never against legend (records cannot be
 campaigned away). The brain can replace this (`defendWith`).
 
+Countering whoever leads (`web/js/sim/brains/counter.js`, owner 2026-12-18, before any of the above holds): once a week
+each brain looks for the rival that threatens it on the closeness scale (`sim/closeness.js` `threatTo`: 0.5 or more,
+15 points ahead of the brain) and counters it with what stops that path: loads in the sole master's weakest sea, then in
+its own strongest sea; beats the legend's nearest record by as much as possible; campaigns against a respected rival's
+image; campaigns against a shadow rival's ships (and the sole master's), tips off its dark cargo and calls the « Chasse aux trafics ». The effort
+grows with the leader's closeness. The log prints « contre … » when it starts. Details and knobs (`COUNTER`): mechanics
+doc 16. Not measured yet.
+
 ## The four experts
 
 | Expert | File | Home ports | Playbook |
 |---|---|---|---|
-| 🚩 Sole master | `domination.mjs` | the 8 financial hubs (cheaper takeovers at high trust) | Grow on the best yields with cargo loans and debt (60 % of the fleet value), trade the smallest ship up every 45 days, up to the ships head-office costs allow. « Maître des mers » (2026-12-15, seven seas 2026-12-17): a laden voyage touching one of the seas closest to its reach (4 + 1, `seaReach`) is worth 30 % more per sea; from 70 % of office level 5, save net cash for a buyout (a shortcut: the ships kept score at once; since 2026-12-17 it offers like the AI, `aiOffer` without the cash margin: the lowest offer for 50 % odds, else the most it can pay if that gives 30 %, the target picked by net worth per dollar × odds), keep the best ships, sell the rest the same day; at 3 seas, campaign on the holder of the sea closest to flipping (`nearSea`). Avoids embargoes. The results below are from the old three-step rule. |
-| 🌟 Most respected | `reputation.mjs` | Vancouver, Auckland, Sydney (green cities: virtue lowers the profit tax) | Two phases: grow with anything that pays (tankers included) until the office level the victory asks (`VICTORY.repLevel`: level 3 since v0.037) or year 2.5; then a clean fleet only (no oil, nothing ☣, oil and chemical ships sold when free): the « Mers propres » clock starts there. Contracts only with slack before the deadline (Sans tache), slow steaming below virtue 93, useful goods and aid calls first (Main tendue), always denounces dishonest shippers (Lanceur d'alerte), never bribes, level-2 crews and the school (École de la mer), no used hull over 30 years after the first two ships (a fleet kept long and held at condition 95 pays the fast wear and the end-of-life refit), new eco ships from 6 ships. Calls the council (« Chasse aux trafics » if a rival is blacklisted, else the clean charter), tips off blacklisted rivals' dark cargo, campaigns only on the blacklist or against a rival about to win. |
-| 🏆 Legend | `legend.mjs` | Hamburg (tender insider: L'ami des villes) | Plan: La flotte complète (seven families, the cheapest seven), Tout ce qui flotte (new goods on solid voyages), Réglé comme une horloge (never late: slack rule), L'ami des villes (tenders, at least 25 % of each), then the fifth closest of the ice breaker, the coup of the year or L'Armada (18 ships kept six months with no lay-up, so the whole fleet is at work at once at least twice: v0.037 rule; before, a fleet of 18 only while it took it, then back down). Always solid voyages (half-full hold, paid), so no record can be taken back "on paper". Avoids embargoes. |
-| 🗡 Shadow fleet | `shadow.mjs` | Bandar Abbas, Novorossiysk, Puerto La Cruz, Nampo (shadow ports) | Small old cargo ships with a free transponder, hiding places and the smuggler skill. Climbs the Mafia stars in the four embargoed countries (parcels, the contacts' favours and missions, then the boards' dark jobs from ✮3) up to ✮4 in each, guards a country's only ✮4 city (a caught job costs a star: jobs from it only at 5 % customs odds or less, no big job from it), carries an envelope to its port before the date or brings it back to the gang, the blacklist crossed on purpose, the shadow lender, the big job of the year (the strike at the rival closest to a win, else the militia, else crude), tip off any shadow rival that pulls harder. Never bets the company on one cargo: a job is taken only if customs find it at most 25 % of the time (30 % in a country still missing), the fine (half the pay) can be paid without the bank, the worst case (fine + the ship or its bail) stays under half the assets, and it pays on average. Ships sail empty to a board only for a job that would pass, one ship per job. |
+| 🚩 Sole master | `brains/domination.js` | the 8 financial hubs (cheaper takeovers at high trust) | Grow on the best yields with cargo loans and debt (60 % of the fleet value), trade the smallest ship up every 45 days, up to the ships head-office costs allow. « Maître des mers » (2026-12-15, seven seas 2026-12-17): a laden voyage touching one of the seas closest to its reach (4 + 1, `seaReach`) is worth 30 % more per sea; from 70 % of office level 5, save net cash for a buyout (a shortcut: the ships kept score at once; since 2026-12-17 it offers like the AI, `aiOffer` without the cash margin: the lowest offer for 50 % odds, else the most it can pay if that gives 30 %, the target picked by net worth per dollar × odds), keep the best ships, sell the rest the same day; at 3 seas, campaign on the holder of the sea closest to flipping (`nearSea`). Avoids embargoes. The results below are from the old three-step rule. |
+| 🌟 Most respected | `brains/reputation.js` | Vancouver, Auckland, Sydney (green cities: virtue lowers the profit tax) | Two phases: grow with anything that pays (tankers included, full speed, debt up to 60 % of the fleet: the earn-first phase, `Expert.grown`, since 2026-12-19) until the office level the victory asks (`VICTORY.repLevel`: level 3 since v0.037) or year 2.5; then a clean fleet only (no oil, nothing ☣, oil and chemical ships sold when free): the « Mers propres » clock starts there. Contracts only with slack before the deadline (Sans tache), slow steaming below virtue 93, useful goods and aid calls first (Main tendue), always denounces dishonest shippers (Lanceur d'alerte), never bribes, level-2 crews and the school (École de la mer), no used hull over 30 years after the first two ships (a fleet kept long and held at condition 95 pays the fast wear and the end-of-life refit), new eco ships from 6 ships. Calls the council (« Chasse aux trafics » if a rival is blacklisted, else the clean charter), tips off blacklisted rivals' dark cargo, campaigns only on the blacklist or against a rival about to win. |
+| 🏆 Legend | `brains/legend.js` | Hamburg (tender insider: L'ami des villes) | Plan: La flotte complète (seven families, the cheapest seven), Tout ce qui flotte (new goods on solid voyages), Réglé comme une horloge (never late: slack rule), L'ami des villes (tenders, at least 25 % of each), then the fifth closest of the ice breaker, the coup of the year or L'Armada (18 ships kept six months with no lay-up, so the whole fleet is at work at once at least twice: v0.037 rule; before, a fleet of 18 only while it took it, then back down). Always solid voyages (half-full hold, paid), so no record can be taken back "on paper". Since 2026-12-19: earns first (yield, until level 3 or year 2.5), then one missing family at a time; trades with embargoed countries (the expected fine in each trip) and takes parcels on up to a third of its fleet; « Toutes les escales » is a fifth-record candidate. |
+| 🗡 Shadow fleet | `brains/shadow.js` | Bandar Abbas, Novorossiysk, Puerto La Cruz, Nampo (shadow ports) | Small old cargo ships with a free transponder, hiding places and the smuggler skill. Climbs the Mafia stars in the four embargoed countries (parcels, the contacts' favours and missions, then the boards' dark jobs from ✮3) up to ✮4 in each, guards a country's only ✮4 city (a caught job costs a star: jobs from it only at 5 % customs odds or less, no big job from it), carries an envelope to its port before the date or brings it back to the gang, the blacklist crossed on purpose, the shadow lender, the big job of the year (the strike at the rival closest to a win, else the militia, else crude), tip off any shadow rival that pulls harder. Never bets the company on one cargo: a job is taken only if customs find it at most 25 % of the time (30 % in a country still missing), the fine (half the pay) can be paid without the bank, the worst case (fine + the ship or its bail) stays under half the assets, and it pays on average. Ships sail empty to a board only for a job that would pass, one ship per job. |
 
 ## Reading the output
 

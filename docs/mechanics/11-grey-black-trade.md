@@ -439,6 +439,34 @@ numbers (owner's answer "10 to 16M" to the proposal; knobs `BIG`, `BIG_KINDS`):
   delivered | done | failed, watch, end}`, kept `BIG.keep` days after the end), `state.oilGlut`, `company.bigNext`,
   `company.bigAskAt`, `ship.dark.big` (same `ship.dark` as a dark job, so every « dark cargo on board » check applies).
 
+## The family's moves (`sim/family.js`, owner's pick 2026-12-19)
+
+Owner: « We need to give shadow some tools to overwhelm the other 3 players if it leads… maybe there's a need to disrupt
+the other player's abilities to perform their rightfull actions that keep the balance of the order gauge »; « these
+options can be expensive, shadow doesnt care about burning cash »; unlocked by the shadow victory's own requirement. A
+company on the blacklist and ✮4 in a gang of each of the four countries (`shadowReady`, [15](15-victories-honours.md))
+can buy three moves (`FAMILY_MOVES`), each against one of the forces that raise the order of the seas
+([10](10-world-events.md); in the test games the reports of dishonest shippers lifted it most, then the council and
+customs catches):
+
+| Move | Price | Effect, for `FAMILY.lasts` (182) days | Read in |
+|---|---|---|---|
+| Loi du silence 🤫 | 30 M$ | reporting a dishonest shipper no longer raises the order (`ORDER.moves.denounce`); the report dialog says so before the choice | `reportClient` in `sim/clients.js`, `ui/payment.js` |
+| Conseil acheté 🎩 | 40 M$ | the maritime council rejects every measure: an announced measure that has not begun falls; a session (yearly turn or emergency) is held and voted down (it counts as the turn, or as the fall's session); a running measure goes on | `councilSession` / `councilDaily` / `pickMeasure` in `sim/council.js` |
+| Douane à la solde 💰 | 20 M$ | tipping off customs about a cargo on its ships is refused (`tipDarkCheck`), tips already given are dropped | `sim/plots.js` |
+
+- Each move can be bought once every `FAMILY.every` (365) days, with cash (`familyCheck`, `buyFamily`), from « Les coups
+  de la famille » on the shadow victory tab (`familyBlock` in `ui/victory.js`: price, effect, what is missing; for the
+  council, when it meets next, since a move bought when no session can come would do nothing: `councilAhead`).
+- Rule 1: announced to everyone the day it is bought (news, a `threat` toast to every other player), a line in the
+  important notifications while it runs (yours and theirs, `ui/alerts.js`), and the end in the news.
+- Counter-play: every move stops the day the company is no longer ✮4 in all four countries (`familyDaily`): a dark
+  cargo caught by customs costs the star of the gang that gave it.
+- One reader for the rules, `familyOn(state, id, cid)` / `familyEnd` in `sim/order.js`. Saved: `company.family = {
+  until: {}, next: {} }` (new company in `sim/game.js`, default in `sim/migrations.js`).
+- AI: the shadow brain buys each move as soon as it opens and cash covers twice the price, the council only when
+  `councilAhead` ([16](16-ai.md)); brains countering a shadow leader stop reporting shippers under the silence.
+
 ## Shady-deal hub
 
 Hired pirates, bought officials and sabotage are no longer sold port by port: they are the flavour of the ships front
@@ -486,3 +514,7 @@ above say how the code does it). Keep them up to date with the code like the res
   boat of stamps », said as a small « * » line before paying. A gang never quotes another gang's price (« what kind of Mafia
   would do that? »). Papers and stamps move the order gauge « flat » for
   companies not blacklisted (« we want this to move »).
+- The family's moves (owner's picks 2026-12-19, `sim/family.js`): once on the blacklist and ✮4 in all four countries (the
+  shadow victory's requirement), three expensive moves against what lifts the order of the seas, six months each, once
+  a year, announced to all: Loi du silence 30 M$ (reports lift nothing), Conseil acheté 40 M$ (measures voted down),
+  Douane à la solde 20 M$ (tips wasted); losing a ✮4 stops them. Not measured.

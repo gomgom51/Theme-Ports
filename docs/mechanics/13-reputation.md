@@ -33,7 +33,7 @@ is only read once, to convert a save.)
 contract `minRep` (`checkContract`), shipper `clientRep`, dispute odds and arbitration (`payments.js`),
 credit limit and interest rate (`core.js`), cargo-loan access and LTV (`trade.lenderTerms`),
 prospecting odds, financial-hub discount, reprieve odds; through reputation (the lower of trust and virtue), the
-shareholders' vote on a buyout offer (−0.3 point of the buyer's odds per point of the target's reputation, `takeoverOdds`
+shareholders' vote on a buyout offer (−0.3 point of the buyer's odds per point of the target's reputation up to 85, −2.3 per point above it (owner's pick 2026-12-19, « the highest respect points should actually be valued way more »: −25.5 at 85, −37 at 90, −60 at 100), `repShield` in `takeoverOdds`
 in `sim/takeover.js`, [14](14-rivalry-takeovers.md)),
 AI conqueror prey choice.
 

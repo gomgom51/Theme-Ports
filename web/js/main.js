@@ -844,7 +844,7 @@ function handleNotes(notes) {
     if (lossNote(n)) { app.moneyHold = true; paused = true; } // coup dur : le temps attend que vous le relanciez
     if (n.kind === 'crew') { crewUps.push(n); continue; }
     // Conseiller : un cap franchi, le conseil du mois, un concurrent à freiner. La boîte qui parle, sans arrêter le temps.
-    if (n.kind === 'advisor') { advisorSay(app, n); continue; }
+    if (n.kind === 'advisor' || n.kind === 'leader') { advisorSay(app, n); continue; } // un dirigeant de l'ordinateur parle dans la même boîte (sim/leadersay.js)
     if (n.kind === 'ice') { if (scenes && worldScenesOn()) iceChanges.push(n); else toast(`❄ ${n.text}`, { timeout: 9000 }); continue; }
     if (n.kind === 'iceSoon') { toast(`❄ ${prefixOf(n)}${n.text}`, { kind: 'warn', timeout: 10000 }); continue; }
     // Bilan du mois : confiance et vertu, par cause (sans arrêter le temps).
@@ -1174,10 +1174,10 @@ function handleNotes(notes) {
       continue;
     }
     if (n.kind === 'victoryAlert') {
-      const mine = n.about === n.company;
-      app.audio.play(mine ? 'cash' : 'bell');
-      toast(prefixOf(n) + n.text, { kind: mine ? 'money' : 'warn', timeout: 15000, action: 'Voir la course', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', n.victory, 'course'); } });
-      if (!mine && app.state.settings.autoPause) paused = true;
+      const good = n.about === n.company && !n.lost && !n.warn; // votre propre course qui avance (pas un recul ni un délai)
+      if (!n.voiced) app.audio.play(good ? 'cash' : 'bell'); // un dirigeant de l'ordinateur la dit de sa voix : sa boîte sonne
+      toast(prefixOf(n) + n.text, { kind: good ? 'money' : 'warn', timeout: 15000, action: 'Voir la course', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', n.victory, 'course'); } });
+      if (!good && app.state.settings.autoPause) paused = true;
       continue;
     }
     // Fin du démarchage : un contrat (ici ou dans un port proche), ou rien.

@@ -4,8 +4,11 @@
 // propriétaire, 2026-12-12 : « pas derrière les navires »), avec un coup de cloche, sans arrêter le temps, sans couvrir
 // le panneau ni le classement, et passe derrière les fenêtres et les scènes. La fenêtre « Qui vous
 // conseille ? » s'ouvre après le premier contrat encaissé. Les règles (la route, les paroles, le conseil du mois, le
-// changement) : sim/advisors.js.
+// changement) : sim/advisors.js. Les dirigeants de l'ordinateur y parlent aussi (sim/leadersay.js) : leur portrait fixe,
+// leur nom, leur compagnie à la place de l'objectif.
 import { CAST, framed } from './advisorcast.js';
+import { paintLeader, leaderPortrait } from './leaders.js';
+import { LEADER_ROSTER } from '../data/leaders.js';
 import { ADVISOR_ICONS } from './advisoricons.js';
 import { h, dialog, fold } from './dom.js';
 import { localRect, viewport, crispSide } from './scale.js';
@@ -16,7 +19,9 @@ import { pctOf } from '../sim/format.js';
 import { VICTORY, VICTORY_INFO } from '../sim/victory.js';
 import { SEAS } from '../sim/regions.js';
 import { RECORD_IDS } from '../sim/honours.js';
-import { ADVISOR_IDS, ADVISOR_PATH, chooseAdvisor, canChange, nextChange, advisorGoal, rivalsToBlock, monthTip, BLOCK_HOW, advisorRoute, stageTitle } from '../sim/advisors.js';
+import { COURSE_WORDS } from '../sim/course.js';
+import { threatTo } from '../sim/closeness.js';
+import { ADVISOR_IDS, ADVISOR_PATH, chooseAdvisor, canChange, nextChange, advisorGoal, rivalsToBlock, monthTip, BLOCK_HOW, advisorRoute, stageTitle, leadWhy } from '../sim/advisors.js';
 
 // ---------- Qui ils sont ----------
 const months = (days) => Math.round(days / 365 * 12);
@@ -159,7 +164,8 @@ const POP_QUIET_MS = 1500;
 const shownText = (s) => (getLang() === 'fr' ? frenchGrammar(s) : tr(s)); // écrite lettre à lettre : traduite d'avance
 const blocked = (app) => !!document.querySelector('.dialog-wrap, .scene-wrap') || !!app.sceneQueue?.length || app.mode !== 'game';
 
-// Une parole du conseiller (note de la simulation, choix d'un conseiller, « Réécouter »).
+// Une parole du conseiller (note de la simulation, choix d'un conseiller, « Réécouter ») ou d'un dirigeant de l'ordinateur
+// (line.leader, note 'leader' de sim/leadersay.js).
 export function advisorSay(app, line) {
   if (line.company != null && line.company !== app.ui.activeCompany) return; // une autre compagnie : sa carte garde le point vert
   queue = queue.filter((q) => q.text !== line.text);
@@ -196,10 +202,12 @@ function skip(app) {
 }
 function start(app, line) {
   if (!box) buildBox(app);
+  if (line.leader) return startLeader(app, line);
   const id = line.advisor || app.company()?.advisor?.id || 'max', I = ADVISOR_INFO[id];
   const text = shownText(line.text);
   cur = { id, company: line.company ?? null, text, tl: timeline(id, text), i: animationsOn() ? 0 : Infinity };
   cur.i = Math.min(cur.i, cur.tl.length - 1);
+  box.classList.remove('leader');
   box.dataset.vic = ADVISOR_PATH[id];
   box.querySelector('.adv-name').textContent = I.name;
   box.querySelector('.adv-nick').textContent = `« ${I.nick} »`;
@@ -209,7 +217,10 @@ function start(app, line) {
   box.querySelector('.adv-line-title').replaceChildren(...(line.title ? [h('span', line.title)] : []), ...(line.prog ? [' · ', h('span', line.prog)] : []));
   box.hidden = false;
   place(app);
-  // Il surgit de la gauche, avec son coup de cloche (pas quand une parole enchaîne sur la précédente).
+  pop(app);
+}
+// Il surgit de la gauche, avec son coup de cloche (pas quand une parole enchaîne sur la précédente).
+function pop(app) {
   if (performance.now() - hiddenAt > POP_QUIET_MS) {
     app.audio.play('advisor');
     box.classList.remove('pop');
@@ -217,11 +228,28 @@ function start(app, line) {
   }
   drawStep(app);
 }
+// Un dirigeant de l'ordinateur : portrait fixe (peint une fois), le texte s'écrit au même rythme, sa compagnie à la place
+// de l'objectif, aux couleurs du chemin qu'il vise.
+function startLeader(app, line) {
+  const L = LEADER_ROSTER[line.leader], text = shownText(line.text);
+  cur = { leader: line.leader, company: line.company ?? null, text, tl: timeline('max', text).map((f) => ({ chars: f.chars })), i: animationsOn() ? 0 : Infinity };
+  cur.i = Math.min(cur.i, cur.tl.length - 1);
+  box.classList.add('leader');
+  if (line.path && line.path !== 'riche') box.dataset.vic = line.path; else delete box.dataset.vic;
+  box.querySelector('.adv-name').textContent = L.name;
+  box.querySelector('.adv-nick').textContent = `« ${L.nick} »`;
+  box.querySelector('.adv-goal-pill').replaceChildren(h('b', { 'data-no-tr': '' }, app.state.companies[line.by]?.name || L.company));
+  box.querySelector('.adv-line-title').replaceChildren();
+  paintLeader(box.querySelector('.adv-face'), line.leader);
+  box.hidden = false;
+  place(app);
+  pop(app);
+}
 function drawStep(app) {
   clearTimeout(timer);
   if (!cur || !box) return;
   const f = cur.tl[cur.i], done = cur.i >= cur.tl.length - 1;
-  paint(box.querySelector('.adv-face'), cur.id, done ? { mouth: MOUTHS[cur.id].rest } : f.st);
+  if (!cur.leader) paint(box.querySelector('.adv-face'), cur.id, done ? { mouth: MOUTHS[cur.id].rest } : f.st);
   box.querySelector('.adv-text').textContent = done ? cur.text : cur.text.slice(0, f.chars);
   box.querySelector('.adv-next').textContent = done ? '▼' : '';
   box.classList.toggle('done', done);
@@ -355,6 +383,10 @@ export function advisorPanel(app) {
   const tip = monthTip(state, c);
   const block = path === 'riche' ? rivalsToBlock(state, c) : [];
   const off = goal.path !== 'riche' && !goal.on;
+  // Le cap (sim/course.js) : où en est la compagnie face aux autres sur ce chemin, en mots, du 18e mois.
+  const course = A.course?.path === path ? A.course.word : null;
+  // Qui mène (sim/closeness.js threatTo), et pourquoi : son portrait s'il est un dirigeant de l'ordinateur.
+  const lead = threatTo(state, c);
   return {
     title: I.name, subtitle: `« ${I.nick} »`, color: PATH_LINE[path], nameSub: false,
     icon: h('span.vic-panel-icon', { class: path === 'reputation' ? 'star' : '' }, pathIcon(path)),
@@ -362,7 +394,8 @@ export function advisorPanel(app) {
       h('div.adv-hero', [
         h('button.adv-hero-btn', { type: 'button', title: replay ? 'Réécouter sa dernière parole' : I.role, onclick: replay || (() => advisorSay(app, { company: c.id, advisor: A.id, text: I.greet })) }, [hero]),
         h('div.adv-hero-side', [
-          h('div.adv-objective', [medal(path, 56, goal.path === 'riche' || off ? 0 : goal.frac), h('div', [h('div.adv-obj-k', 'Votre objectif'), h('div.adv-obj-name', pathName(path))]),
+          h('div.adv-objective', [medal(path, 56, goal.path === 'riche' || off ? 0 : goal.frac), h('div', [h('div.adv-obj-k', 'Votre objectif'), h('div.adv-obj-name', pathName(path)),
+            course ? h('span.adv-obj-course', { class: course, title: 'Votre place face aux autres compagnies sur ce chemin, relevée tous les trois mois.' }, COURSE_WORDS[course]) : null]),
             goal.path === 'riche' ? h('span.adv-goal-val', `${goal.rank} / ${goal.of} au classement`) : h('span.adv-goal-val', off ? 'désactivée' : pctOf(goal.frac))]),
           h('p.adv-obj-rule', [h('b', 'Pour gagner :'), ' ', h('span', pathFull(path))]),
           h('p.adv-quote', `« ${I.line} »`),
@@ -385,6 +418,10 @@ export function advisorPanel(app) {
       })),
       h('h4.adv-h', 'Ce mois-ci'),
       tip ? h('p.adv-tip', tip.text) : h('p.adv-tip.quiet', 'Rien à signaler ce mois-ci.'),
+      lead ? h('h4.adv-h', 'En tête') : null,
+      lead ? h('div.adv-lead', [lead.c.ai?.leader ? leaderPortrait(lead.c.ai.leader.id, 56) : h('span.adv-lead-dot', { style: { background: lead.c.color } }),
+        h('div', [h('div', [h('b', { 'data-no-tr': '' }, lead.c.name), ' · ', h('span', VICTORY_INFO[lead.kind].name)]),
+          h('div.small', leadWhy(state, lead).flatMap((s, i) => (i ? [' ', h('span', s)] : [h('span', s)])))])]) : null,
       block.length ? h('h4.adv-h', 'À freiner') : null,
       ...block.map((b) => h('div.adv-block', [h('div', [h('b', b.rival.name), ' · ', h('span', VICTORY_INFO[b.kind].name), ' ', h('span.adv-goal-val', pctOf(b.frac))]), h('div.small', BLOCK_HOW[b.kind])])),
       A.log.length ? fold('conseiller-carnet', `Conseils passés (${A.log.length})`, h('div.adv-log', A.log.slice().reverse().map((l) => h('div.adv-log-row', [h('span.adv-log-date', formatDate(l.t, true)), h('b', l.title || ADVISOR_INFO[l.id]?.name || ''), ...(l.prog ? [' · ', h('span', l.prog)] : []), h('p', l.text)])))) : null,

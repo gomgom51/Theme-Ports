@@ -43,6 +43,7 @@ import { OFFICE_TIERS } from '../data/offices.js';
 import { money, dec, pctOf, oddsText } from './format.js';
 import { styleOf } from '../data/aistyles.js';
 import { closeDepot } from './depot.js';
+import { leaderSay } from './leadersay.js';
 
 const D = HOURS_PER_DAY;
 export const TAKEOVER = {
@@ -53,7 +54,9 @@ export const TAKEOVER = {
   fee: 0.03,             // chaque tentative : 3 % de la valeur nette de la cible (banquiers, avocats), perdus quoi qu'il arrive
   odds: {                // la chance que les actionnaires vendent (0 à max) :
     offer: 0.8,          //   +8 points par 10 % d'offre (+50 % → 40 points, +100 % → 80)
-    rep: 0.003,          //   −0,3 point par point de réputation de la cible
+    rep: 0.003,          //   −0,3 point par point de réputation de la cible, jusqu'à repKnee…
+    repKnee: 85,         //   …puis, au-dessus de 85, chaque point compte repTop (choix du propriétaire 2026-12-19 : « the
+    repTop: 0.023,       //   highest respect points should actually be valued way more ») : −60 points à 100 (−25,5 à 85)
     infamy: 0.01,        //   −1 point par point d'infamie publique de la cible
     buyerRep: 0.2,       //   la réputation de l'acheteur : de −10 points (0) à +10 (100)
     buyerInfamy: 0.005,  //   −0,5 point par point d'infamie publique de l'acheteur
@@ -92,12 +95,18 @@ export const takeoverFee = (state, target) => Math.round((worthOf(state, target)
 // Réputation (★, la plus basse des deux notes) et infamie publique (le dossier secret ne compte qu'une fois sorti).
 const repOf = (c) => { standing(c); return Math.max(0, Math.min(100, Math.min(c.confidence, c.virtue))); };
 const infamyOf = (c) => Math.max(0, c.infamy || 0);
+// Les points de chance qu'une réputation r retire à l'acheteur (actionnaires fidèles) : TAKEOVER.odds.rep par point
+// jusqu'à repKnee, repTop par point au-dessus.
+export function repShield(r) {
+  const O = TAKEOVER.odds;
+  return Math.min(r, O.repKnee) * O.rep + Math.max(0, r - O.repKnee) * O.repTop;
+}
 // La chance que les actionnaires de la cible vendent à cette offre, et ce qui la fait (parts en fraction, signées).
 export function takeoverOdds(state, buyer, target, offer = TAKEOVER.offerMin) {
   const O = TAKEOVER.odds;
   const parts = [
     { key: 'offer', v: offerOf(offer) * O.offer },
-    { key: 'rep', v: -repOf(target) * O.rep },
+    { key: 'rep', v: -repShield(repOf(target)) },
     { key: 'infamy', v: -infamyOf(target) * O.infamy },
     { key: 'buyerRep', v: (repOf(buyer) / 100 - 0.5) * O.buyerRep },
     { key: 'buyerInfamy', v: -infamyOf(buyer) * O.buyerInfamy },
@@ -310,10 +319,12 @@ export function makeBid(state, buyerId, targetId, notes = null, { sell = [], off
   const bid = { id: state.nextId++, by: buyerId, target: targetId, offer: chk.offer, price: chk.price, fee: chk.fee, odds: chk.odds.p, t: state.t, until: state.t + days * D, status: 'pending', asked: false, sell };
   (state.bids ??= []).push(bid);
   news(state, `${buyer.name} fait une offre de rachat sur ${target.name} : ${money(chk.price)} (valeur nette + ${pctOf(chk.offer)}). Ses actionnaires voteront dans ${days} jours.`, { company: buyer.id, kind: 'event' });
+  leaderSay(state, target, buyer, 'bidOn'); // un dirigeant de l'ordinateur répond à votre offre (sim/leadersay.js)
   if (!target.human) return { ok: true, bid, fee: chk.fee, p: chk.odds.p };
   const first = !target.hostileSeen; // la première offre de la partie : la scène du bureau (ui)
   target.hostileSeen = true;
   (notes || (state.queuedNotes ??= [])).push({ kind: 'bid', company: targetId, bidId: bid.id, by: buyerId, first, text: `${buyer.name} propose ${money(chk.price)} à vos actionnaires (votre valeur nette + ${pctOf(chk.offer)}) pour racheter votre compagnie. Ils voteront le ${formatDate(bid.until, true)} si l'offre tient toujours : ${oddsText(chk.odds.p)} de chances qu'ils vendent.` });
+  leaderSay(state, buyer, target, 'bid', {}, notes); // un dirigeant de l'ordinateur le dit de sa voix
   return { ok: true, bid, fee: chk.fee, p: chk.odds.p };
 }
 

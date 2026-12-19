@@ -26,9 +26,10 @@ import { councilAlerts, councilDialog } from './council.js';
 import { counterDialog, bidDialog } from './rivals.js';
 import { pendingBid, ownBid, canTakeover, takeoverOdds, mayBuy, sizeRatio, outOfTakeovers, TAKEOVER } from '../sim/takeover.js';
 import { BLACKLIST, shadowCreditFull } from '../sim/shadow.js';
-import { VICTORY, victoryOn } from '../sim/victory.js';
+import { VICTORY, VICTORY_INFO, victoryOn, repGraceLeft } from '../sim/victory.js';
 import { seaThreats } from '../sim/seas.js';
 import { seaAt } from '../sim/regions.js';
+import { FAMILY_MOVES, FAMILY_IDS } from '../sim/family.js';
 import { pointsFree as crewPoints } from '../sim/crew.js';
 import { isSeasonal, iceRisk, iceForecast, forecastText, escortText, ICE } from '../sim/ice.js';
 import { DARK, darkDetect, jobKind } from '../sim/dark.js';
@@ -280,6 +281,14 @@ export function computeAlerts(state, ctx, companyId) {
   plotAlerts(state, companyId, (level, icon, text, target, short) => add(level, icon, text, target?.plot != null ? null : target, short));
   councilAlerts(state, companyId, add); // conseil maritime : votre mesure à choisir, la mesure annoncée ou en cours
   bigAlerts(state, companyId, add); // grosses affaires : la vôtre, et les rumeurs (guetter, jeter la cargaison)
+  // Coups de la famille en cours (sim/family.js) : les vôtres, et ceux d'une compagnie de l'ombre (ce qu'ils coupent, jusqu'à quand).
+  for (const o of state.companies) for (const id of FAMILY_IDS) {
+    const u = o.bankrupt ? 0 : o.family?.until?.[id] ?? 0;
+    if (u <= state.t) continue;
+    const M = FAMILY_MOVES[id];
+    if (o.id === companyId) add('info', M.icon, `Votre « ${M.name} » court jusqu'au ${date(u, true)}. ${M.text}`, null, [M.name, `jusqu'au ${date(u, true)}`]);
+    else add('watch', M.icon, M.told(o, date(u, true)), null, [`${M.name} · ${o.name}`, `jusqu'au ${date(u, true)}`]);
+  }
   // Liste noire : ce qu'elle ferme ; ou l'infamie qui s'en approche.
   if (company.blacklisted) add('info', '⛔', shadowCreditFull(state, company)
     ? `Liste noire internationale depuis le ${date(company.blacklisted.t, true)} : ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie fermés à vos navires ; seule la banque de l'ombre vous prête (tout son crédit pour l'Ennemi public numéro un, 15 points plus cher).`
@@ -323,6 +332,13 @@ export function computeAlerts(state, ctx, companyId) {
     const R = seaAt(t.ix), day = date(t.lost.at, true), by = state.companies[t.lost.by];
     add('watch', '🚩', `${R.name} : des navires chargés de ${by.name} y arrivent ; à tonnes d'aujourd'hui, la mer est à lui vers le ${day}. Pour la garder : y faire des voyages chargés d'ici là.`,
     { panel: 'victory', id: 'domination', tab: 'course' }, [R.name, `${by.name} la prend vers le ${day}`]);
+  }
+  // « La plus respectée » : votre réputation parfaite est retombée sous 100 pendant la tenue, le délai pour y revenir court
+  // (règle n° 1 : sinon le compte à rebours repart de zéro).
+  const graceLeft = victoryOn(state, 'reputation') ? repGraceLeft(state, company) : null;
+  if (graceLeft != null) {
+    const day = date(company.repHold.below + VICTORY.repHoldGrace * 24, true);
+    add('urgent', '🌟', `Votre réputation est retombée sous 100 : revenez-y d'ici le ${day}, sinon le compte à rebours de « ${VICTORY_INFO.reputation.name} » repart de zéro.`, { panel: 'victory', id: 'reputation', tab: 'course' }, ['Réputation sous 100', `y revenir avant le ${day}`]);
   }
   // « Compagnie légendaire » : cinq records tenus, le compte à rebours court (règle n° 1).
   if (victoryOn(state, 'legend')) for (const o of state.companies) {

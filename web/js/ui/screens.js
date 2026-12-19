@@ -13,6 +13,9 @@ import { flagEl } from './flags.js';
 import { yearOf } from '../sim/util.js';
 import { fuelPrice } from '../sim/economy.js';
 import { gradeEl } from './grade.js';
+import { LEADER_ROSTER, LEADER_IDS } from '../data/leaders.js';
+import { castLeaders, leaderHome } from '../sim/leaders.js';
+import { leaderLine } from './leaders.js';
 // Ports d'attache possibles : pas les ports saisonniers (on ne démarre pas dans les glaces).
 // Tous les ports, saisonniers compris (premiers navires au port ouvert le plus proche : sim/home.js).
 const HOME_PORTS = [...PORT_IDS];
@@ -28,6 +31,27 @@ import { playEndFilm } from './endfilms.js';
 // sans reprendre leur nom.
 const DEFAULT_NAMES = ['Bonne Mère Armement', 'Alster-Lloyd', 'Everbloom Marine', 'Léman Shipping'];
 registerNames(DEFAULT_NAMES); // des noms propres : jamais traduits
+registerNames(LEADER_IDS.flatMap((id) => [LEADER_ROSTER[id].name, LEADER_ROSTER[id].company])); // les dirigeants et leurs compagnies
+// Le dirigeant d'une compagnie de l'ordinateur (data/leaders.js) : au hasard, ou choisi (choix du propriétaire 2026-12-18 :
+// « des compagnies tirées au hasard à chaque partie, et le choix laissé aux joueurs »). Un dirigeant par siège.
+function leaderPick(cfg, s, i, render) {
+  const others = new Set(cfg.slots.filter((o, j) => j !== i && o.kind === 'ai').map((o) => o.leader).filter((x) => x && x !== 'random'));
+  const cur = s.leader && !others.has(s.leader) ? s.leader : 'random';
+  return h('select.input.leader-pick', { 'aria-label': `Dirigeant de la compagnie ${i + 1}`, onchange: (e) => {
+    s.leader = e.target.value;
+    if (isInitialLogo(s.logo)) s.logo = initialLogo(LEADER_ROSTER[s.leader]?.company ?? s.name); // l'initiale suit la compagnie
+    render();
+  } }, [
+    h('option', { value: 'random', selected: cur === 'random' }, 'Dirigeant au hasard'),
+    ...LEADER_IDS.map((id) => h('option', { value: id, selected: cur === id, disabled: others.has(id) }, `${LEADER_ROSTER[id].name} · ${LEADER_ROSTER[id].company}`)),
+  ]);
+}
+// Sous le siège : qui c'est (ui/leaders.js leaderLine), ou un mot si le dirigeant sera tiré au sort.
+function leaderCard(cfg, s, i) {
+  const others = new Set(cfg.slots.filter((o, j) => j !== i && o.kind === 'ai').map((o) => o.leader));
+  const id = s.leader && s.leader !== 'random' && !others.has(s.leader) ? s.leader : null;
+  return id ? h('div.slot-leader', [leaderLine(id, 64)]) : h('div.slot-note.small.muted', 'Un dirigeant de l\'ordinateur, tiré au sort au départ.');
+}
 const REPAIR = ['aucun', 'petit (70 % max)', 'complet', 'grand chantier'];
 
 function screen(cls, children) {
@@ -148,7 +172,7 @@ export function setupScreen(app) {
           const brand = brandFor(s.name);
           return h('div.slot', { class: s.kind === 'none' ? 'off' : '' }, [
             pick,
-            h('input.input', { value: s.name, maxlength: 28, disabled: s.kind === 'none', 'aria-label': `Nom de la compagnie ${i + 1}`, oninput: (e) => {
+            s.kind === 'ai' ? leaderPick(cfg, s, i, render) : h('input.input', { value: s.name, maxlength: 28, disabled: s.kind === 'none', 'aria-label': `Nom de la compagnie ${i + 1}`, oninput: (e) => {
               const why = refusedName(e.target.value);
               refused.hidden = !why;
               if (why) {
@@ -175,7 +199,7 @@ export function setupScreen(app) {
               onclick: () => { s.kind = k; render(); },
             }, label))),
             refused,
-            h('div.slot-note.small.muted', { hidden: !brand }, brand?.line || ''),
+            s.kind === 'ai' ? leaderCard(cfg, s, i) : h('div.slot-note.small.muted', { hidden: !brand }, brand?.line || ''),
             h('div.slot-identity', { hidden: !s.open || s.kind === 'none' }, [
               h('div.logo-grid', [...LOGO_IDS, ...(brand?.logo ? [brand.logo] : [])].map((id) => h('button.logo-option', {
                 class: id === s.logo ? 'active' : '', title: LOGOS[id].name, 'aria-label': LOGOS[id].name,
@@ -312,18 +336,27 @@ function startFromSetup(app, cfg) {
   const good = HOME_PORTS.filter((p) => !PORTS[p].ice && PORTS[p].size >= 3 && PORTS[p].terminals.length >= 3);
   const companies = [];
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
+  // Les dirigeants de l'ordinateur : ceux choisis, puis au hasard parmi les autres (sim/leaders.js castLeaders).
+  const leaders = castLeaders(cfg.slots.map((s) => (s.kind === 'ai' ? s.leader || 'random' : null)), { int: (a, b) => a + Math.floor(Math.random() * (b - a + 1)) });
+  // Leurs ports d'abord (le leur, ou un port de même nature s'il est pris par un joueur), avant les autres compagnies.
+  const leaderPorts = leaders.map((id) => { if (!id) return null; const p = leaderHome(id, used); used.add(p); return p; });
   cfg.slots.forEach((s, i) => {
     if (s.kind === 'none') return;
     let port = s.port;
     let name = s.name.trim() || 'Compagnie';
-    if (s.kind === 'ai') {
+    const leader = leaders[i];
+    if (leader) {
+      port = leaderPorts[i];
+      name = LEADER_ROSTER[leader].company;
+    } else if (s.kind === 'ai') {
       const choices = good.filter((p) => !used.has(p));
       port = pick(choices) || HOME_PORTS.find((p) => !used.has(p));
       used.add(port);
       // Nom laissé par défaut : un nom tiré de sa ville (une « Alster-Lloyd » basée à Busan sonnait faux).
       if (name === DEFAULT_NAMES[i]) { name = companyNameFor(PORTS[port].name, PORTS[port].flag, pick); registerNames([name]); }
     }
-    companies.push({ name, human: s.kind === 'human', homePort: port, color: s.color, logo: s.logo });
+    const logo = leader && isInitialLogo(s.logo) ? initialLogo(name) : s.logo; // un dirigeant tiré au sort : l'initiale de sa compagnie
+    companies.push({ name, human: s.kind === 'human', homePort: port, color: s.color, logo, ...(leader ? { leader } : {}) });
   });
   app.map.highlightPorts = null;
   app.newGame({ duration: cfg.duration, difficulty: cfg.difficulty, autoPause: cfg.autoPause, guide: cfg.guide, hardcore: cfg.hardcore, victories: { ...cfg.victories }, companies });

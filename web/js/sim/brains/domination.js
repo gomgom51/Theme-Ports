@@ -1,18 +1,18 @@
 // Joueur expert « Seul maître à bord » (Maître des mers, 2026-12-15 ; sept mers le 2026-12-17) : grandir vite (une mer
 // par niveau de bureau), préférer les voyages chargés qui touchent les mers les plus à portée (sim/seas.js), racheter
-// quand c'est possible (raccourci : ses navires comptent aussitôt), puis tenir quatre mers six mois.
+// quand c'est possible (raccourci : ses navires comptent aussitôt), puis tenir les mers demandées (VICTORY.domSeas) six mois.
 // Règles : sim/victory.js (VICTORY.domSeas), sim/seas.js, sim/takeover.js (taille 2,5×, offre de +20 à +100 %, frais de
 // 3 % par tentative, vote des actionnaires une semaine après l'offre, trésorerie nette) : il offre comme l'IA (aiOffer), sans
 // marge de trésorerie, et garde le prix en caisse jusqu'au vote.
-import { SHIP_TYPES } from '../../web/js/data/ships.js';
-import * as eco from '../../web/js/sim/economy.js';
-import { netWorth, assetWorth, levelOf, shipsOf } from '../../web/js/sim/core.js';
-import { seaShares, seaHeld, seaReach, nearSea, SEA_RULE } from '../../web/js/sim/seas.js';
-import { seaOf } from '../../web/js/sim/regions.js';
-import { canTakeover, makeBid, netCash, TAKEOVER, sizeRatio, aiOffer, ownBid } from '../../web/js/sim/takeover.js';
-import { VICTORY } from '../../web/js/sim/victory.js';
-import { OFFICE_TIERS } from '../../web/js/data/offices.js';
-import { m, D } from './base.mjs';
+import { SHIP_TYPES } from '../../data/ships.js';
+import * as eco from '../economy.js';
+import { netWorth, assetWorth, levelOf, shipsOf } from '../core.js';
+import { seaShares, seaHeld, seaReach, nearSea, SEA_RULE } from '../seas.js';
+import { seaOf } from '../regions.js';
+import { canTakeover, makeBid, netCash, TAKEOVER, sizeRatio, aiOffer, ownBid } from '../takeover.js';
+import { VICTORY } from '../victory.js';
+import { OFFICE_TIERS } from '../../data/offices.js';
+import { m, D } from './base.js';
 
 const LV5 = OFFICE_TIERS[TAKEOVER.minLevel].min;
 
@@ -57,15 +57,20 @@ export const domination = {
   buyout(x) {
     const { st, cid, c } = x;
     let best = null;
+    const mineSeas = seaShares(st).filter((row) => row.ruler === cid);
     for (const r of st.companies) {
       if (r.id === cid || r.bankrupt) continue;
       const chk = canTakeover(st, cid, r.id);
       if (!chk.ok) continue;
       const o = aiOffer(st, cid, r.id, 1); // la plus basse offre pour une chance sur deux, sinon la plus haute qu'il paie
       if (!o) continue;
-      // Ce que la cible pèse, par dollar et par chance de réussir ; bonus si elle est proche d'une victoire.
+      // Ce que la cible pèse, par dollar et par chance de réussir ; bonus si elle est proche d'une victoire, et si elle
+      // le serre dans ses mers (le propriétaire, 2026-12-18 : le maître des mers est celui que tous contrent, « c'est
+      // pourquoi racheter des joueurs reste un coup à envisager ») : ses tonnes rapportées aux siennes, dans la mer où
+      // elle le serre le plus (sim/brains/counter.js : les autres y chargent pour le contrer).
       const threat = Math.max(...['reputation', 'legend', 'shadow', 'domination'].map((k) => x.progress(r, k)));
-      const s = (netWorth(st, r.id) / o.price) * o.p * (1 + threat);
+      const chase = Math.min(1, Math.max(0, ...mineSeas.map((row) => (row.pts[r.id] || 0) / Math.max(1, row.pts[cid] || 0))));
+      const s = (netWorth(st, r.id) / o.price) * o.p * (1 + threat + chase);
       if (!best || s > best.s) best = { r, s, price: o.price, offer: o.offer, p: o.p };
     }
     if (!best) return;

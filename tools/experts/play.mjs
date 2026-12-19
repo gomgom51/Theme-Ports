@@ -1,11 +1,13 @@
 // Joueurs experts : une partie, heure par heure, avec un ou quatre experts assis à la place d'un joueur.
 // Outil d'équilibrage (pas en CI). Guide : docs/balance/experts.md.
 //
-//   node tools/experts/play.mjs --path domination|reputation|legend|shadow|all [--seed 1] [--years 14]
+//   node tools/experts/play.mjs --path domination|reputation|legend|shadow|all|leaders [--seed 1] [--years 14]
 //        [--home port] [--log] [--play-on] [--dump 1.5,3] [--out f.json]
 //
-// --path X   : l'expert X contre trois IA, une par autre penchant (les mêmes ports d'attache que les tournois) ;
-// --path all : les quatre experts entre eux, sans IA.
+// --path X       : l'expert X contre trois IA, une par autre penchant (les mêmes ports d'attache que les tournois) ;
+// --path all     : les quatre experts entre eux, sans IA ;
+// --path leaders : les quatre dirigeants de l'ordinateur entre eux (data/leaders.js), comme dans une partie : leur plan
+//                  tiré au sort, leurs ratés (Normal), leurs changements de cap (sim/leaders.js).
 // --log      : chaque décision importante de l'expert (achats, rachats, affaires noires, campagnes…) au fil de la partie.
 // --dump     : la flotte de chaque expert, navire par navire, aux années données (débogage).
 // --play-on  : après une victoire, la partie continue sans ce chemin (comme les tournois) jusqu'à --years.
@@ -16,11 +18,13 @@ import { netWorth, shipsOf, levelOf } from '../../web/js/sim/core.js';
 import { VICTORY_KINDS, victoryProgress } from '../../web/js/sim/victory.js';
 import { orderOf } from '../../web/js/sim/order.js';
 import { RECORDS, recordHolder, hon, DEED_IDS } from '../../web/js/sim/honours.js';
-import { Expert, D, YEAR } from './base.mjs';
-import { domination } from './domination.mjs';
-import { reputation } from './reputation.mjs';
-import { legend } from './legend.mjs';
-import { shadow } from './shadow.mjs';
+import { LEADER_ROSTER, LEADER_IDS } from '../../web/js/data/leaders.js';
+// Les cerveaux vivent dans le jeu (web/js/sim/brains/) : les dirigeants de l'ordinateur jouent avec les mêmes.
+import { Expert, D, YEAR } from '../../web/js/sim/brains/base.js';
+import { domination } from '../../web/js/sim/brains/domination.js';
+import { reputation } from '../../web/js/sim/brains/reputation.js';
+import { legend } from '../../web/js/sim/brains/legend.js';
+import { shadow } from '../../web/js/sim/brains/shadow.js';
 
 const BRAINS = { domination, reputation, legend, shadow };
 const LEANING = { domination: 'conquerant', reputation: 'vertueux', legend: 'batisseur', shadow: 'ombre' };
@@ -33,11 +37,13 @@ const flag = (k) => process.argv.includes(k);
 const path = arg('--path', 'all'), seed = +arg('--seed', 1), years = +arg('--years', 14), out = arg('--out', null);
 const log = flag('--log') ? (s) => console.log(s) : null, playOn = flag('--play-on');
 const dumps = (arg('--dump', '') || '').split(',').filter(Boolean).map((y) => Math.round(+y * 365) * 24);
-if (path !== 'all' && !BRAINS[path]) { console.error(`--path : ${Object.keys(BRAINS).join(', ')} ou all`); process.exit(1); }
+if (path !== 'all' && path !== 'leaders' && !BRAINS[path]) { console.error(`--path : ${Object.keys(BRAINS).join(', ')}, all ou leaders`); process.exit(1); }
+const leaders = path === 'leaders';
 
-const experts = path === 'all' ? Object.keys(BRAINS) : [path];
+const experts = leaders ? [] : path === 'all' ? Object.keys(BRAINS) : [path];
 const homeOf = (k, i) => (path !== 'all' && arg('--home', null)) || BRAINS[k].homes[(seed + i) % BRAINS[k].homes.length];
-const seats = path === 'all'
+const seats = leaders ? LEADER_IDS.map((id) => ({ name: LEADER_ROSTER[id].company, human: false, homePort: LEADER_ROSTER[id].home, leader: id }))
+  : path === 'all'
   ? experts.map((k, i) => ({ name: `Expert ${k}`, human: true, homePort: homeOf(k, i), expert: k }))
   : [{ name: `Expert ${path}`, human: true, homePort: homeOf(path, 0), expert: path },
     ...Object.keys(BRAINS).filter((k) => k !== path).map((k) => ({ name: `IA ${LEANING[k]}`, human: false, homePort: AI_HOME[k], leaning: LEANING[k] }))];
@@ -46,8 +52,11 @@ for (const s of seats) if (seats.some((o) => o !== s && o.homePort === s.homePor
 
 const ctx = makeContext();
 const st = newGame({ seed, duration: 0, difficulty: 'normal', victories: Object.fromEntries(VICTORY_KINDS.map((k) => [k, true])),
-  companies: seats.map(({ name, human, homePort, leaning }) => ({ name, human, homePort, leaning })) }, ctx);
-const xs = seats.map((s, i) => (s.expert ? new Expert(st, ctx, i, BRAINS[s.expert], log) : null)).filter(Boolean);
+  companies: seats.map(({ name, human, homePort, leaning, leader }) => ({ name, human, homePort, leaning, leader })) }, ctx);
+// Les dirigeants : leur plan de départ et chaque changement de cap.
+const plans = st.companies.map((c) => c.ai?.leader?.plan ?? null), turns = [];
+if (leaders) console.log(`plans : ${st.companies.map((c) => `${c.name} ${plans[c.id]}`).join(' · ')}`);
+const xs = seats.map((s, i) => (s.expert ? new Expert(st, ctx, i, BRAINS[s.expert], { log, report: true }) : null)).filter(Boolean);
 
 const t0 = Date.now(), wins = [];
 const yr = (t) => +(t / YEAR).toFixed(2);
@@ -58,6 +67,11 @@ while (st.t < years * YEAR) {
   for (const x of xs) x.hour(notes);
   if (st.t % D === 0) {
     for (const x of xs) x.day(dayNotes);
+    for (const c of st.companies) if (c.ai?.leader && c.ai.leader.plan !== plans[c.id]) {
+      turns.push({ y: yr(st.t), who: c.name, from: plans[c.id], to: c.ai.leader.plan });
+      console.log(`>>> ${c.name} change de cap à ${yr(st.t)} ans : ${plans[c.id]} → ${c.ai.leader.plan}`);
+      plans[c.id] = c.ai.leader.plan;
+    }
     dayNotes = [];
     if (st.t % (365 * D) === 0) console.log(status());
     if (dumps.includes(st.t)) for (const x of xs) console.log(`— flotte à ${yr(st.t)} ans\n${x.fleet()}`);
@@ -79,7 +93,7 @@ function status() {
   for (const c of st.companies) {
     if (c.bankrupt) { lines.push(`  ${c.name.padEnd(18)} ${c.absorbed ? 'rachetée' : 'en faillite'}`); continue; }
     const prog = VICTORY_KINDS.map((k) => `${k.slice(0, 3)} ${String(Math.round(victoryProgress(st, c, k).frac * 100)).padStart(3)}%`).join(' ');
-    lines.push(`  ${c.name.padEnd(18)} ${(netWorth(st, c.id) / 1e6).toFixed(0).padStart(5)} M$ · ${String(shipsOf(st, c.id).length).padStart(2)} navires · niv ${levelOf(c) + 1} · conf ${Math.round(c.confidence)} vertu ${Math.round(c.virtue)}${c.blacklisted ? ' · LISTE NOIRE' : ''} · ${prog}`);
+    lines.push(`  ${(c.name + (c.ai?.leader ? ` [${c.ai.leader.plan.slice(0, 3)}]` : '')).padEnd(24)} ${(netWorth(st, c.id) / 1e6).toFixed(0).padStart(5)} M$ · ${String(shipsOf(st, c.id).length).padStart(2)} navires · niv ${levelOf(c) + 1} · conf ${Math.round(c.confidence)} vertu ${Math.round(c.virtue)}${c.blacklisted ? ' · LISTE NOIRE' : ''} · ${prog}`);
   }
   return lines.join('\n');
 }
@@ -89,9 +103,9 @@ const recs = Object.keys(RECORDS).map((id) => { const r = recordHolder(st, id); 
 console.log(`records : ${recs.join(' · ')}`);
 for (const c of st.companies) if (!c.bankrupt) console.log(`  ${c.name} : hauts faits ${Object.keys(hon(c).deeds || {}).join(', ') || '—'} · records ${Object.keys(RECORDS).map((id) => `${id} ${Math.round(RECORDS[id].value(st, c))}`).join(', ')}`);
 console.log(wins.length ? wins.map((w) => `victoire ${w.kind} : ${w.winner} (${w.y} ans)`).join('\n') : 'aucune victoire');
-for (const x of xs) console.log(`${x.brain.id} : étapes ${JSON.stringify(x.marks)}`);
+for (const x of xs) console.log(`${x.brain.id} : étapes ${JSON.stringify(x.marks)} · ouragans contournés ${x.storms.avoid}, traversés ${x.storms.cross}`);
 if (out) {
-  writeFileSync(out, JSON.stringify({ seed, path, years, wins, seats: seats.map(({ name, homePort, expert, leaning }) => ({ name, homePort, expert, leaning })),
-    experts: xs.map((x) => ({ id: x.brain.id, marks: x.marks, sheet: x.sheet, events: x.events })) }, null, 1));
+  writeFileSync(out, JSON.stringify({ seed, path, years, wins, turns, seats: seats.map(({ name, homePort, expert, leaning, leader }) => ({ name, homePort, expert, leaning, leader })),
+    experts: xs.map((x) => ({ id: x.brain.id, marks: x.marks, storms: x.storms, sheet: x.sheet, events: x.events })) }, null, 1));
   console.log(`écrit : ${out}`);
 }

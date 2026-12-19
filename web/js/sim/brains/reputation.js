@@ -2,18 +2,17 @@
 // faits choisis pour être à portée (Le Juste, Mers propres, Sans tache, École de la mer, puis Main tendue ou Lanceur
 // d'alerte), le niveau 3 (VICTORY.repLevel), puis tenir six mois à 100. Règles : sim/victory.js, sim/core.js (TRUST, VIRTUE_SOURCES),
 // sim/trust.js (cible de confiance), sim/honours.js (DEEDS).
-import { SHIP_TYPES } from '../../web/js/data/ships.js';
-import { GOODS, OIL_GOODS, USEFUL_GOODS, FOSSIL_GOODS } from '../../web/js/data/goods.js';
-import * as eco from '../../web/js/sim/economy.js';
-import * as act from '../../web/js/sim/actions.js';
-import { VIRTUE_SOURCES, standing, shipsOf, levelOf, assetWorth } from '../../web/js/sim/core.js';
-import { aidVirtue } from '../../web/js/sim/dark.js';
-import { tipDark, tipDarkCheck, CAMPAIGN } from '../../web/js/sim/plots.js';
-import { hon, deedCount, HONOURS } from '../../web/js/sim/honours.js';
-import { pointsEarned, XP_STEPS } from '../../web/js/sim/crew.js';
-import { tenderAt } from '../../web/js/sim/trade.js';
-import { VICTORY } from '../../web/js/sim/victory.js';
-import { m, D } from './base.mjs';
+import { SHIP_TYPES } from '../../data/ships.js';
+import { GOODS, OIL_GOODS, USEFUL_GOODS, FOSSIL_GOODS } from '../../data/goods.js';
+import * as eco from '../economy.js';
+import * as act from '../actions.js';
+import { VIRTUE_SOURCES, standing, shipsOf } from '../core.js';
+import { aidVirtue, aidCompletes } from '../dark.js';
+import { tipDark, tipDarkCheck } from '../plots.js';
+import { hon, HONOURS } from '../honours.js';
+import { tenderAt } from '../trade.js';
+import { VICTORY } from '../victory.js';
+import { D } from './base.js';
 
 const dirty = (g) => (GOODS[g]?.pollution || 0) >= 0.2; // ☣ : ce qui casse « Mers propres »
 // Familles qui ont assez de cargaisons propres (pas de pétrolier ni de chimiquier : tout ce qu'ils portent salit).
@@ -26,13 +25,16 @@ export const reputation = {
   avoidEmbargo: () => true,
   finance: true,
   bribes: false,
+  // Gagner d'abord (base.js grown) : jusqu'au niveau de bureau que demande la victoire, ni navires ralentis pour la vertu
+  // ni bonus pleins. Avant le 2026-12-19, il ralentissait dès le premier jour et restait à 2 à 5 navires trois ans.
+  growLevel: VICTORY.repLevel,
   init(x) { x.mem = { lastOrder: 0, lastTradeUp: 0, clean: false }; },
   // Deux temps : d'abord grandir avec tout ce qui paie (pétroliers compris : c'est là qu'est l'argent du départ) jusqu'au
-  // niveau de bureau que demande la victoire (3 depuis la version 0.037, 35 M$ d'actifs) ou deux ans et demi ; puis plus
+  // niveau de bureau que demande la victoire (3 depuis la version 0.037, 35 M$ d'actifs) ou BASE.growYears ; puis plus
   // une goutte de pétrole ni de cargaison ☣ (les pétroliers et chimiquiers sont vendus dès qu'ils sont libres) :
   // l'horloge de « Mers propres » (deux ans) part de là. Avant 0.037 : 40 M$ ou trois ans, pour le niveau 4 à 100 M$.
   clean(x) {
-    if (!x.mem.clean && (levelOf(x.c) >= VICTORY.repLevel || x.year() >= 2.5)) {
+    if (!x.mem.clean && x.grown()) {
       x.mem.clean = true;
       x.note('passe à une flotte propre (plus de pétrole ni de cargaison polluante)');
       for (const s of x.ships) if (!clean(s.type)) x.retire.add(s.id);
@@ -58,7 +60,7 @@ export const reputation = {
     let v = 0;
     if (USEFUL_GOODS.includes(g)) v += VIRTUE_SOURCES.useful * vPt;
     if (o.kind === 'contract') {
-      if (o.c.charity) v += aidVirtue(st, c, o.c) * vPt + (hon(c).aid < HONOURS.aid ? 1.5e6 : 0);
+      if (o.c.charity) v += aidVirtue(st, c, o.c) * vPt + (hon(c).aid < HONOURS.aid ? 1.5e6 * (aidCompletes(st, c, o.c) ? 2 : 1) : 0);
       if (o.c.golden) v += tPt * 1.5 + (FOSSIL_GOODS.includes(g) ? 0 : VIRTUE_SOURCES.opportunity * vPt);
       if (o.c.future) v += tPt;
     } else if (tenderAt(st, o.to, g, c)) v += VIRTUE_SOURCES.tenderTrust * tPt + (FOSSIL_GOODS.includes(g) ? 0 : VIRTUE_SOURCES.tenderNeed * vPt);
@@ -95,7 +97,9 @@ export const reputation = {
     const budget = x.budget(true);
     // Pas de coque de plus de 30 ans (sauf pour les deux premiers navires) : une flotte gardée longtemps et tenue à 95
     // paie l'usure rapide et la grande refonte de fin de vie d'une vieille coque ; avec elles, l'expert finissait en
-    // faillite une fois sur deux, à la première visite du chantier.
+    // faillite une fois sur deux, à la première visite du chantier. (Essai du 2026-12-19 : de vieilles coques pour
+    // grandir, revendues au passage propre : plus de navires, mais un actif trop faible pour le niveau 3, atteint dans
+    // 7 parties sur 23 au lieu de 15 sur 16.)
     if (n < cap && budget > 1e6) { x.buyUsed(budget, (l) => (l.age <= 30 || n < 2) && (!x.mem.clean || clean(l.type))); return; }
     // Navires neufs : un à la fois, remplaçant le plus vieux (vendu à la livraison, sim/ai.js fait de même).
     const pending = st.orders.filter((o) => o.owner === x.cid).length;
@@ -132,6 +136,7 @@ export const reputation = {
   },
   // Une campagne contre l'image coûte des points de confiance et de vertu : toujours la parer si possible.
   imageCost: (x, p) => (p.impact - p.dealt) * 400000,
+  backed: true, // pendant sa tenue, il choisit le soutien du conseil quand il y siège (sim/brains/base.js)
   council(x) { return x.st.companies.some((r) => r.blacklisted && !r.bankrupt) ? 'patrouilles' : 'charte'; },
   wantsType: (x, type) => !x.mem.clean || clean(type),
   marks(x) {

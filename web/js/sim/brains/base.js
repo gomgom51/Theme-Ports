@@ -1,35 +1,47 @@
-// Joueurs experts (outil d'équilibrage, pas en CI) : la base commune aux quatre.
-// Un expert s'assoit à la place d'un joueur (company.human) : il n'agit qu'avec les actions du joueur (sim/actions.js et
-// les boutons des autres modules), lit ce que montrent les écrans et répond à chaque question posée au joueur
-// (encaissements, saisies, pirates, offre de rachat, invitations, conseil). Aucun raté volontaire, aucun raccourci de l'IA.
-// Son « cerveau » (domination.mjs, reputation.mjs, legend.mjs, shadow.mjs) dit ce qu'il vise ; la base fait tourner les
-// navires comme un armateur soigneux et défend la compagnie. Guide : docs/balance/experts.md.
-import { PORTS, PORT_IDS } from '../../web/js/data/ports.js';
-import { SHIP_TYPES, SURVEY } from '../../web/js/data/ships.js';
-import * as eco from '../../web/js/sim/economy.js';
-import * as act from '../../web/js/sim/actions.js';
-import { Rng, HOURS_PER_DAY } from '../../web/js/sim/util.js';
-import { shipsOf, netWorth, assetWorth, levelOf, contractById, fleetFree, fleetStep, creditLimit, fleetValue, isIdle, standing, seizureLimit } from '../../web/js/sim/core.js';
-import { jobOptions, bestOutlet, carryCargo } from '../../web/js/sim/ai.js';
-import { inspectionThreshold, strictRisk, INCIDENT_BASE, wearRisk } from '../../web/js/sim/incidents.js';
-import { pointCost } from '../../web/js/sim/defects.js';
-import { surveyOpen, surveyLate, surveyDaysLeft, surveyQuote, surveyEstimate, refitDue } from '../../web/js/sim/survey.js';
-import { collect, resolution, arbitrationOdds } from '../../web/js/sim/payments.js';
-import { reportClient } from '../../web/js/sim/clients.js';
-import { resolveSeized, grudgeAt } from '../../web/js/sim/dark.js';
-import { resolveCase } from '../../web/js/sim/shady.js';
-import { resolveHijack } from '../../web/js/sim/piracy.js';
-import { askReprieve } from '../../web/js/sim/takeover.js';
-import { openInvites, answerInvite, inviteCheck, plotsAgainst, plotsBy, counterPlot, orderCampaign, campaignCheck, campaignPrice } from '../../web/js/sim/plots.js';
-import { councilWaits, pickMeasure } from '../../web/js/sim/council.js';
-import { VICTORY_KINDS, victoryProgress, victoryOn } from '../../web/js/sim/victory.js';
-import { train, pointsFree, rank, MAX_RANK } from '../../web/js/sim/crew.js';
-import { installEquipment, hasEquip, canEquip } from '../../web/js/sim/equipment.js';
-import { canProspect, startProspect } from '../../web/js/sim/prospect.js';
-import { tankOf } from '../../web/js/sim/tech.js';
-import { auctionOpen, nextBid, auctionResale, auctionBid } from '../../web/js/sim/auction.js';
-import { isSeasonal } from '../../web/js/sim/ice.js';
-import { deedCount, recordsHeld } from '../../web/js/sim/honours.js';
+// Les cerveaux qui jouent pour gagner : la base commune aux quatre chemins de victoire. Deux usages (choix du propriétaire
+// 2026-12-18 : « l'IA doit être bonne pour ce qu'elle cherche à atteindre, son but avant son style ») :
+// - les joueurs experts (tools/experts/play.mjs, outil d'équilibrage, pas en CI) : assis à la place d'un joueur
+//   (company.human), ils n'agissent qu'avec les actions du joueur (sim/actions.js et les boutons des autres modules),
+//   lisent ce que montrent les écrans et répondent à chaque question posée au joueur (encaissements, saisies, pirates,
+//   offre de rachat, invitations, conseil), sans raté ni raccourci de l'IA. Guide : docs/balance/experts.md ;
+// - les dirigeants de l'ordinateur (sim/leaders.js) : une compagnie de l'IA menée par le cerveau de son plan ; le jeu
+//   décide pour elle ce qu'il décide pour toute IA (encaissements, saisies, ouragans), et elle rate comme l'IA selon la
+//   difficulté (aiMisses : le deuxième meilleur fret, une campagne pas parée). Sa mémoire vit dans la sauvegarde
+//   (company.ai.leader.mind), en objets simples.
+// Le « cerveau » (domination.js, reputation.js, legend.js, shadow.js) dit ce qu'il vise ; la base fait tourner les
+// navires comme un armateur soigneux et défend la compagnie.
+import { PORTS, PORT_IDS } from '../../data/ports.js';
+import { SHIP_TYPES, SURVEY } from '../../data/ships.js';
+import * as eco from '../economy.js';
+import * as act from '../actions.js';
+import { Rng, HOURS_PER_DAY } from '../util.js';
+import { shipsOf, netWorth, assetWorth, levelOf, contractById, fleetFree, fleetStep, creditLimit, fleetValue, isIdle, standing, seizureLimit } from '../core.js';
+import { jobOptions, bestOutlet, carryCargo } from '../ai.js';
+import { inspectionThreshold, strictRisk, INCIDENT_BASE, wearRisk } from '../incidents.js';
+import { pointCost } from '../defects.js';
+import { surveyOpen, surveyLate, surveyDaysLeft, surveyQuote, surveyEstimate, refitDue } from '../survey.js';
+import { collect, resolution, arbitrationOdds } from '../payments.js';
+import { reportClient } from '../clients.js';
+import { resolveSeized, grudgeAt } from '../dark.js';
+import { resolveCase } from '../shady.js';
+import { resolveHijack } from '../piracy.js';
+import { askReprieve } from '../takeover.js';
+import { openInvites, answerInvite, inviteCheck, plotsAgainst, plotsBy, counterPlot, orderCampaign, campaignCheck, campaignPrice } from '../plots.js';
+import { councilWaits, pickMeasure, canBack } from '../council.js';
+import { VICTORY_KINDS, victoryProgress, victoryOn } from '../victory.js';
+import { train, pointsFree, rank, MAX_RANK } from '../crew.js';
+import { installEquipment, hasEquip, canEquip } from '../equipment.js';
+import { canProspect, startProspect } from '../prospect.js';
+import { tankOf } from '../tech.js';
+import { auctionOpen, nextBid, auctionResale, auctionBid } from '../auction.js';
+import { isSeasonal } from '../ice.js';
+import { deedCount, recordsHeld } from '../honours.js';
+import { stormAhead, hurricaneOptions, crewPick, decideHurricane } from '../hurricanes.js';
+import { yardDealOpen, takeYardDeal } from '../yarddeal.js';
+import { BUILD_OPTIONS } from '../../data/tech.js';
+import { aiMisses } from '../../data/aistyles.js';
+import { watch, counterBonus, counterReposition, counterDay, counterKeepsWorking, counterCouncil, counterDenounce } from './counter.js';
+import { money } from '../format.js';
 
 export const D = HOURS_PER_DAY;
 export const YEAR = 365 * D;
@@ -45,32 +57,64 @@ export const BASE = {
   repayAbove: 6e6, // rembourser au-dessus de cette trésorerie (plus deux mois de frais fixes)
   threat: 0.75, // un concurrent à 75 % d'une victoire : on agit (règle 1 : c'est l'alerte que reçoit le joueur)
   campaignCash: 0.15, // une campagne coûte au plus cette part de la trésorerie
+  campaignGap: 30, // jours au moins entre deux campagnes contre la même cible, parée ou non (sinon, une campagne parée
+                   // laissait la place le lendemain à une nouvelle : la cible payait une parade par jour)
+  growYears: 2.5,  // gagner d'abord (grown) : au plus ces années avant de viser, même sans le niveau du cerveau
+  growBonus: 0.25, // pendant ce temps, ce que vaut encore la valeur que le cerveau ajoute à un voyage (vertu, records…)
+  growDebt: 0.6,   // … et la dette peut monter à cette part de la valeur de la flotte (comme la domination) pour grandir
 };
 
+const YARD_CASH = 0.3; // part du prix d'une commande qui compte au choix du chantier (le reste revient dans la cote)
 const fleetPoints = (typeId) => Math.max(0.4, Math.sqrt(SHIP_TYPES[typeId].dwt / 50000));
 
+// Une table gardée dans un objet simple (sauvegardable) : l'interface d'une Map (get, set, has, delete) et d'un Set (add).
+const keyed = (o) => ({
+  get: (k) => o[k], has: (k) => k in o, delete: (k) => delete o[k],
+  set(k, v) { o[k] = v; return this; }, add(k) { o[k] = 1; return this; },
+  keys: () => Object.keys(o),
+});
+
 export class Expert {
-  constructor(st, ctx, cid, brain, log = null) {
-    this.st = st; this.ctx = ctx; this.cid = cid; this.brain = brain; this.log = log;
+  // opts : log (fonction : chaque décision importante), report (le relevé des outils : étapes, relevés mensuels),
+  // mind (la mémoire, un objet simple : celle d'un dirigeant vit dans la sauvegarde), leader (un dirigeant de l'IA).
+  constructor(st, ctx, cid, brain, { log = null, report = false, mind = {}, leader = false } = {}) {
+    this.st = st; this.ctx = ctx; this.cid = cid; this.brain = brain; this.log = log; this.report = report; this.leader = leader;
     this.K = { ...BASE, ...(brain.knobs || {}) };
-    this.wait = new Map(); // navire → heure avant laquelle on ne le regarde plus
-    this.idleSince = new Map();
-    this.cameFrom = new Map(); // navire → port quitté à vide (on n'y retourne pas aussitôt)
-    this.retire = new Set(); // navires à vendre dès qu'ils sont libres et vides (montée en gamme)
-    this.threats = new Set(); // campagnes dont la rumeur est arrivée
+    this.rng = null; // un dirigeant reçoit le hasard de la journée (sim/game.js) ; un expert passe par state.rng
+    const M = (this.mind = mind);
+    this.wait = keyed(M.wait ??= {}); // navire → heure avant laquelle on ne le regarde plus
+    this.idleSince = keyed(M.idle ??= {});
+    this.cameFrom = keyed(M.from ??= {}); // navire → port quitté à vide (on n'y retourne pas aussitôt)
+    this.retire = keyed(M.retire ??= {}); // navires à vendre dès qu'ils sont libres et vides (montée en gamme)
+    this.threats = keyed(M.threats ??= {}); // campagnes dont la rumeur est arrivée
     this.marks = {}; // dates des étapes (le relevé de la partie)
     this.sheet = []; // un relevé par mois
     this.events = []; // ce qui s'est passé d'important (rachats, campagnes, liste noire…)
-    brain.init?.(this);
+    this.storms = { avoid: 0, cross: 0 }; // réponses aux ouragans (le relevé)
+    if (M.mem === undefined) brain.init?.(this);
   }
+  // La mémoire propre au cerveau (x.mem), dans celle de la compagnie.
+  get mem() { return this.mind.mem; }
+  set mem(v) { this.mind.mem = v; }
   get c() { return this.st.companies[this.cid]; }
   get ships() { return shipsOf(this.st, this.cid); }
   year() { return this.st.t / YEAR; }
-  // Le hasard des actions passe par la suite de la partie, comme les boutons du jeu (main.js, app.withRng).
-  withRng(fn) { const r = new Rng(this.st.rng); const out = fn(r); this.st.rng = r.s; return out; }
+  // Gagner d'abord, viser ensuite (choix du propriétaire 2026-12-19 : « un minimum d'argent à encaisser avant de se fixer
+  // ses buts », comme le joueur de stratégie qui prend d'autres bases avant de jouer sa victoire) : tant que le bureau n'a
+  // pas le niveau brain.growLevel (index de levelOf) ni BASE.growYears passées, le cerveau joue pour le bénéfice : ses
+  // bonus pèsent K.growBonus, ses navires vont à pleine vitesse. Sans growLevel, il vise dès le premier jour.
+  grown() { const L = this.brain.growLevel; return L == null || levelOf(this.c) >= L || this.year() >= this.K.growYears; }
+  // Le hasard des actions passe par la suite de la partie, comme les boutons du jeu (main.js, app.withRng) ; un dirigeant
+  // reçoit celui de la journée en cours.
+  withRng(fn) {
+    if (this.rng) return fn(this.rng);
+    const r = new Rng(this.st.rng); const out = fn(r); this.st.rng = r.s; return out;
+  }
+  // Raté (difficulté) d'un dirigeant, comme toute IA : jamais pour un expert.
+  misses() { return this.leader && this.withRng((r) => aiMisses(this.st, r)); }
   note(text) {
     const y = this.year().toFixed(2);
-    this.events.push({ y: +y, text });
+    if (this.report) this.events.push({ y: +y, text });
     this.log?.(`${y} ${this.brain.id} · ${text}`);
   }
   mark(key) { if (this.marks[key] == null) this.marks[key] = +this.year().toFixed(2); }
@@ -112,7 +156,7 @@ export class Expert {
       const ev = res.event;
       const contest = ev?.kind === 'contestation' && ev.withheld > 100000 && arbitrationOdds(st, c, p.client) >= 0.6;
       const r = this.withRng((rng) => collect(st, rng, p.id, contest ? 'contester' : 'accepter'));
-      if (r.incident) this.withRng((rng) => reportClient(st, rng, c, r.incident, this.brain.denounce?.(this, r.incident) ? 'denoncer' : 'discret'));
+      if (r.incident) this.withRng((rng) => reportClient(st, rng, c, r.incident, this.brain.denounce?.(this, r.incident) || counterDenounce(this) ? 'denoncer' : 'discret'));
     }
     for (const ship of this.ships) {
       if (ship.seized) {
@@ -123,6 +167,14 @@ export class Expert {
         this.note(pay ? `paie ${m(s.ransom)} pour le ${ship.name} (${s.by === 'justice' ? 'caution' : 'rançon'})` : `abandonne le ${ship.name} (rançon ${m(s.ransom)})`);
       }
       if (ship.hijacked) { this.cashFor(ship.hijacked.ransom); this.withRng((rng) => resolveHijack(st, rng, ship.id, 'payer')); }
+      // Ouragan droit devant (sim/hurricanes.js, depuis la v0.044) : le choix de l'équipage, le moins cher tout compris
+      // (réparations, cargaison, carburant, retard) sans jamais risquer le navire, avec les chiffres de la fenêtre. Sans
+      // réponse, le navire attendait en mer jusqu'au passage de l'ouragan.
+      if (ship.voyage?.askHurr) {
+        const a = stormAhead(st, ctx, ship, ship.voyage.askHurr.id);
+        const pick = a && crewPick(st, ship, hurricaneOptions(st, ctx, ship, a));
+        if (pick && decideHurricane(st, ctx, ship.id, pick).ok) this.storms[pick]++;
+      }
     }
     // Colis trouvé par une douane corrompue : l'arrangement quand il coûte moins en moyenne que l'amende (pot-de-vin
     // perdu et amende ×1,5 si le douanier refuse), sinon l'amende.
@@ -144,7 +196,8 @@ export class Expert {
       if (join && r.ok) this.note(`rejoint la campagne commune contre ${st.companies[inv.target].name}`);
     }
     if (councilWaits(st, cid)) {
-      const id = this.brain.council?.(this) || 'charte';
+      // Sa réputation parfaite tient : un cerveau de la réputation se fait soutenir par le conseil (sim/council.js canBack).
+      const id = (this.brain.backed && canBack(st, cid) ? 'soutien' : null) || counterCouncil(this) || this.brain.council?.(this) || 'charte';
       if (pickMeasure(st, cid, id).ok) this.note(`conseil maritime : « ${id} »`);
     }
   }
@@ -185,14 +238,15 @@ export class Expert {
     if (ship.condition < 52 && PORTS[here].repair < 2 && this.toYard(ship, 2)) return;
     if (surveyOpen(st, ship) && this.survey(ship)) return;
     if (B.shipHook?.(this, ship)) return;
-    const best = this.options(ship)[0];
+    const opts = this.options(ship);
+    const best = opts[1]?.score > 0 && this.misses() ? opts[1] : opts[0]; // raté d'un dirigeant : le deuxième meilleur
     if (best && best.score > 0) { if (this.take(ship, best)) { this.idleSince.delete(ship.id); this.cameFrom.delete(ship.id); return; } }
     if (!canProspect(ship) && this.withRng((rng) => startProspect(st, rng, ship, ctx)).ok) return;
     if (this.reposition(ship)) return;
     if (!this.idleSince.has(ship.id)) this.idleSince.set(ship.id, st.t);
     // Désarmer seulement dans un marché déprimé (pas faute de trésorerie : un navire désarmé faute d'argent ne repart plus).
     // (jamais quand le cerveau veut toute la flotte au travail : L'Armada compte les jours où tous ses navires travaillent)
-    if (!B.keepWorking?.(this) && st.t - this.idleSince.get(ship.id) > K.layupDays * D && eco.freightLevel(st, ship.type) < K.layupFreight && c.cash > this.monthlyFixed() && act.layUp(st, ship.id).ok) { this.idleSince.delete(ship.id); return; }
+    if (!B.keepWorking?.(this) && !counterKeepsWorking(this) && st.t - this.idleSince.get(ship.id) > K.layupDays * D && eco.freightLevel(st, ship.type) < K.layupFreight && c.cash > this.monthlyFixed() && act.layUp(st, ship.id).ok) { this.idleSince.delete(ship.id); return; }
     pause(12);
   }
 
@@ -208,10 +262,10 @@ export class Expert {
       tradeBudget: Math.max(0, (c.cash - reserve) * (B.tradeShare ?? K.tradeShare)),
       skip: (kind, g, to, trip) => !!B.portBlocked?.(this, ship, to) || !!B.skip?.(this, ship, kind, g, to, trip),
     });
-    const out = [];
+    const out = [], grown = this.grown();
     for (const o of raw) {
       if (B.keep && !B.keep(this, ship, o)) continue;
-      o.value = o.profit + (B.bonus?.(this, ship, o) || 0);
+      o.value = o.profit + (B.bonus?.(this, ship, o) || 0) * (grown ? 1 : K.growBonus) + counterBonus(this, ship, o); // contrer le meneur (counter.js)
       o.score = o.value / Math.max(1, o.days);
       out.push(o);
     }
@@ -219,7 +273,7 @@ export class Expert {
   }
   take(ship, o) {
     const { st, ctx } = this, T = SHIP_TYPES[ship.type], B = this.brain;
-    const speed = B.speedFor?.(this, ship, o) || T.speed;
+    const speed = (this.grown() && B.speedFor?.(this, ship, o)) || T.speed;
     if (!this.fuelFor(ship, o.to, speed)) return false;
     if (o.kind === 'contract') {
       if (!act.acceptContract(st, ctx, ship.id, o.c.id, { speed, autoRefuel: true }).ok) return false;
@@ -289,7 +343,7 @@ export class Expert {
       if (!d) continue;
       if (isSeasonal(p) && act.planVoyage(st, ctx, ship, p, T.speed * 0.9).iceRisk > 0) continue;
       const n = st.contracts.filter((k) => k.from === p && k.takenBy === null && eco.holdFor(ship.type, k.good) && !act.checkContract(st, ctx, { ...ship, port: p, cargo: null }, k)).length;
-      const w = (n + (B.repositionBonus?.(this, ship, p) || 0)) / (d + 800);
+      const w = (n + (B.repositionBonus?.(this, ship, p) || 0) + counterReposition(this, ship, p)) / (d + 800);
       if (w > 0 && (!best || w > best.w)) best = { p, w };
     }
     if (!best || !this.sail(ship, best.p, T.speed * 0.9)) return false;
@@ -306,11 +360,24 @@ export class Expert {
     this.equip();
     this.laidUp();
     this.parry();
-    this.auction();
+    watch(this); // qui commence à gagner, et le contrer (counter.js)
+    counterDay(this);
+    // Enchères et commandes annulées : les boutons du joueur ; l'IA (et donc un dirigeant) a les siens (sim/auction.js,
+    // sim/yarddeal.js aiTakesDeal).
+    if (c.human) { this.auction(); this.yardDeal(); }
     this.brain.day?.(this, notes);
     this.defend();
+    if (st.t % (30 * D) === 0) this.prune();
+    if (!this.report) return;
     this.marksDaily();
     if (st.t % (30 * D) === 0) this.snapshot();
+  }
+  // Une fois par mois : oublier les navires partis et les campagnes finies (la mémoire d'un dirigeant est sauvegardée).
+  prune() {
+    const own = new Set(this.ships.map((s) => String(s.id)));
+    for (const T of [this.wait, this.idleSince, this.cameFrom, this.retire]) for (const k of T.keys()) if (!own.has(k)) T.delete(k);
+    const live = new Set(plotsAgainst(this.st, this.cid).map((p) => String(p.id)));
+    for (const k of this.threats.keys()) if (!live.has(k)) this.threats.delete(k);
   }
   monthlyFixed() { return this.ships.reduce((s, sh) => s + eco.fixedDayCost(SHIP_TYPES[sh.type], this.c.flag, sh.status, 0, sh.crew) * 30, 0); }
   treasury() {
@@ -319,9 +386,9 @@ export class Expert {
     // Découvert que la banque ne couvre plus : vendre soi-même le navire qui rapporte le moins (à quai et vide), avant
     // qu'elle ne saisisse (elle vend au hasard, et chaque navire saisi baisse encore le plafond de crédit).
     // Même chose quand il ne reste ni trésorerie ni crédit pour le carburant du mois : les navires resteraient à quai.
-    const dry = c.cash + Math.max(0, creditLimit(st, c) - c.debt) < fixed * 0.5 + 300000 && st.t - (this.lastRescue || -1e9) > 20 * D;
+    const dry = c.cash + Math.max(0, creditLimit(st, c) - c.debt) < fixed * 0.5 + 300000 && st.t - (this.mind.rescue ?? -1e9) > 20 * D;
     if ((c.bankNotice || c.cash < -0.8 * seizureLimit(st, c) || dry) && this.ships.length > 1) {
-      this.lastRescue = st.t;
+      this.mind.rescue = st.t;
       const idle = this.ships.filter((s) => s.status !== 'sea' && !s.cargo && (!s.busyWhat || s.status === 'laidup') && !s.dark && !s.contraband);
       const weak = idle.sort((a, b) => this.yieldOf(a.type, eco.ageYears(st, a), a.condition, eco.shipValue(st, a)).roi - this.yieldOf(b.type, eco.ageYears(st, b), b.condition, eco.shipValue(st, b)).roi)[0];
       if (weak && act.sellShip(st, this.ctx, weak.id).ok) this.note(`vend le ${weak.name} pour couvrir un découvert`);
@@ -374,7 +441,10 @@ export class Expert {
   parry() {
     const { st, c } = this;
     for (const p of plotsAgainst(st, this.cid)) {
-      if (p.countered || !this.threats.has(p.id)) continue;
+      // Un joueur pare ce dont la rumeur lui est parvenue ; une IA voit tout ce qui la vise, et rate comme toute IA (une
+      // campagne pas parée, une fois pour toutes : p.aiMissed, sim/plots.js aiPlots).
+      if (p.countered || (!this.leader && !this.threats.has(p.id))) continue;
+      if (this.leader && (p.aiMissed ??= this.misses())) continue;
       const left = p.front === 'image' ? (this.brain.imageCost?.(this, p) ?? 0) : p.impact - p.dealt;
       if (left > p.counter * 1.05 && c.cash > p.counter + this.K.cushion && counterPlot(st, this.cid, p.id).ok) this.note(`pare une campagne (${p.front}) pour ${m(p.counter)}`);
     }
@@ -388,6 +458,16 @@ export class Expert {
       const r = this.withRng((rng) => auctionBid(st, rng, this.cid));
       if (r.outcome === 'won') this.note(`emporte aux enchères un ${SHIP_TYPES[a.type].name} pour ${m(r.price)}`);
     }
+  }
+  // Commande annulée (sim/yarddeal.js) : un modèle que le cerveau veut, à moitié construit, 10 % sous le prix du chantier
+  // et livré en un mois, s'il rapporte, si la flotte a de la place et si le budget garde de la marge.
+  yardDeal() {
+    const { st, c } = this, d = st.yardDeal;
+    if (!yardDealOpen(st) || !this.brain.wantsType?.(this, d.type)) return;
+    if (this.ships.length + st.orders.filter((o) => o.owner === this.cid).length >= this.shipTarget(16)) return;
+    if (this.yieldOf(d.type, 0, 100, d.price).yearly <= 0 || d.price * 1.3 > this.budget()) return;
+    const r = takeYardDeal(st, this.cid, { loan: d.price > c.cash - this.K.cushion });
+    if (r.ok) this.note(`rachète un ${SHIP_TYPES[d.type].name} d'une commande annulée (${m(r.price)})`);
   }
   // Défense : frapper quand une victoire adverse est imminente, dans la fenêtre que laissent les règles (règle n° 1 :
   // tout le monde est prévenu) : la réputation parfaite qui tient (une campagne de presse la fait retomber sous 95),
@@ -417,10 +497,15 @@ export class Expert {
     const { st, c, K } = this;
     if (!(this.brain.campaignsOk?.(this, target, forced) ?? true)) return false;
     if (plotsBy(st, this.cid).some((p) => p.target === target.id)) return false;
+    const last = (this.mind.campT ??= {})[target.id];
+    if (last != null && st.t - last < K.campaignGap * HOURS_PER_DAY) return false;
     const price = campaignPrice(st, target.id, step);
     if (price > c.cash * K.campaignCash || campaignCheck(st, this.cid, { target: target.id, front, step })) return false;
     const r = this.withRng((rng) => orderCampaign(st, rng, this.cid, { target: target.id, front, step }));
-    if (r.ok) this.note(`campagne (${front}, cran ${step}) contre ${target.name} pour ${m(r.price)}`);
+    if (r.ok) {
+      this.mind.campT[target.id] = st.t;
+      this.note(`campagne (${front}, cran ${step}) contre ${target.name} pour ${m(r.price)}`);
+    }
     return r.ok;
   }
 
@@ -471,7 +556,8 @@ export class Expert {
     const value = fleetValue(st, this.cid);
     // Un quart de la ligne de crédit reste libre (carburant, réparations, une amende) : sans elle, un mauvais trimestre
     // finit en navires saisis par la banque.
-    const room = extraDebt ? Math.max(0, Math.min(creditLimit(st, c) * 0.75 - c.debt, value * K.debtShare - c.debt)) : 0;
+    const share = this.grown() ? K.debtShare : Math.max(K.debtShare, K.growDebt);
+    const room = extraDebt ? Math.max(0, Math.min(creditLimit(st, c) * 0.75 - c.debt, value * share - c.debt)) : 0;
     return Math.max(0, c.cash - K.cushion - fixed + room);
   }
   // Acheter le meilleur navire d'occasion qui passe le filtre du cerveau (score : rendement par dollar par défaut).
@@ -502,12 +588,30 @@ export class Expert {
     if (bought) this.retire.add(small.id);
     return bought;
   }
+  // Le chantier le plus avantageux pour ce modèle (actions.YARDS, leurs spécialités). Le coefficient du chantier entre
+  // dans la cote du navire (yardK) : payer moins, c'est aussi valoir moins (valeur nette, revente). Le prix ne compte
+  // donc que pour la trésorerie immobilisée (YARD_CASH) ; s'y ajoutent ce que vaut la spécialité (l'option offerte que
+  // le cerveau ne demandait pas, l'usure plus lente de Rotterdam, la garantie du chantier national, les soutes
+  // pleines) et le fret perdu à attendre la livraison.
+  bestYard(typeId, opts = []) {
+    const { st, c } = this;
+    const daily = Math.max(0, this.yieldOf(typeId, 0, 100, eco.newShipPrice(st, typeId)).yearly) / 365;
+    let best = null;
+    for (const [yard, Y] of Object.entries(act.yardsFor(c))) {
+      const q = act.newBuildQuote(st, c, typeId, yard, opts);
+      const gift = Y.free && !opts.includes(Y.free) ? q.gross * BUILD_OPTIONS[Y.free].price * 0.7 : 0;
+      const extra = q.gross * ((Y.wear ? 0.04 : 0) + (q.warranty ? 0.02 : 0) + (Y.fullTank ? 0.01 : 0));
+      const cost = q.price * YARD_CASH - gift - extra + q.days * daily;
+      if (!best || cost < best.cost) best = { yard, cost };
+    }
+    return best?.yard || act.homeYard(c);
+  }
   orderNew(typeId, opts = []) {
     const { st, c } = this;
-    const yard = act.homeYard(c);
+    const yard = this.bestYard(typeId, opts);
     const price = act.newBuildPrice(st, c, typeId, yard, opts);
     const r = act.orderNewShip(st, this.cid, typeId, yard, null, { opts, loan: price > c.cash - this.K.cushion });
-    if (r.ok) this.note(`commande un ${SHIP_TYPES[typeId].name} neuf (${m(r.price)})`);
+    if (r.ok) this.note(`commande un ${SHIP_TYPES[typeId].name} neuf à ${yard} (${m(r.price)})`);
     return r.ok;
   }
 
@@ -549,4 +653,5 @@ export class Expert {
   }
 }
 
-export const m = (v) => `${(v / 1e6).toFixed(1)} M$`;
+// Les sommes des notes du relevé (outils) : la mise en forme du jeu.
+export const m = (v) => money(v);

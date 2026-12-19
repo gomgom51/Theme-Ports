@@ -9,7 +9,7 @@ import { standing, interestRate, trustCap, virtueCap, repCap, REP_BASE_CAP, STAN
 import { trustTarget } from '../sim/trust.js';
 import { dateOf } from '../sim/util.js';
 import { gradeEl } from './grade.js';
-import { TAKEOVER } from '../sim/takeover.js';
+import { TAKEOVER, repShield } from '../sim/takeover.js';
 import { CLIENTS } from '../data/clients.js';
 import { FLAGS, PORT_IDS } from '../data/ports.js';
 import { imageFactor, IMAGE_PAY, TRUSTED, trustedK } from '../sim/clients.js';
@@ -29,7 +29,7 @@ export function standingEffects(company) {
     T, V,
     rate, rate100: rate - ((100 - T) / 100) * 0.06, // la confiance enlève jusqu'à 6 points au taux
     premium: Math.floor(T), // contrats dont l'exigence de confiance est à votre portée
-    takeoverK: company.blacklisted ? null : Math.min(T, V) * TAKEOVER.odds.rep, // points de chance retirés à un acheteur (sim/takeover.js, takeoverOdds)
+    takeoverK: company.blacklisted ? null : repShield(Math.min(T, V)), // points de chance retirés à un acheteur (sim/takeover.js, takeoverOdds)
     imagePay: IMAGE_CLIENTS.length ? imageFactor(company, IMAGE_CLIENTS[0]) : 1,
     inspectK: IMAGE_PORT ? inspectVirtueK(IMAGE_PORT, V) : 1,
   };
@@ -149,7 +149,7 @@ export function reputationGuide(app) {
           li('Banque : chaque point manquant renchérit le crédit et réduit votre plafond d\'emprunt.', `Votre taux : ${rate1(e.rate)} (${rate1(e.rate100)} à 100).`),
           li('Litiges : plus elle est haute, plus vous gagnez les arbitrages contre un chargeur qui ne paie pas.'),
           li('Prêts sur cargaison et démarchage des chargeurs : meilleures conditions, meilleures chances.'),
-          e.takeoverK != null ? li(`Rachat : vos actionnaires votent l'offre d'un concurrent ; chaque point de réputation (★, la plus basse des deux notes) lui retire ${numMax1(TAKEOVER.odds.rep * 100)} point de chance. Une protection, mais c'est d'abord votre taille qui compte.`, `Pour vous : −${num(Math.round(e.takeoverK * 100))} points.`) : null,
+          e.takeoverK != null ? li(`Rachat : vos actionnaires votent l'offre d'un concurrent ; chaque point de réputation (★, la plus basse des deux notes) lui retire ${numMax1(TAKEOVER.odds.rep * 100)} point de chance, et ${numMax1(TAKEOVER.odds.repTop * 100)} au-dessus de ${TAKEOVER.odds.repKnee}. Une protection, mais c'est d'abord votre taille qui compte.`, `Pour vous : −${num(Math.round(e.takeoverK * 100))} points.`) : null,
         ].filter(Boolean),
         'Chaque livraison à l\'heure la rapproche de sa cible. Les chargeurs placent cette cible selon votre fiabilité face à celle de vos concurrents : moins de faux pas qu\'eux, elle monte ; plus, elle baisse. Les appels d\'offres servis et le premier passage dans un port la poussent un temps au-dessus.',
         'Les retards, les cargaisons avariées, les détentions, les pannes sèches, les contrats abandonnés, les naufrages, les litiges perdus, les navires détournés. Chacun abaisse aussi votre fiabilité, donc votre cible, pendant une dizaine de mois.',
@@ -168,8 +168,8 @@ export function reputationGuide(app) {
         'Elle mène à la victoire « La plus respectée ». Impossible de n\'en soigner qu\'une : l\'armateur efficace qui pollue plafonne, le saint qui livre en retard aussi. La note qui la retient s\'affiche en rouge.',
         [li(`Transporteur de confiance : à ${TRUSTED.rep} ou plus, chaque chargeur vous paie ${pctOf(TRUSTED.pay)} de plus, fixé à la signature (l'aide d'urgence exceptée).`, trustedK(c) > 1 ? `Pour vous : +${pctOf(TRUSTED.pay)}.` : 'Pas encore pour vous.')],
         null, null,
-        h('p.small', { title: `La victoire demande 100 aux deux notes (la conduite ordinaire s'arrête à ${REP_BASE_CAP}, chacun des ${VICTORY.repDeeds} premiers hauts faits ajoute un point), le bureau niveau ${VICTORY.repLevel + 1}, puis tenir ${Math.round(VICTORY.repHoldDays / 30)} mois sans repasser sous ${VICTORY.repHoldFloor}.` },
-          `Victoire : 100 aux deux notes, bureau niveau ${VICTORY.repLevel + 1}, puis ${Math.round(VICTORY.repHoldDays / 30)} mois sans passer sous ${VICTORY.repHoldFloor}.`)),
+        h('p.small', { title: `La victoire demande 100 aux deux notes (la conduite ordinaire s'arrête à ${REP_BASE_CAP}, chacun des ${VICTORY.repDeeds} premiers hauts faits ajoute un point), le bureau niveau ${VICTORY.repLevel + 1}, puis tenir ${Math.round(VICTORY.repHoldDays / 30)} mois : retombée sous 100, il faut y revenir en ${VICTORY.repHoldGrace} jours, sinon le compte à rebours repart de zéro.` },
+          `Victoire : 100 aux deux notes, bureau niveau ${VICTORY.repLevel + 1}, puis ${Math.round(VICTORY.repHoldDays / 30)} mois à 100 (${VICTORY.repHoldGrace} jours pour y revenir).`)),
       scoreCard('☠', 'Infamie', 'Le prix des affaires noires', null, null,
         `Chaque affaire noire ajoute de l'infamie, pour toujours, d'abord dans un dossier secret sans effet. La première cargaison noire trouvée par la douane le rend public (il sort aussi de lui-même à ${BLACKLIST.infamy}) : le plafond de la confiance et de la vertu tombe à 100 − infamie, moins de bons contrats, un crédit plus cher. À ${BLACKLIST.infamy}, liste noire internationale. Le jeu prévient avant chaque affaire.`,
         [], null, null,

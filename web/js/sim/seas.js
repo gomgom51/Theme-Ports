@@ -9,9 +9,7 @@
 // pas. Pas de barème par taille (le propriétaire, 2026-12-17 : « this is making people swarm small boats everywhere ») :
 // la tonne est la mesure ; un navire de cinq ans au plus compte une fois et demie, un navire de plus de vingt ans moitié.
 // Tenir une mer (règle « tant qu'on est premier ») : une mer sans maître va à la compagnie qui y fait plus de la moitié
-// des tonnes, celles des armateurs locaux comprises (SEA_RULE.locals par port de la mer et par an, choix du propriétaire
-// 2026-12-19 : le maître des mers gagnait partout vers trois ans, premier chargeur de six mers sur sept dès la première
-// année ; il faut désormais une vraie flotte dans chaque mer) ; ensuite elle lui reste tant que personne n'en fait plus qu'elle, et passe
+// des tonnes (SEA_RULE.floor au moins en tout) ; ensuite elle lui reste tant que personne n'en fait plus qu'elle, et passe
 // à celle qui la dépasse, jamais à personne (sauf si son maître n'y a plus une tonne, ou sort de la course). Plafond (choix
 // du propriétaire 2026-12-16) : une compagnie tient au plus autant de mers que son niveau de bureau ; à son plafond, elle
 // n'en prend pas d'autre.
@@ -25,7 +23,8 @@ import { HOURS_PER_DAY } from './util.js';
 import { news, lastTrip, levelOf } from './core.js';
 import { shipDwt } from './tech.js';
 import { pctOf } from './format.js';
-import { SEA_IDS, SEAS, seaAt, seaOf, seasOn } from './regions.js';
+import { SEA_IDS, seaAt, seaOf, seasOn } from './regions.js';
+import { leaderSay } from './leadersay.js';
 
 const D = HOURS_PER_DAY, YEAR = 365 * D;
 
@@ -33,8 +32,8 @@ export const SEA_RULE = {
   blockDays: 30,   // un paquet de tonnes…
   blocks: 12,      // …et douze paquets : les douze derniers mois
   fill: 0.5,       // cale remplie à moitié au départ (comme la part solide des records, HONOURS.solidFill)
-  locals: 200000,  // les armateurs locaux : tonnes chargées par port et par an, dans chaque mer (Europe, 11 ports : 2,2 Mt) ;
-                   // choix du propriétaire 2026-12-19 (testé à 100 et 200 kt sur 16 parties d'experts et de dirigeants)
+  floor: 100000,   // une mer sans maître ne se prend pas sous 100 000 t en tout sur douze mois (toutes compagnies ;
+                   // deux cargaisons de Panamax : l'esprit des 12 points d'avant, une estimation à mesurer)
   young: 5, youngK: 1.5, // un navire de 5 ans au plus : ses tonnes comptent ×1,5…
   old: 20, oldK: 0.5,    // …un navire de plus de 20 ans : ×0,5
   kinds: ['contrat', 'negoce', 'aide'],
@@ -93,21 +92,18 @@ export function seaShares(state) {
   if (hit?.key === key) return hit.val;
   const val = SEA_IDS.map((id, ix) => {
     const pts = state.companies.map((c) => ((c.bankrupt && !ghostPts(c)) || !c.seaPts ? 0 : c.seaPts.reduce((a, row) => a + (row[ix] || 0), 0)));
-    return { ix, pts, total: pts.reduce((a, x) => a + x, 0), locals: seaLocals(ix), ruler: rulers[ix] ?? null };
+    return { ix, pts, total: pts.reduce((a, x) => a + x, 0), ruler: rulers[ix] ?? null };
   });
   cache.set(state, { key, val });
   return val;
 }
-// Les tonnes des armateurs locaux d'une mer, sur douze mois (le nombre de ses ports × SEA_RULE.locals).
-export const seaLocals = (ix) => SEAS[ix].ports.length * SEA_RULE.locals;
-// La part de `id` dans tout ce qui charge dans la mer, armateurs locaux compris.
-export const seaShare = (row, id) => (row.total + row.locals > 0 ? row.pts[id] / (row.total + row.locals) : 0);
+export const seaShare = (row, id) => (row.total > 0 ? row.pts[id] / row.total : 0);
 // Mers tenues par une compagnie (maîtres relus chaque jour, seasDaily).
 export const seaHeld = (state, id) => (state.seaRulers || []).filter((r) => r === id).length;
-// Où en est `id` pour prendre une mer : ses tonnes rapportées au seuil (celles du maître à dépasser, ou l'autre moitié,
-// armateurs locaux compris, si elle est à personne) ; au-delà de 1, elle est à lui (si son plafond le permet).
+// Où en est `id` pour prendre une mer : ses tonnes rapportées au seuil (celles du maître à dépasser, ou l'autre moitié
+// si elle est à personne) ; au-delà de 1, elle est à lui (si son plafond le permet).
 export function seaReach(row, id) {
-  const mine = row.pts[id] || 0, bar = row.ruler != null ? row.pts[row.ruler] : row.total - mine + row.locals;
+  const mine = row.pts[id] || 0, bar = row.ruler != null ? row.pts[row.ruler] : row.total - mine;
   return bar > 0 ? mine / bar : mine > 0 ? 1 : 0;
 }
 // La mer qui basculerait le plus vite vers `id` (pas encore à lui, où il a des tonnes), ou null.
@@ -121,17 +117,17 @@ export function seaChaser(state, row, id) {
 }
 
 // Le maître d'une mer selon la règle, à tonnes données (pts) : was, le maître d'avant ; held, les mers tenues par chaque
-// compagnie (pour le plafond, sans compter celle-ci) ; locals, les tonnes de ses armateurs locaux. Une mer sans maître va à
-// la première compagnie en lice si elle y fait plus de la moitié des tonnes, les leurs comprises ; une mer tenue reste à son maître tant que personne
+// compagnie (pour le plafond, sans compter celle-ci). Une mer sans maître va à la première compagnie en lice si elle y
+// fait plus de la moitié des tonnes (SEA_RULE.floor au moins en tout) ; une mer tenue reste à son maître tant que personne
 // n'en fait plus que lui, sinon elle passe à celle qui en fait le plus parmi celles qui le dépassent et ont encore la
 // place. Le maître qui n'y a plus une tonne, ou qui sort de la course, la perd (elle est alors à prendre).
-function ruleOf(state, pts, total, locals, was, held) {
+function ruleOf(state, pts, total, was, held) {
   const cos = state.companies, room = (i) => !cos[i].bankrupt && (held[i] || 0) < seaCap(cos[i]);
   if (was != null && (cos[was]?.bankrupt || !(pts[was] > 0))) was = null;
   if (was == null) {
     let top = -1;
     pts.forEach((x, i) => { if (!cos[i].bankrupt && (top < 0 || x > pts[top])) top = i; });
-    return top >= 0 && pts[top] > 0 && pts[top] * 2 > total + locals && room(top) ? top : null;
+    return top >= 0 && total >= SEA_RULE.floor && pts[top] * 2 > total && room(top) ? top : null;
   }
   let by = was;
   pts.forEach((x, i) => { if (i !== was && x > pts[by] && room(i)) by = i; });
@@ -144,7 +140,7 @@ function nextRulers(state, S, rulers) {
   for (const row of S) {
     const was = out[row.ix] ?? null;
     if (was != null) held[was]--;
-    const is = ruleOf(state, row.pts, row.total, row.locals, was, held);
+    const is = ruleOf(state, row.pts, row.total, was, held);
     if (is != null) held[is]++;
     out[row.ix] = is;
   }
@@ -171,6 +167,8 @@ export function seasDaily(state, notes) {
     if (old?.human && !old.bankrupt) notes.push({ kind: 'sea', company: was, gain: false, text: who
       ? `${R.name} : ${who.name} y a fait plus de tonnes que vous et vous prend la mer (${seaHeld(state, was)} tenues).`
       : `${R.name} : vos navires n'y ont plus rien chargé depuis douze mois, la mer n'est plus à vous (${seaHeld(state, was)} tenues).` });
+    // Un dirigeant de l'ordinateur le dit de sa voix (sim/leadersay.js) : il vous la prend, ou vous la lui prenez.
+    if (who && old) { leaderSay(state, who, old, 'sea', { sea: R.name }); leaderSay(state, old, who, 'lostSea', { sea: R.name }); }
   }
 }
 
@@ -218,7 +216,7 @@ export function seaThreats(state, ctx, id) {
     for (const e of [...list].sort((a, b) => a.at - b.at)) {
       pts[e.co] += e.pts;
       total += e.pts;
-      const is = ruleOf(state, pts, total, row.locals, id, held);
+      const is = ruleOf(state, pts, total, id, held);
       if (is === id) continue;
       lost = { at: e.at, by: is };
       break;

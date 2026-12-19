@@ -1,0 +1,170 @@
+// À quel point une compagnie est proche de chaque victoire (choix du propriétaire, 2026-12-18 : « un système fiable qui
+// mesure à quel point un joueur est proche de la victoire : pas seulement les étapes, mais aussi l'avancement de chaque
+// étape ; un joueur de la légende à zéro record mais à 90 % de les atteindre est à 90 % »). Les médailles
+// (victory.js victoryProgress) comptent les étapes finies ; cette échelle donne aussi le crédit d'une étape à moitié faite.
+// Elle sert aux cerveaux de l'ordinateur (repérer qui commence à gagner et le contrer, sim/brains/counter.js), au juge du
+// cap (sim/course.js) et au conseiller qui dit qui mène (sim/advisors.js). Les alertes officielles à 75 et 90 % (règle
+// n° 1) restent sur les médailles ; un dirigeant de l'ordinateur les dit de sa voix (sim/leadersay.js).
+//
+// « Seul maître à bord » (le propriétaire : « toutes les mers en %, et le niveau du joueur, la clé pour pouvoir gagner ») :
+// chaque mer en % (tenue : 100 ; sinon ses tonnes rapportées à ce qu'il faut pour la prendre, seaReach), la moyenne des
+// VICTORY.domSeas meilleures ; le niveau de bureau vers celui qui ouvre ces mers (une mer par niveau), au prorata des
+// actifs vers le niveau suivant ; le compte à rebours. Racheter tout le monde : 100.
+// « Compagnie légendaire » : chaque record en % (tenu : 100 ; libre : sa valeur rapportée au seuil ; tenu par un autre :
+// sa valeur ou sa part solide rapportée à ce qu'il faut pour le prendre), la moyenne des VICTORY.legendRecords meilleurs ;
+// le compte à rebours.
+// « La plus respectée » : la réputation de 50 à 100 ; les hauts faits (chacun à son avancement, les meilleurs) ; le niveau
+// vers VICTORY.repLevel ; le compte à rebours.
+// « La flotte fantôme » : l'infamie vers la liste noire ; les étoiles vers ✮4 dans chaque pays de la famille ; l'ordre des
+// mers vers sa ligne ; le compte à rebours ; la traction.
+// Chaque chemin : la moyenne de ses parts, de 0 à 1. Le rythme (mois avant la victoire au train des douze derniers mois)
+// se lit dans company.closeLog, un relevé par mois (closenessMonthly).
+import { HOURS_PER_DAY } from './util.js';
+import { assetWorth, levelOf, infamyTotal } from './core.js';
+import { OFFICE_TIERS } from '../data/offices.js';
+import { VICTORY, VICTORY_KINDS, victoryOn, activeCompanies, dominationRivals, shadowLead } from './victory.js';
+import { seaShares, seaReach, seaCap } from './seas.js';
+import { RECORDS, RECORD_IDS, recordHolder, recordSolid, stealFloor, DEEDS, DEED_IDS, hon } from './honours.js';
+import { DARK_FLAGS, starIn } from './mafia.js';
+import { BLACKLIST } from './shadow.js';
+import { orderOf, ORDER } from './order.js';
+
+const D = HOURS_PER_DAY, MONTH = (365 / 12) * D;
+const clamp01 = (v) => Math.max(0, Math.min(1, v || 0));
+const avg = (xs) => (xs.length ? xs.reduce((a, x) => a + x, 0) / xs.length : 0);
+const best = (xs, n) => avg([...xs].sort((a, b) => b - a).slice(0, n).concat(new Array(Math.max(0, n - xs.length)).fill(0)));
+
+export const CLOSE_LOG = 13; // relevés mensuels gardés (douze mois de rythme)
+
+// Le niveau de bureau vers le niveau `want` (index) : les niveaux atteints, plus la part des actifs vers le suivant.
+export function levelReach(state, c, want) {
+  if (want <= 0) return 1;
+  const k = levelOf(c);
+  if (k >= want) return 1;
+  const lo = OFFICE_TIERS[k].min, hi = OFFICE_TIERS[k + 1]?.min ?? lo;
+  const f = hi > lo ? clamp01((assetWorth(state, c.id) - lo) / (hi - lo)) : 0;
+  return clamp01((k + f) / want);
+}
+
+// Les sept mers en % pour une compagnie (tenue : 1 ; sinon seaReach, sous 1), dans l'ordre de SEA_IDS.
+export function seaPct(state, c) {
+  return seaShares(state).map((row) => (row.ruler === c.id ? 1 : Math.min(0.99, seaReach(row, c.id))));
+}
+
+// Un record en % pour une compagnie : tenu, 1 ; libre, sa valeur rapportée au seuil ; tenu par un autre, le meilleur des
+// deux chemins pour le prendre (une valeur plus haute que la sienne, ou une part solide plus grande dès la moitié du seuil).
+export function recordReach(state, id, c) {
+  const R = RECORDS[id], h = recordHolder(state, id), v = R.value(state, c);
+  if (h?.holder === c.id) return 1;
+  if (!h) return Math.min(0.99, v / Math.max(1, R.min()));
+  const s = recordSolid(state, id, c), hs = h.solid ?? h.value;
+  const honest = s / Math.max(1, stealFloor(id), hs + 1);
+  const better = R.binary ? 0 : Math.min(v / Math.max(1, R.min(), h.value + 1), s / Math.max(1, hs));
+  return Math.min(0.99, Math.max(honest, better));
+}
+
+// Le compte à rebours d'un chemin, de 0 à 1.
+function holdOf(state, c, kind) {
+  const since = kind === 'domination' ? c.domHold?.since : kind === 'reputation' ? c.repHold?.since
+    : kind === 'legend' ? c.legendHold?.since : state.shadowHold?.since;
+  if (since == null || (kind === 'shadow' && !(c.blacklisted && state.shadowHold))) return 0;
+  const days = { domination: VICTORY.domHoldDays, reputation: VICTORY.repHoldDays, legend: VICTORY.legendHoldDays, shadow: VICTORY.shadowHoldDays }[kind];
+  return clamp01((state.t - since) / D / days);
+}
+
+// Proche de quoi, et pourquoi : { frac, parts: [{ key, frac }], … le détail de chaque chemin }. null : chemin fermé.
+export function closeness(state, c, kind) {
+  if (!victoryOn(state, kind) || c.bankrupt) return null;
+  const hold = holdOf(state, c, kind);
+  if (kind === 'domination') {
+    const r = dominationRivals(state, c);
+    const seas = seaPct(state, c);
+    const top = best(seas, VICTORY.domSeas);
+    const level = levelReach(state, c, VICTORY.domSeas - 1); // une mer par niveau (seaCap) : le niveau 5 (index 4) pour cinq mers
+    const held = seas.filter((x) => x >= 1).length;
+    if (r.counted.length && !r.left.length) return { kind, frac: 1, parts: [{ key: 'buyout', frac: 1 }], seas, held, level, cap: seaCap(c) };
+    const parts = [{ key: 'seas', frac: top }, { key: 'level', frac: level }, { key: 'hold', frac: hold }];
+    return { kind, frac: avg(parts.map((p) => p.frac)), parts, seas, held, level, cap: seaCap(c) };
+  }
+  if (kind === 'legend') {
+    const recs = RECORD_IDS.map((id) => ({ id, frac: recordReach(state, id, c) }));
+    const top = best(recs.map((r) => r.frac), VICTORY.legendRecords);
+    const parts = [{ key: 'records', frac: top }, { key: 'hold', frac: hold }];
+    return { kind, frac: avg(parts.map((p) => p.frac)), parts, records: recs, held: recs.filter((r) => r.frac >= 1).length };
+  }
+  if (kind === 'reputation') {
+    const rep = c.repHold ? 1 : clamp01((c.reputation - 50) / 50);
+    const H = hon(c);
+    const deeds = DEED_IDS.map((id) => (H.deeds?.[id] ? 1 : clamp01(DEEDS[id].progress(state, c).frac)));
+    const parts = [{ key: 'rep', frac: rep }, { key: 'deeds', frac: best(deeds, VICTORY.repDeeds) },
+      { key: 'level', frac: levelReach(state, c, VICTORY.repLevel) }, { key: 'hold', frac: hold }];
+    return { kind, frac: avg(parts.map((p) => p.frac)), parts, done: deeds.filter((x) => x >= 1).length };
+  }
+  // la flotte fantôme
+  const list = c.blacklisted ? 1 : clamp01(infamyTotal(c) / BLACKLIST.infamy);
+  const stars = DARK_FLAGS.map((f) => clamp01(starIn(c, f) / 4));
+  const order = clamp01((ORDER.rest - orderOf(state)) / (ORDER.rest - VICTORY.shadowOrder));
+  const parts = [{ key: 'list', frac: list }, { key: 'stars', frac: avg(stars) }, { key: 'order', frac: order },
+    { key: 'hold', frac: hold }, { key: 'pull', frac: shadowLead(state, c).frac }];
+  return { kind, frac: avg(parts.map((p) => p.frac)), parts, family: stars.filter((x) => x >= 1).length };
+}
+
+// La compagnie la plus proche d'une victoire, quelle qu'elle soit : { c, kind, frac, info, next } (next : la plus proche
+// des autres compagnies, tous chemins confondus, ou 0). null s'il n'y a personne.
+const fronts = new WeakMap(); // un calcul par jour de jeu (les cerveaux le lisent chacun)
+export function frontRunner(state, kinds = VICTORY_KINDS) {
+  const key = `${Math.floor(state.t / D)}:${kinds.join(',')}`, hit = fronts.get(state);
+  if (hit?.key === key) return hit.val;
+  const rows = rowsOf(state, kinds);
+  const val = rows.length ? { ...rows[0], next: rows[1]?.frac ?? 0, rows } : null;
+  fronts.set(state, { key, val });
+  return val;
+}
+// Chaque compagnie à son chemin le plus proche, de la plus proche à la moins proche.
+function rowsOf(state, kinds) {
+  const rows = [];
+  for (const c of activeCompanies(state)) {
+    let top = null;
+    for (const k of kinds) {
+      const x = closeness(state, c, k);
+      if (x && (!top || x.frac > top.info.frac)) top = { c, kind: k, frac: x.frac, info: x };
+    }
+    if (top) rows.push(top);
+  }
+  rows.sort((a, b) => b.frac - a.frac);
+  return rows;
+}
+
+// Qui menace une compagnie (choix du propriétaire, 2026-12-18 : « regarder qui commence à gagner ») : la concurrente la
+// plus proche d'une victoire, quand elle en est à LEAD_RULE.front au moins, avec LEAD_RULE.ahead d'avance sur la
+// compagnie qui regarde (son chemin le plus proche). Les cerveaux la contrent (sim/brains/counter.js) ; le conseiller la
+// nomme (sim/advisors.js). D'abord « d'avance sur toutes les autres » : aux premières parties d'essai, deux compagnies
+// au coude à coude (l'ombre et le maître des mers) ne laissaient jamais personne 15 points devant, et personne ne contrait.
+export const LEAD_RULE = { front: 0.5, ahead: 0.15 };
+export function threatTo(state, c) {
+  const F = frontRunner(state);
+  if (!F) return null;
+  const mine = F.rows.find((r) => r.c.id === c.id)?.frac ?? 0;
+  const top = F.rows.find((r) => r.c.id !== c.id);
+  return top && top.frac >= LEAD_RULE.front && top.frac - mine >= LEAD_RULE.ahead ? { ...top, mine } : null;
+}
+
+// Le 1er du mois : un relevé par compagnie (chaque chemin ouvert), les CLOSE_LOG derniers gardés.
+export function closenessMonthly(state) {
+  for (const c of activeCompanies(state)) {
+    const f = {};
+    for (const k of VICTORY_KINDS) { const x = closeness(state, c, k); if (x) f[k] = Math.round(x.frac * 1000) / 1000; }
+    (c.closeLog ??= []).push({ t: state.t, f });
+    if (c.closeLog.length > CLOSE_LOG) c.closeLog.splice(0, c.closeLog.length - CLOSE_LOG);
+  }
+}
+// Mois avant la victoire au rythme des douze derniers mois (ou depuis le premier relevé) ; null : pas d'élan.
+export function paceOf(state, c, kind) {
+  const log = c.closeLog || [], now = closeness(state, c, kind);
+  if (!now || log.length < 2) return null;
+  const old = log.find((e) => state.t - e.t <= 12.5 * MONTH && e.f[kind] != null);
+  if (!old) return null;
+  const months = (state.t - old.t) / MONTH, gain = now.frac - old.f[kind];
+  if (months < 1 || gain <= 0) return null;
+  return Math.max(0, Math.round((1 - now.frac) / (gain / months)));
+}

@@ -3,6 +3,62 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.051
+
+Computer rivals get faces and a will to win: four named leaders who pick a victory, change course when it fails, and
+team up against whoever starts to win. « Maître des mers » goes back to its 100 000 t floor and asks for 5 seas of 7,
+the most respected victory gets new rules, and shadow companies get three costly moves. **None of this is
+balance-tested**: the leaders and every computer change, the 5 seas, the three respect rules, the full aid call and the
+family moves all wait for the test games that follow this release.
+
+### New
+
+- **Four computer leaders:** Prince Zafir « l'Acheteur » (Sabre d'Or Holding, Dubaï), Akinyi Odhiambo « la Gardienne »
+  (Kijani Shipping, Mombasa), Doña Lucía Ferrer « la Madrina » (Colibrí Transportes, Puerto La Cruz) and Hector Lebrun
+  « le Collectionneur » (Cabinet des Mers, Le Havre), each with a portrait, a motto and three plans (one victory most of
+  the time, two others sometimes, one never). In the new-game screen each computer seat takes « Dirigeant au hasard » or
+  a leader of your choice. Their rival card shows who they are and what they usually aim for.
+- **Leaders change course:** every three months from month 18, a judge compares each company with the others. A
+  leader far behind twice switches to a plan where it is still in the race (at most once in two years), and the news
+  says « X change de cap ». Your advisor warns you too when you are far behind (at most every six months), and suggests
+  another path only if you are in the race there.
+- **Leaders counter whoever starts to win:** every leader watches who is close to a victory and works against
+  them: loading in the sole master's weakest sea and its own strongest one, going after the legend's records, smearing
+  the respected company, reporting a shadow company's shady clients. Once a countdown runs, they go all in. Your
+  advisor's « En tête » line names who leads.
+- **Leaders speak:** their portrait appears in the talking box when they act against you, parry, suffer, or near
+  victory (the same 75 % and 90 % alerts, in their voice).
+- **Leaders build up first:** they earn money and grow their fleet before paying for their goal, and a leader aiming
+  for legend also takes shady work and embargoed destinations with part of its fleet.
+- **« Maître des mers »: 5 seas of 7, traffic floor back to 100 000 t.** The local shipowners of v0.050 are gone: a sea
+  nobody holds goes again to the company that loads more than half of its tonnes, once it sees 100 000 t in all. With
+  one sea per office level, the victory now needs office level 5.
+- **« La plus respectée »: back to 100 within 30 days.** The six months start at a perfect 100, as before. If your
+  reputation falls under 100, you have 30 days to get back (the days keep counting); miss it and the six months start
+  over. The deadline shows in the important notifications. This replaces « never under 95 ».
+- **The council's backing (« Le conseil vous soutient »):** at its yearly session, a council seat whose six months are
+  running can choose its own backing instead of a measure for the world: for 90 days its reputation counts 5 points
+  higher for the hold (never above 100). That year the world gets no measure and the order of the seas no lift. Every
+  player is told.
+- **Loyal shareholders:** against a buyout offer, each reputation point up to 85 still takes 0.3 point off the odds;
+  each point above 85 now takes 2.3 (a company at 100 is 60 points harder to buy, was 30).
+- **« Main tendue »: an aid call answered in full counts double.** Deliver every contract of one emergency call and
+  each delivery counts 2 for the deed (a note tells you when it happens).
+- **Shadow companies' family moves:** a blacklisted company that is « de la famille » (✮4) in the four embargoed
+  countries can pay for three moves, each six months, once a year, announced to all: « Loi du silence » (30 M$: reporting
+  a shady shipper no longer lifts the order of the seas), « Conseil acheté » (40 M$: the council rejects every measure)
+  and « Douane à la solde » (20 M$: customs tips on its ships are wasted). Losing a ✮4 ends them.
+- **Mombasa becomes a green city**, and Djibouti takes its place as a Mafia home port (big version). A saved company
+  in either port gets its new perk on load.
+
+### Fixed
+
+- **A respected company was smeared every day.** Symptom: a computer rival launched a press campaign against the
+  company close to a victory, the target parried it, and a new one came the next morning, about a hundred in two and a
+  half years, draining its cash until it was bought out. Cause: a parried campaign ends at once, and the computer had
+  no wait before attacking the same target again. Guard: a computer company now waits 30 days after its last campaign
+  against a target before the next one (`BASE.campaignGap`), parried or not.
+
 ## v0.050
 
 A ship's condition is now a **defects logbook**: each worn part shows its own issues, their effects at sea and which

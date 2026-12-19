@@ -79,6 +79,10 @@ export const COUNCIL = {
   charter: 0.1,       // « charte » : fret des marchandises utiles en plus, du pétrole en moins
   hunt: 1.5,          // « chasse aux trafics » : × les chances que la douane trouve un colis ou une cargaison noire, partout
   ask: 30,            // jours avant de redemander sa mesure à un joueur qui a fermé la fenêtre sans choisir
+  // « Le conseil vous soutient » (choix du propriétaire 2026-12-19, son « super power ») : au tour de l'année, le siège
+  // peut se choisir lui-même plutôt qu'une mesure pour le monde, pendant que sa réputation parfaite tient.
+  backDays: 90,       // jours de soutien, dès le choix
+  backBoost: 5,       // points de réputation en plus pour tenir « La plus respectée » (jamais plus de 100)
 };
 // Mesure id en vigueur ? Pour un tirage (departT : le jour du départ du navire), seulement si elle avait été annoncée
 // avant le départ (règle n° 1). Pour un écran (departT absent), dès son annonce : mieux vaut prévenir trop tôt.
@@ -86,6 +90,11 @@ export function councilOn(state, id, departT = null) {
   const m = state.council?.m;
   if (!m || m.id !== id || state.t >= m.end) return false;
   return departT == null || (m.start <= state.t && m.at <= departT);
+}
+// Le conseil soutient cette compagnie aujourd'hui (sa réputation compte COUNCIL.backBoost de plus pour la tenue) ?
+export function councilBacks(state, cid) {
+  const m = state.council?.m;
+  return !!m && m.id === 'soutien' && m.by === cid && state.t < m.end;
 }
 // Charte des cargaisons propres : fret d'un contrat proposé pendant la mesure (figé à l'offre).
 export function charterK(state, good) {
@@ -103,6 +112,12 @@ export const PREMIUM_SHARE = 0.29;
 const round1 = (x) => Math.round(x * 10) / 10;
 
 export const orderOf = (state) => state.seaOrder?.v ?? ORDER.rest;
+// Un coup de la famille (sim/family.js) en cours : celui de la compagnie cid, ou de n'importe laquelle (cid absent). Lu là
+// où chaque règle se calcule : la dénonciation (sim/clients.js), le conseil (sim/council.js), le tuyau à la douane
+// (sim/plots.js). familyEnd : le jour où il finit (0 s'il n'y en a pas).
+const familyUntil = (c, id) => (c.bankrupt ? 0 : c.family?.until?.[id] ?? 0);
+export const familyEnd = (state, id, cid = null) => Math.max(0, ...state.companies.filter((c) => cid == null || c.id === cid).map((c) => familyUntil(c, id)));
+export const familyOn = (state, id, cid = null) => familyEnd(state, id, cid) > state.t;
 // Valeur d'une règle pour un niveau d'ordre v (ligne droite entre 0, 60 et 100).
 export function slideAt(v, [a, b, c]) {
   const r = ORDER.rest;
