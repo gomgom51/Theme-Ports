@@ -9,7 +9,9 @@ import { SHIP_TYPES } from '../data/ships.js';
 import { DEFECTS } from '../data/defects.js';
 import { TECH_TRUST } from '../data/tech.js';
 import { HOURS_PER_DAY, START_YEAR, yearOf, rand01 } from './util.js';
-import { news, changeVirtue, portName, shipsOf } from './core.js';
+import { news, changeVirtue, portName, shipsOf, book } from './core.js';
+import { moveOrder, orderK } from './order.js';
+import { starIn, DARK_FLAGS } from './mafia.js';
 import { defectsOf } from './defects.js';
 import { isElectric } from './tech.js';
 import { hon } from './honours.js';
@@ -37,6 +39,14 @@ export const SHOW = {
   // l'entretien (par niveau), port d'attache dans le pays du salon. Rien n'est montré avant : ce n'est qu'un bonus
   // (règle n° 1) ; les résultats disent pourquoi.
   fav: { virtue: 0.5, luck: 1, seasoned: 3, seasonedW: 1, careW: 1, homeW: 2 },
+  // Le brûlot (choix du propriétaire, 2026-12-19 : « an option for the shadow fleet to sabotage the parade, and earn some
+  // chaos points », « make it fail for the nice guys » ; de la proposition, il n'a gardé que le brûlot qui fait annuler
+  // tout le défilé) : une compagnie à ✮`star` ou plus dans un gang paie `price` avant le jour dit. Le 1er janvier, le
+  // défilé est annulé pour tous (ni vertu ni Pavillon d'honneur) et l'ordre des mers recule de ORDER.moves.fireship, à sa
+  // traction. Pris (chances `caught` × la douane de l'ordre des mers, fixées à l'achat) : le défilé a lieu, son nom au
+  // journal, vertu −`virtue`, amende `fine` × le prix, l'ordre remonte de ORDER.moves.foiled. Un brûlot par salon.
+  // L'ordinateur de l'ombre en envoie un `aiDays` jours avant, une fois sur `aiOdds`, s'il a `aiCash` fois le prix.
+  fireship: { price: 6e6, star: 2, caught: 0.25, virtue: 6, fine: 0.5, aiDays: 20, aiOdds: 0.5, aiCash: 3 },
 };
 
 // Début (heure de jeu) du 1er janvier d'une année.
@@ -90,6 +100,58 @@ export function reachT(state, ctx, ship, port) {
 }
 // À quai au port du salon, le jour dit.
 const present = (ship, port) => ship.status === 'port' && ship.port === port && !ship.seized && !ship.hijacked;
+
+// ---------- Le brûlot ----------
+// Chances d'être pris aujourd'hui (celles de la douane suivent l'ordre des mers, sim/order.js).
+export const fireshipOdds = (state) => Math.min(0.9, SHOW.fireship.caught * orderK(state, 'customs'));
+export const fireshipStar = (c) => Math.max(0, ...DARK_FLAGS.map((f) => starIn(c, f)));
+// Pourquoi une compagnie ne peut pas envoyer de brûlot (null : elle peut).
+export function fireshipWhy(state, cid) {
+  const S = showOf(state), c = state.companies[cid], F = SHOW.fireship;
+  if (!S || !showOpen(state)) return 'Aucun salon naval annoncé.';
+  if (S.fireship?.cid === cid) return 'Votre brûlot attend le jour dit.';
+  if (S.fireship) return 'Le défilé a déjà son brûlot.';
+  if (fireshipStar(c) < F.star) return `Il faut ✮${F.star} dans un gang.`;
+  if (c.cash < F.price) return 'Trésorerie insuffisante.';
+  return null;
+}
+export function sendFireship(state, cid) {
+  const why = fireshipWhy(state, cid);
+  if (why) return fail(why);
+  const c = state.companies[cid], F = SHOW.fireship;
+  book(state, c, -F.price, 'divers');
+  state.boatShow.fireship = { cid, odds: fireshipOdds(state), price: F.price };
+  return { ok: true };
+}
+// L'ordinateur de l'ombre, un jour avant le salon : un brûlot si d'autres y défilent et que sa caisse le permet.
+function aiFireship(state) {
+  const S = state.boatShow, F = SHOW.fireship;
+  if (!S || S.fireship || Math.round((S.t - state.t) / D) !== F.aiDays) return;
+  for (const c of state.companies) {
+    if (c.human || c.bankrupt || c.ai?.leaning !== 'ombre' || c.cash < F.price * F.aiCash) continue;
+    if (!Object.entries(S.entries).some(([k, ids]) => Number(k) !== c.id && ids.length)) continue;
+    if (rand01(state.seed, 'brulot-ia', S.year, c.id) >= F.aiOdds || fireshipWhy(state, c.id)) continue;
+    sendFireship(state, c.id);
+    return;
+  }
+}
+// Le jour dit : le brûlot brûle (défilé annulé) ou il est pris (le défilé a lieu) : { cancelled, last } (last : pour la
+// cérémonie, qui l'a envoyé, pris ou non, l'amende).
+function fireship(state, S) {
+  const F = S.fireship, c = state.companies[F?.cid];
+  if (!F || !c) return { cancelled: false, last: null };
+  if (rand01(state.seed, 'brulot', S.year) < F.odds) {
+    const fine = Math.round((F.price * SHOW.fireship.fine) / 1e4) * 1e4;
+    changeVirtue(c, -SHOW.fireship.virtue, 'scandales');
+    book(state, c, -fine, 'sinistres');
+    moveOrder(state, 'foiled', F.cid);
+    news(state, `Salon naval ${S.year} : un brûlot intercepté dans la rade de ${portName(S.port)}, ${c.name} est démasquée. Le défilé a lieu.`, { company: F.cid, kind: 'disaster' });
+    return { cancelled: false, last: { cid: F.cid, caught: true, fine } };
+  }
+  moveOrder(state, 'fireship', F.cid);
+  news(state, `Salon naval ${S.year} : un brûlot en flammes dans la rade de ${portName(S.port)}, le défilé est annulé.`, { kind: 'disaster' });
+  return { cancelled: true, last: { cid: F.cid, caught: false } };
+}
 
 // ---------- Inscriptions (joueur et ordinateur) ----------
 const fail = (msg) => ({ ok: false, msg });
@@ -147,6 +209,7 @@ function aiEntries(state, ctx) {
 // ---------- Chaque jour : l'annonce, puis le jugement le 1er janvier ----------
 export function boatShowDaily(state, ctx, notes) {
   if (state.boatShow && state.t >= state.boatShow.t) judge(state);
+  aiFireship(state);
   const y = yearOf(state.t) + 1, t = yearStart(y), left = (t - state.t) / D;
   if (state.boatShow || state.boatShowLast?.year === y || y <= START_YEAR || left > SHOW.notice || left < SHOW.minNotice) return;
   const last = state.boatShowLast?.port;
@@ -181,6 +244,12 @@ function pickFavourite(state, S, cands) {
 // d'honneur au plus beau total.
 function judge(state) {
   const S = state.boatShow, results = {}, cands = [];
+  const fire = fireship(state, S);
+  if (fire.cancelled) {
+    state.boatShowLast = { year: S.year, port: S.port, results, winners: [], best: 0, fav: null, fireship: fire.last };
+    state.boatShow = null;
+    return;
+  }
   for (const [key, ids] of Object.entries(S.entries)) {
     const cid = Number(key), c = state.companies[cid];
     if (!c || c.bankrupt || !ids.length) continue;
@@ -217,6 +286,6 @@ function judge(state) {
   else if (names.length) news(state, `Salon naval ${S.year} à ${portName(S.port)} : ${names.length} compagnies se partagent le Pavillon d'honneur, ${best} ⚓ chacune au défilé (${names.join(', ')}).`, { kind: 'event' });
   const favCid = fav ? Number(Object.keys(results).find((k) => results[k].rows.includes(fav.row))) : null;
   if (fav) news(state, `Salon naval ${S.year} : coup de cœur du jury pour le ${fav.row.name} (${state.companies[favCid].name}).`, { company: favCid, kind: 'event' });
-  state.boatShowLast = { year: S.year, port: S.port, results, winners, best, fav: fav ? { cid: favCid, id: fav.row.id } : null };
+  state.boatShowLast = { year: S.year, port: S.port, results, winners, best, fav: fav ? { cid: favCid, id: fav.row.id } : null, fireship: fire.last };
   state.boatShow = null;
 }

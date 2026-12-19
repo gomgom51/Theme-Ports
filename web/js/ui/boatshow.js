@@ -3,12 +3,13 @@
 // Les ancres notent l'allure d'un navire (pas l'étoile d'or, qui est la réputation) : dessins web/img/salon/
 // (tools/icons/salon.mjs), pleine, vide, et celle du coup de cœur du jury.
 import { SHIP_TYPES } from '../data/ships.js';
-import { SHOW, showOf, showOpen, entriesOf, showAnchors, afterRepair, reachT, canEnter, enterShow, leaveShow } from '../sim/boatshow.js';
+import { SHOW, showOf, showOpen, entriesOf, showAnchors, afterRepair, reachT, canEnter, enterShow, leaveShow, fireshipOdds, fireshipStar, fireshipWhy, sendFireship } from '../sim/boatshow.js';
+import { ORDER } from '../sim/order.js';
 import { HONOURS, DEEDS, hon } from '../sim/honours.js';
 import { shipsOf, portName } from '../sim/core.js';
 import { defectName } from '../sim/defects.js';
 import * as eco from '../sim/economy.js';
-import { h, dialog, money, numMax1 } from './dom.js';
+import { h, dialog, confirmBox, money, numMax1 } from './dom.js';
 import { artForShip } from './shipart.js';
 import { logoBadge } from './logos.js';
 import { deedIcon } from './trophyart.js';
@@ -68,6 +69,31 @@ function shipRow(app, S, ship, mine, redraw) {
   ]);
 }
 
+// Le brûlot (sim/boatshow.js SHOW.fireship), sous la fenêtre des inscriptions, pour une compagnie à ✮2 ou plus dans un
+// gang seulement : ce qu'il fait, les chances d'être pris et ce que cela coûte, avant de payer (règle n° 1).
+function fireBlock(app, S, redraw) {
+  const { state } = app, cid = app.ui.activeCompany, F = SHOW.fireship;
+  const mine = S.fireship?.cid === cid;
+  if (!mine && fireshipStar(state.companies[cid]) < F.star) return null;
+  const pct = Math.round((mine ? S.fireship.odds : fireshipOdds(state)) * 100), fine = Math.round((F.price * F.fine) / 1e4) * 1e4;
+  const caught = `Pris (${pct} %, selon l'ordre des mers) : le défilé a lieu, votre nom au journal, vertu −${F.virtue}, amende de ${money(fine)}.`;
+  if (mine) return h('div.bs-fire', [h('div.bs-fire-text', [h('b', '🧨 Votre brûlot attend dans la rade'), h('div', 'Le 1er janvier, le défilé sera annulé pour tous.'), h('div.small', caught)])]);
+  const why = fireshipWhy(state, cid);
+  const send = async () => {
+    if (!(await confirmBox('Envoyer un brûlot ?', `${money(F.price)} tout de suite. ${caught}`, `Envoyer · ${money(F.price)}`, { dark: true }))) return;
+    app.act(() => sendFireship(state, cid));
+    redraw();
+  };
+  return h('div.bs-fire', [
+    h('div.bs-fire-text', [
+      h('b', '🧨 Un brûlot dans la rade'),
+      h('div', `Le défilé est annulé pour tous : ni vertu ni Pavillon d'honneur cette année. L'ordre des mers recule de ${-ORDER.moves.fireship}.`),
+      h('div.small', caught),
+    ]),
+    why ? h('span.small', why) : h('button.btn.small', { onclick: send }, `Envoyer le brûlot · ${money(F.price)}`),
+  ]);
+}
+
 // La fenêtre des inscriptions (carte des opportunités, notification, salon naval).
 export function boatShowDialog(app) {
   const { state } = app, cid = app.ui.activeCompany, S = showOf(state);
@@ -98,6 +124,7 @@ export function boatShowDialog(app) {
       h('div.bs-deed', [h('span.deed-medal', [h('span.deed-ribbon'), h('span.deed-disc', { html: deedIcon('pavois', DEEDS.pavois.icon) })]), h('div.bs-deed-text', [h('div', [h('b', `Haut fait « ${DEEDS.pavois.name} » : `), `remporter ${HONOURS.pavois} Pavillons d'honneur.`]), h('div.small', [h('b', 'Avantage :'), ' ', h('span', DEEDS.pavois.perk)])]),
         deed ? h('b.good', 'Gagné') : h('span.bs-bar', [h('i', { style: `width: ${Math.round(Math.min(1, wins / HONOURS.pavois) * 100)}%` })]), deed ? null : h('b', `${wins} / ${HONOURS.pavois}`)]),
       rivals.length ? h('div.bs-rivals', [h('span', 'Déjà inscrits :'), ...rivals.flatMap((c) => [h('span.opp-logo', { html: logoBadge(c.logo, c.color, 18) }), h('span', { 'data-no-tr': '' }, c.name), h('span.muted', `(${entriesOf(state, c.id).length})`)])]) : null,
+      fireBlock(app, S, redraw),
     ].filter(Boolean));
   };
   redraw();
@@ -144,11 +171,13 @@ export function boatShowResults(state, cid, year) {
   if (!L || L.year !== year) return null;
   const mine = L.results[cid];
   const ranking = Object.entries(L.results).map(([k, r]) => ({ c: state.companies[k], r })).filter((x) => x.c).sort((a, b) => b.r.total - a.r.total).slice(0, 4);
-  const won = L.winners.includes(cid), fav = L.fav;
+  const won = L.winners.includes(cid), fav = L.fav, fire = L.fireship, burned = fire && !fire.caught;
+  const fireCo = fire && state.companies[fire.cid];
   const favRow = fav ? L.results[fav.cid]?.rows.find((r) => r.id === fav.id) : null;
   return h('div.bs-results', [
-    h('div.tech-head', [h('span.tech-big', '🚢'), h('div', [h('h3', `Le défilé à ${portName(L.port)}`), h('p.muted', pips(won ? `Pavillon d'honneur pour vous : ${L.best} ⚓ en tout, 💚 +${SHOW.prize} de plus.` : L.winners.length ? `Pavillon d'honneur : ${L.winners.map((w) => state.companies[w]?.name).join(', ')}, ${L.best} ⚓.` : 'Personne n\'a défilé cette année.'))])]),
-    mine ? h('div.bs-rows.small', mine.rows.map((r) => h('div.bs-res', [
+    h('div.tech-head', [h('span.tech-big', '🚢'), h('div', [h('h3', `Le défilé à ${portName(L.port)}`), h('p.muted', pips(burned ? `🧨 Un brûlot en flammes dans la rade de ${portName(L.port)} : le défilé est annulé.` : won ? `Pavillon d'honneur pour vous : ${L.best} ⚓ en tout, 💚 +${SHOW.prize} de plus.` : L.winners.length ? `Pavillon d'honneur : ${L.winners.map((w) => state.companies[w]?.name).join(', ')}, ${L.best} ⚓.` : 'Personne n\'a défilé cette année.'))])]),
+    fire?.caught && fireCo ? h('p.small', fire.cid === cid ? `🧨 Votre brûlot a été intercepté : vertu −${SHOW.fireship.virtue}, amende de ${money(fire.fine)}.` : `🧨 Un brûlot intercepté avant le défilé : ${fireCo.name} est démasquée.`) : null,
+    burned ? null : mine ? h('div.bs-rows.small', mine.rows.map((r) => h('div.bs-res', [
       h('b', { 'data-no-tr': '' }, r.name),
       r.here ? anchorRow(r.anchors, r.refused, !!r.fav) : h('span.muted', 'absent'),
       h('span.bs-gain', r.virtue ? vtext(r.virtue) : '—'),

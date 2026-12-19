@@ -946,6 +946,10 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .bs-bar { width: 140px; height: 8px; border-radius: 4px; background: rgba(30, 58, 85, 0.15); overflow: hidden; flex: none; }
 .bs-bar i { display: block; height: 100%; background: var(--navy); }
 .bs-rivals { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); }
+.bs-fire { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-radius: 10px; border-left: 5px solid var(--bad); background: var(--shady); color: var(--shady-ink); font-size: 13.5px; }
+.bs-fire-text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.bs-fire-text b { color: var(--shady-gold); }
+.bs-fire .small { opacity: 0.8; }
 .bs-results { display: flex; flex-direction: column; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .bs-res { display: grid; grid-template-columns: minmax(150px, 220px) auto 70px; align-items: center; gap: 10px; }
 .bs-fav { color: var(--ink-2); }
@@ -1037,6 +1041,8 @@ html.no-motion .sal-flag i { animation: none; }
 .sal-parade { position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; padding-top: 8px; }
 .sal-parade .sal-pic { height: calc(50 * var(--vh)); }
 .sal-caption { font-family: var(--stencil); font-size: 24px; letter-spacing: 0.04em; color: var(--navy); text-align: center; }
+.sal-sub2 { font-size: 17px; color: var(--ink-2); text-align: center; }
+.sal-line.fire { background: var(--shady); color: var(--shady-ink); border-color: var(--bad); }
 .sal-bye { display: flex; flex-direction: column; align-items: center; gap: 2px; width: max-content; margin: 22px auto 0; padding: 14px 44px 16px; border-radius: 12px; border-bottom: 4px solid #c9a24a; background: var(--navy); color: #f7f3ea; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35); }
 .sal-parade .sal-bye { position: absolute; top: 30%; left: 0; right: 0; margin: 0 auto; }
 .sal-bye b { font-family: var(--stencil); font-size: 42px; letter-spacing: 0.06em; }

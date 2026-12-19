@@ -52,11 +52,12 @@ const TRACKS = {
   pirates: { src: 'musique/pirates.mp3', volume: 0.7, loop: false }, // « Toast Beneath the Moon », −21 LUFS
   // Chanson d'un nom (œuf de Pâques « Grand Taurus », data/eggs.js `song`) : jouée une fois de même, au baptême.
   levelUp: { src: 'musique/level-up.mp3', volume: 0.37, loop: false }, // « Level Up » (Suno, faite par l'auteur), −15,6 LUFS : au niveau de la fête des pirates
-  // « Le Grand Pavois », valse de gala du salon naval (cérémonie du 1er janvier, ui/salon.js), faite par l'auteur avec Suno :
-  // l'ouverture (roulement, lever de rideau) une fois, puis la valse reprend à `loopFrom` secondes tant que la cérémonie
-  // est ouverte (playSong(…, { hold: true }) / endSong). Sans fichier, la musique de la partie continue. Gain et point de
-  // boucle à régler sur le fichier quand il arrive.
-  salon: { src: 'musique/salon.mp3', volume: 0.45, loop: false, loopFrom: 0 },
+  // « Le Grand Pavois », valse de gala du salon naval (cérémonie du 1er janvier, ui/salon.js), faite par l'auteur avec Suno
+  // (−14,3 LUFS, 46,8 s, gardée entière). L'ouverture (roulement, envolée) une fois, puis, tant que la cérémonie est tenue
+  // (playSong(…, { hold: true })), la valse tourne de `loopEnd` à `loopTo` (28 mesures, sur le temps) ; à la parade
+  // (songFinale), saut à `finaleAt` : le final et la foule qui acclame, une fois, puis le silence jusqu'à releaseSong.
+  // Points mesurés sur les mesures (0,932 s), pas écoutés. Sans fichier, la musique de la partie continue.
+  salon: { src: 'musique/salon.mp3', volume: 0.45, loop: false, loopTo: 11.26, loopEnd: 37.36, finaleAt: 37.36 },
 };
 // Scènes qui ont leur chanson : elle prend la place de la musique jusqu'à sa fin, puis la rend à la partie
 // (choix du propriétaire, 2026-12-09), même si la scène est fermée avant. Musique coupée : pas de chanson.
@@ -565,16 +566,46 @@ export class AudioManager {
     this.playMusic(this.sceneName); // retour à la musique de la partie
   }
   // Chanson d'une scène : elle passe une fois, puis la musique de la partie revient (écouteur 'ended' de playMusic).
-  // hold : elle reprend à son `loopFrom` jusqu'à endSong(id) (la cérémonie du salon naval, ouverte le temps qu'on veut).
+  // hold : elle boucle de son `loopEnd` à son `loopTo` jusqu'à songFinale(id) ou releaseSong(id) (la cérémonie du salon
+  // naval, ouverte le temps qu'on veut).
   playSong(id, { hold = false } = {}) {
     if (!this.settings.music || this.sceneName !== 'game' || !TRACKS[id]) return;
     this.song = id;
     this.songHold = hold ? id : null;
+    this.songFinal = false;
     this.musicScene = null;
     this.playMusic('game');
+    if (hold) this.holdLoop(id);
   }
-  endSong(id) {
-    if (this.songHold === id) this.songHold = null;
+  // La boucle d'une chanson tenue, vérifiée à chaque image ('timeupdate' passe trop rarement pour tomber sur le temps).
+  holdLoop(id) {
+    cancelAnimationFrame(this.holdRaf);
+    const track = TRACKS[id];
+    if (!track.loopEnd) return;
+    const step = () => {
+      if (this.songHold !== id || this.song !== id || this.songFinal) return;
+      const el = this.music;
+      if (el && this.musicSrc === track.src && el.currentTime >= track.loopEnd) el.currentTime = track.loopTo || 0;
+      this.holdRaf = requestAnimationFrame(step);
+    };
+    this.holdRaf = requestAnimationFrame(step);
+  }
+  // Le final d'une chanson tenue : saut à son `finaleAt` (le volume plonge 150 ms pour couvrir le saut), plus de boucle ;
+  // finie, elle se tait jusqu'à releaseSong.
+  songFinale(id) {
+    if (this.songHold !== id || this.songFinal) return;
+    this.songFinal = true;
+    cancelAnimationFrame(this.holdRaf);
+    const track = TRACKS[id], el = this.music;
+    if (!el || this.musicSrc !== track.src || track.finaleAt == null || el.currentTime >= track.finaleAt) return;
+    el.fading = true;
+    el.volume = Math.min(1, this.musicLevel(track.volume)) * 0.15;
+    el.currentTime = track.finaleAt;
+    setTimeout(() => { el.fading = false; if (this.music === el) this.applyMusicVolume(); }, 150);
+  }
+  // Fin de la tenue (la cérémonie se ferme) : la partie reprend sa musique.
+  releaseSong(id) {
+    if (this.songHold === id) { this.songHold = null; this.songFinal = false; cancelAnimationFrame(this.holdRaf); }
     if (this.song !== id) return;
     this.song = null;
     this.musicScene = null;
@@ -636,7 +667,7 @@ export class AudioManager {
     el.musicBase = track.volume;
     // Juke-box « à la suite » : le morceau fini, on passe au suivant débloqué.
     el.addEventListener('ended', () => {
-      if (this.music === el && this.song === name && this.songHold === name) { el.currentTime = track.loopFrom || 0; el.play().catch(() => {}); return; } // tenue : la boucle reprend après l'ouverture
+      if (this.music === el && this.song === name && this.songHold === name) { if (!this.songFinal) { el.currentTime = track.loopTo || 0; el.play().catch(() => {}); } return; } // tenue : la boucle reprend après l'ouverture ; après le final, le silence
       if (this.music === el && this.song === name) { this.song = null; this.musicScene = null; this.playMusic(this.sceneName); return; } // la chanson finie, la partie reprend sa musique
       if (this.music !== el || !this.juke || this.juke.mode !== 'all') return;
       const next = this.juke.next(this.juke.id);

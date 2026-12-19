@@ -958,7 +958,7 @@ function handleNotes(notes) {
     // Salon naval de janvier (course technologique) : la fenêtre de l'année, « Voir » ouvre l'onglet Neuf. L'année d'un
     // défilé (sim/boatshow.js, jugé le même jour), la cérémonie à la place : les progrès, puis les notes et la parade.
     if (n.kind === 'techshow') {
-      const L = app.state.boatShowLast, parade = L?.year === n.year && Object.keys(L.results).length > 0;
+      const L = app.state.boatShowLast, parade = L?.year === n.year && (Object.keys(L.results).length > 0 || !!L.fireship); // un brûlot : la cérémonie le montre
       popup(async () => { if (await (parade ? salonCeremony(app, n.year) : techShowDialog(app, n.year))) app.open('broker', null, 'neuf'); });
       continue;
     }

@@ -1,11 +1,12 @@
 // Les deux tableaux de la cérémonie du salon naval (ui/salon.js), que peint le fil des scènes d'événements :
 //  - paintJury(g, t, o) : le bandeau du jury avant les notes, 200 × JURY_H (56) pixels ; o = { port } ;
 //  - paintParade(g, t, o) : les navires du Pavillon d'honneur défilent le long des quais sous les confettis,
-//    200 × 112 (la taille des scènes, pixel.js) ; o = { port, ships: jusqu'à trois sceneShipOf(...) }.
+//    200 × 112 (la taille des scènes, pixel.js) ; o = { port, ships: jusqu'à trois sceneShipOf(...) } ;
+//  - paintFireship(g, t, o) : un brûlot en flammes dans la rade, le défilé annulé (sim/boatshow.js), 200 × 112 ; o = { port }.
 // t : secondes depuis l'ouverture ; animations coupées, une seule image à t = 3.
 // En attendant leurs dessins, de simples esquisses faites des pièces existantes (ciel, mer, quai, navires des scènes) :
 // les remplacer en gardant les signatures.
-import { W, H, R, bands, sea, hash, DAY } from './pixel.js';
+import { W, H, R, bands, sea, hash, DAY, NIGHT, smoke, flame } from './pixel.js';
 import { sceneShip } from './sceneship.js';
 
 export const JURY_H = 56;
@@ -48,4 +49,16 @@ export function paintParade(g, t, o) {
     const y = ((k >>> 4) % H + t * sp) % (H + 4) - 2, x2 = ((k >>> 9) % W + Math.sin(t * 2 + i) * 3 + W) % W;
     R(g, x2, y, 1 + (k % 2), 1, PENNANTS[i % PENNANTS.length]);
   }
+}
+
+export function paintFireship(g, t) {
+  g.drawImage(bands('salon-brulot', ['#2a2238', '#7a3b3a', '#d0774a'], 72), 0, 0);
+  sea(g, t, NIGHT, 72);
+  // Une vieille coque en flammes au milieu de la rade, sa fumée noire couvre le ciel de fête.
+  R(g, 78, 78, 46, 6, '#1c1a1e'); R(g, 82, 72, 12, 6, '#1c1a1e'); R(g, 104, 70, 4, 8, '#1c1a1e');
+  for (let i = 0; i < 5; i++) flame(g, 84 + i * 9, 74, t, 4 + (i % 2), i);
+  smoke(g, 100, 64, t, { n: 26, color: '#1e1c22', alpha: 0.75, rise: 18, drift: 8, size: 5, life: 4 });
+  R(g, 0, 98, W, H - 98, '#4a4e55'); R(g, 0, 98, W, 1, '#6f757d');
+  for (let i = 0; i < W; i += 3) R(g, i, 95, 2, 4, '#2c2a30');
+  for (let x = 4; x < W; x += 9) R(g, x, 90 + (hash(x, 4) % 2), 4, 3, '#5a5560'); // les fanions tombés
 }

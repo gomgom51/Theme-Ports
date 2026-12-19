@@ -2,7 +2,8 @@
 // (« it's only once a year »), qui arrive à sa façon (dans la veine du flash des opportunités, sans le copier). Dedans,
 // comme au théâtre, un acte par rideau : les progrès de l'année ; les notes du jury, compagnie par compagnie, un mot sous
 // les navires notés 0 ou 1 ; l'ancre du coup de cœur du jury ; le Pavillon d'honneur ; la parade des vainqueurs le long
-// des quais sous les confettis ; « à l'an prochain », et le panneau repart comme il est venu.
+// des quais sous les confettis ; « à l'an prochain », et le panneau repart comme il est venu. Un brûlot (sim/boatshow.js)
+// qui a brûlé : un seul acte après les progrès, le défilé annulé ; pris : une ligne en tête des notes.
 // Entrée choisie par le propriétaire (2026-12-19, « Projecteurs », retouchée) : le projecteur des scènes l'annonce, la
 // salle s'assombrit, deux faisceaux balaient, le panneau monte lentement comme un navire qu'on lance, puis des rideaux
 // rouges s'ouvrent dedans puis s'effacent. Décor autour (son choix, 2026-12-19, « Both ») : un lambrequin de velours frangé
@@ -11,7 +12,7 @@
 // l'ouverture une fois, la valse en boucle tant que le panneau est là, puis la musique de la partie revient.
 // « Suivant » pendant qu'un acte se déroule le montre fini ; le suivant passe à l'acte d'après. Animations coupées
 // (☰ → Animations) : chaque acte paraît d'un coup, sans rideaux.
-import { h, numMax1 } from './dom.js';
+import { h, numMax1, money } from './dom.js';
 import { animationsOn } from './motion.js';
 import { portName } from '../sim/core.js';
 import { defectName } from '../sim/defects.js';
@@ -22,7 +23,8 @@ import { logoBadge } from './logos.js';
 import { artForShip } from './shipart.js';
 import { sceneShipOf } from './sceneship.js';
 import { W, H } from './pixel.js';
-import { paintJury, paintParade, JURY_H } from './salonart.js';
+import { paintJury, paintParade, paintFireship, JURY_H } from './salonart.js';
+import { ORDER } from '../sim/order.js';
 import { techShowBody } from './tech.js';
 
 const run = (node, frames, o) => node.animate(frames, { fill: 'both', ...o }).finished.catch(() => {});
@@ -191,7 +193,7 @@ export function salonCeremony(app, year) {
       done = true;
       tl?.stop();
       document.removeEventListener('keydown', onKey, true);
-      app.audio?.endSong?.('salon');
+      app.audio?.releaseSong?.('salon');
       (motion ? leave(parts) : Promise.resolve()).then(() => { root.remove(); resolve(v); });
     }
 
@@ -225,14 +227,34 @@ export function salonCeremony(app, year) {
       pop(bye, instant, [{ transform: 'translateY(-40px) scale(0.8)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 600, easing: 'cubic-bezier(.3,1.4,.5,1)' });
     };
 
+    const fire = L.fireship, fireCo = fire ? state.companies[fire.cid] : null;
     const acts = [
       // 1. Les progrès de l'année.
       { label: 'Le défilé', run: () => page.replaceChildren(techShowBody(year)) },
+    ];
+    // Le brûlot a brûlé : le défilé est annulé pour tous ; celui qui l'a envoyé le sait seul.
+    if (fire && !fire.caught) {
+      acts.push({
+        label: 'Au revoir',
+        run: (t) => {
+          const stage = h('div.sal-parade', [
+            picture(paintFireship, H, { port: L.port }, motion),
+            h('div.sal-caption', `Un brûlot en flammes dans la rade de ${portName(L.port)} : le défilé est annulé.`),
+            h('div.sal-sub2', fire.cid === me ? `Votre brûlot a fait son œuvre : l'ordre des mers recule de ${-ORDER.moves.fireship}.` : 'Ni vertu ni Pavillon d\'honneur cette année.'),
+          ]);
+          const t0 = scene(t, [stage]);
+          t.at(t0 + 3200, (instant) => farewell(instant, stage));
+        },
+      });
+    }
+    if (!fire || fire.caught) acts.push(
+
       // 2. Les notes, compagnie par compagnie : chaque navire reçoit ses ancres une à une.
       {
         label: favRow ? 'Coup de cœur du jury' : winners.length ? 'Le Pavillon d\'honneur' : 'Au revoir',
         run: (t) => {
           const t0 = scene(t, [h('div.sal-top', [picture(paintJury, JURY_H, { port: L.port }, motion), verdict]), grid]);
+          if (fire?.caught && fireCo) t.at(t0, (instant) => verdictLine(instant, [h('span', '🧨'), h('span', fire.cid === me ? `Votre brûlot a été intercepté : vertu −${SHOW.fireship.virtue}, amende de ${money(fire.fine)}.` : `Un brûlot intercepté avant le défilé : ${fireCo.name} est démasquée.`)], 'fire'));
           const gap = Math.max(600, Math.min(1400, 10000 / Math.max(1, cards.length)));
           cards.forEach((c, i) => {
             const at = t0 + i * gap;
@@ -260,7 +282,7 @@ export function salonCeremony(app, year) {
           if (!favRow && !winners.length) t.at(t0 + cards.length * gap + 600, (instant) => farewell(instant, grid));
         },
       },
-    ];
+    );
     // 3. Le coup de cœur du jury : son ancre d'or tombe sur le navire, après les cinq.
     if (favRow) {
       acts.push({
@@ -306,6 +328,7 @@ export function salonCeremony(app, year) {
       acts.push({
         label: 'Au revoir',
         run: (t) => {
+          app.audio?.songFinale?.('salon'); // le final de la valse et la foule qui acclame, pendant la parade
           const ships = winners.flatMap((cid) => L.results[cid].rows.filter((r) => r.here && !r.refused).map((r) => ({ r, s: state.ships.find((s) => s.id === r.id) })))
             .filter((x) => x.s).sort((a, b) => b.r.anchors - a.r.anchors).slice(0, SHOW.max).map((x) => sceneShipOf(state, x.s));
           const stage = h('div.sal-parade', [picture(paintParade, H, { port: L.port, ships }, motion), h('div.sal-caption', `Le Pavillon d'honneur défile à ${portName(L.port)} : ${names.join(', ')}`)]);

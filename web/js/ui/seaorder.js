@@ -56,7 +56,7 @@ const WHY = {
   stamp: 'Navires marqués par l\'embargo', papers: 'Papiers réécrits',
   aid: 'Aides d\'urgence livrées', denounce: 'Chargeurs malhonnêtes dénoncés', deed: 'Hauts faits', renown: 'Mois à réputation 90 ou plus',
   drift: 'Retour vers l\'équilibre', council: 'Mesure du conseil maritime', bigjob: 'Grosse affaire de l\'ombre',
-  caught: 'Affaires de l\'ombre saisies par la douane',
+  caught: 'Affaires de l\'ombre saisies par la douane', fireship: 'Brûlot au salon naval', foiled: 'Brûlot intercepté au salon naval',
 };
 // Les nouvelles du monde qui la bousculent (ORDER.world, sim/order.js ; clé : l'identifiant de l'événement de sim/events.js) :
 // [titre au clic, mot court sur la flèche]. Un nouvel événement dans ORDER.world.events reçoit ici ses deux libellés.
@@ -91,11 +91,13 @@ const DOWN = () => [
   ['Mois sur la liste noire', ORDER.moves.blacklist],
   ['Navire marqué par l\'embargo', ORDER.moves.stamp, 'pas sur la liste noire'],
   ['Colis discret livré', ORDER.moves.parcel, 'compte pour un quart d\'affaire'], // ORDER.rampParcel
+  ['Brûlot au salon naval', ORDER.moves.fireship, 'le défilé est annulé'],
 ];
 const UP = () => [
   ['Mesure du conseil maritime', COUNCIL.order],
   ['Haut fait gagné', ORDER.moves.deed],
   ['Prise de la douane', ORDER.moves.caught, 'tuyau de l\'indic compris'],
+  ['Brûlot intercepté', ORDER.moves.foiled],
   ['Embellie dans le monde', ORDER.world.step, 'récoltes, reprises, relances'],
   ['Aide d\'urgence livrée', ORDER.moves.aid],
   ['Chargeur malhonnête dénoncé', ORDER.moves.denounce],
@@ -175,7 +177,7 @@ const FLOAT = {
   dark: 'affaire de l\'ombre', parcel: 'colis discret', evil: 'méfait', blacklist: 'liste noire', aid: 'aide d\'urgence',
   stamp: 'tampon d\'embargo', papers: 'papiers réécrits',
   denounce: 'chargeur dénoncé', deed: 'haut fait', renown: 'réputation', drift: 'retour à l\'équilibre',
-  council: 'conseil maritime', bigjob: 'grosse affaire', caught: 'prise de la douane',
+  council: 'conseil maritime', bigjob: 'grosse affaire', caught: 'prise de la douane', fireship: 'brûlot', foiled: 'brûlot intercepté',
 };
 const FLOAT_GAP = 800, FLOAT_MAX = 4; // ms entre deux flèches ; au plus quatre en attente (le jeu en accéléré)
 let seen = null; // { state, ref, v, moves: { clé: { n, d } } } : le bilan du mois tel que vu à l'image précédente

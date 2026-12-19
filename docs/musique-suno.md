@@ -653,6 +653,42 @@ instrumental, tense countdown, 100 bpm, ticking clock percussion, insistent stac
 
 **Titre** : Le temps presse
 
+## 5. La cérémonie du salon naval
+
+### `salon.mp3` — « Le Grand Pavois » (en jeu depuis le 2026-12-19)
+
+La cérémonie du 1er janvier d'une année de défilé (`ui/salon.js`, [15](mechanics/15-victories-honours.md)). Demandée
+par l'auteur le 2026-12-19 : une ouverture qui sonne comme le début d'un événement, puis une valse de gala. Des voix,
+« tant qu'elles ne parlent pas ». Prise gardée après neuf générations (titre Suno « Parade Finale ») ; le dernier prompt
+proposé :
+
+**Style of Music** :
+
+```
+short 6-second opening: snare drum roll, crowd cheering, rising strings and a bold accordion call like a curtain going up, then a festive maritime gala waltz, wordless choir singing aahs and oohs, French musette accordion over full strings, harp glissandi, soft timpani rolls before each reveal, elegant 3/4, builds to a jubilant parade finale
+```
+
+**Exclude Styles** : `lyrics, spoken word, rap, bells, sleigh bells, christmas, church organ, brass fanfare, EDM, pop, rock`
+
+**Paroles** (case Instrumental décochée, rien à prononcer) :
+
+```
+[Intro: snare drum roll, crowd cheering, curtain up]
+[Waltz theme]
+(Aaah... aaah...)
+[Build: drum roll]
+[Waltz theme, full choir]
+(Ooh... ooh... aaah...)
+[Parade finale]
+(Aaah !)
+```
+
+La prise fait 46,8 s et finit sur la foule qui acclame : gardée entière, à la demande de l'auteur, pochette et métadonnées retirées. −14,3 LUFS, jouée au gain 0,45. Sections lues sur les mesures (0,932 s, environ 193 bpm à 3/4 ; mesuré, pas écouté) : ouverture 0–8,5 s, thème
+8,5–20,6 s, montée plus calme 20,6–24,4 s, valse pleine 24,4–37,4 s, final 37,4–42 s, la foule 42–46,8 s. Tant que la
+cérémonie reste ouverte, la valse boucle de 37,36 s à 11,26 s (28 mesures, `TRACKS.salon.loopEnd` / `loopTo`) ; à la
+parade des vainqueurs, elle saute au final (`finaleAt` 37,36 s) et finit sur la foule, comme l'a demandé l'auteur, puis
+se tait jusqu'à la fermeture.
+
 ---
 
 ## Ensuite

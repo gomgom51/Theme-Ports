@@ -67,8 +67,10 @@ Déposez ici vos fichiers MP3 (générés avec Suno, par exemple) sous ces noms 
                    jouée au gain 0,37 (au niveau de la fête des pirates)
   salon.mp3        « Le Grand Pavois », valse de gala de la cérémonie du salon naval (1er janvier d'une année de
                    défilé, ui/salon.js), faite par l'auteur avec Suno : l'ouverture (roulement, lever de rideau) une
-                   fois, puis la valse reprend à TRACKS.salon.loopFrom secondes tant que le panneau est ouvert ; à sa
-                   fermeture, la partie reprend sa musique. Gain et point de boucle à régler sur le fichier
+                   fois, puis la valse boucle (TRACKS.salon.loopEnd → loopTo) tant que le panneau est ouvert ; à la
+                   parade, le final et la foule (finaleAt) ; à sa fermeture, la partie reprend sa musique. Prise « Parade Finale » (Suno), gardée entière (46,8 s,
+                   la foule acclame à la fin), métadonnées retirées sans réencodage, -14,3 LUFS, jouée au gain 0,45
+                   (au niveau des chansons de fin) ; boucle de 37,36 s à 11,26 s (28 mesures), final à 37,36 s
 
 Sans fichier, le jeu reste simplement sans musique (l'ambiance du port et les
 bruitages continuent). Les idées de styles et les paroles sont dans
