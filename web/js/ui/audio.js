@@ -52,6 +52,11 @@ const TRACKS = {
   pirates: { src: 'musique/pirates.mp3', volume: 0.7, loop: false }, // « Toast Beneath the Moon », −21 LUFS
   // Chanson d'un nom (œuf de Pâques « Grand Taurus », data/eggs.js `song`) : jouée une fois de même, au baptême.
   levelUp: { src: 'musique/level-up.mp3', volume: 0.37, loop: false }, // « Level Up » (Suno, faite par l'auteur), −15,6 LUFS : au niveau de la fête des pirates
+  // « Le Grand Pavois », valse de gala du salon naval (cérémonie du 1er janvier, ui/salon.js), faite par l'auteur avec Suno :
+  // l'ouverture (roulement, lever de rideau) une fois, puis la valse reprend à `loopFrom` secondes tant que la cérémonie
+  // est ouverte (playSong(…, { hold: true }) / endSong). Sans fichier, la musique de la partie continue. Gain et point de
+  // boucle à régler sur le fichier quand il arrive.
+  salon: { src: 'musique/salon.mp3', volume: 0.45, loop: false, loopFrom: 0 },
 };
 // Scènes qui ont leur chanson : elle prend la place de la musique jusqu'à sa fin, puis la rend à la partie
 // (choix du propriétaire, 2026-12-09), même si la scène est fermée avant. Musique coupée : pas de chanson.
@@ -560,11 +565,20 @@ export class AudioManager {
     this.playMusic(this.sceneName); // retour à la musique de la partie
   }
   // Chanson d'une scène : elle passe une fois, puis la musique de la partie revient (écouteur 'ended' de playMusic).
-  playSong(id) {
+  // hold : elle reprend à son `loopFrom` jusqu'à endSong(id) (la cérémonie du salon naval, ouverte le temps qu'on veut).
+  playSong(id, { hold = false } = {}) {
     if (!this.settings.music || this.sceneName !== 'game' || !TRACKS[id]) return;
     this.song = id;
+    this.songHold = hold ? id : null;
     this.musicScene = null;
     this.playMusic('game');
+  }
+  endSong(id) {
+    if (this.songHold === id) this.songHold = null;
+    if (this.song !== id) return;
+    this.song = null;
+    this.musicScene = null;
+    this.playMusic(this.sceneName);
   }
   setMusic(on) {
     this.settings.music = on;
@@ -622,6 +636,7 @@ export class AudioManager {
     el.musicBase = track.volume;
     // Juke-box « à la suite » : le morceau fini, on passe au suivant débloqué.
     el.addEventListener('ended', () => {
+      if (this.music === el && this.song === name && this.songHold === name) { el.currentTime = track.loopFrom || 0; el.play().catch(() => {}); return; } // tenue : la boucle reprend après l'ouverture
       if (this.music === el && this.song === name) { this.song = null; this.musicScene = null; this.playMusic(this.sceneName); return; } // la chanson finie, la partie reprend sa musique
       if (this.music !== el || !this.juke || this.juke.mode !== 'all') return;
       const next = this.juke.next(this.juke.id);

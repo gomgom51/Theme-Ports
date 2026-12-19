@@ -52,6 +52,7 @@ import { spillReport } from './ui/risk.js';
 import { escortFee } from './sim/ice.js';
 import { techShowDialog } from './ui/tech.js';
 import { boatShowDialog } from './ui/boatshow.js';
+import { salonCeremony } from './ui/salon.js';
 import { onOrders, waitsForOrders } from './sim/orders.js';
 import { seizedDialog, darkOfferDialog, vendettaDialog, takeDialog } from './ui/dark.js';
 import { favourDialog } from './ui/mafia.js';
@@ -954,9 +955,11 @@ function handleNotes(notes) {
       toast(n.text, { kind: 'info', timeout: 15000, action: 'Inscrire', onAction: () => boatShowDialog(app) });
       continue;
     }
-    // Salon naval de janvier (course technologique) : la fenêtre de l'année, « Voir » ouvre l'onglet Neuf.
+    // Salon naval de janvier (course technologique) : la fenêtre de l'année, « Voir » ouvre l'onglet Neuf. L'année d'un
+    // défilé (sim/boatshow.js, jugé le même jour), la cérémonie à la place : les progrès, puis les notes et la parade.
     if (n.kind === 'techshow') {
-      popup(async () => { if (await techShowDialog(app, n.year)) app.open('broker', null, 'neuf'); });
+      const L = app.state.boatShowLast, parade = L?.year === n.year && Object.keys(L.results).length > 0;
+      popup(async () => { if (await (parade ? salonCeremony(app, n.year) : techShowDialog(app, n.year))) app.open('broker', null, 'neuf'); });
       continue;
     }
     // Un équipement d'avenir arrive (sim/game.js gearArrives) : son film (scène « newGear »), une seule fois même à

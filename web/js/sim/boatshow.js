@@ -189,7 +189,9 @@ function judge(state) {
       const ship = state.ships.find((s) => s.id === id && s.owner === cid);
       if (!ship) continue;
       const r = showAnchors(state, ship), here = present(ship, S.port);
-      const row = { id, name: ship.name, type: ship.type, here, anchors: here ? r.anchors : 0, refused: r.refused, recent: r.recent, old: r.old, electric: r.electric, looks: r.looks, virtue: here ? r.virtue : 0, fav: null };
+      // seen, bad, age : de quoi dire, à la cérémonie, ce qui a coûté à un navire noté 0 ou 1 (ui/salon.js).
+      const why = r.refused ? r.seen.find((e) => e.s === 1 || e.id === 'rouille_vue') : null, bad = why ? { id: why.id, s: why.s } : null;
+      const row = { id, name: ship.name, type: ship.type, here, anchors: here ? r.anchors : 0, refused: r.refused, recent: r.recent, old: r.old, electric: r.electric, looks: r.looks, seen: r.seen.length, bad, age: Math.floor(r.age), virtue: here ? r.virtue : 0, fav: null };
       rows.push(row);
       if (here && !r.refused) cands.push({ row, why: favReasons(state, ship, S.port) });
     }

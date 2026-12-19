@@ -92,6 +92,23 @@ before `techShow`.
   strip under it. No anchors, no virtue per ship. Results
   (`state.boatShowLast`) open at the top of the Salon naval window of the same year (`boatShowResults` in
   `techShowDialog`): your ships, the favourite and why, the ranking.
+- **The ceremony** (`salonCeremony` in `ui/salon.js`; owner's picks 2026-12-19: an animation in the game's UI « in the
+  vein of » the opportunity Flash, not the same effect; « close to full screen … it's only once a year »). On 1 January
+  of a year whose parade was judged, the `techshow` note opens it instead of the plain Salon naval window (`main.js`).
+  Entry « Projecteurs »: the scenes' projector cue, the room darkens, two spotlights sweep, the panel (80 % × 85 % of
+  the screen) rises slowly like a launched ship, then red curtains open inside it and vanish. Around it, a velvet
+  valance with gold tassels across the top of the screen and three flagpoles on each side raising the host country's
+  flag (bigger, nearest the panel) and those of the companies' home ports and the other show ports. Inside, one act
+  per curtain: the year's techs (`techShowBody`, « Voir les navires neufs » kept); the jury's picture and its marks,
+  company by company from the lowest total to the highest, anchors popping one by one and, under a ship given 0 or 1,
+  what cost it (absent, the defect that got it refused, the number of defects in view, its age when 20 or more; rows
+  keep `seen`, `bad`, `age`); the favourite's gold anchor dropping on its ship, with the reasons; the Pavillon
+  d'honneur (winners forward, the others dimmed, your own anchors and virtue); the winners' ships parading along the
+  quay under confetti; « À l'an prochain ! », then it leaves the way it came. « Suivant » during an act shows it
+  finished; Passer and Échap close it. Animations off: each act appears at once, no curtains. The two pictures are
+  the scenes thread's (`paintJury` 200 × 56, `paintParade` 200 × 112 in `ui/salonart.js`; placeholders until then).
+  Music: « Le Grand Pavois », the author's Suno waltz (`TRACKS.salon`, `musique/salon.mp3`): its opening once, then it
+  loops from `loopFrom` while the panel is open (`playSong(…, { hold: true })`, `endSong`); no file, no change.
 - **Computer rivals** (`aiEntries`, `aiShowMove` in `sim/ai.js`): at the announcement a virtuous company enters up to 3
   ships, the others 1, each worth 2 anchors or more after a repair at the show port's yard, able to be there
   `SHOW.aiLead` (30) days early, the repairs paid from at most `SHOW.aiRepairShare` (20 %) of its cash. Within 30 days
@@ -688,4 +705,11 @@ above say how the code does it). Keep them up to date with the code like the res
   sense. It's the logo of the game … very low risk of confusing it for anything else » (golden anchors « may be a bit
   too much », the finish is his pick on the icon thread's samples). The jury's favourite: « a jury attributing one
   anchor based on hidden things », picked with ½ virtue above the cap, « one extra, depending on which ship is
-  winning ». Not balance-tested.
+  winning ». Not balance-tested. The ceremony: « no anchors preview » before the day, then « the announcements of the
+  new techs … we switch with an animation to the rating of the boats, with a small illustration … the scores of each
+  enlisted ship grouped by players (a small comment near each ship with 1 or 0 stars only pointing out their issue).
+  Then the extra anchor comes from the jury … Then we can see who won … the winning ships parade near the docks under
+  confettis », « a message telling see you next year, and the salon's panel disappearing the same way it came »;
+  entry B « Projecteurs » picked with « slide up slower, be bigger, and red curtains should open inside the card »
+  and the scene sound; decoration « Both » (valance and flags) with the curtains removed once animated and « slightly
+  bigger flags for organizers ».
