@@ -73,9 +73,10 @@ export function raceTab(app, kind) {
   return box;
 }
 // La règle des mers en entier (au survol du titre du tableau ; la carte de la course en donne l'essentiel).
-const seaRuleTip = () => `Une mer sans maître va à la compagnie qui y fait plus de la moitié des tonnes chargées des douze derniers mois (${tonnesShort(SEA_RULE.floor)} au moins en tout, sinon à personne). Ensuite, elle reste à son maître tant que personne n'y en charge plus que lui, et passe à celle qui le dépasse ; elle n'est plus à personne si son maître n'y a plus une tonne sur douze mois. Un voyage payé (contrat, négoce, aide d'urgence), parti la cale à moitié pleine au moins, compte ${seaScoreText()}, dans la mer où il charge et dans celle où il livre. Les affaires noires et les colis ne comptent pas. Une compagnie tient au plus autant de mers que son niveau de bureau ; à son plafond, elle n'en prend pas d'autre. À ${VICTORY.domSeas} mers, le compte à rebours de ${Math.round(VICTORY.domHoldDays / 30)} mois démarre et tout le monde est prévenu ; il repart de zéro sous ${VICTORY.domSeas}. Rachats (onglet Concurrents) : les navires gardés comptent pour vous dès le rachat ; les tonnes de la compagnie rachetée restent dans ses mers, à personne, jusqu'à sortir des douze mois. Racheter ou ruiner tous les concurrents en course gagne aussitôt (une compagnie de la liste noire ne s'achète pas et ne compte pas pour cela).`;
+const seaRuleTip = () => `Chaque mer a ses armateurs locaux : ${tonnesShort(SEA_RULE.locals)} chargées par port et par an (en gris dans la barre). Une mer sans maître va à la compagnie qui y fait plus de la moitié des tonnes chargées des douze derniers mois, les leurs comprises. Ensuite, elle reste à son maître tant que personne n'y en charge plus que lui, et passe à celle qui le dépasse ; elle n'est plus à personne si son maître n'y a plus une tonne sur douze mois. Un voyage payé (contrat, négoce, aide d'urgence), parti la cale à moitié pleine au moins, compte ${seaScoreText()}, dans la mer où il charge et dans celle où il livre. Les affaires noires et les colis ne comptent pas. Une compagnie tient au plus autant de mers que son niveau de bureau ; à son plafond, elle n'en prend pas d'autre. À ${VICTORY.domSeas} mers, le compte à rebours de ${Math.round(VICTORY.domHoldDays / 30)} mois démarre et tout le monde est prévenu ; il repart de zéro sous ${VICTORY.domSeas}. Rachats (onglet Concurrents) : les navires gardés comptent pour vous dès le rachat ; les tonnes de la compagnie rachetée restent dans ses mers, à personne, jusqu'à sortir des douze mois. Racheter ou ruiner tous les concurrents en course gagne aussitôt (une compagnie de la liste noire ne s'achète pas et ne compte pas pour cela).`;
 // Le tableau des mers (Maître des mers, choix du propriétaire 2026-12-15 ; sept mers le 2026-12-17) : chaque mer, les tonnes
-// de chaque compagnie sur douze mois (barre à leurs couleurs ; trait à la moitié pour une mer sans maître), son maître et
+// de chaque compagnie sur douze mois (barre à leurs couleurs, puis les armateurs locaux en gris ; trait à la moitié pour une
+// mer sans maître), son maître et
 // ses tonnes, et les vôtres ; ▲ la plus à portée. Les mers et leurs maîtres sont aussi peints sur la carte tant que la page
 // est ouverte (ui/seamap.js).
 // Mer à vous : les navires concurrents chargés qui y compteront (sim/seas.js seaThreats, choix du propriétaire 2026-12-16 :
@@ -98,23 +99,25 @@ function seaTable(state, me, ctx) {
   const rows = SEAS.map((R) => {
     const r = S[R.ix], ruler = r.ruler;
     // Les tonnes d'une compagnie rachetée restent, à personne (gris), jusqu'à sortir des douze mois (sim/seas.js ghostPts).
-    const segs = r.pts.map((p, i) => (p <= 0 ? null : !cos[i].bankrupt ? h('span', { style: { width: `${(p / r.total) * 100}%`, background: cos[i].color }, title: `${cos[i].name} : ${tonnes(p)}` })
-      : ghostPts(cos[i]) ? h('span.sea-ghost', { style: { width: `${(p / r.total) * 100}%` }, title: `${cos[i].name}, rachetée : ${tonnes(p)} à personne, jusqu'à sortir des douze mois` }) : null));
-    const who = ruler == null ? h('span.muted', r.total < SEA_RULE.floor ? 'trop peu de trafic' : 'personne')
+    const all = r.total + r.locals, w = (p) => `${(p / all) * 100}%`;
+    const segs = r.pts.map((p, i) => (p <= 0 ? null : !cos[i].bankrupt ? h('span', { style: { width: w(p), background: cos[i].color }, title: `${cos[i].name} : ${tonnes(p)}` })
+      : ghostPts(cos[i]) ? h('span.sea-ghost', { style: { width: w(p) }, title: `${cos[i].name}, rachetée : ${tonnes(p)} à personne, jusqu'à sortir des douze mois` }) : null));
+    const locals = h('span.sea-local', { style: { width: w(r.locals) }, title: `Armateurs locaux : ${tonnes(r.locals)} sur douze mois` });
+    const who = ruler == null ? h('span.muted', 'personne')
       : ruler === me.id ? h('b', { style: { color: me.color } }, ['à vous', ` · ${tonnesShort(r.pts[me.id])}`])
       : h('span', [badge(cos[ruler], 16), ' ', h('b', { 'data-no-tr': '', style: { color: cos[ruler].color } }, cos[ruler].name), ` ${tonnesShort(r.pts[ruler])}`]);
-    const mine = !(r.pts[me.id] > 0) || r.total < SEA_RULE.floor ? '' : ruler == null ? `vous ${pctOf(seaShare(r, me.id))}` : `vous ${tonnesShort(r.pts[me.id])}`;
+    const mine = !(r.pts[me.id] > 0) ? '' : ruler == null ? `vous ${pctOf(seaShare(r, me.id))}` : `vous ${tonnesShort(r.pts[me.id])}`;
     const capped = ruler !== me.id && full && seaReach(r, me.id) > 1;
     return h('div.sea-row', { class: ruler === me.id ? 'mine' : '' }, [
       h('span.sea-name', [h('span', R.name), r === near && !full ? h('span.sea-near', { title: 'La mer la plus proche de basculer pour vous' }, ' ▲ à portée') : null]),
-      h('span.sea-bar', { title: ruler == null ? `${tonnes(r.total)} sur douze mois · le trait : la moitié, à dépasser pour la prendre` : `${tonnes(r.total)} sur douze mois` }, [...segs, ruler == null ? h('i') : null]),
+      h('span.sea-bar', { title: ruler == null ? `Compagnies : ${tonnes(r.total)} sur douze mois. Armateurs locaux : ${tonnes(r.locals)}. Le trait : la moitié du tout, à dépasser pour la prendre.` : `Compagnies : ${tonnes(r.total)} sur douze mois. Armateurs locaux : ${tonnes(r.locals)}.` }, [...segs, locals, ruler == null ? h('i') : null]),
       h('span.sea-who', who),
       ruler === me.id && threats.has(R.ix) ? h('span.sea-mine', threatChip(state, threats.get(R.ix)))
         : h('span.sea-mine', capped ? { class: 'capped', title: fullTip } : {}, capped ? `${mine} · plafond` : ruler === me.id ? '' : mine),
     ]);
   });
   return h('div.vic-card.sea-table', [
-    h('div.sea-title', { title: seaRuleTip() }, [h('b', 'Les sept mers'), h('span.small.muted', `vous en tenez ${n} sur ${VICTORY.domSeas} · tonnes chargées des 12 derniers mois`)]),
+    h('div.sea-title', { title: seaRuleTip() }, [h('b', 'Les sept mers'), h('span.small.muted', `vous en tenez ${n} sur ${VICTORY.domSeas} · tonnes chargées des 12 derniers mois · en gris : les armateurs locaux`)]),
     ...rows,
     h('p.small.muted.sea-cap', { title: capTip }, `Une mer par niveau de bureau : vous pouvez en tenir ${cap}.`),
     h('p.small.muted.sea-perks', { title: `Dans les ports d'une mer que vous tenez, pour vous comme pour vos concurrents : droits de port −${pctOf(SEA_PERKS.fees)} à l'arrivée (en plus du record « Toutes les escales ») ; chaque nouveau contrat a une seconde chance d'être une affaire en or, gardée à vous seul ${SEA_PERKS.goldenDays} jours puis ouverte à tous ; démarchage des chargeurs +${Math.round(SEA_PERKS.prospect * 100)} points de chance. ⛵ sur une mer à vous : des navires concurrents chargés vont y compter (⚠ en rouge : assez pour vous la prendre).` },
