@@ -902,6 +902,158 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .tech-pros li::before { content: '+'; color: var(--good); }
 .tech-cons li::before { content: '−'; color: var(--bad); }
 .tech-next { padding: 6px 10px; background: var(--paper-2); border-radius: var(--radius); font-size: 13px; }
+/* Défilé du salon naval (ui/boatshow.js) : le jury note en ancres ⚓ (l'étoile d'or reste la réputation) ; navires
+   inscrits bordés de bleu marine (le vert est aux cartes possédées) ; le haut fait sur marbre blanc bordé d'or, l'aspect
+   de la réputation ; l'ancre du coup de cœur du jury à part, d'un halo. */
+.dialog.bs-dialog { width: min(1120px, 100%); }
+.bs { display: flex; flex-direction: column; gap: 12px; }
+.bs-when { display: flex; flex-wrap: wrap; gap: 6px; }
+.bs-chip { border: 1px solid var(--line-2); background: var(--paper); border-radius: 999px; padding: 4px 11px; font-size: 13px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.bs-chip.v { color: var(--good); }
+.bs-intro { margin: 0; font-size: 14px; color: var(--ink-2); }
+.bs-scale { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.bs-step { display: flex; flex-direction: column; gap: 3px; padding: 8px 11px; border: 1px solid var(--line); border-top: 3px solid var(--navy); border-radius: 10px; background: var(--paper-2); font-size: 13px; color: var(--ink-2); }
+.bs-step b { color: var(--ink); font-size: 14px; margin-bottom: 2px; }
+.bs-step .bad { color: var(--bad); }
+.bs-rows { display: flex; flex-direction: column; gap: 6px; }
+.bs-row { display: grid; grid-template-columns: 96px minmax(150px, 1fr) minmax(220px, 1.8fr) 140px 96px; align-items: center; gap: 10px; padding: 6px 10px 6px 8px; border: 1px solid var(--line); border-left: 5px solid var(--line); border-radius: 10px; background: var(--paper); font-size: 13px; }
+.bs-row.on { border-left-color: var(--navy); background: color-mix(in srgb, var(--navy) 6%, var(--paper)); }
+.bs-row.off { opacity: 0.62; }
+.bs-art { width: 96px; line-height: 0; border-radius: 6px; overflow: hidden; background: var(--paper-2); border: 1px solid var(--line); }
+.bs-art > * { width: 100%; height: auto; }
+.bs-name { font-family: var(--stencil); font-size: 17px; letter-spacing: 0.03em; color: var(--ink); line-height: 1.15; }
+.bs-type { font-size: 12px; color: var(--muted); }
+.bs-anc { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; font-size: 20px; vertical-align: middle; }
+.bs-anc img { height: 1em; width: auto; }
+.bs-anc .fav { margin-left: 0.7em; }
+.bs-anc.no { font-size: 12px; font-weight: 700; color: var(--bad); text-transform: uppercase; letter-spacing: 0.05em; }
+.bs-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.bs-tag { font-size: 11.5px; padding: 1px 7px; border-radius: 999px; background: var(--paper-2); border: 1px solid var(--line); color: var(--ink-2); }
+.bs-tag.bad { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); }
+.bs-tag.ok { color: var(--good); }
+.bs-tag.no { color: #fff; background: var(--bad); border-color: var(--bad); font-weight: 700; }
+.bs-rules { margin: 0; padding: 0 0 0 4px; list-style: none; display: flex; flex-direction: column; gap: 3px; font-size: 14px; color: var(--ink-2); }
+.bs-fix { margin-top: 3px; font-size: 12px; color: var(--ink-2); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.bs-fix .bs-anc { font-size: 15px; }
+.bs-eta { font-size: 12.5px; color: var(--ink-2); }
+.bs-eta .bad { color: var(--bad); }
+.bs-eta .good { color: var(--good); font-weight: 700; }
+.bs-gain { font-weight: 700; color: var(--good); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.bs-deed { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid #b07a14; border-radius: 10px; background: linear-gradient(rgba(247, 243, 234, 0.72), rgba(247, 243, 234, 0.72)), url('vic/marble.svg') #f7f3ea; color: var(--navy); font-size: 13.5px; }
+.bs-deed-text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.bs-pip { height: 1.05em; width: auto; vertical-align: -0.18em; margin: 0 1px; }
+.bs-deed .good { color: var(--good); }
+.bs-bar { width: 140px; height: 8px; border-radius: 4px; background: rgba(30, 58, 85, 0.15); overflow: hidden; flex: none; }
+.bs-bar i { display: block; height: 100%; background: var(--navy); }
+.bs-rivals { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); }
+.bs-fire { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-radius: 10px; border-left: 5px solid var(--bad); background: var(--shady); color: var(--shady-ink); font-size: 13.5px; }
+.bs-fire-text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.bs-fire-text b { color: var(--shady-gold); }
+.bs-fire .small { opacity: 0.8; }
+.bs-results { display: flex; flex-direction: column; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.bs-res { display: grid; grid-template-columns: minmax(150px, 220px) auto 70px; align-items: center; gap: 10px; }
+.bs-fav { color: var(--ink-2); }
+.bs-rank { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--ink-2); }
+.bs-rank > span { display: inline-flex; align-items: center; gap: 5px; }
+/* Cérémonie du salon naval, le 1er janvier (ui/salon.js) : un grand panneau presque plein écran, au-dessus de la carte.
+   Entrée « Projecteurs » (choix du propriétaire, 2026-12-19) : salle sombre, deux faisceaux, le panneau monte comme un
+   navire qu'on lance, des rideaux rouges s'ouvrent dedans puis s'effacent. Décor (son choix) : lambrequin en haut, mâts
+   de pavillons sur les côtés. Ordre des plans : mâts, panneau (1), faisceaux (2), lambrequin (3). */
+.sal { position: fixed; inset: 0; z-index: 50; display: flex; justify-content: center; align-items: flex-start; padding-top: calc(12 * var(--vh)); overflow: hidden; --velvet: repeating-linear-gradient(90deg, #5e0d12 0, #8f1a21 calc(1.1 * var(--vw)), #c2343b calc(1.9 * var(--vw)), #a3232a calc(2.5 * var(--vw)), #6c1016 calc(3.4 * var(--vw))); }
+.sal-dim { position: absolute; inset: 0; background: rgba(8, 14, 22, 0.7); }
+.sal-panel { position: relative; z-index: 1; width: calc(80 * var(--vw)); height: calc(85 * var(--vh)); display: flex; flex-direction: column; background: var(--paper); border-radius: 16px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55); transform-origin: 50% 0; }
+.sal-head { position: relative; overflow: hidden; flex: none; padding: calc(2.6 * var(--vh)) 24px 14px; text-align: center; background: var(--navy); color: #f7f3ea; border-radius: 16px 16px 0 0; border-bottom: 4px solid #c9a24a; }
+.sal-title { font-family: var(--stencil); font-size: 54px; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1.05; }
+.sal-sub { font-size: 17px; opacity: 0.85; margin-top: 4px; }
+.sal-sheen { position: absolute; top: -20%; bottom: -20%; left: 0; width: 120px; background: linear-gradient(90deg, rgba(255, 236, 180, 0), rgba(255, 236, 180, 0.55), rgba(255, 236, 180, 0)); transform: skewX(-20deg) translateX(-160px); pointer-events: none; }
+.sal-stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 0 0 16px 16px; }
+.sal-page { flex: 1; min-height: 0; overflow-y: auto; padding: 22px calc(2.4 * var(--vw)) 8px; }
+.sal-foot { flex: none; display: flex; justify-content: flex-end; gap: 10px; padding: 10px calc(2.4 * var(--vw)) 20px; }
+/* Les rideaux du panneau : deux pans de velours qui se froncent sur les côtés, puis s'effacent. */
+.sal-curtains { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.sal-curtains i { position: absolute; top: 0; bottom: 0; width: 50.5%; background: linear-gradient(to bottom, rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0) 20%, rgba(0, 0, 0, 0) 76%, rgba(0, 0, 0, 0.32)), var(--velvet); }
+.sal-curtains .l { left: 0; transform-origin: 0 50%; box-shadow: inset -5px 0 0 #b8902e; }
+.sal-curtains .r { right: 0; transform-origin: 100% 50%; box-shadow: inset 5px 0 0 #b8902e; }
+/* Les projecteurs, au-dessus du panneau pendant l'entrée. */
+.sal-lights { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.sal-lights i { position: absolute; bottom: -8%; width: calc(44 * var(--vw)); height: 125%; background: linear-gradient(to top, rgba(255, 238, 190, 0.5), rgba(255, 238, 190, 0.12) 70%, rgba(255, 238, 190, 0)); clip-path: polygon(46% 100%, 54% 100%, 100% 0, 0 0); transform-origin: 50% 100%; mix-blend-mode: screen; opacity: 0; }
+.sal-lights i:first-child { left: calc(2 * var(--vw)); }
+.sal-lights i:last-child { right: calc(2 * var(--vw)); }
+/* Le décor : lambrequin de festons frangés d'or en haut, mâts de pavillons de chaque côté. */
+.sal-decor { position: absolute; inset: 0; pointer-events: none; }
+.sal-valance { position: absolute; z-index: 3; top: 0; left: -2%; right: -2%; height: calc(13.4 * var(--vh)); display: flex; }
+.sal-valance::before { content: ''; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: calc(3.4 * var(--vh)); background: linear-gradient(rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0)), var(--velvet); border-bottom: 5px solid #c9a24a; box-shadow: 0 3px 6px rgba(0, 0, 0, 0.4); }
+.sal-valance i { position: relative; flex: 1; margin: 0 -1.4%; height: 100%; border-radius: 0 0 50% 50% / 0 0 100% 100%; background: repeating-radial-gradient(ellipse 120% 100% at 50% -35%, #6c1016 0, #a3232a calc(2 * var(--vh)), #cf3b42 calc(2.9 * var(--vh)), #8f1a21 calc(4.2 * var(--vh))); border-bottom: calc(0.7 * var(--vh)) solid #c9a24a; box-shadow: 0 8px 12px rgba(0, 0, 0, 0.45); }
+.sal-valance i::after { content: ''; position: absolute; right: -7px; bottom: calc(3.2 * var(--vh)); width: 14px; height: calc(4.8 * var(--vh)); border-radius: 45% 45% 50% 50% / 30% 30% 70% 70%; background: linear-gradient(90deg, #8a6418, #e8c66e 45%, #a87e26); z-index: 2; }
+.sal-valance i:last-child::after { display: none; }
+.sal-poles { position: absolute; top: 0; bottom: 0; width: calc(10 * var(--vw)); }
+.sal-poles.l { left: 0; }
+.sal-poles.r { right: 0; }
+.sal-pole { position: absolute; bottom: 0; left: calc((0.6 + var(--n) * 1.6) * var(--vw)); width: calc(5.4 * var(--vw)); --fw: calc(5 * var(--vw)); }
+.sal-poles.l .sal-pole { left: calc((0.3 + var(--n) * 1.5) * var(--vw)); }
+.sal-pole.host { --fw: calc(6.3 * var(--vw)); }
+.sal-poles.l .sal-pole { top: calc((32 - var(--n) * 9) * var(--vh)); }
+.sal-poles.r .sal-pole { top: calc((14 + var(--n) * 9) * var(--vh)); }
+.sal-mast { position: absolute; left: 0; top: calc(-1.2 * var(--vh)); bottom: 0; width: 7px; border-radius: 3px; background: linear-gradient(90deg, #7d868e, #eef1f3 40%, #8a939b); }
+.sal-mast::before { content: ''; position: absolute; left: -3px; top: -9px; width: 13px; height: 13px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #f6e2a0, #b8902e 60%, #7d5c16); }
+.sal-flag { position: absolute; left: 7px; top: 0; width: var(--fw); aspect-ratio: 3 / 2; display: flex; filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.4)); }
+.sal-flag i { flex: 1; height: 100%; background-image: var(--img); background-size: var(--fw) 100%; background-position: calc(var(--i) * var(--fw) / -12) 0; animation: sal-wave 1.5s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -0.13s - var(--k) * 0.4s); }
+@keyframes sal-wave { from { transform: translateY(calc(var(--i) * -0.07 * var(--vh))); filter: brightness(1.14); } to { transform: translateY(calc(var(--i) * 0.07 * var(--vh))); filter: brightness(0.84); } }
+html.no-motion .sal-flag i { animation: none; }
+/* Les actes de la cérémonie : bandeau du jury, verdicts, cartes des compagnies, parade, « à l'an prochain ». */
+.sal-pic { display: block; margin: 0 auto; width: auto; image-rendering: pixelated; border-radius: 10px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
+.sal-top { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 28px; margin-bottom: 6px; }
+.sal-top .sal-pic { height: calc(17 * var(--vh)); margin: 0; }
+.sal-verdict { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.sal-jury { font-family: var(--stencil); font-size: 30px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--navy); }
+.sal-line { display: inline-flex; align-items: center; gap: 10px; padding: 6px 18px; border-radius: 999px; background: var(--paper-2); border: 1px solid var(--line); font-size: 18px; color: var(--ink); }
+.sal-line.fav { border-color: #c9a24a; }
+.sal-line.win { background: var(--navy); color: #f7f3ea; border-color: #c9a24a; font-size: 22px; padding: 8px 24px; }
+.sal-line .good { color: var(--good); font-weight: 700; }
+.sal-n { display: inline-flex; align-items: center; gap: 3px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.sal-pip { height: 1.1em; width: auto; }
+.sal-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); gap: 16px; align-items: start; padding-top: 12px; }
+.sal-card { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 10px 14px 12px; border: 1px solid var(--line); border-top: 5px solid var(--line-2); border-radius: 12px; background: var(--paper); transition: opacity 0.4s, filter 0.4s; }
+.sal-card.pre { visibility: hidden; }
+.sal-card.me { border-top-color: var(--navy); background: color-mix(in srgb, var(--navy) 5%, var(--paper)); }
+.sal-card.win { border-color: #c9a24a; border-top-color: #c9a24a; box-shadow: 0 0 0 3px rgba(201, 162, 74, 0.35), 0 10px 26px rgba(0, 0, 0, 0.18); }
+.sal-card.dim { opacity: 0.5; filter: saturate(0.6); }
+.sal-card-head { display: flex; align-items: center; gap: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.sal-co { flex: 1; font-family: var(--stencil); font-size: 20px; letter-spacing: 0.03em; color: var(--ink); }
+.sal-you { padding: 1px 8px; border: 1px solid var(--navy); border-radius: 999px; font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--navy); }
+.sal-sum { display: inline-flex; align-items: center; gap: 4px; font-size: 24px; font-weight: 800; color: var(--navy); font-variant-numeric: tabular-nums; }
+.sal-sum b { display: inline-block; min-width: 1.2ch; text-align: right; }
+.sal-row { display: grid; grid-template-columns: 96px 1fr auto; align-items: center; gap: 12px; padding: 2px 4px; border-radius: 8px; }
+.sal-row.fav { background: linear-gradient(90deg, rgba(201, 162, 74, 0), rgba(201, 162, 74, 0.18)); }
+.sal-art { width: 96px; line-height: 0; border-radius: 6px; overflow: hidden; background: var(--paper-2); border: 1px solid var(--line); }
+.sal-art > * { width: 100%; height: auto; }
+.sal-name { font-family: var(--stencil); font-size: 17px; letter-spacing: 0.03em; color: var(--ink); }
+.sal-note { font-size: 13px; font-style: italic; color: var(--bad); }
+.sal-anc { display: inline-flex; align-items: center; gap: 3px; font-size: 26px; white-space: nowrap; }
+.sal-anc img { height: 1em; width: auto; }
+.sal-anc img.fav { margin-left: 0.6em; }
+.sal-stamp { display: inline-block; padding: 2px 10px; border: 2px solid var(--bad); border-radius: 6px; font-size: 14px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--bad); transform: rotate(-4deg); }
+.sal-ribbon { position: absolute; top: -15px; right: 14px; padding: 4px 14px 5px; border-radius: 4px; border-bottom: 3px solid #c9a24a; background: var(--navy); color: #f7f3ea; font-family: var(--stencil); font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25); }
+.sal-cards.many { grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); }
+.sal-cards.many .sal-row { grid-template-columns: 72px 1fr auto; }
+.sal-cards.many .sal-art { width: 72px; }
+.sal-cards.many .sal-anc { font-size: 20px; }
+.sal-parade { position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; padding-top: 8px; }
+.sal-parade .sal-pic { height: calc(50 * var(--vh)); }
+.sal-caption { font-family: var(--stencil); font-size: 24px; letter-spacing: 0.04em; color: var(--navy); text-align: center; }
+.sal-sub2 { font-size: 17px; color: var(--ink-2); text-align: center; }
+.sal-sub2.fire { display: inline-flex; align-self: center; gap: 6px; padding: 6px 16px; border-radius: 999px; background: var(--shady); color: var(--shady-ink); border: 1px solid var(--bad); }
+/* Le coup de cœur : le pli à ouvrir, et la lueur d'or qui saute d'un navire à l'autre en attendant. */
+.sal-line.tease { padding-right: 6px; }
+.sal-reveal { display: inline-flex; align-items: center; gap: 6px; background: #c9a24a; color: #2a2112; border-color: #a8822f; animation: sal-beat 1.1s ease-in-out infinite; }
+.sal-reveal:hover { background: #d8b45c; }
+@keyframes sal-beat { 50% { transform: scale(1.06); box-shadow: 0 0 14px rgba(201, 162, 74, 0.7); } }
+.sal-row.pick { background: rgba(201, 162, 74, 0.22); box-shadow: inset 0 0 0 2px rgba(201, 162, 74, 0.75); }
+html.no-motion .sal-reveal { animation: none; }
+.sal-bye { display: flex; flex-direction: column; align-items: center; gap: 2px; width: max-content; margin: 22px auto 0; padding: 14px 44px 16px; border-radius: 12px; border-bottom: 4px solid #c9a24a; background: var(--navy); color: #f7f3ea; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35); }
+.sal-parade .sal-bye { position: absolute; top: 30%; left: 0; right: 0; margin: 0 auto; }
+.sal-bye b { font-family: var(--stencil); font-size: 42px; letter-spacing: 0.06em; }
+.sal-bye span { font-size: 16px; opacity: 0.85; }
 .card-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
 .card-radar { line-height: 0; padding: 0; border: 0; background: none; border-radius: 8px; cursor: var(--cursor-click, pointer); }
 .card-radar:hover, .card-radar:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
@@ -1866,9 +2018,11 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 :is(.opp, .opps-toggle).lot { --kind: #5f9a4e; }
 :is(.opp, .opps-toggle).dubious { --kind: #5b4a6b; }
 :is(.opp, .opps-toggle).auction { --kind: #a2703a; }
+:is(.opp, .opps-toggle).show { --kind: #e07b39; } /* défilé du salon naval : orange de fête (ni le bleu marine des boutons, ni le gris d'une carte fermée, ni le violet des lots douteux) */
 .opp.lot .opp-icon { color: #4d8a3c; }
 .opp.dubious .opp-icon { color: #5b4a6b; }
 .opp.auction .opp-icon { color: #8a5a28; }
+.opp.show .opp-icon { color: #c0602a; }
 .opp.gone { opacity: 0.75; border-left-color: var(--muted); }
 /* Aucun de vos navires ne peut s'en charger : le contenu grisé, la carte (et sa couleur de sorte) reste. */
 .opp.unreach .opp-main { opacity: 0.5; filter: grayscale(1); }

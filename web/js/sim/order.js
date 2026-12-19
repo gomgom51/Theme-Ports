@@ -36,6 +36,8 @@ export const ORDER = {
     denounce: 1,     // un chargeur malhonnête dénoncé
     deed: 5,         // un haut fait gagné
     caught: 3,       // une affaire de l'ombre saisie par la douane (et autant de moins sur la traction du transporteur)
+    fireship: -8,    // un brûlot fait annuler le défilé du salon naval (sim/boatshow.js)
+    foiled: 3,       // un brûlot intercepté avant le défilé
     renown: 0.5,     // un mois à réputation 90 ou plus, par compagnie
   },
   // Les nouvelles du monde (choix du propriétaire 2026-12-15 : « if there's no Shadow player or no respect player, it's

@@ -104,6 +104,8 @@ await page.evaluate(async ({ texts, names, ignored }) => {
     }
     document.querySelectorAll('.scene-wrap').forEach((e) => e.remove());
     document.querySelectorAll('#toasts .toast').forEach((e) => e.remove());
+    // La cérémonie du salon naval (ui/salon.js) n'est pas une .dialog-wrap : Échap la ferme et libère la file des fenêtres.
+    if (document.querySelector('#dialogs .sal')) document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   };
 }, { texts: extract().map((e) => e.text), names: IGNORE.names, ignored: IGNORE.texts });
 
@@ -167,7 +169,7 @@ await page.evaluate(() => window.__app.refresh());
 await scan('carte et barre du haut');
 // Les fenêtres en file (popup) s'ouvrent une à une après la fermeture de la précédente : une fenêtre de la
 // dernière journée (ex. salon naval du 1er janvier) peut s'ouvrir après __closeAll et masquer le menu.
-for (let k = 0; k < 10 && await page.locator('#dialogs .dialog-wrap').count(); k++) {
+for (let k = 0; k < 10 && await page.locator('#dialogs .dialog-wrap, #dialogs .sal').count(); k++) {
   await scan('fenêtre en file');
   await page.evaluate(() => window.__closeAll());
   await page.waitForTimeout(150);

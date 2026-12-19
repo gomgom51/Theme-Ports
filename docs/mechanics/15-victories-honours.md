@@ -29,7 +29,7 @@ In the Office panel's room, records stand in the trophy case, misdeeds on a dark
 deeds lie as small medals in a sloped vitrine, each case with its plaque; hovering any of them shows it large with its
 name and line (`ui/officepx.js` `spots` and `plates`, `ui/officeroom.js`).
 
-## Deeds (badges, everyone can earn all 8)
+## Deeds (badges, everyone can earn all 9)
 
 Each of the first five raises both reputation caps by 1 (95 → 100) and both scores by 1, and the trust target by
 `TRUST.deed` 3 points (doc 13, bonuses: the reputation path leads with deeds; owner's pick 2026-12-07).
@@ -51,7 +51,94 @@ what is left; the Hauts faits tab shows the credit left. A deed lost (« Le Just
 | mainspropres | Le Juste | 2 years without embargo trade, discreet parcel, dark job or dirty trick (`handsYears`). The only deed that can be **lost** (owner's pick 2026-12-09): the first such act takes it away with `justLoss` 15 virtue, its cap point, trust bonus and bank advantage (`onDirty`), and it comes back after 2 clean years; the order of the seas moves only the first time (`deedsEver`). Every screen that leads to such an act warns first (`justWarn` in `ui/risk.js`: dark job, parcel, campaign on a rival not blacklisted, embargo trade, even on a ship already marked) |
 | ecole | École de la mer | 12 ships with fully trained crews (6 points since the 6th XP step; 16 before the head-office costs, [12](12-finance-bank.md)) |
 | merspropres | Mers propres | 2 years without carrying polluting cargo, ≥ 100 deliveries (`seasYears`; owner's pick 2026-12-10, 3 before, 4 before 2026-12-09) |
+| pavois | Grand pavois | Win the Pavillon d'honneur at the Salon naval parade `HONOURS.pavois` (4) times (`hon.showWins`; owner's pick 2026-12-19, section below) |
 | pirates | Corsaire | 12 pirate attacks repelled |
+
+### The Salon naval parade (`sim/boatshow.js`, `ui/boatshow.js`; owner's picks 2026-12-19)
+
+Once a year, inside the January Salon naval ([07](07-ships-crew-equipment.md)). `boatShowDaily` runs each day just
+before `techShow`.
+
+- **Announced** 60 to 15 days before 1 January (`SHOW.notice`, `minNotice`; first show 1 January 2028) in one of six big
+  ports of image-minded countries (`SHOW.ports`: Rotterdam, Hambourg, Le Havre, Singapour, Yokohama, Vancouver), drawn
+  per year (`rand01(seed, 'salon', year)`), never the same port twice in a row. News (opportunities topic), a note for
+  each human (toast with « Inscrire »), a card in the opportunity column (`kind: 'show'`, outside the open cap), and in
+  the important notifications an info line for your entries plus a watch line for each entered ship that cannot make it.
+- **Up to `SHOW.max` (3) ships per company.** A ship parades if it is at the quay in the show port (not seized or
+  hijacked) at the first daily step of 1 January, so « à quai avant le 1er janvier »; it is free to leave after. Missing
+  it costs nothing (rule 1). `enterShow` / `leaveShow`; `canEnter` refuses a laid-up or held ship, one too big for the
+  port, or a fourth ship.
+- **The jury's anchors**, 0 to 5 (`showAnchors`; anchors, not the gold star, which is reputation; silver anchors drawn by
+  `tools/icons/salon.mjs` in `web/img/salon/`). Looks come from the hull and deck of the defects logbook only (engines
+  cannot be seen from the quay): 3 with none, 2 with one or two minor, 1 with three or more; **refused** with a serious
+  hull or deck defect or « Coque rouillée à vue ». Then under `TECH_TRUST.recentYears` (8) years +1, `SHOW.oldYears`
+  (20) years or more −1, electric +1. An old ship tops at 2, a recent pristine one makes 4, a recent electric one 5.
+- **Virtue**: `SHOW.perAnchor` (0.5) per anchor, at most `SHOW.virtueMax` (2) per ship, flat (`changeVirtue`, source
+  « salon naval »).
+- **Pavillon d'honneur**: the company with the most anchors in total gets `SHOW.prize` (+2) virtue and the front page;
+  a tie shares it. Each win adds one to `hon.showWins`, which feeds the deed.
+- **Coup de cœur du jury**: one ship among those that parade (refused ones excluded) gets one anchor more (it counts in
+  the total) and `SHOW.fav.virtue` (+0.5) above the per-ship cap. A weighted draw (`rand01(seed, 'coeur', year)`):
+  `luck` 1 for every ship, plus `seasonedW` 1 for a crew with `seasoned` (3) experience points or more, `careW` 1 per
+  Entretien rank, `homeW` 2 when the company's home port flies the show port's flag. The reasons are never shown before
+  (only ever a bonus, so rule 1 holds); the results name them.
+- At most 8.5 virtue a year for one company (3 × 2 + 2 + 0.5).
+- **No score before the day** (owner's pick 2026-12-19: « no anchors preview. It's the exception in this game. You
+  don't know what to expect, because it's a contest », « but we make it clear that the best looking ships win »). The
+  rules shown stay vague (the best-looking ships win, a well-kept ship shines); the formula above is never shown.
+- **Screens**: the entry window (`boatShowDialog`) shows each ship's visible hull and deck defects, a certain refusal
+  (« Le jury le refusera », rule 4: no trip for nothing), an overhaul at the show port's yard when it would make the ship
+  look better (`afterRepair`: price and days only), when it can be there (`reachT`) and the Inscrire button; the deed
+  strip under it. No anchors, no virtue per ship. Results
+  (`state.boatShowLast`) open at the top of the Salon naval window of the same year (`boatShowResults` in
+  `techShowDialog`): your ships, the favourite and why, the ranking.
+- **The ceremony** (`salonCeremony` in `ui/salon.js`; owner's picks 2026-12-19: an animation in the game's UI « in the
+  vein of » the opportunity Flash, not the same effect; « close to full screen … it's only once a year »). On 1 January
+  of a year whose parade was judged, the `techshow` note opens it instead of the plain Salon naval window (`main.js`).
+  Entry « Projecteurs »: the scenes' projector cue, the room darkens, two spotlights sweep, the panel (80 % × 85 % of
+  the screen) rises slowly like a launched ship, then red curtains open inside it and vanish. Around it, a velvet
+  valance with gold tassels across the top of the screen and three flagpoles on each side raising the host country's
+  flag (bigger, nearest the panel) and those of the companies' home ports and the other show ports. Inside, one act
+  per curtain: the year's techs (`techShowBody`, « Voir les navires neufs » kept); the jury's picture and its marks,
+  company by company from the lowest total to the highest, anchors popping one by one and, under a ship given 0 or 1,
+  what cost it (absent, the defect that got it refused, the number of defects in view, its age when 20 or more; rows
+  keep `seen`, `bad`, `age`); the favourite's suspense (a gold glow hops from ship to ship until the player clicks « Ouvrir le pli », owner's ask 2026-12-19: « a button for the jury's favorite to pop … to make his own suspense »), then its gold anchor dropping on its ship, with the reasons; the Pavillon
+  d'honneur (winners forward, the others dimmed, your own anchors and virtue); the winners' ships parading along the
+  quay, by day under confetti and by night lit with bulbs, one then the other from year to year (`paintParade`, o.year;
+  owner's ask 2026-12-19: « so there's 2, it alternates »); « À l'an prochain ! », then it leaves the way it came. « Suivant » during an act shows it
+  finished; Passer and Échap close it. Animations off: each act appears at once, no curtains. The two pictures are
+  the scenes thread's (`paintJury` 200 × 56, `paintParade` 200 × 112 in `ui/salonart.js`; placeholders until then).
+  Music: « Le Grand Pavois », the author's Suno waltz (`TRACKS.salon`, `musique/salon.mp3`): its opening once, then it
+  the waltz loops on the beat (`loopEnd` 37.36 s back to `loopTo` 11.26 s, 28 bars) while the panel is open (`playSong(…, { hold: true })`, `holdLoop`); the parade act jumps to the finale (`songFinale`: `finaleAt` 37.36 s, the finale then the crowd cheering, owner's ask 2026-12-19: « play the end … when we can see the boats animation parading »), then silence until the panel leaves (`releaseSong`); no file, no change.
+- **The lock sabotage** (« Saboter l'écluse »; built as a fire ship, hence the code names `SHOW.fireship`,
+  `sendFireship`, `fireship` in `sim/boatshow.js`; owner's picks 2026-12-19, below; renamed after his pick of the
+  scenes thread's « lock gates jammed » picture). A company with ✮`star` (2) in any gang (`fireshipStar`: its best `DARK_FLAGS` star) sees a dark
+  block at the bottom of the entry window (`fireBlock` in `ui/boatshow.js`) and can pay `price` (6 M$, booked at once)
+  to have the show port's lock jammed; one per show (`fireshipWhy` gives the reason when the button is off). It blocks only the winners'
+  parade, the last part of the gala: the jury still rates every ship, names its favourite and the Pavillon d'honneur
+  (the win counts for « Grand pavois »), but the winners stay at the quay. Virtue then: the winners keep
+  `keep.winners` (0) of their marks' virtue, the others `keep.others` (1), and the Pavillon's +2 is lost (`res.share`,
+  `res.lost`). Shown before paying: that effect, the order of the seas dropping `ORDER.moves.fireship` (8, counted as
+  the sender's pull, shadow victory), and the odds of being caught, `caught` (25 %) × the customs slide of the order
+  of the seas (`orderK(state, 'customs')`: ×0.5 lawless, ×1.4 controlled; at most 90 %), fixed on the day it is sent.
+  Caught → the parade goes on, the sender is named in the news, loses `virtue` (6, source « scandales ») and pays a
+  fine of `fine` (half the price, rounded to 10 k$), and the order rises `ORDER.moves.foiled` (3). The other entrants
+  are not warned (only the contest's bonus is at stake). `state.boatShow.fireship` {cid, odds, price},
+  `state.boatShowLast.fireship` {cid, caught, fine}. In the ceremony the last act shows the winners' ships waiting in the
+  lock basin behind a jammed gate (`paintStuck` 200 × 112, o = { port, ships }), no finale in the music, with who lost
+  what; a caught one shows a 🧨 line under the parade (the sabotage icon; 🔥 is
+  drawn as the gas bottle). A computer company leaning shadow (`ombre`, the shadow leader too) with `aiCash` (3) × the
+  price in cash sends one on exactly `aiDays` (20) days before the show with odds `aiOdds` (½), when another company
+  has ships entered (`aiFireship`). Not balance-tested.
+- **Computer rivals** (`aiEntries`, `aiShowMove` in `sim/ai.js`): at the announcement a virtuous company enters up to 3
+  ships, the others 1, each worth 2 anchors or more after a repair at the show port's yard, able to be there
+  `SHOW.aiLead` (30) days early, the repairs paid from at most `SHOW.aiRepairShare` (20 %) of its cash. Within 30 days
+  of the show an entered ship stops taking freight and sails there, has hull and deck repaired if there is time, and
+  waits (`aiShowMove`, also called by the computer leaders' `leaderShipIdle`). A check on AI-only seeds (2028 and 2029
+  shows; four seeds with the older AI, two with the four leaders): rivals paraded in 11 of 12 shows, winning totals 3
+  to 9 (a reputation leader showing three ships).
+- State: `state.boatShow` {year, port, t, entries}, `state.boatShowLast` (defaults in `fillDefaults`).
+- The office's deed case holds 9 medals (4 + 5, `deedRows` in `ui/officepx.js`).
 
 ## Records (trophies, one holder; numbered ones can be beaten, a record held on paper is taken back for real)
 
@@ -168,6 +255,7 @@ cards of the victory tabs, the guide and the office hover card: `perkLine` in `u
 | Le Juste | Bank 2 points cheaper (floor 1 %) | `loan` 0.02 | `loanCut` in `interestRate` |
 | École de la mer | A new crew starts with 2 experience points (ship bought or delivered, crew replaced after a seizure) | `crewXp` 2 | `crew.newCrewXp` in `createShip`, `dark.js` |
 | Mers propres | Image-minded customers pay their top price whatever the virtue | — | `imageTop` in `clients.imageFactor` |
+| Grand pavois | Press (image) campaigns against you hit half as hard | `press` 0.5 | `pressK` in `plots.campaignForecast` (image front `points`), fixed at launch |
 | Corsaire | Pirates attack half as often | `pirates` 0.5 | `piratesK` in `piracyRisk`, `piracyHour` |
 | L'Armada | One more ship free of head-office costs | `freeShips` 1 | `core.fleetFree` (daily charge, buyout window, AI ship limit, `ui/fleetcost.js`) |
 | L'ami des villes | Every tender seen one day before the others (added to a tender-insider home port's lead) | `tenderDays` 1 | `trade.tenderAhead`, see [06](06-trade-tenders-finance.md) |
@@ -585,7 +673,7 @@ above say how the code does it). Keep them up to date with the code like the res
   fleets serve their own paths (shadow's dark jobs count nothing), and on v0.050 the computer rivals only defend their
   home sea; the rivals' counter-play is an AI matter (owner: « it's an AI issue »). Dark jobs and parcels count nothing. Buyouts are an optional shortcut; every rival ruined or
   bought still wins at once; blacklisted rivals not counted for that), the most respected (reputation 100: ordinary gains stop at 95,
-  each of the first five of eight deeds raises the cap by one; level 3 (owner's pick 2026-12-10, level 4 asked for the
+  each of the first five of nine deeds raises the cap by one; level 3 (owner's pick 2026-12-10, level 4 asked for the
   sole master's 100 M$); then held six months at 100, with 30 days to get back after a fall (`repHoldGrace`),
   so rivals warned at 75–90 % have a window to strike), legendary (hold 5 of 8 exclusive records for 6 months;
   numbered records can be broken; owner's pick 2026-12-06: records are never blocked, but one held "on paper" (half-empty
@@ -628,3 +716,32 @@ above say how the code does it). Keep them up to date with the code like the res
   player in RTSs that is first taking some extra bases before switching to his win strategy »). Legend's bar is never
   lowered (« make players do and achieve more things, not win more by just existing »). None of this was balance-tested
   before v0.051.
+- The Salon naval parade (owner's idea 2026-12-19: « a scheduled parade where you need to send a few ships to
+  participate to an event? (you need your ships to look good) »). His picks on the proposal: « once a year is enough:
+  that could be actually a salon du bateau », inside the January Salon naval; « each company can send up to 3 ships »;
+  « the ship age should play here (old ships shouldn't be able to win the maximum) »; « a pristine ship that is recent
+  should still make 2 virtue, but score 4 stars. Electric ships should also score a bonus star »; the first numbers
+  were « a huge injection of virtue, and it's way less expensive than aid », hence 0.5 per anchor, 2 per ship; « if you
+  want to make a deed of it, make it winning it when you win the contest 4 times ». Anchors, not stars: « Anchors make
+  sense. It's the logo of the game … very low risk of confusing it for anything else » (golden anchors « may be a bit
+  too much », the finish is his pick on the icon thread's samples). The jury's favourite: « a jury attributing one
+  anchor based on hidden things », picked with ½ virtue above the cap, « one extra, depending on which ship is
+  winning ». Not balance-tested. The ceremony: « no anchors preview » before the day, then « the announcements of the
+  new techs … we switch with an animation to the rating of the boats, with a small illustration … the scores of each
+  enlisted ship grouped by players (a small comment near each ship with 1 or 0 stars only pointing out their issue).
+  Then the extra anchor comes from the jury … Then we can see who won … the winning ships parade near the docks under
+  confettis », « a message telling see you next year, and the salon's panel disappearing the same way it came »;
+  entry B « Projecteurs » picked with « slide up slower, be bigger, and red curtains should open inside the card »
+  and the scene sound; decoration « Both » (valance and flags) with the curtains removed once animated and « slightly
+  bigger flags for organizers ».
+  Sabotage: « an option for the shadow fleet to sabotage the parade, and earn some chaos points » (« making the order
+  gauge going left », « options to make it fail for the nice guys »); of the two proposed (paint one rival's ships to 0
+  anchors for 1.5 M$, or a fire ship that calls the whole parade off) he picked « Only spoil the whole parade »: the
+  fire ship alone, with the proposal's numbers (✮2, 6 M$, order −8, caught 25 % sliding with the order like customs,
+  caught → named, virtue −6, a fine of half the price, order +3; no warning to the victims).
+  Then (12:29 UTC): « the shadow fleet only able to prevent the last part of the gala, the parade with the winning
+  boats. This would impact also the virtue gains », « another animation about the ships that were supposed to parade
+  stuck, rather than the thing burning »; and « make a button for the jury's favorite to pop, so it doesn't just pop
+  up without the player to make his own suspense ». Virtue lost: built on the recommended option (winners lose all
+  their show virtue, the others keep theirs), pick pending on his card. For the picture he picked the scenes thread's « lock gates jammed »
+  (ships waiting in the lock basin behind a gate with a broken capstan), so the sabotage is shown as « Saboter l'écluse ».

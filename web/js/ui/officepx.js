@@ -159,7 +159,7 @@ const WIDE = [
   { g: [0, 92, 160], deed: 66 }, // l'étage de direction a sa propre pièce large
   { g: [0, 80, 160], record: 2, evil: 0, deed: 114 },
 ];
-const deedRows = (x) => [...row(4, x + 13.5, 11, -42, 11), ...row(4, x + 12, 12, -33, 11)]; // couchées sur la vitrine
+const deedRows = (x) => [...row(4, x + 13.5, 11, -42, 11), ...row(5, x + 9, 10.5, -33, 11)]; // couchées sur la vitrine : 4 + 5 = les 9 hauts faits
 const shifted = (list, dx) => list.map((sl) => ({ ...sl, x: sl.x + dx }));
 const SLOTS_WIDE = WIDE.map((wd, t) => (t === 3 ? {
   record: [...row(4, 392, 15, -48, 16), ...row(4, 392, 15, -22, 16)],

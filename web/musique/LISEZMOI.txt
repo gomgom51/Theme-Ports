@@ -65,6 +65,12 @@ Déposez ici vos fichiers MP3 (générés avec Suno, par exemple) sous ces noms 
                    navire ou d'un capitaine au nom secret (œuf de Pâques, `song` dans web/js/data/eggs.js) et se
                    débloque au juke-box. Son tel quel (pochette et métadonnées retirées, sans réencodage), -15,6 LUFS,
                    jouée au gain 0,37 (au niveau de la fête des pirates)
+  salon.mp3        « Le Grand Pavois », valse de gala de la cérémonie du salon naval (1er janvier d'une année de
+                   défilé, ui/salon.js), faite par l'auteur avec Suno : l'ouverture (roulement, lever de rideau) une
+                   fois, puis la valse boucle (TRACKS.salon.loopEnd → loopTo) tant que le panneau est ouvert ; à la
+                   parade, le final et la foule (finaleAt) ; à sa fermeture, la partie reprend sa musique. Prise « Parade Finale » (Suno), gardée entière (46,8 s,
+                   la foule acclame à la fin), métadonnées retirées sans réencodage, -14,3 LUFS, jouée au gain 0,45
+                   (au niveau des chansons de fin) ; boucle de 37,36 s à 11,26 s (28 mesures), final à 37,36 s
 
 Sans fichier, le jeu reste simplement sans musique (l'ambiance du port et les
 bruitages continuent). Les idées de styles et les paroles sont dans

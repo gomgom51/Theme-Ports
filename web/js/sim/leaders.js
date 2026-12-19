@@ -18,6 +18,7 @@ import { portKind } from './home.js';
 import { victoryOn } from './victory.js';
 import { COURSE, courseDue, standOn, otherRoad, raceTop } from './course.js';
 import { Expert } from './brains/base.js';
+import { aiShowMove } from './ai.js';
 import { counterDenounce } from './brains/counter.js';
 import { domination } from './brains/domination.js';
 import { reputation } from './brains/reputation.js';
@@ -79,6 +80,7 @@ function engine(state, ctx, c) {
 // Un navire libre à quai (à la place de sim/ai.js aiShipIdle).
 export function leaderShipIdle(state, ctx, rng, ship) {
   if (ship.seized || ship.hijacked) return;
+  if (aiShowMove(state, ctx, ship)) return; // inscrit au défilé du salon naval : il y va, comme un navire de l'IA (sim/ai.js)
   const x = engine(state, ctx, state.companies[ship.owner]);
   x.rng = rng;
   try { x.shipStep(ship); } finally { x.rng = null; }
