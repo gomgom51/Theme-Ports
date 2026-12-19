@@ -37,6 +37,11 @@ export function fold(key, summary, children, { open = false, cls = '' } = {}) {
 // Ouvre (ou ferme) un repli avant d'afficher le panneau qui le contient (ex. « Voir le rapport »).
 export const setFold = (key, open) => foldOpen.set(key, open);
 
+// Flèches dessinées, un seul trait pour tout le jeu (choix du propriétaire 2026-12-19) : ← retour d'un panneau,
+// ‹ › navire précédent / suivant autour du nom, ⌄ ⌃ « ouvre une liste ». Taille = taille de la police (1em).
+const ARROWS = { back: 'M19 12H5M11 6l-6 6 6 6', prev: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', down: 'M6 9l6 6 6-6', up: 'M6 15l6-6 6 6' };
+export const arrow = (kind) => h('span.arrow', { 'aria-hidden': 'true', html: `<svg viewBox="0 0 24 24"><path d="${ARROWS[kind]}"/></svg>` });
+
 export const $ = (sel, root = document) => root.querySelector(sel);
 // Retire les notifications portant une étiquette (ex. un paiement déjà encaissé).
 export function dropToasts(tag) { document.querySelectorAll(`#toasts [data-tag="${tag}"]`).forEach((e) => e.remove()); }

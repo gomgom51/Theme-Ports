@@ -4,7 +4,7 @@
 // (goodGen, sim/tech.js) ; la ligne dit la date d'arrivée si ce navire y aura droit, l'année de navire demandée sinon.
 // Le panneau se redessine souvent (code-health, règle 11) : le menu reste posé sur l'étiquette du même nom
 // (data-cargo-key) tant qu'elle existe, et se ferme au clic ailleurs, à Échap ou quand la liste défile.
-import { h } from './dom.js';
+import { h, arrow } from './dom.js';
 import { localRect, viewport } from './scale.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { GOODS, GOOD_IDS } from '../data/goods.js';
@@ -89,7 +89,7 @@ export function typePick(state, tag, text, typeId, { gen = 0, key = '' } = {}) {
   const el = h(`${tag}.type-pick`, {
     role: 'button', tabindex: 0, 'data-cargo-key': k, 'aria-haspopup': 'dialog', // pas de title : la bulle cacherait le menu
     onclick: toggle, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') toggle(e); },
-  }, [h('span', text), h('span.type-caret', '▾')]);
+  }, [h('span', text), h('span.type-caret', arrow('down'))]);
   if (pop?.key === k) el.classList.add('open');
   return el;
 }

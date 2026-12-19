@@ -19,7 +19,7 @@ import { leaderLine } from './leaders.js';
 // Ports d'attache possibles : pas les ports saisonniers (on ne démarre pas dans les glaces).
 // Tous les ports, saisonniers compris (premiers navires au port ouvert le plus proche : sim/home.js).
 const HOME_PORTS = [...PORT_IDS];
-import { h, money, num1, pct, lineChart } from './dom.js';
+import { h, money, num1, pct, lineChart, arrow } from './dom.js';
 import { listSaves, latestAuto } from './save.js';
 import { loadList } from './savelist.js';
 import { creditsScreen } from './credits.js';
@@ -263,7 +263,7 @@ function choosePorts(app, cfg, index) {
     return [h('button.port-fold', {
       class: `d${depth}${isOpen ? ' open' : ''}${ports.includes(sel) ? ' has-sel' : ''}`, 'aria-expanded': isOpen ? 'true' : 'false',
       onclick: () => { if (isOpen) open.delete(key); else open.add(key); toSel = false; render(); },
-    }, [h('span.fold-arrow', '▾'), h('span.grow', label), h('span.fold-count', String(ports.length))]), isOpen ? body() : null];
+    }, [h('span.fold-arrow', arrow('down')), h('span.grow', label), h('span.fold-count', String(ports.length))]), isOpen ? body() : null];
   };
   // Tout déplier : chaque continent et chaque région (un continent d'une seule région n'en a pas).
   const foldKeys = PORT_REGIONS.flatMap(([cont, regions]) => [cont, ...(regions.length > 1 ? regions.map(([reg]) => `${cont}/${reg}`) : [])]);
