@@ -26,6 +26,7 @@ export const reputation = {
   avoidEmbargo: () => true,
   finance: true,
   bribes: false,
+  promise: ['respect', 'profit', 'honours'], // sa promesse aux actionnaires, à marge égale (base.js promise)
   init(x) { x.mem = { clean: false }; },
   // Mers propres : plus une goutte de pétrole ni de cargaison ☣ dès qu'aucun navire de la flotte n'en a besoin pour vivre
   // (les pétroliers et chimiquiers sont échangés un à un, day). Pas de date ni de niveau : l'horloge de « Mers propres »
@@ -67,12 +68,19 @@ export const reputation = {
       dT += VIRTUE_SOURCES.tenderTrust;
       if (!FOSSIL_GOODS.includes(g)) dV += VIRTUE_SOURCES.tenderNeed + VIRTUE_SOURCES.opportunity;
     }
-    dV = Math.min(dV * (1 - s.virtue / 110), Math.max(0, virtueCap(c) - s.virtue));
-    dT = Math.min(dT * (1 - s.confidence / 110), Math.max(0, trustCap(c) - s.confidence));
-    // (aussi pendant la tenue : retombée sous 100, elle a VICTORY.repHoldGrace jours pour y revenir)
-    const rep = Math.min(s.confidence + dT, s.virtue + dV) - Math.min(s.confidence, s.virtue);
-    return Math.max(0, rep) / 50 / 4 + deeds / VICTORY.repDeeds / 4;
+    return this.lift(x, dV * (1 - s.virtue / 110), dT * (1 - s.confidence / 110)) + deeds / VICTORY.repDeeds / 4;
   },
+  // La réputation (le plus bas de la confiance et de la vertu) qu'élèvent dV de vertu et dT de confiance, sous leurs plafonds,
+  // sur l'échelle (de 50 à 100, le quart de l'échelle). Aussi pendant la tenue : retombée sous 100, elle a
+  // VICTORY.repHoldGrace jours pour y revenir.
+  lift(x, dV, dT = 0) {
+    const { c } = x, s = standing(c);
+    dV = Math.min(dV, Math.max(0, virtueCap(c) - s.virtue));
+    dT = Math.min(dT, Math.max(0, trustCap(c) - s.confidence));
+    return Math.max(0, Math.min(s.confidence + dT, s.virtue + dV) - Math.min(s.confidence, s.virtue)) / 50 / 4;
+  },
+  // La vertu du salon naval (sim/boatshow.js, sans dégressivité : changeVirtue) sur l'échelle (base.js show).
+  virtueGain(x, dV) { return this.lift(x, dV); },
   // L'allure économique (sim/core.js slowVirtue) tant que la vertu tient la réputation en dessous de la confiance et sous son
   // plafond : au plus lent que permet le délai (VIRTUE_SOURCES.slowFull × la vitesse de service, 1,25 × la marge du délai
   // au moins ; le négoce à 0,8, le cours bouge peu en quelques jours), au prix des jours perdus (le bénéfice par jour du

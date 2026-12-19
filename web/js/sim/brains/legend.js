@@ -13,6 +13,7 @@
 import { PORTS, PORT_IDS } from '../../data/ports.js';
 import { SHIP_TYPES } from '../../data/ships.js';
 import { bookTotal, fleetOverhead, fleetFree } from '../core.js';
+import { pactRoom, cutShare } from '../pact.js';
 import { HONOURS, RECORD_IDS, recordHolder, recordsHeld } from '../honours.js';
 import { recordReach } from '../closeness.js';
 import { VICTORY } from '../victory.js';
@@ -34,6 +35,7 @@ export const legend = {
   id: 'legend', kind: 'legend', homes: ['hambourg'], // initié des appels d'offres : L'ami des villes
   avoidEmbargo: () => false, // l'amende attendue entre dans le calcul du voyage (ai.js embargoCost)
   finance: true,
+  promise: ['honours', 'profit', 'respect'], // un record compte double dans la promesse « honneurs » (sim/pact.js)
   init(x) { x.mem = { targets: [], planM: null }; },
   denounce: () => false,
   // Les records visés : les plus à portée, VICTORY.legendRecords plus un. L'Armada seulement quand la flotte en porte les
@@ -46,11 +48,13 @@ export const legend = {
   target(x, id) { return (x.mem.targets || []).includes(id); }, // (une sauvegarde d'avant le 2026-12-19 : rien avant le premier jour)
   // La flotte de L'Armada : la sienne s'il la tient, sinon un navire de plus que le détenteur (HONOURS.armada au moins).
   armadaSize(x) { const h = recordHolder(x.st, 'armada'); return h?.holder === x.cid ? h.value : recordNeed(x.st, 'armada', x.cid); },
-  // L'Armada se paie en frais de siège : le résultat du mois écoulé, frais de siège et rachats mis à part, doit couvrir ceux
-  // d'une flotte à sa taille.
+  // L'Armada se paie en frais de siège et, au-delà de la limite du pacte des actionnaires, en part de leur bénéfice
+  // (sim/pact.js cutShare) : le résultat du mois écoulé, frais de siège et rachats mis à part, moins cette part, doit couvrir
+  // les frais de siège d'une flotte à sa taille.
   armadaOk(x) {
-    const L = x.c.lastMonth || {};
-    return bookTotal(L) - (L.siege || 0) - (L.rachats || 0) > fleetOverhead(this.armadaSize(x), fleetFree(x.st, x.cid));
+    const L = x.c.lastMonth || {}, n = this.armadaSize(x);
+    const result = (bookTotal(L) - (L.siege || 0) - (L.rachats || 0)) * (1 - cutShare(n - pactRoom(x.c)));
+    return result > fleetOverhead(n, fleetFree(x.st, x.cid));
   },
   keepWorking(x) { return this.target(x, 'armada'); }, // L'Armada : aucun navire désarmé, les désarmés repartent
   // Les contrats seulement avec de la marge (un retard remet la série à zéro).

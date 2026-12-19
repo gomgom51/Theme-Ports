@@ -181,11 +181,29 @@ export function creditLimit(state, company) {
 // jours au joueur avant de saisir un navire (les concurrents : saisie immédiate, comme avant).
 export const BANK = { lowCash: 100000, warn: 300000, limit: 300000, limitFleet: 0.1, noticeDays: 14, lend: 0.6 }; // lend : part de la flotte prêtée hors pacte (bankShare)
 export const seizureLimit = (state, company) => BANK.limit + BANK.limitFleet * fleetValue(state, company.id);
-// Pays sous embargo : pas de banque, un prêteur de l'ombre (sim/home.js tient son quota de colis).
-export const SHADOW_LENDER = { rate: 0.08, quota: 2, days: 180 };
+// Pays sous embargo : pas de banque, un prêteur de l'ombre (sim/home.js tient son quota de colis). La banque de l'ombre de
+// la liste noire (sim/shadow.js) prête au même taux. Choix du propriétaire 2026-12-19 : « Put it at 8% for the shadow bank.
+// 35% is stupid », « it shouldnt be subject to trust (rather improve with the silver stars of the city) », puis « Let's put
+// the median at 8,5. So it should start at 10, then 9, then 8 then 7 ») : rate jusqu'à ✮`from`, `star` de moins par étoile
+// de la Mafia au-dessus (✮1 10 %, ✮2 9 %, ✮3 8 %, ✮4 7 %), ni confiance ni surcoût de liste noire.
+export const SHADOW_LENDER = { rate: 0.1, star: 0.01, from: 1, quota: 2, days: 180 };
+// L'étoile que lit l'ombre : celle du gang de votre ville ; sans gang chez vous (liste noire hors d'un pays sous embargo),
+// votre meilleure étoile, toutes villes confondues (company.mafia, sim/mafia.js ; une ville où l'on n'a rien fait compte ✮0,
+// sous `from` de toute façon).
+export function shadowStar(company) {
+  const S = company.mafia || {}, own = S[company.homePort]?.lv;
+  if (own != null || company.lender) return own || 0;
+  return Math.max(0, ...Object.values(S).map((e) => e?.lv || 0));
+}
+// Le taux de l'ombre, quand c'est elle qui prête (liste noire, ou prêteur de l'ombre au quota tenu) ; null sinon.
+export const shadowRateAt = (star) => SHADOW_LENDER.rate - SHADOW_LENDER.star * Math.max(0, star - SHADOW_LENDER.from);
+export function shadowRate(company) {
+  if (!company.blacklisted && !company.lender?.good) return null;
+  return shadowRateAt(shadowStar(company));
+}
 export function interestRate(company) {
-  const L = company.lender;
-  const rate = (L ? (L.good ? SHADOW_LENDER.rate : FLAGS[company.flag].rate) : FLAGS[company.flag].rate) + ((100 - standing(company).confidence) / 100) * 0.06 + (company.blacklisted ? 0.15 : 0); // banque de l'ombre
+  // La banque : le taux du pays, plus jusqu'à 6 points selon la confiance (un prêteur de l'ombre au quota manqué aussi).
+  const rate = shadowRate(company) ?? FLAGS[company.flag].rate + ((100 - standing(company).confidence) / 100) * 0.06;
   return Math.max(0.01, rate - loanCut(company)); // haut fait « Le Juste » : 2 points de moins (sim/perks.js)
 }
 // Infamie (affaires noires, sim/dark.js) : une tache définitive qui abaisse le plafond de réputation.

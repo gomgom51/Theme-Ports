@@ -33,6 +33,8 @@ export const shadow = {
   id: 'shadow', kind: 'shadow', homes: ['bandar_abbas', 'novorossiysk', 'puerto_la_cruz', 'nampo'],
   avoidEmbargo: () => false,
   finance: true,
+  promise: ['honours', 'profit', 'respect'], // ses méfaits comptent dans la promesse « honneurs » (sim/pact.js)
+  sabotage: true, // l'écluse du salon naval sabotée : l'ordre des mers recule (base.js sabotage)
   init(x) { x.mem = { lender: false }; },
   denounce: () => false,
   // Les ports noirs dont les gangs nous prennent pour associé (★3 : leurs tableaux s'ouvrent, sim/mafia.js).
