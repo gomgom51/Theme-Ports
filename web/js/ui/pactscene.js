@@ -205,7 +205,7 @@ const KINDS = {
         const x = 84, y = 55;
         R(g, x, y, 32, 22, PAPER); R(g, x + 31, y, 1, 22, PAPER_D); R(g, x, y, 32, 3, BOARD); R(g, x, y + 3, 32, 1, GOLD_D);
         const icon = [ // les quatre sortes : le bénéfice (barres qui montent), le respect (une pierre d'or taillée), le dividende (des pièces), les honneurs (une médaille)
-          (ix, iy) => { R(g, ix, iy + 3, 1, 1, '#3a7a4a'); R(g, ix + 1, iy + 2, 1, 2, '#3a7a4a'); R(g, ix + 2, iy, 1, 4, '#3a7a4a'); },
+          (ix, iy) => { R(g, ix, iy + 2, 1, 1, '#3a7a4a'); R(g, ix + 1, iy + 1, 1, 2, '#3a7a4a'); R(g, ix + 2, iy, 1, 3, '#3a7a4a'); }, // trois rangs : une ligne de papier avant la pierre
           (ix, iy) => { R(g, ix, iy, 3, 1, GOLD); R(g, ix, iy, 1, 1, '#fff2b0'); R(g, ix - 1, iy + 1, 5, 1, GOLD); R(g, ix, iy + 2, 3, 1, GOLD_D); R(g, ix + 1, iy + 3, 1, 1, GOLD_D); },
           (ix, iy) => { R(g, ix, iy + 2, 3, 2, GOLD_D); R(g, ix, iy + 1, 3, 1, GOLD); R(g, ix, iy + 3, 3, 1, '#a88030'); },
           (ix, iy) => { R(g, ix + 1, iy, 1, 2, '#2c6fbb'); R(g, ix, iy + 2, 3, 2, GOLD); },
