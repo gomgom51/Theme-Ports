@@ -83,9 +83,13 @@ before `techShow`.
   Entretien rank, `homeW` 2 when the company's home port flies the show port's flag. The reasons are never shown before
   (only ever a bonus, so rule 1 holds); the results name them.
 - At most 8.5 virtue a year for one company (3 × 2 + 2 + 0.5).
-- **Screens**: the entry window (`boatShowDialog`) shows each ship's anchors (reasons on hover), the hull and deck
-  defects the jury sees, what a repair at the show port's yard would give (`afterRepair`: price, days, anchors after),
-  when it can be there (`reachT`), its virtue and the Inscrire button; the deed strip under it. Results
+- **No score before the day** (owner's pick 2026-12-19: « no anchors preview. It's the exception in this game. You
+  don't know what to expect, because it's a contest », « but we make it clear that the best looking ships win »). The
+  rules shown stay vague (the best-looking ships win, a well-kept ship shines); the formula above is never shown.
+- **Screens**: the entry window (`boatShowDialog`) shows each ship's visible hull and deck defects, a certain refusal
+  (« Le jury le refusera », rule 4: no trip for nothing), an overhaul at the show port's yard when it would make the ship
+  look better (`afterRepair`: price and days only), when it can be there (`reachT`) and the Inscrire button; the deed
+  strip under it. No anchors, no virtue per ship. Results
   (`state.boatShowLast`) open at the top of the Salon naval window of the same year (`boatShowResults` in
   `techShowDialog`): your ships, the favourite and why, the ranking.
 - **Computer rivals** (`aiEntries`, `aiShowMove` in `sim/ai.js`): at the announcement a virtuous company enters up to 3

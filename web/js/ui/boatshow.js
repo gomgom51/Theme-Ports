@@ -3,7 +3,6 @@
 // Les ancres notent l'allure d'un navire (pas l'étoile d'or, qui est la réputation) : dessins web/img/salon/
 // (tools/icons/salon.mjs), pleine, vide, et celle du coup de cœur du jury.
 import { SHIP_TYPES } from '../data/ships.js';
-import { TECH_TRUST } from '../data/tech.js';
 import { SHOW, showOf, showOpen, entriesOf, showAnchors, afterRepair, reachT, canEnter, enterShow, leaveShow } from '../sim/boatshow.js';
 import { HONOURS, DEEDS, hon } from '../sim/honours.js';
 import { shipsOf, portName } from '../sim/core.js';
@@ -33,13 +32,6 @@ export function anchorRow(n, refused = false, fav = false) {
   ]);
 }
 // Le détail d'une note, au survol : allure, âge, électrique.
-function anchorsWhy(r) {
-  const out = [`allure ${r.looks} ⚓ (coque et pont)`];
-  if (r.recent) out.push(`récent +1`);
-  if (r.old) out.push(`plus de ${SHOW.oldYears} ans −1`);
-  if (r.electric) out.push('électrique +1');
-  return out.join(' · ');
-}
 const vtext = (v) => `💚 +${numMax1(v)}`;
 // L'ancre dessinée des notes (web/img/salon/), dans le texte aussi : le ⚓ de la police d'icônes est l'ancre « à quai ».
 // pips(texte) : traduit d'un tenant (i18n.tr), puis chaque ⚓ remplacé par l'ancre argent ; favPip : celle du coup de cœur.
@@ -48,15 +40,18 @@ const favPip = () => pip('ancre-favori');
 const pips = (s) => h('span', { 'data-no-tr': '' }, tr(s).split('⚓').flatMap((part, i) => (i ? [pip(), part] : [part])));
 
 // Une ligne par navire : son portrait, sa note, ce que voit le jury, s'il peut y être, la vertu, le bouton.
+// Une ligne par navire : son portrait, ce que la foule verra de sa coque et de son pont, une remise en état possible au
+// port du salon, s'il peut y être, le bouton. Pas de note avant le jour dit (choix du propriétaire, 2026-12-19 : « no
+// anchors preview … you don't know what to expect, because it's a contest ») ; seul le refus certain est dit (règle 4).
 function shipRow(app, S, ship, mine, redraw) {
   const { state } = app, cid = app.ui.activeCompany;
   const r = showAnchors(state, ship), at = reachT(state, app.ctx, ship, S.port), why = canEnter(state, ship);
   const inTime = at != null && at <= S.t, on = mine.includes(ship.id);
-  const tags = r.seen.length ? r.seen.map((e) => h('span.bs-tag', { class: e.s || e.id === 'rouille_vue' ? 'bad' : '' }, defectName(e))) : [h('span.bs-tag.ok', 'Coque et pont nets')];
-  if (r.engines) tags.push(h('span.bs-tag.eng', { title: 'Les machines ne se voient pas du quai.' }, `machines : ${r.engines} avarie${r.engines > 1 ? 's' : ''}, sans effet`));
-  // Ce qu'une réparation au port du salon changerait (coque et pont seulement), au prix du chantier.
+  const tags = r.seen.length ? r.seen.map((e) => h('span.bs-tag', { class: e.s || e.id === 'rouille_vue' ? 'bad' : '' }, defectName(e))) : [h('span.bs-tag.ok', 'Coque et pont impeccables')];
+  if (r.refused) tags.unshift(h('span.bs-tag.no', 'Le jury le refusera'));
+  // Une remise en état au port du salon (coque et pont seulement), au prix du chantier, si elle l'embellit.
   const after = afterRepair(state, ship, S.port);
-  const fix = after && after.r.anchors > r.anchors ? h('div.bs-fix', [`🔧 Réparé à ${portName(S.port)} avant le défilé : ${after.q.warranty ? 'gratuit (garantie)' : money(after.q.cost)} · ${Math.max(1, Math.ceil(after.q.hours / D))} j → `, anchorRow(after.r.anchors)]) : null;
+  const fix = after && after.r.anchors > r.anchors ? h('div.bs-fix', `🔧 Remis en état à ${portName(S.port)} avant le défilé : ${after.q.warranty ? 'gratuit (garantie)' : money(after.q.cost)} · ${Math.max(1, Math.ceil(after.q.hours / D))} j`) : null;
   const eta = at == null ? h('span.bad', 'ne peut pas y aller') : !inTime ? h('span.bad', `trop loin : ${Math.ceil((at - state.t) / D)} j`)
     : h('span', [ship.status === 'port' && ship.port === S.port ? 'à quai ici ' : `à quai dans ${Math.max(1, Math.ceil((at - state.t) / D))} j `, h('span.good', '✓')]);
   const full = !on && mine.length >= SHOW.max;
@@ -67,10 +62,8 @@ function shipRow(app, S, ship, mine, redraw) {
   return h('div.bs-row', { class: on ? 'on' : !inTime || r.refused ? 'off' : '' }, [
     h('span.bs-art', { html: artForShip(state, ship, { sky: false, slot: 'thumb' }) }),
     h('div', [h('div.bs-name', { 'data-no-tr': '' }, ship.name), h('div.bs-type', `${SHIP_TYPES[ship.type].name} · ${age} an${age > 1 ? 's' : ''}${r.electric ? ' · ⚡' : ''}`)]),
-    h('div', { title: r.refused ? 'Refusé : une avarie grave de coque ou de pont, ou « Coque rouillée à vue ».' : anchorsWhy(r) }, anchorRow(r.anchors, r.refused)),
     h('div', [h('div.bs-tags', tags), fix]),
     h('div.bs-eta', eta),
-    h('div.bs-gain', inTime && !r.refused && r.virtue ? vtext(r.virtue) : '—'),
     btn,
   ]);
 }
@@ -84,7 +77,7 @@ export function boatShowDialog(app) {
   const redraw = () => {
     const mine = entriesOf(state, cid);
     const ships = shipsOf(state, cid).map((s) => ({ s, r: showAnchors(state, s), at: reachT(state, app.ctx, s, S.port) }))
-      .sort((a, b) => (mine.includes(b.s.id) - mine.includes(a.s.id)) || ((a.at != null && a.at <= S.t ? 0 : 1) - (b.at != null && b.at <= S.t ? 0 : 1)) || b.r.anchors - a.r.anchors);
+      .sort((a, b) => (mine.includes(b.s.id) - mine.includes(a.s.id)) || ((a.at != null && a.at <= S.t ? 0 : 1) - (b.at != null && b.at <= S.t ? 0 : 1)) || (a.r.refused - b.r.refused) || a.s.name.localeCompare(b.s.name));
     const rivals = state.companies.filter((c) => c.id !== cid && !c.bankrupt && entriesOf(state, c.id).length);
     const wins = hon(me).showWins || 0, deed = !!hon(me).deeds?.pavois;
     wrap.replaceChildren(...[
@@ -94,11 +87,12 @@ export function boatShowDialog(app) {
         h('span.bs-chip', `${SHOW.max} navires au plus · ${mine.length} inscrit${mine.length > 1 ? 's' : ''}`),
         h('span.bs-chip.v', `💚 jusqu'à +${best()} pour vous`),
       ]),
-      h('p.bs-intro', pips(`${portName(S.port)} accueille le salon naval : les navires défilent au grand pavois devant la foule et la presse. Le jury les note de 0 à 5 ⚓.`)),
-      h('div.bs-scale', [
-        h('div.bs-step', [h('b', 'Allure : coque et pont'), h('span', [anchorRow(3), ' aucune avarie']), h('span', [anchorRow(2), ' une ou deux légères']), h('span', [anchorRow(1), ' trois ou plus']), h('span.bad', 'Refusé : une grave, ou « Coque rouillée à vue »')]),
-        h('div.bs-step', [h('b', 'Âge et propulsion'), pips(`Moins de ${TECH_TRUST.recentYears} ans : +1 ⚓`), pips(`${SHOW.oldYears} ans et plus : −1 ⚓`), pips('Électrique ⚡ : +1 ⚓'), h('span.muted', 'Les machines ne se voient pas du quai.')]),
-        h('div.bs-step', [h('b', 'Vertu'), pips(`💚 +${numMax1(SHOW.perAnchor)} par ⚓, ${SHOW.virtueMax} au plus par navire`), h('span', `Pavillon d'honneur : le plus d'ancres en tout, 💚 +${SHOW.prize} et la une du journal`), h('span', [favPip(), ' ', pips(`Coup de cœur du jury : un navire, ⚓ +1 et 💚 +${numMax1(SHOW.fav.virtue)}, pour des raisons qu'il garde pour lui`)]), h('span.muted', 'Absent le jour dit : rien de perdu.')]),
+      h('p.bs-intro', `${portName(S.port)} accueille le salon naval : les navires défilent au grand pavois devant la foule et la presse, et le jury désigne les plus beaux.`),
+      h('ul.bs-rules', [
+        h('li', '🚢 Les plus beaux navires l\'emportent : un navire soigné brille, un navire fatigué déçoit.'),
+        h('li', '💚 De la vertu pour chaque navire qui plaît au jury, le Pavillon d\'honneur à la compagnie la plus admirée, et le jury a son coup de cœur.'),
+        h('li', 'Le jury refuse les coques rouillées à vue et les avaries graves de coque ou de pont.'),
+        h('li.muted', 'Absent le jour dit : rien de perdu.'),
       ]),
       h('div.bs-rows', ships.length ? ships.map(({ s }) => shipRow(app, S, s, mine, redraw)) : [h('p.muted', 'Aucun navire.')]),
       h('div.bs-deed', [h('span.deed-medal', [h('span.deed-ribbon'), h('span.deed-disc', { html: deedIcon('pavois', DEEDS.pavois.icon) })]), h('div.bs-deed-text', [h('div', [h('b', `Haut fait « ${DEEDS.pavois.name} » : `), `remporter ${HONOURS.pavois} Pavillons d'honneur.`]), h('div.small', [h('b', 'Avantage :'), ' ', h('span', DEEDS.pavois.perk)])]),
@@ -125,8 +119,8 @@ export function boatShowCard(app, o) {
     actions: [h('button.btn.small.primary', { type: 'button', onclick: () => boatShowDialog(app) }, mine.length ? 'Voir' : 'Inscrire')],
     more: [
       h('b', 'Défilé du salon naval'),
-      h('div', pips(`Jusqu'à ${SHOW.max} navires, à quai avant le 1er janvier. Le jury note leur allure de 0 à 5 ⚓ : coque et pont, âge, électrique.`)),
-      h('div', pips(`💚 +${numMax1(SHOW.perAnchor)} par ⚓ (${SHOW.virtueMax} au plus par navire) ; le plus d'ancres gagne le Pavillon d'honneur, et le jury a son coup de cœur.`)),
+      h('div', `Jusqu'à ${SHOW.max} navires, à quai avant le 1er janvier. Les plus beaux navires l'emportent : un navire soigné brille.`),
+      h('div', '💚 De la vertu pour chaque navire qui plaît au jury ; le Pavillon d\'honneur à la compagnie la plus admirée, et le jury a son coup de cœur.'),
     ],
   };
 }

@@ -38,9 +38,15 @@ function timeline(year) {
 // ceux de l'an prochain. En tête, le résultat du défilé jugé ce 1er janvier (ui/boatshow.js), s'il y en a eu un.
 // Renvoie true pour « Voir les navires neufs ».
 export function techShowDialog(app, year = genNow(app.state)) {
+  const body = techShowBody(year);
+  body.prepend(...[boatShowResults(app.state, app.ui.activeCompany, year)].filter(Boolean));
+  return dialog({ title: `Salon naval · ${year}`, body, wide: true, shake: false, buttons: [{ label: 'Plus tard', value: false, kind: 'ghost' }, { label: 'Voir les navires neufs', value: true, kind: 'primary' }] });
+}
+// Le contenu du salon d'une année (frise, progrès de l'année, l'an prochain) : la fenêtre ci-dessus et la cérémonie du
+// 1er janvier (ui/salon.js).
+export function techShowBody(year) {
   const steps = stepsOf(year), next = stepsOf(year + 1);
-  const body = h('div.tech-show', [
-    boatShowResults(app.state, app.ui.activeCompany, year),
+  return h('div.tech-show', [
     timeline(year),
     ...(steps.length ? steps.flatMap((step) => [
       h('div.tech-head', [h('span.tech-big', step.icon), h('div', [h('h3', step.name), h('p.muted', STEP_TEXT[step.id].desc)])]),
@@ -52,7 +58,6 @@ export function techShowDialog(app, year = genNow(app.state)) {
     next.length ? h('div.tech-next', [h('span', 'L\'an prochain :'), ...next.flatMap((n, i) => [i ? ' + ' : ' ', h('b', `${n.icon} ${n.name}`), h('span.muted', ` · ${STEP_TEXT[n.id].gains[0].toLowerCase()}`)])]) : null,
     h('p.small.muted', `Un navire garde pour toujours la génération de sa commande. Dernier cri : chaque navire de l'année en service rassure les chargeurs (confiance +${TECH_TRUST.latest}, jusqu'à +${TECH_TRUST.latestMax}), jusqu'au salon suivant.`),
   ]);
-  return dialog({ title: `Salon naval · ${year}`, body, wide: true, shake: false, buttons: [{ label: 'Plus tard', value: false, kind: 'ghost' }, { label: 'Voir les navires neufs', value: true, kind: 'primary' }] });
 }
 
 // Bandeau de l'onglet Neuf : génération de l'année, ses progrès, le salon à rouvrir, et le revers en rouge.

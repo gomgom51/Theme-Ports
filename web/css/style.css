@@ -916,7 +916,7 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .bs-step b { color: var(--ink); font-size: 14px; margin-bottom: 2px; }
 .bs-step .bad { color: var(--bad); }
 .bs-rows { display: flex; flex-direction: column; gap: 6px; }
-.bs-row { display: grid; grid-template-columns: 96px minmax(130px, 1.1fr) auto minmax(180px, 1.6fr) 140px 62px 96px; align-items: center; gap: 10px; padding: 6px 10px 6px 8px; border: 1px solid var(--line); border-left: 5px solid var(--line); border-radius: 10px; background: var(--paper); font-size: 13px; }
+.bs-row { display: grid; grid-template-columns: 96px minmax(150px, 1fr) minmax(220px, 1.8fr) 140px 96px; align-items: center; gap: 10px; padding: 6px 10px 6px 8px; border: 1px solid var(--line); border-left: 5px solid var(--line); border-radius: 10px; background: var(--paper); font-size: 13px; }
 .bs-row.on { border-left-color: var(--navy); background: color-mix(in srgb, var(--navy) 6%, var(--paper)); }
 .bs-row.off { opacity: 0.62; }
 .bs-art { width: 96px; line-height: 0; border-radius: 6px; overflow: hidden; background: var(--paper-2); border: 1px solid var(--line); }
@@ -931,7 +931,8 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .bs-tag { font-size: 11.5px; padding: 1px 7px; border-radius: 999px; background: var(--paper-2); border: 1px solid var(--line); color: var(--ink-2); }
 .bs-tag.bad { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); }
 .bs-tag.ok { color: var(--good); }
-.bs-tag.eng { color: var(--muted); font-style: italic; }
+.bs-tag.no { color: #fff; background: var(--bad); border-color: var(--bad); font-weight: 700; }
+.bs-rules { margin: 0; padding: 0 0 0 4px; list-style: none; display: flex; flex-direction: column; gap: 3px; font-size: 14px; color: var(--ink-2); }
 .bs-fix { margin-top: 3px; font-size: 12px; color: var(--ink-2); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .bs-fix .bs-anc { font-size: 15px; }
 .bs-eta { font-size: 12.5px; color: var(--ink-2); }
@@ -950,6 +951,27 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .bs-fav { color: var(--ink-2); }
 .bs-rank { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--ink-2); }
 .bs-rank > span { display: inline-flex; align-items: center; gap: 5px; }
+/* Cérémonie du salon naval, le 1er janvier (ui/salon.js) : un panneau à part, au-dessus de la carte. A « Pavois » : un fil
+   de pavillons du code des signaux, le panneau se déroule dessous ; B « Projecteurs » : salle sombre, deux faisceaux,
+   le panneau monte comme un navire qu'on lance. */
+.sal { position: fixed; inset: 0; z-index: 50; display: flex; justify-content: center; align-items: flex-start; padding-top: calc(11 * var(--vh)); overflow: hidden; }
+.sal-dim { position: absolute; inset: 0; background: rgba(28, 42, 51, 0.42); }
+.sal-B .sal-dim { background: rgba(8, 14, 22, 0.66); }
+.sal-panel { position: relative; z-index: 1; width: min(1100px, 92%); max-height: calc(82 * var(--vh)); display: flex; flex-direction: column; background: var(--paper); border-radius: 14px; box-shadow: 0 24px 60px rgba(10, 18, 26, 0.45); transform-origin: 50% 0; }
+.sal-head { position: relative; overflow: hidden; flex: none; padding: 16px 24px 12px; text-align: center; background: var(--navy); color: #f7f3ea; border-radius: 14px 14px 0 0; border-bottom: 3px solid #c9a24a; }
+.sal-title { font-family: var(--stencil); font-size: 38px; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1.05; }
+.sal-sub { font-size: 14px; opacity: 0.82; margin-top: 2px; }
+.sal-sheen { position: absolute; top: -20%; bottom: -20%; left: 0; width: 90px; background: linear-gradient(90deg, rgba(255, 236, 180, 0), rgba(255, 236, 180, 0.55), rgba(255, 236, 180, 0)); transform: skewX(-20deg) translateX(-160px); pointer-events: none; }
+.sal-page { padding: 18px 26px 8px; overflow-y: auto; }
+.sal-foot { flex: none; display: flex; justify-content: flex-end; gap: 10px; padding: 10px 26px 18px; }
+.sal-rope { position: absolute; z-index: 2; left: -1%; right: -1%; top: calc(11 * var(--vh) - 30px); height: 44px; display: flex; justify-content: space-between; padding: 0 6px; border-top: 3px solid #6b5636; pointer-events: none; }
+.sal-rope i { width: 24px; height: 32px; margin-top: -1px; background: var(--c); clip-path: polygon(0 0, 100% 0, 50% 100%); transform-origin: 50% 0; animation: sal-flutter 1.3s ease-in-out var(--d) infinite alternate; }
+@keyframes sal-flutter { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
+.sal-lights { position: absolute; inset: 0; pointer-events: none; }
+.sal-lights i { position: absolute; bottom: -8%; width: calc(44 * var(--vw)); height: 125%; background: linear-gradient(to top, rgba(255, 238, 190, 0.5), rgba(255, 238, 190, 0.12) 70%, rgba(255, 238, 190, 0)); clip-path: polygon(46% 100%, 54% 100%, 100% 0, 0 0); transform-origin: 50% 100%; mix-blend-mode: screen; opacity: 0; }
+.sal-lights i:first-child { left: calc(2 * var(--vw)); }
+.sal-lights i:last-child { right: calc(2 * var(--vw)); }
+html.no-motion .sal-rope i { animation: none; }
 .card-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
 .card-radar { line-height: 0; padding: 0; border: 0; background: none; border-radius: 8px; cursor: var(--cursor-click, pointer); }
 .card-radar:hover, .card-radar:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
@@ -1914,11 +1936,11 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 :is(.opp, .opps-toggle).lot { --kind: #5f9a4e; }
 :is(.opp, .opps-toggle).dubious { --kind: #5b4a6b; }
 :is(.opp, .opps-toggle).auction { --kind: #a2703a; }
-:is(.opp, .opps-toggle).show { --kind: #8a9aa8; } /* défilé du salon naval : l'argent de ses ancres (ni le bleu marine des boutons, ni le violet des lots douteux) */
+:is(.opp, .opps-toggle).show { --kind: #e07b39; } /* défilé du salon naval : orange de fête (ni le bleu marine des boutons, ni le gris d'une carte fermée, ni le violet des lots douteux) */
 .opp.lot .opp-icon { color: #4d8a3c; }
 .opp.dubious .opp-icon { color: #5b4a6b; }
 .opp.auction .opp-icon { color: #8a5a28; }
-.opp.show .opp-icon { color: #5e6e7c; }
+.opp.show .opp-icon { color: #c0602a; }
 .opp.gone { opacity: 0.75; border-left-color: var(--muted); }
 /* Aucun de vos navires ne peut s'en charger : le contenu grisé, la carte (et sa couleur de sorte) reste. */
 .opp.unreach .opp-main { opacity: 0.5; filter: grayscale(1); }
