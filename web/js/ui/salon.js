@@ -344,7 +344,7 @@ export function salonCeremony(app, year) {
             : fire?.caught && fireCo ? fire.cid === me ? `Votre sabotage a été déjoué : vertu −${SHOW.fireship.virtue}, amende de ${money(fire.fine)}.`
               : `Un sabotage déjoué avant la parade : ${fireCo.name} est démasquée.` : null;
           const stage = h('div.sal-parade', [
-            picture(blocked ? paintStuck : paintParade, H, { port: L.port, ships }, motion),
+            picture(blocked ? paintStuck : paintParade, H, { port: L.port, ships, year }, motion),
             h('div.sal-caption', blocked ? `Le défilé est bloqué : l'écluse de ${portName(L.port)} ne s'ouvre plus.` : `Le Pavillon d'honneur défile à ${portName(L.port)} : ${names.join(', ')}`),
             sub ? h('div.sal-sub2', { class: fire ? 'fire' : '' }, [h('span', '🧨'), ' ', h('span', sub)]) : null,
           ]);

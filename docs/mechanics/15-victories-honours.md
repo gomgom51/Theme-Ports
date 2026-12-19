@@ -104,7 +104,8 @@ before `techShow`.
   what cost it (absent, the defect that got it refused, the number of defects in view, its age when 20 or more; rows
   keep `seen`, `bad`, `age`); the favourite's suspense (a gold glow hops from ship to ship until the player clicks « Ouvrir le pli », owner's ask 2026-12-19: « a button for the jury's favorite to pop … to make his own suspense »), then its gold anchor dropping on its ship, with the reasons; the Pavillon
   d'honneur (winners forward, the others dimmed, your own anchors and virtue); the winners' ships parading along the
-  quay under confetti; « À l'an prochain ! », then it leaves the way it came. « Suivant » during an act shows it
+  quay, by day under confetti and by night lit with bulbs, one then the other from year to year (`paintParade`, o.year;
+  owner's ask 2026-12-19: « so there's 2, it alternates »); « À l'an prochain ! », then it leaves the way it came. « Suivant » during an act shows it
   finished; Passer and Échap close it. Animations off: each act appears at once, no curtains. The two pictures are
   the scenes thread's (`paintJury` 200 × 56, `paintParade` 200 × 112 in `ui/salonart.js`; placeholders until then).
   Music: « Le Grand Pavois », the author's Suno waltz (`TRACKS.salon`, `musique/salon.mp3`): its opening once, then it

@@ -1,8 +1,9 @@
 // Les tableaux de la cérémonie du salon naval (ui/salon.js), que peint le fil des scènes d'événements :
 //  - paintJury(g, t, o) : le bandeau du jury avant les notes, 200 × JURY_H (56) pixels ; o = { port, year } (un des
 //    trois tableaux, à tour de rôle d'une année à l'autre) ;
-//  - paintParade(g, t, o) : les navires du Pavillon d'honneur défilent de nuit, illuminés, devant la foule du quai,
-//    200 × 112 (la taille des scènes, pixel.js) ; o = { port, ships: jusqu'à trois sceneShipOf(...) } ;
+//  - paintParade(g, t, o) : les navires du Pavillon d'honneur défilent devant la foule du quai, de jour ou de nuit
+//    (illuminés) à tour de rôle d'une année à l'autre, 200 × 112 (la taille des scènes, pixel.js) ;
+//    o = { port, year, ships: jusqu'à trois sceneShipOf(...) } ;
 //  - paintStuck(g, t, o) : le défilé saboté, les navires bloqués derrière l'écluse (sim/boatshow.js), 200 × 112 ;
 //    o = { port, ships: les sceneShipOf(...) qui devaient défiler }.
 // t : secondes depuis l'ouverture ; animations coupées, une seule image à t = 3.
@@ -139,7 +140,34 @@ function crowd(g, y, count, t) {
     if (i % 3 === 0) { R(g, x + 3, y - 4 - jump, 1, 3, SKIN[i % 6]); R(g, x + 3, y - 7 - jump, 3, 2, PARTY[i % PARTY.length]); } // un fanion agité
   }
 }
+// Deux parades, à tour de rôle d'une année à l'autre (o.year ; demande du propriétaire, 2026-12-19 : « we could also add
+// the day parade as well … so there's 2, it alternates ») : de jour les années paires (la première, 2028), de nuit les
+// années impaires.
 export function paintParade(g, t, o) {
+  ((o.year ?? 0) % 2 ? nightParade : dayParade)(g, t, o);
+}
+// La parade de jour (l'esquisse de la première cérémonie, que le propriétaire a aimée) : les navires passent au grand
+// pavois le long du quai, la foule agite ses fanions, les confettis tombent.
+function dayParade(g, t, o) {
+  g.drawImage(bands('salon-parade', ['#7fb3cf', '#d7ecf2'], 70), 0, 0);
+  sea(g, t, DAY, 70);
+  const ships = fleet(o), wy = 88;
+  const line = ships.reduce((a, s) => a + s.len + GAP, 0);
+  const lead = Math.round(((t * 9 + 100) % (W + line + 20)) - 10); // le premier navire entre déjà au milieu
+  let x = lead;
+  for (const sh of ships) {
+    if (x - sh.len < W && x > 0) { sh.draw(g, x, wy); dress(g, sh, x, wy, t); }
+    x -= sh.len + GAP;
+  }
+  R(g, 0, 99, W, H - 99, '#5b6068'); R(g, 0, 99, W, 1, '#8a9099'); // le quai et la foule, devant (celle de la nuit)
+  crowd(g, 107, 50, t);
+  for (let i = 0; i < 70; i++) { // les confettis
+    const k = hash(i, 17), sp = 10 + (k % 14);
+    const y = ((k >>> 4) % H + t * sp) % (H + 4) - 2, x2 = ((k >>> 9) % W + Math.sin(t * 2 + i) * 3 + W) % W;
+    R(g, x2, y, 1 + (k % 2), 1, PARTY[i % PARTY.length]);
+  }
+}
+function nightParade(g, t, o) {
   g.drawImage(bands('salon-nuit', ['#0a1428', '#12203c', '#1c2c50', '#2a3a62'], 70), 0, 0);
   g.globalAlpha = 0.13; // les projecteurs du port balaient le ciel
   for (let i = 0; i < 3; i++) {
