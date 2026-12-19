@@ -3,6 +3,65 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.053
+
+Fleets now grow with the promises you make to your shareholders, reigning on several seas costs dues that a challenger
+can win, L'Armada asks for 15 ships, and the computer leaders run their companies like real shipowners. **None of this
+is balance-tested**: the shareholders' pact (charter, tiers, promises, verdicts, the shareholders' cut), the sea dues and
+the shippers' fund, L'Armada at 15 ships and every computer change wait for the test games that follow this release.
+
+### New
+
+- **Shareholders' pact:** your fleet grows as fast as the promises you make to your board. The financial year runs from
+  July to June. Year 1 runs under a charter: 4 ships, and the bank lends up to 20 % of your fleet's value. At the end
+  of June of year 1 the board introduces itself and asks nothing; from the end of June of year 2, each meeting judges
+  the year just closed and takes your next promise.
+- **Three tiers:** prudent (+1 ship, the bank lends 30 % of your fleet's value), ambitieux (+2, 45 %), audacieux
+  (+3, 60 %), or no promise (the limit stays, the bank goes back to 20 %). A reputation of 70 or more adds one ship,
+  under 30 takes one away.
+- **Four kinds of promise:** profit (10, 25 or 45 % of your assets), respect (+5, +10 or +15 reputation points, or hold
+  85, 90 or 95 if you are already at 85 or more), dividend (3, 6 or 10 % of your assets, paid at the meeting) or
+  honours (1, 2 or 3 deeds or misdeeds, a record counting as two). A promise can't be changed during the year: the
+  meeting tags « risqué » every promise the year just closed would have missed, and the board writes to you 6 and 3
+  months before the meeting.
+- **Verdicts:** kept (the whole promise, 90 % with a reputation of 70 or more); short (75 to 99 %, or one honour
+  missing): the next pact gives one ship less, and two shorts in a row count as broken; broken (under 75 %): the limit
+  goes back, the next pact gives one ship less and the bank lends 15 points less, and trust drops by 5. A missed money
+  promise can be made good at the meeting for 1.5 times what is missing, which turns broken into short. Two broken
+  promises in a row put you **under watch**: only the prudent tier, with no extra ship, until a promise is kept.
+- **Past your limit, nothing is blocked:** the shareholders take a share of each month's profit before tax, 6 % for one
+  ship over the limit, 18 % for two, 36 % for three, 60 % for four. The broker shows what the next ship would cost
+  you. The bank's ceiling stays firm. Head-office costs past twelve ships still apply on top. The shadow lender of
+  embargoed home ports ignores the pact and still lends 60 % of the fleet's value.
+- **Screens:** a new Office tab « Actionnaires », the end-of-June meeting window (verdict, making good, the twelve
+  promises), the board's letters, important-notification lines, each rival's pact on its card and in the buyout window,
+  and seven new films of the board room.
+- **The auditor:** while you are under watch, the board's auditor stands by your desk in the Office room, taking notes,
+  until you keep a promise. Hover him to read the rule.
+- **Sea dues and the shippers' fund (« Maître des mers »):** holding two seas or more now costs 0.5 % of your net worth
+  every 30 days for each sea beyond the first (« Droit de la mer »). The dues go into a fund for each sea you hold
+  (« Caisse des chargeurs »); whoever takes a sea from its master collects 90 % of its fund. A sea that falls back to
+  nobody empties its fund, and standing second earns nothing. The 🚩 table shows each sea's fund and your monthly dues.
+- **Salon naval reminder:** a month before the show, its opportunity card comes back with the FLASH, even if you closed
+  it, with a toast saying how many of your ships are entered.
+
+### Changes
+
+- **L'Armada needs 15 ships** kept six months (18 before), all at work at the same time at least twice.
+- **Computer leaders play like shipowners:** they pick trips on real profit per day, buy another ship while the next
+  one still pays its head-office cost, swap their weakest earner for a ship earning 1.4 times more, and fund their
+  victory plan with the money the fleet can spare, all of it during their own or a rival's countdown. No switch at a
+  fixed date, level or sum is left. Each leader has its own appetite for risk: Hector is the most careful, then Amani,
+  then Zafir; Lucía is the boldest and borrows up to 80 % of her fleet's value. Computer companies sign shareholders'
+  pacts too.
+- **Akinyi Odhiambo is now Amani Kamau** (« la Gardienne », Kijani Shipping, Mombasa).
+- **Iran's flag** now shows its red emblem: the plain ring read as a lifebuoy on the ceremony's flagpoles.
+
+### Saves
+
+- Games saved before this release keep their current fleet (4 ships at least) as their limit and the old bank rule
+  until their first end-of-June meeting. Sea funds start empty.
+
 ## v0.052
 
 The Salon naval gets a parade: once a year, send up to three of your best-looking ships to the show, let the jury rate
