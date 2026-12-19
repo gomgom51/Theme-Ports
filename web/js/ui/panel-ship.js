@@ -97,6 +97,7 @@ import { saleReceipt, saleReceiptOn } from './salereceipt.js';
 import { orderK } from '../sim/order.js';
 import { piracyNow } from '../sim/piracy.js';
 import { holdsPort, SEA_PERKS } from '../sim/regions.js';
+import { typePick } from './cargolist.js';
 
 const STATUS_ICON = { sea: '🌊', port: '⚓', laidup: '💤' };
 
@@ -185,7 +186,7 @@ function shipDetails(state, ship) {
   const age = eco.ageYears(state, ship);
   // Revue débutants (2026-11-30) : les atouts et défauts en vue ; le radar et les chiffres repliés.
   return h('div.ship-sheet', [
-    h('div.ship-caption', [h('b', T.name), ` · ${SHIP_ART[ship.type].L} m · ${tonnes(shipDwt(ship))} · ${num1(T.speed + techKnots(ship))} nœuds`]),
+    h('div.ship-caption', [typePick(state, 'b', T.name, ship.type, { gen: ship.gen || 0, key: `s${ship.id}` }), ` · ${SHIP_ART[ship.type].L} m · ${tonnes(shipDwt(ship))} · ${num1(T.speed + techKnots(ship))} nœuds`]),
     rolesEl(ship.type, { ship, age }),
     fold('fiche-carac', 'Caractéristiques', h('div.ship-sheet-top', [radarEl(shipStats(ship.type, { condition: ship.condition, age }), { color: company.color, size: 220 }), h('div.ship-sheet-side', h('div.ship-stats', [
       stat('Cargaison', ship.cargo ? [`${GOODS[ship.cargo.good].icon} ${tonnes(ship.cargo.qty)}`, ship.cargo.damage > 0.005 ? ' · ' : null, ship.cargo.damage > 0.005 ? h('span', `avariée ${pct(ship.cargo.damage * 100)}`) : null] : 'Cales vides'),
@@ -266,7 +267,7 @@ export function shipPanel(app, id, tab) {
   const titleStamp = embargoStamp(state, ship); // navire marqué par un embargo : tampon à côté du nom
   if (!mine) {
     return {
-      title: ship.name, titleStamp, subtitle: `${T.name} — ${company.name}`, color: company.color,
+      title: ship.name, titleStamp, subtitle: [typePick(state, 'span', T.name, ship.type, { gen: ship.gen || 0, key: `h${ship.id}` }), ` — ${company.name}`], color: company.color,
       body: h('div', [header, shipDetails(state, ship), h('p.muted', 'Ce navire appartient à une autre compagnie.')]),
     };
   }
@@ -307,7 +308,7 @@ export function shipPanel(app, id, tab) {
   return {
     title: ship.name,
     titleStamp,
-    subtitle: `${T.name} — ${company.name}`,
+    subtitle: [typePick(state, 'span', T.name, ship.type, { gen: ship.gen || 0, key: `h${ship.id}` }), ` — ${company.name}`],
     color: company.color,
     badge: [company.logo, company.color],
     headerActions: [

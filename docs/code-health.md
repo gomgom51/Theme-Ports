@@ -43,6 +43,7 @@ It runs in about three seconds (`--fast` skips the load test of rule 8), and `np
 | A computer rival's play style settings (debt, renewal age, tastes, attack…) | `styleOf(company)` (neutral for humans and companies with no style) | `data/aistyles.js` |
 | Contracts and trades a ship could take now (sorted by profit per day), best port to sell its cargo | `jobOptions`, `bestOutlet` (AI and captain at the helm) | `sim/ai.js` |
 | A ship waiting for the player's orders (counts, alerts, auto-resume, Tab) | `waitsForOrders`, not `isIdle` (which also counts ships on standing orders); `onOrders` | `sim/orders.js` |
+| A ship type's name that opens what it can carry (broker, fleet, ship panel) | `typePick(state, tag, text, typeId, { gen, key })` | `ui/cargolist.js` |
 | Risk shown before a decision (rule 1) | `riskLines`, `shadyLines`, `darkLines`, `piracyLine`, `patrolLine`, `iceLines`; colour of a customs risk `levelClass` | `ui/risk.js`, `ui/shady.js`, `ui/dark.js`, `ui/piracy.js`, `ui/panel-ship.js` |
 | What a seizure would cost (bail, ransom, the fine on a dark cargo found), the parcel hold, the pirates' deal | `bailOf`, `darkFine`, `RANSOM`; `PARCEL_HOLD`; `dealPrice`, `PIRACY.release` / `dealDays` | `sim/dark.js`; `sim/shady.js`; `sim/piracy.js` |
 

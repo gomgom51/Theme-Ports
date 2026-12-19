@@ -4,7 +4,7 @@ Files: `data/ships.js` (`SHIP_TYPES`, `CREW_LEVELS`, `CREW_DAY_COST`, `SHIP_NAME
 `game.refreshUsedMarket/makeListing/deliverOrder`, `actions.buyUsedShip/orderNewShip/sellShip/
 layUp/reactivate/setCrew/repair/survey/renameShip`, yard surveys `sim/survey.js`, `sim/crew.js`, crew advice `sim/advice.js`, `sim/equipment.js`, `data/equipment.js`, Chantier tab helpers `ui/gear.js`, equipment pictures `web/img/equipement/` (`tools/icons/equipment.mjs`),
 `data/sanctions.js` (`CONCEALMENT`), technology race `data/tech.js`, `sim/tech.js`, `ui/tech.js`. Ship sheet UI:
-`ui/panel-ship.js`, radar card `ui/radar.js`, pros and cons `ui/shiproles.js`.
+`ui/panel-ship.js`, radar card `ui/radar.js`, pros and cons `ui/shiproles.js`, what a ship type can carry `ui/cargolist.js`.
 
 Names (`pickShipName(state, rng, flag)` in `core.js`): a name carried by no ship and no broker listing, from the pool
 of the owner's flag language (`SHIP_NAME_POOLS`: French, English, Spanish, Portuguese, Dutch/German/Polish, Russian,
@@ -120,6 +120,15 @@ date, or withdraw for good (`auctionQuit`, their last bid falls). Unsold to a pl
 bidder wins (news). The AI does not take part. Ship name: `pickShipName`, registered as a name for translation.
 
 ## Broker cards (`ui/panels.js`, `ui/shiproles.js`)
+
+**What a ship type can carry** (`typePick` in `ui/cargolist.js`, owner's pick 2026-12-19, « A : liste courte »): every
+ship type name is a button with a ▾. That covers the broker's tag on Occasion and Vendre cards, the category tag on Neuf cards, the type
+in the fleet list and the yard orders, the ship panel's subtitle, the caption of the Appareiller sheet and the auction window. A
+click opens a small menu listing, one per line with its icon, each good whose `holds` meet the type's `holds`
+(`GOODS` / `SHIP_TYPES`). Future goods follow under « Plus tard, sous contrat ». Each one shows its arrival date if this ship's
+generation can take it, and « navire AAAA+ » if it can't. A future good that has already arrived and that this ship can
+take moves up to the main list, marked « sous contrat ». A click elsewhere, Échap or scrolling the list closes the menu.
+It follows the panel's refreshes (`data-cargo-key`).
 
 Each card (used and new) and each ship sheet (Appareiller tab, `shipDetails`) lists the model's pros (+) and cons (−) as scales, no figures
 (`SHIP_ROLES`); every graded scale in the game (discretion, shipper loyalty, crew skill ranks) uses the same

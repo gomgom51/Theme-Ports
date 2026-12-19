@@ -9,6 +9,7 @@ import { h, money, pct, num1, dialog, date } from './dom.js';
 import { shipMarkup } from './shipart.js';
 import { rolesEl } from './shiproles.js';
 import { fleetFee } from './fleetcost.js';
+import { typePick } from './cargolist.js';
 
 const ANSWER_MS = 700; // la réponse de la salle, un instant après l'enchère
 
@@ -63,7 +64,7 @@ export async function auctionDialog(app) {
     h('div.auction-ship', [
       h('div.card-art', { html: shipMarkup(a.type, { condition: a.condition, age: a.age, name: a.name, color: '#5d6b75', seed: a.id + a.name, slot: 'card' }) }),
       h('div', [
-        h('div', [h('b', { 'data-no-tr': '' }, a.name), ' · ', h('span', T.name)]),
+        h('div', [h('b', { 'data-no-tr': '' }, a.name), ' · ', typePick(state, 'span', T.name, a.type, { gen: a.gen || 0, key: `a${a.id}` })]),
         h('div', `${num1(a.age)} ans · état ${pct(a.condition)} · à quai à ${portName(a.port)}`),
         h('div.muted', `Mis en vente : ${a.why}.`),
         h('div', [h('span', 'Valeur estimée :'), ' ', h('b', money(a.value)), h('span.muted', ` · revendu aussitôt ≈ ${money(auctionResale(state, a))}`)]),

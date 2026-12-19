@@ -6343,4 +6343,11 @@ export default {
   "{0} tient {1} mers depuis {2} mois : encore {3} mois et il remporte la victoire « {4} » ({5} %). Pour l'arrêter : lui reprendre une mer (y charger plus de tonnes que lui, médaille 🚩).": "{0} has held {1} seas for {2} months: {3} more months and they win the “{4}” victory ({5} %). To stop them: take a sea back (load more tonnes there than they do, 🚩 medal).",
   "il faut faire plus que son maître": "you must beat its master",
   "il en faut plus de la moitié": "more than half needed",
+  // Ce qu'un type de navire peut transporter (ui/cargolist.js).
+  "Ce qu'il peut transporter": "What it can carry",
+  "sous contrat": "under contract",
+  "Plus tard, sous contrat": "Later, under contract",
+  "dès le {0}": "from {0}",
+  "navire {0}+": "{0}+ ship",
+  "Seulement pour un navire commandé en {0} ou après.": "Only for a ship ordered in {0} or later.",
 };
