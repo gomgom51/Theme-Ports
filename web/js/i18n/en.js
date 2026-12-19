@@ -6855,7 +6855,7 @@ export default {
   "Pas de parade : la vertu du salon vous échappe, 💚 {0}.": "No parade: the show's virtue slips away from you, 💚 {0}.",
   "Pas de parade : aucune vertu du salon pour {0}.": "No parade: no virtue from the show for {0}.",
   "pas de parade des vainqueurs": "no winners' parade",
-  "Pris ({0} %, selon l'ordre des mers) : le défilé a lieu, votre nom au journal, vertu −{1}, amende de {2}.": "Caught ({0} %, depends on the order of the seas): the parade goes on, your name in the paper, virtue −{1}, a fine of {2}.",
+  "Pris ({0} %, selon l'ordre des mers) : la parade a lieu, votre nom au journal, vertu −{1}, amende de {2}.": "Caught ({0} %, depends on the order of the seas): the parade goes on, your name in the paper, virtue −{1}, a fine of {2}.",
   "{0} tout de suite. {1}": "{0} right away. {1}",
   "Envoyer · {0}": "Send · {0}",
   "Il faut ✮{0} dans un gang.": "You need ✮{0} in a gang.",

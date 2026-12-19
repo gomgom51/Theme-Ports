@@ -76,7 +76,7 @@ function fireBlock(app, S, redraw) {
   const mine = S.fireship?.cid === cid;
   if (!mine && fireshipStar(state.companies[cid]) < F.star) return null;
   const pct = Math.round((mine ? S.fireship.odds : fireshipOdds(state)) * 100), fine = Math.round((F.price * F.fine) / 1e4) * 1e4;
-  const caught = `Pris (${pct} %, selon l'ordre des mers) : le défilé a lieu, votre nom au journal, vertu −${F.virtue}, amende de ${money(fine)}.`;
+  const caught = `Pris (${pct} %, selon l'ordre des mers) : la parade a lieu, votre nom au journal, vertu −${F.virtue}, amende de ${money(fine)}.`;
   if (mine) return h('div.bs-fire', [h('div.bs-fire-text', [h('b', '🧨 Votre sabotage est prêt'), h('div', 'Le 1er janvier, les vainqueurs resteront à quai.'), h('div.small', caught)])]);
   const why = fireshipWhy(state, cid);
   const send = async () => {
