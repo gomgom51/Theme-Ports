@@ -33,7 +33,7 @@ import { bigReady } from './bigjob.js';
 import { seizureFine, FINE_SHARE } from './shady.js';
 import { money, pct, pctOf, tonnesShort } from './format.js';
 import { COURSE, COURSE_WORDS, courseDue, courseOpen, standOn, lagOn, otherRoad } from './course.js';
-import { clearLead } from './closeness.js';
+import { threatTo } from './closeness.js';
 
 const D = HOURS_PER_DAY;
 const MONTH = 365 / 12 * D;
@@ -80,7 +80,7 @@ export const ADVISE = {
   earners: 3,             // Max, étape 2 : trois navires, aucun en perte depuis son achat (parmi ceux gardés yieldMonths mois)
   images: 3,              // Max, étape 3 : trois distinctions en même temps (hauts faits, records, méfaits : l'image, sim/honours.js)
   records: 3,             // Leo, étape 2 : trois records
-  leadEvery: 6,           // qui mène (sim/closeness.js clearLead) : dit au plus tous les six mois, quand le meneur ou son chemin change
+  leadEvery: 6,           // qui mène (sim/closeness.js threatTo) : dit au plus tous les six mois, quand le meneur ou son chemin change
 };
 
 // L'état du conseiller d'une compagnie d'un joueur (nouvelle partie : Max, pas encore choisi). route : l'étape en cours
@@ -604,7 +604,7 @@ const VOICE = {
   },
 };
 
-// Qui mène nettement (sim/closeness.js clearLead), et pourquoi, en phrases entières (chacune se traduit seule) ; sans le
+// Qui mène (sim/closeness.js threatTo), et pourquoi, en phrases entières (chacune se traduit seule) ; sans le
 // seuil (choix du propriétaire 2026-12-18 : « inutile que le conseiller dise le seuil lui-même »).
 export function leadWhy(state, F) {
   const x = F.info, n = F.c.name, out = [];
@@ -628,12 +628,12 @@ export function leadWhy(state, F) {
   if (x.parts.some((p) => p.key === 'hold' && p.frac > 0)) out.push('Son compte à rebours tourne déjà.');
   return out;
 }
-// Le 1er du mois : la compagnie qui mène nettement, nommée par le conseiller quand elle change (ou son chemin), au plus
+// Le 1er du mois : la concurrente qui approche d'une victoire avec de l'avance sur la compagnie, nommée par le conseiller quand elle change (ou son chemin), au plus
 // tous les ADVISE.leadEvery mois ; puis pourquoi, puis comment la freiner (BLOCK_HOW). Vrai si la parole est dite (elle
 // prend la place du conseil du mois : une parole par mois).
 function leadLine(state, notes, c) {
-  const A = c.advisor, F = clearLead(state);
-  if (!F || F.c.id === c.id) { A.lead = null; return false; }
+  const A = c.advisor, F = threatTo(state, c);
+  if (!F) { A.lead = null; return false; }
   const key = `${F.c.id}:${F.kind}`;
   if (A.lead?.key === key || state.t - (A.said.lead ?? -1e9) < (ADVISE.leadEvery - 0.5) * MONTH) return false;
   A.lead = { key, t: state.t };

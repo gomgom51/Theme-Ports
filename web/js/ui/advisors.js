@@ -20,7 +20,7 @@ import { VICTORY, VICTORY_INFO } from '../sim/victory.js';
 import { SEAS } from '../sim/regions.js';
 import { RECORD_IDS } from '../sim/honours.js';
 import { COURSE_WORDS } from '../sim/course.js';
-import { clearLead } from '../sim/closeness.js';
+import { threatTo } from '../sim/closeness.js';
 import { ADVISOR_IDS, ADVISOR_PATH, chooseAdvisor, canChange, nextChange, advisorGoal, rivalsToBlock, monthTip, BLOCK_HOW, advisorRoute, stageTitle, leadWhy } from '../sim/advisors.js';
 
 // ---------- Qui ils sont ----------
@@ -385,8 +385,8 @@ export function advisorPanel(app) {
   const off = goal.path !== 'riche' && !goal.on;
   // Le cap (sim/course.js) : où en est la compagnie face aux autres sur ce chemin, en mots, du 18e mois.
   const course = A.course?.path === path ? A.course.word : null;
-  // Qui mène nettement (sim/closeness.js clearLead), et pourquoi : son portrait s'il est un dirigeant de l'ordinateur.
-  const F = clearLead(state), lead = F && F.c.id !== c.id ? F : null;
+  // Qui mène (sim/closeness.js threatTo), et pourquoi : son portrait s'il est un dirigeant de l'ordinateur.
+  const lead = threatTo(state, c);
   return {
     title: I.name, subtitle: `« ${I.nick} »`, color: PATH_LINE[path], nameSub: false,
     icon: h('span.vic-panel-icon', { class: path === 'reputation' ? 'star' : '' }, pathIcon(path)),

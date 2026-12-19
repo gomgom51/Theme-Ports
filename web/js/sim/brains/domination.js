@@ -57,15 +57,20 @@ export const domination = {
   buyout(x) {
     const { st, cid, c } = x;
     let best = null;
+    const mineSeas = seaShares(st).filter((row) => row.ruler === cid);
     for (const r of st.companies) {
       if (r.id === cid || r.bankrupt) continue;
       const chk = canTakeover(st, cid, r.id);
       if (!chk.ok) continue;
       const o = aiOffer(st, cid, r.id, 1); // la plus basse offre pour une chance sur deux, sinon la plus haute qu'il paie
       if (!o) continue;
-      // Ce que la cible pèse, par dollar et par chance de réussir ; bonus si elle est proche d'une victoire.
+      // Ce que la cible pèse, par dollar et par chance de réussir ; bonus si elle est proche d'une victoire, et si elle
+      // le serre dans ses mers (le propriétaire, 2026-12-18 : le maître des mers est celui que tous contrent, « c'est
+      // pourquoi racheter des joueurs reste un coup à envisager ») : ses tonnes rapportées aux siennes, dans la mer où
+      // elle le serre le plus (sim/brains/counter.js : les autres y chargent pour le contrer).
       const threat = Math.max(...['reputation', 'legend', 'shadow', 'domination'].map((k) => x.progress(r, k)));
-      const s = (netWorth(st, r.id) / o.price) * o.p * (1 + threat);
+      const chase = Math.min(1, Math.max(0, ...mineSeas.map((row) => (row.pts[r.id] || 0) / Math.max(1, row.pts[cid] || 0))));
+      const s = (netWorth(st, r.id) / o.price) * o.p * (1 + threat + chase);
       if (!best || s > best.s) best = { r, s, price: o.price, offer: o.offer, p: o.p };
     }
     if (!best) return;

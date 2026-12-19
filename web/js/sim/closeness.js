@@ -115,11 +115,13 @@ const fronts = new WeakMap(); // un calcul par jour de jeu (les cerveaux le lise
 export function frontRunner(state, kinds = VICTORY_KINDS) {
   const key = `${Math.floor(state.t / D)}:${kinds.join(',')}`, hit = fronts.get(state);
   if (hit?.key === key) return hit.val;
-  const val = frontOf(state, kinds);
+  const rows = rowsOf(state, kinds);
+  const val = rows.length ? { ...rows[0], next: rows[1]?.frac ?? 0, rows } : null;
   fronts.set(state, { key, val });
   return val;
 }
-function frontOf(state, kinds) {
+// Chaque compagnie à son chemin le plus proche, de la plus proche à la moins proche.
+function rowsOf(state, kinds) {
   const rows = [];
   for (const c of activeCompanies(state)) {
     let top = null;
@@ -130,16 +132,21 @@ function frontOf(state, kinds) {
     if (top) rows.push(top);
   }
   rows.sort((a, b) => b.frac - a.frac);
-  return rows.length ? { ...rows[0], next: rows[1]?.frac ?? 0 } : null;
+  return rows;
 }
 
-// Qui mène nettement (choix du propriétaire, 2026-12-18 : « regarder qui commence à gagner ») : la compagnie la plus
-// proche d'une victoire, quand elle en est à LEAD_RULE.front au moins, avec LEAD_RULE.ahead d'avance sur toutes les autres
-// (tous chemins confondus). Les cerveaux la contrent (sim/brains/counter.js) ; le conseiller la nomme (sim/advisors.js).
+// Qui menace une compagnie (choix du propriétaire, 2026-12-18 : « regarder qui commence à gagner ») : la concurrente la
+// plus proche d'une victoire, quand elle en est à LEAD_RULE.front au moins, avec LEAD_RULE.ahead d'avance sur la
+// compagnie qui regarde (son chemin le plus proche). Les cerveaux la contrent (sim/brains/counter.js) ; le conseiller la
+// nomme (sim/advisors.js). D'abord « d'avance sur toutes les autres » : aux premières parties d'essai, deux compagnies
+// au coude à coude (l'ombre et le maître des mers) ne laissaient jamais personne 15 points devant, et personne ne contrait.
 export const LEAD_RULE = { front: 0.5, ahead: 0.15 };
-export function clearLead(state) {
+export function threatTo(state, c) {
   const F = frontRunner(state);
-  return F && F.frac >= LEAD_RULE.front && F.frac - F.next >= LEAD_RULE.ahead ? F : null;
+  if (!F) return null;
+  const mine = F.rows.find((r) => r.c.id === c.id)?.frac ?? 0;
+  const top = F.rows.find((r) => r.c.id !== c.id);
+  return top && top.frac >= LEAD_RULE.front && top.frac - mine >= LEAD_RULE.ahead ? { ...top, mine } : null;
 }
 
 // Le 1er du mois : un relevé par compagnie (chaque chemin ouvert), les CLOSE_LOG derniers gardés.

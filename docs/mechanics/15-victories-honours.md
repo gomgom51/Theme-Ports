@@ -529,15 +529,16 @@ serves the computer brains, the judge above and the advisor's « En tête » lin
 - **La flotte fantôme**: `list` (infamy towards the blacklist), `stars` (average ✮ towards ✮4 in the four countries),
   `order` (the gauge from rest towards `VICTORY.shadowOrder`), `hold`, `pull` (`shadowLead`).
 
-`frontRunner` (once per game day) names the company closest to any victory and the next one's closeness. **Who leads
-clearly** (`clearLead`, `LEAD_RULE`): the front-runner at `front` (0.5) or more, with `ahead` (0.15) over every other
-company, all paths together. On the 1st of each month `closenessMonthly` logs each company's closeness per path in
+`frontRunner` (once per game day) ranks every company by its closest victory. **Who threatens a company** (`threatTo`,
+`LEAD_RULE`): the rival closest to any victory, at `front` (0.5) or more, with `ahead` (0.15) over that company's own
+closest victory. (First built as « 15 points over every other company »: in the first test games, 2026-12-19, two
+companies racing neck and neck never left anyone 15 points ahead, and nobody countered.) On the 1st of each month `closenessMonthly` logs each company's closeness per path in
 `company.closeLog` (`CLOSE_LOG` 13 entries; `paceOf` reads months to victory at the last 12 months' pace).
 
 ### The advisor names who leads (`leadLine`, owner's ask 2026-12-18)
 
 « Your advisor should tell you that this player is currently leading because he sees this »; « no need for the advisor to
-point the threshold himself ». On the 1st, when a rival leads clearly (`clearLead`) and it is a new leader or a new path
+point the threshold himself ». On the 1st, when a rival threatens the company (`threatTo`) and it is a new leader or a new path
 (`advisor.lead = { key, t }`), at most every `ADVISE.leadEvery` (6) months (`A.said.lead`), the advisor says it, title « En
 tête », in place of the monthly tip (one line a month: the « Loin derrière » warning goes first): who and towards which
 victory in its own voice (`VOICE.lead`), why in whole sentences (`leadWhy`, one whole sentence per case, singular and plural apart: seas held and the office level; records held;

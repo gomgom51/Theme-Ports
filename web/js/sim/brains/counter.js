@@ -1,10 +1,10 @@
 // Contrer celui qui commence à gagner (choix du propriétaire, 2026-12-18 : « au cœur du comportement de l'IA : regarder qui
 // commence à gagner, et ce qu'il faut faire pour l'en empêcher »). Tous les cerveaux (les dirigeants de l'ordinateur et
-// les joueurs experts) : chaque semaine, l'échelle de sim/closeness.js désigne le meneur ; quand une compagnie mène
-// nettement (closeness.js clearLead : LEAD_RULE.front de proximité d'une victoire, LEAD_RULE.ahead d'avance sur toutes les
-// autres), les autres la contrent, chacun avec ce qui arrête vraiment ce chemin :
+// les joueurs experts) : chaque semaine, l'échelle de sim/closeness.js désigne qui menace ; quand une concurrente approche
+// d'une victoire (closeness.js threatTo : LEAD_RULE.front de proximité, LEAD_RULE.ahead d'avance sur celui qui regarde),
+// il la contre, avec ce qui arrête vraiment ce chemin :
 // - « Seul maître à bord » : charger dans 1. sa mer la plus fragile (celle où son poursuivant le serre de plus près),
-//   2. votre mer la plus forte ;
+//   2. votre mer la plus forte ; et des campagnes contre ses navires ;
 // - « Compagnie légendaire » : tout faire pour battre un de ses records, de autant que possible (« la marge la plus fine
 //   ne le gênera pas : s'il l'a fait une fois, il le refera un peu plus »), celui qu'on approche le plus ;
 // - « La plus respectée » : une campagne contre son image ;
@@ -17,7 +17,7 @@ import { PORTS, PORT_IDS } from '../../data/ports.js';
 import { SHIP_TYPES } from '../../data/ships.js';
 import { seaShares, seaChaser, SEA_RULE } from '../seas.js';
 import { seaOf } from '../regions.js';
-import { clearLead, recordReach, LEAD_RULE } from '../closeness.js';
+import { threatTo, recordReach, LEAD_RULE } from '../closeness.js';
 import { VICTORY_INFO } from '../victory.js';
 import { leaderSay } from '../leadersay.js';
 import { RECORDS, recordHolder, hon, HONOURS, LEGAL_GOODS, recordsHeld } from '../honours.js';
@@ -30,9 +30,10 @@ const ICE = new Set(PORT_IDS.filter((p) => PORTS[p].ice));
 const fam = (type) => SHIP_TYPES[type].holds[0];
 
 export const COUNTER = {
-  full: 0.9,      // effort plein à cette proximité d'une victoire (il commence à closeness.js LEAD_RULE.front)
-  ships: 0.5,     // part de la flotte au plus (au moins un navire)
-  weak: 0.6,      // « Seul maître à bord » : un voyage qui compte dans sa mer la plus fragile vaut 60 % de plus…
+  full: 0.7,      // effort plein à cette proximité d'une victoire (il commence à closeness.js LEAD_RULE.front ; 0,9 aux
+                  // premiers essais du 2026-12-19 : trop tard, le maître des mers gagnait comme avant)
+  ships: 1,       // part de la flotte au plus (au moins un navire ; 0,5 aux premiers essais)
+  weak: 1,        // « Seul maître à bord » : un voyage qui compte dans sa mer la plus fragile vaut 100 % de plus (0,6 aux premiers essais)…
   strong: 0.3,    // …dans votre mer la plus forte, 30 %
   seaFlat: 400e3, // …plus de quoi y aller même pour un petit bénéfice
   record: 3e6,    // « Compagnie légendaire » : ce que vaut un voyage qui fait monter le record visé (×1 à ×2 avec l'effort)
@@ -44,8 +45,8 @@ export function watch(x) {
   const { st } = x;
   if (st.t - (x.mem.counterT ?? -1e9) < COUNTER.every * 24) return;
   x.mem.counterT = st.t;
-  const F = clearLead(st);
-  if (!F || F.c.id === x.cid) { x.mem.counter = null; return; }
+  const F = threatTo(st, x.c);
+  if (!F) { x.mem.counter = null; return; }
   const e = Math.max(0, Math.min(1, (F.frac - LEAD_RULE.front) / (COUNTER.full - LEAD_RULE.front)));
   const k = { by: F.c.id, kind: F.kind, e };
   if (F.kind === 'domination') Object.assign(k, seasToHit(x, F.c.id));
@@ -130,6 +131,7 @@ export function counterDay(x) {
   if (!F || F.bankrupt) { x.mem.counter = null; return; }
   const step = 1 + Math.round(2 * k.e);
   if (k.kind === 'reputation') x.campaign(F, 'image', step, k.e >= 0.5);
+  else if (k.kind === 'domination') x.campaign(F, 'ships', step, k.e >= 0.5); // ses navires frappés : moins de quoi grossir (le niveau ouvre ses mers)
   else if (k.kind === 'shadow') {
     x.campaign(F, 'ships', step, k.e >= 0.5);
     // La douane prévenue de la cargaison noire d'un de ses navires (une fois par an et par concurrent, tipDarkCheck).
