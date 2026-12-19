@@ -109,8 +109,12 @@ export const legend = {
       if (x.mem.armada) { x.buyUsed(budget * 0.3, () => true, (l, y) => y.yearly / Math.max(1, l.price)); return; } // l'Armada : des navires bon marché qui paient
       // Après les trois premiers : seulement les familles qui manquent (on attend d'en avoir les moyens), sauf si la
       // flotte est encore trop petite pour vivre.
-      if (x.grown() && missing.length) { if (!x.buyUsed(budget, (l) => missing.includes(fam(l.type))) && n < 5) x.buyUsed(budget); return; }
-      x.buyUsed(budget);
+      // Pas de coque de plus de 30 ans passé les deux premiers navires, comme la réputation : en croissance à crédit, les
+      // vieux cargos (les moins chers, au meilleur rendement sur le papier) finissaient vendus pour couvrir le découvert
+      // (v0.051 : 16 parties sur 32).
+      const sound = (l) => l.age <= 30 || n < 2;
+      if (x.grown() && missing.length) { if (!x.buyUsed(budget, (l) => missing.includes(fam(l.type)) && sound(l)) && n < 5) x.buyUsed(budget, sound); return; }
+      x.buyUsed(budget, sound);
       return;
     }
     // Flotte pleine et des familles qui manquent : en acheter une, et revendre le plus faible d'une famille en double.
