@@ -1,9 +1,10 @@
 // Contrer celui qui commence à gagner (choix du propriétaire, 2026-12-18 : « au cœur du comportement de l'IA : regarder qui
 // commence à gagner, et ce qu'il faut faire pour l'en empêcher »). Tous les cerveaux (les dirigeants de l'ordinateur et
 // les joueurs experts) : chaque semaine, l'échelle de sim/closeness.js désigne qui menace ; quand une concurrente approche
-// d'une victoire (closeness.js threatTo : LEAD_RULE.front de proximité, LEAD_RULE.ahead d'avance sur celui qui regarde),
+// d'une victoire (closeness.js threatTo : LEAD_RULE.front de proximité, LEAD_RULE.ahead d'avance sur celui qui regarde ;
+// lue sans la part « compte à rebours », beforeClock, pour contrer avant qu'il parte),
 // il la contre, avec ce qui arrête vraiment ce chemin :
-// - « Seul maître à bord » : charger dans 1. sa mer la plus fragile (celle où son poursuivant le serre de plus près),
+// - « Seul maître à bord » : charger dans 1. la mer à soi au partage de ses mers entre ceux qui le contrent (shareSeas),
 //   2. votre mer la plus forte ; et des campagnes contre ses navires ;
 // - « Compagnie légendaire » : tout faire pour battre un de ses records, de autant que possible (« la marge la plus fine
 //   ne le gênera pas : s'il l'a fait une fois, il le refera un peu plus »), celui qu'on approche le plus ;
@@ -20,7 +21,7 @@
 // l'ordinateur qui se met à contrer un joueur humain le lui dit (sim/leadersay.js, règle n° 1 : le risque se voit).
 import { PORTS, PORT_IDS } from '../../data/ports.js';
 import { SHIP_TYPES } from '../../data/ships.js';
-import { seaShares, seaChaser, seaTonnes, SEA_RULE } from '../seas.js';
+import { seaShares, seaTonnes, seaHeld, seaCap, SEA_RULE } from '../seas.js';
 import { seaOf } from '../regions.js';
 import { threatTo, recordReach, LEAD_RULE } from '../closeness.js';
 import { VICTORY, VICTORY_INFO, victoryOn } from '../victory.js';
@@ -93,7 +94,7 @@ export function watch(x) {
   const { st } = x;
   if (st.t - (x.mem.counterT ?? -1e9) < COUNTER.every * D) return;
   x.mem.counterT = st.t;
-  const F = threatTo(st, x.c);
+  const F = threatTo(st, x.c, true); // lue avant son compte à rebours (closeness.js beforeClock)
   if (!F) { x.mem.counter = null; return; }
   const clock = clockOf(st, F.c);
   const e = clock ? 1 : Math.max(0, Math.min(1, (F.frac - LEAD_RULE.front) / (COUNTER.full - LEAD_RULE.front)));
@@ -107,24 +108,43 @@ export function watch(x) {
     leaderSay(st, x.c, F.c, 'counter', { goal: VICTORY_INFO[F.kind].name }); // un dirigeant prévient le joueur qu'il contre
   }
 }
-// Sa mer où l'on est le plus près de lui (une mer ne passe qu'à une compagnie qui le dépasse seule : plusieurs concurrentes
-// réparties sur ses mers ne s'additionnent jamais ; avant le 2026-12-19, toutes visaient la mer de son poursuivant), à
-// égalité celle où son poursuivant le serre de plus près ; et votre mer la plus forte.
+// Une concurrente par mer (une mer ne passe qu'à une compagnie qui le dépasse seule : plusieurs concurrentes sur la même mer
+// ne s'additionnent jamais). Ses mers sont partagées entre les cerveaux de l'ordinateur sans qu'ils se parlent : tous lisent
+// les mêmes tonnes, publiques, et font le même partage (shareSeas). Le joueur n'y est pas compté : personne ne lui laisse
+// une mer. Sans mer au partage, aucune (ses navires restent frappés par les campagnes, counterDay). Avant (2026-12-19),
+// chacune visait sa mer où elle était le plus près de lui, si bien que deux dirigeants prenaient la même, ou une où une
+// autre était bien mieux placée ; puis seulement celle où elle était son premier poursuivant, et la deuxième d'une mer
+// prise ailleurs restait sans rien. Et votre mer la plus forte.
 function seasToHit(x, by) {
-  const S = seaShares(x.st);
-  let weak = null, wk = -1, strong = null, sk = -1;
-  for (const row of S) {
-    if (row.ruler !== by) continue;
-    const ch = seaChaser(x.st, row, by), his = Math.max(1, row.pts[by] || 0);
-    const k = (row.pts[x.cid] || 0) / his + (ch ? ch.k : 0) * 0.01;
-    if (k > wk) { wk = k; weak = row.ix; }
-  }
+  const S = seaShares(x.st), weak = shareSeas(x, by, S);
+  let strong = null, sk = -1;
   for (const row of S) {
     if (row.ix === weak) continue;
     const mine = row.total > 0 ? row.pts[x.cid] / row.total : 0;
     if (mine > sk) { sk = mine; strong = row.ix; }
   }
   return { sea: weak, strong };
+}
+// Le partage : chaque paire (sa mer, un cerveau qui y a des tonnes et la place d'une mer de plus, seaCap), de la plus
+// serrée (ses tonnes sur les siennes) à la moins serrée ; une mer et un cerveau pris une fois chacun. Les cerveaux : celui
+// qui lit, et les dirigeants de l'ordinateur qui le contrent déjà (les joueurs experts des outils sont à des sièges de
+// joueur ; un dirigeant qui contre quelqu'un d'autre ne prend pas de mer au partage).
+function shareSeas(x, by, S) {
+  const st = x.st, cos = st.companies;
+  const fights = (c) => { const k = c.ai?.leader?.mind?.mem?.counter; return k?.by === by && k.kind === 'domination'; };
+  const ids = cos.filter((c) => c.id !== by && !c.bankrupt && (c.id === x.cid || fights(c)) && seaHeld(st, c.id) < seaCap(c)).map((c) => c.id);
+  const pairs = [];
+  for (const row of S) {
+    if (row.ruler !== by) continue;
+    for (const id of ids) if (row.pts[id] > 0) pairs.push({ ix: row.ix, id, k: row.pts[id] / Math.max(1, row.pts[by] || 0) });
+  }
+  const seaTaken = new Set(), coTaken = new Set();
+  for (const p of pairs.sort((a, b) => b.k - a.k || a.id - b.id || a.ix - b.ix)) {
+    if (seaTaken.has(p.ix) || coTaken.has(p.id)) continue;
+    if (p.id === x.cid) return p.ix;
+    seaTaken.add(p.ix); coTaken.add(p.id);
+  }
+  return null;
 }
 // Le record qu'il tient et qu'on approche le plus (pas un record « premier arrivé, pour toujours » : il ne se reprend pas).
 function recordToBeat(x, by) {

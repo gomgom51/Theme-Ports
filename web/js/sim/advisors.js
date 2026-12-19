@@ -47,7 +47,7 @@ export const ADVISE = {
   endMonths: 15,          // Max : « un an et trois mois avant la fin » (parties à durée fixe)
   rivalAt: 0.75,          // Max : un concurrent à 75 % d'une victoire (l'alerte officielle), comment le freiner
   trust: 90, virtue: 90,  // Grace, étapes 1 et 2 : confiance 90, vertu 90
-  domMonths: [3],         // Petruța : mois tenus avec les mers de la victoire
+  domMonths: [6],         // Petruța : mois tenus avec les mers de la victoire (à mi-chemin des douze)
   seaThin: 0.8,           // Petruța : une mer à vous où un concurrent fait 80 % de vos tonnes ou plus ne tient qu'à un fil
   holdMonths: 3,          // Grace et Leo : mois tenus (réputation 100, cinq records)
   emptyShare: 0.3, emptyDays: 90, emptyMin: 3, // conseil : part des voyages à vide sur 90 jours (au moins 3 voyages)

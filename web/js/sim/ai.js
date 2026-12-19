@@ -327,6 +327,15 @@ export function aiShowMove(state, ctx, ship) {
 // défend sa mer d'attache quand elle n'est pas à lui, ou quand un concurrent y charge threat de ses tonnes ou plus. Le
 // capitaine à la barre des joueurs ne vise rien (sim/orders.js).
 export const AI_SEAS = { tilt: 0.3, spare: 1, threat: 0.7, safe: 0.6 };
+// La mer d'attache seule, pour les dirigeants dont le plan ne vise pas les mers (sim/brains/base.js options) : la même
+// défense que plus bas. Tenir une mer ne coûte pas de droit (sim/seas.js seaLevy : à partir de la deuxième) ; trois
+// dirigeants qui gardent chacun la leur en laissent quatre sur sept au maître des mers (2026-12-19).
+export function homeSeaK(state, company) {
+  if (!victoryOn(state, 'domination')) return null;
+  const home = seaOf(company.homePort), H = home >= 0 ? seaShares(state)[home] : null;
+  if (!H || !(H.ruler !== company.id ? H.total > 0 : (seaChaser(state, H, company.id)?.k ?? 0) >= AI_SEAS.threat)) return null;
+  return (from, to) => (seaOf(from) === home || seaOf(to) === home ? 1 + AI_SEAS.tilt : 1);
+}
 function seaAim(state, company) {
   if (!victoryOn(state, 'domination')) return null;
   const S = seaShares(state), id = company.id, w = new Array(S.length).fill(0);

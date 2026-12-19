@@ -3,6 +3,57 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.054
+
+The computer leaders now play by the v0.053 rules and share out the work against a sole master, « Seul maître à bord »
+asks for its five seas held twelve months, the Pavillon d'honneur also lifts trust, the shadow bank's rate follows your
+gang stars, and the board writes in March to say what the meeting will cost. **None of this is balance-tested**: the
+shadow bank's new rate, the Pavillon d'honneur's trust, the 12-month hold and every computer change wait for the test
+games that follow this release.
+
+### New
+
+- **The board's March letter:** on 1 March, a company with a profit or dividend promise gets a letter saying what the
+  end-of-June meeting will cost: the dividend to keep against today's cash, or, for a profit promise, the profit at
+  this pace over twelve months, the verdict it is heading for (two shorts in a row count as broken) and, when it is
+  heading for broken, the make-good it would take. From March to the meeting, the important notifications show the
+  amount to set aside, in red when your cash doesn't cover it, and the promise card in Office → Actionnaires shows an
+  « À prévoir fin juin » line all year. Respect and honours promises can't be bought back, so they get no letter.
+- **The Pavillon d'honneur lifts trust:** its winners (ties included) get +3 on their trust target until the next
+  Salon, shown in the Guide and the quarterly report like the deed lines. A blocked parade (lock sabotage) loses it with
+  the virtue; a foiled sabotage keeps it. The entry window, the opportunity card and the ceremony say so. Rivals get it
+  too.
+
+### Changes
+
+- **« Seul maître à bord » holds twelve months:** the five seas must now be kept 12 months (6 before). The clock still
+  goes back to zero the day you hold fewer than five seas. The 75 % and 90 % warnings follow, and Petruța's halfway
+  line comes at 6 months.
+- **The shadow bank's rate:** when the shadow lends (a blacklisted company, or the shadow lender of an embargoed home
+  port while its parcel quota is kept), the rate is 10 % at ✮1, 9 % at ✮2, 8 % at ✮3 and 7 % at ✮4 with your home
+  city's gang (your best star anywhere if your home has no gang). Trust no longer changes it, and the blacklist's
+  15-point surcharge is gone. Regular banks are unchanged.
+- **Computer leaders learn the new rules:** they answer the shareholders' meeting like a player, promising what the
+  coming year needs; they buy past the ship limit only when the ship earns more than the shareholders' cut, and sell
+  their weakest ship when it doesn't pay it; they borrow for a ship only when it earns more than the interest. They pick
+  their own Salon naval entries, and shadow leaders may jam the lock. They count the sea dues and go where a shippers'
+  fund is worth taking.
+- **Computer leaders against a sole master:** they start countering before his countdown starts, share out his seas
+  (one sea each, from the public tonnes; your company is never counted in the split), defend their home sea, keep their
+  victory plan's savings apart from ship buying, and no longer switch to a plan that is failing as well.
+
+### Bug fixes
+
+- **« risqué » on a promise that would fail:** a company that had grown during the year could see a profit promise as
+  safe at the meeting when the closed year would have missed it. Cause: last year's profit and cash were divided by the
+  assets at the start of the closed year, not by today's assets, which the new promise is measured on. Guard: the
+  meeting's stats now read today's assets, the same base as the promise; the computer players read the same stats.
+
+### Saves
+
+- No save format change. Games saved on v0.053 keep their promise; a sole master clock already running keeps its start
+  day and now runs 12 months. A v0.053 save (`tests/saves/v9-bundle53`) is checked on every test run.
+
 ## v0.053
 
 Fleets now grow with the promises you make to your shareholders, reigning on several seas costs dues that a challenger

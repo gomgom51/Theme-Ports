@@ -4,7 +4,7 @@ import { portStormText } from './hurricane.js';
 import { depotSection } from './depot.js';
 import { DEPOT } from '../data/depot.js';
 import { HOME, homeKind, embargoedPort, setLender, electricLead, greenTaxCut, taxRate, taxDue, taxDateText } from '../sim/home.js';
-import { SHADOW_LENDER, BANK, firstSurveyDue } from '../sim/core.js';
+import { SHADOW_LENDER, BANK, firstSurveyDue, shadowRateAt, shadowStar } from '../sim/core.js';
 import { BLACKLIST } from '../sim/shadow.js';
 import { surveyEstimate, refitDue } from '../sim/survey.js';
 import { tr } from '../i18n.js';
@@ -823,10 +823,10 @@ function taxLine(state, c) {
 function lenderCard(app, c) {
   const { state } = app;
   if (!embargoedPort(c.homePort)) return null;
-  const L = c.lender, bank = FLAGS[c.flag].rate, rate = SHADOW_LENDER.rate;
+  const L = c.lender, bank = FLAGS[c.flag].rate, rate = shadowRateAt(shadowStar(c)); // le taux de l'ombre à votre étoile
   return h('div.card.lender-card', [h('div.card-main', [
     h('div.card-title', L ? '💀 Prêteur de l\'ombre' : '🏦 Banque de votre pays'),
-    h('div.card-sub', { title: `Pays sous embargo : la banque prête à ${num1(bank * 100)} % de base. Un prêteur de l'ombre propose ${num1(rate * 100)} %, tant que vous lui livrez ${SHADOW_LENDER.quota} colis discrets tous les ${Math.round(SHADOW_LENDER.days / 30)} mois ; sinon, le taux de la banque jusqu'à ce que vous rattrapiez le quota.` },
+    h('div.card-sub', { title: `Pays sous embargo : la banque prête à ${num1(bank * 100)} % de base. Un prêteur de l'ombre prête de ${num1(shadowRateAt(1) * 100)} % (✮1) à ${num1(shadowRateAt(4) * 100)} % (✮4) selon vos étoiles auprès du gang de votre ville, sans regarder la confiance, tant que vous lui livrez ${SHADOW_LENDER.quota} colis discrets tous les ${Math.round(SHADOW_LENDER.days / 30)} mois ; sinon, le taux de la banque jusqu'à ce que vous rattrapiez le quota.` },
       `Banque à ${num1(bank * 100)} % · prêteur de l'ombre à ${num1(rate * 100)} % contre ${SHADOW_LENDER.quota} colis discrets tous les ${Math.round(SHADOW_LENDER.days / 30)} mois.`),
     L ? h('div.card-sub', [h('span', 'Colis livrés :'), ' ', h('b', `${L.done} / ${SHADOW_LENDER.quota}`), ' ', h('span', `avant le ${date(L.due, true)}`), ' · ', h('span', { class: L.good ? 'pos' : 'neg' }, L.good ? `taux de ${num1(rate * 100)} %` : `quota manqué : taux de la banque, ${num1(bank * 100)} %`)]) : null,
     L ? h('div.card-sub.muted', { title: 'Les colis se trouvent dans les ports louches (onglet Contrats, propositions discrètes) : la douane peut les trouver, et ils coûtent de la vertu.' }, 'Colis dans les ports louches · risque de douane, coûte de la vertu.') : null,

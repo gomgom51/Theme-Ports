@@ -20,7 +20,7 @@
 //   ans d'avance sur l'électrique (choix du propriétaire, 2026-12-01).
 import { PORTS, FLAGS } from '../data/ports.js';
 import { EMBARGOED, embargoOn, SHADY_PORTS } from '../data/sanctions.js';
-import { standing, netWorth, SHADOW_LENDER, bookTotal } from './core.js';
+import { standing, netWorth, SHADOW_LENDER, bookTotal, shadowRate } from './core.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import * as eco from './economy.js';
 import { HOURS_PER_DAY, formatDate, dateOf } from './util.js';
@@ -226,7 +226,7 @@ export function lenderParcel(state, company, notes = null) {
   L.done++;
   if (!L.good && L.done >= SHADOW_LENDER.quota) {
     L.good = true;
-    if (notes && company.human) notes.push({ kind: 'info', company: company.id, text: `Prêteur de l'ombre : colis livrés, votre taux redescend à ${Math.round(SHADOW_LENDER.rate * 100)} % (hors confiance).` });
+    if (notes && company.human) notes.push({ kind: 'info', company: company.id, text: `Prêteur de l'ombre : colis livrés, votre taux redescend à ${Math.round(shadowRate(company) * 100)} % (selon vos étoiles ✮, sans regarder la confiance).` });
   }
 }
 
