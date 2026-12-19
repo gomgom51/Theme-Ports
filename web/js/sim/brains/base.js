@@ -488,8 +488,13 @@ export class Expert {
     const { st, c, R } = this;
     return Math.max(0, Math.min(creditLimit(st, c) * (1 - R.free) - c.debt, fleetValue(st, this.cid) * R.debt - c.debt));
   }
-  // De quoi acheter un navire : la trésorerie au-dessus de la sécurité, plus le crédit qu'on s'autorise.
-  budget(extraDebt = true) { return Math.max(0, this.c.cash - this.safety() + (extraDebt ? this.room() : 0)); }
+  // La caisse libre pour les navires : au-dessus de la sécurité et de la bourse du plan (choix du propriétaire, 2026-12-19,
+  // carte « Protect it » : la bourse reste au plan, les navires s'achètent avec ce qui la dépasse ; avant, un navire qui
+  // payait reprenait l'argent mis de côté, et la légende et la réputation n'avançaient presque que sur des voyages gratuits).
+  // Peut être négative (la caisse sous la sécurité).
+  freeCash() { return this.c.cash - this.safety() - (this.mind.purse || 0); }
+  // De quoi acheter un navire : la caisse libre, plus le crédit qu'on s'autorise.
+  budget(extraDebt = true) { return Math.max(0, this.freeCash() + (extraDebt ? this.room() : 0)); }
   // Navires et commandes au chantier ; ce que le suivant ajouterait chaque mois aux frais de siège.
   fleetCount() { return this.ships.length + this.st.orders.filter((o) => o.owner === this.cid).length; }
   siegeNext() { return fleetStep(this.fleetCount() + 1, fleetFree(this.st, this.cid)); }
@@ -616,12 +621,12 @@ export class Expert {
       if (left > p.counter * 1.05 && c.cash > p.counter + this.K.cushion && counterPlot(st, this.cid, p.id).ok) this.note(`pare une campagne (${p.front}) pour ${m(p.counter)}`);
     }
   }
-  // Enchères (joueurs seulement) : un navire voulu, sous sa cote de revente.
+  // Enchères (joueurs seulement) : un navire voulu, sous sa cote de revente, sans toucher à la bourse du plan.
   auction() {
     const { st, c } = this, a = st.auction;
     if (!auctionOpen(st) || a.out.includes(this.cid) || a.leader === 'joueur' || !this.brain.shipWish?.(this, a.type)) return;
     const bid = nextBid(a);
-    if (bid < auctionResale(st, a) * 0.85 && c.cash > bid + this.K.cushion * 2) {
+    if (bid < auctionResale(st, a) * 0.85 && c.cash - (this.mind.purse || 0) > bid + this.K.cushion * 2) {
       const r = this.withRng((rng) => auctionBid(st, rng, this.cid));
       if (r.outcome === 'won') this.note(`emporte aux enchères un ${SHIP_TYPES[a.type].name} pour ${m(r.price)}`);
     }
@@ -632,7 +637,7 @@ export class Expert {
     const { st, c } = this, d = st.yardDeal;
     if (!yardDealOpen(st) || !this.brain.shipWish?.(this, d.type)) return;
     if (this.fleetCount() >= this.shipTarget()) return;
-    if (this.yieldOf(d.type, 0, 100, d.price).yearly <= interestRate(c) * Math.max(0, d.price - (c.cash - this.safety())) || d.price * 1.3 > this.budget()) return;
+    if (this.yieldOf(d.type, 0, 100, d.price).yearly <= interestRate(c) * Math.max(0, d.price - this.freeCash()) || d.price * 1.3 > this.budget()) return;
     const r = takeYardDeal(st, this.cid, { loan: d.price > c.cash - this.K.cushion });
     if (r.ok) this.note(`rachète un ${SHIP_TYPES[d.type].name} d'une commande annulée (${m(r.price)})`);
   }
@@ -738,7 +743,7 @@ export class Expert {
   pactNeed(o) {
     const { st, c } = this;
     const best = this.bestListing(Infinity, (l) => this.brain.buyFilter?.(this, l) ?? true);
-    const money = Math.max(0, c.cash - this.safety()) + this.yearProfit() + this.room();
+    const money = Math.max(0, this.freeCash()) + this.yearProfit() + this.room();
     const more = best ? Math.floor(money / Math.max(1, best.l.price)) : 0;
     return {
       ships: Math.max(0, Math.min(this.fleetTarget(), this.fleetCount() + more) - o.base),
@@ -936,7 +941,7 @@ export class Expert {
   }
   // Le bénéfice d'une place : ce que le navire rapporte en un an, moins les intérêts de ce qu'on emprunte pour lui (own : ce
   // que la caisse paie), × le goût du plan (wish).
-  perSlot(wish, own = Math.max(0, this.c.cash - this.safety())) {
+  perSlot(wish, own = Math.max(0, this.freeCash())) {
     const rate = interestRate(this.c);
     return (l, y) => Math.max(0, y.yearly - rate * Math.max(0, l.price - own)) * wish(l);
   }
@@ -949,7 +954,7 @@ export class Expert {
     const weak = kept.sort((a, b) => a.y - b.y)[0];
     if (!weak) return null;
     const bar = Math.max(0, weak.y) * this.K.better;
-    const sale = eco.salePrice(st, weak.s) * 0.9, own = Math.max(0, this.c.cash - this.safety()) + sale, net = this.perSlot(wish, own);
+    const sale = eco.salePrice(st, weak.s) * 0.9, own = Math.max(0, this.freeCash()) + sale, net = this.perSlot(wish, own);
     const bought = this.buyUsed(budget + sale, ok, (l, y) => (y.yearly > bar ? net(l, y) : 0), own);
     if (bought) { this.retire.add(weak.s.id); this.note(`remplacera le ${weak.s.name}`); }
     return bought;
@@ -958,7 +963,7 @@ export class Expert {
   // Ce que la caisse ne paie pas (own : la trésorerie au-dessus de la sécurité, plus une revente) s'emprunte : le navire doit
   // rapporter plus par an que les intérêts de ce qu'on emprunte (core.interestRate : la liste noire, la confiance basse le
   // rendent cher). L'appétit fixe jusqu'où on peut s'endetter (room), pas qu'on s'y tienne.
-  bestListing(budget, filter = () => true, score = null, own = Math.max(0, this.c.cash - this.safety())) {
+  bestListing(budget, filter = () => true, score = null, own = Math.max(0, this.freeCash())) {
     const { st } = this, rate = interestRate(this.c);
     let best = null;
     for (const l of st.used) {
@@ -983,7 +988,7 @@ export class Expert {
   // sur `months` mois (le temps où le plan en a besoin).
   buyPlan(filter, { swap = null, months = 12, why = 'navires', score = null } = {}) {
     const { st } = this, B = this.brain;
-    const sale = swap ? eco.salePrice(st, swap) * 0.9 : 0, own = Math.max(0, this.c.cash - this.safety()) + sale;
+    const sale = swap ? eco.salePrice(st, swap) * 0.9 : 0, own = Math.max(0, this.freeCash()) + sale;
     const budget = this.budget(true) + sale;
     const pick = this.bestListing(budget, filter, score, own);
     if (!pick) return null;
