@@ -26,7 +26,7 @@ const pactRule = (limit) => `Jusqu'à ${limit} navires, votre pacte des actionna
 function pactFee(state, cid, rank) {
   const c = state.companies[cid], x = cutAt(c, rank);
   if (!x.k) return null;
-  return h('div.card-sub.buy-why.siege', { title: pactRule(pactRoom(c)) }, `📜 Navire n° ${rank}, au-delà des ${pactRoom(c)} du pacte : les actionnaires prendraient ${pctOf(x.share)} du bénéfice du mois`);
+  return h('div.card-sub.buy-why.siege', { title: pactRule(pactRoom(c)) }, `💼 Navire n° ${rank}, au-delà des ${pactRoom(c)} du pacte : les actionnaires prendraient ${pctOf(x.share)} du bénéfice du mois`);
 }
 
 // Où en est la flotte : en tête du courtier et au Bureau → Finances.
@@ -44,9 +44,9 @@ export function fleetHint(state, cid) {
   if (!Number.isFinite(limit)) return h('p.hint.siege-hint', { title: rule(free) }, text);
   // Le pacte des actionnaires : la limite, et ce qu'ils prendraient sur le prochain navire.
   const pact = rank > limit
-    ? `📜 Pacte des actionnaires : ${limit} navires. Le prochain serait votre n° ${rank} : ils prendraient ${pctOf(cutShare(rank - limit))} du bénéfice du mois.`
+    ? `💼 Pacte des actionnaires : ${limit} navires. Le prochain serait votre n° ${rank} : ils prendraient ${pctOf(cutShare(rank - limit))} du bénéfice du mois.`
     : c.pact.stage === 'charter' || c.pact.stage === 'intro'
-      ? `📜 Pacte des actionnaires : ${limit} navires sans part pour eux (votre charte de départ, jusqu'à votre premier pacte ; la banque prête ${pctOf(PACT.floor)} de la flotte).`
-      : `📜 Pacte des actionnaires : ${limit} navires sans part pour eux.`;
+      ? `💼 Pacte des actionnaires : ${limit} navires sans part pour eux (votre charte de départ, jusqu'à votre premier pacte ; la banque prête ${pctOf(PACT.floor)} de la flotte).`
+      : `💼 Pacte des actionnaires : ${limit} navires sans part pour eux.`;
   return h('div', [h('p.hint.siege-hint', { title: rule(free) }, text), h('p.hint.siege-hint', { title: pactRule(limit) }, pact)]);
 }

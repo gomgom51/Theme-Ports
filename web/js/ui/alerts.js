@@ -160,18 +160,18 @@ export function computeAlerts(state, ctx, companyId) {
   // (dès la lettre des six mois), les navires au-delà de la limite.
   const P = company.pact;
   if (P?.open) {
-    add('urgent', '📜', `Réunion des actionnaires : choisissez votre promesse avant le ${date(P.open.until, true)}, sinon aucune promesse cette année.`,
+    add('urgent', '💼', `Réunion des actionnaires : choisissez votre promesse avant le ${date(P.open.until, true)}, sinon aucune promesse cette année.`,
       { panel: 'office', tab: 'actionnaires' }, ['Réunion des actionnaires', `promesse à choisir avant le ${date(P.open.until, true)}`]);
   } else if (P?.kind) {
     const p = progress(state, company);
     if (p.behind && p.elapsed >= 0.5) {
-      add(p.elapsed >= 0.75 ? 'urgent' : 'watch', '📜', `Promesse aux actionnaires en retard : ${gapText(p)}. ${missText(company)}`,
+      add(p.elapsed >= 0.75 ? 'urgent' : 'watch', '💼', `Promesse aux actionnaires en retard : ${gapText(p)}. ${missText(company)}`,
         { panel: 'office', tab: 'actionnaires' }, ['Promesse aux actionnaires', gapText(p)]);
     }
   }
   const over = P ? shipsOf(state, companyId).length - pactRoom(company) : 0;
   if (over > 0) {
-    add('watch', '📜', `Flotte au-delà de votre pacte (${pactRoom(company)} navires) : les actionnaires prennent ${pctOf(cutShare(over))} du bénéfice de chaque mois.`,
+    add('watch', '💼', `Flotte au-delà de votre pacte (${pactRoom(company)} navires) : les actionnaires prennent ${pctOf(cutShare(over))} du bénéfice de chaque mois.`,
       { panel: 'office', tab: 'actionnaires' }, ['Pacte des actionnaires', `${pctOf(cutShare(over))} du bénéfice du mois`]);
   }
   const credit = creditLimit(state, company);
