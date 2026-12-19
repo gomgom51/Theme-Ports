@@ -380,8 +380,9 @@ are too many subsets, and you keep losing influence here and there… not make t
   against the holder's, or against the other half), « · plafond » in orange when you load enough to take a sea but are
   at your cap (hover: the next office level and its net worth), one line « Une mer par niveau de bureau : vous pouvez en
   tenir n », one line on the sea dues (yours each month, or the rule when you hold one sea or none; `.sea-levy`), a
-  fifth column with each held sea's fund « 💰 x M$ » (hover: what its taker receives; brown on your own seas,
-  `.sea-fund`), and one line on what holding a sea gives (hover: the full advantages and the ⛵ / ⚠ marks). While the 🚩
+  fifth column with each held sea's fund « caisse x M$ » (hover: what its taker receives; the funds you could take in
+  ink, your own in grey, `.sea-fund`; no 💰, which means money coming to you, design flag 2026-12-19), and one line on what
+  holding a sea gives (hover: the full advantages and the ⛵ / ⚠ marks). While the 🚩
   page is open the map is tinted by holder (nearest-port grid clipped to the sea, sea names in the holder's colour,
   `ui/seamap.js` `LABEL_AT`, `mapSeas` on the panel); ☰ → Affichage → « Mers sur la carte » keeps the tint on all the
   time (`pda-sea-map`). Hovering the ranking (bottom left) shows every sea in its holder's colour; on a company's name

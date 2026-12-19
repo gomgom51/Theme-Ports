@@ -109,10 +109,11 @@ function seaTable(state, me, ctx) {
     const mine = !(r.pts[me.id] > 0) || r.total < SEA_RULE.floor ? '' : ruler == null ? `vous ${pctOf(seaShare(r, me.id))}` : `vous ${tonnesShort(r.pts[me.id])}`;
     const capped = ruler !== me.id && full && seaReach(r, me.id) > 1;
     // La caisse des chargeurs de la mer (choix du propriétaire 2026-12-19) : ce que touchera qui la prend à son maître.
+    // Celles des autres maîtres (à prendre) à l'encre, la vôtre en gris ; pas de 💰 (= argent qui vous revient).
     const box = ruler != null ? funds[R.ix] || 0 : 0;
-    const fundChip = box >= 1000 ? h('span.sea-fund', { class: ruler === me.id ? 'mine' : '', title: ruler === me.id
+    const fundChip = box >= 1000 ? h('span.sea-fund', { class: ruler === me.id ? '' : 'prize', title: ruler === me.id
       ? `Caisse des chargeurs : ${money(box)}, payés par votre droit de la mer. Qui vous prend cette mer en touche ${pctOf(SEA_FUND.share)} (${money(box * SEA_FUND.share)}).`
-      : `Caisse des chargeurs : ${money(box)}, payés par le droit de la mer de son maître. Prendre cette mer à son maître en rapporte ${pctOf(SEA_FUND.share)} (${money(box * SEA_FUND.share)}).` }, `💰 ${money(box)}`) : h('span.sea-fund');
+      : `Caisse des chargeurs : ${money(box)}, payés par le droit de la mer de son maître. Prendre cette mer à son maître en rapporte ${pctOf(SEA_FUND.share)} (${money(box * SEA_FUND.share)}).` }, [h('span', 'caisse'), ' ', h('span', money(box))]) : h('span.sea-fund');
     return h('div.sea-row', { class: ruler === me.id ? 'mine' : '' }, [
       h('span.sea-name', [h('span', R.name), r === near && !full ? h('span.sea-near', { title: 'La mer la plus proche de basculer pour vous' }, ' ▲ à portée') : null]),
       h('span.sea-bar', { title: ruler == null ? `${tonnes(r.total)} sur douze mois · le trait : la moitié, à dépasser pour la prendre` : `${tonnes(r.total)} sur douze mois` }, [...segs, ruler == null ? h('i') : null]),
@@ -124,8 +125,8 @@ function seaTable(state, me, ctx) {
   });
   // Le droit de la mer, une phrase entière par cas (la traduction ne recolle pas des morceaux).
   const levy = seaLevy(state, me.id, n);
-  const levyLine = n > 1 ? `Droit de la mer : ${money(levy)} par mois pour vos ${n} mers (${levyPct()} de votre valeur nette pour chacune au-delà de la première), versés à leurs caisses des chargeurs 💰. Qui vous prend une mer touche ${pctOf(SEA_FUND.share)} de sa caisse.`
-    : `Droit de la mer : rien pour une mer ; au-delà, ${levyPct()} de votre valeur nette par mois pour chaque mer en plus, versés à leurs caisses des chargeurs 💰. Prendre une mer à son maître rapporte ${pctOf(SEA_FUND.share)} de sa caisse.`;
+  const levyLine = n > 1 ? `Droit de la mer : ${money(levy)} par mois pour vos ${n} mers (${levyPct()} de votre valeur nette pour chacune au-delà de la première), versés à leurs caisses des chargeurs. Qui vous prend une mer touche ${pctOf(SEA_FUND.share)} de sa caisse.`
+    : `Droit de la mer : rien pour une mer ; au-delà, ${levyPct()} de votre valeur nette par mois pour chaque mer en plus, versés à leurs caisses des chargeurs. Prendre une mer à son maître rapporte ${pctOf(SEA_FUND.share)} de sa caisse.`;
   return h('div.vic-card.sea-table', [
     h('div.sea-title', { title: seaRuleTip() }, [h('b', 'Les sept mers'), h('span.small.muted', `vous en tenez ${n} sur ${VICTORY.domSeas} · tonnes chargées des 12 derniers mois`)]),
     ...rows,
