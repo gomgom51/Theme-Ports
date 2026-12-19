@@ -2631,6 +2631,8 @@ export default {
   "Démanteler · {0}": "Dismantle · {0}",
   "{0} est démantelée.": "{0} is dismantled.",
   "Livrer à temps {0} aides d'urgence après une catastrophe.": "Deliver {0} emergency aid missions on time after a disaster.",
+  "Livrer à temps {0} aides d'urgence après une catastrophe. Un appel servi en entier compte {1} fois.": "Deliver {0} emergency aid missions on time after a disaster. A call served in full counts {1} times.",
+  "Vous avez servi en entier l'appel de {0} à {1} : ses {2} livraisons comptent {3} fois pour « {4} ».": "You served {0}'s call to {1} in full: its {2} deliveries count {3} times for “{4}”.",
   "{0} mois sans retard, détention, marée noire, amende ni saisie, avec au moins {1} navires et {2} livraisons.": "{0} months without a late delivery, detention, oil spill, fine or seizure, with at least {1} ships and {2} deliveries.",
   "{0} chargeurs à la fidélité maximale en même temps.": "{0} shippers at maximum loyalty at the same time.",
   "Dénoncer publiquement {0} chargeurs malhonnêtes.": "Publicly report {0} dishonest shippers.",

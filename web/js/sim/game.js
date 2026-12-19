@@ -48,7 +48,7 @@ import { darkOnArrival, darkDaily, maybeDarkOffer, darkPort, charityDelivered, a
 import { resolveContacts, endHideout, envelopeOnArrival, mafiaDaily } from './mafia.js';
 import { brawlDaily } from './brawl.js';
 import { maybeBigOffer, bigCargo, bigDaily } from './bigjob.js';
-import { honoursDaily, armadaHour, useMoralCredit, moralCredit, onDelivered, onStain, onEliminated, onAid, onVoyageProfit, onIceTrip, onTripPaid } from './honours.js';
+import { honoursDaily, armadaHour, useMoralCredit, moralCredit, onDelivered, onStain, onEliminated, onAid, onVoyageProfit, onIceTrip, onTripPaid, DEEDS, HONOURS } from './honours.js';
 import { levelsDaily, victoryDaily } from './victory.js';
 import { seasDaily, onSeaTrip, emptySeaPts } from './seas.js';
 import { SEA_IDS } from './regions.js';
@@ -879,7 +879,8 @@ function deliverContract(state, ship, rng, notes) {
   noteDelivery(state, company, c.client, { late: penalty > 0, damaged: damage > 0.005 });
   onDelivered(state, company, { qty: c.qty, good: c.good, late: penalty > 0 }); // records et hauts faits
   if (c.charity && !(penalty > 0)) { onAid(company, c.to); moveOrder(state, 'aid', company.id); } // l'ordre des mers remonte (sim/order.js)
-  charityDelivered(state, company, ship, c, penalty > 0); // aide d'urgence : réputation et bonne presse
+  const full = charityDelivered(state, company, ship, c, penalty > 0); // aide d'urgence : réputation et bonne presse
+  if (full) note(state, notes, 'charity', ship, `Vous avez servi en entier l'appel de ${c.charity.name} à ${portName(c.to)} : ses ${full} livraisons comptent ${HONOURS.aidFull} fois pour « ${DEEDS.aide.name} ».`);
   if (penalty > 0) {
     company.late++;
     company.trustQ.late++;

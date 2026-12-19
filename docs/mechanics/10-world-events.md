@@ -339,6 +339,11 @@ screens count it from its announcement.
   open-opportunity cap is reached (`oppsFull`, [06](06-trade-tenders-finance.md)); an open call takes one of its
   slots for its 3 to 5 weeks.
 - On-time delivery: virtue +6 (`CHARITY.rep`), "Main tendue" deed counter, good press. Late: no virtue.
+  A call served in full (every one of its contracts delivered on time by the same company; `n` on the call in
+  `state.aidCalls`, 0 for calls from before 0.051) counts each of its deliveries `HONOURS.aidFull` (2) times for
+  « Main tendue » (`charityDelivered` returns how many, the delivery note says so; owner's pick 2026-12-19, rather than
+  fewer aids: the deed came last, around year 5, from random calls). The reputation brain values the delivery that
+  would finish a call twice as much (`aidCompletes`).
   Per goods type within one call, a company's first delivery gets the full +6, each later one 0.4 times the previous
   (`aidVirtue`, counted in `state.aidCalls`, see [13](13-reputation.md)); the card, the contract and the delivery note
   show the value for the next delivery.

@@ -34,7 +34,7 @@ import { book, news, changeReputation, changeVirtue, portName, shipLog, shipById
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import * as eco from './economy.js';
 import { isEmbargoed, detectionChance, cargoSteps, cargoCustomsK, gangPay } from './shady.js';
-import { onDarkDone, onStain, onDirty } from './honours.js';
+import { onDarkDone, onStain, onDirty, onAid, HONOURS } from './honours.js';
 import { closedPort, crossesLine, addInfamy, revealFile, BLACKLIST } from './shadow.js';
 import { money } from './format.js';
 import { oppsFull } from './trade.js';
@@ -753,7 +753,7 @@ export function disaster(state, ctx, rng, port, cause) {
   if (!n) return;
   // L'appel garde le compte des livraisons à l'heure, par compagnie et par marchandise (aidVirtue).
   state.aidCalls = state.aidCalls.filter((a) => state.t - a.t < CHARITY.memory * D);
-  state.aidCalls.push({ port, t: state.t, served: {} });
+  state.aidCalls.push({ port, t: state.t, served: {}, n }); // n : contrats de l'appel (servi en entier, sim/honours.js aidFull)
   // L'aide part d'autres ports que le port sinistré : on dit lesquels, et jusqu'à quand.
   const aid = state.contracts.filter((c) => c.charity?.t === state.t && c.to === port);
   const froms = [...new Set(aid.map((c) => c.from))];
@@ -786,18 +786,26 @@ export function darkDaily(state, ctx, rng, notes, note) {
 // Vertu que la prochaine livraison à l'heure de cette marchandise à cet appel rapportera à la compagnie : entière
 // la 1re fois, puis dégressive (repeatShare), chaque marchandise comptée à part (choix du propriétaire, 2026-12-05).
 const aidCall = (state, c) => state.aidCalls.find((a) => a.port === c.to && a.t === c.charity.t);
+const servedBy = (call, company) => Object.values(call?.served[company.id] || {}).reduce((a, v) => a + v, 0);
+// Livrer ce contrat à temps finirait l'appel en entier pour cette compagnie (« Main tendue » compte alors double) ?
+export const aidCompletes = (state, company, c) => { const call = aidCall(state, c); return !!call?.n && servedBy(call, company) === call.n - 1; };
 export const aidVirtue = (state, company, c) => c.charity.rep * repeatShare(aidCall(state, c)?.served[company.id]?.[c.good]);
-// Livraison d'une aide d'urgence : vertu (dans la limite du plafond) et bonne presse.
+// Livraison d'une aide d'urgence : vertu (dans la limite du plafond) et bonne presse. Rend le nombre de contrats de
+// l'appel quand cette livraison le finit en entier (« Main tendue » compte double), sinon 0.
 export function charityDelivered(state, company, ship, c, late) {
-  if (!c.charity) return;
+  if (!c.charity) return 0;
+  let full = 0;
   if (!late) {
     changeVirtue(company, aidVirtue(state, company, c), 'aide d\'urgence');
     let call = aidCall(state, c);
     if (!call) state.aidCalls.push(call = { port: c.to, t: c.charity.t, served: {} }); // appel d'avant cette version
     const mine = call.served[company.id] || (call.served[company.id] = {});
     mine[c.good] = (mine[c.good] || 0) + 1;
+    // Tout l'appel livré à temps par cette compagnie : chaque livraison compte HONOURS.aidFull fois pour « Main tendue ».
+    if (call.n && servedBy(call, company) === call.n) { full = call.n; onAid(company, null, full * (HONOURS.aidFull - 1)); }
   }
   news(state, `${company.name} achemine l'aide d'urgence de ${c.charity.name} à ${portName(c.to)} avec le ${ship.name}.`, { company: company.id, kind: 'event' });
+  return full;
 }
 
 function haversine(lon1, lat1, lon2, lat2) {

@@ -44,7 +44,7 @@ what is left; the Hauts faits tab shows the credit left. A deed lost (« Le Just
 
 | id | Name | Condition (`HONOURS`) |
 |---|---|---|
-| aide | Main tendue | 10 aid deliveries on time |
+| aide | Main tendue | 10 aid deliveries on time; a call served in full counts each of its deliveries `HONOURS.aidFull` (2) times ([10](10-world-events.md)) |
 | sanstache | Sans tache | 540 days without stain, ≥ 12 ships, ≥ 150 deliveries in that period |
 | fideles | Partenaires fidèles | 14 shippers at loyalty 10 at once |
 | alerte | Lanceur d'alerte | 14 shippers denounced |

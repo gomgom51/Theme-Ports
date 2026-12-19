@@ -39,6 +39,8 @@ const ICE_SET = new Set(ICE_PORTS);
 export const HONOURS = {
   deedRep: 1,            // réputation gagnée (et plafond relevé) par haut fait, jusqu'à cinq
   aid: 10, denounce: 14, repelled: 12, loyal: 14, school: 12,
+  aidFull: 2,            // « Main tendue » : un appel d'aide servi en entier (tous ses contrats livrés à temps par la même compagnie)
+                         // compte chaque livraison ce nombre de fois (choix du propriétaire 2026-12-19, plutôt que moins d'aides)
   cleanDays: 540, cleanShips: 12, cleanDeliveries: 150,
   handsYears: 2, justLoss: 15, // « Le Juste » : 2 ans propres ; perdu au premier écart avec 15 de vertu, regagné après 2 ans (choix du propriétaire 2026-12-09)
   seasYears: 2, seasDeliveries: 100, // des années sans transporter de cargaison polluante (avec de l'activité) ; 2 ans : choix du propriétaire 2026-12-10 (3 le 2026-12-09, 4 avant)
@@ -141,7 +143,7 @@ export function onDirty(state, company) {
 }
 // Le geste coûterait « Le Juste » (pour l'écran, avant la décision).
 export const justAtRisk = (company) => !!company?.hon?.deeds?.mainspropres;
-export function onAid(company, port) { const H = hon(company); H.aid++; if (port) H.aidPorts[port] = true; }
+export function onAid(company, port, n = 1) { const H = hon(company); H.aid += n; if (port) H.aidPorts[port] = true; }
 // L'ami des villes : un appel d'offres clos ou échu revient à la compagnie qui y a livré le plus (sim/trade.js).
 export function onTenderWon(company) { hon(company).cities++; }
 // Le coup de l'année : bénéfice d'un voyage chargé, livré ou vendu (ni affaire noire, ni aide, ni pays sous embargo).
@@ -210,7 +212,7 @@ export function onEliminated(state, victim, byId = null) {
 const frac = (v, goal) => Math.max(0, Math.min(1, goal ? v / goal : 0));
 export const DEEDS = {
   aide: {
-    name: 'Main tendue', icon: '❤️', get text() { return `Livrer à temps ${HONOURS.aid} aides d'urgence après une catastrophe.`; },
+    name: 'Main tendue', icon: '❤️', get text() { return `Livrer à temps ${HONOURS.aid} aides d'urgence après une catastrophe. Un appel servi en entier compte ${HONOURS.aidFull} fois.`; },
     perk: 'Aucun droit de port dans les villes que vous avez aidées',
     progress: (s, c) => { const v = hon(c).aid; return { frac: frac(v, HONOURS.aid), text: `${v} / ${HONOURS.aid} aides livrées` }; },
   },
