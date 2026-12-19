@@ -26,6 +26,7 @@ export const BOOK_LABELS = {
   interets: 'Intérêts bancaires',
   impots: 'Impôts',
   rachats: 'Rachats de compagnies',
+  mers: 'Droit de la mer et caisses des chargeurs',
   entrepot: 'Entrepôt',
   divers: 'Divers',
 };

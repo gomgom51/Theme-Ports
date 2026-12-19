@@ -15,7 +15,7 @@ import { DARK_FLAGS, starIn } from '../sim/mafia.js';
 import { flagEl } from './flags.js';
 import { boardLines, listLine } from './dark.js';
 import { perkChips } from './mafia.js';
-import { SEA_RULE, seaShares, seaShare, seaHeld, seaScoreText, seaThreats, ghostPts, seaCap, seaReach, nearSea } from '../sim/seas.js';
+import { SEA_RULE, SEA_FUND, seaLevy, seaShares, seaShare, seaHeld, seaScoreText, seaThreats, ghostPts, seaCap, seaReach, nearSea } from '../sim/seas.js';
 import { SEAS, SEA_PERKS, seaPerksText } from '../sim/regions.js';
 import { FAMILY, FAMILY_MOVES, FAMILY_IDS, familyCheck, buyFamily, councilAhead } from '../sim/family.js';
 import { councilNextAt, seatOf } from '../sim/council.js';
@@ -75,7 +75,8 @@ export function raceTab(app, kind) {
   return box;
 }
 // La règle des mers en entier (au survol du titre du tableau ; la carte de la course en donne l'essentiel).
-const seaRuleTip = () => `Une mer sans maître va à la compagnie qui y fait plus de la moitié des tonnes chargées des douze derniers mois (${tonnesShort(SEA_RULE.floor)} au moins en tout, sinon à personne). Ensuite, elle reste à son maître tant que personne n'y en charge plus que lui, et passe à celle qui le dépasse ; elle n'est plus à personne si son maître n'y a plus une tonne sur douze mois. Un voyage payé (contrat, négoce, aide d'urgence), parti la cale à moitié pleine au moins, compte ${seaScoreText()}, dans la mer où il charge et dans celle où il livre. Les affaires noires et les colis ne comptent pas. Une compagnie tient au plus autant de mers que son niveau de bureau ; à son plafond, elle n'en prend pas d'autre. À ${VICTORY.domSeas} mers, le compte à rebours de ${Math.round(VICTORY.domHoldDays / 30)} mois démarre et tout le monde est prévenu ; il repart de zéro sous ${VICTORY.domSeas}. Rachats (onglet Concurrents) : les navires gardés comptent pour vous dès le rachat ; les tonnes de la compagnie rachetée restent dans ses mers, à personne, jusqu'à sortir des douze mois. Racheter ou ruiner tous les concurrents en course gagne aussitôt (une compagnie de la liste noire ne s'achète pas et ne compte pas pour cela).`;
+const levyPct = () => `${dec(SEA_FUND.levy * 100, 1)} %`; // le droit de la mer, par mer au-delà de la première
+const seaRuleTip = () => `Une mer sans maître va à la compagnie qui y fait plus de la moitié des tonnes chargées des douze derniers mois (${tonnesShort(SEA_RULE.floor)} au moins en tout, sinon à personne). Ensuite, elle reste à son maître tant que personne n'y en charge plus que lui, et passe à celle qui le dépasse ; elle n'est plus à personne si son maître n'y a plus une tonne sur douze mois. Un voyage payé (contrat, négoce, aide d'urgence), parti la cale à moitié pleine au moins, compte ${seaScoreText()}, dans la mer où il charge et dans celle où il livre. Les affaires noires et les colis ne comptent pas. Une compagnie tient au plus autant de mers que son niveau de bureau ; à son plafond, elle n'en prend pas d'autre. Droit de la mer : chaque mois, une compagnie paie ${levyPct()} de sa valeur nette pour chaque mer tenue au-delà de la première ; la somme va, à parts égales, à la caisse des chargeurs de chacune de ses mers. La compagnie qui prend une mer à son maître touche ${pctOf(SEA_FUND.share)} de sa caisse ; le conseil des chargeurs garde le reste, et toute la caisse si la mer retombe à personne. À ${VICTORY.domSeas} mers, le compte à rebours de ${Math.round(VICTORY.domHoldDays / 30)} mois démarre et tout le monde est prévenu ; il repart de zéro sous ${VICTORY.domSeas}. Rachats (onglet Concurrents) : les navires gardés comptent pour vous dès le rachat ; les tonnes de la compagnie rachetée restent dans ses mers, à personne, jusqu'à sortir des douze mois. Racheter ou ruiner tous les concurrents en course gagne aussitôt (une compagnie de la liste noire ne s'achète pas et ne compte pas pour cela).`;
 // Le tableau des mers (Maître des mers, choix du propriétaire 2026-12-15 ; sept mers le 2026-12-17) : chaque mer, les tonnes
 // de chaque compagnie sur douze mois (barre à leurs couleurs ; trait à la moitié pour une mer sans maître), son maître et
 // ses tonnes, et les vôtres ; ▲ la plus à portée. Les mers et leurs maîtres sont aussi peints sur la carte tant que la page
@@ -90,7 +91,7 @@ function threatChip(state, t) {
   return h('span.sea-threat', { class: t.lost ? 'lost' : '', title: `Navires concurrents chargés qui vont compter ici.\n${lines.join('\n')}\n${end}` }, `${t.lost ? '⚠' : '⛵'} +${tonnesShort(t.gain)}`);
 }
 function seaTable(state, me, ctx) {
-  const S = seaShares(state), cos = state.companies, n = seaHeld(state, me.id), cap = seaCap(me);
+  const S = seaShares(state), cos = state.companies, n = seaHeld(state, me.id), cap = seaCap(me), funds = state.seaFunds || [];
   const threats = new Map(seaThreats(state, ctx, me.id).map((t) => [t.ix, t]));
   const near = nearSea(state, me.id), full = n >= cap;
   const capTip = cap >= OFFICE_TIERS.length ? `Votre bureau (niveau ${cap}) vous permet de tenir ${cap} mers.`
@@ -107,18 +108,29 @@ function seaTable(state, me, ctx) {
       : h('span', [badge(cos[ruler], 16), ' ', h('b', { 'data-no-tr': '', style: { color: nameInks(cos[ruler].color)?.ink ?? cos[ruler].color } }, cos[ruler].name), ` ${tonnesShort(r.pts[ruler])}`]);
     const mine = !(r.pts[me.id] > 0) || r.total < SEA_RULE.floor ? '' : ruler == null ? `vous ${pctOf(seaShare(r, me.id))}` : `vous ${tonnesShort(r.pts[me.id])}`;
     const capped = ruler !== me.id && full && seaReach(r, me.id) > 1;
+    // La caisse des chargeurs de la mer (choix du propriétaire 2026-12-19) : ce que touchera qui la prend à son maître.
+    const box = ruler != null ? funds[R.ix] || 0 : 0;
+    const fundChip = box >= 1000 ? h('span.sea-fund', { class: ruler === me.id ? 'mine' : '', title: ruler === me.id
+      ? `Caisse des chargeurs : ${money(box)}, payés par votre droit de la mer. Qui vous prend cette mer en touche ${pctOf(SEA_FUND.share)} (${money(box * SEA_FUND.share)}).`
+      : `Caisse des chargeurs : ${money(box)}, payés par le droit de la mer de son maître. Prendre cette mer à son maître en rapporte ${pctOf(SEA_FUND.share)} (${money(box * SEA_FUND.share)}).` }, `💰 ${money(box)}`) : h('span.sea-fund');
     return h('div.sea-row', { class: ruler === me.id ? 'mine' : '' }, [
       h('span.sea-name', [h('span', R.name), r === near && !full ? h('span.sea-near', { title: 'La mer la plus proche de basculer pour vous' }, ' ▲ à portée') : null]),
       h('span.sea-bar', { title: ruler == null ? `${tonnes(r.total)} sur douze mois · le trait : la moitié, à dépasser pour la prendre` : `${tonnes(r.total)} sur douze mois` }, [...segs, ruler == null ? h('i') : null]),
       h('span.sea-who', who),
       ruler === me.id && threats.has(R.ix) ? h('span.sea-mine', threatChip(state, threats.get(R.ix)))
         : h('span.sea-mine', capped ? { class: 'capped', title: fullTip } : {}, capped ? (mine ? `${mine} · plafond` : 'plafond') : ruler === me.id ? '' : mine),
+      fundChip,
     ]);
   });
+  // Le droit de la mer, une phrase entière par cas (la traduction ne recolle pas des morceaux).
+  const levy = seaLevy(state, me.id, n);
+  const levyLine = n > 1 ? `Droit de la mer : ${money(levy)} par mois pour vos ${n} mers (${levyPct()} de votre valeur nette pour chacune au-delà de la première), versés à leurs caisses des chargeurs 💰. Qui vous prend une mer touche ${pctOf(SEA_FUND.share)} de sa caisse.`
+    : `Droit de la mer : rien pour une mer ; au-delà, ${levyPct()} de votre valeur nette par mois pour chaque mer en plus, versés à leurs caisses des chargeurs 💰. Prendre une mer à son maître rapporte ${pctOf(SEA_FUND.share)} de sa caisse.`;
   return h('div.vic-card.sea-table', [
     h('div.sea-title', { title: seaRuleTip() }, [h('b', 'Les sept mers'), h('span.small.muted', `vous en tenez ${n} sur ${VICTORY.domSeas} · tonnes chargées des 12 derniers mois`)]),
     ...rows,
     h('p.small.muted.sea-cap', { title: capTip }, `Une mer par niveau de bureau : vous pouvez en tenir ${cap}.`),
+    h('p.small.muted.sea-levy', levyLine),
     h('p.small.muted.sea-perks', { title: `Dans les ports d'une mer que vous tenez, pour vous comme pour vos concurrents : droits de port −${pctOf(SEA_PERKS.fees)} à l'arrivée (en plus du record « Toutes les escales ») ; chaque nouveau contrat a une seconde chance d'être une affaire en or, gardée à vous seul ${SEA_PERKS.goldenDays} jours puis ouverte à tous ; démarchage des chargeurs +${Math.round(SEA_PERKS.prospect * 100)} points de chance. ⛵ sur une mer à vous : des navires concurrents chargés vont y compter (⚠ en rouge : assez pour vous la prendre).` },
       `Mer tenue : ${seaPerksText()}.`),
   ]);

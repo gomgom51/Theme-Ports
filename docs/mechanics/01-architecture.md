@@ -128,8 +128,9 @@ state = { version, seed, t (hours since 1 Jan 2027), rng (Rng state), nextId,
   aftermath[], goodwill[], clients{id:{rel,downUntil,named}}, disasters{}, ice{}, iceSeason,
   oilCrisis, bigJobs[] and oilGlut (the blacklisted company's big jobs and the stolen crude's freight dip, [11](11-grey-black-trade.md)), records{}, evil{}, familyRival{}, spills[], wrecks[], stats{}, marketHistory[], trustReport,
   lastEvents{} and followUps[] (world-event memory and delayed closing news `{t, text, ev}`, [10](10-world-events.md)), rivalSeen (last
-  rival used-ship purchase shown), queuedNotes[], victoryClaimed, over, seaBlock, seaN and seaRulers[7] (« Seul maître à
-  bord »: current 30-day block, change counter, holder of each sea, `sim/seas.js`, [15](15-victories-honours.md)),
+  rival used-ship purchase shown), queuedNotes[], victoryClaimed, over, seaBlock, seaN, seaRulers[7], seaFunds[7] and
+  seaLevyBlock (« Seul maître à bord »: current 30-day block, change counter, holder of each sea, each sea's shippers'
+  fund, the block whose sea dues were last charged, `sim/seas.js`, [15](15-victories-honours.md)),
   works[] ({id, ann, open, told, done}: the game's Grands travaux, [02](02-ports-and-flags.md)) }
 ```
 

@@ -20,9 +20,9 @@
 // Les tonnes vivent par paquets de 30 jours (state.seaBlock, company.seaPts : SEA_RULE.blocks paquets de sept mers) ;
 // les maîtres (state.seaRulers) sont relus chaque jour, et chaque changement va aux nouvelles.
 import { HOURS_PER_DAY } from './util.js';
-import { news, lastTrip, levelOf } from './core.js';
+import { news, lastTrip, levelOf, book, netWorth } from './core.js';
 import { shipDwt } from './tech.js';
-import { pctOf } from './format.js';
+import { pctOf, money } from './format.js';
 import { SEA_IDS, seaAt, seaOf, seasOn } from './regions.js';
 import { leaderSay } from './leadersay.js';
 
@@ -39,6 +39,16 @@ export const SEA_RULE = {
   kinds: ['contrat', 'negoce', 'aide'],
 };
 // Les mers elles-mêmes (SEA_IDS, SEAS) et les avantages de leur maître (SEA_PERKS) : sim/regions.js.
+
+// Le droit de la mer et la caisse des chargeurs (choix du propriétaire 2026-12-19 : « we need the sole master to pay in a
+// way or an other the ability to reign on a sea, while contesting it should be easier », « It shouldnt be the whole pot »).
+// Chaque mois, une compagnie qui tient plus d'une mer paie, pour chaque mer au-delà de la première, `levy` de sa valeur
+// nette ; la somme va, à parts égales, dans la caisse des chargeurs de chacune de ses mers. Le jour où une autre compagnie
+// prend une mer à son maître, elle touche `share` de sa caisse ; le conseil des chargeurs garde le reste. Une mer qui
+// retombe à personne : sa caisse reste au conseil (remise à zéro).
+export const SEA_FUND = { levy: 0.005, share: 0.9 };
+// Ce que paie chaque mois une compagnie qui tient `n` mers (0 pour une seule ; rien sur une valeur nette négative).
+export const seaLevy = (state, id, n = seaHeld(state, id)) => (n > 1 ? Math.round((n - 1) * SEA_FUND.levy * Math.max(0, netWorth(state, id))) : 0);
 
 // Poids de l'âge du navire au jour t, et les tonnes qu'un voyage compte (port en lourd × cale remplie × âge).
 export const seaAgeK = (ship, t) => {
@@ -152,6 +162,13 @@ function nextRulers(state, S, rulers) {
 export function seasDaily(state, notes) {
   rollSeas(state);
   const rulers = (state.seaRulers ??= SEA_IDS.map(() => null));
+  const fund = (state.seaFunds ??= SEA_IDS.map(() => 0));
+  // Un nouveau paquet de trente jours : le droit de la mer du mois (une seule fois par paquet, même s'il a commencé
+  // pendant un voyage payé, onSeaTrip).
+  if (state.seaLevyBlock !== state.seaBlock) {
+    if (state.seaLevyBlock != null && seasOn(state)) levySeas(state, rulers, fund);
+    state.seaLevyBlock = state.seaBlock;
+  }
   // Victoire désactivée ou déjà remportée (sim/victory.js victoryOn) : les maîtres suivent, sans nouvelles ni notes.
   const told = !state.victoryClaimed && (state.settings.victories?.domination ?? true) && state.companies.length > 1;
   const S = seaShares(state), next = nextRulers(state, S, rulers);
@@ -159,17 +176,45 @@ export function seasDaily(state, notes) {
     const was = rulers[row.ix] ?? null, is = next[row.ix];
     if (was === is) continue;
     rulers[row.ix] = is;
+    // Une mer prise à son maître : sa caisse des chargeurs va (pour SEA_FUND.share) à celle qui la prend ; une mer qui
+    // retombe à personne : la caisse reste au conseil.
+    const paid = was != null && is != null && fund[row.ix] > 0 ? Math.round(fund[row.ix] * SEA_FUND.share) : 0;
+    if (paid) book(state, state.companies[is], paid, 'mers');
+    if (was != null) fund[row.ix] = 0;
     if (!told) continue;
     const R = seaAt(row.ix), who = is != null ? state.companies[is] : null, old = was != null ? state.companies[was] : null;
-    if (who) news(state, old ? `${R.name} : ${who.name} y fait plus de tonnes que ${old.name} et en devient le maître.` : `${R.name} : ${who.name} en devient le maître (${pctOf(seaShare(row, is))} des tonnes sur douze mois).`, { company: is, kind: 'fleet' });
+    if (who && old && paid) news(state, `${R.name} : ${who.name} y fait plus de tonnes que ${old.name}, en devient le maître et touche ${money(paid)} de la caisse des chargeurs.`, { company: is, kind: 'fleet' });
+    else if (who) news(state, old ? `${R.name} : ${who.name} y fait plus de tonnes que ${old.name} et en devient le maître.` : `${R.name} : ${who.name} en devient le maître (${pctOf(seaShare(row, is))} des tonnes sur douze mois).`, { company: is, kind: 'fleet' });
     else if (old) news(state, `${R.name} : ${old.name} n'en est plus le maître.`, { company: was, kind: 'fleet' });
-    if (who?.human) notes.push({ kind: 'sea', company: is, gain: true, text: `${R.name} : la mer est à vous (${seaHeld(state, is)} sur ${seaCap(who)} possibles à votre niveau).` });
-    if (old?.human && !old.bankrupt) notes.push({ kind: 'sea', company: was, gain: false, text: who
+    if (who?.human) {
+      const n = seaHeld(state, is), cap = seaCap(who);
+      // Une phrase entière par cas (la traduction ne recolle pas des morceaux).
+      const text = paid && n > 1 ? `${R.name} : la mer est à vous (${n} sur ${cap} possibles à votre niveau), et la caisse des chargeurs vous verse ${money(paid)}. Droit de la mer : ${money(seaLevy(state, is, n))} par mois tant que vous en tenez ${n}.`
+        : paid ? `${R.name} : la mer est à vous (${n} sur ${cap} possibles à votre niveau), et la caisse des chargeurs vous verse ${money(paid)}.`
+        : n > 1 ? `${R.name} : la mer est à vous (${n} sur ${cap} possibles à votre niveau). Droit de la mer : ${money(seaLevy(state, is, n))} par mois tant que vous en tenez ${n}.`
+        : `${R.name} : la mer est à vous (${n} sur ${cap} possibles à votre niveau).`;
+      notes.push({ kind: 'sea', company: is, gain: true, paid, sea: row.ix, text });
+    }
+    if (old?.human && !old.bankrupt) notes.push({ kind: 'sea', company: was, gain: false, paid, sea: row.ix, text: who && paid
+      ? `${R.name} : ${who.name} y a fait plus de tonnes que vous, vous prend la mer (${seaHeld(state, was)} tenues) et touche ${money(paid)} de sa caisse des chargeurs.`
+      : who
       ? `${R.name} : ${who.name} y a fait plus de tonnes que vous et vous prend la mer (${seaHeld(state, was)} tenues).`
       : `${R.name} : vos navires n'y ont plus rien chargé depuis douze mois, la mer n'est plus à vous (${seaHeld(state, was)} tenues).` });
     // Un dirigeant de l'ordinateur le dit de sa voix (sim/leadersay.js) : il vous la prend, ou vous la lui prenez.
     if (who && old) { leaderSay(state, who, old, 'sea', { sea: R.name }); leaderSay(state, old, who, 'lostSea', { sea: R.name }); }
   }
+}
+
+// Le droit de la mer du mois : chaque compagnie qui tient plus d'une mer paie (seaLevy), à parts égales dans la caisse
+// des chargeurs de chacune de ses mers.
+function levySeas(state, rulers, fund) {
+  state.companies.forEach((c, id) => {
+    if (c.bankrupt) return;
+    const mine = rulers.map((r, ix) => (r === id ? ix : -1)).filter((ix) => ix >= 0), due = seaLevy(state, id, mine.length);
+    if (!due) return;
+    book(state, c, -due, 'mers');
+    for (const ix of mine) fund[ix] += due / mine.length;
+  });
 }
 
 // Ce qui vient prendre une mer (règle n° 1 ; choix du propriétaire 2026-12-16 : « the only valuable info for humans :

@@ -2156,7 +2156,7 @@ html.no-motion .opp-flash { display: none; }
    moitié), maître, votre part. */
 .sea-table { display: flex; flex-direction: column; gap: 3px; }
 .sea-title { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
-.sea-row { display: grid; grid-template-columns: minmax(0, 13em) minmax(60px, 1fr) minmax(0, 15em) 8.5em; align-items: center; gap: 10px; padding: 3px 6px; border-radius: 6px; background: var(--paper); }
+.sea-row { display: grid; grid-template-columns: minmax(0, 13em) minmax(60px, 1fr) minmax(0, 15em) 8.5em 6.5em; align-items: center; gap: 10px; padding: 3px 6px; border-radius: 6px; background: var(--paper); }
 .sea-row.mine { box-shadow: inset 3px 0 0 var(--teal); }
 .sea-name { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sea-near { font-size: 11px; color: #b2541e; font-weight: 700; }
@@ -2173,6 +2173,10 @@ html.no-motion .opp-flash { display: none; }
 .sea-threat.lost { background: #b8322a; color: #fff; }
 .sea-perks { margin: 6px 2px 0; }
 .sea-cap { margin: 6px 2px 0; }
+.sea-levy { margin: 6px 2px 0; }
+/* La caisse des chargeurs d'une mer tenue (ui/victory.js) : ce que touchera qui la prend à son maître ; la vôtre en brun. */
+.sea-fund { font-size: 12px; color: var(--ink-2); text-align: right; white-space: nowrap; cursor: help; }
+.sea-fund.mine { color: #b2541e; }
 .sea-mine.capped { color: #b2541e; cursor: help; }
 .trophies h3 { margin: 16px 0 4px; }
 .trophies h3:first-child { margin-top: 0; }

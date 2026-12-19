@@ -11,7 +11,8 @@ loss, so a ship carrying its own trade cargo doesn't show « −1 908 %/yr » un
 `book(state, company, amount, category, ship?)` moves cash and records it in `month`, `total` and the
 ship's own book (`money` in `sim/format.js` only writes amounts, see [code-health](../code-health.md)). Categories: `fret, negoce, achats, carburant, equipage, exploitation (upkeep +
 insurance), siege (head-office costs, below), ports (fees, canals, escorts), reparations, sinistres (claims, fines, ransoms), discret
-(parcels, dark jobs, bribes), interets, impots, rachats, entrepot (home-port warehouse: building, monthly costs, handling), divers`. Some flows bypass books on purpose
+(parcels, dark jobs, bribes), interets, impots, rachats, entrepot (home-port warehouse: building, monthly costs, handling), mers (sea dues paid and
+shippers' funds received, « Seul maître à bord », [15](15-victories-honours.md)), divers`. Some flows bypass books on purpose
 (ship purchase/sale, borrowing, loan principal).
 
 ## Net worth
