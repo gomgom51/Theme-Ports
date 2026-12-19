@@ -17,6 +17,7 @@ import { isSeasonal } from './ice.js';
 import { winterKit } from './home.js';
 import { oppsFull } from './trade.js';
 import { money } from './format.js';
+import { stepCondition } from './defects.js';
 
 const D = HOURS_PER_DAY;
 const fail = (msg) => ({ ok: false, msg });
@@ -50,7 +51,7 @@ function newAuction(state, rng) {
     if (!ports.length) continue;
     const port = rng.pick(ports);
     const age = Math.round(rng.range(AUCTION.age[0], Math.max(AUCTION.age[0] + 1, T.life - AUCTION.age[1])) * 10) / 10;
-    const condition = rng.int(AUCTION.condition[0], AUCTION.condition[1]);
+    const condition = stepCondition(rng.int(AUCTION.condition[0], AUCTION.condition[1])); // au cran du carnet (sim/defects.js)
     const value = eco.shipValue(state, { type, builtT: state.t - age * 365 * D, condition });
     const round = (x) => Math.max(10000, Math.round(x / 10000) * 10000);
     const names = [...BIDDERS];
@@ -113,7 +114,7 @@ export function auctionBid(state, rng, companyId) {
   }
   // Adjugé : payé comptant, livré à quai dans l'état annoncé.
   company.cash -= bid;
-  const ship = createShip(state, rng, companyId, a.type, { port: a.port, age: a.age, condition: a.condition, name: a.name, grace: SURVEY.graceBuy });
+  const ship = createShip(state, rng, companyId, a.type, { port: a.port, age: a.age, condition: a.condition, name: a.name, grace: SURVEY.graceBuy, seed: a.id });
   ship.paid = bid;
   winterKit(company, ship); // port d'hiver : classe glace offerte
   a.closed = true;

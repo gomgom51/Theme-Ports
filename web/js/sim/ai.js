@@ -31,6 +31,7 @@ import { hullBanned } from './pollution.js';
 import { SEA_RULE, seaShares, seaReach, seaChaser } from './seas.js';
 import { seaOf } from './regions.js';
 import { VICTORY, victoryOn } from './victory.js';
+import { pointCost, partOf } from './defects.js';
 
 const D = HOURS_PER_DAY;
 // Tempérament : bâtisseur (records), vertueux (hauts faits, réputation), conquérant (rachats, coups),
@@ -125,6 +126,13 @@ export function aiShipIdle(state, ctx, rng, ship) {
       if (rc.cost > company.cash - 100000) act.borrow(state, company.id, rc.cost - company.cash + 200000);
       if (act.repair(state, ship.id, to).ok) return;
     }
+  }
+
+  // 0 ter. Grand chantier ici et avarie grave de coque au carnet (seuls les grands chantiers la réparent, sim/defects.js) :
+  // la réparer en passant, avec les autres avaries graves.
+  if (PORTS[here].repair === 3 && ship.defects?.some((e) => e.s === 1 && partOf(e) === 'coque')) {
+    const rc = eco.repairCost(state, ship, here, 100, ship.defects.filter((e) => e.s === 1).map((e) => e.id));
+    if (rc && rc.cost < company.cash - 100000 && act.repair(state, ship.id, 100, rc.ids).ok) return;
   }
 
   // 0. Cargaison sous contrat encore à bord (départ raté faute de carburant, port fermé) : repartir, ou abandonner.
@@ -701,7 +709,7 @@ function buyOne(state, ctx, rng, company, budget, minPoints = 0) {
   // Prix réel : le prix affiché plus la remise en état à prévoir.
   const fix = (l) => {
     const T = SHIP_TYPES[l.type];
-    return Math.max(0, 85 - l.condition) * T.price * 1e6 * 0.0011 * (1 + (100 - l.condition) / 120) * eco.repairIndex(state);
+    return Math.max(0, 85 - l.condition) * pointCost(T, 1 + (100 - l.condition) / 120) * eco.repairIndex(state);
   };
   // Un bâtisseur veut un navire de chaque famille (record « La flotte complète »).
   const have = new Set(shipsOf(state, company.id).map((s) => SHIP_TYPES[s.type].holds[0]));

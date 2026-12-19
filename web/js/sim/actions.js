@@ -33,6 +33,7 @@ import { orderOf } from './order.js';
 import { piracyNow, guardQuote } from './piracy.js';
 import { dropWait } from './mafia.js';
 import { icebergShip } from '../data/eggs.js';
+import { syncCondition, handlingK } from './defects.js';
 
 // why : la raison, quand l'interface doit y réagir (« carburant-fonds » : pas de quoi payer le plein).
 const fail = (msg, why = null) => ({ ok: false, msg, why });
@@ -63,7 +64,7 @@ export function notReady(ship) {
 export function startBusy(state, ship, what, hours) {
   let start = state.t;
   if (what === 'chargement' || what === 'déchargement') {
-    hours *= skillHandling(ship); // logisticiens
+    hours *= skillHandling(ship) * handlingK(ship, what); // logisticiens ; grues grippées, pompes usées (sim/defects.js)
     ({ start, hours } = handlingDelay(state, ship.port, hours)); // ouragan : port fermé, puis quais engorgés (sim/hurricanes.js)
   }
   let until = start + hours;
@@ -99,41 +100,47 @@ export function setFuelDeal(state, shipId, on) {
 
 // ---------- Réparations ----------
 // Navire retenu par les inspecteurs (ou qui le sera après son déchargement) : la remise en état qu'ils exigent est
-// déjà payée et en cours, mais le joueur peut demander plus au chantier du port sans attendre sa libération.
+// déjà payée et en cours (ship.repairJobs), mais le joueur peut demander plus au chantier du port sans attendre sa
+// libération.
 export const heldForRepair = (ship) => ship?.status === 'port' && (ship.busyWhat === 'détention' || !!ship.detention);
-// État d'où part une réparation : retenu, celui qu'exigent les inspecteurs.
-export const repairFrom = (ship) => (heldForRepair(ship) ? Math.max(ship.condition, ship.repairTo ?? 0) : ship.condition);
-// Devis de réparation au port du navire. Retenu, le surplus coûte et dure autant qu'une réparation faite juste après
-// la libération.
-export function repairQuote(state, ship, target) {
-  const from = repairFrom(ship);
-  return eco.repairCost(state, from === ship.condition ? ship : { ...ship, condition: from }, ship.port, target);
+// Avaries déjà aux mains du chantier (immobilisation, réparation, refonte en cours) : jamais payées deux fois.
+const inWork = (ship) => new Set((ship.repairJobs || []).map((j) => j.id));
+// Le carnet tel qu'il sera après les travaux en cours, et l'état d'où part une nouvelle réparation.
+function afterWork(ship) {
+  const busy = inWork(ship);
+  if (!busy.size) return ship;
+  const view = { ...ship, defects: ship.defects.filter((e) => !busy.has(e.id)) };
+  syncCondition(view);
+  return view;
 }
-export function repair(state, shipId, target) {
+export const repairFrom = (ship) => afterWork(ship).condition;
+// Devis au port du navire : jusqu'à `target` %, ou les avaries `ids` cochées au carnet. Retenu, le surplus coûte et
+// dure autant qu'une réparation faite juste après la libération.
+export const repairQuote = (state, ship, target, ids = null) => eco.repairCost(state, afterWork(ship), ship.port, target, ids);
+export function repair(state, shipId, target, ids = null) {
   const ship = shipById(state, shipId);
   const held = heldForRepair(ship);
   const err = held ? null : notReady(ship);
   if (err) return fail(err);
-  const rc = repairQuote(state, ship, target);
+  const rc = repairQuote(state, ship, target, ids);
   if (!rc) return fail(`Pas de chantier de réparation à ${portName(ship.port)}.`);
-  if (rc.points <= 0) return fail('Rien à réparer à ce niveau.');
+  if (!rc.jobs.length) return fail('Rien à réparer ici.');
   const company = companyOf(state, ship);
   if (rc.cost > company.cash) return fail(`Il faut ${money(rc.cost)} pour ces réparations.`);
   if (rc.cost) book(state, company, -rc.cost, 'reparations', ship);
+  const from = Math.round(repairFrom(ship));
+  ship.repairJobs = [...(ship.repairJobs || []), ...rc.jobs];
   if (held) {
     // Les travaux s'ajoutent à ceux des inspecteurs et la détention dure d'autant. Vendu en l'état, le navire se fait
     // rembourser la part non faite, celle-ci comprise (sellShip).
-    const from = Math.round(repairFrom(ship));
-    ship.repairTo = rc.to;
     ship.detentionCost = (ship.detentionCost || 0) + rc.cost;
     if (ship.detention) ship.detention.hours += rc.hours;
     else ship.busyUntil += rc.hours;
     shipLog(state, ship, `Réparations à ${portName(ship.port)} pendant la détention (${from} → ${rc.to} %)`);
     return { ok: true, ...rc };
   }
-  ship.repairTo = rc.to;
   startBusy(state, ship, 'réparation', rc.hours);
-  shipLog(state, ship, !rc.warranty ? `Réparations à ${portName(ship.port)} (${Math.round(ship.condition)} → ${rc.to} %)` : `Réparations sous garantie à ${portName(ship.port)} (${Math.round(ship.condition)} → ${rc.to} %)`);
+  shipLog(state, ship, !rc.warranty ? `Réparations à ${portName(ship.port)} (${from} → ${rc.to} %)` : `Réparations sous garantie à ${portName(ship.port)} (${from} → ${rc.to} %)`);
   return { ok: true, ...rc };
 }
 
@@ -161,7 +168,7 @@ export function survey(state, shipId, { fake = false } = {}) {
     shipLog(state, ship, `Certificat de complaisance acheté à ${portName(ship.port)} (${money(q.cost)})`);
   } else {
     ship.fakeCert = null;
-    if (q.refit) ship.repairTo = Math.max(ship.repairTo ?? 0, q.to);
+    if (q.jobs) ship.repairJobs = [...(ship.repairJobs || []), ...q.jobs];
     startBusy(state, ship, q.refit ? 'refonte' : 'inspection', q.hours);
     shipLog(state, ship, q.refit ? `Grande refonte à ${portName(ship.port)} (${money(q.cost)})` : `Inspection au chantier à ${portName(ship.port)} (${money(q.cost)})`);
   }
@@ -761,7 +768,7 @@ export function buyUsedShip(state, ctx, rng, companyId, listingId, { loan = fals
   if (loan) { const b = borrowFor(state, companyId, l.price); if (!b.ok) return b; }
   if (l.price > company.cash) return fail(`Il faut ${money(l.price)} pour cet achat.`);
   company.cash -= l.price;
-  const ship = createShip(state, rng, companyId, l.type, { port: l.port, age: l.age, condition: l.condition, name: l.name, grace: listingGrace(l) });
+  const ship = createShip(state, rng, companyId, l.type, { port: l.port, age: l.age, condition: l.condition, name: l.name, grace: listingGrace(l), seed: l.id });
   ship.gen = l.gen || 0; // génération de son année de construction (annonce)
   ship.paid = l.price;
   winterKit(company, ship); // port d'hiver : classe glace offerte

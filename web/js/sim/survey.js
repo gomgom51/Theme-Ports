@@ -11,6 +11,7 @@ import { PORTS, PORT_IDS } from '../data/ports.js';
 import { SHIP_TYPES, SURVEY } from '../data/ships.js';
 import { HOURS_PER_DAY } from './util.js';
 import * as eco from './economy.js';
+import { REPAIR_FACTOR } from './defects.js';
 
 const D = HOURS_PER_DAY, Y = 365 * D;
 
@@ -49,10 +50,13 @@ export function surveyQuote(state, ship, p = ship.port) {
   const P = PORTS[p];
   const refit = refitDue(ship);
   if (!P?.repair || (refit && P.repair < 2)) return null;
-  const repairs = refit ? eco.repairCost(state, ship, p, SURVEY.refitTo)?.cost || 0 : 0;
+  // Refonte : les avaries que ce chantier sait traiter, jusqu'à SURVEY.refitTo % (un chantier moyen rapièce les graves de
+  // la coque, sim/defects.js).
+  const rc = refit ? eco.repairCost(state, ship, p, SURVEY.refitTo) : null;
+  const repairs = rc?.cost || 0;
   const days = refit ? SURVEY.refitDays : (SURVEY.days + SURVEY.daysPerYear * surveyAge(ship)) * (P.repair === 3 ? 0.8 : 1);
-  const cost = Math.round((surveyBase(state, ship) * eco.REPAIR_FACTOR[P.repair] + repairs) / 1000) * 1000;
-  return { refit, cost, repairs: Math.round(repairs), hours: Math.ceil(days * D), to: refit ? SURVEY.refitTo : null };
+  const cost = Math.round((surveyBase(state, ship) * REPAIR_FACTOR[P.repair] + repairs) / 1000) * 1000;
+  return { refit, cost, repairs: Math.round(repairs), hours: Math.ceil(days * D), to: rc ? rc.to : null, jobs: rc ? rc.jobs : null };
 }
 // Devis indicatif, quel que soit le port (rappels, courtier) : au tarif d'un chantier moyen (niveau 2).
 const REF_YARD = PORT_IDS.find((p) => PORTS[p].repair === 2);

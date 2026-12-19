@@ -14,6 +14,7 @@ import { legEstimate } from './intel.js';
 import { underWarranty, isElectric, tankOf } from './tech.js';
 import { SEAWORTHY } from './insurance.js';
 import { inspectionThreshold } from './incidents.js';
+import { DEFECT } from '../data/defects.js';
 
 export const ADVICE = {
   reachDays: 20,                  // « à portée » : les ports à moins de 20 jours de mer
@@ -22,6 +23,8 @@ export const ADVICE = {
   yards: 3,                       // chantiers proposés
 };
 
+// Le premier état du carnet (100 − 3 k) au moins égal à c.
+const stepUp = (c) => 100 - DEFECT.pts[0] * Math.max(0, Math.floor((100 - c) / DEFECT.pts[0]));
 const trendOf = (d) => (d > ADVICE.trendStep ? 'up' : d < -ADVICE.trendStep ? 'down' : 'flat');
 // Ports à portée du navire depuis ici, chacun avec son trajet (legEstimate).
 function nearPorts(state, ctx, ship, keep = () => true) {
@@ -64,11 +67,11 @@ function yardIndexAt(state, days) {
   return (0.65 + 0.35 * acier) * (1 + (m.repairLoad - 1) * Math.exp(-days / 60));
 }
 
-// Remise à 100 % (ou au maximum du chantier) au port p en y arrivant dans seaDays jours : usure du trajet et prix
-// des chantiers à l'arrivée ; les jours au chantier comptent (frais fixes), un grand chantier va plus vite.
+// Toutes les avaries que le chantier du port p sait traiter (sim/defects.js : un petit chantier ne touche pas à la
+// coque), en y arrivant dans seaDays jours : prix des chantiers à l'arrivée ; les jours au chantier comptent (frais
+// fixes), un grand chantier va plus vite.
 function yardQuote(state, ship, p, seaDays, fixedDay) {
-  const cond = Math.max(0, ship.condition - eco.wearPerHour(eco.ageYears(state, ship)) * hullWear(ship) * seaDays * 24);
-  const rc = eco.repairCost(state, { ...ship, condition: cond }, p, 100);
+  const rc = eco.repairCost(state, ship, p, 100);
   if (!rc || rc.points < 1) return null;
   const cost = rc.cost * yardIndexAt(state, seaDays) / eco.repairIndex(state);
   return { to: rc.to, points: rc.points, total: cost + fixedDay * rc.hours / 24 };
@@ -106,13 +109,13 @@ export function repairAdvice(state, ctx, ship, dest = null) {
   cands.sort((x, y) => x.perPoint - y.perPoint);
   const arrives = (cond, seaDays) => cond - wearDay * seaDays >= line;
   // L'état presse : la prochaine escale (destination choisie, sinon le chantier le moins cher) se ferait sous le
-  // seuil ; le niveau à atteindre ici est celui d'un bouton de réparation (eco.REPAIR_STEPS).
+  // seuil ; le niveau à atteindre ici, au cran du carnet (les avaries les plus urgentes d'abord).
   let urgent = null;
   if (local) {
     const next = base ? { port: dest, seaDays: base.seaDays } : cands[0] || null;
     if (next && !arrives(ship.condition, next.seaDays)) {
       const need = Math.ceil(line + wearDay * next.seaDays) + 1;
-      urgent = { port: next.port, upTo: Math.min(local.to, eco.REPAIR_STEPS.find((v) => v >= need) ?? 100) };
+      urgent = { port: next.port, upTo: Math.min(local.to, stepUp(need)) };
     }
   }
   // Où réparer au mieux : les chantiers où l'on arrive au-dessus du seuil (après la remise en état pressante, s'il y en
