@@ -80,7 +80,7 @@ export function closeness(state, c, kind) {
     const r = dominationRivals(state, c);
     const seas = seaPct(state, c);
     const top = best(seas, VICTORY.domSeas);
-    const level = levelReach(state, c, VICTORY.domSeas - 1); // une mer par niveau : le niveau 4 (index 3) pour quatre mers
+    const level = levelReach(state, c, VICTORY.domSeas - 1); // une mer par niveau (seaCap) : le niveau 5 (index 4) pour cinq mers
     const held = seas.filter((x) => x >= 1).length;
     if (r.counted.length && !r.left.length) return { kind, frac: 1, parts: [{ key: 'buyout', frac: 1 }], seas, held, level, cap: seaCap(c) };
     const parts = [{ key: 'seas', frac: top }, { key: 'level', frac: level }, { key: 'hold', frac: hold }];
