@@ -1,7 +1,7 @@
 // Joueur expert « Seul maître à bord » (Maître des mers, 2026-12-15 ; sept mers le 2026-12-17) : l'armateur grandit (une mer
 // par niveau de bureau) ; le plan paie les voyages chargés qui touchent les mers les plus à portée (sim/seas.js), épargne
 // pour un rachat quand il est en vue (raccourci : ses navires comptent aussitôt), une campagne contre le maître de la
-// dernière mer qui manque, puis tenir les mers demandées (VICTORY.domSeas) six mois.
+// dernière mer qui manque, puis tenir les mers demandées (VICTORY.domSeas) douze mois (VICTORY.domHoldDays).
 // Règles : sim/victory.js (VICTORY.domSeas), sim/seas.js, sim/takeover.js (taille 2,5×, offre de +20 à +100 %, frais de
 // 3 % par tentative, vote des actionnaires une semaine après l'offre, trésorerie nette) : il offre comme l'IA (aiOffer), sans
 // marge de trésorerie, et garde le prix en caisse jusqu'au vote.
