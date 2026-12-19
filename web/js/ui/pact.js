@@ -4,7 +4,7 @@
 import { h, money, pctOf, num, numMax1, date, bar, dialog, confirmBox, fold } from './dom.js';
 import {
   PACT, PACT_KINDS, KIND_NAMES, GRADE_NAMES, progress, outcome, tierGives, goalOf, risky, pickPact, missText, gapText,
-  yearStats, cutShare, pactRoom,
+  yearStats, cutShare, pactRoom, provision,
 } from '../sim/pact.js';
 import { shipsOf, assetWorth, bankShare } from '../sim/core.js';
 import { dateOf } from '../sim/util.js';
@@ -77,9 +77,17 @@ export function pactTab(app) {
 }
 function stat(label, value) { return h('div.stat', [h('div.stat-label', label), h('div.stat-value', value)]); }
 const cutRule = () => `Chaque navire au-delà de la limite prend ${pctOf(PACT.cut)} de plus que le précédent, sur le bénéfice du mois avant impôt : ${pctOf(cutShare(1))}, ${pctOf(cutShare(2))}, ${pctOf(cutShare(3))}, ${pctOf(cutShare(4))}… Les navires en trop sont comptés en moyenne sur le mois.`;
-// La promesse en cours : l'objectif, où l'on en est, le rythme, et ce que coûterait de la manquer.
+// Ce qu'il faudra payer à la réunion de fin juin (sim/pact.js provision) : le dividende, ou le dédommagement d'un
+// bénéfice qui finirait rompu ; aussi dans les notifications importantes, de mars à la réunion (ui/alerts.js).
+export function provisionLine(v) {
+  if (v.kind === 'dividend') return `À prévoir fin juin : le dividende promis, ${money(v.need)} (trésorerie aujourd'hui ${money(v.cash)}).`;
+  if (v.save) return `À prévoir fin juin : environ ${money(v.save)} pour sauver la promesse (à ce rythme, ${money(v.have)} sur ${money(v.need)}).`;
+  if (v.grade === 'broken') return `À prévoir fin juin : rien, le conseil ne rachète pas une promesse après un « juste » (à ce rythme, ${money(v.have)} sur ${money(v.need)}).`;
+  return `À prévoir fin juin : rien, à ce rythme (${money(v.have)} sur ${money(v.need)}).`;
+}
+// La promesse en cours : l'objectif, où l'on en est, le rythme, ce qu'il faudra payer, et ce que coûterait de la manquer.
 function promiseCard(state, c) {
-  const P = c.pact, p = progress(state, c);
+  const P = c.pact, p = progress(state, c), v = provision(state, c);
   const pace = p.hold || p.kind === 'dividend' ? null : p.elapsed;
   return h('div.card', [h('div.card-main', [
     h('div.card-title', `💼 Promesse : ${KIND_NAMES[P.kind]}, ${TIER_NAMES[P.tier]}`),
@@ -88,6 +96,7 @@ function promiseCard(state, c) {
     h('div.card-sub', { class: p.behind ? 'warn-text' : '' }, p.kind === 'dividend'
       ? (p.behind ? `Votre trésorerie (${money(Math.max(0, c.cash))}) ne paierait pas le dividende aujourd'hui.` : 'Votre trésorerie paierait le dividende aujourd\'hui.')
       : p.behind ? `En retard sur le rythme : ${gapText(p)}.` : `Dans les temps : ${gapText(p)}.`),
+    v ? h('div.card-sub', { class: v.cash < v.pay ? 'warn-text' : '' }, provisionLine(v)) : null,
     h('div.card-sub.muted', missText(c)),
   ])]);
 }

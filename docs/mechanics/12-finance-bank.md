@@ -174,9 +174,19 @@ master): the promises are shares of the company's own assets, or reputation poin
 - **Shadow lender** (embargoed homes, [03](03-home-ports.md)): lends on the old rule, `BANK.lend` 60 % of fleet value +
   trust, whatever the pact (owner: "the shadow banker doesn't care about this change"); the ship limit still applies.
 - **Warnings** (rule 1): the « risqué » tag on every promise the year just closed would not have kept (`risky`, from
-  `yearStats`); board letters at 6 and 3 months before the meeting when the promise is behind (`PACT.letters`, note
-  `pactLetter`, letter film); a line in the important notifications (`ui/alerts.js`) once half the year is gone and the
-  promise is behind, while a meeting waits for an answer, and while the fleet is past the limit. Every purchase shows the
+  `yearStats`: last year's profit and cash as a share of today's assets, the base of the new promise; until v0.053 the
+  profit was divided by the assets at the start of the closed year, so a company that had grown saw a profit promise
+  as safe when it wasn't); board letters at 6 and 3 months before the meeting when the promise is behind
+  (`PACT.letters`, note `pactLetter`, letter film); a line in the important notifications (`ui/alerts.js`) once half the
+  year is gone and the promise is behind, while a meeting waits for an answer, and while the fleet is past the limit.
+- **What the meeting will cost** (owner's ask 2026-12-19, "a warning in march estimating how much the players will have
+  to pay. So the player knows how to provision"; `provision` in `sim/pact.js`): for a profit or dividend promise only
+  (respect and honours can't be bought), the dividend against today's cash, or the profit carried to twelve months at
+  the same pace (booked months only), with the verdict it heads for (two shorts in a row included) and the make-good it
+  would take. On 1 March (`PACT.provide`) the board writes whatever the pace (note `pactLetter`, letter film); from
+  March to the meeting an important-notification line keeps the amount to set aside (the whole dividend, or the
+  make-good of a profit heading for broken; red when cash doesn't cover it) in place of the « behind » line; the
+  Office → Actionnaires card shows the same « À prévoir fin juin » line all year (`provisionLine` in `ui/pact.js`). Every purchase shows the
   cut the next ship would bring (`ui/fleetcost.js` `fleetFee` / `fleetHint`), the rival card shows a rival's pact and the
   buyout window the fleet against the limit (`ui/rivals.js`).
 - **Old saves** (`legacyPact` in `fillDefaults`): the limit is today's fleet (at least 4) and the bank lends on the old
