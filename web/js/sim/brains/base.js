@@ -56,6 +56,8 @@ export const BASE = {
   repayAbove: 6e6, // rembourser au-dessus de cette trésorerie (plus deux mois de frais fixes)
   threat: 0.75, // un concurrent à 75 % d'une victoire : on agit (règle 1 : c'est l'alerte que reçoit le joueur)
   campaignCash: 0.15, // une campagne coûte au plus cette part de la trésorerie
+  campaignGap: 30, // jours au moins entre deux campagnes contre la même cible, parée ou non (sinon, une campagne parée
+                   // laissait la place le lendemain à une nouvelle : la cible payait une parade par jour)
 };
 
 const YARD_CASH = 0.3; // part du prix d'une commande qui compte au choix du chantier (le reste revient dans la cote)
@@ -485,10 +487,15 @@ export class Expert {
     const { st, c, K } = this;
     if (!(this.brain.campaignsOk?.(this, target, forced) ?? true)) return false;
     if (plotsBy(st, this.cid).some((p) => p.target === target.id)) return false;
+    const last = (this.mind.campT ??= {})[target.id];
+    if (last != null && st.t - last < K.campaignGap * HOURS_PER_DAY) return false;
     const price = campaignPrice(st, target.id, step);
     if (price > c.cash * K.campaignCash || campaignCheck(st, this.cid, { target: target.id, front, step })) return false;
     const r = this.withRng((rng) => orderCampaign(st, rng, this.cid, { target: target.id, front, step }));
-    if (r.ok) this.note(`campagne (${front}, cran ${step}) contre ${target.name} pour ${m(r.price)}`);
+    if (r.ok) {
+      this.mind.campT[target.id] = st.t;
+      this.note(`campagne (${front}, cran ${step}) contre ${target.name} pour ${m(r.price)}`);
+    }
     return r.ok;
   }
 
