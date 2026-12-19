@@ -32,6 +32,7 @@ export const SHOW = {
   perAnchor: 0.5,  // vertu par ancre…
   virtueMax: 2,    // … au plus, par navire
   prize: 2,        // vertu du Pavillon d'honneur (la ou les compagnies qui totalisent le plus d'ancres)
+  trust: 3,        // … et sa cible de confiance, jusqu'au salon suivant (showTrustBonus, lu par sim/trust.js)
   aiLead: 30,      // l'ordinateur cesse de prendre du fret pour un inscrit à moins de 30 jours du salon (trajet compris) : il y va
   aiRepairShare: 0.2, // part de sa caisse que l'ordinateur met, en tout, à remettre ses inscrits en état au chantier du salon
   // « Coup de cœur du jury » (choix du propriétaire, 2026-12-19) : un navire par défilé gagne une 6e ancre et sa vertu en
@@ -227,6 +228,16 @@ export function boatShowDaily(state, ctx, notes) {
   for (const c of state.companies) {
     if (c.human && !c.bankrupt) notes.push({ kind: 'boatshow', company: c.id, port, year: y, text: `Salon naval ${y} : défilé à ${portName(port)} le 1er janvier. Montrez jusqu'à ${SHOW.max} navires : le jury note leur allure, la vertu suit.` });
   }
+}
+
+// Le Pavillon d'honneur relève aussi la cible de confiance des vainqueurs, l'année du salon (le suivant le remplace) :
+// une ligne « Pavillon d'honneur » dans la cible (sim/trust.js, Guide, rapport trimestriel). Choix du propriétaire,
+// 2026-12-19 : « could the winner of the boat gala actually win respect points, meaning virtue and trust? », carte
+// « +3 sur la cible pendant un an ». Rien si l'écluse sabotée a bloqué la parade (comme la vertu du Pavillon).
+export function showTrustBonus(state, company) {
+  const L = state.boatShowLast;
+  if (!L || yearOf(state.t) !== L.year || !L.winners.includes(company.id) || (L.fireship && !L.fireship.caught)) return 0;
+  return SHOW.trust;
 }
 
 // Le rappel, un mois avant (demande du propriétaire, 2026-12-19 : « pour garder un œil dessus », en plus de l'annonce) :
