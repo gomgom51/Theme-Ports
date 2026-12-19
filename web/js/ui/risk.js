@@ -4,7 +4,8 @@
 // selon son expérience.
 import { CREW_LEVELS } from '../data/ships.js';
 import { PORTS, FLAGS } from '../data/ports.js';
-import { riskProfile, voyageRisk, inspectionOdds, inspectK, inspectionThreshold, isStrict, isImagePort, inspectVirtueK, SEAWORTHY, hullRisk, certRisk } from '../sim/incidents.js';
+import { riskProfile, voyageRisk, inspectionOdds, inspectK, inspectionThreshold, isStrict, isImagePort, inspectVirtueK, SEAWORTHY, hullRisk, certRisk, holdSerious } from '../sim/incidents.js';
+import { holdingDefects, defectName, virtueHit } from '../sim/defects.js';
 import { ageYears } from '../sim/economy.js';
 import { worstCase, isPolluting, isFragile, FRAGILE } from '../sim/pollution.js';
 import { planOf } from '../sim/insurance.js';
@@ -106,23 +107,33 @@ export function riskLines(state, ship, { seaDays = null, to = null, route = null
   const threshold = inspectionThreshold(age);
   if (to) {
     const V = company.virtue ?? company.reputation ?? 50;
-    const odds = inspectionOdds(ship.condition, to, age, V, inspectK(state, voyageOrder(state, ship)));
+    const odds = inspectionOdds(ship, to, age, V, inspectK(state, voyageOrder(state, ship)), holdSerious(state));
     const name = PORTS[to].name;
-    if (odds.detain > 0) {
-      const cls = odds.detain > 0.3 ? 'neg' : 'warn-text';
-      const how = crew.info === 2 ? `≈ ${chance(odds.detain)}` : crew.info === 1 ? `≈ ${dec(Math.max(10, Math.round(odds.detain * 10) * 10))} %` : odds.detain > 0.3 ? 'élevé' : 'possible';
-      out.push(h(`div.risk-line.${cls}`, `⚠ ${isStrict(to) ? `${name} inspecte sévèrement les navires usés` : `${name} contrôle parfois les navires usés`} : risque de détention ${how} (amende et remise en état à ${'65'} % à vos frais, que vous ayez l'argent ou non). Réparez au-dessus de ${threshold} % pour l'éviter.`));
+    if (odds.inspect > 0) {
+      // Carnet d'avaries (sim/defects.js) : inspecté, le navire n'est immobilisé que pour une avarie 🏛 (et, sous la mesure
+      // du conseil, une avarie grave). La probabilité d'être inspecté dépend de l'équipage pour la chiffrer.
+      const p = odds.holding.length ? odds.detain : odds.inspect;
+      const cls = !odds.holding.length ? 'muted' : p > 0.3 ? 'neg' : 'warn-text';
+      const how = crew.info === 2 ? `≈ ${chance(p)}` : crew.info === 1 ? `≈ ${dec(Math.max(10, Math.round(p * 10) * 10))} %` : p > 0.3 ? 'élevé' : 'possible';
+      const first = odds.holding.length ? defectName(odds.holding[0]) : null, n = odds.holding.length;
+      const lead = isStrict(to) ? `${name} inspecte sévèrement les navires usés` : `${name} contrôle parfois les navires usés`;
+      out.push(h(`div.risk-line.${cls}`, n > 1 ? `⚠ ${lead} : risque d'être immobilisé ${how}, pour ${n} avaries 🏛 dont « ${first} » (amende et réparation au prix fort, à vos frais). Réparez-les avant pour l'éviter.`
+        : n === 1 ? `⚠ ${lead} : risque d'être immobilisé ${how}, pour « ${first} » (amende et réparation au prix fort, à vos frais). Réparez cette avarie avant pour l'éviter.`
+          : `${lead} : inspection ${how}, sans avarie 🏛 au carnet, rien que des remarques.`));
       // Port attentif à l'image : la vertu y change la probabilité d'être inspecté.
       const k = inspectVirtueK(to, V);
       if (isImagePort(to) && Math.abs(k - 1) >= 0.02) out.push(h('div.risk-line.small', k < 1 ? `💚 ${name} soigne son image : votre vertu (${Math.floor(V)}) y réduit les inspections de ${Math.round((1 - k) * 100)} %.` : `💚 ${name} soigne son image : votre vertu (${Math.floor(V)}) y attire ${Math.round((k - 1) * 100)} % d'inspections en plus.`));
     }
+    // « Coque rouillée à vue » (carnet d'avaries) : de la vertu en moins à chaque escale dans un port soucieux de son image.
+    const rust = -virtueHit(ship);
+    if (rust > 0 && isImagePort(to)) out.push(h('div.risk-line.small.warn-text', `💚 ${name} soigne son image : la coque rouillée à vue vous y coûtera ${Math.round(rust)} de vertu.`));
     const hl = hullLine(ship, to);
     if (hl) out.push(hl);
     const cl = certLine(ship, to);
     if (cl) out.push(cl);
-  } else if (ship.condition < threshold) {
-    const full = `⚠ Sous ${threshold} %, les ports exigeants (Europe, Amérique du Nord, Japon, Corée, Australie, Singapour) peuvent retenir ce navire.`;
-    out.push(short ? h('div.risk-line.warn-text', { title: full }, `⚠ Sous ${threshold} % : détention possible dans les ports exigeants`) : h('div.risk-line.warn-text', full));
+  } else if (ship.condition < threshold && holdingDefects(ship, holdSerious(state)).length) {
+    const full = `⚠ Sous ${threshold} %, les ports exigeants (Europe, Amérique du Nord, Japon, Corée, Australie, Singapour) inspectent ce navire, et l'immobilisent pour ses avaries 🏛 (carnet d'avaries).`;
+    out.push(short ? h('div.risk-line.warn-text', { title: full }, `⚠ Sous ${threshold} % avec une avarie 🏛 : immobilisé s'il est inspecté`) : h('div.risk-line.warn-text', full));
   }
   return out;
 }

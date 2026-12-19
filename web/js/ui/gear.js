@@ -60,7 +60,7 @@ export function shipBuffs(ship) {
   // Progrès de la génération (course technologique) : chacun dit son effet.
   const gen = ship.gen || 0;
   for (const s of stepsUpTo(gen)) {
-    const what = s.burn ? `carburant −${pctOf(1 - s.burn)}` : s.knots ? `+${s.knots} nœud` : s.autoFuel ? 'fait le plein seul à chaque escale' : s.selfRepair ? `se répare seul jusqu'à ${SELF_REPAIR.max} %` : null;
+    const what = s.burn ? `carburant −${pctOf(1 - s.burn)}` : s.knots ? `+${s.knots} nœud` : s.autoFuel ? 'fait le plein seul à chaque escale' : s.selfRepair ? `une avarie mineure réparée chaque mois, jusqu'à ${SELF_REPAIR.max} %` : null;
     if (what) build.push({ icon: s.icon, name: `${s.name} (${s.year})`, what });
   }
   const yearly = Math.max(0, gen - TECH_YEARLY.from + 1);

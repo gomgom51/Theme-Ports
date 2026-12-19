@@ -302,7 +302,7 @@ window and the toast.
 
 | Measure | Effect | Where |
 |---|---|---|
-| Inspections dans tous les ports | worn ships inspected × `COUNCIL.inspect` (2) everywhere | `inspectK` in `sim/incidents.js` |
+| Inspections dans tous les ports | worn ships inspected × `COUNCIL.inspect` (2) everywhere, and immobilised for a serious defect too, not only a 🏛 one (owner's pick 2026-12-19) | `inspectK`, `holdSerious` in `sim/incidents.js` |
 | Chasse aux trafics (id `patrouilles`, owner's pick 2026-12-09) | customs odds on parcels and dark cargo × `COUNCIL.hunt` (1.5), frozen on cargo taken once the measure is announced; and the embargo stamp is checked in every port outside embargoed countries | `cargoCustomsK`, `sanctionRisk` in `sim/shady.js` |
 | Charte des cargaisons propres | contracts offered during the measure: useful goods +10 %, oil −10 % (`COUNCIL.charter`) | `charterK` in `makeContract` |
 

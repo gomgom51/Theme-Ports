@@ -60,13 +60,18 @@ canal tolls paid, escort-out paid, `voyage` object created, trip record, tender 
 2b. Hurricane ahead (`hurricaneHour`, [09](09-sea-risks.md)): waiting for the player's choice or for the storm to pass
    → idle burn; a new hurricane on the route → choice (window, kept choice, captain, AI), detour applied at once.
 3. Weather at position (`weatherAt`, avoided storms skipped): speed × (1 − 0.08 per force above 6, min 0.45) at force ≥ 7
-   (a hurricane crossed by choice: at least × 0.8); condition < 50 slows; mecanique skill speeds up.
+   (a hurricane crossed by choice: at least × 0.8); engine defects that cost knots slow it (`defectSpeed`, the
+   condition % itself no longer does); mecanique skill speeds up.
 4. Crew XP; new point → note (human) or `aiTrain`.
 5. Canal crossing: NSR re-frozen → icebreaker escort fee; Suez/Panama closed → stop and wait.
-6. Progress; fuel burn (+6 % per force above 6); wear (+storm wear at force ≥ 9, not in a hurricane crossed by choice).
+6. Progress; fuel burn (+6 % per force above 6, × the logbook's `defectBurn`); wear fills the logbook part by part
+   (`wearPart`: hull + storm wear at force ≥ 9, not in a hurricane crossed by choice, and keel damage in the ice without ice
+   class; engines × (speed / service speed)²), see [07](07-ships-crew-equipment.md) « defects logbook ». First hour out:
+   a worn starting-air compressor may stall the departure 6–12 h.
 7. Hurricane crossed by choice, first hour in force ≥ 10: the hull and cargo hit shown in the window (`crossingHit`).
    Other storms ≥ 9, first encounter: cargo damage chance `0.25 + (force−9)×0.12 + (100−cond)/300`.
-8. Incident roll ([09](09-sea-risks.md)); severe with polluting cargo → partial spill; possible sinking.
+8. Incident roll ([09](09-sea-risks.md)); its damage enters the logbook (`incidentDamage`); severe with polluting
+   cargo → partial spill; possible sinking.
 9. Piracy roll; coastguard patrol roll (only with a parcel).
 10. Sinking if condition 0, or < 22 in force ≥ 10 storm.
 11. Out of fuel → emergency bunkering (30 % tank at 2.5× price + 40 k$, 24 h stop, trust −1).
@@ -83,10 +88,13 @@ canal tolls paid, escort-out paid, `voyage` object created, trip record, tender 
 4. `checkSanctions` (taint in enforcing port), `contrabandOnArrival` (customs, parcel delivery),
    `darkOnArrival` (gang grudge, dark cargo, dark-job offer).
 5. Seized by gang/justice → unloading waits.
-6. Port-state inspection (detention → forced repair, fine, trust −3).
+6. Port-state inspection (immobilised only for a 🏛 defect, or a serious one under the council measure → forced repair
+   of those defects, fine, trust −3).
 7. Strict-flag checks ([09](09-sea-risks.md)): single-hull tanker without a reinforced hull (`hullCheck`, fine, trust −3)
    and fake survey certificate (`certCheck`: detention for a real survey at 1.25 × the price, fine, trust −3; added to
    an inspection's detention if both).
+7b. Logbook at the quay ([07](07-ships-crew-equipment.md)): « Coque rouillée à vue » at an image port → virtue −1
+   (`'coque rouillée'`); worn winches and mooring lines → a line may snap (6 h more at the quay, 15 k$ port bill).
 8. Bogus hold if a rival bought the port's officials (75 %).
 9. Contract cargo → unloading → `deliverContract` (a detention or hold starts once unloading ends).
    Otherwise detention/hold starts; or the bargain lot ticked at departure is bought (`lotOnArrival`); or a
@@ -134,7 +142,7 @@ the goods name and fill share on hover, owner's pick), so the cargo shows on eve
   chip on a ship at sea / with a planned departure turns the current trip into a line). Two ends `a`/`b`, the speed,
   and the traded good if the cargo was bought at the departure port (`trade: {at, good, qty}`, bought again in cash
   each time). At each end (`lineStep`): sell the line cargo, re-depart contract cargo, repair at a yard of either end
-  below `repairBelow` 60 % (to `repairTo` 92), then pick the best of: contracts to the other end (`pay − trip cost`)
+  below `repairBelow` 60 % (to `repairTo` 92: the most urgent defects that yard fixes, `idsToReach`), then pick the best of: contracts to the other end (`pay − trip cost`)
   and the line trade at its buying end (sale − purchase − trip − empty return, cash only). Sails empty when a load
   waits at the other end; otherwise waits and calls after `lineWaitDays` 3. A negative line trade calls ("la marge
   passe sous zéro").

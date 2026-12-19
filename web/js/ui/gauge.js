@@ -2,15 +2,16 @@ import { SHIP_TYPES } from '../data/ships.js';
 import { PORTS } from '../data/ports.js';
 import * as eco from '../sim/economy.js';
 import * as act from '../sim/actions.js';
-import { inspectionThreshold, SEAWORTHY, SLOW_BELOW, STORM_SINK_BELOW } from '../sim/incidents.js';
+import { inspectionThreshold, SEAWORTHY, STORM_SINK_BELOW } from '../sim/incidents.js';
+import { DEFECT, DEFECTS } from '../data/defects.js';
 import { HOURS_PER_DAY } from '../sim/util.js';
-import { money, num, num1, pctOf } from '../sim/format.js';
+import { num, num1, pctOf } from '../sim/format.js';
 import { selfRepairMax, autoFuel, tankOf, isElectric } from '../sim/tech.js';
 
 // Jauges d'un navire : cuve graduée et barre de coque marquée (choix du propriétaire, option A).
 // La cuve : verre cerclé de laiton, graduations, niveau du fuel, trait bleu du besoin pour l'étape, manque
-// hachuré en rouge. La barre de coque : encoches aux seuils (inspections, vitesse, assurance, tempêtes),
-// part hachurée = l'usure attendue d'ici l'arrivée.
+// hachuré en rouge. La barre de coque : encoches aux seuils (inspections, assurance, tempêtes), part hachurée = l'usure
+// attendue d'ici l'arrivée. La vitesse dépend des avaries des machines (carnet d'avaries, sim/defects.js).
 
 const AUTO_MARGIN = 1.12; // marge du plein automatique (actions.depart)
 
@@ -29,7 +30,7 @@ export function gaugeInfo(state, ctx, ship) {
   }
   const thr = inspectionThreshold(age);
   const lines = [
-    { v: thr, ic: '🏛' }, { v: SLOW_BELOW, ic: '⏳' }, { v: SEAWORTHY, ic: '🛡' }, { v: STORM_SINK_BELOW, ic: '🌊' },
+    { v: thr, ic: '🏛' }, { v: SEAWORTHY, ic: '🛡' }, { v: STORM_SINK_BELOW, ic: '🌊' },
   ];
   const wearDay = eco.wearPerHour(age) * HOURS_PER_DAY;
   return {
@@ -154,16 +155,19 @@ export function hullCaption(ship, I) {
   cap.append(I.below ? 'sous ' : '', ic, ` ${l.v} %`);
   return cap;
 }
-// Le détail, au survol : seuils, état à l'arrivée, carburant pour l'étape et la vitesse qui suffit.
+// Le détail, au survol : le carnet, les seuils, l'état et les avaries attendus à l'arrivée.
 export function hullTitle(state, ship, I) {
   const dest = I.to ? PORTS[I.to].name : null;
-  const parts = [`Seuils : ${I.thr} % inspections · ${SLOW_BELOW} % vitesse · ${SEAWORTHY} % assurance · ${STORM_SINK_BELOW} % tempêtes.`];
-  if (I.after != null) parts.push(`≈ ${Math.round(I.after)} % à l'arrivée à ${dest}.`);
-  if (ship.port && PORTS[ship.port].repair) {
-    const rc = eco.repairCost(state, ship, ship.port, Math.min(85, eco.REPAIR_MAX[PORTS[ship.port].repair]));
-    if (rc.points > 0) parts.push(rc.warranty ? `Réparer à ${rc.to} % ici : gratuit, sous garantie.` : `Réparer à ${rc.to} % ici : ${money(rc.cost)}.`);
+  const list = ship.defects || [];
+  const serious = list.filter((e) => e.s === 1).length, legal = list.filter((e) => DEFECTS[e.id].legal).length;
+  const parts = [list.length ? `Carnet d'avaries : ${list.length} · graves : ${serious} · 🏛 : ${legal}.` : 'Carnet d\'avaries vide.'];
+  parts.push(`Seuils : ${I.thr} % inspections · ${SEAWORTHY} % assurance · ${STORM_SINK_BELOW} % tempêtes.`);
+  if (I.after != null) {
+    const more = Math.round((ship.condition - I.after) / DEFECT.wearStep);
+    const at = Math.round(I.after);
+    parts.push(more > 1 ? `≈ ${at} % à l'arrivée à ${dest}, ≈ ${more} avaries de plus.` : more === 1 ? `≈ ${at} % à l'arrivée à ${dest}, ≈ 1 avarie de plus.` : `≈ ${at} % à l'arrivée à ${dest}.`);
   }
-  if (selfRepairMax(ship) != null) parts.push(`Nanomachines : la coque se répare seule jusqu'à ${selfRepairMax(ship)} %.`);
+  if (selfRepairMax(ship) != null) parts.push(`Nanomachines : une avarie mineure réparée chaque mois, jusqu'à ${selfRepairMax(ship)} %.`);
   return parts.join(' ');
 }
 export function fuelTitle(state, ctx, ship, I) {

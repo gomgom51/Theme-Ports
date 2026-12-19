@@ -245,7 +245,7 @@ function goodsArrive(state, notes) {
 const GEAR_NEWS = {
   ia: 'Les IA de bord deviennent conscientes… de leur utilité. Elles s\'installent au chantier, et les équipages peuvent tout leur confier : deux points d\'expérience de plus, à gagner en mer.',
   rotors: 'Ce n\'est pas un poisson d\'avril : les chantiers posent désormais des rotors à vent sur les navires en service. Moins de carburant, et la presse applaudit.',
-  nanos: 'Nanomachines : les chantiers les injectent désormais dans les navires en service. Ils se réparent seuls jusqu\'à 80 %.',
+  nanos: 'Nanomachines : les chantiers les injectent désormais dans les navires en service. Chaque mois, ils réparent une avarie mineure du carnet, jusqu\'à 80 %.',
 };
 function gearArrives(state, notes) {
   for (const id of FUTURE_GEAR) {

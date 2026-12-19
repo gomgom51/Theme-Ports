@@ -54,6 +54,7 @@ import { informantSection, partnerInfo } from './plots.js';
 import { PLANS, PLAN_IDS, fleetPremium, planOf } from '../sim/insurance.js';
 import { shipResults } from './shipresults.js';
 import { gaugeInfo, tankEl, hullBarEl, fuelCaption, hullCaption, hullTitle, fuelTitle } from './gauge.js';
+import { listingLine, listingLogbook } from './logbook.js';
 import { raceTab, deedsTab, recordsTab } from './victory.js';
 import { VICTORY, VICTORY_INFO } from '../sim/victory.js';
 import { SEAS } from '../sim/regions.js';
@@ -210,7 +211,7 @@ export function portPanel(app, id) {
   if (P.fragile) body.append(h('p.hint', { title: `Côte fragile (${P.fragile}) : une marée noire à l'approche coûte ${FRAGILE.virtue} points de vertu et un nettoyage bien plus cher, et la ville ferme son port ${Math.round(FRAGILE.banDays / 30.4)} mois aux pétroliers sans coque renforcée du pollueur.` }, `Côte fragile : marée noire = vertu −${FRAGILE.virtue}, ville fermée aux pétroliers sans coque renforcée du pollueur.`));
   const hullBan = hullBanUntil(app.company(), id);
   if (hullBan > state.t) body.append(h('p.warn-text', `🐦 Marée noire : ${P.name} refuse vos pétroliers sans coque renforcée jusqu'au ${date(hullBan, true)}.`));
-  if (isStrict(id)) body.append(h('p.hint', { title: `Port exigeant : les navires usés (sous ${WORN.below} %, ${WORN.belowOld} % après ${WORN.oldAge} ans) risquent d'y être retenus, mis à l'amende et réparés d'office aux frais de l'armateur.` }, `Port exigeant : navires usés retenus (sous ${WORN.below} %, ${WORN.belowOld} % après ${WORN.oldAge} ans).`));
+  if (isStrict(id)) body.append(h('p.hint', { title: `Port exigeant : les navires usés (sous ${WORN.below} %, ${WORN.belowOld} % après ${WORN.oldAge} ans) y sont souvent inspectés ; une avarie 🏛 au carnet les fait immobiliser, mettre à l'amende et réparer d'office aux frais de l'armateur.` }, `Port exigeant : navires usés inspectés (sous ${WORN.below} %, ${WORN.belowOld} % après ${WORN.oldAge} ans), immobilisés pour une avarie 🏛.`));
   body.append(h('p', ['Terminaux : ', ...P.terminals.map((t) => h('span.tag', HOLDS[t]))]));
   if (state.strikes[id] > state.t) body.append(h('p.warn-text', `Grève des dockers jusqu'au ${date(state.strikes[id], true)}.`));
   if (portStormText(state, id)) body.append(h('p.warn-text', portStormText(state, id))); // ouragan sur le port (sim/hurricanes.js)
@@ -329,13 +330,6 @@ function listingSurvey(state, l) {
     refit ? `🔧 Grande refonte avant le ${date(fake.surveyDue, true)} · ≈ ${money(surveyEstimate(state, fake).cost)}` : `🔧 Inspection avant le ${date(fake.surveyDue, true)} · ≈ ${money(surveyEstimate(state, fake).cost)}`);
 }
 
-function repairsToExpect(state, l) {
-  if (l.condition >= 84) return null;
-  const T = SHIP_TYPES[l.type];
-  const cost = (85 - l.condition) * T.price * 1e6 * 0.0011 * (1 + (100 - l.condition) / 120) * eco.repairIndex(state);
-  return h('span.muted', ` réparations à prévoir ≈ ${money(cost)}`);
-}
-
 // Bouton d'achat du courtier : comptant ; avec un prêt de la banque (« Emprunter X et acheter ») ;
 // ou grisé, avec la somme qui manque même avec le crédit et le temps qu'il faudrait pour la gagner.
 function purchase(app, price, order = false) {
@@ -426,7 +420,7 @@ function usedTab(app) {
       const resale = eco.resaleAt(state, l.type, { age: l.age, condition: l.condition, gen: l.gen || 0 });
       const mine = act.reservedFor(state, l) === company.id;
       const buy = async () => {
-        const v = await inspectShip({ ...look, ship: l.gen ? { type: l.type, gen: l.gen, opts: [] } : null, compare: compareSets(app, l.type, true), subtitle: `À vendre à ${portName(l.port)} pour ${money(l.price)} (revente ${money(resale)}). Il vous attend dans ce port.`, extra: p.note?.cloneNode(true), buy: p.ok ? { label: p.dialogLabel } : null });
+        const v = await inspectShip({ ...look, ship: l.gen ? { type: l.type, gen: l.gen, opts: [] } : null, compare: compareSets(app, l.type, true), subtitle: `À vendre à ${portName(l.port)} pour ${money(l.price)} (revente ${money(resale)}). Il vous attend dans ce port.`, extra: h('div', [listingLogbook(state, l), p.note?.cloneNode(true)]), buy: p.ok ? { label: p.dialogLabel } : null });
         if (v !== 'buy') return;
         const r = app.act(() => app.withRng((rng) => act.buyUsedShip(state, ctx, rng, company.id, l.id, { loan: p.loan })), { sound: 'pay' });
         if (r?.ok) { app.open('ship', r.ship.id); app.focusShip(r.ship.id, { quiet: true }); app.boughtShip?.(r.ship); }
@@ -439,7 +433,7 @@ function usedTab(app) {
           brokerTaste(l, listingVisit(state, l), listingRisk(state, look).level, tasted),
           h('div.card-sub', typeSpecs(T, l.gen ? { type: l.type, gen: l.gen, opts: [] } : null)),
           h('div.card-sub', [`${num1(l.age)} ans · état `, h('b', pct(l.condition)), ` · à ${portName(l.port)}`, l.port === company.homePort ? h('span.tag.good', 'votre port') : null]),
-          h('div.card-sub', [surveyTag(state, look), repairsToExpect(state, l)]),
+          h('div.card-sub', [surveyTag(state, look), listingLine(state, l)]),
           listingSurvey(state, l),
           bar(l.condition / 100, { good: 0.7, warn: 0.45 }),
           p.why,

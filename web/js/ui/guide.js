@@ -192,7 +192,7 @@ const STEPS = [
       const sel = shipById(app.state, app.ui.selectedShip);
       if (!sel || sel.owner !== app.ui.activeCompany || sel.status !== 'port') app.ui.selectedShip = mine(app).find((s) => s.status === 'port' && !s.seized).id;
       const el = shown($('#hud-context .ctx-btn'));
-      return el ? { el, text: 'Au port, faites le plein ⛽ (le prix change d\'un port à l\'autre) ou réparez 🔧 : un navire usé a plus d\'incidents et risque la détention. Au départ, le carburant manquant est acheté tout seul.' } : 'skip';
+      return el ? { el, text: 'Au port, faites le plein ⛽ (le prix change d\'un port à l\'autre) ou réparez 🔧 les avaries du carnet : chacune a son effet en mer, et celles marquées 🏛 font immobiliser le navire s\'il est inspecté. Au départ, le carburant manquant est acheté tout seul.' } : 'skip';
     },
   },
   {

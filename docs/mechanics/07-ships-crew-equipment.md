@@ -237,7 +237,7 @@ are read off the ship, so tuning `data/tech.js` also changes ships already in se
 | 2030 | Ravitaillement automatique ⛽ | refuels at every call (`autoFuel`: the automatic refuel on arrival), **sealed transponder** (no discreet parcels, no dark jobs, no jammer; the shadow AI stops ordering new ships from then) | — |
 | 2031 | Voiles rigides ⛵ | burn × 0.85 | +5 % |
 | 2032 | Propulsion électrique ⚡ | the Électrique build option (below) | — |
-| 2033 | Nanomachines 🔧 | the hull repairs itself `SELF_REPAIR.perDay` (0.25) points a day up to 95 % | +8 % |
+| 2033 | Nanomachines 🔧 | the ship fixes one minor defect every `DEFECT.nanoDays` (30) days, up to 95 % | +8 % |
 | 2034+ | Progrès de l'année ⚙ | burn × 0.97 each year (`TECH_YEARLY`) | — |
 
 Knots are a factor on the real speed (`speedMod` = crew skill × `techSpeed`), shown as "+1 nœud" beside the speed
@@ -349,17 +349,83 @@ report.
 - Lay up (empty holds): status `laidup`, crew × 0.2, opex × 0.3, no insurance change.
 - Reactivate: `20 000 + 3 × opex`, 48 h `réarmement`.
 
-## Condition and repair
+## Condition and the defects logbook (`data/defects.js`, `sim/defects.js`, `ui/logbook.js`; owner's picks 2026-12-19)
 
-Condition 0–100 falls at sea (`wearPerHour`, storms ≥ force 9, incidents, sabotage). Effects:
-incidents (`wearRisk`), sinking, speed below 50 %, inspections (threshold 55, or 62 if > 20 y),
-insurance void below `SEAWORTHY` 40 at departure, value. Repair at a yard (`repairCost`, see [04](04-economy-market.md));
-free during a new ship's first year (warranty), and ships of 2033 or later repair themselves up to 95 % (nanomachines);
-older ships can get them at a yard from 2033-03-01, up to 80 % (`nanos` equipment, `selfRepairMax`).
-A ship held by port-state inspectors can be repaired above their forced target without waiting for release
-(`repairQuote`, see [09](09-sea-risks.md)).
-Thresholds have one definition each in `sim/incidents.js`: `inspectionThreshold`, `SLOW_BELOW` 50, `STORM_SINK_BELOW` 22
-(and `SEAWORTHY` from `insurance.js`).
+Owner's brief (2026-12-19, from a player's feedback): instead of one % bar, a list of issues that stack up on each part
+of the ship, small wear piling up to a problem, each issue with its own effect at sea; the condition stays one number;
+smaller yards fix only some parts. Full spec: the « Carnet d'avaries » doc
+(https://claude.ai/artifact/LcvEJ7UmjewCn2FQd5hS7X), « Build as proposed » 2026-12-19 01:53 UTC.
+
+- **The logbook** (`ship.defects = [{ id, s, t }]`: `s` 0 minor / 1 serious, `t` the hour it appeared or worsened). Three
+  parts (`PARTS`): Coque, Machines, Pont et sécurité, each drawn in `web/img/parties/` (the same ship, the part in
+  colour). 28 defects (`DEFECTS`), each with its part, minor name, serious name (`worse`; none: it never worsens), its
+  effect `fx` [minor, serious] and, for most, the incident it causes (`inc`) with its own story line (`text`). Some exist
+  only on some ships (`who`: reefers, dry holds, tankers, container ships, ships with cranes); « Coque rouillée à vue »
+  only once the hull has 3 other defects (`minRest`). Three hull defects are born serious and only after an incident
+  (`born`: Tôles enfoncées, Fissure de structure, Quille et bouchains abîmés).
+- **Condition** = 100 − `DEFECT.pts` per defect (3 a minor, 6 a serious), recomputed on every change (`syncCondition`).
+  Everything that read the condition still does: insurance `SEAWORTHY` 40, storm sinking `STORM_SINK_BELOW` 22, the
+  inspection threshold 55/62 (`inspectionThreshold`), the sinking odds, the ship's value. Speed no longer follows the %
+  (the old `SLOW_BELOW` 50 is gone): only engine defects slow a ship.
+- **How defects come**: wear fills each part (`ship.wear`, points since its last defect) and every `DEFECT.wearStep` 3
+  points add one (`wearPart`): one drawn by weight `w` among those not there yet, else the oldest minor of that part
+  worsens. Hull: `wearPerHour × hullWear × PARTS.coque.share` 0.4 at sea, plus the storm wear at force ≥ 9 (and in the
+  ice near a seasonal port, a ship without ice class may get « Quille et bouchains abîmés », 30 %). Engines: share 0.35
+  × (speed / service speed)², so full speed wears them. Deck: `DEFECT.handHour` (1) sea hour of wear per hour of loading
+  or unloading. Incidents (`incidentDamage` in `sim/incidents.js`) turn their condition points into defects of the part
+  they hit, starting with the defect that caused them (it worsens) or the usual one (`HIT`: a grounding may leave the keel,
+  a force-10 storm a structural crack); hurricane crossings hit the hull (`crossingHit` in `sim/hurricanes.js`, a structural crack at force ≥ 10). A minor left `DEFECT.worsenDays`
+  180 days turns serious (`worsenDue`, daily, not while laid up), with a warning `warnDays` 30 days ahead. Each new defect
+  writes a ship-log line; a new 🏛 one also a notification.
+- **Effects** (`fx`): `fuel` (burn +share, `defectBurn` in `burnMod`), `knots` (lost knots, `defectSpeed` in `speedMod`,
+  never below half speed), `odds` (× an incident kind's weight: machine, incendie, abordage, echouement, voie_eau,
+  gros_temps, froid; `wet` dry cargo and `boxes` containers in heavy weather; `iceLeak` leaks near seasonal ports; and two
+  incident kinds that exist only through a defect: `gite` a leaking ballast, `blackout` the generator), `load` / `unload`
+  (handling time +share, `handlingK`), `depart` (a failed start, 6–12 h, `DEFECT.departDelay`), `moor` (a mooring line
+  snaps on arrival: 6 h and a 15 k$ port bill, `moorDelay`, `moorBill`), `virtue` (« Coque rouillée à vue »: 💚 −1 per
+  call at an image port, `virtueHit`). The old age-and-condition multiplier on incidents (`wearRisk`) is now age only
+  (`ageRisk`); the logbook multiplies kind by kind. When an incident is drawn, a defect that causes it may claim it
+  (`causeOf`: the stronger its effect, the likelier), tells the story and worsens.
+- **🏛 defects** (`legal`, all on the deck: Extincteurs périmés, Canots et radeaux à réviser, Câblage usé, Détecteurs de
+  gaz défaillants): a worn ship that inspectors board is immobilised only if it has one (or, under the council measure
+  « Inspections dans tous les ports », any serious defect: `holdingDefects`, `holdSerious`). See [09](09-sea-risks.md).
+- **Yards by size** (`YARD_PARTS`, `fixHow`): a small yard (`repair` 1) fixes the deck and minor engine defects; a medium
+  one (2) every engine defect and minor hull ones, and patches a serious hull defect back to minor at `DEFECT.patch` half
+  price (« Tôles rapiécées »…); a large one (3) everything. A port without a yard: nothing, except the flown-in team of a
+  detention. Rows a yard can't fix name the nearest yard that can (the large-yard notice lives in those rows, not in the
+  notifications: owner's spec, no alert noise).
+- **Price** (`defectJob`): points × `pointCost` (`price × 0.0011` per point) × `DEFECT.depth` (1.15 minor, 1.45 serious) ×
+  the part's index (`partIndex`: hull follows steel, engines follow machinery, × yard load) × `REPAIR_FACTOR` (1.25 /
+  1.0 / 0.85 by size) × `DEFECT.specialty` 0.8 on the yard's specialty part (`yardSpecialty`: large yards the hull; small
+  and medium yards alternate engines and deck within each sea). Time: 0.12 day per point (× 0.8 at a large yard), + 2
+  days in dry dock (`dryDockDays`) for a serious hull repair, at most `FAST_REPAIR_HOURS` with Entretien rank 3. Free under
+  a new ship's warranty (`repairCost`).
+- **Repairs** (`act.repair(state, id, target, ids)`): the player ticks defects in the logbook; AI, standing orders and the
+  refit repair « up to N % » (`idsToReach`: 🏛 first, then serious, then oldest, only what this yard fixes). Jobs wait in
+  `ship.repairJobs` and leave the logbook when the work ends (`applyJobs`, `finishRepairs` in `game.js`; a save's old
+  `repairTo` is finished on the most urgent defects). A detained ship can tick more while held (`repairQuote` on
+  `afterWork`: jobs already paid are never priced twice), see [09](09-sea-risks.md).
+- **On board**: the Atelier de bord fixes one minor engine defect every `DEFECT.atelierDays` 7 days at sea; nanomachines
+  (2033+ ships up to 95 %, retrofitted ones up to `SELF_REPAIR.fitted` 80 %, `selfRepairMax`) one minor every
+  `nanoDays` 30 days (`onboardFix`). The ice class keeps the keel safe in the ice.
+- **Used ships, auctions, old saves**: a seeded logbook that gives the listed condition (`seedDefects`, `listingDefects`:
+  the same for the same listing or auction id, so the inspect window shows the logbook of the ship you will get), listed
+  conditions rounded to the 3-point step (`stepCondition`); save version 9 seeds every ship (`migrations.js`).
+
+**On screen** (`ui/logbook.js`, owner's picks 2026-12-19): the logbook is the top of the Escale tab (repairs first, the
+slim pump under it) and of the Chantier tab, and pops up from the condition tile in the ship header (`openLogbook`, any
+tab). Top line: count, « dont N graves », the 🏛 legend, what this yard repairs. Three columns, one per part: its picture,
+a neutral count disc, the yard's specialty tag (−20 %), then one row per defect: a tick box when this yard can fix it,
+a dot (minor / serious), its name, its effects in short (« Incendie ×1.5 », hover: a sentence), the tags « 🏛 immobilisé si
+inspecté » and « grave dans N j », and its price (or « rapiéçage · X », « en cours », or the nearest yard that fixes it).
+Under each column, the gear that helps that part, in green (`benefits`: double hull, ice class, workshop, eco propeller,
+rotors, Mécaniciens, protection, Logisticiens, Entretien, nanomachines). Footer chips: 🏛 / Graves / Tout cocher / Décocher,
+« État après : N % », and « Réparer N avaries · cost · time ». Entretien crew pre-tick the 🏛, serious and soon-worse
+defects (and the advice's urgent ones). The broker's inspect window and the auction room show a read-only list
+(`listingLogbook`); broker cards give the count and repair estimate (`listingLine`). The fuel pump (`ui/pump.js`) pops up from
+the fuel tile in port (`openPump`); in Escale it is the slim pump (tank, one-row display, fill chips, one advice line).
+Thresholds have one definition each in `sim/incidents.js`: `inspectionThreshold`, `STORM_SINK_BELOW` 22 (and
+`SEAWORTHY` from `insurance.js`).
 
 ## Yard surveys and end-of-life refit (`sim/survey.js`, `SURVEY` in `data/ships.js`, owner's design 2026-11-28)
 
@@ -403,7 +469,9 @@ Every 5 years from its build date a ship needs a yard survey (`ship.surveyDue`, 
 
 **Gauges** (`ui/gauge.js`, owner's pick "option A"): the hull bar is marked with a notch at each threshold (red once
 crossed), its hatched end is the wear expected by arrival, and its caption names the next threshold (🏛 inspections,
-⏳ speed, 🛡 insurance, 🌊 storms) or the most serious one already crossed ("sous 🛡 40 %"). Fuel is a graduated
+🛡 insurance, 🌊 storms) or the most serious one already crossed ("sous 🛡 40 %"); its hover gives the logbook counts and
+about how many new defects the voyage adds. Ships that lost a knot or more to engine defects smoke on the map
+(`SOOT_KNOTS` in `ui/mapships.js`). Fuel is a graduated
 vertical tank: the blue line and arrow are what the current leg needs (at sea: `fuelToFinish`; in port with a planned
 departure: `planVoyage`), a red hatch shows the shortfall, and the caption reads "arrivée +N t", "manque N t" or "N j de
 mer". Hovering gives the details (thresholds, condition on arrival, repair price here, the speed that is enough when
@@ -473,20 +541,21 @@ everything already); the captain at the helm uses the rank-3 tick like a player'
   or « le plein automatique de l'étape suffit » when it is dearer. Electric ships get no fuel advice. Rank 3, tick on:
   `act.launch` fills the tank at departure when the gap reaches 4 % (paid in cash; without the cash the ordinary
   auto-refuel takes over; a ship-log line says so).
-- **Repairs** (`repairAdvice`): this yard's cost per point against every yard within reach (`yardQuote`: repair to
+- **Repairs** (`repairAdvice`; the card sits above the logbook): this yard's cost per point against every yard within reach (`yardQuote`: repair to
   100 % or the yard's cap, wear on the way, the yard price index fading toward normal, days in the yard at the ship's
   fixed cost; with a destination the detour is counted, without one the trip there). The verdict is on this yard's
   price: best within reach → « Le meilleur chantier à portée : réparez ici », within `yardBetter` 10 % → « Bon endroit »
-  (100 % advised), else « Mieux ailleurs, si l'état le permet » / « Bien mieux ailleurs » (small yard: « cher et limité
-  à 70 % »), then « Où réparer au mieux »: up to `ADVICE.yards` 3 yards at least 10 % cheaper after the detour, each
+  (100 % advised), else « Mieux ailleurs, si l'état le permet » / « Bien mieux ailleurs » (a small yard is listed as « petit chantier (ni la coque, ni les
+  grosses pannes) »), then « Où réparer au mieux »: up to `ADVICE.yards` 3 yards at least 10 % cheaper after the detour, each
   with its size, the money saved (or, in a port without a yard, the cost and days at sea) and « Y aller » (presets the
   destination). Without a yard here the card says « Pas de chantier ici » and lists the yards to go to. Yard price
   trend over a month when it moves. Under a yard warranty: « réparations gratuites, ici ou ailleurs ».
-  Rule 1: never sends a ship to a port where it would arrive under `max(SEAWORTHY 40, inspection threshold 55/62)`;
-  when the next call (destination, else the cheapest yard) would be under it, « Réparez ici à N % avant <port> »
-  in red (N = the smallest repair button that keeps it above, `eco.REPAIR_STEPS`), that button advised, then « Le reste,
-  au mieux » with the yards. In a port without a yard, a yard reached under the line stays listed with « détention
-  possible à l'arrivée ».
+  Rule 1: never sends a ship to a port where it would arrive uninsured (under `SEAWORTHY` 40) or under the inspection
+  threshold (55/62) with a defect that immobilises (`arrives`). When the next call (destination, else the cheapest yard)
+  fails that, « Réparez ici les avaries cochées avant <port> » in red: `urgent.ids` = the 🏛 defects (serious ones too
+  under the council measure), plus what lifts it over 40 % (`idsToReach`), pre-ticked in the logbook, with why
+  (« plus assuré » / « immobilisé s'il est inspecté »), then « Le reste, au mieux » with the yards. In a port without a
+  yard, a yard reached that way stays listed with « arrivée risquée ».
 - Below rank 3, each card ends with a muted line naming the rank-3 power.
 
 A few ship and captain names hide a cosmetic easter egg (Nautilus, Pequod, Nemo, Achab, Flint, Fogg…; no effect on play,
@@ -534,15 +603,15 @@ Owner's brief: « a few good cards, each for a way of playing », situational is
 | id | Effect | Price | For |
 |---|---|---|---|
 | citadelle « Protection anti-pirates » 🛡 | armoured citadel + razor wire and water cannons: boarding defence (`wire`, the barbelés' 1.6 in the boarding phase, `defence` 1 on the ship sheet) and a hijack becomes a looting (`citadel`) | 120 k + 1.2 gt | Aden, Guinea |
-| atelier « Atelier de bord » 🧯 | breakdowns (`machine`) and leaks (`voie_eau`): damage, condition lost and stop × `fix` 0.5; fires × 0.6, fatal fires × 0.5 | 1 % of the new price | old ships |
+| atelier « Atelier de bord » 🧯 | breakdowns (`machine`) and leaks (`voie_eau`): damage, condition lost and stop × `fix` 0.5; fires × 0.6, fatal fires × 0.5; fixes one minor engine defect every `DEFECT.atelierDays` 7 days at sea | 1 % of the new price | old ships |
 | economiseur | fuel × 0.92 | 3.5 % of the new price | any ship kept long |
 | cachettes | parcel detection × 0.55 | 70 k | parcels, smuggling |
 | brouilleur (transponder) | embargo fines and coastguard odds × 0.5 (`sanction`), patrol evasion +0.2; always on once fitted | 25 k (stock on caboteur, vieux cargo, polyvalent) | embargo calls, parcels |
 | double_coque | spill × 0.4 (tankers, chem, gas only); lifts the old tanker's single-hull check; keeps a tanker welcome in a fragile-coast port closed after a spill ([09](09-sea-risks.md)) | 20 × gt | the old tanker, fragile coasts |
-| glace (ice class) | +21 days each end of ice season, escort at 40 % (no fuel malus since the port review) | 150 k + 9 gt | Arctic ports, NSR |
+| glace (ice class) | +21 days each end of ice season, escort at 40 % (no fuel malus since the port review); the keel is never damaged in the ice (logbook) | 150 k + 9 gt | Arctic ports, NSR |
 | ia « IA de bord » 🖥 | the crew earns XP × `learn` 1.15 (`gearLearn` in `sim/crew.js`, inside `learnRate`; owner's pick 2026-12-14, « 8 and 15 % faster ») and can reach 8 XP points instead of 6 (`steps` 1 050 and 1 320 days, `xpSteps` in `sim/crew.js`); it gives none, they are earned at sea (owner's pick 2026-12-13: « allows 8 points, but does not give them »). XP stops at the ship's last step (`xpCap`), so nothing piles up before it is fitted; once a 7th point is earned it can't be removed (`removeBlock`) | 3 % of the new price | any crew kept long, even at 6 points |
 | rotors « Rotors à vent » 🌬 | fuel × 0.9, `virtue` +0.2 per month at sea (booked on arrival, « rotors à vent »); not on ships with wing sails | 5 % of the new price | long ocean legs |
-| nanos « Nanomachines » 🔧 | self-repair `SELF_REPAIR.perDay` a day up to `SELF_REPAIR.fitted` 80 % (`selfRepairMax` in `sim/tech.js`; ships of 2033 and later repair to 95 % by themselves and can't take it) | 10 % of the new price | late game, no yard trips |
+| nanos « Nanomachines » 🔧 | fixes one minor defect every `DEFECT.nanoDays` 30 days while under `SELF_REPAIR.fitted` 80 % (`selfRepairMax` in `sim/tech.js`, `onboardFix` in `sim/defects.js`; ships of 2033 and later do it up to 95 % by themselves and can't take it) | 10 % of the new price | late game, no yard trips |
 
 Gone (owner's picks 2026-12-13): the separate razor wire (merged into the protection, at the citadel's price), the armed
 guard team fitted for good (2 600 $ a day for ever, a trap; now hired per voyage, below), modern navigation (« plays no
@@ -586,10 +655,10 @@ On screen: the ship sheet's **Chantier** tab (`yardTab` in `ui/panel-ship.js`, o
 Its label is normal in a port with a yard and greyed (`.tab.off`, with a title) at sea or in a port without one, but
 it always opens, so a player spots a yard at a glance. The ship header there keeps only the picture (seen from the bow, as on Escale) and the condition and
 fuel tiles (no quay pill, informer banner, « À bord » pill or insurance box). Top: the port's plaque (`portPlaque`, as on
-the port page) and what its yard does (repairs up to 70 or 100 %, price, equipment, survey), the yard's brand plaque
+the port page) and what its yard does (which parts it repairs by size, its specialty −20 %, price, equipment, survey), the yard's brand plaque
 (`yardRibbon`) if it also builds new ships (a button, owner's ask 2026-12-14: it opens the broker's Neuf tab on that
 yard, `app.form.yard`; ← comes back to the ship), or, without a yard, the nearest one in days at sea; at sea, the arrival
-port's. Then the repairs (also in Escale: `repairBlock`) and the five-year survey. « Ce navire » lists what changes this
+port's. Then the repairs (the logbook, also in Escale: `repairBlock`) and the five-year survey. « Ce navire » lists what changes this
 ship, one line each (`shipBuffs` in `ui/gear.js`): build options (« offert par le chantier » for a yard's free option),
 generation steps, yearly progress, « Construit pour durer »; fitted equipment with Retirer / Annuler and its queue tag;
 crew skills that act on the ship (Logisticiens, Entretien, Mécaniciens, Combattants, Contrebande, figures from the real
@@ -613,3 +682,11 @@ above say how the code does it). Keep them up to date with the code like the res
   ships come with the transponder (always on once fitted, owner's pick 2026-12-13: no switch, no gap in the track). Owner's call: no built-in hiding places (players can
   commit further by fitting them). To check in the final pass: `BALLAST_HOLD` pays the empty-return premium on every
   oil, gas and fruit contract, even when the ship chains loaded legs (refined products: 22 exporters, 29 importers).
+- Defects logbook (owner's picks 2026-12-19, « Carnet d'avaries » doc): stacked issues per part rather than % bars
+  (« a list of different issues that stack up on each category »); each defect has its own effect and, where it fits,
+  its own incident; the condition stays one number (100 − 3 per minor, 6 per serious, a minor turns serious after 6
+  months); inspectors immobilise (the word picked over « saisie », which means a ship taken and sold) only for a 🏛
+  defect, or a serious one under the council's inspection measure; smaller yards fix only some parts (small: deck + minor
+  engine; medium: + all engine + minor hull, and patch a serious hull defect at half price; large: all); gear shows as a
+  benefit under the part it helps; the logbook pops up from the condition tile, the pump from the fuel tile. Not
+  balance-tested yet.

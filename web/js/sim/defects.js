@@ -54,8 +54,6 @@ export function portOdds(ship, key) {
   for (const e of listOf(ship)) none *= 1 - (fxOf(e)[key] || 0);
   return 1 - none;
 }
-export const legalDefects = (ship) => listOf(ship).filter((e) => DEFECTS[e.id].legal);
-export const seriousDefects = (ship) => listOf(ship).filter((e) => e.s === 1);
 // Avaries qui feraient immobiliser le navire s'il est inspecté : 🏛, et les graves sous la mesure du conseil
 // « Inspections dans tous les ports » (choix du propriétaire, 2026-12-19).
 export const holdingDefects = (ship, strict = false) => listOf(ship).filter((e) => DEFECTS[e.id].legal || (strict && e.s === 1));

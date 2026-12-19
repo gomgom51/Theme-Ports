@@ -9,11 +9,12 @@ import { PORTS } from '../data/ports.js';
 import { GOODS, OIL_GOODS } from '../data/goods.js';
 import { shipsOf, creditLimit, contractById, infamyTotal, seizureLimit, BANK } from '../sim/core.js';
 import { waitsForOrders } from '../sim/orders.js';
-import { isStrict, inspectionThreshold, SEAWORTHY, certRisk } from '../sim/incidents.js';
+import { isStrict, inspectionThreshold, SEAWORTHY, certRisk, holdSerious } from '../sim/incidents.js';
+import { holdingDefects, worseningSoon, daysToWorse, defectName, lostKnots } from '../sim/defects.js';
 import { surveyStage, surveyEstimate, refitDue } from '../sim/survey.js';
 import * as eco from '../sim/economy.js';
 import * as act from '../sim/actions.js';
-import { h, money, pct, pctOf, oddsText, date, dec } from './dom.js';
+import { h, money, pct, pctOf, oddsText, date, dec, numMax1 } from './dom.js';
 import { FLAGS } from '../data/ports.js';
 import { isPolluting, hullBanShip, hullBanUntil } from '../sim/pollution.js';
 import { sanctionRisk, detectionChance, papersRisk } from '../sim/shady.js';
@@ -190,23 +191,37 @@ export function computeAlerts(state, ctx, companyId) {
     const T = SHIP_TYPES[ship.type];
     const go = { ship: ship.id };
     if (ship.busyWhat === 'détention') {
-      add('urgent', '🚨', `Le ${ship.name} est retenu à ${PORTS[ship.port].name} par les inspecteurs : remise en état jusqu'au ${date(ship.busyUntil, true)}, ou vente en l'état.`, go, [ship.name, `retenu à ${PORTS[ship.port].name} jusqu'au ${date(ship.busyUntil, true)}`]);
+      add('urgent', '🚨', `Le ${ship.name} est immobilisé à ${PORTS[ship.port].name} par les inspecteurs : réparations jusqu'au ${date(ship.busyUntil, true)}, ou vente en l'état.`, go, [ship.name, `immobilisé à ${PORTS[ship.port].name} jusqu'au ${date(ship.busyUntil, true)}`]);
     }
     if (ship.status !== 'laidup' && ship.condition < SEAWORTHY && company.insurance !== 'aucune') {
       const pol = ship.cargo && isPolluting(ship.cargo.good) ? ' Avec sa cargaison polluante, une marée noire vous coûterait aussi le nettoyage et une interdiction d\'escale.' : '';
       add('urgent', '✖', `Le ${ship.name} n'est plus assuré (état ${pct(ship.condition)}) : un naufrage ou une réclamation serait entièrement à vos frais.${pol}`, go, [ship.name, `plus assuré · état ${pct(ship.condition)}`]);
-    } else if (ship.status !== 'laidup' && ship.condition < 50) {
-      add('watch', '🔧', `Le ${ship.name} s'use (état ${pct(ship.condition)}) : il ralentit, et l'assurance cesse sous ${SEAWORTHY} %.`, go, [ship.name, `usé · état ${pct(ship.condition)}`]);
+    } else if (ship.status !== 'laidup' && ship.condition < SEAWORTHY + 10) {
+      add('watch', '🔧', `Le ${ship.name} s'use (état ${pct(ship.condition)}) : l'assurance cesse sous ${SEAWORTHY} %.`, go, [ship.name, `usé · état ${pct(ship.condition)}`]);
+    }
+    // Carnet d'avaries (sim/defects.js) : ce qui ferait immobiliser le navire s'il est inspecté (règle n° 1), une mineure
+    // qui devient grave dans le mois, les nœuds perdus par les machines.
+    if (ship.status !== 'laidup') {
+      const age = eco.ageYears(state, ship), hold = holdingDefects(ship, holdSerious(state));
+      if (hold.length && ship.condition < inspectionThreshold(age) && ship.busyWhat !== 'détention') {
+        const first = defectName(hold[0]), where = ship.status === 'sea' && ship.voyage ? PORTS[ship.voyage.to].name : null;
+        const text = where ? (hold.length > 1 ? `Le ${ship.name} arrive à ${where} sous ${inspectionThreshold(age)} % avec ${hold.length} avaries 🏛, dont « ${first} » : immobilisé s'il est inspecté.` : `Le ${ship.name} arrive à ${where} sous ${inspectionThreshold(age)} % avec une avarie 🏛, « ${first} » : immobilisé s'il est inspecté.`)
+          : hold.length > 1 ? `Le ${ship.name} est sous ${inspectionThreshold(age)} % avec ${hold.length} avaries 🏛, dont « ${first} » : immobilisé s'il est inspecté.` : `Le ${ship.name} est sous ${inspectionThreshold(age)} % avec une avarie 🏛, « ${first} » : immobilisé s'il est inspecté.`;
+        add(where && isStrict(ship.voyage.to) ? 'urgent' : 'watch', '🏛', text, go, [ship.name, where ? `immobilisé s'il est inspecté à ${where}` : 'immobilisé s\'il est inspecté']);
+      }
+      const soon = worseningSoon(ship, state.t);
+      if (soon.length) {
+        const left = Math.max(1, Math.ceil(daysToWorse(soon[0], state.t)));
+        add('watch', '🔧', `Le ${ship.name} : « ${defectName(soon[0])} » devient grave dans ${left} j si elle n'est pas réparée.`, go, [ship.name, `avarie grave dans ${left} j`]);
+      }
+      const knots = lostKnots(ship);
+      if (knots >= 1) add('watch', '⏳', `Le ${ship.name} perd ${numMax1(knots)} nœuds (avaries des machines) : ses voyages sont plus longs.`, go, [ship.name, `−${numMax1(knots)} nœuds`]);
     }
     if (ship.status === 'sea' && ship.voyage) {
       const v = ship.voyage;
       const need = act.fuelToFinish(state, ctx, ship, v.speed);
       if (need > ship.fuel && isElectric(ship)) add('urgent', '⛽', `Le ${ship.name} n'a pas assez de batterie pour atteindre ${PORTS[v.to].name} : il faudra une recharge d'urgence en mer, très chère. Ralentissez-le.`, go, [ship.name, `batterie insuffisante pour ${PORTS[v.to].name}`]);
       else if (need > ship.fuel) add('urgent', '⛽', `Le ${ship.name} n'a pas assez de fuel pour atteindre ${PORTS[v.to].name} : il faudra un soutage d'urgence en mer, très cher. Ralentissez-le.`, go, [ship.name, `fuel insuffisant pour ${PORTS[v.to].name}`]);
-      const age = eco.ageYears(state, ship);
-      if (isStrict(v.to) && ship.condition < inspectionThreshold(age)) {
-        add('watch', '⚠', `Le ${ship.name} arrive usé (${pct(ship.condition)}) à ${PORTS[v.to].name}, port exigeant : risque de détention.`, go, [ship.name, `usé vers ${PORTS[v.to].name} · risque de détention`]);
-      }
       const sr = sanctionRisk(state, ship, v.to);
       if (sr) add('watch', '⚖', `Le ${ship.name}, passé par un pays sous embargo, fait route vers ${PORTS[v.to].name} qui applique les sanctions : risque d'amende de ${money(sr.fine)}.`, go, [ship.name, `amende possible à ${PORTS[v.to].name} : ${money(sr.fine)}`]);
       const pr = papersRisk(state, ship, v.to); // papiers réécrits : la piste du numéro OMI (sim/shady.js)
