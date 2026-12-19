@@ -144,7 +144,7 @@ before `techShow`.
 
 | id | Name | Threshold |
 |---|---|---|
-| armada | L'Armada | 18 ships kept 6 months, all at work at the same time at least twice (`armada`, `armadaDays` 180, `armadaBusy` 2; owner's pick 2026-12-10, the best fleet before; 26 ships before the head-office costs) |
+| armada | L'Armada | 15 ships kept 6 months, all at work at the same time at least twice (`armada`, `armadaDays` 180, `armadaBusy` 2; owner's pick 2026-12-10, the best fleet before; 15 ships owner's pick 2026-12-19, 18 before, 26 before the head-office costs) |
 | villes | L'ami des villes | 20 city tenders won (`cities`) |
 | coup | Le coup de l'année | 20 M$ profit on one voyage (`coup`) |
 | ponctuel | Réglé comme une horloge | 320 on-time deliveries in a row |
@@ -154,7 +154,9 @@ before `techShow`.
 | familles (complete) | La flotte complète | 7 of 10 ship families at once |
 
 **L'Armada, kept and at work** (owner's pick 2026-12-10: "keep 18 ships for 6 months, and make sure they are all
-delivering, loading, unloading or shipping at the same time at least 2 times"): every hour `armadaHour` (called from
+delivering, loading, unloading or shipping at the same time at least 2 times"; 15 ships since the owner's pick of 2026-12-19:
+« with the current rythm of the game, and the ability to most players to finish between 5 to 10 years, nobody will ever
+achieve it. Put 15. »): every hour `armadaHour` (called from
 `stepHour` in `game.js`) counts each company's ships at work (at sea and neither hijacked nor seized, or in port with
 `busyWhat` « chargement » / « déchargement »), keeping the day's maximum in `hon.armada.today`. Each day `armadaDaily`
 (from `refreshBest`) keeps, for each fleet size n (slot n − 1), the day the fleet last reached n without dropping below
