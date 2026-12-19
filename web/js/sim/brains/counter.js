@@ -147,7 +147,12 @@ export function counterDay(x) {
 }
 // L'Armada visée : tous les navires au travail (pas de désarmement).
 export const counterKeepsWorking = (x) => x.mem.counter?.kind === 'legend' && x.mem.counter.record === 'armada';
-// Au conseil maritime : la Chasse aux trafics contre un meneur de l'ombre.
-export const counterCouncil = (x) => (x.mem.counter?.kind === 'shadow' ? 'patrouilles' : null);
+// Contre un meneur de l'ombre, sauf pour qui joue lui-même l'ombre (faire remonter l'ordre des mers lui nuirait aussi).
+const againstShadow = (x) => x.mem.counter?.kind === 'shadow' && x.brain.kind !== 'shadow';
+// Au conseil maritime : la Chasse aux trafics.
+export const counterCouncil = (x) => (againstShadow(x) ? 'patrouilles' : null);
+// Un chargeur malhonnête : le dénoncer, comme le fait la réputation (choix du propriétaire 2026-12-19) ; chaque dénonciation
+// fait remonter l'ordre des mers (ORDER.moves.denounce, sim/order.js), au prix de la fidélité de ce chargeur.
+export const counterDenounce = (x) => againstShadow(x);
 // Pour le journal des experts : ce que le cerveau contre en ce moment.
 const counterText = (x) => { const k = x.mem.counter; return k ? `${k.kind} de ${x.st.companies[k.by]?.name} (effort ${Math.round(k.e * 100)} %${k.record ? `, record ${RECORDS[k.record]?.name}` : ''})` : null; };

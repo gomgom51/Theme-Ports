@@ -18,6 +18,7 @@ import { portKind } from './home.js';
 import { victoryOn } from './victory.js';
 import { COURSE, courseDue, standOn, otherRoad, raceTop } from './course.js';
 import { Expert } from './brains/base.js';
+import { counterDenounce } from './brains/counter.js';
 import { domination } from './brains/domination.js';
 import { reputation } from './brains/reputation.js';
 import { legend } from './brains/legend.js';
@@ -81,6 +82,14 @@ export function leaderShipIdle(state, ctx, rng, ship) {
   const x = engine(state, ctx, state.companies[ship.owner]);
   x.rng = rng;
   try { x.shipStep(ship); } finally { x.rng = null; }
+}
+// Un chargeur malhonnête après une livraison (sim/game.js, à la place du tirage aiDenounces) : le cerveau du dirigeant
+// décide, comme celui de l'expert (sa règle denounce, et contre un meneur de l'ombre, counterDenounce). null tant que le
+// cerveau n'a pas encore pris son premier jour.
+export function leaderDenounces(state, c, incident) {
+  const x = engines.get(state)?.get(c.id);
+  if (!x || x.brain !== BRAINS[c.ai.leader.plan]) return null;
+  return !!(x.brain.denounce?.(x, incident) || counterDenounce(x));
 }
 // Chaque jour (à la place de sim/ai.js aiDaily, aiPlots et aiTakeover) : le cap le 1er des jours de relevé, puis le
 // cerveau (trésorerie, équipages, équipement, flotte, rachats, campagnes, défense).

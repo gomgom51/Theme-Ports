@@ -39,7 +39,7 @@ import { stormAhead, hurricaneOptions, crewPick, decideHurricane } from '../hurr
 import { yardDealOpen, takeYardDeal } from '../yarddeal.js';
 import { BUILD_OPTIONS } from '../../data/tech.js';
 import { aiMisses } from '../../data/aistyles.js';
-import { watch, counterBonus, counterReposition, counterDay, counterKeepsWorking, counterCouncil } from './counter.js';
+import { watch, counterBonus, counterReposition, counterDay, counterKeepsWorking, counterCouncil, counterDenounce } from './counter.js';
 import { money } from '../format.js';
 
 export const D = HOURS_PER_DAY;
@@ -145,7 +145,7 @@ export class Expert {
       const ev = res.event;
       const contest = ev?.kind === 'contestation' && ev.withheld > 100000 && arbitrationOdds(st, c, p.client) >= 0.6;
       const r = this.withRng((rng) => collect(st, rng, p.id, contest ? 'contester' : 'accepter'));
-      if (r.incident) this.withRng((rng) => reportClient(st, rng, c, r.incident, this.brain.denounce?.(this, r.incident) ? 'denoncer' : 'discret'));
+      if (r.incident) this.withRng((rng) => reportClient(st, rng, c, r.incident, this.brain.denounce?.(this, r.incident) || counterDenounce(this) ? 'denoncer' : 'discret'));
     }
     for (const ship of this.ships) {
       if (ship.seized) {

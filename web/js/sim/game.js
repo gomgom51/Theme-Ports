@@ -16,7 +16,7 @@ import { dailyEvents, dailyStorms, moveStorms, weatherAt, embargoDaily, embargoM
 import { setLifted } from '../data/sanctions.js';
 import { onTimeTrust, closeTrustQuarter } from './trust.js';
 import { aiShipIdle, aiDaily } from './ai.js';
-import { leaderOf, leaderShipIdle, leaderDaily, rollPlan, newLeader, PLAN_LEANING } from './leaders.js';
+import { leaderOf, leaderShipIdle, leaderDaily, leaderDenounces, rollPlan, newLeader, PLAN_LEANING } from './leaders.js';
 import { closenessMonthly } from './closeness.js';
 import { ordersHour, ordersDaily, onOrders } from './orders.js';
 import { pointAlong } from './routing.js';
@@ -817,7 +817,11 @@ function deliverContract(state, ship, rng, notes) {
     const contest = res.event?.kind === 'contestation' && res.event.withheld > 150000 && rng.chance(0.5);
     const r = collect(state, rng, payment.id, contest ? 'contester' : 'accepter');
     // Les IA dénoncent parfois, sinon restent discrètes : la réputation des chargeurs vit aussi sans le joueur.
-    if (r.incident) reportClient(state, rng, company, r.incident, aiDenounces(rng, company, r.incident) ? 'denoncer' : 'discret');
+    // Un dirigeant (sim/leaders.js) : son cerveau décide.
+    if (r.incident) {
+      const say = (leaderOf(company) ? leaderDenounces(state, company, r.incident) : null) ?? aiDenounces(rng, company, r.incident);
+      reportClient(state, rng, company, r.incident, say ? 'denoncer' : 'discret');
+    }
   }
   noteDelivery(state, company, c.client, { late: penalty > 0, damaged: damage > 0.005 });
   onDelivered(state, company, { qty: c.qty, good: c.good, late: penalty > 0 }); // records et hauts faits
