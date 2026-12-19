@@ -18,7 +18,7 @@ import * as eco from '../sim/economy.js';
 import * as act from '../sim/actions.js';
 import {
   shipsOf, portName, netWorth, assetWorth, imageValue, fleetValue, creditLimit, interestRate, BOOK_LABELS, bookTotal, cargoLoans,
-  standing, repLimit, trustCap, virtueCap,
+  standing, repLimit, trustCap, virtueCap, bankShare,
 } from '../sim/core.js';
 import { ranking } from '../sim/game.js';
 import { netCash } from '../sim/takeover.js';
@@ -74,6 +74,7 @@ import { boardLines, vendettaDialog } from './dark.js';
 import { pctOf } from '../sim/format.js';
 import { YARD_DEAL, yardDealOpen, yardDealDays, yardDealResale, takeYardDeal } from '../sim/yarddeal.js';
 import { fleetFee, fleetHint } from './fleetcost.js';
+import { pactTab } from './pact.js';
 import { WORN } from '../sim/incidents.js';
 
 const badge = (c, size = 28) => h('span.badge-wrap', { html: logoBadge(c.logo, c.color, size) });
@@ -664,7 +665,7 @@ function officeBackdrop(app) {
   };
   onOfficeArt(() => { if (app.ui.panel?.type === 'office') app.refresh(); }); // emblème et trophées chargés : on repeint
   return officeRoom(
-    { tier, shadow: !!c.blacklisted, color: c.color, logo: c.logo, model, held: { record: recordsHeld(state, c.id), evil: recordsHeld(state, c.id, 'evil'), deed: Object.keys(c.hon?.deeds || {}) } },
+    { tier, shadow: !!c.blacklisted, watch: !!c.pact?.watch, color: c.color, logo: c.logo, model, held: { record: recordsHeld(state, c.id), evil: recordsHeld(state, c.id, 'evil'), deed: Object.keys(c.hon?.deeds || {}) } },
     plate,
     { on: !!app.audio.juke, open: () => jukeboxDialog(app) },
   );
@@ -703,6 +704,8 @@ export function officePanel(app, _id, tab) {
     tabs: [
       ['finances', 'Finances', () => financeTab(app)],
       ['resultats', 'Résultats', () => resultsTab(app)],
+      // Le pacte des actionnaires (sim/pact.js, choix du propriétaire 2026-12-19) : limites, promesse, réunion de fin juin.
+      ['actionnaires', 'Actionnaires', () => pactTab(app)],
       ['compagnie', 'Compagnie', () => companyTab(app)],
       ['chargeurs', 'Chargeurs', () => clientsTab(app)],
       // Les mêmes cartes que l'onglet Concurrents de la médaille 🚩 : rachats et campagnes (choix du propriétaire, 2026-12-10).
@@ -849,7 +852,9 @@ function financeTab(app) {
     stat('Plafond de crédit', money(limit)),
     stat('Taux d\'intérêt', `${num1(interestRate(c) * 100)} %/an`),
   ]));
-  box.append(h('p.hint', { title: `La banque prête jusqu'à 60 % de la valeur de votre flotte, plus une part selon votre confiance. Un découvert coûte 20 %/an ; trop profond, la banque tire sur votre crédit libre, puis vous laisse ${BANK.noticeDays} jours avant de saisir un navire.` }, 'Crédit : 60 % de la flotte, plus selon votre confiance · découvert à 20 %/an, saisie s\'il est trop profond.'));
+  // La part de la flotte que prête la banque : celle du pacte des actionnaires, ou du prêteur de l'ombre (sim/core.js bankShare).
+  const share = pctOf(bankShare(c)), who = c.lender ? 'le prêteur de l\'ombre, qui ignore le pacte des actionnaires' : c.pact?.bank != null ? 'votre pacte des actionnaires (Bureau → Actionnaires)' : 'la règle d\'avant le pacte, jusqu\'à la réunion de fin juin';
+  box.append(h('p.hint', { title: `La banque prête jusqu'à ${share} de la valeur de votre flotte (${who}), plus une part selon votre confiance. Un découvert coûte 20 %/an ; trop profond, la banque tire sur votre crédit libre, puis vous laisse ${BANK.noticeDays} jours avant de saisir un navire.` }, `Crédit : ${share} de la flotte, plus selon votre confiance · découvert à 20 %/an, saisie s'il est trop profond.`));
   box.append(loanTerms(c));
   box.append(taxLine(state, c));
   box.append(h('p.hint', `Image : chaque haut fait, record ou méfait tenu ajoute ${pctOf(IMAGE.k)} × n² de vos actifs à votre valeur (1 : ${pctOf(IMAGE.k)}, 3 : ${pctOf(IMAGE.k * 9)}, au plus ${pctOf(IMAGE.cap)}). Elle compte pour le classement et les rachats, pas pour la banque ni le bureau.`));

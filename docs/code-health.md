@@ -40,6 +40,7 @@ It runs in about three seconds (`--fast` skips the load test of rule 8), and `np
 | A ship in an event scene (real model, to scale, chunky); someone else's ship in a film (neutral hull, no name) | `sceneShip`, `sceneShipOf`; `worldShip`, `WORLD_HULL` | `ui/sceneship.js` |
 | Pixel colours in an `ImageData` drawing (hex → integer, mix two, 4 × 4 dither), a ship's sprite above the waterline | `toInt`, `mixInt`, `bay`; `shipSprite(S)`; the dither table `BAYER` | `ui/pixelship.js`; `ui/showroompx.js`; `ui/pixel.js` |
 | The office in a scene | `officeShot`, `drawOfficeShot` | `ui/officescene.js` |
+| A company's ship limit and bank ceiling (shareholders' pact), the cut past the limit, the share of fleet value the bank lends | `pactRoom(company)`, `cutShare(k)`, `progress`; `bankShare(company)` (read by `creditLimit`; never `0.6` by hand) | `sim/pact.js`; `sim/core.js` |
 | A computer rival's play style settings (debt, renewal age, tastes, attack…) | `styleOf(company)` (neutral for humans and companies with no style) | `data/aistyles.js` |
 | Contracts and trades a ship could take now (sorted by profit per day), best port to sell its cargo | `jobOptions`, `bestOutlet` (AI and captain at the helm) | `sim/ai.js` |
 | A ship waiting for the player's orders (counts, alerts, auto-resume, Tab) | `waitsForOrders`, not `isIdle` (which also counts ships on standing orders); `onOrders` | `sim/orders.js` |

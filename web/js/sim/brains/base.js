@@ -26,6 +26,7 @@ import * as act from '../actions.js';
 import { Rng, HOURS_PER_DAY, dateOf } from '../util.js';
 import { shipsOf, netWorth, assetWorth, levelOf, contractById, fleetFree, fleetStep, creditLimit, fleetValue, isIdle, standing, seizureLimit, bookTotal } from '../core.js';
 import { closeness } from '../closeness.js';
+import { pactRoom } from '../pact.js';
 import { jobOptions, bestOutlet, carryCargo } from '../ai.js';
 import { inspectionThreshold, strictRisk, INCIDENT_BASE, wearRisk } from '../incidents.js';
 import { pointCost } from '../defects.js';
@@ -638,12 +639,13 @@ export class Expert {
     return { yearly, roi: yearly / (price + fix) };
   }
   // Combien de navires garder : ceux qui ne paient pas de frais de siège, plus ceux dont le pas reste sous ce que
-  // rapporte un navire (Bureau → Finances). La seule taille de flotte : aucun cerveau n'en a d'autre.
+  // rapporte un navire (Bureau → Finances). La seule taille de flotte : aucun cerveau n'en a d'autre ; le pacte des
+  // actionnaires la borne (pactRoom).
   shipTarget() {
     const free = fleetFree(this.st, this.cid), g = Math.max(0, this.c.perShip ?? 0);
     let n = free;
     while (fleetStep(n + 1, free) < g * 0.6) n++;
-    return n;
+    return Math.min(n, pactRoom(this.c)); // jamais au-delà de la limite du pacte des actionnaires (sim/pact.js)
   }
   // Ce qu'un navire à soi rapporte par an (le même calcul que pour une annonce).
   shipYearly(s) { return this.yieldOf(s.type, eco.ageYears(this.st, s), s.condition, Math.max(1, eco.shipValue(this.st, s))).yearly; }

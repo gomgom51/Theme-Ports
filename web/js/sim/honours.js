@@ -81,6 +81,7 @@ export function hon(company) {
     solid: { ice: 0, goods: {}, ports: {} }, // part solide (voyages chargés à moitié et payants)
     forgiven: [], // crédit moral : dates des livraisons pardonnées (MORAL)
     aidPorts: {}, // villes aidées à temps (avantage de « Main tendue » : plus de droits de port chez elles, sim/perks.js)
+    won: 0, // distinctions gagnées depuis le début : haut fait ou méfait 1, record 2 (promesse « honneurs » du pacte, sim/pact.js)
   });
 }
 // Part solide (anciennes sauvegardes comprises : elle part de zéro).
@@ -350,6 +351,7 @@ function checkDeeds(state, company, notes) {
     if (H.deeds[id]) continue;
     if (DEEDS[id].progress(state, company).frac < 1) continue;
     H.deeds[id] = state.t;
+    H.won += 1; // promesse « honneurs » (sim/pact.js)
     if (!H.deedsEver?.[id]) moveOrder(state, 'deed', company.id); // l'ordre des mers remonte (sim/order.js), une fois par haut fait (« Le Juste » se regagne)
     (H.deedsEver ??= {})[id] = true;
     const n = deedCount(company);
@@ -406,6 +408,7 @@ function checkRecords(state, notes, kind) {
     const prev = cur ? state.companies[cur.holder] : null;
     b[id] = solidOn ? { holder: best.c.id, value: best.v, solid: best.s, t: state.t } : { holder: best.c.id, value: best.v, t: state.t };
     const evil = kind === 'evil';
+    hon(best.c).won += evil ? 1 : 2; // promesse « honneurs » (sim/pact.js) : un record compte double
     if (evil) moveOrder(state, 'evil', best.c.id); // un méfait signé ou ravi use l'ordre des mers (sim/order.js)
     // L'avantage suit la distinction (sim/perks.js) : les nouvelles disent qu'il change de mains, les deux compagnies
     // lisent lequel (gagné ici, perdu là).

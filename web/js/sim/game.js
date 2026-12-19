@@ -65,6 +65,7 @@ import { moveOrder, orderMonthly, orderCrossing, orderOf, voyageOrder } from './
 import { councilDaily } from './council.js';
 import { familyDaily } from './family.js';
 import { drawWorks, syncWorks, worksDaily } from './works.js';
+import { newPact, pactDaily } from './pact.js';
 
 const D = HOURS_PER_DAY;
 export const COMPANY_COLORS = ['#e5484d', '#3e8ef7', '#2f8f2a', '#f76b15']; // ui/logos.js COLORS
@@ -154,6 +155,7 @@ export function newGame(opts, ctx) {
       advisor: c.human ? newAdvisor() : null, // conseiller (sim/advisors.js) : Max, choisi pour de bon après le premier contrat encaissé
     });
   });
+  for (const c of state.companies) c.pact = newPact(state, c); // pacte des actionnaires (sim/pact.js) : la charte de l'an 1
   for (let d = 0; d < 3; d++) eco.dailyMarketUpdate(state, rng);
   eco.refreshContracts(state, ctx, rng, true);
   // Dans chaque port d'attache, quelques contrats à la portée des petits navires du départ.
@@ -1074,6 +1076,7 @@ function daily(state, ctx, rng, notes) {
   if (day % 7 === 0) { refreshUsedMarket(state, rng, false, notes); recordHistory(state); }
   const d = dateOf(state.t);
   if (d.getUTCDate() === 1) { monthly(state, notes); depotMonthly(state, rng, notes); } // entrepôts : frais et risques du mois
+  pactDaily(state, notes); // pacte des actionnaires (sim/pact.js) : part au-delà de la limite, réunion de fin juin, lettres du conseil
   taxWarn(state, notes); // impôt du 1er plus gros que la trésorerie : prévenu une semaine avant
   levelsDaily(state, notes); // maturité des compagnies (niveaux acquis)
   honoursDaily(state, notes); // hauts faits, records, méfaits
@@ -1145,9 +1148,9 @@ function monthly(state, notes) {
         : `Impôts sur les bénéfices du mois écoulé : ${money(T.tax)}, soit ${pctOf(T.rate)} de ${money(T.result)} de bénéfice.` });
     }
     company.lastMonth = company.month;
-    // Ce que rapporte un navire en moyenne par mois, frais de siège et rachats mis à part (moyenne glissante) : ce
+    // Ce que rapporte un navire en moyenne par mois, frais de siège, part des actionnaires et rachats mis à part (moyenne glissante) : ce
     // qu'un joueur lirait dans ses résultats avant d'acheter un navire de plus, et ce que l'IA pèse (ai.js, shipLimit).
-    { const n = shipsOf(state, company.id).length; if (n) { const x = (bookTotal(company.lastMonth) - (company.lastMonth.siege || 0) - (company.lastMonth.rachats || 0)) / n; company.perShip = company.perShip == null ? x : company.perShip * 0.75 + x * 0.25; } }
+    { const n = shipsOf(state, company.id).length; if (n) { const x = (bookTotal(company.lastMonth) - (company.lastMonth.siege || 0) - (company.lastMonth.rachats || 0) - (company.lastMonth.actionnaires || 0)) / n; company.perShip = company.perShip == null ? x : company.perShip * 0.75 + x * 0.25; } }
     company.month = emptyBook();
     // Bilan du mois : ce qui a fait monter ou baisser la confiance et la vertu, par cause.
     const L = company.standingMonth;

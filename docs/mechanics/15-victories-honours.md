@@ -27,7 +27,9 @@ lights the new level, confetti. The office turning ostentatious on the blacklist
 no reputation gold, digits only. Details and sound files in [01](01-architecture.md).
 In the Office panel's room, records stand in the trophy case, misdeeds on a dark side table and, in the wide room,
 deeds lie as small medals in a sloped vitrine, each case with its plaque; hovering any of them shows it large with its
-name and line (`ui/officepx.js` `spots` and `plates`, `ui/officeroom.js`).
+name and line (`ui/officepx.js` `spots` and `plates`, `ui/officeroom.js`). A company under watch of its shareholders' pact
+([12](12-finance-bank.md)) has the board's auditor standing beside its desk, the only person ever drawn in the room
+(`watch`, never in front of an honour: `WATCH_X` per level, narrow and wide).
 
 ## Deeds (badges, everyone can earn all 9)
 
