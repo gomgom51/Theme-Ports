@@ -156,7 +156,9 @@ master): the promises are shares of the company's own assets, or reputation poin
   one ship less per tier (`missShips`). Two shorts in a row count as broken. Broken = under 75 %: the ship limit goes back
   to where it was before the pact (`prevLimit`), the next pact gives one ship less per tier and 15 points less ceiling
   (`missBank`), trust −5 (`brokenTrust`), a news line. Broken twice in a row: under watch (`pact.watch`), the prudent tier
-  only at +0 ship, or no promise, until a promise is kept. The ceiling never goes under 20 %.
+  only at +0 ship, or no promise, until a promise is kept. The ceiling never goes under 20 %. While under watch, the
+  board's auditor stands beside the desk in the Office room, writing on a clipboard (owner's pick 2026-12-19: « make him
+  stand, taking notes »; `paintOffice` option `watch`, `WATCH_X` in `ui/officepx.js`); hovering him gives the rule.
 - **Make good** (`makeGoodPrice`): a broken profit or dividend promise can be bought back to short at the meeting for the
   missing amount × 1.5 (`makeGood`), booked under `actionnaires`. Respect and honours can't be bought; nothing after a
   short (the second would count as broken anyway).
