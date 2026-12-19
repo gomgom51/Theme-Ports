@@ -7,16 +7,22 @@ facts (insurance threshold, strict ports) are always shown.
 
 ## Incidents (`sim/incidents.js`)
 
-Per sea hour: `p = INCIDENT_BASE (0.0016/day)/24 × RISK.incidents × crew safety × wearRisk × weatherRisk × equipment share`
+Per sea hour: `p = INCIDENT_BASE (0.0016/day)/24 × RISK.incidents × crew safety × ageRisk × weatherRisk × (kind weights with
+equipment and defects / plain kind weights)` (`incidentRate`)
 
 ```
-wearRisk(cond, age) = (1 + age/30) × (1 + ((100 − cond)/40)²)
+ageRisk(age)        = 1 + age/30
 weatherRisk(force)  = force ≥ 8 ? 1 + 0.9 × (force − 7) : 1
 ```
 
-Kind weights: machine `4 + age/8`; fire 1 (×equip); collision 2.5 near coast / 0.4;
-grounding 2 near coast; leak `0.4 + 2.5 × ((100−cond)/100)²`; heavy weather 5 (laden, force ≥ 8);
-reefer failure 2 (laden reefer). "Near coast" = within 150 nm of departure or arrival.
+Kind weights, each × the logbook's `odds` for that kind (`defectOdds`, [07](07-ships-crew-equipment.md) « defects
+logbook »): machine `4 + age/8`; fire 1 (×equip); collision 2.5 near coast / 0.4; grounding 2 near coast; leak 0.4
+(× `iceLeak` near a seasonal port); heavy weather 5 (laden, force ≥ 8; × `boxes` for containers, × `wet` for dry holds);
+reefer failure 2 (laden reefer); list (`gite`) 0.8 and black-out 0.8 only through a defect that causes them
+(`newKindOdds`). "Near coast" = within 150 nm of departure or arrival. A clean ship runs at the plain weights; the old
+condition multiplier (`wearRisk`) only remains to judge a listing known by its % alone (AI). A drawn incident may be
+claimed by a defect that causes it (`causeOf`): that defect tells the story (`DEFECTS[id].text`) and takes the damage
+first; the condition points lost become defects of the part hit (`incidentDamage`).
 The onboard workshop (`atelier`, equip `fix` 0.5, owner's pick 2026-12-13) halves the cost, condition lost and
 delay of `machine` and `voie_eau` once rolled (the draw itself is unchanged), and its `fire` / `fireSink` cut fires.
 
@@ -29,6 +35,8 @@ delay of `machine` and `voie_eau` once rolled (the draw itself is unchanged), an
 | voie_eau | 40–150 k | 10–20 | 24–48 h | 10–30 % | — | yes |
 | gros_temps | 10–40 k | 2–6 | — | 5–30 % | — | force ≥ 10 |
 | froid | 15–50 k | 0–2 | — | 10–40 % | — | no |
+| gite | 10–40 k | 0–3 | 12–36 h | 0–5 % | — | no |
+| blackout | 10–40 k | 0–3 | 6–18 h | 5–20 % (reefer) | — | no |
 
 Severe incidents with polluting cargo spill 1–8 % (grounding 3–15 %). Severe → sinking chance
 `0.024 × RISK.sinking × crew safety × (1 + ((100−cond)/40)²) × (force ≥ 10 ? 2 : 1)` (fire × equip `fireSink`).
@@ -55,14 +63,19 @@ becomes debt; contract removed.
   fine `max(200 k, 10 × gt)`, trust −3, stain; shown before the contract and the departure (`certLine`).
 - `inspect = min(0.95, RISK.inspections × (strict ? min(0.95, 0.3 + gap/50) : min(0.5, 0.06 + gap/150)) × inspectVirtueK × order)`
   (order of the seas of the departure day, × 0.6 to × 1.4, [10](10-world-events.md));
-  `detainIfInspected = clamp(gap/35, 0.08, 0.95)`. Strict flags: NL DE FR GR US CA JP AU KR SG.
+  inspectors immobilise the ship only for a 🏛 defect in its logbook, or for any serious defect while the council
+  measure « Inspections dans tous les ports » is on (`holdingDefects`, `holdSerious`, owner's picks 2026-12-19):
+  `detainIfInspected` is 1 with one, 0 without (« remarques » only). Strict flags: NL DE FR GR US CA JP AU KR SG.
   Image ports (NL DE FR CA AU SG JP) scale inspection by virtue (×1.3 at 0 … ×0.6 at 100).
-- Detention: fine `(30–120 k) × √(gt/5000)`, forced repair to 65 % at the port yard ×1.25 (+48 h) or
-  by a flown-in team (+8 points, ×2.2, max 50 %), trust −3, stain. The forced repair is paid at once and runs on its
-  own (busy state `'détention'`). The ship may be sold on the spot, or repaired further at the port yard while held
-  (owner's pick 2026-11-30, `heldForRepair` / `repairQuote` in `actions.js`): the extra points are priced and timed like a
-  repair right after release (normal yard rate, counted from the forced target) and extend the detention by that time.
-  The repair buttons sit in the ship's "En cours" and "Escale" tabs; also open while a detained ship is still unloading.
+- Detention (« immobilisé », owner's word 2026-12-19): fine `(30–120 k) × √(gt/5000)`, trust −3, stain, and the forced
+  repair of the defects that held it (`detentionWork`, `DETENTION`): at the port yard × `yard` 1.25 + `hours` 48 h; in a
+  port without a yard a flown-in team fixes the 🏛 defects at a medium yard's price ×
+  `DEFECT.team` 2, time × `team` 1.5. A defect neither can fix stays in the logbook. The forced jobs are paid at once and
+  run on their own (busy state `'détention'`, `ship.repairJobs`). The ship may be sold on the spot, or more defects ticked
+  at the port yard while held (owner's pick 2026-11-30, `heldForRepair` / `repairQuote` in `actions.js`): priced like a
+  repair right after release and extending the detention by that time; jobs already paid are never priced twice. The
+  logbook sits in the ship's "En cours" and "Escale" tabs; also open while a detained ship is still unloading. The ship
+  sheet and the notifications warn of any 🏛 defect before a strict call (rule 1).
 - Inspection with only remarks: no cost.
 
 ## Insurance (`sim/insurance.js`)

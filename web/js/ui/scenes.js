@@ -1765,7 +1765,7 @@ export const SCENES = {
   },
   // Détention : inspecteur au quai, navire enchaîné, panneau d'interdiction.
   detention: {
-    title: 'Navire retenu par les inspecteurs', mood: 'bad', loop: [0, 4],
+    title: 'Navire immobilisé par les inspecteurs', mood: 'bad', loop: [0, 4],
     draw(g, t, o) {
       g.drawImage(bands('sky-grey', ['#b9c6ce', '#c6d1d8', '#d3dce1', '#dde4e8'], 50), 0, 0);
       for (let i = 0; i < 3; i++) { const x = ((t * 4 + i * 80) % (W + 60)) - 40; R(g, x, 10 + i * 9, 34, 5, '#eef2f4'); R(g, x + 6, 7 + i * 9, 20, 3, '#eef2f4'); }

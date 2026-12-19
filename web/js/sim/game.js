@@ -25,7 +25,9 @@ import { CANAL_NAMES } from './context.js';
 import { createPayment, resolution, collect, dailyReceivables } from './payments.js';
 import { noteDelivery, reportClient, clientsDaily, aiDenounces } from './clients.js';
 import { plotsDaily, aiPlots } from './plots.js';
-import { rollIncident, incidentText, sinkChance, hullInsurance, inspection, hullCheck, certCheck, SLOW_BELOW, STORM_SINK_BELOW, coastPort } from './incidents.js';
+import { rollIncident, incidentText, incidentDamage, sinkChance, hullInsurance, inspection, hullCheck, certCheck, STORM_SINK_BELOW, coastPort, isImagePort } from './incidents.js';
+import { DEFECTS, DEFECT, PARTS } from '../data/defects.js';
+import { wearPart, worsenDue, onboardFix, applyJobs, idsToReach, defectName, portOdds, virtueHit, stepCondition } from './defects.js';
 import { surveyQuote, surveyEstimate } from './survey.js';
 import { spill, isPolluting, endHullBans } from './pollution.js';
 import { taintShip, checkSanctions, contrabandOnArrival, refreshOffers, isEmbargoed } from './shady.js';
@@ -38,8 +40,8 @@ import { yardDealDaily } from './yarddeal.js';
 import { resolveProspect } from './prospect.js';
 import { coverage, premiumPerDay } from './insurance.js';
 import { patrolHour } from './patrols.js';
-import { gainXp, aiTrain, hullWear, pointsEarned, xpSteps } from './crew.js';
-import { speedMod, autoFuel, selfRepairDaily, genNow, stepsOf, sealedTransponder, tankOf, isElectric, goodOpen, goodGen } from './tech.js';
+import { gainXp, aiTrain, hullWear, pointsEarned, xpSteps, fastRepair } from './crew.js';
+import { speedMod, autoFuel, selfRepairMax, genNow, stepsOf, sealedTransponder, tankOf, isElectric, goodOpen, goodGen } from './tech.js';
 import { WARRANTY_DAYS, ELECTRIC, TECH_TRUST, TECH_START } from '../data/tech.js';
 import { iceDaily, isSeasonal, iceOpen, escortFee, escortText, forecastText } from './ice.js';
 import { darkOnArrival, darkDaily, maybeDarkOffer, darkPort, charityDelivered, aidVirtue, darkDrop } from './dark.js';
@@ -142,7 +144,7 @@ export function newGame(opts, ctx) {
       homePort: c.homePort, flag, cash: diff.cash, debt: 0,
       reputation: Math.round(FLAGS[flag].rating * 0.5 + 25), confidence: Math.round(FLAGS[flag].rating * 0.5 + 25), virtue: Math.round(FLAGS[flag].rating * 0.5 + 25),
       portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, bankNotice: 0, depot: null, brokerAlerts: [], futureDone: [], hullBans: {}, lastBuyout: null, perShip: null, siegeTold: false, taxLoss: 0, taxWarned: 0, sizeWarned: [], riskWarned: {}, bidWait: {}, seaPts: emptySeaPts(), domHold: null, domTold: null, legendHold: null, legendTold: null, hostileSeen: false,
-      rel: { d: 0, s: 0 }, secretInfamy: 0, bigNext: 0, bigAskAt: null, tipT: {}, family: { until: {}, next: {} }, trustQ: { start: Math.round(FLAGS[flag].rating * 0.5 + 25), vStart: Math.round(FLAGS[flag].rating * 0.5 + 25), onTime: 0, late: 0, byClient: {}, vBy: {} },
+      rel: { d: 0, s: 0 }, secretInfamy: 0, bigNext: 0, bigAskAt: null, tipT: {}, family: { until: {}, next: {} }, papersT: [], trustQ: { start: Math.round(FLAGS[flag].rating * 0.5 + 25), vStart: Math.round(FLAGS[flag].rating * 0.5 + 25), onTime: 0, late: 0, byClient: {}, vBy: {} },
       month: emptyBook(), lastMonth: emptyBook(), total: emptyBook(), history: [],
       // Certaines compagnies de l'ordinateur sont « audacieuses » : elles prennent des colis discrets (selon leur style).
       ai: c.human ? null : { skill: diff.aiSkill, nextFleet: rng.int(1, 5) * D, daring: leaning === 'ombre' || (leaning !== 'vertueux' && rng.chance(styleOf({ ai: { style } }).daring)), leaning, style, leader: c.leader ? newLeader(c.leader, c.plan) : null },
@@ -178,7 +180,7 @@ const LISTING_MARKUP = [1.0, 1.1];
 function makeListing(state, rng, port, typeId, ageRange, condRange) {
   const T = SHIP_TYPES[typeId];
   const age = rng.range(...ageRange);
-  const condition = Math.round(rng.range(...condRange));
+  const condition = stepCondition(rng.range(...condRange)); // au cran du carnet d'avaries (sim/defects.js)
   // Génération de son année de construction (data/tech.js), sans options : un navire de 2031 revendu garde ses voiles.
   const builtT = state.t - age * 365 * D, year = yearOf(builtT), gen = year > TECH_START ? year : 0;
   const fake = { type: typeId, builtT, condition, gen };
@@ -254,7 +256,7 @@ function goodsArrive(state, notes) {
 const GEAR_NEWS = {
   ia: 'Les IA de bord deviennent conscientes… de leur utilité. Elles s\'installent au chantier, et les équipages peuvent tout leur confier : deux points d\'expérience de plus, à gagner en mer.',
   rotors: 'Ce n\'est pas un poisson d\'avril : les chantiers posent désormais des rotors à vent sur les navires en service. Moins de carburant, et la presse applaudit.',
-  nanos: 'Nanomachines : les chantiers les injectent désormais dans les navires en service. Ils se réparent seuls jusqu\'à 80 %.',
+  nanos: 'Nanomachines : les chantiers les injectent désormais dans les navires en service. Chaque mois, ils réparent une avarie mineure du carnet, jusqu\'à 80 %.',
 };
 function gearArrives(state, notes) {
   for (const id of FUTURE_GEAR) {
@@ -344,9 +346,30 @@ function stepHour(state, ctx, rng, notes) {
   if (state.t % D === 0) daily(state, ctx, rng, notes);
 }
 
+// Fin des travaux : les avaries réparées quittent le carnet, les rapiécées redeviennent mineures (sim/defects.js).
+// repairTo : réparation commencée avant le carnet (sauvegarde de la version 8), faite sur les avaries les plus urgentes.
+function finishRepairs(state, ship) {
+  if (ship.repairJobs) applyJobs(ship, ship.repairJobs, state.t);
+  if (ship.repairTo != null) applyJobs(ship, idsToReach(ship, ship.port, ship.repairTo, { anyYard: true }).map((id) => ({ id, how: 'fix' })), state.t);
+  ship.repairJobs = null;
+  ship.repairTo = null;
+}
+// Nouvelles avaries au carnet : une ligne au journal du navire ; une avarie 🏛 (le navire serait immobilisé s'il était
+// inspecté) le dit tout de suite au joueur (règle 1).
+function newDefects(state, notes, ship, list) {
+  for (const e of list) {
+    shipLog(state, ship, e.s && DEFECTS[e.id].worse ? `Avarie aggravée : ${defectName(e).toLowerCase()}` : `Nouvelle avarie : ${defectName(e).toLowerCase()}`);
+    if (DEFECTS[e.id].legal) note(state, notes, 'info', ship, `Nouvelle avarie 🏛 sur le ${ship.name} : « ${defectName(e)} ». S'il est inspecté, il sera immobilisé jusqu'à sa réparation.`);
+  }
+}
+
 function portHour(state, ctx, rng, ship, notes) {
   const T = SHIP_TYPES[ship.type];
   ship.fuel = Math.max(0, ship.fuel - T.idleBurn / D);
+  // Le pont s'use au chargement et au déchargement (grues, panneaux, amarres : sim/defects.js).
+  if ((ship.busyWhat === 'chargement' || ship.busyWhat === 'déchargement') && state.t < ship.busyUntil && ship.defects) {
+    newDefects(state, notes, ship, wearPart(ship, 'pont', eco.wearPerHour(eco.ageYears(state, ship)) * DEFECT.handHour * hullWear(ship, 'pont'), rng, state.t));
+  }
   if (ship.busyWhat && state.t >= ship.busyUntil) {
     const what = ship.busyWhat;
     ship.busyWhat = null;
@@ -362,7 +385,7 @@ function portHour(state, ctx, rng, ship, notes) {
     // Cales vides dans un port louche sous embargo : les gangs peuvent proposer une affaire.
     // La grosse affaire de l'année passe avant (sim/bigjob.js) : une seule proposition des gangs par escale.
     if (what === 'déchargement' && darkPort(ship.port) && !maybeBigOffer(state, ctx, rng, ship, ship.port, notes, note)) maybeDarkOffer(state, ctx, rng, ship, ship.port, notes, note);
-    if ((what === 'réparation' || what === 'détention' || what === 'refonte') && ship.repairTo != null) { ship.condition = Math.max(ship.condition, ship.repairTo); ship.repairTo = null; }
+    if (what === 'réparation' || what === 'détention' || what === 'refonte') finishRepairs(state, ship);
     // Navire retenu par les inspecteurs : la remise en état commence après le déchargement.
     if (ship.detention) { act.startBusy(state, ship, 'détention', ship.detention.hours); ship.detentionStart = state.t; ship.detention = null; return; }
     // Port fermé par un ouragan (sim/hurricanes.js) : le départ programmé attend la réouverture.
@@ -407,6 +430,17 @@ function sailHour(state, ctx, rng, ship, notes) {
   }
   // Immobilisé par une avarie.
   if (v.stalledUntil > state.t) { ship.fuel = Math.max(0, ship.fuel - T.idleBurn / D); return; }
+  // Démarrage raté (compresseur de lancement usé, sim/defects.js) : l'appareillage attend quelques heures.
+  if (!v.started && v.progress === 0) {
+    v.started = true;
+    const odds = portOdds(ship, 'depart');
+    if (odds && rng.chance(odds)) {
+      v.stalledUntil = state.t + rng.int(DEFECT.departDelay[0], DEFECT.departDelay[1]);
+      note(state, notes, 'breakdown', ship, DEFECTS.compresseur.text(ship.name));
+      shipLog(state, ship, `Démarrage raté à ${portName(v.from)}`);
+      return;
+    }
+  }
   // Relâché par les pirates après la rançon : la nouvelle donne la fin de l'histoire.
   if (v.released) {
     news(state, `Le ${ship.name} (${company.name}) a été relâché par les pirates après ${Math.max(1, Math.round((state.t - v.released.t0) / D))} jours de captivité. Il reprend sa route.`, { company: company.id, kind: 'event' });
@@ -424,8 +458,7 @@ function sailHour(state, ctx, rng, ship, notes) {
   const crossing = !!wx.storm && v.hurr?.[wx.storm.id]?.c === 'cross';
   const slowed = wx.force >= 7 ? Math.max(0.45, 1 - (wx.force - 6) * 0.08) : 1;
   const speedFactor = crossing ? Math.max(HURRICANE.speed, slowed) : slowed;
-  const condFactor = ship.condition < SLOW_BELOW ? 1 - (SLOW_BELOW - ship.condition) / 120 : 1;
-  const step = v.speed * speedFactor * condFactor * speedMod(ship); // mécaniciens experts, moteurs rapides : un peu plus vite
+  const step = v.speed * speedFactor * speedMod(ship); // mécaniciens experts, moteurs rapides : un peu plus vite ; avaries des machines : moins
   // L'équipage apprend en mer : un point de spécialité à chaque palier.
   // Équipage d'un joueur : un message animé (main.js) et une ligne dans le journal, comme un achat de navire.
   if (gainXp(ship, 1, seaLearnK(companyOf(state, ship)))) { // nation de marins : plus vite
@@ -465,10 +498,16 @@ function sailHour(state, ctx, rng, ship, notes) {
   v.progress += step;
   ship.fuel -= (eco.burnPerDay(T, v.speed, age) * burnMod(ship) / D) * (1 + Math.max(0, wx.force - 6) * 0.06);
 
-  // Usure : plus rapide pour un vieux navire et par gros temps.
-  let wear = eco.wearPerHour(age);
-  if (wx.force >= 9 && !crossing) wear += (wx.force - 8) * 0.045 * (1 + (100 - ship.condition) / 100);
-  ship.condition = Math.max(0, ship.condition - wear * hullWear(ship)); // spécialistes de l'entretien, chantier de Rotterdam
+  // Usure : plus rapide pour un vieux navire, la coque par gros temps et dans les glaces, les machines à pleine vitesse.
+  // Elle remplit le carnet d'avaries partie par partie (sim/defects.js) ; chaque partie a son équipage (la coque : les
+  // spécialistes de l'entretien ; les machines : les mécaniciens experts, sim/crew.js hullWear) et le chantier de Rotterdam.
+  const nearPort = coastPort(v, route.nm), icy = !!nearPort && isSeasonal(nearPort);
+  const wear = eco.wearPerHour(age);
+  const storm = wx.force >= 9 && !crossing ? (wx.force - 8) * 0.045 * (1 + (100 - ship.condition) / 100) : 0;
+  newDefects(state, notes, ship, [
+    ...wearPart(ship, 'coque', (wear * PARTS.coque.share + storm) * hullWear(ship, 'coque'), rng, state.t, icy),
+    ...wearPart(ship, 'machines', wear * PARTS.machines.share * (v.speed / T.speed) ** 2 * hullWear(ship, 'machines'), rng, state.t),
+  ]);
 
   if (crossing && wx.force >= HURRICANE.force) {
     const hit = crossingHit(state, rng, ship, wx.storm);
@@ -477,6 +516,7 @@ function sailHour(state, ctx, rng, ship, notes) {
       const boxes = ship.cargo?.hold === 'conteneurs', lost = hit.share >= 0.005;
       if (lost) { const st = (state.stats ??= { incidents: {}, detentions: 0, inspections: 0, sinkings: 0, uninsured: 0 }); st.incidents.tempete = (st.incidents.tempete || 0) + 1; }
       const cargo = !lost ? '' : boxes ? `, des conteneurs passés par-dessus bord (${pctOf(hit.share)} de la cargaison)` : `, ${pctOf(hit.share)} de la cargaison avariée`;
+      newDefects(state, notes, ship, hit.defects);
       const n0 = notes.length;
       note(state, notes, 'incident', ship, `Le ${ship.name} traverse ${stormThe(wx.storm)} (force ${hit.force}) : la coque perd ${Math.round(hit.points)} points${cargo}.`);
       if (notes.length > n0) Object.assign(notes[n0], { storm: wx.storm.name, force: hit.force, lost: lost ? (boxes ? 'boxes' : 'cargo') : null });
@@ -503,12 +543,11 @@ function sailHour(state, ctx, rng, ship, notes) {
 
   // Incidents : avarie, incendie, abordage, échouement, voie d'eau, gros temps…
   v.startCond ??= ship.condition;
-  const nearPort = coastPort(v, route.nm);
-  const inc = rollIncident(rng, ship, { age, force: wx.force, nearCoast: !!nearPort });
+  const inc = rollIncident(rng, ship, { age, force: wx.force, nearCoast: !!nearPort, icy });
   if (inc) {
     const st = (state.stats ??= { incidents: {}, detentions: 0, inspections: 0, sinkings: 0, uninsured: 0 });
     st.incidents[inc.kind] = (st.incidents[inc.kind] || 0) + 1;
-    ship.condition = Math.max(0, ship.condition - inc.cond);
+    const hurt = incidentDamage(rng, ship, inc, state.t, wx.force); // ses dégâts entrent au carnet (sim/defects.js)
     if (inc.delayH) v.stalledUntil = state.t + inc.delayH;
     book(state, company, -inc.cost, inc.kind === 'machine' ? 'reparations' : 'sinistres', ship);
     if (inc.kind !== 'machine') costStat(state, 'incidents', inc.cost);
@@ -527,6 +566,7 @@ function sailHour(state, ctx, rng, ship, notes) {
     // Première phrase seulement, sans couper un nom de navire qui contient un point (« St. Malo »).
     const cut = text.replace(ship.name, '\u0000').split('.')[0].replace('\u0000', () => ship.name);
     shipLog(state, ship, cut);
+    newDefects(state, notes, ship, hurt);
     if (inc.severe && rng.chance(sinkChance(ship.condition, wx.force, ship.crew) * (inc.kind === 'incendie' ? equipMod(ship, 'fireSink') : 1))) {
       sink(state, ctx, ship, notes, pos, wx, inc, rng);
       return;
@@ -708,12 +748,13 @@ function arrive(state, ctx, ship, notes, rng) {
     book(state, company, -insp.cost, 'reparations', ship);
     changeTrust(company, -3, 'détentions');
     onStain(state, company);
-    ship.repairTo = insp.target;
+    ship.repairJobs = [...(ship.repairJobs || []), ...insp.jobs];
     ship.detentionCost = insp.cost;
     const days = Math.round((insp.hours / 24) * 10) / 10;
-    shipLog(state, ship, `Retenu par les inspecteurs à ${portName(to)}`);
-    news(state, `Le ${ship.name} (${company.name}) est retenu à ${portName(to)} : navire jugé dangereux par les inspecteurs.`, { company: company.id, kind: 'disaster' });
-    note(state, notes, 'detention', ship, `Le ${ship.name} est retenu à ${portName(to)} par les inspecteurs : amende de ${money(insp.fine)} et remise en état obligatoire à ${insp.target} % (${money(insp.cost)}, ${days} j).`);
+    const why = insp.holding.map((id) => `« ${defectName(ship.defects.find((e) => e.id === id))} »`).join(', ');
+    shipLog(state, ship, `Immobilisé par les inspecteurs à ${portName(to)}`);
+    news(state, `Le ${ship.name} (${company.name}) est immobilisé à ${portName(to)} : navire jugé dangereux par les inspecteurs.`, { company: company.id, kind: 'disaster' });
+    note(state, notes, 'detention', ship, `Le ${ship.name} est immobilisé à ${portName(to)} par les inspecteurs pour ${why} : amende de ${money(insp.fine)} et réparations imposées (${money(insp.cost)}, ${days} j).`);
     ship.detention = { hours: insp.hours };
   }
   // Pétrolier à simple coque dans un port exigeant : contrôle possible, amende et confiance perdue.
@@ -739,7 +780,7 @@ function arrive(state, ctx, ship, notes, rng) {
     changeTrust(company, cert.trust, 'détentions');
     onStain(state, company);
     ship.fakeCert = null;
-    if (q.refit) ship.repairTo = Math.max(ship.repairTo ?? 0, q.to);
+    if (q.jobs) ship.repairJobs = [...(ship.repairJobs || []), ...q.jobs];
     const prevH = ship.detention?.hours || 0; // déjà retenu par une inspection : les deux à la suite
     ship.detentionCost = (prevH ? ship.detentionCost || 0 : 0) + cost;
     ship.detention = { hours: prevH + q.hours };
@@ -748,6 +789,17 @@ function arrive(state, ctx, ship, notes, rng) {
     const days = Math.round(q.hours / 24);
     note(state, notes, 'detention', ship, q.refit ? `Le certificat d'inspection du ${ship.name} est un faux, découvert à ${portName(to)} : amende de ${money(cert.fine)} et vraie refonte imposée au prix fort (${money(cost)}, ${days} j).`
       : `Le certificat d'inspection du ${ship.name} est un faux, découvert à ${portName(to)} : amende de ${money(cert.fine)} et vraie inspection imposée au prix fort (${money(cost)}, ${days} j).`);
+  }
+  // Coque rouillée à vue dans un port soucieux de son image : la vertu en pâtit (sim/defects.js).
+  const rust = virtueHit(ship);
+  if (rust && isImagePort(to)) changeVirtue(company, rust, 'coque rouillée');
+  // Treuils et amarres usés : l'amarre peut casser à quai (six heures, la facture du port).
+  const moor = portOdds(ship, 'moor');
+  if (moor && rng && rng.chance(moor)) {
+    book(state, company, -DEFECT.moorBill, 'ports', ship);
+    if (ship.busyWhat) ship.busyUntil += DEFECT.moorDelay;
+    note(state, notes, 'breakdown', ship, DEFECTS.amarres.text(ship.name));
+    shipLog(state, ship, `Amarre cassée à ${portName(to)}`);
   }
   if (ship.cargo?.contractId) {
     ship.pendingDelivery = ship.cargo.contractId;
@@ -925,6 +977,20 @@ function deliverOrder(state, rng, order, notes) {
   act.notifyRivals(state, company, ship, `${company.name} prend livraison du ${ship.name}, ${SHIP_TYPES[order.type].name.toLowerCase()} neuf, à ${portName(order.yard)}.`, true);
 }
 
+// Le carnet chaque jour (sim/defects.js) : les mineures laissées trop longtemps s'aggravent (pas sur un navire désarmé) ;
+// l'atelier de bord et les nanomachines (navires de 2033 et après, ou posées au chantier) réparent ce qu'ils savent.
+function defectsDaily(state, ship, notes) {
+  if (!ship.defects || ship.status === 'laidup') return;
+  for (const e of worsenDue(ship, state.t)) {
+    shipLog(state, ship, `Avarie aggravée : ${DEFECTS[e.id].name.toLowerCase()} → ${DEFECTS[e.id].worse.toLowerCase()}`);
+    note(state, notes, 'info', ship, `Sur le ${ship.name}, « ${DEFECTS[e.id].name} » est devenu « ${DEFECTS[e.id].worse} », faute de réparation.`);
+  }
+  for (const fix of onboardFix(ship, state.t, ship.status === 'sea', selfRepairMax(ship), fastRepair(ship))) {
+    const what = defectName(fix.e).toLowerCase();
+    shipLog(state, ship, fix.by === 'atelier' ? `Atelier de bord : ${what}, réparé en mer` : fix.by === 'equipage' ? `Spécialistes de l'entretien : ${what}, réparé par l'équipage` : `Nanomachines : ${what}, réparé`);
+  }
+}
+
 // ---------- Une fois par jour ----------
 function daily(state, ctx, rng, notes) {
   eco.dailyMarketUpdate(state, rng);
@@ -971,7 +1037,7 @@ function daily(state, ctx, rng, notes) {
     book(state, company, -crew, 'equipage', ship);
     book(state, company, -opex, 'exploitation', ship);
     ordersDaily(state, ship, company); // honoraires du capitaine à la barre
-    selfRepairDaily(ship); // nanomachines (navires de 2033 et après, ou posées au chantier)
+    defectsDaily(state, ship, notes); // le carnet d'avaries : aggravations, atelier de bord, nanomachines
   }
 
   for (const company of state.companies) {

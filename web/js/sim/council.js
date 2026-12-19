@@ -15,7 +15,7 @@ import { moveOrder, orderOf, familyOn, familyEnd, COUNCIL, ORDER } from './order
 
 const D = HOURS_PER_DAY;
 export const MEASURES = {
-  inspections: { name: 'Inspections dans tous les ports', text: 'Les navires usés sont inspectés deux fois plus souvent, dans tous les ports.' },
+  inspections: { name: 'Inspections dans tous les ports', text: 'Les navires usés sont inspectés deux fois plus souvent, dans tous les ports, et immobilisés aussi pour une avarie grave.' },
   // id gardé « patrouilles » (parties sauvées) ; choix du propriétaire 2026-12-09 : la mesure vise aussi l'ombre.
   patrouilles: { name: 'Chasse aux trafics', text: "La douane fouille 1,5 fois plus les colis et les cargaisons noires, et le tampon de l'embargo est contrôlé dans tous les ports (cargaisons prises pendant la mesure)." },
   charte: { name: 'Charte des cargaisons propres', text: 'Les marchandises utiles paient 10 % de plus, le pétrole 10 % de moins, pour tout le monde (contrats proposés pendant la mesure).' },

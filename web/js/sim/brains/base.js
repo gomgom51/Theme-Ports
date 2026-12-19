@@ -18,6 +18,7 @@ import { Rng, HOURS_PER_DAY } from '../util.js';
 import { shipsOf, netWorth, assetWorth, levelOf, contractById, fleetFree, fleetStep, creditLimit, fleetValue, isIdle, standing, seizureLimit } from '../core.js';
 import { jobOptions, bestOutlet, carryCargo } from '../ai.js';
 import { inspectionThreshold, strictRisk, INCIDENT_BASE, wearRisk } from '../incidents.js';
+import { pointCost } from '../defects.js';
 import { surveyOpen, surveyLate, surveyDaysLeft, surveyQuote, surveyEstimate, refitDue } from '../survey.js';
 import { collect, resolution, arbitrationOdds } from '../payments.js';
 import { reportClient } from '../clients.js';
@@ -528,7 +529,7 @@ export class Expert {
     // du point de ce modèle (eco.repairCost compte sur le prix neuf : une vieille coque achetée pour rien se répare
     // comme une neuve). Oublié avant le 2026-12-11 : l'expert de la réputation, qui tient ses navires à 95, achetait des
     // pétroliers de 40 ans et y laissait tout son fret.
-    const upkeep = eco.wearPerHour(age + 0.5) * HOURS_PER_DAY * 365 * 0.6 * T.price * 1e6 * 0.0011 * 1.15 * eco.repairIndex(st);
+    const upkeep = eco.wearPerHour(age + 0.5) * HOURS_PER_DAY * 365 * 0.6 * pointCost(T, 1.15) * eco.repairIndex(st);
     const yearly = perTrip * trips * reach - dep - surveys - incidents - upkeep;
     return { yearly, roi: yearly / (price + fix) };
   }

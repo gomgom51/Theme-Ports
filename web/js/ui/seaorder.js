@@ -53,6 +53,7 @@ const TONE = { bad: (d) => (d > 0 ? 'bad' : 'good'), good: (d) => (d > 0 ? 'good
 // Ce qui a fait bouger l'ordre (clés de ORDER.moves et des mouvements du monde).
 const WHY = {
   dark: 'Affaires de l\'ombre livrées', parcel: 'Colis discrets livrés', evil: 'Méfaits', blacklist: 'Mois sur la liste noire',
+  stamp: 'Navires marqués par l\'embargo', papers: 'Papiers réécrits',
   aid: 'Aides d\'urgence livrées', denounce: 'Chargeurs malhonnêtes dénoncés', deed: 'Hauts faits', renown: 'Mois à réputation 90 ou plus',
   drift: 'Retour vers l\'équilibre', council: 'Mesure du conseil maritime', bigjob: 'Grosse affaire de l\'ombre',
   caught: 'Affaires de l\'ombre saisies par la douane',
@@ -86,7 +87,9 @@ const DOWN = () => [
   ['Coup dur dans le monde', -ORDER.world.step, 'pirates, pénuries, crises'],
   ['Affaire de l\'ombre livrée', ORDER.moves.dark, 'plus lourde à chaque fois'],
   ['Cargaison sous sanctions', ORDER.moves.dark * SANCTION.order],
+  ['Papiers réécrits', ORDER.moves.papers, 'pas sur la liste noire'],
   ['Mois sur la liste noire', ORDER.moves.blacklist],
+  ['Navire marqué par l\'embargo', ORDER.moves.stamp, 'pas sur la liste noire'],
   ['Colis discret livré', ORDER.moves.parcel, 'compte pour un quart d\'affaire'], // ORDER.rampParcel
 ];
 const UP = () => [
@@ -170,6 +173,7 @@ function raysSvg(w, hh, [kx, ky], [sx, sy]) {
 // Mot court par cause (clés de WHY ; ceux du monde sont dans WORLD), sans chiffre : la barre n'en montre aucun.
 const FLOAT = {
   dark: 'affaire de l\'ombre', parcel: 'colis discret', evil: 'méfait', blacklist: 'liste noire', aid: 'aide d\'urgence',
+  stamp: 'tampon d\'embargo', papers: 'papiers réécrits',
   denounce: 'chargeur dénoncé', deed: 'haut fait', renown: 'réputation', drift: 'retour à l\'équilibre',
   council: 'conseil maritime', bigjob: 'grosse affaire', caught: 'prise de la douane',
 };

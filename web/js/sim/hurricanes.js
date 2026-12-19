@@ -17,6 +17,7 @@ import { stormOdds, STORM_SINK_BELOW } from './incidents.js';
 import { speedMod } from './tech.js';
 import { burnMod } from './equipment.js';
 import { depotStormHit, depotOf } from './depot.js';
+import { damage, pointCost } from './defects.js';
 
 const D = HOURS_PER_DAY;
 
@@ -113,8 +114,7 @@ function cargoLoss(state, ship, share) {
 }
 // Réparation de `points` de coque à partir de l'état `cond` (prix d'un chantier courant).
 function repairOf(state, ship, points, cond) {
-  const T = SHIP_TYPES[ship.type];
-  return points * T.price * 1e6 * 0.0011 * (1 + (100 - cond + points / 2) / 120) * eco.repairIndex(state);
+  return points * pointCost(SHIP_TYPES[ship.type], 1 + (100 - cond + points / 2) / 120) * eco.repairIndex(state);
 }
 // Livraisons qui comptent une date : un contrat, une affaire de l'ombre (le gang n'attend pas).
 function deliveries(state, ship) {
@@ -344,8 +344,10 @@ export function crossingHit(state, rng, ship, s) {
   if (!h || h.c !== 'cross' || h.hit) return null;
   h.hit = true;
   const f = h.f || HURRICANE.force;
-  const [lo, hi] = crossHull(ship, f), points = rng.range(lo, hi);
-  ship.condition = Math.max(0, ship.condition - points);
+  const [lo, hi] = crossHull(ship, f), before = ship.condition;
+  // Les dégâts entrent au carnet de la coque (sim/defects.js) ; un ouragan de force 10 ou plus fissure la structure.
+  const defects = damage(ship, 'coque', rng.range(lo, hi), rng, state.t, f >= 10 ? 'fissure' : null);
+  const points = before - ship.condition;
   let share = 0;
   const range = crossCargo(ship, f);
   if (range) {
@@ -353,7 +355,7 @@ export function crossingHit(state, rng, ship, s) {
     const d0 = ship.cargo.damage || 0;
     ship.cargo.damage = Math.min(0.9, d0 + share * (1 - d0));
   }
-  return { points, share, force: f };
+  return { points, share, force: f, defects };
 }
 
 // ---------- Ports fermés ----------

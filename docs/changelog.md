@@ -3,6 +3,49 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.050
+
+A ship's condition is now a **defects logbook**: each worn part shows its own issues, their effects at sea and which
+yard can fix them. Every sea of « Maître des mers » also gets its local shipowners, and rewritten papers are priced
+on the ship. Three rule changes are **not balance-tested** and wait for the next full balance pass: the defects
+logbook with its crew changes, the local shipowners (measured on one 16-game run only, played together with rival
+counters that are not in this release) and the new papers prices.
+
+### New
+
+- **Defects logbook (« Carnet d'avaries »):** the Escale tab opens on a list of defects in three parts (Coque,
+  Machines, Pont et sécurité), 28 in all. Condition stays one number: 100 %, minus 3 per minor defect and 6 per
+  serious one. Each defect has its own effect at sea (fuel, lost knots, loading time, more of one kind of incident),
+  and a minor defect left 6 months turns serious, with a warning 30 days before. Two new incidents come only from
+  defects: the ship takes a list, or loses all power and drifts. A visibly rusty hull costs 💚 −1 per call in
+  image-conscious ports.
+- **Inspections read the logbook:** a worn ship is boarded as before, but it is **immobilised** only for a defect
+  marked 🏛 (under the council's « Inspections dans tous les ports », a serious defect too). The logbook, the alerts
+  and the repair advice warn you before you sail.
+- **Yards by size:** a small yard fixes the deck and minor engine faults; a medium one adds the whole engine and minor
+  hull defects, and patches a serious hull defect back to minor at half price; a large one fixes everything. Each
+  yard is cheaper on one part. Tick the defects to repair, with quick chips and the condition after.
+- **Gear and crews look after their part:** the onboard workshop fixes a minor engine defect every week at sea,
+  nanomachines a minor defect every month up to their cap, and ice class keeps the keel safe in the ice. Spécialistes
+  de l'entretien: hull and deck wear −6 % per rank, and at rank 3 the crew fixes a minor deck defect every 14 days for
+  free. Mécaniciens experts: engine wear −6 % per rank, and their speed bonus is now +1.25 % per rank (was +1.5 %).
+- **A slimmer fuel pump** sits under the logbook; the header's condition tile opens the logbook and the fuel tile
+  opens the pump. Second-hand ships and the auction room show their logbook before you buy.
+- **Local shipowners in every sea:** each sea counts 200 000 t per port and per year of local traffic. A sea nobody
+  holds goes to the company that loads more than half of all its tonnes, the locals' included (shown in grey at the
+  end of each bar in « Les sept mers »). Keeping a sea is unchanged. This replaces the 100 000 t traffic floor.
+- **Rewritten papers are priced on the ship:** 3 % of the ship's value today (at least 100 k$), times the gang's going
+  rate, which swells and sometimes flares up (shown in words on the card and on each shady port's page). The
+  Mafia's friendship (Client, Ami, Famille) brings the price down everywhere. If the papers are traced, the ship is
+  held 30 days and then comes back clean. A stamp moves the order of the seas ▼0.5, papers ▼1.
+- **Ship type names open what the ship can carry:** click a type with its ▾ (broker, fleet, ship panel, Set sail,
+  auction) to see its goods, with the ones still to come greyed and dated.
+- **Next ship button:** ❯ after the ship's name opens the next ship of the same fleet (Shift: the previous one), and
+  Tab on a ship panel does the same.
+- **Equipment pictures in the ship panel header:** the fitted gear shows under ✎ ✕, with its effect on hover; a
+  click opens Chantier. Clicking the ship's name centres the map on it (the ◎ button is gone).
+- Older saves load (save version 9): every ship gets a logbook matching its condition.
+
 ## v0.049
 
 « Maître des mers » is simpler to follow: seven seas instead of sixteen regions, counted in tonnes, and a sea you

@@ -10,7 +10,7 @@ import { PORTS } from './data/ports.js';
 import { MapView } from './ui/map.js';
 import { h, $, money, toast, dialog, num1, dialogHooks, setFold } from './ui/dom.js';
 import { drawerIn, drawerOutCopy, panelSwapBegin, wipeTab, slideTabLine, applyMotionClass } from './ui/motion.js';
-import { shipPanel } from './ui/panel-ship.js';
+import { shipPanel, nextShip } from './ui/panel-ship.js';
 import { PANELS, buildWindow } from './ui/panels.js';
 import { titleScreen, hideScreen, endScreen } from './ui/screens.js';
 import { playIntro } from './ui/intro.js';
@@ -305,7 +305,7 @@ function renderPanel() {
     h('div.panel-head', { class: def.headArt ? 'has-art' : null, style: def.color ? { borderTopColor: def.color } : {} }, [
       app.ui.history?.length ? h('button.icon-btn.panel-back', { 'aria-label': 'Retour', title: 'Retour au panneau précédent', onclick: () => app.back() }, '←') : null,
       def.icon || (def.badge ? h('span.badge-wrap', { html: logoBadge(def.badge[0], def.badge[1], 44) }) : null),
-      h('div.panel-titles', [def.titleStamp ? h('div.panel-title-row', [h('h2', def.title), def.titleStamp]) : h('h2', def.title), def.subtitle ? h('div.panel-sub', { class: def.nameSub ? 'nm' : '' }, def.subtitle) : null]),
+      h('div.panel-titles', [def.titleStamp || def.titleNext ? h('div.panel-title-row', [h('h2', def.title), def.titleStamp, def.titleNext]) : h('h2', def.title), def.subtitle ? h('div.panel-sub', { class: def.nameSub ? 'nm' : '' }, def.subtitle) : null]),
       def.headArt || null, // dessin juste après le nom (plaque d'un port)
       h('div.panel-actions', [...(def.headerActions || []), h('button.icon-btn', { 'aria-label': 'Fermer', title: 'Fermer', onclick: app.close }, '✕')]),
     ]),
@@ -1598,8 +1598,11 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === 'Tab' && !document.querySelector('.dialog-wrap') && !app.sceneQueue.length) { e.preventDefault(); nextWaitingShip(e.shiftKey ? -1 : 1); }
 });
 
-// Tab : le navire suivant qui attend vos ordres (Maj+Tab : le précédent), dans l'ordre de la flotte.
+// Tab : sur la fiche d'un navire, le navire suivant de sa flotte, comme le bouton ❯ après son nom (demande du
+// propriétaire 2026-12-19) ; ailleurs, le navire suivant qui attend vos ordres. Maj+Tab : le précédent.
 function nextWaitingShip(dir) {
+  const ship = app.ui.panel?.type === 'ship' ? shipById(app.state, app.ui.panel.id) : null;
+  if (ship && shipsOf(app.state, ship.owner).length > 1) { nextShip(app, ship, dir); return; }
   const list = shipsOf(app.state, app.ui.activeCompany).filter(waitsForOrders);
   if (!list.length) { toast('Aucun navire n\'attend vos ordres.', { timeout: 2500 }); return; }
   const p = app.ui.panel, at = p?.type === 'ship' ? list.findIndex((s) => s.id === p.id) : -1;
