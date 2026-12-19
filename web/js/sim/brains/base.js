@@ -439,9 +439,9 @@ export class Expert {
   day(notes) {
     const { st, c } = this;
     if (c.bankrupt || st.over) return;
+    this.purseMonth(); // la bourse d'abord : le bénéfice du mois lui va avant de rembourser la dette (treasury)
     this.treasury();
     this.pact(); // la réunion des actionnaires, et la limite du pacte (sim/pact.js)
-    this.purseMonth();
     this.crew();
     this.equip();
     this.laidUp();
@@ -522,6 +522,18 @@ export class Expert {
     if (result > 0 && spare > 0 && !this.growing()) M.purse = (M.purse || 0) + result;
     M.purse = Math.max(0, Math.min(M.purse || 0, spare));
   }
+  // Le bénéfice gagné mais pas encore versé à la bourse (purseMonth le verse un mois après sa clôture) : quand la flotte ne
+  // grandit plus, la caisse le garde au lieu de rembourser la dette avec (choix du propriétaire, 2026-12-19, « Savings
+  // before debt » : avant, treasury remboursait chaque jour tout ce qui dépassait la sécurité et la bourse, et la bourse
+  // d'un dirigeant endetté restait à zéro). Le 1er, le mois d'avant vient d'être versé : seul le mois qui se clôt compte.
+  pending() {
+    const { st, c } = this, day = Math.floor(st.t / D);
+    if (this._pending?.day === day) return this._pending.v;
+    const res = (b) => (b ? Math.max(0, bookTotal(b) - (b.rachats || 0)) : 0);
+    const v = this.growing() ? 0 : res(c.month) + (dateOf(st.t).getUTCDate() === 1 ? 0 : res(c.lastMonth));
+    this._pending = { day, v };
+    return v;
+  }
   // Un compte à rebours court (le sien, ou celui d'un concurrent) : le plan et les contres peuvent prendre tout ce qui
   // dépasse la trésorerie de sécurité (les six derniers mois d'une victoire, ou ceux qui restent pour l'empêcher).
   sprint() {
@@ -558,14 +570,14 @@ export class Expert {
       const weak = idle.sort((a, b) => this.yieldOf(a.type, eco.ageYears(st, a), a.condition, eco.shipValue(st, a)).roi - this.yieldOf(b.type, eco.ageYears(st, b), b.condition, eco.shipValue(st, b)).roi)[0];
       if (weak && act.sellShip(st, this.ctx, weak.id).ok) this.note(`vend le ${weak.name} pour couvrir un découvert`);
     }
-    // La dette, un outil et pas un état : tout ce que la caisse a au-dessus de la sécurité et de la bourse du plan la
-    // rembourse (la ligne se tire de nouveau au prochain achat qui paie ses intérêts, bestListing). Au-dessus du plafond
-    // (une promesse rompue ou manquée l'abaisse, chaque navire vendu aussi), la bourse rembourse aussi, l'argent d'un navire
-    // vendu compris. Avant (2026-12-19), la caisse remboursait au-dessus de 6 M$ et deux mois de frais : les dirigeants
+    // La dette, un outil et pas un état : tout ce que la caisse a au-dessus de la sécurité, de la bourse du plan et du
+    // bénéfice qui va à la bourse (pending) la rembourse (la ligne se tire de nouveau au prochain achat qui paie ses
+    // intérêts, bestListing). Au-dessus du plafond (une promesse rompue ou manquée l'abaisse, chaque navire vendu aussi),
+    // la bourse rembourse aussi, l'argent d'un navire vendu compris. Avant (2026-12-19), la caisse remboursait au-dessus de 6 M$ et deux mois de frais : les dirigeants
     // restaient au bout de leur ligne, et Lucía, à 27-35 % d'intérêts (liste noire, confiance basse), y laissait tout son
     // bénéfice.
     const over = c.debt > creditLimit(st, c);
-    const keep = over ? this.safety() : this.brain.keepCash?.(this) ?? this.safety() + (this.mind.purse || 0);
+    const keep = over ? this.safety() : this.brain.keepCash?.(this) ?? this.safety() + (this.mind.purse || 0) + this.pending();
     if (c.debt > 0 && c.cash > keep) act.repay(st, this.cid, Math.min(c.debt, c.cash - keep));
   }
   // Équipage : le niveau voulu par le cerveau (par défaut : chevronné sur les navires chers ou récents), et les points
@@ -808,9 +820,12 @@ export class Expert {
   // À l'annonce (une fois par salon) : les inscrits, parmi les navires qui peuvent y être SHOW.aiLead jours avant. Un plan
   // qui lit la vertu (brain.virtueGain : ce qu'elle fait monter de son échelle) inscrit ceux qui en apportent le plus par
   // dollar, jusqu'à SHOW.max, payés par la bourse : la remise en état au chantier du salon et le travail perdu (SHOW.aiLead
-  // jours de ce que rapporte le navire) ; le Pavillon d'honneur en plus pour le plan qui le lit (brain.prizeGain). Les
-  // autres montrent leur plus beau navire tel quel (deux ancres au moins, comme l'IA, sim/boatshow.js aiEntries) : un mois
-  // sans fret, moins que K.tie de son année, un pas presque gratuit.
+  // jours de ce que rapporte le navire) ; le Pavillon d'honneur en plus pour le plan qui le lit (brain.prizeGain), avec
+  // l'équipe qui en passe la barre d'abord (ses navires aux plus d'ancres), même quand la vertu est à son plafond et
+  // qu'aucun navire seul ne la passe (choix du propriétaire, 2026-12-19, « Aim for a fifth deed » : avant, un navire sans
+  // vertu à gagner ne s'inscrivait pas, et « Grand pavois » ne venait jamais). Les autres montrent leur plus beau navire
+  // tel quel (deux ancres au moins, comme l'IA, sim/boatshow.js aiEntries) : un mois sans fret, moins que K.tie de son
+  // année, un pas presque gratuit.
   show() {
     const { st, ctx } = this, S = showOf(st), B = this.brain;
     if (!S || !showOpen(st) || this.mind.showY === S.year) return;
@@ -829,15 +844,23 @@ export class Expert {
     if (B.virtueGain) {
       // Le Pavillon d'honneur (brain.prizeGain) compte pour l'inscrit dont les ancres passent le total gagnant du dernier
       // salon (dit par le journal ; au premier salon, aucun repère : le premier inscrit).
-      const bar = st.boatShowLast?.best ?? 0;
+      const bar = Math.max(1, st.boatShowLast?.best ?? 0), purse = this.spendable();
+      const gain = (v, a) => B.virtueGain(this, v) + (B.prizeGain && a >= bar ? B.prizeGain(this, v) : 0);
+      const price = (r) => r.repair + r.work;
       let v = 0, a = 0;
-      for (const r of rows.sort((a, b) => b.v / (b.repair + b.work + 1) - a.v / (a.repair + a.work + 1))) {
+      const team = [];
+      for (const r of [...rows].sort((p, q) => q.a - p.a || price(p) - price(q))) {
+        if (team.length >= SHOW.max || team.reduce((s, t) => s + t.a, 0) >= bar) break;
+        team.push(r);
+      }
+      const tv = team.reduce((s, t) => s + t.v, 0), ta = team.reduce((s, t) => s + t.a, 0), tc = team.reduce((s, t) => s + price(t), 0);
+      if (B.prizeGain && ta >= bar && tc <= purse && gain(tv, ta) > 0) { picks.push(...team); v = tv; a = ta; cost = tc; }
+      for (const r of rows.sort((p, q) => q.v / (price(q) + 1) - p.v / (price(p) + 1))) {
         if (picks.length >= SHOW.max) break;
-        let g = B.virtueGain(this, v + r.v) - B.virtueGain(this, v);
-        if (B.prizeGain && a < Math.max(1, bar) && a + r.a >= bar) g += B.prizeGain(this, v + r.v);
-        const price = r.repair + r.work;
-        if (!(g > 0) || cost + price > this.spendable()) continue;
-        picks.push(r); v += r.v; a += r.a; cost += price;
+        if (picks.includes(r)) continue;
+        const g = gain(v + r.v, a + r.a) - gain(v, a);
+        if (!(g > 0) || cost + price(r) > purse) continue;
+        picks.push(r); v += r.v; a += r.a; cost += price(r);
       }
     } else {
       const r = rows.filter((x) => x.now >= 2).sort((a, b) => b.now - a.now || a.work - b.work)[0];
@@ -931,10 +954,15 @@ export class Expert {
       return b && budget / Math.max(1, b.l.price) > this.shipTarget() - n ? this.buyUsed(budget, ok, net) : this.buyUsed(budget, ok, score);
     }
     // Au-delà de la limite du pacte, tant que les frais de siège le permettent : un navire qui rapporte plus que ce qu'il
-    // fait prendre de plus aux actionnaires (leur part monte avec chaque navire au-delà, sim/pact.js cutShare).
+    // fait prendre de plus aux actionnaires (leur part monte avec chaque navire au-delà, sim/pact.js cutShare), et au moins
+    // K.better fois ce que rapporte le navire le plus faible, celui que la part ferait vendre ensuite (overLimit). Même
+    // barre qu'un remplacement (improve) : avant (choix du propriétaire, 2026-12-19), un dirigeant achetait puis revendait
+    // 20 à 44 navires par partie autour de sa limite.
     if (n < this.fleetTarget()) {
       const k = n + 1 - pactRoom(this.c), P = this.yearProfit();
-      const b = this.bestListing(budget, ok, (l, y) => (y.yearly > this.cutFor(k, y.yearly, P) ? net(l, y) : 0));
+      const kept = this.ships.filter((s) => !this.retire.has(s.id) && s.status !== 'laidup').map((s) => this.shipYearly(s));
+      const bar = kept.length ? Math.max(0, Math.min(...kept)) * this.K.better : 0;
+      const b = this.bestListing(budget, ok, (l, y) => (y.yearly > this.cutFor(k, y.yearly, P) && y.yearly >= bar ? net(l, y) : 0));
       if (b) { const ship = this.buyListing(b.l); if (ship) this.note(`au-delà de la limite du pacte (${k} de plus) : il rapporte plus que la part des actionnaires`); return ship; }
     }
     return this.improve(budget, ok, wish);

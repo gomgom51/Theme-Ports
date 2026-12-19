@@ -22,7 +22,7 @@
 import { PORTS, PORT_IDS } from '../../data/ports.js';
 import { SHIP_TYPES } from '../../data/ships.js';
 import { seaShares, seaTonnes, seaHeld, seaCap, SEA_RULE } from '../seas.js';
-import { seaOf } from '../regions.js';
+import { seaOf, seaAt } from '../regions.js';
 import { threatTo, recordReach, LEAD_RULE } from '../closeness.js';
 import { VICTORY, VICTORY_INFO, victoryOn } from '../victory.js';
 import { leaderSay } from '../leadersay.js';
@@ -200,8 +200,10 @@ export function counterDay(x) {
   if (!F || F.bankrupt) { x.mem.counter = null; return; }
   const step = 1 + Math.round(2 * k.e);
   if (k.kind === 'reputation') x.campaign(F, 'image', step, k.e >= 0.5);
-  else if (k.kind === 'domination') x.campaign(F, 'ships', step, k.e >= 0.5); // ses navires frappés : moins de quoi grossir (le niveau ouvre ses mers)
-  else if (k.kind === 'shadow') {
+  else if (k.kind === 'domination') {
+    x.campaign(F, 'ships', step, k.e >= 0.5); // ses navires frappés : moins de quoi grossir (le niveau ouvre ses mers)
+    bigHulls(x, k);
+  } else if (k.kind === 'shadow') {
     x.campaign(F, 'ships', step, k.e >= 0.5);
     // La douane prévenue de la cargaison noire d'un de ses navires (une fois par an et par concurrent, tipDarkCheck), payée
     // par la bourse.
@@ -213,6 +215,22 @@ export function counterDay(x) {
     if (k.record === 'familles') { const have = new Set(x.ships.map((s) => fam(s.type))); x.buyPlan((l) => !have.has(fam(l.type)), { why: 'contre' }); }
     if (k.record === 'armada') { const h = recordHolder(st, 'armada'); if (h && x.ships.length <= h.value) x.buyPlan(() => true, { why: 'contre', months: HONOURS.armadaDays / 30, score: (l, y) => y.yearly / Math.max(1, l.price) }); }
   }
+}
+// Contre « Seul maître à bord », à l'effort plein, une mer au partage : un gros navire de plus (plus lourd que la moyenne
+// de la flotte, le plus de tonnes de la mer par dollar, SEA_RULE : neuf compte plus, vieux moins), payé par la bourse à son
+// vrai prix (base.js buyPlan), un par regard (COUNTER.every). Choix du propriétaire, 2026-12-19, « Tonnage against the sole
+// master » : avant, ses concurrents n'avaient que 3 à 29 % de ses tonnes au départ de son compte à rebours, et aucune mer
+// ne lui était reprise.
+function bigHulls(x, k) {
+  const { st } = x;
+  if (k.e < 1 || k.sea == null || x.retire.keys().length || st.t - (x.mem.hullT ?? -1e9) < COUNTER.every * D) return;
+  const avg = x.ships.length ? x.ships.reduce((s, sh) => s + shipDwt(sh), 0) / x.ships.length : 0;
+  const ageK = (l) => (l.age <= SEA_RULE.young ? SEA_RULE.youngK : l.age > SEA_RULE.old ? SEA_RULE.oldK : 1);
+  const ok = (l) => shipDwt(l) > avg && (x.brain.buyFilter?.(x, l) ?? true);
+  const ship = x.buyPlan(ok, { why: 'contre', score: (l) => (shipDwt(l) * ageK(l)) / Math.max(1, l.price) });
+  if (!ship) return;
+  x.mem.hullT = st.t;
+  x.note(`achète le ${ship.name} pour porter des tonnes dans ${seaAt(k.sea).name} (contre ${st.companies[k.by]?.name})`);
 }
 // L'Armada visée : tous les navires au travail (pas de désarmement).
 export const counterKeepsWorking = (x) => x.mem.counter?.kind === 'legend' && x.mem.counter.record === 'armada';
