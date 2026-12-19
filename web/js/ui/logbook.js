@@ -204,7 +204,7 @@ export function logbookEl(app, ship, { tip = null, close = null, yardLine = true
         h('span.lb-part', PARTS[part].name),
         h('span.lb-count', { title: rows.length > 1 ? `${rows.length} avaries` : rows.length ? '1 avarie' : 'Aucune avarie' }, `${rows.length}`),
       ]),
-      spec === part ? h('div.lb-spec', h('span.tag.good', { title: `Ce chantier est spécialisé : ${PART_WORD[part]} ${pctOf(1 - DEFECT.specialty)} moins cher.` }, `spécialité d'ici · −${pctOf(1 - DEFECT.specialty)}`)) : null,
+      spec === part ? h('div.lb-spec', h('span.lb-tag.spec', { title: `Ce chantier est spécialisé : ${PART_WORD[part]} ${pctOf(1 - DEFECT.specialty)} moins cher.` }, `spécialité d'ici · −${pctOf(1 - DEFECT.specialty)}`)) : null,
       rows.length ? h('div.lb-rows', rows.map(row)) : h('p.lb-none', 'Rien à signaler.'),
       B[part].length ? h('div.lb-pluses', B[part].map(benefitEl)) : null,
     ]);
@@ -245,7 +245,7 @@ export function logbookEl(app, ship, { tip = null, close = null, yardLine = true
       if (r?.ok) { picks.delete(ship.id); close?.(); }
     });
     foot = h('div.lb-foot', [
-      quick('🏛', legal, 'Cocher ce qui ferait immobiliser le navire'),
+      quick('🏛 Inspecteurs', legal, 'Cocher les avaries 🏛 : celles qui feraient immobiliser le navire s\'il est inspecté'),
       quick('Graves', grave, 'Cocher les avaries graves et 🏛'),
       quick('Tout cocher', all, 'Cocher tout ce que ce chantier sait réparer'),
       pick.ids.size ? h('button.chip.small.ghost', { onclick: (ev) => { ev.preventDefault(); setPicks([]); } }, 'Décocher') : null,
