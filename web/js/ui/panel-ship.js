@@ -10,7 +10,7 @@ import { certFine, certOdds } from '../sim/incidents.js';
 import { GOODS, HOLDS, USEFUL_GOODS, OIL_GOODS, isCleanGood } from '../data/goods.js';
 import * as eco from '../sim/economy.js';
 import * as act from '../sim/actions.js';
-import { shipById, contractById, portName, creditLimit, interestRate, loanOwedAt } from '../sim/core.js';
+import { shipById, shipsOf, contractById, portName, creditLimit, interestRate, loanOwedAt } from '../sim/core.js';
 import { quoteSellNow, priceSwing, tradeVerdict, cargoUnitNow, tenderRoom, tenderSeen, lenderTerms, FINANCE, financedShare, loanRoom, lotAt, lotRoom, buyableStock, DUBIOUS, dubiousAt, dubiousStory, dubiousRisk } from '../sim/trade.js';
 import { weatherAt } from '../sim/events.js';
 import { skipOf, portStormOf, stormThe, HURRICANE } from '../sim/hurricanes.js';
@@ -218,6 +218,21 @@ function surveyLines(state, ship) {
   return out;
 }
 
+// Navire suivant de la même flotte (Maj : le précédent), dans l'ordre de la flotte : le bouton après le nom et Tab
+// sur une fiche de navire (demande du propriétaire 2026-12-19). Ailleurs, Tab garde le navire qui attend vos ordres.
+export function nextShip(app, ship, dir = 1) {
+  const list = shipsOf(app.state, ship.owner);
+  if (list.length < 2) return;
+  const at = list.findIndex((s) => s.id === ship.id);
+  const next = list[(at + dir + list.length) % list.length];
+  app.open('ship', next.id);
+  app.focusShip(next.id, { quiet: true });
+}
+function nextShipBtn(app, ship) {
+  if (shipsOf(app.state, ship.owner).length < 2) return null;
+  return h('button.icon-btn.ship-next', { title: 'Navire suivant (Tab ; Maj+Tab : le précédent)', 'aria-label': 'Navire suivant', onclick: (e) => nextShip(app, ship, e.shiftKey ? -1 : 1) }, '❯');
+}
+
 export function shipPanel(app, id, tab) {
   const { state, ctx } = app;
   const ship = shipById(state, id);
@@ -264,9 +279,10 @@ export function shipPanel(app, id, tab) {
   ]);
 
   const titleStamp = embargoStamp(state, ship); // navire marqué par un embargo : tampon à côté du nom
+  const titleNext = nextShipBtn(app, ship); // le navire suivant de la même flotte, après le nom (et le tampon)
   if (!mine) {
     return {
-      title: ship.name, titleStamp, subtitle: `${T.name} — ${company.name}`, color: company.color,
+      title: ship.name, titleStamp, titleNext, subtitle: `${T.name} — ${company.name}`, color: company.color,
       body: h('div', [header, shipDetails(state, ship), h('p.muted', 'Ce navire appartient à une autre compagnie.')]),
     };
   }
@@ -307,6 +323,7 @@ export function shipPanel(app, id, tab) {
   return {
     title: ship.name,
     titleStamp,
+    titleNext,
     subtitle: `${T.name} — ${company.name}`,
     color: company.color,
     badge: [company.logo, company.color],
