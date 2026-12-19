@@ -64,6 +64,10 @@ before `techShow`.
   per year (`rand01(seed, 'salon', year)`), never the same port twice in a row. News (opportunities topic), a note for
   each human (toast with « Inscrire »), a card in the opportunity column (`kind: 'show'`, outside the open cap), and in
   the important notifications an info line for your entries plus a watch line for each entered ship that cannot make it.
+- **Reminder a month before** (`SHOW.remind`, 30 days; `remindShow`, once per show: `boatShow.told`, already set when
+  the show is announced less than a month ahead): the card comes back in the opportunity column even if you closed it,
+  arriving with the FLASH and the opportunity sound, and a toast says « Salon naval à … dans 30 jours » with your number
+  of entries (« Voir ») or « aucun navire inscrit » (« Inscrire »). Same `boatshow` note with `remind: true`.
 - **Up to `SHOW.max` (3) ships per company.** A ship parades if it is at the quay in the show port (not seized or
   hijacked) at the first daily step of 1 January, so « à quai avant le 1er janvier »; it is free to leave after. Missing
   it costs nothing (rule 1). `enterShow` / `leaveShow`; `canEnter` refuses a laid-up or held ship, one too big for the
@@ -745,3 +749,6 @@ above say how the code does it). Keep them up to date with the code like the res
   up without the player to make his own suspense ». Virtue lost: built on the recommended option (winners lose all
   their show virtue, the others keep theirs), pick pending on his card. For the picture he picked the scenes thread's « lock gates jammed »
   (ships waiting in the lock basin behind a gate with a broken capstan), so the sabotage is shown as « Saboter l'écluse ».
+- **Reminder a month before** (Clement 2026-12-19, 14:56 UTC): « make the salon du bateau as an opportunity 1 month
+  prior (on top of the initial message). That would help keeping an eye on it. » The card already shows from the
+  announcement; a month before it comes back (even if closed) with the FLASH, plus a reminder of your entries.

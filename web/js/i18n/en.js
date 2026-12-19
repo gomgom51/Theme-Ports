@@ -6801,6 +6801,8 @@ export default {
   "💚 jusqu'à +{0}": "💚 up to +{0}",
   "Défilé du salon naval": "Ship show parade",
   "Salon naval à {0} le 1er janvier : {1} navire{2} inscrit{3}, à quai avant le jour dit.": "Ship show in {0} on 1 January: {1} ship{2} entered, at the quay before the day.",
+  "Salon naval à {0} dans {1} jours : {2} navire{3} inscrit{4}.": "Ship show in {0} in {1} days: {2} ship{3} entered.",
+  "Salon naval à {0} dans {1} jours : aucun navire inscrit.": "Ship show in {0} in {1} days: no ship entered.",
   "Salon naval": "Ship show",
   "{0} inscrit{1}": "{0} entered",
   "Le {0} ne sera pas à {1} pour le salon naval du 1er janvier.": "The {0} won't be in {1} for the ship show on 1 January.",

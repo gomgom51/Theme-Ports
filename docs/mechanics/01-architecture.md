@@ -75,7 +75,7 @@ dailyMarketUpdate → dailyEvents (+ eventOpps: tenders / lots an event asks for
 → shadowDaily (blacklist) → iceDaily → endHullBans (fragile-coast tanker bans that end) → darkDaily (aftermath, disasters)
 → mafiaDaily (Mafia loans due, late envelopes, favours found that lapse; sim/mafia.js) → bigDaily → brawlDaily (crew brawls between rival ships in port, sim/brawl.js)
 → tradeDaily (tenders, bargain and dubious lots) → auctionDaily (ship auction) → yardDealDaily (cancelled yard order, `sim/yarddeal.js`) → loansDaily
-→ homeDaily (family rival, family contracts, shadow lender) → boatShowDaily (the Salon naval parade: announced in November, judged on 1 January, `boatshow` note; sim/boatshow.js, [15](15-victories-honours.md)) → techShow (1 January: the yards' new step, `techshow` note) → goodsArrive (a future good's arrival day: news, `newgood` note)
+→ homeDaily (family rival, family contracts, shadow lender) → boatShowDaily (the Salon naval parade: announced in November, a reminder a month before, judged on 1 January, `boatshow` note; sim/boatshow.js, [15](15-victories-honours.md)) → techShow (1 January: the yards' new step, `techshow` note) → goodsArrive (a future good's arrival day: news, `newgood` note)
 → gearArrives (a future equipment's day, `state.gearOpen`: news, `newgear` note, film `newGear`; [07](07-ships-crew-equipment.md))
 → worksDaily (Grands travaux announced and opened, `works` note, opening film `portWorks` from `ui/portworks.js`; [02](02-ports-and-flags.md))
 → per ship: insurance premium, crew wages, opex (laid up: crew ×0.2, opex ×0.3), captain's fee (`ordersDaily`),

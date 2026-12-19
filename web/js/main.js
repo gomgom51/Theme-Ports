@@ -948,11 +948,14 @@ function handleNotes(notes) {
       continue;
     }
     // Défilé du salon naval annoncé (sim/boatshow.js) : la nouvelle, « Inscrire » ouvre la fenêtre des inscriptions ; la
-    // carte reste dans la colonne des opportunités jusqu'au 1er janvier.
+    // carte reste dans la colonne des opportunités jusqu'au 1er janvier. Le rappel, un mois avant (n.remind) : la carte
+    // revient même fermée et arrive avec son flash ; « Voir » si vous avez déjà des inscrits.
     if (n.kind === 'boatshow') {
+      if (n.remind) delete app.state.companies[n.company]?.dismissedOpps?.[`show:${n.year}`];
       if (n.company !== app.ui.activeCompany) continue;
       app.audio.play('opportunity');
-      toast(n.text, { kind: 'info', timeout: 15000, action: 'Inscrire', onAction: () => boatShowDialog(app) });
+      if (n.remind) breakingNews(app, n.company, `show:${n.year}`);
+      toast(n.text, { kind: 'info', timeout: 15000, action: n.entered ? 'Voir' : 'Inscrire', onAction: () => boatShowDialog(app) });
       continue;
     }
     // Salon naval de janvier (course technologique) : la fenêtre de l'année, « Voir » ouvre l'onglet Neuf. L'année d'un
