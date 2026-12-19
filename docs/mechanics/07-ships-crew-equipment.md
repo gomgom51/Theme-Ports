@@ -122,7 +122,7 @@ bidder wins (news). The AI does not take part. Ship name: `pickShipName`, regist
 ## Broker cards (`ui/panels.js`, `ui/shiproles.js`)
 
 **What a ship type can carry** (`typePick` in `ui/cargolist.js`, owner's pick 2026-12-19, « A : liste courte »): every
-ship type name is a button with a small drawn ⌄ (`arrow('down')`). That covers the broker's tag on Occasion and Vendre cards, the category tag on Neuf cards, the type
+ship type name is a button with a ▾. That covers the broker's tag on Occasion and Vendre cards, the category tag on Neuf cards, the type
 in the fleet list and the yard orders, the ship panel's subtitle, the caption of the Appareiller sheet and the auction window. A
 click opens a small menu listing, one per line with its icon, each good whose `holds` meet the type's `holds`
 (`GOODS` / `SHIP_TYPES`). Future goods follow under « Plus tard, sous contrat ». Each one shows its arrival date if this ship's

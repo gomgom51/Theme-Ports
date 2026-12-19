@@ -227,9 +227,6 @@ b.nm, .panel-sub.nm { font-weight: 700; }
   display: inline-flex; align-items: center; justify-content: center;
 }
 .icon-btn:hover { border-color: var(--teal); }
-/* Flèches dessinées (arrow() dans dom.js) : un seul trait d'encre, à la taille du texte, pour ← ‹ › ⌄ ⌃ partout. */
-.arrow { display: inline-flex; width: 1em; height: 1em; vertical-align: -0.14em; flex: none; }
-.arrow svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 /* Musique (choix du propriétaire, 2026-12-07) : la note du juke-box ; coupée, un trait rouge cerné d'encre la barre,
    comme la croix de 🔇, sans griser la note (le gris dit « indisponible »). */
 .hud-music { position: relative; }
@@ -529,7 +526,7 @@ html.no-motion .so-float.gone { display: none; }
 }
 .panel-head .badge-wrap { display: inline-flex; flex: none; }
 .panel-titles { flex: 1; min-width: 0; }
-.panel-back { flex: none; font-size: 19px; }
+.panel-back { flex: none; font-size: 19px; font-weight: 800; }
 .panel-titles h2 { font-size: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .panel-title-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .panel-title-row h2 { min-width: 0; }
@@ -541,11 +538,11 @@ html.no-motion .so-float.gone { display: none; }
   transform: rotate(-6deg); opacity: 0.88; white-space: nowrap; cursor: help; vertical-align: 1px;
 }
 .panel-title-row .embargo-stamp { font-size: 14px; padding: 4px 8px 3px; }
-/* ‹ › navire précédent / suivant de la même flotte (Maj+Tab / Tab) : ‹ juste avant le bloc du nom, › après le nom
-   (et après le tampon Embargo s'il y en a un). Même trait et même taille que ← retour. */
-.ship-flip { font-size: 19px; }
+/* ❮ ❯ navire précédent / suivant de la même flotte (Maj+Tab / Tab) : ❮ juste avant le nom, ❯ après le nom (et après
+   le tampon Embargo s'il y en a un). Même bouton, même forme, sur la ligne du nom. */
+.ship-flip { font-size: 15px; }
 .panel-titles.has-prev { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; align-items: center; }
-.panel-titles.has-prev > .ship-flip { grid-row: 1; }
+.panel-titles.has-prev > .ship-flip { grid-row: 1; grid-column: 1; }
 .panel-titles.has-prev > :not(.ship-flip) { grid-column: 2; }
 /* Dessin juste après le nom et le sous-titre (plaque d'un port) : le bloc du nom ne s'étire plus, les boutons restent à droite. */
 .panel-head.has-art .panel-titles { flex: 0 1 auto; }
@@ -1103,7 +1100,7 @@ html.no-motion .sal-reveal { animation: none; }
 .tag.gold { color: #8a5a00; border-color: #e0b84a; background: #fff4cf; }
 /* Nom d'un type de navire cliquable : ce qu'il peut transporter (ui/cargolist.js). */
 .type-pick { cursor: pointer; }
-.type-pick .type-caret { margin-left: 3px; opacity: 0.6; }
+.type-pick .type-caret { margin-left: 3px; font-size: 0.85em; opacity: 0.6; }
 .type-pick:not(.tag):hover > span:first-child { text-decoration: underline dotted; text-underline-offset: 2px; }
 .tag.type-pick:hover, .tag.type-pick:focus-visible { border-color: var(--teal); color: var(--teal); }
 .tag.type-pick.open { border-color: var(--teal); color: var(--teal); background: #e3f0ef; box-shadow: 0 0 0 1px var(--teal); }

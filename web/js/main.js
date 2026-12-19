@@ -8,7 +8,7 @@ import { shipsOf, shipById, netWorth, assetWorth, standing, repLimit, portName, 
 import { repQuote } from './ui/reputation.js';
 import { PORTS } from './data/ports.js';
 import { MapView } from './ui/map.js';
-import { h, $, money, toast, dialog, num1, dialogHooks, setFold, arrow } from './ui/dom.js';
+import { h, $, money, toast, dialog, num1, dialogHooks, setFold } from './ui/dom.js';
 import { drawerIn, drawerOutCopy, panelSwapBegin, wipeTab, slideTabLine, applyMotionClass } from './ui/motion.js';
 import { shipPanel, nextShip } from './ui/panel-ship.js';
 import { PANELS, buildWindow } from './ui/panels.js';
@@ -306,9 +306,9 @@ function renderPanel() {
 
   panelEl.replaceChildren(...[
     h('div.panel-head', { class: def.headArt ? 'has-art' : null, style: def.color ? { borderTopColor: def.color } : {} }, [
-      app.ui.history?.length ? h('button.icon-btn.panel-back', { 'aria-label': 'Retour', title: 'Retour au panneau précédent', onclick: () => app.back() }, arrow('back')) : null,
+      app.ui.history?.length ? h('button.icon-btn.panel-back', { 'aria-label': 'Retour', title: 'Retour au panneau précédent', onclick: () => app.back() }, '←') : null,
       def.icon || (def.badge ? h('span.badge-wrap', { html: logoBadge(def.badge[0], def.badge[1], 44) }) : null),
-      // ‹ navire précédent (def.titlePrev) : colonne à gauche du nom, à sa hauteur ; la ligne du type reste alignée sous le nom.
+      // ❮ navire précédent (def.titlePrev) : colonne à gauche du nom, à sa hauteur ; la ligne du type reste alignée sous le nom.
       h('div.panel-titles', { class: def.titlePrev ? 'has-prev' : null }, [def.titlePrev || null, def.titleStamp || def.titleNext ? h('div.panel-title-row', [h('h2', def.title), def.titleStamp, def.titleNext]) : h('h2', def.title), def.subtitle ? h('div.panel-sub', { class: def.nameSub ? 'nm' : '' }, def.subtitle) : null]),
       def.headArt || null, // dessin juste après le nom (plaque d'un port)
       h('div.panel-actions', [...(def.headerActions || []), h('button.icon-btn', { 'aria-label': 'Fermer', title: 'Fermer', onclick: app.close }, '✕')]),

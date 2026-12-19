@@ -199,17 +199,11 @@ Money blows (owner's rule 2026-12-04: fines, seizures, sinking, oil spill, bank 
 set `app.moneyHold`: time stays stopped after the scene closes, auto-pause or not, until the player restarts it
 (see [12](12-finance-bank.md)). **Tab** opens the next waiting ship (Shift+Tab the
 previous; not while typing or with a window open), or says none is waiting. On a ship's sheet, Tab opens the next
-ship of that ship's fleet instead, waiting or not, like the **›** button after the ship's name (after the Embargo stamp
-when there is one); the **‹** button just before the name opens the previous one, like Shift+Tab (`nextShip` /
-`shipFlipBtns` in `ui/panel-ship.js`, owner's ask 2026-12-19, ‹ › pair picked the same night; the ‹ sits in a grid
-column of `.panel-titles.has-prev` so the type line stays under the name; a rival's sheet goes through that rival's
-fleet; no buttons for a lone ship).
-
-**Drawn arrows** (owner's pick 2026-12-19, « harmoniser les flèches »): `arrow(kind)` in `ui/dom.js` draws one SVG
-stroke at the text size (`.arrow` in `style.css`, stroke 2.4 on a 24 grid, ink colour, about the weight of ✕ and ✎)
-for ← back (every panel's `.panel-back`), ‹ › previous / next ship, ⌄ on the ship type buttons (`typePick`), ⌄ / ⌃ on
-« Opportunités » and the chevrons of the setup screen's port folds. A new arrow next to these uses `arrow()` too, not a
-font glyph.
+ship of that ship's fleet instead, waiting or not, like the **❯** button after the ship's name (after the Embargo stamp
+when there is one); the **❮** button just before the name, same button and same shape on the same line, opens the
+previous one, like Shift+Tab (`nextShip` / `shipFlipBtns` in `ui/panel-ship.js`, owner's ask 2026-12-19, ❮ ❯ pair
+picked the same night; the ❮ sits in a grid column of `.panel-titles.has-prev` so the type line stays under the name;
+a rival's sheet goes through that rival's fleet; no buttons for a lone ship).
 
 The **important notifications** panel (rule 1) is `ui/alerts.js`: it recomputes from state
 (uninsured ships, held/seized ships, low fuel, overdraft, loans due, threats, lender quota…).

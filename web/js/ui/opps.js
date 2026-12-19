@@ -18,7 +18,7 @@ import { yardBrand } from './yards.js';
 import { yardMark } from './yardlogos.js';
 import { optionName } from './tech.js';
 import { BUILD_OPTIONS } from '../data/tech.js';
-import { h, money, tonnes, date, days, pct, pctOf, numMax1, arrow } from './dom.js';
+import { h, money, tonnes, date, days, pct, pctOf, numMax1 } from './dom.js';
 import { etaOf } from './panel-ship.js';
 import { logoBadge } from './logos.js';
 import { localRect, viewport } from './scale.js';
@@ -481,7 +481,7 @@ export function renderOpps(app) {
   const dismiss = (k) => { (co.dismissedOpps ??= {})[k] = state.t; redraw(); };
   const CARDS = { show: boatShowCard, tender: tenderCard, lot: lotCard, dubious: dubiousCard, auction: auctionCard, yarddeal: yardDealCard, lead: leadCard, aid: aidCard };
   root.replaceChildren(
-    h('button.opps-toggle', { type: 'button', 'data-guide': 'opps', 'aria-expanded': collapsed ? 'false' : 'true', onclick: toggle }, [h('span', `Opportunités (${list.length})`), ' ', arrow(collapsed ? 'up' : 'down')]),
+    h('button.opps-toggle', { type: 'button', 'data-guide': 'opps', 'aria-expanded': collapsed ? 'false' : 'true', onclick: toggle }, [h('span', `Opportunités (${list.length})`), ' ', h('span', collapsed ? '▴' : '▾')]),
     // Ouvertes à votre portée, puis hors de portée (grisées : aucun navire ne peut s'en charger), puis terminées.
     ...(collapsed ? [] : list.map((o) => ({ o, k: CARDS[o.kind](app, o) }))
       .map((x) => ({ ...x, rank: x.o.open === false ? 2 : x.k.reach === false ? 1 : 0 })).sort((a, b) => a.rank - b.rank).map(({ o, k, rank }) => {

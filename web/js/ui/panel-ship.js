@@ -17,7 +17,7 @@ import { skipOf, portStormOf, stormThe, HURRICANE } from '../sim/hurricanes.js';
 import { hurricaneWindow, hurricaneSetting, stormPill, portStormText, portStormTag } from './hurricane.js';
 import { pointAlong } from '../sim/routing.js';
 import { CANAL_NAMES } from '../sim/context.js';
-import { h, money, tonnes, num, num1, numMax1, pct, pctOf, date, duration, days, bar, confirmBox, promptBox, dialog, searchBox, fold, arrow } from './dom.js';
+import { h, money, tonnes, num, num1, numMax1, pct, pctOf, date, duration, days, bar, confirmBox, promptBox, dialog, searchBox, fold } from './dom.js';
 import { artForShip } from './shipart.js';
 import { SHIP_ART } from './shipshapes.js';
 import { shipStats, radarEl } from './radar.js';
@@ -233,12 +233,12 @@ export function nextShip(app, ship, dir = 1) {
   app.open('ship', next.id);
   app.focusShip(next.id, { quiet: true });
 }
-// ‹ › autour du nom, du même trait que ← retour (choix du propriétaire 2026-12-19, option B).
+// ❮ ❯ autour du nom, même bouton, même forme, sur la ligne du nom (choix du propriétaire 2026-12-19, option B).
 function shipFlipBtns(app, ship) {
   if (shipsOf(app.state, ship.owner).length < 2) return {};
   return {
-    titlePrev: h('button.icon-btn.ship-flip', { title: 'Navire précédent (Maj+Tab)', 'aria-label': 'Navire précédent', onclick: () => nextShip(app, ship, -1) }, arrow('prev')),
-    titleNext: h('button.icon-btn.ship-flip', { title: 'Navire suivant (Tab)', 'aria-label': 'Navire suivant', onclick: () => nextShip(app, ship, 1) }, arrow('next')),
+    titlePrev: h('button.icon-btn.ship-flip', { title: 'Navire précédent (Maj+Tab)', 'aria-label': 'Navire précédent', onclick: () => nextShip(app, ship, -1) }, '❮'),
+    titleNext: h('button.icon-btn.ship-flip', { title: 'Navire suivant (Tab)', 'aria-label': 'Navire suivant', onclick: () => nextShip(app, ship, 1) }, '❯'),
   };
 }
 
@@ -305,7 +305,7 @@ export function shipPanel(app, id, tab) {
   ]);
 
   const titleStamp = embargoStamp(state, ship); // navire marqué par un embargo : tampon à côté du nom
-  const { titlePrev, titleNext } = shipFlipBtns(app, ship); // ‹ avant le nom, › après le nom (et le tampon)
+  const { titlePrev, titleNext } = shipFlipBtns(app, ship); // ❮ avant le nom, ❯ après le nom (et le tampon)
   if (!mine) {
     return {
       title: shipTitle(app, ship), titleStamp, titlePrev, titleNext, subtitle: [typePick(state, 'span', T.name, ship.type, { gen: ship.gen || 0, key: `h${ship.id}` }), ` — ${company.name}`], color: company.color,
