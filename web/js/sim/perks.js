@@ -16,6 +16,7 @@ export const PERKS = {
   loan: 0.02,      // Le Juste : intérêt de la banque en moins (2 points)
   crewXp: 2,       // École de la mer : points d'expérience d'un nouvel équipage
   pirates: 0.5,    // Corsaire : × la fréquence des attaques de pirates
+  press: 0.5,      // Grand pavois : part des points d'une campagne de presse en moins (fixée au lancement de la campagne)
   // Records
   freeShips: 1,    // L'Armada : navires de plus sans frais de siège
   tenderDays: 1,   // L'ami des villes : jours d'avance sur chaque nouvel appel d'offres
@@ -52,6 +53,8 @@ export const crewStart = (company) => (hasDeed(company, 'ecole') ? PERKS.crewXp 
 export const imageTop = (company) => hasDeed(company, 'merspropres');
 // Corsaire : attaques de pirates deux fois moins fréquentes.
 export const piratesK = (company) => (hasDeed(company, 'pirates') ? PERKS.pirates : 1);
+// Grand pavois : une campagne de presse (front de l'image) frappe moitié moins fort la compagnie qui le tient.
+export const pressK = (company) => (hasDeed(company, 'pavois') ? 1 - PERKS.press : 1);
 
 // ---------- Records (au détenteur du moment) ----------
 // L'Armada : navires de plus sans frais de siège.
