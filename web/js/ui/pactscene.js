@@ -79,11 +79,11 @@ function close(g, fn) { g.save(); g.scale(2, 2); g.translate(-50, -30); fn(); g.
 function blackCut(g, t, a, b) { const d = Math.min(Math.abs(t - a), Math.abs(t - b)); if (d < 0.12) { g.globalAlpha = 1 - d / 0.12; R(g, 0, 0, W, H, '#000'); g.globalAlpha = 1; } }
 // La croix rouge sur un navire de la feuille (q = 0..1 : le premier trait, puis le second), soulignée de sombre pour
 // rester lisible sur une coque rouge.
-// Un navire repris : barré d'un trait rouge à travers la coque, puis il pâlit en contour gris (aussi lisible sur
+// Un navire repris : il pâlit en contour gris, puis un trait rouge le barre à travers la coque (aussi lisible sur
 // une compagnie rouge : le navire barré n'est plus à ses couleurs).
-function strike(g, x, y, q) {
-  if (q >= 1) { R(g, x, y, 6, 5, PAPER); mini(g, x, y, '#8a8272', 'ghost'); }
-  const w = Math.round(8 * clamp01(q)); if (w > 0) R(g, x - 1, y + 3, w, 1, RED);
+function strike(g, x, y, q) { // le navire pâlit d'abord, puis le trait passe : rouge sur gris, jamais rouge sur rouge
+  if (q > 0) { R(g, x, y, 6, 5, PAPER); mini(g, x, y, '#8a8272', 'ghost'); }
+  const w = Math.round(8 * clamp01((q - 0.25) / 0.75)); if (w > 0) R(g, x - 1, y + 3, w, 1, RED);
 }
 // La main au stylo (encre) ou au crayon rouge, posée sur la feuille ; px, py : la pointe.
 function pen(g, px, py, red) {
@@ -206,7 +206,7 @@ const KINDS = {
         R(g, x, y, 32, 22, PAPER); R(g, x + 31, y, 1, 22, PAPER_D); R(g, x, y, 32, 3, BOARD); R(g, x, y + 3, 32, 1, GOLD_D);
         const icon = [ // les quatre sortes : le bénéfice (barres qui montent), le respect (une pierre d'or taillée), le dividende (des pièces), les honneurs (une médaille)
           (ix, iy) => { R(g, ix, iy + 3, 1, 1, '#3a7a4a'); R(g, ix + 1, iy + 2, 1, 2, '#3a7a4a'); R(g, ix + 2, iy, 1, 4, '#3a7a4a'); },
-          (ix, iy) => { R(g, ix, iy + 1, 3, 1, GOLD); R(g, ix, iy + 1, 1, 1, '#fff2b0'); R(g, ix - 1, iy + 2, 5, 1, GOLD_D); R(g, ix + 1, iy + 3, 1, 1, GOLD_D); },
+          (ix, iy) => { R(g, ix, iy, 3, 1, GOLD); R(g, ix, iy, 1, 1, '#fff2b0'); R(g, ix - 1, iy + 1, 5, 1, GOLD); R(g, ix, iy + 2, 3, 1, GOLD_D); R(g, ix + 1, iy + 3, 1, 1, GOLD_D); },
           (ix, iy) => { R(g, ix, iy + 2, 3, 2, GOLD_D); R(g, ix, iy + 1, 3, 1, GOLD); R(g, ix, iy + 3, 3, 1, '#a88030'); },
           (ix, iy) => { R(g, ix + 1, iy, 1, 2, '#2c6fbb'); R(g, ix, iy + 2, 3, 2, GOLD); },
         ];
