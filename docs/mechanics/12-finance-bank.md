@@ -135,8 +135,8 @@ above say how the code does it). Keep them up to date with the code like the res
 - Head-office costs (owner's pick 2026-12-08, "handling 20 ships or more can quickly become a nightmare for a playing
   human"; mechanics doc 12): twelve ships free, each ship beyond costs 250 k$ a month more than the one before (15 ships
   1.5 M$ a month, 20 ships 9 M$), shown before every purchase (broker, auction, buyout window, Office → Finances). The
-  fleet-size requirements came down with it: Armada from 18 (26; owner's pick 2026-12-10: kept 6 months, the whole fleet at work at the same time twice, so it
-  can't be bought in a day), École de la mer 12 (16); the shadow fleet's ship count (10, was 16) went with the 7-year hold (2026-12-09).
+  fleet-size requirements came down with it: Armada 18 (26 before; owner's pick 2026-12-10: kept 6 months, the whole fleet at work at the same time twice, so it
+  can't be bought in a day; 15 since the owner's pick of 2026-12-19, as most games end between years 5 and 10), École de la mer 12 (16); the shadow fleet's ship count (10, was 16) went with the 7-year hold (2026-12-09).
   A human buyer picks which of a bought company's ships to keep, the rest is sold the same day (rule 2). Rivals give
   themselves a ship limit from what one ship earns and trade up instead of adding ships. Lessons (measured): at 100 k$ a
   step a twentieth ship still pays from year 8, so the step must sit near what a mid-game ship earns; any fleet-size

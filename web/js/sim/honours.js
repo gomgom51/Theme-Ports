@@ -45,10 +45,11 @@ export const HONOURS = {
   cleanDays: 540, cleanShips: 12, cleanDeliveries: 150,
   handsYears: 2, justLoss: 15, // « Le Juste » : 2 ans propres ; perdu au premier écart avec 15 de vertu, regagné après 2 ans (choix du propriétaire 2026-12-09)
   seasYears: 2, seasDeliveries: 100, // des années sans transporter de cargaison polluante (avec de l'activité) ; 2 ans : choix du propriétaire 2026-12-10 (3 le 2026-12-09, 4 avant)
-  armada: 18, streak: 320, families: 7, goods: 15,
+  armada: 15, streak: 320, families: 7, goods: 15,
   // L'Armada (choix du propriétaire 2026-12-10) : la flotte gardée armadaDays jours sans descendre sous sa taille, tous ses
   // navires au travail en même temps (en mer, au chargement ou au déchargement) au moins armadaBusy jours. Une flotte
-  // achetée d'un coup pour prendre le record ne suffit plus.
+  // achetée d'un coup pour prendre le record ne suffit plus. 15 navires (choix du propriétaire 2026-12-19, 18 avant) : la
+  // plupart des parties se finissent entre 5 et 10 ans, et 18 navires ne venaient à personne avec une flotte qui grandit lentement.
   armadaDays: 180, armadaBusy: 2,
   // L'ami des villes, Le coup de l'année, Le brise-glace (proposés au propriétaire le 2026-11-29, mesurés sur 16 parties
   // entre IA : 7 gagnées, médiane 9,7 ans, légende 5, réputation 2).
