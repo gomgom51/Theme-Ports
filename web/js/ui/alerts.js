@@ -23,6 +23,7 @@ import { openCase } from './shady.js';
 import { openRansom } from './piracy.js';
 import { plotAlerts, jettisonDialog, inviteDialog } from './plots.js';
 import { councilAlerts, councilDialog } from './council.js';
+import { boatShowAlerts, boatShowDialog } from './boatshow.js';
 import { counterDialog, bidDialog } from './rivals.js';
 import { pendingBid, ownBid, canTakeover, takeoverOdds, mayBuy, sizeRatio, outOfTakeovers, TAKEOVER } from '../sim/takeover.js';
 import { BLACKLIST, shadowCreditFull } from '../sim/shadow.js';
@@ -280,6 +281,7 @@ export function computeAlerts(state, ctx, companyId) {
   }
   plotAlerts(state, companyId, (level, icon, text, target, short) => add(level, icon, text, target?.plot != null ? null : target, short));
   councilAlerts(state, companyId, add); // conseil maritime : votre mesure à choisir, la mesure annoncée ou en cours
+  boatShowAlerts(state, ctx, companyId, add); // défilé du salon naval : vos inscrits, ceux qui n'y seront pas à temps
   bigAlerts(state, companyId, add); // grosses affaires : la vôtre, et les rumeurs (guetter, jeter la cargaison)
   // Coups de la famille en cours (sim/family.js) : les vôtres, et ceux d'une compagnie de l'ombre (ce qu'ils coupent, jusqu'à quand).
   for (const o of state.companies) for (const id of FAMILY_IDS) {
@@ -369,7 +371,7 @@ export function alertsPanel(app) {
   // ôté, « victoire le 24 févr. » se lisait comme cette année.
   const yr = +(date(app.state.t).match(/\d{4}/) || [0])[0];
   const near = (txt) => txt.replace(new RegExp(` ${yr}\\b`, 'g'), '');
-  const go = (a) => { if (a.target.ransom != null) openRansom(app, a.target.ransom); else if (a.target.customs != null) openCase(app, a.target.customs); else if (a.target.invite != null) inviteDialog(app, a.target.invite); else if (a.target.council) councilDialog(app); else if (a.target.counter != null) counterDialog(app, a.target.counter); else if (a.target.bid != null) bidDialog(app, a.target.bid); else if (a.target.jettison != null) jettisonDialog(app, a.target.jettison); else if (a.target.bigWatch != null) watchDialog(app, a.target.bigWatch); else if (a.target.bigDump != null) dumpDialog(app, a.target.bigDump); else if (a.target.seized != null) seizedDialog(app, a.target.seized); else if (a.target.vendetta != null) vendettaDialog(app, a.target.vendetta); else if (a.target.ship != null) { app.open('ship', a.target.ship, a.target.tab ?? null); app.focusShip(a.target.ship); } else app.open(a.target.panel, a.target.id ?? null, a.target.tab ?? null); };
+  const go = (a) => { if (a.target.ransom != null) openRansom(app, a.target.ransom); else if (a.target.customs != null) openCase(app, a.target.customs); else if (a.target.invite != null) inviteDialog(app, a.target.invite); else if (a.target.council) councilDialog(app); else if (a.target.boatShow) boatShowDialog(app); else if (a.target.counter != null) counterDialog(app, a.target.counter); else if (a.target.bid != null) bidDialog(app, a.target.bid); else if (a.target.jettison != null) jettisonDialog(app, a.target.jettison); else if (a.target.bigWatch != null) watchDialog(app, a.target.bigWatch); else if (a.target.bigDump != null) dumpDialog(app, a.target.bigDump); else if (a.target.seized != null) seizedDialog(app, a.target.seized); else if (a.target.vendetta != null) vendettaDialog(app, a.target.vendetta); else if (a.target.ship != null) { app.open('ship', a.target.ship, a.target.tab ?? null); app.focusShip(a.target.ship); } else app.open(a.target.panel, a.target.id ?? null, a.target.tab ?? null); };
   body.append(h('div.alert-list', alerts.map((a) => h(a.target ? 'button.alert-row' : 'div.alert-row', {
     type: a.target ? 'button' : null, class: `lv${a.level}${app.ui.newAlerts?.has(a.key) ? ' unread' : ''}`, title: a.text, onclick: a.target ? () => go(a) : null,
   }, [

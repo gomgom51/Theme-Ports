@@ -19,7 +19,7 @@ import { VICTORY_KINDS, victoryOn, victoryProgress } from './victory.js';
 import { relationOf, clientRel, LOYAL } from './clients.js';
 import { piracyZoneAt, piracyNow } from './piracy.js';
 import { onHostile, onDealt } from './honours.js';
-import { leakK, parryK } from './perks.js';
+import { leakK, parryK, pressK } from './perks.js';
 import { money, pctOf, numMax1 } from './format.js';
 import { familyOn, familyEnd } from './order.js';
 import { styleOf, aiMisses, AI_STYLE_NEUTRAL, STYLE_SAFE_CASH } from '../data/aistyles.js';
@@ -105,7 +105,8 @@ export function campaignForecast(state, target, step, front, by = []) {
   // vertu perdue ni scandale possible, et qui ne compte pas comme un coup bas.
   const clean = !!state.companies[target]?.blacklisted;
   const out = { price, payers, paid: price * payers, counter: round10k(price * payers * parryK(state, by)), clean, virtue: clean ? 0 : S.virtue, expose: clean ? 0 : S.expose * leakK(state, by), hits: S.hits, days: CAMPAIGN.days };
-  if (front === 'image') return { ...out, points: CAMPAIGN.image[step] };
+  // « Grand pavois » de la cible (sim/perks.js) : la presse la touche moitié moins, fixé au lancement comme le reste.
+  if (front === 'image') return { ...out, points: Math.round(CAMPAIGN.image[step] * pressK(state.companies[target])) };
   return { ...out, mafia, lo: base * CAMPAIGN.impact[0], hi: base * CAMPAIGN.impact[1], mid: base * (CAMPAIGN.impact[0] + CAMPAIGN.impact[1]) / 2 };
 }
 

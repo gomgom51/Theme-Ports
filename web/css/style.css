@@ -902,6 +902,53 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .tech-pros li::before { content: '+'; color: var(--good); }
 .tech-cons li::before { content: '−'; color: var(--bad); }
 .tech-next { padding: 6px 10px; background: var(--paper-2); border-radius: var(--radius); font-size: 13px; }
+/* Défilé du salon naval (ui/boatshow.js) : le jury note en ancres ⚓ (l'étoile d'or reste la réputation) ; navires
+   inscrits bordés de bleu marine (le vert est aux cartes possédées) ; le haut fait sur marbre blanc bordé d'or, l'aspect
+   de la réputation ; l'ancre du coup de cœur du jury à part, d'un halo. */
+.dialog.bs-dialog { width: min(1120px, 100%); }
+.bs { display: flex; flex-direction: column; gap: 12px; }
+.bs-when { display: flex; flex-wrap: wrap; gap: 6px; }
+.bs-chip { border: 1px solid var(--line-2); background: var(--paper); border-radius: 999px; padding: 4px 11px; font-size: 13px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.bs-chip.v { color: var(--good); }
+.bs-intro { margin: 0; font-size: 14px; color: var(--ink-2); }
+.bs-scale { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.bs-step { display: flex; flex-direction: column; gap: 3px; padding: 8px 11px; border: 1px solid var(--line); border-top: 3px solid var(--navy); border-radius: 10px; background: var(--paper-2); font-size: 13px; color: var(--ink-2); }
+.bs-step b { color: var(--ink); font-size: 14px; margin-bottom: 2px; }
+.bs-step .bad { color: var(--bad); }
+.bs-rows { display: flex; flex-direction: column; gap: 6px; }
+.bs-row { display: grid; grid-template-columns: 96px minmax(130px, 1.1fr) auto minmax(180px, 1.6fr) 118px 62px 96px; align-items: center; gap: 10px; padding: 6px 10px 6px 8px; border: 1px solid var(--line); border-left: 5px solid var(--line); border-radius: 10px; background: var(--paper); font-size: 13px; }
+.bs-row.on { border-left-color: var(--navy); background: color-mix(in srgb, var(--navy) 6%, var(--paper)); }
+.bs-row.off { opacity: 0.62; }
+.bs-art { width: 96px; line-height: 0; border-radius: 6px; overflow: hidden; background: var(--paper-2); border: 1px solid var(--line); }
+.bs-art > * { width: 100%; height: auto; }
+.bs-name { font-family: var(--stencil); font-size: 17px; letter-spacing: 0.03em; color: var(--ink); line-height: 1.15; }
+.bs-type { font-size: 12px; color: var(--muted); }
+.bs-anc { white-space: nowrap; font-size: 17px; letter-spacing: 1px; }
+.bs-anc .dim { filter: grayscale(1); opacity: 0.28; }
+.bs-anc .fav { margin-left: 0.7em; filter: drop-shadow(0 0 2px #d9a92e); }
+.bs-anc.no { font-size: 12px; font-weight: 700; color: var(--bad); text-transform: uppercase; letter-spacing: 0.05em; }
+.bs-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.bs-tag { font-size: 11.5px; padding: 1px 7px; border-radius: 999px; background: var(--paper-2); border: 1px solid var(--line); color: var(--ink-2); }
+.bs-tag.bad { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); }
+.bs-tag.ok { color: var(--good); }
+.bs-tag.eng { color: var(--muted); font-style: italic; }
+.bs-fix { margin-top: 3px; font-size: 12px; color: var(--ink-2); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.bs-fix .bs-anc { font-size: 13px; }
+.bs-eta { font-size: 12.5px; color: var(--ink-2); }
+.bs-eta .bad { color: var(--bad); }
+.bs-eta .good { color: var(--good); font-weight: 700; }
+.bs-gain { font-weight: 700; color: var(--good); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.bs-deed { display: flex; align-items: center; gap: 12px; padding: 6px 14px; border: 1px solid #b07a14; border-radius: 10px; background: url('vic/marble.svg') #f7f3ea; color: var(--navy); font-size: 13.5px; }
+.bs-deed > span:nth-child(2) { flex: 1; }
+.bs-deed .good { color: var(--good); }
+.bs-bar { width: 140px; height: 8px; border-radius: 4px; background: rgba(30, 58, 85, 0.15); overflow: hidden; flex: none; }
+.bs-bar i { display: block; height: 100%; background: var(--navy); }
+.bs-rivals { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); }
+.bs-results { display: flex; flex-direction: column; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.bs-res { display: grid; grid-template-columns: minmax(150px, 220px) auto 70px; align-items: center; gap: 10px; }
+.bs-fav { color: var(--ink-2); }
+.bs-rank { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--ink-2); }
+.bs-rank > span { display: inline-flex; align-items: center; gap: 5px; }
 .card-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
 .card-radar { line-height: 0; padding: 0; border: 0; background: none; border-radius: 8px; cursor: var(--cursor-click, pointer); }
 .card-radar:hover, .card-radar:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
@@ -1866,9 +1913,11 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 :is(.opp, .opps-toggle).lot { --kind: #5f9a4e; }
 :is(.opp, .opps-toggle).dubious { --kind: #5b4a6b; }
 :is(.opp, .opps-toggle).auction { --kind: #a2703a; }
+:is(.opp, .opps-toggle).show { --kind: #2b4d6e; } /* défilé du salon naval : bleu marine, loin du bleu des compagnies */
 .opp.lot .opp-icon { color: #4d8a3c; }
 .opp.dubious .opp-icon { color: #5b4a6b; }
 .opp.auction .opp-icon { color: #8a5a28; }
+.opp.show .opp-icon { color: #2b4d6e; }
 .opp.gone { opacity: 0.75; border-left-color: var(--muted); }
 /* Aucun de vos navires ne peut s'en charger : le contenu grisé, la carte (et sa couleur de sorte) reste. */
 .opp.unreach .opp-main { opacity: 0.5; filter: grayscale(1); }

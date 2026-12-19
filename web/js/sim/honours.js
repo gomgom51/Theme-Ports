@@ -1,5 +1,5 @@
 // Hauts faits, records et méfaits.
-//  Hauts faits (8 badges) : chaque compagnie peut tous les gagner. Ils ouvrent les cinq derniers
+//  Hauts faits (9 badges) : chaque compagnie peut tous les gagner. Ils ouvrent les cinq derniers
 //    points de réputation (la réputation ordinaire plafonne à 95) : cinq hauts faits, et la
 //    réputation parfaite devient possible.
 //  Records (8 trophées) : un seul détenteur à la fois. Le premier qui atteint le seuil le prend ;
@@ -39,6 +39,7 @@ const ICE_SET = new Set(ICE_PORTS);
 export const HONOURS = {
   deedRep: 1,            // réputation gagnée (et plafond relevé) par haut fait, jusqu'à cinq
   aid: 10, denounce: 14, repelled: 12, loyal: 14, school: 12,
+  pavois: 4,             // « Grand pavois » : Pavillons d'honneur gagnés au défilé du salon naval (sim/boatshow.js ; choix du propriétaire 2026-12-19)
   aidFull: 2,            // « Main tendue » : un appel d'aide servi en entier (tous ses contrats livrés à temps par la même compagnie)
                          // compte chaque livraison ce nombre de fois (choix du propriétaire 2026-12-19, plutôt que moins d'aides)
   cleanDays: 540, cleanShips: 12, cleanDeliveries: 150,
@@ -256,6 +257,11 @@ export const DEEDS = {
       const y = (s.t - H.lastPolluting) / YEAR, n = H.seasDeliveries || 0;
       return { frac: Math.min(frac(y, HONOURS.seasYears), frac(n, HONOURS.seasDeliveries)), text: `${num1(Math.min(y, HONOURS.seasYears))} / ${HONOURS.seasYears} ans sans cargaison polluante · ${n} / ${HONOURS.seasDeliveries} livraisons` };
     },
+  },
+  pavois: {
+    name: 'Grand pavois', icon: '⛵', get text() { return `Remporter ${HONOURS.pavois} fois le Pavillon d'honneur au défilé du salon naval (1er janvier) : le plus d'ancres ⚓ pour vos navires.`; },
+    get perk() { return `Les campagnes de presse contre vous frappent ${pctOf(PERKS.press)} moins fort`; },
+    progress: (s, c) => { const v = hon(c).showWins || 0; return { frac: frac(v, HONOURS.pavois), text: `${v} / ${HONOURS.pavois} Pavillons d'honneur` }; },
   },
   pirates: {
     name: 'Corsaire', icon: '⚔️', get text() { return `Repousser ${HONOURS.repelled} attaques de pirates.`; },

@@ -32,6 +32,7 @@ import { SEA_RULE, seaShares, seaReach, seaChaser } from './seas.js';
 import { seaOf } from './regions.js';
 import { VICTORY, victoryOn } from './victory.js';
 import { pointCost, partOf } from './defects.js';
+import { SHOW, showOf, showOpen, entered, reachT, leaveShow } from './boatshow.js';
 
 const D = HOURS_PER_DAY;
 // Tempérament : bâtisseur (records), vertueux (hauts faits, réputation), conquérant (rachats, coups),
@@ -159,6 +160,10 @@ export function aiShipIdle(state, ctx, rng, ship) {
     if (!act.sellCargo(state, ctx, ship.id).ok) ship.aiWait = state.t + 24;
     return;
   }
+
+  // 1 bis. Inscrit au défilé du salon naval (sim/boatshow.js) : quand il est temps, il rejoint le port du salon (à vide) et y
+  //        attend le jour dit ; trop tard ou bloqué, il se retire.
+  if (aiShowMove(state, ctx, ship)) return;
 
   // 2. Entretien : un navire usé coule, se fait retenir par les inspecteurs et
   //    n'est plus assuré. On répare, quitte à emprunter.
@@ -294,6 +299,15 @@ export function aiShipIdle(state, ctx, rng, ship) {
     if (act.layUp(state, ship.id).ok) { ship.aiIdleSince = null; return; }
   }
   ship.aiWait = state.t + rng.int(18, 48);
+}
+
+function aiShowMove(state, ctx, ship) {
+  if (ship.cargo || !showOpen(state) || !entered(state, ship)) return false;
+  const S = showOf(state), at = reachT(state, ctx, ship, S.port);
+  if (at == null || at > S.t) { leaveShow(state, ship.owner, ship.id); return false; }
+  if (S.t - at > SHOW.aiLead * HOURS_PER_DAY) return false; // pas encore : il travaille
+  if (ship.port === S.port) { ship.aiWait = Math.min(S.t + 1, state.t + 2 * HOURS_PER_DAY); return true; }
+  return act.depart(state, ctx, ship.id, S.port, SHIP_TYPES[ship.type].speed, true).ok;
 }
 
 // Maître des mers (sim/seas.js, choix du propriétaire 2026-12-15 ; sept mers le 2026-12-17) : un voyage chargé qui touche

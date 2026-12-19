@@ -30,6 +30,8 @@ import { bestSources } from '../sim/intel.js';
 import { onOrders } from '../sim/orders.js';
 import { PREP_RANK, prepFocus } from './intel.js';
 import { animationsOn } from './motion.js';
+import { showOf, showOpen } from '../sim/boatshow.js';
+import { boatShowCard } from './boatshow.js';
 
 const D = 24;
 
@@ -61,7 +63,7 @@ export function lotServable(state, cid, l) {
 }
 
 // Échéance d'une carte (pour mettre les plus pressées en tête).
-const deadlineOf = (o) => (o.kind === 'tender' ? o.t.until : o.kind === 'lot' || o.kind === 'dubious' ? o.l.until : o.kind === 'auction' ? o.a.until : o.kind === 'yarddeal' ? o.d.until
+const deadlineOf = (o) => (o.kind === 'show' ? o.s.t : o.kind === 'tender' ? o.t.until : o.kind === 'lot' || o.kind === 'dubious' ? o.l.until : o.kind === 'auction' ? o.a.until : o.kind === 'yarddeal' ? o.d.until
   : o.kind === 'lead' ? o.c.reservedUntil : Math.max(...o.list.map((c) => c.expires)));
 
 // Les opportunités du moment pour une compagnie (sans celles qu'elle a fermées).
@@ -112,6 +114,9 @@ export function opportunities(state, ctx, cid) {
   // Commande annulée dans un chantier : pas besoin de navire non plus.
   const d = state.yardDeal;
   if (yardDealOpen(state) && dismissed[`yarddeal:${d.id}`] == null) out.push({ key: `yarddeal:${d.id}`, kind: 'yarddeal', d, open: true });
+  // Défilé du salon naval (sim/boatshow.js) : annoncé à tous, hors du plafond des opportunités du monde.
+  const sh = showOf(state);
+  if (sh && showOpen(state) && dismissed[`show:${sh.year}`] == null) out.push({ key: `show:${sh.year}`, kind: 'show', s: sh, open: true });
   // Les ouvertes d'abord, les plus pressées en tête ; les cartes « complet » ensuite.
   return out.sort((a, b) => (a.open === false) - (b.open === false) || deadlineOf(a) - deadlineOf(b));
 }
@@ -466,7 +471,7 @@ export function renderOpps(app) {
   root.style.top = `${hud && hud.height ? Math.round(hud.bottom + 8) : 70}px`;
   root.style.width = `${Math.max(372, Math.round(r?.width || 0))}px`;
   const collapsed = readFlag(KEYS.oppsCollapsed, false);
-  const key = `${cid}|${collapsed}|${Math.floor(state.t / 6)}|` + list.map((o) => `${o.key}:${o.open ?? ''}:${o.list?.length ?? ''}:${o.t ? `${o.t.left}/${o.t.commits.length}` : ''}${o.l ? `${o.l.left}/${o.l.commits?.length ?? 0}` : ''}${o.a ? `${o.a.price}` : ''}`).join(',');
+  const key = `${cid}|${collapsed}|${Math.floor(state.t / 6)}|` + list.map((o) => `${o.key}:${o.open ?? ''}:${o.list?.length ?? ''}:${o.t ? `${o.t.left}/${o.t.commits.length}` : ''}${o.l ? `${o.l.left}/${o.l.commits?.length ?? 0}` : ''}${o.a ? `${o.a.price}` : ''}${o.s ? `${o.s.entries[cid]?.length || 0}` : ''}`).join(',');
   root.hidden = !list.length;
   if (key === lastKey) return;
   lastKey = key;
@@ -474,7 +479,7 @@ export function renderOpps(app) {
   const redraw = () => { lastKey = ''; renderOpps(app); };
   const toggle = () => { writeFlag(KEYS.oppsCollapsed, !collapsed); redraw(); };
   const dismiss = (k) => { (co.dismissedOpps ??= {})[k] = state.t; redraw(); };
-  const CARDS = { tender: tenderCard, lot: lotCard, dubious: dubiousCard, auction: auctionCard, yarddeal: yardDealCard, lead: leadCard, aid: aidCard };
+  const CARDS = { show: boatShowCard, tender: tenderCard, lot: lotCard, dubious: dubiousCard, auction: auctionCard, yarddeal: yardDealCard, lead: leadCard, aid: aidCard };
   root.replaceChildren(
     h('button.opps-toggle', { type: 'button', 'data-guide': 'opps', 'aria-expanded': collapsed ? 'false' : 'true', onclick: toggle }, [h('span', `Opportunités (${list.length})`), ' ', h('span', collapsed ? '▴' : '▾')]),
     // Ouvertes à votre portée, puis hors de portée (grisées : aucun navire ne peut s'en charger), puis terminées.

@@ -4,6 +4,7 @@ import { TECH_START, TECH_STEPS, TECH_YEARLY, BUILD_OPTIONS, TECH_TRUST } from '
 import { stepsOf, genNow, sealedTransponder, genPriceK, electricRange, optionVisible } from '../sim/tech.js';
 import { electricLead } from '../sim/home.js';
 import { h, pct, money, dialog } from './dom.js';
+import { boatShowResults } from './boatshow.js';
 
 // Ce que chaque étape apporte et ce qu'elle coûte, en mots (pas de mur de chiffres : le détail au survol).
 const STEP_TEXT = {
@@ -34,11 +35,12 @@ function timeline(year) {
 }
 
 // Le salon naval de l'année `year` (un progrès par an jusqu'en 2033, data/tech.js ; le code sait en montrer plusieurs) et
-// ceux de l'an prochain.
+// ceux de l'an prochain. En tête, le résultat du défilé jugé ce 1er janvier (ui/boatshow.js), s'il y en a eu un.
 // Renvoie true pour « Voir les navires neufs ».
 export function techShowDialog(app, year = genNow(app.state)) {
   const steps = stepsOf(year), next = stepsOf(year + 1);
   const body = h('div.tech-show', [
+    boatShowResults(app.state, app.ui.activeCompany, year),
     timeline(year),
     ...(steps.length ? steps.flatMap((step) => [
       h('div.tech-head', [h('span.tech-big', step.icon), h('div', [h('h3', step.name), h('p.muted', STEP_TEXT[step.id].desc)])]),

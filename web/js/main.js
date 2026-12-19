@@ -51,6 +51,7 @@ import { EVENT_SCENES } from './ui/scenes-world.js';
 import { spillReport } from './ui/risk.js';
 import { escortFee } from './sim/ice.js';
 import { techShowDialog } from './ui/tech.js';
+import { boatShowDialog } from './ui/boatshow.js';
 import { onOrders, waitsForOrders } from './sim/orders.js';
 import { seizedDialog, darkOfferDialog, vendettaDialog, takeDialog } from './ui/dark.js';
 import { favourDialog } from './ui/mafia.js';
@@ -943,6 +944,14 @@ function handleNotes(notes) {
       const see = () => app.open('port', n.port);
       if (scenes && worldScenesOn()) playScene('portWorks', { variant: n.works, text: n.text, buttons: [{ label: 'Le port', value: 'see', kind: 'primary' }] }, async (v) => { if (v !== 'see') return false; see(); return true; });
       else toast(n.text, { kind: 'info', timeout: 12000, action: 'Le port', onAction: see });
+      continue;
+    }
+    // Défilé du salon naval annoncé (sim/boatshow.js) : la nouvelle, « Inscrire » ouvre la fenêtre des inscriptions ; la
+    // carte reste dans la colonne des opportunités jusqu'au 1er janvier.
+    if (n.kind === 'boatshow') {
+      if (n.company !== app.ui.activeCompany) continue;
+      app.audio.play('opportunity');
+      toast(n.text, { kind: 'info', timeout: 15000, action: 'Inscrire', onAction: () => boatShowDialog(app) });
       continue;
     }
     // Salon naval de janvier (course technologique) : la fenêtre de l'année, « Voir » ouvre l'onglet Neuf.
