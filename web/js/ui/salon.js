@@ -238,7 +238,7 @@ export function salonCeremony(app, year) {
       {
         label: favRow ? 'Coup de cœur du jury' : winners.length ? 'Le Pavillon d\'honneur' : 'Au revoir',
         run: (t) => {
-          const t0 = scene(t, [h('div.sal-top', [picture(paintJury, JURY_H, { port: L.port }, motion), verdict]), grid]);
+          const t0 = scene(t, [h('div.sal-top', [picture(paintJury, JURY_H, { port: L.port, year }, motion), verdict]), grid]);
           const gap = Math.max(600, Math.min(1400, 10000 / Math.max(1, cards.length)));
           cards.forEach((c, i) => {
             const at = t0 + i * gap;
