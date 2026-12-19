@@ -42,7 +42,8 @@ export const VICTORY = {
   shadowHoldDays: 180,  // …et à y tenir six mois (choix du propriétaire 2026-12-10) ; au bout, la plus forte traction gagne
   domSeas: 5,           // « Seul maître à bord » : tenir 5 des 7 mers en même temps (choix du propriétaire 2026-12-19, 4
                         // avant ; sim/seas.js ; le plafond d'une mer par niveau de bureau demande le niveau 5, gardé)…
-  domHoldDays: 180,     // …et les garder six mois, comme les autres victoires (le compte repart de zéro sous 5)
+  domHoldDays: 360,     // …et les garder douze mois (choix du propriétaire 2026-12-19, six avant : « sole master needs to
+                        // hold 12 months ») ; le compte repart de zéro le jour même où la compagnie tient moins de 5 mers
   domRetell: 90,        // jours : un compte à rebours qui repart aussitôt n'est pas annoncé une seconde fois
   alerts: [0.75, 0.9],
 };
