@@ -20,9 +20,9 @@ import { deedCount, recordsHeld, RECORD_IDS } from './honours.js';
 import { familyIn, DARK_FLAGS } from './mafia.js';
 import { EMBARGOED } from '../data/sanctions.js';
 import { outOfTakeovers } from './takeover.js';
-import { seaHeld } from './seas.js';
+import { seaHeld, SEA_FUND } from './seas.js';
 import { SEAS } from './regions.js';
-import { dec } from './format.js';
+import { dec, pctOf } from './format.js';
 import { orderOf, pullOf, ORDER, councilBacks, COUNCIL } from './order.js';
 import { leaderSay } from './leadersay.js';
 
@@ -48,7 +48,7 @@ export const VICTORY = {
 };
 export const VICTORY_KINDS = ['domination', 'reputation', 'legend', 'shadow'];
 export const VICTORY_INFO = {
-  domination: { name: 'Seul maître à bord', icon: '🚩', get text() { return `Tenir ${VICTORY.domSeas} des ${SEAS.length} mers du monde en même temps, puis les garder ${Math.round(VICTORY.domHoldDays / 30)} mois. Une mer se prend avec plus de la moitié des tonnes chargées sur douze mois, puis reste à son maître tant que personne n'y en charge plus. Une mer par niveau de bureau. Racheter ou ruiner tous ses concurrents gagne aussitôt.`; } },
+  domination: { name: 'Seul maître à bord', icon: '🚩', get text() { return `Tenir ${VICTORY.domSeas} des ${SEAS.length} mers du monde en même temps, puis les garder ${Math.round(VICTORY.domHoldDays / 30)} mois. Une mer se prend avec plus de la moitié des tonnes chargées sur douze mois, puis reste à son maître tant que personne n'y en charge plus. Une mer par niveau de bureau. Chaque mer au-delà de la première se paie chaque mois (droit de la mer), à la caisse des chargeurs de la mer : qui la prend à son maître en touche ${pctOf(SEA_FUND.share)}. Racheter ou ruiner tous ses concurrents gagne aussitôt.`; } },
   reputation: { name: 'La plus respectée', icon: '🌟', get text() { return `Atteindre une réputation parfaite (100) avec au moins cinq hauts faits et le niveau ${VICTORY.repLevel + 1}, puis la tenir ${Math.round(VICTORY.repHoldDays / 30)} mois : retombée sous 100, il faut y revenir en ${VICTORY.repHoldGrace} jours, sinon le compte à rebours repart de zéro.`; } },
   legend: { name: 'Compagnie légendaire', icon: '🏆', get text() { return `Détenir en même temps cinq des huit records, et les garder ${Math.round(VICTORY.legendHoldDays / 30)} mois.`; } },
   shadow: { name: 'La flotte fantôme', icon: '🗡', get text() { return `Sur la liste noire internationale, de la famille (✮4) pour un gang de chaque pays sous embargo, faire tomber l'ordre des mers à ${VICTORY.shadowOrder} et l'y tenir ${Math.round(VICTORY.shadowHoldDays / 30)} mois : la compagnie qui l'a le plus fait descendre sur ${ORDER.pullMonths} mois l'emporte.`; } },

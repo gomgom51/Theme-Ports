@@ -12,7 +12,7 @@
 import { HOURS_PER_DAY, dateOf, formatDate } from './util.js';
 import { netWorth, assetWorth, shipsOf, activityOf, STANDING_DRIFT, BACK_TO_TARGET, levelOf, portName, infamyTotal, shipYield, TRUST, REP_BASE_CAP, FLEET } from './core.js';
 import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, activeCompanies, shadowLead, shadowReady } from './victory.js';
-import { SEA_RULE, seaShares, seaShare, seaHeld, seaScoreText, seaCap, seaReach, seaChaser, nearSea } from './seas.js';
+import { SEA_RULE, SEA_FUND, seaShares, seaShare, seaHeld, seaScoreText, seaCap, seaReach, seaChaser, nearSea } from './seas.js';
 import { seaOf, seaAt } from './regions.js';
 import { OFFICE_TIERS } from '../data/offices.js';
 import { ORDER, COUNCIL, orderOf, pullOf } from './order.js';
@@ -31,7 +31,7 @@ import { inspectionThreshold } from './incidents.js';
 import { sealedTransponder } from './tech.js';
 import { bigReady } from './bigjob.js';
 import { seizureFine, FINE_SHARE } from './shady.js';
-import { money, pct, pctOf, tonnesShort } from './format.js';
+import { money, pct, pctOf, dec, tonnesShort } from './format.js';
 import { COURSE, COURSE_WORDS, courseDue, courseOpen, standOn, lagOn, otherRoad } from './course.js';
 import { threatTo } from './closeness.js';
 
@@ -289,8 +289,8 @@ function routeOf(state, c, id) {
         () => (H ? `${home.name} : ${seaVs(state, H, c)} · ${H.ruler != null ? 'il faut faire plus que son maître' : 'il en faut plus de la moitié'}` : 'Aucune mer'),
         () => !!H && H.ruler === c.id),
       stage('two', 'Deux mers', 'Tenir deux mers en même temps',
-        () => `Un voyage compte à son départ et à son arrivée : la même ligne fait vivre deux mers. Une mer tenue par un concurrent passe à vous dès que vous y chargez plus de tonnes que lui sur douze mois. Un navire neuf compte plus qu'un vieux. Il faut le niveau 2 du bureau (${OFFICE_TIERS[1].name.toLowerCase()}) pour tenir deux mers.`,
-        () => 'Une mer. … Ce n\'est rien. Une ligne chargée en nourrit deux. Et un navire neuf pèse plus qu\'un vieux.',
+        () => `Un voyage compte à son départ et à son arrivée : la même ligne fait vivre deux mers. Une mer tenue par un concurrent passe à vous dès que vous y chargez plus de tonnes que lui sur douze mois. Un navire neuf compte plus qu'un vieux. Il faut le niveau 2 du bureau (${OFFICE_TIERS[1].name.toLowerCase()}) pour tenir deux mers. Dès la deuxième, le droit de la mer se paie : chaque mois, ${dec(SEA_FUND.levy * 100, 1)} % de votre valeur nette pour chaque mer au-delà de la première, versés à la caisse des chargeurs de vos mers. Qui vous en prend une touche ${pctOf(SEA_FUND.share)} de sa caisse, et vous de même chez les autres.`,
+        () => 'Une mer. … Ce n\'est rien. Une ligne chargée en nourrit deux. Et un navire neuf pèse plus qu\'un vieux. La deuxième se paie. Chaque mois.',
         () => heldText(Math.min(n, 2), 2),
         () => n >= 2),
       stage('four', `${need} mers`, `Tenir ${need} mers en même temps`,

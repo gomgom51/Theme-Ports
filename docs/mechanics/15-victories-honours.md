@@ -362,6 +362,18 @@ are too many subsets, and you keep losing influence here and there… not make t
   blocks leaving the 12 months are not counted). The sea table shows ⛵ +tonnes on such a sea of yours (⚠ in red when
   they take it; the ships, dates and outcome on hover), and the important notifications warn as soon as ships already
   under way would take it (`ui/alerts.js`).
+- **Sea dues and the shippers' fund** (« droit de la mer », « caisse des chargeurs », owner's pick 2026-12-19: every
+  other path pays for its goal, so reigning must cost something and contesting must pay; `SEA_FUND` in `sim/seas.js`):
+  at the start of each 30-day block (`seasDaily`, once per block, `state.seaLevyBlock`), a company holding n ≥ 2 seas
+  pays `levy` 0.5 % of its net worth for each sea beyond the first (`seaLevy`, booked `mers`), and the sum goes in equal
+  parts into the fund of each of its seas (`state.seaFunds`, `levySeas`). One sea costs nothing, so a company that holds
+  a single sea by its trade never pays. The day another company takes a sea from its master, it receives `share` 90 % of
+  that sea's fund (booked `mers`; the shippers' council keeps 10 %, owner: « It shouldn't be the whole pot. I'm afraid of
+  100 % cash moves »); a sea that falls back to nobody (no tonnes, master bankrupt or bought) empties its fund (the
+  council keeps it). Standing second earns nothing (owner: « So... the best plan is to stay second and cash in? » ruled
+  out paying the chaser). Nothing while the victory is off in the game settings (`seasOn`). News and the notes name the
+  payout (« … et touche 525 k$ de la caisse des chargeurs ») ; a human's note when a second sea is gained gives the
+  monthly dues. The payout's film belongs to the scenes thread (note kind `sea` with `paid` and `sea`).
 - **Buyouts** ([14](14-rivalry-takeovers.md): an offer, a fee per try, the shareholders' vote since 2026-12-17), an
   optional shortcut: the ships kept count from the buyout; the bought company's tonnes stay in its seas as nobody's
   until they leave the twelve months (`ghostPts`: counted in the sea's total, never a holder; grey hatched segment
@@ -373,7 +385,10 @@ are too many subsets, and you keep losing influence here and there… not make t
   tonnes (your share on a sea with no holder), « ▲ à portée » on your closest sea (`nearSea`, `seaReach`: your tonnes
   against the holder's, or against the other half), « · plafond » in orange when you load enough to take a sea but are
   at your cap (hover: the next office level and its net worth), one line « Une mer par niveau de bureau : vous pouvez en
-  tenir n », and one line on what holding a sea gives (hover: the full advantages and the ⛵ / ⚠ marks). While the 🚩
+  tenir n », one line on the sea dues (yours each month, or the rule when you hold one sea or none; `.sea-levy`), a
+  fifth column with each held sea's fund « caisse x M$ » (hover: what its taker receives; the funds you could take in
+  ink, your own in grey, `.sea-fund`; no 💰, which means money coming to you, design flag 2026-12-19), and one line on what
+  holding a sea gives (hover: the full advantages and the ⛵ / ⚠ marks). While the 🚩
   page is open the map is tinted by holder (nearest-port grid clipped to the sea, sea names in the holder's colour,
   `ui/seamap.js` `LABEL_AT`, `mapSeas` on the panel); ☰ → Affichage → « Mers sur la carte » keeps the tint on all the
   time (`pda-sea-map`). Hovering the ranking (bottom left) shows every sea in its holder's colour; on a company's name
@@ -674,7 +689,12 @@ above say how the code does it). Keep them up to date with the code like the res
   hold half full, in its load and delivery seas), ships of 5 years or less ×1.5, over 20 years ×0.5; never points by ship
   size (owner 2026-12-17: « this is making people swarm small boats everywhere. We already went through that »). One sea
   per office level (owner's decision 2026-12-16, « regions you can control = office level × 2 », mapped to seven seas):
-  the victory needs level 5 (kept when the victory went to 5 seas, owner's pick 2026-12-19). Why the leader held its
+  the victory needs level 5 (kept when the victory went to 5 seas, owner's pick 2026-12-19). Reigning costs (owner
+  2026-12-19: « there's no drawback reigning on seas. Shadow takes risks… Respect will sacrifice money for virtue. legend
+  deviate from the best move… we need the sole master to pay in a way or an other the ability to reign on a sea, while
+  contesting it should be easier. (maybe a scaling fee?) »): sea dues of 0.5 % of net worth a month per sea beyond the
+  first, into each sea's shippers' fund, 90 % of it to whoever takes the sea from its master (« That's a great one »;
+  picked over an « overstretched master » whose tonnes would count less the more seas it held). Why the leader held its
   seas against everyone (2026-12-19): a sea passes only to one company that out-loads the holder by itself, the rivals'
   fleets serve their own paths (shadow's dark jobs count nothing), and on v0.050 the computer rivals only defend their
   home sea; the rivals' counter-play is an AI matter (owner: « it's an AI issue »). Dark jobs and parcels count nothing. Buyouts are an optional shortcut; every rival ruined or

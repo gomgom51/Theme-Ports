@@ -99,6 +99,7 @@ export function newGame(opts, ctx) {
     companies: [], ships: [], contracts: [], used: [], orders: [],
     storms: [], portStorms: {}, canals: {}, strikes: {}, news: [], goodsOpen: [], gearOpen: [], over: null, payments: [], receivables: [], trustReport: null,
     seaBlock: 0, seaN: 0, seaRulers: SEA_IDS.map(() => null), // mers du monde et leurs maîtres (sim/seas.js)
+    seaFunds: SEA_IDS.map(() => 0), seaLevyBlock: null, // caisses des chargeurs et dernier droit de la mer prélevé (SEA_FUND)
     seaOrder: null, council: null, // ordre des mers (sim/order.js) et conseil maritime (sim/council.js), créés au premier besoin
     bigJobs: [], oilGlut: null, // grosses affaires de l'année (sim/bigjob.js), brut volé sur le marché (events.js)
     boatShow: null, boatShowLast: null, // défilé du salon naval annoncé, et le dernier jugé (sim/boatshow.js)
