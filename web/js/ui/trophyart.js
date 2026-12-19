@@ -249,6 +249,25 @@ export const DEED_ART = {
     <path d="${Array.from({ length: 10 }, (_, k) => { const a = -Math.PI / 2 + (k * Math.PI) / 5, r = k % 2 ? 1.05 : 2.5; return `${k ? 'L' : 'M'}${f(12 + Math.cos(a) * r)} ${f(9.6 + Math.sin(a) * r)}`; }).join(' ')} Z" fill="#f3d266" stroke="#9a6e14" stroke-width=".3"/>
     ${[14.2, 16.2, 18.2, 20.2].map((y) => `<rect x="7.4" y="${y}" width="9.2" height="1.15" fill="#e9c75a"/><rect x="7.4" y="${y}" width="9.2" height=".35" fill="#fff4b8" opacity=".7"/>`).join('')}
     <path d="M8.6 6 v15.6" stroke="#3a4f86" stroke-width=".5" opacity=".6"/></g>`,
+  // Grand pavois : un navire en grand pavois, la ligne de pavillons de la proue aux mâts puis à la poupe. Navire gravé,
+  // pavillons en couleur ; les mâts dépassent de la ligne (fermé, le gréement se lit comme une porte de château).
+  pavois: () => {
+    const D = '#4a3208';
+    const ligne = [[2.4, 15], [8.1, 4.8], [14.1, 4.8], [21.6, 15]];
+    const couleurs = ['#c4362c', '#f2c230', '#2b5e9e', '#fbf3dc'];
+    let fanions = '', k = 0;
+    ligne.slice(0, -1).forEach(([x0, y0], a) => {
+      const [x1, y1] = ligne[a + 1], n = a === 1 ? 2 : 3;
+      for (let i = 1; i <= n; i++) {
+        const t = (i - 0.5) / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t;
+        fanions += `<path d="M${f(x - 1.25)} ${f(y + 0.1)}L${f(x + 1.25)} ${f(y + 0.1)}L${f(x)} ${f(y + 3)}Z" fill="${couleurs[k++ % 4]}" stroke="${D}" stroke-width=".3"/>`;
+      }
+    });
+    return emboss(`<path d="M2.2 15.2H21.8L20 19.2H4.4Z" fill="${D}"/><rect x="15.4" y="11.6" width="4.4" height="3.6" fill="${D}"/>
+      <rect x="7.6" y="2.4" width="1" height="12.8" fill="${D}"/><rect x="13.6" y="2.4" width="1" height="12.8" fill="${D}"/>
+      <path d="M3 21.2Q5 20.2 7 21.2T11 21.2T15 21.2T19 21.2T21 21" stroke="${D}" stroke-width=".7" fill="none"/>`)
+      + `<path d="M${ligne.map((p) => p.join(' ')).join('L')}" stroke="${D}" stroke-width=".55" fill="none"/>${fanions}`;
+  },
 };
 // Contenu du disque d'une médaille : le dessin s'il existe, sinon l'émoji du haut fait.
 export const deedIcon = (id, emoji) => (Object.prototype.hasOwnProperty.call(DEED_ART, id) ? `<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">${DEED_ART[id]()}</svg>` : emoji);
