@@ -112,7 +112,7 @@ function seaTable(state, me, ctx) {
       h('span.sea-bar', { title: ruler == null ? `${tonnes(r.total)} sur douze mois · le trait : la moitié, à dépasser pour la prendre` : `${tonnes(r.total)} sur douze mois` }, [...segs, ruler == null ? h('i') : null]),
       h('span.sea-who', who),
       ruler === me.id && threats.has(R.ix) ? h('span.sea-mine', threatChip(state, threats.get(R.ix)))
-        : h('span.sea-mine', capped ? { class: 'capped', title: fullTip } : {}, capped ? `${mine} · plafond` : ruler === me.id ? '' : mine),
+        : h('span.sea-mine', capped ? { class: 'capped', title: fullTip } : {}, capped ? (mine ? `${mine} · plafond` : 'plafond') : ruler === me.id ? '' : mine),
     ]);
   });
   return h('div.vic-card.sea-table', [

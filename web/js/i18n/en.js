@@ -6771,4 +6771,5 @@ export default {
   "{0} / {1} jours · sous 100 : y revenir sous {2} j": "{0} / {1} days · below 100: get back within {2} d",
   "Votre réputation est retombée sous 100 : revenez-y d'ici le {0}, sinon le compte à rebours de « {1} » repart de zéro. Les jours déjà tenus comptent toujours.": "Your reputation fell below 100: get back there by {0}, or the “{1}” countdown starts over. The days already held still count.",
   "Votre réputation n'est pas revenue à 100 en {0} jours : le compte à rebours de « {1} » repart de zéro.": "Your reputation did not get back to 100 within {0} days: the “{1}” countdown starts over.",
+  "plafond": "cap",
 };

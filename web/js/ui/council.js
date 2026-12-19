@@ -33,7 +33,7 @@ export async function councilDialog(app) {
   // seulement « Plus tard » et « Passer mon tour ».
   const cards = (close) => h('div', [
     h('p', `Une mesure pour six mois, annoncée à tous ${COUNCIL.notice} jours avant. L'ordre des mers monte de ${COUNCIL.order} points.`),
-    h('div.council-cards', ids.map((id) => h('button.council-card', { type: 'button', onclick: () => close(id) }, [h('b', MEASURES[id].name), h('span', MEASURES[id].text)]))),
+    h('div.council-cards', { class: ids.length > 3 ? 'four' : '' }, ids.map((id) => h('button.council-card', { type: 'button', onclick: () => close(id) }, [h('b', MEASURES[id].name), h('span', MEASURES[id].text)]))),
   ]);
   const v = scene
     ? await showScene(app, 'council', { title: urgent ? 'Conseil maritime d\'urgence' : 'Conseil maritime', content: cards, buttons: buttons.slice(0, 2), clickClose: false, color, variant: { view: 'hemicycle', logo } })

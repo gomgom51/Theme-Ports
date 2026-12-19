@@ -1328,6 +1328,7 @@ html.no-motion .menu-pane.on { animation: none; } /* animations coupées (☰ �
 .scene-dialog.scene-grand { width: min(1040px, 100%, calc((calc(100 * var(--vh)) - 400px) * 1.79)); }
 /* Conseil maritime : les trois mesures en cartes à cliquer sous l'assemblée (nom, puis l'effet en une ligne). */
 .council-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 8px; }
+.council-cards.four { grid-template-columns: repeat(2, 1fr); } /* le soutien du conseil en quatrième choix : deux sur deux */
 .council-card {
   display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 10px 12px; border-radius: 10px;
   border: 1px solid var(--line); border-top: 3px solid var(--navy); background: var(--paper-2); color: var(--ink-2);
