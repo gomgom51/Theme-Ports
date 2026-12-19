@@ -102,29 +102,33 @@ before `techShow`.
   per curtain: the year's techs (`techShowBody`, « Voir les navires neufs » kept); the jury's picture and its marks,
   company by company from the lowest total to the highest, anchors popping one by one and, under a ship given 0 or 1,
   what cost it (absent, the defect that got it refused, the number of defects in view, its age when 20 or more; rows
-  keep `seen`, `bad`, `age`); the favourite's gold anchor dropping on its ship, with the reasons; the Pavillon
+  keep `seen`, `bad`, `age`); the favourite's suspense (a gold glow hops from ship to ship until the player clicks « Ouvrir le pli », owner's ask 2026-12-19: « a button for the jury's favorite to pop … to make his own suspense »), then its gold anchor dropping on its ship, with the reasons; the Pavillon
   d'honneur (winners forward, the others dimmed, your own anchors and virtue); the winners' ships parading along the
   quay under confetti; « À l'an prochain ! », then it leaves the way it came. « Suivant » during an act shows it
   finished; Passer and Échap close it. Animations off: each act appears at once, no curtains. The two pictures are
   the scenes thread's (`paintJury` 200 × 56, `paintParade` 200 × 112 in `ui/salonart.js`; placeholders until then).
   Music: « Le Grand Pavois », the author's Suno waltz (`TRACKS.salon`, `musique/salon.mp3`): its opening once, then it
   the waltz loops on the beat (`loopEnd` 37.36 s back to `loopTo` 11.26 s, 28 bars) while the panel is open (`playSong(…, { hold: true })`, `holdLoop`); the parade act jumps to the finale (`songFinale`: `finaleAt` 37.36 s, the finale then the crowd cheering, owner's ask 2026-12-19: « play the end … when we can see the boats animation parading »), then silence until the panel leaves (`releaseSong`); no file, no change.
-- **The fire ship** (« brûlot », `SHOW.fireship`, `sendFireship`, `fireship` in `sim/boatshow.js`; owner's pick
-  2026-12-19, below). A company with ✮`star` (2) in any gang (`fireshipStar`: its best `DARK_FLAGS` star) sees a dark
+- **The lock sabotage** (« Saboter l'écluse »; built as a fire ship, hence the code names `SHOW.fireship`,
+  `sendFireship`, `fireship` in `sim/boatshow.js`; owner's picks 2026-12-19, below; renamed after his pick of the
+  scenes thread's « lock gates jammed » picture). A company with ✮`star` (2) in any gang (`fireshipStar`: its best `DARK_FLAGS` star) sees a dark
   block at the bottom of the entry window (`fireBlock` in `ui/boatshow.js`) and can pay `price` (6 M$, booked at once)
-  to send one; one per show (`fireshipWhy` gives the reason when the button is off). Shown before paying: the parade is
-  called off for everyone, the order of the seas drops `ORDER.moves.fireship` (8), and the odds of being caught,
-  `caught` (25 %) × the customs slide of the order of the seas (`orderK(state, 'customs')`: ×0.5 lawless, ×1.4
-  controlled; at most 90 %), fixed on the day it is sent. On 1 January, before the judging: burned → no virtue, no
-  Pavillon d'honneur, no favourite for anyone, the order drops 8 and the drop counts as the sender's pull (shadow
-  victory); caught → the parade goes on, the sender is named in the news, loses `virtue` (6, source « scandales ») and
-  pays a fine of `fine` (half the price, rounded to 10 k$), and the order rises `ORDER.moves.foiled` (3). The other
-  entrants are not warned (the contest's bonus is all they lose). `state.boatShow.fireship` {cid, odds, price},
-  `state.boatShowLast.fireship` {cid, caught, fine}. The ceremony shows a burned parade as a single act (a burning hulk
-  in the roads, `paintFireship` 200 × 112, then « À l'an prochain ! ») and a caught one as a 🧨 line (the sabotage icon; 🔥 is drawn as the gas bottle) above the jury's
-  marks. A computer company leaning shadow (`ombre`, the shadow leader too) with `aiCash` (3) × the price in cash
-  sends one on exactly `aiDays` (20) days before the show with odds `aiOdds` (½), when another company has ships
-  entered (`aiFireship`). Not balance-tested.
+  to have the show port's lock jammed; one per show (`fireshipWhy` gives the reason when the button is off). It blocks only the winners'
+  parade, the last part of the gala: the jury still rates every ship, names its favourite and the Pavillon d'honneur
+  (the win counts for « Grand pavois »), but the winners stay at the quay. Virtue then: the winners keep
+  `keep.winners` (0) of their marks' virtue, the others `keep.others` (1), and the Pavillon's +2 is lost (`res.share`,
+  `res.lost`). Shown before paying: that effect, the order of the seas dropping `ORDER.moves.fireship` (8, counted as
+  the sender's pull, shadow victory), and the odds of being caught, `caught` (25 %) × the customs slide of the order
+  of the seas (`orderK(state, 'customs')`: ×0.5 lawless, ×1.4 controlled; at most 90 %), fixed on the day it is sent.
+  Caught → the parade goes on, the sender is named in the news, loses `virtue` (6, source « scandales ») and pays a
+  fine of `fine` (half the price, rounded to 10 k$), and the order rises `ORDER.moves.foiled` (3). The other entrants
+  are not warned (only the contest's bonus is at stake). `state.boatShow.fireship` {cid, odds, price},
+  `state.boatShowLast.fireship` {cid, caught, fine}. In the ceremony the last act shows the winners' ships waiting in the
+  lock basin behind a jammed gate (`paintStuck` 200 × 112, o = { port, ships }), no finale in the music, with who lost
+  what; a caught one shows a 🧨 line under the parade (the sabotage icon; 🔥 is
+  drawn as the gas bottle). A computer company leaning shadow (`ombre`, the shadow leader too) with `aiCash` (3) × the
+  price in cash sends one on exactly `aiDays` (20) days before the show with odds `aiOdds` (½), when another company
+  has ships entered (`aiFireship`). Not balance-tested.
 - **Computer rivals** (`aiEntries`, `aiShowMove` in `sim/ai.js`): at the announcement a virtuous company enters up to 3
   ships, the others 1, each worth 2 anchors or more after a repair at the show port's yard, able to be there
   `SHOW.aiLead` (30) days early, the repairs paid from at most `SHOW.aiRepairShare` (20 %) of its cash. Within 30 days
@@ -734,3 +738,9 @@ above say how the code does it). Keep them up to date with the code like the res
   anchors for 1.5 M$, or a fire ship that calls the whole parade off) he picked « Only spoil the whole parade »: the
   fire ship alone, with the proposal's numbers (✮2, 6 M$, order −8, caught 25 % sliding with the order like customs,
   caught → named, virtue −6, a fine of half the price, order +3; no warning to the victims).
+  Then (12:29 UTC): « the shadow fleet only able to prevent the last part of the gala, the parade with the winning
+  boats. This would impact also the virtue gains », « another animation about the ships that were supposed to parade
+  stuck, rather than the thing burning »; and « make a button for the jury's favorite to pop, so it doesn't just pop
+  up without the player to make his own suspense ». Virtue lost: built on the recommended option (winners lose all
+  their show virtue, the others keep theirs), pick pending on his card. For the picture he picked the scenes thread's « lock gates jammed »
+  (ships waiting in the lock basin behind a gate with a broken capstan), so the sabotage is shown as « Saboter l'écluse ».

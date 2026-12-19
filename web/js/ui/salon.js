@@ -23,7 +23,7 @@ import { logoBadge } from './logos.js';
 import { artForShip } from './shipart.js';
 import { sceneShipOf } from './sceneship.js';
 import { W, H } from './pixel.js';
-import { paintJury, paintParade, paintFireship, JURY_H } from './salonart.js';
+import { paintJury, paintParade, paintStuck, JURY_H } from './salonart.js';
 import { ORDER } from '../sim/order.js';
 import { techShowBody } from './tech.js';
 
@@ -186,12 +186,13 @@ export function salonCeremony(app, year) {
     ]);
     const root = h('div.sal', [dim, decor, panel, lights]);
     const parts = { root, dim, decor, lights, panel, sheen, curtains };
-    let done = false, tl = null, k = -1;
+    let done = false, tl = null, k = -1, teaser = null;
     const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(false); } };
     function close(v) {
       if (done) return;
       done = true;
       tl?.stop();
+      clearInterval(teaser);
       document.removeEventListener('keydown', onKey, true);
       app.audio?.releaseSong?.('salon');
       (motion ? leave(parts) : Promise.resolve()).then(() => { root.remove(); resolve(v); });
@@ -232,29 +233,12 @@ export function salonCeremony(app, year) {
       // 1. Les progrès de l'année.
       { label: 'Le défilé', run: () => page.replaceChildren(techShowBody(year)) },
     ];
-    // Le brûlot a brûlé : le défilé est annulé pour tous ; celui qui l'a envoyé le sait seul.
-    if (fire && !fire.caught) {
-      acts.push({
-        label: 'Au revoir',
-        run: (t) => {
-          const stage = h('div.sal-parade', [
-            picture(paintFireship, H, { port: L.port }, motion),
-            h('div.sal-caption', `Un brûlot en flammes dans la rade de ${portName(L.port)} : le défilé est annulé.`),
-            h('div.sal-sub2', fire.cid === me ? `Votre brûlot a fait son œuvre : l'ordre des mers recule de ${-ORDER.moves.fireship}.` : 'Ni vertu ni Pavillon d\'honneur cette année.'),
-          ]);
-          const t0 = scene(t, [stage]);
-          t.at(t0 + 3200, (instant) => farewell(instant, stage));
-        },
-      });
-    }
-    if (!fire || fire.caught) acts.push(
-
+    acts.push(
       // 2. Les notes, compagnie par compagnie : chaque navire reçoit ses ancres une à une.
       {
         label: favRow ? 'Coup de cœur du jury' : winners.length ? 'Le Pavillon d\'honneur' : 'Au revoir',
         run: (t) => {
           const t0 = scene(t, [h('div.sal-top', [picture(paintJury, JURY_H, { port: L.port }, motion), verdict]), grid]);
-          if (fire?.caught && fireCo) t.at(t0, (instant) => verdictLine(instant, [h('span', '🧨'), h('span', fire.cid === me ? `Votre brûlot a été intercepté : vertu −${SHOW.fireship.virtue}, amende de ${money(fire.fine)}.` : `Un brûlot intercepté avant le défilé : ${fireCo.name} est démasquée.`)], 'fire'));
           const gap = Math.max(600, Math.min(1400, 10000 / Math.max(1, cards.length)));
           cards.forEach((c, i) => {
             const at = t0 + i * gap;
@@ -283,11 +267,31 @@ export function salonCeremony(app, year) {
         },
       },
     );
-    // 3. Le coup de cœur du jury : son ancre d'or tombe sur le navire, après les cinq.
+    // 3. Le coup de cœur du jury. D'abord le suspense : une lueur d'or saute d'un navire à l'autre jusqu'à ce que le
+    // joueur ouvre le pli (choix du propriétaire, 2026-12-19 : « a button for the jury's favorite to pop … to make his
+    // own suspense ») ; puis son ancre d'or tombe sur le navire, après les cinq.
     if (favRow) {
+      const pool = cards.flatMap((c) => c.rows.filter((x) => x.r.here && !x.r.refused));
+      acts.push({
+        label: 'Ouvrir le pli',
+        run: (t) => {
+          const reveal = h('button.btn.sal-reveal', { onclick: () => next() }, [img('ancre-favori', 'sal-pip'), h('span', 'Ouvrir le pli')]);
+          t.at(0, (instant) => verdictLine(instant, [h('b', 'Le jury a un coup de cœur…'), reveal], 'fav tease'));
+          if (!motion || pool.length < 2) return;
+          let last = null;
+          teaser = setInterval(() => {
+            last?.el.classList.remove('pick');
+            let x = pool[Math.floor(Math.random() * pool.length)]; // un simple effet : le vrai choix est fait (sim/boatshow.js)
+            if (x === last) x = pool[(pool.indexOf(x) + 1) % pool.length];
+            x.el.classList.add('pick');
+            last = x;
+          }, 420);
+        },
+      });
       acts.push({
         label: winners.length ? 'Le Pavillon d\'honneur' : 'Au revoir',
         run: (t) => {
+          verdict.querySelector('.sal-line.tease')?.remove();
           t.at(0, (instant) => favRow.el.scrollIntoView({ block: 'nearest', behavior: instant ? 'auto' : 'smooth' }));
           t.at(350, (instant) => {
             const gold = img('ancre-favori', 'fav');
@@ -321,17 +325,29 @@ export function salonCeremony(app, year) {
           });
           t.at(500, (instant) => verdictLine(instant, [h('span.sal-cup', '🏆'), h('b', names.length > 1 ? `Pavillon d'honneur partagé : ${names.join(', ')}` : `Pavillon d'honneur : ${names[0]}`), h('span.sal-n', [String(L.best), img('ancre', 'sal-pip')])], 'win'));
           const mine = L.results[me];
-          t.at(900, (instant) => verdictLine(instant, mine ? [h('b', 'Vous :'), h('span.sal-n', [String(mine.total), img('ancre', 'sal-pip')]), h('span.good', `💚 +${numMax1(mine.virtue + (mine.prize || 0))}`)] : [h('span.muted', 'Vous n\'aviez inscrit aucun navire.')], 'you'));
+          t.at(900, (instant) => verdictLine(instant, mine ? [h('b', 'Vous :'), h('span.sal-n', [String(mine.total), img('ancre', 'sal-pip')]), h('span.good', `💚 +${numMax1(mine.virtue + (mine.prize || 0) + (mine.lost || 0))}`)] : [h('span.muted', 'Vous n\'aviez inscrit aucun navire.')], 'you'));
         },
       });
-      // 5. La parade des vainqueurs le long des quais, sous les confettis ; « à l'an prochain ».
+      // 5. La parade des vainqueurs le long des quais, sous les confettis ; ou, un brûlot en travers de la passe, leurs
+      // navires restent à quai (pas de parade, la vertu du salon leur échappe). « À l'an prochain ».
+      const blocked = fire && !fire.caught, mine = L.results[me];
       acts.push({
         label: 'Au revoir',
         run: (t) => {
-          app.audio?.songFinale?.('salon'); // le final de la valse et la foule qui acclame, pendant la parade
+          if (!blocked) app.audio?.songFinale?.('salon'); // le final de la valse et la foule qui acclame, pendant la parade
           const ships = winners.flatMap((cid) => L.results[cid].rows.filter((r) => r.here && !r.refused).map((r) => ({ r, s: state.ships.find((s) => s.id === r.id) })))
             .filter((x) => x.s).sort((a, b) => b.r.anchors - a.r.anchors).slice(0, SHOW.max).map((x) => sceneShipOf(state, x.s));
-          const stage = h('div.sal-parade', [picture(paintParade, H, { port: L.port, ships }, motion), h('div.sal-caption', `Le Pavillon d'honneur défile à ${portName(L.port)} : ${names.join(', ')}`)]);
+          const sub = blocked
+            ? fire.cid === me ? `Votre sabotage a fait son œuvre : l'ordre des mers recule de ${-ORDER.moves.fireship}.`
+              : winners.includes(me) ? `Pas de parade : la vertu du salon vous échappe, 💚 ${numMax1(mine?.lost || 0)}.`
+                : `Pas de parade : aucune vertu du salon pour ${names.join(', ')}.`
+            : fire?.caught && fireCo ? fire.cid === me ? `Votre sabotage a été déjoué : vertu −${SHOW.fireship.virtue}, amende de ${money(fire.fine)}.`
+              : `Un sabotage déjoué avant la parade : ${fireCo.name} est démasquée.` : null;
+          const stage = h('div.sal-parade', [
+            picture(blocked ? paintStuck : paintParade, H, { port: L.port, ships }, motion),
+            h('div.sal-caption', blocked ? `Le défilé est bloqué : l'écluse de ${portName(L.port)} ne s'ouvre plus.` : `Le Pavillon d'honneur défile à ${portName(L.port)} : ${names.join(', ')}`),
+            sub ? h('div.sal-sub2', { class: fire ? 'fire' : '' }, [h('span', '🧨'), ' ', h('span', sub)]) : null,
+          ]);
           const t0 = scene(t, [stage]);
           t.at(t0 + 3200, (instant) => farewell(instant, stage));
         },
@@ -340,6 +356,8 @@ export function salonCeremony(app, year) {
 
     function go(i) {
       tl?.finish();
+      clearInterval(teaser);
+      root.querySelectorAll('.sal-row.pick').forEach((e) => e.classList.remove('pick'));
       k = i;
       tl = timeline(motion);
       newBtn.hidden = i !== 0;

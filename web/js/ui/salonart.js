@@ -1,12 +1,13 @@
-// Les deux tableaux de la cérémonie du salon naval (ui/salon.js), que peint le fil des scènes d'événements :
+// Les tableaux de la cérémonie du salon naval (ui/salon.js), que peint le fil des scènes d'événements :
 //  - paintJury(g, t, o) : le bandeau du jury avant les notes, 200 × JURY_H (56) pixels ; o = { port } ;
 //  - paintParade(g, t, o) : les navires du Pavillon d'honneur défilent le long des quais sous les confettis,
 //    200 × 112 (la taille des scènes, pixel.js) ; o = { port, ships: jusqu'à trois sceneShipOf(...) } ;
-//  - paintFireship(g, t, o) : un brûlot en flammes dans la rade, le défilé annulé (sim/boatshow.js), 200 × 112 ; o = { port }.
+//  - paintStuck(g, t, o) : un brûlot barre la passe, les navires du Pavillon d'honneur restent à quai (sim/boatshow.js),
+//    200 × 112 ; o = { port, ships } comme paintParade.
 // t : secondes depuis l'ouverture ; animations coupées, une seule image à t = 3.
 // En attendant leurs dessins, de simples esquisses faites des pièces existantes (ciel, mer, quai, navires des scènes) :
 // les remplacer en gardant les signatures.
-import { W, H, R, bands, sea, hash, DAY, NIGHT, smoke, flame } from './pixel.js';
+import { W, H, R, bands, sea, hash, DAY, smoke, flame } from './pixel.js';
 import { sceneShip } from './sceneship.js';
 
 export const JURY_H = 56;
@@ -51,14 +52,20 @@ export function paintParade(g, t, o) {
   }
 }
 
-export function paintFireship(g, t) {
-  g.drawImage(bands('salon-brulot', ['#2a2238', '#7a3b3a', '#d0774a'], 72), 0, 0);
-  sea(g, t, NIGHT, 72);
-  // Une vieille coque en flammes au milieu de la rade, sa fumée noire couvre le ciel de fête.
-  R(g, 78, 78, 46, 6, '#1c1a1e'); R(g, 82, 72, 12, 6, '#1c1a1e'); R(g, 104, 70, 4, 8, '#1c1a1e');
-  for (let i = 0; i < 5; i++) flame(g, 84 + i * 9, 74, t, 4 + (i % 2), i);
-  smoke(g, 100, 64, t, { n: 26, color: '#1e1c22', alpha: 0.75, rise: 18, drift: 8, size: 5, life: 4 });
-  R(g, 0, 98, W, H - 98, '#4a4e55'); R(g, 0, 98, W, 1, '#6f757d');
-  for (let i = 0; i < W; i += 3) R(g, i, 95, 2, 4, '#2c2a30');
-  for (let x = 4; x < W; x += 9) R(g, x, 90 + (hash(x, 4) % 2), 4, 3, '#5a5560'); // les fanions tombés
+// Pas de parade : un brûlot barre la passe, les navires du Pavillon d'honneur restent à quai, la fête retombe.
+export function paintStuck(g, t, o) {
+  g.drawImage(bands('salon-bloque', ['#9fb4c2', '#dfe7ea'], 70), 0, 0);
+  sea(g, t, DAY, 70);
+  // Les navires des vainqueurs, amarrés, qui ne bougent plus que sur la houle.
+  let x = 6;
+  for (const [i, sh] of fleet(o).entries()) { sh.draw(g, Math.round(x + sh.len), 88 + (Math.sin(t * 1.3 + i) > 0.6 ? 1 : 0)); x += sh.len + 8; }
+  // La passe, entre deux jetées : un petit bateau de bois y brûle, sa fumée grise monte.
+  R(g, 140, 80, 34, 4, '#7d7a72'); R(g, 188, 80, W - 188, 4, '#7d7a72'); R(g, 140, 80, 34, 1, '#a19d93'); R(g, 188, 80, W - 188, 1, '#a19d93');
+  R(g, 175, 80, 12, 3, '#4a3426'); R(g, 178, 77, 2, 3, '#4a3426');
+  for (let i = 0; i < 3; i++) flame(g, 176 + i * 4, 78, t, 3, i);
+  smoke(g, 181, 72, t, { n: 18, color: '#8d8f94', alpha: 0.7, rise: 22, drift: -6, size: 4, life: 4 });
+  // Le quai, la foule qui attend, quelques confettis tombés.
+  R(g, 0, 98, W, H - 98, '#5b6068'); R(g, 0, 98, W, 1, '#8a9099');
+  for (let i = 0; i < W; i += 3) R(g, i, 94, 2, 5, PENNANTS[hash(i, 9) % PENNANTS.length]);
+  for (let i = 0; i < 40; i++) { const k = hash(i, 23); R(g, k % W, 100 + ((k >>> 8) % (H - 101)), 1, 1, PENNANTS[i % PENNANTS.length]); }
 }

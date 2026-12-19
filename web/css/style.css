@@ -1042,7 +1042,14 @@ html.no-motion .sal-flag i { animation: none; }
 .sal-parade .sal-pic { height: calc(50 * var(--vh)); }
 .sal-caption { font-family: var(--stencil); font-size: 24px; letter-spacing: 0.04em; color: var(--navy); text-align: center; }
 .sal-sub2 { font-size: 17px; color: var(--ink-2); text-align: center; }
-.sal-line.fire { background: var(--shady); color: var(--shady-ink); border-color: var(--bad); }
+.sal-sub2.fire { display: inline-flex; align-self: center; gap: 6px; padding: 6px 16px; border-radius: 999px; background: var(--shady); color: var(--shady-ink); border: 1px solid var(--bad); }
+/* Le coup de cœur : le pli à ouvrir, et la lueur d'or qui saute d'un navire à l'autre en attendant. */
+.sal-line.tease { padding-right: 6px; }
+.sal-reveal { display: inline-flex; align-items: center; gap: 6px; background: #c9a24a; color: #2a2112; border-color: #a8822f; animation: sal-beat 1.1s ease-in-out infinite; }
+.sal-reveal:hover { background: #d8b45c; }
+@keyframes sal-beat { 50% { transform: scale(1.06); box-shadow: 0 0 14px rgba(201, 162, 74, 0.7); } }
+.sal-row.pick { background: rgba(201, 162, 74, 0.22); box-shadow: inset 0 0 0 2px rgba(201, 162, 74, 0.75); }
+html.no-motion .sal-reveal { animation: none; }
 .sal-bye { display: flex; flex-direction: column; align-items: center; gap: 2px; width: max-content; margin: 22px auto 0; padding: 14px 44px 16px; border-radius: 12px; border-bottom: 4px solid #c9a24a; background: var(--navy); color: #f7f3ea; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35); }
 .sal-parade .sal-bye { position: absolute; top: 30%; left: 0; right: 0; margin: 0 auto; }
 .sal-bye b { font-family: var(--stencil); font-size: 42px; letter-spacing: 0.06em; }

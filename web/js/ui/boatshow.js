@@ -77,20 +77,20 @@ function fireBlock(app, S, redraw) {
   if (!mine && fireshipStar(state.companies[cid]) < F.star) return null;
   const pct = Math.round((mine ? S.fireship.odds : fireshipOdds(state)) * 100), fine = Math.round((F.price * F.fine) / 1e4) * 1e4;
   const caught = `Pris (${pct} %, selon l'ordre des mers) : le défilé a lieu, votre nom au journal, vertu −${F.virtue}, amende de ${money(fine)}.`;
-  if (mine) return h('div.bs-fire', [h('div.bs-fire-text', [h('b', '🧨 Votre brûlot attend dans la rade'), h('div', 'Le 1er janvier, le défilé sera annulé pour tous.'), h('div.small', caught)])]);
+  if (mine) return h('div.bs-fire', [h('div.bs-fire-text', [h('b', '🧨 Votre sabotage est prêt'), h('div', 'Le 1er janvier, les vainqueurs resteront à quai.'), h('div.small', caught)])]);
   const why = fireshipWhy(state, cid);
   const send = async () => {
-    if (!(await confirmBox('Envoyer un brûlot ?', `${money(F.price)} tout de suite. ${caught}`, `Envoyer · ${money(F.price)}`, { dark: true }))) return;
+    if (!(await confirmBox('Saboter l\'écluse ?', `${money(F.price)} tout de suite. ${caught}`, `Saboter · ${money(F.price)}`, { dark: true }))) return;
     app.act(() => sendFireship(state, cid));
     redraw();
   };
   return h('div.bs-fire', [
     h('div.bs-fire-text', [
-      h('b', '🧨 Un brûlot dans la rade'),
-      h('div', `Le défilé est annulé pour tous : ni vertu ni Pavillon d'honneur cette année. L'ordre des mers recule de ${-ORDER.moves.fireship}.`),
+      h('b', '🧨 Saboter l\'écluse'),
+      h('div', `Le jour dit, l'écluse ne s'ouvre plus : le jury note, mais les vainqueurs restent à quai, sans parade ni vertu du salon. L'ordre des mers recule de ${-ORDER.moves.fireship}.`),
       h('div.small', caught),
     ]),
-    why ? h('span.small', why) : h('button.btn.small', { onclick: send }, `Envoyer le brûlot · ${money(F.price)}`),
+    why ? h('span.small', why) : h('button.btn.small', { onclick: send }, `Saboter l'écluse · ${money(F.price)}`),
   ]);
 }
 
@@ -171,16 +171,17 @@ export function boatShowResults(state, cid, year) {
   if (!L || L.year !== year) return null;
   const mine = L.results[cid];
   const ranking = Object.entries(L.results).map(([k, r]) => ({ c: state.companies[k], r })).filter((x) => x.c).sort((a, b) => b.r.total - a.r.total).slice(0, 4);
-  const won = L.winners.includes(cid), fav = L.fav, fire = L.fireship, burned = fire && !fire.caught;
+  const won = L.winners.includes(cid), fav = L.fav, fire = L.fireship, blocked = fire && !fire.caught;
   const fireCo = fire && state.companies[fire.cid];
   const favRow = fav ? L.results[fav.cid]?.rows.find((r) => r.id === fav.id) : null;
   return h('div.bs-results', [
-    h('div.tech-head', [h('span.tech-big', '🚢'), h('div', [h('h3', `Le défilé à ${portName(L.port)}`), h('p.muted', pips(burned ? `🧨 Un brûlot en flammes dans la rade de ${portName(L.port)} : le défilé est annulé.` : won ? `Pavillon d'honneur pour vous : ${L.best} ⚓ en tout, 💚 +${SHOW.prize} de plus.` : L.winners.length ? `Pavillon d'honneur : ${L.winners.map((w) => state.companies[w]?.name).join(', ')}, ${L.best} ⚓.` : 'Personne n\'a défilé cette année.'))])]),
-    fire?.caught && fireCo ? h('p.small', fire.cid === cid ? `🧨 Votre brûlot a été intercepté : vertu −${SHOW.fireship.virtue}, amende de ${money(fire.fine)}.` : `🧨 Un brûlot intercepté avant le défilé : ${fireCo.name} est démasquée.`) : null,
-    burned ? null : mine ? h('div.bs-rows.small', mine.rows.map((r) => h('div.bs-res', [
+    h('div.tech-head', [h('span.tech-big', '🚢'), h('div', [h('h3', `Le défilé à ${portName(L.port)}`), h('p.muted', pips(won && blocked ? `Pavillon d'honneur pour vous : ${L.best} ⚓ en tout, mais pas de parade.` : won ? `Pavillon d'honneur pour vous : ${L.best} ⚓ en tout, 💚 +${SHOW.prize} de plus.` : L.winners.length ? `Pavillon d'honneur : ${L.winners.map((w) => state.companies[w]?.name).join(', ')}, ${L.best} ⚓.` : 'Personne n\'a défilé cette année.'))])]),
+    fire?.caught && fireCo ? h('p.small', fire.cid === cid ? `🧨 Votre sabotage a été déjoué : vertu −${SHOW.fireship.virtue}, amende de ${money(fire.fine)}.` : `🧨 Un sabotage déjoué avant la parade : ${fireCo.name} est démasquée.`) : null,
+    blocked && L.winners.length ? h('p.small', fire.cid === cid ? `🧨 Votre sabotage a bloqué l'écluse : pas de parade. L'ordre des mers recule de ${-ORDER.moves.fireship}.` : won ? '🧨 L\'écluse sabotée : pas de parade, et la vertu du salon vous échappe.' : '🧨 L\'écluse sabotée : pas de parade pour le Pavillon d\'honneur.') : null,
+    mine ? h('div.bs-rows.small', mine.rows.map((r) => h('div.bs-res', [
       h('b', { 'data-no-tr': '' }, r.name),
       r.here ? anchorRow(r.anchors, r.refused, !!r.fav) : h('span.muted', 'absent'),
-      h('span.bs-gain', r.virtue ? vtext(r.virtue) : '—'),
+      h('span.bs-gain', r.virtue * (mine.share ?? 1) ? vtext(r.virtue * (mine.share ?? 1)) : '—'),
     ]))) : h('p.muted.small', 'Vous n\'y aviez inscrit aucun navire.'),
     favRow ? h('div.bs-fav.small', [favPip(), ' ', h('b', 'Coup de cœur du jury : '), h('span', fav.cid === cid ? `votre ${favRow.name}` : `le ${favRow.name} (${state.companies[fav.cid]?.name})`), ` · ${favWhy(favRow.fav)}.`]) : null,
     ranking.length > 1 ? h('div.bs-rank', ranking.map(({ c, r }) => h('span', [h('span.opp-logo', { html: logoBadge(c.logo, c.color, 16) }), h('span', { 'data-no-tr': '' }, c.name), ` ${r.total}`, pip()]))) : null,

@@ -39,14 +39,18 @@ export const SHOW = {
   // l'entretien (par niveau), port d'attache dans le pays du salon. Rien n'est montré avant : ce n'est qu'un bonus
   // (règle n° 1) ; les résultats disent pourquoi.
   fav: { virtue: 0.5, luck: 1, seasoned: 3, seasonedW: 1, careW: 1, homeW: 2 },
-  // Le brûlot (choix du propriétaire, 2026-12-19 : « an option for the shadow fleet to sabotage the parade, and earn some
-  // chaos points », « make it fail for the nice guys » ; de la proposition, il n'a gardé que le brûlot qui fait annuler
-  // tout le défilé) : une compagnie à ✮`star` ou plus dans un gang paie `price` avant le jour dit. Le 1er janvier, le
-  // défilé est annulé pour tous (ni vertu ni Pavillon d'honneur) et l'ordre des mers recule de ORDER.moves.fireship, à sa
-  // traction. Pris (chances `caught` × la douane de l'ordre des mers, fixées à l'achat) : le défilé a lieu, son nom au
-  // journal, vertu −`virtue`, amende `fine` × le prix, l'ordre remonte de ORDER.moves.foiled. Un brûlot par salon.
-  // L'ordinateur de l'ombre en envoie un `aiDays` jours avant, une fois sur `aiOdds`, s'il a `aiCash` fois le prix.
-  fireship: { price: 6e6, star: 2, caught: 0.25, virtue: 6, fine: 0.5, aiDays: 20, aiOdds: 0.5, aiCash: 3 },
+  // Le sabotage de l'écluse (clé `fireship` : d'abord un brûlot ; le tableau choisi par le propriétaire est l'écluse
+  // bloquée, le sabotage en a pris le nom) (choix du propriétaire, 2026-12-19 : « an option for the shadow fleet to sabotage the parade, and earn some
+  // chaos points », « make it fail for the nice guys » ; puis, 12:29 UTC : « the shadow fleet only able to prevent the
+  // last part of the gala, the parade with the winning boats. This would impact also the virtue gains ») : une compagnie
+  // à ✮`star` ou plus dans un gang paie `price` avant le jour dit. Le 1er janvier, le jury note, désigne son coup de cœur
+  // et le Pavillon d'honneur comme d'habitude (la victoire compte pour « Grand pavois »), mais le brûlot barre la passe :
+  // pas de parade. Les vainqueurs gardent `keep.winners` de la vertu de leurs notes, les autres `keep.others`, et le
+  // Pavillon perd son bonus ; l'ordre des mers recule de ORDER.moves.fireship, à sa traction. Pris (chances `caught` × la
+  // douane de l'ordre des mers, fixées à l'achat) : la parade a lieu, son nom au journal, vertu −`virtue`, amende `fine`
+  // × le prix, l'ordre remonte de ORDER.moves.foiled. Un brûlot par salon. L'ordinateur de l'ombre en envoie un `aiDays`
+  // jours avant, une fois sur `aiOdds`, s'il a `aiCash` fois le prix.
+  fireship: { price: 6e6, star: 2, caught: 0.25, virtue: 6, fine: 0.5, keep: { winners: 0, others: 1 }, aiDays: 20, aiOdds: 0.5, aiCash: 3 },
 };
 
 // Début (heure de jeu) du 1er janvier d'une année.
@@ -109,8 +113,8 @@ export const fireshipStar = (c) => Math.max(0, ...DARK_FLAGS.map((f) => starIn(c
 export function fireshipWhy(state, cid) {
   const S = showOf(state), c = state.companies[cid], F = SHOW.fireship;
   if (!S || !showOpen(state)) return 'Aucun salon naval annoncé.';
-  if (S.fireship?.cid === cid) return 'Votre brûlot attend le jour dit.';
-  if (S.fireship) return 'Le défilé a déjà son brûlot.';
+  if (S.fireship?.cid === cid) return 'Votre sabotage attend le jour dit.';
+  if (S.fireship) return 'L\'écluse est déjà sabotée.';
   if (fireshipStar(c) < F.star) return `Il faut ✮${F.star} dans un gang.`;
   if (c.cash < F.price) return 'Trésorerie insuffisante.';
   return null;
@@ -135,22 +139,22 @@ function aiFireship(state) {
     return;
   }
 }
-// Le jour dit : le brûlot brûle (défilé annulé) ou il est pris (le défilé a lieu) : { cancelled, last } (last : pour la
-// cérémonie, qui l'a envoyé, pris ou non, l'amende).
+// Le jour dit : le brûlot barre la passe (pas de parade des vainqueurs) ou il est pris (elle a lieu) : { blocked, last }
+// (last : pour la cérémonie, qui l'a envoyé, pris ou non, l'amende).
 function fireship(state, S) {
   const F = S.fireship, c = state.companies[F?.cid];
-  if (!F || !c) return { cancelled: false, last: null };
+  if (!F || !c) return { blocked: false, last: null };
   if (rand01(state.seed, 'brulot', S.year) < F.odds) {
     const fine = Math.round((F.price * SHOW.fireship.fine) / 1e4) * 1e4;
     changeVirtue(c, -SHOW.fireship.virtue, 'scandales');
     book(state, c, -fine, 'sinistres');
     moveOrder(state, 'foiled', F.cid);
-    news(state, `Salon naval ${S.year} : un brûlot intercepté dans la rade de ${portName(S.port)}, ${c.name} est démasquée. Le défilé a lieu.`, { company: F.cid, kind: 'disaster' });
-    return { cancelled: false, last: { cid: F.cid, caught: true, fine } };
+    news(state, `Salon naval ${S.year} : un sabotage de l'écluse de ${portName(S.port)} déjoué, ${c.name} est démasquée. La parade a lieu.`, { company: F.cid, kind: 'disaster' });
+    return { blocked: false, last: { cid: F.cid, caught: true, fine } };
   }
   moveOrder(state, 'fireship', F.cid);
-  news(state, `Salon naval ${S.year} : un brûlot en flammes dans la rade de ${portName(S.port)}, le défilé est annulé.`, { kind: 'disaster' });
-  return { cancelled: true, last: { cid: F.cid, caught: false } };
+  news(state, `Salon naval ${S.year} : l'écluse de ${portName(S.port)} sabotée, pas de parade cette année.`, { kind: 'disaster' });
+  return { blocked: true, last: { cid: F.cid, caught: false } };
 }
 
 // ---------- Inscriptions (joueur et ordinateur) ----------
@@ -244,12 +248,7 @@ function pickFavourite(state, S, cands) {
 // d'honneur au plus beau total.
 function judge(state) {
   const S = state.boatShow, results = {}, cands = [];
-  const fire = fireship(state, S);
-  if (fire.cancelled) {
-    state.boatShowLast = { year: S.year, port: S.port, results, winners: [], best: 0, fav: null, fireship: fire.last };
-    state.boatShow = null;
-    return;
-  }
+  const fire = fireship(state, S), K = SHOW.fireship.keep;
   for (const [key, ids] of Object.entries(S.entries)) {
     const cid = Number(key), c = state.companies[cid];
     if (!c || c.bankrupt || !ids.length) continue;
@@ -268,18 +267,18 @@ function judge(state) {
   }
   const fav = pickFavourite(state, S, cands);
   if (fav) { fav.row.anchors += 1; fav.row.virtue += SHOW.fav.virtue; fav.row.fav = fav.why.map((r) => r.id); }
-  for (const [key, res] of Object.entries(results)) {
-    const total = res.rows.reduce((a, r) => a + r.anchors, 0), virtue = res.rows.reduce((a, r) => a + r.virtue, 0);
-    if (virtue > 0) changeVirtue(state.companies[key], virtue, 'salon naval');
-    Object.assign(res, { total, virtue, prize: 0 });
-  }
+  for (const res of Object.values(results)) res.total = res.rows.reduce((a, r) => a + r.anchors, 0);
   const best = Math.max(0, ...Object.values(results).map((r) => r.total));
   const winners = best > 0 ? Object.keys(results).map(Number).filter((cid) => results[cid].total === best) : [];
-  for (const cid of winners) {
-    const c = state.companies[cid];
-    changeVirtue(c, SHOW.prize, 'salon naval');
-    results[cid].prize = SHOW.prize;
-    hon(c).showWins = (hon(c).showWins || 0) + 1; // « Grand pavois » (sim/honours.js)
+  // Vertu : celle des notes, et le Pavillon d'honneur ; sans parade (brûlot), une part seulement (keep), sans Pavillon.
+  // share : la part gardée ; lost : ce que la parade manquée a coûté (pour la cérémonie et les résultats).
+  for (const [key, res] of Object.entries(results)) {
+    const cid = Number(key), won = winners.includes(cid), c = state.companies[cid];
+    const share = fire.blocked ? (won ? K.winners : K.others) : 1, full = res.rows.reduce((a, r) => a + r.virtue, 0);
+    const virtue = full * share, prize = won && !fire.blocked ? SHOW.prize : 0;
+    if (virtue + prize > 0) changeVirtue(c, virtue + prize, 'salon naval');
+    Object.assign(res, { virtue, prize, share, lost: full - virtue + (won && fire.blocked ? SHOW.prize : 0) });
+    if (won) hon(c).showWins = (hon(c).showWins || 0) + 1; // « Grand pavois » (sim/honours.js) : le jury a parlé
   }
   const names = winners.map((cid) => state.companies[cid].name);
   if (names.length === 1) news(state, `Salon naval ${S.year} à ${portName(S.port)} : ${names[0]} remporte le Pavillon d'honneur, ${best} ⚓ au défilé.`, { company: winners[0], kind: 'event' });
