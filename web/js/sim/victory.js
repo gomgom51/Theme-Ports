@@ -13,7 +13,7 @@
 //                       sur douze mois l'emporte, si elle tient toujours ses quatre ✮4.
 // Chaque compagnie voit la progression de toutes les autres (icônes de victoire de l'écran principal) ; à 75 % puis
 // à 90 % d'une victoire, tout le monde est prévenu (règle n° 1 : pas de défaite surprise).
-import { HOURS_PER_DAY } from './util.js';
+import { HOURS_PER_DAY, formatDate } from './util.js';
 import { assetWorth, news, levelOf } from './core.js';
 import { OFFICE_TIERS, officeTier } from '../data/offices.js';
 import { deedCount, recordsHeld, RECORD_IDS } from './honours.js';
@@ -23,7 +23,7 @@ import { outOfTakeovers } from './takeover.js';
 import { seaHeld } from './seas.js';
 import { SEAS } from './regions.js';
 import { dec } from './format.js';
-import { orderOf, pullOf, ORDER } from './order.js';
+import { orderOf, pullOf, ORDER, councilBacks, COUNCIL } from './order.js';
 import { leaderSay } from './leadersay.js';
 
 const D = HOURS_PER_DAY;
@@ -32,7 +32,9 @@ export const VICTORY = {
   repLevel: 2,          // niveau 3 (index 2) : « Le siège de la compagnie » (choix du propriétaire 2026-12-10 : le niveau 4 en
                         // demandait 100 M$, la mesure du seul maître ; l'expert attendait un an et demi après son 5e haut fait)
   repHoldDays: 180,     // la réputation parfaite doit tenir six mois…
-  repHoldFloor: 95,     // …sans retomber sous 95 (sinon le compte à rebours repart de zéro)
+  repHoldGrace: 30,     // …et, retombée sous 100, y revenir dans les 30 jours, sinon le compte à rebours repart de zéro
+                        // (choix du propriétaire 2026-12-19, à la place du plancher de 95 : « go back to 100 in a defined
+                        // limited time if he wants the streak to hold »)
   repDeeds: 5,
   legendRecords: 5,
   legendHoldDays: 180,  // …tenus six mois (proposition 2026-12-06) : la fenêtre où les concurrents peuvent en voler un
@@ -47,7 +49,7 @@ export const VICTORY = {
 export const VICTORY_KINDS = ['domination', 'reputation', 'legend', 'shadow'];
 export const VICTORY_INFO = {
   domination: { name: 'Seul maître à bord', icon: '🚩', get text() { return `Tenir ${VICTORY.domSeas} des ${SEAS.length} mers du monde en même temps, puis les garder ${Math.round(VICTORY.domHoldDays / 30)} mois. Une mer se prend avec plus de la moitié des tonnes chargées sur douze mois, puis reste à son maître tant que personne n'y en charge plus. Une mer par niveau de bureau. Racheter ou ruiner tous ses concurrents gagne aussitôt.`; } },
-  reputation: { name: 'La plus respectée', icon: '🌟', get text() { return `Atteindre une réputation parfaite (100) avec au moins cinq hauts faits et le niveau ${VICTORY.repLevel + 1}, puis la tenir ${Math.round(VICTORY.repHoldDays / 30)} mois sans retomber sous ${VICTORY.repHoldFloor}.`; } },
+  reputation: { name: 'La plus respectée', icon: '🌟', get text() { return `Atteindre une réputation parfaite (100) avec au moins cinq hauts faits et le niveau ${VICTORY.repLevel + 1}, puis la tenir ${Math.round(VICTORY.repHoldDays / 30)} mois : retombée sous 100, il faut y revenir en ${VICTORY.repHoldGrace} jours, sinon le compte à rebours repart de zéro.`; } },
   legend: { name: 'Compagnie légendaire', icon: '🏆', get text() { return `Détenir en même temps cinq des huit records, et les garder ${Math.round(VICTORY.legendHoldDays / 30)} mois.`; } },
   shadow: { name: 'La flotte fantôme', icon: '🗡', get text() { return `Sur la liste noire internationale, de la famille (✮4) pour un gang de chaque pays sous embargo, faire tomber l'ordre des mers à ${VICTORY.shadowOrder} et l'y tenir ${Math.round(VICTORY.shadowHoldDays / 30)} mois : la compagnie qui l'a le plus fait descendre sur ${ORDER.pullMonths} mois l'emporte.`; } },
 };
@@ -97,6 +99,11 @@ export function shadowLead(state, company) {
   const frac = mine <= 0 ? 0 : !best || mine > best.pull ? 1 : mine / Math.max(best.pull, 0.1);
   return { mine, best, frac, text: best && best.pull > 0 ? `${dec(mine, 1)} (${best.c.name} : ${dec(best.pull, 1)})` : dec(mine, 1) }; // la meilleure autre compagnie qui pourrait gagner, entre parenthèses
 }
+// La réputation qui compte pour la tenue : avec le soutien du conseil, COUNCIL.backBoost points de plus (jamais plus de 100).
+const holdRep = (state, c) => Math.min(100, (c.reputation ?? 0) + (councilBacks(state, c.id) ? COUNCIL.backBoost : 0));
+// Tenue en cours et retombée sous 100 : les jours qui restent pour y revenir (arrondis au jour supérieur), sinon null.
+export const repGraceLeft = (state, c) => (c.repHold?.below == null ? null
+  : Math.max(0, Math.ceil(VICTORY.repHoldGrace - (state.t - c.repHold.below) / D)));
 export function victoryProgress(state, company, kind) {
   const part = (label, f, text) => ({ label, frac: Math.max(0, Math.min(1, f)), text });
   let parts;
@@ -117,7 +124,9 @@ export function victoryProgress(state, company, kind) {
       part('Réputation', company.repHold ? 1 : (company.reputation - 80) / 20, `${company.repHold ? `${Math.floor(company.reputation)} (100 atteint)` : `${Math.floor(company.reputation)} / 100`} · confiance ${Math.floor(company.confidence ?? company.reputation)}, vertu ${Math.floor(company.virtue ?? company.reputation)}`),
       part('Hauts faits', n / VICTORY.repDeeds, `${n} / ${VICTORY.repDeeds}`),
       part('Niveau', (lv + 1) / (VICTORY.repLevel + 1), `${lv + 1} / ${VICTORY.repLevel + 1}`),
-      part('Tenue', hold / VICTORY.repHoldDays, company.repHold ? `${Math.floor(hold)} / ${VICTORY.repHoldDays} jours au-dessus de ${VICTORY.repHoldFloor}` : 'pas encore (atteindre 100)'),
+      part('Tenue', hold / VICTORY.repHoldDays, !company.repHold ? 'pas encore (atteindre 100)'
+        : company.repHold.below == null ? `${Math.floor(hold)} / ${VICTORY.repHoldDays} jours`
+        : `${Math.floor(hold)} / ${VICTORY.repHoldDays} jours · sous 100 : y revenir sous ${repGraceLeft(state, company)} j`),
     ];
   } else if (kind === 'legend') {
     const n = recordsHeld(state, company.id).length;
@@ -160,11 +169,24 @@ export function levelsDaily(state, notes) {
 // Chaque jour : alertes à 75 % et 90 %, puis victoire éventuelle (fin de partie).
 export function victoryDaily(state, notes) {
   if (state.over || state.victoryClaimed) return;
-  // Compte à rebours de la réputation parfaite : il démarre à 100 (niveau requis atteint) et
-  // repart de zéro si la réputation retombe sous le plancher.
+  // Compte à rebours de la réputation parfaite : il démarre à 100 (niveau requis atteint). Retombée sous 100, la
+  // compagnie a VICTORY.repHoldGrace jours pour y revenir (les jours continuent de compter) ; sinon il repart de zéro.
+  // Le soutien du conseil (sim/council.js) fait compter sa réputation COUNCIL.backBoost points de plus pendant la tenue.
   for (const c of activeCompanies(state)) {
-    if (c.repHold && c.reputation < VICTORY.repHoldFloor) c.repHold = null;
-    else if (!c.repHold && c.reputation >= 100 && levelOf(c) >= VICTORY.repLevel) c.repHold = { since: state.t };
+    const H = c.repHold;
+    if (!H) {
+      if (c.reputation >= 100 && levelOf(c) >= VICTORY.repLevel) c.repHold = { since: state.t, below: null };
+      continue;
+    }
+    if (holdRep(state, c) >= 100) { H.below = null; continue; }
+    if (H.below == null) {
+      H.below = state.t;
+      if (c.human) notes.push({ kind: 'victoryAlert', company: c.id, about: c.id, victory: 'reputation', step: 0, warn: true, text: `Votre réputation est retombée sous 100 : revenez-y d'ici le ${formatDate(state.t + VICTORY.repHoldGrace * D, true)}, sinon le compte à rebours de « ${VICTORY_INFO.reputation.name} » repart de zéro. Les jours déjà tenus comptent toujours.` });
+    }
+    if (state.t - H.below >= VICTORY.repHoldGrace * D) {
+      c.repHold = null;
+      if (c.human) notes.push({ kind: 'victoryAlert', company: c.id, about: c.id, victory: 'reputation', step: 0, lost: true, text: `Votre réputation n'est pas revenue à 100 en ${VICTORY.repHoldGrace} jours : le compte à rebours de « ${VICTORY_INFO.reputation.name} » repart de zéro.` });
+    }
   }
   // Compte à rebours des mers : il démarre quand la compagnie tient VICTORY.domSeas mers (tout le monde est
   // prévenu, règle n° 1) et repart de zéro dès qu'elle passe en dessous.

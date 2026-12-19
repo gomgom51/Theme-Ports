@@ -1,7 +1,8 @@
 // Le conseil maritime (sim/council.js) : la fenêtre du joueur qui y siège, et ses lignes dans les notifications importantes
 // (la mesure annoncée ou en cours, pour tout le monde : règle n° 1).
-import { MEASURES, MEASURE_IDS, councilMeasure, councilWaits, councilSession, pickMeasure, skipMeasure } from '../sim/council.js';
+import { MEASURES, MEASURE_IDS, councilMeasure, councilWaits, councilSession, pickMeasure, skipMeasure, canBack } from '../sim/council.js';
 import { COUNCIL, ORDER } from '../sim/order.js';
+import { VICTORY_INFO } from '../sim/victory.js';
 import { h, date, dialog, toast } from './dom.js';
 import { showScene, scenesOn, councilScenesOn } from './scenes.js';
 
@@ -13,16 +14,18 @@ export async function councilDialog(app) {
   const { state } = app, cid = app.ui.activeCompany;
   if (!councilWaits(state, cid)) return;
   const urgent = councilSession(state).urgent; // séance d'urgence : l'ordre est tombé sous 40
+  // Votre réputation parfaite tient (tour de l'année) : le soutien du conseil s'ajoute aux trois mesures.
+  const ids = canBack(state, cid) ? [...MEASURE_IDS, 'soutien'] : MEASURE_IDS;
   const body = h('div', [
     h('p', urgent
       ? `L'ordre des mers est tombé sous ${ORDER.low[0]} : le conseil maritime se réunit d'urgence, et votre réputation vous donne sa voix. Choisissez une mesure : annoncée à tous ${COUNCIL.notice} jours avant, elle dure six mois et remonte l'ordre des mers de ${COUNCIL.order} points. Votre séance de l'année ne change pas.`
       : `Votre réputation vous donne la voix du conseil maritime. Choisissez la mesure de l'année : annoncée à tous ${COUNCIL.notice} jours avant, elle dure six mois et remonte l'ordre des mers de ${COUNCIL.order} points.`),
-    ...MEASURE_IDS.map((id) => h('p', [h('b', MEASURES[id].name), ' : ', h('span', MEASURES[id].text)])),
+    ...ids.map((id) => h('p', [h('b', MEASURES[id].name), ' : ', h('span', MEASURES[id].text)])),
   ]);
   const buttons = [
     { label: 'Plus tard', value: null, kind: 'ghost' },
     { label: 'Passer mon tour', value: 'skip', kind: 'ghost' },
-    ...MEASURE_IDS.map((id) => ({ label: MEASURES[id].name, value: id, kind: 'primary' })),
+    ...ids.map((id) => ({ label: MEASURES[id].name, value: id, kind: 'primary' })),
   ];
   const scene = scenesOn() && councilScenesOn();
   const { color, logo } = state.companies[cid] || {};
@@ -30,7 +33,7 @@ export async function councilDialog(app) {
   // seulement « Plus tard » et « Passer mon tour ».
   const cards = (close) => h('div', [
     h('p', `Une mesure pour six mois, annoncée à tous ${COUNCIL.notice} jours avant. L'ordre des mers monte de ${COUNCIL.order} points.`),
-    h('div.council-cards', MEASURE_IDS.map((id) => h('button.council-card', { type: 'button', onclick: () => close(id) }, [h('b', MEASURES[id].name), h('span', MEASURES[id].text)]))),
+    h('div.council-cards', ids.map((id) => h('button.council-card', { type: 'button', onclick: () => close(id) }, [h('b', MEASURES[id].name), h('span', MEASURES[id].text)]))),
   ]);
   const v = scene
     ? await showScene(app, 'council', { title: urgent ? 'Conseil maritime d\'urgence' : 'Conseil maritime', content: cards, buttons: buttons.slice(0, 2), clickClose: false, color, variant: { view: 'hemicycle', logo } })
@@ -42,10 +45,11 @@ export async function councilDialog(app) {
   if (!r?.ok) return;
   if (v === 'skip') { toast(urgent ? 'Pas de mesure d\'urgence du conseil.' : 'Pas de mesure du conseil cette année.', { timeout: 5000 }); return; }
   const m = councilMeasure(state);
+  const said = MEASURES[v].self ? `« ${MEASURES[v].name} » jusqu'au ${date(m?.end, true)} : annoncé à tous.` : null;
   if (scene && m) {
     showScene(app, 'council', { title: 'Le conseil vote', color, variant: { view: 'hemicycle', vote: '#3fa66a', logo },
-      text: `« ${MEASURES[v].name} » : annoncée à tous, en vigueur du ${date(m.start, true)} au ${date(m.end, true)}.` });
-  } else toast(`Mesure annoncée : « ${MEASURES[v].name} ».`, { timeout: 5000 });
+      text: said || `« ${MEASURES[v].name} » : annoncée à tous, en vigueur du ${date(m.start, true)} au ${date(m.end, true)}.` });
+  } else toast(said || `Mesure annoncée : « ${MEASURES[v].name} ».`, { timeout: 5000 });
 }
 
 // Lignes des notifications importantes : le siège qui attend votre mesure, la mesure annoncée ou en cours.
@@ -57,6 +61,12 @@ export function councilAlerts(state, cid, add) {
   const m = councilMeasure(state);
   if (!m) return;
   const M = MEASURES[m.id];
+  if (M.self) { // le soutien du conseil : le vôtre, ou celui d'un concurrent qui tient sa réputation parfaite (règle n° 1)
+    const name = state.companies[m.by].name, until = date(m.end, true);
+    if (m.by === cid) add('info', '★', `Le conseil vous soutient jusqu'au ${until} : votre réputation compte ${COUNCIL.backBoost} points de plus pour tenir « ${VICTORY_INFO.reputation.name} » (jamais plus de 100).`, null, ['Le conseil vous soutient', `jusqu'au ${until}`]);
+    else add('watch', '★', `Le conseil maritime soutient ${name} jusqu'au ${until} : sa réputation compte ${COUNCIL.backBoost} points de plus pour tenir « ${VICTORY_INFO.reputation.name} ».`, null, ['Conseil maritime', `soutient ${name} · jusqu'au ${until}`]);
+    return;
+  }
   if (state.t < m.start) add('watch', '★', `Conseil maritime : « ${M.name} » du ${date(m.start, true)} au ${date(m.end, true)}. ${M.text}`, null, ['Conseil maritime', `${M.name} · dès le ${date(m.start, true)}`]);
   else add('watch', '★', `Conseil maritime : « ${M.name} » jusqu'au ${date(m.end, true)}. ${M.text}`, null, ['Conseil maritime', `${M.name} · jusqu'au ${date(m.end, true)}`]);
 }

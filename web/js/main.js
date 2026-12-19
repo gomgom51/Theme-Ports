@@ -1174,10 +1174,10 @@ function handleNotes(notes) {
       continue;
     }
     if (n.kind === 'victoryAlert') {
-      const mine = n.about === n.company;
-      if (!n.voiced) app.audio.play(mine ? 'cash' : 'bell'); // un dirigeant de l'ordinateur la dit de sa voix : sa boîte sonne
-      toast(prefixOf(n) + n.text, { kind: mine ? 'money' : 'warn', timeout: 15000, action: 'Voir la course', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', n.victory, 'course'); } });
-      if (!mine && app.state.settings.autoPause) paused = true;
+      const good = n.about === n.company && !n.lost && !n.warn; // votre propre course qui avance (pas un recul ni un délai)
+      if (!n.voiced) app.audio.play(good ? 'cash' : 'bell'); // un dirigeant de l'ordinateur la dit de sa voix : sa boîte sonne
+      toast(prefixOf(n) + n.text, { kind: good ? 'money' : 'warn', timeout: 15000, action: 'Voir la course', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', n.victory, 'course'); } });
+      if (!good && app.state.settings.autoPause) paused = true;
       continue;
     }
     // Fin du démarchage : un contrat (ici ou dans un port proche), ou rien.

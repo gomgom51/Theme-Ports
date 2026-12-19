@@ -192,7 +192,7 @@ the next full balance check.
 | id | Name | Win when |
 |---|---|---|
 | domination | Seul maître à bord | « Maître des mers » (owner's pick 2026-12-15, replaced the three steps of 2026-12-04): hold `domSeas` 5 of the 7 seas of the world at once (`seaHeld`, `sim/seas.js`, below; 5 since 2026-12-19, 4 before; seven seas since 2026-12-17, before: 8 of 16 regions), then keep them `domHoldDays` 180 days (`domHold`). Every counted rival ruined or bought still wins at once; a blacklisted rival still standing is not counted for that (`dominationRivals`) |
-| reputation | La plus respectée | reputation 100 with ≥ 5 deeds and level 3 (`repLevel` 2, owner's pick 2026-12-10: level 4 asked for 100 M$, the sole master's yardstick), then held 180 days without falling below 95 (`repHold`) |
+| reputation | La plus respectée | reputation 100 with ≥ 5 deeds and level 3 (`repLevel` 2, owner's pick 2026-12-10: level 4 asked for 100 M$, the sole master's yardstick), then held 180 days at 100: fallen under 100, it has `repHoldGrace` (30) days to get back, or the countdown starts over (`repHold` {since, below}; owner's pick 2026-12-19 replacing the floor of 95: « go back to 100 in a defined limited time if he wants the streak to hold »). The days under 100 still count. The council's backing (« Le conseil vous soutient », [10](10-world-events.md)) counts the seat's reputation `COUNCIL.backBoost` (5) higher for the hold, never above 100; reaching 100 still needs the real score |
 | legend | Compagnie légendaire | hold 5 of the 8 records at once, then keep them 180 days (`legendHoldDays`, clock `legendHold`, restarts the day one is lost) |
 | shadow | La flotte fantôme | owner's pick 2026-12-09 (« just waiting for 7 years, that's not real fun »): on the blacklist and « de la famille » (★4, `sim/mafia.js`) with a gang of each embargoed country (IR, VE, RU, KP; Russia from any of its cities; `familyIn`, owner's pick 2026-12-10, it replaced « a dark job per country »), and the order of the seas falls to `shadowOrder` 10, then holds there `shadowHoldDays` 180 days (owner's pick 2026-12-10: « leaves room for players to react, tension »; one world clock `state.shadowHold`, started when the gauge is at 10 or less with an eligible company, everyone warned, restarts when the gauge goes above 10 or nobody is eligible); at the end the winner is the eligible company with the biggest own pull on the gauge over the last `ORDER.pullMonths` 12 months (`pullOf` in `sim/order.js`, `shadowLead`). No ship count. |
 
@@ -586,7 +586,7 @@ above say how the code does it). Keep them up to date with the code like the res
   home sea; the rivals' counter-play is an AI matter (owner: « it's an AI issue »). Dark jobs and parcels count nothing. Buyouts are an optional shortcut; every rival ruined or
   bought still wins at once; blacklisted rivals not counted for that), the most respected (reputation 100: ordinary gains stop at 95,
   each of the first five of eight deeds raises the cap by one; level 3 (owner's pick 2026-12-10, level 4 asked for the
-  sole master's 100 M$); then held six months without falling below 95,
+  sole master's 100 M$); then held six months at 100, with 30 days to get back after a fall (`repHoldGrace`),
   so rivals warned at 75–90 % have a window to strike), legendary (hold 5 of 8 exclusive records for 6 months;
   numbered records can be broken; owner's pick 2026-12-06: records are never blocked, but one held "on paper" (half-empty
   or losing voyages, ships kept under 3 months) is taken back by a rival who does better for real, from half the bar,
@@ -619,3 +619,12 @@ above say how the code does it). Keep them up to date with the code like the res
   leak and parry price, a yard's delivery date): an advantage changing hands never changes a risk on the way (rule 1).
   A new honour gets its `perk` and its function in `perks.js`, called where the rule is computed so the screen and the
   roll agree. Knobs: `PERKS`. Not measured yet (next full balance check).
+- The most respected, round 2 (owner's notes on the respect proposals, 2026-12-19): the floor of 95 was « a pretty big
+  pass »; instead, a fall under 100 must be won back within a set time (`repHoldGrace` 30 days) or the six months start
+  over. A « super power » for council members, shaped as an event: the council's backing (90 days, +5 for the hold, no
+  world measure that year). Loyal shareholders: points above 85 weigh 2.3 against a buyout, the first 85 still 0.3. Five
+  deeds stay, the aid deed gets easier (an aid call answered in full counts double, `HONOURS.aidFull`); more ways to earn
+  virtue were asked (a parade, its own thread). Office level 3 stays: an AI that stays poor is an AI failure (« like a
+  player in RTSs that is first taking some extra bases before switching to his win strategy »). Legend's bar is never
+  lowered (« make players do and achieve more things, not win more by just existing »). None of this was balance-tested
+  before v0.051.

@@ -131,7 +131,7 @@ offer  : k from +20 % to +100 % above net worth, steps of 10 % (offerMin, offerM
 price  : max(1 M$, netWorth(target)) × (1 + k) × (1 − hub discount), never below net worth   (takeoverPrice)
          paid in cash only if the shareholders accept
 fee    : 3 % × max(1 M$, netWorth(target)) per try, paid at once, lost either way (fee, takeoverFee; books 'rachats')
-odds   : clamp(0.8 k − 0.003 rep(target) − 0.01 infamy(target) + 0.2 (rep(buyer)/100 − 0.5) − 0.005 infamy(buyer), 0, 0.9)
+odds   : clamp(0.8 k − shield(rep(target)) − 0.01 infamy(target) + 0.2 (rep(buyer)/100 − 0.5) − 0.005 infamy(buyer), 0, 0.9)
          (odds, takeoverOdds; rep = the lower of trust and virtue; infamy = the PUBLIC part, the secret file counts
          only once revealed). Examples: target ★80, buyer ★90: +50 % → 24 %, +100 % → 64 %; target infamy 50 and
          ★40: +50 % → 0, +100 % → 26 %
@@ -270,7 +270,7 @@ above say how the code does it). Keep them up to date with the code like the res
   « high infamy is like almost impossible to buy out »): the buyer offers +20 to +100 % above net worth (paid from net
   cash = cash − debt − cargo loans, never borrowed, only on success), every try costs 3 % of the target's net worth
   (lost either way), the odds are shown before the try (+8 points per 10 % of offer, −0.3 per point of the target's
-  reputation, −1 per point of its public infamy, buyer's reputation −10 to +10, −0.5 per point of its public infamy,
+  reputation up to 85 and −2.3 per point above, −1 per point of its public infamy, buyer's reputation −10 to +10, −0.5 per point of its public infamy,
   0 to 90 %), and after a refusal no new offer to those shareholders for 3 months; AIs use the same rule. The shareholders
   meet and vote a week after the offer (owner's pick 2026-12-17, « so the player has to wait a bit »: one waiting offer per
   buyer, it must still hold that day or it falls with its fee, a film for the human side, `ui/votescene.js`). A human

@@ -136,6 +136,7 @@ export const reputation = {
   },
   // Une campagne contre l'image coûte des points de confiance et de vertu : toujours la parer si possible.
   imageCost: (x, p) => (p.impact - p.dealt) * 400000,
+  backed: true, // pendant sa tenue, il choisit le soutien du conseil quand il y siège (sim/brains/base.js)
   council(x) { return x.st.companies.some((r) => r.blacklisted && !r.bankrupt) ? 'patrouilles' : 'charte'; },
   wantsType: (x, type) => !x.mem.clean || clean(type),
   marks(x) {

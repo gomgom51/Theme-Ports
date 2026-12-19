@@ -26,7 +26,7 @@ import { councilAlerts, councilDialog } from './council.js';
 import { counterDialog, bidDialog } from './rivals.js';
 import { pendingBid, ownBid, canTakeover, takeoverOdds, mayBuy, sizeRatio, outOfTakeovers, TAKEOVER } from '../sim/takeover.js';
 import { BLACKLIST, shadowCreditFull } from '../sim/shadow.js';
-import { VICTORY, victoryOn } from '../sim/victory.js';
+import { VICTORY, VICTORY_INFO, victoryOn, repGraceLeft } from '../sim/victory.js';
 import { seaThreats } from '../sim/seas.js';
 import { seaAt } from '../sim/regions.js';
 import { FAMILY_MOVES, FAMILY_IDS } from '../sim/family.js';
@@ -332,6 +332,13 @@ export function computeAlerts(state, ctx, companyId) {
     const R = seaAt(t.ix), day = date(t.lost.at, true), by = state.companies[t.lost.by];
     add('watch', '🚩', `${R.name} : des navires chargés de ${by.name} y arrivent ; à tonnes d'aujourd'hui, la mer est à lui vers le ${day}. Pour la garder : y faire des voyages chargés d'ici là.`,
     { panel: 'victory', id: 'domination', tab: 'course' }, [R.name, `${by.name} la prend vers le ${day}`]);
+  }
+  // « La plus respectée » : votre réputation parfaite est retombée sous 100 pendant la tenue, le délai pour y revenir court
+  // (règle n° 1 : sinon le compte à rebours repart de zéro).
+  const graceLeft = victoryOn(state, 'reputation') ? repGraceLeft(state, company) : null;
+  if (graceLeft != null) {
+    const day = date(company.repHold.below + VICTORY.repHoldGrace * 24, true);
+    add('urgent', '🌟', `Votre réputation est retombée sous 100 : revenez-y d'ici le ${day}, sinon le compte à rebours de « ${VICTORY_INFO.reputation.name} » repart de zéro.`, { panel: 'victory', id: 'reputation', tab: 'course' }, ['Réputation sous 100', `y revenir avant le ${day}`]);
   }
   // « Compagnie légendaire » : cinq records tenus, le compte à rebours court (règle n° 1).
   if (victoryOn(state, 'legend')) for (const o of state.companies) {

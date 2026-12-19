@@ -166,7 +166,7 @@ function momentsOf(state, c, id) {
     const months = holdMonthsOf(VICTORY.repHoldDays);
     return [
       step('rep', 'Réputation 100 : la tenue commence', () => !!c.repHold,
-        () => `Réputation parfaite, capitaine, quelle fierté ! Tenez-la ${months} mois sans retomber sous ${VICTORY.repHoldFloor} : vous en êtes capable.`, { again: true }),
+        () => `Réputation parfaite, capitaine, quelle fierté ! Tenez-la ${months} mois : si elle retombe sous 100, vous aurez ${VICTORY.repHoldGrace} jours pour y revenir. Vous en êtes capable.`, { again: true }),
       step('hold', `${ADVISE.holdMonths} mois tenus`, () => heldMonths(state, c.repHold) >= ADVISE.holdMonths,
         () => `${ADVISE.holdMonths} mois tenus, magnifique ! Plus que ${months - ADVISE.holdMonths}, et vous serez la compagnie la plus respectée des mers.`, { again: true }),
       // Le conseil attend la mesure du joueur (séance de l'année ou d'urgence) : celle qui sert le mieux maintenant.
@@ -308,7 +308,7 @@ function routeOf(state, c, id) {
     // Grace siège au conseil maritime (choix du propriétaire 2026-12-09 : « elle devrait faire partie du conseil ») : la
     // route passe par un siège à sa table. Le mot « conseil » reste hors des noms d'étape (le rail, la fenêtre du conseil
     // et son titre le portent déjà).
-    const months = holdMonthsOf(VICTORY.repHoldDays), floor = VICTORY.repHoldFloor, green = homeKind(c.homePort) === 'verte';
+    const months = holdMonthsOf(VICTORY.repHoldDays), grace = VICTORY.repHoldGrace, green = homeKind(c.homePort) === 'verte';
     const seat = seatOf(state), G = HOME.greenTax;
     return [
       stage('trust', 'Être fiable', `Confiance ${ADVISE.trust}`,
@@ -338,9 +338,9 @@ function routeOf(state, c, id) {
           return near ? `Hauts faits : ${n} / ${VICTORY.repDeeds} · le plus proche : ${DEEDS[near.d].name} (${near.p.text})` : `Hauts faits : ${n} / ${VICTORY.repDeeds}`;
         },
         () => deedCount(c) >= VICTORY.repDeeds),
-      stage('hold', 'Cent, tenu six mois', `Réputation 100 et niveau ${VICTORY.repLevel + 1}, puis ${months} mois sans retomber sous ${floor}`,
-        () => `Vos concurrents sont prévenus à ${pctOf(VICTORY.alerts[0])} et ${pctOf(VICTORY.alerts[1])} de votre victoire et peuvent lancer une campagne contre votre image. Retomber sous ${floor} remet le compte à zéro. Plus la réputation monte, plus la marine répond vite à vos appels : à 100, vos navires se défendent au mieux contre les pirates.`,
-        () => `Le sommet, capitaine ! Réputation 100 et le niveau ${VICTORY.repLevel + 1}, puis ${months} mois sans retomber sous ${floor}. Vos concurrents seront prévenus, et certains essaieront de vous salir. Restez irréprochable : sous ${floor}, le compte repart de zéro. Et à 100, la marine accourt dès que vos navires appellent : les pirates n'ont qu'à bien se tenir. Je crois en vous !`,
+      stage('hold', 'Cent, tenu six mois', `Réputation 100 et niveau ${VICTORY.repLevel + 1}, puis ${months} mois à 100 (${grace} jours pour y revenir après une chute)`,
+        () => `Vos concurrents sont prévenus à ${pctOf(VICTORY.alerts[0])} et ${pctOf(VICTORY.alerts[1])} de votre victoire et peuvent lancer une campagne contre votre image. Retombée sous 100, votre réputation a ${grace} jours pour y revenir, sinon le compte repart de zéro. Si vous siégez au conseil maritime, à son tour de l'année, il peut vous soutenir : ${COUNCIL.backBoost} points de plus pour la tenue pendant ${COUNCIL.backDays} jours. Plus la réputation monte, plus la marine répond vite à vos appels : à 100, vos navires se défendent au mieux contre les pirates.`,
+        () => `Le sommet, capitaine ! Réputation 100 et le niveau ${VICTORY.repLevel + 1}, puis ${months} mois à la tenir. Vos concurrents seront prévenus, et certains essaieront de vous salir. Si vous retombez sous 100, vous aurez ${grace} jours pour y revenir : passé ce délai, le compte repart de zéro. Et à 100, la marine accourt dès que vos navires appellent : les pirates n'ont qu'à bien se tenir. Je crois en vous !`,
         () => {
           const rep = Math.floor(c.reputation ?? 0), lv = levelOf(c) + 1, need = VICTORY.repLevel + 1;
           return c.repHold ? `Réputation ${rep} · niveau ${lv} / ${need} · ${Math.floor(heldMonths(state, c.repHold))} / ${months} mois` : `Réputation ${rep} · niveau ${lv} / ${need}`;
@@ -444,7 +444,7 @@ export function advisorGoal(state, c) {
 // ---------- Max : un concurrent à 75 % d'une victoire, et comment le freiner ----------
 export const BLOCK_HOW = {
   domination: 'Pour le freiner : reprenez-lui une mer (y charger plus de tonnes que lui, médaille 🚩). Une campagne contre ses navires y aide.',
-  get reputation() { return `Pour le freiner : une campagne contre son image le fait retomber sous ${VICTORY.repHoldFloor}, et son compte à rebours repart de zéro.`; },
+  get reputation() { return `Pour le freiner : une campagne contre son image le fait retomber sous 100 ; s'il n'y revient pas en ${VICTORY.repHoldGrace} jours, son compte à rebours repart de zéro.`; },
   legend: 'Pour le freiner : prenez-lui un record. Un record tenu sur le papier se reprend par un coup honnête.',
   shadow: 'Pour le freiner : ruinez-le. Une faillite efface sa flotte fantôme (campagnes contre ses navires ou ses clients, à deux c\'est plus fort).',
 };

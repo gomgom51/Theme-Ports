@@ -312,6 +312,17 @@ window and the toast.
 AI seat (`aiMeasure`): Chasse aux trafics against a shadow rival (a virtuous seat as soon as a rival is blacklisted), else the
 charter for the virtuous, inspections for the others.
 
+**The council's backing** (« Le conseil vous soutient », owner's pick 2026-12-19, his « super power » for council members,
+`MEASURES.soutien` with `self: true`, left out of `MEASURE_IDS`): at the yearly session only (never an emergency one), a
+seat whose « La plus respectée » countdown runs (`repHold`) may choose its own backing instead of a measure for the world
+(`canBack`). It starts at once, lasts `COUNCIL.backDays` (90) days, and its reputation counts `COUNCIL.backBoost` (5)
+points higher for the hold (`councilBacks` in `sim/order.js`, read by `victoryDaily`; never above 100; reaching 100 still
+needs the real score). The trade-off: no measure for the world that year, no order lift (`begun: true` from the start),
+and no emergency session while it runs. Told to all (news, a note to each player, a ★ line in the important
+notifications: info for the backed player, watch for the others). The window shows it as a fourth choice only when it is
+open. Computer seats: a reputation brain picks it while its countdown runs (`backed` in `sim/brains/reputation.js`); the
+old rivals' `aiMeasure` never does.
+
 **Bought council** (a shadow company's « Conseil acheté », owner's pick 2026-12-19, [11](11-grey-black-trade.md)): for six
 months the council rejects every measure; an announced measure that has not begun falls, a session that opens is held
 and voted down (it counts as the year's turn or the fall's session), a running measure goes on.

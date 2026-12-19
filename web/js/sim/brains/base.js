@@ -27,7 +27,7 @@ import { resolveCase } from '../shady.js';
 import { resolveHijack } from '../piracy.js';
 import { askReprieve } from '../takeover.js';
 import { openInvites, answerInvite, inviteCheck, plotsAgainst, plotsBy, counterPlot, orderCampaign, campaignCheck, campaignPrice } from '../plots.js';
-import { councilWaits, pickMeasure } from '../council.js';
+import { councilWaits, pickMeasure, canBack } from '../council.js';
 import { VICTORY_KINDS, victoryProgress, victoryOn } from '../victory.js';
 import { train, pointsFree, rank, MAX_RANK } from '../crew.js';
 import { installEquipment, hasEquip, canEquip } from '../equipment.js';
@@ -196,7 +196,8 @@ export class Expert {
       if (join && r.ok) this.note(`rejoint la campagne commune contre ${st.companies[inv.target].name}`);
     }
     if (councilWaits(st, cid)) {
-      const id = counterCouncil(this) || this.brain.council?.(this) || 'charte';
+      // Sa réputation parfaite tient : un cerveau de la réputation se fait soutenir par le conseil (sim/council.js canBack).
+      const id = (this.brain.backed && canBack(st, cid) ? 'soutien' : null) || counterCouncil(this) || this.brain.council?.(this) || 'charte';
       if (pickMeasure(st, cid, id).ok) this.note(`conseil maritime : « ${id} »`);
     }
   }
