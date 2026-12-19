@@ -540,6 +540,12 @@ Fully trained crews feed the "École de la mer" deed.
 
 Owner's brief: « a few good cards, each for a way of playing », situational is fine. Seven cards, three later inventions.
 
+On the ship panel (owner's pick 2026-12-19, option A): the fitted equipment shows as small brass-framed pictures (`gearMini`
+in `ui/gear.js`, 36 px) on a second line under the header buttons, at the right (`gearStrip` in `ui/panel-ship.js`),
+armed guards included while they are aboard for a voyage. Hover: name and effect (`short`); click: the Chantier tab (your
+ships only; a rival's pictures only have the hover). A ship with no equipment has no line. The ship's name itself
+centres the map (`shipTitle`, teal and underlined on hover), in place of the old ◎ button.
+
 | id | Effect | Price | For |
 |---|---|---|---|
 | citadelle « Protection anti-pirates » 🛡 | armoured citadel + razor wire and water cannons: boarding defence (`wire`, the barbelés' 1.6 in the boarding phase, `defence` 1 on the ship sheet) and a hijack becomes a looting (`citadel`) | 120 k + 1.2 gt | Aden, Guinea |

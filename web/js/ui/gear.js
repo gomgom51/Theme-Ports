@@ -16,6 +16,8 @@ import { h, pctOf, num1, numMax1 } from './dom.js';
 // L'image d'un équipement (les gardes armés en ont une aussi : la case de l'appareillage n'en montre pas).
 const PIC = { citadelle: 'protection' };
 export const gearPic = (id) => h('img.gear-pic', { src: `img/equipement/${PIC[id] || id}.svg`, alt: '', width: 81, height: 81, draggable: 'false' });
+// En petit, sous les boutons de la fiche du navire (demande du propriétaire 2026-12-19) : ce que le navire porte.
+export const gearMini = (id) => h('img.gear-mini', { src: `img/equipement/${PIC[id] || id}.svg`, alt: '', width: 36, height: 36, draggable: 'false' });
 
 // Estimation de l'onglet : un navire au travail passe WORTH.seaDays jours en mer par an ; une journée d'arrêt lui coûte
 // WORTH.day de son prix neuf ; un point d'état se répare WORTH.point de son prix neuf (economy.repairCost, en moyenne).

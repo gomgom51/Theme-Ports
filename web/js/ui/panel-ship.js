@@ -80,7 +80,7 @@ async function embargoOk(app, ship, port, value = 0) {
 }
 import { EQUIPMENT } from '../data/equipment.js';
 import { hasEquip, equipPrice, canEquip, installEquipment, removeEquipment, removeBlock, defence, refitQueue, installBlock, gearOpen } from '../sim/equipment.js';
-import { gearPic, gearWorth, shipBuffs } from './gear.js';
+import { gearPic, gearMini, gearWorth, shipBuffs } from './gear.js';
 import { portPlaque } from './portplaque.js';
 import { yardRibbon } from './yards.js';
 import { rolesEl } from './shiproles.js';
@@ -234,6 +234,19 @@ function nextShipBtn(app, ship) {
   return h('button.icon-btn.ship-next', { title: 'Navire suivant (Tab ; Maj+Tab : le précédent)', 'aria-label': 'Navire suivant', onclick: (e) => nextShip(app, ship, e.shiftKey ? -1 : 1) }, '❯');
 }
 
+// Les équipements posés, en petites images sous les boutons de l'en-tête (demande du propriétaire 2026-12-19) : le nom
+// et l'effet au survol ; un clic ouvre l'onglet Chantier (vos navires). Les gardes armés y sont pendant le voyage.
+function gearStrip(app, ship, mine) {
+  const ids = [...(ship.equipment || []).filter((id) => EQUIPMENT[id]), ...(ship.voyage?.guards ? ['gardes'] : [])];
+  if (!ids.length) return null;
+  const tip = (id) => (id === 'gardes' ? 'Gardes armés à bord pour ce voyage' : `${EQUIPMENT[id].name} : ${EQUIPMENT[id].short}`);
+  return h('div.ship-gear', ids.map((id) => (mine
+    ? h('button.ship-gear-btn', { title: `${tip(id)} (onglet Chantier)`, 'aria-label': tip(id), onclick: () => app.openTab('chantier') }, gearMini(id))
+    : h('span.ship-gear-btn', { title: tip(id) }, gearMini(id)))));
+}
+// Le nom du navire centre la carte sur lui (demande du propriétaire 2026-12-19, à la place du bouton ◎).
+const shipTitle = (app, ship) => h('button.ship-locate', { title: 'Centrer sur la carte', onclick: () => app.focusShip(ship.id) }, ship.name);
+
 export function shipPanel(app, id, tab) {
   const { state, ctx } = app;
   const ship = shipById(state, id);
@@ -283,7 +296,8 @@ export function shipPanel(app, id, tab) {
   const titleNext = nextShipBtn(app, ship); // le navire suivant de la même flotte, après le nom (et le tampon)
   if (!mine) {
     return {
-      title: ship.name, titleStamp, titleNext, subtitle: [typePick(state, 'span', T.name, ship.type, { gen: ship.gen || 0, key: `h${ship.id}` }), ` — ${company.name}`], color: company.color,
+      title: shipTitle(app, ship), titleStamp, titleNext, subtitle: [typePick(state, 'span', T.name, ship.type, { gen: ship.gen || 0, key: `h${ship.id}` }), ` — ${company.name}`], color: company.color,
+      headerActions: [gearStrip(app, ship, false)].filter(Boolean),
       body: h('div', [header, shipDetails(state, ship), h('p.muted', 'Ce navire appartient à une autre compagnie.')]),
     };
   }
@@ -322,7 +336,7 @@ export function shipPanel(app, id, tab) {
   tabs.push(['journal', 'Journal de bord', () => logTab(app, ship)]);
 
   return {
-    title: ship.name,
+    title: shipTitle(app, ship),
     titleStamp,
     titleNext,
     subtitle: [typePick(state, 'span', T.name, ship.type, { gen: ship.gen || 0, key: `h${ship.id}` }), ` — ${company.name}`],
@@ -334,8 +348,8 @@ export function shipPanel(app, id, tab) {
         if (!n || nameRefused(app, ship, n) || !app.act(() => act.renameShip(state, ship.id, n))?.ok) return; // « Half-Life 3 » chez Valve (ui/eggs.js)
         shipNamed(app, ship); // œuf de Pâques : ce nom cache un mot, un son, une touche sur la carte (data/eggs.js)
       } }, '✎'),
-      h('button.icon-btn', { title: 'Centrer sur la carte', 'aria-label': 'Centrer sur la carte', onclick: () => app.focusShip(ship.id) }, '◎'),
-    ],
+      gearStrip(app, ship, true),
+    ].filter(Boolean),
     top: header,
     tabs, tab,
   };

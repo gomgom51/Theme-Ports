@@ -6374,4 +6374,8 @@ export default {
   "dès le {0}": "from {0}",
   "navire {0}+": "{0}+ ship",
   "Seulement pour un navire commandé en {0} ou après.": "Only for a ship ordered in {0} or later.",
+  // Équipements sous les boutons de la fiche du navire, le nom centre la carte (2026-12-19)
+  "Gardes armés à bord pour ce voyage": "Armed guards on board for this voyage",
+  "{0} : {1}": "{0}: {1}",
+  "{0} (onglet Chantier)": "{0} (Yard tab)",
 };
