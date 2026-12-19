@@ -37,15 +37,15 @@ export const VICTORY = {
   legendHoldDays: 180,  // …tenus six mois (proposition 2026-12-06) : la fenêtre où les concurrents peuvent en voler un
   shadowOrder: 10,      // « La flotte fantôme » : l'ordre des mers à faire tomber (de 60 au repos)…
   shadowHoldDays: 180,  // …et à y tenir six mois (choix du propriétaire 2026-12-10) ; au bout, la plus forte traction gagne
-  domSeas: 4,           // « Seul maître à bord » : tenir 4 des 7 mers en même temps (sim/seas.js ; le plafond d'une mer par
-                        // niveau de bureau demande le niveau 4)…
-  domHoldDays: 180,     // …et les garder six mois, comme les autres victoires (le compte repart de zéro sous 4)
+  domSeas: 5,           // « Seul maître à bord » : tenir 5 des 7 mers en même temps (choix du propriétaire 2026-12-19, 4
+                        // avant ; sim/seas.js ; le plafond d'une mer par niveau de bureau demande le niveau 5, gardé)…
+  domHoldDays: 180,     // …et les garder six mois, comme les autres victoires (le compte repart de zéro sous 5)
   domRetell: 90,        // jours : un compte à rebours qui repart aussitôt n'est pas annoncé une seconde fois
   alerts: [0.75, 0.9],
 };
 export const VICTORY_KINDS = ['domination', 'reputation', 'legend', 'shadow'];
 export const VICTORY_INFO = {
-  domination: { name: 'Seul maître à bord', icon: '🚩', get text() { return `Tenir ${VICTORY.domSeas} des ${SEAS.length} mers du monde en même temps, puis les garder ${Math.round(VICTORY.domHoldDays / 30)} mois. Une mer se prend avec plus de la moitié des tonnes chargées sur douze mois, armateurs locaux compris, puis reste à son maître tant que personne n'y en charge plus. Une mer par niveau de bureau. Racheter ou ruiner tous ses concurrents gagne aussitôt.`; } },
+  domination: { name: 'Seul maître à bord', icon: '🚩', get text() { return `Tenir ${VICTORY.domSeas} des ${SEAS.length} mers du monde en même temps, puis les garder ${Math.round(VICTORY.domHoldDays / 30)} mois. Une mer se prend avec plus de la moitié des tonnes chargées sur douze mois, puis reste à son maître tant que personne n'y en charge plus. Une mer par niveau de bureau. Racheter ou ruiner tous ses concurrents gagne aussitôt.`; } },
   reputation: { name: 'La plus respectée', icon: '🌟', get text() { return `Atteindre une réputation parfaite (100) avec au moins cinq hauts faits et le niveau ${VICTORY.repLevel + 1}, puis la tenir ${Math.round(VICTORY.repHoldDays / 30)} mois sans retomber sous ${VICTORY.repHoldFloor}.`; } },
   legend: { name: 'Compagnie légendaire', icon: '🏆', get text() { return `Détenir en même temps cinq des huit records, et les garder ${Math.round(VICTORY.legendHoldDays / 30)} mois.`; } },
   shadow: { name: 'La flotte fantôme', icon: '🗡', get text() { return `Sur la liste noire internationale, de la famille (✮4) pour un gang de chaque pays sous embargo, faire tomber l'ordre des mers à ${VICTORY.shadowOrder} et l'y tenir ${Math.round(VICTORY.shadowHoldDays / 30)} mois : la compagnie qui l'a le plus fait descendre sur ${ORDER.pullMonths} mois l'emporte.`; } },

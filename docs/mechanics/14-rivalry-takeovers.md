@@ -155,8 +155,8 @@ follows its cash. A hub expelled to an embargoed country closes its own warehous
   dismantling, no shell-company price, no special reprieve odds: the shadow fleet no longer interacts with takeovers.
   A clean target can flee a buyer by crossing the blacklist line; if it was the buyer's last clean rival, the buyer
   wins (warned before the dark job that crosses the line, `crownedByBlacklist`).
-- **Buyouts and "Sole master on board"** ([15](15-victories-honours.md)): the victory is won by holding 4 of the 7
-  seas of the world (owner's pick 2026-12-15, seven seas 2026-12-17). A buyout is an optional shortcut: the ships kept
+- **Buyouts and "Sole master on board"** ([15](15-victories-honours.md)): the victory is won by holding 5 of the 7
+  seas of the world (owner's pick 2026-12-15, seven seas 2026-12-17, 5 of them since 2026-12-19). A buyout is an optional shortcut: the ships kept
   count in the seas from the buyout day; the bought company's own tonnes stay in its seas as nobody's until they leave
   the twelve months (owner's pick 2026-12-17, `absorbed.ghost`, `ghostPts` in `sim/seas.js`): no overnight sea swing. Buying or
   ruining every counted rival still wins at once.

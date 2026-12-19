@@ -266,8 +266,9 @@ function routeOf(state, c, id) {
     ];
   }
   if (id === 'petruta') {
-    // Maître des mers (choix du propriétaire 2026-12-15 ; sept mers le 2026-12-17) : la mer d'attache, deux mers, quatre,
-    // puis les garder. Le plafond (une mer par niveau de bureau) suit la même marche : niveau 2 pour deux, 4 pour quatre.
+    // Maître des mers (choix du propriétaire 2026-12-15 ; sept mers le 2026-12-17) : la mer d'attache, deux mers, cinq
+    // (VICTORY.domSeas, 2026-12-19), puis les garder. Le plafond (une mer par niveau de bureau) suit la même marche : niveau 2
+    // pour deux, 5 pour cinq.
     const S = seaShares(state), need = VICTORY.domSeas, months = holdMonthsOf(VICTORY.domHoldDays), n = seaHeld(state, c.id), cap = seaCap(c);
     const home = seaAt(seaOf(c.homePort)), H = home ? S[home.ix] : null, near = nearSea(state, c.id), R = near ? seaAt(near.ix) : null;
     // Une phrase entière par cas : des morceaux collés (« …${a}${b} ») se traduisent mal.
@@ -279,8 +280,8 @@ function routeOf(state, c, id) {
     };
     return [
       stage('home', 'Votre mer', `Être maître de votre mer : ${home?.name}`,
-        () => `Chaque mer a ses armateurs locaux, qui y chargent ${tonnesShort(SEA_RULE.locals)} par port et par an. Une mer sans maître va à la compagnie qui y fait plus de la moitié des tonnes chargées des douze derniers mois, les leurs comprises : il y faut une vraie flotte. Ensuite, elle lui reste tant que personne n'y en fait plus qu'elle. Chaque voyage payé, parti la cale à moitié pleine au moins (contrat, négoce, aide d'urgence), compte ${seaScoreText()}, dans la mer où il charge et dans celle où il livre. Les affaires noires et les colis ne comptent pas. Votre niveau de bureau dit combien de mers vous pouvez tenir : une au niveau 1, ${need} au niveau ${need}. La médaille 🚩 montre les sept mers, et les colore sur la carte.`,
-        () => `${home?.name}. Votre mer d'abord. … Plus de la moitié des tonnes, sur douze mois. Les armateurs du coin comptent aussi. Ensuite, restez devant. C'est tout.`,
+        () => `Une mer sans maître va à la compagnie qui y fait plus de la moitié des tonnes chargées des douze derniers mois (${tonnesShort(SEA_RULE.floor)} au moins en tout). Ensuite, elle lui reste tant que personne n'y en fait plus qu'elle. Chaque voyage payé, parti la cale à moitié pleine au moins (contrat, négoce, aide d'urgence), compte ${seaScoreText()}, dans la mer où il charge et dans celle où il livre. Les affaires noires et les colis ne comptent pas. Votre niveau de bureau dit combien de mers vous pouvez tenir : une au niveau 1, ${need} au niveau ${need}. La médaille 🚩 montre les sept mers, et les colore sur la carte.`,
+        () => `${home?.name}. Votre mer d'abord. … Plus de la moitié des tonnes, sur douze mois. Ensuite, restez devant. C'est tout.`,
         () => (H ? `${home.name} : ${seaVs(state, H, c)} · ${H.ruler != null ? 'il faut faire plus que son maître' : 'il en faut plus de la moitié'}` : 'Aucune mer'),
         () => !!H && H.ruler === c.id),
       stage('two', 'Deux mers', 'Tenir deux mers en même temps',
