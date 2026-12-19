@@ -11,23 +11,27 @@
 // - « La flotte fantôme » : des campagnes contre ses navires (propres s'il est sur la liste noire), la douane prévenue
 //   de ses cargaisons noires, la Chasse aux trafics au conseil.
 // L'effort monte avec sa proximité : de LEAD_RULE.front à COUNTER.full, d'un navire à COUNTER.ships de la flotte, et de la
-// campagne du cran 1 au cran 3. Son compte à rebours parti (légende ou maître des mers), l'effort est plein : toute la flotte
+// campagne du cran 1 au cran 3. Contrer est un pas comme un autre (choix du propriétaire 2026-12-19, option A) : un voyage
+// qui le contre rapporte un gain sur son échelle (ce qu'il perd de proximité), × (1 + effort), et se paie comme un pas du
+// plan (base.js choose) ; campagnes et navires se paient avec la bourse. Son compte à rebours parti (n'importe quel chemin :
+// clockOf), l'effort est plein et la bourse s'ouvre à toute la trésorerie au-dessus de la sécurité : toute la flotte
 // sur le record qu'on peut lui prendre le plus tôt, ou sur la mer où l'on est le plus près de lui (choix du propriétaire
 // 2026-12-19 ; un record pris donne aussi son avantage à qui le prend). Celui qui mène ne se contre pas lui-même (il est seul devant). Un dirigeant de
 // l'ordinateur qui se met à contrer un joueur humain le lui dit (sim/leadersay.js, règle n° 1 : le risque se voit).
 import { PORTS, PORT_IDS } from '../../data/ports.js';
 import { SHIP_TYPES } from '../../data/ships.js';
-import { seaShares, seaChaser, SEA_RULE } from '../seas.js';
+import { seaShares, seaChaser, seaTonnes, SEA_RULE } from '../seas.js';
 import { seaOf } from '../regions.js';
 import { threatTo, recordReach, LEAD_RULE } from '../closeness.js';
-import { VICTORY_INFO } from '../victory.js';
+import { VICTORY, VICTORY_INFO, victoryOn } from '../victory.js';
 import { leaderSay } from '../leadersay.js';
 import { RECORDS, recordHolder, hon, HONOURS, LEGAL_GOODS, recordsHeld } from '../honours.js';
 import { tenderAt } from '../trade.js';
 import { shipDwt } from '../tech.js';
-import { tipDark, tipDarkCheck } from '../plots.js';
+import { tipDark, tipDarkCheck, TIP_DARK } from '../plots.js';
 import { shipsOf } from '../core.js';
 import { familyOn } from '../order.js';
+import { HOURS_PER_DAY } from '../util.js';
 
 const ICE = new Set(PORT_IDS.filter((p) => PORTS[p].ice));
 const fam = (type) => SHIP_TYPES[type].holds[0];
@@ -36,23 +40,64 @@ export const COUNTER = {
   full: 0.7,      // effort plein à cette proximité d'une victoire (il commence à closeness.js LEAD_RULE.front ; 0,9 aux
                   // premiers essais du 2026-12-19 : trop tard, le maître des mers gagnait comme avant)
   ships: 1,       // part de la flotte au plus (au moins un navire ; 0,5 aux premiers essais)
-  weak: 1,        // « Seul maître à bord » : un voyage qui compte dans sa mer la plus fragile vaut 100 % de plus (0,6 aux premiers essais)…
-  strong: 0.3,    // …dans votre mer la plus forte, 30 %
-  seaFlat: 400e3, // …plus de quoi y aller même pour un petit bénéfice
-  record: 3e6,    // « Compagnie légendaire » : ce que vaut un voyage qui fait monter le record visé (×1 à ×2 avec l'effort)
+  strong: 0.3,    // « Seul maître à bord » : vos tonnes dans votre mer la plus forte comptent pour 30 % de celles portées dans
+                  // sa mer la plus fragile (avant le 2026-12-19, des sommes fixes : +100 % du bénéfice et 400 k$ dans la sienne,
+                  // +30 % dans la vôtre ; et 3 M$ pour un voyage qui fait monter un record de la légende)
   every: 7,       // jours entre deux regards
 };
+
+const D = HOURS_PER_DAY;
+// Le compte à rebours d'une compagnie, sur n'importe quel chemin ouvert (le sien, ou celui de la flotte fantôme quand elle
+// est sur la liste noire) : les autres n'ont plus que ces six mois pour l'arrêter.
+export function clockOf(st, r) {
+  if (r.bankrupt) return false;
+  return !!((victoryOn(st, 'domination') && r.domHold) || (victoryOn(st, 'legend') && r.legendHold)
+    || (victoryOn(st, 'reputation') && r.repHold) || (victoryOn(st, 'shadow') && r.blacklisted && st.shadowHold));
+}
+
+// ---------- Les records, voyage par voyage (le cerveau de la légende et ceux qui la contrent) ----------
+// Ce qu'il faut pour un record : son seuil, ou un de plus que son détenteur (si c'est un autre).
+export function recordNeed(st, id, cid) {
+  const h = recordHolder(st, id);
+  return Math.max(RECORDS[id].min(), h && h.holder !== cid ? h.value + 1 : 0);
+}
+// Ce qu'un voyage ajoute à un record, dans son unité (une marchandise nouvelle, un appel d'offres remporté, un voyage des
+// glaces, un port nouveau, une livraison à l'heure, le bénéfice de plus qu'un plus gros voyage) : les gestes que compte
+// sim/honours.js, en voyage « solide » (cale à moitié pleine) quand le record le demande. 0 si aucun.
+export function recordUnits(x, ship, o, id) {
+  const { st, c } = x, S = hon(c).solid || { goods: {} };
+  const g = o.kind === 'contract' ? o.c.good : o.good, qty = o.kind === 'contract' ? o.c.qty : o.qty;
+  const full = qty >= shipDwt(ship) * HONOURS.solidFill;
+  if (id === 'produits') return full && LEGAL_GOODS.includes(g) && !S.goods?.[g] ? 1 : 0;
+  if (id === 'ponctuel') return o.kind === 'contract' && st.t + (o.days * 1.15 + 2) * D <= o.c.deadline ? 1 : 0;
+  if (id === 'villes') { const t = o.kind === 'trade' && tenderAt(st, o.to, g, c); return t && qty >= t.qty * HONOURS.cityShare ? 1 : 0; }
+  if (id === 'glace') return full && (ICE.has(ship.port) || ICE.has(o.to)) ? 1 : 0;
+  if (id === 'ports') return full && !(c.portsServed || []).includes(o.to) ? 1 : 0;
+  if (id === 'coup') return Math.max(0, o.profit - RECORDS.coup.value(st, c));
+  return 0;
+}
+// La part de l'échelle « Compagnie légendaire » (closeness.js) qu'un voyage fait gagner sur un record pas encore à soi :
+// ses unités rapportées à ce qu'il en faut, dans la moyenne des VICTORY.legendRecords meilleurs records (la moitié de
+// l'échelle, l'autre est le compte à rebours).
+export function recordGain(x, ship, o, id) {
+  const h = recordHolder(x.st, id);
+  if (h?.holder === x.cid || (RECORDS[id].binary && h)) return 0; // à soi, ou « premier arrivé, pour toujours »
+  const u = recordUnits(x, ship, o, id);
+  if (!(u > 0)) return 0;
+  const need = recordNeed(x.st, id, x.cid), left = Math.max(0, need - RECORDS[id].value(x.st, x.c));
+  return Math.min(u, left) / need / VICTORY.legendRecords / 2;
+}
 
 // Qui contrer, et avec quel effort ? x.mem.counter = { by, kind, e, sea?, strong?, record? } ou null.
 export function watch(x) {
   const { st } = x;
-  if (st.t - (x.mem.counterT ?? -1e9) < COUNTER.every * 24) return;
+  if (st.t - (x.mem.counterT ?? -1e9) < COUNTER.every * D) return;
   x.mem.counterT = st.t;
   const F = threatTo(st, x.c);
   if (!F) { x.mem.counter = null; return; }
-  const clock = (F.kind === 'legend' && F.c.legendHold) || (F.kind === 'domination' && F.c.domHold);
+  const clock = clockOf(st, F.c);
   const e = clock ? 1 : Math.max(0, Math.min(1, (F.frac - LEAD_RULE.front) / (COUNTER.full - LEAD_RULE.front)));
-  const k = { by: F.c.id, kind: F.kind, e };
+  const k = { by: F.c.id, kind: F.kind, e, clock };
   if (F.kind === 'domination') Object.assign(k, seasToHit(x, F.c.id));
   if (F.kind === 'legend') k.record = recordToBeat(x, F.c.id);
   const was = x.mem.counter;
@@ -96,31 +141,26 @@ export function countering(x, ship) {
   const n = Math.max(1, Math.round(ships.length * COUNTER.ships * k.e));
   return ships.indexOf(ship.id) < n;
 }
-// Ce qu'un chargement vaut de plus pour contrer (navires de l'escouade seulement).
-export function counterBonus(x, ship, o) {
+// Ce qu'un chargement lui fait perdre de proximité, × (1 + effort) (navires de l'escouade seulement) : le gain d'un contre.
+// « Seul maître à bord » : les tonnes portées dans sa mer la plus fragile, rapportées aux siennes (les dépasser lui prend
+// la mer, une des VICTORY.domSeas de sa part « mers », le tiers de son échelle), et dans votre mer la plus forte
+// (COUNTER.strong). « Compagnie légendaire » : le record visé, comme le cerveau de la légende (recordGain).
+export function counterGain(x, ship, o) {
   const k = x.mem.counter;
   if (!k || !countering(x, ship)) return 0;
-  const qty = o.kind === 'contract' ? o.c.qty : o.qty, full = qty >= shipDwt(ship) * SEA_RULE.fill;
+  const qty = o.kind === 'contract' ? o.c.qty : o.qty, dwt = shipDwt(ship);
   if (k.kind === 'domination') {
-    if (!full) return 0;
-    const seas = new Set([seaOf(ship.port), seaOf(o.to)]);
-    const w = seas.has(k.sea) ? COUNTER.weak : seas.has(k.strong) ? COUNTER.strong : 0;
-    return w ? w * Math.max(0, o.profit) + w * COUNTER.seaFlat : 0;
+    if (qty < dwt * SEA_RULE.fill) return 0;
+    const S = seaShares(x.st), w = seaTonnes(ship, qty / dwt, x.st.t), seas = new Set([seaOf(ship.port), seaOf(o.to)]);
+    let g = 0;
+    if (k.sea != null && seas.has(k.sea)) g += w / Math.max(1, S[k.sea].pts[k.by]);
+    if (k.strong != null && seas.has(k.strong)) {
+      const row = S[k.strong], bar = row.ruler != null ? row.pts[row.ruler] : row.total - (row.pts[x.cid] || 0);
+      g += (COUNTER.strong * w) / Math.max(SEA_RULE.floor, bar);
+    }
+    return (g * (1 + k.e)) / VICTORY.domSeas / 3;
   }
-  if (k.kind === 'legend' && k.record) return recordBonus(x, ship, o, k.record, full) * (1 + k.e);
-  return 0;
-}
-// Un voyage qui fait monter le record visé (les mêmes gestes que le cerveau de la légende, sim/brains/legend.js).
-function recordBonus(x, ship, o, id, full) {
-  const { st, c } = x, H = hon(c), S = H.solid || { goods: {}, ports: {} };
-  const g = o.kind === 'contract' ? o.c.good : o.good, qty = o.kind === 'contract' ? o.c.qty : o.qty;
-  const V = COUNTER.record;
-  if (id === 'produits') return full && LEGAL_GOODS.includes(g) && !S.goods?.[g] ? V : 0;
-  if (id === 'ponctuel') return o.kind === 'contract' && st.t + (o.days * 1.15 + 2) * 24 <= o.c.deadline ? V * 0.1 : 0;
-  if (id === 'villes') { const t = o.kind === 'trade' && tenderAt(st, o.to, g, c); return t && qty >= t.qty * HONOURS.cityShare ? V : 0; }
-  if (id === 'glace') return full && (ICE.has(ship.port) || ICE.has(o.to)) ? V * 0.5 : 0;
-  if (id === 'ports') return full && !(c.portsServed || []).includes(o.to) ? V * 0.4 : 0;
-  if (id === 'coup') { const h = recordHolder(st, 'coup'); return h && o.profit > h.value ? o.profit : 0; } // battre son plus gros voyage, et de loin
+  if (k.kind === 'legend' && k.record) return recordGain(x, ship, o, k.record) * (1 + k.e);
   return 0;
 }
 // Vers où repositionner un navire de l'escouade (en plus des contrats).
@@ -143,15 +183,15 @@ export function counterDay(x) {
   else if (k.kind === 'domination') x.campaign(F, 'ships', step, k.e >= 0.5); // ses navires frappés : moins de quoi grossir (le niveau ouvre ses mers)
   else if (k.kind === 'shadow') {
     x.campaign(F, 'ships', step, k.e >= 0.5);
-    // La douane prévenue de la cargaison noire d'un de ses navires (une fois par an et par concurrent, tipDarkCheck).
+    // La douane prévenue de la cargaison noire d'un de ses navires (une fois par an et par concurrent, tipDarkCheck), payée
+    // par la bourse.
     const dark = shipsOf(st, F.id).find((s) => s.dark && !tipDarkCheck(st, x.cid, s));
-    if (dark && x.c.cash > 5e6 && tipDark(st, x.cid, dark.id).ok) x.note(`prévient la douane de la cargaison du ${dark.name} (${F.name})`);
+    if (dark && x.spendable() >= TIP_DARK.price && tipDark(st, x.cid, dark.id).ok) { x.spend(TIP_DARK.price, 'contre'); x.note(`prévient la douane de la cargaison du ${dark.name} (${F.name})`); }
   } else if (k.kind === 'legend' && k.record) {
-    // Les records de flotte se battent en achetant : une famille qui manque, ou des navires pour l'Armada.
-    const budget = x.budget(true) * k.e;
-    if (budget < 1e6) return;
-    if (k.record === 'familles') { const have = new Set(x.ships.map((s) => fam(s.type))); x.buyUsed(budget, (l) => !have.has(fam(l.type))); }
-    if (k.record === 'armada') { const h = recordHolder(st, 'armada'); if (h && x.ships.length <= h.value) x.buyUsed(budget * 0.5, () => true, (l, y) => y.yearly / Math.max(1, l.price)); }
+    // Les records de flotte se battent en achetant, à leur vrai prix (base.js buyPlan) : une famille qui manque, ou des
+    // navires pour l'Armada (le temps de la tenir).
+    if (k.record === 'familles') { const have = new Set(x.ships.map((s) => fam(s.type))); x.buyPlan((l) => !have.has(fam(l.type)), { why: 'contre' }); }
+    if (k.record === 'armada') { const h = recordHolder(st, 'armada'); if (h && x.ships.length <= h.value) x.buyPlan(() => true, { why: 'contre', months: HONOURS.armadaDays / 30, score: (l, y) => y.yearly / Math.max(1, l.price) }); }
   }
 }
 // L'Armada visée : tous les navires au travail (pas de désarmement).

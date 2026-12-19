@@ -46,7 +46,7 @@ export const HOME = {
     colombo: ['cafe_cacao'], mersin: ['fruits'], ho_chi_minh: ['cafe_cacao'], santos: ['cafe_cacao', 'cereales'], le_havre: ['cereales'],
   },
   gradeBonus: [0.1, 0.15], // achetées chez soi, revendues tant de plus (marché ou appel d'offres)
-  // Djibouti prend la Mafia de Mombasa, devenue ville verte (choix du propriétaire 2026-12-18, Akinyi Odhiambo, ancienne
+  // Djibouti prend la Mafia de Mombasa, devenue ville verte (choix du propriétaire 2026-12-18, Amani Kamau, ancienne
   // gardienne d'un parc national kényan) ; le gang de Mombasa reste dans sa ville (data/sanctions.js).
   mafia: ['es_sider', 'manille', 'tema', 'chittagong', 'djibouti', 'abidjan', 'karachi', 'colon', 'alexandrie', 'marseille'],
   mafiaPapers: [1, 0.5], // la Mafia : prix des papiers réécrits chez soi (jamais de trace)
