@@ -8,7 +8,7 @@
 // La réunion du 30 juin se tient au premier jour de juillet, une fois le mois de juin compté (game.daily).
 import { HOURS_PER_DAY, dateOf } from './util.js';
 import { assetWorth, shipsOf, book, bookTotal, changeTrust, news, cargoLoans } from './core.js';
-import { money, pctOf } from './format.js';
+import { money, pctOf, numMax1 } from './format.js';
 
 const D = HOURS_PER_DAY;
 
@@ -23,7 +23,9 @@ const D = HOURS_PER_DAY;
 // promesse rompue ; makeGood : le dédommagement, en multiple de ce qui manque ; cut : la part des actionnaires sur le
 // bénéfice du mois pour le premier navire au-delà de la limite, chaque navire de plus en prenant autant de plus que le
 // précédent (6 %, puis 12 %, puis 18 %…) ; month : le mois de la réunion (juillet, pour fin juin) ; letters : lettres du
-// conseil (mois → mois restants) ; pickDays : jours pour choisir la promesse après la réunion.
+// conseil (mois → mois restants) ; provide : le mois de la lettre « à prévoir » (mars, choix du propriétaire 2026-12-19 :
+// ce que coûtera la réunion, dividende ou dédommagement, pour mettre l'argent de côté) ; pickDays : jours pour choisir la
+// promesse après la réunion.
 export const PACT = {
   charter: 4, floor: 0.2,
   tiers: [{ id: 'prudent', ships: 1, bank: 0.3 }, { id: 'ambitieux', ships: 2, bank: 0.45 }, { id: 'audacieux', ships: 3, bank: 0.6 }],
@@ -31,7 +33,7 @@ export const PACT = {
   hold: [85, 90, 95], holdFrom: 85, holdShort: 5,
   short: 0.75, repHigh: 70, repLow: 30, repKept: 0.9,
   missShips: 1, missBank: 0.15, brokenTrust: 5, makeGood: 1.5,
-  cut: 0.06, month: 6, letters: { 0: 6, 3: 3 }, pickDays: 7,
+  cut: 0.06, month: 6, letters: { 0: 6, 3: 3 }, provide: 2, pickDays: 7,
 };
 export const PACT_KINDS = ['profit', 'respect', 'dividend', 'honours'];
 export const KIND_NAMES = { profit: 'bénéfice', respect: 'respect', dividend: 'dividende', honours: 'honneurs' };
@@ -122,6 +124,51 @@ function makeGoodPrice(P, p, grade) {
   if (grade !== 'broken' || !p.money || P.chain === 'short') return null;
   return Math.round(Math.max(0, p.need - p.have) * PACT.makeGood);
 }
+// Ce que coûtera la réunion de fin juin (lettre de mars, notifications, onglet) : pour une promesse d'argent seulement,
+// le dividende promis face à la trésorerie d'aujourd'hui, ou le bénéfice de l'exercice porté à douze mois au même rythme
+// (mois comptés seulement). grade : le verdict qui s'annonce, règle des deux « justes » comprise ; save : le dédommagement
+// d'une promesse qui finirait rompue (null si rien ne la rachèterait) ; pay : ce qu'il faut mettre de côté pour la
+// réunion (le dividende entier, moins cher que de le rattraper ; ou, pour le bénéfice, le dédommagement).
+export function provision(state, c) {
+  const P = c.pact;
+  if (!P?.kind || P.open || (P.kind !== 'profit' && P.kind !== 'dividend')) return null;
+  const need = goalOf(P.kind, P.tier, P.start.worth).need;
+  let have;
+  if (P.kind === 'dividend') have = Math.max(0, c.cash);
+  else {
+    const a = dateOf(P.start.t), b = dateOf(state.t);
+    const months = (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + b.getUTCMonth() - a.getUTCMonth();
+    if (months < 1) return null; // pas encore un mois compté : pas d'estimation
+    have = (P.profit / months) * 12;
+  }
+  const ratio = have / Math.max(1e-9, need);
+  let grade = ratio >= 1 || (c.reputation >= PACT.repHigh && ratio >= PACT.repKept) ? 'kept' : ratio >= PACT.short ? 'short' : 'broken';
+  const second = grade === 'short' && P.chain === 'short'; // un second « juste » de suite : rompue, sans rachat
+  if (second) grade = 'broken';
+  const lack = Math.max(0, need - have);
+  const save = grade === 'broken' && P.chain !== 'short' ? Math.round(lack * PACT.makeGood) : null;
+  const pay = P.kind === 'dividend' ? need : save ?? 0;
+  return { kind: P.kind, need, have, lack, grade, second, save, pay, cash: Math.max(0, c.cash) };
+}
+// Le verdict qui s'annonce, en une phrase (lettre de mars).
+function provisionSay(v) {
+  if (v.second) return 'Ce serait un second « juste » de suite : une promesse rompue, que le conseil ne laisse pas racheter.';
+  if (v.grade === 'kept') return 'Promesse tenue : rien à prévoir pour la réunion.';
+  if (v.grade === 'short') return 'Promesse juste : rien à payer, mais le prochain pacte donnera un navire de moins à chaque palier.';
+  if (v.save == null) return 'Promesse rompue, et après un « juste » le conseil ne la laisse pas racheter.';
+  if (v.kind === 'dividend') return `Promesse rompue : la sauver à la réunion coûterait ensuite ${money(v.save)} de plus (ce qui manquerait, ${money(v.lack)}, fois ${numMax1(PACT.makeGood)}).`;
+  return `Promesse rompue : pour la sauver à la réunion, prévoyez environ ${money(v.save)} (ce qui manquera, ${money(v.lack)}, fois ${numMax1(PACT.makeGood)}).`;
+}
+// La lettre de mars : ce que coûtera la réunion.
+function provisionLetter(v, left) {
+  const body = v.kind === 'dividend'
+    ? (v.lack <= 0
+      ? `le 1er juillet, nous prélevons le dividende promis, ${money(v.need)}. Votre trésorerie aujourd'hui : ${money(v.cash)}. Gardez cette somme de côté.`
+      : `le 1er juillet, nous prélevons le dividende promis, ${money(v.need)}. Votre trésorerie aujourd'hui : ${money(v.cash)}, il manque ${money(v.lack)}. ${provisionSay(v)}`)
+    : `à ce rythme, votre bénéfice finira l'exercice vers ${money(v.have)} sur les ${money(v.need)} promis. ${provisionSay(v)}`;
+  return `Lettre du conseil, ${left} mois avant la réunion : ${body}`;
+}
+
 // Jugement de fin d'exercice : le dividende promis est versé (ce que la trésorerie permet), puis le verdict.
 function judge(state, c) {
   const P = c.pact;
@@ -134,12 +181,14 @@ function judge(state, c) {
   return { grade, kind: P.kind, tier: P.tier, have: p.have, need: p.need, ratio: p.ratio, hold: !!p.hold, money: !!p.money, makeGood: makeGoodPrice(P, p, grade) };
 }
 // Ce que la compagnie a fait de l'exercice clos, pour chaque genre de promesse : ce que montre la réunion (« l'an
-// dernier »), et ce que lit l'ordinateur pour choisir.
+// dernier »), et ce que lit l'ordinateur pour choisir. Bénéfice et trésorerie en part des actifs d'aujourd'hui, la base
+// de la promesse qui s'ouvre : rapporté aux actifs du début de l'exercice clos, plus petits pour une compagnie qui a
+// grandi, le bénéfice disait « sûre » une promesse qui ne l'était pas.
 export function yearStats(state, c, live = false) {
-  const P = c.pact, S = P.start;
+  const P = c.pact, S = P.start, worth = Math.max(1e6, assetWorth(state, c.id) || 0);
   return {
-    profit: (P.profit + (live ? monthResult(c.month) : 0)) / S.worth, repGain: c.reputation - S.rep, rep: c.reputation, won: (c.hon?.won ?? 0) - S.won,
-    cash: Math.max(0, netCashOf(state, c)) / Math.max(1e6, assetWorth(state, c.id)),
+    profit: (P.profit + (live ? monthResult(c.month) : 0)) / worth, repGain: c.reputation - S.rep, rep: c.reputation, won: (c.hon?.won ?? 0) - S.won,
+    cash: Math.max(0, netCashOf(state, c)) / worth,
   };
 }
 // Une promesse que l'exercice clos n'aurait pas tenue : « risqué » à la réunion.
@@ -235,7 +284,10 @@ export function pactDaily(state, notes) {
       P.lastCut = { k, share: cutShare(k), amount: cut };
       const m = d.getUTCMonth();
       if (m === PACT.month) meeting(state, c, notes);
-      else if (PACT.letters[m] && c.human && P.kind && !P.wrote[m]) {
+      else if (m === PACT.provide && c.human && !P.wrote[m]) { // mars : ce que coûtera la réunion, quel que soit le rythme
+        const v = provision(state, c);
+        if (v) { P.wrote[m] = true; notes.push({ kind: 'pactLetter', company: c.id, text: provisionLetter(v, (PACT.month - m + 12) % 12) }); }
+      } else if (PACT.letters[m] && c.human && P.kind && !P.wrote[m]) {
         const p = progress(state, c);
         if (p.behind) { P.wrote[m] = true; notes.push({ kind: 'pactLetter', company: c.id, text: letterText(c, p, PACT.letters[m]) }); }
       }
