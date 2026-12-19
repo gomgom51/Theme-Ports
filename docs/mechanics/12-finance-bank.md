@@ -181,9 +181,11 @@ master): the promises are shares of the company's own assets, or reputation poin
   buyout window the fleet against the limit (`ui/rivals.js`).
 - **Old saves** (`legacyPact` in `fillDefaults`): the limit is today's fleet (at least 4) and the bank lends on the old
   rule until the first June meeting, which opens the first pact from there.
-- **Computer players**: `aiPick` takes the highest tier it would have kept last year, in the kind that suits its leaning
-  (conquering → profit, virtuous → respect, shadow and builder → honours), no promise if none; it makes good when it has
-  twice the price in net cash. Their fleet planning stops at `pactRoom` ([16](16-ai.md)).
+- **Computer players**: a rival without a leader (older saves, balance tests) uses `aiPick`: the highest tier it would
+  have kept last year, in the kind that suits its leaning (conquering → profit, virtuous → respect, shadow and builder →
+  honours), no promise if none; it makes good when it has twice the price in net cash; its fleet stops at `pactRoom`. The
+  four leaders and the expert players sit through the meeting like a player (it stays open `pickDays` for them) and their
+  shipowner picks, keeps the promise and weighs the cut (`pact` in `sim/brains/base.js`, since v0.054, [16](16-ai.md)).
 - **Films** (`ui/pactscene.js`, scene `pact`, kinds `welcome`, `kept`, `short`, `broken`, `makegood`, `pick`, `letter`).
 
 What the player has to learn: four ships in year 1; each June, a promise buys more ships and more credit, and a broken

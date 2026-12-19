@@ -133,14 +133,17 @@ before `techShow`.
   `state.boatShowLast.fireship` {cid, caught, fine}. In the ceremony the last act shows the winners' ships waiting in the
   lock basin behind a jammed gate (`paintStuck` 200 × 112, o = { port, ships }), no finale in the music, with who lost
   what; a caught one shows a 🧨 line under the parade (the sabotage icon; 🔥 is
-  drawn as the gas bottle). A computer company leaning shadow (`ombre`, the shadow leader too) with `aiCash` (3) × the
-  price in cash sends one on exactly `aiDays` (20) days before the show with odds `aiOdds` (½), when another company
-  has ships entered (`aiFireship`). Not balance-tested.
+  drawn as the gas bottle). A computer company leaning shadow (`ombre`) with `aiCash` (3) × the price in cash sends one
+  on exactly `aiDays` (20) days before the show with odds `aiOdds` (½), when another company has ships entered
+  (`aiFireship`). The four leaders decide with their brain instead (since v0.054, `sabotage` in `sim/brains/base.js`,
+  [16](16-ai.md)). Not balance-tested.
 - **Computer rivals** (`aiEntries`, `aiShowMove` in `sim/ai.js`): at the announcement a virtuous company enters up to 3
   ships, the others 1, each worth 2 anchors or more after a repair at the show port's yard, able to be there
   `SHOW.aiLead` (30) days early, the repairs paid from at most `SHOW.aiRepairShare` (20 %) of its cash. Within 30 days
   of the show an entered ship stops taking freight and sails there, has hull and deck repaired if there is time, and
-  waits (`aiShowMove`, also called by the computer leaders' `leaderShipIdle`). A check on AI-only seeds (2028 and 2029
+  waits (`aiShowMove`). The four leaders and the expert players pick their own entries (`show` in
+  `sim/brains/base.js`, since v0.054: the respect plan pays for up to 3 by the reputation they lift, the others show
+  their best-looking ship as it is) and their ships make the same move (`aiShowMove` in the brain's `shipStep`). A check on AI-only seeds (2028 and 2029
   shows; four seeds with the older AI, two with the four leaders): rivals paraded in 11 of 12 shows, winning totals 3
   to 9 (a reputation leader showing three ships).
 - State: `state.boatShow` {year, port, t, entries}, `state.boatShowLast` (defaults in `fillDefaults`).

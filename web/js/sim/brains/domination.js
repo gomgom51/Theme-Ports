@@ -11,6 +11,7 @@ import { netWorth, assetWorth, levelOf, shipsOf } from '../core.js';
 import { seaShares, seaHeld, seaReach, seaChaser, seaTonnes, nearSea, SEA_RULE } from '../seas.js';
 import { shipDwt } from '../tech.js';
 import { seaOf } from '../regions.js';
+import { AI_SEAS } from '../ai.js';
 import { canTakeover, makeBid, netCash, TAKEOVER, sizeRatio, aiOffer, ownBid } from '../takeover.js';
 import { VICTORY } from '../victory.js';
 import { OFFICE_TIERS } from '../../data/offices.js';
@@ -22,6 +23,7 @@ export const domination = {
   id: 'domination', kind: 'domination', homes: ['rotterdam', 'singapour', 'shanghai', 'houston', 'dubai', 'new_york', 'los_angeles', 'hong_kong'],
   avoidEmbargo: () => true, // les amendes d'embargo coûtent plus qu'elles ne rapportent à qui veut peser lourd
   finance: true,
+  promise: ['profit', 'respect', 'honours'], // à marge égale, la promesse aux actionnaires que fait sa flotte (base.js promise)
   init(x) { x.mem = { saving: false }; },
   denounce: () => false, // la fidélité des chargeurs rapporte plus que la vertu, ici
   // Économiser pour un rachat : plus aucun achat de navire quand il ne manque que de la trésorerie nette.
@@ -86,10 +88,13 @@ export const domination = {
   // Défense : ce chemin a besoin de valeur nette ; contre un concurrent proche d'une victoire, la campagne sur ses
   // navires baisse aussi « les autres réunis ».
   defendWith(x, t) { if (t.kind !== 'legend') x.campaign(t.c, t.kind === 'reputation' ? 'image' : 'ships', 3); },
-  // Les mers visées : les plus à portée (autant qu'il en faut, plus une), celles qu'il tient d'abord.
+  // Les mers visées : les plus à portée, celles qu'il tient d'abord, autant qu'il en faut (VICTORY.domSeas). Une de plus
+  // seulement quand un concurrent serre une des siennes (AI_SEAS.threat de ses tonnes, comme l'IA) : chaque mer au-delà de
+  // la première se paie chaque mois (droit de la mer, sim/seas.js SEA_FUND), une mer de trop ne rapporte que sa note.
   aim(x, S) {
     const id = x.cid, reach = (r) => (r.ruler === id ? 9 : seaReach(r, id));
-    return new Set(S.slice().sort((a, b) => reach(b) - reach(a) || a.total - b.total).slice(0, VICTORY.domSeas + 1).map((r) => r.ix));
+    const spare = S.some((r) => r.ruler === id && (seaChaser(x.st, r, id)?.k ?? 0) >= AI_SEAS.threat) ? 1 : 0;
+    return new Set(S.slice().sort((a, b) => reach(b) - reach(a) || a.total - b.total).slice(0, VICTORY.domSeas + spare).map((r) => r.ix));
   },
   // Le gain d'un voyage chargé (cale à moitié pleine, SEA_RULE.fill) sur l'échelle (closeness.js : la part « mers » est la
   // moyenne des VICTORY.domSeas meilleures, le tiers de l'échelle) : dans une mer visée pas encore à lui, ses tonnes vers

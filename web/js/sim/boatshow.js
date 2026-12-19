@@ -133,7 +133,7 @@ function aiFireship(state) {
   const S = state.boatShow, F = SHOW.fireship;
   if (!S || S.fireship || Math.round((S.t - state.t) / D) !== F.aiDays) return;
   for (const c of state.companies) {
-    if (c.human || c.bankrupt || c.ai?.leaning !== 'ombre' || c.cash < F.price * F.aiCash) continue;
+    if (c.human || c.bankrupt || c.ai?.leader || c.ai?.leaning !== 'ombre' || c.cash < F.price * F.aiCash) continue; // un dirigeant : son cerveau (sim/brains/base.js sabotage)
     if (!Object.entries(S.entries).some(([k, ids]) => Number(k) !== c.id && ids.length)) continue;
     if (rand01(state.seed, 'brulot-ia', S.year, c.id) >= F.aiOdds || fireshipWhy(state, c.id)) continue;
     sendFireship(state, c.id);
@@ -192,7 +192,7 @@ export function leaveShow(state, cid, shipId) {
 function aiEntries(state, ctx) {
   const S = state.boatShow;
   for (const c of state.companies) {
-    if (c.human || c.bankrupt) continue;
+    if (c.human || c.bankrupt || c.ai?.leader) continue; // un dirigeant inscrit les siens avec son cerveau (sim/brains/base.js show)
     const n = c.ai?.leaning === 'vertueux' ? SHOW.max : 1;
     const ships = shipsOf(state, c.id).filter((s) => !canEnter(state, s)).map((s) => {
       const r = showAnchors(state, s), fix = afterRepair(state, s, S.port), better = fix && fix.r.anchors > r.anchors;

@@ -53,7 +53,9 @@ needs several seeds and home ports (ask Clement before running many).
   council, the big job of the year, campaign rumours (parry when the parry costs less than the loss still to come),
   hurricanes ahead (since 2026-12-18: the crew's own pick, `crewPick` in `sim/hurricanes.js`, the cheapest option all
   costs counted and never a crossing that could sink the ship; before, an expert's ship waited at sea until each storm
-  had passed, since the v0.044 window was never answered).
+  had passed, since the v0.044 window was never answered), the shareholders' meeting each June (since v0.054: its promise
+  and the make-good, `pact`; before, the meeting timed out with no promise and the expert stayed at four ships for
+  good), the Salon naval (its entries at the announcement, `show`, and the lock sabotage for shadow, `sabotage`).
 - **No misses, no AI shortcuts**: no `AI_MISS`, no AI-only branch, nothing the AI gets for free.
 - **Player-only levers it uses**: Vieux briscards crews (three points of the skill raise any crew to level 3 at its own
   wage; the AI never takes it), ship auctions, discreet parcels offered after a contract is signed (`proposeParcel`), the
@@ -64,7 +66,8 @@ needs several seeds and home ports (ask Clement before running many).
 
 ## Shared base (`web/js/sim/brains/base.js`)
 
-Each hour, every idle ship, in this order: deliver dark cargo; sell a ship marked for sale; repair at the inspection line;
+Each hour, every idle ship, in this order: deliver dark cargo; sell a ship marked for sale; an empty ship entered in the
+Salon naval sails there in time and waits (`aiShowMove`, as the AI); repair at the inspection line;
 deliver its contract (or abandon one it can no longer deliver); sell or carry its traded cargo (`bestOutlet`); repair below
 condition 66 (to 92), or sail to a yard below 52; take the yard survey when it opens; the brain's own move (`shipHook`);
 the best job by profit per day, or the plan's step (`options`: `jobOptions` in real money with the brain's filters, each
