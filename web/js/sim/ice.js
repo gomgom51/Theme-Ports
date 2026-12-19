@@ -6,7 +6,7 @@
 // de la saison et paie moins cher l'escorte d'un brise-glace.
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { SHIP_TYPES } from '../data/ships.js';
-import { HOURS_PER_DAY, START_YEAR, yearOf, formatDate, clamp } from './util.js';
+import { HOURS_PER_DAY, START_YEAR, yearOf, formatDate, clamp, rand01 } from './util.js';
 import { hasEquip } from './equipment.js';
 import { news, companyOf, portName, shipLog } from './core.js';
 import { money } from './format.js';
@@ -36,13 +36,6 @@ const DAY = HOURS_PER_DAY;
 const yearStart = (y) => (Date.UTC(y, 0, 1) - Date.UTC(START_YEAR, 0, 1)) / 3600e3;
 const ext = (ship) => (ship && iceClass(ship) ? ICE.iceClass * DAY : 0);
 
-// Hasard reproductible : graine de la partie, lieu, année.
-function rand01(seed, id, y, k) {
-  let h = ((seed || 1) ^ 0x9e3779b9) >>> 0;
-  for (const ch of `${id}|${y}|${k}`) h = Math.imul(h ^ ch.charCodeAt(0), 2654435761) >>> 0;
-  h ^= h >>> 16; h = Math.imul(h, 2246822507) >>> 0; h ^= h >>> 13; h = Math.imul(h, 3266489909) >>> 0; h ^= h >>> 16;
-  return (h >>> 0) / 4294967296;
-}
 // Dates réelles de l'année y (heures de jeu) : dégel et retour des glaces (mises en cache).
 const datesCache = new Map();
 export function iceDates(state, id, y) {

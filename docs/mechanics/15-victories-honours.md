@@ -230,11 +230,19 @@ are too many subsets, and you keep losing influence here and there… not make t
   players who invest in bigger or new ships »). Dark jobs, parcels and empty legs count nothing. Small ships keep a
   role where big ones can't enter (a Capesize takes 9 ports, a VLCC 3).
 - **Who holds a sea** (`ruleOf`, `nextRulers`; « keep while first », the option the owner tried 2026-12-17): a sea with
-  no holder goes to the company in the race with MORE THAN HALF of its tonnes over the last 12 months, with at least
-  `floor` 100 000 t in all (a guess, unmeasured: two Panamax loads, the spirit of the old 12 points). Then it stays with
+  no holder goes to the company in the race with MORE THAN HALF of its tonnes over the last 12 months, the local
+  shipowners' tonnes included. Then it stays with
   its holder as long as nobody has more tonnes there; the company with the most tonnes among those that overtake it
   takes it over, never nobody. It goes back to nobody only if the holder has no tonne there left over 12 months, or
   leaves the race (bankrupt or bought); it is then taken again by the more-than-half rule.
+- **Local shipowners** (owner's pick 2026-12-19, it replaced the 100 000 t traffic floor): every sea has its own
+  shipowners, who load `locals` 200 000 t per port and per year there (`seaLocals(ix)` = the sea's port count ×
+  `locals`: Grand Nord 1.2 Mt, Moyen-Orient 1.6, Inde-ASE and Asie de l'Est-Océanie 1.8, Europe and Afrique 2.2,
+  Amériques 2.4). They never hold a sea and never move: they only count in the whole when a sea with no holder is
+  taken (`pts × 2 > companies' tonnes + locals`), so taking a sea needs a real fleet there, and a big port list is
+  harder to take than the Far North. Keeping a sea ignores them (the holder stays while first among the companies).
+  `seaShares` rows carry `locals`; `seaShare` and `seaReach` (and so Petruța's progress) count
+  them, so the bar, the « ▲ à portée » mark and the advisors say the same thing as the rule.
 - **Cap: one sea per office level** (owner's decision 2026-12-16, « regions you can control = office level × 2 », mapped
   to the seven seas): a company holds at most `seaCap` = office level (1 to 5) seas; at its cap it takes no other (an
   overtaker at its cap leaves the sea with its holder). So the victory needs office level 4 (100 M$), and the route
@@ -273,8 +281,8 @@ are too many subsets, and you keep losing influence here and there… not make t
   blacklisted company's honest voyages count.
 - **On screen** (no new button): the 🚩 medal's « La course » tab shows « Les sept mers » under the race card (hover its
   title = the whole rule): a bar per sea stacked by company colour (a tick at 50 % only on a sea with no holder, the
-  share to pass to take it), the holder and its tonnes (« à vous », « personne », « trop peu de trafic »), your own
-  tonnes (your share on a sea with no holder), « ▲ à portée » on your closest sea (`nearSea`, `seaReach`: your tonnes
+  share to pass to take it, the local shipowners' part in slate grey at the end of the bar, `.sea-local` #7b8591, kept clear of the hatched grey of a bought company), the holder and its
+  tonnes (« à vous », « personne »), your own tonnes (your share on a sea with no holder), « ▲ à portée » on your closest sea (`nearSea`, `seaReach`: your tonnes
   against the holder's, or against the other half), « · plafond » in orange when you load enough to take a sea but are
   at your cap (hover: the next office level and its net worth), one line « Une mer par niveau de bureau : vous pouvez en
   tenir n », and one line on what holding a sea gives (hover: the full advantages and the ⛵ / ⚠ marks). While the 🚩
@@ -293,7 +301,8 @@ are too many subsets, and you keep losing influence here and there… not make t
   `STEPS[8]` in `sim/migrations.js`: its points can't become tonnes, so the seas are rebuilt the same way from the trip
   logs (holders found by the take rule, capped, until stable); its countdown stays if the company still holds 4 seas
   (`victoryDaily` clears it otherwise, with the usual note).
-- Rivals: [16](16-ai.md) (`AI_SEAS`). The seven seas, the tonnes, the floor and the cap are not balance-measured yet.
+- Rivals: [16](16-ai.md) (`AI_SEAS`). The seven seas, the tonnes and the cap are not balance-measured yet; the local
+  shipowners were tried on 16 AI games (below, Owner's design notes).
 
 - The legend clock (`victoryDaily`, owner's pick 2026-12-06): it starts the day a company holds five records
   (`legendHold = { since, told }`) and restarts from zero the day it holds fewer; rule 1 as for domination: a news item
@@ -406,7 +415,7 @@ open (goal, explanation, progress in the path colour), later ones by name only.
 | Advisor | Stages (goal) |
 |---|---|
 | Max | 1 Gagner à l'aller et au retour (3 voyages in 4 laden over the last 90 days, at least 4: `ADVISE.loaded`, `loadedMin`) · 2 Grandir avec ce qui rapporte (3 ships, none that has lost money since purchase among those owned `ADVISE.yieldMonths` (6) months or more: `ADVISE.earners`) · 3 Une image qui vaut de l'or (owner's pick 2026-12-09, replaced « Les bons navires », bulk for half the fleet, which no rival reached in 128: `ADVISE.images` (3) honours held at once, deeds, records or misdeeds, `honoursHeld`; explains the image share 2 / 8 / 18 % … up to 50 % of the assets (`IMAGE`), deeds kept for good except « Le Juste », records and misdeeds leave with them, office levels and lenders count assets only) · 4 Rester numéro un (rank, months to the end; the ranking counts image) |
-| Petruța | « Maître des mers » (owner's pick 2026-12-15; rebuilt for the seven seas 2026-12-17, owner: « we need to rebuild a bit Petruta as well »): 1 Votre mer (hold the home port's sea; explains the take and keep rule, the tonnes with their age weights, the 12-month window and one sea per office level; progress: your tonnes against the holder's, or your share) · 2 Deux mers (2 at once, office level 2; a line feeds both its seas, a sea passes to whoever loads more there, a new ship counts more; progress names the sea closest to flipping, `nearSea`, and the office level still needed) · 3 Quatre mers (`VICTORY.domSeas`, office level 4; the clock starts, everyone is warned, a buyout helps: the ships kept count at once) · 4 Les garder (6 months with 4; watch the seas where a rival is close behind, ⛵ / ⚠) |
+| Petruța | « Maître des mers » (owner's pick 2026-12-15; rebuilt for the seven seas 2026-12-17, owner: « we need to rebuild a bit Petruta as well »): 1 Votre mer (hold the home port's sea; explains the take and keep rule with the local shipowners, the tonnes with their age weights, the 12-month window and one sea per office level; progress: your tonnes against the holder's, or your share) · 2 Deux mers (2 at once, office level 2; a line feeds both its seas, a sea passes to whoever loads more there, a new ship counts more; progress names the sea closest to flipping, `nearSea`, and the office level still needed) · 3 Quatre mers (`VICTORY.domSeas`, office level 4; the clock starts, everyone is warned, a buyout helps: the ships kept count at once) · 4 Les garder (6 months with 4; watch the seas where a rival is close behind, ⛵ / ⚠) |
 | Grace | 1 Être fiable (trust `ADVISE.trust` 90) · 2 Soigner son image (virtue `ADVISE.virtue` 90; a green-city home, `HOME.green`, adds the profit-tax cut above `HOME.greenTax.from`) · 3 Une place à la table (owner's pick 2026-12-09: the maritime council seat, `seatOf` in `sim/council.js` = reputation `COUNCIL.rep`, `COUNCIL.deeds` deeds, off the blacklist, best rating; explains the yearly measure, +`COUNCIL.order` order, the emergency session under 40 and the three quickest deeds; progress names the company seated ahead; no « conseil » in the stage name, the word is on the rail and the council window already) · 4 Les hauts faits (5 deeds; each gives an advantage; progress names the closest deed) · 5 Cent, tenu six mois (reputation 100, level 3 (`VICTORY.repLevel` + 1), then 6 months above 95; at 100 the navy defends best against pirates, `repDefence`) |
 | Leo | 1 Choisir ses records (hold one) · 2 Élargir la flotte (3 records, `ADVISE.records`; families open records) · 3 Les tenir pour de vrai (5 at once; paper records are taken back) · 4 Six months (hold 5) |
 | Viktor | (stages rewritten for the stars, 0.037) 1 Les colis (owner's ask 2026-12-08: parcels are the path's income; `MAFIA.ladder[1].parcel` (2) parcels out of one embargoed city make its gang ★2, or from a shadow home, whose gang is ★2 already, 2 parcels delivered anywhere; explains that a parcel rides on top of the cargo so a contract to the same port pays twice, strict customs pay more and search more, a caught parcel costs at least 3× its pay (`seizureFine`), an old small cargo ship hides well (discretion 4 of 5) while a bulk carrier or tanker (1 or 2 of 5) should keep to lenient customs) · 2 Les services (★3 with a gang: contacts, the three favours) · 3 La première affaire noire (one delivered; a ★3 gang posts a job a month, a week at the shadow home, without showing it, and contacts find more; Viktor says once per star which gang takes you as an associate; ★3 and ★4 kinds; terms fixed when taken, leaving one is free, late costs a mission; two lines, home or elsewhere) · 4 De la famille (★4 in Iran, Venezuela, Russia and North Korea; a catch costs a star) · 5 La liste noire (infamy 80, secret file included; sanctioned cargo `SANCTION.infamy`) · 6 Faire tomber l'ordre des mers à 10 et l'y tenir 6 mois (the gauge, what moves it, why the others push back, the hold; progress = gauge → 10 and countries at ★4) |
@@ -494,13 +503,21 @@ above say how the code does it). Keep them up to date with the code like the res
   « too complicated to follow for a human. There are too many subsets, and you keep losing influence here and there…
   not make the victory easier, just less complex »; before: 8 of the 16 home-port picker regions). Each sea has its own
   port list (Djibouti in the Middle East, owner 2026-12-17; the Far North kept at 6 ports for its climate). A sea with no
-  holder goes to the company with more than half of its tonnes over 12 months (a traffic floor in all); then it stays with
+  holder goes to the company with more than half of its tonnes over 12 months, the local shipowners' tonnes included
+  (owner's pick 2026-12-19, below); then it stays with
   its holder until another company loads more tonnes there, and passes to that company, never to nobody (« keep while
   first », the option the owner tried 2026-12-17). The score is tonnes loaded (deadweight × fill of a paid laden voyage,
   hold half full, in its load and delivery seas), ships of 5 years or less ×1.5, over 20 years ×0.5; never points by ship
   size (owner 2026-12-17: « this is making people swarm small boats everywhere. We already went through that »). One sea
   per office level (owner's decision 2026-12-16, « regions you can control = office level × 2 », mapped to seven seas):
-  the victory needs level 4. Dark jobs and parcels count nothing. Buyouts are an optional shortcut; every rival ruined or
+  the victory needs level 4. Dark jobs and parcels count nothing. Local shipowners (owner's pick 2026-12-19, « Revisit
+  the seas rule » then « 200 kt per port a year », after AI games where sole master won every game by year 3 to 6 even
+  with the rivals' counters: the clock started the day of office level 4, the seas never resisted): each sea counts
+  200 000 t per port a year of its own shipowners in the whole when it is taken, never when it is kept; it replaced the
+  unmeasured 100 000 t floor. Tried on 16 AI games (seeds 1–4, experts and named leaders, stop at the first victory): at
+  100 kt sole master won the expert games at 4.5–7.6 y; at 200 kt at 5.0–8.8 y, the first sea now comes a year or two
+  after office level 4, and the leaders' games went twice to sole master (6.9, 8.3 y) and twice to the shadow fleet
+  (3.7, 6.1 y). Buyouts are an optional shortcut; every rival ruined or
   bought still wins at once; blacklisted rivals not counted for that), the most respected (reputation 100: ordinary gains stop at 95,
   each of the first five of eight deeds raises the cap by one; level 3 (owner's pick 2026-12-10, level 4 asked for the
   sole master's 100 M$); then held six months without falling below 95,

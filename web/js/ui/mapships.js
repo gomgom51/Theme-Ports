@@ -12,7 +12,8 @@ import { artOf } from './futureships.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { slowShare } from '../sim/core.js';
 import { ageYears } from '../sim/economy.js';
-import { inspectionThreshold, SLOW_BELOW } from '../sim/incidents.js';
+import { inspectionThreshold } from '../sim/incidents.js';
+import { lostKnots } from '../sim/defects.js';
 import { shipStyle, ramp, mix, rng } from './pixelship.js';
 import { uiScale } from './scale.js';
 import { reducedMotion } from './motion.js';
@@ -56,10 +57,12 @@ export function paceOf(typeId, speed) {
 
 // Suie d'un navire (choix du propriétaire, 2026-12-04 : « les vieux navires et les navires abîmés doivent se sentir ») :
 // 0 net ; 1 vieux (l'âge où les inspecteurs deviennent plus exigeants) ou usé (sous le seuil d'inspection) ; 2 avarié
-// (sous SLOW_BELOW, il ralentit). Le même seuil que le risque montré au départ : la fumée noire prévient.
+// (les avaries des machines lui coûtent au moins SOOT_KNOTS nœuds : carnet d'avaries, sim/defects.js). La fumée noire
+// prévient.
+const SOOT_KNOTS = 1;
 export function sootOf(state, ship) {
   const age = ageYears(state, ship) || 0, c = ship.condition ?? 100;
-  if (c < SLOW_BELOW) return 2;
+  if (lostKnots(ship) >= SOOT_KNOTS) return 2;
   return inspectionThreshold(age) > inspectionThreshold(0) || c < inspectionThreshold(age) ? 1 : 0;
 }
 

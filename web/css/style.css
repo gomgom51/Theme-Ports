@@ -538,6 +538,8 @@ html.no-motion .so-float.gone { display: none; }
   transform: rotate(-6deg); opacity: 0.88; white-space: nowrap; cursor: help; vertical-align: 1px;
 }
 .panel-title-row .embargo-stamp { font-size: 14px; padding: 4px 8px 3px; }
+/* Navire suivant de la même flotte (Tab) : juste après le nom, et après le tampon Embargo s'il y en a un. */
+.panel-title-row .ship-next { flex: none; font-size: 15px; }
 /* Dessin juste après le nom et le sous-titre (plaque d'un port) : le bloc du nom ne s'étire plus, les boutons restent à droite. */
 .panel-head.has-art .panel-titles { flex: 0 1 auto; }
 .panel-head.has-art .panel-actions { margin-left: auto; }
@@ -556,6 +558,16 @@ html.no-motion .so-float.gone { display: none; }
 }
 .panel-sub { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .panel-actions { display: flex; gap: 6px; }
+/* Équipements du navire sous les boutons de l'en-tête (demande du propriétaire 2026-12-19) : une seconde ligne, à droite. */
+.panel-actions:has(.ship-gear) { flex-wrap: wrap; justify-content: flex-end; max-width: 50%; row-gap: 5px; }
+.ship-gear { flex-basis: 100%; order: 9; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+.ship-gear-btn { display: inline-flex; padding: 0; border: 0; background: none; border-radius: 3px; cursor: help; }
+button.ship-gear-btn { cursor: pointer; }
+button.ship-gear-btn:hover { outline: 2px solid var(--teal); outline-offset: 1px; }
+.gear-mini { display: block; width: 36px; height: 36px; image-rendering: pixelated; }
+/* Le nom du navire centre la carte (à la place du bouton ◎). */
+.ship-locate { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ship-locate:hover { color: var(--teal); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 /* Les onglets passent à la ligne quand ils ne tiennent pas : un onglet caché hors de l'écran,
    sans barre de défilement visible, passait inaperçu (Concurrents, Victoires, Trophées du bureau). */
 .tabs { position: relative; display: flex; flex-wrap: wrap; gap: 2px; padding: 0 10px; background: var(--paper); border-bottom: 1px solid var(--line); }
@@ -928,6 +940,23 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .form-row .input { width: auto; flex: 1 1 140px; min-width: 0; }
 .informant { border-top: 1px dashed var(--line); margin-top: 10px; padding-top: 6px; }
 .tag.gold { color: #8a5a00; border-color: #e0b84a; background: #fff4cf; }
+/* Nom d'un type de navire cliquable : ce qu'il peut transporter (ui/cargolist.js). */
+.type-pick { cursor: pointer; }
+.type-pick .type-caret { margin-left: 3px; font-size: 0.85em; opacity: 0.6; }
+.type-pick:not(.tag):hover > span:first-child { text-decoration: underline dotted; text-underline-offset: 2px; }
+.tag.type-pick:hover, .tag.type-pick:focus-visible { border-color: var(--teal); color: var(--teal); }
+.tag.type-pick.open { border-color: var(--teal); color: var(--teal); background: #e3f0ef; box-shadow: 0 0 0 1px var(--teal); }
+.type-pick.open .type-caret { opacity: 1; }
+.cargo-pop { position: fixed; z-index: 60; left: 0; top: 0; width: 300px; padding: 10px 14px 12px; background: #f7f1e3;
+  border: 2px solid var(--ink); border-radius: 8px; color: var(--ink); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35); text-align: left; }
+.cargo-pop-head { font-family: var(--serif); font-weight: 700; font-size: 16px; }
+.cargo-pop-type { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+.cargo-pop-row { display: flex; gap: 8px; align-items: center; padding: 2px 0; font-size: 14px; font-weight: 600; }
+.cargo-pop-row small { font-size: 11.5px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.cargo-pop-ico { width: 22px; text-align: center; flex: none; }
+.cargo-pop-sub { margin-top: 6px; padding-top: 6px; border-top: 1px solid #d9cdb1; font-size: 12px; font-weight: 600; color: var(--muted); }
+.cargo-pop-row.later { font-size: 13px; font-weight: 500; color: var(--muted); }
+.cargo-pop-row.later .cargo-pop-ico { opacity: 0.6; }
 .card.contract.golden { border-color: #e0b84a; box-shadow: 0 0 0 2px rgba(224, 184, 74, 0.35); background: linear-gradient(180deg, #fffaf0, var(--paper)); }
 /* Première apparition d'une affaire en or sur la fiche du navire : quatre pulsations dorées (2,4 s). */
 .card.contract.golden.blink { animation: gold-blink 0.6s ease-in-out 4; }
@@ -1577,6 +1606,85 @@ html.no-motion .slot .input.refused { animation: none; }
 .pump-note { color: #8fbf88; font-size: 11px; margin-top: 6px; }
 .pump-note .neg { color: #ff9a8a; }
 .pump-note .pos { color: #b8f5a8; }
+/* Petite pompe de l'onglet Escale (choix du propriétaire, 2026-12-19) : petite cuve, écran sur une ligne, boutons dessous ;
+   le conseil des mécaniciens sur une ligne, la raison au survol. */
+.pump.slim { flex-wrap: nowrap; gap: 14px; padding: 8px 12px; }
+.pump.slim .pump-main { flex: 1; min-width: 0; }
+.pump-screen.slim { display: flex; padding: 6px 4px; min-width: 0; }
+.pump-screen.slim .lcd-cell { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; padding: 0 12px; border-left: 1px dashed rgba(168, 230, 160, 0.18); }
+.pump-screen.slim .lcd-cell:first-child { border-left: 0; }
+.pump-screen.slim .lcd-value { font-size: 16px; white-space: nowrap; }
+.pump-screen.slim .lcd-value small { font-size: 11px; font-weight: 400; }
+.pump-screen.slim .lcd-value small.neg { color: #ff9a8a; }
+.pump-screen.slim .lcd-value small.pos { color: #b8f5a8; }
+.pump.slim .chips { margin: 8px 0 0; }
+.tip-line { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 6px 0 2px; padding: 0 4px; }
+.tip-line .grow { flex: 1; min-width: 0; cursor: help; }
+.tip-line .check { margin: 0; white-space: nowrap; }
+.crew-pic.small { width: 28px; height: 28px; font-size: 24px; }
+/* En-tête de la fiche : la case de l'état ouvre le carnet d'avaries, la cuve la pompe. */
+.stat.g-click { cursor: var(--cursor-click); transition: border-color 0.12s, box-shadow 0.12s; }
+.stat.g-click:hover { border-color: var(--teal); box-shadow: 0 2px 0 var(--line-2); }
+
+/* Carnet d'avaries (ui/logbook.js) : trois colonnes, une par partie du navire. Pastilles neutres (les rouges se lisent
+   comme des messages non lus), gravité en points ambre et rouge, protections en vert. */
+.lb-box { background: var(--paper-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
+.lb-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px; font-size: 13px; margin-bottom: 6px; }
+.lb-legend { font-size: 12px; color: var(--ink-2); display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.lb-legend > span:last-child { margin-left: 6px; cursor: help; }
+.lb-yard { font-size: 12.5px; color: var(--ink-2); margin: 0 0 8px; }
+.lb-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.lb-col { background: var(--paper); border: 1px solid var(--line-2); border-radius: 10px; padding: 8px 8px 8px; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 2px 0 var(--line-2); min-width: 0; }
+.lb-head { display: flex; align-items: center; gap: 8px; padding-bottom: 4px; border-bottom: 1px dotted var(--line-2); margin-bottom: 2px; }
+.lb-pic { flex: none; width: 72px; height: 42px; image-rendering: pixelated; }
+.lb-pic.small { width: 48px; height: 28px; }
+.lb-part { flex: 1; min-width: 0; font-family: var(--stencil); font-weight: 700; font-size: 14px; line-height: 1.1; color: var(--ink); white-space: nowrap; }
+.lb-count { flex: none; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: var(--paper-3); border: 1px solid var(--line-2); color: var(--ink); font-weight: 800; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }
+.lb-spec .tag { font-size: 11.5px; }
+.lb-rows { display: flex; flex-direction: column; gap: 1px; }
+.lb-row { display: flex; align-items: flex-start; gap: 6px; padding: 4px 3px; border-radius: 6px; font-size: 12.5px; }
+label.lb-row:hover { background: var(--paper-2); }
+.lb-row input { margin: 2px 0 0; flex: none; accent-color: var(--teal); }
+.lb-nobox { flex: none; width: 13px; }
+.lb-row.away { opacity: 0.6; }
+.lb-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; display: inline-block; margin-top: 4px; }
+.lb-dot.minor { background: var(--warn); }
+.lb-dot.serious { background: var(--bad); }
+.lb-legend .lb-dot { margin: 0 0 0 6px; }
+.lb-legend .lb-dot:first-child { margin-left: 0; }
+.lb-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.lb-name { font-weight: 700; color: var(--ink); }
+.lb-row.serious .lb-name { color: var(--bad); }
+.lb-eff { color: var(--ink-2); font-size: 12px; }
+.lb-eff > span[title] { cursor: help; white-space: nowrap; }
+.lb-tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 0 5px; border-radius: 4px; border: 1px solid var(--line-2); background: var(--paper-2); white-space: nowrap; }
+/* 🏛 : le risque majeur (règle 1), en ambre plein comme l'avertissement du haut ; « grave dans N j », plus léger, en simple texte ambre. */
+.lb-tag.hold { color: var(--warn); border-color: #e2c08a; background: #fff4cf; }
+.lb-tag.soon { color: var(--warn); border-color: transparent; background: transparent; padding: 0; }
+.lb-tag.spec { color: var(--ink-2); font-size: 11.5px; }
+.lb-price { flex: none; font-variant-numeric: tabular-nums; color: var(--ink-2); white-space: nowrap; font-size: 12px; padding-top: 1px; }
+.lb-price[title] { cursor: help; }
+.lb-none { font-size: 12.5px; color: var(--muted); margin: 4px 3px; }
+.lb-plus { display: flex; gap: 5px; align-items: flex-start; font-size: 11.5px; color: var(--good); padding: 1px 3px; line-height: 1.3; text-wrap: pretty; }
+.lb-pluses { margin-top: auto; padding-top: 4px; display: flex; flex-direction: column; gap: 1px; }
+label.lb-row { cursor: var(--cursor-click); }
+.lb-plus-ic { flex: none; font-family: var(--icons); }
+.lb-all { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 8px; }
+.lb-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; font-size: 13px; }
+.lb-foot .grow { flex: 1; }
+.lb-foot .chip.small { padding: 4px 10px; font-size: 12.5px; }
+.lb-foot .chip.ghost { background: transparent; color: var(--ink-2); }
+.lb-sum { font-size: 12.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.lb-go { padding: 8px 14px; margin-left: auto; }
+.dialog.lb-dialog { width: min(1040px, 100%); }
+/* Fenêtre d'inspection du courtier et salle des ventes : le carnet en lecture seule. */
+.lb-mini { margin: 8px 0; padding: 8px 10px; background: var(--paper-2); border: 1px solid var(--line); border-radius: 10px; }
+.lb-mini-title { font-family: var(--stencil); font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+.lb-mini-part { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; }
+.lb-mini-part + .lb-mini-part { border-top: 1px dotted var(--line-2); }
+.lb-mini-rows { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.lb-mini-row { display: flex; align-items: baseline; gap: 6px; font-size: 12.5px; flex-wrap: wrap; }
+.lb-mini-row .lb-dot { margin: 0; align-self: center; }
 
 /* Risques (avis de l'équipage) */
 .risk-box { margin: 8px 0 4px; padding: 8px 10px; border: 1px solid var(--line, #d9cfb8); border-radius: 8px; background: rgba(255, 255, 255, 0.45); font-size: 13px; line-height: 1.45; }
@@ -1901,6 +2009,7 @@ html.no-motion .opp-flash { display: none; }
 .sea-bar > span { display: block; height: 100%; }
 /* Points d'une compagnie rachetée : à personne, gris hachuré, jusqu'à sortir des douze mois (ui/victory.js). */
 .sea-bar > span.sea-ghost { background: repeating-linear-gradient(135deg, #a9a49a 0 3px, #c9c4b9 3px 6px); }
+.sea-bar > span.sea-local { background: #7b8591; } /* les armateurs locaux, toujours au bout de la barre : ardoise, loin du gris hachuré des rachetées */
 .sea-bar > i { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px; background: rgba(40, 30, 20, 0.55); }
 .sea-who { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sea-who .badge-wrap { display: inline-block; vertical-align: middle; }
@@ -2417,6 +2526,9 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .mafia-card .warn-text, .dialog.dark .warn-text { color: #f0b46a; }
 .dialog.dark .pos { color: #8fd6a4; }
 .tag.mafia-tag { display: inline-flex; align-items: center; gap: 3px; background: var(--shady); color: var(--shady-gold); border-color: #5b3a8c; }
+/* Papiers réécrits (ui/shady.js papersCard) : la réplique du gang, et la piste écrite en petit au bas de la fenêtre. */
+.mafia-say { font-style: italic; color: #5b3a8c; margin: 6px 0 10px; }
+.papers-note { color: var(--muted); font-size: 11.5px; margin: 12px 0 0; padding-top: 8px; border-top: 1px dashed var(--line); }
 .mafia-country { margin: 12px 0; }
 .mafia-country-title { display: flex; align-items: center; gap: 6px; font-weight: 800; margin-bottom: 6px; }
 .mafia-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }

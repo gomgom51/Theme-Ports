@@ -17,6 +17,11 @@ contour encre, un aplat, une ombre et un reflet, sur une grille de 64 ; lisible 
   navires et les showrooms ; jamais de cadenas. `node tools/icons/equipment.mjs` écrit un SVG par équipement dans
   `web/img/equipement/` (`protection`, `gardes`, `atelier`, `economiseur`, `cachettes`, `brouilleur`, `double_coque`,
   `glace`, `ia`, `rotors`, `nanos`) : 54 unités, à afficher à 108 px d'écran à 2560 × 1440 (81 px de la grille 1080), 2 pixels d'écran par pixel.
+- `parts.mjs` : les images des trois parties du navire en tête des colonnes du carnet d'avaries (Coque, Machines,
+  Pont et sécurité ; choix du propriétaire, 2026-12-19) : le même navire en pixel fin sur le papier quadrillé du carnet,
+  la partie en couleur, le reste en fantôme, cadre de laiton en largeur (la grille `Grid` d'`equipment.mjs`, 44 × 24,
+  cadre de 2). `node tools/icons/parts.mjs` écrit `web/img/parties/{coque,machines,pont}.svg` : 48 × 28 unités, à
+  afficher à 96 × 56 px d'écran à 2560 × 1440 (72 × 42 px de la grille 1080), plus grand ×2 ou ×3 dans une fenêtre.
 - `dusk.mjs` : les couleurs du crépuscule de l'intro (`web/js/ui/intro.js`), pour les dessins à contre-jour.
 - `cps.mjs` : quels émojis chaque dessin remplace. Un dessin sans émoji n'a qu'un point de code privé (U+E000…).
 - `build.mjs` : construit la police et met à jour la `unicode-range` de sa `@font-face` dans `web/css/style.css`.

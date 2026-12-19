@@ -24,7 +24,7 @@ It runs in about three seconds (`--fast` skips the load test of rule 8), and `np
 
 | Need | Use | File |
 |---|---|---|
-| Write a sum, a number, a percentage, a probability | `money`, `num`, `num1`, `tonnes`, `pct` (value already 0–100), `pctOf` (share 0–1), `chance`, `dec` | `sim/format.js` (re-exported by `ui/dom.js`) |
+| Write a sum, a number, a percentage, a probability | `money`, `num`, `num1`, `numMax1`, `numMax2` (one or two decimals at most), `tonnes`, `pct` (value already 0–100), `pctOf` (share 0–1), `chance`, `dec` | `sim/format.js` (re-exported by `ui/dom.js`) |
 | Book an income or an expense | `book(state, company, amount, category, ship)` | `sim/core.js` |
 | Store a setting, the player profile, a save | `KEYS` + `read` / `readJSON` / `write` / `writeJSON` / `writePacked` (large values written on a click: player save slots) / `readFlag` / `writeFlag` / `remove` | `ui/storage.js` |
 | Load an old save | `migrate(state)`, `SAVE_VERSION`, numbered `STEPS`, `fillDefaults` | `sim/migrations.js` |
@@ -43,8 +43,12 @@ It runs in about three seconds (`--fast` skips the load test of rule 8), and `np
 | A computer rival's play style settings (debt, renewal age, tastes, attack…) | `styleOf(company)` (neutral for humans and companies with no style) | `data/aistyles.js` |
 | Contracts and trades a ship could take now (sorted by profit per day), best port to sell its cargo | `jobOptions`, `bestOutlet` (AI and captain at the helm) | `sim/ai.js` |
 | A ship waiting for the player's orders (counts, alerts, auto-resume, Tab) | `waitsForOrders`, not `isIdle` (which also counts ships on standing orders); `onOrders` | `sim/orders.js` |
+| A ship type's name that opens what it can carry (broker, fleet, ship panel) | `typePick(state, tag, text, typeId, { gen, key })` | `ui/cargolist.js` |
 | Risk shown before a decision (rule 1) | `riskLines`, `shadyLines`, `darkLines`, `piracyLine`, `patrolLine`, `iceLines`; colour of a customs risk `levelClass` | `ui/risk.js`, `ui/shady.js`, `ui/dark.js`, `ui/piracy.js`, `ui/panel-ship.js` |
 | What a seizure would cost (bail, ransom, the fine on a dark cargo found), the parcel hold, the pirates' deal | `bailOf`, `darkFine`, `RANSOM`; `PARCEL_HOLD`; `dealPrice`, `PIRACY.release` / `dealDays` | `sim/dark.js`; `sim/shady.js`; `sim/piracy.js` |
+| A ship's defects: condition from the logbook, effects (fuel, knots, handling, incident odds, virtue), defects that immobilise, what a yard fixes and its quote, the defects to reach N % | `syncCondition`, `defectName`, `defectBurn`, `lostKnots`, `defectSpeed`, `handlingK`, `defectOdds`, `holdingDefects`, `fixHow`, `yardNeeded`, `yardSpecialty`, `quoteJobs`, `idsToReach`, `defectsOf` (a seeded logbook for a listing or an estimate) | `sim/defects.js` |
+| A repair quote at a port (logbook jobs, warranty) and the logbook shown to the player | `eco.repairCost(state, ship, port, target, ids)`; `logbookEl`, `openLogbook`, `listingLogbook`, `listingLine` | `sim/economy.js`; `ui/logbook.js` |
+| The fuel pump (slim in Escale, big in the pop-up) | `pumpEl`, `openPump` | `ui/pump.js` |
 
 If a helper you need is missing, add it to the file in the table and import it. Don't write a local copy "just
 for this file". If the helper is not in the table yet, add a row.

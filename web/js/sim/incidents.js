@@ -10,6 +10,8 @@ import { equipMod, hasEquip } from './equipment.js';
 import { SEAWORTHY, coverage } from './insurance.js';
 import { money } from './format.js';
 import { orderK, councilOn, COUNCIL } from './order.js';
+import { DEFECTS } from '../data/defects.js';
+import { defectOdds, newKindOdds, fxOf, defectsOf, holdingDefects, quoteJobs, damage, conditionOf } from './defects.js';
 // × les inspections des navires usés : l'ordre des mers, et la mesure « inspections » du conseil maritime (× 2 partout).
 // departT absent : pour un écran, la mesure compte dès son annonce.
 export const inspectK = (state, ord = null, departT = null) => orderK(state, 'inspect', ord) * (councilOn(state, 'inspections', departT) ? COUNCIL.inspect : 1);
@@ -22,9 +24,11 @@ export const INCIDENT_BASE = 0.0016; // par jour de mer
 // Réglages globaux (équilibrage, tests).
 export const RISK = { incidents: 1, inspections: 1, sinking: 1 };
 
-// Multiplicateur d'usure : l'âge et surtout l'état de la coque et des machines.
+// Multiplicateur d'usure : l'âge, et les avaries du carnet (sim/defects.js) incident par incident (incidentKinds).
+export const ageRisk = (age) => 1 + age / 30;
+// Estimation pour un navire dont on ne connaît que l'état (annonces jugées par l'IA) : l'âge et l'état.
 export function wearRisk(condition, age) {
-  return (1 + age / 30) * (1 + Math.pow((100 - condition) / 40, 2));
+  return ageRisk(age) * (1 + Math.pow((100 - condition) / 40, 2));
 }
 export function weatherRisk(force) {
   return force >= 8 ? 1 + (force - 7) * 0.9 : 1;
@@ -42,37 +46,71 @@ export function coastPort(voyage, routeNm) {
   if (!voyage) return null;
   return voyage.progress < NEAR_COAST_NM ? voyage.from : routeNm - voyage.progress < NEAR_COAST_NM ? voyage.to : null;
 }
-// Poids des différents incidents ; l'équipement (atelier de bord : incendies) en réduit certains.
-function incidentKinds(ship, age, force, nearCoast, mods = true) {
+// Poids des différents incidents. L'équipement (atelier de bord : incendies) en réduit certains ; les avaries du carnet
+// (data/defects.js fx.odds) en multiplient d'autres, et la gîte et le black-out n'arrivent que par elles.
+// icy : près d'un port saisonnier (glaces) ; mods, wear : compter l'équipement, le carnet.
+const DRY_HOLDS = new Set(['divers', 'vrac', 'lourd']);
+function incidentKinds(ship, age, force, nearCoast, { mods = true, wear = true, icy = false, list = defectsOf(ship) } = {}) {
   const m = (k) => (mods ? equipMod(ship, k) : 1);
-  const laden = !!ship.cargo;
+  const d = (k) => (wear ? defectOdds(ship, k, list) : 1);
+  const laden = !!ship.cargo, hold = ship.cargo?.hold;
+  const storm = laden && force >= 8 ? 5 * d('gros_temps') * (hold === 'conteneurs' ? d('boxes') : DRY_HOLDS.has(hold) ? d('wet') : 1) : 0;
   return [
-    ['machine', 4 + age / 8],
-    ['incendie', 1 * m('fire')],
-    ['abordage', (nearCoast ? 2.5 : 0.4) * m('collision')],
-    ['echouement', (nearCoast ? 2 : 0) * m('grounding')],
-    ['voie_eau', 0.4 + 2.5 * Math.pow((100 - ship.condition) / 100, 2)],
-    ['gros_temps', laden && force >= 8 ? 5 : 0],
-    ['froid', laden && ship.cargo.hold === 'frigo' ? 2 : 0],
+    ['machine', (4 + age / 8) * d('machine')],
+    ['incendie', 1 * m('fire') * d('incendie')],
+    ['abordage', (nearCoast ? 2.5 : 0.4) * m('collision') * d('abordage')],
+    ['echouement', (nearCoast ? 2 : 0) * m('grounding') * d('echouement')],
+    ['voie_eau', 0.4 * d('voie_eau') * (icy ? d('iceLeak') : 1)],
+    ['gros_temps', storm],
+    ['froid', laden && hold === 'frigo' ? 2 * d('froid') : 0],
+    ['gite', wear ? 0.8 * newKindOdds(ship, 'gite', list) : 0],
+    ['blackout', wear ? 0.8 * newKindOdds(ship, 'blackout', list) : 0],
   ].filter(([, w]) => w > 0);
 }
 const sumW = (list) => list.reduce((s, [, w]) => s + w, 0);
 // Part des incidents évités par l'équipement.
 export function equipIncidentFactor(ship, age, force = 0, nearCoast = false) {
-  return sumW(incidentKinds(ship, age, force, nearCoast)) / sumW(incidentKinds(ship, age, force, nearCoast, false));
+  return sumW(incidentKinds(ship, age, force, nearCoast, { wear: false })) / sumW(incidentKinds(ship, age, force, nearCoast, { mods: false, wear: false }));
+}
+// × la fréquence des incidents dû au carnet (avec l'équipement), par rapport à un navire sans avarie.
+export function defectIncidentFactor(ship, age, force = 0, nearCoast = false, list = defectsOf(ship)) {
+  return sumW(incidentKinds(ship, age, force, nearCoast, { list })) / sumW(incidentKinds(ship, age, force, nearCoast, { wear: false }));
+}
+// L'avarie qui a causé l'incident (son récit, et elle s'aggrave), ou null : tirée parmi celles qui le provoquent, d'autant
+// plus probable que leur effet est fort. Gîte et black-out ont toujours la leur.
+function causeOf(rng, ship, kind, icy) {
+  const hold = ship.cargo?.hold;
+  const list = (ship.defects || []).filter((e) => {
+    const D = DEFECTS[e.id];
+    if (D.inc !== kind || (e.id === 'quille' && !icy)) return false;
+    const o = fxOf(e).odds || {};
+    if (o.boxes && hold !== 'conteneurs') return false;
+    if (o.wet && !DRY_HOLDS.has(hold)) return false;
+    return true;
+  });
+  if (!list.length) return null;
+  const ws = list.map((e) => [e.id, Math.max(0.25, Math.max(1, ...Object.values(fxOf(e).odds || {})) - 1)]);
+  const sum = sumW(ws);
+  if (kind !== 'gite' && kind !== 'blackout' && !rng.chance(sum / (sum + 1))) return null;
+  return rng.weighted(ws);
 }
 
-export function rollIncident(rng, ship, { age, force, nearCoast }) {
-  const kinds = incidentKinds(ship, age, force, nearCoast);
-  const p = (INCIDENT_BASE / D) * RISK.incidents * CREW_LEVELS[ship.crew || 0].safety * wearRisk(ship.condition, age) * weatherRisk(force)
-    * (sumW(kinds) / sumW(incidentKinds(ship, age, force, nearCoast, false)));
+// Fréquence de tous les incidents par heure de mer (sans le temps qu'il fait), et les poids de chacun.
+function incidentRate(ship, age, force, nearCoast, opts = {}) {
+  const kinds = incidentKinds(ship, age, force, nearCoast, opts);
+  const p = (INCIDENT_BASE / D) * RISK.incidents * CREW_LEVELS[ship.crew || 0].safety * ageRisk(age) * weatherRisk(force)
+    * (sumW(kinds) / sumW(incidentKinds(ship, age, force, nearCoast, { mods: false, wear: false })));
+  return { p, kinds };
+}
+export function rollIncident(rng, ship, { age, force, nearCoast, icy = false }) {
+  const { p, kinds } = incidentRate(ship, age, force, nearCoast, { icy });
   if (!rng.chance(p)) return null;
   const T = SHIP_TYPES[ship.type];
   const laden = !!ship.cargo;
   const kind = rng.weighted(kinds);
   const size = Math.sqrt(T.gt / 5000);
   const r = (a, b) => rng.range(a, b);
-  const inc = { kind, cost: 0, cond: 0, delayH: 0, damage: 0, rep: 0, severe: false };
+  const inc = { kind, cost: 0, cond: 0, delayH: 0, damage: 0, rep: 0, severe: false, cause: causeOf(rng, ship, kind, icy) };
   switch (kind) {
     case 'machine':
       Object.assign(inc, { cost: r(20000, 60000) * size, cond: r(1, 4), delayH: rng.int(12, 72) });
@@ -95,6 +133,12 @@ export function rollIncident(rng, ship, { age, force, nearCoast }) {
     case 'froid':
       Object.assign(inc, { cost: r(15000, 50000) * size, cond: r(0, 2), damage: r(0.1, 0.4) });
       break;
+    case 'gite': // ballast qui fuit : le navire ralentit le temps de pomper
+      Object.assign(inc, { cost: r(10000, 40000) * size, cond: r(0, 3), delayH: rng.int(12, 36), damage: laden ? r(0, 0.05) : 0 });
+      break;
+    case 'blackout': // plus de courant : il dérive, la cargaison réfrigérée se réchauffe
+      Object.assign(inc, { cost: r(10000, 40000) * size, cond: r(0, 3), delayH: rng.int(6, 18), damage: laden && ship.cargo.hold === 'frigo' ? r(0.05, 0.2) : 0 });
+      break;
   }
   // Atelier de bord (data/equipment.js `fix`) : une panne ou une voie d'eau fait moitié moins de dégâts et d'arrêt.
   const fix = equipMod(ship, 'fix');
@@ -105,16 +149,28 @@ export function rollIncident(rng, ship, { age, force, nearCoast }) {
   inc.cost = Math.round(inc.cost);
   return inc;
 }
+// Ce que l'incident laisse au carnet (sim/defects.js) : ses points d'état deviennent des avaries de la partie touchée,
+// en commençant par celle qui l'a causé (elle s'aggrave) ou celle qu'il fait d'habitude. Les avaries touchées.
+const HIT = {
+  machine: ['machines'], incendie: ['pont', 'cablage'], abordage: ['coque', 'toles'], echouement: ['coque', 'toles'],
+  voie_eau: ['coque', 'rouille'], gros_temps: ['coque'], froid: ['machines', 'frigo'], gite: ['coque', 'ballasts'], blackout: ['machines', 'electrogene'],
+};
+export function incidentDamage(rng, ship, inc, t, force = 0) {
+  let [part, prefer = null] = HIT[inc.kind];
+  if (inc.kind === 'echouement' && rng.chance(0.4)) prefer = 'quille';
+  if (inc.kind === 'gros_temps' && force >= 10) prefer = 'fissure';
+  if (inc.cause) { part = DEFECTS[inc.cause].part; prefer = inc.cause; }
+  return damage(ship, part, inc.cond, rng, t, prefer);
+}
 
 // Traversée d'un ouragan (sim/hurricanes.js) : chances, sur `hours` heures de vent de force `force`, d'un incident grave
 // (incendie, abordage, échouement, voie d'eau, gros temps qui fait ripper la cargaison) et d'y perdre le navire, avec
-// l'état de coque `condition`. Les mêmes règles que rollIncident et sinkChance, comptées pour la fenêtre du choix.
+// l'état de coque `condition` (le carnet du navire pour les incidents). Les mêmes règles que rollIncident et sinkChance,
+// comptées pour la fenêtre du choix.
 export function stormOdds(ship, age, force, hours, condition = ship.condition) {
-  const s = { ...ship, condition };
-  const kinds = incidentKinds(s, age, force, false);
+  const { p: all, kinds } = incidentRate(ship, age, force, false);
   const severe = kinds.filter(([k]) => ['incendie', 'abordage', 'echouement', 'voie_eau'].includes(k) || (k === 'gros_temps' && force >= 10));
-  const p = (INCIDENT_BASE / D) * RISK.incidents * CREW_LEVELS[ship.crew || 0].safety * wearRisk(condition, age) * weatherRisk(force)
-    * (sumW(kinds) / sumW(incidentKinds(s, age, force, false, false))) * (sumW(severe) / sumW(kinds));
+  const p = all * (sumW(severe) / sumW(kinds));
   const serious = 1 - (1 - p) ** hours;
   const storm = condition < STORM_SINK_BELOW && force >= 10 ? 1 - (1 - 0.004 * (force - 9)) ** hours : 0;
   return { serious, sink: Math.min(1, serious * sinkChance(condition, force, ship.crew) + storm) };
@@ -135,8 +191,11 @@ export function incidentText(inc, ship) {
     voie_eau: `Voie d'eau sur le ${ship.name} : une tôle fissurée a cédé, les pompes tournent à plein.`,
     gros_temps: containers ? `Gros temps : le ${ship.name} a perdu des conteneurs par-dessus bord.` : `Gros temps : la cargaison du ${ship.name} a ripé et pris l'eau.`,
     froid: `Panne des groupes frigorifiques à bord du ${ship.name}.`,
+    gite: `Le ${ship.name} prend de la gîte : il ralentit le temps de pomper.`,
+    blackout: `Black-out à bord du ${ship.name} : plus de courant, le navire dérive.`,
   }[inc.kind];
-  return T + dmg + days + cost;
+  // L'avarie qui l'a causé raconte l'incident (data/defects.js text).
+  return (inc.cause ? DEFECTS[inc.cause].text(ship.name) : T) + dmg + days + cost;
 }
 
 // Assurance corps et machines : selon la formule choisie, et seulement si le navire
@@ -150,14 +209,13 @@ export function hullInsurance(state, ship, startCond, company) {
 // Les pays exigeants inspectent les navires fatigués ; un navire en mauvais état
 // est retenu à quai jusqu'à ce qu'il soit remis en état, aux frais de l'armateur.
 export const STRICT_FLAGS = new Set(['NL', 'DE', 'FR', 'GR', 'US', 'CA', 'JP', 'AU', 'KR', 'SG']);
-export const DETENTION_REPAIR = 65;
 
 // Navire usé aux yeux d'un port exigeant : état sous `below` %, sous `belowOld` % passé `oldAge` ans (écrit tel quel à l'écran).
 export const WORN = { below: 55, belowOld: 62, oldAge: 20 };
 export const inspectionThreshold = (age) => (age > WORN.oldAge ? WORN.belowOld : WORN.below);
-// Autres seuils de la coque (marqués sur la barre d'état, ui/gauge.js) : sous SLOW_BELOW le navire ralentit,
-// sous STORM_SINK_BELOW une tempête de force 10 ou plus peut le couler (game.js) ; SEAWORTHY : l'assurance.
-export const SLOW_BELOW = 50, STORM_SINK_BELOW = 22;
+// Autres seuils de l'état (marqués sur la barre d'état, ui/gauge.js) : sous STORM_SINK_BELOW une tempête de force 10 ou
+// plus peut le couler (game.js) ; SEAWORTHY : l'assurance. La vitesse, elle, dépend des avaries des machines (sim/defects.js).
+export const STORM_SINK_BELOW = 22;
 // Ports attentifs à l'image : la vertu de l'armateur y module la probabilité d'inspection d'un navire
 // usé (× low à vertu 0, × 1 à 50, × high à 100). La détention, elle, ne dépend que de l'état du navire.
 export const IMAGE_PORT_FLAGS = new Set(['NL', 'DE', 'FR', 'CA', 'AU', 'SG', 'JP']);
@@ -202,53 +260,62 @@ export function certCheck(rng, ship, port) {
 export const strictRisk = (ship, port) => hullRisk(ship, port) || certRisk(ship, port);
 // Probabilités d'inspection et de détention à l'arrivée (affichées au joueur avant le départ).
 // ok : × les inspections selon l'ordre des mers (sim/order.js : orderK 'inspect', celui du jour du départ).
-export function inspectionOdds(condition, port, age, virtue = 50, ok = 1) {
-  const threshold = inspectionThreshold(age);
-  if (condition >= threshold) return { inspect: 0, detain: 0 };
+// Les inspecteurs montent à bord d'un navire usé (sous le seuil d'état) ; ils l'immobilisent s'il a une avarie 🏛
+// (data/defects.js legal), ou une avarie grave sous la mesure du conseil « Inspections dans tous les ports » (hold).
+export function inspectionOdds(ship, port, age, virtue = 50, ok = 1, hold = false) {
+  const threshold = inspectionThreshold(age), condition = ship.condition;
+  if (condition >= threshold) return { inspect: 0, detain: 0, detainIfInspected: 0, holding: [] };
   const gap = threshold - condition;
   const inspect = Math.min(0.95, RISK.inspections * (isStrict(port) ? Math.min(0.95, 0.3 + gap / 50) : Math.min(0.5, 0.06 + gap / 150)) * inspectVirtueK(port, virtue) * ok);
-  const detainIfInspected = Math.min(0.95, Math.max(0.08, gap / 35));
-  return { inspect, detain: inspect * detainIfInspected, detainIfInspected };
+  const holding = holdingDefects(ship, hold);
+  const detainIfInspected = holding.length ? 1 : 0;
+  return { inspect, detain: inspect * detainIfInspected, detainIfInspected, holding };
+}
+// La mesure du conseil qui fait aussi immobiliser pour une avarie grave (celle du jour du départ).
+export const holdSerious = (state, departT = null) => councilOn(state, 'inspections', departT);
+// Remise en état d'un navire immobilisé : les avaries qui l'immobilisent, au chantier du port (au prix fort, c'est
+// urgent : DETENTION.yard, plus DETENTION.hours) ; sans chantier, une équipe envoyée sur place répare les avaries 🏛
+// (DEFECT.team, durée × DETENTION.team). Une avarie que ni l'un ni l'autre ne sait réparer reste au carnet.
+export const DETENTION = { yard: 1.25, hours: 48, team: 1.5 };
+export function detentionWork(state, ship, port, ids) {
+  const yard = PORTS[port]?.repair > 0;
+  const q = quoteJobs(state, ship, port, ids, !yard);
+  return { jobs: q.jobs, to: q.to, cost: Math.round(q.cost * (yard ? DETENTION.yard : 1)), hours: Math.ceil(q.hours * (yard ? 1 : DETENTION.team)) + DETENTION.hours };
 }
 
 // ord, departT : l'ordre des mers du jour du départ et ce jour-là (une mesure du conseil annoncée après le départ ne compte pas).
 export function inspection(state, rng, ship, port, age, ord = null, departT = state.t) {
   const strict = isStrict(port);
-  const odds = inspectionOdds(ship.condition, port, age, state.companies[ship.owner]?.virtue ?? 50, inspectK(state, ord, departT));
+  const odds = inspectionOdds(ship, port, age, state.companies[ship.owner]?.virtue ?? 50, inspectK(state, ord, departT), holdSerious(state, departT));
   if (!odds.inspect || !rng.chance(odds.inspect)) return null;
-  if (!rng.chance(odds.detainIfInspected)) return { kind: 'remarques', strict };
+  if (!odds.holding.length) return { kind: 'remarques', strict };
   const T = SHIP_TYPES[ship.type];
   const fine = Math.round((30000 + rng.next() * 90000) * Math.sqrt(T.gt / 5000));
-  // Remise en état imposée : au chantier du port s'il y en a un (au prix fort, c'est urgent),
-  // sinon par une équipe dépêchée sur place, plus chère et limitée à 50 %.
-  let target = DETENTION_REPAIR, cost, hours;
-  const rc = eco.repairCost(state, ship, port, target);
-  if (rc && rc.points > 0) {
-    target = rc.to; cost = rc.cost * 1.25; hours = rc.hours + 48;
-  } else {
-    target = Math.max(50, Math.round(ship.condition) + 8);
-    const points = target - ship.condition;
-    cost = points * T.price * 1e6 * 0.0011 * (1 + (100 - ship.condition) / 120) * 2.2 * eco.repairIndex(state);
-    hours = Math.ceil(points * 0.12 * 1.5 * D) + 48;
-  }
-  return { kind: 'detention', strict, fine, target, cost: Math.round(cost), hours };
+  return { kind: 'detention', strict, fine, holding: odds.holding.map((e) => e.id), ...detentionWork(state, ship, port, odds.holding.map((e) => e.id)) };
 }
 
 // ---------- Ce que le joueur voit ----------
 // Profil de risque d'un navire, calculé avec les mêmes formules que la simulation.
 const SEA_SHARE = 0.75; // part du temps passé en mer
-export function riskProfile(state, ship, condition = ship.condition) {
+// list : un autre carnet (après des réparations, par exemple) ; l'état se calcule dessus.
+export function riskProfile(state, ship, list = defectsOf(ship)) {
   const age = eco.ageYears(state, ship);
+  const condition = conditionOf(list);
   const safety = CREW_LEVELS[ship.crew || 0].safety;
-  const perSeaDay = INCIDENT_BASE * RISK.incidents * safety * wearRisk(condition, age) * (0.8 * equipIncidentFactor(ship, age) + 0.2 * equipIncidentFactor(ship, age, 0, true));
+  const perSeaDay = INCIDENT_BASE * RISK.incidents * safety * ageRisk(age) * (0.8 * equipIncidentFactor(ship, age) + 0.2 * equipIncidentFactor(ship, age, 0, true))
+    * (0.8 * defectIncidentFactor(ship, age, 0, false, list) + 0.2 * defectIncidentFactor(ship, age, 0, true, list));
   const incidentsPerYear = perSeaDay * 365 * SEA_SHARE;
   // Part des incidents graves (incendie, abordage, échouement, voie d'eau) parmi tous les incidents.
-  const severeW = equipMod(ship, 'fire') * (1 + 0.5 * equipMod(ship, 'fireSink')) / 1.5 + 1.2 * equipMod(ship, 'collision') + 0.8 * equipMod(ship, 'grounding') + 0.4 + 2.5 * Math.pow((100 - condition) / 100, 2);
-  const severeShare = severeW / (severeW + 4 + age / 8);
+  const W = Object.fromEntries(incidentKinds(ship, age, 0, false, { list }));
+  const Wc = Object.fromEntries(incidentKinds(ship, age, 0, true, { list }));
+  const severeW = 0.8 * ((W.incendie || 0) * (1 + 0.5 * equipMod(ship, 'fireSink')) / 1.5 + (W.abordage || 0) + (W.voie_eau || 0))
+    + 0.2 * ((Wc.incendie || 0) * (1 + 0.5 * equipMod(ship, 'fireSink')) / 1.5 + (Wc.abordage || 0) + (Wc.echouement || 0) + (Wc.voie_eau || 0));
+  const allW = 0.8 * sumW(Object.entries(W)) + 0.2 * sumW(Object.entries(Wc));
+  const severeShare = severeW / allW;
   const sinkPerYear = 1 - Math.exp(-incidentsPerYear * severeShare * sinkChance(condition, 7, ship.crew) * 1.15);
   const insured = condition >= SEAWORTHY;
   const level = sinkPerYear < 0.012 ? 0 : sinkPerYear < 0.03 ? 1 : sinkPerYear < 0.08 ? 2 : 3;
-  return { age, incidentsPerYear, sinkPerYear, insured, level, label: ['faible', 'moyen', 'élevé', 'très élevé'][level] };
+  return { age, condition, incidentsPerYear, sinkPerYear, insured, level, label: ['faible', 'moyen', 'élevé', 'très élevé'][level] };
 }
 // Risque sur un voyage précis (au moins un incident, naufrage), d'après sa durée en mer.
 export function voyageRisk(state, ship, seaDays) {

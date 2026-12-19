@@ -7,6 +7,7 @@ import { EQUIPMENT } from '../data/equipment.js';
 import { GOODS } from '../data/goods.js';
 import { yearOf, HOURS_PER_DAY, START_YEAR } from './util.js';
 import { skillSpeed, skillHold } from './crew.js';
+import { defectSpeed } from './defects.js';
 
 // Génération proposée par les chantiers cette année (une annonce d'occasion garde celle de son année de construction).
 export const genNow = (state) => Math.max(TECH_START, yearOf(state.t));
@@ -37,7 +38,7 @@ export function techBurn(ship) {
 export const techKnots = (ship) => stepsUpTo(ship.gen || 0).reduce((s, x) => s + (x.knots || 0), 0) + (hasOpt(ship, 'moteur') ? BUILD_OPTIONS.moteur.knots : 0);
 export const techSpeed = (ship) => 1 + techKnots(ship) / SHIP_TYPES[ship.type].speed;
 // Vitesse réelle × : mécaniciens experts (sim/crew.js) et nœuds gagnés par la génération ou l'option.
-export const speedMod = (ship) => skillSpeed(ship) * techSpeed(ship);
+export const speedMod = (ship) => skillSpeed(ship) * techSpeed(ship) * defectSpeed(ship); // avaries des machines : nœuds perdus (sim/defects.js)
 export const autoFuel = (ship) => stepsUpTo(ship.gen || 0).some((s) => s.autoFuel);
 export const sealedTransponder = (ship) => stepsUpTo(ship.gen || 0).some((s) => s.sealed);
 export const selfRepairs = (ship) => stepsUpTo(ship.gen || 0).some((s) => s.selfRepair);
@@ -75,12 +76,6 @@ export const techValueK = (ship) => genPriceK(ship.gen || 0) * (1 + optsShare((s
 export const underWarranty = (state, ship) => state.t < (ship.warrantyUntil || 0);
 // Plafond de l'auto-réparation : nanomachines d'origine (max) ou posées au chantier (fitted, data/equipment.js), sinon null.
 export const selfRepairMax = (ship) => (selfRepairs(ship) ? SELF_REPAIR.max : (ship.equipment || []).some((id) => EQUIPMENT[id]?.selfRepair) ? SELF_REPAIR.fitted : null);
-export function selfRepairDaily(ship) {
-  const max = selfRepairMax(ship);
-  if (max == null || ship.condition >= max) return;
-  ship.condition = Math.min(max, ship.condition + SELF_REPAIR.perDay);
-}
-
 // Bonus de confiance de la flotte récente, du dernier cri et des contrats d'avenir (TECH_TRUST), chacun en ligne
 // { src, value } : la cible de confiance (sim/trust.js) les ajoute et le rapport trimestriel les affiche tels quels.
 // Dernier cri : chaque navire en service qui porte le progrès du dernier salon naval (commandé cette année, ship.gen)

@@ -27,8 +27,8 @@ export const EQUIPMENT = {
     name: 'Atelier de bord', icon: '🧯', defence: 0, hours: 48,
     price: (T) => T.price * 1e6 * 0.01,
     mods: { fix: 0.5, fire: 0.6, fireSink: 0.5 },
-    short: 'pannes et voies d\'eau ÷ 2, incendies −40 %',
-    blurb: 'Pièces de rechange, poste de soudure et extinction automatique : les pannes et les voies d\'eau font moitié moins de dégâts et d\'arrêt, les incendies sont plus rares et rarement fatals.',
+    short: 'pannes et voies d\'eau ÷ 2, incendies −40 %, une avarie des machines réparée chaque semaine en mer',
+    blurb: 'Pièces de rechange, poste de soudure et extinction automatique : les pannes et les voies d\'eau font moitié moins de dégâts et d\'arrêt, les incendies sont plus rares et rarement fatals, et chaque semaine en mer les mécaniciens réparent une avarie mineure des machines.',
   },
   economiseur: {
     name: 'Hélice et peinture économes', icon: '⚙️', defence: 0, hours: 72,
@@ -75,8 +75,8 @@ export const EQUIPMENT = {
   nanos: {
     name: 'Nanomachines', icon: '🔧', defence: 0, hours: 72, from: '2033-03-01', selfRepair: true,
     price: (T) => T.price * 1e6 * 0.1,
-    short: 'se répare seul jusqu\'à 80 %',
-    blurb: 'Un essaim injecté dans la coque et les machines : le navire se répare seul, en mer comme au port, jusqu\'à 80 % (les navires neufs de 2033 et après, jusqu\'à 95 %).',
+    short: 'une avarie mineure réparée chaque mois, jusqu\'à 80 %',
+    blurb: 'Un essaim injecté dans la coque et les machines : chaque mois, en mer comme au port, il répare une avarie mineure du carnet, tant que l\'état est sous 80 % (les navires neufs de 2033 et après, jusqu\'à 95 %).',
   },
 };
 // Classe glace (sim/ice.js) : saison plus longue dans les glaces, escorte moins chère.
@@ -84,6 +84,6 @@ EQUIPMENT.glace = {
   name: 'Coque de classe glace', icon: '🧊', defence: 0, hours: 168,
   price: (T) => 150000 + T.gt * 9,
   mods: {}, // plus de surconsommation (choix du propriétaire, 2026-11-30)
-  short: 'saison des glaces plus longue, escorte −60 %',
-  blurb: 'Coque et hélice renforcées contre la glace : trois semaines de plus à chaque bout de la saison dans les ports arctiques et le passage du Nord-Est, et l\'escorte d\'un brise-glace à 40 % du prix.',
+  short: 'saison des glaces plus longue, escorte −60 %, quille protégée',
+  blurb: 'Coque et hélice renforcées contre la glace : trois semaines de plus à chaque bout de la saison dans les ports arctiques et le passage du Nord-Est, l\'escorte d\'un brise-glace à 40 % du prix, et la quille ne s\'abîme pas dans les glaces.',
 };
