@@ -238,5 +238,5 @@ A new knob gets its line here in the PR that adds it.
   `charter` ships and `floor` bank ceiling of year 1, `tiers` ships and ceiling, `goal` per kind and tier, `hold` /
   `holdFrom` / `holdShort` for a company already at 85+, `short` share for a « juste » verdict, `repHigh` / `repLow` /
   `repKept`, `missShips` / `missBank` penalties, `brokenTrust`, `makeGood` multiple, `cut` per extra ship, meeting `month`,
-  `letters`, `pickDays`) in `web/js/sim/pact.js`, and the bank share outside the pact (`BANK.lend`, shadow lender and old
+  `letters`, `provide` (the March letter on what the meeting will cost), `pickDays`) in `web/js/sim/pact.js`, and the bank share outside the pact (`BANK.lend`, shadow lender and old
   saves) in `web/js/sim/core.js`.

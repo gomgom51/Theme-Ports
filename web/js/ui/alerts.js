@@ -9,7 +9,9 @@ import { PORTS } from '../data/ports.js';
 import { GOODS, OIL_GOODS } from '../data/goods.js';
 import { shipsOf, creditLimit, contractById, infamyTotal, seizureLimit, BANK } from '../sim/core.js';
 import { waitsForOrders } from '../sim/orders.js';
-import { progress, gapText, missText, pactRoom, cutShare } from '../sim/pact.js';
+import { dateOf } from '../sim/util.js';
+import { PACT, progress, provision, gapText, missText, pactRoom, cutShare } from '../sim/pact.js';
+import { provisionLine } from './pact.js';
 import { isStrict, inspectionThreshold, SEAWORTHY, certRisk, holdSerious } from '../sim/incidents.js';
 import { holdingDefects, worseningSoon, daysToWorse, defectName, lostKnots } from '../sim/defects.js';
 import { surveyStage, surveyEstimate, refitDue } from '../sim/survey.js';
@@ -156,15 +158,20 @@ export function computeAlerts(state, ctx, companyId) {
     add('watch', '🏛', `Impôts du ${taxDateText(state)} : environ ${money(taxT.tax)} sur les bénéfices de ce mois, plus que votre trésorerie (${money(company.cash)}). Encaissez, vendez une cargaison ou empruntez avant, ou vous passerez à découvert.`,
       { panel: 'office' }, [`Impôts le ${taxDateText(state)}`, `environ ${money(taxT.tax)} · trésorerie ${money(company.cash)}`]);
   }
-  // Pacte des actionnaires (sim/pact.js, règle n° 1) : la réunion qui attend votre promesse, la promesse en retard
-  // (dès la lettre des six mois), les navires au-delà de la limite.
+  // Pacte des actionnaires (sim/pact.js, règle n° 1) : la réunion qui attend votre promesse, ce qu'elle coûtera (de la
+  // lettre de mars à la réunion, pour une promesse d'argent), la promesse en retard (dès la lettre des six mois), les
+  // navires au-delà de la limite.
   const P = company.pact;
   if (P?.open) {
     add('urgent', '💼', `Réunion des actionnaires : choisissez votre promesse avant le ${date(P.open.until, true)}, sinon aucune promesse cette année.`,
       { panel: 'office', tab: 'actionnaires' }, ['Réunion des actionnaires', `promesse à choisir avant le ${date(P.open.until, true)}`]);
   } else if (P?.kind) {
-    const p = progress(state, company);
-    if (p.behind && p.elapsed >= 0.5) {
+    const p = progress(state, company), m = dateOf(state.t).getUTCMonth();
+    const v = m >= PACT.provide && m < PACT.month ? provision(state, company) : null;
+    if (v && (v.kind === 'dividend' || v.save)) {
+      add(v.cash < v.pay ? 'urgent' : 'watch', '💼', provisionLine(v), { panel: 'office', tab: 'actionnaires' },
+        ['Réunion de fin juin', v.kind === 'dividend' ? `gardez ${money(v.pay)}` : `prévoir ${money(v.pay)}`]);
+    } else if (p.behind && p.elapsed >= 0.5) {
       add(p.elapsed >= 0.75 ? 'urgent' : 'watch', '💼', `Promesse aux actionnaires en retard : ${gapText(p)}. ${missText(company)}`,
         { panel: 'office', tab: 'actionnaires' }, ['Promesse aux actionnaires', gapText(p)]);
     }
