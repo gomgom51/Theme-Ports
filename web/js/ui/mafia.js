@@ -12,7 +12,7 @@ import { gangName } from '../data/sanctions.js';
 import { portName, shipById } from '../sim/core.js';
 
 // Les avantages en deux mots (le texte entier au survol).
-const PERK_SHORT = { 2: 'Papiers −25 %', 3: 'Retard pardonné', 4: 'Jamais fouillé' };
+const PERK_SHORT = { 2: 'Papiers moins chers', 3: 'Retard pardonné', 4: 'Jamais fouillé' };
 const MISSION_WORDS = { parcel: 'colis', favour: 'services', dark: 'affaires noires' };
 // Ce que les contacts rapportent à chaque étoile : le texte de la bulle, et la ligne de la carte avec les étoiles dessinées
 // (le ✮ du texte est l'étoile d'or de la réputation, ui/icons : jamais pour un gang là où l'on peut dessiner l'argent).

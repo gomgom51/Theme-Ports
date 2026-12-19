@@ -202,7 +202,7 @@ export function portPanel(app, id) {
     stat('Taxes portuaires', P.fees > 1.05 ? 'élevées' : P.fees < 0.92 ? 'faibles' : 'moyennes'),
     stat('Inspections', isStrict(id) ? 'sévères' : 'rares'),
   ]));
-  body.append(...portShadyInfo(id));
+  body.append(...portShadyInfo(id, state));
   const intel = informantSection(app, id);
   if (intel) body.append(intel);
   const ban = app.company()?.bans?.[P.flag];

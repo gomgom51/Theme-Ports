@@ -28,6 +28,10 @@ export const ORDER = {
     parcel: -0.2,    // un colis discret livré
     evil: -5,        // un méfait signé ou ravi
     blacklist: -0.5, // un mois sur la liste noire, par compagnie
+    // Commerce gris (choix du propriétaire 2026-12-18 : « making papers, and getting the embargo stamp should influence the
+    // order gauge (except when you are black listed)… just make it flat ») : plein poids dès la première fois, sim/shady.js.
+    stamp: -0.5,     // un navire prend le tampon de l'embargo (déjà marqué : rien)
+    papers: -1,      // des papiers réécrits
     aid: 1,          // une aide d'urgence livrée à temps
     denounce: 1,     // un chargeur malhonnête dénoncé
     deed: 5,         // un haut fait gagné

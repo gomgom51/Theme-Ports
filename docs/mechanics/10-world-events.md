@@ -153,6 +153,9 @@ delivered −0.2 (`onParcel`), both **weighted by the company's own repetition**
 `ORDER.pullMonths` 12 months, the current one included, capped at 1; a neutral company's odd job barely moves the gauge,
 a shadow fleet chaining jobs moves it in full (shown on the shadow medal page and in Viktor's stage); the big job's
 event adds what its dark job did not move (`j.darkMoved`); a misdeed signed or taken −5 (`checkRecords`), a month on the blacklist −0.5 per company;
+grey trade by a company not on the blacklist, full weight from the first time (owner's pick 2026-12-18, « just make it flat
+for the gauge. We want this to move »): a ship taking the embargo stamp −0.5 (`stamp`, `taintShip`; a ship already
+stamped moves nothing more), rewritten papers bought −1 (`papers`, `buyPapers`);
 an emergency aid delivered on time +1, a dishonest shipper denounced +1, a deed earned +5, a month at reputation 90 or
 more +0.5 per company (`orderMonthly`, 1st of the month). A blacklisted company's big job ([11](11-grey-black-trade.md))
 costs −10 in all: −1.5 as a dark job at delivery, the rest (`'bigjob'`, `BIG.order` minus the dark job's move) on the

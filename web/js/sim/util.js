@@ -55,3 +55,10 @@ export function monthOf(t) { return dateOf(t).getUTCMonth(); }
 export function yearOf(t) { return dateOf(t).getUTCFullYear(); }
 
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// Hasard reproductible, sans toucher au tirage de la partie : graine de la partie et clés (lieu, année, jour…) → [0, 1[.
+export function rand01(seed, ...keys) {
+  let h = ((seed || 1) ^ 0x9e3779b9) >>> 0;
+  for (const ch of keys.join('|')) h = Math.imul(h ^ ch.charCodeAt(0), 2654435761) >>> 0;
+  h ^= h >>> 16; h = Math.imul(h, 2246822507) >>> 0; h ^= h >>> 13; h = Math.imul(h, 3266489909) >>> 0; h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
