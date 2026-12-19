@@ -113,7 +113,7 @@ campaigned away). The brain can replace this (`defendWith`).
 
 Countering whoever leads (`web/js/sim/brains/counter.js`, owner 2026-12-18, before any of the above holds): once a week
 each brain looks for the rival that threatens it on the closeness scale without its hold part (`sim/closeness.js`
-`threatTo` early: 0.5 or more, 15 points ahead of the brain, read as how close it is to starting its countdown) and counters it with what stops that path: loads in a sea of the sole master's where the brain is his first chaser, then in
+`threatTo` early: 0.5 or more, 15 points ahead of the brain, read as how close it is to starting its countdown) and counters it with what stops that path: loads in its sea from a shared split of the sole master's seas, then in
 its own strongest sea; beats the legend's nearest record by as much as possible; campaigns against a respected rival's
 image; campaigns against a shadow rival's ships (and the sole master's), tips off its dark cargo and calls the « Chasse aux trafics ». The effort
 grows with the leader's closeness. The log prints « contre … » when it starts. Details and knobs (`COUNTER`): mechanics
