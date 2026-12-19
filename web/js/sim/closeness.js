@@ -109,25 +109,37 @@ export function closeness(state, c, kind) {
   return { kind, frac: avg(parts.map((p) => p.frac)), parts, family: stars.filter((x) => x >= 1).length };
 }
 
+// L'échelle sans sa part « compte à rebours » (hold) : à 1, le chemin est fait et son compte à rebours part. Ce que lisent
+// les cerveaux pour contrer (threatTo early, sim/brains/counter.js) : avec la tenue dans la moyenne, le maître des mers
+// plafonnait à 0,67 avant son compte à rebours et la légende à 0,5, si bien que les contres partaient avec lui, quand il
+// fallait deux fois ses tonnes du mois pour lui reprendre une mer en six mois (lu sur les parties du 2026-12-19). Les
+// avertissements du joueur gardent l'échelle entière.
+export function beforeClock(x) {
+  const P = x.parts.filter((p) => p.key !== 'hold');
+  return P.length ? avg(P.map((p) => p.frac)) : x.frac;
+}
+
 // La compagnie la plus proche d'une victoire, quelle qu'elle soit : { c, kind, frac, info, next } (next : la plus proche
-// des autres compagnies, tous chemins confondus, ou 0). null s'il n'y a personne.
+// des autres compagnies, tous chemins confondus, ou 0). null s'il n'y a personne. early : lue sans le compte à rebours
+// (beforeClock).
 const fronts = new WeakMap(); // un calcul par jour de jeu (les cerveaux le lisent chacun)
-export function frontRunner(state, kinds = VICTORY_KINDS) {
-  const key = `${Math.floor(state.t / D)}:${kinds.join(',')}`, hit = fronts.get(state);
+export function frontRunner(state, kinds = VICTORY_KINDS, early = false) {
+  const key = `${Math.floor(state.t / D)}:${kinds.join(',')}`, memo = fronts.get(state) || {}, hit = memo[early ? 1 : 0];
   if (hit?.key === key) return hit.val;
-  const rows = rowsOf(state, kinds);
+  const rows = rowsOf(state, kinds, early);
   const val = rows.length ? { ...rows[0], next: rows[1]?.frac ?? 0, rows } : null;
-  fronts.set(state, { key, val });
+  memo[early ? 1 : 0] = { key, val }; // les deux lectures (conseillers, cerveaux) gardées côte à côte
+  fronts.set(state, memo);
   return val;
 }
 // Chaque compagnie à son chemin le plus proche, de la plus proche à la moins proche.
-function rowsOf(state, kinds) {
+function rowsOf(state, kinds, early = false) {
   const rows = [];
   for (const c of activeCompanies(state)) {
     let top = null;
     for (const k of kinds) {
-      const x = closeness(state, c, k);
-      if (x && (!top || x.frac > top.info.frac)) top = { c, kind: k, frac: x.frac, info: x };
+      const x = closeness(state, c, k), f = x && (early ? beforeClock(x) : x.frac);
+      if (x && (!top || f > top.frac)) top = { c, kind: k, frac: f, info: x };
     }
     if (top) rows.push(top);
   }
@@ -141,8 +153,8 @@ function rowsOf(state, kinds) {
 // nomme (sim/advisors.js). D'abord « d'avance sur toutes les autres » : aux premières parties d'essai, deux compagnies
 // au coude à coude (l'ombre et le maître des mers) ne laissaient jamais personne 15 points devant, et personne ne contrait.
 export const LEAD_RULE = { front: 0.5, ahead: 0.15 };
-export function threatTo(state, c) {
-  const F = frontRunner(state);
+export function threatTo(state, c, early = false) {
+  const F = frontRunner(state, VICTORY_KINDS, early);
   if (!F) return null;
   const mine = F.rows.find((r) => r.c.id === c.id)?.frac ?? 0;
   const top = F.rows.find((r) => r.c.id !== c.id);

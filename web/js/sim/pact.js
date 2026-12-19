@@ -161,18 +161,20 @@ function meeting(state, c, notes) {
     return;
   }
   const verdict = P.kind ? judge(state, c) : null, stats = yearStats(state, c), start = snap(state, c);
-  if (c.human) {
+  // Un joueur, et un dirigeant de l'ordinateur (son cerveau choisit comme un joueur, sim/brains/base.js pact) : la réunion
+  // reste ouverte PACT.pickDays jours.
+  if (c.human || c.ai?.leader) {
     P.open = { until: state.t + PACT.pickDays * D, verdict, stats, start };
-    notes.push({ kind: 'pactMeeting', company: c.id, text: verdict ? `Réunion des actionnaires : promesse ${GRADE_NAMES[verdict.grade]}. Choisissez celle de l'exercice qui s'ouvre.` : 'Réunion des actionnaires : choisissez votre promesse pour l\'exercice qui s\'ouvre.' });
+    if (c.human) notes.push({ kind: 'pactMeeting', company: c.id, text: verdict ? `Réunion des actionnaires : promesse ${GRADE_NAMES[verdict.grade]}. Choisissez celle de l'exercice qui s'ouvre.` : 'Réunion des actionnaires : choisissez votre promesse pour l\'exercice qui s\'ouvre.' });
     return;
   }
   // L'ordinateur : il dédommage s'il en a largement les moyens, puis choisit d'après son exercice clos.
   const pay = verdict?.makeGood != null && netCashOf(state, c) >= verdict.makeGood * 2 && c.cash >= verdict.makeGood;
   settle(state, c, { verdict, start, makeGood: pay, ...aiPick(c, stats) });
 }
-// Choix de l'ordinateur (lu de son propre exercice, sans bascule à date fixe) : le palier le plus haut qu'il aurait
-// tenu, dans le genre qui lui ressemble à palier égal ; aucune promesse s'il n'aurait rien tenu. Le fil des joueurs de
-// l'ordinateur pourra l'affiner (doc 16).
+// Choix de l'ordinateur sans dirigeant (lu de son propre exercice, sans bascule à date fixe) : le palier le plus haut
+// qu'il aurait tenu, dans le genre qui lui ressemble à palier égal ; aucune promesse s'il n'aurait rien tenu. Les
+// dirigeants et les joueurs experts choisissent avec leur armateur (sim/brains/base.js pact, doc 16).
 const TASTE = { conquerant: 'profit', vertueux: 'respect', ombre: 'honours', batisseur: 'honours' };
 function aiPick(c, stats) {
   const first = TASTE[c.ai?.leaning], order = [first, ...PACT_KINDS.filter((k) => k !== first)].filter(Boolean);

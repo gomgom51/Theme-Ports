@@ -53,7 +53,9 @@ needs several seeds and home ports (ask Clement before running many).
   council, the big job of the year, campaign rumours (parry when the parry costs less than the loss still to come),
   hurricanes ahead (since 2026-12-18: the crew's own pick, `crewPick` in `sim/hurricanes.js`, the cheapest option all
   costs counted and never a crossing that could sink the ship; before, an expert's ship waited at sea until each storm
-  had passed, since the v0.044 window was never answered).
+  had passed, since the v0.044 window was never answered), the shareholders' meeting each June (since v0.054: its promise
+  and the make-good, `pact`; before, the meeting timed out with no promise and the expert stayed at four ships for
+  good), the Salon naval (its entries at the announcement, `show`, and the lock sabotage for shadow, `sabotage`).
 - **No misses, no AI shortcuts**: no `AI_MISS`, no AI-only branch, nothing the AI gets for free.
 - **Player-only levers it uses**: Vieux briscards crews (three points of the skill raise any crew to level 3 at its own
   wage; the AI never takes it), ship auctions, discreet parcels offered after a contract is signed (`proposeParcel`), the
@@ -64,7 +66,8 @@ needs several seeds and home ports (ask Clement before running many).
 
 ## Shared base (`web/js/sim/brains/base.js`)
 
-Each hour, every idle ship, in this order: deliver dark cargo; sell a ship marked for sale; repair at the inspection line;
+Each hour, every idle ship, in this order: deliver dark cargo; sell a ship marked for sale; an empty ship entered in the
+Salon naval sails there in time and waits (`aiShowMove`, as the AI); repair at the inspection line;
 deliver its contract (or abandon one it can no longer deliver); sell or carry its traded cargo (`bestOutlet`); repair below
 condition 66 (to 92), or sail to a yard below 52; take the yard survey when it opens; the brain's own move (`shipHook`);
 the best job by profit per day, or the plan's step (`options`: `jobOptions` in real money with the brain's filters, each
@@ -100,7 +103,8 @@ Money rules (learned the hard way, see Lessons):
 - Overdraft: borrow; at the bank's notice, past 80 % of the seizure line, or with no cash or credit left for a month of
   fuel, sell the weakest idle ship (never wait for the bank to seize).
 - Laid-up ships come back at a freight level of 0.97 with cash for three months of running costs.
-- Repay debt above 6 M$ plus two months of fixed costs (the brain can hold cash instead, e.g. saving for a buyout).
+- Borrow for a ship only when it earns more a year than the interest on the borrowed part; repay with all cash above
+  safety and the plan's purse (the brain can hold cash instead, e.g. saving for a buyout).
 
 Defence (rule 1: what the player is warned of): a rival about to win (reputation 97+ at 90 % progress or holding,
 sole master holding, shadow at 85 %, legend holding) gets a campaign from each expert that can afford it (at most 15 % of its
@@ -108,8 +112,8 @@ cash), on the image front against reputation and the ships front otherwise; neve
 campaigned away). The brain can replace this (`defendWith`).
 
 Countering whoever leads (`web/js/sim/brains/counter.js`, owner 2026-12-18, before any of the above holds): once a week
-each brain looks for the rival that threatens it on the closeness scale (`sim/closeness.js` `threatTo`: 0.5 or more,
-15 points ahead of the brain) and counters it with what stops that path: loads in the sole master's weakest sea, then in
+each brain looks for the rival that threatens it on the closeness scale without its hold part (`sim/closeness.js`
+`threatTo` early: 0.5 or more, 15 points ahead of the brain, read as how close it is to starting its countdown) and counters it with what stops that path: loads in its sea from a shared split of the sole master's seas, then in
 its own strongest sea; beats the legend's nearest record by as much as possible; campaigns against a respected rival's
 image; campaigns against a shadow rival's ships (and the sole master's), tips off its dark cargo and calls the « Chasse aux trafics ». The effort
 grows with the leader's closeness. The log prints « contre … » when it starts. Details and knobs (`COUNTER`): mechanics

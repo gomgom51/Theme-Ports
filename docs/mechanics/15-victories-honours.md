@@ -133,14 +133,17 @@ before `techShow`.
   `state.boatShowLast.fireship` {cid, caught, fine}. In the ceremony the last act shows the winners' ships waiting in the
   lock basin behind a jammed gate (`paintStuck` 200 × 112, o = { port, ships }), no finale in the music, with who lost
   what; a caught one shows a 🧨 line under the parade (the sabotage icon; 🔥 is
-  drawn as the gas bottle). A computer company leaning shadow (`ombre`, the shadow leader too) with `aiCash` (3) × the
-  price in cash sends one on exactly `aiDays` (20) days before the show with odds `aiOdds` (½), when another company
-  has ships entered (`aiFireship`). Not balance-tested.
+  drawn as the gas bottle). A computer company leaning shadow (`ombre`) with `aiCash` (3) × the price in cash sends one
+  on exactly `aiDays` (20) days before the show with odds `aiOdds` (½), when another company has ships entered
+  (`aiFireship`). The four leaders decide with their brain instead (since v0.054, `sabotage` in `sim/brains/base.js`,
+  [16](16-ai.md)). Not balance-tested.
 - **Computer rivals** (`aiEntries`, `aiShowMove` in `sim/ai.js`): at the announcement a virtuous company enters up to 3
   ships, the others 1, each worth 2 anchors or more after a repair at the show port's yard, able to be there
   `SHOW.aiLead` (30) days early, the repairs paid from at most `SHOW.aiRepairShare` (20 %) of its cash. Within 30 days
   of the show an entered ship stops taking freight and sails there, has hull and deck repaired if there is time, and
-  waits (`aiShowMove`, also called by the computer leaders' `leaderShipIdle`). A check on AI-only seeds (2028 and 2029
+  waits (`aiShowMove`). The four leaders and the expert players pick their own entries (`show` in
+  `sim/brains/base.js`, since v0.054: the respect plan pays for up to 3 by the reputation they lift, the others show
+  their best-looking ship as it is) and their ships make the same move (`aiShowMove` in the brain's `shipStep`). A check on AI-only seeds (2028 and 2029
   shows; four seeds with the older AI, two with the four leaders): rivals paraded in 11 of 12 shows, winning totals 3
   to 9 (a reputation leader showing three ships).
 - State: `state.boatShow` {year, port, t, entries}, `state.boatShowLast` (defaults in `fillDefaults`).
@@ -617,8 +620,8 @@ advisor (`VOICE.far[id].road`). Switching stays the player's choice (one free ch
 
 The computer leaders read the same judge to change plan: after `COURSE.switchAfter` (2) checks in a row where their plan
 fails (« Loin derrière » on it, or more than `COURSE.far` behind the rival closest to any victory, `raceTop`), at most once
-every `COURSE.switchEvery` (24) months, to a plan where `otherRoad` finds them in the race, else back to plan A
-(`steer` in `sim/leaders.js`, [16](16-ai.md)). The advisors keep reading one path at a time.
+every `COURSE.switchEvery` (24) months, to a plan where `otherRoad` finds them in the race, else back to plan A, and
+never to a plan the same check would call failing at once (`steer` in `sim/leaders.js`, [16](16-ai.md)). The advisors keep reading one path at a time.
 
 ### How close to each victory (`sim/closeness.js`, owner's ask 2026-12-18)
 
@@ -644,7 +647,9 @@ serves the computer brains, the judge above and the advisor's « En tête » lin
 `frontRunner` (once per game day) ranks every company by its closest victory. **Who threatens a company** (`threatTo`,
 `LEAD_RULE`): the rival closest to any victory, at `front` (0.5) or more, with `ahead` (0.15) over that company's own
 closest victory. (First built as « 15 points over every other company »: in the first test games, 2026-12-19, two
-companies racing neck and neck never left anyone 15 points ahead, and nobody countered.) On the 1st of each month `closenessMonthly` logs each company's closeness per path in
+companies racing neck and neck never left anyone 15 points ahead, and nobody countered.) The computer brains read it
+without the hold part (`beforeClock`, `threatTo(…, true)`, since v0.054): how close a rival is to starting his
+countdown, so counters start before it; the advisors keep the whole scale. On the 1st of each month `closenessMonthly` logs each company's closeness per path in
 `company.closeLog` (`CLOSE_LOG` 13 entries; `paceOf` reads months to victory at the last 12 months' pace).
 
 ### The advisor names who leads (`leadLine`, owner's ask 2026-12-18)
