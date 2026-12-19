@@ -15,8 +15,8 @@
 import { W, H, hash, clamp01, ease, R, line } from './pixel.js';
 import { room, sitter, table, chairman, SEATS, shade, emblem } from './votescene.js';
 
-const PAPER = '#f1ead8', PAPER_D = '#d8cfb8', INK = '#1a1a1a', RED = '#c0392b', FOLDER = '#23272e', GOLD = '#f2cf4a', GOLD_D = '#c9a24a';
-const BOARD = '#24382e'; // le vert bouteille du conseil (son en-tête, son sceau)
+const PAPER = '#f1ead8', PAPER_D = '#d8cfb8', INK = '#1a1a1a', RED = '#c0392b', RED_D = '#4a0e0e', FOLDER = '#23272e', GOLD = '#f2cf4a', GOLD_D = '#c9a24a';
+const BOARD = '#1e1e24'; // le noir du conseil, filet d'or (son en-tête, son sceau) : jamais une couleur de compagnie
 export const PACT_LENGTH = { welcome: 9, kept: 7, short: 7, broken: 8, makegood: 8, pick: 7, letter: 7 };
 
 // Un navire de la feuille des limites, 6 × 5 : coque aux couleurs de la compagnie, château et cheminée gris à l'arrière.
@@ -65,9 +65,25 @@ function base(g, t, o, look = () => 0, seated = () => 1) {
     if (q < 1) g.restore();
   });
 }
+// La présidente du conseil : le corps du président du vote, sa propre tête (carré noir à mèche grise, pas de lunettes,
+// lèvres minces, perles) : ni le président du vote, ni le banquier.
+function chair(g, t, arms) {
+  chairman(g, t, arms, 0);
+  R(g, 94, 42, 13, 13, '#1e1a1a'); R(g, 95, 41, 11, 1, '#1e1a1a'); R(g, 102, 42, 3, 1, '#8a8a8a'); R(g, 104, 43, 2, 4, '#8a8a8a'); // le carré, la mèche grise
+  R(g, 96, 45, 9, 9, '#c68a5e'); R(g, 96, 45, 9, 2, '#1e1a1a'); R(g, 96, 47, 1, 1, '#1e1a1a'); // le visage, la frange
+  R(g, 97, 48, 2, 1, '#1a1a1a'); R(g, 102, 48, 2, 1, '#1a1a1a'); R(g, 99, 52, 3, 1, '#8a4a3a'); R(g, 100, 50, 1, 1, '#a86f4c'); // les yeux plissés, les lèvres minces
+  for (let i = 0; i < 4; i++) R(g, 97 + i * 2, 56, 1, 1, '#f4f0e0'); // les perles
+}
 // Le plan rapproché (× 2) sur le président et la feuille qu'il tient.
 function close(g, fn) { g.save(); g.scale(2, 2); g.translate(-50, -30); fn(); g.restore(); }
 function blackCut(g, t, a, b) { const d = Math.min(Math.abs(t - a), Math.abs(t - b)); if (d < 0.12) { g.globalAlpha = 1 - d / 0.12; R(g, 0, 0, W, H, '#000'); g.globalAlpha = 1; } }
+// La croix rouge sur un navire de la feuille (q = 0..1 : le premier trait, puis le second), soulignée de sombre pour
+// rester lisible sur une coque rouge.
+function strike(g, x, y, q) {
+  const a = clamp01(q * 2), b = clamp01(q * 2 - 1);
+  if (a > 0) { line(g, x, y + 5, x + Math.round(5 * a), y + 5 - Math.round(5 * a), RED_D); line(g, x - 1, y + 4, x - 1 + Math.round(5 * a), y + 4 - Math.round(5 * a), RED); }
+  if (b > 0) { line(g, x, y + 1, x + Math.round(5 * b), y + 1 + Math.round(5 * b), RED_D); line(g, x - 1, y, x - 1 + Math.round(5 * b), y + Math.round(5 * b), RED); }
+}
 // La main au stylo (encre) ou au crayon rouge, posée sur la feuille ; px, py : la pointe.
 function pen(g, px, py, red) {
   R(g, px, py - 7, 1, 7, red ? RED : '#1a1a1a'); R(g, px, py - 8, 1, 1, red ? '#f3d0a0' : GOLD_D);
@@ -75,7 +91,7 @@ function pen(g, px, py, red) {
 }
 
 const SHEET_X = 86, SHEET_Y = 54;
-function held(g, t, o, f, arms = 'hold') { chairman(g, t, arms, -1); sheet(g, SHEET_X, SHEET_Y, o.me, f); }
+function held(g, t, o, f, arms = 'hold') { chair(g, t, arms); folder(g, 89, 1); sheet(g, SHEET_X, SHEET_Y, o.me, f); }
 const shipsOf = (o) => ({ n: Math.min(8, o.variant?.ships ?? 4), more: o.variant?.more ?? 2 });
 
 const KINDS = {
@@ -85,15 +101,14 @@ const KINDS = {
     if (t >= 2.4 && t < 5.4) { // la caméra glisse le long de la table, × 2 : chacun, raide, vous regarde
       const q = clamp01((t - 2.4) / 2.8), pan = Math.round(q * q * (3 - 2 * q) * 100);
       g.save(); g.scale(2, 2); g.translate(-pan, -38);
-      base(g, t, o); chairman(g, t, 'rest', -1); folder(g, 89);
+      base(g, t, o); chair(g, t, 'rest'); folder(g, 89);
       g.restore(); blackCut(g, t, 2.4, 5.4); return;
     }
     base(g, t, o, () => 0, (k) => clamp01((t - 0.3 - k * 0.3) / 0.35)); // ils prennent place, l'un après l'autre
-    if (t < 5.4) { chairman(g, t, 'rest', -1); folder(g, 89); }
+    if (t < 5.4) { chair(g, t, 'rest'); folder(g, 89); }
     else { // la feuille : vos navires dessinés, les contours vides clignotent : ceux qui viendront avec une promesse
       const blink = Math.floor((t - 6.2) * 3) % 2 === 0 && t > 6.2;
       held(g, t, o, (i) => (i < n ? ['full'] : i < n + ghosts ? (blink || t < 6.2 ? ['ghost'] : null) : null));
-      folder(g, 89, 1);
     }
     boss(g, 12, 84); blackCut(g, t, 2.4, 5.4);
   },
@@ -105,13 +120,12 @@ const KINDS = {
     const draw = () => {
       base(g, t, o, () => 0);
       if (t < 4.6) {
-        g.save(); g.translate(0, nod); chairman(g, t, 'hold', 0); g.restore();
+        g.save(); g.translate(0, nod); chair(g, t, 'hold'); g.restore();
         const sign = clamp01((t - 2.2) / 1), fillq = clamp01((t - 3.3) / 0.9);
-        sheet(g, SHEET_X, SHEET_Y, o.me, (i) => (i < base0 ? ['full'] : i < n ? ['fill', clamp01(fillq * more - (i - base0))] : null));
+        folder(g, 89, 1); sheet(g, SHEET_X, SHEET_Y, o.me, (i) => (i < base0 ? ['full'] : i < n ? ['fill', clamp01(fillq * more - (i - base0))] : null));
         if (t > 2.2 && t < 3.3) { const px = SHEET_X + 14 + Math.round(sign * 10), py = SHEET_Y + 18 - (Math.floor(sign * 12) % 2); pen(g, px, py, false); }
         if (sign > 0) for (let i = 0; i < Math.round(sign * 10); i++) R(g, SHEET_X + 14 + i, SHEET_Y + 17 - (i % 3 === 1 ? 1 : 0), 1, 1, '#1a2a5a'); // la signature
-        folder(g, 89, 1);
-      } else { chairman(g, t, 'rest', 0); const s = ease(clamp01((t - 4.8) / 0.8)); folder(g, 89 - Math.round(s * 40)); }
+      } else { chair(g, t, 'rest'); const s = ease(clamp01((t - 4.8) / 0.8)); folder(g, 89 - Math.round(s * 40)); }
     };
     if (zoom) close(g, draw); else { draw(); boss(g, 12, 84); }
     blackCut(g, t, 1.8, 4.6);
@@ -121,14 +135,13 @@ const KINDS = {
     const { n } = shipsOf(o);
     const zoom = t >= 1.4 && t < 4.2;
     const draw = () => {
-      base(g, t, o, (k) => (t > 4.4 && k === 4 ? -1 : 0));
+      base(g, t, o);
       if (t < 4.6) {
         held(g, t, o, (i) => (i < n ? ['full'] : i < n + 1 ? ['ghost'] : null));
         const u = clamp01((t - 2) / 1.2), w = Math.round(u * 24);
-        if (w > 0) R(g, SHEET_X + 2, SHEET_Y + 11 + (n > 4 ? 7 : 0), w, 1, RED);
-        if (t > 2 && t < 3.3) pen(g, SHEET_X + 2 + w, SHEET_Y + 11 + (n > 4 ? 7 : 0), true);
-        folder(g, 89, 1);
-      } else { chairman(g, t, 'rest', -1); const q = clamp01((t - 4.6) / 0.3); folder(g, 89, 1 - q); }
+        if (w > 0) { R(g, SHEET_X + 2, SHEET_Y + 9 + (n > 4 ? 7 : 0), w, 1, RED); R(g, SHEET_X + 2, SHEET_Y + 10 + (n > 4 ? 7 : 0), w, 1, RED_D); }
+        if (t > 2 && t < 3.3) pen(g, SHEET_X + 2 + w, SHEET_Y + 9 + (n > 4 ? 7 : 0), true);
+      } else { chair(g, t, 'rest'); const q = clamp01((t - 4.6) / 0.3); folder(g, 89, 1 - q); }
     };
     if (zoom) close(g, draw); else { draw(); boss(g, 12, 84, clamp01((t - 4.6) / 0.5) * 0.5); }
     blackCut(g, t, 1.4, 4.2);
@@ -138,15 +151,14 @@ const KINDS = {
     const { n, more } = shipsOf(o), base0 = n - more;
     const zoom = t >= 1.4 && t < 4.4;
     const draw = () => {
-      base(g, t, o, (k) => (t > 5.6 && (k === 1 || k === 4) ? (k < 3 ? -1 : 1) : 0));
+      base(g, t, o);
       const cross = clamp01((t - 2) / 1.8) * more;
       if (t < 4.6) {
         held(g, t, o, (i) => (i < n ? ['full'] : null));
-        for (let j = 0; j < more; j++) { const q = clamp01(cross - j); if (q <= 0) continue; const i = base0 + j, x = SHEET_X + 2 + (i % 4) * 6 + (i % 4 > 1 ? 1 : 0), y = SHEET_Y + 5 + Math.floor(i / 4) * 7; line(g, x - 1, y + 5, x - 1 + Math.round(7 * q), y + 5 - Math.round(6 * q), RED); }
+        for (let j = 0; j < more; j++) { const q = clamp01(cross - j); if (q <= 0) continue; const i = base0 + j, x = SHEET_X + 2 + (i % 4) * 6 + (i % 4 > 1 ? 1 : 0), y = SHEET_Y + 4 + Math.floor(i / 4) * 7; strike(g, x, y, q); }
         if (t > 2 && t < 3.8) { const j = Math.min(more - 1, Math.floor(cross)), q = cross - j, i = base0 + j; pen(g, SHEET_X + 1 + (i % 4) * 6 + Math.round(7 * q), SHEET_Y + 10 + Math.floor(i / 4) * 7 - Math.round(6 * q), true); }
-        folder(g, 89, 1);
       } else {
-        chairman(g, t, 'rest', -1);
+        chair(g, t, 'rest');
         const tie = t > 5, slide = ease(clamp01((t - 5.8) / 0.7));
         folder(g, 89 - Math.round(slide * 34), t < 5 ? 1 - clamp01((t - 4.6) / 0.3) : 0, tie);
       }
@@ -161,7 +173,8 @@ const KINDS = {
     const draw = () => {
       base(g, t, o);
       const take = clamp01((t - 3) / 0.6);
-      chairman(g, t, t > 3 ? 'hold' : 'rest', -1);
+      folder(g, 89, 1);
+      chair(g, t, t > 3 ? 'hold' : 'rest');
       if (t < 3) { // le chèque, vert pâle à vos couleurs, poussé du bout des doigts sur le plateau
         const s = ease(clamp01((t - 0.8) / 1.4)), x = Math.round(40 + s * 52);
         R(g, x, 74, 14, 3, '#dcebd8'); R(g, x, 74, 14, 1, o.me.color); R(g, x + 9, 75, 3, 1, '#2a5a3a');
@@ -172,11 +185,10 @@ const KINDS = {
         const fade = clamp01((t - 5.2) / 1);
         sheet(g, SHEET_X, SHEET_Y, o.me, (i) => (i < n ? ['full'] : null));
         g.globalAlpha = 1 - fade;
-        for (let j = 0; j < more; j++) { const i = base0 + j, x = SHEET_X + 2 + (i % 4) * 6 + (i % 4 > 1 ? 1 : 0), y = SHEET_Y + 5 + Math.floor(i / 4) * 7; line(g, x - 1, y + 5, x + 6, y - 1, RED); }
+        for (let j = 0; j < more; j++) { const i = base0 + j, x = SHEET_X + 2 + (i % 4) * 6 + (i % 4 > 1 ? 1 : 0), y = SHEET_Y + 4 + Math.floor(i / 4) * 7; strike(g, x, y, 1); }
         g.globalAlpha = 1;
-        if (fade > 0) R(g, SHEET_X + 2, SHEET_Y + 11 + (n > 4 ? 7 : 0), Math.round(24 * fade), 1, RED);
+        if (fade > 0) { R(g, SHEET_X + 2, SHEET_Y + 9 + (n > 4 ? 7 : 0), Math.round(24 * fade), 1, RED); R(g, SHEET_X + 2, SHEET_Y + 10 + (n > 4 ? 7 : 0), Math.round(24 * fade), 1, RED_D); }
       }
-      folder(g, 89, 1);
     };
     if (zoom) close(g, draw); else { draw(); boss(g, 12, 84); }
     blackCut(g, t, 4.4, 7.2);
@@ -188,12 +200,12 @@ const KINDS = {
     const draw = () => {
       base(g, t, o);
       if (t < 5.4) {
-        chairman(g, t, 'hold', 0);
+        chair(g, t, 'hold');
         const x = 84, y = 55;
         R(g, x, y, 32, 22, PAPER); R(g, x + 31, y, 1, 22, PAPER_D); R(g, x, y, 32, 3, BOARD); R(g, x, y + 3, 32, 1, GOLD_D);
         const icon = [ // les quatre sortes : le bénéfice (barres qui montent), le respect (l'étoile d'or), le dividende (des pièces), les honneurs (une médaille)
           (ix, iy) => { R(g, ix, iy + 3, 1, 1, '#3a7a4a'); R(g, ix + 1, iy + 2, 1, 2, '#3a7a4a'); R(g, ix + 2, iy, 1, 4, '#3a7a4a'); },
-          (ix, iy) => { R(g, ix + 1, iy, 1, 4, GOLD); R(g, ix, iy + 1, 3, 1, GOLD); R(g, ix, iy + 3, 1, 1, GOLD); R(g, ix + 2, iy + 3, 1, 1, GOLD); },
+          (ix, iy) => { R(g, ix + 1, iy, 1, 1, GOLD); R(g, ix, iy + 1, 3, 1, GOLD); R(g, ix, iy + 2, 1, 1, GOLD); R(g, ix + 2, iy + 2, 1, 1, GOLD); },
           (ix, iy) => { R(g, ix, iy + 2, 3, 2, GOLD_D); R(g, ix, iy + 1, 3, 1, GOLD); R(g, ix, iy + 3, 3, 1, '#a88030'); },
           (ix, iy) => { R(g, ix + 1, iy, 1, 2, '#2c6fbb'); R(g, ix, iy + 2, 3, 2, GOLD); },
         ];
@@ -206,7 +218,7 @@ const KINDS = {
           if (q >= 1) { R(g, cx - 1, cy - 1, 9, 6, o.me.color); R(g, cx, cy, 7, 4, shade(o.me.color, 1.25)); for (let k = 0; k <= p.col; k++) R(g, cx + 1 + k * 2, cy + 1, 1, 2, '#ffffff'); }
           if (t < 3.8) { const sy = Math.round(cy - 14 + 13 * q - (t > 3.3 ? (t - 3.3) * 30 : 0)); R(g, cx - 1, sy, 9, 3, '#3a2014'); R(g, cx + 2, sy - 6, 3, 6, '#6b3a1c'); }
         }
-      } else { chairman(g, t, 'rest', 0); const s = ease(clamp01((t - 5.6) / 0.6)); folder(g, 89 - Math.round(s * 40)); }
+      } else { chair(g, t, 'rest'); const s = ease(clamp01((t - 5.6) / 0.6)); folder(g, 89 - Math.round(s * 40)); }
     };
     if (zoom) close(g, draw); else { draw(); boss(g, 12, 84); }
     blackCut(g, t, 1, 5.4);
@@ -217,8 +229,8 @@ const KINDS = {
   letter(g, t, o) {
     const { n } = shipsOf(o);
     R(g, 0, 0, W, H, '#6b4026'); for (let y = 0; y < H; y += 3) for (let x = 0; x < W; x++) if (hash(x >> 3, y + (x >> 5)) % 7 === 0) R(g, x, y, 1, 1, '#5b3420');
-    R(g, 150, 70, 30, 30, '#2a2f38'); R(g, 152, 72, 26, 4, '#c9a24a'); // un sous-main, un porte-plume
-    R(g, 16, 14, 4, 26, '#1a1a1a'); R(g, 16, 12, 4, 3, GOLD_D);
+    for (let i = 0; i < 26; i++) { R(g, 14 + i, 40 - i, 3, 3, i < 4 ? GOLD : '#1a1a1a'); } R(g, 12, 42, 2, 2, GOLD_D); R(g, 26, 29, 2, 2, GOLD_D); // le stylo plume, couché en biais
+    for (let j = 0; j < 14; j++) { const w = Math.round(Math.sqrt(49 - (j - 7) * (j - 7)) * 2); R(g, 165 - w / 2, 76 + j, w, 1, j < 3 ? '#4a5a6a' : '#1e2a3a'); } R(g, 161, 81, 8, 4, '#0e1420'); R(g, 160, 78, 3, 2, 'rgba(255,255,255,0.4)'); // l'encrier
     const out = ease(clamp01((t - 0.6) / 1.2));
     const ly = Math.round(66 - out * 60), lx = 44;
     const lh = Math.min(58, 104 - ly); R(g, lx, ly, 62, lh, PAPER); R(g, lx + 61, ly, 1, lh, PAPER_D);
