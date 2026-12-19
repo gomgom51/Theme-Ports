@@ -30,6 +30,7 @@ A rule change usually touches both: `victoryProgress` (what the player sees) and
 | Seas: `SEA_RULE`, `seaShares`, `seaReach`, `seaChaser`, `seaCap` (one sea per office level) | `sim/seas.js`, `sim/regions.js` | domination |
 | Records: `RECORDS`, `recordHolder`, `recordSolid`, `stealFloor`, `HONOURS.stealShare`; deeds: `DEEDS[id].progress` | `sim/honours.js` | legend, reputation |
 | Blacklist `BLACKLIST.infamy`, stars `starIn` / `DARK_FLAGS`, order `ORDER`, `orderOf` | `sim/shadow.js`, `sim/mafia.js`, `sim/order.js` | shadow |
+| The family's moves `FAMILY`, `FAMILY_MOVES`, `buyFamily`, `familyDaily`, `councilAhead`; reader `familyOn` (reports, council, customs tips) | `sim/family.js`, `sim/order.js` | shadow |
 | Office tiers (`OFFICE_TIERS`, `levelOf`) | `data/offices.js`, `sim/core.js` | domination (sea cap), reputation (level) |
 | Saved fields: `domHold`, `repHold`, `legendHold`, `state.shadowHold`, `victoryMarks`, `closeLog`, `seaPts`, `state.seaRulers` | `sim/game.js` (new company), `sim/migrations.js` | all |
 

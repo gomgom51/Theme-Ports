@@ -99,6 +99,12 @@ export const PREMIUM_SHARE = 0.29;
 const round1 = (x) => Math.round(x * 10) / 10;
 
 export const orderOf = (state) => state.seaOrder?.v ?? ORDER.rest;
+// Un coup de la famille (sim/family.js) en cours : celui de la compagnie cid, ou de n'importe laquelle (cid absent). Lu là
+// où chaque règle se calcule : la dénonciation (sim/clients.js), le conseil (sim/council.js), le tuyau à la douane
+// (sim/plots.js). familyEnd : le jour où il finit (0 s'il n'y en a pas).
+const familyUntil = (c, id) => (c.bankrupt ? 0 : c.family?.until?.[id] ?? 0);
+export const familyEnd = (state, id, cid = null) => Math.max(0, ...state.companies.filter((c) => cid == null || c.id === cid).map((c) => familyUntil(c, id)));
+export const familyOn = (state, id, cid = null) => familyEnd(state, id, cid) > state.t;
 // Valeur d'une règle pour un niveau d'ordre v (ligne droite entre 0, 60 et 100).
 export function slideAt(v, [a, b, c]) {
   const r = ORDER.rest;

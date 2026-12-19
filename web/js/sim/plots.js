@@ -21,6 +21,7 @@ import { piracyZoneAt, piracyNow } from './piracy.js';
 import { onHostile, onDealt } from './honours.js';
 import { leakK, parryK } from './perks.js';
 import { money, pctOf, numMax1 } from './format.js';
+import { familyOn, familyEnd } from './order.js';
 import { styleOf, aiMisses, AI_STYLE_NEUTRAL, STYLE_SAFE_CASH } from '../data/aistyles.js';
 import { leaderSay } from './leadersay.js';
 
@@ -408,6 +409,8 @@ export function tipDarkCheck(state, cid, ship) {
   if (!ship?.dark || ship.owner === cid) return 'Ce navire ne transporte plus rien de suspect.';
   const rival = state.companies[ship.owner];
   if (shipsOf(state, rival.id).some((s) => tippedDark(state, s))) return `La douane surveille déjà un navire de ${rival.name}.`;
+  // Douane à la solde (sim/family.js) : le tuyau ne servirait à rien, il ne se vend pas.
+  if (familyOn(state, 'douane', rival.id)) return `La douane est à la solde de ${rival.name} jusqu'au ${formatDate(familyEnd(state, 'douane', rival.id))} : la prévenir ne servirait à rien.`;
   const next = by.tipT?.[rival.id] ?? -Infinity;
   if (state.t < next) return `Vous avez déjà dénoncé ${rival.name} cette année (de nouveau le ${formatDate(next)}).`;
   if (by.cash < TIP_DARK.price) return `Il faut ${money(TIP_DARK.price)} en caisse.`;

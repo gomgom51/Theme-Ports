@@ -1,6 +1,6 @@
 // Une page par victoire (icônes de l'écran principal) : où en est chaque compagnie sur ce chemin,
 // et ce qui s'y rattache (hauts faits, records, méfaits ; concurrents et classement dans panels.js).
-import { h, date, money, pctOf, dec, tonnes, tonnesShort } from './dom.js';
+import { h, date, money, pctOf, dec, tonnes, tonnesShort, confirmBox } from './dom.js';
 import { logoBadge } from './logos.js';
 import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, shadowLead } from '../sim/victory.js';
 import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, HONOURS, deedCount, recordHolder, hon, recordSolid, onPaper, stealFloor, armadaTrack, moralCredit, MORAL } from '../sim/honours.js';
@@ -17,6 +17,8 @@ import { boardLines, listLine } from './dark.js';
 import { perkChips } from './mafia.js';
 import { SEA_RULE, seaShares, seaShare, seaHeld, seaScoreText, seaThreats, ghostPts, seaCap, seaReach, nearSea } from '../sim/seas.js';
 import { SEAS, SEA_PERKS, seaPerksText } from '../sim/regions.js';
+import { FAMILY, FAMILY_MOVES, FAMILY_IDS, familyCheck, buyFamily, councilAhead } from '../sim/family.js';
+import { councilNextAt, seatOf } from '../sim/council.js';
 
 const D = 24;
 const badge = (c, size = 26) => h('span.badge-wrap', { html: logoBadge(c.logo, c.color, size) });
@@ -63,13 +65,13 @@ export function raceTab(app, kind) {
       `Plafond 95, +1 par haut fait · niveau ${VICTORY.repLevel + 1} · puis tenir ${VICTORY.repHoldDays} jours sans passer sous ${VICTORY.repHoldFloor}.`));
     if (kind === 'legend') card.append(h('p.small.muted', { title: `${solidTip()} Cinq records, puis les garder ${Math.round(VICTORY.legendHoldDays / 30)} mois : tout le monde est prévenu au départ du compte à rebours, qui repart de zéro si un record est perdu.` },
       `Faire mieux que le détenteur lui prend un record ; un record tenu sur le papier se reprend pour de vrai · puis tenir ${Math.round(VICTORY.legendHoldDays / 30)} mois.`));
-    if (kind === 'shadow') card.append(h('p.small.muted', { title: `La liste noire tombe quand l'infamie atteint son maximum (affaires noires) : vous serez prévenu avant de franchir la ligne. Elle sort la compagnie du jeu des rachats : personne ne peut la racheter, elle ne rachète personne. Il reste à la ruiner. Chaque gang vous donne une étoile de confiance (✮1 à ✮4) : colis, services puis affaires noires de sa ville ; une affaire trouvée par la douane en fait perdre une. L'ordre des mers baisse avec chaque affaire noire, colis, mois sur la liste, méfait et grosse affaire ; il remonte avec les aides d'urgence, les dénonciations, les hauts faits, les compagnies très respectées, le conseil maritime, et chaque mois tout seul vers ${ORDER.rest}. Tout le monde est prévenu à ${ORDER.low[0]} et à ${ORDER.low[1]}.` }, `✮4 dans les quatre pays, puis l'ordre des mers à ${VICTORY.shadowOrder} tenu ${Math.round(VICTORY.shadowHoldDays / 30)} mois : les compagnies honnêtes le font remonter, et il remonte seul chaque mois.`));
+    if (kind === 'shadow') card.append(h('p.small.muted', { title: `La liste noire tombe quand l'infamie atteint son maximum (affaires noires) : vous serez prévenu avant de franchir la ligne. Elle sort la compagnie du jeu des rachats : personne ne peut la racheter, elle ne rachète personne. Il reste à la ruiner. Chaque gang vous donne une étoile de confiance (✮1 à ✮4) : colis, services puis affaires noires de sa ville ; une affaire trouvée par la douane en fait perdre une. L'ordre des mers baisse avec chaque affaire noire, colis, mois sur la liste, méfait et grosse affaire ; il remonte avec les aides d'urgence, les dénonciations, les hauts faits, les compagnies très respectées, le conseil maritime, et chaque mois tout seul vers ${ORDER.rest}. Tout le monde est prévenu à ${ORDER.low[0]} et à ${ORDER.low[1]}. Sur la liste noire et ✮4 dans les quatre pays, les coups de la famille (plus bas) coupent pour six mois les dénonciations, les mesures du conseil ou les tuyaux à la douane.` }, `✮4 dans les quatre pays, puis l'ordre des mers à ${VICTORY.shadowOrder} tenu ${Math.round(VICTORY.shadowHoldDays / 30)} mois : les compagnies honnêtes le font remonter, et il remonte seul chaque mois.`));
   } else {
     box.append(h('p.small.muted', 'Cette victoire est désactivée pour cette partie, mais ses autres onglets restent utiles.'));
   }
   box.append(card);
   if (kind === 'domination' && on) box.append(seaTable(state, state.companies[me], app.ctx));
-  if (kind === 'shadow') box.append(shadowStatus(state, state.companies[me]));
+  if (kind === 'shadow') box.append(shadowStatus(app, state, state.companies[me]));
   return box;
 }
 // La règle des mers en entier (au survol du titre du tableau ; la carte de la course en donne l'essentiel).
@@ -124,7 +126,7 @@ function seaTable(state, me, ctx) {
 // Où en est votre compagnie côté ombre : infamie (plafond des notes), liste noire, et la route entière (choix du
 // propriétaire, 2026-12-09 : une page pour tout le chemin) : les quatre pays, l'étoile de chaque gang et ses avantages ; les
 // ports noirs s'allument sur la carte tant que la page est ouverte (victoryPanel, mapPorts).
-function shadowStatus(state, c) {
+function shadowStatus(app, state, c) {
   const inf = Math.floor(c.infamy || 0);
   const lead = shadowLead(state, c), w = shadyWeight(state, c.id);
   return h('div.vic-shadow-status', [
@@ -140,11 +142,37 @@ function shadowStatus(state, c) {
       h('div.mafia-country-title', [flagEl(f), ` ${FLAGS[f].name}`, starIn(c, f) >= 4 ? h('span.tag.mafia-tag', { title: 'De la famille (✮4) dans ce pays : il compte pour la victoire.' }, '✓ De la famille') : null]),
       h('div.mafia-grid', darkPorts().filter((p) => PORTS[p].flag === f).flatMap((p) => boardLines(state, c, p, { compact: true }))),
     ])),
+    familyBlock(app, state, c),
     h('h3', 'Votre compagnie'),
     h('p', c.blacklisted ? `☠ Sur la liste noire depuis le ${date(c.blacklisted.t, true)}. Infamie : ${inf}.`
       : inf ? `Infamie : ${inf} (la liste noire tombe à ${BLACKLIST.infamy}). Votre confiance et votre vertu ne pourront plus dépasser ${100 - Math.min(80, inf)}/100.`
       : c.secretInfamy ? 'Aucune infamie publique.' : 'Aucune infamie : votre compagnie n\'a jamais trempé dans une affaire noire.'),
     c.secretInfamy ? h('p', `Dossier secret : infamie ${Math.floor(c.secretInfamy)}. Personne ne sait encore : il sort si la douane trouve une cargaison noire, ou de lui-même à ${BLACKLIST.infamy}.`) : null,
+  ]);
+}
+
+// Les coups de la famille (sim/family.js, choix du propriétaire 2026-12-19) : trois coups payés contre ce qui fait remonter
+// l'ordre des mers, débloqués par l'exigence de la victoire (liste noire, ✮4 dans les quatre pays). Prix, effet, et ce qui
+// manque ou ce qui court ; le conseil dit quand il se réunit (un coup acheté à contretemps ne servirait à rien).
+function familyBlock(app, state, c) {
+  const months = Math.round(FAMILY.lasts / 30);
+  const row = (id) => {
+    const M = FAMILY_MOVES[id], why = familyCheck(state, c, id), on = (c.family?.until?.[id] ?? 0) > state.t;
+    const btn = h('button.btn.small', { disabled: !!why, title: why || null, onclick: async () => {
+      if (!(await confirmBox(`${M.name} ?`, `${M.text} Pendant ${months} mois, annoncé à tous aujourd'hui ; il cesse si vous n'êtes plus de la famille dans un des quatre pays. Prix : ${money(M.price)}. Une fois par an.`, `${M.name} · ${money(M.price)}`))) return;
+      app.act(() => buyFamily(state, c.id, id), { sound: 'pay' });
+    } }, on ? 'En cours' : `Acheter · ${money(M.price)}`);
+    const council = id === 'conseil' && !on ? h('div.small.muted', councilAhead(state)
+      ? 'Le conseil maritime peut se réunir dans les six mois : ce coup servirait.'
+      : !seatOf(state) && !seatOf(state, true) ? 'Personne ne peut siéger au conseil maritime pour l\'instant : ce coup ne servirait à rien.'
+        : `Prochaine séance du conseil maritime : le ${date(Math.max(state.t, councilNextAt(state)), true)}, ou plus tôt en urgence si l'ordre des mers passe sous ${ORDER.low[0]}.`) : null;
+    return h('div.row.family-move', [h('span.family-icon', M.icon), h('div.grow', [h('b', M.name), h('div.small', M.text),
+      on ? h('div.small.good', `En cours jusqu'au ${date(c.family.until[id], true)}.`) : why ? h('div.small.muted', why) : null, council]), btn]);
+  };
+  return h('div.family-moves', [
+    h('h3', 'Les coups de la famille'),
+    h('p.small.muted', `Sur la liste noire et de la famille (✮4) dans les quatre pays. Chaque coup dure ${months} mois, s'achète une fois par an et est annoncé à tous ; tous cessent si vous perdez votre place dans la famille d'un des quatre pays.`),
+    ...FAMILY_IDS.map(row),
   ]);
 }
 

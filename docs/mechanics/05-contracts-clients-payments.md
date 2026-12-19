@@ -221,7 +221,7 @@ in `ui/payment.js`). The icon font draws ★ in gold whatever the colour, so the
 - After a bad payment event the company chooses: **denounce** (virtue +2, deed counter,
   shipper loses reliability, loyalty 0, grudge 120 days) or **stay discreet** (loyalty +2,
   gratitude chance `GRATITUDE[style] + 0.03 × loyalty` → goodwill payment in 30–90 days).
-  AI: vertueux denounces often; others only with no tie (`AI_DENOUNCE`). Computer leaders follow their brain instead (`leaderDenounces`, [16](16-ai.md)).
+  AI: vertueux denounces often; others only with no tie (`AI_DENOUNCE`). Computer leaders follow their brain instead (`leaderDenounces`, [16](16-ai.md)). Under a shadow company's « Loi du silence » a report raises no order of the seas ([11](11-grey-black-trade.md)).
 
 ## Payment resolution (`payments.js`)
 

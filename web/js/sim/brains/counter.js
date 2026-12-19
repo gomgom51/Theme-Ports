@@ -25,6 +25,7 @@ import { tenderAt } from '../trade.js';
 import { shipDwt } from '../tech.js';
 import { tipDark, tipDarkCheck } from '../plots.js';
 import { shipsOf } from '../core.js';
+import { familyOn } from '../order.js';
 
 const ICE = new Set(PORT_IDS.filter((p) => PORTS[p].ice));
 const fam = (type) => SHIP_TYPES[type].holds[0];
@@ -153,6 +154,6 @@ const againstShadow = (x) => x.mem.counter?.kind === 'shadow' && x.brain.kind !=
 export const counterCouncil = (x) => (againstShadow(x) ? 'patrouilles' : null);
 // Un chargeur malhonnête : le dénoncer, comme le fait la réputation (choix du propriétaire 2026-12-19) ; chaque dénonciation
 // fait remonter l'ordre des mers (ORDER.moves.denounce, sim/order.js), au prix de la fidélité de ce chargeur.
-export const counterDenounce = (x) => againstShadow(x);
+export const counterDenounce = (x) => againstShadow(x) && !familyOn(x.st, 'silence'); // sous la loi du silence, plus rien à y gagner
 // Pour le journal des experts : ce que le cerveau contre en ce moment.
 const counterText = (x) => { const k = x.mem.counter; return k ? `${k.kind} de ${x.st.companies[k.by]?.name} (effort ${Math.round(k.e * 100)} %${k.record ? `, record ${RECORDS[k.record]?.name}` : ''})` : null; };

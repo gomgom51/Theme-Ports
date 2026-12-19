@@ -19,6 +19,7 @@ import { sealedTransponder } from '../tech.js';
 import { fakeQuote } from '../survey.js';
 import { tipDark, tipDarkCheck } from '../plots.js';
 import { pullOf, orderOf } from '../order.js';
+import { FAMILY_MOVES, FAMILY_IDS, familyCheck, buyFamily, councilAhead } from '../family.js';
 import { m, D } from './base.js';
 
 const RISK_MAX = 0.25; // chance de fouille au-delà de laquelle on laisse une affaire
@@ -186,6 +187,12 @@ export const shadow = {
       if (r.id === x.cid || r.bankrupt || !r.blacklisted || pullOf(st, r.id) < pullOf(st, x.cid) * 0.8) continue;
       const sh = shipsOf(st, r.id).find((s) => s.dark && !tipDarkCheck(st, x.cid, s));
       if (sh && c.cash > 3e6 + x.K.cushion && tipDark(st, x.cid, sh.id).ok) x.note(`dénonce la cargaison noire du ${sh.name} (${r.name})`);
+    }
+    // Les coups de la famille (sim/family.js) : dès qu'ils s'ouvrent et que la caisse les paie deux fois ; le conseil acheté
+    // seulement s'il peut servir dans les six mois.
+    for (const id of FAMILY_IDS) {
+      if (familyCheck(st, c, id) || c.cash < FAMILY_MOVES[id].price * 2 + x.K.cushion || (id === 'conseil' && !councilAhead(st))) continue;
+      if (buyFamily(st, x.cid, id).ok) x.note(`coup de la famille : ${FAMILY_MOVES[id].name} pour ${m(FAMILY_MOVES[id].price)}`);
     }
   },
   // Flotte : des cargos et porte-conteneurs à transpondeur libre (avant 2030), petits et discrets ; un vraquier ou un

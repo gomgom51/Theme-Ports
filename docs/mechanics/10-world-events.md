@@ -153,7 +153,7 @@ delivered −0.2 (`onParcel`), both **weighted by the company's own repetition**
 `ORDER.pullMonths` 12 months, the current one included, capped at 1; a neutral company's odd job barely moves the gauge,
 a shadow fleet chaining jobs moves it in full (shown on the shadow medal page and in Viktor's stage); the big job's
 event adds what its dark job did not move (`j.darkMoved`); a misdeed signed or taken −5 (`checkRecords`), a month on the blacklist −0.5 per company;
-an emergency aid delivered on time +1, a dishonest shipper denounced +1, a deed earned +5, a month at reputation 90 or
+an emergency aid delivered on time +1, a dishonest shipper denounced +1 (nothing under a shadow company's « Loi du silence », [11](11-grey-black-trade.md)), a deed earned +5, a month at reputation 90 or
 more +0.5 per company (`orderMonthly`, 1st of the month). A blacklisted company's big job ([11](11-grey-black-trade.md))
 costs −10 in all: −1.5 as a dark job at delivery, the rest (`'bigjob'`, `BIG.order` minus the dark job's move) on the
 day its event fires; a job dumped or late moves nothing more. A dark job or big job **caught by customs** (`darkCaught` in
@@ -308,6 +308,10 @@ window and the toast.
 
 AI seat (`aiMeasure`): Chasse aux trafics against a shadow rival (a virtuous seat as soon as a rival is blacklisted), else the
 charter for the virtuous, inspections for the others.
+
+**Bought council** (a shadow company's « Conseil acheté », owner's pick 2026-12-19, [11](11-grey-black-trade.md)): for six
+months the council rejects every measure; an announced measure that has not begun falls, a session that opens is held
+and voted down (it counts as the year's turn or the fall's session), a running measure goes on.
 
 Rule 1: a roll counts a measure only if it was announced before the ship sailed (`councilOn(state, id, departT)`);
 screens count it from its announcement.

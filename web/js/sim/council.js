@@ -11,7 +11,7 @@
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import { news } from './core.js';
 import { deedCount } from './honours.js';
-import { moveOrder, orderOf, COUNCIL, ORDER } from './order.js';
+import { moveOrder, orderOf, familyOn, familyEnd, COUNCIL, ORDER } from './order.js';
 
 const D = HOURS_PER_DAY;
 export const MEASURES = {
@@ -37,10 +37,16 @@ export function seatOf(state, urgent = false) {
 // La mesure annoncée ou en cours (ou null), et le jour où le conseil pourra en choisir une autre.
 export const councilMeasure = (state) => state.council?.m || null;
 const councilNext = (state) => state.council?.next || 0;
+// Le jour du prochain tour de l'année (la page de l'ombre, sim/family.js councilAhead).
+export const councilNextAt = councilNext;
+// Le conseil acheté (sim/family.js, choix du propriétaire 2026-12-19) : il se réunit encore, mais toute mesure est rejetée.
+const bought = (state) => familyOn(state, 'conseil');
 // L'ordre est sous 40 (Eaux troubles) : une séance tenue maintenant compte pour la chute en cours.
 const falling = (state) => orderOf(state) < ORDER.low[0];
-// La séance ouverte aujourd'hui : { urgent, seat } (le tour de l'année d'abord), ou null.
-export function councilSession(state) {
+// La séance ouverte aujourd'hui : { urgent, seat } (le tour de l'année d'abord), ou null. Conseil acheté : aucune, la
+// séance qui s'ouvrirait est rejetée par councilDaily.
+export const councilSession = (state) => (bought(state) ? null : openSession(state));
+function openSession(state) {
   const C = state.council;
   if (C?.m) return null;
   if (state.t >= councilNext(state)) { const seat = seatOf(state); if (seat) return { urgent: false, seat }; }
@@ -60,6 +66,7 @@ function held(state, C, urgent) {
 // Choisir la mesure de l'année (le joueur dans sa fenêtre, l'ordinateur tout seul).
 export function pickMeasure(state, cid, id, notes = null) {
   if (!MEASURES[id]) return { ok: false, msg: 'Mesure inconnue.' };
+  if (bought(state)) return { ok: false, msg: `Des délégués achetés rejettent toute mesure jusqu'au ${formatDate(familyEnd(state, 'conseil'))}.` };
   if (!councilWaits(state, cid)) return { ok: false, msg: "Le conseil maritime n'attend pas de mesure de vous." };
   const C = councilState(state), by = state.companies[cid], { urgent } = councilSession(state);
   const start = state.t + COUNCIL.notice * D;
@@ -90,6 +97,11 @@ export function councilDaily(state, notes) {
   const C = councilState(state), m = C.m;
   if (orderOf(state) >= ORDER.rest) C.fall = false; // l'ordre revenu au repos : la prochaine chute aura sa séance d'urgence
   if (m) {
+    if (!m.begun && bought(state)) { // la mesure annoncée tombe (la séance a compté pour l'année)
+      news(state, `Des délégués achetés font tomber la mesure annoncée du conseil maritime, « ${MEASURES[m.id].name} ».`, { kind: 'event' });
+      C.m = null;
+      return;
+    }
     if (!m.begun && state.t >= m.start) {
       m.begun = true;
       moveOrder(state, 'council', m.by, COUNCIL.order);
@@ -101,9 +113,14 @@ export function councilDaily(state, notes) {
     }
     return;
   }
-  const session = councilSession(state);
+  const session = openSession(state);
   if (!session) return;
   const { seat, urgent } = session;
+  if (bought(state)) { // la séance se tient, et rejette toute mesure : le tour de l'année (ou la séance de la chute) est passé
+    held(state, C, urgent);
+    news(state, urgent ? 'Le conseil maritime se réunit d\'urgence, mais des délégués achetés font rejeter toute mesure.' : 'Le conseil maritime se réunit, mais des délégués achetés font rejeter toute mesure.', { kind: 'event' });
+    return;
+  }
   if (seat.ai) { pickMeasure(state, seat.id, aiMeasure(state, seat), notes); return; }
   if (C.asked?.cid === seat.id && state.t - C.asked.t < COUNCIL.ask * D) return;
   C.asked = { cid: seat.id, t: state.t };

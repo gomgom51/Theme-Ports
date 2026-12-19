@@ -2432,6 +2432,10 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .mafia-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 10px 0 2px; }
 .mafia-legend .mafia-perks { margin: 0; }
 .mafia-legend .mafia-perk.on { background: var(--shady); }
+/* Les coups de la famille (ui/victory.js familyBlock) : une ligne par coup, liseré violet de la Mafia. */
+.family-moves { margin: 14px 0; }
+.family-move { align-items: flex-start; margin-bottom: 6px; border-left: 3px solid #5b3a8c; }
+.family-icon { font-size: 1.4em; line-height: 1.2; }
 .mafia-go > .small .mafia-star, .mafia-ladder .mafia-star { vertical-align: -0.28em; }
 /* Le tableau du gang (ui/dark.js boardCard), dans le panneau du navire comme dans la fenêtre d'arrivée. */
 .mafia-board { background: var(--shady); color: var(--shady-ink); border: 1px solid #17131b; border-top: 3px solid #5b3a8c;
