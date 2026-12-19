@@ -3,6 +3,40 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.052
+
+The Salon naval gets a parade: once a year, send up to three of your best-looking ships to the show, let the jury rate
+them in anchors and win virtue, the Pavillon d'honneur and, after four wins, a new deed. **None of this is
+balance-tested**: the parade's virtue, the jury's favourite, the « Grand pavois » deed and its advantage, the computer
+rivals' entries and the lock sabotage all wait for the test games that follow this release.
+
+### New
+
+- **Salon naval parade:** from the 2028 show, each January Salon naval is announced 60 to 15 days ahead in one of six
+  big ports (never the same twice in a row), with an opportunity card and a toast. Enter up to three ships; each must be
+  at the quay of the show port before 1 January. Missing the show costs nothing. The entry window shows each ship's
+  visible hull and deck defects, a certain refusal, and the price and days of an overhaul at the show port: the
+  best-looking ships win, and the jury keeps its marks secret until the day.
+- **The jury's marks, in anchors:** on 1 January each ship gets 0 to 5 anchors and 💚 virtue for them (at most 2 per
+  ship). The company with the best total wins the **Pavillon d'honneur**: 💚 +2 and the front page (ties share it).
+- **The jury's favourite (« Coup de cœur du jury »):** one ship gets an extra anchor and a little virtue above the cap.
+  Its reasons are only revealed in the results; a gold glow hops between the ships until you click « Ouvrir le pli ».
+- **The 1 January ceremony:** the room darkens, spotlights sweep and a stage rises with red curtains, flags of the
+  competing countries and a valance. Acts: the year's new technologies, the jury's marks company by company (with a
+  short note under the weakest ships), the favourite, the Pavillon d'honneur, then the winners' ships parade under
+  confetti (by day one year, by night the next) and « À l'an prochain ! ». Its music is a new waltz, « Le Grand
+  Pavois ».
+- **New deed « Grand pavois »:** win the Pavillon d'honneur four times. Its advantage: press campaigns against you hit
+  half as hard. The office's deed case now holds nine medals.
+- **Rivals parade too:** computer companies (the four leaders included) enter at the announcement, stop taking freight
+  a month before, sail to the show and repair their hull and deck at its yard.
+- **Lock sabotage (« Saboter l'écluse »):** a company with ✮2 in any gang can pay 6 M$ to jam the lock before the
+  winners' parade. The jury still rates and crowns, and the win still counts for the deed, but the winners stay at the
+  quay and lose all their virtue from the show; the order of the seas drops by 8. The odds of being caught are shown
+  before paying (about one in four, fewer when the seas are lawless, more when they are controlled): caught, the
+  parade goes on, the saboteur is named, loses 6 💚, pays half the price as a fine, and the order rises by 3. Victims
+  get no warning. Shadow-leaning rivals use it too.
+
 ## v0.051
 
 Computer rivals get faces and a will to win: four named leaders who pick a victory, change course when it fails, and
