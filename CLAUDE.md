@@ -86,7 +86,7 @@ Each system's picks (with the owner's words and dates) are at the end of its mec
 | Takeovers (the size rule) and campaigns against a rival | [14](docs/mechanics/14-rivalry-takeovers.md) |
 | Reputation: trust 🤝 and virtue 💚, who reads which | [13](docs/mechanics/13-reputation.md) |
 | Home-port bonuses and the port review (one perk per port) | [03](docs/mechanics/03-home-ports.md) |
-| Head-office costs past twelve ships | [12](docs/mechanics/12-finance-bank.md) |
+| Head-office costs past twelve ships; the shareholders' pact (yearly promise, ship limit, bank ceiling) | [12](docs/mechanics/12-finance-bank.md) |
 | Blacklist, dark jobs, the Mafia's stars, the VIP passenger | [11](docs/mechanics/11-grey-black-trade.md) |
 | Order of the seas and the maritime council | [10](docs/mechanics/10-world-events.md) |
 | Rival play styles and misses by difficulty | [16](docs/mechanics/16-ai.md) |

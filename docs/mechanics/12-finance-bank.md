@@ -2,7 +2,8 @@
 
 Files: `sim/core.js` (`book`, books, `netWorth`, `creditLimit`, `interestRate`, `SHADOW_LENDER`, `BANK`, `seizureLimit`),
 `game.daily/monthly/checkBank/taxWarn`, `actions.borrow/repay`, `sim/home.js` (shadow lender; taxes: `taxRate`, `taxDue`, `TAX`),
-`sim/trade.js` (cargo loans), UI Office → Finances (`ui/panels.js`), results `ui/shipresults.js`
+`sim/trade.js` (cargo loans), `sim/pact.js` (the shareholders' pact: ship limit, bank ceiling, the shareholders' cut),
+UI Office → Finances (`ui/panels.js`), Office → Actionnaires and the meeting (`ui/pact.js`, films `ui/pactscene.js`), results `ui/shipresults.js`
 (Office → Results → By ship: goods bought and not yet sold count at their purchase price, `ship.cargo.cost`, not as a
 loss, so a ship carrying its own trade cargo doesn't show « −1 908 %/yr » until the sale).
 
@@ -38,7 +39,10 @@ largest acceptable embargo fine, campaign prices.
 
 ## Bank
 
-- **Credit limit** = `(0.6 × fleetValue + 25 000 × trust) × cut`; cut = rival's bank-pressure attack
+- **Credit limit** = `(bankShare × fleetValue + 25 000 × trust) × cut`; `bankShare(company)` = the bank ceiling of the
+  shareholders' pact (`company.pact.bank`: 20 % in the starting charter, 30 / 45 / 60 % by tier, see below), or
+  `BANK.lend` (0.6, the rule before the pact) for the shadow lender's clients and for a save from before the pact until
+  its first June meeting; cut = rival's bank-pressure attack
   (×0.5 for 180 days) × blacklist (×0.5, not for the holder of the misdeed « Ennemi public numéro un », the first
   company on the blacklist, [15](15-victories-honours.md)).
 - **Interest rate** = base + `(100 − trust)/100 × 6 %` + blacklist 15 %, minus 2 points with the deed « Le Juste »
@@ -121,6 +125,67 @@ and buyouts left out: what a player reads in Office → Résultats before adding
 ships from year 5 with ships twice as big and the same monthly income; a ship earns about 0.4 M$ a month in years 4–6,
 0.7 in years 6–8, 1 M$ after, so at 250 k$ the last ship that pays for itself is the 16th or 17th.
 
+## Shareholders' pact (« Pacte des actionnaires », `PACT` in `sim/pact.js`)
+
+Owner's design, 2026-12-19 (thread « Slow early fleet growth with drawbacks »; numbers proposed, NOT measured):
+companies reached about 8 ships in year 1 and 12 in year 2, "4 year one seems already quite good", with big drawbacks
+rather than a hard block. Every company, human and computer, has a board of shareholders that sets two limits: how many
+ships it can run before the board takes a cut, and the bank ceiling. More of either is earned by a promise, judged a
+year later. Nothing in it is keyed to the company's size or wealth (rounds 1 and 3 were rejected for favouring the sole
+master): the promises are shares of the company's own assets, or reputation points and honours.
+
+- **Fiscal year July to June**; the meeting is held at the end of June (`PACT.month` 6: the first day of July, once June
+  is booked, in `pactDaily` called from `game.daily` after `monthly`). The game starts on 1 January.
+- **Year 1, the charter** (`PACT.charter` 4 ships, bank ceiling `PACT.floor` 20 % of fleet value). At the end of June of
+  year 1 the board introduces itself and asks for nothing (`stage` `charter` → `intro`, note `pactIntro`, welcome film):
+  from next year, more ships and more credit need a promise. The first pact is signed at the end of June of year 2.
+- **The meeting** (`meeting`, note `pactMeeting`, window `pactMeeting` in `ui/pact.js`): the verdict on last year's
+  promise, then the player picks a kind and a tier for the year ahead, or no promise. A human has `PACT.pickDays` (7)
+  days; with no answer, no promise (`pactAuto`). Nothing can be changed during the year (owner: "Player need to play
+  safely. Warn them."; the board is "here to make money, not hear excuses").
+- **Tiers** (`PACT.tiers`): Prudent +1 ship / ceiling 30 %, Ambitious +2 / 45 %, Bold +3 / 60 %, on top of last year's
+  limit. No promise: the limit stays, the ceiling falls to 20 %, nothing is judged. Reputation `repHigh` 70+: +1 ship on
+  any pact; under `repLow` 30: −1 (never below +0).
+- **Four kinds** (`PACT.goal`, by tier): profit 10 / 25 / 45 % of the assets at the start of the year (`assetWorth`, image
+  left out); respect +5 / +10 / +15 reputation points, or hold 85 / 90 / 95 (`PACT.hold`) for a company already at 85+
+  (`holdFrom`); dividend 3 / 6 / 10 % of the assets, paid from cash at the meeting (a distribution, outside the books,
+  like a loan repayment); honours 1 / 2 / 3 deeds or misdeeds won during the year (`hon.won`, counted in
+  `sim/honours.js`: a deed or misdeed 1, a record 2).
+- **Verdicts** (`gradeOf`, `outcome`): kept = 100 % (90 % at reputation 70+, `repKept`), the limits stand. Short = 75–99 %
+  (`PACT.short`), or one honour short, or within 5 points of the reputation to hold: the limits stand, the next pact gives
+  one ship less per tier (`missShips`). Two shorts in a row count as broken. Broken = under 75 %: the ship limit goes back
+  to where it was before the pact (`prevLimit`), the next pact gives one ship less per tier and 15 points less ceiling
+  (`missBank`), trust −5 (`brokenTrust`), a news line. Broken twice in a row: under watch (`pact.watch`), the prudent tier
+  only at +0 ship, or no promise, until a promise is kept. The ceiling never goes under 20 %.
+- **Make good** (`makeGoodPrice`): a broken profit or dividend promise can be bought back to short at the meeting for the
+  missing amount × 1.5 (`makeGood`), booked under `actionnaires`. Respect and honours can't be bought; nothing after a
+  short (the second would count as broken anyway).
+- **The shareholders' cut** (soft limit, owner's pick): past the limit nothing is blocked, the board takes a share of the
+  month's profit before tax (`cutBase`: the month's result as `taxDue` counts it, buyouts left out, minus tax and what
+  already went to the shareholders), rising 6 points per extra ship (`PACT.cut`; `cutShare(k)` = 6 % × k (k + 1) / 2:
+  6 / 18 / 36 / 60 %, never more than the whole profit). Extra ships are counted as an average over the month
+  (`pact.over / pact.days`), booked on the 1st under `actionnaires` (`BOOK_LABELS`, « Part des actionnaires »), left out
+  of `company.perShip`. A flat 6 % per ship would have left the best profit about six ships over the limit; the rising
+  cut puts it at one or two. Head-office costs past twelve ships (above) still apply on top.
+- **The bank ceiling is hard**: past it the bank stops lending (nothing is called in, nothing is seized).
+- **Shadow lender** (embargoed homes, [03](03-home-ports.md)): lends on the old rule, `BANK.lend` 60 % of fleet value +
+  trust, whatever the pact (owner: "the shadow banker doesn't care about this change"); the ship limit still applies.
+- **Warnings** (rule 1): the « risqué » tag on every promise the year just closed would not have kept (`risky`, from
+  `yearStats`); board letters at 6 and 3 months before the meeting when the promise is behind (`PACT.letters`, note
+  `pactLetter`, letter film); a line in the important notifications (`ui/alerts.js`) once half the year is gone and the
+  promise is behind, while a meeting waits for an answer, and while the fleet is past the limit. Every purchase shows the
+  cut the next ship would bring (`ui/fleetcost.js` `fleetFee` / `fleetHint`), the rival card shows a rival's pact and the
+  buyout window the fleet against the limit (`ui/rivals.js`).
+- **Old saves** (`legacyPact` in `fillDefaults`): the limit is today's fleet (at least 4) and the bank lends on the old
+  rule until the first June meeting, which opens the first pact from there.
+- **Computer players**: `aiPick` takes the highest tier it would have kept last year, in the kind that suits its leaning
+  (conquering → profit, virtuous → respect, shadow and builder → honours), no promise if none; it makes good when it has
+  twice the price in net cash. Their fleet planning stops at `pactRoom` ([16](16-ai.md)).
+- **Films** (`ui/pactscene.js`, scene `pact`, kinds `welcome`, `kept`, `short`, `broken`, `makegood`, `pick`, `letter`).
+
+What the player has to learn: four ships in year 1; each June, a promise buys more ships and more credit, and a broken
+one takes them back. Picking a promise the year just closed would have kept is the safe play; the board says so.
+
 ## Rival pressure on finance
 
 None directly since v0.032: the old `bank` attack (credit limit halved) and `payments` attack (a shipper's payments
@@ -142,3 +207,13 @@ above say how the code does it). Keep them up to date with the code like the res
   step a twentieth ship still pays from year 8, so the step must sit near what a mid-game ship earns; any fleet-size
   requirement left above the free ships quietly closes its path (École de la mer at 16 cut reputation wins from 6 to 2
   of 16); a bought fleet turns into cash within two months, so this is not a brake on sole master.
+- Shareholders' pact (owner's design and picks 2026-12-19; section above): his idea after three rejected rounds ("make
+  some promises to the share holder to get somethings, but would be held accountable the following years. This share
+  holder meeting would actually fix the ceiling of the bank, and the max number of ship I can get"); never key the brake
+  to money or office level ("All these solutions favor sole master"); the meeting at the end of June ("makes more sense
+  with fiscal years, and avoids too many things on jan"); year 1 only meets the board; promises of respect, not
+  reliability ("aligns a lot better with what a respect oriented company would ask for"); a fourth kind, honours (1 record
+  = 2 deeds; "It allows late game players to chase something else"; one short = short, "prudent that didn't do anything
+  will still work, but i think it's fine"); two shorts in a row = broken; no revising a promise ("NO. Player need to play
+  safely. Warn them. Present the shareholders as a stiff organization."); the shadow lender keeps the old rule; soft
+  limit (the cut), hard bank ceiling.

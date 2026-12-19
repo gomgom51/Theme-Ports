@@ -27,6 +27,7 @@ export const BOOK_LABELS = {
   impots: 'Impôts',
   rachats: 'Rachats de compagnies',
   entrepot: 'Entrepôt',
+  actionnaires: 'Part des actionnaires',
   divers: 'Divers',
 };
 export const emptyBook = () => Object.fromEntries(Object.keys(BOOK_LABELS).map((k) => [k, 0]));
@@ -164,16 +165,20 @@ export function cargoLoans(state, companyId) {
   return v;
 }
 
+// Part de la valeur de la flotte que prête la banque : celle du pacte des actionnaires (sim/pact.js, choix du propriétaire
+// 2026-12-19), BANK.lend avant la première réunion d'une partie d'avant le pacte. Le prêteur de l'ombre (pays sous
+// embargo, sim/home.js) ignore le pacte : il prête toujours BANK.lend.
+export const bankShare = (company) => (company.lender || company.pact?.bank == null ? BANK.lend : company.pact.bank);
 export function creditLimit(state, company) {
   // Liste noire : la banque de l'ombre prête moins, sauf au détenteur du méfait « Ennemi public numéro un » (sim/perks.js).
   const cut = company.blacklisted && !fullShadowCredit(state, company.id) ? 0.5 : 1;
-  return Math.max(0, (0.6 * fleetValue(state, company.id) + standing(company).confidence * 25000) * cut); // les banques regardent la confiance
+  return Math.max(0, (bankShare(company) * fleetValue(state, company.id) + standing(company).confidence * 25000) * cut); // les banques regardent la confiance
 }
 // Découvert et banque (game.checkBank, choix du propriétaire 2026-12-04) : le jeu s'arrête quand la trésorerie passe
 // sous `lowCash` pendant que le temps tourne ; le banquier prévient à `warn` de découvert ; au-delà de la limite
 // (`limit` + `limitFleet` × valeur de la flotte), il tire d'abord sur la ligne de crédit libre, puis laisse `noticeDays`
 // jours au joueur avant de saisir un navire (les concurrents : saisie immédiate, comme avant).
-export const BANK = { lowCash: 100000, warn: 300000, limit: 300000, limitFleet: 0.1, noticeDays: 14 };
+export const BANK = { lowCash: 100000, warn: 300000, limit: 300000, limitFleet: 0.1, noticeDays: 14, lend: 0.6 }; // lend : part de la flotte prêtée hors pacte (bankShare)
 export const seizureLimit = (state, company) => BANK.limit + BANK.limitFleet * fleetValue(state, company.id);
 // Pays sous embargo : pas de banque, un prêteur de l'ombre (sim/home.js tient son quota de colis).
 export const SHADOW_LENDER = { rate: 0.08, quota: 2, days: 180 };
@@ -275,7 +280,7 @@ export function changeTrust(company, delta, src) {
 // livraison, et les faux pas ordinaires la tenaient environ 4 points en dessous) : 100 restait hors d'atteinte.
 export const TRUST = { base: 82, rivals: 300, step: 0.025, slip: 2.5, maxSlip: 3, memory: 0.9, prior: 20, floor: 20, overshoot: 5, deed: 3 };
 // Pertes qui ne disent rien de votre service : le retour vers la cible, un rachat, un changement de pavillon.
-const NOT_SLIPS = new Set([ON_TIME, BACK_TO_TARGET, 'rachat', 'changement de pavillon']);
+const NOT_SLIPS = new Set([ON_TIME, BACK_TO_TARGET, 'rachat', 'changement de pavillon', 'promesse rompue']); // une promesse aux actionnaires n'est pas un service
 // Gains dégressifs : de moins en moins près du haut.
 export const earnTrust = (company, base, src) => changeTrust(company, base * (1 - standing(company).confidence / 110), src);
 export const earnVirtue = (company, base, src) => changeVirtue(company, base * (1 - standing(company).virtue / 110), src);

@@ -16,6 +16,7 @@ import * as eco from '../economy.js';
 import * as act from '../actions.js';
 import { Rng, HOURS_PER_DAY } from '../util.js';
 import { shipsOf, netWorth, assetWorth, levelOf, contractById, fleetFree, fleetStep, creditLimit, fleetValue, isIdle, standing, seizureLimit } from '../core.js';
+import { pactRoom } from '../pact.js';
 import { jobOptions, bestOutlet, carryCargo } from '../ai.js';
 import { inspectionThreshold, strictRisk, INCIDENT_BASE, wearRisk } from '../incidents.js';
 import { pointCost } from '../defects.js';
@@ -548,7 +549,7 @@ export class Expert {
     const free = fleetFree(this.st, this.cid), g = Math.max(0, this.c.perShip ?? 0);
     let n = free;
     while (n < cap && fleetStep(n + 1, free) < g * 0.6) n++;
-    return Math.min(n, cap);
+    return Math.min(n, cap, pactRoom(this.c)); // jamais au-delà de la limite du pacte des actionnaires (sim/pact.js)
   }
   budget(extraDebt = true) {
     const { st, c, K } = this;

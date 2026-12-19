@@ -46,6 +46,7 @@ import { onBreath } from './ui/mapeggs.js';
 import { SCENES, showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, campaignScenesOn, darkNewsOn, councilScenesOn, depotScenesOn, hurricaneScenesOn, brawlScenesOn, voteScenesOn, PAID_VARIANTS, shipKind } from './ui/scenes.js';
 import { nextVoteStyle, voteBallots } from './ui/votescene.js';
 import { hurricaneWindow } from './ui/hurricane.js';
+import { pactMeeting, pactIntroDialog, pactIntroText, pactFilm, verdictFilm, pickFilms } from './ui/pact.js';
 import { sceneShipOf, sceneListing, LISTING_COLOR } from './ui/sceneship.js';
 import { EVENT_SCENES } from './ui/scenes-world.js';
 import { spillReport } from './ui/risk.js';
@@ -992,6 +993,36 @@ function handleNotes(notes) {
       const cid = n.company;
       if (n.kind === 'taxWarn' && app.state.settings.autoPause) paused = true;
       toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: 'Bureau', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('office', null, 'finances'); } });
+      continue;
+    }
+    // Pacte des actionnaires (sim/pact.js) : le conseil se présente (an 1), la réunion de fin juin (verdict, dédommagement,
+    // promesse) ; le temps s'arrête pour elles. La lettre du conseil (promesse en retard) et la réunion close sans réponse :
+    // un mot, et l'onglet Bureau → Actionnaires à portée de main.
+    if (n.kind === 'pactIntro') {
+      const cid = n.company, co = app.state.companies[cid];
+      const office = async (v) => { if (v !== 'office') return false; if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('office', null, 'actionnaires'); return true; };
+      paused = true;
+      if (scenes) playScene('pact', { ...pactFilm(co, 'welcome', { text: prefixOf(n) + n.text }), content: pactIntroText(app.state, co), buttons: [{ label: 'Bureau', value: 'office', kind: 'ghost' }, { label: 'Compris', value: true, kind: 'primary' }] }, office);
+      else popup(() => { if (cid !== app.ui.activeCompany) switchCompany(cid); return pactIntroDialog(app); }, office);
+      continue;
+    }
+    // Réunion de fin juin : le film du verdict (tenue, juste, rompue), la fenêtre du choix, puis le chèque s'il y en a un
+    // et le tampon sur la promesse choisie. « Plus tard » : la promesse reste à choisir, au Bureau, jusqu'à la date dite.
+    if (n.kind === 'pactMeeting') {
+      const cid = n.company, co = app.state.companies[cid], V = verdictFilm(co);
+      paused = true;
+      if (scenes && V) playScene('pact', V.opts);
+      popup(() => { if (cid !== app.ui.activeCompany) switchCompany(cid); return pactMeeting(app); },
+        async (r) => { if (r && scenes) for (const f of pickFilms(co, r, V?.sheet)) playScene('pact', f); return false; });
+      continue;
+    }
+    if (n.kind === 'pactLetter' || n.kind === 'pactAuto') {
+      const cid = n.company, co = app.state.companies[cid], open = () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('office', null, 'actionnaires'); };
+      if (n.kind === 'pactLetter' && scenes) playScene('pact', { ...pactFilm(co, 'letter', { text: prefixOf(n) + n.text }), buttons: [{ label: 'Actionnaires', value: 'office', kind: 'ghost' }] }, async (v) => { if (v === 'office') open(); return false; });
+      else {
+        if (n.kind === 'pactLetter' && app.state.settings.autoPause) paused = true;
+        toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 16000, action: 'Actionnaires', onAction: open });
+      }
       continue;
     }
     // Entrepôt du port d'attache (sim/depot.js) : ouverture, vol, marchandise abîmée, bâtiment endommagé, stock vendu
