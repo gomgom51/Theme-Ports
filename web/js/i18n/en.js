@@ -6228,6 +6228,7 @@ export default {
   "Les actionnaires de {0} acceptent": "The shareholders of {0} accept",
   "Les actionnaires de {0} refusent": "The shareholders of {0} refuse",
   "Le vote des actionnaires": "The shareholders' vote",
+  "Le pacte des actionnaires": "The shareholders' pact",
   "Vote des actionnaires": "Shareholders' vote",
   "Votre offre sur {0} ({1}) : ses actionnaires votent le {2}, {3} de chances qu'ils vendent.": "Your offer for {0} ({1}): its shareholders vote on {2}, {3} chance they sell.",
   "vote sur votre offre le {0} ({1})": "vote on your offer on {0} ({1})",
