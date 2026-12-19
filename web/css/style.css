@@ -916,7 +916,7 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .bs-step b { color: var(--ink); font-size: 14px; margin-bottom: 2px; }
 .bs-step .bad { color: var(--bad); }
 .bs-rows { display: flex; flex-direction: column; gap: 6px; }
-.bs-row { display: grid; grid-template-columns: 96px minmax(130px, 1.1fr) auto minmax(180px, 1.6fr) 118px 62px 96px; align-items: center; gap: 10px; padding: 6px 10px 6px 8px; border: 1px solid var(--line); border-left: 5px solid var(--line); border-radius: 10px; background: var(--paper); font-size: 13px; }
+.bs-row { display: grid; grid-template-columns: 96px minmax(130px, 1.1fr) auto minmax(180px, 1.6fr) 140px 62px 96px; align-items: center; gap: 10px; padding: 6px 10px 6px 8px; border: 1px solid var(--line); border-left: 5px solid var(--line); border-radius: 10px; background: var(--paper); font-size: 13px; }
 .bs-row.on { border-left-color: var(--navy); background: color-mix(in srgb, var(--navy) 6%, var(--paper)); }
 .bs-row.off { opacity: 0.62; }
 .bs-art { width: 96px; line-height: 0; border-radius: 6px; overflow: hidden; background: var(--paper-2); border: 1px solid var(--line); }
@@ -939,7 +939,8 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .bs-eta .good { color: var(--good); font-weight: 700; }
 .bs-gain { font-weight: 700; color: var(--good); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 .bs-deed { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid #b07a14; border-radius: 10px; background: linear-gradient(rgba(247, 243, 234, 0.72), rgba(247, 243, 234, 0.72)), url('vic/marble.svg') #f7f3ea; color: var(--navy); font-size: 13.5px; }
-.bs-deed > span:nth-child(2) { flex: 1; }
+.bs-deed-text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.bs-pip { height: 1.05em; width: auto; vertical-align: -0.18em; margin: 0 1px; }
 .bs-deed .good { color: var(--good); }
 .bs-bar { width: 140px; height: 8px; border-radius: 4px; background: rgba(30, 58, 85, 0.15); overflow: hidden; flex: none; }
 .bs-bar i { display: block; height: 100%; background: var(--navy); }
@@ -1913,11 +1914,11 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 :is(.opp, .opps-toggle).lot { --kind: #5f9a4e; }
 :is(.opp, .opps-toggle).dubious { --kind: #5b4a6b; }
 :is(.opp, .opps-toggle).auction { --kind: #a2703a; }
-:is(.opp, .opps-toggle).show { --kind: #2b4d6e; } /* défilé du salon naval : bleu marine, loin du bleu des compagnies */
+:is(.opp, .opps-toggle).show { --kind: #8a9aa8; } /* défilé du salon naval : l'argent de ses ancres (ni le bleu marine des boutons, ni le violet des lots douteux) */
 .opp.lot .opp-icon { color: #4d8a3c; }
 .opp.dubious .opp-icon { color: #5b4a6b; }
 .opp.auction .opp-icon { color: #8a5a28; }
-.opp.show .opp-icon { color: #2b4d6e; }
+.opp.show .opp-icon { color: #5e6e7c; }
 .opp.gone { opacity: 0.75; border-left-color: var(--muted); }
 /* Aucun de vos navires ne peut s'en charger : le contenu grisé, la carte (et sa couleur de sorte) reste. */
 .opp.unreach .opp-main { opacity: 0.5; filter: grayscale(1); }
