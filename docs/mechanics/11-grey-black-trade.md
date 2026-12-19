@@ -381,7 +381,7 @@ a campaign against a rival (`plots.js`), a different thing.
   Office → Compagnie, Guide, shadow victory page, important notifications at 60). A takeover does not pass the
   target's file to the buyer (nobody could see it before buying).
 - Warning at `BLACKLIST.warn` 60. At 80 (secret file included, which then goes public) → **blacklisted forever**: ships cannot enter enforcing
-  ports (planning and contracts refuse), bank = shadow bank (credit ×0.5, rate +15 points), but in
+  ports (planning and contracts refuse), bank = shadow bank (credit ×0.5, the shadow rate: 10 % at ✮1 down to 7 % at ✮4, no trust term, [12](12-finance-bank.md)), but in
   shady ports shippers ignore reputation (the shadow network). Out of the takeover game, both ways: nobody can buy
   it, it buys nobody, and clean companies no longer count it for "Sole master on board" ([14](14-rivalry-takeovers.md)).
   The player sees it in the departure-board scene (`blacklist`, `ui/scenes-office.js`): the office flips tile by tile
@@ -478,7 +478,7 @@ The owner's picks for this system, as they stood in `CLAUDE.md` (moved here so e
 above say how the code does it). Keep them up to date with the code like the rest of this file.
 
 - Blacklist (infamy 80): enforcing ports closed, shadow bank only (half the credit, full for the first company on the
-  list, « Ennemi public numéro un »; +15 points), but shady ports'
+  list, « Ennemi public numéro un »; 10 % at ✮1 to 7 % at ✮4 since 2026-12-19, +15 points before), but shady ports'
   shippers ignore reputation (the shadow network) — without it a blacklisted company starves. Warned at 60, and before
   any dark job that would cross the line (including the +10 if customs find the cargo).
 - Dark jobs (owner's choice: "insane advantage, but tarnish forever"): very high pay is

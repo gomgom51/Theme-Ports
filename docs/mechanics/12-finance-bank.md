@@ -46,9 +46,15 @@ largest acceptable embargo fine, campaign prices.
   its first June meeting; cut = rival's bank-pressure attack
   (×0.5 for 180 days) × blacklist (×0.5, not for the holder of the misdeed « Ennemi public numéro un », the first
   company on the blacklist, [15](15-victories-honours.md)).
-- **Interest rate** = base + `(100 − trust)/100 × 6 %` + blacklist 15 %, minus 2 points with the deed « Le Juste »
-  (`loanCut`, floor 1 %, [15](15-victories-honours.md)). Base = `FLAGS[flag].rate`,
-  or 8 % with a "good" shadow lender (see [03](03-home-ports.md)). Charged daily on debt.
+- **Interest rate** = `FLAGS[flag].rate` + `(100 − trust)/100 × 6 %` at a regular bank. When the shadow lends (a
+  blacklisted company, or a "good" shadow lender, see [03](03-home-ports.md)): the shadow rate (`shadowRate` in `sim/core.js`, owner's picks 2026-12-19: « Put it at 8% for the shadow bank. 35% is
+  stupid », « it shouldnt be subject to trust (rather improve with the silver stars of the city) », « start at 10, then 9,
+  then 8 then 7 »): `SHADOW_LENDER.rate` 10 % at ✮1, `star` one point less per Mafia star above `from` ✮1 (✮2 9 %,
+  ✮3 8 %, ✮4 7 %), no trust term, no blacklist surcharge. The star is the one with the gang of the home city
+  (`shadowStar`; a shadow home starts at ✮2, so 9 %); a blacklisted company whose home has no gang reads its best star
+  in any gang city. Minus 2 points with the deed
+  « Le Juste » (`loanCut`, floor 1 %, [15](15-victories-honours.md)). Charged daily on debt. Before 2026-12-19 the
+  shadow added the trust term and +15 points for the blacklist: Lucía, blacklisted with low trust, paid 27-35 %.
 - `borrow` up to the limit (rounded to 10 k); `repay` from cash.
 - **Overdraft**: negative cash costs 20 %/yr daily.
 - `checkBank` daily (knobs `BANK` in `sim/core.js`): limit = `seizureLimit` = `BANK.limit` (300 000) +

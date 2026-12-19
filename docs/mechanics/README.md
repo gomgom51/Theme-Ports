@@ -67,7 +67,7 @@ Key cross-links (each is explained in the target file):
 | Driver | Feeds into |
 |---|---|
 | **Flag** (`company.flag`, from the home port) | tax (monthly), crew wages, new-build subsidy, starting trust/virtue (`rating`), bank `rate`, embargo stance (`ENFORCING`), AI `avoidsEmbargo` |
-| **Trust** (`confidence`) | contract `minRep`, shipper `clientRep`, payment dispute odds, arbitration, credit limit, interest rate, cargo-loan LTV and access, prospecting odds, financial-hub discount, reprieve odds; through reputation (the lower of trust and virtue) the buyout odds against you |
+| **Trust** (`confidence`) | contract `minRep`, shipper `clientRep`, payment dispute odds, arbitration, credit limit, interest rate (not the shadow's), cargo-loan LTV and access, prospecting odds, financial-hub discount, reprieve odds; through reputation (the lower of trust and virtue) the buyout odds against you |
 | **Virtue** (`virtue`) | reputation victory, image shippers' pay (`imageFactor`), inspection odds in image ports (`inspectVirtueK`) |
 | **Infamy** (`company.infamy`, hidden part `secretInfamy` until found out) | caps both scores (`trustCap`/`virtueCap`, public part), blacklist at 80 (public + secret), "Le Juste" deed impossible, takeover inheritance (public part), buyout odds (public part: the target's −1 point each, the buyer's −0.5) |
 | **Net worth** (`netWorth`) | campaign price (share of the target's net worth); office level → takeover eligibility, reputation victory level, prospecting; cargo-loan cap; AI embargo-fine ceiling; takeover size test and price; family-first "biggest rival" |
@@ -93,7 +93,7 @@ Key cross-links (each is explained in the target file):
 | Grands travaux (ports that grow: projects per game, notice, list) | `WORKS`, `PROJECTS` in `data/works.js` |
 | Trade margins | `SPREAD`, `goodSpread`, `GOODS[].spread` |
 | Home-port warehouse (build price, size, monthly costs, risks, insurance) | `DEPOT` in `data/depot.js`, rules in `sim/depot.js` |
-| Bank: credit limit, overdraft, seizure notice, low-cash pause | `creditLimit`/`interestRate`/`BANK` in `sim/core.js`, `checkBank` in `sim/game.js`, `LOSS_KINDS` in `main.js` |
+| Bank: credit limit, overdraft, seizure notice, low-cash pause; the shadow rate (shadow lender and blacklist: 10 % at ✮1, one point less per star) | `creditLimit`/`interestRate`/`BANK`/`SHADOW_LENDER` in `sim/core.js`, `checkBank` in `sim/game.js`, `LOSS_KINDS` in `main.js` |
 | Reputation sources | `VIRTUE_SOURCES`, `STANDING`, `TRUST` (trust vs rivals), caps in `sim/core.js`; per-event deltas at the call sites listed in [13](13-reputation.md) |
 | Incident / inspection / sinking rates | `RISK`, `INCIDENT_BASE`, `STRICT_FLAGS`, `IMAGE_PORT_FLAGS` in `sim/incidents.js` |
 | Ship defects (the logbook): the 28 defects and their effects, points per defect, months before a minor worsens, wear per defect, what each yard size fixes, patch price, specialty discount, flown-in team, onboard fixes; repair prices; a detention's forced repair | `DEFECTS`, `DEFECT`, `PARTS`, `YARD_PARTS` in `data/defects.js`; `REPAIR_FACTOR`, `pointCost`, specialties in `sim/defects.js`; `DETENTION` in `sim/incidents.js` |
