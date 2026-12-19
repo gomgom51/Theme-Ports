@@ -162,7 +162,7 @@ export const CREW_DAY_COST = 140;
 // Visites du chantier (sim/survey.js, choix du propriétaire, 2026-11-28) : tous les `every` ans depuis la construction,
 // dans un port à chantier, jusqu'à `early` jours en avance sans décaler le calendrier. Prix : une part du prix d'un
 // navire neuf qui grandit avec l'âge (`share`, l'âge ramené à une vie de `life` ans : les modèles anciens, prévus pour
-// 45 ans, vieillissent moins vite), au tarif du chantier (economy.js REPAIR_FACTOR, repairIndex). À la fin de sa vie
+// 45 ans, vieillissent moins vite), au tarif du chantier (sim/defects.js REPAIR_FACTOR, economy.js repairIndex). À la fin de sa vie
 // (âge ramené ≥ refitAge) : grande refonte (`refit` + `refitStep` par tranche de `every` ans au-delà, plus les
 // réparations jusqu'à `refitTo` %, `refitDays` jours, chantier complet) ou la casse. Un seul rappel, `remind` jours
 // avant (choix du propriétaire : « ou vendez-le avant », avec sa valeur de revente) ; les automatismes (concurrents,

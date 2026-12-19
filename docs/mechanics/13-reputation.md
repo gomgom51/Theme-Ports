@@ -125,6 +125,7 @@ can't be split, and bargain lots already give trust once per company, so they ne
 | Forgetting (below 50) | up to +4/month toward 50, whatever you do | honours.cleanConduct |
 | Oil loaded ship departs (contract or trade, once per cargo) | −1 × (0.2 + virtue/100) | actions.launch |
 | Oil spill | −(2 + liability/10 M$), max −20; −30 near a fragile-coast port (`FRAGILE.virtue`) | pollution.spill |
+| Call at an image port with « Coque rouillée à vue » in the logbook (owner's pick 2026-12-19) | −1 per call (`'coque rouillée'`) | game.arrive (`virtueHit`, [07](07-ships-crew-equipment.md)) |
 | Sanctions fine | −8 | shady.checkSanctions |
 | Rewritten papers traced (IMO number) | −10 (`PAPERS.virtue`) | shady.checkPapers |
 | Caught selling dubious goods with rewritten papers | −4 | actions.sellDubious (`DUBIOUS.virtue`) |

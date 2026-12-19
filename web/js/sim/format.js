@@ -6,6 +6,7 @@
 const nf0 = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
 const nf1 = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 const nf2 = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2, minimumFractionDigits: 2 });
+const nfMax2 = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
 
 // Deux décimales en millions et milliards, sauf pour un compte rond (« 300 M$ », pas « 300,00 M$ »).
 const big = (x) => (Math.abs(Math.round(x * 100) - Math.round(x) * 100) < 1e-9 ? nf0 : nf2).format(x);
@@ -22,6 +23,8 @@ export function money(v, signed = false) {
 export const num = (v) => nf0.format(v);
 export const num1 = (v) => nf1.format(v);
 // Une décimale seulement quand elle compte : « 6 », « 2,4 » (bonus de vertu dégressifs).
+// Deux décimales au plus, sans zéros inutiles (1,25 · 2,5 · 3).
+export const numMax2 = (v) => nfMax2.format(v);
 export const numMax1 = (v) => (Math.abs(Math.round(v * 10) - Math.round(v) * 10) < 1e-9 ? nf0 : nf1).format(v);
 export const tonnes = (v) => `${nf0.format(v)} t`;
 // Un tonnage court, pour un compte de plusieurs voyages (les mers, sim/seas.js) : « 9 500 t », « 850 kt », « 12,3 Mt ».

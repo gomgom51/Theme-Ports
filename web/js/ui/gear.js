@@ -4,6 +4,7 @@
 // équipement, spécialités de l'équipage qui touchent le navire lui-même.
 import { SHIP_TYPES } from '../data/ships.js';
 import { EQUIPMENT } from '../data/equipment.js';
+import { DEFECT } from '../data/defects.js';
 import { TECH_YEARLY, SELF_REPAIR, BUILD_OPTIONS } from '../data/tech.js';
 import { INCIDENT_BASE, wearRisk } from '../sim/incidents.js';
 import * as eco from '../sim/economy.js';
@@ -11,7 +12,7 @@ import { equipPrice } from '../sim/equipment.js';
 import { stepsUpTo } from '../sim/tech.js';
 import { rank, crewMaxed, crewWire, skillWear, skillSpeed, skillHandling, skillDefence, skillConceal, SKILLS, STOWAGE, FIGHTERS, MAX_RANK, FAST_REPAIR_HOURS } from '../sim/crew.js';
 import { optionName, optionWhat } from './tech.js';
-import { h, pctOf, num1, numMax1 } from './dom.js';
+import { h, pctOf, num1, numMax2 } from './dom.js';
 
 // L'image d'un équipement (les gardes armés en ont une aussi : la case de l'appareillage n'en montre pas).
 const PIC = { citadelle: 'protection' };
@@ -62,7 +63,7 @@ export function shipBuffs(ship) {
   // Progrès de la génération (course technologique) : chacun dit son effet.
   const gen = ship.gen || 0;
   for (const s of stepsUpTo(gen)) {
-    const what = s.burn ? `carburant −${pctOf(1 - s.burn)}` : s.knots ? `+${s.knots} nœud` : s.autoFuel ? 'fait le plein seul à chaque escale' : s.selfRepair ? `se répare seul jusqu'à ${SELF_REPAIR.max} %` : null;
+    const what = s.burn ? `carburant −${pctOf(1 - s.burn)}` : s.knots ? `+${s.knots} nœud` : s.autoFuel ? 'fait le plein seul à chaque escale' : s.selfRepair ? `une avarie mineure réparée chaque mois, jusqu'à ${SELF_REPAIR.max} %` : null;
     if (what) build.push({ icon: s.icon, name: `${s.name} (${s.year})`, what });
   }
   const yearly = Math.max(0, gen - TECH_YEARLY.from + 1);
@@ -77,8 +78,8 @@ export function shipBuffs(ship) {
     const hold = pctOf(STOWAGE.hold * r('logistique')), load = pctOf(1 - skillHandling(ship));
     crew.push({ icon: SKILLS.logistique.icon, name: lv('logistique'), what: top('logistique') ? `capacité +${hold}, chargement −${load}, droits de port −${pctOf(STOWAGE.fees3)}` : `capacité +${hold}, chargement −${load}` });
   }
-  if (r('entretien')) crew.push({ icon: SKILLS.entretien.icon, name: lv('entretien'), what: top('entretien') ? `usure −${pctOf(1 - skillWear(ship))}, réparations en ${FAST_REPAIR_HOURS} h` : `usure −${pctOf(1 - skillWear(ship))}` });
-  if (r('mecanique')) crew.push({ icon: SKILLS.mecanique.icon, name: lv('mecanique'), what: `vitesse +${numMax1((skillSpeed(ship) - 1) * 100)} %` });
+  if (r('entretien')) crew.push({ icon: SKILLS.entretien.icon, name: lv('entretien'), what: top('entretien') ? `coque et pont : usure −${pctOf(1 - skillWear(ship, 'coque'))}, réparations en ${FAST_REPAIR_HOURS} h, une avarie mineure du pont réparée tous les ${DEFECT.crewDays} j` : `coque et pont : usure −${pctOf(1 - skillWear(ship, 'coque'))}` });
+  if (r('mecanique')) crew.push({ icon: SKILLS.mecanique.icon, name: lv('mecanique'), what: `vitesse +${numMax2((skillSpeed(ship) - 1) * 100)} %, usure des machines −${pctOf(1 - skillWear(ship, 'machines'))}` });
   if (r('combat')) {
     const def = num1(skillDefence(ship)), wire = crewWire(ship), prime = pctOf(FIGHTERS.reward);
     crew.push({ icon: SKILLS.combat.icon, name: lv('combat'), what: top('combat')

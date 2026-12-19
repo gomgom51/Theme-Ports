@@ -12,7 +12,7 @@ Files: `web/js/data/ports.js` (`FLAGS`, `PORTS`, `PORT_IDS`), `web/js/data/sanct
 | `draft`, `deep{hold:m}` | max draft; deeper terminals per hold (oil buoys, ore quays) | `portDraft`, `fitsPort`, `servesType` |
 | `terminals[]` | holds the port can load/unload | `portHandles`, contracts, trade, used market |
 | `fuel` | × world fuel price | `fuelPrice` |
-| `repair` 0–3 | 0 none, 1 simple (max 70 %, ×1.25 cost), 2 full (×1.0), 3 big yard (×0.85, faster) | `repairCost`, equipment install, detention repair, AI, the yard corner of the port plaque (`ui/portplaque.js`) |
+| `repair` 0–3 | 0 none, 1 small (deck + minor engine defects, ×1.25 cost), 2 medium (+ all engine, minor hull, patches serious hull; ×1.0), 3 large (everything, ×0.85, faster); each yard −20 % on one part (`YARD_PARTS`, `yardSpecialty` in `sim/defects.js`) | `repairCost`, equipment install, detention repair, AI, the yard corner of the port plaque (`ui/portplaque.js`) |
 | `fees` | × port fee `(5000 + gt) × fees` | `portFee` (paid on every arrival) |
 | `exp{good:w}`, `imp{good:w}` | export / import intensity 0–1 | prices (`role`), production/stock, contract origin/destination weights, tenders, prospecting |
 | `ice{open, close, spread}` | seasonal port (day of year of thaw / freeze ± spread) | `sim/ice.js` |

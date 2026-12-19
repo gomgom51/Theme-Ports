@@ -9,25 +9,28 @@ import path from 'path';
 const N = 48;
 const INK = '#1c2a33';
 const LAITON = ['#8f6a22', '#c9a04a', '#f0d48a'];
+// Grille de pixels, w × h (48 × 48 pour les équipements), cadre de laiton de `f` unités tout autour.
 class Grid {
-  constructor() { this.p = Array.from({ length: N * N }, () => null); }
-  px(x, y, c) { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < N && y < N) this.p[y * N + x] = c; return this; }
-  get(x, y) { return x >= 0 && y >= 0 && x < N && y < N ? this.p[y * N + x] : null; }
+  constructor(w = N, h = w, f = 3) { this.w = w; this.h = h; this.f = f; this.p = Array.from({ length: w * h }, () => null); }
+  px(x, y, c) { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.p[y * this.w + x] = c; return this; }
+  get(x, y) { return x >= 0 && y >= 0 && x < this.w && y < this.h ? this.p[y * this.w + x] : null; }
   rect(x, y, w, h, c) { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) this.px(i, j, c); return this; }
+  // Appelle f(i, j, X, Y) pour chaque pixel, X et Y étant son centre.
+  each(f) { for (let j = 0; j < this.h; j++) for (let i = 0; i < this.w; i++) f(i, j, i + 0.5, j + 0.5); }
   // Polygone : un pixel est peint si son centre est dedans.
   poly(pts, c) {
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-      const X = i + 0.5, Y = j + 0.5; let ins = false;
+    this.each((i, j, X, Y) => {
+      let ins = false;
       for (let a = 0, b = pts.length - 1; a < pts.length; b = a++) {
         const [xa, ya] = pts[a], [xb, yb] = pts[b];
         if ((ya > Y) !== (yb > Y) && X < ((xb - xa) * (Y - ya)) / (yb - ya) + xa) ins = !ins;
       }
       if (ins) this.px(i, j, c);
-    }
+    });
     return this;
   }
-  disc(cx, cy, r, c) { for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if ((i + 0.5 - cx) ** 2 + (j + 0.5 - cy) ** 2 <= r * r) this.px(i, j, c); return this; }
-  ring(cx, cy, r0, r1, c) { for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const d = (i + 0.5 - cx) ** 2 + (j + 0.5 - cy) ** 2; if (d <= r1 * r1 && d >= r0 * r0) this.px(i, j, c); } return this; }
+  disc(cx, cy, r, c) { this.each((i, j, X, Y) => { if ((X - cx) ** 2 + (Y - cy) ** 2 <= r * r) this.px(i, j, c); }); return this; }
+  ring(cx, cy, r0, r1, c) { this.each((i, j, X, Y) => { const d = (X - cx) ** 2 + (Y - cy) ** 2; if (d <= r1 * r1 && d >= r0 * r0) this.px(i, j, c); }); return this; }
   line(x0, y0, x1, y1, c) {
     const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1;
     for (let k = 0; k <= n; k++) this.px(x0 + ((x1 - x0) * k) / n, y0 + ((y1 - y0) * k) / n, c);
@@ -35,29 +38,31 @@ class Grid {
   }
   // Calque d'objet : cerné d'encre puis posé sur le fond.
   put(layer, ink = INK) {
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-      if (layer.get(i, j)) continue;
+    this.each((i, j) => {
+      if (layer.get(i, j)) return;
       if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => layer.get(i + dx, j + dy) && layer.get(i + dx, j + dy) !== 'none')) this.px(i, j, ink);
-    }
-    for (let k = 0; k < N * N; k++) if (layer.p[k] && layer.p[k] !== 'none') this.p[k] = layer.p[k];
+    });
+    layer.p.forEach((c, k) => { if (c && c !== 'none') this.p[k] = c; });
     return this;
   }
-  // Le dessin, cerné d'un filet d'encre et d'un cadre de laiton (54 unités : 2 pixels d'écran par pixel à 108 px).
+  // Le dessin, cerné d'un filet d'encre et d'un cadre de laiton biseauté (équipements : 54 unités, 2 pixels d'écran
+  // par pixel à 108 px).
   svg() {
     // Un chemin par couleur, fait des suites de pixels de chaque ligne.
     const runs = {};
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-      const c = this.p[j * N + i]; if (!c) continue;
-      let w = 1; while (i + w < N && this.p[j * N + i + w] === c) w++;
+    for (let j = 0; j < this.h; j++) for (let i = 0; i < this.w; i++) {
+      const c = this.p[j * this.w + i]; if (!c) continue;
+      let w = 1; while (i + w < this.w && this.p[j * this.w + i + w] === c) w++;
       runs[c] = (runs[c] || '') + `M${i} ${j}h${w}v1h-${w}z`; i += w - 1;
     }
     const s = Object.entries(runs).map(([c, d]) => `<path d="${d}" fill="${c}"/>`).join('');
-    const cadre = `<rect x="-3" y="-3" width="54" height="54" rx="3" fill="${LAITON[1]}"/>` +
-      `<path d="M-3 48V0Q-3 -3 0 -3H48L46.6 -1.6H-0.2Q-1.6 -1.6 -1.6 -0.2V46.6Z" fill="${LAITON[2]}"/>` +
-      `<path d="M51 0V48Q51 51 48 51H0L1.4 49.6H48.2Q49.6 49.6 49.6 48.2V1.4Z" fill="${LAITON[0]}"/>` +
-      `<rect x="-3" y="-3" width="54" height="54" rx="3" fill="none" stroke="${INK}" stroke-width="0.6"/>` +
-      `<rect x="-1" y="-1" width="50" height="50" fill="${INK}"/>`;
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 54 54" width="108" height="108">${cadre}<g shape-rendering="crispEdges">${s}</g></svg>\n`;
+    const { w: W, h: H, f } = this, k = f / 3, b = +(1.4 * k).toFixed(2), r = (v) => +v.toFixed(2);
+    const cadre = `<rect x="${-f}" y="${-f}" width="${W + 2 * f}" height="${H + 2 * f}" rx="${f}" fill="${LAITON[1]}"/>` +
+      `<path d="M${-f} ${H}V0Q${-f} ${-f} 0 ${-f}H${W}L${r(W - b)} ${r(b - f)}H-0.2Q${r(b - f)} ${r(b - f)} ${r(b - f)} -0.2V${r(H - b)}Z" fill="${LAITON[2]}"/>` +
+      `<path d="M${W + f} 0V${H}Q${W + f} ${H + f} ${W} ${H + f}H0L${b} ${r(H + f - b)}H${r(W + 0.2)}Q${r(W + f - b)} ${r(H + f - b)} ${r(W + f - b)} ${r(H + 0.2)}V${b}Z" fill="${LAITON[0]}"/>` +
+      `<rect x="${-f}" y="${-f}" width="${W + 2 * f}" height="${H + 2 * f}" rx="${f}" fill="none" stroke="${INK}" stroke-width="${r(0.6 * k)}"/>` +
+      `<rect x="${r(-k)}" y="${r(-k)}" width="${r(W + 2 * k)}" height="${r(H + 2 * k)}" fill="${INK}"/>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-f} ${-f} ${W + 2 * f} ${H + 2 * f}" width="${2 * (W + 2 * f)}" height="${2 * (H + 2 * f)}">${cadre}<g shape-rendering="crispEdges">${s}</g></svg>\n`;
   }
 }
 const P = {
@@ -336,6 +341,7 @@ D.nanos = () => {
   return g;
 };
 
+export { Grid, INK, LAITON, P };
 export const EQUIP_SVG = Object.fromEntries(Object.entries(D).map(([k, f]) => [k, f().svg()]));
 
 if (process.argv[1] && path.resolve(process.argv[1]) === new URL(import.meta.url).pathname) {

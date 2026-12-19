@@ -64,10 +64,14 @@ HANDLING_COST $/t (paid by the trader on buy and sell): vrac 3, liquide 1.5, div
   over 180 days, the premium over 40, the port's swing over 20). `fuelGap(state, here, ref)` = ref / price here − 1 and
   `FUEL_STEPS` [4 %, 10 %] drive the Mécaniciens experts' advice and their automatic full tank ([07](07-ships-crew-equipment.md)).
 - `repairIndex = (0.65 + 0.35 × world.acier) × repairLoad`.
-- `repairCost(state, ship, port, target)`: to = min(target, `REPAIR_MAX[repair]` = 70/100/100);
-  cost = points × price × 1e6 × 0.0011 × (1 + (100−cond)/120) × `REPAIR_FACTOR` (1.25/1.0/0.85) × repairIndex
-  ; days = points × 0.12 (× 0.8 at a big yard), at most `FAST_REPAIR_HOURS` 12 h with Spécialistes de l'entretien at
-  rank 3 (`fastRepair`, `sim/crew.js`). `REPAIR_STEPS` [70, 85, 100]: the levels offered at the quay. Free while a new ship's yard warranty runs (`underWarranty`, first
+- `repairCost(state, ship, port, target, ids)`: the defects of the ship's logbook that this yard fixes, the ticked `ids`
+  or, with a target %, the most urgent first (`idsToReach`), priced and timed one by one by `quoteJobs` in
+  `sim/defects.js` ([07](07-ships-crew-equipment.md) « defects logbook »): points × `pointCost` (price × 1e6 × 0.0011) ×
+  `DEFECT.depth` (1.15 minor, 1.45 serious) × the part's index (hull `0.65 + 0.35 × acier`, engines
+  `0.65 + 0.35 × machines`, deck 1; × `repairLoad`) × `REPAIR_FACTOR` (1.25/1.0/0.85, now in `sim/defects.js`) × 0.8 on
+  the yard's specialty part; days = points × 0.12 (× 0.8 at a big yard) + 2 days of dry dock for a serious hull defect,
+  at most `FAST_REPAIR_HOURS` 12 h with Spécialistes de l'entretien at rank 3 (`fastRepair`, `sim/crew.js`). Returns
+  `{ ids, jobs, points, cost, hours, to, dry, warranty }`. Free while a new ship's yard warranty runs (`underWarranty`, first
   `WARRANTY_DAYS` 365 days: `cost` 0, `warranty: true`). (The "yard short of orders" discount was dropped, owner's call: players
   would not bother.)
 

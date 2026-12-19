@@ -6,6 +6,7 @@ import { book, shipById, companyOf, shipLog, portName } from './core.js';
 import { skillDefence, crewFight, crewWire, pointsEarned, xpCap, XP_STEPS } from './crew.js';
 import { techBurn, sealedTransponder, stepsUpTo, selfRepairs } from './tech.js';
 import { START_YEAR } from './util.js';
+import { defectBurn } from './defects.js';
 import { money } from './format.js';
 
 const fail = (msg) => ({ ok: false, msg });
@@ -22,8 +23,9 @@ export function equipMod(ship, key) {
   for (const id of ship?.equipment || []) m *= EQUIPMENT[id]?.mods?.[key] ?? 1;
   return m;
 }
-// Consommation × d'un navire : équipements (hélice, rotors) et génération ou moteur économique (sim/tech.js).
-export const burnMod = (ship) => equipMod(ship, 'burn') * techBurn(ship);
+// Consommation × d'un navire : équipements (hélice, rotors), génération ou moteur économique (sim/tech.js), avaries
+// (carène sale, injecteurs encrassés, hélice ébréchée : sim/defects.js).
+export const burnMod = (ship) => equipMod(ship, 'burn') * techBurn(ship) * defectBurn(ship);
 // Équipements d'avenir (EQUIPMENT.from) : l'heure de jeu de leur arrivée, et s'ils existent déjà.
 const gearOpensAt = (id) => { const f = EQUIPMENT[id]?.from; if (!f) return 0; const [y, mo, d] = f.split('-').map(Number); return (Date.UTC(y, mo - 1, d) - Date.UTC(START_YEAR, 0, 1)) / 3600e3; };
 export const gearOpen = (state, id) => state.t >= gearOpensAt(id);

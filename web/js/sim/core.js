@@ -8,6 +8,7 @@ import { depotWorth } from '../data/depot.js';
 import { loanCut, fullShadowCredit, freeShips } from './perks.js';
 import { newCrewXp } from './crew.js';
 import { imageShare } from './honours.js';
+import { seedDefects, syncCondition } from './defects.js';
 
 // Postes comptables (positif = recette, négatif = dépense).
 export const BOOK_LABELS = {
@@ -331,7 +332,7 @@ export function firstSurveyDue(t, builtT, graceDays = 0) {
 }
 
 // grace : délai minimal avant la première visite du chantier (navire d'occasion, navire de départ).
-export function createShip(state, rng, owner, typeId, { port, age = 0, condition = 100, name, grace = 0 } = {}) {
+export function createShip(state, rng, owner, typeId, { port, age = 0, condition = 100, name, grace = 0, seed = null } = {}) {
   const T = SHIP_TYPES[typeId];
   const builtT = Math.round(state.t - age * 365 * HOURS_PER_DAY);
   const ship = {
@@ -355,7 +356,10 @@ export function createShip(state, rng, owner, typeId, { port, age = 0, condition
     icebergT: null, // œuf de Pâques « Titanic » : date du baptême, l'iceberg vient cinq ans plus tard (data/eggs.js ICEBERG)
     fuelDeal: false, // plein automatique quand c'est une bonne affaire (mécaniciens experts au niveau 3, sim/crew.js)
     brawlT: null, // dernière bagarre d'équipage sur les quais (sim/brawl.js : repos avant la suivante)
+    defects: [], wear: { coque: 0, machines: 0, pont: 0 }, repairJobs: null, // carnet d'avaries, usure de chaque partie, travaux en cours (sim/defects.js)
   };
+  // Navire d'occasion : un carnet qui donne son état, celui que montrait l'annonce (seed : son numéro).
+  if (condition < 100) { ship.defects = seedDefects(typeId, condition, seed ?? ship.id, state.t); syncCondition(ship); }
   // Équipement livré avec le navire (petits cargos : transpondeur « discret », toujours actif).
   if (T.stock) ship.equipment = [...T.stock];
   // Haut fait « École de la mer » : l'équipage arrive avec de l'expérience (sim/crew.js newCrewXp).

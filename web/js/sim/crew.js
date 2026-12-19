@@ -2,9 +2,10 @@
 // confirmé ou chevronné) ; à chaque palier, le joueur choisit une spécialité (trois niveaux
 // au plus, six points en tout : de quoi monter deux spécialités au maximum). L'équipage reste avec son navire.
 import { CREW_LEVELS } from '../data/ships.js';
-import { pctOf } from './format.js';
+import { pctOf, numMax2 } from './format.js';
 import { crewStart } from './perks.js';
 import { EQUIPMENT } from '../data/equipment.js';
+import { DEFECT, PARTS } from '../data/defects.js';
 
 // Spécialistes de l'entretien au niveau 3 : une remise en état, quelle qu'elle soit, prend au plus FAST_REPAIR_HOURS
 // (economy.repairCost ; la part des travaux d'une détention aussi). Leurs conseils : sim/advice.js.
@@ -20,10 +21,14 @@ export const STOWAGE = { hold: 0.02, fees3: 0.25 };
 // attaque repoussée rapporte une prime des assureurs : `reward` de ce qu'un pillage aurait coûté, navire assuré
 // seulement (sim/piracy.js).
 export const FIGHTERS = { wire: 2, reward: 0.6 };
+// Usure de chaque partie du navire (carnet d'avaries, choix du propriétaire 2026-12-19) : − `wear` par niveau, la coque et
+// le pont pour les spécialistes de l'entretien, les machines pour les mécaniciens experts ; `speed` : vitesse en plus
+// des mécaniciens, par niveau (1,5 % avant ; 1,25 % depuis qu'ils usent aussi moins les machines, choix du propriétaire).
+export const CREW_CARE = { wear: 0.06, speed: 0.0125 };
 export const SKILLS = {
   combat: { name: 'Combattants', icon: '🪖', text: `Défense contre les pirates : +0,6 à l'abordage et au combat à bord, par niveau. Niveau ${FIGHTERS.wire} : ils posent eux-mêmes des barbelés. Niveau 3 : pour chaque attaque repoussée, les assureurs vous versent ${pctOf(FIGHTERS.reward)} de ce qu'un pillage leur aurait coûté, si le navire est assuré. Dans une bagarre sur les quais, l'équipage qui a le plus de combattants l'emporte.` },
-  entretien: { name: 'Spécialistes de l\'entretien', icon: '🧹', text: `Le navire s'use 6 % moins vite, par niveau. Ils disent si réparer ici vaut le coup, et où réparer au mieux. Niveau 3 : réparations faites en ${FAST_REPAIR_HOURS} h.` },
-  mecanique: { name: 'Mécaniciens experts', icon: '🛠', text: '+1,5 % de vitesse au même régime (le voyage consomme donc moins), par niveau. Ils disent si le plein vaut le coup ici. Niveau 3 : plein automatique au départ quand c\'est une bonne affaire.' },
+  entretien: { name: 'Spécialistes de l\'entretien', icon: '🧹', text: `La coque et le pont s'usent ${pctOf(CREW_CARE.wear)} moins vite, par niveau. Ils disent si réparer ici vaut le coup, et où réparer au mieux. Niveau 3 : réparations faites en ${FAST_REPAIR_HOURS} h, et l'équipage répare lui-même une avarie mineure du pont tous les ${DEFECT.crewDays} jours.` },
+  mecanique: { name: 'Mécaniciens experts', icon: '🛠', text: `+${numMax2(CREW_CARE.speed * 100)} % de vitesse au même régime (le voyage consomme donc moins) et des machines qui s'usent ${pctOf(CREW_CARE.wear)} moins vite, par niveau. Ils disent si le plein vaut le coup ici. Niveau 3 : plein automatique au départ quand c'est une bonne affaire.` },
   contrebande: { name: 'Contrebandiers', icon: '🥷', text: 'Les colis cachés sont 12 % moins souvent trouvés, par niveau.' },
   logistique: { name: 'Logisticiens', icon: '🦺', text: `Chargement et déchargement 8 % plus rapides et ${pctOf(STOWAGE.hold)} de capacité en plus (des cales mieux rangées), par niveau. Niveau 3 : droits de port réduits de ${pctOf(STOWAGE.fees3)}.` },
   negociation: { name: 'Beaux parleurs', icon: '💬', text: `Pénalités, réserves, retenues et renégociations à l'encaissement réduites de ${pctOf(TALK.cut)}, par niveau (le reçu dit ce qu'ils ont sauvé). Niveau 3 : démarchage immédiat, avec ${pctOf(TALK.prospect3)} de chances en plus ; un litige abusif réglé sur place ; les retards de paiement réduits de moitié.` },
@@ -56,10 +61,13 @@ export const gearLearn = (ship) => (ship?.equipment || []).reduce((m, id) => m *
 export const learnRate = (ship, k = 1) => (1 + 0.25 * (ship.crew || 0)) * k * gearLearn(ship);
 
 // Effets.
-export const skillSpeed = (ship) => 1 + 0.015 * rank(ship, 'mecanique');
-export const skillWear = (ship) => 1 - 0.06 * rank(ship, 'entretien');
-// Usure d'un navire : ses spécialistes de l'entretien, et son chantier (Rotterdam : 20 % de moins, ship.wearK).
-export const hullWear = (ship) => skillWear(ship) * (ship.wearK ?? 1);
+export const skillSpeed = (ship) => 1 + CREW_CARE.speed * rank(ship, 'mecanique');
+// Usure d'une partie du navire (data/defects.js PARTS) : les machines pour les mécaniciens, le reste pour l'entretien.
+export const skillWear = (ship, part) => 1 - CREW_CARE.wear * rank(ship, part === 'machines' ? 'mecanique' : 'entretien');
+// … et son chantier (Rotterdam : 20 % de moins, ship.wearK).
+export const hullWear = (ship, part) => skillWear(ship, part) * (ship.wearK ?? 1);
+// Usure moyenne en mer (coque et machines, à la vitesse de service) : les estimations (coût d'un voyage, conseils).
+export const wearAvg = (ship) => (PARTS.coque.share * hullWear(ship, 'coque') + PARTS.machines.share * hullWear(ship, 'machines')) / (PARTS.coque.share + PARTS.machines.share);
 export const skillDefence = (ship) => 0.6 * rank(ship, 'combat');
 // Force de l'équipage lui-même à l'abordage et au combat à bord (niveau d'équipage).
 export const crewFight = (ship) => CREW_LEVELS[ship.crew || 0]?.fight || 0;
@@ -75,7 +83,8 @@ export const talkMaster = (talk) => (talk || 0) >= MAX_RANK;
 // Combattants : barbelés posés par l'équipage (sim/equipment.js wired) ; prime des assureurs au niveau 3 (sim/piracy.js).
 export const crewWire = (ship) => rank(ship, 'combat') >= FIGHTERS.wire;
 export const repelBounty = (ship) => rank(ship, 'combat') >= MAX_RANK;
-// Spécialistes de l'entretien au niveau 3 : une remise en état prend au plus FAST_REPAIR_HOURS (plus haut).
+// Spécialistes de l'entretien au niveau 3 : une remise en état prend au plus FAST_REPAIR_HOURS (plus haut), et l'équipage
+// répare lui-même une avarie mineure du pont tous les DEFECT.crewDays jours (sim/defects.js onboardFix).
 export const fastRepair = (ship) => rank(ship, 'entretien') >= MAX_RANK;
 // Mécaniciens experts au niveau 3 : plein complet au départ quand le fuel est une bonne affaire ici (case à cocher,
 // ship.fuelDeal ; actions.launch). Leurs conseils : sim/advice.js.

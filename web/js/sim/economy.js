@@ -10,7 +10,8 @@ import { clamp, HOURS_PER_DAY } from './util.js';
 import { isSeasonal, iceOpen, iceRisk, ICE, ICE_SHIP } from './ice.js';
 import { techValueK, shipDraft, underWarranty, isElectric, canCharge, goodOpen, goodGen } from './tech.js';
 import { ELECTRIC, FUTURE_CONTRACTS } from '../data/tech.js';
-import { fastRepair, FAST_REPAIR_HOURS, portFeeShare } from './crew.js';
+import { portFeeShare } from './crew.js';
+import { quoteJobs, idsToReach, pointCost } from './defects.js';
 import { portFeeK } from './perks.js';
 import { holderOf, seaFeeK, SEA_PERKS } from './regions.js';
 import { orderK, PREMIUM_REP, PREMIUM_SHARE, charterK } from './order.js';
@@ -197,24 +198,15 @@ export const fuelGap = (state, here, ref) => ref / fuelPrice(state, here) - 1;
 export function repairIndex(state) {
   return (0.65 + 0.35 * state.market.world.acier) * state.market.repairLoad;
 }
-export const REPAIR_FACTOR = [0, 1.25, 1.0, 0.85];
-export const REPAIR_MAX = [0, 70, 100, 100];
-export const REPAIR_STEPS = [70, 85, 100]; // les niveaux proposés à l'escale (boutons, conseil des spécialistes de l'entretien)
-export function repairCost(state, ship, p, target) {
-  const P = PORTS[p];
-  if (!P.repair) return null;
-  const to = Math.min(target, REPAIR_MAX[P.repair]);
-  const points = Math.max(0, to - ship.condition);
-  const T = SHIP_TYPES[ship.type];
-  // Les dégâts profonds coûtent plus cher que l'entretien courant.
-  const depthFactor = 1 + (100 - ship.condition) / 120;
+// Devis de réparation au port p (null sans chantier) : les avaries du carnet (sim/defects.js) que ce chantier sait
+// traiter, les plus urgentes d'abord, jusqu'à `target` % (IA, ordres permanents, refonte), ou la liste `ids` choisie à
+// l'écran. { ids, jobs, points, cost, hours, to, warranty }
+export function repairCost(state, ship, p, target, ids = null) {
+  if (!PORTS[p]?.repair) return null;
+  const q = quoteJobs(state, ship, p, ids ?? idsToReach(ship, p, target));
   // Garantie du chantier (sim/tech.js) : réparations gratuites la première année d'un navire neuf.
   const warranty = underWarranty(state, ship);
-  const cost = warranty ? 0 : points * T.price * 1e6 * 0.0011 * depthFactor * REPAIR_FACTOR[P.repair] * repairIndex(state);
-  const days = points * 0.12 * (P.repair === 3 ? 0.8 : 1);
-  // Spécialistes de l'entretien au niveau 3 (sim/crew.js) : les travaux tiennent en FAST_REPAIR_HOURS.
-  const hours = Math.ceil(days * HOURS_PER_DAY);
-  return { to, points, cost, warranty, hours: fastRepair(ship) ? Math.min(hours, FAST_REPAIR_HOURS) : hours };
+  return { ...q, cost: warranty ? 0 : q.cost, warranty };
 }
 
 // ---------- Navires ----------
@@ -228,7 +220,7 @@ export function shipValue(state, ship) {
   const sound = T.price * 1e6 * dep * state.market.shipIndex * (ship.yardK ?? 1) * techValueK(ship); // génération et options (sim/tech.js)
   // L'acheteur déduit les réparations à prévoir : elles dépendent de la taille du
   // navire, pas de sa valeur, et peuvent dépasser ce que vaut une vieille coque.
-  const repairs = Math.max(0, 90 - ship.condition) * T.price * 1e6 * 0.0011 * (1 + (100 - ship.condition) / 120);
+  const repairs = Math.max(0, 90 - ship.condition) * pointCost(T, 1 + (100 - ship.condition) / 120);
   const scrap = T.price * 1e6 * 0.04 * state.market.shipIndex; // valeur à la démolition
   return Math.max(scrap, sound - repairs * 0.8);
 }
@@ -318,7 +310,7 @@ export function portHandles(p, hold) { return PORTS[p].terminals.includes(hold);
 export const wearPerHour = (age) => 0.0025 * (1 + age / 15);
 // Coût de l'entretien qui compensera cette usure (réparations au prix d'un chantier courant).
 export function upkeepPerSeaDay(state, T, age) {
-  return wearPerHour(age) * HOURS_PER_DAY * T.price * 1e6 * 0.0011 * 1.17 * repairIndex(state);
+  return wearPerHour(age) * HOURS_PER_DAY * pointCost(T, 1.17) * repairIndex(state);
 }
 
 // gear = false : manutention par les grues du port, même pour un navire qui a les siennes (prix du fret).

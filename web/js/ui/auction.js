@@ -10,6 +10,7 @@ import { shipMarkup } from './shipart.js';
 import { rolesEl } from './shiproles.js';
 import { fleetFee } from './fleetcost.js';
 import { typePick } from './cargolist.js';
+import { listingLogbook } from './logbook.js';
 
 const ANSWER_MS = 700; // la réponse de la salle, un instant après l'enchère
 
@@ -73,6 +74,7 @@ export async function auctionDialog(app) {
       ]),
     ]),
     rolesEl(a.type, { age: a.age }),
+    listingLogbook(state, a), // le carnet d'avaries vendu avec le navire (ui/logbook.js)
     now, log, actions,
     h('p.hint', 'Chaque acheteur s\'arrête à son prix, que personne ne connaît. Payé comptant, le navire est livré à quai dans l\'état annoncé.'),
   ]);
