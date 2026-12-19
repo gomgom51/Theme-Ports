@@ -148,25 +148,27 @@ export function paintParade(g, t, o) {
 }
 // La parade de jour (l'esquisse de la première cérémonie, que le propriétaire a aimée) : les navires passent au grand
 // pavois le long du quai, la foule agite ses fanions, les confettis tombent.
-function dayParade(g, t, o) {
-  g.drawImage(bands('salon-parade', ['#7fb3cf', '#d7ecf2'], 70), 0, 0);
-  sea(g, t, DAY, 70);
-  const ships = fleet(o), wy = 88;
+function dayParade(g, t, o) { // le long du quai : la ville en face, les tentures du Salon, la foule devant, les confettis
+  sky(g, 'salon-jour', ['#6fa8d0', '#8fc0dc', '#b4d6e6', '#d6eaf0']);
+  R(g, 0, 46, W, 4, '#8aa49a'); for (let b = 0; b < 14; b++) R(g, b * 15, 40 - hash(b, 9) % 8, 12, 8 + hash(b, 9) % 8, ['#d8c8a8', '#c0a888', '#e8dcc0'][b % 3]); // la ville en face
+  sea(g, t, DAY, 50, 50, 94, 1);
+  const ships = fleet(o), wy = 87;
   const line = ships.reduce((a, s) => a + s.len + GAP, 0);
-  const lead = Math.round(((t * 9 + 100) % (W + line + 20)) - 10); // le premier navire entre déjà au milieu
+  const lead = Math.round(((t * 8 + 110) % (W + line + 20)) - 10); // le premier navire est déjà au milieu à l'ouverture
   let x = lead;
   for (const sh of ships) {
     if (x - sh.len < W && x > 0) { sh.draw(g, x, wy); dress(g, sh, x, wy, t); }
     x -= sh.len + GAP;
   }
-  R(g, 0, 99, W, H - 99, '#5b6068'); R(g, 0, 99, W, 1, '#8a9099'); // le quai et la foule, devant (celle de la nuit)
-  crowd(g, 107, 50, t);
-  for (let i = 0; i < 70; i++) { // les confettis
-    const k = hash(i, 17), sp = 10 + (k % 14);
-    const y = ((k >>> 4) % H + t * sp) % (H + 4) - 2, x2 = ((k >>> 9) % W + Math.sin(t * 2 + i) * 3 + W) % W;
-    R(g, x2, y, 1 + (k % 2), 1, PARTY[i % PARTY.length]);
+  R(g, 0, 94, W, H - 94, '#7a7e86'); R(g, 0, 94, W, 2, '#a0a6ae'); // le quai
+  for (let mx = 6; mx < W; mx += 48) { R(g, mx, 96, 13, 12, NAVY); R(g, mx, 96, 13, 1, '#4a6a8e'); anchor(g, mx + 3, 98, SILVER); } // les tentures du Salon sur le quai, ancre d'argent
+  crowd(g, 107, 50, t); // la foule, devant
+  for (let i = 0; i < 50; i++) { // les confettis
+    const cx = hash(i, 61) % W + Math.sin(t * 2 + i) * 6, cy = (hash(i, 62) % H + t * (16 + hash(i, 63) % 18)) % H;
+    R(g, cx, cy, 1 + (i % 2), 1 + ((i >> 1) % 2), PARTY[i % PARTY.length]);
   }
 }
+
 function nightParade(g, t, o) {
   g.drawImage(bands('salon-nuit', ['#0a1428', '#12203c', '#1c2c50', '#2a3a62'], 70), 0, 0);
   g.globalAlpha = 0.13; // les projecteurs du port balaient le ciel
