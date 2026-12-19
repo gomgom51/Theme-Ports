@@ -59,6 +59,9 @@ export const BASE = {
   campaignCash: 0.15, // une campagne coûte au plus cette part de la trésorerie
   campaignGap: 30, // jours au moins entre deux campagnes contre la même cible, parée ou non (sinon, une campagne parée
                    // laissait la place le lendemain à une nouvelle : la cible payait une parade par jour)
+  growYears: 2.5,  // gagner d'abord (grown) : au plus ces années avant de viser, même sans le niveau du cerveau
+  growBonus: 0.25, // pendant ce temps, ce que vaut encore la valeur que le cerveau ajoute à un voyage (vertu, records…)
+  growDebt: 0.6,   // … et la dette peut monter à cette part de la valeur de la flotte (comme la domination) pour grandir
 };
 
 const YARD_CASH = 0.3; // part du prix d'une commande qui compte au choix du chantier (le reste revient dans la cote)
@@ -96,6 +99,11 @@ export class Expert {
   get c() { return this.st.companies[this.cid]; }
   get ships() { return shipsOf(this.st, this.cid); }
   year() { return this.st.t / YEAR; }
+  // Gagner d'abord, viser ensuite (choix du propriétaire 2026-12-19 : « un minimum d'argent à encaisser avant de se fixer
+  // ses buts », comme le joueur de stratégie qui prend d'autres bases avant de jouer sa victoire) : tant que le bureau n'a
+  // pas le niveau brain.growLevel (index de levelOf) ni BASE.growYears passées, le cerveau joue pour le bénéfice : ses
+  // bonus pèsent K.growBonus, ses navires vont à pleine vitesse. Sans growLevel, il vise dès le premier jour.
+  grown() { const L = this.brain.growLevel; return L == null || levelOf(this.c) >= L || this.year() >= this.K.growYears; }
   // Le hasard des actions passe par la suite de la partie, comme les boutons du jeu (main.js, app.withRng) ; un dirigeant
   // reçoit celui de la journée en cours.
   withRng(fn) {
@@ -253,10 +261,10 @@ export class Expert {
       tradeBudget: Math.max(0, (c.cash - reserve) * (B.tradeShare ?? K.tradeShare)),
       skip: (kind, g, to, trip) => !!B.portBlocked?.(this, ship, to) || !!B.skip?.(this, ship, kind, g, to, trip),
     });
-    const out = [];
+    const out = [], grown = this.grown();
     for (const o of raw) {
       if (B.keep && !B.keep(this, ship, o)) continue;
-      o.value = o.profit + (B.bonus?.(this, ship, o) || 0) + counterBonus(this, ship, o); // contrer le meneur (counter.js)
+      o.value = o.profit + (B.bonus?.(this, ship, o) || 0) * (grown ? 1 : K.growBonus) + counterBonus(this, ship, o); // contrer le meneur (counter.js)
       o.score = o.value / Math.max(1, o.days);
       out.push(o);
     }
@@ -264,7 +272,7 @@ export class Expert {
   }
   take(ship, o) {
     const { st, ctx } = this, T = SHIP_TYPES[ship.type], B = this.brain;
-    const speed = B.speedFor?.(this, ship, o) || T.speed;
+    const speed = (this.grown() && B.speedFor?.(this, ship, o)) || T.speed;
     if (!this.fuelFor(ship, o.to, speed)) return false;
     if (o.kind === 'contract') {
       if (!act.acceptContract(st, ctx, ship.id, o.c.id, { speed, autoRefuel: true }).ok) return false;
@@ -547,7 +555,8 @@ export class Expert {
     const value = fleetValue(st, this.cid);
     // Un quart de la ligne de crédit reste libre (carburant, réparations, une amende) : sans elle, un mauvais trimestre
     // finit en navires saisis par la banque.
-    const room = extraDebt ? Math.max(0, Math.min(creditLimit(st, c) * 0.75 - c.debt, value * K.debtShare - c.debt)) : 0;
+    const share = this.grown() ? K.debtShare : Math.max(K.debtShare, K.growDebt);
+    const room = extraDebt ? Math.max(0, Math.min(creditLimit(st, c) * 0.75 - c.debt, value * share - c.debt)) : 0;
     return Math.max(0, c.cash - K.cushion - fixed + room);
   }
   // Acheter le meilleur navire d'occasion qui passe le filtre du cerveau (score : rendement par dollar par défaut).

@@ -1,8 +1,11 @@
 // Joueur expert « Compagnie légendaire » : cinq records tenus six mois. Le plan : une flotte de sept familles
 // (La flotte complète), des voyages pleins sur des marchandises nouvelles (Tout ce qui flotte), aucun retard
 // (Réglé comme une horloge), les appels d'offres (L'ami des villes), puis le plus à portée de Le brise-glace, Le coup
-// de l'année ou L'Armada (une flotte de 18 gardée six mois, toute au travail en même temps deux fois : pas de désarmement). Toujours des voyages « solides » (cale à moitié
-// pleine et payants) : un record tenu sur le papier se reprend. Règles : sim/honours.js (RECORDS, HONOURS, onTripPaid).
+// de l'année, L'Armada (une flotte de 18 gardée six mois, toute au travail en même temps deux fois : pas de désarmement)
+// ou Toutes les escales. Toujours des voyages « solides » (cale à moitié pleine et payants) : un record tenu sur le papier
+// se reprend. Règles : sim/honours.js (RECORDS, HONOURS, onTripPaid).
+// Choix du propriétaire 2026-12-19 : gagner d'abord (base.js grown, jusqu'au niveau 3), et pas seulement dans la légalité :
+// les pays sous embargo (ils paient, et Toutes les escales les compte) et des colis sur une partie de la flotte.
 import { PORTS, PORT_IDS } from '../../data/ports.js';
 import { SHIP_TYPES } from '../../data/ships.js';
 import * as eco from '../economy.js';
@@ -11,6 +14,7 @@ import { hon, HONOURS, RECORDS, recordHolder, recordsHeld, LEGAL_GOODS } from '.
 import { tenderAt } from '../trade.js';
 import { shipDwt } from '../tech.js';
 import { D } from './base.js';
+import { shadow } from './shadow.js';
 
 const ICE = new Set(PORT_IDS.filter((p) => PORTS[p].ice));
 const fam = (type) => SHIP_TYPES[type].holds[0];
@@ -19,11 +23,13 @@ const SEVEN = ['divers', 'vrac', 'conteneurs', 'liquide', 'chimique', 'lourd', '
 // Les cales qui ouvrent les dernières marchandises de « Tout ce qui flotte » (gaz, voitures).
 const EXTRA = ['gpl', 'gnl', 'vehicules'];
 const RICH = 150e6; // assez d'actifs pour acheter ce qu'un record demande (un géant, une cale de plus, l'Armada)
+const SHADY = 1 / 3; // part de la flotte au plus avec un colis à bord
 
 export const legend = {
   id: 'legend', kind: 'legend', homes: ['hambourg'], // initié des appels d'offres : L'ami des villes
   knobs: { debtShare: 0.55 },
-  avoidEmbargo: () => true,
+  growLevel: 2, // niveau 3 : de quoi payer les familles, un géant, l'Armada
+  avoidEmbargo: () => false, // l'amende attendue entre dans le calcul du voyage (ai.js embargoCost)
   finance: true,
   init(x) { x.mem = { armada: false, plan: ['familles', 'produits', 'ponctuel', 'villes'], fifth: null, lastPlan: 0 }; },
   denounce: () => false,
@@ -32,10 +38,11 @@ export const legend = {
     const { st, c } = x;
     const reach = (id) => {
       const R = RECORDS[id], h = recordHolder(st, id), mine = R.value(st, c);
+      if (R.binary && h && h.holder !== x.cid) return 0; // premier arrivé, pour toujours
       const need = Math.max(R.min(), h && h.holder !== x.cid ? h.value + 1 : 0);
       return Math.min(1, mine / Math.max(1, need));
     };
-    const extra = ['glace', 'coup', 'armada'].map((id) => ({ id, r: reach(id) + (id === 'armada' ? (assetWorth(st, x.cid) > 150e6 ? 0.5 : 0) : 0) + (id === 'glace' && x.near ? 0.3 : 0) }));
+    const extra = ['glace', 'coup', 'armada', 'ports'].map((id) => ({ id, r: reach(id) + (id === 'armada' ? (assetWorth(st, x.cid) > 150e6 ? 0.5 : 0) : 0) + (id === 'glace' && x.near ? 0.3 : 0) }));
     x.mem.fifth = extra.sort((a, b) => b.r - a.r)[0].id;
     // L'Armada : quatre records tenus et le cinquième pas en vue, monter à 18 navires (ou un de plus que le détenteur),
     // les garder six mois et tous au travail ; c'est cher en frais de siège, donc seulement quand la caisse le permet.
@@ -62,16 +69,26 @@ export const legend = {
     if (this.target(x, 'ponctuel') && o.kind === 'contract') v += 150000;
     if (this.target(x, 'villes') && o.kind === 'trade') { const t = tenderAt(st, o.to, g, c); if (t && qty >= t.qty * HONOURS.cityShare) v += 2.5e6; }
     if (this.target(x, 'glace') && full && (ICE.has(ship.port) || ICE.has(o.to))) v += 1.2e6;
+    if (this.target(x, 'ports') && full && !(c.portsServed || []).includes(o.to)) v += 1.5e6;
     return v;
   },
-  repositionBonus(x, ship, p) { return this.target(x, 'glace') && ICE.has(p) ? 3 : 0; },
+  repositionBonus(x, ship, p) {
+    if (this.target(x, 'glace') && ICE.has(p)) return 3;
+    return this.target(x, 'ports') && !(x.c.portsServed || []).includes(p) ? 2 : 0;
+  },
+  // Un contrat signé : le colis qu'on propose avec, s'il passe (le calcul de l'ombre), sur une partie de la flotte.
+  afterLoad(x, ship, o) {
+    if (!x.grown() || x.ships.filter((s) => s.contraband).length >= Math.max(1, Math.floor(x.ships.length * SHADY))) return;
+    shadow.afterLoad(x, ship, o);
+  },
   day(x) {
     const { st } = x;
     if (st.t - x.mem.lastPlan > 30 * D) { x.near = PORT_IDS.some((p) => ICE.has(p) && (x.ctx.distanceInfo(x.c.homePort, p)?.nm ?? 1e9) < 3000); this.replan(x); x.mem.lastPlan = st.t; }
     this.fleet(x);
   },
-  // Flotte : les trois premiers navires pour gagner de l'argent, puis une famille de plus à chaque achat jusqu'aux sept ;
-  // ensuite le rendement. Montée en gamme jamais au prix d'une famille.
+  // Flotte : gagner d'abord (le rendement, jusqu'au niveau 3), puis une famille de plus à chaque achat jusqu'aux sept,
+  // en revendant au besoin un doublon ; ensuite le rendement. Avant le 2026-12-19 : trois navires, puis plus rien que des
+  // familles qui manquent (3 à 6 navires la première année, la domination en avait 7 à 12).
   fleet(x) {
     const { st } = x;
     const ships = x.ships, n = ships.length;
@@ -92,9 +109,15 @@ export const legend = {
       if (x.mem.armada) { x.buyUsed(budget * 0.3, () => true, (l, y) => y.yearly / Math.max(1, l.price)); return; } // l'Armada : des navires bon marché qui paient
       // Après les trois premiers : seulement les familles qui manquent (on attend d'en avoir les moyens), sauf si la
       // flotte est encore trop petite pour vivre.
-      if (n >= 3 && missing.length) { if (!x.buyUsed(budget, (l) => missing.includes(fam(l.type))) && n < 5) x.buyUsed(budget); return; }
+      if (x.grown() && missing.length) { if (!x.buyUsed(budget, (l) => missing.includes(fam(l.type))) && n < 5) x.buyUsed(budget); return; }
       x.buyUsed(budget);
       return;
+    }
+    // Flotte pleine et des familles qui manquent : en acheter une, et revendre le plus faible d'une famille en double.
+    if (x.grown() && missing.length && budget > 1e6 && !x.mem.armada) {
+      const twice = ships.filter((s) => !x.retire.has(s.id) && ships.filter((o) => fam(o.type) === fam(s.type)).length > 1);
+      const weak = twice.sort((a, b) => x.yieldOf(a.type, eco.ageYears(st, a), a.condition, eco.shipValue(st, a)).roi - x.yieldOf(b.type, eco.ageYears(st, b), b.condition, eco.shipValue(st, b)).roi)[0];
+      if (weak && x.buyUsed(budget + eco.salePrice(st, weak) * 0.9, (l) => missing.includes(fam(l.type)))) x.retire.add(weak.id);
     }
     // L'Armada prise et tenue : revendre le surplus n'est pas utile (la meilleure flotte compte), mais les frais de siège
     // pèsent : on revend les plus faibles une fois le record solide et la victoire en vue (pas avant).

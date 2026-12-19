@@ -11,7 +11,9 @@
 // - « La flotte fantôme » : des campagnes contre ses navires (propres s'il est sur la liste noire), la douane prévenue
 //   de ses cargaisons noires, la Chasse aux trafics au conseil.
 // L'effort monte avec sa proximité : de LEAD_RULE.front à COUNTER.full, d'un navire à COUNTER.ships de la flotte, et de la
-// campagne du cran 1 au cran 3. Celui qui mène ne se contre pas lui-même (il est seul devant). Un dirigeant de
+// campagne du cran 1 au cran 3. Son compte à rebours parti (légende ou maître des mers), l'effort est plein : toute la flotte
+// sur le record qu'on peut lui prendre le plus tôt, ou sur la mer où l'on est le plus près de lui (choix du propriétaire
+// 2026-12-19 ; un record pris donne aussi son avantage à qui le prend). Celui qui mène ne se contre pas lui-même (il est seul devant). Un dirigeant de
 // l'ordinateur qui se met à contrer un joueur humain le lui dit (sim/leadersay.js, règle n° 1 : le risque se voit).
 import { PORTS, PORT_IDS } from '../../data/ports.js';
 import { SHIP_TYPES } from '../../data/ships.js';
@@ -48,7 +50,8 @@ export function watch(x) {
   x.mem.counterT = st.t;
   const F = threatTo(st, x.c);
   if (!F) { x.mem.counter = null; return; }
-  const e = Math.max(0, Math.min(1, (F.frac - LEAD_RULE.front) / (COUNTER.full - LEAD_RULE.front)));
+  const clock = (F.kind === 'legend' && F.c.legendHold) || (F.kind === 'domination' && F.c.domHold);
+  const e = clock ? 1 : Math.max(0, Math.min(1, (F.frac - LEAD_RULE.front) / (COUNTER.full - LEAD_RULE.front)));
   const k = { by: F.c.id, kind: F.kind, e };
   if (F.kind === 'domination') Object.assign(k, seasToHit(x, F.c.id));
   if (F.kind === 'legend') k.record = recordToBeat(x, F.c.id);
@@ -59,12 +62,17 @@ export function watch(x) {
     leaderSay(st, x.c, F.c, 'counter', { goal: VICTORY_INFO[F.kind].name }); // un dirigeant prévient le joueur qu'il contre
   }
 }
-// Sa mer la plus fragile (celle de ses mers où le poursuivant le serre de plus près) et votre mer la plus forte.
+// Sa mer où l'on est le plus près de lui (une mer ne passe qu'à une compagnie qui le dépasse seule : plusieurs concurrentes
+// réparties sur ses mers ne s'additionnent jamais ; avant le 2026-12-19, toutes visaient la mer de son poursuivant), à
+// égalité celle où son poursuivant le serre de plus près ; et votre mer la plus forte.
 function seasToHit(x, by) {
   const S = seaShares(x.st);
   let weak = null, wk = -1, strong = null, sk = -1;
   for (const row of S) {
-    if (row.ruler === by) { const ch = seaChaser(x.st, row, by); const k = ch ? ch.k : 0; if (k > wk) { wk = k; weak = row.ix; } }
+    if (row.ruler !== by) continue;
+    const ch = seaChaser(x.st, row, by), his = Math.max(1, row.pts[by] || 0);
+    const k = (row.pts[x.cid] || 0) / his + (ch ? ch.k : 0) * 0.01;
+    if (k > wk) { wk = k; weak = row.ix; }
   }
   for (const row of S) {
     if (row.ix === weak) continue;
@@ -73,11 +81,11 @@ function seasToHit(x, by) {
   }
   return { sea: weak, strong };
 }
-// Le record qu'il tient et qu'on approche le plus.
+// Le record qu'il tient et qu'on approche le plus (pas un record « premier arrivé, pour toujours » : il ne se reprend pas).
 function recordToBeat(x, by) {
   const held = recordsHeld(x.st, by);
   let id = null, r = -1;
-  for (const k of held) { const v = recordReach(x.st, k, x.c); if (v > r) { r = v; id = k; } }
+  for (const k of held) { if (RECORDS[k]?.binary) continue; const v = recordReach(x.st, k, x.c); if (v > r) { r = v; id = k; } }
   return id;
 }
 // Ce navire fait-il partie de ceux qui contrent ? (les premiers de la flotte, assez pour la part voulue)
