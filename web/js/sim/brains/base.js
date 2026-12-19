@@ -544,7 +544,11 @@ export class Expert {
       const weak = idle.sort((a, b) => this.yieldOf(a.type, eco.ageYears(st, a), a.condition, eco.shipValue(st, a)).roi - this.yieldOf(b.type, eco.ageYears(st, b), b.condition, eco.shipValue(st, b)).roi)[0];
       if (weak && act.sellShip(st, this.ctx, weak.id).ok) this.note(`vend le ${weak.name} pour couvrir un découvert`);
     }
-    const keep = this.brain.keepCash?.(this) ?? (K.repayAbove + fixed * 2);
+    // Une dette au-dessus du plafond (une promesse rompue ou manquée l'abaisse, chaque navire vendu aussi) ne se tire plus :
+    // tout ce qui dépasse la sécurité la rembourse, l'argent d'un navire vendu compris. Gardé en caisse, il fondait sous les
+    // intérêts pendant que la flotte se vendait (premier essai du 2026-12-19 : Lucía en faillite dans quatre parties sur huit).
+    const over = c.debt > creditLimit(st, c);
+    const keep = over ? this.safety() : this.brain.keepCash?.(this) ?? (K.repayAbove + fixed * 2);
     if (c.debt > 0 && c.cash > keep) act.repay(st, this.cid, Math.min(c.debt, c.cash - keep));
   }
   // Équipage : le niveau voulu par le cerveau (par défaut : chevronné sur les navires chers ou récents), et les points
@@ -682,31 +686,46 @@ export class Expert {
   // La promesse : le palier le plus haut que l'exercice clos (yearStats, ce que lit la réunion) aurait tenu, dans le genre
   // où il l'aurait tenu avec le plus de marge (à égalité, l'ordre du plan, brain.promise). L'appétit pour le risque fixe ce
   // qu'il ose (headroom). Le dividende, de l'argent qui sort, en dernier : quand les navires qu'il ouvre rapportent plus en
-  // un an qu'il ne coûte et que la flotte en veut plus que la limite. Aucune promesse sinon (la limite reste).
+  // un an qu'il ne coûte et que la flotte en veut plus que la limite. Aucune promesse sinon (la limite reste), sauf dans les
+  // deux cas qui suivent.
+  //
+  // Une dette au-dessus de ce que prête le plancher du pacte (PACT.floor : où tombe le plafond sans promesse, et à peu près
+  // après une promesse rompue) ne survivrait pas à un échec : la promesse se juge alors sans l'optimisme de l'appétit (R.odds
+  // ramené à 1 au plus), et ne rien promettre, qui y mène à coup sûr, ne vaut pas mieux. De même sous surveillance, dont
+  // seule une promesse tenue fait sortir : faute de mieux, la promesse prudente la plus à portée, si l'exercice clos l'aurait
+  // au moins « juste » tenue (PACT.short). Sans cela, au premier essai (2026-12-19), Lucía promettait gros sur une dette
+  // pleine, la promesse rompue lui retirait la moitié de son crédit, et Zafir restait six ans sous surveillance sans rien
+  // promettre.
   promise(stats, o, worth) {
-    const { c } = this, order = this.brain.promise || ['profit', 'respect', 'honours'];
+    const { st, c } = this, order = this.brain.promise || ['profit', 'respect', 'honours'];
     const top = o.watch ? 0 : PACT.tiers.length - 1;
+    const fragile = c.debt > PACT.floor * fleetValue(st, this.cid);
+    const odds = fragile ? Math.min(1, this.R.odds) : this.R.odds;
     for (let tier = top; tier >= 0; tier--) {
       let best = null;
       for (const kind of order) {
-        const h = this.headroom(kind, tier, stats);
+        const h = this.headroom(kind, tier, stats, odds);
         if (h >= 1 && (!best || h > best.h)) best = { kind, tier, h };
       }
       if (best) return best;
     }
     const ship = this.fleetTarget() > pactRoom(c) ? Math.max(0, this.bestListing(Infinity)?.y.yearly || 0) : 0;
     for (let tier = top; tier >= 0; tier--) {
-      if (this.headroom('dividend', tier, stats) >= 1 && tierGives(c, tier, o).ships * ship > PACT.goal.dividend[tier] * worth) return { kind: 'dividend', tier };
+      if (this.headroom('dividend', tier, stats, odds) >= 1 && tierGives(c, tier, o).ships * ship > PACT.goal.dividend[tier] * worth) return { kind: 'dividend', tier };
+    }
+    if (fragile || o.watch) {
+      const best = order.map((kind) => ({ kind, tier: 0, h: this.headroom(kind, 0, stats, odds) })).sort((a, b) => b.h - a.h)[0];
+      if (best && best.h >= PACT.short) return best;
     }
     return { kind: null, tier: null };
   }
   // Ce que l'exercice clos a fait, rapporté à ce que demande la promesse, × l'appétit pour le risque (R.odds) : à 1, ce que
   // dit l'étiquette « risqué » de la réunion (sim/pact.js risky) ; Lucía (×1,5) promet jusqu'à une fois et demie ce qu'elle a
   // fait, Hector (×0,5) la moitié. Une réputation à tenir (85 et plus) : seulement le niveau qu'on a déjà.
-  headroom(kind, tier, s) {
+  headroom(kind, tier, s, odds = this.R.odds) {
     if (kind === 'respect' && s.rep >= PACT.holdFrom) return s.rep >= PACT.hold[tier] ? s.rep / PACT.hold[tier] : 0;
     const have = kind === 'profit' ? s.profit : kind === 'respect' ? s.repGain : kind === 'honours' ? s.won : Math.max(s.profit, s.cash);
-    return (have * this.R.odds) / PACT.goal[kind][tier];
+    return (have * odds) / PACT.goal[kind][tier];
   }
   // Dédommager (sim/pact.js makeGoodPrice) : quand le prix tient dans la trésorerie au-dessus de la sécurité et coûte moins
   // que ce que rapportent en un an les navires que la limite garde (ceux du dernier palier, au rendement moyen de la flotte).
