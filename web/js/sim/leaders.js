@@ -71,7 +71,7 @@ function engine(state, ctx, c) {
   if (!m) engines.set(state, (m = new Map()));
   let x = m.get(c.id);
   if (!x || x.brain !== BRAINS[L.plan] || x.mind !== L.mind || x.ctx !== ctx) {
-    x = new Expert(state, ctx, c.id, BRAINS[L.plan], { mind: L.mind, leader: true });
+    x = new Expert(state, ctx, c.id, BRAINS[L.plan], { mind: L.mind, leader: true, risk: LEADER_ROSTER[L.id]?.risk });
     m.set(c.id, x);
   }
   return x;
@@ -123,6 +123,6 @@ function steer(state, c) {
   L.far = 0;
   L.switched = state.t;
   c.ai.leaning = PLAN_LEANING[to];
-  L.mind = { wait: L.mind.wait, idle: L.mind.idle, from: L.mind.from }; // un nouveau cerveau : ses projets repartent de zéro
+  L.mind = { wait: L.mind.wait, idle: L.mind.idle, from: L.mind.from, purse: L.mind.purse, purseM: L.mind.purseM }; // un nouveau cerveau : ses projets repartent de zéro (la bourse reste à la compagnie)
   news(state, `${R.name} (${c.name}) change de cap.`, { company: c.id });
 }

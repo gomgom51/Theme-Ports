@@ -40,7 +40,7 @@ restriction (an embargoed home port can be chosen; the AI cannot pick a seasonal
 9. `'chantier'` — `HOME.yard` → ras_laffan, haifa, yokohama, busan, gdansk
 10. `'verte'` — `HOME.green` → auckland, vancouver, sydney, mombasa
 
-(4 + 8 + 10 + 7 + 8 + 10 + 5 + 5 + 5 + 4 = 66.) Owner's pick 2026-12-18 (the leader Akinyi Odhiambo, an ex park
+(4 + 8 + 10 + 7 + 8 + 10 + 5 + 5 + 5 + 4 = 66.) Owner's pick 2026-12-18 (the leader Amani Kamau, then named Akinyi Odhiambo, an ex park
 warden, is based there): Mombasa left the Mafia for the green cities and Djibouti left « family first » for the Mafia
 (strong version); Mombasa's gang stays in its city. A saved game based in either port gets the new perk on load. Kinds 6 to 10 come from `KIND_LISTS`.
 

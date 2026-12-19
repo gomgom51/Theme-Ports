@@ -141,7 +141,7 @@ blacklisted, bigNext and bigAskAt (yearly big job: next one due, last offer, [11
 lastBuyout, sizeWarned[], riskWarned{}, hostileSeen (takeovers by size, [14](14-rivalry-takeovers.md)), domHold{since,told}, domTold
 (seas clock of « Seul maître à bord », [15](15-victories-honours.md)), seaPts (12 × 7 tonnes of laden voyages by 30-day
 block and sea, `sim/seas.js`), advisor (humans only, `null` for the computer: `{id, picked, changed, done{}, unread, log[], tip, recs[], watch{}, route, bigSaid, said{}, gangs[], course, lead}` (gangs: the ports Viktor already said trust you; course: the judge's last word; lead: the rival last named « En tête »), advisors in [15](15-victories-honours.md)), closeLog[] (`{t, f{path: closeness}}`, one a month, 13 kept, `sim/closeness.js`), month/lastMonth/total books, history[], pastShips[], brokerAlerts[], futureDone[] (on-time future contracts, trust bonus),
-ai{skill, nextFleet, daring, leaning, style (play style, `data/aistyles.js`), leader (a computer leader: `{id, plan, far, switched, mind, said{playerId: t}}`, `sim/leaders.js`, `sim/leadersay.js`; `null` for the older AI), noEmbargoUntil, pool, noTrade}`.
+ai{skill, nextFleet, daring, leaning, style (play style, `data/aistyles.js`), leader (a computer leader: `{id, plan, far, switched, mind (its brain's memory, plain objects; the plan's purse `purse` and its month `purseM`, kept when it changes plan), said{playerId: t}}`, `sim/leaders.js`, `sim/leadersay.js`; `null` for the older AI), noEmbargoUntil, pool, noTrade}`.
 
 Ship: `id, owner, type, name, builtT, condition, fuel, status, port, busyWhat, busyUntil,
 voyage{from,to,speed,closed,progress,departT,nm,eta,waitCanal,stalledUntil,storms,startCond,nsrEscort,guards (armed guards hired for this voyage)},

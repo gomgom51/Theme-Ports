@@ -17,11 +17,12 @@ import { acceptBig, bigFits } from '../bigjob.js';
 import { setLender } from '../home.js';
 import { sealedTransponder } from '../tech.js';
 import { fakeQuote } from '../survey.js';
-import { tipDark, tipDarkCheck } from '../plots.js';
+import { tipDark, tipDarkCheck, TIP_DARK } from '../plots.js';
 import { pullOf, orderOf } from '../order.js';
 import { FAMILY_MOVES, FAMILY_IDS, familyCheck, buyFamily, councilAhead } from '../family.js';
 import { m, D } from './base.js';
 
+// Les limites de risque d'un appétit neutre ; celui du dirigeant les multiplie (base.js, R.odds : Hector ×0,5 … Lucía ×1,5).
 const RISK_MAX = 0.25; // chance de fouille au-delà de laquelle on laisse une affaire
 const WORST_SHARE = 0.5; // le pire d'une affaire (amende + navire perdu) au plus cette part des actifs
 const FINE_CASH = 0.8; // l'amende payable sans la banque : au plus cette part de la trésorerie et du crédit libre
@@ -30,7 +31,6 @@ const flagOf = (p) => PORTS[p].flag;
 
 export const shadow = {
   id: 'shadow', kind: 'shadow', homes: ['bandar_abbas', 'novorossiysk', 'puerto_la_cruz', 'nampo'],
-  knobs: { debtShare: 0.5 },
   avoidEmbargo: () => false,
   finance: true,
   init(x) { x.mem = { lender: false }; },
@@ -57,7 +57,7 @@ export const shadow = {
     const ev = pay * (1 - p) - p * loss;
     const liquid = c.cash + Math.max(0, creditLimit(st, c) - c.debt);
     const missing = this.missingCountries(x).includes(flagOf(j.from));
-    if (p > (this.keepsStar(x, j.from) ? KEEP_RISK : missing ? RISK_MAX * 1.2 : RISK_MAX) || fine > FINE_CASH * liquid || loss > WORST_SHARE * Math.max(5e6, assetWorth(st, x.cid)) || ev <= 0) return null;
+    if (p > (this.keepsStar(x, j.from) ? KEEP_RISK : missing ? RISK_MAX * 1.2 : RISK_MAX) * x.R.odds || fine > FINE_CASH * liquid || loss > WORST_SHARE * Math.max(5e6, assetWorth(st, x.cid)) || ev <= 0) return null;
     return { p, ev };
   },
   // Un colis : le risque des escales et des patrouilles, l'amende à sa taille (FINE_SHARE, comme l'écran l'annonce).
@@ -68,7 +68,7 @@ export const shadow = {
     const fine = seizureFine(o.pay), worth = Math.max(5e6, assetWorth(x.st, x.cid));
     const trust = darkPort(o.from) && starAt(x.c, o.from) < MAFIA.contactsFrom; // il ouvre les contacts (★2)
     if (fine > 0.25 * worth || p * fine > 0.04 * worth) return null;
-    return p <= (trust ? 0.3 : 0.18) && o.pay * (1 - p) - p * fine > 0 ? { p } : null;
+    return p <= (trust ? 0.3 : 0.18) * x.R.odds && o.pay * (1 - p) - p * fine > 0 ? { p } : null;
   },
   shipHook(x, ship) {
     const { st, ctx } = x, here = ship.port, T = SHIP_TYPES[ship.type];
@@ -87,7 +87,7 @@ export const shadow = {
     if (E) {
       const to = E.back ? E.from : E.to;
       if (to !== here) {
-        const job = x.options(ship).find((op) => op.to === to && op.value > 0);
+        const job = x.options(ship).find((op) => op.to === to && op.profit > 0);
         if (job && x.take(ship, job)) return true;
         if (x.sail(ship, to, T.speed)) return true;
       }
@@ -119,7 +119,7 @@ export const shadow = {
         if (act.planVoyage(st, ctx, ship, o.to, T.speed).error) continue;
         if (!acceptOffer(st, ship.id, o.id).ok) continue;
         x.mem.parcelTo = o.to;
-        const job = x.options(ship).find((op) => op.to === o.to && op.value > -o.pay * 0.5);
+        const job = x.options(ship).find((op) => op.to === o.to && op.profit > -o.pay * 0.5);
         if (job && x.take(ship, job)) return true;
         if (x.sail(ship, o.to, T.speed)) return true;
         return false;
@@ -138,7 +138,7 @@ export const shadow = {
         const days = d / (24 * T.speed) + 1, eta = st.t + days * D;
         const fits = boardOf(st, x.c, p).filter((j) => j.until > eta && !chased[j.id] && (j.kind === 'sanction' ? sanctionCapable(ship, j.good) : kindCapable(ship, j.kind)));
         // la paie d'une cargaison sous sanctions dépend du navire à quai : ici, seule la chance de fouille compte
-        const ok = fits.map((j) => ({ j, r: this.darkOk(x, ship, j, j.kind === 'sanction' ? 0 : boardPay(st, x.c, j)) })).filter((o) => o.r || (o.j.kind === 'sanction' && darkDetect(ship, o.j.to, x.c, cargoSteps(st, ship), cargoCustomsK(st)) <= RISK_MAX));
+        const ok = fits.map((j) => ({ j, r: this.darkOk(x, ship, j, j.kind === 'sanction' ? 0 : boardPay(st, x.c, j)) })).filter((o) => o.r || (o.j.kind === 'sanction' && darkDetect(ship, o.j.to, x.c, cargoSteps(st, ship), cargoCustomsK(st)) <= RISK_MAX * x.R.odds));
         if (!ok.length) continue;
         const w = (missing.includes(flagOf(p)) ? 3 : 1) / (d + 1000);
         if (!best || w > best.w) best = { p, w, j: ok[0].j, eta };
@@ -181,37 +181,35 @@ export const shadow = {
   day(x) {
     const { st, c } = x;
     if (!x.mem.lender) { x.mem.lender = setLender(st, c, true).ok || true; }
-    this.fleet(x);
-    // Une autre compagnie de l'ombre tire plus fort : la dénoncer à la douane.
+    // Une autre compagnie de l'ombre tire plus fort : la dénoncer à la douane (payé par la bourse du plan).
     for (const r of st.companies) {
       if (r.id === x.cid || r.bankrupt || !r.blacklisted || pullOf(st, r.id) < pullOf(st, x.cid) * 0.8) continue;
       const sh = shipsOf(st, r.id).find((s) => s.dark && !tipDarkCheck(st, x.cid, s));
-      if (sh && c.cash > 3e6 + x.K.cushion && tipDark(st, x.cid, sh.id).ok) x.note(`dénonce la cargaison noire du ${sh.name} (${r.name})`);
+      if (sh && x.spendable() >= TIP_DARK.price && tipDark(st, x.cid, sh.id).ok) { x.spend(TIP_DARK.price, 'dénonciations'); x.note(`dénonce la cargaison noire du ${sh.name} (${r.name})`); }
     }
-    // Les coups de la famille (sim/family.js) : dès qu'ils s'ouvrent et que la caisse les paie deux fois ; le conseil acheté
-    // seulement s'il peut servir dans les six mois.
+    // Les coups de la famille (sim/family.js) : dès qu'ils s'ouvrent et que la bourse du plan les paie (« l'ombre ne regarde
+    // pas à la dépense », le propriétaire 2026-12-19 : pendant un compte à rebours, toute la trésorerie au-dessus de la
+    // sécurité) ; le conseil acheté seulement s'il peut servir dans les six mois.
     for (const id of FAMILY_IDS) {
-      if (familyCheck(st, c, id) || c.cash < FAMILY_MOVES[id].price * 2 + x.K.cushion || (id === 'conseil' && !councilAhead(st))) continue;
-      if (buyFamily(st, x.cid, id).ok) x.note(`coup de la famille : ${FAMILY_MOVES[id].name} pour ${m(FAMILY_MOVES[id].price)}`);
+      const price = FAMILY_MOVES[id].price;
+      if (familyCheck(st, c, id) || x.spendable() < price || (id === 'conseil' && !councilAhead(st))) continue;
+      if (buyFamily(st, x.cid, id).ok) { x.spend(price, 'famille'); x.note(`coup de la famille : ${FAMILY_MOVES[id].name} pour ${m(price)}`); }
     }
   },
-  // Flotte : des cargos et porte-conteneurs à transpondeur libre (avant 2030), petits et discrets ; un vraquier ou un
-  // pétrolier pour les cargaisons sous sanctions une fois la flotte lancée.
-  fleet(x) {
-    const n = x.ships.length, cap = x.shipTarget(12);
-    const budget = x.budget(true);
-    if (n >= cap || budget < 1e6) return;
-    // D'abord grandir (le meilleur rendement, transpondeur libre) ; ensuite surtout des navires capables d'affaires noires.
-    const dark = (l) => SHIP_TYPES[l.type].holds.some((h) => h === 'divers' || h === 'conteneurs');
-    const capable = (l) => !sealedTransponder({ gen: l.gen || 0 }) && (n < 5 || dark(l) || SHIP_TYPES[l.type].holds.some((h) => h === 'vrac' || h === 'liquide'));
-    x.buyUsed(budget, capable, (l, y) => y.roi * (n >= 5 && dark(l) ? 1.5 : 1));
+  // Les achats de l'armateur (base.js grow) : à transpondeur libre (avant 2030) ; une fois un tableau de gang ouvert (★3),
+  // des navires qui portent les affaires noires (cargos et porte-conteneurs, cachettes) ou les cargaisons sous sanctions
+  // (vraquiers, pétroliers), et les cargos et porte-conteneurs valent 1,5 fois leur rendement (les affaires noires paient
+  // ce que la fiche du courtier ne montre pas). Avant le 2026-12-19 : la même chose à partir du cinquième navire.
+  buyFilter(x, l) {
+    if (sealedTransponder({ gen: l.gen || 0 })) return false;
+    return !this.trusted(x).length || SHIP_TYPES[l.type].holds.some((h) => ['divers', 'conteneurs', 'vrac', 'liquide'].includes(h));
   },
+  yieldK(x, type) { return this.trusted(x).length && this.shipWish(x, type) ? 1.5 : 1; },
   // Défense : la campagne frappe plus fort avec les liens de la Mafia (front de ses navires) ; la vertu n'est plus un
   // souci ici.
   defendWith(x, t) { if (t.kind !== 'legend') x.campaign(t.c, t.kind === 'reputation' ? 'image' : 'ships', 3); },
   imageCost: () => 0,
-  speedFor: () => null,
-  wantsType: (x, type) => SHIP_TYPES[type].holds.some((h) => h === 'divers' || h === 'conteneurs'),
+  shipWish: (x, type) => SHIP_TYPES[type].holds.some((h) => h === 'divers' || h === 'conteneurs'),
   marks(x) {
     for (const f of familyIn(x.c)) x.mark(`star4_${f}`);
     for (const p of darkPorts()) { const n = starAt(x.c, p); if (n >= 2) x.mark(`star${n}_${flagOf(p)}`); }

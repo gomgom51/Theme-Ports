@@ -10,12 +10,22 @@
 //   (company.ai.leader.mind), en objets simples.
 // Le « cerveau » (domination.js, reputation.js, legend.js, shadow.js) dit ce qu'il vise ; la base fait tourner les
 // navires comme un armateur soigneux et défend la compagnie.
+// Un armateur, un plan (choix du propriétaire 2026-12-19, option A, « gagner et grandir toute la partie, le but par-dessus ») :
+// - l'armateur, le même pour tous : chaque navire prend le travail qui paie le mieux par jour, en vrai argent ; la flotte
+//   grandit tant que le navire suivant paie ses frais de siège (shipTarget), puis échange son plus faible contre un
+//   nettement meilleur ; la trésorerie de sécurité et le crédit gardé libre suivent l'appétit pour le risque du dirigeant ;
+// - le plan, un par victoire : chaque pas a un vrai prix (le bénéfice perdu face au meilleur voyage, l'allure plus lente,
+//   le navire, la campagne ou le coup acheté) et un gain sur l'échelle de proximité (sim/closeness.js). Un pas presque aussi
+//   payant que le meilleur voyage (K.tie) se prend pour rien ; les autres se paient avec la bourse du plan : le bénéfice
+//   du mois que la flotte n'emploie plus (purseMonth), tout ce qui dépasse la sécurité pendant un compte à rebours (sprint).
+// Aucun seuil à date ni somme fixe : chaque choix vient des chiffres de la compagnie.
 import { PORTS, PORT_IDS } from '../../data/ports.js';
 import { SHIP_TYPES, SURVEY } from '../../data/ships.js';
 import * as eco from '../economy.js';
 import * as act from '../actions.js';
-import { Rng, HOURS_PER_DAY } from '../util.js';
-import { shipsOf, netWorth, assetWorth, levelOf, contractById, fleetFree, fleetStep, creditLimit, fleetValue, isIdle, standing, seizureLimit } from '../core.js';
+import { Rng, HOURS_PER_DAY, dateOf } from '../util.js';
+import { shipsOf, netWorth, assetWorth, levelOf, contractById, fleetFree, fleetStep, creditLimit, fleetValue, isIdle, standing, seizureLimit, bookTotal } from '../core.js';
+import { closeness } from '../closeness.js';
 import { jobOptions, bestOutlet, carryCargo } from '../ai.js';
 import { inspectionThreshold, strictRisk, INCIDENT_BASE, wearRisk } from '../incidents.js';
 import { pointCost } from '../defects.js';
@@ -40,7 +50,7 @@ import { stormAhead, hurricaneOptions, crewPick, decideHurricane } from '../hurr
 import { yardDealOpen, takeYardDeal } from '../yarddeal.js';
 import { BUILD_OPTIONS } from '../../data/tech.js';
 import { aiMisses } from '../../data/aistyles.js';
-import { watch, counterBonus, counterReposition, counterDay, counterKeepsWorking, counterCouncil, counterDenounce } from './counter.js';
+import { watch, counterGain, counterReposition, counterDay, counterKeepsWorking, counterCouncil, counterDenounce, clockOf } from './counter.js';
 import { money } from '../format.js';
 
 export const D = HOURS_PER_DAY;
@@ -53,19 +63,22 @@ export const BASE = {
   tradeShare: 0.6, // part de la trésorerie libre engagée dans le négoce
   layupFreight: 0.9, layupDays: 14, // désarmer un navire sans rien à faire depuis deux semaines, marché bas
   cushion: 1.5e6, // trésorerie gardée à l'achat d'un navire (la banque ne doit jamais saisir)
-  debtShare: 0.5, // dette au plus cette part de la valeur de la flotte pour acheter
   repayAbove: 6e6, // rembourser au-dessus de cette trésorerie (plus deux mois de frais fixes)
   threat: 0.75, // un concurrent à 75 % d'une victoire : on agit (règle 1 : c'est l'alerte que reçoit le joueur)
-  campaignCash: 0.15, // une campagne coûte au plus cette part de la trésorerie
   campaignGap: 30, // jours au moins entre deux campagnes contre la même cible, parée ou non (sinon, une campagne parée
                    // laissait la place le lendemain à une nouvelle : la cible payait une parade par jour)
-  growYears: 2.5,  // gagner d'abord (grown) : au plus ces années avant de viser, même sans le niveau du cerveau
-  growBonus: 0.25, // pendant ce temps, ce que vaut encore la valeur que le cerveau ajoute à un voyage (vertu, records…)
-  growDebt: 0.6,   // … et la dette peut monter à cette part de la valeur de la flotte (comme la domination) pour grandir
+  tie: 0.1, // « presque aussi bien » : un pas du plan qui paie à 10 % près autant que le meilleur choix se prend pour rien
+            // (voyage, navire) ; le seul nombre neuf de l'option A (le propriétaire, 2026-12-19)
+  better: 1.4, // flotte faite : un navire n'en remplace un autre que s'il rapporte au moins 1,4 fois plus par an
 };
+// L'appétit pour le risque (choix du propriétaire 2026-12-19 : Lucía la plus audacieuse, Zafir un peu audacieux, Amani un
+// peu prudente, Hector le plus prudent) : celui du dirigeant (data/leaders.js, risk), qu'il garde quand il change de plan ;
+// un joueur expert est neutre. debt : dette au plus cette part de la valeur de la flotte ; free : part de la ligne de
+// crédit gardée libre ; months : mois de frais gardés en caisse ; odds : les limites de risque du travail louche (colis,
+// affaires noires) multipliées par ce nombre ; campaign : part de la trésorerie au plus dans une campagne.
+const RISK_NEUTRAL = { debt: 0.5, free: 0.25, months: 1, odds: 1, campaign: 0.15 };
 
 const YARD_CASH = 0.3; // part du prix d'une commande qui compte au choix du chantier (le reste revient dans la cote)
-const fleetPoints = (typeId) => Math.max(0.4, Math.sqrt(SHIP_TYPES[typeId].dwt / 50000));
 
 // Une table gardée dans un objet simple (sauvegardable) : l'interface d'une Map (get, set, has, delete) et d'un Set (add).
 const keyed = (o) => ({
@@ -76,10 +89,13 @@ const keyed = (o) => ({
 
 export class Expert {
   // opts : log (fonction : chaque décision importante), report (le relevé des outils : étapes, relevés mensuels),
-  // mind (la mémoire, un objet simple : celle d'un dirigeant vit dans la sauvegarde), leader (un dirigeant de l'IA).
-  constructor(st, ctx, cid, brain, { log = null, report = false, mind = {}, leader = false } = {}) {
+  // mind (la mémoire, un objet simple : celle d'un dirigeant vit dans la sauvegarde), leader (un dirigeant de l'IA), risk
+  // (son appétit pour le risque, data/leaders.js ; neutre sans lui).
+  constructor(st, ctx, cid, brain, { log = null, report = false, mind = {}, leader = false, risk = null } = {}) {
     this.st = st; this.ctx = ctx; this.cid = cid; this.brain = brain; this.log = log; this.report = report; this.leader = leader;
     this.K = { ...BASE, ...(brain.knobs || {}) };
+    this.R = { ...RISK_NEUTRAL, ...(risk || {}) };
+    this.spent = {}; // ce que le plan a payé ce mois-ci, par poste (le relevé)
     this.rng = null; // un dirigeant reçoit le hasard de la journée (sim/game.js) ; un expert passe par state.rng
     const M = (this.mind = mind);
     this.wait = keyed(M.wait ??= {}); // navire → heure avant laquelle on ne le regarde plus
@@ -99,11 +115,6 @@ export class Expert {
   get c() { return this.st.companies[this.cid]; }
   get ships() { return shipsOf(this.st, this.cid); }
   year() { return this.st.t / YEAR; }
-  // Gagner d'abord, viser ensuite (choix du propriétaire 2026-12-19 : « un minimum d'argent à encaisser avant de se fixer
-  // ses buts », comme le joueur de stratégie qui prend d'autres bases avant de jouer sa victoire) : tant que le bureau n'a
-  // pas le niveau brain.growLevel (index de levelOf) ni BASE.growYears passées, le cerveau joue pour le bénéfice : ses
-  // bonus pèsent K.growBonus, ses navires vont à pleine vitesse. Sans growLevel, il vise dès le premier jour.
-  grown() { const L = this.brain.growLevel; return L == null || levelOf(this.c) >= L || this.year() >= this.K.growYears; }
   // Le hasard des actions passe par la suite de la partie, comme les boutons du jeu (main.js, app.withRng) ; un dirigeant
   // reçoit celui de la journée en cours.
   withRng(fn) {
@@ -239,8 +250,13 @@ export class Expert {
     if (surveyOpen(st, ship) && this.survey(ship)) return;
     if (B.shipHook?.(this, ship)) return;
     const opts = this.options(ship);
-    const best = opts[1]?.score > 0 && this.misses() ? opts[1] : opts[0]; // raté d'un dirigeant : le deuxième meilleur
-    if (best && best.score > 0) { if (this.take(ship, best)) { this.idleSince.delete(ship.id); this.cameFrom.delete(ship.id); return; } }
+    const plan = this.choose(opts); // un pas du plan (ou d'un contre), pour rien ou payé par la bourse
+    const best = plan || (opts[1]?.score > 0 && this.misses() ? opts[1] : opts[0]); // raté d'un dirigeant : le deuxième meilleur
+    if (best && (plan || best.score > 0) && this.take(ship, best)) {
+      if (plan) this.spend(plan.cost, plan.why);
+      this.idleSince.delete(ship.id); this.cameFrom.delete(ship.id);
+      return;
+    }
     if (!canProspect(ship) && this.withRng((rng) => startProspect(st, rng, ship, ctx)).ok) return;
     if (this.reposition(ship)) return;
     if (!this.idleSince.has(ship.id)) this.idleSince.set(ship.id, st.t);
@@ -250,8 +266,9 @@ export class Expert {
     pause(12);
   }
 
-  // Les chargements d'ici : contrats et négoce (le même calcul que le capitaine à la barre, sans erreur d'estimation),
-  // puis la valeur que le cerveau y ajoute (vertu, records, hauts faits…), par jour.
+  // Les chargements d'ici : contrats et négoce (le même calcul que le capitaine à la barre, sans erreur d'estimation), en
+  // vrai argent (score : le bénéfice par jour, l'amende attendue d'un voyage risqué déduite), et ce que chacun apporte au
+  // plan (gain : la part de l'échelle de proximité gagnée, sim/closeness.js) ou à un contre (counter.js).
   options(ship) {
     const { st, ctx, c, K } = this, B = this.brain, T = SHIP_TYPES[ship.type];
     // De quoi faire le plein ici et payer un mois de frais fixes de toute la flotte avant d'engager de l'argent dans une
@@ -262,27 +279,49 @@ export class Expert {
       tradeBudget: Math.max(0, (c.cash - reserve) * (B.tradeShare ?? K.tradeShare)),
       skip: (kind, g, to, trip) => !!B.portBlocked?.(this, ship, to) || !!B.skip?.(this, ship, kind, g, to, trip),
     });
-    const out = [], grown = this.grown();
+    const out = [];
     for (const o of raw) {
       if (B.keep && !B.keep(this, ship, o)) continue;
-      o.value = o.profit + (B.bonus?.(this, ship, o) || 0) * (grown ? 1 : K.growBonus) + counterBonus(this, ship, o); // contrer le meneur (counter.js)
-      o.score = o.value / Math.max(1, o.days);
+      o.score = o.profit / Math.max(1, o.days);
+      const g = B.gain?.(this, ship, o) || 0, k = counterGain(this, ship, o);
+      o.gain = g + k;
+      o.why = k > g ? 'contre' : B.kind;
       out.push(o);
     }
     return out.sort((a, b) => b.score - a.score);
   }
+  // Le pas du plan à prendre parmi ces chargements, ou null : un voyage qui fait avancer le plan (gain) et paie presque
+  // autant que le meilleur (K.tie) ne coûte rien ; sinon il coûte ce qu'il fait perdre face au meilleur (bénéfice par jour
+  // × jours), payé par la bourse s'il y tient. Le plus de progrès par dollar d'abord.
+  choose(opts) {
+    if (!opts.length) return null;
+    const ref = Math.max(0, opts[0].score), purse = this.spendable(), tie = this.K.tie;
+    let pick = null, best = 0;
+    for (const o of opts) {
+      if (!(o.gain > 0)) continue;
+      const free = o.profit > 0 && o.score >= ref * (1 - tie);
+      const cost = free ? 0 : Math.max(0, ref * Math.max(1, o.days) - o.profit);
+      if (cost > purse) continue;
+      const r = o.gain / (cost + tie * ref * Math.max(1, o.days) + 1);
+      if (r > best) { best = r; pick = o; pick.cost = cost; }
+    }
+    return pick;
+  }
   take(ship, o) {
     const { st, ctx } = this, T = SHIP_TYPES[ship.type], B = this.brain;
-    const speed = (this.grown() && B.speedFor?.(this, ship, o)) || T.speed;
+    // Une allure plus lente que le plan paie (la vertu de la réputation) : { speed, cost }, prise si la bourse la couvre.
+    const slow = B.slow?.(this, ship, o);
+    const speed = slow && slow.cost <= this.spendable() ? slow.speed : T.speed;
     if (!this.fuelFor(ship, o.to, speed)) return false;
     if (o.kind === 'contract') {
       if (!act.acceptContract(st, ctx, ship.id, o.c.id, { speed, autoRefuel: true }).ok) return false;
       B.afterLoad?.(this, ship, o);
-      return true;
+    } else {
+      if (!act.buyCargo(st, ctx, ship.id, o.good, o.qty, o.finance).ok) return false;
+      B.afterLoad?.(this, ship, o);
+      if (!act.depart(st, ctx, ship.id, o.to, speed, true).ok) this.wait.set(ship.id, st.t + 6);
     }
-    if (!act.buyCargo(st, ctx, ship.id, o.good, o.qty, o.finance).ok) return false;
-    B.afterLoad?.(this, ship, o);
-    if (!act.depart(st, ctx, ship.id, o.to, speed, true).ok) this.wait.set(ship.id, st.t + 6);
+    if (speed !== T.speed) this.spend(slow.cost, 'allure');
     return true;
   }
   fuelFor(ship, to, speed) {
@@ -356,6 +395,7 @@ export class Expert {
     const { st, c } = this;
     if (c.bankrupt || st.over) return;
     this.treasury();
+    this.purseMonth();
     this.crew();
     this.equip();
     this.laidUp();
@@ -365,6 +405,7 @@ export class Expert {
     // Enchères et commandes annulées : les boutons du joueur ; l'IA (et donc un dirigeant) a les siens (sim/auction.js,
     // sim/yarddeal.js aiTakesDeal).
     if (c.human) { this.auction(); this.yardDeal(); }
+    this.grow(); // les navires qui paient d'abord, le plan ensuite (option A)
     this.brain.day?.(this, notes);
     this.defend();
     if (st.t % (30 * D) === 0) this.prune();
@@ -380,6 +421,58 @@ export class Expert {
     for (const k of this.threats.keys()) if (!live.has(k)) this.threats.delete(k);
   }
   monthlyFixed() { return this.ships.reduce((s, sh) => s + eco.fixedDayCost(SHIP_TYPES[sh.type], this.c.flag, sh.status, 0, sh.crew) * 30, 0); }
+
+  // ---------- L'argent : sécurité, crédit, bourse du plan (option A) ----------
+  // Les frais d'un mois quoi qu'il arrive : ceux des navires et les frais de siège du mois écoulé (ce que le joueur lit dans
+  // ses comptes : la règle qui les calcule peut changer sans toucher au cerveau).
+  costsMonth() { return this.monthlyFixed() + Math.max(0, -(this.c.lastMonth?.siege || 0)); }
+  // La trésorerie gardée pour les mauvais mois (R.months de frais), plus le coussin.
+  safety() { return this.costsMonth() * this.R.months + this.K.cushion; }
+  // Le crédit qu'on s'autorise : la ligne moins sa part gardée libre (R.free), une dette au plus R.debt de la flotte.
+  room() {
+    const { st, c, R } = this;
+    return Math.max(0, Math.min(creditLimit(st, c) * (1 - R.free) - c.debt, fleetValue(st, this.cid) * R.debt - c.debt));
+  }
+  // De quoi acheter un navire : la trésorerie au-dessus de la sécurité, plus le crédit qu'on s'autorise.
+  budget(extraDebt = true) { return Math.max(0, this.c.cash - this.safety() + (extraDebt ? this.room() : 0)); }
+  // Navires et commandes au chantier ; ce que le suivant ajouterait chaque mois aux frais de siège.
+  fleetCount() { return this.ships.length + this.st.orders.filter((o) => o.owner === this.cid).length; }
+  siegeNext() { return fleetStep(this.fleetCount() + 1, fleetFree(this.st, this.cid)); }
+  // La flotte grandit encore : sous la taille où le navire suivant paie ses frais de siège, et un navire à vendre rapporte.
+  growing() {
+    const { st } = this, B = this.brain;
+    if (this.fleetCount() >= this.shipTarget()) return false;
+    return st.used.some((l) => act.listingOpen(st, l, this.cid) && (B.buyFilter?.(this, l) ?? true) && this.yieldOf(l.type, l.age, l.condition, l.price).yearly > 0);
+  }
+  // La bourse du plan, au premier jour du mois : le résultat du mois écoulé (rachats à part), quand il est positif, que la
+  // trésorerie de sécurité est faite et que la flotte ne grandit plus (les navires qui paient passent d'abord). Jamais plus
+  // que ce que la caisse a au-dessus de la sécurité (un remboursement de la dette la réduit d'autant).
+  purseMonth() {
+    const { st, c } = this, M = this.mind, d = dateOf(st.t), key = d.getUTCFullYear() * 12 + d.getUTCMonth();
+    if (M.purseM === key) return;
+    M.purseM = key;
+    if (!this.report) this.spent = {}; // (le relevé des outils le vide à chaque feuille du mois)
+    const result = bookTotal(c.lastMonth || {}) - (c.lastMonth?.rachats || 0), spare = c.cash - this.safety();
+    if (result > 0 && spare > 0 && !this.growing()) M.purse = (M.purse || 0) + result;
+    M.purse = Math.max(0, Math.min(M.purse || 0, spare));
+  }
+  // Un compte à rebours court (le sien, ou celui d'un concurrent) : le plan et les contres peuvent prendre tout ce qui
+  // dépasse la trésorerie de sécurité (les six derniers mois d'une victoire, ou ceux qui restent pour l'empêcher).
+  sprint() {
+    const { st } = this, day = Math.floor(st.t / D);
+    if (this._sprint?.day !== day) {
+      const own = (closeness(st, this.c, this.brain.kind)?.parts.find((p) => p.key === 'hold')?.frac || 0) > 0;
+      this._sprint = { day, v: own || st.companies.some((r) => r.id !== this.cid && clockOf(st, r)) };
+    }
+    return this._sprint.v;
+  }
+  // Ce que le plan peut dépenser maintenant, et ce qu'il dépense (why : le poste, pour le relevé).
+  spendable() { const spare = Math.max(0, this.c.cash - this.safety()); return this.sprint() ? spare : Math.min(this.mind.purse || 0, spare); }
+  spend(v, why = 'plan') {
+    if (!(v > 0)) return;
+    this.mind.purse = Math.max(0, (this.mind.purse || 0) - v);
+    this.spent[why] = (this.spent[why] || 0) + v;
+  }
   treasury() {
     const { st, c, K } = this, fixed = this.monthlyFixed();
     if (c.cash < 0) act.borrow(st, this.cid, -c.cash + fixed * 0.5);
@@ -452,7 +545,7 @@ export class Expert {
   // Enchères (joueurs seulement) : un navire voulu, sous sa cote de revente.
   auction() {
     const { st, c } = this, a = st.auction;
-    if (!auctionOpen(st) || a.out.includes(this.cid) || a.leader === 'joueur' || !this.brain.wantsType?.(this, a.type)) return;
+    if (!auctionOpen(st) || a.out.includes(this.cid) || a.leader === 'joueur' || !this.brain.shipWish?.(this, a.type)) return;
     const bid = nextBid(a);
     if (bid < auctionResale(st, a) * 0.85 && c.cash > bid + this.K.cushion * 2) {
       const r = this.withRng((rng) => auctionBid(st, rng, this.cid));
@@ -463,8 +556,8 @@ export class Expert {
   // et livré en un mois, s'il rapporte, si la flotte a de la place et si le budget garde de la marge.
   yardDeal() {
     const { st, c } = this, d = st.yardDeal;
-    if (!yardDealOpen(st) || !this.brain.wantsType?.(this, d.type)) return;
-    if (this.ships.length + st.orders.filter((o) => o.owner === this.cid).length >= this.shipTarget(16)) return;
+    if (!yardDealOpen(st) || !this.brain.shipWish?.(this, d.type)) return;
+    if (this.fleetCount() >= this.shipTarget()) return;
     if (this.yieldOf(d.type, 0, 100, d.price).yearly <= 0 || d.price * 1.3 > this.budget()) return;
     const r = takeYardDeal(st, this.cid, { loan: d.price > c.cash - this.K.cushion });
     if (r.ok) this.note(`rachète un ${SHIP_TYPES[d.type].name} d'une commande annulée (${m(r.price)})`);
@@ -473,7 +566,8 @@ export class Expert {
   // tout le monde est prévenu) : la réputation parfaite qui tient (une campagne de presse la fait retomber sous 95),
   // le compte à rebours du numéro un (une campagne sur ses navires baisse sa valeur nette), la flotte fantôme prête (la
   // douane, et ses navires). Contre la légende, une campagne ne reprend aucun record : rien. Une campagne à la fois par
-  // cible (sim/plots.js), et pas pour rien : au plus une part de la trésorerie (BASE.campaignCash).
+  // cible (sim/plots.js), et pas pour rien : au plus une part de la trésorerie (R.campaign, l'appétit pour le risque), payée
+  // par la bourse du plan (toute la trésorerie au-dessus de la sécurité pendant un compte à rebours).
   defend() {
     const { st } = this;
     for (const r of st.companies) {
@@ -500,9 +594,10 @@ export class Expert {
     const last = (this.mind.campT ??= {})[target.id];
     if (last != null && st.t - last < K.campaignGap * HOURS_PER_DAY) return false;
     const price = campaignPrice(st, target.id, step);
-    if (price > c.cash * K.campaignCash || campaignCheck(st, this.cid, { target: target.id, front, step })) return false;
+    if (price > c.cash * this.R.campaign || price > this.spendable() || campaignCheck(st, this.cid, { target: target.id, front, step })) return false;
     const r = this.withRng((rng) => orderCampaign(st, rng, this.cid, { target: target.id, front, step }));
     if (r.ok) {
+      this.spend(r.price, 'campagnes');
       this.mind.campT[target.id] = st.t;
       this.note(`campagne (${front}, cran ${step}) contre ${target.name} pour ${m(r.price)}`);
     }
@@ -543,50 +638,80 @@ export class Expert {
     return { yearly, roi: yearly / (price + fix) };
   }
   // Combien de navires garder : ceux qui ne paient pas de frais de siège, plus ceux dont le pas reste sous ce que
-  // rapporte un navire (Bureau → Finances).
-  shipTarget(cap = Infinity) {
+  // rapporte un navire (Bureau → Finances). La seule taille de flotte : aucun cerveau n'en a d'autre.
+  shipTarget() {
     const free = fleetFree(this.st, this.cid), g = Math.max(0, this.c.perShip ?? 0);
     let n = free;
-    while (n < cap && fleetStep(n + 1, free) < g * 0.6) n++;
-    return Math.min(n, cap);
+    while (fleetStep(n + 1, free) < g * 0.6) n++;
+    return n;
   }
-  budget(extraDebt = true) {
-    const { st, c, K } = this;
-    const fixed = this.monthlyFixed();
-    const value = fleetValue(st, this.cid);
-    // Un quart de la ligne de crédit reste libre (carburant, réparations, une amende) : sans elle, un mauvais trimestre
-    // finit en navires saisis par la banque.
-    const share = this.grown() ? K.debtShare : Math.max(K.debtShare, K.growDebt);
-    const room = extraDebt ? Math.max(0, Math.min(creditLimit(st, c) * 0.75 - c.debt, value * share - c.debt)) : 0;
-    return Math.max(0, c.cash - K.cushion - fixed + room);
+  // Ce qu'un navire à soi rapporte par an (le même calcul que pour une annonce).
+  shipYearly(s) { return this.yieldOf(s.type, eco.ageYears(this.st, s), s.condition, Math.max(1, eco.shipValue(this.st, s))).yearly; }
+  // L'armateur : sous la taille où le navire suivant paie ses frais de siège, acheter l'occasion qui rapporte le plus par
+  // dollar, celle que veut le plan à K.tie près (brain.shipWish) ; flotte faite, améliorer. Un échange à la fois, aucune
+  // minuterie : dès que la caisse et le crédit sûr le paient. Pas pendant l'épargne d'un rachat (brain.holdFleet).
+  grow() {
+    const B = this.brain;
+    if (B.holdFleet?.(this) || this.retire.keys().length) return null;
+    const budget = this.budget(true), ok = (l) => B.buyFilter?.(this, l) ?? true;
+    const score = (l, y) => (y.roi * (B.yieldK?.(this, l.type) ?? 1)) / (B.shipWish?.(this, l.type) ? 1 - this.K.tie : 1);
+    if (this.fleetCount() < this.shipTarget()) return this.buyUsed(budget, ok, score);
+    return this.improve(budget, ok, score);
   }
-  // Acheter le meilleur navire d'occasion qui passe le filtre du cerveau (score : rendement par dollar par défaut).
-  buyUsed(budget, filter = () => true, score = null) {
-    const { st, ctx } = this;
+  // Flotte faite : son navire qui rapporte le moins par an (ni désarmé, ni déjà en vente) est vendu dès qu'il est libre, contre
+  // une occasion qui rapporte au moins K.better fois plus, payée avec sa revente. Un vieux navire que les réparations et les
+  // visites du chantier rendent mauvais finit ainsi remplacé.
+  improve(budget, ok, score) {
+    const { st } = this;
+    const kept = this.ships.filter((s) => !this.retire.has(s.id) && s.status !== 'laidup').map((s) => ({ s, y: this.shipYearly(s) }));
+    const weak = kept.sort((a, b) => a.y - b.y)[0];
+    if (!weak) return null;
+    const bar = Math.max(0, weak.y) * this.K.better;
+    const bought = this.buyUsed(budget + eco.salePrice(st, weak.s) * 0.9, ok, (l, y) => (y.yearly > bar ? score(l, y) : 0));
+    if (bought) { this.retire.add(weak.s.id); this.note(`remplacera le ${weak.s.name}`); }
+    return bought;
+  }
+  // La meilleure occasion que le budget paie et que le filtre garde (score : rendement par dollar par défaut) : { l, y, s }.
+  bestListing(budget, filter = () => true, score = null) {
+    const { st } = this;
     let best = null;
     for (const l of st.used) {
       if (!act.listingOpen(st, l, this.cid) || l.price > budget || !filter(l)) continue;
       const y = this.yieldOf(l.type, l.age, l.condition, l.price);
       if (y.yearly <= 0) continue;
       const s = score ? score(l, y) : y.roi;
-      if (s > 0 && (!best || s > best.s)) best = { l, s };
+      if (s > 0 && (!best || s > best.s)) best = { l, y, s };
     }
-    if (!best) return null;
-    const loan = best.l.price > this.c.cash - this.K.cushion;
-    const r = this.withRng((rng) => act.buyUsedShip(st, ctx, rng, this.cid, best.l.id, { loan }));
+    return best;
+  }
+  buyListing(l) {
+    const r = this.withRng((rng) => act.buyUsedShip(this.st, this.ctx, rng, this.cid, l.id, { loan: l.price > this.c.cash - this.K.cushion }));
     if (!r.ok) return null;
-    this.note(`achète un ${SHIP_TYPES[best.l.type].name} de ${Math.round(best.l.age)} ans pour ${m(best.l.price)} (${this.ships.length} navires)`);
+    this.note(`achète un ${SHIP_TYPES[l.type].name} de ${Math.round(l.age)} ans pour ${m(l.price)} (${this.ships.length} navires)`);
     return r.ship;
   }
-  // Monter en gamme : un navire plus gros remplace le plus petit (vendu dès qu'il est libre).
-  tradeUp(budget, filter = () => true) {
-    const kept = this.ships.filter((s) => !this.retire.has(s.id) && s.status !== 'laidup');
-    const small = kept.sort((a, b) => fleetPoints(a.type) - fleetPoints(b.type) || eco.shipValue(this.st, a) - eco.shipValue(this.st, b))[0];
-    if (!small) return null;
-    const room = budget + eco.salePrice(this.st, small) * 0.9;
-    const bought = this.buyUsed(room, (l) => filter(l) && fleetPoints(l.type) >= fleetPoints(small.type) * 1.4);
-    if (bought) this.retire.add(small.id);
-    return bought;
+  buyUsed(budget, filter, score) { const b = this.bestListing(budget, filter, score); return b ? this.buyListing(b.l) : null; }
+  // Un navire que veut le plan (une famille, un géant, l'Armada, une coque propre…), payé par la bourse à son vrai prix :
+  // ce qu'il fait perdre face au navire qu'il remplace (swap), face au meilleur achat (flotte à compléter), ou, flotte faite,
+  // les frais de siège qu'il ajoute moins ce qu'il rapporte ; sur `months` mois (le temps où le plan en a besoin).
+  buyPlan(filter, { swap = null, months = 12, why = 'navires', score = null } = {}) {
+    const { st } = this, B = this.brain;
+    const budget = this.budget(true) + (swap ? eco.salePrice(st, swap) * 0.9 : 0);
+    const pick = this.bestListing(budget, filter, score);
+    if (!pick) return null;
+    let yearly;
+    if (swap) yearly = this.shipYearly(swap) - pick.y.yearly;
+    else if (this.fleetCount() < this.shipTarget()) {
+      const top = this.bestListing(budget, (l) => B.buyFilter?.(this, l) ?? true);
+      yearly = top ? (top.y.roi - pick.y.roi) * pick.l.price : 0;
+    } else yearly = this.siegeNext() * 12 - pick.y.yearly;
+    const cost = Math.max(0, yearly) * (months / 12);
+    if (cost > this.spendable()) return null;
+    const ship = this.buyListing(pick.l);
+    if (!ship) return null;
+    this.spend(cost, why);
+    if (swap) this.retire.add(swap.id);
+    return ship;
   }
   // Le chantier le plus avantageux pour ce modèle (actions.YARDS, leurs spécialités). Le coefficient du chantier entre
   // dans la cote du navire (yardK) : payer moins, c'est aussi valoir moins (valeur nette, revente). Le prix ne compte
@@ -636,9 +761,12 @@ export class Expert {
       cash: Math.round(c.cash / 1e5) / 10, debt: Math.round(c.debt / 1e5) / 10, ships: this.ships.length, level: levelOf(c) + 1,
       trust: Math.round(s.confidence), virtue: Math.round(s.virtue), deeds: deedCount(c), records: recordsHeld(st, this.cid).length,
       path: Math.round(this.progress(c, this.brain.kind) * 100),
+      // la bourse du plan (k$) et ce qu'il a payé ce mois-ci, par poste (k$) : « 2 M$ de son mois de 9 M$ pour l'aide »
+      purse: Math.round((this.mind.purse || 0) / 1000), spent: Object.fromEntries(Object.entries(this.spent).map(([k, v]) => [k, Math.round(v / 1000)])),
       // le mois écoulé par poste (k$), pour voir où part l'argent
       book: Object.fromEntries(Object.entries(c.lastMonth || {}).filter(([, v]) => Math.abs(v) >= 50000).map(([k, v]) => [k, Math.round(v / 1000)])),
     });
+    this.spent = {};
   }
 
   // Pour le débogage (--dump) : la flotte navire par navire.
