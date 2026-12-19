@@ -65,11 +65,11 @@ function base(g, t, o, look = () => 0, seated = () => 1) {
     if (q < 1) g.restore();
   });
 }
-// La présidente du conseil : le corps du président du vote, sa propre tête (carré noir à mèche grise, pas de lunettes,
+// La présidente du conseil : le corps du président du vote, sa propre tête (carré noir, pas de lunettes,
 // lèvres minces, perles) : ni le président du vote, ni le banquier.
 function chair(g, t, arms) {
   chairman(g, t, arms, 0);
-  R(g, 94, 42, 13, 13, '#1e1a1a'); R(g, 95, 41, 11, 1, '#1e1a1a'); R(g, 102, 42, 3, 1, '#8a8a8a'); R(g, 104, 43, 2, 4, '#8a8a8a'); // le carré, la mèche grise
+  R(g, 94, 42, 13, 13, '#1e1a1a'); R(g, 95, 41, 11, 1, '#1e1a1a'); // le carré
   R(g, 96, 45, 9, 9, '#c68a5e'); R(g, 96, 45, 9, 2, '#1e1a1a'); R(g, 96, 47, 1, 1, '#1e1a1a'); // le visage, la frange
   R(g, 97, 48, 2, 1, '#1a1a1a'); R(g, 102, 48, 2, 1, '#1a1a1a'); R(g, 99, 52, 3, 1, '#8a4a3a'); R(g, 100, 50, 1, 1, '#a86f4c'); // les yeux plissés, les lèvres minces
   for (let i = 0; i < 4; i++) R(g, 97 + i * 2, 56, 1, 1, '#f4f0e0'); // les perles
@@ -79,10 +79,11 @@ function close(g, fn) { g.save(); g.scale(2, 2); g.translate(-50, -30); fn(); g.
 function blackCut(g, t, a, b) { const d = Math.min(Math.abs(t - a), Math.abs(t - b)); if (d < 0.12) { g.globalAlpha = 1 - d / 0.12; R(g, 0, 0, W, H, '#000'); g.globalAlpha = 1; } }
 // La croix rouge sur un navire de la feuille (q = 0..1 : le premier trait, puis le second), soulignée de sombre pour
 // rester lisible sur une coque rouge.
+// Un navire repris : barré d'un trait rouge à travers la coque, puis il pâlit en contour gris (aussi lisible sur
+// une compagnie rouge : le navire barré n'est plus à ses couleurs).
 function strike(g, x, y, q) {
-  const a = clamp01(q * 2), b = clamp01(q * 2 - 1);
-  if (a > 0) { line(g, x, y + 5, x + Math.round(5 * a), y + 5 - Math.round(5 * a), RED_D); line(g, x - 1, y + 4, x - 1 + Math.round(5 * a), y + 4 - Math.round(5 * a), RED); }
-  if (b > 0) { line(g, x, y + 1, x + Math.round(5 * b), y + 1 + Math.round(5 * b), RED_D); line(g, x - 1, y, x - 1 + Math.round(5 * b), y + Math.round(5 * b), RED); }
+  if (q >= 1) { R(g, x, y, 6, 5, PAPER); mini(g, x, y, '#8a8272', 'ghost'); }
+  const w = Math.round(8 * clamp01(q)); if (w > 0) R(g, x - 1, y + 3, w, 1, RED);
 }
 // La main au stylo (encre) ou au crayon rouge, posée sur la feuille ; px, py : la pointe.
 function pen(g, px, py, red) {
@@ -130,7 +131,7 @@ const KINDS = {
     if (zoom) close(g, draw); else { draw(); boss(g, 12, 84); }
     blackCut(g, t, 1.8, 4.6);
   },
-  // Courte : silence ; un trait rouge sous la rangée ; la feuille retourne au dossier, rien ne change.
+  // Courte : silence ; un trait rouge sous la rangée (la rompue, elle, barre les coques) ; la feuille retourne au dossier, rien ne change.
   short(g, t, o) {
     const { n } = shipsOf(o);
     const zoom = t >= 1.4 && t < 4.2;
@@ -156,7 +157,7 @@ const KINDS = {
       if (t < 4.6) {
         held(g, t, o, (i) => (i < n ? ['full'] : null));
         for (let j = 0; j < more; j++) { const q = clamp01(cross - j); if (q <= 0) continue; const i = base0 + j, x = SHEET_X + 2 + (i % 4) * 6 + (i % 4 > 1 ? 1 : 0), y = SHEET_Y + 4 + Math.floor(i / 4) * 7; strike(g, x, y, q); }
-        if (t > 2 && t < 3.8) { const j = Math.min(more - 1, Math.floor(cross)), q = cross - j, i = base0 + j; pen(g, SHEET_X + 1 + (i % 4) * 6 + Math.round(7 * q), SHEET_Y + 10 + Math.floor(i / 4) * 7 - Math.round(6 * q), true); }
+        if (t > 2 && t < 3.8) { const j = Math.min(more - 1, Math.floor(cross)), q = cross - j, i = base0 + j; pen(g, SHEET_X + 1 + (i % 4) * 6 + Math.round(8 * q), SHEET_Y + 7 + Math.floor(i / 4) * 7, true); }
       } else {
         chair(g, t, 'rest');
         const tie = t > 5, slide = ease(clamp01((t - 5.8) / 0.7));
@@ -203,9 +204,9 @@ const KINDS = {
         chair(g, t, 'hold');
         const x = 84, y = 55;
         R(g, x, y, 32, 22, PAPER); R(g, x + 31, y, 1, 22, PAPER_D); R(g, x, y, 32, 3, BOARD); R(g, x, y + 3, 32, 1, GOLD_D);
-        const icon = [ // les quatre sortes : le bénéfice (barres qui montent), le respect (l'étoile d'or), le dividende (des pièces), les honneurs (une médaille)
+        const icon = [ // les quatre sortes : le bénéfice (barres qui montent), le respect (une pierre d'or taillée), le dividende (des pièces), les honneurs (une médaille)
           (ix, iy) => { R(g, ix, iy + 3, 1, 1, '#3a7a4a'); R(g, ix + 1, iy + 2, 1, 2, '#3a7a4a'); R(g, ix + 2, iy, 1, 4, '#3a7a4a'); },
-          (ix, iy) => { R(g, ix + 1, iy, 1, 1, GOLD); R(g, ix, iy + 1, 3, 1, GOLD); R(g, ix, iy + 2, 1, 1, GOLD); R(g, ix + 2, iy + 2, 1, 1, GOLD); },
+          (ix, iy) => { R(g, ix, iy + 1, 3, 1, GOLD); R(g, ix, iy + 1, 1, 1, '#fff2b0'); R(g, ix - 1, iy + 2, 5, 1, GOLD_D); R(g, ix + 1, iy + 3, 1, 1, GOLD_D); },
           (ix, iy) => { R(g, ix, iy + 2, 3, 2, GOLD_D); R(g, ix, iy + 1, 3, 1, GOLD); R(g, ix, iy + 3, 3, 1, '#a88030'); },
           (ix, iy) => { R(g, ix + 1, iy, 1, 2, '#2c6fbb'); R(g, ix, iy + 2, 3, 2, GOLD); },
         ];
