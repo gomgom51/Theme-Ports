@@ -42,7 +42,7 @@ export function pactTab(app) {
   const n = shipsOf(state, c.id).length, limit = pactRoom(c), y = meetingYear(state);
   box.append(h('p.hint', 'Le conseil est là pour gagner de l\'argent, pas pour entendre des excuses : une promesse faite ne se change pas avant la réunion suivante. Jouez la sûreté.'));
   if (P.open) {
-    box.append(h('div.bid-banner', [h('b', '📜 Réunion des actionnaires'), ` · choisissez votre promesse avant le ${date(P.open.until, true)}, sinon aucune promesse cette année. `,
+    box.append(h('div.bid-banner', [h('b', '💼 Réunion des actionnaires'), ` · choisissez votre promesse avant le ${date(P.open.until, true)}, sinon aucune promesse cette année. `,
       h('button.btn.small.primary', { onclick: () => pactMeeting(app) }, 'Ouvrir la réunion')]));
   }
   const over = Math.max(0, n - limit);
@@ -82,7 +82,7 @@ function promiseCard(state, c) {
   const P = c.pact, p = progress(state, c);
   const pace = p.hold || p.kind === 'dividend' ? null : p.elapsed;
   return h('div.card', [h('div.card-main', [
-    h('div.card-title', `📜 Promesse : ${KIND_NAMES[P.kind]}, ${TIER_NAMES[P.tier]}`),
+    h('div.card-title', `💼 Promesse : ${KIND_NAMES[P.kind]}, ${TIER_NAMES[P.tier]}`),
     h('div.card-sub', `D'ici fin juin ${meetingYear(state)} : ${goalText(P.kind, P.tier, P.start.worth, P.hold)}.`),
     bar(p.ratio, { good: 1, warn: pace ?? 0.75, label: pace != null ? `${pctOf(Math.max(0, Math.min(1, p.ratio)))} fait, ${pctOf(pace)} de l'exercice passé` : '' }),
     h('div.card-sub', { class: p.behind ? 'warn-text' : '' }, p.kind === 'dividend'
@@ -134,7 +134,7 @@ export async function pactMeeting(app) {
   const { verdict, stats, start } = P.open;
   const year = dateOf(state.t).getUTCFullYear() + (dateOf(state.t).getUTCMonth() >= PACT.month ? 0 : -1);
   return dialog({
-    title: `📜 Réunion des actionnaires · fin juin ${year}`, wide: true, cls: 'pact-meeting',
+    title: `💼 Réunion des actionnaires · fin juin ${year}`, wide: true, cls: 'pact-meeting',
     buttons: [{ label: 'Plus tard', value: null, kind: 'ghost' }],
     body: (close) => {
       const wrap = h('div');
@@ -195,7 +195,7 @@ export function pactIntroText(state, c) {
 }
 export function pactIntroDialog(app) {
   return dialog({
-    title: '📜 Réunion des actionnaires', cls: 'pact-meeting', body: h('div', pactIntroText(app.state, app.company())),
+    title: '💼 Réunion des actionnaires', cls: 'pact-meeting', body: h('div', pactIntroText(app.state, app.company())),
     buttons: [{ label: 'Bureau', value: 'office', kind: 'ghost' }, { label: 'Compris', value: true, kind: 'primary' }],
   });
 }
@@ -205,7 +205,7 @@ export function pactLine(c) {
   const P = c.pact;
   if (!P || P.stage === 'charter' || P.stage === 'legacy') return null;
   return h('div.small.muted', [
-    h('span', P.kind ? `📜 Pacte : ${TIER_NAMES[P.tier]}, ${KIND_NAMES[P.kind]}` : '📜 Pacte : aucune promesse'),
+    h('span', P.kind ? `💼 Pacte : ${TIER_NAMES[P.tier]}, ${KIND_NAMES[P.kind]}` : '💼 Pacte : aucune promesse'),
     P.last ? h('span', ` · dernière promesse ${GRADE_NAMES[P.last.grade]}`) : null,
     P.watch ? h('span', ' · sous surveillance') : null,
   ]);
@@ -214,7 +214,7 @@ export function pactLine(c) {
 // Après un rachat (Bureau → Concurrents) : la flotte au-delà du pacte, et la part que prendraient les actionnaires.
 export function pactAfter(c, after) {
   const k = after - pactRoom(c);
-  return k > 0 ? h('span.warn-text', ` 📜 Pacte : ${pactRoom(c)} navires ; ${k} de plus, les actionnaires prendraient ${pctOf(cutShare(k))} du bénéfice du mois.`) : null;
+  return k > 0 ? h('span.warn-text', ` 💼 Pacte : ${pactRoom(c)} navires ; ${k} de plus, les actionnaires prendraient ${pctOf(cutShare(k))} du bénéfice du mois.`) : null;
 }
 
 // ---------- Les films du pacte (ui/pactscene.js, scène « pact », fil des scènes) ----------
