@@ -12,7 +12,7 @@
 //  'makegood' — réparer : votre chèque glisse sur la table, le président le prend sans un mot ; deux croix rouges sur trois s'effacent ;
 //  'pick'     — le choix : la carte du pacte, quatre sortes sur trois paliers ; la case choisie reçoit le tampon à vos couleurs ;
 //  'letter'   — la lettre du conseil : sur votre bureau, l'enveloppe au sceau du conseil, la lettre : l'objectif, l'écart, le prix.
-import { W, H, hash, clamp01, ease, R, line } from './pixel.js';
+import { W, H, hash, clamp01, ease, R } from './pixel.js';
 import { room, sitter, table, chairman, SEATS, shade, emblem } from './votescene.js';
 
 const PAPER = '#f1ead8', PAPER_D = '#d8cfb8', INK = '#1a1a1a', RED = '#c0392b', RED_D = '#4a0e0e', FOLDER = '#23272e', GOLD = '#f2cf4a', GOLD_D = '#c9a24a';
