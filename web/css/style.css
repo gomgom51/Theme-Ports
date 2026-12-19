@@ -538,6 +538,8 @@ html.no-motion .so-float.gone { display: none; }
   transform: rotate(-6deg); opacity: 0.88; white-space: nowrap; cursor: help; vertical-align: 1px;
 }
 .panel-title-row .embargo-stamp { font-size: 14px; padding: 4px 8px 3px; }
+/* Navire suivant de la même flotte (Tab) : juste après le nom, et après le tampon Embargo s'il y en a un. */
+.panel-title-row .ship-next { flex: none; font-size: 15px; }
 /* Dessin juste après le nom et le sous-titre (plaque d'un port) : le bloc du nom ne s'étire plus, les boutons restent à droite. */
 .panel-head.has-art .panel-titles { flex: 0 1 auto; }
 .panel-head.has-art .panel-actions { margin-left: auto; }
