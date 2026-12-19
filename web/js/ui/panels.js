@@ -42,6 +42,7 @@ import { portSearchPanel } from './portsearch.js';
 import { advisorPanel } from './advisors.js';
 import { onOfficeArt } from './officepx.js';
 import { pendingList, clientLine, loyaltyDots } from './payment.js';
+import { typePick } from './cargolist.js';
 import { marketTrendTag } from './intel.js';
 import { seesTrends, insuranceK, loanCut, yardK, PERKS } from '../sim/perks.js';
 import { CLIENTS } from '../data/clients.js';
@@ -163,7 +164,7 @@ export function fleetPanel(app) {
       const T = SHIP_TYPES[s.type];
       return h('button.row.selectable.with-thumb', { onclick: () => { app.open('ship', s.id); app.focusShip(s.id); } }, [
         h('span.thumb', { html: artForShip(state, s, { sky: false, slot: 'thumb' }) }),
-        h('span.grow', [h('b.nm', s.name), embargoStamp(state, s), ordersBadge(s), h('span.muted.small', ` ${T.name}`), h('div.small.muted', shipStatusText(state, ctx, s)), shipRoute(state, ctx, s, true)]),
+        h('span.grow', [h('b.nm', s.name), embargoStamp(state, s), ordersBadge(s), ' ', typePick(state, 'span.muted.small', T.name, s.type, { gen: s.gen || 0, key: `f${s.id}` }), h('div.small.muted', shipStatusText(state, ctx, s)), shipRoute(state, ctx, s, true)]),
         fleetGauges(state, ctx, s),
       ]);
     })));
@@ -172,7 +173,7 @@ export function fleetPanel(app) {
     body.append(h('h3', `En construction (${orders.length})`));
     body.append(h('div.list.compact', orders.map((o) => h('button.row.selectable.with-thumb', { onclick: () => buildWindow(app, o.id) }, [
       h('span.thumb', { html: buildArt(app, o, 'thumb') }),
-      h('span.grow', [h('b', o.name || 'Sans nom'), h('span.muted.small', ` ${SHIP_TYPES[o.type].name}`),
+      h('span.grow', [h('b', o.name || 'Sans nom'), ' ', typePick(state, 'span.muted.small', SHIP_TYPES[o.type].name, o.type, { gen: o.gen || 0, key: `o${o.id}` }),
         o.gen >= TECH_START + 1 ? h('span.tag', `génération ${o.gen}`) : null,
         o.opts.length ? h('span.small', { title: o.opts.map(optionName).join(', ') }, ` ${o.opts.map((x) => BUILD_OPTIONS[x].icon).join(' ')}`) : null]),
       h('span.build-progress', [h('span.muted.small', `${portName(o.yard)}, livraison le ${date(o.due, true)}`), bar(buildShare(state, o), { good: 0, warn: 0 })]),
@@ -434,7 +435,7 @@ function usedTab(app) {
       return h(`div.card.with-art.listing-${l.id}`, { class: p.ok ? '' : 'disabled' }, [
         h('button.card-art', { title: 'Inspecter le navire', 'aria-label': `Inspecter le ${l.name}`, onclick: buy, html: shipMarkup(l.type, { ...look, slot: 'card', room: BOTTLE }) }),
         h('div.card-main', [
-          h('div.card-title', [alerted(l) ? h('span.tag.good', '🔔 votre alerte') : null, h('span.nm', l.name), h('span.tag', T.name), l.gen ? h('span.tag', `génération ${l.gen}`) : null, mine ? h('span.tag.good', `réservé pour vous · ${Math.ceil((l.forUntil - state.t) / 24)} j`) : null]),
+          h('div.card-title', [alerted(l) ? h('span.tag.good', '🔔 votre alerte') : null, h('span.nm', l.name), typePick(state, 'span.tag', T.name, l.type, { gen: l.gen || 0, key: `l${l.id}` }), l.gen ? h('span.tag', `génération ${l.gen}`) : null, mine ? h('span.tag.good', `réservé pour vous · ${Math.ceil((l.forUntil - state.t) / 24)} j`) : null]),
           // La note de dégustation d'Augustin (ui/broker.js), tirée de ce que la carte montre.
           brokerTaste(l, listingVisit(state, l), listingRisk(state, look).level, tasted),
           h('div.card-sub', typeSpecs(T, l.gen ? { type: l.type, gen: l.gen, opts: [] } : null)),
@@ -486,7 +487,7 @@ function newTab(app) {
     box.append(h('div.card.with-art', { class: p.ok ? '' : 'disabled' }, [
       h('button.card-art', { title: 'Inspecter', 'aria-label': `Inspecter : ${T.name}`, onclick: order, html: shipMarkup(id, { ...look, slot: 'card' }) }),
       h('div.card-main', [
-        h('div.card-title', [T.name, h('span.tag', T.category)]),
+        h('div.card-title', [T.name, typePick(state, 'span.tag', T.category, id, { gen, key: 'neuf' })]),
         h('div.card-sub', T.blurb),
         h('div.card-sub.muted', typeSpecs(T, model)),
         p.why,
@@ -634,7 +635,7 @@ function sellTab(app) {
     const v = eco.salePrice(state, s), aid = eco.aidOwed(state, s);
     return h('div.card', { class: can ? '' : 'disabled' }, [
       h('div.card-main', [
-        h('div.card-title', [h('span.nm', s.name), h('span.tag', SHIP_TYPES[s.type].name)]),
+        h('div.card-title', [h('span.nm', s.name), typePick(state, 'span.tag', SHIP_TYPES[s.type].name, s.type, { gen: s.gen || 0, key: `v${s.id}` })]),
         h('div.card-sub', `${num1(eco.ageYears(state, s))} ans · état ${pct(s.condition)} · ${shipStatusText(state, ctx, s)}`),
         aid > 0 ? h('div.card-sub.muted', `Aide de l'État à rembourser : ${money(aid)} (déjà déduite)`) : null,
         can ? null : h('div.card-why', 'Doit être à quai, inoccupé et vide.'),
