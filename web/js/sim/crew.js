@@ -2,7 +2,7 @@
 // confirmé ou chevronné) ; à chaque palier, le joueur choisit une spécialité (trois niveaux
 // au plus, six points en tout : de quoi monter deux spécialités au maximum). L'équipage reste avec son navire.
 import { CREW_LEVELS } from '../data/ships.js';
-import { pctOf } from './format.js';
+import { pctOf, numMax2 } from './format.js';
 import { crewStart } from './perks.js';
 import { EQUIPMENT } from '../data/equipment.js';
 import { DEFECT, PARTS } from '../data/defects.js';
@@ -23,12 +23,12 @@ export const STOWAGE = { hold: 0.02, fees3: 0.25 };
 export const FIGHTERS = { wire: 2, reward: 0.6 };
 // Usure de chaque partie du navire (carnet d'avaries, choix du propriétaire 2026-12-19) : − `wear` par niveau, la coque et
 // le pont pour les spécialistes de l'entretien, les machines pour les mécaniciens experts ; `speed` : vitesse en plus
-// des mécaniciens, par niveau (1,5 % avant, un peu moins depuis qu'ils usent aussi moins les machines).
-export const CREW_CARE = { wear: 0.06, speed: 0.01 };
+// des mécaniciens, par niveau (1,5 % avant ; 1,25 % depuis qu'ils usent aussi moins les machines, choix du propriétaire).
+export const CREW_CARE = { wear: 0.06, speed: 0.0125 };
 export const SKILLS = {
   combat: { name: 'Combattants', icon: '🪖', text: `Défense contre les pirates : +0,6 à l'abordage et au combat à bord, par niveau. Niveau ${FIGHTERS.wire} : ils posent eux-mêmes des barbelés. Niveau 3 : pour chaque attaque repoussée, les assureurs vous versent ${pctOf(FIGHTERS.reward)} de ce qu'un pillage leur aurait coûté, si le navire est assuré. Dans une bagarre sur les quais, l'équipage qui a le plus de combattants l'emporte.` },
   entretien: { name: 'Spécialistes de l\'entretien', icon: '🧹', text: `La coque et le pont s'usent ${pctOf(CREW_CARE.wear)} moins vite, par niveau. Ils disent si réparer ici vaut le coup, et où réparer au mieux. Niveau 3 : réparations faites en ${FAST_REPAIR_HOURS} h, et l'équipage répare lui-même une avarie mineure du pont tous les ${DEFECT.crewDays} jours.` },
-  mecanique: { name: 'Mécaniciens experts', icon: '🛠', text: `+${pctOf(CREW_CARE.speed)} de vitesse au même régime (le voyage consomme donc moins) et des machines qui s'usent ${pctOf(CREW_CARE.wear)} moins vite, par niveau. Ils disent si le plein vaut le coup ici. Niveau 3 : plein automatique au départ quand c'est une bonne affaire.` },
+  mecanique: { name: 'Mécaniciens experts', icon: '🛠', text: `+${numMax2(CREW_CARE.speed * 100)} % de vitesse au même régime (le voyage consomme donc moins) et des machines qui s'usent ${pctOf(CREW_CARE.wear)} moins vite, par niveau. Ils disent si le plein vaut le coup ici. Niveau 3 : plein automatique au départ quand c'est une bonne affaire.` },
   contrebande: { name: 'Contrebandiers', icon: '🥷', text: 'Les colis cachés sont 12 % moins souvent trouvés, par niveau.' },
   logistique: { name: 'Logisticiens', icon: '🦺', text: `Chargement et déchargement 8 % plus rapides et ${pctOf(STOWAGE.hold)} de capacité en plus (des cales mieux rangées), par niveau. Niveau 3 : droits de port réduits de ${pctOf(STOWAGE.fees3)}.` },
   negociation: { name: 'Beaux parleurs', icon: '💬', text: `Pénalités, réserves, retenues et renégociations à l'encaissement réduites de ${pctOf(TALK.cut)}, par niveau (le reçu dit ce qu'ils ont sauvé). Niveau 3 : démarchage immédiat, avec ${pctOf(TALK.prospect3)} de chances en plus ; un litige abusif réglé sur place ; les retards de paiement réduits de moitié.` },

@@ -12,7 +12,7 @@ import { equipPrice } from '../sim/equipment.js';
 import { stepsUpTo } from '../sim/tech.js';
 import { rank, crewMaxed, crewWire, skillWear, skillSpeed, skillHandling, skillDefence, skillConceal, SKILLS, STOWAGE, FIGHTERS, MAX_RANK, FAST_REPAIR_HOURS } from '../sim/crew.js';
 import { optionName, optionWhat } from './tech.js';
-import { h, pctOf, num1, numMax1 } from './dom.js';
+import { h, pctOf, num1, numMax2 } from './dom.js';
 
 // L'image d'un équipement (les gardes armés en ont une aussi : la case de l'appareillage n'en montre pas).
 const PIC = { citadelle: 'protection' };
@@ -77,7 +77,7 @@ export function shipBuffs(ship) {
     crew.push({ icon: SKILLS.logistique.icon, name: lv('logistique'), what: top('logistique') ? `capacité +${hold}, chargement −${load}, droits de port −${pctOf(STOWAGE.fees3)}` : `capacité +${hold}, chargement −${load}` });
   }
   if (r('entretien')) crew.push({ icon: SKILLS.entretien.icon, name: lv('entretien'), what: top('entretien') ? `coque et pont : usure −${pctOf(1 - skillWear(ship, 'coque'))}, réparations en ${FAST_REPAIR_HOURS} h, une avarie mineure du pont réparée tous les ${DEFECT.crewDays} j` : `coque et pont : usure −${pctOf(1 - skillWear(ship, 'coque'))}` });
-  if (r('mecanique')) crew.push({ icon: SKILLS.mecanique.icon, name: lv('mecanique'), what: `vitesse +${numMax1((skillSpeed(ship) - 1) * 100)} %, usure des machines −${pctOf(1 - skillWear(ship, 'machines'))}` });
+  if (r('mecanique')) crew.push({ icon: SKILLS.mecanique.icon, name: lv('mecanique'), what: `vitesse +${numMax2((skillSpeed(ship) - 1) * 100)} %, usure des machines −${pctOf(1 - skillWear(ship, 'machines'))}` });
   if (r('combat')) {
     const def = num1(skillDefence(ship)), wire = crewWire(ship), prime = pctOf(FIGHTERS.reward);
     crew.push({ icon: SKILLS.combat.icon, name: lv('combat'), what: top('combat')

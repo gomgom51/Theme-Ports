@@ -15,7 +15,7 @@ import { underWarranty, selfRepairMax } from '../sim/tech.js';
 import { rank, SKILLS, skillWear, skillSpeed, skillHandling, MAX_RANK, FAST_REPAIR_HOURS } from '../sim/crew.js';
 import { ageYears, repairIndex } from '../sim/economy.js';
 import { portName } from '../sim/core.js';
-import { h, money, duration, dialog, pctOf, numMax1 } from './dom.js';
+import { h, money, duration, dialog, pctOf, numMax1, numMax2 } from './dom.js';
 
 // ---------- Les effets, en ×N et en phrase ----------
 const x = (k) => `×${numMax1(k)}`;
@@ -71,7 +71,7 @@ function benefits(ship) {
   }
   if (has(ship, 'economiseur')) add('machines', E.economiseur.icon, `Hélice et peinture économes : carburant −${pctOf(1 - E.economiseur.mods.burn)}`);
   if (has(ship, 'rotors')) add('machines', E.rotors.icon, `Rotors à vent : carburant −${pctOf(1 - E.rotors.mods.burn)}`);
-  if (r('mecanique')) add('machines', SKILLS.mecanique.icon, `Mécaniciens experts : usure −${pctOf(1 - skillWear(ship, 'machines'))}, vitesse +${numMax1((skillSpeed(ship) - 1) * 100)} %`);
+  if (r('mecanique')) add('machines', SKILLS.mecanique.icon, `Mécaniciens experts : usure −${pctOf(1 - skillWear(ship, 'machines'))}, vitesse +${numMax2((skillSpeed(ship) - 1) * 100)} %`);
   if (has(ship, 'citadelle')) add('pont', E.citadelle.icon, 'Protection anti-pirates : abordages repoussés');
   if (r('logistique')) add('pont', SKILLS.logistique.icon, `Logisticiens : chargement et déchargement −${pctOf(1 - skillHandling(ship))}`);
   if (r('entretien')) {
