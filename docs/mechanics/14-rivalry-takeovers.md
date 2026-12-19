@@ -44,7 +44,7 @@ The player picks **where** (front) and **how far** (step):
   old `CAMPAIGN.mafia` per infamy point is gone). In a joint campaign each payer brings its own ties for its half (the average).
   Price, parry and leak odds are unchanged. Shown on the ships tile (« Vos liens : +N % », or « Plus fort avec des
   étoiles chez les gangs »; the rule in its tooltip) and as a line under the forecast; the victim's rumour range includes it
-  (`p.mafia`, kept on the campaign). The payers' hit notes carry `hit.mafia`. Image front: `image` [0, 4, 8, 12, 30] points over the campaign. The forecast
+  (`p.mafia`, kept on the campaign). The payers' hit notes carry `hit.mafia`. Image front: `image` [0, 4, 8, 12, 30] points over the campaign, halved against a holder of « Grand pavois » (`pressK`, fixed at launch; [15](15-victories-honours.md)). The forecast
   (`campaignForecast`) shows the range before paying; every hit is a booked amount on a real ship, so it cannot be
   dodged and the promise is exact.
 - Each hit is reported to both sides (`campaignHit` notes: the victim without the attacker's name) and logged on the

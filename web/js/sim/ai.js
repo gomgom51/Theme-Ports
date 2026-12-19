@@ -32,7 +32,7 @@ import { SEA_RULE, seaShares, seaReach, seaChaser } from './seas.js';
 import { seaOf } from './regions.js';
 import { VICTORY, victoryOn } from './victory.js';
 import { pointCost, partOf } from './defects.js';
-import { SHOW, showOf, showOpen, entered, reachT, leaveShow } from './boatshow.js';
+import { SHOW, showOf, showOpen, entered, reachT, leaveShow, afterRepair, showAnchors } from './boatshow.js';
 
 const D = HOURS_PER_DAY;
 // Tempérament : bâtisseur (records), vertueux (hauts faits, réputation), conquérant (rachats, coups),
@@ -301,12 +301,21 @@ export function aiShipIdle(state, ctx, rng, ship) {
   ship.aiWait = state.t + rng.int(18, 48);
 }
 
-function aiShowMove(state, ctx, ship) {
+// Un inscrit au défilé du salon naval (sim/boatshow.js) : à moins de SHOW.aiLead jours (trajet compris), il ne prend plus
+// de fret et y va ; à quai, coque et pont remis en état s'il en a le temps, puis il attend. Aussi pour les dirigeants
+// (sim/leaders.js leaderShipIdle). true : le navire a reçu sa consigne.
+export function aiShowMove(state, ctx, ship) {
   if (ship.cargo || !showOpen(state) || !entered(state, ship)) return false;
   const S = showOf(state), at = reachT(state, ctx, ship, S.port);
   if (at == null || at > S.t) { leaveShow(state, ship.owner, ship.id); return false; }
   if (S.t - at > SHOW.aiLead * HOURS_PER_DAY) return false; // pas encore : il travaille
-  if (ship.port === S.port) { ship.aiWait = Math.min(S.t + 1, state.t + 2 * HOURS_PER_DAY); return true; }
+  if (ship.port === S.port) {
+    // À quai au salon : la coque et le pont remis en état s'il en a le temps (sim/boatshow.js afterRepair), puis il attend.
+    const fix = afterRepair(state, ship, S.port);
+    if (fix && fix.r.anchors > showAnchors(state, ship).anchors && state.t + fix.q.hours < S.t && act.repair(state, ship.id, 100, fix.q.ids).ok) return true;
+    ship.aiWait = Math.min(S.t + 1, state.t + 2 * HOURS_PER_DAY);
+    return true;
+  }
   return act.depart(state, ctx, ship.id, S.port, SHIP_TYPES[ship.type].speed, true).ok;
 }
 

@@ -923,9 +923,9 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .bs-art > * { width: 100%; height: auto; }
 .bs-name { font-family: var(--stencil); font-size: 17px; letter-spacing: 0.03em; color: var(--ink); line-height: 1.15; }
 .bs-type { font-size: 12px; color: var(--muted); }
-.bs-anc { white-space: nowrap; font-size: 17px; letter-spacing: 1px; }
-.bs-anc .dim { filter: grayscale(1); opacity: 0.28; }
-.bs-anc .fav { margin-left: 0.7em; filter: drop-shadow(0 0 2px #d9a92e); }
+.bs-anc { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; font-size: 20px; vertical-align: middle; }
+.bs-anc img { height: 1em; width: auto; }
+.bs-anc .fav { margin-left: 0.7em; }
 .bs-anc.no { font-size: 12px; font-weight: 700; color: var(--bad); text-transform: uppercase; letter-spacing: 0.05em; }
 .bs-tags { display: flex; flex-wrap: wrap; gap: 4px; }
 .bs-tag { font-size: 11.5px; padding: 1px 7px; border-radius: 999px; background: var(--paper-2); border: 1px solid var(--line); color: var(--ink-2); }
@@ -933,12 +933,12 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .bs-tag.ok { color: var(--good); }
 .bs-tag.eng { color: var(--muted); font-style: italic; }
 .bs-fix { margin-top: 3px; font-size: 12px; color: var(--ink-2); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-.bs-fix .bs-anc { font-size: 13px; }
+.bs-fix .bs-anc { font-size: 15px; }
 .bs-eta { font-size: 12.5px; color: var(--ink-2); }
 .bs-eta .bad { color: var(--bad); }
 .bs-eta .good { color: var(--good); font-weight: 700; }
 .bs-gain { font-weight: 700; color: var(--good); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
-.bs-deed { display: flex; align-items: center; gap: 12px; padding: 6px 14px; border: 1px solid #b07a14; border-radius: 10px; background: url('vic/marble.svg') #f7f3ea; color: var(--navy); font-size: 13.5px; }
+.bs-deed { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid #b07a14; border-radius: 10px; background: linear-gradient(rgba(247, 243, 234, 0.72), rgba(247, 243, 234, 0.72)), url('vic/marble.svg') #f7f3ea; color: var(--navy); font-size: 13.5px; }
 .bs-deed > span:nth-child(2) { flex: 1; }
 .bs-deed .good { color: var(--good); }
 .bs-bar { width: 140px; height: 8px; border-radius: 4px; background: rgba(30, 58, 85, 0.15); overflow: hidden; flex: none; }

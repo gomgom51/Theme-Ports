@@ -1,10 +1,10 @@
 // Le défilé du salon naval à l'écran (sim/boatshow.js) : la fenêtre des inscriptions, la carte de la colonne des
 // opportunités, la ligne des notifications importantes, et les résultats dans la fenêtre du salon naval (ui/tech.js).
-// Les ancres ⚓ notent l'allure d'un navire (pas l'étoile d'or, qui est la réputation).
+// Les ancres notent l'allure d'un navire (pas l'étoile d'or, qui est la réputation) : dessins web/img/salon/
+// (tools/icons/salon.mjs), pleine, vide, et celle du coup de cœur du jury.
 import { SHIP_TYPES } from '../data/ships.js';
-import { PORTS } from '../data/ports.js';
 import { TECH_TRUST } from '../data/tech.js';
-import { SHOW, showOf, showOpen, entriesOf, showAnchors, reachT, canEnter, enterShow, leaveShow } from '../sim/boatshow.js';
+import { SHOW, showOf, showOpen, entriesOf, showAnchors, afterRepair, reachT, canEnter, enterShow, leaveShow } from '../sim/boatshow.js';
 import { HONOURS, DEEDS, hon } from '../sim/honours.js';
 import { shipsOf, portName } from '../sim/core.js';
 import { defectName } from '../sim/defects.js';
@@ -26,7 +26,10 @@ const favWhy = (ids) => (ids?.length ? ids.map((id) => FAV_WHY[id]).join(', ') :
 export function anchorRow(n, refused = false, fav = false) {
   if (refused) return h('span.bs-anc.no', 'refusé');
   const own = fav ? n - 1 : n;
-  return h('span.bs-anc', { title: fav ? `${n} ⚓, dont le coup de cœur du jury` : `${n} ⚓ sur 5` }, [h('span', '⚓'.repeat(own)), h('span.dim', '⚓'.repeat(Math.max(0, 5 - own))), fav ? h('span.fav', '⚓') : null]);
+  const pic = (k, cls = '') => h('img', { src: `img/salon/${k}.svg`, alt: '', class: cls, draggable: 'false' });
+  return h('span.bs-anc', { title: fav ? `${n} ⚓, dont le coup de cœur du jury` : `${n} ⚓ sur 5` }, [
+    ...Array.from({ length: own }, () => pic('ancre')), ...Array.from({ length: Math.max(0, 5 - own) }, () => pic('ancre-vide')), fav ? pic('ancre-favori', 'fav') : null,
+  ]);
 }
 // Le détail d'une note, au survol : allure, âge, électrique.
 function anchorsWhy(r) {
@@ -46,15 +49,8 @@ function shipRow(app, S, ship, mine, redraw) {
   const tags = r.seen.length ? r.seen.map((e) => h('span.bs-tag', { class: e.s || e.id === 'rouille_vue' ? 'bad' : '' }, defectName(e))) : [h('span.bs-tag.ok', 'Coque et pont nets')];
   if (r.engines) tags.push(h('span.bs-tag.eng', { title: 'Les machines ne se voient pas du quai.' }, `machines : ${r.engines} avarie${r.engines > 1 ? 's' : ''}, sans effet`));
   // Ce qu'une réparation au port du salon changerait (coque et pont seulement), au prix du chantier.
-  let fix = null;
-  if (r.seen.length && PORTS[S.port].repair) {
-    const q = eco.repairCost(state, ship, S.port, 100, r.seen.map((e) => e.id));
-    if (q?.jobs?.length) {
-      const done = new Set(q.jobs.filter((j) => j.how === 'fix').map((j) => j.id));
-      const after = showAnchors(state, ship, (ship.defects || []).filter((e) => !done.has(e.id)).map((e) => (q.jobs.some((j) => j.id === e.id && j.how === 'patch') ? { ...e, s: 0 } : e)));
-      if (after.anchors > r.anchors) fix = h('div.bs-fix', [`🔧 Réparé à ${portName(S.port)} avant le défilé : ${q.warranty ? 'gratuit (garantie)' : money(q.cost)} · ${Math.max(1, Math.ceil(q.hours / D))} j → `, anchorRow(after.anchors)]);
-    }
-  }
+  const after = afterRepair(state, ship, S.port);
+  const fix = after && after.r.anchors > r.anchors ? h('div.bs-fix', [`🔧 Réparé à ${portName(S.port)} avant le défilé : ${after.q.warranty ? 'gratuit (garantie)' : money(after.q.cost)} · ${Math.max(1, Math.ceil(after.q.hours / D))} j → `, anchorRow(after.r.anchors)]) : null;
   const eta = at == null ? h('span.bad', 'ne peut pas y aller') : !inTime ? h('span.bad', `trop loin : ${Math.ceil((at - state.t) / D)} j`)
     : h('span', [ship.status === 'port' && ship.port === S.port ? 'à quai ici ' : `à quai dans ${Math.max(1, Math.ceil((at - state.t) / D))} j `, h('span.good', '✓')]);
   const full = !on && mine.length >= SHOW.max;
@@ -85,7 +81,7 @@ export function boatShowDialog(app) {
       .sort((a, b) => (mine.includes(b.s.id) - mine.includes(a.s.id)) || ((a.at != null && a.at <= S.t ? 0 : 1) - (b.at != null && b.at <= S.t ? 0 : 1)) || b.r.anchors - a.r.anchors);
     const rivals = state.companies.filter((c) => c.id !== cid && !c.bankrupt && entriesOf(state, c.id).length);
     const wins = hon(me).showWins || 0, deed = !!hon(me).deeds?.pavois;
-    wrap.replaceChildren(
+    wrap.replaceChildren(...[
       h('div.bs-when', [
         h('span.bs-chip', `⏳ 1er janvier ${S.year} · dans ${Math.max(0, Math.ceil((S.t - state.t) / D))} j`),
         h('span.bs-chip', '⏰ À quai avant le 1er janvier'),
@@ -96,16 +92,16 @@ export function boatShowDialog(app) {
       h('div.bs-scale', [
         h('div.bs-step', [h('b', 'Allure : coque et pont'), h('span', [anchorRow(3), ' aucune avarie']), h('span', [anchorRow(2), ' une ou deux légères']), h('span', [anchorRow(1), ' trois ou plus']), h('span.bad', 'Refusé : une grave, ou « Coque rouillée à vue »')]),
         h('div.bs-step', [h('b', 'Âge et propulsion'), h('span', `Moins de ${TECH_TRUST.recentYears} ans : +1 ⚓`), h('span', `${SHOW.oldYears} ans et plus : −1 ⚓`), h('span', 'Électrique ⚡ : +1 ⚓'), h('span.muted', 'Les machines ne se voient pas du quai.')]),
-        h('div.bs-step', [h('b', 'Vertu'), h('span', `💚 +${numMax1(SHOW.perAnchor)} par ⚓, ${SHOW.virtueMax} au plus par navire`), h('span', `🚩 Pavillon d'honneur : le plus d'ancres en tout, 💚 +${SHOW.prize} et la une du journal`), h('span', `❤ Coup de cœur du jury : un navire, ⚓ +1 et 💚 +${numMax1(SHOW.fav.virtue)}, pour des raisons qu'il garde pour lui`), h('span.muted', 'Absent le jour dit : rien de perdu.')]),
+        h('div.bs-step', [h('b', 'Vertu'), h('span', `💚 +${numMax1(SHOW.perAnchor)} par ⚓, ${SHOW.virtueMax} au plus par navire`), h('span', `Pavillon d'honneur : le plus d'ancres en tout, 💚 +${SHOW.prize} et la une du journal`), h('span', `❤ Coup de cœur du jury : un navire, ⚓ +1 et 💚 +${numMax1(SHOW.fav.virtue)}, pour des raisons qu'il garde pour lui`), h('span.muted', 'Absent le jour dit : rien de perdu.')]),
       ]),
       h('div.bs-rows', ships.length ? ships.map(({ s }) => shipRow(app, S, s, mine, redraw)) : [h('p.muted', 'Aucun navire.')]),
       h('div.bs-deed', [h('span.deed-medal', [h('span.deed-ribbon'), h('span.deed-disc', { html: deedIcon('pavois', DEEDS.pavois.icon) })]), h('span', [h('b', `Haut fait « ${DEEDS.pavois.name} » : `), `${HONOURS.pavois} Pavillons d'honneur. Avantage : ${DEEDS.pavois.perk}.`]),
         deed ? h('b.good', 'Gagné') : h('span.bs-bar', [h('i', { style: `width: ${Math.round(Math.min(1, wins / HONOURS.pavois) * 100)}%` })]), deed ? null : h('b', `${wins} / ${HONOURS.pavois}`)]),
       rivals.length ? h('div.bs-rivals', [h('span', 'Déjà inscrits :'), ...rivals.flatMap((c) => [h('span.opp-logo', { html: logoBadge(c.logo, c.color, 18) }), h('span', { 'data-no-tr': '' }, c.name), h('span.muted', `(${entriesOf(state, c.id).length})`)])]) : null,
-    );
+    ].filter(Boolean));
   };
   redraw();
-  return dialog({ title: `Salon naval ${S.year} · défilé à ${portName(S.port)}`, body: wrap, cls: 'bs-dialog', wide: true, shake: false, buttons: [{ label: 'Fermer', value: null, kind: 'primary' }] });
+  return dialog({ title: `Salon naval ${S.year} · défilé à ${portName(S.port)}`, body: wrap, cls: 'bs-dialog', shake: false, buttons: [{ label: 'Fermer', value: null, kind: 'primary' }] });
 }
 
 // La carte de la colonne des opportunités (ui/opps.js), tant que le salon est annoncé.
@@ -151,13 +147,13 @@ export function boatShowResults(state, cid, year) {
   const won = L.winners.includes(cid), fav = L.fav;
   const favRow = fav ? L.results[fav.cid]?.rows.find((r) => r.id === fav.id) : null;
   return h('div.bs-results', [
-    h('div.tech-head', [h('span.tech-big', won ? '🚩' : '🚢'), h('div', [h('h3', `Le défilé à ${portName(L.port)}`), h('p.muted', won ? `Pavillon d'honneur pour vous : ${L.best} ⚓ en tout, 💚 +${SHOW.prize} de plus.` : L.winners.length ? `Pavillon d'honneur : ${L.winners.map((w) => state.companies[w]?.name).join(', ')}, ${L.best} ⚓.` : 'Personne n\'a défilé cette année.')])]),
+    h('div.tech-head', [h('span.tech-big', '🚢'), h('div', [h('h3', `Le défilé à ${portName(L.port)}`), h('p.muted', won ? `Pavillon d'honneur pour vous : ${L.best} ⚓ en tout, 💚 +${SHOW.prize} de plus.` : L.winners.length ? `Pavillon d'honneur : ${L.winners.map((w) => state.companies[w]?.name).join(', ')}, ${L.best} ⚓.` : 'Personne n\'a défilé cette année.')])]),
     mine ? h('div.bs-rows.small', mine.rows.map((r) => h('div.bs-res', [
       h('b', { 'data-no-tr': '' }, r.name),
       r.here ? anchorRow(r.anchors, r.refused, !!r.fav) : h('span.muted', 'absent'),
       h('span.bs-gain', r.virtue ? vtext(r.virtue) : '—'),
     ]))) : h('p.muted.small', 'Vous n\'y aviez inscrit aucun navire.'),
-    favRow ? h('div.bs-fav.small', [h('b', '❤ Coup de cœur du jury : '), fav.cid === cid ? ['votre ', h('span', { 'data-no-tr': '' }, favRow.name)] : [`le `, h('span', { 'data-no-tr': '' }, favRow.name), ` (${state.companies[fav.cid]?.name})`], ` · ${favWhy(favRow.fav)}.`]) : null,
+    favRow ? h('div.bs-fav.small', [h('b', '❤ Coup de cœur du jury : '), ...(fav.cid === cid ? ['votre ', h('span', { 'data-no-tr': '' }, favRow.name)] : ['le ', h('span', { 'data-no-tr': '' }, favRow.name), ` (${state.companies[fav.cid]?.name})`]), ` · ${favWhy(favRow.fav)}.`]) : null,
     ranking.length > 1 ? h('div.bs-rank', ranking.map(({ c, r }) => h('span', [h('span.opp-logo', { html: logoBadge(c.logo, c.color, 16) }), h('span', { 'data-no-tr': '' }, c.name), ` ${r.total} ⚓`]))) : null,
   ]);
 }

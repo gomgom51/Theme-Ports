@@ -119,6 +119,7 @@ can't be split, and bargain lots already give trust once per company, so they ne
 | Golden deal or tender on clean goods | +2 dégressive (tenders: × 0.4 per earlier delivery to that tender) | game / trade |
 | Tender for a city in need (`need`), on top | +1 dégressive | trade.deliverTender (`VIRTUE_SOURCES.tenderNeed`) |
 | Emergency aid delivered on time | +6, × 0.4 per earlier delivery of the same goods to that call | dark.charityDelivered (`aidVirtue`) |
+| Salon naval parade, each ship that parades (owner's picks 2026-12-19) | +0.5 per anchor, max +2 per ship; Pavillon d'honneur +2; the jury's favourite +0.5 above the cap | boatshow.judge ([15](15-victories-honours.md)) |
 | Denouncing a dishonest shipper | +2 | clients.reportClient |
 | Slow steaming (≤ 95 % of service speed, full at 75 %, × sea days/10) | up to +1.2 dégressive | game.arrive |
 | Clean conduct (180 days without grey/black act or spill) | +2.5/month × (1 − v/110) | honours.cleanConduct |

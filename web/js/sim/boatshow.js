@@ -29,7 +29,8 @@ export const SHOW = {
   perAnchor: 0.5,  // vertu par ancre…
   virtueMax: 2,    // … au plus, par navire
   prize: 2,        // vertu du Pavillon d'honneur (la ou les compagnies qui totalisent le plus d'ancres)
-  aiLead: 8,       // jours de marge d'un navire de l'ordinateur pour rejoindre le salon
+  aiLead: 30,      // l'ordinateur cesse de prendre du fret pour un inscrit à moins de 30 jours du salon (trajet compris) : il y va
+  aiRepairShare: 0.2, // part de sa caisse que l'ordinateur met, en tout, à remettre ses inscrits en état au chantier du salon
   // « Coup de cœur du jury » (choix du propriétaire, 2026-12-19) : un navire par défilé gagne une 6e ancre et sa vertu en
   // plus du plafond. Tiré au sort parmi ceux qui défilent (pas les refusés) : chacun a `luck` chance(s), et le jury en
   // ajoute pour ce qu'il ne dit pas : équipage aguerri (`seasoned` points d'expérience gagnés ou plus), spécialistes de
@@ -58,6 +59,18 @@ export function showAnchors(state, ship, list = defectsOf(ship)) {
   const recent = age < TECH_TRUST.recentYears, old = age >= SHOW.oldYears, electric = isElectric(ship);
   const anchors = refused ? 0 : Math.max(0, looks + (recent ? 1 : 0) - (old ? 1 : 0) + (electric ? 1 : 0));
   return { anchors, looks, seen, engines, refused, recent, old, electric, age, virtue: Math.min(SHOW.virtueMax, anchors * SHOW.perAnchor) };
+}
+
+// Ce que donnerait une remise en état de la coque et du pont au chantier de `port` : le devis (q) et la note après (r),
+// ou null (rien à voir, pas de chantier, ou le chantier ne sait rien en faire). L'écran le propose, l'ordinateur s'en sert.
+export function afterRepair(state, ship, port) {
+  const seen = showAnchors(state, ship).seen;
+  if (!seen.length || !PORTS[port]?.repair) return null;
+  const q = eco.repairCost(state, ship, port, 100, seen.map((e) => e.id));
+  if (!q?.jobs?.length) return null;
+  const done = new Set(q.jobs.filter((j) => j.how === 'fix').map((j) => j.id));
+  const list = defectsOf(ship).filter((e) => !done.has(e.id)).map((e) => (q.jobs.some((j) => j.id === e.id && j.how === 'patch') ? { ...e, s: 0 } : e));
+  return { q, r: showAnchors(state, ship, list) };
 }
 
 // Heure à laquelle le navire peut être à quai dans `port` : fin du voyage ou de l'escale en cours, puis la traversée à la
@@ -107,17 +120,27 @@ export function leaveShow(state, cid, shipId) {
 }
 
 // L'ordinateur inscrit à l'annonce ses navires les plus beaux qui peuvent y être à temps : trois pour une compagnie
-// vertueuse (la vertu est son chemin), un pour les autres (son navire amiral), deux ancres au moins.
+// vertueuse (la vertu est son chemin), un pour les autres (son navire amiral), deux ancres au moins, au besoin après une
+// remise en état au chantier du salon qu'il peut payer (aiRepairShare de sa caisse en tout ; sim/ai.js la fait à quai).
 function aiEntries(state, ctx) {
   const S = state.boatShow;
   for (const c of state.companies) {
     if (c.human || c.bankrupt) continue;
     const n = c.ai?.leaning === 'vertueux' ? SHOW.max : 1;
-    const picks = shipsOf(state, c.id).filter((s) => !canEnter(state, s))
-      .map((s) => ({ s, r: showAnchors(state, s), at: reachT(state, ctx, s, S.port) }))
-      .filter((x) => x.r.anchors >= 2 && x.at != null && x.at <= S.t - SHOW.aiLead * D)
-      .sort((a, b) => b.r.anchors - a.r.anchors || a.at - b.at).slice(0, n);
-    if (picks.length) S.entries[c.id] = picks.map((x) => x.s.id);
+    const ships = shipsOf(state, c.id).filter((s) => !canEnter(state, s)).map((s) => {
+      const r = showAnchors(state, s), fix = afterRepair(state, s, S.port), better = fix && fix.r.anchors > r.anchors;
+      return { s, anchors: better ? fix.r.anchors : r.anchors, cost: better ? fix.q.cost : 0, at: reachT(state, ctx, s, S.port) };
+    }).filter((x) => x.anchors >= 2 && x.at != null && x.at <= S.t - SHOW.aiLead * D)
+      .sort((a, b) => b.anchors - a.anchors || a.cost - b.cost || a.at - b.at);
+    let budget = Math.max(0, c.cash) * SHOW.aiRepairShare;
+    const picks = [];
+    for (const x of ships) {
+      if (picks.length >= n) break;
+      if (x.cost > budget) continue;
+      budget -= x.cost;
+      picks.push(x.s.id);
+    }
+    if (picks.length) S.entries[c.id] = picks;
   }
 }
 
@@ -170,7 +193,7 @@ function judge(state) {
       rows.push(row);
       if (here && !r.refused) cands.push({ row, why: favReasons(state, ship, S.port) });
     }
-    results[cid] = { rows };
+    if (rows.length) results[cid] = { rows };
   }
   const fav = pickFavourite(state, S, cands);
   if (fav) { fav.row.anchors += 1; fav.row.virtue += SHOW.fav.virtue; fav.row.fav = fav.why.map((r) => r.id); }

@@ -6807,7 +6807,7 @@ export default {
   "Moins de {0} ans : +1 ⚓": "Under {0} years: +1 ⚓",
   "{0} ans et plus : −1 ⚓": "{0} years or more: −1 ⚓",
   "💚 +{0} par ⚓, {1} au plus par navire": "💚 +{0} per ⚓, {1} at most per ship",
-  "🚩 Pavillon d'honneur : le plus d'ancres en tout, 💚 +{0} et la une du journal": "🚩 Flag of honour: most anchors in total, 💚 +{0} and the front page",
+  "Pavillon d'honneur : le plus d'ancres en tout, 💚 +{0} et la une du journal": "Flag of honour: most anchors in total, 💚 +{0} and the front page",
   "❤ Coup de cœur du jury : un navire, ⚓ +1 et 💚 +{0}, pour des raisons qu'il garde pour lui": "❤ Jury's favourite: one ship, ⚓ +1 and 💚 +{0}, for reasons the jury keeps to itself",
   "Absent le jour dit : rien de perdu.": "Absent on the day: nothing lost.",
   "{0} Pavillons d'honneur. Avantage : {1}.": "{0} flags of honour. Advantage: {1}.",

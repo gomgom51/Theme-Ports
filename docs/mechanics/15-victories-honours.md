@@ -29,7 +29,7 @@ In the Office panel's room, records stand in the trophy case, misdeeds on a dark
 deeds lie as small medals in a sloped vitrine, each case with its plaque; hovering any of them shows it large with its
 name and line (`ui/officepx.js` `spots` and `plates`, `ui/officeroom.js`).
 
-## Deeds (badges, everyone can earn all 8)
+## Deeds (badges, everyone can earn all 9)
 
 Each of the first five raises both reputation caps by 1 (95 → 100) and both scores by 1, and the trust target by
 `TRUST.deed` 3 points (doc 13, bonuses: the reputation path leads with deeds; owner's pick 2026-12-07).
@@ -51,7 +51,52 @@ what is left; the Hauts faits tab shows the credit left. A deed lost (« Le Just
 | mainspropres | Le Juste | 2 years without embargo trade, discreet parcel, dark job or dirty trick (`handsYears`). The only deed that can be **lost** (owner's pick 2026-12-09): the first such act takes it away with `justLoss` 15 virtue, its cap point, trust bonus and bank advantage (`onDirty`), and it comes back after 2 clean years; the order of the seas moves only the first time (`deedsEver`). Every screen that leads to such an act warns first (`justWarn` in `ui/risk.js`: dark job, parcel, campaign on a rival not blacklisted, embargo trade, even on a ship already marked) |
 | ecole | École de la mer | 12 ships with fully trained crews (6 points since the 6th XP step; 16 before the head-office costs, [12](12-finance-bank.md)) |
 | merspropres | Mers propres | 2 years without carrying polluting cargo, ≥ 100 deliveries (`seasYears`; owner's pick 2026-12-10, 3 before, 4 before 2026-12-09) |
+| pavois | Grand pavois | Win the Pavillon d'honneur at the Salon naval parade `HONOURS.pavois` (4) times (`hon.showWins`; owner's pick 2026-12-19, section below) |
 | pirates | Corsaire | 12 pirate attacks repelled |
+
+### The Salon naval parade (`sim/boatshow.js`, `ui/boatshow.js`; owner's picks 2026-12-19)
+
+Once a year, inside the January Salon naval ([07](07-ships-crew-equipment.md)). `boatShowDaily` runs each day just
+before `techShow`.
+
+- **Announced** 60 to 15 days before 1 January (`SHOW.notice`, `minNotice`; first show 1 January 2028) in one of six big
+  ports of image-minded countries (`SHOW.ports`: Rotterdam, Hambourg, Le Havre, Singapour, Yokohama, Vancouver), drawn
+  per year (`rand01(seed, 'salon', year)`), never the same port twice in a row. News (opportunities topic), a note for
+  each human (toast with « Inscrire »), a card in the opportunity column (`kind: 'show'`, outside the open cap), and in
+  the important notifications an info line for your entries plus a watch line for each entered ship that cannot make it.
+- **Up to `SHOW.max` (3) ships per company.** A ship parades if it is at the quay in the show port (not seized or
+  hijacked) at the first daily step of 1 January, so « à quai avant le 1er janvier »; it is free to leave after. Missing
+  it costs nothing (rule 1). `enterShow` / `leaveShow`; `canEnter` refuses a laid-up or held ship, one too big for the
+  port, or a fourth ship.
+- **The jury's anchors**, 0 to 5 (`showAnchors`; anchors, not the gold star, which is reputation; silver anchors drawn by
+  `tools/icons/salon.mjs` in `web/img/salon/`). Looks come from the hull and deck of the defects logbook only (engines
+  cannot be seen from the quay): 3 with none, 2 with one or two minor, 1 with three or more; **refused** with a serious
+  hull or deck defect or « Coque rouillée à vue ». Then under `TECH_TRUST.recentYears` (8) years +1, `SHOW.oldYears`
+  (20) years or more −1, electric +1. An old ship tops at 2, a recent pristine one makes 4, a recent electric one 5.
+- **Virtue**: `SHOW.perAnchor` (0.5) per anchor, at most `SHOW.virtueMax` (2) per ship, flat (`changeVirtue`, source
+  « salon naval »).
+- **Pavillon d'honneur**: the company with the most anchors in total gets `SHOW.prize` (+2) virtue and the front page;
+  a tie shares it. Each win adds one to `hon.showWins`, which feeds the deed.
+- **Coup de cœur du jury**: one ship among those that parade (refused ones excluded) gets one anchor more (it counts in
+  the total) and `SHOW.fav.virtue` (+0.5) above the per-ship cap. A weighted draw (`rand01(seed, 'coeur', year)`):
+  `luck` 1 for every ship, plus `seasonedW` 1 for a crew with `seasoned` (3) experience points or more, `careW` 1 per
+  Entretien rank, `homeW` 2 when the company's home port flies the show port's flag. The reasons are never shown before
+  (only ever a bonus, so rule 1 holds); the results name them.
+- At most 8.5 virtue a year for one company (3 × 2 + 2 + 0.5).
+- **Screens**: the entry window (`boatShowDialog`) shows each ship's anchors (reasons on hover), the hull and deck
+  defects the jury sees, what a repair at the show port's yard would give (`afterRepair`: price, days, anchors after),
+  when it can be there (`reachT`), its virtue and the Inscrire button; the deed strip under it. Results
+  (`state.boatShowLast`) open at the top of the Salon naval window of the same year (`boatShowResults` in
+  `techShowDialog`): your ships, the favourite and why, the ranking.
+- **Computer rivals** (`aiEntries`, `aiShowMove` in `sim/ai.js`): at the announcement a virtuous company enters up to 3
+  ships, the others 1, each worth 2 anchors or more after a repair at the show port's yard, able to be there
+  `SHOW.aiLead` (30) days early, the repairs paid from at most `SHOW.aiRepairShare` (20 %) of its cash. Within 30 days
+  of the show an entered ship stops taking freight and sails there, has hull and deck repaired if there is time, and
+  waits (`aiShowMove`, also called by the computer leaders' `leaderShipIdle`). A check on AI-only seeds (2028 and 2029
+  shows; four seeds with the older AI, two with the four leaders): rivals paraded in 11 of 12 shows, winning totals 3
+  to 9 (a reputation leader showing three ships).
+- State: `state.boatShow` {year, port, t, entries}, `state.boatShowLast` (defaults in `fillDefaults`).
+- The office's deed case holds 9 medals (4 + 5, `deedRows` in `ui/officepx.js`).
 
 ## Records (trophies, one holder; numbered ones can be beaten, a record held on paper is taken back for real)
 
@@ -168,6 +213,7 @@ cards of the victory tabs, the guide and the office hover card: `perkLine` in `u
 | Le Juste | Bank 2 points cheaper (floor 1 %) | `loan` 0.02 | `loanCut` in `interestRate` |
 | École de la mer | A new crew starts with 2 experience points (ship bought or delivered, crew replaced after a seizure) | `crewXp` 2 | `crew.newCrewXp` in `createShip`, `dark.js` |
 | Mers propres | Image-minded customers pay their top price whatever the virtue | — | `imageTop` in `clients.imageFactor` |
+| Grand pavois | Press (image) campaigns against you hit half as hard | `press` 0.5 | `pressK` in `plots.campaignForecast` (image front `points`), fixed at launch |
 | Corsaire | Pirates attack half as often | `pirates` 0.5 | `piratesK` in `piracyRisk`, `piracyHour` |
 | L'Armada | One more ship free of head-office costs | `freeShips` 1 | `core.fleetFree` (daily charge, buyout window, AI ship limit, `ui/fleetcost.js`) |
 | L'ami des villes | Every tender seen one day before the others (added to a tender-insider home port's lead) | `tenderDays` 1 | `trade.tenderAhead`, see [06](06-trade-tenders-finance.md) |
@@ -585,7 +631,7 @@ above say how the code does it). Keep them up to date with the code like the res
   fleets serve their own paths (shadow's dark jobs count nothing), and on v0.050 the computer rivals only defend their
   home sea; the rivals' counter-play is an AI matter (owner: « it's an AI issue »). Dark jobs and parcels count nothing. Buyouts are an optional shortcut; every rival ruined or
   bought still wins at once; blacklisted rivals not counted for that), the most respected (reputation 100: ordinary gains stop at 95,
-  each of the first five of eight deeds raises the cap by one; level 3 (owner's pick 2026-12-10, level 4 asked for the
+  each of the first five of nine deeds raises the cap by one; level 3 (owner's pick 2026-12-10, level 4 asked for the
   sole master's 100 M$); then held six months at 100, with 30 days to get back after a fall (`repHoldGrace`),
   so rivals warned at 75–90 % have a window to strike), legendary (hold 5 of 8 exclusive records for 6 months;
   numbered records can be broken; owner's pick 2026-12-06: records are never blocked, but one held "on paper" (half-empty
@@ -628,3 +674,14 @@ above say how the code does it). Keep them up to date with the code like the res
   player in RTSs that is first taking some extra bases before switching to his win strategy »). Legend's bar is never
   lowered (« make players do and achieve more things, not win more by just existing »). None of this was balance-tested
   before v0.051.
+- The Salon naval parade (owner's idea 2026-12-19: « a scheduled parade where you need to send a few ships to
+  participate to an event? (you need your ships to look good) »). His picks on the proposal: « once a year is enough:
+  that could be actually a salon du bateau », inside the January Salon naval; « each company can send up to 3 ships »;
+  « the ship age should play here (old ships shouldn't be able to win the maximum) »; « a pristine ship that is recent
+  should still make 2 virtue, but score 4 stars. Electric ships should also score a bonus star »; the first numbers
+  were « a huge injection of virtue, and it's way less expensive than aid », hence 0.5 per anchor, 2 per ship; « if you
+  want to make a deed of it, make it winning it when you win the contest 4 times ». Anchors, not stars: « Anchors make
+  sense. It's the logo of the game … very low risk of confusing it for anything else » (golden anchors « may be a bit
+  too much », the finish is his pick on the icon thread's samples). The jury's favourite: « a jury attributing one
+  anchor based on hidden things », picked with ½ virtue above the cap, « one extra, depending on which ship is
+  winning ». Not balance-tested.
