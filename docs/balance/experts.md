@@ -103,7 +103,8 @@ Money rules (learned the hard way, see Lessons):
 - Overdraft: borrow; at the bank's notice, past 80 % of the seizure line, or with no cash or credit left for a month of
   fuel, sell the weakest idle ship (never wait for the bank to seize).
 - Laid-up ships come back at a freight level of 0.97 with cash for three months of running costs.
-- Repay debt above 6 M$ plus two months of fixed costs (the brain can hold cash instead, e.g. saving for a buyout).
+- Borrow for a ship only when it earns more a year than the interest on the borrowed part; repay with all cash above
+  safety and the plan's purse (the brain can hold cash instead, e.g. saving for a buyout).
 
 Defence (rule 1: what the player is warned of): a rival about to win (reputation 97+ at 90 % progress or holding,
 sole master holding, shadow at 85 %, legend holding) gets a campaign from each expert that can afford it (at most 15 % of its

@@ -28,7 +28,7 @@ import { SHIP_TYPES, SURVEY } from '../../data/ships.js';
 import * as eco from '../economy.js';
 import * as act from '../actions.js';
 import { Rng, HOURS_PER_DAY, dateOf } from '../util.js';
-import { shipsOf, netWorth, assetWorth, levelOf, contractById, fleetFree, fleetStep, creditLimit, fleetValue, isIdle, standing, seizureLimit, bookTotal } from '../core.js';
+import { shipsOf, netWorth, assetWorth, levelOf, contractById, fleetFree, fleetStep, creditLimit, fleetValue, isIdle, standing, seizureLimit, bookTotal, interestRate } from '../core.js';
 import { closeness } from '../closeness.js';
 import { pactRoom, cutShare, pickPact, progress as pactProgress, outcome as pactOutcome, tierGives, PACT } from '../pact.js';
 import { SHOW, showOf, showOpen, entered, enterShow, canEnter, showAnchors, afterRepair, reachT, fireshipWhy, fireshipOdds, sendFireship } from '../boatshow.js';
@@ -71,7 +71,6 @@ export const BASE = {
   tradeShare: 0.6, // part de la trésorerie libre engagée dans le négoce
   layupFreight: 0.9, layupDays: 14, // désarmer un navire sans rien à faire depuis deux semaines, marché bas
   cushion: 1.5e6, // trésorerie gardée à l'achat d'un navire (la banque ne doit jamais saisir)
-  repayAbove: 6e6, // rembourser au-dessus de cette trésorerie (plus deux mois de frais fixes)
   threat: 0.75, // un concurrent à 75 % d'une victoire : on agit (règle 1 : c'est l'alerte que reçoit le joueur)
   campaignGap: 30, // jours au moins entre deux campagnes contre la même cible, parée ou non (sinon, une campagne parée
                    // laissait la place le lendemain à une nouvelle : la cible payait une parade par jour)
@@ -532,7 +531,7 @@ export class Expert {
     this.spent[why] = (this.spent[why] || 0) + v;
   }
   treasury() {
-    const { st, c, K } = this, fixed = this.monthlyFixed();
+    const { st, c } = this, fixed = this.monthlyFixed();
     if (c.cash < 0) act.borrow(st, this.cid, -c.cash + fixed * 0.5);
     // Découvert que la banque ne couvre plus : vendre soi-même le navire qui rapporte le moins (à quai et vide), avant
     // qu'elle ne saisisse (elle vend au hasard, et chaque navire saisi baisse encore le plafond de crédit).
@@ -544,11 +543,14 @@ export class Expert {
       const weak = idle.sort((a, b) => this.yieldOf(a.type, eco.ageYears(st, a), a.condition, eco.shipValue(st, a)).roi - this.yieldOf(b.type, eco.ageYears(st, b), b.condition, eco.shipValue(st, b)).roi)[0];
       if (weak && act.sellShip(st, this.ctx, weak.id).ok) this.note(`vend le ${weak.name} pour couvrir un découvert`);
     }
-    // Une dette au-dessus du plafond (une promesse rompue ou manquée l'abaisse, chaque navire vendu aussi) ne se tire plus :
-    // tout ce qui dépasse la sécurité la rembourse, l'argent d'un navire vendu compris. Gardé en caisse, il fondait sous les
-    // intérêts pendant que la flotte se vendait (premier essai du 2026-12-19 : Lucía en faillite dans quatre parties sur huit).
+    // La dette, un outil et pas un état : tout ce que la caisse a au-dessus de la sécurité et de la bourse du plan la
+    // rembourse (la ligne se tire de nouveau au prochain achat qui paie ses intérêts, bestListing). Au-dessus du plafond
+    // (une promesse rompue ou manquée l'abaisse, chaque navire vendu aussi), la bourse rembourse aussi, l'argent d'un navire
+    // vendu compris. Avant (2026-12-19), la caisse remboursait au-dessus de 6 M$ et deux mois de frais : les dirigeants
+    // restaient au bout de leur ligne, et Lucía, à 27-35 % d'intérêts (liste noire, confiance basse), y laissait tout son
+    // bénéfice.
     const over = c.debt > creditLimit(st, c);
-    const keep = over ? this.safety() : this.brain.keepCash?.(this) ?? (K.repayAbove + fixed * 2);
+    const keep = over ? this.safety() : this.brain.keepCash?.(this) ?? this.safety() + (this.mind.purse || 0);
     if (c.debt > 0 && c.cash > keep) act.repay(st, this.cid, Math.min(c.debt, c.cash - keep));
   }
   // Équipage : le niveau voulu par le cerveau (par défaut : chevronné sur les navires chers ou récents), et les points
@@ -620,7 +622,7 @@ export class Expert {
     const { st, c } = this, d = st.yardDeal;
     if (!yardDealOpen(st) || !this.brain.shipWish?.(this, d.type)) return;
     if (this.fleetCount() >= this.shipTarget()) return;
-    if (this.yieldOf(d.type, 0, 100, d.price).yearly <= 0 || d.price * 1.3 > this.budget()) return;
+    if (this.yieldOf(d.type, 0, 100, d.price).yearly <= interestRate(c) * Math.max(0, d.price - (c.cash - this.safety())) || d.price * 1.3 > this.budget()) return;
     const r = takeYardDeal(st, this.cid, { loan: d.price > c.cash - this.K.cushion });
     if (r.ok) this.note(`rachète un ${SHIP_TYPES[d.type].name} d'une commande annulée (${m(r.price)})`);
   }
@@ -674,34 +676,34 @@ export class Expert {
     const { st, c } = this, P = c.pact;
     if (!P?.open) { this.overLimit(); return; }
     const v = P.open.verdict, pay = this.makeGood(v);
-    // L'exercice clos se lit sur la valeur d'il y a un an ; la promesse se chiffre sur celle d'aujourd'hui (goalOf) : le même
-    // bénéfice pèse moins dans une compagnie qui a grandi.
-    const stats = { ...P.open.stats, profit: P.open.stats.profit * (P.start.worth / Math.max(1, P.open.start.worth)) };
+    // Le bénéfice de l'exercice clos (P.profit, pas encore remis à zéro) sur la valeur d'aujourd'hui, sur laquelle la
+    // promesse se chiffre (goalOf) : le même bénéfice pèse moins dans une compagnie qui a grandi.
+    const stats = { ...P.open.stats, profit: P.profit / Math.max(1e6, P.open.start.worth) };
     const pick = this.promise(stats, pactOutcome(c, v, pay), P.open.start.worth);
     if (pickPact(st, this.cid, { kind: pick.kind, tier: pick.tier, makeGood: pay }).ok) {
       const was = v ? `promesse ${v.grade}${pay ? ' (dédommagée)' : ''}, ` : '';
       this.note(`réunion des actionnaires : ${was}${pick.kind ? `promet ${pick.kind} (${PACT.tiers[pick.tier].id})` : 'aucune promesse'} : limite ${c.pact.limit} navires`);
     }
   }
-  // La promesse : le palier le plus haut que l'exercice clos (yearStats, ce que lit la réunion) aurait tenu, dans le genre
-  // où il l'aurait tenu avec le plus de marge (à égalité, l'ordre du plan, brain.promise). L'appétit pour le risque fixe ce
-  // qu'il ose (headroom). Le dividende, de l'argent qui sort, en dernier : quand les navires qu'il ouvre rapportent plus en
-  // un an qu'il ne coûte et que la flotte en veut plus que la limite. Aucune promesse sinon (la limite reste), sauf dans les
-  // deux cas qui suivent.
+  // La promesse part du besoin (choix du propriétaire 2026-12-19 : « why promising things that don't help her? ») : le
+  // palier le plus bas qui donne les navires voulus (pactNeed) et, sans prêteur de l'ombre (qui ignore le pacte), le
+  // crédit qui porte la dette ; rien quand il ne faut ni l'un ni l'autre. Puis, de ce palier vers le bas, le premier que
+  // l'exercice clos (yearStats, ce que lit la réunion) aurait tenu, dans le genre où il l'aurait tenu avec le plus de marge
+  // (à égalité, l'ordre du plan, brain.promise). L'appétit pour le risque fixe ce qu'il ose (headroom). Le dividende, de
+  // l'argent qui sort, en dernier : quand les navires qu'il ouvre rapportent plus en un an qu'il ne coûte.
   //
-  // Une dette au-dessus de ce que prête le plancher du pacte (PACT.floor : où tombe le plafond sans promesse, et à peu près
-  // après une promesse rompue) ne survivrait pas à un échec : la promesse se juge alors sans l'optimisme de l'appétit (R.odds
-  // ramené à 1 au plus), et ne rien promettre, qui y mène à coup sûr, ne vaut pas mieux. De même sous surveillance, dont
-  // seule une promesse tenue fait sortir : faute de mieux, la promesse prudente la plus à portée, si l'exercice clos l'aurait
-  // au moins « juste » tenue (PACT.short). Sans cela, au premier essai (2026-12-19), Lucía promettait gros sur une dette
-  // pleine, la promesse rompue lui retirait la moitié de son crédit, et Zafir restait six ans sous surveillance sans rien
-  // promettre.
+  // Une dette au-dessus de ce que prête le plancher (PACT.floor : où tombe le plafond sans promesse, et à peu près après une
+  // promesse rompue) ne survivrait pas à un échec : la promesse se juge alors sans l'optimisme de l'appétit (R.odds ramené
+  // à 1 au plus), et faute de mieux, la promesse prudente la plus à portée, si l'exercice clos l'aurait au moins « juste »
+  // tenue (PACT.short). De même sous surveillance, dont seule une promesse tenue fait sortir, quand il veut des navires.
   promise(stats, o, worth) {
     const { st, c } = this, order = this.brain.promise || ['profit', 'respect', 'honours'];
-    const top = o.watch ? 0 : PACT.tiers.length - 1;
-    const fragile = c.debt > PACT.floor * fleetValue(st, this.cid);
-    const odds = fragile ? Math.min(1, this.R.odds) : this.R.odds;
-    for (let tier = top; tier >= 0; tier--) {
+    const top = o.watch ? 0 : PACT.tiers.length - 1, want = this.pactNeed(o), fleet = fleetValue(st, this.cid);
+    const tierFor = (ok) => { const t = PACT.tiers.findIndex((_, i) => ok(tierGives(c, i, o))); return t < 0 ? top : Math.min(t, top); };
+    const need = Math.max(want.ships > 0 ? tierFor((g) => g.ships >= want.ships) : -1, want.bank ? tierFor((g) => g.bank * fleet >= c.debt) : -1);
+    if (need < 0) return { kind: null, tier: null };
+    const odds = want.bank ? Math.min(1, this.R.odds) : this.R.odds;
+    for (let tier = need; tier >= 0; tier--) {
       let best = null;
       for (const kind of order) {
         const h = this.headroom(kind, tier, stats, odds);
@@ -709,15 +711,29 @@ export class Expert {
       }
       if (best) return best;
     }
-    const ship = this.fleetTarget() > pactRoom(c) ? Math.max(0, this.bestListing(Infinity)?.y.yearly || 0) : 0;
-    for (let tier = top; tier >= 0; tier--) {
+    const ship = want.ships > 0 ? Math.max(0, this.bestListing(Infinity)?.y.yearly || 0) : 0;
+    for (let tier = need; tier >= 0; tier--) {
       if (this.headroom('dividend', tier, stats, odds) >= 1 && tierGives(c, tier, o).ships * ship > PACT.goal.dividend[tier] * worth) return { kind: 'dividend', tier };
     }
-    if (fragile || o.watch) {
+    if (want.bank || o.watch) {
       const best = order.map((kind) => ({ kind, tier: 0, h: this.headroom(kind, 0, stats, odds) })).sort((a, b) => b.h - a.h)[0];
       if (best && best.h >= PACT.short) return best;
     }
     return { kind: null, tier: null };
+  }
+  // Ce qu'il attend du pacte. Les navires : ceux que l'année qui vient paierait (la trésorerie au-dessus de la sécurité, un
+  // an de bénéfice et le crédit qu'on s'autorise, au prix de la meilleure occasion qui paie ses intérêts), au plus la taille
+  // où le suivant paie ses frais de siège (fleetTarget), au-delà de la limite sans promesse (o.base). Le crédit : sans
+  // prêteur de l'ombre, quand la dette dépasse ce que prête le plancher.
+  pactNeed(o) {
+    const { st, c } = this;
+    const best = this.bestListing(Infinity, (l) => this.brain.buyFilter?.(this, l) ?? true);
+    const money = Math.max(0, c.cash - this.safety()) + this.yearProfit() + this.room();
+    const more = best ? Math.floor(money / Math.max(1, best.l.price)) : 0;
+    return {
+      ships: Math.max(0, Math.min(this.fleetTarget(), this.fleetCount() + more) - o.base),
+      bank: !c.lender && c.debt > PACT.floor * fleetValue(st, this.cid),
+    };
   }
   // Ce que l'exercice clos a fait, rapporté à ce que demande la promesse, × l'appétit pour le risque (R.odds) : à 1, ce que
   // dit l'étiquette « risqué » de la réunion (sim/pact.js risky) ; Lucía (×1,5) promet jusqu'à une fois et demie ce qu'elle a
@@ -902,18 +918,22 @@ export class Expert {
     const weak = kept.sort((a, b) => a.y - b.y)[0];
     if (!weak) return null;
     const bar = Math.max(0, weak.y) * this.K.better;
-    const bought = this.buyUsed(budget + eco.salePrice(st, weak.s) * 0.9, ok, (l, y) => (y.yearly > bar ? score(l, y) : 0));
+    const sale = eco.salePrice(st, weak.s) * 0.9;
+    const bought = this.buyUsed(budget + sale, ok, (l, y) => (y.yearly > bar ? score(l, y) : 0), Math.max(0, this.c.cash - this.safety()) + sale);
     if (bought) { this.retire.add(weak.s.id); this.note(`remplacera le ${weak.s.name}`); }
     return bought;
   }
   // La meilleure occasion que le budget paie et que le filtre garde (score : rendement par dollar par défaut) : { l, y, s }.
-  bestListing(budget, filter = () => true, score = null) {
-    const { st } = this;
+  // Ce que la caisse ne paie pas (own : la trésorerie au-dessus de la sécurité, plus une revente) s'emprunte : le navire doit
+  // rapporter plus par an que les intérêts de ce qu'on emprunte (core.interestRate : la liste noire, la confiance basse le
+  // rendent cher). L'appétit fixe jusqu'où on peut s'endetter (room), pas qu'on s'y tienne.
+  bestListing(budget, filter = () => true, score = null, own = Math.max(0, this.c.cash - this.safety())) {
+    const { st } = this, rate = interestRate(this.c);
     let best = null;
     for (const l of st.used) {
       if (!act.listingOpen(st, l, this.cid) || l.price > budget || !filter(l)) continue;
       const y = this.yieldOf(l.type, l.age, l.condition, l.price);
-      if (y.yearly <= 0) continue;
+      if (y.yearly <= rate * Math.max(0, l.price - own)) continue;
       const s = score ? score(l, y) : y.roi;
       if (s > 0 && (!best || s > best.s)) best = { l, y, s };
     }
@@ -925,20 +945,21 @@ export class Expert {
     this.note(`achète un ${SHIP_TYPES[l.type].name} de ${Math.round(l.age)} ans pour ${m(l.price)} (${this.ships.length} navires)`);
     return r.ship;
   }
-  buyUsed(budget, filter, score) { const b = this.bestListing(budget, filter, score); return b ? this.buyListing(b.l) : null; }
+  buyUsed(budget, filter, score, own) { const b = this.bestListing(budget, filter, score, own); return b ? this.buyListing(b.l) : null; }
   // Un navire que veut le plan (une famille, un géant, l'Armada, une coque propre…), payé par la bourse à son vrai prix :
   // ce qu'il fait perdre face au navire qu'il remplace (swap), face au meilleur achat (flotte à compléter), ou, flotte faite,
   // les frais de siège et la part des actionnaires qu'il ajoute (au-delà de la limite du pacte) moins ce qu'il rapporte ;
   // sur `months` mois (le temps où le plan en a besoin).
   buyPlan(filter, { swap = null, months = 12, why = 'navires', score = null } = {}) {
     const { st } = this, B = this.brain;
-    const budget = this.budget(true) + (swap ? eco.salePrice(st, swap) * 0.9 : 0);
-    const pick = this.bestListing(budget, filter, score);
+    const sale = swap ? eco.salePrice(st, swap) * 0.9 : 0, own = Math.max(0, this.c.cash - this.safety()) + sale;
+    const budget = this.budget(true) + sale;
+    const pick = this.bestListing(budget, filter, score, own);
     if (!pick) return null;
     let yearly;
     if (swap) yearly = this.shipYearly(swap) - pick.y.yearly;
     else if (this.fleetCount() < this.shipTarget()) {
-      const top = this.bestListing(budget, (l) => B.buyFilter?.(this, l) ?? true);
+      const top = this.bestListing(budget, (l) => B.buyFilter?.(this, l) ?? true, null, own);
       yearly = top ? (top.y.roi - pick.y.roi) * pick.l.price : 0;
     } else yearly = this.siegeNext() * 12 + this.cutFor(this.fleetCount() + 1 - pactRoom(this.c), pick.y.yearly, this.yearProfit()) - pick.y.yearly;
     const cost = Math.max(0, yearly) * (months / 12);
