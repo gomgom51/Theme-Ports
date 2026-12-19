@@ -106,17 +106,20 @@ function steer(state, c) {
   const L = c.ai.leader, R = LEADER_ROSTER[L.id];
   const open = Object.keys(R.plans).filter((p) => victoryOn(state, p));
   const closed = !victoryOn(state, L.plan); // sa victoire n'est plus en jeu (une partie qui continue après une victoire)
-  const s = closed ? null : standOn(state, c, L.plan), top = raceTop(state, c);
-  // Son plan ne marche pas : loin derrière sur ce chemin, ou plus de COURSE.far points derrière celui qui approche le plus
+  const top = raceTop(state, c);
+  // Un plan ne marche pas : loin derrière sur ce chemin, ou plus de COURSE.far points derrière celui qui approche le plus
   // d'une victoire (un plan où personne n'avance, pendant qu'un autre file vers la sienne, ne marche pas non plus).
-  const failing = s?.word === 'far' || (!!s && !!top && top.frac - s.mine > COURSE.far);
-  L.far = failing ? L.far + 1 : 0;
+  const fails = (p) => { const s = standOn(state, c, p); return !!s && (s.word === 'far' || (!!top && top.frac - s.mine > COURSE.far)); };
+  L.far = !closed && fails(L.plan) ? L.far + 1 : 0;
   if (!closed && (L.far < COURSE.switchAfter || (L.switched != null && state.t - L.switched < COURSE.switchEvery * MONTH))) return;
   // Un autre de ses plans où il est dans la course (le plus proche du meneur) ; sinon, d'un plan B, retour au plan A ;
   // sa victoire fermée, le premier encore ouvert.
   const A = planA(L.id);
   const to = otherRoad(state, c, L.plan, open) || (A !== L.plan && open.includes(A) ? A : null) || (closed ? open[0] : null);
   if (!to || to === L.plan) return;
+  // Pas pour un plan que le même relevé dirait aussitôt perdu : loin derrière partout, un dirigeant garde son plan (et ses
+  // navires de plan) et contre le meneur (sim/brains/counter.js). Avant le 2026-12-19, il changeait tous les deux ans.
+  if (!closed && fails(to)) return;
   L.plan = to;
   L.far = 0;
   L.switched = state.t;

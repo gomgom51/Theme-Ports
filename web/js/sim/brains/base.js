@@ -34,7 +34,7 @@ import { pactRoom, cutShare, pickPact, progress as pactProgress, outcome as pact
 import { SHOW, showOf, showOpen, entered, enterShow, canEnter, showAnchors, afterRepair, reachT, fireshipWhy, fireshipOdds, sendFireship } from '../boatshow.js';
 import { seaShares, seaHeld, seaCap, seaLevy, seaTonnes, SEA_FUND, SEA_RULE } from '../seas.js';
 import { seaOf } from '../regions.js';
-import { jobOptions, bestOutlet, carryCargo, aiShowMove } from '../ai.js';
+import { jobOptions, bestOutlet, carryCargo, aiShowMove, homeSeaK } from '../ai.js';
 import { inspectionThreshold, strictRisk, INCIDENT_BASE, wearRisk } from '../incidents.js';
 import { pointCost } from '../defects.js';
 import { surveyOpen, surveyLate, surveyDaysLeft, surveyQuote, surveyEstimate, refitDue } from '../survey.js';
@@ -288,6 +288,7 @@ export class Expert {
       costNoise: (v) => v, saleNoise: () => 1, avoidEmbargo: B.avoidEmbargo(this), virtuous: false, finance: !!B.finance,
       tradeBudget: Math.max(0, (c.cash - reserve) * (B.tradeShare ?? K.tradeShare)),
       skip: (kind, g, to, trip) => !!B.portBlocked?.(this, ship, to) || !!B.skip?.(this, ship, kind, g, to, trip),
+      seaK: this.homeSea(), // la mer d'attache, pour les plans qui ne visent pas les mers (ai.js homeSeaK)
     });
     const out = [];
     for (const o of raw) {
@@ -301,6 +302,12 @@ export class Expert {
       out.push(o);
     }
     return out.sort((a, b) => b.score - a.score);
+  }
+  homeSea() {
+    if (this.brain.kind === 'domination') return null; // ses mers sont son plan (domination.js aim)
+    const day = Math.floor(this.st.t / D);
+    if (this._home?.day !== day) this._home = { day, k: homeSeaK(this.st, this.c) };
+    return this._home.k;
   }
   // Le pas du plan à prendre parmi ces chargements, ou null : un voyage qui fait avancer le plan (gain) et paie presque
   // autant que le meilleur (K.tie) ne coûte rien ; sinon il coûte ce qu'il fait perdre face au meilleur (bénéfice par jour
@@ -486,11 +493,14 @@ export class Expert {
   // Navires et commandes au chantier ; ce que le suivant ajouterait chaque mois aux frais de siège.
   fleetCount() { return this.ships.length + this.st.orders.filter((o) => o.owner === this.cid).length; }
   siegeNext() { return fleetStep(this.fleetCount() + 1, fleetFree(this.st, this.cid)); }
-  // La flotte grandit encore : sous la taille où le navire suivant paie ses frais de siège, et un navire à vendre rapporte.
+  // La flotte grandit encore : sous la taille où le navire suivant paie ses frais de siège, et un navire qui rapporte est à
+  // vendre dans son budget, intérêts payés (bestListing). Un navire hors de portée ne compte pas : sinon, une compagnie qui
+  // gagne lentement « grandissait » toujours (le pacte relève sa limite chaque juillet) et sa bourse ne se remplissait
+  // jamais (parties du 2026-12-19 : bourses à 0-3 M$, légende à 0-20 %).
   growing() {
-    const { st } = this, B = this.brain;
+    const B = this.brain;
     if (this.fleetCount() >= this.shipTarget()) return false;
-    return st.used.some((l) => act.listingOpen(st, l, this.cid) && (B.buyFilter?.(this, l) ?? true) && this.yieldOf(l.type, l.age, l.condition, l.price).yearly > 0);
+    return !!this.bestListing(this.budget(true), (l) => B.buyFilter?.(this, l) ?? true);
   }
   // La bourse du plan, au premier jour du mois : le résultat du mois écoulé (rachats à part), quand il est positif, que la
   // trésorerie de sécurité est faite et que la flotte ne grandit plus (les navires qui paient passent d'abord). Jamais plus
@@ -793,8 +803,9 @@ export class Expert {
   // À l'annonce (une fois par salon) : les inscrits, parmi les navires qui peuvent y être SHOW.aiLead jours avant. Un plan
   // qui lit la vertu (brain.virtueGain : ce qu'elle fait monter de son échelle) inscrit ceux qui en apportent le plus par
   // dollar, jusqu'à SHOW.max, payés par la bourse : la remise en état au chantier du salon et le travail perdu (SHOW.aiLead
-  // jours de ce que rapporte le navire). Les autres montrent leur plus beau navire tel quel (deux ancres au moins, comme
-  // l'IA, sim/boatshow.js aiEntries) : un mois sans fret, moins que K.tie de son année, un pas presque gratuit.
+  // jours de ce que rapporte le navire) ; le Pavillon d'honneur en plus pour le plan qui le lit (brain.prizeGain). Les
+  // autres montrent leur plus beau navire tel quel (deux ancres au moins, comme l'IA, sim/boatshow.js aiEntries) : un mois
+  // sans fret, moins que K.tie de son année, un pas presque gratuit.
   show() {
     const { st, ctx } = this, S = showOf(st), B = this.brain;
     if (!S || !showOpen(st) || this.mind.showY === S.year) return;
@@ -806,17 +817,22 @@ export class Expert {
       if (at == null || at > S.t - SHOW.aiLead * D) continue;
       const now = showAnchors(st, s), fix = afterRepair(st, s, S.port), better = !!fix && fix.r.anchors > now.anchors;
       const anchors = better ? fix.r.anchors : now.anchors;
-      rows.push({ s, now: now.anchors, repair: better ? fix.q.cost : 0, v: Math.min(SHOW.virtueMax, anchors * SHOW.perAnchor), work: (Math.max(0, this.shipYearly(s)) * SHOW.aiLead) / 365 });
+      rows.push({ s, now: now.anchors, a: anchors, repair: better ? fix.q.cost : 0, v: Math.min(SHOW.virtueMax, anchors * SHOW.perAnchor), work: (Math.max(0, this.shipYearly(s)) * SHOW.aiLead) / 365 });
     }
     const picks = [];
     let cost = 0;
     if (B.virtueGain) {
-      let v = 0;
+      // Le Pavillon d'honneur (brain.prizeGain) compte pour l'inscrit dont les ancres passent le total gagnant du dernier
+      // salon (dit par le journal ; au premier salon, aucun repère : le premier inscrit).
+      const bar = st.boatShowLast?.best ?? 0;
+      let v = 0, a = 0;
       for (const r of rows.sort((a, b) => b.v / (b.repair + b.work + 1) - a.v / (a.repair + a.work + 1))) {
         if (picks.length >= SHOW.max) break;
-        const g = B.virtueGain(this, v + r.v) - B.virtueGain(this, v), price = r.repair + r.work;
+        let g = B.virtueGain(this, v + r.v) - B.virtueGain(this, v);
+        if (B.prizeGain && a < Math.max(1, bar) && a + r.a >= bar) g += B.prizeGain(this, v + r.v);
+        const price = r.repair + r.work;
         if (!(g > 0) || cost + price > this.spendable()) continue;
-        picks.push(r); v += r.v; cost += price;
+        picks.push(r); v += r.v; a += r.a; cost += price;
       }
     } else {
       const r = rows.filter((x) => x.now >= 2).sort((a, b) => b.now - a.now || a.work - b.work)[0];
@@ -893,33 +909,48 @@ export class Expert {
   // L'armateur : sous la taille où le navire suivant paie ses frais de siège, acheter l'occasion qui rapporte le plus par
   // dollar, celle que veut le plan à K.tie près (brain.shipWish) ; flotte faite, améliorer. Un échange à la fois, aucune
   // minuterie : dès que la caisse et le crédit sûr le paient. Pas pendant l'épargne d'un rachat (brain.holdFleet).
+  // Le classement : le rendement par dollar tant que l'argent manque plus que les places ; le bénéfice de l'année, intérêts
+  // de ce qu'on emprunte déduits, quand les places manquent (le budget en remplirait plus qu'il n'en reste sous la limite,
+  // au-delà de la limite, et flotte faite) : sinon les places comptées se remplissaient de petites coques bon marché
+  // (2026-12-19). Lu de l'état, sans date ni somme.
   grow() {
     const B = this.brain;
     if (B.holdFleet?.(this) || this.retire.keys().length) return null;
     const budget = this.budget(true), ok = (l) => B.buyFilter?.(this, l) ?? true;
-    const score = (l, y) => (y.roi * (B.yieldK?.(this, l.type) ?? 1)) / (B.shipWish?.(this, l.type) ? 1 - this.K.tie : 1);
+    const wish = (l) => (B.yieldK?.(this, l.type) ?? 1) / (B.shipWish?.(this, l.type) ? 1 - this.K.tie : 1);
+    const score = (l, y) => y.roi * wish(l);
+    const net = this.perSlot(wish);
     const n = this.fleetCount();
-    if (n < this.shipTarget()) return this.buyUsed(budget, ok, score);
+    if (n < this.shipTarget()) {
+      const b = this.bestListing(budget, ok, score);
+      return b && budget / Math.max(1, b.l.price) > this.shipTarget() - n ? this.buyUsed(budget, ok, net) : this.buyUsed(budget, ok, score);
+    }
     // Au-delà de la limite du pacte, tant que les frais de siège le permettent : un navire qui rapporte plus que ce qu'il
     // fait prendre de plus aux actionnaires (leur part monte avec chaque navire au-delà, sim/pact.js cutShare).
     if (n < this.fleetTarget()) {
       const k = n + 1 - pactRoom(this.c), P = this.yearProfit();
-      const b = this.bestListing(budget, ok, (l, y) => (y.yearly > this.cutFor(k, y.yearly, P) ? score(l, y) : 0));
+      const b = this.bestListing(budget, ok, (l, y) => (y.yearly > this.cutFor(k, y.yearly, P) ? net(l, y) : 0));
       if (b) { const ship = this.buyListing(b.l); if (ship) this.note(`au-delà de la limite du pacte (${k} de plus) : il rapporte plus que la part des actionnaires`); return ship; }
     }
-    return this.improve(budget, ok, score);
+    return this.improve(budget, ok, wish);
+  }
+  // Le bénéfice d'une place : ce que le navire rapporte en un an, moins les intérêts de ce qu'on emprunte pour lui (own : ce
+  // que la caisse paie), × le goût du plan (wish).
+  perSlot(wish, own = Math.max(0, this.c.cash - this.safety())) {
+    const rate = interestRate(this.c);
+    return (l, y) => Math.max(0, y.yearly - rate * Math.max(0, l.price - own)) * wish(l);
   }
   // Flotte faite : son navire qui rapporte le moins par an (ni désarmé, ni déjà en vente) est vendu dès qu'il est libre, contre
   // une occasion qui rapporte au moins K.better fois plus, payée avec sa revente. Un vieux navire que les réparations et les
   // visites du chantier rendent mauvais finit ainsi remplacé.
-  improve(budget, ok, score) {
+  improve(budget, ok, wish) {
     const { st } = this;
     const kept = this.ships.filter((s) => !this.retire.has(s.id) && s.status !== 'laidup').map((s) => ({ s, y: this.shipYearly(s) }));
     const weak = kept.sort((a, b) => a.y - b.y)[0];
     if (!weak) return null;
     const bar = Math.max(0, weak.y) * this.K.better;
-    const sale = eco.salePrice(st, weak.s) * 0.9;
-    const bought = this.buyUsed(budget + sale, ok, (l, y) => (y.yearly > bar ? score(l, y) : 0), Math.max(0, this.c.cash - this.safety()) + sale);
+    const sale = eco.salePrice(st, weak.s) * 0.9, own = Math.max(0, this.c.cash - this.safety()) + sale, net = this.perSlot(wish, own);
+    const bought = this.buyUsed(budget + sale, ok, (l, y) => (y.yearly > bar ? net(l, y) : 0), own);
     if (bought) { this.retire.add(weak.s.id); this.note(`remplacera le ${weak.s.name}`); }
     return bought;
   }

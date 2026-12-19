@@ -620,8 +620,8 @@ advisor (`VOICE.far[id].road`). Switching stays the player's choice (one free ch
 
 The computer leaders read the same judge to change plan: after `COURSE.switchAfter` (2) checks in a row where their plan
 fails (« Loin derrière » on it, or more than `COURSE.far` behind the rival closest to any victory, `raceTop`), at most once
-every `COURSE.switchEvery` (24) months, to a plan where `otherRoad` finds them in the race, else back to plan A
-(`steer` in `sim/leaders.js`, [16](16-ai.md)). The advisors keep reading one path at a time.
+every `COURSE.switchEvery` (24) months, to a plan where `otherRoad` finds them in the race, else back to plan A, and
+never to a plan the same check would call failing at once (`steer` in `sim/leaders.js`, [16](16-ai.md)). The advisors keep reading one path at a time.
 
 ### How close to each victory (`sim/closeness.js`, owner's ask 2026-12-18)
 
@@ -647,7 +647,9 @@ serves the computer brains, the judge above and the advisor's « En tête » lin
 `frontRunner` (once per game day) ranks every company by its closest victory. **Who threatens a company** (`threatTo`,
 `LEAD_RULE`): the rival closest to any victory, at `front` (0.5) or more, with `ahead` (0.15) over that company's own
 closest victory. (First built as « 15 points over every other company »: in the first test games, 2026-12-19, two
-companies racing neck and neck never left anyone 15 points ahead, and nobody countered.) On the 1st of each month `closenessMonthly` logs each company's closeness per path in
+companies racing neck and neck never left anyone 15 points ahead, and nobody countered.) The computer brains read it
+without the hold part (`beforeClock`, `threatTo(…, true)`, since v0.054): how close a rival is to starting his
+countdown, so counters start before it; the advisors keep the whole scale. On the 1st of each month `closenessMonthly` logs each company's closeness per path in
 `company.closeLog` (`CLOSE_LOG` 13 entries; `paceOf` reads months to victory at the last 12 months' pace).
 
 ### The advisor names who leads (`leadLine`, owner's ask 2026-12-18)

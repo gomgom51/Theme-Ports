@@ -10,9 +10,12 @@ import { TECH_TRUST } from '../../data/tech.js';
 import { VIRTUE_SOURCES, standing, shipsOf, virtueCap, trustCap } from '../core.js';
 import { aidVirtue, aidCompletes } from '../dark.js';
 import { tipDark, tipDarkCheck, TIP_DARK } from '../plots.js';
-import { hon, HONOURS } from '../honours.js';
+import { hon, HONOURS, DEEDS, DEED_IDS } from '../honours.js';
+import { MAX_LOYALTY } from '../clients.js';
 import { tenderAt } from '../trade.js';
+import { SHOW } from '../boatshow.js';
 import { VICTORY } from '../victory.js';
+import { dateOf } from '../util.js';
 import { D } from './base.js';
 
 const dirty = (g) => (GOODS[g]?.pollution || 0) >= 0.2; // ☣ : ce qui casse « Mers propres »
@@ -27,7 +30,17 @@ export const reputation = {
   finance: true,
   bribes: false,
   promise: ['respect', 'profit', 'honours'], // sa promesse aux actionnaires, à marge égale (base.js promise)
-  init(x) { x.mem = { clean: false }; },
+  init(x) { x.mem = { clean: false, targets: [], planM: null }; },
+  // Les hauts faits visés (comme les records de la légende, legend.js replan), revus chaque mois : ceux déjà gagnés,
+  // puis les plus avancés, VICTORY.repDeeds en tout et un de rechange. Un pas vers un haut fait visé compte dans le
+  // gain d'un voyage (aide d'urgence, chargeur fidèle) et au salon naval (Pavillon d'honneur, base.js show). Les autres
+  // viennent de sa façon de jouer (flotte propre, mains propres, dénonciations, contrats avec de la marge).
+  replan(x) {
+    const { st, c } = x, H = hon(c);
+    const rows = DEED_IDS.map((id) => ({ id, f: H.deeds[id] ? 2 : DEEDS[id].progress(st, c).frac }));
+    x.mem.targets = rows.sort((a, b) => b.f - a.f).slice(0, VICTORY.repDeeds + 1).map((r) => r.id);
+  },
+  deedTarget(x, id) { return !hon(x.c).deeds[id] && (x.mem.targets || []).includes(id); },
   // Mers propres : plus une goutte de pétrole ni de cargaison ☣ dès qu'aucun navire de la flotte n'en a besoin pour vivre
   // (les pétroliers et chimiquiers sont échangés un à un, day). Pas de date ni de niveau : l'horloge de « Mers propres »
   // (deux ans) part de là. Avant le 2026-12-19 : au niveau 3 ou à deux ans et demi, tous les pétroliers mis en vente d'un coup.
@@ -49,7 +62,8 @@ export const reputation = {
   },
   // Le gain d'un voyage sur l'échelle (closeness.js) : la réputation (le plus bas de la confiance et de la vertu, de 50 à
   // 100, le quart de l'échelle) qu'il fait monter, aux gains du jeu (dégressifs, sous les plafonds) ; et l'aide d'urgence
-  // vers « Main tendue » (un appel servi en entier compte HONOURS.aidFull fois), un des VICTORY.repDeeds hauts faits.
+  // vers « Main tendue » (un appel servi en entier compte HONOURS.aidFull fois) et le contrat qui fidélise son chargeur
+  // (« Partenaires fidèles »), quand ces hauts faits sont visés (replan).
   // Avant le 2026-12-19 : des sommes fixes (250 k$ le point de vertu, 1,5 M$ une aide), qui faisaient gagner des voyages à perte.
   gain(x, ship, o) {
     const { st, c } = x, s = standing(c), H = hon(c);
@@ -59,8 +73,11 @@ export const reputation = {
     if (o.kind === 'contract') {
       if (o.c.charity) {
         dV += aidVirtue(st, c, o.c);
-        if (H.aid < HONOURS.aid) deeds += (aidCompletes(st, c, o.c) ? HONOURS.aidFull : 1) / HONOURS.aid;
+        if (this.deedTarget(x, 'aide') && H.aid < HONOURS.aid) deeds += (aidCompletes(st, c, o.c) ? HONOURS.aidFull : 1) / HONOURS.aid;
       }
+      // « Partenaires fidèles » : un contrat livré à temps fait monter d'un point la fidélité de son chargeur
+      const r = o.c.client && c.clients?.[o.c.client];
+      if (this.deedTarget(x, 'fideles') && o.c.client && !(r?.loyalty >= MAX_LOYALTY)) deeds += 1 / MAX_LOYALTY / HONOURS.loyal;
       if (o.c.golden && !FOSSIL_GOODS.includes(g)) dV += VIRTUE_SOURCES.opportunity;
       // contrat d'avenir : la cible de confiance monte de TECH_TRUST.future pendant un an (au plus futureMax)
       if (o.c.future && (c.futureDone || []).length * TECH_TRUST.future < TECH_TRUST.futureMax) dT += TECH_TRUST.future;
@@ -81,6 +98,8 @@ export const reputation = {
   },
   // La vertu du salon naval (sim/boatshow.js, sans dégressivité : changeVirtue) sur l'échelle (base.js show).
   virtueGain(x, dV) { return this.lift(x, dV); },
+  // Un Pavillon d'honneur sur l'échelle (base.js show) : sa vertu, et un pas vers « Grand pavois » s'il est visé.
+  prizeGain(x, dV) { return this.lift(x, dV + SHOW.prize) - this.lift(x, dV) + (this.deedTarget(x, 'pavois') ? 1 / HONOURS.pavois / VICTORY.repDeeds / 4 : 0); },
   // L'allure économique (sim/core.js slowVirtue) tant que la vertu tient la réputation en dessous de la confiance et sous son
   // plafond : au plus lent que permet le délai (VIRTUE_SOURCES.slowFull × la vitesse de service, 1,25 × la marge du délai
   // au moins ; le négoce à 0,8, le cours bouge peu en quelques jours), au prix des jours perdus (le bénéfice par jour du
@@ -105,7 +124,8 @@ export const reputation = {
   buyFilter: (x, l) => (l.age <= 30 || x.ships.length < 2) && (!x.mem.clean || clean(l.type)),
   shipWish: (x, type) => clean(type),
   day(x) {
-    const { st } = x;
+    const { st } = x, d = dateOf(st.t), month = d.getUTCFullYear() * 12 + d.getUTCMonth();
+    if (x.mem.planM !== month) { x.mem.planM = month; this.replan(x); }
     // Vers la flotte propre : un pétrolier ou un chimiquier à la fois, échangé contre une coque propre qui rapporte ; le prix
     // pour le plan est ce qu'il rapportait de plus en un an (rien si la coque propre rapporte autant), payé par la bourse.
     if (!this.clean(x) && !x.retire.keys().length) {

@@ -1,7 +1,8 @@
 // Contrer celui qui commence à gagner (choix du propriétaire, 2026-12-18 : « au cœur du comportement de l'IA : regarder qui
 // commence à gagner, et ce qu'il faut faire pour l'en empêcher »). Tous les cerveaux (les dirigeants de l'ordinateur et
 // les joueurs experts) : chaque semaine, l'échelle de sim/closeness.js désigne qui menace ; quand une concurrente approche
-// d'une victoire (closeness.js threatTo : LEAD_RULE.front de proximité, LEAD_RULE.ahead d'avance sur celui qui regarde),
+// d'une victoire (closeness.js threatTo : LEAD_RULE.front de proximité, LEAD_RULE.ahead d'avance sur celui qui regarde ;
+// lue sans la part « compte à rebours », beforeClock, pour contrer avant qu'il parte),
 // il la contre, avec ce qui arrête vraiment ce chemin :
 // - « Seul maître à bord » : charger dans 1. sa mer la plus fragile (celle où son poursuivant le serre de plus près),
 //   2. votre mer la plus forte ; et des campagnes contre ses navires ;
@@ -93,7 +94,7 @@ export function watch(x) {
   const { st } = x;
   if (st.t - (x.mem.counterT ?? -1e9) < COUNTER.every * D) return;
   x.mem.counterT = st.t;
-  const F = threatTo(st, x.c);
+  const F = threatTo(st, x.c, true); // lue avant son compte à rebours (closeness.js beforeClock)
   if (!F) { x.mem.counter = null; return; }
   const clock = clockOf(st, F.c);
   const e = clock ? 1 : Math.max(0, Math.min(1, (F.frac - LEAD_RULE.front) / (COUNTER.full - LEAD_RULE.front)));
@@ -107,16 +108,17 @@ export function watch(x) {
     leaderSay(st, x.c, F.c, 'counter', { goal: VICTORY_INFO[F.kind].name }); // un dirigeant prévient le joueur qu'il contre
   }
 }
-// Sa mer où l'on est le plus près de lui (une mer ne passe qu'à une compagnie qui le dépasse seule : plusieurs concurrentes
-// réparties sur ses mers ne s'additionnent jamais ; avant le 2026-12-19, toutes visaient la mer de son poursuivant), à
-// égalité celle où son poursuivant le serre de plus près ; et votre mer la plus forte.
+// Une concurrente par mer : parmi ses mers, celles où l'on est son premier poursuivant (une mer ne passe qu'à une compagnie
+// qui le dépasse seule : plusieurs concurrentes sur la même mer ne s'additionnent jamais), la plus serrée ; poursuivant
+// nulle part, aucune mer (ses navires restent frappés par les campagnes, counterDay). Avant (2026-12-19), chacune visait
+// sa mer où elle était le plus près de lui, si bien que deux dirigeants prenaient la même, ou une où un autre était bien
+// mieux placé. Et votre mer la plus forte.
 function seasToHit(x, by) {
   const S = seaShares(x.st);
   let weak = null, wk = -1, strong = null, sk = -1;
   for (const row of S) {
-    if (row.ruler !== by) continue;
-    const ch = seaChaser(x.st, row, by), his = Math.max(1, row.pts[by] || 0);
-    const k = (row.pts[x.cid] || 0) / his + (ch ? ch.k : 0) * 0.01;
+    if (row.ruler !== by || seaChaser(x.st, row, by)?.co !== x.cid) continue;
+    const k = (row.pts[x.cid] || 0) / Math.max(1, row.pts[by] || 0);
     if (k > wk) { wk = k; weak = row.ix; }
   }
   for (const row of S) {
