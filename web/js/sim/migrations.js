@@ -168,6 +168,7 @@ function fillDefaults(state) {
   state.works ??= drawWorks(state.seed, state.t, state.settings.duration); // grands travaux (sim/works.js, 0.038) : tirés à partir d'aujourd'hui
   if (state.seaOrder) state.seaOrder.shady ??= {}; // affaires de l'ombre comptées pour le poids de la répétition (sim/order.js) // séance d'urgence sous 40 : déjà tenue pendant cette chute ? mesure d'urgence ?
   state.boatShow ??= null; state.boatShowLast ??= null; // défilé du salon naval annoncé, et le dernier jugé (sim/boatshow.js, 0.052)
+  if (state.boatShow) state.boatShow.told ??= false; // rappel d'un mois avant déjà donné (sim/boatshow.js remindShow, 0.053)
   state.bigJobs ??= []; state.oilGlut ??= null; // grosses affaires de l'année (sim/bigjob.js), brut volé sur le marché (sim/events.js)
   for (const c of state.companies) { c.bigNext ??= 0; c.bigAskAt ??= null; c.tipT ??= {}; } // prochaine grosse affaire possible, dernière proposée ; tipT : prochaine dénonciation possible, par rivale
   for (const c of state.companies) c.family ??= { until: {}, next: {} }; // coups de la famille (sim/family.js) : fin et prochain achat, par coup
