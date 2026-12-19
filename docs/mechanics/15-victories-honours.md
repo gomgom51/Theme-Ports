@@ -241,7 +241,7 @@ are too many subsets, and you keep losing influence here and there… not make t
   Amériques 2.4). They never hold a sea and never move: they only count in the whole when a sea with no holder is
   taken (`pts × 2 > companies' tonnes + locals`), so taking a sea needs a real fleet there, and a big port list is
   harder to take than the Far North. Keeping a sea ignores them (the holder stays while first among the companies).
-  `seaShares` rows carry `locals`; `seaShare` and `seaReach` (and so the closeness scale and Petruța's progress) count
+  `seaShares` rows carry `locals`; `seaShare` and `seaReach` (and so Petruța's progress) count
   them, so the bar, the « ▲ à portée » mark and the advisors say the same thing as the rule.
 - **Cap: one sea per office level** (owner's decision 2026-12-16, « regions you can control = office level × 2 », mapped
   to the seven seas): a company holds at most `seaCap` = office level (1 to 5) seas; at its cap it takes no other (an
