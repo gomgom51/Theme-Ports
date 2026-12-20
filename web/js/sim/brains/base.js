@@ -41,7 +41,7 @@ import { reportClient } from '../clients.js';
 import { resolveSeized, grudgeAt } from '../dark.js';
 import { resolveCase } from '../shady.js';
 import { resolveHijack } from '../piracy.js';
-import { askReprieve, ownBid, ownBreak } from '../takeover.js';
+import { askReprieve, ownBid, ownBreak, netCash } from '../takeover.js';
 import { openInvites, answerInvite, inviteCheck, plotsAgainst, plotsBy, counterPlot, orderCampaign, campaignCheck, campaignPrice } from '../plots.js';
 import { councilWaits, pickMeasure, canBack } from '../council.js';
 import { VICTORY, VICTORY_KINDS, victoryProgress, victoryOn } from '../victory.js';
@@ -281,10 +281,12 @@ export class Expert {
     const show = showOpen(st) && entered(st, ship) ? showOf(st) : null;
     // De quoi faire le plein ici et payer un mois de frais fixes de toute la flotte avant d'engager de l'argent dans une
     // cargaison (sinon les autres navires restent à quai faute de carburant).
+    // Une réserve pour un rachat (reserved) : le négoce seulement avec la trésorerie nette au-dessus d'elle, sans prêt.
     const reserve = tankOf(ship) * eco.fuelPrice(st, ship.port, ship) + this.monthlyFixed() * (K.reserveDays / 30) + 1e6;
+    const held = this.reserved(), cash = held > 0 ? Math.min(c.cash - reserve, netCash(st, c) - held) : c.cash - reserve;
     const raw = jobOptions(st, ctx, ship, {
-      costNoise: (v) => v, saleNoise: () => 1, avoidEmbargo: B.avoidEmbargo(this), virtuous: false, finance: !!B.finance,
-      tradeBudget: Math.max(0, (c.cash - reserve) * (B.tradeShare ?? K.tradeShare)),
+      costNoise: (v) => v, saleNoise: () => 1, avoidEmbargo: B.avoidEmbargo(this), virtuous: false, finance: !!B.finance && !(held > 0),
+      tradeBudget: Math.max(0, cash * (B.tradeShare ?? K.tradeShare)),
       skip: (kind, g, to, trip) => !!B.portBlocked?.(this, ship, to) || !!B.skip?.(this, ship, kind, g, to, trip),
     });
     const out = [];
@@ -449,15 +451,32 @@ export class Expert {
   // actionnaires mis de côté au fil de l'exercice (dividendDue).
   safety() { return this.costsMonth() * this.R.months + this.K.cushion + this.dividendDue(); }
   // Le crédit qu'on s'autorise : la ligne moins sa part gardée libre (R.free), une dette au plus R.debt de la flotte.
+  // Pendant qu'une offre de rachat ou une créance attend, ou qu'un rachat en vue s'épargne (brain.reserve), aucun emprunt :
+  // un rachat se paie en trésorerie nette, et chaque dollar emprunté la baisse d'autant.
   room() {
     const { st, c, R } = this;
+    if (this.reserved() > 0) return 0;
     return Math.max(0, Math.min(creditLimit(st, c) * (1 - R.free) - c.debt, fleetValue(st, this.cid) * R.debt - c.debt));
   }
   // La caisse libre pour les navires : au-dessus de la sécurité et de la bourse du plan (choix du propriétaire, 2026-12-19,
   // carte « Protect it » : la bourse reste au plan, les navires s'achètent avec ce qui la dépasse ; avant, un navire qui
   // payait reprenait l'argent mis de côté, et la légende et la réputation n'avançaient presque que sur des voyages gratuits).
-  // Peut être négative (la caisse sous la sécurité).
-  freeCash() { return this.c.cash - this.safety() - (this.mind.purse || 0); }
+  // Peut être négative (la caisse sous la sécurité). Avec une réserve (reserved), jamais plus que la trésorerie nette
+  // au-dessus d'elle.
+  freeCash() {
+    const free = this.c.cash - this.safety() - (this.mind.purse || 0), r = this.reserved();
+    return r > 0 ? Math.min(free, netCash(this.st, this.c) - r) : free;
+  }
+  // La trésorerie nette (liquidités moins dettes et prêts sur cargaison) que garde le cerveau pour un rachat ou une créance
+  // (brain.reserve : le prix d'une offre ou d'une créance en cours, ou du rachat en vue, avec la marge de l'IA). Choix du
+  // propriétaire, 2026-12-20, « Offers keep their cash until the vote » : avant, les navires continuaient d'acheter des
+  // cargaisons à crédit et le plan de dépenser pendant la semaine du vote, et 28 offres sur 55 tombaient faute de
+  // trésorerie nette le jour du vote. Revue à chaque heure de jeu.
+  reserved() {
+    const t = this.st.t;
+    if (this._reserved?.t !== t) this._reserved = { t, v: Math.max(0, this.brain.reserve?.(this) || 0) };
+    return this._reserved.v;
+  }
   // De quoi acheter un navire : la caisse libre, plus le crédit qu'on s'autorise.
   budget(extraDebt = true) { return Math.max(0, this.freeCash() + (extraDebt ? this.room() : 0)); }
   // Navires et commandes au chantier ; ce que le suivant ajouterait chaque mois aux frais de siège.
@@ -485,7 +504,7 @@ export class Expert {
     // douze derniers (yearProfit).
     if (c.lastMonth) M.base = [...(M.base || []), result - (L.impots || 0) - (L.actionnaires || 0)].slice(-12);
     if (result > 0 && spare > 0 && !this.growing()) M.purse = (M.purse || 0) + result;
-    M.purse = Math.max(0, Math.min(M.purse || 0, spare));
+    M.purse = Math.max(0, Math.min(M.purse || 0, spare, this.brain.purseCap?.(this) ?? Infinity));
   }
   // Le bénéfice gagné mais pas encore versé à la bourse (purseMonth le verse un mois après sa clôture) : quand la flotte ne
   // grandit plus, la caisse le garde au lieu de rembourser la dette avec (choix du propriétaire, 2026-12-19, « Savings
@@ -513,7 +532,8 @@ export class Expert {
   // Une promesse de bénéfice en retard sur son rythme (sim/pact.js progress) : le plan attend, la flotte gagne d'abord (hors
   // compte à rebours).
   spendable() {
-    const spare = Math.max(0, this.c.cash - this.safety());
+    const r = this.reserved();
+    const spare = Math.max(0, Math.min(this.c.cash - this.safety(), r > 0 ? netCash(this.st, this.c) - r : Infinity));
     if (this.sprint()) return spare;
     return this.promiseBehind() ? 0 : Math.min(this.mind.purse || 0, spare);
   }
@@ -538,12 +558,21 @@ export class Expert {
     // La dette, un outil et pas un état : tout ce que la caisse a au-dessus de la sécurité, de la bourse du plan et du
     // bénéfice qui va à la bourse (pending) la rembourse (la ligne se tire de nouveau au prochain achat qui paie ses
     // intérêts, bestListing). Au-dessus du plafond (une promesse rompue ou manquée l'abaisse, chaque navire vendu aussi),
-    // la bourse rembourse aussi, l'argent d'un navire vendu compris. Avant (2026-12-19), la caisse remboursait au-dessus de 6 M$ et deux mois de frais : les dirigeants
-    // restaient au bout de leur ligne, et Lucía, à 27-35 % d'intérêts (liste noire, confiance basse), y laissait tout son
-    // bénéfice.
+    // la bourse rembourse aussi, l'argent d'un navire vendu compris. Avant (2026-12-19), la caisse remboursait au-dessus de
+    // 6 M$ et deux mois de frais : les dirigeants restaient au bout de leur ligne, et Lucía, à 27-35 % d'intérêts (liste
+    // noire, confiance basse), y laissait tout son bénéfice.
     const over = c.debt > creditLimit(st, c);
     const keep = over ? this.safety() : this.brain.keepCash?.(this) ?? this.safety() + (this.mind.purse || 0) + this.pending();
     if (c.debt > 0 && c.cash > keep) act.repay(st, this.cid, Math.min(c.debt, c.cash - keep));
+    // Toujours au-delà : une créance peut la briser (sim/takeover.js BREAK) et toute la bourse part à la dette. Le navire
+    // qui rapporte le moins est vendu dès qu'il est libre, un à la fois, jusqu'à revenir sous la limite (choix du
+    // propriétaire, 2026-12-20, « Respect goes after its fifth deed » : la réputation y restait 21 à 22 mois, sans rien
+    // pour l'aide ni le salon).
+    if (c.debt > creditLimit(st, c) && this.ships.length > 1 && !this.retire.keys().length) {
+      const weak = this.ships.map((s) => ({ s, y: this.shipYearly(s) })).sort((a, b) => a.y - b.y)[0].s;
+      this.retire.add(weak.id);
+      this.note(`vendra le ${weak.name} : sa dette dépasse sa limite de crédit`);
+    }
   }
   // Équipage : le niveau voulu par le cerveau (par défaut : chevronné sur les navires chers ou récents), et les points
   // d'expérience dépensés aussitôt (écran Équipage).
@@ -914,14 +943,15 @@ export class Expert {
   shipYearly(s) { return this.yieldOf(s.type, eco.ageYears(this.st, s), s.condition, Math.max(1, eco.shipValue(this.st, s))).yearly; }
   // L'armateur : sous la taille où le navire suivant paie ses frais de siège, acheter l'occasion qui rapporte le plus par
   // dollar, celle que veut le plan à K.tie près (brain.shipWish) ; flotte faite, améliorer. Un échange à la fois, aucune
-  // minuterie : dès que la caisse et le crédit sûr le paient. Pas pendant l'épargne d'un rachat (brain.holdFleet).
+  // minuterie : dès que la caisse et le crédit sûr le paient. Pendant un rachat, seulement avec la trésorerie nette au-dessus
+  // de sa réserve, sans emprunt (reserved ; avant le 2026-12-20, plus aucun achat tant qu'il s'épargnait).
   // Le classement : le rendement par dollar tant que l'argent manque plus que les places ; le bénéfice de l'année, intérêts
   // de ce qu'on emprunte déduits, quand les places manquent (le budget en remplirait plus qu'il n'en reste sous la limite,
   // au-delà de la limite, et flotte faite) : sinon les places comptées se remplissaient de petites coques bon marché
   // (2026-12-19). Lu de l'état, sans date ni somme.
   grow() {
     const B = this.brain;
-    if (B.holdFleet?.(this) || this.retire.keys().length) return null;
+    if (this.retire.keys().length) return null;
     const budget = this.budget(true), ok = (l) => B.buyFilter?.(this, l) ?? true;
     const wish = (l) => (B.yieldK?.(this, l.type) ?? 1) / (B.shipWish?.(this, l.type) ? 1 - this.K.tie : 1);
     const score = (l, y) => y.roi * wish(l);

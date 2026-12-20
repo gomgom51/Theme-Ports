@@ -5,6 +5,9 @@
 // (VICTORY.repLevel), puis tenir six mois à 100. Règles : sim/victory.js, sim/core.js (TRUST, VIRTUE_SOURCES),
 // sim/trust.js (cible de confiance), sim/honours.js (DEEDS), data/tech.js (TECH_TRUST).
 import { SHIP_TYPES } from '../../data/ships.js';
+import { PORTS } from '../../data/ports.js';
+import * as eco from '../economy.js';
+import { tripCost } from '../ai.js';
 import { GOODS, OIL_GOODS, USEFUL_GOODS, FOSSIL_GOODS } from '../../data/goods.js';
 import { TECH_TRUST } from '../../data/tech.js';
 import { VIRTUE_SOURCES, standing, shipsOf, virtueCap, trustCap } from '../core.js';
@@ -129,6 +132,36 @@ export const reputation = {
     }
     if (k >= VIRTUE_SOURCES.slowStart) return null;
     return { speed: T.speed * k, cost: Math.max(0, o.score) * o.days * (1 / k - 1) };
+  },
+  // « Main tendue » visée : un navire libre et vide, sans pas du plan à prendre ici (base.js choose), part à vide vers le
+  // port d'un appel d'aide qu'il peut servir (la cale qui convient, le port atteint avant la fin de l'appel : le délai de
+  // livraison part de la signature, sim/dark.js), le plus proche, un navire par contrat. Le prix pour le plan, payé par la
+  // bourse : le voyage à vide et ce qu'il aurait gagné ici pendant ces jours. Sur place, l'aide est un pas du plan comme un
+  // autre (gain). Choix du propriétaire, 2026-12-20, « Respect goes after its fifth deed » : un appel ne se prend qu'au port
+  // où il charge, et la réputation n'y passait presque jamais (aucune aide dans les huit parties de la v0.055).
+  shipHook(x, ship) {
+    const { st, ctx, c } = x, here = ship.port, T = SHIP_TYPES[ship.type];
+    if (ship.cargo || ship.contraband || !this.deedTarget(x, 'aide') || hon(c).aid >= HONOURS.aid) return false;
+    const chased = (x._aid ??= new Map());
+    for (const [id, v] of chased) if (v.until < st.t || v.ship === ship.id) chased.delete(id);
+    const calls = st.contracts.filter((k) => k.charity && k.takenBy === null && k.from !== here && !chased.has(k.id) && eco.holdFor(ship.type, k.good)
+      && !(this.clean(x) && (OIL_GOODS.includes(k.good) || dirty(k.good))));
+    if (!calls.length) return false;
+    let best = null;
+    for (const k of calls) {
+      const go = tripCost(st, ctx, ship, k.from);
+      if (!go || st.t + (go.days + 2) * D > (k.expires ?? k.deadline)) continue;
+      if (!best || go.days < best.go.days) best = { k, go };
+    }
+    if (!best) return false;
+    const opts = x.options(ship);
+    if (x.choose(opts)) return false;
+    const cost = best.go.cost + Math.max(0, opts[0]?.score || 0) * best.go.days;
+    if (cost > x.spendable() || !x.sail(ship, best.k.from, T.speed)) return false;
+    x.spend(cost, 'aide');
+    chased.set(best.k.id, { ship: ship.id, until: st.t + (best.go.days + 2) * D });
+    x.note(`part à vide vers ${PORTS[best.k.from].name} pour un appel d'aide`);
+    return true;
   },
   crewLevel: (x, sh) => (SHIP_TYPES[sh.type].price >= 40 ? 2 : 1), // moins d'incidents : « Sans tache »
   skills: () => ['briscard', 'entretien', 'mecanique', 'negociation', 'logistique', 'combat'],

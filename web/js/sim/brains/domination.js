@@ -1,13 +1,15 @@
 // Joueur expert « Seul maître à bord » (racheter ou briser tout le monde, 2026-12-20 ; avant : les mers) : l'armateur grandit
 // jusqu'au niveau des rachats, épargne pour un rachat quand il est en vue, et dépose sa créance sur un concurrent endetté au-delà de
-// sa limite dès qu'il est celui qui a le plus dépensé contre lui. Pousser un concurrent dans la dette par des campagnes est
-// à apprendre (cerveaux de l'ordinateur, après le 2026-12-20).
+// sa limite dès qu'il est celui qui a le plus dépensé contre lui ; les concurrents qu'il ne peut pas racheter, il les pousse
+// dans la dette par des campagnes sur leurs navires (pushDebt).
 // Règles : sim/victory.js, sim/takeover.js (taille 2,5×, offre de +20 à +100 %, frais de 3 % par tentative, vote des
-// actionnaires une semaine après l'offre, trésorerie nette ; briser : BREAK) : il offre comme l'IA (aiOffer), sans marge de
-// trésorerie, et garde le prix en caisse jusqu'au vote.
+// actionnaires une semaine après l'offre, trésorerie nette ; briser : BREAK) : il offre comme l'IA (aiOffer, avec sa marge
+// de trésorerie), et garde le prix en trésorerie nette jusqu'au vote ou à l'échéance (reserve, base.js reserved).
 import * as eco from '../economy.js';
-import { netWorth, assetWorth, levelOf, shipsOf } from '../core.js';
-import { canTakeover, makeBid, netCash, TAKEOVER, sizeRatio, aiOffer, ownBid, canBreak, fileBreak, ownBreak, overLimit } from '../takeover.js';
+import { netWorth, assetWorth, levelOf, shipsOf, creditLimit } from '../core.js';
+import { canTakeover, makeBid, netCash, TAKEOVER, sizeRatio, aiOffer, ownBid, canBreak, fileBreak, ownBreak, overLimit, breakOf, pendingBid, spentAgainst, takeoverOdds } from '../takeover.js';
+import { buysLeft } from '../pact.js';
+import { campaignPrice, CAMPAIGN } from '../plots.js';
 import { dominationRivals } from '../victory.js';
 import { OFFICE_TIERS } from '../../data/offices.js';
 import { m, D } from './base.js';
@@ -21,7 +23,7 @@ export const domination = {
   promise: ['profit', 'respect', 'honours'], // à marge égale, la promesse aux actionnaires que fait sa flotte (base.js promise)
   init(x) { x.mem = { saving: false }; },
   denounce: () => false, // la fidélité des chargeurs rapporte plus que la vertu, ici
-  // Économiser pour un rachat : plus aucun achat de navire quand il ne manque que de la trésorerie nette.
+  // Le rachat en vue : la cible la moins chère à payer parmi celles qui ont presque la taille requise.
   saving(x) {
     const { st, cid, c } = x;
     if (assetWorth(st, cid) < LV_BUY * 0.7) return null;
@@ -32,32 +34,87 @@ export const domination = {
       const size = sizeRatio(st, c, r);
       if (size < TAKEOVER.size * 0.9) continue;
       const need = chk.price + chk.fee - netCash(st, c); // l'offre la plus basse, frais compris
-      if (!best || need < best.need) best = { r, need, price: chk.price, ok: chk.ok };
+      if (!best || need < best.need) best = { r, need, price: chk.price, fee: chk.fee, ok: chk.ok };
     }
     return best;
   },
   // À la réunion des actionnaires : des rachats plutôt que des navires quand une cible est en vue l'an prochain (près du
-  // niveau des rachats, et un concurrent à 80 % de la taille requise ou endetté au-delà de sa limite).
+  // niveau des rachats, et un concurrent à 80 % de la taille requise, endetté au-delà de sa limite, ou poussé dans la dette
+  // par ses campagnes).
   reward(x) {
     const { st, cid, c } = x;
     if (assetWorth(st, cid) < LV_BUY * 0.7) return 'ships';
-    return st.companies.some((r) => r.id !== cid && !r.bankrupt && (sizeRatio(st, c, r) >= TAKEOVER.size * 0.8 || overLimit(st, r))) ? 'buys' : 'ships';
+    return st.companies.some((r) => r.id !== cid && !r.bankrupt && (sizeRatio(st, c, r) >= TAKEOVER.size * 0.8 || overLimit(st, r) || x.mem.breakT === r.id)) ? 'buys' : 'ships';
   },
-  keepCash(x) { return x.mem.saving ? Infinity : undefined; }, // en épargne : on ne rembourse rien (la dette compte déjà)
-  holdFleet: (x) => x.mem.saving, // en épargne : plus aucun achat de navire (base.js grow)
+  // La trésorerie nette gardée (base.js reserved), avec la marge de l'IA (TAKEOVER.aiReserve) : le prix d'une offre en
+  // cours au jour d'aujourd'hui (la valeur de la cible bouge pendant la semaine du vote), celui d'une créance déposée, ou
+  // celui du rachat en vue quand le conseil lui a laissé une tentative et que ce qui manque tient dans une année de
+  // bénéfice. Plus loin, la trésorerie achète des navires (choix du propriétaire, 2026-12-20, « Idle cash buys ships » :
+  // avant, l'épargne arrêtait toute la flotte tant qu'une cible existait, et les conquérants finissaient avec 4 à 10
+  // navires et 0,5 à 2,8 G$ dormants).
+  reserve(x) {
+    const { st, cid, c } = x, M = TAKEOVER.aiReserve;
+    const bid = ownBid(st, cid);
+    if (bid) { const k = canTakeover(st, cid, bid.target, { ignoreBid: bid.id, offer: bid.offer, feePaid: true }); return ((k.price || 0) + (k.embargo?.fine || 0)) * M; }
+    const claim = ownBreak(st, cid);
+    if (claim) { const k = canBreak(st, cid, claim.target, { ignore: claim.id, due: true }); return ((k.price || 0) + (k.embargo?.fine || 0)) * M; }
+    const t = x.mem.target;
+    return t && buysLeft(c) > 0 && t.need <= x.yearProfit() ? (t.price + t.fee) * M : 0;
+  },
+  // La bourse ne garde que ce que coûtent un an de campagnes au plus haut cran contre le plus gros concurrent (ses autres
+  // dépenses : le rachat se paie en trésorerie nette) ; le reste achète des navires (« Idle cash buys ships » : elle montait
+  // jusqu'à 1,4 G$).
+  purseCap(x) {
+    const { st, cid } = x, per = 365 / x.K.campaignGap;
+    return st.companies.filter((r) => r.id !== cid && !r.bankrupt).reduce((a, r) => Math.max(a, campaignPrice(st, r.id, 3) * per), 0);
+  },
+  keepCash(x) { return x.reserved() > 0 ? Infinity : undefined; }, // une réserve : on ne rembourse rien (la dette compte déjà)
   day(x) {
     const { st, cid, c } = x;
     const target = this.saving(x);
-    x.mem.saving = (!!target && target.need > 0) || !!ownBid(st, cid) || !!ownBreak(st, cid); // une offre ou une créance attend : le prix reste en caisse
+    x.mem.target = target ? { id: target.r.id, need: target.need, price: target.price, fee: target.fee } : null;
+    x.mem.saving = x.reserved() > 0;
+    // Pousser dans la dette, dès que les rachats approchent (être celui qui a le plus dépensé contre elle prend un an).
+    this.pushDebt(x);
     if (levelOf(c) < TAKEOVER.minLevel) return;
-    // 1. Briser : un concurrent endetté au-delà de sa limite, contre qui il a le plus dépensé (pas de vote, l'offre la plus basse).
+    // 1. Briser : un concurrent endetté au-delà de sa limite, contre qui il a le plus dépensé (pas de vote, l'offre la plus
+    // basse), quand la trésorerie nette paie le prix avec la marge de l'IA.
     for (const r of st.companies) {
-      if (r.id === cid || r.bankrupt || !canBreak(st, cid, r.id).ok) continue;
+      if (r.id === cid || r.bankrupt) continue;
+      const chk = canBreak(st, cid, r.id);
+      if (!chk.ok || chk.cash < (chk.price + (chk.embargo?.fine || 0)) * TAKEOVER.aiReserve) continue;
       const k = fileBreak(st, cid, r.id);
       if (k.ok) { x.note(`créance déposée sur ${r.name} (${m(k.claim.price)}, échéance dans ${Math.round((k.claim.until - st.t) / D)} jours)`); return; }
     }
     // 2. Racheter dès que possible : la cible qui pèse le plus par dollar payé et par chance de réussir.
     this.buyout(x);
+  },
+  // Les concurrents qu'il ne rachètera pas (pas la taille, ou des actionnaires qui refuseraient même à +100 %) : une campagne
+  // sur les navires de celui qu'elle rapproche le plus d'une créance, quand la bourse la paie. Le chemin : ce qu'il peut
+  // perdre avant de passer sa limite (sa trésorerie et le crédit qui lui reste), plus ce qu'il faut encore dépenser pour
+  // être celui qui a le plus dépensé contre lui ; une campagne en fait perdre en moyenne CAMPAIGN.impact fois son prix.
+  // Seulement si ce chemin coûte moins qu'une année de bénéfice. Choix du propriétaire, 2026-12-20, « Conquerors campaign
+  // rivals into debt » : avant, deux ou trois conquérants par partie en prenaient un chacun et restaient au tiers (trois
+  // créances, une seule compagnie brisée en huit parties).
+  pushDebt(x) {
+    const { st, cid, c } = x;
+    x.mem.breakT = null;
+    if (assetWorth(st, cid) < LV_BUY * 0.7) return;
+    const hit = (CAMPAIGN.impact[0] + CAMPAIGN.impact[1]) / 2, year = Math.max(0, x.yearProfit());
+    let best = null;
+    for (const r of st.companies) {
+      if (r.id === cid || r.bankrupt || breakOf(st, r.id) || pendingBid(st, r.id)) continue;
+      if (sizeRatio(st, c, r) >= TAKEOVER.size && takeoverOdds(st, c, r, TAKEOVER.offerMax).p > 0) continue; // le rachat d'abord
+      const head = Math.max(0, r.cash) + Math.max(0, creditLimit(st, r) - (r.debt || 0));
+      const spent = spentAgainst(st, r), mine = spent.find((e) => e.c === c)?.cost || 0, top = spent[0];
+      const lead = top && top.c !== c ? top.cost - mine : 0;
+      const cost = head / hit + lead;
+      if (cost > year) continue;
+      if (!best || cost < best.cost) best = { r, cost };
+    }
+    if (!best) return;
+    x.mem.breakT = best.r.id;
+    x.campaign(best.r, shipsOf(st, best.r.id).length ? 'ships' : 'image', 3);
   },
   buyout(x) {
     const { st, cid, c } = x;
@@ -66,7 +123,9 @@ export const domination = {
       if (r.id === cid || r.bankrupt) continue;
       const chk = canTakeover(st, cid, r.id);
       if (!chk.ok) continue;
-      const o = aiOffer(st, cid, r.id, 1); // la plus basse offre pour une chance sur deux, sinon la plus haute qu'il paie
+      // La plus basse offre pour une chance sur deux, sinon la plus haute qu'il paie, avec la marge de l'IA (TAKEOVER.aiReserve :
+      // sans elle, la moitié des offres tombaient avant le vote).
+      const o = aiOffer(st, cid, r.id);
       if (!o) continue;
       // Ce que la cible pèse, par dollar et par chance de réussir ; bonus si elle est proche d'une victoire.
       const threat = Math.max(...['reputation', 'legend', 'shadow', 'domination'].map((k) => x.progress(r, k)));
