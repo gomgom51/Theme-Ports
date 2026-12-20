@@ -68,6 +68,8 @@ for (const g of withRoad) {
       for (const id of ids) {
         const key = id.split('|')[0];
         const series = rows.map((r) => { const p = r.parts.find((x) => `${x[0]}|${x[1]}` === id); return p ? { y: r.y, frac: p[2], days: p[3] } : null; });
+        // La victoire fait toutes les parts du gagnant (le chemin se ferme : plus de relevé où les voir à 100 %).
+        if (won && series[series.length - 1]) series.push({ y: won.y, frac: 1, days: 0 });
         const P = (out.parts[key] ??= { said: 0, done: 0, close: 0, faster: 0, slower: 0, missed: 0, gone: 0, beyond: 0, waits: 0, ratios: [] });
         const lastSeen = series.reduce((a, x, k) => (x ? k : a), -1);
         for (let i = 0; i < series.length; i++) {
@@ -160,9 +162,13 @@ L.push('', '## 3. False alarms: a win announced before the end that never came')
 if (!out.alarms.length) L.push('None.');
 for (const a of out.alarms) L.push(`- Seed ${a.seed}, ${a.who}, ${a.kind}: ${a.months} months said it would win before the end (first at ${a.first} y, shortest estimate ${yrs(a.smallest)}); no win by ${a.end} y (${a.why}).`);
 L.push('', '## 4. Drops of more than 5 points in a month');
-const dropWhy = {};
-for (const d of out.drops) dropWhy[`${d.kind}: ${d.why}`] = (dropWhy[`${d.kind}: ${d.why}`] || 0) + 1;
-L.push(Object.keys(dropWhy).length ? Object.entries(dropWhy).map(([k, v]) => `- ${k}: ${v}`).join('\n') : 'None.');
+const dropWhy = {}, backKeys = {};
+for (const d of out.drops) {
+  dropWhy[`${d.kind}: ${d.why}`] = (dropWhy[`${d.kind}: ${d.why}`] || 0) + 1;
+  for (const k of new Set(d.back.map((x) => x.split(' ')[0]))) backKeys[`${d.kind} ${k}`] = (backKeys[`${d.kind} ${k}`] || 0) + 1;
+}
+L.push(Object.keys(dropWhy).length ? Object.entries(dropWhy).sort((a, b) => b[1] - a[1]).map(([k, v]) => `- ${k}: ${v}`).join('\n') : 'None.');
+if (Object.keys(backKeys).length) L.push(`Parts that went back in those drops: ${Object.entries(backKeys).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ')}`);
 for (const d of out.drops.filter((x) => x.why.startsWith('weights')).slice(0, 8)) L.push(`  e.g. seed ${d.seed}, ${d.who}, ${d.kind} at ${d.y} y: ${d.from} → ${d.to} %`);
 L.push('', 'Share of all monthly movement in the % that came from parts moving (the rest: the parts\' lengths changing):');
 for (const [k, S] of Object.entries(out.steadiness)) L.push(`- ${k}: ${pct(S.progress, S.moves)} % from progress, ${pct(S.weights, S.moves)} % from weights`);
