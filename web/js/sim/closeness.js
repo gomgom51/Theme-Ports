@@ -264,7 +264,10 @@ function sequence(state, c, routes) {
   if (need > left) {
     const d = dateOf(state.t), year = d.getUTCFullYear() + (d.getUTCMonth() >= PACT.month ? 1 : 0);
     const next = (Date.UTC(year, PACT.month, 1) - d.getTime()) / 86400e3;
-    board = next + (Math.ceil((need - left) / Math.max(...PACT.buys)) - 1) * 365;
+    // Les tentatives ne viennent qu'à la réunion qui juge une promesse « rachats » tenue (sim/pact.js settle) : sans
+    // promesse « rachats » en cours, elle se fait à la prochaine réunion et paie à la suivante, un an plus tard.
+    const running = c.pact?.kind != null && c.pact.reward === 'buys';
+    board = next + (running ? 0 : 365) + (Math.ceil((need - left) / Math.max(...PACT.buys)) - 1) * 365;
     t = Math.max(t, board);
   }
   return { t, need, left, board };
@@ -281,7 +284,8 @@ function dominationRoad(state, c) {
   const rivals = routes.map(({ r, legs, ready, decide }) => {
     const sum = legs.reduce((a, l) => a + l.len, 0), last = legs[legs.length - 1];
     return { key: 'rival', id: r.id, frac: sum > 0 ? legs.reduce((a, l) => a + l.len * l.frac, 0) / sum : 0, days: ready + decide,
-      len: Math.min(F, Math.max(0, ...legs.slice(0, -1).map((l) => l.len)) + last.len) };
+      len: Math.min(F, Math.max(0, ...legs.slice(0, -1).map((l) => l.len)) + last.len),
+      legs: legs.map(({ key, frac, days, len }) => ({ key, frac, days, len })) }; // size, cash, vote (ou debt, cash, claim)
   });
   // Un concurrent que la compagnie a sorti (racheté, brisé, démantelé) est un bout de route fait : il pèse comme un
   // concurrent debout en moyenne. Sorti sans elle (faillite, racheté par un autre), il n'est plus sur sa route.

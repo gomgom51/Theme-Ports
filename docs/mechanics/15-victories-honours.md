@@ -594,7 +594,9 @@ last twelve months).
   `board` = the board's buying attempts (`pact.buys`) against those needed (the votes' expected tries, one per claim),
   weighing the July meetings it takes to grant them (`PACT.buys` 3 at best a year). The estimate takes them one by
   one, the first ready first, one vote or claim at a time, each one's cash on top of the previous ones', and waits for
-  the meetings when attempts run short. With no estimate, `stuck` = `{ why, ids }` says what blocks and which rivals:
+  the meetings when attempts run short: attempts come only at the meeting that judges a kept « rachats » promise, so
+  with none running, a year after the next meeting (the accuracy test of 2026-12-20 found board estimates 2.3× too
+  short before this). Each `rival` part carries its `legs` (size, cash, vote; or debt, cash, claim) for the recorder. With no estimate, `stuck` = `{ why, ids }` says what blocks and which rivals:
   `grow` (its growth is not above theirs: « doit grandir plus vite que ses rivaux », the owner's ask 2026-12-20, read
   first), `level` (its net worth did not rise below level 3: « doit grandir »), `cash` (its net cash and assets did not
   rise: « doit mettre de l'argent de côté »), `vote` (their shareholders refuse even +100 %: « leurs actionnaires
