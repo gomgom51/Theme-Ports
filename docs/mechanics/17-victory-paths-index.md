@@ -13,10 +13,10 @@ Paths: `domination` (« Seul maître à bord »), `reputation` (« La plus respe
 
 | Scale | File | What it counts | Who reads it |
 |---|---|---|---|
-| `victoryProgress(state, c, kind)` → `{ frac, parts, won }` | `sim/victory.js` | Finished steps only (rivals out, records held, deeds done, level reached, hold days) | Players: medal rings on the rail (`main.js updateVictoryRail`), the race tab (`ui/victory.js raceTab`), the codex (`ui/codex.js`), the advisor's objective medal (`sim/advisors.js advisorGoal`); the official 75 / 90 % alerts (`victoryDaily`, `VICTORY.alerts`); Max's « À freiner » line and card block (`rivalMarks`, `rivalsToBlock`); Grace's council advice (`councilAdvice`); the old AI's campaign target (`sim/plots.js bestFrac`, `aiTarget`) and a joint campaign's « ahead » rule (60 %, `aheadOf`); the experts' `progress()` and `imminent()` (`sim/brains/base.js`); the judge's lagging part `lagOn` (part labels) |
-| `closeness(state, c, kind)` → `{ frac, parts, … }` | `sim/closeness.js` | Partial credit inside each step (each rival by size or a pending offer or claim, each record in %, each deed's progress, level towards the needed one, infamy, stars, order gauge, hold, pull) | Computer brains: `threatTo` / `frontRunner` (who to counter, `sim/brains/counter.js`); the on-course judge `standOn` / `raceTop` (`sim/course.js`); the advisor's « En tête » line and card block (`sim/advisors.js leadLine`, `leadWhy`); the monthly log `company.closeLog` and `paceOf` |
+| `victoryProgress(state, c, kind)` → `{ frac, eta, parts, won }` | `sim/victory.js` | `parts`: the steps shown on the victory page (rivals out, records held, deeds done, level reached, hold days); `won`; `frac` and `eta` come from the road below (`setRoad`), the same % everywhere since 2026-12-20 | Players: medal rings on the rail (`main.js updateVictoryRail`), the race tab (`ui/victory.js raceTab`), the codex (`ui/codex.js`), the advisor's objective medal (`sim/advisors.js advisorGoal`); the official 75 / 90 % alerts (`victoryDaily`, `VICTORY.alerts`); Max's « À freiner » line and card block (`rivalMarks`, `rivalsToBlock`); Grace's council advice (`councilAdvice`); the old AI's campaign target (`sim/plots.js bestFrac`, `aiTarget`) and a joint campaign's « ahead » rule (60 %, `aheadOf`); the experts' `progress()` and `imminent()` (`sim/brains/base.js`); the judge's lagging part `lagOn` (part labels) |
+| `closeness(state, c, kind)` → `{ frac, eta, parts: [{ key, id, frac, days, len }], … }` | `sim/closeness.js` | The road (owner 2026-12-20): each part's distance, its time at the company's pace (12-month log) and its length at the game's best pace (`state.roadPace`); % = share done weighted by length; `eta` = days to the win, parts chained as the rule chains them (doc 15) | Computer brains: `threatTo` / `frontRunner` (who to counter, `sim/brains/counter.js`); the on-course judge `standOn` / `raceTop` (`sim/course.js`); the advisor's « En tête » line and card block (`sim/advisors.js leadLine`, `leadWhy`); the monthly log `company.closeLog` (every value of the road) and `state.roadPace` |
 
-A rule change usually touches both: `victoryProgress` (what the player sees) and the matching branch of `closeness`.
+A rule change usually touches both: `victoryProgress` (the steps on the victory page, `won`) and the matching road in `closeness` (its parts, their measure in `measure`, and how the estimate chains them).
 
 ## Rules and numbers
 
@@ -32,15 +32,15 @@ A rule change usually touches both: `victoryProgress` (what the player sees) and
 | Blacklist `BLACKLIST.infamy`, stars `starIn` / `DARK_FLAGS`, order `ORDER`, `orderOf` | `sim/shadow.js`, `sim/mafia.js`, `sim/order.js` | shadow |
 | The family's moves `FAMILY`, `FAMILY_MOVES`, `buyFamily`, `familyDaily`, `councilAhead`; reader `familyOn` (reports, council, customs tips) | `sim/family.js`, `sim/order.js` | shadow |
 | Office tiers (`OFFICE_TIERS`, `levelOf`) | `data/offices.js`, `sim/core.js` | domination (level 3), reputation (level) |
-| Saved fields: `repHold`, `legendHold`, `state.shadowHold`, `victoryMarks`, `closeLog`, `state.breaks`, `pact.buys`, `pirateHunt` | `sim/game.js` (new company), `sim/migrations.js` | all |
+| Saved fields: `repHold`, `legendHold`, `state.shadowHold`, `victoryMarks`, `closeLog`, `state.roadPace`, `state.breaks`, `pact.buys`, `pirateHunt` | `sim/game.js` (new company), `sim/migrations.js` | all |
 
 ## Closeness and the lead
 
 | What | Where | Notes |
 |---|---|---|
-| `closeness` per path; `levelReach`, `rivalReach`, `recordReach` | `sim/closeness.js` | One branch per path: change it with the path's rules |
+| `closeness` per path (`dominationRoad`, `legendRoad`, `repRoad`, `shadowRoad`; `rivalRoute`, `sequence`, `recordLeg`, `recordReach`, `levelLeg`); `ROAD` (months 12, steady 6, endless 36) | `sim/closeness.js` | One road per path: change it with the path's rules |
 | `LEAD_RULE` (front 0.5, ahead 0.15), `threatTo` | `sim/closeness.js` | The rival that threatens a company: counters start, the advisor names it |
-| `frontRunner` (cached per day), `closenessMonthly`, `CLOSE_LOG`, `paceOf` | `sim/closeness.js` | |
+| `frontRunner` (cached per day; the roads too), `closenessMonthly` (log + `state.roadPace`), `CLOSE_LOG`, `daysLeft` | `sim/closeness.js` | |
 
 ## Computer players (leaders and expert bots)
 
@@ -73,6 +73,10 @@ A rule change usually touches both: `victoryProgress` (what the player sees) and
 - 2026-12-18: « All the seas in % and the level of the player (which is key to actually reach win capability) » → the
   domination branch of `closeness` (since 2026-12-20, with the seas gone: the level and each rival's reach). « If legend player is at 0 records, but is at 90 % from achieving them, he's at 90 % »
   → partial credit in every branch.
+- 2026-12-20: « these numbers are fucking stupid »; « build an elaborate system, based on the data available, weighting
+  the different distances between the goals of the game and the estimated time you might have to reach those goals »;
+  « the % has to rise when you are getting closer… Your code needs to give an estimate about how far is the win » → one
+  scale, the road (doc 15).
 - 2026-12-18: « This should be at the core of the behaviour of AI: watch who's starting to win, and what to do to prevent
   it from happening » → `threatTo` + `sim/brains/counter.js` for every brain. Sole master: « carry cargo in 1. his
   weakest sea 2. your strongest sea ». Legend: « use as much effort as possible to beat his record as much as possible

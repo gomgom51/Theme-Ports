@@ -7230,4 +7230,10 @@ export default {
   "« Vous voulez plus de navires et plus de marge à la banque ? Promettez-nous quelque chose pour l'exercice qui s'ouvre, et tenez-le : nous jugerons fin juin {0}. Nous sommes là pour gagner de l'argent, pas pour entendre des excuses. »": "“You want more ships and more room at the bank? Promise us something for the fiscal year ahead, and keep it: we will judge at the end of June {0}. We are here to make money, not to hear excuses.”",
   "Votre charte jusqu'ici : {0} navires, la banque prête {1} de la flotte. La fenêtre qui suit montre chaque promesse et ce qu'elle donnerait.": "Your charter so far: {0} ships, the bank lends {1} of the fleet. The next window shows each promise and what it would give.",
   "Réunion des actionnaires : le conseil se présente et vous demande votre première promesse.": "Shareholders' meeting: the board introduces itself and asks for your first promise.",
+  "Temps estimé avant la victoire, au rythme de ses douze derniers mois sur chaque part du chemin.": "Estimated time to victory, at the pace of its last twelve months on each part of the path.",
+  "pas à ce rythme": "not at this pace",
+  "après la date limite": "after the deadline",
+  "≈ {0} j": "≈ {0} d",
+  "≈ {0} mois": "≈ {0} months",
+  "≈ {0} ans": "≈ {0} years",
 };

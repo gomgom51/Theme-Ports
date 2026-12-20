@@ -3,6 +3,7 @@
 import { h, date, money, pctOf, dec, confirmBox, oddsText } from './dom.js';
 import { logoBadge } from './logos.js';
 import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, shadowLead } from '../sim/victory.js';
+import { daysLeft } from '../sim/closeness.js';
 import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, HONOURS, deedCount, recordHolder, hon, recordSolid, onPaper, stealFloor, armadaTrack, moralCredit, MORAL } from '../sim/honours.js';
 import { repCap, TRUST, creditLimit, netWorth } from '../sim/core.js';
 import { OFFICE_TIERS } from '../data/offices.js';
@@ -29,6 +30,15 @@ const codexLink = (app, tab) => h('button.btn.small.codex-link', { onclick: () =
 // Victoire active (ou déjà gagnée par quelqu'un : on garde l'affichage, sans nouvelle victoire possible).
 const shownOn = (state, kind) => victoryOn(state, kind) || (state.victoryClaimed && (state.settings.victories?.[kind] ?? true));
 
+// Le temps estimé avant la victoire (sim/closeness.js : chaque part au rythme des douze derniers mois de la compagnie,
+// enchaînées comme la règle les enchaîne), en jours, mois ou années ; au-delà de la date limite, ou pas à ce rythme.
+const ETA_TIP = 'Temps estimé avant la victoire, au rythme de ses douze derniers mois sur chaque part du chemin.';
+function etaText(state, d) {
+  if (d == null) return 'pas à ce rythme';
+  const left = daysLeft(state);
+  if (left != null && d > left) return 'après la date limite';
+  return d < 60 ? `≈ ${Math.max(1, Math.round(d))} j` : d < 730 ? `≈ ${Math.round(d / 30.4)} mois` : `≈ ${Math.round(d / 365)} ans`;
+}
 // Onglet « La course » d'une victoire : où en est chaque compagnie sur ce chemin.
 export function raceTab(app, kind) {
   const { state } = app;
@@ -54,7 +64,7 @@ export function raceTab(app, kind) {
     card.append(h('div.vic-rows', rows.map(({ c, p }) => h('div.vic-row', { class: c.id === me ? 'mine' : '' }, [
       badge(c, 24),
       h('div.grow', [
-        h('div.vic-line', [h('b.nm', { 'data-no-tr': '' }, c.name), h('span.vic-pct', pctOf(Math.max(0, Math.min(1, p.frac))))]),
+        h('div.vic-line', [h('b.nm', { 'data-no-tr': '' }, c.name), h('span', [p.won ? null : h('span.vic-eta', { title: ETA_TIP }, etaText(state, p.eta)), h('span.vic-pct', pctOf(Math.max(0, Math.min(1, p.frac))))])]),
         bar(p.frac, p.frac >= VICTORY.alerts[1] ? 'hot' : p.frac >= VICTORY.alerts[0] ? 'warm' : ''),
         h('div.vic-parts', p.parts.map((x) => h('span.vic-part', { class: x.frac >= 1 ? 'done' : '' }, [`${x.frac >= 1 ? '✓ ' : ''}${x.label} : `, h('b', x.text)]))),
       ]),

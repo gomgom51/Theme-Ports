@@ -10,7 +10,7 @@ web/                     static site (no build step), also wrapped by android/ (
                          generated text around names (« à Le Havre » → « au Havre », « du Écume » → « de l'Écume »)
   js/sim/                pure simulation (no DOM) — everything in these docs; sim/brains/ = the expert brains that
                          play the computer leaders and the balance tool's expert players (counter.js: countering
-                         whoever leads); closeness.js = how close each company is to each victory; leadersay.js =
+                         whoever leads); closeness.js = the road to each victory (its %, estimated days); leadersay.js =
                          the computer leaders' lines to players ([17](17-victory-paths-index.md) lists everything
                          that depends on the victory path)
   js/data/               static data: ports, flags, ships, goods, clients, equipment, defects (the logbook), offices,
@@ -84,7 +84,7 @@ dailyMarketUpdate → dailyEvents (+ eventOpps: tenders / lots an event asks for
 → per company: debt interest, overdraft interest (20 %/yr), checkBank, checkEmpty (empty and over its limit), AI: aiDaily,
    aiPlots (day%30==15), aiTakeover (day%30==20); a computer leader: leaderDaily instead (its course on check days, then its brain)
 → weekly (day%7==0): refreshUsedMarket, recordHistory
-→ 1st of month: monthly (first `closenessMonthly`, each company's closeness to each victory in `closeLog`; quarterly report, trust and virtue, on the 1st of Jan/Apr/Jul/Oct, tax, books roll, standing summary note, reliability memory fades)
+→ 1st of month: monthly (first `closenessMonthly`, every value of each company's road to each victory in `closeLog`, the best paces kept in `state.roadPace`; quarterly report, trust and virtue, on the 1st of Jan/Apr/Jul/Oct, tax, books roll, standing summary note, reliability memory fades)
 → pactDaily (`sim/pact.js`, [12](12-finance-bank.md): on the 1st, the shareholders' cut for last month's ships past the limit, the June meeting on 1 July, board letters in January and April; every day, ships past the limit and the end of a player's 7 days to pick)
 → levelsDaily → honoursDaily → victoryDaily (the shadow fleet's 6-month hold clock
    `state.shadowHold`) → checkEnd
@@ -125,6 +125,7 @@ state = { version, seed, t (hours since 1 Jan 2027), rng (Rng state), nextId,
   storms[], canals{suez|panama}, strikes{port:until}, news[] ({t, text, company, kind}, plus `ev` = world-event id and
   `topic` = opp | ice | season | end when set, `sim/core.js` `news`), seen{company:{alerts, fleet, news}} (read marks:
   red counters, newspaper diamond), payments[], receivables[],
+  roadPace{value: best pace} (the best pace any company showed on each value of the road over 6 months or more, kept for the game, `sim/closeness.js`),
   offers[] (parcels), cases[] (customs bribe choices), plots[] (campaigns, [14](14-rivalry-takeovers.md)), campaignInvites[], bids[], tenders[], lots[], dubiousLots[], auction, yardDeal,
   aftermath[], goodwill[], clients{id:{rel,downUntil,named}}, disasters{}, ice{}, iceSeason,
   oilCrisis, bigJobs[] and oilGlut (the blacklisted company's big jobs and the stolen crude's freight dip, [11](11-grey-black-trade.md)), records{}, evil{}, familyRival{}, spills[], wrecks[], stats{}, marketHistory[], trustReport,
@@ -140,7 +141,7 @@ conversion), grudge{port}, vendetta{flag:{from,t,until,price}}, clients{id:{loya
 lenders{port:n}, lender (shadow lender), pact (shareholders' pact: `{stage, limit, prevLimit, bank, kind, tier, reward, buys, start, last, chain, watch, pen, profit, paid, hold, wrote, open, over, days, lastCut}`, `sim/pact.js`, [12](12-finance-bank.md)), depot (home-port warehouse or null, sim/depot.js), bans{flag:until}, hullBans{port:until} (fragile coasts closed to its unreinforced tankers), insurance, level, hon{…}, rel{d,s} (reliability), trustQ (quarter: trust start, on-time, by client, virtue start `vStart` and causes `vBy`),
 blacklisted, bigNext and bigAskAt (yearly big job: next one due, last offer, [11](11-grey-black-trade.md)), family{until,next} (the family's moves: end and next buy per move, `sim/family.js`, [11](11-grey-black-trade.md)), papersT (dates of rewritten papers bought in the last year: the Mafia's friendship, [11](11-grey-black-trade.md)), reprieve, repHold {since, below: the day reputation fell under 100, or null}, bankNotice (bank seizure deadline, 0 = none, [12](12-finance-bank.md)), emptyUntil (no ship, no order and debt over the credit limit: bankruptcy deadline, 0 = none, [12](12-finance-bank.md)),
 lastBuyout, sizeWarned[], riskWarned{}, hostileSeen (takeovers by size, [14](14-rivalry-takeovers.md)), absorbed (`{by, t, price, broken, dismantled}` once bought or
-broken), pirateHunt (`{n, k, until, from}`: the pirates of a dismantled company hunting the buyer, [14](14-rivalry-takeovers.md)), advisor (humans only, `null` for the computer: `{id, picked, changed, done{}, unread, log[], tip, recs[], watch{}, route, bigSaid, said{}, gangs[], course, lead}` (gangs: the ports Viktor already said trust you; course: the judge's last word; lead: the rival last named « En tête »), advisors in [15](15-victories-honours.md)), closeLog[] (`{t, f{path: closeness}}`, one a month, 13 kept, `sim/closeness.js`), month/lastMonth/total books, history[], pastShips[], brokerAlerts[], futureDone[] (on-time future contracts, trust bonus),
+broken), pirateHunt (`{n, k, until, from}`: the pirates of a dismantled company hunting the buyer, [14](14-rivalry-takeovers.md)), advisor (humans only, `null` for the computer: `{id, picked, changed, done{}, unread, log[], tip, recs[], watch{}, route, bigSaid, said{}, gangs[], course, lead}` (gangs: the ports Viktor already said trust you; course: the judge's last word; lead: the rival last named « En tête »), advisors in [15](15-victories-honours.md)), closeLog[] (`{t, v{value: reading}}`: every value of the road to each victory, one a month, 13 kept, `sim/closeness.js`; the older `{t, f}` entries are ignored), month/lastMonth/total books, history[], pastShips[], brokerAlerts[], futureDone[] (on-time future contracts, trust bonus),
 ai{skill, nextFleet, daring, leaning, style (play style, `data/aistyles.js`), leader (a computer leader: `{id, plan, far, switched, mind (its brain's memory, plain objects; the plan's purse `purse` and its month `purseM`, kept when it changes plan), said{playerId: t}}`, `sim/leaders.js`, `sim/leadersay.js`; `null` for the older AI), noEmbargoUntil, pool, noTrade}`.
 
 Ship: `id, owner, type, name, builtT, condition, fuel, status, port, busyWhat, busyUntil,
