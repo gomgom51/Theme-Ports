@@ -1,0 +1,125 @@
+# Reading what the computer leaders do — the analysis report
+
+Owner's ask (2026-12-20): runs gave win counts only, and what went wrong inside a game came out only when the AI builder
+happened to mention it. He wanted to judge each computer leader on **its role, its decisions and the opportunities it
+chased**, with **its trajectory month by month** (ships, cash, goals, the shareholders' promises). Owner's pick
+2026-12-20: option A, **an automatic report** (proposal doc: https://claude.ai/artifact/C2RDfFEvmjFq31wqccJ4wE). Option
+B (an independent coach, a separate Claude that never built the brains and reads each run) was not picked.
+
+It is a tool, not a test: nothing runs in CI, and **nothing runs without Clement's go** (say what runs, why, how long).
+It reads the brains from outside and never changes them: the brains stay with the computer-players thread.
+
+## Command
+
+```sh
+node tools/analysis/run.mjs [--path leaders] [--seeds 1-8] [--years 12] [--jobs 4] [--out dir]
+     [--ref name=branch] [--ref name2=branch2]
+node tools/analysis/report.mjs <dir> [<dir2>] [--label a,b] [--out report.html]
+```
+
+- `run.mjs` plays the games (each one a `tools/experts/play.mjs --record`, `--jobs` at a time), then writes
+  `report.html` in `--out` (default: a dated folder under the system's temp folder, outside the repository), with each
+  game's `record-N.json` and `log-N.txt`.
+- `--path`: as `play.mjs`. `leaders` (default) = the four computer leaders against each other; `all` = the four expert
+  players; one path = its expert against three of the game's rivals.
+- `--ref`: play another version in a detached git worktree, with today's analysis tools and `play.mjs` copied in (older
+  versions lack `--record`). Two `--ref`: both versions on the same seeds, and one report that compares them.
+- `report.mjs` rebuilds the page from saved records (after a change to the checks, or to put two runs side by side).
+- One game: `node tools/experts/play.mjs --path leaders --seed 1 --years 12 --record /tmp/r1.json`.
+- **Cost**: the same as the games themselves (one 12-year leaders' game is 1 to 3 minutes on one core; eight games take
+  about 3 to 5 minutes on four cores). The recorder adds a few percent.
+
+Clement cannot open files in the project folder: publish the page as an artifact (it is one self-contained HTML file)
+or attach it.
+
+## What the recorder keeps (`tools/analysis/recorder.mjs`)
+
+It wraps a few methods of the shared brain (`Expert` in `web/js/sim/brains/base.js`: `note`, `spend`, `choose`,
+`buyPlan`, `buyListing`, `orderNew`, `purseMonth`) and reads the game state once a day. It draws no random number,
+writes nothing in the state, and calls none of the functions that keep a value for the day or the hour (`frontRunner`,
+`threatTo`, a brain's `spendable` / `sprint` / `promiseBehind` / `reserved`) except right after the brain itself did, in
+the same hour: a game with `--record` plays exactly like one without. If a brain method it wraps is renamed, the
+matching part of the record stays empty (the game still runs): keep the names, or update the recorder.
+
+- **Every month, every company**: cash, debt, credit limit, net worth, ships and orders, the pact's ship limit, buy
+  attempts and bank ceiling, the plan's savings (purse), office level, trust, virtue, reputation, deeds, records,
+  blacklist, closeness to each victory (`sim/closeness.js`, with and without the countdown part) and the medal
+  progress, last month's income, costs and result, idle and laid-up ship share, days over the credit limit; what the
+  plan spent by line, what went into the savings and why not (no profit, cash under its safety line, fleet still
+  growing, capped), plan steps taken (and their cost) and refused (no savings, profit promise behind, too dear),
+  ships the plan tried to buy and bought; **where the plan is stuck** (below).
+- **Ships**: each one in and out (start, used, new, acquired at a takeover; sold or lost, changed hands), its price,
+  the yearly result the brain expected when it bought it (`yieldOf`) and what it really earned (`shipYield`).
+- **Offers and claims**: each one with its price, odds and fate; one that fell through keeps the game's reason and the
+  buyer's net cash against what it needed on the day.
+- **Shareholders' meetings**: last year's promise (kind, tier, reward), its verdict with have / need, the new promise,
+  the ship limit, buy attempts and bank ceiling.
+- **Opportunities**: golden deals and aid calls (who had a free ship that could reach the loading port in time, with
+  the right hold, size, speed and trust; who took it), announced city tenders (who had a fitting free ship, who
+  delivered), rivals buyable or breakable for a company on the sole master plan (the window, and whether an offer or
+  a claim came in it), each year's boat show entries.
+- **Threats**: each countdown (`clockOf`) and each 75 % medal alert, and when every other leader answered (a counter
+  aimed at that company, or a campaign against it).
+- **Notes**: what the brains wrote they did (`note`), sorted by kind (buy, sell, takeover, campaign, counter, pact,
+  salon, council, dark).
+
+### Where the plan is stuck
+
+The first step not cleared, each month:
+
+- Sole master: office level 3 first; then the most advanced gate among the rivals left: can act (bid or claim
+  possible), cash short, no board attempt, waiting after a refusal or reprieve, rival in debt but not its top
+  attacker, shareholders would refuse / never sell, no rival small enough (with the size ratio).
+- The other paths: the weakest part of the closeness scale (reputation to 100, deeds k of 5, office level; records k
+  of 5 held; infamy to the blacklist, gang stars, the order of the seas down to its line, the pull), then the countdown
+  once every part is done.
+
+## The page (`tools/analysis/report.mjs`, `page.js`, `page.css`)
+
+1. **Patterns across games** first: each signal, how many leaders and games, by starting plan, every case linked.
+2. **Results**: each game's winner, each leader's start and end plan, outcome and three grades.
+3. **Games**, one tab per seed: net worth of every company; a card per leader with its grades and signals, the
+   « stuck » ladder, four monthly charts (ships vs the pact limit with buys ▲ and sales ▼; cash, debt and credit limit;
+   closeness to each victory with plan changes ◆ and rival countdowns shaded; plan savings and spending), and tables
+   (promises, ships bought and how they paid, offers and claims, opportunities in reach, rival countdowns, notes, the
+   monthly numbers).
+4. Two runs: a side-by-side table first (wins by path, games with no winner, median first win, each signal's count).
+
+### Grades and signals (`tools/analysis/checks.mjs`)
+
+Three areas: **role** (does it play its plan), **decisions** (money and fleet), **opportunities** (what it let pass).
+A grade is *failing* with one serious signal or three signals, *weak* with one, *good* with none. The thresholds
+(`CHECKS`) are the tool's, not game rules:
+
+| Signal | Area | Fires when |
+| --- | --- | --- |
+| Stuck on the same step | role | 36 months or more on the same stuck step |
+| Plan not moving | role | the plan's closeness (before any countdown) gains under 5 points in 24 months |
+| Plan changes | role | 3 changes of course, or 2 within 2 years |
+| Idle cash | decisions | 12 months with net cash over 30 % of net worth, fleet not growing, under the pact limit |
+| Fleet stalled while profitable | decisions | no hull added in 24 months, profitable, under the pact limit |
+| Plan savings empty | decisions | 12 months under 1 M$ saved while plan steps are refused |
+| Debt over the credit limit | decisions | 6 months with 15 days or more over the limit |
+| Promises not kept in a row | decisions | 2 shareholders' promises in a row short or broken |
+| Company without ships | decisions | 3 months with no ship and no order |
+| Bought, then gone within a year | decisions | 2 ships or more |
+| Ships earning far less than expected | decisions | 2 ships or more held a year at under half the expected yearly result |
+| Ships waiting in port | decisions | over 25 % of ship-days idle |
+| Offers and claims falling through | decisions | 3 or more on the day |
+| Rival in reach, no move | opportunities | a rival buyable or breakable 30 days with no offer or claim |
+| Late or no answer to a rival countdown | opportunities | no counter or campaign within 60 days |
+| Aid calls left to others | opportunities | reputation plan, 3 calls in reach taken by others or expired |
+| Golden deals left | opportunities | 5 deals in reach and at least half of them left |
+| City tenders skipped | opportunities | legend plan, 5 tenders with a fitting free ship and nothing delivered |
+| Boat show skipped | opportunities | reputation plan, 2 shows with no ship entered |
+
+**Every failure found by hand in a game becomes a new check here** (owner's pick: the report learns). A new check gets
+its line in this table.
+
+## Changing it
+
+- A new field in the record: `recorder.mjs` (`sample` for monthly values), then the page (`page.js`) and, if it
+  judges, `checks.mjs`. Bump `recorder` in the record's meta when a field changes meaning.
+- Text on the page is English; code comments French (`docs/code-health.md`).
+- Check the page on synthetic data before a run: a record is plain JSON, and `report.mjs` builds a page from any
+  folder of `record-*.json`.
