@@ -3,6 +3,68 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.055
+
+« Seul maître à bord » is rebuilt: no more seas, you win by buying or breaking every rival. Your board now grants the
+buyout attempts, the gate drops to office level 3, and blacklisted rivals can be bought and are taken apart. The
+computer leaders get five fixes from the last test run, a blocked Salon parade keeps the Pavillon's trust, and the June
+meeting window no longer scrolls sideways. **None of the new numbers are balance-tested**: the 30-day grace, −10
+virtue, the 120-day pirate hunt and its +10 % per ship up to ×2, the 1 / 2 / 3 attempts, office level 3, the 85 % debt
+warning, infamy weighing like trust, and every computer change wait for the test games that follow this release.
+
+### New
+
+- **« Seul maître à bord »: buy or break every rival.** The seas are gone (the sea table, the map tint and ☰ →
+  Affichage « Mers sur la carte », sea perks, sea dues, the shippers' fund, sea alerts). You win when every rival is
+  bought, broken or bankrupt, at office level 3 or more. Blacklisted rivals count too.
+- **Breaking a rival (« créance »):** a rival whose debt is above its credit limit can be claimed by the company that
+  spent the most against it over 12 months (campaigns, poaching, dark tip-offs), from office level 3, with Rivals →
+  « Déposer une créance ». It has 30 days to bring its debt back under its limit; if not, it is handed over at its net
+  worth + 20 %, debts included, with no vote and no fee, and the claimant loses 10 virtue. The target is warned the day
+  the claim is filed, and every company is warned when its own debt passes 85 % of its limit while a rival has spent
+  against it.
+- **Buyout attempts from the board:** at the end-of-June meeting, a promise now pays either in extra ships (as before)
+  or in buyout attempts (1 / 2 / 3 by tier), granted at the next meeting if kept (short: one fewer, broken: none) and
+  valid until the meeting after. Each offer or claim uses one. This replaces « one buyout a year ».
+- **Blacklisted companies are taken apart:** bought or broken, a blacklisted company is dismantled, not absorbed. Ships
+  with an embargo stamp, dark cargo, contraband or hijacked turn pirate; seized ships stay with the authorities; the
+  rest are sold for the buyer. The pirates hunt the buyer for 120 days: +10 % attack odds per pirate ship, up to ×2,
+  shown in the voyage forecasts. Nothing joins the fleet. A blacklisted rival's infamy holds its shareholders back the
+  way trust does, so it is harder to buy.
+- **« Vos concurrents »:** the 🚩 medal's « La course » tab lists each rival as bought / to break / buyable / safe, with
+  why on hover, your size against it and its debt against its limit. Petruța's route and the leaders' lines follow the
+  new rule.
+
+### Changes
+
+- **Buyouts from office level 3** (level 5 before). The rest of a buyout is unchanged: 2.5 times the target's net worth,
+  the 3 % fee, the shareholders' vote a week later, the odds.
+- **A blocked parade keeps the Pavillon's trust:** when the lock is sabotaged, the Pavillon d'honneur winners still get
+  their +3 trust target line until the next Salon. They still gain no show virtue (nothing they had is taken), the
+  other entrants keep theirs, and the order of the seas drops by 8, as before.
+- **Computer leaders, five fixes:** they keep their plan's savings before paying back debt (an indebted leader's savings
+  stayed near zero); a respected leader may buy an old clean hull while no young one fits its budget; it aims at aid,
+  loyal shippers and « Grand pavois » until it holds five deeds, and enters the Salon with a team that can win even at
+  its virtue cap; dark jobs and parcels only while the fines at sea stay within the cash above its safety margin;
+  a ship past the shareholders' limit only if it earns 1.4 times the weakest ship kept. Conquering leaders promise
+  buyout attempts when a target is in sight and file claims.
+
+### Bug fixes
+
+- **« null » in the shareholders' meeting:** the meeting window printed « null » (or « nullnull ») where the watch line
+  goes when there was none. Cause: empty lines were passed to the window as `null`. Guard: empty lines are filtered
+  out before the window is filled.
+- **The June meeting window scrolled sideways:** the twelve promise buttons stayed on one line each, 1,375 px of content
+  in a 760 px window. Cause: buttons never wrap (`.btn` `nowrap`). Guard: the meeting window is 1,040 px wide and its
+  promise buttons wrap; checked at 2560 × 1440, 1920 × 1080, 2560 × 1600 and 3440 × 1440.
+
+### Saves
+
+- No save format change. On load, the seas' state is deleted (sea tonnes, holders, funds, dues, the sea countdown) and a
+  golden deal kept for a sea holder opens to everyone. A game saved on v0.054 has no buyout attempts until a « rachats »
+  promise is judged at a meeting. A v0.054 save with the seas running (`tests/saves/v9-bundle54`) is checked on every
+  test run.
+
 ## v0.054
 
 The computer leaders now play by the v0.053 rules and share out the work against a sole master, « Seul maître à bord »
