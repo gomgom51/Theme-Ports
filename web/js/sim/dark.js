@@ -734,7 +734,7 @@ function charityContract(state, ctx, rng, to, charity, until) {
       id: state.nextId++, from, to, good, qty, hold: eco.holdFor(typeId, good),
       pay: Math.round((est.total * CHARITY.payShare) / 1000) * 1000, urgent: true, minRep: 0, client: null,
       regional: false, big: false, minSpeed: 0, embargo: false, ice: false, golden: false, clientRep: 0,
-      reservedFor: null, reservedUntil: 0, charity: { name: charity, rep: CHARITY.rep, t: state.t, leg },
+      reservedFor: null, reservedUntil: 0, charity: { name: charity, rep: CHARITY.rep, t: state.t, leg, share: CHARITY.payShare }, // share : la part du coût payée (haut fait « Main tendue » : sim/perks.js)
       fuelAtStart: Math.round(eco.worldFuelPrice(state)), priceAtStart: state.market.world[good],
       nm: Math.round(info.nm), deadline: state.t + leg, expires: until, takenBy: null,
     };

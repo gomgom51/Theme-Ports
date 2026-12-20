@@ -84,7 +84,7 @@ intended grey/black-trade tool. `darkCapable`: only ships with `divers` or `cont
   a brass frame (not the advisors' wood: he keeps a shop, he does not advise; a whole number of screen pixels per art
   pixel, `crispSide` in `scale.js`: 3 at 1080p, 4 at 1440p, so 320 screen pixels on the reference screen; owner's pick
   2026-12-13, « il est si petit ! », twice the first size), his name, one line in a speech bubble, then beside the bust,
-  under the bubble, the tab's two hint lines (cash and credit, head-office costs) and on Occasion the filters (Abordables,
+  under the bubble, the tab's two hint lines (cash and credit, large-fleet costs) and on Occasion the filters (Abordables,
   Tous, 🔔 Alerte); the alert form opens under the desk. On each Occasion card (owner's picks 2026-12-13): the ship sits in a
   bottle lying on two wooden blocks on the card's paper (pale sky inside, putty sea, cork; `ui/bottlepx.js`, room `BOTTLE`
   of `pixelship.js`; the inspect window, Neuf, Vendre, the ship sheet and the quay scenes keep their own pictures), and
@@ -144,9 +144,9 @@ with "💳 Prêt de X · ≈ Y d'intérêts par jour"; `buyUsedShip` / `orderNew
 the missing amount, in 10 000 steps, after their own checks); out of reach → greyed, with "🔒 Il manque X même avec le
 crédit · ≈ N mois de bénéfices" (last month's result). Every price shows its immediate resale under it ("revente",
 `eco.resaleAt`: `salePrice` of the same ship, new builds with their yard factor and aid owed), so a flip visibly loses.
-Past twelve ships a company pays head-office costs ([12](12-finance-bank.md)): the Used and New tabs open on one line
+Past twelve ships a company pays large-fleet costs ([12](12-finance-bank.md)): the Used and New tabs open on one line
 that says where the fleet stands (`fleetHint` in `ui/fleetcost.js`), and once the next ship would be the 13th or more
-the inspection window (`purchase().note`) and the auction room carry « 🏢 Navire n° N : + X de frais de siège par mois »
+the inspection window (`purchase().note`) and the auction room carry « 🏢 Navire n° N : + X de frais de grande flotte par mois »
 (`fleetFee`, under the loan line when there is one). The cards of the list do not repeat it.
 
 ## New builds (`YARDS`, `orderNewShip`)
