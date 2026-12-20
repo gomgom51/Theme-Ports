@@ -180,6 +180,12 @@ export function computeAlerts(state, ctx, companyId) {
       { panel: 'office', tab: 'actionnaires' }, ['Pacte des actionnaires', `${pctOf(cutShare(over))} du bénéfice du mois`]);
   }
   const credit = creditLimit(state, company);
+  // Sans navire ni commande, la dette au-delà de la limite (game.checkEmpty) : la faillite à l'échéance (règle n° 1).
+  if (company.emptyUntil > state.t) {
+    const day = date(company.emptyUntil, true);
+    add('urgent', '🏦', `Plus aucun navire, et votre dette (${money(company.debt)}) dépasse votre limite de crédit (${money(credit)}) : faillite le ${day}, sauf si vous achetez ou commandez un navire, ou remboursez jusqu'à la limite.`,
+      { panel: 'office' }, [`Faillite le ${day}`, `dette ${money(company.debt)} · limite ${money(credit)}`]);
+  }
   if (company.debt > 0 && company.debt > credit * 0.85) {
     add('watch', '💳', `Emprunts à ${pct((company.debt / Math.max(1, credit)) * 100)} de votre plafond de crédit : la banque ne prêtera bientôt plus.`, { panel: 'office' }, ['Crédit', `${pct((company.debt / Math.max(1, credit)) * 100)} du plafond utilisé`]);
   // Prêteur de l'ombre : quota de colis avant l'échéance (règle n° 1).

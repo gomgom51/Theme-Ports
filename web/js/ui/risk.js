@@ -13,7 +13,7 @@ import { h, money, num, chance, dec, pct, pctOf, date } from './dom.js';
 import { voyageOrder } from '../sim/order.js';
 import { justAtRisk, HONOURS } from '../sim/honours.js';
 import { lateGrudge } from '../sim/dark.js';
-import { portName } from '../sim/core.js';
+import { portName, creditLimit, BANK } from '../sim/core.js';
 import { PARCEL_HOLD } from '../sim/shady.js';
 
 // « Le Juste » (choix du propriétaire 2026-12-09) : ce geste le coûterait, avec sa vertu ; dit avant chaque décision qui le fait perdre.
@@ -198,3 +198,12 @@ export function spillReport(s) {
   ];
 }
 
+// Vendre le dernier navire (sans commande au chantier) avec une dette au-delà de la limite d'une flotte vide :
+// BANK.emptyDays jours avant la faillite (game.checkEmpty ; règle n° 1 : dit avant la vente). null sinon.
+export function lastShipWarn(state, ship) {
+  const c = state.companies[ship.owner];
+  if (state.ships.some((s) => s.owner === c.id && s !== ship) || state.orders.some((o) => o.owner === c.id)) return null;
+  const limit = creditLimit(state, c, 0);
+  if ((c.debt || 0) <= limit) return null;
+  return h('p.warn-text', `C'est votre dernier navire : sans lui, votre dette (${money(c.debt)}) dépasserait votre limite de crédit (${money(limit)}). Vous auriez ${BANK.emptyDays} jours pour acheter ou commander un navire, ou rembourser jusqu'à la limite ; sinon, la faillite.`);
+}

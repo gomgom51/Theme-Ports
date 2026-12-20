@@ -170,16 +170,21 @@ export function cargoLoans(state, companyId) {
 // 2026-12-19), BANK.lend avant la première réunion d'une partie d'avant le pacte. Le prêteur de l'ombre (pays sous
 // embargo, sim/home.js) ignore le pacte : il prête toujours BANK.lend.
 export const bankShare = (company) => (company.lender || company.pact?.bank == null ? BANK.lend : company.pact.bank);
-export function creditLimit(state, company) {
+// fleet : la valeur de flotte à prendre (0 pour une compagnie sans navire, isEmpty).
+export function creditLimit(state, company, fleet = fleetValue(state, company.id)) {
   // Liste noire : la banque de l'ombre prête moins, sauf au détenteur du méfait « Ennemi public numéro un » (sim/perks.js).
   const cut = company.blacklisted && !fullShadowCredit(state, company.id) ? 0.5 : 1;
-  return Math.max(0, (bankShare(company) * fleetValue(state, company.id) + standing(company).confidence * 25000) * cut); // les banques regardent la confiance
+  return Math.max(0, (bankShare(company) * fleet + standing(company).confidence * 25000) * cut); // les banques regardent la confiance
 }
+// Sans navire ni navire commandé au chantier (game.checkEmpty) : sa dette au-delà de sa limite de crédit, une compagnie
+// a BANK.emptyDays jours pour s'en sortir, sinon c'est la faillite (choix du propriétaire, 2026-12-20).
+export const isEmpty = (state, company) => !state.ships.some((s) => s.owner === company.id) && !state.orders.some((o) => o.owner === company.id);
 // Découvert et banque (game.checkBank, choix du propriétaire 2026-12-04) : le jeu s'arrête quand la trésorerie passe
 // sous `lowCash` pendant que le temps tourne ; le banquier prévient à `warn` de découvert ; au-delà de la limite
 // (`limit` + `limitFleet` × valeur de la flotte), il tire d'abord sur la ligne de crédit libre, puis laisse `noticeDays`
 // jours au joueur avant de saisir un navire (les concurrents : saisie immédiate, comme avant).
-export const BANK = { lowCash: 100000, warn: 300000, limit: 300000, limitFleet: 0.1, noticeDays: 14, lend: 0.6 }; // lend : part de la flotte prêtée hors pacte (bankShare)
+// emptyDays : sans navire ni commande et la dette au-delà de la limite de crédit, les jours avant la faillite (game.checkEmpty).
+export const BANK = { lowCash: 100000, warn: 300000, limit: 300000, limitFleet: 0.1, noticeDays: 14, lend: 0.6, emptyDays: 30 }; // lend : part de la flotte prêtée hors pacte (bankShare)
 export const seizureLimit = (state, company) => BANK.limit + BANK.limitFleet * fleetValue(state, company.id);
 // Pays sous embargo : pas de banque, un prêteur de l'ombre (sim/home.js tient son quota de colis). La banque de l'ombre de
 // la liste noire (sim/shadow.js) prête au même taux. Choix du propriétaire 2026-12-19 : « Put it at 8% for the shadow bank.

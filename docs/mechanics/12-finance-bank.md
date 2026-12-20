@@ -71,6 +71,15 @@ largest acceptable embargo fine, campaign prices.
 - **Rivals** keep the old rule (balance unchanged): seizure of the cheapest ship the first day below −limit.
 - No ship left (after the notice for a player) → **bankruptcy** (company eliminated; a rival that
   spent enough attacking it in the last year is credited with the ruin, `hon.eliminated`).
+- **Empty and over its limit** (`checkEmpty` in `sim/game.js`, after `checkBank`, owner's pick 2026-12-20): a company with
+  no ship and no ship on order at a yard (`isEmpty` in `core.js`) whose debt is above its credit limit gets
+  `BANK.emptyDays` (30) days, for players and computers alike: `company.emptyUntil` = deadline, a news item for everyone,
+  a `banker` note for a player and an urgent 🏦 line in the important notifications (« Faillite le … »). Buying or ordering
+  a ship, or repaying to the limit, clears it (note « Vos créanciers sont rassurés »). At the deadline the creditors take
+  the cash, down to the limit; still above → **bankruptcy** (`onEliminated`, note `bankrupt`). The sale confirm of a
+  player's last ship says it beforehand (`lastShipWarn` in `ui/risk.js`: the limit of an empty fleet, `creditLimit(state,
+  c, 0)`, is its trust part alone). Why: the v0.055 test kept an empty company in the game for over a year (still paying
+  gang contacts, nobody had spent against it so nobody could break it), and « Seul maître à bord » needs every rival out.
 - **Time stops on money blows** (`main.js`): cash falling under `BANK.lowCash` (100 k$) during a tick (not from the
   player's own purchase, made between ticks) sends `lowCash`; fines, seizures, sinking, oil spill and bank notes
   (`LOSS_KINDS`) set `app.moneyHold`: time stops whatever the auto-pause setting, and neither a closing scene
@@ -252,3 +261,6 @@ above say how the code does it). Keep them up to date with the code like the res
   will still work, but i think it's fine"); two shorts in a row = broken; no revising a promise ("NO. Player need to play
   safely. Warn them. Present the shareholders as a stiff organization."); the shadow lender keeps the old rule; soft
   limit (the cut), hard bank ceiling.
+- An empty company over its limit goes bankrupt (owner 2026-12-20, « Yes » to « should a company with no ships left and
+  debt over its limit go bankrupt? »). Built with the claim's 30 days (« 30 days for everyone », his pick for the claim),
+  for players and computers alike; not measured.
