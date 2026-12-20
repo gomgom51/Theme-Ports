@@ -1,25 +1,21 @@
-// Victoire ⚓ → Concurrents : racheter une compagnie, la briser (créance sur une compagnie endettée au-delà de sa limite),
-// ou mener une campagne contre elle (seul ou à deux). Et, côté victime : l'offre de rachat (demander six mois, vendre),
-// parer une campagne.
+// L'onglet QG stratégique (id 'concurrents' : médaille 🚩 et Bureau) : racheter une compagnie, la briser (créance sur une
+// compagnie endettée au-delà de sa limite), ou jouer un coup contre elle (ui/warroom.js). Et, côté victime : l'offre de
+// rachat (demander six mois, vendre), ce qui vous vise et vos défenses.
 import { pactLine, pactAfter } from './pact.js';
 import { buysLeft } from '../sim/pact.js';
 import { creditLimit } from '../sim/core.js';
 import { PORTS, FLAGS } from '../data/ports.js';
 import { netWorth, shipsOf, rivalsOf, imageValue } from '../sim/core.js';
 import { honoursHeld } from '../sim/honours.js';
-import * as P from '../sim/plots.js';
+import { warBox, warHead } from './warroom.js';
 import * as TK from '../sim/takeover.js';
 import { crossesLine, BLACKLIST } from '../sim/shadow.js';
 import { h, money, num, numMax1, dec, date, pct, pctOf, oddsText, dialog, confirmBox, toast } from './dom.js';
-import { gradeEl } from './grade.js';
-import { HOURS_PER_DAY } from '../sim/util.js';
 import { logoBadge } from './logos.js';
 import { AI_STYLES } from '../data/aistyles.js';
 import { leaderLine } from './leaders.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { ageYears } from '../sim/economy.js';
-import { justWarn } from './risk.js';
-import { MAFIA, mafiaTies } from '../sim/mafia.js';
 
 const badge = (c, size = 34) => h('span.badge-wrap', { html: logoBadge(c.logo, c.color, size) });
 
@@ -58,6 +54,7 @@ export function rivalsTab(app) {
   const me = state.companies[app.ui.activeCompany];
   const T = TK.TAKEOVER;
   const box = h('div.rivals');
+  box.append(...warHead(app)); // ce qui vous vise, vos défenses (ui/warroom.js)
   // Les deux portes en une ligne chacune, la règle entière au survol (revue du design, 2026-12-20 : le moins de texte possible).
   box.append(h('div.small.muted.rival-rules', [
     h('div', { title: takeoverRuleTip() }, `Racheter : peser ${dec(T.size, 1)} fois sa valeur nette, offrir de +${pctOf(T.offerMin)} à +${pctOf(T.offerMax)}, ses actionnaires votent ; ${pctOf(T.fee)} de frais par essai. Dès le niveau ${T.minLevel + 1}.`),
@@ -112,7 +109,7 @@ export function rivalsTab(app) {
       TK.dismantled(c) && !TK.outOfTakeovers(me) ? dismantleLine(state, c) : null,
       chk.embargo && !chk.out ? h('div.small.warn-text', `⚠ Pays sous embargo : en plus du prix, amende de ${money(chk.embargo.fine)}, et votre siège partirait à ${PORTS[chk.embargo.port].name}.`) : null,
       TK.outOfTakeovers(me) ? null : breakBox(app, me, c),
-      campaignBox(app, c),
+      warBox(app, c),
     ]));
   }
   if (!rivals.length) box.append(h('p.muted', 'Plus aucun concurrent en lice.'));
@@ -144,7 +141,7 @@ function breakBox(app, me, c) {
     h('button.btn.small', { class: chk.ok ? 'danger' : '', disabled: !chk.ok, onclick: () => breakDialog(app, c.id) }, 'Déposer une créance'),
   ]);
 }
-const breakRuleTip = () => `Une compagnie dont la dette dépasse sa limite de crédit (la part de sa flotte que la banque prête selon son pacte, plus sa confiance) peut être brisée par le concurrent qui a le plus dépensé contre elle en un an : campagnes, chargeurs débauchés, dénonciations. Il dépose une créance, dès le niveau ${TK.TAKEOVER.minLevel + 1}, avec une tentative accordée par ses actionnaires ; elle a ${TK.BREAK.graceDays} jours pour ramener sa dette sous sa limite, sinon ses créanciers la lui cèdent : sans vote ni frais, pour sa valeur nette + ${pctOf(TK.TAKEOVER.offerMin)}, payée comptant, ses dettes reprises. Les navires gardés comptent pour la limite de vos actionnaires ; ${TK.BREAK.virtue} points de vertu en moins. Une compagnie de la liste noire est démantelée.`;
+const breakRuleTip = () => `Une compagnie dont la dette dépasse sa limite de crédit (la part de sa flotte que la banque prête selon son pacte, plus sa confiance) peut être brisée par le concurrent qui a le plus dépensé contre elle en un an : coups du QG stratégique, chargeurs débauchés, dénonciations. Il dépose une créance, dès le niveau ${TK.TAKEOVER.minLevel + 1}, avec une tentative accordée par ses actionnaires ; elle a ${TK.BREAK.graceDays} jours pour ramener sa dette sous sa limite, sinon ses créanciers la lui cèdent : sans vote ni frais, pour sa valeur nette + ${pctOf(TK.TAKEOVER.offerMin)}, payée comptant, ses dettes reprises. Les navires gardés comptent pour la limite de vos actionnaires ; ${TK.BREAK.virtue} points de vertu en moins. Une compagnie de la liste noire est démantelée.`;
 async function breakDialog(app, targetId) {
   const { state } = app;
   const me = app.ui.activeCompany, buyer = state.companies[me], c = state.companies[targetId];
@@ -178,124 +175,6 @@ function styleLine(c) {
   const S = AI_STYLES[c.ai?.style];
   return S ? h('div.small.rival-style', [h('span', S.icon), ' ', h('b', S.name), h('span.muted', ' · '), h('span.muted', S.line)]) : null;
 }
-// ---------- Campagne contre un concurrent (choix du propriétaire, 2026-12-07 : une campagne par concurrent, trois
-// fronts, quatre crans, le dernier mené à deux) ----------
-const picks = new Map(); // choix en cours par concurrent (front, cran, associée) : gardés quand le panneau se redessine
-function pickOf(state, c) {
-  let k = picks.get(c.id);
-  if (!k) picks.set(c.id, k = { front: 'ships', step: 2, partner: null });
-  if (P.FRONTS[k.front].ships && !shipsOf(state, c.id).length) k.front = 'image';
-  return k;
-}
-const fineOf = (price) => Math.round(price * P.CAMPAIGN.fine / 1e4) * 1e4;
-function campaignBox(app, c) {
-  const { state } = app;
-  const me = app.ui.activeCompany;
-  const run = P.plotsBy(state, me).find((p) => p.target === c.id);
-  const last = (state.plots || []).filter((p) => p.target === c.id && p.end && P.payersOf(p).includes(me)).pop();
-  return h('div.camp', run ? [runStrip(state, me, run)] : [...campaignForm(app, c), last ? reportLine(last) : null]);
-}
-function campaignForm(app, c) {
-  const { state } = app;
-  const me = app.ui.activeCompany;
-  const k = pickOf(state, c);
-  const pick = (key, v) => () => { k[key] = v; app.refresh(); };
-  const hasShips = shipsOf(state, c.id).length > 0;
-  const others = rivalsOf(state, me).filter((o) => o.id !== c.id);
-  if (!others.length && k.step === 4) k.step = 3;
-  if (k.partner != null && !others.some((o) => o.id === k.partner)) k.partner = null;
-  const answers = new Map(others.map((o) => [o.id, P.partnerAnswer(state, o.id, c.id, me)]));
-  if (k.step === 4 && k.partner == null) k.partner = others.find((o) => answers.get(o.id).ok)?.id ?? others[0]?.id ?? null;
-  const ties = mafiaTies(state.companies[me]); // vos liens avec la Mafia : le front de ses navires frappe plus fort
-  const fronts = P.FRONT_IDS.map((id) => {
-    const F = P.FRONTS[id], off = F.ships && !hasShips, on = k.front === id, mafia = id === 'ships';
-    const title = off ? `${c.name} n'a aucun navire.` : mafia ? `+${pctOf(MAFIA.ties)} de pertes pour elle par étoile au-dessus de la première auprès des gangs (tous gangs confondus), jusqu'à +${pctOf(MAFIA.tiesMax)}.` : null;
-    return h('button.camp-front', { type: 'button', class: [mafia ? 'mafia' : '', on ? 'on' : ''].join(' ') || null, disabled: off, 'aria-pressed': on ? 'true' : 'false', title, onclick: pick('front', id) },
-      [h('b', [h('span.camp-ic', F.icon), ' ', F.name]), h('div', F.line),
-        mafia ? h('div.camp-ties', ties > 0 ? `Vos liens : +${pctOf(ties)}` : 'Plus fort avec des étoiles chez les gangs') : null,
-        on ? h('span.camp-check', '✓') : null]);
-  });
-  const steps = [1, 2, 3, 4].map((n) => {
-    const S = P.CAMPAIGN.steps[n], on = k.step === n, price = P.campaignPrice(state, c.id, n);
-    const off = S.joint && !others.length;
-    return h('button.camp-step', { type: 'button', class: on ? 'on' : null, disabled: off, 'aria-pressed': on ? 'true' : 'false', title: off ? 'Il faut un autre concurrent avec qui faire équipe.' : S.joint ? `À deux : chacune paie ${money(price)}, l'effet vaut ${dec(P.CAMPAIGN.jointBoost, 1)} fois une guerre ouverte.` : null, onclick: pick('step', n) },
-      [on ? h('span.camp-check', '✓') : null, gradeEl(n, { max: 4 }), h('span', S.name), h('small', S.joint ? `${money(price)} chacune` : money(price))]);
-  });
-  const S = P.CAMPAIGN.steps[k.step];
-  const f = P.campaignForecast(state, c.id, k.step, k.front, S.joint && k.partner != null ? [me, k.partner] : [me]);
-  const ans = S.joint && k.partner != null ? answers.get(k.partner) : null;
-  const why = P.campaignCheck(state, me, { target: c.id, front: k.front, step: k.step, partner: k.partner });
-  const end = date(state.t + f.days * HOURS_PER_DAY, true);
-  const expect = k.front === 'image'
-    ? [h('span', 'Attendu : sa confiance et sa vertu '), h('b.camp-amt', `−${f.points}`), h('span', " d'ici le "), h('span', `${end}.`)]
-    : [h('span', 'Attendu : elle perd '), h('b.camp-amt', `≈ ${money(f.mid)}`), h('span', ` (${money(f.lo)} à ${money(f.hi)}) d'ici le ${end}.`),
-      f.mafia > 0 ? h('div.small', S.joint ? `Dont liens avec la Mafia, à deux : +${pctOf(f.mafia)}.` : `Dont vos liens avec la Mafia : +${pctOf(f.mafia)}.`) : null];
-  return [
-    h('div.camp-head', [h('b', `Campagne contre ${c.name}`), h('span.muted', 'Deux mois. Elle lui coûte environ deux fois ce que vous payez.')]),
-    h('div.camp-lbl', 'Où frapper'),
-    h('div.camp-fronts', fronts),
-    h('div.camp-lbl', 'Jusqu\'où'),
-    h('div.camp-steps', steps),
-    S.joint ? h('div.camp-lbl', 'Avec qui') : null,
-    S.joint ? h('div.camp-partners', others.map((o) => {
-      const on = k.partner === o.id, a = answers.get(o.id);
-      return h('button.camp-partner', { type: 'button', class: on ? 'on' : null, 'aria-pressed': on ? 'true' : 'false', title: a.why, onclick: pick('partner', o.id) },
-        [on ? h('span.camp-check', '✓') : null, badge(o, 20), h('span', { 'data-no-tr': '' }, o.name), a.ok ? null : h('span.muted', ' ✕')]);
-    })) : null,
-    ans ? h('div.small', { class: ans.ok ? 'good' : 'warn-text' }, ans.why) : null,
-    h('div.camp-go', [
-      h('div.grow', [...expect,
-        h('div.small.muted', f.clean
-          ? `Liste noire : campagne propre, sans vertu perdue ni fuite · elle peut parer pour ${money(f.counter)}.`
-          : S.joint
-          ? `Chacune : vertu −${S.virtue} · ${pctOf(f.expose)} de fuite (vertu −${S.scandal}, amende ${money(fineOf(f.price))}, elle saura) · elle peut parer pour ${money(f.counter)}.`
-          : `Vous : vertu −${S.virtue} · ${pctOf(f.expose)} de fuite (vertu −${S.scandal}, amende ${money(fineOf(f.price))}, elle saura) · elle peut parer pour ${money(f.counter)}.`),
-        why && !(ans && !ans.ok) ? h('div.small.warn-text', why) : null]),
-      h('button.btn.small.primary', { disabled: !!why, onclick: () => launchCampaign(app, c, k) }, `Lancer · ${money(f.price)}`),
-    ]),
-  ];
-}
-async function launchCampaign(app, c, k) {
-  const { state } = app;
-  const me = app.ui.activeCompany;
-  const S = P.CAMPAIGN.steps[k.step], F = P.FRONTS[k.front];
-  const pa = S.joint ? state.companies[k.partner] : null;
-  const price = P.campaignPrice(state, c.id, k.step);
-  const ok = await confirmBox(`Lancer la campagne contre ${c.name} ?`, h('div', [
-    h('p', pa ? `${F.name} · ${S.name} avec ${pa.name}, pendant deux mois.` : `${F.name} · ${S.name}, pendant deux mois.`),
-    h('p.small.muted', pa ? `${c.name} entendra une rumeur, sans vos noms (deux compagnies), avec le prix pour parer.` : `${c.name} entendra une rumeur, sans votre nom, avec le prix pour parer.`),
-    c.blacklisted ? null : justWarn(state.companies[me]), // contre la liste noire, une campagne n'est pas un coup bas
-  ]), `Lancer · ${money(price)}`, { dark: k.front === 'ships' });
-  if (!ok) return;
-  const r = app.act(() => app.withRng((rng) => P.orderCampaign(state, rng, me, { target: c.id, front: k.front, step: k.step, partner: pa ? pa.id : null })), { sound: 'pay' });
-  if (r?.ok) toast('C\'est lancé : premiers coups dans quelques jours.', { timeout: 4000 });
-}
-// Campagne en cours : chaque coup porté, et la part de l'effet déjà infligée (barre bleu marine : la perte de la
-// cible est votre gain, jamais en rouge ici).
-function runStrip(state, me, p) {
-  const F = P.FRONTS[p.front];
-  const other = P.payersOf(p).find((id) => id !== me);
-  const image = p.front === 'image';
-  const hits = p.hits.filter((x) => x.v);
-  return h('div.camp-run', [
-    h('div.camp-run-top', [
-      h('span', F.icon), h('b', `Campagne en cours · ${F.name.toLowerCase()}`),
-      other != null ? h('span', ['avec ', h('span', { 'data-no-tr': '' }, state.companies[other]?.name || '?')]) : null,
-      h('span.muted', `jusqu'au ${date(p.until, true)}`), h('span.grow'),
-      h('b', image ? `−${p.dealt}` : money(p.dealt)), h('span.muted', image ? `sur −${p.impact}` : `sur ${money(p.impact)}`),
-    ]),
-    h('div.camp-bar', h('i', { style: { width: `${Math.round(Math.min(1, p.impact ? p.dealt / p.impact : 0) * 100)}%` } })),
-    ...hits.map((x) => h('div.camp-hit', [h('span.muted', date(x.t, true)), ' · ', h('span', x.text)])),
-    hits.length ? null : h('div.camp-hit.muted', 'Premiers coups dans quelques jours.'),
-  ]);
-}
-function reportLine(p) {
-  const n = p.hits.filter((x) => x.v).length, d = date(p.until, true), dealt = P.dealtText(p);
-  const text = { done: `Campagne terminée le ${d} : ${n} coup(s), ${dealt} pour elle.`, parried: `Campagne parée le ${d} : ${n} coup(s), ${dealt} pour elle.`,
-    exposed: `Campagne ébruitée le ${d} : ${n} coup(s), ${dealt} pour elle.` }[p.end];
-  return h('div.camp-report', [h('span', '📋'), ' ', h('b', 'Rapport'), ' · ', h('span', text)]);
-}
-
 // ---------- Racheter ----------
 // Les navires de la cible : ceux que le racheteur garde (cochés), les autres repris par le courtier le jour même
 // (sim/takeover.js, buyoutFleet). Tout est gardé par défaut : vendre ne se défait pas. `sell` : les navires à vendre.
@@ -337,7 +216,7 @@ function takeoverRuleTip() {
   return `Taille : votre valeur nette doit atteindre ${dec(T.size, 1)} fois celle de la cible (les valeurs nettes du classement). Offre : de +${pctOf(T.offerMin)} à +${pctOf(T.offerMax)} au-dessus de sa valeur nette (une place financière paie moins), payée avec votre trésorerie nette (liquidités moins dettes et prêts sur cargaison), sans emprunt, seulement si ses actionnaires acceptent. Frais : ${pctOf(T.fee)} de sa valeur nette à chaque tentative, perdus quoi qu'il arrive. Vote des actionnaires : +${num(O.offer * 10)} points de chance par 10 % d'offre ; −${numMax1(O.rep * 100)} point par point de réputation de la cible (−${numMax1(O.repTop * 100)} au-dessus de ${O.repKnee}), et autant par point de son infamie publique, sur la même échelle ; votre réputation, de −${num(O.buyerRep * 50)} points (0) à +${num(O.buyerRep * 50)} (100) ; −${numMax1(O.buyerInfamy * 100)} point par point de votre infamie publique ; ${pctOf(O.max)} au plus. Après un refus, pas de nouvelle offre à ces actionnaires avant ${Math.round(T.waitDays / 30)} mois. Les rachats s'ouvrent au niveau ${T.minLevel + 1} ; chaque offre use une tentative accordée par vos actionnaires (une promesse « rachats » tenue, réunion de fin juin). Une compagnie de la liste noire n'achète personne ; rachetée, elle est démantelée. Parmi les compagnies de l'ordinateur, seules les conquérantes rachètent, avec la même règle. Les actionnaires se réunissent et votent ${T.voteDays} jours après l'offre (ceux d'un joueur au bout de ${T.bidDays} jours), à la chance affichée ce jour-là, si l'offre tient toujours ; une offre en attente à la fois.`;
 }
 // Ce qui fait la chance du vote (takeoverOdds) : chaque part en points, signée, sans les parts nulles.
-const ODDS_PARTS = { offer: 'votre offre', rep: 'sa réputation', infamy: 'son infamie', buyerRep: 'votre réputation', buyerInfamy: 'votre infamie' };
+const ODDS_PARTS = { offer: 'votre offre', rep: 'sa réputation', infamy: 'son infamie', buyerRep: 'votre réputation', buyerInfamy: 'votre infamie', barred: 'rachats barrés' };
 function oddsParts(odds) {
   const out = [];
   for (const x of odds.parts) {
@@ -442,19 +321,4 @@ export async function bidDialog(app, bidId) {
   } else if (v === 'sell') {
     if (await confirmBox('Vendre votre compagnie ?', `${buyer.name} rachète ${me.name} pour ${money(bid.price)}, sans attendre le vote : la partie est finie pour vous.`, 'Vendre')) app.act(() => TK.acceptBid(state, bidId, state.queuedNotes ??= [], app.ctx));
   }
-}
-// Parer une campagne : payer ce qu'elle a coûté à ceux qui la mènent ; ce qui a déjà frappé reste perdu.
-export async function counterDialog(app, plotId) {
-  const { state } = app;
-  const me = app.ui.activeCompany;
-  const p = P.plotsAgainst(state, me).find((x) => x.id === plotId);
-  if (!p || p.countered) return;
-  const ok = await confirmBox('Parer la campagne ?', h('div', [
-    h('p', P.campaignRumour(state, p)),
-    p.dealt ? h('p', `Déjà perdu : ${P.dealtText(p)}. Ce qui a frappé reste perdu.`) : null,
-    h('p.small.muted', 'Le prix pour parer suit ce que la campagne a coûté à ceux qui la mènent.'),
-  ]), `Parer · ${money(p.counter)}`);
-  if (!ok) return;
-  const r = app.act(() => P.counterPlot(state, me, plotId), { sound: 'pay' });
-  if (r?.ok) toast('Campagne parée : la suite s\'arrête.', { timeout: 4000 });
 }

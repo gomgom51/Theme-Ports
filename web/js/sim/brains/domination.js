@@ -1,7 +1,7 @@
 // Joueur expert « Seul maître à bord » (racheter ou briser tout le monde, 2026-12-20 ; avant : les mers) : l'armateur grandit
 // jusqu'au niveau des rachats, épargne pour un rachat quand il est en vue, et dépose sa créance sur un concurrent endetté au-delà de
 // sa limite dès qu'il est celui qui a le plus dépensé contre lui ; les concurrents qu'il ne peut pas racheter, il les pousse
-// dans la dette par des campagnes sur leurs navires (pushDebt).
+// dans la dette en frappant leurs affaires au QG stratégique (pushDebt, sim/warroom.js).
 // Règles : sim/victory.js, sim/takeover.js (taille 2,5×, offre de +20 à +100 %, frais de 3 % par tentative, vote des
 // actionnaires une semaine après l'offre, trésorerie nette ; briser : BREAK) : il offre comme l'IA (aiOffer, avec sa marge
 // de trésorerie), et garde le prix en trésorerie nette jusqu'au vote ou à l'échéance (reserve, base.js reserved).
@@ -9,7 +9,7 @@ import * as eco from '../economy.js';
 import { netWorth, assetWorth, levelOf, shipsOf, creditLimit } from '../core.js';
 import { canTakeover, makeBid, netCash, TAKEOVER, sizeRatio, aiOffer, ownBid, canBreak, fileBreak, ownBreak, overLimit, breakOf, breakerOf, pendingBid, spentAgainst, takeoverOdds } from '../takeover.js';
 import { buysLeft } from '../pact.js';
-import { campaignPrice, CAMPAIGN } from '../plots.js';
+import { warPrice, WAR } from '../warroom.js';
 import { dominationRivals } from '../victory.js';
 import { OFFICE_TIERS } from '../../data/offices.js';
 import { m, D } from './base.js';
@@ -64,12 +64,12 @@ export const domination = {
     const t = x.mem.target;
     return t && buysLeft(c) > 0 && t.need <= x.yearProfit() ? (t.price + t.fee) * M : 0;
   },
-  // La bourse ne garde que ce que coûtent un an de campagnes au plus haut cran contre le plus gros concurrent (ses autres
-  // dépenses : le rachat se paie en trésorerie nette) ; le reste achète des navires (« Idle cash buys ships » : elle montait
-  // jusqu'à 1,4 G$).
+  // La bourse ne garde que ce que coûte un an de coups du QG stratégique (un par trimestre) contre le plus gros concurrent (ses
+  // autres dépenses : le rachat se paie en trésorerie nette) ; le reste achète des navires (« Idle cash buys ships » : elle
+  // montait jusqu'à 1,4 G$).
   purseCap(x) {
-    const { st, cid } = x, per = 365 / x.K.campaignGap;
-    return st.companies.filter((r) => r.id !== cid && !r.bankrupt).reduce((a, r) => Math.max(a, campaignPrice(st, r.id, 3) * per), 0);
+    const { st, cid } = x, per = 365 / WAR.aiEvery;
+    return st.companies.filter((r) => r.id !== cid && !r.bankrupt).reduce((a, r) => Math.max(a, warPrice(st, r.id) * per), 0);
   },
   keepCash(x) { return x.reserved() > 0 ? Infinity : undefined; }, // une réserve : on ne rembourse rien (la dette compte déjà)
   day(x) {
@@ -92,17 +92,17 @@ export const domination = {
     // 2. Racheter dès que possible : la cible qui pèse le plus par dollar payé et par chance de réussir.
     this.buyout(x);
   },
-  // Les concurrents qu'il ne rachètera pas (pas la taille, ou des actionnaires qui refuseraient même à +100 %) : une campagne
-  // sur les navires de celui qu'elle rapproche le plus d'une créance, quand la bourse la paie. Le chemin : ce qu'il peut
-  // perdre avant de passer sa limite (sa trésorerie et le crédit qui lui reste), plus ce qu'il faut encore dépenser pour
-  // être celui qui a le plus dépensé contre lui ; une campagne en fait perdre en moyenne CAMPAIGN.impact fois son prix.
+  // Les concurrents qu'il ne rachètera pas (pas la taille, ou des actionnaires qui refuseraient même à +100 %) : « Frapper ses
+  // affaires » (QG stratégique) contre celui qu'il rapproche le plus d'une créance, au cran 3 quand il le peut. Le chemin : ce
+  // qu'il peut perdre avant de passer sa limite (sa trésorerie et le crédit qui lui reste), plus ce qu'il faut encore
+  // dépenser pour être celui qui a le plus dépensé contre lui ; un coup au cran 3 en fait perdre WAR.hit[3] fois le prix.
   // Seulement si ce chemin coûte moins qu'une année de bénéfice. Choix du propriétaire, 2026-12-20, « Conquerors campaign
   // rivals into debt » : avant, deux ou trois conquérants par partie en prenaient un chacun et restaient au tiers (trois
   // créances, une seule compagnie brisée en huit parties).
   pushDebt(x) {
     const { st, cid, c } = x;
     if (assetWorth(st, cid) < LV_BUY * 0.7) return;
-    const hit = (CAMPAIGN.impact[0] + CAMPAIGN.impact[1]) / 2, year = Math.max(0, x.yearProfit());
+    const hit = WAR.hit[3], year = Math.max(0, x.yearProfit());
     let best = null;
     for (const r of st.companies) {
       if (r.id === cid || r.bankrupt || breakOf(st, r.id) || pendingBid(st, r.id)) continue;
@@ -115,7 +115,7 @@ export const domination = {
       if (!best || cost < best.cost) best = { r, cost };
     }
     if (!best) return;
-    x.campaign(best.r, shipsOf(st, best.r.id).length ? 'ships' : 'image', 3);
+    x.warMove(best.r, 'frapper', 3);
   },
   buyout(x) {
     const { st, cid, c } = x;
@@ -143,9 +143,6 @@ export const domination = {
     const at = `+${Math.round(best.offer * 100)} %, ${Math.round(best.p * 100)} % de chances`;
     if (r.ok) x.note(`offre de rachat à ${best.r.name} pour ${m(best.price)} (${at} ; frais ${m(r.fee)} ; vote dans ${Math.round((r.bid.until - st.t) / D)} jours ; garderait ${theirs.length - sell.length} navires, en vendrait ${sell.length})`);
   },
-  // Défense : ce chemin a besoin de valeur nette ; contre un concurrent proche d'une victoire, la campagne sur ses
-  // navires baisse aussi « les autres réunis ».
-  defendWith(x, t) { if (t.kind !== 'legend') x.campaign(t.c, t.kind === 'reputation' ? 'image' : 'ships', 3); },
   marks(x) {
     const out = dominationRivals(x.st, x.c).out;
     if (out >= 1) x.mark('firstOut');

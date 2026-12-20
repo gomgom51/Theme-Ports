@@ -279,16 +279,6 @@ export const reputation = {
       if (sh && x.spendable() >= TIP_DARK.price && tipDark(st, x.cid, sh.id).ok) { x.spend(TIP_DARK.price, 'dénonciations'); x.note(`dénonce la cargaison noire du ${sh.name} (${r.name})`); }
     }
   },
-  // Campagne seulement contre la liste noire (propre : sans vertu perdue ni scandale).
-  campaignsOk: (x, target, forced) => !!target.blacklisted || !!forced,
-  // Défense : la campagne propre contre la liste noire ; contre un autre, la campagne de presse seulement quand sa victoire
-  // est là et que la nôtre est loin (elle coûte de la vertu et peut s'ébruiter).
-  defendWith(x, t) {
-    if (t.c.blacklisted) { x.campaign(t.c, 'ships', 3); return; }
-    if (t.kind !== 'legend' && x.progress(x.c, 'reputation') < 0.6) x.campaign(t.c, t.kind === 'reputation' ? 'image' : 'ships', 3, true);
-  },
-  // Une campagne contre l'image coûte des points de confiance et de vertu : toujours la parer si possible.
-  imageCost: (x, p) => (p.impact - p.dealt) * 400000,
   backed: true, // pendant sa tenue, il choisit le soutien du conseil quand il y siège (sim/brains/base.js)
   council(x) { return x.st.companies.some((r) => r.blacklisted && !r.bankrupt) ? 'patrouilles' : 'charte'; },
   marks(x) {

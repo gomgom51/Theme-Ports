@@ -95,7 +95,8 @@ const repShips = (c) => (c.reputation >= PACT.repHigh ? 1 : c.reputation < PACT.
 // sa sanction, la mise sous surveillance.
 export function outcome(c, verdict, makeGood = false) {
   const P = c.pact;
-  let grade = verdict?.grade ?? null, base = P.limit, pen = P.pen, watch = P.watch;
+  // Une place de navire cédée au QG stratégique (sim/warroom.js, P.lent) revient à la réunion.
+  let grade = verdict?.grade ?? null, base = P.limit + (P.lent || 0), pen = P.pen, watch = P.watch;
   if (grade === 'broken' && makeGood && verdict.makeGood != null) grade = 'short';
   if (grade === 'short' && P.chain === 'short') grade = 'broken';
   if (grade === 'short') pen = { ships: PACT.missShips, bank: 0 };
@@ -277,6 +278,7 @@ function settle(state, c, { verdict, start, makeGood = false, kind = null, tier 
   P.pen = o.pen; P.watch = o.watch;
   if (o.watch && tier != null) tier = 0; // sous surveillance : le palier prudent seulement
   P.stage = 'pact';
+  P.lent = 0;
   P.prevLimit = o.base;
   if (kind == null) Object.assign(P, { kind: null, tier: null, reward: 'ships', limit: o.base, bank: PACT.floor }); // la sanction attend la prochaine promesse
   else {

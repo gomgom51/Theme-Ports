@@ -1,10 +1,10 @@
 // Les dirigeants de l'ordinateur parlent aux joueurs (choix du propriétaire, 2026-12-18 : leurs portraits « quand ils
 // agissent contre vous, quand ils parent vos coups, ou quand ils les subissent », et ils se vantent près de la victoire).
 // Une note 'leader' part au joueur humain ; ui/advisors.js la fait dire dans la boîte qui parle, avec le portrait du
-// dirigeant (ui/leaders.js). Les paroles et les moments : data/leaderlines.js. Les crochets : sim/honours.js (un record pris), sim/plots.js (campagnes : premier coup, parade, scandale ; tuyau à la douane),
+// dirigeant (ui/leaders.js). Les paroles et les moments : data/leaderlines.js. Les crochets : sim/honours.js (un record pris), sim/warroom.js (QG stratégique : le premier coup sous la table sur ses navires, le scandale), sim/plots.js (tuyau à la douane),
 // sim/takeover.js (offres de rachat, créances), sim/victory.js (alertes à 75 et 90 % : la vantardise), sim/brains/counter.js (il
 // se met à vous contrer).
-// Pas un disque rayé (règle des conseillers) : une campagne parle une fois (son premier coup) et à sa parade, jamais à
+// Pas un disque rayé (règle des conseillers) : un coup parle une fois (son premier coup), jamais à
 // chaque coup ; et un dirigeant ne reparle pas au même joueur avant LEADER_TALK.gap jours, sauf pour ce qui ne revient
 // pas souvent (LOUD : son offre, ses alertes, le début de ses contres).
 import { HOURS_PER_DAY } from './util.js';

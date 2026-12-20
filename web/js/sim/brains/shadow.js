@@ -221,10 +221,6 @@ export const shadow = {
     return !this.trusted(x).length || SHIP_TYPES[l.type].holds.some((h) => ['divers', 'conteneurs', 'vrac', 'liquide'].includes(h));
   },
   yieldK(x, type) { return this.trusted(x).length && this.shipWish(x, type) ? 1.5 : 1; },
-  // Défense : la campagne frappe plus fort avec les liens de la Mafia (front de ses navires) ; la vertu n'est plus un
-  // souci ici.
-  defendWith(x, t) { if (t.kind !== 'legend') x.campaign(t.c, t.kind === 'reputation' ? 'image' : 'ships', 3); },
-  imageCost: () => 0,
   shipWish: (x, type) => SHIP_TYPES[type].holds.some((h) => h === 'divers' || h === 'conteneurs'),
   marks(x) {
     for (const f of familyIn(x.c)) x.mark(`star4_${f}`);

@@ -1584,6 +1584,7 @@ export const PORT_STATUS = {
   contacts: { color: '#5b3a8c', icon: 'cycle', label: 'Contacts activés' },
   planque: { color: '#5b3a8c', icon: 'zzz', label: 'Planque pour un gang' },
   convalescence: { color: '#d9822b', icon: 'cycle', label: 'L\'équipage se remet d\'une bagarre' }, // comme le réarmement : l'équipage revient à bord (zzz = navire à l'arrêt)
+  mission: { color: '#5b3a8c', icon: 'zzz', label: 'En mission pour le QG stratégique' }, // un navire prêté (sim/warroom.js), à l'arrêt
   'détention': { color: '#c4362c', icon: 'stop', label: 'Retenu par les inspecteurs' },
   saisie: { color: '#c4362c', icon: 'stop', label: 'Retenu par la douane' },
   retenue: { color: '#c4362c', icon: 'stop', label: 'Retenu sans motif sérieux' },

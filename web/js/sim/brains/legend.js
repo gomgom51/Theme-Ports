@@ -21,6 +21,7 @@ import { dateOf } from '../util.js';
 import { recordGain, recordNeed } from './counter.js';
 import { D } from './base.js';
 import { shadow } from './shadow.js';
+import { proofGain, proofPorts } from '../warroom.js';
 
 const ICE = new Set(PORT_IDS.filter((p) => PORTS[p].ice));
 const fam = (type) => SHIP_TYPES[type].holds[0];
@@ -75,9 +76,12 @@ export const legend = {
     if (o.kind === 'contract' && this.target(x, 'ponctuel') && x.st.t + (o.days * 1.15 + 2) * D > o.c.deadline) return false;
     return true;
   },
-  // Le gain d'un voyage : ce qu'il fait monter des records visés (counter.js recordGain, la même mesure que closeness.js).
-  gain(x, ship, o) { return (x.mem.targets || []).reduce((g, id) => g + recordGain(x, ship, o, id), 0); },
+  // Le gain d'un voyage : ce qu'il fait monter des records visés (counter.js recordGain, la même mesure que closeness.js), plus
+  // ce qu'il fait pour la preuve d'une enquête ouverte sur un de ses records (sim/warroom.js proofGain : son compte à rebours
+  // attend cette preuve).
+  gain(x, ship, o) { return (x.mem.targets || []).reduce((g, id) => g + recordGain(x, ship, o, id), 0) + proofGain(x.st, x.c, ship, o); },
   repositionBonus(x, ship, p) {
+    if (proofPorts(x.c).includes(p)) return 3; // un port nommé par une enquête « Toutes les escales »
     if (this.target(x, 'glace') && ICE.has(p)) return 3;
     return this.target(x, 'ports') && !(x.c.portsServed || []).includes(p) ? 2 : 0;
   },

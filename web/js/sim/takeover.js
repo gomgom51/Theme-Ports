@@ -29,7 +29,7 @@
 //    chargeurs (la meilleure fidélité des deux) ; sa réputation se rapproche de celle de la cible.
 //  Briser (choix du propriétaire 2026-12-20, « buy or break ») : une compagnie endettée au-delà de sa limite de crédit
 //    (core.js creditLimit) peut être reprise sans la règle de taille ni le vote par celle qui a le plus dépensé contre
-//    elle sur douze mois (campagnes, chargeurs débauchés, dénonciations : honours.js), qui dépose une créance. Prix :
+//    elle sur douze mois (coups du QG stratégique, chargeurs débauchés, dénonciations : honours.js), qui dépose une créance. Prix :
 //    l'offre la plus basse, payée comptant, dettes reprises, sans frais ; les mêmes suites qu'un rachat (navires sous la
 //    limite du pacte, frais de grande flotte, réputation qui déteint, une tentative accordée par le conseil), et BREAK.virtue de
 //    vertu en moins. La cible a BREAK.graceDays jours pour ramener sa dette sous sa limite : la créance tombe alors.
@@ -124,6 +124,8 @@ export function takeoverOdds(state, buyer, target, offer = TAKEOVER.offerMin) {
     { key: 'infamy', v: -repShield(infamyOf(target)) },
     { key: 'buyerRep', v: (repOf(buyer) / 100 - 0.5) * O.buyerRep },
     { key: 'buyerInfamy', v: -infamyOf(buyer) * O.buyerInfamy },
+    // « Barrer ses rachats » (QG stratégique, sim/warroom.js) : des points en moins au prochain vote de l'acheteur.
+    { key: 'barred', v: buyer.voteMalus && buyer.voteMalus.until > state.t ? -buyer.voteMalus.pts / 100 : 0 },
   ];
   const raw = parts.reduce((a, x) => a + x.v, 0);
   return { p: Math.max(0, Math.min(O.max, raw)), raw, parts };
@@ -309,9 +311,10 @@ function dismantle(state, buyer, target, chk, notes, ctx, vote, claim) {
   }
   return { ok: true, price: chk.price, ships: 0, sold: sold.length, proceeds, pirates: pirates.length, dismantled: true };
 }
-// Les campagnes de la cible (seule ou à deux) et contre elle s'arrêtent sans rapport ; ses offres et ses créances sont closes.
+// Les coups du QG stratégique de la cible (seule ou à deux) et contre elle s'arrêtent sans rapport (sim/warroom.js, le champ
+// state.war lu tel quel : pas d'import, ce module est dans un nœud) ; ses offres et ses créances sont closes.
 function closeAffairs(state, target, claim = null) {
-  for (const p of state.plots || []) if ((p.by === target.id || p.partner === target.id || p.target === target.id) && p.until > state.t) { p.until = state.t; p.plan = []; p.end ??= 'done'; }
+  for (const m of state.war || []) if ((m.by === target.id || m.partner === target.id || m.target === target.id) && m.open) { m.open = false; m.end = state.t; m.plan = []; }
   for (const b of state.bids || []) if ((b.target === target.id || b.by === target.id) && b.status === 'pending') b.status = b.target === target.id ? 'done' : 'void';
   for (const b of state.breaks || []) if ((b.target === target.id || b.by === target.id) && b.status === 'pending' && b !== claim) b.status = 'void';
 }
@@ -419,6 +422,7 @@ export function makeBid(state, buyerId, targetId, notes = null, { sell = [], off
   const target = state.companies[targetId], buyer = state.companies[buyerId];
   book(state, buyer, -chk.fee, 'rachats'); // banquiers et avocats : payés quoi qu'il arrive
   if (buyer.pact) buyer.pact.buys = Math.max(0, (buyer.pact.buys || 0) - 1); // une tentative du conseil, acceptée ou non
+  if (buyer.voteMalus && chk.odds.parts.some((x) => x.key === 'barred' && x.v)) buyer.voteMalus = null; // « Barrer ses rachats » : ce vote-là
   const days = target.human ? TAKEOVER.bidDays : TAKEOVER.voteDays;
   const bid = { id: state.nextId++, by: buyerId, target: targetId, offer: chk.offer, price: chk.price, fee: chk.fee, odds: chk.odds.p, t: state.t, until: state.t + days * D, status: 'pending', asked: false, sell };
   (state.bids ??= []).push(bid);
@@ -442,7 +446,7 @@ const YEAR = 365 * D;
 // Endettée au-delà de sa limite de crédit (core.js : la part de la flotte que la banque prête selon le pacte, plus la confiance).
 export const overLimit = (state, c) => !c.bankrupt && (c.debt || 0) > creditLimit(state, c);
 // Ce que chaque concurrent encore debout a dépensé contre cette compagnie sur douze mois (honours.js onHostile :
-// campagnes, chargeurs débauchés, dénonciations), du plus au moins.
+// coups du QG stratégique, chargeurs débauchés, dénonciations), du plus au moins.
 export function spentAgainst(state, target) {
   const spent = {};
   for (const a of target.hon?.attacks || []) if (state.t - a.t < YEAR) spent[a.by] = (spent[a.by] || 0) + a.cost;
@@ -468,7 +472,7 @@ export function canBreak(state, buyerId, targetId, { ignore = null, due = false 
   if (!mayBuy(buyer)) return { ...base, why: 'Cette compagnie ne reprend pas ses concurrents.' };
   if (!overLimit(state, target)) return { ...base, safe: true, why: `Sa dette (${money(base.debt)}) reste sous sa limite de crédit (${money(limit)}) : elle ne se brise pas.` };
   if (!due) {
-    if (!top) return { ...base, why: 'Personne n\'a rien dépensé contre elle en un an : seul celui qui a le plus dépensé contre elle (campagnes, chargeurs débauchés, dénonciations) peut la briser.' };
+    if (!top) return { ...base, why: 'Personne n\'a rien dépensé contre elle en un an : seul celui qui a le plus dépensé contre elle (coups du QG stratégique, chargeurs débauchés, dénonciations) peut la briser.' };
     if (top.c !== buyer) return { ...base, why: `Seul celui qui a le plus dépensé contre elle en un an peut la briser : ${top.c.name} (${money(top.cost)}).` };
   }
   if (levelOf(buyer) < TAKEOVER.minLevel) return { ...base, why: `Briser un concurrent s'ouvre au niveau ${TAKEOVER.minLevel + 1} (${OFFICE_TIERS[TAKEOVER.minLevel].name.toLowerCase()}).` };
@@ -613,7 +617,7 @@ export function takeoverDaily(state, notes, ctx, rng) {
 // pour une chance sur deux, sinon la plus haute qu'elle peut payer, si elle donne au moins 30 %), en gardant une marge.
 // Elle vise le plus gros de ceux qu'elle peut tenter (celui qui lui échapperait le premier). Avant tout, si elle peut
 // briser un concurrent trop endetté (elle a le plus dépensé contre lui), elle dépose sa créance, en gardant la même marge.
-// (Le reste du jeu des créances, pousser un concurrent endetté par des campagnes, est l'affaire des cerveaux.)
+// (Le reste du jeu des créances, pousser un concurrent endetté en frappant ses affaires, est l'affaire des cerveaux.)
 export function aiTakeover(state, rng, company, notes = null) {
   if (company.human || !mayBuy(company)) return;
   const clean = state.companies.filter((x) => x !== company && !x.bankrupt).length;

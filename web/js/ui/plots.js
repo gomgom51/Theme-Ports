@@ -1,73 +1,20 @@
-// Interface des campagnes entre concurrents (côté cible et invitations ; le lancement est sur la carte du
-// concurrent, ui/rivals.js), de l'informateur et du débauchage d'un chargeur.
+// Interface des coups bas qui restent hors du QG stratégique (ui/warroom.js) : l'informateur (qui joue sous la table contre
+// vous, quels navires rivaux cachent un colis), les colis dénoncés, le débauchage d'un chargeur.
 import { CLIENTS } from '../data/clients.js';
 import { shipsOf, portName, companyName } from '../sim/core.js';
 import { relationOf } from '../sim/clients.js';
 import * as P from '../sim/plots.js';
 import { h, money, date, dialog, confirmBox, toast, pctOf } from './dom.js';
 import { numMax1 } from '../sim/format.js';
-
-// Qui mène une campagne : un nom, ou deux (campagne commune), en phrases entières pour la traduction.
-function behind(state, p) {
-  const [a, b] = P.payersOf(p).map((id) => companyName(state, id));
-  return b ? `Derrière : ${a} et ${b}.` : `Derrière : ${a}.`;
-}
+import { intelRow } from './warroom.js';
 
 // ---------- Notifications importantes ----------
-// Campagnes contre vous (parer), colis dénoncés, vos campagnes en cours, invitations à une campagne commune.
+// Colis et cargaisons noires dénoncés (les coups du QG stratégique : ui/warroom.js warAlerts).
 export function plotAlerts(state, cid, add) {
-  for (const p of P.plotsAgainst(state, cid)) {
-    const who = p.known.includes(cid) ? behind(state, p) : 'Un informateur peut dire qui est derrière.';
-    const short = [`campagne contre ${P.FRONT_YOURS[p.front]}`, p.dealt ? `${P.dealtText(p)} perdus` : null, `jusqu'au ${date(p.until, true)}`].filter(Boolean).join(' · ');
-    add('watch', P.FRONTS[p.front].icon, `${P.campaignRumour(state, p)} ${who}`, p.countered ? { plot: p.id } : { counter: p.id }, ['Rumeur', short]);
-  }
   for (const s of shipsOf(state, cid)) {
     if (s.dark && P.tippedDark(state, s)) add('urgent', '🐀', `Quelqu'un aurait parlé à la douane de la cargaison du ${s.name} : jusqu'au ${date(s.tip.until, true)}, ses chances d'être fouillé sont multipliées par ${numMax1(P.TIP_DARK.k)} (au plus ${pctOf(P.TIP_DARK.cap)}).`, { ship: s.id }, ['Rumeur', 'Douane']);
     if (s.contraband && P.tipped(state, s)) add('urgent', '📦', `Quelqu'un aurait parlé à la douane du colis du ${s.name} : fouille presque certaine (environ ${pctOf(P.TIP_DETECT)}) à sa prochaine escale. Jeter le colis par-dessus bord ?`, { jettison: s.id }, [s.name, `colis dénoncé · fouille ${pctOf(P.TIP_DETECT)}`]);
   }
-  const rivals = { panel: 'victory', id: 'domination', tab: 'concurrents' };
-  for (const p of P.plotsBy(state, cid)) {
-    const tg = companyName(state, p.target);
-    add('info', P.FRONTS[p.front].icon, `Votre campagne contre ${tg} (${P.FRONTS[p.front].name.toLowerCase()}) court jusqu'au ${date(p.until, true)} : ${P.dealtText(p)} pour elle jusqu'ici.`, rivals,
-      [`Campagne contre ${tg}`, `${P.dealtText(p)} · jusqu'au ${date(p.until, true)}`]);
-  }
-  for (const inv of P.openInvites(state, cid)) {
-    add('urgent', '📞', `${companyName(state, inv.from)} vous propose une campagne commune contre ${companyName(state, inv.target)}. Réponse avant le ${date(inv.until, true)}.`, { invite: inv.id },
-      [companyName(state, inv.from), `campagne commune contre ${companyName(state, inv.target)} · avant le ${date(inv.until, true)}`]);
-  }
-}
-
-// ---------- Invitation à une campagne commune (une compagnie de l'ordinateur vous la propose) ----------
-export async function inviteDialog(app, inviteId) {
-  const { state } = app;
-  const inv = P.openInvites(state, app.ui.activeCompany).find((i) => i.id === inviteId);
-  if (!inv) return;
-  const from = state.companies[inv.from], tg = state.companies[inv.target];
-  const f = P.campaignForecast(state, inv.target, 4, inv.front, [inv.from, inv.to]);
-  const solo = P.campaignForecast(state, inv.target, 3, inv.front, [inv.from]);
-  const S = P.CAMPAIGN.steps[4];
-  const front = P.FRONTS[inv.front].name.toLowerCase();
-  const image = inv.front === 'image';
-  const end = date(inv.until, true);
-  const why = P.inviteCheck(state, inv);
-  const v = await dialog({
-    title: 'Campagne commune ?',
-    dark: inv.front === 'ships',
-    body: h('div', [
-      h('p', `${from.name} vous propose de frapper ${tg.name} ensemble, pendant deux mois : ${front}.`),
-      h('p', image ? `Attendu pour elle : confiance et vertu −${f.points}.` : `Attendu pour elle : ≈ ${money(f.mid)} (${money(f.lo)} à ${money(f.hi)}), deux fois et demie une guerre ouverte.`),
-      f.mafia > 0 ? h('p.small', `Dont liens avec la Mafia, à deux : +${pctOf(f.mafia)}.`) : null,
-      h('p', f.clean ? `Votre part : ${money(f.price)}. Liste noire : campagne propre, sans vertu perdue ni fuite · elle peut parer pour ${money(f.counter)}.`
-        : `Votre part : ${money(f.price)}. Vous : vertu −${S.virtue} · ${pctOf(f.expose)} de fuite (les deux noms sortent : vertu −${S.scandal}, amende) · elle peut parer pour ${money(f.counter)}.`),
-      h('p.small.muted', image ? `Si vous refusez, ${from.name} part seule, en guerre ouverte (confiance et vertu −${solo.points} pour ${tg.name}). Réponse avant le ${end}.`
-        : `Si vous refusez, ${from.name} part seule, en guerre ouverte (≈ ${money(solo.mid)} pour ${tg.name}). Réponse avant le ${end}.`),
-      why ? h('p.warn-text', why) : null,
-    ]),
-    buttons: [{ label: 'Plus tard', value: null, kind: 'ghost' }, { label: 'Refuser', value: 'no', kind: 'ghost' }, { label: `Rejoindre · ${money(f.price)}`, value: 'join', kind: 'primary', attrs: why ? { disabled: true } : {} }],
-  });
-  if (!v) return;
-  const r = app.act(() => app.withRng((rng) => P.answerInvite(state, rng, inviteId, v === 'join')), { sound: v === 'join' ? 'pay' : null });
-  if (r?.ok) toast(v === 'join' ? `C'est lancé : ${from.name} et vous contre ${tg.name}, deux mois.` : `Vous restez en dehors. ${from.name} ira seule.`, { timeout: 5000 });
 }
 
 export async function jettisonDialog(app, shipId) {
@@ -82,7 +29,7 @@ export async function jettisonDialog(app, shipId) {
 export function portServicesLink(app, ship) {
   if (ship.owner !== app.ui.activeCompany || ship.status !== 'port' || ship.seized) return null;
   const port = ship.port;
-  return h('button.services-link', { type: 'button', title: 'Qui mène une campagne contre vous, quels navires rivaux cachent un colis.', onclick: () => app.open('port', port, null, { focus: 'informant' }) }, [
+  return h('button.services-link', { type: 'button', title: 'Qui joue sous la table contre vous au QG stratégique, quels navires rivaux cachent un colis.', onclick: () => app.open('port', port, null, { focus: 'informant' }) }, [
     h('span.services-icon', '🐀'),
     h('span.grow', h('b', 'Un informateur dans ce port')),
     h('span.services-go', 'Voir →'),
@@ -97,7 +44,7 @@ export function informantSection(app, port) {
   const price = P.intelPrice(port);
   return h('div.informant', [
     h('h3', '🐀 Informateur'),
-    h('p.hint', { title: `Pour ${money(price)}, un informateur vous dit qui mène une campagne contre vous, et quels navires rivaux cachent un colis (vous pourrez les dénoncer à la douane : prime de ${pctOf(P.TIP_REWARD)} de l'amende si la saisie a lieu).` }, `${money(price)} : qui mène une campagne contre vous, quels rivaux cachent un colis (prime de ${pctOf(P.TIP_REWARD)} si vous les dénoncez).`),
+    h('p.hint', { title: `Pour ${money(price)}, un informateur vous dit qui joue sous la table contre vous au QG stratégique, et quels navires rivaux cachent un colis (vous pourrez les dénoncer à la douane : prime de ${pctOf(P.TIP_REWARD)} de l'amende si la saisie a lieu).` }, `${money(price)} : qui joue sous la table contre vous, quels rivaux cachent un colis (prime de ${pctOf(P.TIP_REWARD)} si vous les dénoncez).`),
     h('button.btn.small', { onclick: async () => {
       const r = app.act(() => P.buyIntel(state, me, port), { sound: 'pay' });
       if (r?.ok) await showIntel(app, r);
@@ -118,8 +65,8 @@ function darkRow(app, t) {
 export async function showIntel(app, r) {
   const { state } = app;
   const me = app.ui.activeCompany;
-  const plots = r.plots.length ? h('div.list.compact', r.plots.map((p) => h('div.row', [h('span.grow', [P.FRONTS[p.front].icon, ' ', h('span', `Campagne contre ${P.FRONT_YOURS[p.front]} jusqu'au ${date(p.until, true)}. ${behind(state, p)}`)])])))
-    : h('p.muted', 'Personne ne mène de campagne contre vous en ce moment.');
+  const plots = r.moves.length ? h('div.list.compact', r.moves.map((m) => intelRow(state, m)))
+    : h('p.muted', 'Personne ne joue de coup contre vous en ce moment.');
   const rows = r.traffickers.map((t) => {
     if (t.dark) return darkRow(app, t);
     const btn = h('button.btn.small.ghost', { disabled: t.tipped, onclick: async () => {

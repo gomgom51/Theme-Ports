@@ -253,8 +253,8 @@ couteau « Menace mondiale » (30 dark jobs; named « Le couteau dans le bureau 
 description of the misdeed, it shouldnt be its name »), passeur (60 parcels), embargo (300 M$ embargo trade),
 marionnettiste (25 hostile moves), ennemi (the highest infamy among blacklisted companies: `value` = rounded
 `infamyTotal` while blacklisted, else 0, `min` 1, so doing more takes it; owner's pick 2026-12-20, it was « first
-blacklisted », complete, never changing hands; before the blacklist the card's bar shows your infamy against the line), fossoyeur (the most money made to lose by your campaigns, at least `HONOURS.dealt` 50 M$: ships and customers fronts,
-hits actually dealt, a joint campaign's split half and half, `onDealt` → `hon.dealt`; owner's pick 2026-12-08: the old
+blacklisted », complete, never changing hands; before the blacklist the card's bar shows your infamy against the line), fossoyeur (the most money made to lose by « Frapper ses affaires » in the war room, at least `HONOURS.dealt` 50 M$:
+hits actually dealt, a partner's move split half and half, `onDealt` → `hon.dealt`; owner's pick 2026-12-08: the old
 rule, 2 rivals bought or ruined, almost never happened and never for a shadow company, which buys nobody. Buyouts and
 ruins still count in `hon.eliminated`).
 
@@ -302,8 +302,8 @@ cards of the victory tabs, the guide and the office hover card: `perkLine` in `u
 - A record or a misdeed has one holder: the advantage leaves with it. The award note (and so the award scene) names
   the advantage, the loser's note says which one is lost, and the news says it changes hands.
 - **What is already signed stays as signed** (rule 1: no risk changes on the way): a contract's pay and payment
-  outcome, a parcel's or dark job's pay and discretion step, the length of an embargo mark, a campaign's leak odds and
-  parry price, a yard's delivery date. Costs read at the moment they are paid (port fees, large-fleet costs, insurance,
+  outcome, a parcel's or dark job's pay and discretion step, the length of an embargo mark, a war room move's leak odds and
+  step, a yard's delivery date. Costs read at the moment they are paid (port fees, large-fleet costs, insurance,
   interest, the shadow bank's credit) follow the holder of the day; the polar pass is fixed on the voyage at departure.
 - `sim/perks.js` imports nothing from the simulation: `hasDeed`, `holdsRecord`, `holdsEvil` and one factor function per
   advantage, called where each rule is computed, so the screen and the roll agree, for the player and for rivals.
@@ -316,8 +316,8 @@ cards of the victory tabs, the guide and the office hover card: `perkLine` in `u
 | Lanceur d'alerte | The trick a shipper has in store (partial payment, unjustified deduction, late payment) is marked on the contract before signing | — | `foulPlay` / `foulLine`, see [05](05-contracts-clients-payments.md) |
 | Le Juste | Bank 2 points cheaper (floor 1 %) | `loan` 0.02 | `loanCut` in `interestRate` |
 | École de la mer | A new crew starts with 2 experience points (ship bought or delivered, crew replaced after a seizure) | `crewXp` 2 | `crew.newCrewXp` in `createShip`, `dark.js` |
-| Mers propres | Virtue can rise to 110, whatever the number of deeds: above 100 it brings nothing more (every effect of virtue stops at 100), but a virtue loss doesn't touch reputation while virtue stays above trust (a mattress; press campaigns hit both scores). Owner's pick 2026-12-20 (« it allows virtue to reach 110. now she got a mattress, she doesnt need C2 »); before, image-minded shippers paid their top price whatever the virtue | `virtueCap` 110 | `virtueTop` in `core.virtueCap`; the HUD, the company's scores and the reputation page show virtue out of 110 |
-| Grand pavois | Press (image) campaigns against you hit half as hard | `press` 0.5 | `pressK` in `plots.campaignForecast` (image front `points`), fixed at launch |
+| Mers propres | Virtue can rise to 110, whatever the number of deeds: above 100 it brings nothing more (every effect of virtue stops at 100), but a virtue loss doesn't touch reputation while virtue stays above trust (a mattress against « Semer le doute » under the table, which aims at virtue). Owner's pick 2026-12-20 (« it allows virtue to reach 110. now she got a mattress, she doesnt need C2 »); before, image-minded shippers paid their top price whatever the virtue | `virtueCap` 110 | `virtueTop` in `core.virtueCap`; the HUD, the company's scores and the reputation page show virtue out of 110 |
+| Grand pavois | « Semer le doute » against you costs half the points | `press` 0.5 | `pressK` in `warroom.warForecast` (`points`), fixed at launch |
 | Corsaire | Pirates attack half as often | `pirates` 0.5 | `piratesK` in `piracyRisk`, `piracyHour` |
 | L'Armada | Two more ships free of large-fleet costs (owner's pick 2026-12-20, one before) | `freeShips` 2 | `core.fleetFree` (daily charge, buyout window, AI ship limit, `ui/fleetcost.js`) |
 | L'ami des villes | The share of a sale delivered into a city tender is paid 10 % more (owner's pick 2026-12-20; a one-day lead on tenders before) | `tenderPay` 0.1 | `tenderPayK` in `actions.quoteSale`, see [06](06-trade-tenders-finance.md) |
@@ -331,11 +331,12 @@ cards of the victory tabs, the guide and the office hover card: `perkLine` in `u
 | Menace mondiale | Gangs pay 15 % more (parcels and dark jobs; the fine, 3 × the pay, follows) | `gangPay` 0.15 | `shady.gangPay` at the offer (dark job, quay proposal) or at loading (parcel of the pool) |
 | Le passeur | Ships one step more discreet at port customs (not sea patrols) | `conceal` 1 | `shady.stepUp`, `cargoSteps`, see [11](11-grey-black-trade.md) |
 | Briseur d'embargo | On the blacklist, one ship every 30 days may sail into a port closed to you (owner's pick 2026-12-20, « allows 1 boat per month to go to a port that is excluding you »: the misdeed usually comes with the blacklist, so the old six-month mark did nothing). Voyages only: a contract to a closed port is still refused. The pass is taken at departure (`company.closedPass`, ship log line); the Set sail error gives the next pass date | `passDays` 30 | `closedPassReady`, `closedPassAt` in `actions.planVoyage`, `launch` |
-| Le marionnettiste | Campaigns leak half as often | `leak` 0.5 | `leakK` in `plots.campaignForecast` (`expose`), rolled at launch |
+| Le marionnettiste | Under-the-table moves leak half as often | `leak` 0.5 | `leakK` in `warroom.warForecast` (`leak`), rolled at launch |
 | Ennemi public numéro un | The shadow bank lends 60 % of your fleet instead of 40 % (owner's pick 2026-12-20) | `SHADOW_BANK` in `sim/core.js` | `fullShadowCredit` in `core.creditShare`, `shadow.shadowCreditFull` for the warnings |
 | Le fossoyeur | Every move it makes towards disorder on the order of the seas weighs 30 % more (owner's pick 2026-12-20, « it gives a 30% bonus on the order gauge to all your actions influencing the order gauge towards the disorder »; a dearer parry before) | `disorder` 0.3 | `disorderK` in `order.moveOrder` (negative moves with a company), so it also counts in that company's pull |
 
-A joint campaign averages the two payers' leak factors. Nothing here was measured: the advantages wait for
+A move with a partner averages the two payers' leak factors. An honour pawned in the war room ([14](14-rivalry-takeovers.md),
+`company.pawned`) loses its advantage for six months (`hasDeed`, `holdsRecord`, `holdsEvil`) and still counts for victories, image and the council. Nothing here was measured: the advantages wait for
 the next full balance check.
 
 ## Victories (`VICTORY`)
@@ -349,8 +350,8 @@ the next full balance check.
 
 - Progress (`victoryProgress`) = mean of parts. Domination has one part, « Concurrents éliminés » (rivals out /
   rivals), so with four rivals each one out is 25 %. The 75 % and 90 % alerts to the others say how many rivals are
-  left and how to stop him (weigh more than 1 / 2.5 of his net worth, keep their debt under their credit limit, hit
-  him with campaigns).
+  left and how to stop him (weigh more than 1 / 2.5 of his net worth, keep their debt under their credit limit, block
+  his buyouts in the war room).
 
 ### Racheter ou briser (`sim/takeover.js`, owner's pick 2026-12-19/20)
 
@@ -387,7 +388,11 @@ balance-measured.
   whose sole master was counting down simply goes on under the new rule.
 
 - The legend clock (`victoryDaily`, owner's pick 2026-12-06): it starts the day a company holds five records
-  (`legendHold = { since, told }`) and restarts from zero the day it holds fewer; rule 1 as for domination: a news item
+  (`legendHold = { since, told }`) and restarts from zero the day it holds fewer; while an inquiry from the war room is
+  open on one of its records (« Contester un record », `legendFrozen`) it waits (or does not start) until the proof is
+  done (owner's pick 2026-12-20). « Semer le doute » during the reputation hold makes it wait for 100 (`c.doubt`, no grace
+  lost), and a gang star brought down by « Faire tomber un contact » makes the shadow clock wait until it is won back
+  (`shadowFrozen`, `c.contactDebt`); the progress texts say « en attente ». rule 1 as for domination: a news item
   and a note to every human when it starts (the others: take one of its records by doing more than it),
   told again on loss, a restart within `VICTORY.retell` (90) days not announced twice (`legendTold`); the important notifications
   keep a line with the victory date while it runs (`ui/alerts.js`). Progress = records held / 5 and days held / 180
@@ -395,9 +400,8 @@ balance-measured.
 - Every rival counts for sole master, blacklisted or not (since 2026-12-20; before, a clean leader skipped blacklisted
   rivals and won at once when the last clean one crossed the line, `crownedByBlacklist`, removed).
 - Computer rivals: only conquerors buy, so they are the ones that walk the steps (a builder that outweighs everyone
-  has no first buyout unless one of its campaigns ruined a rival). `aiTarget` (plots) aims non-conqueror campaigns at any
-  rival at 60 % of a victory: a leader one step from its clock is already a target, and at 75 % the AI offers a joint
-  campaign against the closest one ([14](14-rivalry-takeovers.md)).
+  has no first buyout unless its moves ruined a rival). `aiWar` (`sim/warroom.js`) aims a non-leader computer's war room move
+  at any rival at 60 % of a victory: a leader one step from its clock is already a target ([14](14-rivalry-takeovers.md)).
 - Shadow fleet (five parts): « Sur la liste noire », « De la famille (★4) » (countries at ★4 out of 4), « Ordre des mers »
   (the fall from `ORDER.rest` 60 to 10), « Tenue » (days of the hold out of 180) and « Traction sur 12 mois » (own pull / the strongest pull of another eligible company; 1 when
   ahead). Pull = what a company's own moves took off the gauge (`moveOrder` with its id, monthly buckets in
@@ -410,8 +414,8 @@ balance-measured.
   everyone's progress on the four medal buttons under the side rail (`.vic-rail`, `data-victory`; 🚩 domination,
   🌟 reputation, 🏆 legend, 🗡 shadow; `updateVictoryRail` in `main.js`, once per game day): a progress ring
   (halo at 75 %, breathing at 90 %) and a red dot when a rival reaches 75 % (beating at 90 %). A medal opens
-  panel `victory` (`ui/victory.js`) with tab `course` plus, per path: domination → `concurrents` (takeovers,
-  campaigns) and `classement`; reputation → `hauts-faits`; legend → `records`; shadow → `mefaits`.
+  panel `victory` (`ui/victory.js`) with tab `course` plus, per path: domination → `concurrents` (« QG stratégique »: takeovers,
+  claims, the war room) and `classement`; reputation → `hauts-faits`; legend → `records`; shadow → `mefaits`.
 - Victories can be switched off per game (`settings.victories`); the time limit decides otherwise
   (ranking by net worth). The first victory ends the game (`state.victoryClaimed`, `state.over`).
 
@@ -506,7 +510,7 @@ road does not already say: Max number one in the ranking, `ADVISE.endMonths` (15
 games), a rival at 75 % of a victory and how to block it (once per rival and path, `watch`); Petruța one rival still standing
 (`last`, « Un seul. … Bine. »); Grace
 reputation 100 (`repHold`), 3 months held, « Le Conseil vous donne sa voix » each time the council waits for the player's measure (`councilWaits`, yearly or emergency; `councilAdvice`: a rival that pulled the order down `ADVISE.pullMin` (1) point or more in 12 months → « Chasse aux trafics »; else the rival closest to a victory with a third of its fleet under the inspection threshold → « Inspections dans tous les ports »; else half the player's laden voyages of the last 6 months in useful goods, `ADVISE.charterShare` → « Charte des cargaisons propres »; else the three in one line; the player still picks); Leo the 6-month hold starts (`legendHold`), 3 months held, a record lost
-and how to take it back (`recs`); Viktor « Sur la liste » `ADVISE.listedDays` (7) days after the blacklist scene (an informant can point customs at your dark cargo, campaigns against a blacklisted company cost no virtue and never leak: discreet small old cargo ships, parry), once when another eligible shadow company pulls harder than you (« Un autre tire plus fort »), and « Le gros coup » once per big job when the
+and how to take it back (`recs`); Viktor « Sur la liste » `ADVISE.listedDays` (7) days after the blacklist scene (an informant can point customs at your dark cargo, moves under the table against a blacklisted company never leak: discreet small old cargo ships, and the war room's « Sûreté »), once when another eligible shadow company pulls harder than you (« Un autre tire plus fort »), and « Le gros coup » once per big job when the
 next one is ready (`bigReady` in `sim/bigjob.js`, `bigSaid` = the `bigNext` already announced; [11](11-grey-black-trade.md)).
 
 Voices (owner's picks 2026-12-07): every line an advisor says is written in its voice; the facts and where to click
@@ -539,7 +543,7 @@ makes less than `yieldShare` (half) of the fleet's median or has lost money sinc
 (6) months, never the same ship twice in a year (`A.said.rent`, `rent:<ship>`); one line per advisor (`VOICE.rent`); a ship under 60 % condition → more breakdowns and detentions, repair; then one per path: Max, cash over 20 %
 of net worth with no debt (one more ship; from `FLEET.free` ships, sell a small one and buy a bigger one); Petruța, your own debt past `BREAK.watch` (85 %) of your credit limit while a rival has spent against you (`ownDebt`:
 pay back before it can break you), else a rival over its limit whose top spender is you (`breakNow`: the claim, Rivals
-tab), else one whose top spender is someone else (`breakRace`: outspend them with a campaign); Grace, the order of the seas under `ORDER.low[0]` (40) (→ emergency aid, a cheating shipper denounced, a port's informant to point customs at a rival's dark cargo; the higher the order, the more premium contracts and the fewer pirates), else oil loaded in the last month (→ useful goods); Leo, a rival within 10 % of one of your (numbered)
+tab), else one whose top spender is someone else (`breakRace`: outspend them by hitting its business in the war room); Grace, the order of the seas under `ORDER.low[0]` (40) (→ emergency aid, a cheating shipper denounced, a port's informant to point customs at a rival's dark cargo; the higher the order, the more premium contracts and the fewer pirates), else oil loaded in the last month (→ useful goods); Leo, a rival within 10 % of one of your (numbered)
 records; Viktor, a ship of yours docked in a shady port, or arriving there within `ADVISE.parcelDays` (10) days, with
 no parcel aboard while parcels wait there → the best-paid one (destination, pay; read the risk on the offer); last, the
 current stage said again with its progress in the title, at most once every `ADVISE.remindMonths` (3) months.
@@ -706,8 +710,8 @@ above say how the code does it). Keep them up to date with the code like the res
   capacity"; `sim/perks.js`, table in mechanics doc 15): every deed, record and misdeed gives its holder one advantage
   in its own field, written on the honour before it is earned (`perk` text, « Avantage : … »). A deed's advantage is
   kept for good (except « Le Juste », the one deed that can be lost and won back); a record's or a misdeed's leaves with it, and the news says so. What is already signed stays as signed
-  (contract pay and payment outcome, a parcel's pay and discretion step, the length of an embargo mark, a campaign's
-  leak and parry price, a yard's delivery date): an advantage changing hands never changes a risk on the way (rule 1).
+  (contract pay and payment outcome, a parcel's pay and discretion step, the length of an embargo mark, a war room
+  move's leak and step, a yard's delivery date): an advantage changing hands never changes a risk on the way (rule 1).
   A new honour gets its `perk` and its function in `perks.js`, called where the rule is computed so the screen and the
   roll agree. Knobs: `PERKS`. Not measured yet (next full balance check).
 - Honours review (owner's picks 2026-12-20, on the review of all 23 honours): cards read name, goal, gauge, advantage

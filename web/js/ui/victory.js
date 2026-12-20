@@ -16,6 +16,7 @@ import { DARK_FLAGS, starIn } from '../sim/mafia.js';
 import { flagEl } from './flags.js';
 import { boardLines, listLine } from './dark.js';
 import { perkChips } from './mafia.js';
+import { honourWarLine } from './warroom.js';
 import { TAKEOVER, BREAK, canTakeover, canBreak, takeoverPrice, takeoverOdds, sizeRatio, overLimit, breakOf, pendingBid } from '../sim/takeover.js';
 import { FAMILY, FAMILY_MOVES, FAMILY_IDS, familyCheck, buyFamily, councilAhead } from '../sim/family.js';
 import { councilNextAt, seatOf } from '../sim/council.js';
@@ -76,7 +77,7 @@ export function raceTab(app, kind) {
 }
 // Vos concurrents (« Seul maître à bord », racheter ou briser : choix du propriétaire 2026-12-20, à la place du tableau des
 // mers) : pour chacun, s'il se rachète, se brise ou est à l'abri aujourd'hui, et pourquoi ; votre taille face à la sienne,
-// sa dette face à sa limite de crédit. Les offres et les créances se font dans l'onglet Concurrents.
+// sa dette face à sa limite de crédit. Les offres et les créances se font dans l'onglet QG stratégique.
 const times = (x) => `×${dec(Math.max(0, x), 1)}`;
 function outText(state, r) {
   const A = r.absorbed, by = A ? state.companies[A.by]?.name : null;
@@ -85,7 +86,7 @@ function outText(state, r) {
   if (A.broken) return `brisée par ${by}`;
   return `rachetée par ${by}`;
 }
-const footTip = () => `Les offres et les créances : onglet Concurrents. Une compagnie brisée a ${BREAK.graceDays} jours pour ramener sa dette sous sa limite ; celle de la liste noire est démantelée.`;
+const footTip = () => `Les offres et les créances : onglet QG stratégique. Une compagnie brisée a ${BREAK.graceDays} jours pour ramener sa dette sous sa limite ; celle de la liste noire est démantelée.`;
 function rivalTable(state, me) {
   const T = TAKEOVER, rivals = state.companies.filter((c) => c.id !== me.id);
   const out = rivals.filter((c) => c.bankrupt).length;
@@ -106,7 +107,7 @@ function rivalTable(state, me) {
     else { tag = 'à l\'abri'; cls = 'safe'; why = over ? brk.why : buy.why; }
     return h('div.rv-row', { class: cls }, [
       badge(r, 20), h('b.rv-name', [h('span', { 'data-no-tr': '' }, r.name),
-        r.blacklisted ? h('span.rv-bl', { title: 'Sur la liste noire : rachetée ou brisée, elle serait démantelée (onglet Concurrents : ce que vous en tireriez).' }, ' ⛔') : null]),
+        r.blacklisted ? h('span.rv-bl', { title: 'Sur la liste noire : rachetée ou brisée, elle serait démantelée (onglet QG stratégique : ce que vous en tireriez).' }, ' ⛔') : null]),
       h('span.rv-tag', { class: cls }, tag),
       h('span.rv-why', tip ? { title: tip } : {}, why),
       h('span.rv-size', { title: `Votre valeur nette (${money(netWorth(state, me.id))}) face à la sienne (${money(netWorth(state, r.id))}) : un rachat demande ${times(T.size)}.` }, `vous ${times(sizeRatio(state, me, r))}`),
@@ -256,6 +257,7 @@ function recordCards(app, kind) {
         goalLine(R),
         recordProgress(state, me, kind, id),
         perkLine(R),
+        ...(mine ? honourWarLine(state, me, kind === 'evil' ? 'evil' : 'record', id) : []), // en gage, ou sous enquête (ui/warroom.js)
       ]),
     ]);
   }));
@@ -285,6 +287,7 @@ export function deedsTab(app) {
         goalLine(Dd),
         got ? h('div.small.good', id === 'mainspropres' ? `Gagné le ${date(got, true)} · se perd au premier écart` : `Gagné le ${date(got, true)}`) : h('div', [bar(p.frac), h('div.small.muted', p.text)]),
         perkLine(Dd),
+        ...(got ? honourWarLine(state, me, 'deed', id) : []), // en gage (ui/warroom.js)
       ]),
     ]);
   })));

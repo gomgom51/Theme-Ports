@@ -43,8 +43,8 @@ const NOTE_KINDS = [
   ['buy', /^achète |^commande |^emporte aux enchères|^rachète un/],
   ['sell', /^vend |^vendra |^remplacera /],
   ['takeover', /^offre de rachat|^créance déposée/],
-  ['parry', /^pare une campagne/],
-  ['campaign', /^campagne |^rejoint la campagne/],
+  ['defence', /^QG stratégique : défense/],
+  ['campaign', /^QG stratégique : « /], // un coup du QG stratégique (sim/brains/base.js warMove)
   ['counter', /^contre |^dénonce |^prévient la douane/],
   ['pact', /^réunion des actionnaires|^au-delà de la limite du pacte/],
   ['salon', /^salon naval|^sabote /],
@@ -504,7 +504,7 @@ class Recorder {
       const k = this.mindOf(c)?.mem?.counter;
       if (k && k.by === e.by) { e.reactions[c.id] = { y: this.y(), how: `counter (effort ${Math.round((k.e || 0) * 100)} %)` }; continue; }
       const hit = this.todayNotes.find((n) => n.cid === c.id && n.k === 'campaign' && n.text.includes(target.name));
-      if (hit) e.reactions[c.id] = { y: this.y(), how: 'campaign' };
+      if (hit) e.reactions[c.id] = { y: this.y(), how: 'war room move' };
     }
   }
 

@@ -37,7 +37,7 @@ away. Shown in Office → Finances (« dont image ») and on each rival card.
 
 Net worth (assets + image) drives: takeovers (size rule and price, [14](14-rivalry-takeovers.md)), AI targeting, family-first biggest rival, the ranking and its
 history (`recordHistory`). Assets alone drive: office levels (sticky) and the music, the cargo-loan cap, the AI's
-largest acceptable embargo fine, campaign prices.
+largest acceptable embargo fine, the money a war room move costs (`warPrice`, 2 % of the target's assets).
 
 ## Bank
 
@@ -246,8 +246,8 @@ one takes them back. Picking a promise the year just closed would have kept is t
 ## Rival pressure on finance
 
 None directly since v0.032: the old `bank` attack (credit limit halved) and `payments` attack (a shipper's payments
-delayed) were removed with the other dirty tricks. A rival's campaign costs money through its hits on your ships
-(`sinistres`) or your freight (`fret`), never through your bank or credit. See [14](14-rivalry-takeovers.md).
+delayed) were removed with the other dirty tricks. A rival's « Frapper ses affaires » costs money through its hits on your ships
+(`sinistres`, under the table) or your freight (`fret`, official), never through your bank or credit. See [14](14-rivalry-takeovers.md).
 
 ## Owner's design notes (moved from CLAUDE.md, 2026-12-17)
 
