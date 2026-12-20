@@ -106,8 +106,8 @@ class Recorder {
     const D0 = dateOf(st.t);
     this.data = {
       // recorder 2 (2026-12-20) : un appel d'offres à portée est livrable à temps (reachesTender) ; 3 : voyages, meilleurs
-      // voyages et pirates par compagnie (honoursDaily).
-      meta: { ...meta, startYear: D0.getUTCFullYear(), recorder: 3, companies: st.companies.map((c) => this.companyMeta(c)) },
+      // voyages et pirates par compagnie (honoursDaily) ; 4 : la route de chaque chemin chaque mois (road, dès la PR 305).
+      meta: { ...meta, startYear: D0.getUTCFullYear(), recorder: 4, companies: st.companies.map((c) => this.companyMeta(c)) },
       months: Object.fromEntries(st.companies.map((c) => [c.id, []])),
       order: [], events: [], ships: [], bids: [], breaks: [], pacts: [], opps: [], threats: [], salons: [], plans: [],
       // Records et hauts faits (recorder 3) : voyages finis par compagnie et par an, les meilleurs voyages, les attaques de pirates.
@@ -516,10 +516,13 @@ class Recorder {
   }
   sample(c) {
     const { st } = this, m = this.month(c.id), P = c.pact, L = c.lastMonth || {}, mind = this.mindOf(c), plan = this.planOf(c);
-    const close = {}, early = {}, medal = {};
+    const close = {}, early = {}, medal = {}, road = {};
     for (const k of VICTORY_KINDS) {
       const x = closeness(st, c, k);
       if (x) { close[k] = pc(x.frac); early[k] = pc(beforeClock(x)); }
+      // La route (sim/closeness.js, depuis la PR 305) : l'estimation en jours et chaque part [clé, id, %, jours, longueur]
+      // (jours -1 : jamais à ce rythme), pour le test de justesse (tools/analysis/accuracy.mjs).
+      if (x && 'eta' in x) road[k] = { f: Math.round(x.frac * 1000) / 1000, eta: x.eta ?? null, parts: x.parts.map((p) => [p.key, p.id ?? null, Math.round(p.frac * 1000) / 1000, Number.isFinite(p.days) ? Math.round(p.days) : -1, Math.round(p.len ?? 0)]), ...(x.stuck ? { stuck: x.stuck } : {}) };
       if (victoryOn(st, k)) medal[k] = pc(victoryProgress(st, c, k).frac);
     }
     const vals = Object.values(L).filter((v) => typeof v === 'number');
@@ -531,7 +534,7 @@ class Recorder {
       purse: mind ? M(mind.purse) : null, level: levelOf(c) + 1, trust: Math.round(standing(c).confidence), virtue: Math.round(c.virtue ?? 0),
       rep: Math.round(c.reputation ?? 0), deeds: deedCount(c), records: recordsHeld(st, c.id).length, black: !!c.blacklisted,
       streak: c.hon?.streak ?? 0, bestStreak: c.hon?.best?.streak ?? 0, bestTrip: M(c.hon?.bestTrip ?? 0), repelled: c.hon?.repelled ?? 0,
-      close, early, medal,
+      close, early, medal, ...(Object.keys(road).length ? { road } : {}),
       income: M(vals.filter((v) => v > 0).reduce((a, v) => a + v, 0)), costs: M(-vals.filter((v) => v < 0).reduce((a, v) => a + v, 0)), result: M(bookTotal(L) - (L.rachats || 0)),
       idle: m.days ? pc(m.idle / m.days) : 0, laid: m.days ? pc(m.laid / m.days) : 0, overDays: m.over,
       spent: per(m.spent), purseIn: M(m.purseIn), purseWhy: m.purseWhy, refused: m.refused, refusedWhy: m.refusedWhy,

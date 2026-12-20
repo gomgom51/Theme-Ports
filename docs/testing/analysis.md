@@ -13,8 +13,9 @@ It reads the brains from outside and never changes them: the brains stay with th
 
 ```sh
 node tools/analysis/run.mjs [--path leaders] [--seeds 1-8] [--years 12] [--jobs 4] [--out dir]
-     [--ref name=branch] [--ref name2=branch2]
+     [--ref name=branch] [--ref name2=branch2] [--play-on]
 node tools/analysis/report.mjs <dir> [<dir2>] [--label a,b] [--out report.html]
+node tools/analysis/accuracy.mjs <dir> [--json accuracy.json]
 ```
 
 - `run.mjs` plays the games (each one a `tools/experts/play.mjs --record`, `--jobs` at a time), then writes
@@ -24,6 +25,8 @@ node tools/analysis/report.mjs <dir> [<dir2>] [--label a,b] [--out report.html]
   players; one path = its expert against three of the game's rivals.
 - `--ref`: play another version in a detached git worktree, with today's analysis tools and `play.mjs` copied in (older
   versions lack `--record`). Two `--ref`: both versions on the same seeds, and one report that compares them.
+- `--play-on`: a win does not stop the game; that path closes and the game goes on with the others, so one game can
+  give up to four wins (more wins to judge the victory % against). `run.mjs` then also writes `accuracy.txt` (below).
 - `report.mjs` rebuilds the page from saved records (after a change to the checks, or to put two runs side by side).
 - One game: `node tools/experts/play.mjs --path leaders --seed 1 --years 12 --record /tmp/r1.json`.
 - **Cost**: the same as the games themselves (one 12-year leaders' game is 1 to 3 minutes on one core; eight games take
@@ -56,6 +59,9 @@ matching part of the record stays empty (the game still runs): keep the names, o
   each new best voyage of a company above 2 M$ (ship, kind, cargo, route, profit after the voyage's costs, as « Le coup
   de l'année » counts it), every pirate attack on its ships (zone; repelled, looted or hijacked), and monthly its on-time
   streak, best streak, best voyage and attacks repelled.
+- **Victory road** (recorder version 4, on versions with `sim/closeness.js`'s road, from PR 305): every month and every
+  open path, the % (`f`), the estimated days to win (`eta`, `null` = not at this pace), each part as `[key, id, %, days
+  (−1 = never at this pace), length]`, and for sole master the reason shown when there is no date (`stuck`).
 - **Offers and claims**: each one with its price, odds and fate; one that fell through keeps the game's reason and the
   buyer's net cash against what it needed on the day.
 - **Shareholders' meetings**: last year's promise (kind, tier, reward), its verdict with have / need, the new promise,
@@ -127,6 +133,25 @@ A grade is *failing* with one serious signal or three signals, *weak* with one, 
 
 **Every failure found by hand in a game becomes a new check here** (owner's pick: the report learns). A new check gets
 its line in this table.
+
+## Is the victory % right? (`tools/analysis/accuracy.mjs`)
+
+Owner's ask (2026-12-20): measure whether the victory % and its time estimate tell the truth. The tool plays nothing:
+it reads the records of a run made with `--play-on` on a version that has the road, and prints six checks.
+
+1. **Wins**: the winner's estimate 24, 12, 6 and 3 months before the win, against the time it really took; its rank on
+   that path's % 12 and 6 months before; its % two years before.
+2. **Parts**: every month, each unfinished part's days (a level, a record, a deed, a rival, a country's stars, the order
+   gauge, a running countdown) against the day it was really done. Close = done within half to double the estimate;
+   also counted: never done though due before the end, left the road first (a rival taken out by someone else, a record
+   no longer among the nearest five), due after the end. Wins are rare; parts are done often, so they judge the pace.
+3. **False alarms**: months that said a win would come before the end of the game when none came, and why the race
+   ended (another company won that path, the company left the game, the game ended).
+4. **Drops**: each monthly fall of more than 5 points, sorted by cause (a part went back, the road changed, or only the
+   parts' lengths moved), and the share of all movement in the % that came from real progress.
+5. **« Not at this pace »**: the share of months with no estimate per path, the part with no pace, and for sole master
+   the reason shown to the player.
+6. **Alerts**: crossings of 75 % and 90 %, and how many were followed by that win within 18 months.
 
 ## Changing it
 

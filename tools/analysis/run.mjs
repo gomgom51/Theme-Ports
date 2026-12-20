@@ -3,7 +3,7 @@
 // Outil d'analyse (pas en CI) : le lancer seulement à la demande du propriétaire (ce qui tourne, pourquoi, combien de temps).
 //
 //   node tools/analysis/run.mjs [--path leaders] [--seeds 1-8] [--years 12] [--jobs 4] [--out runs/nom]
-//        [--ref nom=branche] [--ref nom2=branche2]
+//        [--ref nom=branche] [--ref nom2=branche2] [--play-on]
 // (--out : par défaut un dossier daté sous le dossier temporaire du système, hors du dépôt.)
 //
 // --path  : comme play.mjs (leaders : les quatre dirigeants de l'ordinateur ; all : les quatre joueurs experts ; un chemin :
@@ -12,6 +12,8 @@
 // --ref   : jouer une autre version (worktree git détaché, comme tools/balance/compare.mjs), avec les outils d'analyse
 //           d'aujourd'hui copiés dedans ; deux --ref : les deux versions sur les mêmes graines, et un rapport qui les compare.
 // Sans --ref : la version du dossier courant.
+// --play-on : une victoire n'arrête pas la partie, qui continue sans ce chemin (plus de victoires pour tools/analysis/accuracy.mjs,
+//             dont le compte rendu s'écrit dans accuracy.txt à côté du rapport).
 import { spawn, execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, copyFileSync, openSync, closeSync } from 'node:fs';
 import { resolve, join, dirname } from 'node:path';
@@ -23,6 +25,7 @@ const here = dirname(fileURLToPath(import.meta.url)), repo = resolve(here, '../.
 const argv = process.argv.slice(2);
 const all = (k) => argv.flatMap((a, i) => (a === k ? [argv[i + 1]] : []));
 const one = (k, d) => all(k)[0] ?? d;
+const playOn = argv.includes('--play-on'); // après une victoire, la partie continue sans ce chemin (play.mjs --play-on)
 const path = one('--path', 'leaders'), years = Number(one('--years', 12)), jobs = Number(one('--jobs', Math.min(4, cpus().length)));
 const seeds = one('--seeds', '1-4').split(',').flatMap((p) => { const [a, b] = p.split('-').map(Number); return b ? Array.from({ length: b - a + 1 }, (_, i) => a + i) : [a]; });
 const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
@@ -48,7 +51,7 @@ const tasks = versions.flatMap((v) => seeds.map((seed) => ({ v, seed })));
 for (const v of versions) {
   v.out = versions.length > 1 ? join(out, v.label) : out;
   mkdirSync(v.out, { recursive: true });
-  writeFileSync(join(v.out, 'run.json'), JSON.stringify({ label: v.label, version: versionOf(v.dir), commit: v.commit, date: new Date().toISOString().slice(0, 10), path, years, seeds }, null, 1));
+  writeFileSync(join(v.out, 'run.json'), JSON.stringify({ label: v.label, version: versionOf(v.dir), commit: v.commit, date: new Date().toISOString().slice(0, 10), path, years, seeds, playOn }, null, 1));
 }
 console.log(`${tasks.length} parties (${path}, ${years} ans au plus, graines ${seeds.join(',')}), ${jobs} à la fois → ${out}`);
 
@@ -57,7 +60,7 @@ let next = 0, failed = 0;
 function play({ v, seed }) {
   return new Promise((done) => {
     const log = openSync(join(v.out, `log-${seed}.txt`), 'w');
-    const p = spawn(process.execPath, [join(v.dir, 'tools/experts/play.mjs'), '--path', path, '--seed', String(seed), '--years', String(years), '--record', join(v.out, `record-${seed}.json`)], { cwd: v.dir, stdio: ['ignore', log, log] });
+    const p = spawn(process.execPath, [join(v.dir, 'tools/experts/play.mjs'), '--path', path, '--seed', String(seed), '--years', String(years), '--record', join(v.out, `record-${seed}.json`), ...(playOn ? ['--play-on'] : [])], { cwd: v.dir, stdio: ['ignore', log, log] });
     p.on('close', (code) => {
       closeSync(log);
       if (code) failed++;
@@ -74,5 +77,11 @@ writeFileSync(join(out, 'report.html'), buildPage(runs));
 for (const r of runs) {
   console.log(`${r.label} : ${r.games.length} parties, ${r.games.filter((g) => g.data.meta.wins.length).length} gagnées`);
   for (const p of r.patterns.slice(0, 8)) console.log(`  ${p.title} : ${p.leaders} dirigeants, ${p.games} parties`);
+}
+// La justesse du % de victoire (tools/analysis/accuracy.mjs), pour les versions dont les relevés ont la route (PR 305).
+for (const v of versions) {
+  const text = execFileSync(process.execPath, [join(here, 'accuracy.mjs'), v.out, '--json', join(v.out, 'accuracy.json')], { encoding: 'utf8' });
+  writeFileSync(join(v.out, 'accuracy.txt'), text);
+  console.log(`${v.label} : ${text.split('\n')[0]}`);
 }
 console.log(`rapport : ${join(out, 'report.html')}${failed ? ` · ${failed} parties en échec` : ''}`);
