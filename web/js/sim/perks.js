@@ -51,8 +51,9 @@ export const loanCut = (company) => (hasDeed(company, 'mainspropres') ? PERKS.lo
 export const crewStart = (company) => (hasDeed(company, 'ecole') ? PERKS.crewXp : 0);
 // Mers propres : les chargeurs soucieux de leur image paient leur meilleur prix.
 export const imageTop = (company) => hasDeed(company, 'merspropres');
-// Corsaire : attaques de pirates deux fois moins fréquentes.
-export const piratesK = (company) => (hasDeed(company, 'pirates') ? PERKS.pirates : 1);
+// Corsaire : attaques de pirates deux fois moins fréquentes. Les pirates d'une compagnie démantelée (sim/takeover.js
+// DISMANTLE) chassent son racheteur : pirateHunt.k en plus, jusqu'à la date dite.
+export const piratesK = (company) => (hasDeed(company, 'pirates') ? PERKS.pirates : 1) * (1 + (company?.pirateHunt?.k || 0));
 // Grand pavois : une campagne de presse (front de l'image) frappe moitié moins fort la compagnie qui le tient.
 export const pressK = (company) => (hasDeed(company, 'pavois') ? 1 - PERKS.press : 1);
 

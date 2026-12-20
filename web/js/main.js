@@ -39,7 +39,6 @@ import { initPanelSize, gripAfter } from './ui/panelsize.js';
 import { portPlaque } from './ui/portplaque.js';
 import { initWorldNow, stepWorldNow } from './ui/worldnow.js';
 import { initSeaOrder, stepSeaOrder } from './ui/seaorder.js';
-import { initSeaHeld } from './ui/seaheld.js';
 import { hasUnread } from './ui/newspaper.js';
 import { brawlVoices, companiesNamed, eggsDaily, piratesAttacked, searchQuip, shipHome } from './ui/eggs.js';
 import { onBreath } from './ui/mapeggs.js';
@@ -269,7 +268,6 @@ function renderPanel() {
     if (app.mode === 'game') drawerOutCopy(panelEl); // le tiroir rentre sous le rail
     panelEl.hidden = true; panelEl.replaceChildren(); panelEl.dataset.ident = ''; document.body.classList.remove('panel-open', 'room-open', 'narrow-open'); app.ui.openedType = null;
     app.map.setMatchPorts(null); // la recherche de ports refermée : plus rien d'allumé
-    app.map.setSeaRegions(false); // la page 🚩 refermée : les mers s'éteignent (sauf ☰ → Affichage)
     return;
   }
   // Ouvrir un panneau, c'est lire : les alertes, la flotte, un navire, les paiements.
@@ -327,7 +325,6 @@ function renderPanel() {
   document.body.classList.toggle('room-open', !!def.room); // le Bureau s'ouvre plus large (sa pièce, panelsize.js)
   document.body.classList.toggle('narrow-open', !!def.narrow); // la recherche de ports, plus étroite : la carte voit loin
   app.map.setMatchPorts(def.mapPorts || null); // les ports trouvés par la recherche s'allument sur la carte (ui/portsearch.js)
-  app.map.setSeaRegions(!!def.mapSeas); // la page 🚩 : les mers du monde et leurs maîtres sur la carte (ui/seamap.js)
   document.body.classList.add('panel-open');
   panelEl._mount = def.mount ? () => def.mount(body) : null;
   panelEl._mount?.(); // la pièce se mesure une fois le panneau affiché
@@ -1182,12 +1179,19 @@ function handleNotes(notes) {
       if (voteFilm) playScene('vote', voteSceneOpts(n, prefixOf(n) + n.text));
       app.speed = 0;
       app.audio.play('sunk');
-      popup(() => dialog({ title: 'Votre compagnie est rachetée', body: h('p', n.text), buttons: [{ label: 'Compris', value: 'ok', kind: 'primary' }] }));
+      const title = n.broken ? 'Vos créanciers vous ont cédé' : n.dismantled ? 'Votre compagnie est démantelée' : 'Votre compagnie est rachetée';
+      popup(() => dialog({ title, body: h('p', n.text), buttons: [{ label: 'Compris', value: 'ok', kind: 'primary' }] }));
       continue;
     }
     if (n.kind === 'bidRisk') { // votre offre ne tient plus d'ici le vote (sim/takeover.js)
       app.audio.play('bell');
       toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: 'Concurrents', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', 'domination', 'concurrents'); } });
+      if (app.state.settings.autoPause) paused = true;
+      continue;
+    }
+    if (n.kind === 'breakClaim') { // une créance déposée sur votre compagnie : 30 jours pour repasser sous votre limite (sim/takeover.js)
+      app.audio.play('bell');
+      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 20000, action: 'Concurrents', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', 'domination', 'concurrents'); } });
       if (app.state.settings.autoPause) paused = true;
       continue;
     }
@@ -1212,11 +1216,6 @@ function handleNotes(notes) {
     }
     if (n.kind === 'recordLost') {
       toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 10000, action: n.evil ? 'Méfaits' : 'Records', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', n.evil ? 'shadow' : 'legend', n.evil ? 'mefaits' : 'records'); } });
-      continue;
-    }
-    // Une mer du monde gagnée ou perdue (« Seul maître à bord », sim/seas.js).
-    if (n.kind === 'sea') {
-      toast(prefixOf(n) + n.text, { kind: n.gain ? 'money' : 'warn', timeout: 9000, action: 'Les mers', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', 'domination', 'course'); } });
       continue;
     }
     if (n.kind === 'victoryAlert') {
@@ -1688,7 +1687,6 @@ if ('serviceWorker' in navigator && !isAndroid() && (location.protocol === 'http
 }
 
 $('#standings').addEventListener('click', () => app.open('victory', 'domination', 'classement'));
-initSeaHeld(app); // survol d'une compagnie au classement : ses mers tenues, sur la carte et dans une petite carte
 
 // ---------- Lancement ----------
 initTooltips();

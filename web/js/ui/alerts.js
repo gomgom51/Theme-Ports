@@ -7,7 +7,7 @@ import { portStormText } from './hurricane.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { PORTS } from '../data/ports.js';
 import { GOODS, OIL_GOODS } from '../data/goods.js';
-import { shipsOf, creditLimit, contractById, infamyTotal, seizureLimit, BANK } from '../sim/core.js';
+import { shipsOf, creditLimit, contractById, infamyTotal, seizureLimit, BANK, levelOf } from '../sim/core.js';
 import { waitsForOrders } from '../sim/orders.js';
 import { dateOf } from '../sim/util.js';
 import { PACT, progress, provision, gapText, missText, pactRoom, cutShare } from '../sim/pact.js';
@@ -28,11 +28,9 @@ import { plotAlerts, jettisonDialog, inviteDialog } from './plots.js';
 import { councilAlerts, councilDialog } from './council.js';
 import { boatShowAlerts, boatShowDialog } from './boatshow.js';
 import { counterDialog, bidDialog } from './rivals.js';
-import { pendingBid, ownBid, canTakeover, takeoverOdds, mayBuy, sizeRatio, outOfTakeovers, TAKEOVER } from '../sim/takeover.js';
+import { pendingBid, ownBid, canTakeover, takeoverOdds, mayBuy, sizeRatio, TAKEOVER, BREAK, breakOf, ownBreak, breakerOf, overLimit, canBreak } from '../sim/takeover.js';
 import { BLACKLIST, shadowCreditFull } from '../sim/shadow.js';
 import { VICTORY, VICTORY_INFO, victoryOn, repGraceLeft } from '../sim/victory.js';
-import { seaThreats } from '../sim/seas.js';
-import { seaAt } from '../sim/regions.js';
 import { FAMILY_MOVES, FAMILY_IDS } from '../sim/family.js';
 import { pointsFree as crewPoints } from '../sim/crew.js';
 import { isSeasonal, iceRisk, iceForecast, forecastText, escortText, ICE } from '../sim/ice.js';
@@ -329,7 +327,7 @@ export function computeAlerts(state, ctx, companyId) {
   else {
     const buyers = state.companies.filter((o) => o.id !== companyId && !o.bankrupt && canTakeover(state, o.id, companyId).ok);
     // …ou qui approchent de la taille requise (le plus gros).
-    const near = outOfTakeovers(company) ? [] : state.companies.filter((o) => o.id !== companyId && mayBuy(o) && !buyers.includes(o) && sizeRatio(state, o, company) >= TAKEOVER.size * TAKEOVER.warnAt)
+    const near = state.companies.filter((o) => o.id !== companyId && mayBuy(o) && !buyers.includes(o) && sizeRatio(state, o, company) >= TAKEOVER.size * TAKEOVER.warnAt)
       .sort((a, b) => sizeRatio(state, b, company) - sizeRatio(state, a, company));
     // Les meilleures chances d'un acheteur : son offre la plus haute (règle n° 1, la chance avant l'offre).
     const best = Math.max(0, ...buyers.map((o) => takeoverOdds(state, o, company, TAKEOVER.offerMax).p));
@@ -346,20 +344,29 @@ export function computeAlerts(state, ctx, companyId) {
     if (chk.ok) add('info', '🤝', `Votre offre sur ${tg.name} (${money(mine.price)}) : ses actionnaires votent le ${day}, ${odds} de chances qu'ils vendent.`, { panel: 'victory', id: 'domination', tab: 'concurrents' }, [tg.name, `vote sur votre offre le ${day} (${odds})`]);
     else add('urgent', '🤝', `Votre offre sur ${tg.name} ne tient plus : ${chk.why} Si rien ne change d'ici le vote, le ${day}, elle tombera et les frais seront perdus.`, { panel: 'victory', id: 'domination', tab: 'concurrents' }, [tg.name, `votre offre ne tient plus · vote le ${day}`]);
   }
-  // « Seul maître à bord » : un compte à rebours en cours, le vôtre ou celui d'un concurrent (règle n° 1).
-  if (victoryOn(state, 'domination')) for (const o of state.companies) {
-    if (o.bankrupt || !o.domHold) continue;
-    const day = date(o.domHold.since + VICTORY.domHoldDays * 24, true);
-    if (o.id === companyId) add('info', '🚩', `Vous tenez ${VICTORY.domSeas} mers du monde : victoire « Seul maître à bord » le ${day} si vous les gardez.`, { panel: 'victory', id: 'domination', tab: 'course' }, [`${VICTORY.domSeas} mers`, `victoire le ${day}`]);
-    else add('watch', '🚩', `${o.name} tient ${VICTORY.domSeas} mers du monde : victoire « Seul maître à bord » pour lui le ${day} s'il les garde. Pour l'arrêter : lui reprendre une mer (y charger plus de tonnes que lui).`, { panel: 'victory', id: 'domination', tab: 'course' }, [o.name, `seul maître à bord le ${day}`]);
+  // Briser (« Seul maître à bord », sim/takeover.js) : une créance déposée sur vous, ou votre dette qui ouvre la porte à
+  // celui qui a le plus dépensé contre vous (règle n° 1 : le risque, la conséquence et comment l'éviter, avant).
+  const claim = breakOf(state, companyId); // credit : la limite de crédit, lue plus haut
+  if (claim) {
+    const by = state.companies[claim.by], day = date(claim.until, true);
+    add('urgent', '🚩', `${by.name} a déposé une créance sur votre compagnie : ramenez votre dette (${money(company.debt)}) sous votre limite de crédit (${money(credit)}) d'ici le ${day}, sinon vos créanciers vous cèdent à ${by.name} et la partie est finie.`, { panel: 'victory', id: 'domination', tab: 'concurrents' }, [by.name, `créance · échéance le ${day}`]);
+  } else {
+    const top = breakerOf(state, company);
+    const able = top && mayBuy(top.c) && levelOf(top.c) >= TAKEOVER.minLevel;
+    if (able && overLimit(state, company)) add('urgent', '🚩', `Votre dette (${money(company.debt)}) dépasse votre limite de crédit (${money(credit)}) : ${top.c.name}, qui a dépensé ${money(top.cost)} contre vous en un an, peut déposer une créance et reprendre votre compagnie ${BREAK.graceDays} jours plus tard. Pour l'éviter : rembourser sous votre limite.`, { panel: 'victory', id: 'domination', tab: 'concurrents' }, [top.c.name, 'peut vous briser']);
+    else if (able && company.debt > BREAK.watch * credit) add('watch', '🚩', `Votre dette atteint ${pctOf(company.debt / Math.max(1, credit))} de votre limite de crédit : au-delà, ${top.c.name}, qui a dépensé ${money(top.cost)} contre vous en un an, pourrait vous briser. Pour l'éviter : rembourser, ou ne plus emprunter.`, { panel: 'victory', id: 'domination', tab: 'concurrents' }, [top.c.name, `dette à ${pctOf(company.debt / Math.max(1, credit))} de la limite`]);
   }
-  // Maître des mers : des navires concurrents chargés qui, à tonnes d'aujourd'hui, vous prendront une mer (règle n° 1 ;
-  // choix du propriétaire 2026-12-16 : « a potential ship coming for the steal »). Le détail : tableau des mers du 🚩.
-  for (const t of seaThreats(state, ctx, companyId)) {
-    if (!t.lost) continue;
-    const R = seaAt(t.ix), day = date(t.lost.at, true), by = state.companies[t.lost.by];
-    add('watch', '🚩', `${R.name} : des navires chargés de ${by.name} y arrivent ; à tonnes d'aujourd'hui, la mer est à lui vers le ${day}. Pour la garder : y faire des voyages chargés d'ici là.`,
-    { panel: 'victory', id: 'domination', tab: 'course' }, [R.name, `${by.name} la prend vers le ${day}`]);
+  const myClaim = ownBreak(state, companyId);
+  if (myClaim) {
+    const tg = state.companies[myClaim.target], day = date(myClaim.until, true);
+    const chk = canBreak(state, companyId, myClaim.target, { ignore: myClaim.id, due: true });
+    if (chk.ok) add('info', '🚩', `Votre créance sur ${tg.name} : si sa dette reste au-dessus de sa limite jusqu'au ${day}, ses créanciers vous la cèdent pour ${money(chk.price)}.`, { panel: 'victory', id: 'domination', tab: 'concurrents' }, [tg.name, `créance · échéance le ${day}`]);
+    else add('urgent', '🚩', `Votre créance sur ${tg.name} ne tient plus : ${chk.why} Si rien ne change d'ici le ${day}, elle tombera.`, { panel: 'victory', id: 'domination', tab: 'concurrents' }, [tg.name, `créance · échéance le ${day}`]);
+  }
+  // Les pirates d'une compagnie démantelée chassent vos navires (sim/takeover.js DISMANTLE).
+  if (company.pirateHunt) {
+    const H = company.pirateHunt, day = date(H.until, true);
+    add('watch', '☠', `Les pirates de ${H.from} chassent vos navires jusqu'au ${day} : +${pctOf(H.k)} d'attaques en zone de pirates, compris dans le risque de chaque voyage.`, null, [`Pirates de ${H.from}`, `jusqu'au ${day}`]);
   }
   // « La plus respectée » : votre réputation parfaite est retombée sous 100 pendant la tenue, le délai pour y revenir court
   // (règle n° 1 : sinon le compte à rebours repart de zéro).

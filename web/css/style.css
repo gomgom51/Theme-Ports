@@ -408,16 +408,6 @@ html.no-motion .now-chip.in { animation: none; }
 .standings-rep { font-size: 11px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 .standings-rep.low { color: var(--bad); }
 .standings-level { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 3px; margin-top: 4px; padding-top: 5px; border-top: 1px solid var(--line); color: var(--ink-2); }
-/* Survol d'une compagnie au classement : ses régions tenues (ui/seaheld.js), au-dessus du classement ; liseré du haut à la
-   couleur de « Seul maître à bord » (data-vic). Elle ne prend jamais la souris (le survol reste au classement). */
-.sea-held { position: fixed; z-index: 9; display: flex; flex-direction: column; gap: 6px; width: 340px; padding: 10px 12px;
-  background: rgba(251, 248, 241, 0.97); border: 1px solid var(--line); border-top: 6px solid var(--vic); border-radius: 10px;
-  box-shadow: var(--shadow); font-size: 13px; color: var(--ink-2); pointer-events: none; }
-.sea-held[hidden] { display: none; }
-.sea-held-head { display: flex; align-items: center; gap: 8px; font-family: var(--stencil); font-size: 16px; color: var(--ink); }
-.sea-held-head span { line-height: 0; }
-.sea-held-count { font-weight: 700; }
-.sea-held-list { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 12px; font-weight: 600; color: var(--ink); }
 .level-bar { display: block; height: 5px; border-radius: 3px; background: var(--paper-3); overflow: hidden; }
 .level-bar > span { display: block; height: 100%; background: var(--teal); border-radius: 3px; }
 @media (max-width: 600px) { .standings-row:not(.me) > * { display: none; } }
@@ -1180,6 +1170,8 @@ button.row { border-color: transparent; }
 .chip:hover:not(:disabled) { border-color: var(--teal); }
 .chip.active { background: var(--navy); color: #fff; border-color: var(--navy); }
 .chip.danger { color: var(--bad); }
+/* Réunion des actionnaires : ce que rapporte la promesse, des navires ou des rachats (ui/pact.js). */
+.pact-reward { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
 .chip:disabled { opacity: 0.45; }
 /* Ordres permanents (ui/orders.js) */
 .chip.locked { opacity: 0.45; }
@@ -2154,32 +2146,20 @@ html.no-motion .opp-flash { display: none; }
 .vic-bar.hot > span { background: #c4362c; }
 .vic-parts { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; color: var(--ink-2); }
 .vic-part.done { color: #2f7a4f; }
-/* Les régions de « Seul maître à bord » (ui/victory.js seaTable) : nom, parts aux couleurs des compagnies (trait à la
-   moitié), maître, votre part. */
-.sea-table { display: flex; flex-direction: column; gap: 3px; }
-.sea-title { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
-.sea-row { display: grid; grid-template-columns: minmax(0, 13em) minmax(60px, 1fr) minmax(0, 15em) 8.5em 7.5em; align-items: center; gap: 10px; padding: 3px 6px; border-radius: 6px; background: var(--paper); }
-.sea-row.mine { box-shadow: inset 3px 0 0 var(--teal); }
-.sea-name { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sea-near { font-size: 11px; color: #b2541e; font-weight: 700; }
-.sea-bar { position: relative; display: flex; height: 9px; border-radius: 4px; overflow: hidden; background: var(--paper-3); }
-.sea-bar > span { display: block; height: 100%; }
-/* Points d'une compagnie rachetée : à personne, gris hachuré, jusqu'à sortir des douze mois (ui/victory.js). */
-.sea-bar > span.sea-ghost { background: repeating-linear-gradient(135deg, #a9a49a 0 3px, #c9c4b9 3px 6px); }
-.sea-bar > i { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px; background: rgba(40, 30, 20, 0.55); }
-.sea-who { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sea-who .badge-wrap { display: inline-block; vertical-align: middle; }
-.sea-mine { font-size: 12px; color: var(--ink-2); text-align: right; white-space: nowrap; }
-/* Navires concurrents chargés qui marqueront dans une région à vous ; en rouge s'ils vous la prennent (ui/victory.js threatChip). */
-.sea-threat { display: inline-block; padding: 0 6px; border-radius: 9px; background: var(--paper-3); color: var(--ink-2); font-weight: 700; cursor: help; }
-.sea-threat.lost { background: #b8322a; color: #fff; }
-.sea-perks { margin: 6px 2px 0; }
-.sea-cap { margin: 6px 2px 0; }
-.sea-levy { margin: 6px 2px 0; }
-/* La caisse des chargeurs d'une mer tenue (ui/victory.js) : ce que touchera qui la prend à son maître ; la vôtre en brun. */
-.sea-fund { font-size: 12px; color: var(--ink-2); text-align: right; white-space: nowrap; cursor: help; }
-.sea-fund.prize { color: var(--ink); }
-.sea-mine.capped { color: #b2541e; cursor: help; }
+/* Vos concurrents (« Seul maître à bord », ui/victory.js rivalTable) : médaillon, nom, état (rachetable, à briser, à
+   l'abri, éliminée), pourquoi, votre taille face à la sienne, sa dette face à sa limite de crédit. */
+.rv-table { display: flex; flex-direction: column; gap: 3px; }
+.rv-title { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+.rv-row { display: grid; grid-template-columns: auto minmax(0, 11em) 6.5em minmax(0, 1fr) 5.5em 6.5em; align-items: center; gap: 10px; padding: 3px 6px; border-radius: 6px; background: var(--paper); font-size: 12.5px; }
+.rv-row.out { color: var(--muted); }
+.rv-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rv-tag { justify-self: start; padding: 0 7px; border-radius: 9px; background: var(--paper-3); color: var(--ink-2); font-weight: 700; white-space: nowrap; }
+.rv-tag.buy { background: var(--teal); color: #fff; }
+.rv-tag.break { background: var(--navy); color: #fff; } /* la perte de la cible est le gain du joueur : bleu marine, jamais rouge */
+.rv-tag.out { background: transparent; color: var(--good); padding: 0; }
+.rv-why { color: var(--ink-2); line-height: 1.3; }
+.rv-size, .rv-debt { text-align: right; white-space: nowrap; color: var(--ink-2); font-variant-numeric: tabular-nums; cursor: help; }
+.rv-debt.over { color: var(--navy); font-weight: 800; }
 .trophies h3 { margin: 16px 0 4px; }
 .trophies h3:first-child { margin-top: 0; }
 .deed-grid, .trophy-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; margin-top: 6px; }
@@ -2308,10 +2288,14 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 
 /* ---------- Concurrents : rachats et coups ---------- */
 .rivals { display: grid; gap: 10px; }
+/* Les deux portes, racheter et briser, une ligne chacune ; la règle entière au survol (ui/rivals.js). */
+.rival-rules { display: grid; gap: 3px; cursor: help; }
 .rival-card { border: 1px solid var(--line); border-radius: 10px; background: var(--paper-2); padding: 10px 12px; display: grid; gap: 8px; }
 .rival-head { display: flex; align-items: center; gap: 10px; }
-.rival-buy { display: flex; align-items: center; gap: 10px; padding: 7px 9px; border-radius: 8px; background: var(--paper); }
-.rival-buy .grow { min-width: 0; }
+/* La porte de la créance sur une carte de concurrent (ui/rivals.js breakBox) : sa dette, qui a le plus dépensé contre lui. */
+.rival-break { display: flex; align-items: center; gap: 10px; margin-top: 6px; padding: 7px 9px; border-radius: 8px; background: var(--paper); font-size: 13px; }
+.rival-break .grow { min-width: 0; }
+.rival-break b.over { color: var(--navy); } /* sa dette au-delà de sa limite : votre chance, bleu marine, jamais rouge */
 /* Campagne contre un concurrent (ui/rivals.js). Une seule marque de sélection pour les fronts, les crans et
    l'associée : contour bleu marine + ✓ (revue du gardien du design). Le front « ses navires » reste prune (la Mafia),
    sélectionné ou non ; la perte de la cible est le gain du joueur : bleu marine, jamais rouge, ici. */

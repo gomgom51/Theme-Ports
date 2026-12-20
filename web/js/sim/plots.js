@@ -423,6 +423,7 @@ export function tipDark(state, cid, shipId) {
   if (why) return { ok: false, msg: why };
   book(state, by, -TIP_DARK.price, 'divers');
   changeVirtue(by, TIP_DARK.virtue, 'dénonciations');
+  onHostile(state, by, state.companies[ship.owner], TIP_DARK.price, true); // dépensé contre elle (créance, sim/takeover.js), sans être un coup bas
   (by.tipT ??= {})[ship.owner] = state.t + TIP_DARK.every * D;
   ship.tip = { by: cid, until: state.t + TIP_DARK.days * D, dark: true };
   queue(state, state.companies[ship.owner], 'threat', `Rumeurs : quelqu'un aurait parlé à la douane de la cargaison du ${ship.name}. Jusqu'au ${formatDate(ship.tip.until)}, ses chances d'être fouillé sont multipliées par ${numMax1(TIP_DARK.k)} (au plus ${pctOf(TIP_DARK.cap)}) : regardez-les avant chaque escale.`);

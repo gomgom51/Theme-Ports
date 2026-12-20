@@ -13,7 +13,8 @@ loss, so a ship carrying its own trade cargo doesn't show « −1 908 %/yr » un
 ship's own book (`money` in `sim/format.js` only writes amounts, see [code-health](../code-health.md)). Categories: `fret, negoce, achats, carburant, equipage, exploitation (upkeep +
 insurance), siege (head-office costs, below), ports (fees, canals, escorts), reparations, sinistres (claims, fines, ransoms), discret
 (parcels, dark jobs, bribes), interets, impots, rachats, entrepot (home-port warehouse: building, monthly costs, handling), mers (sea dues paid and
-shippers' funds received, « Seul maître à bord », [15](15-victories-honours.md)), divers`. Some flows bypass books on purpose
+shippers' funds received, 0.053 and 0.054 only: the seas were removed in 0.055, the label stays for those saves' books),
+actionnaires (the shareholders' cut, a make-good), divers`. Some flows bypass books on purpose
 (ship purchase/sale, borrowing, loan principal).
 
 ## Net worth
@@ -151,7 +152,20 @@ master): the promises are shares of the company's own assets, or reputation poin
   days; with no answer, no promise (`pactAuto`). Nothing can be changed during the year (owner: "Player need to play
   safely. Warn them."; the board is "here to make money, not hear excuses").
 - **Tiers** (`PACT.tiers`): Prudent +1 ship / ceiling 30 %, Ambitious +2 / 45 %, Bold +3 / 60 %, on top of last year's
-  limit. No promise: the limit stays, the ceiling falls to 20 %, nothing is judged. Reputation `repHigh` 70+: +1 ship on
+  limit.
+- **Ships or buyouts, not both** (owner's idea 2026-12-20: « The right to try a buy out is earned during the share holder
+  meeting. If you want to buy a company, you need to convince your board first, by delivering. The board will give you
+  either boat slots, or buying attempts for next year. Not both. »; `REWARDS`, `pact.reward`): with the promise the
+  player picks what it pays in (`.pact-reward` chips « des navires » / « des rachats », `rewardOn` in `ui/pact.js`).
+  Ships: the extra ships above, from the signing. Buyouts (`buys`): no extra ship (the limit stays at last year's, and a
+  short or broken verdict's ship loss waits for the next ship pact), the bank ceiling of the tier; kept, the next meeting
+  grants `PACT.buys` 1 / 2 / 3 buyout attempts by tier (short: one less; broken: none; `buysFor`), stored in `pact.buys`
+  and valid until the meeting after (the next meeting resets them). Each takeover offer or claim on a rival uses one, won
+  or lost ([14](14-rivalry-takeovers.md)). The tab shows « Tentatives de rachat », the promise card and the options table
+  show the attempts a tier would give, a rival's pact line shows its attempts or « promet des rachats ». Computer rivals
+  without a leader pick buyouts when they are conquerors with a rival at `aiSight` 80 % of the size rule (`aiPick`); the
+  brains decide through `reward` ([16](16-ai.md)). Old saves: `reward` 'ships', no attempt until a « rachats » promise is
+  judged. No promise: the limit stays, the ceiling falls to 20 %, nothing is judged. Reputation `repHigh` 70+: +1 ship on
   any pact; under `repLow` 30: −1 (never below +0).
 - **Four kinds** (`PACT.goal`, by tier): profit 10 / 25 / 45 % of the assets at the start of the year (`assetWorth`, image
   left out); respect +5 / +10 / +15 reputation points, or hold 85 / 90 / 95 (`PACT.hold`) for a company already at 85+
