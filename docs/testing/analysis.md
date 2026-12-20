@@ -49,7 +49,9 @@ matching part of the record stays empty (the game still runs): keep the names, o
   growing, capped), plan steps taken (and their cost) and refused (no savings, profit promise behind, too dear),
   ships the plan tried to buy and bought; **where the plan is stuck** (below).
 - **Ships**: each one in and out (start, used, new, acquired at a takeover; sold or lost, changed hands), its price,
-  the yearly result the brain expected when it bought it (`yieldOf`) and what it really earned (`shipYield`).
+  the yearly result the brain expected when it bought it (`yieldOf`) and what it really earned (`shipYield`); since
+  recorder version 2, its books by line (`book`: freight, fuel, repairs…), its timetable in % of hours (`time`), its
+  laden and empty miles, trips and late deliveries, so the same model can be compared between two companies.
 - **Offers and claims**: each one with its price, odds and fate; one that fell through keeps the game's reason and the
   buyer's net cash against what it needed on the day.
 - **Shareholders' meetings**: last year's promise (kind, tier, reward), its verdict with have / need, the new promise,

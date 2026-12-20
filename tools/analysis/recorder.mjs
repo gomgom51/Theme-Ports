@@ -256,6 +256,17 @@ class Recorder {
       row.result = M(yl.result);
       row.perYear = yl.days >= 30 ? M((yl.result / yl.days) * 365) : null;
       row.days = Math.round(yl.days);
+      // Ses comptes par poste (M$) et son emploi du temps (% des heures), depuis l'achat (sim/core.js shipTrack) : ce
+      // qui fait qu'un même modèle gagne moins chez l'un que chez l'autre (carburant, chantier, trajets à vide…).
+      const T = s.st;
+      if (T) {
+        row.book = Object.fromEntries(Object.entries(T.book || {}).filter(([, v]) => Math.abs(v) >= 5000).map(([k, v]) => [k, M(v)]));
+        const hours = Object.values(T.h || {}).reduce((a, v) => a + v, 0);
+        row.time = hours ? Object.fromEntries(Object.entries(T.h).map(([k, v]) => [k, Math.round((1000 * v) / hours) / 10])) : null;
+        row.nm = { laden: Math.round(T.nmL || 0), empty: Math.round(T.nmB || 0) };
+        row.trips = T.n || 0;
+        row.late = T.late || 0;
+      }
     }
     for (const [id, row] of this.ship) if (!here.has(id)) { row.t1 = this.y(); row.left ??= 'sold or lost'; this.ship.delete(id); }
     this.tags.clear();
