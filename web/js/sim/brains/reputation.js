@@ -10,7 +10,7 @@ import { TECH_TRUST } from '../../data/tech.js';
 import { VIRTUE_SOURCES, standing, shipsOf, virtueCap, trustCap } from '../core.js';
 import { aidVirtue, aidCompletes } from '../dark.js';
 import { tipDark, tipDarkCheck, TIP_DARK } from '../plots.js';
-import { hon, HONOURS, DEEDS, DEED_IDS } from '../honours.js';
+import { hon, HONOURS, DEEDS, DEED_IDS, deedCount } from '../honours.js';
 import { MAX_LOYALTY } from '../clients.js';
 import { tenderAt } from '../trade.js';
 import { SHOW } from '../boatshow.js';
@@ -22,6 +22,15 @@ const dirty = (g) => (GOODS[g]?.pollution || 0) >= 0.2; // ☣ : ce qui casse «
 // Familles qui ont assez de cargaisons propres (pas de pétrolier ni de chimiquier : tout ce qu'ils portent salit).
 const CLEAN_FAMILIES = ['divers', 'lourd', 'vrac', 'conteneurs', 'vehicules', 'frigo', 'gpl', 'gnl'];
 const clean = (type) => CLEAN_FAMILIES.includes(SHIP_TYPES[type].holds[0]);
+// Les hauts faits qu'un voyage ou un salon fait avancer tout de suite (Main tendue, Partenaires fidèles, Grand pavois) :
+// visés tant qu'il en manque pour la victoire, même moins avancés que les autres (deedTarget).
+const WORKABLE = ['aide', 'fideles', 'pavois'];
+// Une coque propre de 30 ans au plus que le budget paie aujourd'hui (buyFilter), revu une fois par jour.
+function youngFits(x) {
+  const day = Math.floor(x.st.t / D);
+  if (x._young?.day !== day) x._young = { day, v: !!x.bestListing(x.budget(true), (l) => l.age <= 30 && clean(l.type)) };
+  return x._young.v;
+}
 
 export const reputation = {
   id: 'reputation', kind: 'reputation', homes: ['vancouver', 'auckland', 'sydney'],
@@ -32,15 +41,21 @@ export const reputation = {
   promise: ['respect', 'profit', 'honours'], // sa promesse aux actionnaires, à marge égale (base.js promise)
   init(x) { x.mem = { clean: false, targets: [], planM: null }; },
   // Les hauts faits visés (comme les records de la légende, legend.js replan), revus chaque mois : ceux déjà gagnés,
-  // puis les plus avancés, VICTORY.repDeeds en tout et un de rechange. Un pas vers un haut fait visé compte dans le
-  // gain d'un voyage (aide d'urgence, chargeur fidèle) et au salon naval (Pavillon d'honneur, base.js show). Les autres
-  // viennent de sa façon de jouer (flotte propre, mains propres, dénonciations, contrats avec de la marge).
+  // puis les plus avancés, VICTORY.repDeeds en tout et un de rechange ; et, tant qu'il en manque, ceux qu'un voyage ou un
+  // salon fait avancer tout de suite (WORKABLE : choix du propriétaire, 2026-12-19, « Aim for a fifth deed » ; avant, la
+  // réputation restait à quatre hauts faits, plafonnée à 99, sans jamais viser l'aide, le salon ni les chargeurs). Un pas
+  // vers un haut fait visé compte dans le gain d'un voyage (aide d'urgence, chargeur fidèle) et au salon naval (Pavillon
+  // d'honneur, base.js show). Les autres viennent de sa façon de jouer (flotte propre, mains propres, dénonciations,
+  // contrats avec de la marge).
   replan(x) {
     const { st, c } = x, H = hon(c);
     const rows = DEED_IDS.map((id) => ({ id, f: H.deeds[id] ? 2 : DEEDS[id].progress(st, c).frac }));
     x.mem.targets = rows.sort((a, b) => b.f - a.f).slice(0, VICTORY.repDeeds + 1).map((r) => r.id);
   },
-  deedTarget(x, id) { return !hon(x.c).deeds[id] && (x.mem.targets || []).includes(id); },
+  deedTarget(x, id) {
+    if (hon(x.c).deeds[id]) return false;
+    return (x.mem.targets || []).includes(id) || (WORKABLE.includes(id) && deedCount(x.c) < VICTORY.repDeeds);
+  },
   // Mers propres : plus une goutte de pétrole ni de cargaison ☣ dès qu'aucun navire de la flotte n'en a besoin pour vivre
   // (les pétroliers et chimiquiers sont échangés un à un, day). Pas de date ni de niveau : l'horloge de « Mers propres »
   // (deux ans) part de là. Avant le 2026-12-19 : au niveau 3 ou à deux ans et demi, tous les pétroliers mis en vente d'un coup.
@@ -120,8 +135,10 @@ export const reputation = {
   // Les achats de l'armateur : pas de coque de plus de 30 ans (sauf pour les deux premiers navires : une flotte gardée
   // longtemps et tenue à 95 paie l'usure rapide et la grande refonte de fin de vie ; avec elles, l'expert finissait en
   // faillite une fois sur deux), et plus que des coques propres une fois la flotte propre ; à rendement presque égal, une
-  // coque propre (base.js grow, K.tie).
-  buyFilter: (x, l) => (l.age <= 30 || x.ships.length < 2) && (!x.mem.clean || clean(l.type)),
+  // coque propre (base.js grow, K.tie). Une vieille coque propre quand même, tant qu'aucune coque propre de 30 ans au plus
+  // ne tient dans le budget (choix du propriétaire, 2026-12-19, « Grow while small » : avant, une compagnie petite n'avait
+  // rien à acheter, ne promettait rien aux actionnaires et sa limite ne montait jamais ; Amani de 3 à 15 M$ en huit ans).
+  buyFilter: (x, l) => (!x.mem.clean || clean(l.type)) && (l.age <= 30 || x.ships.length < 2 || (clean(l.type) && !youngFits(x))),
   shipWish: (x, type) => clean(type),
   day(x) {
     const { st } = x, d = dateOf(st.t), month = d.getUTCFullYear() * 12 + d.getUTCMonth();

@@ -9,7 +9,7 @@ import { SHIP_TYPES } from '../../data/ships.js';
 import * as eco from '../economy.js';
 import * as act from '../actions.js';
 import { assetWorth, shipsOf, creditLimit } from '../core.js';
-import { darkPort, darkPorts, boardOf, boardPay, jobFor, acceptDark, darkDetect, darkCapable, kindCapable, grudgeAt, jobKind, sanctionCapable } from '../dark.js';
+import { darkPort, darkPorts, boardOf, boardPay, jobFor, acceptDark, darkDetect, darkCapable, kindCapable, grudgeAt, jobKind, sanctionCapable, darkFine } from '../dark.js';
 import { MAFIA, DARK_FLAGS, starAt, familyIn, contactsWhy, startContacts, acceptFavour, declineFavour, hideoutOdds } from '../mafia.js';
 import { detectionChance, cargoSteps, cargoCustomsK, seizureFine, acceptOffer, proposeParcel, acceptProposal } from '../shady.js';
 import { patrolRisk } from '../patrols.js';
@@ -28,6 +28,13 @@ const WORST_SHARE = 0.5; // le pire d'une affaire (amende + navire perdu) au plu
 const FINE_CASH = 0.8; // l'amende payable sans la banque : au plus cette part de la trésorerie et du crédit libre
 const KEEP_RISK = 0.05; // une affaire de la seule ville ✮4 d'un pays : au plus cette chance de fouille (sinon l'étoile part)
 const flagOf = (p) => PORTS[p].flag;
+// Les amendes déjà en route : celles des affaires noires et des colis à bord de la flotte, s'ils étaient tous trouvés.
+const finesAtSea = (x) => x.ships.reduce((s, sh) => s + (sh.dark ? darkFine(sh.dark.pay) : 0) + (sh.contraband ? seizureFine(sh.contraband.pay) : 0), 0);
+// Une amende de plus n'est prise que si, ajoutée à celles en route, elle tient dans la caisse au-dessus de la sécurité ×
+// l'appétit pour le risque (R.odds). Choix du propriétaire, 2026-12-19, « Risk sized to cash » : avant, Lucía mettait un
+// colis ou une affaire noire sur chaque navire avec environ 1 M$ en caisse, et finissait en faillite trois parties sur huit
+// vers quatre ans (sept saisies dans une partie, cautions impayées).
+const finesFit = (x, fine) => finesAtSea(x) + fine <= Math.max(0, x.c.cash - x.safety()) * x.R.odds;
 
 export const shadow = {
   id: 'shadow', kind: 'shadow', homes: ['bandar_abbas', 'novorossiysk', 'puerto_la_cruz', 'nampo'],
@@ -50,26 +57,28 @@ export const shadow = {
     return darkPorts().filter((p) => flagOf(p) === f && starAt(x.c, p) >= 4).length === 1;
   },
   // Ce que coûte au pire une affaire noire prise (amende de la moitié de la paie, plus la caution ou le navire, le moindre des
-  // deux) et ce qu'on en attend. Refusée si la douane la trouve trop souvent, si l'amende ne se paie pas sans la banque, ou
-  // si le pire pèse trop lourd devant les actifs : la compagnie n'est jamais en jeu sur une seule cargaison.
+  // deux) et ce qu'on en attend. Refusée si la douane la trouve trop souvent, si l'amende ne se paie pas sans la banque, si
+  // les amendes en route la dépassent avec elle (finesFit), ou si le pire pèse trop lourd devant les actifs : la compagnie
+  // n'est jamais en jeu sur une seule cargaison.
   darkOk(x, ship, j, pay) {
     const { st, c } = x;
     const p = darkDetect(ship, j.to, c, cargoSteps(st, ship), cargoCustomsK(st));
-    const value = eco.shipValue(st, ship), fine = pay * 0.5, loss = fine + Math.min(value, Math.max(1e6, value * 0.6));
+    const value = eco.shipValue(st, ship), fine = darkFine(pay), loss = fine + Math.min(value, Math.max(1e6, value * 0.6));
     const ev = pay * (1 - p) - p * loss;
     const liquid = c.cash + Math.max(0, creditLimit(st, c) - c.debt);
     const missing = this.missingCountries(x).includes(flagOf(j.from));
-    if (p > (this.keepsStar(x, j.from) ? KEEP_RISK : missing ? RISK_MAX * 1.2 : RISK_MAX) * x.R.odds || fine > FINE_CASH * liquid || loss > WORST_SHARE * Math.max(5e6, assetWorth(st, x.cid)) || ev <= 0) return null;
+    if (p > (this.keepsStar(x, j.from) ? KEEP_RISK : missing ? RISK_MAX * 1.2 : RISK_MAX) * x.R.odds || fine > FINE_CASH * liquid || !finesFit(x, fine) || loss > WORST_SHARE * Math.max(5e6, assetWorth(st, x.cid)) || ev <= 0) return null;
     return { p, ev };
   },
-  // Un colis : le risque des escales et des patrouilles, l'amende à sa taille (FINE_SHARE, comme l'écran l'annonce).
+  // Un colis : le risque des escales et des patrouilles, l'amende à sa taille (FINE_SHARE, comme l'écran l'annonce), et les
+  // amendes en route (finesFit).
   parcelOk(x, ship, o) {
     const route = x.ctx.route(ship.port, o.to, x.ctx.closedCanals(x.st, SHIP_TYPES[ship.type].draft, ship));
     const pr = patrolRisk({ ...ship, contraband: o }, route, SHIP_TYPES[ship.type].speed);
     const p = 1 - (1 - detectionChance(ship, o.to, x.c, cargoSteps(x.st, ship), cargoCustomsK(x.st))) * (1 - (pr?.caught || 0));
     const fine = seizureFine(o.pay), worth = Math.max(5e6, assetWorth(x.st, x.cid));
     const trust = darkPort(o.from) && starAt(x.c, o.from) < MAFIA.contactsFrom; // il ouvre les contacts (★2)
-    if (fine > 0.25 * worth || p * fine > 0.04 * worth) return null;
+    if (fine > 0.25 * worth || p * fine > 0.04 * worth || !finesFit(x, fine)) return null;
     return p <= (trust ? 0.3 : 0.18) * x.R.odds && o.pay * (1 - p) - p * fine > 0 ? { p } : null;
   },
   shipHook(x, ship) {
@@ -177,6 +186,7 @@ export const shadow = {
     const greve = o.jobs.find((j) => j.kind === 'greve')?.targets?.find((g) => t && g.cid === t.c.id);
     const pick = greve ? ['greve', greve.cid] : o.jobs.find((j) => j.kind === 'milice' && j.trip) ? ['milice'] : o.jobs.find((j) => j.kind === 'brut' && j.trip) ? ['brut'] : null;
     if (!pick || !bigFits(ship, pick[0]) || this.keepsStar(x, ship.port)) return; // trouvée, elle coûte une étoile
+    if (!finesFit(x, darkFine(o.pay))) return; // trouvée, l'amende d'une affaire noire (dark.js darkCaught)
     const r = acceptBig(st, ship.id, o, pick[0], pick[1] ?? null);
     if (r.ok) { x.note(`GROSSE AFFAIRE « ${pick[0]} » pour ${m(o.pay)}`); act.depart(st, x.ctx, ship.id, r.job.to, SHIP_TYPES[ship.type].speed, true); }
   },
