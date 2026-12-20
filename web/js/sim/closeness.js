@@ -113,8 +113,21 @@ function growthOf(state, c) {
   M.grow.set(c.id, g);
   return g;
 }
-// La meilleure croissance du monde aujourd'hui (0 : personne ne grandit).
-const refGrowth = (state) => Math.max(0, ...activeCompanies(state).map((o) => growthOf(state, o) ?? 0));
+// La croissance de référence des parts d'argent (leur longueur) : la meilleure croissance moyenne d'une compagnie depuis
+// son plus ancien relevé, s'il a ROAD.steady mois (avant : la meilleure des douze derniers mois). Une moyenne longue bouge
+// peu d'un mois à l'autre (test de justesse du 2026-12-20 : la meilleure croissance du jour faisait bouger le % sans
+// progrès). 0 : personne ne grandit.
+function refGrowth(state) {
+  const M = memoOf(state);
+  if (M.grow.has('ref')) return M.grow.get('ref');
+  const live = activeCompanies(state), long = live.map((o) => {
+    const a = o.history?.[0];
+    return a && state.t - a.t >= ROAD.steady * MONTH ? (lg(netWorth(state, o.id)) - lg(a.nw)) / ((state.t - a.t) / D) : null;
+  }).filter((g) => g != null);
+  const g = Math.max(0, ...(long.length ? long : live.map((o) => growthOf(state, o) ?? 0)));
+  M.grow.set('ref', g);
+  return g;
+}
 
 // ---------- Les parts ----------
 // Une part : have → need (from : là où elle commence, pour le %), mine : le rythme de la compagnie, ref : le meilleur du
@@ -140,6 +153,23 @@ function weigh(state, legs) {
   const tot = legs.reduce((a, l) => a + l.len, 0);
   return tot > 0 ? legs.reduce((a, l) => a + l.len * l.frac, 0) / tot : 0;
 }
+// Le % d'un chemin, en groupes de parts { legs, k } (k parts sur n suffisent : cinq records sur huit ; sans k, toutes) :
+// pour chaque groupe, la somme des k plus petits restes (longueur × ce qui reste) sur celle des k plus courtes longueurs.
+// Continu : une part qui en dépasse une autre ne fait pas sauter le % (les cinq plus proches changeaient d'un mois à
+// l'autre, test de justesse du 2026-12-20), et il ne monte qu'avec les parts. pre : sans le compte à rebours (hold).
+function scale(state, groups) {
+  weigh(state, groups.flatMap((g) => g.legs));
+  const low = (xs, k) => xs.sort((a, b) => a - b).slice(0, k).reduce((a, x) => a + x, 0);
+  let rest = 0, full = 0, rest0 = 0, full0 = 0;
+  for (const { legs, k = legs.length } of groups) {
+    const r = low(legs.map((l) => l.len * (1 - l.frac)), k), f = low(legs.map((l) => l.len), k);
+    rest += r; full += f;
+    if (legs.some((l) => l.key !== 'hold')) { rest0 += r; full0 += f; }
+  }
+  return { frac: full > 0 ? 1 - rest / full : 0, pre: full0 > 0 ? 1 - rest0 / full0 : 0 };
+}
+// Les k parts au plus petit reste (celles que lit le %), dans l'ordre.
+const leastLeft = (legs, k) => [...legs].sort((a, b) => a.len * (1 - a.frac) - b.len * (1 - b.frac)).slice(0, k);
 // Les n parts les plus proches dans le temps (puis les plus avancées) : celles que la compagnie fera d'abord.
 const nearest = (legs, n) => [...legs].sort((a, b) => a.days - b.days || b.frac - a.frac).slice(0, n);
 const latest = (legs) => Math.max(0, ...legs.map((l) => l.days));
@@ -172,8 +202,8 @@ function levelLeg(state, c, want) {
 // « Compagnie légendaire » : les cinq records les plus proches, puis le compte à rebours.
 function legendRoad(state, c) {
   const all = RECORD_IDS.map((id) => recordLeg(state, c, id)), top = nearest(all, VICTORY.legendRecords), hold = holdLeg(state, c, 'legend');
-  const parts = [...top, hold];
-  return { frac: weigh(state, parts), eta: latest(top) + hold.days, parts,
+  const S = scale(state, [{ legs: all, k: VICTORY.legendRecords }, { legs: [hold] }]);
+  return { ...S, eta: latest(top) + hold.days, parts: [...leastLeft(all, VICTORY.legendRecords), hold],
     records: all.map((l) => ({ id: l.id, frac: l.frac, days: l.days })), held: all.filter((l) => recordHolder(state, l.id)?.holder === c.id).length };
 }
 // « La plus respectée » : le niveau, les cinq hauts faits les plus proches, la réputation vers 100 (le plafond monte d'un
@@ -184,8 +214,9 @@ function repRoad(state, c) {
   const top = nearest(deeds, VICTORY.repDeeds), rep = c.reputation ?? 50, cap = Math.min(100, repCap(c));
   const r = leg('rep', { have: rep, need: 100, from: 50, mine: paceOf(state, c, 'rep'), ref: refOf(state, 'rep'), done: !!c.repHold });
   if (!c.repHold) { const mine = paceOf(state, c, 'rep'); r.days = rep >= cap - 0.5 ? 0 : mine > 0 ? (cap - rep) / mine : Infinity; }
-  const hold = holdLeg(state, c, 'reputation'), parts = [level, ...top, r, hold];
-  return { frac: weigh(state, parts), eta: Math.max(level.days, r.days, latest(top)) + hold.days, parts, done: deedCount(c) };
+  const hold = holdLeg(state, c, 'reputation');
+  const S = scale(state, [{ legs: [level] }, { legs: deeds, k: VICTORY.repDeeds }, { legs: [r] }, { legs: [hold] }]);
+  return { ...S, eta: Math.max(level.days, r.days, latest(top)) + hold.days, parts: [level, ...leastLeft(deeds, VICTORY.repDeeds), r, hold], done: deedCount(c) };
 }
 // « La flotte fantôme » : l'infamie vers la liste noire, les missions vers ✮4 dans chaque pays, l'ordre des mers vers sa
 // ligne (la jauge du monde : son rythme, ou la plus forte traction d'une compagnie moins la remontée du mois), puis le
@@ -332,6 +363,7 @@ export const closeness = (state, c, kind) => (victoryOn(state, kind) ? road(stat
 // les cerveaux pour contrer (threatTo early, sim/brains/counter.js) : avant son compte à rebours, la légende ne doit pas
 // attendre qu'il parte pour être contrée. Les avertissements du joueur gardent l'échelle entière.
 export function beforeClock(x) {
+  if (x.pre != null) return x.pre;
   const P = x.parts.filter((p) => p.key !== 'hold'), tot = P.reduce((a, p) => a + p.len, 0);
   return tot > 0 ? P.reduce((a, p) => a + p.len * p.frac, 0) / tot : x.frac;
 }

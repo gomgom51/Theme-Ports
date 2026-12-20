@@ -575,8 +575,21 @@ Each victory is cut into **parts**, each a value of the game going from where it
   with no end the time played plus `ROAD.endless` 36 months); finished with no pace known, the middle length of the
   path's other parts; never more than the whole game. Money parts are read as growth (the office level from the
   company's starting net worth, its size against a rival): doubling from 5 to 10 M$ takes as long as from 50 to 100 M$.
+  Their reference is the best average growth of a company since its oldest weekly reading (once it is 6 months old;
+  before, the best of the last 12 months): a long average barely moves from month to month.
 
 **The %** (`frac`) = the share of the road done, each part weighing its length: it rises as soon as a part moves.
+Where k parts of n are enough (5 records of 8, 5 deeds of 8), that group counts the sum of its k smallest remainders
+(length × what is left) over the sum of its k shortest lengths: the % stays continuous when one part overtakes another.
+`pre` is the same % without the countdown (`beforeClock`).
+**Accuracy test (2026-12-20, 8 leaders' games, 12 years, `tools/analysis/accuracy.mjs` on PR 302):** office level,
+deeds and countdowns were estimated right (real ÷ estimate ≈ 1.0); both winners ranked first on that path's % 12 and 6
+months before winning; 3 months out both estimates were right. It also found three faults, fixed since: board
+attempts counted a year early; the 5 nearest records or deeds were picked again each month (legend and respect % moved
+more from that than from progress); money lengths followed today's best growth. A part with no pace for 12 months was
+done later in under 10 % of cases for records, deeds, rivals and reputation (42 % for office level; none for stars,
+list and order), so « pas à ce rythme » stays: the best pace seen in the game would also have been 2× too fast for
+rivals and 6-7× for records and reputation.
 **The estimate** (`eta`, days; `null` = not at the company's pace) chains the parts' times the way the rule does: parts
 needed together, the longest; five of eight, the fifth shortest; the countdown after. The victory page shows it beside
 each company's % (« ≈ 8 mois », « ≈ 3 ans », « après la date limite », « pas à ce rythme »; title: at the pace of its
@@ -602,11 +615,11 @@ last twelve months).
   rise: « doit mettre de l'argent de côté »), `vote` (their shareholders refuse even +100 %: « leurs actionnaires
   refusent »); the hover names each rival, then the rule. `null` when readings are still missing (first month of a game
   or of a save from before the road): the page then says « pas à ce rythme », as on the other paths.
-- **Compagnie légendaire**: the 5 records nearest in time (`VICTORY.legendRecords`), each its shortest way (free: its
+- **Compagnie légendaire**: 5 records of 8 (`VICTORY.legendRecords`; the estimate takes the fifth soonest), each its shortest way (free: its
   value towards the threshold; held by another: beat his number, at your pace minus his, or an honest take, solid share
   against max(steal floor, his solid share + 1)); `hold`. `recordReach` (a record's %) is what the legend and
   counter brains read to pick a record.
-- **La plus respectée**: `level` (towards `VICTORY.repLevel`), the 5 deeds nearest in time (each deed's progress,
+- **La plus respectée**: `level` (towards `VICTORY.repLevel`), 5 deeds of 8 (the fifth soonest for the estimate; each deed's progress,
   `DEEDS[id].progress`), `rep` (50 → 100; at its ceiling it waits for the deeds, `repCap`), `hold` (after the rest).
 - **La flotte fantôme**: `list` (infamy towards `BLACKLIST.infamy`), one `stars` part per embargoed country (missions
   done for its gang from ✮1 to ✮4, `MISSIONS` 10 on `MAFIA.ladder`), `order` (the world gauge from rest down to
