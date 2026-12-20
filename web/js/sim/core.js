@@ -5,7 +5,7 @@ import { shipNamePool } from '../data/names.js';
 import { HOURS_PER_DAY } from './util.js';
 import { shipValue, aidOwed } from './economy.js';
 import { depotWorth } from '../data/depot.js';
-import { loanCut, fullShadowCredit, freeShips } from './perks.js';
+import { loanCut, fullShadowCredit, freeShips, creditBonus } from './perks.js';
 import { newCrewXp } from './crew.js';
 import { imageShare } from './honours.js';
 import { seedDefects, syncCondition } from './defects.js';
@@ -18,7 +18,7 @@ export const BOOK_LABELS = {
   carburant: 'Carburant',
   equipage: 'Salaires d\'équipage',
   exploitation: 'Entretien et assurance',
-  siege: 'Frais de siège',
+  siege: 'Frais de grande flotte',
   ports: 'Ports, pilotes et canaux',
   reparations: 'Réparations',
   sinistres: 'Sinistres, amendes et indemnités',
@@ -114,13 +114,13 @@ export function isIdle(ship) {
   return ship.status === 'port' && !ship.busyWhat && !ship.plan;
 }
 
-// ---------- Frais de siège ----------
+// ---------- Frais de grande flotte (choix du propriétaire 2026-12-20 : « Frais de grande flotte sounds better ») ----------
 // Choix du propriétaire (2026-12-08 : « au-delà de 20 navires, c'est un cauchemar pour un joueur »). Jusqu'à FLEET.free
 // navires, rien. Chaque navire au-delà coûte FLEET.step de plus par mois que le précédent : 250 k$ pour le 13e, 500 k$
 // pour le 14e… (15 navires : 1,5 M$ par mois ; 18 : 5,25 ; 20 : 9). Tous les navires de la compagnie comptent, désarmés
-// compris ; pas les commandes au chantier. Prélevés chaque jour (game.js), poste « Frais de siège ».
+// compris ; pas les commandes au chantier. Prélevés chaque jour (game.js), poste « Frais de grande flotte ».
 export const FLEET = { free: 12, step: 250000 };
-// Navires sans frais de siège d'une compagnie : FLEET.free, un de plus pour le détenteur du record « L'Armada » (sim/perks.js).
+// Navires sans frais de grande flotte d'une compagnie : FLEET.free, plus PERKS.freeShips pour le détenteur du record « L'Armada » (sim/perks.js).
 export const fleetFree = (state, cid) => FLEET.free + freeShips(state, cid);
 export const fleetStep = (n, free = FLEET.free) => FLEET.step * Math.max(0, n - free); // ce que coûte par mois le n-ième navire
 export const fleetOverhead = (n, free = FLEET.free) => { const k = Math.max(0, n - free); return FLEET.step * k * (k + 1) / 2; }; // par mois, pour n navires
@@ -170,11 +170,15 @@ export function cargoLoans(state, companyId) {
 // 2026-12-19), BANK.lend avant la première réunion d'une partie d'avant le pacte. Le prêteur de l'ombre (pays sous
 // embargo, sim/home.js) ignore le pacte : il prête toujours BANK.lend.
 export const bankShare = (company) => (company.lender || company.pact?.bank == null ? BANK.lend : company.pact.bank);
+// Liste noire : la banque de l'ombre prête sa part de la flotte, pacte ou non (choix du propriétaire 2026-12-20 : « make it
+// 40% and this perk will raise it to 60% ») ; le détenteur du méfait « Ennemi public numéro un » a la part pleine (sim/perks.js).
+// Le haut fait « Sans tache » ajoute sa part au-dessus, pacte ou non (sim/perks.js creditBonus).
+export const SHADOW_BANK = { credit: 0.4, full: 0.6 };
+const lenderShare = (state, company) => (company.blacklisted ? (fullShadowCredit(state, company.id) ? SHADOW_BANK.full : SHADOW_BANK.credit) : bankShare(company));
+export const creditShare = (state, company) => lenderShare(state, company) + creditBonus(company);
 // fleet : la valeur de flotte à prendre (0 pour une compagnie sans navire, isEmpty).
 export function creditLimit(state, company, fleet = fleetValue(state, company.id)) {
-  // Liste noire : la banque de l'ombre prête moins, sauf au détenteur du méfait « Ennemi public numéro un » (sim/perks.js).
-  const cut = company.blacklisted && !fullShadowCredit(state, company.id) ? 0.5 : 1;
-  return Math.max(0, (bankShare(company) * fleet + standing(company).confidence * 25000) * cut); // les banques regardent la confiance
+  return Math.max(0, creditShare(state, company) * fleet + standing(company).confidence * 25000); // les banques regardent la confiance
 }
 // Sans navire ni navire commandé au chantier (game.checkEmpty) : sa dette au-delà de sa limite de crédit, une compagnie
 // a BANK.emptyDays jours pour s'en sortir, sinon c'est la faillite (choix du propriétaire, 2026-12-20).

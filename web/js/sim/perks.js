@@ -11,25 +11,32 @@
 
 export const PERKS = {
   // Hauts faits
-  insurance: 0.25, // Sans tache : part de la prime d'assurance en moins
+  // Sans tache : choix du propriétaire 2026-12-20 (« i want a real perk », carte : la banque prête 10 % de plus) ;
+  // l'assurance 25 % moins chère d'avant valait 12 à 32 k$ par an en année 3.
+  credit: 0.1,     // Sans tache : part de la valeur de la flotte que la banque prête en plus, au-dessus du plafond du pacte
+  aidPay: 1,       // Main tendue : part du coût du voyage que paie une aide d'urgence (au lieu de dark.CHARITY.payShare)
   reserve: 2,      // Partenaires fidèles : × la part des contrats qu'un chargeur fidèle réserve
   loan: 0.02,      // Le Juste : intérêt de la banque en moins (2 points)
   crewXp: 2,       // École de la mer : points d'expérience d'un nouvel équipage
   pirates: 0.5,    // Corsaire : × la fréquence des attaques de pirates
   press: 0.5,      // Grand pavois : part des points d'une campagne de presse en moins (fixée au lancement de la campagne)
   // Records
-  freeShips: 1,    // L'Armada : navires de plus sans frais de siège
-  tenderDays: 1,   // L'ami des villes : jours d'avance sur chaque nouvel appel d'offres
-  golden: 0.1,     // Le coup de l'année : fret des affaires en or en plus
+  // Choix du propriétaire 2026-12-20 (revue des distinctions) : Armada 2 navires, appels d'offres payés 10 % de plus,
+  // affaires en or +30 %, passage du pôle pour « Le brise-glace », plus aucun droit de port pour « Toutes les escales ».
+  freeShips: 2,    // L'Armada : navires de plus sans frais de grande flotte
+  tenderPay: 0.1,  // L'ami des villes : part payée en plus sur la quantité livrée à un appel d'offres
+  golden: 0.3,     // Le coup de l'année : fret des affaires en or en plus
   contracts: 0.03, // Réglé comme une horloge : fret de chaque contrat en plus
-  portFees: 0.15,  // Toutes les escales : part des droits de port en moins
+  portFees: 1,     // Toutes les escales : part des droits de port en moins (1 : plus aucun)
   yard: 0.2,       // La flotte complète : part du délai de livraison des chantiers en moins
   // Méfaits
-  gangPay: 0.15,   // Le couteau dans le bureau : paie des gangs en plus (colis discrets, affaires noires)
+  gangPay: 0.15,   // Menace mondiale : paie des gangs en plus (colis discrets, affaires noires)
   conceal: 1,      // Le passeur : crans de discrétion en plus à la douane
-  taintDays: 182,  // Briseur d'embargo : durée du tampon de l'embargo, en jours (six mois au lieu de douze)
+  // Choix du propriétaire 2026-12-20 : « allows 1 boat per month to go to a port that is excluding you » ; « it gives a
+  // 30% bonus on the order gauge to all your actions influencing the order gauge towards the disorder ».
+  passDays: 30,    // Briseur d'embargo : jours entre deux navires admis dans un port qui vous est fermé (liste noire)
   leak: 0.5,       // Le marionnettiste : × le risque de fuite de ses campagnes
-  parry: 0.25,     // Le fossoyeur : prix de la parade en plus pour sa cible
+  disorder: 0.3,   // Le fossoyeur : part en plus de chaque mouvement de l'ordre des mers vers le désordre
 };
 
 export const hasDeed = (company, id) => !!company?.hon?.deeds?.[id];
@@ -37,10 +44,11 @@ export const holdsRecord = (state, cid, id) => cid != null && state?.records?.[i
 export const holdsEvil = (state, cid, id) => cid != null && state?.evil?.[id]?.holder === cid;
 
 // ---------- Hauts faits (acquis pour toujours) ----------
-// Main tendue : plus aucun droit de port dans les villes aidées (hon.aidPorts, tenu par honours.onAid).
+// Main tendue : plus aucun droit de port dans les villes aidées (hon.aidPorts, tenu par honours.onAid), et les aides
+// d'urgence payées PERKS.aidPay de leur coût (aidK, dans contractK ; choix du propriétaire 2026-12-20 : « keep both perks »).
 export const aidedPort = (company, port) => hasDeed(company, 'aide') && !!company.hon.aidPorts?.[port];
-// Sans tache : prime d'assurance × 0,75.
-export const insuranceK = (company) => (hasDeed(company, 'sanstache') ? 1 - PERKS.insurance : 1);
+// Sans tache : la banque prête PERKS.credit de la flotte en plus, quel que soit le prêteur (sim/core.js creditShare).
+export const creditBonus = (company) => (hasDeed(company, 'sanstache') ? PERKS.credit : 0);
 // Partenaires fidèles : un chargeur fidèle lui réserve deux fois plus de contrats.
 export const reserveK = (company) => (hasDeed(company, 'fideles') ? PERKS.reserve : 1);
 // Lanceur d'alerte : le mauvais procédé qu'un chargeur prépare se voit sur le contrat, avant la signature.
@@ -58,32 +66,38 @@ export const piratesK = (company) => (hasDeed(company, 'pirates') ? PERKS.pirate
 export const pressK = (company) => (hasDeed(company, 'pavois') ? 1 - PERKS.press : 1);
 
 // ---------- Records (au détenteur du moment) ----------
-// L'Armada : navires de plus sans frais de siège.
+// L'Armada : navires de plus sans frais de grande flotte.
 export const freeShips = (state, cid) => (holdsRecord(state, cid, 'armada') ? PERKS.freeShips : 0);
-// L'ami des villes : jours d'avance sur les appels d'offres.
-export const tenderDays = (state, cid) => (holdsRecord(state, cid, 'villes') ? PERKS.tenderDays : 0);
-// Le coup de l'année (affaires en or) et Réglé comme une horloge (tous les contrats) : fret ×, fixé à la signature.
-export const contractK = (state, cid, contract) => (holdsRecord(state, cid, 'ponctuel') ? 1 + PERKS.contracts : 1) * (contract?.golden && holdsRecord(state, cid, 'coup') ? 1 + PERKS.golden : 1);
-// Le brise-glace : l'escorte d'un brise-glace est gratuite.
-export const freeEscort = (state, cid) => holdsRecord(state, cid, 'glace');
+// L'ami des villes : la part livrée à un appel d'offres payée 10 % de plus (à la vente, actions.quoteSale).
+export const tenderPayK = (state, cid) => (holdsRecord(state, cid, 'villes') ? 1 + PERKS.tenderPay : 1);
+// Main tendue : une aide d'urgence payée PERKS.aidPay de son coût, au lieu de la part de l'appel (contract.charity.share).
+const aidK = (state, cid, contract) => (contract?.charity?.share && hasDeed(state?.companies?.[cid], 'aide') ? PERKS.aidPay / contract.charity.share : 1);
+// Le coup de l'année (affaires en or), Réglé comme une horloge (tous les contrats), Main tendue (aides) : fret ×, fixé à la signature.
+export const contractK = (state, cid, contract) => (holdsRecord(state, cid, 'ponctuel') ? 1 + PERKS.contracts : 1) * (contract?.golden && holdsRecord(state, cid, 'coup') ? 1 + PERKS.golden : 1) * aidK(state, cid, contract);
+// Le brise-glace, « Maître du Nord » : les navires de classe glace de son détenteur passent le passage du Nord-Est comme
+// s'il n'y avait pas de glace (sim/ice.js ; fixé au départ sur le voyage, voyage.polar).
+export const polarPass = (state, cid) => holdsRecord(state, cid, 'glace');
 // Tout ce qui flotte : chaque marché montre où vont ses prix (comme des vieux briscards au niveau 3, sur tout navire).
 export const seesTrends = (state, cid) => holdsRecord(state, cid, 'produits');
-// Droits de port : aucun dans une ville aidée (Main tendue), sinon 15 % de moins partout (Toutes les escales).
+// Droits de port : aucun dans une ville aidée (Main tendue) ; Toutes les escales : PERKS.portFees de moins partout (plus aucun).
 export const portFeeK = (state, company, port) => (!company ? 1 : aidedPort(company, port) ? 0 : holdsRecord(state, company.id, 'ports') ? 1 - PERKS.portFees : 1);
 // La flotte complète : délai de livraison des chantiers × 0,8.
 export const yardK = (state, cid) => (holdsRecord(state, cid, 'familles') ? 1 - PERKS.yard : 1);
 
 // ---------- Méfaits (au détenteur du moment) ----------
-// Le couteau dans le bureau : les gangs paient 15 % de plus (fixé sur l'offre).
+// Menace mondiale : les gangs paient 15 % de plus (fixé sur l'offre).
 export const gangPayK = (state, cid) => (holdsEvil(state, cid, 'couteau') ? 1 + PERKS.gangPay : 1);
 // Le passeur : crans de discrétion en plus (gardés sur le colis ou l'affaire noire à l'embarquement).
 export const concealSteps = (state, cid) => (holdsEvil(state, cid, 'passeur') ? PERKS.conceal : 0);
-// Briseur d'embargo : durée d'un nouveau tampon, en jours (base : shady.TAINT_DAYS), gardée sur le tampon.
-export const taintDays = (state, cid, base) => (holdsEvil(state, cid, 'embargo') ? Math.min(base, PERKS.taintDays) : base);
-// Le marionnettiste : risque de fuite × 0,5 ; le fossoyeur : parade × 1,25. À deux, chacune pour sa moitié
-// (comme les liens avec la Mafia, mafia.mafiaTies). `by` : les commanditaires (ids).
+// Briseur d'embargo : un navire par PERKS.passDays jours entre dans un port fermé par la liste noire (sim/actions.js
+// depart ; company.closedPass = date du dernier passage). Renvoie la date où le prochain passage est libre, ou null sans le méfait.
+export const closedPassAt = (state, company) => (holdsEvil(state, company?.id, 'embargo') ? (company.closedPass ?? -Infinity) + PERKS.passDays * 24 : null); // (24 : heures par jour, util.HOURS_PER_DAY)
+export const closedPassReady = (state, company) => { const at = closedPassAt(state, company); return at != null && state.t >= at; };
+// Le marionnettiste : risque de fuite × 0,5. À deux, chacune pour sa moitié (comme les liens avec la Mafia,
+// mafia.mafiaTies). `by` : les commanditaires (ids).
 const mean = (by, f) => (by.length ? by.reduce((a, id) => a + f(id), 0) / by.length : 1);
 export const leakK = (state, by) => mean(by, (id) => (holdsEvil(state, id, 'marionnettiste') ? PERKS.leak : 1));
-export const parryK = (state, by) => mean(by, (id) => (holdsEvil(state, id, 'fossoyeur') ? 1 + PERKS.parry : 1));
-// Ennemi public numéro un : la banque de l'ombre prête tout son crédit.
+// Le fossoyeur : chaque mouvement de l'ordre des mers que la compagnie fait vers le désordre pèse 30 % de plus (sim/order.js).
+export const disorderK = (state, cid) => (holdsEvil(state, cid, 'fossoyeur') ? 1 + PERKS.disorder : 1);
+// Ennemi public numéro un : la banque de l'ombre prête sa part pleine (core.SHADOW_BANK.full au lieu de .credit).
 export const fullShadowCredit = (state, cid) => holdsEvil(state, cid, 'ennemi');

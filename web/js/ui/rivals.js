@@ -307,7 +307,7 @@ function buyoutShips(state, me, targetId, sell) {
     const f = TK.buyoutFleet(state, me, targetId, [...sell]);
     sum.replaceChildren(...[
       h('span', `Votre flotte après le rachat : ${f.after} navires.`), ' ',
-      h('span', { class: f.overhead > f.overheadNow ? 'warn-text' : '' }, `🏢 Frais de siège : ${money(f.overhead)} par mois (aujourd'hui : ${money(f.overheadNow)}).`),
+      h('span', { class: f.overhead > f.overheadNow ? 'warn-text' : '' }, `🏢 Frais de grande flotte : ${money(f.overhead)} par mois (aujourd'hui : ${money(f.overheadNow)}).`),
       pactAfter(state.companies[me], f.after), // la part des actionnaires au-delà du pacte (ui/pact.js)
       f.sold ? h('span.pos', ` Vendus le jour même : ${f.sold} pour ${money(f.proceeds)}.`) : null,
     ].filter(Boolean));

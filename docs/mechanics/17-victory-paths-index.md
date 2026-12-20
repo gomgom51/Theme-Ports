@@ -28,7 +28,7 @@ A rule change usually touches both: `victoryProgress` (what the player sees) and
 | `victoryDaily` (countdowns `repHold` / `legendHold` / `state.shadowHold`, alerts, the win) | `sim/victory.js` | all |
 | `dominationRivals` (sole master: every rival out), `shadowLead` (12-month pull) | `sim/victory.js` | domination, shadow |
 | Buy or break: `TAKEOVER` (size, offer, fee, odds, `minLevel`), `BREAK` (claim: `overLimit`, `breakerOf`, `canBreak`, `fileBreak`), `DISMANTLE` (blacklisted target), `sizeGauge`; attempts `PACT.buys`, `buysLeft` | `sim/takeover.js`, `sim/pact.js` | domination |
-| Records: `RECORDS`, `recordHolder`, `recordSolid`, `stealFloor`, `HONOURS.stealShare`; deeds: `DEEDS[id].progress` | `sim/honours.js` | legend, reputation |
+| Records: `RECORDS`, `recordHolder`, `checkRecords` (be first over the bar, then do more), `HONOURS.solidFill` / `solidDays` (what counts); deeds: `DEEDS[id].progress` | `sim/honours.js` | legend, reputation |
 | Blacklist `BLACKLIST.infamy`, stars `starIn` / `DARK_FLAGS`, order `ORDER`, `orderOf` | `sim/shadow.js`, `sim/mafia.js`, `sim/order.js` | shadow |
 | The family's moves `FAMILY`, `FAMILY_MOVES`, `buyFamily`, `familyDaily`, `councilAhead`; reader `familyOn` (reports, council, customs tips) | `sim/family.js`, `sim/order.js` | shadow |
 | Office tiers (`OFFICE_TIERS`, `levelOf`) | `data/offices.js`, `sim/core.js` | domination (level 3), reputation (level) |

@@ -11,7 +11,7 @@
 // sinon sa taille vers celle qui permet de le racheter, sizeGauge, ou presque 100 quand une offre ou une créance de la
 // compagnie l'attend), la moyenne. Tout le monde sorti : 100.
 // « Compagnie légendaire » : chaque record en % (tenu : 100 ; libre : sa valeur rapportée au seuil ; tenu par un autre :
-// sa valeur ou sa part solide rapportée à ce qu'il faut pour le prendre), la moyenne des VICTORY.legendRecords meilleurs ;
+// sa valeur rapportée à ce qu'il faut pour le prendre ; complet, 0), la moyenne des VICTORY.legendRecords meilleurs ;
 // le compte à rebours.
 // « La plus respectée » : la réputation de 50 à 100 ; les hauts faits (chacun à son avancement, les meilleurs) ; le niveau
 // vers VICTORY.repLevel ; le compte à rebours.
@@ -24,7 +24,7 @@ import { assetWorth, levelOf, infamyTotal } from './core.js';
 import { OFFICE_TIERS } from '../data/offices.js';
 import { VICTORY, VICTORY_KINDS, victoryOn, activeCompanies, dominationRivals, shadowLead } from './victory.js';
 import { TAKEOVER, sizeGauge, pendingBid, breakOf } from './takeover.js';
-import { RECORDS, RECORD_IDS, recordHolder, recordSolid, stealFloor, DEEDS, DEED_IDS, hon } from './honours.js';
+import { RECORDS, RECORD_IDS, recordHolder, DEEDS, DEED_IDS, hon, recordWeight } from './honours.js';
 import { DARK_FLAGS, starIn } from './mafia.js';
 import { BLACKLIST } from './shadow.js';
 import { orderOf, ORDER } from './order.js';
@@ -53,16 +53,15 @@ export function rivalReach(state, c) {
     : pendingBid(state, r.id)?.by === c.id || breakOf(state, r.id)?.by === c.id ? 0.95 : Math.min(0.9, sizeGauge(state, c, r)) }));
 }
 
-// Un record en % pour une compagnie : tenu, 1 ; libre, sa valeur rapportée au seuil ; tenu par un autre, le meilleur des
-// deux chemins pour le prendre (une valeur plus haute que la sienne, ou une part solide plus grande dès la moitié du seuil).
+// Un record en % pour une compagnie : tenu, 1 ; libre, sa valeur rapportée au seuil ; tenu par un autre, sa valeur
+// rapportée à ce qu'il faut pour le prendre (faire plus que le détenteur : une seule règle, sim/honours.js checkRecords).
+// Un record complet tenu par un autre (« Toutes les escales ») ne se prend plus : 0.
 export function recordReach(state, id, c) {
   const R = RECORDS[id], h = recordHolder(state, id), v = R.value(state, c);
   if (h?.holder === c.id) return 1;
   if (!h) return Math.min(0.99, v / Math.max(1, R.min()));
-  const s = recordSolid(state, id, c), hs = h.solid ?? h.value;
-  const honest = s / Math.max(1, stealFloor(id), hs + 1);
-  const better = R.binary ? 0 : Math.min(v / Math.max(1, R.min(), h.value + 1), s / Math.max(1, hs));
-  return Math.min(0.99, Math.max(honest, better));
+  if (R.binary) return 0;
+  return Math.min(0.99, v / Math.max(1, R.min(), h.value + 1));
 }
 
 // Le compte à rebours d'un chemin, de 0 à 1.
@@ -87,9 +86,9 @@ export function closeness(state, c, kind) {
   const hold = holdOf(state, c, kind);
   if (kind === 'legend') {
     const recs = RECORD_IDS.map((id) => ({ id, frac: recordReach(state, id, c) }));
-    const top = best(recs.map((r) => r.frac), VICTORY.legendRecords);
+    const top = best(recs.flatMap((r) => Array(recordWeight(r.id)).fill(r.frac)), VICTORY.legendRecords); // « Toutes les escales » compte pour deux
     const parts = [{ key: 'records', frac: top }, { key: 'hold', frac: hold }];
-    return { kind, frac: avg(parts.map((p) => p.frac)), parts, records: recs, held: recs.filter((r) => r.frac >= 1).length };
+    return { kind, frac: avg(parts.map((p) => p.frac)), parts, records: recs, held: recs.reduce((n, r) => n + (r.frac >= 1 ? recordWeight(r.id) : 0), 0) };
   }
   if (kind === 'reputation') {
     const rep = c.repHold ? 1 : clamp01((c.reputation - 50) / 50);

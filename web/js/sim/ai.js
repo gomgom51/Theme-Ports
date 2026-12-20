@@ -546,7 +546,7 @@ export function aiDaily(state, ctx, rng, company) {
     if (sellable.length) act.sellShip(state, ctx, sellable[0].id);
   }
 
-  // Frais de siège (core.js, FLEET) : le nombre de navires au-delà duquel un navire de plus ne paie plus ses frais.
+  // Frais de grande flotte (core.js, FLEET) : le nombre de navires au-delà duquel un navire de plus ne paie plus ses frais.
   // Nettement au-delà (après un rachat surtout) : vendre tout de suite les moins bons. À la limite : monter en gamme
   // (un navire plus gros remplace le plus petit).
   const kept = ships.filter((sh) => !sh.aiRetire);
@@ -617,7 +617,7 @@ export const AI_GEAR = { protectOdds: 0.03, protectCash: 3e6, guardOdds: 0.08, g
 // La vertueuse (victoire de la réputation) : flotte d'au moins `fleet` navires (« École de la mer », « Sans tache »),
 // cargaisons propres dès cleanFrom navires (« Mers propres »), gardes armés dès guardOdds d'attaque sur la route (« Corsaire »).
 export const AI_VIRTUOUS = { fleet: 12, cleanFrom: 12, guardOdds: 0.05 };
-// Frais de siège : la limite que se donne l'ordinateur, comme un joueur qui lit ses résultats. Le n-ième navire coûte
+// Frais de grande flotte : la limite que se donne l'ordinateur, comme un joueur qui lit ses résultats. Le n-ième navire coûte
 // (n − FLEET.free) × FLEET.step par mois : il l'achète tant que ces frais ne prennent pas plus de AI_OVERHEAD_SHARE de
 // ce que lui rapporte un navire en moyenne (company.perShip, game.js). Jamais plus de AI_OVERHEAD_MAX navires au-delà.
 export const AI_OVERHEAD_SHARE = 0.7, AI_OVERHEAD_MAX = 12;

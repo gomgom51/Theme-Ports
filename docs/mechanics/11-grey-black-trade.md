@@ -17,8 +17,8 @@ signed with (`c.embargo`: a mark only if it was signed under embargo, rule 1).
 
 - Trading with an embargoed country (buy, sell, contract from/to, cargo loan from its lenders) calls
   `taintShip`: `ship.taint = {t, port, value, days}` (value accumulates) for `TAINT_DAYS` 365; the length is stored on
-  the mark (`days`, `taintEnd`): 182 days for the holder of the misdeed « Briseur d'embargo » when the mark is set
-  (`markDays`, [15](15-victories-honours.md)), and it no longer changes if the misdeed changes hands. Also counts
+  the mark (`days`, `taintEnd`; until 2026-12-20 the holder of « Briseur d'embargo » got 182 days, its advantage is now
+  the blacklist pass below, [15](15-victories-honours.md)). Also counts
   toward the "Briseur d'embargo" misdeed and marks a dirty act (`onDirty`).
   A marked ship wears a red EMBARGO stamp next to its name (ship sheet header, fleet list;
   `embargoStamp` in `ui/shady.js`, tooltip with the end date); unmarked ships never show it.
@@ -120,8 +120,8 @@ crew (customs, concealment, crew, patrol) × fine pass `expect` 3 % (`takeParcel
   hull's level as a pro. The holder of the misdeed « Le passeur » gains one step on that scale at port customs
   (`stepUp`: the factor slides one step down, 0.3 → 0.18 at the top; sea patrols unchanged). The step is taken with the
   cargo: `cargoSteps` gives the holder's step on an offer and the step frozen on `contraband.steps` / `dark.steps` once
-  loaded, so a misdeed lost on the way changes nothing on board ([15](15-victories-honours.md)). The holder of « Le couteau dans le
-  bureau » is paid 15 % more by the gangs (`gangPay`: at the offer for a dark job or a quay proposal, at loading for
+  loaded, so a misdeed lost on the way changes nothing on board ([15](15-victories-honours.md)). The holder of « Menace mondiale »
+  (« Le couteau dans le bureau » until 2026-12-20) is paid 15 % more by the gangs (`gangPay`: at the offer for a dark job or a quay proposal, at loading for
   a parcel of the pool; the fine, 3 × the pay, follows).
   - Found → fine `max(500 k, 3 × pay)`, ship held 10–25 days (`PARCEL_HOLD` in `sim/shady.js`, written from it on screen), virtue −15, stain. In a corrupt port
     (corruption > 0.15) a human chooses: pay, or **bribe** (35 % of the fine, success = corruption
@@ -381,13 +381,17 @@ a campaign against a rival (`plots.js`), a different thing.
   Office → Compagnie, Guide, shadow victory page, important notifications at 60). A takeover does not pass the
   target's file to the buyer (nobody could see it before buying).
 - Warning at `BLACKLIST.warn` 60. At 80 (secret file included, which then goes public) → **blacklisted forever**: ships cannot enter enforcing
-  ports (planning and contracts refuse), bank = shadow bank (credit ×0.5, the shadow rate: 10 % at ✮1 down to 7 % at ✮4, no trust term, [12](12-finance-bank.md)), but in
+  ports (planning and contracts refuse; the holder of « Briseur d'embargo » may send one ship every `PERKS.passDays` 30
+  days into such a port, a voyage only, owner's pick 2026-12-20), bank = shadow bank (`SHADOW_BANK.credit` 40 % of the
+  fleet, 60 % for « Ennemi public numéro un », whatever the pact; the shadow rate: 10 % at ✮1 down to 7 % at ✮4, no trust term, [12](12-finance-bank.md)), but in
   shady ports shippers ignore reputation (the shadow network). Out of the takeover game, both ways: nobody can buy
   it, it buys nobody, and clean companies no longer count it for "Sole master on board" ([14](14-rivalry-takeovers.md)).
   The player sees it in the departure-board scene (`blacklist`, `ui/scenes-office.js`): the office flips tile by tile
   into its blacklisted version, the notice and **Compris** under it (the plain notice window with scenes off).
 - Shadow-fleet victory: see [15](15-victories-honours.md).
-- Misdeed "Ennemi public numéro un": first company blacklisted.
+- Misdeed "Ennemi public numéro un": the highest infamy among blacklisted companies (numbered: doing more takes it;
+  owner's pick 2026-12-20, the first company blacklisted for good before). Its holder's shadow credit is 60 % of the
+  fleet instead of 40 % (`SHADOW_BANK`, [12](12-finance-bank.md)).
 
 ## The shadow leader's big job (`bigjob.js`, owner's picks 2026-12-08)
 
@@ -401,7 +405,7 @@ numbers (owner's answer "10 to 16M" to the proposal; knobs `BIG`, `BIG_KINDS`):
   a week (`BIG.reoffer`, `company.bigAskAt`). « Pas maintenant » costs nothing. After one is taken, the next comes
   `BIG.every` (365) days later (`company.bigNext`).
 - **Pick one of three** (`ui/bigjob.js` `bigOfferDialog`, the 'deal' or 'dealPlan' scene first, `nextDeal`). Pay `BIG.pay` 10–16 M$ (with
-  « Le couteau dans le bureau »'s bonus, `gangPay`), whole hold, counts as a dark job of that country (`onDarkDone`:
+  « Menace mondiale »'s bonus, `gangPay`), whole hold, counts as a dark job of that country (`onDarkDone`:
   misdeeds, shadow fleet). Infamy `BIG.infamy` (+15) at once.
 
 | Job | Ship | Destination | Event on the date |
@@ -477,8 +481,8 @@ of a campaign launched from the rival card, with no docked ship needed — see [
 The owner's picks for this system, as they stood in `CLAUDE.md` (moved here so each rule is written once; the sections
 above say how the code does it). Keep them up to date with the code like the rest of this file.
 
-- Blacklist (infamy 80): enforcing ports closed, shadow bank only (half the credit, full for the first company on the
-  list, « Ennemi public numéro un »; 10 % at ✮1 to 7 % at ✮4 since 2026-12-19, +15 points before), but shady ports'
+- Blacklist (infamy 80): enforcing ports closed, shadow bank only (40 % of the fleet, 60 % for the highest infamy on
+  the list, « Ennemi public numéro un », owner's pick 2026-12-20: « make it 40% and this perk will raise it to 60% »; 10 % at ✮1 to 7 % at ✮4 since 2026-12-19, +15 points before), but shady ports'
   shippers ignore reputation (the shadow network) — without it a blacklisted company starves. Warned at 60, and before
   any dark job that would cross the line (including the +10 if customs find the cargo).
 - Dark jobs (owner's choice: "insane advantage, but tarnish forever"): very high pay is
