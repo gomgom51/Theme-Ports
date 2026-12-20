@@ -69,7 +69,14 @@ for (const g of withRoad) {
       const ids = new Set(rows.flatMap((r) => flat(r).map((p) => `${p[0]}|${p[1]}`)));
       for (const id of ids) {
         const key = id.split('|')[0];
-        const series = rows.map((r) => { const p = flat(r).find((x) => `${x[0]}|${x[1]}` === id); return p ? { y: r.y, frac: p[2], days: p[3] } : null; });
+        const [k0, sub] = key.split('.');
+        const series = rows.map((r) => {
+          const p = flat(r).find((x) => `${x[0]}|${x[1]}` === id);
+          if (p) return { y: r.y, frac: p[2], days: p[3] };
+          // L'étape d'un concurrent sorti par la compagnie : la part « rival » passe à 100 % sans étapes, l'étape est faite.
+          const top = sub && r.parts.find((x) => x[0] === k0 && `${x[1]}` === id.split('|')[1] && x[2] >= DONE);
+          return top ? { y: r.y, frac: 1, days: 0 } : null;
+        });
         // La victoire fait toutes les parts du gagnant (le chemin se ferme : plus de relevé où les voir à 100 %).
         if (won && series[series.length - 1]) series.push({ y: won.y, frac: 1, days: 0 });
         const P = (out.parts[key] ??= { said: 0, done: 0, close: 0, faster: 0, slower: 0, missed: 0, gone: 0, beyond: 0, waits: 0, ratios: [] });
@@ -139,7 +146,8 @@ for (const g of withRoad) {
       for (const line of [0.75, 0.9]) {
         const i = rows.findIndex((r, k) => r.f >= line && (k === 0 || rows[k - 1].f < line));
         if (i < 0) continue;
-        out.alerts.push({ seed, kind, who, line, y: rows[i].y, won: !!won && won.y - rows[i].y <= 1.5 && won.y >= rows[i].y });
+        out.alerts.push({ seed, kind, who, plan: ms.find((m) => m.y === rows[i].y)?.plan ?? null, line, y: rows[i].y, f: rows[i].f, eta: rows[i].eta, parts: rows[i].parts,
+          won: !!won && won.y - rows[i].y <= 1.5 && won.y >= rows[i].y, later: won ? won.y : null });
       }
     }
   }
@@ -183,6 +191,15 @@ L.push('', '## 6. Alerts at 75 % and 90 %');
 for (const line of [0.75, 0.9]) {
   const A = out.alerts.filter((a) => a.line === line);
   L.push(`- ${Math.round(line * 100)} %: ${A.length} crossings, followed by that win within 18 months: ${A.filter((a) => a.won).length}`);
+}
+// Chaque première traversée, avec ses parts (et les étapes d'un concurrent) : pour voir ce qui la porte.
+const partText = (p) => `${p[0]}${p[1] != null ? ' ' + p[1] : ''} ${Math.round(p[2] * 100)} % / ${p[3] < 0 ? '∞' : p[3]} d / len ${p[4]}${Array.isArray(p[5]) ? ` [${p[5].map((l) => `${l[0]} ${Math.round(l[1] * 100)} % / ${l[2] < 0 ? '∞' : l[2]} d / len ${l[3]}`).join('; ')}]` : ''}`;
+for (const line of [0.75, 0.9]) {
+  L.push('', `First crossings of ${Math.round(line * 100)} %:`);
+  for (const a of out.alerts.filter((x) => x.line === line)) {
+    L.push(`- Seed ${a.seed}, ${a.who} (plan that month ${a.plan ?? '—'}), ${a.kind} at ${a.y} y: ${Math.round(a.f * 100)} %, eta ${yrs(a.eta)}; won it ${a.later != null ? `at ${a.later} y` : 'never'}`);
+    L.push(`  ${a.parts.map(partText).join(' | ')}`);
+  }
 }
 console.log(L.join('\n'));
 if (jsonOut) writeFileSync(jsonOut, JSON.stringify({ ...out, parts: Object.fromEntries(Object.entries(out.parts).map(([k, P]) => [k, { ...P, ratios: undefined, median: med(P.ratios) }])) }, null, 1));

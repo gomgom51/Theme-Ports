@@ -524,7 +524,7 @@ class Recorder {
       if (x) { close[k] = pc(x.frac); early[k] = pc(beforeClock(x)); }
       // La route (sim/closeness.js, depuis la PR 305) : l'estimation en jours et chaque part [clé, id, %, jours, longueur]
       // (jours -1 : jamais à ce rythme), pour le test de justesse (tools/analysis/accuracy.mjs).
-      if (x && 'eta' in x) road[k] = { f: Math.round(x.frac * 1000) / 1000, eta: x.eta ?? null, parts: x.parts.map((p) => leg(p, p.legs)), ...(x.stuck ? { stuck: x.stuck } : {}) };
+      if (x && 'eta' in x) road[k] = { f: Math.round(x.frac * 1000) / 1000, ...(x.pre != null ? { pre: Math.round(x.pre * 1000) / 1000 } : {}), eta: x.eta ?? null, parts: x.parts.map((p) => leg(p, p.legs)), ...(x.stuck ? { stuck: x.stuck } : {}) };
       if (victoryOn(st, k)) medal[k] = pc(victoryProgress(st, c, k).frac);
     }
     const vals = Object.values(L).filter((v) => typeof v === 'number');
