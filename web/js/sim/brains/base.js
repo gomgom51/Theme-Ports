@@ -75,6 +75,9 @@ export const BASE = {
   tie: 0.1, // « presque aussi bien » : un pas du plan qui paie à 10 % près autant que le meilleur choix se prend pour rien
             // (voyage, navire) ; le seul nombre neuf de l'option A (le propriétaire, 2026-12-19)
   better: 1.4, // flotte faite : un navire n'en remplace un autre que s'il rapporte au moins 1,4 fois plus par an
+  // … et seulement après swapDays jours à soi, jugé sur tout ce qu'il a rapporté depuis l'achat (improve, shipAverage ; choix
+  // du propriétaire 2026-12-20 : « put a blocker on reselling a ship less than 24 months for inefficiency reasons »)
+  swapDays: 730,
   // Ce que chaque modèle rapporte vraiment (modelK) : les navires suivis depuis au moins learnDays jours comptent ; learnPrior
   // navires « comme prévu » s'y ajoutent, pour que quelques navires seulement ne tirent pas l'estimation trop loin.
   learnDays: 180, learnPrior: 3,
@@ -1013,6 +1016,13 @@ export class Expert {
     while (fleetStep(n + 1, free) < g * 0.6) n++;
     return n;
   }
+  // Ce qu'un navire à soi a vraiment rapporté par an depuis son achat (ses comptes, shipYield : fret, carburant, ports,
+  // équipage, réparations…), moins sa décote d'une année (comme l'estimation d'une annonce) ; l'estimation avant un jour suivi.
+  shipAverage(s) {
+    const y = shipYield(this.st, s);
+    if (y.perDay == null) return this.shipYearly(s, true);
+    return y.perDay * 365 - this.yieldParts(s.type, eco.ageYears(this.st, s), s.condition, true).dep;
+  }
   // Ce qu'un navire à soi rapporte par an (le même calcul que pour une annonce).
   shipYearly(s, normal = false) { return this.yieldOf(s.type, eco.ageYears(this.st, s), s.condition, Math.max(1, eco.shipValue(this.st, s)), { normal }).yearly; }
   // Ce qu'un échange laisse au courtier : le vieux navire vendu sous sa cote, et l'occasion qui, revendue aussitôt, vaudrait
@@ -1061,15 +1071,21 @@ export class Expert {
     const rate = interestRate(this.c);
     return (l, y) => Math.max(0, y.yearly - rate * Math.max(0, l.price - own)) * wish(l);
   }
-  // Flotte faite : son navire qui rapporte le moins par an (ni désarmé, ni déjà en vente) est vendu dès qu'il est libre, contre
-  // une occasion qui rapporte au moins K.better fois plus, payée avec sa revente. Un vieux navire que les réparations et les
-  // visites du chantier rendent mauvais finit ainsi remplacé. Les deux se jugent au fret normal, et le gain d'une année doit
-  // aussi rendre ce que l'échange laisse au courtier (brokerCut). Choix du propriétaire, 2026-12-20, option A : avant, au fret
-  // du jour et sans le courtier, Zafir achetait 87 navires pour en garder 6, la plupart repartis dans l'année.
+  // Flotte faite : son navire qui rapporte le moins par an (ni désarmé, ni déjà en vente, à soi depuis K.swapDays jours au
+  // moins) est vendu dès qu'il est libre, contre une occasion qui rapporte au moins K.better fois plus, payée avec sa revente.
+  // Un vieux navire que les réparations et les visites du chantier rendent mauvais finit ainsi remplacé. Le navire à soi se
+  // juge sur tout ce qu'il a rapporté depuis son achat (shipAverage), l'occasion sur son estimation au fret normal, et le gain
+  // d'une année doit aussi rendre ce que l'échange laisse au courtier (brokerCut). Choix du propriétaire, 2026-12-20 : option A
+  // (avant, au fret du jour et sans le courtier, Zafir achetait 87 navires pour en garder 6, la plupart repartis dans
+  // l'année), puis « make a bigger average on the money a boat does well […] and put a blocker on reselling a ship less than
+  // 24 months for inefficiency reasons » (sur la v0.056, Amani gardait un navire 100 à 466 jours en médiane et en achetait
+  // jusqu'à 196 par partie : une mauvaise passe suffisait à le vendre). Les autres ventes ne changent pas.
   improve(budget, ok, wish) {
     const { st } = this;
-    // (brain.keepShip : un navire que le plan garde, le seul d'une famille pour « La flotte complète », legend.js)
-    const kept = this.ships.filter((s) => !this.retire.has(s.id) && s.status !== 'laidup' && !this.brain.keepShip?.(this, s)).map((s) => ({ s, y: this.shipYearly(s, true) }));
+    // (brain.keepShip : un navire que le plan garde, le seul d'une famille pour « La flotte complète », legend.js ; les
+    // coques propres tant que « École de la mer » manque, reputation.js)
+    const kept = this.ships.filter((s) => !this.retire.has(s.id) && s.status !== 'laidup' && !this.brain.keepShip?.(this, s)
+      && shipYield(st, s).days >= this.K.swapDays).map((s) => ({ s, y: this.shipAverage(s) }));
     const weak = kept.sort((a, b) => a.y - b.y)[0];
     if (!weak) return null;
     const bar = Math.max(0, weak.y) * this.K.better;

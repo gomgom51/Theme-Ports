@@ -240,6 +240,12 @@ export const reputation = {
   // soucieux de son image, et refusée au défilé du salon naval) : réparées au premier chantier qui sait le faire (base.js fixNow),
   // quel que soit l'état du navire (choix du propriétaire 2026-12-20 : « repairing rusty hull and all potential virtue losing
   // parts is a priority » ; avant, réparée seulement sous l'état 74 et pas forcément la première).
+  // Ses coques propres ne se vendent pas tant que « École de la mer » manque (choix du propriétaire 2026-12-20 : « the clean boats
+  // should never be sold until the deed is reached ») : ni échange (base.js improve), ni vente au-delà de la limite du pacte
+  // (overLimit). Un échange jette l'expérience de l'équipage (un navire neuf repart de zéro, sim/crew.js). Restent les ventes
+  // de sauvetage (découvert, dette au-delà de la limite de crédit) et la vieille coque dont la remise en état ou la refonte
+  // coûte plus qu'elle ne vaut.
+  keepShip: (x, s) => !hon(x.c).deeds.ecole && clean(s.type),
   mustFix: (x, ship) => (ship.defects || []).filter((e) => (fxOf(e).virtue || 0) < 0).map((e) => e.id),
   crewLevel: (x, sh) => (SHIP_TYPES[sh.type].price >= 40 ? 2 : 1), // moins d'incidents : « Sans tache »
   skills: () => ['briscard', 'entretien', 'mecanique', 'negociation', 'logistique', 'combat'],
