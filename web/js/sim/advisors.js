@@ -10,15 +10,13 @@
 // scène du jeu fête déjà (niveau, haut fait, record, liste noire) n'a pas de parole de victoire : le conseiller explique
 // seulement l'étape suivante, après la scène.
 import { HOURS_PER_DAY, dateOf, formatDate } from './util.js';
-import { netWorth, assetWorth, shipsOf, activityOf, STANDING_DRIFT, BACK_TO_TARGET, levelOf, portName, infamyTotal, shipYield, TRUST, REP_BASE_CAP, FLEET } from './core.js';
-import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, activeCompanies, shadowLead, shadowReady } from './victory.js';
-import { SEA_RULE, SEA_FUND, seaShares, seaShare, seaHeld, seaScoreText, seaCap, seaReach, seaChaser, nearSea } from './seas.js';
-import { seaOf, seaAt } from './regions.js';
+import { netWorth, assetWorth, shipsOf, activityOf, STANDING_DRIFT, BACK_TO_TARGET, levelOf, portName, infamyTotal, shipYield, TRUST, REP_BASE_CAP, FLEET, creditLimit } from './core.js';
+import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, activeCompanies, shadowLead, shadowReady, dominationRivals } from './victory.js';
 import { OFFICE_TIERS } from '../data/offices.js';
 import { ORDER, COUNCIL, orderOf, pullOf } from './order.js';
 import { councilWaits, seatOf } from './council.js';
 import { hon, deedCount, recordsHeld, recordHolder, honoursHeld, imageShare, imageFor, RECORDS, RECORD_IDS, DEEDS, DEED_IDS, HONOURS, IMAGE } from './honours.js';
-import { TAKEOVER } from './takeover.js';
+import { TAKEOVER, BREAK, sizeRatio, overLimit, breakerOf, ownBreak } from './takeover.js';
 import { DARK_KINDS, SANCTION, darkPorts, vendettaOf } from './dark.js';
 import { MAFIA, STAR_NAMES, starAt, familyIn, DARK_FLAGS } from './mafia.js';
 import { SHADY_PORTS } from '../data/sanctions.js';
@@ -31,7 +29,7 @@ import { inspectionThreshold } from './incidents.js';
 import { sealedTransponder } from './tech.js';
 import { bigReady } from './bigjob.js';
 import { seizureFine, FINE_SHARE } from './shady.js';
-import { money, pct, pctOf, dec, tonnesShort } from './format.js';
+import { money, pct, pctOf, dec } from './format.js';
 import { COURSE, COURSE_WORDS, courseDue, courseOpen, standOn, lagOn, otherRoad } from './course.js';
 import { threatTo } from './closeness.js';
 
@@ -47,8 +45,6 @@ export const ADVISE = {
   endMonths: 15,          // Max : « un an et trois mois avant la fin » (parties à durée fixe)
   rivalAt: 0.75,          // Max : un concurrent à 75 % d'une victoire (l'alerte officielle), comment le freiner
   trust: 90, virtue: 90,  // Grace, étapes 1 et 2 : confiance 90, vertu 90
-  domMonths: [6],         // Petruța : mois tenus avec les mers de la victoire (à mi-chemin des douze)
-  seaThin: 0.8,           // Petruța : une mer à vous où un concurrent fait 80 % de vos tonnes ou plus ne tient qu'à un fil
   holdMonths: 3,          // Grace et Leo : mois tenus (réputation 100, cinq records)
   emptyShare: 0.3, emptyDays: 90, emptyMin: 3, // conseil : part des voyages à vide sur 90 jours (au moins 3 voyages)
   // Navires « aller simple » (Clement 2026-12-13 : « me dire de ne pas aller à vide de port en port avec un pétrolier et un
@@ -132,10 +128,6 @@ const rankOf = (state, c) => {
   const own = netWorth(state, c.id);
   return 1 + activeCompanies(state).filter((o) => o.id !== c.id && netWorth(state, o.id) > own).length;
 };
-// Une mer vue par la compagnie : ses tonnes face au seuil à passer (le maître à dépasser, ou la moitié si elle est à personne).
-const seaVs = (state, row, c) => (row.ruler != null && row.ruler !== c.id
-  ? `vous ${tonnesShort(row.pts[c.id])}, ${state.companies[row.ruler].name} ${tonnesShort(row.pts[row.ruler])}`
-  : `vous ${pctOf(seaShare(row, c.id))} des tonnes`);
 
 function momentsOf(state, c, id) {
   if (id === 'max') {
@@ -153,13 +145,11 @@ function momentsOf(state, c, id) {
   }
   if (id === 'petruta') {
     // Petruța ne loue presque jamais : « Bine » est son plus grand compliment (le propriétaire, 2026-12-15), gardé pour
-    // les grands moments (les mers de la victoire).
-    const months = holdMonthsOf(VICTORY.domHoldDays), need = VICTORY.domSeas;
+    // les grands moments (le dernier concurrent).
+    const R = dominationRivals(state, c);
     return [
-      step('clock', `${need} mers : la tenue commence`, () => !!c.domHold,
-        () => `${need} mers. … Bine. Tenez-les ${months} mois. Ils vont tous venir en reprendre une.`, { again: true }),
-      ...ADVISE.domMonths.filter((m) => m < months).map((m) => step(`dom${m}`, `${m} mois tenus`, () => heldMonths(state, c.domHold) >= m,
-        () => `${m} mois. … Encore ${months - m}. Les mers où l'on vous suit de près : c'est là qu'on vous attend.`, { again: true })),
+      step('last', 'Un seul concurrent encore debout', () => R.out > 0 && R.left.length === 1,
+        () => `Un seul. … Bine. ${R.left[0].name}. Ne lui laissez pas le temps de respirer.`),
     ];
   }
   if (id === 'grace') {
@@ -270,38 +260,33 @@ function routeOf(state, c, id) {
     ];
   }
   if (id === 'petruta') {
-    // Maître des mers (choix du propriétaire 2026-12-15 ; sept mers le 2026-12-17) : la mer d'attache, deux mers, cinq
-    // (VICTORY.domSeas, 2026-12-19), puis les garder. Le plafond (une mer par niveau de bureau) suit la même marche : niveau 2
-    // pour deux, 5 pour cinq.
-    const S = seaShares(state), need = VICTORY.domSeas, months = holdMonthsOf(VICTORY.domHoldDays), n = seaHeld(state, c.id), cap = seaCap(c);
-    const home = seaAt(seaOf(c.homePort)), H = home ? S[home.ix] : null, near = nearSea(state, c.id), R = near ? seaAt(near.ix) : null;
-    // Une phrase entière par cas : des morceaux collés (« …${a}${b} ») se traduisent mal.
-    const heldText = (x, k) => {
-      if (cap < k && near) return `Mers tenues : ${x} / ${k} · niveau ${k} du bureau pour en tenir ${k} · la plus à portée : ${R.name} (${seaVs(state, near, c)})`;
-      if (cap < k) return `Mers tenues : ${x} / ${k} · niveau ${k} du bureau pour en tenir ${k}`;
-      if (near) return `Mers tenues : ${x} / ${k} · la plus à portée : ${R.name} (${seaVs(state, near, c)})`;
-      return `Mers tenues : ${x} / ${k}`;
+    // « Seul maître à bord » : racheter ou briser tout le monde (choix du propriétaire 2026-12-20, à la place des mers) :
+    // le niveau des rachats, un premier concurrent, puis tous.
+    const R = dominationRivals(state, c), lv = TAKEOVER.minLevel, n = R.counted.length;
+    // Le plus à portée : celui qu'on brise (endetté au-delà de sa limite, et l'on a le plus dépensé contre lui), sinon le
+    // plus petit à côté de vous. Une phrase entière par cas.
+    const prey = R.left.find((r) => overLimit(state, r) && breakerOf(state, r)?.c === c)
+      || R.left.slice().sort((a, b) => sizeRatio(state, c, b) - sizeRatio(state, c, a))[0];
+    const preyText = (k) => {
+      if (!prey) return `Concurrents éliminés : ${R.out} / ${n}`;
+      if (overLimit(state, prey) && breakerOf(state, prey)?.c === c) return `Concurrents éliminés : ${Math.min(R.out, k)} / ${k} · ${prey.name} est à briser`;
+      return `Concurrents éliminés : ${Math.min(R.out, k)} / ${k} · le plus à portée : ${prey.name}, vous pesez ${dec(Math.max(0, sizeRatio(state, c, prey)), 1)} fois sa valeur nette`;
     };
     return [
-      stage('home', 'Votre mer', `Être maître de votre mer : ${home?.name}`,
-        () => `Une mer sans maître va à la compagnie qui y fait plus de la moitié des tonnes chargées des douze derniers mois (${tonnesShort(SEA_RULE.floor)} au moins en tout). Ensuite, elle lui reste tant que personne n'y en fait plus qu'elle. Chaque voyage payé, parti la cale à moitié pleine au moins (contrat, négoce, aide d'urgence), compte ${seaScoreText()}, dans la mer où il charge et dans celle où il livre. Les affaires noires et les colis ne comptent pas. Votre niveau de bureau dit combien de mers vous pouvez tenir : une au niveau 1, ${need} au niveau ${need}. La médaille 🚩 montre les sept mers, et les colore sur la carte.`,
-        () => `${home?.name}. Votre mer d'abord. … Plus de la moitié des tonnes, sur douze mois. Ensuite, restez devant. C'est tout.`,
-        () => (H ? `${home.name} : ${seaVs(state, H, c)} · ${H.ruler != null ? 'il faut faire plus que son maître' : 'il en faut plus de la moitié'}` : 'Aucune mer'),
-        () => !!H && H.ruler === c.id),
-      stage('two', 'Deux mers', 'Tenir deux mers en même temps',
-        () => `Un voyage compte à son départ et à son arrivée : la même ligne fait vivre deux mers. Une mer tenue par un concurrent passe à vous dès que vous y chargez plus de tonnes que lui sur douze mois. Un navire neuf compte plus qu'un vieux. Il faut le niveau 2 du bureau (${OFFICE_TIERS[1].name.toLowerCase()}) pour tenir deux mers. Dès la deuxième, le droit de la mer se paie : chaque mois, ${dec(SEA_FUND.levy * 100, 1)} % de votre valeur nette pour chaque mer au-delà de la première, versés à la caisse des chargeurs de vos mers. Qui vous en prend une touche ${pctOf(SEA_FUND.share)} de sa caisse, et vous de même chez les autres.`,
-        () => 'Une mer. … Ce n\'est rien. Une ligne chargée en nourrit deux. Et un navire neuf pèse plus qu\'un vieux. La deuxième se paie. Chaque mois.',
-        () => heldText(Math.min(n, 2), 2),
-        () => n >= 2),
-      stage('four', `${need} mers`, `Tenir ${need} mers en même temps`,
-        () => `À ${need} mers, le compte à rebours de ${months} mois démarre, et tout le monde est prévenu. Il faut le niveau ${need} du bureau (${OFFICE_TIERS[need - 1].name.toLowerCase()}) pour les tenir. Un concurrent vous prend une mer en y chargeant plus de tonnes que vous ; il peut aussi lancer une campagne contre vos navires (parez-la, onglet Concurrents). Un rachat reste un raccourci, dès le niveau ${TAKEOVER.minLevel + 1}, si ses actionnaires acceptent votre offre : les navires gardés comptent pour vous dès le rachat, mais les tonnes de la compagnie rachetée restent dans ses mers, à personne, jusqu'à sortir des douze mois.`,
-        () => `Deux. … Correct. Maintenant, ${need}. Quand vous y serez, tout le monde le saura. Le reste se gagne voyage après voyage.`,
-        () => heldText(n, need),
-        () => n >= need),
-      stage('hold', 'Les garder', `${need} mers, ${months} mois`,
-        () => `Sous ${need} mers, le compte repart de zéro. Une mer reste à vous tant que personne n'y charge plus de tonnes que vous : surveillez celles où un concurrent vous suit de près (⛵ et ⚠ sur la médaille 🚩 : ses navires chargés en route).`,
-        () => `${months} mois avec ${need} mers. … Sous ${need}, tout recommence. Regardez qui vous suit de près.`,
-        () => (c.domHold ? `${Math.floor(heldMonths(state, c.domHold))} / ${months} mois · mers tenues : ${n}` : `Mers tenues : ${n} / ${need}`)),
+      stage('level', 'Le niveau des rachats', `Atteindre le niveau ${lv + 1} du bureau (${OFFICE_TIERS[lv].name.toLowerCase()})`,
+        () => `Racheter un concurrent, ou le briser, s'ouvre au niveau ${lv + 1} du bureau. Avant, on grandit : la valeur nette fait le niveau, et la taille compte aussi pour racheter (peser ${dec(TAKEOVER.size, 1)} fois la cible). Chaque navire que vous reprendrez comptera pour la limite de vos actionnaires.`,
+        () => `Personne ne vend à un petit. … Grandissez. Le niveau ${lv + 1}, d'abord.`,
+        () => `Niveau ${levelOf(c) + 1} / ${lv + 1}`,
+        () => levelOf(c) >= lv),
+      stage('first', 'Le premier', 'Racheter ou briser un premier concurrent',
+        () => `Deux portes, onglet Concurrents. Le rachat : peser ${dec(TAKEOVER.size, 1)} fois sa valeur nette, puis une offre à ses actionnaires (de +${pctOf(TAKEOVER.offerMin)} à +${pctOf(TAKEOVER.offerMax)}, ${pctOf(TAKEOVER.fee)} de frais à chaque tentative) ; sa réputation et son infamie les retiennent. La créance : un concurrent endetté au-delà de sa limite de crédit se brise sans vote, par celui qui a le plus dépensé contre lui en un an (campagnes, chargeurs débauchés, dénonciations). Il a ${BREAK.graceDays} jours pour se redresser ; vous payez sa valeur nette + ${pctOf(TAKEOVER.offerMin)}, vous reprenez ses dettes, et vous perdez ${BREAK.virtue} de vertu. Chaque offre ou créance use une tentative accordée par vos actionnaires : promettez-leur des rachats à la réunion de juin, et tenez la promesse.`,
+        () => `Le niveau. … Correct. Maintenant, vos actionnaires : promettez-leur des rachats, et tenez. Ensuite, le premier. Le plus endetté tombe vite.`,
+        () => preyText(1),
+        () => R.out >= 1),
+      stage('all', 'Tous', 'Racheter ou briser tous vos concurrents',
+        () => `Chaque concurrent en moins rend les autres prudents : ils grandissent, gardent leur dette basse et vous frappent ensemble. Un concurrent qui pèse plus de ${pctOf(1 / TAKEOVER.size)} de votre valeur nette ne se rachète pas : poussez-le dans la dette, par des campagnes contre ses navires. Gardez la vôtre sous votre limite de crédit : la même porte s'ouvre contre vous.`,
+        () => `Un. … Ils ont compris. Ils vont emprunter moins, et vous frapper ensemble. Restez sous votre limite.`,
+        () => preyText(n)),
     ];
   }
   if (id === 'grace') {
@@ -443,7 +428,7 @@ export function advisorGoal(state, c) {
 
 // ---------- Max : un concurrent à 75 % d'une victoire, et comment le freiner ----------
 export const BLOCK_HOW = {
-  domination: 'Pour le freiner : reprenez-lui une mer (y charger plus de tonnes que lui, médaille 🚩). Une campagne contre ses navires y aide.',
+  get domination() { return `Pour le freiner : pesez plus de ${pctOf(1 / TAKEOVER.size)} de sa valeur nette, gardez votre dette sous votre limite de crédit, et frappez ses navires par des campagnes : endetté au-delà de sa limite, c'est lui qui se brise.`; },
   get reputation() { return `Pour le freiner : une campagne contre son image le fait retomber sous 100 ; s'il n'y revient pas en ${VICTORY.repHoldGrace} jours, son compte à rebours repart de zéro.`; },
   legend: 'Pour le freiner : prenez-lui un record. Un record tenu sur le papier se reprend par un coup honnête.',
   shadow: 'Pour le freiner : ruinez-le. Une faillite efface sa flotte fantôme (campagnes contre ses navires ou ses clients, à deux c\'est plus fort).',
@@ -523,7 +508,7 @@ const VOICE = {
   // navires qui déchargent ou attendent vides à quai, et un colis caché à bord compte comme un chargement.
   empty: {
     max: () => 'Faites travailler vos cargos, vraquiers et porte-conteneurs dans les deux sens, capitaine : dans Appareiller, le chiffre sur chaque port compte les contrats qui y attendent ce navire. Visez un port qui en a : le retour paie aussi le carburant et les escales. Pétroliers, gaziers, frigorifiques et transporteurs de voitures, eux, rentrent à vide : c\'est normal, leur contrat paie le retour.',
-    petruta: () => 'Faites revenir vos cargos, vraquiers et porte-conteneurs chargés. Dans Appareiller, le chiffre sur chaque port : les contrats qui y attendent ce navire. Un retour chargé paie son carburant, ses escales, et compte ses tonnes dans deux mers. … À vide, rien. Pétroliers, gaziers, frigorifiques et transporteurs de voitures, eux, rentrent à vide : leur contrat paie le retour.',
+    petruta: () => 'Faites revenir vos cargos, vraquiers et porte-conteneurs chargés. Dans Appareiller, le chiffre sur chaque port : les contrats qui y attendent ce navire. Un retour chargé paie son carburant et ses escales. … À vide, rien. Pétroliers, gaziers, frigorifiques et transporteurs de voitures, eux, rentrent à vide : leur contrat paie le retour.',
     grace: () => 'Une astuce pour vos cargos, vraquiers et porte-conteneurs : dans Appareiller, le chiffre sur chaque port compte les contrats qui y attendent votre navire. Choisissez un port qui en a, et chaque retour paiera son carburant et ses escales ! Vos pétroliers, gaziers, frigorifiques et transporteurs de voitures, eux, rentrent à vide, et c\'est très bien : leur contrat paie le retour.',
     leo: () => 'Mon secret, rien que pour vous : dans Appareiller, le chiffre sur chaque port compte les contrats qui y attendent le navire. Mes cargos, mes vraquiers et mes porte-conteneurs n\'ont jamais visé un port à zéro. Un retour chargé paie son carburant et ses escales. Mes pétroliers et mes gaziers, eux, rentraient à vide : leur contrat payait le retour.',
   },
@@ -610,10 +595,10 @@ const VOICE = {
 export function leadWhy(state, F) {
   const x = F.info, n = F.c.name, out = [];
   if (F.kind === 'domination') {
-    if (x.parts[0].key === 'buyout') return [`${n} a racheté ou dépassé tous ses concurrents.`];
-    out.push(!x.held ? `${n} charge plus que les autres dans plusieurs mers, sans en tenir encore une.`
-      : x.held === 1 ? `${n} tient déjà une des ${VICTORY.domSeas} mers de la victoire.` : `${n} tient ${x.held} des ${VICTORY.domSeas} mers de la victoire.`);
-    out.push(x.level >= 1 ? `Son bureau a déjà le niveau qui ouvre ${VICTORY.domSeas} mers.` : `Son bureau grandit vers le niveau qui ouvre ${VICTORY.domSeas} mers.`);
+    if (!x.left) return [`${n} a racheté ou brisé tous ses concurrents.`];
+    out.push(!x.held ? `${n} n'a encore racheté ni brisé personne, mais il grossit.`
+      : x.held === 1 ? `${n} a déjà racheté ou brisé un concurrent.` : `${n} a déjà racheté ou brisé ${x.held} concurrents.`);
+    out.push(x.level >= 1 ? 'Son bureau a le niveau des rachats.' : 'Son bureau grandit vers le niveau des rachats.');
   } else if (F.kind === 'legend') {
     out.push(!x.held ? `${n} ne tient encore aucun record, mais s'approche de plusieurs.`
       : x.held === 1 ? `${n} tient déjà un des ${VICTORY.legendRecords} records de la victoire.` : `${n} tient ${x.held} des ${VICTORY.legendRecords} records de la victoire.`);
@@ -654,7 +639,7 @@ const roadName = (p) => (p === 'riche' ? 'Le plus riche' : VICTORY_INFO[p].name)
 // '' : « Le plus riche », qui n'a pas de parts. Une part absente d'ici : l'étape en cours de la route.
 const LAG_MOVE = {
   riche: { '': () => 'Faites grossir votre valeur nette : des navires qui rapportent, des voyages chargés dans les deux sens, et des distinctions (chaque haut fait, record ou méfait tenu ajoute une part de vos actifs).' },
-  domination: { '1. Mers': () => 'Prenez une mer de plus : chargez-y plus de tonnes que son maître sur douze mois (la page de la médaille 🚩 montre chaque mer). Une mer par niveau de bureau : grossir ouvre la suivante.' },
+  domination: { 'Concurrents éliminés': () => `Grossissez jusqu'à peser ${dec(TAKEOVER.size, 1)} fois un concurrent, puis faites une offre à ses actionnaires (onglet Concurrents). Un concurrent endetté au-delà de sa limite se brise, par celui qui a le plus dépensé contre lui.` },
   reputation: {
     'Réputation': () => 'Remontez la plus basse de vos deux notes : votre réputation, c\'est elle. Des livraisons à l\'heure pour la confiance ; des cargaisons utiles, des aides d\'urgence et la vitesse réduite pour la vertu.',
     'Hauts faits': () => 'Visez les hauts faits les plus rapides : les aides d\'urgence livrées à temps, un chargeur tricheur dénoncé, des chargeurs fidèles (Bureau › Chargeurs). Chacun relève aussi le plafond de votre réputation.',
@@ -727,16 +712,17 @@ function pathTip(state, c) {
       ? `Mettez ces ${money(c.cash)} au travail, capitaine : au-delà de ${FLEET.free} navires, chaque navire de plus ajoute des frais de siège. Vendez un petit navire et achetez-en un plus gros : plus de cale, et pas un sou de frais en plus !`
       : `Mettez ces ${money(c.cash)} au travail, capitaine : un navire de plus, tant que les autres rapportent. L'argent qui dort en caisse, sans dette, ne rapporte rien !` };
   } else if (id === 'petruta') {
-    // Une mer à vous où un concurrent vous suit de près d'abord, sinon celle qui basculerait le plus vite vers vous.
-    const thin = seaShares(state).filter((r) => r.ruler === c.id).map((r) => ({ r, ch: seaChaser(state, r, c.id) }))
-      .filter((x) => x.ch && x.ch.k >= ADVISE.seaThin).sort((a, b) => b.ch.k - a.ch.k)[0];
-    if (thin) return { key: 'seaThin', text: `Des voyages chargés vers ${seaAt(thin.r.ix).name}. ${state.companies[thin.ch.co].name} y charge déjà ${pctOf(thin.ch.k)} de vos tonnes. … Ça ne tient pas.` };
-    const near = nearSea(state, c.id);
-    if (near && seaHeld(state, c.id) < seaCap(c)) {
-      const R = seaAt(near.ix), by = near.ruler != null ? state.companies[near.ruler] : null;
-      return { key: 'seaNear', text: by
-        ? `Des voyages chargés vers ${R.name}. Vous y chargez ${pctOf(seaReach(near, c.id))} des tonnes de ${by.name} ; plus que lui, et elle est à vous. … Elle est à prendre.`
-        : `Des voyages chargés vers ${R.name}. Vous y faites ${pctOf(seaShare(near, c.id))} des tonnes ; il en faut plus de la moitié. … Elle est à prendre.` };
+    // Votre dette d'abord (la porte s'ouvre aussi contre vous), puis un concurrent à briser, puis un qui s'en approche.
+    const mine = creditLimit(state, c), top = breakerOf(state, c);
+    if (top && c.debt > BREAK.watch * mine) return { key: 'ownDebt', text: overLimit(state, c)
+      ? `Votre dette. Elle dépasse votre limite de crédit, et ${top.c.name} a dépensé ${money(top.cost)} contre vous. Il peut vous briser. … Remboursez.`
+      : `Votre dette. Elle approche de votre limite de crédit, et ${top.c.name} a dépensé ${money(top.cost)} contre vous. … Remboursez avant qu'il ne puisse vous briser.` };
+    if (levelOf(c) >= TAKEOVER.minLevel && !ownBreak(state, c.id)) {
+      const over = activeCompanies(state).filter((r) => r.id !== c.id && overLimit(state, r));
+      const mineToBreak = over.find((r) => breakerOf(state, r)?.c === c);
+      if (mineToBreak) return { key: 'breakNow', text: `${mineToBreak.name} doit plus que sa limite de crédit, et c'est vous qui avez le plus dépensé contre elle. … La créance. Onglet Concurrents.` };
+      const race = over[0], who = race && breakerOf(state, race);
+      if (race && who) return { key: 'breakRace', text: `${race.name} doit plus que sa limite de crédit. ${who.c.name} a le plus dépensé contre elle : ${money(who.cost)}. … Dépassez-le. Une campagne contre ses navires.` };
     }
   } else if (id === 'grace') {
     // L'ordre des mers en Eaux troubles : ce que la compagnie peut faire pour le remonter (sim/order.js ORDER.moves).

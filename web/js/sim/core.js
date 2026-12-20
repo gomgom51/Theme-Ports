@@ -26,7 +26,7 @@ export const BOOK_LABELS = {
   interets: 'Intérêts bancaires',
   impots: 'Impôts',
   rachats: 'Rachats de compagnies',
-  mers: 'Droit de la mer et caisses des chargeurs',
+  mers: 'Droit de la mer et caisses des chargeurs', // 0.053-0.054 seulement (mers retirées en 0.055) : les comptes d'une partie de ces versions
   entrepot: 'Entrepôt',
   actionnaires: 'Part des actionnaires',
   divers: 'Divers',

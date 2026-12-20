@@ -5,6 +5,12 @@
 // - Chaque réunion : le verdict de l'exercice (tenue, juste, rompue), puis une promesse pour le suivant (un genre, un
 //   palier) ou aucune. Le palier fixe la limite de navires (au-delà, la part des actionnaires sur le bénéfice du mois)
 //   et le plafond de la banque. Le prêteur de l'ombre ignore le pacte (sim/core.js bankShare).
+// - Navires ou rachats (choix du propriétaire 2026-12-20 : « The right to try a buy out is earned during the share holder
+//   meeting… by delivering. The board will give you either boat slots, or buying attempts for next year. Not both ») :
+//   la promesse rapporte des navires de plus (dès la signature, comme avant) ou des tentatives de rachat (PACT.buys par
+//   palier), accordées seulement à la réunion suivante, si elle est tenue (une de moins si elle est juste, aucune si elle
+//   est rompue), et valables jusqu'à la réunion d'après. Un rachat ne se défait pas : il ne s'accorde qu'après les
+//   résultats. Une tentative : une offre aux actionnaires d'un concurrent, acceptée ou non, ou une créance (sim/takeover.js).
 // La réunion du 30 juin se tient au premier jour de juillet, une fois le mois de juin compté (game.daily).
 import { HOURS_PER_DAY, dateOf } from './util.js';
 import { assetWorth, shipsOf, book, bookTotal, changeTrust, news, cargoLoans } from './core.js';
@@ -34,7 +40,10 @@ export const PACT = {
   short: 0.75, repHigh: 70, repLow: 30, repKept: 0.9,
   missShips: 1, missBank: 0.15, brokenTrust: 5, makeGood: 1.5,
   cut: 0.06, month: 6, letters: { 0: 6, 3: 3 }, provide: 2, pickDays: 7,
+  buys: [1, 2, 3],      // tentatives de rachat d'une promesse « rachats » tenue, par palier (une de moins si elle est juste)
+  aiSight: 0.8,         // l'ordinateur sans dirigeant promet des rachats quand un concurrent est à 80 % de la taille requise
 };
+export const REWARDS = ['ships', 'buys'];
 export const PACT_KINDS = ['profit', 'respect', 'dividend', 'honours'];
 export const KIND_NAMES = { profit: 'bénéfice', respect: 'respect', dividend: 'dividende', honours: 'honneurs' };
 export const GRADE_NAMES = { kept: 'tenue', short: 'juste', broken: 'rompue' };
@@ -44,6 +53,7 @@ const snap = (state, c) => ({ t: state.t, worth: Math.max(1e6, assetWorth(state,
 const empty = () => ({ profit: 0, paid: 0, hold: false, wrote: {}, open: null }); // un exercice qui s'ouvre
 export const newPact = (state, c) => ({
   stage: 'charter', limit: PACT.charter, prevLimit: PACT.charter, bank: PACT.floor, kind: null, tier: null,
+  reward: 'ships', buys: 0, // ce que rapporte la promesse en cours ; tentatives de rachat accordées jusqu'à la prochaine réunion
   start: snap(state, c), last: null, chain: null, watch: false, pen: { ships: 0, bank: 0 }, ...empty(),
   over: 0, days: 0, lastCut: null, // navires-jours au-delà de la limite ce mois-ci, et la part prise le mois dernier
 });
@@ -56,6 +66,10 @@ export function legacyPact(state, c) {
 
 // Navires que la compagnie peut avoir sans payer la part des actionnaires (ai.js, brains/base.js, l'écran).
 export const pactRoom = (c) => c.pact?.limit ?? Infinity;
+// Tentatives de rachat qu'il reste à la compagnie jusqu'à la prochaine réunion (sans pacte : aucune limite).
+export const buysLeft = (c) => (c.pact ? c.pact.buys || 0 : Infinity);
+// Tentatives qu'accorde, à la réunion, une promesse « rachats » d'un palier selon son verdict final (outcome).
+export const buysFor = (grade, tier) => (grade === 'kept' ? PACT.buys[tier] : grade === 'short' ? Math.max(0, PACT.buys[tier] - 1) : 0);
 // Part du bénéfice du mois prise pour k navires au-delà de la limite (k peut être une moyenne du mois) : jamais plus que
 // le bénéfice entier.
 export const cutShare = (k) => (k > 0 ? Math.min(1, PACT.cut * k * (k + 1) / 2) : 0);
@@ -82,10 +96,11 @@ export function outcome(c, verdict, makeGood = false) {
 }
 // Ce qu'un palier donnerait (navires de plus, plafond), d'après un verdict appliqué (outcome) : sanction et mise sous
 // surveillance comprises, réputation lue aujourd'hui.
-export function tierGives(c, tier, o) {
+// reward 'buys' : pas de navire de plus ; les tentatives viendront à la réunion suivante, si la promesse est tenue.
+export function tierGives(c, tier, o, reward = 'ships') {
   const T = PACT.tiers[tier];
-  const ships = o.watch ? 0 : Math.max(0, T.ships - o.pen.ships + repShips(c));
-  return { ships, bank: Math.max(PACT.floor, T.bank - o.pen.bank) };
+  const ships = reward === 'buys' || o.watch ? 0 : Math.max(0, T.ships - o.pen.ships + repShips(c));
+  return { ships, bank: Math.max(PACT.floor, T.bank - o.pen.bank), buys: reward === 'buys' ? PACT.buys[tier] : 0 };
 }
 // La promesse d'un genre et d'un palier, chiffrée pour cette compagnie (worth : valeur des actifs au départ).
 export function goalOf(kind, tier, worth, hold) {
@@ -178,7 +193,7 @@ function judge(state, c) {
     P.paid = pay;
   }
   const p = progress(state, c, true), grade = gradeOf(c, p);
-  return { grade, kind: P.kind, tier: P.tier, have: p.have, need: p.need, ratio: p.ratio, hold: !!p.hold, money: !!p.money, makeGood: makeGoodPrice(P, p, grade) };
+  return { grade, kind: P.kind, tier: P.tier, reward: P.reward || 'ships', have: p.have, need: p.need, ratio: p.ratio, hold: !!p.hold, money: !!p.money, makeGood: makeGoodPrice(P, p, grade) };
 }
 // Ce que la compagnie a fait de l'exercice clos, pour chaque genre de promesse : ce que montre la réunion (« l'an
 // dernier »), et ce que lit l'ordinateur pour choisir. Bénéfice et trésorerie en part des actifs d'aujourd'hui, la base
@@ -219,53 +234,60 @@ function meeting(state, c, notes) {
   }
   // L'ordinateur : il dédommage s'il en a largement les moyens, puis choisit d'après son exercice clos.
   const pay = verdict?.makeGood != null && netCashOf(state, c) >= verdict.makeGood * 2 && c.cash >= verdict.makeGood;
-  settle(state, c, { verdict, start, makeGood: pay, ...aiPick(c, stats) });
+  settle(state, c, { verdict, start, makeGood: pay, ...aiPick(state, c, stats) });
 }
 // Choix de l'ordinateur sans dirigeant (lu de son propre exercice, sans bascule à date fixe) : le palier le plus haut
-// qu'il aurait tenu, dans le genre qui lui ressemble à palier égal ; aucune promesse s'il n'aurait rien tenu. Les
+// qu'il aurait tenu, dans le genre qui lui ressemble à palier égal ; aucune promesse s'il n'aurait rien tenu. Une
+// conquérante promet des rachats quand un concurrent est en vue (PACT.aiSight de la taille requise : sizeOk). Les
 // dirigeants et les joueurs experts choisissent avec leur armateur (sim/brains/base.js pact, doc 16).
 const TASTE = { conquerant: 'profit', vertueux: 'respect', ombre: 'honours', batisseur: 'honours' };
-function aiPick(c, stats) {
+let sizeOk = () => false; // posé par sim/takeover.js (pas d'import dans ce sens : takeover.js lit le pacte)
+export const setBuySight = (fn) => { sizeOk = fn; };
+function aiPick(state, c, stats) {
   const first = TASTE[c.ai?.leaning], order = [first, ...PACT_KINDS.filter((k) => k !== first)].filter(Boolean);
+  const reward = c.ai?.leaning === 'conquerant' && sizeOk(state, c, PACT.aiSight) ? 'buys' : 'ships';
   for (let tier = c.pact.watch ? 0 : 2; tier >= 0; tier--) {
     const kind = order.find((k) => !risky(k, tier, stats));
-    if (kind) return { kind, tier };
+    if (kind) return { kind, tier, reward };
   }
   return { kind: null, tier: null };
 }
 // La réunion se clôt : dédommagement éventuel, verdict appliqué, nouveau pacte signé (ou aucune promesse).
-function settle(state, c, { verdict, start, makeGood = false, kind = null, tier = null }) {
+function settle(state, c, { verdict, start, makeGood = false, kind = null, tier = null, reward = 'ships' }) {
   const P = c.pact, pay = !!makeGood && verdict?.makeGood != null && verdict.grade === 'broken' && c.cash >= verdict.makeGood;
   const o = outcome(c, verdict, pay);
+  // Les tentatives de rachat : celles de l'an passé expirent ; une promesse « rachats » jugée en accorde selon son verdict.
+  P.buys = verdict?.reward === 'buys' ? buysFor(o.grade, verdict.tier) : 0;
   if (pay) book(state, c, -verdict.makeGood, 'actionnaires');
   if (o.grade === 'broken') {
     changeTrust(c, -PACT.brokenTrust, 'promesse rompue');
     news(state, `${c.name} manque la promesse faite à ses actionnaires : ses limites baissent.`, { company: c.id, kind: 'event' });
   }
   P.chain = o.grade;
-  if (o.grade) P.last = { grade: o.grade, kind: verdict.kind, tier: verdict.tier, have: verdict.have, need: verdict.need, hold: verdict.hold, money: verdict.money, paid: pay ? verdict.makeGood : 0, year: dateOf(state.t).getUTCFullYear() };
+  if (o.grade) P.last = { grade: o.grade, kind: verdict.kind, tier: verdict.tier, reward: verdict.reward, buys: P.buys, have: verdict.have, need: verdict.need, hold: verdict.hold, money: verdict.money, paid: pay ? verdict.makeGood : 0, year: dateOf(state.t).getUTCFullYear() };
   P.pen = o.pen; P.watch = o.watch;
   if (o.watch && tier != null) tier = 0; // sous surveillance : le palier prudent seulement
   P.stage = 'pact';
   P.prevLimit = o.base;
-  if (kind == null) Object.assign(P, { kind: null, tier: null, limit: o.base, bank: PACT.floor }); // la sanction attend la prochaine promesse
+  if (kind == null) Object.assign(P, { kind: null, tier: null, reward: 'ships', limit: o.base, bank: PACT.floor }); // la sanction attend la prochaine promesse
   else {
-    const G = tierGives(c, tier, o);
-    Object.assign(P, { kind, tier, limit: o.base + G.ships, bank: G.bank, pen: { ships: 0, bank: 0 } });
+    const G = tierGives(c, tier, o, reward);
+    // Une promesse « rachats » laisse la sanction d'un verdict juste ou rompu (navires de moins) au prochain pacte à navires.
+    Object.assign(P, { kind, tier, reward, limit: o.base + G.ships, bank: G.bank, pen: reward === 'buys' ? { ships: o.pen.ships, bank: 0 } : { ships: 0, bank: 0 } });
   }
   Object.assign(P, empty(), { start: start || snap(state, c) });
   P.hold = kind === 'respect' && P.start.rep >= PACT.holdFrom;
   return o.grade;
 }
 // Le choix du joueur, à la réunion (ui/pact.js) : verdict appliqué, promesse signée pour l'exercice.
-export function pickPact(state, cid, { kind = null, tier = null, makeGood = false } = {}) {
+export function pickPact(state, cid, { kind = null, tier = null, makeGood = false, reward = 'ships' } = {}) {
   const c = state.companies[cid], P = c?.pact;
   if (!P?.open) return { ok: false, msg: 'Pas de réunion en cours.' };
-  if (kind != null && (!PACT_KINDS.includes(kind) || !PACT.tiers[tier])) return { ok: false, msg: 'Promesse inconnue.' };
+  if (kind != null && (!PACT_KINDS.includes(kind) || !PACT.tiers[tier] || !REWARDS.includes(reward))) return { ok: false, msg: 'Promesse inconnue.' };
   if (makeGood && P.open.verdict?.makeGood != null && c.cash < P.open.verdict.makeGood) return { ok: false, msg: 'Pas assez de trésorerie pour dédommager.' };
   const { verdict, start } = P.open;
-  settle(state, c, { verdict, start, makeGood, kind, tier });
-  return { ok: true };
+  settle(state, c, { verdict, start, makeGood, kind, tier, reward });
+  return { ok: true, buys: P.buys };
 }
 
 // ---------- Chaque jour ----------

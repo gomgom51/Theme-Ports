@@ -6,10 +6,10 @@
 // cap (sim/course.js) et au conseiller qui dit qui mène (sim/advisors.js). Les alertes officielles à 75 et 90 % (règle
 // n° 1) restent sur les médailles ; un dirigeant de l'ordinateur les dit de sa voix (sim/leadersay.js).
 //
-// « Seul maître à bord » (le propriétaire : « toutes les mers en %, et le niveau du joueur, la clé pour pouvoir gagner ») :
-// chaque mer en % (tenue : 100 ; sinon ses tonnes rapportées à ce qu'il faut pour la prendre, seaReach), la moyenne des
-// VICTORY.domSeas meilleures ; le niveau de bureau vers celui qui ouvre ces mers (une mer par niveau), au prorata des
-// actifs vers le niveau suivant ; le compte à rebours. Racheter tout le monde : 100.
+// « Seul maître à bord » (racheter ou briser tout le monde, 2026-12-20) : le niveau de bureau vers celui qui ouvre les
+// rachats (TAKEOVER.minLevel), au prorata des actifs vers le niveau suivant ; chaque concurrent en course en % (sorti : 100 ;
+// sinon sa taille vers celle qui permet de le racheter, sizeGauge, ou presque 100 quand une offre ou une créance de la
+// compagnie l'attend), la moyenne. Tout le monde sorti : 100.
 // « Compagnie légendaire » : chaque record en % (tenu : 100 ; libre : sa valeur rapportée au seuil ; tenu par un autre :
 // sa valeur ou sa part solide rapportée à ce qu'il faut pour le prendre), la moyenne des VICTORY.legendRecords meilleurs ;
 // le compte à rebours.
@@ -23,7 +23,7 @@ import { HOURS_PER_DAY } from './util.js';
 import { assetWorth, levelOf, infamyTotal } from './core.js';
 import { OFFICE_TIERS } from '../data/offices.js';
 import { VICTORY, VICTORY_KINDS, victoryOn, activeCompanies, dominationRivals, shadowLead } from './victory.js';
-import { seaShares, seaReach, seaCap } from './seas.js';
+import { TAKEOVER, sizeGauge, pendingBid, breakOf } from './takeover.js';
 import { RECORDS, RECORD_IDS, recordHolder, recordSolid, stealFloor, DEEDS, DEED_IDS, hon } from './honours.js';
 import { DARK_FLAGS, starIn } from './mafia.js';
 import { BLACKLIST } from './shadow.js';
@@ -46,9 +46,11 @@ export function levelReach(state, c, want) {
   return clamp01((k + f) / want);
 }
 
-// Les sept mers en % pour une compagnie (tenue : 1 ; sinon seaReach, sous 1), dans l'ordre de SEA_IDS.
-export function seaPct(state, c) {
-  return seaShares(state).map((row) => (row.ruler === c.id ? 1 : Math.min(0.99, seaReach(row, c.id))));
+// Chaque concurrent en course en % pour une compagnie (« Seul maître à bord ») : sorti (racheté, brisé, en faillite), 1 ;
+// une offre ou une créance de la compagnie sur lui, 0,95 ; sinon sa taille vers celle du rachat (sizeGauge), sous 1.
+export function rivalReach(state, c) {
+  return dominationRivals(state, c).counted.map((r) => ({ id: r.id, frac: r.bankrupt ? 1
+    : pendingBid(state, r.id)?.by === c.id || breakOf(state, r.id)?.by === c.id ? 0.95 : Math.min(0.9, sizeGauge(state, c, r)) }));
 }
 
 // Un record en % pour une compagnie : tenu, 1 ; libre, sa valeur rapportée au seuil ; tenu par un autre, le meilleur des
@@ -65,27 +67,24 @@ export function recordReach(state, id, c) {
 
 // Le compte à rebours d'un chemin, de 0 à 1.
 function holdOf(state, c, kind) {
-  const since = kind === 'domination' ? c.domHold?.since : kind === 'reputation' ? c.repHold?.since
-    : kind === 'legend' ? c.legendHold?.since : state.shadowHold?.since;
+  const since = kind === 'reputation' ? c.repHold?.since : kind === 'legend' ? c.legendHold?.since : state.shadowHold?.since;
   if (since == null || (kind === 'shadow' && !(c.blacklisted && state.shadowHold))) return 0;
-  const days = { domination: VICTORY.domHoldDays, reputation: VICTORY.repHoldDays, legend: VICTORY.legendHoldDays, shadow: VICTORY.shadowHoldDays }[kind];
+  const days = { reputation: VICTORY.repHoldDays, legend: VICTORY.legendHoldDays, shadow: VICTORY.shadowHoldDays }[kind];
   return clamp01((state.t - since) / D / days);
 }
 
 // Proche de quoi, et pourquoi : { frac, parts: [{ key, frac }], … le détail de chaque chemin }. null : chemin fermé.
 export function closeness(state, c, kind) {
   if (!victoryOn(state, kind) || c.bankrupt) return null;
-  const hold = holdOf(state, c, kind);
   if (kind === 'domination') {
-    const r = dominationRivals(state, c);
-    const seas = seaPct(state, c);
-    const top = best(seas, VICTORY.domSeas);
-    const level = levelReach(state, c, VICTORY.domSeas - 1); // une mer par niveau (seaCap) : le niveau 5 (index 4) pour cinq mers
-    const held = seas.filter((x) => x >= 1).length;
-    if (r.counted.length && !r.left.length) return { kind, frac: 1, parts: [{ key: 'buyout', frac: 1 }], seas, held, level, cap: seaCap(c) };
-    const parts = [{ key: 'seas', frac: top }, { key: 'level', frac: level }, { key: 'hold', frac: hold }];
-    return { kind, frac: avg(parts.map((p) => p.frac)), parts, seas, held, level, cap: seaCap(c) };
+    const r = dominationRivals(state, c), rivals = rivalReach(state, c);
+    const level = levelReach(state, c, TAKEOVER.minLevel);
+    const held = r.out; // concurrents sortis de la course
+    if (r.counted.length && !r.left.length) return { kind, frac: 1, parts: [{ key: 'rivals', frac: 1 }], rivals, held, left: 0, level };
+    const parts = [{ key: 'level', frac: level }, { key: 'rivals', frac: avg(rivals.map((x) => x.frac)) }];
+    return { kind, frac: avg(parts.map((p) => p.frac)), parts, rivals, held, left: r.left.length, level };
   }
+  const hold = holdOf(state, c, kind);
   if (kind === 'legend') {
     const recs = RECORD_IDS.map((id) => ({ id, frac: recordReach(state, id, c) }));
     const top = best(recs.map((r) => r.frac), VICTORY.legendRecords);
@@ -110,9 +109,8 @@ export function closeness(state, c, kind) {
 }
 
 // L'échelle sans sa part « compte à rebours » (hold) : à 1, le chemin est fait et son compte à rebours part. Ce que lisent
-// les cerveaux pour contrer (threatTo early, sim/brains/counter.js) : avec la tenue dans la moyenne, le maître des mers
-// plafonnait à 0,67 avant son compte à rebours et la légende à 0,5, si bien que les contres partaient avec lui, quand il
-// fallait deux fois ses tonnes du mois pour lui reprendre une mer en six mois (lu sur les parties du 2026-12-19). Les
+// les cerveaux pour contrer (threatTo early, sim/brains/counter.js) : avec la tenue dans la moyenne, la légende plafonnait
+// à 0,5 avant son compte à rebours, si bien que les contres partaient avec lui (lu sur les parties du 2026-12-19). Les
 // avertissements du joueur gardent l'échelle entière.
 export function beforeClock(x) {
   const P = x.parts.filter((p) => p.key !== 'hold');

@@ -17,7 +17,7 @@ import { getLang, tr, frenchGrammar, registerNames } from '../i18n.js';
 import { formatDate } from '../sim/util.js';
 import { pctOf } from '../sim/format.js';
 import { VICTORY, VICTORY_INFO } from '../sim/victory.js';
-import { SEAS } from '../sim/regions.js';
+import { TAKEOVER } from '../sim/takeover.js';
 import { RECORD_IDS } from '../sim/honours.js';
 import { COURSE_WORDS } from '../sim/course.js';
 import { threatTo } from '../sim/closeness.js';
@@ -38,11 +38,11 @@ export const ADVISOR_INFO = {
   // Petruța Marinescu, capitaine du port de Constanța (choix du propriétaire 2026-12-15, elle remplace le prince Zafir) :
   // une quarantaine d'années, roumaine, a travaillé sur tous les continents ; peu de mots, des silences, rarement
   // positive, toujours juste. « DG » vient de « Degetul » (le doigt qui fait bouger tout le port) ; « Bine » est son plus
-  // grand compliment.
+  // grand compliment. Sa devise suit la victoire (2026-12-20 : racheter ou briser, à la place des mers).
   petruta: {
-    name: 'Petruța Marinescu', first: 'Petruța', nick: 'DG', role: 'Votre conseillère · dominer les mers',
-    line: 'Une mer ne s\'achète pas. Elle se tient.',
-    greet: 'Petruța. Capitainerie de Constanța. … J\'ai vu toutes les mers. Elles obéissent à ceux qui y passent chargés.',
+    name: 'Petruța Marinescu', first: 'Petruța', nick: 'DG', role: 'Votre conseillère · seul maître à bord',
+    line: 'Une compagnie s\'achète. Ou se brise.',
+    greet: 'Petruța. Capitainerie de Constanța. … J\'ai vu couler des compagnies plus grosses que la vôtre. Toujours la même chose : la dette.',
   },
   grace: {
     // Membre du conseil maritime (choix du propriétaire 2026-12-09) ; un seul « Conseil » dans son surnom (le rail et la
@@ -70,7 +70,7 @@ const pathIcon = (path) => (path === 'riche' ? '💰' : VICTORY_INFO[path].icon)
 // La règle de la victoire en une ligne (carte de choix) et en entier (carte du conseiller) ; les nombres viennent de VICTORY.
 const pathRule = (path) => ({
   riche: 'Si personne n\'a gagné à la date limite, la plus grosse fortune l\'emporte.',
-  domination: `${VICTORY.domSeas} des ${SEAS.length} mers du monde en même temps, gardées ${months(VICTORY.domHoldDays)} mois.`,
+  domination: `Racheter ou briser tous vos concurrents, dès le niveau ${TAKEOVER.minLevel + 1}.`,
   reputation: `Réputation 100, ${VICTORY.repDeeds} hauts faits et le niveau ${VICTORY.repLevel + 1}, tenue ${months(VICTORY.repHoldDays)} mois.`,
   legend: `${VICTORY.legendRecords} des ${RECORD_IDS.length} records en même temps, gardés ${months(VICTORY.legendHoldDays)} mois.`,
   shadow: `Sur la liste noire, ✮4 dans les quatre pays sous embargo, puis l'ordre des mers à ${VICTORY.shadowOrder}, tenu ${months(VICTORY.shadowHoldDays)} mois.`,
