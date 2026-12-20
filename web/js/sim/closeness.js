@@ -68,7 +68,10 @@ function measure(state, c) {
   const v = { assets: assetWorth(state, c.id), cash: netCash(state, c), debt: c.debt || 0, limit: creditLimit(state, c),
     rep: c.reputation ?? 50, infamy: infamyTotal(c), order: orderOf(state) };
   for (const id of DEED_IDS) v[`d.${id}`] = clamp01(DEEDS[id].progress(state, c).frac);
-  for (const id of RECORD_IDS) v[`r.${id}`] = RECORDS[id].value(state, c); // les voyages pour de vrai et les navires gardés (X1)
+  for (const id of RECORD_IDS) {
+    v[`r.${id}`] = RECORDS[id].value(state, c); // les voyages pour de vrai et les navires gardés (X1)
+    if (RECORDS[id].progress) v[`p.${id}`] = clamp01(RECORDS[id].progress(state, c).frac); // sa jauge sous le seuil
+  }
   v.clean = (state.t - (hon(c).cleanSince || 0)) / D; // jours sans incident (« Sans tache »)
   for (const f of DARK_FLAGS) v[`m.${f}`] = missionsIn(c, f);
   return v;
@@ -94,6 +97,17 @@ function paceOf(state, c, key, min = 0.9) {
   const p = old ? (liveOf(state, c)[key] - old.v[key]) / ((state.t - old.t) / D) : null;
   M.pace.set(k, p);
   return p;
+}
+// Le rythme d'une valeur depuis un moment t0 (une enquête, un doute semé, une étoile tombée) : depuis le premier relevé
+// qui le suit, s'il a un mois ; sinon celui des ROAD.months mois d'avant t0 (la chute elle-même ne fait pas le rythme de la
+// remontée). null : pas de relevé.
+function paceAround(state, c, key, t0) {
+  const L = (c.closeLog || []).filter((e) => e.v?.[key] != null);
+  const after = L.find((e) => e.t >= t0 && state.t - e.t >= 0.9 * MONTH);
+  if (after) return (liveOf(state, c)[key] - after.v[key]) / ((state.t - after.t) / D);
+  const pre = L.filter((e) => e.t < t0 && t0 - e.t <= (ROAD.months + 0.5) * MONTH);
+  if (pre.length < 2 || pre[pre.length - 1].t - pre[0].t < 0.9 * MONTH) return null;
+  return (pre[pre.length - 1].v[key] - pre[0].v[key]) / ((pre[pre.length - 1].t - pre[0].t) / D);
 }
 // Le meilleur rythme qu'une compagnie de la partie a montré sur cette valeur : celui gardé pour la partie (sur six mois
 // au moins), sinon le meilleur d'aujourd'hui (dès un mois de relevé). 0 : personne ne la fait monter.
@@ -137,13 +151,33 @@ function leg(key, { id = null, have = 0, need = 1, from = 0, mine = null, ref = 
   const span = Math.max(1e-9, need - from), left = need - have;
   return { key, id, frac: done ? 1 : clamp01((have - from) / span), days: done || left <= 0 ? 0 : mine > 0 ? left / mine : Infinity, len: ref > 0 ? span / ref : null };
 }
-// Le compte à rebours d'un chemin : sa longueur est celle de la règle.
+// Où en est la preuve d'une enquête sur un record (« Contester un record », QG stratégique, PR 311 : sim/warroom.js
+// proofProgress) : posé par warroom.js (setProof), qui lit déjà ce module ; sans lui, une enquête ouverte n'a pas de date.
+let proofOf = null;
+export function setProof(fn) { proofOf = fn; }
+// Le compte à rebours d'un chemin : sa longueur est celle de la règle. Il attend au lieu de repartir de zéro (QG
+// stratégique, PR 311, les champs lus comme sim/victory.js les lit) : la légende, tant qu'une enquête est ouverte sur un
+// de ses records (wait : le temps de refaire la preuve, au rythme de la preuve depuis l'ouverture, pendant que les
+// records se font : le compte à rebours part quand les deux sont faits) ; la flotte fantôme,
+// tant qu'une étoile tombée n'est pas regagnée (le temps de la regagner est dans ses parts « stars ») ; la réputation, tant
+// que le doute semé la tient sous 100 (le temps d'y revenir est dans sa part « rep »).
 function holdLeg(state, c, kind) {
   const days = { reputation: VICTORY.repHoldDays, legend: VICTORY.legendHoldDays, shadow: VICTORY.shadowHoldDays }[kind];
   const since = kind === 'reputation' ? c.repHold?.since : kind === 'legend' ? c.legendHold?.since
-    : state.shadowHold && shadowReady(c) ? state.shadowHold.since : null;
+    : state.shadowHold && (shadowReady(c) || (c.blacklisted && (c.contactDebt || []).some((d) => starIn(c, d.flag) < d.back))) ? state.shadowHold.since : null;
   const held = since == null ? 0 : Math.min(days, (state.t - since) / D);
-  return { key: 'hold', id: null, frac: held / days, days: days - held, len: days };
+  const wait = kind === 'legend' ? proofWait(state, c) : 0;
+  return { key: 'hold', id: null, frac: held / days, days: days - held, len: days, ...(wait ? { wait } : {}) }; // wait : en même temps que les records
+}
+function proofWait(state, c) {
+  let w = 0;
+  for (const [id, k] of Object.entries(c.contests || {})) {
+    if (!k || k.done || recordHolder(state, id)?.holder !== c.id) continue;
+    const pr = proofOf?.(state, c, id, k), age = (state.t - k.t) / D;
+    const pace = pr && age >= 0.9 * 30.4 ? pr.have / age : 0;
+    w = Math.max(w, !pr ? Infinity : pr.have >= pr.need ? 0 : pace > 0 ? (pr.need - pr.have) / pace : Infinity);
+  }
+  return w;
 }
 // La longueur de chaque part (au plus la partie entière ; une part que personne ne fait monter : la partie entière, ou,
 // faite, la longueur du milieu des autres), puis le % : la part de la route faite, chaque part pesant sa longueur.
@@ -193,11 +227,24 @@ const against = (mine, theirs) => (mine == null ? null : mine - Math.max(0, thei
 function recordLeg(state, c, id) {
   const R = RECORDS[id], h = recordHolder(state, id), r = `r.${id}`;
   if (h?.holder === c.id) return leg('record', { id, need: R.min(), ref: refOf(state, r), done: true });
+  if (R.progress && R.value(state, c) < R.min()) return gateLeg(state, c, id, h);
   if (!h) return leg('record', { id, have: R.value(state, c), need: R.min(), mine: paceOf(state, c, r), ref: refOf(state, r) });
   const o = state.companies[h.holder], alive = !!o && !o.bankrupt;
   if (R.binary && alive) return { key: 'record', id, frac: 0, days: Infinity, len: null };
   const theirs = alive && liveOf(state, o)[r] >= h.value ? paceOf(state, o, r) : 0; // sous sa valeur gardée, il ne la fait pas monter
   return leg('record', { id, have: R.value(state, c), need: Math.max(R.min(), h.value + (R.binary ? 0 : 1)), mine: against(paceOf(state, c, r), theirs), ref: refOf(state, r) });
+}
+// Un record qui se compte d'abord autrement que sa valeur (RECORDS[id].progress : « Tout l'avenir à bord », six
+// marchandises d'avenir transportées avant que compte le tonnage, PR 309) : sous le seuil, sa propre jauge, à son rythme.
+// Libre, elle suffit (le seuil franchi, le record est pris). Tenu par un autre, il reste ensuite à faire plus que lui
+// (sa valeur gardée plus un, au rythme du meilleur de la partie pour la longueur) : la part enchaîne les deux, et sa
+// date attend que la valeur de la compagnie bouge (avant, son rythme n'existe pas : jamais).
+function gateLeg(state, c, id, h) {
+  const p = `p.${id}`, g = leg('record', { id, have: liveOf(state, c)[p], mine: paceOf(state, c, p), ref: refOf(state, p) });
+  if (!h) return g;
+  const ref = refOf(state, `r.${id}`), len2 = ref > 0 ? (h.value + 1) / ref : null;
+  const len = g.len != null && len2 != null ? g.len + len2 : null;
+  return { key: 'record', id, frac: len ? (g.len * g.frac) / len : g.frac / 2, days: Infinity, len };
 }
 // Un record en % pour une compagnie (la part d'un record dans sa route) : lu par les cerveaux qui choisissent le record
 // à prendre ou à reprendre (sim/brains/legend.js, sim/brains/counter.js).
@@ -218,7 +265,7 @@ function legendRoad(state, c) {
   const all = RECORD_IDS.map((id) => recordLeg(state, c, id)), hold = holdLeg(state, c, 'legend');
   weigh(state, [...all, hold]);
   const slots = all.flatMap((l) => Array(recordWeight(l.id)).fill(l)), top = nearest(slots, VICTORY.legendRecords);
-  const S = share([{ legs: slots, k: VICTORY.legendRecords }, { legs: [hold] }]), T = kth(slots, VICTORY.legendRecords), eta = latest(top) + hold.days;
+  const S = share([{ legs: slots, k: VICTORY.legendRecords }, { legs: [hold] }]), T = kth(slots, VICTORY.legendRecords), eta = Math.max(latest(top), hold.wait || 0) + hold.days;
   return { frac: timePct(state, S.p, T + hold.len, eta), pre: timePct(state, S.p0, T, latest(top)), eta, parts: [...new Set(top), hold],
     records: all.map((l) => ({ id: l.id, frac: l.frac, days: l.days })), held: recordCount(state, c.id) };
 }
@@ -248,6 +295,7 @@ function repRoad(state, c) {
   const top = nearest(deeds, VICTORY.repDeeds), rep = c.reputation ?? 50, cap = Math.min(100, repCap(c));
   const r = leg('rep', { have: rep, need: 100, from: 50, mine: paceOf(state, c, 'rep'), ref: refOf(state, 'rep'), done: !!c.repHold });
   if (!c.repHold) { const mine = paceOf(state, c, 'rep'); r.days = rep >= cap - 0.5 ? 0 : mine > 0 ? (cap - rep) / mine : Infinity; }
+  else if (c.doubt && rep < 100) { const mine = paceAround(state, c, 'rep', c.doubt.t); r.frac = clamp01((rep - 50) / 50); r.days = mine > 0 ? (100 - rep) / mine : Infinity; } // doute semé (PR 311) : le compte à rebours attend son retour à 100
   const hold = holdLeg(state, c, 'reputation');
   weigh(state, [level, ...deeds, r, hold]);
   const S = share([{ legs: [level] }, { legs: deeds, k: VICTORY.repDeeds }, { legs: [r] }, { legs: [hold] }]);
@@ -302,11 +350,15 @@ function rivalRoute(state, c, r, level) {
   const after = Math.max(gap(reprieveOf(state, r)?.until), gap(bidWaitOf(state, c, r.id)));
   const g = growthOf(state, c), gr = growthOf(state, r), best = refGrowth(state);
   const ratio = Math.max(0.01, steadyRatio(state, c, r)), cashNow = steadyCash(state, c);
-  const k = OFFERS.find((x) => takeoverOdds(state, c, r, x).p >= TAKEOVER.aiOdds) ?? TAKEOVER.offerMax, p = takeoverOdds(state, c, r, k).p;
+  // Les chances sans « Barrer ses rachats » (QG stratégique, PR 311 : la part 'barred', sur le seul prochain vote) : l'offre
+  // se choisit sur elles ; le prochain vote les prend avec la part barrée s'il tombe avant sa fin, les suivants sans.
+  const odds = (x) => { const o = takeoverOdds(state, c, r, x), bar = o.parts.find((y) => y.key === 'barred')?.v || 0; return { p: o.p, p0: bar ? Math.max(0, Math.min(TAKEOVER.odds.max, o.raw - bar)) : o.p }; };
+  const k = OFFERS.find((x) => odds(x).p0 >= TAKEOVER.aiOdds) ?? TAKEOVER.offerMax, { p: pBar, p0: p } = odds(k);
   const price = takeoverPrice(state, r, c, k) + takeoverFee(state, r), cashMine = earnOf(state, c), cashRef = Math.max(TAKEOVER.minWorth, liveOf(state, c).assets) * best; // ce que ses actifs rapporteraient à la plus forte croissance du monde
   const size = leg('size', { id: r.id, have: Math.log(ratio), need: Math.log(TAKEOVER.size), mine: g == null || gr == null ? null : g - gr, ref: best, done: sizeRatio(state, c, r) >= TAKEOVER.size }); // longueur : distancer un concurrent qui ne grandirait pas, à la plus forte croissance (son rythme moins le sien, 0 quand il est le plus rapide, donnait la partie entière)
   const cash = leg('cash', { id: r.id, have: cashNow, need: price, mine: cashMine, ref: cashRef });
-  const wait = r.human ? TAKEOVER.bidDays : TAKEOVER.voteDays, tries = p > 0 ? 1 / p : Infinity;
+  const p1 = pBar < p && (c.voteMalus?.until ?? 0) > t + Math.max(level.days, size.days, cash.days, after) * D ? pBar : p;
+  const wait = r.human ? TAKEOVER.bidDays : TAKEOVER.voteDays, tries = p > 0 ? 1 + (1 - p1) / p : Infinity;
   const bid = pendingBid(state, r.id), mineBid = bid?.by === c.id;
   const voteLen = wait + (tries - 1) * (TAKEOVER.waitDays + wait);
   const vote = { key: 'vote', id: r.id, frac: mineBid ? clamp01((t - bid.t) / Math.max(1, bid.until - bid.t)) : 0,

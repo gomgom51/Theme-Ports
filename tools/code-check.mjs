@@ -21,7 +21,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const WEB = join(ROOT, 'web/js');
 // Exports gardés exprès alors que rien ne les importe (avec la raison).
-const KEEP_EXPORTS = {};
+const KEEP_EXPORTS = {
+  // Posé par sim/warroom.js (proofProgress) quand la PR 311 (QG stratégique) rejoint la PR 305 : le lot les réunit et
+  // retire cette ligne.
+  'sim/closeness.js:setProof': 'branché par la PR 311',
+};
 
 function walk(dir, out = []) {
   for (const f of readdirSync(dir)) {

@@ -668,8 +668,12 @@ last twelve months).
   held by another, its value towards the holder's kept value + 1, at your pace minus his while his own value is at
   that kept value (it never falls); values count real voyages and ships kept 90 days only (X1, `RECORDS[id].value`).
   A complete record held by another (« Toutes les escales », `binary`) can't be taken: 0 and no estimate, its length
-  the whole game; its holder gone (bankrupt, bought), matching it is enough. `hold`. `recordReach` (a record's %) is
-  what the legend and counter brains read to pick a record.
+  the whole game; its holder gone (bankrupt, bought), matching it is enough. A record counted first by something else
+  than its value (`RECORDS[id].progress`: « Tout l'avenir à bord », 6 future goods before the tonnage counts, PR 309)
+  reads its own gauge below the threshold (`gateLeg`, logged as `p.<id>`); free, that is enough; held by another, the
+  part chains the gauge and beating the holder's value (its length at the game's best pace), and has no date until the
+  company's own value moves. Every record's weight comes from `recordWeight`, so a new weight-2 record needs nothing
+  here. `hold`. `recordReach` (a record's %) is what the legend and counter brains read to pick a record.
 - **La plus respectée**: `level` (towards `VICTORY.repLevel`), 5 deeds of 8 (the fifth soonest for the estimate; each deed's progress,
   `DEEDS[id].progress`, so the v0.057 thresholds: Corsaire 7, Partenaires fidèles 10, École de la mer 10), `rep` (50 → 100;
   at its ceiling it waits for the deeds, `repCap`), `hold` (after the rest). « Sans tache » (`HONOURS.cleanDays` 360
@@ -681,7 +685,16 @@ last twelve months).
 - **La flotte fantôme**: `list` (infamy towards `BLACKLIST.infamy`), one `stars` part per embargoed country (missions
   done for its gang from ✮1 to ✮4, `MISSIONS` 10 on `MAFIA.ladder`), `order` (the world gauge from rest down to
   `VICTORY.shadowOrder`, at its own pace; its length at the strongest company pull minus the monthly drift back),
-  `hold`. During the countdown, another eligible company pulling harder: no estimate (the win would be hers). The v0.057
+  `hold`. During the countdown, another eligible company pulling harder: no estimate (the win would be hers).
+- **Countdowns that wait (war room, PR 311).** The road reads the fields `sim/victory.js` reads (`c.contests`,
+  `c.doubt`, `c.contactDebt`), without importing `sim/warroom.js`. Legend: an open inquiry on one of its records adds
+  `hold.wait`, the time to redo the proof at the proof's pace since it opened (`proofProgress`, given to the road by
+  `setProof`; no progress after a month, or no hook: no date); it runs alongside the records, and the countdown comes
+  after both. Respect: « Semer le doute » during the hold turns `rep` back into a part, the time back to 100 at the
+  reputation pace since the doubt (`paceAround`: the pace from the first monthly reading after it, else the 12 months
+  before it, so the drop itself is not the pace back). Shadow: a lost gang star keeps the frozen countdown's days, and
+  the time to win the star back is in its `stars` part. Sole master: « Barrer ses rachats » weighs only on the next vote
+  if it comes before the bar ends (`tries` = 1 + (1 − p_barred) / p); the offer is picked on the odds without it. The v0.057
   honours review left these rules as they were: the shadow bank (40 % of the fleet, 60 % for « Ennemi public numéro un »,
   `core.SHADOW_BANK`) and « Sans tache »'s +10 % credit only move credit limits, which the road reads through
   `creditLimit` (a rival's `debt` leg on sole master); « Le fossoyeur » (×1.3 towards disorder) reaches `order` through

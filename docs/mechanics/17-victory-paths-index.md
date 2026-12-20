@@ -38,7 +38,7 @@ A rule change usually touches both: `victoryProgress` (the steps on the victory 
 
 | What | Where | Notes |
 |---|---|---|
-| `closeness` per path (`dominationRoad`, `legendRoad`, `repRoad`, `shadowRoad`; `rivalRoute`, `sequence`, `recordLeg`, `recordReach`, `levelLeg`, `cleanLeg`); `ROAD` (months 12, steady 6, endless 36) | `sim/closeness.js` | One road per path: change it with the path's rules |
+| `closeness` per path (`dominationRoad`, `legendRoad`, `repRoad`, `shadowRoad`; `rivalRoute`, `sequence`, `recordLeg`, `gateLeg`, `recordReach`, `levelLeg`, `cleanLeg`, `holdLeg` / `proofWait` / `setProof`, `paceAround`); `ROAD` (months 12, steady 6, endless 36) | `sim/closeness.js` | One road per path: change it with the path's rules |
 | `LEAD_RULE` (front 0.5, ahead 0.15), `threatTo` | `sim/closeness.js` | The rival that threatens a company: counters start, the advisor names it |
 | `frontRunner` (cached per day; the roads too), `closenessMonthly` (log + `state.roadPace`), `CLOSE_LOG`, `daysLeft` | `sim/closeness.js` | |
 
