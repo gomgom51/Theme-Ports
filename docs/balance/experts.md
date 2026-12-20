@@ -95,7 +95,9 @@ Money rules (learned the hard way, see Lessons):
   the market (× the giant-cargo premium `GIANT.prime` over 150 000 t, once the game has it), minus its own voyage cost,
   over 60 % of the year, minus a year of depreciation, surveys (and the refit near the end of life), incidents by age and
   routine repairs (a year of wear at that age, paid at the model's repair price: `repairCost` counts on the new price, so
-  an old hull bought for little repairs like a new one). Score = yearly yield / price.
+  an old hull bought for little repairs like a new one). Score = yearly yield / price. Since 2026-12-20 the earnings before
+  depreciation are scaled by what that model really earned in the game (`modelK`), and a swap is judged at normal freight
+  and must pay back the broker's cut within a year (`brokerCut`).
 - Buying budget: cash − safety (a month of fixed and head-office costs, `RISK_NEUTRAL.months`, + 1.5 M$ cushion) +
   borrowing room, the room capped at 75 % of the credit limit (`free` 25 %) and at half the fleet value (`debt`). The
   experts are neutral; each computer leader has its own appetite for risk ([16](../mechanics/16-ai.md)).

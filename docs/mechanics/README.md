@@ -114,6 +114,7 @@ Key cross-links (each is explained in the target file):
 | Countering whoever leads (effort, share of the fleet, weight of your strongest sea, weekly look) | `COUNTER` in `sim/brains/counter.js` |
 | Days between two campaigns of a computer brain against the same target | `BASE.campaignGap` in `sim/brains/base.js` |
 | How a computer brain pays for its goal: « nearly as good » (10 %), a clearly better ship (1.4×), safety cushion | `BASE.tie`, `better`, `cushion` in `sim/brains/base.js` |
+| How a computer brain learns what each ship model really earns: ships tracked 180 days or more, weight of the plain estimate (3 ships) | `BASE.learnDays`, `learnPrior` in `sim/brains/base.js` |
 | Each computer leader's appetite for risk (debt, credit kept free, months of cash, risky-work odds, campaign share) | `risk` on each leader in `data/leaders.js`; the experts' neutral one `RISK_NEUTRAL` in `sim/brains/base.js` |
 | What the computer leaders say and when (lines per moment, gap between two lines) | `LEADER_LINES` in `data/leaderlines.js`; `LEADER_TALK` in `sim/leadersay.js` |
 | The advisor names who leads (gap) | `ADVISE.leadEvery` in `sim/advisors.js` |

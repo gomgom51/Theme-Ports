@@ -28,7 +28,7 @@ import { SHIP_TYPES, SURVEY } from '../../data/ships.js';
 import * as eco from '../economy.js';
 import * as act from '../actions.js';
 import { Rng, HOURS_PER_DAY, dateOf } from '../util.js';
-import { shipsOf, netWorth, assetWorth, levelOf, contractById, fleetFree, fleetStep, creditLimit, fleetValue, isIdle, standing, seizureLimit, bookTotal, interestRate } from '../core.js';
+import { shipsOf, netWorth, assetWorth, levelOf, contractById, fleetFree, fleetStep, creditLimit, fleetValue, isIdle, standing, seizureLimit, bookTotal, interestRate, shipYield } from '../core.js';
 import { closeness } from '../closeness.js';
 import { pactRoom, cutShare, pickPact, progress as pactProgress, outcome as pactOutcome, tierGives, PACT } from '../pact.js';
 import { SHOW, showOf, showOpen, entered, enterShow, canEnter, showAnchors, afterRepair, reachT, fireshipWhy, fireshipOdds, sendFireship } from '../boatshow.js';
@@ -75,6 +75,9 @@ export const BASE = {
   tie: 0.1, // « presque aussi bien » : un pas du plan qui paie à 10 % près autant que le meilleur choix se prend pour rien
             // (voyage, navire) ; le seul nombre neuf de l'option A (le propriétaire, 2026-12-19)
   better: 1.4, // flotte faite : un navire n'en remplace un autre que s'il rapporte au moins 1,4 fois plus par an
+  // Ce que chaque modèle rapporte vraiment (modelK) : les navires suivis depuis au moins learnDays jours comptent ; learnPrior
+  // navires « comme prévu » s'y ajoutent, pour que quelques navires seulement ne tirent pas l'estimation trop loin.
+  learnDays: 180, learnPrior: 3,
 };
 // L'appétit pour le risque (choix du propriétaire 2026-12-19 : Lucía la plus audacieuse, Zafir un peu audacieux, Amani un
 // peu prudente, Hector le plus prudent) : celui du dirigeant (data/leaders.js, risk), qu'il garde quand il change de plan ;
@@ -898,13 +901,21 @@ export class Expert {
   // ---------- Flotte ----------
   // Rendement attendu d'un navire, par dollar : le fret d'un voyage type payé comme pour un navire de 8 ans (c'est ainsi
   // que les chargeurs fixent le prix), moins ce que coûte ce navire-là (âge, consommation), sur une année d'activité.
-  // Ce qu'un armateur averti estime en lisant la fiche du courtier.
-  yieldOf(typeId, age, condition, price) {
+  // Ce qu'un armateur averti estime en lisant la fiche du courtier, corrigé par ce que ce modèle a vraiment rapporté dans la
+  // partie (modelK). normal : au fret normal plutôt qu'à celui du jour (un échange se juge sur la durée).
+  yieldOf(typeId, age, condition, price, { normal = false } = {}) {
+    const p = this.yieldParts(typeId, age, condition, normal), k = this.modelK(typeId);
+    const yearly = (p.run > 0 ? p.run * k : p.run) - p.dep;
+    return { yearly, roi: yearly / (price + p.fix) };
+  }
+  // L'estimation seule, sans la correction : ce que le navire gagne en un an avant sa décote (run, ce que montrent ses
+  // comptes, shipYield), sa décote d'une année (dep) et sa remise en état (fix).
+  yieldParts(typeId, age, condition, normal = false) {
     const { st, c } = this, T = SHIP_TYPES[typeId], hold = T.holds[0], home = c.homePort;
     const leg = { typeId, flag: c.flag, from: home, to: home, qty: T.dwt, hold, nm: 3500 };
     const ref = eco.voyageEstimate(st, { ...leg, age: 8 }), mine = eco.voyageEstimate(st, { ...leg, age });
     const ballast = eco.TUNING.ballast + ((eco.BALLAST_HOLD[hold] || 1) - 1) * 1.5;
-    const margin = (st.market.freight[hold] || eco.FREIGHT_NORMAL) / eco.FREIGHT_NORMAL;
+    const margin = normal ? 1 : (st.market.freight[hold] || eco.FREIGHT_NORMAL) / eco.FREIGHT_NORMAL;
     // Prime de grand volume des cargaisons géantes (GIANT, × 1,3 au-delà de 150 000 t), quand le jeu l'a (PR 206).
     const giant = eco.GIANT && T.dwt > eco.GIANT.cargo ? eco.GIANT.prime : 1;
     const perTrip = ref.total * ballast * margin * giant - mine.total;
@@ -925,8 +936,35 @@ export class Expert {
     // comme une neuve). Oublié avant le 2026-12-11 : l'expert de la réputation, qui tient ses navires à 95, achetait des
     // pétroliers de 40 ans et y laissait tout son fret.
     const upkeep = eco.wearPerHour(age + 0.5) * HOURS_PER_DAY * 365 * 0.6 * pointCost(T, 1.15) * eco.repairIndex(st);
-    const yearly = perTrip * trips * reach - dep - surveys - incidents - upkeep;
-    return { yearly, roi: yearly / (price + fix) };
+    return { run: perTrip * trips * reach - surveys - incidents - upkeep, dep, fix };
+  }
+  // Ce que chaque modèle a vraiment rapporté dans cette partie face à ce qu'on en attendait (choix du propriétaire, 2026-12-20,
+  // option A) : tous les navires suivis depuis au moins K.learnDays jours, toutes compagnies (le mot du courtier), leurs
+  // comptes (shipYield, avant décote) contre l'estimation au fret normal ; K.learnPrior navires « comme prévu » en plus, pour
+  // que deux ou trois navires ne tirent pas l'estimation trop loin. Relu une fois par mois. Avant, l'estimation seule :
+  // sur quatre parties de la v0.056, les vieux pétroliers rapportaient 0,57 fois l'attendu et les Aframax 1,64 fois, et les
+  // dirigeants achetaient puis échangeaient sans fin de vieilles coques.
+  modelK(typeId) {
+    const month = Math.floor(this.st.t / (30 * D));
+    if (this.learned?.month !== month) this.learned = { month, k: this.learnK() };
+    return this.learned.k[typeId] ?? 1;
+  }
+  learnK() {
+    const { st } = this, sum = {};
+    for (const s of st.ships) {
+      const y = shipYield(st, s);
+      if (y.days < this.K.learnDays || y.perDay == null) continue;
+      const e = this.yieldParts(s.type, eco.ageYears(st, s), s.condition, true).run;
+      if (!(e > 0)) continue;
+      const t = (sum[s.type] ??= { got: 0, exp: 0, n: 0 });
+      t.got += y.perDay * 365; t.exp += e; t.n++;
+    }
+    const k = {};
+    for (const [type, t] of Object.entries(sum)) {
+      const w = (this.K.learnPrior * t.exp) / t.n;
+      k[type] = Math.max(0, (t.got + w) / (t.exp + w));
+    }
+    return k;
   }
   // Combien de navires garder : ceux qui ne paient pas de frais de siège, plus ceux dont le pas reste sous ce que
   // rapporte un navire (Bureau → Finances). La seule taille de flotte : aucun cerveau n'en a d'autre ; le pacte des
@@ -941,7 +979,13 @@ export class Expert {
     return n;
   }
   // Ce qu'un navire à soi rapporte par an (le même calcul que pour une annonce).
-  shipYearly(s) { return this.yieldOf(s.type, eco.ageYears(this.st, s), s.condition, Math.max(1, eco.shipValue(this.st, s))).yearly; }
+  shipYearly(s, normal = false) { return this.yieldOf(s.type, eco.ageYears(this.st, s), s.condition, Math.max(1, eco.shipValue(this.st, s)), { normal }).yearly; }
+  // Ce qu'un échange laisse au courtier : le vieux navire vendu sous sa cote, et l'occasion qui, revendue aussitôt, vaudrait
+  // moins que son prix.
+  brokerCut(old, l) {
+    const { st } = this;
+    return Math.max(0, eco.shipValue(st, old) - eco.salePrice(st, old)) + Math.max(0, l.price - eco.resaleAt(st, l.type, { age: l.age, condition: l.condition, gen: l.gen || 0 }));
+  }
   // L'armateur : sous la taille où le navire suivant paie ses frais de siège, acheter l'occasion qui rapporte le plus par
   // dollar, celle que veut le plan à K.tie près (brain.shipWish) ; flotte faite, améliorer. Un échange à la fois, aucune
   // minuterie : dès que la caisse et le crédit sûr le paient. Pendant un rachat, seulement avec la trésorerie nette au-dessus
@@ -984,15 +1028,21 @@ export class Expert {
   }
   // Flotte faite : son navire qui rapporte le moins par an (ni désarmé, ni déjà en vente) est vendu dès qu'il est libre, contre
   // une occasion qui rapporte au moins K.better fois plus, payée avec sa revente. Un vieux navire que les réparations et les
-  // visites du chantier rendent mauvais finit ainsi remplacé.
+  // visites du chantier rendent mauvais finit ainsi remplacé. Les deux se jugent au fret normal, et le gain d'une année doit
+  // aussi rendre ce que l'échange laisse au courtier (brokerCut). Choix du propriétaire, 2026-12-20, option A : avant, au fret
+  // du jour et sans le courtier, Zafir achetait 87 navires pour en garder 6, la plupart repartis dans l'année.
   improve(budget, ok, wish) {
     const { st } = this;
-    const kept = this.ships.filter((s) => !this.retire.has(s.id) && s.status !== 'laidup').map((s) => ({ s, y: this.shipYearly(s) }));
+    const kept = this.ships.filter((s) => !this.retire.has(s.id) && s.status !== 'laidup').map((s) => ({ s, y: this.shipYearly(s, true) }));
     const weak = kept.sort((a, b) => a.y - b.y)[0];
     if (!weak) return null;
     const bar = Math.max(0, weak.y) * this.K.better;
     const sale = eco.salePrice(st, weak.s) * 0.9, own = Math.max(0, this.freeCash()) + sale, net = this.perSlot(wish, own);
-    const bought = this.buyUsed(budget + sale, ok, (l, y) => (y.yearly > bar ? net(l, y) : 0), own);
+    const pays = (l) => {
+      const y = this.yieldOf(l.type, l.age, l.condition, l.price, { normal: true }).yearly;
+      return y > bar && y - weak.y >= this.brokerCut(weak.s, l);
+    };
+    const bought = this.buyUsed(budget + sale, ok, (l, y) => (pays(l) ? net(l, y) : 0), own);
     if (bought) { this.retire.add(weak.s.id); this.note(`remplacera le ${weak.s.name}`); }
     return bought;
   }
@@ -1020,7 +1070,8 @@ export class Expert {
   }
   buyUsed(budget, filter, score, own) { const b = this.bestListing(budget, filter, score, own); return b ? this.buyListing(b.l) : null; }
   // Un navire que veut le plan (une famille, un géant, l'Armada, une coque propre…), payé par la bourse à son vrai prix :
-  // ce qu'il fait perdre face au navire qu'il remplace (swap), face au meilleur achat (flotte à compléter), ou, flotte faite,
+  // ce qu'il fait perdre face au navire qu'il remplace (swap : au fret normal, plus ce que l'échange laisse au courtier, depuis
+  // le 2026-12-20), face au meilleur achat (flotte à compléter), ou, flotte faite,
   // les frais de siège et la part des actionnaires qu'il ajoute (au-delà de la limite du pacte) moins ce qu'il rapporte ;
   // sur `months` mois (le temps où le plan en a besoin).
   buyPlan(filter, { swap = null, months = 12, why = 'navires', score = null } = {}) {
@@ -1029,13 +1080,15 @@ export class Expert {
     const budget = this.budget(true) + sale;
     const pick = this.bestListing(budget, filter, score, own);
     if (!pick) return null;
-    let yearly;
-    if (swap) yearly = this.shipYearly(swap) - pick.y.yearly;
-    else if (this.fleetCount() < this.shipTarget()) {
+    let yearly, cut = 0;
+    if (swap) {
+      yearly = this.shipYearly(swap, true) - this.yieldOf(pick.l.type, pick.l.age, pick.l.condition, pick.l.price, { normal: true }).yearly;
+      cut = this.brokerCut(swap, pick.l); // ce que l'échange laisse au courtier, payé une fois
+    } else if (this.fleetCount() < this.shipTarget()) {
       const top = this.bestListing(budget, (l) => B.buyFilter?.(this, l) ?? true, null, own);
       yearly = top ? (top.y.roi - pick.y.roi) * pick.l.price : 0;
     } else yearly = this.siegeNext() * 12 + this.cutFor(this.fleetCount() + 1 - pactRoom(this.c), pick.y.yearly, this.yearProfit()) - pick.y.yearly;
-    const cost = Math.max(0, yearly) * (months / 12);
+    const cost = Math.max(0, yearly) * (months / 12) + cut;
     if (cost > this.spendable()) return null;
     const ship = this.buyListing(pick.l);
     if (!ship) return null;
