@@ -255,6 +255,7 @@ export class Expert {
       return;
     }
     if (this.repair(ship, false)) return;
+    if (this.fixNow(ship)) return;
     if (ship.condition < 52 && PORTS[here].repair < 2 && this.toYard(ship, 2)) return;
     if (surveyOpen(st, ship) && this.survey(ship)) return;
     if (B.shipHook?.(this, ship)) return;
@@ -368,6 +369,15 @@ export class Expert {
     // Une vieille coque dont la remise en état coûte plus du double de ce qu'elle vaudrait : vendue.
     if (!nearOnly && rc.cost > eco.shipValue(st, { ...ship, condition: 92 }) * 2 && age > T.life - 3 && this.ships.length > 1 && !ship.cargo && act.sellShip(st, ctx, ship.id).ok) return true;
     return this.cashFor(rc.cost) && act.repair(st, ship.id, to).ok;
+  }
+  // Les avaries que le cerveau veut voir réparées dès qu'un chantier du port sait le faire, quel que soit l'état du navire
+  // (brain.mustFix : des ids du carnet ; la réputation : celles qui coûtent de la vertu, « Coque rouillée à vue »).
+  fixNow(ship) {
+    const ids = this.brain.mustFix?.(this, ship);
+    if (!ids?.length) return false;
+    const rc = act.repairQuote(this.st, ship, 100, ids);
+    if (!rc?.jobs.some((j) => j.how === 'fix')) return false;
+    return this.cashFor(rc.cost) && act.repair(this.st, ship.id, 100, ids).ok;
   }
   toYard(ship, need) {
     const { st, ctx } = this;
