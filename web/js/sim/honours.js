@@ -18,7 +18,7 @@ import { PORT_IDS, PORTS } from '../data/ports.js';
 import { GOODS, HOLDS, MARKET_GOODS, FUTURE_GOODS } from '../data/goods.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { HOURS_PER_DAY } from './util.js';
-import { news, changeReputation, changeVirtue, changeTrust, standing, shipsOf, levelOf, infamyTotal, STANDING, SHADOW_BANK, FLEET } from './core.js';
+import { news, chron, changeReputation, changeVirtue, changeTrust, standing, shipsOf, levelOf, infamyTotal, STANDING, SHADOW_BANK, FLEET } from './core.js';
 import { pointsEarned, XP_STEPS } from './crew.js';
 import { MAX_LOYALTY } from './clients.js';
 import { money, num, num1, pctOf, tonnes } from './format.js';
@@ -171,8 +171,10 @@ export function onAid(company, port, n = 1) { const H = hon(company); H.aid += n
 // L'ami des villes : un appel d'offres clos ou échu revient à la compagnie qui y a livré le plus (sim/trade.js).
 export function onTenderWon(company) { hon(company).cities++; const k = inquiry(company, 'villes'); if (k) k.got++; }
 // Le coup de l'année : bénéfice d'un voyage chargé, livré ou vendu (ni affaire noire, ni aide, ni pays sous embargo).
-export function onVoyageProfit(company, profit) {
-  const H = hon(company);
+// tr : le voyage payé (ship.st.trips) ; un nouveau meilleur voyage entre dans la chronique de la compagnie (sim/core.js chron).
+export function onVoyageProfit(state, company, tr, ship) {
+  const H = hon(company), profit = tr.rev - (tr.cost || 0);
+  if (Math.round(profit) > H.bestTrip) chron(state, company, 'best', { name: ship.name, type: ship.type, from: tr.from, to: tr.to, good: tr.good ?? null, profit: Math.round(profit) });
   H.bestTrip = Math.max(H.bestTrip, Math.round(profit));
   const k = inquiry(company, 'coup');
   if (k && profit >= k.min) k.got++;

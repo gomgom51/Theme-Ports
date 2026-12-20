@@ -98,6 +98,20 @@ export function news(state, text, opts = {}) {
   if (state.news.length > 160) state.news.length = 160;
 }
 
+// La chronique d'une compagnie : les grands moments que le reste de la sauvegarde ne garde pas jusqu'au bout (le journal
+// n'a que 160 nouvelles, pastShips les 30 derniers départs). Seule « La une de la partie » la lit, à la fin (ui/chronicle.js) :
+// elle ne change aucune règle. Entrées { t, k, … } : 'ship' premier navire, 'sunk' naufrage, 'best' plus beau voyage
+// (une seule, remplacée), 'level' nouveau bureau, 'bid' offre de rachat repoussée. CHRON_KEPT au plus : la plus ancienne
+// part, sauf le premier navire.
+export const CHRON_KEPT = 40;
+export function chron(state, company, k, data = {}) {
+  const L = company?.chron;
+  if (!L) return;
+  if (k === 'best') { const i = L.findIndex((e) => e.k === 'best'); if (i >= 0) L.splice(i, 1); }
+  L.push({ t: state.t, k, ...data });
+  if (L.length > CHRON_KEPT) L.splice(L.findIndex((e) => e.k !== 'ship'), 1);
+}
+
 export const companyOf = (state, ship) => state.companies[ship.owner];
 export const companyName = (state, id) => state.companies[id]?.name ?? '?';
 export const shipsOf = (state, companyId) => state.ships.filter((s) => s.owner === companyId);
@@ -370,6 +384,7 @@ export function firstSurveyDue(t, builtT, graceDays = 0) {
 // grace : délai minimal avant la première visite du chantier (navire d'occasion, navire de départ).
 export function createShip(state, rng, owner, typeId, { port, age = 0, condition = 100, name, grace = 0, seed = null } = {}) {
   const T = SHIP_TYPES[typeId];
+  const first = !state.ships.some((s) => s.owner === owner) && !state.companies[owner]?.pastShips?.length; // le tout premier navire
   const builtT = Math.round(state.t - age * 365 * HOURS_PER_DAY);
   const ship = {
     id: state.nextId++, owner, type: typeId, name: name ? fleetName(state, owner, name) : pickShipName(state, rng, state.companies[owner]?.flag),
@@ -403,6 +418,7 @@ export function createShip(state, rng, owner, typeId, { port, age = 0, condition
   if (xp) ship.xp = xp;
   shipTrack(state, ship);
   state.ships.push(ship);
+  if (first) chron(state, state.companies[owner], 'ship', { name: ship.name, type: typeId });
   return ship;
 }
 
@@ -422,6 +438,7 @@ export function removeShip(state, ctx, ship, why = 'retiré', price = 0) {
       end: state.t, why, price: Math.round(price), result: Math.round(bookTotal(s.book)), n: s.n,
     });
     if (company.pastShips.length > 30) company.pastShips.length = 30;
+    if (why === 'naufrage' || why === 'iceberg') chron(state, company, 'sunk', { name: ship.name, type: ship.type, n: s.n, to: ship.voyage?.to ?? null });
   }
   state.ships = state.ships.filter((s) => s !== ship);
   ctx?.forget(ship.id);

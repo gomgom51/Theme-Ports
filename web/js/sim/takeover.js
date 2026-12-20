@@ -44,7 +44,7 @@
 import { takeoverDiscount, embargoPenalty, HOME } from './home.js';
 import { PORTS, FLAGS } from '../data/ports.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
-import { netWorth, cargoLoans, fleetValue, shipsOf, news, book, standing, changeTrust, changeVirtue, levelOf, fleetName, removeShip, fleetOverhead, fleetFree, creditLimit } from './core.js';
+import { netWorth, chron, cargoLoans, fleetValue, shipsOf, news, book, standing, changeTrust, changeVirtue, levelOf, fleetName, removeShip, fleetOverhead, fleetFree, creditLimit } from './core.js';
 import { taintActive } from './shady.js';
 import { buysLeft, setBuySight } from './pact.js';
 import { salePrice } from './economy.js';
@@ -406,6 +406,7 @@ export function executeTakeover(state, buyerId, targetId, notes = null, { sell =
 function refuse(state, buyer, target, offer, fee, notes, vote) {
   const until = state.t + TAKEOVER.waitDays * D;
   (buyer.bidWait ??= {})[target.id] = until;
+  chron(state, target, 'bid', { by: buyer.id });
   news(state, `Les actionnaires de ${target.name} refusent l'offre de ${buyer.name} (valeur nette + ${pctOf(offer)}).`, { company: target.id, kind: 'event' });
   if (notes && buyer.human) notes.push({ kind: 'info', company: buyer.id, vote, text: `Les actionnaires de ${target.name} refusent votre offre : les frais (${money(fee)}) sont perdus, et pas de nouvelle offre à ces actionnaires avant le ${formatDate(until, true)}.` });
   if (notes && target.human) notes.push({ kind: 'info', company: target.id, vote, text: `Vos actionnaires refusent l'offre de ${buyer.name} : ${target.name} reste à vous. Pas de nouvelle offre de sa part avant le ${formatDate(until, true)}.` });
@@ -549,6 +550,7 @@ export function askReprieve(state, rng, bidId) {
   if (!rng.chance(p)) return { ok: true, granted: false, chance: p };
   c.reprieve = { until: state.t + TAKEOVER.reprieveDays * D, n: (c.reprieve?.n || 0) + 1 };
   bid.status = 'refused';
+  chron(state, c, 'bid', { by: bid.by });
   news(state, `Les actionnaires de ${c.name} repoussent l'offre de ${state.companies[bid.by].name} et donnent six mois à leur dirigeant.`, { company: c.id, kind: 'event' });
   return { ok: true, granted: true, chance: p, until: c.reprieve.until };
 }

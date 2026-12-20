@@ -211,6 +211,11 @@ await step('fin de partie', async () => {
   app.state.over = { reason: 'Fin de la partie : 10 ans se sont écoulés.', t: app.state.t };
   endScreen(app);
 });
+// « La une de la partie » (ui/chronicle.js), ouverte depuis l'écran de fin.
+await step('fin de partie : la une', async () => {
+  const { openChronicle } = await import('./js/ui/chronicle.js');
+  await openChronicle(window.__app);
+});
 
 const days = await page.evaluate(() => Math.round(window.__app.state.t / 24));
 const left = await page.evaluate(() => [...window.__frLeft.values()]);
