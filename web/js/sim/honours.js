@@ -16,9 +16,9 @@ import { PORT_IDS, PORTS } from '../data/ports.js';
 import { GOODS, HOLDS, MARKET_GOODS } from '../data/goods.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { HOURS_PER_DAY } from './util.js';
-import { news, changeReputation, changeVirtue, changeTrust, standing, shipsOf, levelOf, infamyTotal, STANDING, SHADOW_BANK } from './core.js';
+import { news, changeReputation, changeVirtue, changeTrust, standing, shipsOf, levelOf, infamyTotal, STANDING, SHADOW_BANK, FLEET } from './core.js';
 import { pointsEarned, XP_STEPS } from './crew.js';
-import { MAX_LOYALTY } from './clients.js';
+import { MAX_LOYALTY, IMAGE_PAY } from './clients.js';
 import { money, num, num1, pctOf } from './format.js';
 import { PERKS } from './perks.js';
 import { moveOrder, moveShady } from './order.js';
@@ -227,13 +227,15 @@ export const DEEDS = {
   aide: {
     name: 'Main tendue', icon: '❤️', get text() { return `Livrer à temps ${HONOURS.aid} aides d'urgence.`; },
     get more() { return `Après une catastrophe. Un appel servi en entier (tous ses contrats livrés à temps) compte ${HONOURS.aidFull} fois.`; },
-    perk: 'Aides payées au prix plein ; aucun droit de port dans les villes aidées',
+    perk: 'Aides au prix plein, sans droits de port',
+    perkMore: 'Les aides d\'urgence vous sont payées au prix plein du voyage, et vous ne payez plus de droits de port dans les villes que vous avez aidées.',
     progress: (s, c) => { const v = hon(c).aid; return { frac: frac(v, HONOURS.aid), text: `${v} / ${HONOURS.aid} aides` }; },
   },
   sanstache: {
     name: 'Sans tache', icon: '✨', get text() { return `${Math.round(HONOURS.cleanDays / 30)} mois sans incident, au niveau ${HONOURS.cleanLevel + 1}.`; },
     get more() { return `Incident : retard, détention, marée noire, amende, saisie, contrat abandonné ou navire vendu par la banque. Le compte repart de zéro au premier. Niveau de bureau ${HONOURS.cleanLevel + 1} au moins.`; },
-    get perk() { return `La banque vous prête ${pctOf(PERKS.credit)} de votre flotte en plus, au-dessus du plafond du pacte`; },
+    get perk() { return `Crédit : +${pctOf(PERKS.credit)} de la flotte`; },
+    get perkMore() { return `La banque vous prête ${pctOf(PERKS.credit)} de la valeur de votre flotte en plus, au-dessus du plafond du pacte, quel que soit le prêteur.`; },
     progress: (s, c) => {
       const H = hon(c), days = (s.t - H.cleanSince) / D, lv = levelOf(c), months = Math.round(HONOURS.cleanDays / 30);
       return { frac: Math.min(frac(days, HONOURS.cleanDays), frac(lv + 1, HONOURS.cleanLevel + 1)), text: `${num(Math.min(months, Math.floor(days / 30)))} / ${months} mois · niveau ${lv + 1} / ${HONOURS.cleanLevel + 1}` };
@@ -242,18 +244,21 @@ export const DEEDS = {
   fideles: {
     name: 'Partenaires fidèles', icon: '🤝', get text() { return `${HONOURS.loyal} chargeurs fidèles (${MAX_LOYALTY}/${MAX_LOYALTY}) en même temps.`; },
     get more() { return `Fidélité : +1 par livraison à l'heure, −1 en retard, −2 avariée, −1 par mois sans livraison après 2 mois ; 0 si vous dénoncez ou abandonnez ce chargeur, ou si un concurrent vous le prend.`; },
-    perk: 'Chargeurs fidèles : 2 × plus de contrats réservés',
+    get perk() { return `Contrats réservés × ${PERKS.reserve}`; },
+    get perkMore() { return `Un chargeur fidèle (${MAX_LOYALTY}/${MAX_LOYALTY}) vous réserve ${PERKS.reserve} fois plus de contrats.`; },
     progress: (s, c) => { const v = Object.values(c.clients || {}).filter((r) => r.loyalty >= MAX_LOYALTY).length; return { frac: frac(v, HONOURS.loyal), text: `${v} / ${HONOURS.loyal} chargeurs` }; },
   },
   alerte: {
     name: 'Lanceur d\'alerte', icon: '📣', get text() { return `Dénoncer ${HONOURS.denounce} chargeurs malhonnêtes.`; },
-    perk: 'Le mauvais tour d\'un chargeur se voit avant de signer',
+    perk: 'Mauvais tours vus avant de signer',
+    perkMore: 'Le mauvais tour qu\'un chargeur malhonnête prépare se voit sur son contrat, avant que vous signiez.',
     progress: (s, c) => { const v = hon(c).denounced; return { frac: frac(v, HONOURS.denounce), text: `${v} / ${HONOURS.denounce} dénonciations` }; },
   },
   mainspropres: {
     name: 'Le Juste', icon: '⚖️', get text() { return `${HONOURS.handsYears} ans sans affaire grise ni coup bas.`; },
     get more() { return `Ni commerce sous embargo, ni colis discret, ni affaire noire, ni coup bas. Perdu au premier écart (${-HONOURS.justLoss} de vertu), regagné après ${HONOURS.handsYears} ans.`; },
-    get perk() { return `Banque ${num(PERKS.loan * 100)} points moins chère`; },
+    get perk() { return `Prêts : −${num(PERKS.loan * 100)} points`; },
+    get perkMore() { return `Le taux d'intérêt de la banque baisse de ${num(PERKS.loan * 100)} points, tant que vous gardez ce haut fait.`; },
     progress: (s, c) => {
       const y = (s.t - hon(c).lastDirty) / YEAR;
       return { frac: frac(y, HONOURS.handsYears), text: `${num1(Math.min(y, HONOURS.handsYears))} / ${HONOURS.handsYears} ans` };
@@ -262,13 +267,15 @@ export const DEEDS = {
   ecole: {
     name: 'École de la mer', icon: '🎖', get text() { return `${HONOURS.school} navires aux équipages formés.`; },
     get more() { return `Un équipage formé a gagné ses ${XP_STEPS.length} points d'expérience en mer.`; },
-    get perk() { return `Nouvel équipage : ${PERKS.crewXp} points d'expérience d'office`; },
+    get perk() { return `Équipages neufs : +${PERKS.crewXp} points`; },
+    get perkMore() { return `Chaque nouvel équipage arrive avec ${PERKS.crewXp} points d'expérience.`; },
     progress: (s, c) => { const v = shipsOf(s, c.id).filter((sh) => pointsEarned(sh) >= XP_STEPS.length).length; return { frac: frac(v, HONOURS.school), text: `${v} / ${HONOURS.school} équipages` }; },
   },
   merspropres: {
     name: 'Mers propres', icon: '🌊', get text() { return `${HONOURS.seasYears} ans sans cargaison polluante ☣, ${HONOURS.seasDeliveries} livraisons.`; },
     more: '☣ : pétrole brut, produits raffinés, chimie, engrais. Une fois gagné, il se garde.',
-    perk: 'Chargeurs soucieux d\'image : leur meilleur prix',
+    perk: 'Meilleur prix des chargeurs d\'image',
+    get perkMore() { return `Les chargeurs soucieux de leur image vous paient leur meilleur prix (+${pctOf(IMAGE_PAY.up)}), quelle que soit votre vertu.`; },
     progress: (s, c) => {
       const H = hon(c);
       H.lastPolluting ??= s.t; // ancienne sauvegarde : on compte à partir d'aujourd'hui
@@ -279,12 +286,14 @@ export const DEEDS = {
   pavois: {
     name: 'Grand pavois', icon: '⛵', get text() { return `Gagner ${HONOURS.pavois} fois le Pavillon d'honneur du salon naval.`; },
     more: 'Au défilé du salon naval, le 1er janvier : le plus d\'ancres ⚓ pour vos navires.',
-    get perk() { return `Campagnes de presse contre vous ${pctOf(PERKS.press)} moins fortes`; },
+    get perk() { return `Presse contre vous : −${pctOf(PERKS.press)}`; },
+    get perkMore() { return `Une campagne de presse lancée contre votre image frappe ${pctOf(PERKS.press)} moins fort.`; },
     progress: (s, c) => { const v = hon(c).showWins || 0; return { frac: frac(v, HONOURS.pavois), text: `${v} / ${HONOURS.pavois} Pavillons d'honneur` }; },
   },
   pirates: {
     name: 'Corsaire', icon: '⚔️', get text() { return `Repousser ${HONOURS.repelled} attaques de pirates.`; },
-    perk: 'Pirates 2 × moins nombreux à vous attaquer',
+    get perk() { return `Attaques de pirates : −${pctOf(1 - PERKS.pirates)}`; },
+    get perkMore() { return `Les pirates vous attaquent ${pctOf(1 - PERKS.pirates)} moins souvent.`; },
     progress: (s, c) => { const v = hon(c).repelled; return { frac: frac(v, HONOURS.repelled), text: `${v} / ${HONOURS.repelled} attaques repoussées` }; },
   },
 };
@@ -295,31 +304,31 @@ export const DEED_IDS = Object.keys(DEEDS);
 // sur 66) : le premier le garde ;
 // missing : ce qui manque encore à la compagnie (liste affichée, pour ne pas avoir à s'en souvenir).
 export const RECORDS = {
-  armada: { get perk() { return `${PERKS.freeShips} navires de plus sans frais de grande flotte`; }, name: 'L\'Armada', get text() { return `Garder ${HONOURS.armada} navires ${Math.round(HONOURS.armadaDays / 30)} mois, tous au travail ensemble ${HONOURS.armadaBusy} jours.`; }, get more() { return `La plus grande flotte gardée ${Math.round(HONOURS.armadaDays / 30)} mois sans descendre sous sa taille, tous ses navires au travail en même temps (en mer, au chargement ou au déchargement) au moins ${HONOURS.armadaBusy} jours. Faire plus le prend.`; }, unit: 'navires', min: () => HONOURS.armada, value: (s, c) => hon(c).best.fleet, fmt: (v) => `${v} navires` },
-  villes: { get perk() { return `Appels d'offres payés ${pctOf(PERKS.tenderPay)} de plus`; }, name: 'L\'ami des villes', get text() { return `Remporter ${HONOURS.cities} appels d'offres.`; }, get more() { return `Un appel d'offres revient à la compagnie qui y a livré le plus, au moins ${pctOf(HONOURS.cityShare)} de la quantité demandée. Faire plus le prend.`; }, min: () => HONOURS.cities, value: (s, c) => hon(c).cities, unit: 'appels d\'offres', fmt: (v) => `${v} appels d'offres` },
-  coup: { get perk() { return `Affaires en or payées ${pctOf(PERKS.golden)} de plus`; }, name: 'Le coup de l\'année', get text() { return `Gagner ${money(HONOURS.coup)} sur un seul voyage.`; }, more: 'Fret ou marge du négoce, moins carburant, ports, canaux et brise-glace. Ni affaire noire, ni aide d\'urgence, ni pays sous embargo. Faire plus le prend.', min: () => HONOURS.coup, value: (s, c) => hon(c).bestTrip, fmt: money },
-  ponctuel: { get perk() { return `Tous vos contrats payés ${pctOf(PERKS.contracts)} de plus`; }, name: 'Réglé comme une horloge', get text() { return `Livrer ${num(HONOURS.streak)} contrats à l'heure, d'affilée.`; }, more: 'La plus longue série de contrats livrés à l\'heure. Un retard la remet à zéro. Faire plus le prend.', min: () => HONOURS.streak, value: (s, c) => hon(c).best.streak, unit: 'livraisons', fmt: (v) => `${num(v)} livraisons` },
-  glace: { perk: 'Maître du Nord : vos coques glace passent le pôle', name: 'Le brise-glace', get text() { return `${HONOURS.ice} voyages chargés depuis ou vers un port arctique.`; }, term: { word: 'port arctique', get tip() { return ICE_PORTS.map((p) => PORTS[p].name).join(', '); } }, get more() { return `Un voyage compte si la cale est remplie à ${pctOf(HONOURS.solidFill)} au moins et s'il rapporte plus qu'il ne coûte. Faire plus le prend. Avantage : vos navires classe glace passent le passage du Nord-Est toute l'année, comme s'il n'y avait pas de glace.`; }, min: () => HONOURS.ice, value: (s, c) => solidOf(c).ice, unit: 'voyages', fmt: (v) => `${v} voyages` },
-  produits: { perk: 'Chaque marché montre où vont ses prix', missing: (s, c) => LEGAL_GOODS.filter((g) => !solidOf(c).goods[g]).map((g) => GOODS[g].name), name: 'Tout ce qui flotte', get text() { return `Transporter ${HONOURS.goods} marchandises différentes.`; }, get more() { return `Parmi les ${LEGAL_GOODS.length} marchandises légales, livrées ou vendues, cale remplie à ${pctOf(HONOURS.solidFill)} au moins et voyage payant. Faire plus le prend.`; }, min: () => HONOURS.goods, value: (s, c) => LEGAL_GOODS.filter((g) => solidOf(c).goods[g]).length, unit: 'marchandises', fmt: (v) => `${v} / ${LEGAL_GOODS.length} marchandises` },
+  armada: { get perk() { return `+${PERKS.freeShips} navires sans frais de grande flotte`; }, get perkMore() { return `Les frais de grande flotte commencent au-delà de ${FLEET.free + PERKS.freeShips} navires au lieu de ${FLEET.free}.`; }, name: 'L\'Armada', get text() { return `Garder ${HONOURS.armada} navires ${Math.round(HONOURS.armadaDays / 30)} mois, tous au travail ensemble ${HONOURS.armadaBusy} jours.`; }, get more() { return `La plus grande flotte gardée ${Math.round(HONOURS.armadaDays / 30)} mois sans descendre sous sa taille, tous ses navires au travail en même temps (en mer, au chargement ou au déchargement) au moins ${HONOURS.armadaBusy} jours. Faire plus le prend.`; }, unit: 'navires', min: () => HONOURS.armada, value: (s, c) => hon(c).best.fleet, fmt: (v) => `${v} navires` },
+  villes: { get perk() { return `Appels d'offres : +${pctOf(PERKS.tenderPay)}`; }, get perkMore() { return `Ce que vous livrez à un appel d'offres vous est payé ${pctOf(PERKS.tenderPay)} de plus.`; }, name: 'L\'ami des villes', get text() { return `Remporter ${HONOURS.cities} appels d'offres.`; }, get more() { return `Un appel d'offres revient à la compagnie qui y a livré le plus, au moins ${pctOf(HONOURS.cityShare)} de la quantité demandée. Faire plus le prend.`; }, min: () => HONOURS.cities, value: (s, c) => hon(c).cities, unit: 'appels d\'offres', fmt: (v) => `${v} appels d'offres` },
+  coup: { get perk() { return `Affaires en or : +${pctOf(PERKS.golden)}`; }, get perkMore() { return `Le fret des affaires en or que vous signez est payé ${pctOf(PERKS.golden)} de plus.`; }, name: 'Le coup de l\'année', get text() { return `Gagner ${money(HONOURS.coup)} sur un seul voyage.`; }, more: 'Fret ou marge du négoce, moins carburant, ports, canaux et brise-glace. Ni affaire noire, ni aide d\'urgence, ni pays sous embargo. Faire plus le prend.', min: () => HONOURS.coup, value: (s, c) => hon(c).bestTrip, fmt: money },
+  ponctuel: { get perk() { return `Contrats : +${pctOf(PERKS.contracts)}`; }, get perkMore() { return `Le fret de tous vos contrats est payé ${pctOf(PERKS.contracts)} de plus, fixé à la signature.`; }, name: 'Réglé comme une horloge', get text() { return `Livrer ${num(HONOURS.streak)} contrats à l'heure, d'affilée.`; }, more: 'La plus longue série de contrats livrés à l\'heure. Un retard la remet à zéro. Faire plus le prend.', min: () => HONOURS.streak, value: (s, c) => hon(c).best.streak, unit: 'livraisons', fmt: (v) => `${num(v)} livraisons` },
+  glace: { perk: 'Nord-Est ouvert toute l\'année', perkMore: 'Maître du Nord : vos navires classe glace passent le passage du Nord-Est toute l\'année, comme s\'il n\'y avait pas de glace.', name: 'Le brise-glace', get text() { return `${HONOURS.ice} voyages chargés depuis ou vers un port arctique.`; }, term: { word: 'port arctique', get tip() { return ICE_PORTS.map((p) => PORTS[p].name).join(', '); } }, get more() { return `Un voyage compte si la cale est remplie à ${pctOf(HONOURS.solidFill)} au moins et s'il rapporte plus qu'il ne coûte. Faire plus le prend.`; }, min: () => HONOURS.ice, value: (s, c) => solidOf(c).ice, unit: 'voyages', fmt: (v) => `${v} voyages` },
+  produits: { perk: 'Tendance des prix visible', perkMore: 'Chaque marché montre où vont ses prix, pour tous vos navires.', missing: (s, c) => LEGAL_GOODS.filter((g) => !solidOf(c).goods[g]).map((g) => GOODS[g].name), name: 'Tout ce qui flotte', get text() { return `Transporter ${HONOURS.goods} marchandises différentes.`; }, get more() { return `Parmi les ${LEGAL_GOODS.length} marchandises légales, livrées ou vendues, cale remplie à ${pctOf(HONOURS.solidFill)} au moins et voyage payant. Faire plus le prend.`; }, min: () => HONOURS.goods, value: (s, c) => LEGAL_GOODS.filter((g) => solidOf(c).goods[g]).length, unit: 'marchandises', fmt: (v) => `${v} / ${LEGAL_GOODS.length} marchandises` },
   // Toutes les escales (choix du propriétaire 2026-12-20) : un port compte dès qu'on y fait affaire (onPortDeal) ; plus aucun
   // droit de port ; compte pour deux records (weight : légende, promesse « honneurs », image).
-  ports: { get perk() { return PERKS.portFees >= 1 ? 'Plus aucun droit de port' : `Droits de port ${pctOf(PERKS.portFees)} moins chers, partout`; }, missing: (s, c) => PORT_IDS.filter((p) => !(c.portsServed || []).includes(p)).map((p) => PORTS[p].name).sort((a, b) => a.localeCompare(b, 'fr')), name: 'Toutes les escales', get text() { return `Faire affaire dans les ${PORT_IDS.length} ports du monde.`; }, more: 'Livrer ou signer un contrat, acheter ou vendre une cargaison, prendre ou remettre un colis : le port compte. Le premier qui fait le tour le garde. Ce record compte pour deux.', weight: 2, binary: true, min: () => PORT_IDS.length, value: (s, c) => (c.portsServed || []).length, unit: 'ports', fmt: (v) => `${v} / ${PORT_IDS.length} ports` },
-  familles: { get perk() { return `Chantiers ${pctOf(PERKS.yard)} plus rapides`; }, missing: (s, c) => { const have = new Set(keptShips(s, c).map((sh) => SHIP_TYPES[sh.type].holds[0])); return FAMILIES.filter((f) => !have.has(f)).map((f) => HOLDS[f] || f); }, name: 'La flotte complète', get text() { return `Avoir ${HONOURS.families} familles de navires en même temps.`; }, get more() { return `Parmi les ${FAMILIES.length} familles de navires, dans votre flotte au même moment ; un navire compte après ${Math.round(HONOURS.solidDays / 30)} mois dans la flotte. Faire plus le prend.`; }, min: () => HONOURS.families, value: (s, c) => new Set(keptShips(s, c).map((sh) => SHIP_TYPES[sh.type].holds[0])).size, unit: 'familles', fmt: (v) => `${v} / ${FAMILIES.length} familles` },
+  ports: { get perk() { return PERKS.portFees >= 1 ? 'Plus aucun droit de port' : `Droits de port : −${pctOf(PERKS.portFees)}`; }, get perkMore() { return PERKS.portFees >= 1 ? 'Vous ne payez plus aucun droit de port, nulle part.' : `Vos droits de port coûtent ${pctOf(PERKS.portFees)} de moins, partout.`; }, missing: (s, c) => PORT_IDS.filter((p) => !(c.portsServed || []).includes(p)).map((p) => PORTS[p].name).sort((a, b) => a.localeCompare(b, 'fr')), name: 'Toutes les escales', get text() { return `Faire affaire dans les ${PORT_IDS.length} ports du monde.`; }, more: 'Livrer ou signer un contrat, acheter ou vendre une cargaison, prendre ou remettre un colis : le port compte. Le premier qui fait le tour le garde. Ce record compte pour deux.', weight: 2, binary: true, min: () => PORT_IDS.length, value: (s, c) => (c.portsServed || []).length, unit: 'ports', fmt: (v) => `${v} / ${PORT_IDS.length} ports` },
+  familles: { get perk() { return `Chantiers ${pctOf(PERKS.yard)} plus rapides`; }, get perkMore() { return `Les chantiers livrent vos navires neufs avec ${pctOf(PERKS.yard)} de délai en moins.`; }, missing: (s, c) => { const have = new Set(keptShips(s, c).map((sh) => SHIP_TYPES[sh.type].holds[0])); return FAMILIES.filter((f) => !have.has(f)).map((f) => HOLDS[f] || f); }, name: 'La flotte complète', get text() { return `Avoir ${HONOURS.families} familles de navires en même temps.`; }, get more() { return `Parmi les ${FAMILIES.length} familles de navires, dans votre flotte au même moment ; un navire compte après ${Math.round(HONOURS.solidDays / 30)} mois dans la flotte. Faire plus le prend.`; }, min: () => HONOURS.families, value: (s, c) => new Set(keptShips(s, c).map((sh) => SHIP_TYPES[sh.type].holds[0])).size, unit: 'familles', fmt: (v) => `${v} / ${FAMILIES.length} familles` },
 };
 export const EVIL = {
   // Menace mondiale (« Le couteau dans le bureau » avant : choix du propriétaire 2026-12-20, « it's the description of the
   // misdeed, it shouldn't be its name »).
-  couteau: { get perk() { return `Gangs : ${pctOf(PERKS.gangPay)} de plus par affaire`; }, name: 'Menace mondiale', get text() { return `Mener à bien ${HONOURS.dark} affaires noires.`; }, more: 'Le plus d\'affaires noires menées à bien. Faire plus le prend.', min: () => HONOURS.dark, value: (s, c) => hon(c).darkDone, unit: 'affaires', fmt: (v) => `${v} affaires` },
-  passeur: { perk: 'Un cran de discrétion en plus à la douane', name: 'Le passeur', get text() { return `Livrer ${HONOURS.parcels} colis discrets.`; }, more: 'Le plus de colis discrets livrés. Faire plus le prend.', min: () => HONOURS.parcels, value: (s, c) => hon(c).parcels, unit: 'colis', fmt: (v) => `${v} colis` },
+  couteau: { get perk() { return `Paie des gangs : +${pctOf(PERKS.gangPay)}`; }, get perkMore() { return `Les gangs vous paient ${pctOf(PERKS.gangPay)} de plus pour leurs colis et leurs affaires noires, fixé sur l'offre.`; }, name: 'Menace mondiale', get text() { return `Mener à bien ${HONOURS.dark} affaires noires.`; }, more: 'Le plus d\'affaires noires menées à bien. Faire plus le prend.', min: () => HONOURS.dark, value: (s, c) => hon(c).darkDone, unit: 'affaires', fmt: (v) => `${v} affaires` },
+  passeur: { get perk() { return `Douane : +${PERKS.conceal} cran de discrétion`; }, get perkMore() { return `Vos colis et affaires noires prennent +${PERKS.conceal} cran de discrétion à l'embarquement : la douane les trouve moins souvent.`; }, name: 'Le passeur', get text() { return `Livrer ${HONOURS.parcels} colis discrets.`; }, more: 'Le plus de colis discrets livrés. Faire plus le prend.', min: () => HONOURS.parcels, value: (s, c) => hon(c).parcels, unit: 'colis', fmt: (v) => `${v} colis` },
   // Briseur d'embargo (choix du propriétaire 2026-12-20 : « the misdeed usually happens when you are black listed, so the perk
   // is useless ») : un navire par mois entre dans un port que la liste noire vous ferme (sim/perks.js closedPassReady).
-  embargo: { perk: 'Un navire par mois dans un port qui vous est fermé', name: 'Briseur d\'embargo', get text() { return `${money(HONOURS.embargo)} de commerce sous embargo.`; }, get more() { return `Le plus de commerce avec les pays sous embargo. Faire plus le prend. Avantage : sur la liste noire, un navire tous les ${PERKS.passDays} jours peut entrer dans un port des pays qui appliquent les sanctions.`; }, min: () => HONOURS.embargo, value: (s, c) => hon(c).embargoValue, fmt: money },
-  marionnettiste: { perk: 'Vos campagnes s\'ébruitent 2 × moins', name: 'Le marionnettiste', get text() { return `Lancer ${HONOURS.hostile} coups bas contre les concurrents.`; }, more: 'Le plus de coups bas contre les concurrents. Faire plus le prend.', min: () => HONOURS.hostile, value: (s, c) => hon(c).hostile, unit: 'coups bas', fmt: (v) => `${v} coups bas` },
+  embargo: { get perk() { return `Port fermé : 1 navire / ${PERKS.passDays} jours`; }, get perkMore() { return `Sur la liste noire, un navire tous les ${PERKS.passDays} jours peut entrer dans un port qui vous est fermé. Voyages seulement : les contrats vers ces ports restent refusés.`; }, name: 'Briseur d\'embargo', get text() { return `${money(HONOURS.embargo)} de commerce sous embargo.`; }, get more() { return `Le plus de commerce avec les pays sous embargo. Faire plus le prend. Avantage : sur la liste noire, un navire tous les ${PERKS.passDays} jours peut entrer dans un port des pays qui appliquent les sanctions.`; }, min: () => HONOURS.embargo, value: (s, c) => hon(c).embargoValue, fmt: money },
+  marionnettiste: { get perk() { return `Fuites de vos campagnes : −${pctOf(1 - PERKS.leak)}`; }, get perkMore() { return `Vos campagnes contre un concurrent risquent ${pctOf(1 - PERKS.leak)} de moins de s'ébruiter ; menées à deux, chacun pour sa moitié.`; }, name: 'Le marionnettiste', get text() { return `Lancer ${HONOURS.hostile} coups bas contre les concurrents.`; }, more: 'Le plus de coups bas contre les concurrents. Faire plus le prend.', min: () => HONOURS.hostile, value: (s, c) => hon(c).hostile, unit: 'coups bas', fmt: (v) => `${v} coups bas` },
   // Ennemi public numéro un (choix du propriétaire 2026-12-20) : la plus grande infamie sur la liste noire, et non plus la
   // première compagnie inscrite ; un concurrent plus infâme le prend. La liste noire tombe à shadow.BLACKLIST.infamy.
-  ennemi: { get perk() { return `Banque de l'ombre : ${pctOf(SHADOW_BANK.full)} de votre flotte au lieu de ${pctOf(SHADOW_BANK.credit)}`; }, name: 'Ennemi public numéro un', text: 'La plus grande infamie, sur la liste noire.', more: 'Seule une compagnie sur la liste noire peut le prendre. Faire plus le prend.', min: () => 1, value: (s, c) => (c.blacklisted ? Math.round(infamyTotal(c)) : 0), fmt: (v) => (v ? `infamie ${v}` : 'pas sur la liste noire') },
+  ennemi: { get perk() { return `Banque de l'ombre : ${pctOf(SHADOW_BANK.full)} de la flotte`; }, get perkMore() { return `La banque de l'ombre vous prête ${pctOf(SHADOW_BANK.full)} de votre flotte au lieu de ${pctOf(SHADOW_BANK.credit)}.`; }, name: 'Ennemi public numéro un', text: 'La plus grande infamie, sur la liste noire.', more: 'Seule une compagnie sur la liste noire peut le prendre. Faire plus le prend.', min: () => 1, value: (s, c) => (c.blacklisted ? Math.round(infamyTotal(c)) : 0), fmt: (v) => (v ? `infamie ${v}` : 'pas sur la liste noire') },
   // Le fossoyeur (choix du propriétaire 2026-12-20) : vos mouvements de l'ordre des mers vers le désordre pèsent 30 % de plus.
-  fossoyeur: { get perk() { return `Vos coups contre l'ordre des mers ${pctOf(PERKS.disorder)} plus forts`; }, name: 'Le fossoyeur', get text() { return `Faire perdre ${money(HONOURS.dealt)} aux concurrents par vos campagnes.`; }, more: 'Navires et clients ; seuls les coups portés comptent, pas ceux qu\'une parade a arrêtés. Faire plus le prend.', min: () => HONOURS.dealt, value: (s, c) => Math.round(hon(c).dealt || 0), fmt: money },
+  fossoyeur: { get perk() { return `Vos coups pour le désordre : +${pctOf(PERKS.disorder)}`; }, get perkMore() { return `Chaque geste qui pousse l'ordre des mers vers le désordre pèse ${pctOf(PERKS.disorder)} de plus.`; }, name: 'Le fossoyeur', get text() { return `Faire perdre ${money(HONOURS.dealt)} aux concurrents par vos campagnes.`; }, more: 'Navires et clients ; seuls les coups portés comptent, pas ceux qu\'une parade a arrêtés. Faire plus le prend.', min: () => HONOURS.dealt, value: (s, c) => Math.round(hon(c).dealt || 0), fmt: money },
 };
 export const RECORD_IDS = Object.keys(RECORDS);
 export const EVIL_IDS = Object.keys(EVIL);

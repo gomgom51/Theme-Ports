@@ -2291,7 +2291,7 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .trophy-card.evil.mine { background: #ece3e3; border-color: #9c4a4a; }
 .trophy-holder b { font-weight: 800; }
 /* Carte d'une distinction : nom, but en une ligne (détail au survol), jauge, avantage (choix du propriétaire 2026-12-20). */
-.honour-goal[title] { cursor: help; }
+.honour-goal[title], .honour-perk[title] { cursor: help; }
 .honour-term { text-decoration: underline dotted; text-underline-offset: 2px; cursor: help; }
 .rec-progress b { font-weight: 800; }
 .deed-card .honour-perk, .trophy-card .honour-perk { margin-top: 3px; }

@@ -212,8 +212,9 @@ function armadaProgress(state, me, rec, bar, who = []) {
   return h('div.rec-progress', [bar(k), h('div.small.muted', [`Pour ${n} navires : flotte ${fleet} / ${n} · gardée ${held} / ${months} mois · tous au travail ensemble ${busy} / ${HONOURS.armadaBusy} jours`, ...who])]);
 }
 // L'avantage d'une distinction (texte `perk`, sim/honours.js et sim/perks.js), dit sur sa carte avant même qu'elle soit
-// gagnée (onglets des victoires, guide, fiche du bureau).
-export const perkLine = (D) => (D?.perk ? h('div.small.honour-perk', [h('b', 'Avantage :'), ' ', h('span', D.perk)]) : null);
+// gagnée (onglets des victoires, guide, fiche du bureau) : quelques mots, le détail au survol (`perkMore` ; choix du
+// propriétaire 2026-12-20, « make it shorter, hover extra details »).
+export const perkLine = (D) => (D?.perk ? h('div.small.honour-perk', { title: D.perkMore || null }, [h('b', 'Avantage :'), ' ', h('span', D.perk)]) : null);
 // Le but d'une distinction, en une ligne (texte `text`) ; le détail au survol (`more`), et un mot à survoler (`term` : la
 // liste des ports arctiques de « Le brise-glace », par exemple).
 export function goalLine(D) {

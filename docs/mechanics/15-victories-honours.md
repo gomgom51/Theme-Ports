@@ -252,7 +252,9 @@ honours tabs (`ui/victory.js`) reads, top to bottom:
    ports);
 3. the gauge (`recordProgress`, the deed's `progress`), with the holder at the end of the same line (« · Name », the date
    on hover, or « · libre »); a deed earned shows « Gagné le … »;
-4. the advantage (`perkLine`), a few words.
+4. the advantage (`perkLine`), a few words (`perk`, owner's ask 2026-12-20 « rework the bonus phrasing to make it shorter
+   (hoover extra details if needed) »: « Contrats : +3 % », « Crédit : +10 % de la flotte »); the full sentence is on
+   hover (`perkMore`), also in the office room's pop-up and on the Salon naval screen. Notes still quote `perk`.
 Headers are one line (deeds: « Plusieurs joueurs peuvent les avoir. Les obtenir augmente votre réputation maximum. »;
 records and misdeeds: « Un seul détenteur : faites plus que lui pour le lui prendre. »), the full rule on hover, then the
 image line in money (below). The codex keeps the long text: goal, then `more` in grey (`ui/codex.js`).
