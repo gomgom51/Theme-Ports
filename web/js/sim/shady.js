@@ -24,6 +24,8 @@ const D = HOURS_PER_DAY;
 export const TAINT_DAYS = 365;
 // Jours d'immobilisation quand la douane trouve un colis discret (écrits tels quels avant de le prendre, règle n° 1).
 export const PARCEL_HOLD = [10, 25];
+// La vertu perdue quand la douane trouve un colis discret (lue aussi par un dirigeant avant d'en prendre un).
+export const SEIZURE_VIRTUE = 15;
 export const isEmbargoed = (port) => embargoOn(PORTS[port]?.flag); // embargo en vigueur aujourd'hui (levé : non, data/sanctions.js)
 export const enforces = (port) => ENFORCING.has(PORTS[port]?.flag);
 const fail = (msg) => ({ ok: false, msg });
@@ -352,7 +354,7 @@ function applySeizure(state, ship, company, port, fine, days, onNote) {
   onStain(state, company);
   book(state, company, -fine, 'sinistres', ship);
   costStat(state, 'douane', fine);
-  changeVirtue(company, -15, 'douanes et amendes');
+  changeVirtue(company, -SEIZURE_VIRTUE, 'douanes et amendes');
   ship.busyWhat = 'saisie';
   ship.busyUntil = Math.max(ship.busyUntil || 0, state.t) + days * D;
   const text = `La douane de ${portName(port)} saisit un colis de contrebande à bord du ${ship.name} (${company.name}) : amende de ${money(fine)}, navire immobilisé ${days} jours.`;

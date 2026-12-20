@@ -115,6 +115,7 @@ Key cross-links (each is explained in the target file):
 | Days between two campaigns of a computer brain against the same target | `BASE.campaignGap` in `sim/brains/base.js` |
 | How a computer brain pays for its goal: « nearly as good » (10 %), a clearly better ship (1.4×), safety cushion | `BASE.tie`, `better`, `cushion` in `sim/brains/base.js` |
 | How a computer brain learns what each ship model really earns: ships tracked 180 days or more, weight of the plain estimate (3 ships) | `BASE.learnDays`, `learnPrior` in `sim/brains/base.js` |
+| When the respect leader starts guarding a clean deed: that work under 10 % of its profit over the last 12 months (also the window of its reputation trend) | `RESPECT.cleanShare`, `months` in `sim/brains/reputation.js` |
 | Each computer leader's appetite for risk (debt, credit kept free, months of cash, risky-work odds, campaign share) | `risk` on each leader in `data/leaders.js`; the experts' neutral one `RISK_NEUTRAL` in `sim/brains/base.js` |
 | What the computer leaders say and when (lines per moment, gap between two lines) | `LEADER_LINES` in `data/leaderlines.js`; `LEADER_TALK` in `sim/leadersay.js` |
 | The advisor names who leads (gap) | `ADVISE.leadEvery` in `sim/advisors.js` |
