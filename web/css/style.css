@@ -1401,6 +1401,11 @@ html.no-motion .verdict-seal { animation: none; }
   box-shadow: 0 20px 50px rgba(28, 42, 51, 0.3);
 }
 .dialog.wide { width: min(760px, 100%); }
+/* Réunion des actionnaires (ui/pact.js) : la grille des douze promesses tient dans la fenêtre, sans défiler de côté ; le
+   texte de chaque promesse revient à la ligne dans son bouton. */
+.dialog.pact-meeting { width: min(1040px, 100%); }
+.pact-grid th, .pact-grid td { text-align: left; vertical-align: top; }
+.pact-grid .pact-pick { white-space: normal; text-align: left; width: 100%; padding: 6px 10px; }
 /* Boîtes de la Mafia (dialog({ dark: true })) : fond sombre, bord rouge du risque. */
 .dialog.dark { background: var(--shady); color: var(--shady-ink); border-color: var(--shady); border-top-color: var(--bad); }
 .dialog.dark h2 { color: var(--shady-gold); }
