@@ -25,6 +25,7 @@ import { CANAL_NAMES } from './context.js';
 import { createPayment, resolution, collect, dailyReceivables } from './payments.js';
 import { noteDelivery, reportClient, clientsDaily, aiDenounces } from './clients.js';
 import { plotsDaily, aiPlots } from './plots.js';
+import { warDaily, aiWar, aiDefence } from './warroom.js';
 import { rollIncident, incidentText, incidentDamage, sinkChance, hullInsurance, inspection, hullCheck, certCheck, STORM_SINK_BELOW, coastPort, isImagePort } from './incidents.js';
 import { DEFECTS, DEFECT, PARTS } from '../data/defects.js';
 import { wearPart, worsenDue, onboardFix, applyJobs, idsToReach, defectName, portOdds, virtueHit, stepCondition } from './defects.js';
@@ -100,7 +101,7 @@ export function newGame(opts, ctx) {
     seaOrder: null, council: null, // ordre des mers (sim/order.js) et conseil maritime (sim/council.js), créés au premier besoin
     bigJobs: [], oilGlut: null, // grosses affaires de l'année (sim/bigjob.js), brut volé sur le marché (events.js)
     boatShow: null, boatShowLast: null, // défilé du salon naval annoncé, et le dernier jugé (sim/boatshow.js)
-    lots: [], dubiousLots: [], auction: null, yardDeal: null, followUps: [], aidCalls: [], campaignInvites: [], // lots soldés et louches (trade.js), enchères (auction.js), commande annulée (yarddeal.js), fins d'histoires (events.js), appels d'aide (dark.js), invitations à une campagne commune (plots.js)
+    lots: [], dubiousLots: [], auction: null, yardDeal: null, followUps: [], aidCalls: [], war: [], // lots soldés et louches (trade.js), enchères (auction.js), commande annulée (yarddeal.js), fins d'histoires (events.js), appels d'aide (dark.js), coups du QG stratégique (warroom.js)
   };
   state.works = drawWorks(seed, 0, state.settings.duration); // grands travaux de la partie (sim/works.js), tirés à part
   syncWorks(state);
@@ -401,7 +402,7 @@ function portHour(state, ctx, rng, ship, notes) {
       else note(state, notes, 'depart', ship, `Le ${ship.name} appareille.`);
       return;
     }
-    const labels = { chargement: 'a terminé son chargement', 'déchargement': 'a terminé son déchargement', 'réparation': 'est réparé', 'réarmement': 'est réarmé', 'détention': 'est remis en état et libéré par les inspecteurs', saisie: 'est libéré par la douane', installation: 'a son nouvel équipement', retenue: 'est enfin autorisé à repartir', otages: 'est libéré par ses ravisseurs', 'confisqué': 'est rendu par la justice', recrutement: 'a un nouvel équipage', inspection: 'a passé son inspection', refonte: 'sort de sa grande refonte', 'papiers réécrits': 'a ses papiers réécrits', planque: 'a fini sa planque', abri: 'peut repartir, le port rouvre', convalescence: 'a son équipage remis sur pied' };
+    const labels = { chargement: 'a terminé son chargement', 'déchargement': 'a terminé son déchargement', 'réparation': 'est réparé', 'réarmement': 'est réarmé', 'détention': 'est remis en état et libéré par les inspecteurs', saisie: 'est libéré par la douane', installation: 'a son nouvel équipement', retenue: 'est enfin autorisé à repartir', otages: 'est libéré par ses ravisseurs', 'confisqué': 'est rendu par la justice', recrutement: 'a un nouvel équipage', inspection: 'a passé son inspection', refonte: 'sort de sa grande refonte', 'papiers réécrits': 'a ses papiers réécrits', planque: 'a fini sa planque', abri: 'peut repartir, le port rouvre', convalescence: 'a son équipage remis sur pied', mission: 'rentre de sa mission pour le QG stratégique' };
     if (what === 'inspection' && ship.fakeCert?.t >= state.t - SURVEY.fake.hours - 1) labels.inspection = 'a ses nouveaux certificats';
     if (what !== 'chargement' && lotOnArrival(state, ctx, ship, notes)) return; // libéré : le lot soldé l'attendait
     offerFamily(state, ctx, rng, ship); // famille d'abord : un contrat l'attend chez lui
@@ -843,7 +844,7 @@ function deliverContract(state, ship, rng, notes) {
   if (tr && tr.rev == null) {
     tr.rev = Math.round(pay);
     if (!c.charity && !isEmbargoed(c.from) && !isEmbargoed(c.to)) onVoyageProfit(company, tr.rev - (tr.cost || 0));
-    onTripPaid(company, tr); // ce qui compte pour les records
+    onTripPaid(company, tr, ship); // ce qui compte pour les records
   }
   if (penalty > 0) st.late++; else st.onTime++;
   company.delivered++;
@@ -1004,7 +1005,8 @@ function daily(state, ctx, rng, notes) {
   refreshOffers(state, ctx, rng);
   dailyReceivables(state, notes);
   clientsDaily(state, notes);
-  plotsDaily(state, notes, rng);
+  warDaily(state, notes, rng); // QG stratégique (sim/warroom.js) : fuites, coups, enquêtes, gages, défenses
+  plotsDaily(state, notes); // messages différés de la journée
   takeoverDaily(state, notes, ctx, rng); // offres de rachat (vote des actionnaires), compagnies rachetables prévenues
   shadowDaily(state, notes); // liste noire internationale
   iceDaily(state, notes);
@@ -1063,7 +1065,9 @@ function daily(state, ctx, rng, notes) {
     if (leaderOf(company)) leaderDaily(state, ctx, rng, company, notes); // un dirigeant : son cerveau (sim/leaders.js)
     else if (!company.human) {
       aiDaily(state, ctx, rng, company);
-      if (Math.round(state.t / D) % 30 === 15) aiPlots(state, rng, company); // une fois par mois
+      if (Math.round(state.t / D) % 30 === 15) { // une fois par mois : coups bas, QG stratégique, une défense (un dixième de la caisse au plus)
+        aiPlots(state, rng, company); aiWar(state, rng, company); aiDefence(state, company, { room: company.cash * 0.1 });
+      }
       if (Math.round(state.t / D) % 30 === 20) aiTakeover(state, rng, company, notes);
     }
   }

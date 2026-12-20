@@ -81,8 +81,8 @@ function sceneRows() {
     choice('Vote des actionnaires', [[true, 'scène'], [false, 'notification']], voteScenesOn, setVoteScenesOn),
     // Les suites d'une de vos affaires noires dans les nouvelles (combats, overdoses, drame en mer) : le film, ou la notification.
     choice('Suites de vos affaires noires', [[true, 'scène'], [false, 'notification']], darkNewsOn, setDarkNewsOn),
-    // Un coup de vos campagnes contre une rivale (sabotage, pirates, fonctionnaires, guerre des prix, affiches) : la scène, ou la notification.
-    choice('Coups de vos campagnes', [[true, 'scène'], [false, 'notification']], campaignScenesOn, setCampaignScenesOn),
+    // Un coup de « Frapper ses affaires » contre une rivale (sabotage, pirates, fonctionnaires, guerre des prix) : la scène, ou la notification.
+    choice('Vos coups contre une rivale', [[true, 'scène'], [false, 'notification']], campaignScenesOn, setCampaignScenesOn),
     // Le conseil maritime : l'assemblée en scène (choisir la mesure, une mesure annoncée), ou la fenêtre simple et la notification.
     choice('Conseil maritime', [[true, 'scène'], [false, 'notification']], councilScenesOn, setCouncilScenesOn),
     // Votre entrepôt : ouverture, vol de nuit, marchandises abîmées (eau, feu, nuisibles), tempête ou incendie : le film, ou la notification.

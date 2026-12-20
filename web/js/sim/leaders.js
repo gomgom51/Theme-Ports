@@ -92,7 +92,7 @@ export function leaderDenounces(state, c, incident) {
   return !!(x.brain.denounce?.(x, incident) || counterDenounce(x));
 }
 // Chaque jour (à la place de sim/ai.js aiDaily, aiPlots et aiTakeover) : le cap le 1er des jours de relevé, puis le
-// cerveau (trésorerie, équipages, équipement, flotte, rachats, campagnes, défense).
+// cerveau (trésorerie, équipages, équipement, flotte, rachats, QG stratégique, défense).
 export function leaderDaily(state, ctx, rng, c, notes) {
   if (c.bankrupt || state.over) return;
   if (dateOf(state.t).getUTCDate() === 1 && courseDue(state)) steer(state, c);

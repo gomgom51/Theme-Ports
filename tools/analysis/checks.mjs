@@ -32,7 +32,7 @@ export const CHECKS = {
   golden: { count: 5, share: 0.5 },         // affaires en or à sa portée laissées
   tenders: { count: 5 },                    // appels d'offres qu'un navire libre pouvait servir à temps, rien livré (tout plan)
   salon: { count: 2 },                      // salons sans navire inscrit (plan réputation)
-  campaigns: { share: 0.2, min: 20 },       // campagnes : plus de 20 % du résultat de la partie (et 20 M$), sans créance déposée
+  campaigns: { share: 0.2, min: 20 },       // QG stratégique (argent des coups et des défenses) : plus de 20 % du résultat de la partie (et 20 M$), sans créance déposée
   earner: { share: 1 / 3 },                 // résultat par navire-année sous le tiers de la médiane des autres dirigeants
   sameHull: { share: 1 / 3, hulls: 3, years: 0.5 }, // un même modèle qui gagne moins du tiers de ce qu'il gagne chez les autres
 };
@@ -205,8 +205,8 @@ export function checkCompany(data, cid) {
     const K = CHECKS.campaigns, spent = months.reduce((a, m) => a + (m.spent?.campagnes || 0), 0), result = months.reduce((a, m) => a + (m.result || 0), 0);
     if (spent >= K.min && spent > K.share * Math.max(0, result) && !data.breaks.some((b) => b.by === cid)) {
       const t = {};
-      for (const e of data.events) if (e.cid === cid && e.k === 'campaign') { const m = /contre (.+?)(?: pour |$)/.exec(e.text); if (m) t[m[1]] = (t[m[1]] || 0) + 1; }
-      add('campaigns', 'decisions', spent > 0.5 * Math.max(1, result), 'Campaign money with nothing to show', `${Math.round(spent)} M$ on campaigns, ${Math.round((100 * spent) / Math.max(1, result))} % of its whole result, and no claim filed; campaigns by target: ${Object.entries(t).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ') || '—'}.`);
+      for (const e of data.events) if (e.cid === cid && e.k === 'campaign') { const m = /contre (.+?), (?:officiel|sous la table)/.exec(e.text); if (m) t[m[1]] = (t[m[1]] || 0) + 1; }
+      add('campaigns', 'decisions', spent > 0.5 * Math.max(1, result), 'War room money with nothing to show', `${Math.round(spent)} M$ on war room moves and defences, ${Math.round((100 * spent) / Math.max(1, result))} % of its whole result, and no claim filed; moves by target: ${Object.entries(t).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ') || '—'}.`);
     }
   }
   {

@@ -14,7 +14,7 @@ export const KEYS = {
   worldScenes: 'pda-world-scenes', // ui/scenes.js (événements du monde, gel et dégel : scène, ou une ligne de nouvelles)
   saleReceipt: 'pda-sale-receipt', // ui/salereceipt.js (bilan du négoce à la vente, ou la vente en un clic)
   parcelPay: 'pda-parcel-pay', // ui/parcelpay.js (paie discrète en main propre : papier sans reçu, enveloppe ; ou le message)
-  campaignScenes: 'pda-campaign-scenes', // ui/scenes.js (un coup de vos campagnes contre une rivale : scène, ou la notification)
+  campaignScenes: 'pda-campaign-scenes', // ui/scenes.js (un coup de « Frapper ses affaires » contre une rivale : scène, ou la notification)
   councilScenes: 'pda-council-scenes', // ui/scenes.js (le conseil maritime : la scène de l'assemblée, ou la fenêtre simple et une notification)
   hurricaneScenes: 'pda-hurricane-scenes', // ui/scenes.js (ouragan sur un de vos ports : le film, ou la notification ; sim/hurricanes.js)
   depotScenes: 'pda-depot-scenes', // ui/scenes.js (votre entrepôt : ouverture, vol, marchandises abîmées, dégâts : scène, ou la notification)

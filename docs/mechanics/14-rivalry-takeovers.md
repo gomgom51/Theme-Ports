@@ -1,103 +1,161 @@
-# 14 · Rivalry: campaigns, shady tools, takeovers
+# 14 · Rivalry: the war room, shady tools, takeovers
 
-Files: `sim/plots.js` (campaigns, invitations, intel, poaching, AI), `sim/takeover.js` (takeovers, bids, AI),
-UI: `ui/rivals.js` (domination medal 🚩 under the side rail → Rivals tab, and the same tab in the Office, Bureau →
-Concurrents, owner's pick 2026-12-10: buyout and campaign box on each rival card,
-parry window), `ui/plots.js` (important notifications, invitation window, informant, shipper poaching). Every campaign
-is announced to the victim as a rumour with what threatens it, until when, the expected loss and the parry price
-(rule 1).
+Files: `sim/warroom.js` (the war room: moves, resources, contests, defences, computer players), `sim/plots.js`
+(informant, tip-offs, shipper poaching, queued notes), `sim/takeover.js` (takeovers, bids, claims, AI). UI:
+`ui/rivals.js` (the « QG stratégique » tab, id `concurrents`: the domination medal 🚩 under the side rail and the
+Office's fifth tab; buyout and claim boxes on each rival card), `ui/warroom.js` (the war room box on each rival card,
+what targets you and your defences at the top of the tab, important notifications, the pawn and inquiry lines on the
+honour cards), `ui/plots.js` (informant, tip-offs, shipper poaching). Every move is announced to its target the same
+day with what it does, what to do about it and until when (rule 1).
 
-## Campaigns (`CAMPAIGN`, `FRONTS`, `orderCampaign`)
+## The war room (`sim/warroom.js`, « QG stratégique », English « War room »)
 
-Owner's pick 2026-12-07 (option B of the tricks rework, "those tricks are inefficient and unclear for everyone"),
-plus his joint level. One campaign per attacker and rival, launched from the rival card. It replaced the nine old
-tricks (paid pirates, bought officials and bogus holds with a lawyer, sabotage, delayed payments, bank pressure, price
-war, smear, crew poaching): each hit one port, zone, ship or shipper, the AI dodged them, prices were flat whoever the
-target, and nobody saw a result.
+Owner's pick 2026-12-20 (option A of the campaigns rework): the campaigns were « multiple thorns on the side rather
+than real leverage », the AI spammed them, parrying took informant clicks instead of investment, and some victory paths
+felt them while others did not. The war room replaces them (and their joint invitations and parry) with five moves on
+each rival card, paid in the game's resources. Numbers approved by the owner 2026-12-20 (« Yes, build it » on the page
+https://claude.ai/artifact/71zUsvn7j4AtynwKfd6XRu, section numbers). Not balance-measured.
 
-The player picks **where** (front) and **how far** (step):
+### The five moves (`MOVES`, `MOVE_OF`)
 
-| Front | Card text | Hits |
+Four aim at one path to victory each; the fifth at money. The target's progress on the aimed path shows on each tile
+(`pathFrac`); the tile of its most advanced path has a navy edge. Each effect gives the leader something to do (owner's
+rule: never slow a victory with waiting time).
+
+| Move | Aims at | Effect by step (×1 / ×1.5 / ×2) | What the target does |
+|---|---|---|---|
+| 🏆 Contester un record | Compagnie légendaire | an inquiry into one record it holds; proof = the counts below × the step (rounded up) | proves the record again; its legend countdown waits (`legendFrozen`, `victory.js`), never restarts |
+| 🌟 Semer le doute | La plus respectée | trust (official) or virtue (under the table) −4 / −6 / −8 (`WAR.doubt`; × `pressK`, « Grand pavois » halves it) | during its 100 hold, the hold waits until it is back at 100 (`c.doubt`), no 30-day grace lost |
+| 🚩 Barrer ses rachats | Seul maître à bord | −15 / −22 / −30 odds points at the vote of its next buyout offer within 6 months (`c.voteMalus`, `takeoverOdds` part `barred`) | offers about 19 / 28 / 38 % more, or waits out the six months |
+| 🗡 Faire tomber un contact | La flotte fantôme | one gang star lost in one country (its top star there, every port at that level: `loseStar`); ×1.5 also the order of the seas +4 (`WAR.order`, `moveOrder 'contact'`); ×2 two countries | wins the star back (parcels and jobs for that gang); the shadow countdown waits until then (`c.contactDebt`, `shadowFrozen`) |
+| 💥 Frapper ses affaires | every path (money) | loses 2 / 3 / 4 × the money price (`WAR.hit`) on its ships, in two hits within 30 days; under the table × (1 + Mafia ties) | nothing to undo: counted against it for a claim |
+
+A move with no target (no record held, nothing left to contest, a blacklisted company that buys nobody, no gang star
+to lose, no ship) shows why on its tile (`moveWhy`).
+
+**Contest proofs** (`PROOF`, about a quarter of each record's bar, named targets where a count would be too easy;
+owner's revision 2026-12-20, « 3 goods… I can do this year 1 », « designated ports »):
+
+| Record | Proof (× step) |
+|---|---|
+| Ponctuel | 80 contracts on time in a row (a late one resets the proof) |
+| Le brise-glace | 8 real voyages from or to an ice port |
+| L'ami des villes | 5 tenders won |
+| Le coup de l'année | 1 voyage at 90 % of its best profit |
+| Tout ce qui flotte | the 5 goods it carried least (named at opening), each on a real voyage |
+| Toutes les escales | business in 7 named ports, one per sea first (`regions.js seaOf`), among those open to it |
+| Flotte complète | 2 real voyages for each family of its fleet |
+| L'armada | 2 real voyages for each ship, fleet never under the record's size (below it, the proof starts over) |
+| Tout l'avenir à bord (PR 309) | each of its 6 goods of the future again, ¼ of the record value in tonnes |
+
+« Real voyage » = the records' own rule (`onTripPaid`: half full and paying). The proof is counted by the same hooks as
+the records (`honours.js`: `onDelivered`, `onTenderWon`, `onVoyageProfit`, `onTripPaid`, `onPortDeal`; reading the
+plain field `company.contests`). Once proved the record cannot be contested again while that company holds it (owner:
+« You cannot have one record contested more than once »; read as once per holder, a new holder can be contested); an
+inquiry ends with the record if it changes hands. Not struck off, never a deadline (owner's pick: « The count down
+should be suspended by contesting. If he really wants to tick back, he needs to perform the required action »).
+
+### Paying: two ways, fourteen resources (`ROUTES`, `RES`, `resChoices`, `resCost`)
+
+Each move is paid **officially** (public: your name in the target's notice and in the news; not a dirty trick, no leak)
+or **under the table** (a rumour without your name; `WAR.leak` 30 % to leak on a random day 3–30: each payer loses
+virtue 12 and pays a fine of half the money it paid, both names in the news, the target learns who; a dirty trick
+for « Le marionnettiste » and « Le Juste »). Against a blacklisted company, under the table is clean: no leak, not a
+dirty trick.
+
+Pick one to three kinds from the move's list for that way; each kind costs the same, base or booster. One kind ×1, two
+×1.5, three ×2 (`WAR.mult`). A computer partner can pay the money as one kind (`partnerAnswer`, below).
+
+| Move | Official | Under the table |
 |---|---|---|
-| `ships` 🕴 Ses navires (dark tile, la Mafia; infamy hits harder) | holds, pirates, sabotage, wherever its ships go | a random ship of the target: bought officials if docked in a port with corruption > `CORRUPT_MIN` (0.15), paid pirates if at sea bound for a piracy zone, else sabotage; booked `sinistres` on that ship |
-| `clients` 📉 Ses clients | lower freight wherever its ships load | a random ship: "price war in P, its shippers pay X less", booked `fret` |
-| `image` 📰 Son image | trust and virtue down, takeover price too | `changeReputation` −points (both scores) |
+| Contester | money, a record in pawn, trust | money, virtue, a misdeed in pawn |
+| Doute | money, a deed in pawn, trust | money, virtue, infamy |
+| Barrer | trust, a buyout attempt, a ship slot | money, virtue, a misdeed in pawn |
+| Contact | money, a ship on loan, a deed in pawn | a gang star, money, infamy |
+| Frapper | money, a ship on loan, a shipper's loyalty | money, a crew's experience, a ship's wear |
 
-| Step | Price (each payer) | Virtue (certain) | Leak | Hits | Scandal virtue |
-|---|---|---|---|---|---|
-| 1 Avertissement | 0.5 % of the target's net worth | −2 | 15 % | 2 | −8 |
-| 2 Offensive | 1 % | −4 | 25 % | 3 | −10 |
-| 3 Guerre ouverte | 2 % | −6 | 35 % | 4 | −12 |
-| 4 Campagne commune | 2 % each, two payers | −6 each | 35 % | 6 | −12 each |
+| Resource | Cost (`WAR`) |
+|---|---|
+| Money | 2 % of the target's assets (`assetWorth`), 5 M$ counted at least (`share`, `worthFloor`) |
+| Trust / virtue | −4 / −6 (`'QG stratégique'`, not a trust slip) |
+| Infamy | +10 into the secret file (the forecast says when it would cross the blacklist line) |
+| An honour in pawn (deed, record, misdeed) | its perk off for 6 months (`pawnDays` 180; `company.pawned`, read by `hasDeed`, `holdsRecord`, `holdsEvil` in `perks.js`); it still counts for victories, image and the council |
+| A buyout attempt | one less until the June meeting (`pact.buys`) |
+| A ship slot | the pact limit −1 until the June meeting (`pact.lent`, given back by `pact.js outcome`) |
+| A ship on loan | a free docked ship out of service 60 days (`busyWhat 'mission'`, map status « En mission pour le QG stratégique ») |
+| A shipper's loyalty | the most loyal shipper −3 |
+| A gang star | one star at a chosen city (never under ★1, nor ★2 at home: `loseStar`) |
+| A ship's wear | −15 condition on a chosen ship (`damage`) |
+| A crew's experience | one step of experience on a chosen ship (`crew.js dropStep`: a spent point gives back its weakest skill, briscard last) |
 
-- **Against the blacklist** (owner's pick 2026-12-09, « fair indeed »): a campaign on a blacklisted company is clean: no
-  virtue lost, no leak, and it is not a hostile move (`clean` in `campaignForecast`, `onHostile(…, clean)`); the forecast
-  line says so. A virtuous AI campaigns only there, on the ships front, against the blacklisted rival closest to a victory
-  once it is half way (`aiPlots`), and may join a joint campaign against it (`partnerAnswer`).
-- Price = `max(10 k, round10k(share × max(worthFloor 5 M$, netWorth)))` (`campaignPrice`), so it follows the target's
-  size. Lasts `days` 60; hits at random days 2–59, each a share of the total ± 25 %.
-- Money fronts: total loss `impact` = price × U(1.4, 2.6), about twice what was paid; joint: 2.5 × a single open war
-  (`jointBoost`, owner's number).
-- **Mafia ties** (owner's pick 2026-12-07, "players that have bonds with mafia ... hit harder"; since 0.037 from the
-  gangs' stars, owner's pick 2026-12-10): on the ships front only, the loss is × (1 + `MAFIA.ties` 5 % × every star above
-  ★1, all gangs together), capped at `MAFIA.tiesMax` 80 % (`mafiaTies` in `sim/mafia.js`, read by `plots.js`; the
-  old `CAMPAIGN.mafia` per infamy point is gone). In a joint campaign each payer brings its own ties for its half (the average).
-  Price, parry and leak odds are unchanged. Shown on the ships tile (« Vos liens : +N % », or « Plus fort avec des
-  étoiles chez les gangs »; the rule in its tooltip) and as a line under the forecast; the victim's rumour range includes it
-  (`p.mafia`, kept on the campaign). The payers' hit notes carry `hit.mafia`. Image front: `image` [0, 4, 8, 12, 30] points over the campaign, halved against a holder of « Grand pavois » (`pressK`, fixed at launch; [15](15-victories-honours.md)). The forecast
-  (`campaignForecast`) shows the range before paying; every hit is a booked amount on a real ship, so it cannot be
-  dodged and the promise is exact.
-- Each hit is reported to both sides (`campaignHit` notes: the victim without the attacker's name) and logged on the
-  ship; the end report says done, parried or leaked with the toll.
-- **Hit scenes** (owner's ask 2026-12-07: "people that pay to see another player fall need to see it", original and
-  "specially prepared"; owner picked "build all three"): each payer's `campaign` note for a landed hit carries `hit`
-  (`kind`, `shipId`, `target`…), and `handleNotes` plays scene `campaign` with `variant = hit.kind` (`campaignSceneOpts`
-  in `main.js`, titles `CAMPAIGN_TITLES`), always on the target's real ship in its colours and under its flag
-  (`companyFlag`), so it never reads as your own. On the ships front (la Mafia's) your agent (trench coat, soft
-  hat, dark glasses, `agent` in `ui/scenes.js`) is the same man in every deal; the price war has a bare-headed salesman
-  (`salesman`) instead, since that front isn't la Mafia's. `sabotage`: night quay, a Mafia frogman, a ×3 close-up of the charge,
-  blast, smoke, a black rose on the water. `sabotageSea`: close-up of sand poured into the fuel filler, then the ship
-  coughs black smoke, loses its wake and drifts with a distress light, seen over your agent's shoulder. `pirates`: at dusk your agent hands an envelope
-  to a pirate chief in a grey speedboat, then, seen over your agent's shoulder, two speedboats grapple the ship and a red flare
-  goes up (the agent's silhouette in the foreground keeps both films at sea from reading as your own hijack or breakdown; binoculars are the frame of « Un concurrent agrandit sa flotte »). `officials`: an
-  envelope slid across a port clerk's steel desk in a tiled office (not the banker's wood), then a barrier drops in front of the ship, trucks
-  honk and its captain argues. `price`: ×2 close-up of its booth in front of its hull, your salesman whispers to the
-  queue and the coins drop off its price board. `press`: its advert covered overnight by a caricature poster (rusty
-  ship, rats, cracked star), passers-by stop at dawn. Payers only; the victim keeps its warn toast and parry. ☰ →
-  Scènes "Coups de vos campagnes : scène / notification" (`KEYS.campaignScenes`, `campaignScenesOn`).
-- **Parry** (`counterPlot`): the victim pays `counter`, the rest stops; what hit stays lost. `counter` = what the
-  attackers paid in total (until 2026-12-20, 25 % more against the holder of the misdeed « Le fossoyeur », whose
-  advantage now weighs on the order of the seas, [15](15-victories-honours.md)); the forecast, the rumour and the parry window all print `counter`. Offered on the rumour toast (« Parer · X »), in the important notifications and in the parry window.
-- **Leak**: one roll at launch (`campaignForecast().expose` = the step's `expose` × `leakK`: half for the holder of
-  the misdeed « Le marionnettiste », averaged over the payers, [15](15-victories-honours.md)); if it leaks, on a random day the scandal hits every payer (virtue `scandal`, fine
-  `fine` 50 % of its price, both names in the news), the victim learns who, and the campaign stops.
-- Each payer counts it toward « Le marionnettiste » and records its price on the victim (`onHostile`, `hon.attacks`,
-  kept a year), and each hit's amount toward « Le fossoyeur » (`onDealt`, split between the payers of a joint campaign).
-  If the victim goes bankrupt, the ruin (domination step 1) goes to the rival that spent
-  the most against it within the year, and only if that reaches `HONOURS.ruin` (10 %) of its highest net worth that
-  year (`ruinedBy`).
-- A takeover stops the bought company's campaigns and those against it, without a report.
+### Limits, defences, partner
 
-### Joint campaign (step 4)
+- The same move by the same attacker on the same target: once every 6 months (`WAR.every`, `company.warT`).
+- One attacker per lever (target × move) at a time (`leverOf`): at least 30 days (`leverDays`), then as long as the
+  effect lasts (`stillOn`: an open inquiry, a doubt during the hold, a star not won back, the barred vote not yet used,
+  Frapper's hits not yet landed).
+- **Defences** (Office purchases for a year, owner's pick « no cash parry → yearly defences »): Avocats (official moves),
+  Service de presse (Semer le doute, either way), Sûreté (under-the-table moves). Each costs 1 % of your net worth
+  (`WAR.defence`), lasts 365 days, and takes a move it covers one step down (one step at most: they do not stack;
+  `shieldOf`). A move taken to step 0 does nothing (the forecast says so before paying). Bought at the top of the tab.
+- **Partner** (« everyone can team up »): a computer rival pays the money as one kind. It says yes unless it is virtuous
+  and the target is not blacklisted, has less than 3 × the price in cash, already played that move on that target in six
+  months, or the target is not ahead of it (richer, or ≥ 60 % of a victory). Another human cannot be invited.
+- Every payer records its cost on the target (`onHostile`, `hon.attacks`, a year; for Frapper its money value) for a
+  claim and a ruin; Frapper's hits count toward « Le fossoyeur » (`onDealt`, shared with a partner).
+- A takeover closes the bought company's moves and those against it (`takeover.js closeAffairs`, reading `state.war`).
 
-The attacker picks a partner on the card; the partner's answer (`partnerAnswer`) shows before paying. A computer
-partner says yes unless it is virtuous, has less than `partnerCash` 3 × the price in cash, already runs a campaign
-against the target, or the target is not ahead of it (richer, or ≥ 60 % of a victory). Another human player cannot be
-invited yet. Owner's pick « everyone can team up »: a computer rival at step 3 against the company closest to a victory
-(≥ `aiJoint` 75 %, and the top one among its rivals) first offers it to a partner: a willing AI joins at once; a human
-gets an invitation (`state.campaignInvites`, note `campaignInvite`, window with Join / Decline / Later, answer within
-`inviteDays` 10). Declined or expired → the AI goes alone in open war.
+### Notices (rule 1)
 
-Look (owner's design keeper flags): one "selected" look for front tiles, step chips and partner chips (navy outline
-+ ✓); the ships tile stays plum (la Mafia, `--shady`) whether selected or not; the expected loss and the running bar
-are navy, never red, on the attacker's side (the rival's loss is your gain); the running strip has a navy left edge.
+The target gets a `threat` note the same day (`warId`; toast with « QG stratégique », auto-pause): official, the
+attacker's name, the effect and what to do; under the table, a rumour (an informant tells who). Both sides see open
+moves in the important notifications (`warAlerts`; urgent when a countdown waits) and on the tab: « Contre vous » at the
+top, « en cours » on the rival card. The honour cards say « En gage … » and, for a contested record, the inquiry and its
+proof (`honourWarLine`). The victory pages say « en attente » while a countdown waits.
+
+**Hit scenes** (owner's ask 2026-12-07: "people that pay to see another player fall need to see it"): Frapper's hits
+are booked on a real ship of the target: officially a price war (`fret`, variant `price`), under the table bought
+officials in a port with corruption > 0.15, paid pirates at sea bound for a piracy zone, else sabotage docked or at sea
+(`sinistres`). Each payer's `campaign` note carries `hit` and `handleNotes` plays scene `campaign` with
+`variant = hit.kind` (`campaignSceneOpts`, `CAMPAIGN_TITLES` in `main.js`), always on the target's real ship in its
+colours and under its flag. On the Mafia's films your agent (trench coat, soft hat, dark glasses, `agent` in
+`ui/scenes.js`) is the same man in every deal; the price war has a bare-headed salesman (`salesman`). `sabotage`: night
+quay, a frogman, a ×3 close-up of the charge, blast, smoke, a black rose on the water. `sabotageSea`: sand poured into
+the fuel filler, the ship coughs black smoke and drifts with a distress light. `pirates`: at dusk your agent hands an
+envelope to a pirate chief, then two speedboats grapple the ship and a red flare goes up. `officials`: an envelope slid
+across a port clerk's steel desk, then a barrier drops in front of the ship. `price`: its booth, your salesman
+whispers to the queue and the coins drop off its price board. `press` (a caricature poster) is still drawn but no move
+plays it today. Payers only. ☰ → Scènes « Vos coups contre une rivale : scène / notification » (`KEYS.campaignScenes`).
+
+Look: the war room box reuses the campaign box styles (`.camp*`: navy outline + ✓ for a selected tile, way or kind;
+the effect in navy, never red, on the attacker's side) plus `.war-*` in `style.css`.
+
+### Computer players
+
+- **Leaders and expert players** (`sim/brains/base.js warMove`): one move a quarter at most (`WAR.aiEvery` 90 days,
+  `company.warLast`), against the rival they counter (`counter.js counterDay`: the move of its path, 1 + round(2 × effort)
+  kinds) or one whose victory is imminent (`defend`: three kinds). They pay with what their own path does not need
+  (`AI_PAYS`: reputation never trust, virtue or infamy; legend never a record; sole master never an attempt or a slot;
+  shadow never a gang star), by their preferred way (official, shadow under the table); the money at most `R.campaign`
+  of their cash (their risk appetite), from the plan's purse. The conqueror's `pushDebt` plays « Frapper ses
+  affaires » at step 3 on the rival it brings closest to a claim (owner's open AI pick 8 folded in). A legend brain
+  counts a proof step as a gain (`proofGain`) and steers to an inquiry's named ports (`proofPorts`). Monthly, a
+  defence when a move hit it within the year or when it leads a path at ≥ 60 % (`aiDefence`).
+- **Other computer companies** (`aiWar`, monthly day 15, `game.js`): one move a quarter at most, a 6 % chance a month
+  (conqueror ×3) × the style's `attack`, at most 33 % (`AI_WAR`). Target: the rival closest to a victory at ≥ 60 % (its
+  path's move), else a conqueror's weaker prey or the richest rival (≥ 80 % of its worth) with Frapper. A virtuous company
+  only targets the blacklist (≥ 50 %), officially, never with virtue, infamy, misdeeds, stars, wear or crew; one with gang
+  stars plays under the table. Money first, two kinds when its cash is 8 × the price; difficulty misses apply. Monthly
+  `aiDefence` with a tenth of its cash.
+
+Saves before version 10 lose their running campaigns and invitations quietly (`migrations.js` step 10).
 
 ## Other shady tools
 
 - **Poach a shipper** (`poachClient`): `(150 k + 60 k × loyalty) × rel/70`; the rival's loyalty → 0,
   its reservations cancelled, yours +2; 15 % leak (virtue −6).
-- **Informant** (`buyIntel`, ship in that port): `60 k + 60 k × (1 − corruption)`; reveals campaigns
-  against you (with who) and rival ships carrying parcels. Icon 🐀, the dock rat (owner's pick 2026-11-30, "a rat" =
+- **Informant** (`buyIntel`, ship in that port): `60 k + 60 k × (1 − corruption)`; reveals the war room moves
+  against you (with who: under-the-table moves become known) and rival ships carrying parcels. Icon 🐀, the dock rat (owner's pick 2026-11-30, "a rat" =
   a snitch; replaced the 👂 ear), on the docked ship's « Un informateur dans ce port » link and the port page
   heading (`ui/plots.js`).
 - **Tip-off** (`tipOff`, with a confirm): rival parcel ship searched at ≥ 80 % for 60 days; informant reward 15 % of
@@ -260,7 +318,7 @@ was broken too before »; « 30 days for everyone »). The second door of "Sole 
 open    : the target's debt > its credit limit (overLimit; creditLimit in core.js: bank share of its fleet
           under its pact + trust, [12](12-finance-bank.md))
 who     : only the company that spent the most against it over the last 12 months (spentAgainst, breakerOf:
-          hon.attacks from honours.js onHostile = campaigns, poached crews and shippers, tip-offs), at office level 3
+          hon.attacks from honours.js onHostile = war room moves, poached crews and shippers, tip-offs), at office level 3
           (TAKEOVER.minLevel), with a buyout attempt left (buysLeft), may buy (mayBuy: not blacklisted; among
           computers, conquerors only), no other deal pending (bid or claim, either side)
 price   : the lowest offer, net worth + 20 % (takeoverPrice at offerMin), paid from net cash on the due day, plus
@@ -311,22 +369,19 @@ company bought (vote) or broken (claim) is not absorbed:
 ## A computer leader's voice
 
 When the other side is a computer leader ([16](16-ai.md)), it speaks to the player in the advisors' talking box
-(`sim/leadersay.js`): at the first hit of the player's campaign on it (once per campaign, never per hit; it does not know
-who), when it parries the player's campaign, when its own campaign against the player makes a scandal, when a customs tip
+(`sim/leadersay.js`): at the first hit of the player's under-the-table « Frapper ses affaires » on it (once per move,
+never per hit; it does not know who), when its own under-the-table move against the player leaks, when a customs tip
 from the player catches its cargo, when either side makes a buyout offer on the other, and when either side files a
-claim on the other (`claim`, `claimOn`, data/leaderlines.js; `claim` is loud, like `bid`).
+claim on the other (`claim`, `claimOn`, data/leaderlines.js; `claim` is loud, like `bid`). The old `parry` lines went
+with the parry.
 
-## AI campaigns (`aiPlots`, monthly day 15)
+## AI shady tools (`aiPlots`, monthly day 15)
 
-Parries any campaign against it it can afford × the style's `parry` (8 for most; Old firm 3 and 95 % of the time,
-Pioneer 6, Gambler 15; otherwise 60 %; difficulty misses `AI_MISS` once per campaign). Vertueux never attacks. Needs
-cash ≥ 2.5 M$. Target: conqueror → cheapest prey at or below its level; others → the rival closest to a victory
-(≥ 60 %), else the richest if ≥ 80 % of its own worth. 4 % poach, 6 % campaign (conqueror 18 %), both times the
-style's `attack` (Shark ×2.5, Gambler ×1.3, Pioneer ×0.8, Old firm ×0.5; at most `AI_ATTACK_MAX` 33 % a month). Front:
-image if the target has no ship; ships if the AI has any infamy (secret file included: its Mafia ties hit harder there);
-else image a third of the time against trust ≥ 60, otherwise ships or customers. Step: the highest
-whose price is under a quarter of its cash. Joint offers: see above.
-The rival card (Victoire → Concurrents, or Bureau → Concurrents) shows each computer rival's style, so a Shark's campaigns are no surprise.
+Needs cash ≥ 2.5 M$. 4 % a month × the style's `attack` (`AI_POACH_CHANCE`): poach a shipper whose top partner is the
+target (conqueror → cheapest prey at or below its level; others → the rival closest to a victory at ≥ 60 %, else the
+richest if ≥ 80 % of its own worth). A virtuous company never poaches; it reports the dark cargo of a blacklisted rival
+half way to a victory. Its war room moves: `aiWar`, above. The rival card shows each computer rival's style, so a
+Shark's moves are no surprise.
 
 ## Owner's design notes (moved from CLAUDE.md, 2026-12-17)
 
@@ -351,7 +406,7 @@ above say how the code does it). Keep them up to date with the code like the res
   takeover game both ways; since 2026-12-20 it buys nobody but can be bought or broken, and is dismantled (below). A
   bankruptcy counts for sole master too (its ruin is credited to the rival that spent the most attacking it within the year, at least `HONOURS.ruin` of
   its highest net worth that year). The gravedigger misdeed no longer counts ruins (owner's pick 2026-12-08, they almost
-  never happened): it goes to the most money made to lose by campaigns, at least `HONOURS.dealt` (50 M$). Among AIs only conquerors buy.
+  never happened): it goes to the most money made to lose by campaigns (by « Frapper ses affaires » since 2026-12-20), at least `HONOURS.dealt` (50 M$). Among AIs only conquerors buy.
   Lessons: a price to save in cash while the target grows is never reached (0 of 16); a rule where every company
   buys removes the other paths' only contenders; a pariah priced like the others is the cheapest buy.
 - The claim and the dismantle (owner's picks 2026-12-19/20, « buy or break »; his words in
@@ -360,11 +415,18 @@ above say how the code does it). Keep them up to date with the code like the res
   to recover; the lowest offer paid in cash, debts taken on, no vote or fee, −10 virtue, every other cost of a buyout. A
   blacklisted company bought or broken is dismantled: ships sold to the buyer, embargo-stamped ones turn pirate and hunt
   the buyer 120 days (+10 % attack odds per ship, up to ×2). Not measured.
-- Campaigns against a rival (owner's pick 2026-12-07, mechanics doc 14: one campaign per rival, fronts ships / customers /
-  image, steps 0.5 / 1 / 2 % of the target's net worth, the target loses about twice what was paid over 60 days, joint
-  campaign at 2.5 × an open war, « everyone can team up »): every hit is a booked amount on a real ship (never dodged, the
-  forecast is exact), always costs virtue, may leak (scandal), the victim hears a rumour with the expected loss and the parry
-  price (what the attackers paid), and both sides get every hit and the end report. AIs parry when cheap and aim at the rival
-  closest to a victory (conquerors at their cheapest prey); at 75 % they offer a joint campaign (a human gets an invitation).
-  Mafia ties (owner's pick 2026-12-07, from the gangs' stars since 2026-12-10): on the ships front, +5 % loss per star
-  above ★1, all gangs together, up to +80 %; price, parry and leak unchanged.
+- The war room (owner's picks 2026-12-20, replacing the campaigns of 2026-12-07): « give tools that players can use (and
+  pay, but in different resources) to be able to prevent other players from getting too much ahead, or getting close to
+  the victory »; « spend some resource that are either not the priority for you to get some measurable effect, and
+  increase this effect by spending multiple resources »; complaints it answers: the AI spammed campaigns, parrying took
+  informant clicks rather than investment, campaigns were « thorns on the side », some victory paths did not feel them.
+  Option A picked; names « QG stratégique » in French, « War room » in English, never « toolbox » (« we need something
+  obvious enough so the player understands it's the place where he can disrupt the other's game plan »). Pawning an
+  honour: « I like the pawning mechanic, it gives value to it ». Record contest: « The count down should be suspended by
+  contesting. If he really wants to tick back, he needs to perform the required action. You cannot have one record
+  contested more than once »; proofs made harder after « 3 of his goods. I can do this year 1 », « Business done in 6
+  ports. i hope you mean designated ports », « L'armada: it doesn't seem like a big hurdle ». The new record « Tout
+  l'avenir à bord » gets a proof. Numbers approved with « Yes, build it » (the page's numbers section, all in the tables
+  above). Not measured.
+- Mafia ties (owner's pick 2026-12-07, from the gangs' stars since 2026-12-10): on Frapper under the table, +5 % loss per
+  star above ★1, all gangs together, up to +80 %.

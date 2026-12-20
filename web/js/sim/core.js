@@ -70,7 +70,7 @@ export function lastTrip(state, ship) {
   return tr.length ? tr[tr.length - 1] : null;
 }
 // Emploi du temps, heure par heure.
-const STOPPED = new Set(['réparation', 'installation', 'détention', 'retenue', 'saisie', 'confisqué', 'otages', 'recrutement', 'réarmement', 'inspection', 'refonte', 'papiers réécrits', 'convalescence']);
+const STOPPED = new Set(['réparation', 'installation', 'détention', 'retenue', 'saisie', 'confisqué', 'otages', 'recrutement', 'réarmement', 'inspection', 'refonte', 'papiers réécrits', 'convalescence', 'mission']);
 export function activityOf(ship) {
   if (ship.status === 'laidup') return 'desarme';
   if (ship.hijacked || ship.seized) return 'immobile';
@@ -308,7 +308,7 @@ export function changeTrust(company, delta, src) {
 // livraison, et les faux pas ordinaires la tenaient environ 4 points en dessous) : 100 restait hors d'atteinte.
 export const TRUST = { base: 82, rivals: 300, step: 0.025, slip: 2.5, maxSlip: 3, memory: 0.9, prior: 20, floor: 20, overshoot: 5, deed: 3 };
 // Pertes qui ne disent rien de votre service : le retour vers la cible, un rachat, un changement de pavillon.
-const NOT_SLIPS = new Set([ON_TIME, BACK_TO_TARGET, 'rachat', 'changement de pavillon', 'promesse rompue']); // une promesse aux actionnaires n'est pas un service
+const NOT_SLIPS = new Set([ON_TIME, BACK_TO_TARGET, 'rachat', 'changement de pavillon', 'promesse rompue', 'QG stratégique', 'doute semé']); // une promesse aux actionnaires, un coup du QG stratégique ne sont pas un service
 // Gains dégressifs : de moins en moins près du haut.
 export const earnTrust = (company, base, src) => changeTrust(company, base * (1 - standing(company).confidence / 110), src);
 export const earnVirtue = (company, base, src) => changeVirtue(company, base * (1 - standing(company).virtue / 110), src);
@@ -325,7 +325,7 @@ export function changeVirtue(company, delta, src) {
   syncReputation(company);
   logStanding(company, 'virtue', src, company.virtue - b);
 }
-// Les deux à la fois : hauts faits (le plafond monte), campagne de presse, plafond à réappliquer (0).
+// Les deux à la fois : hauts faits (le plafond monte), plafond à réappliquer (0).
 export function changeReputation(company, delta, src) {
   standing(company);
   const b1 = company.confidence, b2 = company.virtue;

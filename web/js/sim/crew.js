@@ -131,6 +131,20 @@ export function loseBriscardPoint(ship) {
   return true;
 }
 
+// Un point d'équipage cédé (QG stratégique, sim/warroom.js) : l'expérience redescend d'un palier ; si le point était
+// attribué, la spécialité la moins avancée perd un niveau (Vieux briscards en dernier).
+export function dropStep(ship) {
+  const k = pointsEarned(ship);
+  if (k <= 0) return false;
+  ship.xp = k >= 2 ? xpSteps(ship)[k - 2] : 0;
+  if (pointsSpent(ship) > pointsEarned(ship)) {
+    const id = SKILL_IDS.filter((x) => rank(ship, x) > 0).sort((a, b) => (a === 'briscard') - (b === 'briscard') || rank(ship, a) - rank(ship, b))[0];
+    if (id) ship.skills = { ...ship.skills, [id]: rank(ship, id) - 1 };
+    checkBriscards(ship);
+  }
+  return true;
+}
+
 // Les IA choisissent selon le type de navire.
 function aiPriority(holds) {
   if (holds.some((h) => ['liquide', 'chimique', 'gpl', 'gnl'].includes(h))) return ['entretien', 'logistique', 'mecanique', 'negociation'];

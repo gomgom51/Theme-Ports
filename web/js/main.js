@@ -58,12 +58,11 @@ import { seizedDialog, darkOfferDialog, vendettaDialog, takeDialog } from './ui/
 import { favourDialog } from './ui/mafia.js';
 import { bigOfferDialog, watchDialog, dumpDialog } from './ui/bigjob.js';
 import { bigJob, watchPrice } from './sim/bigjob.js';
-import { bidDialog, counterDialog } from './ui/rivals.js';
+import { bidDialog } from './ui/rivals.js';
 import { recordsHeld, RECORDS, EVIL } from './sim/honours.js';
 import { honourSVG } from './ui/trophyart.js';
 import { VICTORY, VICTORY_KINDS, VICTORY_INFO, victoryOn, victoryProgress } from './sim/victory.js';
 import { orderOf } from './sim/order.js';
-import { inviteDialog } from './ui/plots.js';
 import { initTooltips } from './ui/tooltip.js';
 import { initBossKey } from './ui/boss.js';
 import { initScale, localRect } from './ui/scale.js';
@@ -796,7 +795,7 @@ function noteShip(n) {
   return past ? sceneShipOf(app.state, { ...past, owner: n.company, condition: 40, cargo: true }) : null;
 }
 
-// Un coup de votre campagne contre une rivale : son vrai navire, à ses couleurs (la note porte le détail, sim/plots.js).
+// Un coup de « Frapper ses affaires » contre une rivale : son vrai navire, à ses couleurs (la note porte le détail, sim/warroom.js).
 // Cargaison noire livrée : le film de ce qui a vraiment été livré (choix du propriétaire : « ce n'est pas qu'un colis »).
 // Entrepôt : la note → [variante du film, titre].
 const depotFilm = (n) => ({
@@ -811,7 +810,7 @@ const nextPaid = () => { const pool = PAID_VARIANTS.filter((v) => v !== lastPaid
 const DARK_TITLES = { armes: 'Armes livrées', drogue: 'Drogue livrée', migrants: 'Passagers débarqués', contrefacons: 'Contrefaçons livrées', cigarettes: 'Cigarettes livrées', dechets: 'Déchets déversés' };
 const CAMPAIGN_TITLES = { sabotage: 'Sabotage', sabotageSea: 'Sabotage en mer', pirates: 'Pirates payés', officials: 'Fonctionnaires achetés', price: 'Guerre des prix', press: 'Campagne de presse' };
 function campaignSceneOpts(hit) {
-  return { variant: hit.kind, title: CAMPAIGN_TITLES[hit.kind] || 'Votre campagne frappe', color: companyColor(hit.target), ship: noteShip({ shipId: hit.shipId, company: hit.target }) };
+  return { variant: hit.kind, title: CAMPAIGN_TITLES[hit.kind] || 'Vous frappez ses affaires', color: companyColor(hit.target), ship: noteShip({ shipId: hit.shipId, company: hit.target }) };
 }
 
 // Bagarre d'équipage sur les quais (sim/brawl.js) : votre navire et celui de la rivale, à quai dans ce port ; la fin du
@@ -1180,18 +1179,18 @@ function handleNotes(notes) {
     }
     if (n.kind === 'bidRisk') { // votre offre ne tient plus d'ici le vote (sim/takeover.js)
       app.audio.play('bell');
-      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: 'Concurrents', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', 'domination', 'concurrents'); } });
+      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: 'QG stratégique', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', 'domination', 'concurrents'); } });
       if (app.state.settings.autoPause) paused = true;
       continue;
     }
     if (n.kind === 'breakClaim') { // une créance déposée sur votre compagnie : 30 jours pour repasser sous votre limite (sim/takeover.js)
       app.audio.play('bell');
-      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 20000, action: 'Concurrents', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', 'domination', 'concurrents'); } });
+      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 20000, action: 'QG stratégique', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', 'domination', 'concurrents'); } });
       if (app.state.settings.autoPause) paused = true;
       continue;
     }
     if (n.kind === 'takeoverRisk') {
-      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: 'Concurrents', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', 'domination', 'concurrents'); } });
+      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: 'QG stratégique', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', 'domination', 'concurrents'); } });
       if (app.state.settings.autoPause) paused = true;
       continue;
     }
@@ -1277,7 +1276,6 @@ function handleNotes(notes) {
     }
     // Votre navire charge le lot soldé choisi au départ : le son de l'arrivée et le message, sans pause.
     if (n.kind === 'lotBought') { app.audio.play('arrive', shipById(app.state, n.shipId)); shipHome(app, shipById(app.state, n.shipId)); toast(prefixOf(n) + n.text, { kind: 'money', timeout: 9000 }); continue; }
-    // Campagne d'un concurrent : la rumeur arrive avec le prix pour parer (le temps s'arrête, rien ne frappe encore).
     // Grosse affaire : la rumeur (payer la douane pour guetter) ou, pour le transporteur, la douane qui guette (jeter ?).
     if (n.kind === 'threat' && n.bigJob != null) {
       const j = bigJob(app.state, n.bigJob), cid = n.company, mine = j?.by === cid;
@@ -1286,19 +1284,10 @@ function handleNotes(notes) {
       if (app.state.settings.autoPause) paused = true;
       continue;
     }
-    if (n.kind === 'threat' && n.plotId != null) {
-      const p = (app.state.plots || []).find((x) => x.id === n.plotId);
+    // QG stratégique : un coup contre vous (sim/warroom.js) : ce qui frappe, et ce qu'il faut faire (le temps s'arrête).
+    if (n.kind === 'threat' && n.warId != null) {
       const cid = n.company;
-      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: p && !p.countered ? `Parer · ${money(p.counter)}` : null, onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); counterDialog(app, n.plotId); } });
-      if (app.state.settings.autoPause) paused = true;
-      continue;
-    }
-    // Une compagnie de l'ordinateur propose une campagne commune : la réponse dans la fenêtre (ou plus tard, depuis
-    // les notifications importantes ; sans réponse sous dix jours, elle part seule).
-    if (n.kind === 'campaignInvite') {
-      const cid = n.company;
-      app.audio.play('bell');
-      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: 'Répondre', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); inviteDialog(app, n.inviteId); } });
+      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: 'QG stratégique', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('victory', 'domination', 'concurrents'); } });
       if (app.state.settings.autoPause) paused = true;
       continue;
     }
@@ -1359,7 +1348,7 @@ function handleNotes(notes) {
       : bigStorm ? ['storm', { variant: n.lost === 'boxes' ? 'boxes' : n.lost ? 'cargo' : null, force: n.force }]
       : n.kind === 'scandal' ? ['scandal'] : n.kind === 'banker' ? ['banker'] : n.kind === 'bank' ? ['seizure']
       : n.kind === 'sanction' && n.fine ? ['sanction'] // les trois amendes de l'embargo (la coque simple n'a pas de scène)
-      : n.kind === 'campaign' && n.hit && campaignScenesOn() ? ['campaign', campaignSceneOpts(n.hit)] // un coup de votre campagne, sur son navire
+      : n.kind === 'campaign' && n.hit && campaignScenesOn() ? ['campaign', campaignSceneOpts(n.hit)] // un coup de « Frapper ses affaires », sur son navire
       : n.kind === 'brawl' && SCENES.brawl && brawlScenesOn() ? ['brawl', brawlSceneOpts(n)] // bagarre sur les quais (sim/brawl.js) : gagnée ou perdue
       : n.newbuild && shipById(app.state, n.shipId) ? ['newbuild', { variant: shipKind(shipById(app.state, n.shipId).type) }] : [null];
     if (scene) playScene(scene, sceneOpts(n, extra));

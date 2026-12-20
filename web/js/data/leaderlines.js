@@ -5,9 +5,9 @@
 // x : { days, record, ship, goal } selon le moment (jours laissés par une créance, nom d'un record, d'un navire, d'une victoire).
 // Les moments :
 // - contre vous : counter (il se met à vous contrer : vous menez), bid (offre de rachat sur vous), claim (il dépose une
-//   créance sur votre compagnie), record (il vous prend un record), exposed (sa campagne contre vous a fait scandale) ;
-// - il pare : parry (il a paré votre campagne) ;
-// - il subit : hit (votre campagne le frappe, il ne sait pas qui), lostRecord (vous lui prenez un record), claimOn (votre
+//   créance sur votre compagnie), record (il vous prend un record), exposed (son coup sous la table contre vous a fait
+//   scandale, QG stratégique) ;
+// - il subit : hit (votre coup du QG stratégique le vise), lostRecord (vous lui prenez un record), claimOn (votre
 //   créance sur lui), seized (votre tuyau a fait saisir sa cargaison, il ne sait pas qui), bidOn (votre offre de rachat sur lui) ;
 // - il se vante : brag1, brag2 (les alertes officielles à 75 et 90 %, sim/victory.js : sa voix, pour tout le monde).
 export const LEADER_LINES = {
@@ -18,7 +18,6 @@ export const LEADER_LINES = {
     claim: (x) => `Mon très cher ami, votre dette dépasse vos moyens. J'ai déposé une créance : vous avez ${x.days} jours. Tout s'achète, même une dette.`,
     record: (x) => `Le record « ${x.record} » ? Je me le suis offert, mon très cher ami. Comme le reste.`,
     exposed: () => 'Ah. Vous savez donc. Mon très cher ami, ce n\'étaient que des affaires.',
-    parry: () => 'Mon très cher ami, votre campagne m\'a coûté le prix d\'un dîner. Je l\'ai payé, elle s\'arrête là.',
     hit: () => 'Quelqu\'un s\'en prend à mes navires. Je trouverai qui, et je lui ferai une offre qu\'il regrettera.',
     claimOn: () => 'Une créance sur moi ? Mon très cher ami, je rembourse toujours. Avec les intérêts.',
     lostRecord: (x) => `Mon record « ${x.record} » ! Mon très cher ami, dites-moi votre prix pour me le rendre.`,
@@ -34,7 +33,6 @@ export const LEADER_LINES = {
     claim: (x) => `Vous avez trop emprunté. J'ai déposé une créance : remboursez d'ici ${x.days} jours, et elle tombe. Sinon, je prendrai soin de vos navires.`,
     record: (x) => `Le record « ${x.record} » est à moi, maintenant. Ce n'est pas contre vous : c'est pour la mer.`,
     exposed: () => 'Oui, c\'était moi. Je préfère qu\'on le sache : je n\'aime pas me cacher.',
-    parry: () => 'J\'ai vu venir votre campagne comme on voit venir un braconnier : de loin. Elle s\'arrête ici.',
     hit: () => 'On frappe mes navires dans l\'ombre. J\'ai traqué des braconniers pendant vingt ans : je sais attendre.',
     claimOn: () => 'Une créance sur ma compagnie. Bien. Je vais rembourser, et je me souviendrai de qui a frappé.',
     lostRecord: (x) => `Vous m'avez pris « ${x.record} ». Je ne me fâche pas : je reprends la piste.`,
@@ -50,7 +48,6 @@ export const LEADER_LINES = {
     claim: (x) => `Une dette, querido. Je n'oublie jamais une dette. J'ai déposé une créance : vous avez ${x.days} jours.`,
     record: (x) => `« ${x.record} » ? Il est à moi. Les records aussi ont leur prix, et je paie toujours.`,
     exposed: () => 'Bon. Maintenant, vous savez. Ça ne change rien : je n\'oublie jamais une dette.',
-    parry: () => 'Votre petite campagne ? Payée, oubliée. Enfin… pas tout à fait oubliée.',
     hit: () => 'Quelqu\'un touche à mes navires. Je n\'oublie jamais une dette, et celle-ci se paiera.',
     claimOn: () => 'Une créance sur moi, querido ? Vous jouez avec ma dette. Personne ne joue avec ma dette.',
     lostRecord: (x) => `« ${x.record} »… Vous me l'avez pris. Gardez-le au chaud : je viens le chercher.`,
@@ -67,7 +64,6 @@ export const LEADER_LINES = {
     claim: () => 'Votre dette dépasse votre limite. J\'ai déposé une créance. … Je compte les jours.',
     record: (x) => `« ${x.record} ». Je l'ai. Il manquait à ma collection.`,
     exposed: () => '… On vous l\'a dit, donc. Oui, c\'était moi. C\'était calculé.',
-    parry: () => 'J\'avais prévu votre campagne. Une ligne de plus dans mon registre. Elle s\'arrête là.',
     hit: () => 'On s\'en prend à mes navires. Je note tout. Les dates, les ports. Tout.',
     claimOn: () => 'Une créance. … Je vends une pièce de la collection, et je rembourse.',
     lostRecord: (x) => `« ${x.record} ». C'était le plus beau de ma collection. Je le reprendrai.`,

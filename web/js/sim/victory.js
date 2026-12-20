@@ -16,7 +16,7 @@ import { HOURS_PER_DAY, formatDate } from './util.js';
 import { assetWorth, news, levelOf } from './core.js';
 import { OFFICE_TIERS, officeTier } from '../data/offices.js';
 import { deedCount, recordCount, RECORD_IDS } from './honours.js';
-import { familyIn, DARK_FLAGS } from './mafia.js';
+import { familyIn, DARK_FLAGS, starIn } from './mafia.js';
 import { EMBARGOED } from '../data/sanctions.js';
 import { TAKEOVER } from './takeover.js';
 import { dec, pctOf } from './format.js';
@@ -95,6 +95,7 @@ export function victoryProgress(state, company, kind) {
       part('Hauts faits', n / VICTORY.repDeeds, `${n} / ${VICTORY.repDeeds}`),
       part('Niveau', (lv + 1) / (VICTORY.repLevel + 1), `${lv + 1} / ${VICTORY.repLevel + 1}`),
       part('Tenue', hold / VICTORY.repHoldDays, !company.repHold ? 'pas encore (atteindre 100)'
+        : company.doubt ? `${Math.floor(hold)} / ${VICTORY.repHoldDays} jours · en attente : revenir à 100 (doute semé)`
         : company.repHold.below == null ? `${Math.floor(hold)} / ${VICTORY.repHoldDays} jours`
         : `${Math.floor(hold)} / ${VICTORY.repHoldDays} jours · sous 100 : y revenir sous ${repGraceLeft(state, company)} j`),
     ];
@@ -103,7 +104,9 @@ export function victoryProgress(state, company, kind) {
     const hold = company.legendHold ? (state.t - company.legendHold.since) / D : 0;
     parts = [
       part('Records détenus', n / VICTORY.legendRecords, `${n} / ${VICTORY.legendRecords} (sur ${RECORD_IDS.length})`),
-      part('Tenue', hold / VICTORY.legendHoldDays, company.legendHold ? `${Math.floor(hold)} / ${VICTORY.legendHoldDays} jours avec ${VICTORY.legendRecords} records` : `pas encore (${VICTORY.legendRecords} records)`),
+      part('Tenue', hold / VICTORY.legendHoldDays, n >= VICTORY.legendRecords && legendFrozen(state, company)
+        ? `${Math.floor(hold)} / ${VICTORY.legendHoldDays} jours · en attente : la preuve d'un record contesté`
+        : company.legendHold ? `${Math.floor(hold)} / ${VICTORY.legendHoldDays} jours avec ${VICTORY.legendRecords} records` : `pas encore (${VICTORY.legendRecords} records)`),
     ];
   } else {
     const done = familyIn(company);
@@ -114,7 +117,8 @@ export function victoryProgress(state, company, kind) {
       part('De la famille (✮4)', done.length / DARK_FLAGS.length, [`${done.length} / ${DARK_FLAGS.length}`, ...(done.length < DARK_FLAGS.length // pays un à un (traduits chacun à l'écran)
         ? [' ', '(reste :', ' ', ...DARK_FLAGS.filter((f) => !done.includes(f)).flatMap((f, i) => [i ? ', ' : null, EMBARGOED[f].name]), ')'] : [])]),
       part('Ordre des mers', Math.max(0, Math.min(1, fall)), `${Math.round(v)} → ${VICTORY.shadowOrder}`),
-      part('Tenue', held / VICTORY.shadowHoldDays, state.shadowHold ? `${Math.floor(held / 30)} / ${months} mois à ${VICTORY.shadowOrder} ou moins` : `pas encore (ordre des mers à ${VICTORY.shadowOrder})`),
+      part('Tenue', held / VICTORY.shadowHoldDays, shadowFrozen(company) ? `${Math.floor(held / 30)} / ${months} mois · en attente : une étoile de gang à regagner`
+        : state.shadowHold ? `${Math.floor(held / 30)} / ${months} mois à ${VICTORY.shadowOrder} ou moins` : `pas encore (ordre des mers à ${VICTORY.shadowOrder})`),
       part('Traction sur 12 mois', lead.frac, lead.text),
     ];
   }
@@ -136,6 +140,11 @@ export function levelsDaily(state, notes) {
   }
 }
 
+// Les comptes à rebours qui attendent (QG stratégique, sim/warroom.js ; lus ici sans l'importer) : une enquête ouverte sur
+// un record qu'il tient ; une étoile de gang tombée, pas encore regagnée.
+export const legendFrozen = (state, c) => Object.entries(c?.contests || {}).some(([id, k]) => !k.done && state.records?.[id]?.holder === c.id);
+export const shadowFrozen = (c) => (c?.contactDebt || []).some((d) => starIn(c, d.flag) < d.back);
+
 // Chaque jour : alertes à 75 % et 90 %, puis victoire éventuelle (fin de partie).
 export function victoryDaily(state, notes) {
   if (state.over || state.victoryClaimed) return;
@@ -148,7 +157,10 @@ export function victoryDaily(state, notes) {
       if (c.reputation >= 100 && levelOf(c) >= VICTORY.repLevel) c.repHold = { since: state.t, below: null };
       continue;
     }
-    if (holdRep(state, c) >= 100) { H.below = null; continue; }
+    if (holdRep(state, c) >= 100) { H.below = null; c.doubt = null; continue; }
+    // « Semer le doute » pendant la tenue (QG stratégique, sim/warroom.js) : le compte à rebours attend son retour à 100,
+    // sans repartir de zéro (la règle des enquêtes, appliquée à la réputation : choix du propriétaire 2026-12-20).
+    if (c.doubt) { H.since += D; H.below = null; continue; }
     if (H.below == null) {
       H.below = state.t;
       if (c.human) notes.push({ kind: 'victoryAlert', company: c.id, about: c.id, victory: 'reputation', step: 0, warn: true, text: `Votre réputation est retombée sous 100 : revenez-y d'ici le ${formatDate(state.t + VICTORY.repHoldGrace * D, true)}, sinon le compte à rebours de « ${VICTORY_INFO.reputation.name} » repart de zéro. Les jours déjà tenus comptent toujours.` });
@@ -162,6 +174,9 @@ export function victoryDaily(state, notes) {
   // de zéro dès qu'un record est perdu. Les concurrents ont ces six mois pour en voler un.
   if (victoryOn(state, 'legend')) for (const c of activeCompanies(state)) {
     const on = recordCount(state, c.id) >= VICTORY.legendRecords;
+    // Une enquête ouverte sur un de ses records (« Contester un record », sim/warroom.js) : le compte à rebours attend la
+    // preuve, ou ne démarre pas (choix du propriétaire 2026-12-20 : « suspended until he performs the required action »).
+    if (on && legendFrozen(state, c)) { if (c.legendHold) c.legendHold.since += D; continue; }
     const humans = state.companies.filter((x) => x.human && !x.bankrupt);
     const months = Math.round(VICTORY.legendHoldDays / 30);
     if (c.legendHold && !on) {
@@ -181,7 +196,7 @@ export function victoryDaily(state, notes) {
         news(state, `${c.name} détient ${VICTORY.legendRecords} records : « ${VICTORY_INFO.legend.name} » dans ${months} mois s'il les garde.`, { company: c.id, kind: 'event' });
         for (const h of humans) notes.push({ kind: 'victoryAlert', company: h.id, about: c.id, victory: 'legend', step: 0, text: h.id === c.id
           ? `Vous détenez ${VICTORY.legendRecords} records : gardez-les ${months} mois et la victoire « ${VICTORY_INFO.legend.name} » est à vous. Le compte repart de zéro si vous en perdez un.`
-          : `${c.name} détient ${VICTORY.legendRecords} records : s'il les garde ${months} mois, il remporte la victoire « ${VICTORY_INFO.legend.name} ». Pour l'arrêter : lui prendre un record en faisant plus que lui.` });
+          : `${c.name} détient ${VICTORY.legendRecords} records : s'il les garde ${months} mois, il remporte la victoire « ${VICTORY_INFO.legend.name} ». Pour l'arrêter : lui prendre un record en faisant plus que lui, ou en contester un (Bureau → QG stratégique).` });
       }
     }
   }
@@ -191,9 +206,13 @@ export function victoryDaily(state, notes) {
   // au-dessus de 10 ou s'il ne reste personne en lice.
   if (victoryOn(state, 'shadow')) {
     const on = orderOf(state) <= VICTORY.shadowOrder && activeCompanies(state).some(shadowReady);
+    // Une étoile tombée par « Faire tomber un contact » (sim/warroom.js) : tant qu'elle n'est pas regagnée, le compte à
+    // rebours attend (ou ne démarre pas) au lieu de repartir de zéro.
+    const frozen = !on && orderOf(state) <= VICTORY.shadowOrder && activeCompanies(state).some((c) => c.blacklisted && shadowFrozen(c));
     const humans = state.companies.filter((x) => x.human && !x.bankrupt);
     const months = Math.round(VICTORY.shadowHoldDays / 30), name = VICTORY_INFO.shadow.name;
-    if (state.shadowHold && !on) {
+    if (frozen) { if (state.shadowHold) state.shadowHold.since += D; }
+    else if (state.shadowHold && !on) {
       if (state.shadowHold.told) {
         news(state, `L'ordre des mers remonte : le compte à rebours de « ${name} » repart de zéro.`, { kind: 'event' });
         for (const h of humans) notes.push({ kind: 'victoryAlert', company: h.id, about: h.id, victory: 'shadow', step: 0, lost: true, text: `L'ordre des mers n'est plus à ${VICTORY.shadowOrder} (ou plus personne n'est en lice) : le compte à rebours de « ${name} » repart de zéro.` });
@@ -208,7 +227,7 @@ export function victoryDaily(state, notes) {
         news(state, `L'ordre des mers est tombé à ${VICTORY.shadowOrder} : « ${name} » dans ${months} mois s'il y reste.`, { kind: 'event' });
         for (const h of humans) notes.push({ kind: 'victoryAlert', company: h.id, about: top.id, victory: 'shadow', step: 0, text: shadowReady(h)
           ? `L'ordre des mers est tombé à ${VICTORY.shadowOrder} : tenez-le là ${months} mois, gardez vos quatre ✮4, et la compagnie qui l'a le plus fait descendre sur ${ORDER.pullMonths} mois gagne « ${name} ».`
-          : `L'ordre des mers est tombé à ${VICTORY.shadowOrder} : s'il y reste ${months} mois, la flotte fantôme gagne « ${name} ». Pour l'arrêter : le remonter au-dessus de ${VICTORY.shadowOrder} (aides d'urgence, dénonciations, conseil maritime), ou faire perdre une étoile à son chef (dénoncer ses cargaisons noires).` });
+          : `L'ordre des mers est tombé à ${VICTORY.shadowOrder} : s'il y reste ${months} mois, la flotte fantôme gagne « ${name} ». Pour l'arrêter : le remonter au-dessus de ${VICTORY.shadowOrder} (aides d'urgence, dénonciations, conseil maritime), ou faire perdre une étoile à son chef (dénoncer ses cargaisons noires, ou « Faire tomber un contact » au QG stratégique).` });
       }
     }
   }
@@ -236,8 +255,8 @@ export function victoryDaily(state, notes) {
             ? `Vous approchez de la victoire « ${VICTORY_INFO[kind].name} » : ${pc} % du chemin.`
             : left
               ? (left.length === 1
-                ? `${c.name} approche de la victoire « ${VICTORY_INFO[kind].name} » (${pc} %) : il ne lui reste qu'un concurrent à racheter ou briser. Pour l'arrêter : peser plus de ${pctOf(1 / TAKEOVER.size)} de sa valeur nette, garder votre dette sous votre limite de crédit, et le frapper par des campagnes (médaille 🚩).`
-                : `${c.name} approche de la victoire « ${VICTORY_INFO[kind].name} » (${pc} %) : il lui reste ${left.length} concurrents à racheter ou briser. Pour l'arrêter : peser plus de ${pctOf(1 / TAKEOVER.size)} de sa valeur nette, garder votre dette sous votre limite de crédit, et le frapper par des campagnes (médaille 🚩).`)
+                ? `${c.name} approche de la victoire « ${VICTORY_INFO[kind].name} » (${pc} %) : il ne lui reste qu'un concurrent à racheter ou briser. Pour l'arrêter : peser plus de ${pctOf(1 / TAKEOVER.size)} de sa valeur nette, garder votre dette sous votre limite de crédit, et lui barrer ses rachats (Bureau → QG stratégique).`
+                : `${c.name} approche de la victoire « ${VICTORY_INFO[kind].name} » (${pc} %) : il lui reste ${left.length} concurrents à racheter ou briser. Pour l'arrêter : peser plus de ${pctOf(1 / TAKEOVER.size)} de sa valeur nette, garder votre dette sous votre limite de crédit, et lui barrer ses rachats (Bureau → QG stratégique).`)
               : `${c.name} approche de la victoire « ${VICTORY_INFO[kind].name} » : ${pc} % du chemin. Touchez l'icône de cette victoire pour voir où il en est.` });
           // Un dirigeant de l'ordinateur le dit de sa voix, à tout le monde (choix du propriétaire 2026-12-18 : « ils se
           // vantent quand ils approchent de la victoire ») : la même alerte, son portrait dans la boîte qui parle.

@@ -4,8 +4,8 @@
 // avant même qu'elle soit gagnée (texte `perk` de DEEDS, RECORDS et EVIL, sim/honours.js).
 //  - Un haut fait se garde pour toujours, son avantage aussi.
 //  - Un record ou un méfait n'a qu'un détenteur : l'avantage part avec lui. Ce qui est déjà signé reste comme signé
-//    (fret d'un contrat, paie et discrétion d'un colis ou d'une affaire noire, durée d'un tampon d'embargo, fuite et
-//    parade d'une campagne, date de livraison d'un chantier) : jamais de risque qui change en cours de route (règle n° 1).
+//    (fret d'un contrat, paie et discrétion d'un colis ou d'une affaire noire, durée d'un tampon d'embargo, fuite
+//    d'un coup du QG stratégique, date de livraison d'un chantier) : jamais de risque qui change en cours de route (règle n° 1).
 // Ce module ne lit que l'état (aucun import de la simulation) : chaque règle l'appelle là où elle se calcule, pour que
 // l'écran et le tirage donnent le même chiffre, au joueur comme à ses concurrents.
 
@@ -19,7 +19,7 @@ export const PERKS = {
   loan: 0.02,      // Le Juste : intérêt de la banque en moins (2 points)
   crewXp: 2,       // École de la mer : points d'expérience d'un nouvel équipage
   pirates: 0.5,    // Corsaire : × la fréquence des attaques de pirates
-  press: 0.5,      // Grand pavois : part des points d'une campagne de presse en moins (fixée au lancement de la campagne)
+  press: 0.5,      // Grand pavois : part des points de « Semer le doute » en moins (QG stratégique, sim/warroom.js)
   // Records
   // Choix du propriétaire 2026-12-20 (revue des distinctions) : Armada 2 navires, appels d'offres payés 10 % de plus,
   // affaires en or +30 %, passage du pôle pour « Le brise-glace », plus aucun droit de port pour « Toutes les escales ».
@@ -35,13 +35,16 @@ export const PERKS = {
   // Choix du propriétaire 2026-12-20 : « allows 1 boat per month to go to a port that is excluding you » ; « it gives a
   // 30% bonus on the order gauge to all your actions influencing the order gauge towards the disorder ».
   passDays: 30,    // Briseur d'embargo : jours entre deux navires admis dans un port qui vous est fermé (liste noire)
-  leak: 0.5,       // Le marionnettiste : × le risque de fuite de ses campagnes
+  leak: 0.5,       // Le marionnettiste : × le risque de fuite de ses coups sous la table (QG stratégique)
   disorder: 0.3,   // Le fossoyeur : part en plus de chaque mouvement de l'ordre des mers vers le désordre
 };
 
-export const hasDeed = (company, id) => !!company?.hon?.deeds?.[id];
-export const holdsRecord = (state, cid, id) => cid != null && state?.records?.[id]?.holder === cid;
-export const holdsEvil = (state, cid, id) => cid != null && state?.evil?.[id]?.holder === cid;
+// Mis en gage au QG stratégique (sim/warroom.js, company.pawned) : l'honneur compte toujours (victoires, image, conseil),
+// mais son avantage est coupé jusqu'à la date du gage.
+const pawned = (company, kind, id) => company?.pawned?.[kind]?.[id] != null;
+export const hasDeed = (company, id) => !!company?.hon?.deeds?.[id] && !pawned(company, 'deed', id);
+export const holdsRecord = (state, cid, id) => cid != null && state?.records?.[id]?.holder === cid && !pawned(state.companies[cid], 'record', id);
+export const holdsEvil = (state, cid, id) => cid != null && state?.evil?.[id]?.holder === cid && !pawned(state.companies[cid], 'evil', id);
 
 // ---------- Hauts faits (acquis pour toujours) ----------
 // Main tendue : plus aucun droit de port dans les villes aidées (hon.aidPorts, tenu par honours.onAid), et les aides
@@ -62,7 +65,7 @@ export const imageTop = (company) => hasDeed(company, 'merspropres');
 // Corsaire : attaques de pirates deux fois moins fréquentes. Les pirates d'une compagnie démantelée (sim/takeover.js
 // DISMANTLE) chassent son racheteur : pirateHunt.k en plus, jusqu'à la date dite.
 export const piratesK = (company) => (hasDeed(company, 'pirates') ? PERKS.pirates : 1) * (1 + (company?.pirateHunt?.k || 0));
-// Grand pavois : une campagne de presse (front de l'image) frappe moitié moins fort la compagnie qui le tient.
+// Grand pavois : « Semer le doute » (QG stratégique) frappe moitié moins fort la compagnie qui le tient.
 export const pressK = (company) => (hasDeed(company, 'pavois') ? 1 - PERKS.press : 1);
 
 // ---------- Records (au détenteur du moment) ----------

@@ -6,7 +6,7 @@
 //   offre de rachat, invitations, conseil), sans raté ni raccourci de l'IA. Guide : docs/balance/experts.md ;
 // - les dirigeants de l'ordinateur (sim/leaders.js) : une compagnie de l'IA menée par le cerveau de son plan ; le jeu
 //   décide pour elle ce qu'il décide pour toute IA (encaissements, saisies, ouragans), et elle rate comme l'IA selon la
-//   difficulté (aiMisses : le deuxième meilleur fret, une campagne pas parée). Sa mémoire vit dans la sauvegarde
+//   difficulté (aiMisses : le deuxième meilleur fret). Sa mémoire vit dans la sauvegarde
 //   (company.ai.leader.mind), en objets simples.
 // Le « cerveau » (domination.js, reputation.js, legend.js, shadow.js) dit ce qu'il vise ; la base fait tourner les
 // navires comme un armateur soigneux et défend la compagnie.
@@ -15,7 +15,7 @@
 //   grandit tant que le navire suivant paie ses frais de grande flotte (shipTarget), puis échange son plus faible contre un
 //   nettement meilleur ; la trésorerie de sécurité et le crédit gardé libre suivent l'appétit pour le risque du dirigeant ;
 // - le plan, un par victoire : chaque pas a un vrai prix (le bénéfice perdu face au meilleur voyage, l'allure plus lente,
-//   le navire, la campagne ou le coup acheté) et un gain sur l'échelle de proximité (sim/closeness.js). Un pas presque aussi
+//   le navire, le coup du QG stratégique ou le coup acheté) et un gain sur l'échelle de proximité (sim/closeness.js). Un pas presque aussi
 //   payant que le meilleur voyage (K.tie) se prend pour rien ; les autres se paient avec la bourse du plan : le bénéfice
 //   du mois que la flotte n'emploie plus (purseMonth), tout ce qui dépasse la sécurité pendant un compte à rebours (sprint).
 // Aucun seuil à date ni somme fixe : chaque choix vient des chiffres de la compagnie.
@@ -42,7 +42,7 @@ import { resolveSeized, grudgeAt } from '../dark.js';
 import { resolveCase } from '../shady.js';
 import { resolveHijack } from '../piracy.js';
 import { askReprieve, ownBid, ownBreak, netCash } from '../takeover.js';
-import { openInvites, answerInvite, inviteCheck, plotsAgainst, plotsBy, counterPlot, orderCampaign, campaignCheck, campaignPrice } from '../plots.js';
+import { aiPlan, aiDefence, launchWar, warPrice, AI_PAYS, MOVES, MOVE_OF, WAR } from '../warroom.js';
 import { councilWaits, pickMeasure, canBack } from '../council.js';
 import { VICTORY, VICTORY_KINDS, victoryProgress, victoryOn } from '../victory.js';
 import { train, pointsFree, rank, MAX_RANK } from '../crew.js';
@@ -70,8 +70,6 @@ export const BASE = {
   layupFreight: 0.9, layupDays: 14, // désarmer un navire sans rien à faire depuis deux semaines, marché bas
   cushion: 1.5e6, // trésorerie gardée à l'achat d'un navire (la banque ne doit jamais saisir)
   threat: 0.75, // un concurrent à 75 % d'une victoire : on agit (règle 1 : c'est l'alerte que reçoit le joueur)
-  campaignGap: 30, // jours au moins entre deux campagnes contre la même cible, parée ou non (sinon, une campagne parée
-                   // laissait la place le lendemain à une nouvelle : la cible payait une parade par jour)
   tie: 0.1, // « presque aussi bien » : un pas du plan qui paie à 10 % près autant que le meilleur choix se prend pour rien
             // (voyage, navire) ; le seul nombre neuf de l'option A (le propriétaire, 2026-12-19)
   better: 1.4, // flotte faite : un navire n'en remplace un autre que s'il rapporte au moins 1,4 fois plus par an
@@ -83,7 +81,8 @@ export const BASE = {
 // peu prudente, Hector le plus prudent) : celui du dirigeant (data/leaders.js, risk), qu'il garde quand il change de plan ;
 // un joueur expert est neutre. debt : dette au plus cette part de la valeur de la flotte ; free : part de la ligne de
 // crédit gardée libre ; months : mois de frais gardés en caisse ; odds : les limites de risque du travail louche (colis,
-// affaires noires) multipliées par ce nombre ; campaign : part de la trésorerie au plus dans une campagne.
+// affaires noires) multipliées par ce nombre ; campaign : part de la trésorerie au plus dans l'argent d'un coup du QG
+// stratégique (sim/warroom.js).
 const RISK_NEUTRAL = { debt: 0.5, free: 0.25, months: 1, odds: 1, campaign: 0.15 };
 
 const YARD_CASH = 0.3; // part du prix d'une commande qui compte au choix du chantier (le reste revient dans la cote)
@@ -110,10 +109,9 @@ export class Expert {
     this.idleSince = keyed(M.idle ??= {});
     this.cameFrom = keyed(M.from ??= {}); // navire → port quitté à vide (on n'y retourne pas aussitôt)
     this.retire = keyed(M.retire ??= {}); // navires à vendre dès qu'ils sont libres et vides (montée en gamme)
-    this.threats = keyed(M.threats ??= {}); // campagnes dont la rumeur est arrivée
     this.marks = {}; // dates des étapes (le relevé de la partie)
     this.sheet = []; // un relevé par mois
-    this.events = []; // ce qui s'est passé d'important (rachats, campagnes, liste noire…)
+    this.events = []; // ce qui s'est passé d'important (rachats, coups du QG stratégique, liste noire…)
     this.storms = { avoid: 0, cross: 0 }; // réponses aux ouragans (le relevé)
     if (M.mem === undefined) brain.init?.(this);
   }
@@ -165,7 +163,6 @@ export class Expert {
     const { st, ctx, c, cid } = this;
     for (const n of notes) {
       if (n.company !== cid) continue;
-      if (n.kind === 'threat' && n.plotId != null) this.threats.add(n.plotId);
       if (n.kind === 'bigoffer' && n.offer) this.brain.bigOffer?.(this, n);
       if (n.kind === 'darkboard') this.brain.darkBoard?.(this, n);
     }
@@ -208,11 +205,6 @@ export class Expert {
       const r = this.withRng((rng) => askReprieve(st, rng, b.id));
       this.note(`offre de rachat de ${st.companies[b.by].name} (${m(b.price)}) : délai ${r.granted ? 'obtenu' : 'refusé'}`);
       if (!r.granted) this.brain.underBid?.(this, b);
-    }
-    for (const inv of openInvites(st, cid)) {
-      const join = !inviteCheck(st, inv) && (this.brain.joinInvite ? this.brain.joinInvite(this, inv) : this.wantsCampaignOn(inv.target));
-      const r = this.withRng((rng) => answerInvite(st, rng, inv.id, join));
-      if (join && r.ok) this.note(`rejoint la campagne commune contre ${st.companies[inv.target].name}`);
     }
     if (councilWaits(st, cid)) {
       // Sa réputation parfaite tient : un cerveau de la réputation se fait soutenir par le conseil (sim/council.js canBack).
@@ -421,7 +413,6 @@ export class Expert {
     this.crew();
     this.equip();
     this.laidUp();
-    this.parry();
     watch(this); // qui commence à gagner, et le contrer (counter.js)
     counterDay(this);
     // Enchères et commandes annulées : les boutons du joueur ; l'IA (et donc un dirigeant) a les siens (sim/auction.js,
@@ -437,12 +428,14 @@ export class Expert {
     this.marksDaily();
     if (st.t % (30 * D) === 0) this.snapshot();
   }
-  // Une fois par mois : oublier les navires partis et les campagnes finies (la mémoire d'un dirigeant est sauvegardée).
+  // Une fois par mois : oublier les navires partis (la mémoire d'un dirigeant est sauvegardée) ; une défense du QG stratégique
+  // quand un coup l'a touchée dans l'année ou qu'elle mène vers une victoire (sim/warroom.js aiDefence), payée par la bourse.
   prune() {
     const own = new Set(this.ships.map((s) => String(s.id)));
     for (const T of [this.wait, this.idleSince, this.cameFrom, this.retire]) for (const k of T.keys()) if (!own.has(k)) T.delete(k);
-    const live = new Set(plotsAgainst(this.st, this.cid).map((p) => String(p.id)));
-    for (const k of this.threats.keys()) if (!live.has(k)) this.threats.delete(k);
+    delete this.mind.threats; delete this.mind.campT; // la mémoire des campagnes d'avant (v0.057)
+    const d = aiDefence(this.st, this.c, { room: this.spendable() });
+    if (d) { this.spend(d.price, 'campagnes'); this.note(`QG stratégique : défense « ${d.id} » pour un an (${m(d.price)})`); }
   }
   monthlyFixed() { return this.ships.reduce((s, sh) => s + eco.fixedDayCost(SHIP_TYPES[sh.type], this.c.flag, sh.status, 0, sh.crew) * 30, 0); }
 
@@ -618,18 +611,6 @@ export class Expert {
       if ((eco.freightLevel(st, sh.type) >= 0.97 || this.brain.keepWorking?.(this)) && c.cash > 20000 + SHIP_TYPES[sh.type].opex * 3 + 400000) act.reactivate(st, sh.id);
     }
   }
-  // Parer une campagne dont on a eu la rumeur, quand la parade coûte moins que ce qui reste à perdre.
-  parry() {
-    const { st, c } = this;
-    for (const p of plotsAgainst(st, this.cid)) {
-      // Un joueur pare ce dont la rumeur lui est parvenue ; une IA voit tout ce qui la vise, et rate comme toute IA (une
-      // campagne pas parée, une fois pour toutes : p.aiMissed, sim/plots.js aiPlots).
-      if (p.countered || (!this.leader && !this.threats.has(p.id))) continue;
-      if (this.leader && (p.aiMissed ??= this.misses())) continue;
-      const left = p.front === 'image' ? (this.brain.imageCost?.(this, p) ?? 0) : p.impact - p.dealt;
-      if (left > p.counter * 1.05 && c.cash > p.counter + this.K.cushion && counterPlot(st, this.cid, p.id).ok) this.note(`pare une campagne (${p.front}) pour ${m(p.counter)}`);
-    }
-  }
   // Enchères (joueurs seulement) : un navire voulu, sous sa cote de revente, sans toucher à la bourse du plan.
   auction() {
     const { st, c } = this, a = st.auction;
@@ -650,12 +631,9 @@ export class Expert {
     const r = takeYardDeal(st, this.cid, { loan: d.price > c.cash - this.K.cushion });
     if (r.ok) this.note(`rachète un ${SHIP_TYPES[d.type].name} d'une commande annulée (${m(r.price)})`);
   }
-  // Défense : frapper quand une victoire adverse est imminente, dans la fenêtre que laissent les règles (règle n° 1 :
-  // tout le monde est prévenu) : la réputation parfaite qui tient (une campagne de presse la fait retomber sous 95),
-  // le compte à rebours du numéro un (une campagne sur ses navires baisse sa valeur nette), la flotte fantôme prête (la
-  // douane, et ses navires). Contre la légende, une campagne ne reprend aucun record : rien. Une campagne à la fois par
-  // cible (sim/plots.js), et pas pour rien : au plus une part de la trésorerie (R.campaign, l'appétit pour le risque), payée
-  // par la bourse du plan (toute la trésorerie au-dessus de la sécurité pendant un compte à rebours).
+  // Défense : quand une victoire adverse est imminente (règle n° 1 : tout le monde est prévenu), le coup du QG stratégique
+  // qui vise son chemin (sim/warroom.js MOVE_OF : contester un record, semer le doute, barrer ses rachats, faire tomber un
+  // contact), avec les trois sortes que son propre chemin ne demande pas (AI_PAYS). Un coup par trimestre (warMove).
   defend() {
     const { st } = this;
     for (const r of st.companies) {
@@ -663,7 +641,7 @@ export class Expert {
       const kind = this.imminent(r);
       if (!kind) continue;
       if (this.brain.defendWith) this.brain.defendWith(this, { c: r, kind, frac: this.progress(r, kind) });
-      else if (kind !== 'legend') this.campaign(r, kind === 'reputation' ? 'image' : 'ships', 3);
+      else this.warMove(r, MOVE_OF[kind], 3);
     }
   }
   imminent(r) {
@@ -674,22 +652,25 @@ export class Expert {
     if (victoryOn(st, 'legend') && r.legendHold) return 'legend';
     return null;
   }
-  wantsCampaignOn(targetId) { const t = this.topThreat(); return !!t && t.c.id === targetId && (this.brain.campaignsOk?.(this, this.st.companies[targetId]) ?? true); }
-  campaign(target, front, step, forced = false) {
-    const { st, c, K } = this;
-    if (!(this.brain.campaignsOk?.(this, target, forced) ?? true)) return false;
-    if (plotsBy(st, this.cid).some((p) => p.target === target.id)) return false;
-    const last = (this.mind.campT ??= {})[target.id];
-    if (last != null && st.t - last < K.campaignGap * HOURS_PER_DAY) return false;
-    const price = campaignPrice(st, target.id, step);
-    if (price > c.cash * this.R.campaign || price > this.spendable() || campaignCheck(st, this.cid, { target: target.id, front, step })) return false;
-    const r = this.withRng((rng) => orderCampaign(st, rng, this.cid, { target: target.id, front, step }));
-    if (r.ok) {
-      this.spend(r.price, 'campagnes');
-      this.mind.campT[target.id] = st.t;
-      this.note(`campagne (${front}, cran ${step}) contre ${target.name} pour ${m(r.price)}`);
-    }
-    return r.ok;
+  // Un coup du QG stratégique (sim/warroom.js) contre une concurrente : move (son chemin, ou « Frapper ses affaires »), n sortes
+  // au plus (le cran). Au plus un coup par trimestre (WAR.aiEvery), avec ce que son propre chemin ne demande pas (AI_PAYS :
+  // la réputation ne paie ni confiance, ni vertu, ni infamie ; la légende aucun record ; le seul maître ni tentative ni place ;
+  // l'ombre aucune étoile), par sa voie préférée. L'argent au plus une part de la trésorerie (R.campaign, l'appétit pour le
+  // risque), payé par la bourse du plan ; sans lui, d'autres sortes.
+  warMove(target, move, n = 1) {
+    const { st, c } = this;
+    if (!target || target.bankrupt || !move || st.t - (c.warLast ?? -Infinity) < WAR.aiEvery * D) return false;
+    const pays = AI_PAYS[this.brain.kind] || { route: 'official', never: [] };
+    const price = warPrice(st, target.id);
+    const cash = price <= c.cash * this.R.campaign && price <= this.spendable();
+    const plan = aiPlan(st, this.cid, target.id, move, { n: Math.max(1, Math.min(3, n)), never: pays.never, route: pays.route, cash });
+    if (!plan) return false;
+    const r = this.withRng((rng) => launchWar(st, rng, this.cid, plan));
+    if (!r.ok) return false;
+    c.warLast = st.t;
+    if (plan.kinds.includes('argent')) this.spend(price, 'campagnes');
+    this.note(`QG stratégique : « ${MOVES[move].name} » contre ${target.name}, ${plan.route === 'official' ? 'officiel' : 'sous la table'}, cran ${r.move.level} (${plan.kinds.join(', ')})`);
+    return true;
   }
 
   // ---------- Le pacte des actionnaires (sim/pact.js) ----------

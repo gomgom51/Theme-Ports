@@ -59,7 +59,7 @@ export const HONOURS = {
   // entre IA : 7 gagnées, médiane 9,7 ans, légende 5, réputation 2).
   cities: 20, cityShare: 0.25, coup: 20e6, ice: 30,
   dark: 30, parcels: 60, embargo: 300e6, hostile: 25,
-  // « Le fossoyeur » : l'argent que vos campagnes ont fait perdre aux concurrents (choix du propriétaire, 2026-12-08 :
+  // « Le fossoyeur » : l'argent que « Frapper ses affaires » a fait perdre aux concurrents (choix du propriétaire, 2026-12-08 :
   // les rachats et les ruines ne venaient presque jamais, surtout pour une compagnie de l'ombre, qui ne rachète personne).
   dealt: 50e6,
   // Une faillite (première étape de « Seul maître à bord ») ne revient à un concurrent que s'il a payé pour : ses coups bas contre elle dans l'année ont coûté au
@@ -76,7 +76,7 @@ export function hon(company) {
   return (company.hon ??= {
     tons: 0, streak: 0, goods: {}, aid: 0, denounced: 0, repelled: 0,
     lastPolluting: 0, seasDeliveries: 0, cleanSince: 0, lastDirty: 0,
-    darkDone: 0, darkFrom: {}, parcels: 0, embargoValue: 0, hostile: 0, eliminated: 0, dealt: 0, attacks: [], // coups bas subis dans l'année (ruinedBy) ; dealt : pertes infligées par vos campagnes
+    darkDone: 0, darkFrom: {}, parcels: 0, embargoValue: 0, hostile: 0, eliminated: 0, dealt: 0, attacks: [], // coups bas subis dans l'année (ruinedBy) ; dealt : pertes infligées par vos coups du QG stratégique
     cities: 0, bestTrip: 0, iceTrips: 0, // appels d'offres remportés, meilleur bénéfice d'un voyage ; iceTrips n'est plus tenu (Le brise-glace
     // compte les voyages pour de vrai, solid.ice, depuis le 2026-12-20)
     best: { fleet: 0, streak: 0, crew: 0 }, deeds: {},
@@ -112,11 +112,16 @@ export const imageFor = (n) => Math.min(IMAGE.cap, IMAGE.k * n * n); // part des
 export const imageShare = (state, c) => imageFor(honoursHeld(state, c));
 
 // ---------- Crochets (appelés par la simulation) ----------
+// Une enquête du QG stratégique ouverte sur ce record de la compagnie (sim/warroom.js openContest) : sa preuve se compte
+// ici, au même geste que le record (données simples, lues et closes par warroom.js warDaily).
+const inquiry = (company, id) => { const k = company?.contests?.[id]; return k && !k.done ? k : null; };
 export function onDelivered(state, company, { qty, good, late }) {
   const H = hon(company);
   H.tons += qty;
   H.goods[good] = true;
   if (late) { H.streak = 0; onStain(state, company); } else H.streak++;
+  const k = inquiry(company, 'ponctuel');
+  if (k) k.got = late ? 0 : k.got + 1; // un retard remet la preuve à zéro, comme la série
   H.best.streak = Math.max(H.best.streak, H.streak);
   seasCount(state, H, good);
 }
@@ -152,22 +157,44 @@ export function onDirty(state, company) {
 export const justAtRisk = (company) => !!company?.hon?.deeds?.mainspropres;
 export function onAid(company, port, n = 1) { const H = hon(company); H.aid += n; if (port) H.aidPorts[port] = true; }
 // L'ami des villes : un appel d'offres clos ou échu revient à la compagnie qui y a livré le plus (sim/trade.js).
-export function onTenderWon(company) { hon(company).cities++; }
+export function onTenderWon(company) { hon(company).cities++; const k = inquiry(company, 'villes'); if (k) k.got++; }
 // Le coup de l'année : bénéfice d'un voyage chargé, livré ou vendu (ni affaire noire, ni aide, ni pays sous embargo).
-export function onVoyageProfit(company, profit) { const H = hon(company); H.bestTrip = Math.max(H.bestTrip, Math.round(profit)); }
+export function onVoyageProfit(company, profit) {
+  const H = hon(company);
+  H.bestTrip = Math.max(H.bestTrip, Math.round(profit));
+  const k = inquiry(company, 'coup');
+  if (k && profit >= k.min) k.got++;
+}
 // Un voyage dont la recette vient d'être inscrite (livraison ou vente à destination) : s'il est chargé au moins à
-// moitié et payant, il compte pour les records (marchandise : Tout ce qui flotte ; glaces : Le brise-glace).
-export function onTripPaid(company, tr) {
+// moitié et payant, il compte pour les records (marchandise : Tout ce qui flotte ; glaces : Le brise-glace). goodsN : vrais
+// voyages par marchandise (les moins transportées, nommées par une enquête). ship : le navire (preuves par famille, par navire).
+export function onTripPaid(company, tr, ship = null) {
   if (!tr || tr.rev == null || !['contrat', 'negoce', 'aide'].includes(tr.kind)) return;
   if ((tr.fill ?? 0) < HONOURS.solidFill || tr.rev - (tr.cost || 0) <= 0) return;
   const S = solidOf(company);
-  if (tr.good) S.goods[tr.good] = true;
-  if (ICE_SET.has(tr.from) || ICE_SET.has(tr.to)) S.ice++;
+  if (tr.good) { S.goods[tr.good] = true; (S.goodsN ??= {})[tr.good] = (S.goodsN[tr.good] || 0) + 1; }
+  const ice = ICE_SET.has(tr.from) || ICE_SET.has(tr.to);
+  if (ice) S.ice++;
+  // Preuves d'une enquête ouverte (sim/warroom.js).
+  let k = inquiry(company, 'glace');
+  if (k && ice) k.got++;
+  k = inquiry(company, 'produits');
+  if (k && k.named.includes(tr.good)) k.got[tr.good] = true;
+  k = inquiry(company, 'avenir');
+  if (k && k.named.includes(tr.good)) k.got[tr.good] = (k.got[tr.good] || 0) + (tr.qty || 0);
+  if (!ship) return;
+  k = inquiry(company, 'familles');
+  const f = SHIP_TYPES[ship.type]?.holds[0];
+  if (k && k.got[f] != null) k.got[f]++;
+  k = inquiry(company, 'armada');
+  if (k) k.got[ship.id] = (k.got[ship.id] || 0) + 1;
 }
 // « Toutes les escales » (choix du propriétaire 2026-12-20 : « a delivery, a trade sell, a contract signed or a trade buy
 // should all count for the city being done. Parcels too ») : un port compte dès qu'on y fait affaire. Un nouveau port
 // rapporte un peu de confiance, dégressif comme les autres gains.
 export function onPortDeal(company, port) {
+  const k = inquiry(company, 'ports'); // une enquête : le port nommé compte même déjà desservi
+  if (k && k.named.includes(port)) k.got[port] = true;
   const served = (company.portsServed ??= []);
   if (!port || !PORTS[port] || served.includes(port)) return;
   served.push(port);
@@ -186,7 +213,7 @@ export function onDarkDone(state, company, fromPort, k = 1) {
 }
 export function onParcel(state, company) { hon(company).parcels++; onDirty(state, company); moveShady(state, 'parcel', company.id); }
 // Coup bas contre un concurrent : compté (méfait) et retenu chez la victime avec son prix (à qui revient sa ruine).
-// clean : une campagne contre la liste noire, qui n'est pas un coup bas (ni « hostile », ni sale).
+// clean : un coup officiel du QG stratégique, ou n'importe quel coup contre la liste noire : pas un coup bas (ni « hostile », ni sale).
 export function onHostile(state, by, target, cost, clean = false) {
   if (!clean) { hon(by).hostile++; onDirty(state, by); }
   if (!target) return;
@@ -194,9 +221,8 @@ export function onHostile(state, by, target, cost, clean = false) {
   H.attacks = H.attacks.filter((a) => state.t - a.t < YEAR);
   H.attacks.push({ by: by.id, t: state.t, cost: Math.round(cost) });
 }
-// Un coup de campagne porté (sim/plots.js) : le montant perdu par la cible compte pour « Le fossoyeur », partagé à
-// parts égales entre les commanditaires d'une campagne commune (chacun a payé sa part). Le front de l'image (des
-// points, pas de l'argent) ne compte pas ; une campagne parée ne frappe plus, donc ne compte plus.
+// Un coup de « Frapper ses affaires » porté (sim/warroom.js) : le montant perdu par la cible compte pour « Le fossoyeur »,
+// partagé à parts égales avec une associée (chacune a payé sa part).
 export function onDealt(state, ids, amount) {
   for (const id of ids) {
     const H = hon(state.companies[id]);
@@ -286,8 +312,8 @@ export const DEEDS = {
   pavois: {
     name: 'Grand pavois', icon: '⛵', get text() { return `Gagner ${HONOURS.pavois} fois le Pavillon d'honneur du salon naval.`; },
     more: 'Au défilé du salon naval, le 1er janvier : le plus d\'ancres ⚓ pour vos navires.',
-    get perk() { return `Presse contre vous : −${pctOf(PERKS.press)}`; },
-    get perkMore() { return `Une campagne de presse lancée contre votre image frappe ${pctOf(PERKS.press)} moins fort.`; },
+    get perk() { return `Doute semé contre vous : −${pctOf(PERKS.press)}`; },
+    get perkMore() { return `« Semer le doute » (QG stratégique) vous coûte ${pctOf(PERKS.press)} de points de moins.`; },
     progress: (s, c) => { const v = hon(c).showWins || 0; return { frac: frac(v, HONOURS.pavois), text: `${v} / ${HONOURS.pavois} Pavillons d'honneur` }; },
   },
   pirates: {
@@ -323,12 +349,12 @@ export const EVIL = {
   // Briseur d'embargo (choix du propriétaire 2026-12-20 : « the misdeed usually happens when you are black listed, so the perk
   // is useless ») : un navire par mois entre dans un port que la liste noire vous ferme (sim/perks.js closedPassReady).
   embargo: { get perk() { return `Port fermé : 1 navire / ${PERKS.passDays} jours`; }, get perkMore() { return `Sur la liste noire, un navire tous les ${PERKS.passDays} jours peut entrer dans un port qui vous est fermé. Voyages seulement : les contrats vers ces ports restent refusés.`; }, name: 'Briseur d\'embargo', get text() { return `${money(HONOURS.embargo)} de commerce sous embargo.`; }, get more() { return `Le plus de commerce avec les pays sous embargo. Faire plus le prend. Avantage : sur la liste noire, un navire tous les ${PERKS.passDays} jours peut entrer dans un port des pays qui appliquent les sanctions.`; }, min: () => HONOURS.embargo, value: (s, c) => hon(c).embargoValue, fmt: money },
-  marionnettiste: { get perk() { return `Fuites de vos campagnes : −${pctOf(1 - PERKS.leak)}`; }, get perkMore() { return `Vos campagnes contre un concurrent risquent ${pctOf(1 - PERKS.leak)} de moins de s'ébruiter ; menées à deux, chacun pour sa moitié.`; }, name: 'Le marionnettiste', get text() { return `Lancer ${HONOURS.hostile} coups bas contre les concurrents.`; }, more: 'Le plus de coups bas contre les concurrents. Faire plus le prend.', min: () => HONOURS.hostile, value: (s, c) => hon(c).hostile, unit: 'coups bas', fmt: (v) => `${v} coups bas` },
+  marionnettiste: { get perk() { return `Fuites sous la table : −${pctOf(1 - PERKS.leak)}`; }, get perkMore() { return `Vos coups sous la table (QG stratégique) risquent ${pctOf(1 - PERKS.leak)} de moins de s'ébruiter ; avec une associée, chacune pour sa moitié.`; }, name: 'Le marionnettiste', get text() { return `Lancer ${HONOURS.hostile} coups bas contre les concurrents.`; }, more: 'Le plus de coups bas contre les concurrents. Faire plus le prend.', min: () => HONOURS.hostile, value: (s, c) => hon(c).hostile, unit: 'coups bas', fmt: (v) => `${v} coups bas` },
   // Ennemi public numéro un (choix du propriétaire 2026-12-20) : la plus grande infamie sur la liste noire, et non plus la
   // première compagnie inscrite ; un concurrent plus infâme le prend. La liste noire tombe à shadow.BLACKLIST.infamy.
   ennemi: { get perk() { return `Banque de l'ombre : ${pctOf(SHADOW_BANK.full)} de la flotte`; }, get perkMore() { return `La banque de l'ombre vous prête ${pctOf(SHADOW_BANK.full)} de votre flotte au lieu de ${pctOf(SHADOW_BANK.credit)}.`; }, name: 'Ennemi public numéro un', text: 'La plus grande infamie, sur la liste noire.', more: 'Seule une compagnie sur la liste noire peut le prendre. Faire plus le prend.', min: () => 1, value: (s, c) => (c.blacklisted ? Math.round(infamyTotal(c)) : 0), fmt: (v) => (v ? `infamie ${v}` : 'pas sur la liste noire') },
   // Le fossoyeur (choix du propriétaire 2026-12-20) : vos mouvements de l'ordre des mers vers le désordre pèsent 30 % de plus.
-  fossoyeur: { get perk() { return `Vos coups pour le désordre : +${pctOf(PERKS.disorder)}`; }, get perkMore() { return `Chaque geste qui pousse l'ordre des mers vers le désordre pèse ${pctOf(PERKS.disorder)} de plus.`; }, name: 'Le fossoyeur', get text() { return `Faire perdre ${money(HONOURS.dealt)} aux concurrents par vos campagnes.`; }, more: 'Navires et clients ; seuls les coups portés comptent, pas ceux qu\'une parade a arrêtés. Faire plus le prend.', min: () => HONOURS.dealt, value: (s, c) => Math.round(hon(c).dealt || 0), fmt: money },
+  fossoyeur: { get perk() { return `Vos coups pour le désordre : +${pctOf(PERKS.disorder)}`; }, get perkMore() { return `Chaque geste qui pousse l'ordre des mers vers le désordre pèse ${pctOf(PERKS.disorder)} de plus.`; }, name: 'Le fossoyeur', get text() { return `Faire perdre ${money(HONOURS.dealt)} aux concurrents en frappant leurs affaires.`; }, more: 'L\'argent que « Frapper ses affaires » (QG stratégique) leur a fait perdre, coup après coup. Faire plus le prend.', min: () => HONOURS.dealt, value: (s, c) => Math.round(hon(c).dealt || 0), fmt: money },
 };
 export const RECORD_IDS = Object.keys(RECORDS);
 export const EVIL_IDS = Object.keys(EVIL);
