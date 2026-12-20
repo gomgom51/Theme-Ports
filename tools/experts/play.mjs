@@ -99,7 +99,7 @@ function status() {
 }
 console.log(status());
 // Records et hauts faits à la fin : qui tient quoi (valeur, part solide), ce que chacun a.
-const recs = Object.keys(RECORDS).map((id) => { const r = recordHolder(st, id); return r ? `${id} ${st.companies[r.holder]?.name} ${Math.round(r.value)}${r.solid != null ? ` (solide ${Math.round(r.solid)})` : ''}` : `${id} —`; });
+const recs = Object.keys(RECORDS).map((id) => { const r = recordHolder(st, id); return r ? `${id} ${st.companies[r.holder]?.name} ${Math.round(r.value)}` : `${id} —`; });
 console.log(`records : ${recs.join(' · ')}`);
 for (const c of st.companies) if (!c.bankrupt) console.log(`  ${c.name} : hauts faits ${Object.keys(hon(c).deeds || {}).join(', ') || '—'} · records ${Object.keys(RECORDS).map((id) => `${id} ${Math.round(RECORDS[id].value(st, c))}`).join(', ')}`);
 console.log(wins.length ? wins.map((w) => `victoire ${w.kind} : ${w.winner} (${w.y} ans)`).join('\n') : 'aucune victoire');

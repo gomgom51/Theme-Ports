@@ -333,7 +333,7 @@ function launch(state, ctx, ship, plan) {
     kind: ship.dark ? 'noir' : ctr ? (ctr.charity ? 'aide' : 'contrat') : ship.cargo ? 'negoce' : 'lest',
     good: ship.dark ? null : ship.cargo?.good || null, rev: null,
     cost: Math.round(p.fuelCost + p.fees + (p.escortOut || 0)), // frais du voyage (record « Le coup de l'année »)
-    fill: ship.cargo ? Math.round((ship.cargo.qty / Math.max(1, shipDwt(ship))) * 100) / 100 : 0, // cale remplie (part solide des records)
+    fill: ship.cargo ? Math.round((ship.cargo.qty / Math.max(1, shipDwt(ship))) * 100) / 100 : 0, // cale remplie (ce qui compte pour les records)
     ...(ship.contraband ? { colis: true } : {}), // un colis discret caché à bord : pour les conseillers, un voyage qui rapporte
   });
   if (st.trips.length > TRIPS_KEPT) st.trips.shift();
@@ -675,7 +675,7 @@ export function sellCargo(state, ctx, shipId, checked = false) {
     tr.rev = Math.round(q.net - (ship.cargo.cost || 0)); // marge du négoce
     if (verdict?.step) tr.verdict = verdict.step;
     if (!isEmbargoed(ship.port) && !isEmbargoed(ship.cargo.boughtAt)) onVoyageProfit(company, tr.rev - (tr.cost || 0));
-    onTripPaid(company, tr); // part solide des records
+    onTripPaid(company, tr); // ce qui compte pour les records
   }
   taintShip(state, ship, ship.port, q.net);
   if (!quiet) onTradeSale(state, company, { qty: ship.cargo.qty, good: ship.cargo.good, value: q.net });

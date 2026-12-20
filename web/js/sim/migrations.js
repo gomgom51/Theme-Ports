@@ -141,6 +141,13 @@ function fillDefaults(state) {
   for (const n of state.queuedNotes || []) if (n.color) n.color = OLD_COLORS[n.color] || n.color;
   retireColors(state); // Ambre, Framboise et Brun retirés (0.048)
   state.wrecks ??= [];
+  // Records d'avant 2026-12-20 (X1) : ne comptent plus que les vrais voyages et les navires gardés. Un record qui avait
+  // une part « papier » garde sa part solide comme valeur (la même mesure que sim/honours.js aujourd'hui).
+  for (const [id, rec] of Object.entries(state.records || {})) {
+    if (rec?.solid == null) continue;
+    if (['glace', 'produits', 'familles'].includes(id)) rec.value = Math.min(rec.value, rec.solid);
+    delete rec.solid;
+  }
   state.portStorms ??= {}; // ports fermés par un ouragan (sim/hurricanes.js, 0.044)
   state.payments ??= [];
   state.receivables ??= [];

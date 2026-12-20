@@ -11,7 +11,9 @@
 
 export const PERKS = {
   // Hauts faits
-  insurance: 0.25, // Sans tache : part de la prime d'assurance en moins
+  // Sans tache : choix du propriétaire 2026-12-20 (« i want a real perk », carte : la banque prête 10 % de plus) ;
+  // l'assurance 25 % moins chère d'avant valait 12 à 32 k$ par an en année 3.
+  credit: 0.1,     // Sans tache : part de la valeur de la flotte que la banque prête en plus, au-dessus du plafond du pacte
   aidPay: 1,       // Main tendue : part du coût du voyage que paie une aide d'urgence (au lieu de dark.CHARITY.payShare)
   reserve: 2,      // Partenaires fidèles : × la part des contrats qu'un chargeur fidèle réserve
   loan: 0.02,      // Le Juste : intérêt de la banque en moins (2 points)
@@ -45,8 +47,8 @@ export const holdsEvil = (state, cid, id) => cid != null && state?.evil?.[id]?.h
 // Main tendue : plus aucun droit de port dans les villes aidées (hon.aidPorts, tenu par honours.onAid), et les aides
 // d'urgence payées PERKS.aidPay de leur coût (aidK, dans contractK ; choix du propriétaire 2026-12-20 : « keep both perks »).
 export const aidedPort = (company, port) => hasDeed(company, 'aide') && !!company.hon.aidPorts?.[port];
-// Sans tache : prime d'assurance × 0,75.
-export const insuranceK = (company) => (hasDeed(company, 'sanstache') ? 1 - PERKS.insurance : 1);
+// Sans tache : la banque prête PERKS.credit de la flotte en plus, quel que soit le prêteur (sim/core.js creditShare).
+export const creditBonus = (company) => (hasDeed(company, 'sanstache') ? PERKS.credit : 0);
 // Partenaires fidèles : un chargeur fidèle lui réserve deux fois plus de contrats.
 export const reserveK = (company) => (hasDeed(company, 'fideles') ? PERKS.reserve : 1);
 // Lanceur d'alerte : le mauvais procédé qu'un chargeur prépare se voit sur le contrat, avant la signature.

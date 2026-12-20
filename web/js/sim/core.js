@@ -5,7 +5,7 @@ import { shipNamePool } from '../data/names.js';
 import { HOURS_PER_DAY } from './util.js';
 import { shipValue, aidOwed } from './economy.js';
 import { depotWorth } from '../data/depot.js';
-import { loanCut, fullShadowCredit, freeShips } from './perks.js';
+import { loanCut, fullShadowCredit, freeShips, creditBonus } from './perks.js';
 import { newCrewXp } from './crew.js';
 import { imageShare } from './honours.js';
 import { seedDefects, syncCondition } from './defects.js';
@@ -172,8 +172,10 @@ export function cargoLoans(state, companyId) {
 export const bankShare = (company) => (company.lender || company.pact?.bank == null ? BANK.lend : company.pact.bank);
 // Liste noire : la banque de l'ombre prête sa part de la flotte, pacte ou non (choix du propriétaire 2026-12-20 : « make it
 // 40% and this perk will raise it to 60% ») ; le détenteur du méfait « Ennemi public numéro un » a la part pleine (sim/perks.js).
+// Le haut fait « Sans tache » ajoute sa part au-dessus, pacte ou non (sim/perks.js creditBonus).
 export const SHADOW_BANK = { credit: 0.4, full: 0.6 };
-export const creditShare = (state, company) => (company.blacklisted ? (fullShadowCredit(state, company.id) ? SHADOW_BANK.full : SHADOW_BANK.credit) : bankShare(company));
+const lenderShare = (state, company) => (company.blacklisted ? (fullShadowCredit(state, company.id) ? SHADOW_BANK.full : SHADOW_BANK.credit) : bankShare(company));
+export const creditShare = (state, company) => lenderShare(state, company) + creditBonus(company);
 // fleet : la valeur de flotte à prendre (0 pour une compagnie sans navire, isEmpty).
 export function creditLimit(state, company, fleet = fleetValue(state, company.id)) {
   return Math.max(0, creditShare(state, company) * fleet + standing(company).confidence * 25000); // les banques regardent la confiance

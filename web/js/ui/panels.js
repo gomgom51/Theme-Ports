@@ -44,7 +44,7 @@ import { onOfficeArt } from './officepx.js';
 import { pendingList, clientLine, loyaltyDots } from './payment.js';
 import { typePick } from './cargolist.js';
 import { marketTrendTag } from './intel.js';
-import { seesTrends, insuranceK, loanCut, yardK, PERKS } from '../sim/perks.js';
+import { seesTrends, creditBonus, loanCut, yardK, PERKS } from '../sim/perks.js';
 import { CLIENTS } from '../data/clients.js';
 import { clientRel, clientDown, relationOf, clientDemand, clientState, LOYAL, RESERVE_LOYALTY, imageFactor } from '../sim/clients.js';
 import { surveyTag, isStrict, listingRisk, lastShipWarn } from './risk.js';
@@ -678,7 +678,6 @@ function insuranceSection(app) {
   const box = h('div.insurance');
   box.append(h('h3', 'Assurance'));
   box.append(h('p.hint', `Quelle que soit la formule, l'assureur ne paie rien pour un navire parti avec moins de 40 % d'état. Les primes sont prélevées chaque jour.`));
-  if (insuranceK(c) < 1) box.append(h('p.hint', `✨ Haut fait « Sans tache » : vos primes sont ${pctOf(PERKS.insurance)} moins chères, compris dans ces montants.`));
   for (const id of PLAN_IDS) {
     const P = PLANS[id], cur = (c.insurance || 'complete') === id;
     const prem = fleetPremium(state, c, ships, id);
@@ -857,6 +856,7 @@ function financeTab(app) {
   box.append(loanTerms(c));
   box.append(taxLine(state, c));
   box.append(h('p.hint', `Image : chaque haut fait, record ou méfait tenu ajoute ${pctOf(IMAGE.k)} × n² de vos actifs à votre valeur (1 : ${pctOf(IMAGE.k)}, 3 : ${pctOf(IMAGE.k * 9)}, au plus ${pctOf(IMAGE.cap)}). Elle compte pour le classement et les rachats, pas pour la banque ni le bureau.`));
+  if (creditBonus(c)) box.append(h('p.hint', `✨ Haut fait « Sans tache » : la banque vous prête ${pctOf(PERKS.credit)} de votre flotte en plus, compris dans ce crédit.`));
   if (loanCut(c)) box.append(h('p.hint', `⚖️ Haut fait « Le Juste » : ${num(PERKS.loan * 100)} points de moins sur votre taux, compris.`));
   box.append(fleetHint(state, c.id));
   const lender = lenderCard(app, c);

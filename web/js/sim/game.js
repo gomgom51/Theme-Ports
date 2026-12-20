@@ -49,7 +49,7 @@ import { darkOnArrival, darkDaily, maybeDarkOffer, darkPort, charityDelivered, a
 import { resolveContacts, endHideout, envelopeOnArrival, mafiaDaily } from './mafia.js';
 import { brawlDaily } from './brawl.js';
 import { maybeBigOffer, bigCargo, bigDaily } from './bigjob.js';
-import { honoursDaily, armadaHour, useMoralCredit, moralCredit, onDelivered, onPortDeal, onStain, onEliminated, onAid, onVoyageProfit, onIceTrip, onTripPaid, DEEDS, HONOURS } from './honours.js';
+import { honoursDaily, armadaHour, useMoralCredit, moralCredit, onDelivered, onPortDeal, onStain, onEliminated, onAid, onVoyageProfit, onTripPaid, DEEDS, HONOURS } from './honours.js';
 import { levelsDaily, victoryDaily } from './victory.js';
 import { advisorsDaily, newAdvisor } from './advisors.js';
 import { takeoverDaily, aiTakeover } from './takeover.js';
@@ -711,7 +711,6 @@ function arrive(state, ctx, ship, notes, rng) {
   const tr = lastTrip(state, ship);
   if (tr && tr.d1 == null) {
     tr.d1 = state.t;
-    if (tr.kind !== 'lest' && tr.kind !== 'noir' && (isSeasonal(tr.from) || isSeasonal(tr.to))) onIceTrip(company); // record « Le brise-glace »
   }
   // (Un port desservi compte dès qu'on y fait affaire, plus à la seule escale : honours.onPortDeal, record « Toutes les escales ».)
   shipLog(state, ship, `Arrivée à ${portName(to)}`);
@@ -844,7 +843,7 @@ function deliverContract(state, ship, rng, notes) {
   if (tr && tr.rev == null) {
     tr.rev = Math.round(pay);
     if (!c.charity && !isEmbargoed(c.from) && !isEmbargoed(c.to)) onVoyageProfit(company, tr.rev - (tr.cost || 0));
-    onTripPaid(company, tr); // part solide des records
+    onTripPaid(company, tr); // ce qui compte pour les records
   }
   if (penalty > 0) st.late++; else st.onTime++;
   company.delivered++;

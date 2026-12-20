@@ -1,7 +1,7 @@
 // Joueur expert « Compagnie légendaire » : cinq records tenus six mois. L'armateur grandit (base.js) ; le plan vise les
 // records les plus à portée (closeness.js recordReach : autant qu'il en faut, plus un en réserve, revus chaque mois) et paie
-// ce qui les fait monter, à leur vrai prix : les voyages « solides » (cale à moitié pleine et payants : un record tenu sur
-// le papier se reprend) vers des marchandises nouvelles (Tout ce qui flotte), les appels d'offres (L'ami des villes), les
+// ce qui les fait monter, à leur vrai prix : les vrais voyages (cale à moitié pleine et payants : seuls ceux-là comptent)
+// vers des marchandises nouvelles (Tout ce qui flotte), les appels d'offres (L'ami des villes), les
 // glaces, les ports nouveaux (Toutes les escales), les livraisons à l'heure (Réglé comme une horloge), le plus gros voyage
 // (Le coup de l'année) ; les familles qui manquent parmi les navires qui rapportent (La flotte complète) ; L'Armada (une
 // flotte de HONOURS.armada gardée six mois, toute au travail en même temps : pas de désarmement) quand le bénéfice de la

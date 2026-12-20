@@ -49,6 +49,9 @@ largest acceptable embargo fine, campaign prices.
     60 % for the holder of the misdeed « Ennemi public numéro un » (owner's pick 2026-12-20, « make it 40% and this perk
     will raise it to 60% »; before: the pact's share halved, the whole share for the first company on the blacklist,
     [15](15-victories-honours.md)). The credit hint in Office → Finances names it.
+  - plus `PERKS.credit` (10 % of the fleet) for a company with the deed « Sans tache », whatever the lender, above the
+    pact's ceiling (`creditBonus` in `sim/perks.js`; owner's pick 2026-12-20). Office → Finances says it under the
+    credit line; the pact's « Plafond bancaire » shows the ceiling with « +10 % Sans tache » beside it.
 - **Interest rate** = `FLAGS[flag].rate` + `(100 − trust)/100 × 6 %` at a regular bank. When the shadow lends (a
   blacklisted company, or a "good" shadow lender, see [03](03-home-ports.md)): the shadow rate (`shadowRate` in `sim/core.js`, owner's picks 2026-12-19: « Put it at 8% for the shadow bank. 35% is
   stupid », « it shouldnt be subject to trust (rather improve with the silver stars of the city) », « start at 10, then 9,

@@ -167,7 +167,7 @@ function momentsOf(state, c, id) {
     const months = holdMonthsOf(VICTORY.legendHoldDays);
     return [
       step('hold0', `${VICTORY.legendRecords} records : la tenue commence`, () => !!c.legendHold,
-        () => `${VICTORY.legendRecords} records ! Moi, j'en avais ${VICTORY.legendRecords + 1} à votre âge. Tenez-les ${months} mois, pour de vrai, cales pleines : on va essayer de vous en prendre un.`, { again: true }),
+        () => `${VICTORY.legendRecords} records ! Moi, j'en avais ${VICTORY.legendRecords + 1} à votre âge. Tenez-les ${months} mois : on va essayer d'en faire plus que vous sur l'un d'eux.`, { again: true }),
       step('hold', `${ADVISE.holdMonths} mois tenus`, () => heldMonths(state, c.legendHold) >= ADVISE.holdMonths,
         () => `${ADVISE.holdMonths} mois avec ${VICTORY.legendRecords} records. Moi, je n'ai jamais lâché les miens. Encore ${months - ADVISE.holdMonths} : défendez le plus fragile.`, { again: true }),
     ];
@@ -344,9 +344,10 @@ function routeOf(state, c, id) {
         () => `Chaque famille de navires ouvre d'autres records : plusieurs familles pour « Tout ce qui flotte » (chaque marchandise a ses cales), ${HONOURS.families} familles en même temps pour « La flotte complète », des voyages chargés vers les glaces pour « Le brise-glace ». Une flotte d'une seule famille n'en tient jamais ${need}.`,
         () => `Moi, j'avais ${HONOURS.families} familles de navires en même temps. Chaque famille ouvre ses records : les marchandises, la flotte complète, les glaces. Une flotte d'une seule famille n'a jamais tenu ${need} records. La mienne en tenait ${need + 1}.`,
         prog, () => n >= ADVISE.records),
-      stage('real', 'Les tenir pour de vrai', `${need} records en même temps`,
-        () => 'Un record tenu sur le papier (voyages à moitié vides ou à perte, navires gardés moins de trois mois) est repris par un concurrent qui fait mieux pour de vrai. Gardez les cales pleines et les voyages rentables.',
-        () => `Un record sur le papier, ça ne tient pas. Moi, les miens étaient en béton : cales pleines, voyages qui paient, navires gardés. Un concurrent qui fait mieux pour de vrai vous reprend le reste. ${need} records, et des vrais.`,
+      // Ce qui compte pour un record (X1, choix du propriétaire 2026-12-20) : vrais voyages, navires gardés.
+      stage('real', 'Des voyages qui comptent', `${need} records en même temps`,
+        () => `Seuls comptent les voyages à cale remplie à ${pctOf(HONOURS.solidFill)} au moins qui rapportent plus qu'ils ne coûtent, et les navires gardés ${Math.round(HONOURS.solidDays / 30)} mois. Un concurrent qui fait plus que vous vous prend le record.`,
+        () => `Moi, chaque voyage comptait : cales pleines, voyages qui paient, navires gardés. Les voyages à moitié vides, personne ne les compte. ${need} records, et faites plus que tout le monde.`,
         prog, () => n >= need),
       stage('hold', 'Six mois', `Garder ${need} records ${months} mois`,
         () => `Tout le monde est prévenu et visera votre record le plus fragile ; Leo vous dit quand un concurrent est à moins de ${pctOf(ADVISE.recordNear)} de l'un d'eux.`,
@@ -430,7 +431,7 @@ export function advisorGoal(state, c) {
 export const BLOCK_HOW = {
   get domination() { return `Pour le freiner : pesez plus de ${pctOf(1 / TAKEOVER.size)} de sa valeur nette, gardez votre dette sous votre limite de crédit, et frappez ses navires par des campagnes : endetté au-delà de sa limite, c'est lui qui se brise.`; },
   get reputation() { return `Pour le freiner : une campagne contre son image le fait retomber sous 100 ; s'il n'y revient pas en ${VICTORY.repHoldGrace} jours, son compte à rebours repart de zéro.`; },
-  legend: 'Pour le freiner : prenez-lui un record. Un record tenu sur le papier se reprend par un coup honnête.',
+  legend: 'Pour le freiner : prenez-lui un record en faisant plus que lui.',
   shadow: 'Pour le freiner : ruinez-le. Une faillite efface sa flotte fantôme (campagnes contre ses navires ou ses clients, à deux c\'est plus fort).',
 };
 // Concurrents passés à 75 % (ou plus) d'une victoire : { 'id:victoire': true }.
@@ -645,7 +646,7 @@ const LAG_MOVE = {
     'Hauts faits': () => 'Visez les hauts faits les plus rapides : les aides d\'urgence livrées à temps, un chargeur tricheur dénoncé, des chargeurs fidèles (Bureau › Chargeurs). Chacun relève aussi le plafond de votre réputation.',
     'Niveau': () => 'Grossissez : le niveau du bureau suit vos actifs, navires et trésorerie moins les dettes. Des contrats longs et bien payés, et un navire de plus quand les autres rapportent.',
   },
-  legend: { 'Records détenus': () => 'Battez un record mal gardé : la page de la médaille 🏆 donne chaque barre et qui la tient. Le plus gros bénéfice sur un voyage tombe en un grand coup ; un record tenu sur le papier se reprend par un coup honnête.' },
+  legend: { 'Records détenus': () => 'Battez un record mal gardé : la page de la médaille 🏆 donne chaque barre et qui la tient. Le plus gros bénéfice sur un voyage tombe en un grand coup ; pour prendre un record, faites plus que son détenteur.' },
   shadow: {
     'Sur la liste noire': () => `Franchissez la ligne : chaque affaire noire grossit votre dossier secret, et à ${BLACKLIST.infamy} d'infamie, c'est la liste noire. Les ports louches vous ouvrent alors leurs chargeurs.`,
     'De la famille (✮4)': () => 'Montez vos étoiles dans les pays sous embargo qui vous manquent : trois affaires noires, un service et un colis pour le même gang font passer de ✮3 à ✮4. Prise par la douane, une affaire noire coûte une étoile.',
@@ -836,7 +837,7 @@ export function advisorsDaily(state, notes) {
     const held = recordsHeld(state, c.id);
     if (A.id === 'leo') for (const rid of A.recs.filter((r) => !held.includes(r))) {
       const by = state.companies[recordHolder(state, rid)?.holder];
-      speak(state, notes, c, by ? `${by.name} vous a pris le record « ${RECORDS[rid].name} ». Moi, quand on m'en prenait un, je le reprenais le mois suivant. Battez-le pour de vrai.` : `Vous n'avez plus le record « ${RECORDS[rid].name} ». Moi, je reprenais toujours les miens. Un record, ça se reprend.`, 'Record perdu');
+      speak(state, notes, c, by ? `${by.name} vous a pris le record « ${RECORDS[rid].name} ». Moi, quand on m'en prenait un, je le reprenais le mois suivant. Faites plus que lui.` : `Vous n'avez plus le record « ${RECORDS[rid].name} ». Moi, je reprenais toujours les miens. Un record, ça se reprend.`, 'Record perdu');
     }
     A.recs = held;
     // Viktor : la grosse affaire de l'année est prête (sim/bigjob.js), dite une fois par affaire.

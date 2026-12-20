@@ -62,7 +62,7 @@ export function recordNeed(st, id, cid) {
 }
 // Ce qu'un voyage ajoute à un record, dans son unité (une marchandise nouvelle, un appel d'offres remporté, un voyage des
 // glaces, un port nouveau, une livraison à l'heure, le bénéfice de plus qu'un plus gros voyage) : les gestes que compte
-// sim/honours.js, en voyage « solide » (cale à moitié pleine) quand le record le demande. 0 si aucun.
+// sim/honours.js, en vrai voyage (cale à moitié pleine et payant, onTripPaid) quand le record le demande. 0 si aucun.
 export function recordUnits(x, ship, o, id) {
   const { st, c } = x, S = hon(c).solid || { goods: {} };
   const g = o.kind === 'contract' ? o.c.good : o.good, qty = o.kind === 'contract' ? o.c.qty : o.qty;

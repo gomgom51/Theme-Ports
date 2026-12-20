@@ -3,7 +3,7 @@
 import { h, date, money, num, pctOf, dec, confirmBox, oddsText } from './dom.js';
 import { logoBadge } from './logos.js';
 import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, shadowLead } from '../sim/victory.js';
-import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, HONOURS, deedCount, recordHolder, hon, recordSolid, onPaper, stealFloor, armadaTrack, moralCredit, MORAL, honoursHeld, IMAGE } from '../sim/honours.js';
+import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, HONOURS, deedCount, recordHolder, hon, armadaTrack, moralCredit, MORAL, honoursHeld, IMAGE } from '../sim/honours.js';
 import { repCap, TRUST, creditLimit, netWorth, imageValue, infamyTotal } from '../sim/core.js';
 import { OFFICE_TIERS } from '../data/offices.js';
 import { honourSVG, deedIcon } from './trophyart.js';
@@ -62,8 +62,8 @@ export function raceTab(app, kind) {
     // Une ligne chacune ; la règle complète au survol.
     if (kind === 'reputation') card.append(h('p.small.muted', { title: `Réputation ordinaire plafonnée à 95 ; chacun des cinq premiers hauts faits (onglet Hauts faits) relève le plafond d'un point, jusqu'à 100, et la cible de votre confiance de ${TRUST.deed} points. Niveau ${VICTORY.repLevel + 1} : ${OFFICE_TIERS[VICTORY.repLevel].name.toLowerCase()} (${money(OFFICE_TIERS[VICTORY.repLevel].min)} de valeur nette, un niveau atteint est acquis). Une fois 100 atteint, le compte à rebours de ${VICTORY.repHoldDays} jours démarre ; retombée sous 100 (retards, scandale, dénigrement), votre réputation a ${VICTORY.repHoldGrace} jours pour y revenir, sinon il repart de zéro. Au conseil maritime, le siège qui tient peut se faire soutenir à son tour de l'année : ${COUNCIL.backBoost} points de plus pour la tenue pendant ${COUNCIL.backDays} jours.` },
       `Plafond 95, +1 par haut fait · niveau ${VICTORY.repLevel + 1} · puis tenir ${VICTORY.repHoldDays} jours à 100 (${VICTORY.repHoldGrace} jours pour y revenir).`));
-    if (kind === 'legend') card.append(h('p.small.muted', { title: `${solidTip()} Cinq records, puis les garder ${Math.round(VICTORY.legendHoldDays / 30)} mois : tout le monde est prévenu au départ du compte à rebours, qui repart de zéro si un record est perdu.` },
-      `Faire mieux que le détenteur lui prend un record ; un record tenu sur le papier se reprend pour de vrai · puis tenir ${Math.round(VICTORY.legendHoldDays / 30)} mois.`));
+    if (kind === 'legend') card.append(h('p.small.muted', { title: `${countTip()} Cinq records, puis les garder ${Math.round(VICTORY.legendHoldDays / 30)} mois : tout le monde est prévenu au départ du compte à rebours, qui repart de zéro si un record est perdu.` },
+      `Faire plus que le détenteur lui prend un record · puis tenir ${Math.round(VICTORY.legendHoldDays / 30)} mois.`));
     if (kind === 'shadow') card.append(h('p.small.muted', { title: `La liste noire tombe quand l'infamie atteint son maximum (affaires noires) : vous serez prévenu avant de franchir la ligne. Une compagnie de la liste noire ne rachète plus personne ; rachetée, elle est démantelée. Chaque gang vous donne une étoile de confiance (✮1 à ✮4) : colis, services puis affaires noires de sa ville ; une affaire trouvée par la douane en fait perdre une. L'ordre des mers baisse avec chaque affaire noire, colis, mois sur la liste, méfait et grosse affaire ; il remonte avec les aides d'urgence, les dénonciations, les hauts faits, les compagnies très respectées, le conseil maritime, et chaque mois tout seul vers ${ORDER.rest}. Tout le monde est prévenu à ${ORDER.low[0]} et à ${ORDER.low[1]}. Sur la liste noire et ✮4 dans les quatre pays, les coups de la famille (plus bas) coupent pour six mois les dénonciations, les mesures du conseil ou les tuyaux à la douane.` }, `✮4 dans les quatre pays, puis l'ordre des mers à ${VICTORY.shadowOrder} tenu ${Math.round(VICTORY.shadowHoldDays / 30)} mois : les compagnies honnêtes le font remonter, et il remonte seul chaque mois.`));
   } else {
     box.append(h('p.small.muted', 'Cette victoire est désactivée pour cette partie, mais ses autres onglets restent utiles.'));
@@ -171,41 +171,30 @@ function familyBlock(app, state, c) {
 }
 
 // ---------- Trophées ----------
-// Ce que « pour de vrai » veut dire (part solide d'un record), au survol.
-export const solidTip = () => `Pour de vrai : cale remplie à ${pctOf(HONOURS.solidFill)} au moins et voyage payant, navires gardés ${Math.round(HONOURS.solidDays / 30)} mois. Un record tenu sur le papier se reprend par un concurrent qui fait mieux pour de vrai (dès la moitié du seuil), même un record « complet ».`;
-// id : le record, pour dire s'il est tenu sur le papier ou solide (les méfaits n'ont pas de part « papier »).
-export function holderLine(state, rec, R, mineId, id = null) {
+// Ce qui compte pour un record, au survol : les vrais voyages et les navires gardés (sim/honours.js onTripPaid,
+// keptShips ; choix du propriétaire 2026-12-20, X1).
+export const countTip = () => `Ce qui compte : un voyage dont la cale est remplie à ${pctOf(HONOURS.solidFill)} au moins et qui rapporte plus qu'il ne coûte ; un navire gardé ${Math.round(HONOURS.solidDays / 30)} mois dans la flotte.`;
+export function holderLine(state, rec, R, mineId) {
   if (!rec) return h('span.muted', `Non attribué · seuil : ${R.fmt(R.min())}`);
   const c = state.companies[rec.holder];
-  const grade = id && R.solid && rec.solid != null ? (onPaper(rec, id)
-    ? h('span.warn-text', { title: solidTip() }, ` · sur le papier (${R.fmt(rec.solid)} pour de vrai)`)
-    : h('span.good', { title: solidTip() }, ' · solide')) : null;
   // Un morceau de texte par partie : la traduction anglaise reconnaît chacune.
-  return h('span', [rec.holder === mineId ? h('b', 'À vous') : h('b', { 'data-no-tr': '' }, c?.name || '?'), ` · ${R.fmt(rec.value)}`, c?.bankrupt ? ' (compagnie disparue)' : null, grade]);
+  return h('span', [rec.holder === mineId ? h('b', 'À vous') : h('b', { 'data-no-tr': '' }, c?.name || '?'), ` · ${R.fmt(rec.value)}`, c?.bankrupt ? ' (compagnie disparue)' : null]);
 }
-// Où en est la compagnie pour un record ou un méfait : barre vers le seuil (non attribué), vers le détenteur à
-// battre, ou, pour un record tenu sur le papier ou « complet », vers la part solide qui le reprend. Le détenteur est dit
-// sur la même ligne (carte : nom, description, jauge, avantage ; choix du propriétaire 2026-12-20).
+// Où en est la compagnie pour un record ou un méfait : barre vers le seuil (non attribué) ou vers le détenteur à
+// battre (une seule règle, X2). Le détenteur est dit sur la même ligne (carte : nom, description, jauge, avantage ;
+// choix du propriétaire 2026-12-20).
 export function recordProgress(state, me, kind, id) {
   const R = (kind === 'evil' ? EVIL : RECORDS)[id], rec = recordHolder(state, id, kind), v = R.value(state, me);
   const bar = (k) => h('span.rec-bar', [h('span', { style: { width: `${Math.round(Math.max(0, Math.min(1, k)) * 100)}%` } })]);
-  const solidR = kind !== 'evil' && !!R.solid;
-  if (rec?.holder === me.id) return solidR && onPaper(rec, id)
-    ? h('div.rec-progress', { title: solidTip() }, [bar(1), h('div.small.warn-text', `À vous, sur le papier : ${R.fmt(recordSolid(state, id, me))} pour de vrai. Un concurrent qui fait mieux pour de vrai vous le reprend.`)])
-    : h('div.rec-progress', [bar(1), h('div.small.good', `À vous : ${R.fmt(rec.value)}`)]);
+  if (rec?.holder === me.id) return h('div.rec-progress', [bar(1), h('div.small.good', `À vous : ${R.fmt(rec.value)}`)]);
   // Le détenteur, au bout de la ligne (son nom n'est pas traduit) ; depuis quand, au survol.
   const holder = state.companies[rec?.holder];
   const who = rec ? [' · ', h('b', { 'data-no-tr': '', title: rec.t != null ? `Depuis le ${date(rec.t, true)}` : null }, holder?.name || '?'), holder?.bankrupt ? ' (compagnie disparue)' : null] : [' · libre'];
   // Ennemi public numéro un : hors de la liste noire, la jauge suit votre infamie jusqu'à la ligne (shadow.BLACKLIST.infamy).
   if (kind === 'evil' && id === 'ennemi' && !me.blacklisted) return h('div.rec-progress', [bar(infamyTotal(me) / BLACKLIST.infamy), h('div.small.muted', [`Vous : infamie ${Math.round(infamyTotal(me))} / ${BLACKLIST.infamy}`, ...who])]);
-  const s = solidR ? recordSolid(state, id, me) : 0, hs = rec?.solid ?? rec?.value ?? 0;
-  // Se reprend pour de vrai : record « complet », tenu sur le papier, ou part solide encore trop courte pour le battre.
-  if (rec && solidR && (R.binary || onPaper(rec, id) || s < hs)) {
-    const need = Math.max(hs + 1, stealFloor(id));
-    return h('div.rec-progress', { title: solidTip() }, [bar(s / Math.max(1e-9, need)), h('div.small.muted', [`Vous : ${R.fmt(s)} pour de vrai · pour le reprendre : ${R.fmt(need)} pour de vrai`, ...who])]);
-  }
-  // Record « complet » sans part solide (« Toutes les escales ») : pris par un autre, personne ne peut faire plus.
-  if (rec && R.binary && !solidR) return h('div.rec-progress', [bar(v / Math.max(1e-9, R.min())), h('div.small.muted', [`Vous : ${R.fmt(v)} · pris pour de bon`, ...who])]);
+  // Record « complet » (« Toutes les escales ») : personne ne peut faire plus, le premier le garde ; si sa compagnie
+  // disparaît (faillite, rachat), l'égaler suffit (sim/honours.js checkRecords).
+  if (rec && R.binary) return h('div.rec-progress', [bar(v / Math.max(1e-9, R.min())), h('div.small.muted', [holder && !holder.bankrupt ? `Vous : ${R.fmt(v)} · pris pour de bon` : `Vous : ${R.fmt(v)} · à égaler : ${R.fmt(rec.value)}`, ...who])]);
   if (kind !== 'evil' && id === 'armada') return armadaProgress(state, me, rec, bar, who);
   const target = rec ? rec.value : R.min();
   const miss = R.missing ? R.missing(state, me) : null;
@@ -300,7 +289,7 @@ export function recordsTab(app, kind) {
   // En une ligne (choix du propriétaire 2026-12-20) ; la règle entière au survol.
   const rule = kind === 'evil'
     ? `Les records de l'ombre, mêmes règles : le premier qui atteint le seuil le prend, faire plus le reprend. Leurs preuves sinistres s'étalent sur le bureau. ${PERK_RULE.evil}`
-    : `Le premier qui atteint le seuil prend le record ; faire plus que le détenteur le lui prend. ${solidTip()} Les trophées trônent sur l'étagère du bureau de leur détenteur. ${PERK_RULE.record}`;
+    : `Le premier qui atteint le seuil prend le record ; faire plus que le détenteur le lui prend. ${countTip()} Les trophées trônent sur l'étagère du bureau de leur détenteur. ${PERK_RULE.record}`;
   box.append(h('h3', kind === 'evil' ? 'Méfaits' : 'Records'));
   box.append(h('p.small.muted', { title: rule }, 'Un seul détenteur : faites plus que lui pour le lui prendre.'));
   box.append(imageLine(app.state, me));
