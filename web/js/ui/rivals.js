@@ -1,6 +1,9 @@
-// Victoire ⚓ → Concurrents : racheter une compagnie, ou mener une campagne contre elle (seul ou à deux).
-// Et, côté victime : l'offre de rachat (demander six mois, vendre), parer une campagne.
+// Victoire ⚓ → Concurrents : racheter une compagnie, la briser (créance sur une compagnie endettée au-delà de sa limite),
+// ou mener une campagne contre elle (seul ou à deux). Et, côté victime : l'offre de rachat (demander six mois, vendre),
+// parer une campagne.
 import { pactLine, pactAfter } from './pact.js';
+import { buysLeft } from '../sim/pact.js';
+import { creditLimit } from '../sim/core.js';
 import { PORTS, FLAGS } from '../data/ports.js';
 import { netWorth, shipsOf, rivalsOf, imageValue } from '../sim/core.js';
 import { honoursHeld } from '../sim/honours.js';
@@ -55,20 +58,25 @@ export function rivalsTab(app) {
   const me = state.companies[app.ui.activeCompany];
   const T = TK.TAKEOVER;
   const box = h('div.rivals');
-  box.append(h('p.small.muted', { title: takeoverRuleTip() },
-    `Racheter un concurrent : peser ${dec(T.size, 1)} fois sa valeur nette, puis faire une offre à ses actionnaires, de +${pctOf(T.offerMin)} à +${pctOf(T.offerMax)} au-dessus de sa valeur nette, payée comptant s'ils acceptent. Chaque tentative coûte ${pctOf(T.fee)} de sa valeur nette. Un rachat réussi par an, dès le niveau ${T.minLevel + 1}.`));
+  // Les deux portes en une ligne chacune, la règle entière au survol (revue du design, 2026-12-20 : le moins de texte possible).
+  box.append(h('div.small.muted.rival-rules', [
+    h('div', { title: takeoverRuleTip() }, `Racheter : peser ${dec(T.size, 1)} fois sa valeur nette, offrir de +${pctOf(T.offerMin)} à +${pctOf(T.offerMax)}, ses actionnaires votent ; ${pctOf(T.fee)} de frais par essai. Dès le niveau ${T.minLevel + 1}.`),
+    h('div', { title: breakRuleTip() }, `Briser : sa dette au-delà de sa limite de crédit, si vous avez le plus dépensé contre elle en un an ; ${TK.BREAK.graceDays} jours pour se redresser, ${TK.BREAK.virtue} points de vertu en moins.`),
+  ]));
+  const left = buysLeft(me);
+  if (Number.isFinite(left)) box.append(h('p.small', { class: left ? '' : 'muted', title: 'Chaque offre ou créance use une tentative, qu\'elle aboutisse ou non. Vos actionnaires en accordent à leur réunion si vous avez tenu une promesse « rachats ».' }, left
+    ? `Tentatives de rachat : ${left}, jusqu'à la réunion de fin juin.`
+    : 'Aucune tentative de rachat : promettez des rachats à vos actionnaires (Bureau → Actionnaires), et tenez la promesse.'));
   const mine = TK.reprieveOf(state, me);
   if (mine) box.append(h('p.vic-claimed', `Vos actionnaires vous ont donné jusqu'au ${date(mine.until, true)} : aucun rachat de votre compagnie possible d'ici là.`));
   const bid = TK.pendingBid(state, me.id);
   if (bid) box.append(h('div.bid-banner', [h('b', `Offre de rachat de ${state.companies[bid.by].name} : ${money(bid.price)}`), ` · vos actionnaires votent le ${date(bid.until, true)} si elle tient toujours : ${oddsText(bid.odds ?? 1)} de chances qu'ils vendent. `, h('button.btn.small', { onclick: () => bidDialog(app, bid.id) }, 'Réagir')]));
   const rivals = rivalsOf(state, me.id);
-  if (TK.outOfTakeovers(me)) box.append(h('p.vic-claimed', 'Sur la liste noire, votre compagnie est hors du jeu des rachats : personne ne peut la racheter, elle ne rachète personne. Il reste à ruiner vos concurrents.'));
-  else {
-    // Qui approche de la taille requise pour vous racheter (le plus gros d'abord) ?
-    const near = rivals.filter((o) => TK.mayBuy(o) && o.id !== bid?.by && TK.sizeRatio(state, o, me) >= T.size * T.warnAt)
-      .sort((a, b) => TK.sizeRatio(state, b, me) - TK.sizeRatio(state, a, me));
-    for (const o of near) box.append(preyBox(state, me, o));
-  }
+  if (TK.outOfTakeovers(me)) box.append(h('p.vic-claimed', 'Sur la liste noire, votre compagnie ne rachète plus personne : il reste à ruiner vos concurrents. Rachetée, elle serait démantelée.'));
+  // Qui approche de la taille requise pour vous racheter (le plus gros d'abord) ?
+  const near = rivals.filter((o) => TK.mayBuy(o) && o.id !== bid?.by && TK.sizeRatio(state, o, me) >= T.size * T.warnAt)
+    .sort((a, b) => TK.sizeRatio(state, b, me) - TK.sizeRatio(state, a, me));
+  for (const o of near) box.append(preyBox(state, me, o));
   for (const c of rivals) {
     const chk = TK.canTakeover(state, me.id, c.id);
     const lv = c.level ?? 0;
@@ -88,8 +96,7 @@ export function rivalsTab(app) {
       ]),
       c.ai?.leader ? h('div.rival-leader', [leaderLine(c.ai.leader.id, 56)]) : null,
       TK.outOfTakeovers(me) ? null
-        : TK.outOfTakeovers(c) ? h('div.rival-buy', [h('div.grow.small.muted', 'Sur la liste noire : elle ne s\'achète pas et ne compte plus pour « Seul maître à bord ». On peut encore la ruiner.')])
-          : h('div.stake', [
+        : h('div.stake', [
             h('div.stake-top', [h('span', 'Votre taille : '), h('b', `${times(chk.ratio)} la sienne`), h('span', ` · il faut ${times(T.size)}`)]),
             sizeTiles(me, TK.sizeGauge(state, me, c), chk.ratio >= T.size ? 'taille atteinte' : `rachat : ${times(T.size)}`),
             h('div.stake-foot', [
@@ -102,12 +109,64 @@ export function rivalsTab(app) {
               h('button.btn.small.primary', { disabled: !chk.ok, onclick: () => takeoverDialog(app, c.id) }, 'Faire une offre'),
             ]),
           ]),
+      TK.dismantled(c) && !TK.outOfTakeovers(me) ? dismantleLine(state, c) : null,
       chk.embargo && !chk.out ? h('div.small.warn-text', `⚠ Pays sous embargo : en plus du prix, amende de ${money(chk.embargo.fine)}, et votre siège partirait à ${PORTS[chk.embargo.port].name}.`) : null,
+      TK.outOfTakeovers(me) ? null : breakBox(app, me, c),
       campaignBox(app, c),
     ]));
   }
   if (!rivals.length) box.append(h('p.muted', 'Plus aucun concurrent en lice.'));
   return box;
+}
+// Sur la liste noire : rachetée, elle serait démantelée (sim/takeover.js dismantleFleet, règle n° 1 : avant l'offre).
+function dismantleLine(state, c) {
+  const F = TK.dismantleFleet(state, c.id), M = TK.DISMANTLE;
+  return h('div.small.warn-text', F.pirates
+    ? `⛔ Sur la liste noire : rachetée ou brisée, elle serait démantelée. ${F.sold} navire(s) vendu(s) pour vous (${money(F.proceeds)} aujourd'hui) ; ${F.pirates} navire(s) marqué(s) par l'embargo passeraient aux pirates, qui chasseraient vos navires ${M.huntDays} jours (+${pctOf(F.k)} d'attaques en zone de pirates).`
+    : `⛔ Sur la liste noire : rachetée ou brisée, elle serait démantelée. ${F.sold} navire(s) vendu(s) pour vous (${money(F.proceeds)} aujourd'hui) ; aucun n'est marqué par l'embargo aujourd'hui, aucun ne passerait aux pirates.`);
+}
+// La porte de la créance (« briser », sim/takeover.js) : sa dette face à sa limite, qui a le plus dépensé contre elle, et
+// le bouton quand vous pouvez la déposer.
+function breakBox(app, me, c) {
+  const { state } = app, chk = TK.canBreak(state, me.id, c.id), claim = TK.breakOf(state, c.id);
+  const limit = creditLimit(state, c), debt = c.debt || 0, top = TK.breakerOf(state, c);
+  const spent = TK.spentAgainst(state, c).find((x) => x.c === me);
+  const lines = [
+    h('div', { title: breakRuleTip() }, [h('span', 'Sa dette : '), h('b', { class: TK.overLimit(state, c) ? 'over' : '' }, `${money(debt)} pour une limite de crédit de ${money(limit)}`)]),
+    h('div.small.muted', top
+      ? (top.c === me ? `Vous avez le plus dépensé contre elle en un an : ${money(top.cost)}.` : `${top.c.name} a le plus dépensé contre elle en un an : ${money(top.cost)}. Vous : ${money(spent?.cost || 0)}.`)
+      : 'Personne n\'a dépensé contre elle en un an.'),
+    claim ? h('div.bid-wait', [h('b', claim.by === me.id ? 'Votre créance : ' : `Créance de ${state.companies[claim.by].name} : `), `échéance le ${date(claim.until, true)}, si sa dette reste au-dessus de sa limite.`])
+      : chk.ok ? null : h('div.small.muted', chk.why),
+  ];
+  return h('div.rival-break', [
+    h('div.grow', lines),
+    h('button.btn.small', { class: chk.ok ? 'danger' : '', disabled: !chk.ok, onclick: () => breakDialog(app, c.id) }, 'Déposer une créance'),
+  ]);
+}
+const breakRuleTip = () => `Une compagnie dont la dette dépasse sa limite de crédit (la part de sa flotte que la banque prête selon son pacte, plus sa confiance) peut être brisée par le concurrent qui a le plus dépensé contre elle en un an : campagnes, chargeurs débauchés, dénonciations. Il dépose une créance, dès le niveau ${TK.TAKEOVER.minLevel + 1}, avec une tentative accordée par ses actionnaires ; elle a ${TK.BREAK.graceDays} jours pour ramener sa dette sous sa limite, sinon ses créanciers la lui cèdent : sans vote ni frais, pour sa valeur nette + ${pctOf(TK.TAKEOVER.offerMin)}, payée comptant, ses dettes reprises. Les navires gardés comptent pour la limite de vos actionnaires ; ${TK.BREAK.virtue} points de vertu en moins. Une compagnie de la liste noire est démantelée.`;
+async function breakDialog(app, targetId) {
+  const { state } = app;
+  const me = app.ui.activeCompany, buyer = state.companies[me], c = state.companies[targetId];
+  const chk = TK.canBreak(state, me, targetId);
+  if (!chk.ok) { toast(chk.why, { kind: 'warn' }); return; }
+  const B = TK.BREAK, pv = TK.takeoverPreview(state, me, targetId), sell = new Set(), gone = TK.dismantled(c);
+  const ok = await dialog({ title: `Briser ${c.name} ?`, wide: !gone && pv.ships > 0, buttons: [], body: (close) => h('div', [
+    h('p', `Sa dette (${money(chk.debt)}) dépasse sa limite de crédit (${money(chk.limit)}). Vous déposez une créance : si sa dette n'est pas revenue sous sa limite dans ${B.graceDays} jours, ses créanciers vous la cèdent, sans vote ni frais.`),
+    h('p', chk.embargo
+      ? `Prix : ${money(chk.price)} (sa valeur nette + ${pctOf(TK.TAKEOVER.offerMin)}), payé comptant ce jour-là, plus ${money(chk.embargo.fine)} d'amende. Vous reprendriez ses ${money(pv.cash)} de liquidités et ses ${money(pv.debt)} de dettes.`
+      : `Prix : ${money(chk.price)} (sa valeur nette + ${pctOf(TK.TAKEOVER.offerMin)}), payé comptant ce jour-là. Vous reprendriez ses ${money(pv.cash)} de liquidités et ses ${money(pv.debt)} de dettes.`),
+    gone ? dismantleLine(state, c) : buyoutShips(state, me, targetId, sell),
+    gone ? null : h('p', `Votre confiance passerait de ${Math.floor(buyer.confidence ?? 0)} à environ ${Math.floor(pv.confidence)}, votre vertu de ${Math.floor(buyer.virtue ?? 0)} à environ ${Math.floor(pv.virtue - B.virtue)} (${B.virtue} points de moins pour l'avoir brisée).`),
+    gone ? h('p', `Votre vertu : ${B.virtue} points de moins pour l'avoir brisée.`) : null,
+    h('p.small.muted', `La créance use une tentative de rachat accordée par vos actionnaires, qu'elle aboutisse ou non. Gardez le prix en trésorerie nette jusqu'à l'échéance : sinon, elle tombe.`),
+    c.human ? h('p.warn-text', `${c.name} est dirigée par un joueur : il est prévenu aujourd'hui, avec la date.`) : null,
+    chk.embargo ? embargoWarning(state, chk.embargo, buyer) : null,
+    h('div.dialog-buttons', [h('button.btn.ghost', { onclick: () => close(false) }, 'Annuler'), h('button.btn.danger', { onclick: () => close(true) }, 'Déposer la créance')]),
+  ]) });
+  if (!ok) return;
+  const r = app.act(() => TK.fileBreak(state, me, targetId, state.queuedNotes ??= [], { sell: [...sell] }));
+  if (r?.ok) toast(`Créance déposée : si la dette de ${c.name} reste au-dessus de sa limite jusqu'au ${date(r.claim.until, true)}, elle est à vous.`, { kind: 'money', timeout: 8000 });
 }
 // Son image (distinctions tenues), comptée dans sa valeur nette, donc dans la taille et le prix d'un rachat (sim/core.js).
 function imageLine(state, c) {
@@ -275,7 +334,7 @@ function buyoutShips(state, me, targetId, sell) {
 // La règle entière (survol) : taille, offre, frais, vote, attente, rythme (sim/takeover.js, choix du propriétaire 2026-12-17).
 function takeoverRuleTip() {
   const T = TK.TAKEOVER, O = T.odds;
-  return `Taille : votre valeur nette doit atteindre ${dec(T.size, 1)} fois celle de la cible (les valeurs nettes du classement). Offre : de +${pctOf(T.offerMin)} à +${pctOf(T.offerMax)} au-dessus de sa valeur nette (une place financière paie moins), payée avec votre trésorerie nette (liquidités moins dettes et prêts sur cargaison), sans emprunt, seulement si ses actionnaires acceptent. Frais : ${pctOf(T.fee)} de sa valeur nette à chaque tentative, perdus quoi qu'il arrive. Vote des actionnaires : +${num(O.offer * 10)} points de chance par 10 % d'offre ; −${numMax1(O.rep * 100)} point par point de réputation de la cible (−${numMax1(O.repTop * 100)} au-dessus de ${O.repKnee}) et −${numMax1(O.infamy * 100)} par point de son infamie publique ; votre réputation, de −${num(O.buyerRep * 50)} points (0) à +${num(O.buyerRep * 50)} (100) ; −${numMax1(O.buyerInfamy * 100)} point par point de votre infamie publique ; ${pctOf(O.max)} au plus. Après un refus, pas de nouvelle offre à ces actionnaires avant ${Math.round(T.waitDays / 30)} mois. Les rachats s'ouvrent au niveau ${T.minLevel + 1}, un seul réussi par an. Une compagnie de la liste noire ne s'achète pas, n'achète personne et ne compte pas pour « Seul maître à bord ». Parmi les compagnies de l'ordinateur, seules les conquérantes rachètent, avec la même règle. Les actionnaires se réunissent et votent ${T.voteDays} jours après l'offre (ceux d'un joueur au bout de ${T.bidDays} jours), à la chance affichée ce jour-là, si l'offre tient toujours ; une offre en attente à la fois.`;
+  return `Taille : votre valeur nette doit atteindre ${dec(T.size, 1)} fois celle de la cible (les valeurs nettes du classement). Offre : de +${pctOf(T.offerMin)} à +${pctOf(T.offerMax)} au-dessus de sa valeur nette (une place financière paie moins), payée avec votre trésorerie nette (liquidités moins dettes et prêts sur cargaison), sans emprunt, seulement si ses actionnaires acceptent. Frais : ${pctOf(T.fee)} de sa valeur nette à chaque tentative, perdus quoi qu'il arrive. Vote des actionnaires : +${num(O.offer * 10)} points de chance par 10 % d'offre ; −${numMax1(O.rep * 100)} point par point de réputation de la cible (−${numMax1(O.repTop * 100)} au-dessus de ${O.repKnee}), et autant par point de son infamie publique, sur la même échelle ; votre réputation, de −${num(O.buyerRep * 50)} points (0) à +${num(O.buyerRep * 50)} (100) ; −${numMax1(O.buyerInfamy * 100)} point par point de votre infamie publique ; ${pctOf(O.max)} au plus. Après un refus, pas de nouvelle offre à ces actionnaires avant ${Math.round(T.waitDays / 30)} mois. Les rachats s'ouvrent au niveau ${T.minLevel + 1} ; chaque offre use une tentative accordée par vos actionnaires (une promesse « rachats » tenue, réunion de fin juin). Une compagnie de la liste noire n'achète personne ; rachetée, elle est démantelée. Parmi les compagnies de l'ordinateur, seules les conquérantes rachètent, avec la même règle. Les actionnaires se réunissent et votent ${T.voteDays} jours après l'offre (ceux d'un joueur au bout de ${T.bidDays} jours), à la chance affichée ce jour-là, si l'offre tient toujours ; une offre en attente à la fois.`;
 }
 // Ce qui fait la chance du vote (takeoverOdds) : chaque part en points, signée, sans les parts nulles.
 const ODDS_PARTS = { offer: 'votre offre', rep: 'sa réputation', infamy: 'son infamie', buyerRep: 'votre réputation', buyerInfamy: 'votre infamie' };
@@ -300,7 +359,7 @@ export async function takeoverDialog(app, targetId) {
   const top = TK.maxOffer(state, me, targetId) ?? T.offerMin; // la plus haute offre que votre trésorerie nette paie
   let offer = Math.min(top, TK.offerOf(0.5));
   const pv = TK.takeoverPreview(state, me, targetId, offer);
-  const sell = new Set();
+  const sell = new Set(), gone = TK.dismantled(c); // liste noire : démantelée, pas reprise
   const offerBox = h('div.buyout-offer');
   const slider = h('input.range', { type: 'range', min: Math.round(T.offerMin * 100), max: Math.round(top * 100), step: Math.round(T.offerStep * 100), value: Math.round(offer * 100), disabled: top <= T.offerMin, 'aria-label': 'Votre offre' });
   const go = h('button.btn.primary');
@@ -323,15 +382,16 @@ export async function takeoverDialog(app, targetId) {
   };
   slider.oninput = () => { offer = TK.offerOf(Number(slider.value) / 100); drawOffer(); };
   drawOffer();
-  const ok = await dialog({ title: `Racheter ${c.name} ?`, wide: pv.ships > 0, buttons: [], body: (close) => {
+  const ok = await dialog({ title: `Racheter ${c.name} ?`, wide: !gone && pv.ships > 0, buttons: [], body: (close) => {
     go.onclick = () => close(true);
     return h('div', [
       offerBox,
-      h('p', `Vous reprendriez ${pv.ships} navire(s), ses commandes et ses contrats, ${money(pv.cash)} de liquidités et ${money(pv.debt)} de dettes.`),
-      buyoutShips(state, me, targetId, sell),
-      h('p', [`Votre confiance passerait de ${Math.floor(buyer.confidence ?? 0)} à environ ${Math.floor(pv.confidence)}, votre vertu de ${Math.floor(buyer.virtue ?? 0)} à environ ${Math.floor(pv.virtue)}.`, pv.infamy > (buyer.infamy || 0) + 0.5 ? ' Vous hériteriez aussi d\'une part de son infamie.' : null]),
-      crossesLine(buyer, pv.infamy - (buyer.infamy || 0)) ? h('p.warn-text', `⛔ Son infamie porterait la vôtre à ${Math.round(pv.infamy + (buyer.secretInfamy || 0))} : à ${BLACKLIST.infamy}, votre compagnie entrerait sur la liste noire internationale, pour toujours.`) : null,
-      h('p.small.muted', `Un rachat réussi par an. S'ils refusent, pas de nouvelle offre à ces actionnaires avant ${Math.round(T.waitDays / 30)} mois.`),
+      gone ? h('p', `Vous reprendriez ${money(pv.cash)} de liquidités et ${money(pv.debt)} de dettes. Rien ne rejoint votre flotte, et rien de sa réputation ni de son infamie ne déteint sur vous.`)
+        : h('p', `Vous reprendriez ${pv.ships} navire(s), ses commandes et ses contrats, ${money(pv.cash)} de liquidités et ${money(pv.debt)} de dettes.`),
+      gone ? dismantleLine(state, c) : buyoutShips(state, me, targetId, sell),
+      gone ? null : h('p', [`Votre confiance passerait de ${Math.floor(buyer.confidence ?? 0)} à environ ${Math.floor(pv.confidence)}, votre vertu de ${Math.floor(buyer.virtue ?? 0)} à environ ${Math.floor(pv.virtue)}.`, pv.infamy > (buyer.infamy || 0) + 0.5 ? ' Vous hériteriez aussi d\'une part de son infamie.' : null]),
+      !gone && crossesLine(buyer, pv.infamy - (buyer.infamy || 0)) ? h('p.warn-text', `⛔ Son infamie porterait la vôtre à ${Math.round(pv.infamy + (buyer.secretInfamy || 0))} : à ${BLACKLIST.infamy}, votre compagnie entrerait sur la liste noire internationale, pour toujours.`) : null,
+      h('p.small.muted', `L'offre use une tentative de rachat accordée par vos actionnaires, qu'ils vendent ou non. S'ils refusent, pas de nouvelle offre à ces actionnaires avant ${Math.round(T.waitDays / 30)} mois.`),
       c.human ? h('p.warn-text', `${c.name} est dirigée par un joueur : ses actionnaires voteront dans ${T.bidDays} jours, avec la chance affichée ici, si votre offre tient toujours (taille, trésorerie). D'ici là, son dirigeant peut leur demander six mois.`)
         : h('p.warn-text', `Ses actionnaires se réunissent et votent dans ${T.voteDays} jours, avec la chance affichée ici, si votre offre tient toujours : gardez la taille et le prix en trésorerie nette jusque-là. Une offre en attente à la fois.`),
       chk.embargo ? embargoWarning(state, chk.embargo, buyer) : null,

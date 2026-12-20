@@ -12,7 +12,6 @@ import { savePicker, loadList } from './savelist.js';
 import { scenesOn, setScenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, setWorldScenesOn, hostileScenesOn, setHostileScenesOn, campaignScenesOn, setCampaignScenesOn, darkNewsOn, setDarkNewsOn, councilScenesOn, setCouncilScenesOn, depotScenesOn, setDepotScenesOn, hurricaneScenesOn, setHurricaneScenesOn, brawlScenesOn, setBrawlScenesOn, voteScenesOn, setVoteScenesOn } from './scenes.js';
 import { shipStyle, setShipStyle } from './pixelship.js';
 import { nightShown, setNightShown } from './mapambient.js';
-import { seaMapShown, setSeaMapShown } from './seamap.js';
 import { MAP_STYLES, mapStyle, setMapStyle } from './mapstyle.js';
 import { MAP_SHIP_VIEWS, mapShipView, setMapShipView } from './mapheading.js';
 import { mapKey } from './maptiles.js';
@@ -135,8 +134,6 @@ function panes(app, act) {
       choice('Style de carte', MAP_STYLES, mapStyle, (v) => { setMapStyle(v); app.map.dirty = true; key.paint(); }, true),
       key,
       choice('Nuit à l\'heure réelle', YES_NO, nightShown, (v) => { setNightShown(v); app.map.dirty = true; }),
-      // Mers du monde (« Seul maître à bord », ui/seamap.js) : toujours sur la carte, et pas seulement avec la page 🚩.
-      choice('Mers sur la carte', YES_NO, seaMapShown, (v) => { setSeaMapShown(v); app.map.dirty = true; }),
     ],
     scenes: sceneRows(),
     son: SOUND_ROWS.map(([kind, label]) => volume(app.audio, kind, label)),

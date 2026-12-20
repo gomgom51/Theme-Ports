@@ -17,7 +17,6 @@ import { familyBlocked } from './home.js';
 import { num } from './format.js';
 import { shipDwt } from './tech.js';
 import { checkContract, legInReach } from './actions.js';
-import { holdsPort, SEA_PERKS } from './regions.js';
 
 const D = HOURS_PER_DAY;
 export const PROSPECT = {
@@ -63,7 +62,6 @@ export function prospectOdds(state, ship, ctx = null) {
     loyalty: best * PROSPECT.loyalty,
     office: (company.level ?? 0) * PROSPECT.office,
     talk: rank(ship, 'negociation') * PROSPECT.talk + (talkMaster(rank(ship, 'negociation')) ? TALK.prospect3 : 0), // niveau 3 : un bonus en plus
-    region: holdsPort(state, company.id, port) ? SEA_PERKS.prospect : 0, // mer tenue (sim/seas.js)
   };
   return { p: clamp(Object.values(parts).reduce((a, b) => a + b, 0), PROSPECT.min, PROSPECT.max), parts, loyal: best, here };
 }

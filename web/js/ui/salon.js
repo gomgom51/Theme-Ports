@@ -325,7 +325,7 @@ export function salonCeremony(app, year) {
           });
           t.at(500, (instant) => verdictLine(instant, [h('span.sal-cup', '🏆'), h('b', names.length > 1 ? `Pavillon d'honneur partagé : ${names.join(', ')}` : `Pavillon d'honneur : ${names[0]}`), h('span.sal-n', [String(L.best), img('ancre', 'sal-pip')])], 'win'));
           const mine = L.results[me];
-          t.at(900, (instant) => verdictLine(instant, mine ? [h('b', 'Vous :'), h('span.sal-n', [String(mine.total), img('ancre', 'sal-pip')]), h('span.good', `💚 +${numMax1(mine.virtue + (mine.prize || 0) + (mine.lost || 0))}`), winners.includes(me) && !(fire && !fire.caught) ? h('span.good', `🤝 cible +${SHOW.trust} pour un an`) : null] : [h('span.muted', 'Vous n\'aviez inscrit aucun navire.')], 'you'));
+          t.at(900, (instant) => verdictLine(instant, mine ? [h('b', 'Vous :'), h('span.sal-n', [String(mine.total), img('ancre', 'sal-pip')]), h('span.good', `💚 +${numMax1(mine.virtue + (mine.prize || 0) + (mine.lost || 0))}`), winners.includes(me) ? h('span.good', `🤝 cible +${SHOW.trust} pour un an`) : null] : [h('span.muted', 'Vous n\'aviez inscrit aucun navire.')], 'you'));
         },
       });
       // 5. La parade des vainqueurs le long des quais, sous les confettis ; ou, un brûlot en travers de la passe, leurs
@@ -339,7 +339,7 @@ export function salonCeremony(app, year) {
             .filter((x) => x.s).sort((a, b) => b.r.anchors - a.r.anchors).slice(0, SHOW.max).map((x) => sceneShipOf(state, x.s));
           const sub = blocked
             ? fire.cid === me ? `Votre sabotage a fait son œuvre : l'ordre des mers recule de ${-ORDER.moves.fireship}.`
-              : winners.includes(me) ? `Pas de parade : la vertu et la confiance du salon vous échappent, 💚 ${numMax1(mine?.lost || 0)}.`
+              : winners.includes(me) ? `Pas de parade : la vertu du salon vous échappe, 💚 ${numMax1(mine?.lost || 0)} ; la confiance du Pavillon vous reste.`
                 : `Pas de parade : aucune vertu du salon pour ${names.join(', ')}.`
             : fire?.caught && fireCo ? fire.cid === me ? `Votre sabotage a été déjoué : vertu −${SHOW.fireship.virtue}, amende de ${money(fire.fine)}.`
               : `Un sabotage déjoué avant la parade : ${fireCo.name} est démasquée.` : null;

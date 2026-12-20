@@ -51,8 +51,6 @@ import { brawlDaily } from './brawl.js';
 import { maybeBigOffer, bigCargo, bigDaily } from './bigjob.js';
 import { honoursDaily, armadaHour, useMoralCredit, moralCredit, onDelivered, onStain, onEliminated, onAid, onVoyageProfit, onIceTrip, onTripPaid, DEEDS, HONOURS } from './honours.js';
 import { levelsDaily, victoryDaily } from './victory.js';
-import { seasDaily, onSeaTrip, emptySeaPts } from './seas.js';
-import { SEA_IDS } from './regions.js';
 import { advisorsDaily, newAdvisor } from './advisors.js';
 import { takeoverDaily, aiTakeover } from './takeover.js';
 import { shadowDaily } from './shadow.js';
@@ -99,8 +97,6 @@ export function newGame(opts, ctx) {
     market, ports,
     companies: [], ships: [], contracts: [], used: [], orders: [],
     storms: [], portStorms: {}, canals: {}, strikes: {}, news: [], goodsOpen: [], gearOpen: [], over: null, payments: [], receivables: [], trustReport: null,
-    seaBlock: 0, seaN: 0, seaRulers: SEA_IDS.map(() => null), // mers du monde et leurs maîtres (sim/seas.js)
-    seaFunds: SEA_IDS.map(() => 0), seaLevyBlock: null, // caisses des chargeurs et dernier droit de la mer prélevé (SEA_FUND)
     seaOrder: null, council: null, // ordre des mers (sim/order.js) et conseil maritime (sim/council.js), créés au premier besoin
     bigJobs: [], oilGlut: null, // grosses affaires de l'année (sim/bigjob.js), brut volé sur le marché (events.js)
     boatShow: null, boatShowLast: null, // défilé du salon naval annoncé, et le dernier jugé (sim/boatshow.js)
@@ -147,7 +143,7 @@ export function newGame(opts, ctx) {
       id: i, name: c.name, captain: c.captain || '', color: c.color || COMPANY_COLORS[i], logo: c.logo || COMPANY_LOGOS[i], human: !!c.human,
       homePort: c.homePort, flag, cash: diff.cash, debt: 0,
       reputation: Math.round(FLAGS[flag].rating * 0.5 + 25), confidence: Math.round(FLAGS[flag].rating * 0.5 + 25), virtue: Math.round(FLAGS[flag].rating * 0.5 + 25),
-      portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, bankNotice: 0, depot: null, brokerAlerts: [], futureDone: [], hullBans: {}, lastBuyout: null, perShip: null, siegeTold: false, taxLoss: 0, taxWarned: 0, sizeWarned: [], riskWarned: {}, bidWait: {}, seaPts: emptySeaPts(), domHold: null, domTold: null, legendHold: null, legendTold: null, hostileSeen: false,
+      portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, bankNotice: 0, depot: null, brokerAlerts: [], futureDone: [], hullBans: {}, lastBuyout: null, perShip: null, siegeTold: false, taxLoss: 0, taxWarned: 0, sizeWarned: [], riskWarned: {}, bidWait: {}, legendHold: null, legendTold: null, hostileSeen: false,
       rel: { d: 0, s: 0 }, secretInfamy: 0, bigNext: 0, bigAskAt: null, tipT: {}, family: { until: {}, next: {} }, papersT: [], trustQ: { start: Math.round(FLAGS[flag].rating * 0.5 + 25), vStart: Math.round(FLAGS[flag].rating * 0.5 + 25), onTime: 0, late: 0, byClient: {}, vBy: {} },
       month: emptyBook(), lastMonth: emptyBook(), total: emptyBook(), history: [],
       // Certaines compagnies de l'ordinateur sont « audacieuses » : elles prennent des colis discrets (selon leur style).
@@ -849,7 +845,6 @@ function deliverContract(state, ship, rng, notes) {
     tr.rev = Math.round(pay);
     if (!c.charity && !isEmbargoed(c.from) && !isEmbargoed(c.to)) onVoyageProfit(company, tr.rev - (tr.cost || 0));
     onTripPaid(company, tr); // part solide des records
-    onSeaTrip(state, company, ship, tr); // ses tonnes dans les mers du départ et de l'arrivée (sim/seas.js)
   }
   if (penalty > 0) st.late++; else st.onTime++;
   company.delivered++;
@@ -1083,7 +1078,6 @@ function daily(state, ctx, rng, notes) {
   orderDaily(state, notes); // ordre des mers : palier franchi, annoncé à tous
   familyDaily(state); // coups de la famille : finis, ou perdus avec une étoile (avant le conseil, qui les lit)
   councilDaily(state, notes); // conseil maritime : siège, mesure de l'année, début et fin
-  seasDaily(state, notes); // mers du monde : maîtres relus (sim/seas.js, « Seul maître à bord »)
   victoryDaily(state, notes);
   advisorsDaily(state, notes); // conseillers : caps franchis, conseil du mois (après les victoires du jour)
   checkEnd(state, notes);

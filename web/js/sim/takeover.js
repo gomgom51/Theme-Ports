@@ -9,21 +9,30 @@
 //    d'emprunt. Une place financière paie jusqu'à 25 % de moins (home.js), jamais moins que la valeur nette.
 //  Frais : chaque tentative coûte TAKEOVER.fee de la valeur nette de la cible (banquiers, avocats), perdus quoi qu'il arrive.
 //  Vote : les actionnaires vendent avec une chance affichée avant de tenter (takeoverOdds) : l'offre la monte, la réputation
-//    de la cible la baisse, son infamie publique bien plus (une compagnie très infâme ne trouve pas preneur : ses
-//    actionnaires craignent les enquêtes ; le dossier secret ne compte qu'une fois sorti) ; la réputation de l'acheteur
-//    l'ajuste un peu, son infamie publique la baisse. Après un refus, plus d'offre à ces actionnaires avant trois mois.
+//    de la cible la baisse, et son infamie publique autant, sur la même échelle (ses actionnaires la gardent comme ceux
+//    d'une compagnie respectée ; le dossier secret ne compte qu'une fois sorti) ; la réputation de l'acheteur l'ajuste un
+//    peu, son infamie publique la baisse. Après un refus, plus d'offre à ces actionnaires avant trois mois.
 //    Ils se réunissent et votent une semaine après l'offre (TAKEOVER.voteDays ; choix du propriétaire, 2026-12-17 : « so
 //    the player has to wait a bit »), à la chance affichée ce jour-là, si l'offre tient toujours (taille, trésorerie) ;
 //    un acheteur n'a qu'une offre en attente à la fois, et un joueur est prévenu dès que la sienne ne tient plus.
 //    Le verdict a son film (ui/votescene.js) pour le joueur acheteur ou visé.
-//  Rythme : les rachats s'ouvrent au dernier niveau de bureau, et un seul rachat réussi par an (le conseil digère).
-//  Liste noire : hors du jeu des rachats, dans les deux sens. Une compagnie de la liste noire ne s'achète pas,
-//    n'achète personne, et ne compte pas pour « Seul maître à bord » (sim/victory.js).
+//  Rythme : les rachats s'ouvrent au niveau TAKEOVER.minLevel + 1, et chacun demande une tentative accordée par le conseil
+//    des actionnaires (sim/pact.js : une promesse « rachats » tenue en donne pour l'année qui suit ; choix du propriétaire
+//    2026-12-20, à la place d'« un rachat réussi par an »). Une offre en use une, acceptée ou non ; une créance aussi.
+//  Liste noire : une compagnie de la liste noire n'achète personne (les autorités bloqueraient la vente). Elle s'achète,
+//    avec la même règle (son infamie publique retient ses actionnaires comme avant), mais elle est démantelée au lieu
+//    d'être reprise (choix du propriétaire 2026-12-20 : « you dont absorb, you dismantle the company if it has infamy.
+//    Some ships can be sold, other become pirates ») : ses navires marqués par l'embargo passent aux pirates, qui
+//    chassent ceux du racheteur DISMANTLE.huntDays jours ; les autres sont vendus au courtier pour le racheteur. Rien ne
+//    rejoint sa flotte, rien de sa réputation ni de son infamie ne déteint ; il reprend ses liquidités et ses dettes.
 //  Le racheteur reprend tout : navires, commandes, contrats en cours, liquidités et dettes, ses
 //    chargeurs (la meilleure fidélité des deux) ; sa réputation se rapproche de celle de la cible.
-//  Mers (« Maître des mers », sim/seas.js) : les tonnes de la compagnie rachetée restent dans ses mers, à personne,
-//    jusqu'à sortir des douze mois (absorbed.ghost) : pas de bascule du jour au lendemain. Les navires gardés marquent
-//    pour le racheteur dès le rachat.
+//  Briser (choix du propriétaire 2026-12-20, « buy or break ») : une compagnie endettée au-delà de sa limite de crédit
+//    (core.js creditLimit) peut être reprise sans la règle de taille ni le vote par celle qui a le plus dépensé contre
+//    elle sur douze mois (campagnes, chargeurs débauchés, dénonciations : honours.js), qui dépose une créance. Prix :
+//    l'offre la plus basse, payée comptant, dettes reprises, sans frais ; les mêmes suites qu'un rachat (navires sous la
+//    limite du pacte, frais de siège, réputation qui déteint, une tentative accordée par le conseil), et BREAK.virtue de
+//    vertu en moins. La cible a BREAK.graceDays jours pour ramener sa dette sous sa limite : la créance tombe alors.
 //  Navires : un joueur choisit dans la fenêtre du rachat ceux qu'il garde ; les autres sont repris par le courtier le
 //    jour même, voyage en cours compris (frais de siège, core.js : une flotte rachetée dépasse vite les 12 navires
 //    sans frais ; règle n° 2, pas de corvée de vente). L'ordinateur revend de lui-même (ai.js).
@@ -35,7 +44,9 @@
 import { takeoverDiscount, embargoPenalty, HOME } from './home.js';
 import { PORTS, FLAGS } from '../data/ports.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
-import { netWorth, cargoLoans, fleetValue, shipsOf, news, book, standing, changeTrust, changeVirtue, levelOf, fleetName, removeShip, fleetOverhead, fleetFree } from './core.js';
+import { netWorth, cargoLoans, fleetValue, shipsOf, news, book, standing, changeTrust, changeVirtue, levelOf, fleetName, removeShip, fleetOverhead, fleetFree, creditLimit } from './core.js';
+import { taintActive } from './shady.js';
+import { buysLeft, setBuySight } from './pact.js';
 import { salePrice } from './economy.js';
 import { onEliminated } from './honours.js';
 import { crossesLine } from './shadow.js';
@@ -57,14 +68,17 @@ export const TAKEOVER = {
     rep: 0.003,          //   −0,3 point par point de réputation de la cible, jusqu'à repKnee…
     repKnee: 85,         //   …puis, au-dessus de 85, chaque point compte repTop (choix du propriétaire 2026-12-19 : « the
     repTop: 0.023,       //   highest respect points should actually be valued way more ») : −60 points à 100 (−25,5 à 85)
-    infamy: 0.01,        //   −1 point par point d'infamie publique de la cible
+                         //   l'infamie publique de la cible la retient comme sa réputation, sur la même échelle (choix du
+                         //   propriétaire 2026-12-20 : « Like trust » ; −1 point par point avant) : −24 points à 80, la ligne
+                         //   de la liste noire
     buyerRep: 0.2,       //   la réputation de l'acheteur : de −10 points (0) à +10 (100)
     buyerInfamy: 0.005,  //   −0,5 point par point d'infamie publique de l'acheteur
     max: 0.9,            //   jamais plus de 90 %
   },
   waitDays: 90,          // après un refus : trois mois avant de refaire une offre à ces actionnaires
-  minLevel: 4,           // les rachats s'ouvrent au niveau 5 (indice 4) : « La tour de verre »
-  everyDays: 365,        // un rachat réussi par an et par acheteur
+  minLevel: 2,           // rachats et créances s'ouvrent au niveau 3 (indice 2) : « Le siège de la compagnie » (choix du
+                         // propriétaire 2026-12-20 : « Level 3 is enough. A player that will take buying attempts will
+                         // sacrifice his growth » ; le niveau 5 avant)
   warnAt: 0.8,           // la cible humaine est prévenue quand un concurrent atteint 80 % de la taille requise
   rewarnDays: 365,       // « il peut vous racheter » : au plus une fois par an et par concurrent
   minWorth: 1e6,         // une compagnie au bord du gouffre vaut au moins cela pour ses actionnaires
@@ -107,7 +121,7 @@ export function takeoverOdds(state, buyer, target, offer = TAKEOVER.offerMin) {
   const parts = [
     { key: 'offer', v: offerOf(offer) * O.offer },
     { key: 'rep', v: -repShield(repOf(target)) },
-    { key: 'infamy', v: -infamyOf(target) * O.infamy },
+    { key: 'infamy', v: -repShield(infamyOf(target)) },
     { key: 'buyerRep', v: (repOf(buyer) / 100 - 0.5) * O.buyerRep },
     { key: 'buyerInfamy', v: -infamyOf(buyer) * O.buyerInfamy },
   ];
@@ -117,10 +131,14 @@ export function takeoverOdds(state, buyer, target, offer = TAKEOVER.offerMin) {
 // Taille de l'acheteur rapportée à celle de la cible, et jauge (0 : pas plus gros qu'elle ; 1 : la taille requise).
 export const sizeRatio = (state, buyer, target) => netWorth(state, buyer.id) / worthOf(state, target);
 export const sizeGauge = (state, buyer, target) => Math.max(0, Math.min(1, (sizeRatio(state, buyer, target) - 1) / (TAKEOVER.size - 1)));
-// Date du prochain rachat possible pour cet acheteur (un réussi par an).
-export const nextBuyout = (buyer) => (buyer.lastBuyout == null ? 0 : buyer.lastBuyout + TAKEOVER.everyDays * D);
-// Hors du jeu des rachats : la liste noire, dans les deux sens.
+// Plus de tentative accordée par le conseil (sim/pact.js) : la raison, une phrase entière.
+const noBuysWhy = 'Votre conseil ne vous a accordé aucune tentative de rachat d\'ici la prochaine réunion : promettez-lui des rachats en juin, et tenez la promesse.';
+// Un concurrent en vue (k de la taille requise) : l'ordinateur sans dirigeant promet alors des rachats (sim/pact.js aiPick).
+setBuySight((state, c, k) => state.companies.some((r) => r !== c && !r.bankrupt && sizeRatio(state, c, r) >= TAKEOVER.size * k));
+// Hors du jeu des rachats comme acheteur : la liste noire (les autorités bloqueraient la vente).
 export const outOfTakeovers = (c) => !!c.blacklisted;
+// Rachetée, une compagnie de la liste noire est démantelée (dismantle), pas reprise.
+export const dismantled = (c) => !!c.blacklisted;
 // Qui pourrait un jour racheter cette compagnie : un joueur, ou une conquérante de l'ordinateur ; en règle.
 export const mayBuy = (c) => !c.bankrupt && !outOfTakeovers(c) && (c.human || c.ai?.leaning === 'conquerant');
 export const reprieveOf = (state, c) => (c.reprieve && c.reprieve.until > state.t ? c.reprieve : null);
@@ -143,20 +161,22 @@ export function canTakeover(state, buyerId, targetId, { ignoreBid = null, offer 
   // Place financière qui rachète une compagnie d'un pays sous embargo : amende et expulsion (home.js).
   const embargo = embargoPenalty(buyer, target, price);
   const base = { price, fee, offer: k, odds, cash, ratio, ok: false, embargo };
-  // Liste noire : ses navires sanctionnés ne changent pas de main, et les autorités bloqueraient ses achats.
-  if (outOfTakeovers(target)) return { ...base, out: true, why: 'Sur la liste noire, cette compagnie ne s\'achète pas : ses navires sanctionnés ne peuvent pas changer de main. Elle ne compte plus pour « Seul maître à bord » ; on peut encore la ruiner.' };
+  // Liste noire : les autorités bloqueraient ses achats.
   if (outOfTakeovers(buyer)) return { ...base, out: true, why: 'Sur la liste noire, votre compagnie ne peut plus racheter personne : les autorités bloqueraient la vente. Il reste à ruiner vos concurrents.' };
   if (!mayBuy(buyer)) return { ...base, why: 'Cette compagnie ne rachète pas ses concurrents.' };
   if (levelOf(buyer) < TAKEOVER.minLevel) return { ...base, why: `Les rachats s'ouvrent au niveau ${TAKEOVER.minLevel + 1} (${OFFICE_TIERS[TAKEOVER.minLevel].name.toLowerCase()}).` };
   if (ratio < TAKEOVER.size) return { ...base, small: true, why: `Il faut peser ${dec(TAKEOVER.size, 1)} fois sa valeur nette : vous en êtes à ${dec(Math.max(0, ratio), 1)} fois.` };
-  const next = nextBuyout(buyer);
-  if (next > state.t) return { ...base, next, why: `Un rachat réussi par an : votre conseil digère le dernier jusqu'au ${formatDate(next, true)}.` };
+  if (!feePaid && buysLeft(buyer) <= 0) return { ...base, noBuys: true, why: noBuysWhy };
   const rp = reprieveOf(state, target);
   if (rp) return { ...base, why: `Ses actionnaires ont accordé six mois à son dirigeant : aucun rachat avant le ${formatDate(rp.until, true)}.`, reprieve: rp };
   const bid = pendingBid(state, targetId);
   if (bid && bid.id !== ignoreBid) return { ...base, why: bid.by === buyerId ? 'Votre offre est déjà sur la table.' : 'Une autre offre est déjà sur la table.' };
   const own = ownBid(state, buyerId, ignoreBid);
   if (own) return { ...base, why: `Votre offre sur ${state.companies[own.target].name} attend le vote de ses actionnaires, le ${formatDate(own.until, true)} : une à la fois.` };
+  const claim = breakOf(state, targetId);
+  if (claim) return { ...base, why: claim.by === buyerId ? 'Votre créance sur elle est déjà déposée.' : 'Un concurrent a déjà déposé une créance sur elle.' };
+  const mine = ownBreak(state, buyerId);
+  if (mine) return { ...base, why: `Votre créance sur ${state.companies[mine.target].name} attend son échéance, le ${formatDate(mine.until, true)} : une affaire à la fois.` };
   const wait = !feePaid && bidWaitOf(state, buyer, targetId);
   if (wait) return { ...base, wait, why: `Ses actionnaires ont refusé votre dernière offre : pas de nouvelle offre avant le ${formatDate(wait, true)}.` };
   // Même à l'offre la plus haute, ses actionnaires ne vendraient pas : pas de tentative perdue d'avance (règle n° 4).
@@ -197,7 +217,8 @@ export function aiOffer(state, buyerId, targetId, reserve = TAKEOVER.aiReserve) 
 export function takeoverPreview(state, buyerId, targetId, offer = TAKEOVER.offerMin) {
   const buyer = state.companies[buyerId], target = state.companies[targetId];
   const vb = fleetValue(state, buyer.id), vt = fleetValue(state, target.id);
-  const w = TAKEOVER.repBlend * (vt / Math.max(1, vb + vt));
+  // Démantelée (liste noire) : rien de sa réputation ni de son infamie ne déteint.
+  const w = dismantled(target) ? 0 : TAKEOVER.repBlend * (vt / Math.max(1, vb + vt));
   return {
     price: takeoverPrice(state, target, buyer, offer), fee: takeoverFee(state, target), worth: netWorth(state, target.id), ships: shipsOf(state, target.id).length,
     cash: target.cash, debt: target.debt + cargoLoans(state, target.id),
@@ -221,22 +242,98 @@ export function buyoutFleet(state, buyerId, targetId, sell = []) {
   return { ships, mine, after, sold: gone.length, proceeds: gone.reduce((s, x) => s + x.price, 0), overheadNow: fleetOverhead(mine, fleetFree(state, buyerId)), overhead: fleetOverhead(after, fleetFree(state, buyerId)) };
 }
 
+// ---------- Démanteler une compagnie de la liste noire ----------
+export const DISMANTLE = {
+  huntDays: 120,  // les navires passés aux pirates chassent ceux du racheteur quatre mois…
+  huntPer: 0.1,   // …chacun +10 % aux chances d'attaque de ses voyages en zone de pirates (perks.js piratesK)…
+  huntMax: 1,     // …jusqu'au double
+};
+// Un navire qui passe aux pirates au démantèlement : marqué par l'embargo (shady.js), ou pris dans une affaire qui ne se
+// revend pas (affaire noire, colis discret, déjà aux mains des pirates). Un navire saisi reste aux autorités.
+const piratePick = (state, ship) => !!(taintActive(state, ship) || ship.dark || ship.contraband || ship.hijacked);
+// Ce que donnerait le démantèlement aujourd'hui (montré avant l'offre, règle n° 1).
+export function dismantleFleet(state, targetId) {
+  const ships = shipsOf(state, targetId);
+  const pirates = ships.filter((s) => piratePick(state, s)), seized = ships.filter((s) => !piratePick(state, s) && s.seized);
+  const sold = ships.filter((s) => !piratePick(state, s) && !s.seized);
+  const k = Math.min(DISMANTLE.huntMax, DISMANTLE.huntPer * pirates.length);
+  return { pirates: pirates.length, seized: seized.length, sold: sold.length, proceeds: sold.reduce((a, s) => a + buyoutSale(state, s), 0), k };
+}
+// Les pirates d'une compagnie démantelée chassent le racheteur (company.pirateHunt, lu par perks.js piratesK) ; une
+// seconde compagnie démantelée ajoute ses navires et repousse la date.
+function startHunt(state, buyer, n, from) {
+  if (!n) return null;
+  const H = buyer.pirateHunt, total = (H?.n || 0) + n;
+  buyer.pirateHunt = { n: total, k: Math.min(DISMANTLE.huntMax, DISMANTLE.huntPer * total), until: Math.max(H?.until || 0, state.t + DISMANTLE.huntDays * D), from };
+  return buyer.pirateHunt;
+}
+// Le démantèlement : les navires marqués passent aux pirates, les autres sont vendus au courtier ; les commandes sont
+// annulées (ce qui est payé revient au racheteur) ; le racheteur reprend liquidités, dettes et paiements à encaisser.
+function dismantle(state, buyer, target, chk, notes, ctx, vote, claim) {
+  closeDepot(state, target);
+  const pirates = [], sold = [];
+  let proceeds = 0;
+  for (const s of shipsOf(state, target.id)) {
+    if (piratePick(state, s)) { pirates.push(s); removeShip(state, ctx, s, 'pirates'); continue; }
+    if (s.seized) { removeShip(state, ctx, s, 'saisi'); continue; }
+    const price = buyoutSale(state, s);
+    proceeds += price; sold.push(s);
+    removeShip(state, ctx, s, 'vendu', price); // un prêt sur cargaison reste dû par la cible : il passe au racheteur avec ses dettes
+  }
+  let refund = 0;
+  for (const o of (state.orders || []).filter((x) => x.owner === target.id)) refund += o.paid || 0;
+  state.orders = (state.orders || []).filter((x) => x.owner !== target.id);
+  book(state, buyer, -chk.price, 'rachats');
+  book(state, buyer, target.cash + proceeds + refund, 'rachats');
+  buyer.debt += target.debt;
+  buyer.lastBuyout = state.t;
+  for (const c of state.contracts) { if (c.takenCo === target.id) c.takenCo = buyer.id; if (c.reservedFor === target.id) c.reservedFor = null; }
+  for (const p of state.payments || []) if (p.company === target.id) p.company = buyer.id;
+  for (const r of state.receivables || []) if (r.company === target.id) r.company = buyer.id;
+  if (claim) { claim.status = 'done'; changeVirtue(buyer, -BREAK.virtue, 'créance'); }
+  closeAffairs(state, target, claim);
+  target.cash = 0; target.debt = 0;
+  target.bankrupt = true;
+  target.absorbed = { by: buyer.id, t: state.t, price: chk.price, dismantled: true, broken: !!claim };
+  onEliminated(state, target, buyer.id);
+  const hunt = startHunt(state, buyer, pirates.length, target.name);
+  news(state, `${buyer.name} reprend ${target.name}, sur la liste noire, et la démantèle : ses navires sont vendus, et ceux marqués par l'embargo passent aux pirates.`, { company: buyer.id, kind: 'event' });
+  if (notes) {
+    if (buyer.human) {
+      notes.push({ kind: 'takeover', company: buyer.id, other: target.id, vote, text: claim
+        ? `Les créanciers de ${target.name} vous la cèdent pour ${money(chk.price)}, et vous la démantelez : ${sold.length} navire(s) vendu(s) pour ${money(proceeds)}. Ses dettes sont les vôtres.`
+        : `Vous avez racheté ${target.name} pour ${money(chk.price)} et l'avez démantelée : ${sold.length} navire(s) vendu(s) pour ${money(proceeds)}. Ses dettes sont les vôtres.` });
+      if (hunt) notes.push({ kind: 'info', company: buyer.id, text: `${pirates.length} navire(s) de ${target.name} marqué(s) par l'embargo passent aux pirates : jusqu'au ${formatDate(hunt.until, true)}, ils chassent vos navires, chances d'attaque +${pctOf(hunt.k)} en zone de pirates.` });
+    }
+    if (target.human) notes.push({ kind: 'absorbed', company: target.id, other: buyer.id, vote, dismantled: true, text: `${buyer.name} a repris votre compagnie pour ${money(chk.price)} et la démantèle. La partie est finie pour ${target.name}.` });
+  }
+  return { ok: true, price: chk.price, ships: 0, sold: sold.length, proceeds, pirates: pirates.length, dismantled: true };
+}
+// Les campagnes de la cible (seule ou à deux) et contre elle s'arrêtent sans rapport ; ses offres et ses créances sont closes.
+function closeAffairs(state, target, claim = null) {
+  for (const p of state.plots || []) if ((p.by === target.id || p.partner === target.id || p.target === target.id) && p.until > state.t) { p.until = state.t; p.plan = []; p.end ??= 'done'; }
+  for (const b of state.bids || []) if ((b.target === target.id || b.by === target.id) && b.status === 'pending') b.status = b.target === target.id ? 'done' : 'void';
+  for (const b of state.breaks || []) if ((b.target === target.id || b.by === target.id) && b.status === 'pending' && b !== claim) b.status = 'void';
+}
+
 // Le rachat lui-même.
 // offer : l'offre retenue ; feePaid : les frais de la tentative sont déjà payés (makeBid) ; vote : le verdict des actionnaires
-// (takeoverDaily), joint aux notes des joueurs pour son film.
-export function executeTakeover(state, buyerId, targetId, notes = null, { sell = [], ctx = null, offer = TAKEOVER.offerMin, feePaid = true, vote = null } = {}) {
-  const chk = canTakeover(state, buyerId, targetId, { ignoreBid: pendingBid(state, targetId)?.id, offer, feePaid });
+// (takeoverDaily), joint aux notes des joueurs pour son film ; claim : une créance arrivée à échéance (briser, breakDaily).
+export function executeTakeover(state, buyerId, targetId, notes = null, { sell = [], ctx = null, offer = TAKEOVER.offerMin, feePaid = true, vote = null, claim = null } = {}) {
+  const chk = claim ? { ...canBreak(state, buyerId, targetId, { ignore: claim.id, due: true }), fee: 0, offer: TAKEOVER.offerMin }
+    : canTakeover(state, buyerId, targetId, { ignoreBid: pendingBid(state, targetId)?.id, offer, feePaid });
   if (!chk.ok) return { ok: false, msg: chk.why };
   const buyer = state.companies[buyerId], target = state.companies[targetId];
-  const pv = takeoverPreview(state, buyerId, targetId, chk.offer);
   if (chk.fee) book(state, buyer, -chk.fee, 'rachats'); // frais pas encore payés (appel direct)
+  if (dismantled(target)) return dismantle(state, buyer, target, chk, notes, ctx, vote, claim);
+  const pv = takeoverPreview(state, buyerId, targetId, chk.offer);
   // Entrepôt de la cible (sim/depot.js) : son stock est vendu au cours et le bâtiment revendu, l'argent suit la caisse.
   closeDepot(state, target);
   // Argent : le prix aux actionnaires ; les liquidités et les dettes de la cible passent au racheteur.
   book(state, buyer, -chk.price, 'rachats');
   book(state, buyer, target.cash, 'rachats');
   buyer.debt += target.debt;
-  buyer.lastBuyout = state.t; // un rachat réussi par an
+  buyer.lastBuyout = state.t;
   // Navires, commandes, contrats en cours, paiements à encaisser.
   for (const s of state.ships) if (s.owner === target.id) { s.owner = buyer.id; s.name = fleetName(state, buyer.id, s.name, s.id); s.aiRetire = null; } // pas deux noms pareils dans la flotte ; le racheteur décide seul de ses ventes
   for (const o of state.orders || []) if (o.owner === target.id) o.owner = buyer.id;
@@ -256,15 +353,15 @@ export function executeTakeover(state, buyerId, targetId, notes = null, { sell =
   // Les notes de la cible déteignent (la variation est notée au bilan du mois, cause « rachat »).
   const d1 = pv.confidence - buyer.confidence, d2 = pv.virtue - buyer.virtue;
   changeTrust(buyer, d1, 'rachat'); changeVirtue(buyer, d2, 'rachat');
-  // Les campagnes de la cible (seule ou à deux) et contre elle s'arrêtent sans rapport ; l'offre est close.
-  for (const p of state.plots || []) if ((p.by === target.id || p.partner === target.id || p.target === target.id) && p.until > state.t) { p.until = state.t; p.plan = []; p.end ??= 'done'; }
-  for (const b of state.bids || []) if ((b.target === target.id || b.by === target.id) && b.status === 'pending') b.status = b.target === target.id ? 'done' : 'void';
+  closeAffairs(state, target, claim);
+  if (claim) { claim.status = 'done'; changeVirtue(buyer, -BREAK.virtue, 'créance'); }
   target.cash = 0; target.debt = 0;
   target.bankrupt = true;
-  // ghost : ses tonnes dans les mers restent là où elles sont, à personne, jusqu'à sortir des douze mois (sim/seas.js).
-  target.absorbed = { by: buyer.id, t: state.t, price: chk.price, ghost: true };
+  target.absorbed = { by: buyer.id, t: state.t, price: chk.price, broken: !!claim };
   onEliminated(state, target, buyer.id);
-  news(state, `Les actionnaires de ${target.name} acceptent l'offre de ${buyer.name} : ${money(chk.price)}, sa flotte de ${pv.ships} navire(s) passe sous ses couleurs.`, { company: buyer.id, kind: 'event' });
+  news(state, claim
+    ? `Les créanciers de ${target.name}, endettée au-delà de sa limite, la cèdent à ${buyer.name} : ${money(chk.price)}, dettes reprises ; sa flotte de ${pv.ships} navire(s) passe sous ses couleurs.`
+    : `Les actionnaires de ${target.name} acceptent l'offre de ${buyer.name} : ${money(chk.price)}, sa flotte de ${pv.ships} navire(s) passe sous ses couleurs.`, { company: buyer.id, kind: 'event' });
   // Les navires que le racheteur ne garde pas : repris par le courtier le jour même.
   let sold = 0, proceeds = 0;
   for (const s of state.ships.filter((x) => x.owner === buyer.id && sell.includes(x.id) && !buyoutLock(x))) {
@@ -287,10 +384,16 @@ export function executeTakeover(state, buyerId, targetId, notes = null, { sell =
     if (notes && buyer.human && depotCash) notes.push({ kind: 'info', company: buyer.id, text: `Expulsion : votre entrepôt est fermé, stock vendu au cours et bâtiment revendu (${money(depotCash)}).` });
   }
   if (notes) {
-    if (buyer.human) notes.push({ kind: 'takeover', company: buyer.id, other: target.id, vote, text: sold
-      ? `Vous avez racheté ${target.name} pour ${money(chk.price)} : ${pv.ships - sold} navire(s) gardé(s), ${sold} vendu(s) le jour même pour ${money(proceeds)}.`
-      : `Vous avez racheté ${target.name} pour ${money(chk.price)} : sa flotte de ${pv.ships} navire(s) rejoint la vôtre.` });
-    if (target.human) notes.push({ kind: 'absorbed', company: target.id, other: buyer.id, vote, text: `${buyer.name} a racheté votre compagnie pour ${money(chk.price)}. Vos actionnaires ont vendu : la partie est finie pour ${target.name}.` });
+    if (buyer.human) notes.push({ kind: 'takeover', company: buyer.id, other: target.id, vote, text: claim
+      ? (sold
+        ? `Les créanciers de ${target.name} vous la cèdent pour ${money(chk.price)}, dettes reprises : ${pv.ships - sold} navire(s) gardé(s), ${sold} vendu(s) le jour même pour ${money(proceeds)}. Briser un concurrent vous coûte ${BREAK.virtue} points de vertu.`
+        : `Les créanciers de ${target.name} vous la cèdent pour ${money(chk.price)}, dettes reprises : sa flotte de ${pv.ships} navire(s) rejoint la vôtre. Briser un concurrent vous coûte ${BREAK.virtue} points de vertu.`)
+      : sold
+        ? `Vous avez racheté ${target.name} pour ${money(chk.price)} : ${pv.ships - sold} navire(s) gardé(s), ${sold} vendu(s) le jour même pour ${money(proceeds)}.`
+        : `Vous avez racheté ${target.name} pour ${money(chk.price)} : sa flotte de ${pv.ships} navire(s) rejoint la vôtre.` });
+    if (target.human) notes.push({ kind: 'absorbed', company: target.id, other: buyer.id, vote, broken: !!claim, text: claim
+      ? `Votre dette n'est pas revenue sous votre limite de crédit : vos créanciers cèdent votre compagnie à ${buyer.name} pour ${money(chk.price)}. La partie est finie pour ${target.name}.`
+      : `${buyer.name} a racheté votre compagnie pour ${money(chk.price)}. Vos actionnaires ont vendu : la partie est finie pour ${target.name}.` });
   }
   return { ok: true, price: chk.price, ships: pv.ships, sold, proceeds };
 }
@@ -315,6 +418,7 @@ export function makeBid(state, buyerId, targetId, notes = null, { sell = [], off
   if (chk.odds.p <= 0) return { ok: false, msg: 'À cette offre, ses actionnaires refuseraient à coup sûr : montez-la.' };
   const target = state.companies[targetId], buyer = state.companies[buyerId];
   book(state, buyer, -chk.fee, 'rachats'); // banquiers et avocats : payés quoi qu'il arrive
+  if (buyer.pact) buyer.pact.buys = Math.max(0, (buyer.pact.buys || 0) - 1); // une tentative du conseil, acceptée ou non
   const days = target.human ? TAKEOVER.bidDays : TAKEOVER.voteDays;
   const bid = { id: state.nextId++, by: buyerId, target: targetId, offer: chk.offer, price: chk.price, fee: chk.fee, odds: chk.odds.p, t: state.t, until: state.t + days * D, status: 'pending', asked: false, sell };
   (state.bids ??= []).push(bid);
@@ -326,6 +430,108 @@ export function makeBid(state, buyerId, targetId, notes = null, { sell = [], off
   (notes || (state.queuedNotes ??= [])).push({ kind: 'bid', company: targetId, bidId: bid.id, by: buyerId, first, text: `${buyer.name} propose ${money(chk.price)} à vos actionnaires (votre valeur nette + ${pctOf(chk.offer)}) pour racheter votre compagnie. Ils voteront le ${formatDate(bid.until, true)} si l'offre tient toujours : ${oddsText(chk.odds.p)} de chances qu'ils vendent.` });
   leaderSay(state, buyer, target, 'bid', {}, notes); // un dirigeant de l'ordinateur le dit de sa voix
   return { ok: true, bid, fee: chk.fee, p: chk.odds.p };
+}
+
+// ---------- Briser un concurrent trop endetté (choix du propriétaire 2026-12-20, « buy or break ») ----------
+export const BREAK = {
+  graceDays: 30,  // la cible a 30 jours pour ramener sa dette sous sa limite de crédit (tout le monde, choix du propriétaire)
+  virtue: 10,     // celui qui brise perd 10 points de vertu
+  watch: 0.85,    // un joueur est prévenu quand sa dette atteint 85 % de sa limite et qu'un concurrent pourrait le briser
+};
+const YEAR = 365 * D;
+// Endettée au-delà de sa limite de crédit (core.js : la part de la flotte que la banque prête selon le pacte, plus la confiance).
+export const overLimit = (state, c) => !c.bankrupt && (c.debt || 0) > creditLimit(state, c);
+// Ce que chaque concurrent encore debout a dépensé contre cette compagnie sur douze mois (honours.js onHostile :
+// campagnes, chargeurs débauchés, dénonciations), du plus au moins.
+export function spentAgainst(state, target) {
+  const spent = {};
+  for (const a of target.hon?.attacks || []) if (state.t - a.t < YEAR) spent[a.by] = (spent[a.by] || 0) + a.cost;
+  return Object.entries(spent).map(([id, cost]) => ({ c: state.companies[Number(id)], cost }))
+    .filter((x) => x.c && x.c !== target && !x.c.bankrupt && x.cost > 0).sort((a, b) => b.cost - a.cost);
+}
+// Le seul qui peut la briser : celui qui a le plus dépensé contre elle sur douze mois ({ c, cost }), ou null.
+export const breakerOf = (state, target) => spentAgainst(state, target)[0] || null;
+// La créance déposée sur cette compagnie, et celle de cet acheteur (une affaire à la fois).
+export const breakOf = (state, targetId) => (state.breaks || []).find((b) => b.target === targetId && b.status === 'pending') || null;
+export const ownBreak = (state, byId, ignore = null) => (state.breaks || []).find((b) => b.by === byId && b.status === 'pending' && b.id !== ignore) || null;
+
+// Peut-on déposer une créance sur cette compagnie ? due : la créance arrive à échéance (on ne regarde plus qui a le plus
+// dépensé, seulement si l'acheteur peut toujours payer) ; ignore : la créance en cours.
+export function canBreak(state, buyerId, targetId, { ignore = null, due = false } = {}) {
+  const buyer = state.companies[buyerId], target = state.companies[targetId];
+  if (!buyer || !target || buyer === target || buyer.bankrupt) return { ok: false, why: 'Impossible.' };
+  if (target.bankrupt) return { ok: false, why: target.absorbed ? 'Cette compagnie a déjà été rachetée.' : 'Cette compagnie a fait faillite.' };
+  const price = takeoverPrice(state, target, buyer, TAKEOVER.offerMin), cash = netCash(state, buyer);
+  const embargo = embargoPenalty(buyer, target, price), limit = creditLimit(state, target), top = breakerOf(state, target);
+  const base = { price, cash, embargo, debt: target.debt || 0, limit, top, ok: false };
+  if (outOfTakeovers(buyer)) return { ...base, out: true, why: 'Sur la liste noire, votre compagnie ne peut reprendre personne : les autorités bloqueraient la vente.' };
+  if (!mayBuy(buyer)) return { ...base, why: 'Cette compagnie ne reprend pas ses concurrents.' };
+  if (!overLimit(state, target)) return { ...base, safe: true, why: `Sa dette (${money(base.debt)}) reste sous sa limite de crédit (${money(limit)}) : elle ne se brise pas.` };
+  if (!due) {
+    if (!top) return { ...base, why: 'Personne n\'a rien dépensé contre elle en un an : seul celui qui a le plus dépensé contre elle (campagnes, chargeurs débauchés, dénonciations) peut la briser.' };
+    if (top.c !== buyer) return { ...base, why: `Seul celui qui a le plus dépensé contre elle en un an peut la briser : ${top.c.name} (${money(top.cost)}).` };
+  }
+  if (levelOf(buyer) < TAKEOVER.minLevel) return { ...base, why: `Briser un concurrent s'ouvre au niveau ${TAKEOVER.minLevel + 1} (${OFFICE_TIERS[TAKEOVER.minLevel].name.toLowerCase()}).` };
+  if (!due) {
+    if (buysLeft(buyer) <= 0) return { ...base, noBuys: true, why: noBuysWhy };
+    const claim = breakOf(state, targetId);
+    if (claim && claim.id !== ignore) return { ...base, why: claim.by === buyerId ? 'Votre créance sur elle est déjà déposée.' : 'Un concurrent a déjà déposé une créance sur elle.' };
+    if (pendingBid(state, targetId)) return { ...base, why: 'Une offre de rachat est déjà sur la table : ses actionnaires votent d\'abord.' };
+    const bid = ownBid(state, buyerId);
+    if (bid) return { ...base, why: `Votre offre sur ${state.companies[bid.target].name} attend le vote de ses actionnaires, le ${formatDate(bid.until, true)} : une affaire à la fois.` };
+    const mine = ownBreak(state, buyerId, ignore);
+    if (mine) return { ...base, why: `Votre créance sur ${state.companies[mine.target].name} attend son échéance, le ${formatDate(mine.until, true)} : une affaire à la fois.` };
+  }
+  const need = price + (embargo?.fine || 0);
+  if (cash < need) return { ...base, why: `Il faut ${money(need)} de trésorerie nette (liquidités moins dettes et prêts sur cargaison) : une compagnie brisée se paie comptant, sans emprunt. Vous en avez ${money(Math.max(0, cash))}.` };
+  return { ...base, ok: true };
+}
+
+// Déposer une créance : rien n'est payé ce jour-là ; la cible a BREAK.graceDays jours pour ramener sa dette sous sa limite
+// (règle n° 1 : un joueur visé est prévenu, avec la date et le moyen d'y échapper). `sell` : les navires qu'un joueur ne
+// garderait pas (ceux d'une compagnie de la liste noire sont vendus ou passent aux pirates, sans choix).
+export function fileBreak(state, buyerId, targetId, notes = null, { sell = [] } = {}) {
+  const chk = canBreak(state, buyerId, targetId);
+  if (!chk.ok) return { ok: false, msg: chk.why };
+  const buyer = state.companies[buyerId], target = state.companies[targetId];
+  const claim = { id: state.nextId++, by: buyerId, target: targetId, t: state.t, until: state.t + BREAK.graceDays * D, status: 'pending', price: chk.price, sell };
+  (state.breaks ??= []).push(claim);
+  if (buyer.pact) buyer.pact.buys = Math.max(0, (buyer.pact.buys || 0) - 1); // une tentative du conseil, qu'elle aboutisse ou non
+  news(state, `${buyer.name} dépose une créance sur ${target.name}, endettée au-delà de sa limite de crédit : si sa dette n'y revient pas d'ici le ${formatDate(claim.until, true)}, ses créanciers la lui cèdent.`, { company: buyer.id, kind: 'event' });
+  if (target.human) (notes || (state.queuedNotes ??= [])).push({ kind: 'breakClaim', company: targetId, other: buyerId, text: `${buyer.name} a déposé une créance sur votre compagnie : votre dette (${money(chk.debt)}) dépasse votre limite de crédit (${money(chk.limit)}). Ramenez-la sous cette limite d'ici le ${formatDate(claim.until, true)} (rembourser, vendre un navire), sinon vos créanciers cèdent ${target.name} à ${buyer.name}, et la partie est finie pour vous.` });
+  leaderSay(state, target, buyer, 'claimOn'); // un dirigeant de l'ordinateur répond à votre créance (sim/leadersay.js)
+  leaderSay(state, buyer, target, 'claim', { days: BREAK.graceDays }, notes); // ou la dépose de sa voix
+  return { ok: true, claim };
+}
+
+// Chaque jour : une créance tombe si la cible repasse sous sa limite (ou disparaît) ; à échéance, la compagnie est cédée
+// au déposant s'il peut toujours payer, sinon la créance tombe. Les pirates d'une compagnie démantelée lâchent prise.
+function breakDaily(state, notes, ctx) {
+  for (const b of state.breaks || []) {
+    if (b.status !== 'pending') continue;
+    const by = state.companies[b.by], t = state.companies[b.target];
+    if (t.bankrupt || by.bankrupt) { b.status = 'void'; continue; }
+    if (!overLimit(state, t)) {
+      b.status = 'lifted';
+      news(state, `${t.name} ramène sa dette sous sa limite de crédit : la créance de ${by.name} tombe.`, { company: t.id, kind: 'event' });
+      if (t.human) notes.push({ kind: 'info', company: t.id, text: `Votre dette est revenue sous votre limite de crédit : la créance de ${by.name} tombe, ${t.name} reste à vous.` });
+      if (by.human) notes.push({ kind: 'info', company: by.id, text: `${t.name} a ramené sa dette sous sa limite de crédit : votre créance tombe.` });
+      continue;
+    }
+    if (b.until > state.t) continue;
+    const r = executeTakeover(state, b.by, b.target, notes, { sell: b.sell || [], ctx, claim: b });
+    if (!r.ok) {
+      b.status = 'failed';
+      if (by.human) notes.push({ kind: 'info', company: by.id, text: `Votre créance sur ${t.name} tombe : ${r.msg}` });
+      if (t.human) notes.push({ kind: 'info', company: t.id, text: `${by.name} ne peut plus payer le prix : sa créance tombe, ${t.name} reste à vous.` });
+    }
+  }
+  state.breaks = (state.breaks || []).filter((b) => b.status === 'pending' || state.t - b.until < 90 * D);
+  for (const c of state.companies) {
+    if (!c.pirateHunt || c.pirateHunt.until > state.t) continue;
+    if (c.human && !c.bankrupt) notes.push({ kind: 'info', company: c.id, text: `Les pirates de ${c.pirateHunt.from} ont perdu la trace de vos navires : leurs chances d'attaque reviennent à la normale.` });
+    c.pirateHunt = null;
+  }
 }
 
 // Le dirigeant visé demande six mois à ses actionnaires (une fois par offre).
@@ -353,6 +559,7 @@ export function acceptBid(state, bidId, notes = null, ctx = null) {
 // annoncée le jour de l'offre ; un joueur dont l'offre attend est prévenu dès qu'elle ne tient plus ; les compagnies
 // humaines rachetables sont prévenues.
 export function takeoverDaily(state, notes, ctx, rng) {
+  breakDaily(state, notes, ctx);
   for (const bid of state.bids || []) {
     if (bid.status !== 'pending') continue;
     const t = state.companies[bid.target], b = state.companies[bid.by];
@@ -383,7 +590,7 @@ export function takeoverDaily(state, notes, ctx, rng) {
   // second avis revient au plus une fois par an et par concurrent (sa trésorerie passe et repasse la ligne : huit avis
   // en quatre mois à la partie d'essai), et jamais pour celui dont l'offre est déjà sur la table.
   for (const c of state.companies) {
-    if (!c.human || c.bankrupt || outOfTakeovers(c)) continue;
+    if (!c.human || c.bankrupt) continue;
     const warned = (c.sizeWarned ??= []), risk = (c.riskWarned ??= {});
     const bidBy = pendingBid(state, c.id)?.by;
     for (const o of state.companies) {
@@ -404,11 +611,21 @@ export function takeoverDaily(state, notes, ctx, rng) {
 // ---------- IA ----------
 // Une fois par mois : une conquérante qui a la taille et les moyens fait une offre à un concurrent (aiOffer : la plus basse
 // pour une chance sur deux, sinon la plus haute qu'elle peut payer, si elle donne au moins 30 %), en gardant une marge.
-// Elle vise le plus gros de ceux qu'elle peut tenter (celui qui lui échapperait le premier).
+// Elle vise le plus gros de ceux qu'elle peut tenter (celui qui lui échapperait le premier). Avant tout, si elle peut
+// briser un concurrent trop endetté (elle a le plus dépensé contre lui), elle dépose sa créance, en gardant la même marge.
+// (Le reste du jeu des créances, pousser un concurrent endetté par des campagnes, est l'affaire des cerveaux.)
 export function aiTakeover(state, rng, company, notes = null) {
   if (company.human || !mayBuy(company)) return;
+  const clean = state.companies.filter((x) => x !== company && !x.bankrupt).length;
+  for (const t of state.companies) {
+    if (t === company || t.bankrupt) continue;
+    const chk = canBreak(state, company.id, t.id);
+    if (!chk.ok || chk.cash < (chk.price + (chk.embargo?.fine || 0)) * TAKEOVER.aiReserve) continue;
+    if (chk.embargo && clean > 1) continue;
+    if (!dismantled(t) && crossesLine(company, takeoverPreview(state, company.id, t.id).infamy - (company.infamy || 0))) continue;
+    if (fileBreak(state, company.id, t.id, notes).ok) return;
+  }
   if (!rng.chance(Math.min(0.9, TAKEOVER.aiChance * styleOf(company).takeover))) return; // selon son style
-  const clean = state.companies.filter((x) => x !== company && !x.bankrupt && !outOfTakeovers(x)).length;
   let best = null;
   for (const t of state.companies) {
     if (t === company || t.bankrupt) continue;

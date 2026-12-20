@@ -13,8 +13,8 @@ Paths: `domination` (« Seul maître à bord »), `reputation` (« La plus respe
 
 | Scale | File | What it counts | Who reads it |
 |---|---|---|---|
-| `victoryProgress(state, c, kind)` → `{ frac, parts, won }` | `sim/victory.js` | Finished steps only (seas held, records held, deeds done, level reached, hold days) | Players: medal rings on the rail (`main.js updateVictoryRail`), the race tab (`ui/victory.js raceTab`), the codex (`ui/codex.js`), the advisor's objective medal (`sim/advisors.js advisorGoal`); the official 75 / 90 % alerts (`victoryDaily`, `VICTORY.alerts`); Max's « À freiner » line and card block (`rivalMarks`, `rivalsToBlock`); Grace's council advice (`councilAdvice`); the old AI's campaign target (`sim/plots.js bestFrac`, `aiTarget`) and a joint campaign's « ahead » rule (60 %, `aheadOf`); the experts' `progress()` and `imminent()` (`sim/brains/base.js`); the judge's lagging part `lagOn` (part labels) |
-| `closeness(state, c, kind)` → `{ frac, parts, … }` | `sim/closeness.js` | Partial credit inside each step (each sea in %, each record in %, each deed's progress, level towards the needed one, infamy, stars, order gauge, hold, pull) | Computer brains: `threatTo` / `frontRunner` (who to counter, `sim/brains/counter.js`); the on-course judge `standOn` / `raceTop` (`sim/course.js`); the advisor's « En tête » line and card block (`sim/advisors.js leadLine`, `leadWhy`); the monthly log `company.closeLog` and `paceOf` |
+| `victoryProgress(state, c, kind)` → `{ frac, parts, won }` | `sim/victory.js` | Finished steps only (rivals out, records held, deeds done, level reached, hold days) | Players: medal rings on the rail (`main.js updateVictoryRail`), the race tab (`ui/victory.js raceTab`), the codex (`ui/codex.js`), the advisor's objective medal (`sim/advisors.js advisorGoal`); the official 75 / 90 % alerts (`victoryDaily`, `VICTORY.alerts`); Max's « À freiner » line and card block (`rivalMarks`, `rivalsToBlock`); Grace's council advice (`councilAdvice`); the old AI's campaign target (`sim/plots.js bestFrac`, `aiTarget`) and a joint campaign's « ahead » rule (60 %, `aheadOf`); the experts' `progress()` and `imminent()` (`sim/brains/base.js`); the judge's lagging part `lagOn` (part labels) |
+| `closeness(state, c, kind)` → `{ frac, parts, … }` | `sim/closeness.js` | Partial credit inside each step (each rival by size or a pending offer or claim, each record in %, each deed's progress, level towards the needed one, infamy, stars, order gauge, hold, pull) | Computer brains: `threatTo` / `frontRunner` (who to counter, `sim/brains/counter.js`); the on-course judge `standOn` / `raceTop` (`sim/course.js`); the advisor's « En tête » line and card block (`sim/advisors.js leadLine`, `leadWhy`); the monthly log `company.closeLog` and `paceOf` |
 
 A rule change usually touches both: `victoryProgress` (what the player sees) and the matching branch of `closeness`.
 
@@ -22,23 +22,23 @@ A rule change usually touches both: `victoryProgress` (what the player sees) and
 
 | What | Where | Paths |
 |---|---|---|
-| `VICTORY` (seas 4, hold days per path, rep level and deed count, legend record count, shadow order line, alert steps) | `sim/victory.js` | all |
+| `VICTORY` (hold days per path, `retell`, rep level and deed count, legend record count, shadow order line, alert steps) | `sim/victory.js` | all |
 | `VICTORY_INFO` (name, icon, rule text), `VICTORY_KINDS` | `sim/victory.js` | all |
 | `victoryOn` (a path switched off or already won) | `sim/victory.js` | all |
-| `victoryDaily` (countdowns `domHold` / `repHold` / `legendHold` / `state.shadowHold`, alerts, the win) | `sim/victory.js` | all |
-| `dominationRivals` (sole master by buyout), `shadowLead` (12-month pull) | `sim/victory.js` | domination, shadow |
-| Seas: `SEA_RULE`, `seaShares`, `seaReach`, `seaChaser`, `seaCap` (one sea per office level) | `sim/seas.js`, `sim/regions.js` | domination |
+| `victoryDaily` (countdowns `repHold` / `legendHold` / `state.shadowHold`, alerts, the win) | `sim/victory.js` | all |
+| `dominationRivals` (sole master: every rival out), `shadowLead` (12-month pull) | `sim/victory.js` | domination, shadow |
+| Buy or break: `TAKEOVER` (size, offer, fee, odds, `minLevel`), `BREAK` (claim: `overLimit`, `breakerOf`, `canBreak`, `fileBreak`), `DISMANTLE` (blacklisted target), `sizeGauge`; attempts `PACT.buys`, `buysLeft` | `sim/takeover.js`, `sim/pact.js` | domination |
 | Records: `RECORDS`, `recordHolder`, `recordSolid`, `stealFloor`, `HONOURS.stealShare`; deeds: `DEEDS[id].progress` | `sim/honours.js` | legend, reputation |
 | Blacklist `BLACKLIST.infamy`, stars `starIn` / `DARK_FLAGS`, order `ORDER`, `orderOf` | `sim/shadow.js`, `sim/mafia.js`, `sim/order.js` | shadow |
 | The family's moves `FAMILY`, `FAMILY_MOVES`, `buyFamily`, `familyDaily`, `councilAhead`; reader `familyOn` (reports, council, customs tips) | `sim/family.js`, `sim/order.js` | shadow |
-| Office tiers (`OFFICE_TIERS`, `levelOf`) | `data/offices.js`, `sim/core.js` | domination (sea cap), reputation (level) |
-| Saved fields: `domHold`, `repHold`, `legendHold`, `state.shadowHold`, `victoryMarks`, `closeLog`, `seaPts`, `state.seaRulers` | `sim/game.js` (new company), `sim/migrations.js` | all |
+| Office tiers (`OFFICE_TIERS`, `levelOf`) | `data/offices.js`, `sim/core.js` | domination (level 3), reputation (level) |
+| Saved fields: `repHold`, `legendHold`, `state.shadowHold`, `victoryMarks`, `closeLog`, `state.breaks`, `pact.buys`, `pirateHunt` | `sim/game.js` (new company), `sim/migrations.js` | all |
 
 ## Closeness and the lead
 
 | What | Where | Notes |
 |---|---|---|
-| `closeness` per path; `levelReach`, `seaPct`, `recordReach` | `sim/closeness.js` | One branch per path: change it with the path's rules |
+| `closeness` per path; `levelReach`, `rivalReach`, `recordReach` | `sim/closeness.js` | One branch per path: change it with the path's rules |
 | `LEAD_RULE` (front 0.5, ahead 0.15), `threatTo` | `sim/closeness.js` | The rival that threatens a company: counters start, the advisor names it |
 | `frontRunner` (cached per day), `closenessMonthly`, `CLOSE_LOG`, `paceOf` | `sim/closeness.js` | |
 
@@ -50,20 +50,20 @@ A rule change usually touches both: `victoryProgress` (what the player sees) and
 | `BRAINS`, `PLAN_LEANING`, `rollPlan`, `steer` (change of course) | `sim/leaders.js` | all |
 | The shared shipowner and the plan's purse (option A, 2026-12-19): `options` / `choose` (real profit per day, goal step free within `BASE.tie`, else paid from the purse), `grow` / `improve` / `buyPlan`, `safety` / `room` / `budget` (the leader's appetite for risk `risk`), `purseMonth`, `sprint` / `spendable` / `spend` | `sim/brains/base.js`, `data/leaders.js` (`risk`) | all |
 | One brain per path: `gain` (closeness gained by a trip), `slow`, `buyFilter` / `shipWish` / `yieldK` / `holdFleet`, `repositionBonus`, `day` (its plan's purchases), `keepWorking`, `council`, `defendWith`, `init` | `sim/brains/domination.js`, `reputation.js`, `legend.js`, `shadow.js` | one each |
-| `imminent` (who is about to win: rep hold or rep ≥ 97 and 90 %; dom hold; shadow 85 %; legend hold) and the default defence (campaign: image vs reputation, ships otherwise, nothing vs legend) | `sim/brains/base.js` | all |
-| Counters: `COUNTER` (effort, share of the fleet, your strongest sea's weight), `clockOf` (any countdown: full effort and sprint), `seasToHit`, `recordToBeat`, `counterGain` (what the leader loses on his scale; domination: his weakest sea then your strongest, plus ship campaigns; legend: beat his record by as much as possible, `recordGain` / `recordNeed` / `recordUnits` shared with the legend brain), `counterDay` (reputation: image campaign; shadow: ships campaign + customs tip; legend: families / armada buying), `counterCouncil` (shadow: « Chasse aux trafics »), `counterDenounce` (shadow: report dishonest shippers); leaders report through their brain (`leaderDenounces`, `sim/leaders.js`) | `sim/brains/counter.js` | one branch each |
+| `imminent` (who is about to win: rep hold or rep ≥ 97 and 90 %; sole master at 75 % or with an offer or claim pending; shadow 85 %; legend hold) and the default defence (campaign: image vs reputation, ships otherwise, nothing vs legend) | `sim/brains/base.js` | all |
+| Counters: `COUNTER` (effort, share of the fleet), `clockOf` (any countdown, or a sole master's last move: full effort and sprint), `recordToBeat`, `counterGain` (what the leader loses on his scale; domination: ship campaigns only since 2026-12-20; legend: beat his record by as much as possible, `recordGain` / `recordNeed` / `recordUnits` shared with the legend brain), `counterDay` (reputation: image campaign; shadow: ships campaign + customs tip; legend: families / armada buying), `counterCouncil` (shadow: « Chasse aux trafics »), `counterDenounce` (shadow: report dishonest shippers); leaders report through their brain (`leaderDenounces`, `sim/leaders.js`) | `sim/brains/counter.js` | one branch each |
 | The judge: `COURSE`, `standOn`, `raceTop`, `lagOn`, `otherRoad`, `COURSE_WORDS` | `sim/course.js` | all + riche |
-| Old AI: leanings (`conquerant`, `vertueux`, `batisseur`, `ombre`), `AI_SEAS` / `seaAim` (domination tilt), `aiTarget` / `bestFrac`, `AI_VIRTUOUS` | `sim/ai.js`, `sim/plots.js`, `sim/game.js` (leaning by home port) | all |
+| Old AI: leanings (`conquerant`, `vertueux`, `batisseur`, `ombre`), `aiTakeover` (claims, then bids), `aiTarget` / `bestFrac`, `AI_VIRTUOUS` | `sim/ai.js`, `sim/plots.js`, `sim/game.js` (leaning by home port) | all |
 
 ## What the player sees and hears
 
 | What | Where | Paths |
 |---|---|---|
-| Advisors: `ADVISOR_PATH`, `routeOf` (« La route » stages), `momentsOf`, `pathTip`, `BLOCK_HOW`, `LAG_MOVE`, `VOICE.far`, `VOICE.lead`, `leadWhy`, `ADVISE` (`domMonths`, `seaThin`, `holdMonths`, `records`, `rivalAt`, `leadEvery`) | `sim/advisors.js` | one each + riche |
+| Advisors: `ADVISOR_PATH`, `routeOf` (« La route » stages), `momentsOf`, `pathTip`, `BLOCK_HOW`, `LAG_MOVE`, `VOICE.far`, `VOICE.lead`, `leadWhy`, `ADVISE` (`holdMonths`, `records`, `rivalAt`, `leadEvery`) | `sim/advisors.js` | one each + riche |
 | Advisor card and box: `pathRule`, `pathFull`, `PATH_LINE`, the « En tête » and « À freiner » blocks | `ui/advisors.js` | all + riche |
-| Leaders' lines: `LEADER_LINES` (`counter`, `sea`, `lostSea`, `record`, `lostRecord`, `brag1`, `brag2` name a path, a sea or a record) and `leaderSay` | `data/leaderlines.js`, `sim/leadersay.js` | domination, legend; brag and counter any path |
-| Important notifications (countdowns of sole master and legend, sea threats, takeover risk) | `ui/alerts.js` | domination, legend |
-| Victory panels and tabs (`VICTORY_TABS`, race, records, seas, shadow status) | `ui/panels.js`, `ui/victory.js`, `ui/seaheld.js` | all |
+| Leaders' lines: `LEADER_LINES` (`counter`, `claim`, `claimOn`, `record`, `lostRecord`, `brag1`, `brag2` name a path, the days of a claim or a record) and `leaderSay` | `data/leaderlines.js`, `sim/leadersay.js` | domination, legend; brag and counter any path |
+| Important notifications (legend countdown, takeover risk, claims, debt near the limit, pirate hunt) | `ui/alerts.js` | domination, legend |
+| Victory panels and tabs (`VICTORY_TABS`, race, records, « Vos concurrents » (`rivalTable`), shadow status) | `ui/panels.js`, `ui/victory.js`, `ui/rivals.js` | all |
 | Rail medals and their rings | `main.js updateVictoryRail` | all |
 | End songs and films (`END_SONGS`, `BY_KIND`, `END_FILM_LENGTH`) | `ui/jukebox.js`, `ui/endfilms.js` | all |
 | New game: victories on / off (`settings.victories`) | `sim/game.js`, `ui/screens.js` | all |
@@ -71,7 +71,7 @@ A rule change usually touches both: `victoryProgress` (what the player sees) and
 ## Owner's design notes
 
 - 2026-12-18: « All the seas in % and the level of the player (which is key to actually reach win capability) » → the
-  domination branch of `closeness`. « If legend player is at 0 records, but is at 90 % from achieving them, he's at 90 % »
+  domination branch of `closeness` (since 2026-12-20, with the seas gone: the level and each rival's reach). « If legend player is at 0 records, but is at 90 % from achieving them, he's at 90 % »
   → partial credit in every branch.
 - 2026-12-18: « This should be at the core of the behaviour of AI: watch who's starting to win, and what to do to prevent
   it from happening » → `threatTo` + `sim/brains/counter.js` for every brain. Sole master: « carry cargo in 1. his
