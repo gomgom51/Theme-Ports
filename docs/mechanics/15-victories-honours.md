@@ -600,7 +600,12 @@ crossings for one win; Amani at 89 % two years before her legend win), and the o
 instead (« Your solution is to cut the alarms relying on your % estimate rather than fix your shit »); board attempts
 counted a year early; the 5 nearest records or deeds were picked again each month; money lengths followed today's best
 growth, and a rival growing as fast as the best weighed the whole game; three computer leaders off the conqueror plan
-had a sole master road. A part with no pace for 12 months was done later in under 10 % of cases for records, deeds,
+had a sole master road. A second run on the time ratio (0395cc9): 75 % first crossings 21 → 3, 90 % 9 → 1, all sole
+master, inflated by two lengths fixed since: the break route's debt leg measured at the rival's own debt pace (now the
+best debt pace of the game, `roadPace.debt`), and rivals already taken out weighing the average of those still standing
+(now a standard takeover: ×`TAKEOVER.size` at the best growth, plus the vote). Estimates there, real ÷ said: level
+0.93, deed 1.0, record 1.26, order 0.9, stars 1.36, rival size 0.79, cash 1.56, debt 2.13, board 2.0. The computer
+brains read this %, so that run's games differed from the first (0 wins instead of 2). A part with no pace for 12 months was done later in under 10 % of cases for records, deeds,
 rivals and reputation (42 % for office level; none for stars, list and order), so « pas à ce rythme » stays: the best
 pace seen in the game would also have been 2× too fast for rivals and 6-7× for records and reputation.
 **The estimate** (`eta`, days; `null` = not at the company's pace) chains the parts' times the way the rule does: parts

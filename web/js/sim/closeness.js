@@ -278,7 +278,7 @@ function rivalRoute(state, c, r, level) {
     brk = { legs: [{ key: 'claim', id: r.id, frac: clamp01((t - claim.t) / (BREAK.graceDays * D)), days: gap(claim.until), len: BREAK.graceDays }], ready: 0, decide: gap(claim.until), price: 0, tries: 0 };
   } else if (breakerOf(state, r)?.c === c) {
     const lim = creditLimit(state, r), dm = paceOf(state, r, 'debt'), lm = paceOf(state, r, 'limit');
-    const debt = leg('debt', { id: r.id, have: r.debt || 0, need: lim + 1, mine: dm == null || lm == null ? null : dm - lm, ref: dm == null || lm == null ? 0 : Math.max(0, dm - lm), done: overLimit(state, r) });
+    const debt = leg('debt', { id: r.id, have: r.debt || 0, need: lim + 1, mine: dm == null || lm == null ? null : dm - lm, ref: refOf(state, 'debt'), done: overLimit(state, r) }); // longueur : au plus fort rythme d'endettement de la partie (son rythme du jour, souvent lent, donnait la partie entière)
     const bprice = takeoverPrice(state, r, c, TAKEOVER.offerMin), bcash = leg('cash', { id: r.id, have: liveOf(state, c).cash, need: bprice, mine: cashMine, ref: cashRef });
     const grace = { key: 'claim', id: r.id, frac: 0, days: BREAK.graceDays, len: BREAK.graceDays };
     brk = { legs: [debt, bcash, grace], ready: Math.max(level.days, debt.days, bcash.days), decide: BREAK.graceDays, price: bprice, tries: 1 };
@@ -335,9 +335,11 @@ function dominationRoad(state, c) {
       len: Math.min(F, Math.max(0, ...legs.slice(0, -1).map((l) => l.len)) + last.len),
       legs: legs.map(({ key, frac, days, len }) => ({ key, frac, days, len })) }; // size, cash, vote (ou debt, cash, claim)
   });
-  // Un concurrent que la compagnie a sorti (racheté, brisé, démantelé) est un bout de route fait : il pèse comme un
-  // concurrent debout en moyenne. Sorti sans elle (faillite, racheté par un autre), il n'est plus sur sa route.
-  const each = rivals.reduce((a, x) => a + x.len, 0) / rivals.length;
+  // Un concurrent que la compagnie a sorti (racheté, brisé, démantelé) est un bout de route fait, de la longueur d'un
+  // rachat type au meilleur rythme : distancer de TAKEOVER.size, puis le vote (la moyenne des concurrents debout, quand
+  // l'un pèse la partie entière, gonflait la route faite : test de justesse du 2026-12-20, 93 % à deux ans de la date).
+  // Sorti sans elle (faillite, racheté par un autre), il n'est plus sur sa route.
+  const g0 = refGrowth(state), each = Math.min(far(state), (g0 > 0 ? Math.log(TAKEOVER.size) / g0 : far(state)) + TAKEOVER.voteDays);
   const mine = R.counted.filter((r) => r.bankrupt && r.absorbed?.by === c.id);
   const parts = [level, ...rivals, ...mine.map((r) => ({ key: 'rival', id: r.id, frac: 1, days: 0, len: each }))];
   // Les tentatives de rachat du conseil (sim/pact.js) : celles qu'il faut (les essais attendus de chaque vote, une par
