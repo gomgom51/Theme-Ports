@@ -2,7 +2,7 @@
 // Outil d'équilibrage (pas en CI). Guide : docs/balance/experts.md.
 //
 //   node tools/experts/play.mjs --path domination|reputation|legend|shadow|all|leaders [--seed 1] [--years 14]
-//        [--home port] [--log] [--play-on] [--dump 1.5,3] [--out f.json]
+//        [--home port] [--log] [--play-on] [--dump 1.5,3] [--out f.json] [--record f.json]
 //
 // --path X       : l'expert X contre trois IA, une par autre penchant (les mêmes ports d'attache que les tournois) ;
 // --path all     : les quatre experts entre eux, sans IA ;
@@ -11,6 +11,8 @@
 // --log      : chaque décision importante de l'expert (achats, rachats, affaires noires, campagnes…) au fil de la partie.
 // --dump     : la flotte de chaque expert, navire par navire, aux années données (débogage).
 // --play-on  : après une victoire, la partie continue sans ce chemin (comme les tournois) jusqu'à --years.
+// --record   : le relevé de la partie pour le rapport d'analyse (tools/analysis/recorder.mjs, guide docs/testing/analysis.md) :
+//              trajectoires mois par mois, décisions, promesses, occasions ; il ne change rien à la partie.
 import { writeFileSync } from 'node:fs';
 import { makeContext } from '../../web/js/sim/context.js';
 import { newGame, tick } from '../../web/js/sim/game.js';
@@ -25,6 +27,7 @@ import { domination } from '../../web/js/sim/brains/domination.js';
 import { reputation } from '../../web/js/sim/brains/reputation.js';
 import { legend } from '../../web/js/sim/brains/legend.js';
 import { shadow } from '../../web/js/sim/brains/shadow.js';
+import { attachRecorder } from '../analysis/recorder.mjs';
 
 const BRAINS = { domination, reputation, legend, shadow };
 const LEANING = { domination: 'conquerant', reputation: 'vertueux', legend: 'batisseur', shadow: 'ombre' };
@@ -34,7 +37,7 @@ const AI_HOME = { domination: 'houston', reputation: 'vancouver', legend: 'gdans
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const flag = (k) => process.argv.includes(k);
-const path = arg('--path', 'all'), seed = +arg('--seed', 1), years = +arg('--years', 14), out = arg('--out', null);
+const path = arg('--path', 'all'), seed = +arg('--seed', 1), years = +arg('--years', 14), out = arg('--out', null), recordTo = arg('--record', null);
 const log = flag('--log') ? (s) => console.log(s) : null, playOn = flag('--play-on');
 const dumps = (arg('--dump', '') || '').split(',').filter(Boolean).map((y) => Math.round(+y * 365) * 24);
 if (path !== 'all' && path !== 'leaders' && !BRAINS[path]) { console.error(`--path : ${Object.keys(BRAINS).join(', ')}, all ou leaders`); process.exit(1); }
@@ -57,6 +60,7 @@ const st = newGame({ seed, duration: 0, difficulty: 'normal', victories: Object.
 const plans = st.companies.map((c) => c.ai?.leader?.plan ?? null), turns = [];
 if (leaders) console.log(`plans : ${st.companies.map((c) => `${c.name} ${plans[c.id]}`).join(' · ')}`);
 const xs = seats.map((s, i) => (s.expert ? new Expert(st, ctx, i, BRAINS[s.expert], { log, report: true }) : null)).filter(Boolean);
+const rec = recordTo ? attachRecorder(st, ctx, { experts: xs, meta: { seed, path, years } }) : null;
 
 const t0 = Date.now(), wins = [];
 const yr = (t) => +(t / YEAR).toFixed(2);
@@ -67,6 +71,7 @@ while (st.t < years * YEAR) {
   for (const x of xs) x.hour(notes);
   if (st.t % D === 0) {
     for (const x of xs) x.day(dayNotes);
+    rec?.day();
     for (const c of st.companies) if (c.ai?.leader && c.ai.leader.plan !== plans[c.id]) {
       turns.push({ y: yr(st.t), who: c.name, from: plans[c.id], to: c.ai.leader.plan });
       console.log(`>>> ${c.name} change de cap à ${yr(st.t)} ans : ${plans[c.id]} → ${c.ai.leader.plan}`);
@@ -108,4 +113,8 @@ if (out) {
   writeFileSync(out, JSON.stringify({ seed, path, years, wins, turns, seats: seats.map(({ name, homePort, expert, leaning, leader }) => ({ name, homePort, expert, leaning, leader })),
     experts: xs.map((x) => ({ id: x.brain.id, marks: x.marks, storms: x.storms, sheet: x.sheet, events: x.events })) }, null, 1));
   console.log(`écrit : ${out}`);
+}
+if (rec) {
+  writeFileSync(recordTo, JSON.stringify(rec.finish({ wins, turns })));
+  console.log(`relevé : ${recordTo}`);
 }

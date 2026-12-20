@@ -16,7 +16,7 @@ three of the game's rival AIs and serves only to debug that expert.
 
 ```sh
 node tools/experts/play.mjs --path domination|reputation|legend|shadow|all|leaders [--seed 1] [--years 14]
-     [--home port] [--log] [--play-on] [--dump 1.5,3] [--out f.json]
+     [--home port] [--log] [--play-on] [--dump 1.5,3] [--out f.json] [--record f.json]
 ```
 
 - `--path X`: expert X against three rival AIs, one per other leaning, on the tournaments' home ports (conqueror
@@ -32,6 +32,9 @@ node tools/experts/play.mjs --path domination|reputation|legend|shadow|all|leade
 - `--out`: JSON with the wins, the seats, each expert's milestones (`marks`: first year it reached 3/6/9/12 ships, each
   office level, each deed and record, the blacklist, each dark country…), a monthly sheet (net worth, cash, debt, ships,
   trust, virtue, deeds, records, path progress, last month's books by category) and its log.
+- `--record`: the game's record for the analysis report (every company month by month, decisions, promises,
+  opportunities, answers to threats; it changes nothing in the game). Series of games and the page:
+  [../testing/analysis.md](../testing/analysis.md).
 
 One game of 14 years takes 1 to 3 minutes on one core. Single games are for watching an expert play; any ruling on balance
 needs several seeds and home ports (ask Clement before running many).
