@@ -517,12 +517,14 @@ class Recorder {
   sample(c) {
     const { st } = this, m = this.month(c.id), P = c.pact, L = c.lastMonth || {}, mind = this.mindOf(c), plan = this.planOf(c);
     const close = {}, early = {}, medal = {}, road = {};
+    // Une part de route : [clé, id, %, jours (−1 : jamais à ce rythme), longueur, (ses étapes : un concurrent, PR 305 3ef4d2c)].
+    const leg = (p, sub) => [p.key, p.id ?? null, Math.round(p.frac * 1000) / 1000, Number.isFinite(p.days) ? Math.round(p.days) : -1, Math.round(p.len ?? 0), ...(sub?.length ? [sub.map((l) => leg(l).filter((_, i) => i !== 1))] : [])];
     for (const k of VICTORY_KINDS) {
       const x = closeness(st, c, k);
       if (x) { close[k] = pc(x.frac); early[k] = pc(beforeClock(x)); }
       // La route (sim/closeness.js, depuis la PR 305) : l'estimation en jours et chaque part [clé, id, %, jours, longueur]
       // (jours -1 : jamais à ce rythme), pour le test de justesse (tools/analysis/accuracy.mjs).
-      if (x && 'eta' in x) road[k] = { f: Math.round(x.frac * 1000) / 1000, eta: x.eta ?? null, parts: x.parts.map((p) => [p.key, p.id ?? null, Math.round(p.frac * 1000) / 1000, Number.isFinite(p.days) ? Math.round(p.days) : -1, Math.round(p.len ?? 0)]), ...(x.stuck ? { stuck: x.stuck } : {}) };
+      if (x && 'eta' in x) road[k] = { f: Math.round(x.frac * 1000) / 1000, eta: x.eta ?? null, parts: x.parts.map((p) => leg(p, p.legs)), ...(x.stuck ? { stuck: x.stuck } : {}) };
       if (victoryOn(st, k)) medal[k] = pc(victoryProgress(st, c, k).frac);
     }
     const vals = Object.values(L).filter((v) => typeof v === 'number');

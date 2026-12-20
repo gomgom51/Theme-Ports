@@ -61,7 +61,8 @@ matching part of the record stays empty (the game still runs): keep the names, o
   streak, best streak, best voyage and attacks repelled.
 - **Victory road** (recorder version 4, on versions with `sim/closeness.js`'s road, from PR 305): every month and every
   open path, the % (`f`), the estimated days to win (`eta`, `null` = not at this pace), each part as `[key, id, %, days
-  (−1 = never at this pace), length]`, and for sole master the reason shown when there is no date (`stuck`).
+  (−1 = never at this pace), length]` (a sole master rival adds its steps: size, cash, vote, or debt, cash, claim, each
+  `[key, %, days, length]`), and for sole master the reason shown when there is no date (`stuck`).
 - **Offers and claims**: each one with its price, odds and fate; one that fell through keeps the game's reason and the
   buyer's net cash against what it needed on the day.
 - **Shareholders' meetings**: last year's promise (kind, tier, reward), its verdict with have / need, the new promise,
@@ -143,6 +144,7 @@ it reads the records of a run made with `--play-on` on a version that has the ro
    that path's % 12 and 6 months before; its % two years before.
 2. **Parts**: every month, each unfinished part's days (a level, a record, a deed, a rival, a country's stars, the order
    gauge, a running countdown) against the day it was really done. Close = done within half to double the estimate;
+   a sole master rival's steps are judged the same way (`rival.size`, `rival.cash`, `rival.vote` once the vote runs…);
    also counted: never done though due before the end, left the road first (a rival taken out by someone else, a record
    no longer among the nearest five), due after the end. Wins are rare; parts are done often, so they judge the pace.
 3. **False alarms**: months that said a win would come before the end of the game when none came, and why the race

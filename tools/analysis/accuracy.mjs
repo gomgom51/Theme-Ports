@@ -63,11 +63,13 @@ for (const g of withRoad) {
         }
       }
 
-      // 2. Les parts : jours annoncés contre le jour où la part est faite.
-      const ids = new Set(rows.flatMap((r) => r.parts.map((p) => `${p[0]}|${p[1]}`)));
+      // 2. Les parts : jours annoncés contre le jour où la part est faite. Les étapes d'un concurrent (taille, trésorerie,
+      // vote ; dette, trésorerie, créance) se jugent comme des parts, sous la clé « rival.size »…
+      const flat = (r) => [...r.parts, ...r.parts.flatMap((p) => (Array.isArray(p[5]) ? p[5].map((l) => [`${p[0]}.${l[0]}`, p[1], l[1], l[2], l[3]]) : []))];
+      const ids = new Set(rows.flatMap((r) => flat(r).map((p) => `${p[0]}|${p[1]}`)));
       for (const id of ids) {
         const key = id.split('|')[0];
-        const series = rows.map((r) => { const p = r.parts.find((x) => `${x[0]}|${x[1]}` === id); return p ? { y: r.y, frac: p[2], days: p[3] } : null; });
+        const series = rows.map((r) => { const p = flat(r).find((x) => `${x[0]}|${x[1]}` === id); return p ? { y: r.y, frac: p[2], days: p[3] } : null; });
         // La victoire fait toutes les parts du gagnant (le chemin se ferme : plus de relevé où les voir à 100 %).
         if (won && series[series.length - 1]) series.push({ y: won.y, frac: 1, days: 0 });
         const P = (out.parts[key] ??= { said: 0, done: 0, close: 0, faster: 0, slower: 0, missed: 0, gone: 0, beyond: 0, waits: 0, ratios: [] });
@@ -77,7 +79,7 @@ for (const g of withRoad) {
           if (!s || s.frac >= DONE || s.days < 0) continue;
           // Le compte à rebours pas commencé : ses jours sont sa durée, pas une date ; une part à 0 jour pas faite attend
           // les autres (la réputation à son plafond attend les hauts faits).
-          if (key === 'hold' && s.frac <= 0) continue;
+          if ((key === 'hold' || key.endsWith('.vote') || key.endsWith('.claim')) && s.frac <= 0) continue; // vote, créance : leur durée aussi
           if (s.days === 0) { P.waits++; continue; }
           P.said++;
           const j = series.findIndex((x, k) => k > i && x && x.frac >= DONE);
