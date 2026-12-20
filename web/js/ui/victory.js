@@ -3,7 +3,8 @@
 import { h, date, money, pctOf, dec, confirmBox, oddsText } from './dom.js';
 import { logoBadge } from './logos.js';
 import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, shadowLead } from '../sim/victory.js';
-import { daysLeft } from '../sim/closeness.js';
+import { closeness, daysLeft } from '../sim/closeness.js';
+import { tr } from '../i18n.js';
 import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, HONOURS, deedCount, recordHolder, hon, recordSolid, onPaper, stealFloor, armadaTrack, moralCredit, MORAL } from '../sim/honours.js';
 import { repCap, TRUST, creditLimit, netWorth } from '../sim/core.js';
 import { OFFICE_TIERS } from '../data/offices.js';
@@ -39,6 +40,21 @@ function etaText(state, d) {
   if (left != null && d > left) return 'après la date limite';
   return d < 60 ? `≈ ${Math.max(1, Math.round(d))} j` : d < 730 ? `≈ ${Math.round(d / 30.4)} mois` : `≈ ${Math.round(d / 365)} ans`;
 }
+// « Seul maître à bord » sans date à ce rythme : ce qui bloque (sim/closeness.js, stuck) en quelques mots ; au survol, une
+// ligne par concurrent en cause, puis la règle (chaque ligne traduite à part).
+const STUCK = {
+  grow: { text: 'doit grandir plus vite que ses rivaux', each: (n) => `${n} grandit au moins aussi vite.`, rule: () => `Pour racheter un concurrent, il faut peser ${dec(TAKEOVER.size, 1)} fois sa valeur nette.` },
+  level: { text: 'doit grandir', rule: () => ['Sa valeur nette n\'a pas monté sur ses douze derniers mois.', `Les rachats s'ouvrent au niveau ${TAKEOVER.minLevel + 1} (${OFFICE_TIERS[TAKEOVER.minLevel].name.toLowerCase()}).`] },
+  cash: { text: 'doit mettre de l\'argent de côté', each: (n) => `${n} : pas de quoi payer son rachat.`, rule: () => 'Sa trésorerie et ses actifs n\'ont pas monté sur ses douze derniers mois.' },
+  vote: { text: 'leurs actionnaires refusent', each: (n) => `${n} : ses actionnaires refuseraient même la plus forte offre.` },
+};
+function etaEl(state, c, kind, p) {
+  const s = p.eta == null && kind === 'domination' ? closeness(state, c, kind)?.stuck : null, S = s && STUCK[s.why];
+  if (!S) return h('span.vic-eta', { title: ETA_TIP }, etaText(state, p.eta));
+  const names = s.ids.map((id) => state.companies.find((o) => o.id === id)?.name).filter(Boolean);
+  const tip = [...(S.each ? names.map(S.each) : []), ...[S.rule?.()].flat()].filter(Boolean).map((l) => tr(l)).join('\n');
+  return h('span.vic-eta', { title: tip }, S.text);
+}
 // Onglet « La course » d'une victoire : où en est chaque compagnie sur ce chemin.
 export function raceTab(app, kind) {
   const { state } = app;
@@ -64,7 +80,7 @@ export function raceTab(app, kind) {
     card.append(h('div.vic-rows', rows.map(({ c, p }) => h('div.vic-row', { class: c.id === me ? 'mine' : '' }, [
       badge(c, 24),
       h('div.grow', [
-        h('div.vic-line', [h('b.nm', { 'data-no-tr': '' }, c.name), h('span', [p.won ? null : h('span.vic-eta', { title: ETA_TIP }, etaText(state, p.eta)), h('span.vic-pct', pctOf(Math.max(0, Math.min(1, p.frac))))])]),
+        h('div.vic-line', [h('b.nm', { 'data-no-tr': '' }, c.name), h('span', [p.won ? null : etaEl(state, c, kind, p), h('span.vic-pct', pctOf(Math.max(0, Math.min(1, p.frac))))])]),
         bar(p.frac, p.frac >= VICTORY.alerts[1] ? 'hot' : p.frac >= VICTORY.alerts[0] ? 'warm' : ''),
         h('div.vic-parts', p.parts.map((x) => h('span.vic-part', { class: x.frac >= 1 ? 'done' : '' }, [`${x.frac >= 1 ? '✓ ' : ''}${x.label} : `, h('b', x.text)]))),
       ]),

@@ -594,7 +594,12 @@ last twelve months).
   `board` = the board's buying attempts (`pact.buys`) against those needed (the votes' expected tries, one per claim),
   weighing the July meetings it takes to grant them (`PACT.buys` 3 at best a year). The estimate takes them one by
   one, the first ready first, one vote or claim at a time, each one's cash on top of the previous ones', and waits for
-  the meetings when attempts run short.
+  the meetings when attempts run short. With no estimate, `stuck` = `{ why, ids }` says what blocks and which rivals:
+  `grow` (its growth is not above theirs: « doit grandir plus vite que ses rivaux », the owner's ask 2026-12-20, read
+  first), `level` (its net worth did not rise below level 3: « doit grandir »), `cash` (its net cash and assets did not
+  rise: « doit mettre de l'argent de côté »), `vote` (their shareholders refuse even +100 %: « leurs actionnaires
+  refusent »); the hover names each rival, then the rule. `null` when readings are still missing (first month of a game
+  or of a save from before the road): the page then says « pas à ce rythme », as on the other paths.
 - **Compagnie légendaire**: the 5 records nearest in time (`VICTORY.legendRecords`), each its shortest way (free: its
   value towards the threshold; held by another: beat his number, at your pace minus his, or an honest take, solid share
   against max(steal floor, his solid share + 1)); `hold`. `recordReach` (a record's %) is what the legend and

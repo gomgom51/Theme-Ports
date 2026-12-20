@@ -240,7 +240,13 @@ function rivalRoute(state, c, r, level) {
     brk = { legs: [debt, bcash, grace], ready: Math.max(level.days, debt.days, bcash.days), decide: BREAK.graceDays, price: bprice, tries: 1 };
   }
   const end = (x) => x.ready + x.decide;
-  return brk && end(brk) <= end(buy) ? brk : buy;
+  const pick = brk && end(brk) <= end(buy) ? brk : buy;
+  // Sans fin à ce rythme : ce qui bloque le rachat (grow : elle ne grandit pas plus vite que lui ; level : ses actifs ne
+  // montent pas vers le niveau ; cash : sa trésorerie ne grossit pas ; vote : ses actionnaires refuseraient toujours).
+  // null : les relevés manquent encore (premier mois de partie, ou d'une sauvegarde d'avant la route).
+  const why = Number.isFinite(end(pick)) ? null : !Number.isFinite(size.days) && g != null && gr != null ? 'grow'
+    : !Number.isFinite(level.days) && g != null ? 'level' : !Number.isFinite(cash.days) && cashMine != null ? 'cash' : !Number.isFinite(tries) ? 'vote' : null;
+  return { ...pick, why };
 }
 // Le temps pour les sortir tous : un par un, du premier prêt au dernier (un vote ou une créance à la fois), la trésorerie
 // de chacun s'ajoutant à celle des précédents, et les tentatives que le conseil accorde (au plus PACT.buys le meilleur,
@@ -289,7 +295,14 @@ function dominationRoad(state, c) {
     parts.push({ key: 'board', id: null, frac: clamp01(S.left / S.need), days: S.board, len: Math.min(F, (S.need / Math.max(...PACT.buys)) * 365) });
   }
   const tot = parts.reduce((a, l) => a + l.len, 0);
-  return { frac: tot > 0 ? parts.reduce((a, l) => a + l.len * l.frac, 0) / tot : 0, eta: S.t, parts,
+  // Pas de date à ce rythme : pourquoi (stuck.why, « grow » d'abord, sinon la raison du premier concurrent bloqué ;
+  // « cash » aussi quand chacun se rachète seul mais que la trésorerie ne grossit pas pour payer le suivant) et les
+  // concurrents en cause (stuck.ids). null : une date existe, ou les relevés manquent encore.
+  const late = routes.filter((x) => !Number.isFinite(x.ready + x.decide));
+  const why = Number.isFinite(S.t) ? null : !late.length ? (earnOf(state, c) != null ? 'cash' : null)
+    : late.some((x) => x.why === 'grow') ? 'grow' : late.find((x) => x.why)?.why ?? null;
+  const ids = late.filter((x) => x.why === why).map((x) => x.r.id);
+  return { frac: tot > 0 ? parts.reduce((a, l) => a + l.len * l.frac, 0) / tot : 0, eta: S.t, parts, stuck: why ? { why, ids } : null,
     rivals: parts.filter((x) => x.key === 'rival').map((x) => ({ id: x.id, frac: x.frac, days: x.days })), held: R.out, left: R.left.length, level: level.frac };
 }
 
