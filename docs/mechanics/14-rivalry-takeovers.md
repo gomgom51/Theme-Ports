@@ -66,8 +66,8 @@ The player picks **where** (front) and **how far** (step):
   ship, rats, cracked star), passers-by stop at dawn. Payers only; the victim keeps its warn toast and parry. ☰ →
   Scènes "Coups de vos campagnes : scène / notification" (`KEYS.campaignScenes`, `campaignScenesOn`).
 - **Parry** (`counterPlot`): the victim pays `counter`, the rest stops; what hit stays lost. `counter` = what the
-  attackers paid in total, 25 % more against the holder of the misdeed « Le fossoyeur » (`parryK`, averaged over the
-  payers, fixed at launch, [15](15-victories-honours.md)); the forecast, the rumour and the parry window all print `counter`. Offered on the rumour toast (« Parer · X »), in the important notifications and in the parry window.
+  attackers paid in total (until 2026-12-20, 25 % more against the holder of the misdeed « Le fossoyeur », whose
+  advantage now weighs on the order of the seas, [15](15-victories-honours.md)); the forecast, the rumour and the parry window all print `counter`. Offered on the rumour toast (« Parer · X »), in the important notifications and in the parry window.
 - **Leak**: one roll at launch (`campaignForecast().expose` = the step's `expose` × `leakK`: half for the holder of
   the misdeed « Le marionnettiste », averaged over the payers, [15](15-victories-honours.md)); if it leaks, on a random day the scandal hits every payer (virtue `scandal`, fine
   `fine` 50 % of its price, both names in the news), the victim learns who, and the campaign stops.
@@ -204,14 +204,14 @@ follows its cash. A hub expelled to an embargoed country closes its own warehous
   `absorbed = { by, t, price, broken }` (`broken`: taken by a claim; `dismantled`: see below).
 - Preview (`takeoverPreview`) shows resulting scores and infamy (warned if it would cross the
   blacklist line, the buyer's own secret file included).
-- **Keep or sell the bought ships** (owner's pick 2026-12-08, with the head-office costs of
+- **Keep or sell the bought ships** (owner's pick 2026-12-08, with the large-fleet costs of
   [12](12-finance-bank.md): a bought fleet goes past twelve ships at once, and rule 2 says no selling chore). The
   buyout window lists the target's ships, all ticked (`buyoutShips` in `ui/rivals.js`, « Tout garder » / « Tout
   vendre »); an unticked ship is taken by the broker the day the buyout goes through, voyage in progress included
   (`buyoutSale`: the usual `salePrice`, 95 % of its value, plus its trade cargo at cost; a cargo loan stays due, a
   contract in progress leaves with the ship without penalty). Ships that cannot be sold stay with the buyer
   (`buyoutLock`: dark job or discreet parcel on board, held by pirates, seized). The window shows the fleet after the
-  buyout, its head-office costs next to today's, and the proceeds, live (`buyoutFleet`). The choice travels with the
+  buyout, its large-fleet costs next to today's, and the proceeds, live (`buyoutFleet`). The choice travels with the
   move: `makeBid(…, { sell, ctx })` keeps it on the bid for a human target (`bid.sell`) and `executeTakeover` sells
   after the transfer (only if the shareholders accept); the buyer's note says how many were kept and sold. A computer buyer keeps everything and prunes
   by its own fleet rule ([16](16-ai.md)): measured, a buyer goes from 13 ships to 22 and back to 15 within two months.
@@ -266,7 +266,7 @@ who     : only the company that spent the most against it over the last 12 month
 price   : the lowest offer, net worth + 20 % (takeoverPrice at offerMin), paid from net cash on the due day, plus
           the embargo fine for a hub ([03](03-home-ports.md)); no vote, no fee
 grace   : graceDays 30 days, for every target (owner: « 30 days for everyone »)
-cost    : virtue −10 (BREAK.virtue, 'créance'), plus every cost of a buyout (head-office costs, pact limit,
+cost    : virtue −10 (BREAK.virtue, 'créance'), plus every cost of a buyout (large-fleet costs, pact limit,
           reputation blend, infamy inherited)
 ```
 
@@ -364,7 +364,7 @@ above say how the code does it). Keep them up to date with the code like the res
   image, steps 0.5 / 1 / 2 % of the target's net worth, the target loses about twice what was paid over 60 days, joint
   campaign at 2.5 × an open war, « everyone can team up »): every hit is a booked amount on a real ship (never dodged, the
   forecast is exact), always costs virtue, may leak (scandal), the victim hears a rumour with the expected loss and the parry
-  price (what the attackers paid, 25 % more against the holder of « Le fossoyeur »), and both sides get every hit and the end report. AIs parry when cheap and aim at the rival
+  price (what the attackers paid), and both sides get every hit and the end report. AIs parry when cheap and aim at the rival
   closest to a victory (conquerors at their cheapest prey); at 75 % they offer a joint campaign (a human gets an invitation).
   Mafia ties (owner's pick 2026-12-07, from the gangs' stars since 2026-12-10): on the ships front, +5 % loss per star
   above ★1, all gangs together, up to +80 %; price, parry and leak unchanged.

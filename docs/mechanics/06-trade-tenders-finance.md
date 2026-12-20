@@ -123,8 +123,9 @@ were left at 6 days then; since 2026-12-04 they stay 21–35 days like lots ([10
   `main.js`; the effect resumes where it was when the column is redrawn.
 - **Public date** (`t.pub`, tender insider perk in [03](03-home-ports.md)): the news and the card come at
   `t0 + max(HOME.tenderDays)`; a tender insider sees it `tenderLead` days earlier (`tenderSeen`, `tenderAt(…, company)`).
-  The holder of the record « L'ami des villes » sees every tender one day before the others (`tenderAhead` = home lead
-  + `PERKS.tenderDays`, [15](15-victories-honours.md)); each company with a lead gets its private note the day it sees
+  (`tenderAhead` = the home lead). The holder of the record « L'ami des villes » is paid `PERKS.tenderPay` (10 %) more on
+  the share of a sale that goes into a tender (`tenderPayK` in `quoteSale`, owner's pick 2026-12-20; a one-day lead
+  before, [15](15-victories-honours.md)); each company with a lead gets its private note the day it sees
   the tender, once (`t.told`). The record « Tout ce qui flotte » shows price trends (▲ ▼) on every trade line and in
   Markets → Goods (`marketTrend`, one month ahead).
 - **First come, first served**: deliveries reduce `left`. A ship **commits** as soon as its

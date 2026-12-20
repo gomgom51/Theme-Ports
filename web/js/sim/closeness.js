@@ -27,7 +27,7 @@ import { OFFICE_TIERS } from '../data/offices.js';
 import { PORTS } from '../data/ports.js';
 import { VICTORY, VICTORY_KINDS, victoryOn, activeCompanies, dominationRivals, shadowLead, shadowReady, setRoad } from './victory.js';
 import { TAKEOVER, BREAK, OFFERS, mayBuy, sizeRatio, takeoverOdds, takeoverPrice, takeoverFee, netCash, pendingBid, breakOf, breakerOf, overLimit, reprieveOf, bidWaitOf } from './takeover.js';
-import { RECORDS, RECORD_IDS, recordHolder, recordSolid, stealFloor, DEEDS, DEED_IDS, hon, deedCount } from './honours.js';
+import { RECORDS, RECORD_IDS, recordHolder, recordWeight, recordCount, DEEDS, DEED_IDS, HONOURS, hon, deedCount } from './honours.js';
 import { DARK_FLAGS, MAFIA, starIn, ladderOf, familyIn } from './mafia.js';
 import { BLACKLIST } from './shadow.js';
 import { orderOf, pullOf, ORDER } from './order.js';
@@ -68,7 +68,8 @@ function measure(state, c) {
   const v = { assets: assetWorth(state, c.id), cash: netCash(state, c), debt: c.debt || 0, limit: creditLimit(state, c),
     rep: c.reputation ?? 50, infamy: infamyTotal(c), order: orderOf(state) };
   for (const id of DEED_IDS) v[`d.${id}`] = clamp01(DEEDS[id].progress(state, c).frac);
-  for (const id of RECORD_IDS) { v[`r.${id}`] = RECORDS[id].value(state, c); v[`s.${id}`] = recordSolid(state, id, c); }
+  for (const id of RECORD_IDS) v[`r.${id}`] = RECORDS[id].value(state, c); // les voyages pour de vrai et les navires gardés (X1)
+  v.clean = (state.t - (hon(c).cleanSince || 0)) / D; // jours sans incident (« Sans tache »)
   for (const f of DARK_FLAGS) v[`m.${f}`] = missionsIn(c, f);
   return v;
 }
@@ -183,16 +184,20 @@ const latest = (legs) => Math.max(0, ...legs.map((l) => l.days));
 // Rythme face à un concurrent qui avance aussi (un record qu'il tient monte avec lui).
 const against = (mine, theirs) => (mine == null ? null : mine - Math.max(0, theirs ?? 0));
 
-// Un record pour une compagnie : tenu ; libre (sa valeur vers le seuil) ; tenu par un autre (le chemin le plus court :
-// faire mieux que lui, record chiffré ; ou un coup honnête, une part solide plus grande que la sienne dès la moitié du seuil).
+// Un record pour une compagnie (une seule règle depuis la revue des distinctions du 2026-12-20, X2 : sim/honours.js
+// checkRecords) : tenu ; libre (sa valeur vers le seuil) ; tenu par un autre (faire plus que lui : sa valeur vers celle du
+// détenteur plus un, au rythme de la compagnie moins le sien quand il la fait monter ; la valeur gardée du détenteur ne
+// baisse jamais). Ne comptent que les voyages pour de vrai et les navires gardés (X1 : RECORDS[id].value). Un record complet
+// (binary, « Toutes les escales ») tenu par un autre ne se prend plus : jamais, sa longueur la partie entière ; son détenteur
+// disparu (faillite, rachat), l'égaler suffit.
 function recordLeg(state, c, id) {
-  const R = RECORDS[id], h = recordHolder(state, id), r = `r.${id}`, s = `s.${id}`;
+  const R = RECORDS[id], h = recordHolder(state, id), r = `r.${id}`;
   if (h?.holder === c.id) return leg('record', { id, need: R.min(), ref: refOf(state, r), done: true });
   if (!h) return leg('record', { id, have: R.value(state, c), need: R.min(), mine: paceOf(state, c, r), ref: refOf(state, r) });
-  const o = state.companies[h.holder], theirs = (key) => (o && !o.bankrupt ? paceOf(state, o, key) : 0);
-  const ways = [leg('record', { id, have: recordSolid(state, id, c), need: Math.max(stealFloor(id), (h.solid ?? h.value) + 1), mine: against(paceOf(state, c, s), theirs(s)), ref: refOf(state, s) })];
-  if (!R.binary) ways.push(leg('record', { id, have: R.value(state, c), need: Math.max(R.min(), h.value + 1), mine: against(paceOf(state, c, r), theirs(r)), ref: refOf(state, r) }));
-  return ways.sort((a, b) => a.days - b.days || b.frac - a.frac)[0];
+  const o = state.companies[h.holder], alive = !!o && !o.bankrupt;
+  if (R.binary && alive) return { key: 'record', id, frac: 0, days: Infinity, len: null };
+  const theirs = alive && liveOf(state, o)[r] >= h.value ? paceOf(state, o, r) : 0; // sous sa valeur gardée, il ne la fait pas monter
+  return leg('record', { id, have: R.value(state, c), need: Math.max(R.min(), h.value + (R.binary ? 0 : 1)), mine: against(paceOf(state, c, r), theirs), ref: refOf(state, r) });
 }
 // Un record en % pour une compagnie (la part d'un record dans sa route) : lu par les cerveaux qui choisissent le record
 // à prendre ou à reprendre (sim/brains/legend.js, sim/brains/counter.js).
@@ -206,19 +211,40 @@ function levelLeg(state, c, want) {
 }
 
 // ---------- Chaque chemin ----------
-// « Compagnie légendaire » : les cinq records les plus proches, puis le compte à rebours.
+// « Compagnie légendaire » : les cinq records les plus proches, puis le compte à rebours. « Toutes les escales » compte
+// pour deux (recordWeight, revue des distinctions du 2026-12-20) : il tient deux des cinq places, dans la part faite, la
+// route entière et l'estimation.
 function legendRoad(state, c) {
-  const all = RECORD_IDS.map((id) => recordLeg(state, c, id)), top = nearest(all, VICTORY.legendRecords), hold = holdLeg(state, c, 'legend');
+  const all = RECORD_IDS.map((id) => recordLeg(state, c, id)), hold = holdLeg(state, c, 'legend');
   weigh(state, [...all, hold]);
-  const S = share([{ legs: all, k: VICTORY.legendRecords }, { legs: [hold] }]), T = kth(all, VICTORY.legendRecords), eta = latest(top) + hold.days;
-  return { frac: timePct(state, S.p, T + hold.len, eta), pre: timePct(state, S.p0, T, latest(top)), eta, parts: [...top, hold],
-    records: all.map((l) => ({ id: l.id, frac: l.frac, days: l.days })), held: all.filter((l) => recordHolder(state, l.id)?.holder === c.id).length };
+  const slots = all.flatMap((l) => Array(recordWeight(l.id)).fill(l)), top = nearest(slots, VICTORY.legendRecords);
+  const S = share([{ legs: slots, k: VICTORY.legendRecords }, { legs: [hold] }]), T = kth(slots, VICTORY.legendRecords), eta = latest(top) + hold.days;
+  return { frac: timePct(state, S.p, T + hold.len, eta), pre: timePct(state, S.p0, T, latest(top)), eta, parts: [...new Set(top), hold],
+    records: all.map((l) => ({ id: l.id, frac: l.frac, days: l.days })), held: recordCount(state, c.id) };
+}
+// « Sans tache » (revue des distinctions du 2026-12-20 : HONOURS.cleanDays jours sans incident, au niveau de bureau
+// HONOURS.cleanLevel) est une horloge, pas un rythme : un incident la remet à zéro (sur l'ancien rythme, un incident récent
+// donnait « jamais »). Ce qui reste de la série, sachant les incidents de la compagnie sur ses ROAD.months derniers mois
+// (un relevé plus court que le précédent plus le temps passé : au moins un incident entre les deux) : à λ incidents par
+// jour, une série de L jours dont il reste m se finit en moyenne en (1 − e^(−λm)) e^(λL) / λ jours (m sans incident).
+// Le niveau en même temps. Sa longueur : la série entière, L jours.
+function cleanLeg(state, c, level) {
+  const L = HONOURS.cleanDays, now = liveOf(state, c).clean, m = Math.max(0, L - now);
+  const pts = (c.closeLog || []).filter((e) => e.v?.clean != null && state.t - e.t <= (ROAD.months + 0.5) * MONTH).map((e) => ({ t: e.t, v: e.v.clean }));
+  pts.push({ t: state.t, v: now });
+  let stains = 0;
+  for (let i = 1; i < pts.length; i++) if (pts[i].v < pts[i - 1].v + (pts[i].t - pts[i - 1].t) / D - 1) stains++;
+  const span = (state.t - pts[0].t) / D, lam = span >= 0.9 * 30.4 ? stains / span : 0;
+  const clock = lam > 0 ? (1 - Math.exp(-lam * m)) * Math.exp(lam * L) / lam : m;
+  const lv = HONOURS.cleanLevel === VICTORY.repLevel ? level : levelLeg(state, c, HONOURS.cleanLevel);
+  return { key: 'deed', id: 'sanstache', frac: Math.min(clamp01(now / L), HONOURS.cleanLevel > VICTORY.repLevel ? lv.frac : 1), days: Math.max(clock, lv.days), len: L };
 }
 // « La plus respectée » : le niveau, les cinq hauts faits les plus proches, la réputation vers 100 (le plafond monte d'un
 // point par haut fait : arrivée à son plafond, elle attend les hauts faits), puis le compte à rebours.
 function repRoad(state, c) {
   const level = levelLeg(state, c, VICTORY.repLevel), H = hon(c);
-  const deeds = DEED_IDS.map((id) => leg('deed', { id, have: liveOf(state, c)[`d.${id}`], mine: paceOf(state, c, `d.${id}`), ref: refOf(state, `d.${id}`), done: !!H.deeds?.[id] }));
+  const deeds = DEED_IDS.map((id) => (id === 'sanstache' && !H.deeds?.[id] ? cleanLeg(state, c, level)
+    : leg('deed', { id, have: liveOf(state, c)[`d.${id}`], mine: paceOf(state, c, `d.${id}`), ref: refOf(state, `d.${id}`), done: !!H.deeds?.[id] })));
   const top = nearest(deeds, VICTORY.repDeeds), rep = c.reputation ?? 50, cap = Math.min(100, repCap(c));
   const r = leg('rep', { have: rep, need: 100, from: 50, mine: paceOf(state, c, 'rep'), ref: refOf(state, 'rep'), done: !!c.repHold });
   if (!c.repHold) { const mine = paceOf(state, c, 'rep'); r.days = rep >= cap - 0.5 ? 0 : mine > 0 ? (cap - rep) / mine : Infinity; }

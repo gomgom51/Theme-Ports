@@ -7,6 +7,7 @@ import {
   yearStats, cutShare, pactRoom, provision, buysFor,
 } from '../sim/pact.js';
 import { shipsOf, assetWorth, bankShare } from '../sim/core.js';
+import { creditBonus } from '../sim/perks.js';
 import { dateOf } from '../sim/util.js';
 
 const TIER_NAMES = PACT.tiers.map((T) => T.id);
@@ -48,7 +49,8 @@ export function pactTab(app) {
   const over = Math.max(0, n - limit);
   box.append(h('div.ship-stats', [
     stat('Navires', h('span', { class: over ? 'neg' : '' }, `${n} / ${limit}`)),
-    stat('Plafond bancaire', `${pctOf(bankShare(c))} de la flotte`),
+    // « Sans tache » prête sa part au-dessus du plafond (sim/perks.js creditBonus) : dite à côté, le plafond reste celui du pacte.
+    stat('Plafond bancaire', creditBonus(c) ? `${pctOf(bankShare(c))} de la flotte, +${pctOf(creditBonus(c))} Sans tache` : `${pctOf(bankShare(c))} de la flotte`),
     stat('Part des actionnaires', over ? `${pctOf(cutShare(over))} du bénéfice du mois` : 'aucune'),
     stat('Tentatives de rachat', `${P.buys || 0} d'ici fin juin ${y}`),
     stat('Prochaine réunion', `fin juin ${y}`),

@@ -244,8 +244,9 @@ Players see only the odds, as before, unless they hold the deed « Lanceur d'ale
 (`foulLine` in `ui/payment.js`, « 📣 Vos informateurs : … »), and a contract without the mark pays without a trick.
 Rivals and the captain at the helm holding the deed value marked contracts lower (`foulK`, `FOUL_LOSS`). A contract
 signed before this version has no `fate` and is drawn at collection as before. Records « Réglé comme une horloge »
-(+3 %) and « Le coup de l'année » (golden deals +10 %) raise the pay at signing (`contractK`, tag « 🏆 record » on
-the offer); see [15](15-victories-honours.md).
+(+3 %) and « Le coup de l'année » (golden deals +30 %, owner's pick 2026-12-20) raise the pay at signing (`contractK`, tag
+« 🏆 record » on the offer); so does the deed « Main tendue » for an aid contract (full price, tag « ❤️ prix plein »); see
+[15](15-victories-honours.md).
 
 Dispute: accept the 5–20 % withholding, or **contest** (fees 3 %, win odds `arbitrationOdds` =
 `0.45 + trust/250 − R/500`, trust ±1, paid in 20–40 days). The receipt shows the odds as precisely as the

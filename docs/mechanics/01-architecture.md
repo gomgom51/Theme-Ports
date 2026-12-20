@@ -199,8 +199,10 @@ set `app.moneyHold`: time stays stopped after the scene closes, auto-pause or no
 (see [12](12-finance-bank.md)). **Tab** opens the next waiting ship (Shift+Tab the
 previous; not while typing or with a window open), or says none is waiting. On a ship's sheet, Tab opens the next
 ship of that ship's fleet instead, waiting or not, like the **❯** button after the ship's name (after the Embargo stamp
-when there is one; `nextShip` / `nextShipBtn` in `ui/panel-ship.js`, owner's ask 2026-12-19; a rival's sheet goes
-through that rival's fleet; no button for a lone ship).
+when there is one); the **❮** button just before the name, same button and same shape on the same line, opens the
+previous one, like Shift+Tab (`nextShip` / `shipFlipBtns` in `ui/panel-ship.js`, owner's ask 2026-12-19, ❮ ❯ pair
+picked the same night; the ❮ sits in a grid column of `.panel-titles.has-prev` so the type line stays under the name;
+a rival's sheet goes through that rival's fleet; no buttons for a lone ship).
 
 The **important notifications** panel (rule 1) is `ui/alerts.js`: it recomputes from state
 (uninsured ships, held/seized ships, low fuel, overdraft, loans due, threats, lender quota…).

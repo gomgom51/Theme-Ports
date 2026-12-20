@@ -30,11 +30,15 @@ const KEEP_RISK = 0.05; // une affaire de la seule ville ✮4 d'un pays : au plu
 const flagOf = (p) => PORTS[p].flag;
 // Les amendes déjà en route : celles des affaires noires et des colis à bord de la flotte, s'ils étaient tous trouvés.
 const finesAtSea = (x) => x.ships.reduce((s, sh) => s + (sh.dark ? darkFine(sh.dark.pay) : 0) + (sh.contraband ? seizureFine(sh.contraband.pay) : 0), 0);
-// Une amende de plus n'est prise que si, ajoutée à celles en route, elle tient dans la caisse au-dessus de la sécurité ×
-// l'appétit pour le risque (R.odds). Choix du propriétaire, 2026-12-19, « Risk sized to cash » : avant, Lucía mettait un
-// colis ou une affaire noire sur chaque navire avec environ 1 M$ en caisse, et finissait en faillite trois parties sur huit
-// vers quatre ans (sept saisies dans une partie, cautions impayées).
-const finesFit = (x, fine) => finesAtSea(x) + fine <= Math.max(0, x.c.cash - x.safety()) * x.R.odds;
+// Une amende de plus n'est prise que si, ajoutée à celles en route, elle tient dans la caisse au-dessus de la sécurité et
+// le crédit que le dirigeant s'autorise (base.js room : la part de la ligne gardée libre et la dette au plus R.debt de la
+// flotte suivent son appétit), × l'appétit pour le risque (R.odds). Choix du propriétaire, 2026-12-19, « Risk sized to
+// cash » : avant, Lucía mettait un colis ou une affaire noire sur chaque navire avec environ 1 M$ en caisse, et finissait
+// en faillite trois parties sur huit vers quatre ans (sept saisies dans une partie, cautions impayées). Le crédit compte
+// depuis le 2026-12-20 (le propriétaire : « your shadow player, the biggest apetite for risk of the game, does not risk
+// working for the mafia ») : sur la caisse seule (0,9 M$ au-dessus de la sécurité en médiane, partie 4 de la v0.056), la
+// règle refusait 393 colis sur 474 essayés, et sans colis aucun gang ne passait ✮3 : pas une affaire noire en 52 mois.
+const finesFit = (x, fine) => finesAtSea(x) + fine <= (Math.max(0, x.c.cash - x.safety()) + x.room()) * x.R.odds;
 
 export const shadow = {
   id: 'shadow', kind: 'shadow', homes: ['bandar_abbas', 'novorossiysk', 'puerto_la_cruz', 'nampo'],

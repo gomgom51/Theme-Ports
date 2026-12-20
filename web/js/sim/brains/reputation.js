@@ -1,4 +1,5 @@
-// Joueur expert « La plus respectée » : l'armateur grandit (des coques propres à rendement presque égal) ; le plan paie
+// Joueur expert « La plus respectée » : l'armateur grandit (des coques propres seulement), commerce comme tout armateur et
+// dépense sa réputation quand l'année le permet (RESPECT) ; le plan paie
 // la vertu et la confiance qui manquent (marchandises utiles, aides d'urgence, affaires en or et appels d'offres propres,
 // contrats d'avenir, l'allure économique tant que la vertu tient la réputation en dessous), les cinq hauts faits à portée
 // (Le Juste, Mers propres, Sans tache, École de la mer, puis Main tendue ou Lanceur d'alerte), le niveau 3
@@ -10,16 +11,18 @@ import * as eco from '../economy.js';
 import { tripCost } from '../ai.js';
 import { GOODS, OIL_GOODS, USEFUL_GOODS, FOSSIL_GOODS } from '../../data/goods.js';
 import { TECH_TRUST } from '../../data/tech.js';
-import { VIRTUE_SOURCES, standing, shipsOf, virtueCap, trustCap } from '../core.js';
+import { VIRTUE_SOURCES, standing, shipsOf, virtueCap, trustCap, repCap, oilVirtueLoss } from '../core.js';
 import { aidVirtue, aidCompletes } from '../dark.js';
 import { tipDark, tipDarkCheck, TIP_DARK } from '../plots.js';
-import { hon, HONOURS, DEEDS, DEED_IDS, deedCount } from '../honours.js';
+import { hon, HONOURS, DEEDS, DEED_IDS, deedCount, justAtRisk } from '../honours.js';
+import { proposeParcel, acceptProposal, SEIZURE_VIRTUE } from '../shady.js';
 import { MAX_LOYALTY } from '../clients.js';
 import { tenderAt } from '../trade.js';
 import { SHOW } from '../boatshow.js';
 import { VICTORY } from '../victory.js';
 import { dateOf } from '../util.js';
-import { D } from './base.js';
+import { D, m } from './base.js';
+import { shadow } from './shadow.js';
 
 const dirty = (g) => (GOODS[g]?.pollution || 0) >= 0.2; // ☣ : ce qui casse « Mers propres »
 // Familles qui ont assez de cargaisons propres (pas de pétrolier ni de chimiquier : tout ce qu'ils portent salit).
@@ -28,6 +31,15 @@ const clean = (type) => CLEAN_FAMILIES.includes(SHIP_TYPES[type].holds[0]);
 // Les hauts faits qu'un voyage ou un salon fait avancer tout de suite (Main tendue, Partenaires fidèles, Grand pavois) :
 // visés tant qu'il en manque pour la victoire, même moins avancés que les autres (deedTarget).
 const WORKABLE = ['aide', 'fideles', 'pavois'];
+// La réputation, une ressource (choix du propriétaire, 2026-12-20 : « The goal is not to be an all time virtue player,
+// it's to win ») : jouer comme tout armateur, garder un haut fait propre seulement quand ses propres navires portent
+// l'affaire, dépenser la vertu et la confiance tant que l'année reste en hausse.
+//  cleanShare : un haut fait propre (« Mers propres » : rien de ☣ ; « Le Juste » : ni colis ni embargo) se garde dès que ce
+//               travail a rapporté moins que cette part du bénéfice des `months` derniers mois (les vieilles coques ne
+//               font plus vivre la compagnie). Bénéfice : celui que chaque chargement promettait au départ (afterLoad).
+//  months     : la fenêtre de ce compte, et de la tendance de la réputation (trendOk).
+export const RESPECT = { cleanShare: 0.1, months: 12 };
+const monthOf = (st) => { const d = dateOf(st.t); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
 // Une coque propre de 30 ans au plus que le budget paie aujourd'hui (buyFilter), revu une fois par jour.
 function youngFits(x) {
   const day = Math.floor(x.st.t / D);
@@ -38,11 +50,12 @@ function youngFits(x) {
 export const reputation = {
   id: 'reputation', kind: 'reputation', homes: ['vancouver', 'auckland', 'sydney'],
   knobs: { repairBelow: 74, repairTo: 95 },
-  avoidEmbargo: () => true,
+  // Le commerce sous embargo : pas pendant la garde du « Juste », ni quand il coûterait ce haut fait sans que l'année le permette.
+  avoidEmbargo(x) { return this.guard(x, 'mainspropres') || !this.affordable(x, justAtRisk(x.c) ? HONOURS.justLoss : 0); },
   finance: true,
   bribes: false,
   promise: ['respect', 'profit', 'honours'], // sa promesse aux actionnaires, à marge égale (base.js promise)
-  init(x) { x.mem = { clean: false, targets: [], planM: null }; },
+  init(x) { x.mem = { targets: [], planM: null, rep: [], work: null }; },
   // Les hauts faits visés (comme les records de la légende, legend.js replan), revus chaque mois : ceux déjà gagnés,
   // puis les plus avancés, VICTORY.repDeeds en tout et un de rechange ; et, tant qu'il en manque, ceux qu'un voyage ou un
   // salon fait avancer tout de suite (WORKABLE : choix du propriétaire, 2026-12-19, « Aim for a fifth deed » ; avant, la
@@ -59,24 +72,70 @@ export const reputation = {
     if (hon(x.c).deeds[id]) return false;
     return (x.mem.targets || []).includes(id) || (WORKABLE.includes(id) && deedCount(x.c) < VICTORY.repDeeds);
   },
-  // Mers propres : plus une goutte de pétrole ni de cargaison ☣ dès qu'aucun navire de la flotte n'en a besoin pour vivre
-  // (les pétroliers et chimiquiers sont échangés un à un, day). Pas de date ni de niveau : l'horloge de « Mers propres »
-  // (deux ans) part de là. Avant le 2026-12-19 : au niveau 3 ou à deux ans et demi, tous les pétroliers mis en vente d'un coup.
-  clean(x) {
-    if (!x.mem.clean && x.ships.length && x.ships.every((s) => clean(s.type))) {
-      x.mem.clean = true;
-      x.note('passe à une flotte propre (plus de pétrole ni de cargaison polluante)');
-    }
-    return x.mem.clean;
+  // Les gardes des hauts faits propres (RESPECT) : jugées sur douze mois de chargements. « Mers propres » gagné, plus de
+  // garde (il ne se perd pas) ; « Le Juste » se perd au premier écart : sa garde tient tant que le travail gris reste petit.
+  // Avant le 2026-12-20 : rien de ☣ dès les deux premiers caboteurs, et jamais de colis ni d'embargo (une même coque
+  // gagnait −0,1 M$ par an chez elle, 3,8 à 5,6 chez les autres, partie 1 de la v0.056).
+  guard(x, id) {
+    const W = x.mem.work;
+    if (!W || monthOf(x.st) - W.from < RESPECT.months) return false;
+    if (id === 'merspropres' && hon(x.c).deeds.merspropres) return false;
+    return this.share(x, id === 'merspropres' ? 1 : 2) < RESPECT.cleanShare;
+  },
+  // La part du bénéfice des douze derniers mois venue du travail ☣ (1) ou gris (2 : colis, ports sous embargo).
+  share(x, i) {
+    const rows = Object.values(x.mem.work?.m || {}), all = rows.reduce((a, r) => a + r[0], 0);
+    return all > 0 ? rows.reduce((a, r) => a + r[i], 0) / all : 0;
+  },
+  // Un chargement au compte du mois (afterLoad) : [tout, ☣, gris] ; les mois sortis de la fenêtre s'oublient.
+  log(x, v, { dirty: d = false, grey = false } = {}) {
+    if (!(v > 0)) return;
+    const now = monthOf(x.st), W = (x.mem.work ??= { from: now, m: {} }), row = (W.m[now] ??= [0, 0, 0]);
+    row[0] += v;
+    if (d) row[1] += v;
+    if (grey) row[2] += v;
+    for (const k of Object.keys(W.m)) if (Number(k) <= now - RESPECT.months) delete W.m[k];
+  },
+  // L'année en hausse : la réputation au moins celle d'il y a douze mois (relevés de day), ou à son plafond (à l'arrondi près).
+  trendOk(x) {
+    const c = x.c, R = x.mem.rep || [];
+    return c.reputation >= repCap(c) - 0.5 || c.reputation >= (R[0] ?? c.reputation);
+  },
+  // Ce que coûte (ou risque) un travail en vertu : payé par la vertu au-dessus de la confiance (elle ne compte pas dans la
+  // réputation, le plus bas des deux), sinon seulement quand l'année reste en hausse.
+  affordable(x, cost) {
+    const s = standing(x.c);
+    return cost <= Math.max(0, s.virtue - s.confidence) || this.trendOk(x);
+  },
+  // Une cargaison : rien de ☣ pendant la garde de « Mers propres » ; du pétrole (de la vertu à chaque départ) quand on peut se
+  // le permettre.
+  cargoOk(x, g) {
+    const oil = OIL_GOODS.includes(g);
+    if ((oil || dirty(g)) && this.guard(x, 'merspropres')) return false;
+    return !oil || this.affordable(x, oilVirtueLoss(x.c));
   },
   denounce: () => true, // vertu, ordre des mers et « Lanceur d'alerte »
-  // Flotte propre : jamais de pétrole ni de cargaison ☣ ; un contrat seulement avec de la marge sur le délai (un retard
-  // coûte la confiance, la série et « Sans tache »).
+  // Un contrat avec de la marge sur le délai seulement quand « Sans tache » est visé (un retard en remet le compte à zéro).
   keep(x, ship, o) {
-    const g = o.kind === 'contract' ? o.c.good : o.good;
-    if (this.clean(x) && (OIL_GOODS.includes(g) || dirty(g))) return false;
-    if (o.kind === 'contract' && x.st.t + (o.days * 1.15 + 2) * D > o.c.deadline) return false;
+    if (!this.cargoOk(x, o.kind === 'contract' ? o.c.good : o.good)) return false;
+    if (o.kind === 'contract' && this.deedTarget(x, 'sanstache') && x.st.t + (o.days * 1.15 + 2) * D > o.c.deadline) return false;
     return true;
+  },
+  // Après un chargement : son bénéfice au compte du mois ; après un contrat signé, le colis proposé (comme à l'écran du
+  // joueur) quand « Le Juste » n'est pas gardé, que le risque passe le test de l'ombre (shadow.parcelOk : fouille, amende à la
+  // taille de la caisse et de l'appétit pour le risque) et que la vertu en jeu (trouvé, SEIZURE_VIRTUE ; livré, « Le Juste »
+  // s'il est tenu) se paie.
+  afterLoad(x, ship, o) {
+    const g = o.kind === 'contract' ? o.c.good : o.good, from = o.kind === 'contract' ? o.c.from : ship.port;
+    this.log(x, o.profit, { dirty: OIL_GOODS.includes(g) || dirty(g), grey: eco.isEmbargoedPort(from) || eco.isEmbargoedPort(o.to) });
+    if (o.kind !== 'contract' || ship.contraband || this.guard(x, 'mainspropres')) return;
+    const offer = x.withRng((rng) => proposeParcel(x.st, x.ctx, rng, ship, o.to));
+    const ok = offer && shadow.parcelOk(x, ship, offer);
+    if (!ok || !this.affordable(x, ok.p * SEIZURE_VIRTUE + (justAtRisk(x.c) ? HONOURS.justLoss : 0))) return;
+    if (acceptProposal(x.st, ship.id, offer).ok) {
+      this.log(x, offer.pay, { grey: true });
+      x.note(`colis discret pour ${PORTS[offer.to].name} : ${m(offer.pay)}, fouille ${Math.round(ok.p * 100)} %`);
+    }
   },
   // Le gain d'un voyage sur l'échelle (closeness.js) : la réputation (le plus bas de la confiance et de la vertu, de 50 à
   // 100, le quart de l'échelle) qu'il fait monter, aux gains du jeu (dégressifs, sous les plafonds) ; et l'aide d'urgence
@@ -145,7 +204,7 @@ export const reputation = {
     const chased = (x._aid ??= new Map());
     for (const [id, v] of chased) if (v.until < st.t || v.ship === ship.id) chased.delete(id);
     const calls = st.contracts.filter((k) => k.charity && k.takenBy === null && k.from !== here && !chased.has(k.id) && eco.holdFor(ship.type, k.good)
-      && !(this.clean(x) && (OIL_GOODS.includes(k.good) || dirty(k.good))));
+      && this.cargoOk(x, k.good));
     if (!calls.length) return false;
     let best = null;
     for (const k of calls) {
@@ -165,20 +224,25 @@ export const reputation = {
   },
   crewLevel: (x, sh) => (SHIP_TYPES[sh.type].price >= 40 ? 2 : 1), // moins d'incidents : « Sans tache »
   skills: () => ['briscard', 'entretien', 'mecanique', 'negociation', 'logistique', 'combat'],
-  // Les achats de l'armateur : pas de coque de plus de 30 ans (sauf pour les deux premiers navires : une flotte gardée
-  // longtemps et tenue à 95 paie l'usure rapide et la grande refonte de fin de vie ; avec elles, l'expert finissait en
-  // faillite une fois sur deux), et plus que des coques propres une fois la flotte propre ; à rendement presque égal, une
-  // coque propre (base.js grow, K.tie). Une vieille coque propre quand même, tant qu'aucune coque propre de 30 ans au plus
+  // Les achats de l'armateur : seulement des coques propres, dès le premier navire (choix du propriétaire, 2026-12-20 : « make
+  // her focus buying ships that will help her get clean business easily », « If she starts buying multiple tankers, that
+  // will never help her » ; avant, n'importe quelle coque tant que la flotte n'était pas propre) ; pas de coque de plus de
+  // 30 ans (sauf pour les deux premiers navires : une flotte gardée longtemps et tenue à 95 paie l'usure rapide et la
+  // grande refonte de fin de vie ; avec elles, l'expert finissait en faillite une fois sur deux). Une vieille coque propre quand même, tant qu'aucune coque propre de 30 ans au plus
   // ne tient dans le budget (choix du propriétaire, 2026-12-19, « Grow while small » : avant, une compagnie petite n'avait
   // rien à acheter, ne promettait rien aux actionnaires et sa limite ne montait jamais ; Amani de 3 à 15 M$ en huit ans).
-  buyFilter: (x, l) => (!x.mem.clean || clean(l.type)) && (l.age <= 30 || x.ships.length < 2 || (clean(l.type) && !youngFits(x))),
+  buyFilter: (x, l) => clean(l.type) && (l.age <= 30 || x.ships.length < 2 || !youngFits(x)),
   shipWish: (x, type) => clean(type),
   day(x) {
     const { st } = x, d = dateOf(st.t), month = d.getUTCFullYear() * 12 + d.getUTCMonth();
-    if (x.mem.planM !== month) { x.mem.planM = month; this.replan(x); }
-    // Vers la flotte propre : un pétrolier ou un chimiquier à la fois, échangé contre une coque propre qui rapporte ; le prix
-    // pour le plan est ce qu'il rapportait de plus en un an (rien si la coque propre rapporte autant), payé par la bourse.
-    if (!this.clean(x) && !x.retire.keys().length) {
+    if (x.mem.planM !== month) {
+      x.mem.planM = month;
+      this.replan(x);
+      x.mem.rep = [...(x.mem.rep || []), x.c.reputation].slice(-(RESPECT.months + 1)); // la tendance de l'année (trendOk)
+    }
+    // Pendant la garde de « Mers propres » : un pétrolier ou un chimiquier à la fois (venu d'un autre plan), échangé contre une
+    // coque propre qui rapporte ; le prix pour le plan est ce qu'il rapportait de plus en un an, payé par la bourse.
+    if (this.guard(x, 'merspropres') && !x.retire.keys().length) {
       const dirtyShip = x.ships.filter((s) => !clean(s.type)).sort((a, b) => x.shipYearly(a) - x.shipYearly(b))[0];
       if (dirtyShip) x.buyPlan((l) => clean(l.type) && this.buyFilter(x, l), { swap: dirtyShip, why: 'flotte propre' });
     }
