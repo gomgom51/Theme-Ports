@@ -108,6 +108,8 @@ A grade is *failing* with one serious signal or three signals, *weak* with one, 
 | Ships earning far less than expected | decisions | 2 ships or more held a year at under half the expected yearly result |
 | Ships waiting in port | decisions | over 25 % of ship-days idle |
 | Offers and claims falling through | decisions | 3 or more on the day |
+| Campaign money with nothing to show | decisions | 20 M$ or more on campaigns, over 20 % of the game's whole result, and no claim filed |
+| Ships earn far less than rivals' | decisions | result per ship and year under a third of the other leaders' median |
 | Rival in reach, no move | opportunities | a rival buyable or breakable 30 days with no offer or claim |
 | Late or no answer to a rival countdown | opportunities | no counter or campaign within 60 days |
 | Aid calls left to others | opportunities | reputation plan, 3 calls in reach taken by others or expired |

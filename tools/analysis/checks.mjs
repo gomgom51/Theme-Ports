@@ -32,6 +32,8 @@ export const CHECKS = {
   golden: { count: 5, share: 0.5 },         // affaires en or à sa portée laissées
   tenders: { count: 5 },                    // appels d'offres où il avait un navire et n'a rien livré (plan légende)
   salon: { count: 2 },                      // salons sans navire inscrit (plan réputation)
+  campaigns: { share: 0.2, min: 20 },       // campagnes : plus de 20 % du résultat de la partie (et 20 M$), sans créance déposée
+  earner: { share: 1 / 3 },                 // résultat par navire-année sous le tiers de la médiane des autres dirigeants
 };
 
 const AREAS = ['role', 'decisions', 'opportunities'];
@@ -196,6 +198,21 @@ export function checkCompany(data, cid) {
       const short = mine.filter((b) => b.need > b.cash).length;
       add('offersFail', 'decisions', mine.length >= K.count * 2, 'Offers and claims falling through', `${mine.length} fell through on the day (${short} for lack of net cash: ${mine.filter((b) => b.need > b.cash).slice(0, 4).map((b) => `${b.cash} of ${b.need} M$ for ${name(b.target)}`).join(', ')}).`, { y0: mine[0].end, y1: mine.at(-1).end });
     }
+  }
+
+  {
+    const K = CHECKS.campaigns, spent = months.reduce((a, m) => a + (m.spent?.campagnes || 0), 0), result = months.reduce((a, m) => a + (m.result || 0), 0);
+    if (spent >= K.min && spent > K.share * Math.max(0, result) && !data.breaks.some((b) => b.by === cid)) {
+      const t = {};
+      for (const e of data.events) if (e.cid === cid && e.k === 'campaign') { const m = /contre (.+?)(?: pour |$)/.exec(e.text); if (m) t[m[1]] = (t[m[1]] || 0) + 1; }
+      add('campaigns', 'decisions', spent > 0.5 * Math.max(1, result), 'Campaign money with nothing to show', `${Math.round(spent)} M$ on campaigns, ${Math.round((100 * spent) / Math.max(1, result))} % of its whole result, and no claim filed; campaigns by target: ${Object.entries(t).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ') || '—'}.`);
+    }
+  }
+  {
+    const K = CHECKS.earner, per = (id) => { const ms = data.months[id] || []; const sy = ms.reduce((a, m) => a + m.ships, 0); return sy ? (12 * ms.reduce((a, m) => a + (m.result || 0), 0)) / sy : null; };
+    const others = data.meta.companies.filter((c) => c.brain && c.id !== cid).map((c) => per(c.id)).filter((v) => v != null).sort((a, b) => a - b);
+    const mine = per(cid), med = others.length ? others[Math.floor(others.length / 2)] : null;
+    if (mine != null && med > 0 && mine < K.share * med) add('earner', 'decisions', mine < (K.share / 2) * med, 'Ships earn far less than rivals\'', `${r1(mine)} M$ of result per ship and year, against a median of ${r1(med)} M$ for the other leaders.`);
   }
 
   // ---------- Les occasions ----------
