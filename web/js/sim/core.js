@@ -5,7 +5,7 @@ import { shipNamePool } from '../data/names.js';
 import { HOURS_PER_DAY } from './util.js';
 import { shipValue, aidOwed } from './economy.js';
 import { depotWorth } from '../data/depot.js';
-import { loanCut, fullShadowCredit, freeShips, creditBonus } from './perks.js';
+import { loanCut, fullShadowCredit, freeShips, creditBonus, virtueTop } from './perks.js';
 import { newCrewXp } from './crew.js';
 import { imageShare } from './honours.js';
 import { seedDefects, syncCondition } from './defects.js';
@@ -70,7 +70,7 @@ export function lastTrip(state, ship) {
   return tr.length ? tr[tr.length - 1] : null;
 }
 // Emploi du temps, heure par heure.
-const STOPPED = new Set(['réparation', 'installation', 'détention', 'retenue', 'saisie', 'confisqué', 'otages', 'recrutement', 'réarmement', 'inspection', 'refonte', 'papiers réécrits', 'convalescence']);
+const STOPPED = new Set(['réparation', 'installation', 'détention', 'retenue', 'saisie', 'confisqué', 'otages', 'recrutement', 'réarmement', 'inspection', 'refonte', 'papiers réécrits', 'convalescence', 'mission']);
 export function activityOf(ship) {
   if (ship.status === 'laidup') return 'desarme';
   if (ship.hijacked || ship.seized) return 'immobile';
@@ -247,11 +247,14 @@ export const STANDING = { cleanMonthly: 2.5, cleanDays: 180, forgiveTo: 50, forg
 export const VIRTUE_SOURCES = { useful: 0.8, opportunity: 2, tenderTrust: 1.5, tenderNeed: 1, repeat: 0.4, slow: 1.2, slowStart: 0.95, slowFull: 0.75, slowDays: 10, oil: 1, oilFloor: 0.2 };
 // Part du bonus pour une livraison répétée : n = livraisons déjà faites (0 → 100 %, 1 → 40 %, 2 → 16 %…).
 export const repeatShare = (n) => VIRTUE_SOURCES.repeat ** (n || 0);
-export const oilVirtueLoss = (company) => VIRTUE_SOURCES.oil * (VIRTUE_SOURCES.oilFloor + standing(company).virtue / 100);
+export const oilVirtueLoss = (company) => VIRTUE_SOURCES.oil * (VIRTUE_SOURCES.oilFloor + Math.min(100, standing(company).virtue) / 100);
 export const deedBonus = (company) => Math.min(5, Object.keys(company.hon?.deeds || {}).length);
 // L'infamie (affaires noires) abaisse pour toujours les deux plafonds : c'est le prix des affaires noires.
+// « Mers propres » (sim/perks.js virtueTop) : la vertu monte jusqu'à PERKS.virtueCap, quel que soit le nombre de hauts faits ;
+// au-dessus de 100 elle ne rapporte rien de plus (chaque effet de la vertu s'arrête à 100), elle amortit seulement ses pertes
+// (la réputation est le plus bas des deux notes).
 export const trustCap = (company) => Math.min(100 - Math.min(80, company.infamy || 0), REP_BASE_CAP + deedBonus(company));
-export const virtueCap = (company) => Math.min(100 - Math.min(80, company.infamy || 0), REP_BASE_CAP + deedBonus(company));
+export const virtueCap = (company) => Math.min((virtueTop(company) || 100) - Math.min(80, company.infamy || 0), virtueTop(company) || REP_BASE_CAP + deedBonus(company));
 export const repCap = (company) => Math.min(trustCap(company), virtueCap(company));
 // Infamie publique + dossier secret (sim/shadow.js) : la ligne de la liste noire se juge sur le total.
 export const infamyTotal = (company) => (company?.infamy || 0) + (company?.secretInfamy || 0);
@@ -308,7 +311,7 @@ export function changeTrust(company, delta, src) {
 // livraison, et les faux pas ordinaires la tenaient environ 4 points en dessous) : 100 restait hors d'atteinte.
 export const TRUST = { base: 82, rivals: 300, step: 0.025, slip: 2.5, maxSlip: 3, memory: 0.9, prior: 20, floor: 20, overshoot: 5, deed: 3 };
 // Pertes qui ne disent rien de votre service : le retour vers la cible, un rachat, un changement de pavillon.
-const NOT_SLIPS = new Set([ON_TIME, BACK_TO_TARGET, 'rachat', 'changement de pavillon', 'promesse rompue']); // une promesse aux actionnaires n'est pas un service
+const NOT_SLIPS = new Set([ON_TIME, BACK_TO_TARGET, 'rachat', 'changement de pavillon', 'promesse rompue', 'QG stratégique', 'doute semé']); // une promesse aux actionnaires, un coup du QG stratégique ne sont pas un service
 // Gains dégressifs : de moins en moins près du haut.
 export const earnTrust = (company, base, src) => changeTrust(company, base * (1 - standing(company).confidence / 110), src);
 export const earnVirtue = (company, base, src) => changeVirtue(company, base * (1 - standing(company).virtue / 110), src);
@@ -325,7 +328,7 @@ export function changeVirtue(company, delta, src) {
   syncReputation(company);
   logStanding(company, 'virtue', src, company.virtue - b);
 }
-// Les deux à la fois : hauts faits (le plafond monte), campagne de presse, plafond à réappliquer (0).
+// Les deux à la fois : hauts faits (le plafond monte), plafond à réappliquer (0).
 export function changeReputation(company, delta, src) {
   standing(company);
   const b1 = company.confidence, b2 = company.virtue;

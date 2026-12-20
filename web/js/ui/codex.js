@@ -1,4 +1,4 @@
-// Le guide des victoires : les quatre victoires, la réputation (reputation.js), les huit hauts faits, les huit records (trophées) et
+// Le guide des victoires : les quatre victoires, la réputation (reputation.js), les hauts faits, les records (trophées) et
 // les six méfaits, avec leurs conditions exactes (textes et seuils tirés du code : toujours à jour).
 import { h, bar, date, pctOf } from './dom.js';
 import { VICTORY, VICTORY_KINDS, VICTORY_INFO, victoryProgress } from '../sim/victory.js';

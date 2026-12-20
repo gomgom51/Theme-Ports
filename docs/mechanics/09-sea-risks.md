@@ -139,7 +139,7 @@ risk follows the drawn shape (rule 1). `lon`/`lat` only place the pirate flag. Z
 strength 2–7), guinee (1.4 %, 3–8), malacca (0.33 %, 1–4), sulu (0.64 %, 2–5), venezuela (0.52 %, 1–4). The rates
 were raised when the old circles became polygons so the average exposure over every port-to-port route stays the same
 (the polygons are tighter: fewer miles inside); ports inside a zone did not change (Djibouti, Lagos, Tema, Singapore,
-Port Klang, Puerto La Cruz). A rival's « paid pirates » are now one flavour of a campaign hit (a booked loss,
+Port Klang, Puerto La Cruz). A rival's « paid pirates » are now one flavour of a hit of « Frapper ses affaires » under the table (a booked loss,
 no attack roll, [14](14-rivalry-takeovers.md)); they no longer change the rate or the strength. The order of the seas
 of the departure day multiplies the rate (× 2 at 0, × 1 from 60 up: owner's pick 2026-12-09, a well-kept sea no longer
 cuts pirates, [10](10-world-events.md)); the deed « Corsaire » is attacked half as often (`piratesK` on the zone's rate,

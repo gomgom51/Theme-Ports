@@ -205,8 +205,9 @@ in `ui/payment.js`). The icon font draws ★ in gold whatever the colour, so the
   can be poached, can order "payments" attack), `RESERVE_LOYALTY = 6`.
 - **Reservation** (`reserveFor`): 25 % of a shipper's new contracts in a port go first, for 3 days
   and +4 % pay, to its most loyal partner (≥ 6) with a ship there or bound there.
-- **Image pay** (`imageFactor`): image shippers pay −6 % at virtue 0 … +12 % at 100 (1 at 50); always +12 % for a
-  company with the deed « Mers propres » ([15](15-victories-honours.md)). The deed « Partenaires fidèles » doubles the
+- **Image pay** (`imageFactor`): image shippers pay −6 % at virtue 0 … +12 % at 100 (1 at 50), virtue read up to 100
+  (« Mers propres » lets it reach 110, [15](15-victories-honours.md); before 2026-12-20 that deed meant +12 % whatever the
+  virtue). The deed « Partenaires fidèles » doubles the
   share of contracts a loyal shipper reserves (`reserveK` in `reserveFor`).
 - **Trusted carrier** (`TRUSTED` in `sim/clients.js`, owner's pick 2026-12-10, to buff the most respected): at
   reputation `TRUSTED.rep` (90) or more, every shipper pays `TRUSTED.pay` (5 %) more, on top of image pay; not

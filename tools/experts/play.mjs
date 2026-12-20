@@ -8,7 +8,7 @@
 // --path all     : les quatre experts entre eux, sans IA ;
 // --path leaders : les quatre dirigeants de l'ordinateur entre eux (data/leaders.js), comme dans une partie : leur plan
 //                  tiré au sort, leurs ratés (Normal), leurs changements de cap (sim/leaders.js).
-// --log      : chaque décision importante de l'expert (achats, rachats, affaires noires, campagnes…) au fil de la partie.
+// --log      : chaque décision importante de l'expert (achats, rachats, affaires noires, coups du QG stratégique…) au fil de la partie.
 // --dump     : la flotte de chaque expert, navire par navire, aux années données (débogage).
 // --play-on  : après une victoire, la partie continue sans ce chemin (comme les tournois) jusqu'à --years.
 // --record   : le relevé de la partie pour le rapport d'analyse (tools/analysis/recorder.mjs, guide docs/testing/analysis.md) :

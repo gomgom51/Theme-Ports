@@ -66,7 +66,7 @@ export const ADVISE = {
   log: 12,                // paroles gardées dans le carnet du conseiller
   tipFrom: 1,             // pas de conseil du mois avant la fin du premier mois de jeu (2026-12-08 : 3 → 1, les conseils disent quoi faire)
   parcelDays: 10,         // Viktor : un navire à quai dans un port louche, ou qui y arrive dans les 10 jours
-  listedDays: 7,          // Viktor : ce qui change sur la liste noire (dénonciations, campagnes), dit une semaine après la scène
+  listedDays: 7,          // Viktor : ce qui change sur la liste noire (dénonciations, QG stratégique), dit une semaine après la scène
   pullMin: 1,             // Grace, conseil maritime : un concurrent qui a fait descendre l'ordre des mers d'un point ou plus sur 12 mois
   charterShare: 0.5,      // Grace, conseil maritime : la moitié des voyages chargés des six derniers mois en marchandises utiles
   remindMonths: 3,        // l'étape en cours redite en conseil du mois au plus une fois tous les trois mois
@@ -176,10 +176,10 @@ function momentsOf(state, c, id) {
   // alertes à 75 et 90 % ont déjà leurs annonces : rien de plus ici).
   const lead = shadowLead(state, c);
   return [
-    // Sur la liste noire, les autres frappent sans retenue (dénonciation à la douane, campagnes sans vertu ni fuite :
-    // sim/plots.js) ; dit une fois, une semaine après la scène de la liste.
+    // Sur la liste noire, les autres frappent sans retenue (dénonciation à la douane, coups sous la table sans fuite ni coup
+    // bas : sim/warroom.js) ; dit une fois, une semaine après la scène de la liste.
     step('listed', 'Sur la liste', () => !!c.blacklisted && state.t - (c.blacklisted.t ?? 0) >= ADVISE.listedDays * D,
-      () => 'Sur la liste, on vous vise sans remords. Les honnêtes paient un informateur pour signaler vos cargaisons noires à la douane, et leurs campagnes contre vous ne leur coûtent plus aucune vertu ni ne s\'ébruitent jamais. Vos affaires noires, dans un vieux petit cargo discret. Et quand la rumeur d\'une campagne arrive, parez.'),
+      () => 'Sur la liste, on vous vise sans remords. Les honnêtes paient un informateur pour signaler vos cargaisons noires à la douane, et leurs coups sous la table contre vous ne s\'ébruitent plus jamais. Vos affaires noires, dans un vieux petit cargo discret. Et au QG stratégique, la sûreté : un cran de moins à leurs coups sous la table.'),
     step('rival', 'Un autre tire plus fort', () => shadowSet(c) && !!lead.best && lead.best.pull > lead.mine,
       () => `${lead.best.c.name} a fait plus descendre l'ordre des mers que vous sur ${ORDER.pullMonths} mois. Si la jauge tombait à ${VICTORY.shadowOrder} aujourd'hui, c'est elle qui gagnerait. Plus d'affaires, plus souvent, et la grosse affaire de l'année dès qu'elle est prête.`), // une fois (la page de la flotte fantôme suit la course)
   ];
@@ -279,12 +279,12 @@ function routeOf(state, c, id) {
         () => `Niveau ${levelOf(c) + 1} / ${lv + 1}`,
         () => levelOf(c) >= lv),
       stage('first', 'Le premier', 'Racheter ou briser un premier concurrent',
-        () => `Deux portes, onglet Concurrents. Le rachat : peser ${dec(TAKEOVER.size, 1)} fois sa valeur nette, puis une offre à ses actionnaires (de +${pctOf(TAKEOVER.offerMin)} à +${pctOf(TAKEOVER.offerMax)}, ${pctOf(TAKEOVER.fee)} de frais à chaque tentative) ; sa réputation et son infamie les retiennent. La créance : un concurrent endetté au-delà de sa limite de crédit se brise sans vote, par celui qui a le plus dépensé contre lui en un an (campagnes, chargeurs débauchés, dénonciations). Il a ${BREAK.graceDays} jours pour se redresser ; vous payez sa valeur nette + ${pctOf(TAKEOVER.offerMin)}, vous reprenez ses dettes, et vous perdez ${BREAK.virtue} de vertu. Chaque offre ou créance use une tentative accordée par vos actionnaires : promettez-leur des rachats à la réunion de juin, et tenez la promesse.`,
+        () => `Deux portes, au QG stratégique. Le rachat : peser ${dec(TAKEOVER.size, 1)} fois sa valeur nette, puis une offre à ses actionnaires (de +${pctOf(TAKEOVER.offerMin)} à +${pctOf(TAKEOVER.offerMax)}, ${pctOf(TAKEOVER.fee)} de frais à chaque tentative) ; sa réputation et son infamie les retiennent. La créance : un concurrent endetté au-delà de sa limite de crédit se brise sans vote, par celui qui a le plus dépensé contre lui en un an (coups du QG stratégique, chargeurs débauchés, dénonciations). Il a ${BREAK.graceDays} jours pour se redresser ; vous payez sa valeur nette + ${pctOf(TAKEOVER.offerMin)}, vous reprenez ses dettes, et vous perdez ${BREAK.virtue} de vertu. Chaque offre ou créance use une tentative accordée par vos actionnaires : promettez-leur des rachats à la réunion de juin, et tenez la promesse.`,
         () => `Le niveau. … Correct. Maintenant, vos actionnaires : promettez-leur des rachats, et tenez. Ensuite, le premier. Le plus endetté tombe vite.`,
         () => preyText(1),
         () => R.out >= 1),
       stage('all', 'Tous', 'Racheter ou briser tous vos concurrents',
-        () => `Chaque concurrent en moins rend les autres prudents : ils grandissent, gardent leur dette basse et vous frappent ensemble. Un concurrent qui pèse plus de ${pctOf(1 / TAKEOVER.size)} de votre valeur nette ne se rachète pas : poussez-le dans la dette, par des campagnes contre ses navires. Gardez la vôtre sous votre limite de crédit : la même porte s'ouvre contre vous.`,
+        () => `Chaque concurrent en moins rend les autres prudents : ils grandissent, gardent leur dette basse et vous frappent ensemble. Un concurrent qui pèse plus de ${pctOf(1 / TAKEOVER.size)} de votre valeur nette ne se rachète pas : poussez-le dans la dette en frappant ses affaires, au QG stratégique. Gardez la vôtre sous votre limite de crédit : la même porte s'ouvre contre vous.`,
         () => `Un. … Ils ont compris. Ils vont emprunter moins, et vous frapper ensemble. Restez sous votre limite.`,
         () => preyText(n)),
     ];
@@ -324,7 +324,7 @@ function routeOf(state, c, id) {
         },
         () => deedCount(c) >= VICTORY.repDeeds),
       stage('hold', 'Cent, tenu six mois', `Réputation 100 et niveau ${VICTORY.repLevel + 1}, puis ${months} mois à 100 (${grace} jours pour y revenir après une chute)`,
-        () => `Vos concurrents sont prévenus à ${pctOf(VICTORY.alerts[0])} et ${pctOf(VICTORY.alerts[1])} de votre victoire et peuvent lancer une campagne contre votre image. Retombée sous 100, votre réputation a ${grace} jours pour y revenir, sinon le compte repart de zéro. Si vous siégez au conseil maritime, à son tour de l'année, il peut vous soutenir : ${COUNCIL.backBoost} points de plus pour la tenue pendant ${COUNCIL.backDays} jours. Plus la réputation monte, plus la marine répond vite à vos appels : à 100, vos navires se défendent au mieux contre les pirates.`,
+        () => `Vos concurrents sont prévenus à ${pctOf(VICTORY.alerts[0])} et ${pctOf(VICTORY.alerts[1])} de votre victoire et peuvent semer le doute (QG stratégique) : votre compte à rebours attend alors votre retour à 100, sans repartir de zéro. Retombée sous 100 pour une autre raison, votre réputation a ${grace} jours pour y revenir, sinon le compte repart de zéro. Si vous siégez au conseil maritime, à son tour de l'année, il peut vous soutenir : ${COUNCIL.backBoost} points de plus pour la tenue pendant ${COUNCIL.backDays} jours. Plus la réputation monte, plus la marine répond vite à vos appels : à 100, vos navires se défendent au mieux contre les pirates.`,
         () => `Le sommet, capitaine ! Réputation 100 et le niveau ${VICTORY.repLevel + 1}, puis ${months} mois à la tenir. Vos concurrents seront prévenus, et certains essaieront de vous salir. Si vous retombez sous 100, vous aurez ${grace} jours pour y revenir : passé ce délai, le compte repart de zéro. Et à 100, la marine accourt dès que vos navires appellent : les pirates n'ont qu'à bien se tenir. Je crois en vous !`,
         () => {
           const rep = Math.floor(c.reputation ?? 0), lv = levelOf(c) + 1, need = VICTORY.repLevel + 1;
@@ -429,10 +429,10 @@ export function advisorGoal(state, c) {
 
 // ---------- Max : un concurrent à 75 % d'une victoire, et comment le freiner ----------
 export const BLOCK_HOW = {
-  get domination() { return `Pour le freiner : pesez plus de ${pctOf(1 / TAKEOVER.size)} de sa valeur nette, gardez votre dette sous votre limite de crédit, et frappez ses navires par des campagnes : endetté au-delà de sa limite, c'est lui qui se brise.`; },
-  get reputation() { return `Pour le freiner : une campagne contre son image le fait retomber sous 100 ; s'il n'y revient pas en ${VICTORY.repHoldGrace} jours, son compte à rebours repart de zéro.`; },
-  legend: 'Pour le freiner : prenez-lui un record en faisant plus que lui.',
-  shadow: 'Pour le freiner : ruinez-le. Une faillite efface sa flotte fantôme (campagnes contre ses navires ou ses clients, à deux c\'est plus fort).',
+  get domination() { return `Pour le freiner : pesez plus de ${pctOf(1 / TAKEOVER.size)} de sa valeur nette, gardez votre dette sous votre limite de crédit, et au QG stratégique barrez ses rachats ou frappez ses affaires : endetté au-delà de sa limite, c'est lui qui se brise.`; },
+  reputation: 'Pour le freiner : semez le doute (QG stratégique). Sa confiance ou sa vertu baisse, et son compte à rebours attend qu\'il revienne à 100.',
+  legend: 'Pour le freiner : prenez-lui un record en faisant plus que lui, ou contestez-en un (QG stratégique) : son compte à rebours attend qu\'il refasse la preuve.',
+  shadow: 'Pour le freiner : faites tomber un de ses contacts (QG stratégique) : une étoile de gang de moins, et son compte à rebours attend qu\'il la regagne. Ou ruinez-le : une faillite efface sa flotte fantôme.',
 };
 // Concurrents passés à 75 % (ou plus) d'une victoire : { 'id:victoire': true }.
 function rivalMarks(state, c) {
@@ -471,13 +471,14 @@ const FALL_WHY = {
   'saisies de la banque': 'La banque saisit un navire quand le découvert dépasse ce qu\'elle tolère. Gardez de la trésorerie : le banquier prévient avant.',
   'marchandise louche': 'Les lots douteux des ports louches coûtent de la confiance et de la vertu.',
   [BACK_TO_TARGET]: 'Vos concurrents livrent plus souvent à l\'heure que vous : votre confiance glisse vers ce que vaut votre fiabilité face à eux.',
-  'campagnes de presse': 'Un concurrent mène une campagne de presse contre vous. La rumeur dit ce que coûte la parade.',
+  'doute semé': 'Un concurrent a semé le doute contre vous au QG stratégique. Le service de presse (une défense d\'un an, au QG stratégique) en retire un cran la prochaine fois.',
+  'QG stratégique': 'Ce que vous avez payé au QG stratégique pour un coup contre un concurrent.',
   'pétrole': 'Chaque départ chargé de pétrole en coûte, brut ou raffiné.',
   'affaires noires': 'Les affaires noires se savent, même sans preuve.',
   'contrebande': 'Une cargaison de contrebande saisie fait la une.',
   'douanes et amendes': 'Les amendes et les saisies de la douane font la une. Le risque de chaque colis et de chaque port sous embargo est écrit sur l\'offre.',
   'marées noires': 'Une marée noire vient d\'un pétrolier usé ou à simple coque. Réparez-le, ou faites renforcer sa coque au chantier.',
-  'scandales': 'Une campagne contre un concurrent s\'est ébruitée : chaque coup peut fuir, et le scandale retombe sur vous.',
+  'scandales': 'Un coup sous la table (QG stratégique) s\'est ébruité : vertu en moins, et une amende de la moitié de l\'argent payé.',
   'coups bas': 'Le milieu jase sur vos coups bas, même sans preuve.',
   'faux certificats': 'Le certificat de complaisance a été découvert.',
   'infamie': 'L\'infamie, le prix des affaires noires découvertes, plafonne la confiance et la vertu, pour de bon.',
@@ -721,9 +722,9 @@ function pathTip(state, c) {
     if (levelOf(c) >= TAKEOVER.minLevel && !ownBreak(state, c.id)) {
       const over = activeCompanies(state).filter((r) => r.id !== c.id && overLimit(state, r));
       const mineToBreak = over.find((r) => breakerOf(state, r)?.c === c);
-      if (mineToBreak) return { key: 'breakNow', text: `${mineToBreak.name} doit plus que sa limite de crédit, et c'est vous qui avez le plus dépensé contre elle. … La créance. Onglet Concurrents.` };
+      if (mineToBreak) return { key: 'breakNow', text: `${mineToBreak.name} doit plus que sa limite de crédit, et c'est vous qui avez le plus dépensé contre elle. … La créance. Au QG stratégique.` };
       const race = over[0], who = race && breakerOf(state, race);
-      if (race && who) return { key: 'breakRace', text: `${race.name} doit plus que sa limite de crédit. ${who.c.name} a le plus dépensé contre elle : ${money(who.cost)}. … Dépassez-le. Une campagne contre ses navires.` };
+      if (race && who) return { key: 'breakRace', text: `${race.name} doit plus que sa limite de crédit. ${who.c.name} a le plus dépensé contre elle : ${money(who.cost)}. … Dépassez-le. Frappez ses affaires, au QG stratégique.` };
     }
   } else if (id === 'grace') {
     // L'ordre des mers en Eaux troubles : ce que la compagnie peut faire pour le remonter (sim/order.js ORDER.moves).

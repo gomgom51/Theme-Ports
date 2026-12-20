@@ -45,7 +45,7 @@ the same hour: a game with `--record` plays exactly like one without. If a brain
 matching part of the record stays empty (the game still runs): keep the names, or update the recorder.
 
 - **Every month, every company**: cash, debt, credit limit, net worth, ships and orders, the pact's ship limit, buy
-  attempts and bank ceiling, the plan's savings (purse), office level, trust, virtue, reputation, deeds, records,
+  attempts and bank ceiling, the plan's savings (purse), office level, trust, virtue, reputation, deeds, records (as the game counts them),
   blacklist, closeness to each victory (`sim/closeness.js`, with and without the countdown part) and the medal
   progress, last month's income, costs and result, idle and laid-up ship share, days over the credit limit; what the
   plan spent by line, what went into the savings and why not (no profit, cash under its safety line, fleet still

@@ -223,6 +223,7 @@ export const INSPECT_VIRTUE = { low: 1.3, high: 0.6 };
 export const isImagePort = (port) => IMAGE_PORT_FLAGS.has(PORTS[port].flag);
 export function inspectVirtueK(port, virtue = 50) {
   if (!isImagePort(port)) return 1;
+  virtue = Math.min(100, virtue); // au-dessus de 100 (« Mers propres ») : rien de plus
   return virtue >= 50 ? 1 + (INSPECT_VIRTUE.high - 1) * (virtue - 50) / 50 : 1 + (INSPECT_VIRTUE.low - 1) * (50 - virtue) / 50;
 }
 export const isStrict = (port) => STRICT_FLAGS.has(PORTS[port].flag);

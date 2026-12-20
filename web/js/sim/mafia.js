@@ -17,7 +17,7 @@
 //    « La planque » : laisser le navire cales vides à quai quelques jours pour les affaires du gang ; la police peut
 //      descendre (selon la discrétion du navire) : le navire repart alors à vide vers le port ouvert le plus proche.
 //  Chaque étoile donne un avantage, et ils s'ajoutent : ✮2 papiers réécrits moins chers partout (un pas vers l'amitié de
-//  la Mafia, mafiaFriend), ✮3 un retard pardonné dans sa ville, ✮4 aucune fouille de vos navires dans sa ville. Les campagnes (sim/plots.js) frappent plus fort avec vos étoiles.
+//  la Mafia, mafiaFriend), ✮3 un retard pardonné dans sa ville, ✮4 aucune fouille de vos navires dans sa ville. « Frapper ses affaires » sous la table (sim/warroom.js) frappe plus fort avec vos étoiles.
 //  La flotte fantôme (sim/victory.js) demande ✮4 dans chacun des quatre pays.
 // Tout est dit avant la décision (règle n° 1) : chances, conséquences, et comment les éviter.
 import { PORTS, PORT_IDS } from '../data/ports.js';
@@ -50,7 +50,7 @@ export const MAFIA = {
   // point par papiers réécrits achetés sur `days` jours. levels : [points, remise sur les papiers, partout] (Client, Ami,
   // Famille : les mots sont à l'écran, ui/shady.js).
   friend: { days: 365, levels: [[1, 0.1], [3, 0.2], [6, 0.3]] },
-  ties: 0.05,       // campagnes : pertes en plus par étoile au-dessus de la première, tous gangs confondus…
+  ties: 0.05,       // QG stratégique, « Frapper ses affaires » sous la table : pertes en plus par étoile au-dessus de la première, tous gangs confondus…
   tiesMax: 0.8,     // …jusqu'à +80 %
   ai: { contacts: 0.6, loanCash: 4, hideout: 0.7, envelope: 0.9 },
 };
@@ -145,7 +145,7 @@ export function mafiaFriend(state, company) {
 export const forgives = (company, port) => starAt(company, port) >= 3;
 // ✮4 : personne ne fouille les navires de la compagnie dans cette ville (sim/shady.js customsOdds).
 export const untouchable = (company, port) => starAt(company, port) >= 4;
-// Liens avec la Mafia pour les campagnes (sim/plots.js) : pertes en plus sur le front des navires.
+// Liens avec la Mafia pour le QG stratégique (sim/warroom.js) : pertes en plus quand « Frapper ses affaires » passe sous la table.
 export const mafiaTies = (company) => Math.min(MAFIA.tiesMax, MAFIA.ties * darkPorts().reduce((a, p) => a + Math.max(0, starAt(company, p) - 1), 0));
 // Deux compagnies associées (✮3 ou plus) au même gang : il les fait jouer l'une contre l'autre (sim/dark.js rivalK).
 export const associate = (company, port) => starAt(company, port) >= MAFIA.board;

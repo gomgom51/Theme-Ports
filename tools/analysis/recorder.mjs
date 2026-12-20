@@ -21,7 +21,8 @@ import { shipsOf, netWorth, levelOf, creditLimit, isIdle, bookTotal, shipYield, 
 import { closeness, beforeClock } from '../../web/js/sim/closeness.js';
 import { VICTORY, VICTORY_KINDS, victoryProgress, victoryOn, dominationRivals } from '../../web/js/sim/victory.js';
 import { TAKEOVER, canTakeover, canBreak, aiOffer, mayBuy, ownBid, ownBreak, overLimit } from '../../web/js/sim/takeover.js';
-import { recordsHeld, deedCount } from '../../web/js/sim/honours.js';
+import { recordCount, deedCount } from '../../web/js/sim/honours.js';
+// records : le compte du jeu (recordCount : « Toutes les escales » compte double depuis la PR 306), pas le nombre de records tenus.
 import { orderOf } from '../../web/js/sim/order.js';
 import { clockOf } from '../../web/js/sim/brains/counter.js';
 import { holdFor, ageYears, exportsGood, portHandles, fitsPort } from '../../web/js/sim/economy.js';
@@ -42,8 +43,8 @@ const NOTE_KINDS = [
   ['buy', /^achète |^commande |^emporte aux enchères|^rachète un/],
   ['sell', /^vend |^vendra |^remplacera /],
   ['takeover', /^offre de rachat|^créance déposée/],
-  ['parry', /^pare une campagne/],
-  ['campaign', /^campagne |^rejoint la campagne/],
+  ['defence', /^QG stratégique : défense/],
+  ['campaign', /^QG stratégique : « /], // un coup du QG stratégique (sim/brains/base.js warMove)
   ['counter', /^contre |^dénonce |^prévient la douane/],
   ['pact', /^réunion des actionnaires|^au-delà de la limite du pacte/],
   ['salon', /^salon naval|^sabote /],
@@ -503,7 +504,7 @@ class Recorder {
       const k = this.mindOf(c)?.mem?.counter;
       if (k && k.by === e.by) { e.reactions[c.id] = { y: this.y(), how: `counter (effort ${Math.round((k.e || 0) * 100)} %)` }; continue; }
       const hit = this.todayNotes.find((n) => n.cid === c.id && n.k === 'campaign' && n.text.includes(target.name));
-      if (hit) e.reactions[c.id] = { y: this.y(), how: 'campaign' };
+      if (hit) e.reactions[c.id] = { y: this.y(), how: 'war room move' };
     }
   }
 
@@ -534,7 +535,7 @@ class Recorder {
       ships: shipsOf(st, c.id).length, orders: st.orders.filter((o) => o.owner === c.id).length,
       pact: P ? P.limit : null, buys: P ? P.buys || 0 : null, bank: P ? pc(P.bank) : null, cut: M(P?.lastCut?.amount),
       purse: mind ? M(mind.purse) : null, level: levelOf(c) + 1, trust: Math.round(standing(c).confidence), virtue: Math.round(c.virtue ?? 0),
-      rep: Math.round(c.reputation ?? 0), deeds: deedCount(c), records: recordsHeld(st, c.id).length, black: !!c.blacklisted,
+      rep: Math.round(c.reputation ?? 0), deeds: deedCount(c), records: recordCount(st, c.id), black: !!c.blacklisted,
       streak: c.hon?.streak ?? 0, bestStreak: c.hon?.best?.streak ?? 0, bestTrip: M(c.hon?.bestTrip ?? 0), repelled: c.hon?.repelled ?? 0,
       close, early, medal, ...(Object.keys(road).length ? { road } : {}),
       income: M(vals.filter((v) => v > 0).reduce((a, v) => a + v, 0)), costs: M(-vals.filter((v) => v < 0).reduce((a, v) => a + v, 0)), result: M(bookTotal(L) - (L.rachats || 0)),

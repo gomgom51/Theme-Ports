@@ -29,7 +29,7 @@ import { drawWorks, syncWorks } from './works.js';
 import { icebergShip } from '../data/eggs.js';
 import { seedDefects, syncCondition, stepCondition } from './defects.js';
 
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 
 // Étapes numérotées : STEPS[n] amène une sauvegarde de la version n − 1 à la version n.
 const STEPS = {
@@ -87,6 +87,13 @@ const STEPS = {
     }
     for (const l of state.used || []) l.condition = stepCondition(l.condition);
     if (state.auction) state.auction.condition = stepCondition(state.auction.condition);
+  },
+  // Version 10 : les campagnes deviennent le QG stratégique (sim/warroom.js, choix du propriétaire 2026-12-20). Les
+  // campagnes en cours et les invitations à une campagne commune s'arrêtent sans bruit ; plus de parade.
+  10: (state) => {
+    delete state.plots;
+    delete state.campaignInvites;
+    for (const c of state.companies) { if (c.ai?.leader?.mind) delete c.ai.leader.mind.campT; }
   },
 };
 
@@ -187,8 +194,12 @@ function fillDefaults(state) {
   for (const t of state.tenders || []) { t.why ??= null; t.thanks ??= null; t.need ??= false; t.thanked ??= []; t.by ??= {}; t.credited ??= false; t.pub ??= t.t0; t.announced ??= true; t.told ??= null; t.served ??= {}; } // raison et remerciement ; livraisons par compagnie (record « L'ami des villes ») ; date publique (l'oreille des villes) ; livraisons par compagnie (bonus dégressif)
   state.followUps ??= []; // fins d'histoires des événements (sim/events.js)
   for (const s of Object.values(state.seen || {})) s.news ??= state.t; // journal lu jusqu'à (losange du bouton 📰, ui/newspaper.js)
-  for (const p of state.plots || []) { p.aiMissed ??= null; p.mafia ??= 0; } // raté d'une IA visée (data/aistyles.js, AI_MISS) ; liens avec la Mafia (sim/plots.js)
-  state.campaignInvites ??= []; // invitations d'une IA à une campagne commune (sim/plots.js)
+  state.war ??= []; // coups du QG stratégique (sim/warroom.js)
+  for (const c of state.companies) {
+    // QG stratégique (sim/warroom.js) : gages, enquêtes, défenses, prochains coups, étoiles à regagner, points barrés, doute.
+    c.pawned ??= {}; c.contests ??= {}; c.defences ??= {}; c.warT ??= {}; c.contactDebt ??= [];
+    c.voteMalus ??= null; c.doubt ??= null; c.warHit ??= null;
+  }
   for (const c of state.contracts) { c.express ??= false; c.future ??= false; c.minGen ??= 0; } // affaire en or express, contrat d'avenir
   for (const c of state.contracts) { c.giant ??= null; c.giantPay ??= false; } // cargaison géante : son géant, prime de grand volume (sim/economy.js GIANT)
   // Avantages des distinctions (sim/perks.js) : villes aidées (« Main tendue », celles d'avant ne sont pas connues),
@@ -243,7 +254,7 @@ function fillDefaults(state) {
     c.vendetta ??= {}; // vendettas de la Mafia après un passager de marque arrêté (sim/dark.js) : { pays: { from, t, until, price } }
     c.bankNotice ??= 0; // préavis de la banque avant une saisie (game.checkBank) : date limite, 0 sans préavis
     c.emptyUntil ??= 0; // sans navire ni commande, dette au-delà de la limite (game.checkEmpty) : date de la faillite, 0 sinon
-    if (c.hon) { c.hon.cities ??= 0; c.hon.bestTrip ??= 0; c.hon.iceTrips ??= 0; c.hon.attacks ??= []; delete c.hon.lastAttack; c.hon.solid ??= { ice: 0, goods: {}, ports: {} }; c.hon.aidPorts ??= {}; } // records « L'ami des villes », « Le coup de l'année », « Le brise-glace » ; part solide des records
+    if (c.hon) { c.hon.cities ??= 0; c.hon.bestTrip ??= 0; c.hon.iceTrips ??= 0; c.hon.attacks ??= []; delete c.hon.lastAttack; c.hon.solid ??= { ice: 0, goods: {}, ports: {} }; c.hon.solid.future ??= {}; c.hon.aidPorts ??= {}; } // records « L'ami des villes », « Le coup de l'année », « Le brise-glace » ; part solide des records
     // L'Armada gardée six mois (version 0.037) : une partie d'avant garde sa meilleure flotte gardée trois mois, et le compte des six mois part du chargement.
     if (c.hon && !c.hon.armada) { c.hon.best.fleet = c.hon.best.solidFleet ?? c.hon.best.fleet; delete c.hon.best.solidFleet; c.hon.armada = { since: [], busy: [], today: 0 }; }
     if (c.ai && !c.ai.leaning) c.ai.leaning = AI_LEANINGS[c.id % AI_LEANINGS.length];
@@ -273,7 +284,7 @@ function fillDefaults(state) {
     if (i >= 0) P.bank = ceilings[i];
     P.ceilings = 2;
   }
-  for (const c of state.companies) { c.pact.reward ??= 'ships'; c.pact.buys ??= 0; c.pirateHunt ??= null; } // rachats promis au conseil (sim/pact.js, 0.055) : une partie d'avant n'en a aucun jusqu'à la réunion qui juge une promesse « rachats » ; la chasse des pirates d'une compagnie démantelée (sim/takeover.js)
+  for (const c of state.companies) { c.pact.reward ??= 'ships'; c.pact.buys ??= 0; c.pact.lent ??= 0; c.pirateHunt ??= null; } // places de navire cédées au QG stratégique jusqu'à la réunion (sim/warroom.js) ; rachats promis au conseil (sim/pact.js, 0.055) : une partie d'avant n'en a aucun jusqu'à la réunion qui juge une promesse « rachats » ; la chasse des pirates d'une compagnie démantelée (sim/takeover.js)
   for (const l of state.used || []) l.gen ??= 0; // annonces d'avant la course technologique : navires classiques
   for (const o of state.orders || []) { o.aid ??= 0; o.gen ??= 0; o.opts ??= []; o.start ??= o.due - 90 * 24; o.elecAhead ??= 0; o.free ??= null; o.fullTank ??= false; o.wearK ??= 1; o.startShare ??= 0; } // commandes d'avant l'aide remboursable et la course technologique
   for (const h of eco.HOLD_TYPES) state.market.freight[h] ??= rng.range(1.18, 1.42);

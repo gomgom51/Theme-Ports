@@ -4,7 +4,7 @@ import { h, date, money, num, pctOf, dec, confirmBox, oddsText } from './dom.js'
 import { logoBadge } from './logos.js';
 import { tr } from '../i18n.js';
 import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, shadowLead } from '../sim/victory.js';
-import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, HONOURS, deedCount, recordHolder, hon, armadaTrack, moralCredit, MORAL, honoursHeld, IMAGE } from '../sim/honours.js';
+import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, HONOURS, deedCount, recordHolder, hon, armadaTrack, moralCredit, MORAL, honoursHeld, IMAGE, doublesNote } from '../sim/honours.js';
 import { repCap, TRUST, creditLimit, netWorth, imageValue, infamyTotal } from '../sim/core.js';
 import { OFFICE_TIERS } from '../data/offices.js';
 import { honourSVG, deedIcon } from './trophyart.js';
@@ -16,6 +16,7 @@ import { DARK_FLAGS, starIn } from '../sim/mafia.js';
 import { flagEl } from './flags.js';
 import { boardLines, listLine } from './dark.js';
 import { perkChips } from './mafia.js';
+import { honourWarLine } from './warroom.js';
 import { TAKEOVER, BREAK, canTakeover, canBreak, takeoverPrice, takeoverOdds, sizeRatio, overLimit, breakOf, pendingBid } from '../sim/takeover.js';
 import { FAMILY, FAMILY_MOVES, FAMILY_IDS, familyCheck, buyFamily, councilAhead } from '../sim/family.js';
 import { councilNextAt, seatOf } from '../sim/council.js';
@@ -63,7 +64,7 @@ export function raceTab(app, kind) {
     // Une ligne chacune ; la règle complète au survol.
     if (kind === 'reputation') card.append(h('p.small.muted', { title: `Réputation ordinaire plafonnée à 95 ; chacun des cinq premiers hauts faits (onglet Hauts faits) relève le plafond d'un point, jusqu'à 100, et la cible de votre confiance de ${TRUST.deed} points. Niveau ${VICTORY.repLevel + 1} : ${OFFICE_TIERS[VICTORY.repLevel].name.toLowerCase()} (${money(OFFICE_TIERS[VICTORY.repLevel].min)} de valeur nette, un niveau atteint est acquis). Une fois 100 atteint, le compte à rebours de ${VICTORY.repHoldDays} jours démarre ; retombée sous 100 (retards, scandale, dénigrement), votre réputation a ${VICTORY.repHoldGrace} jours pour y revenir, sinon il repart de zéro. Au conseil maritime, le siège qui tient peut se faire soutenir à son tour de l'année : ${COUNCIL.backBoost} points de plus pour la tenue pendant ${COUNCIL.backDays} jours.` },
       `Plafond 95, +1 par haut fait · niveau ${VICTORY.repLevel + 1} · puis tenir ${VICTORY.repHoldDays} jours à 100 (${VICTORY.repHoldGrace} jours pour y revenir).`));
-    if (kind === 'legend') card.append(h('p.small.muted', { title: `${countTip()} Cinq records, puis les garder ${Math.round(VICTORY.legendHoldDays / 30)} mois : tout le monde est prévenu au départ du compte à rebours, qui repart de zéro si un record est perdu.` },
+    if (kind === 'legend') card.append(h('p.small.muted', { title: `${countTip()} ${doublesNote()} Cinq records, puis les garder ${Math.round(VICTORY.legendHoldDays / 30)} mois : tout le monde est prévenu au départ du compte à rebours, qui repart de zéro si un record est perdu.` },
       `Faire plus que le détenteur lui prend un record · puis tenir ${Math.round(VICTORY.legendHoldDays / 30)} mois.`));
     if (kind === 'shadow') card.append(h('p.small.muted', { title: `La liste noire tombe quand l'infamie atteint son maximum (affaires noires) : vous serez prévenu avant de franchir la ligne. Une compagnie de la liste noire ne rachète plus personne ; rachetée, elle est démantelée. Chaque gang vous donne une étoile de confiance (✮1 à ✮4) : colis, services puis affaires noires de sa ville ; une affaire trouvée par la douane en fait perdre une. L'ordre des mers baisse avec chaque affaire noire, colis, mois sur la liste, méfait et grosse affaire ; il remonte avec les aides d'urgence, les dénonciations, les hauts faits, les compagnies très respectées, le conseil maritime, et chaque mois tout seul vers ${ORDER.rest}. Tout le monde est prévenu à ${ORDER.low[0]} et à ${ORDER.low[1]}. Sur la liste noire et ✮4 dans les quatre pays, les coups de la famille (plus bas) coupent pour six mois les dénonciations, les mesures du conseil ou les tuyaux à la douane.` }, `✮4 dans les quatre pays, puis l'ordre des mers à ${VICTORY.shadowOrder} tenu ${Math.round(VICTORY.shadowHoldDays / 30)} mois : les compagnies honnêtes le font remonter, et il remonte seul chaque mois.`));
   } else {
@@ -76,7 +77,7 @@ export function raceTab(app, kind) {
 }
 // Vos concurrents (« Seul maître à bord », racheter ou briser : choix du propriétaire 2026-12-20, à la place du tableau des
 // mers) : pour chacun, s'il se rachète, se brise ou est à l'abri aujourd'hui, et pourquoi ; votre taille face à la sienne,
-// sa dette face à sa limite de crédit. Les offres et les créances se font dans l'onglet Concurrents.
+// sa dette face à sa limite de crédit. Les offres et les créances se font dans l'onglet QG stratégique.
 const times = (x) => `×${dec(Math.max(0, x), 1)}`;
 function outText(state, r) {
   const A = r.absorbed, by = A ? state.companies[A.by]?.name : null;
@@ -85,7 +86,7 @@ function outText(state, r) {
   if (A.broken) return `brisée par ${by}`;
   return `rachetée par ${by}`;
 }
-const footTip = () => `Les offres et les créances : onglet Concurrents. Une compagnie brisée a ${BREAK.graceDays} jours pour ramener sa dette sous sa limite ; celle de la liste noire est démantelée.`;
+const footTip = () => `Les offres et les créances : onglet QG stratégique. Une compagnie brisée a ${BREAK.graceDays} jours pour ramener sa dette sous sa limite ; celle de la liste noire est démantelée.`;
 function rivalTable(state, me) {
   const T = TAKEOVER, rivals = state.companies.filter((c) => c.id !== me.id);
   const out = rivals.filter((c) => c.bankrupt).length;
@@ -106,7 +107,7 @@ function rivalTable(state, me) {
     else { tag = 'à l\'abri'; cls = 'safe'; why = over ? brk.why : buy.why; }
     return h('div.rv-row', { class: cls }, [
       badge(r, 20), h('b.rv-name', [h('span', { 'data-no-tr': '' }, r.name),
-        r.blacklisted ? h('span.rv-bl', { title: 'Sur la liste noire : rachetée ou brisée, elle serait démantelée (onglet Concurrents : ce que vous en tireriez).' }, ' ⛔') : null]),
+        r.blacklisted ? h('span.rv-bl', { title: 'Sur la liste noire : rachetée ou brisée, elle serait démantelée (onglet QG stratégique : ce que vous en tireriez).' }, ' ⛔') : null]),
       h('span.rv-tag', { class: cls }, tag),
       h('span.rv-why', tip ? { title: tip } : {}, why),
       h('span.rv-size', { title: `Votre valeur nette (${money(netWorth(state, me.id))}) face à la sienne (${money(netWorth(state, r.id))}) : un rachat demande ${times(T.size)}.` }, `vous ${times(sizeRatio(state, me, r))}`),
@@ -199,10 +200,16 @@ export function recordProgress(state, me, kind, id) {
   if (kind !== 'evil' && id === 'armada') return armadaProgress(state, me, rec, bar, who);
   const target = rec ? rec.value : R.min();
   const miss = R.missing ? R.missing(state, me) : null;
+  const missing = miss && miss.length ? h('details.rec-missing', [h('summary.small', `Il vous manque : ${miss.length}`), h('div.small', miss.flatMap((m, i) => [i ? ', ' : null, h('span', m)]))]) : null;
+  // Sous le seuil d'un record qui se compte d'abord autrement que sa valeur (« Tout l'avenir à bord » : les marchandises
+  // d'avenir transportées, avant le tonnage) : sa propre jauge ; tenu par un autre, c'est la moitié du chemin.
+  if (R.progress && v < R.min()) {
+    const p = R.progress(state, me);
+    return h('div.rec-progress', [bar(rec ? p.frac / 2 : p.frac), h('div.small.muted', [rec ? `Vous : ${p.text} · puis plus de ${R.fmt(rec.value)}` : `Vous : ${p.text}`, ...who]), missing]);
+  }
   // « 2 / 20 appels d'offres » : l'unité une seule fois (`unit` sur la définition), sinon les deux sommes (« 4 M$ / 20 M$ »).
   const pair = (a, b) => (R.unit ? `${num(a)} / ${num(b)} ${R.unit}` : `${R.fmt(a)} / ${R.fmt(b)}`);
-  return h('div.rec-progress', [bar(v / Math.max(1e-9, target)), h('div.small.muted', [rec ? `Vous : ${R.fmt(v)} · à battre : plus de ${R.fmt(rec.value)}` : `Vous : ${pair(v, target)}`, ...who]),
-    miss && miss.length ? h('details.rec-missing', [h('summary.small', `Il vous manque : ${miss.length}`), h('div.small', miss.flatMap((m, i) => [i ? ', ' : null, h('span', m)]))]) : null]);
+  return h('div.rec-progress', [bar(v / Math.max(1e-9, target)), h('div.small.muted', [rec ? `Vous : ${R.fmt(v)} · à battre : plus de ${R.fmt(rec.value)}` : `Vous : ${pair(v, target)}`, ...who]), missing]);
 }
 // L'Armada : la flotte à réunir (le seuil, ou un navire de plus que le détenteur), les mois gardés et les fois où tous ses
 // navires ont travaillé en même temps (sim/honours.js armadaTrack).
@@ -228,7 +235,7 @@ export function goalLine(D) {
 // propriétaire 2026-12-20 : « just display how much it is »).
 export function imageLine(state, c) {
   const n = honoursHeld(state, c), v = money(imageValue(state, c));
-  return h('p.small', { title: `Chaque distinction tenue ajoute ${pctOf(IMAGE.k)} × n² de vos actifs à votre valeur nette (1 : ${pctOf(IMAGE.k)}, 3 : ${pctOf(IMAGE.k * 9)}, au plus ${pctOf(IMAGE.cap)}). Elle compte pour le classement et les rachats. « Toutes les escales » compte pour deux.` },
+  return h('p.small', { title: `Chaque distinction tenue ajoute ${pctOf(IMAGE.k)} × n² de vos actifs à votre valeur nette (1 : ${pctOf(IMAGE.k)}, 3 : ${pctOf(IMAGE.k * 9)}, au plus ${pctOf(IMAGE.cap)}). Elle compte pour le classement et les rachats. ${doublesNote()}` },
     n > 1 ? `Vos ${n} distinctions : +${v} (proportionnel à votre valeur)` : n === 1 ? `Votre distinction : +${v} (proportionnel à votre valeur)` : 'Aucune distinction : rien de plus à votre valeur pour l\'instant.');
 }
 const PERK_RULE = {
@@ -250,6 +257,7 @@ function recordCards(app, kind) {
         goalLine(R),
         recordProgress(state, me, kind, id),
         perkLine(R),
+        ...(mine ? honourWarLine(state, me, kind === 'evil' ? 'evil' : 'record', id) : []), // en gage, ou sous enquête (ui/warroom.js)
       ]),
     ]);
   }));
@@ -279,6 +287,7 @@ export function deedsTab(app) {
         goalLine(Dd),
         got ? h('div.small.good', id === 'mainspropres' ? `Gagné le ${date(got, true)} · se perd au premier écart` : `Gagné le ${date(got, true)}`) : h('div', [bar(p.frac), h('div.small.muted', p.text)]),
         perkLine(Dd),
+        ...(got ? honourWarLine(state, me, 'deed', id) : []), // en gage (ui/warroom.js)
       ]),
     ]);
   })));

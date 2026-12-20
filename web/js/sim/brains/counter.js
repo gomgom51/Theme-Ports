@@ -4,17 +4,16 @@
 // d'une victoire (closeness.js threatTo : LEAD_RULE.front de proximité, LEAD_RULE.ahead d'avance sur celui qui regarde ;
 // lue sans la part « compte à rebours », beforeClock, pour contrer avant qu'il parte),
 // il la contre, avec ce qui arrête vraiment ce chemin :
-// - « Seul maître à bord » (racheter ou briser tout le monde, 2026-12-20) : des campagnes contre ses navires (moins de quoi
-//   grossir, et ses dépenses contre vous comptées pour le briser s'il s'endette trop) ;
-// - « Compagnie légendaire » : tout faire pour battre un de ses records, de autant que possible (« la marge la plus fine
-//   ne le gênera pas : s'il l'a fait une fois, il le refera un peu plus »), celui qu'on approche le plus ;
-// - « La plus respectée » : une campagne contre son image ;
-// - « La flotte fantôme » : des campagnes contre ses navires (propres s'il est sur la liste noire), la douane prévenue
-//   de ses cargaisons noires, la Chasse aux trafics au conseil.
-// L'effort monte avec sa proximité : de LEAD_RULE.front à COUNTER.full, d'un navire à COUNTER.ships de la flotte, et de la
-// campagne du cran 1 au cran 3. Contrer est un pas comme un autre (choix du propriétaire 2026-12-19, option A) : un voyage
-// qui le contre rapporte un gain sur son échelle (ce qu'il perd de proximité), × (1 + effort), et se paie comme un pas du
-// plan (base.js choose) ; campagnes et navires se paient avec la bourse. Son compte à rebours parti (n'importe quel chemin :
+// - chaque chemin : le coup du QG stratégique qui le vise (sim/warroom.js, base.js warMove ; un par trimestre) : barrer ses
+//   rachats (« Seul maître à bord »), contester un record (« Compagnie légendaire »), semer le doute (« La plus respectée »),
+//   faire tomber un contact (« La flotte fantôme ») ;
+// - « Compagnie légendaire » : en plus, tout faire pour battre un de ses records, de autant que possible (« la marge la plus
+//   fine ne le gênera pas : s'il l'a fait une fois, il le refera un peu plus »), celui qu'on approche le plus ;
+// - « La flotte fantôme » : en plus, la douane prévenue de ses cargaisons noires, la Chasse aux trafics au conseil.
+// L'effort monte avec sa proximité : de LEAD_RULE.front à COUNTER.full, d'un navire à COUNTER.ships de la flotte, et du
+// cran 1 au cran 3 au QG stratégique (une, deux ou trois sortes payées). Contrer est un pas comme un autre (choix du
+// propriétaire 2026-12-19, option A) : un voyage qui le contre rapporte un gain sur son échelle (ce qu'il perd de
+// proximité), × (1 + effort), et se paie comme un pas du plan (base.js choose) ; coups et navires se paient avec la bourse. Son compte à rebours parti (n'importe quel chemin :
 // clockOf), l'effort est plein et la bourse s'ouvre à toute la trésorerie au-dessus de la sécurité : toute la flotte
 // sur le record qu'on peut lui prendre le plus tôt (choix du propriétaire 2026-12-19 ; un record pris donne aussi son
 // avantage à qui le prend). Celui qui mène ne se contre pas lui-même (il est seul devant). Un dirigeant de
@@ -29,6 +28,7 @@ import { RECORDS, recordHolder, hon, HONOURS, LEGAL_GOODS, recordsHeld, recordWe
 import { tenderAt } from '../trade.js';
 import { shipDwt } from '../tech.js';
 import { tipDark, tipDarkCheck, TIP_DARK } from '../plots.js';
+import { MOVE_OF } from '../warroom.js';
 import { shipsOf } from '../core.js';
 import { familyOn } from '../order.js';
 import { HOURS_PER_DAY } from '../util.js';
@@ -81,7 +81,7 @@ export function recordUnits(x, ship, o, id) {
 }
 // La part de l'échelle « Compagnie légendaire » (closeness.js) qu'un voyage fait gagner sur un record pas encore à soi :
 // ses unités rapportées à ce qu'il en faut, dans la moyenne des VICTORY.legendRecords meilleurs records (la moitié de
-// l'échelle, l'autre est le compte à rebours) ; « Toutes les escales » compte pour deux (recordWeight, comme la victoire).
+// l'échelle, l'autre est le compte à rebours) ; « Toutes les escales » et « Tout l'avenir à bord » comptent pour deux (recordWeight, comme la victoire).
 export function recordGain(x, ship, o, id) {
   const h = recordHolder(x.st, id);
   if (h?.holder === x.cid || (RECORDS[id].binary && h)) return 0; // à soi, ou complet chez un autre (66 ports sur 66)
@@ -126,7 +126,7 @@ export function countering(x, ship) {
 }
 // Ce qu'un chargement lui fait perdre de proximité, × (1 + effort) (navires de l'escouade seulement) : le gain d'un contre.
 // « Compagnie légendaire » : le record visé, comme le cerveau de la légende (recordGain). « Seul maître à bord » ne se
-// contre pas voyage par voyage : par des campagnes (counterDay).
+// contre pas voyage par voyage : par le QG stratégique (counterDay).
 export function counterGain(x, ship, o) {
   const k = x.mem.counter;
   if (!k || !countering(x, ship)) return 0;
@@ -141,17 +141,14 @@ export function counterReposition(x, ship, p) {
   if (k.kind === 'legend' && k.record === 'ports') return (x.c.portsServed || []).includes(p) ? 0 : 2;
   return 0;
 }
-// Chaque jour : les gestes qui ne sont pas des voyages (campagnes, douane, achats pour un record).
+// Chaque jour : les gestes qui ne sont pas des voyages (QG stratégique, douane, achats pour un record).
 export function counterDay(x) {
   const k = x.mem.counter;
   if (!k) return;
   const { st } = x, F = st.companies[k.by];
   if (!F || F.bankrupt) { x.mem.counter = null; return; }
-  const step = 1 + Math.round(2 * k.e);
-  if (k.kind === 'reputation') x.campaign(F, 'image', step, k.e >= 0.5);
-  else if (k.kind === 'domination') x.campaign(F, 'ships', step, k.e >= 0.5); // ses navires frappés : moins de quoi grossir
-  else if (k.kind === 'shadow') {
-    x.campaign(F, 'ships', step, k.e >= 0.5);
+  x.warMove(F, MOVE_OF[k.kind], 1 + Math.round(2 * k.e)); // le coup qui vise son chemin, une à trois sortes selon l'effort
+  if (k.kind === 'shadow') {
     // La douane prévenue de la cargaison noire d'un de ses navires (une fois par an et par concurrent, tipDarkCheck), payée
     // par la bourse.
     const dark = shipsOf(st, F.id).find((s) => s.dark && !tipDarkCheck(st, x.cid, s));

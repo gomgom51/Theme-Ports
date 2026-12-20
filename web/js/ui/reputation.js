@@ -121,7 +121,7 @@ const li = (text, mine = null) => h('li', [h('span', text), mine ? ' ' : null, m
 function scoreCard(icon, name, question, value, cap, intro, brings, up, down, extra = null) {
   return h('div.rep-card', [
     h('div.rep-card-head', [h('span.codex-icon', { class: icon === '★' ? 'star' : '' }, icon), h('div.grow', [h('b', name), h('div.small.muted', question)]),
-      value != null ? h('b.rep-value', `${num(value)}/100`) : null]),
+      value != null ? h('b.rep-value', `${num(value)}/${cap > 100 ? num(cap) : 100}`) : null]), // « Mers propres » : vertu sur 110
     value != null ? (icon === '★' ? h('div.bar-star', bar(value / 100)) : bar(value / 100, { good: 0.6, warn: 0.35 })) : null, // ★ toujours en or
     cap != null && cap < 100 ? h('div.small.muted', `Plafond actuel : ${num(cap)}`) : null,
     h('p', intro),

@@ -8,7 +8,7 @@
 // Amani un peu prudente, Hector le plus prudent ; « pousser Lucía à 80 % »), qu'il garde quand il change de plan
 // (sim/brains/base.js) : debt, dette au plus cette part de la valeur de la flotte ; free, part de la ligne de crédit gardée
 // libre ; months, mois de frais gardés en caisse ; odds, les limites de risque du travail louche (colis, affaires noires)
-// multipliées par ce nombre ; campaign, part de la trésorerie au plus dans une campagne. Un joueur expert est neutre
+// multipliées par ce nombre ; campaign, part de la trésorerie au plus dans l'argent d'un coup du QG stratégique. Un joueur expert est neutre
 // (0,5 · 0,25 · 1 · 1 · 0,15).
 export const LEADER_ROSTER = {
   zafir: {

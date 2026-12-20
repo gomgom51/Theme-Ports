@@ -55,10 +55,14 @@ export function rivalReach(state, c) {
 
 // Un record en % pour une compagnie : tenu, 1 ; libre, sa valeur rapportée au seuil ; tenu par un autre, sa valeur
 // rapportée à ce qu'il faut pour le prendre (faire plus que le détenteur : une seule règle, sim/honours.js checkRecords).
-// Un record complet tenu par un autre (« Toutes les escales ») ne se prend plus : 0.
+// Un record complet tenu par un autre (« Toutes les escales ») ne se prend plus : 0. Un record qui se compte d'abord
+// autrement que sa valeur (« Tout l'avenir à bord » : les marchandises transportées, puis le tonnage) : sa propre jauge
+// sous le seuil ; tenu par un autre, elle fait la moitié du chemin, faire plus que lui l'autre moitié.
 export function recordReach(state, id, c) {
   const R = RECORDS[id], h = recordHolder(state, id), v = R.value(state, c);
   if (h?.holder === c.id) return 1;
+  if (R.progress && v < R.min()) return Math.min(0.99, R.progress(state, c).frac * (h ? 0.5 : 1));
+  if (R.progress && h) return Math.min(0.99, 0.5 + v / Math.max(1, h.value + 1) / 2);
   if (!h) return Math.min(0.99, v / Math.max(1, R.min()));
   if (R.binary) return 0;
   return Math.min(0.99, v / Math.max(1, R.min(), h.value + 1));
@@ -86,7 +90,7 @@ export function closeness(state, c, kind) {
   const hold = holdOf(state, c, kind);
   if (kind === 'legend') {
     const recs = RECORD_IDS.map((id) => ({ id, frac: recordReach(state, id, c) }));
-    const top = best(recs.flatMap((r) => Array(recordWeight(r.id)).fill(r.frac)), VICTORY.legendRecords); // « Toutes les escales » compte pour deux
+    const top = best(recs.flatMap((r) => Array(recordWeight(r.id)).fill(r.frac)), VICTORY.legendRecords); // « Toutes les escales » et « Tout l'avenir à bord » comptent pour deux
     const parts = [{ key: 'records', frac: top }, { key: 'hold', frac: hold }];
     return { kind, frac: avg(parts.map((p) => p.frac)), parts, records: recs, held: recs.reduce((n, r) => n + (r.frac >= 1 ? recordWeight(r.id) : 0), 0) };
   }
